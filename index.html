@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>Ford Racing Drift App v3.6</title>
+<title>Ford Racing Drift App v3.7</title>
 <style>
 :root{--blue:#003478;--blue2:#1b5fd1;--bright:#4aa3ff;--bg:#0a0f1a;--panel:rgba(14,22,38,.92);--panel2:#18243b;--line:#26365a;--txt:#e8eefc;--dim:#8fa1c7;--gold:#ffc83d}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -119,6 +119,9 @@ kbd{background:#0b1424;border:1px solid var(--line);border-bottom-width:2px;bord
 .tb.on{background:rgba(74,163,255,.65);border-color:#fff;transform:scale(.95)}
 .tb.gas{background:rgba(25,110,55,.55);border-color:rgba(120,230,150,.75)}.tb.gas.on{background:rgba(60,200,110,.75)}
 .tb.brake{background:rgba(130,25,25,.55);border-color:rgba(255,130,130,.7)}.tb.brake.on{background:rgba(230,60,60,.75)}
+.tb.hand{background:rgba(70,40,120,.55);border-color:rgba(190,150,255,.75)}.tb.hand.on{background:rgba(150,100,255,.8)}
+.tb.clutch{font-size:12px;background:rgba(20,80,100,.55);border-color:rgba(110,220,240,.75)}.tb.clutch.on{background:rgba(40,190,220,.8)}
+body.touchui #hBoost,body.touchui #hBoostL{display:none}
 .tb.boost{background:rgba(140,70,10,.55);border-color:rgba(255,180,90,.75)}.tb.boost.on{background:rgba(255,140,40,.8)}
 .tstick{position:absolute;width:calc(150px*var(--ts));height:calc(150px*var(--ts));margin:calc(-75px*var(--ts)) 0 0 calc(-75px*var(--ts));border-radius:50%;border:2px solid rgba(120,170,255,.55);background:rgba(10,20,45,.35)}
 .tstick i{position:absolute;left:50%;top:50%;width:calc(66px*var(--ts));height:calc(66px*var(--ts));border-radius:50%;background:rgba(74,163,255,.75);border:2px solid #fff;transform:translate(-50%,-50%)}
@@ -169,7 +172,7 @@ input[type=color]{width:46px;height:34px;border:1px solid var(--line);border-rad
 <div class="wrap">
   <header class="top">
     <img class="frlogo" src="data:image/jpeg;base64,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" alt="Ford Racing">
-    <h1><small>OFFICIAL &middot; V3.6</small>Drift App</h1>
+    <h1><small>OFFICIAL &middot; V3.7</small>Drift App</h1>
     <div class="credits">&#9733; CREDITS: <span id="cr">0</span></div>
   </header>
   <nav class="tabs">
@@ -283,12 +286,14 @@ input[type=color]{width:46px;height:34px;border:1px solid var(--line);border-rad
   <section class="tab" id="tab-how">
     <h2 style="margin-top:0">Controls</h2>
     <div class="srow"><p class="note"><kbd>W</kbd>/<kbd>&uarr;</kbd> throttle &nbsp; <kbd>S</kbd>/<kbd>&darr;</kbd> brake / reverse &nbsp; <kbd>A</kbd><kbd>D</kbd>/<kbd>&larr;</kbd><kbd>&rarr;</kbd> steer<br>
-    <kbd>Space</kbd> handbrake (kicks the rear out) &nbsp; <kbd>Shift</kbd> turbo boost &nbsp; <kbd>C</kbd> change camera &nbsp; <kbd>Esc</kbd>/<kbd>P</kbd> pause &nbsp; <kbd>R</kbd> restart &nbsp; <kbd>F</kbd> reset to track &nbsp; <kbd>T</kbd> live tuning &nbsp; <kbd>M</kbd> mute<br>
-    Gamepad: left stick steer, RT throttle, LT brake, A handbrake, X/RB boost.</p></div>
+    <kbd>Space</kbd> handbrake (kicks the rear out) &nbsp; <kbd>Q</kbd> clutch (hold with the gas, let go to kick) &nbsp; <kbd>Shift</kbd> turbo boost &nbsp; <kbd>C</kbd> change camera &nbsp; <kbd>Esc</kbd>/<kbd>P</kbd> pause &nbsp; <kbd>R</kbd> restart &nbsp; <kbd>F</kbd> reset to track &nbsp; <kbd>T</kbd> live tuning &nbsp; <kbd>M</kbd> mute<br>
+    Gamepad: left stick steer, RT throttle, LT brake, A handbrake, LB clutch, X/RB boost.</p></div>
     <h2>Phone &amp; tablet</h2>
     <div class="srow"><p class="note">Touch controls appear automatically on phones and tablets (turn them on for a computer in Settings to preview the layout). Hold the phone in landscape.<br>
-    &bull; <b>Left thumb</b>: put your thumb down anywhere on the left side and drag left/right to steer (analogue). Settings can switch this to arrow buttons or tilt steering.<br>
-    &bull; <b>Right thumb</b>: GAS, BRAKE, HAND(brake) and TURBO. You can slide your thumb between them without lifting it.<br>
+    &bull; <b>Steering:</b> phones start with <b>tilt steering</b>: turn the phone like a steering wheel. Settings can switch this to dragging your thumb (analogue) or arrow buttons.<br>
+    &bull; <b>Left thumb</b>: HAND BRAKE (outer) and CLUTCH (inner) in the bottom corner (drag steering uses the rest of the left side).<br>
+    &bull; <b>Right thumb</b>: GAS and BRAKE. You can slide your thumb between buttons without lifting it.<br>
+    &bull; <b>Clutch kick:</b> hold CLUTCH and the gas together so the engine revs, then let go of CLUTCH. The power hits the rear wheels at once and breaks them loose, which helps cars without much power start or hold a drift.<br>
     &bull; Top centre: <b>PAUSE</b> (restart, live tuning, settings, menu) and <b>CAM</b>. Control size and left-handed layout are in Settings.</p></div>
     <h2>Drifting 101</h2>
     <div class="srow"><p class="note">&bull; Enter a corner, steer in, then squeeze the throttle &mdash; power oversteer breaks the rear loose.<br>
@@ -357,7 +362,7 @@ input[type=color]{width:46px;height:34px;border:1px solid var(--line);border-rad
   <div class="hp" id="hTL"><div class="lbl">DRIFT SCORE</div><div id="hScore">0</div><div id="hChainRow"><span id="hChain"></span> <span id="hMult"></span></div><div id="hGrace"><b></b></div></div>
   <div class="hp" id="hTR"><div class="lbl">TIME</div><div id="hTime">1:30</div></div>
   <div class="hp" id="hHelp">Esc pause &middot; T tune &middot; C camera &middot; R restart</div>
-  <div class="hp" id="hBL"><span id="hGear">N</span><div class="lbl">SPEED</div><div id="hSpeed">0<small>MPH</small></div><div class="lbl" style="margin-top:4px">TURBO <span class="kbdonly" style="color:#888">(Shift)</span></div><div id="hBoost"><b></b></div></div>
+  <div class="hp" id="hBL"><span id="hGear">N</span><div class="lbl">SPEED</div><div id="hSpeed">0<small>MPH</small></div><div class="lbl" id="hBoostL" style="margin-top:4px">TURBO <span class="kbdonly" style="color:#888">(Shift)</span></div><div id="hBoost"><b></b></div></div>
   <div class="hp" id="hBR"><div class="lbl">SLIP ANGLE</div><div id="hAngle">0&deg;</div></div>
   <div id="toast"></div>
 </div>
@@ -1596,7 +1601,7 @@ function drawParticles(c,V){
 /* ===================================================================
    INPUT
    =================================================================== */
-const keys=new Set(),touch={left:0,right:0,gas:0,brake:0,hand:0,boost:0};
+const keys=new Set(),touch={left:0,right:0,gas:0,brake:0,hand:0,boost:0,clutch:0};
 const TS={on:false,steer:0,tiltRaw:null,tilt0:null};
 let mode='menu';
 addEventListener('keydown',e=>{
@@ -1626,12 +1631,12 @@ function readInput(){
   else if(save.opts.steerMode!=='buttons')steer=TS.steer;
  }
  let throttle=(k(['ArrowUp','KeyW'])||touch.gas)?1:0,brake=(k(['ArrowDown','KeyS'])||touch.brake)?1:0;
- let hand=k(['Space'])||!!touch.hand,boost=k(['ShiftLeft','ShiftRight'])||!!touch.boost;
+ let hand=k(['Space'])||!!touch.hand,boost=k(['ShiftLeft','ShiftRight'])||!!touch.boost,clutch=k(['KeyQ'])||!!touch.clutch;
  const gp=(navigator.getGamepads&&navigator.getGamepads()[0]);
  if(gp){const ax=gp.axes[0]||0;if(Math.abs(ax)>0.12)steer=clamp(ax,-1,1);
   const rt=gp.buttons[7]?gp.buttons[7].value:0,lt=gp.buttons[6]?gp.buttons[6].value:0;if(rt>0.1)throttle=Math.max(throttle,rt);if(lt>0.1)brake=Math.max(brake,lt);
-  if(gp.buttons[0]&&gp.buttons[0].pressed)hand=true;if((gp.buttons[2]&&gp.buttons[2].pressed)||(gp.buttons[5]&&gp.buttons[5].pressed))boost=true;}
- return {steer,throttle,brake,hand,boost};
+  if(gp.buttons[0]&&gp.buttons[0].pressed)hand=true;if((gp.buttons[2]&&gp.buttons[2].pressed)||(gp.buttons[5]&&gp.buttons[5].pressed))boost=true;if(gp.buttons[4]&&gp.buttons[4].pressed)clutch=true;}
+ return {steer,throttle,brake,hand,boost,clutch};
 }
 /* ---------- phone / tablet controls ---------- */
 const isTouchDev=()=>('ontouchstart' in window)||navigator.maxTouchPoints>0;
@@ -1668,13 +1673,14 @@ function buildTouch(){
  const zone=(side,cls)=>{const z=document.createElement('div');z.className='tzone '+cls;z.style[side]='0';tc.appendChild(z);return z;};
  const btn=(z,k,label,cls,side,x,y,w,h)=>{const b=document.createElement('div');b.className='tb '+cls;b.dataset.k=k;b.innerHTML=label;
   b.style[side]=(14+x*s)+'px';b.style.bottom=(16+y*s)+'px';b.style.width=px(w);b.style.height=px(h);z.appendChild(b);};
- const sz=zone(L,'tsteer');
- if(o.steerMode==='buttons'){btn(sz,'left','&#9664;','',L,0,0,96,96);btn(sz,'right','&#9654;','',L,108,0,96,96);padZone(sz);}
- else if(o.steerMode==='tilt'){sz.innerHTML='<div class="thint" style="'+L+':20px">TILT<br>TO STEER</div>';sz.style.pointerEvents='none';}
- else{sz.innerHTML='<div class="tstick hidden"><i></i></div><div class="thint" style="'+L+':24px">DRAG<br>TO STEER</div>';stickZone(sz);}
+ const sz=zone(L,'tsteer'),gap=Math.round(14+184*s); // HAND + CLUTCH sit side by side at the outer edge; steering starts beside them
+ if(o.steerMode==='buttons'){btn(sz,'left','&#9664;','',L,192,0,84,96);btn(sz,'right','&#9654;','',L,284,0,84,96);padZone(sz);}
+ else if(o.steerMode==='tilt'){sz.innerHTML='<div class="thint" style="'+L+':'+(gap+8)+'px">TILT<br>TO STEER</div>';sz.style.pointerEvents='none';}
+ else{sz.innerHTML='<div class="tstick hidden"><i></i></div><div class="thint" style="'+L+':'+(gap+12)+'px">DRAG<br>TO STEER</div>';stickZone(sz);}
+ const hz=zone(L,'thandz');hz.style.width=Math.round(14+176*s+12)+'px';hz.style.height=Math.round(16+110*s+14)+'px';
+ btn(hz,'hand','HAND<br>BRAKE','hand',L,0,0,88,110);btn(hz,'clutch','CLUTCH','clutch',L,96,0,80,110);padZone(hz);
  const pz=zone(R,'tpedals');
- btn(pz,'gas','GAS','gas',R,0,0,104,132);btn(pz,'brake','BRAKE','brake',R,114,0,96,92);
- btn(pz,'hand','HAND','',R,114,102,96,78);btn(pz,'boost','TURBO','boost',R,0,142,104,70);padZone(pz);
+ btn(pz,'gas','GAS','gas',R,0,0,112,170);btn(pz,'brake','BRAKE','brake',R,122,0,100,116);padZone(pz);
  const top=document.createElement('div');top.className='ttop';
  top.innerHTML='<button class="tsmall" data-a="pause">&#10074;&#10074; PAUSE</button><button class="tsmall" data-a="cam">CAM</button>'+(o.steerMode==='tilt'?'<button class="tsmall" data-a="zero">RECENTRE TILT</button>':'');
  top.querySelectorAll('button').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();const a=b.dataset.a;
@@ -1684,7 +1690,7 @@ function buildTouch(){
 }
 addEventListener('devicemotion',e=>{const g=e.accelerationIncludingGravity;if(!g||g.x==null)return;
  const ang=((screen.orientation&&typeof screen.orientation.angle==='number')?screen.orientation.angle:(+window.orientation||0))*Math.PI/180;
- let sx=g.x*Math.cos(ang)+g.y*Math.sin(ang);if(/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)&&isTouchDev())sx=-sx;TS.tiltRaw=sx;});
+ let sx=g.x*Math.cos(ang)-g.y*Math.sin(ang);if(/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)&&isTouchDev())sx=-sx;TS.tiltRaw=sx;});
 function showTouch(){
  TS.on=touchWanted();$('#touch').classList.toggle('hidden',!TS.on);document.body.classList.toggle('touchui',TS.on);
  if(TS.on)buildTouch();
@@ -1699,7 +1705,7 @@ function resize(){dpr=clamp((window.devicePixelRatio||1)*(save.opts.res||1),0.5,
 addEventListener('resize',resize);resize();
 let G=null;
 const cam={yaw:0,fov:62*Math.PI/180,shake:0};
-const CAMS=[{n:'CHASE',dist:165,h:122,look:46,fov:60},{n:'HIGH',dist:135,h:270,look:60,fov:56},{n:'TOP-DOWN',dist:0,h:560,look:0,fov:50,top:true},{n:'COCKPIT',dist:0,h:0,look:0,fov:70,cockpit:true}];
+const CAMS=[{n:'CHASE',dist:142,h:106,look:44,fov:60},{n:'HIGH',dist:135,h:270,look:60,fov:56},{n:'TOP-DOWN',dist:0,h:560,look:0,fov:50,top:true},{n:'COCKPIT',dist:0,h:0,look:0,fov:70,cockpit:true}];
 function cycleCam(){save.opts.cam=(save.opts.cam+1)%CAMS.length;persist();toast('CAMERA: '+CAMS[save.opts.cam].n);}
 function startSession(){
  initAudio();prepareEngine(curCar(),true);
@@ -3196,7 +3202,7 @@ async function wsProcess(){
  try{
   WS.built=processModel(WS.src,WS.set);
   const pk=packParts(WS.built.parts);
-  WS.pkg={format:PKG_FORMAT,version:1,app:'3.6',uid:WS.uid||('u'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),
+  WS.pkg={format:PKG_FORMAT,version:1,app:'3.7',uid:WS.uid||('u'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),
    dims:WS.built.dims,mesh:{parts:pk.metas,wheels:WS.built.wheels,mats:WS.src.mats.slice(0,256).map(m=>({name:m.name,role:m.role,color:(m.avg||m.color||[.7,.7,.7]).map(x=>Math.round(x*1000)/1000)}))},bin:u8ToB64(pk.u8)};
   if(WS.car)freeCarGL(WS.car);
   WS.car={id:'__preview',kind:WS.meta.kind,drive:WS.meta.drive||'rwd',name:WS.meta.name,len:WS.built.dims.len,wid:WS.built.dims.wid,h:WS.built.dims.h,look:WS.uid&&CARS[WS.uid]?lookOf(CARS[WS.uid]):{},color:WS.meta.color,base:WS.base,pkg:WS.pkg};
@@ -4920,7 +4926,7 @@ function v27Init(){
   if(e.code==='KeyN'){initAudio();if(mode==='menu'&&!save.opts.menuMusic)return;v27MusicNext();}
   else if(e.code==='KeyB'&&mode!=='menu')v27MusicToggle();});
  v27ModeUI();
- const hh=$('#hHelp');if(hh)hh.innerHTML='Esc pause &middot; T tune &middot; C camera &middot; R restart &middot; F reset to track &middot; B music &middot; N next song';
+ const hh=$('#hHelp');if(hh)hh.innerHTML='Space handbrake &middot; Q clutch &middot; Esc pause &middot; T tune &middot; C camera &middot; R restart &middot; F reset to track &middot; B music &middot; N next song';
  if(o.menuMusic)addEventListener('pointerdown',function f(){removeEventListener('pointerdown',f);initAudio();v27MusicStart();},{once:true});
 }
 setTimeout(()=>{try{v27Init();}catch(e){console.error('v2.7 init',e);}},5);
@@ -5622,7 +5628,7 @@ async function v31ExportPack(meta,cars,trackIds){
   const path=uniq('cars/',p.name,'.drcar.json');carPaths.push(path);files.push({name:path,data:JSON.stringify(p)});}
  for(const k of trackIds){const sp=Object.assign({},save.custom[k]);delete sp.pack;const path=uniq('tracks/',sp.name,'.drtrack.json');trkPaths.push(path);
   files.push({name:path,data:JSON.stringify({format:PTRK_FORMAT,version:1,id:k,spec:sp})});}
- const man={format:PACK_FORMAT,version:1,app:'3.6',id,name:meta.name.slice(0,60),ver:meta.ver.slice(0,16),author:meta.author.slice(0,40),desc:meta.desc.slice(0,300),created:new Date().toISOString(),
+ const man={format:PACK_FORMAT,version:1,app:'3.7',id,name:meta.name.slice(0,60),ver:meta.ver.slice(0,16),author:meta.author.slice(0,40),desc:meta.desc.slice(0,300),created:new Date().toISOString(),
   cars:carPaths,tracks:trkPaths};
  const readme=[man.name+(man.ver?' v'+man.ver:'')+(man.author?' by '+man.author:''),'',man.desc||'','',
   'A car pack for the Ford Racing Drift App.','',
@@ -6240,9 +6246,12 @@ addEventListener('orientationchange',()=>setTimeout(()=>{if(mode==='play')v36Tip
 // the phone's roll in the screen's plane, read from both gravity axes so it stays right when the phone leans back
 addEventListener('devicemotion',e=>{const g=e.accelerationIncludingGravity;if(!g||g.x==null)return;
  const ang=((screen.orientation&&typeof screen.orientation.angle==='number')?screen.orientation.angle:(+window.orientation||0))*Math.PI/180;
- let sx=g.x*Math.cos(ang)+g.y*Math.sin(ang);if(/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)&&isTouchDev())sx=-sx;
+ let sx=g.x*Math.cos(ang)-g.y*Math.sin(ang);if(/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)&&isTouchDev())sx=-sx;
  const sy=Math.abs(g.x*Math.sin(ang)+g.y*Math.cos(ang));
- V36.ang=Math.atan2(-sx,sy);V36.inPlane=Math.hypot(sx,sy)/9.81;});
+ const a=Math.atan2(-sx,sy),now=performance.now(),dtE=clamp(((now-(V36.tE||now))/1000)||0.016,0.004,0.1);V36.tE=now;
+ // low-pass the sensor (hand shake and bumps make it jittery): about 0.1 s, on the angle's shortest path
+ if(V36.ang==null)V36.ang=a;else{let d=a-V36.ang;d=Math.atan2(Math.sin(d),Math.cos(d));V36.ang+=d*(1-Math.exp(-dtE/0.1));}
+ V36.inPlane=Math.hypot(sx,sy)/9.81;});
 function v36TiltTarget(){
  const o=save.opts;if(!TS.on||o.steerMode!=='tilt'||o.tiltLevel===false||V36.ang==null||TS.tilt0==null){V36.cal=null;return 0;}
  // same zero as the steering: RECENTRE TILT (or the start of a run) sets what counts as level
@@ -6252,7 +6261,7 @@ function v36TiltTarget(){
  return clamp(d,-1.2,1.2)*w*(o.tiltInv?-1:1);
 }
 function v36Level(V,dt){
- const t=v36TiltTarget();V36.roll+=(t-V36.roll)*Math.min(1,(dt||0.016)*14);
+ const t=v36TiltTarget();V36.roll+=(t-V36.roll)*(1-Math.exp(-(dt||0.016)/0.12)); // second, gentler stage: smooth on screen, about 0.2 s behind in total
  if(Math.abs(V36.roll)<1e-4)return V;
  return M4.mul(M4.rotZ(V36.roll),V); // roll the camera about the way it looks: the picture turns against the phone
 }
@@ -6270,6 +6279,135 @@ function v36Init(){
  document.head.appendChild(st);
 }
 v36Init();
+
+/* ===================================================================
+   v3.7 PHONE CONTROLS, CLUTCH KICK, SHORTER TRACK LIST
+   - phones start with tilt steering (once; your own choice sticks after that)
+   - clutch kick: hold CLUTCH (Q / LB / touch) with the gas to rev, let go
+     to dump the clutch: a burst of power and a loose rear for a moment
+   - track picker: one horizontal row of tiles with category chips,
+     plus a grid view, instead of a long list
+   =================================================================== */
+const V37={held:false,charge:0,kick:0,kickS:0,thr:0};
+
+/* ---------- 1. phone defaults ---------- */
+function v37IsPhone(){return isTouchDev()&&Math.min(screen.width,screen.height)<=600&&!(matchMedia&&matchMedia('(pointer:fine)').matches&&!matchMedia('(pointer:coarse)').matches);}
+function v37Defaults(){
+ const o=save.opts;if(o.v37)return;o.v37=1;
+ if(v37IsPhone())o.steerMode='tilt';
+ o.tiltInv=false; // tilt direction is fixed in v3.7 for landscape, so the old workaround would now steer backwards
+ persist();
+}
+v37Defaults();
+// tilt needs the motion sensor: if a phone gives no readings (permission refused), fall back to drag steering
+{const _s=startSession;startSession=function(){const r=_s.apply(this,arguments);
+ if(save.opts.steerMode==='tilt'&&TS.on)setTimeout(()=>{if(mode==='play'&&save.opts.steerMode==='tilt'&&TS.tiltRaw==null&&isTouchDev()){
+  save.opts.steerMode='stick';persist();buildTouch();toast('NO MOTION SENSOR: DRAG TO STEER','#ffb84a');
+  try{v35Note&&v35Note('Tilt steering needs motion access. It was not available, so steering is set to drag your thumb. You can change it in Settings.');}catch(e){}}},2500);
+ return r;};}
+
+/* ---------- 2. clutch kick ---------- */
+{const _ri=readInput;readInput=function(){const i=_ri();V37.thr=i.throttle;
+ if(i.clutch&&mode==='play')i.throttle=0; // clutch in: no drive to the wheels
+ return i;};}
+{const _st=step;step=function(dt){
+ if(mode!=='play'||!G||G.cd>0||(G.ro&&G.ro.ph)||G.over){V37.held=false;V37.charge=0;V37.kick=0;return _st.apply(this,arguments);}
+ const inp=readInput();
+ if(inp.clutch){V37.held=true;
+  if(V37.thr>0.1)V37.charge=Math.min(1,V37.charge+dt*1.8*V37.thr); // revs build while you hold the gas
+  else V37.charge=Math.max(0,V37.charge-dt*2.5);}
+ else if(V37.held){V37.held=false;
+  if(V37.charge>0.2&&V37.thr>0.5&&!G.air){
+   V37.kickS=V37.charge;V37.kick=0.55;
+   const sp=Math.hypot(G.vx,G.vy);
+   if(P.drive!=='fwd'&&sp>40){ // the rear steps out the way you are turning (or already sliding)
+    const ca=Math.cos(G.a),sa=Math.sin(G.a),vl=-G.vx*sa+G.vy*ca,dir=Math.sign(G.steer)||Math.sign(G.av)||Math.sign(vl)||1;
+    G.av+=dir*(P.drive==='awd'?0.5:0.9)*V37.kickS*clamp(sp/250,0.4,1);}
+   toast('CLUTCH KICK','#6fe0f5');}
+  V37.charge=0;}
+ if(V37.kick>0)V37.kick=Math.max(0,V37.kick-dt);
+ const p0=P.power,f=V37.kick>0?V37.kick/0.55:0;
+ if(f>0)P.power=p0*(1+0.9*V37.kickS*f*v37Weak());
+ try{return _st.apply(this,arguments);}finally{P.power=p0;}
+};}
+function v37Weak(){return clamp(1.55-(P.power||500)/700,0.7,1.4);} // weaker cars get more out of a kick (it's how they get sideways)
+{const _dg=v27DriveGrip;v27DriveGrip=function(P,inp,sf,vf){let r=_dg.apply(this,arguments);
+ if(V37.kick>0&&P.drive!=='fwd')r*=1-(P.drive==='awd'?0.3:0.55)*V37.kickS*(V37.kick/0.55);
+ return r;};}
+// while the kick lasts the rear is loose: the car turns in harder and straightens itself less, so it steps out
+{const _vs=v27Steer;v27Steer=function(P,inp,sf){const r=_vs.apply(this,arguments);return V37.kick>0&&P.drive!=='fwd'?r*(1+(P.drive==='awd'?0.4:0.8)*V37.kickS*(V37.kick/0.55)):r;};}
+{const _vb=v27Stab;v27Stab=function(P,inp,beta){const r=_vb.apply(this,arguments);return V37.kick>0&&P.drive!=='fwd'?r-P.stability*(P.drive==='awd'?0.35:0.7)*V37.kickS*(V37.kick/0.55):r;};}
+// engine note: with the clutch in, the engine revs freely with the gas
+{const _ua=updateAudio;updateAudio=function(c,inp,dt){
+ if(V37.held&&mode==='play'&&c===G){const c2=Object.create(c);c2.sp=0;c2.slip=0;const i2=Object.assign({},inp,{throttle:V37.thr});return _ua.call(this,c2,i2,dt);}
+ return _ua.apply(this,arguments);};}
+
+/* ---------- 3. track picker: a row of tiles + category chips ---------- */
+const V37CATS=[['all','All'],['fav','\u2605 Favourites'],['loop','Circuits'],['stage','Touge & stages'],['off','Off-road'],['mine','My tracks'],['recent','Recent']];
+function v37TrackUI(){
+ const tc=$('#trackCards');if(!tc)return;
+ if(!$('#v37wrap')){
+  const w=document.createElement('div');w.id='v37wrap';tc.before(w);w.appendChild(tc);
+  for(let e=w.parentElement;e&&e.id!=='menu';e=e.parentElement)e.style.minWidth='0'; // a wide row must not stretch the column
+  const mk=(cls,txt,dx)=>{const b=document.createElement('button');b.type='button';b.className='v37arr '+cls;b.innerHTML=txt;b.onclick=e=>{e.stopPropagation();tc.scrollBy({left:dx*tc.clientWidth*0.8,behavior:'smooth'});};w.appendChild(b);return b;};
+  mk('l','&#9664;',-1);mk('r','&#9654;',1);
+  tc.addEventListener('scroll',v37Arrows,{passive:true});addEventListener('resize',v37Arrows);
+  const info=document.createElement('div');info.id='v37tInfo';w.after(info);
+ }
+ const sel=$('#v26tcF');
+ if(sel&&!$('#v37chips')){
+  const ch=document.createElement('div');ch.id='v37chips';
+  ch.innerHTML=V37CATS.map(([v,n])=>'<button type="button" data-v="'+v+'">'+n+'</button>').join('')+'<button type="button" class="v37grid" title="Show every track at once">GRID</button>';
+  sel.closest('.v26bar').after(ch);sel.style.display='none';
+  ch.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{sel.value=b.dataset.v;sel.dispatchEvent(new Event('change'));v37Chips();tc.scrollLeft=0;});
+  ch.querySelector('.v37grid').onclick=()=>{save.opts.tgrid=!save.opts.tgrid;persist();v37Chips();v37Arrows();};
+ }
+ v37Chips();v37Info();
+ requestAnimationFrame(()=>{const s=tc.querySelector('.tcard.sel');if(s&&!save.opts.tgrid&&s.style.display!=='none')tc.scrollLeft=Math.max(0,s.offsetLeft-tc.offsetLeft-(tc.clientWidth-s.offsetWidth)/2);v37Arrows();});
+}
+function v37Chips(){
+ const sel=$('#v26tcF'),ch=$('#v37chips');if(!ch)return;
+ ch.querySelectorAll('[data-v]').forEach(b=>b.classList.toggle('on',!!sel&&b.dataset.v===sel.value));
+ ch.querySelector('.v37grid').classList.toggle('on',!!save.opts.tgrid);
+ const tc=$('#trackCards');if(tc)tc.classList.toggle('v37g',!!save.opts.tgrid);
+}
+function v37Arrows(){const tc=$('#trackCards'),w=$('#v37wrap');if(!tc||!w)return;
+ const g=!!save.opts.tgrid,max=tc.scrollWidth-tc.clientWidth-2;
+ w.querySelector('.v37arr.l').classList.toggle('hide',g||tc.scrollLeft<=2);w.querySelector('.v37arr.r').classList.toggle('hide',g||tc.scrollLeft>=max);}
+function v37Info(){ // the selected track's description, under the row
+ const el=$('#v37tInfo'),id=save.track,T=TRACK_DEFS[id];if(!el||!T)return;
+ const P2=prepTrack(id),len=P2&&P2.info&&P2.info.len?Math.round(P2.info.len/10):(P2&&P2.len?Math.round(P2.len/10):0);
+ el.innerHTML='<b>'+esc(T.name||id)+'</b>'+(len?' <span class="v37m">'+(len>=1000?(len/1000).toFixed(2)+' km':len+' m')+(T.open?' stage':(T.pad?'':' lap'))+'</span>':'')+(T.desc?'<br><span>'+esc(T.desc)+'</span>':'');
+}
+{const _b=buildTrackCards;buildTrackCards=function(){const r=_b.apply(this,arguments);v37TrackUI();return r;};}
+{const _r=refreshMenu;refreshMenu=function(){const r=_r.apply(this,arguments);v37Info();return r;};}
+{const _c=v26Cards;v26Cards=function(){const r=_c.apply(this,arguments);v37Chips();requestAnimationFrame(v37Arrows);return r;};}
+
+function v37Init(){
+ const st=document.createElement('style');st.textContent=
+  '#v37wrap{position:relative;min-width:0;max-width:100%;contain:inline-size}'+
+  '#trackCards{display:flex;gap:10px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;padding:4px 2px 10px;overscroll-behavior-x:contain;scrollbar-width:thin}'+
+  '#trackCards .tcard{flex:0 0 168px;display:flex;flex-direction:column;gap:0;margin:0;scroll-snap-align:start;padding:8px}'+
+  '#trackCards .tcard:hover{transform:none}'+
+  '#trackCards .tcard canvas{width:100%;height:auto;aspect-ratio:3/2}'+
+  '#trackCards .tcard h3{font-size:13px;margin:6px 0 1px;line-height:1.25;padding-right:18px}'+
+  '#trackCards .tcard h3 small{display:block;font-size:9px;margin-top:2px}'+
+  '#trackCards .tcard p{display:none}'+
+  '#trackCards .tcard .best{font-size:10px;line-height:1.3}'+
+  '#trackCards .tcard .padsel{font-size:11px;padding:4px}'+
+  '#trackCards.v37g{flex-wrap:wrap;overflow:visible;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}'+
+  '#trackCards.v37g .tcard{flex:none}'+
+  '.v37arr{position:absolute;top:40%;transform:translateY(-50%);z-index:2;width:34px;height:54px;border-radius:10px;border:1px solid var(--line);background:rgba(8,14,28,.85);color:#fff;font-size:15px;cursor:pointer}'+
+  '.v37arr.l{left:-6px}.v37arr.r{right:-6px}.v37arr.hide{display:none}'+
+  'body.touchui .v37arr{display:none}@media (pointer:coarse){.v37arr{display:none}}'+
+  '#v37chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}'+
+  '#v37chips button{flex:0 0 auto;padding:6px 11px;border-radius:999px;border:1px solid var(--line);background:#0e1830;color:#cfe0ff;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}'+
+  '#v37chips button.on{background:var(--bright);border-color:var(--bright);color:#fff}'+
+  '#v37chips .v37grid{margin-left:auto}'+
+  '#v37tInfo{font-size:12px;color:var(--dim);line-height:1.4;margin:2px 2px 10px;min-height:2.8em}#v37tInfo b{color:#fff;font-size:13px}#v37tInfo .v37m{color:var(--gold);font-size:11px;margin-left:6px}';
+ document.head.appendChild(st);
+}
+v37Init();
 
 tbInit();
 wsInit();

@@ -1,6 +1,6 @@
 # Ford Racing Drift App
 
-A drift and racing game that runs in your browser, built with WebGL2 in one HTML file (current version: v3.6).
+A drift and racing game that runs in your browser, built with WebGL2 in one HTML file (current version: v3.7).
 
 **Play now:** https://oldfieldadamg.github.io/ford-drift-app/. It works on desktop and on phones (touch controls are built in). You can also download `index.html` and open it straight from your computer.
 
@@ -16,7 +16,8 @@ A drift and racing game that runs in your browser, built with WebGL2 in one HTML
 - **Cameras.** Chase, high, top-down and a cockpit view. The cockpit has a working steering wheel, live gauges, live mirrors and swinging dice, with left- or right-hand drive. Formula cars get an open cockpit with the readouts on the steering wheel.
 - **Rollovers.** A hard sideways crash, a high-speed slide onto grass or a sideways jump landing can put a car on two wheels or roll it over. Trucks and SUVs tip most easily. Once it settles, it rights itself and you drive on.
 - **Living world.** Animated crowds, swaying trees, flags, birds, a TV helicopter, weather (rain, dusk, night) and trackside objects you can knock over.
-- **Plays on phones.** Touch controls (thumb stick, arrow buttons or tilt steering with a level horizon). Install it to your Home Screen to play full screen with no browser bars.
+- **Plays on phones.** Tilt steering by default, with a level horizon (or a thumb stick or arrow buttons). Gas and brake on the right; handbrake and clutch on the left. Install it to your Home Screen to play full screen with no browser bars.
+- **Clutch kick.** Hold the clutch (Q, LB or the touch button) with the gas to rev, then let go to break the rear loose. It's the way to get low-power cars sideways.
 - **Extras.** An original chiptune eurobeat soundtrack (or your own music files), judged drift zones, off-road trick scoring, local leaderboards, a minimap that follows you on big tracks, and a reset-to-track button.
 
 Saves, ghosts and custom cars are stored in your browser (localStorage / IndexedDB), not in this repo. Older builds are in the commit history, and v2.1 to v2.6 are also tagged.
@@ -36,6 +37,14 @@ Put car files in the [`cars`](cars/) folder: on GitHub, open the folder and use 
 | `cars/index.json` | Optional car list, only used when the game is hosted somewhere other than GitHub Pages. |
 
 ## Changelog
+
+### v3.7: Phone controls and clutch kick
+- **Tilt steering by default on phones,** turning the right way out of the box (tilting used to steer backwards in landscape, so the "Invert tilt steering" box is cleared once). If the phone won't give motion access, the game switches to drag steering and says so.
+- **Smoother level view:** the tilt view is filtered so hand shake no longer makes it jitter (about 4.5× smoother in tests).
+- **New touch layout:** HAND BRAKE and a new CLUTCH button on the left, bigger GAS and BRAKE on the right. The TURBO button and its meter are gone on phones (Shift still boosts on a keyboard).
+- **Clutch kick:** hold the clutch with the gas so the engine revs, then let go: a burst of power and a loose rear for about half a second. Lower-power cars get more out of it. Keys: Q, gamepad LB.
+- **Camera:** the default chase view sits a little closer to the car.
+- **Shorter track picker:** tracks sit in one row you scroll sideways, with category buttons (Favourites, Circuits, Touge & stages, Off-road, My tracks, Recent) and a GRID button to see them all at once. The selected track's details show under the row. The Drive tab is about a third as long as before.
 
 ### v3.6: Phone play
 - **No more zooming:** tapping the gas (or any control) quickly on an iPhone no longer zooms into the page.
