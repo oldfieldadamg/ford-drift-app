@@ -12,7 +12,7 @@ A drift and racing game that runs in your browser, built with WebGL2 in one HTML
 - **Car Workshop.** Import your own cars from 3D models (.glb, .gltf, .obj, .stl). Set their weight, drivetrain (FWD, RWD or AWD), tuning, engine sound and induction, then share them as files or share codes.
 - **Car packs.** Bundle cars (and tracks) into one .zip, for example "Off-Road Car Pack 1". Anyone can install it by dragging the file onto the game, and a newer version replaces the old one.
 - **Tuning and looks.** Power in hp, top speed in mph, grip, suspension and more, with saved presets per car. There are also paint, racing stripes, wheels and tyre compounds.
-- **Cameras.** Chase, far, bumper and a cockpit view. The cockpit has a working steering wheel, live gauges, live mirrors and swinging dice. Formula cars get an open cockpit with the readouts on the steering wheel.
+- **Cameras.** Chase, high, top-down and a cockpit view. The cockpit has a working steering wheel, live gauges, live mirrors and swinging dice. Formula cars get an open cockpit with the readouts on the steering wheel.
 - **Living world.** Animated crowds, swaying trees, flags, birds, a TV helicopter, weather (rain, dusk, night) and trackside objects you can knock over.
 - **Extras.** An original chiptune eurobeat soundtrack (or your own music files), judged drift zones, off-road trick scoring, local leaderboards and a minimap.
 
