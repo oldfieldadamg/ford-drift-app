@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Ford Racing Drift App v3.0</title>
+<title>Ford Racing Drift App v3.1</title>
 <style>
 :root{--blue:#003478;--blue2:#1b5fd1;--bright:#4aa3ff;--bg:#0a0f1a;--panel:rgba(14,22,38,.92);--panel2:#18243b;--line:#26365a;--txt:#e8eefc;--dim:#8fa1c7;--gold:#ffc83d}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -32,6 +32,10 @@ nav.tabs button.on{background:var(--blue2);color:#fff;border-color:var(--bright)
 .tbmine{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;margin-top:6px;font-size:13px}
 .tbmine .btn{padding:6px 10px;font-size:11px}
 .tab{display:none}.tab.on{display:block}
+.v31box{border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0;background:var(--panel2)}.v31grid{display:grid;grid-template-columns:2fr 1fr;gap:8px}.v31grid label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--dim)}.v31grid label{min-width:0}.v31grid input{width:100%;box-sizing:border-box;min-width:0}
+.v31chk{display:flex;align-items:center;gap:8px;padding:5px 2px;font-size:13px;cursor:pointer}.v31chk input{width:18px;height:18px}
+#v31Drop{position:fixed;inset:0;z-index:9999;background:rgba(5,12,28,.82);display:flex;align-items:center;justify-content:center;pointer-events:none}#v31Drop div{border:3px dashed var(--bright);border-radius:18px;padding:40px 50px;color:#fff;font-weight:800;letter-spacing:.06em;font-size:20px;text-align:center}
+@media(max-width:600px){.v31grid{grid-template-columns:1fr}}
 h2{font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--bright);margin:16px 0 8px}
 .drivegrid{display:grid;grid-template-columns:minmax(300px,1.1fr) minmax(300px,1fr);gap:18px}
 @media(max-width:900px){.drivegrid,.garage{grid-template-columns:1fr!important}}
@@ -152,7 +156,7 @@ input[type=color]{width:46px;height:34px;border:1px solid var(--line);border-rad
 <div class="wrap">
   <header class="top">
     <img class="frlogo" src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAQDAwQDAwQEBAQFBQQFBwsHBwYGBw4KCggLEA4RERAOEA8SFBoWEhMYEw8QFh8XGBsbHR0dERYgIh8cIhocHRz/2wBDAQUFBQcGBw0HBw0cEhASHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBz/wAARCAGQAT8DASIAAhEBAxEB/8QAHQABAAICAwEBAAAAAAAAAAAAAAcIBQYBAwQJAv/EAFoQAAEDAwIDBAQGCgwKCgMAAAABAgMEBREGBxIhMQgTQVEUImGBFTJxkaHSFhgjQlJygpWxshckJTRUVWKSlKKz0SczN0NERVNkdMEmNjhGVnWEk8LwpNPh/8QAHAEBAAIDAQEBAAAAAAAAAAAAAAMEAQIFBgcI/8QARBEAAgEDAQQFCAYIBAcAAAAAAAECAwQRBRIhMUEGE1FxkRQiMlJhgaHRFTNCkrHBFiNTVHKCsuEHNGLSJCU1RIOTwv/aAAwDAQACEQMRAD8ArmAD9YHz0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGcAAAYAAAwAABgAADAAAGAAAMAAAYAAAwAABgAADAAAGAAAMAAAYAAAwAABgAADAAAGAAAMAAAYAABkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABOYAAAAACcxkADCgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADpzXoAAbXozbXVWv6hIdPWSsrmquFqEZwQRqv4Ui8kJhj7Mtm0lCyq3J3CtdkYqZWjpFR8zvYiu8fkapxb3pBYWc+qqVMz9VZlLwWX4lmlZ1aqylu7XuRXPKJ1VEwmVVT1W621l3lSK3UlRWSquEZTROkcvuailh11zsJoROCw6MrtUVjOlTc1xGq+fr+H5J467td6nhhWDTWn9P6epk6Mgg7xyfqp9BQ+mNSuP8AKWbS7aklH4b5fAm8mow+sqeCyaLZez9uXfkY6l0jWxxu6PqlbAn9ZUVPmN2oOx3uBM1H3Kqsdri85qtXqnua3H0miXnfjcrUblbVauuaNeuGw0jkhRfZiNEUzmnth919wEbWPorjHTzJxekXiqdFxIvjwvVVx7ineXWrUI7d5dUaC7m/6ms+BJSp2890ISkzcW9lW1W5P3c3V07SOTq2JGuX+s9DhdlNmrcuLjvFC56dWwJH+j1jrj7FmtXIveXiwMevViyvVf1Toq+xjuFBGq01TZarH3rKhzVX52nKWqUKj/Wau/dGMfxTJ3RkvRt/iz2N297O9KmKjcq51Cp/sm5/ViOF0t2amrj7M9QO9qRyf/qNEvHZt3Ps/Er9KVFUxqc3UcrJfmRF4lI+ummL9Y3Ky52S6ULkXGKmjkjz86IdK3s6F1vpanOXdOH4JEM6kocaCXuZPiaT7NT1wmtb8xfwnRSY/sjlduez1V/vfc24wZ/2jUT9aNCtj3IxUa71Xp1R3I4V6Lz4k+c6C6PV1vjfVfGL/wDki8rjzpR+PzLKN2L2hua4tm8dKki/FbOkf97Th/ZPpa/PwFudputXwbIqNX+q9StSvaq4yiqvgd3ok6Rd+lPKkSKid6kaoxPfjBh6TqVL0NQl/NCD+QVxRlxor3Nk81/Y/wBxqdqvofga5xdUfT1nCq+5zUT6TRr3sVuNp5HvrtIXPumdZKdiTt+diqabQagvFrlbJQ3e40r29FgqpGY+ZTfrH2h9zbA5iQasramNvRlajZ0+dyZ+kz1XSCh6NSnU74yi/g2vgNqzlylH3pka1lNNb51hrIJaaVFxwTsWNUXy9bB1omVTn7ixFN2trtcYmwau0hp7UFOvJ/eRd2/6Ucn0Hel87PevspcbHdNG17/89SOV0SKvjhvEnztH03f2/wDnLOWO2DU14bpfBjyWjP6uovfuK3gsRW9ll18o3V+3mtLPqalRMpA57YpkTyXCqmflwQpqnRmoNFVi0moLPWW2fwSeJeB34r+jk9qKp0bHXbC+lsUKi2vVe6Xg8Mhq2lWksyW7t5GCAB1slYAAyAAAAAAAAAAAAAAAAAAAAbPt/oa57iasoNP2trfSKlyOfI74sESfGe72In9xDcXFO3pSrVXiMVls3hBzkox4s8+jtFX7Xl6jtGnrfLW1rk4l4eTI2/hPcvJqfL9JPjtCbWbEMjl11XJqrV7Go9tlo8rDCv8AKTp/P9zT1bmbjWrY6zv2321b3FxY391bymHSrIqc2ovi/wA1+9zhOZV6aeWpmkmmlklmldxPkkcrnOXxVVXr8qnk6Ub3Xv1s5OjbvglunNdrf2U+SW/HMvydK081Lan8F8yZ9adp3WmpIXW+yyQaasaJwxUlsbwvRvksnX+aiEMz1EtZO+oqZZZ6mRcvller3OX2qvNTqB6Kx0q0sIbFtTUe7i+98X7ynVuKlV5m8g5RHOcjGtVzneq1rUyqqvLCJ5nBm9G1lJbdX6frK/nR09fBJMi9OBHoqqWq83TpSnFZaTeO0jgsySLkbe7Zac7Pe302u9WUyVOo2wJLIrsO7hzviQRIvJHKq4V3n8hXPXnaL19rqqqHOu89ptj1yyhtz+7Rjf5T/jOXzVeXsL2br7ewbtaEqbCyu9FSd0c8FU1ONOJq8SKqeLVyQPpvsz6W2kp6jV24V7guNNbF79kDI1jp+JOmUXnI5fBvRVROp8Z0PWtPl1t/qadW5lLEYtZ3clFcFv3dqPS3NtWWzSoebBLe/mVOvlNqK0VUTLy6509XPC2palVLIjnRv5tf16Lg2XbqfcPUWoKWzaRu159OkXKrHWSIyFqLzfIquwjU9vuOrWOo7vvVubPV0dPJLX3adsNDRt5rFGnqxs5dMJlVX2qpZ6/Np+zBttBZtM0T6/XN9b90rIqd0uHIicUi4Tk1uURrV6qufM9rquqSt7ejbOjF3NVbo/Zj2t+yPxObQobUpT2nsR5833GQ1Pu6/YTTTrZfNVzav1zOxHsp5UYkNNlOSuVqIqN/GVXL4Ia9pvtt0lU1KfVGlnx5+NLQyJIxfyHoi/SYDaTbm41GlE1dXaS+yLV96vC07lv0blZSU6L90qHtd1VefPHinghCW81Jp+37m6kpNMNiZZoajhjbE7MbX8KcaM8OHiyed0rQ9IvripY1YOdRZbmmksrCaUY8Fn0crfhly4ubilBVIvC7OP4l1bRutsfrzhSWewsqVXHc3WibA9F9ivaiL7lU2+Dbray5tSansGmahruaOijici/MfMDl4oi5P3HLJDyikkjTyY9W/owXq3+Hri/+Eu5xXY9/4OJDHV8/WU0z6fVVg2u0jC6rqbfpe3xwplZZGQt4fnKy9oftDaf1Rpqp0ZoyNs1BPIxauubD3cTmtcjkZG1URVVVRMux0Tl1KtOkdIqOke6RU6caq7HznGV8/cXNK6CUbW4jc3daVWUXlZ3LK58W2RV9Vc4OFOKimcAA9+ckZHUk/YzaOXd3VzqGV80Floo++ramNMKiLyaxq9OJV5/Iimd7Qe2ejNqq63Wax3C5Vl9lb6RUsqHscyGJeTUXCJ6yrlceSZOJU160jqC0xNuo1nCWUl7Xy/uiyrSo6PXPdEh233Crs9Wyst1XNR1jPizU8ixv+dMKTdpPtRaipaVto1pQ0erbDInBJHWRN75rfHDsYd+Uir7SBzlF6li/0ey1BYuaak+T4NdzW9eJrSuatL0HgsrU7PaB3hoKi57UXhKC9MTjl07cHK1Wr5MV3Nqe1Fc35Cvd90/dNMXWotV4oZqG4U68MkEzeFU9qeCp7U5HRbbnWWeugr7fVzUldTrxRTwPVr2Kniip/wDflLT6Wv8AZe1JpmTS+p2xUW4NuhWShurGonpCIn0/ymdPvk6HAqVb3QPPqyda25t75w9rf2o9vNFtKnd+bFbM/g/kypoMhfbHX6avNbZ7nTup7hRSrFNG7wVPFF8UXqi+Jjz19OpGpBTg8p70c6UXF4YABuYAAAAAAAAAAAAAAABajstNZpfbfc/XTI2yXC20z44OL71I4Vlx+U5zc/ilVyyvZO1Hb6t+q9vLrIjKXU9KqQ5XHE/gcx7UXzVioqfinlumcJS0meyspOLklzipJv4F/TWlcLPtx38it01VNWTS1NTK6Woneskkj1yr3quVcvtVTrM7rHSNw0Lqa46fukSsrKGRWZVOUjPvZE9jk5+8wR6K2q06tKNSi8xaWMdnIp1IyjJqXEAAnND9xRPnljiiY+SWRyNYxjVc5yr0RETmuSUKzs769t2jK3U9xtsFDQ0sKzPgqZ2tn7vxXh8FwvRVyTP2NdtKKtjuGuLlAyaWGdaS3I/mjFan3STHTOVREXwwpEe/W8d33I1bcqOOrli01Q1DoaWiY7DX8C4WR6J8Zyrnr0TB4yet3l9q0tO09RUaWNuUln+VLK7s9/YdNWtOlQVatxfBHRoztGbg6HtEVpt11hnt8KI2GKuhSZYm+DUXrg2aj3X05qa1yag3Oq7pqm/Q1CsotORJ3FFEzliR2Ewuc+OemOZASu4ea4wnNV8k8S03Zh2BlvFZTa11PRuZbqd6SW6jlTnUOTpK5PwEXoniqZ6Ia9IbPSNNt53lSKhJ844UpPsT4rPPGHjmLOpcVpqmnle3gifdDS2vSe3P2YX7Sdl0q6KnfVOp6SNO8hhx6rXPVEXjVMck8VwVPvXav3Ku1fUOoLjBbqWaRyQU8NKxz42qvqtyqKrnIns6m29rjeBt+uiaItE6LbbZL3lwka7lNOnSPPk39PyG7dmrZa16V0zHr/VMMfp00PpFM2oROCip0TPeY6I5yJnPgmPM8fY2tnplhLV9UpKc6r8yD34XJedl+953Y5s6NWdStVVChLCjxZr+j7hvpqTTl6bqGwVV6sFypnIrLhUJQVDUxyWLgRHe5U5+ZW/9j7VC6Tk1a6y1TNPRPSNax6IidcZROqpnlnGMkqbw9pzUOubhU0Gnaya06aa7hZ3CqyeqRM+s9yc2ovVGoqe0sPsnpx2uuzPR2G4TLHHcaaopmzcPErGq93C5EXxRefuOn5feaBbq/rUKdNVZxThHO6OHl8cbWOxd+SHqqd3N0oyb2U977SmO3W1mpt0Lk6k0/Q95HFjv6qV3DDAn8p3mvkmVNq3S7O2qNqrVSXSuqKSvoaiZtOr6NHKsUjvitVF5rnoip4kta13eZoD0HarZ6nYlbFK2lluKRpI5Z3LhUblMOf8AhOVFRPDoWvorMs+nrTT6g7q5XCjZFJLK5iYfUMbzkROiLxZVPIh1TpjqdpWpXMoKNGecQfpuPrP1c8vzNqGnUKkZQTzJc+R8/bV2XNyrtZPhVtpgp+KPvI6SqqEZO9PBOHwVfBF+giCrppqGonp6mN0M8DljkjkThcxyLhWr7S8Oju11p2ooLkzUcVXFfIqyZlJRUlG+VaiPj+5sbwpyfywvFjC+J17X9n5L3qe47i6+t7IKu4VUlZS2aRUVlOirlrpscldjw6J4ly36X39i60tapqKXoJLfJ9iy3lY4vgu8jnp1Kpsq3ee32FYdJbF7ga2okrrTpyoWhVMtqKlUgZJ+Lxc3J7UTHtMLeNt9V6f1LSaduFkqqe9Vj2x00DkRUmVVwiscnJyc+ueXPJPm8/auu8l2ms+gattvtdC5Y33FIWvkqHJ+AjkVGs5eWV+Qs9oSj+yrSWi9RajpqafUMFEk7KlrExG+RmHObjkiqi/SR3vS3V9PpQu7yjFQqZ2Y5e0t2U3y7M/gjNPT7etJ06cnlcXyNPstDZezFsxJPVrHNWQt72ocxMLW1bk5Nb7M4RPJEVT5/wCo9Q3DVd9r71dZ1nuFdKssr/DK+CexEwiexCXu05u5+yNrF1tt8udPWOR0cLkX1Z5ej5fk6onsTPiQbnPNOh2uh2jVLejLULzfWrb3nilyXs7X7lyKupXCnJUqfoxAAPbHMBldMairNI6htd9oH8FVbqhkzefJ2HZVq+xUyhijfdnduqrc3Xdts8Ub/QI3tnrpk6RQNVFdlfBXdE+Uo6lVoUbWpUufQSec9mCahGUqkVDjkljtn2Gmo9d2G906I113ty96iJjLo3IiOX2q16J+QVqJz7VuuafWG5y0lBIySgsNP6Cjm9FlVeKTHv4W/kqQYcrolSq0tHt4VuOPg22vhgm1CUZXEnEAA9GUwAAAAAAAAAAAAAAAd9FW1Fuq6espJ5IKuneksU0S4dG9F5OT2odANZwU04yWUzKbTyi1lBqXSXadsVNY9TTwWPcajZw0lx4URlUnintRV6sXovNvkQFuDtlqXbK6LQ6gt74WuVe5qo8ugnTza/8A5LhU8jUE5KiplHJhUVOSovn7FJw0N2lL3Z7aywauoKfVemVRGOgr0RZo29PVeqYdj+Vz9p5L6OvdGk5aausovf1beHH+CT5f6Xu7GdDrqVysV90vW7e/5kIYU4LKO2x2j3ak73QmrPscvUvP4GuvxVXyZxLlPyVd8hHmsez1uHotz5KqwT11GnNKu2/tiNU81RvrN96e8v2vSSyrzVGrLqqnqzWy/jufuZFUsqsFtRW0u1byz/Yz1DS122NZZmOaldbK6RZGebZPWa75F5p7jR9yOx3e7pqm43PSdzt3wbXzLP6LWOfG+FzlVVRHIiorcry5IVw0RrzUO2OpG3WyzrS17W8EsE7fUmZ4se1ccvpQs7aO3HTpRt+FtIT+m45uo6pO7cvs4kyifOeJ1HSNa07U6t/o/nRq72t3Pfwft4NcjqUbi2rUI0bjc4mV2x7HdBYK6K5azrorvNC5HRW+Bqtp0ci5y7PN/Pw5J8psHaJ34pNuLRJprT0zF1NUxd2ixY4bfGqY4lROXF+C3z5kM657ZeqL/Sy0mnbZDYYZE4VqXSd/UIn8nKI1q+3Clb6mqnraiWpqZpJqiZyukllcrnvcvirl5qvtJtP6L6lql1G91+WVHhDd8UtyXsW98zStfUaFN07RceZJ2y+0Vz3Z1Qx07JE09TSpLcq6ZV4VbnLmI5erneK+CLkvFvFQVeo9mdSUOmmpNNPQolMymwqSRorVVrMcsKxFRMe4+eNq3E1LY9K3HTFvus1NZLg/vKiCPkruWFRHdURydUTrgmzZbtTy7f2Gn05qO2zXG10jeCkqKZyJLEz8BzVXDkTw8TfpRomrXVeF9RUZKlJbEF2bnl8N7aSaXLgYsbq3hB0pbtriyJdAbR6p3EvjLXbrXVU8KPxUVdRC6OKmb98qqqc1Ty65QtJvvuTSbL6Cte3elZ+C7SUiQLKx3rUsCJhz18nvyuPevkYLW/bVZLQPp9H2OaOrci/ty5KmIuXVI2qvEvyqVSqbrJe74+5X2pqap9VOklZMr+KWRqr6+M8s8PJPItU7DUNcuIXWrUurpU96p8XKXazR1aNrBwt5ZlLn7C03Y/2oSR7tf3aD1GcUNrSVOq9JJufXxair7T8aq7VXwdvW2qpmS1WjbUySgdFA/wBaoV2OKdEXkuFbhvmiL5mK1v2q7dW7ey6V0bYq2zLJC2kZNJIz7hBjDkZhfjKnLPtVSryYwiY5J5EendHqurXde/1mnjazGEfVj27uf55fYK15G3pwpWz4b2/aXJrN/NnrBdlvOk9Hsq9T18icVWtA2n7t71wrnPdzz+KnPzJs38utytuzOqKy1Ne6tdRoxFiRVc1r3I17m458muVT5lePJVRU5oqdUXz+UuBt52ybfQ6Zp7drC0Vk9wpIki9Jo0Y5tQiJhFc1yphcdeqHM17ofOznb3OnwlW2H5ylLLaTTS7tzW5E9pqUainCs1HPDcQ3snsXeN075TyzUs1Hpene1aqrkare8RMfc489VXz8C0Pab3Hj2y2+pdNWNW0tyvEa0lM2FMej07URHqifIvCmPPJDuoe2Je63U9nns1sZb9NUFSj5qJVTvqyPo5rndGclVURPFEypvuqu1jtxV0lJcINM1F4vNKiupmVdMxvo716+uucdE6IR6rba1e6hb3V5auVNb1Ti+D/1PhlvDfLG7tNredtSpShTnhvn8iM9stpbXoOxN3I3PjSK2QIklss0qfdauXq1Xs8fYxfaq+BBGpbzHqC/3K6QUFPb4qyd0rKSmTEcKKueFDO7j7m6h3Qvfwnfqlr+7ylPTRZSGnavg1P0qvNTU6WkqLhOkFJBLUzOXCRwsVzlXywiHvNJsq9Kc72/n+skuCfmwXqr83zZyrirGSVKity8WdI9vh5kv6N7NG4WrmtnmtPwJb1TK1V2d3WE80Z8ZfeiG7Raa2T2dkWW/Xp+udRwryoKJE9HjcnguPV/nKvyC66S2cJujbN1qnqwW14tbl72YhZVGtqfmrtZFu2OzOp906xEtdMtNao3fd7pUtVIIk8cfhrjwb78Etax3L0zsppap0JtnKlVe6hFZc9QYRV4sKi8DvFyeGPVb7VI+3G7Q+qdeUrrRTLFYdNtTgbbrcnDxM8Ee/CKvyIiJ7CI+SZxy8PcVI6VearUjW1XEYJ5VJPKzyc39ru4d5I69OgnGhvfrfI5cvEqquV55yq5Vf8A++OTgA9YkksI57eQADIAAAAAAAAAAAAAAAAAAARcAAHPEvLmvLpzxhfM37SO92vtENjZadS1SU0a5SlqsTw/Jwvzj3KhoAKtzZW91Dq7impLsaTJIVZ03mDwWOh7Ttm1NElNuBtxZrxn41RStRj19qI9M5+Rxw2k7NurlVYay/6SqpMrwTcb4mr8qo9ET3oVyyM/3nCfRW2p77OpOj/BJ48HlfAtK/m/rIqXevzLJJ2Y9M39vFpDdSyVrHc2R1PCi/J6rv8AkYi4dj/cmm4nULbLcoeqOp63hVfc9ET6SBMetxJyd5p1MpbtSXu1OR1vvVypHJ0Wnqns/Qo+jtao/VXqkuydNfjFr8B19tL0qeO5/M3uu7Ou6FvX7ro2ueieMD45U/quU16r2q1xQqvf6QvbFRevob1+lEUyNBvjuTa0xTa4vnLwnqO//XR2DZKLtTbqUfXUjJ8fwijicq/M1DG30ih9mjL3zj8zOLN85LwZG8mjdRw/4zT93Zj8KikT/wCJ5XWC7tVEdarhy/3WTl/VJoi7X+5zFy+qtMqfyqBv/Jx6k7ZO4mERYbKvt9EX6wV3ry420H/5H/tMdXaP7b8P7kHR6fvEvJlouDs/g0z1/wCR64tFamnVEi07d356cNHIv/xJld2x9xVyjY7K1fP0RfrHkl7X+6EmeCrtUf4lCi/pcZ8r158Lamu+o/yiOrtPXfh/cjyj2i17cFRKfR97dnllaRzU+nBsFD2bt07g5O70hVRIvR080UWP5z0U9dZ2od1q1FT7J1gRf9hSwtx87VNauO8+4t2RfStb31U/BhqnQovuZwoM9IZ8qMfvy+RnFmucn4Ej27sebgzIj7pU2G0wr99PVq9U9zW4+kyTuzfojTbUfq7di1QIz40VI1ir9Kqv0Fe66+3W6Oc6uulfVOd1WoqHvz86mPwmc4TPmPovWK3116orshTS+Mmw69tH0aee9lkHVPZv0fI1Y6S/6tqovvpONkLl9/A1U9ynXV9qpbJTrR6C0NY9PQ+Er40kentRrUamfnK6dQF0VtJvau5zrfxybXgsL4GPL6i+rSj3L8zctXbsa0105Uv2o62qhVcpA1yRRN/IYiIvvyabhMYRMIAd+3tKFtDq6EFFdiSS+BUnUnN5k8gAFg0AAAAAAAAAAAAAAAAAAABmNKaYuOtNQ0FhtLYn3KverIWyycDVVEVebvDkikdWrClB1Kjwlvb7EjMYuTUVxZhwTr9qFujn95Wf84p9UfahbpfwKz/nFPqnF/SjSP3mH3kW/o+59RkFDqTr9qFukn+hWf8AOKfVOuXskboxRPk+DbW/gRV4I7giud7E9XGfegXSfSH/ANzD7yMOwuV9hkHAyF7sVz03cZbdd6CpoK6L40FRGrHInmnmntQzGitutT7hV3omnbTPVvauJJV9SKL8Z68kOpUvbenS6+c0oduVjx4ECpTlLZS3mrgnROyHuk7P7RtCfLcU+qc/ahbpfwKz/nFPqnL/AEo0j95h95Fj6PufUZBQJ1+1C3S5ftG0fnFPqml672S1xtxAlTfbOqUPjV0j+/ib+M5E9X3ohNQ6QaZXmqdK4i2+C2kaTs68FtSg8EfA7IYJamWOKGKSWWVeFjGNVznL5IidSYrN2Wdzr1boa5lnpaSOVMpFW1bYpUTzVuFx7yzeapZ2WPKqsYZ4ZaRHSoVKv1cckMgnVOyHukv+g2f84p9UfahbpfwKz/nFPqlD9KNI/eYfeRP9H3PqMgoE2V/ZP3RoKOap+C7dUd03i7qmr2ukd7GoqJlfeQ3cKCqtNZPR19NNS1dOqpLDMxWvYqeaKXbPVrK+bVrVjPHY0yGrbVaX1kWjz5BM9j7LO5GobPQ3Who7W6jroWzxK+uRrla5MplOHkR1ddEXiza0fpCqjgS9sqWUisZLmPvH44U48dOaczWhrNjcSlCjWjJxTbSfBLjkzO1rQSco4ya6CdJeyJulEx7/AIPtb+FFXhZXtyvsTKJzIbvdiuem7lNbbxQz0NwhX14KhvC5Pbz6p7U5GbPWLG9k4W1aM2uSaYqW1Wkszi0Y8HKphTf9utmNW7qUtfU6ap6OWKgkZHMtRUpEqOcmUxyXPIs3V5QtKTrXE1GK5vgR06U6ktmCyyP8gkvcDYjWe2VkjvGoaagjoZJ207XU9WkruNUVU5YTlyU1DSujr9re5tt2n7XUXCpVU4u5b6rEXxc5eTU+VSGjqlnWoO5p1YuC553eJvK3qwlsSi8mDBOadkTdJW5SgtP5xTl/VP19qFukv+hWf84p9UofpPpH7zD7yJvo+59RkFAnX7ULdL+BWf8AOKfVCdkLdHKItFaOflcE+qP0o0j95h95DyC59RkFA9Vyt89puNZb6lGpU0kz4JEauU4muVFwvjzQ8p3ITU4qUeDKjTTwwADYwAAAAAAAAACUOzl/lv0Z/wAU/wDsnkXkodnP/Ldoxf8AeX/2Tzla7/0y5/gn/Sye1+uh3r8T6V1qSrST9xjv1Y7gz+Fhcezrgqnw9qZcq1aHGVx+9i1dxkfBQ1EsaJxxwucmUymURV/Tg+ff2326bVVErrTjPjb0+sfEuidheXnW+SUqVTGM9Ys448PzPUX9WnT2etk13EsoztTY5uocf+mJ02k+zdNIp+yD3K3/AL+T/FcGO65cPxOWSmP2326fjXWjHj+56fWLV7Aazu+7O2M9w1R6NPUzVM9K9IYu7Y6NMJjCL5KvPJf6TaXf2tmql1QowjlLNNYlz+BFZV6M6mKcpN+0g7to6osV4n07bLdcKOqutBNM6qZA5HuiYrURGuVOnPPInTsvwsTY7Sjmta1XxyucrUxxL3r+a+ZV/tNbJ2Haqez3DT76qKku00jHUcruNsKtRHZa5eePYqr8paTsv89jNIcl/wATJ/avJNZjbx6L2qtpOUdvi1h5xLO72PgLZzd7U21h4PBvT+zD8N2tNt1pfg70d3pSSpFnveLkvr+wjbg7U/4VB/8AjGW7Tm9msNrNT2Sg05UUUVNWUbp5UqaZJVV6PVqYXPLkQh9t7un/AA60fm9PrE+haPqdewp1KFtQlF5w5LMnvfEjurihCq1Ock/ZwJ92/TtBJrK0pq70NdOq93pnAsGeDhXHxefXBYO7U8clprmSMa9joH5a5MovJeqFN9ne0puBrTczT1jvFZbX26tmcyVsVEjHqnAq8nZ5c0QubckX4MrOX+Zf+hTzfSWzubS8hC6pwhLCeKawsZfxLllUhUpt022vafP/ALI0Ecu9sSPa13DR1TkyiLhUxhfYXi3MutVp7b3VV4t70jr7fbaiqge5vEjZGRuc1cL7UKB9m/WNm0Ru3BdL9WNore+Cop+/eiq1r344c4zhFwvNT6AalttLuBoi8WqjuDFpbzQy0rauFUlaiSMVvEmOS4ydvpzHY1inVqx8zEd+Nzw969vcV9LebdxjxyygidqrdTCYv8PT+Bx/3HP21W6n8fQf0OL+4lxOwuzx1rLy5fvFPrHP2i7P/Gsv9BT6x6da10O9SH/rf+057ttR7X4mQ0P2xtO0elbZDq34UqdQxsVKuanpWJG52VxhOJPDHgQd2jd1bBuxqG1XLT8NVFDS0r4Zlqomse5yuyi8lXOELn6M2Y0pojR1Ba7pbrTcpaKNUluNXRxtdJ6yrlyrnz8VKd9qC96Lu2r6CHRnoC01DSyQ1TqCFGRLLx9EVERHKieKZOX0XnpVbWXOxoTTW152fNSeeWN2eSyWL5V42+Ksly3cy820if4MdIf+WU/6iFHNwUz2rKnPP/pBSp/WjLx7SL/gx0hy/wBV0/6iFHdwv+1XVY6/ZBS/pjOf0Qf/ADG+/gn/AFImv/qaXej6JSNy1yEGT6i2t34qLjpa8RQfDNBPJTJBVYiqmOauOKGROvyIvyoTrlM+J8n9wHvi3D1LKxzmSR3SdWva7hc1e8Xmi+CnK6IaJHVqtVRqOnOCTjJcnkn1G56iMW1lPiiXt1+ynqPRiVFy046S/WVmXLGxn7agb7WJ8dPanP2Eo9hxFbYtaMc1zXsrYGua5MKi92vVPAjfarta6g0l6PbtVMkvlobhrajKJVwp58S/HRPbz9pb/bvU+i9YU9Xe9JT0Ur61zXVawMSOVXtTCd4zkuUzjKnc6S3us22nz0/U6e2njFRcNzT37uPh7+JVsqdtOsqtB49hFXbVaibT0CpyX4Xg/Ved3YxgjXaWWThRJHXKdHOREyqerhFXxOntrZXaegwi87vB+rIYHsebg6codGv0rVXaCmvrq2WdlLOvB3jH4xwuXk5eXTqUo051OiP6tN4q5eOwmbS1BZf2TZu1VuZqbbG26bl0zXMpJK6eVkyuhbJlGtRU6kH7e73bzbk6og09atSUEVbPG+RrqikYjERqZXKoilmt8dlU3opLPTuvEltS3SvlRyQd5x8TcYxlMdCJ7V2MK2w1za217hVlDVtRUbNT0nA9EXqmUfkk0XUdBpaT1VxsKv52+UHLnub3PJpc0bqVxtQzs9+DZE0v2k/HV+m//ZT6hwumO0in/fHTfJevcp9Q99m7PmsLXeLdXzbtX6rgpaiOaSmkR/DM1rkVWL668lRMe8sAxFymU6nFvdXjRajQVGonzVJLHikWqVvtLztpfzfI+SGpW1bNSXllwkZJcG1kyVEkaYa+VHrxKnJOWcmLM/rv/rzqflj906r+1cYA/QVm9q3pv2L8DyFRYm17QACwaAAAAAAAAAA7qWrqKGojqKWaSCojXLJYnK1zV80VOnLJ0gxKKktl8Angy66sv6oqLfbphfD0yT+//wC5MQiYTCdEANKdGnT9CKXcbSnKXFgyNHf7tboe5orpXUsOVd3cFQ+NuV6rhF9hjgZqUoVFiaTXtMKTXBntr7zcrojEr7hV1iR5ViVEzpOHPXHEvI7aTUd5oKdlNS3e4U9Oz4scVS9rG/IiLyMaDTyek47DisdmNxtty45PXXXOtub2vrqyoq5GJwtfUSukVEznCKq8uZ5ADeEI01swWEatt72dtNVT0U7J6aaSGdi5bJE5WuavsVOadTJO1Xf3Jwuvt1ciphUWskwqfzjEA0qW9Ko9qcU37UZU5Lgx1znnnrnnkyNDqC722FIKO619NAnSOGpexqe5FwhjgbTo06ixOKa9qMKTjwZml1fqH+P7t/TJPrD7MNQ/x9df6ZJ9YwoIvI7f9mvBG/Wz7WZOo1JequF8FTeLjNA/40clXI5q/KirzMZjKInhyAJYUacN0Ipdxq5N8WZWDU98pomQw3q5xxMThYxlXI1GonRERF5IeGSuq5qxaySpmfVq5HrO6RVk4k6Lxdc8kOgGsbelHLjFLPsQc5PizMfZdqFf9fXX+myf3mKkkfM98kj3Pe9eJznrlXL4qq+Z+AZp0KVN5hFLuQc5S3Ng9NDca22SuloayppJXJhz4JXRqqeSq1UPMDacIzWzNZRhNrej3119ulzi7muuVbVRIqORlRO+RqL54Vce88KOVrmua5WuauUc1cKi+xTgGIUYQWzFYRlybeWzMpq7UDURG326oieVZJ/ecLq7UK/6+u39Mk+sYcEfkdv+zXgjbrZ9rMx9l2of4+u39Mk+sPst1CvJb9dsf8ZJ9Yw4MeR2/wCzXgh1s+1n6kkfNI+SRyukequc5VyqqvNVVV6qfkAsJJLCIwADIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAyAABkAADIAAGQAAMgAAZAAAyAABkAADIAAGQAAMgAAZAAAyAABkAADIAAGQAAMgAAZAAAyAABkAAGoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB//2Q==" alt="Ford Racing">
-    <h1><small>OFFICIAL &middot; V3.0</small>Drift App</h1>
+    <h1><small>OFFICIAL &middot; V3.1</small>Drift App</h1>
     <div class="credits">&#9733; CREDITS: <span id="cr">0</span></div>
   </header>
   <nav class="tabs">
@@ -214,10 +218,14 @@ input[type=color]{width:46px;height:34px;border:1px solid var(--line);border-rad
         <div class="view3d" id="wsView"></div>
         <div class="tbrow">
           <label class="btn" style="cursor:pointer">IMPORT 3D MODEL<input type="file" id="wsModel" multiple style="display:none"></label>
-          <label class="btn alt" style="cursor:pointer">IMPORT CAR PACKAGE<input type="file" id="wsPkg" style="display:none"></label>
+          <label class="btn alt" style="cursor:pointer">IMPORT CAR / PACK<input type="file" id="wsPkg" multiple accept=".zip,.json,.drcar" style="display:none"></label>
         </div>
         <p class="note" id="wsMsg">Supported models: <b>.glb</b> (best), <b>.gltf</b> (select the .gltf, its .bin and texture files together), <b>.obj</b> (select the .mtl too for colours) and <b>.stl</b>. Draco-compressed models are not supported. Wheels spin and steer if their parts are named wheel, tire, tyre or rim.</p>
         <h2>My cars</h2><div id="wsList"></div>
+        <h2>Car packs</h2>
+        <p class="note">A pack is one .zip file holding several cars (and, if you like, tracks), ready to release as &ldquo;Off-Road Car Pack 1&rdquo; and so on. Install one with IMPORT PACK or by dropping the .zip onto the page.</p>
+        <div class="tbrow"><label class="btn" style="cursor:pointer">IMPORT PACK<input type="file" id="v31PackIn" multiple accept=".zip,.json,.drcar,application/zip" style="display:none"></label><button class="btn alt" id="v31Make">MAKE A PACK</button></div>
+        <div id="v31Maker"></div><div id="v31Packs"></div>
       </div>
       <div id="wsEdit"></div>
     </div>
@@ -299,6 +307,10 @@ input[type=color]{width:46px;height:34px;border:1px solid var(--line);border-rad
     &bull; The roads are narrow (10 m on Haruna, 8 m on Irohazaka). Guard rails line the drops and concrete walls hold back the hillside: both are solid. Chevron boards on the hairpins can be knocked flat. Fans gather on the inside of the tightest hairpins.<br>
     &bull; Slopes are real: the car is slower uphill and faster downhill, and it can go light over crests. On the tightest switchbacks the camera moves in so walls and trees don&rsquo;t block your view.<br>
     &bull; Road: OpenStreetMap (&copy; OpenStreetMap contributors, ODbL). Elevation: AWS Terrain Tiles (Mapzen, open data). You can also pick the <b>Touge</b> theme for your own tracks in the Track Builder.</p></div>
+    <h2>Car packs</h2>
+    <div class="srow"><p class="note">&bull; A <b>car pack</b> is one .zip file with several cars in it (and tracks if you want), so you can release sets like &ldquo;Off-Road Car Pack 1&rdquo;. Make one in the Car Workshop with <b>MAKE A PACK</b>: name it, give it a version, tick the cars (and any of your tracks) and press EXPORT PACK. Each car keeps its model, tuning, look and engine sound.<br>
+    &bull; To install a pack press <b>IMPORT PACK</b> and pick the .zip (don&rsquo;t unzip it), or just drag the .zip onto the page. Installed packs are listed under Car packs, and <b>REMOVE PACK</b> deletes all of a pack&rsquo;s cars and tracks in one go.<br>
+    &bull; To release an update, export again with the same pack name and author and a higher version number. Installing it replaces the older cars instead of adding copies. A plain zip of .drcar.json car files works too.</p></div>
     <h2>Building and sharing</h2>
     <div class="srow"><p class="note">&bull; <b>TEST DRIVE</b> in the Track Builder drives the track without saving it. <kbd>Esc</kbd> (or PAUSE on a phone) brings you straight back to editing.<br>
     &bull; The builder auto-saves a draft every few seconds, so an unsaved track comes back if you close the page.<br>
@@ -3091,6 +3103,7 @@ function validatePkg(p){
  p.name=String(p.name||'Imported car').slice(0,40);p.author=String(p.author||'').slice(0,40);p.desc=String(p.desc||'').slice(0,300);
  p.color=/^#[0-9a-f]{6}$/i.test(p.color||'')?p.color.toLowerCase():'#b3090b';
  p.dims=p.dims||{};p.dims.len=clamp(+p.dims.len||52,5,300);p.dims.wid=clamp(+p.dims.wid||22,2,150);p.dims.h=clamp(+p.dims.h||14,1,150);
+ if(p.pack){const pk=typeof v31CleanPack==='function'?v31CleanPack(p.pack):null;if(pk)p.pack=pk;else delete p.pack;}
  p.base=sanitizeBase(p.base);p.sound=sanitizeSound(p.sound);p.kind=VKINDS[p.kind]?p.kind:'car';p.drive=['fwd','awd'].includes(p.drive)?p.drive:'rwd';p.look=sanitizeLook(p.look);
  return p;
 }
@@ -3134,7 +3147,7 @@ async function wsProcess(){
  try{
   WS.built=processModel(WS.src,WS.set);
   const pk=packParts(WS.built.parts);
-  WS.pkg={format:PKG_FORMAT,version:1,app:'3.0',uid:WS.uid||('u'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),
+  WS.pkg={format:PKG_FORMAT,version:1,app:'3.1',uid:WS.uid||('u'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),
    dims:WS.built.dims,mesh:{parts:pk.metas,wheels:WS.built.wheels,mats:WS.src.mats.slice(0,256).map(m=>({name:m.name,role:m.role,color:(m.avg||m.color||[.7,.7,.7]).map(x=>Math.round(x*1000)/1000)}))},bin:u8ToB64(pk.u8)};
   if(WS.car)freeCarGL(WS.car);
   WS.car={id:'__preview',kind:WS.meta.kind,drive:WS.meta.drive||'rwd',name:WS.meta.name,len:WS.built.dims.len,wid:WS.built.dims.wid,h:WS.built.dims.h,look:WS.uid&&CARS[WS.uid]?lookOf(CARS[WS.uid]):{},color:WS.meta.color,base:WS.base,pkg:WS.pkg};
@@ -3148,6 +3161,7 @@ function wsRebuildGL(){ // material roles changed: rebuild the preview only
 function wsPkgFinal(){
  const p=Object.assign({},WS.pkg);p.name=(WS.meta.name||'My car').trim().slice(0,40)||'My car';p.author=(WS.meta.author||'').trim().slice(0,40);p.desc=(WS.meta.desc||'').trim().slice(0,300);
  p.color=WS.meta.color;p.kind=VKINDS[WS.meta.kind]?WS.meta.kind:'car';p.drive=['fwd','awd'].includes(WS.meta.drive)?WS.meta.drive:'rwd';p.base=sanitizeBase(WS.base);p.sound=sanitizeSound(WS.sound);p.look=sanitizeLook(Object.assign({},(WS.car&&WS.car.look)||{},WS.uid?(save.lookBy||{})[WS.uid]:{}));p.created=p.created||new Date().toISOString();p.updated=new Date().toISOString();p.uid=WS.pkg.uid;
+ const was=WS.uid&&CARS[WS.uid]&&CARS[WS.uid].pkg;if(was&&was.pack&&was.uid===p.uid)p.pack=was.pack;else delete p.pack; // editing a pack car keeps it in its pack
  return p;
 }
 async function wsSave(drive){
@@ -3192,7 +3206,7 @@ function wsList(){
  const el=$('#wsList');if(!el)return;el.innerHTML='';
  Object.values(CARS).forEach(car=>{
   const d=document.createElement('div');d.className='tbmine';
-  d.innerHTML='<span><b>'+esc(car.name)+'</b>'+(car.builtin?' <small class="note">built-in</small>':(car.author?' <small class="note">by '+esc(car.author)+'</small>':''))+(save.car===car.id?' <small style="color:var(--gold)">SELECTED</small>':'')+'</span><span>'+
+  d.innerHTML='<span><b>'+esc(car.name)+'</b>'+(car.builtin?' <small class="note">built-in</small>':(car.author?' <small class="note">by '+esc(car.author)+'</small>':''))+(car.pkg&&car.pkg.pack?' <small style="color:var(--bright)">'+esc(car.pkg.pack.name)+'</small>':'')+(save.car===car.id?' <small style="color:var(--gold)">SELECTED</small>':'')+'</span><span>'+
    '<button class="btn" data-a="sel">SELECT</button> '+(car.builtin?'':'<button class="btn" data-a="edit">EDIT</button> <button class="btn" data-a="exp">EXPORT</button> '+(navigator.canShare?'<button class="btn" data-a="share">SHARE</button> ':'')+'<button class="btn" data-a="code">CODE</button> <button class="btn" data-a="del">DELETE</button>')+'</span>';
   d.querySelectorAll('button').forEach(b=>b.onclick=async()=>{const a=b.dataset.a;
    if(a==='sel'){save.car=car.id;persist();refreshParams();refreshMenu();wsList();
@@ -3201,7 +3215,7 @@ function wsList(){
    else if(a==='code'){v26CarCode(car);}
    else if(a==='exp'||a==='share'){const r=await exportPkg(car.pkg,a==='share');wsMsg(r==='shared'?'Shared.':r==='cancelled'?'Share cancelled.':'Exported '+pkgFileName(car.pkg)+'. Send it to anyone with the app: they use IMPORT CAR PACKAGE.','g');}
    else if(a==='del'){if(!confirm('Delete "'+car.name+'" from your garage?'))return;try{await IDB.del(car.id);}catch(e){}freeCarGL(car);delete CARS[car.id];delete save.tuneBy[car.id];delete save.colorBy[car.id];
-    if(save.car===car.id)save.car='mustang';if(WS.uid===car.id)wsClose();persist();refreshParams();refreshMenu();wsList();}
+    if(save.car===car.id)save.car='mustang';if(WS.uid===car.id)wsClose();persist();refreshParams();refreshMenu();wsList();if(typeof v31Packs==='function')v31Packs();}
   });
   el.appendChild(d);
  });
@@ -3209,7 +3223,7 @@ function wsList(){
 function buildCarPicker(){
  const el=$('#carPick');if(!el)return;el.innerHTML='';
  Object.values(CARS).forEach(car=>{const b=document.createElement('button');b.className='cchip'+(save.car===car.id?' sel':'');b.dataset.id=car.id;
-  const e=effParams(car);b.innerHTML=esc(car.name)+'<small>'+(car.builtin?'Built-in':'Custom'+(car.author?' · '+esc(car.author):''))+' · '+Math.round(e.mass||1900)+' kg</small>';
+  const e=effParams(car);b.innerHTML=esc(car.name)+'<small>'+(car.builtin?'Built-in':(car.pkg&&car.pkg.pack?esc(car.pkg.pack.name):'Custom')+(car.author?' · '+esc(car.author):''))+' · '+Math.round(e.mass||1900)+' kg</small>';
   b.onclick=()=>{save.car=car.id;persist();refreshParams();refreshMenu();wsList();};el.appendChild(b);});
  v26CarPick(el);
 }
@@ -3276,11 +3290,12 @@ async function loadSavedCars(){
   (all||[]).forEach(p=>{try{p=validatePkg(p);CARS[p.uid]=carFromPkg(p);n++;}catch(e){console.warn('Skipping broken car package',e);}});
   if(n||!CARS[save.car]){if(!CARS[save.car])save.car='mustang';refreshParams();refreshMenu();wsList();}
  }catch(e){console.warn('Car storage unavailable',e);if(!CARS[save.car]){save.car='mustang';refreshParams();refreshMenu();}}
+ if(typeof V31M!=='undefined'){V31M.loaded=true;v31Packs();}
 }
 function wsInit(){
  $('#wsModel').onchange=e=>{const f=e.target.files;wsImportModel(f).then(()=>{e.target.value='';});};
  $('#wsPkg').onchange=e=>{const f=e.target.files&&e.target.files[0];if(f)wsImportPackage(f).then(()=>{e.target.value='';});};
- wsList();wsRender();
+ wsList();wsRender();if(typeof v31Init==='function')v31Init();
 }
 /* ===================================================================
    ENGINE SOUND: sample-crossfade engine
@@ -5372,6 +5387,220 @@ function v30WallHit(T,x,y,z){const W=T._walls;if(!W||!W.length)return false;
  if(!T._wg){const G=new Map();for(const w of W){const r=Math.hypot(w.hx,w.hz);for(let i=Math.floor((w.x-r)/150);i<=Math.floor((w.x+r)/150);i++)for(let j=Math.floor((w.z-r)/150);j<=Math.floor((w.z+r)/150);j++){const k=i*65536+j;let a=G.get(k);if(!a)G.set(k,a=[]);a.push(w);}}T._wg=G;}
  const a=T._wg.get(Math.floor(x/150)*65536+Math.floor(z/150));if(!a)return false;
  for(const w of a){if(y>w.top+6)continue;const dx=x-w.x,dz=z-w.z,lx=dx*w.c-dz*w.s,lz=dx*w.s+dz*w.c;if(Math.abs(lx)<w.hx&&Math.abs(lz)<w.hz)return true;}return false;}
+
+/* ---------- v3.1: car packs ----------
+   A pack is an ordinary .zip file:
+     pack.json            {format:'ford-racing-drift-pack', version:1, id, name, author, ver, desc, created, cars:[paths], tracks:[paths]}
+     cars/<name>.drcar.json   car packages, exactly as EXPORT makes them
+     tracks/<name>.drtrack.json  {format:'ford-racing-drift-pack-track', version:1, id, spec} (optional)
+     README.txt           how to install
+   Any zip of .drcar.json files also imports (it just has no pack name). */
+const PACK_FORMAT='ford-racing-drift-pack',PTRK_FORMAT='ford-racing-drift-pack-track';
+if(!save.packs||typeof save.packs!=='object')save.packs={};
+const V31_CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+function v31Crc(u8){let c=0xFFFFFFFF;for(let i=0;i<u8.length;i++)c=V31_CRC[(c^u8[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+async function v31Pipe(u8,st){return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(st)).arrayBuffer());}
+async function v31Deflate(u8){if(typeof CompressionStream==='undefined')return null;try{return await v31Pipe(u8,new CompressionStream('deflate-raw'));}catch(e){return null;}}
+async function v31Inflate(u8){if(typeof DecompressionStream==='undefined')throw new Error('This browser cannot unpack zip files. Try a recent Chrome, Edge, Firefox or Safari.');return v31Pipe(u8,new DecompressionStream('deflate-raw'));}
+function v31Slug(s,n){return String(s||'').trim().replace(/[^\w\-]+/g,'_').replace(/^_+|_+$/g,'').slice(0,n||40)||'pack';}
+
+// zip writer: deflate where the browser can, otherwise stored; plain (non-zip64) archive any unzip tool can read
+async function v31Zip(files){
+ const enc=new TextEncoder(),parts=[],cd=[],d=new Date();let off=0;
+ const dt=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate(),tm=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1);
+ for(const f of files){
+  const nm=enc.encode(f.name),data=typeof f.data==='string'?enc.encode(f.data):f.data,crc=v31Crc(data);
+  let z=await v31Deflate(data),meth=8;if(!z||z.length>=data.length){z=data;meth=0;}
+  const h=new DataView(new ArrayBuffer(30));
+  h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,meth,true);h.setUint16(10,tm,true);h.setUint16(12,dt,true);
+  h.setUint32(14,crc,true);h.setUint32(18,z.length,true);h.setUint32(22,data.length,true);h.setUint16(26,nm.length,true);h.setUint16(28,0,true);
+  parts.push(h.buffer,nm,z);
+  const c=new DataView(new ArrayBuffer(46));
+  c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,meth,true);c.setUint16(12,tm,true);c.setUint16(14,dt,true);
+  c.setUint32(16,crc,true);c.setUint32(20,z.length,true);c.setUint32(24,data.length,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+  cd.push(c.buffer,nm);off+=30+nm.length+z.length;}
+ const cs=cd.reduce((s,b)=>s+b.byteLength,0),e=new DataView(new ArrayBuffer(22));
+ e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+ return new Blob(parts.concat(cd,[e.buffer]),{type:'application/zip'});
+}
+// zip reader: returns entries; read each with v31Read (stored or deflate)
+function v31Unzip(buf){
+ const u=new Uint8Array(buf),dv=new DataView(buf);let e=-1;
+ for(let i=u.length-22;i>=Math.max(0,u.length-65558);i--)if(dv.getUint32(i,true)===0x06054b50){e=i;break;}
+ if(e<0)throw new Error('That file is not a zip archive.');
+ const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);
+ if(n===0xFFFF||p===0xFFFFFFFF)throw new Error('This zip uses the Zip64 format, which is not supported. Re-zip it with a standard zip tool.');
+ const out=[],dec=new TextDecoder();
+ for(let k=0;k<n;k++){
+  if(p+46>u.length||dv.getUint32(p,true)!==0x02014b50)throw new Error('The zip archive is damaged.');
+  const fl=dv.getUint16(p+8,true),meth=dv.getUint16(p+10,true),csz=dv.getUint32(p+20,true),usz=dv.getUint32(p+24,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true);
+  const name=dec.decode(u.subarray(p+46,p+46+nl)).replace(/\\/g,'/');p+=46+nl+xl+cl;
+  if(name.endsWith('/')||/(^|\/)(__MACOSX|\.)/.test(name))continue;
+  if(fl&1)throw new Error('"'+name+'" is password-protected. Packs must not be encrypted.');
+  if(lo+30>u.length||dv.getUint32(lo,true)!==0x04034b50)throw new Error('The zip archive is damaged.');
+  const s=lo+30+dv.getUint16(lo+26,true)+dv.getUint16(lo+28,true);
+  out.push({name,meth,usz,raw:u.subarray(s,s+csz)});}
+ return out;
+}
+async function v31Read(f){if(f.meth===0)return f.raw;if(f.meth===8)return v31Inflate(f.raw);throw new Error('"'+f.name+'" uses a compression method this app cannot read. Re-zip with a standard zip tool.');}
+
+function v31PackOf(p){return p&&p.pack&&p.pack.id?p.pack:null;}
+function v31CleanPack(m){if(!m||typeof m!=='object')return null;const id=String(m.id||'').replace(/[^\w.\-]/g,'').slice(0,80);if(!id)return null;
+ return {id,name:String(m.name||'Car pack').slice(0,60),ver:String(m.ver||'').slice(0,16),author:String(m.author||'').slice(0,40)};}
+function v31TrackId(packId,tid){let h=2166136261;const s=packId+'|'+tid;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return 'k'+(h>>>0).toString(36);}
+
+/* ---------- import: zips, car packages and pack tracks, one or many files at once ---------- */
+async function v31ImportFiles(list){
+ const files=[...(list||[])];if(!files.length)return;
+ if(files.some(f=>/\.(glb|gltf|obj|stl)$/i.test(f.name))&&!files.some(f=>/\.zip$/i.test(f.name)))return wsImportModel(files); // a 3D model: open it in the workshop
+ const ctab=document.querySelector('nav.tabs button[data-tab=cars]');if(ctab&&!document.querySelector('#tab-cars.on,#tab-cars.active'))ctab.click();
+ wsMsg('Reading '+(files.length>1?files.length+' files':files[0].name)+'...');await wsTick();
+ const cars=[],tracks=[],skipped=[];let man=null,zipName='';
+ try{
+  const take=(name,txt)=>{let o;try{o=JSON.parse(txt);}catch(e){skipped.push(name);return;}
+   if(o&&o.format===PACK_FORMAT){man=o;return;}
+   if(o&&o.format===PKG_FORMAT){try{cars.push(validatePkg(o));}catch(e){skipped.push(name+' ('+e.message+')');}return;}
+   if(o&&o.format===PTRK_FORMAT&&o.spec){tracks.push(o);return;}
+   skipped.push(name);};
+  for(const f of files){
+   if(/\.zip$/i.test(f.name)||(f.type||'').includes('zip')){zipName=zipName||f.name;
+    const ents=v31Unzip(await f.arrayBuffer());
+    for(const en of ents){if(!/\.json$/i.test(en.name)){if(!/readme|\.txt$|\.md$|\.png$|\.jpe?g$/i.test(en.name))skipped.push(en.name);continue;}
+     if(en.usz>200*1024*1024){skipped.push(en.name+' (too big)');continue;}
+     take(en.name,new TextDecoder().decode(await v31Read(en)));await wsTick();}}
+   else take(f.name,await f.text());}
+  if(!cars.length&&!tracks.length){
+   if(files.length===1&&!zipName&&skipped.length)throw new Error('That file is not a car package (.drcar.json) or a car pack (.zip).');
+   throw new Error('No cars or tracks found'+(zipName?' in '+zipName:'')+'.');}
+  const pack=v31CleanPack(man)||(cars.length+tracks.length>1&&zipName?v31CleanPack({id:'zip.'+v31Slug(zipName.replace(/\.zip$/i,''),60),name:zipName.replace(/\.zip$/i,'').replace(/[_]+/g,' ')}):null);
+  // make sure every model decodes before anything is stored
+  for(const p of cars){const t={pkg:p,len:p.dims.len,wid:p.dims.wid};buildImportedGL(t);freeCarGL(t);}
+  // ask once: what it is, and what it would replace
+  const clash=cars.filter(p=>CARS[p.uid]&&!(pack&&v31PackOf(CARS[p.uid].pkg)&&CARS[p.uid].pkg.pack.id===pack.id));
+  if(pack||cars.length>1||tracks.length){
+   const what=(cars.length?cars.length+' car'+(cars.length>1?'s':'')+': '+cars.map(p=>p.name).join(', '):'')+(tracks.length?(cars.length?'\n':'')+tracks.length+' track'+(tracks.length>1?'s':'')+': '+tracks.map(t=>(t.spec&&t.spec.name)||'Track').join(', '):'');
+   const old=pack&&save.packs[pack.id];
+   if(!confirm((pack?(old?'Update':'Install')+' "'+pack.name+'"'+(pack.ver?' v'+pack.ver:'')+(pack.author?' by '+pack.author:'')+(old&&old.ver?' (you have v'+old.ver+')':'')+'?':'Import these?')+'\n\n'+what))
+    {wsMsg('Import cancelled.');return;}}
+  let replace=true;
+  if(clash.length)replace=confirm(clash.length+' of these '+(clash.length>1?'cars are':'car is')+' already in your garage ('+clash.map(p=>CARS[p.uid].name).join(', ')+').\n\nOK: replace with the version from this '+(pack?'pack':'file')+'.\nCancel: keep yours and skip '+(clash.length>1?'them':'it')+'.');
+  let nc=0,nt=0,first=null;const bad=[];
+  for(const p of cars){
+   if(CARS[p.uid]&&clash.includes(p)&&!replace)continue;
+   if(pack)p.pack=Object.assign({},pack);
+   try{await IDB.put(p);}catch(e){bad.push(p.name+' (storage full?)');continue;}
+   if(CARS[p.uid])freeCarGL(CARS[p.uid]);CARS[p.uid]=carFromPkg(p);nc++;if(!first)first=p.uid;}
+  for(const t of tracks){
+   const sp=t.spec;if(!sp||typeof sp!=='object'||!Array.isArray(sp.raw)||!sp.opts){bad.push('a track (damaged)');continue;}
+   sp.name=String(sp.name||'Pack track').slice(0,40);
+   const id=pack?v31TrackId(pack.id,String(t.id||sp.name)):'c'+Date.now().toString(36)+nt;
+   if(pack)sp.pack=Object.assign({},pack);
+   let g;try{g=registerCustom(id,sp);}catch(e){g={ok:false,err:e.message};}
+   if(!g||!g.ok){bad.push(sp.name+' ('+((g&&g.err)||'invalid')+')');continue;}
+   save.custom[id]=sp;nt++;}
+  if(pack&&(nc||nt)){const o=save.packs[pack.id]||{};save.packs[pack.id]={name:pack.name,ver:pack.ver,author:pack.author,desc:String((man&&man.desc)||o.desc||'').slice(0,300),at:new Date().toISOString()};}
+  if(first)save.car=first;
+  persist();refreshParams();refreshMenu();wsList();try{buildTrackCards();tbList();}catch(e){}v31Packs();
+  const sum=(nc?nc+' car'+(nc>1?'s':''):'')+(nt?(nc?' and ':'')+nt+' track'+(nt>1?'s':''):'');
+  if(!nc&&!nt)wsMsg('Nothing imported'+(bad.length?': '+bad.join(', '):'.'),'e');
+  else wsMsg((pack?'Installed "'+pack.name+'"'+(pack.ver?' v'+pack.ver:'')+': ':'Imported ')+sum+(first?'. Selected '+CARS[first].name+'.':'.')+(nt?' Pack tracks are on the Drive tab.':'')
+   +(bad.length?' Could not import: '+bad.join(', ')+'.':'')+(skipped.length?' Ignored '+skipped.length+' other file'+(skipped.length>1?'s':'')+'.':''),bad.length?'w':'g');
+ }catch(e){console.warn(e);wsMsg('Import failed: '+(e&&e.message||e),'e');}
+}
+
+/* ---------- installed packs ---------- */
+function v31PackItems(id){
+ return {cars:Object.values(CARS).filter(c=>c.pkg&&v31PackOf(c.pkg)&&c.pkg.pack.id===id),tracks:Object.keys(save.custom).filter(k=>save.custom[k]&&save.custom[k].pack&&save.custom[k].pack.id===id)};}
+async function v31RemovePack(id){
+ const P=save.packs[id]||{name:id},it=v31PackItems(id);
+ if(!confirm('Remove "'+P.name+'"? This deletes its '+it.cars.length+' car'+(it.cars.length===1?'':'s')+(it.tracks.length?' and '+it.tracks.length+' track'+(it.tracks.length===1?'':'s'):'')+' from this device.'))return;
+ for(const car of it.cars){try{await IDB.del(car.id);}catch(e){}freeCarGL(car);delete CARS[car.id];delete save.tuneBy[car.id];delete save.colorBy[car.id];if(save.car===car.id)save.car='mustang';if(WS.uid===car.id)wsClose();}
+ for(const k of it.tracks){delete save.custom[k];delete TRACK_DEFS[k];try{delete SCENES[k];}catch(e){}if(save.track===k)save.track='fair';}
+ delete save.packs[id];persist();refreshParams();refreshMenu();wsList();try{buildTrackCards();tbList();}catch(e){}v31Packs();
+ wsMsg('Removed "'+P.name+'".','g');
+}
+function v31Packs(){
+ const el=$('#v31Packs');if(!el)return;el.innerHTML='';if(!save.packs||typeof save.packs!=='object')save.packs={};
+ // packs whose cars were all deleted one by one disappear from the list (only once the garage has loaded)
+ if(V31M.loaded)for(const id of Object.keys(save.packs)){const it=v31PackItems(id);if(!it.cars.length&&!it.tracks.length)delete save.packs[id];}
+ const ids=Object.keys(save.packs);
+ if(!ids.length){el.innerHTML='<p class="note">No packs installed. Import a pack .zip with the button above, or drop it onto this page.</p>';return;}
+ ids.forEach(id=>{const P=save.packs[id],it=v31PackItems(id),d=document.createElement('div');d.className='tbmine';
+  d.innerHTML='<span><b>'+esc(P.name)+'</b>'+(P.ver?' <small style="color:var(--bright)">v'+esc(P.ver)+'</small>':'')+(P.author?' <small class="note">by '+esc(P.author)+'</small>':'')+
+   '<br><small class="note">'+it.cars.length+' car'+(it.cars.length===1?'':'s')+(it.tracks.length?' &middot; '+it.tracks.length+' track'+(it.tracks.length===1?'':'s'):'')+(P.desc?' &middot; '+esc(P.desc):'')+'</small></span>'+
+   '<span><button class="btn alt" data-a="rm">REMOVE PACK</button></span>';
+  d.querySelector('[data-a=rm]').onclick=()=>v31RemovePack(id);el.appendChild(d);});
+}
+
+/* ---------- make a pack ---------- */
+const V31M={open:false};
+function v31Maker(){
+ const el=$('#v31Maker');if(!el)return;
+ if(!V31M.open){el.innerHTML='';return;}
+ const mine=Object.values(CARS).filter(c=>!c.builtin&&c.pkg),trk=Object.keys(save.custom);
+ if(!V31M.sel){V31M.sel={};mine.forEach(c=>V31M.sel['c:'+c.id]=true);}
+ const S=V31M,row=(k,label,sub)=>'<label class="v31chk"><input type="checkbox" data-k="'+esc(k)+'"'+(S.sel[k]?' checked':'')+'> '+esc(label)+(sub?' <small class="note">'+esc(sub)+'</small>':'')+'</label>';
+ el.innerHTML='<div class="v31box"><h3 style="margin:0 0 8px">Make a pack</h3>'+
+  '<div class="v31grid"><label>Pack name<input type="text" id="v31Name" maxlength="60" placeholder="Off-Road Car Pack 1" value="'+esc(S.name||'')+'"></label>'+
+  '<label>Version<input type="text" id="v31Ver" maxlength="16" value="'+esc(S.ver||'1.0')+'"></label>'+
+  '<label>Author<input type="text" id="v31Auth" maxlength="40" value="'+esc(S.author!==undefined?S.author:(save.driver||''))+'"></label>'+
+  '<label style="grid-column:1/-1">Description<input type="text" id="v31Desc" maxlength="300" placeholder="What is in the pack" value="'+esc(S.desc||'')+'"></label></div>'+
+  '<p class="note" style="margin:10px 0 4px"><b>Cars</b>'+(mine.length?'':' &mdash; you have no custom cars yet. Import a 3D model above and save it to your garage first.')+'</p>'+
+  mine.map(c=>row('c:'+c.id,c.name,(c.kind||'car')+' · '+(c.drive||'rwd').toUpperCase()+' · '+fmtBytes(c.pkg.bin.length*0.75)+(c.pkg.pack?' · from '+c.pkg.pack.name:''))).join('')+
+  (trk.length?'<p class="note" style="margin:10px 0 4px"><b>Tracks</b> (optional)</p>'+trk.map(k=>row('t:'+k,save.custom[k].name,save.custom[k].opts&&save.custom[k].opts.open?'stage':'circuit')).join(''):'')+
+  '<div class="tbrow" style="margin-top:10px"><button class="btn go" id="v31Go" style="font-size:14px;padding:11px 22px">EXPORT PACK (.zip)</button><button class="btn alt" id="v31X">CLOSE</button></div>'+
+  '<p class="note" id="v31Msg">The pack keeps each car&rsquo;s model, tuning, look and engine sound. Use the same pack name next time to release an update: people who install it get the new versions of the cars.</p></div>';
+ const keep=()=>{S.name=$('#v31Name').value;S.ver=$('#v31Ver').value;S.author=$('#v31Auth').value;S.desc=$('#v31Desc').value;};
+ el.querySelectorAll('input[type=checkbox]').forEach(b=>b.onchange=()=>{S.sel[b.dataset.k]=b.checked;});
+ el.querySelectorAll('input[type=text]').forEach(b=>b.oninput=keep);
+ $('#v31X').onclick=()=>{V31M.open=false;v31Maker();};
+ $('#v31Go').onclick=async()=>{keep();const m=$('#v31Msg');
+  const name=String(S.name||'').trim();if(!name){m.innerHTML='<span class="e">Give the pack a name.</span>';$('#v31Name').focus();return;}
+  const cs=mine.filter(c=>S.sel['c:'+c.id]),ts=trk.filter(k=>S.sel['t:'+k]);
+  if(!cs.length&&!ts.length){m.innerHTML='<span class="e">Tick at least one car.</span>';return;}
+  m.textContent='Packing '+cs.length+' car'+(cs.length===1?'':'s')+'...';await wsTick();
+  try{const r=await v31ExportPack({name,ver:String(S.ver||'').trim(),author:String(S.author||'').trim(),desc:String(S.desc||'').trim()},cs,ts);
+   m.innerHTML='<span class="g">Saved '+esc(r.file)+' ('+fmtBytes(r.size)+'). Share that zip file: anyone with the app installs it with IMPORT PACK, or by dropping it onto the page.</span>';}
+  catch(e){console.warn(e);m.innerHTML='<span class="e">Could not make the pack: '+esc(e&&e.message||String(e))+'</span>';}};
+}
+async function v31ExportPack(meta,cars,trackIds){
+ const id=v31Slug(meta.author||'anon',30).toLowerCase()+'.'+v31Slug(meta.name,50).toLowerCase(),used=new Set(),files=[],uniq=(dir,base,ext)=>{let n=dir+v31Slug(base,40)+ext,k=2;while(used.has(n.toLowerCase()))n=dir+v31Slug(base,40)+'_'+(k++)+ext;used.add(n.toLowerCase());return n;};
+ const carPaths=[],trkPaths=[];
+ for(const c of cars){const p=Object.assign({},c.pkg);delete p.pack;
+  // bake the driver's current tuning and look into the copy that goes in the pack
+  try{p.base=sanitizeBase(Object.assign({},CAR.base,c.pkg.base,tuneOf(c.id)));p.look=sanitizeLook(Object.assign({},c.pkg.look||{},(save.lookBy||{})[c.id]||{}));}catch(e){}
+  const path=uniq('cars/',p.name,'.drcar.json');carPaths.push(path);files.push({name:path,data:JSON.stringify(p)});}
+ for(const k of trackIds){const sp=Object.assign({},save.custom[k]);delete sp.pack;const path=uniq('tracks/',sp.name,'.drtrack.json');trkPaths.push(path);
+  files.push({name:path,data:JSON.stringify({format:PTRK_FORMAT,version:1,id:k,spec:sp})});}
+ const man={format:PACK_FORMAT,version:1,app:'3.1',id,name:meta.name.slice(0,60),ver:meta.ver.slice(0,16),author:meta.author.slice(0,40),desc:meta.desc.slice(0,300),created:new Date().toISOString(),
+  cars:carPaths,tracks:trkPaths};
+ const readme=[man.name+(man.ver?' v'+man.ver:'')+(man.author?' by '+man.author:''),'',man.desc||'','',
+  'A car pack for the Ford Racing Drift App.','',
+  'To install: open the app, go to the Car Workshop tab and press IMPORT PACK, then choose this .zip file',
+  '(do not unzip it first). You can also drag the .zip onto the app window.','',
+  'Cars:',...cars.map(c=>' - '+c.name+(c.author?' (by '+c.author+')':'')),...(trackIds.length?['','Tracks:',...trackIds.map(k=>' - '+save.custom[k].name)]:[]),''].join('\r\n');
+ files.unshift({name:'pack.json',data:JSON.stringify(man,null,1)},{name:'README.txt',data:readme});
+ const blob=await v31Zip(files),file=v31Slug(man.name,50)+(man.ver?'_v'+v31Slug(man.ver,16):'')+'.zip';
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000);
+ V31M.last=blob;return {file,size:blob.size,blob};
+}
+
+function v31Init(){
+ const pk=$('#wsPkg');if(pk){pk.multiple=true;pk.accept='.zip,.json,.drcar,application/zip,application/json';pk.onchange=e=>{const f=e.target.files;v31ImportFiles(f).then(()=>{e.target.value='';});};}
+ const pi=$('#v31PackIn');if(pi)pi.onchange=e=>{const f=e.target.files;v31ImportFiles(f).then(()=>{e.target.value='';});};
+ const mk=$('#v31Make');if(mk)mk.onclick=()=>{V31M.open=!V31M.open;if(V31M.open)V31M.sel=null;v31Maker();if(V31M.open)$('#v31Maker').scrollIntoView({behavior:'smooth',block:'nearest'});};
+ // drop a pack (or car package) anywhere on the page
+ let dz=null;
+ const isPack=e=>{const it=e.dataTransfer&&e.dataTransfer.items;if(!it||!it.length)return false;for(const x of it)if(x.kind==='file')return true;return false;};
+ window.addEventListener('dragover',e=>{if(!isPack(e))return;e.preventDefault();if(!dz){dz=document.createElement('div');dz.id='v31Drop';dz.innerHTML='<div>Drop a car pack (.zip) or car package (.drcar.json) to install it</div>';document.body.appendChild(dz);}});
+ window.addEventListener('dragleave',e=>{if(dz&&(e.clientX<=0||e.clientY<=0||e.clientX>=innerWidth||e.clientY>=innerHeight)){dz.remove();dz=null;}});
+ window.addEventListener('drop',e=>{if(dz){dz.remove();dz=null;}const fs=e.dataTransfer&&e.dataTransfer.files;if(!fs||!fs.length)return;
+  const ok=[...fs].filter(f=>/\.(zip|drcar|json)$/i.test(f.name));
+  if(!ok.length){if(e.target&&e.target.closest&&e.target.closest('#tbCanvasWrap,#tab-builder'))return;e.preventDefault();wsMsg('Drop a pack .zip or a .drcar.json car package. 3D models go through IMPORT 3D MODEL.','e');return;}
+  if(e.target&&e.target.closest&&e.target.closest('#tab-builder')&&!ok.some(f=>/\.zip$|\.drcar/i.test(f.name)))return; // track files dropped on the builder
+  e.preventDefault();v31ImportFiles(ok);},true);
+ v31Packs();
+}
 
 tbInit();
 wsInit();
