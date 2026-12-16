@@ -1,6 +1,6 @@
 # Ford Racing Drift App
 
-A drift and racing game that runs in your browser, built with WebGL2 in one HTML file (current version: v3.5).
+A drift and racing game that runs in your browser, built with WebGL2 in one HTML file (current version: v3.6).
 
 **Play now:** https://oldfieldadamg.github.io/ford-drift-app/. It works on desktop and on phones (touch controls are built in). You can also download `index.html` and open it straight from your computer.
 
@@ -16,6 +16,7 @@ A drift and racing game that runs in your browser, built with WebGL2 in one HTML
 - **Cameras.** Chase, high, top-down and a cockpit view. The cockpit has a working steering wheel, live gauges, live mirrors and swinging dice, with left- or right-hand drive. Formula cars get an open cockpit with the readouts on the steering wheel.
 - **Rollovers.** A hard sideways crash, a high-speed slide onto grass or a sideways jump landing can put a car on two wheels or roll it over. Trucks and SUVs tip most easily. Once it settles, it rights itself and you drive on.
 - **Living world.** Animated crowds, swaying trees, flags, birds, a TV helicopter, weather (rain, dusk, night) and trackside objects you can knock over.
+- **Plays on phones.** Touch controls (thumb stick, arrow buttons or tilt steering with a level horizon). Install it to your Home Screen to play full screen with no browser bars.
 - **Extras.** An original chiptune eurobeat soundtrack (or your own music files), judged drift zones, off-road trick scoring, local leaderboards, a minimap that follows you on big tracks, and a reset-to-track button.
 
 Saves, ghosts and custom cars are stored in your browser (localStorage / IndexedDB), not in this repo. Older builds are in the commit history, and v2.1 to v2.6 are also tagged.
@@ -31,9 +32,15 @@ Put car files in the [`cars`](cars/) folder: on GitHub, open the folder and use 
 | `index.html` | The game (always the latest version). This is what GitHub Pages serves. |
 | `Ford_Racing_Drift_App_vX.Y.html` | Each released version, kept for reference. |
 | `cars/` | Online cars: `.drcar.json` car files and pack `.zip` files that load into every player's garage. |
+| `manifest.webmanifest`, `icon-*.png` | Lets phones install the game to the Home Screen and run it full screen. |
 | `cars/index.json` | Optional car list, only used when the game is hosted somewhere other than GitHub Pages. |
 
 ## Changelog
+
+### v3.6: Phone play
+- **No more zooming:** tapping the gas (or any control) quickly on an iPhone no longer zooms into the page.
+- **Full screen:** the game can be installed as a web app. On iPhone, tap Share → Add to Home Screen and open it from its icon to play without Safari's tabs; a one-time tip explains this. Android and iPad go full screen when a run starts. The layout now keeps clear of the notch and home bar.
+- **Level view for tilt steering:** the picture turns against the phone as you tilt it, so the horizon stays level. RECENTRE TILT sets what counts as level; switch it off with "Keep the view level when tilting" in Settings.
 
 ### v3.5: Online cars and quality of life
 - **Online cars:** cars in the repo's `cars` folder are added to every player's garage on the website. They're only downloaded when new or changed, and removed again if their file is deleted. Never touches cars players imported themselves. CHECK ONLINE CARS button in the Car Workshop, and an on/off switch in Settings.

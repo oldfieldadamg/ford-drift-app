@@ -2,8 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Ford Racing Drift App v3.5</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Drift App">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Ford Racing Drift App v3.6</title>
 <style>
 :root{--blue:#003478;--blue2:#1b5fd1;--bright:#4aa3ff;--bg:#0a0f1a;--panel:rgba(14,22,38,.92);--panel2:#18243b;--line:#26365a;--txt:#e8eefc;--dim:#8fa1c7;--gold:#ffc83d}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -162,7 +169,7 @@ input[type=color]{width:46px;height:34px;border:1px solid var(--line);border-rad
 <div class="wrap">
   <header class="top">
     <img class="frlogo" src="data:image/jpeg;base64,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" alt="Ford Racing">
-    <h1><small>OFFICIAL &middot; V3.5</small>Drift App</h1>
+    <h1><small>OFFICIAL &middot; V3.6</small>Drift App</h1>
     <div class="credits">&#9733; CREDITS: <span id="cr">0</span></div>
   </header>
   <nav class="tabs">
@@ -323,6 +330,11 @@ input[type=color]{width:46px;height:34px;border:1px solid var(--line);border-rad
     <h2>Online cars</h2>
     <div class="srow"><p class="note">&bull; When you play on the game&rsquo;s website, cars added to its <b>cars</b> folder appear in your garage by themselves, under <b>Online cars</b> in Car packs. Updated cars update, and cars taken off the website are removed again (only those copies, never cars you imported yourself).<br>
     &bull; Delete an online car and it stays deleted. Press <b>CHECK ONLINE CARS</b> in the Car Workshop to get it back or to check for new ones straight away. You can turn this off in Settings.</p></div>
+    <h2>Playing on a phone</h2>
+    <div class="srow"><p class="note">&bull; <b>iPhone:</b> Safari can&rsquo;t hide its tabs and address bar for a web page. For true full screen, tap <b>Share</b> then <b>Add to Home Screen</b>, and start the game from the new <b>Drift App</b> icon. It opens without Safari&rsquo;s bars, and your cars and saves come with it on the same phone.<br>
+    &bull; <b>Android and iPad:</b> the game goes full screen and turns to landscape when a run starts (turn it off with <b>Full screen on phones</b> in Settings). You can also install it from the browser menu.<br>
+    &bull; Tapping the pedals quickly no longer zooms the page.<br>
+    &bull; <b>Tilt steering</b> keeps the picture level: as you turn the phone, the view turns the other way so the horizon stays level with the real world. Tap <b>RECENTRE TILT</b> to set what counts as level, or turn it off with <b>Keep the view level when tilting</b> in Settings.</p></div>
     <h2>Rollovers</h2>
     <div class="srow"><p class="note">&bull; Cars can roll over. A hard sideways hit (a wall, a guard rail or another car), sliding sideways off the road onto grass or dirt at high speed, or landing a jump sideways can lift your car onto two wheels or roll it right over. Head-on hits and glancing scrapes won&rsquo;t.<br>
     &bull; Tall vehicles roll most easily: trucks and SUVs with a high centre of gravity tip at lower speeds, and low sports cars and formula cars hardly ever. The <b>Centre of gravity height</b> tuning slider changes this too.<br>
@@ -1911,7 +1923,7 @@ function renderPlay(dt){
  const shk=cm.cockpit?0.25:1;
  if(cam.shake>0.01){eye[1]-=cam.shake*6*shk*Math.sin(performance.now()*0.05);cam.shake*=Math.exp(-dt*7);}
  if(c.boosting){eye[0]+=(Math.random()-.5)*1.6*shk;eye[1]+=(Math.random()-.5)*1.2*shk;}
- const asp=cv.width/cv.height,Pm=M4.persp(cam.fov,asp,cm.cockpit?5:16,(G&&TRACK_DEFS[G.track]&&TRACK_DEFS[G.track].ww>9500)?30000:14000),V=M4.look(eye,tgt,up),VP=M4.mul(Pm,V);
+ const asp=cv.width/cv.height,Pm=M4.persp(cam.fov,asp,cm.cockpit?5:16,(G&&TRACK_DEFS[G.track]&&TRACK_DEFS[G.track].ww>9500)?30000:14000),V=v36Level(M4.look(eye,tgt,up),dt),VP=M4.mul(Pm,V);
  OCC=[c.x,(T.elev?(c.gh||0)+((c.z||0)-(c.gh||0))*0.75:0)+12,c.y,(T.theme==='touge'&&!cm.top&&!cm.cockpit)?1:0];v26Light(c);drawScene(S,eye,V,VP);OCC=[0,0,0,0];
  // transparent: marks, blob, smoke
  gl.enable(gl.BLEND);gl.depthMask(false);
@@ -2203,7 +2215,9 @@ function buildSettings(el){
  const lh=d.querySelector('input');lh.checked=!!o.swap;lh.onchange=()=>{o.swap=lh.checked;persist();if(mode!=='menu'&&TS.on)buildTouch();};
  d=add('<label><input type="checkbox"> <b>Invert tilt steering</b></label><div class="sd">Use if tilting left steers right on your phone</div>');
  const ti=d.querySelector('input');ti.checked=!!o.tiltInv;ti.onchange=()=>{o.tiltInv=ti.checked;persist();};
- d=add('<label><input type="checkbox"> <b>Full screen on phones</b></label><div class="sd">Goes full screen and locks landscape when a run starts (Android; iPhone Safari keeps its toolbar)</div>');
+ d=add('<label><input type="checkbox"> <b>Keep the view level when tilting</b></label><div class="sd">With tilt steering, the picture turns against the phone so the horizon stays level</div>');
+ const tl=d.querySelector('input');tl.checked=o.tiltLevel!==false;tl.onchange=()=>{o.tiltLevel=tl.checked;persist();};
+ d=add('<label><input type="checkbox"> <b>Full screen on phones</b></label><div class="sd">Goes full screen and locks landscape when a run starts (Android, iPad). On iPhone, add the game to your Home Screen to play without Safari\'s tabs</div>');
  const fsc=d.querySelector('input');fsc.checked=o.fs!==false;fsc.onchange=()=>{o.fs=fsc.checked;persist();};
  add('<div class="sl"><b style="color:var(--gold)">Developer: jump physics</b></div><div class="sd">Balance how jumps and landings feel. Changes apply instantly, even mid-run.</div>');
  if(o.jGrav==null)o.jGrav=1;if(o.jKick==null)o.jKick=0.88;if(o.jLand==null)o.jLand=1;
@@ -3182,7 +3196,7 @@ async function wsProcess(){
  try{
   WS.built=processModel(WS.src,WS.set);
   const pk=packParts(WS.built.parts);
-  WS.pkg={format:PKG_FORMAT,version:1,app:'3.5',uid:WS.uid||('u'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),
+  WS.pkg={format:PKG_FORMAT,version:1,app:'3.6',uid:WS.uid||('u'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),
    dims:WS.built.dims,mesh:{parts:pk.metas,wheels:WS.built.wheels,mats:WS.src.mats.slice(0,256).map(m=>({name:m.name,role:m.role,color:(m.avg||m.color||[.7,.7,.7]).map(x=>Math.round(x*1000)/1000)}))},bin:u8ToB64(pk.u8)};
   if(WS.car)freeCarGL(WS.car);
   WS.car={id:'__preview',kind:WS.meta.kind,drive:WS.meta.drive||'rwd',name:WS.meta.name,len:WS.built.dims.len,wid:WS.built.dims.wid,h:WS.built.dims.h,look:WS.uid&&CARS[WS.uid]?lookOf(CARS[WS.uid]):{},color:WS.meta.color,base:WS.base,pkg:WS.pkg};
@@ -5608,7 +5622,7 @@ async function v31ExportPack(meta,cars,trackIds){
   const path=uniq('cars/',p.name,'.drcar.json');carPaths.push(path);files.push({name:path,data:JSON.stringify(p)});}
  for(const k of trackIds){const sp=Object.assign({},save.custom[k]);delete sp.pack;const path=uniq('tracks/',sp.name,'.drtrack.json');trkPaths.push(path);
   files.push({name:path,data:JSON.stringify({format:PTRK_FORMAT,version:1,id:k,spec:sp})});}
- const man={format:PACK_FORMAT,version:1,app:'3.5',id,name:meta.name.slice(0,60),ver:meta.ver.slice(0,16),author:meta.author.slice(0,40),desc:meta.desc.slice(0,300),created:new Date().toISOString(),
+ const man={format:PACK_FORMAT,version:1,app:'3.6',id,name:meta.name.slice(0,60),ver:meta.ver.slice(0,16),author:meta.author.slice(0,40),desc:meta.desc.slice(0,300),created:new Date().toISOString(),
   cars:carPaths,tracks:trkPaths};
  const readme=[man.name+(man.ver?' v'+man.ver:'')+(man.author?' by '+man.author:''),'',man.desc||'','',
   'A car pack for the Ford Racing Drift App.','',
@@ -6178,6 +6192,84 @@ function v35Follow(c,cv,T){
 {const _m=v28Map;v28Map=function(c){const cv=$('#mmap');if(!cv||cv.style.display==='none'||!V28.mm)return;const T=TRACK_DEFS[c.track];
  const md=v35MapMode(T);if(md==='follow'){v35Follow(c,cv,T);return;}
  const o=save.opts.minimap;save.opts.minimap=md;try{_m(c);}finally{save.opts.minimap=o;}};}
+
+/* ===================================================================
+   v3.6 PHONE PLAY
+   - no zooming when you tap the touch controls quickly (iOS double-tap zoom)
+   - full screen: installable as a Home Screen web app, full screen where the
+     browser allows it, a one-time tip on iPhone Safari, notch-safe layout
+   - tilt steering keeps the picture level: the 3D view rolls against the
+     phone's tilt so the horizon stays level with the real world
+   =================================================================== */
+const V36={roll:0,lastTouchEnd:0};
+const v36IOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const v36Standalone=()=>!!(window.navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches));
+
+/* ---------- 1. no double-tap zoom or pinch zoom while driving ---------- */
+// iOS decides on double-tap zoom from touch events, not pointer events, so the control areas cancel their touches
+{const _bt=buildTouch;buildTouch=function(){_bt.apply(this,arguments);
+ document.querySelectorAll('#touch .tzone').forEach(z=>{if(z._v36)return;z._v36=1;
+  const stop=e=>{if(e.cancelable)e.preventDefault();};
+  z.addEventListener('touchstart',stop,{passive:false});z.addEventListener('touchend',stop,{passive:false});z.addEventListener('touchmove',stop,{passive:false});});};}
+// anywhere else on the screen while driving: a second tap within 350 ms never zooms, and pinch never zooms
+document.addEventListener('touchend',e=>{
+ if(!document.body.classList.contains('touchui')||mode==='menu')return;
+ const now=performance.now(),quick=now-V36.lastTouchEnd<350;V36.lastTouchEnd=now;
+ if(quick&&e.cancelable&&!(e.target&&e.target.closest&&e.target.closest('button,input,select,a,label')))e.preventDefault();},{passive:false});
+['gesturestart','gesturechange'].forEach(t=>document.addEventListener(t,e=>{if(mode!=='menu'&&e.cancelable)e.preventDefault();},{passive:false}));
+document.addEventListener('dblclick',e=>{if(mode!=='menu')e.preventDefault();},{passive:false});
+
+/* ---------- 2. full screen ---------- */
+function v36FullOK(){return !!(document.fullscreenEnabled||document.webkitFullscreenEnabled)&&!v36Standalone();}
+function v36GoFull(){ // the built-in full screen uses the standard call; older iPad Safari only has the prefixed one
+ if(save.opts.fs===false||!touchWanted()||document.fullscreenEnabled||!document.webkitFullscreenEnabled||document.webkitFullscreenElement)return;
+ try{document.documentElement.webkitRequestFullscreen();}catch(e){}
+}
+function v36Tip(){ // iPhone Safari cannot go full screen from a page: once, explain Add to Home Screen
+ if(save.opts.a2hs||!v36IOS()||v36Standalone()||v36FullOK()||!/^https?:/.test(location.protocol))return;
+ if(!matchMedia('(orientation:landscape)').matches)return;
+ save.opts.a2hs=1;persist();
+ const t=document.createElement('div');t.id='v36tip';
+ t.innerHTML='<b>Want it full screen, without Safari\u2019s tabs?</b><br>Tap <b>Share</b> \u2191 then <b>Add to Home Screen</b>, and open the game from its new icon.<br><button class="btn" type="button">GOT IT</button>';
+ document.body.appendChild(t);const close=()=>{t.remove();};t.querySelector('button').onclick=close;setTimeout(close,14000);
+}
+{const _s=startSession;startSession=function(){v36GoFull();const r=_s.apply(this,arguments);setTimeout(v36Tip,1500);return r;};}
+addEventListener('orientationchange',()=>setTimeout(()=>{if(mode==='play')v36Tip();},600));
+
+/* ---------- 3. tilt steering: keep the picture level ---------- */
+// the phone's roll in the screen's plane, read from both gravity axes so it stays right when the phone leans back
+addEventListener('devicemotion',e=>{const g=e.accelerationIncludingGravity;if(!g||g.x==null)return;
+ const ang=((screen.orientation&&typeof screen.orientation.angle==='number')?screen.orientation.angle:(+window.orientation||0))*Math.PI/180;
+ let sx=g.x*Math.cos(ang)+g.y*Math.sin(ang);if(/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)&&isTouchDev())sx=-sx;
+ const sy=Math.abs(g.x*Math.sin(ang)+g.y*Math.cos(ang));
+ V36.ang=Math.atan2(-sx,sy);V36.inPlane=Math.hypot(sx,sy)/9.81;});
+function v36TiltTarget(){
+ const o=save.opts;if(!TS.on||o.steerMode!=='tilt'||o.tiltLevel===false||V36.ang==null||TS.tilt0==null){V36.cal=null;return 0;}
+ // same zero as the steering: RECENTRE TILT (or the start of a run) sets what counts as level
+ if(V36.cal!==TS.tilt0){V36.cal=TS.tilt0;V36.ang0=V36.ang;}
+ let d=V36.ang-V36.ang0;d=Math.atan2(Math.sin(d),Math.cos(d));
+ const w=clamp((V36.inPlane-0.3)/0.3,0,1); // phone lying flat: no horizon to hold, ease off
+ return clamp(d,-1.2,1.2)*w*(o.tiltInv?-1:1);
+}
+function v36Level(V,dt){
+ const t=v36TiltTarget();V36.roll+=(t-V36.roll)*Math.min(1,(dt||0.016)*14);
+ if(Math.abs(V36.roll)<1e-4)return V;
+ return M4.mul(M4.rotZ(V36.roll),V); // roll the camera about the way it looks: the picture turns against the phone
+}
+
+/* ---------- settings + styles ---------- */
+function v36Init(){
+ const st=document.createElement('style');st.textContent=
+  // notch / home-bar safe areas (the page now runs edge to edge)
+  '#hud{left:env(safe-area-inset-left,0px);right:env(safe-area-inset-right,0px);top:env(safe-area-inset-top,0px);bottom:env(safe-area-inset-bottom,0px)}'+
+  '#touch{left:env(safe-area-inset-left,0px);right:env(safe-area-inset-right,0px);top:env(safe-area-inset-top,0px);bottom:env(safe-area-inset-bottom,0px)}'+
+  '#menu{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px);padding-bottom:env(safe-area-inset-bottom,0px)}'+
+  'html,body{touch-action:manipulation}body.touchui #touch,body.touchui #hud{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}'+
+  '#v36tip{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9500;max-width:min(420px,86vw);background:rgba(8,14,28,.96);border:1px solid var(--bright);border-radius:14px;padding:14px 16px;color:#fff;font-size:14px;line-height:1.45;text-align:center}'+
+  '#v36tip .btn{margin-top:10px;display:inline-block;width:auto;padding:8px 20px}';
+ document.head.appendChild(st);
+}
+v36Init();
 
 tbInit();
 wsInit();
