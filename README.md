@@ -1,6 +1,6 @@
 # Ford Racing Drift App
 
-A drift and racing game that runs in your browser, built with WebGL2 in one HTML file (current version: v3.3).
+A drift and racing game that runs in your browser, built with WebGL2 in one HTML file (current version: v3.4).
 
 **Play now:** https://oldfieldadamg.github.io/ford-drift-app/. It works on desktop and on phones (touch controls are built in). You can also download `index.html` and open it straight from your computer.
 
@@ -13,12 +13,20 @@ A drift and racing game that runs in your browser, built with WebGL2 in one HTML
 - **Car packs.** Bundle cars (and tracks) into one .zip, for example "Off-Road Car Pack 1". Anyone can install it by dragging the file onto the game, and a newer version replaces the old one.
 - **Tuning and looks.** Power in hp, top speed in mph, grip, suspension and more, with saved presets per car. There are also paint, racing stripes, wheels and tyre compounds.
 - **Cameras.** Chase, high, top-down and a cockpit view. The cockpit has a working steering wheel, live gauges, live mirrors and swinging dice. Formula cars get an open cockpit with the readouts on the steering wheel.
+- **Rollovers.** A hard sideways crash, a high-speed slide onto grass or a sideways jump landing can put a car on two wheels or roll it over. Trucks and SUVs tip most easily. Once it settles, it rights itself and you drive on.
 - **Living world.** Animated crowds, swaying trees, flags, birds, a TV helicopter, weather (rain, dusk, night) and trackside objects you can knock over.
 - **Extras.** An original chiptune eurobeat soundtrack (or your own music files), judged drift zones, off-road trick scoring, local leaderboards and a minimap.
 
 Saves, ghosts and custom cars are stored in your browser (localStorage / IndexedDB), not in this repo. Older builds are in the commit history, and v2.1 to v2.6 are also tagged.
 
 ## Changelog
+
+### v3.4: Rollovers
+- Cars can now roll over. A hard sideways hit (walls, guard rails, other cars), sliding sideways onto grass or dirt at high speed, or landing a jump sideways can lift a car onto two wheels or roll it right over.
+- The roll is simulated, not animated. The car tumbles across its wheels, sides and roof under gravity and ground friction, so a faster crash means more rolls. Sometimes it lands back on its wheels.
+- Vehicles with a high centre of gravity (trucks, SUVs) tip most easily. Low sports cars and formula cars rarely roll. The Centre of gravity height tuning slider affects it.
+- Once the car settles, it pauses briefly, then rights itself. AI cars roll and recover too.
+- Settings: Rollovers On (default), More often, or Off.
 
 ### v3.3: Cockpit gauges, mirrors and the open-wheel class
 - Working rev counter and speedometer in the cockpit view, with the gear readout and a shift light.
