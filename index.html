@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Ford Racing Drift App v3.4</title>
+<title>Ford Racing Drift App v3.5</title>
 <style>
 :root{--blue:#003478;--blue2:#1b5fd1;--bright:#4aa3ff;--bg:#0a0f1a;--panel:rgba(14,22,38,.92);--panel2:#18243b;--line:#26365a;--txt:#e8eefc;--dim:#8fa1c7;--gold:#ffc83d}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -43,6 +43,7 @@ h2{font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--brigh
 .view3d .vbar{position:absolute;right:8px;bottom:8px;display:flex;gap:6px;z-index:2}.view3d .vbar button{min-width:34px;height:34px;border-radius:9px;border:1px solid rgba(255,255,255,.25);background:rgba(10,16,30,.7);color:#fff;font:700 15px sans-serif;cursor:pointer;padding:0 8px}.view3d .vbar button[data-z=lift]{font-size:11px;letter-spacing:.08em}
 .view3d .liftegg{position:absolute;right:10px;top:10px;width:16px;height:26px;border-radius:4px;border:1px solid rgba(0,0,0,.5);background:#c9a21f;opacity:.3;cursor:pointer;padding:3px 0;display:flex;flex-direction:column;justify-content:space-around;align-items:center;z-index:2;transition:opacity .2s}
 .view3d .liftegg:hover{opacity:.85}.view3d .liftegg i{display:block;width:7px;height:7px;border-radius:50%;background:#2a2a2a}.view3d .liftegg i:first-child{background:#2f9a3a}.view3d .liftegg i:last-child{background:#b3261e}.view3d .liftegg.up{opacity:.7}
+.view3d canvas.pv{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;pointer-events:none;display:block}
 .view3d .vhint{position:absolute;left:10px;bottom:10px;font-size:11px;color:rgba(255,255,255,.55);pointer-events:none}
 .view3d .dh{position:absolute;left:10px;top:10px;height:54px;border-radius:7px;border:1px solid rgba(255,255,255,.35);opacity:.95}
 .hero{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px}
@@ -120,6 +121,8 @@ kbd{background:#0b1424;border:1px solid var(--line);border-bottom-width:2px;bord
 .rothint{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);background:rgba(6,12,24,.85);border:1px solid var(--bright);border-radius:12px;padding:10px 16px;font-size:13px;color:#fff;text-align:center;pointer-events:none;max-width:80vw}
 @media (orientation:landscape){.rothint{display:none}}
 body.touchui #hHelp,body.touchui .kbdonly{display:none}
+#hHelp{transition:opacity 1.2s}#hHelp.v35fade{opacity:0}
+
 body.touchui #hBL{left:50%;transform:translateX(-50%);bottom:8px;min-width:150px;padding:4px 14px;text-align:center}
 body.touchui #hSpeed{font-size:28px}body.touchui #hGear{float:none;position:absolute;right:10px;top:4px;font-size:18px}
 body.touchui #hBR{right:auto;left:50%;transform:translateX(-50%);top:56px;bottom:auto;min-width:0;padding:2px 12px}body.touchui #hBR .lbl{display:none}body.touchui #hAngle{font-size:20px}
@@ -147,6 +150,9 @@ input[type=color]{width:46px;height:34px;border:1px solid var(--line);border-rad
 #mapMsg{flex:1;min-width:200px}
 @media(max-width:600px){.btn{padding:10px 14px;font-size:12px}.btn.go{padding:13px 22px;font-size:15px}nav.tabs button{padding:8px 10px;font-size:11px}h1{font-size:22px}.frlogo{height:44px}}
 #nogl{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:99;background:#05080f;color:#fff;text-align:center;padding:30px}
+/* phone held upright: speed box top centre, small buttons in a column on the right, under the timer */
+@media (orientation:portrait){html body.touchui #hBL{bottom:auto;top:104px;min-width:112px;padding:2px 10px}html body.touchui #hBL .lbl{display:none}html body.touchui #hSpeed{font-size:22px}
+ html body.touchui .ttop{left:auto;right:10px;top:104px;transform:none;flex-direction:column;align-items:stretch;gap:6px}html body.touchui .ttop .tsmall{padding:7px 10px;font-size:11px}}
 </style>
 </head>
 <body>
@@ -156,7 +162,7 @@ input[type=color]{width:46px;height:34px;border:1px solid var(--line);border-rad
 <div class="wrap">
   <header class="top">
     <img class="frlogo" src="data:image/jpeg;base64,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" alt="Ford Racing">
-    <h1><small>OFFICIAL &middot; V3.4</small>Drift App</h1>
+    <h1><small>OFFICIAL &middot; V3.5</small>Drift App</h1>
     <div class="credits">&#9733; CREDITS: <span id="cr">0</span></div>
   </header>
   <nav class="tabs">
@@ -270,7 +276,7 @@ input[type=color]{width:46px;height:34px;border:1px solid var(--line);border-rad
   <section class="tab" id="tab-how">
     <h2 style="margin-top:0">Controls</h2>
     <div class="srow"><p class="note"><kbd>W</kbd>/<kbd>&uarr;</kbd> throttle &nbsp; <kbd>S</kbd>/<kbd>&darr;</kbd> brake / reverse &nbsp; <kbd>A</kbd><kbd>D</kbd>/<kbd>&larr;</kbd><kbd>&rarr;</kbd> steer<br>
-    <kbd>Space</kbd> handbrake (kicks the rear out) &nbsp; <kbd>Shift</kbd> turbo boost &nbsp; <kbd>C</kbd> change camera &nbsp; <kbd>Esc</kbd>/<kbd>P</kbd> pause &nbsp; <kbd>R</kbd> restart &nbsp; <kbd>T</kbd> live tuning &nbsp; <kbd>M</kbd> mute<br>
+    <kbd>Space</kbd> handbrake (kicks the rear out) &nbsp; <kbd>Shift</kbd> turbo boost &nbsp; <kbd>C</kbd> change camera &nbsp; <kbd>Esc</kbd>/<kbd>P</kbd> pause &nbsp; <kbd>R</kbd> restart &nbsp; <kbd>F</kbd> reset to track &nbsp; <kbd>T</kbd> live tuning &nbsp; <kbd>M</kbd> mute<br>
     Gamepad: left stick steer, RT throttle, LT brake, A handbrake, X/RB boost.</p></div>
     <h2>Phone &amp; tablet</h2>
     <div class="srow"><p class="note">Touch controls appear automatically on phones and tablets (turn them on for a computer in Settings to preview the layout). Hold the phone in landscape.<br>
@@ -295,7 +301,8 @@ input[type=color]{width:46px;height:34px;border:1px solid var(--line);border-rad
     <div class="srow"><p class="note">&bull; Pick the <b>Mode</b> on the Drive tab: Drift (score attack), <b>Time Attack</b> (1&ndash;10 laps or unlimited, best laps saved) or <b>Race vs AI</b> (1&ndash;8 opponents, Easy/Medium/Hard/Pro, start position, AI cars). Drift points are switched off in Time Attack and Race.<br>
     &bull; Drivetrain is set per car in the Car Workshop or the Tuning Bay. <b>RWD</b> slides when you add throttle mid-corner. <b>AWD</b> needs more commitment (handbrake or a big flick) and then drifts with a lot of forward drive. <b>FWD</b> pulls itself straight under power: it understeers, and only the handbrake or a lift-off swings the tail.<br>
     &bull; Barriers, posts, lamps, buildings, trees, rocks and the &ldquo;Go Like Hell&rdquo; signs are solid, and so are the other cars. Hard hits shake the camera and break your drift chain.<br>
-    &bull; Every circuit and stage has cones, oil drums, tyre stacks and water barriers you can knock around (turn them off in Settings). A minimap shows the track, you and the AI cars (fixed or rotating, in Settings).<br>
+    &bull; Every circuit and stage has cones, oil drums, tyre stacks and water barriers you can knock around (turn them off in Settings). A minimap shows the track, you and the AI cars. On big tracks and touge it follows you: it zooms out as you speed up, keeps most of the view for the road ahead, and highlights the next stretch of road in blue so you can read switchbacks that cross over each other on the map. Pick Follow, Whole track or Off in Settings.<br>
+    &bull; Stuck, or facing the wrong way? Press <kbd>F</kbd> (or <b>RESET</b> on a phone, or RESET TO TRACK in the pause menu) to put the car back on the road, pointing the right way.<br>
     &bull; Time attack and race results go on a <b>leaderboard</b> for each track and lap count (LEADERBOARD button on the Drive tab). Set your driver name in Settings. Leaderboards are stored on this device.<br>
     &bull; Music: three original eurobeat tracks. <kbd>B</kbd> turns music on/off, <kbd>N</kbd> skips to the next song (also on the pause menu). Volume, song choice and &ldquo;play my own music file&rdquo; are in Settings.</p></div>
     <h2>Real circuits &amp; living scenery</h2>
@@ -309,10 +316,13 @@ input[type=color]{width:46px;height:34px;border:1px solid var(--line);border-rad
     &bull; Road: OpenStreetMap (&copy; OpenStreetMap contributors, ODbL). Elevation: AWS Terrain Tiles (Mapzen, open data). You can also pick the <b>Touge</b> theme for your own tracks in the Track Builder.</p></div>
     <h2>Cockpit view</h2>
     <div class="srow"><p class="note">&bull; Press <kbd>C</kbd> until you reach <b>COCKPIT</b> (or pick it in Settings). You sit in the driver&rsquo;s seat: the steering wheel turns with your steering and counter-steers by itself in a slide, the dice on the mirror swing with braking, acceleration and cornering, and your head turns toward where the car is actually going while you drift.<br>
-    &bull; Every car gets the same simple cockpit, sized to fit it, with the bonnet in your paint colour.<br>
+    &bull; Every car gets the same simple cockpit, sized to fit it, with the bonnet in your paint colour. Japanese and British makes (like the AE86) are right-hand drive; change it with <b>Driver&rsquo;s seat</b> in the Car Workshop.<br>
     &bull; <b>Gauges:</b> the rev counter (red from the redline up) and speedometer behind the wheel are live, with the gear in amber between them and a red shift light that flashes near the limiter.<br>
     &bull; <b>Mirrors:</b> the rear-view mirror and door mirrors show the real view behind you, bots included. The door mirrors come into view as your head turns in a drift. Live mirrors cost some speed: if the game stutters, set <b>Cockpit mirrors</b> to Off in Settings.<br>
     &bull; <b>Open-wheel / formula cars</b> have no dash. Everything is on the steering wheel: a row of shift lights (green, red, then blue, flashing purple at the limiter), the gear in the middle of the screen, your speed on the left and the drift angle on the right (orange while you drift). You sit low behind the halo with the front tyres in view and a mirror on each side. A car counts as open-wheel if its name has F1&ndash;F4, Formula, IndyCar or open wheel in it, or if you set its <b>Vehicle type</b> to Open-wheel / formula in the Car Workshop.</p></div>
+    <h2>Online cars</h2>
+    <div class="srow"><p class="note">&bull; When you play on the game&rsquo;s website, cars added to its <b>cars</b> folder appear in your garage by themselves, under <b>Online cars</b> in Car packs. Updated cars update, and cars taken off the website are removed again (only those copies, never cars you imported yourself).<br>
+    &bull; Delete an online car and it stays deleted. Press <b>CHECK ONLINE CARS</b> in the Car Workshop to get it back or to check for new ones straight away. You can turn this off in Settings.</p></div>
     <h2>Rollovers</h2>
     <div class="srow"><p class="note">&bull; Cars can roll over. A hard sideways hit (a wall, a guard rail or another car), sliding sideways off the road onto grass or dirt at high speed, or landing a jump sideways can lift your car onto two wheels or roll it right over. Head-on hits and glancing scrapes won&rsquo;t.<br>
     &bull; Tall vehicles roll most easily: trucks and SUVs with a high centre of gravity tip at lower speeds, and low sports cars and formula cars hardly ever. The <b>Centre of gravity height</b> tuning slider changes this too.<br>
@@ -343,7 +353,7 @@ input[type=color]{width:46px;height:34px;border:1px solid var(--line);border-rad
 <div id="live" class="hidden"><button class="btn alt" id="liveClose" style="float:right;padding:6px 12px;font-size:12px">CLOSE</button><h3>LIVE TUNING</h3><div class="note" style="margin-bottom:8px">Changes apply instantly. Press T or CLOSE to hide.</div><div id="liveBody"></div></div>
 
 <div class="ov hidden" id="pauseOv"><div class="box"><h2>PAUSED</h2>
-  <button class="btn" id="pResume">RESUME</button><button class="btn alt" id="pRestart">RESTART</button><button class="btn alt" id="pLive">LIVE TUNING</button><button class="btn alt" id="pSettings">SETTINGS</button><button class="btn alt" id="pFinish">FINISH &amp; BANK</button><button class="btn alt" id="pMenu">GARAGE / MENU</button></div></div>
+  <button class="btn" id="pResume">RESUME</button><button class="btn alt" id="pRestart">RESTART</button><button class="btn alt" id="pReset">RESET TO TRACK</button><button class="btn alt" id="pLive">LIVE TUNING</button><button class="btn alt" id="pSettings">SETTINGS</button><button class="btn alt" id="pFinish">FINISH &amp; BANK</button><button class="btn alt" id="pMenu">GARAGE / MENU</button></div></div>
 <div class="ov hidden" id="settingsOv" style="z-index:30"><div class="box" style="text-align:left;width:460px;max-height:92vh;overflow:auto"><h2 style="text-align:center">SETTINGS</h2><div class="tunegrid" id="settingsOvBody" style="grid-template-columns:1fr"></div><button class="btn" id="sClose" style="margin-top:14px">DONE</button></div></div>
 <div class="ov hidden" id="mapOv" style="z-index:40"><div id="mapBox">
   <div class="maptop"><input type="text" id="mapQ" placeholder="Search a place, or type lat, lon"><button class="btn" id="mapGo">FIND</button><select id="mapLayer"></select><button class="btn alt" id="mapMe">MY LOCATION</button></div>
@@ -1672,7 +1682,8 @@ function showTouch(){
    SESSION + PHYSICS
    =================================================================== */
 let dpr=1;
-function resize(){dpr=clamp((window.devicePixelRatio||1)*(save.opts.res||1),0.5,2);cv.width=Math.max(2,Math.floor(innerWidth*dpr));cv.height=Math.max(2,Math.floor(innerHeight*dpr));}
+function resize(){dpr=clamp((window.devicePixelRatio||1)*(save.opts.res||1),0.5,2); // size the drawing buffer to the canvas as it is really shown (phone address bars change it)
+ const w=cv.clientWidth||innerWidth,h=cv.clientHeight||innerHeight,W=Math.max(2,Math.floor(w*dpr)),H=Math.max(2,Math.floor(h*dpr));if(cv.width!==W)cv.width=W;if(cv.height!==H)cv.height=H;}
 addEventListener('resize',resize);resize();
 let G=null;
 const cam={yaw:0,fov:62*Math.PI/180,shake:0};
@@ -1993,23 +2004,25 @@ function orbitOf(el){
 let menuT=0;
 function renderMenu(dt){
  menuT+=dt;
- gl.disable(gl.SCISSOR_TEST);gl.viewport(0,0,cv.width,cv.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  let el=null;const vs=document.querySelectorAll('.view3d');
  for(let i=0;i<vs.length;i++){if(vs[i].offsetParent!==null){el=vs[i];break;}}
  if(!el)return;
- const r=el.getBoundingClientRect();
- let x=Math.floor(r.left*dpr),y=Math.floor((innerHeight-r.bottom)*dpr),w=Math.floor(r.width*dpr),h=Math.floor(r.height*dpr);
- const x2=clamp(x+w,0,cv.width),y2=clamp(y+h,0,cv.height);x=clamp(x,0,cv.width);y=clamp(y,0,cv.height);w=x2-x;h=y2-y;
- if(w<8||h<8)return;
+ // the preview is drawn in the corner of the (hidden) game canvas at the box's own size and shape, then copied into a canvas
+ // inside the box, so it scrolls exactly with the page and never gets squashed
+ const r=el.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight||r.width<8||r.height<8)return;
+ const k=Math.min(dpr,cv.width/r.width,cv.height/r.height),x=0,y=0,w=Math.max(8,Math.floor(r.width*k)),h=Math.max(8,Math.floor(r.height*k));
+ let pc=el.querySelector('canvas.pv');if(!pc){pc=document.createElement('canvas');pc.className='pv';el.prepend(pc);}
+ gl.enable(gl.SCISSOR_TEST);gl.scissor(0,0,w,h);gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ const out=()=>{gl.disable(gl.SCISSOR_TEST);if(pc.width!==w||pc.height!==h){pc.width=w;pc.height=h;}const g2=pc.getContext('2d');g2.clearRect(0,0,w,h);g2.drawImage(cv,0,cv.height-h,w,h,0,0,w,h);};
  const ws=el.id==='wsView',car=ws?(WS.car||curCar()):curCar();
- if(!car)return;
+ if(!car){out();return;}
  const o=orbitOf(el);o.idle+=dt;if(o.idle>3)o.yaw+=dt*(o.garage?0.22:0.45);
  gl.enable(gl.SCISSOR_TEST);gl.scissor(x,y,w,h);gl.viewport(x,y,w,h);
  if(o.garage){gl.clearColor(.2,.22,.26,1);gl.clear(gl.COLOR_BUFFER_BIT);}
  const kk=clamp(car.len/52,0.5,2.5),liftT=o.garage&&!o.liftDown?18*kk:0;o.lift+=(liftT-o.lift)*Math.min(1,dt*1.5);
- const dist=131*kk*o.zoom,tgt=[0,o.garage?8*kk+o.lift*0.8:6*kk,0];
+ const asp=w/h,fit=asp<1?1/asp:clamp(1.75/asp,0.75,1),dist=131*kk*o.zoom*fit,tgt=[0,o.garage?8*kk+o.lift*0.8:6*kk,0];
  const eye=[Math.cos(o.yaw)*Math.cos(o.pitch)*dist,tgt[1]+Math.sin(o.pitch)*dist,Math.sin(o.yaw)*Math.cos(o.pitch)*dist];
- const Pm=M4.persp((o.garage?44:36)*Math.PI/180,r.width/r.height,3*kk,3000*kk),V=M4.look(eye,tgt,[0,1,0]),VP=M4.mul(Pm,V);
+ const Pm=M4.persp((o.garage?44:36)*Math.PI/180,w/h,3*kk,3000*kk),V=M4.look(eye,tgt,[0,1,0]),VP=M4.mul(Pm,V);
  gl.uniformMatrix4fv(UL.uVP,false,VP);setEnv(o.garage?ENVS.garage:ENVS.studio,eye);
  const S=kk===1?IDENT:M4.scale(kk,kk,kk);
  if(o.garage){drawM(garageGL,S);const lh=o.lift+3.2*kk;drawM(liftScissorGL,M4.mul(M4.trans(0,1.6*kk,0),M4.scale(kk,Math.max(0.01,lh-4.8*kk),kk)));drawM(liftTopGL,M4.mul(M4.trans(0,lh,0),S));}
@@ -2019,7 +2032,7 @@ function renderMenu(dt){
  if(ws&&WS.car&&car===WS.car)drawM(arrowGL,M4.mul(M,M4.mul(M4.trans(car.len/2+4,0,0),M4.scale(kk,1,kk))));
  const spin=o.garage?menuT*1.2:menuT*2;
  drawCarModel(car,M,{steer:Math.sin(menuT*0.7)*0.35,spin,spinR:spin,roll:0,pitch:0,heave:o.garage?0:Math.sin(menuT*1.3)*0.15,brake:ws,boost:false},hex3(ws&&WS.car&&car===WS.car?(WS.meta.color||'#b3090b'):colorOf(car)));
- gl.disable(gl.SCISSOR_TEST);
+ out();
 }
 function updateHUD(){
  const c=G;
@@ -2043,7 +2056,7 @@ function frame(now){
  requestAnimationFrame(frame); // schedule first, so one bad frame can never stop the game loop
  const dt=Math.min(0.05,Math.max(0.0001,(now-last)/1000));last=now;
  try{if(mode==='play'&&G){step(dt/2);if(mode==='play')step(dt/2);if(G&&mode==='play')updateHUD();}}catch(e){showErr(e,'update');}
- try{if(mode==='menu')renderMenu(dt);else if(G)renderPlay(dt);}catch(e){showErr(e,'render');}
+ try{resize();const vis=mode==='menu'?'0':'1';if(cv.style.opacity!==vis)cv.style.opacity=vis;if(mode==='menu')renderMenu(dt);else if(G)renderPlay(dt);}catch(e){showErr(e,'render');}
 }
 /* on-screen error report: shows the first few distinct errors so they can be read off the screen */
 const ERRS=new Map();
@@ -2172,6 +2185,8 @@ function buildSettings(el){
  const ms=d.querySelector('select');ms.value=o.mirrors===false?'0':'1';ms.onchange=()=>{o.mirrors=ms.value==='1';persist();};
  d=add('<div class="sl"><b>Rollovers</b></div><select><option value="on">On (default)</option><option value="more">More often</option><option value="off">Off</option></select><div class="sd">Hard sideways hits, sliding sideways off the road or landing a jump sideways can roll your car. It rights itself after it settles</div>');
  const rs=d.querySelector('select');rs.value=o.roll==='off'||o.roll==='more'?o.roll:'on';rs.onchange=()=>{o.roll=rs.value;persist();};
+ d=add('<label><input type="checkbox"> <b>Cars from the website</b></label><div class="sd">When you play on the game\u2019s website, new cars added to its cars folder appear in your garage by themselves.</div>');
+ {const i=d.querySelector('input');i.checked=o.online!==false;i.onchange=()=>{o.online=i.checked;persist();if(i.checked)v35Online(false);};}
  d=add('<div class="sl"><b>Session length</b></div><select><option value="60">60 seconds</option><option value="90">90 seconds</option><option value="180">3 minutes</option><option value="0">Unlimited (free drift)</option></select><div class="sd">Applies to your next run</div>');
  const sel=d.querySelectorAll('select')[0];sel.value=String(o.time);sel.onchange=()=>{o.time=parseInt(sel.value);persist();};
  d=add('<label><input type="checkbox"> <b>Mute all sound</b></label><div class="sd">Same as pressing M</div>');
@@ -2207,6 +2222,7 @@ function openSettings(){buildSettings($('#settingsOvBody'));$('#settingsOv').cla
 function closeSettings(){$('#settingsOv').classList.add('hidden');refreshMenu();}
 $$('nav.tabs button').forEach(b=>b.onclick=()=>{$$('nav.tabs button').forEach(x=>x.classList.toggle('on',x===b));$$('.tab').forEach(t=>t.classList.toggle('on',t.id==='tab-'+b.dataset.tab));});
 $('#btnStart').onclick=startSession;
+$('#pReset').onclick=()=>{resumeGame();v35Reset();};
 $('#btnResume').onclick=()=>{$('#menu').classList.add('hidden');$('#hud').classList.remove('hidden');showTouch();mode='play';};
 $('#liveClose').onclick=()=>{$('#live').classList.add('hidden');};
 $('#pResume').onclick=resumeGame;$('#pRestart').onclick=startSession;
@@ -3123,6 +3139,7 @@ function validatePkg(p){
  p.dims=p.dims||{};p.dims.len=clamp(+p.dims.len||52,5,300);p.dims.wid=clamp(+p.dims.wid||22,2,150);p.dims.h=clamp(+p.dims.h||14,1,150);
  if(p.pack){const pk=typeof v31CleanPack==='function'?v31CleanPack(p.pack):null;if(pk)p.pack=pk;else delete p.pack;}
  p.base=sanitizeBase(p.base);p.sound=sanitizeSound(p.sound);p.kind=VKINDS[p.kind]?p.kind:'car';p.drive=['fwd','awd'].includes(p.drive)?p.drive:'rwd';p.look=sanitizeLook(p.look);
+ if(p.seat!=='left'&&p.seat!=='right')delete p.seat;
  return p;
 }
 function carFromPkg(p){return {id:p.uid,name:p.name,author:p.author,desc:p.desc||('Imported car'+(p.author?' by '+p.author:'')),color:p.color,kind:p.kind||'car',drive:p.drive||'rwd',look:p.look||{},h:p.dims.h,len:p.dims.len,wid:p.dims.wid,base:p.base,pkg:p,custom:true};}
@@ -3165,7 +3182,7 @@ async function wsProcess(){
  try{
   WS.built=processModel(WS.src,WS.set);
   const pk=packParts(WS.built.parts);
-  WS.pkg={format:PKG_FORMAT,version:1,app:'3.4',uid:WS.uid||('u'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),
+  WS.pkg={format:PKG_FORMAT,version:1,app:'3.5',uid:WS.uid||('u'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),
    dims:WS.built.dims,mesh:{parts:pk.metas,wheels:WS.built.wheels,mats:WS.src.mats.slice(0,256).map(m=>({name:m.name,role:m.role,color:(m.avg||m.color||[.7,.7,.7]).map(x=>Math.round(x*1000)/1000)}))},bin:u8ToB64(pk.u8)};
   if(WS.car)freeCarGL(WS.car);
   WS.car={id:'__preview',kind:WS.meta.kind,drive:WS.meta.drive||'rwd',name:WS.meta.name,len:WS.built.dims.len,wid:WS.built.dims.wid,h:WS.built.dims.h,look:WS.uid&&CARS[WS.uid]?lookOf(CARS[WS.uid]):{},color:WS.meta.color,base:WS.base,pkg:WS.pkg};
@@ -3178,7 +3195,7 @@ function wsRebuildGL(){ // material roles changed: rebuild the preview only
 }
 function wsPkgFinal(){
  const p=Object.assign({},WS.pkg);p.name=(WS.meta.name||'My car').trim().slice(0,40)||'My car';p.author=(WS.meta.author||'').trim().slice(0,40);p.desc=(WS.meta.desc||'').trim().slice(0,300);
- p.color=WS.meta.color;p.kind=VKINDS[WS.meta.kind]?WS.meta.kind:'car';p.drive=['fwd','awd'].includes(WS.meta.drive)?WS.meta.drive:'rwd';p.base=sanitizeBase(WS.base);p.sound=sanitizeSound(WS.sound);p.look=sanitizeLook(Object.assign({},(WS.car&&WS.car.look)||{},WS.uid?(save.lookBy||{})[WS.uid]:{}));p.created=p.created||new Date().toISOString();p.updated=new Date().toISOString();p.uid=WS.pkg.uid;
+ p.color=WS.meta.color;p.kind=VKINDS[WS.meta.kind]?WS.meta.kind:'car';p.drive=['fwd','awd'].includes(WS.meta.drive)?WS.meta.drive:'rwd';if(WS.meta.seat==='left'||WS.meta.seat==='right')p.seat=WS.meta.seat;else delete p.seat;p.base=sanitizeBase(WS.base);p.sound=sanitizeSound(WS.sound);p.look=sanitizeLook(Object.assign({},(WS.car&&WS.car.look)||{},WS.uid?(save.lookBy||{})[WS.uid]:{}));p.created=p.created||new Date().toISOString();p.updated=new Date().toISOString();p.uid=WS.pkg.uid;
  const was=WS.uid&&CARS[WS.uid]&&CARS[WS.uid].pkg;if(was&&was.pack&&was.uid===p.uid)p.pack=was.pack;else delete p.pack; // editing a pack car keeps it in its pack
  return p;
 }
@@ -3215,7 +3232,7 @@ function wsEditCar(id){
  const car=CARS[id];if(!car||!car.pkg)return;
  try{const src=srcFromPkg(car.pkg);WS.src=src;WS.uid=id;
   WS.set={fwd:'+x',up:'+y',lengthM:Math.round(car.pkg.dims.len)/10,detail:0,wheels:true};
-  WS.meta={name:car.pkg.name,author:car.pkg.author,desc:car.pkg.desc,color:car.pkg.color};WS.meta.kind=car.pkg.kind||'car';WS.meta.drive=car.pkg.drive||'rwd';WS.base=Object.assign({},CAR.base,car.pkg.base,tuneOf(id));WS.sound=sanitizeSound(car.pkg.sound);WS.soundFiles=null;
+  WS.meta={name:car.pkg.name,author:car.pkg.author,desc:car.pkg.desc,color:car.pkg.color};WS.meta.kind=car.pkg.kind||'car';WS.meta.seat=car.pkg.seat||'auto';WS.meta.drive=car.pkg.drive||'rwd';WS.base=Object.assign({},CAR.base,car.pkg.base,tuneOf(id));WS.sound=sanitizeSound(car.pkg.sound);WS.soundFiles=null;
   wsProcess().then(()=>{WS.pkg.uid=id;WS.pkg.created=car.pkg.created;wsRender();wsMsg('Editing "'+car.name+'". Save to update it.','g');});
  }catch(e){wsMsg('Could not open that car: '+e.message,'e');}
 }
@@ -3255,6 +3272,7 @@ function wsRender(){
   '<div class="tbrow"><input type="text" id="wsName" maxlength="40" placeholder="Car name" style="flex:1;min-width:140px"><input type="text" id="wsAuthor" maxlength="40" placeholder="Author (your name)" style="flex:1;min-width:140px"></div>'+
   '<textarea id="wsDesc" maxlength="300" placeholder="Short description shown on the car card" style="height:54px;margin-top:0"></textarea>'+
   '<div class="tbrow" style="align-items:center"><span class="note">Vehicle type</span><select id="wsKind">'+Object.keys(VKINDS).map(k=>'<option value="'+k+'"'+((m.kind||'car')===k?' selected':'')+'>'+VKINDS[k].n+'</option>').join('')+'</select><span class="note">SUVs and trucks get softer suspension and more body roll. Open-wheel / formula cars get a stiff ride and the formula cockpit.</span></div>'+
+  '<div class="tbrow" style="align-items:center"><span class="note">Driver\u2019s seat</span><select id="wsSeat"><option value="auto">Auto (from the name)</option><option value="left">Left-hand drive</option><option value="right">Right-hand drive</option></select><span class="note">Which side the steering wheel is on in the cockpit view. Auto picks right-hand drive for Japanese and British makes.</span></div>'+
   '<div class="tbrow" style="align-items:center"><span class="note">Drivetrain</span><select id="wsDrive">'+Object.keys(DRIVES).map(k=>'<option value="'+k+'"'+((m.drive||'rwd')===k?' selected':'')+'>'+DRIVES[k]+'</option>').join('')+'</select><span class="note">RWD drifts on the throttle, AWD needs more commitment, FWD grips and needs the handbrake.</span></div>'+
   '<div class="tbrow" style="align-items:center"><span class="note">Default paint</span><input type="color" id="wsColor"><span class="note">Players can still repaint it.</span></div>'+
   '<h2>Model setup</h2><div class="tunegrid">'+
@@ -3271,7 +3289,7 @@ function wsRender(){
  const q=id=>document.getElementById(id);
  q('wsName').value=m.name||'';q('wsAuthor').value=m.author||'';q('wsDesc').value=m.desc||'';q('wsColor').value=m.color||'#b3090b';q('wsLen').value=s.lengthM;
  q('wsName').oninput=e=>{m.name=e.target.value;if(WS.car)WS.car.name=m.name;};q('wsAuthor').oninput=e=>{m.author=e.target.value;};q('wsDesc').oninput=e=>{m.desc=e.target.value;};
- q('wsColor').oninput=e=>{m.color=e.target.value;};q('wsKind').onchange=e=>{m.kind=e.target.value;if(WS.car)WS.car.kind=m.kind;};q('wsDrive').onchange=e=>{m.drive=e.target.value;if(WS.car)WS.car.drive=m.drive;};
+ q('wsColor').oninput=e=>{m.color=e.target.value;};q('wsKind').onchange=e=>{m.kind=e.target.value;if(WS.car)WS.car.kind=m.kind;};{const se=q('wsSeat');if(se){se.value=m.seat==='left'||m.seat==='right'?m.seat:'auto';se.onchange=e=>{m.seat=e.target.value;if(WS.car){WS.car.seat=m.seat;if(WS.car.pkg)WS.car.pkg.seat=m.seat==='auto'?undefined:m.seat;}};}}q('wsDrive').onchange=e=>{m.drive=e.target.value;if(WS.car)WS.car.drive=m.drive;};
  const reb=async()=>{await wsProcess();wsStats();};
  q('wsFwd').onchange=e=>{s.fwd=e.target.value;reb();};q('wsUp').onchange=e=>{s.up=e.target.value;reb();};
  q('wsTurn').onclick=()=>{s.fwd=(s.fwd[0]==='+'?'-':'+')+s.fwd[1];q('wsFwd').value=s.fwd;reb();};
@@ -4888,7 +4906,7 @@ function v27Init(){
   if(e.code==='KeyN'){initAudio();if(mode==='menu'&&!save.opts.menuMusic)return;v27MusicNext();}
   else if(e.code==='KeyB'&&mode!=='menu')v27MusicToggle();});
  v27ModeUI();
- const hh=$('#hHelp');if(hh)hh.innerHTML='Esc pause &middot; T tune &middot; C camera &middot; R restart &middot; B music &middot; N next song';
+ const hh=$('#hHelp');if(hh)hh.innerHTML='Esc pause &middot; T tune &middot; C camera &middot; R restart &middot; F reset to track &middot; B music &middot; N next song';
  if(o.menuMusic)addEventListener('pointerdown',function f(){removeEventListener('pointerdown',f);initAudio();v27MusicStart();},{once:true});
 }
 setTimeout(()=>{try{v27Init();}catch(e){console.error('v2.7 init',e);}},5);
@@ -5122,8 +5140,8 @@ function v28LbOpen(){
 function v28Settings(add,slider){
  const o=save.opts;
  add('<div class="sl"><b style="color:var(--gold)">Track, map and leaderboard</b></div>');
- let d=add('<div class="sl"><b>Minimap</b></div><select><option value="north">Fixed (north up)</option><option value="rotate">Rotating (heading up)</option><option value="off">Off</option></select>');
- const mm=d.querySelector('select');mm.value=o.minimap||'north';mm.onchange=()=>{o.minimap=mm.value;persist();};
+ let d=add('<div class="sl"><b>Minimap</b></div><select><option value="auto">Auto (default): follows you on big tracks</option><option value="follow">Follow: zooms with speed, road ahead highlighted</option><option value="north">Whole track (north up)</option><option value="rotate">Whole track (heading up)</option><option value="off">Off</option></select>');
+ const mm=d.querySelector('select');mm.value=o.minimap||'auto';mm.onchange=()=>{o.minimap=mm.value;persist();};
  d=add('<label><input type="checkbox"> <b>Track objects</b></label><div class="sd">Cones, oil drums, tyre stacks and water barriers you can knock around on circuits and stages.</div>');
  let i=d.querySelector('input');i.checked=o.props!==false;i.onchange=()=>{o.props=i.checked;persist();};
  d=add('<div class="sl"><b>Driver name</b></div><input type="text" maxlength="16" placeholder="Driver"><div class="sd">Shown on the leaderboards.</div>');
@@ -5131,7 +5149,7 @@ function v28Settings(add,slider){
  v29Settings(add);
 }
 function v28Init(){
- if(save.opts.minimap==null)save.opts.minimap='north';if(save.opts.props==null)save.opts.props=true;
+ if(save.opts.minimap==null||(!save.opts.map35&&save.opts.minimap==='north'))save.opts.minimap='auto';save.opts.map35=true;if(save.opts.props==null)save.opts.props=true;
  const st=document.createElement('style');st.textContent=
   '#mmap{position:absolute;left:12px;top:124px;pointer-events:none}'+
   'body.touchui #mmap{left:10px}'+
@@ -5590,7 +5608,7 @@ async function v31ExportPack(meta,cars,trackIds){
   const path=uniq('cars/',p.name,'.drcar.json');carPaths.push(path);files.push({name:path,data:JSON.stringify(p)});}
  for(const k of trackIds){const sp=Object.assign({},save.custom[k]);delete sp.pack;const path=uniq('tracks/',sp.name,'.drtrack.json');trkPaths.push(path);
   files.push({name:path,data:JSON.stringify({format:PTRK_FORMAT,version:1,id:k,spec:sp})});}
- const man={format:PACK_FORMAT,version:1,app:'3.4',id,name:meta.name.slice(0,60),ver:meta.ver.slice(0,16),author:meta.author.slice(0,40),desc:meta.desc.slice(0,300),created:new Date().toISOString(),
+ const man={format:PACK_FORMAT,version:1,app:'3.5',id,name:meta.name.slice(0,60),ver:meta.ver.slice(0,16),author:meta.author.slice(0,40),desc:meta.desc.slice(0,300),created:new Date().toISOString(),
   cars:carPaths,tracks:trkPaths};
  const readme=[man.name+(man.ver?' v'+man.ver:'')+(man.author?' by '+man.author:''),'',man.desc||'','',
   'A car pack for the Ford Racing Drift App.','',
@@ -5632,7 +5650,7 @@ const V32={gl:new Map(),dice:null,pv:null,hy:0,fr:0,fbo:{},unit:{},rpm:900};
 function v33Open(car){return !!car&&(car.kind==='open'||(!car.builtin&&/\bF[1-4]\b|formula|indy ?car|open[ -]?wheel/i.test(car.name||'')));}
 function v32Geo(car){
  const L=car.len||52,W=Math.max(car.wid||22,12),H=car.h||(car.pkg&&car.pkg.dims&&car.pkg.dims.h)||14,open=v33Open(car);
- const ey=open?clamp(H*0.75,7,14):clamp(H*0.78,7,26),ex=-L*0.08,ez=open?0:-W*0.2,wi=open?2:Math.min(W*0.36,8);
+ const ey=open?clamp(H*0.75,7,14):clamp(H*0.78,7,26),ex=-L*0.08,ez=open?0:-W*0.2*(v35Seat(car)==='right'?-1:1),wi=open?2:Math.min(W*0.36,8);
  return {L,W,H,open,ex,ey,ez,wi,
   wheel:open?[ex+3.7,ey-2.0,0]:[ex+5.3,ey-4.25,ez], tilt:open?0.22:0.38, lock:open?1.6:4.2,
   anchor:[ex+5.75,ey+0.88,0],
@@ -5716,7 +5734,7 @@ function v33RenderMirror(c,S,m,Mb){
 }
 /* ---------- meshes ---------- */
 function v32Build(car){
- const key=car.id+'|'+car.len+'|'+car.wid+'|'+car.h+'|'+v33Open(car);let g=V32.gl.get(key);if(g)return g;
+ const key=car.id+'|'+car.len+'|'+car.wid+'|'+car.h+'|'+v33Open(car)+'|'+v35Seat(car);let g=V32.gl.get(key);if(g)return g;
  const q=v32Geo(car),{ex,ey,ez,wi,L,W}=q,cab=new MeshB(),dk=[.07,.07,.08],trim=[.13,.13,.14],carbon=[.06,.06,.07],m0=0;
  const P=(x,y,z)=>[x,y,z],paint=new MeshB(),mirrors=v33Mirrors(q),glass={};
  if(!q.open){
@@ -6013,6 +6031,153 @@ function v34Check(o,col){ // turn this step's collision record into a trip
   if(Math.abs(vl0)>Vs)v34Trip(c,(Math.abs(vl0)-Vs)*1.0,Math.sign(vl0),'soil');}
  if(wasAir&&!c.air&&Math.abs(vl)>150)v34Trip(c,(Math.abs(vl)-150)*1.0,Math.sign(vl),'land'); // landed a jump sideways
 };}
+
+/* ===================================================================
+   v3.5 ONLINE CARS: cars placed in the website's cars/ folder are added
+   to every player's garage. On GitHub Pages the folder is listed through
+   the GitHub API, so a file uploaded on github.com shows up without
+   editing anything else; cars/index.json is the fallback list.
+   A file is only downloaded when it is new or has changed, and cars whose
+   file was removed from the folder are removed again (only those copies).
+   =================================================================== */
+const V35O={busy:false,last:null};
+const ONLINE_PACK={id:'online',name:'Online cars',author:'',ver:''};
+function v35Source(){ // where the cars folder is, from the page's own address
+ if(!/^https?:$/.test(location.protocol))return null;
+ const base=new URL('cars/',location.href).href;let api=null;
+ const m=location.hostname.match(/^([\w-]+)\.github\.io$/i);
+ if(m){const seg=location.pathname.split('/').filter(Boolean)[0];
+  const repo=seg&&!/\.html?$/i.test(seg)?seg:m[1]+'.github.io';
+  api='https://api.github.com/repos/'+m[1]+'/'+repo+'/contents/cars';}
+ return {base,api};
+}
+const v35IsCarFile=n=>/\.json$/i.test(n)&&!/^index\.json$/i.test(n)||/\.zip$/i.test(n);
+async function v35List(src){ // -> {files:[{name,sha}], full:true when the list is complete and current}
+ if(src.api){try{const r=await fetch(src.api,{headers:{Accept:'application/vnd.github+json'},cache:'no-cache'});
+  if(r.status===404)return {files:[],full:true}; // no cars folder (yet)
+  if(r.ok){const a=await r.json();if(Array.isArray(a))return {files:a.filter(f=>f.type==='file'&&v35IsCarFile(f.name)).map(f=>({name:f.name,sha:f.sha})),full:true};}}catch(e){}}
+ try{const r=await fetch(src.base+'index.json',{cache:'no-cache'});if(r.ok){const j=await r.json(),a=Array.isArray(j)?j:(j&&j.cars)||[];
+  return {files:a.map(f=>typeof f==='string'?{name:f,sha:''}:{name:String(f.file||f.name||''),sha:String(f.sha||f.size||'')}).filter(f=>f.name&&v35IsCarFile(f.name)&&!/[\/\\]/.test(f.name)),full:false};}}catch(e){}
+ return null;
+}
+async function v35Fetch(src,f){ // -> list of validated car packages in that file
+ const r=await fetch(src.base+encodeURIComponent(f.name),{cache:'no-cache'});if(!r.ok)throw new Error('HTTP '+r.status);
+ const out=[],take=t=>{let o;try{o=JSON.parse(t);}catch(e){return;}if(o&&o.format===PKG_FORMAT)out.push(validatePkg(o));};
+ if(/\.zip$/i.test(f.name)){for(const en of v31Unzip(await r.arrayBuffer()))if(/\.json$/i.test(en.name)&&en.usz<200*1024*1024)take(new TextDecoder().decode(await v31Read(en)));}
+ else take(await r.text());
+ return out;
+}
+async function v35Online(manual){
+ const src=v35Source();if(!src){if(manual)wsMsg('Online cars load when the game is opened from its website, not from a file.','w');return;}
+ if(save.opts.online===false&&!manual)return;if(V35O.busy)return;V35O.busy=true;
+ if(!save.online||typeof save.online!=='object')save.online={};
+ const st=save.online,added=[],updated=[],removed=[],failed=[];
+ try{
+  const L=await v35List(src);if(!L){if(manual)wsMsg('Could not reach the cars folder. Try again later.','w');return;}
+  const names=new Set(L.files.map(f=>f.name));
+  for(const f of L.files){
+   const was=st[f.name],have=was&&(was.uids||[]).every(u=>CARS[u]);
+   if(was&&was.sha&&f.sha&&was.sha===f.sha&&(have||!manual))continue; // unchanged, or removed by the player on purpose (a manual check brings it back)
+   if(was&&!f.sha&&have)continue;
+   let pk;try{pk=await v35Fetch(src,f);}catch(e){failed.push(f.name);continue;} // not deployed yet: try again next visit
+   const uids=[];
+   for(const p of pk){
+    const own=CARS[p.uid]&&!(CARS[p.uid].pkg&&CARS[p.uid].pkg.pack&&CARS[p.uid].pkg.pack.id==='online');
+    if(own)continue; // the player's own copy of this car wins
+    try{const t={pkg:p,len:p.dims.len,wid:p.dims.wid};buildImportedGL(t);freeCarGL(t);}catch(e){failed.push(f.name);continue;}
+    p.pack=Object.assign({},ONLINE_PACK);
+    try{await IDB.put(p);}catch(e){failed.push(p.name+' (storage full?)');continue;}
+    const isNew=!CARS[p.uid];if(CARS[p.uid])freeCarGL(CARS[p.uid]);CARS[p.uid]=carFromPkg(p);uids.push(p.uid);(isNew?added:updated).push(p.name);}
+   // cars that were in an older version of this file but are not any more
+   if(was&&was.uids)for(const u of was.uids)if(!uids.includes(u)&&v35Mine(u)){removed.push(CARS[u].name);await v35Drop(u);}
+   st[f.name]={sha:f.sha,uids};}
+  if(L.full)for(const n of Object.keys(st))if(!names.has(n)){ // the file was taken out of the folder
+   for(const u of st[n].uids||[])if(v35Mine(u)){removed.push(CARS[u].name);await v35Drop(u);}
+   delete st[n];}
+  const any=added.length||updated.length||removed.length;
+  if(Object.values(CARS).some(c=>v35Mine(c.id))){if(!save.packs||typeof save.packs!=='object')save.packs={};
+   save.packs.online={name:'Online cars',ver:'',author:'',desc:'From this game\u2019s website. They update by themselves.',at:new Date().toISOString()};}
+  persist();
+  if(any){if(!CARS[save.car])save.car='mustang';refreshParams();refreshMenu();wsList();v31Packs();
+   const msg=(added.length?'New online car'+(added.length>1?'s':'')+': '+added.join(', ')+'. ':'')+(updated.length?'Updated: '+updated.join(', ')+'. ':'')+(removed.length?'Removed: '+removed.join(', ')+'.':'');
+   wsMsg(msg.trim(),'g');if(mode==='menu')v35Note(msg.trim());}
+  else if(manual)wsMsg('Online cars are up to date'+(failed.length?' (could not load '+failed.join(', ')+')':'')+'.',failed.length?'w':'g');
+ }catch(e){console.warn('Online cars',e);if(manual)wsMsg('Checking online cars failed: '+(e&&e.message||e),'e');}
+ finally{V35O.busy=false;}
+}
+function v35Mine(u){const c=CARS[u];return !!(c&&c.pkg&&c.pkg.pack&&c.pkg.pack.id==='online');}
+async function v35Drop(u){const car=CARS[u];try{await IDB.del(u);}catch(e){}if(car)freeCarGL(car);delete CARS[u];if(save.car===u)save.car='mustang';if(typeof WS!=='undefined'&&WS.uid===u)wsClose();}
+function v35Note(t){let n=$('#v35note');if(!n){n=document.createElement('div');n.id='v35note';document.body.appendChild(n);}
+ n.textContent=t;n.classList.remove('show');void n.offsetWidth;n.classList.add('show');clearTimeout(V35O.nt);V35O.nt=setTimeout(()=>n.classList.remove('show'),6000);}
+{const _l=loadSavedCars;loadSavedCars=async function(){await _l();try{v35Init();}catch(e){}setTimeout(()=>v35Online(false),300);};}
+function v35Init(){
+ const st=document.createElement('style');st.textContent='#v35note{position:fixed;left:50%;bottom:22px;transform:translate(-50%,30px);max-width:min(560px,92vw);background:rgba(10,18,34,.94);border:1px solid rgba(90,160,255,.55);color:#fff;font:600 13px/1.4 inherit;padding:10px 14px;border-radius:12px;z-index:9000;opacity:0;pointer-events:none;transition:opacity .35s,transform .35s;text-align:center}#v35note.show{opacity:1;transform:translate(-50%,0)}';
+ document.head.appendChild(st);
+ const mk=$('#v31Make');if(mk&&!$('#v35Chk')){const b=document.createElement('button');b.id='v35Chk';b.className='btn alt';b.textContent='CHECK ONLINE CARS';b.title='Download any new or updated cars from this game\u2019s website';b.onclick=()=>{wsMsg('Checking the website for cars...');v35Online(true);};mk.insertAdjacentElement('afterend',b);}
+}
+
+/* ---------- key hints fade out after a few seconds ---------- */
+function v35Hint(sec){const h=$('#hHelp');if(!h)return;h.classList.remove('v35fade');clearTimeout(V35O.ht);V35O.ht=setTimeout(()=>h.classList.add('v35fade'),sec*1000);}
+{const _s=startSession;startSession=function(){const r=_s.apply(this,arguments);v35Hint(6);return r;};}
+{const _r=resumeGame;resumeGame=function(){const r=_r.apply(this,arguments);v35Hint(3);return r;};}
+
+/* ---------- reset to track: back on the road, pointing the right way ---------- */
+function v35Reset(){
+ const c=G;if(mode!=='play'||!c||c.cd>0||c.over)return;if((c.resetT||0)>performance.now()-1000)return;c.resetT=performance.now();
+ const T=TRACK_DEFS[c.track];if(T.pad){c.vx=c.vy=0;c.av=0;c.ro=null;toast('RESET','#7fe08a');return;}
+ let i=trackQuery(T,c.x,c.y).mi;const n=T.pts.length;
+ if(c.stage&&c.prog!=null)i=Math.max(i,Math.min(n-8,c.prog)); // never sends a stage backwards
+ i=T.open?clamp(i,2,n-8):i;const p=T.pts[i],t=T.tan[i];
+ c.x=p[0];c.y=p[1];c.a=Math.atan2(t[1],t[0]);c.vx=c.vy=0;c.av=0;c.steer=c.vsteer=0;c.ro=null;c.roCool=1;
+ c.z=null;c.vz=0;c.air=false;c.gi=i;c.roll=c.pitch=c.heave=0;c.rollV=c.pitchV=c.heaveV=0;c.pl=c.pr=null;cam.yaw=c.a;
+ if(c.chain>0&&!c.noScore){c.chain=0;c.chainT=0;c.mult=1;c.grace=0;}
+ toast('RESET TO TRACK','#7fe08a');
+}
+addEventListener('keydown',e=>{if(e.code==='KeyF'&&mode==='play'&&!e.repeat&&!(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)))v35Reset();});
+{const _bt=buildTouch;buildTouch=function(){_bt.apply(this,arguments);const top=$('#touch .ttop');if(!top||top.querySelector('[data-a=reset]'))return;
+ const b=document.createElement('button');b.className='tsmall';b.dataset.a='reset';b.textContent='RESET';b.addEventListener('click',e=>{e.preventDefault();v35Reset();});top.appendChild(b);};}
+
+/* ---------- driver's seat: left- or right-hand drive ---------- */
+const V35_RHD=/\b(toyota|ae86|trueno|levin|supra|chaser|soarer|cresta|mark ?ii|nissan|skyline|silvia|180sx|cefiro|laurel|gt-?r|honda|civic|integra|nsx|s2000|mazda|rx-?[78]|miata|mx-?5|roadster|subaru|impreza|wrx|brz|mitsubishi|lancer|evo|suzuki|daihatsu|lexus|jaguar|aston|land rover|range rover|mini|lotus|mclaren|bentley|rolls|tvr|vauxhall|caterham|morgan|holden)\b/i;
+function v35Seat(car){if(!car)return 'left';const s=car.pkg&&car.pkg.seat;if(s==='left'||s==='right')return s;if(car.seat==='left'||car.seat==='right')return car.seat;
+ return !car.pkg?'left':(V35_RHD.test(car.name||'')?'right':'left');}
+
+/* ---------- minimap: follow mode with speed-based zoom and the road ahead highlighted ---------- */
+function v35MapMode(T){const m=save.opts.minimap||'auto';if(m!=='auto')return m;
+ if(T.elev||T.theme==='touge')return 'follow';const mm=V28.mm;return mm&&(mm.S/mm.sc)>9000?'follow':'north';}
+function v35Follow(c,cv,T){
+ const touch=document.body.classList.contains('touchui'),css=touch?118:184,dpr=Math.min(2,window.devicePixelRatio||1),px=Math.round(css*dpr);
+ if(cv.width!==px){cv.width=cv.height=px;cv.style.width=cv.style.height=css+'px';}
+ const g=cv.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,px,px);
+ const sp=Math.hypot(c.vx,c.vy),Rt=clamp(650+sp*2.4,650,2800);V35O.R=V35O.R?V35O.R+(Rt-V35O.R)*0.04:Rt;const R=V35O.R;
+ const k=px*0.6/R,cy=px*0.7,yaw=cam.yaw!=null?cam.yaw:c.a; // the car sits low: most of the map shows the road ahead
+ g.save();g.beginPath();const rr=px*0.14;g.moveTo(rr,0);g.arcTo(px,0,px,px,rr);g.arcTo(px,px,0,px,rr);g.arcTo(0,px,0,0,rr);g.arcTo(0,0,px,0,rr);g.closePath();g.clip();
+ g.fillStyle='rgba(6,12,24,.66)';g.fillRect(0,0,px,px);
+ g.translate(px/2,cy);g.rotate(-Math.PI/2-yaw);g.scale(k,k);g.translate(-c.x,-c.y);
+ const u=1/k,lines=[T.pts].concat((T.br||[]).map(b=>b.pts||b).filter(a=>Array.isArray(a)&&a.length&&Array.isArray(a[0])));
+ const path=(L,a,b)=>{g.beginPath();let first=true;for(let j=a;j<=b;j++){const p=L[((j%L.length)+L.length)%L.length];first?g.moveTo(p[0],p[1]):g.lineTo(p[0],p[1]);first=false;}};
+ const w=Math.max(T.width,7*u);g.lineJoin=g.lineCap='round';
+ for(const L of lines){path(L,0,L.length-1+(!T.open&&L===T.pts?1:0));g.strokeStyle='rgba(0,0,0,.6)';g.lineWidth=w+6*u;g.stroke();}
+ for(const L of lines){path(L,0,L.length-1+(!T.open&&L===T.pts?1:0));g.strokeStyle='#59627a';g.lineWidth=w+2.5*u;g.stroke();path(L,0,L.length-1+(!T.open&&L===T.pts?1:0));g.strokeStyle='#323949';g.lineWidth=w;g.stroke();}
+ // the road ahead, so you can read where it goes even where switchbacks cross over each other on the map
+ const n=T.pts.length,i0=trackQuery(T,c.x,c.y).mi,ahead=Math.ceil(R*1.25/Math.max(1,T.len/n)),i1=T.open?Math.min(n-1,i0+ahead):i0+ahead;
+ if(i1>i0){path(T.pts,i0,i1);g.strokeStyle='rgba(120,190,255,.95)';g.lineWidth=Math.max(T.width*0.42,3*u);g.stroke();}
+ const mark=(i,col)=>{const p=T.pts[i],nn=T.nrm[i],h=T.width/2+10*u;g.beginPath();g.moveTo(p[0]+nn[0]*h,p[1]+nn[1]*h);g.lineTo(p[0]-nn[0]*h,p[1]-nn[1]*h);g.strokeStyle=col;g.lineWidth=4*u;g.stroke();};
+ mark(4,'#ffffff');if(T.open)mark(n-6,'#ffd21f');
+ const dot=(x,y,col,r)=>{g.beginPath();g.arc(x,y,r*u,0,Math.PI*2);g.fillStyle=col;g.fill();g.lineWidth=1.5*u;g.strokeStyle='rgba(0,0,0,.8)';g.stroke();};
+ if(c.ghostPos)dot(c.ghostPos[0],c.ghostPos[1],'rgba(160,220,255,.6)',3.5*dpr);
+ (c.bots||[]).forEach(b=>{const col=b.col?'rgb('+b.col.map(v=>Math.round(v*255)).join(',')+')':'#ccc';dot(b.x,b.y,col,4.2*dpr);});
+ const s=7*dpr*u;g.save();g.translate(c.x,c.y);g.rotate(c.a);g.beginPath();g.moveTo(s*1.3,0);g.lineTo(-s*0.9,s*0.85);g.lineTo(-s*0.45,0);g.lineTo(-s*0.9,-s*0.85);g.closePath();
+ g.fillStyle='#ffc83d';g.fill();g.lineWidth=1.6*u;g.strokeStyle='#000';g.stroke();g.restore();
+ g.restore();
+ // scale bar
+ const m100=100*10*k;if(m100>12&&m100<px*0.6){g.strokeStyle='rgba(255,255,255,.7)';g.lineWidth=1.5*dpr;g.beginPath();g.moveTo(px-10*dpr-m100,px-9*dpr);g.lineTo(px-10*dpr,px-9*dpr);g.stroke();
+  g.fillStyle='rgba(255,255,255,.75)';g.font=(9*dpr)+'px sans-serif';g.textAlign='right';g.fillText('100 m',px-10*dpr,px-13*dpr);}
+ g.beginPath();g.moveTo(rr,0);g.arcTo(px,0,px,px,rr);g.arcTo(px,px,0,px,rr);g.arcTo(0,px,0,0,rr);g.arcTo(0,0,px,0,rr);g.closePath();g.lineWidth=1.5*dpr;g.strokeStyle='rgba(80,130,220,.55)';g.stroke();
+}
+{const _m=v28Map;v28Map=function(c){const cv=$('#mmap');if(!cv||cv.style.display==='none'||!V28.mm)return;const T=TRACK_DEFS[c.track];
+ const md=v35MapMode(T);if(md==='follow'){v35Follow(c,cv,T);return;}
+ const o=save.opts.minimap;save.opts.minimap=md;try{_m(c);}finally{save.opts.minimap=o;}};}
 
 tbInit();
 wsInit();

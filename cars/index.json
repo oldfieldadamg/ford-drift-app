@@ -1,0 +1,37 @@
+{
+ "format": "ford-racing-drift-car-folder",
+ "version": 1,
+ "note": "Optional list for hosts other than GitHub Pages. On GitHub Pages the game reads the folder directly, so you do not need to edit this file.",
+ "cars": [
+  {
+   "file": "Cartoon_Sports_Car.drcar.json",
+   "sha": "674ecae874d9cbda27f5538bb65affaa6749f5ec",
+   "name": "Cartoon Sports Car (original mesh)"
+  },
+  {
+   "file": "Chevrolet_Corvette_C8_Stingray.drcar.json",
+   "sha": "e585c7dc86796892a941c42bd9018f773fa5ec7b",
+   "name": "Chevrolet Corvette C8 Stingray"
+  },
+  {
+   "file": "Ford_F-150_Raptor_R.drcar.json",
+   "sha": "d63d53b85e4ba9b0ba95d35c3ba8c3b71050f31c",
+   "name": "Ford F-150 Raptor R"
+  },
+  {
+   "file": "Ford_GT_2017.drcar.json",
+   "sha": "951307adbfa311ec0869b11ac0d409079dfa1419",
+   "name": "Ford GT (2017)"
+  },
+  {
+   "file": "Red_Bull_RB22_2026_F1.drcar.json",
+   "sha": "3e481f5dd0b6697ab27ae0fe2f64745ada419843",
+   "name": "Red Bull RB22 (2026 F1)"
+  },
+  {
+   "file": "Toyota_AE86_Sprinter_Trueno.drcar.json",
+   "sha": "45f09fee800811e3a49353f716ff31b96c608291",
+   "name": "Toyota AE86 Sprinter Trueno"
+  }
+ ]
+}

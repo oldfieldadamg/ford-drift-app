@@ -1,6 +1,6 @@
 # Ford Racing Drift App
 
-A drift and racing game that runs in your browser, built with WebGL2 in one HTML file (current version: v3.4).
+A drift and racing game that runs in your browser, built with WebGL2 in one HTML file (current version: v3.5).
 
 **Play now:** https://oldfieldadamg.github.io/ford-drift-app/. It works on desktop and on phones (touch controls are built in). You can also download `index.html` and open it straight from your computer.
 
@@ -10,16 +10,38 @@ A drift and racing game that runs in your browser, built with WebGL2 in one HTML
 - **Real tracks.** 12 real circuits at true scale (Suzuka, Spa, Nürburgring, Ebisu, Tsukuba and more). There are also three Japanese mountain passes (touge), Mt. Haruna and both Irohazaka roads, with real elevation, dense forest and guard rails.
 - **Track Builder.** Draw a track by hand, trace it from an image or a map, or let auto-trace find the road. You can make loops or A-to-B stages with shortcuts, sculpt hills, place jumps, and choose asphalt, dirt or touge themes. Test drive a track without saving it.
 - **Car Workshop.** Import your own cars from 3D models (.glb, .gltf, .obj, .stl). Set their weight, drivetrain (FWD, RWD or AWD), tuning, engine sound and induction, then share them as files or share codes.
+- **Online cars.** Cars placed in this repo's [`cars`](cars/) folder appear in every player's garage by themselves, and update or disappear when the file does.
 - **Car packs.** Bundle cars (and tracks) into one .zip, for example "Off-Road Car Pack 1". Anyone can install it by dragging the file onto the game, and a newer version replaces the old one.
 - **Tuning and looks.** Power in hp, top speed in mph, grip, suspension and more, with saved presets per car. There are also paint, racing stripes, wheels and tyre compounds.
-- **Cameras.** Chase, high, top-down and a cockpit view. The cockpit has a working steering wheel, live gauges, live mirrors and swinging dice. Formula cars get an open cockpit with the readouts on the steering wheel.
+- **Cameras.** Chase, high, top-down and a cockpit view. The cockpit has a working steering wheel, live gauges, live mirrors and swinging dice, with left- or right-hand drive. Formula cars get an open cockpit with the readouts on the steering wheel.
 - **Rollovers.** A hard sideways crash, a high-speed slide onto grass or a sideways jump landing can put a car on two wheels or roll it over. Trucks and SUVs tip most easily. Once it settles, it rights itself and you drive on.
 - **Living world.** Animated crowds, swaying trees, flags, birds, a TV helicopter, weather (rain, dusk, night) and trackside objects you can knock over.
-- **Extras.** An original chiptune eurobeat soundtrack (or your own music files), judged drift zones, off-road trick scoring, local leaderboards and a minimap.
+- **Extras.** An original chiptune eurobeat soundtrack (or your own music files), judged drift zones, off-road trick scoring, local leaderboards, a minimap that follows you on big tracks, and a reset-to-track button.
 
 Saves, ghosts and custom cars are stored in your browser (localStorage / IndexedDB), not in this repo. Older builds are in the commit history, and v2.1 to v2.6 are also tagged.
 
+## Adding cars to the game
+
+Put car files in the [`cars`](cars/) folder: on GitHub, open the folder and use **Add file → Upload files**. Anyone playing on the website gets them automatically on their next visit. See [cars/README.md](cars/README.md) for details.
+
+## Repository layout
+
+| Path | What it is |
+|---|---|
+| `index.html` | The game (always the latest version). This is what GitHub Pages serves. |
+| `Ford_Racing_Drift_App_vX.Y.html` | Each released version, kept for reference. |
+| `cars/` | Online cars: `.drcar.json` car files and pack `.zip` files that load into every player's garage. |
+| `cars/index.json` | Optional car list, only used when the game is hosted somewhere other than GitHub Pages. |
+
 ## Changelog
+
+### v3.5: Online cars and quality of life
+- **Online cars:** cars in the repo's `cars` folder are added to every player's garage on the website. They're only downloaded when new or changed, and removed again if their file is deleted. Never touches cars players imported themselves. CHECK ONLINE CARS button in the Car Workshop, and an on/off switch in Settings.
+- **Car previews fixed:** the 3D car previews no longer stretch or squash while you scroll (PC), and look the same in every tab and on phones.
+- **Minimap follow mode:** on big tracks and touge the minimap now follows you, zooms out as you speed up, keeps most of the view for the road ahead, and highlights the next stretch of road. Settings: Auto (default), Follow, Whole track, Off.
+- **Reset to track:** press F, tap RESET on a phone, or use the pause menu, to put the car back on the road facing the right way.
+- **Right-hand drive:** the cockpit puts the wheel on the right for Japanese and British makes (like the AE86). Change it per car with Driver's seat in the Car Workshop.
+- **Tidier screen:** the key hints fade after a few seconds, and on a phone held upright the speed box and buttons no longer cover the controls or the score.
 
 ### v3.4: Rollovers
 - Cars can now roll over. A hard sideways hit (walls, guard rails, other cars), sliding sideways onto grass or dirt at high speed, or landing a jump sideways can lift a car onto two wheels or roll it right over.
