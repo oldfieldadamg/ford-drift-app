@@ -1194,8 +1194,13 @@ function addTrackDetail(X){
    const cs=capBeg(X);main.box(p[0],6,p[1],1.2,12,1.2,[.3,.3,.33],0);main.box(p[0],13,p[1],1.2,7,10,[.96,.96,.96],0,yawOf(ii));
    for(let b=0;b<m;b++)main.box(p[0],10.6+b*2.2,p[1],1.4,1.1,7,[.05,.05,.06],0,yawOf(ii));capEnd(X,cs,p[0],p[1],'board',yawOf(ii));}}
  // pit building opposite the grandstand
- {const i0=Math.floor(n*0.015)+12,side=-1;const c=at(i0,40,side*(hw+175));
-  if(!onRoad(c[0],c[1],140)){const ry=yawOf(i0);
+ {// opposite the grandstand, or on whichever side of the start straight is clear
+  const g=T._gs||[Math.floor(n*0.015)+12,1],i0=g[0],cr=X.clearRect;let side=0;
+  for(const sd of [-g[1],g[1]]){if(!cr||cr(i0,40-128,40+128,sd>0?hw+105:-(hw+202),sd>0?hw+202:-(hw+105),10)){
+   if(sd===g[1]&&T._gs)continue; // never on top of the grandstand
+   side=sd;break;}}
+  const c=at(i0,40,side*(hw+175));
+  if(side&&!onRoad(c[0],c[1],140)){const ry=yawOf(i0);
    main.box(c[0],14,c[1],220,28,46,[.86,.87,.9],0,ry);main.box(c[0],29,c[1],226,3,52,[.0,.2,.6],0,ry);
    for(let g=-4;g<=4;g++){const q=at(i0,40+g*24,side*(hw+151.5));main.box(q[0],9,q[1],18,18,0.8,[.12,.13,.16],0,ry);}
    const w=at(i0,40,side*(hw+112));main.box(w[0],2.5,w[1],250,5,4,[.85,.85,.88],0,ry);}}
@@ -1290,7 +1295,7 @@ function buildScene(key){
  if(SCENES[key])return SCENES[key];
  const T=prepTrack(key),E=ENVS[T.theme],n=T.pts.length,w=T.width,rnd=mulberry(key.length*9973+n);
  const areaK=clamp(T.ww*T.wh/(3600*2600),1,4),mk=Math.max(1,Math.hypot(T.ww,T.wh)/2/4300);
- const main=new MeshB(),mFR=new MeshB(),mDH=new MeshB(),mArch=new MeshB();COLREC={m:main,b:[],c:[],off:0};T._cap=[];
+ const main=new MeshB(),mFR=new MeshB(),mDH=new MeshB(),mArch=new MeshB();COLREC={m:main,b:[],c:[],off:0};T._cap=[];T._gs=null;
  const DS=T.surf==='dirt',gnd=E.ground,asp=(DS&&!E.dirt)?[.55,.43,.3]:E.asphalt;
  const col3=(c,k)=>[c[0]*k,c[1]*k,c[2]*k];
  // ground
@@ -1300,7 +1305,10 @@ function buildScene(key){
  const yawOf=i=>{i=T.open?clamp(i,0,n-1):((i%n)+n)%n;return -Math.atan2(T.tan[i][1],T.tan[i][0]);};
  const onRoad=(x,z,m)=>distToTrack(T,x,z)<hw+m;
  const farFromTrack=(x,z,m)=>distToTrack(T,x,z)>hw+m;
- const XC={T,main,mFR,mDH,mArch,E,rnd,at,yawOf,onRoad,farFromTrack,hw,n,areaK,mk,dirt:DS,asp};
+ // is a rectangle beside track point i (along/across in units) clear of every road by m?
+ const clearRect=(i,a0,a1,c0,c1,m)=>{const na=Math.max(1,Math.ceil((a1-a0)/15)),nc=Math.max(1,Math.ceil((c1-c0)/15));
+  for(let u=0;u<=na;u++)for(let v=0;v<=nc;v++){const p=at(i,a0+(a1-a0)*u/na,c0+(c1-c0)*v/nc);if(onRoad(p[0],p[1],m))return false;}return true;};
+ const XC={T,main,mFR,mDH,mArch,E,rnd,at,yawOf,onRoad,farFromTrack,clearRect,hw,n,areaK,mk,dirt:DS,asp};
  T.cones=[];
  if(T.pad)buildPadScene(XC);else{
  // ribbon helper (works on the main road or any extra route)
@@ -1364,7 +1372,11 @@ function buildScene(key){
   [[0,-70,-1],[n-1,70,1]].forEach(([i,along])=>{for(let o=-hw-60;o<=hw+60;o+=12.5){const p=at(i,along,o);
    const cs=capBeg(XC);for(let l=0;l<3;l++)main.cyl(p[0],l*4.2,p[1],6.2,4.2,9,(l%2)?[.9,.9,.92]:[.07,.07,.08],0);capEnd(XC,cs,p[0],p[1],'tyres',0);}});}
  // grandstand
- {const i0=Math.floor(n*0.015)+12,side=1;
+ {// first spot near the start that is clear of every part of the track (tight or crossing layouts can wrap back past it)
+  let i0=-1,side=1;const b0=Math.floor(n*0.015)+12;
+  for(let k=0;k<Math.min(n-30,400)&&i0<0;k+=3)for(const sd of [1,-1]){const i=T.open?b0+k:(b0+k)%n;if(T.open&&i>n-30)break;
+   if(clearRect(i,70-84,70+84,sd>0?hw+105:-(hw+175),sd>0?hw+175:-(hw+105),12)){i0=i;side=sd;break;}}
+  if(i0>=0){T._gs=[i0,side];
   for(let tier=0;tier<3;tier++){
    const across=side*(hw+120+tier*16),y=7+tier*9;
    const c=at(i0,70,across);
@@ -1378,7 +1390,7 @@ function buildScene(key){
   const c=at(i0,70,side*(hw+152));
   main.box(c[0],43,c[1],164,2,40,[.9,.9,.93],0,yawOf(i0));
   [-78,78].forEach(s=>{const q=at(i0,70+s,side*(hw+152));main.box(q[0],21,q[1],3,42,3,[.3,.3,.35],0,yawOf(i0));});
- }
+ }}
  // feather flags (Ford Racing logo) + billboards (Dark Horse SC logo)
  let acc=0,flagI=0,bbI=0,bbAcc=500;
  for(let i=0;i<n;i++){
@@ -1413,7 +1425,7 @@ function buildScene(key){
  // spectators behind catch fences on the outside of some corners
  v29Crowds(XC);
  // cones on start straight
- for(let s=-1;s<=1;s+=2)for(let k=0;k<6;k++){const p=at(0,k*40-80,s*(hw+26));T.cones.push(p);}
+ for(let s=-1;s<=1;s+=2)for(let k=0;k<6;k++){const p=at(0,k*40-80,s*(hw+26));if(!onRoad(p[0],p[1],8))T.cones.push(p);}
  addTrackDetail(XC);
  v26Scene(XC);v27Scene(XC);
  COLREC.off++;buildFeatures(XC);COLREC.off--;
@@ -4944,6 +4956,9 @@ function capEnd(XC,s,x,z,kind,yb){
   let hs=a.length;for(let i=0;i<a.length;i+=7)hs=(hs*31+Math.round(a[i]*100))|0;const key=texOf[k]+'|'+a.length+'|'+hs;
   let g=CAP_GL.get(key);if(!g){const mb=new MeshB();mb.a=a;g=upload(mb);CAP_GL.set(key,g);}ms.push({g,tex:texOf[k]});});
  if(!ms.length)return;
+ // never leave an object standing on a road (tight layouts can fold back past where it was placed)
+ if(XC.onRoad){const nu=Math.max(1,Math.ceil(hx/12)),nv=Math.max(1,Math.ceil(hz/12));
+  for(let u=0;u<=nu;u++)for(let v=0;v<=nv;v++){const lx=-hx+2*hx*u/nu,lz=-hz+2*hz*v/nv;if(XC.onRoad(x+lx*c+lz*sn,z-lx*sn+lz*c,2))return;}}
  // collision footprint: the lower 12 units only, so overhanging flag cloths and sign faces do not widen it
  const D=Object.assign({shape:'b',hx,hz,h,ms,kind},K);
  if(K.tip){D.hx=Math.max(1.6,Math.min(hx,kind==='bill'||kind==='glh'||kind==='hoard'?hx:3));D.hz=Math.max(1.6,Math.min(hz,kind==='bill'||kind==='glh'||kind==='hoard'?hz:3));}
@@ -5074,12 +5089,12 @@ const V29={t:0,exc:0,crowdG:null,heli:null,birds:null};
 function animTag(m,from,type,phase){for(let i=from;i<m.a.length;i+=12){m.a[i+9]=phase;m.a[i+11]+=20*type;}}
 /* spectators behind a catch fence on the outside of a few corners */
 function v29Crowds(X){
- const {T,main,rnd,at,yawOf,onRoad,hw,n}=X;if(T.pad)return;
+ const {T,main,rnd,at,yawOf,onRoad,clearRect,hw,n}=X;if(T.pad)return;
  const lim=T.open?n-14:n,picks=[];
  for(let i=12;i<lim;i++){const k=Math.abs(T.kap[i]);if(k<1/520)continue;const a=Math.abs(T.kap[(i-1+n)%n]),b=Math.abs(T.kap[(i+1)%n]);if(k<a||k<b)continue;
   if(picks.some(j=>Math.abs(j-i)<n/7))continue;picks.push(i);if(picks.length>=5)break;}
  const skin=[[.93,.76,.62],[.78,.57,.42],[.55,.38,.26],[.36,.24,.16]],tops=[[.85,.1,.12],[.1,.3,.85],[.95,.95,.95],[.95,.75,.1],[.15,.15,.18],[.1,.55,.25],[.95,.45,.1]];
- for(const i of picks){const s=T.kap[i]>0?-1:1,ry=yawOf(i),c=at(i,0,s*(hw+200));if(onRoad(c[0],c[1],120))continue;
+ for(const i of picks){const s=T.kap[i]>0?-1:1,ry=yawOf(i),c=at(i,0,s*(hw+200));if(onRoad(c[0],c[1],120)||(clearRect&&!clearRect(i,-64,64,s>0?hw+166:-(hw+214),s>0?hw+214:-(hw+166),10)))continue;
   if((T._cap||[]).some(q=>(q.x-c[0])**2+(q.y-c[1])**2<110*110))continue;
   // concrete wall + catch fence (static: it keeps cars out of the crowd)
   const w=at(i,0,s*(hw+172));main.box(w[0],2.5,w[1],120,5,2,[.78,.78,.8],0,ry);
