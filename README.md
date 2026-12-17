@@ -1,6 +1,6 @@
 # Ford Racing Drift App
 
-A drift and racing game that runs in your browser, built with WebGL2 in one HTML file (current version: v4.3).
+A drift and racing game that runs in your browser, built with WebGL2 in one HTML file (current version: v4.4).
 
 **Play now:** https://oldfieldadamg.github.io/ford-drift-app/. It works on desktop and on phones (touch controls are built in). You can also download `index.html` and open it straight from your computer.
 
@@ -41,6 +41,12 @@ Put car files in the [`cars`](cars/) folder: on GitHub, open the folder and use 
 | `cars/index.json` | Optional car list, only used when the game is hosted somewhere other than GitHub Pages. |
 
 ## Changelog
+
+### v4.4: Transitions and clearer tuning
+- **Transitions:** steering to the other side mid-drift swings the car through faster, more so the further sideways it is and the closer the rear wheels are to road speed (lifting = quickest). About 0.5 s from 32 degrees one way to 32 the other, off the gas.
+- **Off-throttle line:** when you lift mid-drift, the nose keeps following the curve while the rear grips up, even with countersteer still applied; front tyres also hold more of the sideways load.
+- **Tuning names:** Counter-steer assist is now **Stability control**. Steering rate is **Steering lock (turn rate)**: how tight the car can turn. Steering response is **Steering response (reaction time)**: how quickly it gets to that rate.
+- **Car pace setting removed:** cars always run at full power.
 
 ### v4.3: Smoother drifting, steering at speed, track tags
 - **Softer breakaway:** the rear's grip fades from static to sliding grip over about 0.3 s instead of dropping at once, and sliding grip is closer to static grip.
