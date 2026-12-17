@@ -7152,12 +7152,12 @@ function v4pModelOf(car){
 const V42_DCAP=1.1; // most launch traction (x g) a hard drift compound gives; cars fitted to more grip than this spin up and launch slower
 function v42DriftTyres(car,c){const t=lookOf(car).tyre;return t==='drift'||(!!c&&c.gm==='drift'&&(save.opts.acc||'auto')!=='all');}
 // steering lock shrinks with speed in grip modes, so full lock at 140 mph asks for about what the tyres can give (~2 g) instead of a huge wheel angle
-const V42_SA=220; // world units/s^2 that full lock may ask for at speed (about 2 g): enough to rotate the car, without huge wheel angles at 140 mph
+// v4.3: linear falloff. Full lock (45 deg at the wheels) up to 20 mph, then straight down to a floor of 10 deg at 150 mph and above
+const V42_SS={v0:20,v1:150,min:10/45};
 function v42SteerK(c){
  if(!c||c.gm==='drift'||!c.gm||save.opts.sss===false)return 1;
- const v=Math.hypot(c.vx||0,c.vy||0);if(v<60)return 1;
- const Pp=P,sf=clamp(v/200,0,1)*(1-0.45*clamp(v/Pp.maxSpeed,0,1)),yaw=Pp.steerRate*sf;
- return clamp(V42_SA/Math.max(1,v*yaw),0.12,1);
+ const mph=Math.hypot(c.vx||0,c.vy||0)*0.22;
+ return 1-(1-V42_SS.min)*clamp((mph-V42_SS.v0)/(V42_SS.v1-V42_SS.v0),0,1);
 }
 function v4pEnv(car,c){ // live scales from your tuning, upgrades and tyres (the fit is for the car as tested)
  const raw=Object.assign({},CAR.base,car.base||{},tuneOf(car.id)||{}),st=Object.assign({},CAR.base,car.base||{}),u=save.up||{},L=k=>u[k]||0;
@@ -7419,7 +7419,7 @@ function v4pUI(){
 {const _s=v38Settings;v38Settings=function(add){_s.apply(this,arguments);const o=save.opts;
  const d=add('<div class="sl"><b>Acceleration</b></div><select>'+Object.keys(V4P_ACC).map(k=>'<option value="'+k+'">'+V4P_ACC[k]+'</option>').join('')+'</select><div class="sd">Real: each car gets its gearbox, launch traction and drag fitted to its tested 0-60, 0-100 and quarter mile. In Drift mode the car is on hard drift tyres: more wheelspin and slower launches than its road-tyre figures (the Drift tyre compound does the same in other modes). The Drag strip is always real.</div>');
  const s=d.querySelector('select');s.value=o.acc||'auto';s.onchange=()=>{o.acc=s.value;persist();};
- const d2=add('<div class="sl"><b>Speed-sensitive steering</b></div><select><option value="on">On in grip modes (Time attack, Race, Drag)</option><option value="off">Off</option></select><div class="sd">The faster you go, the less the front wheels turn at full lock, like a real car: at 140 mph full lock is a few degrees. Drift mode always keeps full lock.</div>');
+ const d2=add('<div class="sl"><b>Speed-sensitive steering</b></div><select><option value="on">On in grip modes (Time attack, Race, Drag)</option><option value="off">Off</option></select><div class="sd">The faster you go, the less the front wheels turn at full lock, like a real car: full lock is 45 degrees up to 20 mph and falls in a straight line to 10 degrees at 150 mph. Drift mode always keeps full lock.</div>');
  const s2=d2.querySelector('select');s2.value=o.sss===false?'off':'on';s2.onchange=()=>{o.sss=s2.value!=='off';persist();};};}
 
 /* ===================================================================
