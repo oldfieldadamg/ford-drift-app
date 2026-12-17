@@ -1,6 +1,6 @@
 # Ford Racing Drift App
 
-A drift and racing game that runs in your browser, built with WebGL2 in one HTML file (current version: v4.0).
+A drift and racing game that runs in your browser, built with WebGL2 in one HTML file (current version: v4.1).
 
 **Play now:** https://oldfieldadamg.github.io/ford-drift-app/. It works on desktop and on phones (touch controls are built in). You can also download `index.html` and open it straight from your computer.
 
@@ -41,6 +41,15 @@ Put car files in the [`cars`](cars/) folder: on GitHub, open the folder and use 
 | `cars/index.json` | Optional car list, only used when the game is hosted somewhere other than GitHub Pages. |
 
 ## Changelog
+
+### v4.1: Drift feel, nitrous and rollovers
+- **Lifting mid-drift** grips the rear up and pulls the car along its own line, scrubbing speed, instead of sliding wide. The revs follow the rear wheels: on the limiter while they spin, dropping as they slow to road speed and grip.
+- **Handbrake:** a little more angle the moment you pull it. With the gas held, the handbrake works like the clutch: revs build while you hold it, and letting go is a clutch kick.
+- **Clutch kicks** hit harder on low-power cars. The CLUTCH KICK popup only shows in Drift mode.
+- **Off-road:** much less grip, but the car keeps its momentum instead of stopping dead.
+- **Boost is nitrous:** the Nitrous Boost upgrade in the Garage unlocks it (Shift) for time attack, race and drag. No boost in Drift mode. The HUD says BOOST, not TURBO.
+- **Drift zones and slip angle** only appear in Drift mode.
+- **Rollovers:** cars (not SUVs or trucks) only roll in a crash, and need a harder hit. "2 WHEELS!" when you tip up, "SAVED IT!" when you come back down, "ROLLOVER!" only once the roof touches. Saves and rollovers are counted for achievements later.
 
 ### v4.0: Drag strip and real car performance
 - **Real acceleration:** every car now has a gearbox, launch traction, aero drag and a power curve, fitted to its published test figures (0-60 mph, quarter mile, top speed; 0-100 mph where published). Before, every car reached 60 mph in under a second. The Mustang Dark Horse SC now runs 0-60 in 2.9 s and the quarter mile in 10.8 s @ 132 mph, like MotorTrend's test (10.8 s @ 131.8 mph).

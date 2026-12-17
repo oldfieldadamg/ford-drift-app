@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>Ford Racing Drift App v4.0</title>
+<title>Ford Racing Drift App v4.1</title>
 <style>
 :root{--blue:#003478;--blue2:#1b5fd1;--bright:#4aa3ff;--bg:#0a0f1a;--panel:rgba(14,22,38,.92);--panel2:#18243b;--line:#26365a;--txt:#e8eefc;--dim:#8fa1c7;--gold:#ffc83d}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -286,7 +286,7 @@ input[type=color]{width:46px;height:34px;border:1px solid var(--line);border-rad
   <section class="tab" id="tab-how">
     <h2 style="margin-top:0">Controls</h2>
     <div class="srow"><p class="note"><kbd>W</kbd>/<kbd>&uarr;</kbd> throttle &nbsp; <kbd>S</kbd>/<kbd>&darr;</kbd> brake / reverse &nbsp; <kbd>A</kbd><kbd>D</kbd>/<kbd>&larr;</kbd><kbd>&rarr;</kbd> steer<br>
-    <kbd>Space</kbd> handbrake (kicks the rear out) &nbsp; <kbd>Q</kbd> clutch (hold with the gas, let go to kick) &nbsp; <kbd>Shift</kbd> turbo boost &nbsp; <kbd>C</kbd> change camera &nbsp; <kbd>Esc</kbd>/<kbd>P</kbd> pause &nbsp; <kbd>R</kbd> restart &nbsp; <kbd>F</kbd> reset to track &nbsp; <kbd>T</kbd> live tuning &nbsp; <kbd>M</kbd> mute<br>
+    <kbd>Space</kbd> handbrake (kicks the rear out) &nbsp; <kbd>Q</kbd> clutch (hold with the gas, let go to kick) &nbsp; <kbd>Shift</kbd> nitrous boost (Nitrous upgrade; not in Drift mode) &nbsp; <kbd>C</kbd> change camera &nbsp; <kbd>Esc</kbd>/<kbd>P</kbd> pause &nbsp; <kbd>R</kbd> restart &nbsp; <kbd>F</kbd> reset to track &nbsp; <kbd>T</kbd> live tuning &nbsp; <kbd>M</kbd> mute<br>
     Gamepad: left stick steer, RT throttle, LT brake, A handbrake, LB clutch, X/RB boost.</p></div>
     <h2>Phone &amp; tablet</h2>
     <div class="srow"><p class="note">Touch controls appear automatically on phones and tablets (turn them on for a computer in Settings to preview the layout). Hold the phone in landscape.<br>
@@ -303,6 +303,7 @@ input[type=color]{width:46px;height:34px;border:1px solid var(--line);border-rad
     &bull; Touching the grass kicks your chain away &mdash; the Dark Horse SC hates it.<br>
     &bull; <b>Drag strip (v4.0):</b> pick Drag strip under Mode. Hold BRAKE + GAS while the ambers count down and let go of the brake on the green (early = red light). With Manual gears, shift up with E and down with X when the rev bar turns red. Cars accelerate like their real-world tests in Drag, Time attack and Race (Settings &rarr; Acceleration).<br>
     &bull; <b>Tyre grip (v4.0):</b> a tyre holds more than it slides. Ask too much and the rear lets go at once; lift so the rear wheels slow to road speed and it grips up and snaps the car straight. Throttle keeps the rear wheels spinning and holds the slide. Hold the handbrake too long and you will spin.<br>
+    &bull; <b>Handbrake on the gas (v4.1):</b> hold the gas and pull the handbrake: the clutch goes in and the revs build; let the handbrake go for a clutch kick. Lifting mid-drift grips the rear up and holds your line while you lose some speed.<br>
     &bull; Tick <b>Practice (no timer)</b> on the Drive tab to drift without the clock.<br>
     &bull; Spend credits in the Garage, then fine-tune grip, steering, stability and more in the Tuning Bay.</p></div>
     <h2>Laps, ghosts &amp; drift zones</h2>
@@ -373,7 +374,7 @@ input[type=color]{width:46px;height:34px;border:1px solid var(--line);border-rad
   <div class="hp" id="hTL"><div class="lbl">DRIFT SCORE</div><div id="hScore">0</div><div id="hChainRow"><span id="hChain"></span> <span id="hMult"></span></div><div id="hGrace"><b></b></div></div>
   <div class="hp" id="hTR"><div class="lbl">TIME</div><div id="hTime">1:30</div></div>
   <div class="hp" id="hHelp">Esc pause &middot; T tune &middot; C camera &middot; R restart</div>
-  <div class="hp" id="hBL"><span id="hGear">N</span><div class="lbl">SPEED</div><div id="hSpeed">0<small>MPH</small></div><div class="lbl" id="hBoostL" style="margin-top:4px">TURBO <span class="kbdonly" style="color:#888">(Shift)</span></div><div id="hBoost"><b></b></div></div>
+  <div class="hp" id="hBL"><span id="hGear">N</span><div class="lbl">SPEED</div><div id="hSpeed">0<small>MPH</small></div><div class="lbl" id="hBoostL" style="margin-top:4px">BOOST <span class="kbdonly" style="color:#888">(Shift)</span></div><div id="hBoost"><b></b></div></div>
   <div class="hp" id="hBR"><div class="lbl">SLIP ANGLE</div><div id="hAngle">0&deg;</div></div>
   <div id="toast"></div>
 </div>
@@ -468,7 +469,7 @@ const UPGRADES=[
  {k:'tires',name:'Performance Tyres',desc:'+6% grip per level (more control)'},
  {k:'susp',name:'MagneRide Dampers',desc:'+12% stability, +5% response per level'},
  {k:'steer',name:'Steering Rack',desc:'+5% steering rate per level'},
- {k:'turbo',name:'Nitrous Boost',desc:'Stronger boost, faster recharge'},
+ {k:'turbo',name:'Nitrous Boost',desc:'Level 1 unlocks a nitrous boost (Shift) in time attack, race and drag. More levels: stronger, faster recharge. Not used in Drift mode'},
  {k:'kit',name:'Drift Kit',desc:'+10% drift score per level'}
 ];
 const MAXLV=5, upCost=L=>Math.round(150*Math.pow(L+1,1.8)/10)*10;
@@ -1777,12 +1778,12 @@ function step(dt){
  else if(inp.throttle>0&&!air)vf+=pw*inp.throttle*dt*clamp(1-vf/mx,0,1)*(P.drive==='awd'&&(off||dirt)?1.15:1)*(P.drive==='fwd'&&(off||dirt)?0.92:1);
  c.braking=inp.brake>0;
  if(inp.brake>0&&!air){if(vf>5)vf=Math.max(0,vf-P.brake*inp.brake*dt);else vf=Math.max(-mx*0.35,vf-P.power*0.6*inp.brake*dt);}
- if(!air){const ck=c.v4p&&vf>-5?1-inp.throttle:1;vf-=vf*(P.drag*ck+off*(1-ofr)*1.4)*dt;vf-=Math.sign(vf)*Math.min(Math.abs(vf),30*ck*dt);}else vf-=vf*P.drag*0.3*dt;
+ if(!air){const ck=c.v4p&&vf>-5?1-inp.throttle:1;vf-=vf*(P.drag*ck+off*(1-ofr)*V41.offDrag)*dt;vf-=Math.sign(vf)*Math.min(Math.abs(vf),30*ck*dt);}else vf-=vf*P.drag*0.3*dt;
  const sp=Math.hypot(c.vx,c.vy),sf=clamp(sp/P.maxSpeed,0,1);
- let g=P.grip*(off?lerp(0.45,0.9,ofr):(dirt?lerp(0.62,0.92,ofr):1));
+ let g=P.grip*(off?lerp(V41.offG,0.9,ofr):(dirt?lerp(0.62,0.92,ofr):1));
  g*=v27DriveGrip(P,inp,sf,vf);
  if(inp.hand&&!air){g=Math.min(g,P.hbGrip);vf-=vf*0.9*dt;}
- const gS=P.grip*(off?lerp(0.45,0.9,ofr):(dirt?lerp(0.62,0.92,ofr):1))*v26Grip(c,on,dirt); // surface grip before throttle and handbrake
+ const gS=P.grip*(off?lerp(V41.offG,0.9,ofr):(dirt?lerp(0.62,0.92,ofr):1))*v26Grip(c,on,dirt); // surface grip before throttle and handbrake
  g*=v26Grip(c,on,dirt);
  g=Math.max(g,0.4);
  const tm=v40On(c,vf);
@@ -3576,7 +3577,8 @@ function updateAudio(c,inp,dt){
  if(c.gear===0)tgt=idle+(red*0.6-idle)*clamp(Math.abs(vf)/(P.maxSpeed*0.3),0,1);
  else if(c.v4p&&c.v4px!=null)tgt=Math.max(idle*1.1,red*Math.min(c.v4px,1.01)); // real gearbox: revs follow the gear
  else{const g=c.gear,w=clamp(sf*5-(g-1),0,1),lo=g===1?idle*1.1:red*0.56;tgt=lo+(red*0.97-lo)*w;}
- if(thr>0.1&&c.sp>30&&(c.slip>12||inp.hand))tgt=Math.max(tgt,tgt+(red*0.94-tgt)*clamp((c.slip-8)/35,0.25,1)*thr); // wheelspin while drifting
+ if(c.tg!=null&&c.sp>30){if(c.tg===0&&thr>0.1&&c.wr>vf)tgt+=(red*1.0-tgt)*clamp((c.wr-vf)/60,0,1)*thr;if(c.snapT>0&&SND.rpm>tgt)SND.rpm+=(tgt-SND.rpm)*Math.min(1,dt*9);} // wheelspin hits the limiter; grip-up drops the revs at once
+ else if(thr>0.1&&c.sp>30&&(c.slip>12||inp.hand))tgt=Math.max(tgt,tgt+(red*0.94-tgt)*clamp((c.slip-8)/35,0.25,1)*thr); // wheelspin while drifting
  if(c.sp<25){tgt=thr>0.05?idle+(red-idle)*thr:idle;}                                                                // free rev / idle
  if(c.cd>0)tgt=thr>0.05?idle+(red-idle)*thr:idle;
  if(c.gear>SND.lastGear&&c.gear>1&&c.cd<=0){if(!playFx('shift',0.8)&&(SND.cfg||{}).ind==='turbo'&&SND.boost>0.5)engBurst(2400,1,0.12,0.12,0);}SND.lastGear=c.gear;
@@ -4175,7 +4177,7 @@ function v26Zones(T){
  return Z;
 }
 function v26Scene(XC){
- const T=XC.T;if(T.pad||save.opts.zones===false)return;
+ const T=XC.T;if(T.pad||save.opts.zones===false||v27GM().mode!=='drift')return;
  const Z=v26Zones(T);if(!Z.length)return;
  const m=XC.main,hw=XC.hw,n=T.pts.length,y=0.64,id=i=>T.open?clamp(i,0,n-1):((i%n)+n)%n;
  const P3=(i,al,ac,h)=>{const p=XC.at(i,al,ac);return [p[0],h,p[1]];};
@@ -6124,7 +6126,7 @@ function v34Roll(o,dt,T,isP){
  if(r.calm>0.45){
   if(near<0.35){v34End(o,isP,false,true);return false;} // rolled all the way round onto its wheels
   r.ph='rest';r.t=0;r.w=0;
-  if(isP)toast(r.quarter>=4?'BARREL ROLL':'ROLLED OVER','#ff8a3d');
+  if(isP)toast(r.quarter>=4?'BARREL ROLL':(r.v41roof?'ROLLED OVER':'ON ITS SIDE'),'#ff8a3d');
  }
  return true;
 }
@@ -6468,15 +6470,15 @@ v37Defaults();
    const sp=Math.hypot(G.vx,G.vy);
    if(P.drive!=='fwd'&&sp>40){ // the rear steps out the way you are turning (or already sliding)
     const ca=Math.cos(G.a),sa=Math.sin(G.a),vl=-G.vx*sa+G.vy*ca,dir=Math.sign(G.steer)||Math.sign(G.av)||Math.sign(vl)||1;
-    G.av+=dir*(P.drive==='awd'?0.5:0.9)*V37.kickS*clamp(sp/250,0.4,1);}
-   toast('CLUTCH KICK','#6fe0f5');}
+    G.av+=dir*(P.drive==='awd'?0.5:0.9)*V37.kickS*clamp(sp/250,0.4,1)*v37Weak();}
+   if(G.gm==='drift')toast('CLUTCH KICK','#6fe0f5');}
   V37.charge=0;}
  if(V37.kick>0)V37.kick=Math.max(0,V37.kick-dt);
  const p0=P.power,f=V37.kick>0?V37.kick/0.55:0;
  if(f>0)P.power=p0*(1+0.9*V37.kickS*f*v37Weak());
  try{return _st.apply(this,arguments);}finally{P.power=p0;}
 };}
-function v37Weak(){return clamp(1.55-(P.power||500)/700,0.7,1.4);} // weaker cars get more out of a kick (it's how they get sideways)
+function v37Weak(){return clamp(1.75-(P.power||500)/550,0.8,1.9);} // weaker cars get more out of a kick (it's how they get sideways)
 {const _dg=v27DriveGrip;v27DriveGrip=function(P,inp,sf,vf){let r=_dg.apply(this,arguments);
  if(V37.kick>0&&P.drive!=='fwd')r*=1-(P.drive==='awd'?0.3:0.55)*V37.kickS*(V37.kick/0.55);
  return r;};}
@@ -6791,9 +6793,9 @@ const V40={
  KD:0.42,    // how much of the engine's push loads the rear tyres (wheelspin)
  Ve:120,     // wheelspin speed per unit of excess drive
  swing:3.4,  // yaw from a sliding rear (rad/s^2)
- hb:4,       // yaw from the handbrake, grows while held (rad/s^2)
+ hb:5,       // yaw from the handbrake, grows while held (rad/s^2)
  snap:0.3,   // seconds of extra straightening after the rear grips up
- align:4,    // how hard the snap pulls the nose back in line
+ align:0,    // pull the nose towards the slide when it grips up (0: the car keeps its line and scrubs speed)
  fs:2        // extra steering authority once the rear is loose
 };
 function v40W(){const w=+save.opts.wfeel;return isFinite(w)&&w>0?clamp(w,1,1.8):1.3;}
@@ -6802,7 +6804,7 @@ function v40Drive(inp,vf){
  if(P.drive==='fwd')return 0;
  let d=(P.power||500)*inp.throttle*(vf>0?1:0)*clamp(1-vf/Math.max(P.maxSpeed,100),0,1)*clamp(P.oversteer,0,1)*V40.KD;
  if(P.drive==='awd')d*=0.55;
- if(typeof V37!=='undefined'&&V37.kick>0)d*=1+1.6*V37.kickS*(V37.kick/0.55);
+ if(typeof V37!=='undefined'&&V37.kick>0)d*=1+1.6*V37.kickS*(V37.kick/0.55)*v37Weak();
  return d;
 }
 // rear tyres: returns the new sideways speed; keeps c.tg (1 gripping, 0 sliding), c.wr (rear wheel speed), c.ls (share of grip left for sideways)
@@ -6813,9 +6815,9 @@ function v40Tyres(c,inp,vf,vl,gS,dt){
  if(c.snapT>0)c.snapT-=dt;if(c.brkT>0)c.brkT-=dt;
  if(vf<40&&!(hand&&vf>15)){c.tg=1;c.wr=vf;c.ls=1;c.snapT=0;return vl*Math.exp(-Math.max(kS*0.6,gS*1.5)*dt);} // parking speeds and reversing
  const Dm=v40Drive(inp,vf);
- if(c.tg===2){ // grabbing: static grip pulls the slide in; it only lets go again for the handbrake or a big stab of throttle
+ if(c.tg===2){ // grabbing: static grip pulls the slide in along the car's line (it scrubs speed rather than running wide); it only lets go again for the handbrake or a big stab of throttle
   if(hand||Dm>Fs*0.75)c.tg=0;
-  else{c.wr=vf;c.ls=1;if(kS*Math.abs(vl)<=Fs)c.tg=1;const dv=Math.min(Math.abs(vl)*(1-Math.exp(-kS*dt)),Fs*dt);return vl-Math.sign(vl)*dv;}
+  else{c.wr=vf;c.ls=1;if(kS*Math.abs(vl)<=Fs)c.tg=1;const dv=Math.min(Math.abs(vl)*(1-Math.exp(-kS*1.5*dt)),Fs*V41.hook*dt);return vl-Math.sign(vl)*dv;}
  }
  if(c.tg===1){
   const aL=kS*Math.abs(vl),D=Math.hypot(aL,Dm);
@@ -6825,13 +6827,13 @@ function v40Tyres(c,inp,vf,vl,gS,dt){
  }
  // sliding: rear wheel speed chases its target (locked with the handbrake, spinning with throttle)
  let e=c.wr-vf;const eT=hand?-vf:(Dm>0?Dm/Fk*V40.Ve:0);
- e+=(eT-e)*Math.min(1,(hand?14:(eT>e?6:7))*dt);c.wr=vf+e;
+ e+=(eT-e)*Math.min(1,(hand?14:(eT>e?6:11))*dt);c.wr=vf+e;
  const eG=Math.max(18,0.05*vf);
  if(hand||Math.abs(e)>eG*2.5)c.spun=1;
  const S=Math.hypot(vl,e),Sg=V40.regrip*Fs/kS,bd=Math.abs(Math.atan2(vl,vf))*57.3;
  if(!hand&&(S<Sg||(c.spun&&eT<eG&&Math.abs(e)<eG&&bd<60))){ // wheel speed back to road speed: the rear grips up and snaps the car into line
-  c.tg=2;c.wr=vf;c.ls=1;c.spun=0;if(bd>4)c.snapT=V40.snap;}
- if(c.tg===2){const dv=Math.min(Math.abs(vl)*(1-Math.exp(-kS*dt)),Fs*dt);return vl-Math.sign(vl)*dv;}
+  c.tg=2;c.wr=vf;c.ls=1;c.spun=0;if(bd>4){c.snapT=V40.snap;if(c===G&&bd>10)cam.shake=Math.max(cam.shake||0,0.12);}}
+ if(c.tg===2){const dv=Math.min(Math.abs(vl)*(1-Math.exp(-kS*1.5*dt)),Fs*V41.hook*dt);return vl-Math.sign(vl)*dv;}
  const ls=Math.abs(vl)/Math.max(S,1e-3);c.ls=ls;
  const F=Fk*ls*(hand?clamp(Math.sqrt(Math.max(P.hbGrip,0.05)),0.3,1.6):1);
  const dv=Math.min(Math.abs(vl),F*dt);
@@ -6852,6 +6854,7 @@ function v40Yaw(c,inp,vf,vl,beta,sp2,sfac,dir,on,dt){
   let sw=Math.abs(vl)>12?-Math.sign(vl):(Math.sign(c.steer)*dir||Math.sign(c.av)||1);
   let m=V40.swing*d*rb*Math.min(1,Math.abs(vl)/80)*(c.brkT>0?1.6:1);
   if(inp.hand)m+=V40.hb*rb*(0.6+1.5*Math.min(2,c.hbT))*clamp(sp2/250,0.3,1.2);
+  if(inp.hand&&c.hbT<=dt*1.5&&sp2>120)c.av+=sw*V41.hbKick*clamp(sp2/300,0.5,1.2); // the moment you pull it
   c.av+=sw*m*dt/Math.sqrt(W);
  }
 }
@@ -7267,6 +7270,65 @@ function v4pUI(){
 {const _s=v38Settings;v38Settings=function(add){_s.apply(this,arguments);const o=save.opts;
  const d=add('<div class="sl"><b>Acceleration</b></div><select>'+Object.keys(V4P_ACC).map(k=>'<option value="'+k+'">'+V4P_ACC[k]+'</option>').join('')+'</select><div class="sd">Real: each car gets its gearbox, launch traction and drag fitted to its tested 0-60, 0-100 and quarter mile. Drift mode keeps the arcade feel unless you pick "every mode". The Drag strip is always real.</div>');
  const s=d.querySelector('select');s.value=o.acc||'auto';s.onchange=()=>{o.acc=s.value;persist();};};}
+
+/* ===================================================================
+   v4.1 DRIFT FEEL, BOOST AND ROLLOVERS
+   - lifting mid-drift: the rear grips up and pulls the car along its own
+     line, scrubbing speed, instead of running wide; the revs drop off the
+     limiter as the rear wheels slow to road speed
+   - handbrake adds a little angle the moment you pull it; handbrake with the
+     gas held = clutch in, and letting the handbrake go = a clutch kick
+   - clutch kicks hit harder on low-power cars
+   - off-road: much less grip, but the car keeps its momentum
+   - boost is nitrous: bought in the Garage (Nitrous Boost), not in Drift mode
+   - drift zones, slip angle and the clutch-kick popup only in Drift mode
+   - rollovers: cars only roll in a crash; "2 WHEELS!" and "SAVED IT!" when
+     you tip up and come back down; "ROLLOVER!" only once the roof touches
+   =================================================================== */
+const V41={offG:0.3,offDrag:0.25,hook:2.2,hbKick:0.35};
+// counters for an achievements system later (no UI yet)
+function v41Stat(k,n){if(!save.stats||typeof save.stats!=='object')save.stats={};save.stats[k]=(save.stats[k]||0)+(n==null?1:n);}
+
+/* ---------- boost = nitrous ---------- */
+function v41Nitro(){return ((save.up||{}).turbo||0)>0;}
+function v41BoostOk(c){c=c||G;return !!(c&&c.gm&&c.gm!=='drift'&&v41Nitro());}
+{const _ri=readInput;readInput=function(){const i=_ri();
+ if(mode==='play'&&G){
+  if(!v41BoostOk(G))i.boost=false;
+  if(i.hand&&i.throttle>0.1&&!(G.ro&&G.ro.full)&&P.drive!=='fwd'){i.clutch=true;i.throttle=0;} // handbrake on the gas: clutch in, revs build, release = kick
+ }
+ return i;};}
+
+/* ---------- HUD: drift-only readouts ---------- */
+function v41HUD(c){
+ const br=$('#hBR');if(br)br.style.display=c&&c.noScore?'none':'';
+ const ok=v41BoostOk(c);['#hBoostL','#hBoost'].forEach(q=>{const e=$(q);if(e)e.style.visibility=ok?'':'hidden';});
+}
+{const _s=v27Start;v27Start=function(c,T){const r=_s.apply(this,arguments);try{v41HUD(c);}catch(e){}return r;};}
+
+/* ---------- drift-zone lines are part of the track scenery: rebuild when the mode changes ---------- */
+{const _b=buildScene;buildScene=function(key){const z=v27GM().mode==='drift'?1:0,S=SCENES[key];
+ if(S&&S._v41z!=null&&S._v41z!==z)delete SCENES[key];
+ const r=_b.apply(this,arguments);if(r)r._v41z=z;return r;};}
+
+/* ---------- rollovers ---------- */
+function v41Car(o){const k=(o.car||curCar()).kind;return k!=='suv'&&k!=='truck';}
+{const _t=v34Trip;v34Trip=function(o,dv,side,why){
+ if(why!=='hit'&&v41Car(o))return; // a car only goes over in a crash
+ if(v41Car(o))dv*=0.75; // and it takes a harder hit
+ return _t.call(this,o,dv,side,why);};}
+{const _s=v34Start;v34Start=function(o,isP){ // past the balance point: no popup yet, the chain still goes
+ if(!isP)return;const c=G;c._v41chain=c.chain>0&&!c.noScore;
+ c.chain=0;c.chainT=0;c.mult=1;c.grace=0;c.rolls=(c.rolls||0)+1;};}
+{const _h=v34Hit;v34Hit=function(o,iw,wheel,isP){_h.apply(this,arguments);
+ const r=o.ro;if(!isP||!r||wheel||r.v41roof)return;
+ const G4=v34Geo(o),lo=v34Low(G4,r.phi,r.w);if(lo.i===3||lo.i===4){r.v41roof=true;v41Stat('rollovers');
+  if(G._v41chain)toast('ROLLOVER - CHAIN LOST','#ff4b2b',true);else toast('ROLLOVER!','#ff4b2b',true);}};}
+{const _r=v34Roll;v34Roll=function(o,dt,T,isP){const r=o.ro,res=_r.apply(this,arguments);
+ if(isP&&r&&o.ro===r&&!r.full&&!r.v41two&&Math.abs(r.phi)>0.14){r.v41two=true;toast('2 WHEELS!','#ffc83d');}
+ return res;};}
+{const _e=v34End;v34End=function(o,isP,recovered,onWheels){const r=o.ro;_e.apply(this,arguments);
+ if(isP&&r&&!r.full&&r.v41two){toast('SAVED IT!','#7fe08a',true);v41Stat('twoWheelSaves');}};}
 
 tbInit();
 wsInit();
