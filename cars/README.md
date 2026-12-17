@@ -34,6 +34,7 @@ Add a top-level `perf` block to a `.drcar.json` file and the car accelerates lik
 - `vmax`: top speed in mph. `lim: true` if that's a limiter or governor rather than the car running out of power.
 - `gears`: number of forward gears. `v1`: rough top speed in 1st gear (mph). `shift`: shift time in seconds (dual-clutch about 0.06, torque-converter automatic about 0.15, manual about 0.3).
 - `src`: where the figures come from (shown on the Drive tab).
+- `rpm`: redline (shown on the tach). `gr`: speed in mph at the redline in each gear, e.g. `[46, 72.5, 100, 129, 155, 180, 205]` (replaces `gears` / `v1`).
 - Braking (optional): `b60`, `b70`, `b100` are published stopping distances in feet from 60, 70 and 100 mph (`bsrc` for their source). The car's brake grip is fitted to them; without them it uses its class template.
 
 Cars without a `perf` block use a class template (economy, sports car, supercar, hypercar / F1 or truck / SUV). Run `node tools/perf-regression.js` to check the fit.

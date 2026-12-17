@@ -41,9 +41,27 @@ Worst fitted figure: 2.1%.
 
 Four more cars on their way to the `cars` folder (Mustang GTD, Mustang Mach 1, Bronco 4-door, 911 GT3 RS) carry their own figures; in a trial run the GTD, Mach 1 and GT3 RS matched to within 0.3% on 0-60 and quarter mile and 2.7% on 0-100. The Bronco is the hardest fit: 0-60 comes out 4.7% slow (6.5 s vs 6.2 s), because its quick 0-60 and slow quarter mile don't fit one power figure well.
 
+## Gearing and redlines (v4.4)
+
+Cars with known gearboxes use their real gear speeds (mph at the redline in each gear, from the gear ratios, final drive and tyre size) and their real redline, which the bar tach shows:
+
+| Car | Redline | Gear speeds at redline (mph) |
+|---|---|---|
+| Mustang Dark Horse SC (7-speed DCT) | 7,500 | 52, 80, 104, 132, 164, 191, 238 |
+| Corvette C8 Z51 (8-speed DCT) | 6,500 | 35, 58, 83, 107, 132, 164, 192, 221 |
+| Ford GT (7-speed DCT) | 7,000 | 52, 73, 98, 124, 156, 191, 232 |
+| F-150 Raptor R (10-speed auto, 37 in tyres) | 7,000 | 40, 63, 88, 106, 124, 147, 188, ... |
+| AE86 (T50 5-speed) | 7,600 | 33, 59, 87, 120, 139 |
+| 911 GT3 RS (7-speed PDK) | 9,000 | 46, 73, 100, 129, 155, 180, 205 |
+| Bronco 4-door 2.7 (10-speed auto, 35 in tyres) | 5,800 | 29, 45, 63, 77, 89, 106, ... |
+
+Other cars space their gears evenly from their 1st-gear speed to top speed (redline: Mustang GTD and Mach 1 7,500; F1 12,000; templates 6,000-9,000). The automatic picks the gear with the most drive at full throttle, so it shifts just before the redline and never sits in an overdrive gear too tall to pull. A car file's `perf` block can carry `rpm` and `gr` (gear speeds in mph). Gear speeds are worked out from published ratios and tyre sizes; treat them as close, not exact.
+
+Braking: the Mustang is now fitted to Edmunds' 60-0 in 94 ft (70-0 about 127 ft), and the brakes bite fully in 0.08 s instead of 0.15 s.
+
 ## Drift tyres (v4.2)
 
-Published figures are for road or performance tyres. On a hard drift compound (Drift mode, or the Drift tyre compound in other modes) launch traction is capped at 1.1 g (`V42_DCAP`), so cars whose fit needs more grip than that spin their tyres and launch slower. The Drive tab shows the result as "0-60 on drift tyres". Measured in the game (drag strip, no rollout, so a little slower than the model):
+Published figures are for road or performance tyres. On a hard drift compound (Drift mode, or the Drift tyre compound in other modes) launch traction is capped at 1.2 g since v4.4 (`V42_DCAP`; 1.1 g in v4.2), so cars whose fit needs more grip than that spin their tyres and launch slower. The Drive tab shows the result as "0-60 on drift tyres". Measured in the game (drag strip, no rollout, so a little slower than the model):
 
 | Car | 0-60 / 0-100 road tyres | 0-60 / 0-100 drift tyres |
 |---|---|---|

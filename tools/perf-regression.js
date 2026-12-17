@@ -8,13 +8,14 @@ const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const a=html.indexOf('/* V4P-MODEL-BEGIN'),b=html.indexOf('/* V4P-MODEL-END */');
 if(a<0||b<0){console.error('Model block not found in index.html');process.exit(2);}
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
-const M=new Function('clamp',html.slice(a,b)+';return {V4P_SPEC,V4P_TPL,V4P_BRK,V4P_BTPL,v4pFit,v4pRun,v4pStop,v4pBrakeFit};')(clamp);
+const M=new Function('clamp',html.slice(a,b)+';return {V4P_SPEC,V4P_TPL,V4P_GEAR,V4P_BRK,V4P_BTPL,v4pFit,v4pRun,v4pStop,v4pBrakeFit};')(clamp);
 const cars=[];
 for(const [id,sp] of Object.entries(M.V4P_SPEC))cars.push({id,src:'built-in table',sp,base:id==='mustang'?{brake:440,mass:1900,drag:0.18}:null});
 const dir=path.join(root,'cars');
 for(const f of fs.readdirSync(dir).filter(f=>f.endsWith('.drcar.json'))){
  try{const p=JSON.parse(fs.readFileSync(path.join(dir,f),'utf8'));const q=p.perf;if(!q||!(q.hp>0)||!(q.kg>0))continue;
   const sp=Object.assign({n:p.name,drive:p.drive||'rwd',front:(p.base&&p.base.front)||53,gears:6,v1:45,shift:0.12,cda:p.kind==='truck'||p.kind==='suv'?1.3:undefined},q); // same defaults as the game
+  const G=M.V4P_GEAR[p.uid]||{};if(!sp.rpm&&G.rpm)sp.rpm=G.rpm;if(!Array.isArray(sp.gr)&&G.gr)sp.gr=G.gr;if(sp.gr){sp.gears=sp.gr.length;sp.v1=sp.gr[0];} // gearbox data, as the game does
   const i=cars.findIndex(c=>c.id===p.uid);const e={id:p.uid,src:'cars/'+f,sp,base:p.base};if(i>=0)cars[i]=e;else cars.push(e);}catch(e){}
 }
 for(const f of fs.readdirSync(dir).filter(f=>f.endsWith('.drcar.json'))){try{const p=JSON.parse(fs.readFileSync(path.join(dir,f),'utf8'));const c=cars.find(c=>c.id===p.uid);if(c&&!c.base)c.base=p.base;}catch(e){}}

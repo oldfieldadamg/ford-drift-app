@@ -1866,7 +1866,7 @@ function step(dt){
  if(boosting)c.boost=Math.max(0,c.boost-32*dt);else c.boost=Math.min(100,c.boost+P.boostRegen*dt);
  const pw=P.power*(boosting?P.boostMul:1);let mx=P.maxSpeed*(boosting?1.15:1);
  if(off)mx*=lerp(0.5,0.95,ofr);else if(dirt)mx*=lerp(0.82,1,ofr);
- const v4a=c.v4p&&!(c.gm==='drift'&&c.tg===0&&vf>40); // v4.2: Drift mode uses real drift-tyre acceleration in a straight line, the arcade drive while the rear is sliding (keeps drifts alive)
+ const v4a=c.v4p; // v4.4: real drive in slides too (the arcade drive made the Dark Horse SC rocket out of drifts) // v4.2: Drift mode uses real drift-tyre acceleration in a straight line, the arcade drive while the rear is sliding (keeps drifts alive)
  if(v4a&&!air&&vf>-5)vf=v4pDrive(c,inp,vf,dt,boosting,off,dirt,ofr);
  else if(inp.throttle>0&&!air)vf+=pw*inp.throttle*dt*clamp(1-vf/mx,0,1)*(P.drive==='awd'&&(off||dirt)?1.15:1)*(P.drive==='fwd'&&(off||dirt)?0.92:1);
  c.braking=inp.brake>0;
@@ -7111,42 +7111,50 @@ const V4PU=0.22*0.44704,V4P_MPH=0.44704,V4P_FT=0.3048;
 // Published test figures. t60/t100: seconds, magazine style (1 ft rollout). q: quarter mile ET (s) @ trap (mph).
 // vmax: top speed (mph), lim:true = limiter / governor. pts: extra [mph, s] points used for fitting (F1).
 const V4P_SPEC={
- mustang:{n:'Ford Mustang Dark Horse SC (2026)',hp:795,kg:1934,drive:'rwd',front:53,gears:7,v1:50,shift:0.06,t60:2.9,t100:6.2,q:10.8,trap:131.8,vmax:180,lim:true,
+ mustang:{n:'Ford Mustang Dark Horse SC (2026)',hp:795,kg:1934,drive:'rwd',front:53,gears:7,v1:52.5,rpm:7500,gr:[52.5,79.8,104,132.5,164.3,191.1,238.1],shift:0.06,t60:2.9,t100:6.2,q:10.8,trap:131.8,vmax:180,lim:true,
   src:'MotorTrend instrumented test (2026): 795 hp, 4,263 lb. Top speed is not published: 180 mph limiter assumed, like the GT500.'},
- chevrolet_corvette_c8:{n:'Chevrolet Corvette C8 Stingray Z51 (2020)',hp:495,kg:1655,drive:'rwd',front:40,gears:8,v1:44,shift:0.06,t60:2.8,q:11.2,trap:122,vmax:194,
+ chevrolet_corvette_c8:{n:'Chevrolet Corvette C8 Stingray Z51 (2020)',hp:495,kg:1655,drive:'rwd',front:40,gears:8,v1:35,rpm:6500,gr:[35,57.8,83.4,107.1,132.1,164.1,192,221.2],shift:0.06,t60:2.8,q:11.2,trap:122,vmax:194,
   src:'Car and Driver test: 0-60 2.8 s, 1/4 mile 11.2 s @ 122 mph. 495 hp, 3,649 lb, 194 mph (Chevrolet).'},
- ford_gt_2017:{n:'Ford GT (2017)',hp:647,kg:1474,drive:'rwd',front:42,gears:7,v1:52,shift:0.06,t60:3.0,q:10.8,trap:134,vmax:216,
+ ford_gt_2017:{n:'Ford GT (2017)',hp:647,kg:1474,drive:'rwd',front:42,gears:7,v1:52,rpm:7000,gr:[52,73.1,98.3,124.2,155.5,190.7,232.1],shift:0.06,t60:3.0,q:10.8,trap:134,vmax:216,
   src:'Car and Driver test: 0-60 3.0 s, 1/4 mile 10.8 s @ 134 mph. 647 hp, 3,250 lb, 216 mph (Ford).'},
- f150_raptor_r:{n:'Ford F-150 Raptor R (2024)',hp:700,kg:2757,drive:'awd',front:56,gears:10,v1:30,shift:0.14,t60:3.6,q:12.0,trap:112,vmax:114,lim:true,cda:1.3,
+ f150_raptor_r:{n:'Ford F-150 Raptor R (2024)',hp:700,kg:2757,drive:'awd',front:56,gears:10,v1:40,rpm:7000,gr:[40,62.9,87.5,106.2,123.6,147.3,187.8,219.9,272.6,295.3],shift:0.14,t60:3.6,q:12.0,trap:112,vmax:114,lim:true,cda:1.3,
   src:'Car and Driver test: 0-60 3.6 s, 1/4 mile 12.0 s @ 112 mph, 114 mph limiter. 700 hp, 6,077 lb.'},
- toyota_ae86_trueno:{n:'Toyota AE86 Sprinter Trueno GT-Apex',hp:118,kg:970,drive:'rwd',front:53,gears:5,v1:36,shift:0.35,t60:8.2,q:16.0,vmax:124,
+ toyota_ae86_trueno:{n:'Toyota AE86 Sprinter Trueno GT-Apex',hp:118,kg:970,drive:'rwd',front:53,gears:5,v1:33.4,rpm:7600,gr:[33.4,59.2,86.5,119.8,139.1],shift:0.35,t60:8.2,q:16.0,vmax:124,
   src:'120 PS, 970 kg, 0-100 km/h 8.5 s (about 8.2 s to 60 mph), 1/4 mile 16.0 s, 124 mph (fastestlaps.com).'},
- redbull_rb22_2026:{n:'Red Bull RB22 (2026 F1)',hp:1000,kg:768,drive:'rwd',front:45,gears:8,v1:62,shift:0.03,df:4.5,t60:2.5,pts:[[124.3,4.9]],vmax:215,
+ redbull_rb22_2026:{n:'Red Bull RB22 (2026 F1)',hp:1000,kg:768,drive:'rwd',front:45,gears:8,v1:62,rpm:12000,shift:0.03,df:4.5,t60:2.5,pts:[[124.3,4.9]],vmax:215,
   src:'2026 F1 rules: about 1,000 hp (ICE + electric), 768 kg with driver. Times are typical F1 figures (0-100 km/h about 2.6 s, 0-200 km/h about 4.9 s), estimated.'}
+};
+// v4.4: redline and gear speeds (mph at the redline in each gear) for the online cars; a car file's perf block can carry its own rpm / gr
+const V4P_GEAR={
+ porsche_911_gt3rs_992_2023:{rpm:9000,gr:[46,72.5,100.3,128.7,155.4,179.7,205.4]},
+ ford_mustang_gtd_2025:{rpm:7500},ford_mustang_mach1_2021:{rpm:7500},ford_bronco_4dr_2022:{rpm:5800,gr:[28.8,45.3,63,76.5,89,106.1,135.3,158.4,196.3,212.7]},cartoon_sports_car_orig:{rpm:7000}
 };
 // Performance templates for cars with no published data. Figures are typical for the class (estimates).
 const V4P_TPL={
- economy:{n:'Economy car',hp:150,kg:1300,drive:'fwd',front:61,gears:6,v1:33,shift:0.2,t60:7.8,q:15.9,vmax:125,lim:true,cda:0.65,d:'About 150 hp: 0-60 in 7.8 s, 1/4 mile in 15.9 s'},
- sports:{n:'Sports car',hp:450,kg:1600,drive:'rwd',front:52,gears:8,v1:45,shift:0.1,t60:4.0,q:12.3,vmax:165,d:'About 450 hp: 0-60 in 4.0 s, 1/4 mile in 12.3 s'},
- super:{n:'Supercar',hp:650,kg:1500,drive:'rwd',front:42,gears:7,v1:52,shift:0.06,t60:2.9,q:10.7,vmax:205,d:'About 650 hp: 0-60 in 2.9 s, 1/4 mile in 10.7 s'},
- hyper:{n:'Hypercar / F1',hp:1000,kg:1450,drive:'awd',front:45,gears:8,v1:60,shift:0.04,df:1.2,t60:2.3,q:9.5,vmax:240,d:'About 1,000 hp: 0-60 in 2.3 s, 1/4 mile in 9.5 s'},
- truck:{n:'Truck / SUV',hp:420,kg:2500,drive:'awd',front:56,gears:10,v1:33,shift:0.15,t60:5.5,q:14.0,vmax:112,lim:true,cda:1.3,d:'About 420 hp: 0-60 in 5.5 s, 1/4 mile in 14.0 s'}
+ economy:{n:'Economy car',rpm:6500,hp:150,kg:1300,drive:'fwd',front:61,gears:6,v1:33,shift:0.2,t60:7.8,q:15.9,vmax:125,lim:true,cda:0.65,d:'About 150 hp: 0-60 in 7.8 s, 1/4 mile in 15.9 s'},
+ sports:{n:'Sports car',rpm:7000,hp:450,kg:1600,drive:'rwd',front:52,gears:8,v1:45,shift:0.1,t60:4.0,q:12.3,vmax:165,d:'About 450 hp: 0-60 in 4.0 s, 1/4 mile in 12.3 s'},
+ super:{n:'Supercar',rpm:8000,hp:650,kg:1500,drive:'rwd',front:42,gears:7,v1:52,shift:0.06,t60:2.9,q:10.7,vmax:205,d:'About 650 hp: 0-60 in 2.9 s, 1/4 mile in 10.7 s'},
+ hyper:{n:'Hypercar / F1',rpm:9000,hp:1000,kg:1450,drive:'awd',front:45,gears:8,v1:60,shift:0.04,df:1.2,t60:2.3,q:9.5,vmax:240,d:'About 1,000 hp: 0-60 in 2.3 s, 1/4 mile in 9.5 s'},
+ truck:{n:'Truck / SUV',rpm:6000,hp:420,kg:2500,drive:'awd',front:56,gears:10,v1:33,shift:0.15,t60:5.5,q:14.0,vmax:112,lim:true,cda:1.3,d:'About 420 hp: 0-60 in 5.5 s, 1/4 mile in 14.0 s'}
 };
 const V4P_RHO=1.2,V4P_G=9.81,V4P_CRR=0.013,V4P_INERT=1.06,V4P_XL=0.55; // launch revs (share of redline) while the clutch slips
 function v4pShape(x,turbo){const xp=turbo?0.8:0.88;if(x<=xp){const u=1-x/xp;return 1-u*u;}const u=(x-xp)/(1-xp);return 1-0.12*u*u;} // power vs revs (share of peak)
 function v4pWd(M,e){const d=(e&&e.drive)||M.drive;return d==='awd'?1:(d==='fwd'?M.front/100-0.08:1-M.front/100+0.1);} // share of weight on the driven wheels at launch
 // One model = a spec plus fitted kp (power reaching the road), mu (launch traction) and CdA (aero drag)
 function v4pBuild(sp,kp,mu,cda){
- const N=sp.gears||6,vt=sp.vmax*V4P_MPH*(sp.lim?1.1:1.04),v1=Math.min(sp.v1*V4P_MPH,vt*0.6),vr=[];
- for(let g=0;g<N;g++)vr.push(N>1?v1*Math.pow(vt/v1,g/(N-1)):vt);
- return {sp,hp:sp.hp,kg:sp.kg,drive:sp.drive,front:sp.front,N,vr,shift:sp.shift||0.1,tc:sp.tc||((sp.shift||0.1)>=0.12?1.9:1),df:sp.df||0,turbo:!!sp.turbo,lim:sp.lim?sp.vmax*V4P_MPH:0,kp,mu,cda};
+ const gr=Array.isArray(sp.gr)&&sp.gr.length?sp.gr:null,N=gr?gr.length:(sp.gears||6),vt=sp.vmax*V4P_MPH*(sp.lim?1.1:1.04),v1=Math.min(sp.v1*V4P_MPH,vt*0.6),vr=[];
+ if(gr)for(const m of gr)vr.push(m*V4P_MPH); // real gear speeds (v4.4)
+ else for(let g=0;g<N;g++)vr.push(N>1?v1*Math.pow(vt/v1,g/(N-1)):vt);
+ return {sp,hp:sp.hp,kg:sp.kg,drive:sp.drive,front:sp.front,N,vr,shift:sp.shift||0.1,tc:sp.tc||((sp.shift||0.1)>=0.12?1.9:1),df:sp.df||0,turbo:!!sp.turbo,lim:sp.lim?sp.vmax*V4P_MPH:0,rpm:sp.rpm||7000,kp,mu,cda};
 }
 function v4pState(){return {v:0,g:0,sh:0,x:V4P_XL*0.6,spin:false,lim:false,s:0};}
 // Net acceleration (m/s^2) for throttle thr. e = live scales: p power, m mass, vk gearing/top speed, mu traction, manual, cut (no drive)
 function v4pTick(M,S,thr,dt,e){
  e=e||{};const pK=e.p||1,mK=e.m||1,vk=e.vk||1,m=M.kg*mK,N=M.N,v=Math.max(0,S.v);
- if(!e.manual&&S.sh<=0){ // automatic: shift at the redline, drop a gear when the revs fall low
-  if(S.g<N-1&&v>=M.vr[S.g]*vk*0.985&&thr>0.5){S.g++;S.sh=M.shift;}
+ if(!e.manual&&S.sh<=0){ // automatic: at full throttle use the gear with the most drive (shifts near the redline, skips gears too tall to pull); off it, drop a gear when the revs fall low
+  if(thr>0.5){const fg=g=>{const r=M.vr[g]*vk,xg=v/r;if(xg>=0.995&&g<N-1)return -1;const xe=Math.max(xg,g===0?V4P_XL:0.2);return xg>=1?0:v4pShape(xe,M.turbo)/(xe*r);};
+   let b=S.g,bf=fg(S.g);for(let g=Math.max(0,S.g-1);g<=Math.min(N-1,S.g+1);g++){const f=fg(g);if(f>bf*1.005){b=g;bf=f;}}
+   if(b!==S.g){S.sh=b>S.g?M.shift:0;S.g=b;}}
   else if(S.g>0&&v<M.vr[S.g-1]*vk*0.55){S.g--;}}
  const vr=M.vr[S.g]*vk,x=v/vr;S.x=Math.max(x,S.g===0?V4P_XL*Math.min(1,thr*1.5+0.2):0.25);
  let F=0;S.lim=false;S.spin=false;
@@ -7182,7 +7190,7 @@ function v4pFit(sp){
  const bis=(lo,hi,f,tgt)=>{for(let i=0;i<22;i++){const mid=(lo+hi)/2,r=f(mid);if(r==null||r>tgt)lo=mid;else hi=mid;}return (lo+hi)/2;}; // bigger value = quicker
  const run=(k,m,c)=>{const M=v4pBuild(sp,k,m,c);M._pts=sp.pts;return v4pRun(M,40);};
  for(let it=0;it<10;it++){
-  if(!sp.lim){const M=v4pBuild(sp,kp,mu,cda),x=mph/M.vr[M.N-1],P=kp*sp.hp*745.7*v4pShape(x,sp.turbo),Fr=V4P_CRR*sp.kg*V4P_G;
+  if(!sp.lim){const M=v4pBuild(sp,kp,mu,cda),x=0,P=kp*sp.hp*745.7*Math.max(...M.vr.map(vr=>mph/vr<=1.0?v4pShape(mph/vr,sp.turbo):0)),Fr=V4P_CRR*sp.kg*V4P_G;
    cda=clamp((P/mph-Fr-(sp.df?0:0))/(0.5*V4P_RHO*mph*mph),0.25,3);}
   if(sp.t60)mu=bis(0.3,3,m=>run(kp,m,cda).t60,sp.t60);
   if(tgtB)kp=bis(0.3,1.0,k=>val(run(k,mu,cda),tgtB),tv(tgtB));
@@ -7192,7 +7200,7 @@ function v4pFit(sp){
 // Published braking distances, feet (b60 = 60-0 mph, b70 = 70-0, b100 = 100-0), measured from the moment the brakes go on.
 // Cars not here use b60/b70/b100 from their car file's perf block, or their class template.
 const V4P_BRK={
- mustang:{b70:142,b60:94,src:'Mustang Dark Horse: 70-0 in 142 ft (Car and Driver), 60-0 in 94 ft (Edmunds). The SC\'s own figures are not published yet.'},
+ mustang:{b60:94,src:'Mustang Dark Horse: 60-0 in 94 ft (Edmunds; Car and Driver measured 70-0 in 142 ft, a softer stop). The SC\'s own figures are not published yet.'},
  chevrolet_corvette_c8:{b70:154,src:'Car and Driver test: 70-0 in 154 ft.'},
  ford_gt_2017:{b60:95,src:'MotorTrend test: 60-0 in 95 ft.'},
  f150_raptor_r:{b70:190,est:true,src:'Estimate: 70-0 in about 190 ft (no published test found; typical for a 6,000 lb truck on all-terrain tyres).'},
@@ -7203,7 +7211,7 @@ const V4P_BRK={
  ford_bronco_4dr_2022:{b60:149,src:'Consumer Reports dry test: 60-0 in 149 ft.'}
 };
 const V4P_BTPL={economy:{b70:175},sports:{b70:152},super:{b70:140},hyper:{b70:132},truck:{b70:185}};
-const V4P_BRAMP=0.15; // seconds for the brakes to bite fully (pedal travel, pressure build, ABS settling)
+const V4P_BRAMP=0.08; // seconds for the brakes to bite fully (pedal travel, pressure build, ABS settling)
 // deceleration (m/s^2) at speed v: tyre grip (plus downforce) + aero drag + rolling resistance
 function v4pBrakeAcc(M,v,mub,e){e=e||{};const m=M.kg*(e.m||1),q=0.5*V4P_RHO*v*v;return (mub*(V4P_G*m+M.df*q)+q*M.cda+V4P_CRR*m*V4P_G)/m;}
 function v4pStop(M,mph,mub){let v=mph*V4P_MPH,s=0,t=0;const dt=1/240;while(v>0&&t<30){const a=v4pBrakeAcc(M,v,mub*Math.min(1,t/V4P_BRAMP));v-=a*dt;s+=Math.max(0,v)*dt;t+=dt;}return s/V4P_FT;} // feet
@@ -7216,6 +7224,7 @@ function v4pPkgPerf(car){const p=car&&car.pkg&&car.pkg.perf;if(!p||typeof p!=='o
  const n=k=>isFinite(+p[k])&&+p[k]>0?+p[k]:undefined,b=Object.assign({},CAR.base,car.base||{});
  const sp={n:car.name,hp:+p.hp,kg:+p.kg,drive:v27DriveOfDefault(car),front:n('front')||b.front||53,gears:clamp(Math.round(n('gears')||6),1,10),v1:n('v1')||45,shift:n('shift')||0.12,
   t60:n('t60'),t100:n('t100'),q:n('q'),trap:n('trap'),vmax:n('vmax')||b.maxSpeed*0.22,lim:!!p.lim,df:n('df')||0,cda:n('cda')||(car.kind==='truck'||car.kind==='suv'?1.3:undefined),src:String(p.src||'From the car file').slice(0,300)};
+ const G=V4P_GEAR[car.id]||{};sp.rpm=n('rpm')||G.rpm;const gr=Array.isArray(p.gr)&&p.gr.every(x=>+x>0)?p.gr.map(Number):G.gr;if(gr){sp.gr=gr.slice(0,10);sp.gears=sp.gr.length;sp.v1=sp.gr[0];}
  if(!sp.t60&&!sp.q&&!sp.t100)return null;return sp;}
 function v4pAutoCls(car){const b=Object.assign({},CAR.base,car.base||{});if(car.kind==='truck'||(car.kind==='suv'&&b.mass>=1800))return 'truck';if(car.kind==='open')return 'hyper';
  const hpt=b.power*1.25/(b.mass/1000);return hpt<110?'economy':hpt<300?'sports':hpt<480?'super':'hyper';}
@@ -7224,7 +7233,7 @@ function v4pInfo(car){ // where a car's performance comes from: published data, 
  car=car||curCar();const pk=v4pPkgPerf(car);if(pk)return {sp:pk,real:true,src:pk.src};
  const r=V4P_SPEC[car.id];if(r)return {sp:r,real:true,src:r.src};
  const b=Object.assign({},CAR.base,car.base||{}),cls=v4pClsOf(car),t=V4P_TPL[cls];
- return {sp:Object.assign({},t,{n:car.name,hp:Math.round(b.power*1.25),kg:b.mass,drive:v27DriveOfDefault(car),front:b.front,vmax:Math.round(b.maxSpeed*0.22),lim:true,cls}),real:false,cls,tpl:t,
+ return {sp:Object.assign({},t,(V4P_GEAR[car.id]&&V4P_GEAR[car.id].rpm)?{rpm:V4P_GEAR[car.id].rpm}:{},{n:car.name,hp:Math.round(b.power*1.25),kg:b.mass,drive:v27DriveOfDefault(car),front:b.front,vmax:Math.round(b.maxSpeed*0.22),lim:true,cls}),real:false,cls,tpl:t,
   src:'No published data: '+t.n+' template ('+t.d+'), scaled to this car\'s '+Math.round(b.power*1.25)+' hp and '+Math.round(b.mass)+' kg.'};}
 function v4pBrakeData(car,I){ // where the braking figures come from
  const p=car.pkg&&car.pkg.perf,n=k=>p&&isFinite(+p[k])&&+p[k]>0?+p[k]:undefined;
@@ -7237,7 +7246,7 @@ function v4pModelOf(car){
  if(I.real)M=v4pFit(sp);else{const tk='tpl|'+I.cls,T=V4P.cache[tk]||(V4P.cache[tk]=v4pFit(I.tpl));M=v4pBuild(sp,T.kp,T.mu,T.cda);M.df=T.df;}
  M.info=I;M.bd=v4pBrakeData(car,I);M.mub=v4pBrakeFit(M,M.bd);return V4P.cache[key]=M;}
 /* v4.2: drift tyres and speed-sensitive steering */
-const V42_DCAP=1.1; // most launch traction (x g) a hard drift compound gives; cars fitted to more grip than this spin up and launch slower
+const V42_DCAP=1.2; // most launch traction (x g) a hard drift compound gives; cars fitted to more grip than this spin up and launch slower
 function v42DriftTyres(car,c){const t=lookOf(car).tyre;return t==='drift'||(!!c&&c.gm==='drift'&&(save.opts.acc||'auto')!=='all');}
 // steering lock shrinks with speed in grip modes, so full lock at 140 mph asks for about what the tyres can give (~2 g) instead of a huge wheel angle
 // v4.3: linear falloff. Full lock (45 deg at the wheels) up to 20 mph, then straight down to a floor of 10 deg at 150 mph and above
@@ -7269,7 +7278,10 @@ function v4pDrive(c,inp,vf,dt,boosting,off,dirt,ofr){
  e.rk=inp.brake>0&&vf>5?0:1;e.manual=vtcManual(c);e.cut=!!(c.dg&&c.dg.fin!=null);
  let a=v4pTick(M,S,inp.throttle,dt,e);
  if(S.v>0.5&&!(inp.brake>0))a-=(1-inp.throttle)*(0.03+0.07*Math.min(1,S.x))*V4P_G; // engine braking off the throttle
- c.v4px=S.x;c.v4pspin=S.spin;c.v4plim=S.lim;
+ // v4.4: wheelspin revs. When the tyres can't take the power the engine spins up to the limiter and bounces off it (sound, tach), instead of sitting at clutch-slip revs
+ if(S.spin&&inp.throttle>0.5){S.wx=Math.min(1.01,Math.max(S.wx||0,S.x)+dt*2.2*inp.throttle);}else S.wx=Math.max(S.x,(S.wx||0)-dt*2.5);
+ let rx=Math.max(S.x,S.wx||0);if(rx>=1){S.bt=(S.bt||0)+dt;rx=(S.bt*18)%1<0.5?1.01:0.955;}
+ c.v4px=rx;c.v4pspin=S.spin;c.v4plim=S.lim||rx>=1;
  return vf+a/V4PU*dt;
 }
 // AI cars in a race use their own model too
@@ -7790,6 +7802,33 @@ wsInit();
 buildTrackCards();refreshMenu();applyHelp();
 requestAnimationFrame(frame);
 loadSavedCars();
+
+/* ===================================================================
+   v4.4 TACHOMETER: a bar tach with each car's real redline, in every view but the cockpit
+   =================================================================== */
+function v44Red(c){const M=c.v4pM||(c.v4pM0||(c.v4pM0=v4pModelOf(c.car||curCar())));return (M&&M.rpm)||7000;}
+function v44Tach(c){
+ const bl=$('#hBL');if(!bl)return;let el=$('#v44t');
+ const cm=CAMS[save.opts.cam%CAMS.length],show=mode==='play'&&!!c&&!(cm&&cm.cockpit);
+ if(!el){if(!show)return;el=document.createElement('div');el.id='v44t';el.innerHTML='<div id="v44bar"><i id="v44red"></i><b></b></div><div id="v44num"></div>';
+  const st=document.createElement('style');st.textContent='#v44t{margin:2px 34px 6px 0;min-width:170px}#v44bar{position:relative;height:12px;background:rgba(255,255,255,.12);border-radius:3px;overflow:hidden}'+
+  '#v44bar b{position:absolute;left:0;top:0;bottom:0;width:0;background:#4aa3ff}#v44red{position:absolute;top:0;bottom:0;right:0;background:rgba(255,60,60,.45)}'+
+  '#v44num{position:relative;height:13px;font:700 10px/13px system-ui,sans-serif;color:#cfd6e2}#v44num span{position:absolute;transform:translateX(-50%)}#v44num span.r{color:#ff6a6a}'+
+  'body.touchui #v44t{min-width:120px}body.touchui #v44num{font-size:9px}';
+  document.head.appendChild(st);bl.insertBefore(el,bl.querySelector('.lbl'));el.dataset.key='';}
+ el.style.display=show?'':'none';if(!show)return;
+ const R=v44Red(c),step=R>10000?2000:1000,max=Math.ceil((R+300)/step)*step,key=R+'|'+max;
+ if(el.dataset.key!==key){el.dataset.key=key;let h='';for(let r=0;r<=max;r+=step)h+='<span'+(r>=R?' class="r"':'')+' style="left:'+(r/max*100).toFixed(1)+'%">'+(r/1000)+'</span>';
+  $('#v44num').innerHTML=h;$('#v44red').style.width=((max-R)/max*100).toFixed(1)+'%';}
+ // revs: the real gearbox when it runs, else the engine sound's revs, else a guess from speed
+ let x;if(c.v4p&&c.v4px!=null)x=Math.min(c.v4px,1.01);else if(SND.cur&&SND.rpm)x=SND.rpm/SND.cur.red;else x=0.12+0.8*clamp((c.sp||0)/(P.maxSpeed||800),0,1);
+ const idle=Math.min(900,R*0.12);let rpm=Math.max(idle,x*R);if((c.sp||0)<5&&!(c.v4p&&c.v4pspin))rpm=Math.max(idle,SND.cur&&SND.rpm?SND.rpm/SND.cur.red*R:idle);
+ const now=performance.now(),dt=Math.min(0.1,(now-(c.v44t||now))/1000);c.v44t=now;c.v44r=(c.v44r||idle)+(rpm-(c.v44r||idle))*Math.min(1,dt*18);
+ const f=clamp(c.v44r/max,0,1),b=el.querySelector('#v44bar b');b.style.width=(f*100).toFixed(1)+'%';b.style.background=c.v44r>=R*0.97?'#ff4a4a':c.v44r>=R*0.88?'#ffc83d':'#4aa3ff';
+ if(c.v4p&&c.v4pS&&c.gear!==0&&(c.sp||0)>=5)$('#hGear').textContent=c.v4pS.g+1; // the real gear
+}
+{const _u=updateHUD;updateHUD=function(){_u.apply(this,arguments);try{v44Tach(G);}catch(e){console.error(e);}};}
+{const _t=toMenu;toMenu=function(){const r=_t.apply(this,arguments);const el=$('#v44t');if(el)el.style.display='none';return r;};}
 </script>
 </body>
 </html>
