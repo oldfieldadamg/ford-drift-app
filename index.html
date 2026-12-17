@@ -292,7 +292,7 @@ input[type=color]{width:46px;height:34px;border:1px solid var(--line);border-rad
     <div class="srow"><p class="note">Touch controls appear automatically on phones and tablets (turn them on for a computer in Settings to preview the layout). Hold the phone in landscape.<br>
     &bull; <b>Steering:</b> phones start with <b>tilt steering</b>: turn the phone like a steering wheel. Settings can switch this to dragging your thumb (analogue) or arrow buttons.<br>
     &bull; <b>Left thumb</b>: HAND BRAKE (outer) and CLUTCH (inner) in the bottom corner (drag steering uses the rest of the left side).<br>
-    &bull; <b>Right thumb</b>: GAS and BRAKE. You can slide your thumb between buttons without lifting it. Or pick <b>Thumb slider</b> under Settings &rarr; Touch pedals: slide up for gas and down for brake, as much as you want.<br>
+    &bull; <b>Pedals</b>: a thumb slider, as hard as you slide. In Drift one bar on the right does both: the top part is gas, the bottom part brake. In Time attack, Race and Drag the right bar is GAS and a separate BRAKE bar sits on the left, so you can brake and accelerate together. Settings &rarr; Controls sets the split, dead zone and gas/brake curves, or switches back to GAS and BRAKE buttons.<br>
     &bull; <b>Manual gears</b>: Settings &rarr; Gears &rarr; Manual gives + / &minus; shift buttons in Drift, Time attack and Race (the Drag strip has its own choice). With tilt steering they sit on the left, under your free thumb.<br>
     &bull; <b>Clutch kick:</b> hold CLUTCH and the gas together so the engine revs, then let go of CLUTCH. The power hits the rear wheels at once and breaks them loose, which helps cars without much power start or hold a drift.<br>
     &bull; Top centre: <b>PAUSE</b> (restart, live tuning, settings, menu) and <b>CAM</b>. Control size and left-handed layout are in Settings.</p></div>
@@ -7708,55 +7708,84 @@ setTimeout(()=>{try{if(mode==='menu')v42WhatsNew();}catch(e){}},600);
      With tilt steering the + / - paddles sit under the free left thumb
    =================================================================== */
 const VTC={g:0,b:0,limT:0,limMsg:false};
-function vtcSlider(){return save.opts.pedals==='slider';}
+function vtcSlider(){return save.opts.pedals!=='buttons';} // the thumb slider is the default
 function vtcManual(c){c=c||G;if(!c||!c.v4p||!c.v4pS||!c.v4pM)return false;return c.dg?!!c.dg.manual:save.opts.gears==='manual';}
 function vtcSettings(add){
- const o=save.opts;
- let d=add('<div class="sl"><b>Touch pedals</b></div><select><option value="buttons">GAS and BRAKE buttons (default)</option><option value="slider">Thumb slider (proportional)</option></select><div class="sd">Thumb slider: keep your right thumb on one bar and slide it up for gas, down for brake. The further you slide, the harder it pushes. The middle is neither</div>');
- {const s=d.querySelector('select');s.value=vtcSlider()?'slider':'buttons';s.onchange=()=>{o.pedals=s.value;persist();if(mode!=='menu'&&TS.on)buildTouch();};}
+ const o=save.opts,rb=()=>{if(mode!=='menu'&&TS.on)buildTouch();};
+ let d=add('<div class="sl"><b>Touch pedals</b></div><select><option value="slider">Thumb slider (proportional, default)</option><option value="buttons">GAS and BRAKE buttons</option></select><div class="sd">Thumb slider: slide up for gas and down for brake on one bar under your right thumb. The further you slide, the harder it pushes</div>');
+ {const s=d.querySelector('select');s.value=vtcSlider()?'slider':'buttons';s.onchange=()=>{o.pedals=s.value;persist();rb();};}
+ d=add('<div class="sl"><b>Brake slider on the left</b></div><select><option value="1">In every mode but Drift (default)</option><option value="0">Never: one combined slider</option></select><div class="sd">With the thumb slider, Time attack, Race and Drag put the brake on its own bar under your left thumb, so you can brake and accelerate together (trail braking). Drift keeps one combined bar</div>');
+ {const s=d.querySelector('select');s.value=o.footTwo===false?'0':'1';s.onchange=()=>{o.footTwo=s.value==='1';persist();rb();};}
+ const rng=(label,desc,key,def,min,max,step,fmt)=>{if(o[key]==null)o[key]=def;
+  const r=add('<div class="sl"><b>'+label+'</b><span class="sv"></span></div><input type="range" min="'+min+'" max="'+max+'" step="'+step+'"><div class="sd">'+desc+'</div>');
+  const i=r.querySelector('input'),v=r.querySelector('.sv');i.value=o[key];v.textContent=fmt(o[key]);
+  i.oninput=()=>{o[key]=parseFloat(i.value);v.textContent=fmt(o[key]);persist();};i.onchange=()=>{rb();if(mode==='play')i.blur();};};
+ const pct=v=>Math.round(v*100)+'%',cv=v=>(+v===1?'1.0 (straight)':(+v).toFixed(1)+(v>1?' (gentle start)':' (quick start)'));
+ rng('Slider gas / brake split','How much of the combined slider is gas (the rest is brake). Default 60%','sSplit',0.6,0.4,0.8,0.05,v=>pct(v)+' gas');
+ rng('Slider dead zone','The gap in the middle of the combined slider that is neither gas nor brake. Default 12%','sDead',0.12,0,0.3,0.01,pct);
+ rng('Gas curve','Above 1, the first part of the slide gives only a little gas, for finer throttle control. Default 1.0','gCurve',1,0.5,2.5,0.1,cv);
+ rng('Brake curve','Above 1, the first part of the slide brakes gently and the end brakes hard. Default 1.0','bCurve',1,0.5,2.5,0.1,cv);
  d=add('<div class="sl"><b>Gears</b></div><select><option value="auto">Automatic (default)</option><option value="manual">Manual: sequential + / &minus;</option></select><div class="sd">Manual: shift with the + / &minus; buttons (with tilt steering they sit on the left, under your free thumb), E / X on a keyboard or Y / B on a gamepad. Works where cars use their real gearbox: Drift, Time attack and Race (or every mode if Acceleration is set that way). The Drag strip keeps its own Gears choice</div>');
  {const s=d.querySelector('select');s.value=o.gears==='manual'?'manual':'auto';s.onchange=()=>{o.gears=s.value;persist();v4pTouch();};}
 }
-// slider value from the thumb's height on the bar: top 8% = full gas, bottom 6% = full brake
-function vtcMap(f){const N=0.52,dz=0.05;
- if(f<N-dz)return {g:clamp((N-dz-f)/(N-dz-0.08),0,1),b:0};
- if(f>N+dz)return {g:0,b:clamp((f-N-dz)/(1-0.06-N-dz),0,1)};
+// thumb sliders. Combined bar (Drift, or every mode if you like): gas on the top part, brake below, a dead zone between.
+// Other modes: GAS bar on the right and a separate BRAKE bar on the left, so you can brake and accelerate together (trail braking)
+function vtcW(){return Math.round(14+100*clamp(save.opts.tsize||1,0.6,1.6)+10);} // width of the left BRAKE bar area
+function vtcTwo(){return vtcSlider()&&save.opts.footTwo!==false&&v27GM().mode!=='drift';}
+function vtcO(){const o=save.opts;return {N:clamp(o.sSplit==null?0.6:+o.sSplit,0.3,0.85),dz:clamp(o.sDead==null?0.12:+o.sDead,0,0.3)/2,gc:clamp(o.gCurve||1,0.4,3),bc:clamp(o.bCurve||1,0.4,3)};}
+function vtcMap(f,kind){const {N,dz,gc,bc}=vtcO();
+ if(kind==='g'||kind==='b'){const r=clamp((0.92-f)/(0.92-0.06),0,1);return kind==='g'?{g:Math.pow(r,gc)}:{b:Math.pow(r,bc)};} // single bar: bottom 8% = nothing, top 6% = full
+ if(f<N-dz)return {g:Math.pow(clamp((N-dz-f)/Math.max(0.05,N-dz-0.06),0,1),gc),b:0};
+ if(f>N+dz)return {g:0,b:Math.pow(clamp((f-N-dz)/Math.max(0.05,0.94-N-dz),0,1),bc)};
  return {g:0,b:0};}
-function vtcSliderZone(z,tr){
- const fill=tr.querySelector('.vtcF'),dot=tr.querySelector('.vtcD');let id=null;
- const show=()=>{const N=52;touch.gas=VTC.g;touch.brake=VTC.b;
-  tr.classList.toggle('g',VTC.g>0);tr.classList.toggle('b',VTC.b>0);
-  if(VTC.g>0){fill.style.top=(N-5-(N-5-8)*VTC.g)+'%';fill.style.bottom=(100-N+5)+'%';}
-  else if(VTC.b>0){fill.style.top=(N+5)+'%';fill.style.bottom=(100-(N+5)-(100-6-N-5)*VTC.b)+'%';}
-  else{fill.style.top=fill.style.bottom='50%';}};
- const at=e=>{const r=tr.getBoundingClientRect(),f=clamp((e.clientY-r.top)/Math.max(1,r.height),0,1),m=vtcMap(f);VTC.g=m.g;VTC.b=m.b;
-  dot.style.top=(f*100)+'%';dot.style.display='block';show();};
+function vtcBar(z,tr,kind){
+ const fill=tr.querySelector('.vtcF'),dot=tr.querySelector('.vtcD');let id=null,f=null;
+ const lay=()=>{const {N,dz}=vtcO();tr.style.setProperty('--n',(N*100)+'%');tr.style.setProperty('--a',((N-dz)*100)+'%');tr.style.setProperty('--c',((1-N-dz)*100)+'%');};
+ const show=()=>{touch.gas=VTC.g;touch.brake=VTC.b;const {N,dz}=vtcO(),p=v=>(v*100).toFixed(1)+'%';
+  const g=kind!=='b'&&VTC.g>0,b=kind!=='g'&&VTC.b>0;tr.classList.toggle('g',g);tr.classList.toggle('b',b);
+  if(f==null||(!g&&!b)){fill.style.top=fill.style.bottom='50%';return;}
+  if(kind==='g'||kind==='b'){fill.style.top=p(Math.max(0.06,f));fill.style.bottom='8%';}
+  else if(g){fill.style.top=p(f);fill.style.bottom=p(1-(N-dz));}
+  else{fill.style.top=p(N+dz);fill.style.bottom=p(1-f);}};
+ const at=e=>{const r=tr.getBoundingClientRect();f=clamp((e.clientY-r.top)/Math.max(1,r.height),0,1);const m=vtcMap(f,kind);
+  if(kind!=='b')VTC.g=m.g||0;if(kind!=='g')VTC.b=m.b||0;dot.style.top=(f*100)+'%';dot.style.display='block';show();};
+ const clr=()=>{id=null;f=null;if(kind!=='b')VTC.g=0;if(kind!=='g')VTC.b=0;dot.style.display='none';show();};
  z.addEventListener('pointerdown',e=>{e.preventDefault();if(id!==null)return;id=e.pointerId;try{z.setPointerCapture(id);}catch(x){}at(e);});
  z.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;e.preventDefault();at(e);});
- const end=e=>{if(e.pointerId!==id)return;id=null;VTC.g=VTC.b=0;dot.style.display='none';show();};
+ const end=e=>{if(e.pointerId!==id)return;clr();};
  z.addEventListener('pointerup',end);z.addEventListener('pointercancel',end);z.addEventListener('lostpointercapture',end);
  z.addEventListener('contextmenu',e=>e.preventDefault());
  const stop=e=>{if(e.cancelable)e.preventDefault();};z._v36=1; // no double-tap zoom (as the other control areas)
  z.addEventListener('touchstart',stop,{passive:false});z.addEventListener('touchend',stop,{passive:false});z.addEventListener('touchmove',stop,{passive:false});
- z._reset=()=>{id=null;VTC.g=VTC.b=0;dot.style.display='none';show();};show();
+ z._reset=clr;lay();show();
 }
+function vtcMkBar(side,kind,s,wd){
+ const tr=document.createElement('div');tr.className='vtcT vtc-'+kind;tr.style[side]=(14+12*s)+'px';tr.style.width=Math.round((wd||104)*s)+'px';
+ tr.innerHTML=(kind==='c'?'<span class="vtcL vtcLg">GAS</span><span class="vtcL vtcLb">BRAKE</span><i class="vtcN"></i>':'<span class="vtcL vtcLg">'+(kind==='g'?'GAS':'BRAKE')+' &#9650;</span>')+'<b class="vtcF"></b><i class="vtcD"></i>';
+ return tr;}
 {const _bt=buildTouch;buildTouch=function(){_bt.apply(this,arguments);
- try{if(vtcSlider()){const tc=$('#touch'),o=save.opts,s=clamp(o.tsize||1,0.6,1.6),R=o.swap?'left':'right',old=tc.querySelector('.tpedals');
+ try{if(vtcSlider()){const tc=$('#touch'),o=save.opts,s=clamp(o.tsize||1,0.6,1.6),R=o.swap?'left':'right',L=o.swap?'right':'left',old=tc.querySelector('.tpedals'),two=vtcTwo();
+  VTC.g=VTC.b=0;
   const z=document.createElement('div');z.className='tzone tpedals vtcZ';z.style[R]='0';
-  const tr=document.createElement('div');tr.className='vtcT';tr.style[R]=(14+12*s)+'px';tr.style.width=Math.round(104*s)+'px';
-  tr.innerHTML='<span class="vtcL vtcLg">GAS</span><span class="vtcL vtcLb">BRAKE</span><i class="vtcN"></i><b class="vtcF"></b><i class="vtcD"></i>';
-  z.appendChild(tr);if(old)old.replaceWith(z);else tc.appendChild(z);VTC.g=VTC.b=0;vtcSliderZone(z,tr);}}catch(e){console.error(e);}
+  const tr=vtcMkBar(R,two?'g':'c',s);z.appendChild(tr);if(old)old.replaceWith(z);else tc.appendChild(z);vtcBar(z,tr,two?'g':'c');
+  document.body.classList.toggle('vtc2f',two);
+  if(two){const w=vtcW(),bz=document.createElement('div');bz.className='tzone vtcZ vtcBZ';bz.style[L]='0';bz.style.width=w+'px';bz.style.height='50%';
+   const bt=vtcMkBar(L,'b',s,88);bz.appendChild(bt);tc.appendChild(bz);vtcBar(bz,bt,'b');
+   document.body.style.setProperty('--vtcW',w+'px');
+   const hz=tc.querySelector('.thandz');if(hz){hz.style[L]=(w-6)+'px';hz.style.transform='scale(.8)';hz.style.transformOrigin='bottom '+L;}
+   tc.querySelectorAll('.tsteer .thint').forEach(h=>{if(o.steerMode==='tilt'){h.style.display='none';return;}const v=parseFloat(h.style[L])||0;h.style[L]=(v+w)+'px';});}}
+  else document.body.classList.remove('vtc2f');}catch(e){console.error(e);}
  v4pTouch();};}
 // keep the slider's value through readInput (the keyboard still gives full pedal)
 // drag strip with the slider: hold HAND BRAKE as the brake to stage, let go on the green
 {const _ri=readInput;readInput=function(){const i=_ri();
- if(mode==='play'&&G&&TS.on&&vtcSlider()&&G.dg&&G.dg.left==null&&touch.hand){i.hand=false;i.clutch=!!touch.clutch;i.brake=1;i.throttle=Math.max(VTC.g,keys.has('ArrowUp')||keys.has('KeyW')?1:0);}
+ if(mode==='play'&&G&&TS.on&&vtcSlider()&&!vtcTwo()&&G.dg&&G.dg.left==null&&touch.hand){i.hand=false;i.clutch=!!touch.clutch;i.brake=1;i.throttle=Math.max(VTC.g,keys.has('ArrowUp')||keys.has('KeyW')?1:0);}
  return i;};}
 {const _h=v4pHUD;v4pHUD=function(c){const r=_h.apply(this,arguments);
- if(TS.on&&vtcSlider()&&c&&c.dg&&c.dg.left==null){const h=$('#v4phint');if(h&&h.textContent.indexOf('BRAKE + GAS')>=0)h.textContent='Hold HAND BRAKE + slide up for gas, let go of HAND BRAKE on green';}
+ if(TS.on&&vtcSlider()&&!vtcTwo()&&c&&c.dg&&c.dg.left==null){const h=$('#v4phint');if(h&&h.textContent.indexOf('BRAKE + GAS')>=0)h.textContent='Hold HAND BRAKE + slide up for gas, let go of HAND BRAKE on green';}
  return r;};}
 {const _d=v4pDragStart;v4pDragStart=function(c){const r=_d.apply(this,arguments);
- if(TS.on&&vtcSlider())v26Sub('Hold HAND BRAKE and slide up for gas to stage, let go of HAND BRAKE on the green','#ffd36b',3.5);return r;};}
+ if(TS.on&&vtcSlider()&&!vtcTwo())v26Sub('Hold HAND BRAKE and slide up for gas to stage, let go of HAND BRAKE on the green','#ffd36b',3.5);return r;};}
 
 /* ---------- manual gears outside the drag strip ---------- */
 v4pShift=function(dir){
@@ -7784,7 +7813,7 @@ v4pTouch=function(){
  bs[0].textContent=tilt?'+':'SHIFT ▲';bs[1].textContent=tilt?'\u2212':'SHIFT ▼';
  el.prepend(bs[0]); // + above -
  const th=$('#touch .tsteer .thint');if(th)th.style.display=show&&tilt?'none':'';
- el.style.setProperty('--vs',clamp(o.tsize||1,0.6,1.6));
+ el.style.setProperty('--vs',clamp(o.tsize||1,0.6,1.6));el.style.setProperty('--vo',vtcTwo()?vtcW()+'px':'0px');el.classList.toggle('vtc2f',vtcTwo());
  el.style.display=show?'':'none';
 };
 {const _p=pauseGame;pauseGame=function(){const r=_p.apply(this,arguments);v4pTouch();return r;};}
@@ -7792,19 +7821,78 @@ v4pTouch=function(){
 {const st=document.createElement('style');st.textContent=
  '.vtcT{position:absolute;bottom:16px;top:10px;border-radius:20px;background:rgba(20,40,90,.35);border:2px solid rgba(120,170,255,.55);pointer-events:none;overflow:hidden}'+
  '.vtcT.g{border-color:rgba(120,230,150,.9)}.vtcT.b{border-color:rgba(255,130,130,.9)}'+
- '.vtcT:before{content:"";position:absolute;left:0;right:0;top:0;height:47%;background:rgba(25,110,55,.32)}.vtcT:after{content:"";position:absolute;left:0;right:0;bottom:0;height:43%;background:rgba(130,25,25,.32)}'+
+ '.vtcT:before{content:"";position:absolute;left:0;right:0;top:0;height:var(--a,47%);background:rgba(25,110,55,.32)}.vtcT:after{content:"";position:absolute;left:0;right:0;bottom:0;height:var(--c,43%);background:rgba(130,25,25,.32)}'+
+ '.vtcT.vtc-g:before{height:92%}.vtcT.vtc-g:after{display:none}.vtcT.vtc-b:before{height:92%;background:rgba(130,25,25,.32)}.vtcT.vtc-b:after{display:none}.vtcT.vtc-b.b{border-color:rgba(255,130,130,.9)}'+
  '.vtcF{position:absolute;left:0;right:0;top:50%;bottom:50%;z-index:1}.vtcT.g .vtcF{background:rgba(60,200,110,.75)}.vtcT.b .vtcF{background:rgba(230,60,60,.8)}'+
- '.vtcN{position:absolute;left:8%;right:8%;top:52%;height:2px;margin-top:-1px;background:rgba(255,255,255,.55);z-index:2}'+
+ '.vtcN{position:absolute;left:8%;right:8%;top:var(--n,52%);height:2px;margin-top:-1px;background:rgba(255,255,255,.55);z-index:2}'+
  '.vtcD{position:absolute;left:-2px;right:-2px;height:4px;margin-top:-2px;background:#fff;box-shadow:0 0 8px #fff;display:none;z-index:3}'+
  '.vtcL{position:absolute;left:0;right:0;text-align:center;color:#fff;font-weight:800;font-size:13px;letter-spacing:.06em;z-index:2;text-shadow:0 1px 3px #000}.vtcLg{top:10px}.vtcLb{bottom:10px}'+
  // tilt: beside HAND BRAKE / CLUTCH, where the steering thumb area is free
- 'body.touchui #v4psh.vtcPad{right:auto;left:calc(14px + 196px * var(--vs,1) + env(safe-area-inset-left,0px));top:auto;bottom:calc(16px + env(safe-area-inset-bottom,0px));flex-direction:column;gap:10px;transform:none}'+
- 'body.touchui #v4psh.vtcPad.vtcR{left:auto;right:calc(14px + 196px * var(--vs,1) + env(safe-area-inset-right,0px))}'+
+ 'body.touchui #v4psh.vtcPad{right:auto;left:calc(14px + 196px * var(--vs,1) + var(--vo,0px) + env(safe-area-inset-left,0px));top:auto;bottom:calc(16px + env(safe-area-inset-bottom,0px));flex-direction:column;gap:10px;transform:none}'+
+ 'body.touchui #v4psh.vtcPad.vtcR{left:auto;right:calc(14px + 196px * var(--vs,1) + var(--vo,0px) + env(safe-area-inset-right,0px))}'+
  // thumb slider without tilt: a column just inside the slider bar
  'body.touchui #v4psh.vtcBy{top:auto;bottom:calc(16px + env(safe-area-inset-bottom,0px));right:calc(30px + 120px * var(--vs,1) + env(safe-area-inset-right,0px));flex-direction:column}'+
  'body.touchui #v4psh.vtcBy.vtcR{right:auto;left:calc(30px + 120px * var(--vs,1) + env(safe-area-inset-left,0px))}'+
  'body.touchui #v4psh.vtcPad button{width:calc(84px * var(--vs,1));height:calc(66px * var(--vs,1));padding:0;font-size:34px;font-weight:900;line-height:1;border-radius:16px;background:rgba(20,40,90,.55);border:2px solid rgba(120,170,255,.65)}'+
- 'body.touchui #v4psh.vtcPad button:active{background:rgba(70,120,220,.8)}';
+ 'body.touchui #v4psh.vtcPad button:active{background:rgba(70,120,220,.8)}'+
+ // separate BRAKE bar on the left: hand brake/clutch move over and shrink; the minimap and the + / - paddles sit above them
+ 'body.touchui #v4psh.vtcPad.vtc2f{left:calc(var(--vo,0px) + 4px + env(safe-area-inset-left,0px));bottom:calc(26px + 92px * var(--vs,1) + env(safe-area-inset-bottom,0px));flex-direction:row}'+
+ 'body.touchui #v4psh.vtcPad.vtc2f.vtcR{left:auto;right:calc(var(--vo,0px) + 4px + env(safe-area-inset-right,0px))}'+
+ 'body.touchui #v4psh.vtcPad.vtc2f button{width:calc(66px * var(--vs,1));height:calc(50px * var(--vs,1));font-size:28px}'+
+ 'body.touchui.vtc2f #mmap{left:calc(var(--vtcW,0px) + 4px);transform:scale(.85);transform-origin:top left}';
+ document.head.appendChild(st);}
+
+/* ---------- phones: new defaults once (tilt steering, thumb slider, automatic), camera per mode ---------- */
+(function(){const o=save.opts;if(o.vtc2)return;o.vtc2=1;
+ try{if(v37IsPhone())o.steerMode='tilt';}catch(e){}
+ o.pedals='slider';o.gears='auto';o.footTwo=true;o.camDr=0;o.camGr=4;persist();})();
+// Drift starts on the wider Chase view, the other modes on Close chase; C (or CAM) changes the camera for that kind of mode only
+function vtcCamKey(){return v27GM().mode==='drift'?'camDr':'camGr';}
+{const _s=startSession;startSession=function(){const o=save.opts,k=vtcCamKey();if(o[k]==null)o[k]=k==='camDr'?0:4;if(o[k]<CAMS.length)o.cam=o[k];return _s.apply(this,arguments);};}
+{const _c=cycleCam;cycleCam=function(){const r=_c.apply(this,arguments);save.opts[vtcCamKey()]=save.opts.cam;persist();return r;};}
+
+/* ---------- settings in tabs, so the list is short ---------- */
+const VTC_GROUPS=[['drive','Driving'],['ctrl','Controls'],['view','View'],['sound','Sound & radio'],['game','Game'],['dev','Developer']];
+const VTC_RULES=[['dev',/^developer|gravity \(|take-off|landing impact|reset jump|tyre temperature/i],
+ ['sound',/volume|squeal|mute|music|song|radio|sound check|crowds/i],
+ ['ctrl',/touch|tilt|left-handed|full screen|pedals|slider|curve|^gears/i],
+ ['view',/camera|resolution|cockpit|key hints|minimap|track, map|track objects/i],
+ ['drive',/rollover|session length|racing aids|ghost|drift zones|tyre model|weight feel|acceleration|speed-sensitive|counter-steer|stability|traction|abs\b/i],
+ ['game',/cars from the website|driver name|what.s new|leaderboard/i]];
+function vtcGroup(el){
+ if(!el)return;const old=el.querySelector(':scope > .vtcTabs');if(old)old.remove();
+ const rows=[...el.children].filter(r=>r.classList.contains('srow'));if(rows.length<8)return;
+ let g='game';const has={};
+ rows.forEach(r=>{r.classList.toggle('vtcHd',!r.querySelector('input,select,button,textarea'));const b=r.querySelector('b'),t=(b?b.textContent:r.textContent).trim(),m=VTC_RULES.find(x=>x[1].test(t));if(m)g=m[0];r.dataset.vg=g;has[g]=1;
+  if(/^camera view$/i.test(t)){const s=r.querySelector('select'),d=r.querySelector('.sd');
+   if(s){if(mode==='menu'){const v=save.opts[vtcCamKey()];if(v!=null)s.value=String(v);}
+    s.addEventListener('change',()=>{save.opts[vtcCamKey()]=parseInt(s.value);persist();});}
+   if(d&&!d._vtc){d._vtc=1;d.textContent+='. Drift and the other modes each keep their own (Drift starts on the wider Chase view)';}}});
+ const tabs=document.createElement('div');tabs.className='vtcTabs';
+ const list=VTC_GROUPS.filter(x=>has[x[0]]);let cur=save.opts.setTab;if(!has[cur])cur=list[0][0];
+ tabs.innerHTML=list.map(x=>'<button type="button" data-g="'+x[0]+'">'+x[1]+'</button>').join('');
+ el.prepend(tabs);
+ const sel=k=>{cur=k;save.opts.setTab=k;tabs.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.g===k));rows.forEach(r=>{r.style.display=r.dataset.vg===k?'':'none';});};
+ tabs.querySelectorAll('button').forEach(b=>b.onclick=()=>{sel(b.dataset.g);persist();const bx=el.closest('.box');if(bx)bx.scrollTop=0;});
+ sel(cur);
+}
+// group after every other addition to the list has run (later blocks append rows too)
+{const _b=buildSettings;buildSettings=function(el){const r=_b.apply(this,arguments);Promise.resolve().then(()=>{try{vtcGroup(el);}catch(e){console.error(e);}});return r;};}
+{const st=document.createElement('style');st.textContent=
+ '.vtcTabs{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;position:sticky;top:-2px;z-index:3;background:#111a2b;padding:4px 0 8px}'+
+ '.vtcTabs button{flex:1 1 auto;padding:8px 10px;border-radius:18px;border:1px solid var(--line);background:var(--panel);color:#cfe0ff;font:inherit;font-size:13px;font-weight:700;cursor:pointer}'+
+ '.vtcHd{grid-column:1/-1;background:none!important;border:none!important;padding:4px 4px 0!important}'+
+ '.vtcTabs button.on{background:var(--bright);border-color:var(--bright);color:#04101f}'+
+ // landscape phones: every overlay fits or scrolls; the pause menu becomes a compact grid
+ '@media (orientation:landscape) and (max-height:600px){'+
+ '.ov{align-items:center;padding:6px}.ov .box{max-height:calc(100vh - 12px);max-height:calc(100dvh - 12px);overflow:auto;padding:12px 18px;-webkit-overflow-scrolling:touch}'+
+ '#pauseOv .box{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:min(760px,94vw)}'+
+ '#pauseOv .box>*{min-width:0}#pauseOv .box>:not(.btn){grid-column:1/-1}#pauseOv .box h2{margin:0;font-size:18px}'+
+ '#pauseOv .box .btn{margin:0;padding:11px 6px;font-size:13px}#pauseOv #pResume{grid-column:1/-1}'+
+ '#settingsOv .box{width:min(920px,96vw)!important;max-height:calc(100dvh - 12px)!important;padding:8px 14px 12px}#settingsOv .box h2{font-size:17px;margin:0 0 4px}'+
+ '#settingsOvBody{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px 12px!important}#settingsOv .srow{padding:7px 10px}#sClose{position:sticky;bottom:0;padding:9px;margin-top:8px!important}'+
+ '#overOv .box h2{font-size:18px;margin-bottom:6px}#overOv .box .btn{margin:6px 0;padding:10px}'+
+ '}';
  document.head.appendChild(st);}
 
 /* ---------- v4.3: track type tags (Race / Drift / Off-road / Drag) on the track cards, plus Race and Drift filters ---------- */
