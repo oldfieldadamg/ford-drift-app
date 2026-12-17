@@ -42,6 +42,12 @@ Put car files in the [`cars`](cars/) folder: on GitHub, open the folder and use 
 
 ## Changelog
 
+### v4.6: Spin-out fixes and Simulation tyre model
+- Sliding sideways at about 90 degrees no longer stops the car dead (it used to grip fully once forward speed fell below parking speed).
+- The rear's grab after a lift gives way to throttle and is gentler; it could stay stuck at about 7 degrees before.
+- Speed keeping in slides now applies only at bigger angles (all angles for low-power cars), so held shallow drifts don't creep wide.
+- New opt-in Settings > Drift tyre model > Simulation: a clean-room four-wheel force model (load transfer, friction circle, smooth grip falloff, rear wheelspin) with a Counter-steer help slider.
+
 ### v4.5: Speed in slides, 65° lock, quicker transitions
 - Big slip angles scrub less speed (low-Ackermann behaviour, Drift mode).
 - Drift mode steering lock is 65 degrees.
