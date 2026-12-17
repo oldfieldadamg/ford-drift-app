@@ -1,6 +1,6 @@
 # Ford Racing Drift App
 
-A drift and racing game that runs in your browser, built with WebGL2 in one HTML file (current version: v4.2).
+A drift and racing game that runs in your browser, built with WebGL2 in one HTML file (current version: v4.3).
 
 **Play now:** https://oldfieldadamg.github.io/ford-drift-app/. It works on desktop and on phones (touch controls are built in). You can also download `index.html` and open it straight from your computer.
 
@@ -41,6 +41,13 @@ Put car files in the [`cars`](cars/) folder: on GitHub, open the folder and use 
 | `cars/index.json` | Optional car list, only used when the game is hosted somewhere other than GitHub Pages. |
 
 ## Changelog
+
+### v4.3: Smoother drifting
+- **Softer breakaway:** the rear's grip fades from static to sliding grip over about 0.3 s instead of dropping at once, and sliding grip is closer to static grip.
+- **More front grip in Drift:** the front tyres turn the car harder and help hold its line while the rear slides.
+- **Smoother transitions:** switching from one drift to the other no longer hangs straight between them, and the off-throttle line hold no longer fights a transition.
+- **Handbrake barely slows the car;** holding it too long still spins you.
+- **The car likes to slide:** a subtle pull keeps drift angle between about 15 and 45 degrees.
 
 ### v4.2: Off-throttle line, launches, new track, phone pedals and more
 - **Lifting mid-drift holds your line:** the push of the spinning rear wheels was holding the car on its curve, so lifting made it run wide. Now the car keeps the curve it was on and scrubs speed instead.
