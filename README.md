@@ -42,12 +42,15 @@ Put car files in the [`cars`](cars/) folder: on GitHub, open the folder and use 
 
 ## Changelog
 
-### v4.3: Smoother drifting
+### v4.3: Smoother drifting, steering at speed, track tags
 - **Softer breakaway:** the rear's grip fades from static to sliding grip over about 0.3 s instead of dropping at once, and sliding grip is closer to static grip.
 - **More front grip in Drift:** the front tyres turn the car harder and help hold its line while the rear slides.
 - **Smoother transitions:** switching from one drift to the other no longer hangs straight between them, and the off-throttle line hold no longer fights a transition.
 - **Handbrake barely slows the car;** holding it too long still spins you.
 - **The car likes to slide:** a subtle pull keeps drift angle between about 15 and 45 degrees.
+- **Speed-sensitive steering:** full lock up to 20 mph, easing linearly to a 10 degree floor at 150 mph.
+- **Track tags:** RACE / DRIFT / OFF-ROAD / DRAG pills on every track card, plus Race and Drift filters.
+- **MotorLand SP** is now an open asphalt pad with five layouts (full course, outer loop, long west, east infield, open pad).
 
 ### v4.2: Off-throttle line, launches, new track, phone pedals and more
 - **Lifting mid-drift holds your line:** the push of the spinning rear wheels was holding the car on its curve, so lifting made it run wide. Now the car keeps the curve it was on and scrubs speed instead.
