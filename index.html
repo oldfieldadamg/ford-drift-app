@@ -6988,11 +6988,11 @@ function v40Tyres(c,inp,vf,vl,gS,dt){
  if(c.tg==null){c.tg=1;c.wr=vf;c.hbT=0;c.snapT=0;c.brkT=0;c.ls=1;c.spun=0;}
  c.gS=gS;c.hbT=hand?c.hbT+dt:Math.max(0,c.hbT-3*dt);
  if(c.snapT>0)c.snapT-=dt;if(c.brkT>0)c.brkT-=dt;
- if(vf<40&&!(hand&&vf>15)){c.tg=1;c.wr=vf;c.ls=1;c.snapT=0;return vl*Math.exp(-Math.max(kS*0.6,gS*1.5)*dt);} // parking speeds and reversing
+ if(Math.hypot(vf,vl)<40&&!(hand&&vf>15)){c.tg=1;c.wr=vf;c.ls=1;c.snapT=0;return vl*Math.exp(-Math.max(kS*0.6,gS*1.5)*dt);} // parking speeds and reversing
  const Dm=v40Drive(inp,vf);
  if(c.tg===2){ // grabbing: static grip pulls the slide in along the car's line (it scrubs speed rather than running wide); it only lets go again for the handbrake or a big stab of throttle
-  if(hand||Dm>Fs*0.75)c.tg=0;
-  else{c.wr=vf;c.ls=1;if(kS*Math.abs(vl)<=Fs)c.tg=1;const dv=Math.min(Math.abs(vl)*(1-Math.exp(-kS*1.5*dt)),Fs*V41.hook*dt);return vl-Math.sign(vl)*dv;}
+  if(hand||Dm>Fs*V46.rb)c.tg=0;
+  else{c.wr=vf;c.ls=1;if(kS*Math.abs(vl)<=Fs*V46.out)c.tg=1;const dv=Math.min(Math.abs(vl)*(1-Math.exp(-kS*1.5*dt)),Fs*V46.hook*dt);return vl-Math.sign(vl)*dv;}
  }
  if(c.tg===1){
   const aL=kS*Math.abs(vl),D=Math.hypot(aL,Dm);
@@ -7008,12 +7008,12 @@ function v40Tyres(c,inp,vf,vl,gS,dt){
  const S=Math.hypot(vl,e),Sg=V40.regrip*Fs/kS,bd=Math.abs(Math.atan2(vl,vf))*57.3;
  if(!hand&&(S<Sg||(c.spun&&eT<eG&&Math.abs(e)<eG&&bd<60))){ // wheel speed back to road speed: the rear grips up and snaps the car into line
   c.tg=2;c.wr=vf;c.ls=1;c.spun=0;if(bd>4){c.snapT=V40.snap;if(c===G&&bd>10)cam.shake=Math.max(cam.shake||0,0.12);}}
- if(c.tg===2){const dv=Math.min(Math.abs(vl)*(1-Math.exp(-kS*1.5*dt)),Fs*V41.hook*dt);return vl-Math.sign(vl)*dv;}
+ if(c.tg===2){const dv=Math.min(Math.abs(vl)*(1-Math.exp(-kS*1.5*dt)),Fs*V46.hook*dt);return vl-Math.sign(vl)*dv;}
  const ls=Math.abs(vl)/Math.max(S,1e-3);c.ls=ls;
  c.slT=(c.slT||0)+dt;const Fsl=Fk+(Fs-Fk)*Math.max(0,1-c.slT/V43.fade); // grip fades from static to sliding instead of dropping at once
  const F=Fsl*ls*(hand?clamp(Math.sqrt(Math.max(P.hbGrip,0.05)),0.3,1.6):1)*(1+V43.fLat); // fronts still grip and help hold the line
  const dv=Math.min(Math.abs(vl),F*dt),vn=vl-Math.sign(vl)*dv;
- if(c.gm==='drift'&&vf>0)c.k45=(c.k45||0)+(Math.hypot(vf,vl)-Math.hypot(vf,vn))*V45.keep; // v4.5: low Ackermann, the slide scrubs less speed
+ if(c.gm==='drift'&&vf>0)c.k45=(c.k45||0)+(Math.hypot(vf,vl)-Math.hypot(vf,vn))*V45.keep*Math.max(clamp((bd-V46.k0)/V46.k1,0,1),clamp((v37Weak()-0.8)/0.3,0,1)); // v4.5: low Ackermann, the slide scrubs less speed
  return vn;
 }
 // yaw: front tyres steer the nose (limited by front grip), a sliding rear swings the tail out, a rear that grips up snaps it back in line
@@ -7593,6 +7593,8 @@ function v41Car(o){const k=(o.car||curCar()).kind;return k!=='suv'&&k!=='truck';
 const V42={hold:1.0,scrub:0.55,fade:1.2};
 // v4.3 drift handling knobs (used by the v4.0 tyre model above)
 const V44={thrust:1,lineYaw:0.85,trMin:10,trTime:0.9,trTo:0.8,trK:3.0,trRate:8};
+// v4.6: the rear's grab after a lift is gentler (hook x static grip), gives way to real throttle (rb x grip) and ends sooner (out); speed keeping only above k0 deg, full at k0+k1 (low-power cars keep it at any angle)
+var V46={rb:0.45,out:1.6,hook:1.1,k0:15,k1:25};
 const V45={dFloor:0.68,keep:0.55,trSteer:1.15,trMax:2.4}; // v4.5: share of sliding scrub given back as speed (low Ackermann), transition rate vs steering
 const V43={fade:0.3,kick:1.15,fLat:0.45,hbDrag:0.12,snapResp:1.6,lo:15,hi:45,band:1.4};
 {const _st=step;step=function(dt){
