@@ -7057,6 +7057,7 @@ function v40Yaw(c,inp,vf,vl,beta,sp2,sfac,dir,on,dt){
    else if(bd>V43.hi)u=-Math.min(1,(bd-V43.hi)/25); // past the range: ease it back
    c.av+=out*u*V43.band*dt;}
  }
+ if(sp2>60&&!inp.hand)c.av=v47Over(c.av,beta*57.3,dt,V47.old); // v4.7: hard to rotate past ~80 deg (any traction state)
 }
 // heavier feel: slower to rotate, more body movement
 {const _e=effParams;effParams=function(car){const b=_e.apply(this,arguments),W=v40W(),c=car||curCar();
@@ -7095,7 +7096,7 @@ function v40UI(){
 
 /* ---------- settings ---------- */
 {const _s=v38Settings;v38Settings=function(add){_s.apply(this,arguments);const o=save.opts;
- let d=add('<div class="sl"><b>Drift tyre model</b></div><select><option value="new">Static and sliding grip (v4.0)</option><option value="sim">Simulation: four-wheel forces (new, try it)</option><option value="classic">Classic (v3.9)</option></select><div class="sd">Drift mode only. Simulation works out each tyre\'s grip from its load and slide, with weight transfer and real wheelspin. The v4.0 model lets the rear break loose sharply and snap back in line. Time attack and race are not changed.</div>');
+ let d=add('<div class="sl"><b>Drift tyre model</b></div><select><option value="sim">Simulation: four-wheel forces (default)</option><option value="new">Static and sliding grip (v4.0 to v4.6)</option><option value="classic">Classic (v3.9)</option></select><div class="sd">Drift mode only. Simulation works out each tyre\'s grip from its load and slide, with weight transfer and real wheelspin. The v4.0 model lets the rear break loose sharply and snap back in line. Time attack and race are not changed.</div>');
  const s=d.querySelector('select');s.value=v46Model();s.onchange=()=>{o.tyreModel=s.value;persist();};
  d=add('<div class="sl"><b>Weight feel</b><span class="sv"></span></div><input type="range" min="1" max="1.8" step="0.05"><div class="sd">Higher = cars feel heavier: slower to rotate, more body roll. 1.0 is the v3.9 feel.</div>');
  const r=d.querySelector('input'),sv=d.querySelector('.sv');r.value=v40W();sv.textContent='x'+v40W().toFixed(2);
@@ -7877,6 +7878,11 @@ function v44Tach(c){
    - the car's rotation comes from where the forces act; a light counter-steer
      help and a soft yaw-rate cap keep it drivable on keys
    =================================================================== */
+// v4.7: over-rotation guard (both drift tyre models). Past o0 degrees of slide the car resists rotating further:
+// rotation that adds angle is damped (damp, 1/s at o1) and a push (rad/s^2 at o1) eases it back. Spins still happen if you force them.
+const V47={o0:65,o1:90,damp:9,push:1.6,old:{o0:55,o1:80,damp:15,push:5}}; // old: the v4.0 tyre model needs a firmer guard (its yaw follows steering targets)
+function v47Over(av,bd,h,K){K=K||V47;const a=Math.abs(bd);if(!(a>K.o0))return av;const out=-Math.sign(bd),t=Math.min(1.5,(a-K.o0)/(K.o1-K.o0));
+ const comp=av*out;if(comp>0)av-=out*comp*(1-Math.exp(-K.damp*t*h));return av-out*K.push*t*h;}
 const VSIM={
  sub:1/360,  // physics substep (s)
  muA:1.6,muE:0.5, // peak sideways grip (x g) = muA * tyreGrip^muE (game scale: corners are taken at game speeds)
@@ -7906,7 +7912,7 @@ const VSIM={
   // s: weight transfer lag (suspension)
  lc:0.97,lcV:9 // launch traction: drive held to this share of rear grip below lcV m/s when straight
 };
-function v46Model(){const t=save.opts.tyreModel;return t==='sim'||t==='classic'?t:'new';}
+function v46Model(){const t=save.opts.tyreModel;return t==='new'||t==='classic'?t:'sim';} // v4.7: Simulation is the default
 function v46On(c){return !!c&&v40On(c,0)&&v46Model()==='sim';}
 function v46Align(){const a=+save.opts.csHelp;return isFinite(a)?clamp(a,0,1):VSIM.align;}
 function v46Curve(x){ // grip (share of peak) vs normalised slip (1 = peak)
@@ -8012,6 +8018,7 @@ function v46Step(c,inp,vf,vl,gS,dt,X){
   u+=axo/m*h;w+=ayo/m*h;av+=aw*h;
   if(bf>3&&k>0&&al>0&&Math.abs(beta)>VSIM.bDon/57.3){const bdot=(beta-bPrev)/h;if(bdot*beta>0||Math.abs(beta)>VSIM.bHi/57.3*0.8)av+=VSIM.bD*al*clamp(bdot,-3,3)*h;}bPrev=beta; // only calms the swing once the car is well sideways
   const bd=beta*57.3;if(bf>3&&Math.abs(bd)>VSIM.bHi&&al>0){const out=-Math.sign(bd);av-=out*Math.min(1.5,(Math.abs(bd)-VSIM.bHi)/25)*VSIM.bBand*al/VSIM.align*h;}
+  if(bf>1&&!hand)av=v47Over(av,bd,h); // v4.7: hard to rotate past ~80 deg
   const yc=mu*9.81/Math.max(vv,4)+VSIM.yawCap;if(Math.abs(av)>yc)av-=(av-Math.sign(av)*yc)*Math.min(1,12*h);
   th+=av*h;
   ax+=(Fx/m-ax)*lagK;ay+=(Fy/m-ay)*lagK;
