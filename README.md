@@ -1,6 +1,6 @@
 # Ford Racing Drift App
 
-A drift and racing game that runs in your browser, built with WebGL2 in one HTML file (current version: v3.7).
+A drift and racing game that runs in your browser, built with WebGL2 in one HTML file (current version: v3.8).
 
 **Play now:** https://oldfieldadamg.github.io/ford-drift-app/. It works on desktop and on phones (touch controls are built in). You can also download `index.html` and open it straight from your computer.
 
@@ -12,6 +12,7 @@ A drift and racing game that runs in your browser, built with WebGL2 in one HTML
 - **Car Workshop.** Import your own cars from 3D models (.glb, .gltf, .obj, .stl). Set their weight, drivetrain (FWD, RWD or AWD), tuning, engine sound and induction, then share them as files or share codes.
 - **Online cars.** Cars placed in this repo's [`cars`](cars/) folder appear in every player's garage by themselves, and update or disappear when the file does.
 - **Car packs.** Bundle cars (and tracks) into one .zip, for example "Off-Road Car Pack 1". Anyone can install it by dragging the file onto the game, and a newer version replaces the old one.
+- **Easy drifting.** Cars run at a relaxed pace by default, and Drift mode starts on a Drift setup (drift tyres, low grip, low counter-steer assist). You can pick the tune for each mode on the Drive tab.
 - **Tuning and looks.** Power in hp, top speed in mph, grip, suspension and more, with saved presets per car. There are also paint, racing stripes, wheels and tyre compounds.
 - **Cameras.** Chase, high, top-down and a cockpit view. The cockpit has a working steering wheel, live gauges, live mirrors and swinging dice, with left- or right-hand drive. Formula cars get an open cockpit with the readouts on the steering wheel.
 - **Rollovers.** A hard sideways crash, a high-speed slide onto grass or a sideways jump landing can put a car on two wheels or roll it over. Trucks and SUVs tip most easily. Once it settles, it rights itself and you drive on.
@@ -37,6 +38,12 @@ Put car files in the [`cars`](cars/) folder: on GitHub, open the folder and use 
 | `cars/index.json` | Optional car list, only used when the game is hosted somewhere other than GitHub Pages. |
 
 ## Changelog
+
+### v3.8: Easy drifting
+- **Relaxed car pace:** cars have about 22% less power and a 15% lower top speed (the Mustang goes from 725 hp / 179 mph to about 566 hp / 152 mph). Trucks are unchanged. Settings → Car pace → Full power puts it back.
+- **Tune per mode:** the Drive tab has a Tune picker under Mode. Drift mode defaults to the Drift preset, Time attack and Race to My tune (your Tuning Bay setup, kept safe while a preset is in use and restored when you switch back).
+- **Drift preset reworked:** drift tyres, tyre grip 1.6–1.7 on the Tuning Bay slider (about 1.4 on the car card once the drift tyres are counted), counter-steer assist 0.3–0.6, a bit more power oversteer and steering. In tests every car slid about twice as easily with no spin-outs.
+- **Smoke follows power and speed:** more, bigger and longer-lasting smoke from powerful cars at speed; a light haze from slow, low-power cars.
 
 ### v3.7: Phone controls and clutch kick
 - **Tilt steering by default on phones,** turning the right way out of the box (tilting used to steer backwards in landscape, so the "Invert tilt steering" box is cleared once). If the phone won't give motion access, the game switches to drag steering and says so.
