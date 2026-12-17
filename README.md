@@ -42,6 +42,10 @@ Put car files in the [`cars`](cars/) folder: on GitHub, open the folder and use 
 
 ## Changelog
 
+### v4.1: Real braking and brake lights
+- **Real braking distances:** braking was far too strong (60-0 mph in 5 to 24 ft). Every car now stops in its published distance: Mustang Dark Horse SC 70-0 in 142 ft, Ford GT 60-0 in 95 ft, Bronco 60-0 in 149 ft, F1 car 60-0 in 55 ft. Brake pressure builds up over 0.15 s, and grip, downforce and drag all count. Cars without data use a class template. Applies in every mode, AI cars included (see [PERFORMANCE.md](PERFORMANCE.md)).
+- **Brake lights on every car:** the built-in Mustang's tail lights now light up when you brake (they never did). The Cartoon Sports Car's red tail bar and the Bronco's lamps and centre stop light now glow too.
+
 ### v4.0: Drag strip and real car performance
 - **Real acceleration:** every car now has a gearbox, launch traction, aero drag and a power curve, fitted to its published test figures (0-60 mph, quarter mile, top speed; 0-100 mph where published). Before, every car reached 60 mph in under a second. The Mustang Dark Horse SC now runs 0-60 in 2.9 s and the quarter mile in 10.8 s @ 132 mph, like MotorTrend's test (10.8 s @ 131.8 mph).
 - **Where it applies:** Drag strip, Time attack and Race (AI cars too). Drift mode keeps its arcade feel. Settings → Acceleration switches it on everywhere or off (the Drag strip is always real).
