@@ -42,6 +42,13 @@ Put car files in the [`cars`](cars/) folder: on GitHub, open the folder and use 
 
 ## Changelog
 
+### v4.5: Speed in slides, 65° lock, quicker transitions
+- Big slip angles scrub less speed (low-Ackermann behaviour, Drift mode).
+- Drift mode steering lock is 65 degrees.
+- Steering hard the other way mid-drift swings the car over faster than its steering settings alone would; off-throttle transitions at low speed are gentler.
+- Low-power cars (AE86 and friends) keep the rear tyres spinning more easily in Drift mode.
+- Tested with a bot on Dearborn Depot: every RWD car except the F1 car drifts both laps, all zones, no spins or off-track.
+
 ### v4.4: Transitions and clearer tuning
 - **Transitions:** steering to the other side mid-drift swings the car through faster, more so the further sideways it is and the closer the rear wheels are to road speed (lifting = quickest). About 0.5 s from 32 degrees one way to 32 the other, off the gas.
 - **Off-throttle line:** when you lift mid-drift, the nose keeps following the curve while the rear grips up, even with countersteer still applied; front tyres also hold more of the sideways load.
