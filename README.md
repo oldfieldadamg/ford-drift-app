@@ -12,6 +12,7 @@ A drift and racing game that runs in your browser, built with WebGL2 in one HTML
 - **Car Workshop.** Import your own cars from 3D models (.glb, .gltf, .obj, .stl). Set their weight, drivetrain (FWD, RWD or AWD), tuning, engine sound and induction, then share them as files or share codes.
 - **Online cars.** Cars placed in this repo's [`cars`](cars/) folder appear in every player's garage by themselves, and update or disappear when the file does.
 - **Car packs.** Bundle cars (and tracks) into one .zip, for example "Off-Road Car Pack 1". Anyone can install it by dragging the file onto the game, and a newer version replaces the old one.
+- **Drag strip and real performance.** A two-lane drag strip with a Christmas tree, reaction times and a timing slip. Cars accelerate like their real-world tests in Drag, Time attack and Race.
 - **Tandem drift bot.** Switch on a lead car (your own car in a contrasting colour) that drifts the track for you to chase, for x1.5 points while you stay close. If you fall far behind it waits at the start line.
 - **Easy drifting.** Cars run at a relaxed pace by default, and Drift mode starts on a Drift setup (drift tyres, low grip, low counter-steer assist). You can pick the tune for each mode on the Drive tab.
 - **Tuning and looks.** Power in hp, top speed in mph, grip, suspension and more, with saved presets per car. There are also paint, racing stripes, wheels and tyre compounds.
@@ -36,9 +37,20 @@ Put car files in the [`cars`](cars/) folder: on GitHub, open the folder and use 
 | `Ford_Racing_Drift_App_vX.Y.html` | Each released version, kept for reference. |
 | `cars/` | Online cars: `.drcar.json` car files and pack `.zip` files that load into every player's garage. |
 | `manifest.webmanifest`, `icon-*.png` | Lets phones install the game to the Home Screen and run it full screen. |
+| `tools/perf-regression.js`, `PERFORMANCE.md` | Checks the cars' in-game 0-60, 0-100, quarter mile and top speed against published figures. |
 | `cars/index.json` | Optional car list, only used when the game is hosted somewhere other than GitHub Pages. |
 
 ## Changelog
+
+### v4.0: Drag strip and real car performance
+- **Real acceleration:** every car now has a gearbox, launch traction, aero drag and a power curve, fitted to its published test figures (0-60 mph, quarter mile, top speed; 0-100 mph where published). Before, every car reached 60 mph in under a second. The Mustang Dark Horse SC now runs 0-60 in 2.9 s and the quarter mile in 10.8 s @ 132 mph, like MotorTrend's test (10.8 s @ 131.8 mph).
+- **Where it applies:** Drag strip, Time attack and Race (AI cars too). Drift mode keeps its arcade feel. Settings → Acceleration switches it on everywhere or off (the Drag strip is always real).
+- **Templates for cars without data:** economy, sports car, supercar, hypercar / F1 and truck / SUV. The game picks one from the car's power-to-weight (or you choose it on the Drive tab) and scales it to the car's own power and weight.
+- **Drag strip mode:** pick Drag strip under Mode. 1/8 or 1/4 mile, a Sportsman or Pro tree, reaction time (hold BRAKE + GAS, let go of the brake on the green; go early and it's a red light), an opponent in the other lane (your own car or any car in your garage) and a timing slip: RT, 60 ft, 330 ft, 1/8 mile, 1000 ft, ET and trap speed, 0-60 and 0-100, next to the car's real figures. Best ETs are saved per car.
+- **Drag setup:** sticky tyres, very little slip and calm, self-centring steering.
+- **Manual gears (drag):** shift with E / X (gamepad Y / B, or the SHIFT buttons on a phone). The rev bar turns red at the shift point, and each shift is graded.
+- **Performance data on the Drive tab:** published figures next to what the car does in the game. Car files can carry their own figures in a `perf` block (see [cars/README.md](cars/README.md)).
+- **Regression check:** `node tools/perf-regression.js` compares every car's published figures with the game's model (see [PERFORMANCE.md](PERFORMANCE.md)).
 
 ### v4.0: Drift tyre model
 - **Static and sliding grip:** in Drift mode the rear tyres hold more than they slide. Ask too much of them (steering, throttle or handbrake) and the rear lets go at once; when the rear wheels slow back to road speed the tyres grip up and snap the car into line.

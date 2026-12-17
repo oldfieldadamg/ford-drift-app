@@ -301,6 +301,7 @@ input[type=color]{width:46px;height:34px;border:1px solid var(--line);border-rad
     &bull; Points = speed &times; slip angle. Keep the drift going to climb the multiplier (up to x10). A pause of about 1 second between drifts banks your chain.<br>
     &bull; The front wheels counter-steer automatically on screen while you slide; your keys still drive the physics.<br>
     &bull; Touching the grass kicks your chain away &mdash; the Dark Horse SC hates it.<br>
+    &bull; <b>Drag strip (v4.0):</b> pick Drag strip under Mode. Hold BRAKE + GAS while the ambers count down and let go of the brake on the green (early = red light). With Manual gears, shift up with E and down with X when the rev bar turns red. Cars accelerate like their real-world tests in Drag, Time attack and Race (Settings &rarr; Acceleration).<br>
     &bull; <b>Tyre grip (v4.0):</b> a tyre holds more than it slides. Ask too much and the rear lets go at once; lift so the rear wheels slow to road speed and it grips up and snaps the car straight. Throttle keeps the rear wheels spinning and holds the slide. Hold the handbrake too long and you will spin.<br>
     &bull; Tick <b>Practice (no timer)</b> on the Drive tab to drift without the clock.<br>
     &bull; Spend credits in the Garage, then fine-tune grip, steering, stability and more in the Tuning Bay.</p></div>
@@ -1768,10 +1769,11 @@ function step(dt){
  if(boosting)c.boost=Math.max(0,c.boost-32*dt);else c.boost=Math.min(100,c.boost+P.boostRegen*dt);
  const pw=P.power*(boosting?P.boostMul:1);let mx=P.maxSpeed*(boosting?1.15:1);
  if(off)mx*=lerp(0.5,0.95,ofr);else if(dirt)mx*=lerp(0.82,1,ofr);
- if(inp.throttle>0&&!air)vf+=pw*inp.throttle*dt*clamp(1-vf/mx,0,1)*(P.drive==='awd'&&(off||dirt)?1.15:1)*(P.drive==='fwd'&&(off||dirt)?0.92:1);
+ if(c.v4p&&!air&&vf>-5)vf=v4pDrive(c,inp,vf,dt,boosting,off,dirt,ofr);
+ else if(inp.throttle>0&&!air)vf+=pw*inp.throttle*dt*clamp(1-vf/mx,0,1)*(P.drive==='awd'&&(off||dirt)?1.15:1)*(P.drive==='fwd'&&(off||dirt)?0.92:1);
  c.braking=inp.brake>0;
  if(inp.brake>0&&!air){if(vf>5)vf=Math.max(0,vf-P.brake*inp.brake*dt);else vf=Math.max(-mx*0.35,vf-P.power*0.6*inp.brake*dt);}
- if(!air){vf-=vf*(P.drag+off*(1-ofr)*1.4)*dt;vf-=Math.sign(vf)*Math.min(Math.abs(vf),30*dt);}else vf-=vf*P.drag*0.3*dt;
+ if(!air){const ck=c.v4p&&vf>-5?1-inp.throttle:1;vf-=vf*(P.drag*ck+off*(1-ofr)*1.4)*dt;vf-=Math.sign(vf)*Math.min(Math.abs(vf),30*ck*dt);}else vf-=vf*P.drag*0.3*dt;
  const sp=Math.hypot(c.vx,c.vy),sf=clamp(sp/P.maxSpeed,0,1);
  let g=P.grip*(off?lerp(0.45,0.9,ofr):(dirt?lerp(0.62,0.92,ofr):1));
  g*=v27DriveGrip(P,inp,sf,vf);
@@ -3566,6 +3568,7 @@ function updateAudio(c,inp,dt){
  const ca=Math.cos(c.a),sa=Math.sin(c.a),vf=c.vx*ca+c.vy*sa,sf=clamp(Math.abs(vf)/P.maxSpeed,0,1.2);
  let tgt;
  if(c.gear===0)tgt=idle+(red*0.6-idle)*clamp(Math.abs(vf)/(P.maxSpeed*0.3),0,1);
+ else if(c.v4p&&c.v4px!=null)tgt=Math.max(idle*1.1,red*Math.min(c.v4px,1.01)); // real gearbox: revs follow the gear
  else{const g=c.gear,w=clamp(sf*5-(g-1),0,1),lo=g===1?idle*1.1:red*0.56;tgt=lo+(red*0.97-lo)*w;}
  if(thr>0.1&&c.sp>30&&(c.slip>12||inp.hand))tgt=Math.max(tgt,tgt+(red*0.94-tgt)*clamp((c.slip-8)/35,0.25,1)*thr); // wheelspin while drifting
  if(c.sp<25){tgt=thr>0.05?idle+(red-idle)*thr:idle;}                                                                // free rev / idle
@@ -4665,8 +4668,9 @@ function v27BotStep(c,T,b,dt,cars){
  if(Math.abs(off)>hw+10)tg*=0.55;tg=Math.min(tg,cap);if(c.rt<b.react)tg=0;
  if(b.fin!=null&&c.fin==null)tg=Math.min(tg,P.maxSpeed*0.75);
  b.brk=vf>tg+8;
- if(vf<tg)vf+=P.power*b.pw*dt*clamp(1-vf/P.maxSpeed,0,1);else vf-=Math.min(vf-tg,P.brake*0.85*dt);
- vf-=vf*P.drag*dt;vf-=Math.sign(vf)*Math.min(Math.abs(vf),30*dt);if(Math.abs(off)>hw+14)vf-=vf*1.2*dt;vl*=Math.exp(-7*dt);
+ const bk=c.v4p&&vf<tg?0:1;
+ if(vf<tg){if(c.v4p)vf=v4pBotAcc(c,b,vf,dt);else vf+=P.power*b.pw*dt*clamp(1-vf/P.maxSpeed,0,1);}else vf-=Math.min(vf-tg,P.brake*0.85*dt);
+ vf-=vf*P.drag*dt*bk;vf-=Math.sign(vf)*Math.min(Math.abs(vf),30*dt*bk);if(Math.abs(off)>hw+14)vf-=vf*1.2*dt;vl*=Math.exp(-7*dt);
  const ca2=Math.cos(b.a),sa2=Math.sin(b.a);b.vx=vf*ca2-vl*sa2;b.vy=vf*sa2+vl*ca2;b.x+=b.vx*dt;b.y+=b.vy*dt;b.spin+=vf*dt/WR;
  // recover if stuck or far off the road
  if((vf<25||Math.abs(off)>hw+140)&&c.rt>3)b.stuck+=dt;else b.stuck=Math.max(0,b.stuck-dt*2);
@@ -5731,7 +5735,7 @@ function v33Engine(c,dt){
  if(typeof SND!=='undefined'&&SND.cur&&isFinite(SND.rpm)&&SND.rpm>0)return {rpm:SND.rpm,red:SND.cur.red,idle:SND.cur.idle};
  const idle=850,red=7200,ca=Math.cos(c.a),sa=Math.sin(c.a),vf=c.vx*ca+c.vy*sa,sf=clamp(Math.abs(vf)/P.maxSpeed,0,1.2);
  let thr=0;try{thr=readInput().throttle||0;}catch(e){}
- let t;if(c.gear===0)t=idle+(red*0.6-idle)*clamp(Math.abs(vf)/(P.maxSpeed*0.3),0,1);else{const g=c.gear||1,w=clamp(sf*5-(g-1),0,1),lo=g===1?idle*1.1:red*0.56;t=lo+(red*0.97-lo)*w;}
+ let t;if(c.gear===0)t=idle+(red*0.6-idle)*clamp(Math.abs(vf)/(P.maxSpeed*0.3),0,1);else if(c.v4p&&c.v4px!=null)t=Math.max(idle*1.1,red*Math.min(c.v4px,1.01));else{const g=c.gear||1,w=clamp(sf*5-(g-1),0,1),lo=g===1?idle*1.1:red*0.56;t=lo+(red*0.97-lo)*w;}
  if(thr>0.1&&c.sp>30&&c.slip>12)t=Math.max(t,t+(red*0.94-t)*clamp((c.slip-8)/35,0.25,1)*thr);
  if(c.sp<25)t=thr>0.05?idle+(red-idle)*thr:idle;
  V32.rpm+=clamp(t-V32.rpm,-red*0.75*dt,(2500+9500*thr)*dt);V32.rpm=clamp(V32.rpm,idle*0.7,red*1.01);
@@ -6765,6 +6769,375 @@ function v40UI(){
  const r=d.querySelector('input'),sv=d.querySelector('.sv');r.value=v40W();sv.textContent='x'+v40W().toFixed(2);
  r.oninput=()=>{o.wfeel=+r.value;sv.textContent='x'+(+r.value).toFixed(2);persist();refreshParams();};
 };}
+
+/* ===================================================================
+   v4.0 REAL PERFORMANCE + DRAG STRIP
+   - every car has a gearbox, launch traction, aero drag and a power
+     curve, fitted to its published 0-60 / 0-100 / quarter mile / top
+     speed (see tools/perf-regression.js); cars without data use a
+     class template (economy, sports, super, hyper/F1, truck/SUV)
+   - real acceleration is used in Drag, Time attack and Race (Settings:
+     Acceleration); Drift keeps its arcade feel
+   - Drag strip mode: 1/8 or 1/4 mile, a Christmas tree with reaction
+     time, launch on brake + gas, manual gears, an opponent lane
+   =================================================================== */
+/* V4P-MODEL-BEGIN ---------- v4.0 real performance model (no DOM: also run by tools/perf-regression.js) ---------- */
+// Speeds in the game are world units/s and read as mph with x0.22, so 1 unit/s = 0.0983 m/s.
+const V4PU=0.22*0.44704,V4P_MPH=0.44704,V4P_FT=0.3048;
+// Published test figures. t60/t100: seconds, magazine style (1 ft rollout). q: quarter mile ET (s) @ trap (mph).
+// vmax: top speed (mph), lim:true = limiter / governor. pts: extra [mph, s] points used for fitting (F1).
+const V4P_SPEC={
+ mustang:{n:'Ford Mustang Dark Horse SC (2026)',hp:795,kg:1934,drive:'rwd',front:53,gears:7,v1:50,shift:0.06,t60:2.9,t100:6.2,q:10.8,trap:131.8,vmax:180,lim:true,
+  src:'MotorTrend instrumented test (2026): 795 hp, 4,263 lb. Top speed is not published: 180 mph limiter assumed, like the GT500.'},
+ chevrolet_corvette_c8:{n:'Chevrolet Corvette C8 Stingray Z51 (2020)',hp:495,kg:1655,drive:'rwd',front:40,gears:8,v1:44,shift:0.06,t60:2.8,q:11.2,trap:122,vmax:194,
+  src:'Car and Driver test: 0-60 2.8 s, 1/4 mile 11.2 s @ 122 mph. 495 hp, 3,649 lb, 194 mph (Chevrolet).'},
+ ford_gt_2017:{n:'Ford GT (2017)',hp:647,kg:1474,drive:'rwd',front:42,gears:7,v1:52,shift:0.06,t60:3.0,q:10.8,trap:134,vmax:216,
+  src:'Car and Driver test: 0-60 3.0 s, 1/4 mile 10.8 s @ 134 mph. 647 hp, 3,250 lb, 216 mph (Ford).'},
+ f150_raptor_r:{n:'Ford F-150 Raptor R (2024)',hp:700,kg:2757,drive:'awd',front:56,gears:10,v1:30,shift:0.14,t60:3.6,q:12.0,trap:112,vmax:114,lim:true,cda:1.3,
+  src:'Car and Driver test: 0-60 3.6 s, 1/4 mile 12.0 s @ 112 mph, 114 mph limiter. 700 hp, 6,077 lb.'},
+ toyota_ae86_trueno:{n:'Toyota AE86 Sprinter Trueno GT-Apex',hp:118,kg:970,drive:'rwd',front:53,gears:5,v1:36,shift:0.35,t60:8.2,q:16.0,vmax:124,
+  src:'120 PS, 970 kg, 0-100 km/h 8.5 s (about 8.2 s to 60 mph), 1/4 mile 16.0 s, 124 mph (fastestlaps.com).'},
+ redbull_rb22_2026:{n:'Red Bull RB22 (2026 F1)',hp:1000,kg:768,drive:'rwd',front:45,gears:8,v1:62,shift:0.03,df:4.5,t60:2.5,pts:[[124.3,4.9]],vmax:215,
+  src:'2026 F1 rules: about 1,000 hp (ICE + electric), 768 kg with driver. Times are typical F1 figures (0-100 km/h about 2.6 s, 0-200 km/h about 4.9 s), estimated.'}
+};
+// Performance templates for cars with no published data. Figures are typical for the class (estimates).
+const V4P_TPL={
+ economy:{n:'Economy car',hp:150,kg:1300,drive:'fwd',front:61,gears:6,v1:33,shift:0.2,t60:7.8,q:15.9,vmax:125,lim:true,cda:0.65,d:'About 150 hp: 0-60 in 7.8 s, 1/4 mile in 15.9 s'},
+ sports:{n:'Sports car',hp:450,kg:1600,drive:'rwd',front:52,gears:8,v1:45,shift:0.1,t60:4.0,q:12.3,vmax:165,d:'About 450 hp: 0-60 in 4.0 s, 1/4 mile in 12.3 s'},
+ super:{n:'Supercar',hp:650,kg:1500,drive:'rwd',front:42,gears:7,v1:52,shift:0.06,t60:2.9,q:10.7,vmax:205,d:'About 650 hp: 0-60 in 2.9 s, 1/4 mile in 10.7 s'},
+ hyper:{n:'Hypercar / F1',hp:1000,kg:1450,drive:'awd',front:45,gears:8,v1:60,shift:0.04,df:1.2,t60:2.3,q:9.5,vmax:240,d:'About 1,000 hp: 0-60 in 2.3 s, 1/4 mile in 9.5 s'},
+ truck:{n:'Truck / SUV',hp:420,kg:2500,drive:'awd',front:56,gears:10,v1:33,shift:0.15,t60:5.5,q:14.0,vmax:112,lim:true,cda:1.3,d:'About 420 hp: 0-60 in 5.5 s, 1/4 mile in 14.0 s'}
+};
+const V4P_RHO=1.2,V4P_G=9.81,V4P_CRR=0.013,V4P_INERT=1.06,V4P_XL=0.55; // launch revs (share of redline) while the clutch slips
+function v4pShape(x,turbo){const xp=turbo?0.8:0.88;if(x<=xp){const u=1-x/xp;return 1-u*u;}const u=(x-xp)/(1-xp);return 1-0.12*u*u;} // power vs revs (share of peak)
+function v4pWd(M,e){const d=(e&&e.drive)||M.drive;return d==='awd'?1:(d==='fwd'?M.front/100-0.08:1-M.front/100+0.1);} // share of weight on the driven wheels at launch
+// One model = a spec plus fitted kp (power reaching the road), mu (launch traction) and CdA (aero drag)
+function v4pBuild(sp,kp,mu,cda){
+ const N=sp.gears||6,vt=sp.vmax*V4P_MPH*(sp.lim?1.1:1.04),v1=Math.min(sp.v1*V4P_MPH,vt*0.6),vr=[];
+ for(let g=0;g<N;g++)vr.push(N>1?v1*Math.pow(vt/v1,g/(N-1)):vt);
+ return {sp,hp:sp.hp,kg:sp.kg,drive:sp.drive,front:sp.front,N,vr,shift:sp.shift||0.1,tc:sp.tc||((sp.shift||0.1)>=0.12?1.9:1),df:sp.df||0,turbo:!!sp.turbo,lim:sp.lim?sp.vmax*V4P_MPH:0,kp,mu,cda};
+}
+function v4pState(){return {v:0,g:0,sh:0,x:V4P_XL*0.6,spin:false,lim:false,s:0};}
+// Net acceleration (m/s^2) for throttle thr. e = live scales: p power, m mass, vk gearing/top speed, mu traction, manual, cut (no drive)
+function v4pTick(M,S,thr,dt,e){
+ e=e||{};const pK=e.p||1,mK=e.m||1,vk=e.vk||1,m=M.kg*mK,N=M.N,v=Math.max(0,S.v);
+ if(!e.manual&&S.sh<=0){ // automatic: shift at the redline, drop a gear when the revs fall low
+  if(S.g<N-1&&v>=M.vr[S.g]*vk*0.985&&thr>0.5){S.g++;S.sh=M.shift;}
+  else if(S.g>0&&v<M.vr[S.g-1]*vk*0.55){S.g--;}}
+ const vr=M.vr[S.g]*vk,x=v/vr;S.x=Math.max(x,S.g===0?V4P_XL*Math.min(1,thr*1.5+0.2):0.25);
+ let F=0;S.lim=false;S.spin=false;
+ let shk=1;if(S.sh>0){S.sh-=dt;shk=M.tc>1?0.5:0;} // a torque-converter auto keeps pulling through its shifts; a manual or DCT cuts drive
+ if(thr>0&&!e.cut&&shk>0){
+  if(x>=1||(M.lim&&v>=M.lim*vk)){S.lim=true;S.x=Math.min(S.x,1.01);} // rev limiter / governor
+  else{const xe=Math.max(x,S.g===0?V4P_XL:0.2);F=thr*M.kp*M.hp*745.7*pK*v4pShape(xe,M.turbo)/(xe*vr); // wheel force through the gearbox (clutch slips at launch)
+   if(S.g===0&&M.tc>1&&x<V4P_XL)F*=1+(M.tc-1)*(1-x/V4P_XL); // torque converter multiplies torque while it slips
+   const Fmax=(M.mu*(e.mu||1)*V4P_G*m+M.df*0.5*V4P_RHO*v*v)*v4pWd(M,e);
+   F*=shk;if(F>Fmax){F=Fmax;S.spin=true;}}}
+ const R=(0.5*V4P_RHO*M.cda*v*v+V4P_CRR*m*V4P_G*(v>0.05?1:0))*(e.rk==null?1:e.rk);
+ return (F-R)/(m*V4P_INERT);
+}
+// Standing-start run with perfect shifts: times are taken after 1 ft of rollout, like the magazines do
+function v4pRun(M,tmax,e){
+ const S=v4pState(),dt=1/120,o={t60:null,t100:null,q:null,trap:null,e8:null,t60ft:null,vmax:0,at:{}};let t=0,t0=null;
+ tmax=tmax||40;
+ while(t<tmax){const a=v4pTick(M,S,1,dt,e);S.v=Math.max(0,S.v+a*dt);S.s+=S.v*dt;t+=dt;
+  if(t0==null&&S.s>=V4P_FT)t0=t;const tt=t0==null?0:t-t0,mph=S.v/V4P_MPH;
+  if(o.t60==null&&mph>=60)o.t60=tt;if(o.t100==null&&mph>=100)o.t100=tt;
+  if(M._pts)for(const p of M._pts)if(o.at[p[0]]==null&&mph>=p[0])o.at[p[0]]=tt;
+  if(o.t60ft==null&&S.s>=60*V4P_FT)o.t60ft=tt;if(o.e8==null&&S.s>=660*V4P_FT)o.e8=tt;
+  if(o.q==null&&S.s>=1320*V4P_FT){o.q=tt;o.trap=mph;if(!e||!e.full)break;}
+  o.vmax=Math.max(o.vmax,mph);
+  if(e&&e.full&&t>tmax-0.01)break;}
+ return o;
+}
+// Fit kp and mu so the run matches the published 0-60 and quarter mile (or 0-100); CdA from the top speed
+function v4pFit(sp){
+ const mph=sp.vmax*V4P_MPH,cda0=sp.cda||({truck:1.3}[sp.cls]||0.75);let kp=0.85,mu=1.1,cda=cda0;
+ const tgtB=sp.q?['q',sp.q]:(sp.t100?['t100',sp.t100]:(sp.pts&&sp.pts.length?['at',sp.pts[sp.pts.length-1]]:null));
+ const val=(o,k)=>k[0]==='at'?o.at[k[1][0]]:o[k[0]],tv=k=>k[0]==='at'?k[1][1]:k[1];
+ const bis=(lo,hi,f,tgt)=>{for(let i=0;i<22;i++){const mid=(lo+hi)/2,r=f(mid);if(r==null||r>tgt)lo=mid;else hi=mid;}return (lo+hi)/2;}; // bigger value = quicker
+ const run=(k,m,c)=>{const M=v4pBuild(sp,k,m,c);M._pts=sp.pts;return v4pRun(M,40);};
+ for(let it=0;it<10;it++){
+  if(!sp.lim){const M=v4pBuild(sp,kp,mu,cda),x=mph/M.vr[M.N-1],P=kp*sp.hp*745.7*v4pShape(x,sp.turbo),Fr=V4P_CRR*sp.kg*V4P_G;
+   cda=clamp((P/mph-Fr-(sp.df?0:0))/(0.5*V4P_RHO*mph*mph),0.25,3);}
+  if(sp.t60)mu=bis(0.3,3,m=>run(kp,m,cda).t60,sp.t60);
+  if(tgtB)kp=bis(0.3,1.0,k=>val(run(k,mu,cda),tgtB),tv(tgtB));
+ }
+ const M=v4pBuild(sp,kp,mu,cda);M._pts=sp.pts;return M;
+}
+/* V4P-MODEL-END */
+const V4P={cache:{},dragOn:false,keys:{}};
+function v4pPkgPerf(car){const p=car&&car.pkg&&car.pkg.perf;if(!p||typeof p!=='object'||!(+p.hp>0)||!(+p.kg>0))return null;
+ const n=k=>isFinite(+p[k])&&+p[k]>0?+p[k]:undefined,b=Object.assign({},CAR.base,car.base||{});
+ const sp={n:car.name,hp:+p.hp,kg:+p.kg,drive:v27DriveOfDefault(car),front:n('front')||b.front||53,gears:clamp(Math.round(n('gears')||6),1,10),v1:n('v1')||45,shift:n('shift')||0.12,
+  t60:n('t60'),t100:n('t100'),q:n('q'),trap:n('trap'),vmax:n('vmax')||b.maxSpeed*0.22,lim:!!p.lim,df:n('df')||0,cda:n('cda')||(car.kind==='truck'||car.kind==='suv'?1.3:undefined),src:String(p.src||'From the car file').slice(0,300)};
+ if(!sp.t60&&!sp.q&&!sp.t100)return null;return sp;}
+function v4pAutoCls(car){const b=Object.assign({},CAR.base,car.base||{});if(car.kind==='truck'||(car.kind==='suv'&&b.mass>=1800))return 'truck';if(car.kind==='open')return 'hyper';
+ const hpt=b.power*1.25/(b.mass/1000);return hpt<110?'economy':hpt<300?'sports':hpt<480?'super':'hyper';}
+function v4pClsOf(car){const o=(save.perfCls||{})[car.id];return V4P_TPL[o]?o:v4pAutoCls(car);}
+function v4pInfo(car){ // where a car's performance comes from: published data, its car file, or a class template
+ car=car||curCar();const pk=v4pPkgPerf(car);if(pk)return {sp:pk,real:true,src:pk.src};
+ const r=V4P_SPEC[car.id];if(r)return {sp:r,real:true,src:r.src};
+ const b=Object.assign({},CAR.base,car.base||{}),cls=v4pClsOf(car),t=V4P_TPL[cls];
+ return {sp:Object.assign({},t,{n:car.name,hp:Math.round(b.power*1.25),kg:b.mass,drive:v27DriveOfDefault(car),front:b.front,vmax:Math.round(b.maxSpeed*0.22),lim:true,cls}),real:false,cls,tpl:t,
+  src:'No published data: '+t.n+' template ('+t.d+'), scaled to this car\'s '+Math.round(b.power*1.25)+' hp and '+Math.round(b.mass)+' kg.'};}
+function v4pModelOf(car){
+ const I=v4pInfo(car),sp=I.sp,key=car.id+'|'+(I.real?'r':I.cls)+'|'+sp.hp+'|'+sp.kg+'|'+sp.vmax+'|'+sp.drive+'|'+(sp.t60||0)+'|'+(sp.q||0);
+ if(V4P.cache[key])return V4P.cache[key];let M;
+ if(I.real)M=v4pFit(sp);else{const tk='tpl|'+I.cls,T=V4P.cache[tk]||(V4P.cache[tk]=v4pFit(I.tpl));M=v4pBuild(sp,T.kp,T.mu,T.cda);M.df=T.df;}
+ M.info=I;return V4P.cache[key]=M;}
+function v4pEnv(car,c){ // live scales from your tuning, upgrades and tyres (the fit is for the car as tested)
+ const raw=Object.assign({},CAR.base,car.base||{},tuneOf(car.id)||{}),st=Object.assign({},CAR.base,car.base||{}),u=save.up||{},L=k=>u[k]||0;
+ const ty=TYRES[lookOf(car).tyre]||TYRES.sport,ty0=TYRES[(car.look&&car.look.tyre)||'sport']||TYRES.sport,drag=!!(c&&c.gm==='drag');
+ return {p:clamp((+raw.power||1)/(+st.power||1),0.1,5)*(1+0.08*L('engine')),m:clamp((+raw.mass||1)/(+st.mass||1),0.3,3),
+  vk:clamp((+raw.maxSpeed||1)/(+st.maxSpeed||1),0.3,3)*(1+0.04*L('engine'))*(ty.vs||1),mu:(drag?1:ty.g/ty0.g)*(1+0.06*L('tires')),drive:v27DriveOf(car)};}
+function v4pReal(c){if(!c)return false;if(c.gm==='drag')return true;const o=save.opts.acc||'auto';if(o==='all')return true;if(o==='arcade')return false;return c.gm==='ta'||c.gm==='race';}
+const V4P_ACC={auto:'Real in Drag, Time attack and Race',all:'Real in every mode',arcade:'Arcade (except Drag strip)'};
+// player: called from step() every tick while on the ground and rolling forwards
+function v4pDrive(c,inp,vf,dt,boosting,off,dirt,ofr){
+ const M=c.v4pM,S=c.v4pS;if(!M||!S)return vf;
+ const e=Object.assign({},c.v4pE);S.v=Math.max(0,vf*V4PU);
+ if(boosting)e.p*=P.boostMul||1.6;
+ e.mu*=off?lerp(0.45,0.9,ofr):(dirt?lerp(0.62,0.92,ofr):1);
+ e.rk=inp.throttle;e.manual=!!(c.dg&&c.dg.manual);e.cut=!!(c.dg&&c.dg.fin!=null);
+ const a=v4pTick(M,S,inp.throttle,dt,e);c.v4px=S.x;c.v4pspin=S.spin;c.v4plim=S.lim;
+ return vf+a/V4PU*dt;
+}
+// AI cars in a race use their own model too
+function v4pBotAcc(c,b,vf,dt){
+ if(!b.v4pM){b.v4pM=v4pModelOf(b.car);b.v4pS=v4pState();b.v4pE=v4pEnv(b.car,c);}
+ const S=b.v4pS,e=Object.assign({},b.v4pE);S.v=Math.max(0,vf*V4PU);e.p*=b.pw||1;
+ return vf+v4pTick(b.v4pM,S,1,dt,e)/V4PU*dt;
+}
+
+/* ---------- the drag strip ---------- */
+const V4P_LANE=24,V4P_DIST={eighth:{n:'1/8 mile',ft:660},quarter:{n:'1/4 mile',ft:1320}};
+{const ctrl=[];for(let x=300;x<=8100;x+=60)ctrl.push([x,800]);
+ TRACK_DEFS.drag={name:'Drag Strip',desc:'A dead-straight, two-lane strip: 1/4 mile plus a long shutdown area. Pick Drag strip under Mode to race it with the tree, timing slips and an opponent.',stars:1,width:150,theme:'ddc',ctrl,ww:8400,wh:1600,open:true,surf:'asphalt',dragStrip:true};}
+const V4P_SX=700; // start line (world x); runs go towards +x
+function v4pDG(){const gm=v27GM();if(!V4P_DIST[gm.dDist])gm.dDist='quarter';if(gm.dGear!=='manual')gm.dGear='auto';if(gm.dTree!=='pro')gm.dTree='sport';if(gm.dOpp==null)gm.dOpp='same';return gm;}
+function v4pDragStart(c){
+ const gm=v4pDG(),T=TRACK_DEFS[c.track],car=c.car||curCar(),half=(car.len||52)/2;
+ c.cd=0;c.cdN=0;c.ghost=null;c.unl=true;
+ c.x=V4P_SX-half-1;c.y=800-V4P_LANE;c.a=0;c.vx=c.vy=0;c.av=0;cam.yaw=0;c.z=null;
+ const rnd=Math.random;
+ c.dg={ft:V4P_DIST[gm.dDist].ft,dn:V4P_DIST[gm.dDist].n,manual:gm.dGear==='manual',pro:gm.dTree==='pro',clk:0,stageT:1.3,amb:0,green:null,left:null,rt:null,roll:null,fin:null,
+  sp:{},mph:{},t60:null,t100:null,top:0,half,x0:c.x,y0:c.y,shifts:[],msg:null,end:null,limT:0};
+ const d=c.dg;d.amb=d.stageT+0.5+rnd()*0.9;d.green=d.amb+(d.pro?0.4:1.5);
+ // opponent in the other lane
+ const oc=gm.dOpp==='none'?null:(gm.dOpp==='same'?car:CARS[gm.dOpp]);
+ if(oc){const oh=(oc.len||52)/2,M=v4pModelOf(oc);
+  d.opp={car:oc,M,E:v4pEnv(oc,c),S:v4pState(),x:V4P_SX-oh-1,y:800+V4P_LANE,a:0,half:oh,spin:0,rt:0.03+rnd()*0.17,roll:null,fin:null,s:0,col:hex3(oc===car?(colorOf(car).toLowerCase()==='#f4f4f4'?'#1d8fe0':'#f4f4f4'):colorOf(oc)),name:oc===car?'Twin':(oc.name||'Opponent')};}
+ v26Sub('Hold BRAKE + GAS to stage, let go of the brake on the green','#ffd36b',3.5);
+ v4pHUD(c);
+}
+function v4pFt(x,half){return (x+half-V4P_SX)*V4PU/V4P_FT;} // front bumper past the start line, in feet
+function v4pDragPre(c,inp){ // before step(): the tree, staging and the launch
+ const d=c.dg;if(!d)return;
+ if(d.left==null){
+  const go=inp.throttle>0.1&&!(inp.brake>0)&&d.clk>=d.stageT;
+  if(go){d.left=d.clk;d.rt=d.green!=null?d.clk-d.green:-1;if(d.rt<0){d.red=true;v26Sub('RED LIGHT','#ff4a4a',2.5);}}
+ }
+}
+function v4pDragPost(c,dt,s0){ // after step(): hold the car until it leaves, then time it
+ const d=c.dg;if(!d)return;
+ if(d.left==null){c.x=d.x0;c.y=d.y0;c.a=0;c.vx=c.vy=0;c.av=0;c.sp=0;c.slip=0;c.v4pS&&(c.v4pS.v=0,c.v4pS.g=0);return;}
+ const ft=v4pFt(c.x,d.half),mph=c.sp*0.22,t=d.clk;
+ if(d.roll==null&&ft>=1)d.roll=t;
+ if(d.roll!=null&&d.fin==null){const et=t-d.roll;
+  for(const m of [60,330,660,1000,1320])if(d.sp[m]==null&&ft>=m&&m<=d.ft){d.sp[m]=et;d.mph[m]=mph;}
+  if(d.t60==null&&mph>=60)d.t60=et;if(d.t100==null&&mph>=100)d.t100=et;
+  d.top=Math.max(d.top,mph);
+  if(ft>=d.ft){d.fin=t;d.et=et;d.trap=mph;v26Sub(d.et.toFixed(3)+' s @ '+mph.toFixed(1)+' mph','#ffd36b',3);}}
+ if(c.v4plim&&d.manual){d.limT+=dt;if(d.limT>0.25&&!d.limMsg){d.limMsg=true;v26Sub('SHIFT!','#ff6b4a',0.8);}}else{d.limT=0;d.limMsg=false;}
+}
+function v4pOppStep(c,dt){
+ const d=c.dg,o=d&&d.opp;if(!o)return;
+ if(d.green==null||d.clk<d.green+o.rt){o.S.v=0;return;}
+ const S=o.S,stop=o.fin!=null&&d.clk>o.fin+0.4;
+ if(stop)S.v=Math.max(0,S.v-9*dt);
+ else{const a=v4pTick(o.M,S,1,dt,Object.assign({},o.E,{rk:1}));S.v=Math.max(0,S.v+a*dt);}
+ o.x+=S.v/V4PU*dt;o.spin+=S.v/V4PU*dt/WR;
+ const ft=v4pFt(o.x,o.half);if(o.roll==null&&ft>=1)o.roll=d.clk;
+ if(o.fin==null&&ft>=d.ft){o.fin=d.clk;o.et=d.clk-o.roll;o.trap=S.v/V4P_MPH;}
+}
+function v4pDragDone(c){ // results once both cars are home (or the player gives up)
+ const d=c.dg;if(!d||d.done)return;const o=d.opp;
+ const pDone=d.fin!=null,oDone=!o||o.fin!=null;
+ if(pDone&&oDone&&d.end==null)d.end=d.clk+1.6;
+ if(pDone&&!oDone&&d.clk>d.fin+8&&d.end==null)d.end=d.clk;
+ if(d.end!=null&&d.clk>=d.end){d.done=true;finishSession(true);}
+}
+// manual gears: E / X, gamepad Y / B, or the touch buttons
+function v4pShift(dir){
+ const c=G;if(mode!=='play'||!c||!c.dg||!c.dg.manual||!c.v4pS||!c.v4pM)return;const S=c.v4pS,M=c.v4pM;
+ if(dir>0){if(S.g>=M.N-1)return;const x=S.x;S.g++;S.sh=Math.max(M.shift,0.08);
+  const q=c.dg.left==null?null:(x>=0.95?['PERFECT SHIFT','#7fe08a']:x>=0.85?['GOOD SHIFT','#cfe3ff']:['EARLY SHIFT','#ffc83d']);
+  if(q){c.dg.shifts.push(x);v26Sub(q[0],q[1],0.7);}}
+ else{if(S.g<=0)return;const v=Math.max(0,S.v);if(v/(M.vr[S.g-1]*(c.v4pE.vk||1))>1.05){v26Sub('TOO FAST TO DOWNSHIFT','#ff8a6a',0.8);return;}S.g--;S.sh=Math.max(M.shift,0.08);}
+}
+addEventListener('keydown',e=>{if(e.repeat||mode!=='play')return;if(e.code==='KeyE')v4pShift(1);else if(e.code==='KeyX')v4pShift(-1);});
+function v4pPad(){const gp=navigator.getGamepads&&navigator.getGamepads()[0];if(!gp)return;
+ const u=!!(gp.buttons[3]&&gp.buttons[3].pressed),dn=!!(gp.buttons[1]&&gp.buttons[1].pressed);
+ if(u&&!V4P.keys.u)v4pShift(1);if(dn&&!V4P.keys.d)v4pShift(-1);V4P.keys.u=u;V4P.keys.d=dn;}
+
+/* ---------- hooks ---------- */
+// drag setup: very grippy, stable and calm steering ("drag radials and a straight wheel")
+{const _e=effParams;effParams=function(car){const b=_e.apply(this,arguments);
+ if(V4P.dragOn){b.grip=Math.max(b.grip*2.2,9);b.oversteer*=0.15;b.stability=Math.max(b.stability*2,4);b.steerRate*=0.6;b.hbGrip=Math.max(b.hbGrip,1.5);}
+ return b;};}
+{const _s=startSession;startSession=function(){
+ const gm=v27GM();
+ if(gm.mode==='drag'){if(save.track!=='drag'){save.dragPrev=save.track;save.track='drag';}}
+ else if(save.track==='drag'&&!save.custom.drag){gm.mode='drag';}
+ V4P.dragOn=gm.mode==='drag';
+ const r=_s.apply(this,arguments);
+ try{const c=G;if(c){c.v4p=v4pReal(c);c.v4px=null;
+  if(c.v4p){c.v4pM=v4pModelOf(c.car||curCar());c.v4pS=v4pState();c.v4pE=v4pEnv(c.car||curCar(),c);}
+  if(c.gm==='drag')v4pDragStart(c);else{const h=$('#v4pd');if(h)h.style.display='none';}
+  const tr=$('#hTR');if(tr)tr.style.display=c.gm==='drag'?'none':'';
+  v4pTouch();}}catch(e){console.error(e);}
+ return r;};}
+{const _t=toMenu;toMenu=function(){const r=_t.apply(this,arguments);if(V4P.dragOn){V4P.dragOn=false;refreshParams();}const h=$('#v4pd');if(h)h.style.display='none';v4pTouch();return r;};}
+{const _st=step;step=function(dt){
+ const c=G;if(mode!=='play'||!c||c.over){return _st.apply(this,arguments);}
+ const d=c.dg;let inp=null;
+ if(d){d.clk+=dt;inp=readInput();v4pPad();v4pDragPre(c,inp);}
+ const r=_st.apply(this,arguments);
+ if(G!==c)return r;
+ if(c.v4p&&c.v4pS){const ca=Math.cos(c.a),sa=Math.sin(c.a),vf=c.vx*ca+c.vy*sa;
+  if(vf<=-5){c.v4pS.g=0;c.v4px=null;}
+  else{if(!inp)inp=readInput();if(!(inp.throttle>0)||c.air){c.v4pS.v=Math.max(0,vf*V4PU);v4pTick(c.v4pM,c.v4pS,0,dt,Object.assign({},c.v4pE,{rk:0,manual:!!(d&&d.manual)}));c.v4px=c.v4pS.x;}
+   c.gear=c.v4pS.g+1;}}
+ if(d){v4pDragPost(c,dt);v4pOppStep(c,dt);v4pHUD(c);v4pDragDone(c);}
+ return r;};}
+// the race/time-attack code must leave drag runs alone
+{const _s=v27Step;v27Step=function(c){if(c&&c.gm==='drag')return;return _s.apply(this,arguments);};}
+{const _h=v27HUD;v27HUD=function(c){if(c&&c.gm==='drag'){v28HUD(c);const hm=$('#hMode'),d=c.dg;if(hm){v26Set($('#hModeL'),'DRAG '+(d?d.dn.toUpperCase():''));
+   const et=d&&d.roll!=null?(d.fin!=null?d.et:d.clk-d.roll):0;v26Set($('#hModeA'),et.toFixed(2)+' s');
+   v26Set($('#hModeB'),d?(d.fin!=null?'@ '+d.trap.toFixed(1)+' mph':Math.max(0,Math.round(d.ft-Math.max(0,v4pFt(c.x,d.half))))+' ft to go'):'');}
+   $('#hTime').textContent=d&&d.roll!=null?(d.fin!=null?d.et:d.clk-d.roll).toFixed(2):'0.00';return;}
+ return _h.apply(this,arguments);};}
+{const _d=v27DrawBots;v27DrawBots=function(c){_d.apply(this,arguments);const o=c&&c.dg&&c.dg.opp;if(!o)return;
+ const M=M4.mul(M4.trans(o.x,0,o.y),M4.rotY(-o.a));
+ gl.enable(gl.BLEND);gl.depthMask(false);drawCarBlob(o.car,M4.mul(M4.trans(o.x,0.4,o.y),M4.rotY(-o.a)));gl.depthMask(true);gl.disable(gl.BLEND);
+ drawCarModel(o.car,M,{steer:0,spin:o.spin,spinR:o.spin,hand:false,roll:0,pitch:o.S.sh>0?0.004:(o.S.v>1&&o.S.v<30?0.012:0),heave:0,brake:c.dg.green==null||c.dg.clk<c.dg.green+o.rt,boost:false},o.col);};}
+{const _f=v27Finish;v27Finish=function(c,done){if(c&&c.gm==='drag')return v4pResults(c,done);return _f.apply(this,arguments);};}
+
+/* ---------- results ---------- */
+function v4pResults(c,done){
+ const d=c.dg,o=d&&d.opp,car=c.car||curCar(),M=c.v4pM,I=M&&M.info,rows=[],f3=t=>t==null?'-':t.toFixed(3)+' s',f2=t=>t==null?'-':t.toFixed(2)+' s';
+ if(!d){$('#ovTitle').textContent='RUN OVER';$('#ovStats').innerHTML='';$('#overOv').classList.remove('hidden');return true;}
+ let title=d.fin==null?'NO TIME':'RUN COMPLETE',earned=0;
+ if(d.red)title='RED LIGHT';
+ if(o&&d.fin!=null){const me=d.red?1e9:d.fin,them=o.fin!=null?o.fin:1e9;title=d.red?'RED LIGHT: YOU LOSE':(me<them?'YOU WIN!':'YOU LOSE');}
+ rows.push(['Reaction time',d.rt==null?'-':(d.red?'<span style="color:#ff6b4a">'+d.rt.toFixed(3)+' s (red light)</span>':d.rt.toFixed(3)+' s')]);
+ rows.push(['60 ft',f3(d.sp[60])],['330 ft',f3(d.sp[330])],['1/8 mile',d.sp[660]!=null?f3(d.sp[660])+' @ '+d.mph[660].toFixed(1)+' mph':'-']);
+ if(d.ft>=1320)rows.push(['1000 ft',f3(d.sp[1000])],['1/4 mile','<b>'+(d.fin!=null?f3(d.et)+' @ '+d.trap.toFixed(1)+' mph':'-')+'</b>']);
+ rows.push(['0-60 mph',f2(d.t60)],['0-100 mph',f2(d.t100)]);
+ if(d.shifts.length)rows.push(['Shifts',d.shifts.length+' (avg at '+Math.round(d.shifts.reduce((a,b)=>a+b,0)/d.shifts.length*100)+'% of redline)']);
+ if(o)rows.push(['Opponent: '+esc(o.name),o.fin!=null?f3(o.et)+' @ '+o.trap.toFixed(1)+' mph (RT '+o.rt.toFixed(3)+')':'-']);
+ if(I){const sp=I.sp,r=[];if(sp.t60)r.push('0-60 '+sp.t60+' s');if(sp.t100)r.push('0-100 '+sp.t100+' s');if(sp.q)r.push('1/4 '+sp.q+' s'+(sp.trap?' @ '+sp.trap+' mph':''));
+  rows.push([I.real?'Real-world figures':'Class estimate ('+I.tpl.n+')',r.join(' · ')||'-']);}
+ if(d.fin!=null&&!d.red){if(!save.drag||typeof save.drag!=='object')save.drag={};const k=car.id+'|'+d.ft,prev=save.drag[k];
+  if(!prev||d.et<prev){save.drag[k]=Math.round(d.et*1000)/1000;if(prev)title=title==='YOU LOSE'?'YOU LOSE (NEW BEST ET)':'NEW BEST ET!';}
+  rows.push(['Best ET ('+d.dn+')',f3(save.drag[k])]);
+  earned=Math.round((d.ft/1320)*150+(o&&o.fin!=null&&d.fin<o.fin?250:0));}
+ save.credits+=earned;persist();rows.push(['Credits earned','+'+earned.toLocaleString()]);
+ $('#ovTitle').textContent=title;
+ $('#ovStats').innerHTML=rows.map(r=>'<div class="stat"><span>'+r[0]+'</span><b>'+r[1]+'</b></div>').join('');
+ $('#live').classList.add('hidden');$('#overOv').classList.remove('hidden');
+ if(done)toast(title.replace('!',''),'#ffc83d',true);
+ return true;
+}
+
+/* ---------- HUD: the tree, rev bar, gear and shift light ---------- */
+function v4pHUD(c){
+ let el=$('#v4pd');const d=c&&c.dg;
+ if(!el){const hud=$('#hud');if(!hud)return;el=document.createElement('div');el.id='v4pd';
+  el.innerHTML='<div id="v4ptree"><div class="v4pr"><i data-l="pre"></i><i data-l="pre"></i></div><div class="v4pr"><i data-l="st"></i><i data-l="st"></i></div>'+
+   '<div class="v4pr"><i data-l="a1"></i><i data-l="a1"></i></div><div class="v4pr"><i data-l="a2"></i><i data-l="a2"></i></div><div class="v4pr"><i data-l="a3"></i><i data-l="a3"></i></div>'+
+   '<div class="v4pr"><i data-l="g" data-s="0"></i><i data-l="g" data-s="1"></i></div><div class="v4pr"><i data-l="r" data-s="0"></i><i data-l="r" data-s="1"></i></div></div>'+
+   '<div id="v4ptach"><div id="v4pbar"><b></b></div><span id="v4pgear">1</span><span id="v4phint"></span></div>';
+  hud.appendChild(el);}
+ if(!d){el.style.display='none';return;}el.style.display='';
+ const t=d.clk,o=d.opp,on=(l,s)=>{
+  if(l==='pre')return t>0.3;if(l==='st')return t>d.stageT-0.4;
+  if(l==='a1'||l==='a2'||l==='a3'){if(d.pro)return t>=d.amb&&t<d.green;const k=+l[1]-1;return t>=d.amb+k*0.5&&t<Math.min(d.amb+k*0.5+0.5,d.green);}
+  if(l==='g')return t>=d.green&&(s==='0'?!d.red:!!o);
+  if(l==='r')return s==='0'&&!!d.red;return false;};
+ el.querySelectorAll('#v4ptree i').forEach(i=>i.classList.toggle('on',on(i.dataset.l,i.dataset.s)));
+ const x=c.v4px!=null?c.v4px:0,b=el.querySelector('#v4pbar b');b.style.width=Math.round(clamp(x,0,1)*100)+'%';
+ b.style.background=x>=0.95?'#ff4a4a':x>=0.88?'#ffc83d':'#4aa3ff';
+ el.querySelector('#v4pgear').textContent=c.v4pS?String(c.v4pS.g+1):'';
+ el.querySelector('#v4pgear').classList.toggle('flash',x>=0.95&&!!d.manual);
+ el.querySelector('#v4phint').textContent=d.left==null?(t<d.stageT?'STAGING':'Hold BRAKE + GAS, go on green'):(d.manual?'Shift up: E · down: X':'');
+}
+function v4pTouch(){ // shift buttons for phones in manual drag runs
+ let el=$('#v4psh');const show=mode==='play'&&G&&G.dg&&G.dg.manual&&touchWanted();
+ if(!el){if(!show)return;el=document.createElement('div');el.id='v4psh';el.innerHTML='<button data-d="1">SHIFT ▲</button><button data-d="-1">SHIFT ▼</button>';document.body.appendChild(el);
+  el.querySelectorAll('button').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();v4pShift(+b.dataset.d);}));}
+ el.style.display=show?'':'none';
+}
+{const st=document.createElement('style');st.textContent=
+ '#v4pd{position:absolute;left:50%;top:70px;transform:translateX(-50%);display:flex;align-items:flex-start;gap:14px;pointer-events:none}'+
+ '#v4ptree{background:rgba(10,14,24,.78);border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:6px 8px;display:flex;flex-direction:column;gap:4px}'+
+ '.v4pr{display:flex;gap:10px}.v4pr i{width:16px;height:16px;border-radius:50%;background:#2a2f3a;display:block;box-shadow:inset 0 0 3px #000}'+
+ '.v4pr i[data-l=pre].on,.v4pr i[data-l=st].on{background:#fff3c0;box-shadow:0 0 8px #fff3c0}.v4pr i[data-l^=a].on{background:#ffb21f;box-shadow:0 0 10px #ffb21f}'+
+ '.v4pr i[data-l=g].on{background:#3dff6a;box-shadow:0 0 12px #3dff6a}.v4pr i[data-l=r].on{background:#ff3030;box-shadow:0 0 12px #ff3030}'+
+ '#v4ptach{background:rgba(10,14,24,.78);border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:8px 10px;min-width:220px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}'+
+ '#v4pbar{flex:1;height:12px;background:#1c2230;border-radius:6px;overflow:hidden}#v4pbar b{display:block;height:100%;width:0}'+
+ '#v4pgear{font-size:28px;font-weight:900;min-width:22px;text-align:center}#v4pgear.flash{color:#ff4a4a}#v4phint{flex-basis:100%;font-size:11px;color:#cfe0ff}'+
+ '#v4psh{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;gap:10px;z-index:50}'+
+ 'body.touchui #v4pd{top:64px;transform:translateX(-50%) scale(.62);transform-origin:top center}'+
+ 'body.touchui #v4psh{left:auto;right:calc(12px + env(safe-area-inset-right,0px));bottom:auto;top:24%;transform:none}body.touchui #v4psh button{padding:10px 14px;font-size:13px}'+
+ '#v4psh button{padding:14px 18px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(20,30,50,.8);color:#fff;font-weight:800;font-size:15px}'+
+ '#v4pperf{font-size:12px;line-height:1.45;border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:6px 0}#v4pperf table{border-collapse:collapse;width:100%;margin-top:4px}#v4pperf td{padding:1px 4px}#v4pperf td+td{text-align:right}';
+ document.head.appendChild(st);}
+
+/* ---------- Drive tab: the Drag strip options and the car's performance data ---------- */
+function v4pPredict(car){const M=v4pModelOf(car),o=v4pRun(M,40,{full:false});return {M,o};}
+function v4pPerfHTML(car){
+ const {M,o}=v4pPredict(car),I=M.info,sp=I.sp,f=v=>v==null?'-':v.toFixed(1)+' s',rw=(n,a,b)=>'<tr><td>'+n+'</td><td>'+a+'</td><td>'+b+'</td></tr>';
+ return '<b>'+esc(car.name||'')+'</b>: '+(I.real?'real-world data':'<span style="color:var(--gold)">estimated</span>')+'<div class="note">'+esc(I.src)+'</div>'+
+  '<table><tr><td></td><td>'+(I.real?'Published':'Class')+'</td><td>In game</td></tr>'+
+  rw('0-60 mph',sp.t60?sp.t60+' s':'-',f(o.t60))+rw('0-100 mph',sp.t100?sp.t100+' s':'-',f(o.t100))+
+  rw('1/4 mile',sp.q?sp.q+' s'+(sp.trap?' @ '+sp.trap:''):'-',o.q?o.q.toFixed(2)+' s @ '+o.trap.toFixed(0):'-')+
+  rw('Top speed',sp.vmax?Math.round(sp.vmax)+' mph'+(sp.lim?' (limited)':''):'-',Math.round(v4pRun(M,90,{full:true}).vmax)+' mph')+'</table>'+
+  '<div class="note">'+sp.hp+' hp · '+Math.round(sp.kg)+' kg · '+String(sp.drive||'rwd').toUpperCase()+' · '+M.N+' gears. With your tuning and upgrades the car is quicker or slower than this.</div>';
+}
+function v4pUI(){
+ const host=$('#v27mode');if(!host)return;
+ const sel=$('#v27m');if(sel&&!sel.querySelector('option[value=drag]')){const op=document.createElement('option');op.value='drag';op.textContent='Drag strip';sel.appendChild(op);if(v27GM().mode==='drag')sel.value='drag';}
+ let box=$('#v4pbox');const gm=v4pDG();
+ if(!box){box=document.createElement('div');box.id='v4pbox';
+  const opt=(o,v)=>o.map(x=>'<option value="'+x[0]+'"'+(String(x[0])===String(v)?' selected':'')+'>'+x[1]+'</option>').join('');
+  box.innerHTML='<div class="v26wx"><span class="note">Distance</span><select id="v4pdist">'+opt(Object.keys(V4P_DIST).map(k=>[k,V4P_DIST[k].n]),gm.dDist)+'</select><span class="note">Gears</span><select id="v4pgearSel">'+opt([['auto','Automatic'],['manual','Manual (E / X)']],gm.dGear)+'</select></div>'+
+   '<div class="v26wx"><span class="note">Tree</span><select id="v4ptr">'+opt([['sport','Sportsman (.5 s ambers)'],['pro','Pro (.4 s)']],gm.dTree)+'</select><span class="note">Opponent</span><select id="v4popp"></select></div>'+
+   '<div class="v26wx" id="v4pclsRow"><span class="note">Performance class</span><select id="v4pcls"></select></div><div id="v4pperf"></div>';
+  host.appendChild(box);
+  const bind=(id,k)=>{$(id).onchange=e=>{gm[k]=e.target.value;persist();v4pUI();};};
+  bind('#v4pdist','dDist');bind('#v4pgearSel','dGear');bind('#v4ptr','dTree');bind('#v4popp','dOpp');
+  $('#v4pcls').onchange=e=>{const car=curCar();if(!save.perfCls||typeof save.perfCls!=='object')save.perfCls={};if(e.target.value)save.perfCls[car.id]=e.target.value;else delete save.perfCls[car.id];persist();v4pUI();};
+  sel.addEventListener('change',()=>{const m=sel.value;
+   if(m!=='drag'&&save.track==='drag'&&save.dragPrev&&TRACK_DEFS[save.dragPrev]){save.track=save.dragPrev;persist();try{refreshMenu();}catch(e){}}
+   v4pUI();});}
+ const m=sel?sel.value:gm.mode,car=curCar(),I=v4pInfo(car);
+ box.style.display=m==='drag'?'':'none';
+ const os=$('#v4popp');os.innerHTML=[['none','No opponent (solo run)'],['same','Same car as mine']].concat(Object.values(CARS).filter(k=>k.builtin||k.pkg).map(k=>[k.id,k.name])).map(x=>'<option value="'+esc(x[0])+'">'+esc(x[1])+'</option>').join('');
+ os.value=CARS[gm.dOpp]||gm.dOpp==='none'||gm.dOpp==='same'?gm.dOpp:'same';
+ $('#v4pclsRow').style.display=I.real?'none':'';
+ $('#v4pcls').innerHTML='<option value="">Auto ('+V4P_TPL[v4pAutoCls(car)].n+')</option>'+Object.keys(V4P_TPL).map(k=>'<option value="'+k+'">'+V4P_TPL[k].n+'</option>').join('');
+ $('#v4pcls').value=(save.perfCls||{})[car.id]&&V4P_TPL[save.perfCls[car.id]]?save.perfCls[car.id]:'';
+ try{$('#v4pperf').innerHTML=v4pPerfHTML(car);}catch(e){$('#v4pperf').textContent='';console.error(e);}
+ if(m==='drag'){const b=$('#btnStart');if(b)b.textContent='START DRAG RUN';const n=$('#v27n');if(n)n.textContent='Two lanes, a Christmas tree and a timing slip. Hold BRAKE + GAS while the ambers count down and let go of the brake on the green.';
+  const mh=$('#modeHint');if(mh)mh.textContent='Drag strip: reaction time plus ET. Tyres are sticky and the steering stays calm; your car accelerates like the real thing.';}
+}
+{const _m=v27ModeUI;v27ModeUI=function(){const r=_m.apply(this,arguments);try{v4pUI();}catch(e){console.error(e);}return r;};}
+{const _r=refreshMenu;refreshMenu=function(){const r=_r.apply(this,arguments);try{if($('#v4pbox'))v4pUI();}catch(e){console.error(e);}return r;};}
+{const _s=v38Settings;v38Settings=function(add){_s.apply(this,arguments);const o=save.opts;
+ const d=add('<div class="sl"><b>Acceleration</b></div><select>'+Object.keys(V4P_ACC).map(k=>'<option value="'+k+'">'+V4P_ACC[k]+'</option>').join('')+'</select><div class="sd">Real: each car gets its gearbox, launch traction and drag fitted to its tested 0-60, 0-100 and quarter mile. Drift mode keeps the arcade feel unless you pick "every mode". The Drag strip is always real.</div>');
+ const s=d.querySelector('select');s.value=o.acc||'auto';s.onchange=()=>{o.acc=s.value;persist();};};}
 
 tbInit();
 wsInit();
