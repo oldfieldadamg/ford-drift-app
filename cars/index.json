@@ -14,6 +14,11 @@
    "name": "Chevrolet Corvette C8 Stingray"
   },
   {
+   "file": "Ford_Bronco_4-Door_2022.drcar.json",
+   "sha": "c2c5a57bcbb9896f25e9eaef04bb92558bd169a8",
+   "name": "Ford Bronco 4-Door (2022)"
+  },
+  {
    "file": "Ford_F-150_Raptor_R.drcar.json",
    "sha": "d63d53b85e4ba9b0ba95d35c3ba8c3b71050f31c",
    "name": "Ford F-150 Raptor R"
@@ -22,6 +27,21 @@
    "file": "Ford_GT_2017.drcar.json",
    "sha": "951307adbfa311ec0869b11ac0d409079dfa1419",
    "name": "Ford GT (2017)"
+  },
+  {
+   "file": "Ford_Mustang_GTD_2025.drcar.json",
+   "sha": "2dd778451fca687c507d4260000568fef190fa44",
+   "name": "Ford Mustang GTD (2025)"
+  },
+  {
+   "file": "Ford_Mustang_Mach_1_2021.drcar.json",
+   "sha": "7d6b021ce1aece80c7f95d2ce336265ac6bbb095",
+   "name": "Ford Mustang Mach 1 (2021)"
+  },
+  {
+   "file": "Porsche_911_GT3_RS_2023.drcar.json",
+   "sha": "10264fe43677648d5bd5e1fdf32b496f87cdad01",
+   "name": "Porsche 911 GT3 RS (992, 2023)"
   },
   {
    "file": "Red_Bull_RB22_2026_F1.drcar.json",
