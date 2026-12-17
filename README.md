@@ -42,10 +42,18 @@ Put car files in the [`cars`](cars/) folder: on GitHub, open the folder and use 
 
 ## Changelog
 
-### v4.2: Off-throttle line, smoke and what's new
+### v4.2: Off-throttle line, launches, new track, phone pedals and more
 - **Lifting mid-drift holds your line:** the push of the spinning rear wheels was holding the car on its curve, so lifting made it run wide. Now the car keeps the curve it was on and scrubs speed instead.
 - **Tyre smoke:** smoke no longer cuts out at the wheels when there is a lot of it (the newest puffs were the ones not drawn), it comes from the rear axle, the amount no longer depends on frame rate (120 Hz screens made twice as much), and straight-line wheelspin smokes too.
 - **What's new popup** once after each update, also in Settings. The version number in the header and tab title comes from one place (APP_VER), with a WHATS_NEW entry per release.
+- **Drift tyres launch slower:** in Drift mode (and on the Drift tyre compound in any mode) the hard tyres give at most about 1.1 g of launch traction, so powerful cars spin their tyres (with smoke) and miss their published figures: Mustang Dark Horse SC 0-60 in about 4.5 s instead of 2.9 s, Ford GT about 3.9 s instead of 3.0 s. Low-power cars such as the AE86 barely change. In a straight line Drift mode now uses the real acceleration model; once the rear is sliding it keeps the arcade drive so drifts hold their speed. The Drive tab shows each car's 0-60 and 0-100 on drift tyres. Settings → Acceleration can put Drift mode back on road tyres.
+- **Speed-sensitive steering:** in Time attack, Race and Drag, full lock shrinks with speed, so the front wheels no longer turn massively at 140 mph (a few degrees there, full lock at parking speeds). Full lock still asks for about as much cornering as the tyres can give. Drift mode keeps full lock. Settings → Speed-sensitive steering turns it off.
+- **Shinier paint:** clear-coat reflections and sun glints.
+- **Drift camera drone** flies alongside you in Drift mode instead of the TV helicopter.
+- **Thumb-slider pedals** (Settings > Touch pedals): one proportional gas/brake slider under the right thumb.
+- **Manual gears** (Settings > Gears): sequential + / - in Time attack and Race; with tilt steering the paddles sit beside CLUTCH.
+- **New track: MotorLand SP** (0.88 km drift circuit) with the tandem lead car.
+- **Scenery:** more detailed asphalt, and the city skyline no longer sprawls far around the big real circuits.
 
 ### v4.1: Drift feel, braking, close chase camera and more
 - **Lifting mid-drift** grips the rear up and pulls the car along its own line, scrubbing speed, instead of sliding wide. The revs follow the rear wheels: on the limiter while they spin, dropping as they slow to road speed and grip.

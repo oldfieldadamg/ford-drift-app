@@ -41,6 +41,19 @@ Worst fitted figure: 2.1%.
 
 Four more cars on their way to the `cars` folder (Mustang GTD, Mustang Mach 1, Bronco 4-door, 911 GT3 RS) carry their own figures; in a trial run the GTD, Mach 1 and GT3 RS matched to within 0.3% on 0-60 and quarter mile and 2.7% on 0-100. The Bronco is the hardest fit: 0-60 comes out 4.7% slow (6.5 s vs 6.2 s), because its quick 0-60 and slow quarter mile don't fit one power figure well.
 
+## Drift tyres (v4.2)
+
+Published figures are for road or performance tyres. On a hard drift compound (Drift mode, or the Drift tyre compound in other modes) launch traction is capped at 1.1 g (`V42_DCAP`), so cars whose fit needs more grip than that spin their tyres and launch slower. The Drive tab shows the result as "0-60 on drift tyres". Measured in the game (drag strip, no rollout, so a little slower than the model):
+
+| Car | 0-60 / 0-100 road tyres | 0-60 / 0-100 drift tyres |
+|---|---|---|
+| Mustang Dark Horse SC | 3.2 / 6.7 s | 4.8 / 8.6 s |
+| Ford GT | 3.3 / 6.6 s | 4.1 / 7.4 s |
+| Corvette C8 | 3.0 / 7.7 s | 4.1 / 8.8 s |
+| 911 GT3 RS | 3.0 / 7.0 s | 4.0 / 8.0 s |
+| Red Bull RB22 | 2.8 / 4.5 s | 4.0 / 6.3 s |
+| AE86, Raptor R | unchanged (not traction limited) | |
+
 ## Braking (v4.1)
 
 Before v4.1 every car stopped at about 4.4 g, plus a large arcade drag, so 60-0 mph took 5 to 24 ft. Real cars need 90 to 150 ft. Now braking uses the same physical units as the acceleration model:

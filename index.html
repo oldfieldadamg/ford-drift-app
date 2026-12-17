@@ -1775,7 +1775,7 @@ function step(dt){
  }else if(c.stage){c.t+=dt;if(c.t>=900){finishSession(false);return;}}
  else if(!c.unl){c.t-=dt;if(c.t<=0){c.t=0;finishSession();return;}}
  c.hand=inp.hand;
- const tgtS=inp.steer,rate=tgtS===0?12:8;c.steer+=clamp(tgtS-c.steer,-rate*dt,rate*dt);
+ const tgtS=inp.steer*v42SteerK(c),rate=tgtS===0?12:8;c.steer+=clamp(tgtS-c.steer,-rate*dt,rate*dt);
  const ca=Math.cos(c.a),sa=Math.sin(c.a);
  let vf=c.vx*ca+c.vy*sa,vl=-c.vx*sa+c.vy*ca;
  const tq=trackQuery(T,c.x,c.y),d=tq.d,on=d<T.width/2+14,off=on?0:1;c.on=on;
@@ -1792,13 +1792,14 @@ function step(dt){
  if(boosting)c.boost=Math.max(0,c.boost-32*dt);else c.boost=Math.min(100,c.boost+P.boostRegen*dt);
  const pw=P.power*(boosting?P.boostMul:1);let mx=P.maxSpeed*(boosting?1.15:1);
  if(off)mx*=lerp(0.5,0.95,ofr);else if(dirt)mx*=lerp(0.82,1,ofr);
- if(c.v4p&&!air&&vf>-5)vf=v4pDrive(c,inp,vf,dt,boosting,off,dirt,ofr);
+ const v4a=c.v4p&&!(c.gm==='drift'&&c.tg===0&&vf>40); // v4.2: Drift mode uses real drift-tyre acceleration in a straight line, the arcade drive while the rear is sliding (keeps drifts alive)
+ if(v4a&&!air&&vf>-5)vf=v4pDrive(c,inp,vf,dt,boosting,off,dirt,ofr);
  else if(inp.throttle>0&&!air)vf+=pw*inp.throttle*dt*clamp(1-vf/mx,0,1)*(P.drive==='awd'&&(off||dirt)?1.15:1)*(P.drive==='fwd'&&(off||dirt)?0.92:1);
  c.braking=inp.brake>0;
  if(inp.brake>0&&!air){if(vf>5)vf=Math.max(0,vf-v4pBrakeU(c,c.car||curCar(),vf,inp.brake,dt,off?lerp(V41.offG,0.9,ofr):(dirt?lerp(0.62,0.92,ofr):1))*dt); // real stopping distances (v4.0)
   else vf=Math.max(-mx*0.35,vf-P.power*0.6*inp.brake*dt);}else if(c.v4pB)c.v4pB.r=0;
  // braking and real-acceleration modes use real drag instead of the arcade coast
- if(!air){const ck=(inp.brake>0&&vf>5)||(c.v4p&&vf>-5)?0:1;vf-=vf*(P.drag*ck+off*(1-ofr)*V41.offDrag)*dt;vf-=Math.sign(vf)*Math.min(Math.abs(vf),30*ck*dt);}else vf-=vf*P.drag*0.3*dt;
+ if(!air){const ck=(inp.brake>0&&vf>5)||(v4a&&vf>-5)?0:1;vf-=vf*(P.drag*ck+off*(1-ofr)*V41.offDrag)*dt;vf-=Math.sign(vf)*Math.min(Math.abs(vf),30*ck*dt);}else vf-=vf*P.drag*0.3*dt;
  const sp=Math.hypot(c.vx,c.vy),sf=clamp(sp/P.maxSpeed,0,1);
  let g=P.grip*(off?lerp(V41.offG,0.9,ofr):(dirt?lerp(0.62,0.92,ofr):1));
  g*=v27DriveGrip(P,inp,sf,vf);
@@ -1887,7 +1888,7 @@ function step(dt){
   if(c.pl){const eA=T.elev?(q=>elevAt(T,q[0],q[1])):(()=>0);addMark(c.pl[0],c.pl[1],wl[0],wl[1],al,eA(c.pl),eA(wl));addMark(c.pr[0],c.pr[1],wr[0],wr[1],al,eA(c.pr),eA(wr));}
   c.pl=wl;c.pr=wr;
  }else{c.pl=c.pr=null;}
- if(c.parts.length<560&&((skid&&on)||(!on&&c.sp>100&&!c.air)||boosting||(dirt&&on&&!c.air&&c.sp>160&&Math.random()<0.45))){
+ if(c.parts.length<560&&((skid&&on)||(c.v4pspin&&on&&!c.air&&inp.throttle>0.4&&c.sp<300)||(!on&&c.sp>100&&!c.air)||boosting||(dirt&&on&&!c.air&&c.sp>160&&Math.random()<0.45))){
   const sm=v38Smoke(c),big=clamp(0.7+0.35*sm,0.75,1.5); // more power and speed: more, bigger, longer-lived smoke
   const em=sm*0.8*Math.min(3,dt*60); // per second, not per frame: same smoke at 60 and 120 Hz
   [wl,wr].forEach(w=>{let n=Math.floor(em);if(Math.random()<em-n)n++;for(let k=0;k<n&&c.parts.length<560;k++)c.parts.push({x:w[0]+(Math.random()-.5)*6,y:w[1]+(Math.random()-.5)*6,h:2+(c.gh||0),vx:c.vx*.15+(Math.random()-.5)*50*big,vy:c.vy*.15+(Math.random()-.5)*50*big,vh:8+Math.random()*10,l:0,m:(.8+Math.random()*.7)*big,r:(6+Math.random()*6)*big,c:(on&&!dirt)?[.88,.88,.9]:[.62,.52,.36],a:1});});
@@ -7061,7 +7062,7 @@ function v4pTick(M,S,thr,dt,e){
   if(x>=1||(M.lim&&v>=M.lim*vk)){S.lim=true;S.x=Math.min(S.x,1.01);} // rev limiter / governor
   else{const xe=Math.max(x,S.g===0?V4P_XL:0.2);F=thr*M.kp*M.hp*745.7*pK*v4pShape(xe,M.turbo)/(xe*vr); // wheel force through the gearbox (clutch slips at launch)
    if(S.g===0&&M.tc>1&&x<V4P_XL)F*=1+(M.tc-1)*(1-x/V4P_XL); // torque converter multiplies torque while it slips
-   const Fmax=(M.mu*(e.mu||1)*V4P_G*m+M.df*0.5*V4P_RHO*v*v)*v4pWd(M,e);
+   const Fmax=((e.muCap?Math.min(M.mu*(e.mu||1),e.muCap):M.mu*(e.mu||1))*V4P_G*m+M.df*0.5*V4P_RHO*v*v)*v4pWd(M,e);
    F*=shk;if(F>Fmax){F=Fmax;S.spin=true;}}}
  const R=(0.5*V4P_RHO*M.cda*v*v+V4P_CRR*m*V4P_G*(v>0.05?1:0))*(e.rk==null?1:e.rk);
  return (F-R)/(m*V4P_INERT);
@@ -7142,18 +7143,30 @@ function v4pModelOf(car){
  if(V4P.cache[key])return V4P.cache[key];let M;
  if(I.real)M=v4pFit(sp);else{const tk='tpl|'+I.cls,T=V4P.cache[tk]||(V4P.cache[tk]=v4pFit(I.tpl));M=v4pBuild(sp,T.kp,T.mu,T.cda);M.df=T.df;}
  M.info=I;M.bd=v4pBrakeData(car,I);M.mub=v4pBrakeFit(M,M.bd);return V4P.cache[key]=M;}
+/* v4.2: drift tyres and speed-sensitive steering */
+const V42_DCAP=1.1; // most launch traction (x g) a hard drift compound gives; cars fitted to more grip than this spin up and launch slower
+function v42DriftTyres(car,c){const t=lookOf(car).tyre;return t==='drift'||(!!c&&c.gm==='drift'&&(save.opts.acc||'auto')!=='all');}
+// steering lock shrinks with speed in grip modes, so full lock at 140 mph asks for about what the tyres can give (~2 g) instead of a huge wheel angle
+const V42_SA=220; // world units/s^2 that full lock may ask for at speed (about 2 g): enough to rotate the car, without huge wheel angles at 140 mph
+function v42SteerK(c){
+ if(!c||c.gm==='drift'||!c.gm||save.opts.sss===false)return 1;
+ const v=Math.hypot(c.vx||0,c.vy||0);if(v<60)return 1;
+ const Pp=P,sf=clamp(v/200,0,1)*(1-0.45*clamp(v/Pp.maxSpeed,0,1)),yaw=Pp.steerRate*sf;
+ return clamp(V42_SA/Math.max(1,v*yaw),0.12,1);
+}
 function v4pEnv(car,c){ // live scales from your tuning, upgrades and tyres (the fit is for the car as tested)
  const raw=Object.assign({},CAR.base,car.base||{},tuneOf(car.id)||{}),st=Object.assign({},CAR.base,car.base||{}),u=save.up||{},L=k=>u[k]||0;
  const ty=TYRES[lookOf(car).tyre]||TYRES.sport,ty0=TYRES[(car.look&&car.look.tyre)||'sport']||TYRES.sport,drag=!!(c&&c.gm==='drag');
+ const dt=v42DriftTyres(car,c),tg=drag||ty===TYRES.drift?1:ty.g/ty0.g; // v4.2: drift tyres (Drift mode or the Drift compound) spin up and launch slower than the tested car
  return {p:clamp((+raw.power||1)/(+st.power||1),0.1,5)*(1+0.08*L('engine')),m:clamp((+raw.mass||1)/(+st.mass||1),0.3,3),
-  vk:clamp((+raw.maxSpeed||1)/(+st.maxSpeed||1),0.3,3)*(1+0.04*L('engine'))*(ty.vs||1),mu:(drag?1:ty.g/ty0.g)*(1+0.06*L('tires')),drive:v27DriveOf(car),bk:clamp((+raw.brake||1)/(+st.brake||1),0.3,1.1)};}
+  vk:clamp((+raw.maxSpeed||1)/(+st.maxSpeed||1),0.3,3)*(1+0.04*L('engine'))*(ty.vs||1),mu:tg*(1+0.06*L('tires')),muCap:dt?V42_DCAP*(1+0.06*L('tires')):0,drive:v27DriveOf(car),bk:clamp((+raw.brake||1)/(+st.brake||1),0.3,1.1)};}
 // braking (every mode): real stopping distances. Returns the deceleration in world units/s^2
 function v4pBrakeU(c,car,vf,amt,dt,sf){
  let B=c&&c.v4pB;if(!B||B.car!==car){B={car,M:v4pModelOf(car),E:v4pEnv(car,c),r:0};if(c)c.v4pB=B;}
  if(dt){B.r=Math.min(1,B.r+dt/V4P_BRAMP);}const v=Math.max(0,vf*V4PU),mub=B.M.mub*B.E.bk*B.E.mu*(sf==null?1:sf)*(dt?B.r:1)*amt;
  return v4pBrakeAcc(B.M,v,mub,B.E)/V4PU;}
-function v4pReal(c){if(!c)return false;if(c.gm==='drag')return true;const o=save.opts.acc||'auto';if(o==='all')return true;if(o==='arcade')return false;return c.gm==='ta'||c.gm==='race';}
-const V4P_ACC={auto:'Real in Drag, Time attack and Race',all:'Real in every mode',arcade:'Arcade (except Drag strip)'};
+function v4pReal(c){if(!c)return false;if(c.gm==='drag')return true;const o=save.opts.acc||'auto';if(o==='arcade')return false;return c.gm==='ta'||c.gm==='race'||c.gm==='drift';}
+const V4P_ACC={auto:'Real (Drift mode on drift tyres)',all:'Real (Drift mode on road tyres)',arcade:'Arcade (except Drag strip)'};
 // player: called from step() every tick while on the ground and rolling forwards
 function v4pDrive(c,inp,vf,dt,boosting,off,dirt,ofr){
  const M=c.v4pM,S=c.v4pS;if(!M||!S)return vf;
@@ -7366,7 +7379,7 @@ function v4pPerfHTML(car){
   '<table><tr><td></td><td>'+(I.real?'Published':'Class')+'</td><td>In game</td></tr>'+
   rw('0-60 mph',sp.t60?sp.t60+' s':'-',f(o.t60))+rw('0-100 mph',sp.t100?sp.t100+' s':'-',f(o.t100))+
   rw('1/4 mile',sp.q?sp.q+' s'+(sp.trap?' @ '+sp.trap:''):'-',o.q?o.q.toFixed(2)+' s @ '+o.trap.toFixed(0):'-')+
-  rw('Top speed',sp.vmax?Math.round(sp.vmax)+' mph'+(sp.lim?' (limited)':''):'-',Math.round(v4pRun(M,90,{full:true}).vmax)+' mph')+(M.bd?rw('70-0 mph',M.bd.b70?M.bd.b70+' ft':'-',Math.round(v4pStop(M,70,M.mub))+' ft')+rw('60-0 mph',M.bd.b60?M.bd.b60+' ft':'-',Math.round(v4pStop(M,60,M.mub))+' ft'):'')+'</table>'+(M.bd?'<div class="note">Braking: '+esc(M.bd.src)+'</div>':'')+
+  (()=>{const d=v4pRun(M,25,{muCap:V42_DCAP});return rw('0-60 on drift tyres','-',f(d.t60))+rw('0-100 on drift tyres','-',f(d.t100));})()+rw('Top speed',sp.vmax?Math.round(sp.vmax)+' mph'+(sp.lim?' (limited)':''):'-',Math.round(v4pRun(M,90,{full:true}).vmax)+' mph')+(M.bd?rw('70-0 mph',M.bd.b70?M.bd.b70+' ft':'-',Math.round(v4pStop(M,70,M.mub))+' ft')+rw('60-0 mph',M.bd.b60?M.bd.b60+' ft':'-',Math.round(v4pStop(M,60,M.mub))+' ft'):'')+'</table>'+(M.bd?'<div class="note">Braking: '+esc(M.bd.src)+'</div>':'')+
   '<div class="note">'+sp.hp+' hp · '+Math.round(sp.kg)+' kg · '+String(sp.drive||'rwd').toUpperCase()+' · '+M.N+' gears. With your tuning and upgrades the car is quicker or slower than this.</div>';
 }
 function v4pUI(){
@@ -7399,8 +7412,10 @@ function v4pUI(){
 {const _m=v27ModeUI;v27ModeUI=function(){const r=_m.apply(this,arguments);try{v4pUI();}catch(e){console.error(e);}return r;};}
 {const _r=refreshMenu;refreshMenu=function(){const r=_r.apply(this,arguments);try{if($('#v4pbox'))v4pUI();}catch(e){console.error(e);}return r;};}
 {const _s=v38Settings;v38Settings=function(add){_s.apply(this,arguments);const o=save.opts;
- const d=add('<div class="sl"><b>Acceleration</b></div><select>'+Object.keys(V4P_ACC).map(k=>'<option value="'+k+'">'+V4P_ACC[k]+'</option>').join('')+'</select><div class="sd">Real: each car gets its gearbox, launch traction and drag fitted to its tested 0-60, 0-100 and quarter mile. Drift mode keeps the arcade feel unless you pick "every mode". The Drag strip is always real.</div>');
- const s=d.querySelector('select');s.value=o.acc||'auto';s.onchange=()=>{o.acc=s.value;persist();};};}
+ const d=add('<div class="sl"><b>Acceleration</b></div><select>'+Object.keys(V4P_ACC).map(k=>'<option value="'+k+'">'+V4P_ACC[k]+'</option>').join('')+'</select><div class="sd">Real: each car gets its gearbox, launch traction and drag fitted to its tested 0-60, 0-100 and quarter mile. In Drift mode the car is on hard drift tyres: more wheelspin and slower launches than its road-tyre figures (the Drift tyre compound does the same in other modes). The Drag strip is always real.</div>');
+ const s=d.querySelector('select');s.value=o.acc||'auto';s.onchange=()=>{o.acc=s.value;persist();};
+ const d2=add('<div class="sl"><b>Speed-sensitive steering</b></div><select><option value="on">On in grip modes (Time attack, Race, Drag)</option><option value="off">Off</option></select><div class="sd">The faster you go, the less the front wheels turn at full lock, like a real car: at 140 mph full lock is a few degrees. Drift mode always keeps full lock.</div>');
+ const s2=d2.querySelector('select');s2.value=o.sss===false?'off':'on';s2.onchange=()=>{o.sss=s2.value!=='off';persist();};};}
 
 /* ===================================================================
    v4.1 DRIFT FEEL, BOOST AND ROLLOVERS
