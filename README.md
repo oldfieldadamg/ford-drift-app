@@ -1,6 +1,6 @@
 # Ford Racing Drift App
 
-A drift and racing game that runs in your browser, built with WebGL2 in one HTML file (current version: v3.9).
+A drift and racing game that runs in your browser, built with WebGL2 in one HTML file (current version: v4.0).
 
 **Play now:** https://oldfieldadamg.github.io/ford-drift-app/. It works on desktop and on phones (touch controls are built in). You can also download `index.html` and open it straight from your computer.
 
@@ -39,6 +39,17 @@ Put car files in the [`cars`](cars/) folder: on GitHub, open the folder and use 
 | `cars/index.json` | Optional car list, only used when the game is hosted somewhere other than GitHub Pages. |
 
 ## Changelog
+
+### v4.0: Drift tyre model
+- **Static and sliding grip:** in Drift mode the rear tyres hold more than they slide. Ask too much of them (steering, throttle or handbrake) and the rear lets go at once; when the rear wheels slow back to road speed the tyres grip up and snap the car into line.
+- **Wheelspin:** rear wheel speed is tracked against road speed. Spinning wheels use up the grip that holds the car sideways, so throttle holds a slide and lifting ends it.
+- **Handbrake:** locks the rear wheels and swings the tail out, more the longer you hold it. Hold it too long and the car spins.
+- **Drift preset:** minimum tyre grip (1.0/10) and no counter-steer assist.
+- **Heavier feel:** cars rotate more slowly and roll more. "Weight feel" in Settings (1.0 is the v3.9 feel, default 1.3).
+- **Front wheels** show up to 45 degrees of lock.
+- **Practice (no timer)** tick box under Mode on the Drive tab.
+- **Settings:** "Drift tyre model" can switch back to the classic v3.9 model. Time attack and race keep the classic model.
+- **Fix:** the START, Restart and Retry buttons skipped some start-of-run steps added since v3.5 (such as applying the Drift preset picked on the Drive tab). They now run them.
 
 ### v3.9: Tandem drift bot
 - **Tandem drift bot:** tick "Tandem drift bot" under Mode on the Drive tab (Drift mode). A lead car, the same model as yours, drifts the track ahead of you: sideways into every corner, counter-steering, with tyre smoke.
