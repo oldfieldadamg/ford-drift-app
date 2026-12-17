@@ -51,7 +51,7 @@ Put car files in the [`cars`](cars/) folder: on GitHub, open the folder and use 
 - **Shinier paint:** clear-coat reflections and sun glints.
 - **Drift camera drone** flies alongside you in Drift mode instead of the TV helicopter.
 - **Thumb-slider pedals** (Settings > Touch pedals): one proportional gas/brake slider under the right thumb.
-- **Manual gears** (Settings > Gears): sequential + / - in Time attack and Race; with tilt steering the paddles sit beside CLUTCH.
+- **Manual gears** (Settings > Gears): sequential + / - in Drift, Time attack and Race; with tilt steering the paddles sit beside CLUTCH.
 - **New track: MotorLand SP** (0.88 km drift circuit) with the tandem lead car.
 - **Scenery:** more detailed asphalt, and the city skyline no longer sprawls far around the big real circuits.
 

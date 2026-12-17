@@ -293,7 +293,7 @@ input[type=color]{width:46px;height:34px;border:1px solid var(--line);border-rad
     &bull; <b>Steering:</b> phones start with <b>tilt steering</b>: turn the phone like a steering wheel. Settings can switch this to dragging your thumb (analogue) or arrow buttons.<br>
     &bull; <b>Left thumb</b>: HAND BRAKE (outer) and CLUTCH (inner) in the bottom corner (drag steering uses the rest of the left side).<br>
     &bull; <b>Right thumb</b>: GAS and BRAKE. You can slide your thumb between buttons without lifting it. Or pick <b>Thumb slider</b> under Settings &rarr; Touch pedals: slide up for gas and down for brake, as much as you want.<br>
-    &bull; <b>Manual gears</b>: Settings &rarr; Gears &rarr; Manual gives + / &minus; shift buttons in Time attack and Race (the Drag strip has its own choice). With tilt steering they sit on the left, under your free thumb.<br>
+    &bull; <b>Manual gears</b>: Settings &rarr; Gears &rarr; Manual gives + / &minus; shift buttons in Drift, Time attack and Race (the Drag strip has its own choice). With tilt steering they sit on the left, under your free thumb.<br>
     &bull; <b>Clutch kick:</b> hold CLUTCH and the gas together so the engine revs, then let go of CLUTCH. The power hits the rear wheels at once and breaks them loose, which helps cars without much power start or hold a drift.<br>
     &bull; Top centre: <b>PAUSE</b> (restart, live tuning, settings, menu) and <b>CAM</b>. Control size and left-handed layout are in Settings.</p></div>
     <h2>Drifting 101</h2>
@@ -7516,7 +7516,7 @@ const WHATS_NEW={
   ['Drift tyres launch slower','In Drift mode, powerful cars spin their tyres and leave the line slower than their road-tyre figures (Mustang SC 0-60 about 4.5 s).'],
   ['Speed-sensitive steering','In Time attack, Race and Drag the wheels turn less the faster you go, so no huge steering angles at 140 mph. Turn it off in Settings.'],
   ['Thumb-slider pedals','Settings > Touch pedals: slide your right thumb up for gas and down for brake, as much as you want.'],
-  ['Manual gears with tilt steering','Settings > Gears > Manual gives + / - shift paddles under your free left thumb in Time attack and Race.'],
+  ['Manual gears with tilt steering','Settings > Gears > Manual gives + / - shift paddles under your free left thumb in Drift, Time attack and Race.'],
   ['Shinier paint','Cars have a clear-coat finish with sharper reflections and sun glints.'],
   ['Drift camera drone','When you drift, a camera drone flies alongside you instead of the TV helicopter.'],
   ['Sharper scenery','More detailed asphalt, and the city skyline no longer sprawls for miles around the big real circuits.'],
@@ -7558,13 +7558,12 @@ setTimeout(()=>{try{if(mode==='menu')v42WhatsNew();}catch(e){}},600);
    =================================================================== */
 const VTC={g:0,b:0,limT:0,limMsg:false};
 function vtcSlider(){return save.opts.pedals==='slider';}
-function vtcManual(c){c=c||G;if(!c||!c.v4p||!c.v4pS||!c.v4pM||c.gm==='drift')return false; // Drift stays automatic
- return c.dg?!!c.dg.manual:save.opts.gears==='manual';}
+function vtcManual(c){c=c||G;if(!c||!c.v4p||!c.v4pS||!c.v4pM)return false;return c.dg?!!c.dg.manual:save.opts.gears==='manual';}
 function vtcSettings(add){
  const o=save.opts;
  let d=add('<div class="sl"><b>Touch pedals</b></div><select><option value="buttons">GAS and BRAKE buttons (default)</option><option value="slider">Thumb slider (proportional)</option></select><div class="sd">Thumb slider: keep your right thumb on one bar and slide it up for gas, down for brake. The further you slide, the harder it pushes. The middle is neither</div>');
  {const s=d.querySelector('select');s.value=vtcSlider()?'slider':'buttons';s.onchange=()=>{o.pedals=s.value;persist();if(mode!=='menu'&&TS.on)buildTouch();};}
- d=add('<div class="sl"><b>Gears</b></div><select><option value="auto">Automatic (default)</option><option value="manual">Manual: sequential + / &minus;</option></select><div class="sd">Manual: shift with the + / &minus; buttons (with tilt steering they sit on the left, under your free thumb), E / X on a keyboard or Y / B on a gamepad. Works where cars use their real gearbox: Time attack and Race, or every mode if Acceleration is set that way. The Drag strip keeps its own Gears choice</div>');
+ d=add('<div class="sl"><b>Gears</b></div><select><option value="auto">Automatic (default)</option><option value="manual">Manual: sequential + / &minus;</option></select><div class="sd">Manual: shift with the + / &minus; buttons (with tilt steering they sit on the left, under your free thumb), E / X on a keyboard or Y / B on a gamepad. Works where cars use their real gearbox: Drift, Time attack and Race (or every mode if Acceleration is set that way). The Drag strip keeps its own Gears choice</div>');
  {const s=d.querySelector('select');s.value=o.gears==='manual'?'manual':'auto';s.onchange=()=>{o.gears=s.value;persist();v4pTouch();};}
 }
 // slider value from the thumb's height on the bar: top 8% = full gas, bottom 6% = full brake
