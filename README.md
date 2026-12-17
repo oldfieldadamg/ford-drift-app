@@ -52,6 +52,11 @@ Put car files in the [`cars`](cars/) folder: on GitHub, open the folder and use 
 - **Performance data on the Drive tab:** published figures next to what the car does in the game. Car files can carry their own figures in a `perf` block (see [cars/README.md](cars/README.md)).
 - **Regression check:** `node tools/perf-regression.js` compares every car's published figures with the game's model (see [PERFORMANCE.md](PERFORMANCE.md)).
 
+### v4.0: New cars and in-car view
+- **New online cars:** Mustang Mach 1, Mustang GTD, Bronco 4-door and 911 GT3 RS in the website cars folder.
+- **Clear windows** on imported cars.
+- **Cockpit view** uses the car's own interior when its model has one (Ford GT, Cartoon Sports Car; detected automatically for new cars), with its steering wheel turning and clear glass. Settings > Cockpit interior forces the generic cockpit.
+
 ### v4.0: Drift tyre model
 - **Static and sliding grip:** in Drift mode the rear tyres hold more than they slide. Ask too much of them (steering, throttle or handbrake) and the rear lets go at once; when the rear wheels slow back to road speed the tyres grip up and snap the car into line.
 - **Wheelspin:** rear wheel speed is tracked against road speed. Spinning wheels use up the grip that holds the car sideways, so throttle holds a slide and lifting ends it.
