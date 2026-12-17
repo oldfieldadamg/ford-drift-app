@@ -292,7 +292,8 @@ input[type=color]{width:46px;height:34px;border:1px solid var(--line);border-rad
     <div class="srow"><p class="note">Touch controls appear automatically on phones and tablets (turn them on for a computer in Settings to preview the layout). Hold the phone in landscape.<br>
     &bull; <b>Steering:</b> phones start with <b>tilt steering</b>: turn the phone like a steering wheel. Settings can switch this to dragging your thumb (analogue) or arrow buttons.<br>
     &bull; <b>Left thumb</b>: HAND BRAKE (outer) and CLUTCH (inner) in the bottom corner (drag steering uses the rest of the left side).<br>
-    &bull; <b>Right thumb</b>: GAS and BRAKE. You can slide your thumb between buttons without lifting it.<br>
+    &bull; <b>Right thumb</b>: GAS and BRAKE. You can slide your thumb between buttons without lifting it. Or pick <b>Thumb slider</b> under Settings &rarr; Touch pedals: slide up for gas and down for brake, as much as you want.<br>
+    &bull; <b>Manual gears</b>: Settings &rarr; Gears &rarr; Manual gives + / &minus; shift buttons in Time attack and Race (the Drag strip has its own choice). With tilt steering they sit on the left, under your free thumb.<br>
     &bull; <b>Clutch kick:</b> hold CLUTCH and the gas together so the engine revs, then let go of CLUTCH. The power hits the rear wheels at once and breaks them loose, which helps cars without much power start or hold a drift.<br>
     &bull; Top centre: <b>PAUSE</b> (restart, live tuning, settings, menu) and <b>CAM</b>. Control size and left-handed layout are in Settings.</p></div>
     <h2>Drifting 101</h2>
@@ -1662,7 +1663,7 @@ function readInput(){
     let s=-(TS.tiltRaw-TS.tilt0)/(9.81*Math.sin(0.40))*(save.opts.tiltSens||1);if(save.opts.tiltInv)s=-s;s=clamp(s,-1,1);steer=Math.abs(s)<0.05?0:s;}}
   else if(save.opts.steerMode!=='buttons')steer=TS.steer;
  }
- let throttle=(k(['ArrowUp','KeyW'])||touch.gas)?1:0,brake=(k(['ArrowDown','KeyS'])||touch.brake)?1:0;
+ let throttle=k(['ArrowUp','KeyW'])?1:(+touch.gas||0),brake=k(['ArrowDown','KeyS'])?1:(+touch.brake||0); // touch pedals can be proportional (thumb slider)
  let hand=k(['Space'])||!!touch.hand,boost=k(['ShiftLeft','ShiftRight'])||!!touch.boost,clutch=k(['KeyQ'])||!!touch.clutch;
  const gp=(navigator.getGamepads&&navigator.getGamepads()[0]);
  if(gp){const ax=gp.axes[0]||0;if(Math.abs(ax)>0.12)steer=clamp(ax,-1,1);
@@ -2268,6 +2269,7 @@ function buildSettings(el){
  const tl=d.querySelector('input');tl.checked=o.tiltLevel!==false;tl.onchange=()=>{o.tiltLevel=tl.checked;persist();};
  d=add('<label><input type="checkbox"> <b>Full screen on phones</b></label><div class="sd">Goes full screen and locks landscape when a run starts (Android, iPad). On iPhone, add the game to your Home Screen to play without Safari\'s tabs</div>');
  const fsc=d.querySelector('input');fsc.checked=o.fs!==false;fsc.onchange=()=>{o.fs=fsc.checked;persist();};
+ vtcSettings(add);
  add('<div class="sl"><b style="color:var(--gold)">Developer: jump physics</b></div><div class="sd">Balance how jumps and landings feel. Changes apply instantly, even mid-run.</div>');
  if(o.jGrav==null)o.jGrav=1;if(o.jKick==null)o.jKick=0.88;if(o.jLand==null)o.jLand=1;
  slider('Gravity (weight in the air)','Higher = shorter, heavier jumps. 1.00 is the default','jGrav',0.4,2.5,0.05,v=>(+v).toFixed(2)+'x');
@@ -7158,7 +7160,7 @@ function v4pDrive(c,inp,vf,dt,boosting,off,dirt,ofr){
  const e=Object.assign({},c.v4pE);S.v=Math.max(0,vf*V4PU);
  if(boosting)e.p*=P.boostMul||1.6;
  e.mu*=off?lerp(0.45,0.9,ofr):(dirt?lerp(0.62,0.92,ofr):1);
- e.rk=inp.brake>0&&vf>5?0:1;e.manual=!!(c.dg&&c.dg.manual);e.cut=!!(c.dg&&c.dg.fin!=null);
+ e.rk=inp.brake>0&&vf>5?0:1;e.manual=vtcManual(c);e.cut=!!(c.dg&&c.dg.fin!=null);
  let a=v4pTick(M,S,inp.throttle,dt,e);
  if(S.v>0.5&&!(inp.brake>0))a-=(1-inp.throttle)*(0.03+0.07*Math.min(1,S.x))*V4P_G; // engine braking off the throttle
  c.v4px=S.x;c.v4pspin=S.spin;c.v4plim=S.lim;
@@ -7268,7 +7270,7 @@ function v4pPad(){const gp=navigator.getGamepads&&navigator.getGamepads()[0];if(
  if(G!==c)return r;
  if(c.v4p&&c.v4pS){const ca=Math.cos(c.a),sa=Math.sin(c.a),vf=c.vx*ca+c.vy*sa;
   if(vf<=-5){c.v4pS.g=0;c.v4px=null;}
-  else{if(!inp)inp=readInput();if(!(inp.throttle>0)||c.air){c.v4pS.v=Math.max(0,vf*V4PU);v4pTick(c.v4pM,c.v4pS,0,dt,Object.assign({},c.v4pE,{rk:0,manual:!!(d&&d.manual)}));c.v4px=c.v4pS.x;}
+  else{if(!inp)inp=readInput();if(!(inp.throttle>0)||c.air){c.v4pS.v=Math.max(0,vf*V4PU);v4pTick(c.v4pM,c.v4pS,0,dt,Object.assign({},c.v4pE,{rk:0,manual:vtcManual(c)}));c.v4px=c.v4pS.x;}
    c.gear=c.v4pS.g+1;}}
  if(d){v4pDragPost(c,dt);v4pOppStep(c,dt);v4pHUD(c);v4pDragDone(c);}
  return r;};}
@@ -7516,6 +7518,115 @@ function v42WhatsNew(force){
  d.querySelector('button').onclick=()=>v42WhatsNew(true);};}
 v42Header();
 setTimeout(()=>{try{if(mode==='menu')v42WhatsNew();}catch(e){}},600);
+
+/* ===================================================================
+   THUMB-SLIDER PEDALS + SEQUENTIAL GEARS ON PHONES (prefix vtc)
+   - Settings > Touch pedals: "Thumb slider" swaps the GAS / BRAKE
+     buttons for one slider under the right thumb: slide up for gas,
+     down for brake, as much as you want (proportional)
+   - Settings > Gears: Manual (sequential + / -) in every mode that uses
+     the car's real gearbox (Time attack, Race; Drag keeps its own choice).
+     With tilt steering the + / - paddles sit under the free left thumb
+   =================================================================== */
+const VTC={g:0,b:0,limT:0,limMsg:false};
+function vtcSlider(){return save.opts.pedals==='slider';}
+function vtcManual(c){c=c||G;if(!c||!c.v4p||!c.v4pS||!c.v4pM)return false;return c.dg?!!c.dg.manual:save.opts.gears==='manual';}
+function vtcSettings(add){
+ const o=save.opts;
+ let d=add('<div class="sl"><b>Touch pedals</b></div><select><option value="buttons">GAS and BRAKE buttons (default)</option><option value="slider">Thumb slider (proportional)</option></select><div class="sd">Thumb slider: keep your right thumb on one bar and slide it up for gas, down for brake. The further you slide, the harder it pushes. The middle is neither</div>');
+ {const s=d.querySelector('select');s.value=vtcSlider()?'slider':'buttons';s.onchange=()=>{o.pedals=s.value;persist();if(mode!=='menu'&&TS.on)buildTouch();};}
+ d=add('<div class="sl"><b>Gears</b></div><select><option value="auto">Automatic (default)</option><option value="manual">Manual: sequential + / &minus;</option></select><div class="sd">Manual: shift with the + / &minus; buttons (with tilt steering they sit on the left, under your free thumb), E / X on a keyboard or Y / B on a gamepad. Works where cars use their real gearbox: Time attack and Race, or every mode if Acceleration is set that way. The Drag strip keeps its own Gears choice</div>');
+ {const s=d.querySelector('select');s.value=o.gears==='manual'?'manual':'auto';s.onchange=()=>{o.gears=s.value;persist();v4pTouch();};}
+}
+// slider value from the thumb's height on the bar: top 8% = full gas, bottom 6% = full brake
+function vtcMap(f){const N=0.52,dz=0.05;
+ if(f<N-dz)return {g:clamp((N-dz-f)/(N-dz-0.08),0,1),b:0};
+ if(f>N+dz)return {g:0,b:clamp((f-N-dz)/(1-0.06-N-dz),0,1)};
+ return {g:0,b:0};}
+function vtcSliderZone(z,tr){
+ const fill=tr.querySelector('.vtcF'),dot=tr.querySelector('.vtcD');let id=null;
+ const show=()=>{const N=52;touch.gas=VTC.g;touch.brake=VTC.b;
+  tr.classList.toggle('g',VTC.g>0);tr.classList.toggle('b',VTC.b>0);
+  if(VTC.g>0){fill.style.top=(N-5-(N-5-8)*VTC.g)+'%';fill.style.bottom=(100-N+5)+'%';}
+  else if(VTC.b>0){fill.style.top=(N+5)+'%';fill.style.bottom=(100-(N+5)-(100-6-N-5)*VTC.b)+'%';}
+  else{fill.style.top=fill.style.bottom='50%';}};
+ const at=e=>{const r=tr.getBoundingClientRect(),f=clamp((e.clientY-r.top)/Math.max(1,r.height),0,1),m=vtcMap(f);VTC.g=m.g;VTC.b=m.b;
+  dot.style.top=(f*100)+'%';dot.style.display='block';show();};
+ z.addEventListener('pointerdown',e=>{e.preventDefault();if(id!==null)return;id=e.pointerId;try{z.setPointerCapture(id);}catch(x){}at(e);});
+ z.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;e.preventDefault();at(e);});
+ const end=e=>{if(e.pointerId!==id)return;id=null;VTC.g=VTC.b=0;dot.style.display='none';show();};
+ z.addEventListener('pointerup',end);z.addEventListener('pointercancel',end);z.addEventListener('lostpointercapture',end);
+ z.addEventListener('contextmenu',e=>e.preventDefault());
+ const stop=e=>{if(e.cancelable)e.preventDefault();};z._v36=1; // no double-tap zoom (as the other control areas)
+ z.addEventListener('touchstart',stop,{passive:false});z.addEventListener('touchend',stop,{passive:false});z.addEventListener('touchmove',stop,{passive:false});
+ z._reset=()=>{id=null;VTC.g=VTC.b=0;dot.style.display='none';show();};show();
+}
+{const _bt=buildTouch;buildTouch=function(){_bt.apply(this,arguments);
+ try{if(vtcSlider()){const tc=$('#touch'),o=save.opts,s=clamp(o.tsize||1,0.6,1.6),R=o.swap?'left':'right',old=tc.querySelector('.tpedals');
+  const z=document.createElement('div');z.className='tzone tpedals vtcZ';z.style[R]='0';
+  const tr=document.createElement('div');tr.className='vtcT';tr.style[R]=(14+12*s)+'px';tr.style.width=Math.round(104*s)+'px';
+  tr.innerHTML='<span class="vtcL vtcLg">GAS</span><span class="vtcL vtcLb">BRAKE</span><i class="vtcN"></i><b class="vtcF"></b><i class="vtcD"></i>';
+  z.appendChild(tr);if(old)old.replaceWith(z);else tc.appendChild(z);VTC.g=VTC.b=0;vtcSliderZone(z,tr);}}catch(e){console.error(e);}
+ v4pTouch();};}
+// keep the slider's value through readInput (the keyboard still gives full pedal)
+// drag strip with the slider: hold HAND BRAKE as the brake to stage, let go on the green
+{const _ri=readInput;readInput=function(){const i=_ri();
+ if(mode==='play'&&G&&TS.on&&vtcSlider()&&G.dg&&G.dg.left==null&&touch.hand){i.hand=false;i.clutch=!!touch.clutch;i.brake=1;i.throttle=Math.max(VTC.g,keys.has('ArrowUp')||keys.has('KeyW')?1:0);}
+ return i;};}
+{const _h=v4pHUD;v4pHUD=function(c){const r=_h.apply(this,arguments);
+ if(TS.on&&vtcSlider()&&c&&c.dg&&c.dg.left==null){const h=$('#v4phint');if(h&&h.textContent.indexOf('BRAKE + GAS')>=0)h.textContent='Hold HAND BRAKE + slide up for gas, let go of HAND BRAKE on green';}
+ return r;};}
+{const _d=v4pDragStart;v4pDragStart=function(c){const r=_d.apply(this,arguments);
+ if(TS.on&&vtcSlider())v26Sub('Hold HAND BRAKE and slide up for gas to stage, let go of HAND BRAKE on the green','#ffd36b',3.5);return r;};}
+
+/* ---------- manual gears outside the drag strip ---------- */
+v4pShift=function(dir){
+ const c=G;if(mode!=='play'||!c||!vtcManual(c))return;const S=c.v4pS,M=c.v4pM,d=c.dg;
+ if(dir>0){if(S.g>=M.N-1)return;const x=S.x;S.g++;S.sh=Math.max(M.shift,0.08);
+  const q=!d||d.left==null?null:(x>=0.95?['PERFECT SHIFT','#7fe08a']:x>=0.85?['GOOD SHIFT','#cfe3ff']:['EARLY SHIFT','#ffc83d']);
+  if(q){d.shifts.push(x);v26Sub(q[0],q[1],0.7);}}
+ else{if(S.g<=0)return;const v=Math.max(0,S.v);if(v/(M.vr[S.g-1]*(c.v4pE.vk||1))>1.05){v26Sub('TOO FAST TO DOWNSHIFT','#ff8a6a',0.8);return;}S.g--;S.sh=Math.max(M.shift,0.08);}
+ c.gear=S.g+1;
+};
+{const _st=step;step=function(dt){
+ const c=G,man=mode==='play'&&c&&!c.over&&!c.dg&&vtcManual(c);
+ if(man){v4pPad();const S=c.v4pS;if(S.g>0&&S.v<1.3)S.g=0;} // nearly stopped: back to 1st by itself
+ const r=_st.apply(this,arguments);
+ if(man&&G===c){if(c.v4plim){VTC.limT+=dt;if(VTC.limT>0.25&&!VTC.limMsg){VTC.limMsg=true;v26Sub('SHIFT!','#ff6b4a',0.8);}}else{VTC.limT=0;VTC.limMsg=false;}}
+ return r;};}
+// on-screen + / - : big paddles under the free thumb with tilt steering, otherwise above the pedals
+v4pTouch=function(){
+ let el=$('#v4psh');const show=mode==='play'&&G&&vtcManual(G)&&touchWanted();
+ if(!el){if(!show)return;el=document.createElement('div');el.id='v4psh';el.innerHTML='<button data-d="1">SHIFT ▲</button><button data-d="-1">SHIFT ▼</button>';document.body.appendChild(el);
+  el.querySelectorAll('button').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();v4pShift(+b.dataset.d);}));
+  ['touchstart','touchend'].forEach(t=>el.addEventListener(t,e=>{if(e.cancelable)e.preventDefault();},{passive:false}));}
+ const o=save.opts,tilt=o.steerMode==='tilt',bs=el.querySelectorAll('button');
+ el.classList.toggle('vtcPad',tilt);el.classList.toggle('vtcR',!!o.swap);el.classList.toggle('vtcBy',!tilt&&vtcSlider());
+ bs[0].textContent=tilt?'+':'SHIFT ▲';bs[1].textContent=tilt?'\u2212':'SHIFT ▼';
+ el.prepend(bs[0]); // + above -
+ const th=$('#touch .tsteer .thint');if(th)th.style.display=show&&tilt?'none':'';
+ el.style.setProperty('--vs',clamp(o.tsize||1,0.6,1.6));
+ el.style.display=show?'':'none';
+};
+{const _p=pauseGame;pauseGame=function(){const r=_p.apply(this,arguments);v4pTouch();return r;};}
+{const _r=resumeGame;resumeGame=function(){const r=_r.apply(this,arguments);v4pTouch();return r;};}
+{const st=document.createElement('style');st.textContent=
+ '.vtcT{position:absolute;bottom:16px;top:10px;border-radius:20px;background:rgba(20,40,90,.35);border:2px solid rgba(120,170,255,.55);pointer-events:none;overflow:hidden}'+
+ '.vtcT.g{border-color:rgba(120,230,150,.9)}.vtcT.b{border-color:rgba(255,130,130,.9)}'+
+ '.vtcT:before{content:"";position:absolute;left:0;right:0;top:0;height:47%;background:rgba(25,110,55,.32)}.vtcT:after{content:"";position:absolute;left:0;right:0;bottom:0;height:43%;background:rgba(130,25,25,.32)}'+
+ '.vtcF{position:absolute;left:0;right:0;top:50%;bottom:50%;z-index:1}.vtcT.g .vtcF{background:rgba(60,200,110,.75)}.vtcT.b .vtcF{background:rgba(230,60,60,.8)}'+
+ '.vtcN{position:absolute;left:8%;right:8%;top:52%;height:2px;margin-top:-1px;background:rgba(255,255,255,.55);z-index:2}'+
+ '.vtcD{position:absolute;left:-2px;right:-2px;height:4px;margin-top:-2px;background:#fff;box-shadow:0 0 8px #fff;display:none;z-index:3}'+
+ '.vtcL{position:absolute;left:0;right:0;text-align:center;color:#fff;font-weight:800;font-size:13px;letter-spacing:.06em;z-index:2;text-shadow:0 1px 3px #000}.vtcLg{top:10px}.vtcLb{bottom:10px}'+
+ // tilt: beside HAND BRAKE / CLUTCH, where the steering thumb area is free
+ 'body.touchui #v4psh.vtcPad{right:auto;left:calc(14px + 196px * var(--vs,1) + env(safe-area-inset-left,0px));top:auto;bottom:calc(16px + env(safe-area-inset-bottom,0px));flex-direction:column;gap:10px;transform:none}'+
+ 'body.touchui #v4psh.vtcPad.vtcR{left:auto;right:calc(14px + 196px * var(--vs,1) + env(safe-area-inset-right,0px))}'+
+ // thumb slider without tilt: a column just inside the slider bar
+ 'body.touchui #v4psh.vtcBy{top:auto;bottom:calc(16px + env(safe-area-inset-bottom,0px));right:calc(30px + 120px * var(--vs,1) + env(safe-area-inset-right,0px));flex-direction:column}'+
+ 'body.touchui #v4psh.vtcBy.vtcR{right:auto;left:calc(30px + 120px * var(--vs,1) + env(safe-area-inset-left,0px))}'+
+ 'body.touchui #v4psh.vtcPad button{width:calc(84px * var(--vs,1));height:calc(66px * var(--vs,1));padding:0;font-size:34px;font-weight:900;line-height:1;border-radius:16px;background:rgba(20,40,90,.55);border:2px solid rgba(120,170,255,.65)}'+
+ 'body.touchui #v4psh.vtcPad button:active{background:rgba(70,120,220,.8)}';
+ document.head.appendChild(st);}
 
 tbInit();
 wsInit();
