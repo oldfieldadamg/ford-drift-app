@@ -1,6 +1,6 @@
 # Ford Racing Drift App
 
-A drift and racing game that runs in your browser, built with WebGL2 in one HTML file (current version: v4.1).
+A drift and racing game that runs in your browser, built with WebGL2 in one HTML file (current version: v4.2).
 
 **Play now:** https://oldfieldadamg.github.io/ford-drift-app/. It works on desktop and on phones (touch controls are built in). You can also download `index.html` and open it straight from your computer.
 
@@ -41,6 +41,11 @@ Put car files in the [`cars`](cars/) folder: on GitHub, open the folder and use 
 | `cars/index.json` | Optional car list, only used when the game is hosted somewhere other than GitHub Pages. |
 
 ## Changelog
+
+### v4.2: Off-throttle line, smoke and what's new
+- **Lifting mid-drift holds your line:** the push of the spinning rear wheels was holding the car on its curve, so lifting made it run wide. Now the car keeps the curve it was on and scrubs speed instead.
+- **Tyre smoke:** smoke no longer cuts out at the wheels when there is a lot of it (the newest puffs were the ones not drawn), it comes from the rear axle, the amount no longer depends on frame rate (120 Hz screens made twice as much), and straight-line wheelspin smokes too.
+- **What's new popup** once after each update, also in Settings. The version number in the header and tab title comes from one place (APP_VER), with a WHATS_NEW entry per release.
 
 ### v4.1: Drift feel, braking, close chase camera and more
 - **Lifting mid-drift** grips the rear up and pulls the car along its own line, scrubbing speed, instead of sliding wide. The revs follow the rear wheels: on the limiter while they spin, dropping as they slow to road speed and grip.
