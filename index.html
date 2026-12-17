@@ -330,7 +330,8 @@ input[type=color]{width:46px;height:34px;border:1px solid var(--line);border-rad
     &bull; Road: OpenStreetMap (&copy; OpenStreetMap contributors, ODbL). Elevation: AWS Terrain Tiles (Mapzen, open data). You can also pick the <b>Touge</b> theme for your own tracks in the Track Builder.</p></div>
     <h2>Cockpit view</h2>
     <div class="srow"><p class="note">&bull; Press <kbd>C</kbd> until you reach <b>COCKPIT</b> (or pick it in Settings). You sit in the driver&rsquo;s seat: the steering wheel turns with your steering and counter-steers by itself in a slide, the dice on the mirror swing with braking, acceleration and cornering, and your head turns toward where the car is actually going while you drift.<br>
-    &bull; Every car gets the same simple cockpit, sized to fit it, with the bonnet in your paint colour. Japanese and British makes (like the AE86) are right-hand drive; change it with <b>Driver&rsquo;s seat</b> in the Car Workshop.<br>
+    &bull; <b>The car&rsquo;s own interior:</b> if a car&rsquo;s 3D model has a modelled interior (a dashboard behind the windscreen, and usually seats and a steering wheel), you sit in its own driver&rsquo;s seat and see its real dash through clear glass, with its steering wheel turning when the game can pick it out. This works by itself for any car you import or add to the cars folder (its windscreen needs the <b>Glass</b> material). To use the generic cockpit instead, set <b>Cockpit interior</b> in Settings.<br>
+    &bull; Other cars get the same simple cockpit, sized to fit it, with the bonnet in your paint colour. Japanese and British makes (like the AE86) are right-hand drive; change it with <b>Driver&rsquo;s seat</b> in the Car Workshop.<br>
     &bull; <b>Gauges:</b> the rev counter (red from the redline up) and speedometer behind the wheel are live, with the gear in amber between them and a red shift light that flashes near the limiter.<br>
     &bull; <b>Mirrors:</b> the rear-view mirror and door mirrors show the real view behind you, bots included. The door mirrors come into view as your head turns in a drift. Live mirrors cost some speed: if the game stutters, set <b>Cockpit mirrors</b> to Off in Settings.<br>
     &bull; <b>Open-wheel / formula cars</b> have no dash. Everything is on the steering wheel: a row of shift lights (green, red, then blue, flashing purple at the limiter), the gear in the middle of the screen, your speed on the left and the drift angle on the right (orange while you drift). You sit low behind the halo with the front tyres in view and a mirror on each side. A car counts as open-wheel if its name has F1&ndash;F4, Formula, IndyCar or open wheel in it, or if you set its <b>Vehicle type</b> to Open-wheel / formula in the Car Workshop.</p></div>
@@ -2209,6 +2210,8 @@ function buildSettings(el){
  const cs=d.querySelector('select');cs.value=String(o.cam);cs.onchange=()=>{o.cam=parseInt(cs.value);persist();};
  d=add('<div class="sl"><b>Cockpit mirrors</b></div><select><option value="1">Live (default)</option><option value="0">Off</option></select><div class="sd">Live mirrors draw the view behind you. Turn off if the cockpit view runs slowly</div>');
  const ms=d.querySelector('select');ms.value=o.mirrors===false?'0':'1';ms.onchange=()=>{o.mirrors=ms.value==='1';persist();};
+ d=add('<div class="sl"><b>Cockpit interior</b></div><select><option value="own">The car\u2019s own, when its model has one (default)</option><option value="generic">Always the generic cockpit</option></select><div class="sd">Cars whose 3D model includes a dashboard, seats and steering wheel use them in the cockpit view. The generic cockpit has live gauges and mirrors</div>');
+ {const is=d.querySelector('select');is.value=o.cockpitIn==='generic'?'generic':'own';is.onchange=()=>{o.cockpitIn=is.value;persist();};}
  d=add('<div class="sl"><b>Rollovers</b></div><select><option value="on">On (default)</option><option value="more">More often</option><option value="off">Off</option></select><div class="sd">Hard sideways hits, sliding sideways off the road or landing a jump sideways can roll your car. It rights itself after it settles</div>');
  const rs=d.querySelector('select');rs.value=o.roll==='off'||o.roll==='more'?o.roll:'on';rs.onchange=()=>{o.roll=rs.value;persist();};
  d=add('<label><input type="checkbox"> <b>Cars from the website</b></label><div class="sd">When you play on the game\u2019s website, new cars added to its cars folder appear in your garage by themselves.</div>');
@@ -5762,7 +5765,7 @@ function v33RenderMirror(c,S,m,Mb){
 }
 /* ---------- meshes ---------- */
 function v32Build(car){
- const key=car.id+'|'+car.len+'|'+car.wid+'|'+car.h+'|'+v33Open(car)+'|'+v35Seat(car);let g=V32.gl.get(key);if(g)return g;
+ const own=v40Interior(car),key=car.id+'|'+car.len+'|'+car.wid+'|'+car.h+'|'+v33Open(car)+'|'+v35Seat(car)+'|'+(own?'own':'gen');let g=V32.gl.get(key);if(g)return g;
  const q=v32Geo(car),{ex,ey,ez,wi,L,W}=q,cab=new MeshB(),dk=[.07,.07,.08],trim=[.13,.13,.14],carbon=[.06,.06,.07],m0=0;
  const P=(x,y,z)=>[x,y,z],paint=new MeshB(),mirrors=v33Mirrors(q),glass={};
  if(!q.open){
@@ -5826,6 +5829,7 @@ function v32Build(car){
  const d1=new MeshB(),d2=new MeshB(),str=new MeshB();
  v32Die(d1,0.46,[.95,.95,.93],[.05,.05,.05]);v32Die(d2,0.46,[.82,.08,.1],[.97,.97,.97]);str.box(0,0.5,0,0.07,1,0.07,[.9,.9,.9],0);
  g={q,mirrors,glass,cab:upload(cab),bon:upload(paint),wheel:upload(wh),d:[upload(d1),upload(d2)],str:upload(str),dials:null};
+ if(own){g.own=own;g.q=Object.assign({},q,{ex:own.eye[0],ey:own.eye[1],ez:own.eye[2],anchor:own.anchor});}
  V32.gl.set(key,g);return g;
 }
 // rev counter and speedometer faces, built for the engine's redline
@@ -5868,6 +5872,7 @@ function v32Dice(c,dt){
 }
 function v32Draw(c,car,asp,V,S){
  const g=v32Build(car),q=g.q,Mb=V32.Mb||v32Body(c);
+ if(g.own)return v40Draw(c,car,asp,V,g,Mb);
  // live mirrors: the ones in view, one per frame in turn (a never-drawn one goes first)
  if(S&&save.opts.mirrors!==false){
   const hf=Math.atan(Math.tan(cam.fov/2)*asp)+0.12,vis=g.mirrors.filter(m=>{const a=Math.atan2(m.p[2]-q.ez,m.p[0]-q.ex)-V32.hy;return Math.abs(a)<hf;});
@@ -5907,6 +5912,127 @@ function v32Draw(c,car,asp,V,S){
   v33Text(Mw,String(Math.min(mph,999)).padStart(3,' '),-0.16,0.26,-0.38,0.13,'green');
   v33Text(Mw,String(Math.min(99,Math.round(c.slip||0))).padStart(2,' '),-0.16,0.26,0.4,0.13,c.drifting?'orange':'white');
  }
+}
+/* ---------- v4.x the car's own interior in the cockpit view ----------
+   When a car's 3D model has a modelled interior (a dashboard behind the windscreen, usually a steering wheel and seats),
+   the cockpit camera sits in the model's own driver's seat and draws the model from the inside instead of the generic
+   cockpit. Cars without one (most models are empty shells) keep the generic interior. It works for any car, built-in,
+   imported or from the cars folder, with no settings: the model is checked once, the first time its cockpit is used.
+   1. the windscreen: the front-most glass near the centre line, at its foot (needs a material set to Glass)
+   2. an interior: enough non-glass geometry in the space behind the windscreen's foot, inside the doors
+   3. the steering wheel: a round, wheel-sized part on one side only (not mirrored), in front of the seats;
+      it is cut out of the body so it turns with the steering, and its side decides left- or right-hand drive
+   4. the eye: behind and above the wheel (or a typical spot behind the windscreen), kept under the roof lining
+      and clear of the headrest
+   Settings > Cockpit interior can force the generic interior for every car. */
+const V40={cache:new Map()};
+function v40Tris(car){ // -> {F: unpacked body (12 floats a vertex), n: triangles} or null
+ try{
+  if(car.pkg){const p=car.pkg,meta=p.mesh.parts.find(q=>q.name==='body');if(!meta)return null;
+   const F=unpackPart(b64ToU8(p.bin).buffer,meta,p.mesh.mats.map(m=>ROLE_CODE[m.role]||0));return {F,n:F.length/36};}
+  if(car.id==='mustang'&&typeof GLB_META!=='undefined'){const meta=GLB_META.parts.find(q=>q.name==='body');if(!meta)return null;
+   const F=unpackPart(b64ToU8(GLB_B64).buffer,meta,null);return {F,n:F.length/36};}
+ }catch(e){console.warn('Interior check failed',e);}
+ return null;
+}
+function v40Ray(F,n,skip,o,d,maxT){ // nearest hit along o+t*d over the triangles not skipped (Moller-Trumbore)
+ let best=maxT||1e9;
+ for(let t=0;t<n;t++){if(skip[t])continue;const b=t*36;
+  const ax=F[b],ay=F[b+1],az=F[b+2],e1x=F[b+12]-ax,e1y=F[b+13]-ay,e1z=F[b+14]-az,e2x=F[b+24]-ax,e2y=F[b+25]-ay,e2z=F[b+26]-az;
+  const hx=d[1]*e2z-d[2]*e2y,hy=d[2]*e2x-d[0]*e2z,hz=d[0]*e2y-d[1]*e2x,a=e1x*hx+e1y*hy+e1z*hz;if(a>-1e-9&&a<1e-9)continue;
+  const f=1/a,sx=o[0]-ax,sy=o[1]-ay,sz=o[2]-az,u=f*(sx*hx+sy*hy+sz*hz);if(u<0||u>1)continue;
+  const qx=sy*e1z-sz*e1y,qy=sz*e1x-sx*e1z,qz=sx*e1y-sy*e1x,v=f*(d[0]*qx+d[1]*qy+d[2]*qz);if(v<0||u+v>1)continue;
+  const tt=f*(e2x*qx+e2y*qy+e2z*qz);if(tt>1e-4&&tt<best)best=tt;}
+ return best<(maxT||1e9)?best:null;
+}
+function v40Find(car,F,n){
+ const L=car.len||52,W=Math.max(car.wid||22,12),H=car.h||(car.pkg&&car.pkg.dims&&car.pkg.dims.h)||14;
+ const glass=new Uint8Array(n);for(let t=0;t<n;t++)glass[t]=Math.round(F[t*36+11])===4?1:0;
+ // points spread over each triangle (more on big ones) so low-poly parts count as much as dense ones
+ const each=(t,cb)=>{const b=t*36,ax=F[b],ay=F[b+1],az=F[b+2],bx=F[b+12],by=F[b+13],bz=F[b+14],cx=F[b+24],cy=F[b+25],cz=F[b+26];
+  const e=Math.max(Math.hypot(bx-ax,by-ay,bz-az),Math.hypot(cx-bx,cy-by,cz-bz),Math.hypot(ax-cx,ay-cy,az-cz)),k=Math.min(10,Math.max(1,Math.ceil(e/0.8)));
+  for(let i=0;i<=k;i++)for(let j=0;j<=k-i;j++){const u=i/k,v=j/k,w=1-u-v;cb(ax*w+bx*u+cx*v,ay*w+by*u+cy*v,az*w+bz*u+cz*v);}};
+ // 1. foot of the windscreen
+ let xc=-1e9,yc=0;
+ for(let t=0;t<n;t++)if(glass[t])each(t,(x,y,z)=>{if(Math.abs(z)<0.15*W&&y>0.45*H&&x>xc){xc=x;yc=y;}});
+ if(xc<-L)return {why:'no windscreen glass'};
+ // 2. interior behind it: count occupied 1-unit cells
+ const cells=new Set(),x0=xc-10,x1=xc-1,y0=yc-6,y1=yc+1.5,zm=0.33*W;
+ for(let t=0;t<n;t++)if(!glass[t]){const b=t*36,cx=(F[b]+F[b+12]+F[b+24])/3;if(cx<x0-6||cx>x1+6)continue;
+  each(t,(x,y,z)=>{if(x>x0&&x<x1&&y>y0&&y<y1&&Math.abs(z)<zm)cells.add(Math.floor(x)+'|'+Math.floor(y)+'|'+Math.floor(z));});}
+ const fill=cells.size/((x1-x0)*(y1-y0)*zm*2);
+ if(fill<0.1)return {why:'no interior',fill};
+ // 3. steering wheel: connected parts (vertices welded by position) in front of the seats
+ const zone=[],key=new Map(),vid=[];
+ for(let t=0;t<n;t++){if(glass[t])continue;const b=t*36,cx=(F[b]+F[b+12]+F[b+24])/3,cy=(F[b+1]+F[b+13]+F[b+25])/3,cz=(F[b+2]+F[b+14]+F[b+26])/3;
+  if(cx<xc-16||cx>xc||cy<0.25*H||cy>yc+2||Math.abs(cz)>0.42*W)continue;zone.push(t);
+  for(let j=0;j<3;j++){const k=Math.round(F[b+j*12]*20)+','+Math.round(F[b+j*12+1]*20)+','+Math.round(F[b+j*12+2]*20);let id=key.get(k);if(id===undefined){id=key.size;key.set(k,id);}vid.push(id);}}
+ const par=new Int32Array(key.size);for(let i=0;i<par.length;i++)par[i]=i;
+ const find=x=>{while(par[x]!==x){par[x]=par[par[x]];x=par[x];}return x;};
+ for(let i=0;i<zone.length;i++){const a=find(vid[i*3]),b=find(vid[i*3+1]);if(a!==b)par[a]=b;const c=find(vid[i*3+2]),r=find(b);if(c!==r)par[c]=r;}
+ const parts=new Map();
+ zone.forEach((t,i)=>{const r=find(vid[i*3]);let C=parts.get(r);if(!C){C={tris:[],a:[1e9,1e9,1e9],b:[-1e9,-1e9,-1e9]};parts.set(r,C);}C.tris.push(t);
+  for(let j=0;j<3;j++)for(let q=0;q<3;q++){const v=F[t*36+j*12+q];if(v<C.a[q])C.a[q]=v;if(v>C.b[q])C.b[q]=v;}});
+ const P=[...parts.values()].map(C=>({tris:C.tris,c:[0,1,2].map(q=>(C.a[q]+C.b[q])/2),e:[0,1,2].map(q=>C.b[q]-C.a[q])}));
+ let wheel=null;
+ for(const C of P){const big=Math.max(C.e[1],C.e[2]);
+  if(C.tris.length<20||big<2||big>6.5||Math.min(C.e[1],C.e[2])<0.45*big||C.e[0]>0.9*big)continue;
+  if(Math.abs(C.c[2])<0.08*W||Math.abs(C.c[2])>0.38*W||C.c[1]<0.3*H||C.c[0]<xc-15)continue;
+  if(P.some(D=>D!==C&&Math.abs(D.c[2]+C.c[2])<0.6&&Math.abs(D.c[0]-C.c[0])<0.6&&Math.abs(D.c[1]-C.c[1])<0.6&&Math.abs(D.tris.length-C.tris.length)<=Math.max(3,C.tris.length*0.1)))continue; // a matching part on the other side: not a wheel
+  if(!wheel||C.tris.length>wheel.tris.length)wheel=C;}
+ // 4. the driver's eye
+ const skip=glass,side=wheel?Math.sign(wheel.c[2]):(v35Seat(car)==='right'?1:-1);
+ let ex,ey,ez;
+ if(wheel){ex=wheel.c[0]-6.5;ey=wheel.c[1]+3.2;ez=wheel.c[2];}
+ else{ex=xc-12;ey=clamp(H*0.78,7,26);ez=side*W*0.2;}
+ const up=v40Ray(F,n,skip,[ex,ey-3,ez],[0,1,0],20);if(up!==null)ey=Math.min(ey,ey-3+up-1.8);
+ const back=v40Ray(F,n,skip,[ex,ey,ez],[-1,0,0],2.5);if(back!==null)ex+=2.5-back;
+ const roof=v40Ray(F,n,skip,[ex+5.5,ey,0],[0,1,0],12);
+ return {fill,eye:[ex,ey,ez],side,wheel,anchor:[ex+5.5,ey+(roof!==null?roof-0.25:1.6),0],why:'ok'};
+}
+function v40Axis(F,tris,c){ // steering-wheel axis: the direction its points spread least (power iteration on the inverse is overkill: test many directions)
+ const pts=[];for(const t of tris)for(let j=0;j<3;j++){const b=t*36+j*12;pts.push([F[b]-c[0],F[b+1]-c[1],F[b+2]-c[2]]);}
+ let best=null,bv=1e30;
+ for(let a=-0.9;a<=0.9;a+=0.05)for(let b=-0.6;b<=0.6;b+=0.05){const d=[Math.cos(a)*Math.cos(b),Math.sin(a),Math.cos(a)*Math.sin(b)];
+  let s=0;for(const p of pts){const k=p[0]*d[0]+p[1]*d[1]+p[2]*d[2];s+=k*k;}if(s<bv){bv=s;best=d;}}
+ return best; // points roughly forward (+x): the driver looks along it
+}
+function v40Interior(car){
+ if(!car||v33Open(car)||(save.opts.cockpitIn==='generic'))return null;
+ const key=car.id+'|'+(car.pkg?car.pkg.bin.length+'|'+(car.pkg.mesh.mats||[]).map(m=>m.role).join(','):'builtin')+'|'+car.len+'|'+car.wid+'|'+car.h;
+ if(V40.cache.has(key))return V40.cache.get(key);
+ let out=null;const src=v40Tris(car);
+ if(src){const r=v40Find(car,src.F,src.n);V40.last={car:car.id,why:r.why,fill:r.fill,eye:r.eye,wheel:!!r.wheel};
+  if(r.eye){const F=src.F,inW=new Uint8Array(src.n),wc=r.wheel?r.wheel.c:null;if(r.wheel)r.wheel.tris.forEach(t=>inW[t]=1);
+   let nb=0,ng=0,nw=0;for(let t=0;t<src.n;t++){if(inW[t])nw++;else if(Math.round(F[t*36+11])===4)ng++;else nb++;}
+   const B=new Float32Array(nb*36),Gl=new Float32Array(ng*36),Wh=new Float32Array(nw*36);let ob=0,og=0,ow=0;
+   for(let t=0;t<src.n;t++){const s=F.subarray(t*36,t*36+36);
+    if(inW[t]){Wh.set(s,ow);for(let j=0;j<3;j++)for(let q=0;q<3;q++)Wh[ow+j*12+q]-=wc[q];ow+=36;}
+    else if(Math.round(F[t*36+11])===4){Gl.set(s,og);og+=36;}else{B.set(s,ob);ob+=36;}}
+   out={eye:r.eye,side:r.side,anchor:r.anchor,body:glMesh(B),glass:ng?glMesh(Gl):null,wheel:nw?glMesh(Wh):null,wc,axis:r.wheel?v40Axis(F,r.wheel.tris,wc):null};}}
+ V40.cache.set(key,out);return out;
+}
+function v40Rot(ax,a){ // rotation about a unit axis (column-major, like M4)
+ const [x,y,z]=ax,c=Math.cos(a),s=Math.sin(a),t=1-c,m=M4.id();
+ m[0]=t*x*x+c;m[1]=t*x*y+s*z;m[2]=t*x*z-s*y;m[4]=t*x*y-s*z;m[5]=t*y*y+c;m[6]=t*y*z+s*x;m[8]=t*x*z+s*y;m[9]=t*y*z-s*x;m[10]=t*z*z+c;return m;
+}
+function v40Draw(c,car,asp,V,g,Mb){ // the model's own interior: body from the inside, turning wheel, see-through glass, dice
+ const o=g.own,q=g.q;
+ gl.clear(gl.DEPTH_BUFFER_BIT);
+ gl.uniformMatrix4fv(UL.uVP,false,M4.mul(M4.persp(cam.fov,asp,0.3,2000),V));
+ const ch=car.h||(car.pkg&&car.pkg.dims&&car.pkg.dims.h)||14;
+ gl.uniform4f(UL.uStripe,0,0,0,0);gl.uniform3fv(UL.uPaint,hex3(colorOf(car)));gl.uniform1f(UL.uBrake,c.braking?1:0);gl.uniform3f(UL.uCarDim,car.len||52,Math.max(car.wid||22,6),ch);
+ drawM(o.body,Mb);
+ if(o.wheel)drawM(o.wheel,M4.mul(Mb,M4.mul(M4.trans(o.wc[0],o.wc[1],o.wc[2]),o.axis?v40Rot(o.axis,-(c.vsteer||0)*g.q.lock):M4.id())));
+ gl.uniform1f(UL.uBrake,0);
+ if(V32.dice)V32.dice.d.forEach((d,i)=>{
+  const ax=q.anchor[0],ay=q.anchor[1],az=q.anchor[2]+(i?0.35:-0.35);
+  const ox=d.L*Math.sin(d.f),oz=d.L*Math.sin(d.s),oy=-Math.sqrt(Math.max(0.01,d.L*d.L-ox*ox-oz*oz)),bx=ax+ox,by=ay+oy,bz=az+oz;
+  const u=[-ox/d.L,-oy/d.L,-oz/d.L],e1=Math.abs(u[0])<0.9?[1,0,0]:[0,0,1],k=u[0]*e1[0]+u[1]*e1[1]+u[2]*e1[2],a1=[e1[0]-u[0]*k,e1[1]-u[1]*k,e1[2]-u[2]*k],l1=Math.hypot(...a1),a=a1.map(v=>v/l1),
+   b=[u[1]*a[2]-u[2]*a[1],u[2]*a[0]-u[0]*a[2],u[0]*a[1]-u[1]*a[0]],len=d.L-0.28;
+  drawM(g.str,M4.mul(Mb,new Float32Array([a[0],a[1],a[2],0,u[0]*len,u[1]*len,u[2]*len,0,b[0],b[1],b[2],0,bx+u[0]*0.28,by+u[1]*0.28,bz+u[2]*0.28,1])));
+  drawM(g.d[i],M4.mul(Mb,M4.mul(M4.trans(bx,by,bz),M4.mul(M4.rotY(d.sp+i*0.7),M4.mul(M4.rotX(-d.s*0.6),M4.rotZ(d.f*0.6))))));});
+ if(o.glass){gl.enable(gl.BLEND);gl.depthMask(false);gl.uniform1f(UL.uAlpha,0.16);drawM(o.glass,Mb);gl.uniform1f(UL.uAlpha,1);gl.depthMask(true);gl.disable(gl.BLEND);}
 }
 // the dice swing with every physics step (not every drawn frame), so a slow frame never jolts them
 {const _step=step;step=function(dt){_step(dt);if(mode==='play'&&G&&CAMS[save.opts.cam%CAMS.length].cockpit){try{v32Dice(G,dt);}catch(e){}}};}
