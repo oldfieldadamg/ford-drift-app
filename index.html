@@ -7512,6 +7512,14 @@ const WHATS_NEW={
  '4.2':[
   ['Lifting mid-drift holds your line','Let off the gas mid-slide and the car stays on its curve and scrubs speed, instead of running wide.'],
   ['Tyre smoke fixed','Smoke no longer cuts out at the wheels when there is a lot of it, comes from the rear axle, is the same at any frame rate, and now shows for straight-line wheelspin too.'],
+  ['New track: MotorLand SP','A short, technical drift circuit modelled on the real Aomori course, tandem lead car included.'],
+  ['Drift tyres launch slower','In Drift mode, powerful cars spin their tyres and leave the line slower than their road-tyre figures (Mustang SC 0-60 about 4.5 s).'],
+  ['Speed-sensitive steering','In Time attack, Race and Drag the wheels turn less the faster you go, so no huge steering angles at 140 mph. Turn it off in Settings.'],
+  ['Thumb-slider pedals','Settings > Touch pedals: slide your right thumb up for gas and down for brake, as much as you want.'],
+  ['Manual gears with tilt steering','Settings > Gears > Manual gives + / - shift paddles under your free left thumb in Time attack and Race.'],
+  ['Shinier paint','Cars have a clear-coat finish with sharper reflections and sun glints.'],
+  ['Drift camera drone','When you drift, a camera drone flies alongside you instead of the TV helicopter.'],
+  ['Sharper scenery','More detailed asphalt, and the city skyline no longer sprawls for miles around the big real circuits.'],
   ['What\u2019s new','This popup, once after each update. Reopen it from Settings.']
  ]
 };
@@ -7550,7 +7558,8 @@ setTimeout(()=>{try{if(mode==='menu')v42WhatsNew();}catch(e){}},600);
    =================================================================== */
 const VTC={g:0,b:0,limT:0,limMsg:false};
 function vtcSlider(){return save.opts.pedals==='slider';}
-function vtcManual(c){c=c||G;if(!c||!c.v4p||!c.v4pS||!c.v4pM)return false;return c.dg?!!c.dg.manual:save.opts.gears==='manual';}
+function vtcManual(c){c=c||G;if(!c||!c.v4p||!c.v4pS||!c.v4pM||c.gm==='drift')return false; // Drift stays automatic
+ return c.dg?!!c.dg.manual:save.opts.gears==='manual';}
 function vtcSettings(add){
  const o=save.opts;
  let d=add('<div class="sl"><b>Touch pedals</b></div><select><option value="buttons">GAS and BRAKE buttons (default)</option><option value="slider">Thumb slider (proportional)</option></select><div class="sd">Thumb slider: keep your right thumb on one bar and slide it up for gas, down for brake. The further you slide, the harder it pushes. The middle is neither</div>');
