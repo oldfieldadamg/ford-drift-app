@@ -459,7 +459,7 @@ function setLook(car,patch){if(!save.lookBy||typeof save.lookBy!=='object')save.
 
 const pFmt=(df,v)=>{const d=(+v)*(df.f||1),st=df.dstep||df.step;return (st<1?d.toFixed(st<0.1?2:1):Math.round(d))+(df.unit||'');};
 function paramRow(df,cur,stock,onSet){ // one tuning slider, shown in real-world units (hp, mph, grip /10)
- const f=df.f||1,st=df.dstep||df.step,row=document.createElement('div');row.className='srow';
+ const f=df.f||1,st=df.dstep||df.step,row=document.createElement('div');row.className='srow';row.dataset.k=df.k;
  const lo=Math.round(df.min*f/st)*st,hi=Math.round(df.max*f/st)*st;
  row.innerHTML='<div class="sl"><b>'+df.label+'</b><span class="sv"></span></div><input type="range" min="'+lo+'" max="'+hi+'" step="'+st+'"><div class="sd">'+df.desc+'</div>';
  const inp=row.querySelector('input'),sv=row.querySelector('.sv');inp.value=cur*f;
@@ -6982,7 +6982,7 @@ function v40On(c,vf){return c.gm==='drift'&&save.opts.tyreModel!=='classic'&&!c.
 function v40Drive(inp,vf){
  if(P.drive==='fwd')return 0;
  let d=(P.power||500)*inp.throttle*(vf>0?1:0)*clamp(1-vf/Math.max(P.maxSpeed,100),0,1)*clamp(P.oversteer,0,1)*V40.KD;
- if(P.drive==='awd')d*=0.55;
+ if(P.drive==='awd')d*=0.55*(P.awdR||1); // v4.7: more rear torque split, more rear wheelspin
  if(G&&G.gm==='drift'&&vf>0)d=Math.max(d,V45.dFloor*Math.max(P.grip,0.3)*V40.Vs*inp.throttle*clamp((P.maxSpeed*0.85-vf)/100,0,1)); // v4.5: in Drift mode even low-power cars can keep the rear tyres spinning
  if(typeof V37!=='undefined'&&V37.kick>0)d*=1+1.6*V37.kickS*(V37.kick/0.55)*v37Weak();
  return d;
@@ -7147,7 +7147,8 @@ const V4P_TPL={
 };
 const V4P_RHO=1.2,V4P_G=9.81,V4P_CRR=0.013,V4P_INERT=1.06,V4P_XL=0.55; // launch revs (share of redline) while the clutch slips
 function v4pShape(x,turbo){const xp=turbo?0.8:0.88;if(x<=xp){const u=1-x/xp;return 1-u*u;}const u=(x-xp)/(1-xp);return 1-0.12*u*u;} // power vs revs (share of peak)
-function v4pWd(M,e){const d=(e&&e.drive)||M.drive;return d==='awd'?1:(d==='fwd'?M.front/100-0.08:1-M.front/100+0.1);} // share of weight on the driven wheels at launch
+function v4pWd(M,e){const d=(e&&e.drive)||M.drive;if(d==='awd'&&e&&e.awdF){const wf=M.front/100-0.1,tf=e.awdF;return Math.min(1,wf/tf,(1-wf)/(1-tf));} // v4.7: a split away from the launch weight split leaves one axle short of grip
+ return d==='awd'?1:(d==='fwd'?M.front/100-0.08:1-M.front/100+0.1);} // share of weight on the driven wheels at launch
 // One model = a spec plus fitted kp (power reaching the road), mu (launch traction) and CdA (aero drag)
 function v4pBuild(sp,kp,mu,cda){
  const gr=Array.isArray(sp.gr)&&sp.gr.length?sp.gr:null,N=gr?gr.length:(sp.gears||6),vt=sp.vmax*V4P_MPH*(sp.lim?1.1:1.04),v1=Math.min(sp.v1*V4P_MPH,vt*0.6),vr=[];
@@ -7273,7 +7274,7 @@ function v4pEnv(car,c){ // live scales from your tuning, upgrades and tyres (the
 // braking (every mode): real stopping distances. Returns the deceleration in world units/s^2
 function v4pBrakeU(c,car,vf,amt,dt,sf){
  let B=c&&c.v4pB;if(!B||B.car!==car){B={car,M:v4pModelOf(car),E:v4pEnv(car,c),r:0};if(c)c.v4pB=B;}
- if(dt){B.r=Math.min(1,B.r+dt/V4P_BRAMP);}const v=Math.max(0,vf*V4PU),mub=B.M.mub*B.E.bk*B.E.mu*(sf==null?1:sf)*(dt?B.r:1)*amt;
+ if(dt){B.r=Math.min(1,B.r+dt/V4P_BRAMP);}const v=Math.max(0,vf*V4PU),mub=B.M.mub*B.E.bk*B.E.mu*(sf==null?1:sf)*(dt?B.r:1)*amt*(c&&c===G&&P.bbk||1); // v4.7: brake bias away from the balance point locks one axle first
  return v4pBrakeAcc(B.M,v,mub,B.E)/V4PU;}
 function v4pReal(c){if(!c)return false;if(c.gm==='drag')return true;const o=save.opts.acc||'auto';if(o==='arcade')return false;return c.gm==='ta'||c.gm==='race'||c.gm==='drift';}
 const V4P_ACC={auto:'Real (Drift mode on drift tyres)',all:'Real (Drift mode on road tyres)',arcade:'Arcade (except Drag strip)'};
@@ -7283,7 +7284,7 @@ function v4pDrive(c,inp,vf,dt,boosting,off,dirt,ofr){
  const e=Object.assign({},c.v4pE);S.v=Math.max(0,vf*V4PU);
  if(boosting)e.p*=P.boostMul||1.6;
  e.mu*=off?lerp(0.45,0.9,ofr):(dirt?lerp(0.62,0.92,ofr):1);
- e.rk=inp.brake>0&&vf>5?0:1;e.manual=vtcManual(c);e.cut=!!(c.dg&&c.dg.fin!=null);
+ e.awdF=P.drive==='awd'?P.awdF:0;e.rk=inp.brake>0&&vf>5?0:1;e.manual=vtcManual(c);e.cut=!!(c.dg&&c.dg.fin!=null);
  let a=v4pTick(M,S,inp.throttle,dt,e);
  if(S.v>0.5&&!(inp.brake>0))a-=(1-inp.throttle)*(0.03+0.07*Math.min(1,S.x))*V4P_G; // engine braking off the throttle
  // v4.4: wheelspin revs. When the tyres can't take the power the engine spins up to the limiter and bounces off it (sound, tach), instead of sitting at clutch-slip revs
@@ -8222,6 +8223,113 @@ function radAsSynth(fn,args){const o=save.opts;o.musicSrc='synth';try{return fn.
 function radBindPause(){const b=$('#pNext');if(b)b.onclick=()=>v27MusicNext();else setTimeout(radBindPause,1000);}
 radBindPause();
 setTimeout(()=>{try{radList();}catch(e){}},1500);
+
+/* ===================================================================
+   v4.7 DRIVE MODES AND TUNING
+   Tunes are drive modes (Drift, Off-road, Sport / Track, Drag), each the default for its game mode, plus custom
+   tunes you name yourself. Live tuning gets a revert button on every slider and a revert-all. New sliders:
+   brake bias, and the AWD torque split on all-wheel-drive cars.
+   =================================================================== */
+PARAM_DEFS.splice(PARAM_DEFS.findIndex(d=>d.k==='brake')+1,0,{k:'bbias',label:'Brake bias (front %)',min:50,max:85,step:1,desc:'Share of braking on the front wheels. The default balances this car. More front: stable, but it understeers on the brakes. More rear: the rear goes light and the car rotates when you trail-brake; too far and the rear locks first, so stops get longer'});
+PARAM_DEFS.splice(PARAM_DEFS.findIndex(d=>d.k==='front')+1,0,{k:'awdF',label:'AWD torque split (front %)',min:20,max:60,step:1,desc:'All-wheel-drive cars only. Share of the drive sent to the front axle. Lower = rear-biased: more power oversteer and looser slides. Higher = pulls straight with more exit grip'});
+function v47BbIdeal(front,cgh){return clamp((+front||53)/100+0.17*((+cgh||0.5)/0.5),0.5,0.85);} // front share that locks both axles together in a hard stop
+function v47Base(car){if(!car)return;if(car.base===CAR.base)car.base=Object.assign({},CAR.base); // defaults are per car, so CAR.base (everyone's fallback) never holds them
+ const b=car.base||(car.base={}),m=Object.assign({},CAR.base,b);
+ if(!isFinite(+b.bbias)||b.bbias===null)b.bbias=Math.round(v47BbIdeal(m.front,m.cgh)*100);
+ if(!isFinite(+b.awdF)||b.awdF===null)b.awdF=Math.round(clamp((+m.front||53)/100-0.1,0.3,0.6)*100);}
+v47Base(CARS.mustang);
+{const _e=effParams;effParams=function(car){car=car||curCar();v47Base(car);const b=_e.apply(this,[car]);
+ const ideal=v47BbIdeal(b.front,b.cgh),bb=clamp((+b.bbias||ideal*100)/100,0.4,0.9);
+ b.bbk=clamp(Math.min(ideal/bb,(1-ideal)/(1-bb)),0.55,1);b.bbOver=clamp((ideal-bb)/0.15,-1,1); // >0 rear-biased
+ b.awdF=clamp((+b.awdF||50)/100,0.1,0.9);b.awdR=(1-b.awdF)/0.5;return b;};}
+// handling: torque split and brake bias
+{const _g=v27DriveGrip;v27DriveGrip=function(P,inp,sf,vf){let r=_g.apply(this,arguments);
+ if(P.drive==='awd'){const th=inp.throttle*(vf>0?1:0);r+=P.oversteer*0.62*th*sf*(1-(P.awdR||1));}
+ if(inp.brake>0&&vf>40&&P.bbOver>0)r*=1-0.4*P.bbOver*inp.brake*clamp(sf*3,0,1); // rear-biased brakes: the rear goes light (trail-brake rotation)
+ return r;};}
+{const _s=v27Steer;v27Steer=function(P,inp,sf){let r=_s.apply(this,arguments);
+ if(P.drive==='awd')r+=0.08*inp.throttle*sf*(1-(P.awdF||0.5)/0.5);
+ if(inp.brake>0&&P.bbOver<0)r*=1+0.18*P.bbOver*inp.brake*clamp(sf*3,0,1); // front-biased: pushes on the brakes
+ return r;};}
+{const _t=v27Stab;v27Stab=function(P,inp){const r=_t.apply(this,arguments);return P.drive==='awd'?r*(P.awdF||0.5)/0.5:r;};}
+refreshParams();
+
+// drive modes built from each car's stock setup
+const V47_NAMES={drift:'Drift',offroad:'Off-road',ta:'Sport / Track',race:'Sport / Track',drag:'Drag'};
+const V47_GM={drift:'Drift',offroad:'Off-road',ta:'Time attack',race:'Race',drag:'Drag strip'};
+{const _s=v26Starter;v26Starter=function(car){v47Base(car);const L=_s.apply(this,arguments),b=Object.assign({},CAR.base,car.base||{}),D={};PARAM_DEFS.forEach(d=>D[d.k]=d);
+ const cl=(k,v)=>clamp(v,D[k].min,D[k].max),by=n=>L.find(p=>p.n===n),truck=car.kind==='truck'||car.kind==='suv';
+ const dr=by('Drift'),sp=by('Grip'),of=by('Dirt'),st=by('Stock');
+ if(sp){sp.n='Sport / Track';sp.d='Grip racing: sticky semi-slicks, planted rear, more stability control.';}
+ if(of){of.n='Off-road';Object.assign(of.t,{stability:cl('stability',b.stability*0.3),awdF:cl('awdF',40)});of.d='Loose surfaces: off-road tyres, stability control at 30% of stock, 40/60 front/rear torque split on AWD cars.';}
+ if(dr)dr.d='Easy slides: drift tyres, low grip, light stability control.';
+ const dg={n:'Drag',s:1,ty:'semi',t:{grip:cl('grip',b.grip*1.25),oversteer:cl('oversteer',b.oversteer*0.5),stability:cl('stability',b.stability*1.4),yawResp:cl('yawResp',b.yawResp*0.9)},d:'Straight-line launches: sticky tyres, calm steering.'};
+ if(st)st.d='The car exactly as it comes'+(truck?' (all-terrain tyres).':'.');
+ const out=[dr,of,sp,dg,st].filter(Boolean);
+ out.forEach(p=>{if(p.t.front!=null||p.t.cgh!=null){const f=p.t.front!=null?p.t.front:b.front,h=p.t.cgh!=null?p.t.cgh:b.cgh;p.t.bbias=cl('bbias',Math.round(v47BbIdeal(f,h)*100));}}); // keep the brakes balanced when a mode moves the weight
+ return out;};}
+Object.assign(V38_DEF,{drift:'s:Drift',offroad:'s:Off-road',ta:'s:Sport / Track',race:'s:Sport / Track',drag:'s:Drag'});
+v38Mode=function(){const m=(save.gm&&save.gm.mode)||'drift';if(m==='drag')return m;try{const t=v43Tags(save.track);if(t.includes('off')&&!t.includes('race'))return 'offroad';}catch(e){}return m;};
+function v47Migrate(){v38State();if(save.gmTuneV===47)return;
+ const ren={'s:Grip':'s:Sport / Track','s:Dirt':'s:Off-road'};
+ for(const id in save.tuneTag){const t=save.tuneTag[id];if(ren[t])save.tuneTag[id]=ren[t];}
+ Object.assign(save.gmTune,{drift:V38_DEF.drift,offroad:V38_DEF.offroad,ta:V38_DEF.ta,race:V38_DEF.race,drag:V38_DEF.drag}); // each game mode starts on its drive mode
+ save.gmTuneV=47;persist();}
+try{v47Migrate();}catch(e){console.error(e);}
+
+// the Drive tab: "Drive mode" for the game mode you picked
+{const _u=v38TuneUI;v38TuneUI=function(){const r=_u.apply(this,arguments);try{
+ const row=$('#v38tune');if(!row)return r;const lab=row.querySelector('.note');if(lab&&lab.textContent==='Tune')lab.textContent='Drive mode';
+ const sel=$('#v38t');[...sel.options].forEach(o=>{if(o.value==='mine')o.textContent='My sliders (Tuning Bay)';else if(o.value[0]==='u')o.textContent=o.textContent.replace(' (my preset)',' (custom)');else o.textContent=o.textContent.replace(' \u2013 easy slides','');});
+ const m=v38Mode(),def=V38_DEF[m],n=$('#v38n');if(n&&def&&!n.dataset.v47){n.textContent=(V47_GM[m]||m)+' defaults to '+def.slice(2)+'. '+n.textContent;}
+ }catch(e){console.error(e);}return r;};}
+{const sel=()=>$('#v27m');document.addEventListener('change',e=>{if(e.target&&e.target.id==='v27m')setTimeout(()=>{try{v38Use(curCar(),save.gmTune[v38Mode()]||'mine');v38TuneUI();}catch(_){}} ,0);});}
+
+// Tuning Bay / live tuning: drive modes and renamable custom tunes
+v26PresetRow=function(car,el){
+ v26Ensure();v38State();const d=document.createElement('div');d.className='srow v26pre';const mine=save.presets[car.id]||[],tag=save.tuneTag[car.id]||'mine';
+ d.innerHTML='<div class="sl"><b>Drive modes</b><span class="sv">one tap</span></div><div class="v26chips" data-g="s"></div><div class="sl" style="margin-top:8px"><b>Custom tunes</b><span class="sv">your own</span></div><div class="v26chips" data-g="u"></div>'+
+  '<div class="sd">Each game mode starts on its drive mode (Drift, Off-road tracks, Sport / Track for time attack and races, Drag). Save your sliders as a custom tune, rename it with \u270E, and pick it per game mode on the Drive tab.</div>';
+ const S=d.querySelector('[data-g=s]'),U=d.querySelector('[data-g=u]');
+ const chip=(p,user,idx)=>{const b=document.createElement('button');b.className='btn alt v26chip'+(tag===(user?'u:':'s:')+p.n?' v47on':'');b.textContent=p.n;b.title=user?'Custom tune (tyre: '+(TYRES[p.ty]?TYRES[p.ty].n:'-')+')':(p.d||'Drive mode');
+  b.onclick=()=>v26ApplyPreset(car,p,el);
+  if(user){const ed=document.createElement('span');ed.textContent='\u270E';ed.className='v26x v47ed';ed.title='Rename';
+    ed.onclick=e=>{e.stopPropagation();const nm=(prompt('Rename this tune:',p.n)||'').trim().slice(0,24);if(!nm||nm===p.n)return;if(mine.some((q,j)=>j!==idx&&q.n.toLowerCase()===nm.toLowerCase())){alert('You already have a tune called "'+nm+'".');return;}
+     const ok='u:'+p.n,nk='u:'+nm;p.n=nm;for(const g in save.gmTune)if(save.gmTune[g]===ok)save.gmTune[g]=nk;if(save.tuneTag[car.id]===ok)save.tuneTag[car.id]=nk;save.presets[car.id]=mine;persist();buildSliders(el);try{v38TuneUI();}catch(_){}};
+    b.appendChild(ed);
+    const x=document.createElement('span');x.textContent='\u00D7';x.className='v26x';x.title='Delete';x.onclick=e=>{e.stopPropagation();if(!confirm('Delete "'+p.n+'"?'))return;const k='u:'+p.n;mine.splice(idx,1);save.presets[car.id]=mine;
+     for(const g in save.gmTune)if(save.gmTune[g]===k)save.gmTune[g]=V38_DEF[g]||'mine';if(save.tuneTag[car.id]===k)save.tuneTag[car.id]='mine';persist();buildSliders(el);try{v38TuneUI();}catch(_){}};b.appendChild(x);}
+  (user?U:S).appendChild(b);};
+ v26Starter(car).forEach(p=>chip(p,false));mine.forEach((p,i)=>chip(p,true,i));
+ const sv=document.createElement('button');sv.className='btn v26chip';sv.textContent='+ SAVE AS CUSTOM';
+ sv.onclick=()=>{const gm=v38Mode(),base=V47_NAMES[gm]||'Custom';let n=1;while(mine.some(q=>q.n.toLowerCase()===('custom ('+base+' '+n+')').toLowerCase()))n++;
+  const nm=(prompt('Name this tune:','Custom ('+base+' '+n+')')||'').trim().slice(0,24);if(!nm)return;
+  const p={n:nm,t:Object.assign({},tuneOf(car.id)),ty:lookOf(car).tyre||'sport'};const i=mine.findIndex(q=>q.n.toLowerCase()===nm.toLowerCase());
+  if(i>=0){if(!confirm('Replace your tune "'+mine[i].n+'"?'))return;mine[i]=p;}else{if(mine.length>=8){alert('Up to 8 custom tunes per car. Delete one first.');return;}mine.push(p);}
+  save.presets[car.id]=mine;save.tuneTag[car.id]='u:'+nm;persist();buildSliders(el);try{v38TuneUI();}catch(_){}if(mode!=='menu')toast('TUNE SAVED','#4aa3ff');};
+ U.appendChild(sv);return d;};
+
+// revert: one slider, or all of them, back to the drive mode (or custom tune) you are on; "My sliders" go back to stock
+function v47Ref(car){v38State();v47Base(car);const tag=save.tuneTag[car.id]||'mine',base=Object.assign({},CAR.base,car.base||{});const p=tag!=='mine'?v38Find(car,tag):null;
+ return {ref:Object.assign({},base,p?p.t:{}),name:p?p.n:'stock',p,tag};}
+function v47Revert(el,car){
+ const R=v47Ref(car),cur=Object.assign({},CAR.base,car.base||{},tuneOf(car.id)),awd=v27DriveOf(car)==='awd';let any=false;
+ el.querySelectorAll('.srow[data-k]').forEach(row=>{const k=row.dataset.k,df=PARAM_DEFS.find(d=>d.k===k);if(!df)return;
+  if(k==='awdF'&&!awd){row.style.display='none';return;}
+  const diff=Math.abs((+cur[k])-(+R.ref[k]))>Math.abs(+R.ref[k])*1e-4+1e-9;if(diff)any=true;
+  const sl=row.querySelector('.sl');let b=sl.querySelector('.v47rv');if(!b){b=document.createElement('button');b.className='v47rv';b.textContent='\u21BA';sl.insertBefore(b,sl.querySelector('.sv'));}
+  b.title='Back to '+R.name+' ('+pFmt(df,R.ref[k])+')';b.style.visibility=diff?'visible':'hidden';
+  b.onclick=e=>{e.preventDefault();tuneOf(car.id)[k]=R.ref[k];refreshParams();persist();tuneChanged(car.id,k,R.ref[k]);v47Rebuild(el);if(mode!=='menu')toast(df.label.toUpperCase()+' REVERTED','#4aa3ff');};});
+ const top=document.createElement('div');top.className='srow v47all';
+ top.innerHTML='<button class="btn alt"'+(any?'':' disabled')+'>\u21BA REVERT ALL TO '+esc(R.name.toUpperCase())+'</button><div class="sd">'+(any?'Puts every slider back to '+(R.p?'the '+esc(R.name)+' settings':'the car\'s stock setup')+'. \u21BA next to a slider reverts just that one.':'Every slider is on '+(R.p?'the '+esc(R.name)+' settings':'stock')+'.')+'</div>';
+ top.querySelector('button').onclick=()=>{setTune(car.id,Object.assign({},R.p?R.p.t:{}));const full=Object.assign({},CAR.base,car.base||{},tuneOf(car.id));PARAM_DEFS.forEach(d=>tuneChanged(car.id,d.k,full[d.k]));
+  refreshParams();persist();v47Rebuild(el);if(mode!=='menu')toast('ALL SLIDERS REVERTED','#4aa3ff');};
+ const first=el.querySelector('.srow[data-k]');if(first)first.before(top);
+}
+function v47Rebuild(el){const sc=el.scrollTop,pp=el.parentElement,ps=pp?pp.scrollTop:0;buildSliders(el);el.scrollTop=sc;if(pp)pp.scrollTop=ps;}
+{const _b=buildSliders;buildSliders=function(el){try{v47Base(curCar());}catch(e){}const r=_b.apply(this,arguments);try{v47Revert(el,curCar());}catch(e){console.error(e);}return r;};}
+{const st=document.createElement('style');st.textContent='.v47rv{margin-left:auto;margin-right:6px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:6px;font-size:13px;line-height:1;padding:3px 7px;cursor:pointer}'+
+ '.v47rv:hover{background:rgba(74,163,255,.35)}.v47all .btn{width:100%}.v47all .btn[disabled]{opacity:.45}.v26chip.v47on{outline:2px solid #4aa3ff;outline-offset:1px}.v47ed{margin-left:6px}';document.head.appendChild(st);}
 </script>
 </body>
 </html>
