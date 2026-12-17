@@ -8223,5 +8223,188 @@ function radBindPause(){const b=$('#pNext');if(b)b.onclick=()=>v27MusicNext();el
 radBindPause();
 setTimeout(()=>{try{radList();}catch(e){}},1500);
 </script>
+<script>
+/* ---------- v4.7 online leaderboards: Firebase (Firestore + anonymous sign-in) over plain REST, no SDK ----------
+ Setup: see firebase/SETUP.md. Paste the web app's apiKey and projectId below. The apiKey is not a secret:
+ every web app ships it, and the security rules in firebase/firestore.rules decide what anyone may write.
+ Boards live at seasons/{v4.7}/boards/{board}/scores/{uid}: each game version gets fresh boards (older
+ seasons stay readable and their names show the version), and each player has one entry per board. */
+const FBL_CFG={apiKey:'',projectId:''};
+const FBL={tok:null,authP:null,view:null,season:null};
+function fblCfg(){try{const o=JSON.parse(localStorage.getItem('fblCfg')||'null');if(o&&o.apiKey&&o.projectId)return o;}catch(e){}return FBL_CFG;}
+function fblReady(){const c=fblCfg();return !!(c.apiKey&&c.projectId);}
+function fblPosting(){return fblReady()&&save.opts.fblPost!==false;}
+function fblSeason(){return 'v'+APP_VER;}
+function fblSeasons(){const cur=fblSeason(),out=[cur];try{Object.keys(WHATS_NEW).map(v=>'v'+v).filter(v=>v!==cur&&fblVerNum(v)>=fblVerNum('v4.7')).sort((a,b)=>fblVerNum(b)-fblVerNum(a)).forEach(v=>out.push(v));}catch(e){}return out;}
+function fblVerNum(s){const m=/^v?(\d+)\.(\d+)/.exec(s||'');return m?(+m[1])*1000+(+m[2]):0;}
+function fblUrls(){const c=fblCfg(),em=c.emu,h=em?'http://'+em+':9099/':'https://';
+ return {auth:h+'identitytoolkit.googleapis.com/v1',tok:h+'securetoken.googleapis.com/v1',
+  db:'projects/'+c.projectId+'/databases/(default)/documents',fs:(em?'http://'+em+':8080':'https://firestore.googleapis.com')+'/v1/'};}
+function fblLower(board){return !/^drift~/.test(board);}
+function fblSafe(s){return String(s).replace(/[^A-Za-z0-9_-]/g,'_').slice(0,40);}
+function fblName(){return (save.driver||'').trim().slice(0,16);}
+
+/* anonymous sign-in: one id per device, kept in localStorage, token refreshed when it expires */
+async function fblAuth(){
+ if(FBL.authP)return FBL.authP;
+ FBL.authP=(async()=>{
+  const c=fblCfg(),U=fblUrls();let t=FBL.tok;
+  if(!t){try{t=JSON.parse(localStorage.getItem('fblTok')||'null');}catch(e){t=null;}}
+  if(t&&t.pid!==c.projectId)t=null;
+  if(t&&t.exp>Date.now()+120000)return t;
+  if(t&&t.rt){const r=await fetch(U.tok+'/token?key='+encodeURIComponent(c.apiKey),{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(t.rt)});
+   if(r.ok){const j=await r.json();t={uid:j.user_id,id:j.id_token,rt:j.refresh_token,exp:Date.now()+(+j.expires_in||3600)*1000,pid:c.projectId};}else t=null;}
+  if(!t){const r=await fetch(U.auth+'/accounts:signUp?key='+encodeURIComponent(c.apiKey),{method:'POST',headers:{'Content-Type':'application/json'},body:'{"returnSecureToken":true}'});
+   if(!r.ok)throw new Error(r.status===400?'anonymous sign-in is not turned on in Firebase':'sign-in failed ('+r.status+')');
+   const j=await r.json();t={uid:j.localId,id:j.idToken,rt:j.refreshToken,exp:Date.now()+(+j.expiresIn||3600)*1000,pid:c.projectId};}
+  try{localStorage.setItem('fblTok',JSON.stringify(t));}catch(e){}
+  return t;})();
+ try{FBL.tok=await FBL.authP;return FBL.tok;}finally{FBL.authP=null;}
+}
+function fblVal(v){return typeof v==='number'?(Number.isInteger(v)?{integerValue:String(v)}:{doubleValue:v}):{stringValue:String(v)};}
+function fblDec(doc){const o={id:(doc.name||'').split('/').pop()},f=doc.fields||{};
+ for(const k in f){const x=f[k];o[k]=x.stringValue!=null?x.stringValue:x.integerValue!=null?+x.integerValue:x.doubleValue!=null?+x.doubleValue:x.timestampValue!=null?Date.parse(x.timestampValue):null;}return o;}
+function fblBoardPath(season,board){return 'seasons/'+season+'/boards/'+board;}
+
+/* top N of a board, plus your own entry and rank */
+async function fblTop(season,board,n){
+ const U=fblUrls(),c=fblCfg(),lower=fblLower(board),base=U.fs+U.db+'/'+fblBoardPath(season,board);
+ const r=await fetch(base+':runQuery?key='+encodeURIComponent(c.apiKey),{method:'POST',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({structuredQuery:{from:[{collectionId:'scores'}],orderBy:[{field:{fieldPath:'v'},direction:lower?'ASCENDING':'DESCENDING'}],limit:n||10}})});
+ if(!r.ok)throw new Error('could not load the board ('+r.status+')');
+ const rows=(await r.json()).filter(x=>x.document).map(x=>fblDec(x.document));
+ let me=null,uid=FBL.tok&&FBL.tok.uid;
+ if(!uid){try{uid=(JSON.parse(localStorage.getItem('fblTok')||'null')||{}).uid;}catch(e){}}
+ if(uid){me=rows.find(e=>e.id===uid)||null;
+  if(me)me.rank=rows.indexOf(me)+1;
+  else{const g=await fetch(base+'/scores/'+uid+'?key='+encodeURIComponent(c.apiKey));if(g.ok){me=fblDec(await g.json());me.rank=await fblRank(season,board,me.v);}}}
+ return {rows,me};
+}
+async function fblRank(season,board,v){
+ const U=fblUrls(),c=fblCfg(),lower=fblLower(board);
+ const r=await fetch(U.fs+U.db+'/'+fblBoardPath(season,board)+':runAggregationQuery?key='+encodeURIComponent(c.apiKey),{method:'POST',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({structuredAggregationQuery:{structuredQuery:{from:[{collectionId:'scores'}],where:{fieldFilter:{field:{fieldPath:'v'},op:lower?'LESS_THAN':'GREATER_THAN',value:fblVal(v)}}},aggregations:[{alias:'n',count:{}}]}})});
+ if(!r.ok)return 0;const j=await r.json(),a=j&&j[0]&&j[0].result&&j[0].result.aggregateFields&&j[0].result.aggregateFields.n;
+ return a?(+a.integerValue)+1:0;
+}
+/* post a result: only written when it beats your entry on this board (the rules enforce that too) */
+async function fblPost(board,v,car,x){
+ const t=await fblAuth(),U=fblUrls(),c=fblCfg(),season=fblSeason(),lower=fblLower(board);
+ const docName=U.db+'/'+fblBoardPath(season,board)+'/scores/'+t.uid,H={Authorization:'Bearer '+t.id,'Content-Type':'application/json'};
+ let prev=null;const g=await fetch(U.fs+docName+'?key='+encodeURIComponent(c.apiKey),{headers:H});if(g.ok)prev=fblDec(await g.json());
+ const better=!prev||(lower?v<prev.v:v>prev.v),nameChanged=prev&&prev.name!==fblName();
+ if(better){
+  const f={name:fblVal(fblName()),car:fblVal(String(car||'').slice(0,40)),v:fblVal(v)};if(x)f.x=fblVal(String(x).slice(0,60));
+  const r=await fetch(U.fs+U.db+':commit?key='+encodeURIComponent(c.apiKey),{method:'POST',headers:H,body:JSON.stringify({writes:[{update:{name:docName,fields:f},updateTransforms:[{fieldPath:'at',setToServerValue:'REQUEST_TIME'}]}]})});
+  if(!r.ok){let m='';try{m=(await r.json()).error.message;}catch(e){}throw new Error('the server refused the result ('+r.status+(m?': '+m:'')+')');}}
+ return {better,prev,nameChanged};
+}
+
+/* which board a finished run belongs on (null: this run does not go online) */
+function fblBoardOf(c,done){
+ if(!c||c.test)return null;
+ const tr=c.track,T=TRACK_DEFS[tr]||{},car=c.car||curCar();
+ if(c.gm==='drag'){const d=c.dg;if(!d||d.red||d.fin==null||!(d.et>0))return null;
+  return {board:'drag~'+(d.ft>=1320?'1320':'660'),v:Math.round(d.et*1000)/1000,car:car.name,x:'RT '+(d.rt!=null?d.rt.toFixed(3):'-')+' · '+(d.trap?d.trap.toFixed(1)+' mph':''),title:'Drag strip · '+(d.ft>=1320?'1/4 mile':'1/8 mile')};}
+ if(T.custom||tr==='__test'||!TRACK_DEFS[tr])return null;
+ const s=fblSafe(tr),nm=T.name||tr;
+ if(c.gm==='race'){if(!done||c.fin==null)return null;const ord=v27Order(c),pos=ord.findIndex(e=>e.me)+1,df=v27GM().diff;
+  return {board:'race~'+s+'~'+(T.open?'stage':c.laps),v:Math.round(c.fin*1000)/1000,car:car.name,x:'P'+pos+'/'+ord.length+' '+(DIFFS[df]?DIFFS[df][0]:df),title:'Race · '+nm+' · '+(T.open?'stage':c.laps+(c.laps===1?' lap':' laps'))};}
+ if(c.gm==='ta'){
+  if(T.open){if(!done)return null;return {board:'ta~'+s+'~stage',v:Math.round(c.t*1000)/1000,car:car.name,title:'Time attack · '+nm+' · stage'};}
+  const L=c.lap||{laps:[]},out=[];
+  if(c.laps&&done&&L.n>=c.laps){const tot=L.laps.reduce((a,b)=>a+b,0);out.push({board:'ta~'+s+'~'+c.laps,v:Math.round(tot*1000)/1000,car:car.name,x:L.sbest?'best lap '+fmtLap(L.sbest):'',title:'Time attack · '+nm+' · '+c.laps+(c.laps===1?' lap':' laps')});}
+  if(L.sbest)out.push({board:'lap~'+s,v:Math.round(L.sbest*1000)/1000,car:car.name,title:'Best lap · '+nm});
+  return out.length?out:null;}
+ // drift: a timed run that ran out its clock, or a stage driven to the end
+ if(c.noScore||T.pad)return null;
+ if(c.stage){if(!done)return null;const ref=T.len/330,bonus=Math.round(T.len*0.5*clamp(ref/Math.max(c.t,1),0.3,1.6)),tot=Math.floor(c.score+bonus);
+  if(tot<1)return null;return {board:'drift~'+s+'~stage',v:tot,car:car.name,x:fmtStage(c.t),title:'Drift score · '+nm+' · stage'};}
+ const secs=save.opts.time;if(c.unl||!secs||done!==undefined||c.t>0.01)return null;
+ const sc=Math.floor(c.score);if(sc<1)return null;
+ return {board:'drift~'+s+'~'+secs,v:sc,car:car.name,x:'best chain '+Math.floor(c.bestChain).toLocaleString(),title:'Drift score · '+nm+' · '+fblDur(secs)};
+}
+function fblDur(s){return s>=60&&s%60===0?(s/60)+' min':s+' s';}
+function fblFmt(board,v){if(!fblLower(board))return Math.floor(v).toLocaleString();if(/^drag~/.test(board))return v.toFixed(3)+' s';return fmtLap(v);}
+function fblTable(board,res,season,hi){
+ const cur=season===fblSeason(),tag=cur?'':' <small>('+esc(season)+')</small>',rows=res.rows;
+ if(!rows.length)return '<p class="note">No results yet this season. Be the first.</p>';
+ const line=(e,i)=>'<tr'+(res.me&&e.id===res.me.id?' class="me"':'')+'><td>'+i+'</td><td>'+esc(e.name||'?')+tag+'</td><td>'+esc(e.car||'')+'</td><td>'+fblFmt(board,e.v)+(e.x?' <small>'+esc(e.x)+'</small>':'')+'</td></tr>';
+ let h='<table class="v28lb"><tr><th>#</th><th>Driver</th><th>Car</th><th>'+(fblLower(board)?'Time':'Score')+'</th></tr>'+rows.map((e,i)=>line(e,i+1)).join('');
+ if(res.me&&!rows.some(e=>e.id===res.me.id))h+='<tr><td colspan="4" style="text-align:center;opacity:.5">&middot; &middot; &middot;</td></tr>'+line(res.me,res.me.rank||'?');
+ return h+'</table>';
+}
+
+/* results panel: post the run, then show the board */
+function fblAfterFinish(c,done){
+ if(!fblReady())return;
+ let list=fblBoardOf(c,done);if(!list)return;if(!Array.isArray(list))list=[list];
+ const host=$('#ovStats');if(!host)return;
+ FBL.pending=[];
+ list.forEach((b,i)=>{const box=document.createElement('div');box.className='v28res fblres';
+  box.innerHTML='<h4>Online: '+esc(b.title)+' <small style="opacity:.6">season '+esc(fblSeason())+'</small></h4><div class="fblbody"><p class="note">Loading\u2026</p></div>';
+  host.appendChild(box);fblRun(box.querySelector('.fblbody'),b);});
+}
+async function fblRun(el,b){
+ const show=async(msg)=>{try{const res=await fblTop(fblSeason(),b.board,10);el.innerHTML=(msg||'')+fblTable(b.board,res,fblSeason());}catch(e){el.innerHTML=(msg||'')+'<p class="note">Online board unavailable: '+esc(e.message||e)+'</p>';}};
+ if(!save.opts||save.opts.fblPost===false){show('<p class="note">Posting is off (Settings). Your result was not sent.</p>');return;}
+ if(!fblName()){
+  el.innerHTML='<p class="note">Pick a driver name to post this result online (anyone can see it).</p><div class="v26wx"><input type="text" maxlength="16" placeholder="Driver name"><button class="btn" style="padding:6px 12px;font-size:12px">POST</button></div>';
+  const inp=el.querySelector('input'),btn=el.querySelector('button');
+  (FBL.pending=FBL.pending||[]).push([el,b]);
+  btn.onclick=()=>{const n=inp.value.trim().slice(0,16);if(!n){inp.focus();return;}save.driver=n;persist();const L=FBL.pending.splice(0);L.forEach(q=>{if(q[0].isConnected)fblRun(q[0],q[1]);});};
+  inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')btn.click();};return;}
+ el.innerHTML='<p class="note">Posting\u2026</p>';
+ try{const r=await fblPost(b.board,b.v,b.car,b.x);
+  await show(r.better?(r.prev?'<p class="v28new">NEW ONLINE BEST</p>':'<p class="v28new">POSTED ONLINE</p>'):'<p class="note">Your online best on this board is '+fblFmt(b.board,r.prev.v)+', so this run was not posted.</p>');}
+ catch(e){show('<p class="note">Could not post: '+esc(e.message||e)+'</p>');}
+}
+{const _f=finishSession;finishSession=function(done){const c=G,was=c&&c.over;const r=_f.apply(this,arguments);
+ if(c&&!was&&c.over)try{fblAfterFinish(c,done);}catch(e){console.error('online board',e);}return r;};}
+
+/* browse: ONLINE BOARDS button on the Drive tab */
+function fblBoardsFor(tr){const T=TRACK_DEFS[tr]||{},s=fblSafe(tr),out=[];
+ if(tr==='drag'){out.push(['Drag: 1/4 mile ET','drag~1320'],['Drag: 1/8 mile ET','drag~660']);return out;}
+ if(T.open){out.push(['Drift score (stage)','drift~'+s+'~stage'],['Time attack (stage)','ta~'+s+'~stage'],['Race (stage)','race~'+s+'~stage']);return out;}
+ [60,120,180,300].forEach(t=>out.push(['Drift score: '+fblDur(t)+' run','drift~'+s+'~'+t]));
+ const cur=save.opts.time;if(cur&&![60,120,180,300].includes(cur))out.unshift(['Drift score: '+fblDur(cur)+' run','drift~'+s+'~'+cur]);
+ out.push(['Best single laps','lap~'+s]);[1,3,5,10].forEach(l=>out.push(['Time attack: '+l+(l>1?' laps':' lap'),'ta~'+s+'~'+l]));
+ [1,2,3,5,8,10].forEach(l=>out.push(['Race: '+l+(l>1?' laps':' lap'),'race~'+s+'~'+l]));return out;}
+function fblDefaultBoard(tr){const T=TRACK_DEFS[tr]||{},gm=v27GM(),s=fblSafe(tr);
+ if(tr==='drag')return 'drag~'+(gm.dDist==='eighth'?'660':'1320');
+ if(gm.mode==='race')return 'race~'+s+'~'+(T.open?'stage':gm.rLaps);
+ if(gm.mode==='ta')return T.open?'ta~'+s+'~stage':(gm.taLaps?'ta~'+s+'~'+gm.taLaps:'lap~'+s);
+ return T.open?'drift~'+s+'~stage':'drift~'+s+'~'+(save.opts.time||120);}
+function fblOpen(){
+ let ov=$('#fblOv');if(!ov){ov=document.createElement('div');ov.id='fblOv';ov.className='v28ov';document.body.appendChild(ov);ov.onclick=e=>{if(e.target===ov)ov.remove();};}
+ const tr=save.track,T=TRACK_DEFS[tr]||{};
+ if(!fblReady()){ov.innerHTML='<div class="v28box"><button class="btn alt" id="fblx" style="float:right;padding:6px 12px">CLOSE</button><h3>ONLINE LEADERBOARDS</h3><p class="note">Online leaderboards are not set up in this build yet.</p></div>';$('#fblx').onclick=()=>ov.remove();return;}
+ if(T.custom||tr==='__test'){ov.innerHTML='<div class="v28box"><button class="btn alt" id="fblx" style="float:right;padding:6px 12px">CLOSE</button><h3>ONLINE LEADERBOARDS</h3><p class="note">Your own tracks are not on the online boards. Pick a built-in track.</p></div>';$('#fblx').onclick=()=>ov.remove();return;}
+ const boards=fblBoardsFor(tr),seasons=fblSeasons();
+ if(!FBL.view||!boards.some(b=>b[1]===FBL.view))FBL.view=fblDefaultBoard(tr);if(!boards.some(b=>b[1]===FBL.view))FBL.view=boards[0][1];
+ if(!FBL.season||!seasons.includes(FBL.season))FBL.season=seasons[0];
+ ov.innerHTML='<div class="v28box"><button class="btn alt" id="fblx" style="float:right;padding:6px 12px">CLOSE</button><h3>ONLINE LEADERBOARDS</h3><p class="note">'+esc(tr==='drag'?'Drag strip':(T.name||tr))+' · every car, every player. Each game version starts a new season.</p>'+
+  '<div class="v26wx"><select id="fblsel">'+boards.map(b=>'<option value="'+b[1]+'"'+(b[1]===FBL.view?' selected':'')+'>'+esc(b[0])+'</option>').join('')+'</select>'+
+  '<select id="fblsea">'+seasons.map(s=>'<option value="'+s+'"'+(s===FBL.season?' selected':'')+'>Season '+esc(s)+(s===fblSeason()?' (this version)':'')+'</option>').join('')+'</select></div>'+
+  '<div class="v26wx"><span class="note">Driver name</span><input id="fblname" type="text" maxlength="16" value="'+esc(save.driver||'')+'" placeholder="Driver"></div>'+
+  '<div id="fblbody"><p class="note">Loading\u2026</p></div></div>';
+ $('#fblx').onclick=()=>ov.remove();
+ $('#fblsel').onchange=e=>{FBL.view=e.target.value;fblOpen();};$('#fblsea').onchange=e=>{FBL.season=e.target.value;fblOpen();};
+ const nm=$('#fblname');nm.onkeydown=e=>e.stopPropagation();nm.onchange=e=>{save.driver=e.target.value.trim().slice(0,16);persist();};
+ const board=FBL.view,season=FBL.season;
+ fblTop(season,board,25).then(res=>{const b=$('#fblbody');if(b&&FBL.view===board&&FBL.season===season)b.innerHTML=fblTable(board,res,season);})
+  .catch(e=>{const b=$('#fblbody');if(b)b.innerHTML='<p class="note">Could not load: '+esc(e.message||e)+'</p>';});
+}
+function fblInit(){if(!fblReady())return; // the button only appears once FBL_CFG is filled in
+ const host=$('#v27mode'),lb=$('#v28lbBtn');
+ if(!host||!lb){setTimeout(fblInit,500);return;}
+ if(!$('#fblBtn')){const b=document.createElement('button');b.className='btn alt';b.id='fblBtn';b.textContent='ONLINE BOARDS';b.style.cssText=lb.style.cssText+';margin-left:6px';b.onclick=fblOpen;lb.insertAdjacentElement('afterend',b);}
+ if(!$('#fblCss')){const st=document.createElement('style');st.id='fblCss';st.textContent='.fblres{margin-top:10px}#fblOv .v26wx select{flex:1;min-width:0}#fblOv .v26wx{display:flex;gap:8px;align-items:center;margin:8px 0}';document.head.appendChild(st);}}
+setTimeout(()=>{try{fblInit();}catch(e){console.error('online boards init',e);}},60);
+{const _s=v27Settings;v27Settings=function(add,slider){
+ _s.apply(this,arguments);if(!fblReady())return;
+ const cb=add('<label><input type="checkbox"> <b>Post my results to the online leaderboards</b></label><div class="sd">Sends your driver name, car and time or score. Anyone can see them. Boards reset with each game version.</div>').querySelector('input');
+ cb.checked=save.opts.fblPost!==false;cb.onchange=()=>{save.opts.fblPost=cb.checked;persist();};};}
+</script>
 </body>
 </html>
