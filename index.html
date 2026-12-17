@@ -7589,7 +7589,7 @@ function v41Car(o){const k=(o.car||curCar()).kind;return k!=='suv'&&k!=='truck';
    =================================================================== */
 const V42={hold:1.0,scrub:0.55,fade:1.2};
 // v4.3 drift handling knobs (used by the v4.0 tyre model above)
-const V44={lineYaw:0.85,trMin:10,trTime:0.9,trTo:0.8,trK:3.6,trRate:10};
+const V44={thrust:1,lineYaw:0.85,trMin:10,trTime:0.9,trTo:0.8,trK:3.6,trRate:10};
 const V43={fade:0.3,kick:1.15,fLat:0.45,hbDrag:0.12,snapResp:1.6,lo:15,hi:45,band:1.4};
 {const _st=step;step=function(dt){
  const c=G;if(!c||mode!=='play'){return _st.apply(this,arguments);}
@@ -7600,6 +7600,10 @@ const V43={fade:0.3,kick:1.15,fLat:0.45,hbDrag:0.12,snapResp:1.6,lo:15,hi:45,ban
  let dth=Math.atan2(c.vy,c.vx)-th0;dth=Math.atan2(Math.sin(dth),Math.cos(dth));const k=dth/dt/sp; // path curvature this step
  const ip=readInput(),thr=Math.max(ip.throttle||0,ip.clutch&&typeof V37!=='undefined'?V37.thr||0:0),sliding=c.tg!==1&&c.slip>8;
  if(c.k42&&c.av*c.k42<-0.25*Math.abs(c.k42)*sp)c.k42=0; // rotating the other way: a transition, not a lift
+ // v4.4: spinning rear tyres push the car along while it slides (real power, limited by the engine's power at this speed)
+ if(c.tg===0&&c.gm==='drift'&&c.v4pM&&thr>0.05&&!c.hand){const M=c.v4pM,ca=Math.cos(c.a),sa=Math.sin(c.a),vf=c.vx*ca+c.vy*sa,vl=-c.vx*sa+c.vy*ca,e=(c.wr||vf)-vf;
+  if(vf>40&&e>0){const S=Math.hypot(vl,e),Fk=(c.gS||P.grip)*V40.Vs*V40.mu,aPow=10*(M.hp||400)*745.7*thr/((M.kg||1500)*Math.max(vf/10,6)),aCap=V42_DCAP*98*0.5;
+   const add=Math.max(0,Math.min(Fk*e/S,aPow)-aCap)*V44.thrust*dt;c.vx+=ca*add;c.vy+=sa*add;}}
  if(sliding&&thr>0.3&&!c.hand){c.k42=(c.k42||0)+(k-(c.k42||0))*Math.min(1,dt*4);c.l42=0;return r;} // remember the curve while you are on the gas
  if(!c.k42)return r;
  c.l42=(c.l42||0)+dt;
@@ -7617,7 +7621,10 @@ const WHATS_NEW={
   ['Snappier transitions','Steer to the other side mid-drift and the car swings through like a pendulum: faster the more sideways you are, fastest when you lift so the rear grips.'],
   ['Holds the line off the gas','Lift mid-drift and the nose keeps following the curve while the rear grips up, even with countersteer still on.'],
   ['Clearer tuning names','Counter-steer assist is now Stability control. Steering lock (how tight the car turns) and Steering response (how quickly it gets there) are explained in the Tuning Bay.'],
-  ['Always full power','The Car pace setting is gone: every car runs at full power.']
+  ['Always full power','The Car pace setting is gone: every car runs at full power.'],
+  ['Real gearboxes and tach','Cars shift through their real gear ratios, and a bar tach shows each car\u2019s real redline.'],
+  ['Drift power and launches','Drift mode uses real power in slides too, so the Dark Horse SC no longer rockets out of drifts. From a stop the tyres spin and the engine bounces off the limiter.'],
+  ['Stronger Dark Horse brakes','60-0 in 94 ft, and the brakes bite almost instantly.']
  ],
  '4.3':[
   ['Smoother drifting','The rear lets go more progressively, the front tyres grip more so the car follows its line, and switching from one drift to the other flows instead of hanging straight.'],

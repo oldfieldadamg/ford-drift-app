@@ -47,6 +47,7 @@ Put car files in the [`cars`](cars/) folder: on GitHub, open the folder and use 
 - **Off-throttle line:** when you lift mid-drift, the nose keeps following the curve while the rear grips up, even with countersteer still applied; front tyres also hold more of the sideways load.
 - **Tuning names:** Counter-steer assist is now **Stability control**. Steering rate is **Steering lock (turn rate)**: how tight the car can turn. Steering response is **Steering response (reaction time)**: how quickly it gets to that rate.
 - **Car pace setting removed:** cars always run at full power.
+- **Drift thrust:** with real power in slides, the spinning rear tyres push the car along up to the engine's power at that speed, so held drifts settle at a realistic speed instead of bleeding off.
 
 ### v4.3: Smoother drifting, steering at speed, track tags
 - **Softer breakaway:** the rear's grip fades from static to sliding grip over about 0.3 s instead of dropping at once, and sliding grip is closer to static grip.
