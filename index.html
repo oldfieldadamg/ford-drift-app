@@ -870,7 +870,7 @@ in vec3 vW;in vec3 vN;in vec3 vC;in vec2 vT;in float vM;in vec3 vL;in vec3 vLN;i
 out vec4 oC;
 uniform vec4 uStripe;uniform vec3 uStripeC;uniform vec3 uCarDim;
 uniform vec3 uCam;uniform vec3 uSun;uniform vec3 uSunCol;uniform vec3 uAmbSky;uniform vec3 uAmbGnd;uniform vec3 uFogCol;uniform vec3 uPaint;
-uniform vec4 uOcc;uniform float uFogDen;uniform float uBrake;uniform float uAlpha;uniform vec4 uWx;uniform vec3 uHLp;uniform vec3 uHLd;
+uniform vec4 uOcc;uniform float uFogDen;uniform float uBrake;uniform float uAlpha;uniform float uGlass;uniform vec4 uWx;uniform vec3 uHLp;uniform vec3 uHLd;
 uniform sampler2D uTex;
 bool isM(float k){return abs(vM-k)<0.5;}
 float bnd(float v,float a,float b){float w=fwidth(v)*0.75+0.02;return smoothstep(a-w,a+w,v)*(1.0-smoothstep(b-w,b+w,v));}
@@ -888,6 +888,7 @@ vec2 stripeM(){ // x = stripe coverage, y = pinstripe coverage (car-local coordi
 float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float vn(vec2 p){vec2 i=floor(p);vec2 f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h21(i),h21(i+vec2(1.0,0.0)),f.x),mix(h21(i+vec2(0.0,1.0)),h21(i+vec2(1.0,1.0)),f.x),f.y);}
 void main(){
+ if(uGlass>0.5){bool gm=isM(4.0);if(uGlass<1.5?gm:!gm)discard;} // clear glass: body pass skips glass, glass pass skips the rest
  if(uOcc.w>0.5){vec3 sg=uOcc.xyz-uCam;float sl=length(sg);vec3 sd=sg/sl;vec3 q=vW-uCam;float t=dot(q,sd);vec3 pr=q-sd*t;
   if(t>0.0&&t<sl-22.0&&length(pr)<24.0&&pr.y>-7.0&&fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*43758.5)<0.82)discard;} // see-through for walls/hillside between camera and car
  if(vTr>0.5){float dc=length(uCam-vW);if(dc<95.0&&fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*43758.5)>smoothstep(30.0,95.0,dc))discard;} // trees dissolve near the camera so they never blind the view
@@ -934,7 +935,7 @@ void main(){
  col=pow(col,vec3(1.0/2.2));
  float f=1.0-exp(-pow(dist*uFogDen,2.0));
  col=mix(col,uFogCol,clamp(f,0.0,1.0));
- col+=vec3(vFx);oC=vec4(col,uAlpha);
+ col+=vec3(vFx);oC=vec4(col,uGlass>1.5?(0.22+0.55*fres)*uAlpha:uAlpha);
 }`;
 function mkProg(vs,fs){
  const p=gl.createProgram();
@@ -947,8 +948,8 @@ function mkProg(vs,fs){
  return p;
 }
 const prog=mkProg(VS,FS);gl.useProgram(prog);
-const UL={};['uVP','uModel','uCam','uSun','uSunCol','uAmbSky','uAmbGnd','uFogCol','uPaint','uFogDen','uBrake','uAlpha','uTex','uStripe','uStripeC','uCarDim','uWx','uHLp','uHLd','uAnim','uOcc'].forEach(n=>UL[n]=gl.getUniformLocation(prog,n));
-gl.uniform1i(UL.uTex,0);gl.uniform1f(UL.uAlpha,1);gl.uniform1f(UL.uBrake,0);gl.uniform4f(UL.uStripe,0,0,0,0);gl.uniform4f(UL.uWx,0,0,0,0);gl.uniform4f(UL.uAnim,0,0,0,0);
+const UL={};['uVP','uModel','uCam','uSun','uSunCol','uAmbSky','uAmbGnd','uFogCol','uPaint','uFogDen','uBrake','uAlpha','uTex','uStripe','uStripeC','uCarDim','uWx','uHLp','uHLd','uAnim','uOcc','uGlass'].forEach(n=>UL[n]=gl.getUniformLocation(prog,n));
+gl.uniform1i(UL.uTex,0);gl.uniform1f(UL.uAlpha,1);gl.uniform1f(UL.uGlass,0);gl.uniform1f(UL.uBrake,0);gl.uniform4f(UL.uStripe,0,0,0,0);gl.uniform4f(UL.uWx,0,0,0,0);gl.uniform4f(UL.uAnim,0,0,0,0);
 gl.disable(gl.CULL_FACE);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
 gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
 const ANISO=gl.getExtension('EXT_texture_filter_anisotropic');
@@ -1207,7 +1208,8 @@ function drawCarModel(car,M,st,paint){
  gl.uniform4f(UL.uStripe,sc,cw*0.12*lk.sW,cw*0.045*lk.sW,lk.pin?1:0);gl.uniform3fv(UL.uStripeC,hex3(lk.sCol||'#ffffff'));gl.uniform3f(UL.uCarDim,car.len||52,cw,ch);
  const wl=wheelLayout(car,lk),ride=wl.ride;
  const bm=M4.mul(M,M4.mul(M4.trans(0,3+ride+(st.heave||0)+(st.lift||0),0),M4.mul(M4.rotX(st.roll||0),M4.mul(M4.rotZ(st.pitch||0),M4.trans(0,-3,0)))));
- if(!st.noBody)drawM(G.body,bm);
+ const clr=!st.noBody&&!!car.pkg&&save.opts.clearGlass!==false; // imported cars: see-through windows (glass drawn last, blended)
+ if(!st.noBody){if(clr)gl.uniform1f(UL.uGlass,1);drawM(G.body,bm);gl.uniform1f(UL.uGlass,0);}
  gl.uniform4f(UL.uStripe,0,0,0,0);
  if(st.boost&&G.flame&&!st.noBody){const s=0.8+Math.random()*0.7;drawM(G.flame,M4.mul(bm,car.builtin?M4.scale(s,1,1):M4.mul(M4.trans(26-car.len/2,0,0),M4.scale(s,1,1))));}
  const custom=lk.wStyle!=='stock';
@@ -1220,6 +1222,7 @@ function drawCarModel(car,M,st,paint){
   if(custom)drawCustomWheel(lk,L,w.z<0,rm,paint);
   else{const wh=G.wheels?G.wheels[wi]:G.wheel;if(wh)drawM(wh,L.s===1&&L.ws===1?rm:M4.mul(rm,M4.scale(L.s,L.s,L.ws)));}
  }
+ if(clr){const bl=gl.isEnabled(gl.BLEND);gl.enable(gl.BLEND);gl.depthMask(false);gl.uniform1f(UL.uGlass,2);drawM(G.body,bm);gl.uniform1f(UL.uGlass,0);gl.depthMask(true);if(!bl)gl.disable(gl.BLEND);}
  gl.uniform3fv(UL.uPaint,paint);
 }
 function carModelMatrix(x,z,a){return M4.mul(M4.trans(x,0,z),M4.rotY(-a));}
