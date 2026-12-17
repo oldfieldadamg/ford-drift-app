@@ -21,6 +21,7 @@ A drift and racing game that runs in your browser, built with WebGL2 in one HTML
 - **Living world.** Animated crowds, swaying trees, flags, birds, a TV helicopter, weather (rain, dusk, night) and trackside objects you can knock over.
 - **Plays on phones.** Tilt steering by default, with a level horizon (or a thumb stick or arrow buttons). Gas and brake on the right; handbrake and clutch on the left. Install it to your Home Screen to play full screen with no browser bars.
 - **Clutch kick.** Hold the clutch (Q, LB or the touch button) with the gas to rev, then let go to break the rear loose. It's the way to get low-power cars sideways.
+- **Radio.** Songs placed in this repo's [`music`](music/) folder play in the game like a radio station, with a "now playing" card showing each song's title, artist and cover art. See [music/README.md](music/README.md).
 - **Extras.** An original chiptune eurobeat soundtrack (or your own music files), judged drift zones, off-road trick scoring, local leaderboards, a minimap that follows you on big tracks, and a reset-to-track button.
 
 Saves, ghosts and custom cars are stored in your browser (localStorage / IndexedDB), not in this repo. Older builds are in the commit history, and v2.1 to v2.6 are also tagged.
@@ -35,6 +36,7 @@ Put car files in the [`cars`](cars/) folder: on GitHub, open the folder and use 
 |---|---|
 | `index.html` | The game (always the latest version). This is what GitHub Pages serves. |
 | `Ford_Racing_Drift_App_vX.Y.html` | Each released version, kept for reference. |
+| `music/` | Songs for the in-game radio. |
 | `cars/` | Online cars: `.drcar.json` car files and pack `.zip` files that load into every player's garage. |
 | `manifest.webmanifest`, `icon-*.png` | Lets phones install the game to the Home Screen and run it full screen. |
 | `tools/perf-regression.js`, `PERFORMANCE.md` | Checks the cars' in-game 0-60, 0-100, quarter mile and top speed against published figures. |
@@ -214,3 +216,7 @@ Put car files in the [`cars`](cars/) folder: on GitHub, open the folder and use 
 - Suzuka, Spa-Francorchamps, Nürburgring GP, Brands Hatch GP, Zandvoort and Red Bull Ring: centre lines and track widths from the [TUMFTM racetrack-database](https://github.com/TUMFTM/racetrack-database) (LGPL-3.0).
 - Ebisu Kita/Nishi, Tsukuba TC2000, Laguna Seca, Road Atlanta and Lydden Hill: raceway geometry © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, available under the ODbL.
 - Touge stages (Mt. Haruna Route 33, Irohazaka 1 and 2): road centre lines, lake shorelines © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL); terrain heights from [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen, open data; see its [attribution list](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)).
+
+## Disclaimer
+
+This is a free, non-commercial fan project made for fun. It is not for sale, it cannot be sold and it never will be, and no money is made from it. It is not affiliated with, endorsed by or sponsored by Ford Motor Company or any other carmaker, racing circuit, brand or artist. All car names, logos, badges, 3D models, track layouts, music and other trademarks or material used in the game belong to their respective owners and are used here only for demonstration and personal entertainment.
