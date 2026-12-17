@@ -1176,7 +1176,7 @@ let WHEELS=[{x:(AXLE_X[1]-0.5)*CAR.len,z:-8.6,front:1},{x:(AXLE_X[1]-0.5)*CAR.le
 (function loadMustangModel(){
  try{
   const bin=atob(GLB_B64),n=bin.length,u8=new Uint8Array(n);for(let i=0;i<n;i++)u8[i]=bin.charCodeAt(i);
-  const buf=u8.buffer,mk=p=>glMesh(unpackPart(buf,p,null));
+  const buf=u8.buffer,mk=p=>glMesh(p.name==='body'?v4pTailFix(unpackPart(buf,p,null),true):unpackPart(buf,p,null));
   const g={glb:true,flame:carGL.flame,blob:carGL.blob,wheels:[],cal:[]};
   for(const p of GLB_META.parts){
    if(p.name==='body')g.body=mk(p);
@@ -1190,6 +1190,17 @@ let WHEELS=[{x:(AXLE_X[1]-0.5)*CAR.len,z:-8.6,front:1},{x:(AXLE_X[1]-0.5)*CAR.le
 })();
 CARS.mustang.gl=carGL;CARS.mustang.wheels=WHEELS;
 /* unpack one quantised mesh part (shared by the built-in model and car packages) */
+/* v4.1 brake lights: make sure every car has lamps that glow under braking (mat 3 = tail light).
+   Built-in Mustang: its tri-bar lenses were plain glass, so they never lit. Imported cars with almost no
+   tail-light triangles (Cartoon car): the red rear lamps were left on the original-colour material. */
+function v4pTailFix(a,mustang){
+ const tri=(k,o)=>(a[k+o]+a[k+12+o]+a[k+24+o])/3,set=k=>{for(let j=0;j<36;j+=12){a[k+j+11]=3;if(mustang){a[k+j+6]=0.85;a[k+j+7]=0.05;a[k+j+8]=0.04;}}};
+ if(mustang){for(let k=0;k<a.length;k+=36){if(Math.round(a[k+11])!==4)continue;const x=tri(k,0),y=tri(k,1),z=Math.abs(tri(k,2));if(x<-21&&y>8&&y<10.4&&z>4.5&&z<8.9)set(k);}return a;}
+ let n=0,x0=1e9,x1=-1e9;for(let k=0;k<a.length;k+=12){if(Math.round(a[k+11])===3)n++;if(a[k]<x0)x0=a[k];if(a[k]>x1)x1=a[k];}
+ if(n>=300)return a;const lim=x0+(x1-x0)*0.1;
+ for(let k=0;k<a.length;k+=36){const m=Math.round(a[k+11]);if(m!==0&&m!==10)continue;const r=tri(k,6),g=tri(k,7),b=tri(k,8);if(tri(k,0)<lim&&r>0.18&&r>g*2.5&&r>b*2.5){set(k);const f=Math.min(3,0.8/r);for(let j=0;j<36;j+=12){a[k+j+6]*=f;a[k+j+7]*=f;a[k+j+8]*=f;}}}
+ return a;
+}
 function unpackPart(buf,p,matMap){
  const v=p.v|0,tc=p.t|0,L=buf.byteLength,sc=+p.sc,c=p.c;
  if(!(v>0&&tc>0)||p.pos%2||p.idx%4||p.pos+v*6>L||p.nor+v*3>L||p.col+v*3>L||p.mat+v>L||p.idx+tc*12>L||!isFinite(sc)||!Array.isArray(c))throw new Error('Corrupt mesh data');
@@ -1779,8 +1790,10 @@ function step(dt){
  if(c.v4p&&!air&&vf>-5)vf=v4pDrive(c,inp,vf,dt,boosting,off,dirt,ofr);
  else if(inp.throttle>0&&!air)vf+=pw*inp.throttle*dt*clamp(1-vf/mx,0,1)*(P.drive==='awd'&&(off||dirt)?1.15:1)*(P.drive==='fwd'&&(off||dirt)?0.92:1);
  c.braking=inp.brake>0;
- if(inp.brake>0&&!air){if(vf>5)vf=Math.max(0,vf-P.brake*inp.brake*dt);else vf=Math.max(-mx*0.35,vf-P.power*0.6*inp.brake*dt);}
- if(!air){const ck=c.v4p&&vf>-5?1-inp.throttle:1;vf-=vf*(P.drag*ck+off*(1-ofr)*V41.offDrag)*dt;vf-=Math.sign(vf)*Math.min(Math.abs(vf),30*ck*dt);}else vf-=vf*P.drag*0.3*dt;
+ if(inp.brake>0&&!air){if(vf>5)vf=Math.max(0,vf-v4pBrakeU(c,c.car||curCar(),vf,inp.brake,dt,off?lerp(V41.offG,0.9,ofr):(dirt?lerp(0.62,0.92,ofr):1))*dt); // real stopping distances (v4.0)
+  else vf=Math.max(-mx*0.35,vf-P.power*0.6*inp.brake*dt);}else if(c.v4pB)c.v4pB.r=0;
+ // braking and real-acceleration modes use real drag instead of the arcade coast
+ if(!air){const ck=(inp.brake>0&&vf>5)||(c.v4p&&vf>-5)?0:1;vf-=vf*(P.drag*ck+off*(1-ofr)*V41.offDrag)*dt;vf-=Math.sign(vf)*Math.min(Math.abs(vf),30*ck*dt);}else vf-=vf*P.drag*0.3*dt;
  const sp=Math.hypot(c.vx,c.vy),sf=clamp(sp/P.maxSpeed,0,1);
  let g=P.grip*(off?lerp(V41.offG,0.9,ofr):(dirt?lerp(0.62,0.92,ofr):1));
  g*=v27DriveGrip(P,inp,sf,vf);
@@ -3191,7 +3204,7 @@ function freeCarGL(car){const g=car&&car.gl;if(!g||g===CARS.mustang.gl||!g.own)r
 function buildImportedGL(car){
  const p=car.pkg,u8=b64ToU8(p.bin),buf=u8.buffer,mm=p.mesh.mats.map(m=>ROLE_CODE[m.role]||0),base=CARS.mustang.gl;
  const g={own:true,flame:base.flame,blob:base.blob,wheels:[],cal:null};
- for(const meta of p.mesh.parts){const m=glMesh(unpackPart(buf,meta,mm));const wk=/^wheel(\d)$/.exec(meta.name);if(wk)g.wheels[+wk[1]]=m;else if(meta.name==='body')g.body=m;}
+ for(const meta of p.mesh.parts){const m=glMesh(meta.name==='body'?v4pTailFix(unpackPart(buf,meta,mm)):unpackPart(buf,meta,mm));const wk=/^wheel(\d)$/.exec(meta.name);if(wk)g.wheels[+wk[1]]=m;else if(meta.name==='body')g.body=m;}
  car.wheels=p.mesh.wheels.map(w=>({x:w.x,y:w.y,z:w.z,r:w.r,front:!!w.front}));car.gl=g;
 }
 
@@ -4650,7 +4663,7 @@ function v27Grid(c,T,gm){
   const car=pool[Math.floor(rnd()*pool.length)]||c.car||curCar(),Pb=effParams(car),skill=sk*(1+(rnd()-0.5)*0.05);
   const alat=330*Math.pow(Pb.grip/7.2,BOT_GE)*skill*skill,vmax=Pb.maxSpeed*(0.9+0.1*skill);
   c.bots.push({name:BOT_NAMES[b%BOT_NAMES.length],car,col:hex3(BOT_COLS[b%BOT_COLS.length]),x:s.x,y:s.y,a:s.a,vx:0,vy:0,av:0,i:s.i,P:Pb,skill,
-   prof:v27Prof(T,alat,vmax,Pb.brake*0.8),pw:0.85+0.15*skill,lap:0,ps:-1,rev:false,dist:0,fin:null,avoid:0,stuck:0,spin:0,steer:0,brk:false,react:0.15+rnd()*0.35,wob:rnd()*6.28});b++;}
+   prof:v27Prof(T,alat,vmax,v4pBrakeU(null,car,273,0.8,0)),pw:0.85+0.15*skill,lap:0,ps:-1,rev:false,dist:0,fin:null,avoid:0,stuck:0,spin:0,steer:0,brk:false,react:0.15+rnd()*0.35,wob:rnd()*6.28});b++;}
 }
 function v27Prog(o,T,mi,md,strict){ // lap counting + distance along the race for the player and the bots
  const n=T.pts.length,hw=T.width/2,cum=trackCum(T),L=T.clen;
@@ -4687,8 +4700,8 @@ function v27BotStep(c,T,b,dt,cars){
  if(Math.abs(off)>hw+10)tg*=0.55;tg=Math.min(tg,cap);if(c.rt<b.react)tg=0;
  if(b.fin!=null&&c.fin==null)tg=Math.min(tg,P.maxSpeed*0.75);
  b.brk=vf>tg+8;
- const bk=c.v4p&&vf<tg?0:1;
- if(vf<tg){if(c.v4p)vf=v4pBotAcc(c,b,vf,dt);else vf+=P.power*b.pw*dt*clamp(1-vf/P.maxSpeed,0,1);}else vf-=Math.min(vf-tg,P.brake*0.85*dt);
+ const bk=vf<tg&&!c.v4p?1:0;
+ if(vf<tg){if(c.v4p)vf=v4pBotAcc(c,b,vf,dt);else vf+=P.power*b.pw*dt*clamp(1-vf/P.maxSpeed,0,1);}else vf-=Math.min(vf-tg,v4pBrakeU(null,b.car,vf,0.9,0)*dt);
  vf-=vf*P.drag*dt*bk;vf-=Math.sign(vf)*Math.min(Math.abs(vf),30*dt*bk);if(Math.abs(off)>hw+14)vf-=vf*1.2*dt;vl*=Math.exp(-7*dt);
  const ca2=Math.cos(b.a),sa2=Math.sin(b.a);b.vx=vf*ca2-vl*sa2;b.vy=vf*sa2+vl*ca2;b.x+=b.vx*dt;b.y+=b.vy*dt;b.spin+=vf*dt/WR;
  // recover if stuck or far off the road
@@ -6714,9 +6727,9 @@ function v39Step(c,T,dt){
  tg=Math.min(tg,P.maxSpeed*0.6); // tandem pace: no flat-out straights
  const f=gap<0?1.12:clamp(1-(gap-V39.G0)/1400,0.7,1.06);tg*=f;
  if(c.cd>0)tg=0;
- if(b.state==='wait')tg=Math.min(tg,Math.sqrt(2*300*Math.max(0,b.waitAt-12-b.s))); // brake to a stop just before the line
+ if(b.state==='wait')tg=Math.min(tg,Math.sqrt(2*90*Math.max(0,b.waitAt-12-b.s))); // brake to a stop just before the line
  b.brk=b.v>tg+10;
- if(b.v<tg)b.v=Math.min(tg,b.v+P.power*0.75*dt*clamp(1-b.v/P.maxSpeed,0.05,1));else b.v=Math.max(tg,b.v-P.brake*0.75*dt);
+ if(b.v<tg)b.v=Math.min(tg,b.v+P.power*0.75*dt*clamp(1-b.v/P.maxSpeed,0.05,1));else b.v=Math.max(tg,b.v-v4pBrakeU(null,c.car||curCar(),b.v,0.8,0)*dt);
  // at the line it waits on one side of the road, out of your way
  b.s+=b.v*dt;if(b.state==='wait'&&b.s>b.waitAt-12){b.s=Math.max(b.s-b.v*dt,Math.min(b.s,b.waitAt-12));if(b.v<1)b.v=0;}
  const latT=b.state==='wait'?hw*0.45:clamp(line[q.i]*0.7,-(hw-30),hw-30);b.lat+=(latT-b.lat)*Math.min(1,1.6*dt);
@@ -7041,6 +7054,27 @@ function v4pFit(sp){
  }
  const M=v4pBuild(sp,kp,mu,cda);M._pts=sp.pts;return M;
 }
+// Published braking distances, feet (b60 = 60-0 mph, b70 = 70-0, b100 = 100-0), measured from the moment the brakes go on.
+// Cars not here use b60/b70/b100 from their car file's perf block, or their class template.
+const V4P_BRK={
+ mustang:{b70:142,b60:94,src:'Mustang Dark Horse: 70-0 in 142 ft (Car and Driver), 60-0 in 94 ft (Edmunds). The SC\'s own figures are not published yet.'},
+ chevrolet_corvette_c8:{b70:154,src:'Car and Driver test: 70-0 in 154 ft.'},
+ ford_gt_2017:{b60:95,src:'MotorTrend test: 60-0 in 95 ft.'},
+ f150_raptor_r:{b70:190,est:true,src:'Estimate: 70-0 in about 190 ft (no published test found; typical for a 6,000 lb truck on all-terrain tyres).'},
+ toyota_ae86_trueno:{b60:140,est:true,src:'Estimate: 60-0 in about 140 ft (1980s tyres and brakes).'},
+ redbull_rb22_2026:{b60:55,est:true,src:'Estimate: 60-0 in about 55 ft (F1 cars brake at 4-5 g at high speed, much less at low speed).'},
+ ford_mustang_mach1_2021:{b60:94,src:'60-0 in 94 ft (28.7 m, fastestlaps.com list).'},
+ porsche_911_gt3rs_992_2023:{b70:133,src:'Car and Driver test: 70-0 in 133 ft.'},
+ ford_bronco_4dr_2022:{b60:149,src:'Consumer Reports dry test: 60-0 in 149 ft.'}
+};
+const V4P_BTPL={economy:{b70:175},sports:{b70:152},super:{b70:140},hyper:{b70:132},truck:{b70:185}};
+const V4P_BRAMP=0.15; // seconds for the brakes to bite fully (pedal travel, pressure build, ABS settling)
+// deceleration (m/s^2) at speed v: tyre grip (plus downforce) + aero drag + rolling resistance
+function v4pBrakeAcc(M,v,mub,e){e=e||{};const m=M.kg*(e.m||1),q=0.5*V4P_RHO*v*v;return (mub*(V4P_G*m+M.df*q)+q*M.cda+V4P_CRR*m*V4P_G)/m;}
+function v4pStop(M,mph,mub){let v=mph*V4P_MPH,s=0,t=0;const dt=1/240;while(v>0&&t<30){const a=v4pBrakeAcc(M,v,mub*Math.min(1,t/V4P_BRAMP));v-=a*dt;s+=Math.max(0,v)*dt;t+=dt;}return s/V4P_FT;} // feet
+function v4pBrakeFit(M,bd){ // brake grip that reproduces the published stopping distance
+ const k=bd.b70?[70,bd.b70]:(bd.b60?[60,bd.b60]:(bd.b100?[100,bd.b100]:null));if(!k)return 1.1;
+ let lo=0.3,hi=3.5;for(let i=0;i<30;i++){const mid=(lo+hi)/2;if(v4pStop(M,k[0],mid)>k[1])lo=mid;else hi=mid;}return (lo+hi)/2;}
 /* V4P-MODEL-END */
 const V4P={cache:{},dragOn:false,keys:{}};
 function v4pPkgPerf(car){const p=car&&car.pkg&&car.pkg.perf;if(!p||typeof p!=='object'||!(+p.hp>0)||!(+p.kg>0))return null;
@@ -7057,16 +7091,26 @@ function v4pInfo(car){ // where a car's performance comes from: published data, 
  const b=Object.assign({},CAR.base,car.base||{}),cls=v4pClsOf(car),t=V4P_TPL[cls];
  return {sp:Object.assign({},t,{n:car.name,hp:Math.round(b.power*1.25),kg:b.mass,drive:v27DriveOfDefault(car),front:b.front,vmax:Math.round(b.maxSpeed*0.22),lim:true,cls}),real:false,cls,tpl:t,
   src:'No published data: '+t.n+' template ('+t.d+'), scaled to this car\'s '+Math.round(b.power*1.25)+' hp and '+Math.round(b.mass)+' kg.'};}
+function v4pBrakeData(car,I){ // where the braking figures come from
+ const p=car.pkg&&car.pkg.perf,n=k=>p&&isFinite(+p[k])&&+p[k]>0?+p[k]:undefined;
+ if(p&&(n('b60')||n('b70')||n('b100')))return {b60:n('b60'),b70:n('b70'),b100:n('b100'),src:String(p.bsrc||p.src||'From the car file').slice(0,300)};
+ if(V4P_BRK[car.id])return V4P_BRK[car.id];
+ const cls=I&&!I.real?I.cls:v4pAutoCls(car),t=V4P_BTPL[cls]||V4P_BTPL.sports;return Object.assign({est:true,cls,src:'No published braking test: '+V4P_TPL[cls].n+' class figure (70-0 in about '+t.b70+' ft).'},t);}
 function v4pModelOf(car){
  const I=v4pInfo(car),sp=I.sp,key=car.id+'|'+(I.real?'r':I.cls)+'|'+sp.hp+'|'+sp.kg+'|'+sp.vmax+'|'+sp.drive+'|'+(sp.t60||0)+'|'+(sp.q||0);
  if(V4P.cache[key])return V4P.cache[key];let M;
  if(I.real)M=v4pFit(sp);else{const tk='tpl|'+I.cls,T=V4P.cache[tk]||(V4P.cache[tk]=v4pFit(I.tpl));M=v4pBuild(sp,T.kp,T.mu,T.cda);M.df=T.df;}
- M.info=I;return V4P.cache[key]=M;}
+ M.info=I;M.bd=v4pBrakeData(car,I);M.mub=v4pBrakeFit(M,M.bd);return V4P.cache[key]=M;}
 function v4pEnv(car,c){ // live scales from your tuning, upgrades and tyres (the fit is for the car as tested)
  const raw=Object.assign({},CAR.base,car.base||{},tuneOf(car.id)||{}),st=Object.assign({},CAR.base,car.base||{}),u=save.up||{},L=k=>u[k]||0;
  const ty=TYRES[lookOf(car).tyre]||TYRES.sport,ty0=TYRES[(car.look&&car.look.tyre)||'sport']||TYRES.sport,drag=!!(c&&c.gm==='drag');
  return {p:clamp((+raw.power||1)/(+st.power||1),0.1,5)*(1+0.08*L('engine')),m:clamp((+raw.mass||1)/(+st.mass||1),0.3,3),
-  vk:clamp((+raw.maxSpeed||1)/(+st.maxSpeed||1),0.3,3)*(1+0.04*L('engine'))*(ty.vs||1),mu:(drag?1:ty.g/ty0.g)*(1+0.06*L('tires')),drive:v27DriveOf(car)};}
+  vk:clamp((+raw.maxSpeed||1)/(+st.maxSpeed||1),0.3,3)*(1+0.04*L('engine'))*(ty.vs||1),mu:(drag?1:ty.g/ty0.g)*(1+0.06*L('tires')),drive:v27DriveOf(car),bk:clamp((+raw.brake||1)/(+st.brake||1),0.3,1.1)};}
+// braking (every mode): real stopping distances. Returns the deceleration in world units/s^2
+function v4pBrakeU(c,car,vf,amt,dt,sf){
+ let B=c&&c.v4pB;if(!B||B.car!==car){B={car,M:v4pModelOf(car),E:v4pEnv(car,c),r:0};if(c)c.v4pB=B;}
+ if(dt){B.r=Math.min(1,B.r+dt/V4P_BRAMP);}const v=Math.max(0,vf*V4PU),mub=B.M.mub*B.E.bk*B.E.mu*(sf==null?1:sf)*(dt?B.r:1)*amt;
+ return v4pBrakeAcc(B.M,v,mub,B.E)/V4PU;}
 function v4pReal(c){if(!c)return false;if(c.gm==='drag')return true;const o=save.opts.acc||'auto';if(o==='all')return true;if(o==='arcade')return false;return c.gm==='ta'||c.gm==='race';}
 const V4P_ACC={auto:'Real in Drag, Time attack and Race',all:'Real in every mode',arcade:'Arcade (except Drag strip)'};
 // player: called from step() every tick while on the ground and rolling forwards
@@ -7075,8 +7119,10 @@ function v4pDrive(c,inp,vf,dt,boosting,off,dirt,ofr){
  const e=Object.assign({},c.v4pE);S.v=Math.max(0,vf*V4PU);
  if(boosting)e.p*=P.boostMul||1.6;
  e.mu*=off?lerp(0.45,0.9,ofr):(dirt?lerp(0.62,0.92,ofr):1);
- e.rk=inp.throttle;e.manual=!!(c.dg&&c.dg.manual);e.cut=!!(c.dg&&c.dg.fin!=null);
- const a=v4pTick(M,S,inp.throttle,dt,e);c.v4px=S.x;c.v4pspin=S.spin;c.v4plim=S.lim;
+ e.rk=inp.brake>0&&vf>5?0:1;e.manual=!!(c.dg&&c.dg.manual);e.cut=!!(c.dg&&c.dg.fin!=null);
+ let a=v4pTick(M,S,inp.throttle,dt,e);
+ if(S.v>0.5&&!(inp.brake>0))a-=(1-inp.throttle)*(0.03+0.07*Math.min(1,S.x))*V4P_G; // engine braking off the throttle
+ c.v4px=S.x;c.v4pspin=S.spin;c.v4plim=S.lim;
  return vf+a/V4PU*dt;
 }
 // AI cars in a race use their own model too
@@ -7279,7 +7325,7 @@ function v4pPerfHTML(car){
   '<table><tr><td></td><td>'+(I.real?'Published':'Class')+'</td><td>In game</td></tr>'+
   rw('0-60 mph',sp.t60?sp.t60+' s':'-',f(o.t60))+rw('0-100 mph',sp.t100?sp.t100+' s':'-',f(o.t100))+
   rw('1/4 mile',sp.q?sp.q+' s'+(sp.trap?' @ '+sp.trap:''):'-',o.q?o.q.toFixed(2)+' s @ '+o.trap.toFixed(0):'-')+
-  rw('Top speed',sp.vmax?Math.round(sp.vmax)+' mph'+(sp.lim?' (limited)':''):'-',Math.round(v4pRun(M,90,{full:true}).vmax)+' mph')+'</table>'+
+  rw('Top speed',sp.vmax?Math.round(sp.vmax)+' mph'+(sp.lim?' (limited)':''):'-',Math.round(v4pRun(M,90,{full:true}).vmax)+' mph')+(M.bd?rw('70-0 mph',M.bd.b70?M.bd.b70+' ft':'-',Math.round(v4pStop(M,70,M.mub))+' ft')+rw('60-0 mph',M.bd.b60?M.bd.b60+' ft':'-',Math.round(v4pStop(M,60,M.mub))+' ft'):'')+'</table>'+(M.bd?'<div class="note">Braking: '+esc(M.bd.src)+'</div>':'')+
   '<div class="note">'+sp.hp+' hp · '+Math.round(sp.kg)+' kg · '+String(sp.drive||'rwd').toUpperCase()+' · '+M.N+' gears. With your tuning and upgrades the car is quicker or slower than this.</div>';
 }
 function v4pUI(){

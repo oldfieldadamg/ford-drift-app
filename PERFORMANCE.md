@@ -41,6 +41,32 @@ Worst fitted figure: 2.1%.
 
 Four more cars on their way to the `cars` folder (Mustang GTD, Mustang Mach 1, Bronco 4-door, 911 GT3 RS) carry their own figures; in a trial run the GTD, Mach 1 and GT3 RS matched to within 0.3% on 0-60 and quarter mile and 2.7% on 0-100. The Bronco is the hardest fit: 0-60 comes out 4.7% slow (6.5 s vs 6.2 s), because its quick 0-60 and slow quarter mile don't fit one power figure well.
 
+## Braking (v4.1)
+
+Before v4.1 every car stopped at about 4.4 g, plus a large arcade drag, so 60-0 mph took 5 to 24 ft. Real cars need 90 to 150 ft. Now braking uses the same physical units as the acceleration model:
+
+- Deceleration = tyre grip x (weight + downforce) + aero drag + rolling resistance. Brake pressure builds over 0.15 s, like a real stop.
+- Each car's brake grip is fitted by bisection to its published stopping distance (70-0 mph if published, else 60-0, else 100-0). Cars with no data use their class template: 70-0 mph in 175 ft (economy), 152 ft (sports car), 140 ft (supercar), 132 ft (hypercar / F1) and 185 ft (truck / SUV).
+- It applies in every mode, AI cars and the tandem lead car included. Off-road surfaces and drift tyres stop less well. In Drift mode distances come out about 10-35% longer than published, because of the lower drift tyre grip.
+- `node tools/perf-regression.js` prints the braking table and fails if a fitted distance is more than 2% off.
+
+| Car | Published | In game | Before (arcade 60-0) |
+|---|---|---|---|
+| Mustang Dark Horse SC | 70-0: 142 ft | 142 ft (60-0: 106 ft vs 94, check) | 24 ft |
+| Corvette C8 Stingray Z51 | 70-0: 154 ft | 154 ft | 11 ft |
+| Ford GT (2017) | 60-0: 95 ft | 95 ft | 9 ft |
+| F-150 Raptor R | 70-0: 190 ft (estimate) | 190 ft | 16 ft |
+| AE86 Trueno | 60-0: 140 ft (estimate) | 140 ft | 10 ft |
+| Red Bull RB22 (F1) | 60-0: 55 ft (estimate) | 55 ft | 5 ft |
+| Bronco 4-door | 60-0: 149 ft | 149 ft | 15 ft |
+| Mustang Mach 1 | 60-0: 94 ft | 94 ft | 12 ft |
+| 911 GT3 RS (992) | 70-0: 133 ft | 133 ft | 8 ft |
+| Mustang GTD | no data (supercar template) | 70-0: 140 ft | - |
+
+The Mustang's two published figures disagree (Edmunds 60-0 94 ft on the Dark Horse, Car and Driver 70-0 142 ft), so the fit uses the 70-0 and the 60-0 is shown as a check. Measured in the game itself (all 11 cars on the drag strip) the distances match the model to within 1-2 ft.
+
+Braking sources: Mustang Dark Horse, [Edmunds instrumented test](https://edmunds.com/car-news/mustang-dark-horse-instrumented-test.html) (60-0) and Car and Driver (70-0, via [SlashGear](https://www.slashgear.com/1950850/best-brakes-on-cars-ranked-stopping-distance)); 911 GT3 RS, Car and Driver via the same SlashGear list; Corvette C8 Z51, Car and Driver (Yahoo Autos); Ford GT, MotorTrend via fastestlaps.com; Mach 1, 28.7 m 60-0 via fastestlaps.com; Bronco 4-door, Consumer Reports (quoted on the bronco6g forum). Raptor R, AE86 and RB22 are estimates for their type.
+
 ## Sources
 
 - Mustang Dark Horse SC: MotorTrend instrumented test, 2026 ([autoevolution](https://www.autoevolution.com/news/instrumented-testing-reveals-new-ford-mustang-dark-horse-sc-is-quicker-than-shelby-gt500-276803.html)); weight from [Motor1](https://motor1.com/reviews/809912/ford-mustang-dark-horse-sc-review/). Top speed not published: 180 mph limiter assumed.

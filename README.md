@@ -42,7 +42,7 @@ Put car files in the [`cars`](cars/) folder: on GitHub, open the folder and use 
 
 ## Changelog
 
-### v4.1: Drift feel, nitrous and rollovers
+### v4.1: Drift feel, braking, close chase camera and more
 - **Lifting mid-drift** grips the rear up and pulls the car along its own line, scrubbing speed, instead of sliding wide. The revs follow the rear wheels: on the limiter while they spin, dropping as they slow to road speed and grip.
 - **Handbrake:** a little more angle the moment you pull it. With the gas held, the handbrake works like the clutch: revs build while you hold it, and letting go is a clutch kick.
 - **Clutch kicks** hit harder on low-power cars. The CLUTCH KICK popup only shows in Drift mode.
@@ -50,6 +50,13 @@ Put car files in the [`cars`](cars/) folder: on GitHub, open the folder and use 
 - **Boost is nitrous:** the Nitrous Boost upgrade in the Garage unlocks it (Shift) for time attack, race and drag. No boost in Drift mode. The HUD says BOOST, not TURBO.
 - **Drift zones and slip angle** only appear in Drift mode.
 - **Rollovers:** cars (not SUVs or trucks) only roll in a crash, and need a harder hit. "2 WHEELS!" when you tip up, "SAVED IT!" when you come back down, "ROLLOVER!" only once the roof touches. Saves and rollovers are counted for achievements later.
+- **Real braking distances:** braking was far too strong (60-0 mph in 5 to 24 ft). Every car now stops in its published distance: Mustang Dark Horse SC 70-0 in 142 ft, Ford GT 60-0 in 95 ft, Bronco 60-0 in 149 ft, F1 car 60-0 in 55 ft. Brake pressure builds up over 0.15 s, and grip, downforce and drag all count. Cars without data use a class template. Applies in every mode, AI cars included (see [PERFORMANCE.md](PERFORMANCE.md)).
+- **Brake lights on every car:** the built-in Mustang's tail lights now light up when you brake (they never did). The Cartoon Sports Car's red tail bar and the Bronco's lamps and centre stop light now glow too.
+- **Cockpit:** steering wheels turn the right way; the generic wheel faces you. Porsche 911, Bronco and Ford GT in-car views fixed.
+- **Close chase camera** (low, right behind the car) is the new default; C cycles to the others.
+- **Scenery:** Ford Racing flags hang beside the pole so they read from both sides; the Go Like Hell signs have more margin round the lettering.
+- **Track builder:** stronger Smooth, much gentler Raise and Lower.
+- **Dirt tracks:** grade, pitch and roll readout.
 
 ### v4.0: Drag strip and real car performance
 - **Real acceleration:** every car now has a gearbox, launch traction, aero drag and a power curve, fitted to its published test figures (0-60 mph, quarter mile, top speed; 0-100 mph where published). Before, every car reached 60 mph in under a second. The Mustang Dark Horse SC now runs 0-60 in 2.9 s and the quarter mile in 10.8 s @ 132 mph, like MotorTrend's test (10.8 s @ 131.8 mph).
