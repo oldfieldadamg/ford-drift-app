@@ -44,6 +44,13 @@ Put car files in the [`cars`](cars/) folder: on GitHub, open the folder and use 
 
 ## Changelog
 
+### v4.7: Simulation by default, drive modes, phone controls, radio stations
+- Drift mode defaults to the Simulation tyre model (v4.0 model and Classic still selectable); an over-rotation guard makes slides past ~80 degrees hard to over-do (handbrake still spins).
+- Tunes become drive modes (Drift, Off-road, Sport / Track, Drag) with renamable custom tunes, per-slider revert and Revert all, brake bias and AWD torque split.
+- Phones: tabbed Settings, landscape pause menu fits, tilt + slider pedals + auto gears by default, 60/40 gas/brake slider with dead zone and curves, separate brake slider outside Drift, camera remembered per mode.
+- Radio stations by mode (eurobeat in Drift, country off-road, a race mix elsewhere) with a RADIO pause panel.
+- Online leaderboards built in (Firebase, fresh boards each version); hidden until the Firebase project is configured.
+
 ### v4.6: Spin-out fixes and Simulation tyre model
 - Sliding sideways at about 90 degrees no longer stops the car dead (it used to grip fully once forward speed fell below parking speed).
 - The rear's grab after a lift gives way to throttle and is gentler; it could stay stuck at about 7 degrees before.
