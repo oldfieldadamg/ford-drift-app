@@ -326,7 +326,7 @@ input[type=color]{width:46px;height:34px;border:1px solid var(--line);border-rad
     <h2>Real circuits &amp; living scenery</h2>
     <div class="srow"><p class="note">&bull; Tracks marked <b>REAL</b> are real circuits at true scale: Suzuka, Spa-Francorchamps, N&uuml;rburgring GP, Brands Hatch GP, Zandvoort and the Red Bull Ring come from surveyed centre lines and widths (TUMFTM racetrack-database). Ebisu Kita and Nishi, Tsukuba TC2000, Laguna Seca, Road Atlanta and Lydden Hill are traced from OpenStreetMap (&copy; OpenStreetMap contributors). The tracks are flat, so Suzuka&rsquo;s crossover is a flat crossing, not a bridge. These are long laps: set fewer laps for races.<br>
     &bull; Almost everything at the trackside moves: tyre walls, hay bales, flags, billboards, hoardings, light towers, marker boards, floodlights and the Go Like Hell signs can be shoved, toppled and knocked into each other. Only the start/finish gantry, grandstands, buildings, trees, crowd walls and fences stay put.<br>
-    &bull; Crowds line the big corners, cheer and flash cameras when you drift past, and get louder the harder you go. Trees sway, flags ripple, and a TV helicopter and birds circle overhead. Turn off <b>Crowds &amp; ambience</b> in Settings if you want it quiet.</p></div>
+    &bull; Crowds line the big corners, cheer and flash cameras when you drift past, and get louder the harder you go. Trees sway, flags ripple, and a TV helicopter and birds circle overhead (when you drift, a camera drone chases you instead). Turn off <b>Crowds &amp; ambience</b> in Settings if you want it quiet.</p></div>
     <h2>Touge: Haruna &amp; Irohazaka</h2>
     <div class="srow"><p class="note">&bull; Three real Japanese mountain passes are stages with <b>real elevation</b>: <b>Mt. Haruna downhill</b> (Route 33 from the summit lake down through the hairpins, 7.9 km, 440 m drop), <b>Irohazaka downhill</b> (the first Irohazaka, 5.8 km, 420 m drop) and <b>Irohazaka uphill</b> (the second Irohazaka, 7.3 km, 395 m climb). The road and the mountains around it are at true scale and true height.<br>
     &bull; The roads are narrow (10 m on Haruna, 8 m on Irohazaka). Guard rails line the drops and concrete walls hold back the hillside: both are solid. Chevron boards on the hairpins can be knocked flat. Fans gather on the inside of the tightest hairpins.<br>
@@ -876,7 +876,7 @@ in vec3 vW;in vec3 vN;in vec3 vC;in vec2 vT;in float vM;in vec3 vL;in vec3 vLN;i
 out vec4 oC;
 uniform vec4 uStripe;uniform vec3 uStripeC;uniform vec3 uCarDim;
 uniform vec3 uCam;uniform vec3 uSun;uniform vec3 uSunCol;uniform vec3 uAmbSky;uniform vec3 uAmbGnd;uniform vec3 uFogCol;uniform vec3 uPaint;
-uniform vec4 uOcc;uniform float uFogDen;uniform float uBrake;uniform float uAlpha;uniform float uGlass;uniform vec4 uWx;uniform vec3 uHLp;uniform vec3 uHLd;
+uniform vec4 uOcc;uniform float uCar;uniform float uFogDen;uniform float uBrake;uniform float uAlpha;uniform float uGlass;uniform vec4 uWx;uniform vec3 uHLp;uniform vec3 uHLd;
 uniform sampler2D uTex;
 bool isM(float k){return abs(vM-k)<0.5;}
 float bnd(float v,float a,float b){float w=fwidth(v)*0.75+0.02;return smoothstep(a-w,a+w,v)*(1.0-smoothstep(b-w,b+w,v));}
@@ -931,12 +931,16 @@ void main(){
  vec3 R=reflect(-V,N);
  float fres=pow(1.0-max(dot(N,V),0.0),4.0);
  vec3 env=mix(uAmbGnd,uAmbSky*1.6,clamp(R.y*0.6+0.5,0.0,1.0));
- if(isM(1.0))col+=env*(0.10+0.55*fres);
+ // car paint (v4.2: shinier): a clear-coat reflection with a crisp horizon line, and on car bodies the original-colour parts get a lighter gloss
+ vec3 envP=mix(uAmbGnd*0.55,uAmbSky*1.9,smoothstep(-0.04,0.10,R.y))+uSunCol*0.35*smoothstep(0.55,0.9,R.y);
+ if(isM(1.0))col+=envP*(0.16+0.72*fres);
+ else if(uCar>0.5&&isM(0.0))col+=envP*(0.01+0.4*fres);
  if(isM(4.0))col+=env*(0.25+0.7*fres);
  if(isM(10.0))col+=env*(0.35*base+0.1);
  if(wet>0.0)col+=uAmbSky*wet*(0.03+0.3*fres);
  vec3 H=normalize(uSun+V);
  col+=uSunCol*pow(max(dot(N,H),0.0),shin)*spec*step(0.001,ndl);
+ if(isM(1.0)||(uCar>0.5&&isM(0.0)))col+=uSunCol*pow(max(dot(N,H),0.0),700.0)*(isM(1.0)?2.2:1.0)*step(0.001,ndl); // clear-coat glint
  col=col/(1.0+col*0.12);
  col=pow(col,vec3(1.0/2.2));
  float f=1.0-exp(-pow(dist*uFogDen,2.0));
@@ -954,7 +958,7 @@ function mkProg(vs,fs){
  return p;
 }
 const prog=mkProg(VS,FS);gl.useProgram(prog);
-const UL={};['uVP','uModel','uCam','uSun','uSunCol','uAmbSky','uAmbGnd','uFogCol','uPaint','uFogDen','uBrake','uAlpha','uTex','uStripe','uStripeC','uCarDim','uWx','uHLp','uHLd','uAnim','uOcc','uGlass'].forEach(n=>UL[n]=gl.getUniformLocation(prog,n));
+const UL={};['uVP','uModel','uCam','uSun','uSunCol','uAmbSky','uAmbGnd','uFogCol','uPaint','uFogDen','uBrake','uAlpha','uTex','uStripe','uStripeC','uCarDim','uWx','uHLp','uHLd','uAnim','uOcc','uGlass','uCar'].forEach(n=>UL[n]=gl.getUniformLocation(prog,n));
 gl.uniform1i(UL.uTex,0);gl.uniform1f(UL.uAlpha,1);gl.uniform1f(UL.uGlass,0);gl.uniform1f(UL.uBrake,0);gl.uniform4f(UL.uStripe,0,0,0,0);gl.uniform4f(UL.uWx,0,0,0,0);gl.uniform4f(UL.uAnim,0,0,0,0);
 gl.disable(gl.CULL_FACE);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
 gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
@@ -1226,7 +1230,7 @@ function drawCarModel(car,M,st,paint){
  const wl=wheelLayout(car,lk),ride=wl.ride;
  const bm=M4.mul(M,M4.mul(M4.trans(0,3+ride+(st.heave||0)+(st.lift||0),0),M4.mul(M4.rotX(st.roll||0),M4.mul(M4.rotZ(st.pitch||0),M4.trans(0,-3,0)))));
  const clr=!st.noBody&&!!car.pkg&&save.opts.clearGlass!==false; // imported cars: see-through windows (glass drawn last, blended)
- if(!st.noBody){if(clr)gl.uniform1f(UL.uGlass,1);drawM(G.body,bm);gl.uniform1f(UL.uGlass,0);}
+ if(!st.noBody){if(clr)gl.uniform1f(UL.uGlass,1);gl.uniform1f(UL.uCar,1);drawM(G.body,bm);gl.uniform1f(UL.uCar,0);gl.uniform1f(UL.uGlass,0);}
  gl.uniform4f(UL.uStripe,0,0,0,0);
  if(st.boost&&G.flame&&!st.noBody){const s=0.8+Math.random()*0.7;drawM(G.flame,M4.mul(bm,car.builtin?M4.scale(s,1,1):M4.mul(M4.trans(26-car.len/2,0,0),M4.scale(s,1,1))));}
  const custom=lk.wStyle!=='stock';
@@ -5278,6 +5282,37 @@ function v29CrowdSound(c){
  let near=0;const T=c&&TRACK_DEFS[c.track];if(on&&T&&T._crowd)for(const p of T._crowd){const d=Math.hypot(p[0]-c.x,p[1]-c.y);near=Math.max(near,1-clamp((d-150)/1100,0,1));}
  const v=on?near*(0.025+0.22*V29.exc)*(save.opts.vol!=null?1:1):0;V29.crowdG.gain.setTargetAtTime(v,AC.currentTime,0.25);
 }
+/* v4.2 camera drone for drifting: a quadcopter that flies just ahead of the car, low and close, off its front quarter,
+   swings round to film the outside of a drift, leans into its flight and points its camera at the car */
+const V42D={m:null,x:0,y:0,h:0,vx:0,vy:0,yaw:0,side:1,last:0};
+function v42DroneMesh(){
+ const b=new MeshB(),dk=[.08,.08,.09],gr=[.32,.33,.36];
+ b.box(0,0,0,3.2,0.9,2.2,gr,10);b.box(0.2,0.55,0,2.2,0.35,1.6,dk,0); // body and battery
+ for(const [x,z] of [[1.9,1.9],[1.9,-1.9],[-1.9,1.9],[-1.9,-1.9]]){
+  const l=Math.hypot(x,z);b.box(x/2,0.05,z/2,Math.abs(x)*0.95+0.3,0.3,0.3,dk,0);b.box(x/2,0.05,z/2,0.3,0.3,Math.abs(z)*0.95+0.3,dk,0); // arms
+  b.cyl(x,0.2,z,0.32,0.5,10,dk,10);b.box(x,-0.6,z,0.15,1.1,0.15,dk,0);} // motors and legs
+ b.box(1.75,-0.55,0,0.7,0.7,0.8,dk,0);b.box(2.12,-0.55,0,0.06,0.36,0.36,[.05,.1,.2],4); // gimbal camera
+ b.box(1.95,0,1.1,0.2,0.2,0.2,[1,.1,.08],2);b.box(1.95,0,-1.1,0.2,0.2,0.2,[.1,1,.2],2); // nav lights
+ const p=new MeshB();p.box(0,0,0,2.6,0.05,0.28,[.15,.15,.16],0);p.box(0,0,0,0.28,0.05,2.6,[.15,.15,.16],0); // a blurred prop
+ V42D.m={body:upload(b),prop:upload(p)};
+}
+function v42Drone(c,t){
+ if(!V42D.m)v42DroneMesh();const D=V42D,dt=clamp(t-(D.last||t),0,0.1);D.last=t;
+ const sp=Math.hypot(c.vx,c.vy),ha=sp>40?Math.atan2(c.vy,c.vx):c.a,ca=Math.cos(ha),sa=Math.sin(ha);
+ const beta=sp>60?wrapPi(Math.atan2(c.vy,c.vx)-c.a):0;if(Math.abs(beta)>0.25)D.side=beta>0?-1:1; // film the outside of the drift
+ const back=-(80+sp*0.06),off=70*D.side, // ahead of the car, off its outside front quarter, looking back at it
+      gz=(c.gh||0)+((c.z||0)-(c.gh||0))*0.75;
+ const tx=c.x-ca*back-sa*off,ty=c.y-sa*back+ca*off,th=gz+30+Math.sin(t*0.9)*3;
+ if(!D.init||Math.hypot(tx-D.x,ty-D.y)>1500){D.x=tx;D.y=ty;D.h=th;D.vx=D.vy=0;D.init=1;}
+ const k=Math.min(1,dt*2.2),nvx=(tx-D.x)*2.2,nvy=(ty-D.y)*2.2;
+ D.x+=(tx-D.x)*k;D.y+=(ty-D.y)*k;D.h+=(th-D.h)*Math.min(1,dt*3);
+ const ax=(nvx-D.vx),ay=(nvy-D.vy);D.vx=nvx;D.vy=nvy;
+ const yaw=Math.atan2(c.y-D.y,c.x-D.x);D.yaw=yaw;
+ const cy=Math.cos(yaw),sy=Math.sin(yaw),fwd=clamp((D.vx*cy+D.vy*sy)/900,-0.35,0.35),lat=clamp((-D.vx*sy+D.vy*cy)/900,-0.35,0.35); // lean into its flight
+ const base=M4.mul(M4.trans(D.x,D.h,D.y),M4.mul(M4.rotY(-yaw),M4.mul(M4.rotZ(-fwd),M4.mul(M4.rotX(lat),M4.scale(2.2,2.2,2.2)))));
+ drawM(D.m.body,base);
+ [[1.9,1.9],[1.9,-1.9],[-1.9,1.9],[-1.9,-1.9]].forEach(([x,z],i)=>drawM(D.m.prop,M4.mul(base,M4.mul(M4.trans(x,0.5,z),M4.rotY(t*(i%2?-60:60)+i)))));
+}
 /* TV helicopter that follows the action, and birds circling the venue */
 function v29Meshes(){
  if(V29.heli)return;const b=new MeshB();
@@ -5292,11 +5327,13 @@ function v29Meshes(){
 }
 function v29Life(c){
  if(save.opts.ambience===false)return;v29Meshes();const T=TRACK_DEFS[c.track];if(!T)return;const t=V29.t,H=V29.heli;
+ if(!c.gm||c.gm==='drift')v42Drone(c,t); // drifting: a camera drone chases the car instead of the TV helicopter
+ else{
  // helicopter: orbits ahead of the car at a respectful height, banking into the turn
  const ang=t*0.12,R=1000,tx=c.x+Math.cos(ang)*R,ty=c.y+Math.sin(ang)*R;if(!H.init){H.x=tx;H.y=ty;H.init=1;}
  H.x+=(tx-H.x)*0.02;H.y+=(ty-H.y)*0.02;const hd=Math.atan2(c.y-H.y,c.x-H.x),alt=80+Math.sin(t*0.3)*10;
  const base=M4.mul(M4.trans(H.x,alt,H.y),M4.mul(M4.rotY(-hd),M4.mul(M4.rotX(0.12),M4.mul(M4.rotZ(-0.12),M4.scale(3.5,3.5,3.5)))));
- drawM(H.body,base);drawM(H.rotor,M4.mul(base,M4.mul(M4.trans(0,5.4,0),M4.rotY(t*28))));drawM(H.tail,M4.mul(base,M4.mul(M4.trans(-19.5,4,1.1),M4.rotZ(t*40))));
+ drawM(H.body,base);drawM(H.rotor,M4.mul(base,M4.mul(M4.trans(0,5.4,0),M4.rotY(t*28))));drawM(H.tail,M4.mul(base,M4.mul(M4.trans(-19.5,4,1.1),M4.rotZ(t*40))));}
  // birds: two loose flocks circling the venue centre
  if(!V29.flock){const r=mulberry(77);V29.flock=[];for(let k=0;k<16;k++)V29.flock.push({g:k%2,ph:r()*6.28,rr:r()*90,hh:r()*30,sp:0.9+r()*0.2});}
  if(!V29.fc||V29.fcT!==c.track){V29.fc=[c.x,c.y];V29.fcT=c.track;}V29.fc[0]+=(c.x-V29.fc[0])*0.002;V29.fc[1]+=(c.y-V29.fc[1])*0.002;
@@ -5306,7 +5343,7 @@ function v29Life(c){
   drawM(V29.bird,M4.mul(M4.trans(x,y,z),M4.mul(M4.rotY(-(a+Math.PI/2)),M4.mul(M4.scale(3,3,3),M4.mul(M4.rotX(0),M4.scale(1,1,flap))))));}
 }
 function v29Settings(add){
- const o=save.opts;let d=add('<label><input type="checkbox"> <b>Crowds &amp; ambience</b></label><div class="sd">Crowd noise that swells when you drift past, plus the TV helicopter and birds.</div>');
+ const o=save.opts;let d=add('<label><input type="checkbox"> <b>Crowds &amp; ambience</b></label><div class="sd">Crowd noise that swells when you drift past, plus the TV helicopter (a camera drone when you drift) and birds.</div>');
  const i=d.querySelector('input');i.checked=o.ambience!==false;i.onchange=()=>{o.ambience=i.checked;persist();};
 }
 /* ===================================================================
