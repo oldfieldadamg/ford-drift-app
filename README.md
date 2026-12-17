@@ -42,6 +42,10 @@ Put car files in the [`cars`](cars/) folder: on GitHub, open the folder and use 
 
 ## Changelog
 
+### v4.2: Drift tyre launches and speed-sensitive steering
+- **Drift tyres launch slower:** in Drift mode (and on the Drift tyre compound in any mode) the hard tyres give at most about 1.1 g of launch traction, so powerful cars spin their tyres (with smoke) and miss their published figures: Mustang Dark Horse SC 0-60 in about 4.5 s instead of 2.9 s, Ford GT about 3.9 s instead of 3.0 s. Low-power cars such as the AE86 barely change. In a straight line Drift mode now uses the real acceleration model; once the rear is sliding it keeps the arcade drive so drifts hold their speed. The Drive tab shows each car's 0-60 and 0-100 on drift tyres. Settings → Acceleration can put Drift mode back on road tyres.
+- **Speed-sensitive steering:** in Time attack, Race and Drag, full lock shrinks with speed, so the front wheels no longer turn massively at 140 mph (a few degrees there, full lock at parking speeds). Full lock still asks for about as much cornering as the tyres can give. Drift mode keeps full lock. Settings → Speed-sensitive steering turns it off.
+
 ### v4.1: Drift feel, braking, close chase camera and more
 - **Lifting mid-drift** grips the rear up and pulls the car along its own line, scrubbing speed, instead of sliding wide. The revs follow the rear wheels: on the limiter while they spin, dropping as they slow to road speed and grip.
 - **Handbrake:** a little more angle the moment you pull it. With the gas held, the handbrake works like the clutch: revs build while you hold it, and letting go is a clutch kick.
