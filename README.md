@@ -1,6 +1,6 @@
 # Ford Racing Drift App
 
-A drift and racing game that runs in your browser, built with WebGL2 in one HTML file (current version: v3.8).
+A drift and racing game that runs in your browser, built with WebGL2 in one HTML file (current version: v3.9).
 
 **Play now:** https://oldfieldadamg.github.io/ford-drift-app/. It works on desktop and on phones (touch controls are built in). You can also download `index.html` and open it straight from your computer.
 
@@ -12,6 +12,7 @@ A drift and racing game that runs in your browser, built with WebGL2 in one HTML
 - **Car Workshop.** Import your own cars from 3D models (.glb, .gltf, .obj, .stl). Set their weight, drivetrain (FWD, RWD or AWD), tuning, engine sound and induction, then share them as files or share codes.
 - **Online cars.** Cars placed in this repo's [`cars`](cars/) folder appear in every player's garage by themselves, and update or disappear when the file does.
 - **Car packs.** Bundle cars (and tracks) into one .zip, for example "Off-Road Car Pack 1". Anyone can install it by dragging the file onto the game, and a newer version replaces the old one.
+- **Tandem drift bot.** Switch on a lead car (your own car in a contrasting colour) that drifts the track for you to chase, for x1.5 points while you stay close. If you fall far behind it waits at the start line.
 - **Easy drifting.** Cars run at a relaxed pace by default, and Drift mode starts on a Drift setup (drift tyres, low grip, low counter-steer assist). You can pick the tune for each mode on the Drive tab.
 - **Tuning and looks.** Power in hp, top speed in mph, grip, suspension and more, with saved presets per car. There are also paint, racing stripes, wheels and tyre compounds.
 - **Cameras.** Chase, high, top-down and a cockpit view. The cockpit has a working steering wheel, live gauges, live mirrors and swinging dice, with left- or right-hand drive. Formula cars get an open cockpit with the readouts on the steering wheel.
@@ -38,6 +39,13 @@ Put car files in the [`cars`](cars/) folder: on GitHub, open the folder and use 
 | `cars/index.json` | Optional car list, only used when the game is hosted somewhere other than GitHub Pages. |
 
 ## Changelog
+
+### v3.9: Tandem drift bot
+- **Tandem drift bot:** tick "Tandem drift bot" under Mode on the Drive tab (Drift mode). A lead car, the same model as yours, drifts the track ahead of you: sideways into every corner, counter-steering, with tyre smoke.
+- **Tandem bonus:** within about 30 m of it while you're both sideways, drift points are x1.5. The TANDEM box shows the gap and your tandem time.
+- **Keeps you together:** it eases off when you drop back and holds a tandem pace (no flat-out straights). If you fall far behind it finishes its lap, pulls over at the start line and waits until you catch up.
+- **Tracks:** Fairlane Sweepers, Dearborn Depot, Ridge Run, DDC Handling Track, Tsukuba, Ebisu North, Ebisu West and Lydden Hill for now.
+- **Fix:** the Tune picker from v3.8 now shows on the Drive tab straight away (before, it only appeared after you changed something there).
 
 ### v3.8: Easy drifting
 - **Relaxed car pace:** cars have about 22% less power and a 15% lower top speed (the Mustang goes from 725 hp / 179 mph to about 566 hp / 152 mph). Trucks are unchanged. Settings → Car pace → Full power puts it back.
