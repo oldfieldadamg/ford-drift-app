@@ -696,7 +696,7 @@ function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a
 
 /* ---------- save data ---------- */
 const SAVE_KEY='ford_racing_drift_v2';
-let save={credits:500,track:'fair',car:'mustang',color:CAR.color,tune:{},tuneBy:{},colorBy:{},up:{},best:{},opts:{time:90,zoom:1,vol:0.6,eng:1,skid:1,mute:false,help:true,cam:0,res:1,touchMode:'auto',steerMode:'stick',tsize:1,tiltSens:1,tiltInv:false,swap:false,fs:true}};
+let save={credits:500,track:'fair',car:'mustang',color:CAR.color,tune:{},tuneBy:{},colorBy:{},up:{},best:{},opts:{time:90,zoom:1,vol:0.6,eng:1,skid:1,mute:false,help:true,cam:4,camV:4,res:1,touchMode:'auto',steerMode:'stick',tsize:1,tiltSens:1,tiltInv:false,swap:false,fs:true}};
 try{
  let s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');
  if(!s){ // migrate from v1 (Mustang only)
@@ -709,6 +709,7 @@ try{
 if(!save.custom||typeof save.custom!=='object')save.custom={};
 ['tune','tuneBy','colorBy','up','best','bestT','lookBy'].forEach(k=>{if(!save[k]||typeof save[k]!=='object')save[k]={};});
 if(typeof save.car!=='string')save.car='mustang';
+if(save.opts.camV!==4){if(save.opts.cam===0)save.opts.cam=4;save.opts.camV=4;} // v4.0: the new close chase camera is the default (only switches players still on the old default)
 if(!PAD_LAYOUTS[save.padLayout])save.padLayout='fig8';
 /* ---------- car registry (built-in Mustang + imported car packages) ---------- */
 const CARS={mustang:{id:'mustang',builtin:true,name:CAR.name,author:'Built-in',desc:'Supercharged 5.0L V8 track weapon. Fast, sharp and loose, but it hates the grass. Tune it, upgrade it, slide it.',len:CAR.len,wid:CAR.wid,color:CAR.color,base:CAR.base}};
@@ -1719,7 +1720,7 @@ function resize(){dpr=clamp((window.devicePixelRatio||1)*(save.opts.res||1),0.5,
 addEventListener('resize',resize);resize();
 let G=null;
 const cam={yaw:0,fov:62*Math.PI/180,shake:0};
-const CAMS=[{n:'CHASE',dist:142,h:106,look:44,fov:60},{n:'HIGH',dist:135,h:270,look:60,fov:56},{n:'TOP-DOWN',dist:0,h:560,look:0,fov:50,top:true},{n:'COCKPIT',dist:0,h:0,look:0,fov:70,cockpit:true}];
+const CAMS=[{n:'CHASE',dist:142,h:106,look:44,fov:60},{n:'HIGH',dist:135,h:270,look:60,fov:56},{n:'TOP-DOWN',dist:0,h:560,look:0,fov:50,top:true},{n:'COCKPIT',dist:0,h:0,look:0,fov:70,cockpit:true},{n:'CLOSE CHASE',dist:58,h:22,look:38,fov:64,close:true}];
 function cycleCam(){save.opts.cam=(save.opts.cam+1)%CAMS.length;persist();toast('CAMERA: '+CAMS[save.opts.cam].n);}
 function startSession(){
  initAudio();prepareEngine(curCar(),true);
@@ -1936,8 +1937,8 @@ function renderPlay(dt){
  if(cm.top){const gz=T.elev?(c.gh||0):0;eye=[c.x,gz+cm.h/zoom,c.y+0.01];tgt=[c.x+c.vx*0.15,gz,c.y+c.vy*0.15];up=[0,0,-1];}
  else if(cm.cockpit){const r=v32Cam(c,c.car||curCar(),dt);eye=r.eye;tgt=r.tgt;up=r.up;}
  else{
-  const dist=(cm.dist+c.sp*0.06)/zoom,h=cm.h/Math.sqrt(zoom);
-  const cz=(c.gh||0)+((c.z||0)-(c.gh||0))*0.75;eye=[c.x-cy*dist,h+cz,c.y-sy*dist];tgt=[c.x+cy*cm.look,7+cz,c.y+sy*cm.look];
+  const ch=cm.close?((c.car||curCar()).h||14):0,dist=(cm.dist+c.sp*(cm.close?0.03:0.06))/zoom,h=(cm.close?Math.max(cm.h,ch*1.45):cm.h)/Math.sqrt(zoom); // close chase: low, just behind the car, above its roof
+  const cz=(c.gh||0)+((c.z||0)-(c.gh||0))*0.75;eye=[c.x-cy*dist,h+cz,c.y-sy*dist];tgt=[c.x+cy*cm.look,(cm.close?Math.max(7,ch*0.75):7)+cz,c.y+sy*cm.look];
   if(T.elev){
    // keep the car in view on mountain roads: if the hillside cuts the line from the car to the camera, pull in
    const by=cz+12;let want=1;for(let k=1;k<=8;k++){const f=k/8,px=c.x+(eye[0]-c.x)*f,pz=c.y+(eye[2]-c.y)*f;const py=by+(eye[1]-by)*f;if(elevAt(T,px,pz)+10>py||v30WallHit(T,px,py,pz)){want=Math.max(0.3,(k-1)/8);break;}}
@@ -2216,7 +2217,7 @@ function buildSettings(el){
  slider('Tyre squeal volume','Skid and drift noise level','skid',0,1.5,0.05,pct);
  slider('Camera zoom','Closer or wider view of the car','zoom',0.6,1.6,0.05,v=>(+v).toFixed(2)+'x');
  slider('Render resolution','Lower this if the game runs slowly','res',0.5,1.5,0.05,pct,resize);
- let d=add('<div class="sl"><b>Camera view</b></div><select><option value="0">Chase (default)</option><option value="1">High angle</option><option value="2">Top-down</option><option value="3">Cockpit</option></select><div class="sd">Press C during a run to cycle</div>');
+ let d=add('<div class="sl"><b>Camera view</b></div><select><option value="4">Close chase (default)</option><option value="0">Chase</option><option value="1">High angle</option><option value="2">Top-down</option><option value="3">Cockpit</option></select><div class="sd">Press C during a run to cycle</div>');
  const cs=d.querySelector('select');cs.value=String(o.cam);cs.onchange=()=>{o.cam=parseInt(cs.value);persist();};
  d=add('<div class="sl"><b>Cockpit mirrors</b></div><select><option value="1">Live (default)</option><option value="0">Off</option></select><div class="sd">Live mirrors draw the view behind you. Turn off if the cockpit view runs slowly</div>');
  const ms=d.querySelector('select');ms.value=o.mirrors===false?'0':'1';ms.onchange=()=>{o.mirrors=ms.value==='1';persist();};
@@ -5695,7 +5696,7 @@ function v32Geo(car){
  const L=car.len||52,W=Math.max(car.wid||22,12),H=car.h||(car.pkg&&car.pkg.dims&&car.pkg.dims.h)||14,open=v33Open(car);
  const ey=open?clamp(H*0.75,7,14):clamp(H*0.78,7,26),ex=-L*0.08,ez=open?0:-W*0.2*(v35Seat(car)==='right'?-1:1),wi=open?2:Math.min(W*0.36,8);
  return {L,W,H,open,ex,ey,ez,wi,
-  wheel:open?[ex+3.7,ey-2.0,0]:[ex+5.3,ey-4.25,ez], tilt:open?0.22:0.38, lock:open?1.6:4.2,
+  wheel:open?[ex+3.7,ey-2.0,0]:[ex+5.3,ey-4.25,ez], tilt:open?0.22:-0.22, lock:open?1.6:4.2,
   anchor:[ex+5.75,ey+0.88,0],
   bonnetY:clamp(H*0.6,4,ey-2.6)};
 }
@@ -5899,7 +5900,7 @@ function v32Draw(c,car,asp,V,S){
  for(const m of g.mirrors){const f=V32.fbo[m.id];if(save.opts.mirrors!==false&&f&&f.done){gl.bindTexture(gl.TEXTURE_2D,f.tex);drawM(g.glass[m.id],Mb);}}
  gl.bindTexture(gl.TEXTURE_2D,TEX.fr);
  const E=v33Engine(c,V32.dt||1/60),gear=c.gear===0?'R':(c.sp<5?'N':String(c.gear||1)),mph=Math.round(c.sp*0.22);
- const Mw=M4.mul(Mb,M4.mul(M4.trans(q.wheel[0],q.wheel[1],q.wheel[2]),M4.mul(M4.rotZ(q.tilt),M4.rotX(-(c.vsteer||0)*q.lock))));
+ const Mw=M4.mul(Mb,M4.mul(M4.trans(q.wheel[0],q.wheel[1],q.wheel[2]),M4.mul(M4.rotZ(q.tilt),M4.rotX((c.vsteer||0)*q.lock))));
  drawM(g.wheel,Mw);
  if(!q.open){
   const D=v33Dials(g,E.red);drawM(D.mesh,Mb);
@@ -5988,17 +5989,18 @@ function vInFind(car,F,n){
  const P=[...parts.values()].map(C=>({tris:C.tris,c:[0,1,2].map(q=>(C.a[q]+C.b[q])/2),e:[0,1,2].map(q=>C.b[q]-C.a[q])}));
  let wheel=null;
  for(const C of P){const big=Math.max(C.e[1],C.e[2]);
-  if(C.tris.length<20||big<2||big>6.5||Math.min(C.e[1],C.e[2])<0.45*big||C.e[0]>0.9*big)continue;
-  if(Math.abs(C.c[2])<0.08*W||Math.abs(C.c[2])>0.38*W||C.c[1]<0.3*H||C.c[0]<xc-15)continue;
+  if(C.tris.length<20||big<2||big>6.5||Math.min(C.e[1],C.e[2])<0.45*big||C.e[0]>1.15*big)continue; // a steering column can make it long
+  if(Math.abs(C.c[2])<0.08*W||Math.abs(C.c[2])>0.38*W||C.c[1]<0.3*H||C.c[0]<xc-11||C.c[0]>xc-2)continue; // between the dash and the seats
   if(P.some(D=>D!==C&&Math.abs(D.c[2]+C.c[2])<0.6&&Math.abs(D.c[0]-C.c[0])<0.6&&Math.abs(D.c[1]-C.c[1])<0.6&&Math.abs(D.tris.length-C.tris.length)<=Math.max(3,C.tris.length*0.1)))continue; // a matching part on the other side: not a wheel
   if(!wheel||C.tris.length>wheel.tris.length)wheel=C;}
  // 4. the driver's eye
  const skip=glass,side=wheel?Math.sign(wheel.c[2]):(v35Seat(car)==='right'?1:-1);
  let ex,ey,ez;
- if(wheel){ex=wheel.c[0]-6.5;ey=wheel.c[1]+3.2;ez=wheel.c[2];}
+ if(wheel){ex=wheel.c[0]-6;ey=wheel.c[1]+3;ez=wheel.c[2];}
  else{ex=xc-12;ey=clamp(H*0.78,7,26);ez=side*W*0.2;}
- const up=vInRay(F,n,skip,[ex,ey-3,ez],[0,1,0],20);if(up!==null)ey=Math.min(ey,ey-3+up-1.8);
- const back=vInRay(F,n,skip,[ex,ey,ez],[-1,0,0],2.5);if(back!==null)ex+=2.5-back;
+ const up=vInRay(F,n,skip,[ex,ey,ez],[0,1,0],6);if(up!==null)ey=Math.min(ey,ey+up-1.8); // headroom under the roof lining
+ const back=vInRay(F,n,skip,[ex,ey,ez],[-1,0,0],2.5);if(back!==null)ex+=2.5-back; // clear of the headrest
+ const fwd=vInRay(F,n,skip,[ex,ey,ez],[1,-0.2,0],3.5);if(fwd!==null)ex-=3.5-fwd; // and of the wheel and dash
  const roof=vInRay(F,n,skip,[ex+5.5,ey,0],[0,1,0],12);
  return {fill,eye:[ex,ey,ez],side,wheel,anchor:[ex+5.5,ey+(roof!==null?roof-0.25:1.6),0],why:'ok'};
 }
@@ -6007,6 +6009,7 @@ function vInAxis(F,tris,c){ // steering-wheel axis: the direction its points spr
  let best=null,bv=1e30;
  for(let a=-0.9;a<=0.9;a+=0.05)for(let b=-0.6;b<=0.6;b+=0.05){const d=[Math.cos(a)*Math.cos(b),Math.sin(a),Math.cos(a)*Math.sin(b)];
   let s=0;for(const p of pts){const k=p[0]*d[0]+p[1]*d[1]+p[2]*d[2];s+=k*k;}if(s<bv){bv=s;best=d;}}
+ if(!best||best[0]<Math.cos(0.7))best=[Math.cos(0.35),-Math.sin(0.35),0]; // no clear disc (a long column): a typical rake
  return best; // points roughly forward (+x): the driver looks along it
 }
 function vInInterior(car){
@@ -6021,9 +6024,11 @@ function vInInterior(car){
    for(let t=0;t<src.n;t++){const s=F.subarray(t*36,t*36+36);
     if(inW[t]){Wh.set(s,ow);for(let j=0;j<3;j++)for(let q=0;q<3;q++)Wh[ow+j*12+q]-=wc[q];ow+=36;}
     else if(Math.round(F[t*36+11])===4){Gl.set(s,og);og+=36;}else{B.set(s,ob);ob+=36;}}
-   out={eye:r.eye,side:r.side,anchor:r.anchor,body:glMesh(B),glass:ng?glMesh(Gl):null,wheel:nw?glMesh(Wh):null,wc,axis:r.wheel?vInAxis(F,r.wheel.tris,wc):null};}}
+   for(const A of [B,Wh])for(let i=0;i<A.length;i+=12)if(Math.round(A[i+11])!==1)for(let j=6;j<9;j++)A[i+j]=0.1+A[i+j]*0.9; // pure-black trim would read as a hole in the picture
+   out={eye:r.eye,side:r.side,anchor:r.anchor,body:glMesh(B),glass:ng?glMesh(Gl):null,wheel:nw?glMesh(Wh):null,wc,axis:r.wheel?vInAxis(F,r.wheel.tris,wc):null,rimR:r.wheel&&Math.max(r.wheel.e[1],r.wheel.e[2])<3?Math.max(1.75,Math.max(r.wheel.e[1],r.wheel.e[2])/2+0.25):0};}}
  VIN.cache.set(key,out);return out;
 }
+function vIn32Rim(m){v32Torus(m,1.75,0.2,[.05,.05,.055],0);}
 function vInRot(ax,a){ // rotation about a unit axis (column-major, like M4)
  const [x,y,z]=ax,c=Math.cos(a),s=Math.sin(a),t=1-c,m=M4.id();
  m[0]=t*x*x+c;m[1]=t*x*y+s*z;m[2]=t*x*z-s*y;m[4]=t*x*y-s*z;m[5]=t*y*y+c;m[6]=t*y*z+s*x;m[8]=t*x*z+s*y;m[9]=t*y*z-s*x;m[10]=t*z*z+c;return m;
@@ -6035,7 +6040,10 @@ function vInDraw(c,car,asp,V,g,Mb){ // the model's own interior: body from the i
  const ch=car.h||(car.pkg&&car.pkg.dims&&car.pkg.dims.h)||14;
  gl.uniform4f(UL.uStripe,0,0,0,0);gl.uniform3fv(UL.uPaint,hex3(colorOf(car)));gl.uniform1f(UL.uBrake,c.braking?1:0);gl.uniform3f(UL.uCarDim,car.len||52,Math.max(car.wid||22,6),ch);
  drawM(o.body,Mb);
- if(o.wheel)drawM(o.wheel,M4.mul(Mb,M4.mul(M4.trans(o.wc[0],o.wc[1],o.wc[2]),o.axis?vInRot(o.axis,-(c.vsteer||0)*g.q.lock):M4.id())));
+ if(o.wheel){const Mw=M4.mul(Mb,M4.mul(M4.trans(o.wc[0],o.wc[1],o.wc[2]),o.axis?vInRot(o.axis,(c.vsteer||0)*g.q.lock):M4.id()));drawM(o.wheel,Mw);
+  if(o.rimR){ // only the hub was found (the rim is missing from the model or merged into the dash): add a rim round it
+   if(!VIN.rim){const m=new MeshB();vIn32Rim(m);VIN.rim=upload(m);}
+   const ax=o.axis||[1,0,0],k=o.rimR/1.75;drawM(VIN.rim,M4.mul(Mw,M4.mul(M4.rotZ(Math.atan2(ax[1],Math.hypot(ax[0],ax[2]))),M4.mul(M4.rotY(-Math.atan2(ax[2],ax[0])),M4.scale(1,k,k)))));}}
  gl.uniform1f(UL.uBrake,0);
  if(V32.dice)V32.dice.d.forEach((d,i)=>{
   const ax=q.anchor[0],ay=q.anchor[1],az=q.anchor[2]+(i?0.35:-0.35);
