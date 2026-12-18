@@ -44,6 +44,14 @@ Put car files in the [`cars`](cars/) folder: on GitHub, open the folder and use 
 
 ## Changelog
 
+### v4.8: Online boards live, mode-first menus, Rally kit, cleaner phone HUD
+- Online leaderboards live with claimed driver names, community tracks shared from the Track Builder, and NEXT TRACK / CHANGE CAR / LEADERBOARD on the results screen.
+- Mode-first Drive tab (each mode shows only its tracks), phone START bar, rewritten How to Play, Esc returns to the pause menu, Reset all progress in Settings > Game.
+- Phones: Clean HUD layout by default (Top, Minimal, Classic in Settings > View), RECOVER replaces RESET, pedal bars sized the same both ways, quicker tilt horizon.
+- Real gearbox names and counts, off-road handling changes, Rally kit for road cars on dirt, Ride height and Suspension softness sliders, setup in one place, richer car cards.
+- Trucks jump higher; better terrain clipping; experimental mud and water (Badlands and the builder's jump tool); tidier Track Builder.
+- Radio: new race and lobby stations, more eurobeat and country, fresh song each run, one RADIO panel (credits in music/CREDITS.md).
+
 ### v4.7: Simulation by default, drive modes, phone controls, radio stations
 - Drift mode defaults to the Simulation tyre model (v4.0 model and Classic still selectable); an over-rotation guard makes slides past ~80 degrees hard to over-do (handbrake still spins).
 - Tunes become drive modes (Drift, Off-road, Sport / Track, Drag) with renamable custom tunes, per-slider revert and Revert all, brake bias and AWD torque split.
