@@ -20,6 +20,14 @@ Until `FBL_CFG` in `index.html` is filled in, the online features stay hidden an
 7. Optional: Google Cloud console > Billing > Budgets is not needed on the free Spark plan (it just stops serving at the daily limits:
    50,000 reads and 20,000 writes a day).
 
+## Driver names and community tracks (v4.8)
+
+- `names/{lower-case name}` `{uid, name}`: a player claims a driver name the first time they use it online (first come, first served).
+  Scores and shared tracks are only accepted under a name the writer has claimed.
+- `tracks/{uid}_{localId}`: the Community tracks listing (name, author, type, theme, surface, tags, stars, length, a small outline for the icon).
+- `trackData/{uid}_{localId}`: the track file itself (up to 800 KB), kept separate so the list stays light.
+- Only the owner can change or delete their track. Delete anyone's track in the console if needed.
+
 ## Is the apiKey safe to publish?
 
 Yes. A Firebase web apiKey only identifies the project; every Firebase web app ships it in its page.

@@ -5250,10 +5250,10 @@ function v28LbOpen(){
  const k=keys.find(x=>x[1]===cur)||keys[0];
  ov.innerHTML='<div class="v28box"><button class="btn alt" id="v28x" style="float:right;padding:6px 12px">CLOSE</button><h3>LEADERBOARD</h3><p class="note">'+esc(T.name||tr)+' · stored on this device</p>'+
   '<div class="v26wx"><select id="v28sel">'+keys.map(x=>'<option value="'+x[1]+'"'+(x[1]===k[1]?' selected':'')+'>'+x[0]+' ('+(((save.lb||{})[x[1]]||[]).length)+')</option>').join('')+'</select></div>'+
-  '<div class="v26wx"><span class="note">Driver name</span><input id="v28name" type="text" maxlength="16" value="'+esc(save.driver||'')+'" placeholder="Driver"></div>'+
+  fbnChipHTML()+
   v28LbTable(k[1],null,k[2])+'<div style="margin-top:10px"><button class="btn alt" id="v28clr" style="padding:6px 12px;font-size:12px">CLEAR THIS BOARD</button></div></div>';
  $('#v28x').onclick=()=>ov.remove();$('#v28sel').onchange=e=>{V28.lbView=e.target.value;v28LbOpen();};
- $('#v28name').onchange=e=>{save.driver=e.target.value.trim().slice(0,16);persist();};
+ fbnChipBind(v28LbOpen);
  $('#v28clr').onclick=()=>{if(confirm('Clear this leaderboard?')){if(save.lb)delete save.lb[k[1]];persist();v28LbOpen();}};
 }
 
@@ -5265,8 +5265,6 @@ function v28Settings(add,slider){
  const mm=d.querySelector('select');mm.value=o.minimap||'auto';mm.onchange=()=>{o.minimap=mm.value;persist();};
  d=add('<label><input type="checkbox"> <b>Track objects</b></label><div class="sd">Cones, oil drums, tyre stacks and water barriers you can knock around on circuits and stages.</div>');
  let i=d.querySelector('input');i.checked=o.props!==false;i.onchange=()=>{o.props=i.checked;persist();};
- d=add('<div class="sl"><b>Driver name</b></div><input type="text" maxlength="16" placeholder="Driver"><div class="sd">Shown on the leaderboards.</div>');
- i=d.querySelector('input');i.value=save.driver||'';i.onchange=()=>{save.driver=i.value.trim().slice(0,16);persist();};
  v29Settings(add);
 }
 function v28Init(){
@@ -8629,7 +8627,7 @@ function v47Rebuild(el){const sc=el.scrollTop,pp=el.parentElement,ps=pp?pp.scrol
  every web app ships it, and the security rules in firebase/firestore.rules decide what anyone may write.
  Boards live at seasons/{v4.7}/boards/{board}/scores/{uid}: each game version gets fresh boards (older
  seasons stay readable and their names show the version), and each player has one entry per board. */
-const FBL_CFG={apiKey:'',projectId:''};
+const FBL_CFG={apiKey:'AIzaSyCqV1wwRz-cTX8fZXGiBiBoVdmctJcMtRY',projectId:'ford-drift-app'};
 const FBL={tok:null,authP:null,view:null,season:null};
 function fblCfg(){try{const o=JSON.parse(localStorage.getItem('fblCfg')||'null');if(o&&o.apiKey&&o.projectId)return o;}catch(e){}return FBL_CFG;}
 function fblReady(){const c=fblCfg();return !!(c.apiKey&&c.projectId);}
@@ -8642,7 +8640,7 @@ function fblUrls(){const c=fblCfg(),em=c.emu,h=em?'http://'+em+':9099/':'https:/
   db:'projects/'+c.projectId+'/databases/(default)/documents',fs:(em?'http://'+em+':8080':'https://firestore.googleapis.com')+'/v1/'};}
 function fblLower(board){return !/^drift~/.test(board);}
 function fblSafe(s){return String(s).replace(/[^A-Za-z0-9_-]/g,'_').slice(0,40);}
-function fblName(){return (save.driver||'').trim().slice(0,16);}
+function fblName(){const n=(save.driver||'').trim();return fbnValid(n)?n:'';}
 
 /* anonymous sign-in: one id per device, kept in localStorage, token refreshed when it expires */
 async function fblAuth(){
@@ -8689,6 +8687,7 @@ async function fblRank(season,board,v){
 }
 /* post a result: only written when it beats your entry on this board (the rules enforce that too) */
 async function fblPost(board,v,car,x){
+ await fbnEnsure();
  const t=await fblAuth(),U=fblUrls(),c=fblCfg(),season=fblSeason(),lower=fblLower(board);
  const docName=U.db+'/'+fblBoardPath(season,board)+'/scores/'+t.uid,H={Authorization:'Bearer '+t.id,'Content-Type':'application/json'};
  let prev=null;const g=await fetch(U.fs+docName+'?key='+encodeURIComponent(c.apiKey),{headers:H});if(g.ok)prev=fblDec(await g.json());
@@ -8748,12 +8747,7 @@ function fblAfterFinish(c,done){
 async function fblRun(el,b){
  const show=async(msg)=>{try{const res=await fblTop(fblSeason(),b.board,10);el.innerHTML=(msg||'')+fblTable(b.board,res,fblSeason());}catch(e){el.innerHTML=(msg||'')+'<p class="note">Online board unavailable: '+esc(e.message||e)+'</p>';}};
  if(!save.opts||save.opts.fblPost===false){show('<p class="note">Posting is off (Settings). Your result was not sent.</p>');return;}
- if(!fblName()){
-  el.innerHTML='<p class="note">Pick a driver name to post this result online (anyone can see it).</p><div class="v26wx"><input type="text" maxlength="16" placeholder="Driver name"><button class="btn" style="padding:6px 12px;font-size:12px">POST</button></div>';
-  const inp=el.querySelector('input'),btn=el.querySelector('button');
-  (FBL.pending=FBL.pending||[]).push([el,b]);
-  btn.onclick=()=>{const n=inp.value.trim().slice(0,16);if(!n){inp.focus();return;}save.driver=n;persist();const L=FBL.pending.splice(0);L.forEach(q=>{if(q[0].isConnected)fblRun(q[0],q[1]);});};
-  inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')btn.click();};return;}
+ if(!fblName()){el.innerHTML='<p class="note">Pick a driver name to post this result online.</p>';fbnDialog(false,()=>fblRun(el,b));return;}
  el.innerHTML='<p class="note">Posting\u2026</p>';
  try{const r=await fblPost(b.board,b.v,b.car,b.x);
   await show(r.better?(r.prev?'<p class="v28new">NEW ONLINE BEST</p>':'<p class="v28new">POSTED ONLINE</p>'):'<p class="note">Your online best on this board is '+fblFmt(b.board,r.prev.v)+', so this run was not posted.</p>');}
@@ -8786,11 +8780,11 @@ function fblOpen(){
  ov.innerHTML='<div class="v28box"><button class="btn alt" id="fblx" style="float:right;padding:6px 12px">CLOSE</button><h3>ONLINE LEADERBOARDS</h3><p class="note">'+esc(tr==='drag'?'Drag strip':(T.name||tr))+' · every car, every player. Each game version starts a new season.</p>'+
   '<div class="v26wx"><select id="fblsel">'+boards.map(b=>'<option value="'+b[1]+'"'+(b[1]===FBL.view?' selected':'')+'>'+esc(b[0])+'</option>').join('')+'</select>'+
   '<select id="fblsea">'+seasons.map(s=>'<option value="'+s+'"'+(s===FBL.season?' selected':'')+'>Season '+esc(s)+(s===fblSeason()?' (this version)':'')+'</option>').join('')+'</select></div>'+
-  '<div class="v26wx"><span class="note">Driver name</span><input id="fblname" type="text" maxlength="16" value="'+esc(save.driver||'')+'" placeholder="Driver"></div>'+
+  fbnChipHTML()+
   '<div id="fblbody"><p class="note">Loading\u2026</p></div></div>';
  $('#fblx').onclick=()=>ov.remove();
  $('#fblsel').onchange=e=>{FBL.view=e.target.value;fblOpen();};$('#fblsea').onchange=e=>{FBL.season=e.target.value;fblOpen();};
- const nm=$('#fblname');nm.onkeydown=e=>e.stopPropagation();nm.onchange=e=>{save.driver=e.target.value.trim().slice(0,16);persist();};
+ fbnChipBind(fblOpen);
  const board=FBL.view,season=FBL.season;
  fblTop(season,board,25).then(res=>{const b=$('#fblbody');if(b&&FBL.view===board&&FBL.season===season)b.innerHTML=fblTable(board,res,season);})
   .catch(e=>{const b=$('#fblbody');if(b)b.innerHTML='<p class="note">Could not load: '+esc(e.message||e)+'</p>';});
@@ -8918,6 +8912,209 @@ if(typeof VTC_RULES!=='undefined')VTC_RULES.unshift(['game',/^reset all progress
  '.btn.v48uDanger{border-color:#c0392b!important;color:#ff8a7a!important}';
  document.head.appendChild(st);}
 setTimeout(()=>{try{v48uLayout();v26Cards();v48uBar();}catch(e){console.error('v48 ux',e);}},0);
+</script>
+<script>
+/* ---------- v4.8 driver names, community tracks and results-screen shortcuts (prefixes fbn / fct / frs) ----------
+ Driver names: everyone picks one (first-run welcome). Online it is claimed at names/{lower-case name}, first come
+ first served, and the security rules only accept scores and shared tracks under a name the writer has claimed.
+ Community tracks: SAVE TO MY TRACKS (and SAVE & DRIVE) share the track automatically; Test drive never does.
+ Older tracks get a SHARE button in My tracks. COMMUNITY TRACKS lists every shared track with its outline and tags. */
+const FBN={first:false};
+function fbnValid(n){return /^[A-Za-z0-9][A-Za-z0-9 _-]{1,14}[A-Za-z0-9]$/.test(n||'')&&!/\s\s/.test(n);}
+function fblKey(){return encodeURIComponent(fblCfg().apiKey);}
+async function fbnClaim(name){
+ const t=await fblAuth(),U=fblUrls(),key=name.toLowerCase(),doc=U.db+'/names/'+key,url=U.fs+U.db+'/names/'+encodeURIComponent(key)+'?key='+fblKey();
+ const look=async()=>{const g=await fetch(url);if(g.ok){const d=fblDec(await g.json());return d.uid===t.uid?'ok':'taken';}if(g.status===404)return 'free';throw new Error('name check failed ('+g.status+')');};
+ let st=await look();if(st!=='free')return st;
+ const r=await fetch(U.fs+U.db+':commit?key='+fblKey(),{method:'POST',headers:{Authorization:'Bearer '+t.id,'Content-Type':'application/json'},
+  body:JSON.stringify({writes:[{update:{name:doc,fields:{uid:fblVal(t.uid),name:fblVal(name)}},currentDocument:{exists:false}}]})});
+ if(r.ok)return 'ok';st=await look();if(st==='free')throw new Error('could not reserve the name ('+r.status+')');return st;
+}
+async function fbnEnsure(){ // the current name must be claimed by this player before anything is posted
+ const n=fblName();if(!n)throw new Error('pick a driver name first');
+ const tag=fblCfg().projectId+'|'+n.toLowerCase();if(save.nameOk===tag)return;
+ const st=await fbnClaim(n);
+ if(st==='taken'){save.driver='';persist();fbnChips();throw new Error('the driver name "'+n+'" belongs to another player. Pick a new one');}
+ save.nameOk=tag;persist();
+}
+function fbnDialog(first,after){
+ let ov=$('#fbnOv');if(ov)ov.remove();
+ ov=document.createElement('div');ov.id='fbnOv';
+ const isNew=first&&!save.seenVer;
+ ov.innerHTML='<div class="fbnbox">'+(first?'<div class="v42h">'+(isNew?'WELCOME TO FORD DRIFT APP':'PICK YOUR DRIVER NAME')+'</div><p>'+(isNew?'A fan-made drifting and racing game. ':'Driver names are now needed for the online leaderboards and community tracks. ')+'Your name shows on the online leaderboards and on tracks you share. It is yours alone: nobody else can use it.</p>':'<div class="v42h">DRIVER NAME</div><p>Shown on the online leaderboards and on tracks you share. Results you already posted keep the old name.</p>')+
+  '<input type="text" id="fbnIn" maxlength="16" placeholder="Driver name" autocomplete="nickname" value="'+esc(save.driver||'')+'"><div class="sd" id="fbnMsg">3 to 16 letters, numbers, spaces, _ or -</div>'+
+  '<button class="btn go" id="fbnOk">'+(first?'LET\u2019S DRIFT':'SAVE')+'</button>'+(first?'':'<button class="btn alt" id="fbnNo">CANCEL</button>')+'</div>';
+ document.body.appendChild(ov);
+ const inp=$('#fbnIn'),msg=$('#fbnMsg'),ok=$('#fbnOk');
+ const close=()=>{ov.remove();};
+ const done=async()=>{const n=inp.value.trim().replace(/\s+/g,' ');
+  if(!fbnValid(n)){msg.textContent='Use 3 to 16 letters, numbers, spaces, _ or -, starting and ending with a letter or number.';msg.style.color='#ff8a6a';inp.focus();return;}
+  ok.disabled=true;msg.style.color='';msg.textContent='Checking the name\u2026';let note='';
+  if(fblReady()){try{const st=await fbnClaim(n);if(st==='taken'){msg.textContent='"'+n+'" is taken. Try another.';msg.style.color='#ff8a6a';ok.disabled=false;inp.focus();return;}
+    save.nameOk=fblCfg().projectId+'|'+n.toLowerCase();}
+   catch(e){note='offline';save.nameOk='';}}
+  save.driver=n;if(first){const hadVer=!!save.seenVer;FBN.after=hadVer&&typeof WHATS_NEW!=='undefined'&&WHATS_NEW[APP_VER]&&save.seenVer!==APP_VER;if(!FBN.after)save.seenVer=APP_VER;}
+  persist();close();fbnChips();
+  if(note)try{v35Note('Name saved. It will be reserved online next time you are connected.');}catch(e){}
+  if(first&&FBN.after){FBN.after=false;try{v42WhatsNew(true);}catch(e){}}
+  FBN.first=false;if(after)after();};
+ ok.onclick=done;inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')done();};inp.onkeyup=e=>e.stopPropagation();
+ if(!first){$('#fbnNo').onclick=close;ov.onclick=e=>{if(e.target===ov)close();};}
+ setTimeout(()=>{try{inp.focus();}catch(e){}},50);
+}
+function fbnChipHTML(){return '<div class="v26wx fbnchip"><span class="note">Driver: <b>'+esc(fblName()||'(none yet)')+'</b></span><button class="btn alt" id="fbnChg" style="padding:6px 12px;font-size:12px">'+(fblName()?'CHANGE NAME':'PICK A NAME')+'</button></div>';}
+function fbnChipBind(reopen){const b=$('#fbnChg');if(b)b.onclick=()=>fbnDialog(false,reopen);}
+function fbnChips(){const b=$('#fbnBtn');if(b)b.textContent='DRIVER: '+(fblName()||'?');}
+// first run: the welcome (name) replaces the What's new popup and the "new online cars" note
+{const _w=v42WhatsNew;v42WhatsNew=function(force){if(!force&&!fblName()){FBN.first=true;fbnDialog(true);return;}return _w.apply(this,arguments);};}
+{const _n=v35Note;v35Note=function(t){if(FBN.first||$('#fbnOv'))return;return _n.apply(this,arguments);};}
+
+/* ---------- community tracks ---------- */
+const FCT={list:null,f:'all',q:'',busy:false};
+function fctMyUid(){if(FBL.tok)return FBL.tok.uid;try{return (JSON.parse(localStorage.getItem('fblTok')||'null')||{}).uid||'';}catch(e){return '';}}
+function fctPreview(id){const T=prepTrack(id),pick=(P,n)=>{const k=Math.max(1,Math.ceil(P.length/n)),o=[];for(let i=0;i<P.length;i+=k)o.push(Math.round(P[i][0]),Math.round(P[i][1]));const L=P[P.length-1];if(T.open)o.push(Math.round(L[0]),Math.round(L[1]));return o;};
+ return JSON.stringify({w:Math.round(T.width),o:T.open?1:0,p:pick(T.pts,120),b:(T.br||[]).slice(0,6).map(B=>pick(B.pts,40))});}
+function fctFakeT(pv){try{const o=JSON.parse(pv),pp=a=>{const r=[];for(let i=0;i+1<a.length;i+=2)r.push([a[i],a[i+1]]);return r;};
+ const T={pts:pp(o.p||[]),br:(o.b||[]).map(b=>({pts:pp(b)})),width:o.w||200,open:!!o.o};return T.pts.length>1?T:null;}catch(e){return null;}}
+function fctClean(sp){const o={};for(const k in sp)if(!['pack','comm','sh','desc'].includes(k))o[k]=sp[k];return o;}
+function fctDocId(id,sp){const uid=fctMyUid();if(sp.sh&&sp.sh.id&&sp.sh.id.indexOf(uid+'_')===0)return sp.sh.id;return uid+'_'+fblSafe(id);}
+async function fctUpload(id){
+ const sp=save.custom[id];if(!sp||!TRACK_DEFS[id])throw new Error('track not found');
+ await fbnEnsure();const t=await fblAuth(),U=fblUrls(),docId=fctDocId(id,sp),T=TRACK_DEFS[id];
+ const data=JSON.stringify(fctClean(sp));if(data.length>800000)throw new Error('this track is too big to share ('+Math.round(data.length/1024)+' KB)');
+ const f={uid:fblVal(t.uid),author:fblVal(fblName()),name:fblVal(String(sp.name||'Track').slice(0,40)),type:fblVal(T.open?'stage':'circuit'),theme:fblVal(String(sp.theme||'').slice(0,20)),
+  surf:fblVal(String(T.surf||'asphalt').slice(0,12)),tags:fblVal(v43Tags(id).join(' ').slice(0,40)),stars:{integerValue:String(clamp(sp.stars|0,1,3))},len:fblVal(Math.round(((T.info&&T.info.len)||0)/10)),pv:fblVal(fctPreview(id)),ver:fblVal(String(APP_VER))};
+ const r=await fetch(U.fs+U.db+':commit?key='+fblKey(),{method:'POST',headers:{Authorization:'Bearer '+t.id,'Content-Type':'application/json'},body:JSON.stringify({writes:[
+  {update:{name:U.db+'/tracks/'+docId,fields:f},updateTransforms:[{fieldPath:'at',setToServerValue:'REQUEST_TIME'}]},
+  {update:{name:U.db+'/trackData/'+docId,fields:{uid:fblVal(t.uid),data:fblVal(data)}}}]})});
+ if(!r.ok){let m='';try{m=(await r.json()).error.message;}catch(e){}throw new Error('the server refused the track ('+r.status+(m?': '+m:'')+')');}
+ sp.sh={id:docId,at:Date.now()};persist();FCT.list=null;return docId;
+}
+async function fctDelete(docId){
+ const t=await fblAuth(),U=fblUrls();
+ const r=await fetch(U.fs+U.db+':commit?key='+fblKey(),{method:'POST',headers:{Authorization:'Bearer '+t.id,'Content-Type':'application/json'},body:JSON.stringify({writes:[{delete:U.db+'/tracks/'+docId},{delete:U.db+'/trackData/'+docId}]})});
+ if(!r.ok)throw new Error('could not delete ('+r.status+')');
+ for(const id in save.custom){const sp=save.custom[id];if(sp.sh&&sp.sh.id===docId)delete sp.sh;}persist();FCT.list=null;
+}
+async function fctFetchList(){
+ const U=fblUrls();
+ const r=await fetch(U.fs+U.db+':runQuery?key='+fblKey(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({structuredQuery:{from:[{collectionId:'tracks'}],orderBy:[{field:{fieldPath:'at'},direction:'DESCENDING'}],limit:300}})});
+ if(!r.ok)throw new Error('could not load community tracks ('+r.status+')');
+ return (await r.json()).filter(x=>x.document).map(x=>fblDec(x.document));
+}
+function fctLocalOf(docId){for(const id in save.custom){const sp=save.custom[id];if((sp.comm&&sp.comm.id===docId)||(sp.sh&&sp.sh.id===docId))return id;}return null;}
+async function fctDownload(m){
+ const U=fblUrls(),g=await fetch(U.fs+U.db+'/trackData/'+m.id+'?key='+fblKey());
+ if(!g.ok)throw new Error('download failed ('+g.status+')');
+ const sp=JSON.parse(fblDec(await g.json()).data||'null');
+ if(!sp||typeof sp!=='object'||!Array.isArray(sp.raw)||!sp.opts)throw new Error('the track file is damaged');
+ sp.name=String(m.name||sp.name||'Community track').slice(0,40);
+ const mine=m.uid===fctMyUid();if(mine)sp.sh={id:m.id,at:Date.now()};else sp.comm={id:m.id,uid:m.uid,author:m.author};
+ const id=fctLocalOf(m.id)||('cm_'+fblSafe(m.id)).slice(0,48);
+ try{delete TRACK_DEFS[id];delete SCENES[id];}catch(e){}
+ let gr;try{gr=registerCustom(id,sp);}catch(e){gr={ok:false,err:e.message};}
+ if(!gr||!gr.ok)throw new Error('the track could not be built ('+((gr&&gr.err)||'invalid')+')');
+ save.custom[id]=sp;persist();try{buildTrackCards();refreshMenu();tbList();}catch(e){}return id;
+}
+function fctAuto(id,quiet){
+ if(!fblReady()||save.opts.fctShare===false)return;
+ if(!fblName()){fbnDialog(false,()=>fctAuto(id,quiet));return;}
+ const say=t=>{if(!quiet)try{tbMsg(t);}catch(e){}};
+ const sp=save.custom[id],nm=sp&&sp.name;
+ fctUpload(id).then(()=>say('Saved "'+nm+'" and shared it in Community tracks.')).catch(e=>say('Saved "'+nm+'", but sharing failed: '+(e.message||e)+'. Use SHARE in My tracks to try again.'));
+}
+{const _s=tbSave;tbSave=function(drive){
+ const before=TB.editId?save.custom[TB.editId]:null;const r=_s.apply(this,arguments);
+ const id=TB.editId,sp=id&&save.custom[id];
+ if(sp&&sp!==before){
+  if(before&&before.comm&&!sp.comm)sp.comm=before.comm;if(before&&before.sh&&!sp.sh)sp.sh=before.sh;persist();
+  if(!sp.comm)fctAuto(id,!!drive);else if(!drive)try{tbMsg('Saved "'+sp.name+'". It came from Community tracks (by '+sp.comm.author+'), so it is not shared again.');}catch(e){}}
+ return r;};}
+{const _l=tbList;tbList=function(){const r=_l.apply(this,arguments);
+ try{if(!fblReady())return r;const ids=Object.keys(save.custom),rows=[...document.querySelectorAll('#tbList .tbmine')];
+  rows.forEach((d,i)=>{const id=ids[i],sp=save.custom[id];if(!sp)return;const span=d.lastElementChild;if(!span||span.querySelector('.fctb'))return;
+   if(sp.comm){const s=document.createElement('small');s.className='fctb';s.style.cssText='opacity:.7;margin-left:6px';s.textContent='from '+sp.comm.author;d.firstElementChild.appendChild(s);return;}
+   const b=document.createElement('button');b.className='btn fctb';b.textContent=sp.sh?'UNSHARE':'SHARE';b.title=sp.sh?'Remove it from Community tracks':'Share it in Community tracks';
+   b.onclick=async()=>{b.disabled=true;try{if(sp.sh){await fctDelete(sp.sh.id);tbMsg('"'+sp.name+'" is no longer shared.');}else{if(!fblName()){fbnDialog(false,()=>b.click());b.disabled=false;return;}await fctUpload(id);tbMsg('"'+sp.name+'" is shared in Community tracks.');}}
+    catch(e){tbMsg('Sharing failed: '+(e.message||e));}b.disabled=false;tbList();};
+   span.appendChild(document.createTextNode(' '));span.appendChild(b);});}catch(e){console.error(e);}
+ return r;};}
+const FCT_F=[['all','All tracks'],['race','Race'],['drift','Drift'],['off','Off-road'],['stage','Stages (A to B)'],['circuit','Circuits'],['mine','My shared tracks']];
+function fctOpen(){
+ let ov=$('#fctOv');if(!ov){ov=document.createElement('div');ov.id='fctOv';ov.className='v28ov';document.body.appendChild(ov);ov.onclick=e=>{if(e.target===ov)ov.remove();};}
+ ov.innerHTML='<div class="v28box fctbox"><button class="btn alt" id="fctx" style="float:right;padding:6px 12px">CLOSE</button><h3>COMMUNITY TRACKS</h3><p class="note">Tracks other players built and shared. DOWNLOAD adds one to your tracks. Tracks you save in the Track Builder are shared here automatically.</p>'+
+  '<div class="v26wx"><select id="fctf">'+FCT_F.map(f=>'<option value="'+f[0]+'"'+(f[0]===FCT.f?' selected':'')+'>'+f[1]+'</option>').join('')+'</select><input type="text" id="fctq" placeholder="Search name or driver" value="'+esc(FCT.q)+'"><button class="btn alt" id="fctr" style="padding:6px 12px;font-size:12px">REFRESH</button></div>'+
+  fbnChipHTML()+'<div id="fctg" class="fctg"><p class="note">Loading\u2026</p></div></div>';
+ $('#fctx').onclick=()=>ov.remove();fbnChipBind(fctOpen);
+ $('#fctf').onchange=e=>{FCT.f=e.target.value;fctRender();};
+ const q=$('#fctq');q.onkeydown=e=>e.stopPropagation();q.oninput=()=>{FCT.q=q.value;fctRender();};
+ $('#fctr').onclick=()=>{FCT.list=null;fctOpen();};
+ if(FCT.list)fctRender();else fctFetchList().then(L=>{FCT.list=L;fctRender();}).catch(e=>{const g=$('#fctg');if(g)g.innerHTML='<p class="note">'+esc(e.message||e)+'</p>';});
+}
+function fctRender(){
+ const g=$('#fctg');if(!g||!FCT.list)return;const me=fctMyUid(),q=FCT.q.trim().toLowerCase(),f=FCT.f;
+ const L=FCT.list.filter(m=>{const tg=(m.tags||'').split(' ');
+  if(f==='mine'&&m.uid!==me)return false;if(f==='stage'&&m.type!=='stage')return false;if(f==='circuit'&&m.type!=='circuit')return false;
+  if(['race','drift','off'].includes(f)&&!tg.includes(f))return false;
+  if(q&&!((m.name||'').toLowerCase().includes(q)||(m.author||'').toLowerCase().includes(q)))return false;return true;});
+ if(!L.length){g.innerHTML='<p class="note">'+(FCT.list.length?'No tracks match.':'No shared tracks yet. Save one in the Track Builder to be the first.')+'</p>';return;}
+ g.innerHTML='';
+ L.forEach(m=>{const d=document.createElement('div');d.className='fctc';const local=fctLocalOf(m.id),mine=m.uid===me;
+  const tg=(m.tags||'').split(' ').filter(k=>V43_TAGS[k]).map(k=>'<span style="--c:'+V43_TAGS[k][1]+'">'+V43_TAGS[k][0]+'</span>').join('');
+  d.innerHTML='<canvas width="240" height="150"></canvas><b>'+esc(m.name)+'</b><small>by '+esc(m.author||'?')+(mine?' (you)':'')+' \u00B7 '+(m.type==='stage'?'stage':'circuit')+(m.len?' \u00B7 '+(m.len>=1000?(m.len/1000).toFixed(1)+' km':m.len+' m'):'')+' \u00B7 '+(['','Easy','Medium','Hard'][m.stars]||'')+'</small><div class="v43tags">'+tg+'</div>'+
+   '<div class="fctbtns"><button class="btn'+(local?' alt':'')+'" data-a="get">'+(local?'UPDATE':'DOWNLOAD')+'</button>'+(local?'<button class="btn go" data-a="drive">DRIVE</button>':'')+(mine?'<button class="btn alt" data-a="del">DELETE</button>':'')+'</div>';
+  const T=fctFakeT(m.pv);if(T)try{drawTrackPreview(d.querySelector('canvas'),T);}catch(e){}
+  d.querySelectorAll('button').forEach(b=>b.onclick=async()=>{const a=b.dataset.a;b.disabled=true;
+   try{if(a==='get'){await fctDownload(m);fctRender();}
+    else if(a==='drive'){const id=fctLocalOf(m.id);if(id&&TRACK_DEFS[id]){$('#fctOv').remove();save.track=id;persist();refreshMenu();const t=document.querySelector('nav.tabs button[data-tab=drive]');if(t)t.click();}}
+    else if(a==='del'){if(confirm('Remove "'+m.name+'" from Community tracks? Your own copy stays in My tracks.')){const keep=(FCT.list||[]).filter(x=>x.id!==m.id);await fctDelete(m.id);FCT.list=keep;fctRender();}}}
+   catch(e){alert('Community tracks: '+(e.message||e));}b.disabled=false;});
+  g.appendChild(d);});
+}
+
+/* ---------- results screen: NEXT TRACK, CHANGE CAR, LEADERBOARD ---------- */
+function frsNextId(){const c=G,gm=(c&&c.gm)||'drift',want=gm==='drift'?'drift':'race';
+ let ids=[...document.querySelectorAll('#trackCards .tcard')].map(d=>d.dataset.id);if(!ids.length)ids=Object.keys(TRACK_DEFS);
+ ids=ids.filter(id=>TRACK_DEFS[id]&&id!=='__test'&&id!=='drag');
+ const ok=ids.filter(id=>{const tg=v43Tags(id);if(gm!=='drift'&&TRACK_DEFS[id].pad)return false;return tg.includes(want)||(want==='race'&&tg.includes('off'));});
+ const L=ok.length?ok:ids,cur=c?c.track:save.track,i=L.indexOf(cur);return L[(i+1)%L.length];}
+function frsInit(){const m=$('#oMenu');if(!m){setTimeout(frsInit,500);return;}if($('#frsRow'))return;
+ const row=document.createElement('div');row.id='frsRow';
+ row.innerHTML='<button class="btn alt" id="frsNext">NEXT TRACK</button><button class="btn alt" id="frsCar">CHANGE CAR</button><button class="btn alt" id="frsLb">LEADERBOARD</button>';
+ m.insertAdjacentElement('afterend',row);
+ $('#frsNext').onclick=()=>{const id=frsNextId();if(!id)return;save.track=id;persist();try{refreshMenu();}catch(e){}startSession();};
+ $('#frsCar').onclick=()=>{toMenu();const t=document.querySelector('nav.tabs button[data-tab=drive]');if(t)t.click();
+  setTimeout(()=>{const p=$('#carPick');if(p){p.scrollIntoView({block:'center',behavior:'smooth'});p.classList.add('frsflash');setTimeout(()=>p.classList.remove('frsflash'),1600);}},80);};
+ $('#frsLb').onclick=()=>{if(fblReady()&&G&&!TRACK_DEFS[G.track].custom)fblOpen();else v28LbOpen();};}
+{const _f=finishSession;finishSession=function(){const r=_f.apply(this,arguments);try{const n=$('#frsNext');if(n){const c=G;n.style.display=(c&&(c.gm==='drag'||c.test))?'none':'';}}catch(e){}return r;};}
+
+function fbnInit(){
+ if(!$('#fbnCss')){const st=document.createElement('style');st.id='fbnCss';st.textContent=
+  '#fbnOv{position:fixed;inset:0;z-index:9500;background:rgba(4,10,24,.82);display:flex;align-items:center;justify-content:center;padding:16px}'+
+  '#fbnOv .fbnbox{background:var(--panel);border:1px solid var(--bright);border-radius:14px;max-width:440px;width:100%;padding:18px 20px;box-shadow:0 10px 40px rgba(0,0,0,.6)}'+
+  '#fbnOv .v42h{font-weight:900;letter-spacing:.12em;color:var(--bright);font-size:15px;margin-bottom:8px}#fbnOv p{margin:0 0 12px;line-height:1.4;color:var(--dim);font-size:14px}'+
+  '#fbnOv input{width:100%;box-sizing:border-box;background:#0a1222;color:#fff;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:16px}#fbnOv .sd{margin:6px 0 12px}#fbnOv .btn{width:100%;margin-top:6px}'+
+  '.fbnchip{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:8px 0}'+
+  '#frsRow{display:flex;gap:6px;margin-top:6px}#frsRow .btn{flex:1;padding:9px 4px;font-size:12px;margin:0}'+
+  '.frsflash{outline:2px solid var(--gold);outline-offset:4px;border-radius:10px;transition:outline-color 1s}'+
+  '.fctbox{width:min(960px,100%)!important}#fctOv .v26wx{display:flex;gap:8px;align-items:center;margin:8px 0}#fctOv .v26wx input{flex:1;min-width:0}'+
+  '.fctg{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-top:8px}'+
+  '.fctc{background:#0a1222;border:1px solid var(--line);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:3px}.fctc canvas{width:100%;height:auto;border-radius:6px}.fctc small{color:var(--dim)}'+
+  '.fctbtns{display:flex;gap:6px;margin-top:4px}.fctbtns .btn{flex:1;padding:6px 4px;font-size:11px;margin:0}';
+  document.head.appendChild(st);}
+ frsInit();
+ if(!fblReady())return;
+ const lb=$('#fblBtn')||$('#v28lbBtn');if(!lb){setTimeout(fbnInit,500);return;}
+ if(!$('#fctBtn')){const b=document.createElement('button');b.className='btn alt';b.id='fctBtn';b.textContent='COMMUNITY TRACKS';b.style.cssText=lb.style.cssText;b.style.marginLeft='6px';b.onclick=fctOpen;lb.insertAdjacentElement('afterend',b);}
+ if(!$('#fbnBtn')){const b=document.createElement('button');b.className='btn alt';b.id='fbnBtn';b.style.cssText=lb.style.cssText;b.style.marginLeft='6px';b.onclick=()=>fbnDialog(false);$('#fctBtn').insertAdjacentElement('afterend',b);fbnChips();}
+ const h=document.querySelector('#tab-builder h2:nth-of-type(n)');const mt=[...document.querySelectorAll('#tab-builder h2')].find(x=>/My tracks/.test(x.textContent));
+ if(mt&&!$('#fctBtn2')){const b=document.createElement('button');b.className='btn alt';b.id='fctBtn2';b.textContent='COMMUNITY TRACKS';b.style.cssText='padding:6px 12px;font-size:12px;margin-left:10px;vertical-align:middle';b.onclick=fctOpen;mt.appendChild(b);}
+ try{tbList();}catch(e){}
+}
+setTimeout(()=>{try{fbnInit();}catch(e){console.error('v4.8 online init',e);}},120);
+{const _s=v27Settings;v27Settings=function(add,slider){_s.apply(this,arguments);if(!fblReady())return;
+ const cb=add('<label><input type="checkbox"> <b>Share tracks I save in Community tracks</b></label><div class="sd">SAVE TO MY TRACKS in the Track Builder shares the track under your driver name. Test drives are never shared.</div>').querySelector('input');
+ cb.checked=save.opts.fctShare!==false;cb.onchange=()=>{save.opts.fctShare=cb.checked;persist();};};}
 </script>
 </body>
 </html>

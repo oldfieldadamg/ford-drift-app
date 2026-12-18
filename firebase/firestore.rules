@@ -7,6 +7,11 @@ rules_version = '2';
 //   board   "ta~fair~3", "drift~depot~120", "drag~1320" ...
 //   uid     the player's anonymous sign-in id: one entry per player per board, so nobody can flood a board
 //
+// names/{lower-case name}  {uid, name}: claims a driver name, first come first served. Scores and shared
+//   tracks must carry a name the writer has claimed, so nobody can post as someone else.
+// tracks/{uid}_{localId}   community track listing (name, author, tags, small outline for the icon)
+// trackData/{uid}_{localId} the track file itself (kept apart so browsing the list stays light)
+//
 // Anyone can read. A signed-in (anonymous) player can only write their own entry, only with these
 // fields, only with sane values, and an update must beat their previous result. Nobody can delete
 // from the app (delete bad entries yourself in the console).
@@ -19,12 +24,68 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    match /names/{key} {
+      allow read: if true;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['uid', 'name'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.name is string
+        && request.resource.data.name.matches('^[A-Za-z0-9][A-Za-z0-9 _-]{1,14}[A-Za-z0-9]$')
+        && request.resource.data.name.lower() == key;
+      allow update: if false;
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+
+    match /tracks/{tid} {
+      allow read: if true;
+      allow create: if myTrackId(tid) && okTrack();
+      allow update: if myTrackId(tid) && resource.data.uid == request.auth.uid && okTrack();
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+    match /trackData/{tid} {
+      allow read: if true;
+      allow create: if myTrackId(tid) && okTrackData();
+      allow update: if myTrackId(tid) && resource.data.uid == request.auth.uid && okTrackData();
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+
     function mine(uid) {
       return request.auth != null && request.auth.uid == uid;
     }
     function okPath(season, board) {
       return season.matches('^v[0-9]{1,3}[.][0-9]{1,3}[a-z]?$')
         && board.matches('^(drift|ta|lap|race|drag)~[A-Za-z0-9_-]{1,40}(~[A-Za-z0-9_-]{1,12})?$');
+    }
+    function ownsName(n) {
+      return n is string && n.size() >= 3 && n.size() <= 16
+        && exists(/databases/$(database)/documents/names/$(n.lower()))
+        && get(/databases/$(database)/documents/names/$(n.lower())).data.uid == request.auth.uid;
+    }
+    function myTrackId(tid) {
+      return request.auth != null && tid.matches('^' + request.auth.uid + '_[A-Za-z0-9_-]{1,40}$');
+    }
+    function okTrack() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['uid', 'author', 'name', 'type', 'theme', 'surf', 'tags', 'stars', 'len', 'pv', 'ver', 'at'])
+        && d.keys().hasAll(['uid', 'author', 'name', 'type', 'pv', 'at'])
+        && d.uid == request.auth.uid
+        && ownsName(d.author)
+        && d.name is string && d.name.size() >= 1 && d.name.size() <= 40
+        && d.type in ['circuit', 'stage']
+        && (!('theme' in d) || (d.theme is string && d.theme.size() <= 20))
+        && (!('surf' in d) || (d.surf is string && d.surf.size() <= 12))
+        && (!('tags' in d) || (d.tags is string && d.tags.size() <= 40))
+        && (!('stars' in d) || (d.stars is int && d.stars >= 1 && d.stars <= 3))
+        && (!('len' in d) || (d.len is number && d.len >= 0 && d.len <= 1000000))
+        && (!('ver' in d) || (d.ver is string && d.ver.size() <= 10))
+        && d.pv is string && d.pv.size() <= 8000
+        && d.at == request.time;
+    }
+    function okTrackData() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['uid', 'data'])
+        && d.uid == request.auth.uid
+        && d.data is string && d.data.size() >= 10 && d.data.size() <= 800000;
     }
     function isScore(board) {
       return board.matches('^drift~.*');
@@ -33,7 +94,7 @@ service cloud.firestore {
       let d = request.resource.data;
       return d.keys().hasOnly(['name', 'car', 'v', 'x', 'at'])
         && d.keys().hasAll(['name', 'car', 'v', 'at'])
-        && d.name is string && d.name.size() >= 1 && d.name.size() <= 16
+        && ownsName(d.name)
         && d.car is string && d.car.size() <= 40
         && (!('x' in d) || (d.x is string && d.x.size() <= 60))
         && d.v is number
