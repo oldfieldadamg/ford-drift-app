@@ -8166,8 +8166,8 @@ function v46Step(c,inp,vf,vl,gS,dt,X){
      a RADIO panel: station, shuffle, volume, skip and the song list.
    =================================================================== */
 const RAD={all:null,songs:[],key:'',busy:false,order:[],pos:-1,cur:null,el:null,src:null,tags:{},hideT:0,art:null};
-const RAD_CATS=['drift','offroad','race'];
-const RAD_ST={drift:{n:'DRIFT FM',d:'Eurobeat'},offroad:{n:'BACKROAD COUNTRY',d:'Country'},race:{n:'NIGHT DRIVE FM',d:'Chill driving and drum and bass'},all:{n:'DRIFT APP RADIO',d:'Every song'}};
+const RAD_CATS=['drift','offroad','race','lobby'];
+const RAD_ST={drift:{n:'DRIFT FM',d:'Eurobeat'},offroad:{n:'BACKROAD COUNTRY',d:'Country'},race:{n:'NIGHT DRIVE FM',d:'Jazz-rock and funk driving music'},lobby:{n:'LOBBY LOUNGE',d:'Smooth jazz for the menus'},all:{n:'DRIFT APP RADIO',d:'Every song'}};
 const radIsSong=n=>/\.(mp3|m4a|aac|ogg|oga|opus|wav|flac|webm)$/i.test(n);
 function radSource(){
  if(!/^https?:$/.test(location.protocol))return null;
@@ -8205,21 +8205,26 @@ async function radList(){
  RAD.key='';radStation();
  const o=save.opts;
  if(RAD.all.length&&!o.radioAuto){o.radioAuto=1;if(o.musicSrc==='synth'){o.musicSrc='radio';if(MUS.on&&AC)v27MusicStart(true);}persist();}
+ if(RAD.all.some(s=>s.cat==='lobby')&&!o.lobbyAuto){o.lobbyAuto=1;if(!o.menuMusic){o.menuMusic=true; // lobby songs arrived: turn menu music on once (players can turn it off in Settings)
+   if(AC)v27MusicStart();else addEventListener('pointerdown',function f(){initAudio();if(save.opts.menuMusic)v27MusicStart();},{once:true});}persist();}
  radPanelFill();
  return RAD.all;
 }
 function radModeCat(){ // the station that fits what you are driving
  const c=typeof G!=='undefined'?G:null;
  if(c&&mode!=='menu'){const T=TRACK_DEFS[c.track];if(T&&(T.surf==='dirt'||c.track==='offroad'))return 'offroad';return !c.gm||c.gm==='drift'?'drift':'race';}
- return RAD.key&&RAD.key!=='all'?RAD.key:'drift';
+ if((RAD.all||[]).some(s=>s.cat==='lobby'))return 'lobby'; // menus: the lobby music
+ return RAD.key&&RAD.key!=='all'&&RAD.key!=='lobby'?RAD.key:'drift';
 }
 function radStation(){ // -> the current station's songs; switches station when the mode or choice changes
  const A=RAD.all||[];let key=save.opts.radioStation||'auto';if(!RAD_ST[key])key=radModeCat();
  if(key===RAD.key)return RAD.songs;
  const own=c=>A.filter(s=>s.cat===c||s.cat==='');
  let L=key==='all'?A.slice():own(key);
- if(key==='race'&&!A.some(s=>s.cat==='race'))L=A.slice(); // no road songs yet: a mix of the others
- if(key==='offroad'&&!L.length)L=A.slice();
+ const mix=()=>A.filter(s=>s.cat!=='lobby');
+ if(key==='race'&&!A.some(s=>s.cat==='race'))L=mix(); // no road songs yet: a mix of the others. Once race/ has songs, asphalt modes play only those (no country or eurobeat)
+ if((key==='offroad'||key==='drift')&&!L.length)L=mix();
+ if(key==='lobby'&&!A.some(s=>s.cat==='lobby'))L=mix();
  RAD.key=key;RAD.songs=L;RAD.order=[];RAD.pos=-1;
  if(RAD.cur&&!L.includes(RAD.cur)){RAD.cur=null;if(RAD.el)RAD.el.pause();}
  radPanelFill();
@@ -8341,6 +8346,7 @@ function radAsSynth(fn,args){const o=save.opts;o.musicSrc='synth';try{return fn.
  const o=save.opts;
  if(o.musicSrc!=='radio'){if(RAD.el)RAD.el.pause();return _s.apply(this,arguments);}
  if(!AC)return;
+ if(typeof G!=='undefined'&&G&&mode!=='menu'&&RAD.runG!==G){RAD.runG=G;RAD.key='';RAD.cur=null;RAD.order=[];if(RAD.el)RAD.el.pause();} // a new track or run: start a fresh song on its own station, nothing carried over
  if(!RAD.all){radList().then(()=>{if(save.opts.musicSrc==='radio')v27MusicStart(true);});return radAsSynth(_s,arguments);}
  if(!radStation().length)return radAsSynth(_s,arguments);
  musInit();if(AC.state==='suspended')AC.resume();if(MUS.el)MUS.el.pause();
@@ -8360,7 +8366,7 @@ function radAsSynth(fn,args){const o=save.opts;o.musicSrc='synth';try{return fn.
  const showInfo=()=>{if(!radSource()){info.textContent='Radio: songs in the website\u2019s music folder play here when the game is opened from its website.';return;}
   if(!RAD.all){info.textContent='Radio: looking for songs in the music folder\u2026';return;}
   const n=c=>RAD.all.filter(s=>s.cat===c).length;
-  info.textContent=RAD.all.length?'Radio: '+RAD.all.length+' songs. Drift FM '+n('drift')+', Backroad Country '+n('offroad')+', Night Drive FM '+n('race')+'. The station follows the game mode; change it in the pause menu (RADIO). N skips a song.':'Radio: the music folder has no songs yet, so the radio plays the built-in eurobeat.';};
+  info.textContent=RAD.all.length?'Radio: '+RAD.all.length+' songs. Drift FM '+n('drift')+', Backroad Country '+n('offroad')+', Night Drive FM '+n('race')+', Lobby Lounge '+n('lobby')+'. The station follows the game mode; change it in the pause menu (RADIO). N skips a song.':'Radio: the music folder has no songs yet, so the radio plays the built-in eurobeat.';};
  showInfo();if(!RAD.all)radList().then(showInfo);
  const sh=add('<label><input type="checkbox"> <b>Shuffle the radio</b></label><div class="sd">Off: songs play in file-name order</div>').querySelector('input');
  sh.checked=o.radioShuffle!==false;sh.onchange=()=>{o.radioShuffle=sh.checked;persist();if(RAD.all)radShuffle();};};}
@@ -8374,7 +8380,7 @@ function radPanel(){
  if(!ov){ov=document.createElement('div');ov.className='ov hidden';ov.id='radOv';ov.style.zIndex='31';
   ov.innerHTML='<div class="box radBox"><h2>RADIO</h2><div class="radNow"><div class="radArt"></div><div class="radTx"><div class="radSt"></div><div class="radTi"></div><div class="radAr"></div></div></div>'+
    '<div class="radRow"><button class="btn alt" id="radOnOff"></button><button class="btn alt" id="radSkip">NEXT SONG \u25b6\u25b6</button></div>'+
-   '<label class="radL">Station<select id="radSel"><option value="auto">Auto: follows the game mode</option><option value="drift">Drift FM (eurobeat)</option><option value="offroad">Backroad Country</option><option value="race">Night Drive FM (chill, drum and bass)</option><option value="all">All songs</option><option value="synth">Built-in eurobeat (no files)</option></select></label>'+
+   '<label class="radL">Station<select id="radSel"><option value="auto">Auto: follows the game mode</option><option value="drift">Drift FM (eurobeat)</option><option value="offroad">Backroad Country</option><option value="race">Night Drive FM (jazz-rock, funk)</option><option value="lobby">Lobby Lounge (smooth jazz)</option><option value="all">All songs</option><option value="synth">Built-in eurobeat (no files)</option><option value="file">Your music file (pick it in Settings)</option></select></label>'+
    '<label class="radL">Volume<input type="range" id="radVol" min="0" max="1" step="0.05"></label>'+
    '<label class="radC"><input type="checkbox" id="radShuf"> Shuffle</label>'+
    '<div class="radList" id="radList"></div><button class="btn" id="radDone">DONE</button></div>';
@@ -8384,7 +8390,7 @@ function radPanel(){
   $('#radOnOff').onclick=()=>{v27MusicToggle();radPanelFill();};
   $('#radSkip').onclick=()=>{initAudio();v27MusicNext();radPanelFill();};
   $('#radSel').onchange=e=>{const v=e.target.value;initAudio();
-   if(v==='synth'){o.musicSrc='synth';}else{o.musicSrc='radio';o.radioStation=v;}
+   if(v==='synth'||v==='file'){o.musicSrc=v;if(RAD.el)RAD.el.pause();}else{o.musicSrc='radio';o.radioStation=v;}
    persist();if(o.musicOn)v27MusicStart(true);radPanelFill();};
   $('#radVol').oninput=e=>{o.music=+e.target.value;persist();};
   $('#radShuf').onchange=e=>{o.radioShuffle=e.target.checked;persist();if(RAD.all)radShuffle();};}
@@ -8393,7 +8399,7 @@ function radPanel(){
 function radPanelFill(){
  const ov=$('#radOv');if(!ov||ov.classList.contains('hidden'))return;const o=save.opts,radio=o.musicSrc==='radio';
  $('#radOnOff').textContent=o.musicOn?'MUSIC: ON':'MUSIC: OFF';
- $('#radSel').value=o.musicSrc==='synth'?'synth':radio?(o.radioStation||'auto'):'auto';
+ $('#radSel').value=o.musicSrc==='synth'||o.musicSrc==='file'?o.musicSrc:radio?(o.radioStation||'auto'):'auto';
  $('#radVol').value=String(o.music);$('#radShuf').checked=o.radioShuffle!==false;
  const L=radio&&RAD.all?radStation():[],st=RAD_ST[RAD.key]||RAD_ST.all,cur=radio&&RAD.cur&&L.includes(RAD.cur)?RAD.cur:null,t=cur&&RAD.tags[cur.file];
  ov.querySelector('.radSt').textContent=radio&&L.length?'\u{1F4FB} '+st.n+' \u00b7 '+st.d:o.musicSrc==='file'?'YOUR MUSIC FILE':'BUILT-IN EUROBEAT';
@@ -8420,7 +8426,10 @@ function radPanelFill(){
  document.head.appendChild(st);}
 function radPauseBtn(){const pm=$('#pMenu');if(!pm){setTimeout(radPauseBtn,1000);return;}if($('#pRadio'))return;
  const b=document.createElement('button');b.className='btn alt';b.id='pRadio';b.textContent='\u{1F4FB} RADIO';b.onclick=()=>radPanel();
- const ref=$('#pSettings');(ref||pm).parentNode.insertBefore(b,ref?ref.nextSibling:pm);}
+ const ref=$('#pSettings');(ref||pm).parentNode.insertBefore(b,ref?ref.nextSibling:pm);
+ radHidePauseAudio();}
+function radHidePauseAudio(){ // one place for audio: MUSIC ON/OFF and NEXT SONG live in the RADIO panel now
+ const a=$('#pMusic'),n=$('#pNext');if(!a||!n){setTimeout(radHidePauseAudio,1000);return;}a.style.display='none';n.style.display='none';}
 radPauseBtn();
 setInterval(()=>{const ov=$('#radOv');if(ov&&mode!=='pause'&&!ov.classList.contains('hidden'))ov.classList.add('hidden');},250); // closes with the pause menu
 setTimeout(()=>{try{radList();}catch(e){}},1500);
