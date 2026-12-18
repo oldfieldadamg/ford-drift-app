@@ -1,30 +1,54 @@
-// Checks firebase/firestore.rules against the local emulator: cd firebase && firebase emulators:start --only auth,firestore --project demo-fda, then node tools/leaderboard-rules-test.mjs
+// Checks firebase/firestore.rules against the local emulator:
+//   cd firebase && firebase emulators:start --only auth,firestore --project demo-fda
+//   node tools/leaderboard-rules-test.mjs
 const A='http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=x';
 const DB='projects/demo-fda/databases/(default)/documents',FS='http://127.0.0.1:8080/v1/';
 const su=async()=>{const j=await (await fetch(A,{method:'POST',headers:{'Content-Type':'application/json'},body:'{"returnSecureToken":true}'})).json();return {uid:j.localId,id:j.idToken};};
 const V=v=>typeof v==='number'?(Number.isInteger(v)?{integerValue:String(v)}:{doubleValue:v}):{stringValue:String(v)};
-async function w(t,path,fields,ts=true){const writes=[{update:{name:DB+'/'+path,fields:Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,V(v)]))}}];if(ts)writes[0].updateTransforms=[{fieldPath:'at',setToServerValue:'REQUEST_TIME'}];
- const r=await fetch(FS+DB+':commit',{method:'POST',headers:{Authorization:'Bearer '+t.id,'Content-Type':'application/json'},body:JSON.stringify({writes})});return r.status;}
-const a=await su(),b=await su();const P=(s,bd,u)=>`seasons/${s}/boards/${bd}/scores/${u}`;
-const ok=e=>e===200?'allowed':'denied';
+async function commit(t,writes){const r=await fetch(FS+DB+':commit',{method:'POST',headers:{Authorization:'Bearer '+t.id,'Content-Type':'application/json'},body:JSON.stringify({writes})});return r.status;}
+const up=(path,fields,ts=true)=>{const w={update:{name:DB+'/'+path,fields:Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,V(v)]))}};if(ts)w.updateTransforms=[{fieldPath:'at',setToServerValue:'REQUEST_TIME'}];return w;};
+const w=(t,path,fields,ts=true)=>commit(t,[up(path,fields,ts)]);
+const del=(t,path)=>commit(t,[{delete:DB+'/'+path}]);
+const a=await su(),b=await su(),P=(s,bd,u)=>`seasons/${s}/boards/${bd}/scores/${u}`;
+const tag='z'+Date.now().toString(36);
+const trk=(uid,author,extra={})=>Object.assign({uid,author,name:'Test Loop',type:'circuit',theme:'fair',surf:'asphalt',tags:'race drift',stars:2,len:2400,pv:'{"w":200}',ver:'4.8'},extra);
 const cases=[
- ['A first lap 65.2', await w(a,P('v4.7','lap~fair',a.uid),{name:'Adam',car:'Mustang',v:65.2}),200],
- ['A slower lap 70', await w(a,P('v4.7','lap~fair',a.uid),{name:'Adam',car:'Mustang',v:70}),403],
- ['A faster lap 60.5', await w(a,P('v4.7','lap~fair',a.uid),{name:'Adam',car:'Mustang',v:60.5}),200],
- ['B writes into A entry', await w(b,P('v4.7','lap~fair',a.uid),{name:'B',car:'x',v:10}),403],
- ['B own lap 62', await w(b,P('v4.7','lap~fair',b.uid),{name:'Bob',car:'GT',v:62}),200],
- ['extra field', await w(b,P('v4.7','ta~fair~3',b.uid),{name:'Bob',car:'GT',v:200,hack:'1'}),403],
- ['name too long', await w(b,P('v4.7','ta~fair~3',b.uid),{name:'x'.repeat(17),car:'GT',v:200}),403],
- ['time 0.5 s', await w(b,P('v4.7','ta~fair~3',b.uid),{name:'Bob',car:'GT',v:0.5}),403],
- ['no server time', await w(b,P('v4.7','ta~fair~3',b.uid),{name:'Bob',car:'GT',v:200},false),403],
- ['bad board', await w(b,P('v4.7','cheat~x',b.uid),{name:'Bob',car:'GT',v:200}),403],
- ['bad season', await w(b,P('latest','ta~fair~3',b.uid),{name:'Bob',car:'GT',v:200}),403],
- ['drift score 5000', await w(b,P('v4.7','drift~fair~120',b.uid),{name:'Bob',car:'GT',v:5000}),200],
- ['drift lower 4000', await w(b,P('v4.7','drift~fair~120',b.uid),{name:'Bob',car:'GT',v:4000}),403],
- ['drift higher 9000', await w(b,P('v4.7','drift~fair~120',b.uid),{name:'Bob',car:'GT',v:9000}),200],
+ ['score before claiming a name', await w(a,P('v4.7','lap~fair',a.uid),{name:'Adam'+tag.slice(-4),car:'Mustang',v:65.2}),403],
+ ['A claims name', await w(a,'names/adam'+tag,{uid:a.uid,name:'Adam'+tag},false),200],
+ ['B claims the same name', await w(b,'names/adam'+tag,{uid:b.uid,name:'ADAM'+tag},false),403],
+ ['B claims name with A uid', await w(b,'names/bob'+tag,{uid:a.uid,name:'Bob'+tag},false),403],
+ ['name key not lower-case match', await w(b,'names/x'+tag,{uid:b.uid,name:'Bob'+tag},false),403],
+ ['name with slash chars', await w(b,'names/b..'+tag,{uid:b.uid,name:'B..'+tag},false),403],
+ ['B claims own name', await w(b,'names/bob'+tag,{uid:b.uid,name:'Bob'+tag},false),200],
+ ['A first lap 65.2', await w(a,P('v4.7','lap~fair',a.uid),{name:'Adam'+tag,car:'Mustang',v:65.2}),200],
+ ['A slower lap 70', await w(a,P('v4.7','lap~fair',a.uid),{name:'Adam'+tag,car:'Mustang',v:70}),403],
+ ['A faster lap 60.5', await w(a,P('v4.7','lap~fair',a.uid),{name:'Adam'+tag,car:'Mustang',v:60.5}),200],
+ ['B posts as Adam', await w(b,P('v4.7','lap~fair',b.uid),{name:'Adam'+tag,car:'GT',v:50}),403],
+ ['B writes into A entry', await w(b,P('v4.7','lap~fair',a.uid),{name:'Bob'+tag,car:'x',v:10}),403],
+ ['B own lap 62', await w(b,P('v4.7','lap~fair',b.uid),{name:'Bob'+tag,car:'GT',v:62}),200],
+ ['extra field', await w(b,P('v4.7','ta~fair~3',b.uid),{name:'Bob'+tag,car:'GT',v:200,hack:'1'}),403],
+ ['time 0.5 s', await w(b,P('v4.7','ta~fair~3',b.uid),{name:'Bob'+tag,car:'GT',v:0.5}),403],
+ ['no server time', await w(b,P('v4.7','ta~fair~3',b.uid),{name:'Bob'+tag,car:'GT',v:200},false),403],
+ ['bad board', await w(b,P('v4.7','cheat~x',b.uid),{name:'Bob'+tag,car:'GT',v:200}),403],
+ ['bad season', await w(b,P('latest','ta~fair~3',b.uid),{name:'Bob'+tag,car:'GT',v:200}),403],
+ ['drift score 5000', await w(b,P('v4.7','drift~fair~120',b.uid),{name:'Bob'+tag,car:'GT',v:5000}),200],
+ ['drift lower 4000', await w(b,P('v4.7','drift~fair~120',b.uid),{name:'Bob'+tag,car:'GT',v:4000}),403],
+ ['drift higher 9000', await w(b,P('v4.7','drift~fair~120',b.uid),{name:'Bob'+tag,car:'GT',v:9000}),200],
+ ['A shares a track', await commit(a,[up('tracks/'+a.uid+'_c1',trk(a.uid,'Adam'+tag)),up('trackData/'+a.uid+'_c1',{uid:a.uid,data:'{"raw":[[0,0]],"opts":{}}'},false)]),200],
+ ['A updates own track', await commit(a,[up('tracks/'+a.uid+'_c1',trk(a.uid,'Adam'+tag,{name:'Test Loop 2'}))]),200],
+ ['B overwrites A track', await commit(b,[up('tracks/'+a.uid+'_c1',trk(b.uid,'Bob'+tag))]),403],
+ ['B shares under A id prefix', await commit(b,[up('tracks/'+a.uid+'_c9',trk(b.uid,'Bob'+tag))]),403],
+ ['B shares as author Adam', await commit(b,[up('tracks/'+b.uid+'_c1',trk(b.uid,'Adam'+tag))]),403],
+ ['track with extra field', await commit(b,[up('tracks/'+b.uid+'_c1',trk(b.uid,'Bob'+tag,{evil:'1'}))]),403],
+ ['track bad type', await commit(b,[up('tracks/'+b.uid+'_c1',trk(b.uid,'Bob'+tag,{type:'x'}))]),403],
+ ['track data too big', await commit(b,[up('trackData/'+b.uid+'_c1',{uid:b.uid,data:'x'.repeat(800001)},false)]),403],
+ ['B overwrites A track data', await commit(b,[up('trackData/'+a.uid+'_c1',{uid:b.uid,data:'{"raw":[]} xx'},false)]),403],
+ ['B deletes A track', await del(b,'tracks/'+a.uid+'_c1'),403],
+ ['B deletes A name', await del(b,'names/adam'+tag),403],
+ ['A deletes own track + data', await commit(a,[{delete:DB+'/tracks/'+a.uid+'_c1'},{delete:DB+'/trackData/'+a.uid+'_c1'}]),200],
+ ['A deletes own score', await del(a,P('v4.7','lap~fair',a.uid)),403],
 ];
-let bad=0;for(const [n,got,exp] of cases){if(got!==exp)bad++;console.log((got===exp?'OK  ':'FAIL')+' '+n+': '+ok(got));}
-const del=await fetch(FS+DB+'/'+P('v4.7','lap~fair',a.uid),{method:'DELETE',headers:{Authorization:'Bearer '+a.id}});console.log((del.status===403?'OK  ':'FAIL')+' delete own: '+del.status);
+let bad=0;for(const [n,got,exp] of cases){if(got!==exp)bad++;console.log((got===exp?'OK  ':'FAIL')+' '+n+': '+(got===200?'allowed':'denied '+got));}
 const q=await fetch(FS+DB+'/seasons/v4.7/boards/lap~fair:runQuery',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({structuredQuery:{from:[{collectionId:'scores'}],orderBy:[{field:{fieldPath:'v'},direction:'ASCENDING'}],limit:10}})});
-console.log('public read',q.status,JSON.stringify((await q.json()).map(x=>x.document&&[x.document.fields.name.stringValue,x.document.fields.v])));
-console.log(bad?'FAILURES '+bad:'all rule cases pass');
+console.log('public read of a board:',q.status);
+console.log(bad?'FAILURES: '+bad:'all '+cases.length+' rule cases pass');
