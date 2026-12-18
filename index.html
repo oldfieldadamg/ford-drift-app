@@ -321,7 +321,7 @@ input[type=color]{width:46px;height:34px;border:1px solid var(--line);border-rad
     &bull; Drivetrain is set per car in the Car Workshop or the Tuning Bay. <b>RWD</b> slides when you add throttle mid-corner. <b>AWD</b> needs more commitment (handbrake or a big flick) and then drifts with a lot of forward drive. <b>FWD</b> pulls itself straight under power: it understeers, and only the handbrake or a lift-off swings the tail.<br>
     &bull; Barriers, posts, lamps, buildings, trees, rocks and the &ldquo;Go Like Hell&rdquo; signs are solid, and so are the other cars. Hard hits shake the camera and break your drift chain.<br>
     &bull; Every circuit and stage has cones, oil drums, tyre stacks and water barriers you can knock around (turn them off in Settings). A minimap shows the track, you and the AI cars. On big tracks and touge it follows you: it zooms out as you speed up, keeps most of the view for the road ahead, and highlights the next stretch of road in blue so you can read switchbacks that cross over each other on the map. Pick Follow, Whole track or Off in Settings.<br>
-    &bull; Stuck, or facing the wrong way? Press <kbd>F</kbd> (or <b>RESET</b> on a phone, or RESET TO TRACK in the pause menu) to put the car back on the road, pointing the right way.<br>
+    &bull; Stuck, or facing the wrong way? Press <kbd>F</kbd> (or <b>RECOVER</b> on a phone, or in the pause menu) to put the car back on the road, pointing the right way.<br>
     &bull; Time attack and race results go on a <b>leaderboard</b> for each track and lap count (LEADERBOARD button on the Drive tab). Set your driver name in Settings. Leaderboards are stored on this device.<br>
     &bull; Music: three original eurobeat tracks. <kbd>B</kbd> turns music on/off, <kbd>N</kbd> skips to the next song (also on the pause menu). Volume, song choice and &ldquo;play my own music file&rdquo; are in Settings.<br>
     &bull; <b>Radio:</b> when you play on the game&rsquo;s website, songs placed in its <b>music</b> folder play like a radio station. A <b>now playing</b> card shows each song&rsquo;s title, artist and cover art (from the file&rsquo;s tags, or its file name). Pick <b>Radio</b> under Settings &gt; Music source; <kbd>N</kbd> skips to the next song.</p></div>
@@ -6455,7 +6455,7 @@ function v35Reset(){
 }
 addEventListener('keydown',e=>{if(e.code==='KeyF'&&mode==='play'&&!e.repeat&&!(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)))v35Reset();});
 {const _bt=buildTouch;buildTouch=function(){_bt.apply(this,arguments);const top=$('#touch .ttop');if(!top||top.querySelector('[data-a=reset]'))return;
- const b=document.createElement('button');b.className='tsmall';b.dataset.a='reset';b.textContent='RESET';b.addEventListener('click',e=>{e.preventDefault();v35Reset();});top.appendChild(b);};}
+ const b=document.createElement('button');b.className='tsmall';b.dataset.a='reset';b.textContent='RECOVER';b.addEventListener('click',e=>{e.preventDefault();v35Reset();});top.appendChild(b);};}
 
 /* ---------- driver's seat: left- or right-hand drive ---------- */
 const V35_RHD=/\b(toyota|ae86|trueno|levin|supra|chaser|soarer|cresta|mark ?ii|nissan|skyline|silvia|180sx|cefiro|laurel|gt-?r|honda|civic|integra|nsx|s2000|mazda|rx-?[78]|miata|mx-?5|roadster|subaru|impreza|wrx|brz|mitsubishi|lancer|evo|suzuki|daihatsu|lexus|jaguar|aston|land rover|range rover|mini|lotus|mclaren|bentley|rolls|tvr|vauxhall|caterham|morgan|holden)\b/i;
@@ -6550,7 +6550,7 @@ addEventListener('devicemotion',e=>{const g=e.accelerationIncludingGravity;if(!g
  const sy=Math.abs(g.x*Math.sin(ang)+g.y*Math.cos(ang));
  const a=Math.atan2(-sx,sy),now=performance.now(),dtE=clamp(((now-(V36.tE||now))/1000)||0.016,0.004,0.1);V36.tE=now;
  // low-pass the sensor (hand shake and bumps make it jittery): about 0.1 s, on the angle's shortest path
- if(V36.ang==null)V36.ang=a;else{let d=a-V36.ang;d=Math.atan2(Math.sin(d),Math.cos(d));V36.ang+=d*(1-Math.exp(-dtE/0.1));}
+ if(V36.ang==null)V36.ang=a;else{let d=a-V36.ang;d=Math.atan2(Math.sin(d),Math.cos(d));const tau=V36.fastTau?clamp(0.06/(1+Math.abs(d)/dtE*1.2),0.012,0.06):0.1;V36.ang+=d*(1-Math.exp(-dtE/tau));}
  V36.inPlane=Math.hypot(sx,sy)/9.81;});
 function v36TiltTarget(){
  const o=save.opts;if(!TS.on||o.steerMode!=='tilt'||o.tiltLevel===false||V36.ang==null||TS.tilt0==null){V36.cal=null;return 0;}
@@ -6561,7 +6561,7 @@ function v36TiltTarget(){
  return clamp(d,-1.2,1.2)*w*(o.tiltInv?-1:1);
 }
 function v36Level(V,dt){
- const t=v36TiltTarget();V36.roll+=(t-V36.roll)*(1-Math.exp(-(dt||0.016)/0.12)); // second, gentler stage: smooth on screen, about 0.2 s behind in total
+ const t=v36TiltTarget();V36.roll+=(t-V36.roll)*(1-Math.exp(-(dt||0.016)/(V36.fastTau?0.045:0.12))); // second, gentler stage: smooth on screen, about 0.2 s behind in total
  if(Math.abs(V36.roll)<1e-4)return V;
  return M4.mul(M4.rotZ(V36.roll),V); // roll the camera about the way it looks: the picture turns against the phone
 }
@@ -7905,6 +7905,75 @@ function vtcGroup(el){
  '#settingsOv .box{width:min(920px,96vw)!important;max-height:calc(100dvh - 12px)!important;padding:8px 14px 12px}#settingsOv .box h2{font-size:17px;margin:0 0 4px}'+
  '#settingsOvBody{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px 12px!important}#settingsOv .srow{padding:7px 10px}#sClose{position:sticky;bottom:0;padding:9px;margin-top:8px!important}'+
  '#overOv .box h2{font-size:18px;margin-bottom:6px}#overOv .box .btn{margin:6px 0;padding:10px}'+
+ '}';
+ document.head.appendChild(st);}
+
+/* ---------- v4.8 phones: sliders the same size upright or sideways, RECOVER, quicker tilt horizon, HUD layouts ---------- */
+// the pedal bars keep their landscape size when the phone is upright
+{const _bt=buildTouch;buildTouch=function(){_bt.apply(this,arguments);
+ try{const tc=$('#touch'),s=clamp(save.opts.tsize||1,0.6,1.6);
+  const pz=tc.querySelector('.tpedals.vtcZ');if(pz)pz.style.height='min(70%, '+Math.round(262*s)+'px)';
+  const bz=tc.querySelector('.vtcBZ');if(bz)bz.style.height='min(50%, '+Math.round(190*s)+'px)';
+  vtcIcons(tc);}catch(e){console.error(e);}};}
+const VTC_IC={pause:'<rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none"/>',
+ cam:'<rect x="3" y="7" width="12" height="10" rx="2"/><path d="M15 11l6-3v8l-6-3z"/>',
+ zero:'<circle cx="12" cy="12" r="8"/><path d="M3 12h18"/><path d="M12 9v6"/>',
+ reset:'<path d="M5 12a7 7 0 1 0 2.2-5.1"/><path d="M5 3v5h5"/>'};
+const VTC_TX={pause:'PAUSE',cam:'CAM',zero:'RECENTRE TILT',reset:'RECOVER'};
+function vtcIcons(tc){(tc||document).querySelectorAll('.ttop .tsmall[data-a]').forEach(b=>{const a=b.dataset.a;if(!VTC_IC[a]||b._vtc)return;b._vtc=1;
+ b.innerHTML='<svg class="vtcI" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">'+VTC_IC[a]+'</svg><span class="vtcX">'+(a==='pause'?'&#10074;&#10074; ':'')+VTC_TX[a]+'</span>';
+ b.setAttribute('aria-label',VTC_TX[a]);b.title=VTC_TX[a];});}
+// the level horizon follows the phone faster: the sensor filter opens up while the phone is turning, and stays smooth while it is still
+V36.fastTau=1;
+// HUD layout (Settings > View > HUD layout): clean (default), top, minimal or classic
+function vtcHud(){const v=save.opts.hudStyle;return v==='top'||v==='min'||v==='classic'?v:'clean';}
+function vtcHudApply(){const b=document.body,v=vtcHud();['clean','top','min','classic'].forEach(k=>b.classList.toggle('hud-'+k,k===v));}
+vtcHudApply();
+{const _s=v38Settings;v38Settings=function(add){_s.apply(this,arguments);
+ const d=add('<div class="sl"><b>HUD layout</b></div><select><option value="clean">Clean: round buttons, small readouts (default)</option><option value="top">Top: speed at the top, buttons under the score</option><option value="min">Minimal: pause and recover only, no tach or map</option><option value="classic">Classic: the old layout</option></select><div class="sd">How the readouts and buttons sit on a phone screen. CAM and RECENTRE TILT are also in the pause menu</div>');
+ const s=d.querySelector('select');s.value=vtcHud();s.onchange=()=>{save.opts.hudStyle=s.value;persist();vtcHudApply();};};}
+if(typeof VTC_RULES!=='undefined')VTC_RULES.find(r=>r[0]==='view')[1]=/camera|resolution|cockpit|key hints|minimap|track, map|track objects|hud layout/i;
+// CAM and RECENTRE TILT in the pause menu too (the Minimal layout hides them on screen)
+{const _p=pauseGame;pauseGame=function(){const r=_p.apply(this,arguments);try{const bx=$('#pauseOv .box');if(bx&&!$('#vtcPCam')){
+ const mk=(id,t,f)=>{const b=document.createElement('button');b.className='btn alt';b.id=id;b.textContent=t;b.onclick=f;return b;};
+ const after=$('#pReset');const c=mk('vtcPCam','CAMERA: NEXT',()=>{cycleCam();c.textContent='CAMERA: '+CAMS[save.opts.cam%CAMS.length].n;});
+ const z=mk('vtcPZero','RECENTRE TILT',()=>{TS.tilt0=null;toast('TILT CENTRED');});
+ (after||bx.lastChild).after(c,z);}
+ const c=$('#vtcPCam');if(c)c.textContent='CAMERA: '+CAMS[save.opts.cam%CAMS.length].n;const z=$('#vtcPZero');if(z)z.style.display=save.opts.steerMode==='tilt'&&TS.on?'':'none';
+ const rb=$('#pReset');if(rb)rb.textContent='RECOVER CAR';}catch(e){console.error(e);}return r;};}
+{const _t=toast;toast=function(m){if(m==='RESET TO TRACK'||m==='RESET')arguments[0]='RECOVERED';return _t.apply(this,arguments);};}
+{const st=document.createElement('style');st.textContent=
+ '.tsmall .vtcI{display:none;width:22px;height:22px}'+
+ // speed readout and notes never sit under each other or off the bottom
+ 'body.touchui #v35note{bottom:auto;top:calc(64px + env(safe-area-inset-top,0px))}'+
+ 'body.touchui #v42new{z-index:9600}'+
+ // ---- clean / top / minimal (landscape and upright)
+ 'body.touchui:not(.hud-classic) .ttop{gap:8px;top:8px}'+
+ 'body.touchui:not(.hud-classic) .ttop .tsmall{width:44px;height:44px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center}'+
+ 'body.touchui:not(.hud-classic) .ttop .tsmall .vtcI{display:block}body.touchui:not(.hud-classic) .ttop .tsmall .vtcX{display:none}'+
+ 'body.touchui:not(.hud-classic) .tsteer .thint{display:none}'+
+ 'body.touchui:not(.hud-classic) #hTL,body.touchui:not(.hud-classic) #hMode{padding:4px 10px;min-width:0}body.touchui:not(.hud-classic) #hScore,body.touchui:not(.hud-classic) #hModeA{font-size:20px;line-height:1.15}'+
+ 'body.touchui:not(.hud-classic) #hTR{padding:4px 10px}body.touchui:not(.hud-classic) #hTime{font-size:18px}body.touchui:not(.hud-classic) .hp .lbl{font-size:9px;letter-spacing:.18em}'+
+ 'body.touchui:not(.hud-classic) #hBR{top:58px;padding:1px 10px}body.touchui:not(.hud-classic) #hAngle{font-size:16px}'+
+ 'body.touchui:not(.hud-classic) #hBL{bottom:calc(6px + env(safe-area-inset-bottom,0px));padding:3px 12px 2px;min-width:0}body.touchui:not(.hud-classic) #hBL>.lbl{display:none}'+
+ 'body.touchui:not(.hud-classic) #hSpeed{font-size:22px;line-height:1.1}body.touchui:not(.hud-classic) #hGear{position:static;float:none;display:inline-block;margin-left:10px;font-size:18px;vertical-align:2px}'+
+ 'body.touchui:not(.hud-classic) #hBL{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline}body.touchui:not(.hud-classic) #hBL>*{order:4}body.touchui:not(.hud-classic) #hSpeed{order:1}body.touchui:not(.hud-classic) #hGear{order:2}body.touchui:not(.hud-classic) #v44t{order:3;flex-basis:100%}'+
+ 'body.touchui:not(.hud-classic) #v44t{margin:2px 0 1px;min-width:140px}body.touchui:not(.hud-classic) #v44bar{height:6px}body.touchui:not(.hud-classic) #v44num{display:none}'+
+ 'body.touchui:not(.hud-classic) #v41inc{top:calc(92px + env(safe-area-inset-top,0px));padding:2px 8px}body.touchui:not(.hud-classic) #v41inc .v41g{font-size:13px}body.touchui:not(.hud-classic) #v41inc .v41r{font-size:9.5px}'+
+ 'body.touchui:not(.hud-classic) #mmap{transform:scale(.8);transform-origin:top left;top:72px}'+
+ // ---- top: speed up top between the panels, the buttons under the score
+ 'body.touchui.hud-top #hBL{bottom:auto;top:calc(8px + env(safe-area-inset-top,0px))}'+
+ 'body.touchui.hud-top .ttop{left:calc(12px + env(safe-area-inset-left,0px));transform:none;top:90px}'+
+ 'body.touchui.hud-top #mmap{top:146px!important}body.touchui.hud-top #hBR{top:auto;bottom:calc(8px + env(safe-area-inset-bottom,0px))}'+
+ // ---- minimal: pause + recover only, no tach, no map, see-through panels
+ 'body.touchui.hud-min .ttop .tsmall[data-a=cam],body.touchui.hud-min .ttop .tsmall[data-a=zero]{display:none}'+
+ 'body.touchui.hud-min #v44t,body.touchui.hud-min #mmap{display:none!important}'+
+ 'body.touchui.hud-min #hud .hp{background:rgba(6,12,24,.38);border-color:transparent;backdrop-filter:none}'+
+ '@media (orientation:portrait){'+
+ 'html body.touchui:not(.hud-classic) .ttop{top:calc(104px + env(safe-area-inset-top,0px));right:10px;left:auto;transform:none;flex-direction:column}'+
+ 'html body.touchui:not(.hud-classic) #hBL{top:calc(104px + env(safe-area-inset-top,0px));bottom:auto}html body.touchui #touch .thandz{transform:scale(.7)!important}html body.touchui:not(.hud-classic) #v41inc{top:calc(160px + env(safe-area-inset-top,0px));right:auto;left:50%;transform:translateX(-50%)}'+
+ 'html body.touchui:not(.hud-classic) #mmap{top:104px;left:10px;transform:scale(.6)}'+
+ 'html body.touchui:not(.hud-classic) #hBR{top:auto;bottom:calc(272px + env(safe-area-inset-bottom,0px))}'+
  '}';
  document.head.appendChild(st);}
 
