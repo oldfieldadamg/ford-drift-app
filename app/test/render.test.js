@@ -43,20 +43,10 @@ test('top-down looks straight down on the car, with the track the same way up al
   assert.deepEqual(v.up, [0, 0, -1]);
 });
 
-test('the drone swings to the outside of a slide and comes back', () => {
-  const drone = CAMERAS.find(c => c.side), cam = { yaw: 0, shake: 0 }, slide = at({ sp: 200, vx: 180, vy: 90 }); // the nose points left of the way the car goes: a left-hand drift
-  let v;
-  for (let i = 0; i < 300; i++) v = moveCamera(cam, slide, { camera: drone }, 1 / 60);
-  const right = -(v.eye[0] - slide.x) * Math.sin(cam.yaw) + (v.eye[2] - slide.y) * Math.cos(cam.yaw);
-  assert.ok(right > 55, `${right}`);
-  for (let i = 0; i < 300; i++) moveCamera(cam, at(), { camera: drone }, 1 / 60);
-  assert.ok(Math.abs(cam.drone) < 0.01);
-});
-
 test('Drift and the other modes remember their own camera', () => {
   assert.deepEqual([savedCamera({}, 'drift').id, savedCamera({}, 'ta').id], [0, 4]);
   assert.deepEqual([savedCamera({ camDr: 2, camGr: 3 }, 'drift').id, savedCamera({ camDr: 2, camGr: 3 }, 'race').id], [2, 3]);
-  assert.equal(savedCamera({ camDr: 99 }, 'drift').id, 0);
+  assert.equal(savedCamera({ camDr: 5 }, 'drift').id, 0); // 5.0's DRONE
   const seen = new Set();
   for (let c = CAMERAS[0]; !seen.has(c); c = nextCamera(c)) seen.add(c);
   assert.equal(seen.size, CAMERAS.length);

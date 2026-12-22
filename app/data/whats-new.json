@@ -1,4 +1,7 @@
 {
+ "5.2": [
+  ["Drone replay", "After a Drift or Tandem run, press DRONE REPLAY to watch it again as a chase drone would film it: low, close and through the smoke. The DRONE driving camera is gone; the drone beside your car stays."]
+ ],
  "5.1": [
   ["Pick everything on one page", "DRIVE now has CAR, TRACK and MODE side by side. The race type picks the mode; MODE changes it for the next runs."],
   ["Tuning that waits for you", "Live tuning slides in as a tray with six short groups, and the run is paused meanwhile. On a phone it goes on when you touch the controls again."],

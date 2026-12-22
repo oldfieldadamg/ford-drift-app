@@ -19,6 +19,7 @@ import { cameraKey, nextCamera, savedCamera } from './render/camera.js';
 import { blendPose, readPose } from './render/pose.js';
 import { createSharpness, mostSharp } from './render/sharpness.js';
 import { createShowroom } from './render/showroom.js';
+import { createReplay } from './replaying.js';
 import { createRivals } from './rivals.js';
 import { createBuilding } from './building.js';
 import { createConnecting } from './connecting.js';
@@ -59,9 +60,10 @@ async function start() {
   let sim, run, camera, sharp, drawn = '', free = direct, picking = 0; // run: the choice that is being driven.
   let before, after, unsaved = false, paused = true, ended, noTilt = false, tiltCheck, gone = false;
   const ghosts = openGhosts(browserStorage(), () => !sim?.save.ownGhosts);
-  const sounds = createSounds({ sim: () => sim, place: () => (menu.open ? 'menu' : sim.mode === 'over' ? 'over' : paused ? 'pause' : 'play'), shipped: songFiles, hud, changed: () => { unsaved = true; }, redraw: () => { if (menu.open) menu.redraw(); } });
+  const sounds = createSounds({ sim: () => sim, place: () => (menu.open ? 'menu' : replay.open ? 'play' : sim.mode === 'over' ? 'over' : paused ? 'pause' : 'play'), shipped: songFiles, hud, changed: () => { unsaved = true; }, redraw: () => { if (menu.open) menu.redraw(); } });
+  const replay = createReplay({ stage, rivals, sound: sounds.sound, panel, calm: window.matchMedia('(prefers-reduced-motion: reduce)').matches });
   const events = {
-    toast: hud.toast, note: hud.note, mark: marks.add, sound: sounds.burst, hit(d) { sounds.hit(d); controller.hit(pad, d); },
+    toast: hud.toast, note: hud.note, mark(d) { marks.add(d); replay.mark(d); }, sound: sounds.burst, hit(d) { sounds.hit(d); controller.hit(pad, d); },
     save() { unsaved = true; },
     ghost: d => ghosts.store(d.key, d.ghost),
     finish: d => { ended = d; }, // shown after this step, in frame()
@@ -98,6 +100,7 @@ async function start() {
     sim.cam.pull = 1;
     stage.dress(sim);
     marks.clear();
+    replay.begin();
     rivals.begin(sim, cars.shown);
     rivals.prepare(sim, cars.shown).catch(e => console.error(e)); // after RETRY: other bots than last time
     before = stage.settle(sim, readPose(sim.state));
@@ -139,7 +142,7 @@ async function start() {
     if (run.draft) { building.over({ done }); return; }
     const { title, rows, ghost } = endRun(sim.state, sim.track, sim.save, done);
     if (ghost) ghosts.store(ghost.key, ghost.ghost);
-    panel.show({ title, facts: rows, names: ['retry', ...(afterThis() ? ['next'] : []), 'garage', ...(online.hasBoards(run.track) ? ['boards'] : []), 'menu'] });
+    panel.show({ title, facts: rows, names: ['retry', ...(replay.ready ? ['replay'] : []), ...(afterThis() ? ['next'] : []), 'garage', ...(online.hasBoards(run.track) ? ['boards'] : []), 'menu'] });
     online.finished({ done, counts: run.counts });
     unsaved = true;
     flush();
@@ -277,6 +280,7 @@ async function start() {
     start() { tapped().then(restart); },
     resume() { tapped(); pause(false); },
     retry() { tapped(); restart(); },
+    replay() { replay.show(sim); },
     next() { tapped(); open({ ...run, track: afterThis() }).catch(failed); },
     restart() { if (panel.open && !panel.main) return; restart(); }, // not while loading
     reset() { sim.reset(); if (paused && panel.main === 'resume') pause(false); },
@@ -314,7 +318,7 @@ async function start() {
     toMenu('drive');
   }
 
-  const { keys, pad } = createNavigation({ menu, menuBox: at('menu'), builder: building.builder, builderBox: at('builder'), panel, panelBox: at('shade'), live, liveBox: at('live'), does, curve: () => sim.save.opts.padCurve ?? 1.3, onUse: controller.used, onLost: controller.lost, always: { mute: sounds.keys.mute, music: sounds.keys.music, song: sounds.keys.song } });
+  const { keys, pad } = createNavigation({ replay, menu, menuBox: at('menu'), builder: building.builder, builderBox: at('builder'), panel, panelBox: at('shade'), live, liveBox: at('live'), does, curve: () => sim.save.opts.padCurve ?? 1.3, onUse: controller.used, onLost: controller.lost, always: { mute: sounds.keys.mute, music: sounds.keys.music, song: sounds.keys.song } });
   function advance(dt, input) {
     [before, after] = [after, before];
     sim.step(dt, input);
@@ -322,6 +326,7 @@ async function start() {
     stage.settle(sim, readPose(sim.state, after), dt);
     stage.step(dt, sim);
     rivals.read();
+    if (sim.mode === 'play') replay.step(sim, after);
   }
   const loop = createLoop(dt => {
     const now = touch.read(), staging = sim.state.dg && sim.state.dg.left == null && touch.oneBar;
@@ -332,7 +337,7 @@ async function start() {
   new ResizeObserver(() => { // not on every change: a phone's address bar must not take the thumbs off the pedals
     if (upright !== (upright = isUpright()) && touch.on && !menu.open) controls();
   }).observe(screen);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!paused && sim.mode === 'play') pause(true); flush(); } }); // phones may close the page without another word
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!paused && sim.mode === 'play') pause(true); replay.pause(); flush(); } }); // phones may close the page without another word
   fpsBox.hidden = !showFps;
 
   const pose = {}, showroom = createShowroom(menu.area, window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -359,6 +364,7 @@ async function start() {
     const seconds = Math.max(0, (now - (last ?? now)) / 1000);
     last = now;
     pad.poll(); // also while paused, for the START button
+    if (replay.open) { replay.frame(Math.min(seconds, 0.05)); flush(); return; }
     if (menu.open || paused) sounds.sound.rest(seconds); else sounds.sound.frame(sim.state);
     if (building.builder.open) { building.builder.frame(); loading.done(); flush(); return; }
     if (menu.open) {
@@ -380,7 +386,7 @@ async function start() {
     const { createTestHooks } = await import('./test-hooks.js');
     window.game = createTestHooks({
       get sim() { return sim; }, get paused() { return paused; }, get choice() { return choice; }, get camera() { return camera; }, set camera(c) { camera = c; }, get sharp() { return sharp; }, get shown() { return cars.shown; },
-      renderer, touch, hud, rivals, stage, sounds, menu, builder: building.builder, workshop: crafting, online, pause, advance, draw, drawMenu, toMenu,
+      renderer, touch, hud, rivals, stage, replay, sounds, menu, builder: building.builder, workshop: crafting, online, pause, finish: press.finish, advance, draw, drawMenu, toMenu,
       open(want) { free = true; return open(want); },
       stand() { before = stage.settle(sim, readPose(sim.state)); after = { ...before }; return after; },
     });

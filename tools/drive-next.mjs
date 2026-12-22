@@ -8,6 +8,7 @@
 // "launch": only the main page, progress from v4.8 and the way back to it.
 // "online": only the online boards, driver names and community tracks, against a made-up server.
 // "cockpit": only the view from the driver's seat and the moving scenery.
+// "replay": only the drone replay after a Drift run.
 // "modes": only races, tandem and the Drag Strip.
 // Without names: a real drive on the skid pad, a player's own cars, a phone, a gamepad, then every car and all 23 tracks, a few at a time.
 import fs from 'node:fs';
@@ -21,6 +22,7 @@ import { cockpitChecks } from './drive-cockpit.mjs';
 import { launchChecks } from './drive-launch.mjs';
 import { inMenu, menuChecks } from './drive-menu.mjs';
 import { onlineChecks } from './drive-online.mjs';
+import { replayChecks } from './drive-replay.mjs';
 import { soundChecks } from './drive-sound.mjs';
 import { workshopChecks } from './drive-workshop.mjs';
 import { CARS, TRACKS } from '../app/src/core/choose.js';
@@ -357,12 +359,13 @@ try {
   if (named.includes('builder')) await builderChecks({ newPage, origin, check, shots });
   if (!named.length || named.includes('cockpit')) await cockpitChecks({ newPage, origin, check, shots });
   if (!named.length || named.includes('launch')) await launchChecks({ newPage, origin, check });
+  if (!named.length || named.includes('replay')) await replayChecks({ newPage, origin, check, shots });
   if (named.includes('sound')) await soundChecks({ newPage, origin, check, shots });
   if (named.includes('workshop')) await workshopChecks({ newPage, origin, check, shots });
   if (named.includes('online')) await onlineChecks({ newPage, origin, check, shots });
   if (named.includes('modes')) await races();
   if (named.includes('phone')) await Promise.all([phone(), gamepad(), gamepadOnPhone()]);
-  const names = named.length ? named.filter(n => !['launch', 'phone', 'modes', 'cockpit', 'menu', 'sound', 'builder', 'workshop', 'online'].includes(n)) : [...Object.keys(CARS), ...Object.keys(TRACKS)], queue = names.map(n => (Object.hasOwn(CARS, n) ? ['skid', n] : [n]));
+  const names = named.length ? named.filter(n => !['launch', 'replay', 'phone', 'modes', 'cockpit', 'menu', 'sound', 'builder', 'workshop', 'online'].includes(n)) : [...Object.keys(CARS), ...Object.keys(TRACKS)], queue = names.map(n => (Object.hasOwn(CARS, n) ? ['skid', n] : [n]));
   const field = { bots: 7, botCars: 'mixed', grid: 'back' };
   if (!named.length || named.includes('modes')) { // seven other cars, a drag race, tandem; the last three are the closest to the limits
     for (const t of ['suzuka', 'nurb', 'offroad', ...MOUNTAINS]) queue.push([t, undefined, 'race', field]);

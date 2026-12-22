@@ -70,6 +70,7 @@ Most wrapped: `startSession` (11 layers), `step` (10), `refreshMenu` (6), `effPa
     node tools/drive-next.mjs menu     # only the menu on five screen sizes, by mouse, keys and gamepad, 3 min; run after any change to a page
     node tools/drive-next.mjs modes    # only races, tandem and the Drag Strip, 2 min
     node tools/drive-next.mjs cockpit  # only the driver's seat, mirrors and moving scenery, 2 min
+    node tools/drive-next.mjs replay   # only the drone replay, 1 min
     node tools/drive-next.mjs sound    # only sound, music and radio, 1 min
     node tools/drive-next.mjs builder  # only the Track Builder on five screen sizes, by mouse and by thumb, 1 min
     node tools/drive-next.mjs workshop # only the Car Workshop, also with v4.8's cars and in v4.8, 2 min; --only=fits for the screen sizes
@@ -99,6 +100,7 @@ Most wrapped: `startSession` (11 layers), `step` (10), `refreshMenu` (6), `effPa
 - Car Workshop: `workshop/` reads models and shows the page, `src/crafting.js` connects it to the game. `core/saved-cars.js` only reads v4.8's database; new and changed cars go into `ford_racing_drift_next`.
 - Online: `online/` has the rules and pages, `src/connecting.js` connects them to the game. Only the published page talks to the live server; elsewhere there is none, or the one in `localStorage.frd_next_server`. Never let a check reach `googleapis.com`.
 - How a car stands on hills and ramps is only decided in `render/stance.js` (height, tilt and wheel travel, for drawing). The physics' own `gp` and `gr` are used in the air. Body squat would be added to `pitch` and `heave`, on top of that.
+- Drone replay after a Drift run: `replay/recording.js` keeps the run (30 pictures a second, the last five minutes) and plays it, `flight.js` works out the drone's whole way beforehand, `obstacles.js` says where it cannot fly, `src/replaying.js` joins them to the game. Only in Drift and Tandem. On the mountain roads it may use up to 250 draws.
 - In-car view: `cockpit/`, joined to the game in `stage.js`. It may use 270 draws, everything else 230.
 - `main.js` is full at about 400 lines: put new things in a file of their own, as `building.js`, `crafting.js` and `connecting.js` do.
 - Spectators: `world/build/people.js` says who is where and does what, `render/spectators.js` draws them all in one draw, `world/person-shader.js` moves them. It counts on the order of the bones in `tools/spectators.py`.

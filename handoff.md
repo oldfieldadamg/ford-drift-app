@@ -46,5 +46,4 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - Do the online boards work? Finish a run, pick a name, and look for it under ONLINE BOARDS.
 - Does a 3D model of his own open well in the Car Workshop?
 - Does it feel like the live game on his computer?
-- Does he like the new DRONE camera, or did he only want the visible drone from v4.2?
 - Remind him: he wants an achievements system later.
