@@ -1,5 +1,5 @@
-// How a race opponent steers since 5.3: the racing line, its own lane at the start, and passing with a plan. Speed and hits are in race.js.
-import { racingLine } from '../physics/racing-line.js';
+// How a race opponent steers since 5.3: the racing line, its own lane at the start, and passing with a plan. Its limits and hits are in race.js.
+import { lineShape, racingLine } from '../physics/racing-line.js';
 import { v27Idx, v27Spc } from '../physics/track.js';
 import { clamp, wrapPi } from '../physics/util.js';
 
@@ -64,4 +64,21 @@ export function steer(T, b, dt, cars, { off, vf }) {
   b.av = (b.av || 0) * Math.exp(-4 * dt);
   b.steer += (clamp(err * 2.5, -1, 1) - b.steer) * Math.min(1, 8 * dt);
   return most;
+}
+
+/** The speed to stay under at each point of the line, braking in time for all that is ahead. side(v): most sideways acceleration at a speed. brake: units/s2, shared with cornering. */
+export function lineSpeeds(T, { side, brake, top }) {
+  const { ds, kap } = lineShape(T), n = ds.length, speed = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const k = Math.abs(kap[i]);
+    let low = 20, high = top;
+    if (top * top * k <= side(top)) low = top;
+    else for (let q = 0; q < 16; q++) { const v = (low + high) / 2; if (v * v * k <= side(v)) low = v; else high = v; }
+    speed[i] = low;
+  }
+  for (let round = 0; round < (T.open ? 1 : 2); round++) for (let i = n - (T.open ? 2 : 1); i >= 0; i--) {
+    const v = speed[v27Idx(T, i + 1)], used = Math.min(1, v * v * Math.abs(kap[i]) / side(v));
+    speed[i] = Math.min(speed[i], Math.sqrt(v * v + 2 * brake * Math.sqrt(Math.max(0.05, 1 - used * used)) * ds[i]));
+  }
+  return speed;
 }

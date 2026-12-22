@@ -1,8 +1,9 @@
 // Race opponents and the lead car in tandem: calm steering, their own lane at the start, one side to pass on, and a hit that is only as hard as it was.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { lineSpeeds } from '../src/modes/opponent.js';
 import { v39At } from '../src/modes/tandem.js';
-import { lineShape, lineSpeeds, racingLine } from '../src/physics/racing-line.js';
+import { lineShape, racingLine } from '../src/physics/racing-line.js';
 import { createSim } from '../src/physics/sim.js';
 import { data, seeded } from './load.js';
 
@@ -18,10 +19,10 @@ const away = c => Object.assign(c, { x: 80, y: 80, vx: 0, vy: 0, z: null }); // 
 
 test('the racing line stays on the road and brakes in time', () => {
   for (const track of ['fair', 'suzuka', 'haruna']) {
-    const { T } = start(track, 'ta'), line = racingLine(T), { ds, bend } = lineShape(T), brake = 200, speed = lineSpeeds(T, { side: () => 150, brake, top: 800 });
+    const { T } = start(track, 'ta'), line = racingLine(T), { ds, kap } = lineShape(T), brake = 200, speed = lineSpeeds(T, { side: () => 150, brake, top: 800 });
     assert.ok(line.every(v => Math.abs(v) <= T.width / 2 - 16), track);
     speed.forEach((v, i) => {
-      assert.ok(v <= 20.01 || v * v * Math.abs(bend[i]) <= 151, `${track} ${i}: too fast for the corner`);
+      assert.ok(v <= 20.01 || v * v * Math.abs(kap[i]) <= 151, `${track} ${i}: too fast for the corner`);
       if (i + 1 < speed.length) assert.ok(v * v - speed[i + 1] ** 2 <= 2 * brake * ds[i] * 1.01, `${track} ${i}: brakes too late`);
     });
   }

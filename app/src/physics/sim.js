@@ -1,4 +1,5 @@
 // The driving model without a screen, sound or browser. Everything it has to say goes to onEvent.
+import { createGuide } from './braking-zones.js';
 import { CAR } from './car-data.js';
 import { carFromPkg, colorOf, curCar, lookOf, refreshParams, tuneOf, v47Base } from './cars.js';
 import { v4pModelOf } from './drivetrain.js';
@@ -47,6 +48,7 @@ export function createSim({ save, colliders = {}, tracks = {}, cars = {}, drafts
 
   return {
     tracks: createOwnTracks(sim), // the tracks the player drew
+    guide: createGuide(sim), // the racing line and where to brake
     garage: createGarage(sim), tuning: createTuning(sim), // for the menu; both work on the car in sim.save
     /** Puts a car on a track without a run, for the menu to stand behind. Nothing in the save changes. */
     park({ car, track }) {

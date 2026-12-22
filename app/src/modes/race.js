@@ -1,5 +1,5 @@
 // Race and time attack: grid, bots, positions. Moved from the live game as it is; slice 6 works on it.
-import { lineUp, steer } from './opponent.js';
+import { lineSpeeds, lineUp, steer } from './opponent.js';
 import { v4pBrakeU } from '../physics/brakes.js';
 import { WR } from '../physics/car-data.js';
 import { curCar, effParams, v48NoKit } from '../physics/cars.js';
@@ -12,7 +12,7 @@ import { finishSession } from '../physics/session.js';
 import { v26Ensure, v27GM } from '../physics/settings.js';
 import { trackCum, v27Idx, v27Spc, v48OffTrack } from '../physics/track.js';
 import { latLimit } from '../physics/grip.js';
-import { lineSpeeds, racingLine } from '../physics/racing-line.js';
+import { racingLine } from '../physics/racing-line.js';
 import { v26Grip } from '../physics/weather.js';
 import { clamp, hex3, lerp, mulberry, wrapPi } from '../physics/util.js';
 
@@ -33,11 +33,12 @@ function v27Prof(T,alat,vmax,brk){ // speed the AI can carry at each sample, wit
  for(let pass=0;pass<(T.open?1:2);pass++)for(let i=(T.open?n-2:n-1);i>=0;i--){const j=T.open?i+1:(i+1)%n;p[i]=Math.min(p[i],Math.sqrt(p[j]*p[j]+2*brk*ds(i)));}
  return T._prof[key]=p;
 }
-function speeds(sim,T,car,Pb,skill,top,sF=1){ // how fast an opponent may be at each sample: the same limit as the player's tyres, less what its skill leaves. sF: grip on loose ground
+function speeds(sim,T,car,Pb,skill,top,sF=1){ // how fast an opponent may be at each sample: the same limit as the player's tyres, less its skill. sF: grip on loose ground
  const brk=v4pBrakeU(sim,null,car,273,0.8,0,sF),k=skill*skill;
  if(sim.as48)return v27Prof(T,330*Math.pow(Pb.grip*sF/7.2,BOT_GE)*k,top,brk);
  const gS=Pb.grip*sF*v26Grip(sim,{},true,T.surf==='dirt');
- return lineSpeeds(T,{side:v=>latLimit(car,Pb,gS,v*V4PU)/V4PU*k,brake:brk,top});
+ return lineSpeeds(T,{ // 0.94: so that Hard laps like a careful player
+  side:v=>latLimit(car,Pb,gS,v*V4PU)/V4PU*k*0.94,brake:brk,top});
 }
 export function v27Start(sim,c,T){
  v26Ensure(sim);const gm=v27GM(sim);
