@@ -76,6 +76,7 @@ Most wrapped: `startSession` (11 layers), `step` (10), `refreshMenu` (6), `effPa
     node tools/drive-next.mjs spa ford_gt_2017 # only these tracks or cars; --shots=folder saves pictures
     node tools/drift-bot.mjs           # does every rear-drive car drift Dearborn Depot without spinning; 5 s; run after any change to steering, tyres or drive modes
     node tools/export-cars.mjs         # 3D models from cars/ and v4.8 into app/data/models/ and models-small/ (for rivals and ghosts), about 20 s
+    python3 tools/spectators.py        # the spectators and their movements, made in Blender (pip install bpy) into app/data/spectators.*, 3 s
     node tools/track-cards.mjs         # drawings, tags and lengths of the tracks for the menu; --check compares
     node tools/golden.mjs --check      # v4.8 still matches the recordings, about 30 s
     node tools/golden.mjs workshop     # records v4.8's Car Workshop again
@@ -97,6 +98,7 @@ Most wrapped: `startSession` (11 layers), `step` (10), `refreshMenu` (6), `effPa
 - How a car stands on hills and ramps is only decided in `render/stance.js` (height, tilt and wheel travel, for drawing). The physics' own `gp` and `gr` are used in the air. Body squat would be added to `pitch` and `heave`, on top of that.
 - In-car view: `cockpit/`, joined to the game in `stage.js`. It may use 270 draws, everything else 230.
 - `main.js` is at 399 of 400 lines: put new things in a file of their own, as `building.js`, `crafting.js` and `connecting.js` do.
+- Spectators: `world/build/people.js` says who is where and does what, `render/spectators.js` draws them all in one draw, `world/person-shader.js` moves them. It counts on the order of the bones in `tools/spectators.py`.
 - Sound: `app/src/sounds.js` decides what is heard when, `audio/sound.js` makes it. Songs stay in `music/`, never in `next/`.
 - Never rebuild `next/` while `drive-next.mjs` runs: it serves those files.
 - `track-data.js` has very long lines; cut them.

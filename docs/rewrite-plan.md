@@ -290,7 +290,7 @@ Likely trouble that no copied code will reveal on its own. Each has a test in th
 
 ## What slice 11 found
 
-- **Movement** is in the vertex code of `world/surface.js` (`MOVE`). A scenery point carries its phase in the fourth byte of the normal, and a tree carries its height above the ground in the material number (40 to 59, in steps of 20 units). The far trees of the mountain roads were not tagged in v4.8; they sway too now. No random call was added. A paused game stands still, because it draws nothing.
+- **Movement** is in the vertex code of `world/surface.js` (`MOVE`; since 5.1 the spectators have models of their own, see `world/person-shader.js`). A scenery point carries its phase in the fourth byte of the normal, and a tree carries its height above the ground in the material number (40 to 59, in steps of 20 units). The far trees of the mountain roads were not tagged in v4.8; they sway too now. No random call was added. A paused game stands still, because it draws nothing.
 - As in v4.8, people, trees and flags move even with "Crowds & ambience" off. That setting is for the sound, the helicopter, the drone and the birds (`render/life.js`, one draw for all).
 - **The cockpit** (`cockpit/`) is a scene of its own, drawn after the depth is cleared, so it never sticks into walls. `shapes.js` is copied from v4.8. `app/test/live/cockpit.json` has v4.8's sizes, seats and dice (`node tools/golden.mjs cockpit`).
 - Six cars have an interior of their own, not two as this plan said before: Cartoon, Bronco, Ford GT, GTD, Mach 1 and the 911. `interior.js` finds the same six as v4.8.

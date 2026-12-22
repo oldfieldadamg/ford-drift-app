@@ -33,7 +33,6 @@ import { createNavigation } from './ui/navigate.js';
 import { createPanel } from './ui/panel.js';
 import { whatsNew } from './ui/settings.js';
 import { loadScenery } from './world/scenery.js';
-
 const at = id => document.getElementById(id);
 const hud = createHud(document.body), fpsBox = at('fps');
 let press = {}; // what the buttons and keys do; filled in once the game has loaded
