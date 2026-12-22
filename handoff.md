@@ -2,7 +2,7 @@
 
 Overwrite this file at the end of each session. One page at most: what is in flight, not history.
 
-**Updated:** Dec 22, 2026, after the release of version 5.2.
+**Updated:** Dec 22, 2026, evening. 5.2 is live; its feedback round is on trial at `/test/`.
 
 ## Now
 
@@ -12,8 +12,9 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 
 ## Next
 
-- `/ford-drift-app/test/` is for test versions (`npm run build:test`; only `test/` goes to `main`). Nothing is on trial now.
-- Achievements were waiting for the new game: remind Adam.
+- `/ford-drift-app/test/` is for test versions (`npm run build:test`; only `test/` goes to `main`). On trial (main c1b24df, built from `claude/project-thread-4dhiu2`): calmer race opponents and tandem lead car, real cornering grip x 1.25 outside Drift, new truck jumps, racing line guide. Adam decides what is released. Then: `VERSION`, What's New, `npm run build`.
+- Pinned by Adam for a future version: opponents on the player's full physics (up to seven more cars to calculate, so check phones).
+- Achievements: Adam said hold on Dec 22, so do not remind.
 
 ## Known gaps
 
@@ -46,4 +47,3 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - Do the online boards work? Finish a run, pick a name, and look for it under ONLINE BOARDS.
 - Does a 3D model of his own open well in the Car Workshop?
 - Does it feel like the live game on his computer?
-- Remind him: he wants an achievements system later.
