@@ -2,7 +2,7 @@
 import { clamp, wrapPi } from '../physics/util.js';
 import { onHills, standOn } from './stance.js';
 
-const FIELDS = ['x', 'y', 'a', 'z', 'gh', 'vx', 'vy', 'sp', 'gp', 'gr', 'roll', 'pitch', 'heave', 'vsteer', 'spin', 'spinR', 'phi', 'yc', 'twist'];
+export const FIELDS = ['x', 'y', 'a', 'z', 'gh', 'vx', 'vy', 'sp', 'gp', 'gr', 'roll', 'pitch', 'heave', 'vsteer', 'spin', 'spinR', 'phi', 'yc', 'twist'];
 const JUMP = 60; // further than any car goes in one step: a reset or a new run
 
 export function readPose(state, out = {}) {

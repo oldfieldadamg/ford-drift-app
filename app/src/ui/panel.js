@@ -1,7 +1,7 @@
 // The panel over a run: loading, tap to start, paused, results and errors.
 const BUTTONS = {
   start: 'START', resume: 'RESUME', retry: 'RETRY', next: 'NEXT TRACK', restart: 'RESTART', reset: 'RECOVER CAR', camera: 'CAMERA', radio: 'RADIO', centre: 'RECENTRE TILT', tune: 'LIVE TUNING', settings: 'SETTINGS',
-  finish: 'FINISH & BANK', garage: 'CHANGE CAR', menu: 'MENU', boards: 'ONLINE BOARD', builder: 'BACK TO THE BUILDER',
+  finish: 'FINISH & BANK', garage: 'CHANGE CAR', menu: 'MENU', boards: 'ONLINE BOARD', replay: 'DRONE REPLAY', builder: 'BACK TO THE BUILDER',
 };
 
 /** root: #shade in index.html. onPress(name) gets the name of a button above. */
@@ -38,6 +38,9 @@ export function createPanel(root, onPress) {
     /** Two more elements: above the buttons and below them. They go with the next show(). */
     add(above, under) { more.replaceChildren(above); below.replaceChildren(under); },
     label(name, words) { const b = buttons.querySelector(`[data-do="${name}"]`); if (b) b.textContent = words; },
+    /** Out of sight for a moment, with everything on it. */
+    aside(on) { root.hidden = on; },
+    focus(name) { buttons.querySelector(`[data-do="${name}"]`)?.focus({ preventScroll: true }); },
     hide() { root.hidden = true; main = undefined; },
   };
 }

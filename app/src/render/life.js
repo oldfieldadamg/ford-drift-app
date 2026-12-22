@@ -93,7 +93,7 @@ export function createLife(material) {
   return {
     mesh,
     get drone() { return cam; }, get helicopter() { return heli; }, // for the tests
-    /** state: sim.state, a new one for each run. pose: where the car is drawn. on: false hides everything. */
+    /** state: sim.state, a new one for each run, or that of a replay. pose: where the car is drawn. on: false hides everything. */
     update(state, pose, dt, on) {
       mesh.visible = on;
       if (!on) return;
@@ -101,7 +101,7 @@ export function createLife(material) {
       time += dt;
       const drift = !state.gm || state.gm === 'drift';
       for (const id of helicopter) mesh.setVisibleAt(id, !drift);
-      for (const id of drone) mesh.setVisibleAt(id, drift);
+      for (const id of drone) mesh.setVisibleAt(id, drift && !state.filming); // in a replay the picture comes from the drone
       if (drift) film(pose, dt); else fly(pose, dt);
       flock(pose, dt);
     },

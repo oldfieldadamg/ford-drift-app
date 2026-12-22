@@ -109,7 +109,7 @@ export function createRenderer(canvas) {
     get aspect() { return camera.aspect; },
     /** Pixels drawn per screen pixel. */
     setRatio(v) { ratio = v; }, // from the next picture on
-    /** view: from moveCamera(). aside: [x, y], pixels to move the picture by. focus: [x, height, z] of the car. inside: the driver's cabin, { far, mirror, thin(on) }: from cockpit/cockpit.js, and thin leaves out what a mirror need not show. */
+    /** view: from moveCamera(), or viewAt() of a replay, which has a near of its own. aside: [x, y], pixels to move the picture by. focus: [x, height, z] of the car. inside: the driver's cabin, { far, mirror, thin(on) }: from cockpit/cockpit.js, and thin leaves out what a mirror need not show. */
     draw(view, focus, inside) {
       last = [view, focus, inside];
       fit();
@@ -123,7 +123,7 @@ export function createRenderer(canvas) {
       camera.fov = view.fov;
       const [w, h] = [canvas.clientWidth || 1, canvas.clientHeight || 1];
       if (view.aside) camera.setViewOffset(w, h, -view.aside[0], -view.aside[1], w, h); else camera.clearViewOffset(); // the menu covers part of the picture
-      camera.near = inside ? 5 : 12;
+      camera.near = inside ? 5 : view.near || 12;
       camera.far = 30000;
       camera.updateProjectionMatrix();
       dome.position.copy(camera.position);
