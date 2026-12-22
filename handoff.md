@@ -2,24 +2,23 @@
 
 Overwrite this file at the end of each session. One page at most: what is in flight, not history.
 
-**Updated:** Dec 22, 2026, version 5.1 built and waiting for Adam's go-ahead.
+**Updated:** Dec 22, 2026, after the release of version 5.1.
 
 ## Now
 
-- 5.0 is live. 5.1 is on branch `claude/project-thread-p4y1wv`: drive modes by race type, steering, upgrades that come off, controllers, hills, menus with the tuning tray and loading screen, and the crowd. Merging it to `main` releases it; ask Adam first.
+- 5.1 is live: drive modes by race type, steering, upgrades that come off, controllers, hills, new menus, crowds, and the new drift tyres with body squat, which Adam tried and approved.
 - Going back to v4.8 takes one command and a push: "Releasing" in `CLAUDE.md`.
 - 5.1 starts the online season `v5.1` empty.
 
 ## Next
 
-- Tyre fixes and body squat wait on `claude/project-thread-kkwkyg`, built on this branch. They stay out until Adam has driven the test version and likes it.
+- On trial at `/ford-drift-app/test/` (made with `npm run build:test`, only `test/` goes to `main`): the drone replay (`claude/project-thread-q8wpdr`) and surface textures (`claude/project-thread-za98r9`). They go into a release after Adam likes them.
 - Achievements were waiting for the new game: remind Adam.
 
 ## Known gaps
 
 - Controllers have only been simulated, never a real one, on a computer or a phone.
-- 90% counter-steer help keeps cars on the road better on Fairlane and DDC, and worse on Depot and Ridge, in the drift bot.
-- Irohazaka downhill draws 229 of its 230: anything new there needs a saving first.
+- Irohazaka downhill draws 234 of its 236: anything new there needs a saving first.
 - The online part has been tried on a made-up server and on the real rules in the emulator, but not on the live server, because cloud sessions cannot open the published page.
 - The Workshop opens car packs but cannot make one or remove a whole one. It has only been tried with made-up models and the game's own cars.
 - The Track Builder's map has only been tried with made-up map pictures, because cloud sessions cannot reach the map servers.

@@ -4,7 +4,7 @@ import { METRE } from '../world/build/people.js';
 
 // Up to which distance from the car, and how many at most, people are drawn in each level of detail. Further away than the last nobody is drawn.
 // (On a mountain road trees and slopes hide people soon, and every draw counts there: WOODS.)
-const LEVELS = [{ to: 330, most: 14 }, { to: 800, most: 60 }, { to: 4500, most: Infinity }], WOODS = 1200;
+const LEVELS = [{ to: 330, most: 14 }, { to: 800, most: 40 }, { to: 4500, most: Infinity }], WOODS = 1200;
 const MOVED = 25; // the car has to go this far before that is looked at again
 const COLOURS = ['skin', 'hair', 'top', 'legs', 'extra'], WIDE = 3 + COLOURS.length;
 

@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "vite --config app/vite.config.js",
     "build": "vite build --config app/vite.config.js",
+    "build:test": "vite build --mode test-version --config app/vite.config.js",
     "test": "node --test \"app/test/*.test.js\"",
     "golden": "node tools/golden.mjs"
   },
