@@ -5,12 +5,24 @@ const RAD = Math.PI / 180;
 // id is the number the live game stores in the player's save.
 export const CAMERAS = [
   { id: 0, name: 'CHASE', dist: 142, h: 106, look: 44, fov: 60, pull: 0.06 },
+  { id: 1, name: 'HIGH', dist: 135, h: 270, look: 60, fov: 56, pull: 0.06 },
+  { id: 2, name: 'TOP-DOWN', h: 560, fov: 50, top: true },
+  { id: 5, name: 'DRONE', dist: 150, h: 58, look: 30, fov: 58, pull: 0.06, side: 62 }, // new: the live game has no such camera, only a drone you can see
   { id: 4, name: 'CLOSE CHASE', dist: 58, h: 22, look: 38, fov: 64, pull: 0.03, close: true },
 ];
+const DEFAULTS = { camDr: 0, camGr: 4 };
+/** Drift and the other modes each remember their own camera, under the live game's names. */
+export const cameraKey = mode => (mode === 'drift' ? 'camDr' : 'camGr');
+/** The saved camera. The live game's COCKPIT (3) comes in slice 11 and is CLOSE CHASE until then. */
+export function savedCamera(opts, mode) {
+  const key = cameraKey(mode), byId = id => CAMERAS.find(c => c.id === id);
+  return byId(opts[key] === 3 ? 4 : opts[key]) || byId(DEFAULTS[key]);
+}
+export const nextCamera = camera => CAMERAS[(CAMERAS.indexOf(camera) + 1) % CAMERAS.length];
 
 /**
  * Moves the camera one frame on.
- * cam   { yaw, shake, fov }: kept between frames. The physics sets yaw on a reset and shake on a hit
+ * cam   { yaw, shake, fov, drone }: kept between frames. The physics sets yaw on a reset and shake on a hit
  * car   pose from pose.js, plus len and h (car size), maxSpeed and boosting
  * view  { camera: one of CAMERAS, zoom, time (seconds), random, hills }
  * hills { height(x, y), wall(x, height, y): is this point inside a wall }, only on tracks with hills
@@ -25,16 +37,36 @@ export function moveCamera(cam, car, view, dt) {
   if (!cam.fov) cam.fov = camera.fov * RAD;
   cam.fov += (fov - cam.fov) * Math.min(1, 4 * dt);
 
+  if (camera.top) {
+    const under = view.hills ? car.gh : 0, eye = [car.x, under + camera.h / zoom, car.y + 0.01];
+    shake(cam, eye, car, time, random, dt);
+    return { eye, target: [car.x + car.vx * 0.15, under, car.y + car.vy * 0.15], up: [0, 0, -1], fov: cam.fov / RAD };
+  }
+
   const cos = Math.cos(cam.yaw), sin = Math.sin(cam.yaw), roof = close ? car.h || 14 : 0;
   const dist = (camera.dist + car.sp * camera.pull) / zoom;
   const height = (close ? Math.max(camera.h, roof * 1.45) : camera.h) / Math.sqrt(zoom); // close: just above the roof
   const ground = car.gh + (car.z - car.gh) * 0.75;
   const eye = [car.x - cos * dist, height + ground, car.y - sin * dist];
   const target = [car.x + cos * camera.look, (close ? Math.max(7, roof * 0.75) : 7) + ground, car.y + sin * camera.look];
+  if (camera.side) fly(cam, car, eye, camera.side / zoom, time, dt);
   if (view.hills) pullIn(cam, car, eye, ground + 12, view.hills, dt);
+  shake(cam, eye, car, time, random, dt);
+  return { eye, target, fov: cam.fov / RAD };
+}
+
+function shake(cam, eye, car, time, random, dt) {
   if (cam.shake > 0.01) { eye[1] -= cam.shake * 6 * Math.sin(time * 50); cam.shake *= Math.exp(-dt * 7); }
   if (car.boosting) { eye[0] += (random() - 0.5) * 1.6; eye[1] += (random() - 0.5) * 1.2; }
-  return { eye, target, fov: cam.fov / RAD };
+}
+
+/** The drone: swings to the outside of a slide, drifts a little behind its own movements, and bobs. */
+function fly(cam, car, eye, side, time, dt) {
+  const slide = car.sp > 60 ? wrapPi(Math.atan2(car.vy, car.vx) - car.a) : 0, want = Math.abs(slide) > 0.12 ? clamp(slide * 2.5, -1, 1) : 0;
+  cam.drone = (cam.drone || 0) + (want - (cam.drone || 0)) * Math.min(1, 1.6 * dt);
+  eye[0] -= Math.sin(cam.yaw) * side * cam.drone;
+  eye[1] += Math.sin(time * 0.9) * 3;
+  eye[2] += Math.cos(cam.yaw) * side * cam.drone;
 }
 
 /** Keeps the car in view: if a hillside or wall is between the car and the camera, the camera moves closer. */

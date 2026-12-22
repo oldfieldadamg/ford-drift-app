@@ -21,6 +21,7 @@ gl_FragColor = vec4(c, 1.0);
 }
 
 export function createRenderer(canvas) {
+  let ratio = 1;
   const gl = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   gl.shadowMap.enabled = true;
   gl.shadowMap.type = PCFShadowMap;
@@ -62,7 +63,7 @@ export function createRenderer(canvas) {
 
   function resize() {
     const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1;
-    gl.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    gl.setPixelRatio(ratio);
     gl.setSize(w, h, false);
     camera.aspect = w / h;
   }
@@ -71,10 +72,14 @@ export function createRenderer(canvas) {
 
   return {
     scene, setSky,
+    /** Pixels drawn per screen pixel. */
+    setRatio(v) { if (v !== ratio) { ratio = v; resize(); } },
     /** view: from moveCamera(). focus: [x, height, z] of the car. */
     draw(view, focus) {
       camera.position.set(...view.eye);
+      camera.up.set(...(view.up || [0, 1, 0]));
       camera.lookAt(...view.target);
+      if (view.roll) camera.rotateZ(-view.roll); // tilt steering: the horizon stays level
       camera.fov = view.fov;
       camera.updateProjectionMatrix();
       dome.position.copy(camera.position);

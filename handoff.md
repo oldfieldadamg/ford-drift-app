@@ -2,28 +2,27 @@
 
 Overwrite this file at the end of each session. One page at most: what is in flight, not history.
 
-**Updated:** Dec 22, 2026, after rewrite slice 4.
+**Updated:** Dec 22, 2026, after rewrite slice 5.
 
 ## Now
 
-- Live game: v4.8, unchanged. Bug fixes only until the switch, which comes after slice 5.
-- Rewrite slices 1 to 4 are done. `/next/` has all 11 cars and all 23 tracks, picked in the corner or with `?car=&track=&sky=&tod=&mode=drift|ta`. Paint, stripes, wheel styles and ride height come from the player's garage, and cars they made or imported in v4.8 are in the list. Still keyboard only.
-- Adam (Dec 22) asked for the rewrite to be completed and launched. Each slice still gets its own fresh session.
+- Live game: v4.8, unchanged. Bug fixes only until the switch, which now comes last, after slice 11.
+- Rewrite slices 1 to 5 are done. `/next/` has all cars and tracks, and can be driven with a keyboard, a gamepad or a phone (tilt, thumb or buttons). It has the HUD with four phone layouts, five cameras, a pause panel with the pickers, and a results screen for Drift, Time attack and stages.
+- Adam (Dec 21, 11:41 PM ET) asked for the rewrite to be completed and launched. Each slice gets its own fresh session.
 
 ## Next
 
-Slice 5 in `docs/rewrite-plan.md`: HUD, gamepad, phone controls, cameras. Then the switch, with Adam's go-ahead. Read the "found" sections first.
+Slice 6 in `docs/rewrite-plan.md`: compare race, drag, tandem, rain and manual gears with the live game, then draw the other cars and ghosts, and add the minimap and the missing readouts. Read the "found" sections first.
 
 ## Known gaps in the new game
 
-- No sound, menu, garage, phone controls or gamepad yet. The score and speed are plain text, and there is no lap display.
-- Crowds, trees and flags stand still (slice 11). No exhaust flames on boost (slice 5).
+- No sound, menu, garage or settings yet. On phones only steering and screen layout can be changed, in the pause panel.
+- Race and tandem run in the physics but cannot be picked, and other cars are not drawn. The Drag Strip has no start lights on screen.
+- No minimap, ghosts, slope and roll readout, or in-car view. Crowds, trees and flags stand still (slice 11).
 - The skid pad and the MotorLand pad always use the layout in the save.
-- Race, drag, tandem, rain and manual gears run, but have not been compared with the live game (slice 6). The Drag Strip's start lights do not count down.
-- Results screens, ghosts and credits after a run are not copied. A run ends with a `finish` event.
 - Paint looks deeper and less washed out than in the live game, because of the new lighting.
 - Changing car rebuilds the track, which takes seconds on the mountain roads.
-- Frame rate and loading time have only been seen on a software renderer, never on a real phone or PC.
+- Frame rate, tilt steering and full screen have only been seen in a simulated phone with a software renderer, never on a real phone or graphics card.
 
 ## Known broken or unfinished in the live game
 
@@ -32,8 +31,11 @@ Slice 5 in `docs/rewrite-plan.md`: HUD, gamepad, phone controls, cameras. Then t
 - The Simulation tyre model runs wide with the Corvette, Ford GT and 911 in the drift bot.
 - The tandem drift bot works on 8 tracks only.
 - The Bronco's model has flat black tyres without detail (the source file is like that, in both games).
+- Phones have no boost button, so nitrous does nothing there (in both games).
 
 ## Waiting on Adam
 
-- His impression of `/next/` on his own computer: does it feel like the live game, and is it smooth, above all on Mt. Haruna?
+- A drive on his phone at `/next/?fps`: tilt direction and strength (iPhone asks for permission after START), level horizon, two thumbs at once, notch and home bar, full screen or Add to Home Screen, turning the phone mid-run, and the frame rate on `/next/?track=haruna&fps`.
+- Does it feel like the live game on his computer?
+- Does he like the new DRONE camera, or did he only want the visible drone from v4.2?
 - Remind him: he wants an achievements system later.

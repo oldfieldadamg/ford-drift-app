@@ -1,31 +1,71 @@
-// Plain text for now: speed, gear, slide angle and messages. The real HUD is slice 5.
-const MPH = 0.22;
+// Puts the readouts on the screen. The four layouts for phones are in hud.css.
+import { hasBoost, readouts, revs, tachScale } from './readouts.js';
+
+const LAYOUTS = ['clean', 'top', 'min', 'classic'];
+const HEAT = { cold: '#7fb7ff', good: '#7fe08a', hot: '#ff6b4a' };
+export const layoutOf = opts => (LAYOUTS.includes(opts.hudStyle) ? opts.hudStyle : 'clean');
 
 export function createHud(root) {
-  const el = name => root.querySelector(`[data-hud="${name}"]`);
-  const speed = el('speed'), gear = el('gear'), angle = el('angle'), score = el('score'), toast = el('toast'), note = el('note'), shade = el('shade');
-  const set = (node, text) => { if (node.textContent !== text) node.textContent = text; };
-  const timers = new Map();
-  const flash = (node, { text, color }, seconds) => {
-    clearTimeout(timers.get(node));
-    node.style.color = color || '#fff';
-    set(node, text);
-    timers.set(node, setTimeout(() => set(node, ''), seconds * 1000));
-  };
+  const el = Object.fromEntries([...root.querySelectorAll('[data-hud]')].map(e => [e.dataset.hud, e]));
+  const text = (name, value) => { if (el[name].textContent !== value) el[name].textContent = value; };
+  const width = (name, share) => { el[name].style.width = `${(share * 100).toFixed(1)}%`; };
+  let scale, redline = 7000, shown, noteEnds;
   return {
-    toast: m => flash(toast, m, 1.4),
-    note: m => flash(note, m, m.secs || 1.5),
-    /** Covers the game with a message, or uncovers it. */
-    cover(title, detail = '') {
-      shade.hidden = !title;
-      set(shade.querySelector('strong'), title || '');
-      set(shade.querySelector('span'), detail);
+    toast({ text: words, color, big }) {
+      const t = el.toast;
+      t.textContent = words === 'RESET' || words === 'RESET TO TRACK' ? 'RECOVERED' : words;
+      t.style.color = color || '#fff';
+      t.classList.toggle('big', !!big);
+      t.classList.remove('show');
+      void t.offsetWidth; // starts the animation again
+      t.classList.add('show');
     },
-    update(state) {
-      set(speed, String(Math.round(state.sp * MPH)));
-      set(gear, state.gear < 1 ? 'R' : String(state.gear));
-      set(angle, `${Math.round(Math.min(state.slip, 180))}°`);
-      set(score, Math.floor(state.score + state.chain).toLocaleString() + (state.chain > 0 ? `  x${state.mult}` : ''));
+    note({ text: words, color, secs }) {
+      el.note.textContent = words;
+      el.note.style.color = color || '#fff';
+      el.note.classList.add('show');
+      clearTimeout(noteEnds);
+      noteEnds = setTimeout(() => el.note.classList.remove('show'), (secs || 2) * 1000);
+    },
+    /** A new run, or new settings. red: the engine's redline. touch: phone controls are on. */
+    start({ red, opts, touch }) {
+      redline = red;
+      shown = undefined;
+      scale = tachScale(red);
+      el.redzone.style.width = `${(1 - red / scale.max) * 100}%`;
+      el.marks.replaceChildren(...scale.marks.map(r => {
+        const m = document.createElement('span');
+        m.textContent = r / 1000;
+        m.style.left = `${r / scale.max * 100}%`;
+        m.classList.toggle('red', r >= red);
+        return m;
+      }));
+      for (const l of LAYOUTS) root.classList.toggle(`hud-${l}`, l === layoutOf(opts));
+      root.classList.toggle('touchui', touch);
+    },
+    update(state, { track, save, maxSpeed }, dt) {
+      const r = readouts(state, track), top = r.mode || { label: 'DRIFT SCORE', big: r.score.total };
+      text('label', top.label);
+      text('big', top.big);
+      text('small', r.mode?.small || '');
+      el.chainrow.hidden = el.gracebar.hidden = !r.score;
+      if (r.score) { text('chain', r.score.chain); text('mult', r.score.mult); width('grace', r.score.grace); }
+      text('clocklabel', r.clockLabel);
+      text('clock', r.clock);
+      text('laps', r.laps);
+      text('speed', r.speed);
+      text('gear', r.gear);
+      el.slip.hidden = !r.angle;
+      if (r.angle) { text('angle', r.angle.text); el.angle.classList.toggle('drifting', r.angle.drifting); }
+      el.zone.hidden = !r.zone;
+      text('zone', r.zone);
+      el.tyres.hidden = !r.tyres;
+      if (r.tyres) { text('tyres', r.tyres.text); el.tyres.style.color = HEAT[r.tyres.heat]; }
+      el.boostrow.hidden = !hasBoost(state, save);
+      width('boost', state.boost / 100);
+      shown = revs(state, redline, maxSpeed, shown, dt);
+      width('revs', Math.min(1, shown / scale.max));
+      el.revs.style.background = shown >= redline * 0.97 ? '#ff4a4a' : shown >= redline * 0.88 ? '#ffc83d' : '#4aa3ff';
     },
   };
 }

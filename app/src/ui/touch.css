@@ -1,0 +1,94 @@
+/* Phone controls. --ts is the player's control size. Left-handed players (.swap) get everything mirrored by writing direction,
+   which is why positions say inset-inline-start and -end instead of left and right. */
+#touch { position: fixed; inset: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0); --ts: 1; --hands: 1; --hands-at: 14px;
+  pointer-events: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; direction: ltr; }
+#touch.swap { direction: rtl; }
+.tb, .tbar span, .ttop, .rotate { direction: ltr; }
+#touch [hidden] { display: none; }
+.tzone { position: absolute; bottom: 0; pointer-events: auto; touch-action: none; }
+
+.steering { inset-inline-start: 0; width: 46%; height: 70%; }
+.steer-buttons .steering { width: auto; height: auto; inset-inline-start: calc(var(--hands-at) - 14px); bottom: calc(16px + 110px * var(--ts) * var(--hands)); display: flex; gap: calc(8px * var(--ts)); padding: 14px 14px 8px; }
+.swap.steer-buttons .steering { flex-direction: row-reverse; }
+.hands { inset-inline-start: calc(var(--hands-at) - 14px); display: flex; align-items: end; gap: calc(8px * var(--ts) * var(--hands)); padding: 14px 12px 16px 14px; }
+.swap .hands { padding: 14px 14px 16px 12px; }
+.pedals { inset-inline-end: 0; width: 46%; height: min(70%, 262px * var(--ts)); }
+.left-foot { inset-inline-start: 0; width: calc(24px + 100px * var(--ts)); height: min(50%, 190px * var(--ts)); }
+#touch.pedals-two { --hands: .8; --hands-at: calc(32px + 100px * var(--ts)); }
+
+.tb { display: flex; align-items: center; justify-content: center; text-align: center; box-sizing: border-box; color: #fff; font-weight: 800; font-size: 14px; line-height: 1.2; letter-spacing: .06em;
+  border: 2px solid rgba(120,170,255,.6); border-radius: 18px; background: rgba(20,40,90,.5); pointer-events: none; }
+.tb.on { background: rgba(74,163,255,.65); border-color: #fff; transform: scale(.95); }
+.left, .right { width: calc(84px * var(--ts)); height: calc(96px * var(--ts)); }
+.hand, .clutch { height: calc(110px * var(--ts) * var(--hands)); font-size: calc(14px * var(--hands)); }
+.hand { width: calc(88px * var(--ts) * var(--hands)); background: rgba(70,40,120,.55); border-color: rgba(190,150,255,.75); }
+.hand.on { background: rgba(150,100,255,.8); }
+.clutch { width: calc(80px * var(--ts) * var(--hands)); background: rgba(20,80,100,.55); border-color: rgba(110,220,240,.75); font-size: calc(12px * var(--hands)); }
+.clutch.on { background: rgba(40,190,220,.8); }
+.pedals-buttons .pedals { width: auto; height: auto; display: flex; flex-direction: row-reverse; align-items: end; gap: calc(10px * var(--ts)); padding: 14px 14px 16px; }
+.tb.gas { width: calc(112px * var(--ts)); height: calc(170px * var(--ts)); background: rgba(25,110,55,.55); border-color: rgba(120,230,150,.75); }
+.tb.gas.on { background: rgba(60,200,110,.75); }
+.tb.brake { width: calc(100px * var(--ts)); height: calc(116px * var(--ts)); background: rgba(130,25,25,.55); border-color: rgba(255,130,130,.7); }
+.tb.brake.on { background: rgba(230,60,60,.75); }
+
+.tstick { position: absolute; width: calc(150px * var(--ts)); height: calc(150px * var(--ts)); translate: -50% -50%; box-sizing: border-box; border-radius: 50%; border: 2px solid rgba(120,170,255,.55); background: rgba(10,20,45,.35); }
+.tstick i { position: absolute; inset: 28%; border-radius: 50%; background: rgba(74,163,255,.75); border: 2px solid #fff; }
+.thint { display: none; position: absolute; bottom: 26px; inset-inline-start: calc(var(--hands-at) + 194px * var(--ts) * var(--hands)); width: calc(130px * var(--ts)); height: calc(130px * var(--ts)); box-sizing: border-box; align-items: center; justify-content: center; text-align: center;
+  border: 2px dashed rgba(120,170,255,.4); border-radius: 50%; color: rgba(200,220,255,.6); font-size: 11px; font-weight: 800; letter-spacing: .15em; }
+.hud-classic .thint { display: flex; }
+
+.tbar { position: absolute; inset-inline-end: calc(14px + 12px * var(--ts)); top: 10px; bottom: 16px; width: calc(104px * var(--ts)); box-sizing: border-box; overflow: hidden; border-radius: 20px; background: rgba(20,40,90,.35); border: 2px solid rgba(120,170,255,.55); pointer-events: none; }
+.left-foot .tbar { inset-inline: calc(14px + 12px * var(--ts)) auto; width: calc(88px * var(--ts)); }
+.tbar::before, .tbar::after { content: ""; position: absolute; left: 0; right: 0; }
+.tbar::before { top: 0; height: var(--gas); background: rgba(25,110,55,.32); }
+.tbar::after { bottom: 0; height: var(--brake); background: rgba(130,25,25,.32); }
+.tbar.gas::before, .tbar.brake::before { height: 92%; }
+.tbar.brake::before { background: rgba(130,25,25,.32); }
+.tbar.gas::after, .tbar.brake::after { display: none; }
+.tbar.g { border-color: rgba(120,230,150,.9); }
+.tbar.b { border-color: rgba(255,130,130,.9); }
+.tbar b { position: absolute; left: 0; right: 0; background: rgba(60,200,110,.75); }
+.tbar.b b { background: rgba(230,60,60,.8); }
+.tbar .line { position: absolute; left: 8%; right: 8%; top: var(--line); height: 2px; margin-top: -1px; background: rgba(255,255,255,.55); }
+.tbar .dot { position: absolute; left: -2px; right: -2px; height: 4px; margin-top: -2px; background: #fff; box-shadow: 0 0 8px #fff; }
+.tbar span { position: absolute; left: 0; right: 0; z-index: 1; text-align: center; font-weight: 800; font-size: 13px; letter-spacing: .06em; text-shadow: 0 1px 3px #000; }
+.tbar .top { top: 10px; }
+.tbar .low { bottom: 10px; }
+
+#touch button { pointer-events: auto; touch-action: manipulation; color: #fff; font: inherit; font-weight: 800; border: 1px solid rgba(80,130,220,.55); background: rgba(6,12,24,.75); cursor: pointer; }
+.ttop { position: absolute; top: 8px; left: 50%; translate: -50% 0; display: flex; gap: 8px; }
+.ttop button { width: 44px; height: 44px; padding: 10px; border-radius: 50%; }
+.ttop svg { display: block; width: 22px; height: 22px; }
+.ttop span { display: none; }
+.hud-classic .ttop button { width: auto; height: auto; padding: 9px 14px; border-radius: 10px; font-size: 13px; letter-spacing: .08em; white-space: nowrap; }
+.hud-classic .ttop svg { display: none; }
+.hud-classic .ttop span { display: inline; }
+.hud-top .ttop { left: 12px; top: 116px; translate: none; }
+.hud-top .swap .ttop { left: auto; right: 12px; }
+.hud-min .ttop [data-do=camera], .hud-min .ttop [data-do=centre] { display: none; }
+
+.gears { position: absolute; display: flex; flex-direction: column; gap: 10px; bottom: 16px; inset-inline-end: calc(30px + 120px * var(--ts)); }
+.pedals-buttons .gears { inset-inline-end: calc(24px + 222px * var(--ts)); }
+#touch .gears button { padding: 12px 8px; border-radius: 12px; font-size: 12px; }
+.steer-tilt .gears { inset-inline: calc(var(--hands-at) + 188px * var(--ts) * var(--hands)) auto; bottom: 16px; flex-direction: column; }
+#touch.steer-tilt .gears button { width: calc(84px * var(--ts)); height: calc(66px * var(--ts)); padding: 0; font-size: 34px; font-weight: 900; line-height: 1; border-radius: 16px; border: 2px solid rgba(120,170,255,.65); background: rgba(20,40,90,.55); }
+#touch .gears button:active { background: rgba(70,120,220,.8); }
+.steer-tilt.pedals-two .gears { inset-inline-start: var(--hands-at); bottom: calc(26px + 92px * var(--ts)); flex-direction: row; }
+#touch.steer-tilt.pedals-two .gears button { width: calc(60px * var(--ts)); height: calc(50px * var(--ts)); font-size: 28px; }
+
+.rotate { position: absolute; left: 50%; top: 45%; translate: -50% -50%; width: max-content; max-width: 55vw; padding: 10px 16px; border: 1px solid #4aa3ff; border-radius: 12px; background: rgba(6,12,24,.85); font-size: 13px; text-align: center; animation: leave .6s 5s forwards; }
+@keyframes leave { to { opacity: 0; visibility: hidden; } }
+@media (orientation: landscape) { .rotate { display: none; } }
+@media (orientation: portrait) {
+  #touch, #touch.pedals-two { --hands: .7; }
+  #touch .ttop { top: 104px; left: auto; right: 10px; translate: none; flex-direction: column; }
+  .hud-classic #touch .ttop { top: 122px; }
+  .hud-classic .ttop button { max-width: 96px; padding: 7px 10px; font-size: 11px; white-space: normal; }
+  .steer-buttons:not(.pedals-two) :is(.left, .right) { width: calc(60px * var(--ts)); }
+  #touch:not(.steer-tilt):not(.pedals-buttons) .gears { flex-direction: row; inset-inline-end: 14px; bottom: calc(30px + 262px * var(--ts)); }
+  .pedals-buttons .gears { flex-direction: row; inset-inline-end: 14px; bottom: calc(28px + 170px * var(--ts)); }
+  .steer-tilt.pedals-buttons .gears { inset-inline-start: 14px; bottom: calc(28px + 116px * var(--ts)); }
+  #touch.steer-tilt .gears button { width: calc(74px * var(--ts)); }
+  #touch.steer-tilt.pedals-two .gears button { width: calc(56px * var(--ts)); }
+  .steer-buttons.pedals-two .steering { inset-inline-start: 0; bottom: calc(190px * var(--ts)); }
+}

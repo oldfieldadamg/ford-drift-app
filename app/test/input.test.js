@@ -1,0 +1,119 @@
+// Gamepad, pedal bars, tilt, and how they add up with the keyboard.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { STILL, mergeInput, stagingInput } from '../src/input/input.js';
+import { createGamepad } from '../src/input/gamepad.js';
+import { barShape, pedalAt, pedalLayout, stickAt } from '../src/input/pedals.js';
+import { createTilt, readGravity, tiltSteer } from '../src/input/tilt.js';
+import { firstDefaults, wantsTouch } from '../src/core/device.js';
+
+const near = (a, b, by = 1e-9) => assert.ok(Math.abs(a - b) <= by, `${a} is not ${b}`);
+
+test('keys give full pedal, the gamepad stick wins, pedals take the larger value', () => {
+  const keys = { ...STILL, steer: -1, throttle: 1 }, touch = { ...STILL, steer: 0.4, throttle: 0.3, brake: 0.2, hand: true };
+  assert.deepEqual(mergeInput(keys, null, touch), { steer: -1, throttle: 1, brake: 0.2, hand: true, boost: false, clutch: false });
+  const pad = { steer: null, throttle: 0.5, brake: 0.6, hand: false, boost: true, clutch: false };
+  assert.deepEqual(mergeInput(keys, pad, touch), { steer: -1, throttle: 1, brake: 0.6, hand: true, boost: true, clutch: false });
+  assert.equal(mergeInput(keys, { ...pad, steer: 0.5 }).steer, 0.5);
+  assert.deepEqual(mergeInput(), { ...STILL });
+});
+
+test('gamepad: dead zone, triggers, and one press is one action', () => {
+  const did = [], pad = { connected: true, axes: [0.12], buttons: Array.from({ length: 16 }, () => ({ pressed: false, value: 0 })) };
+  const nav = { getGamepads: () => [null, pad] }, g = createGamepad(nav, name => did.push(name));
+  assert.equal(g.read(), null);
+  g.poll();
+  assert.equal(g.read().steer, null);
+  pad.axes[0] = -0.7;
+  pad.buttons[7].value = 0.55;
+  pad.buttons[6].value = 0.1; // at rest
+  for (const i of [0, 3, 5, 9]) pad.buttons[i].pressed = true;
+  g.poll();
+  g.poll();
+  assert.deepEqual(g.read(), { steer: -0.7, throttle: 0.55, brake: 0, hand: true, boost: true, clutch: false });
+  assert.deepEqual(did, ['ok', 'up', 'pause']);
+  pad.buttons[3].pressed = false;
+  g.poll();
+  pad.buttons[3].pressed = true;
+  g.poll();
+  assert.equal(did.filter(n => n === 'up').length, 2);
+  nav.getGamepads = () => { throw new Error('blocked'); };
+  g.poll();
+  assert.equal(g.read(), null);
+});
+
+test('the combined pedal bar: 60% gas, a gap, then brake', () => {
+  assert.deepEqual(barShape({}), { line: 0.6, gasFrom: 0.54, brakeFrom: 0.6599999999999999 });
+  const at = (v, opts = {}) => pedalAt(v, 'both', opts);
+  assert.deepEqual(at(0.6), { gas: 0, brake: 0 });
+  assert.deepEqual(at(0), { gas: 1, brake: 0 });
+  assert.deepEqual(at(1), { gas: 0, brake: 1 });
+  near(at(0.3).gas, 0.5);
+  near(at(0.8).brake, 0.5);
+  near(at(0.3, { gCurve: 2 }).gas, 0.25);
+  assert.equal(at(0.6, { sSplit: 0.8, sDead: 0 }).gas > 0.2, true);
+});
+
+test('separate bars, and which modes have them', () => {
+  assert.deepEqual(pedalAt(0.06, 'gas', {}), { gas: 1, brake: 0 });
+  assert.deepEqual(pedalAt(0.95, 'gas', {}), { gas: 0, brake: 0 });
+  near(pedalAt(0.49, 'brake', {}).brake, 0.5);
+  assert.deepEqual(['drift', 'ta', 'drag'].map(m => pedalLayout({}, m)), ['one', 'two', 'two']);
+  assert.equal(pedalLayout({ footTwo: false }, 'ta'), 'one');
+  assert.equal(pedalLayout({ pedals: 'buttons' }, 'ta'), 'buttons');
+});
+
+test('thumb steering is gentle around the middle and reaches full lock', () => {
+  assert.equal(stickAt(0.05), 0);
+  assert.equal(stickAt(1), 1);
+  assert.equal(stickAt(-1), -1);
+  assert.ok(stickAt(0.5) < 0.5);
+});
+
+test('turning the phone 23 degrees is full lock, the same way round on both kinds of phone', () => {
+  // Held sideways with the screen at 90 degrees, the phone's right edge is up. Turned clockwise by t, like a wheel to the right.
+  const held = t => ({ x: 9.81 * Math.cos(t), y: 9.81 * Math.sin(t) });
+  const steer = (t, g = held, flip = false) => tiltSteer(readGravity(g(t), Math.PI / 2, flip).across, readGravity(g(0), Math.PI / 2, flip).across, {});
+  assert.equal(steer(0), 0);
+  near(steer(0.4), 1);
+  near(steer(0.2), -steer(-0.2));
+  const iphone = t => { const g = held(t); return { x: -g.x, y: -g.y }; }; // iPhones report gravity the other way round
+  near(steer(0.2, iphone, true), steer(0.2));
+  assert.equal(steer(0.01), 0);
+});
+
+test('tilt: how the phone is held at the start is straight ahead, and the horizon turns with the phone', () => {
+  const page = Object.assign(new EventTarget(), { screen: { orientation: { angle: 90 } } }), tilt = createTilt(page, false);
+  let now = 0;
+  const hold = t => { for (let i = 0; i < 60; i++) { const e = Object.assign(new Event('devicemotion'), { accelerationIncludingGravity: { x: 9.81 * Math.cos(t), y: 9.81 * Math.sin(t) } }); Object.defineProperty(e, 'timeStamp', { value: now += 16 }); page.dispatchEvent(e); } };
+  assert.equal(tilt.works, false);
+  assert.equal(tilt.steer({}), 0);
+  hold(0.1);
+  assert.equal(tilt.works, true);
+  assert.equal(tilt.steer({}), 0);
+  hold(0.3);
+  const s = tilt.steer({});
+  assert.ok(s > 0.4 && s < 0.6, `${s}`);
+  near(tilt.steer({ tiltInv: true }), -s);
+  let roll;
+  for (let i = 0; i < 60; i++) roll = tilt.horizon(true, {}, 1 / 60);
+  near(roll, 0.2, 0.01);
+  for (let i = 0; i < 60; i++) roll = tilt.horizon(true, { tiltLevel: false }, 1 / 60);
+  assert.equal(roll, 0);
+  tilt.centre();
+  assert.equal(tilt.steer({}), 0);
+});
+
+test('staging on the drag strip with one bar: HAND BRAKE is the brake', () => {
+  assert.deepEqual(stagingInput({ ...STILL, throttle: 0.8, hand: true }), { ...STILL, throttle: 0.8, brake: 1 });
+  assert.deepEqual(stagingInput({ ...STILL, throttle: 0.8 }), { ...STILL, throttle: 0.8 });
+});
+
+test('phone defaults are given once, and a choice made in v4.8 stays', () => {
+  assert.equal(firstDefaults({}, true).steerMode, 'tilt');
+  assert.equal(firstDefaults({}, false).steerMode, undefined);
+  const chosen = { v37: 1, vtc2: 1, steerMode: 'buttons', pedals: 'buttons', camGr: 1 };
+  assert.deepEqual(firstDefaults(chosen, true), chosen);
+  const page = { navigator: { maxTouchPoints: 0 } };
+  assert.deepEqual([wantsTouch({}, page), wantsTouch({ touchMode: 'on' }, page), wantsTouch({ touchMode: 'off' }, { navigator: { maxTouchPoints: 5 } })], [false, true, false]);
+});

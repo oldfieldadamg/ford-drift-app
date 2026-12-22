@@ -1,0 +1,168 @@
+// Phone controls: thumbs on the screen, or the phone turned like a wheel. The looks are in ui/touch.css.
+import { clamp } from '../physics/util.js';
+import { STILL } from './input.js';
+import { barShape, pedalAt, pedalLayout, stickAt } from './pedals.js';
+
+const ICONS = {
+  pause: '<rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none"/>',
+  camera: '<rect x="3" y="7" width="12" height="10" rx="2"/><path d="M15 11l6-3v8l-6-3z"/>',
+  centre: '<circle cx="12" cy="12" r="8"/><path d="M3 12h18"/><path d="M12 9v6"/>',
+  reset: '<path d="M5 12a7 7 0 1 0 2.2-5.1"/><path d="M5 3v5h5"/>',
+};
+const NAMES = { pause: 'PAUSE', camera: 'CAM', centre: 'RECENTRE TILT', reset: 'RECOVER' };
+const NARROW = 390; // screens narrower than this get smaller controls, so they still fit side by side
+
+function make(className, parent, html = '') {
+  const e = document.createElement('div');
+  e.className = className;
+  e.innerHTML = html;
+  parent.append(e);
+  return e;
+}
+
+/** Follows the thumbs on one part of the screen. on: { down, move, up }, each called with the pointer event. Returns let-go-of-everything. */
+function follow(zone, { down, move, up }, many) {
+  const held = new Set();
+  const end = e => { if (held.delete(e.pointerId)) up(e.pointerId); };
+  zone.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    if (held.size && !many) return;
+    held.add(e.pointerId);
+    try { zone.setPointerCapture(e.pointerId); } catch { /* already gone */ }
+    down(e);
+  });
+  zone.addEventListener('pointermove', e => { if (held.has(e.pointerId)) { e.preventDefault(); move(e); } });
+  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) zone.addEventListener(t, end);
+  zone.addEventListener('contextmenu', e => e.preventDefault());
+  for (const t of ['touchstart', 'touchmove', 'touchend']) zone.addEventListener(t, e => { if (e.cancelable) e.preventDefault(); }, { passive: false }); // iPhones decide on double-tap zoom from these
+  return () => { for (const id of [...held]) { held.delete(id); up(id); } };
+}
+
+/**
+ * root: an empty element over the whole screen. tilt: from tilt.js. onPress(name): pause, camera, centre, reset, up or down (gears).
+ * Call build() when a run starts, or when the settings or the size of the screen change.
+ */
+export function createTouch(root, tilt, onPress) {
+  let on = false, opts = {}, steerMode, held = {}, letGo = [], one = false;
+  const nothing = () => ({ left: 0, right: 0, stick: 0, gas: 0, brake: 0, hand: 0, clutch: 0 });
+
+  /** Buttons that thumbs can slide between. keys: [key, label] each. */
+  function buttons(zone, keys) {
+    const at = new Map(), all = keys.map(([key, label]) => Object.assign(make(`tb ${key}`, zone, label), { key }));
+    const nearest = ({ clientX: x, clientY: y }) => {
+      let best = null, least = Infinity;
+      for (const b of all) {
+        const r = b.getBoundingClientRect(), d = Math.hypot(x - (r.left + r.right) / 2, y - (r.top + r.bottom) / 2);
+        if (d < least && x >= r.left - 12 && x <= r.right + 12 && y >= r.top - 12 && y <= r.bottom + 12) { least = d; best = b.key; }
+      }
+      return best;
+    };
+    const show = () => { const down = new Set(at.values()); for (const b of all) { held[b.key] = +down.has(b.key); b.classList.toggle('on', down.has(b.key)); } };
+    const put = e => { at.set(e.pointerId, nearest(e)); show(); };
+    letGo.push(follow(zone, { down: put, move: put, up: id => { at.delete(id); show(); } }, true));
+  }
+
+  /** A floating stick: thumb down anywhere, then left and right. */
+  function stick(zone, size) {
+    const base = make('tstick', zone, '<i></i>'), knob = base.firstChild, reach = 62 * size;
+    let from = 0;
+    base.hidden = true;
+    const move = e => {
+      const dx = clamp(e.clientX - from, -reach, reach);
+      knob.style.translate = `${dx}px 0`;
+      held.stick = stickAt(dx / reach);
+    };
+    letGo.push(follow(zone, {
+      down(e) {
+        const r = zone.getBoundingClientRect();
+        from = e.clientX;
+        base.style.left = `${e.clientX - r.left}px`;
+        base.style.top = `${e.clientY - r.top}px`;
+        base.hidden = false;
+        move(e);
+      },
+      move,
+      up() { held.stick = 0; base.hidden = true; },
+    }));
+  }
+
+  /** kind: gas, brake or both. */
+  function bar(zone, kind) {
+    const label = { gas: '<span class="top">GAS &#9650;</span>', brake: '<span class="top">BRAKE &#9650;</span>', both: '<span class="top">GAS</span><span class="low">BRAKE</span><i class="line"></i>' }[kind];
+    const box = make(`tbar ${kind}`, zone, `${label}<b></b><i class="dot"></i>`), fill = box.querySelector('b'), dot = box.querySelector('.dot');
+    const { line, gasFrom, brakeFrom } = barShape(opts), pc = v => `${(v * 100).toFixed(1)}%`;
+    for (const [k, v] of Object.entries({ line, gas: gasFrom, brake: 1 - brakeFrom })) box.style.setProperty(`--${k}`, pc(v));
+    const show = (at, p) => {
+      if (kind !== 'brake') held.gas = p.gas;
+      if (kind !== 'gas') held.brake = p.brake;
+      box.classList.toggle('g', p.gas > 0);
+      box.classList.toggle('b', p.brake > 0);
+      dot.style.top = pc(at);
+      dot.hidden = !p.on;
+      const [top, bottom] = kind !== 'both' ? [Math.max(0.06, at), 0.92] : p.gas > 0 ? [at, gasFrom] : [brakeFrom, at];
+      Object.assign(fill.style, { top: pc(top), bottom: pc(1 - bottom) });
+      fill.hidden = !(p.gas > 0 || p.brake > 0);
+    };
+    const move = e => {
+      const r = box.getBoundingClientRect(), at = clamp((e.clientY - r.top) / Math.max(1, r.height), 0, 1);
+      show(at, { ...pedalAt(at, kind, opts), on: true });
+    };
+    const up = () => show(0.5, { gas: 0, brake: 0 });
+    letGo.push(follow(zone, { down: move, move, up }));
+    up();
+  }
+
+  function release() { for (const f of letGo) f(); held = nothing(); }
+
+  return {
+    get on() { return on; },
+    release,
+    /** show: phone controls are wanted. mode: drift, ta, race or drag. clutch: this car can use it here. manual: gears are changed by hand. */
+    build({ show, opts: o, mode, clutch = true, manual = false }) {
+      release();
+      letGo = [];
+      root.replaceChildren();
+      on = show;
+      root.hidden = !show;
+      if (!show) return;
+      opts = o;
+      steerMode = ['tilt', 'buttons'].includes(opts.steerMode) ? opts.steerMode : 'stick';
+      const pedals = pedalLayout(opts, mode), size = Math.min(clamp(opts.tsize || 1, 0.6, 1.6), Math.min(window.innerWidth, window.innerHeight) / NARROW * 1.02);
+      one = pedals === 'one';
+      root.className = `${opts.swap ? 'swap ' : ''}steer-${steerMode} pedals-${pedals}`;
+      root.style.setProperty('--ts', size);
+
+      if (steerMode !== 'tilt') {
+        const zone = make('tzone steering', root);
+        if (steerMode === 'buttons') buttons(zone, [['left', '&#9664;'], ['right', '&#9654;']]);
+        else { make('thint', zone, 'DRAG<br>TO STEER'); stick(zone, size); }
+      }
+      buttons(make('tzone hands', root), [['hand', 'HAND<br>BRAKE'], ...(clutch ? [['clutch', 'CLUTCH']] : [])]);
+      if (pedals === 'buttons') buttons(make('tzone pedals', root), [['gas', 'GAS'], ['brake', 'BRAKE']]);
+      else bar(make('tzone pedals', root), one ? 'both' : 'gas');
+      if (pedals === 'two') bar(make('tzone left-foot', root), 'brake');
+      if (manual) press(make('gears', root), [['up', steerMode === 'tilt' ? '+' : 'SHIFT &#9650;', 'Gear up'], ['down', steerMode === 'tilt' ? '&minus;' : 'SHIFT &#9660;', 'Gear down']], 'pointerdown');
+      const small = ['pause', 'camera', ...(steerMode === 'tilt' ? ['centre'] : []), 'reset'];
+      press(make('ttop', root), small.map(k => [k, `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg><span>${NAMES[k]}</span>`, NAMES[k]]), 'click');
+      make('rotate', root, 'Turn your phone sideways (landscape) for the best view');
+
+      function press(box, list, type) {
+        for (const [name, html, label] of list) {
+          const b = document.createElement('button');
+          Object.assign(b, { type: 'button', innerHTML: html });
+          b.dataset.do = name;
+          b.setAttribute('aria-label', label);
+          b.addEventListener(type, e => { e.preventDefault(); b.blur(); onPress(name); });
+          box.append(b);
+        }
+      }
+    },
+    /** One combined bar: HAND BRAKE holds the car on the drag strip. */
+    get oneBar() { return on && one; },
+    read() {
+      if (!on) return STILL;
+      const turn = held.right - held.left;
+      return { steer: turn || (steerMode === 'tilt' ? tilt.steer(opts) : held.stick), throttle: held.gas, brake: held.brake, hand: !!held.hand, boost: false, clutch: !!held.clutch };
+    },
+  };
+}

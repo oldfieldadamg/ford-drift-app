@@ -1,0 +1,62 @@
+// The end of a run: what the results screen shows, and the records and credits that go into the save. The Drag Strip and races come in slice 6.
+import { clamp } from '../physics/util.js';
+import { V26_SKY, V26_TOD } from '../physics/weather.js';
+import { lapTime, stageTime } from './format.js';
+
+const count = v => Math.floor(v).toLocaleString('en-US');
+const hundredths = t => Math.round(t * 100) / 100;
+
+/** state: sim.state after a "finish" event, done: from that event, save: sim.save, which gets the new records. Returns { title, rows: [[name, value]] }. */
+export function endRun(state, track, save, done) {
+  const c = state, key = `${c.car?.id || 'mustang'}|${c.track}`;
+  for (const k of ['best', 'bestT', 'ta']) if (!save[k] || typeof save[k] !== 'object') save[k] = {};
+  const rows = [], kind = c.gm === 'ta' ? (track.open ? stage : laps) : c.noScore ? other : c.stage ? driftStage : drift;
+  const { title, earned } = kind();
+  save.credits = (+save.credits || 0) + earned;
+  if (kind === drift || kind === driftStage) extras();
+  rows.push(['Credits earned', `+${count(earned)}`]);
+  const { sky, tod } = save.wx || {};
+  if (V26_SKY[sky] && V26_TOD[tod] && (sky !== 'clear' || tod !== 'day')) rows.push(['Conditions', `${V26_SKY[sky]} · ${V26_TOD[tod]}`]);
+  return { title, rows };
+
+  function stageRecord() {
+    const before = save.bestT[key], record = done && (!before || c.t < before);
+    if (record) save.bestT[key] = hundredths(c.t);
+    rows.push(['Stage time', done ? stageTime(c.t) : 'DNF'], ['Best stage time', save.bestT[key] ? stageTime(save.bestT[key]) : '-']);
+    return !done ? 'STAGE ABANDONED' : record && before ? 'NEW STAGE RECORD!' : 'STAGE COMPLETE';
+  }
+  function stage() { return { title: stageRecord(), earned: done ? Math.round(track.len / 40) : 0 }; }
+  function laps() {
+    const L = c.lap || { laps: [], n: 0 }, total = L.laps.reduce((a, b) => a + b, 0), id = `${key}|${c.laps}`;
+    const full = done && c.laps && L.n >= c.laps, before = save.ta[id], record = full && (!before || total < before);
+    if (record) save.ta[id] = hundredths(total);
+    if (c.laps) rows.push([`Total (${c.laps} laps)`, full ? lapTime(total) : 'DNF'], [`Record (${c.laps} laps)`, save.ta[id] ? lapTime(save.ta[id]) : '-']);
+    L.laps.forEach((t, i) => rows.push([`Lap ${i + 1}`, lapTime(t) + (t === L.sbest ? '  ★' : '')]));
+    rows.push(['Lap record', c.lbest ? lapTime(c.lbest.t) : '-']);
+    return { title: !full ? 'SESSION OVER' : record && before ? 'NEW TIME ATTACK RECORD!' : 'TIME ATTACK COMPLETE', earned: L.n * 60 };
+  }
+  function drift() {
+    const best = c.score > (save.best[key] || 0);
+    if (best) save.best[key] = Math.floor(c.score);
+    rows.push(['Total drift score', count(c.score)], ['Best chain', count(c.bestChain)], ['Max slip angle', `${Math.round(c.maxAngle)}°`], ['Drift chains banked', String(c.drifts)]);
+    if (c.conesHit) rows.push(['Cones hit', String(c.conesHit)]);
+    if (c.maxAir > 0.3) rows.push(['Longest air', `${c.maxAir.toFixed(2)} s`]);
+    rows.push(['Personal best', count(save.best[key] || 0)]);
+    return { title: best ? 'NEW PERSONAL BEST!' : 'RUN COMPLETE', earned: Math.floor(c.score / 10) };
+  }
+  function driftStage() {
+    const title = stageRecord(), bonus = done ? Math.round(track.len * 0.5 * clamp(track.len / 330 / Math.max(c.t, 1), 0.3, 1.6)) : 0, total = c.score + bonus;
+    if (total > (save.best[key] || 0)) save.best[key] = Math.floor(total);
+    rows.push(['Drift score', count(c.score)], ['Completion bonus', `+${count(bonus)}`], ['Best chain', count(c.bestChain)], ['Max slip angle', `${Math.round(c.maxAngle)}°`]);
+    return { title, earned: Math.floor(total / 10) };
+  }
+  function other() {
+    if (c.dg?.et) rows.push([c.dg.dn, `${c.dg.et.toFixed(3)} s @ ${c.dg.trap.toFixed(1)} mph`]);
+    return { title: done ? 'RUN COMPLETE' : 'RUN ABANDONED', earned: 0 };
+  }
+  function extras() {
+    if (c.lap?.n) rows.push(['Laps completed', String(c.lap.n)], ['Best lap this run', lapTime(c.lap.sbest)], ['Lap record', c.lbest ? lapTime(c.lbest.t) : '-']);
+    if (c.zres?.length) rows.push(['Drift zones judged', `${c.zres.length}  (avg ${Math.round(c.zres.reduce((a, b) => a + b, 0) / c.zres.length)}/100, best ${Math.max(...c.zres)})`]);
+    if (c.trk?.n) rows.push(['Jumps landed', `${c.trk.n}${c.trk.bestCombo > 1 ? `  (best combo x${c.trk.bestCombo})` : ''}`]);
+  }
+}

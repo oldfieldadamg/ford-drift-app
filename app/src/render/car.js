@@ -1,5 +1,6 @@
 // The car on screen: body, wheels and calipers, moved by a pose from pose.js.
 import { CylinderGeometry, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial } from 'three';
+import { createFlames } from './flames.js';
 import { partGeometry, place, shadowGeometry } from './car-mesh.js';
 import { GLASS, PAINT } from './materials.js';
 import { wheelGeometry, wheelLayout } from './wheels.js';
@@ -44,6 +45,10 @@ export function createCar({ meta, buffer }, kinds) {
     return { hub, turning, caliper, hidden, front: !!w.front, x: w.x, z: w.z };
   });
 
+  const flames = createFlames(meta.dims.len);
+  inner.add(flames.mesh);
+  used.push(flames);
+
   let layout, styled = []; // styled: wheels from the garage, each part drawn once for all four
   function strip() {
     for (const m of styled) { tipped.remove(m); m.geometry.dispose(); m.dispose(); }
@@ -82,7 +87,7 @@ export function createCar({ meta, buffer }, kinds) {
       const share = i => Math.round(layout.w[i].k * 50) / 50;
       for (const k of new Set(all.map(share))) addStyled('tyre', k, all.filter(i => share(i) === k), i => layout.w[i].r);
     },
-    /** state: { lock: front wheel angle at full steering, hand, braking, cgHeight } */
+    /** state: { lock: front wheel angle at full steering, hand, braking, boosting, cgHeight } */
     update(pose, state) {
       group.position.set(pose.x, pose.z, pose.y);
       group.rotation.set(pose.gr, -pose.a, pose.gp);
@@ -105,6 +110,7 @@ export function createCar({ meta, buffer }, kinds) {
         });
         m.instanceMatrix.needsUpdate = true;
       }
+      flames.update(state.boosting);
       kinds.setBrake(state.braking);
     },
     dispose() {

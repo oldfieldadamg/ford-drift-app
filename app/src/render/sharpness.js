@@ -1,0 +1,44 @@
+// Keeps the game smooth on slow devices by drawing fewer pixels, and sharpens the picture again when there is room.
+const LOOK = 0.75, SLOW = 1 / 45, FAST = 1 / 56; // seconds: how long to measure, and frame times
+const LEAST = 0.6, DOWN = 0.82, UP = 1.12, HELPS = 0.94; // HELPS: fewer pixels must cut the frame time at least this much
+
+/** most: the sharpest pixel ratio for this screen. */
+export function createSharpness(most) {
+  let ratio = most, time = 0, frames = 0, calm = 0, wait = 4, trial = null, rest = 0;
+  const floor = Math.min(most, LEAST);
+  return {
+    get ratio() { return ratio; },
+    /** Frame rate over the last measurement. */
+    fps: 0,
+    /** seconds: since the last frame. Returns the pixel ratio to use now. */
+    frame(seconds) {
+      if (!(seconds > 0) || seconds > 0.25) return ratio; // a pause, or a tab in the background
+      time += seconds;
+      frames++;
+      if (time < LOOK) return ratio;
+      const each = time / frames;
+      this.fps = 1 / each;
+      rest = Math.max(0, rest - time);
+      calm = each < FAST ? calm + time : 0;
+      time = frames = 0;
+      if (trial && ratio <= trial.ratio * DOWN * DOWN * 1.001) { // two steps down: did it help?
+        if (each > trial.each * HELPS) { ratio = trial.ratio; trial = null; rest = 30; return ratio; } // no: the pixels are not the problem (a phone saving power runs at 30)
+        trial = null;
+      }
+      if (each > SLOW && ratio > floor && !rest) {
+        trial ||= { ratio, each };
+        ratio = Math.max(floor, ratio * DOWN);
+        if (ratio === floor) trial = null;
+        wait = Math.min(60, wait * 2); // so it does not go up and down all the time
+      } else if (calm > wait && ratio < most) {
+        ratio = Math.min(most, ratio * UP);
+        calm = 0;
+        trial = null;
+      }
+      return ratio;
+    },
+  };
+}
+
+/** The sharpest this screen and the player's resolution setting ask for. */
+export const mostSharp = (devicePixelRatio, res) => Math.max(0.5, Math.min(2, (devicePixelRatio || 1) * (+res || 1)));
