@@ -5,7 +5,7 @@ import { v4pBrakeU } from './brakes.js';
 import { CAR, WR } from './car-data.js';
 import { curCar, upLevel } from './cars.js';
 import { v27Collide } from './collide.js';
-import { v4pDrive } from './drivetrain.js';
+import { V4PU, v4pDrive } from './drivetrain.js';
 import { addMark, logError, toast } from './events.js';
 import { v4pIdle, vtcLimit, vtcManual } from './gearbox.js';
 import { conesStep } from './pad.js';
@@ -14,7 +14,8 @@ import { bank, v26Land, v26Step, v26TakeOff, v26Weather } from './score.js';
 import { finishSession } from './session.js';
 import { FEAT, V48_LIQ, elevAt, jumpG, terrainAt, v48LiqStep, v48Pop } from './terrain.js';
 import { trackQuery } from './track.js';
-import { v46On, v46Step } from './tyres-sim.js';
+import { squatLean, squatStep } from './squat.js';
+import { v46Geo, v46On, v46Step } from './tyres-sim.js';
 import { V41, V43, v27DriveGrip, v27Stab, v27Steer, v37Clutch, v40On, v40Tyres, v40Yaw, v42Line, v42SteerK, v45Lock, v51Soft } from './tyres.js';
 import { clamp, lerp } from './util.js';
 import { v26Grip } from './weather.js';
@@ -153,9 +154,12 @@ export function drive(sim,c,T,dt){
  const ax=(vf-c.pvf)/Math.max(dt,1e-4);c.pvf=vf;
  { // suspension: damped springs for roll, pitch and heave (soft and wobbly for SUVs and trucks)
   const bk=sim.P.bodyK||1,rk=(sim.P.rollK||1)*bk,zt=sim.P.bodyZ||0.55,wn=bk>1.5?8.5:13,Kp=wn*wn,Dp=2*zt*wn;
-  const rT=-clamp(c.av*c.sp*0.00009*rk,-.075*rk,.075*rk),pT=clamp(ax*0.00005*rk,-.035*rk,.035*rk);
+  const old=sim.as48,rT=-clamp(c.av*c.sp*0.00009*rk,-.075*rk,.075*rk),pT=old?clamp(ax*0.00005*rk,-.035*rk,.035*rk):c.lean||0;
   c.rollV+=((rT-c.roll)*Kp-c.rollV*Dp)*dt;c.roll+=c.rollV*dt;
   c.pitchV+=((pT-c.pitch)*Kp-c.pitchV*Dp)*dt;c.pitch+=c.pitchV*dt;
+  if(!old){ // 5.1: the body squats and dives on its axle springs, on top of the shakes from bumps
+   if(!s46)squatStep(c,air?0:(ax-c.av*vl)*V4PU,dt);
+   const lean=squatLean(c,v46Geo(sim,c),Math.sqrt(bk));c.pitch+=lean-(c.lean||0);c.lean=lean;}
   const hwk=T.width/2;let bump=0;
   if(c.sp>20&&!c.air)bump=!on?1:(T.pad?0.05:(d>hwk-6?0.55:(dirt?0.3:0.05)));
   if(bump&&sim.env.random()<dt*16){const k=bump*Math.min(1,c.sp/400);c.heaveV+=(sim.env.random()-0.45)*k*7*bk;c.rollV+=(sim.env.random()-0.5)*k*0.25*bk;c.pitchV+=(sim.env.random()-0.5)*k*0.12*bk;}

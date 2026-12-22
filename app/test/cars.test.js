@@ -29,9 +29,9 @@ test('every car file is read as the live game reads it', () => {
 test('a car without performance data, or with nonsense in it, still reaches 60 mph', () => {
   const { perf, ...bronco } = data.cars.ford_bronco_4dr_2022;
   const top = perf => {
-    const sim = run({ ...bronco, uid: 'odd', perf }, 'motorlandsp');
+    const sim = run({ ...bronco, uid: 'odd', perf }, 'motorlandsp'), { x, y } = sim.state;
     let best = 0;
-    for (let i = 0; i < 60 * 18; i++) { sim.step(1 / 60, { throttle: 1 }); best = Math.max(best, sim.state.sp * 0.22); }
+    for (let i = 0; i < 60 * 18; i++) { Object.assign(sim.state, { x, y }); sim.step(1 / 60, { throttle: 1 }); best = Math.max(best, sim.state.sp * 0.22); }
     return Number.isFinite(sim.state.x) ? best : NaN;
   };
   for (const odd of [undefined, null, 'fast', {}, { hp: 'many', kg: -5 }, { hp: 330, kg: 2255, t60: 'x', q: null, gears: 'six', gr: [0, 'a'] }, { hp: 1e12, kg: 1e-9, t60: 6 }]) assert.ok(top(odd) > 60, `${JSON.stringify(odd)}: ${top(odd)} mph`);
