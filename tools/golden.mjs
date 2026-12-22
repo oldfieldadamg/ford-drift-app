@@ -86,7 +86,7 @@ async function record(s) {
   const base = s.like ? await recorded[s.like] : null;
   const page = await openGame();
   const def = base
-    ? { ...base, inputs: base.inputs, split: s.split }
+    ? { ...base, like: s.like, split: s.split }
     : { ...s, pkg: s.car === 'mustang' ? null : carWithoutModel(s.car), split: 1 };
   const { run, car, stats } = await page.evaluate(d => window.__record(d), def);
   if (page.errors.length) throw new Error(`${s.name}: ${page.errors[0]}`);
@@ -112,12 +112,12 @@ try {
   const first = await openGame();
   const tracks = (await first.evaluate(() => Object.keys(TRACK_DEFS))).filter(wanted);
   await first.close();
-  const jobs = SCENARIOS.filter(s => wanted(s.name)).map(s => s);
+  const jobs = SCENARIOS.filter(s => wanted(s.name));
   const names = new Set(jobs.map(s => s.name));
   for (const s of jobs) if (s.like && !names.has(s.like)) throw new Error(`${s.name} needs ${s.like}`);
   // Heavy pages: run a few at a time.
   const workers = Math.max(1, Math.min(4, os.cpus().length));
-  const queue = [...jobs.map(s => () => (recorded[s.name] ??= record(s)))];
+  const queue = jobs.map(s => () => (recorded[s.name] = record(s)));
   for (let i = 0; i < workers; i++) {
     const part = tracks.filter((_, k) => k % workers === i);
     if (part.length) queue.push(() => colliders(part));

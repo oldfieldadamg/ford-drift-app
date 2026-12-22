@@ -1,7 +1,6 @@
 // Runs inside the live game's page (see golden.mjs). Uses the game's own global names.
 /* global save, G, P, SCENES, TRACK_DEFS, CARS, v27GM, step, startSession, refreshParams, prepTrack, buildScene, trackQuery,
    carFromPkg, validatePkg, v47Base, clamp, padLays */
-/* eslint no-global-assign: 0 */
 export function installRecorder() {
   const SEED = 7, HZ = 60, COUNTDOWN = 3, DRIVE = 20, EVERY = 6;
   const r3 = v => Math.round(v * 1000) / 1000, r6 = v => (v == null ? null : +v.toFixed(6));
