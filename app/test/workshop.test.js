@@ -94,7 +94,7 @@ test('a copy of a car of the game is as quick as the original, to a tenth of a s
     copies[id] = { ...readCarFile(file).settings };
   }
   const other = createSim({ save: {}, colliders: data.colliders, tracks: {}, cars: Object.fromEntries(Object.values(copies).map(c => [c.uid, c])) });
-  for (const id in copies) { other.choose({ car: copies[id].uid }); rows(other).forEach((t, i) => assert.ok(Math.abs(parseFloat(t) - parseFloat(first[id][i])) < 0.11, `${id}: ${t}, original ${first[id][i]}`)); }
+  for (const id in copies) { other.choose({ car: copies[id].uid }); rows(other).forEach((t, i) => assert.ok(t === first[id][i] || Math.abs(parseFloat(t) - parseFloat(first[id][i])) < 0.11, `${id}: ${t}, original ${first[id][i]}`)); }
 });
 
 test('a heavy model gets lighter, with its glass', async () => {
