@@ -16,7 +16,21 @@ export function el(what, props = {}, ...children) {
   return e;
 }
 
+/** Parts of a long page: one button each, which stay in sight while the page scrolls. names: { id: text }. */
+export const parts = (label, names, at, pick) => el('div.parts', { role: 'group', 'aria-label': label, style: `--n:${Object.keys(names).length}` }, Object.entries(names).map(([id, name]) => el('button', { key: `part-${id}`, 'aria-pressed': id === at, onclick: () => pick(id) }, name)));
+
 const row = (label, value, help, ...control) => el('div.field', {}, el('div.top', {}, el('b', {}, label), value), ...control, help && el('p', {}, help));
+
+/** Hides the explanation of a control behind a "?" beside its name. */
+export function onTap(field, name) {
+  const text = field.querySelector('p');
+  if (!text) return field;
+  const ask = el('button.why', { key: `why-${name}`, 'aria-label': `About ${name}`, 'aria-expanded': 'false', onclick: () => { text.hidden = !text.hidden; ask.setAttribute('aria-expanded', String(!text.hidden)); } }, '?');
+  text.hidden = true;
+  (field.querySelector('label.check') || field.querySelector('.top b')).after(ask);
+  field.classList.add('asks');
+  return field;
+}
 
 /** options: { value: text }, or [[value, text]] when the order or the type of the values matters. */
 export function choice({ label, help, key, options, value, disabled = false, onchange }) {

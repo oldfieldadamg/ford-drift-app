@@ -8,7 +8,7 @@ import { helpPage, settingsPage } from './settings.js';
 import { boardsPage } from '../online/boards-page.js';
 import { communityPage } from '../online/community-page.js';
 import { bestsPage } from './bests-page.js';
-import { tuningPage } from './tuning.js';
+import { tuningPage, tuningView } from './tuning.js';
 import { workshopPage, workshopView } from '../workshop/page.js';
 
 const PAGES = { drive: 'DRIVE', garage: 'GARAGE', tuning: 'TUNING', settings: 'SETTINGS', help: 'HELP' };
@@ -19,7 +19,7 @@ const INSIDE = { workshop: 'garage', boards: 'drive', community: 'drive', bests:
  * area is the free part of the screen, where the car is seen.
  */
 export function createMenu(root, game) {
-  const views = { drive: driveView(), garage: garageView(), workshop: workshopView(), bests: {} }, make = { drive: drivePage, garage: garagePage, tuning: (g, again) => tuningPage(g, again), settings: settingsPage, help: helpPage, workshop: workshopPage, boards: boardsPage, community: communityPage, bests: bestsPage };
+  const views = { drive: driveView(), garage: garageView(), tuning: tuningView(), workshop: workshopView(), bests: {} }, make = { drive: drivePage, garage: garagePage, tuning: (g, again, view) => tuningPage(g, again, undefined, view), settings: settingsPage, help: helpPage, workshop: workshopPage, boards: boardsPage, community: communityPage, bests: bestsPage };
   let at = 'drive', busy = false;
   const area = el('div.view', { title: 'Drag to turn the car' }), name = el('div.carname', { 'aria-live': 'polite' }), credits = el('div.credits'), page = el('div.page', { tabIndex: -1 }), what = el('div.what');
   const resume = button('RESUME', { key: 'resume', onclick: () => (own() ? own().other[1]() : game.resume()) }), start = button('START', { key: 'start', onclick: () => (own() ? own().main[1]() : game.start()) }, 'main');
@@ -74,10 +74,12 @@ export function createMenu(root, game) {
   }
   /** The DRIVE page with one of its pickers: car, track or mode. */
   function pick(what) { views.drive.pick = what; show('drive'); reveal(`show-${what}`); }
+  /** The GARAGE page at one of its parts. */
+  function garage(part) { views.garage.part = part; show('garage'); redraw(true); }
   /** Brings a control of the page into view. */
   function reveal(key) { const e = page.querySelector(`[data-key="${key}"]`); e?.scrollIntoView({ block: 'center' }); e?.focus({ preventScroll: true }); }
   return {
-    area, show, pick, redraw, reveal, bar,
+    area, show, pick, garage, redraw, reveal, bar,
     get open() { return !root.hidden; },
     hide() { game.workshop.show(false); at = INSIDE[at] || at; root.hidden = true; },
     /** 1: the next page, -1: the one before. */
