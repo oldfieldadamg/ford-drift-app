@@ -60,7 +60,7 @@ export function trackCum(T){ // cumulative arc length at each sample of the main
 }
 export function v27Spc(T){const n=T.pts.length;return T.len/(T.open?n-1:n);}
 export function v27Idx(T,i){const n=T.pts.length;return T.open?clamp(i,0,n-1):((i%n)+n)%n;}
-function v43Tags(sim,id){const T=sim.TRACK_DEFS[id];if(!T)return [];
+export function v43Tags(sim,id){const T=sim.TRACK_DEFS[id];if(!T)return [];
  if(T.tags)return [].concat(T.tags);if(V43_BY[id])return V43_BY[id].split(' ');
  if(T.surf==='dirt')return ['off'];if(T.theme==='touge')return ['race','drift'];if(T.pad)return ['drift'];
  if(T.real)return ['race'];return ['race','drift'];}

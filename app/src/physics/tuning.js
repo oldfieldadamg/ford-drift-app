@@ -1,0 +1,150 @@
+// The Tuning Bay without a screen: sliders, drive modes, the player's own tunes, and which one each race type starts on.
+import { CAR, PARAM_DEFS, TYRES } from './car-data.js';
+import { curCar, lookOf, setTune, tuneOf, v27DriveOf, v47Base, v48Allowed, v48NoKit } from './cars.js';
+import { gearboxOf, retuned } from './garage.js';
+import { V38_DEF, v26ApplyPreset, v38Find, v38Mode, v38Presets, v38State, v38Use, v48Key } from './presets.js';
+import { v26Ensure } from './settings.js';
+import { clamp } from './util.js';
+
+/** Race types, plus off-road tracks: each has its own drive mode. */
+export const TUNE_FOR = { drift: 'Drift', offroad: 'Off-road tracks', ta: 'Time attack', race: 'Race', drag: 'Drag strip' };
+const NAMES = { drift: 'Drift', offroad: 'Off-road', ta: 'Sport / Track', race: 'Sport / Track', drag: 'Drag' };
+const MOST = 8, LONGEST = 24, DEFS = Object.fromEntries(PARAM_DEFS.map(d => [d.k, d]));
+const tidy = name => String(name || '').trim().slice(0, LONGEST), same = (a, b) => a.toLowerCase() === b.toLowerCase();
+const differs = (a, b) => Math.abs(a - b) > Math.abs(b) * 1e-4 + 1e-9;
+
+/** A slider's value as the player sees it, such as "580 hp". */
+export function paramText(def, v) {
+  const shown = v * (def.f || 1), step = def.dstep || def.step;
+  return (step < 1 ? shown.toFixed(step < 0.1 ? 2 : 1) : String(Math.round(shown))) + (def.unit || '');
+}
+
+/** sim: from createState(). Everything is about the car in use. */
+export function createTuning(sim) {
+  const car = () => curCar(sim), tag = () => { v38State(sim); return sim.save.tuneTag[car().id] || 'mine'; };
+  const stock = () => { v47Base(car()); return { ...CAR.base, ...car().base }; };
+  const own = () => { v26Ensure(sim); const p = sim.save.presets; return Array.isArray(p[car().id]) ? p[car().id] : (p[car().id] = []); };
+  /** What "revert" goes back to: the drive mode in use, or the car as it came. */
+  function reference() {
+    const t = tag(), preset = t === 'mine' ? null : v38Find(sim, car(), t);
+    return { name: preset ? preset.n : 'Stock', preset, values: { ...stock(), ...preset?.t } };
+  }
+  const values = () => ({ ...stock(), ...tuneOf(sim, car().id) });
+  const label = (k, p) => (k[0] === 'u' ? `${p.n} (custom)` : p.n);
+
+  return {
+    /** [{ def: from PARAM_DEFS, value, text, back: the value "revert" gives, backText, changed }] */
+    sliders() {
+      const now = values(), ref = reference().values;
+      return PARAM_DEFS.filter(d => d.k !== 'awdF' || v27DriveOf(sim, car()) === 'awd').map(def => {
+        const value = clamp(+now[def.k], def.min, def.max), back = +ref[def.k];
+        return { def, value, text: paramText(def, value), back, backText: paramText(def, back), changed: differs(value, back) };
+      });
+    },
+    get reference() { return reference().name; },
+    set(k, v) {
+      const d = DEFS[k];
+      if (!d || !Number.isFinite(+v)) return;
+      tuneOf(sim, car().id)[k] = clamp(+v, d.min, d.max);
+      retuned(sim);
+    },
+    revert(k) { this.set(k, reference().values[k]); },
+    revertAll() { setTune(sim, car().id, { ...reference().preset?.t }); retuned(sim); },
+
+    /** Drive modes the car comes with, then the player's own: [{ key, name, about, own, on }] */
+    presets() {
+      const now = tag();
+      return v38Presets(sim, car()).map(([key, p]) => ({ key, name: p.n, own: key[0] === 'u', on: key === now, about: p.d || (TYRES[p.ty] ? `${TYRES[p.ty].n} tyres` : '') }));
+    },
+    get mine() { return tag() === 'mine'; },
+    /** Puts the car on a drive mode or an own tune. The sliders as they were come back with 'mine'. */
+    use(key) { v38Use(sim, car(), key, true); retuned(sim); },
+    suggestName() {
+      const base = NAMES[v38Mode(sim)] || 'Custom', used = own();
+      let n = 1;
+      while (used.some(q => same(q.n, `Custom (${base} ${n})`))) n++;
+      return tidy(`Custom (${base} ${n})`);
+    },
+    has: name => own().some(q => same(q.n, tidy(name))),
+    /** Keeps the sliders and tyres under a name, over an own tune of the same name. Returns undefined, or why not. */
+    save(name) {
+      const n = tidy(name), list = own(), at = list.findIndex(q => same(q.n, n));
+      if (!n) return 'Give the tune a name.';
+      if (at < 0 && list.length >= MOST) return `Up to ${MOST} custom tunes per car. Delete one first.`;
+      const tune = { n: at < 0 ? n : list[at].n, t: { ...tuneOf(sim, car().id) }, ty: lookOf(sim, car()).tyre || 'sport' };
+      if (at < 0) list.push(tune); else list[at] = tune;
+      tag();
+      sim.save.tuneTag[car().id] = `u:${tune.n}`;
+      retuned(sim);
+      return undefined;
+    },
+    rename(key, name) {
+      const n = tidy(name), list = own(), p = list.find(q => `u:${q.n}` === key);
+      if (!p || !n || n === p.n) return undefined;
+      if (list.some(q => q !== p && same(q.n, n))) return `You already have a tune called "${n}".`;
+      p.n = n;
+      this.moved(key, `u:${n}`, `u:${n}`);
+      return undefined;
+    },
+    remove(key) {
+      const list = own(), at = list.findIndex(q => `u:${q.n}` === key);
+      if (at < 0) return;
+      list.splice(at, 1);
+      this.moved(key, 'mine');
+    },
+    /** After an own tune got another name or went away. */
+    moved(key, now, then) {
+      tag();
+      const { gmTune, tuneTag } = sim.save, elsewhere = Object.entries(sim.save.presets).some(([id, l]) => id !== car().id && Array.isArray(l) && l.some(q => `u:${q.n}` === key)); // another car has a tune of the same name
+      if (!elsewhere) for (const g of Object.keys(gmTune)) if (gmTune[g] === key) gmTune[g] = then || V38_DEF[g] || 'mine';
+      if (tuneTag[car().id] === key) tuneTag[car().id] = now;
+      retuned(sim);
+    },
+
+    /** Which drive mode a race type starts on: [{ id, name, chosen, choices: { key: name }, no: why it cannot be chosen }] */
+    starts() {
+      v38State(sim);
+      const list = v38Presets(sim, car()), choices = { mine: 'My sliders', ...Object.fromEntries(list.map(([k, p]) => [k, label(k, p)])) };
+      return Object.entries(TUNE_FOR).map(([id, name]) => {
+        const want = v48Key(sim, car(), sim.save.gmTune[id] || V38_DEF[id]);
+        return { id, name, choices, chosen: Object.hasOwn(choices, want) ? want : 'mine', no: id === 'offroad' && !v48Allowed(sim, car()) ? (v48NoKit(car()) ? 'Not allowed off-road' : 'Needs a Rally kit (Garage)') : '' };
+      });
+    },
+    setStart(id, key) {
+      v38State(sim);
+      if (!Object.hasOwn(TUNE_FOR, id)) return;
+      sim.save.gmTune[id] = key;
+      if (id === v38Mode(sim)) v38Use(sim, car(), key, true);
+      retuned(sim);
+    },
+
+    /** What the next run will use: { race, name, edited, facts: [text], no } */
+    next() {
+      const c = car(), id = v38Mode(sim), race = TUNE_FOR[id], now = tag(), want = v48Key(sim, c, sim.save.gmTune[id] || V38_DEF[id]);
+      if (id === 'offroad' && !v48Allowed(sim, c)) return { race, facts: [], no: v48NoKit(c) ? 'This car can\u2019t go off-road.' : 'This road car needs a Rally kit (Garage) for off-road tracks.' };
+      const preset = want === 'mine' ? null : v38Find(sim, c, want), stays = now === want || (want !== 'mine' && !preset), kept = sim.save.myTune[c.id];
+      const tune = stays ? tuneOf(sim, c.id) : preset ? preset.t : kept?.t || {}, tyre = stays ? lookOf(sim, c).tyre : preset ? preset.ty || lookOf(sim, c).tyre : kept?.ty || 'sport';
+      const all = { ...stock(), ...tune }, using = stays ? (now === 'mine' ? null : v38Find(sim, c, now)) : preset, full = using && { ...stock(), ...using.t };
+      const edited = !!stays && !!full && (PARAM_DEFS.some(d => differs(+all[d.k], +full[d.k])) || (!!using.ty && using.ty !== tyre));
+      const ride = Math.round(+all.ride || 0), steady = +all.stability;
+      return {
+        race, edited, name: using ? using.n : 'My sliders',
+        facts: [`${(TYRES[tyre] || TYRES.sport).n} tyres`, `grip ${(all.grip / 1.4).toFixed(1)}/10`, `stability control ${steady <= 0.001 ? 'off' : steady.toFixed(2)}`, ...(ride ? [`ride ${ride > 0 ? '+' : ''}${ride} mm`] : []), v27DriveOf(sim, c).toUpperCase(), gearboxOf(sim, c)],
+      };
+    },
+
+    /** The tune as text, in the live game's format. */
+    toText() { return JSON.stringify({ car: car().id === 'mustang' ? 'mustang_dark_horse_sc' : car().id, carName: car().name, tune: values() }, null, 1); },
+    /** Says whether the text held a tune. */
+    fromText(text) {
+      let tune;
+      try { ({ tune } = JSON.parse(text)); } catch { return false; }
+      if (!tune || typeof tune !== 'object') return false;
+      const t = Object.fromEntries(PARAM_DEFS.filter(d => Number.isFinite(tune[d.k])).map(d => [d.k, clamp(tune[d.k], d.min, d.max)]));
+      if (!Object.keys(t).length) return false;
+      setTune(sim, car().id, t);
+      retuned(sim);
+      return true;
+    },
+  };
+}

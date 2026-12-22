@@ -13,7 +13,7 @@ import { trackCum, v27Idx, v27Spc, v48OffTrack } from '../physics/track.js';
 import { clamp, hex3, lerp, mulberry, wrapPi } from '../physics/util.js';
 
 var BOT_GE=0.75;
-const DIFFS={easy:['Easy',0.8],med:['Medium',0.92],hard:['Hard',0.98],pro:['Pro',1.03]};
+export const DIFFS={easy:['Easy',0.8],med:['Medium',0.92],hard:['Hard',0.98],pro:['Pro',1.03]};
 const BOT_NAMES=['Nova','Blitz','Rook','Vega','Mako','Jett','Onyx','Kite'];
 const BOT_COLS=['#1d8fe0','#f4f4f4','#ffd21f','#141416','#ff6a13','#2fb34a','#8a3ffc','#a9adb3'];
 export function v27Line(T){ // racing line offset (inside of corners), like the rubbered-in line on the road

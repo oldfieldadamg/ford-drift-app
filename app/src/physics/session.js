@@ -35,6 +35,10 @@ export function startSession(sim){
  c.w46=null;c.s46=false;
  try{c.v48off=v48OffCtx(sim,c);}catch(e){logError(sim,e);}
 }
+export function parkCar(sim){ // a car standing on its track, for the menu: no run, no rivals, no change to the car's tune
+ const T=prepTrack(sim,sim.save.track);buildScene(sim,sim.save.track);
+ sim.G=Object.assign(newRun(sim,T),{gm:'drift',bots:[],props:[],over:true});sim.cam.yaw=sim.G.a;sim.mode='menu';refreshParams(sim);
+}
 export function v35Reset(sim){
  const c=sim.G;if(sim.mode!=='play'||!c||c.cd>0||c.over)return;if((c.resetT||0)>sim.env.now()-1000)return;c.resetT=sim.env.now();
  const T=sim.TRACK_DEFS[c.track];if(T.pad){c.vx=c.vy=0;c.av=0;c.ro=null;toast(sim,'RESET','#7fe08a');return;}
