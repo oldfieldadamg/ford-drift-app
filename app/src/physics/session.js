@@ -46,7 +46,7 @@ export function v35Reset(sim){
  if(c.stage&&c.prog!=null)i=Math.max(i,Math.min(n-8,c.prog)); // never sends a stage backwards
  i=T.open?clamp(i,2,n-8):i;const p=T.pts[i],t=T.tan[i];
  c.x=p[0];c.y=p[1];c.a=Math.atan2(t[1],t[0]);c.vx=c.vy=0;c.av=0;c.steer=c.vsteer=0;c.ro=null;c.roCool=1;
- c.z=null;c.vz=0;c.air=false;c.gi=i;c.roll=c.pitch=c.heave=0;c.rollV=c.pitchV=c.heaveV=0;c.sq=null;c.lean=0;c.pl=c.pr=null;sim.cam.yaw=c.a;
+ c.z=null;c.vz=0;c.bodyZ=c.bodyP=0;c.air=false;c.gi=i;c.roll=c.pitch=c.heave=0;c.rollV=c.pitchV=c.heaveV=0;c.sq=null;c.lean=0;c.pl=c.pr=null;sim.cam.yaw=c.a;
  if(c.chain>0&&!c.noScore){c.chain=0;c.chainT=0;c.mult=1;c.grace=0;}
  toast(sim,'RESET TO TRACK','#7fe08a');
 }

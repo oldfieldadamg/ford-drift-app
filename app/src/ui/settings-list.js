@@ -72,8 +72,7 @@ export const SETTINGS = [
 
   { tab: 'dev', key: 'tyreSim', or: false, label: 'Tyre temperature and wear (experimental)', help: 'Tyres start cold, warm up as you slide and lose grip when they overheat or wear. The best range is about 75 to 100 \u00b0C. Resets every run. Applies to your next run.' },
   { tab: 'dev', key: 'jGrav', or: 1, label: 'Gravity in the air', min: 0.4, max: 2.5, step: 0.05, show: times, help: 'Higher = shorter, heavier jumps.' },
-  { tab: 'dev', key: 'jPush', or: 1, label: 'Take-off push', min: 0, max: 3, step: 0.1, show: times, help: 'How hard the springs push the car up as its wheels leave a ramp. Higher = higher jumps.' },
-  { tab: 'dev', key: 'jLand', or: 1, label: 'Landing impact', min: 0.3, max: 2.5, step: 0.05, show: times, help: 'Suspension slam and speed lost on hard landings.' },
+  { tab: 'dev', key: 'jLand', or: 1, label: 'Landing impact', min: 0.3, max: 2.5, step: 0.05, show: times, help: 'How much a hard landing shakes and slows the car.' },
 ];
 
 /** What v4.8 remembers by itself: how the menu was left, and defaults it has already given. cam and camV were replaced by camDr and camGr. clearGlass never had a switch. */
