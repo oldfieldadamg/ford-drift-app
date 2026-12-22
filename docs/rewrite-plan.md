@@ -79,7 +79,7 @@ Sizes are characters of today's code, to show where the work is. They are rounde
 
 | # | Slice | Today's size | Done when |
 |---|---|---|---|
-| 1 | Setup and driving model | 180k | The tests match the live game to 6 decimals, collisions included |
+| 1 | Setup and driving model (**done Dec 22**) | 180k | The tests match the live game to 6 decimals, collisions included |
 | 2 | First drive: three.js, one car, flat pad, chase camera, keyboard; split `legacy.js` into the `physics/` files | 45k | You can drive the Mustang at `/next/`, and the slice 1 tests still pass |
 | 3 | Tracks: circuits, elevation, touge, off-road, weather | 100k | All 23 built-in tracks load within the drawing budgets above |
 | 4 | Cars: online cars, packs, paint, wheels, glass, brake lights | 45k | All 11 cars load and match side-by-side pictures |
@@ -107,7 +107,7 @@ A handoff file and a fresh session do help, because a long session carries its w
 
 Likely trouble that no copied code will reveal on its own. Each has a test in the slice shown.
 
-1. **Uneven frame times.** The live game steps by real frame time, so 60 Hz and 120 Hz phones differ slightly. Expect the same feel at both (slice 1, task 4).
+1. **Uneven frame times.** The live game steps by real frame time, so 60 Hz and 120 Hz phones differ. Measured in slice 1: the same inputs end up 14 units (1.4 m) apart after 5 s of driving, and up to 106 m apart over 20 s of slides and hits. The new loop uses one fixed step on every screen (slice 2, task 2).
 2. **An existing player opens `/next/`.** Their live save must be byte-for-byte unchanged afterwards (slice 2).
 3. **A car with odd or missing data**, such as no `perf` block. Expect class defaults, never a frozen car (slice 4).
 4. **A long touge road on a phone.** Over a million triangles today; expect roads far away to be simplified (slice 3).
@@ -125,11 +125,11 @@ Starting point: the prototype in `/mnt/project-files/rewrite-spike/`. Its README
 
 **Produces:** `npm test` (runs `node --test app/test/`), `npm run build` (writes `next/`), `npm run dev`.
 
-- [ ] Pin `three` as a dependency, and `vite`, `acorn`, `acorn-walk` and `playwright` as dev dependencies, all exact versions.
-- [ ] `vite.config.js`: `root: 'app'`, `base: './'`, `build.outDir: '../next'`, `emptyOutDir: true`.
-- [ ] `.ignore` (read by ripgrep, so searches skip these): `Ford_Racing_Drift_App_v*.html`, `next/`, `app/data/`, `cars/*.json`, `music/`. Add `node_modules/` to `.gitignore`.
-- [ ] `app/index.html` shows the title and "Work in progress".
-- [ ] Run `npm run build`. Expected: `next/index.html` exists and `git diff --stat index.html` is empty. Commit.
+- [x] Pin `three` as a dependency, and `vite`, `acorn`, `acorn-walk` and `playwright` as dev dependencies, all exact versions.
+- [x] `vite.config.js`: `root: 'app'`, `base: './'`, `build.outDir: '../next'`, `emptyOutDir: true`.
+- [x] `.ignore` (read by ripgrep, so searches skip these): `Ford_Racing_Drift_App_v*.html`, `next/`, `app/data/`, `cars/*.json`, `music/`. Add `node_modules/` to `.gitignore`.
+- [x] `app/index.html` shows the title and "Work in progress".
+- [x] Run `npm run build`. Expected: `next/index.html` exists and `git diff --stat index.html` is empty. Commit.
 
 ### Task 2: Record the live game's behaviour
 
@@ -137,7 +137,7 @@ Starting point: the prototype in `/mnt/project-files/rewrite-spike/`. Its README
 
 **Produces:** one file per scenario: `{car, track, mode, save, dt, inputs: [{steer, throttle, brake, hand, boost, clutch}], samples: [{t, x, y, z, a, vx, vy, av}], events: [...]}`, sampled every 0.1 s to 6 decimals. Random numbers use the seeded generator from the prototype.
 
-- [ ] Record 20 s for each of these, driven by a fixed input script that includes a handbrake turn, a slide each way, a lift and a full stop:
+- [x] Record 20 s for each of these, driven by a fixed input script that includes a handbrake turn, a slide each way, a lift and a full stop:
 
 | Car | Track | Mode |
 |---|---|---|
@@ -150,8 +150,8 @@ Starting point: the prototype in `/mnt/project-files/rewrite-spike/`. Its README
 | AE86 | `depot` | drift |
 | RB22 F1 | `suzuka` | ta |
 
-- [ ] Check that `G.track` equals the requested track before recording. The live game silently keeps the previous run if a car isn't allowed off-road.
-- [ ] Record twice. Expected: identical files. Commit.
+- [x] Check that `G.track` equals the requested track before recording. The live game silently keeps the previous run if a car isn't allowed off-road.
+- [x] Record twice. Expected: identical files. Commit.
 
 ### Task 3: Record what you can hit
 
@@ -159,8 +159,8 @@ Starting point: the prototype in `/mnt/project-files/rewrite-spike/`. Its README
 
 **Produces:** `{b: [[x, z, halfX, halfZ, yaw]], c: [[x, z, radius]]}` per built-in track, plus the movable props with their position, size and mass but no meshes.
 
-- [ ] Capture the second argument of `v27ColFinish(T, R)` while each scene builds, and `T._cap` for movable props.
-- [ ] Expected: all 23 built-in tracks have a file and `fair` has at least one box and one circle. Commit.
+- [x] Capture the second argument of `v27ColFinish(T, R)` while each scene builds, and `T._cap` for movable props.
+- [x] Expected: all 23 built-in tracks have a file and `fair` has at least one box and one circle. Commit.
 
 ### Task 4: Copy the driving model
 
@@ -177,20 +177,81 @@ sim.state                // the live game's G
 sim.params               // the live game's P
 ```
 
-- [ ] Write the failing test. For each recording: start, replay the inputs, and compare every sample.
+- [x] Write the failing test. For each recording: start, replay the inputs, and compare every sample.
 
 ```js
 assert.ok(Math.abs(sim.state.x - s.x) <= 1e-6, `${name} t=${s.t}`); // likewise y, z, a, vx, vy, av
 ```
 
-- [ ] Write a second test: the `mustang` / `depot` inputs at 1/120 s and 1/240 s steps. First record how far apart the live game's own results are, then assert that the copy is no further apart.
-- [ ] Turn `extract.js` from the prototype into `lift.mjs`. It keeps the wrapper layers in order and replaces screen and sound calls (`toast`, `addMark`, `engBurst` and the rest of the prototype's `stop` list) with `onEvent`.
-- [ ] Feed collisions from `app/data/colliders/` through the existing `v27ColFinish`.
-- [ ] Find out why `v38Use` did not apply the drive-mode preset in Node, and fix it in `lift.mjs`. The prototype got round it by copying the browser's save.
-- [ ] Run `npm test`. Expected: 9 passes, in under 10 s. If one fails, print the first sample that differs and work back from there.
-- [ ] Run `grep -nE 'document|window|localStorage|three' app/src/physics/*.js`. Expected: no hits outside comments. Commit.
+- [x] Write a second test: the `mustang` / `depot` inputs at 1/120 s and 1/240 s steps. First record how far apart the live game's own results are, then assert that the copy is no further apart.
+- [x] Turn `extract.js` from the prototype into `lift.mjs`. It keeps the wrapper layers in order and replaces screen and sound calls (`toast`, `addMark`, `engBurst` and the rest of the prototype's `stop` list) with `onEvent`.
+- [x] Feed collisions from `app/data/colliders/` through the existing `v27ColFinish`.
+- [x] Find out why `v38Use` did not apply the drive-mode preset in Node, and fix it in `lift.mjs`. The prototype got round it by copying the browser's save.
+- [x] Run `npm test`. Expected: 9 passes, in under 10 s. If one fails, print the first sample that differs and work back from there.
+- [x] Run `grep -nE 'document|window|localStorage|three' app/src/physics/*.js`. Expected: no hits outside comments. Commit.
 
 ### Task 5: Hand over
 
-- [ ] Write slice 2's tasks into this file, overwrite `handoff.md`, and update the status table in `CLAUDE.md`.
-- [ ] Open a pull request with the test output. `/next/` still shows "Work in progress", so nothing changes for players.
+- [x] Write slice 2's tasks into this file, overwrite `handoff.md`, and update the status table in `CLAUDE.md`.
+- [x] Open a pull request with the test output. `/next/` still shows "Work in progress", so nothing changes for players.
+
+### What slice 1 found
+
+- The copy matches the live game in all 10 recordings, positions to 6 decimals, plus score, tyre marks, messages and hits. No recording passes with collisions taken out, so they do test them.
+- **Why the drive-mode preset did not apply in the prototype:** the game adds four tuning sliders and the per-car defaults with statements that only run code (`PARAM_DEFS.splice(...)`, `v47Base(...)`). The prototype copied definitions only, so building the presets crashed inside a silent `try`. `tools/lift-rules.mjs` now names those statements, and adding one that no longer exists is an error.
+- Scenery also sets the start-straight cones and, on touge roads, the retaining walls. Both decide where movable objects go, so they are in the collider files. Drift mode adds zone flags; nothing else differs between modes.
+- `createSim` takes three more fields than planned: `tracks`, `cars` (data stays out of the code) and `random` (repeatable tests).
+- Playwright is pinned to 1.63.0, not the newest, because it matches the browser already installed in the cloud sessions.
+- Recordings start with the 3 s countdown, then 20 s of driving. Regenerate or check them with `node tools/golden.mjs [--check] [name ...]` (about 30 s).
+
+---
+
+## Slice 2 tasks: first drive
+
+Result: at `/next/` you drive the Mustang on the skid pad (`skid`, flat) with the keyboard and a chase camera.
+
+### Task 1: Split `legacy.js`
+
+**Files:** Create the `app/src/physics/` files in the module map, each under 400 lines, plus `cars.js` (car list, tunes, `effParams`), `track.js` (track data and queries) and `score.js` (chains, zones, laps) if they help. Delete `legacy.js`, `tools/lift.mjs` and `tools/lift-rules.mjs` last.
+
+- [ ] Run `npm test` before and after each move. It takes about 6 s and tells you at once which move broke something.
+- [ ] Turn each group of wrapper layers into one plain function, outermost layer last. List a function's layers with `grep -nE '(function step\(|[;{]step=function)' app/src/physics/legacy.js | cut -c1-140`. `step`, `startSession`, `effParams` and `v26Starter` have the most.
+- [ ] Put shared state (`G`, `P`, `save`, `mode`) in one object passed to each function. Two sims at once must still work (`start.test.js`).
+- [ ] Leave out what only draws: smoke particles in `c.parts` may go **only** with new recordings, because they use random numbers that also shake the car on rough ground. Otherwise keep them.
+- [ ] Race bots, drag and tandem code moves to `app/src/modes/` as it is; slice 6 wires it up.
+- [ ] Expected: 14 passes, and `sim.js` keeps the same interface. Commit.
+
+### Task 2: Loop, input and save
+
+**Files:** Create `app/src/main.js`, `app/src/core/loop.js`, `app/src/core/save.js`, `app/src/input/keyboard.js`, `app/test/loop.test.js`, `app/test/save.test.js`.
+
+- [ ] Loop: fixed steps of 1/120 s, which is what the live game does on a 60 Hz screen. Draw between the last two steps. Drop time beyond 0.05 s in a frame, so a tab left in the background does not make the car jump.
+- [ ] Test: 10 s at 30, 60, 90 and 144 frames per second gives identical car states for the same inputs. A 60 s gap moves the car by no more than 0.05 s of driving.
+- [ ] Save: read `ford_racing_drift_v2`, write only `ford_racing_drift_next`. Test with a fake storage: the old value is byte-for-byte unchanged after start, drive and save. Handle missing, broken and blocked storage.
+- [ ] Keyboard: the keys in the live game's `readInput` (arrows or WASD, Space, Shift, Q), plus Esc pause, R restart, F reset (`sim.reset()`), C camera. Let go of all keys when the window loses focus.
+- [ ] Commit.
+
+### Task 3: Car model file
+
+**Files:** Create `tools/export-mustang.mjs`, `app/data/cars/mustang.bin` and `mustang.mesh.json`, `app/src/render/car.js`, `app/src/render/materials.js`.
+
+- [ ] Export `GLB_META` and `GLB_B64` (lines 358 and after in `index.html`) as they are. `unpackPart` there shows the layout: 16-bit positions times `sc` plus `c`, 8-bit normals and colours, one material number per vertex. Never print those lines.
+- [ ] Build three.js geometry with an index and the packed number types; do not expand to one vertex per corner as the live game does.
+- [ ] Material numbers become a few standard three.js materials (paint, glass, metal, rubber, lights). The live shader `FS` shows what each number means.
+- [ ] Wheels `wheel0` to `wheel3` turn with `state.spin`, `spinR` and `vsteer`; `cal0` to `cal3` steer but do not spin. Body roll, pitch and heave come from the state. Axes are in CLAUDE.md under "Units and conventions".
+- [ ] Commit.
+
+### Task 4: Renderer, pad and chase camera
+
+**Files:** Create `app/src/render/renderer.js`, `app/src/render/camera.js`, `app/src/world/track.js`.
+
+- [ ] Flat pad with asphalt, its painted lines (`padPaint`) and cones, sky colour, one sun with a shadow that follows the car.
+- [ ] Camera: copy the maths of the CHASE and CLOSE CHASE cameras from `renderPlay` (line 1988). Keep it as a plain function with no three.js in it, and test it with numbers.
+- [ ] Load physics data per track, not all at once: `touge.json` is 840 KB and only touge roads need it.
+- [ ] Show speed, gear, slide angle and `toast` messages as plain text. The real HUD is slice 5.
+- [ ] Expected in the built page, checked with Playwright: no console errors, the Mustang does a handbrake turn from scripted keys, under 160 draws and 245,000 triangles, and the download is under 3 MB. One screenshot. Commit.
+
+### Task 5: Hand over
+
+- [ ] Write slice 3's tasks here, delete slice 1's, overwrite `handoff.md`, update `CLAUDE.md`.
+- [ ] Open a pull request with the test output, the `/next/` numbers and the screenshot. Merging it makes `/next/` drivable for anyone with the address, so say that in the pull request.

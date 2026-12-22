@@ -1,0 +1,142 @@
+// Records what the live game (index.html) does, so the copied driving model can be checked against it.
+//   node tools/golden.mjs            write app/test/golden, app/data/colliders, app/data/cars
+//   node tools/golden.mjs --check    record again and compare with the files, writing nothing
+//   node tools/golden.mjs depot ...  only recordings and tracks whose name contains one of the words
+import { chromium } from 'playwright';
+import fs from 'node:fs';
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { installRecorder } from './golden-page.mjs';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const OUT = { golden: 'app/test/golden', colliders: 'app/data/colliders', cars: 'app/data/cars' };
+const args = process.argv.slice(2);
+const check = args.includes('--check');
+const words = args.filter(a => !a.startsWith('--'));
+const wanted = name => !words.length || words.some(w => name.includes(w));
+
+const CAR_FILES = {
+  f150_raptor_r: 'Ford_F-150_Raptor_R', chevrolet_corvette_c8: 'Chevrolet_Corvette_C8_Stingray',
+  toyota_ae86_trueno: 'Toyota_AE86_Sprinter_Trueno', redbull_rb22_2026: 'Red_Bull_RB22_2026_F1',
+};
+const SCENARIOS = [
+  { name: 'mustang-depot-drift', car: 'mustang', track: 'depot', mode: 'drift' },
+  { name: 'mustang-fair-ta', car: 'mustang', track: 'fair', mode: 'ta' },
+  { name: 'mustang-haruna-ta', car: 'mustang', track: 'haruna', mode: 'ta' },
+  { name: 'mustang-offroad-ta', car: 'mustang', track: 'offroad', mode: 'ta', save: { rally: { mustang: true } } },
+  { name: 'raptor-offroad-ta', car: 'f150_raptor_r', track: 'offroad', mode: 'ta' },
+  { name: 'corvette-suzuka-ta', car: 'chevrolet_corvette_c8', track: 'suzuka', mode: 'ta', save: { up: { turbo: 2 } } },
+  { name: 'ae86-depot-drift', car: 'toyota_ae86_trueno', track: 'depot', mode: 'drift' },
+  { name: 'rb22-suzuka-ta', car: 'redbull_rb22_2026', track: 'suzuka', mode: 'ta' },
+  // the first recording's inputs again, at the step sizes of a 60 Hz and a 120 Hz screen
+  { name: 'mustang-depot-drift-120', like: 'mustang-depot-drift', split: 2 },
+  { name: 'mustang-depot-drift-240', like: 'mustang-depot-drift', split: 4 },
+];
+
+// The game file with one seam added: the recorder supplies the raw driver input.
+function patchedGame() {
+  const src = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const seam = 'function readInput(){';
+  if (src.split(seam).length !== 2) throw new Error('readInput() not found exactly once in index.html');
+  return src.replace(seam, seam + 'if(window.__input)return Object.assign({},window.__input);');
+}
+
+const html = patchedGame();
+const server = http.createServer((req, res) => {
+  if (req.url !== '/') { res.statusCode = 404; res.end(); return; }
+  res.setHeader('content-type', 'text/html');
+  res.end(html);
+});
+await new Promise(r => server.listen(0, '127.0.0.1', r));
+const origin = `http://127.0.0.1:${server.address().port}`;
+const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+
+// A fresh copy of the game with a frozen screen, no network and no online cars.
+async function openGame() {
+  const page = await browser.newPage();
+  page.errors = [];
+  page.on('pageerror', e => page.errors.push(e.message));
+  await page.route('**/*', r => (r.request().url() === origin + '/' ? r.continue() : r.abort()));
+  await page.addInitScript(() => { window.requestAnimationFrame = () => 0; });
+  await page.goto(origin);
+  await page.waitForFunction(() => { try { return save.gmTuneV === 47 && document.readyState === 'complete'; } catch { return false; } });
+  await page.waitForTimeout(600); // start-up code on short timers
+  await page.evaluate(installRecorder);
+  return page;
+}
+
+// Everything in a car file except the 3D model.
+function carWithoutModel(id) {
+  const p = JSON.parse(fs.readFileSync(path.join(ROOT, 'cars', CAR_FILES[id] + '.drcar.json'), 'utf8'));
+  if (p.uid !== id) throw new Error(`${CAR_FILES[id]} has id ${p.uid}, expected ${id}`);
+  return { ...p, bin: '' };
+}
+
+const files = {};
+const put = (dir, name, data) => { files[`${OUT[dir]}/${name}.json`] = data; };
+// One array entry per line keeps later diffs readable without making the files much bigger.
+const lines = a => '[\n' + a.map(x => JSON.stringify(x)).join(',\n') + '\n]';
+const recordingText = r => '{\n' + Object.entries(r)
+  .map(([k, v]) => `"${k}":${['samples', 'events'].includes(k) ? lines(v) : JSON.stringify(v)}`).join(',\n') + '\n}\n';
+
+const recorded = {};
+async function record(s) {
+  const base = s.like ? await recorded[s.like] : null;
+  const page = await openGame();
+  const def = base
+    ? { ...base, like: s.like, split: s.split }
+    : { ...s, pkg: s.car === 'mustang' ? null : carWithoutModel(s.car), split: 1 };
+  const { run, car, stats } = await page.evaluate(d => window.__record(d), def);
+  if (page.errors.length) throw new Error(`${s.name}: ${page.errors[0]}`);
+  await page.close();
+  put('golden', s.name, recordingText(run));
+  if (car) put('cars', car.uid, JSON.stringify(car) + '\n');
+  console.log(`${s.name}: ${run.samples.length} samples, ${stats}`);
+  return run;
+}
+
+async function colliders(tracks) {
+  const page = await openGame();
+  for (const t of tracks) {
+    const c = await page.evaluate(k => window.__colliders(k), t);
+    put('colliders', t, JSON.stringify(c) + '\n');
+    console.log(`${t}: ${c.b.length} boxes, ${c.c.length} circles, ${c.props.length} movable, ${(c.walls || []).length} walls`);
+  }
+  if (page.errors.length) throw new Error(`colliders: ${page.errors[0]}`);
+  await page.close();
+}
+
+try {
+  const first = await openGame();
+  const tracks = (await first.evaluate(() => Object.keys(TRACK_DEFS))).filter(wanted);
+  await first.close();
+  const jobs = SCENARIOS.filter(s => wanted(s.name));
+  const names = new Set(jobs.map(s => s.name));
+  for (const s of jobs) if (s.like && !names.has(s.like)) throw new Error(`${s.name} needs ${s.like}`);
+  // Heavy pages: run a few at a time.
+  const workers = Math.max(1, Math.min(4, os.cpus().length));
+  const queue = jobs.map(s => () => (recorded[s.name] = record(s)));
+  for (let i = 0; i < workers; i++) {
+    const part = tracks.filter((_, k) => k % workers === i);
+    if (part.length) queue.push(() => colliders(part));
+  }
+  await Promise.all(Array.from({ length: workers }, async () => { while (queue.length) await queue.shift()(); }));
+} finally {
+  await browser.close();
+  server.close();
+}
+
+let bad = 0;
+for (const [f, text] of Object.entries(files)) {
+  const full = path.join(ROOT, f);
+  if (check) {
+    if (!fs.existsSync(full) || fs.readFileSync(full, 'utf8') !== text) { bad++; console.log(`DIFFERENT ${f}`); }
+  } else {
+    fs.mkdirSync(path.dirname(full), { recursive: true });
+    fs.writeFileSync(full, text);
+  }
+}
+console.log(check ? `${Object.keys(files).length - bad} of ${Object.keys(files).length} files identical` : `${Object.keys(files).length} files written`);
+if (bad) process.exitCode = 1;
