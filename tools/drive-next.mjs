@@ -1,9 +1,10 @@
 // Drives the built page in next/ with real key presses and checks it against the budgets in docs/rewrite-plan.md.
-//   npm run build && node tools/drive-next.mjs [--shots=folder] [menu, phone, modes, sound, builder, track or car id ...]
+//   npm run build && node tools/drive-next.mjs [--shots=folder] [menu, phone, modes, sound, builder, workshop, track or car id ...]
 // "phone" as a name: only the phone and gamepad checks (--all lists every overlap).
 // "menu": only the menu at five screen sizes, by mouse, keys and gamepad.
 // "sound": only the engine, the music and the radio.
 // "builder": only the Track Builder.
+// "workshop": only the Car Workshop.
 // "modes": only races, tandem and the Drag Strip.
 // Without names: a real drive on the skid pad, a player's own cars, a phone, a gamepad, then every car and all 23 tracks, a few at a time.
 import fs from 'node:fs';
@@ -15,6 +16,7 @@ import { V39_TRACKS } from '../app/src/modes/tandem.js';
 import { builderChecks } from './drive-builder.mjs';
 import { inMenu, menuChecks } from './drive-menu.mjs';
 import { soundChecks } from './drive-sound.mjs';
+import { workshopChecks } from './drive-workshop.mjs';
 import { CARS, TRACKS } from '../app/src/core/choose.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url)), args = process.argv.slice(2), shots = args.find(a => a.startsWith('--shots='))?.slice(8), named = args.filter(a => !a.startsWith('--'));
@@ -285,13 +287,14 @@ async function drive(track, car, mode, gm) {
 }
 
 try {
-  if (!named.length) { await skidPad(); await Promise.all([garage(), phone(), gamepad(), races()]); await menuChecks({ newPage, origin, check, shots }); await builderChecks({ newPage, origin, check, shots }); await soundChecks({ newPage, origin, check, shots }); }
+  if (!named.length) { await skidPad(); await Promise.all([garage(), phone(), gamepad(), races()]); await menuChecks({ newPage, origin, check, shots }); await builderChecks({ newPage, origin, check, shots }); await soundChecks({ newPage, origin, check, shots }); await workshopChecks({ newPage, origin, check, shots }); }
   if (named.includes('menu')) await menuChecks({ newPage, origin, check, shots });
   if (named.includes('builder')) await builderChecks({ newPage, origin, check, shots });
   if (named.includes('sound')) await soundChecks({ newPage, origin, check, shots });
+  if (named.includes('workshop')) await workshopChecks({ newPage, origin, check, shots });
   if (named.includes('modes')) await races();
   if (named.includes('phone')) await Promise.all([phone(), gamepad()]);
-  const names = named.length ? named.filter(n => !['phone', 'modes', 'menu', 'sound', 'builder'].includes(n)) : [...Object.keys(CARS), ...Object.keys(TRACKS)], queue = names.map(n => (Object.hasOwn(CARS, n) ? ['skid', n] : [n]));
+  const names = named.length ? named.filter(n => !['phone', 'modes', 'menu', 'sound', 'builder', 'workshop'].includes(n)) : [...Object.keys(CARS), ...Object.keys(TRACKS)], queue = names.map(n => (Object.hasOwn(CARS, n) ? ['skid', n] : [n]));
   const field = { bots: 7, botCars: 'mixed', grid: 'back' };
   if (!named.length || named.includes('modes')) { // seven other cars, a drag race, tandem; the last three are the closest to the limits
     for (const t of ['suzuka', 'nurb', 'offroad', ...MOUNTAINS]) queue.push([t, undefined, 'race', field]);

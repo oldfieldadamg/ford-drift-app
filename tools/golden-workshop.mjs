@@ -1,5 +1,5 @@
 // Runs inside the live game's page (see golden.mjs): opens models with v4.8's own Car Workshop and writes down what it makes of them.
-/* global parseGLTFFile, parseOBJ, parseSTL, assignRoles, guessSetup, processModel, validatePkg, srcFromPkg */
+/* global parseGLTFFile, parseOBJ, parseSTL, assignRoles, guessSetup, processModel, validatePkg, srcFromPkg, v31TrackId */
 export function installWorkshopRecorder() {
   const r4 = v => Math.round(v * 1e4) / 1e4;
   function tell(src, set) {
@@ -24,6 +24,7 @@ export function installWorkshopRecorder() {
       const p = validatePkg(file), src = srcFromPkg(p), set = { fwd: '+x', up: '+y', lengthM: p.dims.len / 10, detail: 0, wheels: true };
       out[name] = { built: ['auto', 'shape', 'names'].map(wheels => tell(src, { ...set, wheelMode: wheels })) };
     }
+    out.trackId = v31TrackId('some.pack', 'k1'); // a pack's track keeps its id
     return JSON.parse(JSON.stringify(out));
   };
 }

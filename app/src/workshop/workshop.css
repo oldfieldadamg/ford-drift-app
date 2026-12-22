@@ -1,0 +1,17 @@
+/* The Car Workshop's page in the menu. Shapes of buttons and fields come from ui/menu.css, the rows of cars from builder/builder.css. */
+.page :is(input[type=text], input[type=number]) { box-sizing: border-box; width: 100%; min-width: 0; min-height: 44px; padding: 4px 10px; border: 1px solid #41598c; border-radius: 8px; background: #14213f; color: #fff; font: inherit; font-size: 16px; }
+.workshop .main { padding: 10px 18px; }
+.workshop .said { position: sticky; top: -2px; z-index: 1; margin: 0; padding: 8px 0; background: #0a1429; color: #dbe7ff; } /* stays in view: it says what became of the last press */
+.workshop .said.warn { color: #ffb070; }
+.workshop textarea { margin: 8px 0; resize: vertical; }
+.workshop summary { min-height: 44px; box-sizing: border-box; padding: 11px 0; font-weight: 800; cursor: pointer; }
+.workshop details + .buttons { margin-top: 8px; }
+.mats { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 4px 22px; }
+.mat, .loop { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 52px; }
+.mat i { flex: none; width: 22px; height: 22px; border: 1px solid rgba(255,255,255,.35); border-radius: 6px; }
+.mat span, .loop span { flex: 1 1 90px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mat b { display: block; overflow: hidden; text-overflow: ellipsis; }
+.mat small { color: #a9bad8; }
+.page .mat select { flex: 0 1 150px; width: auto; }
+.page .loop :is(select, input) { flex: 0 1 112px; width: auto; }
+.dropping::after { content: 'Drop a 3D model, a car file or a car pack'; position: fixed; inset: 12px; z-index: 30; display: grid; place-items: center; border: 3px dashed #8fbcff; border-radius: 18px; background: rgba(6,12,28,.8); color: #fff; font-size: 22px; font-weight: 800; pointer-events: none; }

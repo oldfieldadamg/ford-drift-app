@@ -6,7 +6,7 @@ import { stageTime } from './core/format.js';
 import { TEST } from './physics/own-tracks.js';
 
 /**
- * root: #builder in index.html. m, from main.js: { sim, choice, lent, storage, panel, menu, open(want), start(), tapped(), pick(change), toMenu(), toPad(), changed(), failed(error) }.
+ * root: #builder in index.html. m, from main.js: { sim, choice, lent, storage, panel, menu, open(want), start(), tapped(), pick(change), toMenu(), toPad(), changed(), failed(error), openCar(code) }.
  */
 export function createBuilding(root, m) {
   let kept; // what m.lent held before the test drive, while there is one
@@ -39,6 +39,7 @@ export function createBuilding(root, m) {
       m.pick({ track: id, mode: modes.includes(m.choice.mode) ? m.choice.mode : modes[0] });
       m.start();
     },
+    car: m.openCar,
     closed() { m.menu.redraw(); m.menu.focusStart(); },
   }, m.storage);
 
@@ -65,13 +66,13 @@ export function createBuilding(root, m) {
       m.sim.choose(m.choice);
       builder.show({ note: 'Back from the test drive. Change what you like, then SAVE.' });
     },
-    /** A track in the page address, from COPY SHARE LINK. Says whether there was one. */
+    /** A track or a car in the page address, from COPY SHARE LINK. Says whether there was one. */
     shared() {
       const code = /[#&]frd=/i.test(location.hash) && findCode(location.hash);
       if (!code) return false;
       history.replaceState(null, '', location.pathname + location.search);
       if (!m.menu.open) m.toMenu();
-      builder.show({ code });
+      if (/^FRD1:C:/i.test(code)) m.openCar(code); else builder.show({ code });
       return true;
     },
   };

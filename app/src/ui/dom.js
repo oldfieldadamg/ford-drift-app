@@ -44,6 +44,13 @@ export function check({ label, help, key, value, onchange }) {
 
 export const button = (text, props = {}, kind = '') => el(`button${kind && `.${kind}`}`, props, text);
 
+/** A button that opens the device's file picker. take(files) */
+export function fileButton(text, { key, accept, multiple = false, take }, kind) {
+  const input = el('input', { type: 'file', accept, multiple, hidden: true });
+  input.onchange = () => { const files = [...input.files]; input.value = ''; if (files.length) take(files); };
+  return [button(text, { key, onclick: () => input.click() }, kind), input];
+}
+
 /** Round colour buttons. list: [[name, '#rrggbb', extra css]]. */
 export function swatches({ list, value, key, onpick }) {
   return el('div.swatches', {}, list.map(([name, hex, css]) => el('button.swatch', { key: `${key}-${name}`, title: name, 'aria-label': name, 'aria-pressed': hex === value, style: `background:${hex};${css || ''}`, onclick: () => onpick(hex, name) })));

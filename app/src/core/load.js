@@ -1,6 +1,7 @@
 // Fetches data files. Each track and car is its own download.
 import { CARS, filesFor } from './choose.js';
 import { loadSavedCar } from './saved-cars.js';
+import { simpleModel } from './simple-model.js';
 
 const colliderFiles = import.meta.glob('../../data/colliders/*.json', { import: 'default' });
 const carFiles = import.meta.glob('../../data/cars/*.json', { import: 'default' });
@@ -39,7 +40,7 @@ const small = new Map();
 export function loadSmall(id, model) {
   if (!model && small.has(id)) return small.get(id);
   const file = `../../data/models-small/${id}`;
-  const job = model ? Promise.all([import('./simple-model.js'), import('three/addons/libs/meshopt_simplifier.module.js')]).then(([{ simpleModel }, { MeshoptSimplifier: s }]) => s.ready.then(() => simpleModel(model, s)))
+  const job = model ? import('three/addons/libs/meshopt_simplifier.module.js').then(({ MeshoptSimplifier: s }) => s.ready.then(() => simpleModel(model, s)))
     : Promise.all([smallFiles[`${file}.json`](), smallBins[`${file}.bin`]().then(bytes)]).then(([meta, buffer]) => ({ meta, buffer }));
   if (!model) { small.set(id, job); job.catch(() => small.delete(id)); }
   return job;

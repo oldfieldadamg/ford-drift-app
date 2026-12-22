@@ -91,6 +91,8 @@ export function createRivals(scene, own = {}) {
     /** For the minimap: [{ x, y, colour }]. */
     get dots() { return listOf(sim.state).map((o, i) => ({ x: poses[i].now.x, y: poses[i].now.y, colour: o.col })); },
     get ghost() { return ghostShown; },
+    /** One of the player's cars has changed: load everything again for the next run. */
+    forget() { dropSingle(); field = ''; ghostCar = undefined; others.setGhost(); },
     /** Off while the player is in the menu. */
     set visible(on) { others.group.visible = on; if (single) single.car.group.visible = on; },
     setEnv(map) { env = map; others.setEnv(map); single?.kinds.setEnv(map); },

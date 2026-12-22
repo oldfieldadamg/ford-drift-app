@@ -21,6 +21,8 @@ import { createSharpness, mostSharp } from './render/sharpness.js';
 import { createShowroom } from './render/showroom.js';
 import { createRivals } from './rivals.js';
 import { createBuilding } from './building.js';
+import { createCrafting } from './crafting.js';
+import { createCars } from './players-cars.js';
 import { createSounds } from './sounds.js';
 import { createStage } from './stage.js';
 import { ask } from './ui/ask.js';
@@ -43,13 +45,13 @@ const nextFrame = () => new Promise(done => requestAnimationFrame(() => setTimeo
 
 async function start() {
   panel.show({ title: 'Loading' });
-  const file = openSave(browserStorage()), { cars: own, broken } = await listSavedCars(Object.keys(CARS));
+  const file = openSave(browserStorage()), saved = await listSavedCars(Object.keys(CARS)), own = saved.cars;
   const choice = choose(location.search, file.data, own), direct = namesRun(location.search); // direct: straight into the run that the page address names
   const [signs, files, shipped, firstCar] = await Promise.all([loadSigns(), direct ? loadFor(choice, file.data).catch(e => { console.info(e); choice.track = 'skid'; choice.mode = 'drift'; return loadTrack('skid'); }) : loadTrack(PARKED), loadSettings(), loadCar(choice.car, Object.hasOwn(own, choice.car)).catch(e => { if (choice.car === 'mustang') throw e; console.info(e); })]);
-  const cars = { ...shipped, ...own }, stage = createStage(document.querySelector('canvas'), signs), { renderer, marks } = stage, rivals = createRivals(renderer.scene, own);
+  const stage = createStage(document.querySelector('canvas'), signs), cars = createCars(stage, shipped, saved), { renderer, marks } = stage, rivals = createRivals(renderer.scene, own);
   const tilt = createTilt(window, isIOS(window)), touch = createTouch(at('touch'), tilt, does), showFps = new URLSearchParams(location.search).has('fps');
   const lent = { car: file.data?.car, track: file.data?.track, wx: file.data?.wx, rally: file.data?.rally, gm: { mode: file.data?.gm?.mode, tandem: file.data?.gm?.tandem } }; // the page address may change these, but not in the save
-  let sim, run, shown, camera, sharp, drawn = '', free = direct, picking = 0; // run: the choice that is being driven. shown: { id, model } of the car on the screen
+  let sim, run, camera, sharp, drawn = '', free = direct, picking = 0; // run: the choice that is being driven.
   let before, after, unsaved = false, paused = true, ended, noTilt = false, tiltCheck, gone = false;
   const ghosts = openGhosts(browserStorage(), () => !sim?.save.ownGhosts);
   const sounds = createSounds({ sim: () => sim, place: () => (menu.open ? 'menu' : sim.mode === 'over' ? 'over' : paused ? 'pause' : 'play'), shipped: songFiles, hud, changed: () => { unsaved = true; }, redraw: () => { if (menu.open) menu.redraw(); } });
@@ -62,22 +64,16 @@ async function start() {
   };
   const opts = () => (noTilt ? { ...sim.save.opts, steerMode: 'stick' } : sim.save.opts);
   const thumbs = () => wantsTouch(sim.save.opts, window), tilting = () => touch.on && opts().steerMode === 'tilt';
-  const newSim = (save, data) => createSim({ save, ...data, cars, ghost: ghosts.load, onEvent: (type, d) => events[type]?.(d) });
+  const newSim = (save, data) => createSim({ save, ...data, cars: cars.all, ghost: ghosts.load, onEvent: (type, d) => events[type]?.(d) });
   const trackLook = o => `${o.zones !== false} ${o.props !== false}`; // settings that change what is built
   const light = env => rivals.setEnv(env);
 
-  async function showCar(id, loaded) {
-    if (shown?.id === id) return;
-    const { model } = loaded || await loadCar(id, Object.hasOwn(own, id));
-    stage.setCar(model);
-    shown = { id, model };
-  }
   /** Loads a car and a track and starts a run. If anything fails, everything is still as it was. */
   async function open(want, files) {
     paused = true;
     panel.show({ title: 'Loading' });
     await nextFrame(); // "Loading" shows before the busy parts
-    const [data, model] = await Promise.all([files || loadFor(want, sim.save), shown?.id === want.car ? shown : loadCar(want.car, Object.hasOwn(own, want.car)).then(c => ({ id: want.car, model: c.model }))]);
+    const [data, model] = await Promise.all([files || loadFor(want, sim.save), cars.shown?.id === want.car ? cars.shown : cars.load(want.car).then(c => ({ id: want.car, model: c.model }))]);
     await nextFrame();
     if (want.draft) building.borrow();
     const save = { ...sim.save, wx: { ...want.weather }, gm: { ...sim.save.gm, tandem: want.mode === 'tandem' } };
@@ -85,7 +81,7 @@ async function start() {
     const next = newSim(save, { ...data, drafts: want.draft && { [want.track]: want.draft } });
     next.start({ car: want.car, track: want.track, mode: want.mode === 'tandem' ? 'drift' : want.mode });
     await rivals.prepare(next, model);
-    await showCar(want.car, model);
+    await cars.show(want.car, model);
     [sim, run] = [next, { ...want, weather: { ...want.weather } }];
     if (!want.draft) Object.assign(choice, want);
     drawn = trackLook(save.opts);
@@ -96,8 +92,8 @@ async function start() {
     sim.cam.pull = 1;
     stage.dress(sim);
     marks.clear();
-    rivals.begin(sim, shown);
-    rivals.prepare(sim, shown).catch(e => console.error(e)); // after RETRY: other bots than last time
+    rivals.begin(sim, cars.shown);
+    rivals.prepare(sim, cars.shown).catch(e => console.error(e)); // after RETRY: other bots than last time
     before = readPose(sim.state);
     after = readPose(sim.state);
     tilt.centre();
@@ -167,7 +163,7 @@ async function start() {
   }
 
   const game = {
-    get sim() { return sim; }, choice, build: () => building.builder.show(), edit: id => building.builder.show({ id }), sounds, own: Object.keys(own), broken, show: page => menu.show(page),
+    get sim() { return sim; }, choice, build: () => building.builder.show(), edit: id => building.builder.show({ id }), sounds, get own() { return Object.keys(own); }, broken: cars.broken, get workshop() { return crafting; }, show: page => menu.show(page),
     get canResume() { return !!run && !sim.state.over && ['car', 'track', 'mode'].every(k => run[k] === choice[k]) && ['sky', 'tod'].every(k => run.weather[k] === choice.weather[k]) && sim.garage.allowed(run.track) === 'yes'; },
     pick(change) {
       Object.assign(choice, change);
@@ -181,9 +177,9 @@ async function start() {
       const mine = ++picking;
       menu.busy = true;
       try {
-        const loaded = shown.id === id ? shown : await loadCar(id, Object.hasOwn(own, id));
+        const loaded = cars.shown.id === id ? cars.shown : await cars.load(id);
         if (mine !== picking) return;
-        await showCar(id, loaded);
+        await cars.show(id, loaded);
         choice.car = id;
         sim.choose({ car: id });
         delete lent.car;
@@ -221,10 +217,11 @@ async function start() {
     resetAll() { gone = true; browserStorage()?.setItem(SAVE_KEY, JSON.stringify({ seenVer: VERSION, custom: sim.save.custom })); history.replaceState(null, '', location.pathname + location.hash); location.reload(); },
   };
   const menu = createMenu(at('menu'), game);
-  const building = createBuilding(at('builder'), {
-    get sim() { return sim; }, choice, lent, storage: browserStorage(), panel, menu, open, tapped, start: () => game.start(), pick: game.pick, toMenu, failed, changed: game.changed,
+  const parts = {
+    get sim() { return sim; }, choice, lent, cars, stage, rivals, sounds, openCar: code => crafting.importText(code), openTrack: code => building.builder.show({ code }), storage: browserStorage(), panel, menu, open, tapped, start: () => game.start(), pick: game.pick, toMenu, failed, changed: game.changed,
     async toPad() { const data = await loadTrack(PARKED); sim = newSim(sim.save, data); onPad(); sim.leave(); },
-  });
+  };
+  const building = createBuilding(at('builder'), parts), crafting = createCrafting(parts);
   const live = createLiveTuning(at('live'), { get sim() { return sim; }, dressed: () => stage.dress(sim) }, () => { if (paused && !panel.open && !menu.open) pause(false); });
 
   function failed(e) {
@@ -296,7 +293,7 @@ async function start() {
   sim = newSim({ ...file.data, opts: soundDefaults(firstDefaults(file.data?.opts, isPhone(window))) }, files);
   setSharpness();
   if (!firstCar) choice.car = 'mustang';
-  await showCar(choice.car, firstCar).catch(e => { console.info(e); choice.car = 'mustang'; return showCar('mustang'); }); // a broken car of the player's own
+  await cars.show(choice.car, firstCar).catch(e => { console.info(e); choice.car = 'mustang'; return cars.show('mustang'); }); // a broken car of the player's own
   if (direct) {
     await open(choice, files).catch(e => { // an F1 car off-road: start with the Mustang
       if (choice.car === 'mustang') throw e;
@@ -340,7 +337,7 @@ async function start() {
     stage.draw(sim, pose, view, dt);
   }
   function drawMenu(dt) {
-    const standing = readPose(sim.state), view = showroom.view(standing, sim.garage.car, { width: window.innerWidth, height: window.innerHeight }, dt);
+    const standing = readPose(sim.state), view = showroom.view(standing, crafting.size || sim.garage.car, { width: window.innerWidth, height: window.innerHeight }, dt);
     if (stage.hills) view.eye[1] = Math.max(view.eye[1], stage.hills.height(view.eye[0], view.eye[2]) + 12);
     stage.draw(sim, standing, view, dt, true);
   }
@@ -370,8 +367,8 @@ async function start() {
   if (location.hash === '#test') { // for tools/drive-next.mjs
     const { createTestHooks } = await import('./test-hooks.js');
     window.game = createTestHooks({
-      get sim() { return sim; }, get paused() { return paused; }, get choice() { return choice; }, get camera() { return camera; }, set camera(c) { camera = c; }, get sharp() { return sharp; }, get shown() { return shown; },
-      renderer, touch, hud, rivals, stage, sounds, menu, builder: building.builder, pause, advance, draw, drawMenu, toMenu,
+      get sim() { return sim; }, get paused() { return paused; }, get choice() { return choice; }, get camera() { return camera; }, set camera(c) { camera = c; }, get sharp() { return sharp; }, get shown() { return cars.shown; },
+      renderer, touch, hud, rivals, stage, sounds, menu, builder: building.builder, workshop: crafting, pause, advance, draw, drawMenu, toMenu,
       open(want) { free = true; return open(want); },
       stand() { before = readPose(sim.state); after = readPose(sim.state); return after; },
     });
