@@ -1,6 +1,12 @@
-// What to drive, from the page address: ?track=haruna&mode=ta&sky=rain&tod=night. The menu replaces this in slice 7.
+// What to drive, from the page address: ?car=ford_gt_2017&track=haruna&mode=ta&sky=rain&tod=night. The menu replaces this in slice 7.
 import { V26_SKY, V26_TOD } from '../physics/weather.js';
 
+/** { [car id]: name } of the cars that come with the game. The ids are the live game's, so tunes and colours in the save fit. */
+export const CARS = {
+  mustang: 'Mustang Dark Horse SC', ford_mustang_gtd_2025: 'Mustang GTD', ford_mustang_mach1_2021: 'Mustang Mach 1', ford_gt_2017: 'Ford GT',
+  f150_raptor_r: 'F-150 Raptor R', ford_bronco_4dr_2022: 'Bronco 4-Door', chevrolet_corvette_c8: 'Corvette C8 Stingray', porsche_911_gt3rs_992_2023: 'Porsche 911 GT3 RS',
+  toyota_ae86_trueno: 'Toyota AE86 Trueno', redbull_rb22_2026: 'Red Bull RB22 (F1)', cartoon_sports_car_orig: 'Cartoon Sports Car',
+};
 const BUILT_IN = {
   skid: 'Skid Pad Practice', motorlandsp: 'MotorLand SP', fair: 'Fairlane Sweepers', depot: 'Dearborn Depot', ridge: 'Ridge Run',
   ddc: 'DDC Handling Track', drag: 'Drag Strip', offroad: 'Badlands Off-Road Park',
@@ -17,11 +23,13 @@ export const TRACKS = { ...BUILT_IN, ...REAL, ...TOUGE };
 /** Which data files a track needs: { real: bool, touge: mountain or undefined }. */
 export const filesFor = track => ({ real: track in REAL, touge: MOUNTAIN[track] });
 
-/** search: location.search, save: the player's save (its weather is the default). */
-export function choose(search, save) {
+/** search: location.search, save: the player's save (its car and weather are the default), saved: the player's own cars, { id: name }. */
+export function choose(search, save, saved = {}) {
   const q = new URLSearchParams(search), pick = (name, list, or) => (list.includes(q.get(name)) ? q.get(name) : or);
   const track = pick('track', Object.keys(TRACKS), 'skid'), old = save?.wx || {};
+  const cars = [...Object.keys(CARS), ...Object.keys(saved)];
   return {
+    car: pick('car', cars, cars.includes(save?.car) ? save.car : 'mustang'),
     track,
     mode: track === 'drag' ? 'drag' : pick('mode', ['drift', 'ta'], track === 'offroad' ? 'ta' : 'drift'),
     weather: { sky: pick('sky', Object.keys(V26_SKY), Object.hasOwn(V26_SKY, old.sky) ? old.sky : 'clear'), tod: pick('tod', Object.keys(V26_TOD), Object.hasOwn(V26_TOD, old.tod) ? old.tod : 'day') },

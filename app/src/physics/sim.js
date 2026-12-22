@@ -1,11 +1,13 @@
 // The driving model without a screen, sound or browser. Everything it has to say goes to onEvent.
-import { carFromPkg, refreshParams, v47Base } from './cars.js';
+import { CAR } from './car-data.js';
+import { carFromPkg, colorOf, curCar, lookOf, refreshParams, tuneOf, v47Base } from './cars.js';
 import { v4pShift } from './gearbox.js';
 import { startSession, v35Reset } from './session.js';
 import { v27GM } from './settings.js';
 import { createState } from './state.js';
 import { step } from './step.js';
 import { v45Lock } from './tyres.js';
+import { clamp } from './util.js';
 
 const clone = v => (v == null ? v : JSON.parse(JSON.stringify(v)));
 const NO_INPUT = { steer: 0, throttle: 0, brake: 0, hand: false, boost: false, clutch: false };
@@ -44,7 +46,7 @@ export function createSim({ save, colliders = {}, tracks = {}, cars = {}, random
       v27GM(sim).mode = mode;
       refreshParams(sim);
       startSession(sim);
-      if (sim.G === before || sim.G.track !== sim.save.track) throw new Error(`${car} is not allowed on ${track}`);
+      if (sim.G === before || sim.G.track !== sim.save.track) throw Object.assign(new Error(`${car} is not allowed on ${track}`), { refused: true });
     },
     step(dt, next) {
       input = next || NO_INPUT;
@@ -54,6 +56,10 @@ export function createSim({ save, colliders = {}, tracks = {}, cars = {}, random
     shift: dir => v4pShift(sim, dir), // manual gears: 1 up, -1 down
     reset: () => v35Reset(sim), // back onto the track
     get state() { return sim.G; },
+    get car() { // how the car in use looks: colour, look from the garage, ride height in millimetres
+      const c = curCar(sim), own = tuneOf(sim, c.id)?.ride, ride = Number.isFinite(+own) ? +own : +(c.base?.ride ?? CAR.base.ride);
+      return { id: c.id, builtin: !!c.builtin, look: lookOf(sim), paint: colorOf(sim), ride: clamp(ride || 0, -40, 100) };
+    },
     get params() { return sim.P; },
     get lock() { return v45Lock(sim); }, // front wheel angle at full steering
     get mode() { return sim.mode; }, // menu, play or over

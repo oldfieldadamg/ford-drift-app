@@ -1,7 +1,7 @@
 // Records what the live game (index.html) does, so the copied driving model can be checked against it.
-//   node tools/golden.mjs            write app/test/golden, app/data/colliders, app/data/cars
+//   node tools/golden.mjs            write app/test/golden, app/data/colliders, app/data/cars, app/test/live
 //   node tools/golden.mjs --check    record again and compare with the files, writing nothing
-//   node tools/golden.mjs depot ...  only recordings and tracks whose name contains one of the words
+//   node tools/golden.mjs depot ...  only recordings, tracks and cars whose name contains one of the words
 import { chromium } from 'playwright';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -11,16 +11,15 @@ import { fileURLToPath } from 'node:url';
 import { installRecorder } from './golden-page.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const OUT = { golden: 'app/test/golden', colliders: 'app/data/colliders', cars: 'app/data/cars' };
+const OUT = { golden: 'app/test/golden', colliders: 'app/data/colliders', cars: 'app/data/cars', live: 'app/test/live' };
 const args = process.argv.slice(2);
 const check = args.includes('--check');
 const words = args.filter(a => !a.startsWith('--'));
 const wanted = name => !words.length || words.some(w => name.includes(w));
 
-const CAR_FILES = {
-  f150_raptor_r: 'Ford_F-150_Raptor_R', chevrolet_corvette_c8: 'Chevrolet_Corvette_C8_Stingray',
-  toyota_ae86_trueno: 'Toyota_AE86_Sprinter_Trueno', redbull_rb22_2026: 'Red_Bull_RB22_2026_F1',
-};
+// Everything in a car file except the 3D model.
+const CARS = Object.fromEntries(fs.readdirSync(path.join(ROOT, 'cars')).filter(f => f.endsWith('.drcar.json'))
+  .map(f => ({ ...JSON.parse(fs.readFileSync(path.join(ROOT, 'cars', f), 'utf8')), bin: '' })).map(p => [p.uid, p]));
 const SCENARIOS = [
   { name: 'mustang-depot-drift', car: 'mustang', track: 'depot', mode: 'drift' },
   { name: 'mustang-fair-ta', car: 'mustang', track: 'fair', mode: 'ta' },
@@ -67,13 +66,6 @@ async function openGame() {
   return page;
 }
 
-// Everything in a car file except the 3D model.
-function carWithoutModel(id) {
-  const p = JSON.parse(fs.readFileSync(path.join(ROOT, 'cars', CAR_FILES[id] + '.drcar.json'), 'utf8'));
-  if (p.uid !== id) throw new Error(`${CAR_FILES[id]} has id ${p.uid}, expected ${id}`);
-  return { ...p, bin: '' };
-}
-
 const files = {};
 const put = (dir, name, data) => { files[`${OUT[dir]}/${name}.json`] = data; };
 // One array entry per line keeps later diffs readable without making the files much bigger.
@@ -87,12 +79,11 @@ async function record(s) {
   const page = await openGame();
   const def = base
     ? { ...base, like: s.like, split: s.split }
-    : { ...s, pkg: s.car === 'mustang' ? null : carWithoutModel(s.car), split: 1 };
-  const { run, car, stats } = await page.evaluate(d => window.__record(d), def);
+    : { ...s, pkg: s.car === 'mustang' ? null : CARS[s.car], split: 1 };
+  const { run, stats } = await page.evaluate(d => window.__record(d), def);
   if (page.errors.length) throw new Error(`${s.name}: ${page.errors[0]}`);
   await page.close();
   put('golden', s.name, recordingText(run));
-  if (car) put('cars', car.uid, JSON.stringify(car) + '\n');
   console.log(`${s.name}: ${run.samples.length} samples, ${stats}`);
   return run;
 }
@@ -111,6 +102,8 @@ async function colliders(tracks) {
 try {
   const first = await openGame();
   const tracks = (await first.evaluate(() => Object.keys(TRACK_DEFS))).filter(wanted);
+  for (const id of Object.keys(CARS).filter(wanted)) put('cars', id, JSON.stringify(await first.evaluate(p => window.__car(p), CARS[id])) + '\n');
+  if (wanted('wheels')) put('live', 'wheels', JSON.stringify(await first.evaluate(p => window.__wheels(p), [CARS.f150_raptor_r, CARS.ford_gt_2017]), null, 0).replace(/\},\{"car"/g, '},\n{"car"') + '\n');
   await first.close();
   const jobs = SCENARIOS.filter(s => wanted(s.name));
   const names = new Set(jobs.map(s => s.name));

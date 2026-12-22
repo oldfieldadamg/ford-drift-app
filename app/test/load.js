@@ -12,7 +12,8 @@ function allTracks() { // each mountain is its own file
 }
 
 export const recordings = folder('test/golden/');
-export const data = { colliders: folder('data/colliders/'), cars: folder('data/cars/'), tracks: allTracks() };
+export const live = folder('test/live/');
+export const data = { colliders: folder('data/colliders/'), cars: folder('data/cars/'), tracks: allTracks(), models: folder('data/models/') };
 
 // The same random numbers as the recorder in tools/golden-page.mjs.
 export function seeded(seed) {

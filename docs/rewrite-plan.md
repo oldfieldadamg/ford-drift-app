@@ -59,12 +59,13 @@ app/                      (files marked + do not exist yet)
   index.html
   src/main.js             puts it together
   src/core/      loop.js  save.js  load.js  choose.js (what to drive, from the page address)
+                 car-file.js (reads .drcar.json)  model.js (packed 3D models)  saved-cars.js (cars from v4.8's storage, read only)
   src/input/     keyboard.js  +gamepad.js  +touch.js
   src/physics/   sim.js (the interface)  state.js  session.js  step.js  settings.js  events.js  cars.js  presets.js
                  tyres.js  tyres-sim.js  weather.js  drivetrain.js  gearbox.js  brakes.js  collide.js  props.js  rollover.js
                  score.js  track.js  track-gen.js  pad.js  terrain.js  touge.js  car-data.js  track-data.js  util.js
   src/modes/     race.js  drag.js  tandem.js
-  src/render/    renderer.js  camera.js  pose.js  car.js  car-mesh.js  materials.js  effects.js  rain.js  +cockpit.js
+  src/render/    renderer.js  camera.js  pose.js  car.js  car-mesh.js  wheels.js  materials.js  effects.js  rain.js  +cockpit.js
   src/world/     track.js (a track on screen)  objects.js (what can be knocked over)  surface.js (asphalt, grass, wet)  signs.js  themes.js  weather.js
   src/world/build/  scene.js (the interface)  road.js  stands.js  nature.js  urban.js  pads.js  roadside.js  touge.js  features.js  detail.js
                  mesh.js  capture.js  chunks.js   (scenery as plain numbers, no three.js)
@@ -87,7 +88,7 @@ Sizes are characters of today's code, to show where the work is. They are rounde
 | 1 | Setup and driving model (**done Dec 22**) | 180k | The tests match the live game to 6 decimals, collisions included |
 | 2 | First drive: three.js, one car, flat pad, chase camera, keyboard; driving model split into files (**done Dec 22**) | 45k | You can drive the Mustang at `/next/`, and the slice 1 tests still pass |
 | 3 | Tracks: circuits, elevation, touge, off-road, weather (**done Dec 22**) | 100k | All 23 built-in tracks load within the drawing budgets above |
-| 4 | Cars: online cars, packs, paint, wheels, glass, brake lights | 45k | All 11 cars load and match side-by-side pictures |
+| 4 | Cars: online cars, packs, paint, wheels, glass, brake lights (**done Dec 22**) | 45k | All 11 cars load and match side-by-side pictures |
 | 5 | HUD, gamepad, phone controls, cameras | 75k | Adam has driven it on his phone and is happy. **Then the switch:** with his go-ahead, the new game becomes the main page and v4.8 moves to its own address |
 | 6 | Modes: zones, laps, ghosts, race bots, drag, tandem | 100k | The drift bot passes, and drag times match `tools/perf-regression.js` |
 | 7 | Menus, garage, tuning, settings, What's New | 85k | Every v4.8 setting is there or dropped with Adam's agreement |
@@ -114,8 +115,8 @@ Likely trouble that no copied code will reveal on its own. Each has a test in th
 
 1. **Uneven frame times.** The live game steps by real frame time, so 60 Hz and 120 Hz phones differ. Measured in slice 1: the same inputs end up 14 units (1.4 m) apart after 5 s of driving, and up to 106 m apart over 20 s of slides and hits. The new loop uses one fixed step on every screen (done, `loop.test.js`).
 2. **An existing player opens `/next/`.** Their live save must be byte-for-byte unchanged afterwards (done, `save.test.js`).
-3. **A car with odd or missing data**, such as no `perf` block. Expect class defaults, never a frozen car (slice 4).
-4. **A long touge road on a phone.** Over a million triangles today; roads far away are now simplified: Haruna draws 508,000 at most (done, `drive-next.mjs`). Not yet seen on a real phone.
+3. **A car with odd or missing data**, such as no `perf` block. Expect class defaults, never a frozen car (done, `cars.test.js`).
+4. **A long touge road on a phone.** Over a million triangles today; roads far away are now simplified: Haruna draws 484,000 at most with the Mustang (done, `drive-next.mjs`). Not yet seen on a real phone.
 5. **A tab left in the background.** Expect the car not to jump when you return (done, `loop.test.js`).
 
 ---
@@ -148,41 +149,53 @@ Likely trouble that no copied code will reveal on its own. Each has a test in th
 
 ---
 
-## Slice 4 tasks: cars
+## What slice 4 found
 
-Result: all 11 cars (the Mustang and the 10 in `cars/`) can be driven at `/next/`, chosen with `?car=` and a picker until the garage exists (slice 7).
+- `node tools/export-cars.mjs [id]` writes the 3D models, `node tools/golden.mjs <id>` the settings. A new file in `cars/` needs both, plus a name in `CARS` in `core/choose.js`. Until the switch, the live game still loads `cars/` itself.
+- Models are simplified at export to 80,000 triangles for the body and 6,000 a wheel, moving no surface more than about 1 cm. The heaviest is now the AE86 with 119,000 (it had 489,000); most others are near 104,000. Windows and lamps are left alone, because on them a missing point shows as a hole.
+- Some models have points without a direction, which three.js draws as black patches. `model.js` fills them in.
+- Garage wheels are one draw per material for all four wheels.
+- A car from the player's own v4.8 storage is not simplified, so an imported 250,000-triangle car can break the budget. Slice 9 could simplify on import.
+- `saved-cars.js` never creates the live game's database: an empty one without its table would break v4.8.
+- Changing car also rebuilds the track, so on Haruna it takes seconds. Slice 7's garage should pick the car before the track loads.
+- Not drawn yet: the exhaust flames on boost (`G.flame` in `drawCarModel`), the round blob under the car (real shadows replace it).
 
-Live code to read: `drawCarModel` and `carGLOf` (lines 1216-1265), `wheelLayout`, `wheelMeshes`, `drawCustomWheel` (3750-3815), stripes in the shader (`stripeM`, line 896), `validatePkg` and `carFromPkg` (3234-3252), `v35Online` (6352), `v31*` packs (5589-5776). Check for later layers with the grep in `CLAUDE.md`.
+---
 
-### Task 1: Load any car
+## Slice 5 tasks: HUD, gamepad, phone controls, cameras
 
-- [ ] The `.drcar.json` files are 0.7 to 9.7 MB because the model is base64 text. Extend `tools/export-mustang.mjs` to write every car as `app/data/models/<id>.bin` (gzipped) plus a small JSON, and its settings to `app/data/cars/<id>.json`. Four settings files are there from slice 1; the part layout is the same as the Mustang's.
-- [ ] Each car is its own download, fetched when picked. Pass its settings as `cars` to `createSim`, and use its `uid` as id, as the live game does, so tunes, colours and looks in the save fit.
-- [ ] Only four cars have a `perf` block (Bronco, GTD, Mach 1, 911). Test: a car with none, or with nonsense in it, gets class defaults, starts, and reaches 60 mph.
-- [ ] `choose.js`: `?car=`, default the save's car, unknown falls back to the Mustang. Commit.
+Result: `/next/` can be played on a phone and with a gamepad. Adam tries it, and with his go-ahead it becomes the main page.
 
-### Task 2: Paint, stripes, glass, brake lights
+Live code to read: `readInput` (lines 1694-1709, layers at 6286, 6572, 7518, 7770), `buildTouch` (1711-1766, layers at 6419, 6478, 7755, 7889), pedal bars `vtc*` (7690-7778), HUD html (336-343), `updateHUD` and layers, HUD layouts (7887-7955), tach `v44Tach` (8034-8057), `CAMS` (1777), `v42Drone` (5332-5392), tilt horizon `v36Level` (6517-6531). Check for later layers with the grep in `CLAUDE.md`.
 
-- [ ] Colour from `colorOf`, look from `lookOf` (both in `physics/cars.js`). Stripes are computed in the live shader from car coordinates; put the same formula into the paint material.
-- [ ] See-through windows on imported cars (`clearGlass` option): glass drawn last, blended. The Mustang keeps dark glass.
-- [ ] Brake lights: material 3. `car-mesh.js` already handles the Mustang's lamps; `v4pTailFix` shows what the Cartoon car needs. Commit.
+### Task 1: One input from many sources
 
-### Task 3: Wheels
+- [ ] `input/input.js` merges keyboard, gamepad and touch into the object `sim.step` takes, with the live game's order: keys give full pedal, gamepad steering wins above a dead zone of 0.12, pedals take the larger value.
+- [ ] The rules from the `readInput` layers that are not in `physics/` yet: compare with `step.js` first, so none is applied twice (handbrake on the gas means clutch in; clutch in means no throttle; no input while rolled over). Unit tests in Node. Commit.
+- [ ] `input/gamepad.js`: axis 0, triggers 7 and 6, buttons as in line 1704, plus gear buttons from `v4pPad` (7333). Commit.
 
-- [ ] `wheelLayout`: rim size, sidewall and width move the wheels and raise the car. Port it as a plain function with a test against the live game's numbers.
-- [ ] The seven custom wheel styles and eight finishes, sharing geometry between the four wheels. Commit.
+### Task 2: Phone controls
 
-### Task 4: Car files and packs
+- [ ] `input/touch.js`: tilt, thumb stick or buttons to steer (`opts.steerMode`), the combined 60/40 pedal bar in Drift, two separate bars elsewhere (`vtcTwo`), HAND BRAKE and CLUTCH, PAUSE, CAM, RECENTRE TILT, RECOVER. Port `vtcMap` as a plain function with a test.
+- [ ] iPhone tilt needs `DeviceMotionEvent.requestPermission()` from a tap; full screen and Add to Home Screen as in `v36GoFull` and `v36Tip`.
+- [ ] Test with Playwright's phone emulation, upright and sideways, at 390 x 844 and 844 x 390: nothing overlaps, and two thumbs work at once. Commit.
 
-- [ ] A car made or imported in v4.8 is in IndexedDB `ford_racing_drift` (open at version 1, read only). List them in the picker, checked by a port of `validatePkg`. A broken one shows a message and leaves the current car. Importing and making packs stays in slices 7 and 9. Commit.
+### Task 3: HUD
 
-### Task 5: Keep to the budgets
+- [ ] Score, chain, multiplier and grace bar, time, speed, gear, slip angle, bar tach with redline, boost bar. The four layouts in `opts.hudStyle` (clean is the default). Lap display for Time attack. Commit.
+- [ ] A results screen after `finish`, with RETRY. The full one is slice 6 and 7. Commit.
 
-- [ ] The AE86 has 489,000 triangles, nearly a whole track's budget; the Corvette, Bronco, GTD, Mach 1, 911 and F1 car have about 166,000 and the Mustang 141,000. Simplify the AE86 at export to about 140,000, and trim the others or the far scenery so Haruna stays under 520,000. Re-run the three mountain roads with the heaviest car.
-- [ ] Changing car ten times leaves geometry and texture counts where they were. Commit.
+### Task 4: Cameras
 
-### Task 6: Hand over
+- [ ] HIGH, TOP-DOWN and the drone view, one saved choice per mode (`vtcCamKey`). COCKPIT is slice 11: skip it when cycling, and use CLOSE CHASE if it is the saved choice. Commit.
 
-- [ ] Side-by-side pictures: live game and `/next/`, same place and light, 11 cars on one sheet, with stripes and a custom wheel on two of them. Look for wrong colours, missing parts and black glass.
-- [ ] Extend `drive-next.mjs`: every car drives on the skid pad without console errors.
-- [ ] Write slice 5's tasks here, delete slice 4's, overwrite `handoff.md`, update `CLAUDE.md`, open a pull request.
+### Task 5: Speed on real devices
+
+- [ ] Lower the pixel ratio when frames take too long, and raise it again when they do not. Show the frame rate with `?fps`. Adam's phone is the first real measurement; Haruna is the worst case. Commit.
+- [ ] Exhaust flames on boost. Commit.
+
+### Task 6: Hand over and switch
+
+- [ ] Pictures of the phone layouts. Extend `drive-next.mjs`: a touch drive and a (faked) gamepad drive on the skid pad.
+- [ ] Ask Adam to drive it on his phone. **Do not switch without his go-ahead.** Before the switch, decide whether newer progress in the live save should win (see "What slices 1 and 2 found"), keep v4.8 at its own address, and keep `cars/` where v4.8 looks for it.
+- [ ] Write slice 6's tasks here, delete slice 5's, overwrite `handoff.md`, update `CLAUDE.md`, open a pull request.

@@ -1,20 +1,15 @@
-// Turns the packed car files in app/data/models/ into three.js geometry. The layout is described in tools/export-mustang.mjs.
+// Turns the packed car files in app/data/models/ into three.js geometry. The layout is described in core/model.js.
 import { BufferAttribute, BufferGeometry } from 'three';
-import { GLASS, TAIL } from './materials.js';
-
-const LINEAR = Uint16Array.from({ length: 256 }, (_, i) => Math.round((i / 255) ** 2.2 * 65535)); // colours are stored as screen values
+import { LINEAR } from './materials.js';
 
 /** One part as indexed geometry with the packed number types kept: one group per material. Place it with place(). */
-export function partGeometry(buffer, part, tailBox) {
+export function partGeometry(buffer, part) {
   const { v, t } = part, position = new Int16Array(buffer, part.pos, v * 3);
   const source = new Uint32Array(buffer, part.idx, t * 3), kind = new Uint8Array(buffer, part.mat, v);
   if (source.some(i => i >= v)) throw new Error(`Corrupt mesh: ${part.name}`);
-  const centre = (tri, axis) => (position[source[tri * 3] * 3 + axis] + position[source[tri * 3 + 1] * 3 + axis] + position[source[tri * 3 + 2] * 3 + axis]) / 3 * part.sc + part.c[axis];
-  const within = (n, [low, high]) => n > low && n < high;
   const lists = new Map();
   for (let i = 0; i < t; i++) {
-    let m = kind[source[i * 3]];
-    if (m === GLASS && tailBox && within(centre(i, 0), tailBox.x) && within(centre(i, 1), tailBox.y) && within(Math.abs(centre(i, 2)), tailBox.z)) m = TAIL;
+    const m = kind[source[i * 3]];
     if (!lists.has(m)) lists.set(m, []);
     lists.get(m).push(i);
   }
