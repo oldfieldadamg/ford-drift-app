@@ -22,11 +22,11 @@ import { createShowroom } from './render/showroom.js';
 import { createRivals } from './rivals.js';
 import { createBuilding } from './building.js';
 import { createConnecting } from './connecting.js';
+import { createController } from './controller.js';
 import { createCrafting } from './crafting.js';
 import { createCars } from './players-cars.js';
 import { createSounds } from './sounds.js';
-import { createStage } from './stage.js';
-import { ask } from './ui/ask.js';
+import { createStage } from './stage.js'; import { ask } from './ui/ask.js';
 import { createHud } from './ui/hud.js';
 import { createLiveTuning, createMenu } from './ui/menu.js';
 import { createNavigation } from './ui/navigate.js';
@@ -51,18 +51,19 @@ async function start() {
   const [scenery, files, shipped, firstCar] = await Promise.all([loadScenery(), direct ? loadFor(choice, file.data).catch(e => { console.info(e); choice.track = 'skid'; choice.mode = 'drift'; return loadTrack('skid'); }) : loadTrack(PARKED), loadSettings(), loadCar(choice.car, Object.hasOwn(own, choice.car)).catch(e => { if (choice.car === 'mustang') throw e; console.info(e); })]);
   const stage = createStage(document.querySelector('canvas'), scenery), cars = createCars(stage, shipped, saved), { renderer, marks } = stage, rivals = createRivals(renderer.scene, own);
   const tilt = createTilt(window, isIOS(window)), touch = createTouch(at('touch'), tilt, does), showFps = new URLSearchParams(location.search).has('fps');
-  const lent = { car: file.data?.car, track: file.data?.track, wx: file.data?.wx, rally: file.data?.rally, gm: { mode: file.data?.gm?.mode, tandem: file.data?.gm?.tandem } }; // the page address may change these, but not in the save
+  const lent = { car: file.data?.car, track: file.data?.track, wx: file.data?.wx, gm: { mode: file.data?.gm?.mode, tandem: file.data?.gm?.tandem } }; // the page address may change these, but not in the save
   let sim, run, camera, sharp, drawn = '', free = direct, picking = 0; // run: the choice that is being driven.
   let before, after, unsaved = false, paused = true, ended, noTilt = false, tiltCheck, gone = false;
   const ghosts = openGhosts(browserStorage(), () => !sim?.save.ownGhosts);
   const sounds = createSounds({ sim: () => sim, place: () => (menu.open ? 'menu' : sim.mode === 'over' ? 'over' : paused ? 'pause' : 'play'), shipped: songFiles, hud, changed: () => { unsaved = true; }, redraw: () => { if (menu.open) menu.redraw(); } });
   const events = {
-    toast: hud.toast, note: hud.note, mark: marks.add, sound: sounds.burst, hit: sounds.hit,
+    toast: hud.toast, note: hud.note, mark: marks.add, sound: sounds.burst, hit(d) { sounds.hit(d); controller.hit(pad, d); },
     save() { unsaved = true; },
     ghost: d => ghosts.store(d.key, d.ghost),
     finish: d => { ended = d; }, // shown after this step, in frame()
     error: d => console.error(d.error),
   };
+  const controller = createController({ running: () => !paused && sim?.mode === 'play', pause: () => pause(true), relay: () => controls(), opts: () => sim.save.opts, hud, wake: sounds.wake });
   const opts = () => (noTilt ? { ...sim.save.opts, steerMode: 'stick' } : sim.save.opts);
   const thumbs = () => wantsTouch(sim.save.opts, window), tilting = () => touch.on && opts().steerMode === 'tilt';
   const newSim = (save, data) => createSim({ save, ...data, cars: cars.all, ghost: ghosts.load, onEvent: (type, d) => events[type]?.(d) });
@@ -78,7 +79,6 @@ async function start() {
     await nextFrame();
     if (want.draft) building.borrow();
     const save = { ...sim.save, wx: { ...want.weather }, gm: { ...sim.save.gm, tandem: want.mode === 'tandem' } };
-    if (want.draft || (free && want.track === 'offroad')) save.rally = { ...save.rally, [want.car]: 1 }; // an address and a test drive always work; from the menu the kit has to be bought
     const next = newSim(save, { ...data, drafts: want.draft && { [want.track]: want.draft } });
     next.start({ car: want.car, track: want.track, mode: want.mode === 'tandem' ? 'drift' : want.mode });
     await rivals.prepare(next, model);
@@ -95,8 +95,8 @@ async function start() {
     marks.clear();
     rivals.begin(sim, cars.shown);
     rivals.prepare(sim, cars.shown).catch(e => console.error(e)); // after RETRY: other bots than last time
-    before = readPose(sim.state);
-    after = readPose(sim.state);
+    before = stage.settle(sim, readPose(sim.state));
+    after = stage.settle(sim, readPose(sim.state));
     tilt.centre();
     ended = undefined;
     drive();
@@ -114,18 +114,20 @@ async function start() {
   }
   /** The phone controls and the readouts around them, after a start or a change of settings. */
   function controls() {
-    touch.build({ show: thumbs(), opts: opts(), mode: sim.state.gm, clutch: !sim.state.v48off, manual: sim.manual });
-    hud.start({ red: sim.redline, opts: sim.save.opts, touch: touch.on, track: sim.track });
+    touch.build({ show: thumbs() && !controller.on, opts: opts(), mode: sim.state.gm, clutch: !sim.state.v48off, manual: sim.manual });
+    hud.start({ red: sim.redline, opts: sim.save.opts, touch: thumbs(), track: sim.track });
   }
   function pause(on) {
     paused = on;
     live.toggle(false);
     touch.release();
+    controller.driving(!on);
     if (!on) { panel.hide(); checkTilt(); return; }
     panel.show({ title: 'Paused', names: ['resume', 'restart', 'reset', 'camera', 'radio', ...(tilting() ? ['centre'] : []), 'tune', ...(run.draft ? ['builder'] : ['settings', 'finish', 'menu'])], labels: { camera: `CAMERA: ${camera.name}` } });
   }
   function results({ done }) {
     paused = true;
+    controller.driving(false);
     live.toggle(false);
     touch.release();
     if (run.draft) { building.over({ done }); return; }
@@ -143,7 +145,6 @@ async function start() {
     ended = undefined;
     touch.release();
     live.toggle(false);
-    if ('rally' in lent) { sim.save.rally = { ...lent.rally }; delete lent.rally; }
     free = false;
     sim.leave();
     if (sim.state.over) park();
@@ -206,7 +207,7 @@ async function start() {
     },
     async start() {
       const allowed = sim.garage.allowed(choice.track);
-      if (allowed !== 'yes') { menu.show('garage'); menu.reveal(allowed === 'kit' ? 'kit' : 'car-q'); return; }
+      if (allowed !== 'yes') { menu.show('garage'); menu.reveal('car-q'); return; }
       menu.busy = true; // one press is one start
       await tapped(); // the run waits for the player's answer about the motion sensor
       for (const k of Object.keys(lent)) delete lent[k];
@@ -307,12 +308,12 @@ async function start() {
     toMenu('drive');
   }
 
-  const { keys, pad } = createNavigation({ menu, menuBox: at('menu'), builder: building.builder, builderBox: at('builder'), panel, panelBox: at('shade'), does, always: { mute: sounds.keys.mute, music: sounds.keys.music, song: sounds.keys.song } });
+  const { keys, pad } = createNavigation({ menu, menuBox: at('menu'), builder: building.builder, builderBox: at('builder'), panel, panelBox: at('shade'), live, liveBox: at('live'), does, curve: () => sim.save.opts.padCurve ?? 1.3, onUse: controller.used, onLost: controller.lost, always: { mute: sounds.keys.mute, music: sounds.keys.music, song: sounds.keys.song } });
   function advance(dt, input) {
     [before, after] = [after, before];
     sim.step(dt, input);
     if (sim.mode === 'play') sounds.sound.step(dt, sim);
-    readPose(sim.state, after);
+    stage.settle(sim, readPose(sim.state, after), dt);
     stage.step(dt, sim);
     rivals.read();
   }
@@ -321,10 +322,10 @@ async function start() {
     advance(dt, mergeInput(keys.read(), pad.read(), staging ? stagingInput(now) : now));
   });
   blockZoom(window, () => touch.on && !paused);
-  let upright = window.innerHeight > window.innerWidth;
-  window.addEventListener('resize', () => { // not on every change: a phone's address bar must not take the thumbs off the pedals
-    if (upright !== (upright = window.innerHeight > window.innerWidth) && touch.on && !menu.open) controls();
-  });
+  const screen = document.querySelector('canvas'), isUpright = () => screen.clientHeight > screen.clientWidth; let upright = isUpright();
+  new ResizeObserver(() => { // not on every change: a phone's address bar must not take the thumbs off the pedals
+    if (upright !== (upright = isUpright()) && touch.on && !menu.open) controls();
+  }).observe(screen);
   document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!paused && sim.mode === 'play') pause(true); flush(); } }); // phones may close the page without another word
   fpsBox.hidden = !showFps;
 
@@ -340,7 +341,7 @@ async function start() {
     stage.draw(sim, pose, view, dt, sounds.sound);
   }
   function drawMenu(dt) {
-    const standing = readPose(sim.state), view = showroom.view(standing, crafting.size || sim.garage.car, { width: window.innerWidth, height: window.innerHeight }, dt);
+    const standing = stage.settle(sim, readPose(sim.state)), view = showroom.view(standing, crafting.size || sim.garage.car, { width: screen.clientWidth, height: screen.clientHeight }, dt);
     if (stage.hills) view.eye[1] = Math.max(view.eye[1], stage.hills.height(view.eye[0], view.eye[2]) + 12);
     stage.draw(sim, standing, view, dt);
   }
@@ -373,7 +374,7 @@ async function start() {
       get sim() { return sim; }, get paused() { return paused; }, get choice() { return choice; }, get camera() { return camera; }, set camera(c) { camera = c; }, get sharp() { return sharp; }, get shown() { return cars.shown; },
       renderer, touch, hud, rivals, stage, sounds, menu, builder: building.builder, workshop: crafting, online, pause, advance, draw, drawMenu, toMenu,
       open(want) { free = true; return open(want); },
-      stand() { before = readPose(sim.state); after = readPose(sim.state); return after; },
+      stand() { before = stage.settle(sim, readPose(sim.state)); after = { ...before }; return after; },
     });
   }
   const tip = wantsHomeScreenTip(window, sim.save.opts);

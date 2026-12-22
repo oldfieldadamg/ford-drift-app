@@ -28,7 +28,7 @@ export function faults(root = '#menu') {
 async function sizes({ newPage, origin, check, shots }) {
   await Promise.all(Object.entries(SIZES).map(async ([name, [width, height]]) => {
     const { page, problems } = await newPage(width, height, name === 'desktop' ? {} : { hasTouch: true, isMobile: true });
-    await page.addInitScript(() => localStorage.setItem('ford_racing_drift_next', JSON.stringify({ seenVer: '5.0', credits: 123456, looks: {}, presets: { mustang: [{ n: 'Custom (Sport / Track 1)', t: {}, ty: 'sport' }] }, best: { 'mustang|fair': 1234567 }, bestT: { 'mustang|haruna': 312.4 } })));
+    await page.addInitScript(() => localStorage.setItem('ford_racing_drift_next', JSON.stringify({ seenVer: '5.1', credits: 123456, looks: {}, presets: { mustang: [{ n: 'Custom (Sport / Track 1)', t: {}, ty: 'sport' }] }, best: { 'mustang|fair': 1234567 }, bestT: { 'mustang|haruna': 312.4 } })));
     await page.goto(`${origin()}#test`);
     await inMenu(page);
     await page.waitForFunction(() => !document.querySelector('dialog[open]'));
@@ -75,11 +75,15 @@ async function visit({ newPage, origin, check }) {
 
   await page.click(press('mode-ta'));
   await page.evaluate(s => document.querySelector(s).click(), press('track-offroad'));
-  const asked = await page.textContent(press('start'));
-  await page.click(press('start'));
-  await page.click(press('kit'));
-  const kit = await saved().then(() => page.evaluate(() => [game.sim.garage.credits, game.sim.save.rally.ford_gt_2017, document.querySelector('[data-key="start"]').textContent].join()));
-  check('the Rally kit is asked for and bought', asked === 'GET RALLY KIT' && /^\d+,1,START$/.test(kit) && !kit.startsWith('6000'), kit);
+  const mode = () => page.evaluate(() => [document.querySelector('[data-key="start"]').textContent, game.sim.tuning.next().name || game.sim.tuning.next().no].join());
+  const dirt = await mode();
+  await page.click(press('page-garage'));
+  await page.click(press('up-engine'));
+  const power = () => page.evaluate(() => Math.round(game.sim.params.power)), fitted = await power();
+  await page.click(press('fit-engine'));
+  const off = await power(), words = await page.textContent(press('fit-engine'));
+  await page.click(press('fit-engine'));
+  check('a road car starts on Dirt off-road, and an upgrade comes off and goes on again', dirt === 'START,Dirt' && off < fitted && words === 'FIT' && await power() === fitted, `${dirt}, ${fitted} then ${off}`);
   await page.click(press('car-toyota_ae86_trueno'));
   await page.waitForFunction(() => game.choice.car === 'toyota_ae86_trueno' && !document.querySelector('#menu.busy'));
   await page.click(press('paint-Grabber Blue'));

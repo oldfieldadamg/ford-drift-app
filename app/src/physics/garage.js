@@ -1,6 +1,6 @@
-// What the garage shows and changes: figures, paint, looks, tyres, upgrades and the Rally kit. No screen here.
+// What the garage shows and changes: figures, paint, looks, tyres and upgrades. No screen here.
 import { TYRES, WR } from './car-data.js';
-import { V48, colorOf, curCar, effParams, lookOf, refreshParams, setLook, v27DriveOf, v27DriveOfDefault, v48Allowed, v48HasOffMode, v48Kit, v48NoKit } from './cars.js';
+import { colorOf, curCar, effParams, lookOf, refreshParams, setLook, upLevel, v27DriveOf, v27DriveOfDefault, v48Allowed, v48HasOffMode, v48NoKit } from './cars.js';
 import { v4pStop } from './brakes.js';
 import { V42_DCAP, V4P_TPL, v4pAutoCls, v4pEnv, v4pInfo, v4pModelOf, v4pRun } from './drivetrain.js';
 import { persist } from './events.js';
@@ -55,7 +55,6 @@ export function createGarage(sim) {
     save().credits = have - cost;
     return true;
   };
-  const kit = c => (v48NoKit(c) ? 'never' : v48HasOffMode(c) ? 'builtin' : v48Kit(sim, c) ? 'fitted' : 'none');
 
   return {
     get credits() { return Math.max(0, Math.floor(+save().credits || 0)); },
@@ -104,27 +103,27 @@ export function createGarage(sim) {
       retuned(sim);
     },
 
+    /** on: it counts now. false when there is none yet, or when the player has taken it off. */
     upgrades() {
-      return UPGRADES.map(u => { const level = clamp(Math.floor(+part('up')[u.k] || 0), 0, MAX_LEVEL); return { ...u, level, cost: level < MAX_LEVEL ? upCost(level) : null }; });
+      return UPGRADES.map(u => { const level = clamp(Math.floor(+part('up')[u.k] || 0), 0, MAX_LEVEL); return { ...u, level, on: upLevel(sim, u.k) > 0, cost: level < MAX_LEVEL ? upCost(level) : null }; });
     },
     /** Buys one level. Says whether it worked: never without the credits, never past the last level. */
     buy(k) {
       const u = this.upgrades().find(x => x.k === k);
       if (!u || u.cost == null || !pay(u.cost)) return false;
       part('up')[k] = u.level + 1;
+      delete part('upOff')[k];
       retuned(sim);
       return true;
     },
-    /** state: none, fitted, builtin (the car goes off-road as it is) or never. */
-    get kit() { return { state: kit(cur()), cost: V48.kitCost }; },
-    buyKit() {
-      if (kit(cur()) !== 'none' || !pay(V48.kitCost)) return false;
-      part('rally')[cur().id] = 1;
+    /** Takes an upgrade off the cars, or puts it back. Its levels stay bought. */
+    fit(k, on) {
+      if (!this.upgrades().some(u => u.k === k && u.level)) return;
+      if (on) delete part('upOff')[k]; else part('upOff')[k] = 1;
       retuned(sim);
-      return true;
     },
-    /** May the car in use drive this track? 'yes', 'kit' (after buying one) or 'never'. */
-    allowed(track) { return !v48OffTrack(sim, track) || v48Allowed(sim, cur()) ? 'yes' : v48NoKit(cur()) ? 'never' : 'kit'; },
+    /** May the car in use drive this track? 'yes' or 'never'. */
+    allowed(track) { return !v48OffTrack(sim, track) || v48Allowed(cur()) ? 'yes' : 'never'; },
 
     /** kind: 'c' for a car, 't' for a track. */
     isFavourite(kind, id) { return !!part('fav')[`${kind}:${id}`]; },

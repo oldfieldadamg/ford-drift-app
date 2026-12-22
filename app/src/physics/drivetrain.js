@@ -1,7 +1,7 @@
 // Engine, gears and launch fitted to published acceleration figures.
 import { v4pBrakeData, v4pBrakeFit } from './brakes.js';
 import { CAR, TYRES } from './car-data.js';
-import { V48, curCar, lookOf, tuneOf, v27DriveOf, v27DriveOfDefault, v48Road } from './cars.js';
+import { V48, curCar, lookOf, tuneOf, upLevel, v27DriveOf, v27DriveOfDefault, v48Road } from './cars.js';
 import { vtcManual } from './gearbox.js';
 import { v48OffTrack } from './track.js';
 import { clamp, lerp } from './util.js';
@@ -112,7 +112,7 @@ export function v4pModelOf(sim,car){
 export const V42_DCAP=1.2;
 function v42DriftTyres(sim,car,c){const t=lookOf(sim,car).tyre;return t==='drift'||(!!c&&c.gm==='drift'&&(sim.save.opts.acc||'auto')!=='all');}
 export function v4pEnv(sim,car,c){ // live scales from your tuning, upgrades and tyres (the fit is for the car as tested)
- const raw=Object.assign({},CAR.base,car.base||{},tuneOf(sim,car.id)||{}),st=Object.assign({},CAR.base,car.base||{}),u=sim.save.up||{},L=k=>u[k]||0;
+ const raw=Object.assign({},CAR.base,car.base||{},tuneOf(sim,car.id)||{}),st=Object.assign({},CAR.base,car.base||{}),L=k=>upLevel(sim,k);
  const ty=TYRES[lookOf(sim,car).tyre]||TYRES.sport,ty0=TYRES[(car.look&&car.look.tyre)||'sport']||TYRES.sport,drag=!!(c&&c.gm==='drag');
  const dt=v42DriftTyres(sim,car,c),tg=drag||ty===TYRES.drift?1:ty.g/ty0.g; // v4.2: drift tyres (Drift mode or the Drift compound) spin up and launch slower than the tested car
  const e={p:clamp((+raw.power||1)/(+st.power||1),0.1,5)*(1+0.08*L('engine')),m:clamp((+raw.mass||1)/(+st.mass||1),0.3,3),

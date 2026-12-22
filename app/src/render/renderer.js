@@ -90,22 +90,29 @@ export function createRenderer(canvas) {
     return mirror.texture;
   }
 
-  function resize() {
-    const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1;
+  /** Makes the picture the size and shape of its place on the page. Phones report a turn before the page has its new shape, so every picture checks. */
+  let fitted = '', last;
+  function fit() {
+    const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1, now = `${w} ${h} ${ratio}`;
+    if (now === fitted) return false;
+    fitted = now;
     gl.setPixelRatio(ratio);
     gl.setSize(w, h, false);
     camera.aspect = w / h;
+    return true;
   }
-  window.addEventListener('resize', resize);
-  resize();
+  fit();
+  new ResizeObserver(() => { if (fit() && last) picture.draw(...last); }).observe(canvas); // also while the game is paused and draws nothing by itself
 
-  return {
+  const picture = {
     scene, cabin, setSky,
     get aspect() { return camera.aspect; },
     /** Pixels drawn per screen pixel. */
-    setRatio(v) { if (v !== ratio) { ratio = v; resize(); } },
+    setRatio(v) { ratio = v; }, // from the next picture on
     /** view: from moveCamera(). aside: [x, y], pixels to move the picture by. focus: [x, height, z] of the car. inside: the driver's cabin, { far, mirror, thin(on) }: from cockpit/cockpit.js, and thin leaves out what a mirror need not show. */
     draw(view, focus, inside) {
+      last = [view, focus, inside];
+      fit();
       count.draws = count.triangles = 0;
       if (inside?.mirror && before) reflect(inside.mirror, inside.thin);
       before = true;
@@ -135,4 +142,5 @@ export function createRenderer(canvas) {
     },
     get info() { return { ...count, geometries: gl.info.memory.geometries, textures: gl.info.memory.textures }; },
   };
+  return picture;
 }

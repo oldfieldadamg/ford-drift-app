@@ -61,7 +61,7 @@
 #hInc.warn { border-color: #ff8a3d; }
 #hInc.warn .big { color: #ffb070; }
 
-.touchui #hHelp, .touchui .boost, .nohelp #hHelp, .inmenu :is(#hud, #touch) { display: none; }
+.padon #hHelp .forkeys, body:not(.padon) #hHelp .forpad, .touchui #hHelp, .touchui:not(.padon) .boost, .nohelp #hHelp, .inmenu :is(#hud, #touch) { display: none; }
 .touchui #hTL { min-width: 130px; padding: 6px 10px; }
 .touchui #hTL .big { font-size: 24px; }
 .touchui #hTL .small, .touchui #hTL .row { font-size: 14px; min-height: 18px; }

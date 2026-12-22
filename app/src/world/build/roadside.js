@@ -59,9 +59,9 @@ export function v30Gallery(X){
    if(T.elev){const e=T.elev.raw(q[0],q[1]),r=T.elev.eh[i];if(Math.abs(e-r)>45)continue;}
    rnd();rnd();rnd();placed++; // v4.8's people took these numbers
    if(crew.every(p=>Math.hypot(p[0]-q[0],p[1]-q[1])>5.5)){crew.push(q);person(q[0],q[1],0,facing(i,s)+(place()-.5)*.5,false);}}
-  // steep corners left v4.8 with hardly anybody: more tries, a little further along the road
-  for(let k=0;k<120&&crew.length<9;k++){const q=at(i,(place()-.5)*150,s*(hw+30+place()*34));
-   if(onRoad(q[0],q[1],26)||(T.elev&&Math.abs(T.elev.raw(q[0],q[1])-T.elev.eh[i])>45)||crew.some(p=>Math.hypot(p[0]-q[0],p[1]-q[1])<=5.5))continue;
-   crew.push(q);person(q[0],q[1],0,facing(i,s)+(place()-.5)*.5,false);}
+  // steep corners left v4.8 with hardly anybody: more tries, also across the road
+  for(let k=0;k<160&&crew.length<9;k++){const b=place()<.5?s:-s,q=at(i,(place()-.5)*170,b*(hw+30+place()*34));
+   if(onRoad(q[0],q[1],26)||(T.elev&&Math.abs(T.elev.raw(q[0],q[1])-T.elev.eh[i])>55)||crew.some(p=>Math.hypot(p[0]-q[0],p[1]-q[1])<=5.5))continue;
+   crew.push(q);person(q[0],q[1],0,facing(i,b)+(place()-.5)*.5,false);}
   if(crew.length)X.crowd.push(at(i,0,s*(hw+50)));}
 }

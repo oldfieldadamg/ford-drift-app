@@ -1,14 +1,14 @@
 // The Tuning Bay without a screen: sliders, drive modes, the player's own tunes, and which one each race type starts on.
 import { CAR, PARAM_DEFS, TYRES } from './car-data.js';
-import { curCar, lookOf, setTune, tuneOf, v27DriveOf, v47Base, v48Allowed, v48NoKit } from './cars.js';
+import { curCar, lookOf, setTune, tuneOf, v27DriveOf, v47Base, v48Allowed } from './cars.js';
 import { gearboxOf, retuned } from './garage.js';
-import { V38_DEF, v26ApplyPreset, v38Find, v38Mode, v38Presets, v38State, v38Use, v48Key } from './presets.js';
+import { V38_DEF, v26ApplyPreset, v38Find, v38Mode, v38Presets, v38State, v38Use, v48Key, v51Default, v51Next, v51Pick } from './presets.js';
 import { v26Ensure } from './settings.js';
 import { clamp } from './util.js';
 
-/** Race types, plus off-road tracks: each has its own drive mode. */
-export const TUNE_FOR = { drift: 'Drift', offroad: 'Off-road tracks', ta: 'Time attack', race: 'Race', drag: 'Drag strip' };
-const NAMES = { drift: 'Drift', offroad: 'Off-road', ta: 'Sport / Track', race: 'Sport / Track', drag: 'Drag' };
+/** Race types, plus the two kinds of loose ground: each has its own drive mode. */
+export const TUNE_FOR = { drift: 'Drift', offroad: 'Off-road park', dirt: 'Dirt tracks', ta: 'Time attack', race: 'Race', drag: 'Drag strip' };
+const NAMES = { drift: 'Drift', offroad: 'Off-road', dirt: 'Dirt', ta: 'Sport / Track', race: 'Sport / Track', drag: 'Drag' };
 const MOST = 8, LONGEST = 24, DEFS = Object.fromEntries(PARAM_DEFS.map(d => [d.k, d]));
 const tidy = name => String(name || '').trim().slice(0, LONGEST), same = (a, b) => a.toLowerCase() === b.toLowerCase();
 const differs = (a, b) => Math.abs(a - b) > Math.abs(b) * 1e-4 + 1e-9;
@@ -56,9 +56,16 @@ export function createTuning(sim) {
       const now = tag();
       return v38Presets(sim, car()).map(([key, p]) => ({ key, name: p.n, own: key[0] === 'u', on: key === now, about: p.d || (TYRES[p.ty] ? `${TYRES[p.ty].n} tyres` : '') }));
     },
+    /** The drive modes this car may use, for the next run: [{ key, name, about, own, on, isDefault }]. isDefault: the race type starts on it. */
+    driveModes() {
+      const c = car(), now = v51Next(sim, c), first = v51Default(sim, c), all = this.presets().filter(p => p.key !== 's:Stock' || p.key === first || p.key === now);
+      return [...all, { key: 'mine', name: 'My sliders', about: 'The sliders under TUNING, as you last left them without a drive mode.', own: true }].map(({ key, name, about, own }) => ({ key, name, about, own, on: key === now, isDefault: key === first }));
+    },
+    /** Chooses one for the next run. It counts until the car, the track or the race type changes. */
+    pickMode(key) { if (this.driveModes().some(m => m.key === key)) { v51Pick(sim, car(), key); v38Use(sim, car(), key); retuned(sim); } },
     get mine() { return tag() === 'mine'; },
-    /** Puts the car on a drive mode or an own tune. The sliders as they were come back with 'mine'. */
-    use(key) { v38Use(sim, car(), key, true); retuned(sim); },
+    /** Puts the car on a drive mode or an own tune, for the next run too. The sliders as they were come back with 'mine'. */
+    use(key) { v38Use(sim, car(), key, true); v51Pick(sim, car(), tag()); retuned(sim); },
     suggestName() {
       const base = NAMES[v38Mode(sim)] || 'Custom', used = own();
       let n = 1;
@@ -75,6 +82,7 @@ export function createTuning(sim) {
       if (at < 0) list.push(tune); else list[at] = tune;
       tag();
       sim.save.tuneTag[car().id] = `u:${tune.n}`;
+      v51Pick(sim, car(), tag());
       retuned(sim);
       return undefined;
     },
@@ -98,6 +106,7 @@ export function createTuning(sim) {
       const { gmTune, tuneTag } = sim.save, elsewhere = Object.entries(sim.save.presets).some(([id, l]) => id !== car().id && Array.isArray(l) && l.some(q => `u:${q.n}` === key)); // another car has a tune of the same name
       if (!elsewhere) for (const g of Object.keys(gmTune)) if (gmTune[g] === key) gmTune[g] = then || V38_DEF[g] || 'mine';
       if (tuneTag[car().id] === key) tuneTag[car().id] = now;
+      if (sim.save.gmPick?.key === key) sim.save.gmPick.key = now;
       retuned(sim);
     },
 
@@ -106,22 +115,22 @@ export function createTuning(sim) {
       v38State(sim);
       const list = v38Presets(sim, car()), choices = { mine: 'My sliders', ...Object.fromEntries(list.map(([k, p]) => [k, label(k, p)])) };
       return Object.entries(TUNE_FOR).map(([id, name]) => {
-        const want = v48Key(sim, car(), sim.save.gmTune[id] || V38_DEF[id]);
-        return { id, name, choices, chosen: Object.hasOwn(choices, want) ? want : 'mine', no: id === 'offroad' && !v48Allowed(sim, car()) ? (v48NoKit(car()) ? 'Not allowed off-road' : 'Needs a Rally kit (Garage)') : '' };
+        const want = v48Key(car(), sim.save.gmTune[id] || V38_DEF[id]);
+        return { id, name, choices, chosen: Object.hasOwn(choices, want) ? want : 'mine', no: ['offroad', 'dirt'].includes(id) && !v48Allowed(car()) ? 'Not allowed off-road' : '' };
       });
     },
     setStart(id, key) {
       v38State(sim);
       if (!Object.hasOwn(TUNE_FOR, id)) return;
       sim.save.gmTune[id] = key;
-      if (id === v38Mode(sim)) v38Use(sim, car(), key, true);
+      if (id === v38Mode(sim)) { delete sim.save.gmPick; v38Use(sim, car(), key, true); }
       retuned(sim);
     },
 
     /** What the next run will use: { race, name, edited, facts: [text], no } */
     next() {
-      const c = car(), id = v38Mode(sim), race = TUNE_FOR[id], now = tag(), want = v48Key(sim, c, sim.save.gmTune[id] || V38_DEF[id]);
-      if (id === 'offroad' && !v48Allowed(sim, c)) return { race, facts: [], no: v48NoKit(c) ? 'This car can\u2019t go off-road.' : 'This road car needs a Rally kit (Garage) for off-road tracks.' };
+      const c = car(), id = v38Mode(sim), race = TUNE_FOR[id], now = tag(), want = v51Next(sim, c);
+      if (['offroad', 'dirt'].includes(id) && !v48Allowed(c)) return { race, facts: [], no: 'This car can\u2019t go off-road.' };
       const preset = want === 'mine' ? null : v38Find(sim, c, want), stays = now === want || (want !== 'mine' && !preset), kept = sim.save.myTune[c.id];
       const tune = stays ? tuneOf(sim, c.id) : preset ? preset.t : kept?.t || {}, tyre = stays ? lookOf(sim, c).tyre : preset ? preset.ty || lookOf(sim, c).tyre : kept?.ty || 'sport';
       const all = { ...stock(), ...tune }, using = stays ? (now === 'mine' ? null : v38Find(sim, c, now)) : preset, full = using && { ...stock(), ...using.t };
