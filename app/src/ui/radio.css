@@ -32,5 +32,5 @@
 .radio .songs button[aria-pressed=true] { background: #1c62c9; }
 .radio .songs button:focus-visible { outline-offset: -3px; }
 .songs small { flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: #a9bad8; }
-@media (orientation: portrait) { .inmenu .songcard { bottom: auto; top: 12px; } .touchui:not(.inmenu) .songcard { top: 340px; } }
+@media (orientation: portrait) { .inmenu .songcard { bottom: calc(70% + 10px); } .touchui:not(.inmenu) .songcard { top: 340px; } }
 @media (max-height: 520px) and (orientation: landscape) { .inmenu .songcard { bottom: auto; top: 12px; max-width: 38vw; } .songs { max-height: none; } }

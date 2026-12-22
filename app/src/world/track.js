@@ -4,14 +4,15 @@ import { elevAt } from '../physics/terrain.js';
 import { buildWorld } from './build/scene.js';
 import { FAR, FAR_TREES, SMALL, TREES } from './build/chunks.js';
 import { createObjects, toGeometry } from './objects.js';
+import { createSpectators } from '../render/spectators.js';
 
 const FOREST_NEAR = 900; // forest blocks closer than this are drawn in full
 const SMALL_SEEN = 3500; // guard rails and posts are drawn up to here
 const MIRROR_SEEN = 2600; // a mirror shows this far, with simple trees, and rails only from the block the car is in
 
-/** What every track shares; made once per page. signs: from loadSigns(), surfaces: from createSurfaces(). */
-export function trackMaterials(surfaces, signs) {
-  return { shape: surfaces.shape, ...Object.fromEntries(Object.entries(signs).map(([k, t]) => [k, surfaces.picture(t)])) };
+/** What every track shares; made once per page. scenery: from loadScenery(), surfaces: from createSurfaces(). */
+export function trackMaterials(surfaces, { signs, people }) {
+  return { shape: surfaces.shape, people: createSpectators(surfaces, people), ...Object.fromEntries(Object.entries(signs).map(([k, t]) => [k, surfaces.picture(t)])) };
 }
 
 /** key: track id, track: sim.track, pad: sim.pad, zones: draw the drift zones. world: from buildWorld, if it is there already. */
@@ -38,8 +39,8 @@ export function createTrack({ key, track, pad, zones, world = buildWorld({ key, 
   if (world.arch.length) add(toGeometry(world.arch, true), materials.arch);
   const height = track.elev ? (x, y) => elevAt(track, x, y) : () => 0;
   if (track.elev) for (const m of group.children) if (m.material === materials.arch) lift(m.geometry, height);
-  const objects = createObjects(world, materials, height);
-  group.add(...objects.meshes);
+  const objects = createObjects(world, materials, height), people = materials.people.place(world.people, track.theme === 'touge');
+  group.add(...objects.meshes, ...people.meshes);
   return {
     group, crowd: world.crowd,
     /** state: sim.state. */
@@ -49,6 +50,7 @@ export function createTrack({ key, track, pad, zones, world = buildWorld({ key, 
         mesh.visible = d > range[0] && d <= range[1];
       }
       objects.update(state);
+      people.update(state);
     },
     /** Before and after a picture in a mirror: less is drawn. */
     thin(on, state) {
@@ -56,7 +58,7 @@ export function createTrack({ key, track, pad, zones, world = buildWorld({ key, 
         if (on) { b.was = b.mesh.visible; b.mesh.visible = Math.hypot(state.x - b.center.x, state.y - b.center.z) - b.radius < b.most; } else b.mesh.visible = b.was;
       }
     },
-    dispose() { objects.dispose(); for (const m of group.children) if (!m.isBatchedMesh) m.geometry.dispose(); },
+    dispose() { objects.dispose(); people.dispose(); for (const m of group.children) if (!m.isBatchedMesh) m.geometry.dispose(); },
   };
 }
 

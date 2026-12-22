@@ -1,26 +1,30 @@
 // Grandstand, flags, billboards and tyre barriers around a circuit.
-import { capBeg, capEnd, animTag } from './capture.js';
+import { capBeg, capEnd } from './capture.js';
+import { mulberry } from '../../physics/util.js';
 export function buildStands(X){
-  const {T,TG,main,mFR,mDH,rnd,at,yawOf,onRoad,clearRect,hw,n,dirt:DS}=X;
+  const {T,TG,person,main,mFR,mDH,rnd,at,yawOf,facing,onRoad,clearRect,hw,n,dirt:DS}=X;
  // grandstand
  if(!TG){// first spot near the start that is clear of every part of the track (tight or crossing layouts can wrap back past it)
   let i0=-1,side=1;const b0=Math.floor(n*0.015)+12;
   for(let k=0;k<Math.min(n-30,400)&&i0<0;k+=3)for(const sd of [1,-1]){const i=T.open?b0+k:(b0+k)%n;if(T.open&&i>n-30)break;
    if(clearRect(i,70-84,70+84,sd>0?hw+105:-(hw+175),sd>0?hw+175:-(hw+105),12)){i0=i;side=sd;break;}}
-  if(i0>=0){X.gs=[i0,side];
+  if(i0>=0){X.gs=[i0,side];const seat=mulberry(n*31+7);
   for(let tier=0;tier<3;tier++){
    const across=side*(hw+120+tier*16),y=7+tier*9;
    const c=at(i0,70,across);
    main.box(c[0],y/2,c[1],160,y,15,[.45,.47,.52],0,yawOf(i0));
-   for(let s=-76;s<=76;s+=4.2){if(rnd()<0.18)continue;
-    const q=at(i0,70+s,across-(side)*1+side*(-0.5));
-    const hue=[[.85,.1,.12],[.1,.3,.85],[.95,.95,.95],[.95,.75,.1],[.15,.15,.18]][(rnd()*5)|0];
-    const a0=main.a.length;main.box(q[0],y+1.4,q[1],2.6,2.8,2.6,hue,0,yawOf(i0));main.box(q[0],y+3.5,q[1],1.7,1.5,1.7,[.85,.66,.5],0,yawOf(i0));animTag(main,a0,1,rnd());}
+   for(let s=-76;s<=76;s+=4.2)if(!(rnd()<0.18)){rnd();rnd();} // v4.8's people took these numbers; what comes after them has to stay where it is
+   // each tier is two steps; people sit on the edge of the step behind them, on a painted plank
+   const step=(from,w,y,h,col)=>{const p=at(i0,70,across+side*(from+w/2));main.box(p[0],y+h/2,p[1],158,h,w,col,0,yawOf(i0));};
+   step(0,7.5,y,4.5,[.5,.52,.56]);if(tier===2)step(8.5,3,y,9,[.5,.52,.56]);
+   for(const [from,floor] of [[0,y],[8.5,y+4.5]]){step(from+.1,2.8,floor+4.5,.35,[.08,.22,.58]);
+    for(let s=-74+seat()*3;s<=74;s+=5.7){if(seat()<0.1)continue;
+     const q=at(i0,70+s+seat()*.8,across+side*(from-.5));person(q[0],q[1],floor,facing(i0,side),seat()<0.78);}}
    X.crowd.push([c[0],c[1]]);
   }
   const c=at(i0,70,side*(hw+152));
-  main.box(c[0],43,c[1],164,2,40,[.9,.9,.93],0,yawOf(i0));
-  [-78,78].forEach(s=>{const q=at(i0,70+s,side*(hw+152));main.box(q[0],21,q[1],3,42,3,[.3,.3,.35],0,yawOf(i0));});
+  main.box(c[0],57,c[1],164,2,40,[.9,.9,.93],0,yawOf(i0));
+  [-78,78].forEach(s=>{const q=at(i0,70+s,side*(hw+152));main.box(q[0],28,q[1],3,56,3,[.3,.3,.35],0,yawOf(i0));});
  }}
  // feather flags (Ford Racing logo) + billboards (Dark Horse SC logo)
  let acc=0,flagI=0,bbI=0,bbAcc=500;

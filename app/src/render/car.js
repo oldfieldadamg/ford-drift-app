@@ -102,6 +102,7 @@ export function createCar({ meta, buffer }, kinds) {
       body.position.y = ROLL_AT + layout.ride + pose.heave;
       body.rotation.set(pose.roll, 0, pose.pitch);
       wheels.forEach((w, i) => {
+        w.hub.position.y = layout.w[i].y + (w.x > 0 === w.z < 0 ? pose.twist : -pose.twist); // the suspension, on uneven ground
         if (w.front) w.hub.rotation.y = -pose.vsteer * state.lock;
         w.turning.rotation.z = -(w.front || !state.hand ? pose.spin : pose.spinR) * (WHEEL / layout.w[i].r);
       });

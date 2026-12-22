@@ -113,7 +113,7 @@ async function stations({ newPage, origin, check }) {
 
 /** Songs that are missing, and no network at all. */
 async function broken({ newPage, origin, check }) {
-  const { page } = await newPage(320, 180), errors = [];
+  const { page } = await newPage(320, 180), errors = []; // seven missing songs one after another take 12 s and more on a slow computer
   let missing = f => f.includes('/drift/');
   page.on('pageerror', e => errors.push(String(e)));
   await page.route('**/music/**', r => (missing(r.request().url()) ? r.abort() : r.continue()));
@@ -121,7 +121,7 @@ async function broken({ newPage, origin, check }) {
   await page.goto(`${origin()}?track=skid#test`);
   await until(page, () => window.game?.sim?.state);
   await page.keyboard.press('ShiftLeft');
-  const on = await until(page, () => game.sounds.radio.audio.currentTime > 0.2), first = await now(page);
+  const on = await page.waitForFunction(() => game.sounds.radio.audio.currentTime > 0.2, null, { timeout: 60000 }).then(() => true, () => false), first = await now(page);
   missing = () => true;
   for (let i = 0; i < 80 && (await now(page)).source === 'radio'; i++) { await page.keyboard.press('KeyN'); await until(page, () => game.sounds.music.source !== 'radio' || game.sounds.radio.now?.bad); } // a slow computer needs a moment to see that a song is missing
   const last = await now(page);

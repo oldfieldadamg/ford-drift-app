@@ -2,21 +2,23 @@
 
 Overwrite this file at the end of each session. One page at most: what is in flight, not history.
 
-**Updated:** Dec 22, 2026, after the launch of version 5.0.
+**Updated:** Dec 22, 2026, after the release of version 5.1.
 
 ## Now
 
-- The rebuilt game is the main page, as version 5.0. v4.8 is frozen at `Ford_Racing_Drift_App_v4.8.html`, linked under HELP, Credits.
+- 5.1 is live: drive modes by race type, steering, upgrades that come off, controllers, hills, new menus, crowds, and the new drift tyres with body squat, which Adam tried and approved.
 - Going back to v4.8 takes one command and a push: "Releasing" in `CLAUDE.md`.
-- Online results go to the season `v5.0`, which started empty.
-- v4.8 progress made after the first visit to the preview is joined to the new save once, on the first start of 5.0. From then on the two are apart.
+- 5.1 starts the online season `v5.1` empty.
 
 ## Next
 
-Fix what Adam finds on a real phone and computer. After that new features may start again; achievements were waiting for this.
+- On trial at `/ford-drift-app/test/` (made with `npm run build:test`, only `test/` goes to `main`): the drone replay (`claude/project-thread-q8wpdr`) and surface textures (`claude/project-thread-za98r9`). They go into a release after Adam likes them.
+- Achievements were waiting for the new game: remind Adam.
 
 ## Known gaps
 
+- Controllers have only been simulated, never a real one, on a computer or a phone.
+- Irohazaka downhill draws 234 of its 236: anything new there needs a saving first.
 - The online part has been tried on a made-up server and on the real rules in the emulator, but not on the live server, because cloud sessions cannot open the published page.
 - The Workshop opens car packs but cannot make one or remove a whole one. It has only been tried with made-up models and the game's own cars.
 - The Track Builder's map has only been tried with made-up map pictures, because cloud sessions cannot reach the map servers.
@@ -29,7 +31,6 @@ Fix what Adam finds on a real phone and computer. After that new features may st
 ## Known broken or unfinished in v4.8
 
 - Dark Horse sits on the rev limiter in 1st in Drift with automatic gears.
-- A road car without a Rally kit starts an off-road track in Drift mode.
 - The Simulation tyre model runs wide with the Corvette, Ford GT and 911 in the drift bot.
 - The tandem drift bot works on 8 tracks only.
 - The Bronco's model has flat black tyres without detail (the source file is like that, in both games).

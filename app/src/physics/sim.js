@@ -4,7 +4,7 @@ import { carFromPkg, colorOf, curCar, lookOf, refreshParams, tuneOf, v47Base } f
 import { v4pModelOf } from './drivetrain.js';
 import { createGarage } from './garage.js';
 import { v4pShift, vtcManual } from './gearbox.js';
-import { v48OffCtx } from './presets.js';
+import { v48OffCtx, v51Drop } from './presets.js';
 import { finishSession, parkCar, startSession, v35Reset } from './session.js';
 import { createOwnTracks } from './own-tracks.js';
 import { v27GM } from './settings.js';
@@ -25,9 +25,10 @@ const NO_INPUT = { steer: 0, throttle: 0, brake: 0, hand: false, boost: false, c
  * drafts     { trackId: spec } of drawn tracks that are not in the save, for a test drive
  * random     random numbers, 0 to 1. Pass a seeded function for repeatable runs
  * ghost      (key) => the best run stored under 'car|track': { t, d: [x, y, heading x 1000, height x 10, ... ten times a second] }, or null
+ * as48       steer as v4.8 did, for the tests that compare the two
  * onEvent    (type, data): toast, note, mark, hit, sound, ghost, finish, save, refused, error
  */
-export function createSim({ save, colliders = {}, tracks = {}, cars = {}, drafts = {}, random = Math.random, ghost = () => null, onEvent = () => {} } = {}) {
+export function createSim({ save, colliders = {}, tracks = {}, cars = {}, drafts = {}, random = Math.random, ghost = () => null, onEvent = () => {}, as48 = false } = {}) {
   let input = NO_INPUT, ready = false, time = 0;
   // The game writes its working data into the track entries, so each sim gets its own.
   const own = list => Object.fromEntries(Object.entries(list || {}).map(([k, t]) => [k, { ...t }]));
@@ -40,6 +41,7 @@ export function createSim({ save, colliders = {}, tracks = {}, cars = {}, drafts
     emit: (type, data) => { if (ready || type === 'error') onEvent(type, data); },
   });
   for (const p of Object.values(cars)) v47Base(sim.CARS[p.uid] = carFromPkg(clone(p)));
+  sim.as48 = as48;
   refreshParams(sim);
   ready = true;
 
@@ -70,6 +72,7 @@ export function createSim({ save, colliders = {}, tracks = {}, cars = {}, drafts
       if (track) save.track = track;
       if (mode) Object.assign(v27GM(sim), { mode: mode === 'tandem' ? 'drift' : mode, tandem: mode === 'tandem' });
       if (weather) save.wx = { ...weather };
+      v51Drop(sim);
       refreshParams(sim);
     },
     start({ car, track, mode }) {

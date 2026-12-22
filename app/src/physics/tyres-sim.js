@@ -4,6 +4,7 @@ import { CAR } from './car-data.js';
 import { curCar, v40W } from './cars.js';
 import { V4PU, V4P_CRR, V4P_G, V4P_INERT, V4P_RHO, v4pDrive } from './drivetrain.js';
 import { vtcManual } from './gearbox.js';
+import { squatLoad, squatStep } from './squat.js';
 import { V41, v40On, v45Lock, v47Over } from './tyres.js';
 import { clamp, lerp } from './util.js';
 
@@ -23,7 +24,8 @@ const VSIM={
  hb:1.4,     // handbrake torque vs what the rear tyres can take (above 1 locks them)
  bias:0.64,  // brake balance (front share)
  dHi:13,     // degrees of steering at full input at speed (it grows to full lock when slow)
- align:0.8,  // counter-steer help: share of the front axle's slip angle the wheels follow on their own
+ align:0.8,  // counter-steer help the numbers below are tuned at
+ help:0.9,   // counter-steer help to start with: share of the front axle's slip angle the wheels follow on their own
  yawCap:1.3, // rad/s on top of what the tyres can turn the car at this speed: soft cap on rotation (spins come on gradually)
  bHi:45,     // degrees: past this slip angle the counter-steer help eases the car back (scaled by the help setting)
  bBand:3.2,
@@ -34,15 +36,25 @@ const VSIM={
  lagT:0.07,
  dFloor:1.6, // drift help: least drive push (x what the rear tyres hold when straight) while turning or sliding on the gas
   // s: weight transfer lag (suspension)
+ dSt:0.3,    // share of full steering from which the drift help pushes
  lc:0.97,lcV:9 // launch traction: drive held to this share of rear grip below lcV m/s when straight
 };
+// Version 5.1: the tyres push the car along instead of only smoking. VSIM stays as it was in v4.8, for the recordings (sim.as48).
+const V51={...VSIM,
+ slide:0.9,  // a sliding road tyre keeps 90 to 100% of its peak grip (TMeasy's example tyre)
+ muX:0.65,   // more drive when straight: better launches and exits
+ front:1.35,dHi:15,inSl:1, // steering keeps its bite in a slide: with 90% counter-steer help the cars ran wide
+ dSt:0.12,   // low-power cars break loose without full steering
+ over:1.1    // the drift help stops pushing at this many times the top speed of the gear
+};
+const v51=sim=>sim.as48?VSIM:V51;
 function v46Model(sim){const t=sim.save.opts.tyreModel;return t==='new'||t==='classic'?t:'sim';}
 export function v46On(sim,c){return !!c&&v40On(sim,c,0)&&v46Model(sim)==='sim';}
-function v46Align(sim){const a=+sim.save.opts.csHelp;return isFinite(a)?clamp(a,0,1):VSIM.align;}
-function v46Curve(x){ // grip (share of peak) vs normalised slip (1 = peak)
+function v46Align(sim){const a=+sim.save.opts.csHelp;return isFinite(a)?clamp(a,0,1):sim.as48?VSIM.align:VSIM.help;}
+function v46Curve(x,K){ // grip (share of peak) vs normalised slip (1 = peak)
  if(x<=1)return x*(2-x);
- const t=Math.min(1,(x-1)/VSIM.fall);return 1-(1-VSIM.slide)*t*t*(3-2*t);}
-function v46Geo(sim,c){ // car geometry in metres from the game model (1 unit = V4PU m)
+ const t=Math.min(1,(x-1)/K.fall);return 1-(1-K.slide)*t*t*(3-2*t);}
+export function v46Geo(sim,c){ // car geometry in metres from the game model (1 unit = V4PU m)
  const CC=c.car||CAR,len=(CC.len||52)*V4PU,wid=(CC.wid||22)*V4PU,L=clamp(len*0.57,1.8,3.6),fr=clamp((+sim.P.front||53)/100,0.3,0.7);
  return {L,a:L*(1-fr),b:L*fr,tw:clamp(wid*0.78,1.2,2.1),h:clamp(+sim.P.cgh||0.5,0.25,1.3)};}
 function v46Drive(sim,c,inp,w,dt,X,m){
@@ -60,8 +72,8 @@ function v46Drive(sim,c,inp,w,dt,X,m){
  return 0;
 }
 export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
- const G0=9.81,m=clamp(+sim.P.mass||1500,500,4500),g=v46Geo(sim,c),W=v40W(sim);
- const mu=clamp(VSIM.muA*Math.pow(Math.max(gS,0.3),VSIM.muE),0.35,3.6);
+ const K=v51(sim),now=!sim.as48,G0=9.81,m=clamp(+sim.P.mass||1500,500,4500),g=v46Geo(sim,c),W=v40W(sim);
+ const mu=clamp(K.muA*Math.pow(Math.max(gS,0.3),K.muE),0.35,3.6);
  const Iz=m*g.a*g.b*1.05*W;
  const dsp=sim.P.drive==='fwd'?[1,0]:(sim.P.drive==='awd'?[0.4,0.6]:[0,1]);
  let S=c.w46;
@@ -72,60 +84,61 @@ export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
  X.vx=vf*V4PU;let Fd=v46Drive(sim,c,inp,S.w[dsp[1]>0?1:0],dt,X,m);
  { // drift help for low-power cars (as v4.5): turning or sliding on the gas, the driven wheels get at least enough push to spin
   const b0=Math.abs(Math.atan2(vl,Math.max(vf,1)));
-  if(inp.throttle>0&&vf>40&&dsp[1]>0&&(Math.abs(c.steer)>0.3||b0>0.09)&&vf<sim.P.maxSpeed*0.85){
-   const mu0=clamp(VSIM.muA*Math.pow(Math.max(gS,0.3),VSIM.muE),0.35,3.6);
-   Fd=Math.max(Fd,VSIM.dFloor*VSIM.muX*mu0*m*9.81*(g.a/g.L)*dsp[1]*inp.throttle);}}
+  if(inp.throttle>0&&vf>40&&dsp[1]>0&&(Math.abs(c.steer)>K.dSt||b0>0.09)&&vf<sim.P.maxSpeed*0.85){
+   const mu0=clamp(K.muA*Math.pow(Math.max(gS,0.3),K.muE),0.35,3.6);
+   Fd=Math.max(Fd,K.dFloor*K.muX*mu0*m*9.81*(g.a/g.L)*dsp[1]*inp.throttle);}}
  { // launch traction: pulling away in a straight line, drive is held near what the tyres can take (some wheelspin, no smoky crawl)
   const sp0=Math.hypot(vf,vl)*V4PU,b0=Math.abs(Math.atan2(vl,Math.max(vf,1)));
-  if(Fd>0&&sp0<VSIM.lcV&&b0<0.12&&Math.abs(c.steer)<0.35&&!inp.hand){
-   const mu0=clamp(VSIM.muA*Math.pow(Math.max(gS,0.3),VSIM.muE),0.35,3.6),dw=sim.P.drive==='fwd'?g.b/g.L:(sim.P.drive==='awd'?1:g.a/g.L);
-   const cap=mu0*VSIM.muX*m*(9.81*dw+(sim.P.drive==='fwd'?-1:1)*Math.max(0,S.ax)*g.h/g.L)*VSIM.lc;Fd=Math.min(Fd,cap+(Fd-cap)*clamp((sp0-VSIM.lcV*0.6)/(VSIM.lcV*0.4),0,1));}}
+  if(Fd>0&&sp0<K.lcV&&b0<0.12&&Math.abs(c.steer)<0.35&&!inp.hand){
+   const mu0=clamp(K.muA*Math.pow(Math.max(gS,0.3),K.muE),0.35,3.6),dw=sim.P.drive==='fwd'?g.b/g.L:(sim.P.drive==='awd'?1:g.a/g.L);
+   const cap=mu0*K.muX*m*(9.81*dw+(sim.P.drive==='fwd'?-1:1)*Math.max(0,S.ax)*g.h/g.L)*K.lc;Fd=Math.min(Fd,cap+(Fd-cap)*clamp((sp0-K.lcV*0.6)/(K.lcV*0.4),0,1));}}
+ const top=now&&c.v4pM&&c.v4pS?c.v4pM.vr[c.v4pS.g]*((c.v4pE&&c.v4pE.vk)||1)*K.over:Infinity; // m/s at the wheels: the engine cannot turn them faster in this gear
  let Bt=0;
  if(inp.brake>0&&vf>5){const sf=X.off?lerp(V41.offG,0.9,X.ofr):(X.dirt?lerp(0.62,0.92,X.ofr):1);
   Bt=m*v4pBrakeU(sim,c,c.car||curCar(sim),vf,inp.brake,dt,sf)*V4PU*1.15;}else if(c.v4pB)c.v4pB.r=0;
  const rhb=hand?clamp(Math.sqrt(Math.max(sim.P.hbGrip,0.05)),0.45,1.4):1;
  // steering: input sets the angle on top of what the front axle's slide needs (counter-steer help)
  const lock=v45Lock(sim),spd=Math.hypot(vf,vl)*V4PU,al=v46Align(sim);
- const dIn=Math.min(lock,(VSIM.dHi*Math.PI/180)+(lock-VSIM.dHi*Math.PI/180)*clamp((12-spd)/9,0,1));
+ const dIn=Math.min(lock,(K.dHi*Math.PI/180)+(lock-K.dHi*Math.PI/180)*clamp((12-spd)/9,0,1));
  const cdA=c.v4pM?c.v4pM.cda:0;
  let bPrev=Math.atan2(vl,Math.max(vf,1)),u=vf*V4PU,w=vl*V4PU,av=c.av||0,th=0,ax=S.ax,ay=S.ay,slR=0,slF=0,dl=0;
- const n=Math.max(1,Math.min(24,Math.ceil(dt/VSIM.sub))),h=dt/n,lagK=Math.min(1,h/VSIM.lagT);
+ const n=Math.max(1,Math.min(24,Math.ceil(dt/K.sub))),h=dt/n,lagK=Math.min(1,h/K.lagT);
  const PX=[g.a,g.a,-g.b,-g.b],PY=[g.tw/2,-g.tw/2,g.tw/2,-g.tw/2];
  for(let k=0;k<n;k++){
   const ct=Math.cos(th),st=Math.sin(th),bf=u*ct+w*st,bl=-u*st+w*ct;
   // steering angle
   const fv=bf>0.5?Math.atan2(bl+av*g.a,bf):0;
-  const bs=bf>0.5?Math.abs(Math.atan2(bl,bf)):0,ik=1-(1-VSIM.inSl)*clamp((bs*57.3-10)/30,0,1)*al;
+  const bs=bf>0.5?Math.abs(Math.atan2(bl,bf)):0,ik=1-(1-K.inSl)*clamp((bs*57.3-10)/30,0,1)*al;
   dl=clamp(al*clamp(fv,-lock,lock)*clamp((bf-0.5)/3,0,1)+c.steer*dIn*ik,-lock,lock);
   const cd=Math.cos(dl),sd=Math.sin(dl);
   // loads
-  const dNx=m*ax*g.h/g.L,Nf=Math.max(0.1*m*G0,m*G0*g.b/g.L-dNx),Nr=Math.max(0.1*m*G0,m*G0*g.a/g.L+dNx);
+  const dNx=m*(now?squatLoad(c):ax)*g.h/g.L,Nf=Math.max(0.1*m*G0,m*G0*g.b/g.L-dNx),Nr=Math.max(0.1*m*G0,m*G0*g.a/g.L+dNx);
   const dNy=m*ay*g.h/g.tw;
   const N=[Nf/2-dNy*0.52/2,Nf/2+dNy*0.52/2,Nr/2-dNy*0.48/2,Nr/2+dNy*0.48/2].map(x=>Math.max(0,x));
   let Fx=0,Fy=0,Mz=0;const Fw=[0,0],Kw=[0,0],vxA=[0,0];let sAx=[0,0];
   for(let i=0;i<4;i++){
    const ax2=i<2?0:1,vxp=bf-av*PY[i],vyp=bl+av*PX[i];
    let vx=vxp,vy=vyp;if(ax2===0){vx=vxp*cd+vyp*sd;vy=-vxp*sd+vyp*cd;}
-   const D=Math.max(Math.abs(vx),VSIM.v0),wsp=S.w[ax2];
-   const mui=mu*(ax2===0?VSIM.front:rhb);
-   const kx=VSIM.muX+(1-VSIM.muX)*clamp(Math.abs(Math.atan2(vy,Math.abs(vx)+0.5))*57.3/VSIM.xA,0,1);
-   const rx=wsp-vx,sx=rx/D/VSIM.spx,sy=vy/D/VSIM.spy,s=Math.hypot(sx,sy);
-   const Fm=mui*N[i]*v46Curve(s);
+   const D=Math.max(Math.abs(vx),K.v0),wsp=S.w[ax2];
+   const mui=mu*(ax2===0?K.front:rhb);
+   const kx=K.muX+(1-K.muX)*clamp(Math.abs(Math.atan2(vy,Math.abs(vx)+0.5))*57.3/K.xA,0,1);
+   const rx=wsp-vx,sx=rx/D/K.spx,sy=vy/D/K.spy,s=Math.hypot(sx,sy);
+   const Fm=mui*N[i]*v46Curve(s,K);
    let fx=0,fy=0;if(s>1e-6){ // direction: by normalised slip while gripping, by the real slide velocity once sliding (like friction on a sliding block)
     const rr=Math.hypot(rx,vy)||1,tb=clamp(s-1,0,1);let dx=sx/s*(1-tb)+rx/rr*tb,dy=sy/s*(1-tb)+vy/rr*tb;const dd=Math.hypot(dx,dy)||1;
     fx=Fm*dx/dd*kx;fy=-Fm*dy/dd;}
-   Fw[ax2]+=fx;Kw[ax2]+=2*mui*kx*N[i]/(VSIM.spx*D);vxA[ax2]+=vx/2;sAx[ax2]=Math.max(sAx[ax2],s);
+   Fw[ax2]+=fx;Kw[ax2]+=2*mui*kx*N[i]/(K.spx*D);vxA[ax2]+=vx/2;sAx[ax2]=Math.max(sAx[ax2],s);
    let gx=fx,gy=fy;if(ax2===0){gx=fx*cd-fy*sd;gy=fx*sd+fy*cd;}
    Fx+=gx;Fy+=gy;Mz+=PX[i]*gy-PY[i]*gx;
   }
   // wheel speeds (semi-implicit so stiff tyres stay stable)
   for(let a2=0;a2<2;a2++){
-   const mi=m*(dsp[a2]>0?VSIM.wI:VSIM.wI0),Fdr=Fd*dsp[a2];
+   const mi=m*(dsp[a2]>0?K.wI:K.wI0),Fdr=Fd*dsp[a2]*(Fd>0?clamp(1-(S.w[a2]-top)/2,0,1):1);
    let wv=S.w[a2];
    wv+=h*(Fdr-Fw[a2])/(mi+h*Kw[a2]);
-   const B=(a2===0?Bt*VSIM.bias:Bt*(1-VSIM.bias))+(a2===1&&hand?VSIM.hb*mu*rhb*Nr:0);
+   const B=(a2===0?Bt*K.bias:Bt*(1-K.bias))+(a2===1&&hand?K.hb*mu*rhb*Nr:0);
    if(B>0){const d=h*B/(mi+h*Kw[a2]*0.25);if(wv>0)wv=Math.max(0,wv-d);else wv=Math.min(0,wv+d);
-    if(!(a2===1&&hand)&&vxA[a2]>1)wv=Math.max(wv,vxA[a2]*(1-VSIM.spx*0.9));} // ABS holds the tyres near peak slip
+    if(!(a2===1&&hand)&&vxA[a2]>1)wv=Math.max(wv,vxA[a2]*(1-K.spx*0.9));} // ABS holds the tyres near peak slip
    S.w[a2]=wv;
   }
   // drag: aero, rolling, off-road
@@ -139,11 +152,12 @@ export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
   // integrate in the frame's starting heading
   const axo=Fx*ct-Fy*st,ayo=Fx*st+Fy*ct;
   u+=axo/m*h;w+=ayo/m*h;av+=aw*h;
-  if(bf>3&&k>0&&al>0&&Math.abs(beta)>VSIM.bDon/57.3){const bdot=(beta-bPrev)/h;if(bdot*beta>0||Math.abs(beta)>VSIM.bHi/57.3*0.8)av+=VSIM.bD*al*clamp(bdot,-3,3)*h;}bPrev=beta; // only calms the swing once the car is well sideways
-  const bd=beta*57.3;if(bf>3&&Math.abs(bd)>VSIM.bHi&&al>0){const out=-Math.sign(bd);av-=out*Math.min(1.5,(Math.abs(bd)-VSIM.bHi)/25)*VSIM.bBand*al/VSIM.align*h;}
+  if(bf>3&&k>0&&al>0&&Math.abs(beta)>K.bDon/57.3){const bdot=(beta-bPrev)/h;if(bdot*beta>0||Math.abs(beta)>K.bHi/57.3*0.8)av+=K.bD*al*clamp(bdot,-3,3)*h;}bPrev=beta; // only calms the swing once the car is well sideways
+  const bd=beta*57.3;if(bf>3&&Math.abs(bd)>K.bHi&&al>0){const out=-Math.sign(bd);av-=out*Math.min(1.5,(Math.abs(bd)-K.bHi)/25)*K.bBand*al/K.align*h;}
   if(bf>1&&!hand)av=v47Over(av,bd,h); // v4.7: hard to rotate past ~80 deg
-  const yc=mu*9.81/Math.max(vv,4)+VSIM.yawCap;if(Math.abs(av)>yc)av-=(av-Math.sign(av)*yc)*Math.min(1,12*h);
+  const yc=mu*9.81/Math.max(vv,4)+K.yawCap;if(Math.abs(av)>yc)av-=(av-Math.sign(av)*yc)*Math.min(1,12*h);
   th+=av*h;
+  if(now)squatStep(c,Fx/m,h);
   ax+=(Fx/m-ax)*lagK;ay+=(Fy/m-ay)*lagK;
   slF=sAx[0];slR=sAx[1];
   if(Math.abs(u)<0.25&&Math.abs(w)<0.25&&!(inp.throttle>0)&&!(inp.brake>0)){u*=0.9;w*=0.9;av*=0.9;} // parked

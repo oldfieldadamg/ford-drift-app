@@ -4,9 +4,9 @@ import { v27Start } from '../modes/race.js';
 import { v39Ok, v39On, v39Spawn } from '../modes/tandem.js';
 import { curCar, refreshParams, v48Allowed } from './cars.js';
 import { v4pEnv, v4pModelOf, v4pReal, v4pState } from './drivetrain.js';
-import { logError, persist, toast, v26Sub, v48KitBox } from './events.js';
+import { logError, persist, refuse, toast, v26Sub } from './events.js';
 import { conesInit, mlSpawn, padKey, padSet } from './pad.js';
-import { v38Mode, v38State, v38Use, v48OffCtx } from './presets.js';
+import { v38State, v38Use, v48OffCtx, v51Next } from './presets.js';
 import { v28Start } from './props.js';
 import { bank, v26Start } from './score.js';
 import { v27GM } from './settings.js';
@@ -17,13 +17,13 @@ import { clamp } from './util.js';
 export function finishSession(sim,done){const c=sim.G;if(c.over)return;bank(sim,c,'silent');c.over=true;sim.mode='over';sim.env.emit('finish',{done:!!done});}
 export function startSession(sim){
  const car=curCar(sim),gm=v27GM(sim);
- if(v48OffTrack(sim,sim.save.track)&&!v48Allowed(sim,car)){v48KitBox(sim,car);return;}
+ if(v48OffTrack(sim,sim.save.track)&&!v48Allowed(car)){refuse(sim,car);return;}
  if(gm.mode==='drag'){if(sim.save.track!=='drag'){sim.save.dragPrev=sim.save.track;sim.save.track='drag';}}
  else if(sim.save.track==='drag'&&!sim.save.custom.drag)gm.mode='drag';
  sim.V4P.dragOn=gm.mode==='drag';
  try{v38State(sim);sim.save.v40d=sim.save.v40d||{};
   if(!sim.save.v40d[car.id]){sim.save.v40d[car.id]=1;if(sim.save.tuneTag[car.id]==='s:Drift')v38Use(sim,car,'s:Drift',true);persist(sim);}
-  v38Use(sim,car,sim.save.gmTune[v38Mode(sim)]||'mine');}catch(e){logError(sim,e);}
+  v38Use(sim,car,v51Next(sim,car));}catch(e){logError(sim,e);}
  const T=prepTrack(sim,sim.save.track);buildScene(sim,sim.save.track);refreshParams(sim);
  const c=sim.G=newRun(sim,T);sim.cam.yaw=c.a;
  sim.mode='play';v26Start(sim,c,T);v27Start(sim,c,T);v28Start(sim,c,T);
@@ -46,7 +46,7 @@ export function v35Reset(sim){
  if(c.stage&&c.prog!=null)i=Math.max(i,Math.min(n-8,c.prog)); // never sends a stage backwards
  i=T.open?clamp(i,2,n-8):i;const p=T.pts[i],t=T.tan[i];
  c.x=p[0];c.y=p[1];c.a=Math.atan2(t[1],t[0]);c.vx=c.vy=0;c.av=0;c.steer=c.vsteer=0;c.ro=null;c.roCool=1;
- c.z=null;c.vz=0;c.air=false;c.gi=i;c.roll=c.pitch=c.heave=0;c.rollV=c.pitchV=c.heaveV=0;c.pl=c.pr=null;sim.cam.yaw=c.a;
+ c.z=null;c.vz=0;c.air=false;c.gi=i;c.roll=c.pitch=c.heave=0;c.rollV=c.pitchV=c.heaveV=0;c.sq=null;c.lean=0;c.pl=c.pr=null;sim.cam.yaw=c.a;
  if(c.chain>0&&!c.noScore){c.chain=0;c.chainT=0;c.mult=1;c.grace=0;}
  toast(sim,'RESET TO TRACK','#7fe08a');
 }

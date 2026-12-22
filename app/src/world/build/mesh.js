@@ -1,6 +1,6 @@
 // Shape building for scenery, copied from the live game's MeshB. A vertex is 12 numbers: position, normal, colour, uv, material.
 // Materials: 0 plain, 2 lamp, 4 glass, 5 picture, 6 flat colour, 10 metal, 11 ground, 12 asphalt.
-// Plus 20 for a spectator, 40 for a tree, 60 for flag cloth: things that can move.
+// Plus 40 for a tree, 60 for flag cloth: things that can move.
 function normalOf(a,b,c){
  const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
  const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,l=Math.hypot(nx,ny,nz)||1;return [nx/l,ny/l,nz/l];

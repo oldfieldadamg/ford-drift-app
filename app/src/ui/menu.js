@@ -32,13 +32,13 @@ export function createMenu(root, game) {
   root.append(area, el('div.side', {}, el('header', {}, el('h1', {}, el('small', {}, `FAN MADE · V${VERSION.toUpperCase()}`), 'Drift App'), credits), el('nav', { 'aria-label': 'Pages' }, tabs), page, el('footer', {}, what, el('div.buttons', {}, resume, start))));
 
   function bar() {
-    const { garage } = game.sim, { choice } = game, allowed = garage.allowed(choice.track);
+    const { garage } = game.sim, { choice } = game, allowed = garage.allowed(choice.track), chosen = game.sim.tuning.driveModes().find(m => m.on && !m.isDefault);
     credits.textContent = `\u2605 ${garage.credits.toLocaleString('en-US')}`;
     credits.setAttribute('aria-label', `${garage.credits} credits`);
     name.textContent = busy ? 'Loading' : garage.car.name;
-    what.replaceChildren(el('b', {}, garage.car.name), el('span', {}, allowed === 'yes' ? `${trackName(choice.track, game.sim)} · ${MODES[choice.mode]}` : allowed === 'kit' ? 'Needs a Rally kit (Garage) for this track' : 'This car can\u2019t go off-road'));
+    what.replaceChildren(el('b', {}, garage.car.name), el('span', {}, allowed === 'yes' ? [trackName(choice.track, game.sim), MODES[choice.mode], chosen?.name].filter(Boolean).join(' · ') : 'This car can\u2019t go off-road'));
     what.classList.toggle('warn', allowed !== 'yes');
-    start.textContent = allowed === 'kit' ? 'GET RALLY KIT' : allowed === 'never' ? 'PICK A CAR' : game.canResume ? 'NEW RUN' : 'START';
+    start.textContent = allowed !== 'yes' ? 'PICK A CAR' : game.canResume ? 'NEW RUN' : 'START';
     start.disabled = resume.disabled = busy;
     resume.hidden = !game.canResume;
     resume.textContent = 'RESUME';
@@ -72,10 +72,12 @@ export function createMenu(root, game) {
     tabs[Object.keys(PAGES).indexOf(tab)].scrollIntoView({ block: 'nearest', inline: 'nearest' });
     if (fresh && INSIDE[at]) page.querySelector('button').focus({ preventScroll: true }); else if (fresh && INSIDE[before] === at) reveal(before);
   }
+  /** The DRIVE page with one of its pickers: car, track or mode. */
+  function pick(what) { views.drive.pick = what; show('drive'); reveal(`show-${what}`); }
   /** Brings a control of the page into view. */
   function reveal(key) { const e = page.querySelector(`[data-key="${key}"]`); e?.scrollIntoView({ block: 'center' }); e?.focus({ preventScroll: true }); }
   return {
-    area, show, redraw, reveal, bar,
+    area, show, pick, redraw, reveal, bar,
     get open() { return !root.hidden; },
     hide() { game.workshop.show(false); at = INSIDE[at] || at; root.hidden = true; },
     /** 1: the next page, -1: the one before. */
@@ -86,19 +88,4 @@ export function createMenu(root, game) {
     /** While a car is loading. */
     set busy(on) { busy = on; root.classList.toggle('busy', on); bar(); },
   };
-}
-
-/** The drawer with the tuning sliders during a run. onClose is called when it was open. */
-export function createLiveTuning(root, game, onClose) {
-  const body = el('div.page.tuning'), close = button('CLOSE', { onclick: () => toggle(false) });
-  root.append(el('header', {}, el('b', {}, 'LIVE TUNING'), close), body);
-  function redraw() { const y = body.scrollTop; body.replaceChildren(...tuningPage(game, redraw, true)); body.scrollTop = y; }
-  function toggle(on = root.hidden) {
-    if (on === !root.hidden) return;
-    root.hidden = !on;
-    if (on) { redraw(); return; }
-    document.activeElement?.blur(); // the arrow keys drive again
-    onClose();
-  }
-  return { toggle, get open() { return !root.hidden; } };
 }

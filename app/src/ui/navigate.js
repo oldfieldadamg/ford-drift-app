@@ -6,9 +6,9 @@ import { createFocus } from './focus.js';
 const WITH_PANEL = ['pause', 'restart', 'camera']; // these also work while the pause panel is open
 export const asking = () => !!document.querySelector('dialog[open]');
 
-/** menuBox, builderBox, panelBox: their elements. builder: the Track Builder's page, which lies over the menu. does(name): what a key does during a run. always: { name: action } for the keys that work everywhere. */
-export function createNavigation({ menu, menuBox, builder, builderBox, panel, panelBox, does, always }) {
-  const focus = createFocus(window, () => (panel.open && builder.open ? panelBox : builder.open ? builderBox : menu.open ? menuBox : panel.open ? panelBox : null));
+/** menuBox, builderBox, panelBox, liveBox: their elements. live: the tuning during a run. builder: the Track Builder's page, which lies over the menu. does(name): what a key does during a run. always: { name: action } for the keys that work everywhere. curve, onUse, onLost: see createGamepad(). */
+export function createNavigation({ menu, menuBox, builder, builderBox, panel, panelBox, live, liveBox, does, always, curve, onUse, onLost }) {
+  const focus = createFocus(window, () => (panel.open && builder.open ? panelBox : builder.open ? builderBox : menu.open ? menuBox : panel.open ? panelBox : live.open ? liveBox : null));
   const fromKeys = name => {
     if (asking()) return;
     if (Object.hasOwn(always, name)) always[name]();
@@ -19,9 +19,12 @@ export function createNavigation({ menu, menuBox, builder, builderBox, panel, pa
     back() { if (!focus.cancel()) fromKeys('pause'); },
     before() { if (menu.open && !builder.open && !asking()) menu.turn(-1); }, after() { if (menu.open && !builder.open && !asking()) menu.turn(1); },
   };
-  const keys = createKeyboard(window, fromKeys), pad = createGamepad(navigator, fromKeys, () => menu.open || panel.open || asking(), name => {
-    document.body.classList.add('padded'); // shows where the focus is
-    if (onPad[name]) onPad[name](); else focus.move(name);
+  const keys = createKeyboard(window, fromKeys), pad = createGamepad(navigator, fromKeys, {
+    inMenu: () => menu.open || panel.open || live.open || asking(), curve, onUse, onLost, onScroll: focus.scroll,
+    onMenu(name) {
+      document.body.classList.add('padded'); // shows where the focus is
+      if (onPad[name]) onPad[name](); else focus.move(name);
+    },
   });
   return { keys, pad };
 }
