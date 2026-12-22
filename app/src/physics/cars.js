@@ -3,7 +3,7 @@ import { CAR, LOOK_DEF, PARAM_DEFS, STRIPES, TYRES, VKINDS, WFINS, WSTYLES } fro
 import { v48OffTrack } from './track.js';
 import { clamp } from './util.js';
 
-function sanitizeLook(o){
+export function sanitizeLook(o){
  o=o&&typeof o==='object'?o:{};const r={};
  if(STRIPES[o.stripe])r.stripe=o.stripe;if(/^#[0-9a-f]{6}$/i.test(o.sCol||''))r.sCol=o.sCol.toLowerCase();
  if(isFinite(+o.sW)&&o.sW!=null)r.sW=clamp(+o.sW,0.5,1.8);if(o.pin!=null)r.pin=!!o.pin;

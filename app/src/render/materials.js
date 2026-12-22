@@ -1,22 +1,83 @@
 // Material numbers in the car models, as three.js materials.
-import { Color, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial } from 'three';
+import { Color, DoubleSide, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, Vector3, Vector4 } from 'three';
 
 export const PLAIN = 0, PAINT = 1, LIGHT = 2, TAIL = 3, GLASS = 4, METAL = 10;
+/** Colours in the car files are screen values; the graphics card wants light: 0-255 to 0-65535. */
+export const LINEAR = Uint16Array.from({ length: 256 }, (_, i) => Math.round((i / 255) ** 2.2 * 65535));
 
-/** env: reflection texture. Returns { [material number]: material, setPaint('#rrggbb'), setBrake(on), setEnv(env) }. */
+const STRIPE = { none: 0, lemans: 1, centre: 2, offset: 3, side: 4, full: 5, bee: 6 };
+const NAVY = new Vector3(0.05, 0.07, 0.12), PALE = new Vector3(0.93, 0.93, 0.93), dim = v => v ** 2.2;
+
+// The live game's stripes: x is the stripe, y its thin border, from the place on the car (x forward, z across).
+const STRIPES = `
+uniform vec4 stripe; uniform vec3 stripeColor, pinColor, carSize; varying vec3 onCar, facing;
+float band(float v, float a, float b) { float w = fwidth(v) * 0.75 + 0.02; return smoothstep(a - w, a + w, v) * (1.0 - smoothstep(b - w, b + w, v)); }
+float pins(float v, float a, float b) { float p = 0.32; return band(v, a - p * 1.7, a - p * 0.5) + band(v, b + p * 0.5, b + p * 1.7); }
+vec2 stripes() {
+  int s = int(stripe.x + 0.5); float W = stripe.y, g = stripe.z, L = carSize.x, across = carSize.y, H = carSize.z, az = abs(onCar.z);
+  vec2 m = vec2(0.0); bool top = facing.y > -0.35 && abs(facing.z) < 0.8, side = abs(facing.z) > 0.45;
+  if (top && (s == 1 || s == 5)) { m.x = band(az, g, g + W); m.y = pins(az, g, g + W); }
+  if (top && s == 2) { m.x = band(az, -1.0, W * 0.8); m.y = band(az, W * 0.8 + 0.16, W * 0.8 + 0.7); }
+  if (top && s == 3) { float z = abs(onCar.z - across * 0.17); m.x = band(z, -1.0, W * 0.6); m.y = band(z, W * 0.6 + 0.16, W * 0.6 + 0.7); }
+  if (side && (s == 4 || s == 5)) { float y0 = H * 0.25, y1 = y0 + W * 0.5, x = onCar.x / L, k = step(-0.43, x) * step(x, 0.39);
+    m.x = max(m.x, band(onCar.y, y0, y1) * k); m.y = max(m.y, pins(onCar.y, y0, y1) * k); }
+  if (s == 6 && onCar.y > H * 0.22) { float a = L * 0.29; m.x = band(onCar.x, a, a + W * 1.3); m.y = pins(onCar.x, a, a + W * 1.3); }
+  return clamp(m, 0.0, 1.0);
+}`;
+const PAINTED = `#include <color_fragment>
+if (stripe.x > 0.5) { vec2 m = stripes(); diffuseColor.rgb = mix(diffuseColor.rgb, stripeColor, m.x); if (stripe.w > 0.5) diffuseColor.rgb = mix(diffuseColor.rgb, pinColor, m.y * (1.0 - m.x)); }`;
+// Imported models are not careful about which side of a panel is the front, so light the side you see.
+const SEEN = '#include <normal_fragment_begin>\nif (dot(normal, vViewPosition) < 0.0) { normal = -normal; nonPerturbedNormal = normal; }';
+// Clear windows: almost see-through from the front, more of a mirror at an angle.
+const CLEAR = 'diffuseColor.a = 0.22 + 0.55 * pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 4.0);\n#include <opaque_fragment>';
+
+/** env: reflection texture. Returns { [material number]: material, trim, rim, clear, and setters }. trim is wheel paint, which has no stripes. */
 export function carMaterials(env) {
-  const shared = { envMap: env, envMapIntensity: 0.7 };
-  const paint = new MeshPhysicalMaterial({ ...shared, roughness: 0.6, specularIntensity: 0.25, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 0.4 });
-  const tail = new MeshStandardMaterial({ ...shared, color: new Color(0.5, 0.012, 0.01), emissive: new Color(1, 0.03, 0.02), roughness: 0.3 });
-  const setBrake = on => { tail.emissiveIntensity = on ? 2.6 : 0.25; };
-  setBrake(false);
-  const all = {
-    [PLAIN]: new MeshStandardMaterial({ ...shared, vertexColors: true, roughness: 0.6, envMapIntensity: 0.45 }),
-    [PAINT]: paint,
-    [LIGHT]: new MeshBasicMaterial({ vertexColors: true }),
-    [TAIL]: tail,
-    [GLASS]: new MeshPhysicalMaterial({ ...shared, color: new Color(0.004, 0.006, 0.01), roughness: 0.05, envMapIntensity: 1 }),
-    [METAL]: new MeshStandardMaterial({ ...shared, vertexColors: true, roughness: 0.32, metalness: 0.85, envMapIntensity: 1.1 }),
+  const shared = { envMap: env, envMapIntensity: 0.7, side: DoubleSide };
+  const lit = (Type, options, name, change) => {
+    const m = new Type({ ...shared, ...options });
+    m.onBeforeCompile = shader => { shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', SEEN); change?.(shader); };
+    m.customProgramCacheKey = () => name;
+    return m;
   };
-  return { ...all, setPaint: hex => paint.color.set(hex), setBrake, setEnv(map) { for (const m of Object.values(all)) if ('envMap' in m && m !== all[LIGHT]) m.envMap = map; } };
+  const gloss = { roughness: 0.6, specularIntensity: 0.25, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 0.4 };
+  const uniforms = { stripe: { value: new Vector4() }, stripeColor: { value: new Color() }, pinColor: { value: new Vector3() }, carSize: { value: new Vector3(52, 22, 14) }, onCarFrom: { value: new Vector4(0, 0, 0, 1) } };
+  const paint = lit(MeshPhysicalMaterial, gloss, 'car-stripes', shader => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nuniform vec4 onCarFrom; varying vec3 onCar, facing;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nonCar = position * onCarFrom.w + onCarFrom.xyz; facing = normal;');
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>${STRIPES}`).replace('#include <color_fragment>', PAINTED);
+  });
+  const dark = { color: new Color(0.004, 0.006, 0.01), roughness: 0.05, envMapIntensity: 1 };
+  const tail = new MeshBasicMaterial({ vertexColors: true, side: DoubleSide });
+  const all = {
+    [PLAIN]: lit(MeshStandardMaterial, { vertexColors: true, roughness: 0.6, envMapIntensity: 0.45 }, 'car'),
+    [PAINT]: paint,
+    [LIGHT]: new MeshBasicMaterial({ vertexColors: true, side: DoubleSide }),
+    [TAIL]: tail,
+    [GLASS]: lit(MeshPhysicalMaterial, dark, 'car'),
+    [METAL]: lit(MeshPhysicalMaterial, { vertexColors: true, roughness: 0.32, metalness: 0.5, ior: 2, envMapIntensity: 1.4 }, 'car'),
+    trim: lit(MeshPhysicalMaterial, gloss, 'car'),
+    rim: lit(MeshPhysicalMaterial, gloss, 'car'),
+    clear: lit(MeshPhysicalMaterial, { ...dark, ior: 2.3, envMapIntensity: 1.5, transparent: true, depthWrite: false }, 'car-window', shader => {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', CLEAR);
+    }),
+  };
+  return {
+    ...all,
+    /** paint and finish: '#rrggbb', finish for the wheel style. look: from lookOf(). size: { len, wid, h }. body: the part's { c, sc }, to know where on the car a point is. */
+    dress({ paint: hex, finish, look, size, body }) {
+      const { stripe, stripeColor, pinColor, carSize, onCarFrom } = uniforms, wide = Math.max(size.wid, 6);
+      for (const m of [paint, all.trim]) m.color.set(hex);
+      all.rim.color.set(finish || hex);
+      stripe.value.set(STRIPE[look.stripe] || 0, wide * 0.12 * look.sW, wide * 0.045 * look.sW, look.pin ? 1 : 0);
+      stripeColor.value.set(look.sCol);
+      const [r, g, b] = [1, 3, 5].map(i => parseInt(look.sCol.slice(i, i + 2), 16) / 255), pin = r * 0.3 + g * 0.59 + b * 0.11 > 0.5 ? NAVY : PALE;
+      pinColor.value.set(dim(pin.x), dim(pin.y), dim(pin.z));
+      carSize.value.set(size.len, wide, size.h);
+      onCarFrom.value.set(...body.c, body.sc);
+    },
+    setBrake: on => tail.color.setScalar(dim(on ? 1.65 : 0.45)),
+    setEnv(map) { for (const m of Object.values(all)) if ('envMap' in m && !m.isMeshBasicMaterial) m.envMap = map; },
+  };
 }

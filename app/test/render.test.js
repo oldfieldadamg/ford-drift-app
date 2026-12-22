@@ -3,9 +3,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { Vector3 } from 'three';
+import { Matrix4, Vector3 } from 'three';
+import { CARS } from '../src/core/choose.js';
 import { CAMERAS, moveCamera } from '../src/render/camera.js';
+import { LOOK_DEF } from '../src/physics/car-data.js';
 import { createCar } from '../src/render/car.js';
+import { carMaterials } from '../src/render/materials.js';
+import { data } from './load.js';
 import { blendPose, readPose } from '../src/render/pose.js';
 
 const close = (a, b, by = 1e-6) => a.forEach((v, i) => assert.ok(Math.abs(v - b[i]) <= by, `${a} is not ${b}`));
@@ -46,15 +50,20 @@ test('drawing blends two steps, but not across a reset', () => {
   assert.equal(blendPose(a, readPose({ x: 900, y: 0 }), 0.25).x, 900);
 });
 
+const model = id => {
+  const bin = gunzipSync(fs.readFileSync(new URL(`../data/models/${id}.bin`, import.meta.url)));
+  return { meta: data.models[id], buffer: bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.length) };
+};
+const plain = { look: LOOK_DEF, paint: '#b3090b', builtin: true };
+
 test('the car points where the physics says, and its front wheels steer', () => {
-  const dir = new URL('../data/models/', import.meta.url), bin = gunzipSync(fs.readFileSync(new URL('mustang.bin', dir)));
-  const meta = JSON.parse(fs.readFileSync(new URL('mustang.json', dir), 'utf8'));
-  const car = createCar({ meta, buffer: bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.length) }, null);
+  const mustang = model('mustang'), car = createCar(mustang, carMaterials(null));
+  car.dress(plain);
   const [tipped] = car.group.children, hubs = tipped.children.slice(1);
   const where = hub => { car.group.updateMatrixWorld(true); return hub.getWorldPosition(new Vector3()).toArray(); };
   const state = { lock: 1, hand: false, braking: false, cgHeight: 5 }, turn = Math.PI / 2;
   car.update(readPose({ x: 100, y: 200, a: turn, vsteer: 0.5 }), state);
-  const front = meta.wheels[0]; // 15 ahead and 8 to the left (-Z); facing +y, left is +x
+  const front = mustang.meta.wheels[0]; // 15 ahead and 8 to the left (-Z); facing +y, left is +x
   close(where(hubs[0]), [100 - front.z, front.y, 200 + front.x], 1e-3);
   const ahead = hub => new Vector3(1, 0, 0).transformDirection(hub.matrixWorld);
   close([Math.atan2(ahead(hubs[0]).z, ahead(hubs[0]).x)], [turn + 0.5]);
@@ -64,11 +73,30 @@ test('the car points where the physics says, and its front wheels steer', () => 
   assert.ok(where(hubs[0])[1] > 9);
 });
 
-test('the tail lamps are found and every triangle is kept', async () => {
+test('wheels from the garage stand where the model\'s own were, outer side out', () => {
+  const car = createCar(model('mustang'), carMaterials(null)), state = { lock: 1, hand: false, braking: false, cgHeight: 5 };
+  car.dress({ ...plain, look: { ...LOOK_DEF, wStyle: 'five' } });
+  car.update(readPose({ x: 0, y: 0, a: 0 }), state);
+  const [tipped] = car.group.children, styled = tipped.children.filter(m => m.isInstancedMesh), m = new Matrix4();
+  assert.equal(styled.reduce((n, s) => n + s.count, 0), 8); // four rims, four tyres
+  data.models.mustang.wheels.forEach((w, i) => {
+    styled[0].getMatrixAt(i, m);
+    close(new Vector3().setFromMatrixPosition(m).toArray(), [w.x, w.y, w.z], 1e-4);
+    assert.equal(Math.sign(new Vector3(0, 0, 1).transformDirection(m).z), Math.sign(w.z));
+  });
+  car.dress(plain);
+  assert.ok(!tipped.children.some(c => c.isInstancedMesh), 'back to the stock wheels');
+});
+
+test('every car has a body, paint, tail lamps and four wheels, within its share of the budget', async () => {
   const { partGeometry } = await import('../src/render/car-mesh.js');
-  const dir = new URL('../data/models/', import.meta.url), bin = gunzipSync(fs.readFileSync(new URL('mustang.bin', dir)));
-  const meta = JSON.parse(fs.readFileSync(new URL('mustang.json', dir), 'utf8')), buffer = bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.length);
-  const { geometry, materials } = partGeometry(buffer, meta.parts[0], meta.tail);
-  assert.ok(materials.includes(3), 'no tail lamps');
-  assert.equal(geometry.groups.reduce((n, g) => n + g.count, 0), meta.parts[0].t * 3);
+  assert.deepEqual(Object.keys(data.models).sort(), Object.keys(CARS).sort());
+  for (const id of Object.keys(CARS)) {
+    const { meta, buffer } = model(id), body = meta.parts.find(p => p.name === 'body'), { geometry, materials } = partGeometry(buffer, body);
+    assert.ok(materials.includes(1) && materials.includes(3) && materials.includes(4), `${id}: materials ${materials}`);
+    assert.equal(geometry.groups.reduce((n, g) => n + g.count, 0), body.t * 3);
+    assert.equal(meta.wheels.length, 4, id);
+    const total = meta.parts.reduce((n, p) => n + p.t, 0);
+    assert.ok(total < 120000, `${id}: ${total} triangles`);
+  }
 });

@@ -1,6 +1,6 @@
 // Runs inside the live game's page (see golden.mjs). Uses the game's own global names.
 /* global save, G, P, SCENES, TRACK_DEFS, CARS, v27GM, step, startSession, refreshParams, prepTrack, buildScene, trackQuery,
-   carFromPkg, validatePkg, v47Base, clamp, padLays */
+   carFromPkg, validatePkg, v47Base, clamp, padLays, wheelLayout, wheelMeshes, lookOf */
 export function installRecorder() {
   const SEED = 7, HZ = 60, COUNTDOWN = 3, DRIVE = 20, EVERY = 6;
   const r3 = v => Math.round(v * 1000) / 1000, r6 = v => (v == null ? null : +v.toFixed(6));
@@ -37,11 +37,37 @@ export function installRecorder() {
     return o;
   }
 
+  // A car file as the game reads it, without the 3D model.
+  window.__car = pkg => {
+    const car = JSON.parse(JSON.stringify(validatePkg(pkg)));
+    delete car.bin;
+    car.mesh = { wheels: car.mesh.wheels };
+    return car;
+  };
+
+  // Where the wheels go for some looks, and the shapes of the wheel styles as totals per column of their vertices.
+  window.__wheels = pkgs => {
+    const r5 = v => +v.toFixed(5), looks = [{}, { rim: 20 }, { side: 6, wWid: 1.3 }, { wStyle: 'five' }, { rim: 24, side: 2, wStyle: 'dish', wWid: 0.7 }], layouts = [];
+    for (const p of pkgs.map(validatePkg)) { CARS[p.uid] = carFromPkg(p); CARS[p.uid].wheels = p.mesh.wheels; v47Base(CARS[p.uid]); }
+    for (const car of ['mustang', ...pkgs.map(p => p.uid)]) for (const look of looks) for (const ride of [0, 60]) {
+      save.lookBy = { [car]: look };
+      if (car === 'mustang') save.tune = { ride }; else save.tuneBy = { [car]: { ride } };
+      const { ride: up, w } = wheelLayout(CARS[car], lookOf(CARS[car]));
+      layouts.push({ car, look, ride, up: r5(up), wheels: w.map(o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, r5(v)]))) });
+    }
+    glMesh = all => {
+      const a = [], t = Array(12).fill(0), at = (k, j) => [all[k + j], all[k + j + 1], all[k + j + 2]].join();
+      for (let k = 0; k < all.length; k += 36) if (new Set([at(k, 0), at(k, 12), at(k, 24)]).size === 3) a.push(...all.slice(k, k + 36)); // not the ones without area
+      a.forEach((v, i) => { t[i % 12] += v * (1 + (i % 7)); });
+      return [a.length / 12, ...t.map(v => +v.toFixed(2))];
+    };
+    const { rims, tyre } = wheelMeshes();
+    return JSON.parse(JSON.stringify({ layouts, shapes: { ...rims, tyre: tyre(0.7) } }));
+  };
+
   window.__record = def => {
-    let car = null;
     if (def.pkg) {
       const p = validatePkg(def.pkg);
-      car = JSON.parse(JSON.stringify(p)); delete car.bin; car.mesh = { wheels: car.mesh.wheels };
       CARS[p.uid] = carFromPkg(p); v47Base(CARS[p.uid]);
     }
     if (def.like) for (const k in save) delete save[k];
@@ -67,7 +93,7 @@ export function installRecorder() {
     if (def.like) run.inputsFrom = def.like; else run.inputs = inputs;
     Object.assign(run, { marks, score: r6(G.score), maxAngle: r6(G.maxAngle), samples, events });
     const hits = events.filter(e => e[1] === 'hit').length;
-    return { run, car, stats: `top ${Math.round(top * 0.22)} mph, end ${(Math.hypot(G.vx, G.vy) * 0.22).toFixed(1)} mph, slide ${Math.round(G.maxAngle)} deg, off road ${(off / HZ).toFixed(1)} s, ${hits} hits, ${G.propsHit || 0} objects moved, air ${(G.maxAir || 0).toFixed(1)} s, ${marks} marks` };
+    return { run, stats: `top ${Math.round(top * 0.22)} mph, end ${(Math.hypot(G.vx, G.vy) * 0.22).toFixed(1)} mph, slide ${Math.round(G.maxAngle)} deg, off road ${(off / HZ).toFixed(1)} s, ${hits} hits, ${G.propsHit || 0} objects moved, air ${(G.maxAir || 0).toFixed(1)} s, ${marks} marks` };
   };
 
   // What you can hit on a track. Drift mode also puts out zone flags; they are the only difference between modes.

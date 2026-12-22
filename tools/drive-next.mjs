@@ -1,12 +1,12 @@
 // Drives the built page in next/ with real key presses and checks it against the budgets in docs/rewrite-plan.md.
-//   npm run build && node tools/drive-next.mjs [--shots=folder] [track ...]
-// Without track names: a real drive on the skid pad, then all 23 tracks, a few at a time (about a minute).
+//   npm run build && node tools/drive-next.mjs [--shots=folder] [track or car id ...]
+// Without names: a real drive on the skid pad, a player's own cars, then every car and all 23 tracks, a few at a time.
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import { TRACKS } from '../app/src/core/choose.js';
+import { CARS, TRACKS } from '../app/src/core/choose.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url)), args = process.argv.slice(2), shots = args.find(a => a.startsWith('--shots='))?.slice(8), named = args.filter(a => !a.startsWith('--'));
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.jpg': 'image/jpeg' };
@@ -64,7 +64,7 @@ async function skidPad() {
   check('live save unchanged, new save written', kept[0] === live && kept[1] === 4321, kept[1]);
   // Changing track leaves nothing behind. Two rounds first, so that everything shared has been loaded.
   const memory = await page.evaluate(async () => {
-    const go = track => game.open({ track, mode: 'drift', weather: { sky: 'clear', tod: 'day' } }).then(() => { game.pause(true); return game.look(0.1); });
+    const go = track => game.open({ car: 'mustang', track, mode: 'drift', weather: { sky: 'clear', tod: 'day' } }).then(() => { game.pause(true); return game.look(0.1); });
     const first = [];
     for (const t of ['fair', 'depot']) first.push(await go(t));
     let last;
@@ -75,9 +75,53 @@ async function skidPad() {
   await page.close();
 }
 
-async function onTrack(track) {
+// Changing car leaves nothing behind, a car from the live game's storage drives, and a broken one does no harm.
+async function garage() {
+  const { page, problems } = await newPage(320, 180);
+  await page.goto(origin() + '#test');
+  await page.waitForFunction(() => window.game?.sim?.state, null, { timeout: 60000 });
+  check('a new player gets no empty car storage', !(await page.evaluate(() => indexedDB.databases())).length, 'none made');
+  const memory = await page.evaluate(async () => {
+    const go = car => game.open({ car, track: 'skid', mode: 'drift', weather: { sky: 'clear', tod: 'day' } }).then(() => { game.pause(true); return game.look(0.1); });
+    const pair = ['ford_gt_2017', 'cartoon_sports_car_orig'], first = [];
+    for (const c of pair) first.push(await go(c));
+    let last;
+    for (let i = 0; i < 5; i++) for (const c of pair) last = await go(c);
+    return [first[1], last].map(m => `${m.geometries} geometries, ${m.textures} textures`);
+  });
+  check('ten changes of car leave nothing behind', memory[0] === memory[1], memory.join(' then '));
+
+  const file = JSON.parse(fs.readFileSync(path.join(root, 'cars/Cartoon_Sports_Car.drcar.json'), 'utf8'));
+  await page.evaluate(car => new Promise((done, fail) => { // as the live game stores them
+    const r = indexedDB.open('ford_racing_drift', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('cars', { keyPath: 'uid' });
+    r.onsuccess = () => {
+      const t = r.result.transaction('cars', 'readwrite'), s = t.objectStore('cars');
+      s.put({ ...car, uid: 'mine', name: 'My car', pack: undefined });
+      s.put({ ...car, uid: 'broken', name: 'Broken car', bin: car.bin.slice(0, 1000) });
+      s.put({ ...car, uid: 'ford_gt_2017', pack: { id: 'online' } });
+      t.oncomplete = () => { r.result.close(); done(); };
+      t.onerror = () => fail(t.error);
+    };
+  }), file);
+  await page.reload();
+  await page.waitForFunction(() => window.game?.sim?.state, null, { timeout: 60000 });
+  const list = page.locator('select[name="car"]'), cars = await list.locator('option').allTextContents();
+  check('own cars are in the list', cars.length === 13 && cars.includes('My car (yours)'), cars.slice(11).join(', '));
+  const using = () => page.evaluate(() => game.sim.car.id);
+  await list.selectOption('mine');
+  const own = await page.waitForFunction(() => game.sim.car.id === 'mine', null, { timeout: 20000 }).then(() => true, () => false);
+  check('an own car drives', own && !problems.length, problems.slice(0, 2).join(' | ') || 'yes');
+  await page.waitForFunction(() => !document.querySelector('select[name="car"]').disabled);
+  await list.selectOption('broken');
+  await page.waitForFunction(() => /could not be loaded/.test(document.querySelector('#shade').textContent), null, { timeout: 20000 });
+  check('a broken car shows a message and changes nothing', await using() === 'mine' && await list.inputValue() === 'mine', await page.locator('#shade').textContent());
+  await page.close();
+}
+
+async function drive(track, car) {
   const { page, problems } = await newPage(160, 90);
-  await page.goto(`${origin()}?track=${track}#test`);
+  await page.goto(`${origin()}?track=${track}${car ? `&car=${car}` : ''}#test`);
   await page.waitForFunction(() => window.game?.sim?.state, null, { timeout: 60000 });
   await page.evaluate(() => { game.sim.state.cd = 0.01; });
   await page.keyboard.down('KeyW');
@@ -89,14 +133,15 @@ async function onTrack(track) {
     return { draws: Math.max(...views.map(v => v.draws)), triangles: Math.max(...views.map(v => v.triangles)) };
   });
   const ok = moved && !problems.length && most.draws < 230 && most.triangles < 520000;
-  check(track, ok, `${moved ? 'drives' : 'DOES NOT MOVE'}, up to ${most.draws} draws and ${most.triangles.toLocaleString()} triangles${problems.length ? ', ' + problems.slice(0, 2).join(' | ') : ''}`);
+  check(car ? `${car} on ${track}` : track, ok, `${moved ? 'drives' : 'DOES NOT MOVE'}, up to ${most.draws} draws and ${most.triangles.toLocaleString()} triangles${problems.length ? ', ' + problems.slice(0, 2).join(' | ') : ''}`);
   await page.close();
 }
 
 try {
-  if (!named.length) await skidPad();
-  const queue = named.length ? named : Object.keys(TRACKS);
-  await Promise.all(Array.from({ length: 4 }, async () => { while (queue.length) { const t = queue.shift(); await onTrack(t).catch(e => check(t, false, e.message)); } }));
+  if (!named.length) { await skidPad(); await garage(); }
+  const names = named.length ? named : [...Object.keys(CARS), ...Object.keys(TRACKS)], queue = names.map(n => (Object.hasOwn(CARS, n) ? ['skid', n] : [n]));
+  if (!named.length) queue.push(...['haruna', 'irohadown', 'irohaup'].map(t => [t, 'toyota_ae86_trueno'])); // the heaviest car on the heaviest tracks
+  await Promise.all(Array.from({ length: 4 }, async () => { while (queue.length) { const run = queue.shift(); await drive(...run).catch(e => check(run.join(' '), false, e.message)); } }));
 } finally {
   await browser.close();
   server.close();

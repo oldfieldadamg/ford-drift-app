@@ -1,14 +1,16 @@
 // The car on screen: body, wheels and calipers, moved by a pose from pose.js.
-import { CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial } from 'three';
+import { CylinderGeometry, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial } from 'three';
 import { partGeometry, place, shadowGeometry } from './car-mesh.js';
-import { carMaterials } from './materials.js';
+import { GLASS, PAINT } from './materials.js';
+import { wheelGeometry, wheelLayout } from './wheels.js';
 
 const WHEEL = 3.74; // the wheel radius the physics turns spin with
 const ROLL_AT = 3; // height the body rolls and pitches around
+const move = new Matrix4();
 
-/** model: { meta, buffer } from load.js. Returns { group, update(pose, state), setPaint, setEnv }. */
-export function createCar({ meta, buffer }, env) {
-  const kinds = carMaterials(env), group = new Group(), tipped = new Group(), body = new Group(), inner = new Group();
+/** model: { meta, buffer } from load.js. kinds: from carMaterials(). Returns { group, dress(looks), update(pose, state), dispose() }. */
+export function createCar({ meta, buffer }, kinds) {
+  const group = new Group(), tipped = new Group(), body = new Group(), inner = new Group(), used = [];
   group.rotation.order = 'YZX'; // heading, then slope along and across the car
   body.rotation.order = 'XZY';
   group.add(tipped);
@@ -17,33 +19,69 @@ export function createCar({ meta, buffer }, env) {
   inner.position.y = -ROLL_AT;
 
   const caster = new MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: DoubleSide });
+  used.push(caster);
   const parts = Object.fromEntries(meta.parts.map(p => [p.name, p]));
-  const shape = p => partGeometry(buffer, p, p.name === 'body' && meta.tail);
-  const mesh = (p, s = shape(p)) => {
-    const m = place(new Mesh(s.geometry, s.materials.map(k => kinds[k] || kinds[0])), p);
+  const shape = p => { const s = partGeometry(buffer, p); used.push(s.geometry); return s; };
+  const mesh = p => {
+    const s = shape(p), m = place(new Mesh(s.geometry, s.materials.map(k => (k === PAINT ? kinds.trim : kinds[k] || kinds[0]))), p);
     m.receiveShadow = true;
     return m;
   };
-  const casts = (geometry, parent) => { const m = new Mesh(geometry, caster); m.castShadow = true; parent.add(m); return m; };
+  const casts = (geometry, parent) => { const m = new Mesh(geometry, caster); m.castShadow = true; parent.add(m); used.push(geometry); return m; };
 
-  const bodyShape = shape(parts.body);
-  inner.add(mesh(parts.body, bodyShape));
+  const bodyShape = shape(parts.body), shell = place(new Mesh(bodyShape.geometry), parts.body);
+  shell.receiveShadow = true;
+  shell.renderOrder = 1.5; // clear windows go over tyre marks and under smoke
+  inner.add(shell);
   place(casts(shadowGeometry(bodyShape, parts.body), inner), parts.body);
 
   const wheels = meta.wheels.map((w, i) => {
-    const hub = new Group(), turning = new Group();
-    hub.position.set(w.x, w.y, w.z);
-    turning.add(mesh(parts[`wheel${i}`]));
-    hub.add(turning, mesh(parts[`cal${i}`])); // calipers steer but do not spin
-    casts(new CylinderGeometry(w.r, w.r, w.width, 16).rotateX(Math.PI / 2), hub);
+    const hub = new Group(), turning = new Group(), caliper = new Group(), hidden = casts(new CylinderGeometry(w.r, w.r, w.width || w.r * 0.84, 16).rotateX(Math.PI / 2), hub);
+    if (parts[`wheel${i}`]) turning.add(mesh(parts[`wheel${i}`]));
+    if (parts[`cal${i}`]) caliper.add(mesh(parts[`cal${i}`])); // calipers steer but do not spin
+    hub.add(turning, caliper);
     tipped.add(hub);
-    return { hub, turning, front: !!w.front, r: w.r };
+    return { hub, turning, caliper, hidden, front: !!w.front, x: w.x, z: w.z };
   });
+
+  let layout, styled = []; // styled: wheels from the garage, each part drawn once for all four
+  function strip() {
+    for (const m of styled) { tipped.remove(m); m.geometry.dispose(); m.dispose(); }
+    styled = [];
+  }
+  function addStyled(style, share, on, size) {
+    const { geometry, materials } = wheelGeometry(style, share);
+    const m = new InstancedMesh(geometry, materials.map(k => (k === PAINT ? kinds.rim : kinds[k])), on.length);
+    m.frustumCulled = false; // it is wherever the car is
+    m.receiveShadow = true;
+    m.userData = { on, size };
+    tipped.add(m);
+    styled.push(m);
+  }
 
   return {
     group,
-    setPaint: kinds.setPaint,
-    setEnv: kinds.setEnv,
+    /** look: from lookOf(). ride: height setting in millimetres. paint, finish: '#rrggbb'. builtin: the Mustang. clearGlass: see-through windows. */
+    dress({ look, ride = 0, paint, finish, builtin = false, clearGlass = false }) {
+      kinds.dress({ paint, finish, look, size: meta.dims, body: parts.body });
+      shell.material = bodyShape.materials.map(k => (k === GLASS && clearGlass ? kinds.clear : kinds[k] || kinds[0]));
+      layout = wheelLayout(meta.wheels, look, { builtin, ride });
+      const custom = look.wStyle !== 'stock';
+      strip();
+      wheels.forEach((w, i) => {
+        const { y, s, ws, cs } = layout.w[i];
+        w.hub.position.set(w.x, y, w.z);
+        w.turning.scale.set(s, s, ws);
+        w.hidden.scale.set(s, s, ws);
+        w.caliper.scale.set(cs, cs, 1);
+        w.turning.visible = !custom;
+      });
+      if (!custom || !wheels.length) return;
+      const all = wheels.map((_, i) => i);
+      addStyled(look.wStyle, 0, all, i => layout.w[i].r * layout.w[i].k);
+      const share = i => Math.round(layout.w[i].k * 50) / 50;
+      for (const k of new Set(all.map(share))) addStyled('tyre', k, all.filter(i => share(i) === k), i => layout.w[i].r);
+    },
     /** state: { lock: front wheel angle at full steering, hand, braking, cgHeight } */
     update(pose, state) {
       group.position.set(pose.x, pose.z, pose.y);
@@ -53,13 +91,25 @@ export function createCar({ meta, buffer }, env) {
       if (pose.rolling) { // around the centre of gravity
         tipped.matrix.makeRotationX(pose.phi).setPosition(0, pose.yc - state.cgHeight * Math.cos(pose.phi), -state.cgHeight * Math.sin(pose.phi));
       }
-      body.position.y = ROLL_AT + pose.heave;
+      body.position.y = ROLL_AT + layout.ride + pose.heave;
       body.rotation.set(pose.roll, 0, pose.pitch);
-      for (const w of wheels) {
+      wheels.forEach((w, i) => {
         if (w.front) w.hub.rotation.y = -pose.vsteer * state.lock;
-        w.turning.rotation.z = -(w.front || !state.hand ? pose.spin : pose.spinR) * (WHEEL / w.r);
+        w.turning.rotation.z = -(w.front || !state.hand ? pose.spin : pose.spinR) * (WHEEL / layout.w[i].r);
+      });
+      for (const m of styled) {
+        m.userData.on.forEach((i, n) => {
+          const w = wheels[i], size = m.userData.size(i);
+          w.hub.updateMatrix();
+          m.setMatrixAt(n, move.makeRotationZ(w.turning.rotation.z).scale({ x: size, y: size, z: layout.w[i].hw * (w.z < 0 ? -1 : 1) }).premultiply(w.hub.matrix));
+        });
+        m.instanceMatrix.needsUpdate = true;
       }
       kinds.setBrake(state.braking);
+    },
+    dispose() {
+      strip();
+      for (const thing of used) thing.dispose();
     },
   };
 }
