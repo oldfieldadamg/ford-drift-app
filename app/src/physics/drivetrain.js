@@ -1,0 +1,141 @@
+// Engine, gears and launch fitted to published acceleration figures.
+import { v4pBrakeData, v4pBrakeFit } from './brakes.js';
+import { CAR, TYRES } from './car-data.js';
+import { V48, curCar, lookOf, tuneOf, v27DriveOf, v27DriveOfDefault, v48Road } from './cars.js';
+import { vtcManual } from './gearbox.js';
+import { v48OffTrack } from './track.js';
+import { clamp, lerp } from './util.js';
+
+export const V4PU=0.22*0.44704,V4P_MPH=0.44704,V4P_FT=0.3048;
+const V4P_SPEC={
+ mustang:{n:'Ford Mustang Dark Horse SC (2026)',hp:795,kg:1934,drive:'rwd',front:53,gears:7,v1:52.5,rpm:7500,gr:[52.5,79.8,104,132.5,164.3,191.1,238.1],shift:0.06,t60:2.9,t100:6.2,q:10.8,trap:131.8,vmax:180,lim:true,
+  src:'MotorTrend instrumented test (2026): 795 hp, 4,263 lb. Top speed is not published: 180 mph limiter assumed, like the GT500.'},
+ chevrolet_corvette_c8:{n:'Chevrolet Corvette C8 Stingray Z51 (2020)',hp:495,kg:1655,drive:'rwd',front:40,gears:8,v1:35,rpm:6500,gr:[35,57.8,83.4,107.1,132.1,164.1,192,221.2],shift:0.06,t60:2.8,q:11.2,trap:122,vmax:194,
+  src:'Car and Driver test: 0-60 2.8 s, 1/4 mile 11.2 s @ 122 mph. 495 hp, 3,649 lb, 194 mph (Chevrolet).'},
+ ford_gt_2017:{n:'Ford GT (2017)',hp:647,kg:1474,drive:'rwd',front:42,gears:7,v1:52,rpm:7000,gr:[52,73.1,98.3,124.2,155.5,190.7,232.1],shift:0.06,t60:3.0,q:10.8,trap:134,vmax:216,
+  src:'Car and Driver test: 0-60 3.0 s, 1/4 mile 10.8 s @ 134 mph. 647 hp, 3,250 lb, 216 mph (Ford).'},
+ f150_raptor_r:{n:'Ford F-150 Raptor R (2024)',hp:700,kg:2757,drive:'awd',front:56,gears:10,v1:40,rpm:7000,gr:[40,62.9,87.5,106.2,123.6,147.3,187.8,219.9,272.6,295.3],shift:0.14,t60:3.6,q:12.0,trap:112,vmax:114,lim:true,cda:1.3,
+  src:'Car and Driver test: 0-60 3.6 s, 1/4 mile 12.0 s @ 112 mph, 114 mph limiter. 700 hp, 6,077 lb.'},
+ toyota_ae86_trueno:{n:'Toyota AE86 Sprinter Trueno GT-Apex',hp:118,kg:970,drive:'rwd',front:53,gears:5,v1:33.4,rpm:7600,gr:[33.4,59.2,86.5,119.8,139.1],shift:0.35,t60:8.2,q:16.0,vmax:124,
+  src:'120 PS, 970 kg, 0-100 km/h 8.5 s (about 8.2 s to 60 mph), 1/4 mile 16.0 s, 124 mph (fastestlaps.com).'},
+ redbull_rb22_2026:{n:'Red Bull RB22 (2026 F1)',hp:1000,kg:768,drive:'rwd',front:45,gears:8,v1:62,rpm:12000,shift:0.03,df:4.5,t60:2.5,pts:[[124.3,4.9]],vmax:215,
+  src:'2026 F1 rules: about 1,000 hp (ICE + electric), 768 kg with driver. Times are typical F1 figures (0-100 km/h about 2.6 s, 0-200 km/h about 4.9 s), estimated.'}
+};
+const V4P_GEAR={
+ porsche_911_gt3rs_992_2023:{rpm:9000,gr:[46,72.5,100.3,128.7,155.4,179.7,205.4]},
+ ford_mustang_gtd_2025:{rpm:7500},ford_mustang_mach1_2021:{rpm:7500},ford_bronco_4dr_2022:{rpm:5800,gr:[28.8,45.3,63,76.5,89,106.1,135.3,158.4,196.3,212.7]},cartoon_sports_car_orig:{rpm:7000}
+};
+export const V4P_TPL={
+ economy:{n:'Economy car',rpm:6500,hp:150,kg:1300,drive:'fwd',front:61,gears:6,v1:33,shift:0.2,t60:7.8,q:15.9,vmax:125,lim:true,cda:0.65,d:'About 150 hp: 0-60 in 7.8 s, 1/4 mile in 15.9 s'},
+ sports:{n:'Sports car',rpm:7000,hp:450,kg:1600,drive:'rwd',front:52,gears:8,v1:45,shift:0.1,t60:4.0,q:12.3,vmax:165,d:'About 450 hp: 0-60 in 4.0 s, 1/4 mile in 12.3 s'},
+ super:{n:'Supercar',rpm:8000,hp:650,kg:1500,drive:'rwd',front:42,gears:7,v1:52,shift:0.06,t60:2.9,q:10.7,vmax:205,d:'About 650 hp: 0-60 in 2.9 s, 1/4 mile in 10.7 s'},
+ hyper:{n:'Hypercar / F1',rpm:9000,hp:1000,kg:1450,drive:'awd',front:45,gears:8,v1:60,shift:0.04,df:1.2,t60:2.3,q:9.5,vmax:240,d:'About 1,000 hp: 0-60 in 2.3 s, 1/4 mile in 9.5 s'},
+ truck:{n:'Truck / SUV',rpm:6000,hp:420,kg:2500,drive:'awd',front:56,gears:10,v1:33,shift:0.15,t60:5.5,q:14.0,vmax:112,lim:true,cda:1.3,d:'About 420 hp: 0-60 in 5.5 s, 1/4 mile in 14.0 s'}
+};
+export const V4P_RHO=1.2,V4P_G=9.81,V4P_CRR=0.013,V4P_INERT=1.06,V4P_XL=0.55;
+function v4pShape(x,turbo){const xp=turbo?0.8:0.88;if(x<=xp){const u=1-x/xp;return 1-u*u;}const u=(x-xp)/(1-xp);return 1-0.12*u*u;}
+function v4pWd(M,e){const d=(e&&e.drive)||M.drive;if(d==='awd'&&e&&e.awdF){const wf=M.front/100-0.1,tf=e.awdF;return Math.min(1,wf/tf,(1-wf)/(1-tf));} // v4.7: a split away from the launch weight split leaves one axle short of grip
+ return d==='awd'?1:(d==='fwd'?M.front/100-0.08:1-M.front/100+0.1);}
+function v4pBuild(sp,kp,mu,cda){
+ const gr=Array.isArray(sp.gr)&&sp.gr.length?sp.gr:null,N=gr?gr.length:(sp.gears||6),vt=sp.vmax*V4P_MPH*(sp.lim?1.1:1.04),v1=Math.min(sp.v1*V4P_MPH,vt*0.6),vr=[];
+ if(gr)for(const m of gr)vr.push(m*V4P_MPH); // real gear speeds (v4.4)
+ else for(let g=0;g<N;g++)vr.push(N>1?v1*Math.pow(vt/v1,g/(N-1)):vt);
+ return {sp,hp:sp.hp,kg:sp.kg,drive:sp.drive,front:sp.front,N,vr,shift:sp.shift||0.1,tc:sp.tc||((sp.shift||0.1)>=0.12?1.9:1),df:sp.df||0,turbo:!!sp.turbo,lim:sp.lim?sp.vmax*V4P_MPH:0,rpm:sp.rpm||7000,kp,mu,cda};
+}
+export function v4pState(){return {v:0,g:0,sh:0,x:V4P_XL*0.6,spin:false,lim:false,s:0};}
+export function v4pTick(M,S,thr,dt,e){
+ e=e||{};const pK=e.p||1,mK=e.m||1,vk=e.vk||1,m=M.kg*mK,N=M.N,v=Math.max(0,S.v);
+ if(!e.manual&&S.sh<=0){ // automatic: at full throttle use the gear with the most drive (shifts near the redline, skips gears too tall to pull); off it, drop a gear when the revs fall low
+  if(thr>0.5){const fg=g=>{const r=M.vr[g]*vk,xg=v/r;if(xg>=0.995&&g<N-1)return -1;const xe=Math.max(xg,g===0?V4P_XL:0.2);return xg>=1?0:v4pShape(xe,M.turbo)/(xe*r);};
+   let b=S.g,bf=fg(S.g);for(let g=Math.max(0,S.g-1);g<=Math.min(N-1,S.g+1);g++){const f=fg(g);if(f>bf*1.005){b=g;bf=f;}}
+   if(b!==S.g){S.sh=b>S.g?M.shift:0;S.g=b;}}
+  else if(S.g>0&&v<M.vr[S.g-1]*vk*0.55){S.g--;}}
+ const vr=M.vr[S.g]*vk,x=v/vr;S.x=Math.max(x,S.g===0?V4P_XL*Math.min(1,thr*1.5+0.2):0.25);
+ let F=0;S.lim=false;S.spin=false;
+ let shk=1;if(S.sh>0){S.sh-=dt;shk=M.tc>1?0.5:0;} // a torque-converter auto keeps pulling through its shifts; a manual or DCT cuts drive
+ if(thr>0&&!e.cut&&shk>0){
+  if(x>=1||(M.lim&&v>=M.lim*vk)){S.lim=true;S.x=Math.min(S.x,1.01);} // rev limiter / governor
+  else{const xe=Math.max(x,S.g===0?V4P_XL:0.2);F=thr*M.kp*M.hp*745.7*pK*v4pShape(xe,M.turbo)/(xe*vr); // wheel force through the gearbox (clutch slips at launch)
+   if(S.g===0&&M.tc>1&&x<V4P_XL)F*=1+(M.tc-1)*(1-x/V4P_XL); // torque converter multiplies torque while it slips
+   const Fmax=((e.muCap?Math.min(M.mu*(e.mu||1),e.muCap):M.mu*(e.mu||1))*V4P_G*m+M.df*0.5*V4P_RHO*v*v)*v4pWd(M,e);
+   F*=shk;if(F>Fmax){F=Fmax;S.spin=true;}}}
+ const R=(0.5*V4P_RHO*M.cda*v*v+V4P_CRR*m*V4P_G*(v>0.05?1:0))*(e.rk==null?1:e.rk);
+ return (F-R)/(m*V4P_INERT);
+}
+function v4pRun(M,tmax,e){
+ const S=v4pState(),dt=1/120,o={t60:null,t100:null,q:null,trap:null,e8:null,t60ft:null,vmax:0,at:{}};let t=0,t0=null;
+ tmax=tmax||40;
+ while(t<tmax){const a=v4pTick(M,S,1,dt,e);S.v=Math.max(0,S.v+a*dt);S.s+=S.v*dt;t+=dt;
+  if(t0==null&&S.s>=V4P_FT)t0=t;const tt=t0==null?0:t-t0,mph=S.v/V4P_MPH;
+  if(o.t60==null&&mph>=60)o.t60=tt;if(o.t100==null&&mph>=100)o.t100=tt;
+  if(M._pts)for(const p of M._pts)if(o.at[p[0]]==null&&mph>=p[0])o.at[p[0]]=tt;
+  if(o.t60ft==null&&S.s>=60*V4P_FT)o.t60ft=tt;if(o.e8==null&&S.s>=660*V4P_FT)o.e8=tt;
+  if(o.q==null&&S.s>=1320*V4P_FT){o.q=tt;o.trap=mph;if(!e||!e.full)break;}
+  o.vmax=Math.max(o.vmax,mph);
+  if(e&&e.full&&t>tmax-0.01)break;}
+ return o;
+}
+function v4pFit(sp){
+ const mph=sp.vmax*V4P_MPH,cda0=sp.cda||({truck:1.3}[sp.cls]||0.75);let kp=0.85,mu=1.1,cda=cda0;
+ const tgtB=sp.q?['q',sp.q]:(sp.t100?['t100',sp.t100]:(sp.pts&&sp.pts.length?['at',sp.pts[sp.pts.length-1]]:null));
+ const val=(o,k)=>k[0]==='at'?o.at[k[1][0]]:o[k[0]],tv=k=>k[0]==='at'?k[1][1]:k[1];
+ const bis=(lo,hi,f,tgt)=>{for(let i=0;i<22;i++){const mid=(lo+hi)/2,r=f(mid);if(r==null||r>tgt)lo=mid;else hi=mid;}return (lo+hi)/2;}; // bigger value = quicker
+ const run=(k,m,c)=>{const M=v4pBuild(sp,k,m,c);M._pts=sp.pts;return v4pRun(M,40);};
+ for(let it=0;it<10;it++){
+  if(!sp.lim){const M=v4pBuild(sp,kp,mu,cda),x=0,P=kp*sp.hp*745.7*Math.max(...M.vr.map(vr=>mph/vr<=1.0?v4pShape(mph/vr,sp.turbo):0)),Fr=V4P_CRR*sp.kg*V4P_G;
+   cda=clamp((P/mph-Fr-(sp.df?0:0))/(0.5*V4P_RHO*mph*mph),0.25,3);}
+  if(sp.t60)mu=bis(0.3,3,m=>run(kp,m,cda).t60,sp.t60);
+  if(tgtB)kp=bis(0.3,1.0,k=>val(run(k,mu,cda),tgtB),tv(tgtB));
+ }
+ const M=v4pBuild(sp,kp,mu,cda);M._pts=sp.pts;return M;
+}
+function v4pPkgPerf(car){const p=car&&car.pkg&&car.pkg.perf;if(!p||typeof p!=='object'||!(+p.hp>0)||!(+p.kg>0))return null;
+ const n=k=>isFinite(+p[k])&&+p[k]>0?+p[k]:undefined,b=Object.assign({},CAR.base,car.base||{});
+ const sp={n:car.name,hp:+p.hp,kg:+p.kg,drive:v27DriveOfDefault(car),front:n('front')||b.front||53,gears:clamp(Math.round(n('gears')||6),1,10),v1:n('v1')||45,shift:n('shift')||0.12,
+  t60:n('t60'),t100:n('t100'),q:n('q'),trap:n('trap'),vmax:n('vmax')||b.maxSpeed*0.22,lim:!!p.lim,df:n('df')||0,cda:n('cda')||(car.kind==='truck'||car.kind==='suv'?1.3:undefined),src:String(p.src||'From the car file').slice(0,300)};
+ const G=V4P_GEAR[car.id]||{};sp.rpm=n('rpm')||G.rpm;const gr=Array.isArray(p.gr)&&p.gr.every(x=>+x>0)?p.gr.map(Number):G.gr;if(gr){sp.gr=gr.slice(0,10);sp.gears=sp.gr.length;sp.v1=sp.gr[0];}
+ if(!sp.t60&&!sp.q&&!sp.t100)return null;return sp;}
+export function v4pAutoCls(car){const b=Object.assign({},CAR.base,car.base||{});if(car.kind==='truck'||(car.kind==='suv'&&b.mass>=1800))return 'truck';if(car.kind==='open')return 'hyper';
+ const hpt=b.power*1.25/(b.mass/1000);return hpt<110?'economy':hpt<300?'sports':hpt<480?'super':'hyper';}
+function v4pClsOf(sim,car){const o=(sim.save.perfCls||{})[car.id];return V4P_TPL[o]?o:v4pAutoCls(car);}
+function v4pInfo(sim,car){ // where a car's performance comes from: published data, its car file, or a class template
+ car=car||curCar(sim);const pk=v4pPkgPerf(car);if(pk)return {sp:pk,real:true,src:pk.src};
+ const r=V4P_SPEC[car.id];if(r)return {sp:r,real:true,src:r.src};
+ const b=Object.assign({},CAR.base,car.base||{}),cls=v4pClsOf(sim,car),t=V4P_TPL[cls];
+ return {sp:Object.assign({},t,(V4P_GEAR[car.id]&&V4P_GEAR[car.id].rpm)?{rpm:V4P_GEAR[car.id].rpm}:{},{n:car.name,hp:Math.round(b.power*1.25),kg:b.mass,drive:v27DriveOfDefault(car),front:b.front,vmax:Math.round(b.maxSpeed*0.22),lim:true,cls}),real:false,cls,tpl:t,
+  src:'No published data: '+t.n+' template ('+t.d+'), scaled to this car\'s '+Math.round(b.power*1.25)+' hp and '+Math.round(b.mass)+' kg.'};}
+export function v4pModelOf(sim,car){
+ const I=v4pInfo(sim,car),sp=I.sp,key=car.id+'|'+(I.real?'r':I.cls)+'|'+sp.hp+'|'+sp.kg+'|'+sp.vmax+'|'+sp.drive+'|'+(sp.t60||0)+'|'+(sp.q||0);
+ if(sim.V4P.cache[key])return sim.V4P.cache[key];let M;
+ if(I.real)M=v4pFit(sp);else{const tk='tpl|'+I.cls,T=sim.V4P.cache[tk]||(sim.V4P.cache[tk]=v4pFit(I.tpl));M=v4pBuild(sp,T.kp,T.mu,T.cda);M.df=T.df;}
+ M.info=I;M.bd=v4pBrakeData(car,I);M.mub=v4pBrakeFit(M,M.bd);return sim.V4P.cache[key]=M;}
+export const V42_DCAP=1.2;
+function v42DriftTyres(sim,car,c){const t=lookOf(sim,car).tyre;return t==='drift'||(!!c&&c.gm==='drift'&&(sim.save.opts.acc||'auto')!=='all');}
+export function v4pEnv(sim,car,c){ // live scales from your tuning, upgrades and tyres (the fit is for the car as tested)
+ const raw=Object.assign({},CAR.base,car.base||{},tuneOf(sim,car.id)||{}),st=Object.assign({},CAR.base,car.base||{}),u=sim.save.up||{},L=k=>u[k]||0;
+ const ty=TYRES[lookOf(sim,car).tyre]||TYRES.sport,ty0=TYRES[(car.look&&car.look.tyre)||'sport']||TYRES.sport,drag=!!(c&&c.gm==='drag');
+ const dt=v42DriftTyres(sim,car,c),tg=drag||ty===TYRES.drift?1:ty.g/ty0.g; // v4.2: drift tyres (Drift mode or the Drift compound) spin up and launch slower than the tested car
+ const e={p:clamp((+raw.power||1)/(+st.power||1),0.1,5)*(1+0.08*L('engine')),m:clamp((+raw.mass||1)/(+st.mass||1),0.3,3),
+  vk:clamp((+raw.maxSpeed||1)/(+st.maxSpeed||1),0.3,3)*(1+0.04*L('engine'))*(ty.vs||1),mu:tg*(1+0.06*L('tires')),muCap:dt?V42_DCAP*(1+0.06*L('tires')):0,drive:v27DriveOf(sim,car),bk:clamp((+raw.brake||1)/(+st.brake||1),0.3,1.1)};
+ if(v48OffTrack(sim,c&&c.track?c.track:sim.save.track)){e.mu*=V48.offG;if(v48Road(car)){e.mu*=0.8;e.p*=0.8;e.vk*=0.9;}}
+ return e;}
+export function v4pReal(sim,c){if(!c)return false;if(c.gm==='drag')return true;const o=sim.save.opts.acc||'auto';if(o==='arcade')return false;return c.gm==='ta'||c.gm==='race'||c.gm==='drift';}
+export function v4pDrive(sim,c,inp,vf,dt,boosting,off,dirt,ofr){
+ const M=c.v4pM,S=c.v4pS;if(!M||!S)return vf;
+ const e=Object.assign({},c.v4pE);S.v=Math.max(0,vf*V4PU);
+ if(boosting)e.p*=sim.P.boostMul||1.6;
+ e.mu*=off?lerp(0.45,0.9,ofr):(dirt?lerp(0.62,0.92,ofr):1);
+ e.awdF=sim.P.drive==='awd'?sim.P.awdF:0;e.rk=inp.brake>0&&vf>5?0:1;e.manual=vtcManual(sim,c);e.cut=!!(c.dg&&c.dg.fin!=null);
+ let a=v4pTick(M,S,inp.throttle,dt,e);
+ if(S.v>0.5&&!(inp.brake>0))a-=(1-inp.throttle)*(0.03+0.07*Math.min(1,S.x))*V4P_G; // engine braking off the throttle
+ // v4.4: wheelspin revs. When the tyres can't take the power the engine spins up to the limiter and bounces off it (sound, tach), instead of sitting at clutch-slip revs
+ if(S.spin&&inp.throttle>0.5){S.wx=Math.min(1.01,Math.max(S.wx||0,S.x)+dt*2.2*inp.throttle);}else S.wx=Math.max(S.x,(S.wx||0)-dt*2.5);
+ let rx=Math.max(S.x,S.wx||0);if(rx>=1){S.bt=(S.bt||0)+dt;rx=(S.bt*18)%1<0.5?1.01:0.955;}
+ c.v4px=rx;c.v4pspin=S.spin;c.v4plim=S.lim||rx>=1;
+ return vf+a/V4PU*dt;
+}
+export function v4pBotAcc(sim,c,b,vf,dt){
+ if(!b.v4pM){b.v4pM=v4pModelOf(sim,b.car);b.v4pS=v4pState();b.v4pE=v4pEnv(sim,b.car,c);}
+ const S=b.v4pS,e=Object.assign({},b.v4pE);S.v=Math.max(0,vf*V4PU);e.p*=b.pw||1;
+ return vf+v4pTick(b.v4pM,S,1,dt,e)/V4PU*dt;
+}

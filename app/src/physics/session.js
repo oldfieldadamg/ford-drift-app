@@ -1,0 +1,58 @@
+// Starting, resetting and ending a run.
+import { v4pDragStart } from '../modes/drag.js';
+import { v27Start } from '../modes/race.js';
+import { v39Ok, v39On, v39Spawn } from '../modes/tandem.js';
+import { curCar, refreshParams, v48Allowed } from './cars.js';
+import { v4pEnv, v4pModelOf, v4pReal, v4pState } from './drivetrain.js';
+import { logError, persist, toast, v26Sub, v48KitBox } from './events.js';
+import { conesInit, mlSpawn, padKey, padSet } from './pad.js';
+import { v38Mode, v38State, v38Use, v48OffCtx } from './presets.js';
+import { v28Start } from './props.js';
+import { bank, v26Start } from './score.js';
+import { v27GM } from './settings.js';
+import { PAD_LAYOUTS } from './track-data.js';
+import { buildScene, prepTrack, trackQuery, v48OffTrack } from './track.js';
+import { clamp } from './util.js';
+
+export function finishSession(sim,done){const c=sim.G;if(c.over)return;bank(sim,c,'silent');c.over=true;sim.mode='over';sim.env.emit('finish',{done:!!done});}
+export function startSession(sim){
+ const car=curCar(sim),gm=v27GM(sim);
+ if(v48OffTrack(sim,sim.save.track)&&!v48Allowed(sim,car)){v48KitBox(sim,car);return;}
+ if(gm.mode==='drag'){if(sim.save.track!=='drag'){sim.save.dragPrev=sim.save.track;sim.save.track='drag';}}
+ else if(sim.save.track==='drag'&&!sim.save.custom.drag)gm.mode='drag';
+ sim.V4P.dragOn=gm.mode==='drag';
+ try{v38State(sim);sim.save.v40d=sim.save.v40d||{};
+  if(!sim.save.v40d[car.id]){sim.save.v40d[car.id]=1;if(sim.save.tuneTag[car.id]==='s:Drift')v38Use(sim,car,'s:Drift',true);persist(sim);}
+  v38Use(sim,car,sim.save.gmTune[v38Mode(sim)]||'mine');}catch(e){logError(sim,e);}
+ const T=prepTrack(sim,sim.save.track);buildScene(sim,sim.save.track);refreshParams(sim);
+ const c=sim.G=newRun(sim,T);sim.cam.yaw=c.a;
+ sim.mode='play';v26Start(sim,c,T);v27Start(sim,c,T);v28Start(sim,c,T);
+ try{if(c.gm==='drift'&&v39On(sim)&&v39Ok(c.track)&&!T.open){v39Spawn(sim,c,T);v26Sub(sim,'Tandem: follow the lead car','#9fd0ff',3);}}catch(e){logError(sim,e);}
+ if(c.gm==='drift'&&!c.stage&&!c.test&&sim.save.opts.time===0)c.unl=true;
+ try{c.v4p=v4pReal(sim,c);c.v4px=null;
+  if(c.v4p){c.v4pM=v4pModelOf(sim,c.car);c.v4pS=v4pState();c.v4pE=v4pEnv(sim,c.car,c);}
+  if(c.gm==='drag')v4pDragStart(sim,c);}catch(e){logError(sim,e);}
+ c.w46=null;c.s46=false;
+ try{c.v48off=v48OffCtx(sim,c);}catch(e){logError(sim,e);}
+}
+export function v35Reset(sim){
+ const c=sim.G;if(sim.mode!=='play'||!c||c.cd>0||c.over)return;if((c.resetT||0)>sim.env.now()-1000)return;c.resetT=sim.env.now();
+ const T=sim.TRACK_DEFS[c.track];if(T.pad){c.vx=c.vy=0;c.av=0;c.ro=null;toast(sim,'RESET','#7fe08a');return;}
+ let i=trackQuery(sim,T,c.x,c.y).mi;const n=T.pts.length;
+ if(c.stage&&c.prog!=null)i=Math.max(i,Math.min(n-8,c.prog)); // never sends a stage backwards
+ i=T.open?clamp(i,2,n-8):i;const p=T.pts[i],t=T.tan[i];
+ c.x=p[0];c.y=p[1];c.a=Math.atan2(t[1],t[0]);c.vx=c.vy=0;c.av=0;c.steer=c.vsteer=0;c.ro=null;c.roCool=1;
+ c.z=null;c.vz=0;c.air=false;c.gi=i;c.roll=c.pitch=c.heave=0;c.rollV=c.pitchV=c.heaveV=0;c.pl=c.pr=null;sim.cam.yaw=c.a;
+ if(c.chain>0&&!c.noScore){c.chain=0;c.chainT=0;c.mult=1;c.grace=0;}
+ toast(sim,'RESET TO TRACK','#7fe08a');
+}
+function newRun(sim,T){ // the state of one run: the live game's G
+ const p=T.pts,a=Math.atan2(p[8][1]-p[4][1],p[8][0]-p[4][0]);
+ const c=
+ {track:sim.save.track,x:p[4][0],y:p[4][1],a,vx:0,vy:0,av:0,steer:0,vsteer:0,
+  t:T.open?0:sim.save.opts.time,unl:T.pad||(!T.open&&sim.save.opts.time===0),pad:!!T.pad,cones:conesInit(T),conesHit:0,stage:!!T.open,prog:4,odo:0,progOdo:0,brT:0,score:0,chain:0,chainT:0,mult:1,grace:0,boost:100,
+  cd:3,cdN:4,parts:[],slip:0,sp:0,on:true,gear:1,drifting:false,pl:null,pr:null,bestChain:0,maxAngle:0,drifts:0,over:false,braking:false,boosting:false,
+  roll:0,pitch:0,rollV:0,pitchV:0,heave:0,heaveV:0,z:null,vz:0,gh:0,gi:4,air:false,airT:0,maxAir:0,gp:0,gr:0,fh:0,pvf:0,spin:0,spinR:0,hand:false,car:curCar(sim)};
+ if(T.pad){padSet(sim,T);const sp=padKey(T)==='ml'?mlSpawn(T.layout):PAD_LAYOUTS[T.layout||'fig8'].spawn;c.x=sp[0];c.y=sp[1];c.a=sp[2];}
+ return c;
+}
