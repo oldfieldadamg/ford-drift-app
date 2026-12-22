@@ -258,7 +258,7 @@ async function start() {
     window.game = {
       get sim() { return sim; }, get paused() { return paused; }, set camera(id) { camera = CAMERAS.find(c => c.id === id); }, renderer, sharp, touch, pause, open,
       /** Shows the phone controls of another mode or gearbox. */
-layout(mode, manual = false) {
+      layout(mode, manual = false) {
         const { state, track } = sim, all = { ...state, gm: mode, noScore: mode !== 'drift', lap: state.lap || { n: 0, t: 0 }, rt: 0, pad: false, t: 90, bots: [], posN: 3, laps: 3, rp: { lap: 0 } };
         if (mode === 'drag') Object.assign(all, { dg: { dn: '1/4 mile', clk: 2, stageT: 1, amb: 3, green: 4, ft: 1320, half: 26, left: null } });
         if (mode === 'drift') Object.assign(all, { v39: { on: true, tan: 12, gap: 180, b: { state: 'go' } }, za: { z: { k: 1, clips: [1, 2] }, cl: [], td: 0 } });
