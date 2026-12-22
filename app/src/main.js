@@ -94,8 +94,8 @@ async function start() {
     marks.clear();
     rivals.begin(sim, cars.shown);
     rivals.prepare(sim, cars.shown).catch(e => console.error(e)); // after RETRY: other bots than last time
-    before = readPose(sim.state);
-    after = readPose(sim.state);
+    before = stage.settle(sim, readPose(sim.state));
+    after = stage.settle(sim, readPose(sim.state));
     tilt.centre();
     ended = undefined;
     drive();
@@ -312,7 +312,7 @@ async function start() {
     [before, after] = [after, before];
     sim.step(dt, input);
     if (sim.mode === 'play') sounds.sound.step(dt, sim);
-    readPose(sim.state, after);
+    stage.settle(sim, readPose(sim.state, after), dt);
     stage.step(dt, sim);
     rivals.read();
   }
@@ -321,10 +321,10 @@ async function start() {
     advance(dt, mergeInput(keys.read(), pad.read(), staging ? stagingInput(now) : now));
   });
   blockZoom(window, () => touch.on && !paused);
-  let upright = window.innerHeight > window.innerWidth;
-  window.addEventListener('resize', () => { // not on every change: a phone's address bar must not take the thumbs off the pedals
-    if (upright !== (upright = window.innerHeight > window.innerWidth) && touch.on && !menu.open) controls();
-  });
+  const screen = document.querySelector('canvas'), isUpright = () => screen.clientHeight > screen.clientWidth; let upright = isUpright();
+  new ResizeObserver(() => { // not on every change: a phone's address bar must not take the thumbs off the pedals
+    if (upright !== (upright = isUpright()) && touch.on && !menu.open) controls();
+  }).observe(screen);
   document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!paused && sim.mode === 'play') pause(true); flush(); } }); // phones may close the page without another word
   fpsBox.hidden = !showFps;
 
@@ -340,7 +340,7 @@ async function start() {
     stage.draw(sim, pose, view, dt, sounds.sound);
   }
   function drawMenu(dt) {
-    const standing = readPose(sim.state), view = showroom.view(standing, crafting.size || sim.garage.car, { width: window.innerWidth, height: window.innerHeight }, dt);
+    const standing = stage.settle(sim, readPose(sim.state)), view = showroom.view(standing, crafting.size || sim.garage.car, { width: screen.clientWidth, height: screen.clientHeight }, dt);
     if (stage.hills) view.eye[1] = Math.max(view.eye[1], stage.hills.height(view.eye[0], view.eye[2]) + 12);
     stage.draw(sim, standing, view, dt);
   }
@@ -373,7 +373,7 @@ async function start() {
       get sim() { return sim; }, get paused() { return paused; }, get choice() { return choice; }, get camera() { return camera; }, set camera(c) { camera = c; }, get sharp() { return sharp; }, get shown() { return cars.shown; },
       renderer, touch, hud, rivals, stage, sounds, menu, builder: building.builder, workshop: crafting, online, pause, advance, draw, drawMenu, toMenu,
       open(want) { free = true; return open(want); },
-      stand() { before = readPose(sim.state); after = readPose(sim.state); return after; },
+      stand() { before = stage.settle(sim, readPose(sim.state)); after = { ...before }; return after; },
     });
   }
   const tip = wantsHomeScreenTip(window, sim.save.opts);

@@ -116,15 +116,16 @@ export function createOthers() {
       ghost = new Mesh(mergedGeometry(model), glassy);
       ghost.visible = false;
       ghost.renderOrder = 1.6;
+      ghost.rotation.order = 'YZX';
       group.add(ghost);
     },
-    /** pose: { x, y, a, z } or null. Hidden when it is right on top of the player. */
+    /** pose: { x, y, a, z, and gp, gr on a slope } or null. Hidden when it is right on top of the player. */
     showGhost(pose, at) {
       if (!ghost) return;
       ghost.visible = !!pose && Math.hypot(pose.x - at.x, pose.y - at.y) >= 30;
       if (!ghost.visible) return;
       ghost.position.set(pose.x, pose.z, pose.y);
-      ghost.rotation.y = -pose.a;
+      ghost.rotation.set(pose.gr || 0, -pose.a, pose.gp || 0);
     },
     setEnv(map) { material.envMap = glassy.envMap = map; },
   };

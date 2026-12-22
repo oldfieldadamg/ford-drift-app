@@ -91,6 +91,7 @@ Most wrapped: `startSession` (11 layers), `step` (10), `refreshMenu` (6), `effPa
 - Track Builder: `builder/sketch.js` has the rules without a screen, `page.js` the page, `side.js` the controls beside the drawing. `src/building.js` connects it to the game (save, test drive, shared links). The player's tracks in the game: `sim.tracks` (`physics/own-tracks.js`) and `world/solid.js`.
 - Car Workshop: `workshop/` reads models and shows the page, `src/crafting.js` connects it to the game. `core/saved-cars.js` only reads v4.8's database; new and changed cars go into `ford_racing_drift_next`.
 - Online: `online/` has the rules and pages, `src/connecting.js` connects them to the game. Only the published page talks to the live server; elsewhere there is none, or the one in `localStorage.frd_next_server`. Never let a check reach `googleapis.com`.
+- How a car stands on hills and ramps is only decided in `render/stance.js` (height, tilt and wheel travel, for drawing). The physics' own `gp` and `gr` are used in the air. Body squat would be added to `pitch` and `heave`, on top of that.
 - In-car view: `cockpit/`, joined to the game in `stage.js`. It may use 270 draws, everything else 230.
 - `main.js` is at 399 of 400 lines: put new things in a file of their own, as `building.js`, `crafting.js` and `connecting.js` do.
 - Sound: `app/src/sounds.js` decides what is heard when, `audio/sound.js` makes it. Songs stay in `music/`, never in `next/`.
