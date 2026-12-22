@@ -36,7 +36,7 @@ export function addTrackDetail(X){
    side=sd;break;}}
   const c=at(i0,40,side*(hw+175));
   if(side&&!onRoad(c[0],c[1],140)){const ry=yawOf(i0);
-   main.box(c[0],14,c[1],220,28,46,[.86,.87,.9],0,ry);main.box(c[0],29,c[1],226,3,52,[.0,.2,.6],0,ry);
+   main.box(c[0],14,c[1],220,28,46,[.86,.87,.9],7,ry);main.box(c[0],29,c[1],226,3,52,[.0,.2,.6],0,ry);
    for(let g=-4;g<=4;g++){const q=at(i0,40+g*24,side*(hw+151.5));main.box(q[0],9,q[1],18,18,0.8,[.12,.13,.16],0,ry);}
-   const w=at(i0,40,side*(hw+112));main.box(w[0],2.5,w[1],250,5,4,[.85,.85,.88],0,ry);}}
+   const w=at(i0,40,side*(hw+112));main.box(w[0],2.5,w[1],250,5,4,[.85,.85,.88],7,ry);}}
 }

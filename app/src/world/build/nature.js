@@ -20,7 +20,7 @@ export function buildNature(X){
   }
   if(pine)for(let k=0,placed=0;placed<Math.round(70*areaK)&&k<2000*areaK;k++){
    const x=-800+rnd()*(T.ww+1600),z=-800+rnd()*(T.wh+1600);if(!farFromTrack(x,z,130))continue;placed++;
-   const r=6+rnd()*18;main.blob(x,r*0.4,z,r*1.2,r*0.8,r,7,[.4,.34,.32],0,rnd);}
+   const r=6+rnd()*18;main.blob(x,r*0.4,z,r*1.2,r*0.8,r,7,[.4,.34,.32],9,rnd);}
  }else{
   // depot: containers, warehouses, floodlights
   const cols=[[.7,.25,.15],[.15,.35,.65],[.78,.62,.12],[.2,.5,.32],[.5,.52,.56],[.6,.12,.14]];
@@ -29,12 +29,12 @@ export function buildNature(X){
    const ry=(rnd()<.5?0:Math.PI/2),stackH=1+((rnd()*3)|0),cols2=1+((rnd()*4)|0);
    for(let a=0;a<cols2;a++)for(let h=0;h<stackH;h++){
     const c=cols[(rnd()*cols.length)|0],ox=a*14.2*(ry?0:1),oz=a*14.2*(ry?1:0);
-    main.box(x+ox,6.6+h*13.2,z+oz,ry?13:32,13,ry?32:13,c,0,0);}
+    main.box(x+ox,6.6+h*13.2,z+oz,ry?13:32,13,ry?32:13,c,3,0);}
   }
   for(let k=0,placed=0;placed<Math.round(14*areaK)&&k<3000*areaK;k++){
    const x=-300+rnd()*(T.ww+600),z=-300+rnd()*(T.wh+600);if(!farFromTrack(x,z,260))continue;placed++;
    const bw=140+rnd()*120,bd=80+rnd()*60,bh=36+rnd()*26;
-   main.box(x,bh/2,z,bw,bh,bd,[.55+rnd()*.1,.56+rnd()*.1,.6+rnd()*.1],0);
+   main.box(x,bh/2,z,bw,bh,bd,[.55+rnd()*.1,.56+rnd()*.1,.6+rnd()*.1],3);
    main.box(x,bh+2,z,bw+4,4,bd+4,[.25,.26,.3],0);
    main.box(x,bh*0.45,z+bd/2+0.3,bw*0.5,bh*0.4,0.8,[.2,.22,.28],0);
   }
@@ -52,8 +52,8 @@ export function buildNature(X){
     const nn=[Math.cos((a0+a1)/2),0.6,Math.sin((a0+a1)/2)];
     const shade=0.85+0.25*Math.sin(a0*5+li);
     const cb=col3(L.col,0.8*shade),ct=col3(L.col,1.1*shade);
-    main.v(p(a0,L.R,-100),nn,cb,0);main.v(p(a1,L.R,-100),nn,cb,0);main.v(p(a1,L.R,h1),nn,ct,0);
-    main.v(p(a0,L.R,-100),nn,cb,0);main.v(p(a1,L.R,h1),nn,ct,0);main.v(p(a0,L.R,h0),nn,ct,0);
+    main.v(p(a0,L.R,-100),nn,cb,9);main.v(p(a1,L.R,-100),nn,cb,9);main.v(p(a1,L.R,h1),nn,ct,9);
+    main.v(p(a0,L.R,-100),nn,cb,9);main.v(p(a1,L.R,h1),nn,ct,9);main.v(p(a0,L.R,h0),nn,ct,9);
    }
   });}
 }

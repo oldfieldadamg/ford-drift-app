@@ -3,8 +3,8 @@ export function addUrban(X){
  const {T,main,rnd,farFromTrack,areaK}=X,cx=T.ww/2,cz=T.wh/2,hwx=T.ww/2,hwz=T.wh/2,mk=Math.min(X.mk,1.4); // v4.2: the city no longer scales out with big real circuits
  const pal=[[.62,.6,.58],[.55,.42,.36],[.7,.68,.62],[.45,.48,.54],[.78,.76,.72],[.36,.38,.42],[.58,.52,.44]];
  const glass=[.3,.35,.42];
- const bldg=(x,z,w,d,h,col,ry,fl)=>{main.box(x,h/2,z,w,h,d,col,0,ry);main.box(x,h+1.5,z,w+3,3,d+3,[.25,.25,.28],0,ry);
-  if(fl){const c=Math.cos(ry||0),s=Math.sin(ry||0);for(let y=fl;y<h-4;y+=fl){main.box(x,y,z,w+0.8,fl*0.42,d+0.8,glass,4,ry);}}
+ const bldg=(x,z,w,d,h,col,ry,fl)=>{main.box(x,h/2,z,w,h,d,col,fl?7:1,ry);main.box(x,h+1.5,z,w+3,3,d+3,[.25,.25,.28],0,ry);
+  if(fl){const c=Math.cos(ry||0),s=Math.sin(ry||0);for(let y=fl;y<h-4;y+=fl){main.box(x,y,z,w+0.8,fl*0.42,d+0.8,glass,14,ry);}}
   if(rnd()<0.4)main.box(x+(rnd()-.5)*w*0.5,h+6,z+(rnd()-.5)*d*0.5,12,9,12,[.5,.52,.55],10,ry);
   if(rnd()<0.2){const tx=x+(rnd()-.5)*w*0.4,tz=z+(rnd()-.5)*d*0.4;main.cyl(tx,h+3,tz,7,14,10,[.45,.34,.24],0);main.cone(tx,h+17,tz,7.5,5,10,[.3,.24,.18],0);}};
  // mid ring of city blocks
