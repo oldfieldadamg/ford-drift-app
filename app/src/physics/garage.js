@@ -153,5 +153,10 @@ export function createGarage(sim) {
     },
     setPerfClass(k) { if (Object.hasOwn(V4P_TPL, k)) part('perfCls')[cur().id] = k; else delete part('perfCls')[cur().id]; persist(sim); },
     carName: id => car(id).name,
+    /** The published figures of a car, as a car file holds them (`perf`), if there are any. */
+    published(id) {
+      const { real, sp, src } = v4pInfo(sim, car(id));
+      return real ? Object.fromEntries(Object.entries({ ...sp, src }).filter(([k, v]) => !['n', 'drive', 'cls'].includes(k) && v != null)) : undefined;
+    },
   };
 }

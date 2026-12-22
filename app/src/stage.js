@@ -40,15 +40,15 @@ export function createStage(canvas, signs) {
       lamps = lampPower(weather);
       return env;
     },
-    /** model: from loadCar(). If it is broken, this throws and the car before stays. */
-    setCar(model) {
+    /** model: from loadCar(). If it is broken, this throws and the car before stays. extra: something that stands beside the car. */
+    setCar(model, extra) {
       const made = createCar(model, kinds);
+      if (extra) made.group.add(extra);
       if (car) { renderer.scene.remove(car.group); car.dispose(); }
       renderer.scene.add((car = made).group);
     },
-    /** Paint, stripes, wheels and ride height of the car in use. */
-    dress(sim) {
-      const { look, paint, ride, builtin } = sim.car;
+    /** Paint, stripes, wheels and ride height: of the car in use, or of one in the Workshop. */
+    dress(sim, { look, paint, ride, builtin } = sim.car) {
       car.dress({ look, paint, ride, builtin, finish: WFINS[look.wFin]?.[1], clearGlass: !builtin && sim.save.opts.clearGlass !== false });
     },
     /** pose: from pose.js. view: from the camera. still: the car is only being looked at, in the menu. */

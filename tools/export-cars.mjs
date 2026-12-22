@@ -2,17 +2,16 @@
 //   node tools/export-cars.mjs [id ...]
 // The built-in Mustang comes out of the live game, the others from cars/. The format is described in app/src/core/model.js.
 // The small copies for the other cars in a race go to app/data/models-small/.
-// Dense models lose triangles that nobody can see: no surface moves more than the limits below.
+// Dense models lose triangles that nobody can see: see app/src/core/lighter.js.
 // The cars' settings in app/data/cars/ come from tools/golden.mjs.
 import fs from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { MeshoptSimplifier } from 'three/addons/libs/meshopt_simplifier.module.js';
 import { carFileModel, readCarFile } from '../app/src/core/car-file.js';
+import { LIMITS, lighter } from '../app/src/core/lighter.js';
 import { simpleModel } from '../app/src/core/simple-model.js';
 import { markTail, packParts, readPart } from '../app/src/core/model.js';
 
-const LIMITS = { body: { triangles: 80000, error: 0.002 }, other: { triangles: 6000, error: 0.012 } }; // error: share of the part's size, about 1 cm on a body
-const KEEP = new Set([2, 3, 4]); // lights, tail lamps, glass
 const at = f => new URL('../' + f, import.meta.url), exact = b => b.buffer.slice(b.byteOffset, b.byteOffset + b.length);
 
 function mustang() {
@@ -30,20 +29,7 @@ function carFile(name) {
   return [car.settings.uid, { ...meta, parts: meta.parts.map(p => readPart(buffer, p)) }];
 }
 
-function simplify(part) {
-  const limit = LIMITS[part.name] || LIMITS.other, n = part.mat.length;
-  if (part.idx.length / 3 <= limit.triangles) return part;
-  const place = Float32Array.from(part.pos, v => v * part.sc), looks = new Float32Array(n * 6);
-  for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) { looks[i * 6 + j] = part.nor[i * 3 + j] / 127; looks[i * 6 + 3 + j] = part.col[i * 3 + j] / 255; }
-  // Windows and lamps stay as they are: on them a missing point shows as a hole.
-  const keep = [], rest = [];
-  for (let i = 0; i < part.idx.length; i += 3) (KEEP.has(part.mat[part.idx[i]]) ? keep : rest).push(part.idx[i], part.idx[i + 1], part.idx[i + 2]);
-  const target = Math.max(3, limit.triangles * 3 - keep.length);
-  const [less] = MeshoptSimplifier.simplifyWithAttributes(Uint32Array.from(rest), place, 3, looks, 6, [0.5, 0.5, 0.5, 1, 1, 1], null, target, limit.error, ['LockBorder']);
-  const idx = Uint32Array.from([...keep, ...less]);
-  const used = [...new Set(idx)], now = new Map(used.map((i, k) => [i, k])), pick = (a, size) => { const out = new a.constructor(used.length * size); used.forEach((i, k) => out.set(a.subarray(i * size, (i + 1) * size), k * size)); return out; };
-  return { ...part, idx: idx.map(i => now.get(i)), pos: pick(part.pos, 3), nor: pick(part.nor, 3), col: pick(part.col, 3), mat: pick(part.mat, 1) };
-}
+const simplify = part => lighter(part, LIMITS[part.name] || LIMITS.other, MeshoptSimplifier);
 
 await MeshoptSimplifier.ready;
 const only = process.argv.slice(2), cars = [['mustang', mustang()], ...fs.readdirSync(at('cars/')).filter(f => f.endsWith('.drcar.json')).map(carFile)];

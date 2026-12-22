@@ -16,7 +16,7 @@ const SETTLE = 90, KEEP = 2500; // milliseconds until the road is made again, an
 
 /**
  * root: #builder in index.html. storage: localStorage, or nothing.
- * game: { tracks, custom } of the sim in use (getters), keep(id, spec) and remove(id) (promises), test(spec), drive(id), closed() }.
+ * game: { tracks, custom } of the sim in use (getters), keep(id, spec) and remove(id) (promises), test(spec), drive(id), closed(), car(code): a car's share code was pasted }.
  */
 export function createBuilder(root, game, storage) {
   const hint = el('p.hint', { role: 'status' }), say = text => { hint.textContent = text; };
@@ -66,7 +66,7 @@ export function createBuilder(root, game, storage) {
       let from = text;
       if (code) {
         const opened = await openCode(code);
-        if (opened.kind !== 'T') throw new Error('That is a share code of a car, not of a track. Cars open in v4.8 for now.');
+        if (opened.kind !== 'T') { leave(); game.car(code); return; }
         from = opened.text;
       }
       const read = readTrack(from);

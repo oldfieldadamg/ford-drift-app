@@ -63,7 +63,8 @@ app/                      (files marked + do not exist yet)
   src/rivals.js           the other cars and the ghost: loads, moves and draws them
   src/core/      loop.js  save.js  load.js  choose.js (what to drive, from the page address)  results.js (end of a run, records, credits)
                  device.js (phone or not, first defaults)  fullscreen.js  format.js (times as text)  version.js (goes up with each release)
-                 car-file.js (reads .drcar.json)  model.js (packed 3D models)  saved-cars.js (cars from v4.8's storage, read only)
+                 car-file.js (reads .drcar.json)  model.js (packed 3D models)  saved-cars.js (the player's cars: v4.8's storage, read only, and this game's own)
+                 base64.js  lighter.js (fewer triangles)
                  simple-model.js (small copies of the models)  ghosts.js (best runs in storage)
   src/input/     input.js (adds the others up)  keyboard.js  gamepad.js  touch.js  pedals.js  tilt.js
   src/physics/   sim.js (the interface)  state.js  session.js  step.js  settings.js  events.js  cars.js  presets.js
@@ -72,7 +73,7 @@ app/                      (files marked + do not exist yet)
                  score.js  track.js  track-gen.js  pad.js  terrain.js  touge.js  car-data.js  track-data.js  util.js
   src/modes/     race.js  drag.js  tandem.js  ghost.js (where the ghost is now)
   src/render/    renderer.js  camera.js  pose.js  car.js  car-mesh.js  wheels.js  materials.js  effects.js  flames.js  rain.js
-                 sharpness.js (fewer pixels when slow)  others.js (a field of cars in one draw)  showroom.js (camera round the car in the menu)  +cockpit.js
+                 sharpness.js (fewer pixels when slow)  others.js (a field of cars in one draw)  showroom.js (camera round the car in the menu)  arrow.js (which way the nose is)  +cockpit.js
   src/world/     track.js (a track on screen)  objects.js (what can be knocked over)  surface.js (asphalt, grass, wet)  signs.js  themes.js  weather.js
   src/world/build/  scene.js (the interface)  road.js  stands.js  nature.js  urban.js  pads.js  roadside.js  touge.js  features.js  detail.js
                  mesh.js  capture.js  chunks.js   (scenery as plain numbers, no three.js)
@@ -84,7 +85,11 @@ app/                      (files marked + do not exist yet)
                  settings-list.js (every setting as one table)  dom.js (small element helpers)  ask.js (questions)  focus.js, navigate.js (arrow keys and gamepad)
                  radio.js (song card, radio panel)
                  hud.css  touch.css  panel.css  menu.css  radio.css
-  +src/builder/  +src/workshop/  +src/online/
+  src/builder/   sketch.js (the rules, without a screen)  page.js  side.js  map.js (the only file that contacts map servers)  share.js (files and codes, also of cars)
+  src/workshop/  source.js (which reader)  gltf.js  shapes.js (OBJ, STL)  wheels.js (finds them)  build.js (parts of the game's car)  draft.js (a car on the bench)
+                 import.js, zip.js (files, packs, codes)  page.js  sound.js  workshop.css
+  src/building.js, src/crafting.js   join the Track Builder and the Car Workshop to the game.  src/players-cars.js (the list of cars and the one on screen)
+  +src/online/
   data/          cars/  tracks/  colliders/  models/  models-small/  images/  track-cards.json  songs.json  whats-new.json  how-to-play.html  (JSON and binary, never pasted into code)
   test/          golden/  *.test.js
 next/            built output, never edited by hand
@@ -106,7 +111,7 @@ Sizes are characters of today's code, to show where the work is. They are rounde
 | 6 | Modes: zones, laps, ghosts, race bots, drag, tandem (**done Dec 22**) | 100k | The drift bot passes, and drag times match `tools/perf-regression.js` |
 | 7 | Menus, garage, tuning, settings, What's New (**done Dec 22**) | 85k | Every v4.8 setting is there or dropped with Adam's agreement |
 | 8 | Engine sound, music, radio (**done Dec 22**) | 50k | Stations follow the game mode as they do today |
-| 9 | Track Builder (**done Dec 22**) and Car Workshop | 115k | Tracks and cars saved in v4.8 open correctly |
+| 9 | Track Builder and Car Workshop (**done Dec 22**) | 115k | Tracks and cars saved in v4.8 open correctly |
 | 10 | Online boards, driver names, community tracks | 48k | The rules test passes, and nothing is posted to a live season |
 | 11 | In-car view, crowds and scenery life | 45k | Adam approves, and nothing he wants from v4.8 is missing |
 | 12 | The switch | | The new game is the main page and v4.8 has its own address. Steps at the end of this file |
@@ -254,48 +259,67 @@ Likely trouble that no copied code will reveal on its own. Each has a test in th
 
 ---
 
-## Slice 9 tasks, second half: Car Workshop
+## What slice 9 found (second half: Car Workshop)
 
-Result: cars saved in v4.8 open, drive and can be changed; new ones can be made, exported and shared. Tracks already do.
+- `node tools/golden.mjs workshop` records v4.8's Workshop for six made-up models and three car files (`app/test/live/workshop.json`). `workshop.test.js` gets the same parts, sizes, wheels and triangle counts. The readers are our own: three.js's loaders give other parts.
+- Own cars are in IndexedDB `ford_racing_drift_next`, made on the first save. An empty `ford_racing_drift` must never be made: v4.8 would then find no store in it. `kept` says which cars are ours; ours come before v4.8's with the same id.
+- A v4.8 car keeps its id when it is changed, so tunes and records still belong to it. Deleting the copy brings v4.8's car back. v4.8's cars cannot be deleted here.
+- Heavy models are made lighter when they are opened: the 147,000 triangle test car became 104,000.
+- Changing the list of cars starts the sim again on the skid pad, so a paused run is over.
+- The model must be on screen with the arrow while its front is chosen. The car on the bench is drawn by `stage.setCar`, not driven.
+- Left out: making a car pack and removing a whole pack (packs open). The driver's-seat choice waits for slice 11; its value stays in the file.
+- `drive-next.mjs workshop` takes about 2 minutes (`tools/drive-workshop.mjs`, `--only=<part>` for one part). It also opens the exported file in v4.8.
 
-Already there: `genTrack`, `trackDefFrom` and `registerCustom` in `physics/track-gen.js` (every sim already registers `save.custom`), `core/car-file.js` (reads and checks car files), `core/saved-cars.js` (reads v4.8's cars), `core/model.js` (`packParts`), `core/simple-model.js`, the engine kinds in `audio/engines.js` (`readSound`) and the garage's rev test.
+---
 
-Live code to read, always the last layer first:
+## Slice 10 tasks: online boards, driver names, community tracks
 
-| Part | Lines in `index.html` |
+Result: a finished run goes on the online board of its track, under a name that belongs to the player, and tracks can be shared and downloaded.
+
+Live code to read, all in `index.html`:
+
+| Part | Lines |
 |---|---|
-| Shared codes (`FRD1:`, `#frd=`): `v26ImportCode` | 4400-4575 |
-| Later layer of `wsList` | 9303 |
-| Car files, glTF, OBJ, STL, wheel detection, building the car | 2897-3259 |
-| Workshop page | 3260-3440, sound 3671-3744 |
+| Address, sign-in, reading and posting a board (`fblAuth`, `fblTop`, `fblPost`) | 8638-8716 |
+| Which board a run belongs on (`fblBoardOf`), the table, the results panel | 8717-8773 |
+| The boards page and its setting | 8774-8816 |
+| Driver names (`fbnClaim`, `fbnEnsure`, the dialog) | 8936-8986 |
+| Community tracks (`fct*`), and sharing on save | 8987-9104 |
+| NEXT TRACK, CHANGE CAR, LEADERBOARD on the results | 9085-9104 |
+
+Also `firebase/firestore.rules` (live, not to be changed) and `tools/leaderboard-rules-test.mjs`.
 
 Constraints of this slice:
 
-- The new game writes tracks only to its own save. Cars: v4.8's database `ford_racing_drift` is read only, so new cars go into a database of the new game's own. v4.8's cars show in the same list, and changing one makes a copy.
-- The formats `ford-racing-drift-track` (version 2), `ford-racing-drift-car` (version 1) and `FRD1:` must stay readable by v4.8 in both directions.
-- `builder/share.js` already reads car codes (`openCode` gives kind `C`); the Track Builder only says that cars open in v4.8. The Workshop should take them, also from `#frd=` in the address (`building.js`, `shared()`).
-- `main.js` is at 399 of 400 lines. Give the Workshop a file of its own, as `building.js` is for the Track Builder.
+- **No check or test may write to the live database.** Give `src/online/` its address and its fetch from outside. Tests and `drive-next.mjs` use a made-up server or the local emulator, and fail if a request goes to `googleapis.com`. If a real request is ever needed: season `v0.0` only.
+- Seasons must match `v5.0` (digits, dot, digits), so `'5.0 preview'` in `core/version.js` cannot be the season as it is. The new game's times must not go to `v4.8`: its cars and time steps are not the same. Before the switch post to `v0.0`, so that the preview's results are gone at launch; from the switch on to `v5.0`. Older seasons, `v4.7` and `v4.8`, can still be read.
+- A name belongs to the anonymous player that claimed it, kept in `localStorage` under `fblTok`. A new player could not use the old name. Read `fblTok` once, keep our own copy under our own key, and never write v4.8's.
+- `save.driver`, `save.nameOk`, `opts.fblPost` and `opts.fctShare` are v4.8's names in the save. `ui/settings-list.js` already has the last two waiting under slice 10, and `crafting.js` reads `save.driver` for a car's author.
+- A community track is a stranger's file: read it with the same checks as an imported track (`builder/share.js`), and show names as text, never as HTML.
+- Own cars may post, as in v4.8. Own and downloaded tracks have no boards, nor do test drives, runs from an address (`lent`) or runs without a score.
+- `main.js` is at 396 of 400 lines. Give this a file of its own, as `building.js` and `crafting.js` are.
 
-### Tasks 1 to 3: Track Builder (**done Dec 22**)
+### Task 1: Rules without a screen
 
-See "What slice 9 found" above.
+- [ ] `src/online/`: sign-in, board address, top list, own rank, posting, names, community tracks, with `fetch` passed in. Which board a run belongs on, compared with v4.8's `fblBoardOf` for every race type (record it with `tools/golden.mjs`). Commit.
+- [ ] Rules test against the emulator. The jar of the Firestore emulator can be fetched from `storage.googleapis.com` in the cloud, and Java is there; the sign-in emulator comes with `firebase-tools` from npm. Commit.
 
-### Task 4: Car Workshop
+### Task 2: In the game
 
-- [ ] `src/workshop/`: readers for GLB, glTF, OBJ with MTL, STL (use three.js's loaders if they give the same parts), axes and size, wheel detection, material roles. Test wheel detection against v4.8 on two models from `cars/`. Simplify on import, because a heavy car breaks the drawing budget (slice 4). Commit.
-- [ ] The page: preview in the garage's 3D view, name, weight, power, drive, engine sound (kinds and recorded loops), save, export, share, import, delete. Commit.
+- [ ] The result panel posts and shows the board; no network, a refused name and posting turned off each say so and never hold up the game. Driver name in the settings and on the first post, not before the first drive. Commit.
+- [ ] Online boards from the DRIVE page and the results; community tracks from the DRIVE page and the Track Builder: list, search, filters, download, drive, share, delete own. Sharing on save, with its setting. Mouse, thumb, keys and gamepad. Commit.
 
-### Task 5: Hand over
+### Task 3: Hand over
 
-- [ ] `drive-next.mjs`: a v4.8 save with a stored car, import a small GLB. The Workshop in a screen check like the Track Builder's (`tools/drive-builder.mjs`). All the usual checks.
-- [ ] Update How to Play and What's New. Write slice 10's tasks here (online boards, driver names, community tracks), delete slice 9's, overwrite `handoff.md`, update `CLAUDE.md`, open a pull request.
+- [ ] `drive-next.mjs online`: all of it against a made-up server, on five screen sizes, and nothing sent to the real one. All the usual checks.
+- [ ] Update How to Play and What's New (its "Still to come"). Write slice 11's tasks here (in-car view, crowds and scenery life), delete slice 10's, overwrite `handoff.md`, update `CLAUDE.md`, open a pull request.
 
 ---
 
 ## Last: the switch (after slice 11)
 
 - [ ] Ask Adam to drive it on his phone and computer. **Do not switch without his go-ahead.**
-- [ ] Decide whether newer progress in the live save should win. The first visit to `/next/` copies the v4.8 save, and progress made in v4.8 after that visit is not copied again. Slice 5 already writes records and credits to the new save, so the two can both be ahead of each other.
+- [ ] Decide whether newer progress in the live save should win. The first visit to `/next/` copies the v4.8 save, and progress made in v4.8 after that visit is not copied again. Slice 5 already writes records and credits to the new save, so the two can both be ahead of each other. The same goes for cars: those saved in v4.8 stay visible, as long as its database is there.
 - [ ] The new game becomes the main page, built to the root or redirected to. Keep v4.8 at its own address, and keep `cars/` where v4.8 looks for it.
 - [ ] The Home Screen icon, `manifest.webmanifest`, shared track links (`#frd=FRD1:`) and `noindex` in `app/index.html`.
 - [ ] A What's New entry, `README.md`, `CLAUDE.md`.

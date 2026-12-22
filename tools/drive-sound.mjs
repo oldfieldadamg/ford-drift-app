@@ -123,7 +123,7 @@ async function broken({ newPage, origin, check }) {
   await page.keyboard.press('ShiftLeft');
   const on = await until(page, () => game.sounds.radio.audio.currentTime > 0.2), first = await now(page);
   missing = () => true;
-  for (let i = 0; i < 40 && (await now(page)).source === 'radio'; i++) { await page.keyboard.press('KeyN'); await page.waitForTimeout(450); }
+  for (let i = 0; i < 80 && (await now(page)).source === 'radio'; i++) { await page.keyboard.press('KeyN'); await until(page, () => game.sounds.music.source !== 'radio' || game.sounds.radio.now?.bad); } // a slow computer needs a moment to see that a song is missing
   const last = await now(page);
   await page.waitForTimeout(500);
   const eurobeat = await loudest(page);

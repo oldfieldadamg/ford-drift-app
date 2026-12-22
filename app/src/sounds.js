@@ -60,8 +60,8 @@ export function createSounds({ page = window, sim, place, shipped, hud, changed,
     hit: d => { if (d.player) sound.hit(d.impact); },
     /** A run begins. crowds: from the stage. */
     begin(crowds) { sound.crowds = crowds; sound.use(sim().state.car, true); music.fresh(); },
-    /** Lets the player hear the car in the garage. */
-    preview() { sound.preview(sim().garage.raw); },
+    /** Lets the player hear the car in the garage, or one from the Workshop: { id, pkg: { sound } }. */
+    preview(car = sim().garage.raw) { sound.preview(car); },
     async pickFile(song) { await saveOwnSong(song); await readFile(); set('musicSrc', 'file'); },
   };
 }
