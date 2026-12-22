@@ -17,7 +17,7 @@ export function createStore({ server, fetch, storage, now = Date.now }) {
   async function ask(url, body, headers = {}) {
     const init = body === undefined ? { headers } : { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: typeof body === 'string' ? body : JSON.stringify(body) };
     let r;
-    try { r = await fetch(url + key, { ...init, signal: AbortSignal.timeout(PATIENCE) }); } catch { throw fault('there is no connection to the server'); }
+    try { r = await fetch(url + key, { ...init, signal: AbortSignal.timeout?.(PATIENCE) }); } catch { throw fault('there is no connection to the server'); }
     if (r.ok) return r.json().catch(() => { throw fault('the server\u2019s answer was cut off'); });
     throw fault(r.status === 429 ? 'too many players are asking right now. Try again later' : r.status === 403 ? 'the server refused it' : `the server did not accept it (${r.status})`, r.status);
   }
