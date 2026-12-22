@@ -32,6 +32,22 @@ const SCENARIOS = [
   // the first recording's inputs again, at the step sizes of a 60 Hz and a 120 Hz screen
   { name: 'mustang-depot-drift-120', like: 'mustang-depot-drift', split: 2 },
   { name: 'mustang-depot-drift-240', like: 'mustang-depot-drift', split: 4 },
+  // the modes: a race to the flag, other cars in the field, dirt, a mountain road, the Drag Strip, tandem, rain, manual gears, a lap record with its ghost
+  ...[
+    { name: 'race-fair', car: 'mustang', track: 'fair', mode: 'race', clean: true, ends: true, drive: 150, save: { gm: { rLaps: 1 } } },
+    { name: 'race-suzuka-mixed', car: 'ford_gt_2017', track: 'suzuka', mode: 'race', clean: true, drive: 40, others: ['chevrolet_corvette_c8', 'f150_raptor_r', 'toyota_ae86_trueno'], save: { gm: { bots: 7, botCars: 'mixed', grid: 'middle', diff: 'hard' } } },
+    { name: 'race-offroad', car: 'f150_raptor_r', track: 'offroad', mode: 'race', clean: true, drive: 40, others: ['chevrolet_corvette_c8', 'ford_bronco_4dr_2022'], save: { gm: { bots: 4, botCars: 'mixed', grid: 'random', diff: 'easy' } } },
+    { name: 'race-haruna', car: 'mustang', track: 'haruna', mode: 'race', save: { gm: { bots: 3, grid: 'front', diff: 'pro' } } },
+    { name: 'drag-auto', car: 'mustang', track: 'drag', mode: 'drag', react: 0.2, ends: true, others: ['ford_gt_2017'], save: { gm: { dOpp: 'ford_gt_2017' } } },
+    { name: 'drag-manual', car: 'chevrolet_corvette_c8', track: 'drag', mode: 'drag', react: 0.05, manual: true, ends: true, save: { gm: { dGear: 'manual', dTree: 'pro' } } },
+    { name: 'drag-red', car: 'mustang', track: 'drag', mode: 'drag', react: -0.3, ends: true, save: { gm: { dDist: 'eighth', dOpp: 'none' } } },
+    { name: 'tandem-depot', car: 'mustang', track: 'depot', mode: 'drift', drive: 40, save: { gm: { tandem: true } } },
+    { name: 'rain-suzuka-ta', car: 'mustang', track: 'suzuka', mode: 'ta', save: { wx: { sky: 'rain', tod: 'night' } } },
+    { name: 'rain-depot-drift', car: 'toyota_ae86_trueno', track: 'depot', mode: 'drift', save: { wx: { sky: 'rain', tod: 'day' } } },
+    { name: 'manual-suzuka-ta', car: 'chevrolet_corvette_c8', track: 'suzuka', mode: 'ta', manual: true, save: { opts: { gears: 'manual' } } },
+    { name: 'manual-depot-drift', car: 'mustang', track: 'depot', mode: 'drift', manual: true, save: { opts: { gears: 'manual' } } },
+    { name: 'lap-fair-ta', car: 'mustang', track: 'fair', mode: 'ta', clean: true, ends: true, drive: 200, save: { gm: { taLaps: 2 } } },
+  ].map(s => ({ ...s, modes: true, cars: [s.car, ...(s.others || [])].filter(c => c !== 'mustang') })),
 ];
 
 // The game file with one seam added: the recorder supplies the raw driver input.
@@ -79,7 +95,7 @@ async function record(s) {
   const page = await openGame();
   const def = base
     ? { ...base, like: s.like, split: s.split }
-    : { ...s, pkg: s.car === 'mustang' ? null : CARS[s.car], split: 1 };
+    : { ...s, pkgs: (s.cars || [s.car]).filter(c => c !== 'mustang').map(c => CARS[c]), split: 1 };
   const { run, stats } = await page.evaluate(d => window.__record(d), def);
   if (page.errors.length) throw new Error(`${s.name}: ${page.errors[0]}`);
   await page.close();

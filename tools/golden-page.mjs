@@ -1,6 +1,6 @@
 // Runs inside the live game's page (see golden.mjs). Uses the game's own global names.
 /* global save, G, P, SCENES, TRACK_DEFS, CARS, v27GM, step, startSession, refreshParams, prepTrack, buildScene, trackQuery,
-   carFromPkg, validatePkg, v47Base, clamp, padLays, wheelLayout, wheelMeshes, lookOf */
+   carFromPkg, validatePkg, v47Base, v4pShift, $, clamp, padLays, wheelLayout, wheelMeshes, lookOf */
 export function installRecorder() {
   const SEED = 7, HZ = 60, COUNTDOWN = 3, DRIVE = 20, EVERY = 6;
   const r3 = v => Math.round(v * 1000) / 1000, r6 = v => (v == null ? null : +v.toFixed(6));
@@ -17,7 +17,8 @@ export function installRecorder() {
   const mark = addMark; addMark = function () { marks++; return mark.apply(this, arguments); };
 
   // Follows the road, except for the fixed manoeuvres: a handbrake turn, a slide each way, a lift, a run off the road, a full stop.
-  function driver(d) {
+  // clean: only follows the road, for races and whole laps.
+  function driver(d, clean) {
     const c = G, T = TRACK_DEFS[c.track], n = T.pts.length, sp = Math.hypot(c.vx, c.vy), q = trackQuery(T, c.x, c.y);
     const spc = T.len / n, at = k => T.pts[T.open ? Math.min(n - 1, q.mi + k) : (q.mi + k) % n];
     const p = at(Math.max(3, Math.round((60 + sp * 0.35) / spc)));
@@ -26,7 +27,7 @@ export function installRecorder() {
     for (let k = 0; k * spc < 80 + sp * 0.9; k++) bend = Math.max(bend, Math.abs(T.kap[T.pts.indexOf(at(k))]));
     const want = Math.sqrt(130 / Math.max(bend, 1e-5));
     const o = { steer: r3(clamp(e * 2.2, -1, 1)), throttle: sp < want ? 1 : 0, brake: sp > want * 1.15 ? 0.7 : 0, hand: false, boost: false, clutch: false };
-    if (d < 0) return o;
+    if (d < 0 || clean) return o;
     if (d >= 5 && d < 5.4) Object.assign(o, { steer: 0.8, throttle: 0, brake: 0, hand: true });
     else if (d >= 5.4 && d < 6.6) Object.assign(o, { steer: 0.5, throttle: 1, brake: 0 });
     else if (d >= 6.6 && d < 8) Object.assign(o, { steer: -0.8, throttle: 0.9, brake: 0, hand: d < 6.9 });
@@ -36,6 +37,21 @@ export function installRecorder() {
     else if (d >= 16.5) Object.assign(o, { steer: 0, throttle: 0, brake: 1 });
     return o;
   }
+
+  // The Drag Strip: gas and brake until the light, then flat out. react: seconds after green, less than 0 is a red light.
+  function dragDriver(react) {
+    const go = G.dg.left != null || G.dg.clk >= G.dg.green + react;
+    return { steer: 0, throttle: 1, brake: go ? 0 : 1, hand: false, boost: false, clutch: false };
+  }
+  // Changes gear by hand near the limiter, and down again when slow. Every third shift is early.
+  function shifter(shifts) {
+    const { v4pS: S, v4pM: M } = G;
+    if (S.sh > 0) return 0;
+    if (S.g < M.N - 1 && S.x > (shifts.length % 3 === 2 ? 0.8 : 0.96)) return 1;
+    return S.g > 0 && S.x < 0.4 ? -1 : 0;
+  }
+  // The other cars: bots, the opponent on the Drag Strip.
+  const others = () => [...G.bots, ...(G.dg?.opp ? [G.dg.opp] : [])].map(b => [r6(b.x), r6(b.y), r6(b.a)]);
 
   // A car file as the game reads it, without the 3D model.
   window.__car = pkg => {
@@ -65,35 +81,54 @@ export function installRecorder() {
     return JSON.parse(JSON.stringify({ layouts, shapes: { ...rims, tyre: tyre(0.7) } }));
   };
 
+  // How a run in one of the modes stands at its end, and what the results screen says.
+  function ending() {
+    const c = G, d = c.dg, out = { time: r6(c.rt), pos: c.posN, laps: (c.lap?.laps || []).map(r6), order: c.bots.map(b => r3(b.dist || 0)) };
+    if (c.lap?.laps.length) { const g = JSON.parse(localStorage.getItem(`frd_g|${c.car.id}|${c.track}`)); out.ghost = { t: r6(g.t), d: g.d }; }
+    if (d) out.drag = { left: r6(d.left), rt: r6(d.rt), red: !!d.red, et: r6(d.et), trap: r6(d.trap), sp: d.sp, opp: d.opp ? [r6(d.opp.rt), r6(d.opp.et)] : null };
+    if (c.v39) out.tandem = [r6(c.v39.tan), r6(c.v39.best), c.v39.b.state];
+    if (c.over) out.results = { title: $('#ovTitle').textContent, rows: [...document.querySelectorAll('#ovStats .stat')].map(e => [...e.children].map(x => x.textContent)), credits: save.credits };
+    return out;
+  }
+
   window.__record = def => {
-    if (def.pkg) {
-      const p = validatePkg(def.pkg);
+    for (const pkg of def.pkgs || []) {
+      const p = validatePkg(pkg);
       CARS[p.uid] = carFromPkg(p); v47Base(CARS[p.uid]);
     }
     if (def.like) for (const k in save) delete save[k];
-    Object.assign(save, JSON.parse(JSON.stringify(def.save || {})));
+    const { opts, ...rest } = JSON.parse(JSON.stringify(def.save || {}));
+    Object.assign(save, rest); save.opts = { ...save.opts, ...opts };
     save.car = def.car; save.track = def.track; v27GM().mode = def.mode; refreshParams();
     const before = JSON.parse(JSON.stringify(save));
     events = []; marks = 0; t = 0; clock = 0;
     reseed();
+    const later = window.setTimeout, timers = []; // messages on a timer come at the same moment of the run every time
+    if (def.modes) window.setTimeout = (f, ms) => { timers.push({ at: clock + ms - 1e-6, f }); return 0; };
+    const date = Date.now;
+    if (def.modes) Date.now = () => Math.floor(Math.random() * 65536); // the bots' skills come from the clock
     startSession();
+    window.setTimeout = later; Date.now = date;
     if (!G || G.track !== def.track || (G.car.id !== def.car)) throw new Error(`the game refused ${def.car} on ${def.track}`);
     reseed();
-    const inputs = [], samples = [], n = (COUNTDOWN + DRIVE) * HZ, dt = 1 / HZ / def.split;
+    const inputs = [], samples = [], shifts = [], every = def.modes ? 30 : EVERY, n = (COUNTDOWN + (def.drive || DRIVE)) * HZ, dt = 1 / HZ / def.split;
     let top = 0, off = 0;
-    for (let k = 0; k < n; k++) {
-      const u = def.like ? def.inputs[k] : driver((k - COUNTDOWN * HZ) / HZ);
+    for (let k = 0; k < n && !G.over; k++) {
+      const u = def.like ? def.inputs[k] : def.mode === 'drag' ? dragDriver(def.react) : driver((k - COUNTDOWN * HZ) / HZ, def.clean);
+      const shift = def.manual && k > 0 ? shifter(shifts) : 0;
+      if (shift) { shifts.push([k, shift]); v4pShift(shift); }
       window.__input = u; inputs.push(u);
-      for (let j = 0; j < def.split; j++) { clock += dt * 1000; t = k / HZ + (j + 1) * dt; step(dt); }
+      for (let j = 0; j < def.split; j++) { clock += dt * 1000; t = k / HZ + (j + 1) * dt; step(dt); for (const m of timers.filter(m => m.at <= clock)) { timers.splice(timers.indexOf(m), 1); m.f(); } }
       top = Math.max(top, Math.hypot(G.vx, G.vy)); if (!G.on) off++;
-      if ((k + 1) % EVERY === 0) samples.push({ t: r3((k + 1) / HZ), x: r6(G.x), y: r6(G.y), z: r6(G.z), a: r6(G.a), vx: r6(G.vx), vy: r6(G.vy), av: r6(G.av) });
+      if ((k + 1) % every === 0) samples.push({ t: r3((k + 1) / HZ), x: r6(G.x), y: r6(G.y), z: r6(G.z), a: r6(G.a), vx: r6(G.vx), vy: r6(G.vy), av: r6(G.av), ...(def.modes && { others: others() }) });
     }
-    if (G.over) throw new Error('the run ended early');
+    if (G.over !== !!def.ends) throw new Error(def.ends ? 'the run did not end' : 'the run ended early');
     const run = { car: def.car, track: def.track, mode: def.mode, save: before, seed: SEED, dt: 1 / HZ, split: def.split };
     if (def.like) run.inputsFrom = def.like; else run.inputs = inputs;
+    if (def.modes) Object.assign(run, { cars: def.cars, every, inputs: inputs.map(u => [u.steer, u.throttle, u.brake, +u.hand, +u.boost, +u.clutch]), shifts, end: ending() });
     Object.assign(run, { marks, score: r6(G.score), maxAngle: r6(G.maxAngle), samples, events });
     const hits = events.filter(e => e[1] === 'hit').length;
-    return { run, stats: `top ${Math.round(top * 0.22)} mph, end ${(Math.hypot(G.vx, G.vy) * 0.22).toFixed(1)} mph, slide ${Math.round(G.maxAngle)} deg, off road ${(off / HZ).toFixed(1)} s, ${hits} hits, ${G.propsHit || 0} objects moved, air ${(G.maxAir || 0).toFixed(1)} s, ${marks} marks` };
+    return { run, stats: `top ${Math.round(top * 0.22)} mph, end ${(Math.hypot(G.vx, G.vy) * 0.22).toFixed(1)} mph, slide ${Math.round(G.maxAngle)} deg, off road ${(off / HZ).toFixed(1)} s, ${hits} hits, ${G.propsHit || 0} objects moved, air ${(G.maxAir || 0).toFixed(1)} s, ${marks} marks${def.modes ? `, ${JSON.stringify({ ...run.end, ghost: run.end.ghost?.d.length })}` : ''}` };
   };
 
   // What you can hit on a track. Drift mode also puts out zone flags; they are the only difference between modes.

@@ -31,7 +31,7 @@ export function v26Start(sim,c,T){
  if(sim.save.opts.tyreSim){const tl=lookOf(sim,c.car||curCar(sim)).tyre||'sport',d=V26_TY[tl]||V26_TY.sport,amb=sim.save.wx.sky==='rain'?14:(sim.save.wx.tod==='night'?16:24);c.ty={T:amb+22,W:0,h:d[0],w:d[1],lo:d[2],hi:d[3],amb,tl};}else c.ty=null;
  if(c.test){c.unl=true;toast(sim,'TEST DRIVE','#4aa3ff',true);v26Sub(sim,'Esc (or pause) returns to the builder. Nothing is saved.','#9cc4ff',4);}
  else{const id=c.track,cid=c.car?c.car.id:'mustang';sim.save.recentT=[id].concat(sim.save.recentT.filter(x=>x!==id)).slice(0,10);sim.save.recentC=[cid].concat(sim.save.recentC.filter(x=>x!==cid)).slice(0,10);persist(sim);}
- const w=sim.save.wx;if(w.sky!=='clear'||w.tod!=='day')(f=>f())(()=>{if(sim.G===c&&c.cd>0)v26Sub(sim,V26_SKY[w.sky]+' · '+V26_TOD[w.tod]+(w.sky==='rain'?'  (wet: less grip)':''),'#cfe3ff',2.5);});
+ c.wxT=sim.save.wx.sky!=='clear'||sim.save.wx.tod!=='day'?sim.env.now()+900:null;
 }
 function v26LapStep(sim,c,T,dt,tq){
  const L=c.lap,n=T.pts.length,hw=T.width/2;if(!L||c.cd>0)return;
@@ -111,6 +111,10 @@ export function v26Land(sim,c,loss,beta){
  const pts=Math.round(base*mul);c.chain+=pts;c.grace=1;R.n++;tr.forEach(t=>{const k=t.replace(/ x\d+$/,'');R.names[k]=(R.names[k]||0)+1;});
  toast(sim,'AIR '+air.toFixed(1)+'s  +'+pts.toLocaleString(),loss>0.1?'#ff8a3d':'#7fe08a');
  if(tr.length)v26Sub(sim,tr.join('  ·  ')+(mul!==1?'  (x'+mul.toFixed(2)+')':''),loss>0.1?'#ffb08a':'#b8f5c0',2.4);
+}
+export function v26Weather(sim,c){ // says what the weather is, 0.9 s into the countdown
+ if(c.wxT==null||sim.env.now()<c.wxT-1e-6)return;c.wxT=null;const w=sim.save.wx;
+ if(c.cd>0)v26Sub(sim,V26_SKY[w.sky]+' · '+V26_TOD[w.tod]+(w.sky==='rain'?'  (wet: less grip)':''),'#cfe3ff',2.5);
 }
 export function v26Step(sim,c,T,dt,inp,tq,on,deg,vf,dirt){
  if(!c.trk)return;

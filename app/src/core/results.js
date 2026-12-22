@@ -1,8 +1,11 @@
-// The end of a run: what the results screen shows, and the records and credits that go into the save. The Drag Strip and races come in slice 6.
+// The end of a run: what the results screen shows, and the records and credits that go into the save.
 import { clamp } from '../physics/util.js';
 import { V26_SKY, V26_TOD } from '../physics/weather.js';
+import { v27Order } from '../modes/race.js';
+import { v27GM } from '../physics/settings.js';
 import { lapTime, stageTime } from './format.js';
 
+const PRIZE = [1500, 1000, 700, 450, 300, 250, 200, 150], HARDER = { easy: 0.7, med: 1, hard: 1.3, pro: 1.6 };
 const count = v => Math.floor(v).toLocaleString('en-US');
 const hundredths = t => Math.round(t * 100) / 100;
 
@@ -10,13 +13,13 @@ const hundredths = t => Math.round(t * 100) / 100;
 export function endRun(state, track, save, done) {
   const c = state, key = `${c.car?.id || 'mustang'}|${c.track}`;
   for (const k of ['best', 'bestT', 'ta']) if (!save[k] || typeof save[k] !== 'object') save[k] = {};
-  const rows = [], kind = c.gm === 'ta' ? (track.open ? stage : laps) : c.noScore ? other : c.stage ? driftStage : drift;
+  const rows = [], kind = c.gm === 'race' ? race : c.gm === 'drag' ? drag : c.gm === 'ta' ? (track.open ? stage : laps) : c.noScore ? other : c.stage ? driftStage : drift;
   const { title, earned } = kind();
   save.credits = (+save.credits || 0) + earned;
   if (kind === drift || kind === driftStage) extras();
   rows.push(['Credits earned', `+${count(earned)}`]);
   const { sky, tod } = save.wx || {};
-  if (V26_SKY[sky] && V26_TOD[tod] && (sky !== 'clear' || tod !== 'day')) rows.push(['Conditions', `${V26_SKY[sky]} · ${V26_TOD[tod]}`]);
+  if (kind !== drag && V26_SKY[sky] && V26_TOD[tod] && (sky !== 'clear' || tod !== 'day')) rows.push(['Conditions', `${V26_SKY[sky]} · ${V26_TOD[tod]}`]);
   return { title, rows };
 
   function stageRecord() {
@@ -50,9 +53,43 @@ export function endRun(state, track, save, done) {
     rows.push(['Drift score', count(c.score)], ['Completion bonus', `+${count(bonus)}`], ['Best chain', count(c.bestChain)], ['Max slip angle', `${Math.round(c.maxAngle)}°`]);
     return { title, earned: Math.floor(total / 10) };
   }
-  function other() {
-    if (c.dg?.et) rows.push([c.dg.dn, `${c.dg.et.toFixed(3)} s @ ${c.dg.trap.toFixed(1)} mph`]);
-    return { title: done ? 'RUN COMPLETE' : 'RUN ABANDONED', earned: 0 };
+  function other() { return { title: done ? 'RUN COMPLETE' : 'RUN ABANDONED', earned: 0 }; }
+  function race() {
+    if (done && c.fin == null) c.fin = c.rt;
+    const order = v27Order({ G: c }, c), place = order.findIndex(e => e.me) + 1, pace = Math.max(120, (c.rp.dist || 1) / Math.max(c.rt, 1)), full = track.open ? track.clen : c.laps * track.clen;
+    order.forEach((e, i) => {
+      const late = !e.me && done ? `~${lapTime(c.rt + Math.max(0, full - e.dist) / pace)}` : e.me ? 'DNF' : '-'; // the others are still driving
+      rows.push([`P${i + 1}  ${e.me ? 'YOU' : e.name} ${e.car.name || ''}`, e.fin != null ? lapTime(e.fin) : late]);
+    });
+    if (c.lap?.sbest) rows.push(['Your best lap', lapTime(c.lap.sbest)]);
+    if (!done) return { title: 'RACE ABANDONED', earned: 0 };
+    if (place === 1) save.raceWins = (save.raceWins || 0) + 1;
+    return { title: place === 1 ? 'YOU WIN!' : `FINISHED P${place}`, earned: Math.round((PRIZE[place - 1] || 150) * (HARDER[v27GM({ save }).diff] || 1) * (track.open ? 1 : Math.sqrt(c.laps / 3))) };
+  }
+  function drag() {
+    const d = c.dg, o = d.opp, info = c.v4pM?.info, home = d.fin != null, won = home && !d.red && (o?.fin == null || d.fin < o.fin);
+    const s3 = t => (t == null ? '-' : `${t.toFixed(3)} s`), s2 = t => (t == null ? '-' : `${t.toFixed(2)} s`), at = (t, mph) => (t == null ? '-' : `${s3(t)} @ ${mph.toFixed(1)} mph`);
+    rows.push(['Reaction time', s3(d.rt) + (d.red ? ' (red light)' : '')], ['60 ft', s3(d.sp[60])], ['330 ft', s3(d.sp[330])], ['1/8 mile', at(d.sp[660], d.mph[660])]);
+    if (d.ft >= 1320) rows.push(['1000 ft', s3(d.sp[1000])], ['1/4 mile', home ? at(d.et, d.trap) : '-']);
+    rows.push(['0-60 mph', s2(d.t60)], ['0-100 mph', s2(d.t100)]);
+    if (d.shifts.length) rows.push(['Shifts', `${d.shifts.length} (avg at ${Math.round(d.shifts.reduce((a, b) => a + b, 0) / d.shifts.length * 100)}% of redline)`]);
+    if (o) rows.push([`Opponent: ${o.name}`, o.fin != null ? `${at(o.et, o.trap)} (RT ${o.rt.toFixed(3)})` : '-']);
+    if (info) {
+      const { t60, t100, q, trap } = info.sp;
+      rows.push([info.real ? 'Real-world figures' : `Class estimate (${info.tpl.n})`, [t60 && `0-60 ${t60} s`, t100 && `0-100 ${t100} s`, q && `1/4 ${q} s${trap ? ` @ ${trap} mph` : ''}`].filter(Boolean).join(' · ') || '-']);
+    }
+    let title = !home ? 'NO TIME' : 'RUN COMPLETE';
+    if (d.red) title = 'RED LIGHT';
+    if (o && home) title = d.red ? 'RED LIGHT: YOU LOSE' : won ? 'YOU WIN!' : 'YOU LOSE';
+    if (!home || d.red) return { title, earned: 0 };
+    if (!save.drag || typeof save.drag !== 'object') save.drag = {};
+    const id = `${c.car?.id || 'mustang'}|${d.ft}`, before = save.drag[id];
+    if (!before || d.et < before) {
+      save.drag[id] = Math.round(d.et * 1000) / 1000;
+      if (before) title = title === 'YOU LOSE' ? 'YOU LOSE (NEW BEST ET)' : 'NEW BEST ET!';
+    }
+    rows.push([`Best ET (${d.dn})`, s3(save.drag[id])]);
+    return { title, earned: Math.round(d.ft / 1320 * 150 + (o?.fin != null && d.fin < o.fin ? 250 : 0)) };
   }
   function extras() {
     if (c.lap?.n) rows.push(['Laps completed', String(c.lap.n)], ['Best lap this run', lapTime(c.lap.sbest)], ['Lap record', c.lbest ? lapTime(c.lbest.t) : '-']);
