@@ -15,6 +15,11 @@ export function settingsPage(game, redraw) {
   const act = (title, help, text, onclick, kind) => el('div.field', {}, el('div.top', {}, el('b', {}, title)), button(text, { key: `act-${text}`, onclick }, kind), help && el('p', {}, help));
   const more = {
     drive: [act('Ghosts and lap records', 'Deletes every saved ghost and lap record of this game. v4.8 keeps its own.', 'CLEAR', async () => { if (await ask({ title: 'Delete every ghost and lap record?', ok: 'DELETE', danger: true })) game.clearGhosts(); })],
+    sound: [
+      act('Radio', 'Stations, songs and what is playing. During a run it is in the pause panel.', 'OPEN THE RADIO', () => game.sounds.keys.radio()),
+      act('Engine test', 'The car in the garage: idle, full gas, lift, a blip.', '\u25b6 HEAR THE ENGINE', () => game.sounds.preview()),
+      ownSong(game, redraw),
+    ],
     game: [
       act('What\u2019s new', '', `SHOW WHAT\u2019S NEW IN ${VERSION.toUpperCase()}`, whatsNew),
       act('Reset all progress', 'Erases credits, upgrades, tunes, scores and settings of this game on this device. Your own cars and v4.8\u2019s progress stay. This cannot be undone.', 'RESET ALL PROGRESS', async () => {
@@ -38,6 +43,13 @@ export function helpPage(game) {
   const credits = [...new Set(game.sim.garage.cars().map(c => c.credit).filter(Boolean))];
   box.querySelector('[data-credits]').replaceWith(...credits.map(c => el('p', {}, c)));
   return [box];
+}
+
+function ownSong({ sounds }, redraw) {
+  const pick = el('input', { type: 'file', accept: 'audio/*', hidden: true });
+  pick.onchange = () => { if (pick.files[0]) sounds.pickFile(pick.files[0]).then(redraw, e => ask({ title: 'That file could not be stored', detail: e.message, cancel: '' })); };
+  return el('div.field', {}, el('div.top', {}, el('b', {}, 'My own music file'), button('CHOOSE A FILE', { key: 'act-song', onclick: () => pick.click() })), pick,
+    el('p', {}, sounds.file.name ? `Loaded: ${sounds.file.name}. ` : '', 'A song you own (mp3, m4a, ogg, wav). It stays on this device and repeats while you drive.'));
 }
 
 /** Resolves when the player has read it. */

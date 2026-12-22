@@ -57,7 +57,7 @@ export function v38Smoke(sim,c){
 function v41Nitro(sim){return ((sim.save.up||{}).turbo||0)>0;}
 function v41BoostOk(sim,c){c=c||sim.G;return !!(c&&c.gm&&c.gm!=='drift'&&v41Nitro(sim));}
 export function drive(sim,c,T,dt){
- const inp=readInput(sim);
+ const inp=readInput(sim);c.gas=inp.throttle; // for the engine's sound
  if(c.cd>0){
   const n=Math.ceil(c.cd);if(n!==c.cdN){c.cdN=n;toast(sim,String(n),'#fff',true);}
   c.cd-=dt;if(c.cd<=0)toast(sim,'GO!','#4aa3ff',true);

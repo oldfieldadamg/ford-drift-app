@@ -76,13 +76,16 @@ app/                      (files marked + do not exist yet)
   src/world/     track.js (a track on screen)  objects.js (what can be knocked over)  surface.js (asphalt, grass, wet)  signs.js  themes.js  weather.js
   src/world/build/  scene.js (the interface)  road.js  stands.js  nature.js  urban.js  pads.js  roadside.js  touge.js  features.js  detail.js
                  mesh.js  capture.js  chunks.js   (scenery as plain numbers, no three.js)
-  src/audio/     +engine.js  +radio.js  +music.js
+  src/sounds.js           joins run, settings and sound: what is heard when
+  src/audio/     sound.js (Web Audio: voices, volumes, hits)  engines.js (kinds and sound settings)  loops.js (engine loops)  revs.js (rev model, squeal, crowd)
+                 music.js (which music)  band.js, melody.js (built-in songs)  radio.js  stations.js  id3.js (names and covers)  own-song.js
   src/ui/        hud.js  readouts.js (what the HUD says, as text)  panel.js (loading, pause, results)  minimap.js
                  menu.js (the shell: pages, START bar; also the live tuning drawer)  drive.js  garage.js  tuning.js  settings.js (the pages)
-                 settings-list.js (every setting as one table)  dom.js (small element helpers)  ask.js (questions)  focus.js (arrow keys and gamepad)
-                 hud.css  touch.css  panel.css  menu.css
+                 settings-list.js (every setting as one table)  dom.js (small element helpers)  ask.js (questions)  focus.js, navigate.js (arrow keys and gamepad)
+                 radio.js (song card, radio panel)
+                 hud.css  touch.css  panel.css  menu.css  radio.css
   +src/builder/  +src/workshop/  +src/online/
-  data/          cars/  tracks/  colliders/  models/  models-small/  images/  track-cards.json  whats-new.json  how-to-play.html  (JSON and binary, never pasted into code)
+  data/          cars/  tracks/  colliders/  models/  models-small/  images/  track-cards.json  songs.json  whats-new.json  how-to-play.html  (JSON and binary, never pasted into code)
   test/          golden/  *.test.js
 next/            built output, never edited by hand
 ```
@@ -102,7 +105,7 @@ Sizes are characters of today's code, to show where the work is. They are rounde
 | 5 | HUD, gamepad, phone controls, cameras (**done Dec 22**) | 75k | Two thumbs, tilt and a gamepad drive it, and no phone layout overlaps. Not tried on a real phone yet |
 | 6 | Modes: zones, laps, ghosts, race bots, drag, tandem (**done Dec 22**) | 100k | The drift bot passes, and drag times match `tools/perf-regression.js` |
 | 7 | Menus, garage, tuning, settings, What's New (**done Dec 22**) | 85k | Every v4.8 setting is there or dropped with Adam's agreement |
-| 8 | Engine sound, music, radio | 50k | Stations follow the game mode as they do today |
+| 8 | Engine sound, music, radio (**done Dec 22**) | 50k | Stations follow the game mode as they do today |
 | 9 | Track Builder and Car Workshop | 115k | Tracks and cars saved in v4.8 open correctly |
 | 10 | Online boards, driver names, community tracks | 48k | The rules test passes, and nothing is posted to a live season |
 | 11 | In-car view, crowds and scenery life | 45k | Adam approves, and nothing he wants from v4.8 is missing |
@@ -220,41 +223,69 @@ Likely trouble that no copied code will reveal on its own. Each has a test in th
 
 ---
 
-## Slice 8 tasks: engine sound, music, radio
+## What slice 8 found
 
-Result: every car sounds like it does in v4.8, tyres, hits and shifts can be heard, and the radio plays the station that fits. No sound code in the physics: it already says what happened (`sound`, `hit` events). No wrapping. The browser may only start sound after a tap or key.
+- `sound.test.js` compares the rev model, engine loops, volumes, notes and stations with v4.8 (`app/test/live/sound.json`, made by `node tools/golden.mjs sound`). `radio.test.js` has the player's side: broken songs, no network, old saves.
+- The rev dial shows the sound's revs, as in v4.8. They run at 120 steps a second in `audio/revs.js`, whether or not sound is on.
+- On purpose unlike v4.8: tyres also squeal while the clutch is in (v4.8 went quiet in most handbrake turns); after a visit to the menu the run's song goes on where it was; a paused run keeps its music at 45%. Every new run starts a fresh song.
+- Wind and rolling noise were in this plan, but v4.8 has neither, so the new game has none.
+- `music/` is not copied into `next/`. The list of songs comes from one GitHub call; without it, from the list made at build time (`virtual:songs` in `vite.config.js`). So a new song is heard without a build. If no song loads, the built-in eurobeat plays, and songs are tried again when the network returns.
+- The browser's audio is only created by a tap or key (`unlock`). A hidden tab stops everything.
+- IndexedDB `frd_music` stays at version 1. The player's own song is under the key `next`, beside v4.8's `track`, which is only read.
+- `createCrowd` in `audio/revs.js` knows how excited the crowd is (`sound.mood`). Slice 11 can use it to move the people.
+- `drive-next.mjs sound` listens behind the volume control (1 min).
+- Not heard by a person yet: the checks measure sound, but nobody has listened on a real phone.
+
+---
+
+## Slice 9 tasks: Track Builder and Car Workshop
+
+Result: tracks and cars saved in v4.8 open, drive and can be changed; new ones can be made, exported and shared. If one session is not enough, merge after task 3 and do the Workshop in a second one.
+
+Already there: `genTrack`, `trackDefFrom` and `registerCustom` in `physics/track-gen.js` (every sim already registers `save.custom`), `core/car-file.js` (reads and checks car files), `core/saved-cars.js` (reads v4.8's cars), `core/model.js` (`packParts`), `core/simple-model.js`, the engine kinds in `audio/engines.js` (`readSound`) and the garage's rev test.
 
 Live code to read, always the last layer first:
 
 | Part | Lines in `index.html` |
 |---|---|
-| Engine kinds, sound settings of a car, `initAudio`, mixing, limiter, pops, turbo | 3440-3670 (`updateAudio` layers: 3633, 6603) |
-| Own sounds in car files | 3671-3744 |
-| Built-in music, made live from notes | 4865-5031 |
-| Crowds and ambience | 5322-5392 |
-| Radio: song lists, tags, stations, card | 8241-8470 |
-| Radio panel in the pause menu | 8471-8637 |
+| Handles, undo, drawing, save, list, export, import, pointer editing | 2346-2690 |
+| Image background, auto-trace, GPX/KML/GeoJSON, map picker (Esri, OpenStreetMap, Nominatim) | 2691-2895 |
+| Surface, jumps, sculpting hills | 4006-4076 |
+| Shared codes (`FRD1:`, `#frd=`): `v26ImportCode` | 4400-4575 |
+| Later layers of `tbSave`, `tbList`, `wsList` | 9040, 9047, 9303 |
+| Collider clean-up `v27ColFinish` | 4604 |
+| Car files, glTF, OBJ, STL, wheel detection, building the car | 2897-3259 |
+| Workshop page | 3260-3440, sound 3671-3744 |
 
-### Task 1: Engine and tyres
+Constraints of this slice:
 
-- [ ] `audio/engine.js`: one `createSound()` that is given the state after each frame (revs, load, gear, slip, boost) and the `sound` and `hit` events. Copy the numbers of `engMix` and `engStep` into plain functions and test them against recordings from v4.8. The revs on the dial come from the same model (5848). Commit.
-- [ ] Tyre squeal, wind, hits, shifts, limiter, turbo, pops, nitrous. Cars of the player's own with their own samples. Silent while paused, in the menu and in a hidden tab. Commit.
-- [ ] The Garage can play the engine (v4.8's preview). Commit.
+- The new game writes tracks only to its own save. Cars: v4.8's database `ford_racing_drift` is read only, so new cars go into a database of the new game's own. v4.8's cars show in the same list, and changing one makes a copy.
+- The formats `ford-racing-drift-track` (version 2), `ford-racing-drift-car` (version 1) and `FRD1:` must stay readable by v4.8 in both directions.
+- The map picker contacts outside servers. Only do so when the player opens the map, keep the credits on it, and expect it to fail offline.
 
-### Task 2: Music and radio
+### Task 1: Drive a custom track
 
-- [ ] `audio/music.js`: the built-in songs, notes as data in `app/data/`. `audio/radio.js`: stations from `music/drift`, `race`, `offroad`, `lobby`, with names from the tags or the file names, "now playing", next song, the player's own file (IndexedDB `frd_music`, version 1). `/next/` must find `music/` one folder up. Keep `music/CREDITS.md` reachable. Commit.
-- [ ] Which station plays follows the race type as in v4.8 (`radModeCat`). A test checks it for each race type and dirt tracks. Commit.
-- [ ] Radio panel in the pause panel; keys B (music), N (next song), M (mute). Commit.
+- [ ] Record two or three custom tracks in v4.8 (`tools/golden.mjs`: a circuit with a branch, an open stage, dirt with hills and jumps). Compare the driving and the colliders. Custom tracks have no collider file: finish the shapes that `world/build` records (`X.rec`) as `v27ColFinish` does, before the sim is made. Commit.
+- [ ] Show the player's tracks on the DRIVE page: card drawing made in the browser, race types as in v4.8, records, ghosts, minimap, `?track=`. A broken track says so and never blocks the menu. Commit.
 
-### Task 3: Settings
+### Task 2: Track Builder
 
-- [ ] Move the names under `LATER[8]` in `ui/settings-list.js` to a new "Sound" tab. Crowds and ambience: the sound now, the moving crowds in slice 11. Commit.
+- [ ] `src/builder/`: the editing rules without a screen (handles, branches, undo, snapping, hills, jumps, `spec` in and out), tested in Node. Then the drawing page, by mouse and thumb. Every `tbSpec` of v4.8 comes back unchanged after opening and saving. Commit.
+- [ ] TEST DRIVE goes to the run, and the menu returns to the same drawing. Commit.
 
-### Task 4: Hand over
+### Task 3: Import and share
 
-- [ ] `drive-next.mjs`: sound starts after the first tap, nothing plays while paused, no errors when a song is missing or the network is off. All the usual checks.
-- [ ] Update How to Play and What's New. Write slice 9's tasks here (Track Builder and Car Workshop), delete slice 8's, overwrite `handoff.md`, update `CLAUDE.md`, open a pull request.
+- [ ] Files (own JSON, points, GPX, KML, GeoJSON), shared codes, image with auto-trace, map picker. Test each reader with a small file and with a damaged one. Commit.
+
+### Task 4: Car Workshop
+
+- [ ] `src/workshop/`: readers for GLB, glTF, OBJ with MTL, STL (use three.js's loaders if they give the same parts), axes and size, wheel detection, material roles. Test wheel detection against v4.8 on two models from `cars/`. Simplify on import, because a heavy car breaks the drawing budget (slice 4). Commit.
+- [ ] The page: preview in the garage's 3D view, name, weight, power, drive, engine sound (kinds and recorded loops), save, export, share, import, delete. Commit.
+
+### Task 5: Hand over
+
+- [ ] `drive-next.mjs`: a v4.8 save with a custom track and a stored car, build and drive a small track by mouse and by thumb, import a small GLB. The new pages in the menu's screen check. All the usual checks.
+- [ ] Update How to Play and What's New. Write slice 10's tasks here (online boards, driver names, community tracks), delete slice 9's, overwrite `handoff.md`, update `CLAUDE.md`, open a pull request.
 
 ---
 

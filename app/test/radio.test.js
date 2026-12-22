@@ -1,0 +1,131 @@
+// The radio and the music with a pretend player and network: stations, broken songs, going back to a song, tags, and what an old save gets.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { fetchTag, readOldTag, readTag } from '../src/audio/id3.js';
+import { createMusic, soundDefaults } from '../src/audio/music.js';
+import { createRadio, listSongs, musicFolder } from '../src/audio/radio.js';
+import { songList } from '../src/audio/stations.js';
+
+class Player extends EventTarget {
+  paused = true; ended = false; currentTime = 0; src = '';
+  play() { this.paused = false; return Promise.resolve(); }
+  pause() { this.paused = true; }
+}
+const FILES = ['drift/A - One.mp3', 'drift/B - Two.mp3', 'race/C - Three.mp3', 'lobby/D - Four.mp3'], none = async () => ({ ok: false });
+const at = path => musicFolder(new URL(path));
+function radioFor(opts = {}, files = FILES) {
+  const audio = new Player(), world = { run: { mode: 'drift' }, heard: 0 };
+  const radio = createRadio({ audio, folder: at('http://x/next/'), opts: () => ({ radioShuffle: false, ...opts }), where: () => world.run, onSong: () => { world.heard++; }, later: f => f(), get: none });
+  radio.songs = songList(files);
+  return { radio, audio, world };
+}
+const bytes = (...parts) => Uint8Array.from(parts.flatMap(p => (typeof p === 'string' ? [...Buffer.from(p, 'latin1')] : p)));
+const frame = (id, body) => bytes(id, [0, 0, 0, body.length, 0, 0], [...body]);
+
+test('the music folder is beside the game, before and after the switch', () => {
+  const live = 'https://oldfieldadamg.github.io/ford-drift-app/';
+  for (const page of [live, `${live}next/`, `${live}next/index.html?car=x`]) assert.deepEqual(at(page), { base: `${live}music/`, api: 'https://api.github.com/repos/oldfieldadamg/ford-drift-app/git/trees/HEAD:music?recursive=1' });
+  assert.deepEqual(at('http://localhost:8765/next/'), { base: 'http://localhost:8765/music/', api: undefined });
+  assert.equal(at('file:///x/next/index.html'), undefined);
+});
+
+test('GitHub says which songs there are; without it, the list of the build', async () => {
+  const folder = { base: '', api: 'x' }, names = async get => (await listSongs(folder, FILES, get)).map(s => s.title).join();
+  assert.equal(await names(async () => ({ ok: true, json: async () => ({ tree: [{ type: 'tree', path: 'race' }, { type: 'blob', path: 'race/New.mp3' }, { type: 'blob', path: 'README.md' }] }) })), 'New');
+  assert.equal(await names(none), 'One,Two,Four,Three');
+  assert.equal(await names(async () => { throw new Error('offline'); }), 'One,Two,Four,Three');
+  assert.equal(await names(async () => ({ ok: true, json: async () => ({}) })), 'One,Two,Four,Three');
+});
+
+test('nothing is downloaded until the radio is wanted, and pausing keeps the place', () => {
+  const { radio, audio } = radioFor();
+  radio.tick(false);
+  assert.equal(audio.src, '');
+  radio.tick(true);
+  assert.equal(audio.src, 'http://x/music/drift/A%20-%20One.mp3');
+  assert.equal(audio.paused, false);
+  radio.tick(false);
+  assert.equal(audio.paused, true);
+  radio.tick(true);
+  assert.equal(radio.now.title, 'One');
+  audio.dispatchEvent(new Event('ended'));
+  assert.equal(radio.now.title, 'Two');
+});
+
+test('the menu has its own station, and the run goes on with its song; a new run starts another', () => {
+  const { radio, audio, world } = radioFor();
+  radio.tick(true);
+  audio.currentTime = 42;
+  const { run } = world;
+  world.run = undefined;
+  radio.tick(true);
+  assert.equal(radio.now.title, 'Four');
+  world.run = run;
+  radio.tick(true);
+  audio.dispatchEvent(new Event('loadedmetadata'));
+  assert.deepEqual([radio.now.title, audio.currentTime], ['One', 42]);
+  world.run = { mode: 'race' };
+  radio.fresh();
+  radio.tick(true);
+  assert.equal(radio.now.title, 'Three');
+});
+
+test('a broken song is skipped, and with none left the radio says so', () => {
+  const { radio, audio, world } = radioFor({}, FILES.slice(0, 2));
+  radio.tick(true);
+  audio.dispatchEvent(new Event('error'));
+  assert.equal(radio.now.title, 'Two');
+  audio.dispatchEvent(new Event('error'));
+  assert.equal(radio.works, false);
+  assert.ok(world.heard > 0);
+  for (const s of radio.songs) delete s.bad; // the network is back
+  assert.equal(radio.works, true);
+  radio.tick(true);
+  assert.ok(radio.now);
+});
+
+test('which music is wanted, where', () => {
+  const opts = { musicOn: true, musicSrc: 'radio' }, world = { place: 'menu' }, { radio } = radioFor(), file = { name: '', audio: new Player() };
+  const music = createMusic({ opts: () => opts, place: () => world.place, radio, file, onSong() {} });
+  assert.equal(music.wanted, false);
+  opts.menuMusic = true;
+  assert.equal(music.wanted, true);
+  opts.menuMusic = false;
+  music.trial = true;
+  assert.equal(music.wanted, true);
+  music.trial = false;
+  world.place = 'pause';
+  assert.equal(music.wanted, true);
+  opts.musicOn = false;
+  assert.equal(music.wanted, false);
+  assert.equal(music.source, 'radio');
+  opts.musicSrc = 'file';
+  assert.equal(music.source, 'synth'); // no file was ever chosen
+  file.name = 'Mine';
+  assert.equal(music.source, 'file');
+  radio.songs = [];
+  opts.musicSrc = 'radio';
+  assert.equal(music.source, 'synth');
+});
+
+test('an old save gets the radio and menu music once, and keeps what the player chose', () => {
+  const pick = ({ musicSrc, menuMusic, music, musicOn }) => [musicSrc, menuMusic, music, musicOn];
+  assert.deepEqual(pick(soundDefaults(undefined)), ['radio', true, 0.6, true]);
+  assert.deepEqual(pick(soundDefaults({ musicSrc: 'synth', music: 0.2 })), ['radio', true, 0.2, true]);
+  assert.deepEqual(pick(soundDefaults({ musicSrc: 'file' })), ['file', true, 0.6, true]);
+  assert.deepEqual(pick(soundDefaults({ musicSrc: 'synth', radioAuto: 1, lobbyAuto: 1, menuMusic: false, musicOn: false })), ['synth', false, 0.6, false]);
+});
+
+test('names and covers come out of the MP3 tags', async () => {
+  const body = [...frame('TIT2', bytes([3], 'Caf\u00c3\u00a9')), ...frame('TPE1', bytes([1, 0xff, 0xfe], [0x41, 0, 0x62, 0])), ...frame('APIC', bytes([0], 'image/png', [0, 3], 'x', [0], [9, 8, 7]))];
+  const file = bytes('ID3', [3, 0, 0, 0, 0, 0, body.length], body, 'music'), tag = readTag(file);
+  assert.deepEqual([tag.title, tag.artist, tag.art.mime, [...tag.art.data]], ['Caf\u00e9', 'Ab', 'image/png', [9, 8, 7]]);
+  assert.deepEqual(readTag(bytes('RIFFxxxxxxxx')), {});
+  assert.doesNotThrow(() => readTag(file.subarray(0, 25)));
+  const old = bytes('music', 'TAG', 'Song'.padEnd(30, '\0'), 'Singer'.padEnd(30, '\0'), 'Album'.padEnd(30, '\0'), ''.padEnd(35, '\0'));
+  assert.deepEqual(readOldTag(old), { title: 'Song', artist: 'Singer', album: 'Album' });
+  const answer = (status, b) => async () => ({ ok: true, status, arrayBuffer: async () => b.slice().buffer });
+  assert.equal((await fetchTag('a.mp3', answer(200, old))).title, 'Song');
+  assert.equal((await fetchTag('a.mp3', answer(206, file))).artist, 'Ab');
+  assert.deepEqual(await fetchTag('a.mp3', async () => { throw new Error('offline'); }), {});
+});

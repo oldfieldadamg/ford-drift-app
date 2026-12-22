@@ -2,27 +2,26 @@
 
 Overwrite this file at the end of each session. One page at most: what is in flight, not history.
 
-**Updated:** Dec 22, 2026, after rewrite slice 7.
+**Updated:** Dec 22, 2026, after rewrite slice 8.
 
 ## Now
 
 - Live game: v4.8, unchanged. Bug fixes only until the switch, which comes last, after slice 11.
-- Rewrite slices 1 to 7 are done. `/next/` opens in a menu around the car: race type, track, weather and options, garage, tuning, settings, help and What's New. It works with a mouse, thumbs, the keyboard and a gamepad.
-- Every v4.8 setting is there, except those that belong to sound (slice 8), online (10) and the in-car view (11). Their values stay in the save.
+- Rewrite slices 1 to 8 are done. `/next/` opens in a menu around the car: race type, track, weather and options, garage, tuning, settings, help and What's New. Engines, tyres, crowds and the radio can be heard, from the first tap or key. It works with a mouse, thumbs, the keyboard and a gamepad.
+- Every v4.8 setting is there, except those that belong to online (10) and the in-car view (11). Their values stay in the save.
 - Adam (Dec 21, 11:41 PM ET) asked for the rewrite to be completed and launched. Each slice gets its own fresh session.
 
 ## Next
 
-Slice 8 in `docs/rewrite-plan.md`: engine sound, music, radio. Read the "found" sections first.
+Slice 9 in `docs/rewrite-plan.md`: Track Builder and Car Workshop. It is large, so it may take two sessions. Read the "found" sections first.
 
 ## Known gaps in the new game
 
-- No sound yet.
 - No Track Builder, Car Workshop or online boards yet. Tracks a player built in v4.8 are not in the list.
 - Rivals in a race have their own colours but no stripes or custom wheels.
 - No in-car view. Crowds, trees and flags stand still (slice 11).
 - Paint looks deeper and less washed out than in the live game, because of the new lighting.
-- Frame rate, tilt steering and full screen have only been seen in a simulated phone with a software renderer, never on a real phone or graphics card.
+- Frame rate, tilt steering and full screen have only been seen in a simulated phone with a software renderer, never on a real phone or graphics card. Sound has been measured, but nobody has listened to it yet.
 
 ## Known broken or unfinished in the live game
 
@@ -38,6 +37,7 @@ Slice 8 in `docs/rewrite-plan.md`: engine sound, music, radio. Read the "found" 
 - May the setting "Cars from the website" go? The cars now ship with the game. Everything else is kept.
 - Should phones get a boost button? v4.8 has none, so for now the new game has none.
 - A drive on his phone at `/next/?fps`: tilt direction and strength (iPhone asks for permission after START), level horizon, two thumbs at once, notch and home bar, full screen or Add to Home Screen, turning the phone mid-run, and the frame rate on `/next/?track=haruna&fps`.
+- How does it sound, on his computer and his phone? On an iPhone the ring/silent switch may mute it.
 - Does it feel like the live game on his computer?
 - Does he like the new DRONE camera, or did he only want the visible drone from v4.2?
 - Remind him: he wants an achievements system later.

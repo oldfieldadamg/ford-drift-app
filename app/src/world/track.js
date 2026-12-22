@@ -39,7 +39,7 @@ export function createTrack({ key, track, pad, zones }, materials) {
   const objects = createObjects(world, materials, height);
   group.add(...objects.meshes);
   return {
-    group,
+    group, crowd: world.crowd,
     /** state: sim.state. */
     update(state) {
       for (const { mesh, center, radius, range } of ranged) {

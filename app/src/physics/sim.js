@@ -100,6 +100,7 @@ export function createSim({ save, colliders = {}, tracks = {}, cars = {}, random
     get lock() { return v45Lock(sim); }, // front wheel angle at full steering
     get redline() { return v4pModelOf(sim, sim.G?.car || curCar(sim))?.rpm || 7000; }, // revs per minute
     get manual() { return vtcManual(sim, sim.G); }, // gears are changed by hand in this run
+    get clutch() { return sim.V37.held ? sim.V37.thr : undefined; }, // the gas pedal while the clutch is in
     get mode() { return sim.mode; }, // menu, play or over
     get save() { return sim.save; },
     get track() { return sim.G && sim.TRACK_DEFS[sim.G.track]; },

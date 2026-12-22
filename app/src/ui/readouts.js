@@ -81,10 +81,10 @@ export function tachScale(redline) {
   return { max, marks: Array.from({ length: max / step + 1 }, (_, i) => i * step) };
 }
 
-/** Revs to show now. shown: the last value, or undefined. */
-export function revs(state, redline, maxSpeed, shown, dt) {
+/** Revs to show now. shown: the last value, or undefined. engine: what is heard, as a share of the redline. */
+export function revs(state, redline, maxSpeed, shown, dt, engine) {
   const idle = Math.min(900, redline * 0.12), real = state.v4p && state.v4px != null;
-  const share = real ? Math.min(state.v4px, 1.01) : 0.12 + 0.8 * clamp((state.sp || 0) / (maxSpeed || 800), 0, 1);
-  const now = (state.sp || 0) < 5 && !(state.v4p && state.v4pspin) ? idle : Math.max(idle, share * redline);
+  const share = real ? Math.min(state.v4px, 1.01) : engine ?? 0.12 + 0.8 * clamp((state.sp || 0) / (maxSpeed || 800), 0, 1);
+  const now = (state.sp || 0) < 5 && !(state.v4p && state.v4pspin) ? Math.max(idle, (engine || 0) * redline) : Math.max(idle, share * redline);
   return shown == null ? now : shown + (now - shown) * Math.min(1, dt * 18);
 }

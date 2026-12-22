@@ -1,5 +1,7 @@
 // Puts the game together: physics, picture, controls, menu and save.
 import { CARS, choose, namesRun, trackAfter } from './core/choose.js';
+import songFiles from 'virtual:songs';
+import { soundDefaults } from './audio/music.js';
 import { firstDefaults, isIOS, isPhone, wantsTouch } from './core/device.js';
 import { blockZoom, goFull, wantsHomeScreenTip } from './core/fullscreen.js';
 import { openGhosts } from './core/ghosts.js';
@@ -9,9 +11,7 @@ import { endRun } from './core/results.js';
 import { SAVE_KEY, openSave } from './core/save.js';
 import { listSavedCars } from './core/saved-cars.js';
 import { VERSION } from './core/version.js';
-import { createGamepad } from './input/gamepad.js';
 import { mergeInput, stagingInput } from './input/input.js';
-import { createKeyboard } from './input/keyboard.js';
 import { createTilt } from './input/tilt.js';
 import { createTouch } from './input/touch.js';
 import { createSim } from './physics/sim.js';
@@ -20,11 +20,12 @@ import { blendPose, readPose } from './render/pose.js';
 import { createSharpness, mostSharp } from './render/sharpness.js';
 import { createShowroom } from './render/showroom.js';
 import { createRivals } from './rivals.js';
+import { createSounds } from './sounds.js';
 import { createStage } from './stage.js';
 import { ask } from './ui/ask.js';
-import { createFocus } from './ui/focus.js';
 import { createHud } from './ui/hud.js';
 import { createLiveTuning, createMenu } from './ui/menu.js';
+import { createNavigation } from './ui/navigate.js';
 import { createPanel } from './ui/panel.js';
 import { whatsNew } from './ui/settings.js';
 import { loadSigns } from './world/signs.js';
@@ -50,8 +51,9 @@ async function start() {
   let sim, run, shown, camera, sharp, drawn = '', free = direct, picking = 0; // run: the choice that is being driven. shown: { id, model } of the car on the screen
   let before, after, unsaved = false, paused = true, ended, noTilt = false, tiltCheck, gone = false;
   const ghosts = openGhosts(browserStorage(), () => !sim?.save.ownGhosts);
+  const sounds = createSounds({ sim: () => sim, place: () => (menu.open ? 'menu' : sim.mode === 'over' ? 'over' : paused ? 'pause' : 'play'), shipped: songFiles, hud, changed: () => { unsaved = true; }, redraw: () => { if (menu.open) menu.redraw(); } });
   const events = {
-    toast: hud.toast, note: hud.note, mark: marks.add,
+    toast: hud.toast, note: hud.note, mark: marks.add, sound: sounds.burst, hit: sounds.hit,
     save() { unsaved = true; },
     ghost: d => ghosts.store(d.key, d.ghost),
     finish: d => { ended = d; }, // shown after this step, in frame()
@@ -98,6 +100,7 @@ async function start() {
     tilt.centre();
     ended = undefined;
     drive();
+    sounds.begin(stage.crowd);
   }
   /** Out of the menu or a panel and onto the road. */
   function drive() {
@@ -118,7 +121,7 @@ async function start() {
     live.toggle(false);
     touch.release();
     if (!on) { panel.hide(); checkTilt(); return; }
-    panel.show({ title: 'Paused', names: ['resume', 'restart', 'reset', 'camera', ...(tilting() ? ['centre'] : []), 'tune', 'settings', 'finish', 'menu'], labels: { camera: `CAMERA: ${camera.name}` } });
+    panel.show({ title: 'Paused', names: ['resume', 'restart', 'reset', 'camera', 'radio', ...(tilting() ? ['centre'] : []), 'tune', 'settings', 'finish', 'menu'], labels: { camera: `CAMERA: ${camera.name}` } });
   }
   function results({ done }) {
     paused = true;
@@ -155,7 +158,7 @@ async function start() {
   function park() { sim.park({ car: choice.car, track: sim.state.track }); marks.clear(); }
 
   const menu = createMenu(at('menu'), {
-    get sim() { return sim; }, choice, own: Object.keys(own), broken, show: page => menu.show(page),
+    get sim() { return sim; }, choice, sounds, own: Object.keys(own), broken, show: page => menu.show(page),
     get canResume() { return !!run && !sim.state.over && ['car', 'track', 'mode'].every(k => run[k] === choice[k]) && ['sky', 'tod'].every(k => run.weather[k] === choice.weather[k]) && sim.garage.allowed(run.track) === 'yes'; },
     pick(change) {
       Object.assign(choice, change);
@@ -191,6 +194,7 @@ async function start() {
       unsaved = true;
       if (now === 'numbers') sim.choose({});
       if (now === 'sharpness') setSharpness();
+      if (now === 'sound') sounds.set(key, value);
       if (key === 'steerMode') { noTilt = false; tilt.centre(); }
     },
     async start() {
@@ -272,11 +276,12 @@ async function start() {
       live.toggle(on);
     },
     settings: () => toMenu('settings'), garage: () => toMenu('garage'), menu: () => toMenu('drive'),
+    radio: sounds.keys.radio,
     up: () => sim.shift(1),
     down: () => sim.shift(-1),
   };
 
-  sim = newSim({ ...file.data, opts: firstDefaults(file.data?.opts, isPhone(window)) }, files);
+  sim = newSim({ ...file.data, opts: soundDefaults(firstDefaults(file.data?.opts, isPhone(window))) }, files);
   setSharpness();
   if (!firstCar) choice.car = 'mustang';
   await showCar(choice.car, firstCar).catch(e => { console.info(e); choice.car = 'mustang'; return showCar('mustang'); }); // a broken car of the player's own
@@ -294,24 +299,11 @@ async function start() {
     toMenu('drive');
   }
 
-  const focus = createFocus(window, () => (menu.open ? at('menu') : panel.open ? at('shade') : null)), asking = () => !!document.querySelector('dialog[open]');
-  const ANYTIME = ['pause', 'restart', 'camera'];
-  const fromKeys = name => {
-    if (asking()) return;
-    if (menu.open) { if (name === 'pause' && !panel.open) menu.leave(); } else if (!panel.open || (ANYTIME.includes(name) && panel.main)) does(name);
-  };
-  const onPad = { // in the menu, a panel or a question
-    ok() { if (!focus.press()) focus.move('down'); },
-    back() { if (!focus.cancel()) fromKeys('pause'); },
-    before() { if (menu.open && !asking()) menu.turn(-1); }, after() { if (menu.open && !asking()) menu.turn(1); },
-  };
-  const keys = createKeyboard(window, fromKeys), pad = createGamepad(navigator, fromKeys, () => menu.open || panel.open || asking(), name => {
-    document.body.classList.add('padded'); // shows where the focus is
-    if (onPad[name]) onPad[name](); else focus.move(name);
-  });
+  const { keys, pad } = createNavigation({ menu, menuBox: at('menu'), panel, panelBox: at('shade'), does, always: { mute: sounds.keys.mute, music: sounds.keys.music, song: sounds.keys.song } });
   function advance(dt, input) {
     [before, after] = [after, before];
     sim.step(dt, input);
+    if (sim.mode === 'play') sounds.sound.step(dt, sim);
     readPose(sim.state, after);
     rivals.read();
   }
@@ -332,7 +324,7 @@ async function start() {
     const { state, params, save } = sim;
     blendPose(before, after, blend, pose);
     rivals.update(blend, pose);
-    hud.update(state, { track: sim.track, save, maxSpeed: params.maxSpeed, others: rivals, view: sim.cam.yaw }, dt);
+    hud.update(state, { track: sim.track, save, maxSpeed: params.maxSpeed, others: rivals, view: sim.cam.yaw, engine: sounds.sound.revs.share }, dt);
     const seen = Object.assign({ len: state.car.len, h: state.car.h, maxSpeed: params.maxSpeed, boosting: state.boosting }, pose);
     const view = moveCamera(sim.cam, seen, { camera, zoom: save.opts.zoom, time, hills: stage.hills }, dt);
     view.roll = tilt.horizon(tilting() && !camera.top, opts(), dt);
@@ -349,6 +341,7 @@ async function start() {
     const seconds = Math.max(0, (now - (last ?? now)) / 1000);
     last = now;
     pad.poll(); // also while paused, for the START button
+    if (menu.open || paused) sounds.sound.rest(seconds); else sounds.sound.frame(sim.state);
     if (menu.open) {
       waited += seconds;
       if (waited > 1 / 35) { drawMenu(Math.min(waited, 0.1)); waited = 0; } // half as often as a run: a phone stays cool
@@ -367,7 +360,7 @@ async function start() {
     const { createTestHooks } = await import('./test-hooks.js');
     window.game = createTestHooks({
       get sim() { return sim; }, get paused() { return paused; }, get choice() { return choice; }, get camera() { return camera; }, set camera(c) { camera = c; }, get sharp() { return sharp; }, get shown() { return shown; },
-      renderer, touch, hud, rivals, stage, menu, pause, advance, draw, drawMenu, toMenu,
+      renderer, touch, hud, rivals, stage, sounds, menu, pause, advance, draw, drawMenu, toMenu,
       open(want) { free = true; return open(want); },
       stand() { before = readPose(sim.state); after = readPose(sim.state); return after; },
     });
