@@ -223,10 +223,10 @@ async function refused({ newPage, origin, check }) {
   const said = await page.textContent('dialog');
   await page.click('dialog button');
   await page.click(press('b-back'));
-  await page.evaluate(() => { game.sim.save.rally = { mustang: 1 }; document.querySelector('[data-key="track-fair"]').click(); });
+  await page.evaluate(() => { document.querySelector('[data-key="track-fair"]').click(); });
   await page.waitForTimeout(300);
-  const s = await page.evaluate(() => { const { track, rally } = JSON.parse(localStorage.getItem('ford_racing_drift_next')); return JSON.stringify([track, rally]); });
-  check('a refused test drive changes nothing', /cannot go off-road/.test(said) && s === '["fair",{"mustang":1}]' && !problems.length, problems[0] || s);
+  const s = await page.evaluate(() => { const { track } = JSON.parse(localStorage.getItem('ford_racing_drift_next')); return track; });
+  check('a refused test drive changes nothing', /cannot go off-road/.test(said) && s === 'fair' && !problems.length, problems[0] || s);
   await page.close();
 }
 

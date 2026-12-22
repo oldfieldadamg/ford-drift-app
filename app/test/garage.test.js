@@ -6,25 +6,30 @@ import { createSim } from '../src/physics/sim.js';
 import { MAX_LEVEL, upCost } from '../src/physics/garage.js';
 
 const make = save => createSim({ ...data, save, onEvent: (type, d) => { if (type === 'error') throw d.error; } });
+/** v4.8's words with the names of 5.1: Rally is Dirt now, and the park and dirt tracks have a choice each. */
+const renamed = v => JSON.parse(JSON.stringify(v ?? null).replaceAll('s:Rally', 's:Dirt').replace('runs on Rally', 'runs on Dirt').replace('Off-road runs on', 'Off-road park runs on')) ?? undefined;
 const numbers = b => Object.fromEntries(Object.entries(b).filter(([, v]) => ['number', 'string', 'boolean'].includes(typeof v)).map(([k, v]) => [k, typeof v === 'number' ? +v.toFixed(6) : v]));
 
 test('a save from v4.8 gives the same numbers, tunes and words for every car', () => {
   for (const want of live.menu) {
     const sim = make(want.save), { garage, tuning } = sim;
+    Object.assign(sim.save.gmTune, want.save.gmTune); // 5.1 starts every race type on its own mode once
     assert.deepEqual(numbers(sim.params), want.P, `${want.name}: physics numbers`);
     assert.equal(garage.cars().find(c => c.id === want.save.car).line, want.line, want.name);
     assert.deepEqual(garage.figures().slice(0, 3).map(f => f[0]), want.figures.slice(0, 3), want.name);
-    const n = tuning.next(), live = want.next.replace('this road car', 'This road car').replace('this car', 'This car');
+    if (want.save.car === 'redbull_rb22_2026' && want.save.track !== 'offroad' && /Drift|Drag/.test(want.next)) continue; // the F1 car only has Sport / Track now
+    const n = tuning.next(), live = renamed(want.next).replace('this car', 'This car');
     if (n.no) assert.ok(live.endsWith(n.no), `${want.name}: ${n.no}`);
-    else assert.equal(`${n.race.replace(' tracks', '')} runs on ${n.name}${n.edited ? ' (edited)' : ''}: ${n.facts.join(' · ')}`, live.replace('Off-road tracks', 'Off-road').replace('Drag strip', 'Drag strip'), want.name);
+    else assert.equal(`${n.race} runs on ${n.name}${n.edited ? ' (edited)' : ''}: ${n.facts.join(' · ')}`, live, want.name);
     if (want.perf) {
       const p = garage.performance();
       assert.deepEqual(p.rows, want.perf, want.name);
       assert.ok(want.about.startsWith(p.about), `${want.name}: ${p.about}`);
     }
+    if (want.save.car === 'redbull_rb22_2026' && want.save.track === 'offroad') continue; // it cannot go there, and v4.8 left its tune alone
     tuning.use(tuning.starts().find(s => s.id === (want.save.track === 'offroad' ? 'offroad' : want.save.gm.mode)).chosen);
     assert.deepEqual(numbers(sim.params), want.used, `${want.name}: on its drive mode`);
-    assert.deepEqual(sim.save.tuneTag, want.tags, want.name);
+    assert.deepEqual(sim.save.tuneTag, renamed(want.tags), want.name);
     assert.deepEqual(sim.save.myTune, want.kept, want.name);
   }
 });
@@ -39,26 +44,21 @@ test('buying takes the price once, and credits never go below zero', () => {
   assert.equal(g.credits, 30);
   assert.equal(g.buy('engine'), false);
   assert.equal(g.buy('tires'), false);
-  assert.equal(g.buyKit(), false);
   assert.equal(g.buy('nothing'), false);
-  assert.deepEqual([g.credits, sim.save.up.engine, sim.save.up.tires, sim.save.rally?.mustang], [30, 2, undefined, undefined]);
+  assert.deepEqual([g.credits, sim.save.up.engine, sim.save.up.tires], [30, 2, undefined]);
 });
 
-test('five levels at most, one Rally kit per car, none for the F1 car or an off-roader', () => {
+test('five levels at most, and only the F1 car stays off the dirt', () => {
   const sim = make({ credits: 1e6 }), g = sim.garage;
   for (let i = 0; i < MAX_LEVEL; i++) assert.ok(g.buy('kit'));
   const left = g.credits;
   assert.equal(g.buy('kit'), false);
   assert.equal(g.credits, left);
-  assert.equal(g.allowed('offroad'), 'kit');
-  assert.ok(g.buyKit());
-  assert.equal(g.credits, left - 5000);
-  assert.equal(g.buyKit(), false);
   assert.equal(g.allowed('offroad'), 'yes');
   sim.choose({ car: 'redbull_rb22_2026' });
-  assert.deepEqual([g.kit.state, g.buyKit(), g.allowed('offroad'), g.allowed('fair')], ['never', false, 'never', 'yes']);
+  assert.deepEqual([g.allowed('offroad'), g.allowed('fair')], ['never', 'yes']);
   sim.choose({ car: 'f150_raptor_r' });
-  assert.deepEqual([g.kit.state, g.buyKit(), g.allowed('offroad')], ['builtin', false, 'yes']);
+  assert.equal(g.allowed('offroad'), 'yes');
 });
 
 test('odd numbers in a save buy nothing and break nothing', () => {

@@ -4,9 +4,9 @@ import { v27Start } from '../modes/race.js';
 import { v39Ok, v39On, v39Spawn } from '../modes/tandem.js';
 import { curCar, refreshParams, v48Allowed } from './cars.js';
 import { v4pEnv, v4pModelOf, v4pReal, v4pState } from './drivetrain.js';
-import { logError, persist, toast, v26Sub, v48KitBox } from './events.js';
+import { logError, persist, refuse, toast, v26Sub } from './events.js';
 import { conesInit, mlSpawn, padKey, padSet } from './pad.js';
-import { v38Mode, v38State, v38Use, v48OffCtx } from './presets.js';
+import { v38State, v38Use, v48OffCtx, v51Next } from './presets.js';
 import { v28Start } from './props.js';
 import { bank, v26Start } from './score.js';
 import { v27GM } from './settings.js';
@@ -17,13 +17,13 @@ import { clamp } from './util.js';
 export function finishSession(sim,done){const c=sim.G;if(c.over)return;bank(sim,c,'silent');c.over=true;sim.mode='over';sim.env.emit('finish',{done:!!done});}
 export function startSession(sim){
  const car=curCar(sim),gm=v27GM(sim);
- if(v48OffTrack(sim,sim.save.track)&&!v48Allowed(sim,car)){v48KitBox(sim,car);return;}
+ if(v48OffTrack(sim,sim.save.track)&&!v48Allowed(car)){refuse(sim,car);return;}
  if(gm.mode==='drag'){if(sim.save.track!=='drag'){sim.save.dragPrev=sim.save.track;sim.save.track='drag';}}
  else if(sim.save.track==='drag'&&!sim.save.custom.drag)gm.mode='drag';
  sim.V4P.dragOn=gm.mode==='drag';
  try{v38State(sim);sim.save.v40d=sim.save.v40d||{};
   if(!sim.save.v40d[car.id]){sim.save.v40d[car.id]=1;if(sim.save.tuneTag[car.id]==='s:Drift')v38Use(sim,car,'s:Drift',true);persist(sim);}
-  v38Use(sim,car,sim.save.gmTune[v38Mode(sim)]||'mine');}catch(e){logError(sim,e);}
+  v38Use(sim,car,v51Next(sim,car));}catch(e){logError(sim,e);}
  const T=prepTrack(sim,sim.save.track);buildScene(sim,sim.save.track);refreshParams(sim);
  const c=sim.G=newRun(sim,T);sim.cam.yaw=c.a;
  sim.mode='play';v26Start(sim,c,T);v27Start(sim,c,T);v28Start(sim,c,T);

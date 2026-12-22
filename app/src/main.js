@@ -51,7 +51,7 @@ async function start() {
   const [signs, files, shipped, firstCar] = await Promise.all([loadSigns(), direct ? loadFor(choice, file.data).catch(e => { console.info(e); choice.track = 'skid'; choice.mode = 'drift'; return loadTrack('skid'); }) : loadTrack(PARKED), loadSettings(), loadCar(choice.car, Object.hasOwn(own, choice.car)).catch(e => { if (choice.car === 'mustang') throw e; console.info(e); })]);
   const stage = createStage(document.querySelector('canvas'), signs), cars = createCars(stage, shipped, saved), { renderer, marks } = stage, rivals = createRivals(renderer.scene, own);
   const tilt = createTilt(window, isIOS(window)), touch = createTouch(at('touch'), tilt, does), showFps = new URLSearchParams(location.search).has('fps');
-  const lent = { car: file.data?.car, track: file.data?.track, wx: file.data?.wx, rally: file.data?.rally, gm: { mode: file.data?.gm?.mode, tandem: file.data?.gm?.tandem } }; // the page address may change these, but not in the save
+  const lent = { car: file.data?.car, track: file.data?.track, wx: file.data?.wx, gm: { mode: file.data?.gm?.mode, tandem: file.data?.gm?.tandem } }; // the page address may change these, but not in the save
   let sim, run, camera, sharp, drawn = '', free = direct, picking = 0; // run: the choice that is being driven.
   let before, after, unsaved = false, paused = true, ended, noTilt = false, tiltCheck, gone = false;
   const ghosts = openGhosts(browserStorage(), () => !sim?.save.ownGhosts);
@@ -78,7 +78,6 @@ async function start() {
     await nextFrame();
     if (want.draft) building.borrow();
     const save = { ...sim.save, wx: { ...want.weather }, gm: { ...sim.save.gm, tandem: want.mode === 'tandem' } };
-    if (want.draft || (free && want.track === 'offroad')) save.rally = { ...save.rally, [want.car]: 1 }; // an address and a test drive always work; from the menu the kit has to be bought
     const next = newSim(save, { ...data, drafts: want.draft && { [want.track]: want.draft } });
     next.start({ car: want.car, track: want.track, mode: want.mode === 'tandem' ? 'drift' : want.mode });
     await rivals.prepare(next, model);
@@ -143,7 +142,6 @@ async function start() {
     ended = undefined;
     touch.release();
     live.toggle(false);
-    if ('rally' in lent) { sim.save.rally = { ...lent.rally }; delete lent.rally; }
     free = false;
     sim.leave();
     if (sim.state.over) park();
@@ -206,7 +204,7 @@ async function start() {
     },
     async start() {
       const allowed = sim.garage.allowed(choice.track);
-      if (allowed !== 'yes') { menu.show('garage'); menu.reveal(allowed === 'kit' ? 'kit' : 'car-q'); return; }
+      if (allowed !== 'yes') { menu.show('garage'); menu.reveal('car-q'); return; }
       menu.busy = true; // one press is one start
       await tapped(); // the run waits for the player's answer about the motion sensor
       for (const k of Object.keys(lent)) delete lent[k];

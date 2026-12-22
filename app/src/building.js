@@ -49,10 +49,9 @@ export function createBuilding(root, m) {
     builder, keep, drive,
     /** What a test drive must not leave in the save. Call before its run starts. */
     borrow() {
-      const { track, rally, gm } = m.sim.save;
+      const { track, gm } = m.sim.save;
       m.lent.track ??= track;
       m.lent.gm ??= { mode: gm?.mode, tandem: gm?.tandem };
-      if (!('rally' in m.lent)) m.lent.rally = rally;
     },
     /** A stage was driven to its end, or the player ended the test drive. */
     over({ done }) {

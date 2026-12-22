@@ -1,5 +1,5 @@
 // Grip and steering shared by every mode, the clutch kick, and the classic drift tyre model.
-import { v40W } from './cars.js';
+import { curCar, v40W } from './cars.js';
 import { V42_DCAP } from './drivetrain.js';
 import { toast } from './events.js';
 import { readInput } from './step.js';
@@ -28,8 +28,12 @@ export function v27Stab(sim,P,inp){
  return P.drive==='awd'?r*(P.awdF||0.5)/0.5:r;
 }
 function v37Weak(sim){return clamp(1.75-(sim.P.power||500)/550,0.8,1.9);}
-const V40_LOCK=Math.PI/4;
-export function v45Lock(sim){return (sim.mode!=='menu'&&sim.G&&sim.G.gm==='drift')?65*Math.PI/180:V40_LOCK;}
+const DEG=Math.PI/180,LOCK={drift:65,other:35,old:45}; // degrees at the front wheels. old: what v4.8 has outside Drift, and what steerRate is tuned for
+/** Is the car on the big steering lock? The Drift drive mode has it; the player's own tunes have it in the Drift race type. */
+function v51Big(sim){
+ const c=sim.G;if(sim.mode==='menu'||!c)return false;if(sim.as48)return c.gm==='drift';
+ const tag=(sim.save.tuneTag||{})[(c.car||curCar(sim)).id]||'mine';return tag==='s:Drift'||(tag[0]!=='s'&&c.gm==='drift');}
+export function v45Lock(sim){return (v51Big(sim)?LOCK.drift:sim.as48?LOCK.old:LOCK.other)*DEG;}
 const V40={
  Vs:190,     // static grip capacity: grip x Vs = sideways acceleration the rear holds before letting go
  mu:0.8,     // sliding grip / static grip (v4.3: was 0.72, softer breakaway)
@@ -124,11 +128,18 @@ export function v40Yaw(sim,c,inp,vf,vl,beta,sp2,sfac,dir,on,dt){
  if(sp2>60&&!inp.hand)c.av=v47Over(c.av,beta*57.3,dt,V47.old); // v4.7: hard to rotate past ~80 deg (any traction state)
 }
 const V42_SS={v0:20,v1:150,min:10/45};
-export function v42SteerK(sim,c){ // speed-sensitive steering outside Drift
- if(!c||c.v48off||c.gm==='drift'||!c.gm||sim.save.opts.sss===false)return 1;
+export function v42SteerK(sim,c){ // share of the steering used outside Drift: the smaller lock, and less of it at speed
+ if(!c||c.gm==='drift'||!c.gm)return 1;
+ const all=sim.as48||v51Big(sim)?1:LOCK.other/LOCK.old;
+ if(c.v48off||sim.save.opts.sss===false)return all;
  const mph=Math.hypot(c.vx||0,c.vy||0)*0.22;
- return 1-(1-V42_SS.min)*clamp((mph-V42_SS.v0)/(V42_SS.v1-V42_SS.v0),0,1);
+ return all-(all-V42_SS.min)*clamp((mph-V42_SS.v0)/(V42_SS.v1-V42_SS.v0),0,1);
 }
+const SOFT={mph:35,lag:0.12}; // below this speed the steering follows the hand a little later, by up to lag seconds when standing still
+/** Share of the way to the wanted steering in one step. */
+export function v51Soft(sim,c,dt){
+ const lag=sim.as48?0:SOFT.lag*(1-Math.hypot(c.vx,c.vy)*0.22/SOFT.mph);
+ return lag>0.001?1-Math.exp(-dt/lag):1;}
 export const V41={offG:0.3,offDrag:0.25,hook:2.2,hbKick:0.35};
 const V42={hold:1.0,scrub:0.55,fade:1.2};
 const V44={thrust:1,lineYaw:0.85,trMin:10,trTime:0.9,trTo:0.8,trK:3.0,trRate:8};

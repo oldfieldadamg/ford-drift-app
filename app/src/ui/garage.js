@@ -32,10 +32,6 @@ export function garagePage(game, redraw, view) {
   };
   fill();
 
-  const kit = garage.kit, kitText = {
-    never: 'Not for this car: it can\u2019t go off-road.', builtin: 'Not needed: this car has its own Off-road drive mode.', fitted: 'Fitted to this car. Off-road tracks use its Rally drive mode by themselves.',
-    none: 'Lets this road car race off-road tracks. Lifts it 60 mm, fits rally tyres and soft rally suspension, and adds a Rally drive mode. For this car only.',
-  }[kit.state];
   const buy = (label, cost, key, action, about) => button(cost == null ? label : `BUY ${price(cost)}`, { key, disabled: cost == null || garage.credits < cost, 'aria-label': cost == null ? `${about}: ${label}` : `Buy ${about} for ${cost} credits`, onclick: () => { if (action()) game.dressed(); redraw(); } });
   const { rim, side, stock } = garage.wheelSize(), overall = rim + 2 * side, inches = (v, n = 0) => `${v.toFixed(n)} in`;
   const size = (label, key, value, min, max, step, show, patch) => slider({ label, key, value, min, max, step, show, oninput: v => wear(patch(v)), onchange: redraw });
@@ -49,9 +45,9 @@ export function garagePage(game, redraw, view) {
     el('h2', {}, 'Paint'),
     el('div.paint', {}, swatches({ list: garage.paints(), value: garage.paint, key: 'paint', onpick: hex => { garage.setPaint(hex); game.dressed(); redraw(); } }), colour('Any colour', garage.paint, hex => { garage.setPaint(hex); game.dressed(); }, 'paint-own')),
     el('h2', {}, 'Upgrades'),
-    el('p.note', {}, 'Earn credits by driving. Upgrades count for every car.'),
-    el('div.rows.wide', {}, garage.upgrades().map(u => el('div.field.up', {}, el('div', {}, el('b', {}, u.name), ` ${u.level}/${MAX_LEVEL}`, el('div.pips', { 'aria-hidden': 'true' }, Array.from({ length: MAX_LEVEL }, (_, i) => el(i < u.level ? 'i.on' : 'i'))), el('p', {}, u.desc)), buy('MAXED', u.cost, `up-${u.k}`, () => garage.buy(u.k), u.name))),
-      el('div.field.up', {}, el('div', {}, el('b', {}, 'Rally kit'), el('p', {}, kitText)), buy({ never: 'N/A', builtin: 'BUILT IN', fitted: 'FITTED' }[kit.state], kit.state === 'none' ? kit.cost : null, 'kit', () => garage.buyKit(), 'Rally kit'))),
+    el('p.note', {}, 'Earn credits by driving. Upgrades count for every car. TAKE OFF drives without one; it stays yours.'),
+    el('div.rows.wide', {}, garage.upgrades().map(u => el(u.level && !u.on ? 'div.field.up.off' : 'div.field.up', {}, el('div', {}, el('b', {}, u.name), ` ${u.level}/${MAX_LEVEL}${u.level && !u.on ? ' \u00b7 taken off' : ''}`, el('div.pips', { 'aria-hidden': 'true' }, Array.from({ length: MAX_LEVEL }, (_, i) => el(i < u.level ? 'i.on' : 'i'))), el('p', {}, u.desc)), el('div.acts', {}, buy('MAXED', u.cost, `up-${u.k}`, () => garage.buy(u.k), u.name),
+        u.level > 0 && button(u.on ? 'TAKE OFF' : 'FIT', { key: `fit-${u.k}`, 'aria-label': `${u.on ? 'Take off' : 'Fit'} ${u.name}`, onclick: () => { garage.fit(u.k, !u.on); game.dressed(); redraw(); } }))))),
     el('h2', {}, 'Stripes'),
     el('div.rows', {},
       choice({ label: 'Racing stripes', key: 'stripe', options: STRIPES, value: look.stripe, onchange: stripe => wear({ stripe }, true) }),

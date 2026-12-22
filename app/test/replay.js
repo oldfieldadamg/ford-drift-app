@@ -18,7 +18,7 @@ export function replay(rec, data, { inputs: raw = rec.inputs, split = rec.split,
   let marks = 0, t = 0, ghost, finish;
   const own = save?.custom?.[rec.track], zones = rec.mode === 'drift';
   const sim = createSim({
-    ...data, ...(own && { colliders: { [rec.track]: buildOwn(rec.track, own, zones).colliders } }), ...(rec.cars && { cars: Object.fromEntries(rec.cars.map(id => [id, data.cars[id]])) }), save, random,
+    ...data, ...(own && { colliders: { [rec.track]: buildOwn(rec.track, own, zones).colliders } }), ...(rec.cars && { cars: Object.fromEntries(rec.cars.map(id => [id, data.cars[id]])) }), save, random, as48: true,
     onEvent(type, d) {
       if (type === 'error') throw d.error;
       if (type === 'mark') marks++;
@@ -28,6 +28,7 @@ export function replay(rec, data, { inputs: raw = rec.inputs, split = rec.split,
       if (type === 'hit') events.push([round(t), type, round(d.impact)]);
     },
   });
+  sim.save.gmTune.dirt = 's:Off-road'; // v4.8 had one drive mode for all loose ground
   random.reset();
   sim.start({ car: rec.car, track: rec.track, mode: rec.mode });
   random.reset();

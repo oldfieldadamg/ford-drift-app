@@ -30,7 +30,7 @@ export function settingsPage(game, redraw) {
     ],
     dev: [
       act('Jump physics', '', 'RESET JUMP PHYSICS', () => { for (const s of SETTINGS) if (s.key[0] === 'j') game.set(s.key, s.or); redraw(); }),
-      act('Test credits', 'For trying upgrades and the Rally kit.', '+5,000 TEST CREDITS', () => { sim.save.credits = sim.garage.credits + 5000; game.changed(); redraw(); }),
+      act('Test credits', 'For trying upgrades.', '+5,000 TEST CREDITS', () => { sim.save.credits = sim.garage.credits + 5000; game.changed(); redraw(); }),
     ],
   }[tab] || [];
   return [
