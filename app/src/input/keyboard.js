@@ -1,0 +1,27 @@
+// Keyboard: held keys drive the car, single presses do one thing. Same keys as the live game.
+const HELD = {
+  right: ['ArrowRight', 'KeyD'], left: ['ArrowLeft', 'KeyA'], gas: ['ArrowUp', 'KeyW'], brake: ['ArrowDown', 'KeyS'],
+  hand: ['Space'], boost: ['ShiftLeft', 'ShiftRight'], clutch: ['KeyQ'],
+};
+const PRESS = { Escape: 'pause', KeyP: 'pause', KeyR: 'restart', KeyF: 'reset', KeyC: 'camera', KeyE: 'up', KeyX: 'down' };
+const SCROLLS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'];
+
+/** page: window. onPress(name) gets pause, restart, reset, camera, up or down (gears). */
+export function createKeyboard(page, onPress) {
+  const down = new Set(), held = name => HELD[name].some(code => down.has(code));
+  page.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (SCROLLS.includes(e.code)) e.preventDefault();
+    if (e.repeat) return;
+    down.add(e.code);
+    if (PRESS[e.code]) onPress(PRESS[e.code]);
+  });
+  page.addEventListener('keyup', e => down.delete(e.code));
+  page.addEventListener('blur', () => down.clear());
+  return {
+    read: () => ({
+      steer: held('right') - held('left'), throttle: +held('gas'), brake: +held('brake'),
+      hand: held('hand'), boost: held('boost'), clutch: held('clutch'),
+    }),
+  };
+}
