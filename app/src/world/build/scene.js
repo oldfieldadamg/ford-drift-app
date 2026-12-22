@@ -3,7 +3,7 @@
 import { trackQuery } from '../../physics/track.js';
 import { clamp, mulberry } from '../../physics/util.js';
 import { THEMES } from '../themes.js';
-import { createChunks } from './chunks.js';
+import { FAR, FAR_TREES, SMALL, TREES, createChunks } from './chunks.js';
 import { addTrackDetail } from './detail.js';
 import { buildFeatures, buildGround } from './features.js';
 import { MeshB } from './mesh.js';
@@ -24,10 +24,10 @@ import { addUrban } from './urban.js';
  *   shapes   { [shape key]: { vertices, texture } }, objects: [{ kind, x, y, yaw, turn, parts: [shape key], big }] the car can knock over
  *   solid    { b, c }, cones, walls, trunks: what the car can hit, in the collider file's form
  */
-export function buildWorld({ key, track: T, pad, zones = false, block = 1600 }) {
+export function buildWorld({ key, track: T, pad, zones = false, block = T.dem ? 4000 : T.ww > 9500 ? 2800 : 1600 }) {
  const E=THEMES[T.theme],n=T.pts.length,hw=T.width/2,rnd=mulberry(key.length*9973+n);
  const areaK=clamp(T.ww*T.wh/(3600*2600),1,4),mk=Math.max(1,Math.hypot(T.ww,T.wh)/2/4300);
- const rec={b:[],c:[],off:0},main=new MeshB(rec),mFR=new MeshB(),mDH=new MeshB(),mArch=new MeshB(),mGLH=new MeshB();
+ const rec={b:[],c:[],off:0},main=new MeshB(rec),mFR=new MeshB(),mDH=new MeshB(),mArch=new MeshB(),mGLH=new MeshB(),mLow=new MeshB();
  const TG=T.theme==='touge'?(T.touge||{}):null,dirt=T.surf==='dirt',asp=(dirt&&!E.dirt)?[.55,.43,.3]:E.asphalt;
  const sim={SKID:pad}; // all trackQuery needs
  const at=(i,along,across)=>{i=T.open?clamp(i,0,n-1):((i%n)+n)%n;const p=T.pts[i],t=T.tan[i],nn=T.nrm[i];return [p[0]+t[0]*along+nn[0]*across,p[1]+t[1]*along+nn[1]*across];};
@@ -38,10 +38,18 @@ export function buildWorld({ key, track: T, pad, zones = false, block = 1600 }) 
   for(let u=0;u<=na;u++)for(let v=0;v<=nc;v++){const p=at(i,a0+(a1-a0)*u/na,c0+(c1-c0)*v/nc);if(onRoad(p[0],p[1],m))return false;}return true;};
  const chunks=createChunks(block);
  let lift=T.elev?T:null; // until the hills are in place, things are built flat and lifted when they are finished
- const flush=()=>{chunks.add(main.a,lift);main.a.length=0;};
- const X={T,TG,E,sim,pad,zones,rec,main,mFR,mDH,mArch,mGLH,rnd,at,yawOf,onRoad,farFromTrack,clearRect,hw,n,areaK,mk,dirt,asp,flush,
+ const METAL=10,layer=TG?m=>m===METAL?SMALL:'':undefined;
+ const flush=()=>{chunks.add(main.a,lift,layer);main.a.length=0;};
+ const flushWide=()=>{chunks.add(main.a,null);main.a.length=0;};
+ // each forest tree twice: as it is, and with few triangles for when it is far away
+ const flushTrees=()=>{chunks.add(main.a,null,()=>TREES);chunks.add(mLow.a,null,()=>FAR_TREES);main.a.length=mLow.a.length=0;};
+ const X={T,TG,E,sim,pad,zones,rec,main,mFR,mDH,mArch,mGLH,mLow,rnd,at,yawOf,onRoad,farFromTrack,clearRect,hw,n,areaK,mk,dirt,asp,flushWide,flushTrees,
   gs:null,crowd:[],cap:[],shapes:new Map(),cones:[],walls:[],trunks:[]};
- if(!T.elev)main.quad([-9000,0,-9000],[T.ww+9000,0,-9000],[T.ww+9000,0,T.wh+9000],[-9000,0,T.wh+9000],E.ground,11,[0,1,0]);
+ if(!T.elev){ // the plain, in tiles: one huge piece is too coarse for the depth buffer and hides the road
+  const N=20,w=(T.ww+18000)/N,d=(T.wh+18000)/N,A=(i,j)=>[-9000+i*w,0,-9000+j*d];
+  for(let i=0;i<N;i++)for(let j=0;j<N;j++)main.quad(A(i,j),A(i+1,j),A(i+1,j+1),A(i,j+1),E.ground,11,[0,1,0]);
+  chunks.add(main.a,null,()=>FAR);main.a.length=0;
+ }
  if(T.pad)buildPadScene(X);else{
   buildRoads(X);flush();
   buildStands(X);

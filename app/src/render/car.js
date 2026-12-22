@@ -6,7 +6,7 @@ import { carMaterials } from './materials.js';
 const WHEEL = 3.74; // the wheel radius the physics turns spin with
 const ROLL_AT = 3; // height the body rolls and pitches around
 
-/** model: { meta, buffer } from load.js. Returns { group, update(pose, state), setPaint }. */
+/** model: { meta, buffer } from load.js. Returns { group, update(pose, state), setPaint, setEnv }. */
 export function createCar({ meta, buffer }, env) {
   const kinds = carMaterials(env), group = new Group(), tipped = new Group(), body = new Group(), inner = new Group();
   group.rotation.order = 'YZX'; // heading, then slope along and across the car
@@ -43,6 +43,7 @@ export function createCar({ meta, buffer }, env) {
   return {
     group,
     setPaint: kinds.setPaint,
+    setEnv: kinds.setEnv,
     /** state: { lock: front wheel angle at full steering, hand, braking, cgHeight } */
     update(pose, state) {
       group.position.set(pose.x, pose.z, pose.y);

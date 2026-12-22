@@ -1,0 +1,115 @@
+// Everything that can be knocked over: cones, drums, tyre stacks, signs, flags, light towers. A few draw calls for all of them.
+import { BatchedMesh, BufferAttribute, BufferGeometry, Matrix4 } from 'three';
+import { MeshB } from './build/mesh.js';
+
+const FAR = 3400, SPARE = 400; // cones come and go with the pad layout
+const RED = [0.78, 0.1, 0.08], WHITE = [0.95, 0.95, 0.95], ORANGE = [1, 0.42, 0.05];
+
+const MODELS = {
+  cone(m) {
+    m.box(0, 0.4, 0, 8, 0.8, 8, [0.08, 0.08, 0.09], 0);
+    m.lathe([[3.4, 0.8], [2.3, 4.4]], 12, [1, 0.38, 0.04], 0);
+    m.lathe([[2.3, 4.4], [1.8, 6.6]], 12, WHITE, 0);
+    m.lathe([[1.8, 6.6], [0.35, 11]], 12, [1, 0.38, 0.04], 0);
+  },
+  drum(m) {
+    m.lathe([[5, 0], [5, 3]], 14, RED, 0);
+    m.lathe([[5, 3], [5, 5.4]], 14, WHITE, 0);
+    m.lathe([[5, 5.4], [5, 9]], 14, RED, 0);
+    m.lathe([[5, 9], [4.4, 9.4], [0, 9.4]], 14, [0.3, 0.3, 0.32], 10);
+  },
+  tyre(m) {
+    for (let y = 0; y < 9; y += 3.3) m.lathe([[6.4, y], [7.2, y + 0.7], [7.2, y + 2.6], [6.4, y + 3.3]], 16, [0.1, 0.1, 0.11], 0);
+    m.lathe([[6.4, 9.9], [3.6, 9.9]], 16, [0.07, 0.07, 0.08], 0);
+    m.lathe([[7.25, 8.3], [7.25, 9.1]], 16, [0.9, 0.9, 0.9], 0);
+  },
+  water(m) {
+    m.box(0, 3.6, 0, 13, 7.2, 5.6, ORANGE, 0);
+    m.box(0, 7.6, 0, 11, 0.8, 4.6, WHITE, 0);
+    for (const x of [-5.4, 5.4]) m.box(x, 3.6, 0, 1.4, 7.4, 5.8, WHITE, 0);
+  },
+};
+
+/** 12-number vertices as three.js geometry; picture: keep the uv instead of colour and material. */
+export function toGeometry(a, picture) {
+  const n = a.length / 12, position = new Float32Array(n * 3), normal = new Float32Array(n * 3), rest = picture ? new Float32Array(n * 2) : new Uint8Array(n * 4);
+  for (let i = 0; i < n; i++) {
+    const v = a.slice(i * 12, i * 12 + 12);
+    position.set(v.slice(0, 3), i * 3);
+    normal.set(v.slice(3, 6), i * 3);
+    if (picture) rest.set(v.slice(9, 11), i * 2);
+    else rest.set([v[6] * 255, v[7] * 255, v[8] * 255, v[11]], i * 4);
+  }
+  return new BufferGeometry().setAttribute('position', new BufferAttribute(position, 3)).setAttribute('normal', new BufferAttribute(normal, 3))
+    .setAttribute(picture ? 'uv' : 'tint', new BufferAttribute(rest, picture ? 2 : 4));
+}
+
+const turn = new Matrix4();
+/** Where an object stands or lies: the live game's v28DrawProps and drawCones. ground: height under it. */
+export function placeObject(out, thing, ground, extraTurn = 0) {
+  const { x, y, D, tilt = 0, dir = 0, spin = 0, ry = 0, yb = 0 } = thing, flat = D?.shape === 'b';
+  out.makeTranslation(x, ground, y);
+  if (flat && tilt > 0.001) { // tips over its edge
+    const edge = thing.piv || 1;
+    out.multiply(turn.makeRotationY(-dir)).multiply(turn.makeTranslation(edge, 0, 0)).multiply(turn.makeRotationZ(-tilt));
+    out.multiply(turn.makeTranslation(-edge, 0, 0)).multiply(turn.makeRotationY(dir + yb));
+  } else if (flat) out.multiply(turn.makeRotationY(yb));
+  else if (tilt > 0.001) {
+    out.multiply(turn.makeRotationY(-dir)).multiply(turn.makeTranslation(0, Math.sin(tilt) * (D?.h ?? 3.6), 0));
+    out.multiply(turn.makeRotationZ(-tilt)).multiply(turn.makeRotationY(spin + ry));
+  } else out.multiply(turn.makeRotationY(-ry));
+  return extraTurn ? out.multiply(turn.makeRotationY(extraTurn)) : out;
+}
+
+/** world: from buildWorld. materials: { shape, fr, dh, glh }. height(x, y): ground. */
+export function createObjects(world, materials, height) {
+  const shapes = { ...world.shapes };
+  for (const [name, build] of Object.entries(MODELS)) { const m = new MeshB(); build(m); shapes[name] = { vertices: m.a, texture: '' }; }
+  const uses = {};
+  for (const o of world.objects) for (const p of o.parts) uses[p] = (uses[p] || 0) + 1;
+
+  const meshes = {}, ids = {};
+  for (const texture of ['', 'fr', 'dh', 'glh']) {
+    const mine = Object.entries(shapes).filter(([, s]) => s.texture === texture);
+    if (!mine.length) continue;
+    const count = mine.reduce((n, [k]) => n + (uses[k] || 0), texture ? 0 : SPARE);
+    const mesh = meshes[texture] = new BatchedMesh(count, mine.reduce((n, [, s]) => n + s.vertices.length / 12, 0), 0, materials[texture || 'shape']);
+    mesh.sortObjects = false;
+    mesh.frustumCulled = false; // each object is checked on its own
+    mesh.castShadow = !texture;
+    mesh.receiveShadow = true;
+    for (const [k, s] of mine) { const g = toGeometry(s.vertices, !!texture); ids[k] = mesh.addGeometry(g); g.dispose(); }
+  }
+
+  let drawn = []; // one entry per object in the run: { parts: [[mesh, instance]], turn, last }
+  const matrix = new Matrix4();
+  const clear = () => { for (const d of drawn) for (const [mesh, id] of d.parts) mesh.deleteInstance(id); drawn = []; };
+  const make = (thing, i, stands) => {
+    const model = stands ? stands.parts : [thing.t || 'cone'];
+    return { turn: stands?.turn || 0, last: '', shown: true, parts: model.map(k => { const mesh = meshes[shapes[k].texture]; return [mesh, mesh.addInstance(ids[k])]; }) };
+  };
+  let run;
+  return {
+    meshes: Object.values(meshes),
+    /** state: sim.state. */
+    update(state) {
+      const things = state.cones.concat(state.props);
+      if (run !== state || drawn.length !== things.length) {
+        clear();
+        run = state;
+        let caps = 0;
+        drawn = things.map((t, i) => make(t, i, t.t === 'cap' ? world.objects[caps++] : null));
+      }
+      things.forEach((t, i) => {
+        const d = drawn[i], shown = (t.x - state.x) ** 2 + (t.y - state.y) ** 2 < FAR * FAR;
+        if (shown !== d.shown) { d.shown = shown; for (const [mesh, id] of d.parts) mesh.setVisibleAt(id, shown); }
+        const now = t.x + t.y * 7 + (t.tilt || 0) * 11 + (t.spin || 0) * 13 + (t.yb || 0) * 17 + (t.ry || 0) * 19;
+        if (now === d.last) return;
+        d.last = now;
+        placeObject(matrix, t, height(t.x, t.y), d.turn);
+        for (const [mesh, id] of d.parts) mesh.setMatrixAt(id, matrix);
+      });
+    },
+    dispose() { for (const m of Object.values(meshes)) m.dispose(); },
+  };
+}

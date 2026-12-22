@@ -12,7 +12,8 @@ export const CAMERAS = [
  * Moves the camera one frame on.
  * cam   { yaw, shake, fov }: kept between frames. The physics sets yaw on a reset and shake on a hit
  * car   pose from pose.js, plus len and h (car size), maxSpeed and boosting
- * view  { camera: one of CAMERAS, zoom, time (seconds), random }
+ * view  { camera: one of CAMERAS, zoom, time (seconds), random, hills }
+ * hills { height(x, y), wall(x, height, y): is this point inside a wall }, only on tracks with hills
  */
 export function moveCamera(cam, car, view, dt) {
   const { camera, time = 0, random = Math.random } = view, close = !!camera.close;
@@ -30,7 +31,23 @@ export function moveCamera(cam, car, view, dt) {
   const ground = car.gh + (car.z - car.gh) * 0.75;
   const eye = [car.x - cos * dist, height + ground, car.y - sin * dist];
   const target = [car.x + cos * camera.look, (close ? Math.max(7, roof * 0.75) : 7) + ground, car.y + sin * camera.look];
+  if (view.hills) pullIn(cam, car, eye, ground + 12, view.hills, dt);
   if (cam.shake > 0.01) { eye[1] -= cam.shake * 6 * Math.sin(time * 50); cam.shake *= Math.exp(-dt * 7); }
   if (car.boosting) { eye[0] += (random() - 0.5) * 1.6; eye[1] += (random() - 0.5) * 1.2; }
   return { eye, target, fov: cam.fov / RAD };
+}
+
+/** Keeps the car in view: if a hillside or wall is between the car and the camera, the camera moves closer. */
+function pullIn(cam, car, eye, from, { height, wall }, dt) {
+  let want = 1;
+  for (let k = 1; k <= 8; k++) {
+    const f = k / 8, x = car.x + (eye[0] - car.x) * f, y = car.y + (eye[2] - car.y) * f, h = from + (eye[1] - from) * f;
+    if (height(x, y) + 10 > h || wall(x, h, y)) { want = Math.max(0.3, (k - 1) / 8); break; }
+  }
+  const pull = cam.pull || 1;
+  cam.pull = pull + (want - pull) * Math.min(1, (want < pull ? 10 : 2.5) * dt);
+  eye[0] = car.x + (eye[0] - car.x) * cam.pull;
+  eye[1] = from + (eye[1] - from) * cam.pull + (1 - cam.pull) * 40;
+  eye[2] = car.y + (eye[2] - car.y) * cam.pull;
+  eye[1] = Math.max(eye[1], height(eye[0], eye[2]) + 30);
 }

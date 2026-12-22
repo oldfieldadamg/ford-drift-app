@@ -88,11 +88,12 @@ function v30Tri(poly){ // ear clipping (simple polygons), returns index triples
  if(idx.length===3)out.push(idx.slice());return out;
 }
 export function v30Post(X){
- const {T,main,rnd,hw}=X,A=T.dem?T.elev.area:null,lakes=A?A.lakes:[];
+ const {T,main,rnd,hw}=X,low=X.mLow,A=T.dem?T.elev.area:null,lakes=A?A.lakes:[];
  const inLake=(x,z)=>lakes.some(L=>v30Inside(L.poly,x,z));
  for(const L of lakes){const tr=v30Tri(L.poly),y=L.y+2,col=[.12,.25,.33];
   for(const t of tr){const a=L.poly[t[0]],b=L.poly[t[1]],c=L.poly[t[2]];main.v([a[0],y,a[1]],[0,1,0],col,10);main.v([b[0],y,b[1]],[0,1,0],col,10);main.v([c[0],y,c[1]],[0,1,0],col,10);
    main.v([a[0],y,a[1]],[0,1,0],col,10);main.v([c[0],y,c[1]],[0,1,0],col,10);main.v([b[0],y,b[1]],[0,1,0],col,10);}}
+ X.flushWide(); // lakes show from any distance
  const occ=new Set(),cell=(x,z)=>Math.floor(x/14)*1e6+Math.floor(z/14);
  const solid=[],P=T.pts,n=P.length;
  const tree=(x,z,lod,near)=>{const c=cell(x,z);if(occ.has(c))return false;const d=trackQuery(X.sim,T,x,z).d;if(d<hw+(near?58:42))return false;if(Math.hypot(x-P[0][0],z-P[0][1])<420)return false;if(lakes.length&&inLake(x,z))return false;
@@ -100,15 +101,16 @@ export function v30Post(X){
   if(r<0.68){ // sugi (Japanese cedar): tall, dark, narrow
    const h=170+rnd()*170,g=0.8+rnd()*0.35,col=[.09*g,.2*g,.1*g];
    if(lod<2)main.lathe([[3.2,0],[2,h*0.35]],4,[.3,.2,.13],0,x,y,z);
-   if(lod<1){main.lathe([[0,0],[h*0.12,0],[0,h*0.5]],6,col,0,x,y+h*0.22,z);main.lathe([[0,0],[h*0.085,0],[0,h*0.5]],6,col,0,x,y+h*0.5,z);}
+   if(lod<1){main.lathe([[0,0],[h*0.12,0],[0,h*0.5]],6,col,0,x,y+h*0.22,z);main.lathe([[h*0.085,0],[0,h*0.5]],6,col,0,x,y+h*0.5,z);}
    else main.lathe([[0,0],[h*0.11,0],[0,h*0.82]],5,col,0,x,y+h*0.18,z);
+   low.lathe([[h*0.115,0],[0,h*0.8]],4,col,40,x,y+h*0.2,z);
    if(near)solid.push([x,z,4]);
   }else{ // broadleaf: mostly green, some maples turning
    const h=110+rnd()*110,q=rnd(),col=q<0.08?[.72,.2,.08]:(q<0.16?[.78,.55,.1]:[.2+rnd()*.06,.34+rnd()*.08,.14]);
    if(lod<2)main.lathe([[3,0],[2,h*0.45]],4,[.32,.24,.16],0,x,y,z);
-   {const r0=h*0.3;main.lathe([[0,0],[r0*0.75,0],[r0,h*0.18],[r0*0.8,h*0.4],[0,h*0.52]],lod<1?6:5,col,0,x,y+h*0.38,z);}if(near)solid.push([x,z,4]);
+   {const r0=h*0.3;main.lathe([[0,0],[r0*0.75,0],[r0,h*0.18],[r0*0.8,h*0.4],[0,h*0.52]],lod<1?6:5,col,0,x,y+h*0.38,z);low.lathe([[0,0],[r0,h*0.24],[0,h*0.52]],4,col,40,x,y+h*0.38,z);}if(near)solid.push([x,z,4]);
   }
-  animTag(main,a0,2,(x*0.013+z*0.007)%6.28);for(let q=a0;q<main.a.length;q+=12)main.a[q+10]=y;X.flush();return true;};
+  animTag(main,a0,2,(x*0.013+z*0.007)%6.28);for(let q=a0;q<main.a.length;q+=12)main.a[q+10]=y;X.flushTrees();return true;};
  // band right beside the road (dense), the slopes beyond, then scattered over the rest of the map
  for(let k=0;k<n*0.75;k++){const i=(rnd()*n)|0,s=rnd()<.5?-1:1,ac=s*(hw+60+Math.pow(rnd(),1.4)*300),p=X.at(i,(rnd()-.5)*10,ac);tree(p[0],p[1],0,true);}
  for(let k=0;k<n*0.6;k++){const i=(rnd()*n)|0,s=rnd()<.5?-1:1,ac=s*(hw+340+rnd()*1300),p=X.at(i,(rnd()-.5)*30,ac);tree(p[0],p[1],1,false);}

@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Ford Racing Drift App (next version)</title>
-<style>html,body{color:#fff;background:#0a1226;height:100%;margin:0;font-family:system-ui,sans-serif;overflow:hidden}canvas{width:100%;height:100%;display:block;position:fixed;inset:0}a{color:#8fbcff}.hud{text-shadow:0 1px 6px #000;pointer-events:none;position:fixed}.top{font-variant-numeric:tabular-nums;font-size:20px;font-weight:700;top:12px;left:16px}.speed{text-align:right;font-variant-numeric:tabular-nums;bottom:16px;right:20px}.speed b{font-size:52px;line-height:1}.msg{text-align:center;font-weight:800;top:20%;left:0;right:0}.msg div{min-height:1.3em;font-size:clamp(20px,4vw,34px)}.msg div+div{font-size:17px}.help{max-width:min(420px,55vw);font-size:13px;line-height:1.5;bottom:14px;left:16px}.help a{pointer-events:auto}#shade{text-align:center;background:#060c1cb8;place-content:center;gap:8px;display:grid;position:fixed;inset:0}#shade[hidden]{display:none}#shade strong{font-size:28px}</style>
-  <script type="module" crossorigin src="./assets/index-1j3Wmeuz.js"></script>
+<style>html,body{color:#fff;background:#0a1226;height:100%;margin:0;font-family:system-ui,sans-serif;overflow:hidden}canvas{width:100%;height:100%;display:block;position:fixed;inset:0}a{color:#8fbcff}.hud{text-shadow:0 1px 6px #000;pointer-events:none;position:fixed}.top{font-variant-numeric:tabular-nums;font-size:20px;font-weight:700;top:12px;left:16px}.speed{text-align:right;font-variant-numeric:tabular-nums;bottom:16px;right:20px}.speed b{font-size:52px;line-height:1}.msg{text-align:center;font-weight:800;top:20%;left:0;right:0}.msg div{min-height:1.3em;font-size:clamp(20px,4vw,34px)}.msg div+div{font-size:17px}.help{max-width:min(420px,55vw);font-size:13px;line-height:1.5;bottom:14px;left:16px}.help a,.help select{pointer-events:auto}.help select{font:inherit;color:#fff;background:#14213f;border:1px solid #41598c;border-radius:5px;margin:3px 4px 3px 0}#shade{text-align:center;background:#060c1cb8;place-content:center;gap:8px;display:grid;position:fixed;inset:0}#shade[hidden]{display:none}#shade strong{font-size:28px}</style>
+  <script type="module" crossorigin src="./assets/index-7NVtNPU3.js"></script>
 </head>
 <body>
 <canvas></canvas>
 <div class="hud top"><span data-hud="score">0</span></div>
 <div class="hud msg" aria-live="polite"><div data-hud="toast"></div><div data-hud="note"></div></div>
 <div class="hud speed"><b data-hud="speed">0</b> mph<br>gear <span data-hud="gear">1</span> &middot; slide <span data-hud="angle">0°</span></div>
-<div class="hud help">Early version of the new game: one car, one pad, keyboard only.<br>Arrows or WASD drive &middot; Space handbrake &middot; Q clutch &middot; C camera &middot; F reset &middot; R restart &middot; Esc pause<br><a href="../">Play the current version</a></div>
+<div class="hud help">Early version of the new game: one car, keyboard only.<br>Arrows or WASD drive &middot; Space handbrake &middot; Q clutch &middot; C camera &middot; F reset &middot; R restart &middot; Esc pause<br><span data-hud="picker"></span><br><a href="../">Play the current version</a></div>
 <div id="shade" data-hud="shade"><strong>Loading</strong><span></span></div>
 </body>
 </html>

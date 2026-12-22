@@ -39,7 +39,7 @@ export function buildRoads(X){
   else{ribbon(hw+14,hw+95,0.12,()=>E.runoff,11);ribbon(-hw-95,-hw-14,0.12,()=>E.runoff,11);}
   // asphalt (extra routes sit a hair higher so the join is clean)
   ribbon(-hw,hw,0.3+ri*0.01,()=>asp,DS?11:12);
-  if(DS){const rut=[asp[0]*0.78,asp[1]*0.76,asp[2]*0.74];[-1,1].forEach(sd=>ribbon(sd*hw*0.4-7,sd*hw*0.4+7,0.36+ri*0.01,()=>rut,11));}
+  if(DS){const rut=[asp[0]*0.78,asp[1]*0.76,asp[2]*0.74];[-1,1].forEach(sd=>ribbon(sd*hw*0.4-7,sd*hw*0.4+7,(T.elev?0.9:0.36)+ri*0.01,()=>rut,11));}
   // kerbs (inside of corners)
   const kerbOn=i=>!DS&&!TG&&Math.abs(R.kap[i])>1/1100;
   const kc=i=>(Math.floor(i/3)%2)?[.85,.08,.1]:[.95,.95,.95];

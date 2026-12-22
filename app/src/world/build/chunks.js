@@ -2,6 +2,8 @@
 import { elevAt } from '../../physics/terrain.js';
 
 export const FAR = 'far'; // pieces too big for a block: the horizon, the plain around the track
+export const TREES = 'trees ', FAR_TREES = 'far trees '; // start of the names of forest blocks
+export const SMALL = 'small '; // blocks of guard rails and posts, too thin to see from afar
 
 class Bytes {
   constructor(Type, per) { this.Type = Type; this.per = per; this.data = new Type(per * 3072); this.length = 0; }
@@ -23,12 +25,13 @@ export function createChunks(size) {
     return b;
   };
   return {
-    /** Takes 12-number vertices from MeshB. T: lift them onto this track's hills. layer: keeps some pieces in blocks of their own. */
-    add(a, T, layer = '') {
+    /** Takes 12-number vertices from MeshB. T: lift them onto this track's hills. layer(material): start of the block's name, to keep some pieces in blocks of their own. */
+    add(a, T, layer = () => '') {
       for (let i = 0; i < a.length; i += 36) {
         const x = (a[i] + a[i + 12] + a[i + 24]) / 3, z = (a[i + 2] + a[i + 14] + a[i + 26]) / 3;
         const wide = Math.max(Math.abs(a[i] - x), Math.abs(a[i + 2] - z), Math.abs(a[i + 24] - x), Math.abs(a[i + 26] - z)) > size;
-        const b = block(wide ? FAR : `${layer}${Math.floor(x / size)},${Math.floor(z / size)}`), { position: p, normal: n, tint: c } = b;
+        const group = layer(a[i + 11]);
+        const b = block(wide || group === FAR ? FAR : `${group}${Math.floor(x / size)},${Math.floor(z / size)}`), { position: p, normal: n, tint: c } = b;
         p.room(9); n.room(12); c.room(12);
         for (let q = i; q < i + 36; q += 12) {
           const px = a[q], pz = a[q + 2];

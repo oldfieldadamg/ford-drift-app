@@ -15,7 +15,7 @@ a{color:#8fbcff}
 .speed b{font-size:52px;line-height:1}
 .msg{left:0;right:0;top:20%;text-align:center;font-weight:800}
 .msg div{min-height:1.3em;font-size:clamp(20px,4vw,34px)}.msg div+div{font-size:17px}
-.help{left:16px;bottom:14px;font-size:13px;line-height:1.5;max-width:min(420px,55vw)}.help a{pointer-events:auto}
+.help{left:16px;bottom:14px;font-size:13px;line-height:1.5;max-width:min(420px,55vw)}.help a,.help select{pointer-events:auto}.help select{font:inherit;margin:3px 4px 3px 0;color:#fff;background:#14213f;border:1px solid #41598c;border-radius:5px}
 #shade{position:fixed;inset:0;display:grid;place-content:center;gap:8px;text-align:center;background:rgba(6,12,28,.72)}#shade[hidden]{display:none}
 #shade strong{font-size:28px}
 </style>
@@ -25,7 +25,7 @@ a{color:#8fbcff}
 <div class="hud top"><span data-hud="score">0</span></div>
 <div class="hud msg" aria-live="polite"><div data-hud="toast"></div><div data-hud="note"></div></div>
 <div class="hud speed"><b data-hud="speed">0</b> mph<br>gear <span data-hud="gear">1</span> &middot; slide <span data-hud="angle">0°</span></div>
-<div class="hud help">Early version of the new game: one car, one pad, keyboard only.<br>Arrows or WASD drive &middot; Space handbrake &middot; Q clutch &middot; C camera &middot; F reset &middot; R restart &middot; Esc pause<br><a href="../">Play the current version</a></div>
+<div class="hud help">Early version of the new game: one car, keyboard only.<br>Arrows or WASD drive &middot; Space handbrake &middot; Q clutch &middot; C camera &middot; F reset &middot; R restart &middot; Esc pause<br><span data-hud="picker"></span><br><a href="../">Play the current version</a></div>
 <div id="shade" data-hud="shade"><strong>Loading</strong><span></span></div>
 <script type="module" src="./src/main.js"></script>
 </body>

@@ -6,8 +6,13 @@ const dir = new URL('../', import.meta.url);
 const json = f => JSON.parse(fs.readFileSync(new URL(f, dir), 'utf8'));
 const folder = f => Object.fromEntries(fs.readdirSync(new URL(f, dir)).filter(n => n.endsWith('.json')).map(n => [n.slice(0, -5), json(f + n)]));
 
+function allTracks() { // each mountain is its own file
+  const { real, ...rest } = folder('data/tracks/'), parts = Object.values(rest);
+  return { real, touge: { areas: Object.assign({}, ...parts.map(p => p.areas)), tracks: Object.assign({}, ...parts.map(p => p.tracks)) } };
+}
+
 export const recordings = folder('test/golden/');
-export const data = { colliders: folder('data/colliders/'), cars: folder('data/cars/'), tracks: folder('data/tracks/') };
+export const data = { colliders: folder('data/colliders/'), cars: folder('data/cars/'), tracks: allTracks() };
 
 // The same random numbers as the recorder in tools/golden-page.mjs.
 export function seeded(seed) {
