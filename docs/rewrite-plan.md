@@ -107,7 +107,7 @@ A handoff file and a fresh session do help, because a long session carries its w
 
 Likely trouble that no copied code will reveal on its own. Each has a test in the slice shown.
 
-1. **Uneven frame times.** The live game steps by real frame time, so 60 Hz and 120 Hz phones differ. Measured in slice 1: the same inputs end up 13 units (1.3 m) apart after 5 s of driving, and 83 m apart at most over 20 s of slides and hits. The new loop uses one fixed step on every screen (slice 2, task 2).
+1. **Uneven frame times.** The live game steps by real frame time, so 60 Hz and 120 Hz phones differ. Measured in slice 1: the same inputs end up 14 units (1.4 m) apart after 5 s of driving, and up to 106 m apart over 20 s of slides and hits. The new loop uses one fixed step on every screen (slice 2, task 2).
 2. **An existing player opens `/next/`.** Their live save must be byte-for-byte unchanged afterwards (slice 2).
 3. **A car with odd or missing data**, such as no `perf` block. Expect class defaults, never a frozen car (slice 4).
 4. **A long touge road on a phone.** Over a million triangles today; expect roads far away to be simplified (slice 3).
@@ -219,7 +219,7 @@ Result: at `/next/` you drive the Mustang on the skid pad (`skid`, flat) with th
 - [ ] Put shared state (`G`, `P`, `save`, `mode`) in one object passed to each function. Two sims at once must still work (`start.test.js`).
 - [ ] Leave out what only draws: smoke particles in `c.parts` may go **only** with new recordings, because they use random numbers that also shake the car on rough ground. Otherwise keep them.
 - [ ] Race bots, drag and tandem code moves to `app/src/modes/` as it is; slice 6 wires it up.
-- [ ] Expected: 16 passes, and `sim.js` keeps the same interface. Commit.
+- [ ] Expected: 14 passes, and `sim.js` keeps the same interface. Commit.
 
 ### Task 2: Loop, input and save
 

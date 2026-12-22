@@ -7,7 +7,7 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 ## Now
 
 - Live game: v4.8, unchanged. Bug fixes only until the switch, which comes after slice 5.
-- Rewrite slice 1 is done: the driving model runs without a browser and matches the live game exactly (`npm test`, 16 tests, about 6 s).
+- Rewrite slice 1 is done: the driving model runs without a browser and matches the live game exactly (`npm test`, 14 tests, about 6 s).
 - `/next/` shows only "Work in progress".
 
 ## Next
