@@ -11,9 +11,11 @@ import { isDeepStrictEqual } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { installRecorder } from './golden-page.mjs';
 import { installSoundRecorder } from './golden-sound.mjs';
+import { installOnlineRecorder } from './golden-online.mjs';
 import { installTrackRecorder } from './golden-tracks.mjs';
 import { installWorkshopRecorder } from './golden-workshop.mjs';
 import { CAR_FILES, MODELS } from '../app/test/own-cars.js';
+import { NEXT, RUNS, VALUES } from '../app/test/online-cases.js';
 import * as own from '../app/test/own-tracks.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -91,6 +93,7 @@ async function openGame() {
   await page.evaluate(installSoundRecorder);
   await page.evaluate(installTrackRecorder);
   await page.evaluate(installWorkshopRecorder);
+  await page.evaluate(installOnlineRecorder);
   await page.evaluate(installRecorder);
   return page;
 }
@@ -144,13 +147,15 @@ try {
     await page.close();
     put('live', 'workshop', `{\n${Object.entries(made).map(([k, v]) => `${JSON.stringify(k)}:${JSON.stringify(v)}`).join(',\n')}\n}\n`);
   }
-  if (wanted('tracks') || SCENARIOS.some(s => own.TRACKS[s.track] && wanted(s.name))) {
+  if (wanted('tracks') || wanted('online') || SCENARIOS.some(s => own.TRACKS[s.track] && wanted(s.name))) {
     const page = await openGame(), made = await page.evaluate(d => window.__tracks(d), { tracks: own.TRACKS, edits: own.EDITS, texts: own.TEXTS, taps: own.TRACES, pixels: [...own.picture()] });
     drawn = made.tracks;
     await page.evaluate(specs => window.__own(specs), Object.fromEntries(Object.entries(drawn).map(([id, d]) => [id, d.spec])));
     for (const id of Object.keys(drawn)) drawn[id].solid = await page.evaluate(k => window.__colliders(k), id);
+    const online = wanted('online') && await page.evaluate(d => window.__online(d), { runs: RUNS, next: NEXT, values: VALUES, own: Object.keys(drawn) });
     if (page.errors.length) throw new Error(`tracks: ${page.errors[0]}`);
     await page.close();
+    if (online) put('live', 'online', `{\n${Object.entries(online).map(([k, v]) => `"${k}":${Array.isArray(v) ? JSON.stringify(v) : `{\n${Object.entries(v).map(([n, x]) => `${JSON.stringify(n)}:${JSON.stringify(x)}`).join(',\n')}\n}`}`).join(',\n')}\n}\n`);
     put('live', 'tracks', '{\n' + Object.entries(made).map(([k, v]) => `"${k}":${Array.isArray(v) ? lines(v) : `{\n${Object.entries(v).map(([n, x]) => `${JSON.stringify(n)}:${JSON.stringify(x)}`).join(',\n')}\n}`}`).join(',\n') + '\n}\n');
   }
   const jobs = SCENARIOS.filter(s => wanted(s.name));

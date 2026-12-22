@@ -53,7 +53,7 @@ export function v35Reset(sim){
 function newRun(sim,T){ // the state of one run: the live game's G
  const p=T.pts,a=Math.atan2(p[8][1]-p[4][1],p[8][0]-p[4][0]);
  const c=
- {track:sim.save.track,x:p[4][0],y:p[4][1],a,vx:0,vy:0,av:0,steer:0,vsteer:0,
+ {track:sim.save.track,secs:T.open?0:sim.save.opts.time,x:p[4][0],y:p[4][1],a,vx:0,vy:0,av:0,steer:0,vsteer:0,
   t:T.open?0:sim.save.opts.time,unl:T.pad||(!T.open&&sim.save.opts.time===0),pad:!!T.pad,cones:conesInit(T),conesHit:0,stage:!!T.open,prog:4,odo:0,progOdo:0,brT:0,score:0,chain:0,chainT:0,mult:1,grace:0,boost:100,
   cd:3,cdN:4,parts:[],slip:0,sp:0,on:true,gear:1,drifting:false,pl:null,pr:null,bestChain:0,maxAngle:0,drifts:0,over:false,braking:false,boosting:false,
   roll:0,pitch:0,rollV:0,pitchV:0,heave:0,heaveV:0,z:null,vz:0,gh:0,gi:4,air:false,airT:0,maxAir:0,gp:0,gr:0,fh:0,pvf:0,spin:0,spinR:0,hand:false,car:curCar(sim)};

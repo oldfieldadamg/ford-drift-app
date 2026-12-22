@@ -216,7 +216,7 @@ export function createSketch(say = () => {}) {
     if (old) s.pts = toHandles(pairs(track.raw), stage()); else s.pts = pairs(list(track.handles));
     s.branches = Array.isArray(track.bh) ? track.bh.filter(b => b.length >= 2).map(pairs) : list(track.branches).filter(b => b.length >= 2).map(b => toHandles(b, true));
     s.hills = hillsIn(track.hm);
-    s.jumps = list(track.jmp).filter(j => FEAT[j?.ty] && Array.isArray(j.p)).map(j => ({ p: [...j.p], ty: j.ty }));
+    s.jumps = list(track.jmp).filter(j => Object.hasOwn(FEAT, j?.ty) && Array.isArray(j.p)).map(j => ({ p: [...j.p], ty: j.ty }));
     s.closed = finished;
     setMode('click');
     if (finished && Array.isArray(track.raw)) kept = { shape: shape(), raw: pairs(track.raw), branches: list(track.branches).map(pairs), o: track.desc && JSON.stringify(s.o), desc: track.desc };
@@ -238,7 +238,7 @@ export function createSketch(say = () => {}) {
     if (['none', 'some', 'lots'].includes(meta.jumps)) s.o.jumps = meta.jumps;
     if (meta.canvas === true) {
       s.hills = hillsIn(meta.hm);
-      s.jumps = (Array.isArray(meta.jmp) ? meta.jmp : []).filter(j => FEAT[j?.ty] && Array.isArray(j.p) && j.p.every(v => Number.isFinite(+v))).map(j => ({ p: [+j.p[0], +j.p[1]], ty: j.ty }));
+      s.jumps = (Array.isArray(meta.jmp) ? meta.jmp : []).filter(j => Object.hasOwn(FEAT, j?.ty) && Array.isArray(j.p) && j.p.every(v => Number.isFinite(+v))).map(j => ({ p: [+j.p[0], +j.p[1]], ty: j.ty }));
     }
     if (meta.name) s.name = String(meta.name).slice(0, 40);
     if (typeof meta.theme === 'string' && Object.hasOwn(TRACK_THEMES, meta.theme)) s.theme = meta.theme;
