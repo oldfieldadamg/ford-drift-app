@@ -43,13 +43,13 @@ export function buildRoads(X){
   // kerbs (inside of corners)
   const kerbOn=i=>!DS&&!TG&&Math.abs(R.kap[i])>1/1100;
   const kc=i=>(Math.floor(i/3)%2)?[.85,.08,.1]:[.95,.95,.95];
-  ribbon(hw,hw+15,0.5,i=>(kerbOn(i)&&R.kap[i]>0&&!masked(R,ri,i,hw+7,hw+8))?kc(i):null,0);
-  ribbon(-hw-15,-hw,0.5,i=>(kerbOn(i)&&R.kap[i]<0&&!masked(R,ri,i,-hw-7,hw+8))?kc(i):null,0);
+  ribbon(hw,hw+15,0.5,i=>(kerbOn(i)&&R.kap[i]>0&&!masked(R,ri,i,hw+7,hw+8))?kc(i):null,8);
+  ribbon(-hw-15,-hw,0.5,i=>(kerbOn(i)&&R.kap[i]<0&&!masked(R,ri,i,-hw-7,hw+8))?kc(i):null,8);
   // edge lines + centre dashes
-  if(!DS){ribbon(hw-12,hw-7,0.6,i=>masked(R,ri,i,hw-9,hw)?null:[.92,.92,.92],0);ribbon(-hw+7,-hw+12,0.6,i=>masked(R,ri,i,-hw+9,hw)?null:[.92,.92,.92],0);}
-  if(TG&&TG.centre==='yellow')ribbon(-2.2,2.2,0.6,i=>!masked(R,ri,i,0,hw)?[.92,.72,.18]:null,0); // solid yellow: no overtaking
-  else if(TG)ribbon(-1.4,1.4,0.6,i=>(i%12<6&&!masked(R,ri,i,0,hw))?[.92,.92,.92]:null,0); // one-way: white lane line
-  else if(!DS)ribbon(-1.6,1.6,0.6,i=>(i%7<3&&!masked(R,ri,i,0,hw))?(ri?[.95,.55,.15]:[.9,.78,.3]):null,0);
+  if(!DS){ribbon(hw-12,hw-7,0.6,i=>masked(R,ri,i,hw-9,hw)?null:[.92,.92,.92],8);ribbon(-hw+7,-hw+12,0.6,i=>masked(R,ri,i,-hw+9,hw)?null:[.92,.92,.92],8);}
+  if(TG&&TG.centre==='yellow')ribbon(-2.2,2.2,0.6,i=>!masked(R,ri,i,0,hw)?[.92,.72,.18]:null,8); // solid yellow: no overtaking
+  else if(TG)ribbon(-1.4,1.4,0.6,i=>(i%12<6&&!masked(R,ri,i,0,hw))?[.92,.92,.92]:null,8); // one-way: white lane line
+  else if(!DS)ribbon(-1.6,1.6,0.6,i=>(i%7<3&&!masked(R,ri,i,0,hw))?(ri?[.95,.55,.15]:[.9,.78,.3]):null,8);
  });
  // helper to place objects relative to track index
  // start (and stage finish) line + arch
@@ -57,7 +57,7 @@ export function buildRoads(X){
   for(let r=0;r<3;r++)for(let c=0;c<cols;c++){
    const o0=-w/2+c*sq,o1=o0+sq,t0=(r-1)*sq,t1=t0+sq;
    const P4=(tt,oo)=>[p[0]+t[0]*tt+nn[0]*oo,0.7,p[1]+t[1]*tt+nn[1]*oo];
-   main.quad(P4(t0,o0),P4(t0,o1),P4(t1,o1),P4(t1,o0),((r+c)%2)?[.95,.95,.95]:[.05,.05,.05],0,[0,1,0]);}};
+   main.quad(P4(t0,o0),P4(t0,o1),P4(t1,o1),P4(t1,o0),((r+c)%2)?[.95,.95,.95]:[.05,.05,.05],8,[0,1,0]);}};
  const archAt=(i,pc,bc)=>{const p=T.pts[i],t=T.tan[i],nn=T.nrm[i],ry=yawOf(i),span=hw+34;
   [-1,1].forEach(s=>{const q=[p[0]+nn[0]*s*span,p[1]+nn[1]*s*span];main.box(q[0],40,q[1],8,80,8,pc,0,ry);main.box(q[0],40,q[1],8.4,10,8.4,bc,0,ry);});
   main.box(p[0],80,p[1],10,12,span*2+8,pc,0,ry);

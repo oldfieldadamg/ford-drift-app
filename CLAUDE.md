@@ -4,7 +4,7 @@ Browser drifting game, live at https://oldfieldadamg.github.io/ford-drift-app/. 
 
 | | Where | Status |
 |---|---|---|
-| **The game** (v5.1, three.js, modules) | `app/` source, built into `next/` and `index.html` | What players use. Launched Dec 22, 2026. How it works: `docs/rewrite-plan.md` |
+| **The game** (v5.2, three.js, modules) | `app/` source, built into `next/` and `index.html` | What players use. Launched Dec 22, 2026. How it works: `docs/rewrite-plan.md` |
 | **v4.8**, the version before | `Ford_Racing_Drift_App_v4.8.html`, one 5.9 MB file with its own WebGL2 renderer | Still playable, linked under HELP, Credits. Frozen: the tests compare the game with it |
 
 `index.html` is made by `npm run build` and never edited by hand. "The live game" in older notes and comments means v4.8.
@@ -70,6 +70,7 @@ Most wrapped: `startSession` (11 layers), `step` (10), `refreshMenu` (6), `effPa
     node tools/drive-next.mjs menu     # only the menu on five screen sizes, by mouse, keys and gamepad, 3 min; run after any change to a page
     node tools/drive-next.mjs modes    # only races, tandem and the Drag Strip, 2 min
     node tools/drive-next.mjs cockpit  # only the driver's seat, mirrors and moving scenery, 2 min
+    node tools/drive-next.mjs replay   # only the drone replay, 1 min
     node tools/drive-next.mjs sound    # only sound, music and radio, 1 min
     node tools/drive-next.mjs builder  # only the Track Builder on five screen sizes, by mouse and by thumb, 1 min
     node tools/drive-next.mjs workshop # only the Car Workshop, also with v4.8's cars and in v4.8, 2 min; --only=fits for the screen sizes
@@ -99,6 +100,7 @@ Most wrapped: `startSession` (11 layers), `step` (10), `refreshMenu` (6), `effPa
 - Car Workshop: `workshop/` reads models and shows the page, `src/crafting.js` connects it to the game. `core/saved-cars.js` only reads v4.8's database; new and changed cars go into `ford_racing_drift_next`.
 - Online: `online/` has the rules and pages, `src/connecting.js` connects them to the game. Only the published page talks to the live server; elsewhere there is none, or the one in `localStorage.frd_next_server`. Never let a check reach `googleapis.com`.
 - How a car stands on hills and ramps is only decided in `render/stance.js` (height, tilt and wheel travel, for drawing). The physics' own `gp` and `gr` are used in the air. Body squat would be added to `pitch` and `heave`, on top of that.
+- Drone replay after a Drift run: `replay/recording.js` keeps the run (30 pictures a second, the last five minutes) and plays it, `flight.js` works out the drone's whole way beforehand, `obstacles.js` says where it cannot fly, `src/replaying.js` joins them to the game. Only in Drift and Tandem. On the mountain roads it may use up to 250 draws.
 - In-car view: `cockpit/`, joined to the game in `stage.js`. It may use 270 draws, everything else 230.
 - `main.js` is full at about 400 lines: put new things in a file of their own, as `building.js`, `crafting.js` and `connecting.js` do.
 - Spectators: `world/build/people.js` says who is where and does what, `render/spectators.js` draws them all in one draw, `world/person-shader.js` moves them. It counts on the order of the bones in `tools/spectators.py`.
@@ -107,6 +109,7 @@ Most wrapped: `startSession` (11 layers), `step` (10), `refreshMenu` (6), `effPa
 - `track-data.js` has very long lines; cut them.
 - `ui/touch.css` mirrors the controls for left-handed players with `inset-inline-start` and `-end`. Do not use `left` and `right` there.
 - `?fps` shows the frame rate, `?car=&track=&mode=&sky=&tod=` picks a run and skips the menu (modes: drift, tandem, ta, race, drag).
+- Patterns on roads, ground, walls, windows and trees: one 512 x 512 picture made at the start (`world/grain.js`), read by `world/surface.js` through the material numbers listed in `world/build/mesh.js`. No downloads and no extra draws. The setting `detail` turns them off.
 - `app/src/world/build/` is copied scenery code: same random numbers in the same order as the live game. An extra or missing random call moves everything after it off its colliders.
 
 ## Checks

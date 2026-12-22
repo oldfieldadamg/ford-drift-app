@@ -1,0 +1,122 @@
+// Remembers a Drift run for the drone replay: the car, the lead car, smoke, tyre marks and whatever was knocked over. No three.js and no page here.
+import { FIELDS } from '../render/pose.js';
+import { clamp, wrapPi } from '../physics/util.js';
+
+export const RATE = 30; // pictures kept per second; the player blends between them
+const EVERY = 4; // steps of the physics (core/loop.js) per picture
+const KEEP = 300 * RATE, DROP = 30 * RATE; // of a longer run the last five minutes stay
+export const JUMP = 60; // further than a car goes between two pictures: it was put back on the road
+
+const NUMBERS = ['slip', 'gear', 'gas', 'steer', 'wr', 'tg', 'v4px', 'snapT'], FLAGS = ['rolling', 'hand', 'braking', 'boosting', 'on', 'drifting', 'v4p']; // for the sound, the lights and the crowd
+const THING = ['x', 'y', 'tilt', 'dir', 'spin', 'yb', 'ry', 'piv'], PUFF = ['x', 'y', 'h', 'vx', 'vy', 'vh', 'm', 'r', 'a'], MARK = ['x0', 'y0', 'x1', 'y1', 'alpha', 'z0', 'z1'];
+const pick = (from, names) => Object.fromEntries(names.map(n => [n, from[n]]));
+const LONGEST = 5; // seconds: no puff of smoke lives longer
+
+export function createRecording() {
+  let frames, marks, puffs, moves, things, last, seen, sub, dropped, run;
+  function clear() { frames = []; marks = []; puffs = []; moves = []; things = last = undefined; seen = new WeakSet(); sub = dropped = 0; run = undefined; }
+  clear();
+  const now = () => (dropped + frames.length) / RATE, listOf = state => state.cones.concat(state.props || []);
+  const place = t => t.x + t.y * 7 + (t.tilt || 0) * 11 + (t.spin || 0) * 13 + (t.yb || 0) * 17 + (t.ry || 0) * 19;
+
+  function look(state) {
+    const all = listOf(state);
+    if (!things) { things = all.map(t => pick(t, THING)); last = all.map(place); }
+    all.forEach((t, i) => { const at = place(t); if (at !== last[i]) { last[i] = at; moves.push({ t: now(), i, to: pick(t, THING) }); } });
+    for (let i = state.parts.length - 1; i >= 0 && !seen.has(state.parts[i]); i--) { // new smoke is always at the end
+      const p = state.parts[i];
+      seen.add(p);
+      puffs.push({ t: now() - p.l, ...pick(p, PUFF), x: p.x - p.vx * p.l, y: p.y - p.vy * p.l, h: p.h - p.vh * p.l, c: p.c });
+    }
+  }
+  function drop() { // the oldest half minute. Things stay where they were knocked by then
+    dropped += DROP;
+    frames.splice(0, DROP);
+    const from = dropped / RATE;
+    for (const m of moves) if (m.t < from) things[m.i] = m.to;
+    moves = moves.filter(m => m.t >= from);
+    marks = marks.filter(m => m.t >= from);
+    puffs = puffs.filter(p => p.t >= from - LONGEST);
+  }
+  return {
+    clear,
+    /** A mark on the road, from sim.js. */
+    mark(d) { if (run) marks.push({ t: now(), ...pick(d, MARK) }); },
+    /** After every step of a run. pose: the player's car as it is drawn. lead: { pose, braking } of the car in front in tandem. */
+    add(pose, state, clutch, lead) {
+      if (state.gm !== 'drift') return;
+      run = state;
+      if (++sub < EVERY) return;
+      sub = 0;
+      const waits = state.cd > 0 || (state.sp < 8 && !(state.gas > 0.1)); // nothing to see
+      if (waits && frames.length) { for (const p of state.parts) seen.add(p); return; }
+      if (waits) return;
+      const f = { ...pick(pose, FIELDS), ...pick(state, NUMBERS), clutch };
+      for (const k of FLAGS) f[k] = !!(k === 'rolling' ? pose : state)[k];
+      const before = frames.at(-1);
+      if (before) f.a = before.a + wrapPi(f.a - before.a); // never jumps by a whole turn
+      if (lead) f.lead = { ...pick(lead.pose, FIELDS), rolling: lead.pose.rolling, braking: lead.braking };
+      look(state);
+      frames.push(f);
+      if (frames.length > KEEP) drop();
+    },
+    get seconds() { return Math.max(0, frames.length - 1) / RATE; },
+    /** Everything a player needs. Times count from the first picture. */
+    get film() {
+      const from = dropped / RATE, shift = list => list.map(e => ({ ...e, t: e.t - from }));
+      return { frames, state: run, marks: shift(marks), puffs: shift(puffs).sort((a, b) => a.t - b.t), moves: shift(moves), things: things || [], seconds: Math.max(0, frames.length - 1) / RATE };
+    },
+  };
+}
+
+const mix = (a, b, t, names, out) => { for (const n of names) out[n] = a[n] + (b[n] - a[n]) * t; return out; };
+const poseBetween = (a, b, t, out) => { mix(a, b, t, FIELDS, out); out.rolling = b.rolling; if (!a.rolling) { out.phi = b.phi; out.yc = b.yc; } return out; };
+/** Picture number and the share of the way to the next one. Over a jump the later one counts. */
+export function between(frames, seconds) {
+  const at = clamp(seconds * RATE, 0, frames.length - 1), i = Math.min(Math.floor(at), Math.max(0, frames.length - 2)), a = frames[i], b = frames[i + 1] || a;
+  return { a, b, i, t: Math.hypot(b.x - a.x, b.y - a.y) > JUMP ? 1 : at - i };
+}
+
+/** Shows a film at any moment. onMark(mark), onStart(): the tyre marks are drawn again as the car goes. */
+export function createPlayback(film, { onMark = () => {}, onStart = () => {} } = {}) {
+  const { frames, state: run } = film, cones = run.cones.length, live = run.cones.concat(run.props || []), things = live.map(t => ({ ...t }));
+  // Whatever is not recorded comes from the run itself, as it was at the end.
+  const state = Object.assign(Object.create(run), { cones: things.slice(0, cones), props: things.slice(cones), parts: [], filming: true, cd: 0, ghost: null }), pose = {}, lead = {}, pool = [];
+  let time = -1, nextMark = 0, nextMove = 0, firstPuff = 0;
+  function rewind() {
+    nextMark = nextMove = firstPuff = 0;
+    film.things.forEach((t, i) => Object.assign(things[i], t));
+    onStart();
+  }
+  function smoke(t) {
+    const { puffs } = film, parts = state.parts;
+    while (firstPuff < puffs.length && puffs[firstPuff].t < t - LONGEST) firstPuff++;
+    parts.length = 0;
+    for (let i = firstPuff; i < puffs.length && puffs[i].t <= t; i++) {
+      const p = puffs[i], l = t - p.t;
+      if (l >= p.m) continue;
+      const q = pool[parts.length] ||= {};
+      q.x = p.x + p.vx * l; q.y = p.y + p.vy * l; q.h = p.h + p.vh * l; q.l = l; q.m = p.m; q.r = p.r; q.a = p.a; q.c = p.c;
+      parts.push(q);
+    }
+  }
+  return {
+    state, pose,
+    /** Moves to this moment. Returns { pose, state, lead: the car in front or undefined }. */
+    show(seconds) {
+      const t = clamp(seconds, 0, film.seconds);
+      if (t < time || time < 0) rewind();
+      time = t;
+      const { a, b, t: k } = between(frames, t);
+      poseBetween(a, b, k, pose);
+      mix(a, b, k, ['slip', 'gas', 'steer'], state);
+      for (const n of ['gear', 'wr', 'tg', 'v4px', 'snapT', 'hand', 'braking', 'boosting', 'on', 'drifting', 'v4p']) state[n] = b[n];
+      for (const n of ['x', 'y', 'a', 'vx', 'vy', 'sp', 'gh', 'z']) state[n] = pose[n];
+      while (nextMark < film.marks.length && film.marks[nextMark].t <= t) onMark(film.marks[nextMark++]);
+      while (nextMove < film.moves.length && film.moves[nextMove].t <= t) { const m = film.moves[nextMove++]; Object.assign(things[m.i], m.to); }
+      smoke(t);
+      if (b.lead) { const from = a.lead && Math.hypot(b.lead.x - a.lead.x, b.lead.y - a.lead.y) < JUMP ? a.lead : b.lead; poseBetween(from, b.lead, k, lead); }
+      return { pose, state, clutch: b.clutch, lead: b.lead && { pose: lead, braking: b.lead.braking } };
+    },
+  };
+}

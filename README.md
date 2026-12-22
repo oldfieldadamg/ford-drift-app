@@ -1,6 +1,6 @@
 # Ford Racing Drift App
 
-A drift and racing game that runs in your browser, built with three.js (current version: v5.1).
+A drift and racing game that runs in your browser, built with three.js (current version: v5.2).
 
 **Play now:** https://oldfieldadamg.github.io/ford-drift-app/. It works on desktop and on phones (touch controls are built in). The version before the rebuild is [still playable](https://oldfieldadamg.github.io/ford-drift-app/Ford_Racing_Drift_App_v4.8.html); that one is a single file you can also download and open from your computer.
 
@@ -44,6 +44,11 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 | `cars/index.json` | Optional car list, only used when the game is hosted somewhere other than GitHub Pages. |
 
 ## Changelog
+
+### v5.2: Drone replay and surface textures
+
+- **Drone replay.** DRONE REPLAY on the results of a Drift or Tandem run shows it again as a chase drone would film it. It replaces the DRONE driving camera.
+- **Detailed surfaces.** Patterns on roads, ground, walls, windows and trees, without a download. Can be switched off under Settings, View.
 
 ### v5.1: Drive modes, controllers and hills
 

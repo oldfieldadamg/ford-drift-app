@@ -96,6 +96,13 @@ export function createRivals(scene, own = {}) {
       }
       others.showGhost(ghostShown, at);
     },
+    /** The car in front in tandem, for the recording: { pose, braking }. */
+    get lead() { const { state } = sim; return state.v39 && poses[0] ? { pose: poses[0].after, braking: !!state.v39.b.brk } : undefined; },
+    /** In a replay. lead: as it was then. at: the player's pose. */
+    replay(lead, at) {
+      if (single && lead) single.car.update(lead.pose, { lock: sim.lock, hand: false, boosting: false, braking: lead.braking, cgHeight: 5 });
+      others.showGhost(null, at);
+    },
     /** For the minimap: [{ x, y, colour }]. */
     get dots() { return listOf(sim.state).map((o, i) => ({ x: poses[i].now.x, y: poses[i].now.y, colour: o.col })); },
     get ghost() { return ghostShown; },

@@ -191,7 +191,7 @@ Likely trouble that no copied code will reveal on its own. Each has a test in th
 - If a phone gives no motion readings for 2.5 s, the thumb steers. Unlike v4.8 this is not saved, so tilt is tried again next time.
 - Phones get v4.8's first-time defaults (`firstDefaults` in `core/device.js`): tilt, pedal bar, automatic gears.
 - The picture gets less sharp when frames take over 22 ms and sharper again when there is room. If fewer pixels do not help (a phone saving power runs at 30), it goes back. `?fps` shows the numbers.
-- New: DRONE is a camera that swings to the outside of a slide. v4.8 only has a drone you can see flying (`v42Drone`), which slice 11 added. All cameras stay inside the drawing budgets on the five heaviest tracks.
+- 5.0 had a DRONE driving camera. Adam did not want it (Dec 22): it is gone, the drone that flies beside the car in Drift stays, and what it would see is the replay after a run (`replay/`). A save that still has camera 5 gets CHASE.
 - New on a gamepad: START pauses, BACK changes the camera, A presses the main button of a panel.
 - Phones have no boost button, as in v4.8, so nitrous does nothing there.
 
