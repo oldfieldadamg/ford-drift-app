@@ -1,6 +1,6 @@
 # Ford Racing Drift App
 
-A drift and racing game that runs in your browser, built with three.js (current version: v5.0).
+A drift and racing game that runs in your browser, built with three.js (current version: v5.1).
 
 **Play now:** https://oldfieldadamg.github.io/ford-drift-app/. It works on desktop and on phones (touch controls are built in). The version before the rebuild is [still playable](https://oldfieldadamg.github.io/ford-drift-app/Ford_Racing_Drift_App_v4.8.html); that one is a single file you can also download and open from your computer.
 
@@ -44,6 +44,15 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 | `cars/index.json` | Optional car list, only used when the game is hosted somewhere other than GitHub Pages. |
 
 ## Changelog
+
+### v5.1: Drive modes, controllers and hills
+
+- **Drive modes follow the race type.** Drift and Tandem start on Drift, Time attack and Race on Sport / Track, Drag run on Drag. The off-road park and dirt tracks start on Off-road or Dirt.
+- **Dirt for every car but the F1 car.** The Rally kit is gone and its credits are paid back. Trucks and SUVs also have Off-road. The F1 car only has Sport / Track.
+- **Steering.** A slight filter at low speed, 35 degrees of lock outside Drift, and 90% counter-steer help to start with in Drift.
+- **Upgrades come off** and go back on without losing them.
+- **Controllers.** On phones the touch controls make room, the screen stays on, and the game pauses if the controller drops out. D-pad shortcuts, vibration, and live tuning by controller.
+- **Hills.** Cars lean with hills and ramps instead of sinking into them. The picture no longer stretches when a phone is turned.
 
 ### v5.0: The game rebuilt
 - Rebuilt with three.js: real shadows and reflections, a much smaller download, and the same driving as v4.8. Progress, cars and tracks from v4.8 come along.

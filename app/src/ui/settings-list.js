@@ -25,6 +25,8 @@ export const SETTINGS = [
   { tab: 'drive', key: 'props', or: true, label: 'Track objects', now: 'track', help: 'Cones, oil drums, tyre stacks and water barriers you can knock around on circuits and stages. Applies to your next run.' },
 
   { tab: 'controls', key: 'gears', or: 'auto', label: 'Gears', choices: [['auto', 'Automatic (default)'], ['manual', 'Manual: sequential + / \u2212']], now: 'controls', help: 'Manual: shift with the + and \u2212 buttons on a phone, E and X on a keyboard, or Y and B on a gamepad. The Drag Strip has its own choice.' },
+  { tab: 'controls', key: 'padCurve', or: 1.3, label: 'Controller steering', min: 1, max: 2.5, step: 0.1, show: curve, help: 'Above 1, the first part of the stick steers only a little, for finer control. Controllers work by cable or Bluetooth, on phones too: press any button to wake one up.' },
+  { tab: 'controls', key: 'rumble', or: true, label: 'Controller vibration', help: 'You feel crashes, if the browser and the controller can do it.' },
   { tab: 'controls', key: 'touchMode', or: 'auto', label: 'On-screen touch controls', choices: [['auto', 'Auto (phones and tablets)'], ['on', 'Always show'], ['off', 'Off']], now: 'controls', help: '\u201cAlways show\u201d previews the phone layout on a computer (use the mouse).' },
   { tab: 'controls', key: 'steerMode', or: 'stick', label: 'Touch steering', choices: [['tilt', 'Tilt the phone'], ['stick', 'Drag your thumb'], ['buttons', 'Arrow buttons']], now: 'controls', help: 'Tilt needs permission for the motion sensor on iPhone. It is asked for when you start a run.' },
   { tab: 'controls', key: 'tiltSens', or: 1, label: 'Tilt sensitivity', min: 0.5, max: 2, step: 0.05, show: times, help: 'Higher = less tilt for full lock.' },

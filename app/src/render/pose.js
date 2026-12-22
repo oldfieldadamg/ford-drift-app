@@ -1,12 +1,13 @@
 // Where to draw a car: a blend of the last two physics steps, so motion is smooth at any frame rate.
-import { terrainAt } from '../physics/terrain.js';
 import { clamp, wrapPi } from '../physics/util.js';
+import { onHills, standOn } from './stance.js';
 
-const FIELDS = ['x', 'y', 'a', 'z', 'gh', 'vx', 'vy', 'sp', 'gp', 'gr', 'roll', 'pitch', 'heave', 'vsteer', 'spin', 'spinR', 'phi', 'yc'];
+const FIELDS = ['x', 'y', 'a', 'z', 'gh', 'vx', 'vy', 'sp', 'gp', 'gr', 'roll', 'pitch', 'heave', 'vsteer', 'spin', 'spinR', 'phi', 'yc', 'twist'];
 const JUMP = 60; // further than any car goes in one step: a reset or a new run
 
 export function readPose(state, out = {}) {
   for (const f of FIELDS) out[f] = state[f] || 0;
+  out.gr = -out.gr; // the physics counts up on the right side as positive, a turn on the screen down on the right. v4.8 missed this: its cars leaned into hillsides
   const roll = state.ro;
   out.phi = roll ? roll.s * roll.phi : 0;
   out.yc = roll ? roll.yc : 0;
@@ -14,19 +15,14 @@ export function readPose(state, out = {}) {
   return out;
 }
 
+const FEET = { front: 16, back: -16, half: 8.5 };
 /** The same for another car. o: a bot, a lead car or the drag opponent. last: its pose one step ago, so that its heading never jumps by a whole turn. */
 export function rivalPose(o, state, track, last, out = {}) {
   const { x, y, a = 0, spin = 0, S } = o, vx = o.vx || 0, vy = o.vy || 0;
-  let z = 0, gp = 0, at = last?.at ?? o.gi ?? o.i;
-  if (track.elev || track.feat?.length) { // both axles touch the ground
-    const ca = Math.cos(a) * 16, sa = Math.sin(a) * 16, under = terrainAt(track, x, y, at);
-    at = under.i;
-    const front = terrainAt(track, x + ca, y + sa, at).h, back = terrainAt(track, x - ca, y - sa, at).h;
-    z = Math.max(under.h, (front + back) / 2);
-    gp = Math.atan2(front - back, 32);
-  }
+  let z = 0, gp = 0, gr = 0, at = last?.at ?? o.gi ?? o.i;
+  if (onHills(track)) ({ z, gp, gr, at } = standOn(track, x, y, a, FEET, at));
   const pitch = S ? (S.sh > 0 ? 0.004 : S.v > 1 && S.v < 30 ? 0.012 : 0) : o.brk ? -0.012 : 0; // S: the opponent's gearbox
-  readPose({ x, y, a, z, gh: z, vx, vy, sp: Math.hypot(vx, vy), gp, roll: clamp(-(o.av || 0) * 0.02, -0.04, 0.04), pitch, vsteer: o.steer, spin, spinR: spin, ro: o.ro }, out);
+  readPose({ x, y, a, z, gh: z, vx, vy, sp: Math.hypot(vx, vy), gp, gr, roll: clamp(-(o.av || 0) * 0.02, -0.04, 0.04), pitch, vsteer: o.steer, spin, spinR: spin, ro: o.ro }, out);
   if (last) out.a = last.a + wrapPi(a - last.a);
   out.at = at;
   return out;

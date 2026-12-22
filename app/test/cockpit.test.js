@@ -51,7 +51,8 @@ test('the driver looks where v4.8 looks, and the dice swing the same', () => {
   const dice = createDice(), cam = {}, state = {};
   DRIVE.forEach((c, i) => {
     Object.assign(state, c);
-    const pose = readPose(state), cabin = cabinMatrix(pose, 5), e = cabin.elements;
+    const pose = readPose({ ...state, gr: -state.gr }), cabin = cabinMatrix(pose, 5), e = cabin.elements;
+    // -gr: v4.8 leaned the wrong way on side slopes
     dice.step(1 / 120, state, [e[0], e[1], e[2]], [e[8], e[9], e[10]]);
     const { ex, ey, ez } = seatFor(MUSTANG), v = driverView(cam, pose, [ex, ey, ez], cabin, 1 / 120);
     if (i % 20 !== 19) return;

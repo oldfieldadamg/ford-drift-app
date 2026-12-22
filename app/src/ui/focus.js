@@ -69,6 +69,8 @@ export function createFocus(page, root) {
       if (at.tagName === 'SELECT') nudge(at, 'right'); else at.click();
       return true;
     },
+    /** The gamepad's right stick, once per frame: -1 up, 1 down. */
+    scroll(by) { const box = top(), page = box?.querySelector('.page') || box; if (page) page.scrollTop += by * 14; },
     /** The gamepad's B button: closes a question. */
     cancel() { const d = document.querySelector('dialog[open]'); d?.close(); return !!d; },
   };

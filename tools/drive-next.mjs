@@ -212,6 +212,20 @@ async function phone() {
   const free = await page.evaluate(() => game.touch.read());
   check('a drive with two thumbs', moved && pulled.hand && pulled.throttle > 0.9 && !free.hand && !free.throttle, 'over 30 mph, handbrake, all let go');
 
+  // Turned over. Some phones report it before the page has its new shape, so here only the shape changes and nothing is reported.
+  const shapes = await page.evaluate(async () => {
+    const c = document.querySelector('canvas'), rest = () => new Promise(done => setTimeout(done, 400)), off = [];
+    const look = what => { const want = c.clientWidth / c.clientHeight; if (Math.abs(c.width / c.height / want - 1) > 0.01 || Math.abs(game.renderer.aspect / want - 1) > 0.01) off.push(`${what}: ${c.clientWidth} x ${c.clientHeight} on the page, ${c.width} x ${c.height} drawn`); };
+    for (const what of ['driving', 'paused']) {
+      if (what === 'paused') game.pause(true);
+      c.style.cssText = 'width:390px;height:844px'; await rest(); look(`${what}, upright`);
+      c.style.cssText = ''; await rest(); look(`${what}, sideways`);
+    }
+    game.pause(false);
+    return off;
+  });
+  check('nothing is stretched after turning the phone', !shapes.length, shapes.join(' | ') || 'driving and paused');
+
   // Finish, results, retry.
   await page.tap('[data-do="pause"]');
   await page.tap('[data-do="finish"]');
@@ -244,7 +258,51 @@ async function gamepad() {
   await page.waitForTimeout(200);
   await button(0, 1);
   const on = await page.waitForFunction(() => !game.paused, null, { timeout: 5000 }).then(() => true, () => false);
+  await button(0, 0);
+  await button(7, 0);
+  await page.evaluate(() => { pad.axes[0] = 0; });
+  await button(13, 1);
+  await page.waitForSelector('#live:not([hidden])', { timeout: 5000 });
+  await button(13, 0);
+  await page.waitForTimeout(200);
+  await button(13, 1);
+  const inTray = await page.waitForFunction(() => document.querySelector('#live').contains(document.activeElement), null, { timeout: 5000 }).then(() => true, () => false);
+  await button(13, 0);
+  await button(1, 1);
+  const shut = await page.waitForFunction(() => document.querySelector('#live').hidden && !game.paused, null, { timeout: 5000 }).then(() => true, () => false);
+  await button(1, 0);
+  check('the D-pad opens live tuning, moves in it, and B closes it', inTray && shut, `${inTray}, ${shut}`);
   check('a drive with a gamepad', slid && on && !problems.length, problems[0] || 'handbrake turn, START pauses, A goes on');
+  await page.close();
+}
+
+/** A Bluetooth controller on a phone that steers by tilting: the thumbs' controls make room and come back, and the run waits when it drops out. */
+async function gamepadOnPhone() {
+  const { page, problems } = await newPage(844, 390, { hasTouch: true, isMobile: true, userAgent: 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 Chrome/140.0 Mobile Safari/537.36' });
+  await page.addInitScript(() => {
+    window.pad = { connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
+    window.pads = [null, null];
+    navigator.getGamepads = () => window.pads;
+  });
+  const button = (i, value) => page.evaluate(([n, v]) => { pad.buttons[n] = { pressed: v > 0, value: v }; }, [i, value]), until = f => page.waitForFunction(f, null, { timeout: 8000 }).then(() => true, () => false);
+  await page.goto(origin() + '?track=skid#test');
+  await page.waitForSelector('#shade [data-do="start"]', { timeout: 60000 });
+  await page.tap('#shade [data-do="start"]');
+  await page.waitForFunction(() => game.touch.on && !game.paused);
+  await page.evaluate(() => { game.sim.state.cd = 0.01; pads = [null, pad]; });
+  await button(7, 1);
+  const away = await until(() => !game.touch.on), drives = await page.waitForFunction(() => game.sim.state.sp * 0.22 > 15, null, { timeout: 40000 }).then(() => true, () => false);
+  await button(7, 0);
+  await page.waitForTimeout(200);
+  await page.touchscreen.tap(420, 200);
+  const back = await until(() => game.touch.on);
+  await button(7, 1);
+  await until(() => !game.touch.on);
+  await page.evaluate(() => { pads = []; });
+  const waits = await until(() => game.paused);
+  await page.tap('[data-do="resume"]');
+  const thumbs = await until(() => game.touch.on && !game.paused);
+  check('a controller on a phone', away && drives && back && waits && thumbs && !problems.length, problems[0] || `controls away ${away}, drives ${drives}, back at a touch ${back}, pause when it is gone ${waits}, thumbs again ${thumbs}`);
   await page.close();
 }
 
@@ -294,7 +352,7 @@ async function drive(track, car, mode, gm) {
 }
 
 try {
-  if (!named.length) { await skidPad(); await Promise.all([garage(), phone(), gamepad(), races()]); await menuChecks({ newPage, origin, check, shots }); await builderChecks({ newPage, origin, check, shots }); await soundChecks({ newPage, origin, check, shots }); await workshopChecks({ newPage, origin, check, shots }); await onlineChecks({ newPage, origin, check, shots }); }
+  if (!named.length) { await skidPad(); await Promise.all([garage(), phone(), gamepad(), gamepadOnPhone(), races()]); await menuChecks({ newPage, origin, check, shots }); await builderChecks({ newPage, origin, check, shots }); await soundChecks({ newPage, origin, check, shots }); await workshopChecks({ newPage, origin, check, shots }); await onlineChecks({ newPage, origin, check, shots }); }
   if (named.includes('menu')) await menuChecks({ newPage, origin, check, shots });
   if (named.includes('builder')) await builderChecks({ newPage, origin, check, shots });
   if (!named.length || named.includes('cockpit')) await cockpitChecks({ newPage, origin, check, shots });
@@ -303,7 +361,7 @@ try {
   if (named.includes('workshop')) await workshopChecks({ newPage, origin, check, shots });
   if (named.includes('online')) await onlineChecks({ newPage, origin, check, shots });
   if (named.includes('modes')) await races();
-  if (named.includes('phone')) await Promise.all([phone(), gamepad()]);
+  if (named.includes('phone')) await Promise.all([phone(), gamepad(), gamepadOnPhone()]);
   const names = named.length ? named.filter(n => !['launch', 'phone', 'modes', 'cockpit', 'menu', 'sound', 'builder', 'workshop', 'online'].includes(n)) : [...Object.keys(CARS), ...Object.keys(TRACKS)], queue = names.map(n => (Object.hasOwn(CARS, n) ? ['skid', n] : [n]));
   const field = { bots: 7, botCars: 'mixed', grid: 'back' };
   if (!named.length || named.includes('modes')) { // seven other cars, a drag race, tandem; the last three are the closest to the limits
