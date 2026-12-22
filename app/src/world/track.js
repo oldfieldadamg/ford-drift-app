@@ -1,5 +1,5 @@
 // A track on screen: scenery in blocks, the banner over the start, and the objects that can be knocked over.
-import { BufferAttribute, BufferGeometry, Group, Mesh } from 'three';
+import { BufferAttribute, BufferGeometry, Group, InterleavedBuffer, InterleavedBufferAttribute, Mesh } from 'three';
 import { elevAt } from '../physics/terrain.js';
 import { buildWorld } from './build/scene.js';
 import { FAR, FAR_TREES, SMALL, TREES } from './build/chunks.js';
@@ -7,6 +7,7 @@ import { createObjects, toGeometry } from './objects.js';
 
 const FOREST_NEAR = 900; // forest blocks closer than this are drawn in full
 const SMALL_SEEN = 3500; // guard rails and posts are drawn up to here
+const MIRROR_SEEN = 2600; // a mirror shows this far, with simple trees, and rails only from the block the car is in
 
 /** What every track shares; made once per page. signs: from loadSigns(), surfaces: from createSurfaces(). */
 export function trackMaterials(surfaces, signs) {
@@ -23,15 +24,16 @@ export function createTrack({ key, track, pad, zones, world = buildWorld({ key, 
     group.add(m);
     return m;
   };
-  const ranged = []; // blocks drawn only at some distances
+  const ranged = [], blocks = []; // ranged: drawn only at some distances
   for (const [name, c] of Object.entries(world.chunks)) {
-    const g = new BufferGeometry().setAttribute('position', new BufferAttribute(c.position, 3));
-    g.setAttribute('normal', new BufferAttribute(c.normal, 4, true)).setAttribute('tint', new BufferAttribute(c.tint, 4));
+    const g = new BufferGeometry().setAttribute('position', new BufferAttribute(c.position, 3)), four = new InterleavedBuffer(c.normal, 4);
+    g.setAttribute('normal', new InterleavedBufferAttribute(four, 3, 0, true)).setAttribute('phase', new InterleavedBufferAttribute(four, 1, 3, true)).setAttribute('tint', new BufferAttribute(c.tint, 4));
     g.computeBoundingSphere();
     const mesh = add(g, materials.shape), { center, radius } = g.boundingSphere;
     mesh.frustumCulled = name !== FAR;
     const range = name.startsWith(TREES) ? [-Infinity, FOREST_NEAR] : name.startsWith(FAR_TREES) ? [FOREST_NEAR, Infinity] : name.startsWith(SMALL) && [-Infinity, SMALL_SEEN];
     if (range) ranged.push({ mesh, center, radius, range });
+    if (name !== FAR) blocks.push({ mesh, center, radius, most: name.startsWith(TREES) ? -Infinity : name.startsWith(SMALL) ? 0 : MIRROR_SEEN });
   }
   if (world.arch.length) add(toGeometry(world.arch, true), materials.arch);
   const height = track.elev ? (x, y) => elevAt(track, x, y) : () => 0;
@@ -47,6 +49,12 @@ export function createTrack({ key, track, pad, zones, world = buildWorld({ key, 
         mesh.visible = d > range[0] && d <= range[1];
       }
       objects.update(state);
+    },
+    /** Before and after a picture in a mirror: less is drawn. */
+    thin(on, state) {
+      for (const b of blocks) {
+        if (on) { b.was = b.mesh.visible; b.mesh.visible = Math.hypot(state.x - b.center.x, state.y - b.center.z) - b.radius < b.most; } else b.mesh.visible = b.was;
+      }
     },
     dispose() { objects.dispose(); for (const m of group.children) if (!m.isBatchedMesh) m.geometry.dispose(); },
   };

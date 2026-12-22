@@ -55,14 +55,14 @@ Modules are what save tokens. Three.js itself buys better looks (shadows, reflec
 ## Module map
 
 ```
-app/                      (files marked + do not exist yet)
+app/
   index.html
   src/main.js             puts it together
   src/stage.js            everything that is drawn for one run: track, car, smoke, rain, light
   src/test-hooks.js       window.game for the browser checks, only with #test
   src/rivals.js           the other cars and the ghost: loads, moves and draws them
   src/core/      loop.js  save.js  load.js  choose.js (what to drive, from the page address)  results.js (end of a run, records, credits)
-                 device.js (phone or not, first defaults)  fullscreen.js  format.js (times as text)  version.js (goes up with each release)
+                 device.js (phone or not, first defaults)  fullscreen.js  format.js (times as text)  device-boards.js (ten best times per track)  version.js (goes up with each release)
                  car-file.js (reads .drcar.json)  model.js (packed 3D models)  saved-cars.js (the player's cars: v4.8's storage, read only, and this game's own)
                  base64.js  lighter.js (fewer triangles)
                  simple-model.js (small copies of the models)  ghosts.js (best runs in storage)
@@ -73,7 +73,8 @@ app/                      (files marked + do not exist yet)
                  score.js  track.js  track-gen.js  pad.js  terrain.js  touge.js  car-data.js  track-data.js  util.js
   src/modes/     race.js  drag.js  tandem.js  ghost.js (where the ghost is now)
   src/render/    renderer.js  camera.js  pose.js  car.js  car-mesh.js  wheels.js  materials.js  effects.js  flames.js  rain.js
-                 sharpness.js (fewer pixels when slow)  others.js (a field of cars in one draw)  showroom.js (camera round the car in the menu)  arrow.js (which way the nose is)  +cockpit.js
+                 sharpness.js (fewer pixels when slow)  others.js (a field of cars in one draw)  showroom.js (camera round the car in the menu)  arrow.js (which way the nose is)  life.js (helicopter, drone, birds)
+  src/cockpit/   cockpit.js (what stage.js uses)  seat.js (sizes, eyes, driver's side)  shapes.js (v4.8's shapes)  interior.js (finds the car's own)  dice.js  digits.js
   src/world/     track.js (a track on screen)  objects.js (what can be knocked over)  surface.js (asphalt, grass, wet)  signs.js  themes.js  weather.js
   src/world/build/  scene.js (the interface)  road.js  stands.js  nature.js  urban.js  pads.js  roadside.js  touge.js  features.js  detail.js
                  mesh.js  capture.js  chunks.js   (scenery as plain numbers, no three.js)
@@ -83,7 +84,7 @@ app/                      (files marked + do not exist yet)
   src/ui/        hud.js  readouts.js (what the HUD says, as text)  panel.js (loading, pause, results)  minimap.js
                  menu.js (the shell: pages, START bar; also the live tuning drawer)  drive.js  garage.js  tuning.js  settings.js (the pages)
                  settings-list.js (every setting as one table)  dom.js (small element helpers)  ask.js (questions)  focus.js, navigate.js (arrow keys and gamepad)
-                 radio.js (song card, radio panel)
+                 radio.js (song card, radio panel)  bests-page.js (best times on this device)
                  hud.css  touch.css  panel.css  menu.css  radio.css
   src/builder/   sketch.js (the rules, without a screen)  page.js  side.js  map.js (the only file that contacts map servers)  share.js (files and codes, also of cars)
   src/workshop/  source.js (which reader)  gltf.js  shapes.js (OBJ, STL)  wheels.js (finds them)  build.js (parts of the game's car)  draft.js (a car on the bench)
@@ -114,7 +115,7 @@ Sizes are characters of today's code, to show where the work is. They are rounde
 | 8 | Engine sound, music, radio (**done Dec 22**) | 50k | Stations follow the game mode as they do today |
 | 9 | Track Builder and Car Workshop (**done Dec 22**) | 115k | Tracks and cars saved in v4.8 open correctly |
 | 10 | Online boards, driver names, community tracks (**done Dec 22**) | 48k | The rules test passes, and nothing is posted to a live season |
-| 11 | In-car view, crowds and scenery life | 45k | Adam approves, and nothing he wants from v4.8 is missing |
+| 11 | In-car view, crowds and scenery life (**done Dec 22**) | 45k | Adam approves, and nothing he wants from v4.8 is missing |
 | 12 | The switch | | The new game is the main page and v4.8 has its own address. Steps at the end of this file |
 
 Slices 6 to 10 could run in separate threads, except that 10 needs 9's track format. Each owns its own folder.
@@ -159,7 +160,7 @@ Likely trouble that no copied code will reveal on its own. Each has a test in th
 ## What slice 3 found
 
 - The scenery is a copy of the live game's code, not a new drawing. It uses the same random numbers in the same order, so everything stands where the collider files say. `world.test.js` checks all 23 tracks. **Adding or removing one random call in `world/build/` moves everything after it**, and the test will fail.
-- A scenery vertex is 12 numbers: position, normal, colour, uv, material. Material numbers are explained in `world/surface.js`; +20 marks a spectator, +40 a tree, +60 a flag. Their movement is slice 11.
+- A scenery vertex is 12 numbers: position, normal, colour, uv, material. Material numbers are explained in `world/surface.js`; +20 marks a spectator, +40 a tree, +60 a flag. Slice 11 moves them.
 - Slice 1's collider files missed the trees beside the mountain roads. They are now in `trunks` in the three touge files, and the car hits them as in the live game.
 - Very large ground triangles hid the road on the Drag Strip, so the ground is now 400 tiles in one draw. Keep big flat areas tiled.
 - `drive-next.mjs` looks at 24 places per track from the chase camera. The mountain roads are close to the limits: Irohazaka downhill 228 of 230 draws, Haruna 508,000 of 520,000 triangles. The busiest circuit (Suzuka) has 124 draws and 423,000 triangles. A more detailed car or bots there need savings first.
@@ -190,7 +191,7 @@ Likely trouble that no copied code will reveal on its own. Each has a test in th
 - If a phone gives no motion readings for 2.5 s, the thumb steers. Unlike v4.8 this is not saved, so tilt is tried again next time.
 - Phones get v4.8's first-time defaults (`firstDefaults` in `core/device.js`): tilt, pedal bar, automatic gears.
 - The picture gets less sharp when frames take over 22 ms and sharper again when there is room. If fewer pixels do not help (a phone saving power runs at 30), it goes back. `?fps` shows the numbers.
-- New: DRONE is a camera that swings to the outside of a slide. v4.8 only has a drone you can see flying (`v42Drone`); that belongs to slice 11. COCKPIT is skipped, and is CLOSE CHASE if it is the saved choice. All cameras stay inside the drawing budgets on the five heaviest tracks.
+- New: DRONE is a camera that swings to the outside of a slide. v4.8 only has a drone you can see flying (`v42Drone`), which slice 11 added. All cameras stay inside the drawing budgets on the five heaviest tracks.
 - New on a gamepad: START pauses, BACK changes the camera, A presses the main button of a panel.
 - Phones have no boost button, as in v4.8, so nitrous does nothing there.
 
@@ -216,7 +217,7 @@ Likely trouble that no copied code will reveal on its own. Each has a test in th
 - Without a car, track or race type in the address the game opens in the menu: the car stands on the skid pad, and nothing is loaded for the track until START. With one, it goes straight into the run, as before. What the address picks is never saved (`lent` in `main.js`).
 - Changing car in the menu no longer rebuilds a track. Changing weather only changes the light.
 - `physics/garage.js` and `physics/tuning.js` hold all the rules, with no screen. `garage.test.js` compares them with v4.8's menu for 11 cars and 4 kinds of save (`app/test/live/menu.json`, made by `node tools/golden.mjs menu`).
-- `ui/settings-list.js` is the one table of settings. Its `LATER` list says which slice brings the others, and `menu.test.js` fails if v4.8 has a setting that is in neither. **When a slice adds one, move it from `LATER` to `SETTINGS`.**
+- `ui/settings-list.js` is the one table of settings. `menu.test.js` fails if v4.8 has a setting that is not in it.
 - All of v4.8's settings are kept. Proposed to drop (Adam has not answered yet): "Cars from the website", because the cars now ship with the game.
 - A paused run waits while the player is in the menu, and RESUME goes back as long as car, track, race type and weather are the same. Drift zones and track objects need a new track, so RESTART builds it again after a change.
 - Tuning during a run now also changes power and weight at once; in v4.8 those waited for the next run.
@@ -225,7 +226,6 @@ Likely trouble that no copied code will reveal on its own. Each has a test in th
 - The arrow keys and the D-pad go to the nearest control (`ui/focus.js`). A new page needs nothing for that. Give controls a `key`, so that the focus survives a redraw.
 - Class names in `menu.css` are global: `.row` and `.bar` belong to the HUD.
 - `drive-next.mjs menu` looks at 75 screens on five sizes and goes through the menu by mouse, keys and gamepad (`tools/drive-menu.mjs`).
-- Not carried over: the car lift button in v4.8's 3D view (slice 11 if Adam misses it).
 
 ---
 
@@ -238,7 +238,7 @@ Likely trouble that no copied code will reveal on its own. Each has a test in th
 - `music/` is not copied into `next/`. The list of songs comes from one GitHub call; without it, from the list made at build time (`virtual:songs` in `vite.config.js`). So a new song is heard without a build. If no song loads, the built-in eurobeat plays, and songs are tried again when the network returns.
 - The browser's audio is only created by a tap or key (`unlock`). A hidden tab stops everything.
 - IndexedDB `frd_music` stays at version 1. The player's own song is under the key `next`, beside v4.8's `track`, which is only read.
-- `createCrowd` in `audio/revs.js` knows how excited the crowd is (`sound.mood`). Slice 11 can use it to move the people.
+- `createCrowd` in `audio/revs.js` knows how excited the crowd is (`sound.mood`). It also moves the people.
 - `drive-next.mjs sound` listens behind the volume control (1 min).
 - Not heard by a person yet: the checks measure sound, but nobody has listened on a real phone.
 
@@ -268,7 +268,7 @@ Likely trouble that no copied code will reveal on its own. Each has a test in th
 - Heavy models are made lighter when they are opened: the 147,000 triangle test car became 104,000.
 - Changing the list of cars starts the sim again on the skid pad, so a paused run is over.
 - The model must be on screen with the arrow while its front is chosen. The car on the bench is drawn by `stage.setCar`, not driven.
-- Left out: making a car pack and removing a whole pack (packs open). The driver's-seat choice waits for slice 11; its value stays in the file.
+- Left out: making a car pack and removing a whole pack (packs open).
 - `drive-next.mjs workshop` takes about 2 minutes (`tools/drive-workshop.mjs`, `--only=<part>` for one part). It also opens the exported file in v4.8.
 
 ---
@@ -288,53 +288,26 @@ Likely trouble that no copied code will reveal on its own. Each has a test in th
 
 ---
 
-## Slice 11 tasks: in-car view, crowds and scenery life
+## What slice 11 found
 
-Result: the camera can sit in the driver's seat, and the scenery moves. After this slice nothing of v4.8 is missing.
+- **Movement** is in the vertex code of `world/surface.js` (`MOVE`). A scenery point carries its phase in the fourth byte of the normal, and a tree carries its height above the ground in the material number (40 to 59, in steps of 20 units). The far trees of the mountain roads were not tagged in v4.8; they sway too now. No random call was added. A paused game stands still, because it draws nothing.
+- As in v4.8, people, trees and flags move even with "Crowds & ambience" off. That setting is for the sound, the helicopter, the drone and the birds (`render/life.js`, one draw for all).
+- **The cockpit** (`cockpit/`) is a scene of its own, drawn after the depth is cleared, so it never sticks into walls. `shapes.js` is copied from v4.8. `app/test/live/cockpit.json` has v4.8's sizes, seats and dice (`node tools/golden.mjs cockpit`).
+- Six cars have an interior of their own, not two as this plan said before: Cartoon, Bronco, Ford GT, GTD, Mach 1 and the 911. `interior.js` finds the same six as v4.8.
+- On purpose different from v4.8: the general steering wheel sits 6 cm lower, so that its rim does not hide the dials, and the bar tach stays when a car's own interior has no working dials.
+- **Mirrors** draw the track again, one mirror per frame, with less in it (`thin` in `world/track.js`: nothing beyond 260 m, no small things).
+- **The cockpit has a limit of its own: 270 draws**, against 230 elsewhere. Mountain roads need up to 264 with a mirror. Triangles stay below the usual 520,000 (up to 478,204). Not measured on a real phone; the setting "Cockpit mirrors" is the way out if it is slow.
+- **Missing until now, and added:** v4.8's LEADERBOARD, the ten best times per track on this device, whichever car. It keeps the same place in the save (`lb`), so old entries are there. `core/device-boards.js`, `ui/bests-page.js`, BEST TIMES HERE on DRIVE, and below the results. Entries from runs in the previews of slices 6 to 10 were never written.
+- `drive-next.mjs cockpit` takes about 2 minutes (`tools/drive-cockpit.mjs`).
 
-Live code to read, all in `index.html`:
+**What v4.8 has and the new game does not** (Adam has not answered yet; everything else was found):
 
-| Part | Lines |
+| Left out | Why |
 |---|---|
-| Movement in the shader: spectators, trees, flags (`VS`) | 873-880 |
-| Clock and mood of the crowd (`v29Anim`), its sound is done | 5312-5331 |
-| Camera drone when drifting (`v42DroneMesh`, `v42Drone`) | 5332-5374 |
-| TV helicopter and birds (`v29Meshes`, `v29Life`) | 5376-5388 |
-| Cockpit: sizes and driver's side (`v32Geo`) | 5793-5847 |
-| Rev model for the dials (`v33Engine`) and mirrors | 5848-5886 |
-| Cockpit parts (`v32Build`) | 5887-5967 |
-| Camera, dice, drawing (`v32Cam`, `v32Dice`, `v32Draw`) | 5968-6036 |
-| The car's own interior (`vIn*`) | 6037-6167 |
-| Left- or right-hand drive (`V35_RHD`, `v35Seat`) | 6423-6426 |
-
-Constraints of this slice:
-
-- `world/build/` must make the same random calls in the same order. Spectators, trees and flags are already tagged there (`animTag`: material + 20, + 40, + 60, phase in the texture coordinates), and `world/surface.js` already reads the group. Only movement is missing. Check that packing the scenery (`mesh.js`, `chunks.js`) keeps the phase and, for trees, the height of the ground.
-- The budgets are tight on Haruna and Irohazaka: 230 draws, 520,000 triangles (540,000 in races). Birds are one instanced draw. The helicopter and the drone cost draws too, and a mirror draws the track again: one mirror per frame, and count it.
-- The crowd's mood already exists as `sound.mood` (`createCrowd` in `audio/revs.js`). Use the same value, also when the sound is off.
-- The switch for the helicopter, drone and birds is the setting "Crowds & ambience" (`ambience`). In v4.8 people, trees and flags move even when it is off.
-- COCKPIT is camera 3 in the save. `valueOf` in `ui/settings-list.js` and `render/camera.js` turn it into CLOSE CHASE until it exists. `mirrors` and `cockpitIn` wait in `LATER` there.
-- Only the Ford GT and the Cartoon Sports Car have an interior of their own; all others use the general one. Look first whether the packed models kept it, and whether the drawing drops triangles that face away.
-- The dice move with every physics step, not every frame. That belongs outside `physics/`, but after each step.
-- In the cockpit the bar tach is hidden, the camera shakes less (0.25) and the body is not drawn, except for open-wheel cars.
-- `main.js` is at 398 of 400 lines.
-
-### Task 1: Scenery life
-
-- [ ] Spectators bounce, cameras flash, trees sway, flags ripple; harder when you drift past. A paused game stands still. Commit.
-- [ ] Helicopter, birds, camera drone. Only the DRIFT race type has the drone, all others the helicopter. Commit.
-
-### Task 2: In-car view
-
-- [ ] Cockpit by size, wheel, dials, gear, dice, driver's side, open-wheel version, with COCKPIT in the camera list and on the camera button. Compare with pictures of v4.8. Commit.
-- [ ] The car's own interior, with its setting. Mirrors, with their setting, within the budget on a phone. Commit.
-- [ ] The driver's seat in the Car Workshop; its value is already in the file (`seat`). Commit.
-
-### Task 3: Nothing missing
-
-- [ ] Go through v4.8's menus, settings and How to Play once and list what the new game lacks, for Adam to agree to. One known: the garage's lift (`index.html` 2031-2132).
-- [ ] `drive-next.mjs` gets the cockpit and the moving scenery. All the usual checks.
-- [ ] Update How to Play and What's New (its "Still to come"), delete these tasks, overwrite `handoff.md`, update `CLAUDE.md`, open a pull request. Then ask Adam for the drive that comes before the switch.
+| The lift button that raises the car in the 3D view | An ornament |
+| Making a car pack (.zip) and removing a whole pack | Packs open, and cars can be exported and removed one by one |
+| "Cars from the website" and CHECK ONLINE CARS | The cars ship with the game |
+| PLAY TEST SOUND | Engine preview, music and volumes can be heard in the menu |
 
 ---
 

@@ -15,7 +15,7 @@ import { mergeInput, stagingInput } from './input/input.js';
 import { createTilt } from './input/tilt.js';
 import { createTouch } from './input/touch.js';
 import { createSim } from './physics/sim.js';
-import { cameraKey, moveCamera, nextCamera, savedCamera } from './render/camera.js';
+import { cameraKey, nextCamera, savedCamera } from './render/camera.js';
 import { blendPose, readPose } from './render/pose.js';
 import { createSharpness, mostSharp } from './render/sharpness.js';
 import { createShowroom } from './render/showroom.js';
@@ -313,6 +313,7 @@ async function start() {
     sim.step(dt, input);
     if (sim.mode === 'play') sounds.sound.step(dt, sim);
     readPose(sim.state, after);
+    stage.step(dt, sim);
     rivals.read();
   }
   const loop = createLoop(dt => {
@@ -332,16 +333,16 @@ async function start() {
     const { state, params, save } = sim;
     blendPose(before, after, blend, pose);
     rivals.update(blend, pose);
-    hud.update(state, { track: sim.track, save, maxSpeed: params.maxSpeed, others: rivals, view: sim.cam.yaw, engine: sounds.sound.revs.share }, dt);
+    hud.update(state, { track: sim.track, save, maxSpeed: params.maxSpeed, others: rivals, view: sim.cam.yaw, engine: sounds.sound.revs.share, dials: camera.cockpit && !stage.cockpit?.own }, dt);
     const seen = Object.assign({ len: state.car.len, h: state.car.h, maxSpeed: params.maxSpeed, boosting: state.boosting }, pose);
-    const view = moveCamera(sim.cam, seen, { camera, zoom: save.opts.zoom, time, hills: stage.hills }, dt);
+    const view = stage.look(sim, seen, { camera, zoom: save.opts.zoom, time }, dt);
     view.roll = tilt.horizon(tilting() && !camera.top, opts(), dt);
-    stage.draw(sim, pose, view, dt);
+    stage.draw(sim, pose, view, dt, sounds.sound);
   }
   function drawMenu(dt) {
     const standing = readPose(sim.state), view = showroom.view(standing, crafting.size || sim.garage.car, { width: window.innerWidth, height: window.innerHeight }, dt);
     if (stage.hills) view.eye[1] = Math.max(view.eye[1], stage.hills.height(view.eye[0], view.eye[2]) + 12);
-    stage.draw(sim, standing, view, dt, true);
+    stage.draw(sim, standing, view, dt);
   }
   let last, waited = 0;
   function frame(now) {

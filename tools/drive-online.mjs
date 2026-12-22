@@ -1,4 +1,4 @@
-// The online checks for tools/drive-next.mjs: results, names, boards and shared tracks against a made-up server (app/test/online-server.js). --only=firstResults, trouble, community or fits for one part.
+// The online checks for tools/drive-next.mjs: results, names, boards and shared tracks against a made-up server (app/test/online-server.js). --only=firstResults, trouble, community, here or fits for one part.
 import fs from 'node:fs';
 import path from 'node:path';
 import { createServer } from '../app/test/online-server.js';
@@ -188,13 +188,15 @@ async function community(tools) {
 /** The new pages and the results at every size. */
 async function fits(tools) {
   await Promise.all(Object.entries(SIZES).map(async ([name, size]) => {
-    const server = filled(), { page, problems } = await open(tools, server, { driver: 'Sixteen Letters9', custom: { c9: spec('owncircuit') }, gm: { mode: 'ta', taLaps: 1 }, track: 'fair', opts: { a2hs: 1, steerMode: 'stick' } }, size, name === 'desktop' ? {} : phone), bad = [];
+    const server = filled(), { page, problems } = await open(tools, server, { driver: 'Sixteen Letters9', custom: { c9: spec('owncircuit') }, gm: { mode: 'ta', taLaps: 1 }, track: 'fair', lb: { 'ta|fair|1': Array.from({ length: 10 }, (_, i) => ({ n: 'W'.repeat(16), car: 'W'.repeat(40), dr: 'rwd', t: 100 + i })) }, opts: { a2hs: 1, steerMode: 'stick' } }, size, name === 'desktop' ? {} : phone), bad = [];
     server.put('seasons/v0.0/boards/lap~fair/scores/me', { name: 'W'.repeat(16), car: 'W'.repeat(40), v: 61.23, x: 'W'.repeat(60), at: 1.7e12 });
     const look = async (what, root) => { bad.push(...(await page.evaluate(faults, root)).map(t => `${what}: ${t}`)); await picture(page, tools.shots, `${name}-${what}`.replaceAll(' ', '-')); };
     await page.evaluate(() => game.online.look('fair', 'lap~fair'));
     await page.evaluate(() => game.menu.show('boards'));
     await page.waitForSelector('#menu .board', { timeout: 20000 });
     await look('boards', '#menu');
+    await page.evaluate(() => game.menu.show('bests'));
+    await look('best times', '#menu');
     await page.evaluate(() => game.menu.show('community'));
     await page.waitForSelector('.shared', WAIT);
     await look('community', '#menu');
@@ -208,19 +210,38 @@ async function fits(tools) {
     await said(page, 'number \\d+[^]*number');
     await page.waitForTimeout(100);
     const p = await page.evaluate(() => { const s = document.querySelector('#shade'), small = [...s.querySelectorAll('button')].filter(b => b.getBoundingClientRect().height < 43.5).length, b = s.querySelector('[data-do="retry"]').getBoundingClientRect(); return { wide: s.scrollWidth > s.clientWidth + 1, small, low: b.bottom > innerHeight && s.scrollHeight <= s.clientHeight, two: s.querySelectorAll('.board').length }; });
-    if (p.wide || p.small || p.low || p.two !== 2) bad.push(`results: ${JSON.stringify(p)}`);
+    if (p.wide || p.small || p.low || p.two !== 3) bad.push(`results: ${JSON.stringify(p)}`);
     await picture(page, tools.shots, `${name}-results`.replaceAll(' ', '-'));
     tools.check(`the online parts fit: ${name}`, !bad.length && !quiet(problems).length, bad.length ? `${bad.length} faults, such as ${bad.slice(0, 3).join(' | ')}` : quiet(problems)[0] || 'boards, community tracks, builder, results');
     await page.close();
   }));
 }
 
+/** The best times on this device, on the results and on a page of their own. They need no server. */
+async function here(tools) {
+  const { page, problems } = await open(tools, filled(), { driver: 'Ann Lee', gm: { mode: 'race', rLaps: 1, bots: 3, diff: 'hard' }, track: 'fair', opts: { a2hs: 1, fblPost: false }, lb: { 'race|fair|1': [{ n: 'Old hand', car: 'Ford GT', dr: 'rwd', t: 1, pos: 1, of: 4, diff: 'pro' }] } });
+  await page.click(press('start'));
+  await driving(page);
+  await page.evaluate(() => { const c = game.sim.state; c.cd = 0; c.rt = 80.5; Object.assign(c.rp, { lap: 1, ps: Math.floor(game.sim.track.pts.length / 2) }); });
+  await page.waitForSelector('[data-do="retry"]', WAIT);
+  const row = await page.evaluate(() => [...document.querySelectorAll('.panel section.boards .me td')].map(t => t.innerText.replace(/\s+/g, ' ')).join(', '));
+  await page.click('[data-do="menu"]');
+  await page.click(press('bests'));
+  const list = () => page.evaluate(() => [document.querySelector('[data-key="d-board"]').value, document.querySelectorAll('.page.bests .board tr').length].join()), before = await list();
+  await page.click(press('d-clear'));
+  await page.click('dialog button:has-text("CLEAR")');
+  await page.waitForFunction(() => /No times yet/.test(document.querySelector('.page.bests').textContent), null, WAIT);
+  const kept = await page.evaluate(() => 'race|fair|1' in game.sim.save.lb);
+  tools.check('best times on this device: on the results, on their page, and emptied', /^2, Ann Lee, .*1:20\.5\d P\d\/4 Hard$/.test(row) && before === 'race|fair|1,3' && !kept && !quiet(problems).length, `${row} | ${before} | ${quiet(problems)[0] || ''}`);
+  await page.close();
+}
+
 /** tools: { newPage, origin, check, shots } from drive-next.mjs. */
 export async function onlineChecks(tools) {
   if (tools.shots) fs.mkdirSync(tools.shots, { recursive: true });
   const part = async f => { await f(tools).catch(e => tools.check(`online, ${f.name}`, false, e.message.split('\n').slice(0, 3).join(' '))); };
-  const only = process.argv.find(a => a.startsWith('--only='))?.slice(7), parts = { firstResults, trouble, community, fits };
+  const only = process.argv.find(a => a.startsWith('--only='))?.slice(7), parts = { firstResults, trouble, community, here, fits };
   if (only) { await part(parts[only]); return; }
-  await Promise.all([part(firstResults), part(trouble), part(community)]);
+  await Promise.all([part(firstResults), part(trouble), part(community), part(here)]);
   await part(fits);
 }

@@ -101,7 +101,7 @@ export function revTest(t, { idle, red }) {
   return t >= 2.9 && t < 3.5 ? { want: red * 0.75, gas: 0.8 } : { want: idle, gas: 0 };
 }
 
-/** How excited the crowd is, 0 to 1. slice 11 moves it by this too. */
+/** How excited the crowd is, 0 to 1. The people jump by it too. */
 export function createCrowd() {
   let mood = 0, shock = 0;
   return {

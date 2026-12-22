@@ -3,6 +3,7 @@ import { elevAt } from '../../physics/terrain.js';
 
 export const FAR = 'far'; // pieces too big for a block: the horizon, the plain around the track
 export const TREES = 'trees ', FAR_TREES = 'far trees '; // start of the names of forest blocks
+export const STEP = 20; // a tree's material number says how high above the ground a point is: 40 is the ground, 41 is one step up
 export const SMALL = 'small '; // blocks of guard rails and posts, too thin to see from afar
 
 class Bytes {
@@ -36,13 +37,14 @@ export function createChunks(size) {
         for (let q = i; q < i + 36; q += 12) {
           const px = a[q], pz = a[q + 2];
           p.data[p.length++] = px; p.data[p.length++] = T ? a[q + 1] + elevAt(T, px, pz) : a[q + 1]; p.data[p.length++] = pz;
-          n.data[n.length++] = a[q + 3] * 127; n.data[n.length++] = a[q + 4] * 127; n.data[n.length++] = a[q + 5] * 127; n.length++;
+          const kind = a[q + 11], tree = kind >= 40 && kind < 60, moves = kind >= 20 && kind < 60;
+          n.data[n.length++] = a[q + 3] * 127; n.data[n.length++] = a[q + 4] * 127; n.data[n.length++] = a[q + 5] * 127; n.data[n.length++] = moves ? a[q + 9] / (tree ? 6.28 : 1) * 127 : 0;
           for (let k = 6; k < 9; k++) c.data[c.length++] = Math.max(0, Math.min(255, Math.round(a[q + k] * 255)));
-          c.data[c.length++] = a[q + 11]; // material number
+          c.data[c.length++] = tree ? 40 + Math.max(0, Math.min(19, Math.round((a[q + 1] - a[q + 10]) / STEP))) : kind;
         }
       }
     },
-    /** { [key]: { position: Float32Array, normal: Int8Array (x4), tint: Uint8Array (red, green, blue, material) } } */
+    /** { [key]: { position: Float32Array, normal: Int8Array (x, y, z, phase of what moves: 0 to 127), tint: Uint8Array (red, green, blue, material) } } */
     done: () => Object.fromEntries([...blocks].map(([k, b]) => [k, { position: b.position.done(), normal: b.normal.done(), tint: b.tint.done() }])),
   };
 }

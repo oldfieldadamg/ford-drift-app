@@ -53,9 +53,9 @@ test('the drone swings to the outside of a slide and comes back', () => {
   assert.ok(Math.abs(cam.drone) < 0.01);
 });
 
-test('Drift and the other modes remember their own camera; the cockpit is the close one for now', () => {
+test('Drift and the other modes remember their own camera', () => {
   assert.deepEqual([savedCamera({}, 'drift').id, savedCamera({}, 'ta').id], [0, 4]);
-  assert.deepEqual([savedCamera({ camDr: 2, camGr: 3 }, 'drift').id, savedCamera({ camDr: 2, camGr: 3 }, 'race').id], [2, 4]);
+  assert.deepEqual([savedCamera({ camDr: 2, camGr: 3 }, 'drift').id, savedCamera({ camDr: 2, camGr: 3 }, 'race').id], [2, 3]);
   assert.equal(savedCamera({ camDr: 99 }, 'drift').id, 0);
   const seen = new Set();
   for (let c = CAMERAS[0]; !seen.has(c); c = nextCamera(c)) seen.add(c);

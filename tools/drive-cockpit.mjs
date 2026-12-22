@@ -1,0 +1,102 @@
+// The view from the driver's seat and the moving scenery, for drive-next.mjs: node tools/drive-next.mjs cockpit
+import { mkdirSync } from 'node:fs';
+import path from 'node:path';
+import { CARS } from '../app/src/core/choose.js';
+
+const OWN = ['ford_mustang_gtd_2025', 'ford_mustang_mach1_2021', 'ford_gt_2017', 'ford_bronco_4dr_2022', 'porsche_911_gt3rs_992_2023', 'cartoon_sports_car_orig'];
+const MOST = { draws: 270, triangles: 520000 }; // more draws than from outside (a wide view, the cabin, a mirror), but fewer triangles, as the car's body is not drawn
+
+export async function cockpitChecks({ newPage, origin, check, shots }) {
+  if (shots) mkdirSync(shots, { recursive: true });
+  const open = async (query, w, h, setup) => {
+    const { page, problems } = await newPage(w, h);
+    if (setup) await page.addInitScript(v => localStorage.setItem('ford_racing_drift_next', v), JSON.stringify(setup));
+    await page.goto(`${origin()}${query}#test`);
+    await page.waitForFunction(() => window.game?.sim?.state, null, { timeout: 60000 });
+    await page.evaluate(() => { game.pause(true); game.camera = 3; });
+    return { page, problems };
+  };
+  const say = m => `${m.draws} draws, ${m.triangles.toLocaleString()} triangles`;
+
+  async function everyCar() {
+    const { page, problems } = await open('?track=skid', 480, 270), wrong = [];
+    const see = id => page.evaluate(async car => { await game.open({ car, track: 'skid', mode: 'drift', weather: { sky: 'clear', tod: 'day' } }); game.pause(true); game.camera = 3; game.look(0.1); game.drawOnce(); game.drawOnce(); const m = game.renderer.info, c = game.stage.cockpit; return { ...m, own: c.own, open: c.open }; }, id);
+    for (const id of Object.keys(CARS)) {
+      const m = await see(id);
+      if (m.own !== OWN.includes(id) || m.open !== (id === 'redbull_rb22_2026')) wrong.push(id);
+      if (shots) { await page.evaluate(() => { document.querySelector('#shade').hidden = true; }); await page.screenshot({ path: path.join(shots, `cockpit-${id}.png`) }); }
+    }
+    check('eleven cockpits, six of them the cars\u2019 own', !wrong.length && !problems.length, wrong.join() || problems[0] || 'as in v4.8');
+    const before = await see('ford_gt_2017').then(() => see('mustang'));
+    for (let i = 0; i < 4; i++) { await see('ford_gt_2017'); await see('mustang'); }
+    const after = await see('mustang'), memory = [before, after].map(m => `${m.geometries} geometries, ${m.textures} textures`);
+    check('changing cockpits leaves nothing behind', memory[0] === memory[1], memory.join(' then '));
+    await page.close();
+  }
+
+  async function driving() {
+    const { page, problems } = await open('?track=fair&mode=ta', 480, 270);
+    const s = await page.evaluate(async () => {
+      const gas = () => ({ steer: 0.3, throttle: 1, brake: 0, hand: false }), tach = () => getComputedStyle(document.querySelector('.tach')).display;
+      game.look(0.1);
+      game.sim.state.cd = 0.01;
+      await game.advance(0.1, gas); // the first picture from the seat
+      await game.advance(3, gas);
+      const c = game.stage.cockpit, seen = { dice: c.string.instanceMatrix.array[13], mirrors: c.mirrors.filter(m => m.glass.visible).length, tach: tach(), dials: [...c.dials.needles.instanceMatrix.array].slice(21, 23) };
+      Object.assign(game.sim.save.opts, { mirrors: false });
+      game.drawOnce();
+      seen.off = c.mirrors.filter(m => m.glass.visible).length;
+      game.camera = 4;
+      game.drawOnce();
+      seen.after = tach();
+      return seen;
+    });
+    check('the seat while driving', !problems.length && s.dice > 0 && s.mirrors === 2 && !s.off && s.tach === 'none' && s.after !== 'none', problems[0] || `dice swing, ${s.mirrors} mirrors in view, ${s.off} when switched off, the rev bar gives way to the dials`);
+    await page.close();
+  }
+
+  /** What the camera button and the setting do, with real keys. */
+  async function choosing() {
+    const { page, problems } = await newPage(480, 270);
+    await page.goto(`${origin()}?track=skid#test`);
+    await page.waitForFunction(() => window.game?.sim?.state, null, { timeout: 60000 });
+    let words = '';
+    for (let i = 0; i < 6 && !/COCKPIT/.test(words); i++) { await page.keyboard.press('KeyC'); words = await page.locator('[data-hud="toast"]').textContent(); }
+    await page.waitForFunction(() => game.stage.cockpit, null, { timeout: 20000 }).catch(() => {});
+    const saved = await page.evaluate(() => [game.sim.save.opts.camDr, !!game.stage.cockpit]);
+    check('C reaches the cockpit and it is kept', /COCKPIT/.test(words) && saved[0] === 3 && saved[1] && !problems.length, problems[0] || words);
+    await page.close();
+  }
+
+  async function budget(track, mode, car) {
+    const { page, problems } = await open(`?track=${track}&mode=${mode}${car ? `&car=${car}` : ''}`, 844, 390, { gm: { bots: 7, botCars: 'mixed', grid: 'back' } });
+    const most = await page.evaluate(() => { const all = Array.from({ length: 24 }, (_, i) => game.look(i / 24)); return { draws: Math.max(...all.map(v => v.draws)), triangles: Math.max(...all.map(v => v.triangles)) }; });
+    check(`cockpit on ${track}, ${mode}${car ? `, ${car}` : ''}`, !problems.length && most.draws < MOST.draws && most.triangles < MOST.triangles, problems[0] || `up to ${say(most)}, mirrors included`);
+    await page.close();
+  }
+
+  /** Two pictures from the same place a moment apart. */
+  async function alive() {
+    const { page, problems } = await open('?track=fair&mode=drift', 640, 360);
+    const s = await page.evaluate(async () => {
+      const gl = document.querySelector('canvas').getContext('webgl2'), size = [gl.drawingBufferWidth, gl.drawingBufferHeight];
+      const shot = dt => { game.drawOnce(dt); const a = new Uint8Array(size[0] * size[1] * 4); gl.readPixels(0, 0, ...size, gl.RGBA, gl.UNSIGNED_BYTE, a); return a; };
+      const differ = (a, b) => { let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 40) n++; return n; };
+      game.camera = 0;
+      const T = game.sim.track, [x, y] = game.stage.crowd[0], near = T.pts.reduce((b, p, i) => (Math.hypot(p[0] - x, p[1] - y) < Math.hypot(T.pts[b][0] - x, T.pts[b][1] - y) ? i : b), 0);
+      game.look((near - 20) / T.pts.length);
+      game.sim.save.opts.ambience = false; // only the people, trees and flags
+      shot(0);
+      const first = shot(0), out = { still: differ(first, shot(0)), moves: differ(first, shot(0.25)), quiet: game.stage.life.mesh.visible };
+      game.sim.save.opts.ambience = true;
+      shot(0.01);
+      return { ...out, life: game.stage.life.mesh.visible, drone: !!game.stage.life.drone };
+    });
+    check('people, trees and flags move, and stand still in a pause', !problems.length && !s.still && s.moves > 100, problems[0] || `${s.moves} points of the picture change in a quarter of a second, ${s.still} in a pause`);
+    check('drone and birds follow the setting', s.life && s.drone && !s.quiet, 'there, and gone with Crowds and ambience off');
+    await page.close();
+  }
+
+  const jobs = [everyCar, driving, choosing, alive, () => budget('haruna', 'ta'), () => budget('irohadown', 'race'), () => budget('suzuka', 'race'), () => budget('haruna', 'race', 'toyota_ae86_trueno'), () => budget('irohaup', 'ta', 'porsche_911_gt3rs_992_2023')];
+  await Promise.all(Array.from({ length: 4 }, async () => { while (jobs.length) { const job = jobs.shift(); await job().catch(e => check('cockpit', false, e.message)); } }));
+}

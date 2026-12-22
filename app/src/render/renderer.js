@@ -34,7 +34,32 @@ export function createRenderer(canvas) {
   sun.shadow.normalBias = 0.6;
   sun.shadow.radius = 2;
   scene.add(sun, sun.target, around);
-  let dome, mirror;
+  let dome, mirror, before = false;
+  // The driver's cabin has a scene of its own, drawn over the first one with the same light.
+  const cabin = new Scene(), cabinSun = new DirectionalLight(0xffffff, sun.intensity), cabinSky = new HemisphereLight(0xffffff, 0xffffff, around.intensity), behind = new PerspectiveCamera(20, 1, 5, 9000), count = { draws: 0, triangles: 0 };
+  cabin.add(cabinSun, cabinSky);
+  function render(what, from) {
+    gl.render(what, from);
+    count.draws += gl.info.render.calls;
+    count.triangles += gl.info.render.triangles;
+  }
+  /** What a mirror of the car shows, into its texture. The shadows are those of the picture before. */
+  function reflect({ target, eye, look, up, fov }, thin) {
+    thin(true);
+    behind.position.set(...eye);
+    behind.up.set(...up);
+    behind.lookAt(...look);
+    behind.fov = fov;
+    behind.aspect = target.width / target.height;
+    behind.updateProjectionMatrix();
+    dome.position.copy(behind.position);
+    gl.shadowMap.autoUpdate = false;
+    gl.setRenderTarget(target);
+    render(scene, behind);
+    gl.setRenderTarget(null);
+    gl.shadowMap.autoUpdate = true;
+    thin(false);
+  }
 
   /** sky: a theme from world/themes.js, after skyFor(). Returns the reflection texture for the car. */
   function setSky(sky) {
@@ -44,6 +69,10 @@ export function createRenderer(canvas) {
     sun.color.setRGB(...sky.sunCol);
     around.color.setRGB(...sky.ambSky);
     around.groundColor.setRGB(...sky.ambGnd);
+    cabinSun.position.copy(toSun);
+    cabinSun.color.copy(sun.color);
+    cabinSky.color.copy(around.color);
+    cabinSky.groundColor.copy(around.groundColor);
     if (dome) { scene.remove(dome); dome.geometry.dispose(); dome.material.dispose(); }
     dome = skyDome(sky, toSun);
     dome.frustumCulled = false;
@@ -71,11 +100,15 @@ export function createRenderer(canvas) {
   resize();
 
   return {
-    scene, setSky,
+    scene, cabin, setSky,
+    get aspect() { return camera.aspect; },
     /** Pixels drawn per screen pixel. */
     setRatio(v) { if (v !== ratio) { ratio = v; resize(); } },
-    /** view: from moveCamera(). aside: [x, y], pixels to move the picture by. focus: [x, height, z] of the car. */
-    draw(view, focus) {
+    /** view: from moveCamera(). aside: [x, y], pixels to move the picture by. focus: [x, height, z] of the car. inside: the driver's cabin, { far, mirror, thin(on) }: from cockpit/cockpit.js, and thin leaves out what a mirror need not show. */
+    draw(view, focus, inside) {
+      count.draws = count.triangles = 0;
+      if (inside?.mirror && before) reflect(inside.mirror, inside.thin);
+      before = true;
       camera.position.set(...view.eye);
       camera.up.set(...(view.up || [0, 1, 0]));
       camera.lookAt(...view.target);
@@ -83,13 +116,23 @@ export function createRenderer(canvas) {
       camera.fov = view.fov;
       const [w, h] = [canvas.clientWidth || 1, canvas.clientHeight || 1];
       if (view.aside) camera.setViewOffset(w, h, -view.aside[0], -view.aside[1], w, h); else camera.clearViewOffset(); // the menu covers part of the picture
+      camera.near = inside ? 5 : 12;
+      camera.far = 30000;
       camera.updateProjectionMatrix();
       dome.position.copy(camera.position);
       const texel = SHADOW * 2 / 1024; // whole texels, so the shadow edge does not crawl
       sun.target.position.set(...focus.map(v => Math.round(v / texel) * texel));
       sun.position.copy(sun.target.position).addScaledVector(toSun, 300);
-      gl.render(scene, camera);
+      render(scene, camera);
+      if (!inside) return;
+      camera.near = 0.3;
+      camera.far = inside.far;
+      camera.updateProjectionMatrix();
+      gl.autoClear = gl.shadowMap.autoUpdate = false;
+      gl.clearDepth();
+      render(cabin, camera);
+      gl.autoClear = gl.shadowMap.autoUpdate = true;
     },
-    get info() { return { draws: gl.info.render.calls, triangles: gl.info.render.triangles, geometries: gl.info.memory.geometries, textures: gl.info.memory.textures }; },
+    get info() { return { ...count, geometries: gl.info.memory.geometries, textures: gl.info.memory.textures }; },
   };
 }

@@ -7,18 +7,19 @@ import { garagePage, garageView } from './garage.js';
 import { helpPage, settingsPage } from './settings.js';
 import { boardsPage } from '../online/boards-page.js';
 import { communityPage } from '../online/community-page.js';
+import { bestsPage } from './bests-page.js';
 import { tuningPage } from './tuning.js';
 import { workshopPage, workshopView } from '../workshop/page.js';
 
 const PAGES = { drive: 'DRIVE', garage: 'GARAGE', tuning: 'TUNING', settings: 'SETTINGS', help: 'HELP' };
-const INSIDE = { workshop: 'garage', boards: 'drive', community: 'drive' }; // pages without a tab of their own, and the page they belong to
+const INSIDE = { workshop: 'garage', boards: 'drive', community: 'drive', bests: 'drive' }; // pages without a tab of their own, and the page they belong to
 
 /**
  * root: #menu in index.html. game: { sim, choice, own, broken, canResume, pick(change), pickCar(id), changed(), dressed(), set(key, value, now), show(page), start(), resume(), build(), edit(id), clearGhosts(), resetAll(), workshop, online }. workshop: from crafting.js, online: from connecting.js.
  * area is the free part of the screen, where the car is seen.
  */
 export function createMenu(root, game) {
-  const views = { drive: driveView(), garage: garageView(), workshop: workshopView() }, make = { drive: drivePage, garage: garagePage, tuning: (g, again) => tuningPage(g, again), settings: settingsPage, help: helpPage, workshop: workshopPage, boards: boardsPage, community: communityPage };
+  const views = { drive: driveView(), garage: garageView(), workshop: workshopView(), bests: {} }, make = { drive: drivePage, garage: garagePage, tuning: (g, again) => tuningPage(g, again), settings: settingsPage, help: helpPage, workshop: workshopPage, boards: boardsPage, community: communityPage, bests: bestsPage };
   let at = 'drive', busy = false;
   const area = el('div.view', { title: 'Drag to turn the car' }), name = el('div.carname', { 'aria-live': 'polite' }), credits = el('div.credits'), page = el('div.page', { tabIndex: -1 }), what = el('div.what');
   const resume = button('RESUME', { key: 'resume', onclick: () => (own() ? own().other[1]() : game.resume()) }), start = button('START', { key: 'start', onclick: () => (own() ? own().main[1]() : game.start()) }, 'main');

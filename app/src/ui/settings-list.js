@@ -43,6 +43,8 @@ export const SETTINGS = [
   { tab: 'view', key: 'camDr', or: 0, label: 'Camera in Drift', choices: cameras, now: 'camera', help: 'Press C during a run to change it.' },
   { tab: 'view', key: 'camGr', or: 4, label: 'Camera in the other race types', choices: cameras, now: 'camera' },
   { tab: 'view', key: 'zoom', or: 1, label: 'Camera zoom', min: 0.6, max: 1.6, step: 0.05, show: times },
+  { tab: 'view', key: 'mirrors', or: true, label: 'Cockpit mirrors', help: 'The mirrors show what is behind you. Turn them off if the cockpit view runs slowly.' },
+  { tab: 'view', key: 'cockpitIn', or: 'own', label: 'Cockpit interior', choices: [['own', 'The car\u2019s own, if its model has one (default)'], ['generic', 'Always the general cockpit']], help: 'Six cars have a dashboard and steering wheel of their own. The general cockpit has working dials and mirrors.' },
   { tab: 'view', key: 'res', or: 1, label: 'Sharpness', min: 0.5, max: 1.5, step: 0.05, show: percent, now: 'sharpness', help: 'The most the game may use. It lowers the sharpness by itself when the game runs slowly.' },
   { tab: 'view', key: 'hudStyle', or: 'clean', label: 'Phone screen layout', choices: [['clean', 'Clean: round buttons, small readouts (default)'], ['top', 'Top: speed at the top'], ['min', 'Minimal: no rev counter or map'], ['classic', 'Classic: the old layout']], now: 'controls' },
   { tab: 'view', key: 'minimap', or: 'auto', label: 'Minimap', choices: [['auto', 'Auto: follows you on big tracks (default)'], ['follow', 'Follow: zooms with speed'], ['north', 'Whole track, north up'], ['rotate', 'Whole track, heading up'], ['off', 'Off']], now: 'controls' },
@@ -53,7 +55,7 @@ export const SETTINGS = [
   { tab: 'sound', key: 'skid', or: 1, label: 'Tyre squeal volume', min: 0, max: 1.5, step: 0.05, show: percent, now: 'sound' },
   { tab: 'sound', key: 'music', or: 0.6, label: 'Music volume', min: 0, max: 1, step: 0.05, show: percent, now: 'sound' },
   { tab: 'sound', key: 'mute', or: false, label: 'Mute all sound', now: 'sound', help: 'The same as pressing M.' },
-  { tab: 'sound', key: 'ambience', or: true, label: 'Crowds and ambience', now: 'sound', help: 'People beside the track, who get louder when you drift past.' },
+  { tab: 'sound', key: 'ambience', or: true, label: 'Crowds and ambience', now: 'sound', help: 'People beside the track, who get louder when you drift past, a TV helicopter (a camera drone in Drift) and birds.' },
   { tab: 'sound', key: 'musicOn', or: true, label: 'Music', now: 'sound', help: 'The same as pressing B during a run. N plays the next song.' },
   { tab: 'sound', key: 'menuMusic', or: false, label: 'Music in the menu', now: 'sound' },
   { tab: 'sound', key: 'musicSrc', or: 'radio', label: 'Music source', choices: [['radio', 'Radio (default)'], ['synth', 'Built-in eurobeat'], ['file', 'My own music file']], now: 'sound', help: 'The built-in songs are made live by the game. They also play when the radio cannot be reached.' },
@@ -71,16 +73,11 @@ export const SETTINGS = [
   { tab: 'dev', key: 'jLand', or: 1, label: 'Landing impact', min: 0.3, max: 2.5, step: 0.05, show: times, help: 'Suspension slam and speed lost on hard landings.' },
 ];
 
-/** v4.8's other settings and the slice of docs/rewrite-plan.md that brings them. Their values stay in the save untouched. */
-export const LATER = {
-  11: ['mirrors', 'cockpitIn'],
-};
 /** What v4.8 remembers by itself: how the menu was left, and defaults it has already given. cam and camV were replaced by camDr and camGr. clearGlass never had a switch. */
 export const REMEMBERED = ['setTab', 'tgrid', 'timePrev', 'a2hs', 'cam', 'camV', 'map35', 'v37', 'vtc2', 'clearGlass', 'radioAuto', 'lobbyAuto'];
 
 export const valueOf = (opts, s) => {
-  let v = opts[s.key] ?? s.or;
-  if (s.now === 'camera' && v === 3) v = 4; // COCKPIT comes in slice 11 and is CLOSE CHASE until then
+  const v = opts[s.key] ?? s.or;
   if (s.choices) return s.choices.some(c => c[0] === v) ? v : s.or;
   return s.show ? (Number.isFinite(+v) ? Math.min(s.max, Math.max(s.min, +v)) : s.or) : !!v;
 };

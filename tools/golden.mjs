@@ -14,6 +14,8 @@ import { installSoundRecorder } from './golden-sound.mjs';
 import { installOnlineRecorder } from './golden-online.mjs';
 import { installTrackRecorder } from './golden-tracks.mjs';
 import { installWorkshopRecorder } from './golden-workshop.mjs';
+import { installCockpitRecorder } from './golden-cockpit.mjs';
+import { DRIVE } from '../app/test/cockpit-drive.js';
 import { CAR_FILES, MODELS } from '../app/test/own-cars.js';
 import { NEXT, RUNS, VALUES } from '../app/test/online-cases.js';
 import * as own from '../app/test/own-tracks.js';
@@ -94,6 +96,7 @@ async function openGame() {
   await page.evaluate(installTrackRecorder);
   await page.evaluate(installWorkshopRecorder);
   await page.evaluate(installOnlineRecorder);
+  await page.evaluate(installCockpitRecorder);
   await page.evaluate(installRecorder);
   return page;
 }
@@ -140,6 +143,14 @@ try {
   if (wanted('menu')) put('live', 'menu', lines(await first.evaluate(p => window.__menu(p), Object.values(CARS))) + '\n');
   if (wanted('sound')) put('live', 'sound', '{\n' + Object.entries(await first.evaluate(() => window.__sound())).map(([k, v]) => `"${k}":${lines(v)}`).join(',\n') + '\n}\n'); // last: it leaves the page's sound in pieces
   await first.close();
+  if (wanted('cockpit')) {
+    const page = await openGame(), out = { mustang: await page.evaluate(() => window.__cockpit()) }, dir = path.join(ROOT, 'cars');
+    for (const f of fs.readdirSync(dir).filter(n => n.endsWith('.drcar.json'))) { const file = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')); out[file.uid] = await page.evaluate(p => window.__cockpit(p), file); }
+    const drive = await page.evaluate(d => window.__dice(d), DRIVE);
+    if (page.errors.length) throw new Error(`cockpit: ${page.errors[0]}`);
+    await page.close();
+    put('live', 'cockpit', `{\n"cars":{\n${Object.entries(out).map(([k, v]) => `"${k}":${JSON.stringify(v)}`).join(',\n')}\n},\n"drive":${lines(drive)}\n}\n`);
+  }
   if (wanted('workshop')) {
     const page = await openGame(), models = Object.fromEntries(Object.entries(MODELS()).map(([n, m]) => [n, { sets: m.sets, files: Object.fromEntries(Object.entries(m.files).map(([f, b]) => [f, b.toString('base64')])) }]));
     const cars = Object.fromEntries(CAR_FILES.map(f => [f, JSON.parse(fs.readFileSync(path.join(ROOT, `cars/${f}.drcar.json`), 'utf8'))])), made = await page.evaluate(d => window.__workshop(d), { models, cars });

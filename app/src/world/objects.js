@@ -30,18 +30,19 @@ const MODELS = {
   },
 };
 
-/** 12-number vertices as three.js geometry; picture: keep the uv instead of colour and material. */
+/** 12-number vertices as three.js geometry; picture: keep the uv instead of colour and material. phase is 1 on flag cloth. */
 export function toGeometry(a, picture) {
-  const n = a.length / 12, position = new Float32Array(n * 3), normal = new Float32Array(n * 3), rest = picture ? new Float32Array(n * 2) : new Uint8Array(n * 4);
+  const n = a.length / 12, position = new Float32Array(n * 3), normal = new Float32Array(n * 3), rest = picture ? new Float32Array(n * 2) : new Uint8Array(n * 4), phase = new Uint8Array(n);
   for (let i = 0; i < n; i++) {
     const v = a.slice(i * 12, i * 12 + 12);
     position.set(v.slice(0, 3), i * 3);
     normal.set(v.slice(3, 6), i * 3);
+    phase[i] = v[11] >= 60 ? 1 : 0;
     if (picture) rest.set(v.slice(9, 11), i * 2);
     else rest.set([v[6] * 255, v[7] * 255, v[8] * 255, v[11]], i * 4);
   }
   return new BufferGeometry().setAttribute('position', new BufferAttribute(position, 3)).setAttribute('normal', new BufferAttribute(normal, 3))
-    .setAttribute(picture ? 'uv' : 'tint', new BufferAttribute(rest, picture ? 2 : 4));
+    .setAttribute('phase', new BufferAttribute(phase, 1)).setAttribute(picture ? 'uv' : 'tint', new BufferAttribute(rest, picture ? 2 : 4));
 }
 
 const turn = new Matrix4();
