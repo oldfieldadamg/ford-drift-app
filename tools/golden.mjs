@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { installRecorder } from './golden-page.mjs';
 
@@ -141,7 +142,8 @@ let bad = 0;
 for (const [f, text] of Object.entries(files)) {
   const full = path.join(ROOT, f);
   if (check) {
-    if (!fs.existsSync(full) || fs.readFileSync(full, 'utf8') !== text) { bad++; console.log(`DIFFERENT ${f}`); }
+    // The order of the save's keys depends on which start-up timer came first, so compare what the files say.
+    if (!fs.existsSync(full) || !isDeepStrictEqual(JSON.parse(fs.readFileSync(full, 'utf8')), JSON.parse(text))) { bad++; console.log(`DIFFERENT ${f}`); }
   } else {
     fs.mkdirSync(path.dirname(full), { recursive: true });
     fs.writeFileSync(full, text);

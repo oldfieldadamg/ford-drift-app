@@ -77,6 +77,7 @@ export function carMaterials(env) {
       carSize.value.set(size.len, wide, size.h);
       onCarFrom.value.set(...body.c, body.sc);
     },
+    dispose() { for (const m of Object.values(all)) m.dispose(); },
     setBrake: on => tail.color.setScalar(dim(on ? 1.65 : 0.45)),
     setEnv(map) { for (const m of Object.values(all)) if ('envMap' in m && !m.isMeshBasicMaterial) m.envMap = map; },
   };

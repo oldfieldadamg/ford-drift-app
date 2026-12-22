@@ -1,4 +1,5 @@
 // What to drive, from the page address: ?car=ford_gt_2017&track=haruna&mode=ta&sky=rain&tod=night. The menu replaces this in slice 7.
+import { v39Ok } from '../modes/tandem.js';
 import { V26_SKY, V26_TOD } from '../physics/weather.js';
 
 /** { [car id]: name } of the cars that come with the game. The ids are the live game's, so tunes and colours in the save fit. */
@@ -23,6 +24,21 @@ export const TRACKS = { ...BUILT_IN, ...REAL, ...TOUGE };
 /** Which data files a track needs: { real: bool, touge: mountain or undefined }. */
 export const filesFor = track => ({ real: track in REAL, touge: MOUNTAIN[track] });
 
+/** Race types: tandem is Drift behind a lead car. */
+export const MODES = { drift: 'Drift', tandem: 'Tandem drift', ta: 'Time attack', race: 'Race', drag: 'Drag run' };
+/** Which of them a track has. The first one is what it starts with. */
+export function modesFor(track) {
+  if (track === 'drag') return ['drag'];
+  if (track === 'offroad') return ['ta', 'drift', 'race'];
+  return ['drift', 'ta', ...(['skid', 'motorlandsp'].includes(track) ? [] : ['race']), ...(v39Ok(track) ? ['tandem'] : [])];
+}
+
+/** The track after this one that has the same race type, or undefined: there is one Drag Strip. */
+export function trackAfter(track, mode) {
+  const list = Object.keys(TRACKS).filter(t => modesFor(t).includes(mode));
+  return list.length > 1 ? list[(list.indexOf(track) + 1) % list.length] : undefined;
+}
+
 /** search: location.search, save: the player's save (its car and weather are the default), saved: the player's own cars, { id: name }. */
 export function choose(search, save, saved = {}) {
   const q = new URLSearchParams(search), pick = (name, list, or) => (list.includes(q.get(name)) ? q.get(name) : or);
@@ -31,7 +47,7 @@ export function choose(search, save, saved = {}) {
   return {
     car: pick('car', cars, cars.includes(save?.car) ? save.car : 'mustang'),
     track,
-    mode: track === 'drag' ? 'drag' : pick('mode', ['drift', 'ta'], track === 'offroad' ? 'ta' : 'drift'),
+    mode: pick('mode', modesFor(track), modesFor(track)[0]),
     weather: { sky: pick('sky', Object.keys(V26_SKY), Object.hasOwn(V26_SKY, old.sky) ? old.sky : 'clear'), tod: pick('tod', Object.keys(V26_TOD), Object.hasOwn(V26_TOD, old.tod) ? old.tod : 'day') },
   };
 }

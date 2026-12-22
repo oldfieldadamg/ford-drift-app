@@ -1,6 +1,6 @@
 // The one panel over the game: loading, tap to start, paused, results and errors. The menu replaces most of it in slice 7.
 const BUTTONS = {
-  start: 'START', resume: 'RESUME', retry: 'RETRY', restart: 'RESTART', reset: 'RECOVER CAR', camera: 'CAMERA', centre: 'RECENTRE TILT', finish: 'FINISH & BANK',
+  start: 'START', resume: 'RESUME', retry: 'RETRY', next: 'NEXT TRACK', restart: 'RESTART', reset: 'RECOVER CAR', camera: 'CAMERA', centre: 'RECENTRE TILT', finish: 'FINISH & BANK',
 };
 
 /** root: #shade in index.html. onPress(name) gets the name of a button above. */

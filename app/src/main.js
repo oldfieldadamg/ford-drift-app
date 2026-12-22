@@ -1,8 +1,9 @@
 // Puts the game together: physics, picture, controls and save.
-import { CARS, choose } from './core/choose.js';
+import { CARS, choose, trackAfter } from './core/choose.js';
 import { firstDefaults, isIOS, isPhone, wantsTouch } from './core/device.js';
 import { blockZoom, goFull, wantsHomeScreenTip } from './core/fullscreen.js';
-import { loadCar, loadTrack } from './core/load.js';
+import { openGhosts } from './core/ghosts.js';
+import { loadCar, loadSettings, loadTrack } from './core/load.js';
 import { createLoop } from './core/loop.js';
 import { endRun } from './core/results.js';
 import { openSave } from './core/save.js';
@@ -24,6 +25,7 @@ import { blendPose, readPose } from './render/pose.js';
 import { createRain } from './render/rain.js';
 import { createRenderer } from './render/renderer.js';
 import { createSharpness, mostSharp } from './render/sharpness.js';
+import { createRivals } from './rivals.js';
 import { createHud } from './ui/hud.js';
 import { createPanel } from './ui/panel.js';
 import { createPhoneSettings, createPicker } from './ui/picker.js';
@@ -44,16 +46,17 @@ const nextFrame = () => new Promise(done => requestAnimationFrame(() => setTimeo
 
 async function start() {
   panel.show({ title: 'Loading' });
-  const file = openSave(browserStorage()), saved = await listSavedCars(Object.keys(CARS)), first = choose(location.search, file.data, saved);
+  const file = openSave(browserStorage()), ghosts = openGhosts(browserStorage()), saved = await listSavedCars(Object.keys(CARS)), first = choose(location.search, file.data, saved);
   const [signs, files] = await Promise.all([loadSigns(), loadTrack(first.track)]);
   const canvas = document.querySelector('canvas'), renderer = createRenderer(canvas), rain = createRain(canvas);
-  const surfaces = createSurfaces(), materials = trackMaterials(surfaces, signs), marks = createMarks(), smoke = createSmoke();
+  const surfaces = createSurfaces(), materials = trackMaterials(surfaces, signs), marks = createMarks(), smoke = createSmoke(), rivals = createRivals(renderer.scene);
   const kinds = carMaterials(null), own = { car: file.data?.car, wx: file.data?.wx, rally: file.data?.rally }; // the page address may change these for a run, never in the save
   const tilt = createTilt(window, isIOS(window)), touch = createTouch(touchRoot, tilt, does), showFps = new URLSearchParams(location.search).has('fps');
-  let car, garage, sim, run, track, hills, before, after, lamps = 0, unsaved = false, paused = true, camera, ended, noTilt = false, tiltCheck;
+  let car, garage, sim, run, track, hills, before, after, lamps = 0, unsaved = false, paused = true, camera, chosen, ended, noTilt = false, tiltCheck;
   const events = {
     toast: hud.toast, note: hud.note, mark: marks.add,
     save() { unsaved = true; },
+    ghost: d => ghosts.store(d.key, d.ghost),
     finish: d => { ended = d; }, // shown after this step, in frame()
     error: d => console.error(d.error),
   };
@@ -68,25 +71,30 @@ async function start() {
     await nextFrame(); // "Loading" shows before the busy part
     const save = { ...(sim ? sim.save : { ...file.data, opts: firstDefaults(file.data?.opts, isPhone(window)) }), wx: choice.weather, rally: { ...own.rally } };
     if (choice.track === 'offroad') save.rally[choice.car] = true; // road cars are not allowed there without the kit
-    const next = createSim({ save, colliders, tracks, cars: settings ? { [choice.car]: settings } : {}, onEvent: (type, d) => events[type]?.(d) });
-    const start = { car: choice.car, track: choice.track, mode: choice.mode };
+    save.gm = { ...save.gm, tandem: choice.mode === 'tandem' };
+    const { botCars, dOpp } = save.gm, more = await loadSettings(choice.mode === 'race' && botCars === 'mixed' ? Object.keys(CARS) : choice.mode === 'drag' && Object.hasOwn(CARS, dOpp) ? [dOpp] : []);
+    const next = createSim({ save, colliders, tracks, ghost: ghosts.load, cars: { ...more, ...(settings && { [choice.car]: settings }) }, onEvent: (type, d) => events[type]?.(d) });
+    const start = { car: choice.car, track: choice.track, mode: choice.mode === 'tandem' ? 'drift' : choice.mode }, now = same ? garage : { id: choice.car, settings, model, own: Object.hasOwn(saved, choice.car) };
     next.start(start);
+    await rivals.prepare(next, now);
     if (!same) {
       const made = createCar(model, kinds);
       if (car) { renderer.scene.remove(car.group); car.dispose(); }
       renderer.scene.add((car = made).group);
-      garage = { id: choice.car, settings, model };
+      garage = now;
     }
-    [sim, run] = [next, start];
+    [sim, run, chosen] = [next, start, choice];
     if (track) { renderer.scene.remove(track.group); track.dispose(); }
     const T = sim.track, sky = skyFor(THEMES[T.theme], choice.weather);
-    track = createTrack({ key: choice.track, track: T, pad: sim.pad, zones: choice.mode === 'drift' && sim.save.opts.zones !== false }, materials);
+    track = createTrack({ key: choice.track, track: T, pad: sim.pad, zones: start.mode === 'drift' && sim.save.opts.zones !== false }, materials);
     renderer.scene.add(track.group);
     hills = T.elev && { height: (x, y) => elevAt(T, x, y), wall: (x, h, y) => v30WallHit(T, x, h, y) };
-    kinds.setEnv(renderer.setSky(sky));
+    const env = renderer.setSky(sky);
+    kinds.setEnv(env);
+    rivals.setEnv(env);
     surfaces.light(sky, choice.weather.sky === 'rain' ? 1 : 0);
     lamps = lampPower(choice.weather);
-    camera = savedCamera(sim.save.opts, choice.mode);
+    camera = savedCamera(sim.save.opts, start.mode);
     begin();
   }
   function begin() {
@@ -94,6 +102,8 @@ async function start() {
     const { look, paint, ride, builtin } = sim.car;
     car.dress({ look, paint, ride, builtin, finish: WFINS[look.wFin]?.[1], clearGlass: !builtin && sim.save.opts.clearGlass !== false });
     marks.clear();
+    rivals.begin(sim, garage);
+    rivals.prepare(sim, garage).catch(e => console.error(e)); // after RETRY: other bots than last time
     before = readPose(sim.state);
     after = readPose(sim.state);
     tilt.centre();
@@ -104,7 +114,7 @@ async function start() {
   /** The phone controls and the readouts around them, after a start or a change of settings. */
   function controls() {
     touch.build({ show: wantsTouch(sim.save.opts, window), opts: opts(), mode: run.mode, clutch: !sim.state.v48off, manual: sim.manual });
-    hud.start({ red: sim.redline, opts: sim.save.opts, touch: touch.on });
+    hud.start({ red: sim.redline, opts: sim.save.opts, touch: touch.on, track: sim.track });
     at('phone').hidden = !touch.on;
   }
   function pause(on) {
@@ -116,8 +126,9 @@ async function start() {
   function results({ done }) {
     paused = true;
     touch.release();
-    const { title, rows } = endRun(sim.state, sim.track, sim.save, done);
-    panel.show({ title, facts: rows, names: ['retry'], options: true });
+    const { title, rows, ghost } = endRun(sim.state, sim.track, sim.save, done);
+    if (ghost) ghosts.store(ghost.key, ghost.ghost);
+    panel.show({ title, facts: rows, names: ['retry', ...(trackAfter(run.track, chosen.mode) ? ['next'] : [])], options: true });
     unsaved = true;
     flush();
   }
@@ -150,6 +161,7 @@ async function start() {
     start() { tapped().then(restart); }, // the run waits for the player's answer about the motion sensor
     resume() { tapped(); if (sim.mode === 'play') pause(false); else restart(); },
     retry() { tapped(); restart(); },
+    next() { tapped(); picker.pick('track', trackAfter(run.track, chosen.mode)); },
     restart() { if (panel.open && !panel.main) return; restart(); }, // not while loading
     reset() { sim.reset(); if (paused && panel.main === 'resume') pause(false); },
     finish() { sim.finish(); if (ended) { const d = ended; ended = undefined; results(d); } },
@@ -171,13 +183,17 @@ async function start() {
   const ANYTIME = ['pause', 'restart', 'ok', 'camera'];
   const fromKeys = name => { if (panel.open ? ANYTIME.includes(name) && panel.main : name !== 'ok') does(name); };
   const keys = createKeyboard(window, fromKeys), pad = createGamepad(navigator, fromKeys);
-  const loop = createLoop(dt => {
+  function advance(dt, input) {
     [before, after] = [after, before];
-    const thumbs = touch.read(), staging = sim.state.dg && sim.state.dg.left == null && touch.oneBar;
-    sim.step(dt, mergeInput(keys.read(), pad.read(), staging ? stagingInput(thumbs) : thumbs));
+    sim.step(dt, input);
     readPose(sim.state, after);
+    rivals.read();
+  }
+  const loop = createLoop(dt => {
+    const thumbs = touch.read(), staging = sim.state.dg && sim.state.dg.left == null && touch.oneBar;
+    advance(dt, mergeInput(keys.read(), pad.read(), staging ? stagingInput(thumbs) : thumbs));
   });
-  createPicker(at('pickers'), first, saved, async (choice, what) => {
+  const picker = createPicker(at('pickers'), first, saved, async (choice, what) => {
     try {
       await open(choice);
       if (what === 'car') { own.car = choice.car; unsaved = true; }
@@ -214,7 +230,8 @@ async function start() {
     car.update(pose, { lock: sim.lock, hand: state.hand, boosting: state.boosting, braking: state.braking || state.cd > 0, cgHeight: state._g34?.h || 5 });
     track.update(state);
     smoke.update(state.parts);
-    hud.update(state, { track: sim.track, save, maxSpeed: params.maxSpeed }, dt);
+    rivals.update(blend, pose);
+    hud.update(state, { track: sim.track, save, maxSpeed: params.maxSpeed, others: rivals, view: sim.cam.yaw }, dt);
     surfaces.lamps(lamps, pose, state.car.len);
     surfaces.see(sim.track.theme === 'touge', pose);
     rain.draw(save.wx.sky === 'rain', { speed: Math.min(1.2, state.sp / 500), steer: Math.max(-1, Math.min(1, state.steer || 0)) }, dt);
@@ -241,13 +258,31 @@ async function start() {
     window.game = {
       get sim() { return sim; }, get paused() { return paused; }, set camera(id) { camera = CAMERAS.find(c => c.id === id); }, renderer, sharp, touch, pause, open,
       /** Shows the phone controls of another mode or gearbox. */
-      layout(mode, manual = false) { touch.build({ show: true, opts: sim.save.opts, mode, manual }); hud.start({ red: 7000, opts: sim.save.opts, touch: true }); hud.update({ ...sim.state, gm: mode, noScore: mode !== 'drift', lap: sim.state.lap || { n: 0, t: 0 }, rt: 0, pad: false, t: 90 }, { track: sim.track, save: sim.save, maxSpeed: 800 }, 1); },
+layout(mode, manual = false) {
+        const { state, track } = sim, all = { ...state, gm: mode, noScore: mode !== 'drift', lap: state.lap || { n: 0, t: 0 }, rt: 0, pad: false, t: 90, bots: [], posN: 3, laps: 3, rp: { lap: 0 } };
+        if (mode === 'drag') Object.assign(all, { dg: { dn: '1/4 mile', clk: 2, stageT: 1, amb: 3, green: 4, ft: 1320, half: 26, left: null } });
+        if (mode === 'drift') Object.assign(all, { v39: { on: true, tan: 12, gap: 180, b: { state: 'go' } }, za: { z: { k: 1, clips: [1, 2] }, cl: [], td: 0 } });
+        if (mode === 'ta') all.track = 'offroad'; // with the slope readout
+        touch.build({ show: true, opts: sim.save.opts, mode, manual });
+        hud.start({ red: 7000, opts: sim.save.opts, touch: true, track: { ...track, pad: false, dragStrip: mode === 'drag' } });
+        hud.update(all, { track: { ...track, dragStrip: mode === 'drag' }, save: sim.save, maxSpeed: 800, others: { dots: [] } }, 1);
+      },
       drawOnce: () => draw(1, 0, 0),
-      /** Puts the car on the road at this share of the lap and draws one picture. */
+      /** Drives this many seconds without drawing, then draws one picture. driver(sim) gives the input. */
+      async advance(seconds, driver) {
+        for (let k = 0; k < seconds * 120 && sim.mode === 'play'; k++) advance(1 / 120, driver(sim));
+        await new Promise(done => setTimeout(done, 500)); // a ghost may still be loading
+        for (let k = 0; k < 60; k++) draw(1, 0.02, 0); // the camera settles
+        return renderer.info;
+      },
+      /** Puts the car on the road at this share of the lap, with the other cars just ahead, and draws one picture. */
       look(share) {
         const { state, track: T } = sim, i = Math.floor(share * (T.pts.length - 9)) + 4, [x, y] = T.pts[i], a = Math.atan2(T.tan[i][1], T.tan[i][0]);
         Object.assign(state, { x, y, a, z: null, vx: 0, vy: 0, gi: i });
         sim.step(1 / 240);
+        const all = state.dg?.opp ? [state.dg.opp] : state.bots;
+        all.forEach((b, k) => { const j = (i + 3 + 2 * k) % (T.pts.length - 1), p = T.pts[j], n = T.nrm[j], s = (k % 2 ? 1 : -1) * T.width * 0.2; Object.assign(b, { x: p[0] + n[0] * s, y: p[1] + n[1] * s, a: Math.atan2(T.tan[j][1], T.tan[j][0]), i: j }); });
+        rivals.begin(sim, garage);
         Object.assign(sim.cam, { yaw: a, pull: 1 });
         before = readPose(state);
         after = readPose(state);

@@ -8,4 +8,4 @@ export function engBurst(sim,freq,q,secs,gain){sim.env.emit('sound',{freq,q,secs
 export function persist(sim){sim.env.emit('save',{});}
 export function v26GhostStore(sim,key,ghost){sim.env.emit('ghost',{key,ghost});}
 export function v48KitBox(sim,car){sim.env.emit('refused',{car});}
-export function v26GhostLoad(){return null;}
+export function v26GhostLoad(sim,key){return sim.env.ghost(key);}

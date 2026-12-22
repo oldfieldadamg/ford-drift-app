@@ -1,5 +1,6 @@
 // Turns the packed car files in app/data/models/ into three.js geometry. The layout is described in core/model.js.
 import { BufferAttribute, BufferGeometry } from 'three';
+import { readPart } from '../core/model.js';
 import { LINEAR } from './materials.js';
 
 /** One part as indexed geometry with the packed number types kept: one group per material. Place it with place(). */
@@ -52,3 +53,34 @@ export function shadowGeometry({ geometry }, part, cube = 1) {
   coarse.setIndex(out);
   return coarse;
 }
+
+/** Geometry for others.js, in game units and with what each point is made of. parts: from readPart(), move: where each one goes. */
+function solid(parts, move = () => [0, 0, 0]) {
+  const total = parts.reduce((n, p) => n + p.mat.length, 0), position = new Float32Array(total * 3), normal = new Int8Array(total * 3), color = new Uint16Array(total * 3), kind = new Uint8Array(total), index = [];
+  let from = 0;
+  for (const p of parts) {
+    const by = move(p);
+    p.pos.forEach((v, i) => { position[from * 3 + i] = v * p.sc + p.c[i % 3] + by[i % 3]; });
+    p.col.forEach((v, i) => { color[from * 3 + i] = LINEAR[v]; });
+    normal.set(p.nor, from * 3);
+    kind.set(p.mat, from);
+    for (const i of p.idx) index.push(from + i);
+    from += p.mat.length;
+  }
+  const g = new BufferGeometry();
+  g.setAttribute('position', new BufferAttribute(position, 3));
+  g.setAttribute('normal', new BufferAttribute(normal, 3, true));
+  g.setAttribute('color', new BufferAttribute(color, 3, true));
+  g.setAttribute('kind', new BufferAttribute(kind, 1));
+  g.setIndex(index);
+  return g;
+}
+
+/** A small copy (core/simple-model.js) as geometry: { body, wheel0..., far }. */
+export const smallGeometry = ({ meta, buffer }) => Object.fromEntries(meta.parts.map(p => [p.name, solid([readPart(buffer, p)])]));
+
+/** Its body and wheels in one piece. */
+export const mergedGeometry = ({ meta, buffer }) => solid(meta.parts.filter(p => p.name !== 'far').map(p => readPart(buffer, p)), p => {
+  const w = p.name === 'body' ? undefined : meta.wheels[+p.name.slice(5)];
+  return w ? [w.x, w.y, w.z] : [0, 0, 0];
+});

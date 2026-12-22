@@ -19,9 +19,10 @@ const NO_INPUT = { steer: 0, throttle: 0, brake: 0, hand: false, boost: false, c
  * tracks     { real, touge }: real.json and one of the touge files in app/data/tracks/. Without them only the built-in tracks exist
  * cars       { carId: contents of app/data/cars/<carId>.json }. The Mustang is always there
  * random     random numbers, 0 to 1. Pass a seeded function for repeatable runs
- * onEvent    (type, data): toast, note, mark, hit, sound, finish, save, refused, error
+ * ghost      (key) => the best run stored under 'car|track': { t, d: [x, y, heading x 1000, height x 10, ... ten times a second] }, or null
+ * onEvent    (type, data): toast, note, mark, hit, sound, ghost, finish, save, refused, error
  */
-export function createSim({ save, colliders = {}, tracks = {}, cars = {}, random = Math.random, onEvent = () => {} } = {}) {
+export function createSim({ save, colliders = {}, tracks = {}, cars = {}, random = Math.random, ghost = () => null, onEvent = () => {} } = {}) {
   let input = NO_INPUT, ready = false, time = 0;
   // The game writes its working data into the track entries, so each sim gets its own.
   const own = list => Object.fromEntries(Object.entries(list || {}).map(([k, t]) => [k, { ...t }]));
@@ -30,7 +31,7 @@ export function createSim({ save, colliders = {}, tracks = {}, cars = {}, random
     real: own(tracks.real),
     touge: { areas: tracks.touge?.areas || {}, tracks: own(tracks.touge?.tracks) },
     input: () => ({ ...NO_INPUT, ...input }),
-    now: () => time * 1000,
+    now: () => time * 1000, ghost,
     emit: (type, data) => { if (ready || type === 'error') onEvent(type, data); },
   });
   for (const p of Object.values(cars)) v47Base(sim.CARS[p.uid] = carFromPkg(clone(p)));
@@ -58,9 +59,11 @@ export function createSim({ save, colliders = {}, tracks = {}, cars = {}, random
     reset: () => v35Reset(sim), // back onto the track
     finish() { if (sim.mode === 'play') finishSession(sim); }, // ends the run early and banks the chain
     get state() { return sim.G; },
-    get car() { // how the car in use looks: colour, look from the garage, ride height in millimetres
-      const c = curCar(sim), own = tuneOf(sim, c.id)?.ride, ride = Number.isFinite(+own) ? +own : +(c.base?.ride ?? CAR.base.ride);
-      return { id: c.id, builtin: !!c.builtin, look: lookOf(sim), paint: colorOf(sim), ride: clamp(ride || 0, -40, 100) };
+    get car() { return this.dressOf(curCar(sim)); },
+    /** How a car looks: colour, look from the garage, ride height in millimetres. c: a car of a bot, for example. */
+    dressOf(c) {
+      const own = tuneOf(sim, c.id)?.ride, ride = Number.isFinite(+own) ? +own : +(c.base?.ride ?? CAR.base.ride);
+      return { id: c.id, builtin: !!c.builtin, look: lookOf(sim, c), paint: colorOf(sim, c), ride: clamp(ride || 0, -40, 100) };
     },
     get params() { return sim.P; },
     get lock() { return v45Lock(sim); }, // front wheel angle at full steering

@@ -9,18 +9,18 @@ const PRIZE = [1500, 1000, 700, 450, 300, 250, 200, 150], HARDER = { easy: 0.7, 
 const count = v => Math.floor(v).toLocaleString('en-US');
 const hundredths = t => Math.round(t * 100) / 100;
 
-/** state: sim.state after a "finish" event, done: from that event, save: sim.save, which gets the new records. Returns { title, rows: [[name, value]] }. */
+/** state: sim.state after a "finish" event, done: from that event, save: sim.save, which gets the new records. Returns { title, rows: [[name, value]] }, and a finished stage's run as { key, ghost }. */
 export function endRun(state, track, save, done) {
   const c = state, key = `${c.car?.id || 'mustang'}|${c.track}`;
   for (const k of ['best', 'bestT', 'ta']) if (!save[k] || typeof save[k] !== 'object') save[k] = {};
   const rows = [], kind = c.gm === 'race' ? race : c.gm === 'drag' ? drag : c.gm === 'ta' ? (track.open ? stage : laps) : c.noScore ? other : c.stage ? driftStage : drift;
-  const { title, earned } = kind();
+  const { title, earned, ghost } = kind();
   save.credits = (+save.credits || 0) + earned;
   if (kind === drift || kind === driftStage) extras();
   rows.push(['Credits earned', `+${count(earned)}`]);
   const { sky, tod } = save.wx || {};
   if (kind !== drag && V26_SKY[sky] && V26_TOD[tod] && (sky !== 'clear' || tod !== 'day')) rows.push(['Conditions', `${V26_SKY[sky]} · ${V26_TOD[tod]}`]);
-  return { title, rows };
+  return { title, rows, ...(ghost && { ghost: { key, ghost } }) };
 
   function stageRecord() {
     const before = save.bestT[key], record = done && (!before || c.t < before);
@@ -28,7 +28,7 @@ export function endRun(state, track, save, done) {
     rows.push(['Stage time', done ? stageTime(c.t) : 'DNF'], ['Best stage time', save.bestT[key] ? stageTime(save.bestT[key]) : '-']);
     return !done ? 'STAGE ABANDONED' : record && before ? 'NEW STAGE RECORD!' : 'STAGE COMPLETE';
   }
-  function stage() { return { title: stageRecord(), earned: done ? Math.round(track.len / 40) : 0 }; }
+  function stage() { return { title: stageRecord(), earned: done ? Math.round(track.len / 40) : 0, ghost: done && c.rec?.length ? { t: c.t, d: c.rec.slice(), v: 1, stage: true } : undefined }; }
   function laps() {
     const L = c.lap || { laps: [], n: 0 }, total = L.laps.reduce((a, b) => a + b, 0), id = `${key}|${c.laps}`;
     const full = done && c.laps && L.n >= c.laps, before = save.ta[id], record = full && (!before || total < before);

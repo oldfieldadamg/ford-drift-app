@@ -24,12 +24,16 @@ a{color:#8fbcff}
 <div id="hud">
   <div class="hp" id="hTL"><div class="lbl" data-hud="label"></div><div class="big" data-hud="big"></div><div class="small" data-hud="small"></div>
     <div class="row" data-hud="chainrow"><span data-hud="chain"></span> <span data-hud="mult"></span></div><div class="meter" data-hud="gracebar"><b data-hud="grace"></b></div></div>
-  <div class="hp" id="hTR"><div class="lbl" data-hud="clocklabel"></div><div class="big" data-hud="clock"></div><div class="laps" data-hud="laps"></div></div>
+  <div class="hp" id="hTR" data-hud="time"><div class="lbl" data-hud="clocklabel"></div><div class="big" data-hud="clock"></div><div class="laps" data-hud="laps"></div></div>
   <div class="hp" id="hBL"><span class="gear" data-hud="gear">N</span>
     <div class="tach"><div class="bar"><i data-hud="redzone"></i><b data-hud="revs"></b></div><div class="marks" data-hud="marks"></div></div>
     <div class="lbl">SPEED</div><div class="speed"><span data-hud="speed">0</span><small>MPH</small></div>
     <div class="boost" data-hud="boostrow" hidden><div class="lbl">BOOST (Shift)</div><div class="meter"><b data-hud="boost"></b></div></div><div class="tyres" data-hud="tyres" hidden></div></div>
   <div class="hp" id="hBR" data-hud="slip"><div class="lbl">SLIP ANGLE</div><div class="big" data-hud="angle">0°</div></div>
+  <canvas id="hMap" data-hud="map" hidden></canvas>
+  <div id="hTree" data-hud="tree" hidden><div class="lights"><p data-light="pre"><i></i><i></i></p><p data-light="staged"><i></i><i></i></p><p data-light="amber1"><i></i><i></i></p><p data-light="amber2"><i></i><i></i></p><p data-light="amber3"><i></i><i></i></p><p data-light="green"><i></i><i></i></p><p data-light="red"><i></i><i></i></p></div><span data-hud="hint"></span></div>
+  <div class="hp" id="hTan" data-hud="tandem" hidden><b data-hud="tandemtitle"></b><span data-hud="tandemdetail"></span></div>
+  <div class="hp" id="hInc" data-hud="incline" hidden><div class="lbl" data-hud="gradelabel"></div><div class="big"><span data-hud="grade"></span> <small data-hud="percent"></small></div><span data-hud="roll"></span></div>
   <div class="hp" id="hZone" data-hud="zone" hidden></div>
   <div class="hp" id="hHelp">Arrows or WASD drive &middot; Space handbrake &middot; Q clutch<br>C camera &middot; F recover &middot; R restart<br>Esc pause, change car and track</div>
   <div aria-live="polite"><div id="toast" data-hud="toast"></div><div id="note" data-hud="note"></div></div>

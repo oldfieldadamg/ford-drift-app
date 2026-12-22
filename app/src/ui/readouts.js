@@ -1,5 +1,8 @@
 // What the HUD says, as plain text and numbers, so it can be tested without a screen.
 import { clock, lapTime, stageTime } from '../core/format.js';
+import { v4pFt } from '../modes/drag.js';
+import { V39 } from '../modes/tandem.js';
+import { terrainAt } from '../physics/terrain.js';
 import { clamp } from '../physics/util.js';
 
 const MPH = 0.22;
@@ -13,15 +16,15 @@ export function readouts(state, track) {
     laps: L ? `LAP ${L.n + 1}  ${lapTime(L.t)}\n${L.last != null ? `LAST ${lapTime(L.last)}  ` : ''}BEST ${best}` : '',
     speed: String(Math.round(c.sp * MPH)),
     gear: c.gear === 0 ? 'R' : c.sp < 5 ? 'N' : String(c.v4p && c.v4pS ? c.v4pS.g + 1 : c.gear),
-    angle: null, zone: '', tyres: null,
+    angle: null, zone: '', tyres: null, tree: null, tandem: null,
   };
   if (c.pad) Object.assign(out, { clockLabel: 'CONES HIT', clock: String(c.conesHit) });
   else if (stage) Object.assign(out, { clockLabel: `STAGE ${Math.round(clamp((c.prog - 4) / Math.max(1, track.pts.length - 10), 0, 1) * 100)}%`, clock: stageTime(c.t) });
   if (c.noScore) {
     out.clock = stageTime(c.rt);
-    if (c.gm === 'drag') out.mode = { label: 'DRAG STRIP', big: c.dg?.et ? c.dg.et.toFixed(3) : c.dg?.dn || '', small: '' };
-    else if (c.gm === 'race') out.mode = { label: 'RACE', big: `P${c.posN || c.bots.length + 1}/${c.bots.length + 1}`, small: stage ? '' : `LAP ${clamp(c.rp.lap + 1, 1, c.laps)}/${c.laps}` };
-    else out.mode = { label: 'TIME ATTACK', big: L ? `LAP ${c.laps ? `${Math.min(L.n + 1, c.laps)}/${c.laps}` : L.n + 1}` : stageTime(c.t), small: L ? `Best ${best}` : '' };
+    if (c.gm === 'drag') Object.assign(out, { mode: strip(c), tree: tree(c), clock: null });
+    else if (c.gm === 'race') out.mode = { label: 'RACE', big: `P${c.posN || c.bots.length + 1}/${c.bots.length + 1}`, small: stage ? `${Math.round(clamp((c.prog - 4) / Math.max(1, track.pts.length - 10), 0, 1) * 100)}% of stage` : `LAP ${clamp(c.rp.lap + 1, 1, c.laps)}/${c.laps}` };
+    else out.mode = { label: 'TIME ATTACK', big: L ? `LAP ${c.laps ? `${Math.min(L.n + 1, c.laps)}/${c.laps}` : L.n + 1}` : stageTime(c.t), small: L ? `Best ${best}` : c.ghost ? `Record ${stageTime(c.ghost.t)}` : 'No record yet' };
   } else {
     out.score = { total: Math.floor(c.score).toLocaleString('en-US'), chain: c.chain > 0 ? `+${Math.floor(c.chain).toLocaleString('en-US')}` : '', mult: c.chain > 0 ? `x${c.mult}` : '', grace: c.drifting ? 1 : clamp(c.grace, 0, 1) };
     out.angle = { text: `${Math.round(Math.min(c.slip, 180))}°`, drifting: !!c.drifting };
@@ -30,8 +33,43 @@ export function readouts(state, track) {
     const { z, cl, td, ang } = c.za;
     out.zone = `DRIFT ZONE ${z.k}  ·  ${td > 0 ? Math.round(ang / td) : 0}° avg  ·  clips ${cl.filter(s => s.hit).length}/${z.clips.length}`;
   }
+  if (c.v39) {
+    const { on, gap = 0, tan, b } = c.v39, metres = Math.round(gap / 10), waits = b.state === 'wait';
+    out.tandem = { on: !!on, title: on ? `TANDEM x${V39.bonus}` : waits ? 'LEAD CAR WAITING' : 'TANDEM', detail: `${waits ? 'at the start line' : metres >= 0 ? `${metres} m behind` : `you lead by ${-metres} m`} · ${tan.toFixed(1)} s` };
+  }
   if (c.ty) out.tyres = { text: `TYRES ${Math.round(c.ty.T)}°C  ·  ${Math.round((1 - c.ty.W) * 100)}%`, heat: c.ty.T < c.ty.lo ? 'cold' : c.ty.T > c.ty.hi ? 'hot' : 'good' };
   return out;
+}
+
+function strip(c) {
+  const d = c.dg, home = d.fin != null, time = d.roll == null ? 0 : home ? d.et : d.clk - d.roll;
+  return { label: `DRAG ${d.dn.toUpperCase()}`, big: `${time.toFixed(2)} s`, small: home ? `@ ${d.trap.toFixed(1)} mph` : `${Math.max(0, Math.round(d.ft - Math.max(0, v4pFt(c.x, d.half))))} ft to go` };
+}
+
+/** The start lights of the Drag Strip: rows of [your lane, their lane], and what to do. */
+function tree(c) {
+  const d = c.dg, t = d.clk, both = on => [on, on], amber = k => both(d.pro ? t >= d.amb && t < d.green : t >= d.amb + k * 0.5 && t < Math.min(d.amb + k * 0.5 + 0.5, d.green));
+  return {
+    lights: { pre: both(t > 0.3), staged: both(t > d.stageT - 0.4), amber1: amber(0), amber2: amber(1), amber3: amber(2), green: [t >= d.green && !d.red, t >= d.green && !!d.opp], red: [!!d.red, false] },
+    hint: d.left != null ? '' : t < d.stageT ? 'STAGING' : 'Hold brake and gas, let go of the brake on green',
+  };
+}
+
+const slope = { along: 0, across: 0 };
+/** Off-road: how steep the ground under the car is. dt: seconds since the last call, or undefined for a new run. Null on the road. */
+export function incline(state, track, dt) {
+  if (dt == null) slope.along = slope.across = 0;
+  if (!(track.surf === 'dirt' || state.track === 'offroad')) return null;
+  if (!state.air) {
+    const ca = Math.cos(state.a), sa = Math.sin(state.a), h = (f, s) => terrainAt(track, state.x + ca * f - sa * s, state.y + sa * f + ca * s, state.gi).h, k = 1 - Math.exp(-(dt ?? 1) * 30);
+    slope.along += (Math.atan2(h(20, 0) - h(-20, 0), 40) - slope.along) * k;
+    slope.across += (Math.atan2(h(0, 12) - h(0, -12), 24) - slope.across) * k;
+  }
+  const pitch = slope.along * 57.2958, roll = slope.across * 57.2958, up = Math.round(Math.abs(pitch)), side = Math.round(Math.abs(roll));
+  return {
+    label: state.air ? 'AIRBORNE' : 'GRADE', big: up ? `${pitch > 0 ? '▲' : '▼'} ${up}°` : '0°', percent: `${Math.round(Math.abs(Math.tan(slope.along)) * 100)}%`,
+    detail: `ROLL ${side}°${side ? (roll > 0 ? ' R' : ' L') : ''}`, warn: Math.abs(pitch) > 25 || Math.abs(roll) > 20,
+  };
 }
 
 /** Boost is nitrous from the garage, and never in Drift. */
