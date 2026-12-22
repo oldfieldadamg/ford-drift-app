@@ -55,3 +55,9 @@ export async function loadTrack(track, own) {
   ]);
   return { colliders: { [track]: solid }, tracks: { ...(real && { real }), ...(touge && { touge }) } };
 }
+
+/** The same for a run. want: { track, mode, draft }; draft: the sketch of a test drive. save: with the player's tracks. */
+export function loadFor({ track, mode, draft }, save) {
+  const spec = draft || (Object.hasOwn(save?.custom || {}, track) && save.custom[track]);
+  return loadTrack(track, spec && { spec, zones: ['drift', 'tandem'].includes(mode) && save.opts?.zones !== false });
+}

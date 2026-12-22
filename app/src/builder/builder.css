@@ -1,0 +1,77 @@
+/* The Track Builder, over the menu: the drawing with its tools, and the controls beside or below it. Shapes of buttons and fields come from ui/menu.css. */
+#builder { position: fixed; inset: 0; z-index: 11; box-sizing: border-box; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1.35fr) minmax(320px, 1fr); gap: 14px; padding: 12px 16px; padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right)); padding-bottom: max(12px, env(safe-area-inset-bottom)); background: #060c1c; color-scheme: dark; --line: rgba(110,150,225,.32); touch-action: manipulation; }
+#builder[hidden], #builder [hidden] { display: none !important; }
+body:has(#builder:not([hidden])) #menu { visibility: hidden; } /* also takes it out of the Tab order */
+body:has(#builder:not([hidden])) .songcard { display: none; } /* it would cover SAVE on a phone */
+#builder :is(button, select, input, textarea) { box-sizing: border-box; font: inherit; color: #fff; }
+#builder .work, #builder .beside { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+#builder :is(.bar, .brush) { display: flex; flex-wrap: wrap; gap: 6px; }
+#builder :is(.bar, .brush, header) button { min-height: 44px; padding: 4px 12px; border: 1px solid #41598c; border-radius: 10px; background: #14213f; font-size: 13px; font-weight: 800; letter-spacing: .04em; white-space: nowrap; cursor: pointer; touch-action: manipulation; }
+#builder header button.main { background: #1c62c9; border-color: #8fbcff; }
+#builder button:disabled { opacity: .45; cursor: default; }
+#builder .brush button[aria-pressed=true] { background: #1c62c9; border-color: #8fbcff; }
+#builder .bar select { flex: 1 1 130px; min-width: 0; min-height: 44px; padding: 4px 8px; border: 1px solid #41598c; border-radius: 10px; background: #14213f; font-size: 16px; }
+#builder .brush { align-items: center; }
+#builder .brush label { flex: 1 1 130px; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: #a9bad8; }
+#builder .brush input { flex: 1; width: 60px; min-width: 0; height: 44px; margin: 0; accent-color: #4aa3ff; touch-action: pan-y; }
+#builder .brush output { min-width: 90px; font-size: 13px; font-weight: 700; color: #ffc83d; font-variant-numeric: tabular-nums; }
+#builder .paper { flex: 1; min-height: 0; position: relative; }
+#builder canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; touch-action: none; cursor: crosshair; }
+#builder .hint { margin: 0; min-height: 2.7em; font-size: 14px; line-height: 1.35; color: #dbe7ff; }
+#builder header { display: flex; align-items: center; gap: 8px; }
+#builder h1 { flex: 1; min-width: 0; margin: 0; overflow: hidden; font-size: 20px; font-style: italic; font-weight: 900; text-overflow: ellipsis; white-space: nowrap; }
+#builder .page input[type=text] { width: 100%; min-height: 44px; padding: 4px 10px; border: 1px solid #41598c; border-radius: 8px; background: #14213f; font-size: 16px; }
+#builder .result { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 12px; align-items: center; margin: 8px 0; }
+#builder .result > :only-child { grid-column: 1 / -1; }
+#builder .result svg { display: block; width: 100%; }
+#builder .tight { grid-template-columns: repeat(auto-fill, minmax(min(100%, 130px), 1fr)); gap: 4px 12px; }
+#builder .page textarea { margin-bottom: 8px; resize: vertical; }
+.owntrack { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 8px 0; border-bottom: 1px solid #24365c; }
+.owntrack > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.owntrack + .buttons { margin-top: 12px; }
+.page .owntrack button { padding: 6px 10px; }
+#builder :focus-visible, .padded #builder :focus { outline: 3px solid #ffc83d; outline-offset: 1px; }
+
+.ask.map { width: min(1000px, calc(100% - 24px)); height: calc(100% - 24px); padding: 12px; overflow: hidden; }
+.ask.map[open] { display: flex; flex-direction: column; gap: 8px; }
+.ask.map .tools { margin: 0; }
+.ask.map .tools input { flex: 3 1 160px; }
+.ask.map select { flex: 1 1 110px; width: auto; min-height: 44px; padding: 4px 8px; border: 1px solid #41598c; border-radius: 8px; background: #14213f; color: #fff; font-size: 16px; }
+.ask.map .sheet { flex: 1; min-height: 0; position: relative; overflow: hidden; border-radius: 8px; }
+.ask.map .sheet canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.ask.map .credit { position: absolute; right: 0; bottom: 0; padding: 1px 6px; background: rgba(255,255,255,.8); color: #222; font-size: 10px; pointer-events: none; }
+.ask.map .under { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.ask.map .under p { flex: 1 1 180px; margin: 0; font-size: 13px; }
+.ask.map .under .buttons { margin: 0; }
+
+@media (max-height: 520px) and (orientation: landscape) {
+  #builder { grid-template-columns: minmax(0, 1.25fr) minmax(290px, 1fr); gap: 10px; padding-top: 6px; padding-bottom: 6px; }
+  #builder .work { gap: 4px; }
+  #builder .hint { min-height: 2.5em; font-size: 12px; line-height: 1.25; }
+  #builder h1 { display: none; }
+  #builder header button { flex: 1; }
+  #builder :is(.bar, .brush) { gap: 4px; }
+  #builder .bar { flex-wrap: nowrap; }
+  #builder .bar select { flex: 1 1 60px; font-size: 13px; padding: 4px; }
+  #builder :is(.bar, .brush, header) button { padding: 2px 7px; font-size: 11px; letter-spacing: 0; white-space: normal; }
+  #builder .brush label { flex-basis: 90px; font-size: 11px; gap: 4px; }
+  #builder .brush output { min-width: 0; font-size: 11px; }
+  .ask.map { padding: 8px; }
+}
+@media (orientation: portrait) {
+  #builder { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); padding: 8px 12px; padding-top: max(8px, env(safe-area-inset-top)); padding-bottom: max(8px, env(safe-area-inset-bottom)); gap: 6px; }
+  #builder .work, #builder .beside { display: contents; }
+  #builder { display: flex; flex-direction: column; }
+  #builder header { order: -1; }
+  #builder .paper { flex: none; width: 100%; max-height: 46vh; aspect-ratio: 3 / 2; }
+  #builder .page { flex: 1; min-height: 0; }
+}
+@media (max-width: 460px) {
+  #builder h1 { display: none; }
+  #builder header button { flex: 1; }
+  #builder :is(.bar, .brush, header) button { padding: 2px 8px; font-size: 12px; letter-spacing: 0; }
+  #builder :is(.bar, .brush) button { flex: 1 0 auto; }
+  #builder .brush button { padding: 2px 5px; font-size: 11px; }
+  #builder .brush label { flex-basis: 34%; }
+  #builder .brush output { min-width: 0; }
+}

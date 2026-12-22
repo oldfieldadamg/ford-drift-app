@@ -10,7 +10,7 @@ import { tuningPage } from './tuning.js';
 const PAGES = { drive: 'DRIVE', garage: 'GARAGE', tuning: 'TUNING', settings: 'SETTINGS', help: 'HELP' };
 
 /**
- * root: #menu in index.html. game: { sim, choice, own, broken, canResume, pick(change), pickCar(id), changed(), dressed(), set(key, value, now), show(page), start(), resume(), clearGhosts(), resetAll() }.
+ * root: #menu in index.html. game: { sim, choice, own, broken, canResume, pick(change), pickCar(id), changed(), dressed(), set(key, value, now), show(page), start(), resume(), build(), edit(id), clearGhosts(), resetAll() }.
  * area is the free part of the screen, where the car is seen.
  */
 export function createMenu(root, game) {
@@ -30,7 +30,7 @@ export function createMenu(root, game) {
     credits.textContent = `\u2605 ${garage.credits.toLocaleString('en-US')}`;
     credits.setAttribute('aria-label', `${garage.credits} credits`);
     name.textContent = busy ? 'Loading' : garage.car.name;
-    what.replaceChildren(el('b', {}, garage.car.name), el('span', {}, allowed === 'yes' ? `${trackName(choice.track)} · ${MODES[choice.mode]}` : allowed === 'kit' ? 'Needs a Rally kit (Garage) for this track' : 'This car can\u2019t go off-road'));
+    what.replaceChildren(el('b', {}, garage.car.name), el('span', {}, allowed === 'yes' ? `${trackName(choice.track, game.sim)} · ${MODES[choice.mode]}` : allowed === 'kit' ? 'Needs a Rally kit (Garage) for this track' : 'This car can\u2019t go off-road'));
     what.classList.toggle('warn', allowed !== 'yes');
     start.textContent = allowed === 'kit' ? 'GET RALLY KIT' : allowed === 'never' ? 'PICK A CAR' : game.canResume ? 'NEW RUN' : 'START';
     start.disabled = busy;

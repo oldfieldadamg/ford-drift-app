@@ -2,16 +2,16 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const SIZES = { desktop: [1280, 720], 'phone sideways': [844, 390], 'phone upright': [390, 844], 'small phone sideways': [667, 375], 'small phone upright': [360, 640] };
+export const SIZES = { desktop: [1280, 720], 'phone sideways': [844, 390], 'phone upright': [390, 844], 'small phone sideways': [667, 375], 'small phone upright': [360, 640] };
 const WAIT = { timeout: 60000 };
-const press = key => `[data-key="${key}"]`;
+export const press = key => `[data-key="${key}"]`;
 export const inMenu = page => page.waitForFunction(() => window.game?.menu?.open, null, WAIT);
-const driving = page => page.waitForFunction(() => !game.menu.open && !game.paused && game.sim.mode === 'play', null, WAIT);
+export const driving = page => page.waitForFunction(() => !game.menu.open && !game.paused && game.sim.mode === 'play', null, WAIT);
 
 /** In the page: what is cut off, too low for a finger or on top of something else. */
-function faults() {
-  const out = [], page = document.querySelector('#menu .page'), nav = document.querySelector('#menu nav');
-  const all = [...document.querySelectorAll('#menu :is(button, select, input, textarea)')].map(e => ({ e, name: e.dataset.key, r: e.getBoundingClientRect() })).filter(c => c.r.width);
+export function faults(root = '#menu') {
+  const box = document.querySelector(root), out = [], page = box.querySelector('.page'), nav = box.querySelector('nav');
+  const all = [...box.querySelectorAll('button, select, input, textarea')].map(e => ({ e, name: e.dataset.key, r: e.getBoundingClientRect() })).filter(c => c.r.width);
   for (const { e, name, r } of all) {
     if (e.type !== 'checkbox' && r.height < 43.5) out.push(`${name} is ${Math.round(r.height)} px high`);
     if (!e.closest('.tracks') && (r.left < -0.5 || r.right > innerWidth + 0.5)) out.push(`${name} is cut off`);
@@ -19,8 +19,8 @@ function faults() {
   }
   all.forEach((a, i) => { for (const b of all.slice(i + 1)) if (a.e.closest('.page') && b.e.closest('.page') && !b.e.matches('.star') && Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left) > 1 && Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top) > 9) out.push(`${a.name} on ${b.name}`); });
   if (page.scrollWidth > page.clientWidth + 1) out.push('the page scrolls sideways');
-  if (nav.scrollWidth > nav.clientWidth + 1) out.push('the page names do not fit');
-  if (page.clientHeight < 180) out.push(`only ${page.clientHeight} px for the page`);
+  if (nav && nav.scrollWidth > nav.clientWidth + 1) out.push('the page names do not fit');
+  if (page.clientHeight < (root === '#menu' ? 180 : 110)) out.push(`only ${page.clientHeight} px for the page`);
   return out;
 }
 
@@ -34,7 +34,7 @@ async function sizes({ newPage, origin, check, shots }) {
     await page.waitForFunction(() => !document.querySelector('dialog[open]'));
     const bad = [];
     let count = 0;
-    const look = async what => { count++; bad.push(...(await page.evaluate(faults)).map(t => `${what}: ${t}`)); if (shots) await page.screenshot({ path: path.join(shots, `menu-${name}-${what}.png`.replaceAll(' ', '-')) }); };
+    const look = async what => { count++; bad.push(...(await page.evaluate(faults, '#menu')).map(t => `${what}: ${t}`)); if (shots) await page.screenshot({ path: path.join(shots, `menu-${name}-${what}.png`.replaceAll(' ', '-')) }); };
     const go = (key, js = 'click()') => page.evaluate(([s, j]) => { const e = document.querySelector(s); if (j === 'click()') e.click(); }, [press(key), js]);
     for (const m of ['drift', 'tandem', 'ta', 'race', 'drag']) { await go(`mode-${m}`); await look(m); }
     await go('mode-drift');

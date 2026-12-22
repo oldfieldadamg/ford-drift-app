@@ -48,7 +48,7 @@ export function createSketch(say = () => {}) {
   function help() {
     if (s.mode === 'free') return `Press and drag to draw ${stage() ? 'the stage from start to finish' : 'one loop'}. When you let go, it turns into points that you can move.`;
     if (s.mode === 'jump') return 'Tap the red line to place a jump. Tap a jump to change its kind; after the last kind it is removed.';
-    if (s.mode === 'hills') return 'Drag to raise or lower the ground. Blue is low, yellow and red are high. The road stays level from side to side and follows the hills.';
+    if (s.mode === 'hills') return 'Drag to raise or lower the ground: blue is low, red is high. The road follows the hills.';
     if (s.mode === 'branch') return s.route ? 'Tap to shape the route, then tap the main road again to join it.' : 'Tap the main road where the shortcut or other route should leave it.';
     if (!ready()) return stage() ? 'Tap to place points from start to finish, then press FINISH STAGE.' : 'Tap to place points around the track. Tap the green start point to close the loop.';
     return 'Drag a point to move it. Tap the line to add one. Tap a point twice to remove it.';

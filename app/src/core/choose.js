@@ -36,10 +36,10 @@ export function modesFor(track, own = {}) {
   return ['drift', 'ta', ...(['skid', 'motorlandsp'].includes(track) ? [] : ['race']), ...(v39Ok(track) ? ['tandem'] : [])];
 }
 
-/** The track after this one that has the same race type, or undefined: there is one Drag Strip. */
-export function trackAfter(track, mode, own = {}) {
-  const list = Object.keys({ ...TRACKS, ...own }).filter(t => modesFor(t, own).includes(mode));
-  return list.length > 1 ? list[(list.indexOf(track) + 1) % list.length] : undefined;
+/** The track after this one that has the same race type, or undefined: there is one Drag Strip. allowed(track): may the car go there? */
+export function trackAfter(track, mode, own = {}, allowed = () => true) {
+  const list = Object.keys({ ...TRACKS, ...own }).filter(t => modesFor(t, own).includes(mode)), at = list.indexOf(track);
+  return [...list.slice(at + 1), ...list.slice(0, Math.max(0, at))].find(allowed);
 }
 
 /** The same choice with another race type. If its track does not have that type: the last one driven that does, or the first. recent: track ids, newest first. */
@@ -50,6 +50,8 @@ export function withMode(choice, mode, recent = [], own = {}) {
 
 /** Does the page address name a run? Then it starts without the menu. */
 export const namesRun = search => { const q = new URLSearchParams(search); return ['car', 'track', 'mode'].some(k => q.has(k)); };
+/** The address without the run, with everything else that was in it. */
+export function withoutRun(search) { const q = new URLSearchParams(search); for (const k of ['car', 'track', 'mode', 'sky', 'tod']) q.delete(k); return q.size ? `?${q}` : ''; }
 
 const drivable = spec => { try { return genTrack(spec.raw, spec.opts).ok; } catch { return false; } };
 

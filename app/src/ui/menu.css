@@ -85,6 +85,8 @@
 .tags .off { background: #7a4a1c; }
 .tags .drag { background: #8a2424; }
 .tags .real { background: #1d6040; }
+.tags .mine { background: #1c62c9; }
+.track.broken .box { margin: 0; display: grid; align-content: space-between; white-space: normal; }
 .map path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .map .road { stroke: #dbe7ff; }
 .map .pad { fill: rgba(200,215,245,.16); stroke: #dbe7ff; stroke-width: 1.5; }

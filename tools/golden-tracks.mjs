@@ -3,7 +3,6 @@
    tbSnap, tbPaint, tbHillUI, tbAutoTrace, v26TrackCode, registerCustom */
 export function installTrackRecorder() {
   const copy = v => JSON.parse(JSON.stringify(v)), hint = () => tbEl('tbHint').textContent;
-  save.opts.fctShare = false; // saving must not share
 
   // What the player does, one step at a time. The same list runs on the new builder (builder.test.js).
   let now = 0;
@@ -18,6 +17,7 @@ export function installTrackRecorder() {
 
   /** { tracks: { id: { name, theme, stars, steps } }, edits: { name: steps }, texts: { name: text }, image: [width, height, rgba of 450 x 300 as numbers from picture()] } */
   window.__tracks = async ({ tracks, edits, texts, taps, pixels }) => {
+    save.opts.fctShare = false; // saving must not share
     const out = { tracks: {}, edits: {}, texts: {}, traces: [] };
     const state = () => copy({ pts: TB.pts, branches: TB.branches, closed: TB.closed, o: TB.o, jmp: TB.jmp || [], hills: !!TB.hm, mpp: TB.mpp, name: tbEl('tbName').value, theme: tbEl('tbTheme').value, stars: +tbEl('tbStars').value });
     for (const [id, t] of Object.entries(tracks)) {
