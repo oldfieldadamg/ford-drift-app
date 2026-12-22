@@ -11,11 +11,25 @@ const smallFiles = import.meta.glob('../../data/models-small/*.json', { import: 
 const smallBins = import.meta.glob('../../data/models-small/*.bin', { import: 'default', query: '?url' });
 const trackFiles = import.meta.glob('../../data/tracks/*.json', { import: 'default' });
 
-/** A file as an ArrayBuffer. */
-export async function bytes(url) {
+let heard;
+/** f(share): how much of the big file that is being fetched has arrived, 0 to 1. For the loading screen. */
+export function onBytes(f) { heard = f; }
+
+/** The whole answer, telling how much has come on the way. A packed answer has no honest length, so then it says nothing. */
+async function body(r, tell) {
+  const size = +r.headers.get('content-length');
+  if (!tell || !size || !r.body || r.headers.get('content-encoding')) return r.arrayBuffer();
+  const all = new Uint8Array(size), from = r.body.getReader();
+  let at = 0;
+  for (let part = await from.read(); !part.done; part = await from.read()) { all.set(part.value, at); at += part.value.length; tell(at / size); }
+  return all.buffer;
+}
+
+/** A file as an ArrayBuffer. tell: see onBytes. */
+export async function bytes(url, tell = heard) {
   const r = await fetch(url);
   if (!r.ok) throw new Error(`${r.status} loading ${url}`);
-  const data = await r.arrayBuffer(), head = new Uint8Array(data, 0, 2);
+  const data = await body(r, tell), head = new Uint8Array(data, 0, 2);
   if (head[0] !== 0x1f || head[1] !== 0x8b) return data; // the server already unpacked it
   return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 }

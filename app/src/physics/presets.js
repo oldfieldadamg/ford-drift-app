@@ -62,6 +62,7 @@ export function v47Migrate(sim){v38State(sim);if(sim.save.gmTuneV>=47)return;
  Object.assign(sim.save.gmTune,{drift:V38_DEF.drift,offroad:V38_DEF.offroad,ta:V38_DEF.ta,race:V38_DEF.race,drag:V38_DEF.drag}); // each game mode starts on its drive mode
  sim.save.gmTuneV=47;persist(sim);}
 const KIT=5000; // what a Rally kit cost
+export function v51Drop(sim){const p=sim.save.gmPick;if(p&&p.for!==pickFor(sim,curCar(sim)))delete sim.save.gmPick;} // after the player chose another car, track or race type: it does not come back with the old one
 export function v51Migrate(sim){ // v5.1: each race type leads again, Dirt is for every car, so Rally kits are paid back
  const s=sim.save;if(s.gmTuneV>=51)return;
  for(const id in s.tuneTag)if(s.tuneTag[id]==='s:Rally')s.tuneTag[id]='s:Dirt';

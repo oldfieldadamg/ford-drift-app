@@ -4,7 +4,7 @@ import { carFromPkg, colorOf, curCar, lookOf, refreshParams, tuneOf, v47Base } f
 import { v4pModelOf } from './drivetrain.js';
 import { createGarage } from './garage.js';
 import { v4pShift, vtcManual } from './gearbox.js';
-import { v48OffCtx } from './presets.js';
+import { v48OffCtx, v51Drop } from './presets.js';
 import { finishSession, parkCar, startSession, v35Reset } from './session.js';
 import { createOwnTracks } from './own-tracks.js';
 import { v27GM } from './settings.js';
@@ -72,6 +72,7 @@ export function createSim({ save, colliders = {}, tracks = {}, cars = {}, drafts
       if (track) save.track = track;
       if (mode) Object.assign(v27GM(sim), { mode: mode === 'tandem' ? 'drift' : mode, tandem: mode === 'tandem' });
       if (weather) save.wx = { ...weather };
+      v51Drop(sim);
       refreshParams(sim);
     },
     start({ car, track, mode }) {

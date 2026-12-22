@@ -69,6 +69,22 @@
 .page .icon { width: 44px; padding: 0; font-size: 18px; }
 .page .chip.add { border-style: dashed; }
 
+.types, .tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.page .types button { padding: 4px; letter-spacing: 0; line-height: 1.15; }
+.tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 14px 0 0; }
+.page .tiles button { display: grid; align-content: center; gap: 1px; min-height: 62px; padding: 6px 10px; border-radius: 10px 10px 0 0; border-bottom: 3px solid #41598c; text-align: start; letter-spacing: 0; line-height: 1.2; }
+.page .tiles button[aria-pressed=true] { background: #1b3566; border-color: #41598c; border-bottom-color: #4aa3ff; }
+.tiles small { font-size: 11px; letter-spacing: .08em; color: #8fbcff; }
+.tiles b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 14px; }
+.cars-row { margin-top: 10px; }
+.cars-row .pick { justify-content: space-between; min-height: 72px; }
+.cars-row .pick span { font-size: 12px; font-weight: 600; color: #cfe0ff; }
+.modes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 8px; margin: 8px 0; }
+.page .modes button { display: grid; align-content: start; gap: 3px; padding: 9px 12px; text-align: start; letter-spacing: 0; }
+.modes b { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.modes i { padding: 0 5px; border-radius: 4px; background: #1d6040; font: 700 10px/16px system-ui, sans-serif; }
+.modes small { font-size: 12px; font-weight: 500; line-height: 1.35; color: #cfe0ff; }
+
 .tracks { display: flex; gap: 10px; overflow-x: auto; overscroll-behavior-x: contain; padding: 3px 3px 10px; scrollbar-width: thin; scrollbar-color: #41598c transparent; }
 .tracks.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); overflow: visible; }
 .track, .car { position: relative; flex: 0 0 164px; display: grid; }
@@ -122,9 +138,19 @@
 .guide kbd { padding: 1px 6px; border: 1px solid #41598c; border-radius: 5px; background: #14213f; font: 700 12px system-ui, sans-serif; }
 .guide a { display: inline-block; padding: 8px 0; }
 
-#live { position: fixed; z-index: 8; inset: 0 0 0 auto; box-sizing: border-box; width: min(360px, 100%); display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; background: rgba(6,12,28,.9); }
-#live header { display: flex; align-items: center; justify-content: space-between; }
+/* Sideways the tray is on the right, upright at the bottom, so the car stays in view. Its header, groups and DRIVE do not scroll. */
+#live { position: fixed; z-index: 8; inset: 0 0 0 auto; box-sizing: border-box; width: min(370px, 56%); display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; padding-right: max(12px, env(safe-area-inset-right)); padding-bottom: max(10px, env(safe-area-inset-bottom)); background: rgba(6,12,28,.94); --line: rgba(110,150,225,.32); animation: tray .2s ease-out; }
+@keyframes tray { from { transform: translateX(100%); } }
+#live header { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+#live header span { font-size: 13px; color: #a9bad8; }
+#live nav { display: grid; grid-template-columns: repeat(6, 1fr); border-bottom: 1px solid var(--line); }
+#live nav button { min-width: 0; padding: 0 2px; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; color: #a9bad8; letter-spacing: 0; }
+#live nav button[aria-current=true] { color: #fff; border-color: #4aa3ff; }
+#live footer button { width: 100%; min-height: 50px; background: #1c62c9; border-color: #8fbcff; font-size: 16px; }
 #live .rows { grid-template-columns: minmax(0, 1fr); }
+@media (orientation: portrait) { #live { inset: auto 0 0; width: auto; height: 60%; border-radius: 16px 16px 0 0; } @keyframes tray { from { transform: translateY(100%); } } }
+@media (max-height: 520px) and (orientation: landscape) { #live { padding-top: 6px; gap: 2px; } #live footer button { min-height: 44px; } }
+@media (prefers-reduced-motion: reduce) { #live { animation: none; } }
 .ask { box-sizing: border-box; width: min(420px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto; padding: 18px; border: 1px solid #41598c; border-radius: 14px; background: #0c1730; color: #fff; }
 .ask::backdrop { background: rgba(3,8,20,.7); }
 .ask strong { display: block; margin-bottom: 10px; font-size: 18px; }

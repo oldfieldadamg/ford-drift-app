@@ -50,6 +50,7 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 - **Drive modes follow the race type.** Drift and Tandem start on Drift, Time attack and Race on Sport / Track, Drag run on Drag. The off-road park and dirt tracks start on Off-road or Dirt.
 - **Dirt for every car but the F1 car.** The Rally kit is gone and its credits are paid back. Trucks and SUVs also have Off-road. The F1 car only has Sport / Track.
 - **Steering.** A slight filter at low speed, 35 degrees of lock outside Drift, and 90% counter-steer help to start with in Drift.
+- **Menu.** CAR, TRACK and MODE side by side on DRIVE, a loading screen, and live tuning in a tray that pauses the run.
 - **Upgrades come off** and go back on without losing them.
 - **Controllers.** On phones the touch controls make room, the screen stays on, and the game pauses if the controller drops out. D-pad shortcuts, vibration, and live tuning by controller.
 - **Hills.** Cars lean with hills and ramps instead of sinking into them. The picture no longer stretches when a phone is turned.

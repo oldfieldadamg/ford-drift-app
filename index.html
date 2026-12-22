@@ -11,11 +11,21 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>Ford Racing Drift App</title>
-<style>html,body{overscroll-behavior:none;touch-action:manipulation;color:#fff;-webkit-text-size-adjust:100%;background:#0a1226;height:100%;margin:0;font-family:system-ui,sans-serif;overflow:hidden}canvas{width:100%;height:100%;display:block;position:fixed;inset:0}a{color:#8fbcff}</style>
-  <script type="module" crossorigin src="./next/assets/index-DiNCxWOv.js"></script>
-  <link rel="stylesheet" crossorigin href="./next/assets/index-C8Mzr2l1.css">
+<style>html,body{overscroll-behavior:none;touch-action:manipulation;color:#fff;-webkit-text-size-adjust:100%;background:#0a1226;height:100%;margin:0;font-family:system-ui,sans-serif;overflow:hidden}canvas{width:100%;height:100%;display:block;position:fixed;inset:0}a{color:#8fbcff}#boot{z-index:40;background:radial-gradient(circle at 50% 38%,#16294f,#0a1226 70%);place-items:center;display:grid;position:fixed;inset:0}#boot.gone{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s,visibility .25s}#boot>div{text-align:center;justify-items:center;gap:12px;width:min(420px,100% - 48px);display:grid}#boot strong{font-size:30px;font-style:italic;font-weight:900;line-height:1.1}#boot small{letter-spacing:.2em;color:#8fbcff;font-size:11px;font-weight:700}#boot p{color:#cfdcf3;margin:0;font-size:14px;line-height:1.45}#boot p:empty{display:none}#boot .tip{min-height:2.9em}#boot .tyre{box-sizing:border-box;background:conic-gradient(#c9d3e6 0 12deg,#1a2a4d 12deg 72deg,#c9d3e6 72deg 84deg,#1a2a4d 84deg 144deg,#c9d3e6 144deg 156deg,#1a2a4d 156deg 216deg,#c9d3e6 216deg 228deg,#1a2a4d 228deg 288deg,#c9d3e6 288deg 300deg,#1a2a4d 300deg);border:13px solid #05080f;border-radius:50%;width:72px;height:72px;animation:.9s linear infinite turn;box-shadow:0 0 0 2px #41598c}#boot.gone .tyre{animation:none}#boot .track{background:#24365c;border-radius:4px;width:100%;height:8px;overflow:hidden}#boot .track b{transform-origin:0 0;background:#4aa3ff;height:100%;transition:transform .4s ease-out;animation:12s cubic-bezier(.1,.6,.3,1) creep;display:block;transform:scaleX(.45)}@keyframes turn{to{transform:rotate(1turn)}}@keyframes creep{0%{transform:scaleX(.02)}}@media (prefers-reduced-motion:reduce){#boot .tyre{animation-duration:4s}}</style>
+  <script type="module" crossorigin src="./next/assets/index-D-L6iccz.js"></script>
+  <link rel="stylesheet" crossorigin href="./next/assets/index-C5czbItM.css">
 </head>
 <body>
+<div id="boot" role="status"><div><div class="tyre" aria-hidden="true"></div><small>FAN MADE</small><strong data-boot="title">Drift App</strong><div class="track"><b data-boot="bar"></b></div><p data-boot="what">Loading the game</p><p class="tip" data-boot="tip"></p><p data-boot="note"></p></div></div>
+<script>
+// Until the game's own script is there (src/ui/loading.js): say so when the download is slow or fails.
+(function(){
+  var note=document.querySelector('[data-boot=note]'),slow=setTimeout(function(){note.textContent='Still loading. This connection is slow.'},12000);
+  function failed(e){if(e.target.tagName!=='SCRIPT')return;clearTimeout(slow);note.innerHTML='The download was cut off. <a href="">Try again</a>'}
+  window.addEventListener('error',failed,true);
+  window.bootDone=function(){clearTimeout(slow);window.removeEventListener('error',failed,true)};
+})();
+</script>
 <canvas></canvas>
 <div id="hud">
   <div class="hp" id="hTL"><div class="lbl" data-hud="label"></div><div class="big" data-hud="big"></div><div class="small" data-hud="small"></div>
@@ -24,19 +34,19 @@
   <div class="hp" id="hBL"><span class="gear" data-hud="gear">N</span>
     <div class="tach"><div class="bar"><i data-hud="redzone"></i><b data-hud="revs"></b></div><div class="marks" data-hud="marks"></div></div>
     <div class="lbl">SPEED</div><div class="speed"><span data-hud="speed">0</span><small>MPH</small></div>
-    <div class="boost" data-hud="boostrow" hidden><div class="lbl">BOOST (Shift)</div><div class="meter"><b data-hud="boost"></b></div></div><div class="tyres" data-hud="tyres" hidden></div></div>
+    <div class="boost" data-hud="boostrow" hidden><div class="lbl">BOOST</div><div class="meter"><b data-hud="boost"></b></div></div><div class="tyres" data-hud="tyres" hidden></div></div>
   <div class="hp" id="hBR" data-hud="slip"><div class="lbl">SLIP ANGLE</div><div class="big" data-hud="angle">0°</div></div>
   <canvas id="hMap" data-hud="map" hidden></canvas>
   <div id="hTree" data-hud="tree" hidden><div class="lights"><p data-light="pre"><i></i><i></i></p><p data-light="staged"><i></i><i></i></p><p data-light="amber1"><i></i><i></i></p><p data-light="amber2"><i></i><i></i></p><p data-light="amber3"><i></i><i></i></p><p data-light="green"><i></i><i></i></p><p data-light="red"><i></i><i></i></p></div><span data-hud="hint"></span></div>
   <div class="hp" id="hTan" data-hud="tandem" hidden><b data-hud="tandemtitle"></b><span data-hud="tandemdetail"></span></div>
   <div class="hp" id="hInc" data-hud="incline" hidden><div class="lbl" data-hud="gradelabel"></div><div class="big"><span data-hud="grade"></span> <small data-hud="percent"></small></div><span data-hud="roll"></span></div>
   <div class="hp" id="hZone" data-hud="zone" hidden></div>
-  <div class="hp" id="hHelp">Arrows or WASD drive &middot; Space handbrake &middot; Q clutch<br>C camera &middot; F recover &middot; R restart<br>T live tuning &middot; Esc pause and menu<br>B music &middot; N next song &middot; M mute</div>
+  <div class="hp" id="hHelp"><div class="forkeys">Arrows or WASD drive &middot; Space handbrake &middot; Q clutch<br>C camera &middot; F recover &middot; R restart<br>T live tuning &middot; Esc pause and menu<br>B music &middot; N next song &middot; M mute</div><div class="forpad">Left stick steer &middot; RT gas &middot; LT brake<br>A handbrake &middot; LB clutch &middot; X or RB boost<br>START pause &middot; BACK camera<br>D-pad: up recover &middot; down tuning &middot; right next song</div></div>
   <div aria-live="polite"><div id="toast" data-hud="toast"></div><div id="note" data-hud="note"></div></div>
 </div>
 <div id="touch" hidden></div>
 <div id="fps" hidden></div>
-<div id="shade"><div class="panel"><strong data-panel="title">Loading</strong><span data-panel="detail"></span><div data-panel="rows"></div><div data-panel="more"></div><div data-panel="buttons"></div><div data-panel="below"></div></div></div>
+<div id="shade" hidden><div class="panel"><strong data-panel="title">Loading</strong><span data-panel="detail"></span><div data-panel="rows"></div><div data-panel="more"></div><div data-panel="buttons"></div><div data-panel="below"></div></div></div>
 <div id="menu" hidden></div>
 <div id="builder" hidden></div>
 <div id="live" hidden></div>

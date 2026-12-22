@@ -1,5 +1,8 @@
 {
  "5.1": [
+  ["Pick everything on one page", "DRIVE now has CAR, TRACK and MODE side by side. The race type picks the mode; MODE changes it for the next runs."],
+  ["Tuning that waits for you", "Live tuning slides in as a tray with six short groups, and the run is paused meanwhile. On a phone it goes on when you touch the controls again."],
+  ["A loading screen", "Starting the game or a run shows what is loading and how far it is."],
   ["Drive modes follow the race type", "Drift and Tandem start on Drift, Time attack and Race on Sport / Track, Drag run on Drag. The off-road park and dirt tracks start on Off-road or Dirt."],
   ["Every car on the dirt", "Dirt is a drive mode for every car but the F1 car, so the Rally kit is gone. If you bought one, its 5,000 credits are back. Trucks and SUVs also have Off-road. The F1 car keeps to Sport / Track."],
   ["Calmer steering", "Slow driving no longer twitches, and only Drift has the big steering lock: the other modes turn the wheels 35 degrees. Counter-steer help in Drift now starts at 90% (Settings, Driving)."],
