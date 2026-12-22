@@ -26,7 +26,7 @@ export function padKey(T){return T&&T.padKey==='ml'?'ml':'skid';}
 export function padLay(sim,T){if(padKey(T)==='ml'){if(!ML_LAYOUTS[sim.save.mlLayout])sim.save.mlLayout='mlfull';return sim.save.mlLayout;}return sim.save.padLayout;}
 export function padSet(sim,T){const k=padKey(T);if(sim.SKID._k===k)return;Object.assign(sim.SKID,SKID_BASE,k==='ml'?ML_GEOM:{});sim.SKID._k=k;}
 export function mlSpawn(L){const r=ML_ROUTES[L]||ML_ROUTES.mlfull,a=r[0],b=r[1],h=Math.atan2(b[1]-a[1],b[0]-a[0]);return [a[0]-Math.cos(h)*30,a[1]-Math.sin(h)*30,h];}
-const ML_HW=60;
+export const ML_HW=60;
 function mlCones(L){ // cones on the inside edge of the tighter corners
  const r=ML_ROUTES[L];if(!r)return [];const n=r.length,C=[];
  for(let i=0;i<n;i+=2){const a=r[(i-3+n)%n],b=r[i],c=r[(i+3)%n],t1=Math.atan2(b[1]-a[1],b[0]-a[0]),t2=Math.atan2(c[1]-b[1],c[0]-b[0]);let dt=t2-t1;dt=Math.atan2(Math.sin(dt),Math.cos(dt));

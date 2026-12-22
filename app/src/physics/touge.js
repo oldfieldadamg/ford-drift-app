@@ -40,7 +40,7 @@ export function v30PrepDem(sim,T){
  const f=(x,z)=>{const fx=x/CG,fz=z/CG,ix=Math.floor(fx),iz=Math.floor(fz),tx=fx-ix,tz=fz-iz;
   if(cont(ix,iz)|cont(ix+1,iz)|cont(ix,iz+1)|cont(ix+1,iz+1))return exact(x,z);
   const a=node(ix,iz),b=node(ix+1,iz),c=node(ix,iz+1),d=node(ix+1,iz+1);return (a*(1-tx)+b*tx)*(1-tz)+(c*(1-tx)+d*tx)*tz;};
- return {f,raw,eh,x0:0,z0:0,G:CG,nx:0,nz:0};
+ return {f,raw,eh,area:A,x0:0,z0:0,G:CG,nx:0,nz:0};
 }
 export function v30WallHit(T,x,y,z){const W=T._walls;if(!W||!W.length)return false;
  if(!T._wg){const G=new Map();for(const w of W){const r=Math.hypot(w.hx,w.hz);for(let i=Math.floor((w.x-r)/150);i<=Math.floor((w.x+r)/150);i++)for(let j=Math.floor((w.z-r)/150);j<=Math.floor((w.z+r)/150);j++){const k=i*65536+j;let a=G.get(k);if(!a)G.set(k,a=[]);a.push(w);}}T._wg=G;}

@@ -1,0 +1,45 @@
+// Collects finished scenery into square blocks of the map, so only the blocks in view are drawn.
+import { elevAt } from '../../physics/terrain.js';
+
+export const FAR = 'far'; // pieces too big for a block: the horizon, the plain around the track
+
+class Bytes {
+  constructor(Type, per) { this.Type = Type; this.per = per; this.data = new Type(per * 3072); this.length = 0; }
+  room(n) {
+    if (this.length + n <= this.data.length) return;
+    const bigger = new this.Type(Math.max(this.data.length * 2, this.length + n));
+    bigger.set(this.data.subarray(0, this.length));
+    this.data = bigger;
+  }
+  done() { return this.data.slice(0, this.length); }
+}
+
+/** size: width of a block in game units. */
+export function createChunks(size) {
+  const blocks = new Map();
+  const block = key => {
+    let b = blocks.get(key);
+    if (!b) blocks.set(key, b = { position: new Bytes(Float32Array, 3), normal: new Bytes(Int8Array, 4), tint: new Bytes(Uint8Array, 4) });
+    return b;
+  };
+  return {
+    /** Takes 12-number vertices from MeshB. T: lift them onto this track's hills. layer: keeps some pieces in blocks of their own. */
+    add(a, T, layer = '') {
+      for (let i = 0; i < a.length; i += 36) {
+        const x = (a[i] + a[i + 12] + a[i + 24]) / 3, z = (a[i + 2] + a[i + 14] + a[i + 26]) / 3;
+        const wide = Math.max(Math.abs(a[i] - x), Math.abs(a[i + 2] - z), Math.abs(a[i + 24] - x), Math.abs(a[i + 26] - z)) > size;
+        const b = block(wide ? FAR : `${layer}${Math.floor(x / size)},${Math.floor(z / size)}`), { position: p, normal: n, tint: c } = b;
+        p.room(9); n.room(12); c.room(12);
+        for (let q = i; q < i + 36; q += 12) {
+          const px = a[q], pz = a[q + 2];
+          p.data[p.length++] = px; p.data[p.length++] = T ? a[q + 1] + elevAt(T, px, pz) : a[q + 1]; p.data[p.length++] = pz;
+          n.data[n.length++] = a[q + 3] * 127; n.data[n.length++] = a[q + 4] * 127; n.data[n.length++] = a[q + 5] * 127; n.length++;
+          for (let k = 6; k < 9; k++) c.data[c.length++] = Math.max(0, Math.min(255, Math.round(a[q + k] * 255)));
+          c.data[c.length++] = a[q + 11]; // material number
+        }
+      }
+    },
+    /** { [key]: { position: Float32Array, normal: Int8Array (x4), tint: Uint8Array (red, green, blue, material) } } */
+    done: () => Object.fromEntries([...blocks].map(([k, b]) => [k, { position: b.position.done(), normal: b.normal.done(), tint: b.tint.done() }])),
+  };
+}
