@@ -1,5 +1,5 @@
 // Tracks drawn in the Track Builder. In the save they are sketches ("specs", as in v4.8); here they become roads.
-import { v43Tags } from './track.js';
+import { prepTrack, v43Tags } from './track.js';
 import { registerCustom } from './track-gen.js';
 
 /** The id of a test drive from the Track Builder. It is never saved. */
@@ -33,6 +33,8 @@ export function createOwnTracks(sim) {
     /** A drawn track as the sim knows it: name, width, ctrl (points of its road)... */
     def: id => sim.TRACK_DEFS[id],
     tags: id => v43Tags(sim, id),
+    /** Its finished road: { pts, br: [{ pts }], width, open, len }. */
+    road: id => prepTrack(sim, id),
     /** Keeps a sketch under this id, new or changed. Returns why not, if it cannot be driven; then nothing changes. */
     put(id, spec) {
       const before = sim.TRACK_DEFS[id], why = addOwn(sim, id, spec);

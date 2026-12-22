@@ -16,7 +16,7 @@ const SETTLE = 90, KEEP = 2500; // milliseconds until the road is made again, an
 
 /**
  * root: #builder in index.html. storage: localStorage, or nothing.
- * game: { tracks, custom } of the sim in use (getters), keep(id, spec) and remove(id) (promises), test(spec), drive(id), closed(), car(code): a car's share code was pasted }.
+ * game: { tracks, custom } of the sim in use (getters), keep(id, spec) and remove(id) (promises), test(spec), drive(id), closed(), car(code): a car's share code was pasted, saved(id), share(id), unshare(id): promises of what to say, community(): show the shared tracks }.
  */
 export function createBuilder(root, game, storage) {
   const hint = el('p.hint', { role: 'status' }), say = text => { hint.textContent = text; };
@@ -38,7 +38,7 @@ export function createBuilder(root, game, storage) {
     el('div.work', {}, el('div.bar', { role: 'group', 'aria-label': 'Tools' }, mode, type, undo, cut, close), brush, el('div.paper', {}, canvas), hint),
     el('div.beside', {}, el('header', {}, button('\u2039 BACK', { key: 'b-back', onclick: leave }), el('h1', {}, 'Track Builder'), test, save), side));
 
-  const own = () => { const { good, broken } = game.tracks; return [...Object.keys(good), ...Object.keys(broken)].map(id => ({ id, name: String(game.custom[id]?.name || 'Track without a name'), stage: !!game.custom[id]?.opts?.open, broken: broken[id] })); };
+  const own = () => { const { good, broken } = game.tracks; return [...Object.keys(good), ...Object.keys(broken)].map(id => ({ id, name: String(game.custom[id]?.name || 'Track without a name'), stage: !!game.custom[id]?.opts?.open, broken: broken[id], shared: !!game.custom[id]?.sh, from: game.custom[id]?.comm?.author })); };
   function redraw() {
     const focus = side.contains(document.activeElement) && document.activeElement.dataset.key, y = side.scrollTop;
     side.replaceChildren(...sidePanel({ sketch: s, back, own: own(), act, pasted, tracing, result }).flat().filter(Boolean));
@@ -87,6 +87,8 @@ export function createBuilder(root, game, storage) {
     draft(true);
     redraw();
     say(`Saved \u201c${s.name.trim()}\u201d. It is on the DRIVE page, and under My tracks here.`);
+    const more = await game.saved(id);
+    if (more && root.isConnected) { redraw(); say(more); }
   }
   function tryIt() {
     settled();
@@ -109,12 +111,14 @@ export function createBuilder(root, game, storage) {
     async fresh() { if (!(await mayGo())) return; s.fresh(); kept = ''; redraw(); say(s.help()); },
     async ddc() { const t = (await import('../../data/ddc-outline.json')).default; if (!(await mayGo())) return; s.take({ pts: t.points, meta: t }); redraw(); say('The outline of the DDC Handling Track, to change as you like.'); },
     async remove(id) {
-      if (!(await ask({ title: `Delete \u201c${game.custom[id]?.name || 'this track'}\u201d?`, detail: 'Its best times stay, but the track is gone.', ok: 'DELETE', danger: true }))) return;
+      if (!(await ask({ title: `Delete \u201c${game.custom[id]?.name || 'this track'}\u201d?`, detail: `Its best times stay, but the track is gone.${game.custom[id]?.sh ? ' It stays in Community tracks; UNSHARE takes it out there.' : ''}`, ok: 'DELETE', danger: true }))) return;
       await game.remove(id);
       if (s.id === id) { s.id = null; kept = ''; }
       redraw();
       say('Track deleted.');
     },
+    async share(id, on) { say(on ? 'Sharing\u2026' : 'Taking it out of Community tracks\u2026'); const text = await (on ? game.share(id) : game.unshare(id)); redraw(); say(text); },
+    community() { leave(); game.community(); },
     async file(f) { if (f.size > TOO_BIG) { say('That file is too big for a track.'); return; } importText(await f.text()); },
     exportFile(id) {
       settled();

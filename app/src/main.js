@@ -21,6 +21,7 @@ import { createSharpness, mostSharp } from './render/sharpness.js';
 import { createShowroom } from './render/showroom.js';
 import { createRivals } from './rivals.js';
 import { createBuilding } from './building.js';
+import { createConnecting } from './connecting.js';
 import { createCrafting } from './crafting.js';
 import { createCars } from './players-cars.js';
 import { createSounds } from './sounds.js';
@@ -82,7 +83,7 @@ async function start() {
     next.start({ car: want.car, track: want.track, mode: want.mode === 'tandem' ? 'drift' : want.mode });
     await rivals.prepare(next, model);
     await cars.show(want.car, model);
-    [sim, run] = [next, { ...want, weather: { ...want.weather } }];
+    [sim, run] = [next, { ...want, weather: { ...want.weather }, counts: !free }]; // counts: a run of an address does not go online
     if (!want.draft) Object.assign(choice, want);
     drawn = trackLook(save.opts);
     light(stage.setTrack(sim, want.track, want.weather, sim.state.gm === 'drift' && save.opts.zones !== false, data.world));
@@ -130,7 +131,8 @@ async function start() {
     if (run.draft) { building.over({ done }); return; }
     const { title, rows, ghost } = endRun(sim.state, sim.track, sim.save, done);
     if (ghost) ghosts.store(ghost.key, ghost.ghost);
-    panel.show({ title, facts: rows, names: ['retry', ...(afterThis() ? ['next'] : []), 'garage', 'menu'] });
+    panel.show({ title, facts: rows, names: ['retry', ...(afterThis() ? ['next'] : []), 'garage', ...(online.hasBoards(run.track) ? ['boards'] : []), 'menu'] });
+    online.finished({ done, counts: run.counts });
     unsaved = true;
     flush();
   }
@@ -163,7 +165,7 @@ async function start() {
   }
 
   const game = {
-    get sim() { return sim; }, choice, build: () => building.builder.show(), edit: id => building.builder.show({ id }), sounds, get own() { return Object.keys(own); }, broken: cars.broken, get workshop() { return crafting; }, show: page => menu.show(page),
+    get sim() { return sim; }, choice, build: () => building.builder.show(), edit: id => building.builder.show({ id }), sounds, get own() { return Object.keys(own); }, broken: cars.broken, get workshop() { return crafting; }, get online() { return online; }, show: page => menu.show(page),
     get canResume() { return !!run && !sim.state.over && ['car', 'track', 'mode'].every(k => run[k] === choice[k]) && ['sky', 'tod'].every(k => run.weather[k] === choice.weather[k]) && sim.garage.allowed(run.track) === 'yes'; },
     pick(change) {
       Object.assign(choice, change);
@@ -218,10 +220,10 @@ async function start() {
   };
   const menu = createMenu(at('menu'), game);
   const parts = {
-    get sim() { return sim; }, choice, lent, cars, stage, rivals, sounds, openCar: code => crafting.importText(code), openTrack: code => building.builder.show({ code }), storage: browserStorage(), panel, menu, open, tapped, start: () => game.start(), pick: game.pick, toMenu, failed, changed: game.changed,
+    get sim() { return sim; }, get online() { return online; }, choice, lent, cars, keepTrack: (id, spec) => building.keep(id, spec), driveTrack: id => building.drive(id), stage, rivals, sounds, openCar: code => crafting.importText(code), openTrack: code => building.builder.show({ code }), storage: browserStorage(), panel, menu, open, tapped, start: () => game.start(), pick: game.pick, toMenu, failed, changed: game.changed,
     async toPad() { const data = await loadTrack(PARKED); sim = newSim(sim.save, data); onPad(); sim.leave(); },
   };
-  const building = createBuilding(at('builder'), parts), crafting = createCrafting(parts);
+  const building = createBuilding(at('builder'), parts), crafting = createCrafting(parts), online = createConnecting(parts);
   const live = createLiveTuning(at('live'), { get sim() { return sim; }, dressed: () => stage.dress(sim) }, () => { if (paused && !panel.open && !menu.open) pause(false); });
 
   function failed(e) {
@@ -284,7 +286,7 @@ async function start() {
       paused = on && touch.on;
       live.toggle(on);
     },
-    settings: () => toMenu('settings'), garage: () => toMenu('garage'), menu: () => toMenu('drive'), builder: () => building.back(),
+    settings: () => toMenu('settings'), garage: () => toMenu('garage'), menu: () => toMenu('drive'), boards: () => toMenu('boards'), builder: () => building.back(),
     radio: sounds.keys.radio,
     up: () => sim.shift(1),
     down: () => sim.shift(-1),
@@ -368,7 +370,7 @@ async function start() {
     const { createTestHooks } = await import('./test-hooks.js');
     window.game = createTestHooks({
       get sim() { return sim; }, get paused() { return paused; }, get choice() { return choice; }, get camera() { return camera; }, set camera(c) { camera = c; }, get sharp() { return sharp; }, get shown() { return cars.shown; },
-      renderer, touch, hud, rivals, stage, sounds, menu, builder: building.builder, workshop: crafting, pause, advance, draw, drawMenu, toMenu,
+      renderer, touch, hud, rivals, stage, sounds, menu, builder: building.builder, workshop: crafting, online, pause, advance, draw, drawMenu, toMenu,
       open(want) { free = true; return open(want); },
       stand() { before = readPose(sim.state); after = readPose(sim.state); return after; },
     });
