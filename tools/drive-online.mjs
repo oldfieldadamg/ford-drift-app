@@ -17,7 +17,7 @@ function filled() {
   const s = createServer({ season: 'v5.1' });
   s.put('names/rival', { uid: 'rival', name: 'Rival' });
   for (let i = 0; i < 12; i++) s.put(`seasons/v5.1/boards/drift~fair~90/scores/p${i}`, { name: i ? `Driver number ${i}` : EVIL, car: i % 2 ? 'Porsche 911 GT3 RS' : EVIL, v: 1000 * (i + 1), x: 'best chain 1,234', at: 1.7e12 });
-  s.put('seasons/v4.8/boards/drift~fair~90/scores/old', { name: 'Old hand', car: 'Ford GT', v: 77777, at: 1.7e12 });
+  s.put('seasons/v5.0/boards/drift~fair~90/scores/old', { name: 'Old hand', car: 'Ford GT', v: 77777, at: 1.7e12 });
   const share = (id, name, author, from, more) => { s.put(`tracks/${id}`, { uid: id.split('_')[0], author, name, type: 'circuit', theme: 'fair', surf: 'asphalt', tags: 'race drift', stars: 2, len: 1234, pv: outline, ver: '4.8', at: 1.7e12, ...more }); s.put(`trackData/${id}`, { uid: id.split('_')[0], data: JSON.stringify(spec(from)) }); };
   share('rival_c1', 'Ring of the Rival', 'Rival', 'owncircuit');
   share('rival_c2', 'Hill run', 'Rival', 'ownstage', { type: 'stage' });
@@ -117,8 +117,9 @@ async function trouble(tools) {
   server.wait = 0;
   for (let i = 0; i < 100 && server.get('seasons/v5.1/boards/drift~fair~90/scores/player1')?.v !== 4000; i++) await page.waitForTimeout(100);
   check('a slow server does not hold up the next run', on && server.get('seasons/v5.1/boards/drift~fair~90/scores/player1')?.v === 4000 && await page.evaluate(() => !game.paused), 'driving, and still posted');
-  const sent = server.log.length;
   await page.goto('about:blank');
+  await page.waitForTimeout(200); // the last page may still be asking for its board
+  const sent = server.log.length;
   await page.goto(`${origin()}?track=fair&mode=drift#test`);
   await page.waitForFunction(() => window.game?.sim?.state, null, WAIT);
   await finish(page, 9e6);
@@ -193,7 +194,7 @@ async function fits(tools) {
     const look = async (what, root) => { bad.push(...(await page.evaluate(faults, root)).map(t => `${what}: ${t}`)); await picture(page, tools.shots, `${name}-${what}`.replaceAll(' ', '-')); };
     await page.evaluate(() => game.online.look('fair', 'lap~fair'));
     await page.evaluate(() => game.menu.show('boards'));
-    await page.waitForSelector('#menu .board', { timeout: 20000 });
+    await page.waitForSelector('#menu .board', WAIT);
     await look('boards', '#menu');
     await page.evaluate(() => game.menu.show('bests'));
     await look('best times', '#menu');
