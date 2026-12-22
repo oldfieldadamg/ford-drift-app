@@ -9,7 +9,6 @@ import { v27GM } from '../physics/settings.js';
 import { V26_SKY, V26_TOD } from '../physics/weather.js';
 import { button, check, choice, el, search } from './dom.js';
 import { listCars } from './garage.js';
-import { modesOf } from './mode-picker.js';
 
 const ABOUT = {
   drift: 'Chain drifts, build the multiplier, bank points. Leaving the track drops your chain.',
@@ -126,7 +125,7 @@ export function drivePage(game, redraw, view) {
       el('select', { key: 'track-sort', 'aria-label': 'Order', onchange: e => { view.sort = e.target.value; fill(); } }, SORTS.map(([v, t]) => el('option', { value: v, selected: v === view.sort }, t)))),
   ]);
 
-  const { modes, pick: pickMode } = modesOf(tuning), mode = modes.find(m => m.on), run = tuning.next();
+  const modes = tuning.driveModes(), mode = modes.find(m => m.on), run = tuning.next();
   const carPicker = () => [
     el('div.tracks.cars-row', { role: 'group', 'aria-label': 'Cars' }, listCars({ garage, view: { q: '', filter: 'all' }, own: game.own, all: opts.online !== false, now: garage.car.id }).map(({ id, name, line }) => el('div.track', {},
       el('button.pick', { key: `pick-${id}`, 'aria-pressed': id === garage.car.id, onclick: () => game.pickCar(id) }, el('b', {}, name), el('span', {}, line))))),
@@ -135,7 +134,7 @@ export function drivePage(game, redraw, view) {
   ];
   const modePicker = () => [
     el('p.note', {}, `How the car is set up. ${MODES[now.mode]} starts on the one marked \u201cusual\u201d.`),
-    el('div.modes', { role: 'group', 'aria-label': 'Drive mode' }, modes.map(m => el('button', { key: `drive-${m.key}`, 'aria-pressed': m.on, onclick: () => { pickMode(m.key); game.changed(); game.dressed(); redraw(); } },
+    el('div.modes', { role: 'group', 'aria-label': 'Drive mode' }, modes.map(m => el('button', { key: `drive-${m.key}`, 'aria-pressed': m.on, onclick: () => { tuning.pickMode(m.key); game.changed(); game.dressed(); redraw(); } },
       el('b', {}, m.name, m.isDefault && el('i', {}, 'USUAL'), (m.own || m.key === 'mine') && el('i', {}, 'CUSTOM')), el('small', {}, m.about || (m.key === 'mine' ? 'The sliders as you last left them.' : ''))))),
     run.no ? el('p.warn', {}, run.no) : el('p.note', {}, run.facts.join(' \u00b7 ')),
     el('div.buttons', {}, button('CHANGE THE SLIDERS OR SAVE YOUR OWN', { key: 'to-tuning', onclick: () => game.show('tuning') })),

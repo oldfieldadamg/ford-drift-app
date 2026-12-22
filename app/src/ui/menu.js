@@ -8,7 +8,6 @@ import { helpPage, settingsPage } from './settings.js';
 import { boardsPage } from '../online/boards-page.js';
 import { communityPage } from '../online/community-page.js';
 import { bestsPage } from './bests-page.js';
-import { modesOf } from './mode-picker.js';
 import { tuningPage } from './tuning.js';
 import { workshopPage, workshopView } from '../workshop/page.js';
 
@@ -33,7 +32,7 @@ export function createMenu(root, game) {
   root.append(area, el('div.side', {}, el('header', {}, el('h1', {}, el('small', {}, `FAN MADE · V${VERSION.toUpperCase()}`), 'Drift App'), credits), el('nav', { 'aria-label': 'Pages' }, tabs), page, el('footer', {}, what, el('div.buttons', {}, resume, start))));
 
   function bar() {
-    const { garage } = game.sim, { choice } = game, allowed = garage.allowed(choice.track), chosen = modesOf(game.sim.tuning).modes.find(m => m.on && !m.isDefault);
+    const { garage } = game.sim, { choice } = game, allowed = garage.allowed(choice.track), chosen = game.sim.tuning.driveModes().find(m => m.on && !m.isDefault);
     credits.textContent = `\u2605 ${garage.credits.toLocaleString('en-US')}`;
     credits.setAttribute('aria-label', `${garage.credits} credits`);
     name.textContent = busy ? 'Loading' : garage.car.name;
@@ -78,7 +77,7 @@ export function createMenu(root, game) {
   /** Brings a control of the page into view. */
   function reveal(key) { const e = page.querySelector(`[data-key="${key}"]`); e?.scrollIntoView({ block: 'center' }); e?.focus({ preventScroll: true }); }
   return {
-    area, show, pick, redraw, bar,
+    area, show, pick, redraw, reveal, bar,
     get open() { return !root.hidden; },
     hide() { game.workshop.show(false); at = INSIDE[at] || at; root.hidden = true; },
     /** 1: the next page, -1: the one before. */

@@ -20,7 +20,7 @@ export function setTune(sim,id,t){if(id==='mustang')sim.save.tune=t;else sim.sav
 export function colorOf(sim,car){car=car||curCar(sim);return car.id==='mustang'?sim.save.color:(sim.save.colorBy[car.id]||car.color||'#b3090b');}
 export function effParams(sim,car){
  car=car||curCar(sim);v47Base(car);
- const b=Object.assign({},CAR.base,car.base||{},tuneOf(sim,car.id)||{}),u=sim.save.up||{},L=k=>u[k]||0;
+ const b=Object.assign({},CAR.base,car.base||{},tuneOf(sim,car.id)||{}),L=k=>upLevel(sim,k);
  // weight & balance (the stock Mustang values are neutral, so it drives exactly as before)
  PARAM_DEFS.forEach(d=>{const v=+b[d.k];b[d.k]=isFinite(v)?clamp(v,d.min,d.max):CAR.base[d.k];});
  const vk=VKINDS[car.kind]||VKINDS.car;b.bodyK=vk.k;b.bodyZ=vk.z;
@@ -71,13 +71,15 @@ export function v47Base(car){ // fills in the defaults a car leaves out
  if(!(pb&&isFinite(+pb.soft))&&!b._v48s)b.soft=v48Soft(car);
  b._v48s=1;
 }
-export const V48={kitCost:5000,offG:0.9,soft:{car:0.3,suv:0.55,truck:0.65,open:0.1}};
+export const V48={offG:0.9,soft:{car:0.3,suv:0.55,truck:0.65,open:0.1}};
 function v48Kind(car){return (car&&car.kind)||'car';}
+/** Formula cars: tarmac only, and only the Sport / Track drive mode. */
 export function v48NoKit(car){return v48Kind(car)==='open'||/\b(F1|formula)\b/i.test((car&&car.name)||'');}
-export function v48HasOffMode(car){if(!car)return false;const k=v48Kind(car),b=Object.assign({},CAR.base,car.base||{});
- return (k==='truck'||k==='suv')&&(+b.offroad||0)>=0.5;}
-export function v48Kit(sim,car){return !!car&&!v48NoKit(car)&&!v48HasOffMode(car)&&(!!sim.botKit||!!(sim.save.rally&&sim.save.rally[car.id]));}
-export function v48Allowed(sim,car){return v48HasOffMode(car)||v48Kit(sim,car);}
+export function v48HasOffMode(car){ // trucks and SUVs have the Off-road drive mode. The rating keeps out sports cars filed as one, such as the Cartoon Sports Car
+ return !!car&&['truck','suv'].includes(v48Kind(car))&&(+Object.assign({},CAR.base,car.base).offroad||0)>=0.5;}
+export function v48Allowed(car){return !!car&&!v48NoKit(car);} // on dirt: every car but the formula cars
+/** The level of an upgrade that counts now: 0 while the player has taken it off. */
+export function upLevel(sim,k){const {up,upOff}=sim.save;return upOff&&upOff[k]?0:(up&&up[k])||0;}
 export function v48Road(car){return !v48HasOffMode(car);}
 function v48OffNow(sim){return v48OffTrack(sim,sim.mode!=='menu'&&sim.G&&sim.G.track?sim.G.track:sim.save.track);}
 export function v48Soft(car){const s=V48.soft[v48Kind(car)];return s!=null?s:0.3;}

@@ -76,7 +76,7 @@ export function incline(state, track, dt) {
 }
 
 /** Boost is nitrous from the garage, and never in Drift. */
-export const hasBoost = (state, save) => !!state.gm && state.gm !== 'drift' && (save.up?.turbo || 0) > 0;
+export const hasBoost = (state, save) => !!state.gm && state.gm !== 'drift' && (save.up?.turbo || 0) > 0 && !save.upOff?.turbo;
 
 /** The scale of the bar tach for an engine with this redline: { max, marks }, in revs per minute. */
 export function tachScale(redline) {

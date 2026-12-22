@@ -23,7 +23,8 @@ const VSIM={
  hb:1.4,     // handbrake torque vs what the rear tyres can take (above 1 locks them)
  bias:0.64,  // brake balance (front share)
  dHi:13,     // degrees of steering at full input at speed (it grows to full lock when slow)
- align:0.8,  // counter-steer help: share of the front axle's slip angle the wheels follow on their own
+ align:0.8,  // counter-steer help the numbers below are tuned at
+ help:0.9,   // counter-steer help to start with: share of the front axle's slip angle the wheels follow on their own
  yawCap:1.3, // rad/s on top of what the tyres can turn the car at this speed: soft cap on rotation (spins come on gradually)
  bHi:45,     // degrees: past this slip angle the counter-steer help eases the car back (scaled by the help setting)
  bBand:3.2,
@@ -38,7 +39,7 @@ const VSIM={
 };
 function v46Model(sim){const t=sim.save.opts.tyreModel;return t==='new'||t==='classic'?t:'sim';}
 export function v46On(sim,c){return !!c&&v40On(sim,c,0)&&v46Model(sim)==='sim';}
-function v46Align(sim){const a=+sim.save.opts.csHelp;return isFinite(a)?clamp(a,0,1):VSIM.align;}
+function v46Align(sim){const a=+sim.save.opts.csHelp;return isFinite(a)?clamp(a,0,1):sim.as48?VSIM.align:VSIM.help;}
 function v46Curve(x){ // grip (share of peak) vs normalised slip (1 = peak)
  if(x<=1)return x*(2-x);
  const t=Math.min(1,(x-1)/VSIM.fall);return 1-(1-VSIM.slide)*t*t*(3-2*t);}

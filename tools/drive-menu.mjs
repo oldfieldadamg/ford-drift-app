@@ -76,11 +76,15 @@ async function visit({ newPage, origin, check }) {
 
   await page.click(press('mode-ta'));
   await page.evaluate(s => document.querySelector(s).click(), press('track-offroad'));
-  const asked = await page.textContent(press('start'));
-  await page.click(press('start'));
-  await page.click(press('kit'));
-  const kit = await saved().then(() => page.evaluate(() => [game.sim.garage.credits, game.sim.save.rally.ford_gt_2017, document.querySelector('[data-key="start"]').textContent].join()));
-  check('the Rally kit is asked for and bought', asked === 'GET RALLY KIT' && /^\d+,1,START$/.test(kit) && !kit.startsWith('6000'), kit);
+  const mode = () => page.evaluate(() => [document.querySelector('[data-key="start"]').textContent, game.sim.tuning.next().name || game.sim.tuning.next().no].join());
+  const dirt = await mode();
+  await page.click(press('page-garage'));
+  await page.click(press('up-engine'));
+  const power = () => page.evaluate(() => Math.round(game.sim.params.power)), fitted = await power();
+  await page.click(press('fit-engine'));
+  const off = await power(), words = await page.textContent(press('fit-engine'));
+  await page.click(press('fit-engine'));
+  check('a road car starts on Dirt off-road, and an upgrade comes off and goes on again', dirt === 'START,Dirt' && off < fitted && words === 'FIT' && await power() === fitted, `${dirt}, ${fitted} then ${off}`);
   await page.click(press('car-toyota_ae86_trueno'));
   await page.waitForFunction(() => game.choice.car === 'toyota_ae86_trueno' && !document.querySelector('#menu.busy'));
   await page.click(press('paint-Grabber Blue'));
@@ -176,6 +180,40 @@ async function byPad({ newPage, origin, check }) {
   await page.close();
 }
 
+/** Car, track and mode from one page: another mode for one run, back to the usual one with the race type, and a car that may not go off-road. */
+async function picking({ newPage, origin, check }) {
+  const { page, problems } = await newPage(390, 844, { hasTouch: true, isMobile: true });
+  await page.goto(`${origin()}#test`);
+  await inMenu(page);
+  const go = key => page.evaluate(s => document.querySelector(s).click(), press(key)), tile = () => page.textContent(`${press('show-mode')} b`), bar = () => page.textContent('#menu .what span');
+  await go('show-mode');
+  const trail = [await tile()];
+  await go('drive-s:Sport / Track');
+  trail.push(await tile(), await bar());
+  await go('start');
+  await driving(page);
+  trail.push(await page.evaluate(() => game.sim.save.tuneTag.mustang));
+  await page.evaluate(() => { game.pause(true); game.toMenu('drive'); });
+  await go('mode-race');
+  await go('mode-drift');
+  trail.push(await tile());
+  check('another drive mode for one run', trail.join('|') === 'Drift|Sport / Track|Fairlane Sweepers \u00b7 Drift \u00b7 Sport / Track|s:Sport / Track|Drift', trail.join('|'));
+  await go('mode-ta');
+  await go('show-track');
+  await go('track-offroad');
+  await go('show-car');
+  await go('pick-redbull_rb22_2026');
+  await page.waitForFunction(() => game.choice.car === 'redbull_rb22_2026' && !document.querySelector('#menu.busy'), null, WAIT);
+  const asked = await page.textContent(press('start'));
+  await go('show-track');
+  await go('start');
+  const cars = await page.locator('[data-key^="pick-"]').count();
+  await go('pick-mustang');
+  await page.waitForFunction(() => game.choice.car === 'mustang' && !document.querySelector('#menu.busy'), null, WAIT);
+  check('a car that may not go off-road leads to the cars', asked === 'PICK A CAR' && cars === 11 && await page.textContent(press('start')) === 'START' && !problems.length, problems[0] || `${asked}, ${cars} cars`);
+  await page.close();
+}
+
 /** On a phone: the loading screen before the menu and before a run, then the tuning tray: the run waits, DRIVE is always in reach, and the first touch drives on. */
 async function phone({ newPage, origin, check }) {
   for (const [name, [width, height]] of Object.entries(SIZES).filter(([n]) => n.startsWith('small'))) {
@@ -211,6 +249,6 @@ async function phone({ newPage, origin, check }) {
 export async function menuChecks(tools) {
   if (tools.shots) fs.mkdirSync(tools.shots, { recursive: true });
   const part = async f => { await f(tools).catch(e => tools.check(f.name, false, e.message.split('\n')[0])); };
-  await Promise.all([part(visit), part(byPad), part(phone)]);
+  await Promise.all([part(visit), part(byPad), part(phone), part(picking)]);
   await part(sizes);
 }

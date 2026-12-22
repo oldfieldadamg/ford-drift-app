@@ -3,7 +3,7 @@ import { v4pDragDone, v4pDragPost, v4pDragPre, v4pOppStep } from '../modes/drag.
 import { V39, v39Step } from '../modes/tandem.js';
 import { v4pBrakeU } from './brakes.js';
 import { CAR, WR } from './car-data.js';
-import { curCar } from './cars.js';
+import { curCar, upLevel } from './cars.js';
 import { v27Collide } from './collide.js';
 import { v4pDrive } from './drivetrain.js';
 import { addMark, logError, toast } from './events.js';
@@ -15,7 +15,7 @@ import { finishSession } from './session.js';
 import { FEAT, V48_LIQ, elevAt, jumpG, terrainAt, v48LiqStep, v48Pop } from './terrain.js';
 import { trackQuery } from './track.js';
 import { v46On, v46Step } from './tyres-sim.js';
-import { V41, V43, v27DriveGrip, v27Stab, v27Steer, v37Clutch, v40On, v40Tyres, v40Yaw, v42Line, v42SteerK, v45Lock } from './tyres.js';
+import { V41, V43, v27DriveGrip, v27Stab, v27Steer, v37Clutch, v40On, v40Tyres, v40Yaw, v42Line, v42SteerK, v45Lock, v51Soft } from './tyres.js';
 import { clamp, lerp } from './util.js';
 import { v26Grip } from './weather.js';
 
@@ -54,7 +54,7 @@ export function v38Smoke(sim,c){
  const hp=clamp((sim.P.power||500)/560,0.25,1.7),sp=clamp((c.sp||0)/420,0,1.6),sl=clamp(((c.slip||0)+8)/38,0.4,1.3);
  return (sim.P.smoke||1)*(0.25+0.75*hp)*(0.3+0.85*sp)*sl;
 }
-function v41Nitro(sim){return ((sim.save.up||{}).turbo||0)>0;}
+function v41Nitro(sim){return upLevel(sim,'turbo')>0;}
 function v41BoostOk(sim,c){c=c||sim.G;return !!(c&&c.gm&&c.gm!=='drift'&&v41Nitro(sim));}
 export function drive(sim,c,T,dt){
  const inp=readInput(sim);c.gas=inp.throttle; // for the engine's sound
@@ -65,7 +65,7 @@ export function drive(sim,c,T,dt){
  }else if(c.stage){c.t+=dt;if(c.t>=900){finishSession(sim,false);return;}}
  else if(!c.unl){c.t-=dt;if(c.t<=0){c.t=0;finishSession(sim);return;}}
  c.hand=inp.hand;
- const tgtS=inp.steer*v42SteerK(sim,c),rate=tgtS===0?12:8;c.steer+=clamp(tgtS-c.steer,-rate*dt,rate*dt);
+ const tgtS=inp.steer*v42SteerK(sim,c),rate=tgtS===0?12:8;c.steer+=clamp((tgtS-c.steer)*v51Soft(sim,c,dt),-rate*dt,rate*dt);
  const ca=Math.cos(c.a),sa=Math.sin(c.a);
  let vf=c.vx*ca+c.vy*sa,vl=-c.vx*sa+c.vy*ca;
  const tq=trackQuery(sim,T,c.x,c.y),d=tq.d,on=d<T.width/2+14,off=on?0:1;c.on=on;

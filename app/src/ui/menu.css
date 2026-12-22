@@ -39,6 +39,8 @@
 .field .values { display: flex; align-items: center; gap: 4px; min-height: 28px; font-weight: 700; font-variant-numeric: tabular-nums; color: #ffc83d; white-space: nowrap; }
 .field .values .icon { margin: -8px 0; }
 .field.up { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; }
+.field.up .acts { display: grid; gap: 6px; }
+.field.up.off .pips { opacity: .4; }
 .pips { display: flex; gap: 4px; margin: 4px 0; }
 .pips i { width: 22px; height: 5px; border-radius: 3px; background: #24365c; }
 .pips .on { background: #ffc83d; }

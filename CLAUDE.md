@@ -87,12 +87,13 @@ Most wrapped: `startSession` (11 layers), `step` (10), `refreshMenu` (6), `effPa
 - `app/src/physics/sim.js` is the driving model's whole interface. `step.js` shows the order of one step.
 - Physics keeps the live game's function names, with the wrapper layers merged. Functions that need the run's state take `sim` first (`sim.G`, `sim.P`).
 - A new car in `cars/` needs `node tools/export-cars.mjs <id>`, `node tools/golden.mjs <id>` and a name in `app/src/core/choose.js`.
-- The menu: `ui/menu.js` is the shell, `ui/drive.js`, `garage.js`, `tuning.js` and `settings.js` are its pages. Their rules are in `physics/garage.js` and `physics/tuning.js`. A new setting is one line in `ui/settings-list.js`.
+- The menu: `ui/menu.js` is the shell, `ui/drive.js`, `garage.js`, `tuning.js` and `settings.js` are its pages. Their rules are in `physics/garage.js` and `physics/tuning.js`. A new setting is one line in `ui/settings-list.js`. `ui/live.js` is the tuning tray of a run, with `GROUPS` from `tuning.js`; the run waits while it is open.
+- Loading screen: `#boot` in `app/index.html` works before any script; `ui/loading.js` moves its bar. Whatever draws the first picture calls `loading.done()`.
 - Track Builder: `builder/sketch.js` has the rules without a screen, `page.js` the page, `side.js` the controls beside the drawing. `src/building.js` connects it to the game (save, test drive, shared links). The player's tracks in the game: `sim.tracks` (`physics/own-tracks.js`) and `world/solid.js`.
 - Car Workshop: `workshop/` reads models and shows the page, `src/crafting.js` connects it to the game. `core/saved-cars.js` only reads v4.8's database; new and changed cars go into `ford_racing_drift_next`.
 - Online: `online/` has the rules and pages, `src/connecting.js` connects them to the game. Only the published page talks to the live server; elsewhere there is none, or the one in `localStorage.frd_next_server`. Never let a check reach `googleapis.com`.
 - In-car view: `cockpit/`, joined to the game in `stage.js`. It may use 270 draws, everything else 230.
-- `main.js` is at 399 of 400 lines: put new things in a file of their own, as `building.js`, `crafting.js` and `connecting.js` do.
+- `main.js` is full at about 400 lines: put new things in a file of their own, as `building.js`, `crafting.js` and `connecting.js` do.
 - Sound: `app/src/sounds.js` decides what is heard when, `audio/sound.js` makes it. Songs stay in `music/`, never in `next/`.
 - Never rebuild `next/` while `drive-next.mjs` runs: it serves those files.
 - `track-data.js` has very long lines; cut them.
