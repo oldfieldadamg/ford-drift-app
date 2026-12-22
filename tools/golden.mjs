@@ -12,6 +12,8 @@ import { fileURLToPath } from 'node:url';
 import { installRecorder } from './golden-page.mjs';
 import { installSoundRecorder } from './golden-sound.mjs';
 import { installTrackRecorder } from './golden-tracks.mjs';
+import { installWorkshopRecorder } from './golden-workshop.mjs';
+import { CAR_FILES, MODELS } from '../app/test/own-cars.js';
 import * as own from '../app/test/own-tracks.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -88,6 +90,7 @@ async function openGame() {
   await page.waitForTimeout(600); // start-up code on short timers
   await page.evaluate(installSoundRecorder);
   await page.evaluate(installTrackRecorder);
+  await page.evaluate(installWorkshopRecorder);
   await page.evaluate(installRecorder);
   return page;
 }
@@ -134,6 +137,13 @@ try {
   if (wanted('menu')) put('live', 'menu', lines(await first.evaluate(p => window.__menu(p), Object.values(CARS))) + '\n');
   if (wanted('sound')) put('live', 'sound', '{\n' + Object.entries(await first.evaluate(() => window.__sound())).map(([k, v]) => `"${k}":${lines(v)}`).join(',\n') + '\n}\n'); // last: it leaves the page's sound in pieces
   await first.close();
+  if (wanted('workshop')) {
+    const page = await openGame(), models = Object.fromEntries(Object.entries(MODELS()).map(([n, m]) => [n, { sets: m.sets, files: Object.fromEntries(Object.entries(m.files).map(([f, b]) => [f, b.toString('base64')])) }]));
+    const cars = Object.fromEntries(CAR_FILES.map(f => [f, JSON.parse(fs.readFileSync(path.join(ROOT, `cars/${f}.drcar.json`), 'utf8'))])), made = await page.evaluate(d => window.__workshop(d), { models, cars });
+    if (page.errors.length) throw new Error(`workshop: ${page.errors[0]}`);
+    await page.close();
+    put('live', 'workshop', `{\n${Object.entries(made).map(([k, v]) => `${JSON.stringify(k)}:${JSON.stringify(v)}`).join(',\n')}\n}\n`);
+  }
   if (wanted('tracks') || SCENARIOS.some(s => own.TRACKS[s.track] && wanted(s.name))) {
     const page = await openGame(), made = await page.evaluate(d => window.__tracks(d), { tracks: own.TRACKS, edits: own.EDITS, texts: own.TEXTS, taps: own.TRACES, pixels: [...own.picture()] });
     drawn = made.tracks;

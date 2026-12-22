@@ -1,4 +1,5 @@
 // Small copies of a car model, for the other cars in a race and for ghosts: `near` parts with turning wheels, and `far`, the whole car in one piece.
+import { withPoints } from './lighter.js';
 import { packParts, readPart } from './model.js';
 
 const NEAR = { body: 9000, wheel: 450 }, FAR = { body: 1700, wheel: 60 };
@@ -62,7 +63,8 @@ function once({ pos, idx }) {
   return Uint32Array.from(out);
 }
 
-function fewer(part, triangles, simplifier) {
+/** At most about this many triangles, whatever it takes. part: from readPart() in model.js. */
+export function fewer(part, triangles, simplifier) {
   if (part.idx.length / 3 <= triangles) return part;
   const n = part.mat.length, place = Float32Array.from(part.pos, v => v * part.sc), looks = new Float32Array(n * 7);
   for (let i = 0; i < n; i++) {
@@ -72,9 +74,7 @@ function fewer(part, triangles, simplifier) {
   const want = triangles * 3;
   let [idx] = simplifier.simplifyWithAttributes(part.idx, place, 3, looks, 7, [0.3, 0.3, 0.3, 1, 1, 1, 1], null, want, 1, ['Permissive']);
   if (idx.length > want * 1.3) idx = merged(idx, place, want); // loose parts do not simplify any further
-  const used = [...new Set(idx)], now = new Map(used.map((i, k) => [i, k]));
-  const pick = (a, size) => { const out = new a.constructor(used.length * size); used.forEach((i, k) => out.set(a.subarray(i * size, (i + 1) * size), k * size)); return out; };
-  return { ...part, idx: Uint32Array.from(idx, i => now.get(i)), pos: pick(part.pos, 3), nor: pick(part.nor, 3), col: pick(part.col, 3), mat: pick(part.mat, 1) };
+  return withPoints(part, Uint32Array.from(idx));
 }
 
 /** Points in the same small cube become one. The smallest cubes that give few enough triangles. */

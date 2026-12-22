@@ -5,7 +5,7 @@ import { clamp } from '../physics/util.js';
 import { findTail, packParts, readPart } from './model.js';
 
 const FORMAT = 'ford-racing-drift-car';
-const KIND = { paint: 1, plain: 0, glass: 4, chrome: 10, head: 2, tail: 3 }; // material numbers, see render/materials.js
+export const KIND = { paint: 1, plain: 0, glass: 4, chrome: 10, head: 2, tail: 3 }; // material numbers, see render/materials.js
 const text = (v, most, or = '') => String(v || or).slice(0, most);
 
 /** Returns { settings, mesh }: settings is what createSim takes in `cars`. Throws an Error with a message for the player. */
