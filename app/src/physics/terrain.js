@@ -5,7 +5,7 @@ import { clamp } from './util.js';
 
 export const jumpG=(sim)=>250*clamp(+sim.save.opts.jGrav||1,0.3,3);
 export const FEAT={table:{n:'Tabletop',len:470,h:24},crest:{n:'Crest',len:360,h:26},whoops:{n:'Whoops',len:480,h:6},mud:{n:'Mud pit',len:230,h:3,liq:'mud'},water:{n:'Water splash',len:210,h:5,liq:'water'}};
-function featH(f,u){
+export function featH(f,u){
  if(f.ty==='table'){const Lu=130,Lt=150,Ld=190;if(u<Lu)return f.h*Math.pow(u/Lu,1.5);if(u<Lu+Lt)return f.h;return f.h*0.5*(1+Math.cos(Math.PI*clamp((u-Lu-Lt)/Ld,0,1)));}
  if(f.ty==='crest'){const s=Math.sin(Math.PI*u/f.len);return f.h*s*s;}
  if(f.ty==='whoops')return f.h*0.5*(1-Math.cos(6.28319*u/80));

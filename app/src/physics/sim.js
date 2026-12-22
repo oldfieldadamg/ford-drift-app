@@ -13,7 +13,7 @@ const NO_INPUT = { steer: 0, throttle: 0, brake: 0, hand: false, boost: false, c
 /**
  * save       the player's save; copied, never changed. The working copy is sim.save
  * colliders  { trackId: contents of app/data/colliders/<trackId>.json }. A track without one has nothing to hit
- * tracks     { real, touge } from app/data/tracks/. Without them only the built-in tracks exist
+ * tracks     { real, touge }: real.json and one of the touge files in app/data/tracks/. Without them only the built-in tracks exist
  * cars       { carId: contents of app/data/cars/<carId>.json }. The Mustang is always there
  * random     random numbers, 0 to 1. Pass a seeded function for repeatable runs
  * onEvent    (type, data): toast, note, mark, hit, sound, finish, save, refused, error

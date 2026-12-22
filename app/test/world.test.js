@@ -1,0 +1,44 @@
+// Scenery stands where the live game put it. The collider files are recorded from the live game while it builds its scenery.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { data } from './load.js';
+import { createSim } from '../src/physics/sim.js';
+import { buildWorld } from '../src/world/build/scene.js';
+
+const near = (a, b, what) => {
+  const x = a.flat(), y = b.flat(), wrong = y.findIndex((v, i) => !(Math.abs(x[i] - v) < 1e-6));
+  assert.equal(x.length, y.length, `number of ${what}`);
+  assert.equal(wrong, -1, `${what}: value ${wrong} is ${x[wrong]}, not ${y[wrong]}`);
+};
+const sim = createSim(data);
+const build = (key, more) => {
+  sim.start({ car: 'f150_raptor_r', track: key, mode: key === 'drag' ? 'drag' : 'drift' });
+  return buildWorld({ key, track: sim.track, pad: sim.pad, zones: true, ...more });
+};
+
+for (const [key, want] of Object.entries(data.colliders)) test(`${key}: everything the car can hit is drawn at its place`, () => {
+  const world = build(key, { zones: key !== 'drag' });
+  near(world.solid.b, want.b, 'boxes');
+  near(world.solid.c, want.c, 'circles');
+  near(world.trunks, want.trunks || [], 'trees');
+  near(world.cones, want.cones || [], 'cones');
+  near(world.walls.map(w => [w.x, w.z, w.hx, w.hz, w.top]), (want.walls || []).map(w => [w.x, w.z, w.hx, w.hz, w.top]), 'walls');
+  assert.deepEqual(world.objects.map(o => o.kind), want.props.map(p => p.kind));
+  near(world.objects.map(o => [o.x, o.y, o.yaw]), want.props.map(p => [p.x, p.y, p.yaw]), 'objects');
+  for (const o of world.objects) for (const p of o.parts) assert.ok(world.shapes[p].vertices.length);
+});
+
+const ASPHALT = 12;
+test('the road is as wide as the physics thinks, and lies on the hills', () => {
+  const world = build('haruna'), { pts, width, elev } = sim.track, half = width / 2;
+  let edges = 0;
+  for (const { position: p, tint } of Object.values(world.chunks)) for (let i = 0; i < p.length; i += 300) {
+    if (tint[i / 3 * 4 + 3] !== ASPHALT) continue;
+    let best = Infinity, at = 0;
+    pts.forEach((q, k) => { const d = Math.hypot(q[0] - p[i], q[1] - p[i + 2]); if (d < best) { best = d; at = k; } });
+    assert.ok(Math.abs(best - half) < 0.5, `road edge ${best} from the middle, not ${half}`);
+    assert.ok(Math.abs(p[i + 1] - elev.eh[at]) < 1.5, 'road floats or is buried');
+    edges++;
+  }
+  assert.ok(edges > 100, `only ${edges} looked at`);
+});

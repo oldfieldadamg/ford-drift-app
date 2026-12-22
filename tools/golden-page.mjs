@@ -74,13 +74,15 @@ export function installRecorder() {
   window.__colliders = key => {
     const build = mode => {
       v27GM().mode = mode; delete SCENES[key];
-      const T = prepTrack(key), finish = v27ColFinish; let R = null;
-      v27ColFinish = function (a, b) { R = { b: b.b.slice(), c: b.c.slice() }; return finish.apply(this, arguments); };
+      const T = prepTrack(key), finish = v27ColFinish; let R = null, solid = 0;
+      v27ColFinish = function (a, b) { R = { b: b.b.slice(), c: b.c.slice() }; finish.apply(this, arguments); solid = T.colL.length; };
       try { buildScene(key); } finally { v27ColFinish = finish; }
       const props = (T._cap || []).map(q => ({ kind: q.D.kind, x: q.x, y: q.y, yaw: q.yb, hx: q.D.hx, hz: q.D.hz, h: q.D.h, m: q.D.m }));
       const out = { b: R.b, c: R.c, props };
       if (!T.pad) out.cones = T.cones;
       if (T._walls) out.walls = T._walls;
+      const trunks = T.colL.slice(solid).map(o => [o.x, o.z, o.r]); // mountain roads: trees beside the road
+      if (trunks.length) out.trunks = trunks;
       delete SCENES[key];
       return JSON.parse(JSON.stringify(out));
     };

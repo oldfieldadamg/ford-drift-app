@@ -58,18 +58,20 @@ Modules are what save tokens. Three.js itself buys better looks (shadows, reflec
 app/                      (files marked + do not exist yet)
   index.html
   src/main.js             puts it together
-  src/core/      loop.js  save.js  load.js
+  src/core/      loop.js  save.js  load.js  choose.js (what to drive, from the page address)
   src/input/     keyboard.js  +gamepad.js  +touch.js
   src/physics/   sim.js (the interface)  state.js  session.js  step.js  settings.js  events.js  cars.js  presets.js
                  tyres.js  tyres-sim.js  weather.js  drivetrain.js  gearbox.js  brakes.js  collide.js  props.js  rollover.js
                  score.js  track.js  track-gen.js  pad.js  terrain.js  touge.js  car-data.js  track-data.js  util.js
   src/modes/     race.js  drag.js  tandem.js
-  src/render/    renderer.js  camera.js  pose.js  car.js  car-mesh.js  materials.js  effects.js  +cockpit.js
-  src/world/     track.js  shapes.js  pad-paint.js  +scenery.js  +touge.js  +weather.js
+  src/render/    renderer.js  camera.js  pose.js  car.js  car-mesh.js  materials.js  effects.js  rain.js  +cockpit.js
+  src/world/     track.js (a track on screen)  objects.js (what can be knocked over)  surface.js (asphalt, grass, wet)  signs.js  themes.js  weather.js
+  src/world/build/  scene.js (the interface)  road.js  stands.js  nature.js  urban.js  pads.js  roadside.js  touge.js  features.js  detail.js
+                 mesh.js  capture.js  chunks.js   (scenery as plain numbers, no three.js)
   src/audio/     +engine.js  +radio.js  +music.js
-  src/ui/        hud.js  +menu.js  +garage.js  +tuning.js  +settings.js  +whatsnew.js
+  src/ui/        hud.js  picker.js (until the menu exists)  +menu.js  +garage.js  +tuning.js  +settings.js  +whatsnew.js
   +src/builder/  +src/workshop/  +src/online/
-  data/          cars/  tracks/  colliders/  models/  (JSON and binary, never pasted into code)
+  data/          cars/  tracks/  colliders/  models/  images/  (JSON and binary, never pasted into code)
   test/          golden/  *.test.js
 next/            built output, never edited by hand
 ```
@@ -84,7 +86,7 @@ Sizes are characters of today's code, to show where the work is. They are rounde
 |---|---|---|---|
 | 1 | Setup and driving model (**done Dec 22**) | 180k | The tests match the live game to 6 decimals, collisions included |
 | 2 | First drive: three.js, one car, flat pad, chase camera, keyboard; driving model split into files (**done Dec 22**) | 45k | You can drive the Mustang at `/next/`, and the slice 1 tests still pass |
-| 3 | Tracks: circuits, elevation, touge, off-road, weather | 100k | All 23 built-in tracks load within the drawing budgets above |
+| 3 | Tracks: circuits, elevation, touge, off-road, weather (**done Dec 22**) | 100k | All 23 built-in tracks load within the drawing budgets above |
 | 4 | Cars: online cars, packs, paint, wheels, glass, brake lights | 45k | All 11 cars load and match side-by-side pictures |
 | 5 | HUD, gamepad, phone controls, cameras | 75k | Adam has driven it on his phone and is happy. **Then the switch:** with his go-ahead, the new game becomes the main page and v4.8 moves to its own address |
 | 6 | Modes: zones, laps, ghosts, race bots, drag, tandem | 100k | The drift bot passes, and drag times match `tools/perf-regression.js` |
@@ -113,7 +115,7 @@ Likely trouble that no copied code will reveal on its own. Each has a test in th
 1. **Uneven frame times.** The live game steps by real frame time, so 60 Hz and 120 Hz phones differ. Measured in slice 1: the same inputs end up 14 units (1.4 m) apart after 5 s of driving, and up to 106 m apart over 20 s of slides and hits. The new loop uses one fixed step on every screen (done, `loop.test.js`).
 2. **An existing player opens `/next/`.** Their live save must be byte-for-byte unchanged afterwards (done, `save.test.js`).
 3. **A car with odd or missing data**, such as no `perf` block. Expect class defaults, never a frozen car (slice 4).
-4. **A long touge road on a phone.** Over a million triangles today; expect roads far away to be simplified (slice 3).
+4. **A long touge road on a phone.** Over a million triangles today; roads far away are now simplified: Haruna draws 508,000 at most (done, `drive-next.mjs`). Not yet seen on a real phone.
 5. **A tab left in the background.** Expect the car not to jump when you return (done, `loop.test.js`).
 
 ---
@@ -133,46 +135,54 @@ Likely trouble that no copied code will reveal on its own. Each has a test in th
 
 ---
 
-## Slice 3 tasks: tracks
+## What slice 3 found
 
-Result: all 23 built-in tracks can be driven at `/next/`, chosen with `?track=<id>` until the menu exists (slice 7).
+- The scenery is a copy of the live game's code, not a new drawing. It uses the same random numbers in the same order, so everything stands where the collider files say. `world.test.js` checks all 23 tracks. **Adding or removing one random call in `world/build/` moves everything after it**, and the test will fail.
+- A scenery vertex is 12 numbers: position, normal, colour, uv, material. Material numbers are explained in `world/surface.js`; +20 marks a spectator, +40 a tree, +60 a flag. Their movement is slice 11.
+- Slice 1's collider files missed the trees beside the mountain roads. They are now in `trunks` in the three touge files, and the car hits them as in the live game.
+- Very large ground triangles hid the road on the Drag Strip, so the ground is now 400 tiles in one draw. Keep big flat areas tiled.
+- `drive-next.mjs` looks at 24 places per track from the chase camera. The mountain roads are close to the limits: Irohazaka downhill 228 of 230 draws, Haruna 508,000 of 520,000 triangles. The busiest circuit (Suzuka) has 124 draws and 423,000 triangles. A more detailed car or bots there need savings first.
+- Building Haruna's scenery takes 2 to 3 s in Node, so a phone will show "Loading" for longer.
+- The player's own weather and Rally kits are never changed by the page address. On the Off-Road Park the Mustang gets a kit for that run only.
+- The Drag Strip's start lights do not count down yet (slice 6). Time attack runs with `?mode=ta`, but has no lap display (slice 5).
 
-### Task 1: Load any track
+---
 
-**Files:** `app/src/core/load.js`, `app/src/main.js`, `app/src/world/track.js`, `app/test/tracks.test.js`.
+## Slice 4 tasks: cars
 
-- [ ] Load `colliders/<id>.json` for the chosen track only. `real.json` is needed for real circuits and `touge.json` (840 KB) only for touge roads; split them per track if that is simple.
-- [ ] `world/track.js` becomes a small chooser: `pad.js` (today's code, plus the MotorLand pad), `circuit.js`, `touge.js`, `offroad.js`. Each returns `{ group, update(state), dispose() }`.
-- [ ] Changing track disposes of the old one. Test: 10 changes leave the number of geometries and textures where it was (`renderer.info.memory`).
-- [ ] An unknown `?track=` falls back to `skid`. Commit.
+Result: all 11 cars (the Mustang and the 10 in `cars/`) can be driven at `/next/`, chosen with `?car=` and a picker until the garage exists (slice 7).
 
-### Task 2: Road and ground for circuits
+Live code to read: `drawCarModel` and `carGLOf` (lines 1216-1265), `wheelLayout`, `wheelMeshes`, `drawCustomWheel` (3750-3815), stripes in the shader (`stripeM`, line 896), `validatePkg` and `carFromPkg` (3234-3252), `v35Online` (6352), `v31*` packs (5589-5776). Check for later layers with the grep in `CLAUDE.md`.
 
-**Files:** `app/src/world/road.js`, `app/src/world/ground.js`, `app/src/world/themes.js`.
+### Task 1: Load any car
 
-- [ ] Road surface, edge lines, kerbs and start line from `sim.track` (`pts`, `nrm`, `width`, `br` for branches). Geometry is plain arrays from a function with no three.js in it; test that every road edge is `width / 2` from the centre line.
-- [ ] Themes (`fair`, `depot`, `ridge`, `ddc`, `city`, `dirt`, `touge`): sky, sun, fog and ground colours are the table at line 1033 onwards in `index.html`. `renderer.js` has `city` built in today; make it take a theme.
-- [ ] Hills: ground and road heights come from `elevAt` in `physics/terrain.js`. Marks, cones and the camera use the same function. Copy the camera's hill rule (pull in when the hillside is in the way) from `renderPlay`.
-- [ ] Commit.
+- [ ] The `.drcar.json` files are 0.7 to 9.7 MB because the model is base64 text. Extend `tools/export-mustang.mjs` to write every car as `app/data/models/<id>.bin` (gzipped) plus a small JSON, and its settings to `app/data/cars/<id>.json`. Four settings files are there from slice 1; the part layout is the same as the Mustang's.
+- [ ] Each car is its own download, fetched when picked. Pass its settings as `cars` to `createSim`, and use its `uid` as id, as the live game does, so tunes, colours and looks in the save fit.
+- [ ] Only four cars have a `perf` block (Bronco, GTD, Mach 1, 911). Test: a car with none, or with nonsense in it, gets class defaults, starts, and reaches 60 mph.
+- [ ] `choose.js`: `?car=`, default the save's car, unknown falls back to the Mustang. Commit.
 
-### Task 3: Scenery
+### Task 2: Paint, stripes, glass, brake lights
 
-- [ ] Trees, buildings, barriers, stands and signs as instanced meshes, standing where the collider files say. Things without a collider (far trees, hills) may be placed freely.
-- [ ] Movable props are in `state.props`; the pad's lamp posts show how to draw them.
-- [ ] Test: every collider box within 200 units of the road has something drawn at its place. Commit.
+- [ ] Colour from `colorOf`, look from `lookOf` (both in `physics/cars.js`). Stripes are computed in the live shader from car coordinates; put the same formula into the paint material.
+- [ ] See-through windows on imported cars (`clearGlass` option): glass drawn last, blended. The Mustang keeps dark glass.
+- [ ] Brake lights: material 3. `car-mesh.js` already handles the Mustang's lamps; `v4pTailFix` shows what the Cartoon car needs. Commit.
 
-### Task 4: Touge and off-road
+### Task 3: Wheels
 
-- [ ] Touge: road, walls (`_walls` in the collider file), guard rails and hillside from the height data. Split the road into chunks and draw only the near ones in full. Haruna is 1.07 million triangles in the live game.
-- [ ] Off-road park: dirt surface, jumps, mud and water (`FEAT` and `trackFeatures` in `terrain.js`). The Mustang needs a Rally kit there, so use `save.rally` or the Raptor's settings.
-- [ ] Commit.
+- [ ] `wheelLayout`: rim size, sidewall and width move the wheels and raise the car. Port it as a plain function with a test against the live game's numbers.
+- [ ] The seven custom wheel styles and eight finishes, sharing geometry between the four wheels. Commit.
 
-### Task 5: Weather
+### Task 4: Car files and packs
 
-- [ ] Clear, rain and fog by time of day (`V26_SKY`, `V26_TOD` in `physics/weather.js`): sky, wet road, rain, headlights at night. Choose with `?sky=` and `?tod=` for now. Commit.
+- [ ] A car made or imported in v4.8 is in IndexedDB `ford_racing_drift` (open at version 1, read only). List them in the picker, checked by a port of `validatePkg`. A broken one shows a message and leaves the current car. Importing and making packs stays in slices 7 and 9. Commit.
+
+### Task 5: Keep to the budgets
+
+- [ ] The AE86 has 489,000 triangles, nearly a whole track's budget; the Corvette, Bronco, GTD, Mach 1, 911 and F1 car have about 166,000 and the Mustang 141,000. Simplify the AE86 at export to about 140,000, and trim the others or the far scenery so Haruna stays under 520,000. Re-run the three mountain roads with the heaviest car.
+- [ ] Changing car ten times leaves geometry and texture counts where they were. Commit.
 
 ### Task 6: Hand over
 
-- [ ] Extend `tools/drive-next.mjs`: for every track, no console errors, under 230 draws and 520,000 triangles, and the car moves. Run several pages side by side; the software renderer is slow.
-- [ ] Two screenshots at most: one circuit, one touge road.
-- [ ] Write slice 4's tasks here, delete slice 3's, overwrite `handoff.md`, update `CLAUDE.md`, open a pull request.
+- [ ] Side-by-side pictures: live game and `/next/`, same place and light, 11 cars on one sheet, with stripes and a custom wheel on two of them. Look for wrong colours, missing parts and black glass.
+- [ ] Extend `drive-next.mjs`: every car drives on the skid pad without console errors.
+- [ ] Write slice 5's tasks here, delete slice 4's, overwrite `handoff.md`, update `CLAUDE.md`, open a pull request.

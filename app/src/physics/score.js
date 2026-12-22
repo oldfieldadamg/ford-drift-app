@@ -54,7 +54,7 @@ function v26LapStep(sim,c,T,dt,tq){
   L.t=0;L.seen=1;L.sp=[];c.rec=[];c.recN=0;
  }else if(ps<n*0.25&&s>n*0.75){L.seen=0;} // reversed over the line: this lap no longer counts
 }
-function v26Zones(T){
+export function v26Zones(T){
  if(T._zones)return T._zones;const Z=[];T._zones=Z;
  if(T.pad||!T.kap||T.pts.length<40)return Z;
  const n=T.pts.length,open=!!T.open,spc=T.len/(open?n-1:n),K=T.kap,id=i=>open?clamp(i,0,n-1):((i%n)+n)%n;
