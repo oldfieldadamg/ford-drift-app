@@ -3,18 +3,19 @@ import { BufferAttribute, BufferGeometry } from 'three';
 import { readPart } from '../core/model.js';
 import { LINEAR } from './materials.js';
 
-/** One part as indexed geometry with the packed number types kept: one group per material. Place it with place(). */
-export function partGeometry(buffer, part) {
+/** One part as indexed geometry with the packed number types kept: one group per material. Place it with place(). keep(triangle): only some of it. */
+export function partGeometry(buffer, part, keep) {
   const { v, t } = part, position = new Int16Array(buffer, part.pos, v * 3);
   const source = new Uint32Array(buffer, part.idx, t * 3), kind = new Uint8Array(buffer, part.mat, v);
   if (source.some(i => i >= v)) throw new Error(`Corrupt mesh: ${part.name}`);
   const lists = new Map();
   for (let i = 0; i < t; i++) {
+    if (keep && !keep(i)) continue;
     const m = kind[source[i * 3]];
     if (!lists.has(m)) lists.set(m, []);
     lists.get(m).push(i);
   }
-  const index = v > 65535 ? new Uint32Array(t * 3) : new Uint16Array(t * 3);
+  const size = [...lists.values()].reduce((n, l) => n + l.length * 3, 0), index = v > 65535 ? new Uint32Array(size) : new Uint16Array(size);
   const geometry = new BufferGeometry(), materials = [];
   let at = 0;
   for (const [m, tris] of lists) {

@@ -7,7 +7,7 @@ There are two games in play:
 | | Where | Status |
 |---|---|---|
 | **Live game** (v4.8) | `index.html`, one 5.9 MB file with its own WebGL2 renderer | What players use. Bug fixes only until the rewrite replaces it |
-| **Rewrite** (three.js, modules) | `app/` source, built into `next/` | Slices 1 to 10 done (driving, tracks, cars, HUD and phone controls, all race types, menus and garage, sound and radio, Track Builder, Car Workshop, online boards). Slice 11, in-car view and moving scenery, is next. The switch comes last. Read `docs/rewrite-plan.md` |
+| **Rewrite** (three.js, modules) | `app/` source, built into `next/` | Slices 1 to 11 done: everything v4.8 has, in-car view and moving scenery included. Only the switch is left, and it needs Adam's go-ahead. Read `docs/rewrite-plan.md` |
 
 **Start of session:** read this file, then `handoff.md`, then only the files your task names. **End of session:** overwrite `handoff.md` (one page at most, never append).
 
@@ -63,10 +63,11 @@ Most wrapped: `startSession` (11 layers), `step` (10), `refreshMenu` (6), `effPa
     npm ci                             # once per fresh clone
     npm test                           # driving model against the recordings, scenery against the colliders, garage and tuning against v4.8's menu, loop, save, camera, controls, HUD, sound, radio, drift bot, drag times; about a minute
     npm run build                      # app/ into next/; commit next/ with the change
-    node tools/drive-next.mjs          # drives next/ in a browser and checks the budgets: skid pad, own cars, phone, gamepad, races, menu, sound, 11 cars, 23 tracks, about 10 min
+    node tools/drive-next.mjs          # drives next/ in a browser and checks the budgets: skid pad, own cars, phone, gamepad, races, menu, sound, cockpit, 11 cars, 23 tracks, about 12 min
     node tools/drive-next.mjs phone    # only the phone and gamepad checks, 35 s; run after any change to the HUD or controls
     node tools/drive-next.mjs menu     # only the menu on five screen sizes, by mouse, keys and gamepad, 3 min; run after any change to a page
     node tools/drive-next.mjs modes    # only races, tandem and the Drag Strip, 2 min
+    node tools/drive-next.mjs cockpit  # only the driver's seat, mirrors and moving scenery, 2 min
     node tools/drive-next.mjs sound    # only sound, music and radio, 1 min
     node tools/drive-next.mjs builder  # only the Track Builder on five screen sizes, by mouse and by thumb, 1 min
     node tools/drive-next.mjs workshop # only the Car Workshop, also with v4.8's cars and in v4.8, 2 min; --only=fits for the screen sizes
@@ -76,6 +77,7 @@ Most wrapped: `startSession` (11 layers), `step` (10), `refreshMenu` (6), `effPa
     node tools/track-cards.mjs         # drawings, tags and lengths of the tracks for the menu; --check compares
     node tools/golden.mjs --check      # the live game still matches the recordings, about 30 s
     node tools/golden.mjs workshop     # records v4.8's Car Workshop again
+    node tools/golden.mjs cockpit      # records v4.8's driver's seats and dice again
     node tools/golden.mjs online       # records which online board v4.8 picks for a run
     node tools/online-emulator-test.mjs # the online part on the real database rules, in the Firebase emulator; its first lines say how to start it
     node tools/golden.mjs own tracks   # records v4.8's Track Builder again, 25 s
@@ -88,7 +90,8 @@ Most wrapped: `startSession` (11 layers), `step` (10), `refreshMenu` (6), `effPa
 - Track Builder: `builder/sketch.js` has the rules without a screen, `page.js` the page, `side.js` the controls beside the drawing. `src/building.js` connects it to the game (save, test drive, shared links). The player's tracks in the game: `sim.tracks` (`physics/own-tracks.js`) and `world/solid.js`.
 - Car Workshop: `workshop/` reads models and shows the page, `src/crafting.js` connects it to the game. `core/saved-cars.js` only reads v4.8's database; new and changed cars go into `ford_racing_drift_next`.
 - Online: `online/` has the rules and pages, `src/connecting.js` connects them to the game. Only the published page talks to the live server; elsewhere there is none, or the one in `localStorage.frd_next_server`. Never let a check reach `googleapis.com`.
-- `main.js` is at 398 of 400 lines: put new things in a file of their own, as `building.js`, `crafting.js` and `connecting.js` do.
+- In-car view: `cockpit/`, joined to the game in `stage.js`. It may use 270 draws, everything else 230.
+- `main.js` is at 399 of 400 lines: put new things in a file of their own, as `building.js`, `crafting.js` and `connecting.js` do.
 - Sound: `app/src/sounds.js` decides what is heard when, `audio/sound.js` makes it. Songs stay in `music/`, never in `next/`.
 - Never rebuild `next/` while `drive-next.mjs` runs: it serves those files.
 - `track-data.js` has very long lines; cut them.

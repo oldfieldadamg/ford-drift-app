@@ -48,7 +48,10 @@ export function listTracks({ mode, view, save, garage, tracks }) {
 const cardsOf = sim => ({ ...cards, ...ownCards(sim) });
 const padKey = id => (id === 'motorlandsp' ? 'mlLayout' : 'padLayout');
 function layoutOf(id, save) { const all = cards[id]?.layouts, now = save[padKey(id)]; return all && (Object.hasOwn(all, now) ? now : Object.keys(all)[0]); }
-export const trackName = (id, sim) => (cards[id] || ownCards(sim)[id]).name;
+const cardOf = (id, sim) => cards[id] || ownCards(sim)[id];
+export const trackName = (id, sim) => cardOf(id, sim).name;
+/** A road from start to finish, not a circuit. */
+export const isRoad = (id, sim) => !!cardOf(id, sim).open;
 
 function records(id, save) {
   const key = `${save.car}|${id}`, out = [];
@@ -106,8 +109,9 @@ export function drivePage(game, redraw, view) {
 
   const c = cards[now.track], L = c.layouts?.[layoutOf(now.track, save)];
   const length = c.metres && (c.metres >= 1000 ? `${(c.metres / 1000).toFixed(2)} km` : `${c.metres} m`);
-  const online = game.online.hasBoards(now.track) && el('div.buttons', {}, button('ONLINE BOARD', { key: 'boards', onclick: () => { game.online.look(); game.show('boards'); } }));
-  const tracks = now.mode === 'drag' ? [el('p.note', {}, 'Drag runs use the Drag Strip, so there is no track to pick.'), online] : [
+  const boards = el('div.buttons', {}, game.online.hasBoards(now.track) && button('ONLINE BOARD', { key: 'boards', onclick: () => { game.online.look(); game.show('boards'); } }),
+    now.mode !== 'drag' && !c.layouts && button('BEST TIMES HERE', { key: 'bests', title: 'The best laps and races on this device', onclick: () => game.show('bests') }));
+  const tracks = now.mode === 'drag' ? [el('p.note', {}, 'Drag runs use the Drag Strip, so there is no track to pick.'), boards] : [
     el('div.tools', {}, search('Search tracks', 'track-q', view.q, v => { view.q = v; fill(); }),
       el('select', { key: 'track-filter', 'aria-label': 'Show', onchange: e => { view.filter = e.target.value; fill(); } }, FILTERS.map(([v, t]) => el('option', { value: v, selected: v === view.filter }, t))),
       el('select', { key: 'track-sort', 'aria-label': 'Order', onchange: e => { view.sort = e.target.value; fill(); } }, SORTS.map(([v, t]) => el('option', { value: v, selected: v === view.sort }, t))),
@@ -115,7 +119,7 @@ export function drivePage(game, redraw, view) {
       button('COMMUNITY TRACKS', { key: 'community', onclick: () => game.show('community') }), button('BUILD A TRACK', { key: 'build', onclick: () => game.build() })),
     box, found,
     el('p.about', {}, el('b', {}, c.name), length && ` ${length}${c.open ? ' from start to finish' : ' lap'}`, el('br'), c.desc),
-    c.own ? el('div.buttons', {}, button('EDIT THIS TRACK', { key: 'edit', onclick: () => game.edit(now.track) })) : online,
+    c.own && el('div.buttons', {}, button('EDIT THIS TRACK', { key: 'edit', onclick: () => game.edit(now.track) })), boards,
     L && choice({ label: 'Layout', key: 'layout', options: Object.fromEntries(Object.entries(c.layouts).map(([k, l]) => [k, l.name])), value: layoutOf(now.track, save), help: L.desc, onchange: v => { save[padKey(now.track)] = v; game.changed(); redraw(); } }),
   ];
 

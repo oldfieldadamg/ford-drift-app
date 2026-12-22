@@ -7,6 +7,9 @@ import { clamp } from '../physics/util.js';
 
 const MPH = 0.22;
 
+/** The gear as one letter. */
+export const gearOf = c => (c.gear === 0 ? 'R' : c.sp < 5 ? 'N' : String(c.v4p && c.v4pS ? c.v4pS.g + 1 : c.gear));
+
 /** state: sim.state. track: sim.track. */
 export function readouts(state, track) {
   const c = state, L = c.lap, stage = !!c.stage, best = c.lbest ? lapTime(c.lbest.t) : '-';
@@ -15,7 +18,7 @@ export function readouts(state, track) {
     clockLabel: 'TIME', clock: c.unl ? '∞' : clock(c.t),
     laps: L ? `LAP ${L.n + 1}  ${lapTime(L.t)}\n${L.last != null ? `LAST ${lapTime(L.last)}  ` : ''}BEST ${best}` : '',
     speed: String(Math.round(c.sp * MPH)),
-    gear: c.gear === 0 ? 'R' : c.sp < 5 ? 'N' : String(c.v4p && c.v4pS ? c.v4pS.g + 1 : c.gear),
+    gear: gearOf(c),
     angle: null, zone: '', tyres: null, tree: null, tandem: null,
   };
   if (c.pad) Object.assign(out, { clockLabel: 'CONES HIT', clock: String(c.conesHit) });

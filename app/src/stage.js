@@ -2,8 +2,11 @@
 import { WFINS } from './physics/car-data.js';
 import { elevAt } from './physics/terrain.js';
 import { v30WallHit } from './physics/touge.js';
+import { createCockpit } from './cockpit/cockpit.js';
+import { moveCamera } from './render/camera.js';
 import { createCar } from './render/car.js';
 import { createMarks, createSmoke } from './render/effects.js';
+import { createLife } from './render/life.js';
 import { carMaterials } from './render/materials.js';
 import { createRain } from './render/rain.js';
 import { createRenderer } from './render/renderer.js';
@@ -15,12 +18,14 @@ import { lampPower, skyFor } from './world/weather.js';
 /** signs: from loadSigns(). */
 export function createStage(canvas, signs) {
   const renderer = createRenderer(canvas), rain = createRain(canvas), surfaces = createSurfaces(), materials = trackMaterials(surfaces, signs);
-  const marks = createMarks(), smoke = createSmoke(), kinds = carMaterials(null);
-  let car, track, hills, lamps = 0, wet = false;
-  renderer.scene.add(marks.mesh, smoke.mesh);
+  const marks = createMarks(), smoke = createSmoke(), kinds = carMaterials(null), life = createLife(surfaces.shape), cockpit = createCockpit(renderer.cabin);
+  let car, shown, track, hills, lamps = 0, wet = false, inside = false;
+  renderer.scene.add(marks.mesh, smoke.mesh, life.mesh);
+  const middle = state => state._g34?.h || 5; // height of the centre of gravity
   return {
     renderer, marks,
     get hills() { return hills; }, // for the camera
+    get cockpit() { return cockpit.now; }, life, // for the checks
     get crowd() { return track.crowd; }, // [[x, y]] where people stand
     /** key: track id. Returns the reflections, which the other cars need too. */
     setTrack(sim, key, weather, zones, world) {
@@ -35,6 +40,7 @@ export function createStage(canvas, signs) {
     setLight(sim, weather) {
       const sky = skyFor(THEMES[sim.track.theme], weather), env = renderer.setSky(sky);
       kinds.setEnv(env);
+      cockpit.light(sky, env);
       wet = weather.sky === 'rain';
       surfaces.light(sky, wet ? 1 : 0);
       lamps = lampPower(weather);
@@ -46,21 +52,34 @@ export function createStage(canvas, signs) {
       if (extra) made.group.add(extra);
       if (car) { renderer.scene.remove(car.group); car.dispose(); }
       renderer.scene.add((car = made).group);
+      shown = model;
     },
     /** Paint, stripes, wheels and ride height: of the car in use, or of one in the Workshop. */
     dress(sim, { look, paint, ride, builtin } = sim.car) {
-      car.dress({ look, paint, ride, builtin, finish: WFINS[look.wFin]?.[1], clearGlass: !builtin && sim.save.opts.clearGlass !== false });
+      const finish = WFINS[look.wFin]?.[1];
+      cockpit.dress({ look, paint, finish });
+      car.dress({ look, paint, ride, builtin, finish, clearGlass: !builtin && sim.save.opts.clearGlass !== false });
     },
-    /** pose: from pose.js. view: from the camera. still: the car is only being looked at, in the menu. */
-    draw(sim, pose, view, dt, still = false) {
-      const { state } = sim;
-      car.update(pose, { lock: sim.lock, hand: state.hand, boosting: !still && state.boosting, braking: !still && (state.braking || state.cd > 0), cgHeight: state._g34?.h || 5 });
+    /** The camera, one frame on. seen: the pose with the size of the car. view: { camera, zoom, time }, see moveCamera. */
+    look(sim, seen, view, dt) {
+      if (view.camera.cockpit) cockpit.use(sim.state.car, shown, sim.save.opts.cockpitIn === 'generic');
+      return moveCamera(sim.cam, seen, { ...view, hills, seat: (cam, car, by) => cockpit.look(cam, car, middle(sim.state), by) }, dt);
+    },
+    /** After each step of the physics. */
+    step(dt, sim) { if (inside) cockpit.step(dt, sim.state, middle(sim.state), sim.cam.shake); },
+    /** pose: from pose.js. view: from look(). sound: revs and the mood of the crowd; without it the car is only being looked at, in the menu. */
+    draw(sim, pose, view, dt, sound) {
+      const { state } = sim, still = !sound, { opts } = sim.save;
+      inside = !!view.inside;
+      car.update(pose, { lock: sim.lock, hand: state.hand, boosting: !still && state.boosting, braking: !still && (state.braking || state.cd > 0), cgHeight: middle(state), inside, open: inside && cockpit.now.open });
       track.update(state);
       smoke.update(state.parts);
+      life.update(state, pose, dt, !still && opts.ambience !== false);
+      surfaces.move(dt, still ? 0 : sound.mood);
       surfaces.lamps(lamps, pose, state.car.len);
-      surfaces.see(sim.track.theme === 'touge', pose);
+      surfaces.see(sim.track.theme === 'touge' && !inside, pose);
       rain.draw(wet, { speed: still ? 0 : Math.min(1.2, state.sp / 500), steer: Math.max(-1, Math.min(1, state.steer || 0)) }, dt);
-      renderer.draw(view, [pose.x, pose.z, pose.y]);
+      renderer.draw(view, [pose.x, pose.z, pose.y], inside && { ...cockpit.draw(state, pose, view, { engine: { rpm: sound.revs.rpm, red: sound.revs.engine.red }, mirrors: opts.mirrors !== false, aspect: renderer.aspect }, dt), thin: on => track.thin(on, state) });
     },
   };
 }

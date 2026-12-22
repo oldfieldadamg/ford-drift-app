@@ -49,7 +49,7 @@ export function createCar({ meta, buffer }, kinds) {
   inner.add(flames.mesh);
   used.push(flames);
 
-  let layout, styled = []; // styled: wheels from the garage, each part drawn once for all four
+  let layout, custom = false, styled = []; // styled: wheels from the garage, each part drawn once for all four
   function strip() {
     for (const m of styled) { tipped.remove(m); m.geometry.dispose(); m.dispose(); }
     styled = [];
@@ -71,7 +71,7 @@ export function createCar({ meta, buffer }, kinds) {
       kinds.dress({ paint, finish, look, size: meta.dims, body: parts.body });
       shell.material = bodyShape.materials.map(k => (k === GLASS && clearGlass ? kinds.clear : kinds[k] || kinds[0]));
       layout = wheelLayout(meta.wheels, look, { builtin, ride });
-      const custom = look.wStyle !== 'stock';
+      custom = look.wStyle !== 'stock';
       strip();
       wheels.forEach((w, i) => {
         const { y, s, ws, cs } = layout.w[i];
@@ -79,7 +79,6 @@ export function createCar({ meta, buffer }, kinds) {
         w.turning.scale.set(s, s, ws);
         w.hidden.scale.set(s, s, ws);
         w.caliper.scale.set(cs, cs, 1);
-        w.turning.visible = !custom;
       });
       if (!custom || !wheels.length) return;
       const all = wheels.map((_, i) => i);
@@ -87,7 +86,7 @@ export function createCar({ meta, buffer }, kinds) {
       const share = i => Math.round(layout.w[i].k * 50) / 50;
       for (const k of new Set(all.map(share))) addStyled('tyre', k, all.filter(i => share(i) === k), i => layout.w[i].r);
     },
-    /** state: { lock: front wheel angle at full steering, hand, braking, boosting, cgHeight } */
+    /** state: { lock: front wheel angle at full steering, hand, braking, boosting, cgHeight, inside: seen from the driver's seat, open: a car with open wheels, whose driver sees them } */
     update(pose, state) {
       group.position.set(pose.x, pose.z, pose.y);
       group.rotation.set(pose.gr, -pose.a, pose.gp);
@@ -96,6 +95,10 @@ export function createCar({ meta, buffer }, kinds) {
       if (pose.rolling) { // around the centre of gravity
         tipped.matrix.makeRotationX(pose.phi).setPosition(0, pose.yc - state.cgHeight * Math.cos(pose.phi), -state.cgHeight * Math.sin(pose.phi));
       }
+      const wheelsSeen = !state.inside || state.open; // the shadows stay
+      shell.visible = !state.inside;
+      for (const m of styled) m.visible = wheelsSeen;
+      for (const w of wheels) { w.turning.visible = wheelsSeen && !custom; w.caliper.visible = wheelsSeen; }
       body.position.y = ROLL_AT + layout.ride + pose.heave;
       body.rotation.set(pose.roll, 0, pose.pitch);
       wheels.forEach((w, i) => {
@@ -110,7 +113,7 @@ export function createCar({ meta, buffer }, kinds) {
         });
         m.instanceMatrix.needsUpdate = true;
       }
-      flames.update(state.boosting);
+      flames.update(state.boosting && !state.inside);
       kinds.setBrake(state.braking);
     },
     dispose() {

@@ -48,8 +48,9 @@ export function createHud(root) {
       root.classList.toggle('touchui', touch);
       root.classList.toggle('nohelp', opts.help === false);
     },
-    /** others: { dots, ghost } for the minimap. view: the camera's heading. engine: its revs as a share of the redline. */
-    update(state, { track, save, maxSpeed, others, view, engine }, dt) {
+    /** others: { dots, ghost } for the minimap. view: the camera's heading. engine: its revs as a share of the redline. dials: the driver sees a rev counter in the car. */
+    update(state, { track, save, maxSpeed, others, view, engine, dials }, dt) {
+      root.classList.toggle('dials', !!dials);
       const r = readouts(state, track), top = r.mode || { label: 'DRIFT SCORE', big: r.score.total };
       text('label', top.label);
       text('big', top.big);

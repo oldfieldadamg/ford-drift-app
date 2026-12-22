@@ -1,12 +1,12 @@
 // What tools/drive-next.mjs can do with the running game: window.game, only when the page address ends in #test.
-import { CAMERAS, moveCamera } from './render/camera.js';
+import { CAMERAS } from './render/camera.js';
 
 /** app: the parts of main.js, with getters for what changes. */
 export function createTestHooks(app) {
   const { renderer, touch, hud, rivals } = app;
   return {
     get sim() { return app.sim; }, get paused() { return app.paused; }, get choice() { return app.choice; }, get shown() { return app.shown; }, get sharp() { return app.sharp; }, set camera(id) { app.camera = CAMERAS.find(c => c.id === id); },
-    renderer, touch, sounds: app.sounds, menu: app.menu, builder: app.builder, workshop: app.workshop, online: app.online, pause: app.pause, open: app.open, toMenu: app.toMenu, drawMenu: app.drawMenu,
+    renderer, touch, stage: app.stage, sounds: app.sounds, menu: app.menu, builder: app.builder, workshop: app.workshop, online: app.online, pause: app.pause, open: app.open, toMenu: app.toMenu, drawMenu: app.drawMenu,
     /** Shows the phone controls of another mode or gearbox. */
     layout(mode, manual = false) {
       const { state, track, save } = app.sim, all = { ...state, gm: mode, noScore: mode !== 'drift', lap: state.lap || { n: 0, t: 0 }, rt: 0, pad: false, t: 90, bots: [], posN: 3, laps: 3, rp: { lap: 0 } };
@@ -17,7 +17,7 @@ export function createTestHooks(app) {
       hud.start({ red: 7000, opts: save.opts, touch: true, track: { ...track, pad: false, dragStrip: mode === 'drag' } });
       hud.update(all, { track: { ...track, dragStrip: mode === 'drag' }, save, maxSpeed: 800, others: { dots: [] } }, 1);
     },
-    drawOnce: () => app.draw(1, 0, 0),
+    drawOnce: (dt = 0) => app.draw(1, dt, 0),
     /** Drives this many seconds without drawing, then draws one picture. driver(sim) gives the input. */
     async advance(seconds, driver) {
       for (let k = 0; k < seconds * 120 && app.sim.mode === 'play'; k++) app.advance(1 / 120, driver(app.sim));
@@ -35,7 +35,7 @@ export function createTestHooks(app) {
       rivals.begin(sim, app.shown);
       Object.assign(sim.cam, { yaw: a, pull: 1 });
       const pose = app.stand();
-      for (let k = 0; k < 40; k++) moveCamera(sim.cam, { ...pose, len: 52, maxSpeed: 1 }, { camera: app.camera, hills: app.stage.hills }, 0.05); // let the camera settle
+      for (let k = 0; k < 40; k++) app.stage.look(sim, { ...pose, len: 52, maxSpeed: 1 }, { camera: app.camera }, 0.05); // let the camera settle
       app.draw(1, 0, 0);
       return renderer.info;
     },

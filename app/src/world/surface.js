@@ -1,11 +1,13 @@
 // The look of everything that is not a car: asphalt grain, grass, wet roads, headlight beams. The numbers are the live game's shader.
 import { DoubleSide, MeshStandardMaterial, Vector3 } from 'three';
+import { STEP } from './build/chunks.js';
 
 const HEAD = `
 varying vec3 vPlace;
 #ifndef USE_MAP
 varying vec4 vTint;
 #endif
+varying float vFlash;
 uniform vec3 uSkyLight, uGroundLight, uLampAt, uLampTo, uCar;
 uniform float uWet, uLamp, uSeeCar;
 float kind, wetness;
@@ -15,6 +17,24 @@ float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * 
  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
 float dots() { return fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5); }
 `;
+// What moves: spectators bounce, more when the car slides past, and their cameras flash; trees sway; flag cloth ripples from its pole.
+const MOVE = `#include <begin_vertex>
+vFlash = 0.0;
+#ifdef USE_MAP
+ if (phase > 0.5) transformed += normal * sin(uTime * 6.0 - uv.x * 9.0 + position.y * 0.05) * 2.6 * uv.x;
+#else
+ vTint = tint;
+ if (tint.w > 19.5 && tint.w < 39.5) {
+  float near = 1.0 - smoothstep(250.0, 1100.0, distance(position.xz, uCar.xz));
+  transformed.y += (0.35 + 3.4 * uMood * near) * max(0.0, sin(uTime * (7.0 + phase * 3.0) + phase * 40.0));
+  vFlash = step(0.9978 - 0.012 * uMood * near, fract(sin(phase * 917.0 + floor(uTime * 4.0 + phase * 13.0)) * 43758.5)) * 2.5;
+ } else if (tint.w > 39.5 && tint.w < 59.5) {
+  float turn = phase * 6.28, by = (tint.w - 40.0) * ${STEP.toFixed(1)} * 0.011;
+  transformed.x += by * sin(uTime * 1.3 + turn) * (1.0 + 0.5 * sin(uTime * 0.37 + turn));
+  transformed.z += by * 0.6 * cos(uTime * 1.1 + turn * 1.7);
+  vTint.w = 40.0;
+ }
+#endif`;
 // Runs where three.js applies vertex colours. "base" is a screen colour until the last line.
 const COLOUR = `
 wetness = 0.0;
@@ -72,6 +92,7 @@ if (is(4.0) || is(10.0) || wetness > 0.0) {
  else if (is(10.0)) outgoingLight += seen * (0.35 * diffuseColor.rgb + 0.1);
  outgoingLight += uSkyLight * wetness * (0.03 + 0.3 * edge);
 }
+outgoingLight += vFlash;
 if (is(2.0) || is(6.0)) outgoingLight = diffuseColor.rgb * (is(2.0) ? 1.36 : 1.0); // lamps and signs shine by themselves
 `;
 
@@ -80,14 +101,15 @@ export function createSurfaces() {
   const uniforms = {
     uSkyLight: { value: new Vector3() }, uGroundLight: { value: new Vector3() }, uWet: { value: 0 },
     uLamp: { value: 0 }, uLampAt: { value: new Vector3() }, uLampTo: { value: new Vector3(1, 0, 0) },
-    uCar: { value: new Vector3() }, uSeeCar: { value: 0 },
+    uCar: { value: new Vector3() }, uSeeCar: { value: 0 }, uTime: { value: 0 }, uMood: { value: 0 },
   };
   const make = map => {
     const m = new MeshStandardMaterial({ map: map || null, side: DoubleSide, shadowSide: DoubleSide, roughness: 0.85 });
     m.onBeforeCompile = shader => {
       Object.assign(shader.uniforms, uniforms);
       shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vPlace;\n#ifndef USE_MAP\nattribute vec4 tint; varying vec4 vTint;\n#endif')
+        .replace('#include <common>', '#include <common>\nvarying vec3 vPlace; varying float vFlash; attribute float phase; uniform float uTime, uMood; uniform vec3 uCar;\n#ifndef USE_MAP\nattribute vec4 tint; varying vec4 vTint;\n#endif')
+        .replace('#include <begin_vertex>', MOVE)
         .replace('#include <fog_vertex>', `#include <fog_vertex>
 vec4 place = vec4(transformed, 1.0);
 #ifdef USE_BATCHING
@@ -96,10 +118,7 @@ place = batchingMatrix * place;
 #ifdef USE_INSTANCING
 place = instanceMatrix * place;
 #endif
-vPlace = (modelMatrix * place).xyz;
-#ifndef USE_MAP
-vTint = tint;
-#endif`);
+vPlace = (modelMatrix * place).xyz;`);
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', '#include <common>\n' + HEAD)
         .replace('#include <color_fragment>', COLOUR)
@@ -121,6 +140,8 @@ vTint = tint;
       uniforms.uLampAt.value.set(pose.x + cos * length / 2, pose.z + 6, pose.y + sin * length / 2);
       uniforms.uLampTo.value.set(cos, -0.07, sin).normalize();
     },
+    /** mood: how excited the crowd is, 0 to 1. A game that is paused draws nothing, so everything stands still. */
+    move(dt, mood) { uniforms.uTime.value += dt; uniforms.uMood.value = mood; },
     see(on, pose) { uniforms.uSeeCar.value = on ? 1 : 0; uniforms.uCar.value.set(pose.x, pose.z + 12, pose.y); },
   };
 }

@@ -1,5 +1,6 @@
 // The online boards, driver names and community tracks in the game. The rules are in online/, where nothing knows of the game.
 import cards from '../data/track-cards.json';
+import { keepResult } from './core/device-boards.js';
 import { NUMBER, OLD_SEASONS, SEASON, VERSION } from './core/version.js';
 import { afterRun } from './online/after.js';
 import { boardFor, boardTracks, boardsOf } from './online/boards.js';
@@ -8,8 +9,12 @@ import { RULE, createNames, tidy, valid } from './online/names.js';
 import { createScores } from './online/scores.js';
 import { serverFor } from './online/server.js';
 import { createStore } from './online/store.js';
+import { v27Order } from './modes/race.js';
+import { v27DriveOf } from './physics/cars.js';
 import { v27GM } from './physics/settings.js';
 import { ask } from './ui/ask.js';
+import { bestTable } from './ui/bests-page.js';
+import { el } from './ui/dom.js';
 
 const PREVIEW = VERSION === NUMBER ? '' : `These are test boards. They are emptied when version ${NUMBER} comes out.`;
 
@@ -35,6 +40,12 @@ export function createConnecting(m) {
     if (how === 'later') await ask({ title: 'Your name is kept', detail: 'There is no connection now. It is reserved for you as soon as there is one, if nobody else has it.', cancel: '' });
     return !!online.name;
   }
+  /** The best times on this device, with this run in them, for below the results. */
+  function here(done) {
+    const { sim } = m, { state, track } = sim, order = state.gm === 'race' ? v27Order({ G: state }, state) : [];
+    const kept = keepResult({ state, track, save: save(), done, driver: tidy(save().driver), drive: v27DriveOf(sim, state.car), order });
+    return kept && el('section.boards', {}, el('h2', {}, `This device: ${kept.title}`), bestTable(save(), kept.key, kept.entry));
+  }
   const online = {
     on: !!server, OFF: 'Online boards and shared tracks only work on the game\u2019s own page.', PREVIEW, season: SEASON, scores, tracks, view, shared, usual, isStage, askName,
     seasons: Object.fromEntries([[SEASON, PREVIEW ? `${VERSION} (test)` : `${NUMBER} (this version)`], ...OLD_SEASONS.map(s => [s, s.slice(1)])]),
@@ -49,10 +60,11 @@ export function createConnecting(m) {
     hasBoards: track => Object.hasOwn(boardTracks, track),
     /** After the results are on the screen. counts: false for a run that the page address chose. */
     finished({ done, counts }) {
-      const { state, track } = m.sim, runs = counts && server ? boardsOf({ state, track, done, diff: v27GM({ save: save() }).diff }) : [];
+      const { state, track } = m.sim, runs = counts && server ? boardsOf({ state, track, done, diff: v27GM({ save: save() }).diff }) : [], best = here(done);
       online.look(state.track, runs[0]?.board);
-      if (!runs.length) return;
+      if (!runs.length) { if (best) m.panel.add('', best); return; }
       const { said, boards } = afterRun(runs, online, PREVIEW);
+      if (best) boards.append(best);
       m.panel.add(said, boards);
     },
     /** A track was saved in the Track Builder. Resolves to what to say about it, if anything. */

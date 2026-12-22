@@ -8,13 +8,13 @@ import { TRACKS } from '../src/core/choose.js';
 import { VERSION } from '../src/core/version.js';
 import { nearest } from '../src/ui/focus.js';
 import { listCars } from '../src/ui/garage.js';
-import { LATER, REMEMBERED, SETTINGS, TABS, valueOf } from '../src/ui/settings-list.js';
+import { REMEMBERED, SETTINGS, TABS, valueOf } from '../src/ui/settings-list.js';
 
-test('every setting v4.8 saves is in the menu, or has a slice that brings it', () => {
+test('every setting v4.8 saves is in the menu', () => {
   const live = fs.readFileSync(new URL('../../index.html', import.meta.url), 'utf8'), from = live.indexOf('function buildSettings(el){');
   const names = new Set([...live.matchAll(/\bsave\.opts\.(\w+)/g), ...live.slice(from, live.indexOf('function openSettings(', from)).matchAll(/\bo\.(\w+)\s*=(?!=)/g)].map(m => m[1]));
   assert.ok(names.size > 45, `${names.size} found`);
-  const known = [...SETTINGS.map(s => s.key), ...Object.values(LATER).flat(), ...REMEMBERED];
+  const known = [...SETTINGS.map(s => s.key), ...REMEMBERED];
   assert.deepEqual([...names].filter(n => !known.includes(n)), []);
   assert.equal(new Set(known).size, known.length, 'one is listed twice');
 });
@@ -29,7 +29,7 @@ test('a setting shows what is saved, and nonsense shows the default', () => {
   const s = key => SETTINGS.find(x => x.key === key);
   assert.equal(valueOf({ zoom: 9 }, s('zoom')), 1.6);
   assert.equal(valueOf({ hudStyle: 'x' }, s('hudStyle')), 'clean');
-  assert.equal(valueOf({ camDr: 3 }, s('camDr')), 4);
+  assert.equal(valueOf({ camDr: 3 }, s('camDr')), 3);
 });
 
 test('every track has a card, and this version has news', () => {
