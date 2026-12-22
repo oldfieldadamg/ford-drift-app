@@ -105,7 +105,7 @@ export function v26Land(sim,c,loss,beta){
  if(tk.slip>20&&tk.sp>150){tr.push('DRIFT JUMP');mul+=0.5;}
  if(loss<0.12&&ls>25&&ls<85){tr.push('SIDEWAYS LANDING');mul+=0.6;}
  else if(loss<0.04&&ls<8){tr.push('CLEAN LANDING');mul+=0.2;}
- if(air>1.1){tr.push('BIG AIR');mul+=0.4;}
+ if(air>(sim.as48?1.1:0.95)){tr.push('BIG AIR');mul+=0.4;}
  if(R.combo>1){tr.push('COMBO x'+R.combo);mul*=1+0.25*(R.combo-1);}
  if(loss>0.1){tr.push('HARD LANDING');mul*=0.6;}
  const pts=Math.round(base*mul);c.chain+=pts;c.grace=1;R.n++;tr.forEach(t=>{const k=t.replace(/ x\d+$/,'');R.names[k]=(R.names[k]||0)+1;});
