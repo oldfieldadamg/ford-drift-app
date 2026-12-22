@@ -11,6 +11,8 @@ import { isDeepStrictEqual } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { installRecorder } from './golden-page.mjs';
 import { installSoundRecorder } from './golden-sound.mjs';
+import { installTrackRecorder } from './golden-tracks.mjs';
+import * as own from '../app/test/own-tracks.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const OUT = { golden: 'app/test/golden', colliders: 'app/data/colliders', cars: 'app/data/cars', live: 'app/test/live' };
@@ -50,6 +52,10 @@ const SCENARIOS = [
     { name: 'manual-depot-drift', car: 'mustang', track: 'depot', mode: 'drift', manual: true, save: { opts: { gears: 'manual' } } },
     { name: 'lap-fair-ta', car: 'mustang', track: 'fair', mode: 'ta', clean: true, ends: true, drive: 200, save: { gm: { taLaps: 2 } } },
   ].map(s => ({ ...s, modes: true, cars: [s.car, ...(s.others || [])].filter(c => c !== 'mustang') })),
+  // tracks drawn in the Track Builder: a circuit with a second way round, a stage over a hill, dirt with hills and jumps
+  { name: 'own-circuit-drift', car: 'mustang', track: 'owncircuit', mode: 'drift' },
+  { name: 'own-stage-ta', car: 'mustang', track: 'ownstage', mode: 'ta' },
+  { name: 'own-dirt-ta', car: 'f150_raptor_r', track: 'owndirt', mode: 'ta' },
 ];
 
 // The game file with one seam added: the recorder supplies the raw driver input.
@@ -81,6 +87,7 @@ async function openGame() {
   await page.waitForFunction(() => { try { return save.gmTuneV === 47 && document.readyState === 'complete'; } catch { return false; } });
   await page.waitForTimeout(600); // start-up code on short timers
   await page.evaluate(installSoundRecorder);
+  await page.evaluate(installTrackRecorder);
   await page.evaluate(installRecorder);
   return page;
 }
@@ -93,12 +100,13 @@ const recordingText = r => '{\n' + Object.entries(r)
   .map(([k, v]) => `"${k}":${['samples', 'events'].includes(k) ? lines(v) : JSON.stringify(v)}`).join(',\n') + '\n}\n';
 
 const recorded = {};
+let drawn = {}; // { id: { spec, ... } } from v4.8's Track Builder
 async function record(s) {
   const base = s.like ? await recorded[s.like] : null;
   const page = await openGame();
   const def = base
     ? { ...base, like: s.like, split: s.split }
-    : { ...s, pkgs: (s.cars || [s.car]).filter(c => c !== 'mustang').map(c => CARS[c]), split: 1 };
+    : { ...s, ...(drawn[s.track] && { save: { ...s.save, custom: { [s.track]: drawn[s.track].spec } } }), pkgs: (s.cars || [s.car]).filter(c => c !== 'mustang').map(c => CARS[c]), split: 1 };
   const { run, stats } = await page.evaluate(d => window.__record(d), def);
   if (page.errors.length) throw new Error(`${s.name}: ${page.errors[0]}`);
   await page.close();
@@ -126,6 +134,15 @@ try {
   if (wanted('menu')) put('live', 'menu', lines(await first.evaluate(p => window.__menu(p), Object.values(CARS))) + '\n');
   if (wanted('sound')) put('live', 'sound', '{\n' + Object.entries(await first.evaluate(() => window.__sound())).map(([k, v]) => `"${k}":${lines(v)}`).join(',\n') + '\n}\n'); // last: it leaves the page's sound in pieces
   await first.close();
+  if (wanted('tracks') || SCENARIOS.some(s => own.TRACKS[s.track] && wanted(s.name))) {
+    const page = await openGame(), made = await page.evaluate(d => window.__tracks(d), { tracks: own.TRACKS, edits: own.EDITS, texts: own.TEXTS, taps: own.TRACES, pixels: [...own.picture()] });
+    drawn = made.tracks;
+    await page.evaluate(specs => window.__own(specs), Object.fromEntries(Object.entries(drawn).map(([id, d]) => [id, d.spec])));
+    for (const id of Object.keys(drawn)) drawn[id].solid = await page.evaluate(k => window.__colliders(k), id);
+    if (page.errors.length) throw new Error(`tracks: ${page.errors[0]}`);
+    await page.close();
+    put('live', 'tracks', '{\n' + Object.entries(made).map(([k, v]) => `"${k}":${Array.isArray(v) ? lines(v) : `{\n${Object.entries(v).map(([n, x]) => `${JSON.stringify(n)}:${JSON.stringify(x)}`).join(',\n')}\n}`}`).join(',\n') + '\n}\n');
+  }
   const jobs = SCENARIOS.filter(s => wanted(s.name));
   const names = new Set(jobs.map(s => s.name));
   for (const s of jobs) if (s.like && !names.has(s.like)) throw new Error(`${s.name} needs ${s.like}`);

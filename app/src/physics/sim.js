@@ -6,6 +6,7 @@ import { createGarage } from './garage.js';
 import { v4pShift, vtcManual } from './gearbox.js';
 import { v48OffCtx } from './presets.js';
 import { finishSession, parkCar, startSession, v35Reset } from './session.js';
+import { createOwnTracks } from './own-tracks.js';
 import { v27GM } from './settings.js';
 import { createState } from './state.js';
 import { step } from './step.js';
@@ -21,16 +22,17 @@ const NO_INPUT = { steer: 0, throttle: 0, brake: 0, hand: false, boost: false, c
  * colliders  { trackId: contents of app/data/colliders/<trackId>.json }. A track without one has nothing to hit
  * tracks     { real, touge }: real.json and one of the touge files in app/data/tracks/. Without them only the built-in tracks exist
  * cars       { carId: contents of app/data/cars/<carId>.json }. The Mustang is always there
+ * drafts     { trackId: spec } of drawn tracks that are not in the save, for a test drive
  * random     random numbers, 0 to 1. Pass a seeded function for repeatable runs
  * ghost      (key) => the best run stored under 'car|track': { t, d: [x, y, heading x 1000, height x 10, ... ten times a second] }, or null
  * onEvent    (type, data): toast, note, mark, hit, sound, ghost, finish, save, refused, error
  */
-export function createSim({ save, colliders = {}, tracks = {}, cars = {}, random = Math.random, ghost = () => null, onEvent = () => {} } = {}) {
+export function createSim({ save, colliders = {}, tracks = {}, cars = {}, drafts = {}, random = Math.random, ghost = () => null, onEvent = () => {} } = {}) {
   let input = NO_INPUT, ready = false, time = 0;
   // The game writes its working data into the track entries, so each sim gets its own.
   const own = list => Object.fromEntries(Object.entries(list || {}).map(([k, t]) => [k, { ...t }]));
   const sim = createState({
-    save: clone(save), colliders, random,
+    save: clone(save), drafts, colliders, random,
     real: own(tracks.real),
     touge: { areas: tracks.touge?.areas || {}, tracks: own(tracks.touge?.tracks) },
     input: () => ({ ...NO_INPUT, ...input }),
@@ -42,6 +44,7 @@ export function createSim({ save, colliders = {}, tracks = {}, cars = {}, random
   ready = true;
 
   return {
+    tracks: createOwnTracks(sim), // the tracks the player drew
     garage: createGarage(sim), tuning: createTuning(sim), // for the menu; both work on the car in sim.save
     /** Puts a car on a track without a run, for the menu to stand behind. Nothing in the save changes. */
     park({ car, track }) {

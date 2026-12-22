@@ -5,8 +5,8 @@ import { data } from './load.js';
 import { createSim } from '../src/physics/sim.js';
 import { buildWorld } from '../src/world/build/scene.js';
 
-const near = (a, b, what) => {
-  const x = a.flat(), y = b.flat(), wrong = y.findIndex((v, i) => !(Math.abs(x[i] - v) < 1e-6));
+const near = (a, b, what, by = 1e-6) => {
+  const x = a.flat(), y = b.flat(), wrong = y.findIndex((v, i) => !(Math.abs(x[i] - v) < by));
   assert.equal(x.length, y.length, `number of ${what}`);
   assert.equal(wrong, -1, `${what}: value ${wrong} is ${x[wrong]}, not ${y[wrong]}`);
 };
@@ -25,6 +25,7 @@ for (const [key, want] of Object.entries(data.colliders)) test(`${key}: everythi
   near(world.walls.map(w => [w.x, w.z, w.hx, w.hz, w.top]), (want.walls || []).map(w => [w.x, w.z, w.hx, w.hz, w.top]), 'walls');
   assert.deepEqual(world.objects.map(o => o.kind), want.props.map(p => p.kind));
   near(world.objects.map(o => [o.x, o.y, o.yaw]), want.props.map(p => [p.x, p.y, p.yaw]), 'objects');
+  near(world.objects.map(o => [o.hx, o.hz, o.h]), want.props.map(p => [p.hx, p.hz, p.h]), 'sizes of objects', 0.01);
   for (const o of world.objects) for (const p of o.parts) assert.ok(world.shapes[p].vertices.length);
 });
 

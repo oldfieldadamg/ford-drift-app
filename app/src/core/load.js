@@ -45,8 +45,9 @@ export function loadSmall(id, model) {
   return job;
 }
 
-/** The part of createSim's options that depends on the track: { colliders, tracks }. */
-export async function loadTrack(track) {
+/** The part of createSim's options that depends on the track: { colliders, tracks }. For a track that the player drew (own: { spec, zones }) also its scenery, { world }. */
+export async function loadTrack(track, own) {
+  if (own?.spec) { const { world, colliders } = (await import('../world/solid.js')).buildOwn(track, own.spec, own.zones); return { colliders: { [track]: colliders }, tracks: {}, world }; }
   const need = filesFor(track), file = name => trackFiles[`../../data/tracks/${name}.json`]();
   const [solid, real, touge] = await Promise.all([
     colliderFiles[`../../data/colliders/${track}.json`](),

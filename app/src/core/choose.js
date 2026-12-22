@@ -1,5 +1,7 @@
 // What to drive, from the page address: ?car=ford_gt_2017&track=haruna&mode=ta&sky=rain&tod=night. Without an address, the save says what was driven last.
 import { v39Ok } from '../modes/tandem.js';
+import { genTrack } from '../physics/track-gen.js';
+import { surfaceOf } from '../physics/own-tracks.js';
 import { V26_SKY, V26_TOD } from '../physics/weather.js';
 
 /** { [car id]: name } of the cars that come with the game. The ids are the live game's, so tunes and colours in the save fit. */
@@ -26,33 +28,37 @@ export const filesFor = track => ({ real: track in REAL, touge: MOUNTAIN[track] 
 
 /** Race types: tandem is Drift behind a lead car. */
 export const MODES = { drift: 'Drift', tandem: 'Tandem drift', ta: 'Time attack', race: 'Race', drag: 'Drag run' };
-/** Which of them a track has. The first one is what it starts with. */
-export function modesFor(track) {
+/** Which of them a track has. The first one is what it starts with. own: { id: sketch } of the tracks the player drew. */
+export function modesFor(track, own = {}) {
+  if (!(track in TRACKS)) return !Object.hasOwn(own, track) ? [] : surfaceOf(own[track]) === 'dirt' ? ['ta', 'drift', 'race'] : ['drift', 'ta', 'race'];
   if (track === 'drag') return ['drag'];
   if (track === 'offroad') return ['ta', 'drift', 'race'];
   return ['drift', 'ta', ...(['skid', 'motorlandsp'].includes(track) ? [] : ['race']), ...(v39Ok(track) ? ['tandem'] : [])];
 }
 
 /** The track after this one that has the same race type, or undefined: there is one Drag Strip. */
-export function trackAfter(track, mode) {
-  const list = Object.keys(TRACKS).filter(t => modesFor(t).includes(mode));
+export function trackAfter(track, mode, own = {}) {
+  const list = Object.keys({ ...TRACKS, ...own }).filter(t => modesFor(t, own).includes(mode));
   return list.length > 1 ? list[(list.indexOf(track) + 1) % list.length] : undefined;
 }
 
 /** The same choice with another race type. If its track does not have that type: the last one driven that does, or the first. recent: track ids, newest first. */
-export function withMode(choice, mode, recent = []) {
-  const fits = t => modesFor(t).includes(mode);
-  return { ...choice, mode, track: [choice.track, ...recent.filter(t => t in TRACKS)].find(fits) || Object.keys(TRACKS).find(fits) };
+export function withMode(choice, mode, recent = [], own = {}) {
+  const fits = t => modesFor(t, own).includes(mode);
+  return { ...choice, mode, track: [choice.track, ...recent].find(fits) || Object.keys(TRACKS).find(fits) };
 }
 
 /** Does the page address name a run? Then it starts without the menu. */
 export const namesRun = search => { const q = new URLSearchParams(search); return ['car', 'track', 'mode'].some(k => q.has(k)); };
 
+const drivable = spec => { try { return genTrack(spec.raw, spec.opts).ok; } catch { return false; } };
+
 /** search: location.search, save: the player's save (what was driven last is the default), saved: the player's own cars, { id: ... }. */
 export function choose(search, save, saved = {}) {
   const q = new URLSearchParams(search), pick = (name, list, or) => (list.includes(q.get(name)) ? q.get(name) : or);
-  const last = Object.hasOwn(TRACKS, save?.track) ? save.track : 'fair', track = pick('track', Object.keys(TRACKS), namesRun(search) ? 'skid' : last), old = save?.wx || {};
-  const cars = [...Object.keys(CARS), ...Object.keys(saved)], modes = modesFor(track), before = save?.gm?.mode === 'drift' && save.gm.tandem ? 'tandem' : save?.gm?.mode;
+  const own = save?.custom && typeof save.custom === 'object' ? save.custom : {}, there = t => Object.hasOwn(TRACKS, t) || (Object.hasOwn(own, t) && drivable(own[t]));
+  const last = there(save?.track) ? save.track : 'fair', track = pick('track', there(q.get('track')) ? [q.get('track')] : [], namesRun(search) ? 'skid' : last), old = save?.wx || {};
+  const cars = [...Object.keys(CARS), ...Object.keys(saved)], modes = modesFor(track, own), before = save?.gm?.mode === 'drift' && save.gm.tandem ? 'tandem' : save?.gm?.mode;
   return {
     car: pick('car', cars, cars.includes(save?.car) ? save.car : 'mustang'),
     track,

@@ -36,8 +36,8 @@ export function terrainAt(T,x,y,hint){
   if(u>=0&&u<f.len){const fh=featH(f,u)*clamp((hw+30-Math.abs(lat))/30,0,1);return {h:el+fh,i:bi,f:fh,e:el,ty:Math.abs(lat)<hw+10?f.ty:null};}}
  return {h:el,i:bi,f:0,e:el};
 }
-const HMB={W:90,H:60,CW:900,CH:600,MAX:260};
-function hmSample(hm,rx,ry){ // heightmap in its own (raw / canvas) coordinates, bilinear, fading to 0 outside its rectangle
+export const HMB={W:90,H:60,CW:900,CH:600,MAX:260};
+export function hmSample(hm,rx,ry){ // heightmap in its own (raw / canvas) coordinates, bilinear, fading to 0 outside its rectangle
  const fx=(rx-hm.x0)/(hm.x1-hm.x0)*(hm.w-1),fy=(ry-hm.y0)/(hm.y1-hm.y0)*(hm.h-1);
  const cx=clamp(fx,0,hm.w-1),cy=clamp(fy,0,hm.h-1),out=Math.hypot(fx-cx,fy-cy),fade=clamp(1-out/10,0,1);if(fade<=0)return 0;
  const x0=Math.min(hm.w-2,Math.floor(cx)),y0=Math.min(hm.h-2,Math.floor(cy)),tx=cx-x0,ty=cy-y0,d=hm.d,W=hm.w;

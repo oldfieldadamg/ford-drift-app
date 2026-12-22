@@ -2,7 +2,7 @@
 import { TRACK_THEMES } from './track-data.js';
 import { clamp } from './util.js';
 
-function splineX(ctrl,open){ // Catmull-Rom through control points; seg[k] = control segment of sample k
+export function splineX(ctrl,open){ // Catmull-Rom through control points; seg[k] = control segment of sample k
  const pts=[],seg=[],n=ctrl.length;
  if(n<2)return {pts:ctrl.map(p=>[p[0],p[1]]),seg:ctrl.map(()=>0)};
  const P=i=>{if(!open)return ctrl[((i%n)+n)%n];
@@ -24,7 +24,7 @@ function splineX(ctrl,open){ // Catmull-Rom through control points; seg[k] = con
 export function spline(ctrl){return splineX(ctrl,false).pts;}
 export function splineOpen(ctrl){return splineX(ctrl,true).pts;}
 const TRK={MAXW:9000,MAXH:6000,MINW:3600,MINH:2600,PAD:700};
-function trkRes(pts,step,open){ // resample a polyline (closed unless open) to equal spacing
+export function trkRes(pts,step,open){ // resample a polyline (closed unless open) to equal spacing
  const n=pts.length;let tot=0;const cum=[0],segs=open?n-1:n;
  for(let i=0;i<segs;i++){tot+=Math.hypot(pts[(i+1)%n][0]-pts[i][0],pts[(i+1)%n][1]-pts[i][1]);cum.push(tot);}
  const m=Math.max(open?2:8,Math.round(tot/step)),out=[],cnt=open?m+1:m;let j=0;
@@ -41,7 +41,7 @@ function trkRad(q,k,open){ // local radius of curvature (circle through i-k, i, 
   R[i]=(cr<1e-9||ab<1e-9||bc<1e-9)?1e9:ab*bc*ac/(2*cr);}
  return R;
 }
-function trkLen(q,open){let s=0;const L=open?q.length-1:q.length;for(let i=0;i<L;i++){const a=q[i],b=q[(i+1)%q.length];s+=Math.hypot(b[0]-a[0],b[1]-a[1]);}return s;}
+export function trkLen(q,open){let s=0;const L=open?q.length-1:q.length;for(let i=0;i<L;i++){const a=q[i],b=q[(i+1)%q.length];s+=Math.hypot(b[0]-a[0],b[1]-a[1]);}return s;}
 function trkSmooth(q,open){const n=q.length,r=new Array(n);for(let i=0;i<n;i++){if(open&&(i===0||i===n-1)){r[i]=q[i];continue;}const a=q[(i-1+n)%n],b=q[i],c=q[(i+1)%n];r[i]=[(a[0]+2*b[0]+c[0])/4,(a[1]+2*b[1]+c[1])/4];}return r;}
 export function genTrack(raw,o){
  o=Object.assign({width:200,size:60,minR:150,smooth:4,reverse:false,start:0,open:false,branches:[]},o||{});

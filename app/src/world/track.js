@@ -13,9 +13,9 @@ export function trackMaterials(surfaces, signs) {
   return { shape: surfaces.shape, ...Object.fromEntries(Object.entries(signs).map(([k, t]) => [k, surfaces.picture(t)])) };
 }
 
-/** key: track id, track: sim.track, pad: sim.pad, zones: draw the drift zones. */
-export function createTrack({ key, track, pad, zones }, materials) {
-  const world = buildWorld({ key, track, pad, zones }), group = new Group();
+/** key: track id, track: sim.track, pad: sim.pad, zones: draw the drift zones. world: from buildWorld, if it is there already. */
+export function createTrack({ key, track, pad, zones, world = buildWorld({ key, track, pad, zones }) }, materials) {
+  const group = new Group();
   const add = (geometry, material) => {
     const m = new Mesh(geometry, material);
     m.receiveShadow = true;
