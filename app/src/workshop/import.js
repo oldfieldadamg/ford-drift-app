@@ -46,7 +46,7 @@ export async function readFiles(files) {
 function take(found, name, content) {
   let o;
   try { o = JSON.parse(content); } catch { o = null; }
-  if (o?.format === CAR) try { readCarFile(o); found.cars.push(o); } catch (e) { found.why = e.message; found.skipped.push(name); }
+  if (o?.format === CAR) try { const { uid } = readCarFile(o).settings; if (uid === 'mustang' || uid in {}) o.uid = `${uid}-own`; found.cars.push(o); } catch (e) { found.why = e.message; found.skipped.push(name); }
   else if (o?.format === PACK) { const id = text(o.id, 200).replace(/[^\w.-]/g, '').slice(0, 80); if (id) found.pack = { id, name: text(o.name || 'Car pack', 60), ver: text(o.ver, 16), author: text(o.author, 40) }; }
   else if (o?.format === PACK_TRACK && Array.isArray(o.spec?.raw) && o.spec.opts) found.tracks.push(o);
   else found.skipped.push(name);

@@ -97,6 +97,11 @@ test('a copy of a car of the game is as quick as the original, to a tenth of a s
   for (const id in copies) { other.choose({ car: copies[id].uid }); rows(other).forEach((t, i) => assert.ok(t === first[id][i] || Math.abs(parseFloat(t) - parseFloat(first[id][i])) < 0.11, `${id}: ${t}, original ${first[id][i]}`)); }
 });
 
+test('a car file with the id of the Mustang, which is always the game\u2019s own, gets another', async () => {
+  const file = await own('Pony.glb');
+  for (const uid of ['mustang', '__proto__', 'constructor']) assert.equal((await readText(JSON.stringify(file).replace(file.uid, uid))).cars[0].uid, `${uid}-own`);
+});
+
 test('a heavy model gets lighter, with its glass', async () => {
   const n = 300, pos = [], idx = []; // 180,000 triangles of a wavy sheet
   for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) pos.push(i / n * 4.5 - 2.25, 0.8 + Math.sin(i / 20) * 0.1, j / n * 1.6 - 0.8);

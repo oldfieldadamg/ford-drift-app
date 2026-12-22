@@ -38,7 +38,7 @@ export async function listSavedCars(shipped, indexedDB = globalThis.indexedDB) {
       r.onsuccess = () => {
         const at = r.result;
         if (!at) return done();
-        const { uid, name: title, pack } = at.value || {}, own = typeof uid === 'string' && uid !== 'mustang' && !(pack?.id === 'online' && shipped.includes(uid));
+        const { uid, name: title, pack } = at.value || {}, own = typeof uid === 'string' && uid !== 'mustang' && !(name === LIVE && pack?.id === 'online' && shipped.includes(uid));
         if (own) try { found[uid] = readCarFile(at.value).settings; if (name === OWN) kept.add(uid); } catch { broken.push(String(title || uid).slice(0, 40)); }
         at.continue();
       };
