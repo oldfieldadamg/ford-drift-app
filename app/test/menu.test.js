@@ -1,0 +1,59 @@
+// The menu without a browser: every setting of v4.8 is there, the lists filter and sort, and the arrow keys find their way.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import news from '../data/whats-new.json' with { type: 'json' };
+import cards from '../data/track-cards.json' with { type: 'json' };
+import { TRACKS } from '../src/core/choose.js';
+import { VERSION } from '../src/core/version.js';
+import { nearest } from '../src/ui/focus.js';
+import { listCars } from '../src/ui/garage.js';
+import { LATER, REMEMBERED, SETTINGS, TABS, valueOf } from '../src/ui/settings-list.js';
+
+test('every setting v4.8 saves is in the menu, or has a slice that brings it', () => {
+  const live = fs.readFileSync(new URL('../../index.html', import.meta.url), 'utf8'), from = live.indexOf('function buildSettings(el){');
+  const names = new Set([...live.matchAll(/\bsave\.opts\.(\w+)/g), ...live.slice(from, live.indexOf('function openSettings(', from)).matchAll(/\bo\.(\w+)\s*=(?!=)/g)].map(m => m[1]));
+  assert.ok(names.size > 45, `${names.size} found`);
+  const known = [...SETTINGS.map(s => s.key), ...Object.values(LATER).flat(), ...REMEMBERED];
+  assert.deepEqual([...names].filter(n => !known.includes(n)), []);
+  assert.equal(new Set(known).size, known.length, 'one is listed twice');
+});
+
+test('a setting shows what is saved, and nonsense shows the default', () => {
+  for (const s of SETTINGS) {
+    assert.ok(TABS[s.tab], s.key);
+    assert.equal(valueOf({}, s), s.or, s.key);
+    assert.doesNotThrow(() => valueOf({ [s.key]: 'nonsense' }, s));
+    if (s.choices) assert.ok(s.choices.some(c => c[0] === s.or), s.key);
+  }
+  const s = key => SETTINGS.find(x => x.key === key);
+  assert.equal(valueOf({ zoom: 9 }, s('zoom')), 1.6);
+  assert.equal(valueOf({ hudStyle: 'x' }, s('hudStyle')), 'clean');
+  assert.equal(valueOf({ camDr: 3 }, s('camDr')), 4);
+});
+
+test('every track has a card, and this version has news', () => {
+  assert.deepEqual(Object.keys(cards).sort(), Object.keys(TRACKS).sort());
+  for (const [id, c] of Object.entries(cards)) assert.ok(c.name && c.desc && (c.layouts || c.road), id);
+  assert.ok(news[VERSION].length);
+});
+
+test('the car list: search, own cars, favourites first', () => {
+  const garage = { cars: () => ['a', 'b', 'c'].map(id => ({ id, name: `Car ${id}`, author: id === 'b' ? 'Ann' : '', builtin: id === 'a' })), isFavourite: (k, id) => id === 'c', recent: () => ['b', 'a'] };
+  const list = (view, more) => listCars({ garage, view: { q: '', filter: 'all', ...view }, own: ['c'], all: true, now: 'a', ...more }).map(c => c.id).join('');
+  assert.equal(list({}), 'cab');
+  assert.equal(list({ q: 'ann' }), 'b');
+  assert.equal(list({ filter: 'recent' }), 'ba');
+  assert.equal(list({ filter: 'own' }), 'c');
+  assert.equal(list({}, { all: false }), 'ca');
+  assert.equal(list({}, { all: false, now: 'b' }), 'cab');
+});
+
+test('the arrow keys go to the nearest control that way', () => {
+  const box = (left, top) => ({ left, top, right: left + 80, bottom: top + 40 }), grid = [box(0, 0), box(100, 0), box(0, 60), box(100, 60), box(300, 200)];
+  assert.equal(nearest(box(0, 0), grid, 'right'), 1);
+  assert.equal(nearest(box(100, 0), grid, 'down'), 3);
+  assert.equal(nearest(box(100, 60), grid, 'left'), 2);
+  assert.equal(nearest(box(100, 60), grid, 'down'), 4);
+  assert.equal(nearest(box(0, 60), grid, 'left'), -1);
+});

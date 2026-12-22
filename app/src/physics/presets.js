@@ -24,17 +24,17 @@ function v26Starter(sim,car){ // the drive modes every car comes with
  L.push({n:'Stock',s:1,ty:truck?'at':'sport',d:'The car exactly as it comes'+(truck?' (all-terrain tyres).':'.'),t:{}});
  return L;
 }
-function v26ApplyPreset(sim,car,p){ // v38Use() is the way in: it also keeps the player's own tune
+export function v26ApplyPreset(sim,car,p){ // v38Use() is the way in: it also keeps the player's own tune
  const t={};for(const k in p.t){const d=PARAM_DEFS.find(x=>x.k===k);if(d&&isFinite(+p.t[k]))t[k]=clamp(+p.t[k],d.min,d.max);}
  setTune(sim,car.id,t);if(p.ty&&TYRES[p.ty])setLook(sim,car,{tyre:p.ty});
  refreshParams(sim);persist(sim);
  if(sim.mode!=='menu'){toast(sim,'PRESET: '+p.n.toUpperCase(),'#4aa3ff');if(sim.G)sim.G.v48off=v48OffCtx(sim,sim.G);}
 }
-const V38_DEF={drift:'s:Drift',offroad:'s:Off-road',ta:'s:Sport / Track',race:'s:Sport / Track',drag:'s:Drag'};
+export const V38_DEF={drift:'s:Drift',offroad:'s:Off-road',ta:'s:Sport / Track',race:'s:Sport / Track',drag:'s:Drag'};
 export function v38State(sim){if(!sim.save.gmTune||typeof sim.save.gmTune!=='object')sim.save.gmTune={};for(const k in V38_DEF)if(!sim.save.gmTune[k])sim.save.gmTune[k]=V38_DEF[k];
  if(!sim.save.tuneTag||typeof sim.save.tuneTag!=='object')sim.save.tuneTag={};if(!sim.save.myTune||typeof sim.save.myTune!=='object')sim.save.myTune={};}
-function v38Presets(sim,car){v26Ensure(sim);const L=[];v26Starter(sim,car).forEach(p=>L.push(['s:'+p.n,p]));(sim.save.presets[car.id]||[]).forEach(p=>L.push(['u:'+p.n,p]));return L;}
-function v38Find(sim,car,key){
+export function v38Presets(sim,car){v26Ensure(sim);const L=[];v26Starter(sim,car).forEach(p=>L.push(['s:'+p.n,p]));(sim.save.presets[car.id]||[]).forEach(p=>L.push(['u:'+p.n,p]));return L;}
+export function v38Find(sim,car,key){
  const L=v38Presets(sim,car),by=k=>{const f=L.find(x=>x[0]===k);return f?f[1]:null;};
  return by(key)||(key==='s:Off-road'?by('s:Rally'):key==='s:Rally'?by('s:Off-road'):null);
 }
@@ -55,7 +55,7 @@ export function v47Migrate(sim){v38State(sim);if(sim.save.gmTuneV===47)return;
  Object.assign(sim.save.gmTune,{drift:V38_DEF.drift,offroad:V38_DEF.offroad,ta:V38_DEF.ta,race:V38_DEF.race,drag:V38_DEF.drag}); // each game mode starts on its drive mode
  sim.save.gmTuneV=47;persist(sim);}
 export function v48OffCtx(sim,c){const car=(c&&c.car)||curCar(sim),tag=(sim.save.tuneTag||{})[car.id];return v48OffTrack(sim,c&&c.track?c.track:sim.save.track)||tag==='s:Off-road'||tag==='s:Rally';}
-function v48Key(sim,car,key){if(key==='s:Off-road'&&!v48HasOffMode(car)&&v48Kit(sim,car))return 's:Rally';return key;}
+export function v48Key(sim,car,key){if(key==='s:Off-road'&&!v48HasOffMode(car)&&v48Kit(sim,car))return 's:Rally';return key;}
 export function v48WithPreset(sim,car,key,fn){ // run fn with the car temporarily on a drive mode (the player's own tune is put back after)
  const id=car.id,t0=JSON.parse(JSON.stringify(tuneOf(sim,id)||{})),lk=sim.save.lookBy&&sim.save.lookBy[id]?JSON.parse(JSON.stringify(sim.save.lookBy[id])):undefined;
  sim.botKit=1;try{const p=v38Find(sim,car,v48Key(sim,car,key));if(p){const t={};for(const k in p.t){const d=PARAM_DEFS.find(x=>x.k===k);if(d&&isFinite(+p.t[k]))t[k]=clamp(+p.t[k],d.min,d.max);}

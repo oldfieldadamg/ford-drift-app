@@ -2,11 +2,14 @@
 import { CAR } from './car-data.js';
 import { carFromPkg, colorOf, curCar, lookOf, refreshParams, tuneOf, v47Base } from './cars.js';
 import { v4pModelOf } from './drivetrain.js';
+import { createGarage } from './garage.js';
 import { v4pShift, vtcManual } from './gearbox.js';
-import { finishSession, startSession, v35Reset } from './session.js';
+import { v48OffCtx } from './presets.js';
+import { finishSession, parkCar, startSession, v35Reset } from './session.js';
 import { v27GM } from './settings.js';
 import { createState } from './state.js';
 import { step } from './step.js';
+import { createTuning } from './tuning.js';
 import { v45Lock } from './tyres.js';
 import { clamp } from './util.js';
 
@@ -35,9 +38,37 @@ export function createSim({ save, colliders = {}, tracks = {}, cars = {}, random
     emit: (type, data) => { if (ready || type === 'error') onEvent(type, data); },
   });
   for (const p of Object.values(cars)) v47Base(sim.CARS[p.uid] = carFromPkg(clone(p)));
+  refreshParams(sim);
   ready = true;
 
   return {
+    garage: createGarage(sim), tuning: createTuning(sim), // for the menu; both work on the car in sim.save
+    /** Puts a car on a track without a run, for the menu to stand behind. Nothing in the save changes. */
+    park({ car, track }) {
+      const { car: c, track: t } = sim.save;
+      Object.assign(sim.save, { car, track });
+      parkCar(sim);
+      Object.assign(sim.save, { car: c, track: t });
+    },
+    /** Stops the clock while the player is in the menu. sim.save says what will be driven next. */
+    leave() { sim.mode = 'menu'; sim.V4P.dragOn = false; refreshParams(sim); },
+    /** Back into the run that leave() stopped, with whatever was tuned in the meantime. */
+    back() {
+      if (!sim.G || sim.G.over) return;
+      sim.mode = 'play';
+      sim.V4P.dragOn = sim.G.gm === 'drag';
+      sim.G.v48off = v48OffCtx(sim, sim.G);
+      refreshParams(sim);
+    },
+    /** The menu's choice. Everything is optional. */
+    choose({ car, track, mode, weather }) {
+      const { save } = sim;
+      if (car && sim.CARS[car]) save.car = car;
+      if (track) save.track = track;
+      if (mode) Object.assign(v27GM(sim), { mode: mode === 'tandem' ? 'drift' : mode, tandem: mode === 'tandem' });
+      if (weather) save.wx = { ...weather };
+      refreshParams(sim);
+    },
     start({ car, track, mode }) {
       if (!sim.CARS[car]) throw new Error(`Unknown car: ${car}`);
       if (!sim.TRACK_DEFS[track]) throw new Error(`Unknown track: ${track}`);

@@ -1,0 +1,52 @@
+// The SETTINGS page, made from the table in settings-list.js, and the HELP page.
+import guide from '../../data/how-to-play.html?raw';
+import news from '../../data/whats-new.json';
+import { VERSION } from '../core/version.js';
+import { ask } from './ask.js';
+import { button, check, choice, el, slider } from './dom.js';
+import { SETTINGS, TABS, valueOf } from './settings-list.js';
+
+export function settingsPage(game, redraw) {
+  const { sim } = game, { opts } = sim.save, tab = Object.hasOwn(TABS, opts.setTab) ? opts.setTab : 'drive';
+  const row = s => {
+    const all = { ...s, key: `set-${s.key}`, value: valueOf(opts, s) }, set = v => game.set(s.key, v, s.now);
+    return s.choices ? choice({ ...all, options: s.choices, onchange: v => { set(v); redraw(); } }) : s.show ? slider({ ...all, oninput: set }) : check({ ...all, onchange: set });
+  };
+  const act = (title, help, text, onclick, kind) => el('div.field', {}, el('div.top', {}, el('b', {}, title)), button(text, { key: `act-${text}`, onclick }, kind), help && el('p', {}, help));
+  const more = {
+    drive: [act('Ghosts and lap records', 'Deletes every saved ghost and lap record of this game. v4.8 keeps its own.', 'CLEAR', async () => { if (await ask({ title: 'Delete every ghost and lap record?', ok: 'DELETE', danger: true })) game.clearGhosts(); })],
+    game: [
+      act('What\u2019s new', '', `SHOW WHAT\u2019S NEW IN ${VERSION.toUpperCase()}`, whatsNew),
+      act('Reset all progress', 'Erases credits, upgrades, tunes, scores and settings of this game on this device. Your own cars and v4.8\u2019s progress stay. This cannot be undone.', 'RESET ALL PROGRESS', async () => {
+        if (await ask({ title: 'Erase all credits, upgrades, tunes, scores and settings?', detail: 'This cannot be undone.', ok: 'ERASE', danger: true }) && await ask({ title: 'Are you sure?', ok: 'ERASE EVERYTHING', danger: true })) game.resetAll();
+      }, 'danger'),
+    ],
+    dev: [
+      act('Jump physics', '', 'RESET JUMP PHYSICS', () => { for (const s of SETTINGS) if (s.key[0] === 'j') game.set(s.key, s.or); redraw(); }),
+      act('Test credits', 'For trying upgrades and the Rally kit.', '+5,000 TEST CREDITS', () => { sim.save.credits = sim.garage.credits + 5000; game.changed(); redraw(); }),
+    ],
+  }[tab] || [];
+  return [
+    el('div.chips', { role: 'group', 'aria-label': 'Kind of setting' }, Object.entries(TABS).map(([id, name]) => el('button.chip', { key: `tab-${id}`, 'aria-pressed': id === tab, onclick: () => { opts.setTab = id; game.changed(); redraw(true); } }, name))),
+    el('div.rows', {}, SETTINGS.filter(s => s.tab === tab).map(row), more),
+  ];
+}
+
+export function helpPage(game) {
+  const box = el('div.guide');
+  box.innerHTML = guide;
+  const credits = [...new Set(game.sim.garage.cars().map(c => c.credit).filter(Boolean))];
+  box.querySelector('[data-credits]').replaceWith(...credits.map(c => el('p', {}, c)));
+  return [box];
+}
+
+/** Resolves when the player has read it. */
+export function whatsNew() {
+  return new Promise(done => {
+    const box = el('dialog.ask.news', { 'aria-label': 'What\u2019s new' }, el('strong', {}, `What\u2019s new in ${VERSION}`), el('ul', {}, news[VERSION].map(([title, text]) => el('li', {}, el('b', {}, title), text))), el('div.buttons', {}, button('LET\u2019S DRIFT', { onclick: () => box.close() }, 'main')));
+    box.onclose = () => { box.remove(); done(); };
+    document.body.append(box);
+    box.showModal();
+    box.scrollTop = 0;
+  });
+}

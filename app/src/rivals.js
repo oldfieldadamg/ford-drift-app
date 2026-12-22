@@ -12,7 +12,8 @@ const listOf = state => (state.dg?.opp ? [state.dg.opp] : state.bots);
 const hex = colour => `#${colour.map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join('')}`;
 const braking = (o, { dg }) => (dg ? dg.green == null || dg.clk < dg.green + o.rt : !!o.brk);
 
-export function createRivals(scene) {
+/** own: { [id]: settings } of the cars the player made. */
+export function createRivals(scene, own = {}) {
   const others = createOthers();
   scene.add(others.group);
   let sim, garage, poses = [], ghost, ghostShown, single, field = '', ghostCar, env = null, turn = 0;
@@ -24,7 +25,8 @@ export function createRivals(scene) {
     single.kinds.dispose();
     single = undefined;
   }
-  const small = (id, car) => loadSmall(id, car.id === id && car.own ? car.model : undefined);
+  // A player's own car among the others is made simpler first. If that fails, a Mustang takes its place.
+  const small = (id, car) => (!Object.hasOwn(own, id) ? loadSmall(id) : (id === car.id ? Promise.resolve(car) : loadCar(id, true)).then(c => loadSmall(id, c.model)).catch(e => { console.info('Drawn as a Mustang:', id, e); return loadSmall('mustang'); }));
 
   async function loadGhost() {
     const id = sim.state.car.id;
@@ -34,14 +36,14 @@ export function createRivals(scene) {
   }
 
   return {
-    /** Loads what this run needs. car: { id, model, own: made by the player }. Quick when nothing has changed since the last run. */
+    /** Loads what this run needs. car: { id, model }. Quick when nothing has changed since the last run. */
     async prepare(run, car) {
       const mine = ++turn, { state } = run, list = listOf(state), alone = !!state.dg || !!state.v39;
       if (ghostCar && ghostCar !== car.id) { ghostCar = undefined; others.setGhost(); }
       if (alone && list.length) {
         const id = list[0].car.id;
         if (single?.id !== id || single.model !== (id === car.id ? car.model : single.model)) {
-          const model = id === car.id ? car.model : (await loadCar(id)).model;
+          const model = id === car.id ? car.model : (await loadCar(id, Object.hasOwn(own, id))).model;
           if (mine !== turn) return;
           dropSingle();
           const kinds = carMaterials(env);
@@ -51,7 +53,7 @@ export function createRivals(scene) {
         const { look, ride, builtin } = run.dressOf(list[0].car);
         single.car.dress({ look, ride, builtin, paint: hex(list[0].col), finish: WFINS[look.wFin]?.[1], clearGlass: !builtin && run.save.opts.clearGlass !== false });
       } else dropSingle();
-      const ids = alone ? [] : [...new Set(list.map(b => b.car.id))].sort(), key = [car.own, list.length, ...ids].join();
+      const ids = alone ? [] : [...new Set(list.map(b => b.car.id))].sort(), key = [list.length, ...ids].join();
       if (key !== field) {
         const models = await Promise.all(ids.map(id => small(id, car)));
         if (mine !== turn) return;
@@ -89,6 +91,8 @@ export function createRivals(scene) {
     /** For the minimap: [{ x, y, colour }]. */
     get dots() { return listOf(sim.state).map((o, i) => ({ x: poses[i].now.x, y: poses[i].now.y, colour: o.col })); },
     get ghost() { return ghostShown; },
+    /** Off while the player is in the menu. */
+    set visible(on) { others.group.visible = on; if (single) single.car.group.visible = on; },
     setEnv(map) { env = map; others.setEnv(map); single?.kinds.setEnv(map); },
   };
 }

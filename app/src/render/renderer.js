@@ -74,13 +74,15 @@ export function createRenderer(canvas) {
     scene, setSky,
     /** Pixels drawn per screen pixel. */
     setRatio(v) { if (v !== ratio) { ratio = v; resize(); } },
-    /** view: from moveCamera(). focus: [x, height, z] of the car. */
+    /** view: from moveCamera(). aside: [x, y], pixels to move the picture by. focus: [x, height, z] of the car. */
     draw(view, focus) {
       camera.position.set(...view.eye);
       camera.up.set(...(view.up || [0, 1, 0]));
       camera.lookAt(...view.target);
       if (view.roll) camera.rotateZ(-view.roll); // tilt steering: the horizon stays level
       camera.fov = view.fov;
+      const [w, h] = [canvas.clientWidth || 1, canvas.clientHeight || 1];
+      if (view.aside) camera.setViewOffset(w, h, -view.aside[0], -view.aside[1], w, h); else camera.clearViewOffset(); // the menu covers part of the picture
       camera.updateProjectionMatrix();
       dome.position.copy(camera.position);
       const texel = SHADOW * 2 / 1024; // whole texels, so the shadow edge does not crawl

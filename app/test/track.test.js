@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Matrix4, Vector3 } from 'three';
 import { data } from './load.js';
-import { TRACKS, choose, filesFor } from '../src/core/choose.js';
+import { createSim } from '../src/physics/sim.js';
+import { TRACKS, choose, filesFor, namesRun, withMode } from '../src/core/choose.js';
 import { CAMERAS, moveCamera } from '../src/render/camera.js';
 import { placeObject } from '../src/world/objects.js';
 import { THEMES } from '../src/world/themes.js';
@@ -13,13 +14,30 @@ const close = (a, b, by = 1e-6) => a.forEach((v, i) => assert.ok(Math.abs(v - b[
 
 test('the page address picks the track, and nonsense falls back', () => {
   const day = { sky: 'clear', tod: 'day' };
-  assert.deepEqual(choose('', undefined), { car: 'mustang', track: 'skid', mode: 'drift', weather: day });
+  assert.deepEqual(choose('', undefined), { car: 'mustang', track: 'fair', mode: 'drift', weather: day });
   assert.deepEqual(choose('?track=nope&mode=fly&sky=lava&tod=', undefined), { car: 'mustang', track: 'skid', mode: 'drift', weather: day });
   assert.deepEqual(choose('?track=__proto__', { wx: { sky: 'toString' } }), { car: 'mustang', track: 'skid', mode: 'drift', weather: day });
   assert.deepEqual(choose('?track=haruna&mode=ta&sky=rain&tod=night', undefined), { car: 'mustang', track: 'haruna', mode: 'ta', weather: { sky: 'rain', tod: 'night' } });
   assert.equal(choose('?track=drag&mode=ta', undefined).mode, 'drag');
   assert.equal(choose('?track=offroad', undefined).mode, 'ta');
   assert.deepEqual(choose('?tod=dusk', { wx: { sky: 'rain', tod: 'night' } }).weather, { sky: 'rain', tod: 'dusk' });
+});
+
+test('without an address, what was driven last comes back', () => {
+  const save = { car: 'ford_gt_2017', track: 'depot', gm: { mode: 'drift', tandem: true }, wx: { sky: 'rain', tod: 'dusk' } };
+  assert.deepEqual(choose('', save), { car: 'ford_gt_2017', track: 'depot', mode: 'tandem', weather: { sky: 'rain', tod: 'dusk' } });
+  assert.deepEqual(choose('?fps', { ...save, track: 'custom:1', car: 'gone', gm: { mode: 'race' } }), { car: 'mustang', track: 'fair', mode: 'race', weather: save.wx });
+  assert.equal(namesRun('?fps&sky=rain'), false);
+  assert.equal(namesRun('?car=mustang'), true);
+});
+
+test('another race type keeps the track if it can, else takes the last one driven', () => {
+  const now = { car: 'mustang', track: 'skid', mode: 'drift', weather: {} };
+  assert.equal(withMode(now, 'ta').track, 'skid');
+  assert.equal(withMode(now, 'race', ['gone', 'motorlandsp', 'spa', 'fair']).track, 'spa');
+  assert.equal(withMode(now, 'race').track, 'fair');
+  assert.equal(withMode(now, 'drag').track, 'drag');
+  assert.equal(withMode({ ...now, track: 'drag' }, 'drift', ['drag', 'depot']).track, 'depot');
 });
 
 test('every track in the list has its data files', () => {
@@ -61,4 +79,10 @@ test('a sign falls over its own edge and a cone lies on the ground', () => {
   close(at(2, 10, 0), [112, 7, 50]); // the top lands ahead of it
   placeObject(m, { x: 0, y: 0, tilt: Math.PI / 2, dir: Math.PI / 2 }, 0);
   close(at(0, 10, 0), [0, 3.6, 10]);
+});
+
+test('without drift zones their flags are not there to hit either', () => {
+  const flags = zones => { const sim = createSim({ ...data, save: { opts: { zones } } }); sim.start({ car: 'mustang', track: 'fair', mode: 'drift' }); return sim.state.props.filter(p => p.t === 'cap' && p.D?.t0 === 2.5).length; };
+  assert.ok(flags(true) > 0);
+  assert.equal(flags(false), 0);
 });

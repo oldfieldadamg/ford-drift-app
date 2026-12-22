@@ -27,11 +27,11 @@ test('gamepad: dead zone, triggers, and one press is one action', () => {
   pad.axes[0] = -0.7;
   pad.buttons[7].value = 0.55;
   pad.buttons[6].value = 0.1; // at rest
-  for (const i of [0, 3, 5, 9]) pad.buttons[i].pressed = true;
+  for (const i of [0, 3, 5, 9, 13]) pad.buttons[i].pressed = true;
   g.poll();
   g.poll();
   assert.deepEqual(g.read(), { steer: -0.7, throttle: 0.55, brake: 0, hand: true, boost: true, clutch: false });
-  assert.deepEqual(did, ['ok', 'up', 'pause']);
+  assert.deepEqual(did, ['up', 'pause']);
   pad.buttons[3].pressed = false;
   g.poll();
   pad.buttons[3].pressed = true;
@@ -40,6 +40,24 @@ test('gamepad: dead zone, triggers, and one press is one action', () => {
   nav.getGamepads = () => { throw new Error('blocked'); };
   g.poll();
   assert.equal(g.read(), null);
+});
+
+test('gamepad in a menu: A, B and the pages, and a held direction repeats', () => {
+  const did = [], drove = [], pad = { connected: true, axes: [0, 0], buttons: Array.from({ length: 16 }, () => ({ pressed: false, value: 0 })) };
+  let time = 0;
+  const g = createGamepad({ getGamepads: () => [pad] }, n => drove.push(n), () => true, n => did.push(n), () => time);
+  for (const i of [0, 1, 5, 9]) pad.buttons[i].pressed = true;
+  g.poll();
+  g.poll();
+  assert.deepEqual(did.splice(0), ['ok', 'back', 'after']);
+  assert.deepEqual(drove, ['pause']);
+  pad.buttons[13].pressed = true;
+  for (; time < 0.65; time += 0.05) g.poll();
+  assert.deepEqual(did.splice(0), ['down', 'down', 'down']);
+  pad.buttons[13].pressed = false;
+  pad.axes = [0.2, -0.9];
+  g.poll();
+  assert.deepEqual(did, ['up']);
 });
 
 test('the combined pedal bar: 60% gas, a gap, then brake', () => {

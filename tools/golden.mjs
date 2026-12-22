@@ -121,6 +121,7 @@ try {
   const tracks = (await first.evaluate(() => Object.keys(TRACK_DEFS))).filter(wanted);
   for (const id of Object.keys(CARS).filter(wanted)) put('cars', id, JSON.stringify(await first.evaluate(p => window.__car(p), CARS[id])) + '\n');
   if (wanted('wheels')) put('live', 'wheels', JSON.stringify(await first.evaluate(p => window.__wheels(p), [CARS.f150_raptor_r, CARS.ford_gt_2017]), null, 0).replace(/\},\{"car"/g, '},\n{"car"') + '\n');
+  if (wanted('menu')) put('live', 'menu', lines(await first.evaluate(p => window.__menu(p), Object.values(CARS))) + '\n');
   await first.close();
   const jobs = SCENARIOS.filter(s => wanted(s.name));
   const names = new Set(jobs.map(s => s.name));

@@ -81,6 +81,47 @@ export function installRecorder() {
     return JSON.parse(JSON.stringify({ layouts, shapes: { ...rims, tyre: tyre(0.7) } }));
   };
 
+  // What the garage and the Tuning Bay say and do: per car and save, the physics numbers and the words on screen.
+  window.__menu = pkgs => {
+    for (const p of pkgs) { CARS[p.uid] = carFromPkg(validatePkg(p)); v47Base(CARS[p.uid]); }
+    const words = html => { const d = document.createElement('div'); d.innerHTML = html; return d; }, copy = v => JSON.parse(JSON.stringify(v)), out = [];
+    const numbers = b => Object.fromEntries(Object.entries(b).filter(([, v]) => ['number', 'string', 'boolean'].includes(typeof v)).map(([k, v]) => [k, typeof v === 'number' ? r6(v) : v]));
+    for (const id of ['mustang', ...pkgs.map(p => p.uid)]) for (const [n, own] of [
+      { },
+      { up: { engine: 3, tires: 2, susp: 1, steer: 5, turbo: 1 }, rally: { [id]: 1 }, track: 'offroad' },
+      { tune: { grip: 3.5, mass: 1500, ride: 40, soft: 0.8, awdF: 30, front: 45, power: 700 }, look: { tyre: 'rally' }, drive: 'awd', gm: 'ta' },
+      { preset: { n: 'Mine', t: { grip: 5, stability: 0, bbias: 60 }, ty: 'semi' }, start: 'u:Mine', gm: 'race', track: 'suzuka' },
+    ].entries()) {
+      save.car = id;
+      save.track = own.track || 'fair';
+      save.up = own.up || {};
+      save.rally = own.rally || {};
+      save.lookBy = own.look ? { [id]: own.look } : {};
+      save.driveBy = own.drive ? { [id]: own.drive } : {};
+      save.tune = id === 'mustang' ? own.tune || {} : {};
+      save.tuneBy = id === 'mustang' ? {} : { [id]: own.tune || {} };
+      save.presets = own.preset ? { [id]: [own.preset] } : {};
+      save.tuneTag = {};
+      save.myTune = {};
+      save.gm = { mode: own.gm || 'drift' };
+      save.gmTune = own.start ? { race: own.start } : {};
+      v27GM();
+      v38State();
+      const car = curCar(), item = { name: `${id} ${n}`, save: copy(save), P: numbers(effParams(car)), line: v48ChipInfo(car), figures: [...words(statBars()).querySelectorAll('span')].map(e => e.textContent), stars: v26Starter(car) };
+      v38TuneUI();
+      item.next = $('#v38n').textContent.replace(/TUNING BAY$/, '');
+      if (n === 0) {
+        const perf = words(v4pPerfHTML(car));
+        item.perf = [...perf.querySelectorAll('tr')].slice(1).map(r => [...r.children].map(c => c.textContent));
+        item.about = perf.lastChild.textContent;
+      }
+      v38Use(car, save.gmTune[v38Mode()] || 'mine');
+      Object.assign(item, { used: numbers(effParams(car)), tags: copy(save.tuneTag), kept: copy(save.myTune) });
+      out.push(item);
+    }
+    return copy(out);
+  };
+
   // How a run in one of the modes stands at its end, and what the results screen says.
   function ending() {
     const c = G, d = c.dg, out = { time: r6(c.rt), pos: c.posN, laps: (c.lap?.laps || []).map(r6), order: c.bots.map(b => r3(b.dist || 0)) };

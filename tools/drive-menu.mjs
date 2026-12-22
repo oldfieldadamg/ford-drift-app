@@ -1,0 +1,183 @@
+// The menu's checks for tools/drive-next.mjs: every page at every size, by mouse, by keys and by gamepad.
+import fs from 'node:fs';
+import path from 'node:path';
+
+const SIZES = { desktop: [1280, 720], 'phone sideways': [844, 390], 'phone upright': [390, 844], 'small phone sideways': [667, 375], 'small phone upright': [360, 640] };
+const WAIT = { timeout: 60000 };
+const press = key => `[data-key="${key}"]`;
+export const inMenu = page => page.waitForFunction(() => window.game?.menu?.open, null, WAIT);
+const driving = page => page.waitForFunction(() => !game.menu.open && !game.paused && game.sim.mode === 'play', null, WAIT);
+
+/** In the page: what is cut off, too low for a finger or on top of something else. */
+function faults() {
+  const out = [], page = document.querySelector('#menu .page'), nav = document.querySelector('#menu nav');
+  const all = [...document.querySelectorAll('#menu :is(button, select, input, textarea)')].map(e => ({ e, name: e.dataset.key, r: e.getBoundingClientRect() })).filter(c => c.r.width);
+  for (const { e, name, r } of all) {
+    if (e.type !== 'checkbox' && r.height < 43.5) out.push(`${name} is ${Math.round(r.height)} px high`);
+    if (!e.closest('.tracks') && (r.left < -0.5 || r.right > innerWidth + 0.5)) out.push(`${name} is cut off`);
+    if (!e.closest('.page') && (r.top < -0.5 || r.bottom > innerHeight + 0.5)) out.push(`${name} is off the screen`);
+  }
+  all.forEach((a, i) => { for (const b of all.slice(i + 1)) if (a.e.closest('.page') && b.e.closest('.page') && !b.e.matches('.star') && Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left) > 1 && Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top) > 9) out.push(`${a.name} on ${b.name}`); });
+  if (page.scrollWidth > page.clientWidth + 1) out.push('the page scrolls sideways');
+  if (nav.scrollWidth > nav.clientWidth + 1) out.push('the page names do not fit');
+  if (page.clientHeight < 180) out.push(`only ${page.clientHeight} px for the page`);
+  return out;
+}
+
+/** Every page, race type and kind of setting, with everything a page can show. */
+async function sizes({ newPage, origin, check, shots }) {
+  await Promise.all(Object.entries(SIZES).map(async ([name, [width, height]]) => {
+    const { page, problems } = await newPage(width, height, name === 'desktop' ? {} : { hasTouch: true, isMobile: true });
+    await page.addInitScript(() => localStorage.setItem('ford_racing_drift_next', JSON.stringify({ seenVer: '5.0 preview', credits: 123456, looks: {}, presets: { mustang: [{ n: 'Custom (Sport / Track 1)', t: {}, ty: 'sport' }] }, best: { 'mustang|fair': 1234567 }, bestT: { 'mustang|haruna': 312.4 } })));
+    await page.goto(`${origin()}#test`);
+    await inMenu(page);
+    await page.waitForFunction(() => !document.querySelector('dialog[open]'));
+    const bad = [];
+    let count = 0;
+    const look = async what => { count++; bad.push(...(await page.evaluate(faults)).map(t => `${what}: ${t}`)); if (shots) await page.screenshot({ path: path.join(shots, `menu-${name}-${what}.png`.replaceAll(' ', '-')) }); };
+    const go = (key, js = 'click()') => page.evaluate(([s, j]) => { const e = document.querySelector(s); if (j === 'click()') e.click(); }, [press(key), js]);
+    for (const m of ['drift', 'tandem', 'ta', 'race', 'drag']) { await go(`mode-${m}`); await look(m); }
+    await go('mode-drift');
+    await go('track-skid');
+    await look('skid');
+    await go('track-grid');
+    await go('track-haruna');
+    await look('grid');
+    await go('page-garage');
+    await page.selectOption(press('stripe'), { index: 1 });
+    await page.selectOption(press('wStyle'), { index: 2 });
+    await look('garage');
+    await go('page-tuning');
+    await page.selectOption(press('drivetrain'), 'awd');
+    await look('tuning');
+    await go('page-settings');
+    for (const t of ['drive', 'controls', 'view', 'game', 'dev']) { await go(`tab-${t}`); await look(`settings-${t}`); }
+    await go('page-help');
+    await page.evaluate(() => document.querySelectorAll('.guide details').forEach(d => { d.open = true; }));
+    await look('help');
+    check(`the menu fits: ${name}`, !bad.length && !problems.length, bad.length ? `${bad.length} faults, such as ${bad.slice(0, 3).join(' | ')}` : problems[0] || `${count} screens`);
+    await page.close();
+  }));
+}
+
+/** A player with a v4.8 save: look, buy, tune, drive, come back, go on. */
+async function visit({ newPage, origin, check }) {
+  const { page, problems } = await newPage(960, 540), live = JSON.stringify({ credits: 6000, car: 'ford_gt_2017', track: 'depot', gm: { mode: 'ta' }, wx: { sky: 'clear', tod: 'dusk' }, opts: { v37: 1 }, laps: { x: 1 } });
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('ford_racing_drift_next')));
+  await page.addInitScript(v => { if (location.protocol === 'http:' && !localStorage.getItem('ford_racing_drift_v2')) localStorage.setItem('ford_racing_drift_v2', v); }, live);
+  await page.goto(`${origin()}#test`);
+  await inMenu(page);
+  await page.waitForSelector('dialog[open]');
+  const news = await page.locator('dialog li').count();
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.querySelector('dialog[open]'));
+  check('v4.8\u2019s last car, track and race type, and What\u2019s New once', news > 3 && await page.evaluate(() => [game.choice.car, game.choice.track, game.choice.mode, game.choice.weather.tod].join()) === 'ford_gt_2017,depot,ta,dusk', `${news} items`);
+
+  await page.click(press('mode-ta'));
+  await page.evaluate(s => document.querySelector(s).click(), press('track-offroad'));
+  const asked = await page.textContent(press('start'));
+  await page.click(press('start'));
+  await page.click(press('kit'));
+  const kit = await saved().then(() => page.evaluate(() => [game.sim.garage.credits, game.sim.save.rally.ford_gt_2017, document.querySelector('[data-key="start"]').textContent].join()));
+  check('the Rally kit is asked for and bought', asked === 'GET RALLY KIT' && /^\d+,1,START$/.test(kit) && !kit.startsWith('6000'), kit);
+  await page.click(press('car-toyota_ae86_trueno'));
+  await page.waitForFunction(() => game.choice.car === 'toyota_ae86_trueno' && !document.querySelector('#menu.busy'));
+  await page.click(press('paint-Grabber Blue'));
+  await page.click(press('page-drive'));
+  await page.click(press('mode-drift'));
+  await page.evaluate(s => document.querySelector(s).click(), press('track-fair'));
+  await page.focus(press('start'));
+  await page.keyboard.press('Enter');
+  await driving(page);
+  const run = await page.evaluate(() => [game.sim.car.id, game.sim.car.paint, game.sim.state.track, game.sim.state.gm].join());
+  check('START drives what was picked', run === 'toyota_ae86_trueno,#1d8fe0,fair,drift', run);
+
+  await page.keyboard.press('KeyT');
+  const drawer = await page.evaluate(() => !document.querySelector('#live').hidden && !game.paused);
+  await page.evaluate(() => { const i = document.querySelector('#live [data-key="p-grip"]'); i.stepDown(20); i.dispatchEvent(new Event('input')); i.dispatchEvent(new Event('change')); });
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await page.click('[data-do="settings"]');
+  await page.click(press('tab-view'));
+  await page.selectOption(press('set-camDr'), { index: 1 });
+  await page.click(press('tab-drive'));
+  await page.uncheck(press('set-zones'));
+  const x = await page.evaluate(() => game.sim.state.x);
+  await page.keyboard.press('Escape');
+  await driving(page);
+  const back = await page.evaluate(() => [game.sim.state.track, game.sim.state.cd > 0 || game.sim.state.sp >= 0, game.sim.save.opts.camDr].join());
+  check('live tuning, then settings and back into the same run', drawer && back === 'fair,true,1' && Math.abs(x - await page.evaluate(() => game.sim.state.x)) < 200, back);
+  await page.keyboard.press('KeyR'); // zones are off now, so the track is built again
+  await page.waitForFunction(() => !game.paused && game.sim.state.zones.length === 0, null, WAIT);
+  await page.keyboard.press('Escape');
+  await page.click('[data-do="menu"]');
+  await page.waitForTimeout(200);
+  const s = await saved();
+  check('everything is kept, and v4.8\u2019s save is not touched', s.car === 'toyota_ae86_trueno' && s.track === 'fair' && s.colorBy.toyota_ae86_trueno === '#1d8fe0' && s.opts.zones === false && s.seenVer && await page.evaluate(() => localStorage.getItem('ford_racing_drift_v2')) === live, `${s.car} on ${s.track}, ${s.credits} credits`);
+
+  await page.goto('about:blank');
+  await page.goto(`${origin()}?car=f150_raptor_r&track=spa&sky=rain#test`);
+  await page.waitForFunction(() => window.game?.sim?.state?.track === 'spa', null, WAIT);
+  await page.evaluate(() => { game.sim.save.credits += 1; });
+  await page.keyboard.press('KeyC'); // writes the save
+  await page.waitForTimeout(300);
+  const t = await saved();
+  check('an address changes the run, not the save', [t.car, t.track, t.wx.sky, t.opts.camDr].join() !== s.car && t.car === s.car && t.track === s.track && t.wx.sky === s.wx.sky, `${t.car} on ${t.track}`);
+  await page.goto('about:blank');
+  await page.goto(`${origin()}#test`);
+  await inMenu(page);
+  const quiet = await page.evaluate(() => !document.querySelector('dialog[open]'));
+  await page.click(press('page-settings'));
+  await page.click(press('tab-game'));
+  await page.click(press('act-RESET ALL PROGRESS'));
+  await page.click('dialog .danger');
+  await page.click('dialog .danger');
+  await page.waitForFunction(() => window.game?.menu?.open && game.sim.garage.credits === 500, null, WAIT);
+  check('What\u2019s New shows once, and a reset leaves v4.8\u2019s save', quiet && await page.evaluate(() => localStorage.getItem('ford_racing_drift_v2')) === live && !problems.length, problems[0] || '500 credits, like a new player');
+  await page.close();
+}
+
+/** From the first screen to driving with nothing but a gamepad. */
+async function byPad({ newPage, origin, check }) {
+  const { page, problems } = await newPage(1000, 560);
+  await page.addInitScript(() => { // one look at the pad per frame: a tap is down for exactly one of them, however slow the computer is
+    const at = i => ({ connected: true, axes: [0, 0], buttons: Array.from({ length: 17 }, (_, k) => ({ pressed: k === i, value: +(k === i) })) });
+    window.taps = [];
+    navigator.getGamepads = () => [at(window.taps.shift())];
+  });
+  await page.goto(`${origin()}#test`);
+  await inMenu(page);
+  const tap = async i => { await page.evaluate(n => { taps.push(n, -1); }, i); await page.waitForFunction(() => !taps.length); await page.waitForTimeout(50); };
+  const at = () => page.evaluate(() => document.activeElement.dataset.key);
+  const trail = [await at()], [A, B, RB, UP, DOWN, RIGHT] = [0, 1, 5, 12, 13, 15];
+  await tap(RB);
+  await tap(RB);
+  const tab = await page.getAttribute('nav [aria-current=page]', 'data-key');
+  await page.evaluate(() => game.menu.show('drive'));
+  await page.evaluate(() => document.querySelector('[data-key="mode-drift"]').focus());
+  const types = ['mode-drift', 'mode-tandem', 'mode-ta', 'mode-race', 'mode-drag'];
+  await tap(RIGHT);
+  await tap(RIGHT);
+  await tap(A);
+  trail.push(await at(), await page.evaluate(() => game.choice.mode));
+  await tap(DOWN);
+  trail.push(types.includes(await at()) ? 'nowhere' : 'down');
+  await tap(UP);
+  for (let k = 0; k < 40 && await at() !== 'start'; k++) await tap(DOWN);
+  trail.push(await at());
+  await tap(A);
+  const on = await driving(page).then(() => true, () => false);
+  await tap(9);
+  await tap(B);
+  const again = await page.evaluate(() => !game.paused);
+  check('a gamepad reaches everything', tab === 'page-tuning' && trail.join() === 'start,mode-ta,ta,down,start' && on && again && !problems.length, problems[0] || `${tab}, ${trail.join(', ')}`);
+  await page.close();
+}
+
+/** tools: { newPage, origin, check, shots } from drive-next.mjs. */
+export async function menuChecks(tools) {
+  if (tools.shots) fs.mkdirSync(tools.shots, { recursive: true });
+  const part = async f => { await f(tools).catch(e => tools.check(f.name, false, e.message.split('\n')[0])); };
+  await Promise.all([part(visit), part(byPad)]);
+  await part(sizes);
+}

@@ -1,0 +1,11 @@
+{
+ "5.0 preview": [
+  ["A new game under the bonnet", "The whole game has been rebuilt. It drives exactly like v4.8, with real shadows and reflections, and it loads much faster."],
+  ["Your progress is here", "Credits, upgrades, tunes, records, ghosts and your own cars were copied from v4.8. That version still works and keeps its own progress."],
+  ["One menu around your car", "Paint, stripes and wheels change on the car as you pick them. Drag the car to turn it, pinch or scroll to come closer."],
+  ["Tandem is a race type", "Pick Tandem drift to chase a lead car on eight tracks. It used to be a tick box."],
+  ["Play from the sofa", "The arrow keys and a gamepad now reach everything in the menu. LB and RB change the page."],
+  ["Drone camera", "Press C until it says DRONE: the camera swings to the outside of your slide."],
+  ["Still to come", "Sound and radio, the Track Builder, the Car Workshop, online leaderboards and the in-car view are being moved over. Until then they are in v4.8."]
+ ]
+}

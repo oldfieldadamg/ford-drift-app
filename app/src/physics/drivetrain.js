@@ -62,7 +62,7 @@ export function v4pTick(M,S,thr,dt,e){
  const R=(0.5*V4P_RHO*M.cda*v*v+V4P_CRR*m*V4P_G*(v>0.05?1:0))*(e.rk==null?1:e.rk);
  return (F-R)/(m*V4P_INERT);
 }
-function v4pRun(M,tmax,e){
+export function v4pRun(M,tmax,e){
  const S=v4pState(),dt=1/120,o={t60:null,t100:null,q:null,trap:null,e8:null,t60ft:null,vmax:0,at:{}};let t=0,t0=null;
  tmax=tmax||40;
  while(t<tmax){const a=v4pTick(M,S,1,dt,e);S.v=Math.max(0,S.v+a*dt);S.s+=S.v*dt;t+=dt;
@@ -98,7 +98,7 @@ function v4pPkgPerf(car){const p=car&&car.pkg&&car.pkg.perf;if(!p||typeof p!=='o
 export function v4pAutoCls(car){const b=Object.assign({},CAR.base,car.base||{});if(car.kind==='truck'||(car.kind==='suv'&&b.mass>=1800))return 'truck';if(car.kind==='open')return 'hyper';
  const hpt=b.power*1.25/(b.mass/1000);return hpt<110?'economy':hpt<300?'sports':hpt<480?'super':'hyper';}
 function v4pClsOf(sim,car){const o=(sim.save.perfCls||{})[car.id];return V4P_TPL[o]?o:v4pAutoCls(car);}
-function v4pInfo(sim,car){ // where a car's performance comes from: published data, its car file, or a class template
+export function v4pInfo(sim,car){ // where a car's performance comes from: published data, its car file, or a class template
  car=car||curCar(sim);const pk=v4pPkgPerf(car);if(pk)return {sp:pk,real:true,src:pk.src};
  const r=V4P_SPEC[car.id];if(r)return {sp:r,real:true,src:r.src};
  const b=Object.assign({},CAR.base,car.base||{}),cls=v4pClsOf(sim,car),t=V4P_TPL[cls];

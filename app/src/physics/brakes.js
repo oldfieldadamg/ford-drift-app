@@ -15,7 +15,7 @@ const V4P_BRK={
 const V4P_BTPL={economy:{b70:175},sports:{b70:152},super:{b70:140},hyper:{b70:132},truck:{b70:185}};
 const V4P_BRAMP=0.08;
 function v4pBrakeAcc(M,v,mub,e){e=e||{};const m=M.kg*(e.m||1),q=0.5*V4P_RHO*v*v;return (mub*(V4P_G*m+M.df*q)+q*M.cda+V4P_CRR*m*V4P_G)/m;}
-function v4pStop(M,mph,mub){let v=mph*V4P_MPH,s=0,t=0;const dt=1/240;while(v>0&&t<30){const a=v4pBrakeAcc(M,v,mub*Math.min(1,t/V4P_BRAMP));v-=a*dt;s+=Math.max(0,v)*dt;t+=dt;}return s/V4P_FT;}
+export function v4pStop(M,mph,mub){let v=mph*V4P_MPH,s=0,t=0;const dt=1/240;while(v>0&&t<30){const a=v4pBrakeAcc(M,v,mub*Math.min(1,t/V4P_BRAMP));v-=a*dt;s+=Math.max(0,v)*dt;t+=dt;}return s/V4P_FT;}
 export function v4pBrakeFit(M,bd){ // brake grip that reproduces the published stopping distance
  const k=bd.b70?[70,bd.b70]:(bd.b60?[60,bd.b60]:(bd.b100?[100,bd.b100]:null));if(!k)return 1.1;
  let lo=0.3,hi=3.5;for(let i=0;i<30;i++){const mid=(lo+hi)/2;if(v4pStop(M,k[0],mid)>k[1])lo=mid;else hi=mid;}return (lo+hi)/2;}

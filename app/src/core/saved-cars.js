@@ -18,9 +18,9 @@ async function read(indexedDB, use) {
   try { return db && await use(db.transaction('cars', 'readonly').objectStore('cars')); } finally { db?.close(); }
 }
 
-/** { [id]: name }. shipped: ids that come with the game; the live game's own downloads of those are left out, a player's own copy is not. */
+/** { cars: { [id]: settings }, broken: [name] }. shipped: ids that come with the game; the live game's own downloads of those are left out, a player's own copy is not. */
 export async function listSavedCars(shipped, indexedDB = globalThis.indexedDB) {
-  const found = {};
+  const found = {}, broken = [];
   try {
     await read(indexedDB, store => new Promise((done, fail) => {
       const r = store.openCursor(); // one at a time: each car can be 10 MB
@@ -28,13 +28,13 @@ export async function listSavedCars(shipped, indexedDB = globalThis.indexedDB) {
       r.onsuccess = () => {
         const at = r.result;
         if (!at) return done();
-        const { uid, name, pack } = at.value || {};
-        if (typeof uid === 'string' && uid !== 'mustang' && !(pack?.id === 'online' && shipped.includes(uid))) found[uid] = String(name || 'Imported car').slice(0, 40);
+        const { uid, name, pack } = at.value || {}, own = typeof uid === 'string' && uid !== 'mustang' && !(pack?.id === 'online' && shipped.includes(uid));
+        if (own) try { found[uid] = readCarFile(at.value).settings; } catch { broken.push(String(name || uid).slice(0, 40)); }
         at.continue();
       };
     }));
   } catch (e) { console.info('Saved cars are not available', e); } // blocked storage: the game's own cars still work
-  return found;
+  return { cars: found, broken };
 }
 
 /** { settings, model }. Throws an Error with a message for the player when the car is broken. */
