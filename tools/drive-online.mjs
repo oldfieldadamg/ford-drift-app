@@ -118,7 +118,7 @@ async function trouble(tools) {
   for (let i = 0; i < 100 && server.get('seasons/v5.1/boards/drift~fair~90/scores/player1')?.v !== 4000; i++) await page.waitForTimeout(100);
   check('a slow server does not hold up the next run', on && server.get('seasons/v5.1/boards/drift~fair~90/scores/player1')?.v === 4000 && await page.evaluate(() => !game.paused), 'driving, and still posted');
   await page.goto('about:blank');
-  await page.waitForTimeout(200); // the last page may still be asking for its board
+  await page.waitForTimeout(3300); // what the last page asked while the server was slow is only noted now
   const sent = server.log.length;
   await page.goto(`${origin()}?track=fair&mode=drift#test`);
   await page.waitForFunction(() => window.game?.sim?.state, null, WAIT);
