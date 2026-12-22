@@ -1,4 +1,13 @@
 {
+ "5.1": [
+  ["Drive modes follow the race type", "Drift and Tandem start on Drift, Time attack and Race on Sport / Track, Drag run on Drag. The off-road park and dirt tracks start on Off-road or Dirt."],
+  ["Every car on the dirt", "Dirt is a drive mode for every car but the F1 car, so the Rally kit is gone. If you bought one, its 5,000 credits are back. Trucks and SUVs also have Off-road. The F1 car keeps to Sport / Track."],
+  ["Calmer steering", "Slow driving no longer twitches, and only Drift has the big steering lock: the other modes turn the wheels 35 degrees. Counter-steer help in Drift now starts at 90% (Settings, Driving)."],
+  ["Upgrades come off", "TAKE OFF in the GARAGE drives without an upgrade. FIT puts it back, free."],
+  ["Controllers, also on phones", "Pair one by Bluetooth and press a button: the controls on the screen make room. The D-pad recovers the car, opens tuning and changes the song, and the game pauses if the controller drops out."],
+  ["Cars sit on the hills", "Cars now lean with hills and ramps instead of sinking into them."],
+  ["Turn your phone freely", "The picture no longer stretches when you turn your phone."]
+ ],
  "5.0": [
   ["A new game under the bonnet", "The whole game has been rebuilt. It drives exactly like v4.8, with real shadows and reflections, and it loads much faster."],
   ["Your progress is here", "Credits, upgrades, tunes, records, ghosts and your own cars came along from v4.8. That version is still there, under HELP, Credits, and keeps its own progress from now on."],
