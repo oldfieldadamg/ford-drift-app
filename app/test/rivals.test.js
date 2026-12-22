@@ -42,30 +42,26 @@ test('a ghost drives between its points, tenth by tenth, and is gone after its f
   assert.equal(ghostPose({ ghost: null }), null);
 });
 
-test('only the fastest ghost is kept, the live game\'s are read and never written', () => {
-  const kept = { 'frd_g|a|b': '{"t":50,"d":[1]}', 'frd_g|bad': '{' }, writes = [];
+test('only the fastest ghost is kept, and ghosts from before 5.3 are not used', () => {
+  const kept = { 'frd_g|a|b': '{"t":50,"d":[1]}', 'frd_next_g|a|b': '{"t":40,"d":[1]}', 'frd_next_g53|bad': '{' }, writes = [];
   const storage = Object.assign(Object.create({ getItem: k => (Object.hasOwn(kept, k) ? kept[k] : null), setItem: (k, v) => { writes.push(k); kept[k] = v; }, removeItem: k => delete kept[k] }), {});
   const g = openGhosts(storage);
-  assert.equal(g.load('a|b').t, 50);
+  assert.equal(g.load('a|b'), null);
   assert.equal(g.load('bad'), null);
   g.store('a|b', { t: 55, d: [2] });
-  assert.deepEqual(writes, []);
+  g.store('a|b', { t: 60, d: [2] });
+  assert.equal(g.load('a|b').t, 55);
   g.store('a|b', { t: 45, d: [2] });
   assert.equal(g.load('a|b').t, 45);
-  assert.deepEqual(writes, ['frd_next_g|a|b']);
+  assert.deepEqual(writes, ['frd_next_g53|a|b', 'frd_next_g53|a|b']);
   assert.doesNotThrow(() => openGhosts({ getItem() { throw new Error(); }, setItem() { throw new Error(); } }).store('x', { t: 1, d: [] }));
 });
 
-test('clearing the ghosts leaves the live game\'s alone and stops using them', () => {
-  const kept = { 'frd_g|a|b': '{"t":50,"d":[1]}', 'frd_next_g|a|b': '{"t":45,"d":[2]}', other: '1' };
+test('clearing the ghosts leaves v4.8\'s alone', () => {
+  const kept = { 'frd_g|a|b': '{"t":50,"d":[1]}', 'frd_next_g|a|b': '{"t":45,"d":[2]}', 'frd_next_g53|a|b': '{"t":60,"d":[2]}', other: '1' };
   const storage = new Proxy(kept, { get: (t, k) => ({ getItem: n => t[n] ?? null, setItem: (n, v) => { t[n] = v; }, removeItem: n => delete t[n] })[k] ?? t[k] });
-  let live = true;
-  const g = openGhosts(storage, () => live);
-  g.clear();
+  openGhosts(storage).clear();
   assert.deepEqual(Object.keys(kept), ['frd_g|a|b', 'other']);
-  assert.equal(g.load('a|b').t, 50);
-  live = false;
-  assert.equal(g.load('a|b'), null);
 });
 
 test('a rival stands on the road, and its heading never jumps by a turn', () => {

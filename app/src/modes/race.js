@@ -4,14 +4,16 @@ import { v4pBrakeU } from '../physics/brakes.js';
 import { WR } from '../physics/car-data.js';
 import { curCar, effParams, v48NoKit } from '../physics/cars.js';
 import { v27HitFx, v27Pair, v27Static } from '../physics/collide.js';
-import { v4pBotAcc, v4pEnv, v4pModelOf, v4pState } from '../physics/drivetrain.js';
+import { V4PU, v4pBotAcc, v4pEnv, v4pModelOf, v4pState } from '../physics/drivetrain.js';
 import { logError, toast, v26Sub } from '../physics/events.js';
 import { v48WithPreset } from '../physics/presets.js';
 import { v34Check, v34Roll } from '../physics/rollover.js';
 import { finishSession } from '../physics/session.js';
 import { v26Ensure, v27GM } from '../physics/settings.js';
 import { trackCum, v27Idx, v27Spc, v48OffTrack } from '../physics/track.js';
+import { latLimit } from '../physics/grip.js';
 import { lineSpeeds, racingLine } from '../physics/racing-line.js';
+import { v26Grip } from '../physics/weather.js';
 import { clamp, hex3, lerp, mulberry, wrapPi } from '../physics/util.js';
 
 var BOT_GE=0.75;
@@ -31,7 +33,12 @@ function v27Prof(T,alat,vmax,brk){ // speed the AI can carry at each sample, wit
  for(let pass=0;pass<(T.open?1:2);pass++)for(let i=(T.open?n-2:n-1);i>=0;i--){const j=T.open?i+1:(i+1)%n;p[i]=Math.min(p[i],Math.sqrt(p[j]*p[j]+2*brk*ds(i)));}
  return T._prof[key]=p;
 }
-function speeds(sim,T,alat,vmax,brk){return sim.as48?v27Prof(T,alat,vmax,brk):lineSpeeds(T,{side:()=>alat,brake:brk,top:vmax});}
+function speeds(sim,T,car,Pb,skill,top,sF=1){ // how fast an opponent may be at each sample: the same limit as the player's tyres, less what its skill leaves. sF: grip on loose ground
+ const brk=v4pBrakeU(sim,null,car,273,0.8,0,sF),k=skill*skill;
+ if(sim.as48)return v27Prof(T,330*Math.pow(Pb.grip*sF/7.2,BOT_GE)*k,top,brk);
+ const gS=Pb.grip*sF*v26Grip(sim,{},true,T.surf==='dirt');
+ return lineSpeeds(T,{side:v=>latLimit(car,Pb,gS,v*V4PU)/V4PU*k,brake:brk,top});
+}
 export function v27Start(sim,c,T){
  v26Ensure(sim);const gm=v27GM(sim);
  c.gm=(T.pad||c.test)?'drift':gm.mode;c.noScore=c.gm!=='drift';c.bots=[];c.rt=0;c.fin=null;
@@ -52,9 +59,9 @@ function v27Grid(sim,c,T,gm){
  for(let k=0;k<N;k++){const s=slot(k);
   if(k===ps){c.x=s.x;c.y=s.y;c.a=s.a;c.gi=s.i;c.z=null;sim.cam.yaw=s.a;continue;}
   const car=pool[Math.floor(rnd()*pool.length)]||c.car||curCar(sim),Pb=effParams(sim,car),skill=sk*(1+(rnd()-0.5)*0.05);
-  const alat=330*Math.pow(Pb.grip/7.2,BOT_GE)*skill*skill,vmax=Pb.maxSpeed*(0.9+0.1*skill);
+  const vmax=Pb.maxSpeed*(0.9+0.1*skill);
   c.bots.push({name:BOT_NAMES[b%BOT_NAMES.length],car,col:hex3(BOT_COLS[b%BOT_COLS.length]),x:s.x,y:s.y,a:s.a,vx:0,vy:0,av:0,i:s.i,P:Pb,skill,
-   prof:speeds(sim,T,alat,vmax,v4pBrakeU(sim,null,car,273,0.8,0)),pw:0.85+0.15*skill,lap:0,ps:-1,rev:false,dist:0,fin:null,avoid:0,stuck:0,spin:0,steer:0,brk:false,react:0.15+rnd()*0.35,wob:rnd()*6.28});lineUp(T,c.bots[b]);b++;}
+   prof:speeds(sim,T,car,Pb,skill,vmax),pw:0.85+0.15*skill,lap:0,ps:-1,rev:false,dist:0,fin:null,avoid:0,stuck:0,spin:0,steer:0,brk:false,react:0.15+rnd()*0.35,wob:rnd()*6.28});lineUp(T,c.bots[b]);b++;}
  v48DirtBots(sim,c,T,gm);
 }
 function v27Prog(o,T,mi,md,strict){ // lap counting + distance along the race for the player and the bots
@@ -138,9 +145,9 @@ function v48DirtBots(sim,c,T,gm){ // off-road tracks: bots in cars that may go t
    if(v48NoKit(b.car)&&ok.length)b.car=gm.botCars==='mixed'?ok[Math.floor(rnd()*ok.length)]:(c.car||curCar(sim));
    const car=b.car;v48WithPreset(sim,car,'s:Off-road',()=>{
     const Pb=effParams(sim,car),sF=dirt?lerp(0.62,0.92,Pb.dirtK):1,mxF=dirt?lerp(0.82,1,Pb.dirtK):1;
-    const alat=330*Math.pow(Pb.grip*sF/7.2,BOT_GE)*b.skill*b.skill,vmax=Pb.maxSpeed*mxF*(0.9+0.1*b.skill);
+    const vmax=Pb.maxSpeed*mxF*(0.9+0.1*b.skill);
     b.P=Object.assign({},Pb,{power:Pb.power*sF});b.sF=sF;
-    b.prof=speeds(sim,T,alat,vmax,v4pBrakeU(sim,null,car,273,0.8,0,sF));
+    b.prof=speeds(sim,T,car,Pb,b.skill,vmax,sF);
     b.v4pM=v4pModelOf(sim,car);b.v4pS=v4pState();b.v4pE=v4pEnv(sim,car,c);b.v4pE.mu*=sF;});
   }}catch(e){logError(sim,e);}
 }

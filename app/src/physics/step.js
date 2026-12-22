@@ -12,6 +12,7 @@ import { conesStep } from './pad.js';
 import { jumpStep } from './jumps.js';
 import { v34Step } from './rollover.js';
 import { bank, v26Land, v26Step, v26TakeOff, v26Weather } from './score.js';
+import { latLimit } from './grip.js';
 import { finishSession } from './session.js';
 import { FEAT, V48_LIQ, elevAt, jumpG, terrainAt, v48LiqStep, v48Pop } from './terrain.js';
 import { trackQuery } from './track.js';
@@ -58,6 +59,22 @@ export function v38Smoke(sim,c){
 }
 function v41Nitro(sim){return upLevel(sim,'turbo')>0;}
 function v41BoostOk(sim,c){c=c||sim.G;return !!(c&&c.gm&&c.gm!=='drift'&&v41Nitro(sim));}
+const HOLD={
+ stiff:9,   // on tarmac every car answers the steering at least this quickly (per second), whatever its grip
+ over:1.1,  // full steering asks for this many times the limit: the whole stick or slider is useful at every speed
+ gas:0.15,  // share of the grip the engine can always use, also with full steering
+ yaw:8,     // a car reaches its turn rate at least this quickly on tarmac (per second)
+ slip:0.11  // radians: below this slide angle stability control leaves the car alone
+};
+/** Shares the grip between braking or gas and cornering. vf0, vf: speed before and after pedals. Returns the speed left, the most sideways force (most) and what is left for turning (turn). */
+function hold(sim,c,vf0,vf,vl,gS,dt){
+ const v=Math.hypot(vf,vl),most=latLimit(c.car||curCar(sim),sim.P,gS,v*V4PU)/V4PU,ax=(vf-vf0)/dt;
+ const share=v42SteerK(sim,c),full=sim.P.steerRate*share*clamp(v/200,0,1)*(1-0.45*clamp(v/sim.P.maxSpeed,0,1))*v;
+ const ay=Math.min(most,Math.abs(c.steer)/share*Math.min(full,most*HOLD.over));
+ if(ax>0&&vf>0)return {vf:vf0+Math.min(ax,most*Math.max(HOLD.gas,Math.sqrt(1-(ay/most)**2)))*dt,most,turn:ay}; // on the gas the front tyres keep turning the car, and the engine gets what is left
+ const h=Math.hypot(ax/Math.max(most,Math.abs(ax)),ay/most); // brakes alone keep their tested stopping distance
+ return h>1&&v>30?{vf:vf0+ax/h*dt,most,turn:ay/h}:{vf,most,turn:ay};
+}
 export function drive(sim,c,T,dt){
  const inp=readInput(sim);c.gas=inp.throttle; // for the engine's sound
  if(c.cd>0){
@@ -84,7 +101,7 @@ export function drive(sim,c,T,dt){
  if(boosting)c.boost=Math.max(0,c.boost-32*dt);else c.boost=Math.min(100,c.boost+sim.P.boostRegen*dt);
  const pw=sim.P.power*(boosting?sim.P.boostMul:1);let mx=sim.P.maxSpeed*(boosting?1.15:1);
  if(off)mx*=lerp(0.5,0.95,ofr);else if(dirt)mx*=lerp(0.82,1,ofr);
- const s46=!air&&v46On(sim,c);c.s46=s46; // v4.6: Simulation tyre model does its own drive, brakes, drag and yaw
+ const vf0=vf,s46=!air&&v46On(sim,c);c.s46=s46; // v4.6: Simulation tyre model does its own drive, brakes, drag and yaw
  const v4a=c.v4p; // real drive, in slides too
  if(s46);else if(v4a&&!air&&vf>-5)vf=v4pDrive(sim,c,inp,vf,dt,boosting,off,dirt,ofr);
  else if(inp.throttle>0&&!air)vf+=pw*inp.throttle*dt*clamp(1-vf/mx,0,1)*(sim.P.drive==='awd'&&(off||dirt)?1.15:1)*(sim.P.drive==='fwd'&&(off||dirt)?0.92:1);
@@ -100,9 +117,9 @@ export function drive(sim,c,T,dt){
  const gS=sim.P.grip*(off?lerp(V41.offG,0.9,ofr):(dirt?lerp(0.62,0.92,ofr):1))*v26Grip(sim,c,on,dirt); // surface grip before throttle and handbrake
  g*=v26Grip(sim,c,on,dirt);
  g=Math.max(g,0.4);
- const tm=v40On(sim,c,vf);
+ const tm=v40On(sim,c,vf),held=!sim.as48&&!tm&&!s46&&!air&&c.gm!=='drag'?hold(sim,c,vf0,vf,vl,gS,dt):null;if(held)vf=held.vf; // 5.3: outside Drift the tyres have a limit
  if(s46){const r46=v46Step(sim,c,inp,vf,vl,gS,dt,{on,off,dirt,ofr,boosting,mx});vf=r46[0];vl=r46[1];}
- else if(!air){if(tm)vl=v40Tyres(sim,c,inp,vf,vl,gS,dt);else{vl*=Math.exp(-g*dt);c.tg=null;}}
+ else if(!air){if(tm)vl=v40Tyres(sim,c,inp,vf,vl,gS,dt);else if(held){const k=inp.hand||off||dirt?g:g/gS*Math.max(gS,HOLD.stiff);vl-=clamp(vl*(1-Math.exp(-k*dt)),-held.most*dt,held.most*dt);c.tg=null;}else{vl*=Math.exp(-g*dt);c.tg=null;}}
  c.vx=vf*ca-vl*sa;c.vy=vf*sa+vl*ca;
  const sp2=Math.hypot(vf,vl),dir=vf<-30?-1:1;
  const sfac=clamp(sp2/200,0,1)*(1-0.45*clamp(sp2/sim.P.maxSpeed,0,1));
@@ -111,9 +128,10 @@ export function drive(sim,c,T,dt){
   const dw=(vf>1&&sp2>40)?clamp((Math.abs(beta)*57.2958-3)/9,0,1):0,cs=clamp(beta/v45Lock(sim),-1,1);
   const vt=c.steer+(cs-c.steer)*dw;c.vsteer+=(vt-c.vsteer)*Math.min(1,16*dt);if(s46)c.vsteer=c.d46/v45Lock(sim);}
  let tgt=c.steer*sim.P.steerRate*sfac*dir*(inp.hand?1.4:1)*v27Steer(sim,sim.P,inp,sf);
- if(vf>1)tgt+=beta*(sim.P.stability+v27Stab(sim,sim.P,inp,beta))*(on?1:0.6)*clamp(sp2/150,0,1);
+ if(held&&sp2>30&&!inp.hand)tgt=clamp(tgt,-held.turn/sp2,held.turn/sp2);
+ if(vf>1)tgt+=beta*(sim.P.stability+v27Stab(sim,sim.P,inp,beta))*(on?1:0.6)*clamp(sp2/150,0,1)*(held&&!inp.hand&&!off&&!dirt?clamp((Math.abs(beta)-HOLD.slip)/HOLD.slip,0,1):1);
  if(s46);else if(tm&&!air)v40Yaw(sim,c,inp,vf,vl,beta,sp2,sfac,dir,on,dt);
- else if(!air)c.av+=(tgt-c.av)*Math.min(1,sim.P.yawResp*dt);else c.av*=Math.exp(-0.6*dt);
+ else if(!air)c.av+=(tgt-c.av)*Math.min(1,(held&&!off&&!dirt?Math.max(sim.P.yawResp,HOLD.yaw):sim.P.yawResp)*dt);else c.av*=Math.exp(-0.6*dt);
  c.a+=c.av*dt;
  c.x+=c.vx*dt;c.y+=c.vy*dt;
  if((T.feat&&T.feat.length)||T.elev){ // terrain height: hills, ramps, crests, whoops -> ballistic car with landings
