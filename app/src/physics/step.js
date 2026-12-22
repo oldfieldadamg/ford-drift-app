@@ -9,6 +9,7 @@ import { V4PU, v4pDrive } from './drivetrain.js';
 import { addMark, logError, toast } from './events.js';
 import { v4pIdle, vtcLimit, vtcManual } from './gearbox.js';
 import { conesStep } from './pad.js';
+import { jumpStep } from './jumps.js';
 import { v34Step } from './rollover.js';
 import { bank, v26Land, v26Step, v26TakeOff, v26Weather } from './score.js';
 import { finishSession } from './session.js';
@@ -118,6 +119,8 @@ export function drive(sim,c,T,dt){
  if((T.feat&&T.feat.length)||T.elev){ // terrain height: hills, ramps, crests, whoops -> ballistic car with landings
   const GR=jumpG(sim),o=sim.save.opts;
   const gq=terrainAt(T,c.x,c.y,c.gi);c.gi=gq.i;let gh=gq.h;c.fh=gq.f||0;c.liq=(FEAT[gq.ty]||{}).liq||null;
+  if(!sim.as48)jumpStep(sim,c,T,dt,(c.car||CAR).len||48,ca,sa,vf,beta);
+  else{ // v4.8's jumps, for the recordings: the car leaves the ground as a whole, with a kick
   {const hl=((c.car||CAR).len||48)*0.32,hf=terrainAt(T,c.x+ca*hl,c.y+sa*hl,c.gi).h,hr=terrainAt(T,c.x-ca*hl,c.y-sa*hl,c.gi).h; // v4.8: both axles touch the ground, so the wheels no longer sink into ramps and dips
    gh=Math.max(gh,(hf+hr)/2);c.gpg=Math.atan2(hf-hr,2*hl);}
   if(c.z==null){c.z=gh;c.gh=gh;c.vz=0;}
@@ -136,6 +139,7 @@ export function drive(sim,c,T,dt){
   if(c.air){c.airT+=dt;c.maxAir=Math.max(c.maxAir||0,c.airT);}
   c.gh=gh;
   const pt=c.air?Math.atan2(c.vz,Math.max(Math.abs(vf),80))*(vf<0?-1:1)*0.6:(c.gpg||0);c.gp=(c.gp||0)+(pt-(c.gp||0))*Math.min(1,dt*(c.air?2.5:14));
+  }
   if(T.elev&&!c.air){ // hills: gravity pulls along the slope, and the body leans with the side slope
    const e1=elevAt(T,c.x+ca*14,c.y+sa*14),e0=elevAt(T,c.x-ca*14,c.y-sa*14),sl=(e1-e0)/28,acc=-GR*0.8*sl*dt;c.vx+=ca*acc;c.vy+=sa*acc;
   }
@@ -163,7 +167,7 @@ export function drive(sim,c,T,dt){
   const hwk=T.width/2;let bump=0;
   if(c.sp>20&&!c.air)bump=!on?1:(T.pad?0.05:(d>hwk-6?0.55:(dirt?0.3:0.05)));
   if(bump&&sim.env.random()<dt*16){const k=bump*Math.min(1,c.sp/400);c.heaveV+=(sim.env.random()-0.45)*k*7*bk;c.rollV+=(sim.env.random()-0.5)*k*0.25*bk;c.pitchV+=(sim.env.random()-0.5)*k*0.12*bk;}
-  const hT=c.air?1.1*bk:0;c.heaveV+=((hT-c.heave)*Kp*1.4-c.heaveV*Dp*1.1)*dt;c.heave=clamp(c.heave+c.heaveV*dt,-3.2*bk,2.2*bk);
+  const hT=c.air?(old?1.1:0.55)*bk:0;c.heaveV+=((hT-c.heave)*Kp*1.4-c.heaveV*Dp*1.1)*dt;c.heave=clamp(c.heave+c.heaveV*dt,-3.2*bk,2.2*bk);
  }
  c.spin+=vf*dt/WR;if(c.tg!=null)c.spinR+=Math.max(0,c.wr)*dt/WR;else if(!inp.hand)c.spinR+=vf*dt/WR;
  // scoring

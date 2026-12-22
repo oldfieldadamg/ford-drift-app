@@ -72,7 +72,7 @@ export const SETTINGS = [
 
   { tab: 'dev', key: 'tyreSim', or: false, label: 'Tyre temperature and wear (experimental)', help: 'Tyres start cold, warm up as you slide and lose grip when they overheat or wear. The best range is about 75 to 100 \u00b0C. Resets every run. Applies to your next run.' },
   { tab: 'dev', key: 'jGrav', or: 1, label: 'Gravity in the air', min: 0.4, max: 2.5, step: 0.05, show: times, help: 'Higher = shorter, heavier jumps.' },
-  { tab: 'dev', key: 'jKick', or: 0.88, label: 'Take-off kick', min: 0.4, max: 1.3, step: 0.02, show: percent, help: 'How much of the ramp\u2019s upward speed the car keeps when it leaves the lip.' },
+  { tab: 'dev', key: 'jPush', or: 1, label: 'Take-off push', min: 0, max: 3, step: 0.1, show: times, help: 'How hard the springs push the car up as its wheels leave a ramp. Higher = higher jumps.' },
   { tab: 'dev', key: 'jLand', or: 1, label: 'Landing impact', min: 0.3, max: 2.5, step: 0.05, show: times, help: 'Suspension slam and speed lost on hard landings.' },
 ];
 

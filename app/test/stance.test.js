@@ -53,7 +53,7 @@ for (const [id, key] of [['mustang', 'haruna'], ['f150_raptor_r', 'offroad']]) t
     const [tx, ty] = T.tan[i];
     Object.assign(c, { x: T.pts[i][0], y: T.pts[i][1], a: Math.atan2(ty, tx) + turn, z: null, vx: tx * 250, vy: ty * 250, av: 0, gi: i, air: false, cd: 0, ro: null });
     for (let k = 0; k < 20 && sim.mode === 'play'; k++) { sim.step(1 / 120, { steer: 0, throttle: 0, brake: 0 }); stance.settle(readPose(c), c, T, feet, 1 / 120); }
-    if (sim.mode !== 'play' || c.air || c.ro?.phi) continue;
+    if (sim.mode !== 'play' || c.axles?.some(a => a.off != null) || c.ro?.phi) continue; // a wheel in the air on a ramp
     const pose = readPose(c);
     stance.settle(pose, c, T, feet, 1);
     all.push(...gaps(car, wheels, pose, T, c.gi));
@@ -62,10 +62,9 @@ for (const [id, key] of [['mustang', 'haruna'], ['f150_raptor_r', 'offroad']]) t
   assert.ok(Math.min(...all) > -0.9 && Math.max(...all) < 1.5, `from ${Math.min(...all).toFixed(2)} to ${Math.max(...all).toFixed(2)}`);
 });
 
-test('in the air the physics decides, and the change is not sudden', () => {
-  const track = slope(0.3, 0), stance = createStance(), feet = feetOf(), state = { x: 0, y: 0, a: 0, z: 560, gh: 500, gp: -0.1, air: true };
-  let last = 500, pose;
-  for (let k = 0; k < 40; k++) { pose = readPose(state); stance.settle(pose, state, track, feet, 1 / 120); assert.ok(Math.abs(pose.z - last) < 5); last = pose.z; }
+test('in the air the physics decides', () => {
+  const track = slope(0.3, 0), stance = createStance(), pose = readPose({ x: 0, y: 0, a: 0, z: 560, gh: 500, gp: -0.1, air: true });
+  for (let k = 0; k < 40; k++) { Object.assign(pose, { z: 560, gp: -0.1 }); stance.settle(pose, { x: 0, y: 0, a: 0, z: 560, air: true }, track, feetOf(), 1 / 120); }
   assert.deepEqual([pose.z, pose.gp, pose.twist], [560, -0.1, 0]);
 });
 

@@ -20,18 +20,20 @@ export function standOn(track, x, y, a, { front, back, half }, hint) {
   return { z: (fl + fr + bl + br) / 4 - rise * (front + back) / 2, gp: Math.atan(rise), gr: Math.atan((fr + br - fl - bl) / 4 / half), twist: Math.max(-TRAVEL, Math.min(TRAVEL, (fl + br - fr - bl) / 4)), at };
 }
 
-/** For the player's car: puts a pose from readPose() on the ground, after each step. In the air the physics decides. */
+/** For the player's car: puts a pose from readPose() on the ground, after each step. As soon as one axle is up the physics decides, or the nose would dip when a car leaves a ramp. */
 export function createStance() {
-  let down = 1; // 1: on its wheels, 0: flying
+  let down = 1, off = { z: 0, gp: 0 }; // down: 1 on its wheels, 0 flying, for the tilt to the side. off: how far the drawn car was from the physics when it last stood
   return {
     settle(pose, state, track, feet, dt) {
       if (!onHills(track)) return;
-      down = state.z == null ? 1 : Math.max(0, Math.min(1, down + (state.air ? -1 : 1) * LET_GO * dt)); // no height yet: a car that was only put there
-      const on = standOn(track, state.x, state.y, state.a, feet, state.gi), mix = (from, to) => from + (to - from) * down;
+      const up = state.air || !!state.axles?.some(a => a.off != null);
+      down = state.z == null ? 1 : Math.max(0, Math.min(1, down + (up ? -1 : 1) * LET_GO * dt)); // no height yet: a car that was only put there
+      const on = standOn(track, state.x, state.y, state.a, feet, state.gi), fade = Math.exp(-LET_GO * dt);
       if (state.z == null) pose.gh = on.z;
-      pose.z = mix(pose.z, on.z);
-      pose.gp = mix(pose.gp, on.gp);
-      pose.gr = mix(pose.gr, -on.gr);
+      off = up ? { z: off.z * fade, gp: off.gp * fade } : { z: on.z - pose.z, gp: on.gp - pose.gp };
+      pose.z += off.z;
+      pose.gp += off.gp;
+      pose.gr -= (on.gr + pose.gr) * down;
       pose.twist = on.twist * down;
     },
   };
