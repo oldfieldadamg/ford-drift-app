@@ -1,5 +1,11 @@
 // The driving model without a screen, sound or browser. Everything it has to say goes to onEvent.
-import { createLegacy } from './legacy.js';
+import { carFromPkg, refreshParams, v47Base } from './cars.js';
+import { v4pShift } from './gearbox.js';
+import { startSession, v35Reset } from './session.js';
+import { v27GM } from './settings.js';
+import { createState } from './state.js';
+import { step } from './step.js';
+import { v45Lock } from './tyres.js';
 
 const clone = v => (v == null ? v : JSON.parse(JSON.stringify(v)));
 const NO_INPUT = { steer: 0, throttle: 0, brake: 0, hand: false, boost: false, clutch: false };
@@ -14,36 +20,46 @@ const NO_INPUT = { steer: 0, throttle: 0, brake: 0, hand: false, boost: false, c
  */
 export function createSim({ save, colliders = {}, tracks = {}, cars = {}, random = Math.random, onEvent = () => {} } = {}) {
   let input = NO_INPUT, ready = false, time = 0;
-  const game = createLegacy({
+  // The game writes its working data into the track entries, so each sim gets its own.
+  const own = list => Object.fromEntries(Object.entries(list || {}).map(([k, t]) => [k, { ...t }]));
+  const sim = createState({
     save: clone(save), colliders, random,
-    // The game writes its working data into the track entries, so each sim gets its own.
-    real: Object.fromEntries(Object.entries(tracks.real || {}).map(([k, t]) => [k, { ...t }])),
-    touge: { areas: tracks.touge?.areas || {}, tracks: Object.fromEntries(Object.entries(tracks.touge?.tracks || {}).map(([k, t]) => [k, { ...t }])) },
+    real: own(tracks.real),
+    touge: { areas: tracks.touge?.areas || {}, tracks: own(tracks.touge?.tracks) },
     input: () => ({ ...NO_INPUT, ...input }),
     now: () => time * 1000,
     emit: (type, data) => { if (ready || type === 'error') onEvent(type, data); },
   });
-  for (const p of Object.values(cars)) game.addCar(clone(p));
+  for (const p of Object.values(cars)) v47Base(sim.CARS[p.uid] = carFromPkg(clone(p)));
   ready = true;
 
   return {
     start({ car, track, mode }) {
-      if (!game.hasCar(car)) throw new Error(`Unknown car: ${car}`);
-      if (!game.hasTrack(track)) throw new Error(`Unknown track: ${track}`);
+      if (!sim.CARS[car]) throw new Error(`Unknown car: ${car}`);
+      if (!sim.TRACK_DEFS[track]) throw new Error(`Unknown track: ${track}`);
+      const before = sim.G;
       input = NO_INPUT;
-      if (!game.start(car, track, mode)) throw new Error(`${car} is not allowed on ${track}`);
+      sim.mode = 'menu';
+      Object.assign(sim.save, { car, track });
+      v27GM(sim).mode = mode;
+      refreshParams(sim);
+      startSession(sim);
+      if (sim.G === before || sim.G.track !== sim.save.track) throw new Error(`${car} is not allowed on ${track}`);
     },
     step(dt, next) {
       input = next || NO_INPUT;
       time += dt;
-      game.step(dt);
+      if (sim.mode === 'play') step(sim, dt);
     },
-    shift: dir => game.shift(dir), // manual gears: 1 up, -1 down
-    reset: () => game.reset(), // back onto the track
-    get state() { return game.state(); },
-    get params() { return game.params(); },
-    get mode() { return game.mode(); }, // menu, play or over
-    get save() { return game.save(); },
-    get track() { return game.track(); },
+    shift: dir => v4pShift(sim, dir), // manual gears: 1 up, -1 down
+    reset: () => v35Reset(sim), // back onto the track
+    get state() { return sim.G; },
+    get params() { return sim.P; },
+    get lock() { return v45Lock(sim); }, // front wheel angle at full steering
+    get mode() { return sim.mode; }, // menu, play or over
+    get save() { return sim.save; },
+    get track() { return sim.G && sim.TRACK_DEFS[sim.G.track]; },
+    get pad() { return sim.SKID; }, // edges and circles of the skid pad in use
+    get cam() { return sim.cam; }, // yaw at the last start or reset; shake, 0 to 1, set by hits (the camera lowers it)
   };
 }
