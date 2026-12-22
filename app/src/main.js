@@ -1,55 +1,72 @@
-// Puts the game together: physics, picture, keys and save.
+// Puts the game together: physics, picture, controls and save.
 import { CARS, choose } from './core/choose.js';
+import { firstDefaults, isIOS, isPhone, wantsTouch } from './core/device.js';
+import { blockZoom, goFull, wantsHomeScreenTip } from './core/fullscreen.js';
 import { loadCar, loadTrack } from './core/load.js';
 import { createLoop } from './core/loop.js';
+import { endRun } from './core/results.js';
 import { openSave } from './core/save.js';
 import { listSavedCars } from './core/saved-cars.js';
+import { createGamepad } from './input/gamepad.js';
+import { mergeInput, stagingInput } from './input/input.js';
 import { createKeyboard } from './input/keyboard.js';
+import { createTilt } from './input/tilt.js';
+import { createTouch } from './input/touch.js';
 import { WFINS } from './physics/car-data.js';
 import { createSim } from './physics/sim.js';
 import { v30WallHit } from './physics/touge.js';
 import { elevAt } from './physics/terrain.js';
-import { CAMERAS, moveCamera } from './render/camera.js';
+import { CAMERAS, cameraKey, moveCamera, nextCamera, savedCamera } from './render/camera.js';
 import { createCar } from './render/car.js';
 import { createMarks, createSmoke } from './render/effects.js';
 import { carMaterials } from './render/materials.js';
 import { blendPose, readPose } from './render/pose.js';
 import { createRain } from './render/rain.js';
 import { createRenderer } from './render/renderer.js';
+import { createSharpness, mostSharp } from './render/sharpness.js';
 import { createHud } from './ui/hud.js';
-import { createPicker } from './ui/picker.js';
+import { createPanel } from './ui/panel.js';
+import { createPhoneSettings, createPicker } from './ui/picker.js';
 import { loadSigns } from './world/signs.js';
 import { createSurfaces } from './world/surface.js';
 import { THEMES } from './world/themes.js';
 import { createTrack, trackMaterials } from './world/track.js';
 import { lampPower, skyFor } from './world/weather.js';
 
-const hud = createHud(document.body);
+const at = id => document.getElementById(id);
+const hud = createHud(document.body), touchRoot = at('touch'), fpsBox = at('fps');
+let press = {}; // what the buttons and keys do; filled in once the game has loaded
+const does = name => press[name]?.();
+const panel = createPanel(at('shade'), does);
 
 function browserStorage() { try { return window.localStorage; } catch { return undefined; } } // some browsers block it
 const nextFrame = () => new Promise(done => requestAnimationFrame(() => setTimeout(done)));
 
 async function start() {
-  hud.cover('Loading');
+  panel.show({ title: 'Loading' });
   const file = openSave(browserStorage()), saved = await listSavedCars(Object.keys(CARS)), first = choose(location.search, file.data, saved);
   const [signs, files] = await Promise.all([loadSigns(), loadTrack(first.track)]);
   const canvas = document.querySelector('canvas'), renderer = createRenderer(canvas), rain = createRain(canvas);
   const surfaces = createSurfaces(), materials = trackMaterials(surfaces, signs), marks = createMarks(), smoke = createSmoke();
   const kinds = carMaterials(null), own = { car: file.data?.car, wx: file.data?.wx, rally: file.data?.rally }; // the page address may change these for a run, never in the save
-  let car, garage, sim, run, track, hills, before, after, lamps = 0, unsaved = false, paused = true, camera;
+  const tilt = createTilt(window, isIOS(window)), touch = createTouch(touchRoot, tilt, does), showFps = new URLSearchParams(location.search).has('fps');
+  let car, garage, sim, run, track, hills, before, after, lamps = 0, unsaved = false, paused = true, camera, ended, noTilt = false, tiltCheck;
   const events = {
     toast: hud.toast, note: hud.note, mark: marks.add,
     save() { unsaved = true; },
+    finish: d => { ended = d; }, // shown after this step, in frame()
     error: d => console.error(d.error),
   };
+  const opts = () => (noTilt ? { ...sim.save.opts, steerMode: 'stick' } : sim.save.opts);
+  const tilting = () => touch.on && opts().steerMode === 'tilt';
 
   /** Loads a car and a track and starts a run. choice: from choose(). If anything fails, the last run is still there. */
   async function open(choice, files) {
     paused = true;
-    hud.cover('Loading');
+    panel.show({ title: 'Loading' });
     const same = garage?.id === choice.car, [{ colliders, tracks }, { settings, model }] = await Promise.all([files || loadTrack(choice.track), same ? garage : loadCar(choice.car, { saved: Object.hasOwn(saved, choice.car) })]);
     await nextFrame(); // "Loading" shows before the busy part
-    const save = { ...(sim ? sim.save : file.data), wx: choice.weather, rally: { ...own.rally } };
+    const save = { ...(sim ? sim.save : { ...file.data, opts: firstDefaults(file.data?.opts, isPhone(window)) }), wx: choice.weather, rally: { ...own.rally } };
     if (choice.track === 'offroad') save.rally[choice.car] = true; // road cars are not allowed there without the kit
     const next = createSim({ save, colliders, tracks, cars: settings ? { [choice.car]: settings } : {}, onEvent: (type, d) => events[type]?.(d) });
     const start = { car: choice.car, track: choice.track, mode: choice.mode };
@@ -69,7 +86,7 @@ async function start() {
     kinds.setEnv(renderer.setSky(sky));
     surfaces.light(sky, choice.weather.sky === 'rain' ? 1 : 0);
     lamps = lampPower(choice.weather);
-    camera = CAMERAS.find(c => c.id === sim.save.opts.camDr) || CAMERAS[0]; // camDr: the live game's camera choice for Drift
+    camera = savedCamera(sim.save.opts, choice.mode);
     begin();
   }
   function begin() {
@@ -79,20 +96,67 @@ async function start() {
     marks.clear();
     before = readPose(sim.state);
     after = readPose(sim.state);
+    tilt.centre();
+    ended = undefined;
+    controls();
     pause(false);
   }
-  function pause(on) { paused = on; hud.cover(on && 'Paused', 'Esc to go on'); }
+  /** The phone controls and the readouts around them, after a start or a change of settings. */
+  function controls() {
+    touch.build({ show: wantsTouch(sim.save.opts, window), opts: opts(), mode: run.mode, clutch: !sim.state.v48off, manual: sim.manual });
+    hud.start({ red: sim.redline, opts: sim.save.opts, touch: touch.on });
+    at('phone').hidden = !touch.on;
+  }
+  function pause(on) {
+    paused = on;
+    touch.release();
+    if (!on) { panel.hide(); checkTilt(); return; }
+    panel.show({ title: 'Paused', options: true, names: ['resume', 'restart', 'reset', 'camera', ...(tilting() ? ['centre'] : []), 'finish'], labels: { camera: `CAMERA: ${camera.name}` } });
+  }
+  function results({ done }) {
+    paused = true;
+    touch.release();
+    const { title, rows } = endRun(sim.state, sim.track, sim.save, done);
+    panel.show({ title, facts: rows, names: ['retry'], options: true });
+    unsaved = true;
+    flush();
+  }
+  /** Phones may not give readings from the motion sensor. Then the thumb steers, until the player allows it. */
+  function checkTilt() {
+    clearTimeout(tiltCheck);
+    if (!tilting()) return;
+    tiltCheck = setTimeout(() => {
+      if (paused || tilt.works || !tilting()) return;
+      noTilt = true;
+      controls();
+      hud.toast({ text: 'DRAG TO STEER', color: '#ffb84a' });
+      hud.note({ text: 'This phone gave no motion readings, so your thumb steers for now.', secs: 5 });
+    }, 2500);
+  }
+  /** From a tap: full screen and the motion sensor may only be asked for then. */
+  function tapped() {
+    if (!touch.on) return;
+    goFull(window, sim.save.opts);
+    if (sim.save.opts.steerMode === 'tilt') tilt.allow();
+  }
   function flush() { if (unsaved) { unsaved = false; file.write({ ...sim.save, ...own }); } }
+  function restart() { sim.start(run); begin(); }
 
-  const press = {
-    pause: () => pause(!paused),
-    restart() { sim.start(run); begin(); },
-    reset: () => sim.reset(),
+  press = {
+    pause() { if (sim.mode === 'play') pause(!paused); else if (panel.main === 'resume') does('resume'); },
+    ok() { if (panel.open) does(panel.main); },
+    start() { tapped(); restart(); },
+    resume() { tapped(); if (sim.mode === 'play') pause(false); else restart(); },
+    retry() { tapped(); restart(); },
+    restart() { if (panel.open && !panel.main) return; restart(); }, // not while loading
+    reset() { sim.reset(); if (paused && panel.main === 'resume') pause(false); },
+    finish() { sim.finish(); if (ended) { const d = ended; ended = undefined; results(d); } },
+    centre() { tilt.centre(); hud.toast({ text: 'TILT CENTRED' }); if (paused) pause(false); },
     camera() {
-      camera = CAMERAS[(CAMERAS.indexOf(camera) + 1) % CAMERAS.length];
-      sim.save.opts.camDr = camera.id;
+      camera = nextCamera(camera);
+      sim.save.opts[cameraKey(run.mode)] = camera.id;
       unsaved = true;
-      hud.toast({ text: `CAMERA: ${camera.name}` });
+      if (paused) { panel.label('camera', `CAMERA: ${camera.name}`); draw(1, 0, performance.now() / 1000); } else hud.toast({ text: `CAMERA: ${camera.name}` });
     },
     up: () => sim.shift(1),
     down: () => sim.shift(-1),
@@ -102,54 +166,81 @@ async function start() {
     console.warn(e);
     return open(Object.assign(first, { car: 'mustang' }), files);
   });
-  const keys = createKeyboard(window, name => { if (!paused || name === 'pause' || name === 'restart') press[name](); });
+  const ANYTIME = ['pause', 'restart', 'ok', 'camera'];
+  const fromKeys = name => { if (panel.open ? ANYTIME.includes(name) && panel.main : name !== 'ok') does(name); };
+  const keys = createKeyboard(window, fromKeys), pad = createGamepad(navigator, fromKeys);
   const loop = createLoop(dt => {
     [before, after] = [after, before];
-    sim.step(dt, keys.read());
+    const thumbs = touch.read(), staging = sim.state.dg && sim.state.dg.left == null && touch.oneBar;
+    sim.step(dt, mergeInput(keys.read(), pad.read(), staging ? stagingInput(thumbs) : thumbs));
     readPose(sim.state, after);
   });
-  createPicker(document.querySelector('[data-hud="picker"]'), first, saved, async (choice, what) => {
+  createPicker(at('pickers'), first, saved, async (choice, what) => {
     try {
       await open(choice);
       if (what === 'car') { own.car = choice.car; unsaved = true; }
       return true;
     } catch (e) {
-      if (e.refused) hud.cover('This car cannot go off-road', 'Esc goes back to the last run. Pick another car for the Off-Road Park.');
-      else {
-        console.error(e);
-        hud.cover(`That ${what === 'car' ? 'car' : 'track'} could not be loaded`, `Esc goes back to the last run. ${Object.hasOwn(saved, choice.car) ? e.message : 'Check the connection and try again.'}`);
-      }
+      if (!e.refused) console.error(e);
+      panel.show({
+        names: ['resume'], options: true,
+        title: e.refused ? 'This car cannot go off-road' : `That ${what === 'car' ? 'car' : 'track'} could not be loaded`,
+        detail: e.refused ? 'Pick another car for the Off-Road Park, or go on with the last run.' : Object.hasOwn(saved, choice.car) ? e.message : 'Check the connection and try again, or go on with the last run.',
+      });
     }
   });
+  createPhoneSettings(at('phone'), () => sim.save.opts, key => {
+    unsaved = true;
+    if (key === 'steerMode') { noTilt = false; tilt.centre(); tapped(); }
+    controls();
+  });
   renderer.scene.add(marks.mesh, smoke.mesh);
+  const sharp = createSharpness(mostSharp(window.devicePixelRatio, sim.save.opts.res));
+  renderer.setRatio(sharp.ratio);
+  blockZoom(window, () => touch.on && !paused);
+  let upright = window.innerHeight > window.innerWidth;
+  window.addEventListener('resize', () => { // not on every change: a phone's address bar must not take the thumbs off the pedals
+    if (upright !== (upright = window.innerHeight > window.innerWidth) && touch.on) controls();
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && !paused && sim.mode === 'play') pause(true); });
+  fpsBox.hidden = !showFps;
 
   const pose = {};
   function draw(blend, dt, time) {
     const { state, params, save } = sim;
     blendPose(before, after, blend, pose);
-    car.update(pose, { lock: sim.lock, hand: state.hand, braking: state.braking || state.cd > 0, cgHeight: state._g34?.h || 5 });
+    car.update(pose, { lock: sim.lock, hand: state.hand, boosting: state.boosting, braking: state.braking || state.cd > 0, cgHeight: state._g34?.h || 5 });
     track.update(state);
     smoke.update(state.parts);
-    hud.update(state);
+    hud.update(state, { track: sim.track, save, maxSpeed: params.maxSpeed }, dt);
     surfaces.lamps(lamps, pose, state.car.len);
     surfaces.see(sim.track.theme === 'touge', pose);
     rain.draw(save.wx.sky === 'rain', { speed: Math.min(1.2, state.sp / 500), steer: Math.max(-1, Math.min(1, state.steer || 0)) }, dt);
     const shown = Object.assign({ len: state.car.len, h: state.car.h, maxSpeed: params.maxSpeed, boosting: state.boosting }, pose);
-    renderer.draw(moveCamera(sim.cam, shown, { camera, zoom: save.opts.zoom, time, hills }, dt), [pose.x, pose.z, pose.y]);
+    const view = moveCamera(sim.cam, shown, { camera, zoom: save.opts.zoom, time, hills }, dt);
+    view.roll = tilt.horizon(tilting() && !camera.top, opts(), dt);
+    renderer.draw(view, [pose.x, pose.z, pose.y]);
   }
   let last;
   function frame(now) {
     requestAnimationFrame(frame); // first, so one bad frame never stops the game
     const seconds = Math.max(0, (now - (last ?? now)) / 1000);
     last = now;
+    pad.poll(); // also while paused, for the START button
     if (paused) return;
     draw(loop.advance(seconds), Math.min(seconds, 0.05), now / 1000);
+    if (!(sim.state.cd > 2)) renderer.setRatio(sharp.frame(seconds)); // the first second is always slow
+    if (showFps) { const { draws, triangles } = renderer.info; fpsBox.textContent = `${Math.round(sharp.fps)} fps, sharpness ${sharp.ratio.toFixed(2)}, ${draws} draws, ${Math.round(triangles / 1000)}k triangles`; }
+    if (ended) { const d = ended; ended = undefined; results(d); return; }
     flush();
   }
   window.addEventListener('pagehide', flush);
   if (location.hash === '#test') { // for tools/drive-next.mjs
     window.game = {
-      get sim() { return sim; }, renderer, pause, open, drawOnce: () => draw(1, 0, 0),
+      get sim() { return sim; }, get paused() { return paused; }, set camera(id) { camera = CAMERAS.find(c => c.id === id); }, renderer, sharp, touch, pause, open,
+      /** Shows the phone controls of another mode or gearbox. */
+      layout(mode, manual = false) { touch.build({ show: true, opts: sim.save.opts, mode, manual }); hud.start({ red: 7000, opts: sim.save.opts, touch: true }); hud.update({ ...sim.state, gm: mode, noScore: mode !== 'drift', lap: sim.state.lap || { n: 0, t: 0 }, rt: 0, pad: false, t: 90 }, { track: sim.track, save: sim.save, maxSpeed: 800 }, 1); },
+      drawOnce: () => draw(1, 0, 0),
       /** Puts the car on the road at this share of the lap and draws one picture. */
       look(share) {
         const { state, track: T } = sim, i = Math.floor(share * (T.pts.length - 9)) + 4, [x, y] = T.pts[i], a = Math.atan2(T.tan[i][1], T.tan[i][0]);
@@ -164,10 +255,17 @@ async function start() {
       },
     };
   }
+  if (touch.on) { // phones only allow full screen and the motion sensor after a tap
+    pause(true);
+    const tip = wantsHomeScreenTip(window, sim.save.opts);
+    if (tip) { sim.save.opts.a2hs = 1; unsaved = true; }
+    draw(1, 0, 0);
+    panel.show({ title: 'Ready to drive', names: ['start'], options: true, detail: tip ? 'For full screen without the browser\u2019s bars: tap Share, then Add to Home Screen, and open the game from its new icon.' : '' });
+  }
   requestAnimationFrame(frame);
 }
 
 start().catch(e => {
   console.error(e);
-  hud.cover('The game could not start', 'This browser may be too old, or the download was cut off. Reload to try again.');
+  panel.show({ title: 'The game could not start', detail: 'This browser may be too old, or the download was cut off. Reload to try again.' });
 });

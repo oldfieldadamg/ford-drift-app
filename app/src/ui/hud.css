@@ -1,0 +1,93 @@
+/* Readouts. .touchui: phone controls are on, and .hud-clean, -top, -min and -classic pick how the readouts sit around them. */
+#hud { position: fixed; inset: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0); pointer-events: none; user-select: none; -webkit-user-select: none; font-variant-numeric: tabular-nums; }
+#hud [hidden] { display: none; }
+.hp { position: absolute; box-sizing: border-box; padding: 8px 14px; border: 1px solid rgba(80,130,220,.35); border-radius: 10px; background: rgba(6,12,24,.72); }
+.lbl { font-size: 10px; letter-spacing: .25em; font-weight: 700; color: #4aa3ff; }
+#hTL { left: 12px; top: 12px; min-width: 200px; }
+#hTL .big { font-size: 34px; font-weight: 900; line-height: 1.05; }
+#hTL .small { font-size: 14px; font-weight: 700; color: #cfe0ff; }
+#hTL .row { min-height: 24px; font-size: 18px; font-weight: 800; color: #ffc83d; }
+#hTL .small:empty { display: none; }
+.meter { height: 4px; margin-top: 4px; overflow: hidden; border-radius: 2px; background: #0b1424; }
+.meter b { display: block; height: 100%; width: 0; background: #ffc83d; }
+#hTR { right: 12px; top: 12px; text-align: right; }
+#hTR .big { font-size: 30px; font-weight: 900; line-height: 1.15; }
+#hTR .laps { font-size: 13px; font-weight: 700; line-height: 1.35; color: #cfe0ff; white-space: pre; }
+#hBL { left: 12px; bottom: 12px; min-width: 220px; }
+#hBL .speed { font-size: 40px; font-weight: 900; line-height: 1.15; }
+#hBL .speed small { margin-left: 4px; font-size: 12px; color: #9fb0cc; }
+#hBL .gear { float: right; font-size: 26px; font-weight: 900; color: #4aa3ff; }
+#hBL .tyres { margin-top: 4px; font-size: 12px; font-weight: 800; }
+.tach { margin: 2px 34px 6px 0; }
+.tach .bar { position: relative; height: 12px; overflow: hidden; border-radius: 3px; background: rgba(255,255,255,.12); }
+.tach .bar b { position: absolute; inset: 0 auto 0 0; }
+.tach .bar i { position: absolute; inset: 0 0 0 auto; background: rgba(255,60,60,.45); }
+.tach .marks { position: relative; height: 13px; font: 700 10px/13px system-ui, sans-serif; color: #cfd6e2; }
+.tach .marks span { position: absolute; translate: -50% 0; }
+.tach .marks .red { color: #ff6a6a; }
+.boost .meter { height: 8px; border-radius: 4px; }
+.boost .meter b { background: linear-gradient(90deg, #ff6a2b, #ffd24a); }
+#hBR { right: 12px; bottom: 12px; min-width: 120px; text-align: center; }
+#hBR .big { font-size: 34px; font-weight: 900; }
+#hBR .drifting { color: #ffc83d; }
+#hZone { left: 50%; top: 84px; translate: -50% 0; font-weight: 800; font-size: 14px; white-space: nowrap; color: #f0c8ff; border-color: rgba(228,140,255,.6); }
+#hHelp { right: 12px; top: 50%; padding: 6px 10px; font-size: 11px; line-height: 1.5; text-align: right; color: #9fb0cc; animation: leave .8s 8s forwards; }
+#toast, #note { position: absolute; left: 50%; translate: -50% 0; max-width: 96vw; white-space: nowrap; opacity: 0; }
+#toast { top: 22%; font-size: 34px; font-weight: 900; font-style: italic; text-shadow: 0 3px 14px #000; }
+#toast.big { font-size: 90px; }
+#toast.show { animation: pop 1.3s ease-out forwards; }
+@keyframes pop { 0% { opacity: 0; scale: .6; } 12% { opacity: 1; scale: 1.1; } 25% { scale: 1; } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-24px); } }
+#note { top: calc(22% + 46px); font-size: 17px; font-weight: 800; text-shadow: 0 2px 10px #000; transition: opacity .35s; }
+#note.show { opacity: 1; }
+
+.touchui #hHelp, .touchui .boost { display: none; }
+.touchui #hTL { min-width: 130px; padding: 6px 10px; }
+.touchui #hTL .big { font-size: 24px; }
+.touchui #hTL .small, .touchui #hTL .row { font-size: 14px; min-height: 18px; }
+.touchui #hTR { padding: 6px 10px; }
+.touchui #hTR .big { font-size: 22px; }
+.touchui #hTR .laps { font-size: 11px; }
+.touchui #hBL { left: 50%; bottom: 8px; translate: -50% 0; min-width: 150px; padding: 4px 14px; text-align: center; }
+.touchui #hBL .speed { font-size: 28px; }
+.touchui #hBL .gear { font-size: 18px; }
+.touchui .tach { margin-right: 24px; }
+.touchui .tach .marks { font-size: 9px; }
+.touchui #hBR { right: auto; left: 50%; top: 56px; bottom: auto; translate: -50% 0; min-width: 0; padding: 2px 12px; }
+.touchui #hBR .lbl { display: none; }
+.touchui #hBR .big { font-size: 20px; }
+.touchui #hZone { top: 92px; font-size: 12px; }
+.touchui #toast { font-size: 26px; }
+.touchui #toast.big { font-size: 64px; }
+.touchui #note { top: calc(22% + 40px); font-size: 14px; max-width: 58vw; white-space: normal; text-align: center; width: max-content; }
+
+.touchui:not(.hud-classic) .hp .lbl { font-size: 9px; letter-spacing: .18em; }
+.touchui:not(.hud-classic) #hTL { min-width: 0; padding: 4px 10px; }
+.touchui:not(.hud-classic) #hTL .big { font-size: 20px; line-height: 1.15; }
+.touchui:not(.hud-classic) #hTR { padding: 4px 10px; }
+.touchui:not(.hud-classic) #hTR .big { font-size: 18px; }
+.touchui:not(.hud-classic) #hBR { top: 58px; padding: 1px 10px; }
+.touchui:not(.hud-classic) #hBR .big { font-size: 16px; }
+.touchui:not(.hud-classic) #hBL { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 10px; bottom: 6px; min-width: 0; width: 166px; padding: 3px 12px 4px; }
+.touchui:not(.hud-classic) #hBL > .lbl { display: none; }
+.touchui:not(.hud-classic) #hBL .speed { order: 1; font-size: 22px; line-height: 1.1; }
+.touchui:not(.hud-classic) #hBL .gear { order: 2; font-size: 18px; }
+.touchui:not(.hud-classic) #hBL .tach { order: 3; flex-basis: 100%; margin: 2px 0 1px; }
+.touchui:not(.hud-classic) #hBL .tyres { order: 4; margin: 0; font-size: 10px; }
+.touchui:not(.hud-classic) .tach .bar { height: 6px; }
+.touchui:not(.hud-classic) .tach .marks { display: none; }
+.touchui.hud-top #hBL { top: 8px; bottom: auto; }
+.touchui.hud-top #hBR { top: auto; bottom: 8px; }
+.touchui.hud-min #hud .hp { background: rgba(6,12,24,.38); border-color: transparent; }
+.touchui.hud-min .tach { display: none; }
+
+@media (orientation: portrait) {
+  .touchui #hBL, .touchui:not(.hud-classic) #hBL { top: 104px; bottom: auto; }
+  .touchui.hud-classic #hBL { top: 122px; min-width: 130px; padding: 2px 10px; }
+  .touchui.hud-classic #hBL .lbl { display: none; }
+  .touchui.hud-classic #hBL .speed { font-size: 22px; }
+  .touchui:not(.hud-classic) #hBR { top: 158px; bottom: auto; }
+  .touchui #hZone { top: calc(22% + 84px); }
+  #toast.big { font-size: 64px; }
+  #toast { font-size: 24px; }
+}
+@media (max-width: 700px) and (orientation: portrait) { #hHelp { display: none; } }

@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { Matrix4, Vector3 } from 'three';
 import { CARS } from '../src/core/choose.js';
-import { CAMERAS, moveCamera } from '../src/render/camera.js';
+import { CAMERAS, moveCamera, nextCamera, savedCamera } from '../src/render/camera.js';
 import { LOOK_DEF } from '../src/physics/car-data.js';
 import { createCar } from '../src/render/car.js';
 import { carMaterials } from '../src/render/materials.js';
@@ -13,6 +13,7 @@ import { data } from './load.js';
 import { blendPose, readPose } from '../src/render/pose.js';
 
 const close = (a, b, by = 1e-6) => a.forEach((v, i) => assert.ok(Math.abs(v - b[i]) <= by, `${a} is not ${b}`));
+const CLOSE = CAMERAS.find(c => c.id === 4);
 const at = more => ({ x: 1000, y: 500, a: 0, z: 0, gh: 0, vx: 0, vy: 0, sp: 0, len: 52, maxSpeed: 800, ...more });
 
 test('the chase camera sits behind the car, further back at speed', () => {
@@ -28,11 +29,37 @@ test('the chase camera sits behind the car, further back at speed', () => {
 
 test('the close camera stays above the roof, and follows the slide by 55%', () => {
   const cam = { yaw: 0, shake: 0 };
-  const v = moveCamera(cam, at({ h: 20 }), { camera: CAMERAS[1] }, 1 / 60);
+  const v = moveCamera(cam, at({ h: 20 }), { camera: CLOSE }, 1 / 60);
   close(v.eye, [942, 29, 500]);
   close([v.target[1]], [15]);
-  for (let i = 0; i < 600; i++) moveCamera(cam, at({ sp: 200, vx: 0, vy: 200 }), { camera: CAMERAS[1] }, 1 / 60);
+  for (let i = 0; i < 600; i++) moveCamera(cam, at({ sp: 200, vx: 0, vy: 200 }), { camera: CLOSE }, 1 / 60);
   close([cam.yaw], [Math.PI / 2 * 0.55]);
+});
+
+test('top-down looks straight down on the car, with the track the same way up all the time', () => {
+  const v = moveCamera({ yaw: 1, shake: 0 }, at({ vx: 100, z: 30, gh: 30 }), { camera: CAMERAS.find(c => c.top), hills: { height: () => 0, wall: () => false } }, 1 / 60);
+  close(v.eye, [1000, 590, 500.01]);
+  close(v.target, [1015, 30, 500]);
+  assert.deepEqual(v.up, [0, 0, -1]);
+});
+
+test('the drone swings to the outside of a slide and comes back', () => {
+  const drone = CAMERAS.find(c => c.side), cam = { yaw: 0, shake: 0 }, slide = at({ sp: 200, vx: 180, vy: 90 }); // the nose points left of the way the car goes: a left-hand drift
+  let v;
+  for (let i = 0; i < 300; i++) v = moveCamera(cam, slide, { camera: drone }, 1 / 60);
+  const right = -(v.eye[0] - slide.x) * Math.sin(cam.yaw) + (v.eye[2] - slide.y) * Math.cos(cam.yaw);
+  assert.ok(right > 55, `${right}`);
+  for (let i = 0; i < 300; i++) moveCamera(cam, at(), { camera: drone }, 1 / 60);
+  assert.ok(Math.abs(cam.drone) < 0.01);
+});
+
+test('Drift and the other modes remember their own camera; the cockpit is the close one for now', () => {
+  assert.deepEqual([savedCamera({}, 'drift').id, savedCamera({}, 'ta').id], [0, 4]);
+  assert.deepEqual([savedCamera({ camDr: 2, camGr: 3 }, 'drift').id, savedCamera({ camDr: 2, camGr: 3 }, 'race').id], [2, 4]);
+  assert.equal(savedCamera({ camDr: 99 }, 'drift').id, 0);
+  const seen = new Set();
+  for (let c = CAMERAS[0]; !seen.has(c); c = nextCamera(c)) seen.add(c);
+  assert.equal(seen.size, CAMERAS.length);
 });
 
 test('a hit shakes the camera and the shake dies away', () => {

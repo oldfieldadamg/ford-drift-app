@@ -1,8 +1,9 @@
 // The driving model without a screen, sound or browser. Everything it has to say goes to onEvent.
 import { CAR } from './car-data.js';
 import { carFromPkg, colorOf, curCar, lookOf, refreshParams, tuneOf, v47Base } from './cars.js';
-import { v4pShift } from './gearbox.js';
-import { startSession, v35Reset } from './session.js';
+import { v4pModelOf } from './drivetrain.js';
+import { v4pShift, vtcManual } from './gearbox.js';
+import { finishSession, startSession, v35Reset } from './session.js';
 import { v27GM } from './settings.js';
 import { createState } from './state.js';
 import { step } from './step.js';
@@ -55,6 +56,7 @@ export function createSim({ save, colliders = {}, tracks = {}, cars = {}, random
     },
     shift: dir => v4pShift(sim, dir), // manual gears: 1 up, -1 down
     reset: () => v35Reset(sim), // back onto the track
+    finish() { if (sim.mode === 'play') finishSession(sim); }, // ends the run early and banks the chain
     get state() { return sim.G; },
     get car() { // how the car in use looks: colour, look from the garage, ride height in millimetres
       const c = curCar(sim), own = tuneOf(sim, c.id)?.ride, ride = Number.isFinite(+own) ? +own : +(c.base?.ride ?? CAR.base.ride);
@@ -62,6 +64,8 @@ export function createSim({ save, colliders = {}, tracks = {}, cars = {}, random
     },
     get params() { return sim.P; },
     get lock() { return v45Lock(sim); }, // front wheel angle at full steering
+    get redline() { return v4pModelOf(sim, sim.G?.car || curCar(sim))?.rpm || 7000; }, // revs per minute
+    get manual() { return vtcManual(sim, sim.G); }, // gears are changed by hand in this run
     get mode() { return sim.mode; }, // menu, play or over
     get save() { return sim.save; },
     get track() { return sim.G && sim.TRACK_DEFS[sim.G.track]; },

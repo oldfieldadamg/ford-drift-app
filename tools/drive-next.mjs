@@ -1,6 +1,7 @@
 // Drives the built page in next/ with real key presses and checks it against the budgets in docs/rewrite-plan.md.
-//   npm run build && node tools/drive-next.mjs [--shots=folder] [track or car id ...]
-// Without names: a real drive on the skid pad, a player's own cars, then every car and all 23 tracks, a few at a time.
+//   npm run build && node tools/drive-next.mjs [--shots=folder] [phone, track or car id ...]
+// "phone" as a name: only the phone and gamepad checks (--all lists every overlap).
+// Without names: a real drive on the skid pad, a player's own cars, a phone, a gamepad, then every car and all 23 tracks, a few at a time.
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -9,7 +10,7 @@ import { chromium } from 'playwright';
 import { CARS, TRACKS } from '../app/src/core/choose.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url)), args = process.argv.slice(2), shots = args.find(a => a.startsWith('--shots='))?.slice(8), named = args.filter(a => !a.startsWith('--'));
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.jpg': 'image/jpeg' };
+const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.jpg': 'image/jpeg' };
 let bytes = 0;
 const server = http.createServer((q, r) => {
   const file = path.join(root, path.normalize(decodeURIComponent(new URL(q.url, 'http://x').pathname)).replace(/\/$/, '/index.html'));
@@ -24,8 +25,8 @@ const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '-
 const results = [], check = (name, ok, detail) => { results.push(ok); console.log(`${ok ? 'ok    ' : 'FAILED'} ${name}: ${detail}`); };
 const origin = () => `http://127.0.0.1:${server.address().port}/next/`;
 
-async function newPage(width, height) {
-  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 }), problems = [];
+async function newPage(width, height, more) {
+  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1, ...more }), problems = [];
   page.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/GPU stall|swiftshader/i.test(m.text())) problems.push(m.text()); });
   page.on('pageerror', e => problems.push(String(e)));
   page.on('response', r => { if (r.status() >= 400 && !r.url().endsWith('favicon.ico')) problems.push(`${r.status()} ${r.url()}`); });
@@ -106,16 +107,120 @@ async function garage() {
   }), file);
   await page.reload();
   await page.waitForFunction(() => window.game?.sim?.state, null, { timeout: 60000 });
+  await page.keyboard.press('Escape'); // the pickers are in the pause panel
   const list = page.locator('select[name="car"]'), cars = await list.locator('option').allTextContents();
   check('own cars are in the list', cars.length === 13 && cars.includes('My car (yours)'), cars.slice(11).join(', '));
   const using = () => page.evaluate(() => game.sim.car.id);
   await list.selectOption('mine');
   const own = await page.waitForFunction(() => game.sim.car.id === 'mine', null, { timeout: 20000 }).then(() => true, () => false);
   check('an own car drives', own && !problems.length, problems.slice(0, 2).join(' | ') || 'yes');
-  await page.waitForFunction(() => !document.querySelector('select[name="car"]').disabled);
+  await page.waitForFunction(() => !document.querySelector('select[name="car"]').disabled && !game.paused);
+  await page.keyboard.press('Escape');
   await list.selectOption('broken');
   await page.waitForFunction(() => /could not be loaded/.test(document.querySelector('#shade').textContent), null, { timeout: 20000 });
   check('a broken car shows a message and changes nothing', await using() === 'mine' && await list.inputValue() === 'mine', await page.locator('#shade').textContent());
+  await page.close();
+}
+
+// The phone: every layout fits, two thumbs work at once, tilt steers, a run can be finished and started again. And a gamepad on a computer.
+const PHONES = { upright: { width: 390, height: 844 }, sideways: { width: 844, height: 390 } };
+async function phone() {
+  const { page, problems } = await newPage(844, 390, { hasTouch: true, isMobile: true, userAgent: 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 Chrome/140.0 Mobile Safari/537.36' });
+  await page.goto(origin() + '#test');
+  await page.waitForSelector('[data-do="start"]', { timeout: 60000 });
+  check('a phone waits for a tap', await page.evaluate(() => game.paused && game.sim.state.t === game.sim.save.opts.time), 'START button');
+  check('a phone starts with tilt steering', await page.evaluate(() => game.sim.save.opts.steerMode) === 'tilt', 'yes');
+  await page.tap('[data-do="start"]');
+  // Turn the phone 12 degrees clockwise: half lock to the right.
+  const tilt = deg => page.evaluate(d => { const turn = (screen.orientation?.angle || 0) * Math.PI / 180 + d * Math.PI / 180, e = new Event('devicemotion'); Object.defineProperty(e, 'accelerationIncludingGravity', { value: { x: -9.81 * Math.sin(turn) * (screen.orientation?.angle ? -1 : 1), y: 9.81 * Math.cos(turn), z: 0 } }); dispatchEvent(e); return game.touch.read().steer; }, deg);
+  await tilt(0);
+  const steer = Math.abs(await tilt(12));
+  check('turning the phone 12 degrees steers by half', Math.abs(steer - 0.53) < 0.03, steer.toFixed(2));
+
+  const full = await page.waitForFunction(() => document.fullscreenElement, null, { timeout: 10000 }).then(() => page.evaluate(() => document.exitFullscreen()).then(() => true), () => false);
+  check('the tap goes full screen', full, full);
+
+  // Every layout, both ways up: nothing on top of anything else.
+  const bad = [];
+  let count = 0;
+  for (const [way, size] of Object.entries(PHONES)) {
+    await page.setViewportSize(size);
+    const found = await page.evaluate(() => {
+      const out = [], { opts } = game.sim.save, sets = { steerMode: ['tilt', 'stick', 'buttons'], pedals: ['slider', 'buttons'], hudStyle: ['clean', 'top', 'min', 'classic'], swap: [false, true], gears: ['auto', 'manual'], mode: ['drift', 'ta'] };
+      const boxes = () => [...document.querySelectorAll('#touch .tb, #touch .tbar, #touch button, #hTL, #hTR, #hBL, #hBR')].map(e => ({ name: e.id || e.dataset.do || e.className, r: e.getBoundingClientRect() })).filter(b => b.r.width);
+      const each = (names, picked) => {
+        if (names.length) { for (const v of sets[names[0]]) each(names.slice(1), { ...picked, [names[0]]: v }); return; }
+        const { mode, gears, ...o } = picked;
+        Object.assign(opts, o);
+        game.layout(mode, gears === 'manual');
+        const all = boxes();
+        all.forEach((a, i) => {
+          if (a.r.left < 0 || a.r.top < 0 || a.r.right > innerWidth + 0.5 || a.r.bottom > innerHeight + 0.5) out.push(`${a.name} is off the screen ${JSON.stringify(picked)}`);
+          for (const b of all.slice(i + 1)) if (Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left) > 1 && Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top) > 1) out.push(`${a.name} on ${b.name} ${JSON.stringify(picked)}`);
+        });
+        out.count = (out.count || 0) + 1;
+      };
+      each(Object.keys(sets), {});
+      Object.assign(opts, { steerMode: 'tilt', pedals: 'slider', hudStyle: 'clean', swap: false });
+      return { out, count: out.count };
+    });
+    count += found.count;
+    bad.push(...found.out.map(t => `${way}: ${t}`));
+  }
+  if (bad.length && args.includes('--all')) console.log(bad.join('\n'));
+  check(`${count} phone layouts without overlaps`, !bad.length, bad.length ? `${bad.length} overlaps, such as ${bad.slice(0, 2).join(' | ')}` : 'clean');
+
+  // Two thumbs: gas on the right, drag to steer on the left, then the handbrake.
+  await page.evaluate(() => { game.sim.save.opts.steerMode = 'stick'; game.layout('drift'); game.sim.state.cd = 0.01; });
+  const wire = await page.context().newCDPSession(page), touch = (type, points) => wire.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y, id]) => ({ x, y, id })) });
+  const gas = await page.locator('.tbar').boundingBox(), hand = await page.locator('.tb.hand').boundingBox(), gasAt = [gas.x + gas.width / 2, gas.y + 20, 1];
+  await touch('touchStart', [gasAt]);
+  await touch('touchStart', [gasAt, [250, 150, 2]]);
+  await touch('touchMove', [gasAt, [300, 150, 2]]);
+  const both = await page.evaluate(() => game.touch.read());
+  check('gas and steering at the same time', both.throttle > 0.9 && both.steer > 0.5, `gas ${both.throttle.toFixed(2)}, steering ${both.steer.toFixed(2)}`);
+  await touch('touchMove', [gasAt, [250, 150, 2]]);
+  const moved = await page.waitForFunction(() => game.sim.state.sp * 0.22 > 30, null, { timeout: 40000 }).then(() => true, () => false);
+  await touch('touchEnd', [gasAt]);
+  await touch('touchStart', [gasAt, [hand.x + 20, hand.y + 20, 3]]);
+  const pulled = await page.evaluate(() => game.touch.read());
+  await touch('touchEnd', []);
+  const free = await page.evaluate(() => game.touch.read());
+  check('a drive with two thumbs', moved && pulled.hand && pulled.throttle > 0.9 && !free.hand && !free.throttle, 'over 30 mph, handbrake, all let go');
+
+  // Finish, results, retry.
+  await page.tap('[data-do="pause"]');
+  await page.tap('[data-do="finish"]');
+  const rows = await page.locator('[data-panel="rows"] div').count();
+  await page.tap('[data-do="retry"]');
+  check('finish, results and retry', rows >= 5 && await page.evaluate(() => !game.paused && game.sim.mode === 'play' && game.sim.state.cd > 1), `${rows} lines of results`);
+  check('no errors on the phone', !problems.length, problems.slice(0, 3).join(' | ') || 'none');
+  await page.close();
+}
+
+async function gamepad() {
+  const { page, problems } = await newPage(480, 270);
+  await page.addInitScript(() => {
+    window.pad = { connected: true, axes: [0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
+    navigator.getGamepads = () => [window.pad, null, null, null];
+  });
+  const button = (i, value) => page.evaluate(([n, v]) => { pad.buttons[n] = { pressed: v > 0, value: v }; }, [i, value]);
+  await page.goto(origin() + '#test');
+  await page.waitForFunction(() => window.game?.sim?.state, null, { timeout: 60000 });
+  await page.evaluate(() => { game.sim.state.cd = 0.01; });
+  await button(7, 1);
+  await page.waitForFunction(() => game.sim.state.sp * 0.22 > 40, null, { timeout: 40000 });
+  await page.evaluate(() => { pad.axes[0] = 0.9; });
+  await button(0, 1);
+  const slid = await page.waitForFunction(() => game.sim.state.slip > 30, null, { timeout: 20000 }).then(() => true, () => false);
+  await button(0, 0);
+  await button(9, 1);
+  await page.waitForFunction(() => game.paused, null, { timeout: 5000 });
+  await button(9, 0);
+  await page.waitForTimeout(200);
+  await button(0, 1);
+  const on = await page.waitForFunction(() => !game.paused, null, { timeout: 5000 }).then(() => true, () => false);
+  check('a drive with a gamepad', slid && on && !problems.length, problems[0] || 'handbrake turn, START pauses, A goes on');
   await page.close();
 }
 
@@ -138,8 +243,9 @@ async function drive(track, car) {
 }
 
 try {
-  if (!named.length) { await skidPad(); await garage(); }
-  const names = named.length ? named : [...Object.keys(CARS), ...Object.keys(TRACKS)], queue = names.map(n => (Object.hasOwn(CARS, n) ? ['skid', n] : [n]));
+  if (!named.length) { await skidPad(); await Promise.all([garage(), phone(), gamepad()]); }
+  if (named.includes('phone')) await Promise.all([phone(), gamepad()]);
+  const names = named.length ? named.filter(n => n !== 'phone') : [...Object.keys(CARS), ...Object.keys(TRACKS)], queue = names.map(n => (Object.hasOwn(CARS, n) ? ['skid', n] : [n]));
   if (!named.length) queue.push(...['haruna', 'irohadown', 'irohaup'].map(t => [t, 'toyota_ae86_trueno'])); // the heaviest car on the heaviest tracks
   await Promise.all(Array.from({ length: 4 }, async () => { while (queue.length) { const run = queue.shift(); await drive(...run).catch(e => check(run.join(' '), false, e.message)); } }));
 } finally {
