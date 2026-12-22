@@ -166,7 +166,7 @@ async function community(tools) {
   const shared = await note('shared it'), there = server.get('tracks/player1_c9');
   await page.click(press('b-share-c9'));
   const gone = await note('no longer shared') === true && !server.get('tracks/player1_c9') && !server.get('trackData/player1_c9');
-  check('saving a track shares it under the new driver name, and UNSHARE takes it out', shared === true && there?.name === 'My new ring' && there.author === 'Builder Bob' && there.ver === '5.0' && gone, `${there?.name} by ${there?.author}`);
+  check('saving a track shares it under the new driver name, and UNSHARE takes it out', shared === true && there?.name === 'My new ring' && there.author === 'Builder Bob' && there.ver === '5.1' && gone, `${there?.name} by ${there?.author}`);
   await page.click(press('b-edit-cm_rival_c1'));
   await page.waitForFunction(() => /^Opened/.test(document.querySelector('#builder .hint').textContent));
   await page.click(press('b-save'));
