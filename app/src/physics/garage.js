@@ -59,15 +59,15 @@ export function createGarage(sim) {
 
   return {
     get credits() { return Math.max(0, Math.floor(+save().credits || 0)); },
-    /** [{ id, name, desc, author, builtin, line: "795 hp · RWD · Hypercar" }] */
+    /** [{ id, name, desc, author, credit, builtin, line: "795 hp · RWD · Hypercar" }] */
     cars() {
       return Object.values(sim.CARS).map(c => {
         const info = v4pInfo(sim, c), hp = info.real && info.sp.hp ? info.sp.hp : effParams(sim, c).power * 1.25;
         const kind = v48NoKit(c) ? 'Formula' : v48HasOffMode(c) ? 'Off-roader' : V4P_TPL[v4pAutoCls(c)].n;
-        return { id: c.id, name: c.name, desc: c.desc || '', author: c.author || '', builtin: !!c.builtin, line: `${Math.round(hp)} hp · ${v27DriveOf(sim, c).toUpperCase()} · ${kind}` };
+        return { id: c.id, name: c.name, desc: c.desc || '', author: c.author || '', credit: c.pkg?.credit || '', builtin: !!c.builtin, line: `${Math.round(hp)} hp · ${v27DriveOf(sim, c).toUpperCase()} · ${kind}` };
       });
     },
-    get car() { const c = cur(); return { id: c.id, name: c.name, desc: c.desc || '', author: c.author || '' }; },
+    get car() { const { id, name, desc = '', author = '', len, h } = cur(); return { id, name, desc, author, len, h }; },
     /** The car's figures with its tune and upgrades: [[text, share of the bar]]. */
     figures() {
       const b = effParams(sim), bars = [[`Power ${Math.round(b.power * 1.25)} hp`, b.power / 800], [`Top speed ${Math.round(b.maxSpeed * 0.22)} mph`, b.maxSpeed / 1000], [`Grip ${(b.grip / 1.4).toFixed(1)}/10`, b.grip / 14], ['Agility', b.steerRate / 4], ['Off-road', b.offroad]];

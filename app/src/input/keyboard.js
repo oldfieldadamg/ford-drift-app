@@ -3,16 +3,16 @@ const HELD = {
   right: ['ArrowRight', 'KeyD'], left: ['ArrowLeft', 'KeyA'], gas: ['ArrowUp', 'KeyW'], brake: ['ArrowDown', 'KeyS'],
   hand: ['Space'], boost: ['ShiftLeft', 'ShiftRight'], clutch: ['KeyQ'],
 };
-const PRESS = { Escape: 'pause', KeyP: 'pause', KeyR: 'restart', KeyF: 'reset', KeyC: 'camera', KeyE: 'up', KeyX: 'down' };
+const PRESS = { Escape: 'pause', KeyP: 'pause', KeyR: 'restart', KeyF: 'reset', KeyC: 'camera', KeyT: 'tune', KeyE: 'up', KeyX: 'down' };
 const SCROLLS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'];
 
-/** page: window. onPress(name) gets pause, restart, reset, camera, up or down (gears). */
+/** page: window. onPress(name) gets pause, restart, reset, camera, tune, up or down (gears). */
 export function createKeyboard(page, onPress) {
   const down = new Set(), held = name => HELD[name].some(code => down.has(code));
   page.addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    const on = e.target?.tagName;
-    if ((on === 'SELECT' && e.code !== 'Escape') || (on === 'BUTTON' && (e.code === 'Space' || e.code === 'Enter'))) return; // the menu is being used
+    const on = e.target?.tagName, typing = ['SELECT', 'INPUT', 'TEXTAREA'].includes(on);
+    if ((typing && (e.code !== 'Escape' || (e.target.type === 'search' && e.target.value))) || (on === 'BUTTON' && (e.code === 'Space' || e.code === 'Enter'))) return; // the menu is being used
     if (SCROLLS.includes(e.code)) e.preventDefault();
     if (e.repeat) return;
     down.add(e.code);

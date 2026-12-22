@@ -7,7 +7,7 @@ There are two games in play:
 | | Where | Status |
 |---|---|---|
 | **Live game** (v4.8) | `index.html`, one 5.9 MB file with its own WebGL2 renderer | What players use. Bug fixes only until the rewrite replaces it |
-| **Rewrite** (three.js, modules) | `app/` source, built into `next/` | Slices 1 to 6 done (driving, tracks, cars, HUD and phone controls, all race types), slice 7 (menus, garage, settings) is next. The switch comes last. Read `docs/rewrite-plan.md` |
+| **Rewrite** (three.js, modules) | `app/` source, built into `next/` | Slices 1 to 7 done (driving, tracks, cars, HUD and phone controls, all race types, menus and garage), slice 8 (sound and radio) is next. The switch comes last. Read `docs/rewrite-plan.md` |
 
 **Start of session:** read this file, then `handoff.md`, then only the files your task names. **End of session:** overwrite `handoff.md` (one page at most, never append).
 
@@ -61,22 +61,25 @@ Most wrapped: `startSession` (11 layers), `step` (10), `refreshMenu` (6), `effPa
 ## Rewrite commands
 
     npm ci                             # once per fresh clone
-    npm test                           # driving model against the recordings, scenery against the colliders, loop, save, camera, controls, HUD, drift bot, drag times; about a minute
+    npm test                           # driving model against the recordings, scenery against the colliders, garage and tuning against v4.8's menu, loop, save, camera, controls, HUD, drift bot, drag times; about a minute
     npm run build                      # app/ into next/; commit next/ with the change
-    node tools/drive-next.mjs          # drives next/ in a browser and checks the budgets: skid pad, own cars, phone, gamepad, races, 11 cars, 23 tracks, about 6 min
+    node tools/drive-next.mjs          # drives next/ in a browser and checks the budgets: skid pad, own cars, phone, gamepad, races, menu, 11 cars, 23 tracks, about 10 min
     node tools/drive-next.mjs phone    # only the phone and gamepad checks, 35 s; run after any change to the HUD or controls
+    node tools/drive-next.mjs menu     # only the menu on five screen sizes, by mouse, keys and gamepad, 3 min; run after any change to a page
     node tools/drive-next.mjs modes    # only races, tandem and the Drag Strip, 2 min
     node tools/drive-next.mjs spa ford_gt_2017 # only these tracks or cars; --shots=folder saves pictures
     node tools/export-cars.mjs         # 3D models from cars/ and index.html into app/data/models/ and models-small/ (for rivals and ghosts), about 20 s
+    node tools/track-cards.mjs         # drawings, tags and lengths of the tracks for the menu; --check compares
     node tools/golden.mjs --check      # the live game still matches the recordings, about 30 s
 
 - `app/data/`, `app/test/golden/` and `app/test/live/` are data. Read their keys with a script.
 - `app/src/physics/sim.js` is the driving model's whole interface. `step.js` shows the order of one step.
 - Physics keeps the live game's function names, with the wrapper layers merged. Functions that need the run's state take `sim` first (`sim.G`, `sim.P`).
 - A new car in `cars/` needs `node tools/export-cars.mjs <id>`, `node tools/golden.mjs <id>` and a name in `app/src/core/choose.js`.
+- The menu: `ui/menu.js` is the shell, `ui/drive.js`, `garage.js`, `tuning.js` and `settings.js` are its pages. Their rules are in `physics/garage.js` and `physics/tuning.js`. A new setting is one line in `ui/settings-list.js`.
 - `track-data.js` has very long lines; cut them.
 - `ui/touch.css` mirrors the controls for left-handed players with `inset-inline-start` and `-end`. Do not use `left` and `right` there.
-- `?fps` shows the frame rate, `?car=&track=&mode=&sky=&tod=` picks a run (modes: drift, tandem, ta, race, drag).
+- `?fps` shows the frame rate, `?car=&track=&mode=&sky=&tod=` picks a run and skips the menu (modes: drift, tandem, ta, race, drag).
 - `app/src/world/build/` is copied scenery code: same random numbers in the same order as the live game. An extra or missing random call moves everything after it off its colliders.
 
 ## Checks

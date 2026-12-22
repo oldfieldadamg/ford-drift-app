@@ -1,6 +1,7 @@
 // Drives the built page in next/ with real key presses and checks it against the budgets in docs/rewrite-plan.md.
-//   npm run build && node tools/drive-next.mjs [--shots=folder] [phone, modes, track or car id ...]
+//   npm run build && node tools/drive-next.mjs [--shots=folder] [menu, phone, modes, track or car id ...]
 // "phone" as a name: only the phone and gamepad checks (--all lists every overlap).
+// "menu": only the menu at five screen sizes, by mouse, keys and gamepad.
 // "modes": only races, tandem and the Drag Strip.
 // Without names: a real drive on the skid pad, a player's own cars, a phone, a gamepad, then every car and all 23 tracks, a few at a time.
 import fs from 'node:fs';
@@ -9,6 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { V39_TRACKS } from '../app/src/modes/tandem.js';
+import { inMenu, menuChecks } from './drive-menu.mjs';
 import { CARS, TRACKS } from '../app/src/core/choose.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url)), args = process.argv.slice(2), shots = args.find(a => a.startsWith('--shots='))?.slice(8), named = args.filter(a => !a.startsWith('--'));
@@ -40,7 +42,7 @@ async function skidPad() {
   const { page, problems } = await newPage(960, 540);
   const live = '{"credits":4321,"color":"#1d5fd0","opts":{"camDr":0},"other":[1,2]}';
   await page.addInitScript(v => localStorage.setItem('ford_racing_drift_v2', v), live);
-  await page.goto(origin() + '#test');
+  await page.goto(origin() + '?track=skid#test');
   await page.waitForFunction(() => window.game?.sim?.state?.cd <= 0, null, { timeout: 60000 });
 
   const until = (what, ms = 40000) => page.waitForFunction(what, null, { timeout: ms, polling: 50 });
@@ -82,7 +84,7 @@ async function skidPad() {
 // Changing car leaves nothing behind, a car from the live game's storage drives, and a broken one does no harm.
 async function garage() {
   const { page, problems } = await newPage(320, 180);
-  await page.goto(origin() + '#test');
+  await page.goto(origin() + '?track=skid#test');
   await page.waitForFunction(() => window.game?.sim?.state, null, { timeout: 60000 });
   check('a new player gets no empty car storage', !(await page.evaluate(() => indexedDB.databases())).length, 'none made');
   const memory = await page.evaluate(async () => {
@@ -108,22 +110,26 @@ async function garage() {
       t.onerror = () => fail(t.error);
     };
   }), file);
-  await page.reload();
-  await page.waitForFunction(() => window.game?.sim?.state, null, { timeout: 60000 });
-  await page.keyboard.press('Escape'); // the pickers are in the pause panel
-  const list = page.locator('select[name="car"]'), cars = await list.locator('option').allTextContents();
-  check('own cars are in the list', cars.length === 13 && cars.includes('My car (yours)'), cars.slice(11).join(', '));
-  const using = () => page.evaluate(() => game.sim.car.id);
-  await list.selectOption('mine');
-  const own = await page.waitForFunction(() => game.sim.car.id === 'mine', null, { timeout: 20000 }).then(() => true, () => false);
+  await page.goto('about:blank');
+  await page.goto(origin() + '#test');
+  await inMenu(page);
+  await page.waitForTimeout(300);
+  await page.evaluate(() => { document.querySelector('dialog[open]')?.close(); game.menu.show('garage'); });
+  const cars = await page.locator('.car b').allTextContents(), using = () => page.evaluate(() => game.sim.car.id), pick = id => page.evaluate(k => document.querySelector(`[data-key="car-${k}"]`).click(), id);
+  check('own cars are in the garage', cars.length === 13 && cars.includes('My car'), cars.slice(11).join(', '));
+  await pick('mine');
+  await page.waitForFunction(() => game.sim.car.id === 'mine', null, { timeout: 20000 }).catch(() => {});
+  await page.waitForFunction(() => !document.querySelector('#menu.busy'));
+  await page.click('[data-key="start"]');
+  const own = await page.waitForFunction(() => !game.paused && game.sim.state.car.id === 'mine', null, { timeout: 30000 }).then(() => true, () => false);
   check('an own car drives', own && !problems.length, problems.slice(0, 2).join(' | ') || 'yes');
-  await page.waitForFunction(() => !document.querySelector('select[name="car"]').disabled && !game.paused);
   const raced = await page.evaluate(() => game.open({ car: 'mine', track: 'fair', mode: 'race', weather: { sky: 'clear', tod: 'day' } }).then(() => { const m = game.look(0.1); return [game.sim.state.bots.length, m.triangles]; }));
   check('an own car races against its like', raced[0] > 0 && raced[1] < 520000 && !problems.length, problems[0] || `${raced[0]} others, ${raced[1].toLocaleString()} triangles`);
-  await page.keyboard.press('Escape');
-  await list.selectOption('broken');
-  await page.waitForFunction(() => /could not be loaded/.test(document.querySelector('#shade').textContent), null, { timeout: 20000 });
-  check('a broken car shows a message and changes nothing', await using() === 'mine' && await list.inputValue() === 'mine', await page.locator('[data-panel="title"]').textContent());
+  await page.evaluate(() => game.toMenu('garage'));
+  await pick('broken');
+  await page.waitForSelector('dialog[open]', { timeout: 20000 });
+  const said = await page.locator('dialog').textContent();
+  check('a broken car shows a message and changes nothing', await using() === 'mine' && /could not be loaded/.test(said), said);
   await page.close();
 }
 
@@ -131,11 +137,11 @@ async function garage() {
 const PHONES = { upright: { width: 390, height: 844 }, sideways: { width: 844, height: 390 } };
 async function phone() {
   const { page, problems } = await newPage(844, 390, { hasTouch: true, isMobile: true, userAgent: 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 Chrome/140.0 Mobile Safari/537.36' });
-  await page.goto(origin() + '#test');
-  await page.waitForSelector('[data-do="start"]', { timeout: 60000 });
+  await page.goto(origin() + '?track=skid#test');
+  await page.waitForSelector('#shade [data-do="start"]', { timeout: 60000 });
   check('a phone waits for a tap', await page.evaluate(() => game.paused && game.sim.state.t === game.sim.save.opts.time), 'START button');
   check('a phone starts with tilt steering', await page.evaluate(() => game.sim.save.opts.steerMode) === 'tilt', 'yes');
-  await page.tap('[data-do="start"]');
+  await page.tap('#shade [data-do="start"]');
   // Turn the phone 12 degrees clockwise: half lock to the right.
   const tilt = deg => page.evaluate(d => { const turn = (screen.orientation?.angle || 0) * Math.PI / 180 + d * Math.PI / 180, e = new Event('devicemotion'); Object.defineProperty(e, 'accelerationIncludingGravity', { value: { x: -9.81 * Math.sin(turn) * (screen.orientation?.angle ? -1 : 1), y: 9.81 * Math.cos(turn), z: 0 } }); dispatchEvent(e); return game.touch.read().steer; }, deg);
   await tilt(0);
@@ -210,7 +216,7 @@ async function gamepad() {
     navigator.getGamepads = () => [window.pad, null, null, null];
   });
   const button = (i, value) => page.evaluate(([n, v]) => { pad.buttons[n] = { pressed: v > 0, value: v }; }, [i, value]);
-  await page.goto(origin() + '#test');
+  await page.goto(origin() + '?track=skid#test');
   await page.waitForFunction(() => window.game?.sim?.state, null, { timeout: 60000 });
   await page.evaluate(() => { game.sim.state.cd = 0.01; });
   await button(7, 1);
@@ -275,10 +281,11 @@ async function drive(track, car, mode, gm) {
 }
 
 try {
-  if (!named.length) { await skidPad(); await Promise.all([garage(), phone(), gamepad(), races()]); }
+  if (!named.length) { await skidPad(); await Promise.all([garage(), phone(), gamepad(), races()]); await menuChecks({ newPage, origin, check, shots }); }
+  if (named.includes('menu')) await menuChecks({ newPage, origin, check, shots });
   if (named.includes('modes')) await races();
   if (named.includes('phone')) await Promise.all([phone(), gamepad()]);
-  const names = named.length ? named.filter(n => !['phone', 'modes'].includes(n)) : [...Object.keys(CARS), ...Object.keys(TRACKS)], queue = names.map(n => (Object.hasOwn(CARS, n) ? ['skid', n] : [n]));
+  const names = named.length ? named.filter(n => !['phone', 'modes', 'menu'].includes(n)) : [...Object.keys(CARS), ...Object.keys(TRACKS)], queue = names.map(n => (Object.hasOwn(CARS, n) ? ['skid', n] : [n]));
   const field = { bots: 7, botCars: 'mixed', grid: 'back' };
   if (!named.length || named.includes('modes')) { // seven other cars, a drag race, tandem; the last three are the closest to the limits
     for (const t of ['suzuka', 'nurb', 'offroad', ...MOUNTAINS]) queue.push([t, undefined, 'race', field]);

@@ -18,10 +18,9 @@ async function bytes(url) {
   return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 }
 
-/** { settings, model: { meta, buffer } } of a car that comes with the game, or of one the player made. The Mustang's settings are built in. */
-export async function loadCar(id, { saved = false } = {}) {
+/** { settings, model: { meta, buffer } } of a car that comes with the game, or of one the player made (saved: also a changed copy of one of the game's). The Mustang's settings are built in. */
+export async function loadCar(id, saved = !Object.hasOwn(CARS, id)) {
   if (saved) return loadSavedCar(id);
-  if (!Object.hasOwn(CARS, id)) throw new Error(`Unknown car: ${id}`);
   const file = name => `../../data/${name}`;
   const [settings, meta, buffer] = await Promise.all([
     carFiles[file(`cars/${id}.json`)]?.(), modelFiles[file(`models/${id}.json`)](), modelBins[file(`models/${id}.bin`)]().then(bytes),
@@ -29,10 +28,10 @@ export async function loadCar(id, { saved = false } = {}) {
   return { settings, model: { meta, buffer } };
 }
 
-/** The settings of cars that come with the game, for createSim: { [id]: settings }. */
-export async function loadSettings(ids) {
-  const list = await Promise.all(ids.map(id => carFiles[`../../data/cars/${id}.json`]?.()));
-  return Object.fromEntries(ids.map((id, i) => [id, list[i]]).filter(([, s]) => s));
+/** The settings of all cars that come with the game, for createSim: { [id]: settings }. The Mustang's are built in. */
+export async function loadSettings() {
+  const ids = Object.keys(CARS).filter(id => id !== 'mustang'), list = await Promise.all(ids.map(id => carFiles[`../../data/cars/${id}.json`]()));
+  return Object.fromEntries(ids.map((id, i) => [id, list[i]]));
 }
 
 const small = new Map();

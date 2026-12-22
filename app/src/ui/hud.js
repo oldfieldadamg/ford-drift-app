@@ -46,6 +46,7 @@ export function createHud(root) {
       }));
       for (const l of LAYOUTS) root.classList.toggle(`hud-${l}`, l === layoutOf(opts));
       root.classList.toggle('touchui', touch);
+      root.classList.toggle('nohelp', opts.help === false);
     },
     /** others: { dots, ghost } for the minimap. view: the camera's heading. */
     update(state, { track, save, maxSpeed, others, view }, dt) {

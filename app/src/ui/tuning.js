@@ -1,0 +1,67 @@
+// The TUNING page, also beside the road during a run (T). The rules are in physics/tuning.js.
+import { TYRES } from '../physics/car-data.js';
+import { DRIVES } from '../physics/garage.js';
+import { paramText } from '../physics/tuning.js';
+import { ask } from './ask.js';
+import { button, choice, el, slider } from './dom.js';
+
+const share = v => `${v >= 1 ? '+' : ''}${Math.round((v - 1) * 100)}%`;
+
+/** live: during a run, with only what helps there. */
+export function tuningPage(game, redraw, live = false) {
+  const { garage, tuning } = game.sim, tyre = TYRES[garage.tyre] || TYRES.sport, drive = garage.drive, presets = tuning.presets(), sliders = tuning.sliders();
+  const again = () => { game.dressed(); redraw(); };
+  const chip = p => el('span.chipbox', {}, el('button.chip', { key: `tune-${p.key}`, title: p.about, 'aria-pressed': p.on, onclick: () => { tuning.use(p.key); again(); } }, p.name),
+    p.own && el('button.icon', { key: `rename-${p.key}`, 'aria-label': `Rename ${p.name}`, title: 'Rename', onclick: () => rename(p) }, '\u270E'),
+    p.own && el('button.icon', { key: `delete-${p.key}`, 'aria-label': `Delete ${p.name}`, title: 'Delete', onclick: () => remove(p) }, '\u00D7'));
+
+  const wrong = text => ask({ title: text, cancel: '' });
+  async function rename(p) {
+    const name = await ask({ title: 'Rename this tune', text: p.name, ok: 'RENAME' }), problem = name && tuning.rename(p.key, name);
+    if (problem) await wrong(problem);
+    redraw();
+  }
+  async function remove(p) {
+    if (await ask({ title: `Delete \u201c${p.name}\u201d?`, ok: 'DELETE', danger: true })) tuning.remove(p.key);
+    redraw();
+  }
+  async function keep() {
+    const name = await ask({ title: 'Name this tune', text: tuning.suggestName(), ok: 'SAVE' });
+    if (name === undefined || (tuning.has(name) && !await ask({ title: `Replace your tune \u201c${name.trim()}\u201d?`, ok: 'REPLACE' }))) return;
+    const problem = tuning.save(name);
+    if (problem) await wrong(problem);
+    redraw();
+  }
+
+  const all = [];
+  const refresh = () => all.forEach(f => f());
+  const rows = sliders.map(({ def, value, back, backText, changed }) => {
+    const f = def.f || 1, step = def.dstep || def.step, near = v => Math.round(v * f / step) * step;
+    const undo = el('button.icon', { key: `revert-${def.k}`, title: `Back to ${tuning.reference} (${backText})`, 'aria-label': `${def.label}: back to ${backText}`, hidden: !changed, onclick: () => { tuning.revert(def.k); again(); } }, '\u21BA');
+    all.push(() => { undo.hidden = !tuning.sliders().find(s => s.def.k === def.k)?.changed; });
+    return slider({
+      label: def.label, help: def.desc, key: `p-${def.k}`, min: near(def.min), max: near(def.max), step, value: value * f, extra: undo, show: v => paramText(def, v / f),
+      oninput: v => { tuning.set(def.k, v / f); if (def.k === 'ride') game.dressed(); refresh(); }, onchange: () => { if (live) document.activeElement?.blur(); else redraw(); }, // the arrow keys drive again
+    });
+  });
+
+  const text = el('textarea', { key: 'tune-text', rows: 4, spellcheck: false, 'aria-label': 'Tune as text', placeholder: 'EXPORT puts the tune here as text. Paste one and press IMPORT to use it.' });
+  return [
+    !live && el('p.note', {}, `Everything here is about the ${garage.car.name}. Upgrades are added on top. Changes are kept by themselves.`),
+    el('h2', {}, 'Drive modes'),
+    el('div.chips', {}, presets.filter(p => !p.own).map(chip)),
+    el('h2', {}, 'My tunes'),
+    el('div.chips', {}, el('button.chip', { key: 'tune-mine', 'aria-pressed': tuning.mine, title: 'The sliders as you last left them without a drive mode', onclick: () => { tuning.use('mine'); again(); } }, 'My sliders'), presets.filter(p => p.own).map(chip), el('button.chip.add', { key: 'tune-save', onclick: keep }, '+ SAVE AS CUSTOM')),
+    !live && el('h2', {}, 'Start on'),
+    !live && el('p.note', {}, 'Each run starts on the drive mode chosen here for its race type. \u201cMy sliders\u201d keeps the sliders as you leave them.'),
+    !live && el('div.rows', {}, tuning.starts().map(s => choice({ label: s.name, key: `start-${s.id}`, disabled: !!s.no, options: s.no ? { [s.chosen]: s.no } : s.choices, value: s.chosen, onchange: key => { tuning.setStart(s.id, key); again(); } }))),
+    el('h2', {}, 'Set-up'),
+    el('div.rows', {},
+      choice({ label: 'Tyres', key: 'tyre', options: Object.fromEntries(Object.entries(TYRES).map(([k, t]) => [k, t.n])), value: garage.tyre, help: `${tyre.d} Grip ${share(tyre.g)}, dirt ${tyre.off >= 0 ? '+' : ''}${Math.round(tyre.off * 100)}.`, onchange: k => { garage.setTyre(k); again(); } }),
+      choice({ label: 'Driven wheels', key: 'drivetrain', options: { '': `The car\u2019s own (${drive.own.toUpperCase()})`, ...DRIVES }, value: drive.chosen, help: 'RWD: the throttle steers the car and holds drifts. AWD: launches well and digs out of slides. FWD: grips and pulls straight; slide it with the handbrake and by lifting off.', onchange: k => { garage.setDrive(k); again(); } }),
+      el('div.field', {}, button(`\u21BA REVERT ALL TO ${tuning.reference.toUpperCase()}`, { key: 'revert-all', disabled: !sliders.some(s => s.changed), onclick: () => { tuning.revertAll(); again(); } }), el('p', {}, '\u21BA beside a slider reverts just that one.')),
+      rows),
+    !live && el('h2', {}, 'Share'),
+    !live && el('div.box', {}, text, el('div.buttons', {}, button('EXPORT', { key: 'export', onclick: () => { text.value = tuning.toText(); text.select(); } }), button('IMPORT', { key: 'import', onclick: () => { if (tuning.fromText(text.value)) again(); else wrong('That text is not a tune.'); } }))),
+  ].filter(Boolean);
+}

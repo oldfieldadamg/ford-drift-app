@@ -11,7 +11,7 @@ import { clamp } from './util.js';
 export function buildScene(sim,key){
  const T=sim.TRACK_DEFS[key],R=sim.env.colliders[key];if(T.pad)T.layout=padLay(sim,T);prepTrack(sim,key);
  T.cones=T.pad?skidCones(sim,T.layout):(R&&R.cones||[]);if(R&&R.walls)T._walls=R.walls;
- T._cap=(R&&R.props||[]).filter(p=>p.kind!=='zflag'||v27GM(sim).mode==='drift').map(p=>{
+ T._cap=(R&&R.props||[]).filter(p=>p.kind!=='zflag'||(v27GM(sim).mode==='drift'&&sim.save.opts.zones!==false)).map(p=>{
   const D=Object.assign({shape:'b',hx:p.hx,hz:p.hz,h:p.h,kind:p.kind},CAP_KIND[p.kind]);D.r=Math.min(D.hx,D.hz);D.I=D.m*(D.hx*D.hx+D.hz*D.hz)/3;
   return {D,x:p.x,y:p.y,yb:p.yaw};});
  if(R&&!T.colG)v27ColFinish(sim,T,R);

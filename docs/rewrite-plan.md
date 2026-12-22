@@ -58,26 +58,31 @@ Modules are what save tokens. Three.js itself buys better looks (shadows, reflec
 app/                      (files marked + do not exist yet)
   index.html
   src/main.js             puts it together
+  src/stage.js            everything that is drawn for one run: track, car, smoke, rain, light
+  src/test-hooks.js       window.game for the browser checks, only with #test
   src/rivals.js           the other cars and the ghost: loads, moves and draws them
   src/core/      loop.js  save.js  load.js  choose.js (what to drive, from the page address)  results.js (end of a run, records, credits)
-                 device.js (phone or not, first defaults)  fullscreen.js  format.js (times as text)
+                 device.js (phone or not, first defaults)  fullscreen.js  format.js (times as text)  version.js (goes up with each release)
                  car-file.js (reads .drcar.json)  model.js (packed 3D models)  saved-cars.js (cars from v4.8's storage, read only)
                  simple-model.js (small copies of the models)  ghosts.js (best runs in storage)
   src/input/     input.js (adds the others up)  keyboard.js  gamepad.js  touch.js  pedals.js  tilt.js
   src/physics/   sim.js (the interface)  state.js  session.js  step.js  settings.js  events.js  cars.js  presets.js
                  tyres.js  tyres-sim.js  weather.js  drivetrain.js  gearbox.js  brakes.js  collide.js  props.js  rollover.js
+                 garage.js, tuning.js (what the menu shows and changes, without a screen)
                  score.js  track.js  track-gen.js  pad.js  terrain.js  touge.js  car-data.js  track-data.js  util.js
   src/modes/     race.js  drag.js  tandem.js  ghost.js (where the ghost is now)
   src/render/    renderer.js  camera.js  pose.js  car.js  car-mesh.js  wheels.js  materials.js  effects.js  flames.js  rain.js
-                 sharpness.js (fewer pixels when slow)  others.js (a field of cars in one draw)  +cockpit.js
+                 sharpness.js (fewer pixels when slow)  others.js (a field of cars in one draw)  showroom.js (camera round the car in the menu)  +cockpit.js
   src/world/     track.js (a track on screen)  objects.js (what can be knocked over)  surface.js (asphalt, grass, wet)  signs.js  themes.js  weather.js
   src/world/build/  scene.js (the interface)  road.js  stands.js  nature.js  urban.js  pads.js  roadside.js  touge.js  features.js  detail.js
                  mesh.js  capture.js  chunks.js   (scenery as plain numbers, no three.js)
   src/audio/     +engine.js  +radio.js  +music.js
-  src/ui/        hud.js  readouts.js (what the HUD says, as text)  panel.js (loading, pause, results)  picker.js (until the menu exists)  minimap.js
-                 hud.css  touch.css  panel.css   +menu.js  +garage.js  +tuning.js  +settings.js  +whatsnew.js
+  src/ui/        hud.js  readouts.js (what the HUD says, as text)  panel.js (loading, pause, results)  minimap.js
+                 menu.js (the shell: pages, START bar; also the live tuning drawer)  drive.js  garage.js  tuning.js  settings.js (the pages)
+                 settings-list.js (every setting as one table)  dom.js (small element helpers)  ask.js (questions)  focus.js (arrow keys and gamepad)
+                 hud.css  touch.css  panel.css  menu.css
   +src/builder/  +src/workshop/  +src/online/
-  data/          cars/  tracks/  colliders/  models/  models-small/  images/  (JSON and binary, never pasted into code)
+  data/          cars/  tracks/  colliders/  models/  models-small/  images/  track-cards.json  whats-new.json  how-to-play.html  (JSON and binary, never pasted into code)
   test/          golden/  *.test.js
 next/            built output, never edited by hand
 ```
@@ -96,7 +101,7 @@ Sizes are characters of today's code, to show where the work is. They are rounde
 | 4 | Cars: online cars, packs, paint, wheels, glass, brake lights (**done Dec 22**) | 45k | All 11 cars load and match side-by-side pictures |
 | 5 | HUD, gamepad, phone controls, cameras (**done Dec 22**) | 75k | Two thumbs, tilt and a gamepad drive it, and no phone layout overlaps. Not tried on a real phone yet |
 | 6 | Modes: zones, laps, ghosts, race bots, drag, tandem (**done Dec 22**) | 100k | The drift bot passes, and drag times match `tools/perf-regression.js` |
-| 7 | Menus, garage, tuning, settings, What's New | 85k | Every v4.8 setting is there or dropped with Adam's agreement |
+| 7 | Menus, garage, tuning, settings, What's New (**done Dec 22**) | 85k | Every v4.8 setting is there or dropped with Adam's agreement |
 | 8 | Engine sound, music, radio | 50k | Stations follow the game mode as they do today |
 | 9 | Track Builder and Car Workshop | 115k | Tracks and cars saved in v4.8 open correctly |
 | 10 | Online boards, driver names, community tracks | 48k | The rules test passes, and nothing is posted to a live season |
@@ -163,7 +168,7 @@ Likely trouble that no copied code will reveal on its own. Each has a test in th
 - Garage wheels are one draw per material for all four wheels.
 - A car from the player's own v4.8 storage is not simplified, so an imported 250,000-triangle car can break the budget. Slice 9 could simplify on import.
 - `saved-cars.js` never creates the live game's database: an empty one without its table would break v4.8.
-- Changing car also rebuilds the track, so on Haruna it takes seconds. Slice 7's garage should pick the car before the track loads.
+- Changing car also rebuilds the track, so on Haruna it takes seconds.
 - Not drawn: the round blob under the car (real shadows replace it).
 
 ---
@@ -178,8 +183,7 @@ Likely trouble that no copied code will reveal on its own. Each has a test in th
 - The picture gets less sharp when frames take over 22 ms and sharper again when there is room. If fewer pixels do not help (a phone saving power runs at 30), it goes back. `?fps` shows the numbers.
 - New: DRONE is a camera that swings to the outside of a slide. v4.8 only has a drone you can see flying (`v42Drone`); that belongs to slice 11. COCKPIT is skipped, and is CLOSE CHASE if it is the saved choice. All cameras stay inside the drawing budgets on the five heaviest tracks.
 - New on a gamepad: START pauses, BACK changes the camera, A presses the main button of a panel.
-- Phones have no boost button, as in v4.8, so nitrous does nothing there. Ask Adam in slice 7.
-- The pause panel holds the car, track, race type and weather pickers, plus steering and screen layout on phones, until slice 7's menu.
+- Phones have no boost button, as in v4.8, so nitrous does nothing there.
 
 ---
 
@@ -194,47 +198,63 @@ Likely trouble that no copied code will reveal on its own. Each has a test in th
 - Limits: 520,000 triangles and 230 draws, but 540,000 for a race with 7 others on the three mountain roads (Haruna needs 536,000; v4.8 draws over a million there). A wide phone sees a little more: up to 240 draws at the start of Haruna.
 - Ghosts: `core/ghosts.js` reads v4.8's (`frd_g|`) and its own (`frd_next_g|`), and writes only its own.
 - `drive-next.mjs` with `modes` runs races, tandem and the Drag Strip (2 min). Its phone check now also covers the minimap, start lights, tandem and slope boxes: 768 layouts.
-- Race options have no place on screen yet. They come from `save.gm`: `bots`, `diff`, `rLaps`, `taLaps`, `grid`, `botCars` (`mine`, `mixed`), `dDist`, `dGear`, `dTree`, `dOpp`, `tandem`.
+- Race options are in `save.gm`: `bots`, `diff`, `rLaps`, `taLaps`, `grid`, `botCars` (`mine`, `mixed`), `dDist`, `dGear`, `dTree`, `dOpp`, `tandem`.
 
 ---
 
-## Slice 7 tasks: menus, garage, tuning, settings, What's New
+## What slice 7 found
 
-Result: the player never needs the page address or the pause panel's pickers. Everything v4.8's menu does is there, except the Track Builder and Workshop (slice 9), online boards (slice 10) and radio (slice 8), which get no empty buttons. Plain DOM and CSS, no framework, no wrapping. Large lists of text go in data files.
+- Without a car, track or race type in the address the game opens in the menu: the car stands on the skid pad, and nothing is loaded for the track until START. With one, it goes straight into the run, as before. What the address picks is never saved (`lent` in `main.js`).
+- Changing car in the menu no longer rebuilds a track. Changing weather only changes the light.
+- `physics/garage.js` and `physics/tuning.js` hold all the rules, with no screen. `garage.test.js` compares them with v4.8's menu for 11 cars and 4 kinds of save (`app/test/live/menu.json`, made by `node tools/golden.mjs menu`).
+- `ui/settings-list.js` is the one table of settings. Its `LATER` list says which slice brings the others, and `menu.test.js` fails if v4.8 has a setting that is in neither. **When a slice adds one, move it from `LATER` to `SETTINGS`.**
+- All of v4.8's settings are kept. Proposed to drop (Adam has not answered yet): "Cars from the website", because the cars now ship with the game.
+- A paused run waits while the player is in the menu, and RESUME goes back as long as car, track, race type and weather are the same. Drift zones and track objects need a new track, so RESTART builds it again after a change.
+- Tuning during a run now also changes power and weight at once; in v4.8 those waited for the next run.
+- With drift zones switched off, their flags are no longer solid. Before, that setting crashed the new game.
+- `tools/track-cards.mjs` makes the track drawings, tags and lengths; run it with `--check` after a change to a track.
+- The arrow keys and the D-pad go to the nearest control (`ui/focus.js`). A new page needs nothing for that. Give controls a `key`, so that the focus survives a redraw.
+- Class names in `menu.css` are global: `.row` and `.bar` belong to the HUD.
+- `drive-next.mjs menu` looks at 75 screens on five sizes and goes through the menu by mouse, keys and gamepad (`tools/drive-menu.mjs`).
+- Not carried over: the car lift button in v4.8's 3D view (slice 11 if Adam misses it).
+
+---
+
+## Slice 8 tasks: engine sound, music, radio
+
+Result: every car sounds like it does in v4.8, tyres, hits and shifts can be heard, and the radio plays the station that fits. No sound code in the physics: it already says what happened (`sound`, `hit` events). No wrapping. The browser may only start sound after a tap or key.
 
 Live code to read, always the last layer first:
 
 | Part | Lines in `index.html` |
 |---|---|
-| Menu HTML and tabs (`data-tab`) | 158-322 |
-| Drive tab: race type first, tracks for it, START bar | 8817-8930 (`refreshMenu` layers: 2223, 6645, 6738, 6900, 7056, 7490, 8853) |
-| Track cards, tags, options per race type | 2208, 4845-4870, 6644, 7042-7058, 7451-7496, 7956-7977 |
-| Garage: car list, paint, upgrades, stripes, wheels, tyres, Rally kit | 2239, 3364, 3815, 8893, 9254-9301 |
-| Tuning Bay, drive modes, custom tunes | 2249, 8531-8637, 9278 |
-| Settings and their tabs | 2268, 7843-7886, 8904 |
-| What's New, How to Play | 7593-7689, and the `how` tab |
-| Results buttons | 9089-9133 |
+| Engine kinds, sound settings of a car, `initAudio`, mixing, limiter, pops, turbo | 3440-3670 (`updateAudio` layers: 3633, 6603) |
+| Own sounds in car files | 3671-3744 |
+| Built-in music, made live from notes | 4865-5031 |
+| Crowds and ambience | 5322-5392 |
+| Radio: song lists, tags, stations, card | 8241-8470 |
+| Radio panel in the pause menu | 8471-8637 |
 
-### Task 1: Drive
+### Task 1: Engine and tyres
 
-- [ ] `ui/menu.js`: opens on load behind the car, with the race type first, then its tracks (`modesFor`), weather, the race options listed under "What slice 6 found", and START. A gamepad and the keyboard can move through it. It replaces `picker.js`; `choose()` keeps the page address working for tests. Commit.
-- [ ] Results: RETRY, NEXT TRACK, CHANGE CAR, MENU. Skid pad and MotorLand layouts (`save.mlLayout`) can be picked. Commit.
+- [ ] `audio/engine.js`: one `createSound()` that is given the state after each frame (revs, load, gear, slip, boost) and the `sound` and `hit` events. Copy the numbers of `engMix` and `engStep` into plain functions and test them against recordings from v4.8. The revs on the dial come from the same model (5848). Commit.
+- [ ] Tyre squeal, wind, hits, shifts, limiter, turbo, pops, nitrous. Cars of the player's own with their own samples. Silent while paused, in the menu and in a hidden tab. Commit.
+- [ ] The Garage can play the engine (v4.8's preview). Commit.
 
-### Task 2: Garage and tuning
+### Task 2: Music and radio
 
-- [ ] `ui/garage.js`: cars with their figures, paint, stripes, wheels, tyres, upgrades and the Rally kit for credits. Test that a purchase takes the right credits and can never go below zero. Commit.
-- [ ] `ui/tuning.js`: `PARAM_DEFS` sliders, drive modes with a default per race type, custom tunes with names, revert one or all. `physics/presets.js` and `settings.js` already do the numbers. Test that a tune saved by v4.8 gives the same `P`. Commit.
+- [ ] `audio/music.js`: the built-in songs, notes as data in `app/data/`. `audio/radio.js`: stations from `music/drift`, `race`, `offroad`, `lobby`, with names from the tags or the file names, "now playing", next song, the player's own file (IndexedDB `frd_music`, version 1). `/next/` must find `music/` one folder up. Keep `music/CREDITS.md` reachable. Commit.
+- [ ] Which station plays follows the race type as in v4.8 (`radModeCat`). A test checks it for each race type and dirt tracks. Commit.
+- [ ] Radio panel in the pause panel; keys B (music), N (next song), M (mute). Commit.
 
 ### Task 3: Settings
 
-- [ ] List every `save.opts` key that v4.8 can set, and for each one say: works now, belongs to a later slice, or proposed to drop. Adam decides about the last kind; ask once, with the whole list.
-- [ ] `ui/settings.js` in tabs, from one table of `{ key, tab, label, kind, choices }`. A test checks that every key in the list above is in the table or has a slice. Changes work without a reload. Commit.
-- [ ] What's New once per version (`save.seenVer`) and How to Play. Ask Adam whether phones should get a boost button. Commit.
+- [ ] Move the names under `LATER[8]` in `ui/settings-list.js` to a new "Sound" tab. Crowds and ambience: the sound now, the moving crowds in slice 11. Commit.
 
 ### Task 4: Hand over
 
-- [ ] Every screen on a phone, upright and sideways: nothing cut off, buttons at least 44 px, added to `drive-next.mjs phone`. The live save is still unchanged.
-- [ ] Pictures of each screen. Write slice 8's tasks here, delete slice 7's, overwrite `handoff.md`, update `CLAUDE.md`, open a pull request.
+- [ ] `drive-next.mjs`: sound starts after the first tap, nothing plays while paused, no errors when a song is missing or the network is off. All the usual checks.
+- [ ] Update How to Play and What's New. Write slice 9's tasks here (Track Builder and Car Workshop), delete slice 8's, overwrite `handoff.md`, update `CLAUDE.md`, open a pull request.
 
 ---
 

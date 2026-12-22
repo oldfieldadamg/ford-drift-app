@@ -1,0 +1,72 @@
+// Every setting of the player, as one table. No screen here, so that a test can compare it with v4.8.
+import { CAMERAS } from '../render/camera.js';
+
+const percent = v => `${Math.round(v * 100)}%`, times = v => `${(+v).toFixed(2)}x`;
+const curve = v => (v === 1 ? '1.0 (straight)' : `${v.toFixed(1)} ${v > 1 ? '(gentle start)' : '(quick start)'}`);
+const cameras = CAMERAS.map(c => [c.id, c.name[0] + c.name.slice(1).toLowerCase()]);
+
+export const TABS = { drive: 'Driving', controls: 'Controls', view: 'View', game: 'Game', dev: 'Developer' };
+
+/**
+ * key: the name in save.opts, as in v4.8. or: the value when nothing is saved. choices: [[value, text]]; min, max, step, show: a slider; neither: a tick box.
+ * now: what a change needs at once. 'controls' lays out the phone controls again, 'numbers' works out the car again, 'track' draws the track again at the next start.
+ */
+export const SETTINGS = [
+  { tab: 'drive', key: 'time', or: 90, label: 'Session length', choices: [[60, '60 seconds'], [90, '90 seconds'], [180, '3 minutes'], [0, 'Unlimited (practice)']], help: 'Drift runs on circuits. Applies to your next run.' },
+  { tab: 'drive', key: 'roll', or: 'on', label: 'Rollovers', choices: [['on', 'On (default)'], ['more', 'More often'], ['off', 'Off']], help: 'Hard sideways hits, sliding sideways off the road or landing a jump sideways can roll your car. It rights itself after it settles.' },
+  { tab: 'drive', key: 'tyreModel', or: 'sim', label: 'Drift tyre model', choices: [['sim', 'Simulation: four-wheel forces (default)'], ['new', 'Static and sliding grip (v4.0 to v4.6)'], ['classic', 'Classic (v3.9)']], help: 'Drift only. Simulation works out each tyre\u2019s grip from its load and slide, with weight transfer and real wheelspin. The v4.0 model lets the rear break loose sharply and snap back in line.' },
+  { tab: 'drive', key: 'csHelp', or: 0.8, label: 'Counter-steer help', min: 0, max: 1, step: 0.05, show: percent, help: 'Simulation tyre model only. How much the front wheels follow the slide on their own. 0 = you catch every slide yourself.' },
+  { tab: 'drive', key: 'wfeel', or: 1.3, label: 'Weight feel', min: 1, max: 1.8, step: 0.05, show: v => `x${(+v).toFixed(2)}`, now: 'numbers', help: 'Higher = cars feel heavier: slower to rotate, more body roll. 1.0 is the v3.9 feel.' },
+  { tab: 'drive', key: 'acc', or: 'auto', label: 'Acceleration', choices: [['auto', 'Real (Drift on drift tyres)'], ['all', 'Real (Drift on road tyres)'], ['arcade', 'Arcade (except the Drag Strip)']], help: 'Real: each car\u2019s gearbox, launch traction and drag are fitted to its tested 0-60, 0-100 and quarter mile. In Drift the car is on hard drift tyres, with more wheelspin and slower launches. Applies to your next run.' },
+  { tab: 'drive', key: 'sss', or: true, label: 'Speed-sensitive steering', help: 'In time attack, race and drag the wheels turn less the faster you go, like in a real car: 45 degrees up to 20 mph, 10 degrees at 150 mph. Drift always keeps full lock.' },
+  { tab: 'drive', key: 'ghost', or: true, label: 'Ghost car', help: 'Race a see-through replay of your best lap or stage run, per car and track. Applies to your next run.' },
+  { tab: 'drive', key: 'zones', or: true, label: 'Judged drift zones and clipping points', now: 'track', help: 'Pink and white lines mark a zone. Red flags = inner clip (get close to the inside edge), blue = outer clip. Applies to your next run.' },
+  { tab: 'drive', key: 'props', or: true, label: 'Track objects', now: 'track', help: 'Cones, oil drums, tyre stacks and water barriers you can knock around on circuits and stages. Applies to your next run.' },
+
+  { tab: 'controls', key: 'gears', or: 'auto', label: 'Gears', choices: [['auto', 'Automatic (default)'], ['manual', 'Manual: sequential + / \u2212']], now: 'controls', help: 'Manual: shift with the + and \u2212 buttons on a phone, E and X on a keyboard, or Y and B on a gamepad. The Drag Strip has its own choice.' },
+  { tab: 'controls', key: 'touchMode', or: 'auto', label: 'On-screen touch controls', choices: [['auto', 'Auto (phones and tablets)'], ['on', 'Always show'], ['off', 'Off']], now: 'controls', help: '\u201cAlways show\u201d previews the phone layout on a computer (use the mouse).' },
+  { tab: 'controls', key: 'steerMode', or: 'stick', label: 'Touch steering', choices: [['tilt', 'Tilt the phone'], ['stick', 'Drag your thumb'], ['buttons', 'Arrow buttons']], now: 'controls', help: 'Tilt needs permission for the motion sensor on iPhone. It is asked for when you start a run.' },
+  { tab: 'controls', key: 'tiltSens', or: 1, label: 'Tilt sensitivity', min: 0.5, max: 2, step: 0.05, show: times, help: 'Higher = less tilt for full lock.' },
+  { tab: 'controls', key: 'tiltInv', or: false, label: 'Invert tilt steering', help: 'Use this if tilting left steers right on your phone.' },
+  { tab: 'controls', key: 'tiltLevel', or: true, label: 'Keep the view level when tilting', help: 'The picture turns against the phone, so the horizon stays level.' },
+  { tab: 'controls', key: 'pedals', or: 'slider', label: 'Touch pedals', choices: [['slider', 'Thumb slider (default)'], ['buttons', 'GAS and BRAKE buttons']], now: 'controls', help: 'Thumb slider: slide up for gas and down for brake on one bar under your right thumb. The further you slide, the harder it pushes.' },
+  { tab: 'controls', key: 'footTwo', or: true, label: 'Brake slider on the left', now: 'controls', help: 'In time attack, race and drag the brake has its own bar under your left thumb, so you can brake and accelerate together. Drift keeps one combined bar.' },
+  { tab: 'controls', key: 'sSplit', or: 0.6, label: 'Gas and brake split', min: 0.4, max: 0.8, step: 0.05, show: v => `${percent(v)} gas`, now: 'controls', help: 'How much of the combined slider is gas. The rest is brake.' },
+  { tab: 'controls', key: 'sDead', or: 0.12, label: 'Slider dead zone', min: 0, max: 0.3, step: 0.01, show: percent, now: 'controls', help: 'The gap in the middle of the combined slider that is neither gas nor brake.' },
+  { tab: 'controls', key: 'gCurve', or: 1, label: 'Gas curve', min: 0.5, max: 2.5, step: 0.1, show: curve, now: 'controls', help: 'Above 1, the first part of the slide gives only a little gas, for finer control.' },
+  { tab: 'controls', key: 'bCurve', or: 1, label: 'Brake curve', min: 0.5, max: 2.5, step: 0.1, show: curve, now: 'controls', help: 'Above 1, the first part of the slide brakes gently and the end brakes hard.' },
+  { tab: 'controls', key: 'tsize', or: 1, label: 'Touch control size', min: 0.7, max: 1.4, step: 0.05, show: percent, now: 'controls' },
+  { tab: 'controls', key: 'swap', or: false, label: 'Left-handed layout', now: 'controls', help: 'Pedals on the left, steering on the right.' },
+  { tab: 'controls', key: 'fs', or: true, label: 'Full screen on phones', help: 'Goes full screen and locks landscape when a run starts (Android, iPad). On iPhone, add the game to your Home Screen.' },
+
+  { tab: 'view', key: 'camDr', or: 0, label: 'Camera in Drift', choices: cameras, now: 'camera', help: 'Press C during a run to change it.' },
+  { tab: 'view', key: 'camGr', or: 4, label: 'Camera in the other race types', choices: cameras, now: 'camera' },
+  { tab: 'view', key: 'zoom', or: 1, label: 'Camera zoom', min: 0.6, max: 1.6, step: 0.05, show: times },
+  { tab: 'view', key: 'res', or: 1, label: 'Sharpness', min: 0.5, max: 1.5, step: 0.05, show: percent, now: 'sharpness', help: 'The most the game may use. It lowers the sharpness by itself when the game runs slowly.' },
+  { tab: 'view', key: 'hudStyle', or: 'clean', label: 'Phone screen layout', choices: [['clean', 'Clean: round buttons, small readouts (default)'], ['top', 'Top: speed at the top'], ['min', 'Minimal: no rev counter or map'], ['classic', 'Classic: the old layout']], now: 'controls' },
+  { tab: 'view', key: 'minimap', or: 'auto', label: 'Minimap', choices: [['auto', 'Auto: follows you on big tracks (default)'], ['follow', 'Follow: zooms with speed'], ['north', 'Whole track, north up'], ['rotate', 'Whole track, heading up'], ['off', 'Off']], now: 'controls' },
+  { tab: 'view', key: 'help', or: true, label: 'Show the keys at the start of a run', now: 'controls' },
+
+  { tab: 'game', key: 'online', or: true, label: 'Cars from the website', help: 'Shows every car that comes with the game in your garage. Off: only the Mustang and cars of your own.' },
+
+  { tab: 'dev', key: 'tyreSim', or: false, label: 'Tyre temperature and wear (experimental)', help: 'Tyres start cold, warm up as you slide and lose grip when they overheat or wear. The best range is about 75 to 100 \u00b0C. Resets every run. Applies to your next run.' },
+  { tab: 'dev', key: 'jGrav', or: 1, label: 'Gravity in the air', min: 0.4, max: 2.5, step: 0.05, show: times, help: 'Higher = shorter, heavier jumps.' },
+  { tab: 'dev', key: 'jKick', or: 0.88, label: 'Take-off kick', min: 0.4, max: 1.3, step: 0.02, show: percent, help: 'How much of the ramp\u2019s upward speed the car keeps when it leaves the lip.' },
+  { tab: 'dev', key: 'jLand', or: 1, label: 'Landing impact', min: 0.3, max: 2.5, step: 0.05, show: times, help: 'Suspension slam and speed lost on hard landings.' },
+];
+
+/** v4.8's other settings and the slice of docs/rewrite-plan.md that brings them. Their values stay in the save untouched. */
+export const LATER = {
+  8: ['vol', 'eng', 'skid', 'mute', 'music', 'musicOn', 'musicTrack', 'musicSrc', 'menuMusic', 'radioShuffle', 'radioStation', 'radioAuto', 'lobbyAuto', 'ambience'],
+  10: ['fblPost', 'fctShare'],
+  11: ['mirrors', 'cockpitIn'],
+};
+/** What v4.8 remembers by itself: how the menu was left, and defaults it has already given. cam and camV were replaced by camDr and camGr. clearGlass never had a switch. */
+export const REMEMBERED = ['setTab', 'tgrid', 'timePrev', 'a2hs', 'cam', 'camV', 'map35', 'v37', 'vtc2', 'clearGlass'];
+
+export const valueOf = (opts, s) => {
+  let v = opts[s.key] ?? s.or;
+  if (s.now === 'camera' && v === 3) v = 4; // COCKPIT comes in slice 11 and is CLOSE CHASE until then
+  if (s.choices) return s.choices.some(c => c[0] === v) ? v : s.or;
+  return s.show ? (Number.isFinite(+v) ? Math.min(s.max, Math.max(s.min, +v)) : s.or) : !!v;
+};

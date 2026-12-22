@@ -35,3 +35,14 @@ test('one press is one action, and browser shortcuts are left alone', () => {
   assert.deepEqual(did, ['pause', 'restart', 'reset', 'camera', 'up', 'down']);
   assert.ok(send('keydown', 'Space').defaultPrevented, 'the page must not scroll');
 });
+
+test('typing in the menu does not drive, and Escape still works', () => {
+  const page = new EventTarget(), did = [], keys = createKeyboard(page, n => did.push(n));
+  const type = (code, target) => { const e = Object.assign(new Event('keydown', { cancelable: true }), { code }); Object.defineProperty(e, 'target', { value: target }); page.dispatchEvent(e); };
+  type('KeyR', { tagName: 'INPUT', type: 'search', value: 'spa' });
+  type('KeyW', { tagName: 'TEXTAREA' });
+  type('Escape', { tagName: 'INPUT', type: 'search', value: 'spa' }); // empties the box
+  assert.deepEqual([did, keys.read().throttle], [[], 0]);
+  type('Escape', { tagName: 'SELECT' });
+  assert.deepEqual(did, ['pause']);
+});
