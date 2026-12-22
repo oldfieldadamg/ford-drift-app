@@ -5,6 +5,7 @@ import { startSession, v35Reset } from './session.js';
 import { v27GM } from './settings.js';
 import { createState } from './state.js';
 import { step } from './step.js';
+import { v45Lock } from './tyres.js';
 
 const clone = v => (v == null ? v : JSON.parse(JSON.stringify(v)));
 const NO_INPUT = { steer: 0, throttle: 0, brake: 0, hand: false, boost: false, clutch: false };
@@ -54,9 +55,11 @@ export function createSim({ save, colliders = {}, tracks = {}, cars = {}, random
     reset: () => v35Reset(sim), // back onto the track
     get state() { return sim.G; },
     get params() { return sim.P; },
+    get lock() { return v45Lock(sim); }, // front wheel angle at full steering
     get mode() { return sim.mode; }, // menu, play or over
     get save() { return sim.save; },
     get track() { return sim.G && sim.TRACK_DEFS[sim.G.track]; },
+    get pad() { return sim.SKID; }, // edges and circles of the skid pad in use
     get cam() { return sim.cam; }, // yaw at the last start or reset; shake, 0 to 1, set by hits (the camera lowers it)
   };
 }

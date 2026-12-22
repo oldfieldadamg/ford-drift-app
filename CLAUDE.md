@@ -7,7 +7,7 @@ There are two games in play:
 | | Where | Status |
 |---|---|---|
 | **Live game** (v4.8) | `index.html`, one 5.9 MB file with its own WebGL2 renderer | What players use. Bug fixes only until the rewrite replaces it |
-| **Rewrite** (three.js, modules) | `app/` source, built into `next/` | Slice 1 (driving model) done, slice 2 (first drive) is next. Read `docs/rewrite-plan.md` |
+| **Rewrite** (three.js, modules) | `app/` source, built into `next/` | Slices 1 (driving model) and 2 (first drive, on the skid pad) done, slice 3 (tracks) is next. Read `docs/rewrite-plan.md` |
 
 **Start of session:** read this file, then `handoff.md`, then only the files your task names. **End of session:** overwrite `handoff.md` (one page at most, never append).
 
@@ -61,13 +61,15 @@ Most wrapped: `startSession` (11 layers), `step` (10), `refreshMenu` (6), `effPa
 ## Rewrite commands
 
     npm ci                             # once per fresh clone
-    npm test                           # driving model against the recordings, about 6 s
+    npm test                           # driving model against the recordings, loop, save, camera; about 7 s
     npm run build                      # app/ into next/; commit next/ with the change
+    node tools/drive-next.mjs [dir]    # drives next/ in a browser and checks the budgets, about 30 s; dir gets a screenshot
     node tools/golden.mjs --check      # the live game still matches the recordings, about 30 s
 
-- `app/src/physics/legacy.js` is generated from `index.html` by `npm run lift`. Don't edit it, and don't read it whole.
 - `app/data/` and `app/test/golden/` are data. Read their keys with a script.
-- `app/src/physics/sim.js` is the driving model's whole interface.
+- `app/src/physics/sim.js` is the driving model's whole interface. `step.js` shows the order of one step.
+- Physics keeps the live game's function names, with the wrapper layers merged. Functions that need the run's state take `sim` first (`sim.G`, `sim.P`).
+- `track-data.js` has very long lines; cut them.
 
 ## Checks
 
