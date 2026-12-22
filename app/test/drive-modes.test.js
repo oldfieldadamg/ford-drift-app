@@ -44,6 +44,10 @@ test('a pick counts for this car, track and race type only', () => {
     other.choose(change);
     assert.equal(now(other), first(other), JSON.stringify(change));
   }
+  const back = make(sim.save);
+  back.choose({ mode: 'race' });
+  back.choose({ mode: 'ta' });
+  assert.equal(now(back), 'Sport / Track', 'the race type leads again after a change and back');
   t.pickMode('s:Off-road'); // not for a road car
   assert.equal(now(sim), 'Drag');
   t.set('grip', 6);

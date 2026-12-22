@@ -5,7 +5,7 @@ import path from 'node:path';
 export const SIZES = { desktop: [1280, 720], 'phone sideways': [844, 390], 'phone upright': [390, 844], 'small phone sideways': [667, 375], 'small phone upright': [360, 640] };
 const WAIT = { timeout: 60000 };
 export const press = key => `[data-key="${key}"]`;
-export const inMenu = page => page.waitForFunction(() => window.game?.menu?.open, null, WAIT);
+export const inMenu = page => page.waitForFunction(() => window.game?.menu?.open && document.querySelector('#boot').classList.contains('gone'), null, WAIT);
 export const driving = page => page.waitForFunction(() => !game.menu.open && !game.paused && game.sim.mode === 'play', null, WAIT);
 
 /** In the page: what is cut off, too low for a finger or on top of something else. */
@@ -38,6 +38,7 @@ async function sizes({ newPage, origin, check, shots }) {
     const go = (key, js = 'click()') => page.evaluate(([s, j]) => { const e = document.querySelector(s); if (j === 'click()') e.click(); }, [press(key), js]);
     for (const m of ['drift', 'tandem', 'ta', 'race', 'drag']) { await go(`mode-${m}`); await look(m); }
     await go('mode-drift');
+    for (const p of ['car', 'mode', 'track']) { await go(`show-${p}`); await look(`pick-${p}`); }
     await go('track-skid');
     await look('skid');
     await go('track-grid');
@@ -97,7 +98,8 @@ async function visit({ newPage, origin, check }) {
   check('START drives what was picked', run === 'toyota_ae86_trueno,#1d8fe0,fair,drift', run);
 
   await page.keyboard.press('KeyT');
-  const drawer = await page.evaluate(() => !document.querySelector('#live').hidden && !game.paused);
+  const drawer = await page.evaluate(() => !document.querySelector('#live').hidden && game.paused);
+  await page.click(press('live-grip'));
   await page.evaluate(() => { const i = document.querySelector('#live [data-key="p-grip"]'); i.stepDown(20); i.dispatchEvent(new Event('input')); i.dispatchEvent(new Event('change')); });
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
@@ -178,10 +180,75 @@ async function byPad({ newPage, origin, check }) {
   await page.close();
 }
 
+/** Car, track and mode from one page: another mode for one run, back to the usual one with the race type, and a car that may not go off-road. */
+async function picking({ newPage, origin, check }) {
+  const { page, problems } = await newPage(390, 844, { hasTouch: true, isMobile: true });
+  await page.goto(`${origin()}#test`);
+  await inMenu(page);
+  const go = key => page.evaluate(s => document.querySelector(s).click(), press(key)), tile = () => page.textContent(`${press('show-mode')} b`), bar = () => page.textContent('#menu .what span');
+  await go('show-mode');
+  const trail = [await tile()];
+  await go('drive-s:Sport / Track');
+  trail.push(await tile(), await bar());
+  await go('start');
+  await driving(page);
+  trail.push(await page.evaluate(() => game.sim.save.tuneTag.mustang));
+  await page.evaluate(() => { game.pause(true); game.toMenu('drive'); });
+  await go('mode-race');
+  await go('mode-drift');
+  trail.push(await tile());
+  check('another drive mode for one run', trail.join('|') === 'Drift|Sport / Track|Fairlane Sweepers \u00b7 Drift \u00b7 Sport / Track|s:Sport / Track|Drift', trail.join('|'));
+  await go('mode-ta');
+  await go('show-track');
+  await go('track-offroad');
+  await go('show-car');
+  await go('pick-redbull_rb22_2026');
+  await page.waitForFunction(() => game.choice.car === 'redbull_rb22_2026' && !document.querySelector('#menu.busy'), null, WAIT);
+  const asked = await page.textContent(press('start'));
+  await go('show-track');
+  await go('start');
+  const cars = await page.locator('[data-key^="pick-"]').count();
+  await go('pick-mustang');
+  await page.waitForFunction(() => game.choice.car === 'mustang' && !document.querySelector('#menu.busy'), null, WAIT);
+  check('a car that may not go off-road leads to the cars', asked === 'PICK A CAR' && cars === 11 && await page.textContent(press('start')) === 'START' && !problems.length, problems[0] || `${asked}, ${cars} cars`);
+  await page.close();
+}
+
+/** On a phone: the loading screen before the menu and before a run, then the tuning tray: the run waits, DRIVE is always in reach, and the first touch drives on. */
+async function phone({ newPage, origin, check }) {
+  for (const [name, [width, height]] of Object.entries(SIZES).filter(([n]) => n.startsWith('small'))) {
+    const { page, problems } = await newPage(width, height, { hasTouch: true, isMobile: true });
+    await page.addInitScript(() => { // every state of the loading screen
+      window.seen = [];
+      const look = () => { const b = document.querySelector('#boot'); if (b) { const now = b.classList.contains('gone') ? '-' : b.querySelector('[data-boot=title]').textContent; if (seen.at(-1) !== now) seen.push(now); } requestAnimationFrame(look); };
+      look();
+    });
+    await page.goto(`${origin()}#test`);
+    await inMenu(page);
+    await page.waitForFunction(() => window.seen.at(-1) === '-', null, WAIT);
+    await page.click(press('start'));
+    await driving(page);
+    await page.waitForFunction(() => window.seen.at(-1) === '-', null, WAIT);
+    check(`loading screens: ${name}`, await page.evaluate(() => seen.join()) === 'Drift App,-,Fairlane Sweepers,-', await page.evaluate(() => seen.join()));
+    await page.evaluate(() => game.pause(true));
+    await page.click('[data-do="tune"]');
+    await page.waitForTimeout(400);
+    const bad = [], t = await page.evaluate(() => game.sim.state.t);
+    for (const g of ['mode', 'power', 'grip', 'brakes', 'steer', 'body']) { await page.click(press(`live-${g}`)); bad.push(...(await page.evaluate(faults, '#live')).map(f => `${g}: ${f}`)); }
+    const waits = await page.evaluate(() => game.paused) && t === await page.evaluate(() => game.sim.state.t);
+    await page.click(press('live-close'));
+    const still = await page.evaluate(() => game.paused && document.querySelector('#live').hidden), finger = await page.context().newCDPSession(page), at = await page.locator('#touch .pedals .tbar').boundingBox();
+    await finger.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: at.x + at.width / 2, y: at.y + 20 }] });
+    const gas = await page.waitForFunction(() => !game.paused && game.touch.read().throttle > 0.5, null, { timeout: 5000 }).then(() => true, () => false);
+    check(`the tuning tray: ${name}`, !bad.length && waits && still && gas && !problems.length, bad[0] || problems[0] || `run waits ${waits}, still waits after DRIVE ${still}, drives on with the thumb ${gas}`);
+    await page.close();
+  }
+}
+
 /** tools: { newPage, origin, check, shots } from drive-next.mjs. */
 export async function menuChecks(tools) {
   if (tools.shots) fs.mkdirSync(tools.shots, { recursive: true });
   const part = async f => { await f(tools).catch(e => tools.check(f.name, false, e.message.split('\n')[0])); };
-  await Promise.all([part(visit), part(byPad)]);
+  await Promise.all([part(visit), part(byPad), part(phone), part(picking)]);
   await part(sizes);
 }
