@@ -7,6 +7,7 @@
   ["Play from the sofa", "The arrow keys and a gamepad now reach everything in the menu. LB and RB change the page."],
   ["Drone camera", "Press C until it says DRONE: the camera swings to the outside of your slide."],
   ["Sound and radio", "Engines, tyres, crowds and the radio stations are here. The radio now goes on where it was after you have been in the menu."],
-  ["Still to come", "The Track Builder, the Car Workshop, online leaderboards and the in-car view are being moved over. Until then they are in v4.8."]
+  ["Track Builder", "Your tracks from v4.8 are here. Press BUILD A TRACK on the DRIVE page to draw a new one, trace a map or a picture, add hills and jumps, and share it with a link."],
+  ["Still to come", "The Car Workshop, online leaderboards and the in-car view are being moved over. Until then they are in v4.8."]
  ]
 }

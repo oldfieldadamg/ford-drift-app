@@ -106,7 +106,7 @@ Sizes are characters of today's code, to show where the work is. They are rounde
 | 6 | Modes: zones, laps, ghosts, race bots, drag, tandem (**done Dec 22**) | 100k | The drift bot passes, and drag times match `tools/perf-regression.js` |
 | 7 | Menus, garage, tuning, settings, What's New (**done Dec 22**) | 85k | Every v4.8 setting is there or dropped with Adam's agreement |
 | 8 | Engine sound, music, radio (**done Dec 22**) | 50k | Stations follow the game mode as they do today |
-| 9 | Track Builder and Car Workshop | 115k | Tracks and cars saved in v4.8 open correctly |
+| 9 | Track Builder (**done Dec 22**) and Car Workshop | 115k | Tracks and cars saved in v4.8 open correctly |
 | 10 | Online boards, driver names, community tracks | 48k | The rules test passes, and nothing is posted to a live season |
 | 11 | In-car view, crowds and scenery life | 45k | Adam approves, and nothing he wants from v4.8 is missing |
 | 12 | The switch | | The new game is the main page and v4.8 has its own address. Steps at the end of this file |
@@ -238,9 +238,25 @@ Likely trouble that no copied code will reveal on its own. Each has a test in th
 
 ---
 
-## Slice 9 tasks: Track Builder and Car Workshop
+## What slice 9 found (first half: Track Builder)
 
-Result: tracks and cars saved in v4.8 open, drive and can be changed; new ones can be made, exported and shared. If one session is not enough, merge after task 3 and do the Workshop in a second one.
+- v4.8's Track Builder is recorded by `tools/golden-tracks.mjs`: four drawn tracks, taps, files and a picture (`app/test/live/tracks.json`). `builder.test.js` repeats them, `own-tracks.test.js` compares colliders, and `sim.test.js` drives them (`own-*`).
+- Own tracks have no collider file. `world/solid.js` builds the scenery in the browser and takes the colliders from it, then `stage.setTrack` draws that same scenery.
+- `sim.tracks` has the player's tracks: `good`, `broken` with the reason, `put`, `remove`. A sim also takes `drafts`, which are not in the save; that is how a test drive works (`__test`).
+- A test drive changes `lent` in `main.js`, so nothing of it is written. Its car gets a free Rally kit on dirt, as from an address.
+- A track that is saved or deleted while the car stands on it: the car moves to the skid pad first. A paused run on it is then over.
+- A track that is opened and not touched keeps its road to the last digit, as v4.8 stores more than the points show.
+- RESET ALL PROGRESS keeps the player's tracks. v4.8's erases them.
+- The unsaved drawing is kept under `frd_next_tb_draft`. v4.8's (`frd_tb_draft`) is read once and never written.
+- Tandem is not offered on own tracks: the lead car only knows 8 tracks.
+- Only `builder/map.js` contacts outside servers. The real map servers could not be reached from the cloud session, so the check uses made-up map pictures. **Not yet seen with the real map.**
+- `drive-next.mjs builder` takes about a minute (`tools/drive-builder.mjs`).
+
+---
+
+## Slice 9 tasks, second half: Car Workshop
+
+Result: cars saved in v4.8 open, drive and can be changed; new ones can be made, exported and shared. Tracks already do.
 
 Already there: `genTrack`, `trackDefFrom` and `registerCustom` in `physics/track-gen.js` (every sim already registers `save.custom`), `core/car-file.js` (reads and checks car files), `core/saved-cars.js` (reads v4.8's cars), `core/model.js` (`packParts`), `core/simple-model.js`, the engine kinds in `audio/engines.js` (`readSound`) and the garage's rev test.
 
@@ -248,12 +264,8 @@ Live code to read, always the last layer first:
 
 | Part | Lines in `index.html` |
 |---|---|
-| Handles, undo, drawing, save, list, export, import, pointer editing | 2346-2690 |
-| Image background, auto-trace, GPX/KML/GeoJSON, map picker (Esri, OpenStreetMap, Nominatim) | 2691-2895 |
-| Surface, jumps, sculpting hills | 4006-4076 |
 | Shared codes (`FRD1:`, `#frd=`): `v26ImportCode` | 4400-4575 |
-| Later layers of `tbSave`, `tbList`, `wsList` | 9040, 9047, 9303 |
-| Collider clean-up `v27ColFinish` | 4604 |
+| Later layer of `wsList` | 9303 |
 | Car files, glTF, OBJ, STL, wheel detection, building the car | 2897-3259 |
 | Workshop page | 3260-3440, sound 3671-3744 |
 
@@ -261,21 +273,12 @@ Constraints of this slice:
 
 - The new game writes tracks only to its own save. Cars: v4.8's database `ford_racing_drift` is read only, so new cars go into a database of the new game's own. v4.8's cars show in the same list, and changing one makes a copy.
 - The formats `ford-racing-drift-track` (version 2), `ford-racing-drift-car` (version 1) and `FRD1:` must stay readable by v4.8 in both directions.
-- The map picker contacts outside servers. Only do so when the player opens the map, keep the credits on it, and expect it to fail offline.
+- `builder/share.js` already reads car codes (`openCode` gives kind `C`); the Track Builder only says that cars open in v4.8. The Workshop should take them, also from `#frd=` in the address (`building.js`, `shared()`).
+- `main.js` is at 399 of 400 lines. Give the Workshop a file of its own, as `building.js` is for the Track Builder.
 
-### Task 1: Drive a custom track
+### Tasks 1 to 3: Track Builder (**done Dec 22**)
 
-- [ ] Record two or three custom tracks in v4.8 (`tools/golden.mjs`: a circuit with a branch, an open stage, dirt with hills and jumps). Compare the driving and the colliders. Custom tracks have no collider file: finish the shapes that `world/build` records (`X.rec`) as `v27ColFinish` does, before the sim is made. Commit.
-- [ ] Show the player's tracks on the DRIVE page: card drawing made in the browser, race types as in v4.8, records, ghosts, minimap, `?track=`. A broken track says so and never blocks the menu. Commit.
-
-### Task 2: Track Builder
-
-- [ ] `src/builder/`: the editing rules without a screen (handles, branches, undo, snapping, hills, jumps, `spec` in and out), tested in Node. Then the drawing page, by mouse and thumb. Every `tbSpec` of v4.8 comes back unchanged after opening and saving. Commit.
-- [ ] TEST DRIVE goes to the run, and the menu returns to the same drawing. Commit.
-
-### Task 3: Import and share
-
-- [ ] Files (own JSON, points, GPX, KML, GeoJSON), shared codes, image with auto-trace, map picker. Test each reader with a small file and with a damaged one. Commit.
+See "What slice 9 found" above.
 
 ### Task 4: Car Workshop
 
@@ -284,7 +287,7 @@ Constraints of this slice:
 
 ### Task 5: Hand over
 
-- [ ] `drive-next.mjs`: a v4.8 save with a custom track and a stored car, build and drive a small track by mouse and by thumb, import a small GLB. The new pages in the menu's screen check. All the usual checks.
+- [ ] `drive-next.mjs`: a v4.8 save with a stored car, import a small GLB. The Workshop in a screen check like the Track Builder's (`tools/drive-builder.mjs`). All the usual checks.
 - [ ] Update How to Play and What's New. Write slice 10's tasks here (online boards, driver names, community tracks), delete slice 9's, overwrite `handoff.md`, update `CLAUDE.md`, open a pull request.
 
 ---

@@ -22,7 +22,7 @@ export function settingsPage(game, redraw) {
     ],
     game: [
       act('What\u2019s new', '', `SHOW WHAT\u2019S NEW IN ${VERSION.toUpperCase()}`, whatsNew),
-      act('Reset all progress', 'Erases credits, upgrades, tunes, scores and settings of this game on this device. Your own cars and v4.8\u2019s progress stay. This cannot be undone.', 'RESET ALL PROGRESS', async () => {
+      act('Reset all progress', 'Erases credits, upgrades, tunes, scores and settings of this game on this device. Your own cars and tracks and v4.8\u2019s progress stay. This cannot be undone.', 'RESET ALL PROGRESS', async () => {
         if (await ask({ title: 'Erase all credits, upgrades, tunes, scores and settings?', detail: 'This cannot be undone.', ok: 'ERASE', danger: true }) && await ask({ title: 'Are you sure?', ok: 'ERASE EVERYTHING', danger: true })) game.resetAll();
       }, 'danger'),
     ],

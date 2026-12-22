@@ -21,7 +21,7 @@ import { addUrban } from './urban.js';
  * Returns { chunks, arch, shapes, objects, solid, cones, walls, trunks, crowd }:
  *   chunks   see chunks.js
  *   arch     12-number vertices of the banner over the start
- *   shapes   { [shape key]: { vertices, texture } }, objects: [{ kind, x, y, yaw, turn, parts: [shape key], big }] the car can knock over
+ *   shapes   { [shape key]: { vertices, texture } }, objects: [{ kind, x, y, yaw, turn, parts: [shape key], hx, hz, h }] the car can knock over
  *   solid    { b, c }, cones, walls, trunks: what the car can hit, in the collider file's form
  */
 export function buildWorld({ key, track: T, pad, zones = false, block = T.dem ? 4000 : T.ww > 9500 ? 2800 : 1600 }) {

@@ -1,6 +1,7 @@
 // Replays a recording on the copy of the driving model. Runs in Node and in a browser (see sim.test.js).
 import { endRun } from '../src/core/results.js';
 import { createSim } from '../src/physics/sim.js';
+import { buildOwn } from '../src/world/solid.js';
 
 // The same random numbers as the recorder in tools/golden-page.mjs.
 export function seeded(seed) {
@@ -15,8 +16,9 @@ export function replay(rec, data, { inputs: raw = rec.inputs, split = rec.split,
   const inputs = raw.map(asInput), every = rec.every || 6, random = seeded(rec.seed);
   const events = [], samples = [];
   let marks = 0, t = 0, ghost, finish;
+  const own = save?.custom?.[rec.track], zones = rec.mode === 'drift';
   const sim = createSim({
-    ...data, ...(rec.cars && { cars: Object.fromEntries(rec.cars.map(id => [id, data.cars[id]])) }), save, random,
+    ...data, ...(own && { colliders: { [rec.track]: buildOwn(rec.track, own, zones).colliders } }), ...(rec.cars && { cars: Object.fromEntries(rec.cars.map(id => [id, data.cars[id]])) }), save, random,
     onEvent(type, d) {
       if (type === 'error') throw d.error;
       if (type === 'mark') marks++;

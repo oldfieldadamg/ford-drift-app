@@ -1,7 +1,7 @@
 // The panel over a run: loading, tap to start, paused, results and errors.
 const BUTTONS = {
   start: 'START', resume: 'RESUME', retry: 'RETRY', next: 'NEXT TRACK', restart: 'RESTART', reset: 'RECOVER CAR', camera: 'CAMERA', radio: 'RADIO', centre: 'RECENTRE TILT', tune: 'LIVE TUNING', settings: 'SETTINGS',
-  finish: 'FINISH & BANK', garage: 'CHANGE CAR', menu: 'MENU',
+  finish: 'FINISH & BANK', garage: 'CHANGE CAR', menu: 'MENU', builder: 'BACK TO THE BUILDER',
 };
 
 /** root: #shade in index.html. onPress(name) gets the name of a button above. */

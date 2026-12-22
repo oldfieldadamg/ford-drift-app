@@ -6,7 +6,8 @@ import { logError } from './events.js';
 import { v47Migrate } from './presets.js';
 import { badlandsHM } from './terrain.js';
 import { ML_ROUTES, OFFROAD_SKETCH, PAD_LAYOUTS, SKID_BASE, builtInTracks } from './track-data.js';
-import { genTrack, registerCustom, trackDefFrom } from './track-gen.js';
+import { addOwn } from './own-tracks.js';
+import { genTrack, trackDefFrom } from './track-gen.js';
 
 const newSave = () => ({credits:500,track:'fair',car:'mustang',color:CAR.color,tune:{},tuneBy:{},colorBy:{},up:{},best:{},opts:{time:90,zoom:1,vol:0.6,eng:1,skid:1,mute:false,help:true,cam:4,camV:4,res:1,touchMode:'auto',steerMode:'stick',tsize:1,tiltSens:1,tiltInv:false,swap:false,fs:true}});
 
@@ -19,7 +20,7 @@ export function loadSave(from) {
   return save;
 }
 
-/** env: { save, colliders, real, touge, random(), now(), input(), ghost(key), emit(type, data) } */
+/** env: { save, drafts, colliders, real, touge, random(), now(), input(), ghost(key), emit(type, data) } */
 export function createState(env) {
   const sim = {
     env, save: loadSave(env.save), mode: 'menu', G: null, P: null, TOUGE: env.touge,
@@ -28,12 +29,13 @@ export function createState(env) {
     SKID: { ...SKID_BASE }, // the pad in use
     V37: { held: false, charge: 0, kick: 0, kickS: 0, thr: 0 }, // clutch kick
     V4P: { cache: {}, dragOn: false }, // fitted engines
+    broken: {}, // { track id: why it cannot be driven }
     cam: { yaw: 0, shake: 0 }, // hints for the camera: where to start, how hard the last hit was
     lastHit: 0, botKit: 0,
   };
   addTracks(sim);
   const { save, TRACK_DEFS, CARS } = sim;
-  for (const id in save.custom) try { registerCustom(sim, id, save.custom[id]); } catch { /* a broken saved track is left out */ }
+  for (const [id, spec] of Object.entries({ ...save.custom, ...env.drafts })) addOwn(sim, id, spec);
   if (!TRACK_DEFS[save.track]) save.track = 'fair';
   try { v47Migrate(sim); } catch (e) { logError(sim, e); }
   for (const id in CARS) v47Base(CARS[id]);

@@ -23,10 +23,10 @@ export function createStage(canvas, signs) {
     get hills() { return hills; }, // for the camera
     get crowd() { return track.crowd; }, // [[x, y]] where people stand
     /** key: track id. Returns the reflections, which the other cars need too. */
-    setTrack(sim, key, weather, zones) {
+    setTrack(sim, key, weather, zones, world) {
       if (track) { renderer.scene.remove(track.group); track.dispose(); }
       const T = sim.track;
-      track = createTrack({ key, track: T, pad: sim.pad, zones }, materials);
+      track = createTrack({ key, track: T, pad: sim.pad, zones, world }, materials);
       renderer.scene.add(track.group);
       hills = T.elev && { height: (x, y) => elevAt(T, x, y), wall: (x, h, y) => v30WallHit(T, x, h, y) };
       return this.setLight(sim, weather);
