@@ -36,5 +36,5 @@ test('it happens once: later progress in v4.8 and a reset stay apart', () => {
 });
 
 test('the website folder, from the main page and from next/', () => {
-  for (const p of ['/ford-drift-app/', '/ford-drift-app/index.html', '/ford-drift-app/next/', '/ford-drift-app/next/index.html']) assert.equal(siteFolder(p), '/ford-drift-app/');
+  for (const p of ['/ford-drift-app/', '/ford-drift-app/index.html', '/ford-drift-app/next/', '/ford-drift-app/next/index.html', '/ford-drift-app/test/']) assert.equal(siteFolder(p), '/ford-drift-app/');
 });

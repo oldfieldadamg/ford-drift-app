@@ -63,6 +63,7 @@ Most wrapped: `startSession` (11 layers), `step` (10), `refreshMenu` (6), `effPa
     npm ci                             # once per fresh clone
     npm test                           # driving model against the recordings, scenery against the colliders, garage and tuning against v4.8's menu, loop, save, camera, controls, HUD, sound, radio, drift bot, drag times; about a minute
     npm run build                      # app/ into next/ and index.html; commit both with the change
+    npm run build:test                 # a test version into test/, with its own save (a copy of the live one) and no online boards; Adam tries it at /ford-drift-app/test/. Only test/ goes to main
     node tools/drive-next.mjs          # drives the game in a browser and checks the budgets: skid pad, own cars, phone, gamepad, races, menu, sound, cockpit, 11 cars, 23 tracks, about 12 min
     node tools/drive-next.mjs phone    # only the phone and gamepad checks, 35 s; run after any change to the HUD or controls
     node tools/drive-next.mjs launch   # only the main page, progress from v4.8, the way back to it, 30 s
