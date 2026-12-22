@@ -75,7 +75,7 @@ async function firstResults(tools) {
   await page.waitForSelector('.page.boards .board .me', WAIT);
   const names = await page.evaluate(() => [document.querySelector('[data-key="o-track"]').value, document.querySelector('[data-key="o-board"]').value, document.querySelectorAll('#menu .board tr').length].join());
   await page.focus(press('o-season'));
-  await page.keyboard.press('ArrowRight');
+  for (let i = 0; i < 30 && await page.inputValue(press('o-season')) !== 'v4.8'; i++) { await page.keyboard.press('ArrowRight'); await page.waitForTimeout(100); }
   const old = await page.waitForFunction(() => /Old hand/.test(document.querySelector('#menu .board')?.textContent), null, WAIT).then(() => page.evaluate(() => document.activeElement.dataset.key));
   await page.selectOption(press('o-track'), 'drag');
   await page.waitForFunction(() => /No results here yet/.test(document.querySelector('#menu div.boards').textContent), null, WAIT);
@@ -117,8 +117,8 @@ async function trouble(tools) {
   server.wait = 0;
   for (let i = 0; i < 100 && server.get('seasons/v5.1/boards/drift~fair~90/scores/player1')?.v !== 4000; i++) await page.waitForTimeout(100);
   check('a slow server does not hold up the next run', on && server.get('seasons/v5.1/boards/drift~fair~90/scores/player1')?.v === 4000 && await page.evaluate(() => !game.paused), 'driving, and still posted');
-  const sent = server.log.length;
   await page.goto('about:blank');
+  const sent = server.log.length; // the run before may still have asked for its place on the board
   await page.goto(`${origin()}?track=fair&mode=drift#test`);
   await page.waitForFunction(() => window.game?.sim?.state, null, WAIT);
   await finish(page, 9e6);

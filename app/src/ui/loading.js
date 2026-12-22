@@ -20,6 +20,7 @@ export function createLoading(root, random = Math.random) {
       bar.style.animation = 'none';
       put(now);
       void bar.offsetWidth; // so that the next step moves
+      put(Math.max(now, 0.4)); // the scripts are the first big part
       window.bootDone?.();
       wait();
     },

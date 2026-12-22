@@ -360,7 +360,7 @@ async function start() {
     last = now;
     pad.poll(); // also while paused, for the START button
     if (menu.open || paused) sounds.sound.rest(seconds); else sounds.sound.frame(sim.state);
-    if (building.builder.open) { building.builder.frame(); flush(); return; }
+    if (building.builder.open) { building.builder.frame(); loading.done(); flush(); return; }
     if (menu.open) {
       waited += seconds;
       if (waited > 1 / 35) { drawMenu(Math.min(waited, 0.1)); waited = 0; } // half as often as a run: a phone stays cool

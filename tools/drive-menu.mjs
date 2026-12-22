@@ -5,7 +5,7 @@ import path from 'node:path';
 export const SIZES = { desktop: [1280, 720], 'phone sideways': [844, 390], 'phone upright': [390, 844], 'small phone sideways': [667, 375], 'small phone upright': [360, 640] };
 const WAIT = { timeout: 60000 };
 export const press = key => `[data-key="${key}"]`;
-export const inMenu = page => page.waitForFunction(() => window.game?.menu?.open, null, WAIT);
+export const inMenu = page => page.waitForFunction(() => window.game?.menu?.open && document.querySelector('#boot').classList.contains('gone'), null, WAIT);
 export const driving = page => page.waitForFunction(() => !game.menu.open && !game.paused && game.sim.mode === 'play', null, WAIT);
 
 /** In the page: what is cut off, too low for a finger or on top of something else. */
