@@ -6,6 +6,7 @@ import { createCockpit } from './cockpit/cockpit.js';
 import { moveCamera } from './render/camera.js';
 import { createCar } from './render/car.js';
 import { createMarks, createSmoke } from './render/effects.js';
+import { createGuideLine } from './render/guide.js';
 import { createLife } from './render/life.js';
 import { carMaterials } from './render/materials.js';
 import { createRain } from './render/rain.js';
@@ -19,9 +20,9 @@ import { lampPower, skyFor } from './world/weather.js';
 /** scenery: from loadScenery(). */
 export function createStage(canvas, scenery) {
   const renderer = createRenderer(canvas), rain = createRain(canvas), surfaces = createSurfaces(), materials = trackMaterials(surfaces, scenery);
-  const marks = createMarks(), smoke = createSmoke(), kinds = carMaterials(null), life = createLife(surfaces.shape), cockpit = createCockpit(renderer.cabin), stance = createStance();
+  const marks = createMarks(), smoke = createSmoke(), kinds = carMaterials(null), life = createLife(surfaces.shape), cockpit = createCockpit(renderer.cabin), stance = createStance(), guide = createGuideLine();
   let car, shown, feet = feetOf(), track, hills, lamps = 0, wet = false, inside = false;
-  renderer.scene.add(marks.mesh, smoke.mesh, life.mesh);
+  renderer.scene.add(marks.mesh, smoke.mesh, life.mesh, guide.mesh);
   const middle = state => state._g34?.h || 5; // height of the centre of gravity
   return {
     renderer, marks,
@@ -77,6 +78,7 @@ export function createStage(canvas, scenery) {
       inside = !!view.inside;
       car.update(pose, { lock: sim.lock, hand: state.hand, boosting: !still && state.boosting, braking: !still && (state.braking || state.cd > 0), cgHeight: middle(state), inside, open: inside && cockpit.now.open });
       track.update(state);
+      guide.update(sim, still ? 'off' : opts.line || 'full');
       smoke.update(state.parts);
       life.update(state, pose, dt, !still && opts.ambience !== false);
       surfaces.move(dt, still ? 0 : sound.mood, still ? 0 : state.sp);
@@ -84,7 +86,7 @@ export function createStage(canvas, scenery) {
       surfaces.detail(opts.detail !== false);
       surfaces.see(sim.track.theme === 'touge' && !inside, pose);
       rain.draw(wet, { speed: still ? 0 : Math.min(1.2, state.sp / 500), steer: Math.max(-1, Math.min(1, state.steer || 0)) }, dt);
-      renderer.draw(view, [pose.x, pose.z, pose.y], inside && { ...cockpit.draw(state, pose, view, { engine: { rpm: sound.revs.rpm, red: sound.revs.engine.red }, mirrors: opts.mirrors !== false, aspect: renderer.aspect }, dt), thin: on => track.thin(on, state) });
+      renderer.draw(view, [pose.x, pose.z, pose.y], inside && { ...cockpit.draw(state, pose, view, { engine: { rpm: sound.revs.rpm, red: sound.revs.engine.red }, mirrors: opts.mirrors !== false, aspect: renderer.aspect }, dt), thin: on => { track.thin(on, state); guide.hide(on); } });
     },
   };
 }

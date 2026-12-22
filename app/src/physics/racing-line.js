@@ -1,65 +1,59 @@
-// The fastest way round a track: outside, inside, outside. No drawing in here.
+// The way round a track that bends the least: wide in, close to the inside, wide out. Drawn for the player and driven by opponents.
+import { v27Idx } from './track.js';
 import { clamp } from './util.js';
 
-const EDGE = 17; // the middle of a car stays this far from the edge of the road
-const at = (T, i) => { const n = T.pts.length; return T.open ? clamp(i, 0, n - 1) : ((i % n) + n) % n; };
+const EDGE = 17; // the middle of the car stays this far from the edge of the road
+const INSIDE = 5; // how much more a bend counts where the points are close together, on the inside of a corner. Without it the line cuts so close that it bends more than the road
+const HAIRPIN = 0.45; // the line comes at most this share of the way to the centre of a corner
+const STEPS = [64, 32, 16, 8, 4, 2, 1]; // first the whole track with few points, then finer
 
-/** How far beside the middle of the road the line runs at each track point, along T.nrm. The least bending that fits on the road. */
+/** How far beside the middle of the road the line runs at each point of the track, positive along T.nrm. Worked out once per track. */
 export function racingLine(T) {
   if (T._line) return T._line;
-  const n = T.pts.length, most = Math.max(4, T.width / 2 - EDGE);
-  let line;
-  for (const step of [64, 32, 16, 8, 4]) { // from a rough line to a fine one
-    const m = T.open ? Math.floor((n - 1) / step) + 1 : Math.max(5, Math.round(n / step)), wrap = k => (T.open ? clamp(k, 0, m - 1) : ((k % m) + m) % m);
-    const id = Array.from({ length: m }, (_, k) => (T.open ? Math.min(n - 1, k * step) : Math.round(k * n / m) % n));
-    const o = Float64Array.from(id, i => (line ? line[i] : 0)), X = o.map((v, k) => T.pts[id[k]][0] + T.nrm[id[k]][0] * v), Y = o.map((v, k) => T.pts[id[k]][1] + T.nrm[id[k]][1] * v);
-    for (let round = 0, moved = 1; round < 400 && moved > 0.02; round++) {
-      moved = 0;
+  const n = T.pts.length, room = Math.max(4, T.width / 2 - EDGE), tight = side => Float32Array.from(T.kap, k => Math.min(room, HAIRPIN / Math.max(1e-6, k * side)));
+  const most = tight(1), least = tight(-1).map(v => -v);
+  let line = new Float32Array(n);
+  for (const step of STEPS) {
+    const m = T.open ? Math.floor((n - 1) / step) + 1 : Math.round(n / step);
+    if (m < 5) continue;
+    const at = k => (T.open ? Math.min(n - 1, k * step) : Math.round(k * n / m)), wrap = k => (T.open ? clamp(k, 0, m - 1) : ((k % m) + m) % m);
+    const off = Float64Array.from({ length: m }, (_, k) => line[at(k)]), x = new Float64Array(m), y = new Float64Array(m);
+    const put = (k, v) => { const i = at(k); off[k] = v; x[k] = T.pts[i][0] + T.nrm[i][0] * v; y[k] = T.pts[i][1] + T.nrm[i][1] * v; };
+    for (let k = 0; k < m; k++) put(k, off[k]);
+    const stiff = new Float64Array(m);
+    for (let round = 0; round < (step > 2 ? 400 : 60); round++) { // each point moves sideways to where its stretch is straightest
+      if (round % 10 === 0) for (let k = 0; k < m; k++) { const a = wrap(k - 1), b = wrap(k + 1); stiff[k] = (200 / (Math.hypot(x[k] - x[a], y[k] - y[a]) + Math.hypot(x[b] - x[k], y[b] - y[k]) + 1)) ** INSIDE; }
+      let moved = 0;
       for (let q = 0; q < m; q++) {
-        const k = round & 1 ? m - 1 - q : q, a = wrap(k - 2), b = wrap(k - 1), c = wrap(k + 1), d = wrap(k + 2), [px, py] = T.pts[id[k]], [nx, ny] = T.nrm[id[k]];
-        const bend = (X[a] - 4 * X[b] + 6 * X[k] - 4 * X[c] + X[d]) * nx + (Y[a] - 4 * Y[b] + 6 * Y[k] - 4 * Y[c] + Y[d]) * ny, v = clamp(o[k] - bend / 6 * 1.3, -most, most);
-        moved = Math.max(moved, Math.abs(v - o[k]));
-        o[k] = v;
-        X[k] = px + nx * v;
-        Y[k] = py + ny * v;
+        const k = round % 2 ? m - 1 - q : q, a = wrap(k - 2), b = wrap(k - 1), c = wrap(k + 1), d = wrap(k + 2), i = at(k), [u, v, w] = [stiff[b], stiff[k], stiff[c]];
+        const pull = p => u * (p[a] - 2 * p[b] + p[k]) - 2 * v * (p[b] - 2 * p[k] + p[c]) + w * (p[k] - 2 * p[c] + p[d]);
+        const to = clamp(off[k] - (pull(x) * T.nrm[i][0] + pull(y) * T.nrm[i][1]) / (u + 4 * v + w) * 1.3, least[i], most[i]);
+        moved = Math.max(moved, Math.abs(to - off[k]));
+        put(k, to);
       }
+      if (moved < 0.02) break;
     }
     line = new Float32Array(n);
     for (let k = 0; k < m; k++) {
-      const from = id[k], to = k + 1 < m ? id[k + 1] : T.open ? n - 1 : id[0] + n, next = o[wrap(k + 1)];
-      for (let i = from; i <= to; i++) line[at(T, i)] = o[k] + (next - o[k]) * (to > from ? (i - from) / (to - from) : 0);
+      const from = at(k), to = k + 1 < m ? at(k + 1) : T.open ? n - 1 : n, next = off[wrap(k + 1)];
+      for (let i = from; i <= to; i++) line[i % n] = off[k] + (next - off[k]) * (to > from ? (i - from) / (to - from) : 0);
     }
   }
-  const soft = line.map((_, i) => { let sum = 0; for (let j = -4; j <= 4; j++) sum += line[at(T, i + j)] * (5 - Math.abs(j)); return sum / 25; });
-  return T._line = soft;
+  return (T._line = line);
 }
 
-/** Of the racing line: length to the next point (ds) and how much it bends (bend, 1 / radius). */
+/** The line in the world: x and y of each point, the length to the next one (ds) and the bend there (kap, 1 / radius), and way, the length from the start. */
 export function lineShape(T) {
-  if (T._shape) return T._shape;
-  const line = racingLine(T), n = line.length, x = line.map((v, i) => T.pts[i][0] + T.nrm[i][0] * v), y = line.map((v, i) => T.pts[i][1] + T.nrm[i][1] * v);
-  const ds = new Float32Array(n), raw = new Float32Array(n);
+  if (T._lineShape) return T._lineShape;
+  const off = racingLine(T), n = off.length, x = new Float64Array(n), y = new Float64Array(n), ds = new Float64Array(n), rough = new Float64Array(n), kap = new Float64Array(n);
+  for (let i = 0; i < n; i++) { x[i] = T.pts[i][0] + T.nrm[i][0] * off[i]; y[i] = T.pts[i][1] + T.nrm[i][1] * off[i]; }
   for (let i = 0; i < n; i++) {
-    const j = at(T, i + 1), a = at(T, i - 5), b = at(T, i + 5), ux = x[i] - x[a], uy = y[i] - y[a], vx = x[b] - x[i], vy = y[b] - y[i];
+    const j = v27Idx(T, i + 1), a = v27Idx(T, i - 5), b = v27Idx(T, i + 5), ux = x[i] - x[a], uy = y[i] - y[a], vx = x[b] - x[i], vy = y[b] - y[i];
     ds[i] = Math.max(0.01, Math.hypot(x[j] - x[i], y[j] - y[i]));
-    raw[i] = Math.atan2(ux * vy - uy * vx, ux * vx + uy * vy) / ((Math.hypot(ux, uy) + Math.hypot(vx, vy)) / 2 || 1);
+    rough[i] = Math.atan2(ux * vy - uy * vx, ux * vx + uy * vy) / ((Math.hypot(ux, uy) + Math.hypot(vx, vy)) / 2 || 1);
   }
-  return T._shape = { ds, bend: raw.map((_, i) => { let sum = 0; for (let j = -3; j <= 3; j++) sum += raw[at(T, i + j)]; return sum / 7; }) };
-}
-
-/** The speed to stay under at each point of the line, braking in time for all that is ahead. side(v): most sideways acceleration at a speed. brake: units/s2, shared with cornering. */
-export function lineSpeeds(T, { side, brake, top }) {
-  const { ds, bend } = lineShape(T), n = ds.length, speed = new Float32Array(n);
-  for (let i = 0; i < n; i++) {
-    const k = Math.abs(bend[i]);
-    let low = 20, high = top;
-    if (top * top * k <= side(top)) low = top;
-    else for (let q = 0; q < 16; q++) { const v = (low + high) / 2; if (v * v * k <= side(v)) low = v; else high = v; }
-    speed[i] = low;
-  }
-  for (let round = 0; round < (T.open ? 1 : 2); round++) for (let i = n - (T.open ? 2 : 1); i >= 0; i--) {
-    const v = speed[at(T, i + 1)], used = Math.min(1, v * v * Math.abs(bend[i]) / side(v));
-    speed[i] = Math.min(speed[i], Math.sqrt(v * v + 2 * brake * Math.sqrt(Math.max(0.05, 1 - used * used)) * ds[i]));
-  }
-  return speed;
+  for (let i = 0; i < n; i++) { let s = 0; for (let j = -3; j <= 3; j++) s += rough[v27Idx(T, i + j)]; kap[i] = s / 7; }
+  const way = new Float64Array(n);
+  for (let i = 1; i < n; i++) way[i] = way[i - 1] + ds[i - 1];
+  return (T._lineShape = { x, y, ds, kap, way });
 }
