@@ -9,6 +9,8 @@
   ["Sound and radio", "Engines, tyres, crowds and the radio stations are here. The radio now goes on where it was after you have been in the menu."],
   ["Track Builder", "Your tracks from v4.8 are here. Press BUILD A TRACK on the DRIVE page to draw a new one, trace a map or a picture, add hills and jumps, and share it with a link."],
   ["Car Workshop", "Your own cars from v4.8 are here too. In the GARAGE press CAR WORKSHOP to make a car from a 3D model or a copy of one of the game's cars, change its numbers and sound, and share it as a file or a code."],
-  ["Still to come", "Online leaderboards and the in-car view are being moved over. Until then they are in v4.8."]
+  ["Online boards", "Finish a run and see where you stand among all players. Until version 5.0 comes out these are test boards, which are emptied then. The boards of v4.8 can be looked at too."],
+  ["Community tracks", "Press COMMUNITY TRACKS on the DRIVE page to download tracks from other players. Tracks you save in the Track Builder are shared there under your driver name; Settings > Game turns that off."],
+  ["Still to come", "The in-car view is being moved over. Until then it is in v4.8."]
  ]
 }

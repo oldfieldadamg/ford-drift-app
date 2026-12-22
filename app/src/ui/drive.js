@@ -16,7 +16,7 @@ const ABOUT = {
   race: 'First across the line after the final lap wins. Trading paint costs time.',
   drag: 'Two lanes, start lights and a timing slip. Hold BRAKE and GAS while the ambers count down, and let go of the brake on green.',
 };
-const TAGS = { race: 'RACING', drift: 'DRIFT', off: 'DIRT', drag: 'DRAG' };
+export const TAGS = { race: 'RACING', drift: 'DRIFT', off: 'DIRT', drag: 'DRAG' };
 const FILTERS = [['all', 'All'], ['fav', '\u2605 Favourites'], ['recent', 'Recent'], ['loop', 'Circuits'], ['stage', 'Mountain roads and stages'], ['race', 'Racing tracks'], ['drift', 'Drift tracks'], ['off', 'Dirt tracks'], ['mine', 'My tracks']];
 const SORTS = [['def', 'Usual order'], ['name', 'Name'], ['best', 'Best score'], ['recent', 'Last driven'], ['len', 'Length']];
 const NUMBERS = n => Array.from({ length: n }, (_, i) => [i + 1, String(i + 1)]);
@@ -106,15 +106,16 @@ export function drivePage(game, redraw, view) {
 
   const c = cards[now.track], L = c.layouts?.[layoutOf(now.track, save)];
   const length = c.metres && (c.metres >= 1000 ? `${(c.metres / 1000).toFixed(2)} km` : `${c.metres} m`);
-  const tracks = now.mode === 'drag' ? [el('p.note', {}, 'Drag runs use the Drag Strip, so there is no track to pick.')] : [
+  const online = game.online.hasBoards(now.track) && el('div.buttons', {}, button('ONLINE BOARD', { key: 'boards', onclick: () => { game.online.look(); game.show('boards'); } }));
+  const tracks = now.mode === 'drag' ? [el('p.note', {}, 'Drag runs use the Drag Strip, so there is no track to pick.'), online] : [
     el('div.tools', {}, search('Search tracks', 'track-q', view.q, v => { view.q = v; fill(); }),
       el('select', { key: 'track-filter', 'aria-label': 'Show', onchange: e => { view.filter = e.target.value; fill(); } }, FILTERS.map(([v, t]) => el('option', { value: v, selected: v === view.filter }, t))),
       el('select', { key: 'track-sort', 'aria-label': 'Order', onchange: e => { view.sort = e.target.value; fill(); } }, SORTS.map(([v, t]) => el('option', { value: v, selected: v === view.sort }, t))),
       button('GRID', { key: 'track-grid', 'aria-pressed': !!opts.tgrid, title: 'Show every track at once', onclick: () => { opts.tgrid = !opts.tgrid; game.changed(); redraw(); } }),
-      button('BUILD A TRACK', { key: 'build', onclick: () => game.build() })),
+      button('COMMUNITY TRACKS', { key: 'community', onclick: () => game.show('community') }), button('BUILD A TRACK', { key: 'build', onclick: () => game.build() })),
     box, found,
     el('p.about', {}, el('b', {}, c.name), length && ` ${length}${c.open ? ' from start to finish' : ' lap'}`, el('br'), c.desc),
-    c.own && el('div.buttons', {}, button('EDIT THIS TRACK', { key: 'edit', onclick: () => game.edit(now.track) })),
+    c.own ? el('div.buttons', {}, button('EDIT THIS TRACK', { key: 'edit', onclick: () => game.edit(now.track) })) : online,
     L && choice({ label: 'Layout', key: 'layout', options: Object.fromEntries(Object.entries(c.layouts).map(([k, l]) => [k, l.name])), value: layoutOf(now.track, save), help: L.desc, onchange: v => { save[padKey(now.track)] = v; game.changed(); redraw(); } }),
   ];
 

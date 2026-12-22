@@ -21,6 +21,7 @@ export function settingsPage(game, redraw) {
       ownSong(game, redraw),
     ],
     game: [
+      act('Driver name', `${game.online.name ? `You drive as \u201c${game.online.name}\u201d. ` : ''}Shown on the online boards and on tracks you share. Nobody else can use it.`, game.online.name ? 'CHANGE NAME' : 'PICK A NAME', async () => { await game.online.askName(); redraw(); }),
       act('What\u2019s new', '', `SHOW WHAT\u2019S NEW IN ${VERSION.toUpperCase()}`, whatsNew),
       act('Reset all progress', 'Erases credits, upgrades, tunes, scores and settings of this game on this device. Your own cars and tracks and v4.8\u2019s progress stay. This cannot be undone.', 'RESET ALL PROGRESS', async () => {
         if (await ask({ title: 'Erase all credits, upgrades, tunes, scores and settings?', detail: 'This cannot be undone.', ok: 'ERASE', danger: true }) && await ask({ title: 'Are you sure?', ok: 'ERASE EVERYTHING', danger: true })) game.resetAll();

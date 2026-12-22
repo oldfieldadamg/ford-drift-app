@@ -1,12 +1,12 @@
 // The panel over a run: loading, tap to start, paused, results and errors.
 const BUTTONS = {
   start: 'START', resume: 'RESUME', retry: 'RETRY', next: 'NEXT TRACK', restart: 'RESTART', reset: 'RECOVER CAR', camera: 'CAMERA', radio: 'RADIO', centre: 'RECENTRE TILT', tune: 'LIVE TUNING', settings: 'SETTINGS',
-  finish: 'FINISH & BANK', garage: 'CHANGE CAR', menu: 'MENU', builder: 'BACK TO THE BUILDER',
+  finish: 'FINISH & BANK', garage: 'CHANGE CAR', menu: 'MENU', boards: 'ONLINE BOARD', builder: 'BACK TO THE BUILDER',
 };
 
 /** root: #shade in index.html. onPress(name) gets the name of a button above. */
 export function createPanel(root, onPress) {
-  const [title, detail, rows, buttons] = ['title', 'detail', 'rows', 'buttons'].map(n => root.querySelector(`[data-panel="${n}"]`));
+  const [title, detail, rows, more, buttons, below] = ['title', 'detail', 'rows', 'more', 'buttons', 'below'].map(n => root.querySelector(`[data-panel="${n}"]`));
   let main;
   return {
     get open() { return !root.hidden; },
@@ -16,6 +16,8 @@ export function createPanel(root, onPress) {
       root.hidden = false;
       title.textContent = words;
       detail.textContent = text;
+      more.replaceChildren();
+      below.replaceChildren();
       rows.replaceChildren(...facts.map(([name, value]) => {
         const row = document.createElement('div'), b = document.createElement('b');
         b.textContent = value;
@@ -33,6 +35,8 @@ export function createPanel(root, onPress) {
       root.scrollTop = 0;
       buttons.firstChild?.focus({ preventScroll: true });
     },
+    /** Two more elements: above the buttons and below them. They go with the next show(). */
+    add(above, under) { more.replaceChildren(above); below.replaceChildren(under); },
     label(name, words) { const b = buttons.querySelector(`[data-do="${name}"]`); if (b) b.textContent = words; },
     hide() { root.hidden = true; main = undefined; },
   };

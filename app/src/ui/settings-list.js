@@ -61,6 +61,8 @@ export const SETTINGS = [
   { tab: 'sound', key: 'radioShuffle', or: true, label: 'Shuffle the radio', now: 'sound', help: 'Off: songs play in the order of their file names.' },
   { tab: 'sound', key: 'musicTrack', or: 'auto', label: 'Built-in song', choices: [['auto', 'All, one after another'], ...SONGS.map((s, i) => [String(i), s.name])], now: 'sound' },
 
+  { tab: 'game', key: 'fblPost', or: true, label: 'Post my results to the online boards', help: 'Sends your driver name, car and time or score. Everybody can see them. Each version of the game starts new boards.' },
+  { tab: 'game', key: 'fctShare', or: true, label: 'Share the tracks I save', help: 'A track that you save in the Track Builder also goes to Community tracks, with your driver name. Off: only when you press SHARE.' },
   { tab: 'game', key: 'online', or: true, label: 'Cars from the website', help: 'Shows every car that comes with the game in your garage. Off: only the Mustang and cars of your own.' },
 
   { tab: 'dev', key: 'tyreSim', or: false, label: 'Tyre temperature and wear (experimental)', help: 'Tyres start cold, warm up as you slide and lose grip when they overheat or wear. The best range is about 75 to 100 \u00b0C. Resets every run. Applies to your next run.' },
@@ -71,7 +73,6 @@ export const SETTINGS = [
 
 /** v4.8's other settings and the slice of docs/rewrite-plan.md that brings them. Their values stay in the save untouched. */
 export const LATER = {
-  10: ['fblPost', 'fctShare'],
   11: ['mirrors', 'cockpitIn'],
 };
 /** What v4.8 remembers by itself: how the menu was left, and defaults it has already given. cam and camV were replaced by camDr and camGr. clearGlass never had a switch. */

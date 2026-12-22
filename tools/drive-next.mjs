@@ -1,10 +1,11 @@
 // Drives the built page in next/ with real key presses and checks it against the budgets in docs/rewrite-plan.md.
-//   npm run build && node tools/drive-next.mjs [--shots=folder] [menu, phone, modes, sound, builder, workshop, track or car id ...]
+//   npm run build && node tools/drive-next.mjs [--shots=folder] [menu, phone, modes, sound, builder, workshop, online, track or car id ...]
 // "phone" as a name: only the phone and gamepad checks (--all lists every overlap).
 // "menu": only the menu at five screen sizes, by mouse, keys and gamepad.
 // "sound": only the engine, the music and the radio.
 // "builder": only the Track Builder.
 // "workshop": only the Car Workshop.
+// "online": only the online boards, driver names and community tracks, against a made-up server.
 // "modes": only races, tandem and the Drag Strip.
 // Without names: a real drive on the skid pad, a player's own cars, a phone, a gamepad, then every car and all 23 tracks, a few at a time.
 import fs from 'node:fs';
@@ -15,6 +16,7 @@ import { chromium } from 'playwright';
 import { V39_TRACKS } from '../app/src/modes/tandem.js';
 import { builderChecks } from './drive-builder.mjs';
 import { inMenu, menuChecks } from './drive-menu.mjs';
+import { onlineChecks } from './drive-online.mjs';
 import { soundChecks } from './drive-sound.mjs';
 import { workshopChecks } from './drive-workshop.mjs';
 import { CARS, TRACKS } from '../app/src/core/choose.js';
@@ -33,11 +35,12 @@ const server = http.createServer((q, r) => {
 await new Promise(done => server.once('listening', done));
 
 const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--use-gl=angle', '--use-angle=swiftshader'] });
-const results = [], check = (name, ok, detail) => { results.push(ok); console.log(`${ok ? 'ok    ' : 'FAILED'} ${name}: ${detail}`); };
+const real = [], results = [], check = (name, ok, detail) => { results.push(ok); console.log(`${ok ? 'ok    ' : 'FAILED'} ${name}: ${detail}`); };
 const origin = () => `http://127.0.0.1:${server.address().port}/next/`;
 
 async function newPage(width, height, more) {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1, ...more }), problems = [];
+  await page.route(u => /(^|\.)googleapis\.com$/.test(u.hostname), r => { real.push(r.request().url()); return r.abort(); }); // the live database is never asked
   page.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/GPU stall|swiftshader/i.test(m.text())) problems.push(m.text()); });
   page.on('pageerror', e => problems.push(String(e)));
   page.on('response', r => { if (r.status() >= 400 && !r.url().endsWith('favicon.ico')) problems.push(`${r.status()} ${r.url()}`); });
@@ -287,14 +290,15 @@ async function drive(track, car, mode, gm) {
 }
 
 try {
-  if (!named.length) { await skidPad(); await Promise.all([garage(), phone(), gamepad(), races()]); await menuChecks({ newPage, origin, check, shots }); await builderChecks({ newPage, origin, check, shots }); await soundChecks({ newPage, origin, check, shots }); await workshopChecks({ newPage, origin, check, shots }); }
+  if (!named.length) { await skidPad(); await Promise.all([garage(), phone(), gamepad(), races()]); await menuChecks({ newPage, origin, check, shots }); await builderChecks({ newPage, origin, check, shots }); await soundChecks({ newPage, origin, check, shots }); await workshopChecks({ newPage, origin, check, shots }); await onlineChecks({ newPage, origin, check, shots }); }
   if (named.includes('menu')) await menuChecks({ newPage, origin, check, shots });
   if (named.includes('builder')) await builderChecks({ newPage, origin, check, shots });
   if (named.includes('sound')) await soundChecks({ newPage, origin, check, shots });
   if (named.includes('workshop')) await workshopChecks({ newPage, origin, check, shots });
+  if (named.includes('online')) await onlineChecks({ newPage, origin, check, shots });
   if (named.includes('modes')) await races();
   if (named.includes('phone')) await Promise.all([phone(), gamepad()]);
-  const names = named.length ? named.filter(n => !['phone', 'modes', 'menu', 'sound', 'builder', 'workshop'].includes(n)) : [...Object.keys(CARS), ...Object.keys(TRACKS)], queue = names.map(n => (Object.hasOwn(CARS, n) ? ['skid', n] : [n]));
+  const names = named.length ? named.filter(n => !['phone', 'modes', 'menu', 'sound', 'builder', 'workshop', 'online'].includes(n)) : [...Object.keys(CARS), ...Object.keys(TRACKS)], queue = names.map(n => (Object.hasOwn(CARS, n) ? ['skid', n] : [n]));
   const field = { bots: 7, botCars: 'mixed', grid: 'back' };
   if (!named.length || named.includes('modes')) { // seven other cars, a drag race, tandem; the last three are the closest to the limits
     for (const t of ['suzuka', 'nurb', 'offroad', ...MOUNTAINS]) queue.push([t, undefined, 'race', field]);
@@ -303,6 +307,7 @@ try {
   }
   if (!named.length) queue.push(...MOUNTAINS.map(t => [t, 'toyota_ae86_trueno'])); // the heaviest car on the heaviest tracks
   await Promise.all(Array.from({ length: 4 }, async () => { while (queue.length) { const run = queue.shift(); await drive(...run).catch(e => check(run.slice(0, 3).join(' '), false, e.message)); } }));
+  check('the live database was never asked', !real.length, real[0] || 'no request');
 } finally {
   await browser.close();
   server.close();

@@ -6,21 +6,28 @@ import { stageTime } from './core/format.js';
 import { TEST } from './physics/own-tracks.js';
 
 /**
- * root: #builder in index.html. m, from main.js: { sim, choice, lent, storage, panel, menu, open(want), start(), tapped(), pick(change), toMenu(), toPad(), changed(), failed(error), openCar(code) }.
+ * root: #builder in index.html. m, from main.js: { sim, choice, lent, storage, panel, menu, open(want), start(), tapped(), pick(change), toMenu(), toPad(), changed(), failed(error), openCar(code), online: from connecting.js }.
  */
 export function createBuilding(root, m) {
   let kept; // what m.lent held before the test drive, while there is one
   const giveBack = () => { for (const k of Object.keys(m.lent)) if (!Object.hasOwn(kept, k)) delete m.lent[k]; kept = undefined; };
+  /** A track that is being changed must not be under the car any more. */
+  async function keep(id, spec) {
+    if (m.sim.state?.track === id) await m.toPad();
+    const why = m.sim.tracks.put(id, structuredClone(spec));
+    if (why) throw new Error(why);
+    m.changed();
+  }
+  function drive(id) {
+    if (builder.open) builder.leave();
+    const modes = modesFor(id, m.sim.tracks.good);
+    m.pick({ track: id, mode: modes.includes(m.choice.mode) ? m.choice.mode : modes[0] });
+    m.start();
+  }
   const builder = createBuilder(root, {
     get tracks() { return m.sim.tracks; },
     get custom() { return m.sim.save.custom || {}; },
-    /** A track that is being changed must not be under the car any more. */
-    async keep(id, spec) {
-      if (m.sim.state?.track === id) await m.toPad();
-      const why = m.sim.tracks.put(id, structuredClone(spec));
-      if (why) throw new Error(why);
-      m.changed();
-    },
+    keep, drive,
     async remove(id) {
       if (m.sim.state?.track === id) await m.toPad();
       m.sim.tracks.remove(id);
@@ -33,18 +40,13 @@ export function createBuilding(root, m) {
       await m.tapped();
       await m.open({ car: m.choice.car, track: TEST, mode: 'drift', weather: { ...m.choice.weather }, draft: spec }).catch(e => { giveBack(); m.failed(e); });
     },
-    drive(id) {
-      builder.leave();
-      const modes = modesFor(id, m.sim.tracks.good);
-      m.pick({ track: id, mode: modes.includes(m.choice.mode) ? m.choice.mode : modes[0] });
-      m.start();
-    },
     car: m.openCar,
+    saved: id => m.online.saved(id), share: id => m.online.share(id), unshare: id => m.online.unshare(id), community: () => m.menu.show('community'),
     closed() { m.menu.redraw(); m.menu.focusStart(); },
   }, m.storage);
 
   return {
-    builder,
+    builder, keep, drive,
     /** What a test drive must not leave in the save. Call before its run starts. */
     borrow() {
       const { track, rally, gm } = m.sim.save;

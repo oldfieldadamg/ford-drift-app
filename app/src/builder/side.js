@@ -28,8 +28,8 @@ export function resultOf({ gen, mpp, stage }) {
 }
 
 /**
- * sketch: from sketch.js. back: { image, strength, tolerance } behind the drawing. own: [{ id, name, stage, broken }], the player's tracks.
- * act: what the buttons do: { redraw, picture(file), map(), trace(), noPicture(), text(), importText(text), file(file), exportFile(id), code(link), ddc(), drive(id), edit(id), remove(id), fresh() }. pasted: the text in the box.
+ * sketch: from sketch.js. back: { image, strength, tolerance } behind the drawing. own: [{ id, name, stage, broken, shared, from: the driver who shared it }], the player's tracks.
+ * act: what the buttons do: { redraw, picture(file), map(), trace(), noPicture(), text(), importText(text), file(file), exportFile(id), code(link), ddc(), drive(id), edit(id), remove(id), fresh(), share(id, on), community() }. pasted: the text in the box.
  * result: the element that resultOf fills.
  */
 export function sidePanel({ sketch: s, back, own, act, pasted, tracing, result }) {
@@ -38,8 +38,9 @@ export function sidePanel({ sketch: s, back, own, act, pasted, tracing, result }
   const image = file('image/*', act.picture), track = file('.json,.txt,.csv,.gpx,.kml,.geojson,application/json,text/plain,application/gpx+xml', act.file);
   const name = el('input', { type: 'text', maxLength: 40, placeholder: 'My Track', 'aria-label': 'Name of the track', key: 'b-name', value: s.name, autocomplete: 'off', oninput: () => { s.name = name.value; changed(); } });
   const text = el('textarea', { key: 'b-text', rows: 3, 'aria-label': 'Share code or track data', placeholder: 'Paste a share code, a link or track data here', spellcheck: false, value: pasted, oninput: () => act.text(text.value) });
-  const row = t => el('div.owntrack', {}, el('div', {}, el('b', {}, t.name), t.broken ? el('p.warn', {}, t.broken) : t.stage && el('small', {}, 'STAGE')), el('div.buttons', {},
-    !t.broken && [button('DRIVE', { key: `b-drive-${t.id}`, onclick: () => act.drive(t.id) }), button('EDIT', { key: `b-edit-${t.id}`, onclick: () => act.edit(t.id) }), button('EXPORT', { key: `b-export-${t.id}`, onclick: () => act.exportFile(t.id) })],
+  const row = t => el('div.owntrack', {}, el('div', {}, el('b', {}, t.name), t.broken ? el('p.warn', {}, t.broken) : el('small', {}, [t.stage && 'STAGE', t.from && `by ${t.from}`, t.shared && 'shared'].filter(Boolean).join(' \u00b7 '))), el('div.buttons', {},
+    !t.broken && [button('DRIVE', { key: `b-drive-${t.id}`, onclick: () => act.drive(t.id) }), button('EDIT', { key: `b-edit-${t.id}`, onclick: () => act.edit(t.id) }), button('EXPORT', { key: `b-export-${t.id}`, onclick: () => act.exportFile(t.id) }),
+      !t.from && button(t.shared ? 'UNSHARE' : 'SHARE', { key: `b-share-${t.id}`, 'aria-label': `${t.shared ? 'Unshare' : 'Share'} ${t.name}`, onclick: () => act.share(t.id, !t.shared) })],
     button('DELETE', { key: `b-del-${t.id}`, 'aria-label': `Delete ${t.name}`, onclick: () => act.remove(t.id) })));
 
   return [
@@ -69,6 +70,6 @@ export function sidePanel({ sketch: s, back, own, act, pasted, tracing, result }
     el('p.note', {}, 'Files: tracks exported here or in v4.8, GPS routes (GPX, KML, GeoJSON), or a plain list of x, y points.'),
     el('h2', {}, 'My tracks'),
     own.length ? own.map(row) : el('p.note', {}, 'Nothing saved yet.'),
-    el('div.buttons', {}, button('NEW TRACK', { key: 'b-new', onclick: act.fresh }), button('START FROM THE DDC TRACK', { key: 'b-ddc', onclick: act.ddc })),
+    el('div.buttons', {}, button('NEW TRACK', { key: 'b-new', onclick: act.fresh }), button('START FROM THE DDC TRACK', { key: 'b-ddc', onclick: act.ddc }), button('COMMUNITY TRACKS', { key: 'b-community', onclick: act.community })),
   ];
 }
