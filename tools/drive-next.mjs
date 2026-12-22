@@ -212,6 +212,20 @@ async function phone() {
   const free = await page.evaluate(() => game.touch.read());
   check('a drive with two thumbs', moved && pulled.hand && pulled.throttle > 0.9 && !free.hand && !free.throttle, 'over 30 mph, handbrake, all let go');
 
+  // Turned over. Some phones report it before the page has its new shape, so here only the shape changes and nothing is reported.
+  const shapes = await page.evaluate(async () => {
+    const c = document.querySelector('canvas'), rest = () => new Promise(done => setTimeout(done, 400)), off = [];
+    const look = what => { const want = c.clientWidth / c.clientHeight; if (Math.abs(c.width / c.height / want - 1) > 0.01 || Math.abs(game.renderer.aspect / want - 1) > 0.01) off.push(`${what}: ${c.clientWidth} x ${c.clientHeight} on the page, ${c.width} x ${c.height} drawn`); };
+    for (const what of ['driving', 'paused']) {
+      if (what === 'paused') game.pause(true);
+      c.style.cssText = 'width:390px;height:844px'; await rest(); look(`${what}, upright`);
+      c.style.cssText = ''; await rest(); look(`${what}, sideways`);
+    }
+    game.pause(false);
+    return off;
+  });
+  check('nothing is stretched after turning the phone', !shapes.length, shapes.join(' | ') || 'driving and paused');
+
   // Finish, results, retry.
   await page.tap('[data-do="pause"]');
   await page.tap('[data-do="finish"]');

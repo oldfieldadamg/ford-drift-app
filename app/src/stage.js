@@ -10,6 +10,7 @@ import { createLife } from './render/life.js';
 import { carMaterials } from './render/materials.js';
 import { createRain } from './render/rain.js';
 import { createRenderer } from './render/renderer.js';
+import { createStance, feetOf } from './render/stance.js';
 import { createSurfaces } from './world/surface.js';
 import { THEMES } from './world/themes.js';
 import { createTrack, trackMaterials } from './world/track.js';
@@ -18,8 +19,8 @@ import { lampPower, skyFor } from './world/weather.js';
 /** signs: from loadSigns(). */
 export function createStage(canvas, signs) {
   const renderer = createRenderer(canvas), rain = createRain(canvas), surfaces = createSurfaces(), materials = trackMaterials(surfaces, signs);
-  const marks = createMarks(), smoke = createSmoke(), kinds = carMaterials(null), life = createLife(surfaces.shape), cockpit = createCockpit(renderer.cabin);
-  let car, shown, track, hills, lamps = 0, wet = false, inside = false;
+  const marks = createMarks(), smoke = createSmoke(), kinds = carMaterials(null), life = createLife(surfaces.shape), cockpit = createCockpit(renderer.cabin), stance = createStance();
+  let car, shown, feet = feetOf(), track, hills, lamps = 0, wet = false, inside = false;
   renderer.scene.add(marks.mesh, smoke.mesh, life.mesh);
   const middle = state => state._g34?.h || 5; // height of the centre of gravity
   return {
@@ -53,6 +54,7 @@ export function createStage(canvas, signs) {
       if (car) { renderer.scene.remove(car.group); car.dispose(); }
       renderer.scene.add((car = made).group);
       shown = model;
+      feet = feetOf(model.meta.wheels, model.meta.dims.len, model.meta.dims.wid);
     },
     /** Paint, stripes, wheels and ride height: of the car in use, or of one in the Workshop. */
     dress(sim, { look, paint, ride, builtin } = sim.car) {
@@ -65,6 +67,8 @@ export function createStage(canvas, signs) {
       if (view.camera.cockpit) cockpit.use(sim.state.car, shown, sim.save.opts.cockpitIn === 'generic');
       return moveCamera(sim.cam, seen, { ...view, hills, seat: (cam, car, by) => cockpit.look(cam, car, middle(sim.state), by) }, dt);
     },
+    /** pose: what readPose() just read. Puts the car's wheels on hills and ramps. dt: since the step before; leave it out for a car that stands. */
+    settle(sim, pose, dt = 1) { stance.settle(pose, sim.state, sim.track, feet, dt); return pose; },
     /** After each step of the physics. */
     step(dt, sim) { if (inside) cockpit.step(dt, sim.state, middle(sim.state), sim.cam.shake); },
     /** pose: from pose.js. view: from look(). sound: revs and the mood of the crowd; without it the car is only being looked at, in the menu. */

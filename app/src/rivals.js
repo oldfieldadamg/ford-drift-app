@@ -7,6 +7,7 @@ import { createCar } from './render/car.js';
 import { carMaterials } from './render/materials.js';
 import { createOthers } from './render/others.js';
 import { blendPose, rivalPose } from './render/pose.js';
+import { feetOf, onHills, standOn } from './render/stance.js';
 
 const listOf = state => (state.dg?.opp ? [state.dg.opp] : state.bots);
 const hex = colour => `#${colour.map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join('')}`;
@@ -16,7 +17,7 @@ const braking = (o, { dg }) => (dg ? dg.green == null || dg.clk < dg.green + o.r
 export function createRivals(scene, own = {}) {
   const others = createOthers();
   scene.add(others.group);
-  let sim, garage, poses = [], ghost, ghostShown, single, field = '', ghostCar, env = null, turn = 0;
+  let sim, garage, poses = [], ghost, ghostShown, single, field = '', ghostCar, env = null, turn = 0, ghostAt = 0;
 
   function dropSingle() {
     if (!single) return;
@@ -28,6 +29,12 @@ export function createRivals(scene, own = {}) {
   // A player's own car among the others is made simpler first. If that fails, a Mustang takes its place.
   const small = (id, car) => (!Object.hasOwn(own, id) ? loadSmall(id) : (id === car.id ? Promise.resolve(car) : loadCar(id, true)).then(c => loadSmall(id, c.model)).catch(e => { console.info('Drawn as a Mustang:', id, e); return loadSmall('mustang'); }));
 
+  /** The ghost's recording has its height but not its slope. In a jump it stays level. */
+  function lean(g, z) {
+    const on = standOn(sim.track, g.x, g.y, g.a, feetOf(), ghostAt);
+    ghostAt = on.at;
+    Object.assign(g, Math.abs(z - on.z) < 3 ? { z: on.z, gp: on.gp, gr: -on.gr } : { z });
+  }
   async function loadGhost() {
     const id = sim.state.car.id;
     ghostCar = id;
@@ -84,7 +91,8 @@ export function createRivals(scene, own = {}) {
       ghostShown = null;
       if (ghost) {
         const { before: a, after: b } = ghost, near = Math.hypot(b.x - a.x, b.y - a.y) < 60 ? blend : 1, mix = k => a[k] + (b[k] - a[k]) * near;
-        ghostShown = { x: mix('x'), y: mix('y'), z: track3d(sim.track) ? mix('z') : 0, a: b.a };
+        ghostShown = { x: mix('x'), y: mix('y'), z: 0, a: b.a };
+        if (onHills(sim.track)) lean(ghostShown, mix('z'));
       }
       others.showGhost(ghostShown, at);
     },
@@ -98,5 +106,3 @@ export function createRivals(scene, own = {}) {
     setEnv(map) { env = map; others.setEnv(map); single?.kinds.setEnv(map); },
   };
 }
-
-const track3d = T => !!(T.elev || T.feat?.length);
