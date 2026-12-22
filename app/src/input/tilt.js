@@ -34,8 +34,8 @@ export function createTilt(page, flip) {
   });
   return {
     get works() { return across != null; },
-    /** Asks for the motion sensor. iPhones only allow this straight from a tap. */
-    allow() { try { page.DeviceMotionEvent?.requestPermission?.().catch(() => {}); } catch { /* no sensor */ } },
+    /** Asks for the motion sensor and waits for the answer. iPhones only allow this straight from a tap. */
+    async allow() { try { await page.DeviceMotionEvent?.requestPermission?.(); } catch { /* refused, or no sensor */ } },
     /** However the phone is held now is straight ahead. */
     centre() { zero = null; },
     steer(opts) {

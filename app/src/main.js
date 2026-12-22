@@ -134,10 +134,12 @@ async function start() {
     }, 2500);
   }
   /** From a tap: full screen and the motion sensor may only be asked for then. */
-  function tapped() {
+  async function tapped() {
     if (!touch.on) return;
+    const answer = sim.save.opts.steerMode === 'tilt' && tilt.allow(); // before full screen, which can use up the tap
     goFull(window, sim.save.opts);
-    if (sim.save.opts.steerMode === 'tilt') tilt.allow();
+    await answer;
+    if (noTilt && tilt.works) { noTilt = false; tilt.centre(); controls(); }
   }
   function flush() { if (unsaved) { unsaved = false; file.write({ ...sim.save, ...own }); } }
   function restart() { sim.start(run); begin(); }
@@ -145,7 +147,7 @@ async function start() {
   press = {
     pause() { if (sim.mode === 'play') pause(!paused); else if (panel.main === 'resume') does('resume'); },
     ok() { if (panel.open) does(panel.main); },
-    start() { tapped(); restart(); },
+    start() { tapped().then(restart); }, // the run waits for the player's answer about the motion sensor
     resume() { tapped(); if (sim.mode === 'play') pause(false); else restart(); },
     retry() { tapped(); restart(); },
     restart() { if (panel.open && !panel.main) return; restart(); }, // not while loading
@@ -202,7 +204,7 @@ async function start() {
   window.addEventListener('resize', () => { // not on every change: a phone's address bar must not take the thumbs off the pedals
     if (upright !== (upright = window.innerHeight > window.innerWidth) && touch.on) controls();
   });
-  document.addEventListener('visibilitychange', () => { if (document.hidden && !paused && sim.mode === 'play') pause(true); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!paused && sim.mode === 'play') pause(true); flush(); } }); // phones may close the page without another word
   fpsBox.hidden = !showFps;
 
   const pose = {};

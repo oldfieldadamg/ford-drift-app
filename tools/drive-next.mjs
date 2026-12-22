@@ -118,7 +118,7 @@ async function garage() {
   await page.keyboard.press('Escape');
   await list.selectOption('broken');
   await page.waitForFunction(() => /could not be loaded/.test(document.querySelector('#shade').textContent), null, { timeout: 20000 });
-  check('a broken car shows a message and changes nothing', await using() === 'mine' && await list.inputValue() === 'mine', await page.locator('#shade').textContent());
+  check('a broken car shows a message and changes nothing', await using() === 'mine' && await list.inputValue() === 'mine', await page.locator('[data-panel="title"]').textContent());
   await page.close();
 }
 
