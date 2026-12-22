@@ -6,8 +6,8 @@ There are two games in play:
 
 | | Where | Status |
 |---|---|---|
-| **Live game** (v4.8) | `index.html`, one 5.9 MB file with its own WebGL2 renderer | What players use |
-| **Rewrite** (three.js, modules) | `app/` source, built into `next/` | Planned, not started. Read `docs/rewrite-plan.md` |
+| **Live game** (v4.8) | `index.html`, one 5.9 MB file with its own WebGL2 renderer | What players use. Bug fixes only until the rewrite replaces it |
+| **Rewrite** (three.js, modules) | `app/` source, built into `next/` | Approved, slice 1 is next. Read `docs/rewrite-plan.md` |
 
 **Start of session:** read this file, then `handoff.md`, then only the files your task names. **End of session:** overwrite `handoff.md` (one page at most, never append).
 

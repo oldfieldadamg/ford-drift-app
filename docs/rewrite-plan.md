@@ -36,6 +36,11 @@ The trial used the built-in Mustang on Dearborn Depot and the Fairlane test trac
 
 Modules are what save tokens. Three.js itself buys better looks (shadows, reflections, standard materials) and less home-made renderer code: the renderer is only about 4% of the code.
 
+## Decisions (Adam, Dec 21, 2026)
+
+- The live game gets bug fixes only until the switch. New features, achievements included, wait for the new game.
+- The switch comes early: after slice 5, once Adam is happy with driving, tracks, cars and phone controls. v4.8 stays playable at its own address, and slices 6 to 11 ship as updates to the new game.
+
 ## Global constraints
 
 - `index.html` is not edited by rewrite work. Fixes to the live game are separate changes.
@@ -43,8 +48,8 @@ Modules are what save tokens. Three.js itself buys better looks (shadows, reflec
 - Every hand-written file stays under 400 lines. The one exception is the generated `legacy.js` until slice 2 splits it.
 - No wrapping of functions from other files. Change the function where it lives.
 - three.js and Vite are pinned to exact versions in `package.json`. The audit used three 0.188.0 and Vite 8.4.5.
-- `/next/` shares browser storage with the live game. It reads `ford_racing_drift_v2` but writes only `ford_racing_drift_next` until the switch, and opens both IndexedDB stores at version 1, because raising the version would lock players out of the live game.
-- `/next/` posts nothing to live leaderboards or community tracks until the switch. Test season: `v0.0`.
+- `/next/` shares browser storage with the live game. It reads `ford_racing_drift_v2` but writes only `ford_racing_drift_next`, also after the switch, so v4.8 keeps working, and opens both IndexedDB stores at version 1, because raising the version would lock players out of the live game.
+- `/next/` posts nothing to live leaderboards or community tracks until slice 10 is done. Test season: `v0.0`.
 - Only one thread at a time runs the build and commits `next/`, so threads don't conflict over built files.
 
 ## Module map
@@ -78,15 +83,15 @@ Sizes are characters of today's code, to show where the work is. They are rounde
 | 2 | First drive: three.js, one car, flat pad, chase camera, keyboard; split `legacy.js` into the `physics/` files | 45k | You can drive the Mustang at `/next/`, and the slice 1 tests still pass |
 | 3 | Tracks: circuits, elevation, touge, off-road, weather | 100k | All 23 built-in tracks load within the drawing budgets above |
 | 4 | Cars: online cars, packs, paint, wheels, glass, brake lights | 45k | All 11 cars load and match side-by-side pictures |
-| 5 | HUD, gamepad, phone controls, cameras | 75k | Adam has driven it on his phone and is happy |
+| 5 | HUD, gamepad, phone controls, cameras | 75k | Adam has driven it on his phone and is happy. **Then the switch:** with his go-ahead, the new game becomes the main page and v4.8 moves to its own address |
 | 6 | Modes: zones, laps, ghosts, race bots, drag, tandem | 100k | The drift bot passes, and drag times match `tools/perf-regression.js` |
 | 7 | Menus, garage, tuning, settings, What's New | 85k | Every v4.8 setting is there or dropped with Adam's agreement |
 | 8 | Engine sound, music, radio | 50k | Stations follow the game mode as they do today |
 | 9 | Track Builder and Car Workshop | 115k | Tracks and cars saved in v4.8 open correctly |
 | 10 | Online boards, driver names, community tracks | 48k | The rules test passes, and nothing is posted to a live season |
-| 11 | In-car view, crowds and scenery life, then the switch | 45k | Adam approves. `/next/` becomes the main page and v4.8 stays at its own address |
+| 11 | In-car view, crowds and scenery life | 45k | Adam approves, and nothing he wants from v4.8 is missing |
 
-Slices 5 to 10 can run in separate threads once slice 4 is done, except that 10 needs 9's track format. Each owns its own folder.
+Slices 6 to 10 can run in separate threads after the switch, except that 10 needs 9's track format. Each owns its own folder.
 
 ## Keeping token use low
 
