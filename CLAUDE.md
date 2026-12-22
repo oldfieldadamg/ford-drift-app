@@ -89,6 +89,7 @@ Most wrapped: `startSession` (11 layers), `step` (10), `refreshMenu` (6), `effPa
 
 - `app/data/`, `app/test/golden/` and `app/test/live/` are data. Read their keys with a script.
 - Drift tyres: `V51` in `physics/tyres-sim.js` is what players drive, `VSIM` is v4.8's and only for the recordings (`as48`). Squat and dive: `physics/squat.js`, all modes. After a change to either, run `node tools/drift-bot.mjs` on several tracks.
+- Cornering outside Drift: `physics/grip.js` has each car's sideways limit (published skidpad figures x `GRIP`, plus downforce), `hold()` in `step.js` shares it with the pedals, and `botProf` in `modes/race.js` gives opponents the same limit. Off for `as48`, Drift and Drag. A new car needs a line in `TESTED`.
 - `app/src/physics/sim.js` is the driving model's whole interface. `step.js` shows the order of one step.
 - Physics keeps the live game's function names, with the wrapper layers merged. Functions that need the run's state take `sim` first (`sim.G`, `sim.P`).
 - Drive modes: `physics/presets.js` has their numbers, which race type starts on which (`V38_DEF`) and the player's pick (`v51Next`). v4.8's recordings are replayed with `as48`, which switches off what 5.1 changed in the steering.
