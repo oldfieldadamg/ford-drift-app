@@ -1,15 +1,18 @@
 // Drives the built page in next/ with real key presses and checks it against the budgets in docs/rewrite-plan.md.
-//   npm run build && node tools/drive-next.mjs [--shots=folder] [phone, track or car id ...]
+//   npm run build && node tools/drive-next.mjs [--shots=folder] [phone, modes, track or car id ...]
 // "phone" as a name: only the phone and gamepad checks (--all lists every overlap).
+// "modes": only races, tandem and the Drag Strip.
 // Without names: a real drive on the skid pad, a player's own cars, a phone, a gamepad, then every car and all 23 tracks, a few at a time.
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { V39_TRACKS } from '../app/src/modes/tandem.js';
 import { CARS, TRACKS } from '../app/src/core/choose.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url)), args = process.argv.slice(2), shots = args.find(a => a.startsWith('--shots='))?.slice(8), named = args.filter(a => !a.startsWith('--'));
+const MOUNTAINS = ['haruna', 'irohadown', 'irohaup'];
 const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.jpg': 'image/jpeg' };
 let bytes = 0;
 const server = http.createServer((q, r) => {
@@ -115,6 +118,8 @@ async function garage() {
   const own = await page.waitForFunction(() => game.sim.car.id === 'mine', null, { timeout: 20000 }).then(() => true, () => false);
   check('an own car drives', own && !problems.length, problems.slice(0, 2).join(' | ') || 'yes');
   await page.waitForFunction(() => !document.querySelector('select[name="car"]').disabled && !game.paused);
+  const raced = await page.evaluate(() => game.open({ car: 'mine', track: 'fair', mode: 'race', weather: { sky: 'clear', tod: 'day' } }).then(() => { const m = game.look(0.1); return [game.sim.state.bots.length, m.triangles]; }));
+  check('an own car races against its like', raced[0] > 0 && raced[1] < 520000 && !problems.length, problems[0] || `${raced[0]} others, ${raced[1].toLocaleString()} triangles`);
   await page.keyboard.press('Escape');
   await list.selectOption('broken');
   await page.waitForFunction(() => /could not be loaded/.test(document.querySelector('#shade').textContent), null, { timeout: 20000 });
@@ -146,8 +151,8 @@ async function phone() {
   for (const [way, size] of Object.entries(PHONES)) {
     await page.setViewportSize(size);
     const found = await page.evaluate(() => {
-      const out = [], { opts } = game.sim.save, sets = { steerMode: ['tilt', 'stick', 'buttons'], pedals: ['slider', 'buttons'], hudStyle: ['clean', 'top', 'min', 'classic'], swap: [false, true], gears: ['auto', 'manual'], mode: ['drift', 'ta'] };
-      const boxes = () => [...document.querySelectorAll('#touch .tb, #touch .tbar, #touch button, #hTL, #hTR, #hBL, #hBR')].map(e => ({ name: e.id || e.dataset.do || e.className, r: e.getBoundingClientRect() })).filter(b => b.r.width);
+      const out = [], { opts } = game.sim.save, sets = { steerMode: ['tilt', 'stick', 'buttons'], pedals: ['slider', 'buttons'], hudStyle: ['clean', 'top', 'min', 'classic'], swap: [false, true], gears: ['auto', 'manual'], mode: ['drift', 'ta', 'race', 'drag'] };
+      const boxes = () => [...document.querySelectorAll('#touch .tb, #touch .tbar, #touch button, #hTL, #hTR, #hBL, #hBR, #hMap, #hTree, #hTan, #hInc')].map(e => ({ name: e.id || e.dataset.do || e.className, r: e.getBoundingClientRect() })).filter(b => b.r.width);
       const each = (names, picked) => {
         if (names.length) { for (const v of sets[names[0]]) each(names.slice(1), { ...picked, [names[0]]: v }); return; }
         const { mode, gears, ...o } = picked;
@@ -224,9 +229,35 @@ async function gamepad() {
   await page.close();
 }
 
-async function drive(track, car) {
+// A race to its results, then the next track. New fields of cars leave nothing behind.
+async function races() {
+  const { page, problems } = await newPage(320, 180);
+  await page.addInitScript(v => localStorage.setItem('ford_racing_drift_next', v), JSON.stringify({ gm: { bots: 3, raceLaps: 1, botCars: 'mixed' } }));
+  await page.goto(origin() + '?track=fair&mode=race#test');
+  await page.waitForFunction(() => window.game?.sim?.state, null, { timeout: 60000 });
+  await page.evaluate(() => { const c = game.sim.state; c.cd = 0.01; setTimeout(() => { c.rp.lap = c.laps; }, 1000); });
+  await page.waitForFunction(() => game.sim.mode !== 'play', null, { timeout: 20000 }).catch(() => {});
+  const title = await page.locator('[data-panel="title"]').textContent(), rows = await page.locator('[data-panel="rows"] div').count();
+  await page.click('[data-do="next"]');
+  const next = await page.waitForFunction(() => game.sim.state.track !== 'fair' && game.sim.mode === 'play' && !game.paused, null, { timeout: 20000 }).then(() => page.evaluate(() => [game.sim.state.track, game.sim.state.gm, game.sim.state.bots.length].join()), () => 'nothing');
+  check('a race ends with results and goes on to the next track', rows >= 4 && next === 'depot,race,3', `${title}, ${rows} lines, then ${next}`);
+  const memory = await page.evaluate(async () => {
+    const go = (track, mode) => game.open({ car: 'mustang', track, mode, weather: { sky: 'clear', tod: 'day' } }).then(() => { game.pause(true); return game.look(0.1); });
+    const list = [['drag', 'drag'], ['depot', 'tandem'], ['depot', 'race']], round = async () => { let last; for (const [t, m] of list) last = await go(t, m); return last; };
+    await round();
+    const first = { ...await round() };
+    for (let i = 0; i < 3; i++) await round();
+    return [first, await round()].map(m => `${m.geometries} geometries, ${m.textures} textures`);
+  });
+  check('new rivals leave nothing behind', memory[0] === memory[1], memory.join(' then '));
+  check('no errors in the races', !problems.length, problems.slice(0, 3).join(' | ') || 'none');
+  await page.close();
+}
+
+async function drive(track, car, mode, gm) {
   const { page, problems } = await newPage(160, 90);
-  await page.goto(`${origin()}?track=${track}${car ? `&car=${car}` : ''}#test`);
+  if (gm) await page.addInitScript(v => localStorage.setItem('ford_racing_drift_next', v), JSON.stringify({ gm }));
+  await page.goto(`${origin()}?track=${track}${car ? `&car=${car}` : ''}${mode ? `&mode=${mode}` : ''}#test`);
   await page.waitForFunction(() => window.game?.sim?.state, null, { timeout: 60000 });
   await page.evaluate(() => { game.sim.state.cd = 0.01; });
   await page.keyboard.down('KeyW');
@@ -237,17 +268,25 @@ async function drive(track, car) {
     const views = Array.from({ length: 24 }, (_, i) => game.look(i / 24));
     return { draws: Math.max(...views.map(v => v.draws)), triangles: Math.max(...views.map(v => v.triangles)) };
   });
-  const ok = moved && !problems.length && most.draws < 230 && most.triangles < 520000;
-  check(car ? `${car} on ${track}` : track, ok, `${moved ? 'drives' : 'DOES NOT MOVE'}, up to ${most.draws} draws and ${most.triangles.toLocaleString()} triangles${problems.length ? ', ' + problems.slice(0, 2).join(' | ') : ''}`);
+  const limit = mode === 'race' && MOUNTAINS.includes(track) ? 540000 : 520000; // seven other cars on the heaviest tracks
+  const ok = moved && !problems.length && most.draws < 230 && most.triangles < limit;
+  check([car, mode, 'on', track].slice(car || mode ? 0 : 3).filter(Boolean).join(' '), ok, `${moved ? 'drives' : 'DOES NOT MOVE'}, up to ${most.draws} draws and ${most.triangles.toLocaleString()} triangles${problems.length ? ', ' + problems.slice(0, 2).join(' | ') : ''}`);
   await page.close();
 }
 
 try {
-  if (!named.length) { await skidPad(); await Promise.all([garage(), phone(), gamepad()]); }
+  if (!named.length) { await skidPad(); await Promise.all([garage(), phone(), gamepad(), races()]); }
+  if (named.includes('modes')) await races();
   if (named.includes('phone')) await Promise.all([phone(), gamepad()]);
-  const names = named.length ? named.filter(n => n !== 'phone') : [...Object.keys(CARS), ...Object.keys(TRACKS)], queue = names.map(n => (Object.hasOwn(CARS, n) ? ['skid', n] : [n]));
-  if (!named.length) queue.push(...['haruna', 'irohadown', 'irohaup'].map(t => [t, 'toyota_ae86_trueno'])); // the heaviest car on the heaviest tracks
-  await Promise.all(Array.from({ length: 4 }, async () => { while (queue.length) { const run = queue.shift(); await drive(...run).catch(e => check(run.join(' '), false, e.message)); } }));
+  const names = named.length ? named.filter(n => !['phone', 'modes'].includes(n)) : [...Object.keys(CARS), ...Object.keys(TRACKS)], queue = names.map(n => (Object.hasOwn(CARS, n) ? ['skid', n] : [n]));
+  const field = { bots: 7, botCars: 'mixed', grid: 'back' };
+  if (!named.length || named.includes('modes')) { // seven other cars, a drag race, tandem; the last three are the closest to the limits
+    for (const t of ['suzuka', 'nurb', 'offroad', ...MOUNTAINS]) queue.push([t, undefined, 'race', field]);
+    for (const t of V39_TRACKS) queue.push([t, 'toyota_ae86_trueno', 'tandem']);
+    queue.push(['drag', undefined, 'drag', { dOpp: 'toyota_ae86_trueno' }]);
+  }
+  if (!named.length) queue.push(...MOUNTAINS.map(t => [t, 'toyota_ae86_trueno'])); // the heaviest car on the heaviest tracks
+  await Promise.all(Array.from({ length: 4 }, async () => { while (queue.length) { const run = queue.shift(); await drive(...run).catch(e => check(run.slice(0, 3).join(' '), false, e.message)); } }));
 } finally {
   await browser.close();
   server.close();

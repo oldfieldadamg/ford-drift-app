@@ -107,7 +107,7 @@ export function v27Step(sim,c,T,dt,tq){ // laps, positions and bots
  if(!(c.cd>0))v27Race(sim,c,T,dt,tq);
  for(const b of c.bots)v34Check(sim,b,true);
 }
-function v27Order(sim,c){
+export function v27Order(sim,c){
  const all=[{me:true,name:'You',car:c.car||curCar(sim),dist:c.rp.dist,fin:c.fin}].concat(c.bots.map(b=>({name:b.name,car:b.car,dist:b.dist,fin:b.fin,b})));
  return all.sort((a,b)=>{if(a.fin!=null&&b.fin!=null)return a.fin-b.fin;if(a.fin!=null)return -1;if(b.fin!=null)return 1;return b.dist-a.dist;});
 }

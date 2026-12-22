@@ -1,5 +1,6 @@
 // Puts the readouts on the screen. The four layouts for phones are in hud.css.
-import { hasBoost, readouts, revs, tachScale } from './readouts.js';
+import { createMinimap } from './minimap.js';
+import { hasBoost, incline, readouts, revs, tachScale } from './readouts.js';
 
 const LAYOUTS = ['clean', 'top', 'min', 'classic'];
 const HEAT = { cold: '#7fb7ff', good: '#7fe08a', hot: '#ff6b4a' };
@@ -9,7 +10,8 @@ export function createHud(root) {
   const el = Object.fromEntries([...root.querySelectorAll('[data-hud]')].map(e => [e.dataset.hud, e]));
   const text = (name, value) => { if (el[name].textContent !== value) el[name].textContent = value; };
   const width = (name, share) => { el[name].style.width = `${(share * 100).toFixed(1)}%`; };
-  let scale, redline = 7000, shown, noteEnds;
+  const lights = Object.fromEntries([...el.tree.querySelectorAll('[data-light]')].map(e => [e.dataset.light, [...e.children]])), map = createMinimap(el.map);
+  let scale, fresh, redline = 7000, shown, noteEnds;
   return {
     toast({ text: words, color, big }) {
       const t = el.toast;
@@ -27,8 +29,10 @@ export function createHud(root) {
       clearTimeout(noteEnds);
       noteEnds = setTimeout(() => el.note.classList.remove('show'), (secs || 2) * 1000);
     },
-    /** A new run, or new settings. red: the engine's redline. touch: phone controls are on. */
-    start({ red, opts, touch }) {
+    /** A new run, or new settings. red: the engine's redline. touch: phone controls are on. track: sim.track. */
+    start({ red, opts, touch, track }) {
+      fresh = true;
+      map.start(track, { mode: layoutOf(opts) === 'min' && touch ? 'off' : opts.minimap, small: touch });
       redline = red;
       shown = undefined;
       scale = tachScale(red);
@@ -43,20 +47,35 @@ export function createHud(root) {
       for (const l of LAYOUTS) root.classList.toggle(`hud-${l}`, l === layoutOf(opts));
       root.classList.toggle('touchui', touch);
     },
-    update(state, { track, save, maxSpeed }, dt) {
+    /** others: { dots, ghost } for the minimap. view: the camera's heading. */
+    update(state, { track, save, maxSpeed, others, view }, dt) {
       const r = readouts(state, track), top = r.mode || { label: 'DRIFT SCORE', big: r.score.total };
       text('label', top.label);
       text('big', top.big);
       text('small', r.mode?.small || '');
       el.chainrow.hidden = el.gracebar.hidden = !r.score;
       if (r.score) { text('chain', r.score.chain); text('mult', r.score.mult); width('grace', r.score.grace); }
+      el.time.hidden = r.clock == null;
       text('clocklabel', r.clockLabel);
-      text('clock', r.clock);
+      text('clock', r.clock || '');
       text('laps', r.laps);
       text('speed', r.speed);
       text('gear', r.gear);
       el.slip.hidden = !r.angle;
       if (r.angle) { text('angle', r.angle.text); el.angle.classList.toggle('drifting', r.angle.drifting); }
+      el.tree.hidden = !r.tree;
+      if (r.tree) {
+        for (const [name, pair] of Object.entries(r.tree.lights)) pair.forEach((on, i) => lights[name][i].classList.toggle('on', on));
+        text('hint', r.tree.hint);
+        el.hint.hidden = !r.tree.hint;
+      }
+      el.tandem.hidden = !r.tandem;
+      if (r.tandem) { text('tandemtitle', r.tandem.title); text('tandemdetail', r.tandem.detail); el.tandem.classList.toggle('on', r.tandem.on); }
+      const hill = incline(state, track, fresh ? undefined : dt);
+      fresh = false;
+      el.incline.hidden = !hill;
+      if (hill) { text('gradelabel', hill.label); text('grade', hill.big); text('percent', hill.percent); text('roll', hill.detail); el.incline.classList.toggle('warn', hill.warn); }
+      map.draw(state, { view, ...others });
       el.zone.hidden = !r.zone;
       text('zone', r.zone);
       el.tyres.hidden = !r.tyres;

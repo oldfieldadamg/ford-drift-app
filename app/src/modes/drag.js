@@ -24,7 +24,7 @@ export function v4pDragStart(sim,c){
   d.opp={car:oc,M,E:v4pEnv(sim,oc,c),S:v4pState(),x:V4P_SX-oh-1,y:800+V4P_LANE,a:0,half:oh,spin:0,rt:0.03+rnd()*0.17,roll:null,fin:null,s:0,col:hex3(oc===car?(colorOf(sim,car).toLowerCase()==='#f4f4f4'?'#1d8fe0':'#f4f4f4'):colorOf(sim,oc)),name:oc===car?'Twin':(oc.name||'Opponent')};}
  v26Sub(sim,'Hold BRAKE + GAS to stage, let go of the brake on the green','#ffd36b',3.5);
 }
-function v4pFt(x,half){return (x+half-V4P_SX)*V4PU/V4P_FT;}
+export function v4pFt(x,half){return (x+half-V4P_SX)*V4PU/V4P_FT;}
 export function v4pDragPre(sim,c,inp){ // before step(): the tree, staging and the launch
  const d=c.dg;if(!d)return;
  if(d.left==null){

@@ -10,7 +10,7 @@ import { addMark, logError, toast } from './events.js';
 import { v4pIdle, vtcLimit, vtcManual } from './gearbox.js';
 import { conesStep } from './pad.js';
 import { v34Step } from './rollover.js';
-import { bank, v26Land, v26Step, v26TakeOff } from './score.js';
+import { bank, v26Land, v26Step, v26TakeOff, v26Weather } from './score.js';
 import { finishSession } from './session.js';
 import { FEAT, V48_LIQ, elevAt, jumpG, terrainAt, v48LiqStep, v48Pop } from './terrain.js';
 import { trackQuery } from './track.js';
@@ -48,6 +48,7 @@ export function step(sim,dt){
  sim.P.grip=own.grip;sim.P.hbGrip=own.hbGrip;
  if(!c.over)try{v48LiqStep(sim,c,T,dt);}catch(e){logError(sim,e);}
  if(c.air&&c.w46)c.w46air=true;
+ v26Weather(sim,c);
 }
 export function v38Smoke(sim,c){
  const hp=clamp((sim.P.power||500)/560,0.25,1.7),sp=clamp((c.sp||0)/420,0,1.6),sl=clamp(((c.slip||0)+8)/38,0.4,1.3);

@@ -39,7 +39,7 @@ test('every other kind of run has its own readouts', () => {
   const stage = run({ track: 'haruna', mode: 'drift' }, 6).read();
   assert.match(stage.clockLabel, /^STAGE \d+%$/);
   for (const mode of ['ta', 'race']) for (const track of ['haruna', 'depot']) assert.ok(run({ track, mode }, 4).read().mode.big, `${mode} ${track}`);
-  assert.equal(run({ track: 'drag', mode: 'drag' }, 2).read().mode.label, 'DRAG STRIP');
+  assert.equal(run({ track: 'drag', mode: 'drag' }, 2).read().mode.label, 'DRAG 1/4 MILE');
 });
 
 test('boost shows only with nitrous fitted and outside Drift', () => {

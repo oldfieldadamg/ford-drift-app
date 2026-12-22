@@ -1,0 +1,96 @@
+// Everybody else on the road: bots, the car in the other lane of the Drag Strip, the lead car in tandem, and the ghost.
+// A single rival is drawn like the player's car. A field of them comes from small copies (render/others.js).
+import { loadCar, loadSmall } from './core/load.js';
+import { ghostPose } from './modes/ghost.js';
+import { WFINS } from './physics/car-data.js';
+import { createCar } from './render/car.js';
+import { carMaterials } from './render/materials.js';
+import { createOthers } from './render/others.js';
+import { blendPose, rivalPose } from './render/pose.js';
+
+const listOf = state => (state.dg?.opp ? [state.dg.opp] : state.bots);
+const hex = colour => `#${colour.map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join('')}`;
+const braking = (o, { dg }) => (dg ? dg.green == null || dg.clk < dg.green + o.rt : !!o.brk);
+
+export function createRivals(scene) {
+  const others = createOthers();
+  scene.add(others.group);
+  let sim, garage, poses = [], ghost, ghostShown, single, field = '', ghostCar, env = null, turn = 0;
+
+  function dropSingle() {
+    if (!single) return;
+    scene.remove(single.car.group);
+    single.car.dispose();
+    single.kinds.dispose();
+    single = undefined;
+  }
+  const small = (id, car) => loadSmall(id, car.id === id && car.own ? car.model : undefined);
+
+  async function loadGhost() {
+    const id = sim.state.car.id;
+    ghostCar = id;
+    others.setGhost();
+    try { const model = await small(id, garage); if (ghostCar === id) others.setGhost(model); } catch (e) { console.info('No ghost', e); }
+  }
+
+  return {
+    /** Loads what this run needs. car: { id, model, own: made by the player }. Quick when nothing has changed since the last run. */
+    async prepare(run, car) {
+      const mine = ++turn, { state } = run, list = listOf(state), alone = !!state.dg || !!state.v39;
+      if (ghostCar && ghostCar !== car.id) { ghostCar = undefined; others.setGhost(); }
+      if (alone && list.length) {
+        const id = list[0].car.id;
+        if (single?.id !== id || single.model !== (id === car.id ? car.model : single.model)) {
+          const model = id === car.id ? car.model : (await loadCar(id)).model;
+          if (mine !== turn) return;
+          dropSingle();
+          const kinds = carMaterials(env);
+          single = { id, model, kinds, car: createCar(model, kinds) };
+          scene.add(single.car.group);
+        }
+        const { look, ride, builtin } = run.dressOf(list[0].car);
+        single.car.dress({ look, ride, builtin, paint: hex(list[0].col), finish: WFINS[look.wFin]?.[1], clearGlass: !builtin && run.save.opts.clearGlass !== false });
+      } else dropSingle();
+      const ids = alone ? [] : [...new Set(list.map(b => b.car.id))].sort(), key = [car.own, list.length, ...ids].join();
+      if (key !== field) {
+        const models = await Promise.all(ids.map(id => small(id, car)));
+        if (mine !== turn) return;
+        others.build(Object.fromEntries(ids.map((id, i) => [id, models[i]])), list.length);
+        field = key;
+      }
+    },
+    /** A new run: everybody stands at the start. */
+    begin(run, car) {
+      [sim, garage] = [run, car];
+      poses = listOf(sim.state).map(o => { const p = rivalPose(o, sim.state, sim.track); return { before: p, after: { ...p }, now: {} }; });
+      ghost = undefined;
+    },
+    /** After every physics step. */
+    read() {
+      const { state, track } = sim;
+      listOf(state).forEach((o, i) => { const p = poses[i]; [p.before, p.after] = [p.after, rivalPose(o, state, track, p.before, p.after)]; });
+      if (state.ghost && ghostCar !== state.car.id) loadGhost();
+      const g = ghostPose(state);
+      ghost = g && { before: ghost?.after || g, after: g };
+    },
+    /** blend: how far between the last two steps. at: the player's pose. */
+    update(blend, at) {
+      const { state, lock } = sim, list = listOf(state);
+      poses.forEach(p => blendPose(p.before, p.after, blend, p.now));
+      if (single && list.length) single.car.update(poses[0].now, { lock, hand: false, boosting: false, braking: braking(list[0], state), cgHeight: 5 });
+      else others.update(list.map((o, i) => ({ id: o.car.id, pose: poses[i].now, colour: o.col, braking: braking(o, state), cgHeight: o._g34?.h || 5 })), at, lock, sim.track.elev ? 2 : 3); // see the budgets in docs/rewrite-plan.md
+      ghostShown = null;
+      if (ghost) {
+        const { before: a, after: b } = ghost, near = Math.hypot(b.x - a.x, b.y - a.y) < 60 ? blend : 1, mix = k => a[k] + (b[k] - a[k]) * near;
+        ghostShown = { x: mix('x'), y: mix('y'), z: track3d(sim.track) ? mix('z') : 0, a: b.a };
+      }
+      others.showGhost(ghostShown, at);
+    },
+    /** For the minimap: [{ x, y, colour }]. */
+    get dots() { return listOf(sim.state).map((o, i) => ({ x: poses[i].now.x, y: poses[i].now.y, colour: o.col })); },
+    get ghost() { return ghostShown; },
+    setEnv(map) { env = map; others.setEnv(map); single?.kinds.setEnv(map); },
+  };
+}
+
+const track3d = T => !!(T.elev || T.feat?.length);

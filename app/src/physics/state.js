@@ -19,7 +19,7 @@ export function loadSave(from) {
   return save;
 }
 
-/** env: { save, colliders, real, touge, random(), now(), input(), emit(type, data) } */
+/** env: { save, colliders, real, touge, random(), now(), input(), ghost(key), emit(type, data) } */
 export function createState(env) {
   const sim = {
     env, save: loadSave(env.save), mode: 'menu', G: null, P: null, TOUGE: env.touge,

@@ -6,6 +6,8 @@ const colliderFiles = import.meta.glob('../../data/colliders/*.json', { import: 
 const carFiles = import.meta.glob('../../data/cars/*.json', { import: 'default' });
 const modelFiles = import.meta.glob('../../data/models/*.json', { import: 'default' });
 const modelBins = import.meta.glob('../../data/models/*.bin', { import: 'default', query: '?url' });
+const smallFiles = import.meta.glob('../../data/models-small/*.json', { import: 'default' });
+const smallBins = import.meta.glob('../../data/models-small/*.bin', { import: 'default', query: '?url' });
 const trackFiles = import.meta.glob('../../data/tracks/*.json', { import: 'default' });
 
 async function bytes(url) {
@@ -25,6 +27,23 @@ export async function loadCar(id, { saved = false } = {}) {
     carFiles[file(`cars/${id}.json`)]?.(), modelFiles[file(`models/${id}.json`)](), modelBins[file(`models/${id}.bin`)]().then(bytes),
   ]);
   return { settings, model: { meta, buffer } };
+}
+
+/** The settings of cars that come with the game, for createSim: { [id]: settings }. */
+export async function loadSettings(ids) {
+  const list = await Promise.all(ids.map(id => carFiles[`../../data/cars/${id}.json`]?.()));
+  return Object.fromEntries(ids.map((id, i) => [id, list[i]]).filter(([, s]) => s));
+}
+
+const small = new Map();
+/** The small copy of a car, see simple-model.js. model: the full one of a car the player made; it is simplified here. */
+export function loadSmall(id, model) {
+  if (!model && small.has(id)) return small.get(id);
+  const file = `../../data/models-small/${id}`;
+  const job = model ? Promise.all([import('./simple-model.js'), import('three/addons/libs/meshopt_simplifier.module.js')]).then(([{ simpleModel }, { MeshoptSimplifier: s }]) => s.ready.then(() => simpleModel(model, s)))
+    : Promise.all([smallFiles[`${file}.json`](), smallBins[`${file}.bin`]().then(bytes)]).then(([meta, buffer]) => ({ meta, buffer }));
+  if (!model) { small.set(id, job); job.catch(() => small.delete(id)); }
+  return job;
 }
 
 /** The part of createSim's options that depends on the track: { colliders, tracks }. */

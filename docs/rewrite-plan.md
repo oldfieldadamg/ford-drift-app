@@ -58,24 +58,26 @@ Modules are what save tokens. Three.js itself buys better looks (shadows, reflec
 app/                      (files marked + do not exist yet)
   index.html
   src/main.js             puts it together
+  src/rivals.js           the other cars and the ghost: loads, moves and draws them
   src/core/      loop.js  save.js  load.js  choose.js (what to drive, from the page address)  results.js (end of a run, records, credits)
                  device.js (phone or not, first defaults)  fullscreen.js  format.js (times as text)
                  car-file.js (reads .drcar.json)  model.js (packed 3D models)  saved-cars.js (cars from v4.8's storage, read only)
+                 simple-model.js (small copies of the models)  ghosts.js (best runs in storage)
   src/input/     input.js (adds the others up)  keyboard.js  gamepad.js  touch.js  pedals.js  tilt.js
   src/physics/   sim.js (the interface)  state.js  session.js  step.js  settings.js  events.js  cars.js  presets.js
                  tyres.js  tyres-sim.js  weather.js  drivetrain.js  gearbox.js  brakes.js  collide.js  props.js  rollover.js
                  score.js  track.js  track-gen.js  pad.js  terrain.js  touge.js  car-data.js  track-data.js  util.js
-  src/modes/     race.js  drag.js  tandem.js
+  src/modes/     race.js  drag.js  tandem.js  ghost.js (where the ghost is now)
   src/render/    renderer.js  camera.js  pose.js  car.js  car-mesh.js  wheels.js  materials.js  effects.js  flames.js  rain.js
-                 sharpness.js (fewer pixels when slow)  +cockpit.js
+                 sharpness.js (fewer pixels when slow)  others.js (a field of cars in one draw)  +cockpit.js
   src/world/     track.js (a track on screen)  objects.js (what can be knocked over)  surface.js (asphalt, grass, wet)  signs.js  themes.js  weather.js
   src/world/build/  scene.js (the interface)  road.js  stands.js  nature.js  urban.js  pads.js  roadside.js  touge.js  features.js  detail.js
                  mesh.js  capture.js  chunks.js   (scenery as plain numbers, no three.js)
   src/audio/     +engine.js  +radio.js  +music.js
-  src/ui/        hud.js  readouts.js (what the HUD says, as text)  panel.js (loading, pause, results)  picker.js (until the menu exists)
+  src/ui/        hud.js  readouts.js (what the HUD says, as text)  panel.js (loading, pause, results)  picker.js (until the menu exists)  minimap.js
                  hud.css  touch.css  panel.css   +menu.js  +garage.js  +tuning.js  +settings.js  +whatsnew.js
   +src/builder/  +src/workshop/  +src/online/
-  data/          cars/  tracks/  colliders/  models/  images/  (JSON and binary, never pasted into code)
+  data/          cars/  tracks/  colliders/  models/  models-small/  images/  (JSON and binary, never pasted into code)
   test/          golden/  *.test.js
 next/            built output, never edited by hand
 ```
@@ -93,7 +95,7 @@ Sizes are characters of today's code, to show where the work is. They are rounde
 | 3 | Tracks: circuits, elevation, touge, off-road, weather (**done Dec 22**) | 100k | All 23 built-in tracks load within the drawing budgets above |
 | 4 | Cars: online cars, packs, paint, wheels, glass, brake lights (**done Dec 22**) | 45k | All 11 cars load and match side-by-side pictures |
 | 5 | HUD, gamepad, phone controls, cameras (**done Dec 22**) | 75k | Two thumbs, tilt and a gamepad drive it, and no phone layout overlaps. Not tried on a real phone yet |
-| 6 | Modes: zones, laps, ghosts, race bots, drag, tandem | 100k | The drift bot passes, and drag times match `tools/perf-regression.js` |
+| 6 | Modes: zones, laps, ghosts, race bots, drag, tandem (**done Dec 22**) | 100k | The drift bot passes, and drag times match `tools/perf-regression.js` |
 | 7 | Menus, garage, tuning, settings, What's New | 85k | Every v4.8 setting is there or dropped with Adam's agreement |
 | 8 | Engine sound, music, radio | 50k | Stations follow the game mode as they do today |
 | 9 | Track Builder and Car Workshop | 115k | Tracks and cars saved in v4.8 open correctly |
@@ -181,32 +183,58 @@ Likely trouble that no copied code will reveal on its own. Each has a test in th
 
 ---
 
-## Slice 6 tasks: zones, laps, ghosts, race bots, drag, tandem
+## What slice 6 found
 
-Result: every v4.8 mode can be played at `/next/` and gives the same numbers as the live game. The physics of all of them is already in `app/src/modes/` and `physics/score.js`; what is missing is the comparison, the other cars on screen, and the readouts.
+- Race, drag, tandem, rain and manual gears match v4.8: 13 recordings with `modes: true`, which also hold the other cars and the text of the results screen. The rain note was the only real difference, and is fixed.
+- v4.8's bots get their skill from the clock (`Date.now()`), so the recorder seeds the clock during `startSession`.
+- Node and Chromium round `Math.sin` and the like differently in the last digit. After some collisions a race then ends elsewhere, so `sim.test.js` replays the races in Chromium.
+- `modes.test.js` has the drift bot and the Drag Strip times. Eight cars drift Dearborn Depot with no spins. The Corvette and the 911 run wide and miss one zone of eight, as in v4.8.
+- Other cars: `rivals.js` loads and moves them. A single one (drag, tandem) is a full `createCar`. A field is one `BatchedMesh` (`render/others.js`) of small copies from `data/models-small/`: the 3 nearest in some detail (2 on roads with hills), the rest and all shadows from a copy of about 2,000 triangles. Near ones leave out stripes and custom wheels.
+- `core/simple-model.js` makes the small copies, in `export-cars.mjs` and in the browser for a player's own car. It first drops doubled panels and everything that cannot be seen from outside. Without that, the Bronco came out full of dark holes.
+- Limits: 520,000 triangles and 230 draws, but 540,000 for a race with 7 others on the three mountain roads (Haruna needs 536,000; v4.8 draws over a million there). A wide phone sees a little more: up to 240 draws at the start of Haruna.
+- Ghosts: `core/ghosts.js` reads v4.8's (`frd_g|`) and its own (`frd_next_g|`), and writes only its own.
+- `drive-next.mjs` with `modes` runs races, tandem and the Drag Strip (2 min). Its phone check now also covers the minimap, start lights, tandem and slope boxes: 768 layouts.
+- Race options have no place on screen yet. They come from `save.gm`: `bots`, `diff`, `rLaps`, `taLaps`, `grid`, `botCars` (`mine`, `mixed`), `dDist`, `dGear`, `dTree`, `dOpp`, `tandem`.
 
-Live code to read: ghosts (4162-4225), `v27DrawBots` (4796), `v27HUD` and `v27Finish` (4806-4843), minimap (5174-5222, `v35Follow` 6427-6462), tandem HUD `v39HUD` (6852), slope and roll readout `v41Inc` (6863), Drag Strip tree and results (7375-7437).
+---
 
-### Task 1: The modes match the live game
+## Slice 7 tasks: menus, garage, tuning, settings, What's New
 
-- [ ] Add recordings to `tools/golden.mjs` for race (with bots), drag (automatic and manual), tandem, rain and manual gears, and make `sim.test.js` pass on them. Fix differences in `app/src/modes/` or `physics/`, never in the recordings. Commit.
-- [ ] Run the drift bot's laps in Node on `createSim` (rules in `/mnt/project-files/drift-bot/README.md`): every rear-drive car except the F1 car drifts Dearborn Depot with no spins. Drag times within 5% of the published figures that `tools/perf-regression.js` uses. Commit.
+Result: the player never needs the page address or the pause panel's pickers. Everything v4.8's menu does is there, except the Track Builder and Workshop (slice 9), online boards (slice 10) and radio (slice 8), which get no empty buttons. Plain DOM and CSS, no framework, no wrapping. Large lists of text go in data files.
 
-### Task 2: Other cars on screen
+Live code to read, always the last layer first:
 
-- [ ] Bots (`state.bots`), the drag opponent (`state.dg.opp`) and the tandem lead car (`state.v39`), drawn from `createCar` with their own colours. A detailed car is about 100,000 triangles, so distant ones need a simpler copy: at most 520,000 triangles and 230 draws with 7 bots on Suzuka. `drive-next.mjs` checks it. Commit.
-- [ ] Ghosts: a see-through car from `state.ghost`. The live game keeps ghosts in `localStorage` under `frd_g|car|track`. Read those, but write under a key of its own (the "ghost" event is sent already). Commit.
+| Part | Lines in `index.html` |
+|---|---|
+| Menu HTML and tabs (`data-tab`) | 158-322 |
+| Drive tab: race type first, tracks for it, START bar | 8817-8930 (`refreshMenu` layers: 2223, 6645, 6738, 6900, 7056, 7490, 8853) |
+| Track cards, tags, options per race type | 2208, 4845-4870, 6644, 7042-7058, 7451-7496, 7956-7977 |
+| Garage: car list, paint, upgrades, stripes, wheels, tyres, Rally kit | 2239, 3364, 3815, 8893, 9254-9301 |
+| Tuning Bay, drive modes, custom tunes | 2249, 8531-8637, 9278 |
+| Settings and their tabs | 2268, 7843-7886, 8904 |
+| What's New, How to Play | 7593-7689, and the `how` tab |
+| Results buttons | 9089-9133 |
 
-### Task 3: Readouts and results
+### Task 1: Drive
 
-- [ ] `ui/readouts.js`: race position and laps (written, untested against a real race), the Drag Strip's tree, tandem, slope and roll off-road. Commit.
-- [ ] Minimap (`opts.minimap`: auto, north, rotate, follow, off), hidden in the Minimal layout. The space under the score is free for it. Add it to the overlap check. Commit.
-- [ ] `core/results.js`: race and drag results with their records and credits, NEXT TRACK. Commit.
-- [ ] Race and tandem in the Race type picker, until slice 7's menu. Commit.
+- [ ] `ui/menu.js`: opens on load behind the car, with the race type first, then its tracks (`modesFor`), weather, the race options listed under "What slice 6 found", and START. A gamepad and the keyboard can move through it. It replaces `picker.js`; `choose()` keeps the page address working for tests. Commit.
+- [ ] Results: RETRY, NEXT TRACK, CHANGE CAR, MENU. Skid pad and MotorLand layouts (`save.mlLayout`) can be picked. Commit.
+
+### Task 2: Garage and tuning
+
+- [ ] `ui/garage.js`: cars with their figures, paint, stripes, wheels, tyres, upgrades and the Rally kit for credits. Test that a purchase takes the right credits and can never go below zero. Commit.
+- [ ] `ui/tuning.js`: `PARAM_DEFS` sliders, drive modes with a default per race type, custom tunes with names, revert one or all. `physics/presets.js` and `settings.js` already do the numbers. Test that a tune saved by v4.8 gives the same `P`. Commit.
+
+### Task 3: Settings
+
+- [ ] List every `save.opts` key that v4.8 can set, and for each one say: works now, belongs to a later slice, or proposed to drop. Adam decides about the last kind; ask once, with the whole list.
+- [ ] `ui/settings.js` in tabs, from one table of `{ key, tab, label, kind, choices }`. A test checks that every key in the list above is in the table or has a slice. Changes work without a reload. Commit.
+- [ ] What's New once per version (`save.seenVer`) and How to Play. Ask Adam whether phones should get a boost button. Commit.
 
 ### Task 4: Hand over
 
-- [ ] Pictures of a race, the Drag Strip and the minimap. Write slice 7's tasks here, delete slice 6's, overwrite `handoff.md`, update `CLAUDE.md`, open a pull request.
+- [ ] Every screen on a phone, upright and sideways: nothing cut off, buttons at least 44 px, added to `drive-next.mjs phone`. The live save is still unchanged.
+- [ ] Pictures of each screen. Write slice 8's tasks here, delete slice 7's, overwrite `handoff.md`, update `CLAUDE.md`, open a pull request.
 
 ---
 
