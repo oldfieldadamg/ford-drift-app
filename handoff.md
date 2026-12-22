@@ -18,7 +18,7 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 ## Known gaps
 
 - Controllers have only been simulated, never a real one, on a computer or a phone.
-- Irohazaka downhill draws 229 of its 230: anything new there needs a saving first.
+- Irohazaka downhill draws 234 of its 236: anything new there needs a saving first.
 - The online part has been tried on a made-up server and on the real rules in the emulator, but not on the live server, because cloud sessions cannot open the published page.
 - The Workshop opens car packs but cannot make one or remove a whole one. It has only been tried with made-up models and the game's own cars.
 - The Track Builder's map has only been tried with made-up map pictures, because cloud sessions cannot reach the map servers.
