@@ -4,6 +4,8 @@ import { clamp, wrapPi } from '../physics/util.js';
 import { JUMP, RATE, between } from './recording.js';
 
 const RAD = Math.PI / 180, G = 99.6, LENGTH = 52; // LENGTH: the car the distances below are for
+const CLOSEST = 38; // and never closer than this, whatever happens
+const LOOSE = 6; // units the car may be off that way
 const NEAREST = 45, LOWEST = 8, OTHER_CAR = 44; // how close it comes: to the middle of the car, to the ground, to the lead car
 // turn: degrees from where the car is going, 0 in front and 180 behind, on the outside of the slide (minus: the inside). sweep: how far it goes round during the shot.
 const SHOTS = {
@@ -16,6 +18,8 @@ const SHOTS = {
   above: { turn: 140, far: 120, high: 105, fov: 56 },
 };
 const SLIDING = ['door', 'nose', 'round', 'inside', 'tail', 'above'], ROLLING = ['tail', 'nose', 'above', 'door'];
+const ASIDE = 0.2; // how far it looks past the player's car to the lead car: about 11 degrees
+const ROUNDS = 4; // of looking the way over again
 const SPINNING = 0.9; // radians per second
 const LONG = 4.5; // seconds: "every few moments, make something happen"
 
@@ -93,13 +97,46 @@ function stretch(frames, { size, ground, ceiling, free, first }) {
     const { lead } = frames[i], [x, y] = spot(i, share[i], swing[i]);
     rise[i] = Math.max(0, best ? 0 : 25, lead && Math.hypot(lead.x - x, lead.y - y) < OTHER_CAR + 12 ? 34 - up[i] : 0);
   }
-  const near = smooth(around(share, 0.4, Math.min), 0.3), aside = smooth(swing, 0.35), lift = smooth(around(rise, 0.5, Math.max), 0.3), x = new Float64Array(n), y = new Float64Array(n), floor = new Float64Array(n);
-  for (let i = 0; i < n; i++) { [x[i], y[i]] = spot(i, near[i], aside[i]); floor[i] = Math.max(cz[i] + up[i] + lift[i], ground(x[i], y[i]) + LOWEST); }
-  const [ex, ey] = [smooth(x, 0.15), smooth(y, 0.15)], ez = smooth(around(floor, 0.15, Math.max), 0.15);
+  // Smoothing cuts corners, so the way is flown and looked at again: wherever it still meets something, the drone goes further along the road, and then higher.
+  let ex, ey, ez;
+  for (let round = 0; ; round++) {
+    const near = smooth(around(share, 0.4, Math.min), 0.3), aside = smooth(swing, 0.35), lift = smooth(around(rise, 0.5, Math.max), 0.3), x = new Float64Array(n), y = new Float64Array(n), floor = new Float64Array(n);
+    for (let i = 0; i < n; i++) { [x[i], y[i]] = spot(i, near[i], aside[i]); floor[i] = Math.max(cz[i] + up[i] + lift[i], ground(x[i], y[i]) + LOWEST); }
+    [ex, ey, ez] = [smooth(x, 0.15), smooth(y, 0.15), smooth(around(floor, 0.15, Math.max), 0.15)];
+    if (round === ROUNDS) break;
+    let bad = 0;
+    const reachOut = Math.round(0.3 * RATE), before = swing.slice();
+    for (let i = 0; i < n; i++) {
+      if (free([cx[i], cz[i] + 10, cy[i]], [ex[i], ez[i], ey[i]])) continue;
+      bad++;
+      const along = Math.round(angle[i] / Math.PI) * Math.PI - angle[i];
+      for (let k = Math.max(0, i - reachOut); k <= Math.min(n - 1, i + reachOut); k++) { swing[k] = before[k] + (along - before[k]) * 0.5; if (round > 1 && ceiling(cx[k], cy[k]) === Infinity) rise[k] = Math.max(rise[k], 15 * round); }
+    }
+    if (!bad) break;
+  }
+
+  // A crash throws the car off the smooth way the drone reckons with: then it is thrown along, and keeps its distance.
+  const sx = smooth(cx, 0.15), sy = smooth(cy, 0.15);
+  frames.forEach((f, i) => {
+    const rx = f.x - sx[i], ry = f.y - sy[i], along = Math.max(0, 1 - LOOSE / (Math.hypot(rx, ry) || 1));
+    ex[i] += rx * along;
+    ey[i] += ry * along;
+    const dx = ex[i] - f.x, dy = ey[i] - f.y, d = Math.hypot(dx, dy, ez[i] - f.z), more = CLOSEST * size / d;
+    if (more > 1) { ex[i] = f.x + dx * more; ey[i] = f.y + dy * more; ez[i] = f.z + (ez[i] - f.z) * more; }
+  });
 
   // Where it looks: at the car, a little ahead of it, and at both cars when they are close.
-  const aim = (of, value) => smooth(Float64Array.from(frames, (f, i) => { const l = f.lead, d = l ? Math.hypot(l.x - f.x, l.y - f.y) : Infinity; return value(f) + (l ? (of(l) - of(f)) * 0.25 * clamp((260 - d) / 120, 0, 1) : 0); }), 0.12);
+  const aim = (of, value) => smooth(Float64Array.from(frames, (f, i) => {
+    const l = f.lead;
+    if (!l) return value(f);
+    const d = Math.hypot(l.x - f.x, l.y - f.y) || 1, most = Math.hypot(ex[i] - f.x, ey[i] - f.y) * ASIDE / d; // the player's car stays near the middle
+    return value(f) + (of(l) - of(f)) * Math.min(0.25, most) * clamp((260 - d) / 120, 0, 1);
+  }), 0.12);
   const tx = aim(f => f.x, f => f.x + f.vx * 0.02), ty = aim(f => f.y, f => f.y + f.vy * 0.02), tz = aim(f => f.z, f => f.z + 6);
+  frames.forEach((f, i) => { // and the car never leaves the middle of the picture by more than about 14 degrees
+    const off = [tx[i] - f.x, ty[i] - f.y, tz[i] - f.z - 6], most = Math.hypot(ex[i] - f.x, ey[i] - f.y, ez[i] - f.z) * 0.25, k = Math.min(1, most / (Math.hypot(...off) || 1));
+    [tx[i], ty[i], tz[i]] = [f.x + off[0] * k, f.y + off[1] * k, f.z + 6 + off[2] * k];
+  });
   const lean = smooth(Float64Array.from(ex, (_, i) => {
     const p = clamp(i, 1, Math.max(1, n - 2)), ax = n < 3 ? 0 : (ex[p + 1] - 2 * ex[p] + ex[p - 1]) * RATE * RATE, ay = n < 3 ? 0 : (ey[p + 1] - 2 * ey[p] + ey[p - 1]) * RATE * RATE;
     const fx = tx[i] - ex[i], fy = ty[i] - ey[i], d = Math.hypot(fx, fy) || 1;

@@ -114,7 +114,14 @@ test('two cars side by side: the drone goes over the other one', () => {
   const o = inspect({ film: { frames }, sim });
   console.log('close tandem', JSON.stringify({ ...o, sides: o.sides.size }));
   assert.ok(o.lead > 26, `${o.lead} from the lead car`);
-  assert.ok(o.off < 24, `${o.off} degrees`);
+  assert.ok(o.off < 16, `${o.off} degrees`);
+});
+
+test('a car that is hit hard stays in the picture', () => {
+  let x = 0, y = 0;
+  const frames = Array.from({ length: 240 }, (_, k) => { const [vx, vy] = k < 120 ? [330, 0] : [-300, 580]; x += vx / RATE; y += vy / RATE; return { x, y, z: 0, a: 0.5, vx, vy, sp: Math.hypot(vx, vy) }; });
+  const o = inspect({ film: { frames }, sim: { track: {}, state: {} } });
+  assert.ok(o.least > 37 && o.off < 16 && o.rate < 400, `${o.least} away, ${o.off} degrees off, turns ${o.rate} degrees per second`);
 });
 
 test('in donuts the drone circles slowly', () => {
