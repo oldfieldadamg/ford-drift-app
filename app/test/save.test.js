@@ -31,7 +31,7 @@ test('start, drive and save leave the live save byte for byte as it was', () => 
 });
 
 test('the new game goes on from its own save', () => {
-  const s = storage({ [LIVE_KEY]: live, [SAVE_KEY]: '{"credits":7}' });
+  const s = storage({ [LIVE_KEY]: live, [SAVE_KEY]: '{"credits":7,"from48":1}' });
   assert.equal(openSave(s).data.credits, 7);
 });
 

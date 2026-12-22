@@ -1,4 +1,4 @@
-// Records what the live game (index.html) does, so the copied driving model can be checked against it.
+// Records what v4.8 (Ford_Racing_Drift_App_v4.8.html) does, so the copied driving model can be checked against it.
 //   node tools/golden.mjs            write app/test/golden, app/data/colliders, app/data/cars, app/test/live
 //   node tools/golden.mjs --check    record again and compare with the files, writing nothing
 //   node tools/golden.mjs depot ...  only recordings, tracks and cars whose name contains one of the words
@@ -66,9 +66,9 @@ const SCENARIOS = [
 
 // The game file with one seam added: the recorder supplies the raw driver input.
 function patchedGame() {
-  const src = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const src = fs.readFileSync(path.join(ROOT, 'Ford_Racing_Drift_App_v4.8.html'), 'utf8');
   const seam = 'function readInput(){';
-  if (src.split(seam).length !== 2) throw new Error('readInput() not found exactly once in index.html');
+  if (src.split(seam).length !== 2) throw new Error('readInput() not found exactly once in v4.8');
   return src.replace(seam, seam + 'if(window.__input)return Object.assign({},window.__input);');
 }
 

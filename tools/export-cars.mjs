@@ -15,8 +15,8 @@ import { markTail, packParts, readPart } from '../app/src/core/model.js';
 const at = f => new URL('../' + f, import.meta.url), exact = b => b.buffer.slice(b.byteOffset, b.byteOffset + b.length);
 
 function mustang() {
-  const html = fs.readFileSync(at('index.html'), 'utf8');
-  const find = re => { const m = re.exec(html); if (!m) throw new Error(`not found in index.html: ${re}`); return m[1]; };
+  const html = fs.readFileSync(at('Ford_Racing_Drift_App_v4.8.html'), 'utf8');
+  const find = re => { const m = re.exec(html); if (!m) throw new Error(`not found in v4.8: ${re}`); return m[1]; };
   const meta = JSON.parse(find(/\bGLB_META\s*=\s*(\{.*?\});?\s*const GLB_B64/s)), buffer = exact(Buffer.from(find(/\bGLB_B64\s*=\s*"([A-Za-z0-9+/=]+)"/), 'base64'));
   // The tri-bar tail lamps are plain glass in the model; v4pTailFix in the live game finds them by place.
   const lamp = ([x, y, z], _, material) => material === 4 && x < -21 && y > 8 && y < 10.4 && Math.abs(z) > 4.5 && Math.abs(z) < 8.9;

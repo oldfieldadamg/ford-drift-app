@@ -43,13 +43,13 @@ Modules are what save tokens. Three.js itself buys better looks (shadows, reflec
 
 ## Global constraints
 
-- `index.html` is not edited by rewrite work. Fixes to the live game are separate changes.
+- Since the switch `index.html` is built, and v4.8 is `Ford_Racing_Drift_App_v4.8.html`. Where this plan says `index.html` with line numbers, it means that file.
 - `app/src/physics/` never imports three.js or touches the page. It must run in Node.
 - Every hand-written file stays under 400 lines.
 - No wrapping of functions from other files. Change the function where it lives.
 - three.js and Vite are pinned to exact versions in `package.json`. The audit used three 0.188.0 and Vite 8.4.5.
 - `/next/` shares browser storage with the live game. It reads `ford_racing_drift_v2` but writes only `ford_racing_drift_next`, also after the switch, so v4.8 keeps working, and opens both IndexedDB stores at version 1, because raising the version would lock players out of the live game.
-- `/next/` posts results to the test season `v0.0` until the switch. No check or test may write to the live database: they use a made-up server or the local emulator, and fail when a request goes to `googleapis.com`.
+- No check or test may write to the live database: they use a made-up server or the local emulator, and fail when a request goes to `googleapis.com`.
 - Only one thread at a time runs the build and commits `next/`, so threads don't conflict over built files.
 
 ## Module map
@@ -116,7 +116,7 @@ Sizes are characters of today's code, to show where the work is. They are rounde
 | 9 | Track Builder and Car Workshop (**done Dec 22**) | 115k | Tracks and cars saved in v4.8 open correctly |
 | 10 | Online boards, driver names, community tracks (**done Dec 22**) | 48k | The rules test passes, and nothing is posted to a live season |
 | 11 | In-car view, crowds and scenery life (**done Dec 22**) | 45k | Adam approves, and nothing he wants from v4.8 is missing |
-| 12 | The switch | | The new game is the main page and v4.8 has its own address. Steps at the end of this file |
+| 12 | The switch (**done Dec 22**) | | The new game is the main page and v4.8 has its own address. Steps at the end of this file |
 
 Slices 6 to 10 could run in separate threads, except that 10 needs 9's track format. Each owns its own folder.
 
@@ -311,11 +311,10 @@ Likely trouble that no copied code will reveal on its own. Each has a test in th
 
 ---
 
-## Last: the switch (after slice 11)
+## The switch (done Dec 22)
 
-- [ ] Ask Adam to drive it on his phone and computer. **Do not switch without his go-ahead.**
-- [ ] Decide whether newer progress in the live save should win. The first visit to `/next/` copies the v4.8 save, and progress made in v4.8 after that visit is not copied again. Slice 5 already writes records and credits to the new save, so the two can both be ahead of each other. The same goes for cars: those saved in v4.8 stay visible, as long as its database is there.
-- [ ] The new game becomes the main page, built to the root or redirected to. Keep v4.8 at its own address, and keep `cars/` where v4.8 looks for it.
-- [ ] The Home Screen icon, `manifest.webmanifest`, shared track links (`#frd=FRD1:`) and `noindex` in `app/index.html`.
-- [ ] `VERSION` in `core/version.js` becomes `5.0`. That alone starts the real season `v5.0` and takes away the words about test boards.
-- [ ] A What's New entry, `README.md`, `CLAUDE.md`.
+- Adam's words on Dec 21: "proceed to complete the three.js version and launch". Launched as version 5.0 without a drive on a real phone.
+- `index.html` is the built page with its files in `next/` (`mainPage` in `app/vite.config.js`). `/next/` still opens the same game with the same save. v4.8 stays at `Ford_Racing_Drift_App_v4.8.html`, beside `cars/` and `music/`, which it needs.
+- **Progress:** whoever had tried the preview had two saves. On the first start of 5.0 v4.8's progress is joined to it once (`core/catch-up.js`, `from48` in the save): the higher credits, upgrades and scores, the lower times, tracks and tunes that were missing. Settings stay. After that the two versions keep their own progress.
+- A browser that cannot start the game is offered v4.8.
+- Going back: see "Releasing" in `CLAUDE.md`.

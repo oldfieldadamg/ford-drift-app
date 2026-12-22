@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /* Performance regression: published 0-60 / 0-100 / quarter mile / top speed vs the game's car models.
    Usage: node tools/perf-regression.js [--md]
-   Runs the model code straight out of index.html (between V4P-MODEL-BEGIN and V4P-MODEL-END),
+   Runs the model code straight out of v4.8 (Ford_Racing_Drift_App_v4.8.html) (between V4P-MODEL-BEGIN and V4P-MODEL-END),
    plus any "perf" blocks in cars/*.drcar.json. Exits with code 1 if a fitted figure is more than 5% out. */
 const fs=require('fs'),path=require('path'),root=path.join(__dirname,'..');
-const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+const html=fs.readFileSync(path.join(root,'Ford_Racing_Drift_App_v4.8.html'),'utf8');
 const a=html.indexOf('/* V4P-MODEL-BEGIN'),b=html.indexOf('/* V4P-MODEL-END */');
-if(a<0||b<0){console.error('Model block not found in index.html');process.exit(2);}
+if(a<0||b<0){console.error('Model block not found in v4.8');process.exit(2);}
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
 const M=new Function('clamp',html.slice(a,b)+';return {V4P_SPEC,V4P_TPL,V4P_GEAR,V4P_BRK,V4P_BTPL,v4pFit,v4pRun,v4pStop,v4pBrakeFit};')(clamp);
 const cars=[];

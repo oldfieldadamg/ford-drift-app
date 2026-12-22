@@ -7,7 +7,7 @@ import { SIZES, driving, faults, inMenu, press } from './drive-menu.mjs';
 
 const WAIT = { timeout: 60000 }, root = fileURLToPath(new URL('..', import.meta.url));
 const phone = { hasTouch: true, isMobile: true, userAgent: 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 Chrome/140.0 Mobile Safari/537.36' };
-const NEXT = JSON.stringify({ seenVer: '5.0 preview', opts: { a2hs: 1 } });
+const NEXT = JSON.stringify({ seenVer: '5.0', opts: { a2hs: 1 } });
 const said = page => page.textContent('#menu .said');
 const says = (page, what) => page.waitForFunction(t => !document.querySelector('#menu.busy') && new RegExp(t).test(document.querySelector('#menu .said')?.textContent), what, WAIT).catch(async () => { throw new Error(`It should say ${what}, and says: ${await said(page)}`); });
 const picture = (page, shots, name) => shots && page.screenshot({ path: path.join(shots, `workshop-${name}.png`) });
@@ -108,9 +108,8 @@ async function fromModel(tools) {
 /** v4.8 opens what the new game exports. */
 async function inLiveGame({ newPage, origin, check }, { name, text }) {
   const { page, problems } = await newPage(640, 360);
-  await page.route(u => u.pathname === '/next/live.html', route => route.fulfill({ contentType: 'text/html', body: fs.readFileSync(path.join(root, 'index.html')) }));
-  await page.route(u => u.hostname !== '127.0.0.1' || u.pathname.startsWith('/next/cars'), route => route.abort());
-  await page.goto(`${origin()}live.html`);
+  await page.route(u => u.hostname !== '127.0.0.1' || u.pathname.startsWith('/cars'), route => route.abort());
+  await page.goto(`${origin()}Ford_Racing_Drift_App_v4.8.html`);
   await page.waitForFunction(() => typeof v31ImportFiles === 'function' && typeof G !== 'undefined', null, WAIT); // eslint-disable-line no-undef
   const got = await page.evaluate(async ([n, t]) => { /* global v31ImportFiles, CARS, save, startSession, G */
     await v31ImportFiles([new File([t], n)]);

@@ -1,8 +1,8 @@
 # Ford Racing Drift App
 
-A drift and racing game that runs in your browser, built with WebGL2 in one HTML file (current version: v4.4).
+A drift and racing game that runs in your browser, built with three.js (current version: v5.0).
 
-**Play now:** https://oldfieldadamg.github.io/ford-drift-app/. It works on desktop and on phones (touch controls are built in). You can also download `index.html` and open it straight from your computer.
+**Play now:** https://oldfieldadamg.github.io/ford-drift-app/. It works on desktop and on phones (touch controls are built in). The version before the rebuild is [still playable](https://oldfieldadamg.github.io/ford-drift-app/Ford_Racing_Drift_App_v4.8.html); that one is a single file you can also download and open from your computer.
 
 ## Features
 
@@ -10,7 +10,7 @@ A drift and racing game that runs in your browser, built with WebGL2 in one HTML
 - **Real tracks.** 12 real circuits at true scale (Suzuka, Spa, Nürburgring, Ebisu, Tsukuba and more). There are also three Japanese mountain passes (touge), Mt. Haruna and both Irohazaka roads, with real elevation, dense forest and guard rails.
 - **Track Builder.** Draw a track by hand, trace it from an image or a map, or let auto-trace find the road. You can make loops or A-to-B stages with shortcuts, sculpt hills, place jumps, and choose asphalt, dirt or touge themes. Test drive a track without saving it.
 - **Car Workshop.** Import your own cars from 3D models (.glb, .gltf, .obj, .stl). Set their weight, drivetrain (FWD, RWD or AWD), tuning, engine sound and induction, then share them as files or share codes.
-- **Online cars.** Cars placed in this repo's [`cars`](cars/) folder appear in every player's garage by themselves, and update or disappear when the file does.
+- **Online cars.** The cars in this repo's [`cars`](cars/) folder come with the game.
 - **Car packs.** Bundle cars (and tracks) into one .zip, for example "Off-Road Car Pack 1". Anyone can install it by dragging the file onto the game, and a newer version replaces the old one.
 - **Drag strip and real performance.** A two-lane drag strip with a Christmas tree, reaction times and a timing slip. Cars accelerate like their real-world tests in Drag, Time attack and Race.
 - **Tandem drift bot.** Switch on a lead car (your own car in a contrasting colour) that drifts the track for you to chase, for x1.5 points while you stay close. If you fall far behind it waits at the start line.
@@ -28,21 +28,27 @@ Saves, ghosts and custom cars are stored in your browser (localStorage / Indexed
 
 ## Adding cars to the game
 
-Put car files in the [`cars`](cars/) folder: on GitHub, open the folder and use **Add file → Upload files**. Anyone playing on the website gets them automatically on their next visit. See [cars/README.md](cars/README.md) for details.
+Open a 3D model or a car file in the Car Workshop to play with it yourself. For everybody, a car file in [`cars`](cars/) has to be built into the game: `node tools/export-cars.mjs <id>`, a name in `app/src/core/choose.js`, and `npm run build`. v4.8 still loads the folder by itself. See [cars/README.md](cars/README.md).
 
 ## Repository layout
 
 | Path | What it is |
 |---|---|
-| `index.html` | The game (always the latest version). This is what GitHub Pages serves. |
-| `Ford_Racing_Drift_App_vX.Y.html` | Each released version, kept for reference. |
+| `app/` | The source of the game. `npm run build` makes the two below. |
+| `index.html`, `next/` | The built game, which GitHub Pages serves. Not edited by hand. |
+| `Ford_Racing_Drift_App_vX.Y.html` | Each version up to v4.8, kept for reference and still playable. |
 | `music/` | Songs for the in-game radio. |
-| `cars/` | Online cars: `.drcar.json` car files and pack `.zip` files that load into every player's garage. |
+| `cars/` | Car files (`.drcar.json`) and packs (`.zip`). v4.8 loads them by itself; for v5.0 they are built in. |
 | `manifest.webmanifest`, `icon-*.png` | Lets phones install the game to the Home Screen and run it full screen. |
 | `tools/perf-regression.js`, `PERFORMANCE.md` | Checks the cars' in-game 0-60, 0-100, quarter mile and top speed against published figures. |
 | `cars/index.json` | Optional car list, only used when the game is hosted somewhere other than GitHub Pages. |
 
 ## Changelog
+
+### v5.0: The game rebuilt
+- Rebuilt with three.js: real shadows and reflections, a much smaller download, and the same driving as v4.8. Progress, cars and tracks from v4.8 come along.
+- One menu around the car, usable with mouse, thumbs, keys and a gamepad. Tandem is a race type of its own. New drone camera.
+- Fresh online boards. v4.8 stays playable at its own address.
 
 ### v4.8: Online boards live, mode-first menus, Rally kit, cleaner phone HUD
 - Online leaderboards live with claimed driver names, community tracks shared from the Track Builder, and NEXT TRACK / CHANGE CAR / LEADERBOARD on the results screen.

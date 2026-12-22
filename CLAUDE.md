@@ -2,33 +2,33 @@
 
 Browser drifting game, live at https://oldfieldadamg.github.io/ford-drift-app/. GitHub Pages serves this repo, so **a push to `main` is a release**.
 
-There are two games in play:
-
 | | Where | Status |
 |---|---|---|
-| **Live game** (v4.8) | `index.html`, one 5.9 MB file with its own WebGL2 renderer | What players use. Bug fixes only until the rewrite replaces it |
-| **Rewrite** (three.js, modules) | `app/` source, built into `next/` | Slices 1 to 11 done: everything v4.8 has, in-car view and moving scenery included. Only the switch is left, and it needs Adam's go-ahead. Read `docs/rewrite-plan.md` |
+| **The game** (v5.0, three.js, modules) | `app/` source, built into `next/` and `index.html` | What players use. Launched Dec 22, 2026. How it works: `docs/rewrite-plan.md` |
+| **v4.8**, the version before | `Ford_Racing_Drift_App_v4.8.html`, one 5.9 MB file with its own WebGL2 renderer | Still playable, linked under HELP, Credits. Frozen: the tests compare the game with it |
+
+`index.html` is made by `npm run build` and never edited by hand. "The live game" in older notes and comments means v4.8.
 
 **Start of session:** read this file, then `handoff.md`, then only the files your task names. **End of session:** overwrite `handoff.md` (one page at most, never append).
 
-## Reading the live game without wasting tokens
+## Reading v4.8 without wasting tokens
 
-`index.html` has about 820,000 characters of code plus 5.1 MB of embedded car, terrain and image data on a few very long lines.
+`Ford_Racing_Drift_App_v4.8.html` has about 820,000 characters of code plus 5.1 MB of embedded car, terrain and image data on a few very long lines.
 
-- Never open the whole file, and never print a line without cutting it: `grep -n 'pattern' index.html | cut -c1-200`, `sed -n '1804,1939p' index.html | cut -c1-300`.
-- Never search the repo root. The `Ford_Racing_Drift_App_v*.html` files are 16 release copies, each nearly the same as the game. Name `index.html` in the search.
+- Never open the whole file, and never print a line without cutting it: `grep -n 'pattern' Ford_Racing_Drift_App_v4.8.html | cut -c1-200`, `sed -n '1804,1939p' Ford_Racing_Drift_App_v4.8.html | cut -c1-300`.
+- Never search the repo root. The `Ford_Racing_Drift_App_v*.html` files are 16 old releases, each nearly the same. Name the v4.8 file in the search.
 - `cars/*.json` are 2 to 10 MB each. Read their keys with a script, not the file.
-- Section banners: `grep -nE '^/\* (=|-)' index.html | cut -c1-120`.
+- Section banners: `grep -nE '^/\* (=|-)' Ford_Racing_Drift_App_v4.8.html | cut -c1-120`.
 
 ### Later code overrides earlier code
 
 Each release added a block that wraps older functions: `{const _st=step;step=function(dt){ ... _st.apply(this,arguments) ... }}`. 73 functions are wrapped 135 times. The first definition you find is usually **not** the whole behaviour. Before changing a function, list every layer:
 
-    grep -nE '(function step\(|[;{]step=function)' index.html | cut -c1-140
+    grep -nE '(function step\(|[;{]step=function)' Ford_Racing_Drift_App_v4.8.html | cut -c1-140
 
 Most wrapped: `startSession` (11 layers), `step` (10), `refreshMenu` (6), `effParams` (5), `v38Settings` (5).
 
-### Where things are in `index.html`
+### Where things are in `Ford_Racing_Drift_App_v4.8.html`
 
 | Lines (v4.8) | What | Main names |
 |---|---|---|
@@ -56,15 +56,16 @@ Most wrapped: `startSession` (11 layers), `step` (10), `refreshMenu` (6), `effPa
 - Speed x 0.22 = mph. 1 g is about 99.6 units/s². Wheel radius is 3.74 units.
 - Physics is flat: `x`, `y`, heading `a`. Height is `z`. On screen, physics `(x, y, z)` is drawn at `(x, z, y)` and the car is turned by `-a`.
 - Car models: +X forward, +Y up, +Z right.
-- The live loop calls `step(dt/2)` twice per frame with the real frame time, capped at 0.05 s.
+- v4.8's loop calls `step(dt/2)` twice per frame with the real frame time, capped at 0.05 s.
 
-## Rewrite commands
+## Commands
 
     npm ci                             # once per fresh clone
     npm test                           # driving model against the recordings, scenery against the colliders, garage and tuning against v4.8's menu, loop, save, camera, controls, HUD, sound, radio, drift bot, drag times; about a minute
-    npm run build                      # app/ into next/; commit next/ with the change
-    node tools/drive-next.mjs          # drives next/ in a browser and checks the budgets: skid pad, own cars, phone, gamepad, races, menu, sound, cockpit, 11 cars, 23 tracks, about 12 min
+    npm run build                      # app/ into next/ and index.html; commit both with the change
+    node tools/drive-next.mjs          # drives the game in a browser and checks the budgets: skid pad, own cars, phone, gamepad, races, menu, sound, cockpit, 11 cars, 23 tracks, about 12 min
     node tools/drive-next.mjs phone    # only the phone and gamepad checks, 35 s; run after any change to the HUD or controls
+    node tools/drive-next.mjs launch   # only the main page, progress from v4.8, the way back to it, 30 s
     node tools/drive-next.mjs menu     # only the menu on five screen sizes, by mouse, keys and gamepad, 3 min; run after any change to a page
     node tools/drive-next.mjs modes    # only races, tandem and the Drag Strip, 2 min
     node tools/drive-next.mjs cockpit  # only the driver's seat, mirrors and moving scenery, 2 min
@@ -73,9 +74,9 @@ Most wrapped: `startSession` (11 layers), `step` (10), `refreshMenu` (6), `effPa
     node tools/drive-next.mjs workshop # only the Car Workshop, also with v4.8's cars and in v4.8, 2 min; --only=fits for the screen sizes
     node tools/drive-next.mjs online   # only online boards, names and community tracks, on a made-up server, 1 min; --only=fits for the screen sizes
     node tools/drive-next.mjs spa ford_gt_2017 # only these tracks or cars; --shots=folder saves pictures
-    node tools/export-cars.mjs         # 3D models from cars/ and index.html into app/data/models/ and models-small/ (for rivals and ghosts), about 20 s
+    node tools/export-cars.mjs         # 3D models from cars/ and v4.8 into app/data/models/ and models-small/ (for rivals and ghosts), about 20 s
     node tools/track-cards.mjs         # drawings, tags and lengths of the tracks for the menu; --check compares
-    node tools/golden.mjs --check      # the live game still matches the recordings, about 30 s
+    node tools/golden.mjs --check      # v4.8 still matches the recordings, about 30 s
     node tools/golden.mjs workshop     # records v4.8's Car Workshop again
     node tools/golden.mjs cockpit      # records v4.8's driver's seats and dice again
     node tools/golden.mjs online       # records which online board v4.8 picks for a run
@@ -107,17 +108,16 @@ Drift bot (needs Playwright): serve the repo with `python3 -m http.server 8765 -
 
 Prefer numbers to screenshots. Take a screenshot only to judge how something looks.
 
-## Releasing the live game
+## Releasing
 
-1. Bump `APP_VER` and add a `WHATS_NEW` entry with the same version. Adam wants a What's New popup with every update.
-2. Copy `index.html` to `Ford_Racing_Drift_App_vX.Y.html` and add a changelog section to `README.md`.
-3. Run the checks. Ask Adam before pushing to `main`, unless he has already said to deploy.
+1. Bump `VERSION` in `app/src/core/version.js`, add an entry with the same version on top of `app/data/whats-new.json` (Adam wants a What's New popup with every update), and add the old season to `OLD_SEASONS`. A new version starts fresh online boards.
+2. `npm run build`, run the checks, add a changelog section to `README.md`. Ask Adam before pushing to `main`, unless he has already said to deploy.
 
-A new `APP_VER` starts fresh online leaderboards.
+**Back to v4.8:** `cp Ford_Racing_Drift_App_v4.8.html index.html`, commit, push. Nothing else has to change: it has its own save, and `/next/` goes on working. Do not run `npm run build` after that, it writes `index.html` again.
 
 ## Don't break
 
-- Player saves: `localStorage` key `ford_racing_drift_v2`, IndexedDB `ford_racing_drift` and `frd_music`, both version 1.
+- Player saves: `localStorage` key `ford_racing_drift_next` (the game) and `ford_racing_drift_v2` (v4.8's, only ever read; its progress is brought over once, `core/catch-up.js`), IndexedDB `ford_racing_drift` and `frd_music`, both version 1.
 - Car files (`ford-racing-drift-car`, version 1) and shared track codes (`#frd=FRD1:`) that players already have.
 - Firestore rules in `firebase/firestore.rules` are live. Test posts go to season `v0.0`, never to a real one.
 - Credits for car models, music and OpenStreetMap data, and the fan-project disclaimer.

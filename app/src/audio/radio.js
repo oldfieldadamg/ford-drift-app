@@ -1,11 +1,12 @@
 // The radio: finds the songs of the website's music folder and plays them one after another. Which ones is in stations.js.
+import { siteFolder } from '../core/site.js';
 import { fetchTag } from './id3.js';
 import { createQueue, songList, songsOf, stationFor } from './stations.js';
 
 /** The music folder next to the game, and how to ask GitHub what is in it. The game itself may live in next/. */
 export function musicFolder({ protocol, hostname, origin, pathname }) {
   if (!/^https?:$/.test(protocol)) return undefined;
-  const site = pathname.replace(/[^/]*$/, '').replace(/next\/$/, ''), owner = hostname.match(/^([\w-]+)\.github\.io$/i)?.[1], repo = site.split('/').filter(Boolean)[0] || `${owner}.github.io`;
+  const site = siteFolder(pathname), owner = hostname.match(/^([\w-]+)\.github\.io$/i)?.[1], repo = site.split('/').filter(Boolean)[0] || `${owner}.github.io`;
   return { base: `${origin}${site}music/`, api: owner && `https://api.github.com/repos/${owner}/${repo}/git/trees/HEAD:music?recursive=1` };
 }
 

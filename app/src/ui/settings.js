@@ -1,4 +1,5 @@
 // The SETTINGS page, made from the table in settings-list.js, and the HELP page.
+import { OLD_GAME, siteFolder } from '../core/site.js';
 import guide from '../../data/how-to-play.html?raw';
 import news from '../../data/whats-new.json';
 import { VERSION } from '../core/version.js';
@@ -43,6 +44,7 @@ export function helpPage(game) {
   box.innerHTML = guide;
   const credits = [...new Set(game.sim.garage.cars().map(c => c.credit).filter(Boolean))];
   box.querySelector('[data-credits]').replaceWith(...credits.map(c => el('p', {}, c)));
+  box.querySelector('[data-old]').href = siteFolder(location.pathname) + OLD_GAME;
   return [box];
 }
 
