@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { STILL, mergeInput, stagingInput } from '../src/input/input.js';
-import { createGamepad } from '../src/input/gamepad.js';
+import { createGamepad, stickSteer } from '../src/input/gamepad.js';
 import { barShape, pedalAt, pedalLayout, stickAt } from '../src/input/pedals.js';
 import { createTilt, readGravity, tiltSteer } from '../src/input/tilt.js';
 import { firstDefaults, wantsTouch } from '../src/core/device.js';
@@ -30,8 +30,9 @@ test('gamepad: dead zone, triggers, and one press is one action', () => {
   for (const i of [0, 3, 5, 9, 13]) pad.buttons[i].pressed = true;
   g.poll();
   g.poll();
-  assert.deepEqual(g.read(), { steer: -0.7, throttle: 0.55, brake: 0, hand: true, boost: true, clutch: false });
-  assert.deepEqual(did, ['up', 'pause']);
+  near(g.read().steer, -0.659, 0.001);
+  assert.deepEqual({ ...g.read(), steer: -0.7 }, { steer: -0.7, throttle: 0.55, brake: 0, hand: true, boost: true, clutch: false });
+  assert.deepEqual(did, ['up', 'pause', 'tune']);
   pad.buttons[3].pressed = false;
   g.poll();
   pad.buttons[3].pressed = true;
@@ -45,7 +46,7 @@ test('gamepad: dead zone, triggers, and one press is one action', () => {
 test('gamepad in a menu: A, B and the pages, and a held direction repeats', () => {
   const did = [], drove = [], pad = { connected: true, axes: [0, 0], buttons: Array.from({ length: 16 }, () => ({ pressed: false, value: 0 })) };
   let time = 0;
-  const g = createGamepad({ getGamepads: () => [pad] }, n => drove.push(n), () => true, n => did.push(n), () => time);
+  const g = createGamepad({ getGamepads: () => [pad] }, n => drove.push(n), { inMenu: () => true, onMenu: n => did.push(n), clock: () => time });
   for (const i of [0, 1, 5, 9]) pad.buttons[i].pressed = true;
   g.poll();
   g.poll();
@@ -58,6 +59,33 @@ test('gamepad in a menu: A, B and the pages, and a held direction repeats', () =
   pad.axes = [0.2, -0.9];
   g.poll();
   assert.deepEqual(did, ['up']);
+});
+
+test('gamepad: the stick starts from nothing at the edge of the dead zone, and is gentler with a curve', () => {
+  assert.equal(stickSteer(0.12), null);
+  assert.ok(stickSteer(0.13) < 0.02);
+  assert.deepEqual([stickSteer(1), stickSteer(-1), stickSteer(1, 2)], [1, -1, 1]);
+  assert.ok(stickSteer(0.5, 1.5) < stickSteer(0.5));
+});
+
+test('gamepad: the one that is touched drives, and losing it is noticed once', () => {
+  const make = mapping => ({ connected: true, mapping, axes: [0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) });
+  const odd = make(''), known = make('standard'), list = [odd, known], done = [];
+  const g = createGamepad({ getGamepads: () => list }, () => {}, { onUse: () => done.push('use'), onLost: () => done.push('lost') });
+  g.poll();
+  known.buttons[7].value = 0.8;
+  g.poll();
+  assert.equal(g.read().throttle, 0.8);
+  known.buttons[7].value = 0;
+  g.poll();
+  list[1] = null;
+  g.poll();
+  g.poll();
+  assert.deepEqual(done, ['use', 'lost']);
+  odd.buttons[7] = { pressed: true, value: 1 };
+  g.poll();
+  assert.equal(g.read().throttle, 1);
+  g.shake(1, 100); // this one cannot
 });
 
 test('the combined pedal bar: 60% gas, a gap, then brake', () => {

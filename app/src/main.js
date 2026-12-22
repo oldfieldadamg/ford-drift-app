@@ -22,18 +22,17 @@ import { createShowroom } from './render/showroom.js';
 import { createRivals } from './rivals.js';
 import { createBuilding } from './building.js';
 import { createConnecting } from './connecting.js';
+import { createController } from './controller.js';
 import { createCrafting } from './crafting.js';
 import { createCars } from './players-cars.js';
 import { createSounds } from './sounds.js';
-import { createStage } from './stage.js';
-import { ask } from './ui/ask.js';
+import { createStage } from './stage.js'; import { ask } from './ui/ask.js';
 import { createHud } from './ui/hud.js';
 import { createLiveTuning, createMenu } from './ui/menu.js';
 import { createNavigation } from './ui/navigate.js';
 import { createPanel } from './ui/panel.js';
 import { whatsNew } from './ui/settings.js';
 import { loadSigns } from './world/signs.js';
-
 const at = id => document.getElementById(id);
 const hud = createHud(document.body), fpsBox = at('fps');
 let press = {}; // what the buttons and keys do; filled in once the game has loaded
@@ -57,12 +56,13 @@ async function start() {
   const ghosts = openGhosts(browserStorage(), () => !sim?.save.ownGhosts);
   const sounds = createSounds({ sim: () => sim, place: () => (menu.open ? 'menu' : sim.mode === 'over' ? 'over' : paused ? 'pause' : 'play'), shipped: songFiles, hud, changed: () => { unsaved = true; }, redraw: () => { if (menu.open) menu.redraw(); } });
   const events = {
-    toast: hud.toast, note: hud.note, mark: marks.add, sound: sounds.burst, hit: sounds.hit,
+    toast: hud.toast, note: hud.note, mark: marks.add, sound: sounds.burst, hit(d) { sounds.hit(d); controller.hit(pad, d); },
     save() { unsaved = true; },
     ghost: d => ghosts.store(d.key, d.ghost),
     finish: d => { ended = d; }, // shown after this step, in frame()
     error: d => console.error(d.error),
   };
+  const controller = createController({ running: () => !paused && sim?.mode === 'play', pause: () => pause(true), relay: () => controls(), opts: () => sim.save.opts, hud, wake: sounds.wake });
   const opts = () => (noTilt ? { ...sim.save.opts, steerMode: 'stick' } : sim.save.opts);
   const thumbs = () => wantsTouch(sim.save.opts, window), tilting = () => touch.on && opts().steerMode === 'tilt';
   const newSim = (save, data) => createSim({ save, ...data, cars: cars.all, ghost: ghosts.load, onEvent: (type, d) => events[type]?.(d) });
@@ -113,18 +113,20 @@ async function start() {
   }
   /** The phone controls and the readouts around them, after a start or a change of settings. */
   function controls() {
-    touch.build({ show: thumbs(), opts: opts(), mode: sim.state.gm, clutch: !sim.state.v48off, manual: sim.manual });
-    hud.start({ red: sim.redline, opts: sim.save.opts, touch: touch.on, track: sim.track });
+    touch.build({ show: thumbs() && !controller.on, opts: opts(), mode: sim.state.gm, clutch: !sim.state.v48off, manual: sim.manual });
+    hud.start({ red: sim.redline, opts: sim.save.opts, touch: thumbs(), track: sim.track });
   }
   function pause(on) {
     paused = on;
     live.toggle(false);
     touch.release();
+    controller.driving(!on);
     if (!on) { panel.hide(); checkTilt(); return; }
     panel.show({ title: 'Paused', names: ['resume', 'restart', 'reset', 'camera', 'radio', ...(tilting() ? ['centre'] : []), 'tune', ...(run.draft ? ['builder'] : ['settings', 'finish', 'menu'])], labels: { camera: `CAMERA: ${camera.name}` } });
   }
   function results({ done }) {
     paused = true;
+    controller.driving(false);
     live.toggle(false);
     touch.release();
     if (run.draft) { building.over({ done }); return; }
@@ -305,7 +307,7 @@ async function start() {
     toMenu('drive');
   }
 
-  const { keys, pad } = createNavigation({ menu, menuBox: at('menu'), builder: building.builder, builderBox: at('builder'), panel, panelBox: at('shade'), does, always: { mute: sounds.keys.mute, music: sounds.keys.music, song: sounds.keys.song } });
+  const { keys, pad } = createNavigation({ menu, menuBox: at('menu'), builder: building.builder, builderBox: at('builder'), panel, panelBox: at('shade'), live, liveBox: at('live'), does, curve: () => sim.save.opts.padCurve ?? 1.3, onUse: controller.used, onLost: controller.lost, always: { mute: sounds.keys.mute, music: sounds.keys.music, song: sounds.keys.song } });
   function advance(dt, input) {
     [before, after] = [after, before];
     sim.step(dt, input);

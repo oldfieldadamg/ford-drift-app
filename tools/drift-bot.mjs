@@ -1,17 +1,17 @@
 // Drives every rear-drive car but the F1 car round a track in Drift, with the player's own controls: does it drift, and does it spin?
-//   node tools/drift-bot.mjs [track] [laps] [part of a car's id]    SF=0.9: target speeds x 0.9    AS48=1: steer as v4.8 did, for comparison
+//   node tools/drift-bot.mjs [track] [laps] [part of a car's id]    SF=0.9: target speeds x 0.9    AS48=1: steer as v4.8 did    CS=0.8: counter-steer help
 // The pass bar: every car drifts Dearborn Depot with no spins. About 5 s.
 import { data } from '../app/test/load.js';
 import { V39_TRACKS, v39At, v39Prof, v39Turn } from '../app/src/modes/tandem.js';
 import { createSim } from '../app/src/physics/sim.js';
 import { trackCum, trackQuery } from '../app/src/physics/track.js';
 
-const [track = 'depot', laps = '2', only = ''] = process.argv.slice(2), { SF = '0.9', AS48 } = process.env, SLIP = 36, DT = 1 / 60, DEG = 180 / Math.PI;
+const [track = 'depot', laps = '2', only = ''] = process.argv.slice(2), { SF = '0.9', AS48, CS } = process.env, SLIP = 36, DT = 1 / 60, DEG = 180 / Math.PI;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 if (!V39_TRACKS.includes(track)) throw new Error(`Pick one of ${V39_TRACKS.join(', ')}`);
 
 function drive(car) {
-  const sim = createSim({ ...data, as48: !!AS48, save: { opts: { time: 0 } }, onEvent: (type, d) => { if (type === 'error') throw d.error; } });
+  const sim = createSim({ ...data, as48: !!AS48, save: { opts: { time: 0, ...(CS && { csHelp: +CS }) } }, onEvent: (type, d) => { if (type === 'error') throw d.error; } });
   sim.start({ car, track, mode: 'drift' });
   const c = sim.state, T = sim.track, prof = v39Prof(T), cum = trackCum(T), L = T.clen, out = { time: 0, off: 0, drifting: 0, spins: 0, resets: 0 };
   let done = 0, last, hand = 0, calm = 0, stuck = 0;
@@ -43,10 +43,13 @@ function drive(car) {
   return { ...out, share: out.drifting / out.time, laps: done / L };
 }
 
-let bad = 0;
+let bad = 0, off = 0, time = 0;
 for (const c of createSim(data).garage.cars().filter(k => /RWD/.test(k.line) && !/Formula/.test(k.line) && k.id.includes(only))) {
   const r = drive(c.id);
+  off += r.off;
+  time += r.time;
   if (r.spins || r.resets || r.laps < laps) bad++;
   console.log(`${c.name.slice(0, 34).padEnd(35)} ${r.laps.toFixed(1)} laps in ${r.time.toFixed(0)} s, drifting ${(r.share * 100).toFixed(0)}%, off the road ${r.off.toFixed(1)} s, ${r.spins} spins, ${r.resets} times stuck`);
 }
+console.log(`All cars: off the road ${off.toFixed(0)} s of ${time.toFixed(0)} s`);
 process.exitCode = bad ? 1 : 0;
