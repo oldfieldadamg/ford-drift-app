@@ -53,6 +53,7 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 - **Menu.** CAR, TRACK and MODE side by side on DRIVE, a loading screen, and live tuning in a tray that pauses the run.
 - **Upgrades come off** and go back on without losing them.
 - **Controllers.** On phones the touch controls make room, the screen stays on, and the game pauses if the controller drops out. D-pad shortcuts, vibration, and live tuning by controller.
+- **Drift physics.** Sliding drift tyres push the car forward, and the body squats and dives.
 - **Hills.** Cars lean with hills and ramps instead of sinking into them. The picture no longer stretches when a phone is turned.
 - **Crowds.** Animated people in the grandstands and corners, who watch your car and stand up for a good slide.
 
