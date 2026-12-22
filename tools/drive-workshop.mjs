@@ -7,7 +7,7 @@ import { SIZES, driving, faults, inMenu, press } from './drive-menu.mjs';
 
 const WAIT = { timeout: 60000 }, root = fileURLToPath(new URL('..', import.meta.url));
 const phone = { hasTouch: true, isMobile: true, userAgent: 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 Chrome/140.0 Mobile Safari/537.36' };
-const NEXT = JSON.stringify({ seenVer: '5.1', opts: { a2hs: 1 } });
+const NEXT = JSON.stringify({ seenVer: '5.2', opts: { a2hs: 1 } });
 const said = page => page.textContent('#menu .said');
 const says = (page, what) => page.waitForFunction(t => !document.querySelector('#menu.busy') && new RegExp(t).test(document.querySelector('#menu .said')?.textContent), what, WAIT).catch(async () => { throw new Error(`It should say ${what}, and says: ${await said(page)}`); });
 const picture = (page, shots, name) => shots && page.screenshot({ path: path.join(shots, `workshop-${name}.png`) });

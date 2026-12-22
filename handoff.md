@@ -2,17 +2,17 @@
 
 Overwrite this file at the end of each session. One page at most: what is in flight, not history.
 
-**Updated:** Dec 22, 2026, after the release of version 5.1.
+**Updated:** Dec 22, 2026, after the release of version 5.2.
 
 ## Now
 
-- 5.1 is live: drive modes by race type, steering, upgrades that come off, controllers, hills, new menus, crowds, and the new drift tyres with body squat, which Adam tried and approved.
+- 5.2 is live: 5.1 plus the drone replay and surface textures, both tried by Adam. 5.1 brought drive modes by race type, steering, upgrades that come off, controllers, hills, new menus, crowds, and the new drift tyres with body squat, which Adam tried and approved.
 - Going back to v4.8 takes one command and a push: "Releasing" in `CLAUDE.md`.
-- 5.1 starts the online season `v5.1` empty.
+- 5.2 starts the online season `v5.2` empty.
 
 ## Next
 
-- On trial at `/ford-drift-app/test/` (made with `npm run build:test`, only `test/` goes to `main`): the drone replay (`claude/project-thread-q8wpdr`) and surface textures (`claude/project-thread-za98r9`). They go into a release after Adam likes them.
+- `/ford-drift-app/test/` is for test versions (`npm run build:test`; only `test/` goes to `main`). Nothing is on trial now.
 - Achievements were waiting for the new game: remind Adam.
 
 ## Known gaps
