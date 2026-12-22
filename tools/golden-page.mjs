@@ -41,8 +41,9 @@ export function installRecorder() {
   window.__record = def => {
     let car = null;
     if (def.pkg) {
-      car = validatePkg(def.pkg);
-      CARS[car.uid] = carFromPkg(car); v47Base(CARS[car.uid]);
+      const p = validatePkg(def.pkg);
+      car = JSON.parse(JSON.stringify(p)); delete car.bin; car.mesh = { wheels: car.mesh.wheels };
+      CARS[p.uid] = carFromPkg(p); v47Base(CARS[p.uid]);
     }
     if (def.like) for (const k in save) delete save[k];
     Object.assign(save, JSON.parse(JSON.stringify(def.save || {})));
@@ -66,7 +67,6 @@ export function installRecorder() {
     const run = { car: def.car, track: def.track, mode: def.mode, save: before, seed: SEED, dt: 1 / HZ, split: def.split };
     if (def.like) run.inputsFrom = def.like; else run.inputs = inputs;
     Object.assign(run, { marks, score: r6(G.score), maxAngle: r6(G.maxAngle), samples, events });
-    if (car) { car = JSON.parse(JSON.stringify(car)); delete car.bin; car.mesh = { wheels: car.mesh.wheels }; }
     const hits = events.filter(e => e[1] === 'hit').length;
     return { run, car, stats: `top ${Math.round(top * 0.22)} mph, end ${(Math.hypot(G.vx, G.vy) * 0.22).toFixed(1)} mph, slide ${Math.round(G.maxAngle)} deg, off road ${(off / HZ).toFixed(1)} s, ${hits} hits, ${G.propsHit || 0} objects moved, air ${(G.maxAir || 0).toFixed(1)} s, ${marks} marks` };
   };

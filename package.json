@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite --config app/vite.config.js",
     "build": "vite build --config app/vite.config.js",
-    "test": "node --test app/test/",
+    "test": "node --test \"app/test/*.test.js\"",
     "golden": "node tools/golden.mjs",
     "lift": "node tools/lift.mjs"
   },
