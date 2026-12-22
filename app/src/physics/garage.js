@@ -68,6 +68,8 @@ export function createGarage(sim) {
       });
     },
     get car() { const { id, name, desc = '', author = '', len, h } = cur(); return { id, name, desc, author, len, h }; },
+    /** The car itself, for its sound. */
+    get raw() { return cur(); },
     /** The car's figures with its tune and upgrades: [[text, share of the bar]]. */
     figures() {
       const b = effParams(sim), bars = [[`Power ${Math.round(b.power * 1.25)} hp`, b.power / 800], [`Top speed ${Math.round(b.maxSpeed * 0.22)} mph`, b.maxSpeed / 1000], [`Grip ${(b.grip / 1.4).toFixed(1)}/10`, b.grip / 14], ['Agility', b.steerRate / 4], ['Off-road', b.offroad]];

@@ -10,6 +10,7 @@ import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { installRecorder } from './golden-page.mjs';
+import { installSoundRecorder } from './golden-sound.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const OUT = { golden: 'app/test/golden', colliders: 'app/data/colliders', cars: 'app/data/cars', live: 'app/test/live' };
@@ -79,6 +80,7 @@ async function openGame() {
   await page.goto(origin);
   await page.waitForFunction(() => { try { return save.gmTuneV === 47 && document.readyState === 'complete'; } catch { return false; } });
   await page.waitForTimeout(600); // start-up code on short timers
+  await page.evaluate(installSoundRecorder);
   await page.evaluate(installRecorder);
   return page;
 }
@@ -122,6 +124,7 @@ try {
   for (const id of Object.keys(CARS).filter(wanted)) put('cars', id, JSON.stringify(await first.evaluate(p => window.__car(p), CARS[id])) + '\n');
   if (wanted('wheels')) put('live', 'wheels', JSON.stringify(await first.evaluate(p => window.__wheels(p), [CARS.f150_raptor_r, CARS.ford_gt_2017]), null, 0).replace(/\},\{"car"/g, '},\n{"car"') + '\n');
   if (wanted('menu')) put('live', 'menu', lines(await first.evaluate(p => window.__menu(p), Object.values(CARS))) + '\n');
+  if (wanted('sound')) put('live', 'sound', '{\n' + Object.entries(await first.evaluate(() => window.__sound())).map(([k, v]) => `"${k}":${lines(v)}`).join(',\n') + '\n}\n'); // last: it leaves the page's sound in pieces
   await first.close();
   const jobs = SCENARIOS.filter(s => wanted(s.name));
   const names = new Set(jobs.map(s => s.name));

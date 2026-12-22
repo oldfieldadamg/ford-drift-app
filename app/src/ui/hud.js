@@ -48,8 +48,8 @@ export function createHud(root) {
       root.classList.toggle('touchui', touch);
       root.classList.toggle('nohelp', opts.help === false);
     },
-    /** others: { dots, ghost } for the minimap. view: the camera's heading. */
-    update(state, { track, save, maxSpeed, others, view }, dt) {
+    /** others: { dots, ghost } for the minimap. view: the camera's heading. engine: its revs as a share of the redline. */
+    update(state, { track, save, maxSpeed, others, view, engine }, dt) {
       const r = readouts(state, track), top = r.mode || { label: 'DRIFT SCORE', big: r.score.total };
       text('label', top.label);
       text('big', top.big);
@@ -83,7 +83,7 @@ export function createHud(root) {
       if (r.tyres) { text('tyres', r.tyres.text); el.tyres.style.color = HEAT[r.tyres.heat]; }
       el.boostrow.hidden = !hasBoost(state, save);
       width('boost', state.boost / 100);
-      shown = revs(state, redline, maxSpeed, shown, dt);
+      shown = revs(state, redline, maxSpeed, shown, dt, engine);
       width('revs', Math.min(1, shown / scale.max));
       el.revs.style.background = shown >= redline * 0.97 ? '#ff4a4a' : shown >= redline * 0.88 ? '#ffc83d' : '#4aa3ff';
     },

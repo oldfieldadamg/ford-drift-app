@@ -21,6 +21,7 @@ export function createStage(canvas, signs) {
   return {
     renderer, marks,
     get hills() { return hills; }, // for the camera
+    get crowd() { return track.crowd; }, // [[x, y]] where people stand
     /** key: track id. Returns the reflections, which the other cars need too. */
     setTrack(sim, key, weather, zones) {
       if (track) { renderer.scene.remove(track.group); track.dispose(); }

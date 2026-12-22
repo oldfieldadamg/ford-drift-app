@@ -1,0 +1,36 @@
+/* The card that names a new song, and the radio panel (a .ask, see menu.css). */
+.songcard { position: fixed; z-index: 15; right: max(12px, env(safe-area-inset-right)); top: 152px; box-sizing: border-box; max-width: min(340px, 72vw); display: flex; align-items: center; gap: 10px; padding: 8px 14px 8px 8px; border: 1px solid rgba(120,170,255,.45); border-radius: 12px; background: rgba(8,18,42,.92); pointer-events: none; opacity: 0; visibility: hidden; transform: translateX(calc(100% + 24px)); transition: transform .4s ease-out, opacity .3s, visibility 0s .4s; }
+.songcard.on { opacity: 1; visibility: visible; transform: none; transition: transform .4s ease-out, opacity .3s; }
+.songcard > :last-child, .nowplaying > :last-child { min-width: 0; display: grid; line-height: 1.3; }
+.songcard i { font-style: normal; }
+.songcard small, .nowplaying small { font-size: 10px; font-weight: 800; letter-spacing: .1em; color: #8fbcff; }
+.songcard :is(b, span), .nowplaying :is(b, span) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.songcard b, .nowplaying b { font-size: 16px; }
+.songcard span, .nowplaying span { font-size: 12px; color: #cfd6e2; }
+.songcard span:empty { display: none; }
+.cover { flex: none; width: 48px; height: 48px; border-radius: 8px; background: #223 center/cover no-repeat; }
+.cover.none { background: radial-gradient(circle, #0d1a33 18%, #4aa3ff 19% 22%, #0d1a33 23% 34%, #ffc83d 35% 37%, #0d1a33 38%); }
+.inmenu .songcard { top: auto; bottom: 16px; }
+.touchui:not(.inmenu) .songcard { right: auto; left: max(12px, env(safe-area-inset-left)); top: 104px; max-width: 220px; gap: 7px; padding: 4px 10px 4px 4px; }
+.touchui:not(.inmenu) .songcard:not(.on) { transform: translateX(calc(-100% - 24px)); }
+.touchui:not(.inmenu).hud-top .songcard { top: 168px; }
+.touchui .songcard i { display: none; }
+.touchui .songcard .cover { width: 32px; height: 32px; }
+.touchui .songcard b { font-size: 13px; }
+.touchui .songcard :is(small, span) { font-size: 10px; letter-spacing: 0; }
+
+.nowplaying { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.radio .buttons { justify-content: stretch; margin: 6px 0; }
+.radio .buttons button { flex: 1; }
+.radio button[aria-pressed=true] { background: #1c62c9; border-color: #8fbcff; }
+.radio select, .radio input[type=range] { width: 100%; min-height: 44px; }
+.radio select { padding: 4px 10px; border: 1px solid #41598c; border-radius: 8px; background: #14213f; font-size: 16px; }
+.radio input[type=range] { display: block; margin: -4px 0 -8px; accent-color: #4aa3ff; }
+.radio .buttons:last-child { position: sticky; bottom: -18px; margin: 6px 0 -18px; padding: 8px 0 14px; background: #0c1730; }
+.songs { max-height: 34vh; overflow: auto; overscroll-behavior: contain; border: 1px solid #24365c; border-radius: 10px; }
+.radio .songs button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; border: 0; border-bottom: 1px solid #24365c; border-radius: 0; background: none; text-align: start; letter-spacing: 0; }
+.radio .songs button[aria-pressed=true] { background: #1c62c9; }
+.radio .songs button:focus-visible { outline-offset: -3px; }
+.songs small { flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: #a9bad8; }
+@media (orientation: portrait) { .inmenu .songcard { bottom: auto; top: 12px; } .touchui:not(.inmenu) .songcard { top: 340px; } }
+@media (max-height: 520px) and (orientation: landscape) { .inmenu .songcard { bottom: auto; top: 12px; max-width: 38vw; } .songs { max-height: none; } }

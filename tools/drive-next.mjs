@@ -1,7 +1,8 @@
 // Drives the built page in next/ with real key presses and checks it against the budgets in docs/rewrite-plan.md.
-//   npm run build && node tools/drive-next.mjs [--shots=folder] [menu, phone, modes, track or car id ...]
+//   npm run build && node tools/drive-next.mjs [--shots=folder] [menu, phone, modes, sound, track or car id ...]
 // "phone" as a name: only the phone and gamepad checks (--all lists every overlap).
 // "menu": only the menu at five screen sizes, by mouse, keys and gamepad.
+// "sound": only the engine, the music and the radio.
 // "modes": only races, tandem and the Drag Strip.
 // Without names: a real drive on the skid pad, a player's own cars, a phone, a gamepad, then every car and all 23 tracks, a few at a time.
 import fs from 'node:fs';
@@ -11,15 +12,16 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { V39_TRACKS } from '../app/src/modes/tandem.js';
 import { inMenu, menuChecks } from './drive-menu.mjs';
+import { soundChecks } from './drive-sound.mjs';
 import { CARS, TRACKS } from '../app/src/core/choose.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url)), args = process.argv.slice(2), shots = args.find(a => a.startsWith('--shots='))?.slice(8), named = args.filter(a => !a.startsWith('--'));
 const MOUNTAINS = ['haruna', 'irohadown', 'irohaup'];
-const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.jpg': 'image/jpeg' };
+const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg' };
 let bytes = 0;
 const server = http.createServer((q, r) => {
   const file = path.join(root, path.normalize(decodeURIComponent(new URL(q.url, 'http://x').pathname)).replace(/\/$/, '/index.html'));
-  if (!file.startsWith(path.join(root, 'next')) || !fs.existsSync(file)) { r.writeHead(404).end(); return; }
+  if (!['next', 'music'].some(d => file.startsWith(path.join(root, d) + path.sep)) || !fs.existsSync(file)) { r.writeHead(404).end(); return; }
   const body = fs.readFileSync(file);
   bytes += body.length;
   r.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' }).end(body);
@@ -281,11 +283,12 @@ async function drive(track, car, mode, gm) {
 }
 
 try {
-  if (!named.length) { await skidPad(); await Promise.all([garage(), phone(), gamepad(), races()]); await menuChecks({ newPage, origin, check, shots }); }
+  if (!named.length) { await skidPad(); await Promise.all([garage(), phone(), gamepad(), races()]); await menuChecks({ newPage, origin, check, shots }); await soundChecks({ newPage, origin, check, shots }); }
   if (named.includes('menu')) await menuChecks({ newPage, origin, check, shots });
+  if (named.includes('sound')) await soundChecks({ newPage, origin, check, shots });
   if (named.includes('modes')) await races();
   if (named.includes('phone')) await Promise.all([phone(), gamepad()]);
-  const names = named.length ? named.filter(n => !['phone', 'modes', 'menu'].includes(n)) : [...Object.keys(CARS), ...Object.keys(TRACKS)], queue = names.map(n => (Object.hasOwn(CARS, n) ? ['skid', n] : [n]));
+  const names = named.length ? named.filter(n => !['phone', 'modes', 'menu', 'sound'].includes(n)) : [...Object.keys(CARS), ...Object.keys(TRACKS)], queue = names.map(n => (Object.hasOwn(CARS, n) ? ['skid', n] : [n]));
   const field = { bots: 7, botCars: 'mixed', grid: 'back' };
   if (!named.length || named.includes('modes')) { // seven other cars, a drag race, tandem; the last three are the closest to the limits
     for (const t of ['suzuka', 'nurb', 'offroad', ...MOUNTAINS]) queue.push([t, undefined, 'race', field]);

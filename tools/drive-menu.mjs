@@ -51,7 +51,7 @@ async function sizes({ newPage, origin, check, shots }) {
     await page.selectOption(press('drivetrain'), 'awd');
     await look('tuning');
     await go('page-settings');
-    for (const t of ['drive', 'controls', 'view', 'game', 'dev']) { await go(`tab-${t}`); await look(`settings-${t}`); }
+    for (const t of ['drive', 'controls', 'view', 'sound', 'game', 'dev']) { await go(`tab-${t}`); await look(`settings-${t}`); }
     await go('page-help');
     await page.evaluate(() => document.querySelectorAll('.guide details').forEach(d => { d.open = true; }));
     await look('help');
