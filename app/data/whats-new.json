@@ -9,7 +9,8 @@
   ["Upgrades come off", "TAKE OFF in the GARAGE drives without an upgrade. FIT puts it back, free."],
   ["Controllers, also on phones", "Pair one by Bluetooth and press a button: the controls on the screen make room. The D-pad recovers the car, opens tuning and changes the song, and the game pauses if the controller drops out."],
   ["Cars sit on the hills", "Cars now lean with hills and ramps instead of sinking into them."],
-  ["Turn your phone freely", "The picture no longer stretches when you turn your phone."]
+  ["Turn your phone freely", "The picture no longer stretches when you turn your phone."],
+  ["Real crowds", "The grandstands and corners are full of people who sit, chat, film, clap and wave flags. They watch your car go by, and a good slide gets them on their feet."]
  ],
  "5.0": [
   ["A new game under the bonnet", "The whole game has been rebuilt. It drives exactly like v4.8, with real shadows and reflections, and it loads much faster."],
