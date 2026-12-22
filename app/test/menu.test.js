@@ -11,7 +11,7 @@ import { listCars } from '../src/ui/garage.js';
 import { REMEMBERED, SETTINGS, TABS, valueOf } from '../src/ui/settings-list.js';
 
 test('every setting v4.8 saves is in the menu', () => {
-  const live = fs.readFileSync(new URL('../../index.html', import.meta.url), 'utf8'), from = live.indexOf('function buildSettings(el){');
+  const live = fs.readFileSync(new URL('../../Ford_Racing_Drift_App_v4.8.html', import.meta.url), 'utf8'), from = live.indexOf('function buildSettings(el){');
   const names = new Set([...live.matchAll(/\bsave\.opts\.(\w+)/g), ...live.slice(from, live.indexOf('function openSettings(', from)).matchAll(/\bo\.(\w+)\s*=(?!=)/g)].map(m => m[1]));
   assert.ok(names.size > 45, `${names.size} found`);
   const known = [...SETTINGS.map(s => s.key), ...REMEMBERED];

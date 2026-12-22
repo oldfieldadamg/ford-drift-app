@@ -1,7 +1,7 @@
 {
- "5.0 preview": [
+ "5.0": [
   ["A new game under the bonnet", "The whole game has been rebuilt. It drives exactly like v4.8, with real shadows and reflections, and it loads much faster."],
-  ["Your progress is here", "Credits, upgrades, tunes, records, ghosts and your own cars were copied from v4.8. That version still works and keeps its own progress."],
+  ["Your progress is here", "Credits, upgrades, tunes, records, ghosts and your own cars came along from v4.8. That version is still there, under HELP, Credits, and keeps its own progress from now on."],
   ["One menu around your car", "Paint, stripes and wheels change on the car as you pick them. Drag the car to turn it, pinch or scroll to come closer."],
   ["Tandem is a race type", "Pick Tandem drift to chase a lead car on eight tracks. It used to be a tick box."],
   ["Play from the sofa", "The arrow keys and a gamepad now reach everything in the menu. LB and RB change the page."],
@@ -9,7 +9,7 @@
   ["Sound and radio", "Engines, tyres, crowds and the radio stations are here. The radio now goes on where it was after you have been in the menu."],
   ["Track Builder", "Your tracks from v4.8 are here. Press BUILD A TRACK on the DRIVE page to draw a new one, trace a map or a picture, add hills and jumps, and share it with a link."],
   ["Car Workshop", "Your own cars from v4.8 are here too. In the GARAGE press CAR WORKSHOP to make a car from a 3D model or a copy of one of the game's cars, change its numbers and sound, and share it as a file or a code."],
-  ["Online boards", "Finish a run and see where you stand among all players. Until version 5.0 comes out these are test boards, which are emptied then. The boards of v4.8 can be looked at too."],
+  ["Online boards", "Finish a run and see where you stand among all players. This version starts with empty boards; those of v4.8 can be looked at too."],
   ["Community tracks", "Press COMMUNITY TRACKS on the DRIVE page to download tracks from other players. Tracks you save in the Track Builder are shared there under your driver name; Settings > Game turns that off."],
   ["The driver's seat", "Press C, or CAM on a phone, until it says COCKPIT: dials, working mirrors and fuzzy dice, and the steering wheel on the left or the right as in the real car. Six cars have a dashboard of their own."],
   ["A livelier trackside", "The crowd jumps when you drift past, trees sway and flags wave. A drone films your drifts, and a helicopter follows the races."]

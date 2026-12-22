@@ -8,7 +8,7 @@ import { openGhosts } from './core/ghosts.js';
 import { loadCar, loadFor, loadSettings, loadTrack } from './core/load.js';
 import { createLoop } from './core/loop.js';
 import { endRun } from './core/results.js';
-import { SAVE_KEY, openSave } from './core/save.js';
+import { SAVE_KEY, openSave } from './core/save.js'; import { OLD_GAME, siteFolder } from './core/site.js';
 import { listSavedCars } from './core/saved-cars.js';
 import { VERSION } from './core/version.js';
 import { mergeInput, stagingInput } from './input/input.js';
@@ -216,7 +216,7 @@ async function start() {
     },
     resume() { tapped(); sim.back(); drive(); },
     clearGhosts() { Object.assign(sim.save, { laps: {}, ownGhosts: 1 }); ghosts.clear(); unsaved = true; ask({ title: 'Ghosts and lap records deleted', cancel: '' }); },
-    resetAll() { gone = true; browserStorage()?.setItem(SAVE_KEY, JSON.stringify({ seenVer: VERSION, custom: sim.save.custom })); history.replaceState(null, '', location.pathname + location.hash); location.reload(); },
+    resetAll() { gone = true; browserStorage()?.setItem(SAVE_KEY, JSON.stringify({ seenVer: VERSION, from48: 1, custom: sim.save.custom })); history.replaceState(null, '', location.pathname + location.hash); location.reload(); },
   };
   const menu = createMenu(at('menu'), game);
   const parts = {
@@ -393,7 +393,7 @@ async function start() {
   if (!building.shared()) menu.focusStart();
 }
 
-start().catch(e => {
-  console.error(e);
-  panel.show({ title: 'The game could not start', detail: 'This browser may be too old, or the download was cut off. Reload to try again.' });
+start().catch(e => { console.error(e);
+  panel.show({ title: 'The game could not start', detail: 'This browser may be too old, or the download was cut off. Reload to try again, or play the version before this one:' });
+  panel.add(Object.assign(document.createElement('a'), { href: siteFolder(location.pathname) + OLD_GAME, textContent: 'Drift App v4.8' }), '');
 });

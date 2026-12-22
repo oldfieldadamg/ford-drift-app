@@ -1,5 +1,5 @@
-// Goes up with every release, with an entry in data/whats-new.json. The live game's saves say '4.8' at most.
-export const VERSION = '5.0 preview';
+// Goes up with every release, with an entry in data/whats-new.json. v4.8's saves say '4.8' at most.
+export const VERSION = '5.0';
 /** The version without words: '5.0'. */
 export const NUMBER = VERSION.split(' ')[0];
 /** Where online results go. Each version starts new boards. A preview uses v0.0, so that its results are gone when the version comes out. */
