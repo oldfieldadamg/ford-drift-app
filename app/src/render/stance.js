@@ -1,4 +1,5 @@
 // How a car stands on hills and ramps: each wheel on the ground under it. Only for drawing; the driving has its own, simpler height. No three.js here.
+import { lifted } from '../physics/jumps.js';
 import { terrainAt } from '../physics/terrain.js';
 
 const TRAVEL = 2; // how far a wheel moves in its arch, up or down
@@ -26,7 +27,7 @@ export function createStance() {
   return {
     settle(pose, state, track, feet, dt) {
       if (!onHills(track)) return;
-      const up = state.air || !!state.axles?.some(a => a.off != null);
+      const up = state.air || lifted(state);
       down = state.z == null ? 1 : Math.max(0, Math.min(1, down + (up ? -1 : 1) * LET_GO * dt)); // no height yet: a car that was only put there
       const on = standOn(track, state.x, state.y, state.a, feet, state.gi), fade = Math.exp(-LET_GO * dt);
       if (state.z == null) pose.gh = on.z;

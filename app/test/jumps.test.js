@@ -8,13 +8,13 @@ import { readPose } from '../src/render/pose.js';
 import { createStance, feetOf } from '../src/render/stance.js';
 import { data, seeded } from './load.js';
 
-const DT = 1 / 120, METRE = 10.17, LIP = 130; // the top of a tabletop begins 130 units into it
+const DT = 1 / 120, METRE = 10.17, LIP = 130, AXLE = 18.6; // the top of a tabletop begins 130 units into it
 
-/** Drives a car straight over the first tabletop of Badlands. Every row: what the physics and the drawn car do. */
-function jump(car, mph, opts = {}) {
-  const sim = createSim({ ...data, save: { opts }, random: seeded(3), onEvent: (type, d) => { if (type === 'error') throw d.error; } });
+/** Drives a car straight over the first tabletop or row of bumps of Badlands. Every row: what the physics and the drawn car do. */
+function jump(car, mph, kind = 'table') {
+  const sim = createSim({ ...data, random: seeded(3), onEvent: (type, d) => { if (type === 'error') throw d.error; } });
   sim.start({ car, track: 'offroad', mode: 'ta' });
-  const T = sim.track, c = sim.state, ramp = T.feat.find(f => f.ty === 'table'), cum = trackCum(T), feet = feetOf(data.models[car].wheels), stance = createStance(), rows = [];
+  const T = sim.track, c = sim.state, ramp = T.feat.find(f => f.ty === kind), cum = trackCum(T), feet = feetOf(data.models[car].wheels), stance = createStance(), rows = [];
   const i = cum.findIndex(s => s >= ramp.s0 - 60), [tx, ty] = T.tan[i];
   Object.assign(c, { x: T.pts[i][0], y: T.pts[i][1], a: Math.atan2(ty, tx), z: null, vx: tx * mph / 0.22, vy: ty * mph / 0.22, gi: i, cd: 0 });
   for (let k = 0; k < 500 && !(rows.at(-1)?.u > ramp.len + 200); k++) {
@@ -22,7 +22,8 @@ function jump(car, mph, opts = {}) {
     const pose = readPose(c), p = T.pts[c.gi], t = T.tan[c.gi];
     stance.settle(pose, c, T, feet, DT);
     const gap = f => pose.z + Math.tan(pose.gp) * f - terrainAt(T, c.x + Math.cos(c.a) * f, c.y + Math.sin(c.a) * f, c.gi).h;
-    rows.push({ t: k * DT, u: cum[c.gi] + (c.x - p[0]) * t[0] + (c.y - p[1]) * t[1] - ramp.s0, z: c.z, vz: c.vz, air: c.air, drawn: pose.z, nose: pose.gp, front: gap(feet.front), back: gap(feet.back) });
+    const { body } = c.axles;
+    rows.push({ t: k * DT, bodyV: body.v, pitch: body.a, stretch: body.z + AXLE * body.a - c.axles[0].z, u: cum[c.gi] + (c.x - p[0]) * t[0] + (c.y - p[1]) * t[1] - ramp.s0, z: c.z, vz: c.vz, air: c.air, drawn: pose.z, nose: pose.gp, front: gap(feet.front), back: gap(feet.back) });
   }
   const lip = rows.findIndex(r => r.u + feet.front >= LIP), up = rows.findIndex(r => r.air), down = rows.findIndex((r, k) => k > up && !r.air), top = Math.max(...rows.slice(lip).map(r => r.z)) - rows[lip].z;
   return { rows, lip, up, down, top: top / METRE };
@@ -50,6 +51,15 @@ test('a truck jumps higher with more speed, and about as high as chosen', () => 
   assert.ok(high > 0.9 && high < 1.5, `${high.toFixed(2)} m above the ramp`);
 });
 
-test('the springs\u2019 push is a setting', () => {
-  assert.ok(jump('f150_raptor_r', 60, { jPush: 3 }).top > jump('f150_raptor_r', 60, { jPush: 0 }).top + 0.3);
+test('from the side it moves like a body on two springs', () => {
+  const { rows, lip, up, down } = jump('f150_raptor_r', 60), at = s => rows[lip + Math.round(s / DT)], still = rows[0];
+  for (let k = up + 1; k < down - 1; k++) assert.ok(Math.abs((rows[k + 1].bodyV - rows[k - 1].bodyV) / 2 / DT + 250) < 60, 'in the air it falls freely'); // the wheels pull a little on their springs
+  assert.ok(at(0).stretch < still.stretch - 0.3, 'the ramp presses the front springs together');
+  assert.ok(at(0.25).stretch > still.stretch + 0.4, 'they stretch as soon as the wheels hang');
+  assert.ok(at(0).pitch > 0.22 && rows[down].pitch < -0.05, `the nose goes from up to down: ${at(0).pitch.toFixed(2)} to ${rows[down].pitch.toFixed(2)}`);
+  assert.ok(rows[down].front < rows[down].back, 'the front wheels land first');
+});
+
+test('a row of bumps does not throw a car into the sky', () => {
+  for (const car of ['f150_raptor_r', 'mustang']) assert.ok(Math.max(...jump(car, 75, 'whoops').rows.map(r => r.front + r.back)) / 2 / METRE < 2.4, car);
 });

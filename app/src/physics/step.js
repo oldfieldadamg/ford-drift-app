@@ -185,7 +185,7 @@ export function drive(sim,c,T,dt){
   const hwk=T.width/2;let bump=0;
   if(c.sp>20&&!c.air)bump=!on?1:(T.pad?0.05:(d>hwk-6?0.55:(dirt?0.3:0.05)));
   if(bump&&sim.env.random()<dt*16){const k=bump*Math.min(1,c.sp/400);c.heaveV+=(sim.env.random()-0.45)*k*7*bk;c.rollV+=(sim.env.random()-0.5)*k*0.25*bk;c.pitchV+=(sim.env.random()-0.5)*k*0.12*bk;}
-  const hT=c.air?(old?1.1:0.55)*bk:0;c.heaveV+=((hT-c.heave)*Kp*1.4-c.heaveV*Dp*1.1)*dt;c.heave=clamp(c.heave+c.heaveV*dt,-3.2*bk,2.2*bk);
+  const hT=c.air&&old?1.1*bk:0;c.heaveV+=((hT-c.heave)*Kp*1.4-c.heaveV*Dp*1.1)*dt;c.heave=clamp(c.heave+c.heaveV*dt,-3.2*bk,2.2*bk);
  }
  c.spin+=vf*dt/WR;if(c.tg!=null)c.spinR+=Math.max(0,c.wr)*dt/WR;else if(!inp.hand)c.spinR+=vf*dt/WR;
  // scoring

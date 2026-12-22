@@ -53,7 +53,7 @@ for (const [id, key] of [['mustang', 'haruna'], ['f150_raptor_r', 'offroad']]) t
     const [tx, ty] = T.tan[i];
     Object.assign(c, { x: T.pts[i][0], y: T.pts[i][1], a: Math.atan2(ty, tx) + turn, z: null, vx: tx * 250, vy: ty * 250, av: 0, gi: i, air: false, cd: 0, ro: null });
     for (let k = 0; k < 20 && sim.mode === 'play'; k++) { sim.step(1 / 120, { steer: 0, throttle: 0, brake: 0 }); stance.settle(readPose(c), c, T, feet, 1 / 120); }
-    if (sim.mode !== 'play' || c.axles?.some(a => a.off != null) || c.ro?.phi) continue; // a wheel in the air on a ramp
+    if (sim.mode !== 'play' || c.axles?.some(a => a.gap > 0.15) || c.ro?.phi) continue; // a wheel in the air on a ramp
     const pose = readPose(c);
     stance.settle(pose, c, T, feet, 1);
     all.push(...gaps(car, wheels, pose, T, c.gi));
