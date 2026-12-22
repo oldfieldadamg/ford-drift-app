@@ -8,22 +8,21 @@ import { createLife } from '../src/render/life.js';
 import { buildWorld } from '../src/world/build/scene.js';
 import { STEP } from '../src/world/build/chunks.js';
 
-test('spectators and trees know how they move, and trees stand still at the ground', () => {
-  const sim = createSim(data), seen = { people: new Set(), trees: new Set(), flags: 0 };
+test('trees and flags know how they move, and trees stand still at the ground', () => {
+  const sim = createSim(data), seen = { trees: new Set(), flags: 0 };
   for (const [key, trees] of [['fair', 100], ['haruna', 340]]) {
     sim.start({ car: 'mustang', track: key, mode: 'ta' });
     const world = buildWorld({ key, track: sim.track, pad: sim.pad });
     let top = 0, foot = Infinity;
     for (const { normal, tint } of Object.values(world.chunks)) for (let i = 3; i < tint.length; i += 4) {
-      if (tint[i] >= 20 && tint[i] < 40) seen.people.add(normal[i]);
-      else if (tint[i] >= 40 && tint[i] < 60) { seen.trees.add(normal[i]); top = Math.max(top, tint[i] - 40); foot = Math.min(foot, tint[i] - 40); }
+      if (tint[i] >= 40 && tint[i] < 60) { seen.trees.add(normal[i]); top = Math.max(top, tint[i] - 40); foot = Math.min(foot, tint[i] - 40); }
       else if (normal[i]) assert.fail(`material ${tint[i]} has a phase`);
     }
     assert.equal(foot, 0, key);
     assert.ok(top >= 3 && top <= Math.ceil(trees / STEP) + 1, `${key}: ${top} steps high`);
     for (const s of Object.values(world.shapes)) for (let i = 11; i < s.vertices.length; i += 12) if (s.vertices[i] >= 60) { assert.equal(s.texture, 'fr'); seen.flags++; } else assert.ok(s.vertices[i] < 20, 'a thing that can be knocked over does not jump or sway');
   }
-  assert.ok(seen.people.size > 50 && seen.trees.size > 50 && seen.flags > 0, `${seen.people.size} and ${seen.trees.size} phases, ${seen.flags} points of cloth`);
+  assert.ok(seen.trees.size > 50 && seen.flags > 0, `${seen.trees.size} phases, ${seen.flags} points of cloth`);
 });
 
 test('a drone films a slide from outside, the helicopter circles the other race types', () => {

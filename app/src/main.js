@@ -32,7 +32,7 @@ import { createLiveTuning, createMenu } from './ui/menu.js';
 import { createNavigation } from './ui/navigate.js';
 import { createPanel } from './ui/panel.js';
 import { whatsNew } from './ui/settings.js';
-import { loadSigns } from './world/signs.js';
+import { loadScenery } from './world/scenery.js';
 
 const at = id => document.getElementById(id);
 const hud = createHud(document.body), fpsBox = at('fps');
@@ -48,8 +48,8 @@ async function start() {
   panel.show({ title: 'Loading' });
   const file = openSave(browserStorage()), saved = await listSavedCars(Object.keys(CARS)), own = saved.cars;
   const choice = choose(location.search, file.data, own), direct = namesRun(location.search); // direct: straight into the run that the page address names
-  const [signs, files, shipped, firstCar] = await Promise.all([loadSigns(), direct ? loadFor(choice, file.data).catch(e => { console.info(e); choice.track = 'skid'; choice.mode = 'drift'; return loadTrack('skid'); }) : loadTrack(PARKED), loadSettings(), loadCar(choice.car, Object.hasOwn(own, choice.car)).catch(e => { if (choice.car === 'mustang') throw e; console.info(e); })]);
-  const stage = createStage(document.querySelector('canvas'), signs), cars = createCars(stage, shipped, saved), { renderer, marks } = stage, rivals = createRivals(renderer.scene, own);
+  const [scenery, files, shipped, firstCar] = await Promise.all([loadScenery(), direct ? loadFor(choice, file.data).catch(e => { console.info(e); choice.track = 'skid'; choice.mode = 'drift'; return loadTrack('skid'); }) : loadTrack(PARKED), loadSettings(), loadCar(choice.car, Object.hasOwn(own, choice.car)).catch(e => { if (choice.car === 'mustang') throw e; console.info(e); })]);
+  const stage = createStage(document.querySelector('canvas'), scenery), cars = createCars(stage, shipped, saved), { renderer, marks } = stage, rivals = createRivals(renderer.scene, own);
   const tilt = createTilt(window, isIOS(window)), touch = createTouch(at('touch'), tilt, does), showFps = new URLSearchParams(location.search).has('fps');
   const lent = { car: file.data?.car, track: file.data?.track, wx: file.data?.wx, rally: file.data?.rally, gm: { mode: file.data?.gm?.mode, tandem: file.data?.gm?.tandem } }; // the page address may change these, but not in the save
   let sim, run, camera, sharp, drawn = '', free = direct, picking = 0; // run: the choice that is being driven.

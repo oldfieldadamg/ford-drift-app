@@ -15,9 +15,9 @@ import { THEMES } from './world/themes.js';
 import { createTrack, trackMaterials } from './world/track.js';
 import { lampPower, skyFor } from './world/weather.js';
 
-/** signs: from loadSigns(). */
-export function createStage(canvas, signs) {
-  const renderer = createRenderer(canvas), rain = createRain(canvas), surfaces = createSurfaces(), materials = trackMaterials(surfaces, signs);
+/** scenery: from loadScenery(). */
+export function createStage(canvas, scenery) {
+  const renderer = createRenderer(canvas), rain = createRain(canvas), surfaces = createSurfaces(), materials = trackMaterials(surfaces, scenery);
   const marks = createMarks(), smoke = createSmoke(), kinds = carMaterials(null), life = createLife(surfaces.shape), cockpit = createCockpit(renderer.cabin);
   let car, shown, track, hills, lamps = 0, wet = false, inside = false;
   renderer.scene.add(marks.mesh, smoke.mesh, life.mesh);
@@ -75,7 +75,7 @@ export function createStage(canvas, signs) {
       track.update(state);
       smoke.update(state.parts);
       life.update(state, pose, dt, !still && opts.ambience !== false);
-      surfaces.move(dt, still ? 0 : sound.mood);
+      surfaces.move(dt, still ? 0 : sound.mood, still ? 0 : state.sp);
       surfaces.lamps(lamps, pose, state.car.len);
       surfaces.see(sim.track.theme === 'touge' && !inside, pose);
       rain.draw(wet, { speed: still ? 0 : Math.min(1.2, state.sp / 500), steer: Math.max(-1, Math.min(1, state.steer || 0)) }, dt);

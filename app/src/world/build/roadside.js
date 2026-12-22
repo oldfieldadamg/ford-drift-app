@@ -1,13 +1,12 @@
 // Spectators, drift zone markings and the "Go Like Hell" signs.
 import { v26Zones } from '../../physics/score.js';
-import { clamp } from '../../physics/util.js';
-import { animTag, capBeg, capEnd } from './capture.js';
+import { clamp, mulberry } from '../../physics/util.js';
+import { capBeg, capEnd } from './capture.js';
 export function v29Crowds(X){
- const {T,main,rnd,at,yawOf,onRoad,clearRect,hw,n}=X;if(T.pad)return;
+ const {T,main,rnd,at,yawOf,facing,person,onRoad,clearRect,hw,n}=X,place=mulberry(n*37+5);if(T.pad)return;
  const lim=T.open?n-14:n,picks=[];
  for(let i=12;i<lim;i++){const k=Math.abs(T.kap[i]);if(k<1/520)continue;const a=Math.abs(T.kap[(i-1+n)%n]),b=Math.abs(T.kap[(i+1)%n]);if(k<a||k<b)continue;
   if(picks.some(j=>Math.abs(j-i)<n/7))continue;picks.push(i);if(picks.length>=5)break;}
- const skin=[[.93,.76,.62],[.78,.57,.42],[.55,.38,.26],[.36,.24,.16]],tops=[[.85,.1,.12],[.1,.3,.85],[.95,.95,.95],[.95,.75,.1],[.15,.15,.18],[.1,.55,.25],[.95,.45,.1]];
  for(const i of picks){const s=T.kap[i]>0?-1:1,ry=yawOf(i),c=at(i,0,s*(hw+200));if(onRoad(c[0],c[1],120)||(clearRect&&!clearRect(i,-64,64,s>0?hw+166:-(hw+214),s>0?hw+214:-(hw+166),10)))continue;
   if((X.cap||[]).some(q=>(q.x-c[0])**2+(q.y-c[1])**2<110*110))continue;
   // concrete wall + catch fence (static: it keeps cars out of the crowd)
@@ -15,9 +14,9 @@ export function v29Crowds(X){
   for(let f=-58;f<=58;f+=14.5){const q=at(i,f,s*(hw+172));main.box(q[0],13,q[1],0.7,26,0.7,[.55,.56,.6],10,ry);}
   const top=at(i,0,s*(hw+172));main.box(top[0],26,top[1],118,0.6,0.6,[.55,.56,.6],10,ry);
   for(let r=0;r<3;r++){const bank=at(i,0,s*(hw+186+r*9));main.box(bank[0],r*2.2+0.6,bank[1],112,1.2,8,[.5,.52,.48],0,ry);
-   for(let f=-52;f<=52;f+=3.6){if(rnd()<0.22)continue;const q=at(i,f+(rnd()-.5)*1.2,s*(hw+186+r*9)),y=r*2.2+1.2,a0=main.a.length;
-    main.box(q[0],y+2.4,q[1],2.4,4.8,1.8,tops[(rnd()*tops.length)|0],0,ry);main.box(q[0],y+5.6,q[1],1.5,1.6,1.5,skin[(rnd()*skin.length)|0],0,ry);
-    animTag(main,a0,1,rnd());}}
+   // v4.8's people took these random numbers, and the lower rows of them were solid: a car that gets over the fence still stops there
+   for(let f=-52;f<=52;f+=3.6){if(rnd()<0.22)continue;const q=at(i,f+(rnd()-.5)*1.2,s*(hw+186+r*9));rnd();rnd();rnd();if(r<2)X.rec.b.push([q[0],q[1],1.2,.9,ry]);}
+   for(let f=-51;f<=51;f+=6.6){if(place()<0.12)continue;const q=at(i,f+(place()-.5)*3,s*(hw+186+r*9+(place()-.5)*2));person(q[0],q[1],r*2.2+1.2,facing(i,s)+(place()-.5)*.3,false);}}
   X.crowd.push([c[0],c[1]]);}
 }
 export function v26Scene(X){
@@ -51,16 +50,18 @@ export function v27Scene(X){
  }
 }
 export function v30Gallery(X){
- const {T,main,at,yawOf,hw,n,rnd,onRoad}=X;const picks=[];
+ const {T,at,facing,person,hw,n,rnd,onRoad}=X,place=mulberry(n*41+3);const picks=[];
  const idx=[];for(let i=40;i<n-40;i++){const k=Math.abs(T.kap[i]);if(k>1/200&&k>=Math.abs(T.kap[i-1])&&k>=Math.abs(T.kap[i+1]))idx.push(i);}
  idx.sort((a,b)=>Math.abs(T.kap[b])-Math.abs(T.kap[a]));
  for(const i of idx){if(picks.some(j=>Math.abs(j-i)<n/9))continue;picks.push(i);if(picks.length>=6)break;}
- const tops=[[.85,.1,.12],[.1,.3,.85],[.95,.95,.95],[.95,.75,.1],[.15,.15,.18],[.1,.55,.25],[.95,.45,.1]],skin=[[.93,.76,.62],[.78,.57,.42],[.55,.38,.26]];
- X.rec.off++;
- for(const i of picks){const s=T.kap[i]>0?1:-1;let placed=0;
+ for(const i of picks){const s=T.kap[i]>0?1:-1;let placed=0;const crew=[];
   for(let k=0;k<40&&placed<16;k++){const al=(rnd()-.5)*70,ac=s*(hw+34+rnd()*34),q=at(i,al,ac);if(onRoad(q[0],q[1],26))continue;
    if(T.elev){const e=T.elev.raw(q[0],q[1]),r=T.elev.eh[i];if(Math.abs(e-r)>45)continue;}
-   const a0=main.a.length,ry=yawOf(i);main.box(q[0],2.6,q[1],2.4,5.2,1.8,tops[(rnd()*tops.length)|0],0,ry);main.box(q[0],6,q[1],1.5,1.6,1.5,skin[(rnd()*skin.length)|0],0,ry);animTag(main,a0,1,rnd());placed++;}
-  if(placed)X.crowd.push(at(i,0,s*(hw+50)));}
- X.rec.off--;
+   rnd();rnd();rnd();placed++; // v4.8's people took these numbers
+   if(crew.every(p=>Math.hypot(p[0]-q[0],p[1]-q[1])>5.5)){crew.push(q);person(q[0],q[1],0,facing(i,s)+(place()-.5)*.5,false);}}
+  // steep corners left v4.8 with hardly anybody: more tries, a little further along the road
+  for(let k=0;k<120&&crew.length<9;k++){const q=at(i,(place()-.5)*150,s*(hw+30+place()*34));
+   if(onRoad(q[0],q[1],26)||(T.elev&&Math.abs(T.elev.raw(q[0],q[1])-T.elev.eh[i])>45)||crew.some(p=>Math.hypot(p[0]-q[0],p[1]-q[1])<=5.5))continue;
+   crew.push(q);person(q[0],q[1],0,facing(i,s)+(place()-.5)*.5,false);}
+  if(crew.length)X.crowd.push(at(i,0,s*(hw+50)));}
 }

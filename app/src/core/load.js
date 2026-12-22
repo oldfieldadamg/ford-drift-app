@@ -11,7 +11,8 @@ const smallFiles = import.meta.glob('../../data/models-small/*.json', { import: 
 const smallBins = import.meta.glob('../../data/models-small/*.bin', { import: 'default', query: '?url' });
 const trackFiles = import.meta.glob('../../data/tracks/*.json', { import: 'default' });
 
-async function bytes(url) {
+/** A file as an ArrayBuffer. */
+export async function bytes(url) {
   const r = await fetch(url);
   if (!r.ok) throw new Error(`${r.status} loading ${url}`);
   const data = await r.arrayBuffer(), head = new Uint8Array(data, 0, 2);

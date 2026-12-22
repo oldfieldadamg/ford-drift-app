@@ -1,6 +1,7 @@
 // The look of everything that is not a car: asphalt grain, grass, wet roads, headlight beams. The numbers are the live game's shader.
 import { DoubleSide, MeshStandardMaterial, Vector3 } from 'three';
 import { STEP } from './build/chunks.js';
+import { PERSON, PERSON_MOVES } from './person-shader.js';
 
 const HEAD = `
 varying vec3 vPlace;
@@ -17,18 +18,18 @@ float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * 
  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
 float dots() { return fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5); }
 `;
-// What moves: spectators bounce, more when the car slides past, and their cameras flash; trees sway; flag cloth ripples from its pole.
+// What moves: spectators, see person-shader.js; trees sway; flag cloth ripples from its pole.
 const MOVE = `#include <begin_vertex>
 vFlash = 0.0;
-#ifdef USE_MAP
+#ifdef PEOPLE
+ transformed = personAt;
+ vTint = vec4(personColour * 255.0, 0.0);
+ vFlash = personFlash;
+#elif defined(USE_MAP)
  if (phase > 0.5) transformed += normal * sin(uTime * 6.0 - uv.x * 9.0 + position.y * 0.05) * 2.6 * uv.x;
 #else
  vTint = tint;
- if (tint.w > 19.5 && tint.w < 39.5) {
-  float near = 1.0 - smoothstep(250.0, 1100.0, distance(position.xz, uCar.xz));
-  transformed.y += (0.35 + 3.4 * uMood * near) * max(0.0, sin(uTime * (7.0 + phase * 3.0) + phase * 40.0));
-  vFlash = step(0.9978 - 0.012 * uMood * near, fract(sin(phase * 917.0 + floor(uTime * 4.0 + phase * 13.0)) * 43758.5)) * 2.5;
- } else if (tint.w > 39.5 && tint.w < 59.5) {
+ if (tint.w > 39.5 && tint.w < 59.5) {
   float turn = phase * 6.28, by = (tint.w - 40.0) * ${STEP.toFixed(1)} * 0.011;
   transformed.x += by * sin(uTime * 1.3 + turn) * (1.0 + 0.5 * sin(uTime * 0.37 + turn));
   transformed.z += by * 0.6 * cos(uTime * 1.1 + turn * 1.7);
@@ -41,7 +42,7 @@ wetness = 0.0;
 #ifdef USE_MAP
  kind = 5.0;
 #else
- float group = floor((vTint.w + 0.5) / 20.0); // 1 spectator, 2 tree, 3 flag
+ float group = floor((vTint.w + 0.5) / 20.0); // 2 tree, 3 flag
  kind = vTint.w - group * 20.0;
  float dist = length(cameraPosition - vPlace);
  if (uSeeCar > 0.5) { // a mountainside or wall between the camera and the car turns to mesh
@@ -101,14 +102,15 @@ export function createSurfaces() {
   const uniforms = {
     uSkyLight: { value: new Vector3() }, uGroundLight: { value: new Vector3() }, uWet: { value: 0 },
     uLamp: { value: 0 }, uLampAt: { value: new Vector3() }, uLampTo: { value: new Vector3(1, 0, 0) },
-    uCar: { value: new Vector3() }, uSeeCar: { value: 0 }, uTime: { value: 0 }, uMood: { value: 0 },
+    uCar: { value: new Vector3() }, uSeeCar: { value: 0 }, uTime: { value: 0 }, uMood: { value: 0 }, uPace: { value: 0 },
   };
-  const make = map => {
+  const make = (map, people) => {
     const m = new MeshStandardMaterial({ map: map || null, side: DoubleSide, shadowSide: DoubleSide, roughness: 0.85 });
     m.onBeforeCompile = shader => {
-      Object.assign(shader.uniforms, uniforms);
+      Object.assign(shader.uniforms, uniforms, people);
       shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vPlace; varying float vFlash; attribute float phase; uniform float uTime, uMood; uniform vec3 uCar;\n#ifndef USE_MAP\nattribute vec4 tint; varying vec4 vTint;\n#endif')
+        .replace('#include <common>', '#include <common>\nvarying vec3 vPlace; varying float vFlash; uniform float uTime, uMood, uPace; uniform vec3 uCar;\n#ifndef USE_MAP\nvarying vec4 vTint;\n#endif\n#ifdef PEOPLE\n' + PERSON + '\n#else\nattribute float phase;\n#ifndef USE_MAP\nattribute vec4 tint;\n#endif\n#endif')
+        .replace('#include <beginnormal_vertex>', PERSON_MOVES)
         .replace('#include <begin_vertex>', MOVE)
         .replace('#include <fog_vertex>', `#include <fog_vertex>
 vec4 place = vec4(transformed, 1.0);
@@ -126,12 +128,15 @@ vPlace = (modelMatrix * place).xyz;`);
         .replace('#include <normal_fragment_begin>', NORMAL)
         .replace('#include <opaque_fragment>', LIGHT + '#include <opaque_fragment>');
     };
+    if (people) m.defines.PEOPLE = '';
     m.customProgramCacheKey = () => 'surface';
     return m;
   };
   return {
     shape: make(),
     picture: texture => make(texture),
+    /** For spectators: { uMotion, uWho }, see render/spectators.js. */
+    people: textures => make(null, textures),
     light(sky, wet) { uniforms.uSkyLight.value.set(...sky.ambSky); uniforms.uGroundLight.value.set(...sky.ambGnd); uniforms.uWet.value = wet; },
     /** power 0 to 1, from the car's nose. */
     lamps(power, pose, length) {
@@ -140,8 +145,8 @@ vPlace = (modelMatrix * place).xyz;`);
       uniforms.uLampAt.value.set(pose.x + cos * length / 2, pose.z + 6, pose.y + sin * length / 2);
       uniforms.uLampTo.value.set(cos, -0.07, sin).normalize();
     },
-    /** mood: how excited the crowd is, 0 to 1. A game that is paused draws nothing, so everything stands still. */
-    move(dt, mood) { uniforms.uTime.value += dt; uniforms.uMood.value = mood; },
+    /** mood: how excited the crowd is, 0 to 1. speed: of the car. A game that is paused draws nothing, so everything stands still. */
+    move(dt, mood, speed) { uniforms.uTime.value += dt; uniforms.uMood.value = mood; uniforms.uPace.value = Math.min(1, Math.abs(speed) / 400); },
     see(on, pose) { uniforms.uSeeCar.value = on ? 1 : 0; uniforms.uCar.value.set(pose.x, pose.z + 12, pose.y); },
   };
 }
