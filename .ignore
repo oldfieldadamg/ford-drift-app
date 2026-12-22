@@ -3,3 +3,4 @@ next/
 app/data/
 cars/*.json
 music/
+app/test/golden/
