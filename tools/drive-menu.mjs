@@ -1,6 +1,9 @@
 // The menu's checks for tools/drive-next.mjs: every page at every size, by mouse, by keys and by gamepad.
 import fs from 'node:fs';
 import path from 'node:path';
+import { VERSION } from '../app/src/core/version.js';
+
+const NEWS = JSON.parse(fs.readFileSync(new URL('../app/data/whats-new.json', import.meta.url), 'utf8'))[VERSION].length;
 
 export const SIZES = { desktop: [1280, 720], 'phone sideways': [844, 390], 'phone upright': [390, 844], 'small phone sideways': [667, 375], 'small phone upright': [360, 640] };
 const WAIT = { timeout: 60000 };
@@ -72,7 +75,7 @@ async function visit({ newPage, origin, check }) {
   const news = await page.locator('dialog li').count();
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => !document.querySelector('dialog[open]'));
-  check('v4.8\u2019s last car, track and race type, and What\u2019s New once', news > 3 && await page.evaluate(() => [game.choice.car, game.choice.track, game.choice.mode, game.choice.weather.tod].join()) === 'ford_gt_2017,depot,ta,dusk', `${news} items`);
+  check('v4.8\u2019s last car, track and race type, and What\u2019s New once', news === NEWS && await page.evaluate(() => [game.choice.car, game.choice.track, game.choice.mode, game.choice.weather.tod].join()) === 'ford_gt_2017,depot,ta,dusk', `${news} items`);
 
   await page.click(press('mode-ta'));
   await page.evaluate(s => document.querySelector(s).click(), press('track-offroad'));
