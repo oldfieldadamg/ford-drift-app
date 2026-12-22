@@ -1,5 +1,6 @@
 // Drives the built game, from the website's main page, with real key presses and checks it against the budgets in docs/rewrite-plan.md.
 //   npm run build && node tools/drive-next.mjs [--shots=folder] [menu, phone, modes, cockpit, sound, builder, workshop, online, track or car id ...]
+// "bench": only the benchmark cars and tracks, for checks during work. Everything (no names) before a release.
 // "phone" as a name: only the phone and gamepad checks (--all lists every overlap).
 // "menu": only the menu at five screen sizes, by mouse, keys and gamepad.
 // "sound": only the engine, the music and the radio.
@@ -27,7 +28,9 @@ import { soundChecks } from './drive-sound.mjs';
 import { workshopChecks } from './drive-workshop.mjs';
 import { CARS, TRACKS } from '../app/src/core/choose.js';
 
-const root = fileURLToPath(new URL('..', import.meta.url)), args = process.argv.slice(2), shots = args.find(a => a.startsWith('--shots='))?.slice(8), named = args.filter(a => !a.startsWith('--'));
+// A baseline, high grip, a rear engine, a truck, low power with the heaviest model; then sliding, drift, grip, hills, jumps and the strip.
+const BENCH = ['mustang', 'ford_mustang_gtd_2025', 'porsche_911_gt3rs_992_2023', 'f150_raptor_r', 'toyota_ae86_trueno', 'skid', 'depot', 'suzuka', 'haruna', 'offroad', 'drag'];
+const root = fileURLToPath(new URL('..', import.meta.url)), args = process.argv.slice(2), shots = args.find(a => a.startsWith('--shots='))?.slice(8), named = args.filter(a => !a.startsWith('--')).flatMap(a => (a === 'bench' ? BENCH : [a]));
 const MOUNTAINS = ['haruna', 'irohadown', 'irohaup'];
 const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg' };
 let bytes = 0;

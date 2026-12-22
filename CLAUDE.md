@@ -65,6 +65,7 @@ Most wrapped: `startSession` (11 layers), `step` (10), `refreshMenu` (6), `effPa
     npm run build                      # app/ into next/ and index.html; commit both with the change
     npm run build:test                 # a test version into test/, with its own save (a copy of the live one) and no online boards; Adam tries it at /ford-drift-app/test/. Only test/ goes to main
     node tools/drive-next.mjs          # drives the game in a browser and checks the budgets: skid pad, own cars, phone, gamepad, races, menu, sound, cockpit, 11 cars, 23 tracks, about 12 min
+    node tools/drive-next.mjs bench    # only the 5 benchmark cars and 6 benchmark tracks, 1 min; the standard check during work
     node tools/drive-next.mjs phone    # only the phone and gamepad checks, 35 s; run after any change to the HUD or controls
     node tools/drive-next.mjs launch   # only the main page, progress from v4.8, the way back to it, 30 s
     node tools/drive-next.mjs menu     # only the menu on five screen sizes, by mouse, keys and gamepad, 3 min; run after any change to a page
@@ -118,12 +119,14 @@ Most wrapped: `startSession` (11 layers), `step` (10), `refreshMenu` (6), `effPa
 
 Drift bot: `node tools/drift-bot.mjs`. Pass bar: every rear-drive car except the F1 car drifts Dearborn Depot with no spins.
 
+During work, check with `node tools/drive-next.mjs bench`, plus the part you changed (`phone`, `menu`, ...) and any other car or track the change is about. Run it without names, all cars and tracks, before every release. All cars and tracks stay in the game.
+
 Prefer numbers to screenshots. Take a screenshot only to judge how something looks.
 
 ## Releasing
 
 1. Bump `VERSION` in `app/src/core/version.js`, add an entry with the same version on top of `app/data/whats-new.json` (Adam wants a What's New popup with every update), and add the old season to `OLD_SEASONS`. A new version starts fresh online boards.
-2. `npm run build`, run the checks, add a changelog section to `README.md`. Ask Adam before pushing to `main`, unless he has already said to deploy.
+2. `npm run build`, run the checks (`npm test` and the full `node tools/drive-next.mjs`), add a changelog section to `README.md`. Ask Adam before pushing to `main`, unless he has already said to deploy.
 
 **Back to v4.8:** `cp Ford_Racing_Drift_App_v4.8.html index.html`, commit, push. Nothing else has to change: it has its own save, and `/next/` goes on working. Do not run `npm run build` after that, it writes `index.html` again.
 
