@@ -1,0 +1,34 @@
+// The tray with the tuning controls during a run (T, or LIVE TUNING in the pause menu). The run waits while it is open.
+import { button, el } from './dom.js';
+import { GROUPS, tuningPage } from './tuning.js';
+
+/**
+ * root: #live in index.html. run: { hud, waits(): the run waits only for this tray, go(): drive on, thumbs(): #touch, if the phone controls are on }.
+ */
+export function createLiveTuning(root, game, run) {
+  const body = el('div.page.tuning'), close = button('DRIVE', { key: 'live-close', onclick: () => toggle(false) }, 'main');
+  const tabs = Object.entries(GROUPS).map(([id, name]) => el('button', { key: `live-${id}`, onclick: () => { group = id; redraw(true); } }, name));
+  let group = 'mode';
+  close.dataset.first = '';
+  root.append(el('header', {}, el('b', {}, 'LIVE TUNING'), el('span', {}, 'The run is paused')), el('nav', { 'aria-label': 'What to tune' }, tabs), body, el('footer', {}, close));
+  /** fresh: another group, so from the top. */
+  function redraw(fresh = false) {
+    const y = body.scrollTop, focus = root.contains(document.activeElement) && document.activeElement.dataset.key;
+    tabs.forEach((t, i) => t.setAttribute('aria-current', Object.keys(GROUPS)[i] === group ? 'true' : 'false'));
+    body.replaceChildren(...tuningPage(game, () => redraw(), group));
+    body.scrollTop = fresh === true ? 0 : y;
+    if (focus) root.querySelector(`[data-key="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
+  }
+  function toggle(on = root.hidden) {
+    if (on === !root.hidden) return;
+    root.hidden = !on;
+    if (on) { redraw(); return; }
+    document.activeElement?.blur(); // the arrow keys drive again
+    if (!run.waits()) return;
+    const thumbs = run.thumbs();
+    if (!thumbs) { run.go(); return; }
+    run.hud.note({ text: 'Touch the controls to drive on.', secs: 3600 }); // nobody has their thumbs on the pedals yet
+    thumbs.addEventListener('pointerdown', () => { run.hud.note({ text: '', secs: 0 }); if (root.hidden && run.waits()) run.go(); }, { capture: true, once: true }); // before the pedal under the thumb hears of it
+  }
+  return { toggle, get open() { return !root.hidden; } };
+}

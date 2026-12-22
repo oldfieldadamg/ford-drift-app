@@ -7,6 +7,8 @@ import cards from '../data/track-cards.json' with { type: 'json' };
 import { TRACKS } from '../src/core/choose.js';
 import { VERSION } from '../src/core/version.js';
 import { nearest } from '../src/ui/focus.js';
+import { GROUPS, groupOf } from '../src/ui/tuning.js';
+import { PARAM_DEFS } from '../src/physics/car-data.js';
 import { listCars } from '../src/ui/garage.js';
 import { REMEMBERED, SETTINGS, TABS, valueOf } from '../src/ui/settings-list.js';
 
@@ -36,6 +38,12 @@ test('every track has a card, and this version has news', () => {
   assert.deepEqual(Object.keys(cards).sort(), Object.keys(TRACKS).sort());
   for (const [id, c] of Object.entries(cards)) assert.ok(c.name && c.desc && (c.layouts || c.road), id);
   assert.ok(news[VERSION].length);
+});
+
+test('live tuning: every slider is in one group, and no group is empty', () => {
+  const used = new Set(PARAM_DEFS.map(d => groupOf(d.k)));
+  assert.deepEqual(Object.keys(GROUPS).filter(g => g !== 'mode' && !used.has(g)), []);
+  assert.ok([...used].every(g => GROUPS[g]));
 });
 
 test('the car list: search, own cars, favourites first', () => {

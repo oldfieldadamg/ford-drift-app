@@ -7,9 +7,14 @@ import { button, choice, el, slider } from './dom.js';
 
 const share = v => `${v >= 1 ? '+' : ''}${Math.round((v - 1) * 100)}%`;
 
-/** live: during a run, with only what helps there. */
-export function tuningPage(game, redraw, live = false) {
-  const { garage, tuning } = game.sim, tyre = TYRES[garage.tyre] || TYRES.sport, drive = garage.drive, presets = tuning.presets(), sliders = tuning.sliders();
+/** The groups of the live tuning tray, and which sliders are in them. A slider that is in none goes under Body. */
+export const GROUPS = { mode: 'Mode', power: 'Power', grip: 'Grip', brakes: 'Brakes', steer: 'Steer', body: 'Body' };
+const IN = { power: ['power', 'maxSpeed', 'drag', 'awdF'], grip: ['grip', 'oversteer', 'stability', 'offroad'], brakes: ['brake', 'bbias', 'hbGrip'], steer: ['steerRate', 'yawResp'] };
+export const groupOf = k => Object.keys(IN).find(g => IN[g].includes(k)) || 'body';
+
+/** live: a name from GROUPS, during a run. Then the page has only that group. */
+export function tuningPage(game, redraw, live) {
+  const { garage, tuning } = game.sim, tyre = TYRES[garage.tyre] || TYRES.sport, drive = garage.drive, presets = tuning.presets(), every = tuning.sliders(), sliders = live ? every.filter(s => groupOf(s.def.k) === live) : every;
   const again = () => { game.dressed(); redraw(); };
   const chip = p => el('span.chipbox', {}, el('button.chip', { key: `tune-${p.key}`, title: p.about, 'aria-pressed': p.on, onclick: () => { tuning.use(p.key); again(); } }, p.name),
     p.own && el('button.icon', { key: `rename-${p.key}`, 'aria-label': `Rename ${p.name}`, title: 'Rename', onclick: () => rename(p) }, '\u270E'),
@@ -41,11 +46,12 @@ export function tuningPage(game, redraw, live = false) {
     all.push(() => { undo.hidden = !tuning.sliders().find(s => s.def.k === def.k)?.changed; });
     return slider({
       label: def.label, help: def.desc, key: `p-${def.k}`, min: near(def.min), max: near(def.max), step, value: value * f, extra: undo, show: v => paramText(def, v / f),
-      oninput: v => { tuning.set(def.k, v / f); if (def.k === 'ride') game.dressed(); refresh(); }, onchange: () => { if (live) document.activeElement?.blur(); else redraw(); }, // the arrow keys drive again
+      oninput: v => { tuning.set(def.k, v / f); if (def.k === 'ride') game.dressed(); refresh(); }, onchange: () => redraw(),
     });
   });
 
   const text = el('textarea', { key: 'tune-text', rows: 4, spellcheck: false, 'aria-label': 'Tune as text', placeholder: 'EXPORT puts the tune here as text. Paste one and press IMPORT to use it.' });
+  if (live && live !== 'mode') return [el('div.rows', {}, rows)];
   return [
     !live && el('p.note', {}, `Everything here is about the ${garage.car.name}. Upgrades are added on top. Changes are kept by themselves.`),
     el('h2', {}, 'Drive modes'),
@@ -59,7 +65,7 @@ export function tuningPage(game, redraw, live = false) {
     el('div.rows', {},
       choice({ label: 'Tyres', key: 'tyre', options: Object.fromEntries(Object.entries(TYRES).map(([k, t]) => [k, t.n])), value: garage.tyre, help: `${tyre.d} Grip ${share(tyre.g)}, dirt ${tyre.off >= 0 ? '+' : ''}${Math.round(tyre.off * 100)}.`, onchange: k => { garage.setTyre(k); again(); } }),
       choice({ label: 'Driven wheels', key: 'drivetrain', options: { '': `The car\u2019s own (${drive.own.toUpperCase()})`, ...DRIVES }, value: drive.chosen, help: 'RWD: the throttle steers the car and holds drifts. AWD: launches well and digs out of slides. FWD: grips and pulls straight; slide it with the handbrake and by lifting off.', onchange: k => { garage.setDrive(k); again(); } }),
-      el('div.field', {}, button(`\u21BA REVERT ALL TO ${tuning.reference.toUpperCase()}`, { key: 'revert-all', disabled: !sliders.some(s => s.changed), onclick: () => { tuning.revertAll(); again(); } }), el('p', {}, '\u21BA beside a slider reverts just that one.')),
+      el('div.field', {}, button(`\u21BA REVERT ALL TO ${tuning.reference.toUpperCase()}`, { key: 'revert-all', disabled: !every.some(s => s.changed), onclick: () => { tuning.revertAll(); again(); } }), el('p', {}, '\u21BA beside a slider reverts just that one.')),
       rows),
     !live && el('h2', {}, 'Share'),
     !live && el('div.box', {}, text, el('div.buttons', {}, button('EXPORT', { key: 'export', onclick: () => { text.value = tuning.toText(); text.select(); } }), button('IMPORT', { key: 'import', onclick: () => { if (tuning.fromText(text.value)) again(); else wrong('That text is not a tune.'); } }))),
