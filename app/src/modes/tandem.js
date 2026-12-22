@@ -13,7 +13,7 @@ export const V39={G0:110,WAIT:1500,GO:380,bonus:1.5};
 const V39_TRACKS=['fair','depot','ridge','ddc','tsukuba','ebisukita','ebisunishi','lydden'];
 export function v39Ok(id){return V39_TRACKS.includes(id);}
 export function v39On(sim){return !!(sim.save.gm&&sim.save.gm.tandem);}
-function v39At(T,s){ // point, heading and index at distance s (any lap)
+export function v39At(T,s){ // point, heading and index at distance s (any lap)
  const cum=trackCum(T),L=T.clen,n=T.pts.length;let u=((s%L)+L)%L;
  let lo=0,hi=n;while(hi-lo>1){const m=(lo+hi)>>1;if(cum[m]<=u)lo=m;else hi=m;}
  const i=lo,j=(i+1)%n,f=clamp((u-cum[i])/Math.max(1e-6,cum[i+1]-cum[i]),0,1),a=T.pts[i],b=T.pts[j];
@@ -21,9 +21,9 @@ function v39At(T,s){ // point, heading and index at distance s (any lap)
  const na=T.nrm[i],nb=T.nrm[j];
  return {x:a[0]+(b[0]-a[0])*f,y:a[1]+(b[1]-a[1])*f,h:Math.atan2(ty,tx),nx:na[0]+(nb[0]-na[0])*f,ny:na[1]+(nb[1]-na[1])*f,i};
 }
-function v39Turn(T,s,len){ // how much the road turns over the next len units (signed radians)
+export function v39Turn(T,s,len){ // how much the road turns over the next len units (signed radians)
  const a=v39At(T,s).h,b=v39At(T,s+len).h;return wrapPi(b-a);}
-function v39Prof(T){ // drift speed at each sample: about 0.9 g sideways, with braking zones
+export function v39Prof(T){ // drift speed at each sample: about 0.9 g sideways, with braking zones
  if(T._v39p)return T._v39p;const n=T.pts.length,cum=trackCum(T),p=new Float32Array(n),AL=88;
  for(let i=0;i<n;i++){const s=cum[i];let mx=0;for(const L of [120,220,320]){const t=Math.abs(v39Turn(T,s-L/2,L))/L;mx=Math.max(mx,t);}p[i]=mx>1e-5?Math.sqrt(AL/mx):1e9;}
  for(let pass=0;pass<2;pass++)for(let i=n-1;i>=0;i--){const j=(i+1)%n,ds=Math.max(1,cum[i+1]-cum[i]);p[i]=Math.min(p[i],Math.sqrt(p[j]*p[j]+2*260*ds));}

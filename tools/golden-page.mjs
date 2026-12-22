@@ -97,8 +97,8 @@ export function installRecorder() {
       CARS[p.uid] = carFromPkg(p); v47Base(CARS[p.uid]);
     }
     if (def.like) for (const k in save) delete save[k];
-    const { opts, ...rest } = JSON.parse(JSON.stringify(def.save || {}));
-    Object.assign(save, rest); save.opts = { ...save.opts, ...opts };
+    const own = JSON.parse(JSON.stringify(def.save || {}));
+    Object.assign(save, { ...own, opts: { ...save.opts, ...own.opts } });
     save.car = def.car; save.track = def.track; v27GM().mode = def.mode; refreshParams();
     const before = JSON.parse(JSON.stringify(save));
     events = []; marks = 0; t = 0; clock = 0;
