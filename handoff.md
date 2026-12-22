@@ -12,7 +12,7 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 
 ## Next
 
-- Tyre fixes and body squat wait on `claude/project-thread-kkwkyg`, built on this branch. They stay out until Adam has driven the test version and likes it.
+- A test version with 5.1 and the tyre fixes and body squat (`claude/project-thread-kkwkyg`, b121fbd) is at `/ford-drift-app/test/`, only in `main`'s `test/`. The physics go into 5.1 only if Adam likes them there. Make the next one with `npm run build:test`.
 - Achievements were waiting for the new game: remind Adam.
 
 ## Known gaps
