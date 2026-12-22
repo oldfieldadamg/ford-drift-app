@@ -1,0 +1,82 @@
+# Ford Racing Drift App
+
+Browser drifting game, live at https://oldfieldadamg.github.io/ford-drift-app/. GitHub Pages serves this repo, so **a push to `main` is a release**.
+
+There are two games in play:
+
+| | Where | Status |
+|---|---|---|
+| **Live game** (v4.8) | `index.html`, one 5.9 MB file with its own WebGL2 renderer | What players use. Bug fixes only until the rewrite replaces it |
+| **Rewrite** (three.js, modules) | `app/` source, built into `next/` | Approved, slice 1 is next. Read `docs/rewrite-plan.md` |
+
+**Start of session:** read this file, then `handoff.md`, then only the files your task names. **End of session:** overwrite `handoff.md` (one page at most, never append).
+
+## Reading the live game without wasting tokens
+
+`index.html` has about 820,000 characters of code plus 5.1 MB of embedded car, terrain and image data on a few very long lines.
+
+- Never open the whole file, and never print a line without cutting it: `grep -n 'pattern' index.html | cut -c1-200`, `sed -n '1804,1939p' index.html | cut -c1-300`.
+- Never search the repo root. The `Ford_Racing_Drift_App_v*.html` files are 16 release copies, each nearly the same as the game. Name `index.html` in the search.
+- `cars/*.json` are 2 to 10 MB each. Read their keys with a script, not the file.
+- Section banners: `grep -nE '^/\* (=|-)' index.html | cut -c1-120`.
+
+### Later code overrides earlier code
+
+Each release added a block that wraps older functions: `{const _st=step;step=function(dt){ ... _st.apply(this,arguments) ... }}`. 73 functions are wrapped 135 times. The first definition you find is usually **not** the whole behaviour. Before changing a function, list every layer:
+
+    grep -nE '(function step\(|[;{]step=function)' index.html | cut -c1-140
+
+Most wrapped: `startSession` (11 layers), `step` (10), `refreshMenu` (6), `effParams` (5), `v38Settings` (5).
+
+### Where things are in `index.html`
+
+| Lines (v4.8) | What | Main names |
+|---|---|---|
+| 14-357 | CSS and HTML | |
+| 370-709 | Car, tyre and track data, track generator | `PARAM_DEFS` `TYRES` `TRACK_DEFS` `genTrack` |
+| 710-770 | Saves, tuning to physics numbers | `save` `effParams` (result in `P`) |
+| 865-1077 | Renderer and its one shader | `VS` `FS` `glMesh` `drawM` |
+| 1078-1666 | Car model, scenery, tyre marks, smoke | `buildScene` `MeshB` |
+| 1667-1767 | Keyboard, gamepad, touch | `readInput` `buildTouch` |
+| 1768-1972 | A run and the base physics step | `startSession` `step`, car state in `G` |
+| 1973-2345 | Cameras, main loop, menus, settings | `renderPlay` `frame` `buildSettings` |
+| 2346-2896 | Track Builder, map import | `tb*` |
+| 2897-3744 | Car Workshop, engine sound | `ws*` `eng*` |
+| 3855-4076 | Off-road, jumps, hills | `terrainAt` `elevAt` |
+| 4077-5286 | Ghosts, drift zones, collisions, race bots, minimap | `v26*` `v27*` `v28*` |
+| 5393-6167 | Touge, car packs, cockpit | `v30*` `v31*` `v32*` `vIn*` |
+| 6168-6910 | Rollovers, online cars, phone, drive modes, tandem bot | `v34*` to `v39*` |
+| 6911-7555 | Drift tyres, real performance, drag strip | `V40` `v4p*` |
+| 7556-8240 | What's New, phone controls, tach, Simulation tyres | `WHATS_NEW` `vtc*` `v46*` `VSIM` |
+| 8241-8637 | Radio, drive modes and custom tunes | `rad*` `v47*` |
+| 8638-9312 | Online boards, names, community tracks, off-road and Rally kit | `fbl*` `fbn*` `fct*` `v48*` |
+
+## Units and conventions
+
+- Speed x 0.22 = mph. 1 g is about 99.6 units/s². Wheel radius is 3.74 units.
+- Physics is flat: `x`, `y`, heading `a`. Height is `z`. On screen, physics `(x, y, z)` is drawn at `(x, z, y)` and the car is turned by `-a`.
+- Car models: +X forward, +Y up, +Z right.
+- The live loop calls `step(dt/2)` twice per frame with the real frame time, capped at 0.05 s.
+
+## Checks
+
+    node tools/perf-regression.js      # acceleration and braking against published figures, about 1 s
+
+Drift bot (needs Playwright): serve the repo with `python3 -m http.server 8765 --bind 127.0.0.1`, then follow `/mnt/project-files/drift-bot/README.md`. Pass bar: every rear-drive car except the F1 car drifts Dearborn Depot with no spins.
+
+Prefer numbers to screenshots. Take a screenshot only to judge how something looks.
+
+## Releasing the live game
+
+1. Bump `APP_VER` and add a `WHATS_NEW` entry with the same version. Adam wants a What's New popup with every update.
+2. Copy `index.html` to `Ford_Racing_Drift_App_vX.Y.html` and add a changelog section to `README.md`.
+3. Run the checks. Ask Adam before pushing to `main`, unless he has already said to deploy.
+
+A new `APP_VER` starts fresh online leaderboards.
+
+## Don't break
+
+- Player saves: `localStorage` key `ford_racing_drift_v2`, IndexedDB `ford_racing_drift` and `frd_music`, both version 1.
+- Car files (`ford-racing-drift-car`, version 1) and shared track codes (`#frd=FRD1:`) that players already have.
+- Firestore rules in `firebase/firestore.rules` are live. Test posts go to season `v0.0`, never to a real one.
+- Credits for car models, music and OpenStreetMap data, and the fan-project disclaimer.
