@@ -3,12 +3,16 @@ import { logError } from './events.js';
 import { trackCum } from './track.js';
 import { clamp } from './util.js';
 
-export const jumpG=(sim)=>250*clamp(+sim.save.opts.jGrav||1,0.3,3);
+export const ONE_G=99.6; // real gravity, units/s2
+/** Gravity for jumps and the suspension: real, times the setting in Settings > Developer. v4.8 had 2.5 times as much, to keep flights off its tall ramps short. */
+export const jumpG=(sim)=>sim.as48?250*clamp(+sim.save.opts.jGrav||1,0.3,3):ONE_G*clamp(+sim.save.opts.airG||1,0.3,3);
+/** Ramps, crests and bumps for real gravity: cars jump as high as before, but longer. apart: from one bump to the next. */
+const GENTLE={table:{h:15},crest:{h:16},whoops:{h:3,apart:60}};
 export const FEAT={table:{n:'Tabletop',len:470,h:24},crest:{n:'Crest',len:360,h:26},whoops:{n:'Whoops',len:480,h:6},mud:{n:'Mud pit',len:230,h:3,liq:'mud'},water:{n:'Water splash',len:210,h:5,liq:'water'}};
 export function featH(f,u){
  if(f.ty==='table'){const Lu=130,Lt=150,Ld=190;if(u<Lu)return f.h*Math.pow(u/Lu,1.5);if(u<Lu+Lt)return f.h;return f.h*0.5*(1+Math.cos(Math.PI*clamp((u-Lu-Lt)/Ld,0,1)));}
  if(f.ty==='crest'){const s=Math.sin(Math.PI*u/f.len);return f.h*s*s;}
- if(f.ty==='whoops')return f.h*0.5*(1-Math.cos(6.28319*u/80));
+ if(f.ty==='whoops')return f.h*0.5*(1-Math.cos(6.28319*u/(f.apart||80)));
  if(f.ty==='mud'||f.ty==='water'){const e=Math.sin(Math.PI*clamp(u/f.len,0,1));return -f.h*e*e;} // a shallow dip: the car sinks in a little
  return 0;
 }
@@ -93,6 +97,7 @@ export function trackFeatures(sim,T){
   for(let i=0;i<F.length;i++){const a=F[i],b=F[(i+1)%F.length],st=a.s0+a.len+90,en=(i+1<F.length?b.s0:b.s0+L)-90;if(en-st>280)g.push([en-st,st]);}
   g.sort((a,b)=>b[0]-a[0]);['mud','water'].forEach((ty,k)=>{if(!g[k])return;const len=FEAT[ty].len,s0=(g[k][1]+g[k][0]/2-len/2)%L;F.push({ty,s0,len,h:FEAT[ty].h,auto:true});});
   F.sort((a,b)=>a.s0-b.s0);}}catch(e){logError(sim,e);}
+ if(!sim.as48)for(const f of F)Object.assign(f,GENTLE[f.ty]);
  return F;
 }
 export function badlandsHM(){

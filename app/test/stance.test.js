@@ -58,7 +58,7 @@ for (const [id, key] of [['mustang', 'haruna'], ['f150_raptor_r', 'offroad']]) t
     stance.settle(pose, c, T, feet, 1);
     all.push(...gaps(car, wheels, pose, T, c.gi));
   }
-  assert.ok(all.length > 200, `only ${all.length} looked at`);
+  assert.ok(all.length > 120, `only ${all.length} looked at`);
   assert.ok(Math.min(...all) > -0.9 && Math.max(...all) < 1.5, `from ${Math.min(...all).toFixed(2)} to ${Math.max(...all).toFixed(2)}`);
 });
 

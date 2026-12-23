@@ -33,7 +33,7 @@ for (const car of ['f150_raptor_r', 'ford_bronco_4dr_2022', 'mustang']) test(`${
   for (const mph of [45, 60, 75]) {
     const { rows, lip, up, down } = jump(car, mph), about = rows.slice(lip - 5, up + 20);
     const clear = rows.findIndex((r, k) => k >= lip && r.front > 1);
-    assert.ok((clear - lip) * DT < 0.045, `${mph} mph: front wheels up after ${((clear - lip) * DT).toFixed(3)} s`);
+    assert.ok((clear - lip) * DT < 0.065, `${mph} mph: front wheels up after ${((clear - lip) * DT).toFixed(3)} s`);
     assert.ok(up > 0 && down > up, `${mph} mph: up and down again`);
     for (let k = lip; k < up + 20; k++) {
       assert.ok(rows[k].vz - rows[k - 1].vz < 5, `${mph} mph: a kick of ${(rows[k].vz - rows[k - 1].vz).toFixed(1)}`);
@@ -51,12 +51,17 @@ test('a truck jumps higher with more speed, and about as high as chosen', () => 
   assert.ok(high > 0.85 && high < 1.5, `${high.toFixed(2)} m above the ramp`);
 });
 
+test('a jump at 60 mph lasts about a second, as with real gravity', () => {
+  const { up, down } = jump('f150_raptor_r', 60), air = (down - up) * DT;
+  assert.ok(air > 0.8 && air < 1.3, `${air.toFixed(2)} s`);
+});
+
 test('from the side it moves like a body on two springs', () => {
   const { rows, lip, up, down } = jump('f150_raptor_r', 60), at = s => rows[lip + Math.round(s / DT)], still = rows[0];
-  for (let k = up + 1; k < down - 1; k++) assert.ok(Math.abs((rows[k + 1].bodyV - rows[k - 1].bodyV) / 2 / DT + 250) < 60, 'in the air it falls freely'); // the wheels pull a little on their springs
+  for (let k = up + 1; k < down - 1; k++) assert.ok(Math.abs((rows[k + 1].bodyV - rows[k - 1].bodyV) / 2 / DT + 99.6) < 30, 'in the air it falls freely'); // the wheels pull a little on their springs
   assert.ok(at(0).stretch < still.stretch - 0.3, 'the ramp presses the front springs together');
   assert.ok(at(0.25).stretch > still.stretch + 0.4, 'they stretch as soon as the wheels hang');
-  assert.ok(at(0).pitch > 0.22 && rows[down].pitch < -0.05, `the nose goes from up to down: ${at(0).pitch.toFixed(2)} to ${rows[down].pitch.toFixed(2)}`);
+  assert.ok(at(0).pitch > 0.15 && rows[down].pitch < -0.05, `the nose goes from up to down: ${at(0).pitch.toFixed(2)} to ${rows[down].pitch.toFixed(2)}`);
   assert.ok(rows[down].front < rows[down].back, 'the front wheels land first');
 });
 

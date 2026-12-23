@@ -80,13 +80,15 @@ test('bumps cost grip, because the wheels leave the ground', () => {
   assert.ok(rough < flat * 0.93, `${rough.toFixed(2)} g on bumps`);
 });
 
-test('desert shocks: over uneven 12-inch bumps at 60 mph the body of the Raptor stays calm', () => {
+test('desert shocks: over uneven 12-inch bumps the body of a truck or SUV does not build up a bounce', () => {
   const apart = [62, 74, 55, 68, 80, 58, 71, 52, 65, 77, 60, 70, 54, 66], all = apart.reduce((a, b) => a + b);
   const row = x => { let d = ((x % all) + all) % all, i = 0; while (d >= apart[i]) d -= apart[i++]; return bumps(3.05, apart[i])(d); };
-  const heights = [];
-  onDirt({ mph: 60, height: row }).drive(8, { throttle: 0.3 }, (s, t) => { if (t > 2) heights.push(s.wheels.body.z); }, 60);
-  const moves = (Math.max(...heights) - Math.min(...heights)) / 10.17 / 0.0254;
-  assert.ok(moves < 7, `${moves.toFixed(1)} inches; one axle spring each for front and rear gave 17`);
+  for (const [car, mph, most] of [[TRUCK, 45, 7], [TRUCK, 60, 5], ['ford_bronco_4dr_2022', 30, 12], ['ford_bronco_4dr_2022', 45, 7], ['ford_bronco_4dr_2022', 60, 5]]) {
+    const heights = [];
+    onDirt({ car, mph, height: row }).drive(8, { throttle: 0.3 }, (s, t) => { if (t > 2) heights.push(s.wheels.body.z); }, mph);
+    const moves = (Math.max(...heights) - Math.min(...heights)) / 10.17 / 0.0254;
+    assert.ok(moves < most, `${car} at ${mph} mph: ${moves.toFixed(1)} inches`);
+  }
 });
 
 test('in Drift a truck has no more grip than dirt gives', () => {
