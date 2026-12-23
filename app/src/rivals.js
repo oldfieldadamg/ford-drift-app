@@ -87,7 +87,7 @@ export function createRivals(scene, own = {}) {
       const { state, lock } = sim, list = listOf(state);
       poses.forEach(p => blendPose(p.before, p.after, blend, p.now));
       if (single && list.length) single.car.update(poses[0].now, { lock, hand: false, boosting: false, braking: braking(list[0], state), cgHeight: 5 });
-      else others.update(list.map((o, i) => ({ id: o.car.id, pose: poses[i].now, colour: o.col, braking: braking(o, state), cgHeight: o._g34?.h || 5 })), at, lock, sim.track.elev ? 2 : 3); // see the budgets in docs/rewrite-plan.md
+      else others.update(list.map((o, i) => !o.gone && ({ id: o.car.id, pose: poses[i].now, colour: o.col, braking: braking(o, state), cgHeight: o._g34?.h || 5 })).filter(Boolean), at, lock, sim.track.elev ? 2 : 3); // see the budgets in docs/rewrite-plan.md
       ghostShown = null;
       if (ghost) {
         const { before: a, after: b } = ghost, near = Math.hypot(b.x - a.x, b.y - a.y) < 60 ? blend : 1, mix = k => a[k] + (b[k] - a[k]) * near;
@@ -104,7 +104,7 @@ export function createRivals(scene, own = {}) {
       others.showGhost(null, at);
     },
     /** For the minimap: [{ x, y, colour }]. */
-    get dots() { return listOf(sim.state).map((o, i) => ({ x: poses[i].now.x, y: poses[i].now.y, colour: o.col })); },
+    get dots() { return listOf(sim.state).flatMap((o, i) => (o.gone ? [] : [{ x: poses[i].now.x, y: poses[i].now.y, colour: o.col }])); },
     get ghost() { return ghostShown; },
     /** One of the player's cars has changed: load everything again for the next run. */
     forget() { dropSingle(); field = ''; ghostCar = undefined; others.setGhost(); },

@@ -116,6 +116,11 @@ function v27BotStep(sim,c,T,b,dt,cars){
  if(T.open&&bi>=n-6&&b.fin==null)b.fin=c.rt;
  if(!T.open&&b.lap>=c.laps&&b.fin==null)b.fin=c.rt;
 }
+function leave(b,dt){ // over the finish of a stage: the road ends there, so it goes straight on, out of everybody's way, and is gone
+ if(b.gone)return;
+ b.out=(b.out||0)+dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.spin+=Math.hypot(b.vx,b.vy)*dt/WR;b.av=0;b.ro=null;
+ if(b.out>0.5){b.gone=true;b.vx=b.vy=0;}
+}
 export function v27Step(sim,c,T,dt,tq){ // laps, positions and bots
  if(!c.gm||c.gm==='drift'||c.gm==='drag')return;
  if(!(c.cd>0))v27Race(sim,c,T,dt,tq);
@@ -133,8 +138,8 @@ function v27Race(sim,c,T,dt,tq){
   return;}
  // race
  if(T.open)c.rp.dist=trackCum(T)[Math.max(4,c.prog||4)];else{v27Prog(c.rp,T,tq.mi,tq.md,true);if(c.rp.just){c.rp.just=false;if(c.rp.lap===c.laps-1&&c.laps>1)v26Sub(sim,'FINAL LAP','#ffc83d',2);}}
- const cars=[c].concat(c.bots);
- for(const b of c.bots){v27BotStep(sim,c,T,b,dt,cars);v27Static(b,T,false);}
+ const away=b=>T.open&&b.fin!=null&&!sim.as48,cars=[c].concat(c.bots.filter(b=>!away(b)));
+ for(const b of c.bots){if(away(b)){leave(b,dt);continue;}v27BotStep(sim,c,T,b,dt,cars);v27Static(b,T,false,sim.as48);}
  for(let i=0;i<cars.length;i++)for(let j=i+1;j<cars.length;j++){const imp=v27Pair(sim,cars[i],cars[j]);if(imp&&i===0)v27HitFx(sim,c,imp,true);}
  const pos=v27Pos(sim,c);if(pos!==c.posN){if(c.posN&&c.rt>2)v26Sub(sim,'P'+pos,pos<c.posN?'#7fe08a':'#ff8a6a',1.2);c.posN=pos;}
  if(!T.open&&c.rp.lap>=c.laps&&c.fin==null){c.fin=c.rt;finishSession(sim,true);}
