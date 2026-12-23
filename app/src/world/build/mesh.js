@@ -8,7 +8,7 @@ function normalOf(a,b,c){
 export class MeshB {
  /** rec notes the outline of every solid shape, exactly as the live game does: { b: boxes, c: circles, off } */
  constructor(rec){this.a=[];this.rec=rec;}
- v(p,n,c,m,u,w){this.a.push(p[0],p[1],p[2],n[0],n[1],n[2],c[0],c[1],c[2],u||0,w||0,m);}
+ v(p,n,c,m,u,w){const a=this.a,i=a.length;a[i]=p[0];a[i+1]=p[1];a[i+2]=p[2];a[i+3]=n[0];a[i+4]=n[1];a[i+5]=n[2];a[i+6]=c[0];a[i+7]=c[1];a[i+8]=c[2];a[i+9]=u||0;a[i+10]=w||0;a[i+11]=m;} // millions of times: quicker than push
  tri(a,b,c,col,m,n=normalOf(a,b,c)){this.v(a,n,col,m);this.v(b,n,col,m);this.v(c,n,col,m);}
  quad(a,b,c,d,col,m,n=normalOf(a,b,c),uv){
   const t=uv||[0,0,1,1];
@@ -41,7 +41,9 @@ export class MeshB {
  }
  cyl(cx,cy,cz,r,h,seg,col,m){const rec=this.rec;if(rec&&!rec.off&&cy<1&&h>=3&&r>=0.5)rec.c.push([cx,cz,Math.max(r,2.5)]);this.lathe([[0,0],[r,0],[r,h],[0,h]],seg,col,m,cx,cy,cz);}
  cone(cx,cy,cz,r,h,seg,col,m){this.lathe([[r,0],[0,h]],seg,col,m,cx,cy,cz);}
- blob(cx,cy,cz,rx,ry,rz,seg,col,m,rnd){
+ /** round: light it like a ball, for leaves; without it every face is flat, for rocks. */
+ blob(cx,cy,cz,rx,ry,rz,seg,col,m,rnd,round=false){
+  const from=this.a.length;
   const rec=this.rec;if(rec&&!rec.off&&cy-ry<2&&Math.min(rx,rz)>=4)rec.c.push([cx,cz,Math.min(rx,rz)*0.85]);
   const rows=4,pts=[];
   for(let i=0;i<=rows;i++){const el=-Math.PI/2+Math.PI*i/rows,row=[];
@@ -53,5 +55,6 @@ export class MeshB {
    const a=pts[i][k],b=pts[i][k2],c=pts[i+1][k2],d=pts[i+1][k],cc=[col[0]*sh,col[1]*sh,col[2]*sh];
    if(i===0)this.tri(a,c,d,cc,m);else if(i===rows-1)this.tri(a,b,c,cc,m);else this.quad(a,b,c,d,cc,m); // triangles at the ends
   }
+  if(round)for(let i=from,a=this.a;i<a.length;i+=12){const x=(a[i]-cx)/rx,y=(a[i+1]-cy)/ry,z=(a[i+2]-cz)/rz,l=Math.hypot(x,y,z)||1;a[i+3]=x/l;a[i+4]=y/l;a[i+5]=z/l;}
  }
 }

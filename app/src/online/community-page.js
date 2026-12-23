@@ -55,7 +55,7 @@ export function communityPage(game, redraw) {
     el('h2', {}, 'Community tracks'),
     el('p.note', {}, `Tracks that players made and shared. ${online.sharing ? 'Tracks that you save in the Track Builder are shared here too; Settings > Game turns that off.' : 'Your tracks are only shared when you press SHARE in the Track Builder.'}`),
     driverChip(online, redraw),
-    el('div.tools', {}, search('Search by track or driver', 'c-q', view.q, v => { view.q = v; view.fill(); }),
+    el('div.tools', {}, search('Track or driver', 'c-q', view.q, v => { view.q = v; view.fill(); }),
       el('select', { key: 'c-filter', 'aria-label': 'Show', onchange: e => { view.filter = e.target.value; view.fill(); } }, Object.entries(FILTERS).map(([v, t]) => el('option', { value: v, selected: v === view.filter }, t)))),
     note, box, found,
   ];

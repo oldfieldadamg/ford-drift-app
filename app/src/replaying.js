@@ -44,9 +44,9 @@ export function createReplay({ page = document, stage, rivals, sound, panel, cal
     show(now) {
       if (!this.ready) return;
       sim = now;
-      film = recording.film;
-      const { len } = sim.state.car;
-      flight = planFlight(film.frames, { len, ...obstacles(sim.track, sim.state.props) });
+      const seen = recording.film, { len } = sim.state.car;
+      flight = planFlight(seen.frames, { len, ...obstacles(sim.track, sim.state.props) });
+      film = seen; // only now: an error above must not leave a replay open that has nothing to show
       playback = createPlayback(film, { onMark: stage.marks.add, onStart: stage.marks.clear });
       // The rest of the game sees the run as it was at that moment.
       sim = Object.create(now, { state: { value: playback.state }, clutch: { get: () => shown?.clutch } });

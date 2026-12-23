@@ -31,7 +31,7 @@ export function faults(root = '#menu') {
 async function sizes({ newPage, origin, check, shots }) {
   await Promise.all(Object.entries(SIZES).map(async ([name, [width, height]]) => {
     const { page, problems } = await newPage(width, height, name === 'desktop' ? {} : { hasTouch: true, isMobile: true });
-    await page.addInitScript(() => localStorage.setItem('ford_racing_drift_next', JSON.stringify({ seenVer: '5.3', credits: 123456, looks: {}, presets: { mustang: [{ n: 'Custom (Sport / Track 1)', t: {}, ty: 'sport' }] }, best: { 'mustang|fair': 1234567 }, bestT: { 'mustang|haruna': 312.4 } })));
+    await page.addInitScript(() => localStorage.setItem('ford_racing_drift_next', JSON.stringify({ seenVer: '5.4', credits: 123456, looks: {}, presets: { mustang: [{ n: 'Custom (Sport / Track 1)', t: {}, ty: 'sport' }] }, best: { 'mustang|fair': 1234567 }, bestT: { 'mustang|haruna': 312.4 } })));
     await page.goto(`${origin()}#test`);
     await inMenu(page);
     await page.waitForFunction(() => !document.querySelector('dialog[open]'));
@@ -252,6 +252,14 @@ async function phone({ newPage, origin, check }) {
     const still = await page.evaluate(() => game.paused && document.querySelector('#live').hidden), finger = await page.context().newCDPSession(page), at = await page.locator('#touch .pedals .tbar').boundingBox();
     await finger.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: at.x + at.width / 2, y: at.y + 20 }] });
     const gas = await page.waitForFunction(() => !game.paused && game.touch.read().throttle > 0.5, null, { timeout: 5000 }).then(() => true, () => false);
+    await finger.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await page.evaluate(() => game.pause(true));
+    await page.click('[data-do="tune"]');
+    await page.click(press('live-close'));
+    const note = () => page.evaluate(() => document.querySelector('[data-hud=note]').textContent), asks = await note();
+    await page.keyboard.press('Escape');
+    const gone = await page.waitForFunction(() => !game.paused && !document.querySelector('[data-hud=note]').textContent, null, { timeout: 5000 }).then(() => true, () => false);
+    check(`the note after tuning goes away when a key drives on: ${name}`, /^Touch the controls/.test(asks) && gone, `${asks} ${gone}`);
     check(`the tuning tray: ${name}`, !bad.length && waits && still && gas && !problems.length, bad[0] || problems[0] || `run waits ${waits}, still waits after DRIVE ${still}, drives on with the thumb ${gas}`);
     await page.close();
   }

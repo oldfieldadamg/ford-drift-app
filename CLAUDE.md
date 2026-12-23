@@ -4,7 +4,7 @@ Browser drifting game, live at https://oldfieldadamg.github.io/ford-drift-app/. 
 
 | | Where | Status |
 |---|---|---|
-| **The game** (v5.3, three.js, modules) | `app/` source, built into `next/` and `index.html` | What players use. Launched Dec 22, 2026. How it works: `docs/rewrite-plan.md` |
+| **The game** (v5.4, three.js, modules) | `app/` source, built into `next/` and `index.html` | What players use. Launched Dec 22, 2026. How it works: `docs/rewrite-plan.md` |
 | **v4.8**, the version before | `Ford_Racing_Drift_App_v4.8.html`, one 5.9 MB file with its own WebGL2 renderer | Still playable, linked under HELP, Credits. Frozen: the tests compare the game with it |
 
 `index.html` is made by `npm run build` and never edited by hand. "The live game" in older notes and comments means v4.8.
@@ -76,8 +76,12 @@ Most wrapped: `startSession` (11 layers), `step` (10), `refreshMenu` (6), `effPa
     node tools/drive-next.mjs builder  # only the Track Builder on five screen sizes, by mouse and by thumb, 1 min
     node tools/drive-next.mjs workshop # only the Car Workshop, also with v4.8's cars and in v4.8, 2 min; --only=fits for the screen sizes
     node tools/drive-next.mjs online   # only online boards, names and community tracks, on a made-up server, 1 min; --only=fits for the screen sizes
+    node tools/drive-next.mjs saves    # only two tabs, full or blocked storage, damaged saves, results without a connection, 1 min; run after any change to saves
+    node tools/drive-next.mjs screens  # every page, popup, run and phone layout on 16 screen sizes: cut-off, covered, too small or too pale; run after any change to how something looks. All of it takes about 10 min, so name what you need: --size="iphone upright" --part=menus,others,builder,runs,races,layouts --all
     node tools/drive-next.mjs spa ford_gt_2017 # only these tracks or cars; --shots=folder saves pictures
+    node tools/frame-cost.mjs          # picture, code, garbage and memory on the heaviest runs, 2 min; --root=folder measures another build to compare. Nothing else may run beside it
     node tools/drift-bot.mjs           # does every rear-drive car drift Dearborn Depot without spinning; 5 s; run after any change to steering, tyres or drive modes
+    node tools/drive-all.mjs --part=1/20 # simulated drivers on every car, track and race type, no browser: errors, bad numbers, stuck cars, races that never end. A twentieth: 1 min; without --part all 2,900 drives, 20 min; names pick drives, cars and tracks
     node tools/export-cars.mjs         # 3D models from cars/ and v4.8 into app/data/models/ and models-small/ (for rivals and ghosts), about 20 s
     python3 tools/spectators.py        # the spectators and their movements, made in Blender (pip install bpy) into app/data/spectators.*, 3 s
     node tools/track-cards.mjs         # drawings, tags and lengths of the tracks for the menu; --check compares
@@ -105,18 +109,24 @@ Most wrapped: `startSession` (11 layers), `step` (10), `refreshMenu` (6), `effPa
 - Dirt: outside Drift and Drag, dirt tracks use the four tyres of `tyres-sim.js` with the numbers of `physics/dirt.js`; each tyre's grip follows the load on its wheel. `dirtGrip()` in `grip.js`, with its setting, is for the player, opponents and the racing line alike. Only the tyres turn the car there; the help is a driver's hands and foot (`hands` and `foot` in `tyres-sim.js`). Adam wants the numbers grounded in physics: write the real figure beside one that is not. `test/suspension.test.js` says what must hold. A car parked across a slope hardly slides, however steep it is. No track of today has such a place.
 - Dirt Test Track (`dirttest`): `physics/dirt-test.js` has its road, jumps (`plan`), skid pad (`area`, counts as road) and cones, `world/build/dirt-pad.js` draws the pad. After a change: `node tools/dirt-test-solid.mjs`, then `node tools/track-cards.mjs`. It has no online boards.
 - Race opponents: `modes/opponent.js` steers them along the racing line, holds lanes and passes. The tandem lead car: `modes/lead.js`. v4.8's way stays in `race.js` and `tandem.js` for the recordings (`as48`).
+- Saves: `core/save.js` is the only way in and out. `clean-save.js` takes damaged values out (a new key in the save gets a line there), `two-tabs.js` joins what two open tabs did (a new kind of record gets a line in `HOW` in `catch-up.js`), `frd_next_backup` is the save from before this visit. Results that could not be sent wait in `online/unsent.js`.
 - How a car stands on hills and ramps is only decided in `render/stance.js` (height, tilt and wheel travel, for drawing). As soon as an axle is up, the physics' own `z` and `gp` are used. Body squat would be added to `pitch` and `heave`, on top of that.
 - Racing line: `physics/racing-line.js` finds it (offset per track point, cached on the track; opponents can use it too), `physics/braking-zones.js` works out the car's limits and what to do ahead (`sim.guide.ahead`), `render/guide.js` draws it. Only time attack and races. `test/line-driver.js` is a driver who brakes only where the line is red: after a change to grip or brakes, `node --test app/test/racing-line.test.js`.
 - Drone replay after a Drift run: `replay/recording.js` keeps the run (30 pictures a second, the last five minutes) and plays it, `flight.js` works out the drone's whole way beforehand, `obstacles.js` says where it cannot fly, `src/replaying.js` joins them to the game. Only in Drift and Tandem. On the mountain roads it may use up to 250 draws.
-- In-car view: `cockpit/`, joined to the game in `stage.js`. It may use 270 draws, everything else 230.
+- Scenery: `world/land.js` draws all blocks of a track in two draws, `land` without holes and `holes` for trees and what stands between the camera and the car (`SOLID` in `surface.js` leaves out every `discard`). So watch triangles and pixels; the number of draws says little now.
+- In-car view: `cockpit/`, joined to the game in `stage.js`. It may use 270 draws, everything else 230. A car's own interior gets working dials: `gauges.js` draws them, `gauge-places.js` has where they go in each car (a car that is not listed gets them on the dash above the wheel's hub). Six Fords get a screen like the real car's instead: `gauge-faces.js` draws them (`gauge-paint.js` has the helpers, `docs/gauges.md` the photos they follow), also in the standard dash of the Dark Horse and the Raptor R.
+- Pictures on car models: `render/car-pictures.js`. A model has one if `<id>.json` says `picture: true`, `<id>.webp` lies beside it and its parts have `uv` (`core/model.js`). No car has one yet. Check where a model really comes from before adding it: this repo is public, and many free downloads are taken from other games.
 - `main.js` is full at about 400 lines: put new things in a file of their own, as `building.js`, `crafting.js` and `connecting.js` do.
 - Spectators: `world/build/people.js` says who is where and does what, `render/spectators.js` draws them all in one draw, `world/person-shader.js` moves them. It counts on the order of the bones in `tools/spectators.py`.
 - Sound: `app/src/sounds.js` decides what is heard when, `audio/sound.js` makes it. Songs stay in `music/`, never in `next/`.
 - Never rebuild `next/` while `drive-next.mjs` runs: it serves those files.
 - `track-data.js` has very long lines; cut them.
+- On an iPhone the page runs under the notch and the home bar: keep text and buttons inside `env(safe-area-inset-*)`. Text is 11 px or more, touch buttons 44 px or more; `drive-next.mjs screens` checks both.
 - `ui/touch.css` mirrors the controls for left-handed players with `inset-inline-start` and `-end`. Do not use `left` and `right` there.
 - `?fps` shows the frame rate, `?car=&track=&mode=&sky=&tod=` picks a run and skips the menu (modes: drift, tandem, ta, race, drag).
 - Patterns on roads, ground, walls, windows and trees: one 512 x 512 picture made at the start (`world/grain.js`), read by `world/surface.js` through the material numbers listed in `world/build/mesh.js`. No downloads and no extra draws. The setting `detail` turns them off.
+- Light and colour: `world/themes.js` and `world/weather.js` have the colours of sky and light, `render/renderer.js` draws the sky (clouds from the same 512 picture, stars at night) and ends with one tone curve for everything (`CustomToneMapping`). The car's paint mirrors that sky (`LACQUER` in `render/materials.js`). The shade under the car and its tail lamps on the road are in `LIGHT` in `world/surface.js`; pools of light under the towers are `world/lamp-light.js`, one draw after dark. The shade under the other cars is `render/car-shade.js`, one draw.
+- Car files that have every surface twice, back to back (the Bronco), are read by `core/two-sided.js`: once, with directions worked out again. Without it their light is wrong.
 - `app/src/world/build/` is copied scenery code: same random numbers in the same order as the live game. An extra or missing random call moves everything after it off its colliders.
 
 ## Checks

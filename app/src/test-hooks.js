@@ -9,7 +9,7 @@ export function createTestHooks(app) {
     renderer, touch, stage: app.stage, replay: app.replay, sounds: app.sounds, menu: app.menu, builder: app.builder, workshop: app.workshop, online: app.online, pause: app.pause, finish: app.finish, open: app.open, toMenu: app.toMenu, drawMenu: app.drawMenu,
     /** Shows the phone controls of another mode or gearbox. */
     layout(mode, manual = false) {
-      const { state, track, save } = app.sim, all = { ...state, gm: mode, noScore: mode !== 'drift', lap: state.lap || { n: 0, t: 0 }, rt: 0, pad: false, t: 90, bots: [], posN: 3, laps: 3, rp: { lap: 0 } };
+      const { state, track, save } = app.sim, all = { ...state, v39: null, gm: mode, noScore: mode !== 'drift', lap: state.lap || { n: 0, t: 0 }, rt: 0, pad: false, t: 90, bots: [], posN: 3, laps: 3, rp: { lap: 0 } };
       if (mode === 'drag') Object.assign(all, { dg: { dn: '1/4 mile', clk: 2, stageT: 1, amb: 3, green: 4, ft: 1320, half: 26, left: null } });
       if (mode === 'drift') Object.assign(all, { v39: { on: true, tan: 12, gap: 180, b: { state: 'go' } }, za: { z: { k: 1, clips: [1, 2] }, cl: [], td: 0 } });
       if (mode === 'ta') all.track = 'offroad'; // with the slope readout
@@ -18,6 +18,7 @@ export function createTestHooks(app) {
       hud.update(all, { track: { ...track, dragStrip: mode === 'drag' }, save, maxSpeed: 800, others: { dots: [] } }, 1);
     },
     drawOnce: (dt = 0) => app.draw(1, dt, 0),
+    step: app.advance, // (dt, input): one step without a picture
     /** Drives this many seconds without drawing, then draws one picture. driver(sim) gives the input. */
     async advance(seconds, driver) {
       for (let k = 0; k < seconds * 120 && app.sim.mode === 'play'; k++) app.advance(1 / 120, driver(app.sim));

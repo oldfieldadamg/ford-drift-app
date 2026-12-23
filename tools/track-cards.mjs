@@ -17,6 +17,7 @@ function cards() {
   return Object.fromEntries(Object.keys(TRACKS).map(id => {
     const T = prepTrack(sim, id), card = { name: T.name, desc: T.desc, stars: T.stars, tags: v43Tags(sim, id) };
     if (T.real) Object.assign(card, { real: T.real, src: T.src || '' });
+    if (T.practice) card.practice = true; // no clock in Drift
     if (T.pad) {
       const own = T.padKey === 'ml' ? ML_LAYOUTS : PAD_LAYOUTS;
       card.layouts = Object.fromEntries(Object.entries(own).map(([k, L]) => {

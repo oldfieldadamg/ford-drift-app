@@ -120,3 +120,16 @@ test('cards for the menu, also of a broken track', () => {
   assert.match(cards.b.broken, /at least 4 points/);
   assert.equal(ownCards(sim).a, cards.a, 'drawn once');
 });
+
+test('UNDO after clearing, importing or drawing over a saved track brings back that track, not a copy', () => {
+  const [name] = Object.keys(TRACKS), spec = { ...tracks[name].spec, comm: { id: 'x', uid: 'u', author: 'Someone' } };
+  for (const replace of [s => s.clear(), s => s.take({ pts: spec.raw }), s => s.drawn(spec.raw.map(([x, y]) => [x * 0.9, y]))]) {
+    const s = createSketch();
+    s.open(spec, 'c1');
+    const was = s.spec();
+    replace(s);
+    s.undo();
+    assert.equal(s.id, 'c1');
+    assert.deepEqual(s.spec(), was);
+  }
+});

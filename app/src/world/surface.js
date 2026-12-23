@@ -1,5 +1,5 @@
 // The look of everything that is not a car: asphalt, grass, walls, windows, leaves, wet roads, headlight beams. The patterns come from one small picture, see grain.js.
-import { DoubleSide, MeshStandardMaterial, Vector3 } from 'three';
+import { DoubleSide, MeshStandardMaterial, Vector2, Vector3 } from 'three';
 import { STEP } from './build/chunks.js';
 import { grain } from './grain.js';
 import { PERSON, PERSON_MOVES } from './person-shader.js';
@@ -11,7 +11,8 @@ varying vec4 vTint;
 #endif
 varying float vFlash;
 uniform vec3 uSkyLight, uGroundLight, uLampAt, uLampTo, uCar;
-uniform float uWet, uLamp, uSeeCar, uNight, uDetail;
+uniform float uWet, uLamp, uSeeCar, uNight, uDetail, uBrake;
+uniform vec2 uBody;
 uniform sampler2D uGrain;
 float kind, wetness, glow;
 bool is(float k) { return abs(kind - k) < 0.5; }
@@ -47,21 +48,25 @@ wetness = 0.0;
  float group = floor((vTint.w + 0.5) / 20.0); // 2 tree, 3 flag
  kind = vTint.w - group * 20.0;
  float dist = length(cameraPosition - vPlace);
+#ifndef SOLID // pictures of what never has holes are quicker without any "discard"
  if (uSeeCar > 0.5) { // a mountainside or wall between the camera and the car turns to mesh
   vec3 to = uCar - cameraPosition; float far = length(to); to /= far; float along = dot(vPlace - cameraPosition, to); vec3 off = vPlace - cameraPosition - to * along;
   if (along > 0.0 && along < far - 22.0 && length(off) < 24.0 && off.y > -7.0 && dots() < 0.82) discard;
  }
  if (group > 1.5 && group < 2.5 && dist < 95.0 && dots() > smoothstep(30.0, 95.0, dist)) discard; // trees never blind the camera
+#endif
  vec3 base = vTint.rgb / 255.0, side = vec3(0.0, 1.0, 0.0);
  bool tree = group > 1.5 && group < 2.5, build = is(1.0) || is(3.0) || is(7.0) || is(9.0) || is(14.0), wall = false, drawn = uDetail > 0.5 && (tree || build || is(8.0) || is(11.0) || is(12.0));
  vec2 at = vPlace.xz; vec4 fine = vec4(0.5), wide = vec4(0.5);
+ bool gravel = is(11.0) && base.g - max(base.r, base.b) < 0.05;
  if (drawn) { // A triangle has one material, so neighbouring pixels take the same way through here and the picture is read at the right size.
   if (tree || build) side = inverseTransformDirection(normalize(vNormal), viewMatrix);
   wall = build && abs(side.y) < 0.7;
   // Where on the picture: from above for the ground, along and up for walls. One look from close by and one wide and turned, so that it does not seem to repeat.
   if (wall) at = vec2(dot(vPlace.xz, normalize(vec2(-side.z, side.x))), vPlace.y);
+  if (is(9.0)) at = vPlace.xz + vec2(0.7, -0.7) * vPlace.y; // rock: the same all the way round a mountain
   else if (tree && abs(side.y) < 0.75) at = abs(side.x) > abs(side.z) ? vPlace.zy : vPlace.xy;
-  if (!is(14.0)) fine = texture2D(uGrain, at / (tree ? 90.0 : is(12.0) ? 34.0 : is(11.0) ? 72.0 : is(9.0) ? 900.0 : 60.0), -0.5);
+  if (!is(14.0)) fine = texture2D(uGrain, at / (tree ? 90.0 : is(12.0) ? 34.0 : gravel ? 27.0 : is(11.0) ? 72.0 : is(9.0) ? 900.0 : 60.0), -0.5);
   if (!tree && !is(9.0) && !is(14.0)) wide = texture2D(uGrain, wall ? at * vec2(0.012, 0.0016) : mat2(0.8, 0.6, -0.6, 0.8) * at / 830.0);
  }
  glow = 0.0;
@@ -70,12 +75,14 @@ wetness = 0.0;
  } else if (tree) {
   bool leaf = base.g > base.r * 0.75 + 0.04 || base.r > 0.45;
   if (leaf) { // light and dark leaves, and a ragged outline
+#ifndef SOLID
    if (dist < 900.0 && fine.a < 0.7 * (1.0 - smoothstep(0.1, 0.5, abs(dot(normalize(vNormal), normalize(vViewPosition)))))) discard;
-   base *= 0.42 + fine.a;
+#endif
+   base *= (0.42 + fine.a) * (0.86 + 0.3 * side.y); // darker below
   } else base *= 0.7 + 0.6 * fine.g;
  } else if (is(11.0)) {
   float grass = smoothstep(0.02, 0.1, base.g - max(base.r, base.b));
-  vec3 lawn = base * (0.55 + 0.9 * fine.b) * mix(vec3(1.18, 1.0, 0.8), vec3(0.82, 0.96, 0.95), wide.r), gravel = base * (0.76 + 0.48 * fine.g) * (0.86 + 0.28 * wide.r);
+  vec3 lawn = base * (0.55 + 0.9 * fine.b) * mix(vec3(1.3, 1.06, 0.78), vec3(0.74, 0.92, 0.95), wide.r), gravel = base * (0.8 + 0.4 * fine.g) * (0.78 + 0.44 * wide.r);
   base = mix(gravel, lawn, grass);
  } else if (is(12.0)) { // stones, patches and sealed cracks
   float mid = 1.0 / (1.0 + dist * 0.004), crack = (1.0 - smoothstep(0.0, 0.012, abs(wide.r - 0.5))) * step(0.1, sin(at.x * 0.0021) * sin(at.y * 0.0017));
@@ -107,7 +114,7 @@ wetness = 0.0;
  if (is(4.0)) base = vec3(0.03, 0.04, 0.055);
  if (uWet > 0.0) {
   float puddle = smoothstep(0.42, 0.66, wide.r);
-  if (is(12.0)) { wetness = uWet * (0.55 + 0.45 * puddle); base *= 1.0 - 0.5 * wetness; }
+  if (is(12.0)) { wetness = uWet * (0.4 + 0.6 * puddle) * (0.8 + 0.4 * fine.g * (1.0 - puddle)); base *= 1.0 - 0.5 * wetness; }
   else if (is(11.0)) { wetness = uWet * 0.3 * puddle; base *= 1.0 - 0.15 * uWet - 0.12 * wetness; }
   else base *= 1.0 - 0.12 * uWet;
  }
@@ -115,7 +122,7 @@ wetness = 0.0;
 #endif
 `;
 const ROUGH = `
-roughnessFactor = is(4.0) ? 0.12 : is(10.0) ? 0.4 : is(12.0) ? mix(0.9, 0.22, wetness) : is(11.0) ? mix(1.0, 0.45, wetness) : 0.85;
+roughnessFactor = is(4.0) ? 0.12 : is(10.0) ? 0.4 : is(12.0) ? mix(0.9, 0.36, wetness) : is(11.0) ? mix(1.0, 0.45, wetness) : 0.85;
 `;
 // The live game's shapes point their normals outwards but not their corners in order, so face the camera instead.
 const NORMAL = `
@@ -128,7 +135,7 @@ if (uLamp > 0.0) {
  vec3 ray = vPlace - uLampAt; float d = length(ray); ray /= max(d, 0.01); float c = dot(ray, uLampTo);
  float beam = smoothstep(0.8, 0.95, c) + 0.25 * smoothstep(0.35, 0.8, c) * step(d, 260.0);
  vec3 up = inverseTransformDirection(normal, viewMatrix);
- outgoingLight += diffuseColor.rgb * vec3(1.0, 0.93, 0.8) * beam / (1.0 + pow(d / 650.0, 2.0)) * (0.35 + 0.65 * max(dot(up, -ray), 0.0)) * uLamp * 3.2;
+ outgoingLight += diffuseColor.rgb * vec3(1.0, 0.93, 0.8) * beam / (1.0 + pow(d / 650.0, 2.0)) * (0.35 + 0.65 * max(dot(up, -ray), 0.0)) * uLamp * (1.3 + 1.6 * smoothstep(20.0, 260.0, d));
 }
 if (is(4.0) || is(10.0) || wetness > 0.0) {
  vec3 eye = normalize(vPlace - cameraPosition), n = inverseTransformDirection(normal, viewMatrix), r = reflect(eye, n);
@@ -136,10 +143,20 @@ if (is(4.0) || is(10.0) || wetness > 0.0) {
  vec3 seen = mix(uGroundLight, uSkyLight * 1.6, clamp(r.y * 0.6 + 0.5, 0.0, 1.0));
  if (is(4.0)) outgoingLight += seen * (0.25 + 0.7 * edge);
  else if (is(10.0)) outgoingLight += seen * (0.35 * diffuseColor.rgb + 0.1);
- outgoingLight += uSkyLight * wetness * (0.03 + 0.3 * edge);
+ outgoingLight += uSkyLight * wetness * (0.03 + 0.2 * edge);
 }
 outgoingLight += vFlash;
 #ifndef USE_MAP
+vec3 from = vPlace - uLampAt;
+if (dot(from, from) < 14400.0) { // Around the player's car: hardly any light gets under it, and its tail lamps shine on the road.
+ vec2 here = vec2(dot(from.xz, uLampTo.xz) + uBody.x, dot(from.xz, vec2(-uLampTo.z, uLampTo.x)));
+ float level = 1.0 - smoothstep(2.0, 14.0, abs(from.y + 6.0));
+ if (level > 0.0) {
+  outgoingLight *= 1.0 - 0.72 * level * (1.0 - smoothstep(-3.0, 7.0, length(max(abs(here) - uBody * vec2(0.9, 0.82), 0.0)) - 1.0));
+  vec2 back = (here + vec2(uBody.x + 4.0, 0.0)) / vec2(26.0, 17.0);
+  outgoingLight += (diffuseColor.rgb + 0.05 * wetness) * vec3(1.0, 0.05, 0.03) * uLamp * uBrake * level * exp(-dot(back, back));
+ }
+}
 outgoingLight += vec3(1.0, 0.72, 0.38) * glow * uNight; // someone is home
 #endif
 if (is(2.0) || is(6.0)) outgoingLight = diffuseColor.rgb * (is(2.0) ? 1.36 : 1.0); // lamps and signs shine by themselves
@@ -150,9 +167,9 @@ export function createSurfaces() {
   const uniforms = {
     uSkyLight: { value: new Vector3() }, uGroundLight: { value: new Vector3() }, uWet: { value: 0 },
     uLamp: { value: 0 }, uLampAt: { value: new Vector3() }, uLampTo: { value: new Vector3(1, 0, 0) },
-    uCar: { value: new Vector3() }, uSeeCar: { value: 0 }, uTime: { value: 0 }, uMood: { value: 0 }, uPace: { value: 0 }, uGrain: { value: grain() }, uNight: { value: 0 }, uDetail: { value: 1 },
+    uCar: { value: new Vector3() }, uSeeCar: { value: 0 }, uTime: { value: 0 }, uMood: { value: 0 }, uPace: { value: 0 }, uGrain: { value: grain() }, uNight: { value: 0 }, uDetail: { value: 1 }, uBrake: { value: 0 }, uBody: { value: new Vector2(26, 11) },
   };
-  const make = (map, people) => {
+  const make = (map, people, still) => { // still: 'LAND' and maybe 'SOLID', for land.js
     const m = new MeshStandardMaterial({ map: map || null, side: DoubleSide, shadowSide: DoubleSide, roughness: 0.85 });
     m.onBeforeCompile = shader => {
       Object.assign(shader.uniforms, uniforms, people);
@@ -169,6 +186,7 @@ place = batchingMatrix * place;
 place = instanceMatrix * place;
 #endif
 vPlace = (modelMatrix * place).xyz;`);
+      if (still) shader.vertexShader = shader.vertexShader.replace('#include <batching_vertex>', 'mat4 batchingMatrix = mat4(1.0);');
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', '#include <common>\n' + HEAD)
         .replace('#include <color_fragment>', COLOUR)
@@ -177,17 +195,23 @@ vPlace = (modelMatrix * place).xyz;`);
         .replace('#include <opaque_fragment>', LIGHT + '#include <opaque_fragment>');
     };
     if (people) m.defines.PEOPLE = '';
+    for (const d of still || []) m.defines[d] = '';
     m.customProgramCacheKey = () => 'surface';
     return m;
   };
   return {
     shape: make(),
+    /** Where the headlights shine, for lamp-light.js. */
+    beam: { uLamp: uniforms.uLamp, uLampAt: uniforms.uLampAt, uLampTo: uniforms.uLampTo },
+    land: make(null, null, ['LAND', 'SOLID']), holes: make(null, null, ['LAND']),
     picture: texture => make(texture),
     /** For spectators: { uMotion, uWho }, see render/spectators.js. */
     people: textures => make(null, textures),
-    light(sky, wet) { uniforms.uSkyLight.value.set(...sky.ambSky); uniforms.uGroundLight.value.set(...sky.ambGnd); uniforms.uWet.value = wet; uniforms.uNight.value = Math.min(1, Math.max(0, 1.4 - 4 * sky.ambSky[1])); },
-    /** power 0 to 1, from the car's nose. */
-    lamps(power, pose, length) {
+    light(sky, wet) { uniforms.uSkyLight.value.set(...sky.ambSky); uniforms.uGroundLight.value.set(...sky.ambGnd); uniforms.uWet.value = wet; uniforms.uNight.value = Math.min(1, Math.max(0, 1.64 - 4 * sky.ambSky[1])); },
+    /** power 0 to 1, from the car's nose. size: { len, wid } of the car. */
+    lamps(power, pose, length, size, braking) {
+      uniforms.uBody.value.set(length / 2, (size?.wid || 22) / 2);
+      uniforms.uBrake.value = braking ? 0.8 : 0.25;
       uniforms.uLamp.value = power;
       const cos = Math.cos(pose.a), sin = Math.sin(pose.a);
       uniforms.uLampAt.value.set(pose.x + cos * length / 2, pose.z + 6, pose.y + sin * length / 2);

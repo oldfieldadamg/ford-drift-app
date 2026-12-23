@@ -40,7 +40,7 @@ export function v39Spawn(sim,c,T){
  const col=bright>1.6?hex3('#1d8fe0'):hex3('#f2f2f2'); // contrasting paint so you can tell them apart
  const s0=cum[4]+V39.G0+20,q=v39At(T,s0);c._v39s=cum[4];
  const b={name:'Lead',car,col,tandem:true,s:s0,lat:0,v:0,beta:0,a:q.h,x:q.x,y:q.y,vx:0,vy:0,av:0,i:q.i,spin:0,steer:0,brk:false,state:'go',dist:0,lap:0,P:sim.P,
-  smoke:0,waitAt:0,latV:0,betaV:0,knock:0,knockV:0};
+  smoke:0,waitAt:0,latV:0,betaV:0,knock:0,knockV:0,slant:0};
  c.bots.push(b);c.v39={b,tan:0,best:0,cur:0,on:false};
  return b;
 }

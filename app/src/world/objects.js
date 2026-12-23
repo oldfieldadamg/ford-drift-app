@@ -82,34 +82,37 @@ export function createObjects(world, materials, height) {
     for (const [k, s] of mine) { const g = toGeometry(s.vertices, !!texture); ids[k] = mesh.addGeometry(g); g.dispose(); }
   }
 
-  let drawn = []; // one entry per object in the run: { parts: [[mesh, instance]], turn, last }
+  let drawn = []; // one entry per object in the run: { parts: [[mesh, instance]], turn, shown }
+  let last = []; // where each one was put
   const matrix = new Matrix4();
   const clear = () => { for (const d of drawn) for (const [mesh, id] of d.parts) mesh.deleteInstance(id); drawn = []; };
   const make = (thing, i, stands) => {
     const model = stands ? stands.parts : [thing.t || 'cone'];
-    return { turn: stands?.turn || 0, last: '', shown: true, parts: model.map(k => { const mesh = meshes[shapes[k].texture]; return [mesh, mesh.addInstance(ids[k])]; }) };
+    return { turn: stands?.turn || 0, shown: true, parts: model.map(k => { const mesh = meshes[shapes[k].texture]; return [mesh, mesh.addInstance(ids[k])]; }) };
   };
   let run;
   return {
     meshes: Object.values(meshes),
     /** state: sim.state. */
     update(state) {
-      const things = state.cones.concat(state.props);
-      if (run !== state || drawn.length !== things.length) {
+      const { cones, props, x, y } = state, count = cones.length + props.length;
+      if (run !== state || drawn.length !== count) {
+        const things = cones.concat(props);
         clear();
+        last = new Float64Array(count).fill(NaN);
         run = state;
         let caps = 0;
         drawn = things.map((t, i) => make(t, i, t.t === 'cap' ? world.objects[caps++] : null));
       }
-      things.forEach((t, i) => {
-        const d = drawn[i], shown = (t.x - state.x) ** 2 + (t.y - state.y) ** 2 < FAR * FAR;
+      for (let i = 0; i < count; i++) { // hundreds, in every picture: no garbage here
+        const t = i < cones.length ? cones[i] : props[i - cones.length], d = drawn[i], dx = t.x - x, dy = t.y - y, shown = dx * dx + dy * dy < FAR * FAR;
         if (shown !== d.shown) { d.shown = shown; for (const [mesh, id] of d.parts) mesh.setVisibleAt(id, shown); }
         const now = t.x + t.y * 7 + (t.tilt || 0) * 11 + (t.spin || 0) * 13 + (t.yb || 0) * 17 + (t.ry || 0) * 19;
-        if (now === d.last) return;
-        d.last = now;
+        if (now === last[i]) continue;
+        last[i] = now;
         placeObject(matrix, t, height(t.x, t.y), d.turn);
         for (const [mesh, id] of d.parts) mesh.setMatrixAt(id, matrix);
-      });
+      }
     },
     dispose() { for (const m of Object.values(meshes)) m.dispose(); },
   };

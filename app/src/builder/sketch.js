@@ -6,7 +6,7 @@ import { clamp } from '../physics/util.js';
 import { GRID, dab, heightAt, hillsIn, hillsOut } from './hills.js';
 import { SIZE, curve, far, fitInto, hitLine, hitPoint, onLine, tenth, toHandles } from './lines.js';
 
-export const MODES = { free: 'Draw freehand', click: 'Edit points', branch: 'Add a route', jump: 'Place jumps, mud, water', hills: 'Sculpt hills' };
+export const MODES = { free: 'Draw freehand', click: 'Edit points', branch: 'Add a route', jump: 'Jumps and mud', hills: 'Sculpt hills' };
 export const JUMPS = ['table', 'crest', 'whoops', 'mud', 'water'];
 const START = { width: 220, size: 60, minR: 200, smooth: 4, reverse: false, start: 0, open: false };
 const LIMITS = { width: [120, 360], size: [20, 100], minR: [80, 600], smooth: [0, 10], start: [0, 100] };
@@ -28,7 +28,8 @@ export function createSketch(say = () => {}) {
   const asKept = () => kept && kept.shape === shape(); // a track that was opened and not touched keeps its road to the last digit
   const raw = () => (asKept() ? kept.raw : line()), routes = () => (asKept() ? kept.branches : s.branches.filter(b => b.length >= 2).map(b => curve(b, false)));
   const snapshot = () => JSON.stringify({ p: s.pts, b: s.branches, c: s.closed, o: s.o.open, j: s.jumps, h: s.hills ? Array.from(s.hills, v => Math.round(v * 10) / 10) : null });
-  const remember = () => { before.push(snapshot()); if (before.length > 50) before.shift(); };
+  /** whole: the drawing is about to be replaced, so UNDO has to know which track it was too. */
+  const remember = whole => { before.push({ shot: snapshot(), ...(whole && { id: s.id, kept }) }); if (before.length > 50) before.shift(); };
   const changed = () => { s.version++; };
 
   /** Makes the road again. */
@@ -81,7 +82,8 @@ export function createSketch(say = () => {}) {
     if (s.route) { s.route.pop(); if (!s.route.length) s.route = null; changed(); say(s.route ? 'Route point removed.' : 'Route cancelled.'); return; }
     const last = before.pop();
     if (!last) { say('Nothing to undo.'); return; }
-    const d = JSON.parse(last);
+    const d = JSON.parse(last.shot);
+    if ('kept' in last) { s.id = last.id; kept = last.kept; }
     Object.assign(s, { pts: d.p, branches: d.b, closed: d.c, jumps: d.j, hills: d.h && Float32Array.from(d.h), sel: null });
     s.o.open = !!d.o;
     regen();
@@ -189,7 +191,7 @@ export function createSketch(say = () => {}) {
   }
   /** A line drawn in one go, or traced from a picture. */
   function drawn(points, smooth = 0) {
-    remember();
+    remember(true);
     blank();
     fromLine(points);
     s.o.smooth = Math.max(s.o.smooth, smooth);
@@ -225,7 +227,7 @@ export function createSketch(say = () => {}) {
   }
   /** A track from read.js in place of this one. */
   function take({ pts, open: isStage, branches = [], meta = {}, geo }) {
-    remember();
+    remember(true);
     blank();
     Object.assign(s, { id: null, mpp: geo ? Math.max(geo.bounds.w / 820, geo.bounds.h / 520) : null });
     s.o.open = !!isStage;
@@ -252,7 +254,7 @@ export function createSketch(say = () => {}) {
     set(key, value) { s.o[key] = value; s.stale = true; changed(); },
     heightAt: p => heightAt(s.hills, p),
     flatten() { if (!s.hills) return; remember(); s.hills = null; changed(); say('Hills cleared. The track is flat again.'); },
-    clear() { remember(); blank(); s.id = null; if (s.mode === 'branch') setMode('click'); changed(); say(`Cleared. UNDO brings it back. ${help()}`); },
+    clear() { remember(true); blank(); s.id = null; if (s.mode === 'branch') setMode('click'); changed(); say(`Cleared. UNDO brings it back. ${help()}`); },
     fresh() { reset(); before = []; Object.assign(s, { id: null, name: '', theme: 'fair', stars: 2, mpp: null }); setMode('free'); },
   }));
 }

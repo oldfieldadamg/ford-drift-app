@@ -7,6 +7,7 @@ const colliderFiles = import.meta.glob('../../data/colliders/*.json', { import: 
 const carFiles = import.meta.glob('../../data/cars/*.json', { import: 'default' });
 const modelFiles = import.meta.glob('../../data/models/*.json', { import: 'default' });
 const modelBins = import.meta.glob('../../data/models/*.bin', { import: 'default', query: '?url' });
+const modelPictures = import.meta.glob('../../data/models/*.webp', { import: 'default', query: '?url' });
 const smallFiles = import.meta.glob('../../data/models-small/*.json', { import: 'default' });
 const smallBins = import.meta.glob('../../data/models-small/*.bin', { import: 'default', query: '?url' });
 const trackFiles = import.meta.glob('../../data/tracks/*.json', { import: 'default' });
@@ -34,14 +35,23 @@ export async function bytes(url, tell = heard) {
   return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 }
 
-/** { settings, model: { meta, buffer } } of a car that comes with the game, or of one the player made (saved: also a changed copy of one of the game's). The Mustang's settings are built in. */
+/** The picture of a car as an ImageBitmap. Without it the car can still be drawn, in plain colours. */
+async function picture(id) {
+  try {
+    const r = await fetch(await modelPictures[`../../data/models/${id}.webp`]());
+    if (!r.ok) throw new Error(`${r.status} loading the picture of ${id}`);
+    return await createImageBitmap(await r.blob());
+  } catch (e) { console.info(e); return undefined; }
+}
+
+/** { settings, model: { meta, buffer, picture } } of a car that comes with the game, or of one the player made (saved: also a changed copy of one of the game's). The Mustang's settings are built in. */
 export async function loadCar(id, saved = !Object.hasOwn(CARS, id)) {
   if (saved) return loadSavedCar(id);
   const file = name => `../../data/${name}`;
   const [settings, meta, buffer] = await Promise.all([
     carFiles[file(`cars/${id}.json`)]?.(), modelFiles[file(`models/${id}.json`)](), modelBins[file(`models/${id}.bin`)]().then(bytes),
   ]);
-  return { settings, model: { meta, buffer } };
+  return { settings, model: { meta, buffer, picture: meta.picture && await picture(id) } };
 }
 
 /** The settings of all cars that come with the game, for createSim: { [id]: settings }. The Mustang's are built in. */
