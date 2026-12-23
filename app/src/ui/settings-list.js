@@ -16,7 +16,7 @@ export const SETTINGS = [
   { tab: 'drive', key: 'time', or: 90, label: 'Session length', choices: [[60, '60 seconds'], [90, '90 seconds'], [180, '3 minutes'], [0, 'Unlimited (practice)']], help: 'Drift runs on circuits. Applies to your next run.' },
   { tab: 'drive', key: 'roll', or: 'on', label: 'Rollovers', choices: [['on', 'On (default)'], ['more', 'More often'], ['off', 'Off']], help: 'Hard sideways hits, sliding sideways off the road or landing a jump sideways can roll your car. It rights itself after it settles.' },
   { tab: 'drive', key: 'csHelp', or: 0.9, label: 'Counter-steer help', min: 0, max: 1, step: 0.05, show: percent, help: 'Simulation tyre model only. How much the front wheels follow the slide on their own. 0 = you catch every slide yourself.' },
-  { tab: 'drive', key: 'sss', or: true, label: 'Speed-sensitive steering', help: 'In time attack, race and drag the wheels turn less the faster you go, like in a real car: 45 degrees up to 20 mph, 10 degrees at 150 mph. Drift always keeps full lock.' },
+  { tab: 'drive', key: 'sss', or: true, label: 'Speed-sensitive steering', help: 'In time attack, race and drag the wheels turn less the faster you go, like in a real car: 35 degrees up to 20 mph, 10 degrees at 150 mph. Drift always keeps full lock.' },
   { tab: 'drive', key: 'line', or: 'full', label: 'Racing line', choices: [['full', 'Full line (default)'], ['brake', 'Braking zones only'], ['off', 'Off']], help: 'In time attack and races the road shows the quickest way round. Green: full gas. Orange: get ready. Red: brake. Pink: too fast for the corner. Red starts earlier the faster you go, and follows your car, its tune and the weather.' },
   { tab: 'drive', key: 'ghost', or: true, label: 'Ghost car', help: 'Race a see-through replay of your best lap or stage run, per car and track. Applies to your next run.' },
   { tab: 'drive', key: 'zones', or: true, label: 'Judged drift zones and clipping points', now: 'track', help: 'Pink and white lines mark a zone. Red flags = inner clip (get close to the inside edge), blue = outer clip. Applies to your next run.' },
@@ -67,7 +67,7 @@ export const SETTINGS = [
 
   { tab: 'dev', key: 'tyreModel', or: 'sim', label: 'Drift tyre model', choices: [['sim', 'Simulation: four-wheel forces (default)'], ['new', 'Static and sliding grip (v4.0 to v4.6)'], ['classic', 'Classic (v3.9)']], help: 'Drift only. Simulation works out each tyre\u2019s grip from its load and slide, with weight transfer and real wheelspin. The v4.0 model lets the rear break loose sharply and snap back in line.' },
   { tab: 'dev', key: 'wfeel', or: 1.3, label: 'Weight feel', min: 1, max: 1.8, step: 0.05, show: v => `x${(+v).toFixed(2)}`, now: 'numbers', help: 'Higher = cars feel heavier: slower to rotate, more body roll. 1.0 is the v3.9 feel.' },
-  { tab: 'dev', key: 'acc', or: 'auto', label: 'Acceleration', choices: [['auto', 'Real (Drift on drift tyres)'], ['all', 'Real (Drift on road tyres)'], ['arcade', 'Arcade (except the Drag Strip)']], help: 'Real: each car\u2019s gearbox, launch traction and drag are fitted to its tested 0-60, 0-100 and quarter mile. In Drift the car is on hard drift tyres, with more wheelspin and slower launches. Applies to your next run.' },
+  { tab: 'dev', key: 'acc', or: 'auto', label: 'Acceleration', choices: [['auto', 'Real (Drift on drift tyres)'], ['all', 'Real (Drift on road tyres)'], ['arcade', 'Arcade (except the Drag Strip)']], help: 'Real: each car\u2019s gearbox, launch traction and drag are fitted to its tested 0-60, 0-100 and quarter mile. In Drift the car is on hard drift tyres, with more wheelspin and slower launches; the Simulation tyre model drives the same with both. Applies to your next run.' },
   { tab: 'dev', key: 'sDead', or: 0.12, label: 'Slider dead zone', min: 0, max: 0.3, step: 0.01, show: percent, now: 'controls', help: 'The gap in the middle of the combined slider that is neither gas nor brake.' },
   { tab: 'dev', key: 'gCurve', or: 1, label: 'Gas curve', min: 0.5, max: 2.5, step: 0.1, show: curve, now: 'controls', help: 'Above 1, the first part of the slide gives only a little gas, for finer control.' },
   { tab: 'dev', key: 'bCurve', or: 1, label: 'Brake curve', min: 0.5, max: 2.5, step: 0.1, show: curve, now: 'controls', help: 'Above 1, the first part of the slide brakes gently and the end brakes hard.' },
@@ -77,6 +77,8 @@ export const SETTINGS = [
   { tab: 'dev', key: 'jLand', or: 1, label: 'Landing impact', min: 0.3, max: 2.5, step: 0.05, show: times, help: 'How much a hard landing shakes and slows the car.' },
 ];
 
+/** The settings that RESET JUMP PHYSICS puts back. */
+export const JUMPS = ['airG', 'jLand'];
 /** What v4.8 remembers by itself: how the menu was left, and defaults it has already given. cam and camV were replaced by camDr and camGr. clearGlass never had a switch. */
 export const REMEMBERED = ['setTab', 'tgrid', 'timePrev', 'a2hs', 'cam', 'camV', 'map35', 'v37', 'vtc2', 'clearGlass', 'radioAuto', 'lobbyAuto'];
 

@@ -55,7 +55,7 @@ export function garagePage(game, redraw, view) {
   ];
   const upgrades = () => [
     el('p.note', {}, 'Earn credits by driving. Upgrades count for every car. TAKE OFF drives without one; it stays yours.'),
-    el('div.rows.wide', {}, garage.upgrades().map(u => el(u.level && !u.on ? 'div.field.up.off' : 'div.field.up', {}, el('div', {}, el('b', {}, u.name), ` ${u.level}/${MAX_LEVEL}${u.level && !u.on ? ' \u00b7 taken off' : ''}`, el('div.pips', { 'aria-hidden': 'true' }, Array.from({ length: MAX_LEVEL }, (_, i) => el(i < u.level ? 'i.on' : 'i'))), el('p', {}, u.desc)), el('div.acts', {}, buy('MAXED', u.cost, `up-${u.k}`, () => garage.buy(u.k), u.name),
+    el('div.rows.wide', {}, garage.upgrades().map(u => el(u.level && !u.on ? 'div.field.up.off' : 'div.field.up', {}, el('div', {}, el('b', {}, u.name), ` ${u.level}/${MAX_LEVEL}${u.level && !u.on ? ' \u00b7 taken off' : ''}`, el('div.pips', { 'aria-hidden': 'true' }, Array.from({ length: MAX_LEVEL }, (_, i) => el(i < u.level ? 'i.on' : 'i'))), el('p', {}, u.desc), u.level > 0 && u.on && u.idle && el('p.warn', {}, u.idle)), el('div.acts', {}, buy('MAXED', u.cost, `up-${u.k}`, () => garage.buy(u.k), u.name),
         u.level > 0 && button(u.on ? 'TAKE OFF' : 'FIT', { key: `fit-${u.k}`, 'aria-label': `${u.on ? 'Take off' : 'Fit'} ${u.name}`, onclick: () => { garage.fit(u.k, !u.on); game.dressed(); redraw(); } }))))),
   ];
   const wheels = () => [

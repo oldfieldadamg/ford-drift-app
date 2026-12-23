@@ -41,14 +41,21 @@ export function parkCar(sim){ // a car standing on its track, for the menu: no r
 }
 export function v35Reset(sim){
  const c=sim.G;if(sim.mode!=='play'||!c||c.cd>0||c.over)return;if((c.resetT||0)>sim.env.now()-1000)return;c.resetT=sim.env.now();
- const T=sim.TRACK_DEFS[c.track];if(T.pad){c.vx=c.vy=0;c.av=0;c.ro=null;toast(sim,'RESET','#7fe08a');return;}
+ const T=sim.TRACK_DEFS[c.track];if(T.pad){c.vx=c.vy=0;c.av=0;c.steer=c.vsteer=0;c.ro=null;stopped(c);toast(sim,'RESET','#7fe08a');return;}
  let i=trackQuery(sim,T,c.x,c.y).mi;const n=T.pts.length;
  if(c.stage&&c.prog!=null)i=Math.max(i,Math.min(n-8,c.prog)); // never sends a stage backwards
  i=T.open?clamp(i,2,n-8):i;const p=T.pts[i],t=T.tan[i];
  c.x=p[0];c.y=p[1];c.a=Math.atan2(t[1],t[0]);c.vx=c.vy=0;c.av=0;c.steer=c.vsteer=0;c.ro=null;c.roCool=1;
  c.z=null;c.vz=0;c.bodyZ=c.bodyP=c.bodyR=0;c.wheels=null;c.air=false;c.gi=i;c.roll=c.pitch=c.heave=0;c.rollV=c.pitchV=c.heaveV=0;c.sq=null;c.lean=0;c.pl=c.pr=null;sim.cam.yaw=c.a;
+ if(c.dg)c.y=c.dg.y0; // its own lane
+ stopped(c);
  if(c.chain>0&&!c.noScore){c.chain=0;c.chainT=0;c.mult=1;c.grace=0;}
  toast(sim,'RESET TO TRACK','#7fe08a');
+}
+function stopped(c){ // wheels, engine and slide as at the start of a run: a wheel that still turned pushed the car off after a reset
+ c.w46=null;c.w46air=false;c.sq=null;c.gear=1;c.drifting=false;c.slip=0;c.sp=0;
+ if(c.v4pS)c.v4pS=v4pState();if(c.v4pB)c.v4pB.r=0;
+ for(const k of ['tg','wr','trT','trS','trB','snapT','hbT','k42'])delete c[k];
 }
 function newRun(sim,T){ // the state of one run: the live game's G
  const p=T.pts,a=Math.atan2(p[8][1]-p[4][1],p[8][0]-p[4][0]);
