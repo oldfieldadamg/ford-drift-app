@@ -8,7 +8,7 @@ import { openGhosts } from './core/ghosts.js';
 import { loadCar, onBytes, loadFor, loadSettings, loadTrack } from './core/load.js';
 import { createLoop } from './core/loop.js';
 import { endRun } from './core/results.js';
-import { SAVE_KEY, openSave } from './core/save.js'; import { OLD_GAME, siteFolder } from './core/site.js';
+import { openSave } from './core/save.js'; import { OLD_GAME, siteFolder } from './core/site.js';
 import { listSavedCars } from './core/saved-cars.js';
 import { VERSION } from './core/version.js';
 import { mergeInput, stagingInput } from './input/input.js';
@@ -49,7 +49,7 @@ function browserStorage() { try { return window.localStorage; } catch { return u
 
 async function start() {
   loading.take();
-  const file = openSave(browserStorage()), saved = await listSavedCars(Object.keys(CARS)), own = saved.cars;
+  const ghosts = openGhosts(browserStorage()), file = openSave(browserStorage(), ghosts.clear), saved = await listSavedCars(Object.keys(CARS)), own = saved.cars;
   const choice = choose(location.search, file.data, own), direct = namesRun(location.search); // direct: straight into the run that the page address names
   onBytes(share => loading.step(0.5 + share * 0.35, 'Loading the car'));
   const [scenery, files, shipped, firstCar] = await Promise.all([loadScenery(), direct ? loadFor(choice, file.data).catch(e => { console.info(e); choice.track = 'skid'; choice.mode = 'drift'; return loadTrack('skid'); }) : loadTrack(PARKED), loadSettings(), loadCar(choice.car, Object.hasOwn(own, choice.car)).catch(e => { if (choice.car === 'mustang') throw e; console.info(e); })]);
@@ -58,8 +58,7 @@ async function start() {
   const tilt = createTilt(window, isIOS(window)), touch = createTouch(at('touch'), tilt, does), showFps = new URLSearchParams(location.search).has('fps');
   const lent = { car: file.data?.car, track: file.data?.track, wx: file.data?.wx, gm: { mode: file.data?.gm?.mode, tandem: file.data?.gm?.tandem } }; // the page address may change these, but not in the save
   let sim, run, camera, sharp, drawn = '', free = direct, picking = 0; // run: the choice that is being driven.
-  let before, after, unsaved = false, paused = true, ended, noTilt = false, tiltCheck, gone = false;
-  const ghosts = openGhosts(browserStorage());
+  let before, after, unsaved = false, warned = false, behind = false, paused = true, ended, noTilt = false, tiltCheck, gone = false;
   const sounds = createSounds({ sim: () => sim, place: () => (menu.open ? 'menu' : replay.open ? 'play' : sim.mode === 'over' ? 'over' : paused ? 'pause' : 'play'), shipped: songFiles, hud, changed: () => { unsaved = true; }, redraw: () => { if (menu.open) menu.redraw(); } });
   const replay = createReplay({ stage, rivals, sound: sounds.sound, panel, calm: window.matchMedia('(prefers-reduced-motion: reduce)').matches });
   const events = {
@@ -143,6 +142,8 @@ async function start() {
     const { title, rows, ghost } = endRun(sim.state, sim.track, sim.save, done);
     if (ghost) ghosts.store(ghost.key, ghost.ghost);
     panel.show({ title, facts: rows, names: ['retry', ...(replay.ready ? ['replay'] : []), ...(afterThis() ? ['next'] : []), 'garage', ...(online.hasBoards(run.track) ? ['boards'] : []), 'menu'] });
+    unsaved = true;
+    flush(); // first of all, whatever comes next
     online.finished({ done, counts: run.counts });
     unsaved = true;
     flush();
@@ -226,7 +227,7 @@ async function start() {
     },
     resume() { tapped(); sim.back(); drive(); },
     clearGhosts() { Object.assign(sim.save, { laps: {}, ownGhosts: 1 }); ghosts.clear(); unsaved = true; ask({ title: 'Ghosts and lap records deleted', cancel: '' }); },
-    resetAll() { gone = true; browserStorage()?.setItem(SAVE_KEY, JSON.stringify({ seenVer: VERSION, from48: 1, custom: sim.save.custom })); history.replaceState(null, '', location.pathname + location.hash); location.reload(); },
+    resetAll() { gone = true; file.reset({ seenVer: VERSION, from48: 1, custom: sim.save.custom }); history.replaceState(null, '', location.pathname + location.hash); location.reload(); },
   };
   const menu = createMenu(at('menu'), game);
   const parts = {
@@ -266,7 +267,8 @@ async function start() {
   function flush() {
     if (!unsaved || gone) return;
     unsaved = false;
-    file.write({ ...sim.save, ...lent, gm: { ...sim.save.gm, ...lent.gm } });
+    behind = !file.write({ ...sim.save, ...lent, gm: { ...sim.save.gm, ...lent.gm } });
+    if (behind && paused && !warned) { warned = true; ask({ title: 'Your progress is not being saved', detail: 'This browser gives the game no room to save. It may be full, in private mode, or set to block website data. You can play on, but what you win now may be gone when you close the page.', cancel: '' }); }
   }
   function restart() {
     if (drawn !== trackLook(sim.save.opts)) { open(run).catch(failed); return; }
@@ -337,7 +339,7 @@ async function start() {
   new ResizeObserver(() => { // not on every change: a phone's address bar must not take the thumbs off the pedals
     if (upright !== (upright = isUpright()) && touch.on && !menu.open) controls();
   }).observe(screen);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!paused && sim.mode === 'play') pause(true); replay.pause(); flush(); } }); // phones may close the page without another word
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!paused && sim.mode === 'play') pause(true); replay.pause(); unsaved ||= behind; flush(); } }); // phones may close the page without another word
   fpsBox.hidden = !showFps;
 
   const pose = {}, showroom = createShowroom(menu.area, window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -380,7 +382,7 @@ async function start() {
     if (ended) { const d = ended; ended = undefined; results(d); return; }
     flush();
   }
-  window.addEventListener('pagehide', () => { flush(); building.builder.flush(); });
+  window.addEventListener('pagehide', () => { unsaved ||= behind; flush(); building.builder.flush(); });
   window.addEventListener('hashchange', () => building.shared());
   if (location.hash === '#test') { // for tools/drive-next.mjs
     const { createTestHooks } = await import('./test-hooks.js');

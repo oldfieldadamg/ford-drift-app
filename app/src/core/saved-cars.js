@@ -4,13 +4,17 @@ import { carFileModel, readCarFile } from './car-file.js';
 import { fromBase64 } from './base64.js';
 
 const LIVE = 'ford_racing_drift', OWN = 'ford_racing_drift_next';
+const PATIENCE = 4000; // milliseconds. Some browsers now and then never answer, and the game must start all the same
 const wait = r => new Promise((done, fail) => { r.onsuccess = () => done(r.result); r.onerror = () => fail(r.error || new Error('Storage unavailable')); });
 
 /** make: create it if it is not there. Otherwise undefined for a player who has none: an empty one would break v4.8. */
 async function open(indexedDB, name, make = false) {
   const r = indexedDB.open(name, 1); // a higher version would lock the live game out
   r.onupgradeneeded = () => { if (make) r.result.createObjectStore('cars', { keyPath: 'uid' }); else r.transaction.abort(); };
-  const db = await (make ? wait(r) : wait(r).catch(() => undefined));
+  let clock, late = false;
+  const silence = new Promise((_, fail) => { clock = setTimeout(() => { late = true; fail(new Error('The storage of this browser does not answer. Close other tabs with the game, or restart the browser.')); }, PATIENCE); });
+  const opened = wait(r).then(db => { if (late) db.close(); return db; }, e => { if (make) throw e; });
+  const db = await Promise.race([opened, silence]).finally(() => clearTimeout(clock));
   if (db && !db.objectStoreNames.contains('cars')) { db.close(); return undefined; }
   if (db) db.onversionchange = () => db.close();
   return db;
