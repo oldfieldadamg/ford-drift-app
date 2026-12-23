@@ -8,7 +8,7 @@ function normalOf(a,b,c){
 export class MeshB {
  /** rec notes the outline of every solid shape, exactly as the live game does: { b: boxes, c: circles, off } */
  constructor(rec){this.a=[];this.rec=rec;}
- v(p,n,c,m,u,w){this.a.push(p[0],p[1],p[2],n[0],n[1],n[2],c[0],c[1],c[2],u||0,w||0,m);}
+ v(p,n,c,m,u,w){const a=this.a,i=a.length;a[i]=p[0];a[i+1]=p[1];a[i+2]=p[2];a[i+3]=n[0];a[i+4]=n[1];a[i+5]=n[2];a[i+6]=c[0];a[i+7]=c[1];a[i+8]=c[2];a[i+9]=u||0;a[i+10]=w||0;a[i+11]=m;} // millions of times: quicker than push
  tri(a,b,c,col,m,n=normalOf(a,b,c)){this.v(a,n,col,m);this.v(b,n,col,m);this.v(c,n,col,m);}
  quad(a,b,c,d,col,m,n=normalOf(a,b,c),uv){
   const t=uv||[0,0,1,1];
