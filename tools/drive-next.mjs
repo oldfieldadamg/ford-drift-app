@@ -178,27 +178,32 @@ async function phone() {
   let count = 0;
   for (const [way, size] of Object.entries(PHONES)) {
     await page.setViewportSize(size);
-    const found = await page.evaluate(() => {
-      const out = [], { opts } = game.sim.save, sets = { steerMode: ['tilt', 'stick', 'buttons'], pedals: ['slider', 'buttons'], hudStyle: ['clean', 'top', 'min', 'classic'], swap: [false, true], gears: ['auto', 'manual'], mode: ['drift', 'ta', 'race', 'drag'] };
-      const boxes = () => [...document.querySelectorAll('#touch .tb, #touch .tbar, #touch button, #hTL, #hTR, #hBL, #hBR, #hMap, #hTree, #hTan, #hInc')].map(e => ({ name: e.id || e.dataset.do || e.className, r: e.getBoundingClientRect() })).filter(b => b.r.width);
-      const each = (names, picked) => {
-        if (names.length) { for (const v of sets[names[0]]) each(names.slice(1), { ...picked, [names[0]]: v }); return; }
-        const { mode, gears, ...o } = picked;
-        Object.assign(opts, o);
-        game.layout(mode, gears === 'manual');
-        const all = boxes();
-        all.forEach((a, i) => {
-          if (a.r.left < 0 || a.r.top < 0 || a.r.right > innerWidth + 0.5 || a.r.bottom > innerHeight + 0.5) out.push(`${a.name} is off the screen ${JSON.stringify(picked)}`);
-          for (const b of all.slice(i + 1)) if (Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left) > 1 && Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top) > 1) out.push(`${a.name} on ${b.name} ${JSON.stringify(picked)}`);
-        });
-        out.count = (out.count || 0) + 1;
-      };
-      each(Object.keys(sets), {});
-      Object.assign(opts, { steerMode: 'tilt', pedals: 'slider', hudStyle: 'clean', swap: false });
-      return { out, count: out.count };
-    });
-    count += found.count;
-    bad.push(...found.out.map(t => `${way}: ${t}`));
+for (const low of [false, true]) { // without and with a truck's low range
+      const found = await page.evaluate(low => {
+        const state = game.sim.state;
+        if (low) Object.assign(state, { low: { range: 'low', lockers: 2 }, crawl: { hubs: [0, 1, 2, 3].map(() => ({ load: 5000, slip: 0 })) } });
+        const out = [], { opts } = game.sim.save, sets = { steerMode: ['tilt', 'stick', 'buttons'], pedals: ['slider', 'buttons'], hudStyle: ['clean', 'top', 'min', 'classic'], swap: [false, true], gears: ['auto', 'manual'], mode: ['drift', 'ta', 'race', 'drag'] };
+        const boxes = () => [...document.querySelectorAll('#touch .tb, #touch .tbar, #touch button, #hTL, #hTR, #hBL, #hBR, #hMap, #hTree, #hTan, #hInc')].map(e => ({ name: e.id || e.dataset.do || e.className, r: e.getBoundingClientRect() })).filter(b => b.r.width);
+        const each = (names, picked) => {
+          if (names.length) { for (const v of sets[names[0]]) each(names.slice(1), { ...picked, [names[0]]: v }); return; }
+          const { mode, gears, ...o } = picked;
+          Object.assign(opts, o);
+          game.layout(mode, gears === 'manual');
+          const all = boxes();
+          all.forEach((a, i) => {
+            if (a.r.left < 0 || a.r.top < 0 || a.r.right > innerWidth + 0.5 || a.r.bottom > innerHeight + 0.5) out.push(`${a.name} is off the screen ${JSON.stringify(picked)}`);
+            for (const b of all.slice(i + 1)) if (Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left) > 1 && Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top) > 1) out.push(`${a.name} on ${b.name} ${JSON.stringify(picked)}`);
+          });
+          out.count = (out.count || 0) + 1;
+        };
+        each(Object.keys(sets), {});
+        Object.assign(opts, { steerMode: 'tilt', pedals: 'slider', hudStyle: 'clean', swap: false });
+        Object.assign(state, { low: undefined, crawl: undefined });
+        return { out, count: out.count };
+      }, low);
+      count += found.count;
+      bad.push(...found.out.map(t => `${way}${low ? ', low range' : ''}: ${t}`));
+    }
   }
   if (bad.length && args.includes('--all')) console.log(bad.join('\n'));
   check(`${count} phone layouts without overlaps`, !bad.length, bad.length ? `${bad.length} overlaps, such as ${bad.slice(0, 2).join(' | ')}` : 'clean');

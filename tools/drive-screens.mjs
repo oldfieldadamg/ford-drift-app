@@ -198,8 +198,8 @@ async function one(tools, name) {
     if (await page.$(press('b-map'))) await pop('b-map', 'builder map');
     await page.evaluate(() => game.builder.leave());
   };
-  const start = async (mode, track, gm = {}) => {
-    await page.evaluate(([m, t, g]) => { if (!game.menu.open) game.toMenu('drive'); game.menu.show('drive'); Object.assign(game.sim.save.gm ||= {}, g); document.querySelector(`[data-key="mode-${m}"]`).click(); if (t) document.querySelector(`[data-key="track-${t}"]`).click(); document.querySelector('[data-key="start"]').click(); }, [mode, track, gm]);
+  const start = async (mode, track, gm = {}, car) => {
+    await page.evaluate(([m, t, g, id]) => { if (!game.menu.open) game.toMenu('drive'); if (id) { game.menu.show('garage'); document.querySelector(`[data-key="car-${id}"]`).click(); } game.menu.show('drive'); Object.assign(game.sim.save.gm ||= {}, g); document.querySelector(`[data-key="mode-${m}"]`).click(); if (t) document.querySelector(`[data-key="track-${t}"]`).click(); document.querySelector('[data-key="start"]').click(); }, [mode, track, gm, car]);
     await driving(page);
   };
   const say = (toast, note, color) => page.evaluate(([t, x, c]) => { const a = document.querySelector('#toast'), b = document.querySelector('#note'); a.textContent = t; a.classList.remove('big'); a.style.cssText = `color:${c};animation:none;opacity:1`; b.textContent = x; b.classList.add('show'); b.style.cssText = `color:${c};transition:none`; }, [toast, note, color || '#fff']);
@@ -238,6 +238,7 @@ async function one(tools, name) {
     await page.evaluate(() => game.finish()).catch(() => {});
     await page.waitForSelector('[data-do="retry"]', WAIT); await see('results race', '#shade');
     await start('drag', null, { dOpp: 'same' }); await readouts('run drag');
+    await start('ta', 'rocktrail', {}, 'ford_bronco_4dr_2022'); await readouts('run rock trail in low range');
     await page.evaluate(() => game.finish()).catch(() => {});
     await page.waitForSelector('[data-do="retry"]', WAIT); await see('results drag', '#shade');
     await start('tandem', 'fair'); await readouts('run tandem');

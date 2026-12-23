@@ -105,6 +105,7 @@
 .touchui:not(.hud-classic) .tach .bar { height: 6px; }
 .touchui:not(.hud-classic) .tach .marks { display: none; }
 .touchui.hud-top #hBL { top: 8px; bottom: auto; }
+@media (orientation: landscape) { .touchui:not(.hud-top):has(.ranges) #hBR { top: 112px; } } /* LOW and LOCK stand there */
 .touchui.hud-top #hBR { top: auto; bottom: 8px; }
 .touchui.hud-min #hud .hp { background: rgba(6,12,24,.38); border-color: transparent; }
 .touchui.hud-min .tach { display: none; }
@@ -117,10 +118,11 @@
 .touchui #hTan { padding: 3px 10px; font-size: 11px; }
 .touchui #hInc { padding: 2px 8px; }
 .touchui #hInc .big { font-size: 20px; }
-.touchui #hInc .low { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.touchui #hInc .low:not([hidden]) { display: flex; align-items: center; justify-content: center; gap: 10px; }
 .touchui #hInc .low p { grid-template-columns: 7px 7px; gap: 3px 9px; margin: 0; }
 .touchui #hInc .low i { height: 9px; }
 .touchui #hInc [data-hud=diffs] { display: none; } /* the button says it */
+.touchui #hInc:has(.low:not([hidden])) .lbl { display: none; } /* or it reaches down to the gas */
 .touchui #hTree { top: 58px; width: max-content; max-width: 200px; font-size: 12px; gap: 4px; }
 .touchui #hTree p { margin-bottom: 3px; }
 .touchui #hTree i { width: 12px; height: 12px; }

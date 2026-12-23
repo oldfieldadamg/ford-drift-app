@@ -144,8 +144,9 @@ export function createTouch(root, tilt, onPress) {
       if (pedals === 'two') bar(make('tzone left-foot', root), 'brake');
       if (manual) press(make('gears', root), [['up', steerMode === 'tilt' ? '+' : 'SHIFT &#9650;', 'Gear up'], ['down', steerMode === 'tilt' ? '&minus;' : 'SHIFT &#9660;', 'Gear down']], 'pointerdown');
       const small = ['pause', 'camera', ...(steerMode === 'tilt' ? ['centre'] : []), 'reset'];
-      press(make('ttop', root), small.map(k => [k, `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg><span>${NAMES[k]}</span>`, NAMES[k]]), 'click');
-      if (low) press(make('ranges', root), [['range', 'LOW', 'Low range'], ['locker', 'LOCK', 'Lock the differentials']], 'click');
+      const top = make('ttop', root);
+      press(top, small.map(k => [k, `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg><span>${NAMES[k]}</span>`, NAMES[k]]), 'click');
+      if (low) press(make('ranges', top), [['range', 'LOW', 'Low range'], ['locker', 'LOCK', 'Lock the differentials']], 'click');
       make('rotate', root, 'Turn your phone sideways (landscape) for the best view');
 
       function press(box, list, type) {
