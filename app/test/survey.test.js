@@ -80,3 +80,16 @@ test('Ebisu Minami: heights, walls and kinds of run', () => {
   const jump = limit.side([...kap.keys()].reduce((a, b) => (limit.side(b, 270, 100) < limit.side(a, 270, 100) ? b : a)), 270, 100);
   assert.ok(jump < 60, `at 60 mph the car is light over the jump: ${jump}`);
 });
+
+test('Ebisu Minami: at the speed of a D1 driver (107 km/h) all tyres leave the ground at the jump, at 40 mph none', () => {
+  const sim = createSim({ ...data, random: () => 0.5 }), P = (x, y) => [(x - 1205) * 9.61835, (y - 865) * 9.61835], [from, to] = [P(1400, 1034), P(1409, 1062)], a = Math.atan2(to[1] - from[1], to[0] - from[0]);
+  const highest = mph => {
+    sim.start({ car: 'mustang', track: 'ebisuminami', mode: 'drift' });
+    const c = Object.assign(sim.state, { x: from[0], y: from[1], a, vx: Math.cos(a) * mph / 0.22, vy: Math.sin(a) * mph / 0.22, av: 0, cd: 0, z: null, wheels: null });
+    let up = 0;
+    for (let k = 0; k < 120; k++) { sim.step(1 / 120, { throttle: 0.5 }); up = Math.max(up, Math.min(...c.wheels.map(w => w.gap)) / METRE * 100); }
+    return up;
+  };
+  const fast = highest(66.5), slow = highest(40);
+  assert.ok(fast > 2 && fast < 15 && slow < 0.5, `lowest tyre ${fast} cm up at 66 mph, ${slow} cm at 40 mph`);
+});
