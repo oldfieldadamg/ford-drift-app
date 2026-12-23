@@ -62,7 +62,7 @@ gl_Position.z = nearer.z / nearer.w * gl_Position.w;
     fragmentShader: `varying vec4 colour; varying vec2 at, on; varying float thin; uniform vec3 light; uniform sampler2D grainMap;
 #include <fog_pars_fragment>
 void main() { // billows eat into the edge, more as a puff gets old, and it is brighter on top
-float billow = texture2D(grainMap, on).r, body = 1.0 - smoothstep(0.1, 1.0, length(at) + (billow - 0.5) * (0.5 + 0.5 * thin));
+float billow = texture2D(grainMap, on).r, middle = length(at), body = (1.0 - smoothstep(0.1, 1.0, middle + (billow - 0.5) * (0.5 + 0.5 * thin))) * (1.0 - smoothstep(0.6, 1.0, middle)); // the last part: no square edges
 gl_FragColor = vec4(colour.rgb * light * (0.86 + 0.16 * at.y + 0.24 * (billow - 0.5)), colour.a * body * (0.8 + 0.5 * billow));
 #include <colorspace_fragment>
 #include <fog_fragment>

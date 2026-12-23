@@ -68,7 +68,6 @@ export function createCar({ meta, buffer }, kinds) {
     group,
     /** look: from lookOf(). ride: height setting in millimetres. paint, finish: '#rrggbb'. builtin: the Mustang. clearGlass: see-through windows. */
     dress({ look, ride = 0, paint, finish, builtin = false, clearGlass = false }) {
-      if (look.wStyle === 'stock' && meta.bareWheels) { look = { ...look, wStyle: meta.bareWheels }; finish = '#8b9097'; } // a model whose own wheels are plain discs
       kinds.dress({ paint, finish, look, size: meta.dims, body: parts.body });
       shell.material = bodyShape.materials.map(k => (k === GLASS && clearGlass ? kinds.clear : kinds[k] || kinds[0]));
       layout = wheelLayout(meta.wheels, look, { builtin, ride });

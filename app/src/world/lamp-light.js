@@ -19,15 +19,20 @@ export function lampPools(objects, points, height) {
   return { place: new Float32Array(place), at: new Float32Array(at) };
 }
 
-/** Returns { mesh, set(night 0 to 1), dispose() }. */
-export function createLampLight(objects, points, height) {
+/** beam: the headlights, from createSurfaces(). Where they shine the pool is weaker: a second light on ground that is lit already would make it white. Returns { mesh, set(night 0 to 1), dispose() }. */
+export function createLampLight(objects, points, height, beam) {
   const { place, at } = lampPools(objects, points, height), power = { value: 0 };
   const geometry = new BufferGeometry().setAttribute('position', new BufferAttribute(place, 3)).setAttribute('at', new BufferAttribute(at, 2));
   const material = new ShaderMaterial({
     // what is there already, times one plus the light: the ground keeps its pattern
-    transparent: true, depthWrite: false, blending: CustomBlending, blendEquation: AddEquation, blendSrc: DstColorFactor, blendDst: OneFactor, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, side: 2, uniforms: { power },
-    vertexShader: 'attribute vec2 at; varying vec2 pool; varying float far; void main() { pool = at; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); far = gl_Position.w; }',
-    fragmentShader: 'uniform float power; varying vec2 pool; varying float far; void main() { float d = max(0.0, 1.0 - dot(pool, pool)); gl_FragColor = vec4(vec3(1.0, 0.9, 0.7) * d * d * power / (1.0 + far * 0.0002), 1.0); }',
+    transparent: true, depthWrite: false, blending: CustomBlending, blendEquation: AddEquation, blendSrc: DstColorFactor, blendDst: OneFactor, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, side: 2, uniforms: { power, ...beam },
+    vertexShader: 'attribute vec2 at; varying vec2 pool; varying float far; varying vec3 spot; void main() { pool = at; spot = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); far = gl_Position.w; }',
+    fragmentShader: `uniform float power, uLamp; uniform vec3 uLampAt, uLampTo; varying vec2 pool; varying float far; varying vec3 spot;
+void main() {
+  float d = max(0.0, 1.0 - dot(pool, pool));
+  vec3 ray = spot - uLampAt; float away = length(ray), lit = uLamp * smoothstep(0.8, 0.95, dot(ray, uLampTo) / max(away, 0.01)) / (1.0 + pow(away / 650.0, 2.0));
+  gl_FragColor = vec4(vec3(1.0, 0.9, 0.7) * d * d * power / (1.0 + far * 0.0002) * (1.0 - 0.75 * lit), 1.0);
+}`,
   });
   const mesh = new Mesh(geometry, material);
   mesh.frustumCulled = mesh.visible = false;

@@ -201,6 +201,8 @@ vPlace = (modelMatrix * place).xyz;`);
   };
   return {
     shape: make(),
+    /** Where the headlights shine, for lamp-light.js. */
+    beam: { uLamp: uniforms.uLamp, uLampAt: uniforms.uLampAt, uLampTo: uniforms.uLampTo },
     land: make(null, null, ['LAND', 'SOLID']), holes: make(null, null, ['LAND']),
     picture: texture => make(texture),
     /** For spectators: { uMotion, uWho }, see render/spectators.js. */

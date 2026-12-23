@@ -1,9 +1,11 @@
 // Everybody else on the road: bots, the car in the other lane of the Drag Strip, the lead car in tandem, and the ghost.
 // A single rival is drawn like the player's car. A field of them comes from small copies (render/others.js).
+import { Group } from 'three';
 import { loadCar, loadSmall } from './core/load.js';
 import { ghostPose } from './modes/ghost.js';
 import { WFINS } from './physics/car-data.js';
 import { createCar } from './render/car.js';
+import { createCarShade } from './render/car-shade.js';
 import { carMaterials } from './render/materials.js';
 import { createOthers } from './render/others.js';
 import { blendPose, rivalPose } from './render/pose.js';
@@ -15,9 +17,10 @@ const braking = (o, { dg }) => (dg ? dg.green == null || dg.clk < dg.green + o.r
 
 /** own: { [id]: settings } of the cars the player made. warm(): called when there is something new to draw later. */
 export function createRivals(scene, own = {}, warm = () => {}) {
-  const others = createOthers();
-  scene.add(others.group);
-  let sim, garage, poses = [], ghost, ghostShown, single, field = '', ghostCar, env = null, turn = 0, ghostAt = 0;
+  const others = createOthers(), shade = createCarShade(), all = new Group();
+  all.add(others.group, shade.mesh);
+  scene.add(all);
+  let sim, garage, poses = [], ghost, ghostShown, single, field = '', ghostCar, env = null, turn = 0, ghostAt = 0, dims = {};
 
   function dropSingle() {
     if (!single) return;
@@ -64,6 +67,7 @@ export function createRivals(scene, own = {}, warm = () => {}) {
       if (key !== field) {
         const models = await Promise.all(ids.map(id => small(id, car)));
         if (mine !== turn) return;
+        dims = Object.fromEntries(ids.map((id, i) => [id, models[i].meta.dims]));
         others.build(Object.fromEntries(ids.map((id, i) => [id, models[i]])), list.length);
         field = key;
       }
@@ -88,6 +92,7 @@ export function createRivals(scene, own = {}, warm = () => {}) {
       poses.forEach(p => blendPose(p.before, p.after, blend, p.now));
       if (single && list.length) single.car.update(poses[0].now, { lock, hand: false, boosting: false, braking: braking(list[0], state), cgHeight: 5 });
       else others.update(list.map((o, i) => !o.gone && ({ id: o.car.id, pose: poses[i].now, colour: o.col, braking: braking(o, state), cgHeight: o._g34?.h || 5 })).filter(Boolean), at, lock, sim.track.elev ? 2 : 3); // see the budgets in docs/rewrite-plan.md
+      shade.update(poses.map((p, i) => ({ pose: p.now, dims: single ? single.model.meta.dims : dims[list[i].car.id] })), at);
       ghostShown = null;
       if (ghost) {
         const { before: a, after: b } = ghost, near = Math.hypot(b.x - a.x, b.y - a.y) < 60 ? blend : 1, mix = k => a[k] + (b[k] - a[k]) * near;
@@ -101,6 +106,7 @@ export function createRivals(scene, own = {}, warm = () => {}) {
     /** In a replay. lead: as it was then. at: the player's pose. */
     replay(lead, at) {
       if (single && lead) single.car.update(lead.pose, { lock: sim.lock, hand: false, boosting: false, braking: lead.braking, cgHeight: 5 });
+      shade.update(single && lead ? [{ pose: lead.pose, dims: single.model.meta.dims }] : [], at);
       others.showGhost(null, at);
     },
     /** For the minimap: [{ x, y, colour }]. */
@@ -109,7 +115,7 @@ export function createRivals(scene, own = {}, warm = () => {}) {
     /** One of the player's cars has changed: load everything again for the next run. */
     forget() { dropSingle(); field = ''; ghostCar = undefined; others.setGhost(); },
     /** Off while the player is in the menu. */
-    set visible(on) { others.group.visible = on; if (single) single.car.group.visible = on; },
+    set visible(on) { all.visible = on; if (single) single.car.group.visible = on; },
     setEnv(map) { env = map; others.setEnv(map); single?.kinds.setEnv(map); },
   };
 }

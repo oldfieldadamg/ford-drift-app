@@ -9,7 +9,7 @@ import { createSpectators } from '../render/spectators.js';
 
 /** What every track shares; made once per page. scenery: from loadScenery(), surfaces: from createSurfaces(). */
 export function trackMaterials(surfaces, { signs, people }) {
-  return { shape: surfaces.shape, land: surfaces.land, holes: surfaces.holes, people: createSpectators(surfaces, people), ...Object.fromEntries(Object.entries(signs).map(([k, t]) => [k, surfaces.picture(t)])) };
+  return { shape: surfaces.shape, land: surfaces.land, holes: surfaces.holes, beam: surfaces.beam, people: createSpectators(surfaces, people), ...Object.fromEntries(Object.entries(signs).map(([k, t]) => [k, surfaces.picture(t)])) };
 }
 
 /** key: track id, track: sim.track, pad: sim.pad, zones: draw the drift zones. world: from buildWorld, if it is there already. */
@@ -27,7 +27,7 @@ export function createTrack({ key, track, pad, zones, world = buildWorld({ key, 
   const height = track.elev ? (x, y) => elevAt(track, x, y) : () => 0;
   if (track.elev) for (const m of group.children) if (m.material === materials.arch) lift(m.geometry, height);
   const objects = createObjects(rest, materials, height), people = materials.people.place(world.people, track.theme === 'touge');
-  const lamps = createLampLight(world.objects, track.pts, track.elev && height);
+  const lamps = createLampLight(world.objects, track.pts, track.elev && height, materials.beam);
   group.add(...land.meshes, ...objects.meshes, ...people.meshes, lamps.mesh);
   return {
     group, land, crowd: world.crowd,
