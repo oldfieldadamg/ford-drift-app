@@ -5,6 +5,7 @@ import { carFromPkg, colorOf, curCar, lookOf, refreshParams, tuneOf, v47Base } f
 import { v4pModelOf } from './drivetrain.js';
 import { createGarage, refit } from './garage.js';
 import { v4pShift, vtcManual } from './gearbox.js';
+import { askRange, hasLow, nextLocker, shiftLow } from './low-range.js';
 import { v48OffCtx, v51Drop } from './presets.js';
 import { finishSession, parkCar, startSession, v35Reset } from './session.js';
 import { createOwnTracks } from './own-tracks.js';
@@ -94,7 +95,10 @@ export function createSim({ save, colliders = {}, tracks = {}, cars = {}, drafts
       time += dt;
       if (sim.mode === 'play') step(sim, dt);
     },
-    shift: dir => v4pShift(sim, dir), // manual gears: 1 up, -1 down
+    shift: dir => (sim.G?.crawl ? shiftLow(sim.G, dir) : v4pShift(sim, dir)), // manual gears: 1 up, -1 down
+    range: () => askRange(sim), // low or high, as soon as the truck is slow enough
+    locker: () => nextLocker(sim), // the next setting of the differential lockers
+    get hasLow() { return hasLow(sim); }, // a truck with a low range, where it can use it
     reset: () => v35Reset(sim), // back onto the track
     finish() { if (sim.mode === 'play') finishSession(sim); }, // ends the run early and banks the chain
     get state() { return sim.G; },

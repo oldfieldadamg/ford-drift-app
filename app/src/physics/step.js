@@ -10,6 +10,7 @@ import { addMark, logError, toast } from './events.js';
 import { v4pIdle, vtcLimit, vtcManual } from './gearbox.js';
 import { conesStep } from './pad.js';
 import { jumpStep } from './jumps.js';
+import { crawlStep, crawls, tryRange } from './low-range.js';
 import { v34Step } from './rollover.js';
 import { bank, v26Land, v26Step, v26TakeOff, v26Weather } from './score.js';
 import { looseGround } from './dirt.js';
@@ -36,7 +37,9 @@ export function readInput(sim){
  return i;
 }
 export function step(sim,dt){
- const c=sim.G,T=sim.TRACK_DEFS[c.track],own={grip:sim.P.grip,hbGrip:sim.P.hbGrip},manual=!c.dg&&vtcManual(sim,c);
+ const c=sim.G,T=sim.TRACK_DEFS[c.track];
+ if(c.low){if(c.low.ask)tryRange(sim,c,T);if(crawls(c,T)){crawlStep(sim,c,T,dt);v26Weather(sim,c);return;}}
+ const own={grip:sim.P.grip,hbGrip:sim.P.hbGrip},manual=!c.dg&&vtcManual(sim,c);
  const lq=c.liq&&!c.air?V48_LIQ[c.liq]:null;if(lq){sim.P.grip*=lq.grip;sim.P.hbGrip*=lq.grip;}
  if(manual&&c.v4pS.g>0&&c.v4pS.v<1.3)c.v4pS.g=0; // nearly stopped: back to 1st by itself
  const dir0=Math.atan2(c.vy,c.vx),sp0=Math.hypot(c.vx,c.vy);c.k45=0;
@@ -85,14 +88,34 @@ function hillBrake(c,T,inp){
  c.hillBrake=c.slowing&&vf<=8;
  if(c.hillBrake)inp.brake=0; // slide() in jumps.js stops the car
 }
-export function drive(sim,c,T,dt){
- const inp=readInput(sim);c.gas=inp.throttle; // for the engine's sound
+/** The countdown and the clock of a run. Says whether the time is up. */
+export function clock(sim,c,inp,dt){
  if(c.cd>0){
   const n=Math.ceil(c.cd);if(n!==c.cdN){c.cdN=n;toast(sim,String(n),'#fff',true);}
   c.cd-=dt;if(c.cd<=0)toast(sim,'GO!','#4aa3ff',true);
   inp.throttle=inp.brake=0;inp.steer=0;inp.hand=inp.boost=false;
- }else if(c.stage){c.t+=dt;if(c.t>=900){finishSession(sim,false);return;}}
- else if(!c.unl){c.t-=dt;if(c.t<=0){c.t=0;finishSession(sim);return;}}
+ }else if(c.stage){c.t+=dt;if(c.t>=900){finishSession(sim,false);return true;}}
+ else if(!c.unl){c.t-=dt;if(c.t<=0){c.t=0;finishSession(sim);return true;}}
+ return false;
+}
+/** On a stage: how far along the road the car is. Says whether it has arrived. */
+export function stageProgress(sim,c,T,tq,on,dt){
+ if(c.stage&&c.cd<=0){ // stage progress: follow the road forwards; shortcuts may jump ahead
+  const n=T.pts.length,spc=T.len/Math.max(1,n-1),hw=T.width/2;
+  c.odo+=Math.hypot(c.vx,c.vy)*dt;
+  if(on&&tq.md>hw+14)c.brT=2;else c.brT=Math.max(0,c.brT-dt);
+  const di=tq.mi-c.prog;
+  if(di>0&&tq.md<hw+40&&(di<=12||c.brT>0||di*spc<=(c.odo-c.progOdo)*1.25+150||(c.odo-c.progOdo)>800)){c.prog=tq.mi;c.progOdo=c.odo;}
+  if(c.prog>=n-6){finishSession(sim,true);return true;}
+ }
+ return false;
+}
+export function ageParticles(c,dt){
+ for(let i=c.parts.length-1;i>=0;i--){const p=c.parts[i];p.l+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.h+=p.vh*dt;if(p.l>p.m)c.parts.splice(i,1);}
+}
+export function drive(sim,c,T,dt){
+ const inp=readInput(sim);c.gas=inp.throttle; // for the engine's sound
+ if(clock(sim,c,inp,dt))return;
  c.hand=inp.hand;
  if(!sim.as48)hillBrake(c,T,inp);
  const tgtS=inp.steer*v42SteerK(sim,c),rate=tgtS===0?12:8;c.steer+=clamp((tgtS-c.steer)*v51Soft(sim,c,dt),-rate*dt,rate*dt);
@@ -100,14 +123,7 @@ export function drive(sim,c,T,dt){
  let vf=c.vx*ca+c.vy*sa,vl=-c.vx*sa+c.vy*ca;
  const tq=trackQuery(sim,T,c.x,c.y),d=tq.d,on=d<T.width/2+14,off=on?0:1;c.on=on;
  const dirt=T.surf==='dirt',air=!!c.air,ofr=dirt?sim.P.dirtK:sim.P.offroad;
- if(c.stage&&c.cd<=0){ // stage progress: follow the road forwards; shortcuts may jump ahead
-  const n=T.pts.length,spc=T.len/Math.max(1,n-1),hw=T.width/2;
-  c.odo+=Math.hypot(c.vx,c.vy)*dt;
-  if(on&&tq.md>hw+14)c.brT=2;else c.brT=Math.max(0,c.brT-dt);
-  const di=tq.mi-c.prog;
-  if(di>0&&tq.md<hw+40&&(di<=12||c.brT>0||di*spc<=(c.odo-c.progOdo)*1.25+150||(c.odo-c.progOdo)>800)){c.prog=tq.mi;c.progOdo=c.odo;}
-  if(c.prog>=n-6){finishSession(sim,true);return;}
- }
+ if(stageProgress(sim,c,T,tq,on,dt))return;
  const boosting=inp.boost&&c.boost>0&&inp.throttle>0&&c.cd<=0;c.boosting=boosting;
  if(boosting)c.boost=Math.max(0,c.boost-32*dt);else c.boost=Math.min(100,c.boost+sim.P.boostRegen*dt);
  const pw=sim.P.power*(boosting?sim.P.boostMul:1);let mx=sim.P.maxSpeed*(boosting?1.15:1);
@@ -225,5 +241,5 @@ export function drive(sim,c,T,dt){
   [wl,wr].forEach(w=>{let n=Math.floor(em);if(sim.env.random()<em-n)n++;for(let k=0;k<n&&c.parts.length<560;k++)c.parts.push({x:w[0]+(sim.env.random()-.5)*6,y:w[1]+(sim.env.random()-.5)*6,h:2+(c.gh||0),vx:c.vx*.15+(sim.env.random()-.5)*50*big,vy:c.vy*.15+(sim.env.random()-.5)*50*big,vh:8+sim.env.random()*10,l:0,m:(.8+sim.env.random()*.7)*big,r:(6+sim.env.random()*6)*big,c:(on&&!dirt)?[.88,.88,.9]:[.62,.52,.36],a:1});});
  }
  v26Step(sim,c,T,dt,inp,tq,on,deg,vf,dirt);if(sim.mode!=='play')return;
- for(let i=c.parts.length-1;i>=0;i--){const p=c.parts[i];p.l+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.h+=p.vh*dt;if(p.l>p.m)c.parts.splice(i,1);}
+ ageParticles(c,dt);
 }

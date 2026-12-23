@@ -1,0 +1,190 @@
+// Low range: the switch between the two models of a truck. In high range it drives as before (step.js, jumps.js, tyres-sim.js); in low range, and always on a rock trail (T.rocks), crawler.js drives it.
+// A transfer case only goes into low when the truck hardly moves, so the models change places while it stands. This file also has the driver's feet: soft gas, a hold on hills, and reverse on a new press of the brake.
+import { CRAWLERS, createCrawler } from './crawler.js';
+import { v27Collide } from './collide.js';
+import { v4pState } from './drivetrain.js';
+import { engBurst, toast, v26Sub } from './events.js';
+import { conesStep } from './pad.js';
+import { v26Step } from './score.js';
+import { FEAT, V48_LIQ, terrainAt, v48LiqStep } from './terrain.js';
+import { ageParticles, clock, readInput, stageProgress } from './step.js';
+import { trackQuery } from './track.js';
+import { v45Lock } from './tyres.js';
+import { clamp, wrapPi } from './util.js';
+import { v26WxGrip } from './weather.js';
+
+const V4PU = 0.22 * 0.44704, METRE = 1 / V4PU, RATE = 960, SLOW = 1.35; // V4PU: metres in a game unit, as in drivetrain.js, which is not loaded yet when this line runs. SLOW: 3 mph, the most at which the transfer case shifts
+const DIRT = 0.68, ROCK = 0.85; // grip. Dry earth: hpwizard.com. Truck tyres on dry sandstone: an estimate, no measured figure found
+const STANDS = 0.25; // m/s
+const TILT = 0.8; // steepest the truck may stand to go back to the other model: the upright part of its roof's direction
+const SIDEWAYS = 6; // m/s2: at speed the driver steers no more than this asks for
+
+/** Does this car have a low range here? */
+export const hasLow = (sim, c = sim.G, T = c && sim.TRACK_DEFS[c.track]) => !!T && !sim.as48 && (T.surf === 'dirt' || !!T.rocks) && c.gm !== 'drag' && Object.hasOwn(CRAWLERS, (c.car || {}).id);
+/** low, high, or undefined without a transfer case. */
+export const rangeOf = c => (c.low ? c.low.range : undefined);
+
+const CELL = 0.8, SIDE = 32, KEEP = 1500; // game units: the ground is worked out every 8 cm, where a wheel comes by, and kept
+/** Height of the ground at a point in metres (y to the left), from the same place as the picture. */
+function groundOf(T, hint) {
+  if (T.crawlGround?.elev === T.elev) return T.crawlGround.at;
+  const tiles = new Map();
+  let near = hint(), tile, ti, tj;
+  const corner = (i, j) => {
+    const a = Math.floor(i / SIDE), b = Math.floor(j / SIDE);
+    if (a !== ti || b !== tj) {
+      const key = a * 65536 + b;
+      tile = tiles.get(key);
+      if (!tile) { if (tiles.size > KEEP) tiles.clear(); tiles.set(key, tile = new Float32Array(SIDE * SIDE).fill(NaN)); near = hint(); }
+      ti = a; tj = b;
+    }
+    const k = (j - b * SIDE) * SIDE + i - a * SIDE, h = tile[k];
+    return h === h ? h : tile[k] = terrainAt(T, i * CELL, j * CELL, near).h / METRE;
+  };
+  const at = (x, y) => {
+    const fx = x * METRE / CELL, fy = -y * METRE / CELL, i = Math.floor(fx), j = Math.floor(fy), u = fx - i, v = fy - j;
+    return (corner(i, j) * (1 - u) + corner(i + 1, j) * u) * (1 - v) + (corner(i, j + 1) * (1 - u) + corner(i + 1, j + 1) * u) * v;
+  };
+  T.crawlGround = { elev: T.elev, at };
+  return at;
+}
+
+/** At the start of a run. */
+export function lowStart(sim, c, T) {
+  if (hasLow(sim, c, T)) c.low = { range: T.rocks ? 'low' : 'high', ask: false, lockers: 0, gas: 0, brake: 0, hold: true, pressed: 0 };
+}
+/** Does crawler.js drive the truck now? */
+export const crawls = (c, T) => !!c.low && (c.low.range === 'low' || !!T.rocks);
+
+/** The player asks for the other range. */
+export function askRange(sim) {
+  const c = sim.G, low = c?.low;
+  if (sim.mode !== 'play' || !c) return;
+  if (!low) { v26Sub(sim, 'Low range: Bronco or Raptor R, on dirt', '#cfe3ff', 2.5); return; }
+  low.ask = !low.ask;
+  if (low.ask && !tryRange(sim, c, sim.TRACK_DEFS[c.track])) v26Sub(sim, c.crawl && c.crawl.Z[2] < TILT ? 'Too steep here to change range' : `Slow down to 3 mph for ${low.range === 'low' ? 'high' : 'low'} range`, '#ffc83d', 2.5);
+}
+/** The next setting of the lockers: open, back, back and front, as far as the truck has them. */
+export function nextLocker(sim) {
+  const c = sim.G, low = c?.low;
+  if (sim.mode !== 'play' || !low) return;
+  if (!c.crawl) { v26Sub(sim, 'The lockers work in low range', '#cfe3ff', 2.5); return; }
+  low.lockers = (low.lockers + 1) % (c.crawl.truck.lockers.length + 1);
+  lock(c);
+  toast(sim, ['DIFFS OPEN', 'REAR LOCKED', 'FRONT + REAR LOCKED'][low.lockers], low.lockers ? '#ffc83d' : '#cfe3ff');
+}
+function lock(c) { c.crawl.truck.lockers.forEach((axle, i) => { c.crawl.lockers[axle] = i < c.low.lockers; }); }
+
+/** Shifts if the truck is slow enough. Says whether it did. */
+export function tryRange(sim, c, T) {
+  const { low } = c;
+  if (Math.hypot(c.vx, c.vy) * V4PU > SLOW || c.air || c.ro || c.crawl && !T.rocks && c.crawl.Z[2] < TILT) return false;
+  low.ask = false;
+  low.range = low.range === 'low' ? 'high' : 'low';
+  if (c.crawl) c.crawl.range = low.range;
+  if (!crawls(c, T)) leave(c);
+  toast(sim, low.range === 'low' ? 'LOW RANGE' : 'HIGH RANGE', '#7fe08a');
+  return true;
+}
+
+function take(c, T) {
+  const s = c.crawl = createCrawler(CRAWLERS[c.car.id], METRE, groundOf(T, () => c.gi)), { low } = c, r = s.truck.wheels.radius;
+  s.place(c.x / METRE, -c.y / METRE, -c.a, clamp((c.vx * Math.cos(c.a) + c.vy * Math.sin(c.a)) * V4PU, -SLOW, SLOW));
+  s.range = low.range;
+  lock(c);
+  for (const h of s.hubs) h.angle = c.spin * 3.74 / r; // 3.74: the wheel radius that c.spin counts with
+  Object.assign(low, { gas: 0, brake: 0, hold: true, tipped: 0, scraped: 0 });
+  Object.assign(c, { roll: 0, pitch: 0, heave: 0, rollV: 0, pitchV: 0, heaveV: 0, bodyZ: 0, bodyP: 0, bodyR: 0, wheels: null, air: false, ro: null, pl: null, pr: null, slip: 0, drifting: false, sq: null, lean: 0 });
+}
+/** Back to the model of high range: it finds its own height and starts with its springs at rest. */
+function leave(c) {
+  c.spin = c.spinR = c.crawl.hubs[0].angle * c.crawl.truck.wheels.radius / 3.74;
+  Object.assign(c, { crawl: null, z: null, vz: 0, wheels: null, w46: null, w46air: false, pvf: 0, v4pspin: false, v4px: null });
+  if (c.v4pS) c.v4pS = v4pState();
+}
+
+/** The pedals of the player, as a driver's feet on soft ground press them. Returns { gas, brake }, 0 to 1. */
+function feet(low, s, inp, dt) {
+  const v = s.speed(), crawl = low.range === 'low';
+  const pressed = inp.brake > 0 && !low.pressed;
+  low.pressed = inp.brake > 0;
+  if (pressed && Math.abs(v) < STANDS && !(inp.throttle > 0) && !s.back) { s.back = true; s.gear = 0; low.hold = false; } // standing: a new press of the brake is reverse
+  if (s.back && inp.throttle > 0 && Math.abs(v) < STANDS) { s.back = false; low.gas = 0; }
+  const go = s.back ? inp.brake : inp.throttle, stop = Math.max(s.back ? inp.throttle : inp.brake, inp.hand ? 1 : 0);
+  low.gas += clamp(go - low.gas, -6 * dt, (crawl ? 1.2 : 2.5) * dt);
+  low.brake += clamp(stop - low.brake, -8 * dt, 5 * dt);
+  if (stop > 0.3 && Math.abs(v) < 0.1) low.hold = true; // the brakes hold until the gas is pressed, as a truck's Auto Hold does
+  if (go > 0 && low.gas > 0.12) low.hold = false;
+  return { gas: low.gas * (0.35 + 0.65 * low.gas), brake: Math.max(low.brake, low.hold ? clamp(1 - low.gas / 0.12, 0, 1) : 0) };
+}
+
+/** One step of a run with crawler.js, in place of drive() and what goes with it. */
+export function crawlStep(sim, c, T, dt) {
+  if (!c.crawl) take(c, T);
+  const s = c.crawl, { low } = c, { truck, hubs } = s, inp = readInput(sim), wait = c.cd > 0;
+  c.gas = inp.throttle;
+  if (clock(sim, c, inp, dt)) return;
+  if (wait) low.hold = true;
+  const tq = trackQuery(sim, T, c.x, c.y), on = c.on = tq.d < T.width / 2 + 14;
+  if (stageProgress(sim, c, T, tq, on, dt)) return;
+
+  const pedals = feet(low, s, inp, dt), want = inp.steer - c.steer, v = s.speed(), base = (truck.wheels.front - truck.wheels.back) / METRE;
+  c.steer += clamp(want, -3.5 * dt, 3.5 * dt);
+  const angle = c.steer * Math.min(truck.lock * Math.PI / 180, Math.atan(base * SIDEWAYS / Math.max(v * v, 0.1)));
+  s.manual = sim.save.opts.gears === 'manual';
+  s.grip = (T.rocks ? ROCK : DIRT) * v26WxGrip(sim, c, on, true) * (c.liq ? V48_LIQ[c.liq].grip : 1);
+  const n = Math.max(1, Math.round(dt * RATE));
+  for (let i = 0; i < n; i++) s.step(dt / n, pedals.gas, pedals.brake, -angle);
+
+  show(c, T, s, angle / v45Lock(sim));
+  const was = [c.x, c.y, c.vx, c.vy, c.av], edge = 60;
+  for (const [k, u, most] of [['x', 'vx', T.ww - edge], ['y', 'vy', T.wh - edge]]) if (c[k] < edge || c[k] > most) { c[k] = clamp(c[k], edge, most); c[u] = 0; }
+  if (c.cones.length) conesStep(sim, c, dt);
+  v48LiqStep(sim, c, T, dt);
+  v27Collide(sim, c, T, dt); // walls and things push the truck on the map
+  s.x += (c.x - was[0]) / METRE; s.y -= (c.y - was[1]) / METRE; s.vx += (c.vx - was[2]) * V4PU; s.vy -= (c.vy - was[3]) * V4PU; s.wz -= c.av - was[4];
+  c.sp = Math.hypot(s.vx, s.vy, s.vz) * METRE;
+
+  Object.assign(c, { braking: pedals.brake > 0.05, hand: inp.hand, boosting: false, gear: s.back ? 0 : s.gear + 1, v4px: s.rpm / truck.redline, v4pspin: false, slip: 0, drifting: false, pvf: v * METRE });
+  feel(sim, c, T, s, low, dt);
+  v26Step(sim, c, T, dt, inp, tq, on, 0, v * METRE, true);
+  if (sim.mode === 'play') ageParticles(c, dt);
+}
+
+/** Writes the truck into the state of the run, in game units. */
+function show(c, T, s, steer) {
+  const [x, y, z] = s.middle(), { X, Y, Z, hubs } = s, flat = Math.hypot(X[0], X[1]);
+  c.x = x * METRE; c.y = -y * METRE; c.z = z * METRE;
+  if (flat > 0.05) c.a += wrapPi(-Math.atan2(X[1], X[0]) - c.a); // a truck on its nose points nowhere on the map
+  c.gp = Math.asin(clamp(X[2], -1, 1));
+  c.gr = Math.atan2(-Y[2], Z[2]);
+  c.vx = s.vx * METRE; c.vy = -s.vy * METRE; c.vz = s.vz * METRE; c.av = -s.wz;
+  c.vsteer = steer;
+  const q = terrainAt(T, c.x, c.y, c.gi), liq = (FEAT[q.ty] || {}).liq;
+  c.gi = q.i; c.gh = q.h; c.fh = 0; c.liq = liq || null;
+  c.spin = c.spinR = hubs[0].angle * s.truck.wheels.radius / 3.74;
+  hubs.forEach((h, i) => { c[`hub${i}`] = h.u * METRE; c[`turn${i}`] = h.angle; });
+}
+
+/** What the driver feels, hears and sees of it: dust from spinning wheels, steel on rock, a truck on its side. */
+function feel(sim, c, T, s, low, dt) {
+  const some = () => sim.env.random() - 0.5, dust = T.rocks ? [0.72, 0.52, 0.38] : [0.62, 0.52, 0.36], ca = Math.cos(c.a), sa = Math.sin(c.a), { wheels } = s.truck;
+  s.hubs.forEach((h, i) => {
+    if (h.load < 300 || h.slip < 1.2 || c.parts.length > 300 || sim.env.random() > dt * 30 * Math.min(1, h.slip / 5)) return;
+    const f = i < 2 ? wheels.front : wheels.back, l = (i % 2 ? -1 : 1) * wheels.side;
+    c.parts.push({ x: c.x + ca * f - sa * l, y: c.y + sa * f + ca * l, h: c.z + 1 + c.gp * f, vx: c.vx * 0.2 - ca * h.slip * 3 + some() * 12, vy: c.vy * 0.2 - sa * h.slip * 3 + some() * 12, vh: 5 + sim.env.random() * 8, l: 0, m: 0.5 + sim.env.random() * 0.6, r: 3 + sim.env.random() * 4, c: dust, a: 0.8 });
+  });
+  low.scraped = Math.max(0, low.scraped - dt);
+  if (s.knock > 0.25 && !low.scraped) { low.scraped = 0.3; engBurst(sim, 140 + sim.env.random() * 90, 0.9, 0.16, Math.min(0.9, s.knock * 0.5)); sim.cam.shake = Math.max(sim.cam.shake, Math.min(0.6, s.knock * 0.12)); }
+  s.knock = 0;
+  low.tipped = s.Z[2] < 0.45 && c.sp < 15 ? low.tipped + dt : 0;
+  if (low.tipped > 0.8 && low.tipped - dt <= 0.8) v26Sub(sim, 'On its side: RECOVER puts it back on its wheels', '#ff8a3d', 4);
+}
+
+/** Gears by hand: 1 up, -1 down. */
+export function shiftLow(c, dir) {
+  const s = c.crawl;
+  if (!s.manual || s.back) return;
+  const g = clamp(s.gear + dir, 0, s.truck.gears.length - 1);
+  if (g !== s.gear) { s.gear = g; s.shifting = 0.25; }
+}
