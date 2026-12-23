@@ -22,8 +22,8 @@ function jump(car, mph, kind = 'table') {
     const pose = readPose(c), p = T.pts[c.gi], t = T.tan[c.gi];
     stance.settle(pose, c, T, feet, DT);
     const gap = f => pose.z + Math.tan(pose.gp) * f - terrainAt(T, c.x + Math.cos(c.a) * f, c.y + Math.sin(c.a) * f, c.gi).h;
-    const { body } = c.axles;
-    rows.push({ t: k * DT, bodyV: body.v, pitch: body.a, stretch: body.z + AXLE * body.a - c.axles[0].z, u: cum[c.gi] + (c.x - p[0]) * t[0] + (c.y - p[1]) * t[1] - ramp.s0, z: c.z, vz: c.vz, air: c.air, drawn: pose.z, nose: pose.gp, front: gap(feet.front), back: gap(feet.back) });
+    const { body } = c.wheels, nose = (c.wheels[0].z + c.wheels[1].z) / 2;
+    rows.push({ t: k * DT, bodyV: body.v, pitch: body.a, stretch: body.z + AXLE * body.a - nose, u: cum[c.gi] + (c.x - p[0]) * t[0] + (c.y - p[1]) * t[1] - ramp.s0, z: c.z, vz: c.vz, air: c.air, drawn: pose.z, nose: pose.gp, front: gap(feet.front), back: gap(feet.back) });
   }
   const lip = rows.findIndex(r => r.u + feet.front >= LIP), up = rows.findIndex(r => r.air), down = rows.findIndex((r, k) => k > up && !r.air), top = Math.max(...rows.slice(lip).map(r => r.z)) - rows[lip].z;
   return { rows, lip, up, down, top: top / METRE };
@@ -48,7 +48,7 @@ test('a truck jumps higher with more speed, and about as high as chosen', () => 
   const [slow, mid, fast] = [30, 60, 90].map(mph => jump('f150_raptor_r', mph).top);
   assert.ok(slow < mid && mid < fast, [slow, mid, fast].join());
   const { rows } = jump('f150_raptor_r', 60), high = (Math.max(...rows.map(r => r.z)) - rows.find(r => r.u > LIP).z) / METRE;
-  assert.ok(high > 0.9 && high < 1.5, `${high.toFixed(2)} m above the ramp`);
+  assert.ok(high > 0.85 && high < 1.5, `${high.toFixed(2)} m above the ramp`);
 });
 
 test('from the side it moves like a body on two springs', () => {

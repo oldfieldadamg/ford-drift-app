@@ -1,71 +1,132 @@
-// The car over hills, ramps and jumps, seen from the side: a body on a front and a rear axle, each with a spring, a damper, end stops and a tyre.
-// Every axle leaves the ground by itself, its spring stretches, and in the air the body keeps the turn it had. v4.8 lifted the whole car at once, later and with an extra kick (still in step.js, for the recordings).
-// Forces and masses are per unit of the car's mass.
+// The car on its suspension over hills, ramps, bumps and jumps: a body on four wheels, each with a spring, a shock, end stops and a tyre, and an anti-roll bar on each axle.
+// Every wheel leaves the ground by itself, its spring stretches, and in the air the body keeps the turn it had. v4.8 lifted the whole car at once, later and with an extra kick (still in step.js, for the recordings).
+// On dirt the tyres (dirt.js) push the body about, and get their grip from the load each wheel carries here.
+// Forces and masses are per unit of the car's mass. Wheels: 0 front right, 1 front left, 2 back right, 3 back left, as in tyres-sim.js.
+import { curCar, v48Road } from './cars.js';
+import { V4PU } from './drivetrain.js';
 import { toast } from './events.js';
 import { v26Land, v26TakeOff } from './score.js';
 import { jumpG, terrainAt } from './terrain.js';
 import { clamp, lerp } from './util.js';
 
-const METRE = 10.17, ONE_G = 99.6, AXLE = 0.32; // AXLE: of the car's length, from its middle to each axle
-const UP = 0.15, FLYING = 0.3; // a wheel this far off the ground has left it; with both axles this far the car is in the air
-const SPIN = 0.85; // how hard the body is to tip: 1 if its weight sat over the axles
+const METRE = 10.17, AXLE = 0.32; // AXLE: of the car's length, from its middle to each axle
+export const ONE_G = 99.6;
+const UP = 0.15, FLYING = 0.3; // a wheel this far off the ground has left it; with all wheels this far the car is in the air
+const SPIN = 0.85; // how hard the body is to tip forwards: 1 if its weight sat over the axles
+const TURN = 0.8; // the same to the side
 const UNSPRUNG = 0.08, TYRE = 9; // mass of wheels and axle, front or rear; tyre stiffness against the spring's
 const STOP = 12; // end stops are this much stiffer than the spring
-const REBOUND = 1.6, FOAM = 0.35; // dampers work harder when a spring stretches, and a rubber end stop gives back only this share: or a car would be thrown up by every bump
+const FOAM = 0.35; // a rubber end stop gives back only this share: or a car would be thrown up by every bump
 const BOUNCE = 12; // units per second
-const CALM = 1.2; // per second: a driver steadies the car in the air with the gas pedal and the brake
-/** bodyK: 1 for a car, 2 for an SUV, 2.7 for a truck. Travel in metres, from standing. */
-const springsOf = bodyK => { const soft = clamp((bodyK - 1) / 1.7, 0, 1); return { hz: lerp(2, 1.4, soft), damp: 0.55, bump: lerp(0.08, 0.18, soft) * METRE, droop: lerp(0.08, 0.16, soft) * METRE }; };
+const CALM = 1.2, LEVEL = 4; // per second: a driver steadies the car in the air with the gas pedal and the brake; to the side the game helps more
+const LEAN = 0.6; // rad: most the body leans to the side; past that it is a rollover, which rollover.js does
+const HEAVY = 3; // a wheel slammed into the ground counts as at most this many times its standing load
 
-/** One step. ca, sa: which way the car points, vf: its speed forwards, beta: its slide. Sets z, vz and gp (the wheels), bodyZ and bodyP (the body against them), gh, air and axles. */
-export function jumpStep(sim, c, T, dt, len, ca, sa, vf, beta) {
-  const hl = len * AXLE, under = f => terrainAt(T, c.x + ca * f, c.y + sa * f, c.gi).h, soft = sim.P.bodyK || 1;
-  const ground = [under(hl), under(-hl)], middle = (ground[0] + ground[1]) / 2, lean = Math.atan2(ground[0] - ground[1], 2 * hl);
-  if (c.z == null) { c.z = c.gh = middle; c.vz = 0; c.axles = null; }
-  const axles = c.axles ||= ground.map(h => ({ z: h, v: 0, h, gap: 0 })), [front, back] = axles;
-  const body = axles.body ||= { z: middle, v: 0, a: lean, w: 0 };
+// Shocks. in, out: how hard they resist when a wheel is pushed up and when it drops, 1 = no bounce at all. end: the same as in, at full compression, growing from the share of travel "from" on.
+// Above the shock speeds fastIn and fastOut (m/s) the valves open, and the rest counts only by inMore and outMore.
+const CAR_SHOCK = { in: 0.55, end: 0.55, out: 0.88, inMore: 1, outMore: 1 };
+// Desert shocks, tuned in rows of 8 and 12 inch bumps at 20 to 60 mph: firm when pushed up, firmer near the end, and quick to let the wheel drop, so that it is down again before the next bump.
+const DESERT_SHOCK = { in: 0.7, end: 1.2, out: 0.55, inMore: 0.55, outMore: 0.3 };
+const FROM = 0.75, FAST_IN = 1.7, FAST_OUT = 0.3;
+
+const side = i => (i % 2 ? -1 : 1), front = i => i < 2;
+
+/**
+ * Springs, shocks and anti-roll bars of a car. P: from effParams, road: is it a road car, with a Rally kit when off-road. Travel in metres, from standing.
+ * bodyK: 1 for a car, 2 for an SUV, 2.7 for a truck. The sliders for softness and ride height count from the drive mode the car has on this ground.
+ * bar: stiffness of the anti-roll bars against that of the springs, front and rear.
+ */
+export function springsOf(P, road) {
+  const kind = clamp(((P.bodyK || 1) - 1) / 1.7, 0, 1), usual = P.v48off ? (road ? 0.3 : 0.15) : 0;
+  const soft = clamp((P.softD || 0) - usual, -1, 1), up = ((+P.ride || 0) - (P.v48off && road ? 60 : 0)) / 1000;
+  const bars = lerp(0.8, 0.35, kind) * (1 - 0.6 * soft), share = P.drive === 'fwd' ? 0.42 : lerp(0.56, 0.62, kind); // more of it in front: the front tyres let go first, which is safe. Front-wheel drive needs the opposite
+  return {
+    hz: lerp(2, 1.4, kind) * (1 - 0.25 * soft), shock: P.bodyK >= 2 ? DESERT_SHOCK : CAR_SHOCK, damp: 1 - 0.35 * soft,
+    bump: Math.max(0.04, lerp(0.08, 0.18, kind) + 0.6 * up + 0.03 * soft) * METRE, droop: Math.max(0.04, lerp(0.08, 0.16, kind) - 0.2 * up + 0.02 * soft) * METRE,
+    bar: [bars * share * 2, bars * (1 - share) * 2],
+  };
+}
+
+/** How hard a shock resists, against the damping that would stop all bounce. used: share of the travel, speed: of the shock in m/s, up is positive. */
+export function shockAt(s, used, speed) {
+  const up = speed > 0, t = clamp((used - FROM) / (1 - FROM), 0, 1), fast = Math.abs(speed), knee = up ? FAST_IN : FAST_OUT;
+  return (up ? lerp(s.in, s.end, t * t * (3 - 2 * t)) : s.out) * (fast > knee ? (knee + (fast - knee) * (up ? s.inMore : s.outMore)) / fast : 1);
+}
+
+/**
+ * One step. ca, sa: which way the car points, vf: its speed forwards, beta: its slide.
+ * push: { ax, ay } what the tyres do to the car, m/s2 (forwards, right), and h, the height of its weight in metres. Only on dirt; without it the body only follows the ground.
+ * Sets z, vz, gp and gr (the wheels), bodyZ, bodyP and bodyR (the body against them), gh, air and wheels.
+ */
+export function jumpStep(sim, c, T, dt, { len, wid }, ca, sa, vf, beta, push) {
+  const hl = len * AXLE, hw = wid * 0.39, at = [0, 1, 2, 3].map(i => [front(i) ? hl : -hl, side(i) * hw]);
+  const ground = at.map(([x, y]) => terrainAt(T, c.x + ca * x - sa * y, c.y + sa * x + ca * y, c.gi).h), middle = (ground[0] + ground[1] + ground[2] + ground[3]) / 4;
+  const nose = (ground[0] + ground[1] - ground[2] - ground[3]) / 4 / hl, tilt = (ground[0] + ground[2] - ground[1] - ground[3]) / 4 / hw; // slope of the ground, up to the front and up to the right
+  if (c.z == null) { c.z = c.gh = middle; c.vz = 0; c.wheels = null; }
+  const wheels = c.wheels ||= ground.map(h => ({ z: h, v: 0, h, gap: 0, load: 1 }));
+  const body = wheels.body ||= { z: middle, v: 0, a: nose, w: 0, r: tilt, q: 0 }; // a, w: nose up; r, q: right side up
   if (middle - c.z > 6 && middle - c.gh > 3) { c.x -= c.vx * dt; c.y -= c.vy * dt; c.vx *= -0.25; c.vy *= -0.25; return; } // drove into the side of a ramp
 
-  const G = jumpG(sim), { hz, damp, bump, droop } = springsOf(soft), w = 2 * Math.PI * hz * Math.sqrt(G / ONE_G); // stiffer with more gravity: the car stands as low as a real one
-  const share = 0.5, k = share * w * w, d = 2 * damp * w * share, sag = G / w / w, kt = k * TYRE, dt2 = 0.2 * Math.sqrt(kt * UNSPRUNG), flat = (share + UNSPRUNG) * G / kt; // flat: how far a tyre gives under the standing car
+  const G = jumpG(sim), { hz, shock, damp, bump, droop, bar } = springsOf(sim.P, v48Road(c.car || curCar(sim))), w = 2 * Math.PI * hz * Math.sqrt(G / ONE_G); // stiffer with more gravity: the car stands as low as a real one
+  const share = 0.25, own = UNSPRUNG / 2, k = share * w * w, d = 2 * damp * w * share, d0 = 0.55 * d, sag = G / w / w, kt = k * TYRE, dt2 = 0.2 * Math.sqrt(kt * own), stand = (share + own) * G, flat = stand / kt; // flat: how far a tyre gives under the standing car
   const fastest = Math.hypot(c.vx, c.vy) + 20, n = Math.max(1, Math.ceil(dt * 480)), h = dt / n; // no ramp is steeper than 45 degrees: more than that is a car that was put somewhere else
-  const from = axles.map(a => a.h), rise = axles.map((a, i) => clamp((ground[i] - a.h) / Math.max(dt, 1e-4), -fastest, fastest)), fall = axles.map((a, i) => rise[i] - a.v);
+  const from = wheels.map(a => a.h), rise = wheels.map((a, i) => clamp((ground[i] - a.h) / Math.max(dt, 1e-4), -fastest, fastest)), fall = wheels.map((a, i) => rise[i] - a.v);
+  const tall = push ? push.h / V4PU * G / 9.81 : 0, dive = push ? -push.ax * tall : 0, roll = push ? push.ay * tall : 0; // the tyres push at the ground, below the weight: the nose dives, the body leans out. In step with the stronger gravity
+  const sum = [0, 0, 0, 0];
   for (let s = 1; s <= n; s++) {
-    let lift = 0, tip = 0;
-    axles.forEach((a, i) => {
-      const x = i ? -hl : hl, press = a.z - body.z - x * body.a, speed = a.v - body.v - x * body.w;
-      let force = k * Math.max(0, press + sag) + d * speed * (speed > 0 ? 1 : REBOUND);
-      if (press > bump) force += (STOP * k * (press - bump) + 2 * d * Math.max(0, speed)) * (speed > 0 ? 1 : FOAM);
-      if (press < -droop) force += STOP * k * (press + droop) + 2 * d * speed;
+    let lift = 0, tip = -dive, over = roll;
+    const press = wheels.map((a, i) => a.z - body.z - at[i][0] * body.a - at[i][1] * body.r);
+    wheels.forEach((a, i) => {
+      const [x, y] = at[i], p = press[i], speed = a.v - body.v - x * body.w - y * body.q;
+      let force = k * Math.max(0, p + sag) + d * shockAt(shock, p / bump, speed / METRE) * speed + bar[front(i) ? 0 : 1] * k * (p - press[i ^ 1]) / 2;
+      if (p > bump) force += (STOP * k * (p - bump) + 2 * d0 * Math.max(0, speed)) * (speed > 0 ? 1 : FOAM);
+      if (p < -droop) force += STOP * k * (p + droop) + 2 * d0 * speed;
       const into = from[i] + (ground[i] - from[i]) * s / n - (a.z - flat), soften = a.v > rise[i] && into > 2 * flat ? (2 * flat + (into - 2 * flat) * FOAM) : into, tyre = into > 0 ? Math.max(0, kt * soften + dt2 * (rise[i] - a.v)) : 0;
-      a.v += ((tyre - force) / UNSPRUNG - G) * h;
+      a.v += ((tyre - force) / own - G) * h;
+      sum[i] += Math.min(tyre / stand, HEAVY);
       lift += force;
       tip += force * x;
+      over += force * y;
     });
     body.v += (lift - G) * h;
     body.w += tip / (SPIN * hl * hl) * h;
-    if (c.air) body.w *= Math.exp(-CALM * h);
+    body.q += over / (TURN * hw * hw) * h;
+    if (c.air) { body.w *= Math.exp(-CALM * h); body.q *= Math.exp(-LEVEL * h); }
     body.z += body.v * h;
     body.a += body.w * h;
-    for (const a of axles) a.z += a.v * h;
+    body.r += body.q * h;
+    if (Math.abs(body.r) > LEAN) { body.r = Math.sign(body.r) * LEAN; body.q = 0; }
+    for (const a of wheels) a.z += a.v * h;
   }
-  axles.fling = Math.max((axles.fling || 0) - G * dt, ...rise, 0); // no faster up than a stone thrown by the steepest bit just driven over, but for a little spring
-  body.v = Math.min(body.v, axles.fling + BOUNCE);
-  axles.forEach((a, i) => { a.h = ground[i]; a.gap = a.z - ground[i]; });
-  c.z = (front.z + back.z) / 2;
+  wheels.fling = Math.max((wheels.fling || 0) - G * dt, ...rise, 0); // no faster up than a stone thrown by the steepest bit just driven over, but for a little spring
+  body.v = Math.min(body.v, wheels.fling + BOUNCE);
+  wheels.forEach((a, i) => { a.h = ground[i]; a.gap = a.z - ground[i]; a.load = sum[i] / n; });
+  const [fr, fl, br, bl] = wheels.map(a => a.z);
+  c.z = (fr + fl + br + bl) / 4;
   c.vz = body.v;
   c.gh = middle;
-  c.gp = Math.atan2(front.z - back.z, 2 * hl);
+  c.gp = Math.atan((fr + fl - br - bl) / 4 / hl);
+  c.gr = Math.atan((fr + br - fl - bl) / 4 / hw);
   c.bodyZ = body.z - c.z;
   c.bodyP = Math.atan(body.a) - c.gp;
-  const down = axles.findIndex(a => a.gap <= UP);
-  if (c.air && down >= 0) land(sim, c, Math.max(0, fall[down]) * clamp(+sim.save.opts.jLand || 1, 0.2, 3), soft, beta);
-  else if (!c.air && axles.every(a => a.gap > FLYING)) { c.air = true; c.airT = 0; v26TakeOff(c, beta); }
+  c.bodyR = Math.atan(body.r) - c.gr;
+  const down = wheels.findIndex(a => a.gap <= UP);
+  if (c.air && down >= 0) land(sim, c, Math.max(0, fall[down]) * clamp(+sim.save.opts.jLand || 1, 0.2, 3), sim.P.bodyK || 1, beta);
+  else if (!c.air && wheels.every(a => a.gap > FLYING)) { c.air = true; c.airT = 0; v26TakeOff(c, beta); }
   if (c.air) { c.airT += dt; c.maxAir = Math.max(c.maxAir || 0, c.airT); }
+  else slide(c, dt, ca, sa, nose, tilt, wheels, push);
 }
 
-/** Is a wheel off the ground? */
-export const lifted = c => !!c.axles?.some(a => a.gap > UP);
+/** Hills pull the car down the slope, forwards and to the side, with real gravity (jumps have more of it). What the tyres do about it is up to them. */
+function slide(c, dt, ca, sa, nose, tilt, wheels, push) {
+  if (Math.hypot(c.vx, c.vy) < 4 && !c.gas && !c.braking && Math.hypot(nose, tilt) < 0.45) { if (Math.hypot(c.vx, c.vy) < 1) c.vx = c.vy = 0; return; } // parked: the brakes hold it
+  const load = push ? Math.min(1.5, (wheels[0].load + wheels[1].load + wheels[2].load + wheels[3].load) / 4) : 1, pull = -ONE_G * load / (1 + nose * nose + tilt * tilt) * dt;
+  c.vx += (ca * nose - sa * tilt) * pull;
+  c.vy += (sa * nose + ca * tilt) * pull;
+}
+
+/** Is an axle off the ground, with both its wheels? */
+export const lifted = c => !!c.wheels && [0, 2].some(i => c.wheels[i].gap > UP && c.wheels[i + 1].gap > UP);
 
 function land(sim, c, hit, soft, beta) {
   const loss = clamp((hit - 140) / 900, 0, 0.35) / soft, some = () => sim.env.random() - 0.5;
