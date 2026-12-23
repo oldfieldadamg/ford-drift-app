@@ -128,7 +128,7 @@ export function placesVenue(X) {
 export function plantVenue(X, taken) {
   const { T, rnd } = X, cover = coverOf(T), road = T.pts.filter((_, i) => i % 12 === 0), blocked = [...taken, ...T.venue.open];
   const away = (x, z) => { let d = Infinity; for (const p of road) d = Math.min(d, (p[0] - x) ** 2 + (p[1] - z) ** 2); return Math.sqrt(d); };
-  const { tree, solid } = forester(X, (x, z) => edgeAt(T, x, z) > 34 && !blocked.some(p => inPolygon(p, x, z)));
+  const free = (x, z) => edgeAt(T, x, z) > 34 && !blocked.some(p => inPolygon(p, x, z)), { tree, solid } = forester(X, free);
   const bushes = [], ringed = (x, z) => { // road on two opposite sides: on the islands and strips between the roads only bushes grow
     const near = [];
     for (let k = 0; k < 8; k++) { const c = Math.cos(k * Math.PI / 4), s = Math.sin(k * Math.PI / 4); near.push([90, 170, 250, 330].some(r => edgeAt(T, x + c * r, z + s * r) < 0)); }
@@ -142,7 +142,7 @@ export function plantVenue(X, taken) {
       if (far < from || far >= to || lod && Math.abs(edgeAt(T, px, pz)) < 128) continue;
       const { forest, bare } = cover(px, pz);
       if (bare > 0.2 || forest < 0.3 || k > 0.35 + forest) continue;
-      if (lod === 0 && ringed(px, pz)) { bushes.push([px, pz]); continue; }
+      if (lod === 0 && ringed(px, pz)) { if (free(px, pz)) bushes.push([px, pz]); continue; }
       tree(px, pz, lod, lod === 0);
     }
   }
