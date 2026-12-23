@@ -42,6 +42,7 @@
 #toast.big ~ #note { top: calc(22% + 112px); } /* below the count to the start */
 #note.show { opacity: 1; }
 #hud:has(#note.show) #hTree span { visibility: hidden; } /* one thing to read at a time */
+.touchui #hud:has(#note.show):has(#hTree:not([hidden])) #toast:not(.big) { visibility: hidden; }
 
 #hMap { position: absolute; left: 12px; top: 128px; width: 176px; height: 176px; }
 #hTree { position: absolute; left: 50%; top: 12px; translate: -50% 0; display: grid; justify-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: #cfe0ff; text-align: center; text-shadow: 0 1px 4px #000; }

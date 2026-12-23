@@ -13,12 +13,14 @@ export function createSongCard(music, radio) {
   let shown = '', timer, waiting;
   /** An upright phone has room for one thing to read: a message or the tip to turn the phone goes first. */
   const taken = () => { const tip = document.querySelector('.rotate'); return !!document.querySelector('#note.show') || (!!tip && getComputedStyle(tip).display !== 'none' && getComputedStyle(tip).visibility !== 'hidden'); };
+  /** In a drag run the card would cover the hint under the tree, which stands there until the launch. */
+  const staging = () => !!document.querySelector('#hTree [data-hud=hint]')?.getClientRects().length;
   const portrait = window.matchMedia('(orientation: portrait)');
   document.body.append(card);
   return {
     show() {
       clearTimeout(waiting);
-      if (portrait.matches && taken()) { waiting = setTimeout(() => this.show(), 400); return; }
+      if (staging() || portrait.matches && taken()) { waiting = setTimeout(() => this.show(), 400); return; }
       const now = music.about, title = now?.title, key = title && `${heading(music, radio)} ${title}`;
       if (!music.wanted || !key) return;
       card.replaceChildren(cover(now.art), el('div', {}, el('small', {}, heading(music, radio), el('i', {}, ' \u00b7 NOW PLAYING')), el('b', {}, title), el('span', {}, line(now))));
