@@ -35,8 +35,9 @@ export function surveyElev(T) {
   return { f, raw: f, x0: 0, z0: 0, G: 16, nx: 0, nz: 0 };
 }
 
-/** Distance to the edge of the asphalt in game units, minus on it. Infinity where it is too far to be on the map. */
+/** Distance to the edge of the asphalt in game units, minus on it. Infinity where it is too far to be on the map. T.survey.exact: a formula for it instead of a map (proving.js). */
 export function edgeAt(T, x, z) {
+  if (T.survey.exact) return T.survey.exact(x, z);
   const E = T.survey.grid ||= { ...T.survey.edge, d: numbers(T.survey.edge.d, Int8Array) };
   const fx = (x - E.x0) / E.G, fz = (z - E.z0) / E.G, i = Math.floor(fx), j = Math.floor(fz);
   if (i < 0 || j < 0 || i >= E.nx - 1 || j >= E.nz - 1) return Infinity;

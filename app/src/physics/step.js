@@ -78,6 +78,13 @@ function hold(sim,c,vf0,vf,vl,gS,dt,press,fall){
  const h=Math.hypot(ax/Math.max(most,Math.abs(ax)),tyre/most); // brakes alone keep their tested stopping distance
  return h>1&&v>30?{vf:vf0+ax/h*dt,most,turn:aid?Math.max(0,aid+(ay-aid)/h):ay/h}:{vf,most,turn:ay};
 }
+/** On steep dirt the brake pedal that slowed the car down also holds it there: reverse needs a new press. Without this a car that brakes on the way down stops and then climbs back up backwards. */
+function hillBrake(c,T,inp){
+ const vf=c.vx*Math.cos(c.a)+c.vy*Math.sin(c.a),steep=T.surf==='dirt'&&!c.air&&Math.abs(c.gp||0)>0.15;
+ c.slowing=inp.brake>0&&steep&&!inp.throttle&&(c.slowing||vf>8);
+ c.hillBrake=c.slowing&&vf<=8;
+ if(c.hillBrake)inp.brake=0; // slide() in jumps.js stops the car
+}
 export function drive(sim,c,T,dt){
  const inp=readInput(sim);c.gas=inp.throttle; // for the engine's sound
  if(c.cd>0){
@@ -87,6 +94,7 @@ export function drive(sim,c,T,dt){
  }else if(c.stage){c.t+=dt;if(c.t>=900){finishSession(sim,false);return;}}
  else if(!c.unl){c.t-=dt;if(c.t<=0){c.t=0;finishSession(sim);return;}}
  c.hand=inp.hand;
+ if(!sim.as48)hillBrake(c,T,inp);
  const tgtS=inp.steer*v42SteerK(sim,c),rate=tgtS===0?12:8;c.steer+=clamp((tgtS-c.steer)*v51Soft(sim,c,dt),-rate*dt,rate*dt);
  const ca=Math.cos(c.a),sa=Math.sin(c.a);
  let vf=c.vx*ca+c.vy*sa,vl=-c.vx*sa+c.vy*ca;
@@ -108,7 +116,7 @@ export function drive(sim,c,T,dt){
  const v4a=c.v4p; // real drive, in slides too
  if(s46);else if(v4a&&!air&&vf>-5)vf=v4pDrive(sim,c,inp,vf,dt,boosting,off,dirt,ofr);
  else if(inp.throttle>0&&!air)vf+=pw*inp.throttle*dt*clamp(1-vf/mx,0,1)*(sim.P.drive==='awd'&&(off||dirt)?1.15:1)*(sim.P.drive==='fwd'&&(off||dirt)?0.92:1);
- c.braking=inp.brake>0;
+ c.braking=inp.brake>0||!!c.hillBrake;
  if(s46);else if(inp.brake>0&&!air){if(vf>5)vf=Math.max(0,vf-v4pBrakeU(sim,c,c.car||curCar(sim),vf,inp.brake,dt,off?lerp(V41.offG,0.9,ofr):(dirt?lerp(0.62,0.92,ofr):1))*dt); // real stopping distances (v4.0)
   else vf=Math.max(-mx*0.35,vf-sim.P.power*0.6*inp.brake*dt);}else if(c.v4pB)c.v4pB.r=0;
  // braking and real-acceleration modes use real drag instead of the arcade coast
