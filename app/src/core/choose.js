@@ -41,6 +41,9 @@ export function modesFor(track, own = {}) {
   return ['drift', 'ta', ...(['skid', 'motorlandsp'].includes(track) ? [] : ['race']), ...(v39Ok(track) ? ['tandem'] : [])];
 }
 
+/** A track with one race type of its own stands in the list of every race type, or nobody finds it; picking it changes the race type. The Drag Strip has no list. */
+export const listedFor = (track, mode, own) => { const modes = modesFor(track, own); return modes.includes(mode) || modes.length === 1 && track !== 'drag' && mode !== 'drag'; };
+
 /** The track after this one that has the same race type, or undefined: there is one Drag Strip. allowed(track): may the car go there? */
 export function trackAfter(track, mode, own = {}, allowed = () => true) {
   const list = Object.keys({ ...TRACKS, ...own }).filter(t => modesFor(t, own).includes(mode)), at = list.indexOf(track);
