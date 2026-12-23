@@ -150,7 +150,7 @@ export function createCrawler(truck, metre, ground) {
         if (over <= 0) continue;
         under = ground(hx, hy) - hz;
         const sunk = under >= 0; // the hub itself is in the ground
-        deep ||= sunk;
+        deep ||= under > FLAT - R; // so far down that the rim is on the rock: metal on rock does not spring back
         if (!sunk) for (let n = 0; n < 3; n++) { const q = clamp(lo + (hi - lo) * under / (under - over), lo + 0.1 * (hi - lo), hi - 0.1 * (hi - lo)), g = ground(hx + dx * q, hy + dy * q) - hz - dz * q; if (g > 0) { hi = q; over = g; } else { lo = q; under = g; } }
         const q = sunk ? 0 : lo + (hi - lo) * under / (under - over), c = clamp(R - q, 0, FLAT) * lean, force = spoke * c * (1 + Math.max(0, c - 0.09) * 25);
         nx -= (fx * sinF[k] - bx * cosF[k]) * force; ny -= (fy * sinF[k] - by * cosF[k]) * force; nz -= (fz * sinF[k] - bz * cosF[k]) * force; cx += (hx + dx * q) * force; cy += (hy + dy * q) * force; cz += (hz + dz * q) * force; sum += force;
@@ -189,7 +189,7 @@ export function createCrawler(truck, metre, ground) {
       const p = points[i], rx = X[0] * p[0] + Y[0] * p[1] + Z[0] * p[2], ry = X[1] * p[0] + Y[1] * p[1] + Z[1] * p[2], rz = X[2] * p[0] + Y[2] * p[1] + Z[2] * p[2], qx = x + rx, qy = y + ry, deep = ground(qx, qy) - z - rz;
       if (deep <= 0) { hit[i] = 0; continue; }
       const e = 0.05; let nx = ground(qx - e, qy) - ground(qx + e, qy), ny = ground(qx, qy - e) - ground(qx, qy + e), nz = 2 * e; const nl = Math.hypot(nx, ny, nz); nx /= nl; ny /= nl; nz /= nl;
-      const ux = vx + wy * rz - wz * ry, uy = vy + wz * rx - wx * rz, uz = vz + wx * ry - wy * rx, un = ux * nx + uy * ny + uz * nz, N = Math.max(0, 1.5e5 * deep * nz - 6e3 * un), sx = ux - nx * un, sy = uy - ny * un, sz = uz - nz * un, k = PLATE * N / Math.max(Math.hypot(sx, sy, sz), 0.05);
+      const ux = vx + wy * rz - wz * ry, uy = vy + wz * rx - wx * rz, uz = vz + wx * ry - wy * rx, un = ux * nx + uy * ny + uz * nz, N = Math.max(0, 1.5e5 * deep * nz - 1.4e4 * un), sx = ux - nx * un, sy = uy - ny * un, sz = uz - nz * un, k = PLATE * N / Math.max(Math.hypot(sx, sy, sz), 0.05);
       push(nx * N - sx * k, ny * N - sy * k, nz * N - sz * k, rx, ry, rz);
       s.touch += N;
       if (!hit[i]) { hit[i] = 1; s.knock = Math.max(s.knock, -un); }

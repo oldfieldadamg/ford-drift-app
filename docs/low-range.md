@@ -35,8 +35,10 @@ The Bronco lets go of its front anti-roll bar by itself in low range below 20 mp
 
 264 m long, climbs 19 m. `physics/rock-trail.js` has the ground as one formula, `world/build/rock-trail.js` its look. Obstacles (`PARTS`): alternating moguls of 24 inches, boulders, a 40% slab, ledges of 9, 12 and 15 inches, a 35% side slope, a 50% climb. With open differentials the Bronco sticks on the moguls and needs its lockers; the Raptor R gets through either way. Driven at 2.5 mph it takes a little under four minutes. No online boards, no opponents, no racing line.
 
+The last climb is loose earth over the rock (`trailSoil`, up to 8 cm deep, `EARTH`), so spinning tires dig ruts and throw clods there (`soften()` in `low-range.js`, `soil.js`), and the grip is that of dirt. The rest is bare rock.
+
 After a change: `node tools/dirt-test-solid.mjs`, `node tools/track-cards.mjs`, `node --test app/test/crawler.test.js`.
 
 ## Checks
 
-`app/test/crawler.test.js` holds the figures above. One of its tests throws trucks on their sides and roofs and counts energy: a truck must never gain any. That is where a change to tyres or contact goes wrong first.
+`app/test/crawler.test.js` holds the figures above. One of its tests throws trucks on their sides and roofs and counts energy: a truck must never gain any. That is where a change to tyres or contact goes wrong first. What keeps it right: once the rim is on the rock (`deep` in `crawler.js`), a wheel is pushed out but not thrown out.

@@ -139,7 +139,7 @@ function feet(low, s, inp, dt) {
   const go = s.back ? inp.brake : inp.throttle, stop = Math.max(s.back ? inp.throttle : inp.brake, inp.hand ? 1 : 0);
   low.gas += clamp(go - low.gas, -6 * dt, (crawl ? 1.2 : 2.5) * dt);
   low.brake += clamp(stop - low.brake, -8 * dt, 5 * dt);
-  if (stop > 0.3 && Math.abs(v) < 0.1) low.hold = true; // the brakes hold until the gas is pressed, as a truck's Auto Hold does
+  if (stop > 0.3 && Math.abs(v) < 0.1 || s.Z[2] < 0.35 && !(go > 0)) low.hold = true; // the brakes hold until the gas is pressed, as a truck's Auto Hold does. On its side the driver stands on the brake too
   if (go > 0 && low.gas > 0.12) low.hold = false;
   return { gas: low.gas * (0.35 + 0.65 * low.gas), brake: Math.max(low.brake, low.hold ? clamp(1 - low.gas / 0.12, 0, 1) : 0) };
 }
