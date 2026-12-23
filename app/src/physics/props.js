@@ -67,19 +67,21 @@ function v28HitCar(sim,o,p,player,c){ // one car (player or bot) against one obj
   worst=Math.max(worst,vn*Math.min(1,D.m/120));}
  return worst;
 }
+const AT=new Float64Array(64); // where the cars are, x and y in turn: read hundreds of times a step
 export function v28PropsStep(sim,c,T,dt){
  const L=c.props;if(!L||!L.length)return;
- const cars=[c].concat((c.bots||[]).filter(b=>!b.gone));
- for(const p of L){const D=p.D;
+ const cars=[c].concat((c.bots||[]).filter(b=>!b.gone)),many=Math.min(cars.length,32);
+ for(let k=0;k<many;k++){AT[k*2]=cars[k].x;AT[k*2+1]=cars[k].y;}
+ for(let q=0;q<L.length;q++){const p=L[q],D=p.D;
   if(p.vx||p.vy){p.x+=p.vx*dt;p.y+=p.vy*dt;const sp=Math.hypot(p.vx,p.vy),f=Math.exp(-(p.tilt>0.5?D.fr*1.8:D.fr)*dt),dec=Math.max(0,sp*f-(D.tip&&D.shape!=='b'?4:30)*dt);
    if(dec<2){p.vx=p.vy=0;}else{p.vx*=dec/sp;p.vy*=dec/sp;}
    if(T.colG){const R=D.shape==='b'?Math.min(D.hx,D.hz):D.r,a=T.colG.get(Math.floor(p.x/T.colC)+','+Math.floor(p.y/T.colC));if(a)for(const k of a){const h=v27Contact(k,p.x,p.y,R);if(!h)continue;p.x+=h[0]*h[2];p.y+=h[1]*h[2];const vn=p.vx*h[0]+p.vy*h[1];if(vn<0){p.vx-=1.4*vn*h[0];p.vy-=1.4*vn*h[1];}}}}
   if(p.w){if(D.shape==='b')p.yb+=p.w*dt;else p.ry+=p.w*dt;p.w*=Math.exp(-(D.shape==='b'?2.5:3)*dt);if(Math.abs(p.w)<0.03)p.w=0;}
   if(D.tip&&p.tilt<Math.PI/2-0.02&&(p.tv||p.tilt>0)){p.tv+=9*Math.sin(p.tilt+0.05)*dt;p.tilt=Math.min(Math.PI/2-0.02,p.tilt+p.tv*dt);if(p.tilt>1.2&&D.shape==='b')p.fallen=true;}
-  if(D.tip&&D.shape!=='b')p.spin+=Math.hypot(p.vx,p.vy)*(p.tilt>1?0.2/D.r:0.01)*dt;
-  const reach=60+(D.shape==='b'?Math.max(D.hx,D.hz):D.r);
-  for(let k=0;k<cars.length;k++){const o=cars[k],dx=p.x-o.x,dy=p.y-o.y;if(dx*dx+dy*dy>reach*reach)continue;
-   const imp=v28HitCar(sim,o,p,k===0,c);if(k===0&&imp>70&&D.m>=100)v27HitFx(sim,c,imp,true);}
+  if((p.vx||p.vy)&&D.tip&&D.shape!=='b')p.spin+=Math.hypot(p.vx,p.vy)*(p.tilt>1?0.2/D.r:0.01)*dt;
+  const reach=60+(D.shape==='b'?(D.hx>D.hz?D.hx:D.hz):D.r),far=reach*reach;
+  for(let k=0;k<many;k++){const dx=p.x-AT[k*2],dy=p.y-AT[k*2+1];if(dx*dx+dy*dy>far)continue;const o=cars[k];
+   const imp=v28HitCar(sim,o,p,k===0,c);AT[k*2]=o.x;AT[k*2+1]=o.y;if(k===0&&imp>70&&D.m>=100)v27HitFx(sim,c,imp,true);}
  }
  // objects knock into each other (only the moving ones are checked; boxes count as their short-side circle)
  const rad=q=>q.D.shape==='b'?Math.min(q.D.hx,q.D.hz):q.D.r;

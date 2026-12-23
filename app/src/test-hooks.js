@@ -18,6 +18,7 @@ export function createTestHooks(app) {
       hud.update(all, { track: { ...track, dragStrip: mode === 'drag' }, save, maxSpeed: 800, others: { dots: [] } }, 1);
     },
     drawOnce: (dt = 0) => app.draw(1, dt, 0),
+    step: app.advance, // (dt, input): one step without a picture
     /** Drives this many seconds without drawing, then draws one picture. driver(sim) gives the input. */
     async advance(seconds, driver) {
       for (let k = 0; k < seconds * 120 && app.sim.mode === 'play'; k++) app.advance(1 / 120, driver(app.sim));

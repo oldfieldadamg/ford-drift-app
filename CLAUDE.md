@@ -78,6 +78,7 @@ Most wrapped: `startSession` (11 layers), `step` (10), `refreshMenu` (6), `effPa
     node tools/drive-next.mjs online   # only online boards, names and community tracks, on a made-up server, 1 min; --only=fits for the screen sizes
     node tools/drive-next.mjs saves    # only two tabs, full or blocked storage, damaged saves, results without a connection, 1 min; run after any change to saves
     node tools/drive-next.mjs spa ford_gt_2017 # only these tracks or cars; --shots=folder saves pictures
+    node tools/frame-cost.mjs          # picture, code, garbage and memory on the heaviest runs, 2 min; --root=folder measures another build to compare. Nothing else may run beside it
     node tools/drift-bot.mjs           # does every rear-drive car drift Dearborn Depot without spinning; 5 s; run after any change to steering, tyres or drive modes
     node tools/drive-all.mjs --part=1/20 # simulated drivers on every car, track and race type, no browser: errors, bad numbers, stuck cars, races that never end. A twentieth: 1 min; without --part all 2,900 drives, 20 min; names pick drives, cars and tracks
     node tools/export-cars.mjs         # 3D models from cars/ and v4.8 into app/data/models/ and models-small/ (for rivals and ghosts), about 20 s
@@ -111,6 +112,7 @@ Most wrapped: `startSession` (11 layers), `step` (10), `refreshMenu` (6), `effPa
 - How a car stands on hills and ramps is only decided in `render/stance.js` (height, tilt and wheel travel, for drawing). As soon as an axle is up, the physics' own `z` and `gp` are used. Body squat would be added to `pitch` and `heave`, on top of that.
 - Racing line: `physics/racing-line.js` finds it (offset per track point, cached on the track; opponents can use it too), `physics/braking-zones.js` works out the car's limits and what to do ahead (`sim.guide.ahead`), `render/guide.js` draws it. Only time attack and races. `test/line-driver.js` is a driver who brakes only where the line is red: after a change to grip or brakes, `node --test app/test/racing-line.test.js`.
 - Drone replay after a Drift run: `replay/recording.js` keeps the run (30 pictures a second, the last five minutes) and plays it, `flight.js` works out the drone's whole way beforehand, `obstacles.js` says where it cannot fly, `src/replaying.js` joins them to the game. Only in Drift and Tandem. On the mountain roads it may use up to 250 draws.
+- Scenery: `world/land.js` draws all blocks of a track in two draws, `land` without holes and `holes` for trees and what stands between the camera and the car (`SOLID` in `surface.js` leaves out every `discard`). So watch triangles and pixels; the number of draws says little now.
 - In-car view: `cockpit/`, joined to the game in `stage.js`. It may use 270 draws, everything else 230.
 - `main.js` is full at about 400 lines: put new things in a file of their own, as `building.js`, `crafting.js` and `connecting.js` do.
 - Spectators: `world/build/people.js` says who is where and does what, `render/spectators.js` draws them all in one draw, `world/person-shader.js` moves them. It counts on the order of the bones in `tools/spectators.py`.
