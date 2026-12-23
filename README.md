@@ -1,6 +1,6 @@
 # Ford Racing Drift App
 
-A drift and racing game that runs in your browser, built with three.js (current version: v5.4).
+A drift and racing game that runs in your browser, built with three.js (current version: v5.5).
 
 **Play now:** https://oldfieldadamg.github.io/ford-drift-app/. It works on desktop and on phones (touch controls are built in). The version before the rebuild is [still playable](https://oldfieldadamg.github.io/ford-drift-app/Ford_Racing_Drift_App_v4.8.html); that one is a single file you can also download and open from your computer.
 
@@ -44,6 +44,13 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 | `cars/index.json` | Optional car list, only used when the game is hosted somewhere other than GitHub Pages. |
 
 ## Changelog
+
+### v5.5: Ebisu Minami, a new AE86 and two interiors
+
+- **Ebisu Minami.** The drift course in Japan, built from laser-scanned heights, so its slopes, camber and famous jump follow the real ground. It has no online boards yet.
+- **A new AE86.** A more detailed Sprinter Trueno with its real interior, working mirrors and the green electronic display of 1983. It drives as before.
+- **Inside the Raptor R and Dark Horse.** Both have an interior of their own, with the dash, screens and wheel drawn after the real car. Press CAM to get into the driver's seat.
+- **Whole lakes.** The lakes on Haruna and Irohazaka are filled to the shore.
 
 ### v5.4: Better looks, working gauges and a bug hunt
 
