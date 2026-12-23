@@ -200,7 +200,9 @@ async function one(tools, name) {
     await page.evaluate(() => game.builder.leave());
   };
   const start = async (mode, track, gm = {}, car) => {
-    await page.evaluate(([m, t, g, id]) => { if (!game.menu.open) game.toMenu('drive'); if (id) game.pickCar(id); game.menu.show('drive'); Object.assign(game.sim.save.gm ||= {}, g); document.querySelector(`[data-key="mode-${m}"]`).click(); if (t) document.querySelector(`[data-key="track-${t}"]`).click(); document.querySelector('[data-key="start"]').click(); }, [mode, track, gm, car]);
+    await page.evaluate(() => { if (!game.menu.open) game.toMenu('drive'); });
+    if (car) { await show('garage'); await go('part-cars'); await go(`car-${car}`); await page.waitForFunction(id => game.sim.garage.car.id === id, car, WAIT); }
+    await page.evaluate(([m, t, g]) => { game.menu.show('drive'); Object.assign(game.sim.save.gm ||= {}, g); document.querySelector(`[data-key="mode-${m}"]`).click(); if (t) document.querySelector(`[data-key="track-${t}"]`).click(); document.querySelector('[data-key="start"]').click(); }, [mode, track, gm]);
     await driving(page);
   };
   const say = (toast, note, color) => page.evaluate(([t, x, c]) => { const a = document.querySelector('#toast'), b = document.querySelector('#note'); a.textContent = t; a.classList.remove('big'); a.style.cssText = `color:${c};animation:none;opacity:1`; b.textContent = x; b.classList.add('show'); b.style.cssText = `color:${c};transition:none`; }, [toast, note, color || '#fff']);
