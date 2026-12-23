@@ -3,6 +3,7 @@ import { v27ColFinish } from './collide.js';
 import { padDist, padLay, padSet, skidCones } from './pad.js';
 import { v27GM } from './settings.js';
 import { prepElev, sanitizeHM, trackFeatures } from './terrain.js';
+import { edgeAt, surveyElev } from './survey.js';
 import { v30PrepDem } from './touge.js';
 import { CAP_KIND, V43_BY } from './track-data.js';
 import { spline, splineOpen } from './track-gen.js';
@@ -36,12 +37,14 @@ export function prepTrack(sim,key){
  const R=prepPath(D.open?splineOpen(D.ctrl):spline(D.ctrl),!!D.open);
  D.pts=R.pts;D.tan=R.tan;D.nrm=R.nrm;D.kap=R.kap;D.len=R.len;
  D.br=(D.branches||[]).map(c=>prepPath(splineOpen(c),true));
- if(!D.pad){if(!D.feat)D.feat=trackFeatures(sim,D);if(D.elev===undefined){if(D.dem)D.elev=v30PrepDem(sim,D);else{D.hm=D.hm?sanitizeHM(D.hm):null;D.elev=D.hm?prepElev(D):null;}}}
+ if(!D.pad){if(!D.feat)D.feat=trackFeatures(sim,D);if(D.elev===undefined){if(D.survey)D.elev=surveyElev(D);else if(D.dem)D.elev=v30PrepDem(sim,D);else{D.hm=D.hm?sanitizeHM(D.hm):null;D.elev=D.hm?prepElev(D):null;}}}
  return D;
 }
 /** Distance to the nearest road (d) and to the main one (md), and its nearest point (mi). limit: for who only wants to know what is nearer than this; the answer may then be Infinity. */
 export function trackQuery(sim,T,x,y,limit=Infinity){
- const q=roadQuery(sim,T,x,y,limit),A=T.area;if(!A)return q;
+ const q=roadQuery(sim,T,x,y,limit),A=T.area;
+ if(T.survey){const e=edgeAt(T,x,y),hw=T.width/2;return {...q,d:e<Infinity?Math.max(0,hw+e):Math.max(q.d,hw+130)};} // measured tracks: the asphalt is as wide as it is
+ if(!A)return q;
  return {...q,d:Math.min(q.d,T.width/2+Math.hypot(Math.max(A.x0-x,0,x-A.x1),Math.max(A.z0-y,0,y-A.z1)))}; // a pad beside the road counts as road
 }
 function roadQuery(sim,T,x,y,limit){ // distance to any road, plus nearest main-road index

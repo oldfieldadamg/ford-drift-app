@@ -74,6 +74,9 @@ export function jumpStep(sim, c, T, dt, { len, wid }, ca, sa, vf, beta, push) {
   const fastest = Math.hypot(c.vx, c.vy) + 20, n = Math.max(1, Math.ceil(dt * 480)), h = dt / n; // no ramp is steeper than 45 degrees: more than that is a car that was put somewhere else
   const from = wheels.map(a => a.h), rise = wheels.map((a, i) => clamp((ground[i] - a.h) / Math.max(dt, 1e-4), -fastest, fastest)), fall = wheels.map((a, i) => rise[i] - a.v);
   const tall = push ? push.h / V4PU * G / 9.81 : 0, dive = push ? -push.ax * tall : 0, roll = push ? push.ay * tall : 0; // the tyres push at the ground, below the weight: the nose dives, the body leans out. In step with the gravity
+  // On a slope the tyres push along the slope. The upright part of that carries the car without pressing the wheels harder on the road, so only bends in the ground change their load.
+  const slope = [ca * nose - sa * tilt, sa * nose + ca * tilt], was = wheels.speed, carry = T.survey && was && !c.air ? clamp(((c.vx - was[0]) * slope[0] + (c.vy - was[1]) * slope[1]) / Math.max(dt, 1e-4), -ONE_G / 2, ONE_G / 2) : 0;
+  wheels.speed = [c.vx, c.vy];
   const sum = [0, 0, 0, 0];
   for (let s = 1; s <= n; s++) {
     let lift = 0, tip = -dive, over = roll;
@@ -84,13 +87,13 @@ export function jumpStep(sim, c, T, dt, { len, wid }, ca, sa, vf, beta, push) {
       if (p > bump) force += (STOP * k * (p - bump) + 2 * d0 * Math.max(0, speed)) * (speed > 0 ? 1 : FOAM);
       if (p < -droop) force += STOP * k * (p + droop) + 2 * d0 * speed;
       const into = from[i] + (ground[i] - from[i]) * s / n - (a.z - flat), soften = a.v > rise[i] && into > 2 * flat ? (2 * flat + (into - 2 * flat) * FOAM) : into, tyre = into > 0 ? Math.max(0, kt * soften + dt2 * (rise[i] - a.v)) : 0;
-      a.v += ((tyre - force) / own - G) * h;
+      a.v += ((tyre - force) / own - G + carry) * h;
       sum[i] += Math.min(tyre / stand, HEAVY);
       lift += force;
       tip += force * x;
       over += force * y;
     });
-    body.v += (lift - G) * h;
+    body.v += (lift - G + carry) * h;
     body.w += tip / (SPIN * hl * hl) * h;
     body.q += over / (TURN * hw * hw) * h;
     if (c.air) { body.w *= Math.exp(-CALM * h); body.q *= Math.exp(-LEVEL * h); }
@@ -125,7 +128,7 @@ export function jumpStep(sim, c, T, dt, { len, wid }, ca, sa, vf, beta, push) {
   if (c.air && down >= 0) land(sim, c, Math.max(0, fall[down]) * clamp(+sim.save.opts.jLand || 1, 0.2, 3), sim.P.bodyK || 1, beta);
   else if (!c.air && wheels.every(a => a.gap > FLYING)) { c.air = true; c.airT = 0; v26TakeOff(c, beta); }
   if (c.air) { c.airT += dt; c.maxAir = Math.max(c.maxAir || 0, c.airT); }
-  else slide(c, dt, ca, sa, nose, tilt, wheels, push);
+  else slide(c, dt, ca, sa, nose, tilt, wheels, push || T.survey);
 }
 
 /** Hills pull the car down the slope, forwards and to the side, with real gravity. What the tyres do about it is up to them. */
