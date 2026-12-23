@@ -59,9 +59,9 @@ WHITE = [ # painted edge lines
   [(1529, 1058), (1533, 1053.6), (1540, 1049.2), (1546, 1048.4), (1552, 1050.2)], [(1567.6, 1062), (1570.4, 1068), (1571.6, 1074), (1571.6, 1080), (1569.6, 1084)], [(1505, 1093.4), (1513, 1092.2), (1519.5, 1089.8), (1525, 1085), (1529.6, 1078)], [(1534.4, 1069.6), (1537, 1064.4)]]
 KERBS = [ # rows of painted blocks
   [(1378, 982.8), (1373, 983.5), (1369, 986), (1366.6, 989), (1365.6, 992.5), (1366.6, 996), (1370, 999), (1375, 1001), (1383, 1004)], [(1407.8, 1034), (1407, 1037), (1405.6, 1042), (1405.4, 1047.5), (1406.4, 1052), (1409, 1055.4)],
-  [(1381, 1014.3), (1387, 1019), (1391.6, 1025), (1394.4, 1032), (1395.4, 1042)], [(1481, 1091), (1486, 1093), (1494, 1094), (1501, 1094.2), (1506.6, 1095.6)],
+  [(1381, 1014.3), (1387, 1019), (1391.6, 1025), (1394.4, 1032), (1395.4, 1042)], [(1412.6, 1059.4), (1414.8, 1061.8), (1417.2, 1063.8)], [(1481, 1091), (1486, 1093), (1494, 1094), (1501, 1094.2), (1506.6, 1095.6)],
   [(1484, 1101.5), (1492, 1103.4), (1502, 1103.6), (1511, 1102.9), (1519, 1101.8), (1527, 1100.2), (1535, 1097.6), (1543, 1093.8), (1550, 1089), (1555.5, 1083.4), (1559, 1077.6), (1559.4, 1072), (1555.6, 1067.4), (1550, 1063.6), (1544, 1061.6)], [(1553, 1050.6), (1558, 1054), (1563, 1057.6), (1567.6, 1062)]]
-# kind, height in metres, points. low: concrete blocks, wall: concrete with a fence on it, rail: guard rail
+# kind, height in metres, points. low: concrete blocks, blocks: two rows of big ones, wall: concrete with a fence on it, net: with blue netting on the fence, rail: guard rail. Blocks and net are from photos beside the track
 WALLS = [
   ['low', 0.8, [(1294, 927), (1288, 930), (1282, 933), (1276, 936.4), (1272, 940.6), (1271, 945), (1273, 950), (1276, 956), (1282, 962), (1288, 967), (1293.4, 971.4)]],
   ['low', 0.8, [(1257, 913.6), (1254, 916.4), (1250.6, 921), (1246.6, 927.5), (1243, 933.5), (1239.6, 938.6), (1236.4, 943), (1234.8, 949), (1236.6, 954.4)]],
@@ -74,8 +74,9 @@ WALLS = [
   ['wall', 1.5, [(1553.2, 1049), (1560.4, 1053.2), (1567.4, 1058.4), (1573.4, 1064), (1577.6, 1068.6), (1579.5, 1073), (1579.7, 1080), (1578, 1086.8), (1574.5, 1093.4), (1569, 1100.5), (1561.4, 1107.6), (1552.2, 1113.5), (1541.2, 1118.2), (1530.1, 1121.7), (1520, 1124.3), (1510, 1125.5), (1500, 1125.1), (1490, 1124.1), (1481.6, 1123)]],
   ['tyres', 1.1, [(1481.6, 1123), (1486.4, 1116.6)]],
   ['wall', 1.4, [(1486.4, 1116.6), (1477.6, 1111.4), (1450, 1095.4), (1434, 1086.9), (1402, 1069.2), (1398, 1064.6), (1394.4, 1057.8)]],
-  ['tyres', 1.1, [(1394.4, 1057.8), (1394.8, 1043.4)]],
-  ['wall', 1, [(1394.8, 1043.4), (1392.5, 1036.9), (1388.5, 1030.9), (1382.5, 1024.9), (1377.5, 1018.9), (1371.5, 1011.2), (1364.6, 1006.8), (1356.6, 1001.9), (1350.4, 996.5), (1346.4, 988.6)]],
+  ['blocks', 1.1, [(1394.4, 1057.8), (1394.8, 1043.4)]],
+  ['net', 1, [(1394.8, 1043.4), (1392.5, 1036.9), (1388.5, 1030.9), (1382.5, 1024.9), (1377.5, 1018.9), (1371.5, 1011.2)]],
+  ['wall', 1, [(1371.5, 1011.2), (1364.6, 1006.8), (1356.6, 1001.9), (1350.4, 996.5), (1346.4, 988.6)]],
   ['low', 0.9, [(1422.6, 1059.8), (1421, 1062), (1424, 1064.8), (1432, 1068.8), (1440, 1073.3), (1450, 1079), (1460, 1084.6), (1470, 1089.8), (1478, 1094.4), (1485, 1097.2), (1493, 1098.2), (1501, 1098)]],
   ['low', 0.9, [(1454, 1062), (1460, 1065.8), (1469, 1071), (1477, 1075.3), (1486, 1077.8), (1494, 1077.9), (1501, 1075.6), (1506, 1072), (1511, 1066), (1516, 1058), (1521, 1049)]],
   ['tyres', 1.1, [(1296.6, 1013.8), (1288.4, 1009.2)]],
@@ -89,6 +90,7 @@ STANDS = [
 BUILDINGS = [
   [(1426.5, 1092), (1447.5, 1103.6), 11, 7.5, 'tower'], [(1375.4, 1031), (1390, 1040.6), 16.5, 5, 'house'], [(1338, 1042), (1377.5, 1091.5), 4.6, 3, 'shed'], [(1379.5, 1091.5), (1392.5, 1099.5), 5, 3, 'shed'], [(1335, 1078.4), (1383, 1122.6), 6.6, 3.4, 'shed'],
   [(1599.5, 1079), (1610, 1084.5), 16, 4, 'house']]
+LIP = {'at': (1405.5, 1049), 'falls to': 75, 'breaks': 0.065, 'over': 2} # the jump: its edge starts at the tip of the island; degrees from east to south, how much steeper it goes on, and over how many metres
 OPEN = [[(1290, 1016), (1320, 988), (1330, 988), (1345, 1008), (1360, 1015), (1380, 1022), (1398, 1050), (1400, 1070), (1480, 1118), (1500, 1138), (1470, 1140), (1430, 1122), (1395, 1110), (1330, 1035), (1300, 1024)]] # the paddock: no trees
 
 # ---- tiles ----
@@ -152,12 +154,27 @@ def curve(h): # what the game's own curve between the points does
 def twice(by): # what the first pass took away from real shapes is put back
     once = even(raw, by)
     return once + even(raw - curve(once), by)
+# The lip of the jump. The scan has one height per metre, rounded to 10 cm, and cannot tell how sharp the edge is: a road that breaks by 6.5% there fits it as well as one without any break (3.8 and 3.9 cm).
+# Cars do leave the ground there: in a photo the front tyres are about 20 cm up and the rear ones just off it, and D1 drivers came at 107 and nearly 130 km/h (ascii.jp/elem/000/004/077/4077090).
+# So the edge is sharp, with the most the scan allows. Tyres then come off by 6 to 7 cm at 107 km/h and 10 to 11 cm at 130 km/h. Around it the road is up to 6 cm off the scan, elsewhere 1 to 3 cm.
+def bend(s, over): return np.where(s < -over / 2, 0, np.where(s > over / 2, s, (s + over / 2) ** 2 / (2 * over)))
+nx, ny = math.cos(math.radians(LIP['falls to'])), math.sin(math.radians(LIP['falls to'])); x, y = (gx - LIP['at'][0]) * MPP, (gy - LIP['at'][1]) * MPP
+s, q = x * nx + y * ny, y * nx - x * ny # metres down the road from the edge, and along it from the island to the wall
+def even_with(size): # the road around the lip as an even surface with this break in it: cubic along the road, to the fourth power across it
+    m = (off < -0.5) & (np.abs(s) < 13) & (q > -12) & (q < 16); fade = np.clip((q + 12) / 8, 0, 1) # beside the island's tip the break ends
+    terms = np.stack([(s / 13) ** a * (q / 13) ** b for a in range(4) for b in range(5) if a + b < 6]); y = raw + size * fade * bend(s, LIP['over'])
+    out = np.tensordot(np.linalg.lstsq(terms[:, m].T, y[m], rcond=None)[0], terms, 1) - size * fade * bend(s, LIP['over'])
+    m &= (np.abs(s) < 10) & (q > -4); return out, np.std((raw - out)[m]) * 100, m
+for b in (0, 0.03, 0.05, LIP['breaks'], 0.09): print(f'lip that breaks by {b * 100:.1f}%: {even_with(b)[1]:.1f} cm between scan and road')
 base, detail = twice(3.2), twice(1.2); detail = detail - base
 power = even(detail ** 2, 2.5); noise = np.median(power[off < -2])
 keep = even(np.clip(1 - 3 * noise / np.maximum(power, 1e-12), 0, 1), 1)
-smooth = base + keep * detail
+near = np.clip(1.3 - np.hypot(s, np.clip(np.abs(q - 4) - 12, 0, None)) / 10, 0, 1); near = near * near * (3 - 2 * near)
+smooth = (base + keep * detail) * (1 - near) + even_with(LIP['breaks'])[0] * near
 k = np.clip(0.5 - off, 0, 1)
 fine = raw * (1 - k) + smooth * k
+diff, m = even(smooth - raw, 1.5), even_with(0)[2]
+print(f'around the lip the road is {diff[m].min() * 100:.1f} to {diff[m].max() * 100:+.1f} cm off the scan evened out over 1.5 m')
 print(f'asphalt {course.area * MPP ** 2:.0f} m2; smoothing moved it by {np.std((smooth - raw)[off < -1]) * 100:.1f} cm on average, {np.abs((smooth - raw)[off < -1]).max() * 100:.0f} cm at most; noise {noise ** 0.5 * 100:.1f} cm, small shapes kept on {np.mean(keep[off < -1] > 0.5) * 100:.0f}% of it')
 
 WG, WN = 16, 143

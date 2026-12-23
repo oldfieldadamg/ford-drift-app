@@ -68,6 +68,10 @@ export function wallVenue(X) {
       for (const [a, b] of sides(line)) { const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 12.4)); for (let k = 0; k <= n; k++) for (let s = 0; s < 3; s++) main.cyl(a[0] + (b[0] - a[0]) * k / n, s * 3.8, a[1] + (b[1] - a[1]) * k / n, 6.2, 3.8, 9, s % 2 ? [0.86, 0.86, 0.88] : [0.07, 0.07, 0.08], 0); }
       continue;
     }
+    if (kind === 'blocks') {
+      for (const [a, b] of pieces(line, 19)) for (const row of [0, 1]) main.box((a[0] + b[0]) / 2, h * (row + 0.5) / 2 - (row ? 0 : 1.5), (a[1] + b[1]) / 2, Math.hypot(b[0] - a[0], b[1] - a[1]) - 0.7, h / 2 - (row ? 0.3 : -2.7), 7, row ? [0.64, 0.65, 0.64] : [0.58, 0.59, 0.58], 7, heading(a, b));
+      continue;
+    }
     for (const [a, b] of pieces(line, 24)) {
       const l = Math.hypot(b[0] - a[0], b[1] - a[1]), x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2, turn = heading(a, b);
       if (kind === 'rail') {
@@ -75,7 +79,8 @@ export function wallVenue(X) {
         main.box(a[0], h / 2 - 2, a[1], 1.2, h + 3, 1.2, [0.55, 0.56, 0.58], 10, turn);
       } else {
         main.box(x, h / 2 - 3, z, l + 0.4, h + 6, kind === 'low' ? 4 : 3, kind === 'low' ? [0.78, 0.78, 0.75] : CONCRETE, 7, turn);
-        if (kind === 'wall') { // the fence on it
+        if (kind === 'net') main.box(x, h + 5, z, l + 0.4, 9, 0.3, [0.08, 0.36, 0.78], 0, turn);
+        if (kind === 'wall' || kind === 'net') { // the fence on it
           main.box(a[0], h + 10, a[1], 0.8, 20, 0.8, [0.5, 0.52, 0.55], 10, turn);
           for (const y of [7, 13.5, 20]) main.box(x, h + y, z, l + 0.4, 0.4, 0.4, [0.55, 0.57, 0.6], 10, turn);
         }
