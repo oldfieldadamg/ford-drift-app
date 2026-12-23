@@ -106,8 +106,8 @@ export const LOGS = { radius: LOG * METRE, lines: SLANT.map((_, k) => { const on
 export const provingGround = () => {
   const water = OBSTACLES.find(o => o.id === 'water'), height = provingHeight, cell = METRE / 4, none = [];
   return {
-    name: 'Truck Proving Ground', stars: 2, width: 2 * HALF * METRE, theme: 'dirt', surf: 'dirt', ww: 4270, wh: 2460, practice: true,
-    desc: 'A short loop to show what a truck can do, at walking pace: 30, 40 and 60% hills, side slopes up to 40%, moguls that lift a wheel, logs, rocks and water. In Drift there is no clock.',
+    name: 'Truck Proving Ground', stars: 2, width: 2 * HALF * METRE, theme: 'dirt', surf: 'dirt', ww: 4270, wh: 2460, practice: true, trucksOnly: true,
+    desc: 'For trucks and SUVs only. A short loop to show what they can do, at walking pace: 30, 40 and 60% hills, side slopes up to 40%, moguls that lift a wheel, logs, rocks and water. In Drift there is no clock.',
     ctrl: road([(X0 + START) * METRE, Z0 * METRE], [[(LONG - START) * METRE], [BEND * METRE, 180], [LONG * METRE], [BEND * METRE, 180], [START * METRE]]),
     plan: [{ ty: 'water', s0: (water.at - START) * METRE }],
     elev: { f: height, raw: height, x0: 0, z0: 0, G: 16, nx: 0, nz: 0 },

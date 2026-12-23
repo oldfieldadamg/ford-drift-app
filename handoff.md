@@ -14,8 +14,8 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 ## Next
 
 - For the next release, on trial at `/ford-drift-app/test/` (branch `claude/project-thread-4dhiu2`): online boards for Ebisu Minami (Adam: "Let's add for the next release"), and the radio's song card waits until the drag hint is gone. The test version has no online boards at all, so those can only be seen after a release. What's New for 5.5 says that Minami has none yet; say in the next entry that it has.
-- Also on trial there: the Truck Proving Ground (`proving`, `docs/proving-ground.md`; no boards), and on every dirt track less tyre load on slopes and a brake that holds the truck on steep dirt. What's New line: "Truck Proving Ground: a short off-road course with steep hills, side slopes, moguls, logs, rocks and water. Brakes now hold a truck on steep dirt." On phones the song card finds a free spot beside the controls.
-- `drive-all.mjs proving` reports jumps up to 16 m high (full gas over the 60% hill) and RECOVER that does not help on it (road cars in Drift need a run-up there). Both are as they should be.
+- Also on trial there: the Truck Proving Ground (`proving`, `docs/proving-ground.md`; no boards, trucks and SUVs only: `trucksOnly`, `mayDrive()` in `cars.js`), and on every dirt track less tyre load on slopes and a brake that holds the truck on steep dirt. What's New line: "Truck Proving Ground: a short off-road course with steep hills, side slopes, moguls, logs, rocks and water. Brakes now hold a truck on steep dirt." On phones the song card finds a free spot beside the controls.
+- In work by other threads for the same place: a crawling model for slow driving, and soft ground with flying dirt. Both hand over a branch.
 - The car files Adam added on Dec 22 appear to come from commercial games and are not used.
 - Dirt grip is about 1 g, more than real dirt (0.6 to 0.7). Adam left it for now; `Grip on dirt` under Developer changes it.
 - Whoops are 12 inches high; the Dirt Test Track also has 8-inch ones to compare. Adam has not picked.

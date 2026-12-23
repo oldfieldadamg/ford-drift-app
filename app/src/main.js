@@ -244,7 +244,7 @@ async function start() {
   function failed(e) {
     loading.done();
     if (!e.refused) console.error(e);
-    const words = { title: e.refused ? 'This car cannot go off-road' : 'That could not be loaded', detail: e.refused ? 'Pick another car or track.' : Object.hasOwn(own, choice.car) ? e.message : NOT_HERE };
+    const words = { title: e.refused ? (sim.garage.allowed(choice.track) === 'trucks' ? 'This track is for trucks and SUVs only' : 'This car cannot go off-road') : 'That could not be loaded', detail: e.refused ? 'Pick another car or track.' : Object.hasOwn(own, choice.car) ? e.message : NOT_HERE };
     if (menu.open) { panel.hide(); ask({ ...words, cancel: '' }); } else panel.show({ ...words, names: ['menu'] });
   }
   /** Phones may not give readings from the motion sensor. Then the thumb steers, until the player allows it. */
@@ -313,11 +313,8 @@ async function start() {
   if (!firstCar) choice.car = 'mustang';
   await cars.show(choice.car, firstCar).catch(e => { console.info(e); choice.car = 'mustang'; return cars.show('mustang'); }); // a broken car of the player's own
   if (direct) {
-    await open(choice, files).catch(e => { // an F1 car off-road: start with the Mustang
-      if (choice.car === 'mustang') throw e;
-      console.warn(e);
-      return open(Object.assign(choice, { car: 'mustang' }), files);
-    });
+    const other = e => { console.warn(e); return open(Object.assign(choice, { car: e.refused && choice.car === 'mustang' ? 'f150_raptor_r' : 'mustang' }), files); };
+    await open(choice, files).catch(other).catch(e => { if (!e.refused) throw e; return other(e); }); // an F1 car off-road: start with the Mustang. A track for trucks: with the Raptor R
   } else {
     onPad();
     toMenu('drive');
