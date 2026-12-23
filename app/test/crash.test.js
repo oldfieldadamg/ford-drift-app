@@ -62,10 +62,41 @@ test('a pad has the same cones after another pad as in a new game', () => {
   assert.deepEqual(cones(sim), cones(started({ track: 'skid', mode: 'drift' })));
 });
 
+test('brushing a rail costs speed, but does not hold the car', () => {
+  for (const mode of ['ta', 'drift']) for (const [mph, angle] of [[100, 4], [100, 12], [45, 12], [0, 12]]) {
+    const sim = started({ track: 'fair', mode }), c = sim.state, T = sim.track, rail = { t: 1, x: c.x, z: c.y + 30, hx: 1e5, hz: 1.5, c: 1, s: 0 };
+    Object.assign(T, { colL: [rail], colG: { get: () => [rail] }, width: 1e5, ww: 1e9, wh: 1e9 }); // nothing but one long rail
+    Object.assign(c, { a: angle / 57.3, vx: mph / 0.22 * Math.cos(angle / 57.3), vy: mph / 0.22 * Math.sin(angle / 57.3) });
+    let least = Infinity;
+    for (let t = 0; t < 4; t += DT) { sim.step(DT, { throttle: 1 }); if (t > 0.5) least = Math.min(least, c.sp * 0.22); assert.ok(c.y < rail.z, 'through the rail'); }
+    assert.ok(least > Math.min(mph, 10) * 0.7, `${mode}, ${mph} mph at ${angle} degrees: down to ${least.toFixed(0)} mph`);
+    assert.ok(c.sp * 0.22 > 20, `${mode}, ${mph} mph at ${angle} degrees: ${(c.sp * 0.22).toFixed(0)} mph after four seconds of full gas`);
+  }
+});
+
 test('every guard rail and wall one can see is solid', () => {
   for (const track of ['haruna', 'irohadown', 'irohaup', 'ebisukita']) {
     const { colL } = started({ track, mode: 'ta' }).track, seen = data.colliders[track].b.filter(b => b[2] <= 600 && b[3] <= 600);
     assert.equal(colL.filter(o => o.t === 1).length, seen.length, track);
+  }
+});
+
+test('opponents tuned so weak that they crawl are not put back all the time', () => {
+  // Seven of them on a short track: each jump forward used to be longer than what they drove.
+  const { problems } = runOne({ drive: 'odd', car: 'ford_mustang_mach1_2021', track: 'owncircuit', mode: 'race' });
+  assert.deepEqual(problems.filter(p => p.kind.startsWith('opponent')), []);
+});
+
+test('a car that falls from a great height does not sink into the ground', () => {
+  for (const car of ['redbull_rb22_2026', 'f150_raptor_r', 'mustang']) {
+    const sim = started({ car, track: 'irohadown', mode: 'ta' }), c = sim.state;
+    for (let t = 0; t < 1; t += DT) sim.step(DT, { steer: 0, throttle: 0, brake: 1 });
+    c.z += 300; c.wheels.body.z += 300; c.air = true;
+    for (const w of c.wheels) w.z += 300;
+    let low = 0;
+    for (let t = 0; t < 6; t += DT) { sim.step(DT, { steer: 0, throttle: 0, brake: 1 }); low = Math.min(low, ...c.wheels.map(w => w.gap), c.wheels.body.z - c.gh); }
+    assert.ok(low > -6, `${car}: ${low.toFixed(1)}`);
+    assert.ok(!c.air && Math.abs(c.wheels[0].gap) < 1, `${car} stands again`);
   }
 });
 

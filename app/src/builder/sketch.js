@@ -6,7 +6,7 @@ import { clamp } from '../physics/util.js';
 import { GRID, dab, heightAt, hillsIn, hillsOut } from './hills.js';
 import { SIZE, curve, far, fitInto, hitLine, hitPoint, onLine, tenth, toHandles } from './lines.js';
 
-export const MODES = { free: 'Draw freehand', click: 'Edit points', branch: 'Add a route', jump: 'Place jumps, mud, water', hills: 'Sculpt hills' };
+export const MODES = { free: 'Draw freehand', click: 'Edit points', branch: 'Add a route', jump: 'Jumps and mud', hills: 'Sculpt hills' };
 export const JUMPS = ['table', 'crest', 'whoops', 'mud', 'water'];
 const START = { width: 220, size: 60, minR: 200, smooth: 4, reverse: false, start: 0, open: false };
 const LIMITS = { width: [120, 360], size: [20, 100], minR: [80, 600], smooth: [0, 10], start: [0, 100] };

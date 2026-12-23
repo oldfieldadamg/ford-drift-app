@@ -26,6 +26,7 @@ export function partGeometry(buffer, part, keep) {
   geometry.setAttribute('position', new BufferAttribute(position, 3));
   geometry.setAttribute('normal', new BufferAttribute(new Int8Array(buffer, part.nor, v * 3), 3, true));
   geometry.setAttribute('color', new BufferAttribute(Uint16Array.from(new Uint8Array(buffer, part.col, v * 3), c => LINEAR[c]), 3, true));
+  if (Number.isInteger(part.uv)) geometry.setAttribute('uv', new BufferAttribute(new Uint16Array(buffer, part.uv, v * 2), 2, true));
   geometry.setIndex(new BufferAttribute(index, 1));
   return { geometry, materials };
 }

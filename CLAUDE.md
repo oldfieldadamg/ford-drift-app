@@ -77,6 +77,7 @@ Most wrapped: `startSession` (11 layers), `step` (10), `refreshMenu` (6), `effPa
     node tools/drive-next.mjs workshop # only the Car Workshop, also with v4.8's cars and in v4.8, 2 min; --only=fits for the screen sizes
     node tools/drive-next.mjs online   # only online boards, names and community tracks, on a made-up server, 1 min; --only=fits for the screen sizes
     node tools/drive-next.mjs saves    # only two tabs, full or blocked storage, damaged saves, results without a connection, 1 min; run after any change to saves
+    node tools/drive-next.mjs screens  # every page, popup, run and phone layout on 16 screen sizes: cut-off, covered, too small or too pale; run after any change to how something looks. All of it takes about 10 min, so name what you need: --size="iphone upright" --part=menus,others,builder,runs,races,layouts --all
     node tools/drive-next.mjs spa ford_gt_2017 # only these tracks or cars; --shots=folder saves pictures
     node tools/frame-cost.mjs          # picture, code, garbage and memory on the heaviest runs, 2 min; --root=folder measures another build to compare. Nothing else may run beside it
     node tools/drift-bot.mjs           # does every rear-drive car drift Dearborn Depot without spinning; 5 s; run after any change to steering, tyres or drive modes
@@ -113,12 +114,14 @@ Most wrapped: `startSession` (11 layers), `step` (10), `refreshMenu` (6), `effPa
 - Racing line: `physics/racing-line.js` finds it (offset per track point, cached on the track; opponents can use it too), `physics/braking-zones.js` works out the car's limits and what to do ahead (`sim.guide.ahead`), `render/guide.js` draws it. Only time attack and races. `test/line-driver.js` is a driver who brakes only where the line is red: after a change to grip or brakes, `node --test app/test/racing-line.test.js`.
 - Drone replay after a Drift run: `replay/recording.js` keeps the run (30 pictures a second, the last five minutes) and plays it, `flight.js` works out the drone's whole way beforehand, `obstacles.js` says where it cannot fly, `src/replaying.js` joins them to the game. Only in Drift and Tandem. On the mountain roads it may use up to 250 draws.
 - Scenery: `world/land.js` draws all blocks of a track in two draws, `land` without holes and `holes` for trees and what stands between the camera and the car (`SOLID` in `surface.js` leaves out every `discard`). So watch triangles and pixels; the number of draws says little now.
-- In-car view: `cockpit/`, joined to the game in `stage.js`. It may use 270 draws, everything else 230.
+- In-car view: `cockpit/`, joined to the game in `stage.js`. It may use 270 draws, everything else 230. A car's own interior gets working dials: `gauges.js` draws them, `gauge-places.js` has where they go in each car (a car that is not listed gets them on the dash above the wheel's hub).
+- Pictures on car models: `render/car-pictures.js`. A model has one if `<id>.json` says `picture: true`, `<id>.webp` lies beside it and its parts have `uv` (`core/model.js`). No car has one yet. Check where a model really comes from before adding it: this repo is public, and many free downloads are taken from other games.
 - `main.js` is full at about 400 lines: put new things in a file of their own, as `building.js`, `crafting.js` and `connecting.js` do.
 - Spectators: `world/build/people.js` says who is where and does what, `render/spectators.js` draws them all in one draw, `world/person-shader.js` moves them. It counts on the order of the bones in `tools/spectators.py`.
 - Sound: `app/src/sounds.js` decides what is heard when, `audio/sound.js` makes it. Songs stay in `music/`, never in `next/`.
 - Never rebuild `next/` while `drive-next.mjs` runs: it serves those files.
 - `track-data.js` has very long lines; cut them.
+- On an iPhone the page runs under the notch and the home bar: keep text and buttons inside `env(safe-area-inset-*)`. Text is 11 px or more, touch buttons 44 px or more; `drive-next.mjs screens` checks both.
 - `ui/touch.css` mirrors the controls for left-handed players with `inset-inline-start` and `-end`. Do not use `left` and `right` there.
 - `?fps` shows the frame rate, `?car=&track=&mode=&sky=&tod=` picks a run and skips the menu (modes: drift, tandem, ta, race, drag).
 - Patterns on roads, ground, walls, windows and trees: one 512 x 512 picture made at the start (`world/grain.js`), read by `world/surface.js` through the material numbers listed in `world/build/mesh.js`. No downloads and no extra draws. The setting `detail` turns them off.

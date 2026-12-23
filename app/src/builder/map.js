@@ -58,7 +58,7 @@ export function pickPlace() {
   for (const [key, t] of tiles) if (t.failed) tiles.delete(key);
   return new Promise(done => {
     const canvas = el('canvas', { 'aria-label': 'Map. Drag to move, pinch or scroll to zoom.' }), credit = el('small.credit'), note = el('p.note', { role: 'status' }, 'Fit the track in the frame.');
-    const query = el('input', { type: 'search', placeholder: 'Place, circuit or lat, lon', 'aria-label': 'Find a place', key: 'map-q' }), fingers = new Map();
+    const query = el('input', { type: 'search', placeholder: 'Place or lat, lon', 'aria-label': 'Find a place', key: 'map-q' }), fingers = new Map();
     let frame, answer, waiting = 0, pinch = null, open = true;
     const say = text => { note.textContent = text; };
     const draw = () => { if (open && !waiting) waiting = requestAnimationFrame(now); };

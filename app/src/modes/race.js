@@ -110,7 +110,8 @@ function v27BotStep(sim,c,T,b,dt,cars){
  vf-=vf*P.drag*dt*bk;vf-=Math.sign(vf)*Math.min(Math.abs(vf),30*dt*bk);if(Math.abs(off)>hw+14)vf-=vf*1.2*dt;vl*=Math.exp(-7*dt);
  const ca2=Math.cos(b.a),sa2=Math.sin(b.a);b.vx=vf*ca2-vl*sa2;b.vy=vf*sa2+vl*ca2;b.x+=b.vx*dt;b.y+=b.vy*dt;b.spin+=vf*dt/WR;
  // recover if stuck or far off the road
- if((vf<25||Math.abs(off)>hw+140)&&c.rt>3)b.stuck+=dt;else b.stuck=Math.max(0,b.stuck-dt*2);
+ const push=P.power*b.pw,slow=sim.as48||c.v4p?25:Math.min(25,Math.max(0,push-30)/(push/P.maxSpeed+P.drag)/2); // a car tuned so weak that it only crawls is not stuck
+ if((vf<slow||Math.abs(off)>hw+140)&&c.rt>3)b.stuck+=dt;else b.stuck=Math.max(0,b.stuck-dt*2);
  if(b.stuck>2.5&&Math.hypot(c.x-b.x,c.y-b.y)>160){const q=T.pts[bi],t=T.tan[bi];b.x=q[0]+nn[0]*line[bi];b.y=q[1]+nn[1]*line[bi];b.a=Math.atan2(t[1],t[0]);b.vx=t[0]*80;b.vy=t[1]*80;b.av=0;b.stuck=0;}
  const tq=Math.sqrt(bd);v27Prog(b,T,bi,tq,false);
  if(T.open&&bi>=n-6&&b.fin==null)b.fin=c.rt;
@@ -139,7 +140,7 @@ function v27Race(sim,c,T,dt,tq){
  // race
  if(T.open)c.rp.dist=trackCum(T)[Math.max(4,c.prog||4)];else{v27Prog(c.rp,T,tq.mi,tq.md,true);if(c.rp.just){c.rp.just=false;if(c.rp.lap===c.laps-1&&c.laps>1)v26Sub(sim,'FINAL LAP','#ffc83d',2);}}
  const away=b=>T.open&&b.fin!=null&&!sim.as48,cars=[c].concat(c.bots.filter(b=>!away(b)));
- for(const b of c.bots){if(away(b)){leave(b,dt);continue;}v27BotStep(sim,c,T,b,dt,cars);v27Static(b,T,false);}
+ for(const b of c.bots){if(away(b)){leave(b,dt);continue;}v27BotStep(sim,c,T,b,dt,cars);v27Static(b,T,false,sim.as48);}
  for(let i=0;i<cars.length;i++)for(let j=i+1;j<cars.length;j++){const imp=v27Pair(sim,cars[i],cars[j]);if(imp&&i===0)v27HitFx(sim,c,imp,true);}
  const pos=v27Pos(sim,c);if(pos!==c.posN){if(c.posN&&c.rt>2)v26Sub(sim,'P'+pos,pos<c.posN?'#7fe08a':'#ff8a6a',1.2);c.posN=pos;}
  if(!T.open&&c.rp.lap>=c.laps&&c.fin==null){c.fin=c.rt;finishSession(sim,true);}
