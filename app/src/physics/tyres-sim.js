@@ -1,6 +1,7 @@
 // The Simulation tyre model (default in Drift): four tyres, slip ratio and slip angle.
 import { v4pBrakeU } from './brakes.js';
 import { CAR } from './car-data.js';
+import { bite, hasEngine, holdGear, wheelSpeed } from './clutch.js';
 import { curCar, v40W } from './cars.js';
 import { V4PU, V4P_CRR, V4P_G, V4P_INERT, V4P_RHO, v4pDrive } from './drivetrain.js';
 import { donut, driftOnDirt, loadsOf } from './dirt.js';
@@ -47,7 +48,7 @@ const V51={...VSIM,
  muX:0.65,   // more drive when straight: better launches and exits
  front:1.35,dHi:15,inSl:1, // steering keeps its bite in a slide: with 90% counter-steer help the cars ran wide
  dSt:0.12,   // low-power cars break loose without full steering
- over:1.1    // the drift help stops pushing at this many times the top speed of the gear
+ over:0.95   // the drift help stands in for the engine, so it ends where the engine does: just under the limiter, as a share of the gear's top speed
 };
 const v51=sim=>sim.as48?VSIM:V51;
 function v46Model(sim){const t=sim.save.opts.tyreModel;return t==='new'||t==='classic'?t:'sim';}
@@ -62,11 +63,14 @@ export function v46Geo(sim,c){ // car geometry in metres from the game model (1 
 function v46Drive(sim,c,inp,w,dt,X,m){
  const wu=w/V4PU;
  if(inp.brake>0&&w<0.6&&!(inp.throttle>0))return wu>-X.mx*0.35?-m*sim.P.power*0.6*inp.brake*V4PU:0; // reverse
+ if(hasEngine(sim,c)&&(inp.clutch||c.eng!=null||(inp.hand&&sim.P.drive!=='fwd')))return 0; // clutch in, or still slipping: see bite(). A driver on the handbrake has the clutch in too, so locked wheels change no gear
  if(c.v4p&&c.v4pM&&c.v4pS&&c.v4pE&&wu>-5){
   const E=c.v4pE,mu0=E.mu,cap0=E.muCap;E.mu=60;E.muCap=0; // the tyres decide traction here, not the launch fit
   {const S=c.v4pS,M=c.v4pM,vk=E.vk||1;if(!vtcManual(sim,c)&&inp.throttle>0.5&&S.sh<=0&&S.g<M.N-1&&w>=M.vr[S.g]*vk*0.97&&X.vx>=M.vr[S.g]*vk*0.8){S.g++;S.sh=M.shift;}} // up-shift at the limiter (wheel revs hover just under it)
-  const g0=c.v4pS.g;let r;try{r=v4pDrive(sim,c,inp,Math.max(0,wu),dt,X.boosting,X.off,X.dirt,X.ofr);}finally{E.mu=mu0;E.muCap=cap0;}
-  if(!vtcManual(sim,c)&&((c.v4pS.g<g0&&inp.throttle>0.5)||(c.v4pS.g>g0&&w-X.vx>3&&X.vx<c.v4pM.vr[g0]*(E.vk||1)*0.8))){c.v4pS.g=g0;c.v4pS.sh=0;} // no kick-down at full throttle; no up-shift until the car (not just the spinning wheels) is near the redline speed: the revs bounce off the limiter
+  const g0=c.v4pS.g;let r;
+  if(!sim.as48)holdGear(c,inp.throttle,w,X.vx,(c.w46.push||0)*c.v4pM.kg*(E.m||1)/m); // v4.8 let the gearbox shift and took it back every step, which cut the drive and showed the revs of the higher gear
+  try{r=v4pDrive(sim,c,inp,Math.max(0,wu),dt,X.boosting,X.off,X.dirt,X.ofr);}finally{E.mu=mu0;E.muCap=cap0;E.noDown=E.noUp=false;}
+  if(sim.as48&&!vtcManual(sim,c)&&((c.v4pS.g<g0&&inp.throttle>0.5)||(c.v4pS.g>g0&&w-X.vx>3&&X.vx<c.v4pM.vr[g0]*(E.vk||1)*0.8))){c.v4pS.g=g0;c.v4pS.sh=0;}
   const M=c.v4pM,mm=M.kg*(E.m||1),v=Math.max(0,w),a=(r-Math.max(0,wu))*V4PU/Math.max(dt,1e-4);
   const R=(inp.brake>0&&wu>5)?0:0.5*V4P_RHO*M.cda*(E.air||1)*v*v+V4P_CRR*mm*V4P_G*(v>0.05?1:0); // v4pTick took drag off: put it back, the body pays it below
   return (a*mm*V4P_INERT+R)*(m/mm);}
@@ -84,6 +88,7 @@ export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
  const hand=!!inp.hand&&vf>2;
  // forces held for the whole frame: engine, brakes
  X.vx=vf*V4PU;let Fd=v46Drive(sim,c,inp,S.w[dsp[1]>0?1:0],dt,X,m);
+ const slips=hasEngine(sim,c)&&c.eng!=null&&!inp.clutch,real=slips?m/(c.v4pM.kg*(c.v4pE.m||1)):1; // the clutch bites: engine and wheels still turn at different speeds
  { // drift help for low-power cars (as v4.5): turning or sliding on the gas, the driven wheels get at least enough push to spin
   const b0=Math.abs(Math.atan2(vl,Math.max(vf,1)));
   if(inp.throttle>0&&vf>40&&dsp[1]>0&&(Math.abs(c.steer)>K.dSt||b0>0.09)&&vf<sim.P.maxSpeed*0.85){
@@ -104,7 +109,7 @@ export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
  const hold=X.loose&&sim.save.opts.sss===false?lock:K.dHi*Math.PI/180,turn=X.loose?c.steer/v42SteerK(sim,c):c.steer; // on dirt: all of the 35 degrees when slow, and at speed too with Speed-sensitive steering off
  const dIn=Math.min(lock,hold+(lock-hold)*clamp((12-spd)/9,0,1));
  const cdA=c.v4pM?c.v4pM.cda*(c.v4pE?.air||1):0;
- let bPrev=Math.atan2(vl,Math.max(vf,1)),u=vf*V4PU,w=vl*V4PU,av=c.av||0,th=0,ax=S.ax,ay=S.ay,slR=0,slF=0,dl=0;
+ let bPrev=Math.atan2(vl,Math.max(vf,1)),u=vf*V4PU,w=vl*V4PU,av=c.av||0,th=0,ax=S.ax,ay=S.ay,grab=0,slR=0,slF=0,dl=0;
  const n=Math.max(1,Math.min(24,Math.ceil(dt/K.sub))),h=dt/n,lagK=Math.min(1,h/K.lagT);
  const hands=X.loose?Math.min(1,v46Align(sim)/0.3)*(1-donut(K,turn,inp.throttle,spd)):0,foot=X.loose&&!hand?hands*K.lift*clamp((Math.abs(Math.atan2(vl,Math.max(vf,1)))*57.3-K.liftFrom)/K.liftOver,0,1):0;
  const PX=[g.a,g.a,-g.b,-g.b],PY=[g.tw/2,-g.tw/2,g.tw/2,-g.tw/2];
@@ -136,8 +141,10 @@ export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
    Fx+=gx;Fy+=gy;Mz+=PX[i]*gy-PY[i]*gx;
   }
   // wheel speeds (semi-implicit so stiff tyres stay stable)
+  grab=Fw[0]*(dsp[0]>0)+Fw[1]*(dsp[1]>0);
+  const slipping=slips&&c.eng!=null,Fe=slipping?Math.max(Fd,bite(c,inp.throttle,wheelSpeed(S,dsp),h)*real):Fd,apart=slipping||(inp.clutch&&hasEngine(sim,c)); // apart: the engine does not turn with the wheels
   for(let a2=0;a2<2;a2++){
-   const mi=m*(dsp[a2]>0?K.wI:K.wI0),Fdr=Fd*(1-foot)*dsp[a2]*(Fd>0?clamp(1-(S.w[a2]-top)/2,0,1):1);
+   const mi=m*(dsp[a2]>0&&!apart?K.wI:K.wI0),Fdr=Fe*(1-foot)*dsp[a2]*(Fe>0?clamp(1-(S.w[a2]-top)/2,0,1):1);
    let wv=S.w[a2];
    wv+=h*(Fdr-Fw[a2])/(mi+h*Kw[a2]);
    const B=(a2===0?Bt*K.bias:Bt*(1-K.bias))+(a2===1&&hand?K.hb*mu*rhb*Nr:0);
@@ -167,7 +174,7 @@ export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
   slF=sAx[0];slR=sAx[1];
   if(Math.abs(u)<0.25&&Math.abs(w)<0.25&&!(inp.throttle>0)&&!(inp.brake>0)){u*=0.9;w*=0.9;av*=0.9;} // parked
  }
- S.ax=ax;S.ay=ay;
+ S.ax=ax;S.ay=ay;S.push=grab;
  c.av=av;c.a+=th-av*dt; // step() adds av*dt
  c.d46=dl;c.gS=gS;c.ls=1;
  const rwu=S.w[1]/V4PU;c.wr=rwu;

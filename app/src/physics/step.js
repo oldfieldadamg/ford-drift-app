@@ -4,6 +4,7 @@ import { V39, v39Step } from '../modes/tandem.js';
 import { v4pBrakeU } from './brakes.js';
 import { CAR, WR } from './car-data.js';
 import { curCar, upLevel } from './cars.js';
+import { tellRevs } from './clutch.js';
 import { v27Collide } from './collide.js';
 import { V4PU, v4pDrive } from './drivetrain.js';
 import { addMark, logError, toast } from './events.js';
@@ -49,7 +50,7 @@ export function step(sim,dt){
  if(c.v39&&c.v39.on)sim.P.scoreMul=mul*V39.bonus;
  v37Clutch(sim,c,dt);
  try{v34Step(sim,c,T,dt);}finally{sim.P.power=power;sim.P.scoreMul=mul;}
- v4pIdle(sim,c,inp,dt);
+ v4pIdle(sim,c,inp,dt);tellRevs(sim,c);
  if(c.dg){v4pDragPost(sim,c,dt);v4pOppStep(c,dt);v4pDragDone(sim,c);}
  if(sim.mode==='play')v42Line(sim,c,dt,dir0,sp0);
  if(manual)vtcLimit(sim,c,dt);

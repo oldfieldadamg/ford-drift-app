@@ -54,12 +54,19 @@ export function createRevs({ random = Math.random, burst = () => {}, clip = () =
       boost = turbo ? boost + (gas * clamp(rpm / red * 1.4, 0, 1) - boost) * Math.min(1, dt * (gas > 0.3 ? 1.6 : 5)) : 0;
     },
 
+    /** A higher gear than before is heard. */
+    shifted(c) {
+      if (c.gear > lastGear && c.gear > 1 && c.cd <= 0 && !clip('shift', 0.8) && engine.settings.ind === 'turbo' && boost > 0.5) burst(2400, 1, 0.12, 0.12, 0);
+      lastGear = c.gear;
+    },
+
     /** One step of a run. c: sim.state. clutch: the gas pedal while the clutch is in, else undefined. */
     step(dt, c, maxSpeed, clutch) {
       const { idle, red } = engine, free = clutch !== undefined, sp = free ? 0 : c.sp, slip = free ? 0 : c.slip, gas = clutch ?? c.gas ?? 0, floating = idle + (red - idle) * gas;
       const vf = c.vx * Math.cos(c.a) + c.vy * Math.sin(c.a), sf = clamp(Math.abs(vf) / maxSpeed, 0, 1.2);
       let want;
       if (c.crawl) { this.turn(dt, Math.max(idle, red * Math.min(c.v4px, 1.01)), gas); lastGear = c.gear; return; } // the engine of crawler.js: its converter slips, so it revs while the truck stands
+      if (c.revs != null && c.cd <= 0) { this.shifted(c); this.turn(dt, Math.max(idle, red * Math.min(c.revs, 1.01)), gas); return; } // physics/clutch.js knows them: no guessing, so the limiter is heard only when the engine is on it
       if (c.gear === 0) want = idle + (red * 0.6 - idle) * clamp(Math.abs(vf) / (maxSpeed * 0.3), 0, 1);
       else if (c.v4p && c.v4px != null) want = Math.max(idle * 1.1, red * Math.min(c.v4px, 1.01));
       else { const low = c.gear === 1 ? idle * 1.1 : red * 0.56; want = low + (red * 0.97 - low) * clamp(sf * 5 - (c.gear - 1), 0, 1); }
@@ -68,8 +75,7 @@ export function createRevs({ random = Math.random, burst = () => {}, clip = () =
         if (c.snapT > 0 && rpm > want) rpm += (want - rpm) * Math.min(1, dt * 9);
       } else if (gas > 0.1 && sp > 30 && (slip > 12 || c.hand)) want = Math.max(want, want + (red * 0.94 - want) * clamp((slip - 8) / 35, 0.25, 1) * gas);
       if (sp < 25 || c.cd > 0) want = gas > 0.05 ? floating : idle;
-      if (c.gear > lastGear && c.gear > 1 && c.cd <= 0 && !clip('shift', 0.8) && engine.settings.ind === 'turbo' && boost > 0.5) burst(2400, 1, 0.12, 0.12, 0);
-      lastGear = c.gear;
+      this.shifted(c);
       this.turn(dt, want, gas);
     },
 

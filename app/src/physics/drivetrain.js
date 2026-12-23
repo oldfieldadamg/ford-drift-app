@@ -33,7 +33,7 @@ export const V4P_TPL={
  truck:{n:'Truck / SUV',rpm:6000,hp:420,kg:2500,drive:'awd',front:56,gears:10,v1:33,shift:0.15,t60:5.5,q:14.0,vmax:112,lim:true,cda:1.3,d:'About 420 hp: 0-60 in 5.5 s, 1/4 mile in 14.0 s'}
 };
 export const V4P_RHO=1.2,V4P_G=9.81,V4P_CRR=0.013,V4P_INERT=1.06,V4P_XL=0.55;
-function v4pShape(x,turbo){const xp=turbo?0.8:0.88;if(x<=xp){const u=1-x/xp;return 1-u*u;}const u=(x-xp)/(1-xp);return 1-0.12*u*u;}
+export function v4pShape(x,turbo){const xp=turbo?0.8:0.88;if(x<=xp){const u=1-x/xp;return 1-u*u;}const u=(x-xp)/(1-xp);return 1-0.12*u*u;}
 function v4pWd(M,e){const d=(e&&e.drive)||M.drive;if(d==='awd'&&e&&e.awdF){const wf=M.front/100-0.1,tf=e.awdF;return Math.min(1,wf/tf,(1-wf)/(1-tf));} // v4.7: a split away from the launch weight split leaves one axle short of grip
  return d==='awd'?1:(d==='fwd'?M.front/100-0.08:1-M.front/100+0.1);}
 function v4pBuild(sp,kp,mu,cda){
@@ -47,7 +47,7 @@ export function v4pTick(M,S,thr,dt,e){
  e=e||{};const pK=e.p||1,mK=e.m||1,vk=e.vk||1,m=M.kg*mK,N=M.N,v=Math.max(0,S.v);
  if(!e.manual&&S.sh<=0){ // automatic: at full throttle use the gear with the most drive (shifts near the redline, skips gears too tall to pull); off it, drop a gear when the revs fall low
   if(thr>0.5){const fg=g=>{const r=M.vr[g]*vk,xg=v/r;if(xg>=0.995&&g<N-1)return -1;const xe=Math.max(xg,g===0?V4P_XL:0.2);return xg>=1?0:v4pShape(xe,M.turbo)/(xe*r);};
-   let b=S.g,bf=fg(S.g);for(let g=Math.max(0,S.g-1);g<=Math.min(N-1,S.g+1);g++){const f=fg(g);if(f>bf*1.005){b=g;bf=f;}}
+   let b=S.g,bf=fg(S.g);for(let g=e.noDown?S.g:Math.max(0,S.g-1);g<=(e.noUp?S.g:Math.min(N-1,S.g+1));g++){const f=fg(g);if(f>bf*1.005){b=g;bf=f;}}
    if(b!==S.g){S.sh=b>S.g?M.shift:0;S.g=b;}}
   else if(S.g>0&&v<M.vr[S.g-1]*vk*0.55){S.g--;}}
  const vr=M.vr[S.g]*vk,x=v/vr;S.x=Math.max(x,S.g===0?V4P_XL*Math.min(1,thr*1.5+0.2):0.25);
