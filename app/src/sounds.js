@@ -55,7 +55,7 @@ export function createSounds({ page = window, sim, place, shipped, hud, changed,
     radio: () => panel.show(),
   };
   return {
-    sound, music, radio, file, set, keys, ready, wake,
+    sound, music, radio, file, set, keys, ready, wake, get card() { return card; },
     burst: d => sound.burst(d.freq, d.q, d.secs, d.gain),
     hit: d => { if (d.player) sound.hit(d.impact); },
     /** A run begins. crowds: from the stage. */

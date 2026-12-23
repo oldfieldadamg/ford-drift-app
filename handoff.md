@@ -22,7 +22,6 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 
 ## Known gaps
 
-- Phone sideways with the readouts set to Top: the radio's song card covers the pedal or arrows on the left for 6 seconds (taps still go through). Seen in `screens --part=layouts` when a song happens to change.
 - Controllers have only been simulated, never a real one, on a computer or a phone.
 - Irohazaka downhill draws 234 of its 236: anything new there needs a saving first.
 - The online part has been tried on a made-up server and on the real rules in the emulator, but not on the live server, because cloud sessions cannot open the published page.

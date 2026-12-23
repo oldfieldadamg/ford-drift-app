@@ -1,6 +1,7 @@
 // The radio on screen: the card that names a new song, and the panel to pick a station or a song.
 import { STATIONS } from '../audio/stations.js';
 import { button, check, choice, el, slider } from './dom.js';
+import { freeSpot, takenPlaces } from './free-spot.js';
 import { SETTINGS } from './settings-list.js';
 
 const line = ({ artist, album }) => [artist, album].filter(Boolean).join(' \u00b7 ');
@@ -10,27 +11,41 @@ const heading = (music, radio) => ({ radio: STATIONS[radio.station]?.name, file:
 /** Slides in for six seconds with every new song. */
 export function createSongCard(music, radio) {
   const card = el('div.songcard', { 'aria-live': 'polite' });
-  let shown = '', timer, waiting;
-  /** An upright phone has room for one thing to read: a message or the tip to turn the phone goes first. */
-  const taken = () => { const tip = document.querySelector('.rotate'); return !!document.querySelector('#note.show') || (!!tip && getComputedStyle(tip).display !== 'none' && getComputedStyle(tip).visibility !== 'hidden'); };
+  let shown = '', timer, waiting, spot;
   /** In a drag run the card would cover the hint under the tree, which stands there until the launch. */
   const staging = () => !!document.querySelector('#hTree [data-hud=hint]')?.getClientRects().length;
-  const portrait = window.matchMedia('(orientation: portrait)');
+  /** Off the controls and readouts of a phone, wherever the player has them. False: there is no room. Elsewhere radio.css says where it is. */
+  function place() {
+    const area = document.getElementById('touch').getBoundingClientRect(); // the screen without its notch, 0 wide without phone controls
+    if (!area.width || document.body.classList.contains('inmenu')) return true;
+    const edge = { left: Math.max(area.left, 12), top: Math.max(area.top, 8), right: Math.min(area.right, innerWidth - 12), bottom: Math.min(area.bottom, innerHeight - 8) };
+    const find = () => freeSpot({ width: card.offsetWidth, height: card.offsetHeight }, edge, takenPlaces(), { x: edge.left, y: 104 }, spot);
+    spot = find();
+    if (!spot) { card.classList.add('slim'); spot = find(); } // only the title
+    if (spot) { card.style.setProperty('--x', `${spot.x}px`); card.style.setProperty('--y', `${spot.y}px`); }
+    return !!spot;
+  }
+  const hide = () => { clearInterval(timer); card.classList.remove('on'); };
   document.body.append(card);
   return {
+    place,
     show() {
       clearTimeout(waiting);
-      if (staging() || portrait.matches && taken()) { waiting = setTimeout(() => this.show(), 400); return; }
       const now = music.about, title = now?.title, key = title && `${heading(music, radio)} ${title}`;
       if (!music.wanted || !key) return;
+      const again = () => { waiting = setTimeout(() => this.show(), 400); };
+      if (staging()) { again(); return; }
       card.replaceChildren(cover(now.art), el('div', {}, el('small', {}, heading(music, radio), el('i', {}, ' \u00b7 NOW PLAYING')), el('b', {}, title), el('span', {}, line(now))));
       if (key === shown && card.classList.contains('on')) return; // only its cover came later
+      hide();
+      spot = undefined;
+      card.classList.remove('slim');
+      if (!place()) { again(); return; }
       shown = key;
-      card.classList.remove('on');
       void card.offsetWidth; // starts again
       card.classList.add('on');
-      clearTimeout(timer);
-      timer = setTimeout(() => card.classList.remove('on'), 6000);
+      const end = performance.now() + 6000;
+      timer = setInterval(() => { if (performance.now() > end || !place()) hide(); }, 300); // controls can move while it is up: a turned phone, another layout
     },
   };
 }

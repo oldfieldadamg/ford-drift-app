@@ -121,7 +121,7 @@ Most wrapped: `startSession` (11 layers), `step` (10), `refreshMenu` (6), `effPa
 - Pictures on car models: `render/car-pictures.js`. A model has one if `<id>.json` says `picture: true`, `<id>.webp` lies beside it and its parts have `uv` (`core/model.js`). The AE86 has one. Check where a model really comes from before adding it: this repo is public, and many free downloads are taken from other games.
 - `main.js` is full at about 400 lines: put new things in a file of their own, as `building.js`, `crafting.js` and `connecting.js` do.
 - Spectators: `world/build/people.js` says who is where and does what, `render/spectators.js` draws them all in one draw, `world/person-shader.js` moves them. It counts on the order of the bones in `tools/spectators.py`.
-- Sound: `app/src/sounds.js` decides what is heard when, `audio/sound.js` makes it. Songs stay in `music/`, never in `next/`.
+- Sound: `app/src/sounds.js` decides what is heard when, `audio/sound.js` makes it. Songs stay in `music/`, never in `next/`. On a phone the song card finds its own place beside the controls (`ui/free-spot.js`): a new readout or control belongs in its `PARTS`.
 - Never rebuild `next/` while `drive-next.mjs` runs: it serves those files.
 - `track-data.js` has very long lines; cut them.
 - On an iPhone the page runs under the notch and the home bar: keep text and buttons inside `env(safe-area-inset-*)`. Text is 11 px or more, touch buttons 44 px or more; `drive-next.mjs screens` checks both.
