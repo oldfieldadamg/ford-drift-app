@@ -89,7 +89,7 @@ async function offline(tools) {
   await page.reload();
   await inMenu(page);
   for (let i = 0; i < 200 && !server.get(at); i++) await page.waitForTimeout(100);
-  const left = await page.evaluate(() => localStorage.getItem('frd_next_unsent'));
+  const left = await page.waitForFunction(() => !localStorage.getItem('frd_next_unsent'), null, WAIT).then(() => false, () => true); // the page needs a moment after the server's answer
   tools.check('a result without a connection is kept and sent on the next visit', server.get(at)?.v === 5000 && !left && problems.every(t => /ERR_FAILED|404/.test(t)), problems.find(t => !/ERR_FAILED|404/.test(t)) || said);
   await page.close();
 }
