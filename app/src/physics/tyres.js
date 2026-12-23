@@ -1,5 +1,6 @@
 // Grip and steering shared by every mode, the clutch kick, and the classic drift tyre model.
 import { curCar, v40W } from './cars.js';
+import { hasEngine, revFree } from './clutch.js';
 import { V42_DCAP } from './drivetrain.js';
 import { toast } from './events.js';
 import { readInput } from './step.js';
@@ -150,8 +151,10 @@ const V47={o0:65,o1:90,damp:9,push:1.6,old:{o0:55,o1:80,damp:15,push:5}};
 export function v47Over(av,bd,h,K){K=K||V47;const a=Math.abs(bd);if(!(a>K.o0))return av;const out=-Math.sign(bd),t=Math.min(1.5,(a-K.o0)/(K.o1-K.o0));
  const comp=av*out;if(comp>0)av-=out*comp*(1-Math.exp(-K.damp*t*h));return av-out*K.push*t*h;}
 export function v37Clutch(sim,c,dt){ // clutch kick: hold the clutch on the gas to build revs, let go to break the rear loose
- if(c.cd>0||(c.ro&&c.ro.ph)){sim.V37.held=false;sim.V37.charge=0;sim.V37.kick=0;return;}
- const inp=readInput(sim);
+ if(c.cd>0||(c.ro&&c.ro.ph)){sim.V37.held=false;sim.V37.charge=0;sim.V37.kick=0;c.eng=null;return;}
+ const inp=readInput(sim); // the engine's own swing: clutch.js
+ if(inp.clutch&&hasEngine(sim,c))revFree(c,sim.V37.thr,dt);
+ else if(c.eng!=null&&!(c.s46&&sim.V37.thr>0.1&&!c.air))c.eng=null; // without gas a driver lets the clutch in gently
  if(inp.clutch){sim.V37.held=true;
   if(sim.V37.thr>0.1)sim.V37.charge=Math.min(1,sim.V37.charge+dt*1.8*sim.V37.thr); // revs build while you hold the gas
   else sim.V37.charge=Math.max(0,sim.V37.charge-dt*2.5);}
@@ -159,7 +162,7 @@ export function v37Clutch(sim,c,dt){ // clutch kick: hold the clutch on the gas 
   if(sim.V37.charge>0.2&&sim.V37.thr>0.5&&!c.air){
    sim.V37.kickS=sim.V37.charge;sim.V37.kick=0.55;
    const sp=Math.hypot(c.vx,c.vy);
-   if(sim.P.drive!=='fwd'&&sp>40){ // the rear steps out the way you are turning (or already sliding)
+   if(sim.P.drive!=='fwd'&&sp>40){ // help, not physics: the rear steps out the way you are turning (or already sliding)
     const ca=Math.cos(c.a),sa=Math.sin(c.a),vl=-c.vx*sa+c.vy*ca,dir=Math.sign(c.steer)||Math.sign(c.av)||Math.sign(vl)||1;
     c.av+=dir*(sim.P.drive==='awd'?0.5:0.9)*sim.V37.kickS*clamp(sp/250,0.4,1)*v37Weak(sim);}
    if(c.gm==='drift')toast(sim,'CLUTCH KICK','#6fe0f5');}

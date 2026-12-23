@@ -7,7 +7,7 @@ const EVERY = 4; // steps of the physics (core/loop.js) per picture
 const KEEP = 300 * RATE, DROP = 30 * RATE; // of a longer run the last five minutes stay
 export const JUMP = 60; // further than a car goes between two pictures: it was put back on the road
 
-const NUMBERS = ['slip', 'gear', 'gas', 'steer', 'wr', 'tg', 'v4px', 'snapT'], FLAGS = ['rolling', 'hand', 'braking', 'boosting', 'on', 'drifting', 'v4p']; // for the sound, the lights and the crowd
+const NUMBERS = ['slip', 'gear', 'gas', 'steer', 'wr', 'tg', 'v4px', 'revs', 'snapT'], FLAGS = ['rolling', 'hand', 'braking', 'boosting', 'on', 'drifting', 'v4p']; // for the sound, the lights and the crowd
 const THING = ['x', 'y', 'tilt', 'dir', 'spin', 'yb', 'ry', 'piv'], PUFF = ['x', 'y', 'h', 'vx', 'vy', 'vh', 'm', 'r', 'a'];
 const pick = (from, names) => Object.fromEntries(names.map(n => [n, from[n]]));
 const LONGEST = 5; // seconds: no puff of smoke lives longer
@@ -111,7 +111,7 @@ export function createPlayback(film, { onMark = () => {}, onStart = () => {} } =
       const { a, b, t: k } = between(frames, t);
       poseBetween(a, b, k, pose);
       mix(a, b, k, ['slip', 'gas', 'steer'], state);
-      for (const n of ['gear', 'wr', 'tg', 'v4px', 'snapT', 'hand', 'braking', 'boosting', 'on', 'drifting', 'v4p']) state[n] = b[n];
+      for (const n of ['gear', 'wr', 'tg', 'v4px', 'revs', 'snapT', 'hand', 'braking', 'boosting', 'on', 'drifting', 'v4p']) state[n] = b[n];
       for (const n of ['x', 'y', 'a', 'vx', 'vy', 'sp', 'gh', 'z']) state[n] = pose[n];
       while (nextMark < film.marks.length && film.marks[nextMark].t <= t) { const { t: at, kind, d } = film.marks[nextMark++]; onMark(kind, kind === 'clod' ? { ...d, t: at } : d); }
       state.soil.t = t;
