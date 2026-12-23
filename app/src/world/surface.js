@@ -143,8 +143,9 @@ if (is(4.0) || is(10.0) || wetness > 0.0) {
 }
 outgoingLight += vFlash;
 #ifndef USE_MAP
-{ // Around the player's car: hardly any light gets under it, and its tail lamps shine on the road.
- vec3 from = vPlace - uLampAt; vec2 here = vec2(dot(from.xz, uLampTo.xz) + uBody.x, dot(from.xz, vec2(-uLampTo.z, uLampTo.x)));
+vec3 from = vPlace - uLampAt;
+if (dot(from, from) < 14400.0) { // Around the player's car: hardly any light gets under it, and its tail lamps shine on the road.
+ vec2 here = vec2(dot(from.xz, uLampTo.xz) + uBody.x, dot(from.xz, vec2(-uLampTo.z, uLampTo.x)));
  float level = 1.0 - smoothstep(2.0, 14.0, abs(from.y + 6.0));
  if (level > 0.0) {
   outgoingLight *= 1.0 - 0.72 * level * (1.0 - smoothstep(-3.0, 7.0, length(max(abs(here) - uBody * vec2(0.9, 0.82), 0.0)) - 1.0));
@@ -201,7 +202,7 @@ vPlace = (modelMatrix * place).xyz;`);
     /** power 0 to 1, from the car's nose. size: { len, wid } of the car. */
     lamps(power, pose, length, size, braking) {
       uniforms.uBody.value.set(length / 2, (size?.wid || 22) / 2);
-      uniforms.uBrake.value = braking ? 2 : 0.5;
+      uniforms.uBrake.value = braking ? 1.4 : 0.45;
       uniforms.uLamp.value = power;
       const cos = Math.cos(pose.a), sin = Math.sin(pose.a);
       uniforms.uLampAt.value.set(pose.x + cos * length / 2, pose.z + 6, pose.y + sin * length / 2);

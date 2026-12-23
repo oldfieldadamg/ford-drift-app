@@ -36,6 +36,7 @@ export function driverView(cam, pose, eye, cabin, dt) {
 /** scene: the renderer's cabin scene, which has light of its own. */
 export function createCockpit(scene) {
   const surfaces = createSurfaces(), kinds = carMaterials(null), dice = createDice(), digits = createDigits(), pose = {}, stepAt = new Matrix4();
+  Object.assign(kinds[PAINT], { clearcoat: 0.06, envMapIntensity: 0.3 }); // the bonnet of the plain cockpit is one flat piece: a full reflection would hide its colour
   const windows = new MeshBasicMaterial({ color: 0x05070a, transparent: true, opacity: 0.16, depthWrite: false, side: DoubleSide });
   const frame = new Group(), targets = {}, found = new WeakMap(); // found: the interior of a model, or null
   frame.matrixAutoUpdate = false;

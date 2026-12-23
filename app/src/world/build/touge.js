@@ -49,7 +49,9 @@ export function v30Env(X){
  const tall=r=>Math.min(320,Math.max(26,(r||0)+10));
  // the top of a wall runs on to the pieces beside it, without steps. before, after: how far the hill rises there, null at the end of the wall
  const slope=(from,p,q,h,before,after)=>{const hp=before===null?h:(h+tall(before))/2,hq=after===null?h:(h+tall(after))/2;
-  for(let v=from,a=main.a;v<a.length;v+=12)if(a[v+1]>h/2)a[v+1]=Math.hypot(a[v]-p[0],a[v+2]-p[1])<Math.hypot(a[v]-q[0],a[v+2]-q[1])?hp:hq;};
+  for(let v=from,a=main.a;v<a.length;v+=12)if(a[v+1]<h/2)a[v+1]-=30;else a[v+1]=Math.hypot(a[v]-p[0],a[v+2]-p[1])<Math.hypot(a[v]-q[0],a[v+2]-q[1])?hp:hq;};
+ // rails and walls keep to the height of their road, also where another bend of it lies right below
+ const level=(from,i,j,p,q)=>{if(!eh)return;for(let v=from,a=main.a;v<a.length;v+=12){const x=a[v],z=a[v+2],k=Math.hypot(x-p[0],z-p[1])<Math.hypot(x-q[0],z-q[1])?i:j;a[v+1]+=eh[k]-elevAt(T,x,z);}};
  const ST=4,kind=[[],[]],rises=[[],[]],WL=X.walls;
  [1,-1].forEach((s,si)=>{for(let i=0;i<n-1;i+=ST){
   const rise=side(Math.min(n-1,i+ST/2),s),k=T.kap[i],outer=(k>0?-1:1)===s&&Math.abs(k)>1/400;
@@ -57,8 +59,8 @@ export function v30Env(X){
  [1,-1].forEach((s,si)=>{const K=kind[si];
   for(let q=0;q<K.length;q++){const i=q*ST,j=Math.min(n-1,i+ST);
    if(i<6||i>n-8)continue; // leave the start and finish clear
-   if(K[q]===1){seg(i,j,s*(hw+9),3.4,0.9,6.2,rail,10);{const a=at(i,0,s*(hw+9)),b=at(j,0,s*(hw+9));X.rec.b.push([(a[0]+b[0])/2,(a[1]+b[1])/2,Math.hypot(b[0]-a[0],b[1]-a[1])/2+0.3,1.5,-Math.atan2(b[1]-a[1],b[0]-a[0])]);}X.rec.off++;const p=at(i,0,s*(hw+9.8));main.box(p[0],3.6,p[1],1.2,7.2,1.2,post,10,yawOf(i));X.rec.off--;}
-   else if(K[q]===2){const hh=tall(rises[si][q]);{const from=main.a.length;seg(i,j,s*(hw+12),hh,4,hh/2,conc,7);slope(from,at(i,0,s*(hw+12)),at(j,0,s*(hw+12)),hh,q&&K[q-1]===2?rises[si][q-1]:null,K[q+1]===2?rises[si][q+1]:null);}{const A=at(i,0,s*(hw+12)),B=at(j,0,s*(hw+12)),ry=-Math.atan2(B[1]-A[1],B[0]-A[0]);WL.push({x:(A[0]+B[0])/2,z:(A[1]+B[1])/2,hx:Math.hypot(B[0]-A[0],B[1]-A[1])/2+4,hz:8,c:Math.cos(ry),s:Math.sin(ry),top:(eh?eh[i]:0)+hh});}if(q%3===0){X.rec.off++;seg(i,j,s*(hw+11.4),1.2,0.4,0.7,[.25,.27,.24],0);X.rec.off--;}}
+   if(K[q]===1){const from=main.a.length;seg(i,j,s*(hw+9),3.4,0.9,6.2,rail,10);{const a=at(i,0,s*(hw+9)),b=at(j,0,s*(hw+9));X.rec.b.push([(a[0]+b[0])/2,(a[1]+b[1])/2,Math.hypot(b[0]-a[0],b[1]-a[1])/2+0.3,1.5,-Math.atan2(b[1]-a[1],b[0]-a[0])]);}X.rec.off++;const p=at(i,0,s*(hw+9.8));main.box(p[0],3.6,p[1],1.2,7.2,1.2,post,10,yawOf(i));X.rec.off--;level(from,i,j,at(i,0,s*(hw+9)),at(j,0,s*(hw+9)));}
+   else if(K[q]===2){const hh=tall(rises[si][q]);{const from=main.a.length;seg(i,j,s*(hw+12),hh,4,hh/2,conc,7);slope(from,at(i,0,s*(hw+12)),at(j,0,s*(hw+12)),hh,q&&K[q-1]===2?rises[si][q-1]:null,K[q+1]===2?rises[si][q+1]:null);level(from,i,j,at(i,0,s*(hw+12)),at(j,0,s*(hw+12)));}{const A=at(i,0,s*(hw+12)),B=at(j,0,s*(hw+12)),ry=-Math.atan2(B[1]-A[1],B[0]-A[0]);WL.push({x:(A[0]+B[0])/2,z:(A[1]+B[1])/2,hx:Math.hypot(B[0]-A[0],B[1]-A[1])/2+4,hz:8,c:Math.cos(ry),s:Math.sin(ry),top:(eh?eh[i]:0)+hh});}if(q%3===0){X.rec.off++;seg(i,j,s*(hw+11.4),1.2,0.4,0.7,[.25,.27,.24],0);X.rec.off--;}}
    else if(q%8===0&&(()=>{const p=at(i,0,s*(hw+11));return trackQuery(X.sim,T,p[0],p[1]).d>hw+4;})()){X.rec.off++;const p=at(i,0,s*(hw+11));main.box(p[0],4.5,p[1],0.9,9,0.9,[.95,.95,.95],0,yawOf(i));main.box(p[0],8.6,p[1],1,1.2,1.1,[1,.5,.1],2,yawOf(i));X.rec.off--;}
   }});
  // chevron boards on the outside of every tight bend, pointing the way round
@@ -100,19 +102,26 @@ export function v30Post(X){
  X.flushWide(); // lakes show from any distance
  const occ=new Set(),cell=(x,z)=>Math.floor(x/14)*1e6+Math.floor(z/14);
  const solid=[],P=T.pts,n=P.length;
+ // leaves: lit like a ball or a cone, with an uneven rim, so that the few triangles do not show. No random numbers: they place the trees.
+ const ruffle=(a,from,x,y,z,r,h,ball)=>{for(let i=from;i<a.length;i+=12){const dx=a[i]-x,dz=a[i+2]-z,d=Math.hypot(dx,dz);if(d<r*0.3)continue;
+  const w=Math.round(Math.atan2(dz,dx)*20)+Math.round((a[i+1]-y)*3)*7+Math.round(x+z),q=Math.sin(w*12.9898)*43758.5453,u=q-Math.floor(q),k=0.8+0.38*u;
+  a[i]=x+dx*k;a[i+2]=z+dz*k;a[i+1]+=(u-0.5)*h*(ball?0.12:0.09);
+  if(ball){const v=(a[i+1]-y)/h*2-1,l=Math.hypot(1,v);a[i+3]=dx/d/l;a[i+4]=v/l;a[i+5]=dz/d/l;}}};
  const tree=(x,z,lod,near)=>{const c=cell(x,z);if(occ.has(c))return false;const d=trackQuery(X.sim,T,x,z).d;if(d<hw+(near?58:42))return false;if(Math.hypot(x-P[0][0],z-P[0][1])<420)return false;if(lakes.length&&inLake(x,z))return false;
   occ.add(c);const y=elevAt(T,x,z)-2,a0=main.a.length,r=rnd();
   if(r<0.68){ // sugi (Japanese cedar): tall, dark, narrow
    const h=170+rnd()*170,g=0.8+rnd()*0.35,col=[.09*g,.2*g,.1*g];
    if(lod<2)main.lathe([[3.2,0],[2,h*0.35]],4,[.3,.2,.13],0,x,y,z);
+   const c0=main.a.length;
    if(lod<1){main.lathe([[0,0],[h*0.12,0],[0,h*0.5]],6,col,0,x,y+h*0.22,z);main.lathe([[h*0.085,0],[0,h*0.5]],6,col,0,x,y+h*0.5,z);}
    else main.lathe([[0,0],[h*0.11,0],[0,h*0.82]],5,col,0,x,y+h*0.18,z);
-   low.lathe([[h*0.115,0],[0,h*0.8]],4,col,40,x,y+h*0.2,z);
+   ruffle(main.a,c0,x,y+h*0.2,z,h*0.1,h*0.8,false);
+   {const l0=low.a.length;low.lathe([[h*0.115,0],[0,h*0.8]],4,col,40,x,y+h*0.2,z);ruffle(low.a,l0,x,y+h*0.2,z,h*0.115,h*0.8,false);}
    if(near)solid.push([x,z,4]);
   }else{ // broadleaf: mostly green, some maples turning
    const h=110+rnd()*110,q=rnd(),col=q<0.08?[.72,.2,.08]:(q<0.16?[.78,.55,.1]:[.2+rnd()*.06,.34+rnd()*.08,.14]);
    if(lod<2)main.lathe([[3,0],[2,h*0.45]],4,[.32,.24,.16],0,x,y,z);
-   {const r0=h*0.3;main.lathe([[0,0],[r0*0.75,0],[r0,h*0.18],[r0*0.8,h*0.4],[0,h*0.52]],lod<1?6:5,col,0,x,y+h*0.38,z);low.lathe([[0,0],[r0,h*0.24],[0,h*0.52]],4,col,40,x,y+h*0.38,z);}if(near)solid.push([x,z,4]);
+   {const r0=h*0.3,c0=main.a.length,l0=low.a.length;main.lathe([[0,0],[r0*0.75,0],[r0,h*0.18],[r0*0.8,h*0.4],[0,h*0.52]],lod<1?6:5,col,0,x,y+h*0.38,z);low.lathe([[0,0],[r0,h*0.24],[0,h*0.52]],4,col,40,x,y+h*0.38,z);ruffle(main.a,c0,x,y+h*0.38,z,r0,h*0.52,true);ruffle(low.a,l0,x,y+h*0.38,z,r0,h*0.52,true);}if(near)solid.push([x,z,4]);
   }
   animTag(main,a0,2,(x*0.013+z*0.007)%6.28);for(let q=a0;q<main.a.length;q+=12)main.a[q+10]=y;for(let q=0;q<low.a.length;q+=12){low.a[q+9]=(x*0.013+z*0.007)%6.28;low.a[q+10]=y;}X.flushTrees();return true;};
  // band right beside the road (dense), the slopes beyond, then scattered over the rest of the map
