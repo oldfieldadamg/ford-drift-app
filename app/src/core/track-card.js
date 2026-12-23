@@ -15,11 +15,12 @@ export function line(points, at, closed) {
   return `M${some.map(p => at(p).join(' ')).join('L')}${closed ? 'Z' : ''}`;
 }
 
-/** road: { pts, more: [pts], width, open, len }, in track units. */
-export function drawing({ pts, more = [], width, open, len }) {
-  const { s, at } = fit([pts, ...more].flat(), width), card = { metres: Math.round(len / 10), width: Math.max(2.5, round(width * s)), road: line(pts, at, !open), start: at(pts[0]) };
+/** road: { pts, more: [pts], width, open, len, area: a pad beside it, cones }, in track units. */
+export function drawing({ pts, more = [], width, open, len, area, cones }) {
+  const edge = area ? [[area.x0, area.z0], [area.x1, area.z0], [area.x1, area.z1], [area.x0, area.z1]] : [], { s, at } = fit([pts, ...more, edge].flat(), width), card = { metres: Math.round(len / 10), width: Math.max(2.5, round(width * s)), road: line(pts, at, !open), start: at(pts[0]) };
   if (open) Object.assign(card, { open: true, end: at(pts.at(-1)) });
   if (more.length) card.more = more.map(b => line(b, at, false));
+  if (area) Object.assign(card, { pad: line(edge, at, true), cones: cones.map(at) });
   return card;
 }
 

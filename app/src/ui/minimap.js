@@ -46,6 +46,7 @@ export function createMinimap(canvas) {
     const c = picture.getContext('2d'), u = size / PICTURE, w = Math.max(10 * u, T.width);
     c.scale(1 / u, 1 / u);
     c.translate(-x0, -y0);
+    if (T.area) { c.fillStyle = '#3a4150'; c.strokeStyle = '#e9eef7'; c.lineWidth = 8 * u; c.beginPath(); c.rect(T.area.x0, T.area.z0, T.area.x1 - T.area.x0, T.area.z1 - T.area.z0); c.stroke(); c.fill(); }
     roads(c, lines, [['rgba(0,0,0,.55)', w + 10 * u], ['#e9eef7', w + 4 * u], ['#3a4150', w]]);
     ends(c, T.width / 2 + 12, Math.max(5 * u, w * 0.45));
   }
@@ -60,7 +61,7 @@ export function createMinimap(canvas) {
       canvas.hidden = !T || T.pad || T.dragStrip || wish === 'off';
       if (canvas.hidden) { mode = 'off'; return; }
       lines = linesOf(T);
-      const all = lines.flat(), pad = T.width * 0.8, [xs, ys] = [0, 1].map(j => all.reduce(([a, b], p) => [Math.min(a, p[j]), Math.max(b, p[j])], [Infinity, -Infinity]));
+      const A = T.area, all = [...lines.flat(), ...(A ? [[A.x0, A.z0], [A.x1, A.z1]] : [])], pad = T.width * 0.8, [xs, ys] = [0, 1].map(j => all.reduce(([a, b], p) => [Math.min(a, p[j]), Math.max(b, p[j])], [Infinity, -Infinity]));
       const size = Math.max(xs[1] - xs[0], ys[1] - ys[0]) + pad * 2;
       x0 = (xs[0] + xs[1] - size) / 2;
       y0 = (ys[0] + ys[1] - size) / 2;

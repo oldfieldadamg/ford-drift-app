@@ -81,6 +81,7 @@ export function elevAt(T,x,z){
 }
 export function trackFeatures(sim,T){
  const dens=T.jumps||(T.surf==='dirt'?'some':'none');
+ if(T.plan)return T.plan.map(f=>({len:FEAT[f.ty].len,h:FEAT[f.ty].h,...GENTLE[f.ty],...f})); // a track that says where everything is
  let F=dens==='none'?[]:autoFeatures(T,dens);
  if(Array.isArray(T.jmp)&&T.jmp.length&&T.map){
   const cum=trackCum(T),m=T.map,n=T.pts.length;
