@@ -122,6 +122,7 @@ Most wrapped: `startSession` (11 layers), `step` (10), `refreshMenu` (6), `effPa
 - `ui/touch.css` mirrors the controls for left-handed players with `inset-inline-start` and `-end`. Do not use `left` and `right` there.
 - `?fps` shows the frame rate, `?car=&track=&mode=&sky=&tod=` picks a run and skips the menu (modes: drift, tandem, ta, race, drag).
 - Patterns on roads, ground, walls, windows and trees: one 512 x 512 picture made at the start (`world/grain.js`), read by `world/surface.js` through the material numbers listed in `world/build/mesh.js`. No downloads and no extra draws. The setting `detail` turns them off.
+- Light and colour: `world/themes.js` and `world/weather.js` have the colours of sky and light, `render/renderer.js` draws the sky (clouds from the same 512 picture, stars at night) and ends with one tone curve for everything (`CustomToneMapping`). The car's paint mirrors that sky (`LACQUER` in `render/materials.js`). The shade under the car and its tail lamps on the road are in `LIGHT` in `world/surface.js`; pools of light under the towers are `world/lamp-light.js`, one draw after dark.
 - `app/src/world/build/` is copied scenery code: same random numbers in the same order as the live game. An extra or missing random call moves everything after it off its colliders.
 
 ## Checks

@@ -25,9 +25,12 @@ vec2 stripes() {
   return clamp(m, 0.0, 1.0);
 }`;
 const PAINTED = `#include <color_fragment>
+diffuseColor.rgb = max(mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))), diffuseColor.rgb, 1.12), 0.0) * 0.88; // deep under the lacquer
 if (stripe.x > 0.5) { vec2 m = stripes(); diffuseColor.rgb = mix(diffuseColor.rgb, stripeColor, m.x); if (stripe.w > 0.5) diffuseColor.rgb = mix(diffuseColor.rgb, pinColor, m.y * (1.0 - m.x)); }`;
 // Imported models are not careful about which side of a panel is the front, so light the side you see.
 const SEEN = '#include <normal_fragment_begin>\nif (dot(normal, vViewPosition) < 0.0) { normal = -normal; nonPerturbedNormal = normal; }';
+// Clouds and the sun's side of the sky are much brighter than the screen can show, blue sky and houses are not: so the lacquer mirrors with more contrast.
+const LACQUER = '#include <lights_fragment_maps>\n#ifdef USE_CLEARCOAT\nclearcoatRadiance = min(clearcoatRadiance * (0.1 + 1.7 * clearcoatRadiance), 0.6);\n#endif';
 // Clear windows: almost see-through from the front, more of a mirror at an angle.
 const CLEAR = 'diffuseColor.a = 0.22 + 0.55 * pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 4.0);\n#include <opaque_fragment>';
 
@@ -36,11 +39,11 @@ export function carMaterials(env) {
   const shared = { envMap: env, envMapIntensity: 0.7, side: DoubleSide };
   const lit = (Type, options, name, change) => {
     const m = new Type({ ...shared, ...options });
-    m.onBeforeCompile = shader => { shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', SEEN); change?.(shader); };
+    m.onBeforeCompile = shader => { shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', SEEN).replace('#include <lights_fragment_maps>', LACQUER); change?.(shader); };
     m.customProgramCacheKey = () => name;
     return m;
   };
-  const gloss = { roughness: 0.6, specularIntensity: 0.25, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 0.4 };
+  const gloss = { roughness: 0.42, specularIntensity: 0.25, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 0.45 };
   const uniforms = { stripe: { value: new Vector4() }, stripeColor: { value: new Color() }, pinColor: { value: new Vector3() }, carSize: { value: new Vector3(52, 22, 14) }, onCarFrom: { value: new Vector4(0, 0, 0, 1) } };
   const paint = lit(MeshPhysicalMaterial, gloss, 'car-stripes', shader => {
     Object.assign(shader.uniforms, uniforms);

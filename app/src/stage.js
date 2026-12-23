@@ -45,7 +45,9 @@ export function createStage(canvas, scenery) {
       cockpit.light(sky, env);
       wet = weather.sky === 'rain';
       surfaces.light(sky, wet ? 1 : 0);
+      smoke.light(sky);
       lamps = lampPower(weather);
+      track.light({ night: 0.75, dusk: 0.5 }[weather.tod] || 0);
       return env;
     },
     /** model: from loadCar(). If it is broken, this throws and the car before stays. extra: something that stands beside the car. */
@@ -82,7 +84,7 @@ export function createStage(canvas, scenery) {
       smoke.update(state.parts);
       life.update(state, pose, dt, !still && opts.ambience !== false);
       surfaces.move(dt, still ? 0 : sound.mood, still ? 0 : state.sp);
-      surfaces.lamps(lamps, pose, state.car.len);
+      surfaces.lamps(lamps, pose, state.car.len, shown?.meta.dims, !still && (state.braking || state.cd > 0));
       surfaces.detail(opts.detail !== false);
       surfaces.see(sim.track.theme === 'touge' && !inside, pose);
       rain.draw(wet, { speed: still ? 0 : Math.min(1.2, state.sp / 500), steer: Math.max(-1, Math.min(1, state.steer || 0)) }, dt);

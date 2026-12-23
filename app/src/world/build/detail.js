@@ -6,9 +6,10 @@ export function addTrackDetail(X){
  const seg=T.open?n-1:n,nx=i=>T.open?Math.min(i+1,n-1):(i+1)%n,dirt=!!X.dirt;
  // rubbered-in racing line, drifting to the inside of corners
  const off=new Float32Array(n);for(let i=0;i<n;i++){let s=0;for(let j=-12;j<=12;j++){const k=T.open?clamp(i+j,0,n-1):((i+j)%n+n)%n;s+=T.kap[k];}off[i]=clamp(-s/25*hw*260,-hw*0.5,hw*0.5);}
- const rub=[asp[0]*0.78,asp[1]*0.78,asp[2]*0.8];
- if(!dirt)for(let i=0;i<seg;i++){const j=nx(i),a=T.pts[i],b=T.pts[j],na=T.nrm[i],nb=T.nrm[j],w0=off[i],w1=off[j],hwid=hw*0.28;
-  main.quad([a[0]+na[0]*(w0-hwid),0.4,a[1]+na[1]*(w0-hwid)],[b[0]+nb[0]*(w1-hwid),0.4,b[1]+nb[1]*(w1-hwid)],[b[0]+nb[0]*(w1+hwid),0.4,b[1]+nb[1]*(w1+hwid)],[a[0]+na[0]*(w0+hwid),0.4,a[1]+na[1]*(w0+hwid)],rub,12,[0,1,0]);}
+ const rub=[asp[0]*0.72,asp[1]*0.72,asp[2]*0.74];
+ if(!dirt)for(let i=0;i<seg;i++){const j=nx(i),a=T.pts[i],b=T.pts[j],na=T.nrm[i],nb=T.nrm[j],w0=off[i],w1=off[j],hwid=hw*0.42;
+  const up=[0,1,0],P=(p,q,o)=>[p[0]+q[0]*o,0.4,p[1]+q[1]*o],m0=P(a,na,w0),m1=P(b,nb,w1); // darkest in the middle, no edge at the sides
+  for(const e of [-hwid,hwid]){const e0=P(a,na,w0+e),e1=P(b,nb,w1+e);main.v(e0,up,asp,12);main.v(e1,up,asp,12);main.v(m1,up,rub,12);main.v(e0,up,asp,12);main.v(m1,up,rub,12);main.v(m0,up,rub,12);}}
  // gravel traps on the outside of tight corners
  const grv=[.62,.56,.46];
  if(!dirt)for(let i=0;i<seg;i++){const k=T.kap[i];if(Math.abs(k)<1/650)continue;const s=k>0?-1:1,j=nx(i),a=T.pts[i],b=T.pts[j],na=T.nrm[i],nb=T.nrm[j];
