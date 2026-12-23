@@ -5,7 +5,7 @@ import { animTag, capBeg, capEnd } from './capture.js';
 export function v30Ground(X){
  const {T,main,E}=X,A=T.elev.area,hw=T.width/2,gnd=E.ground;
  // the ground dips a little under the road edges (a roadside gutter), so the coarser ground never shows through the road
- const y0=(x,z)=>elevAt(T,x,z)-1.5,yd=(x,z)=>{let h=elevAt(T,x,z)-1.5;const q=trackQuery(X.sim,T,x,z).d;if(q<hw+90)h-=16*Math.min(1,(hw+90-q)/50);return h;};let y=y0;
+ const y0=(x,z)=>elevAt(T,x,z)-1.5,yd=(x,z)=>{let h=elevAt(T,x,z)-1.5;const q=trackQuery(X.sim,T,x,z,hw+90).d;if(q<hw+90)h-=16*Math.min(1,(hw+90-q)/50);return h;};let y=y0;
  const C=500,S=8,gx0=A.x0,gz0=A.z0,ncx=Math.floor((A.nx-1)*A.G/C),ncz=Math.floor((A.nz-1)*A.G/C),band=new Uint8Array(ncx*ncz);
  const RR=hw+520;T.pts.forEach((p,i)=>{if(i%4)return;const a0=Math.floor((p[0]-RR-gx0)/C),a1=Math.floor((p[0]+RR-gx0)/C),b0=Math.floor((p[1]-RR-gz0)/C),b1=Math.floor((p[1]+RR-gz0)/C);
   for(let a=Math.max(0,a0);a<=Math.min(ncx-1,a1);a++)for(let b=Math.max(0,b0);b<=Math.min(ncz-1,b1);b++)band[b*ncx+a]=1;});
@@ -107,7 +107,7 @@ export function v30Post(X){
   const w=Math.round(Math.atan2(dz,dx)*20)+Math.round((a[i+1]-y)*3)*7+Math.round(x+z),q=Math.sin(w*12.9898)*43758.5453,u=q-Math.floor(q),k=0.8+0.38*u;
   a[i]=x+dx*k;a[i+2]=z+dz*k;a[i+1]+=(u-0.5)*h*(ball?0.12:0.09);
   if(ball){const v=(a[i+1]-y)/h*2-1,l=Math.hypot(1,v);a[i+3]=dx/d/l;a[i+4]=v/l;a[i+5]=dz/d/l;}}};
- const tree=(x,z,lod,near)=>{const c=cell(x,z);if(occ.has(c))return false;const d=trackQuery(X.sim,T,x,z).d;if(d<hw+(near?58:42))return false;if(Math.hypot(x-P[0][0],z-P[0][1])<420)return false;if(lakes.length&&inLake(x,z))return false;
+ const tree=(x,z,lod,near)=>{const c=cell(x,z);if(occ.has(c))return false;const d=trackQuery(X.sim,T,x,z,hw+58).d;if(d<hw+(near?58:42))return false;if(Math.hypot(x-P[0][0],z-P[0][1])<420)return false;if(lakes.length&&inLake(x,z))return false;
   occ.add(c);const y=elevAt(T,x,z)-2,a0=main.a.length,r=rnd();
   if(r<0.68){ // sugi (Japanese cedar): tall, dark, narrow
    const h=170+rnd()*170,g=0.8+rnd()*0.35,col=[.09*g,.2*g,.1*g];
