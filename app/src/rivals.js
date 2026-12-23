@@ -13,8 +13,8 @@ const listOf = state => (state.dg?.opp ? [state.dg.opp] : state.bots);
 const hex = colour => `#${colour.map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join('')}`;
 const braking = (o, { dg }) => (dg ? dg.green == null || dg.clk < dg.green + o.rt : !!o.brk);
 
-/** own: { [id]: settings } of the cars the player made. */
-export function createRivals(scene, own = {}) {
+/** own: { [id]: settings } of the cars the player made. warm(): called when there is something new to draw later. */
+export function createRivals(scene, own = {}, warm = () => {}) {
   const others = createOthers();
   scene.add(others.group);
   let sim, garage, poses = [], ghost, ghostShown, single, field = '', ghostCar, env = null, turn = 0, ghostAt = 0;
@@ -39,7 +39,7 @@ export function createRivals(scene, own = {}) {
     const id = sim.state.car.id;
     ghostCar = id;
     others.setGhost();
-    try { const model = await small(id, garage); if (ghostCar === id) others.setGhost(model); } catch (e) { console.info('No ghost', e); }
+    try { const model = await small(id, garage); if (ghostCar === id) { others.setGhost(model); warm(); } } catch (e) { console.info('No ghost', e); }
   }
 
   return {
