@@ -41,6 +41,9 @@ test('a car without performance data, or with nonsense in it, still reaches 60 m
 // The smallest car there can be: a one-triangle body.
 function tiny(more = {}) {
   const part = { name: 'body', c: [0, 5, 0], sc: 0.01, pos: Int16Array.of(-900, 0, 0, 900, 0, 0, 0, 300, 0), nor: Int8Array.of(0, 0, 127, 0, 0, 127, 0, 0, 127), col: new Uint8Array(9).fill(200), mat: Uint8Array.of(0, 0, 0), idx: Uint32Array.of(0, 1, 2) };
+  return packed(part, more);
+}
+function packed(part, more) {
   const { parts, buffer } = packParts([part]);
   return { file: { format: 'ford-racing-drift-car', version: 1, uid: 'tiny', mesh: { parts, mats: [{ role: 'paint' }] }, bin: Buffer.from(buffer).toString('base64'), ...more }, buffer };
 }
@@ -59,6 +62,15 @@ test('points without a direction get one, so nothing is drawn black', () => {
   const { file, buffer } = tiny(), part = file.mesh.parts[0];
   new Int8Array(buffer, part.nor, 9).fill(0);
   assert.deepEqual([...readPart(buffer, part).nor], [0, 0, 127, 0, 0, 127, 0, 0, 127]);
+});
+
+test('a surface that is in the file twice, back to back, is taken once and gets its own direction', () => {
+  // A square standing up and one lying down, sharing an edge, each with a back on the same points.
+  const quads = [[0, 1, 2], [0, 2, 3], [1, 4, 5], [1, 5, 2]], idx = Uint32Array.from([...quads, ...quads.map(([a, b, c]) => [a, c, b])].flat());
+  const part = { name: 'body', c: [0, 0, 0], sc: 1, pos: Int16Array.of(0, 0, 0, 0, 0, 9, 9, 0, 9, 9, 0, 0, 0, 9, 9, 9, 9, 9), nor: new Int8Array(18), col: new Uint8Array(18), mat: new Uint8Array(6), idx };
+  const { file, buffer } = packed(part), { meta, buffer: made } = carFileModel(readCarFile(file), buffer), p = readPart(made, meta.parts[0]);
+  assert.equal(p.idx.length / 3, 4);
+  p.idx.forEach((i, k) => assert.equal(Math.abs(p.nor[i * 3 + (k < 6 ? 1 : 2)]), 127, `corner ${k}`)); // no rounding over the edge between them
 });
 
 test('broken car files are refused with a message', () => {
