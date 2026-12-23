@@ -29,9 +29,12 @@ export function createLampLight(objects, points, height, beam) {
     vertexShader: 'attribute vec2 at; varying vec2 pool; varying float far; varying vec3 spot; void main() { pool = at; spot = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); far = gl_Position.w; }',
     fragmentShader: `uniform float power, uLamp; uniform vec3 uLampAt, uLampTo; varying vec2 pool; varying float far; varying vec3 spot;
 void main() {
-  float d = max(0.0, 1.0 - dot(pool, pool));
-  vec3 ray = spot - uLampAt; float away = length(ray), lit = uLamp * smoothstep(0.8, 0.95, dot(ray, uLampTo) / max(away, 0.01)) / (1.0 + pow(away / 650.0, 2.0));
-  gl_FragColor = vec4(vec3(1.0, 0.9, 0.7) * d * d * power / (1.0 + far * 0.0002) * (1.0 - 0.75 * lit), 1.0);
+  float d = 1.0 - dot(pool, pool);
+  if (d <= 0.0) discard;
+  d *= d * power / (1.0 + far * 0.0002);
+  vec3 ray = spot - uLampAt; float ahead = dot(ray, uLampTo), away = dot(ray, ray);
+  if (ahead > 0.0 && ahead * ahead > 0.64 * away) d *= 1.0 - 0.75 * uLamp * smoothstep(0.8, 0.95, ahead * inversesqrt(away)) / (1.0 + away / 422500.0);
+  gl_FragColor = vec4(vec3(1.0, 0.9, 0.7) * d, 1.0);
 }`,
   });
   const mesh = new Mesh(geometry, material);
