@@ -2,6 +2,7 @@
 import { CylinderGeometry, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial } from 'three';
 import { createFlames } from './flames.js';
 import { partGeometry, place, shadowGeometry } from './car-mesh.js';
+import { materialsFor } from './car-pictures.js';
 import { GLASS, PAINT } from './materials.js';
 import { wheelGeometry, wheelLayout } from './wheels.js';
 
@@ -9,8 +10,9 @@ const WHEEL = 3.74; // the wheel radius the physics turns spin with
 const ROLL_AT = 3; // height the body rolls and pitches around
 const move = new Matrix4();
 
-/** model: { meta, buffer } from load.js. kinds: from carMaterials(). Returns { group, dress(looks), update(pose, state), dispose() }. */
-export function createCar({ meta, buffer }, kinds) {
+/** model: { meta, buffer, picture } from load.js. kinds: from carMaterials(). Returns { group, dress(looks), update(pose, state), dispose() }. */
+export function createCar(model, kinds) {
+  const { meta, buffer } = model, drawn = materialsFor(model, kinds);
   const group = new Group(), tipped = new Group(), body = new Group(), inner = new Group(), used = [];
   group.rotation.order = 'YZX'; // heading, then slope along and across the car
   body.rotation.order = 'XZY';
@@ -24,7 +26,7 @@ export function createCar({ meta, buffer }, kinds) {
   const parts = Object.fromEntries(meta.parts.map(p => [p.name, p]));
   const shape = p => { const s = partGeometry(buffer, p); used.push(s.geometry); return s; };
   const mesh = p => {
-    const s = shape(p), m = place(new Mesh(s.geometry, s.materials.map(k => (k === PAINT ? kinds.trim : kinds[k] || kinds[0]))), p);
+    const s = shape(p), m = place(new Mesh(s.geometry, s.materials.map(k => (k === PAINT ? kinds.trim : drawn.of(k)))), p);
     m.receiveShadow = true;
     return m;
   };
@@ -70,7 +72,7 @@ export function createCar({ meta, buffer }, kinds) {
     dress({ look, ride = 0, paint, finish, builtin = false, clearGlass = false }) {
       if (look.wStyle === 'stock' && meta.bareWheels) { look = { ...look, wStyle: meta.bareWheels }; finish = '#8b9097'; } // a model whose own wheels are plain discs
       kinds.dress({ paint, finish, look, size: meta.dims, body: parts.body });
-      shell.material = bodyShape.materials.map(k => (k === GLASS && clearGlass ? kinds.clear : kinds[k] || kinds[0]));
+      shell.material = bodyShape.materials.map(k => (k === GLASS && clearGlass ? kinds.clear : drawn.of(k)));
       layout = wheelLayout(meta.wheels, look, { builtin, ride });
       custom = look.wStyle !== 'stock';
       strip();
@@ -121,6 +123,7 @@ export function createCar({ meta, buffer }, kinds) {
     dispose() {
       strip();
       for (const thing of used) thing.dispose();
+      drawn.dispose(true);
     },
   };
 }

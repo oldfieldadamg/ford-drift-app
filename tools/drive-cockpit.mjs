@@ -55,6 +55,46 @@ export async function cockpitChecks({ newPage, origin, check, shots }) {
     await page.close();
   }
 
+  /** The dials in a car's own interior, and a picture on a model (no car has one yet, so it is a made-up square). */
+  async function gauges() {
+    const { page, problems } = await open('?track=skid&mode=ta&car=ford_mustang_gtd_2025', 480, 270);
+    const s = await page.evaluate(async () => {
+      const gas = () => ({ steer: 0, throttle: 1, brake: 0, hand: false }), { gauges: g } = (game.look(0.1), game.drawOnce(0.1), game.stage.cockpit), before = g.shown;
+      game.sim.state.cd = 0.01;
+      await game.advance(2.5, gas);
+      game.drawOnce(0.1);
+      const [, mph] = g.shown.split('|'), real = Math.round(game.sim.state.sp * 0.22);
+      const gl = document.querySelector('canvas').getContext('webgl2');
+      return { moved: before !== g.shown, mph: +mph, real, there: !!g.mesh.parent, error: gl.getError() };
+    });
+    check('the dials of a car\u2019s own interior work', !problems.length && s.moved && s.there && s.real > 20 && Math.abs(s.mph - s.real) <= 1 && !s.error, problems[0] || `${s.mph} mph on the dial at ${s.real}`);
+    const colour = await page.evaluate(async () => {
+      const c = Object.assign(document.createElement('canvas'), { width: 4, height: 4 }), x = c.getContext('2d');
+      x.fillStyle = '#00ff00'; x.fillRect(0, 0, 4, 4);
+      const n = 4, buffer = new ArrayBuffer(24 + 12 + 12 + 4 + 24 + 16);
+      new Int16Array(buffer, 0, 12).set([0, 0, -300, 0, 0, 300, 0, 600, 300, 0, 600, -300]);
+      new Int8Array(buffer, 24, 12).set([-127, 0, 0, -127, 0, 0, -127, 0, 0, -127, 0, 0]);
+      new Uint8Array(buffer, 36, 12).fill(128);
+      new Uint8Array(buffer, 48, 4).fill(11);
+      new Uint32Array(buffer, 52, 6).set([0, 1, 2, 0, 2, 3]);
+      new Uint16Array(buffer, 76, 8).set([0, 65535, 65535, 65535, 65535, 0, 0, 0]);
+      const meta = { dims: { len: 60, wid: 60, h: 60 }, wheels: [], parts: [{ name: 'body', v: n, t: 2, c: [0, 0, 0], sc: 0.1, pos: 0, nor: 24, col: 36, mat: 48, idx: 52, uv: 76 }] };
+      game.camera = 4;
+      game.stage.setCar({ meta, buffer, picture: await createImageBitmap(c) });
+      game.stage.dress(game.sim);
+      game.look(0.1);
+      game.drawOnce();
+      const gl = document.querySelector('canvas').getContext('webgl2'), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, all = new Uint8Array(w * h * 4);
+      game.drawOnce();
+      gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, all);
+      let green = 0;
+      for (let i = 0; i < all.length; i += 4) if (all[i + 1] > 60 && all[i + 1] > all[i] * 1.8 && all[i + 1] > all[i + 2] * 1.8) green++;
+      return green / (w * h);
+    });
+    check('a picture on a car model is drawn', !problems.length && colour > 0.02, problems[0] || `${(colour * 100).toFixed(1)}% of the screen has its colour`);
+    await page.close();
+  }
+
   /** What the camera button and the setting do, with real keys. */
   async function choosing() {
     const { page, problems } = await newPage(480, 270);
@@ -97,6 +137,6 @@ export async function cockpitChecks({ newPage, origin, check, shots }) {
     await page.close();
   }
 
-  const jobs = [everyCar, driving, choosing, alive, () => budget('haruna', 'ta'), () => budget('irohadown', 'race'), () => budget('suzuka', 'race'), () => budget('haruna', 'race', 'toyota_ae86_trueno'), () => budget('irohaup', 'ta', 'porsche_911_gt3rs_992_2023')];
+  const jobs = [everyCar, driving, gauges, choosing, alive, () => budget('haruna', 'ta'), () => budget('irohadown', 'race'), () => budget('suzuka', 'race'), () => budget('haruna', 'race', 'toyota_ae86_trueno'), () => budget('irohaup', 'ta', 'porsche_911_gt3rs_992_2023')];
   await Promise.all(Array.from({ length: 4 }, async () => { while (jobs.length) { const job = jobs.shift(); await job().catch(e => check('cockpit', false, e.message)); } }));
 }

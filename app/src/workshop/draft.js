@@ -31,7 +31,7 @@ export function draftOfFile(data) {
 
 /** A copy of a car that comes with the game. car: from loadCar(). perf: its published figures, so that the copy drives the same. */
 export function draftOfGame({ settings, model }, perf) {
-  const names = Object.fromEntries(Object.entries(KIND).map(([role, n]) => [n, role])), { credit, ...rest } = settings, mats = Array.from({ length: 11 }, (_, n) => ({ name: names[n] ? ROLES[names[n]] : 'Other parts', role: names[n] || 'plain' }));
+  const names = Object.fromEntries(Object.entries(KIND).map(([role, n]) => [n, role])), { credit, ...rest } = settings, mats = Array.from({ length: 12 }, (_, n) => ({ name: names[n] ? ROLES[names[n]] : 'Other parts', role: names[n] || 'plain' }));
   const file = { ...rest, uid: newId(), name: `My ${settings.name}`.slice(0, 40), ...(credit && { credit }), ...(perf && { perf }), dims: model.meta.dims, mesh: { parts: model.meta.parts.map(p => ({ ...p })), wheels: model.meta.wheels, mats } };
   delete file.pack;
   return { ...draftOf(readable(file), new Uint8Array(model.buffer)), fresh: true };

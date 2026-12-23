@@ -5,10 +5,11 @@
 //   4. the eye: behind and above the wheel, under the roof lining and clear of the headrest
 import { clamp } from '../physics/util.js';
 
-const GLASS = 4, NONE = 1e9;
+export const GLASS = 4;
+const NONE = 1e9;
 
 /** The body as loose triangles: at has 9 numbers for each, kind its material. */
-function trianglesOf({ meta, buffer }) {
+export function trianglesOf({ meta, buffer }) {
   const part = meta.parts.find(p => p.name === 'body'), { v, t, sc, c } = part, pos = new Int16Array(buffer, part.pos, v * 3), idx = new Uint32Array(buffer, part.idx, t * 3), mat = new Uint8Array(buffer, part.mat, v);
   const at = new Float32Array(t * 9), kind = new Uint8Array(t);
   for (let i = 0; i < t * 3; i++) for (let j = 0; j < 3; j++) at[i * 3 + j] = pos[idx[i] * 3 + j] * sc + c[j];
@@ -24,7 +25,7 @@ function each(at, t, use) {
 }
 
 /** How far the nearest thing that is not glass is from o in the direction d, or null if it is further than most. */
-function ray({ at, kind, n }, o, d, most) {
+export function ray({ at, kind, n }, o, d, most) {
   let best = most;
   for (let t = 0; t < n; t++) {
     if (kind[t] === GLASS) continue;
@@ -79,6 +80,15 @@ function wheelAmong(parts, windscreen, W, H) {
   return wheel;
 }
 
+/** Loose pieces in the middle of the wheel, such as the horn's cover and badge, turn with it. Levers and the column reach out of it and stay. */
+function addHub(parts, wheel) {
+  const { c, e } = wheel, half = Math.max(e[1], e[2]) / 2, own = wheel.tris;
+  wheel.tris = parts.reduce((all, p) => {
+    const within = p.tris !== own && p.e[0] < 1.2 && p.c[0] - c[0] < 0.6 && [1, 2].every(j => Math.abs(p.c[j] - c[j]) + p.e[j] / 2 < half * 0.62) && Math.abs(p.c[2] - c[2]) < half * 0.2;
+    return within ? all.concat(p.tris) : all;
+  }, own);
+}
+
 /** The steering wheel's axis, roughly forward: the direction in which its points are spread least. */
 function axisOf(at, { tris, c }) {
   let xx = 0, yy = 0, zz = 0, xy = 0, xz = 0, yz = 0, best, least = Infinity;
@@ -109,7 +119,7 @@ export function findInterior(model, { L, W, H }, right) {
   }
   if (cells.size / ((to - from) * (high - low) * side * 2) < 0.1) return undefined;
 
-  const wheel = wheelAmong(partsNear(body, x, y, W, H), x, W, H);
+  const parts = partsNear(body, x, y, W, H), wheel = wheelAmong(parts, x, W, H);
   let [ex, ey, ez] = wheel ? [wheel.c[0] - 6, wheel.c[1] + 3, wheel.c[2]] : [x - 12, clamp(H * 0.78, 7, 26), W * 0.2 * (right ? 1 : -1)];
   const up = ray(body, [ex, ey, ez], [0, 1, 0], 6);
   if (up !== null) ey = Math.min(ey, ey + up - 1.8);
@@ -118,5 +128,7 @@ export function findInterior(model, { L, W, H }, right) {
   const ahead = ray(body, [ex, ey, ez], [1, -0.2, 0], 3.5);
   if (ahead !== null) ex -= 3.5 - ahead;
   const roof = ray(body, [ex + 5.5, ey, 0], [0, 1, 0], 12), big = wheel && Math.max(wheel.e[1], wheel.e[2]);
-  return { eye: [ex, ey, ez], anchor: [ex + 5.5, ey + (roof !== null ? roof - 0.25 : 1.6), 0], wheel: wheel && { tris: new Set(wheel.tris), at: wheel.c, axis: axisOf(at, wheel), rim: big < 3 ? Math.max(1.75, big / 2 + 0.25) : 0 } };
+  const axis = wheel && axisOf(at, wheel);
+  if (wheel) addHub(parts, wheel);
+  return { eye: [ex, ey, ez], anchor: [ex + 5.5, ey + (roof !== null ? roof - 0.25 : 1.6), 0], wheel: wheel && { tris: new Set(wheel.tris), at: wheel.c, axis, big, rim: big < 3 ? Math.max(1.75, big / 2 + 0.25) : 0 } };
 }
