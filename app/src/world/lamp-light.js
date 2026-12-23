@@ -1,0 +1,40 @@
+// Pools of light under the light towers, after dark. One draw for the whole track, and it reads no pictures.
+import { AddEquation, BufferAttribute, BufferGeometry, CustomBlending, DstColorFactor, Mesh, OneFactor, ShaderMaterial } from 'three';
+
+const REACH = 215, TOWERS = { light: 0.4, flood: 0.15 }; // how far the light goes; how much of the way to the road its middle is
+
+/** Corners and where each one is in its pool, -1 to 1. objects: from buildWorld. points: the middle of the road. height(x, y): of the ground, or null on flat land. */
+export function lampPools(objects, points, height) {
+  const place = [], at = [], cells = height ? 6 : 1; // on hills the pool follows the ground
+  for (const o of objects) {
+    if (!Object.hasOwn(TOWERS, o.kind)) continue;
+    const near = points.reduce((best, p) => { const d = (p[0] - o.x) ** 2 + (p[1] - o.y) ** 2; return d < best.d ? { d, p } : best; }, { d: Infinity }).p, by = TOWERS[o.kind];
+    const x = o.x + (near[0] - o.x) * by, y = o.y + (near[1] - o.y) * by, corner = (i, j) => {
+      const u = i / cells * 2 - 1, v = j / cells * 2 - 1, px = x + u * REACH, py = y + v * REACH;
+      place.push(px, (height ? height(px, py) : 0) + 1, py);
+      at.push(u, v);
+    };
+    for (let i = 0; i < cells; i++) for (let j = 0; j < cells; j++) for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) corner(i + a, j + b);
+  }
+  return { place: new Float32Array(place), at: new Float32Array(at) };
+}
+
+/** Returns { mesh, set(night 0 to 1), dispose() }. */
+export function createLampLight(objects, points, height) {
+  const { place, at } = lampPools(objects, points, height), power = { value: 0 };
+  const geometry = new BufferGeometry().setAttribute('position', new BufferAttribute(place, 3)).setAttribute('at', new BufferAttribute(at, 2));
+  const material = new ShaderMaterial({
+    // what is there already, times one plus the light: the ground keeps its pattern
+    transparent: true, depthWrite: false, blending: CustomBlending, blendEquation: AddEquation, blendSrc: DstColorFactor, blendDst: OneFactor, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, side: 2, uniforms: { power },
+    vertexShader: 'attribute vec2 at; varying vec2 pool; varying float far; void main() { pool = at; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); far = gl_Position.w; }',
+    fragmentShader: 'uniform float power; varying vec2 pool; varying float far; void main() { float d = max(0.0, 1.0 - dot(pool, pool)); gl_FragColor = vec4(vec3(1.0, 0.9, 0.7) * d * d * power / (1.0 + far * 0.0002), 1.0); }',
+  });
+  const mesh = new Mesh(geometry, material);
+  mesh.frustumCulled = mesh.visible = false;
+  mesh.renderOrder = 0.5; // under tyre marks and smoke
+  return {
+    mesh,
+    set(night) { power.value = night; mesh.visible = night > 0 && place.length > 0; },
+    dispose() { geometry.dispose(); material.dispose(); },
+  };
+}

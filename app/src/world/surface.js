@@ -149,7 +149,7 @@ if (dot(from, from) < 14400.0) { // Around the player's car: hardly any light ge
  float level = 1.0 - smoothstep(2.0, 14.0, abs(from.y + 6.0));
  if (level > 0.0) {
   outgoingLight *= 1.0 - 0.72 * level * (1.0 - smoothstep(-3.0, 7.0, length(max(abs(here) - uBody * vec2(0.9, 0.82), 0.0)) - 1.0));
-  vec2 back = (here + vec2(uBody.x + 14.0, 0.0)) / vec2(24.0, 19.0);
+  vec2 back = (here + vec2(uBody.x + 4.0, 0.0)) / vec2(26.0, 17.0);
   outgoingLight += (diffuseColor.rgb + 0.05 * wetness) * vec3(1.0, 0.05, 0.03) * uLamp * uBrake * level * exp(-dot(back, back));
  }
 }
@@ -202,7 +202,7 @@ vPlace = (modelMatrix * place).xyz;`);
     /** power 0 to 1, from the car's nose. size: { len, wid } of the car. */
     lamps(power, pose, length, size, braking) {
       uniforms.uBody.value.set(length / 2, (size?.wid || 22) / 2);
-      uniforms.uBrake.value = braking ? 1.4 : 0.45;
+      uniforms.uBrake.value = braking ? 0.8 : 0.25;
       uniforms.uLamp.value = power;
       const cos = Math.cos(pose.a), sin = Math.sin(pose.a);
       uniforms.uLampAt.value.set(pose.x + cos * length / 2, pose.z + 6, pose.y + sin * length / 2);

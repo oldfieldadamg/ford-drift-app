@@ -47,6 +47,7 @@ export function createStage(canvas, scenery) {
       surfaces.light(sky, wet ? 1 : 0);
       smoke.light(sky);
       lamps = lampPower(weather);
+      track.light({ night: 1, dusk: 0.6 }[weather.tod] || 0);
       return env;
     },
     /** model: from loadCar(). If it is broken, this throws and the car before stays. extra: something that stands beside the car. */

@@ -3,6 +3,7 @@ import { BufferAttribute, BufferGeometry, Group, InterleavedBuffer, InterleavedB
 import { elevAt } from '../physics/terrain.js';
 import { buildWorld } from './build/scene.js';
 import { FAR, FAR_TREES, SMALL, TREES } from './build/chunks.js';
+import { createLampLight } from './lamp-light.js';
 import { createObjects, toGeometry } from './objects.js';
 import { createSpectators } from '../render/spectators.js';
 
@@ -40,9 +41,12 @@ export function createTrack({ key, track, pad, zones, world = buildWorld({ key, 
   const height = track.elev ? (x, y) => elevAt(track, x, y) : () => 0;
   if (track.elev) for (const m of group.children) if (m.material === materials.arch) lift(m.geometry, height);
   const objects = createObjects(world, materials, height), people = materials.people.place(world.people, track.theme === 'touge');
-  group.add(...objects.meshes, ...people.meshes);
+  const lamps = createLampLight(world.objects, track.pts, track.elev && height);
+  group.add(...objects.meshes, ...people.meshes, lamps.mesh);
   return {
     group, crowd: world.crowd,
+    /** night: 0 to 1, for the light towers. */
+    light(night) { lamps.set(night); },
     /** state: sim.state. */
     update(state) {
       for (const { mesh, center, radius, range } of ranged) {
@@ -58,7 +62,7 @@ export function createTrack({ key, track, pad, zones, world = buildWorld({ key, 
         if (on) { b.was = b.mesh.visible; b.mesh.visible = Math.hypot(state.x - b.center.x, state.y - b.center.z) - b.radius < b.most; } else b.mesh.visible = b.was;
       }
     },
-    dispose() { objects.dispose(); people.dispose(); for (const m of group.children) if (!m.isBatchedMesh) m.geometry.dispose(); },
+    dispose() { objects.dispose(); people.dispose(); lamps.dispose(); for (const m of group.children) if (!m.isBatchedMesh) m.geometry.dispose(); },
   };
 }
 

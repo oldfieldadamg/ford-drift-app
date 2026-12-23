@@ -8,7 +8,7 @@ export function skyFor(theme, { sky, tod }) {
     Object.assign(e, { sun: [e.sun[0], 0.2, e.sun[2]], sunCol: [1.75, 1.12, 0.58], skyHor: mix(e.skyHor, [1, 0.64, 0.36], 0.75), skyTop: mix(e.skyTop, [0.2, 0.28, 0.6], 0.5) });
     Object.assign(e, { fog: mix(e.fog, [0.96, 0.68, 0.48], 0.65), ambSky: mix(e.ambSky, [0.42, 0.38, 0.44], 0.5), ambGnd: mix(e.ambGnd, [0.26, 0.18, 0.12], 0.5) });
   } else if (tod === 'dusk') {
-    Object.assign(e, { sun: [e.sun[0], 0.05, e.sun[2]], sunCol: [0.85, 0.42, 0.3], skyHor: [0.78, 0.4, 0.34], skyTop: [0.07, 0.09, 0.24], fog: [0.34, 0.24, 0.3], ambSky: [0.24, 0.24, 0.36], ambGnd: [0.1, 0.08, 0.09], fogDen: e.fogDen * 1.1, night: 0.25 });
+    Object.assign(e, { sun: [e.sun[0], 0.05, e.sun[2]], sunCol: [0.85, 0.42, 0.3], skyHor: [0.9, 0.5, 0.36], skyTop: [0.09, 0.12, 0.33], fog: [0.34, 0.24, 0.3], ambSky: [0.24, 0.24, 0.36], ambGnd: [0.1, 0.08, 0.09], fogDen: e.fogDen * 1.1, night: 0.25 });
   } else if (tod === 'night') {
     Object.assign(e, { sun: [0.35, 0.62, 0.42], sunCol: [0.16, 0.19, 0.28], skyHor: [0.07, 0.09, 0.16], skyTop: [0.01, 0.015, 0.045], fog: [0.05, 0.06, 0.1], ambSky: [0.17, 0.19, 0.29], ambGnd: [0.06, 0.06, 0.075], fogDen: e.fogDen * 1.2, cover: 0.3, night: 1 });
   }
