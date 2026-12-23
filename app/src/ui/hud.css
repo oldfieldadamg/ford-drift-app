@@ -61,6 +61,12 @@
 #hInc { right: 12px; bottom: 102px; min-width: 120px; text-align: center; font-size: 11px; color: #cfe0ff; white-space: nowrap; }
 #hInc .big { font-size: 26px; font-weight: 900; color: #fff; }
 #hInc small { font-size: 13px; color: #aab; }
+#hInc .low { margin-top: 3px; padding-top: 3px; border-top: 1px solid rgba(120,170,255,.3); font-weight: 700; }
+#hInc .low b { color: #7fe08a; }
+#hInc .low p { display: grid; grid-template-columns: 8px 8px; gap: 5px 20px; justify-content: center; margin: 4px 0 2px; } /* the four wheels from above: green holds, orange slips, an empty one hangs in the air */
+#hInc .low i { height: 12px; border-radius: 2px; background: #3fc06a; box-sizing: border-box; }
+#hInc .low i.slips { background: #ff9a3d; }
+#hInc .low i.up { background: none; border: 1px solid #8fa3c4; }
 #hInc.warn { border-color: #ff8a3d; }
 #hInc.warn .big { color: #ffb070; }
 
@@ -111,6 +117,10 @@
 .touchui #hTan { padding: 3px 10px; font-size: 11px; }
 .touchui #hInc { padding: 2px 8px; }
 .touchui #hInc .big { font-size: 20px; }
+.touchui #hInc .low { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.touchui #hInc .low p { grid-template-columns: 7px 7px; gap: 3px 9px; margin: 0; }
+.touchui #hInc .low i { height: 9px; }
+.touchui #hInc [data-hud=diffs] { display: none; } /* the button says it */
 .touchui #hTree { top: 58px; width: max-content; max-width: 200px; font-size: 12px; gap: 4px; }
 .touchui #hTree p { margin-bottom: 3px; }
 .touchui #hTree i { width: 12px; height: 12px; }

@@ -1,0 +1,19 @@
+// Low range during a run: the camera that turns around the truck, and what the phone's LOW and LOCK buttons show. physics/low-range.js drives.
+import { createAround } from './render/around.js';
+
+/** area: the picture. get: { sim, camera, touch, look: the gamepad's right stick, hud }, as they are now. running(): the truck is being driven. */
+export function createCrawling(area, get, running) {
+  const around = createAround(area, () => running() && get.camera?.around);
+  return {
+    begin: around.begin,
+    /** Says how, when the camera was picked. */
+    explain() { if (get.camera.around) get.hud.note({ text: get.pad ? 'Right stick: look around the truck' : get.touch.on ? 'Drag to look around, pinch to zoom' : 'Drag with the mouse to look around, scroll to zoom', secs: 4 }); },
+    /** Once per picture. Returns where the camera looks from. */
+    frame(dt) {
+      const { sim, touch } = get, { low, crawl } = sim.state;
+      if (get.camera.around) around.stick(get.look, dt);
+      if (low) touch.light({ range: [low.range === 'low', low.range === 'low' ? 'LOW \u2713' : 'LOW'], locker: [!!crawl && low.lockers > 0, crawl && ['LOCK', 'REAR', 'BOTH'][low.lockers] || 'LOCK'] });
+      return around.at;
+    },
+  };
+}

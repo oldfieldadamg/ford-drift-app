@@ -1,5 +1,6 @@
 // Camera maths without three.js. Distances are game units (10 = 1 m); points are [x, height, z].
 import { clamp, wrapPi } from '../physics/util.js';
+import { FROM } from './around.js';
 
 const RAD = Math.PI / 180, FOLLOW = 0.4; // how much of a jump the camera goes along with: with v4.8's 0.75 the car hardly rose in the picture
 // id is the number the live game stores in the player's save.
@@ -9,22 +10,25 @@ export const CAMERAS = [
   { id: 2, name: 'TOP-DOWN', h: 560, fov: 50, top: true },
   { id: 3, name: 'COCKPIT', fov: 70, cockpit: true },
   { id: 4, name: 'CLOSE CHASE', dist: 58, h: 22, look: 38, fov: 64, pull: 0.03, close: true },
+  { id: 5, name: 'PAN-AROUND', dist: 118, fov: 46, around: true }, // only for trucks with a low range, where they can use it
 ];
-const DEFAULTS = { camDr: 0, camGr: 4 };
-/** Drift and the other modes each remember their own camera, under the live game's names. */
-export const cameraKey = mode => (mode === 'drift' ? 'camDr' : 'camGr');
+const DEFAULTS = { camDr: 0, camGr: 4, camCr: 5 };
+/** Drift, rock trails and the other modes each remember their own camera; the first and the last under the live game's names. */
+export const cameraKey = (mode, rocks) => (rocks ? 'camCr' : mode === 'drift' ? 'camDr' : 'camGr');
 /** The saved camera. */
-export function savedCamera(opts, mode) {
-  const key = cameraKey(mode), byId = id => CAMERAS.find(c => c.id === id);
+export function savedCamera(opts, mode, rocks) {
+  const key = cameraKey(mode, rocks), byId = id => CAMERAS.find(c => c.id === id);
   return byId(opts[key]) || byId(DEFAULTS[key]);
 }
-export const nextCamera = camera => CAMERAS[(CAMERAS.indexOf(camera) + 1) % CAMERAS.length];
+/** low: the truck has a low range here. */
+export function nextCamera(camera, low) { const all = CAMERAS.filter(c => low || !c.around); return all[(all.indexOf(camera) + 1) % all.length]; }
 
 /**
  * Moves the camera one frame on.
  * cam   { yaw, shake, fov }: kept between frames. The physics sets yaw on a reset and shake on a hit
  * car   pose from pose.js, plus len and h (car size), maxSpeed and boosting
  * view  { camera: one of CAMERAS, zoom, time (seconds), random, hills }
+ * around { turn, up, near }: where PAN-AROUND looks from. From around.js
  * seat  (cam, car, dt) => { eye, target, up }: the driver's eyes, for COCKPIT. From cockpit/cockpit.js
  * hills { height(x, y), wall(x, height, y): is this point inside a wall }, only on tracks with hills
  */
@@ -49,6 +53,14 @@ export function moveCamera(cam, car, view, dt) {
     return { eye, target: [car.x + car.vx * 0.15, under, car.y + car.vy * 0.15], up: [0, 0, -1], fov: cam.fov / RAD };
   }
 
+  if (camera.around) { // it turns with the truck but does not lean with it, so that slopes look like slopes
+    const { turn, up, near } = view.around || FROM, dist = camera.dist / zoom / near, a = cam.yaw + turn, h = car.h || 18, target = [car.x, car.z + h * 0.42, car.y];
+    const eye = [target[0] + Math.cos(a) * Math.cos(up) * dist, target[1] + Math.sin(up) * dist, target[2] + Math.sin(a) * Math.cos(up) * dist];
+    if (view.hills) pullIn(cam, car, eye, target[1], view.hills, dt, 2, 7);
+    shake(cam, eye, car, time, random, dt, 0.25);
+    return { eye, target, fov: cam.fov / RAD };
+  }
+
   const cos = Math.cos(cam.yaw), sin = Math.sin(cam.yaw), roof = close ? car.h || 14 : 0;
   const dist = (camera.dist + car.sp * camera.pull) / zoom;
   const height = (close ? Math.max(camera.h, roof * 1.45) : camera.h) / Math.sqrt(zoom); // close: just above the roof
@@ -65,17 +77,17 @@ function shake(cam, eye, car, time, random, dt, share = 1) {
   if (car.boosting) { eye[0] += (random() - 0.5) * 1.6 * share; eye[1] += (random() - 0.5) * 1.2 * share; }
 }
 
-/** Keeps the car in view: if a hillside or wall is between the car and the camera, the camera moves closer. */
-function pullIn(cam, car, eye, from, { height, wall }, dt) {
+/** Keeps the car in view: if a hillside or wall is between the car and the camera, the camera moves closer. free, over: how far the line of sight and the camera stay above the ground. */
+function pullIn(cam, car, eye, from, { height, wall }, dt, free = 10, over = 30) {
   let want = 1;
   for (let k = 1; k <= 8; k++) {
     const f = k / 8, x = car.x + (eye[0] - car.x) * f, y = car.y + (eye[2] - car.y) * f, h = from + (eye[1] - from) * f;
-    if (height(x, y) + 10 > h || wall(x, h, y)) { want = Math.max(0.3, (k - 1) / 8); break; }
+    if (height(x, y) + free > h || wall(x, h, y)) { want = Math.max(0.3, (k - 1) / 8); break; }
   }
   const pull = cam.pull || 1;
   cam.pull = pull + (want - pull) * Math.min(1, (want < pull ? 10 : 2.5) * dt);
   eye[0] = car.x + (eye[0] - car.x) * cam.pull;
   eye[1] = from + (eye[1] - from) * cam.pull + (1 - cam.pull) * 40;
   eye[2] = car.y + (eye[2] - car.y) * cam.pull;
-  eye[1] = Math.max(eye[1], height(eye[0], eye[2]) + 30);
+  eye[1] = Math.max(eye[1], height(eye[0], eye[2]) + over);
 }

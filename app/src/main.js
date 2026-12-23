@@ -25,6 +25,7 @@ import { createBuilding } from './building.js';
 import { createConnecting } from './connecting.js';
 import { createController } from './controller.js';
 import { createCrafting } from './crafting.js';
+import { createCrawling } from './crawling.js';
 import { createCars } from './players-cars.js';
 import { createSounds } from './sounds.js';
 import { createStage } from './stage.js';
@@ -70,6 +71,7 @@ async function start() {
     error: d => console.error(d.error),
   };
   const controller = createController({ running: () => !paused && sim?.mode === 'play', pause: () => pause(true), relay: () => controls(), opts: () => sim.save.opts, hud, wake: sounds.wake });
+  const crawling = createCrawling(document.querySelector('canvas'), { get sim() { return sim; }, get camera() { return camera; }, get pad() { return controller.on; }, get look() { return pad.look(); }, touch, hud }, () => !paused);
   const opts = () => (noTilt ? { ...sim.save.opts, steerMode: 'stick' } : sim.save.opts);
   const thumbs = () => wantsTouch(sim.save.opts, window), tilting = () => touch.on && opts().steerMode === 'tilt';
   const newSim = (save, data) => createSim({ save, ...data, cars: cars.all, ghost: ghosts.load, onEvent: (type, d) => events[type]?.(d) });
@@ -99,6 +101,7 @@ async function start() {
   }
   function begin() {
     sim.cam.pull = 1;
+    crawling.begin();
     stage.dress(sim);
     marks.clear();
     replay.begin();
@@ -117,13 +120,13 @@ async function start() {
     at('builder').hidden = true;
     document.body.classList.remove('inmenu');
     rivals.visible = true;
-    camera = savedCamera(sim.save.opts, sim.state.gm);
+    camera = savedCamera(sim.save.opts, sim.state.gm, sim.track.rocks);
     controls();
     pause(false);
   }
   /** The phone controls and the readouts around them, after a start or a change of settings. */
   function controls() {
-    touch.build({ show: thumbs() && !controller.on, opts: opts(), mode: sim.state.gm, clutch: !sim.state.v48off, manual: sim.manual });
+    touch.build({ show: thumbs() && !controller.on, opts: opts(), mode: sim.state.gm, clutch: !sim.state.v48off, manual: sim.manual, low: sim.hasLow });
     hud.start({ red: sim.redline, opts: sim.save.opts, touch: thumbs(), track: sim.track });
   }
   function pause(on) {
@@ -292,10 +295,11 @@ async function start() {
     finish() { sim.finish(); if (ended) { const d = ended; ended = undefined; results(d); } },
     centre() { tilt.centre(); hud.toast({ text: 'TILT CENTRED' }); if (paused) pause(false); },
     camera() {
-      camera = nextCamera(camera);
-      sim.save.opts[cameraKey(sim.state.gm)] = camera.id;
+      camera = nextCamera(camera, sim.hasLow);
+      const { rocks } = sim.track;
+      if (rocks || !camera.around) sim.save.opts[cameraKey(sim.state.gm, rocks)] = camera.id;
       unsaved = true;
-      if (paused) { panel.label('camera', `CAMERA: ${camera.name}`); draw(1, 0, performance.now() / 1000); } else hud.toast({ text: `CAMERA: ${camera.name}` });
+      if (paused) { panel.label('camera', `CAMERA: ${camera.name}`); draw(1, 0, performance.now() / 1000); } else { hud.toast({ text: `CAMERA: ${camera.name}` }); crawling.explain(); }
     },
     tune() { // nobody can drive and move sliders at once, so the run waits
       if (sim.mode !== 'play') return;
@@ -306,6 +310,7 @@ async function start() {
     radio: sounds.keys.radio,
     up: () => sim.shift(1),
     down: () => sim.shift(-1),
+    range: () => sim.range(), locker: () => sim.locker(),
   };
 
   sim = newSim({ ...file.data, opts: soundDefaults(firstDefaults(file.data?.opts, isPhone(window))) }, files);
@@ -352,7 +357,7 @@ async function start() {
     rivals.update(blend, pose);
     hud.update(state, { track: sim.track, save, maxSpeed: params.maxSpeed, others: rivals, view: sim.cam.yaw, engine: sounds.sound.revs.share, dials: camera.cockpit && !stage.cockpit?.own }, dt);
     const seen = Object.assign({ len: state.car.len, h: state.car.h, maxSpeed: params.maxSpeed, boosting: state.boosting }, pose);
-    const view = stage.look(sim, seen, { camera, zoom: save.opts.zoom, time }, dt);
+    const view = stage.look(sim, seen, { camera, zoom: save.opts.zoom, time, around: crawling.frame(dt) }, dt);
     view.roll = tilt.horizon(tilting() && !camera.top, opts(), dt);
     stage.draw(sim, pose, view, dt, sounds.sound);
     loading.done();

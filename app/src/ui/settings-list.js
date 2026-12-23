@@ -4,7 +4,7 @@ import { CAMERAS } from '../render/camera.js';
 
 const percent = v => `${Math.round(v * 100)}%`, times = v => `${(+v).toFixed(2)}x`;
 const curve = v => (v === 1 ? '1.0 (straight)' : `${v.toFixed(1)} ${v > 1 ? '(gentle start)' : '(quick start)'}`);
-const cameras = CAMERAS.map(c => [c.id, c.name[0] + c.name.slice(1).toLowerCase()]);
+const cameras = CAMERAS.filter(c => !c.around).map(c => [c.id, c.name[0] + c.name.slice(1).toLowerCase()]);
 
 export const TABS = { drive: 'Driving', controls: 'Controls', view: 'View', sound: 'Sound', game: 'Game', dev: 'Developer' };
 

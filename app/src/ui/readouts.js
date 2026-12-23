@@ -8,7 +8,7 @@ import { clamp } from '../physics/util.js';
 const MPH = 0.22;
 
 /** The gear as one letter. */
-export const gearOf = c => (c.gear === 0 ? 'R' : c.sp < 5 ? 'N' : String(c.v4p && c.v4pS ? c.v4pS.g + 1 : c.gear));
+export const gearOf = c => (c.crawl ? (c.crawl.back ? 'R' : String(c.crawl.gear + 1)) : c.gear === 0 ? 'R' : c.sp < 5 ? 'N' : String(c.v4p && c.v4pS ? c.v4pS.g + 1 : c.gear));
 
 /** state: sim.state. track: sim.track. */
 export function readouts(state, track) {
@@ -17,7 +17,7 @@ export function readouts(state, track) {
     score: null, mode: null,
     clockLabel: 'TIME', clock: c.unl ? '∞' : clock(c.t),
     laps: L ? `LAP ${L.n + 1}  ${lapTime(L.t)}\n${L.last != null ? `LAST ${lapTime(L.last)}  ` : ''}BEST ${best}` : '',
-    speed: String(Math.round(c.sp * MPH)),
+    speed: c.crawl && c.sp * MPH < 9.95 ? (c.sp * MPH).toFixed(1) : String(Math.round(c.sp * MPH)),
     gear: gearOf(c),
     angle: null, zone: '', tyres: null, tree: null, tandem: null,
   };
@@ -58,12 +58,20 @@ function tree(c) {
   };
 }
 
+/** A truck with a low range: { range, diffs, wheels: [front left, front right, back left, back right], each up (in the air), slips, holds or '' in high range }. Null for other cars. */
+export function lowRange({ low, crawl }) {
+  if (!low) return null;
+  const wheel = i => { const h = crawl.hubs[i]; return h.load < 200 ? 'up' : h.slip > 0.6 ? 'slips' : 'holds'; };
+  return { range: low.range === 'low' ? '4 LOW' : '4 HIGH', diffs: crawl ? ['OPEN', 'REAR LOCK', 'BOTH LOCKED'][low.lockers] : '', wheels: crawl ? [1, 0, 3, 2].map(wheel) : null };
+}
+
 const slope = { along: 0, across: 0 };
 /** Off-road: how steep the ground under the car is. dt: seconds since the last call, or undefined for a new run. Null on the road. */
 export function incline(state, track, dt) {
   if (dt == null) slope.along = slope.across = 0;
   if (!(track.surf === 'dirt' || state.track === 'offroad')) return null;
-  if (!state.air) {
+  if (state.crawl) Object.assign(slope, { along: state.gp, across: state.gr }); // how the truck itself stands
+  else if (!state.air) {
     const ca = Math.cos(state.a), sa = Math.sin(state.a), h = (f, s) => terrainAt(track, state.x + ca * f - sa * s, state.y + sa * f + ca * s, state.gi).h, k = 1 - Math.exp(-(dt ?? 1) * 30);
     slope.along += (Math.atan2(h(20, 0) - h(-20, 0), 40) - slope.along) * k;
     slope.across += (Math.atan2(h(0, 12) - h(0, -12), 24) - slope.across) * k;
@@ -86,6 +94,7 @@ export function tachScale(redline) {
 
 /** Revs to show now. shown: the last value, or undefined. engine: what is heard, as a share of the redline. */
 export function revs(state, redline, maxSpeed, shown, dt, engine) {
+  if (state.crawl) return shown == null ? state.crawl.rpm : shown + (state.crawl.rpm - shown) * Math.min(1, dt * 18);
   const idle = Math.min(900, redline * 0.12), real = state.v4p && state.v4px != null;
   const share = real ? Math.min(state.v4px, 1.01) : engine ?? 0.12 + 0.8 * clamp((state.sp || 0) / (maxSpeed || 800), 0, 1);
   const now = (state.sp || 0) < 5 && !(state.v4p && state.v4pspin) ? Math.max(idle, (engine || 0) * redline) : Math.max(idle, share * redline);

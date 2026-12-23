@@ -60,6 +60,9 @@
 .ttop button { width: 44px; height: 44px; padding: 10px; border-radius: 50%; }
 .ttop svg { display: block; width: 22px; height: 22px; }
 .ttop span { display: none; }
+.ranges { position: absolute; top: 62px; left: 50%; translate: -50% 0; display: flex; gap: 8px; }
+.ranges button { width: 48px; height: 44px; padding: 0; border-radius: 12px; font-size: 12px; }
+.ranges button.on { background: rgba(40,140,80,.85); border-color: #7fe08a; }
 .hud-classic .ttop button { min-width: 44px; width: auto; height: auto; min-height: 44px; padding: 9px 14px; border-radius: 10px; font-size: 13px; letter-spacing: .08em; white-space: nowrap; }
 .hud-classic .ttop svg { display: none; }
 .hud-classic .ttop span { display: inline; }
@@ -90,6 +93,7 @@
 @media (orientation: portrait) {
   #touch, #touch.pedals-two { --hands: .7; }
   #touch .ttop { top: 104px; left: auto; right: 10px; translate: none; flex-direction: column; }
+  #touch .ranges { top: 214px; left: auto; right: 62px; translate: none; }
   .hud-classic #touch .ttop { top: 122px; }
   .hud-classic .ttop button { max-width: 96px; padding: 7px 10px; font-size: 11px; letter-spacing: .04em; white-space: normal; }
   .steer-buttons:not(.pedals-two) :is(.left, .right) { width: calc(60px * var(--ts)); }

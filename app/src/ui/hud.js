@@ -1,6 +1,6 @@
 // Puts the readouts on the screen. The four layouts for phones are in hud.css.
 import { createMinimap } from './minimap.js';
-import { hasBoost, incline, readouts, revs, tachScale } from './readouts.js';
+import { hasBoost, incline, lowRange, readouts, revs, tachScale } from './readouts.js';
 
 const LAYOUTS = ['clean', 'top', 'min', 'classic'];
 const HEAT = { cold: '#7fb7ff', good: '#7fe08a', hot: '#ff6b4a' };
@@ -10,7 +10,7 @@ export function createHud(root) {
   const el = Object.fromEntries([...root.querySelectorAll('[data-hud]')].map(e => [e.dataset.hud, e]));
   const text = (name, value) => { if (el[name].textContent !== value) el[name].textContent = value; };
   const width = (name, share) => { el[name].style.width = `${(share * 100).toFixed(1)}%`; };
-  const lights = Object.fromEntries([...el.tree.querySelectorAll('[data-light]')].map(e => [e.dataset.light, [...e.children]])), map = createMinimap(el.map);
+  const lights = Object.fromEntries([...el.tree.querySelectorAll('[data-light]')].map(e => [e.dataset.light, [...e.children]])), grips = [...el.grips.children], map = createMinimap(el.map);
   let scale, fresh, redline = 7000, shown, noteEnds;
   return {
     toast({ text: words, color, big }) {
@@ -77,6 +77,9 @@ export function createHud(root) {
       fresh = false;
       el.incline.hidden = !hill;
       if (hill) { text('gradelabel', hill.label); text('grade', hill.big); text('percent', hill.percent); text('roll', hill.detail); el.incline.classList.toggle('warn', hill.warn); }
+      const low = hill && lowRange(state);
+      el.low.hidden = el.lowkeys.hidden = el.lowpad.hidden = !low;
+      if (low) { text('range', low.range); text('diffs', low.diffs); el.grips.hidden = !low.wheels; low.wheels?.forEach((w, i) => { if (grips[i].className !== w) grips[i].className = w; }); }
       map.draw(state, { view, ...others });
       el.zone.hidden = !r.zone;
       text('zone', r.zone);

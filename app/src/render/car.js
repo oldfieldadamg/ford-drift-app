@@ -44,7 +44,7 @@ export function createCar(model, kinds) {
     if (parts[`cal${i}`]) caliper.add(mesh(parts[`cal${i}`])); // calipers steer but do not spin
     hub.add(turning, caliper);
     tipped.add(hub);
-    return { hub, turning, caliper, hidden, front: !!w.front, x: w.x, z: w.z };
+    return { hub, turning, caliper, hidden, front: !!w.front, x: w.x, z: w.z, of: (w.front ? 0 : 2) + (w.z > 0 ? 0 : 1) }; // of: its number in the physics
   });
 
   const flames = createFlames(meta.dims.len);
@@ -104,9 +104,9 @@ export function createCar(model, kinds) {
       body.position.y = ROLL_AT + layout.ride + pose.heave;
       body.rotation.set(pose.roll, 0, pose.pitch);
       wheels.forEach((w, i) => {
-        w.hub.position.y = layout.w[i].y + (w.x > 0 === w.z < 0 ? pose.twist : -pose.twist); // the suspension, on uneven ground
+        w.hub.position.y = layout.w[i].y + (pose.own ? pose[`hub${w.of}`] : w.x > 0 === w.z < 0 ? pose.twist : -pose.twist); // the suspension, on uneven ground
         if (w.front) w.hub.rotation.y = -pose.vsteer * state.lock;
-        w.turning.rotation.z = -(w.front || !state.hand ? pose.spin : pose.spinR) * (WHEEL / layout.w[i].r);
+        w.turning.rotation.z = pose.own ? -pose[`turn${w.of}`] : -(w.front || !state.hand ? pose.spin : pose.spinR) * (WHEEL / layout.w[i].r);
       });
       for (const m of styled) {
         m.userData.on.forEach((i, n) => {

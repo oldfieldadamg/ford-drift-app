@@ -59,6 +59,7 @@ export function createRevs({ random = Math.random, burst = () => {}, clip = () =
       const { idle, red } = engine, free = clutch !== undefined, sp = free ? 0 : c.sp, slip = free ? 0 : c.slip, gas = clutch ?? c.gas ?? 0, floating = idle + (red - idle) * gas;
       const vf = c.vx * Math.cos(c.a) + c.vy * Math.sin(c.a), sf = clamp(Math.abs(vf) / maxSpeed, 0, 1.2);
       let want;
+      if (c.crawl) { this.turn(dt, Math.max(idle, red * Math.min(c.v4px, 1.01)), gas); lastGear = c.gear; return; } // the engine of crawler.js: its converter slips, so it revs while the truck stands
       if (c.gear === 0) want = idle + (red * 0.6 - idle) * clamp(Math.abs(vf) / (maxSpeed * 0.3), 0, 1);
       else if (c.v4p && c.v4px != null) want = Math.max(idle * 1.1, red * Math.min(c.v4px, 1.01));
       else { const low = c.gear === 1 ? idle * 1.1 : red * 0.56; want = low + (red * 0.97 - low) * clamp(sf * 5 - (c.gear - 1), 0, 1); }

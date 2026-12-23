@@ -53,6 +53,7 @@ export function createRecording() {
       if (waits) return;
       const f = { ...pick(pose, FIELDS), ...pick(state, NUMBERS), clutch };
       for (const k of FLAGS) f[k] = !!(k === 'rolling' ? pose : state)[k];
+      f.own = pose.own;
       const before = frames.at(-1);
       if (before) f.a = before.a + wrapPi(f.a - before.a); // never jumps by a whole turn
       if (lead) f.lead = { ...pick(lead.pose, FIELDS), rolling: lead.pose.rolling, braking: lead.braking };
@@ -70,7 +71,7 @@ export function createRecording() {
 }
 
 const mix = (a, b, t, names, out) => { for (const n of names) out[n] = a[n] + (b[n] - a[n]) * t; return out; };
-const poseBetween = (a, b, t, out) => { mix(a, b, t, FIELDS, out); out.rolling = b.rolling; if (!a.rolling) { out.phi = b.phi; out.yc = b.yc; } return out; };
+const poseBetween = (a, b, t, out) => { mix(a, b, t, FIELDS, out); out.rolling = b.rolling; out.own = !!a.own && !!b.own; if (!a.rolling) { out.phi = b.phi; out.yc = b.yc; } return out; };
 /** Picture number and the share of the way to the next one. Over a jump the later one counts. */
 export function between(frames, seconds) {
   const at = clamp(seconds * RATE, 0, frames.length - 1), i = Math.min(Math.floor(at), Math.max(0, frames.length - 2)), a = frames[i], b = frames[i + 1] || a;

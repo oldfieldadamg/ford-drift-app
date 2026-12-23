@@ -71,7 +71,7 @@ export function nextLocker(sim) {
   if (!c.crawl) { v26Sub(sim, 'The lockers work in low range', '#cfe3ff', 2.5); return; }
   low.lockers = (low.lockers + 1) % (c.crawl.truck.lockers.length + 1);
   lock(c);
-  toast(sim, ['DIFFS OPEN', 'REAR LOCKED', 'FRONT + REAR LOCKED'][low.lockers], low.lockers ? '#ffc83d' : '#cfe3ff');
+  toast(sim, ['DIFFS OPEN', 'REAR LOCKED', 'BOTH LOCKED'][low.lockers], low.lockers ? '#ffc83d' : '#cfe3ff');
 }
 function lock(c) { c.crawl.truck.lockers.forEach((axle, i) => { c.crawl.lockers[axle] = i < c.low.lockers; }); }
 
@@ -128,7 +128,8 @@ export function crawlStep(sim, c, T, dt) {
   const tq = trackQuery(sim, T, c.x, c.y), on = c.on = tq.d < T.width / 2 + 14;
   if (stageProgress(sim, c, T, tq, on, dt)) return;
 
-  const pedals = feet(low, s, inp, dt), want = inp.steer - c.steer, v = s.speed(), base = (truck.wheels.front - truck.wheels.back) / METRE;
+  const pedals = feet(low, s, inp, dt); c.gas = pedals.gas; // in reverse too, for the sound
+  const want = inp.steer - c.steer, v = s.speed(), base = (truck.wheels.front - truck.wheels.back) / METRE;
   c.steer += clamp(want, -3.5 * dt, 3.5 * dt);
   const angle = c.steer * Math.min(truck.lock * Math.PI / 180, Math.atan(base * SIDEWAYS / Math.max(v * v, 0.1)));
   s.manual = sim.save.opts.gears === 'manual';

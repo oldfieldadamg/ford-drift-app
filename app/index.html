@@ -12,7 +12,7 @@
 <title>Ford Racing Drift App</title>
 <style>
 html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:manipulation;background:#0a1226;color:#fff;font-family:system-ui,sans-serif;-webkit-text-size-adjust:100%}
-canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 a{color:#8fbcff}
 #boot{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:radial-gradient(circle at 50% 38%,#16294f,#0a1226 70%)}
 #boot.gone{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s,visibility .25s}
@@ -64,9 +64,10 @@ a{color:#8fbcff}
   <canvas id="hMap" data-hud="map" hidden></canvas>
   <div id="hTree" data-hud="tree" hidden><div class="lights"><p data-light="pre"><i></i><i></i></p><p data-light="staged"><i></i><i></i></p><p data-light="amber1"><i></i><i></i></p><p data-light="amber2"><i></i><i></i></p><p data-light="amber3"><i></i><i></i></p><p data-light="green"><i></i><i></i></p><p data-light="red"><i></i><i></i></p></div><span data-hud="hint"></span></div>
   <div class="hp" id="hTan" data-hud="tandem" hidden><b data-hud="tandemtitle"></b><span data-hud="tandemdetail"></span></div>
-  <div class="hp" id="hInc" data-hud="incline" hidden><div class="lbl" data-hud="gradelabel"></div><div class="big"><span data-hud="grade"></span> <small data-hud="percent"></small></div><span data-hud="roll"></span></div>
+  <div class="hp" id="hInc" data-hud="incline" hidden><div class="lbl" data-hud="gradelabel"></div><div class="big"><span data-hud="grade"></span> <small data-hud="percent"></small></div><span data-hud="roll"></span>
+    <div class="low" data-hud="low" hidden><b data-hud="range"></b> <span data-hud="diffs"></span><p data-hud="grips" aria-hidden="true"><i></i><i></i><i></i><i></i></p></div></div>
   <div class="hp" id="hZone" data-hud="zone" hidden></div>
-  <div class="hp" id="hHelp"><div class="forkeys">Arrows or WASD drive &middot; Space handbrake &middot; Q clutch<br>C camera &middot; F recover &middot; R restart<br>T live tuning &middot; Esc pause and menu<br>B music &middot; N next song &middot; M mute</div><div class="forpad">Left stick steer &middot; RT gas &middot; LT brake<br>A handbrake &middot; LB clutch &middot; X or RB boost<br>START pause &middot; BACK camera<br>D-pad: up recover &middot; down tuning &middot; right next song</div></div>
+  <div class="hp" id="hHelp"><div class="forkeys">Arrows or WASD drive &middot; Space handbrake &middot; Q clutch<br>C camera &middot; F recover &middot; R restart<br>T live tuning &middot; Esc pause and menu<br>B music &middot; N next song &middot; M mute<span data-hud="lowkeys" hidden><br>L low range &middot; K lockers</span></div><div class="forpad">Left stick steer &middot; RT gas &middot; LT brake<br>A handbrake &middot; LB clutch &middot; X or RB boost<br>START pause &middot; BACK camera<br>D-pad: up recover &middot; down tuning &middot; right next song<span data-hud="lowpad" hidden><br>Press the left stick: low range &middot; right stick: lockers</span></div></div>
   <div aria-live="polite"><div id="toast" data-hud="toast"></div><div id="note" data-hud="note"></div></div>
 </div>
 <div id="touch" hidden></div>

@@ -2,7 +2,7 @@
 import { clamp, wrapPi } from '../physics/util.js';
 import { onHills, standOn } from './stance.js';
 
-export const FIELDS = ['x', 'y', 'a', 'z', 'gh', 'vx', 'vy', 'sp', 'gp', 'gr', 'roll', 'pitch', 'heave', 'vsteer', 'spin', 'spinR', 'phi', 'yc', 'twist'];
+export const FIELDS = ['x', 'y', 'a', 'z', 'gh', 'vx', 'vy', 'sp', 'gp', 'gr', 'roll', 'pitch', 'heave', 'vsteer', 'spin', 'spinR', 'phi', 'yc', 'twist', 'hub0', 'hub1', 'hub2', 'hub3', 'turn0', 'turn1', 'turn2', 'turn3']; // hub, turn: of a truck that crawler.js drives, whose wheels each go up, down and round by themselves
 const JUMP = 60; // further than any car goes in one step: a reset or a new run
 
 export function readPose(state, out = {}) {
@@ -11,6 +11,7 @@ export function readPose(state, out = {}) {
   out.pitch += state.bodyP || 0;
   out.roll -= state.bodyR || 0;
   out.gr = -out.gr; // the physics counts up on the right side as positive, a turn on the screen down on the right. v4.8 missed this: its cars leaned into hillsides
+  out.own = !!state.crawl; // the wheels have hub and turn
   const roll = state.ro;
   out.phi = roll ? roll.s * roll.phi : 0;
   out.yc = roll ? roll.yc : 0;
@@ -36,5 +37,6 @@ export function blendPose(a, b, t, out = {}) {
   for (const f of FIELDS) out[f] = a[f] + (b[f] - a[f]) * t;
   if (!a.rolling) out.phi = b.phi, out.yc = b.yc;
   out.rolling = b.rolling;
+  out.own = !!a.own && !!b.own;
   return out;
 }
