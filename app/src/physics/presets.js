@@ -72,6 +72,8 @@ export function v51Migrate(sim){ // v5.1: each race type leads again, Dirt is fo
  delete s.rally;
  if(s.opts.csHelp===0.8)delete s.opts.csHelp; // the old default
  s.gmTuneV=51;persist(sim);}
+export function v53Migrate(sim){const s=sim.save;if(s.gmTuneV>=53)return; // v5.3: the list "Start on" is gone, so what was picked there could not be changed any more
+ s.gmTune={...V38_DEF};s.gmTuneV=53;persist(sim);}
 export function v48OffCtx(sim,c){const car=(c&&c.car)||curCar(sim),tag=(sim.save.tuneTag||{})[car.id];return v48OffTrack(sim,c&&c.track?c.track:sim.save.track)||tag==='s:Off-road'||tag==='s:Dirt';}
 export function v48Key(car,key){ // the nearest drive mode this car has
  if(key[0]!=='s')return key;
