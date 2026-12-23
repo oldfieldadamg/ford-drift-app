@@ -72,6 +72,7 @@ export const SETTINGS = [
   { tab: 'dev', key: 'gCurve', or: 1, label: 'Gas curve', min: 0.5, max: 2.5, step: 0.1, show: curve, now: 'controls', help: 'Above 1, the first part of the slide gives only a little gas, for finer control.' },
   { tab: 'dev', key: 'bCurve', or: 1, label: 'Brake curve', min: 0.5, max: 2.5, step: 0.1, show: curve, now: 'controls', help: 'Above 1, the first part of the slide brakes gently and the end brakes hard.' },
   { tab: 'dev', key: 'tyreSim', or: false, label: 'Tyre temperature and wear (experimental)', help: 'Tyres start cold, warm up as you slide and lose grip when they overheat or wear. The best range is about 75 to 100 \u00b0C. Resets every run. Applies to your next run.' },
+  { tab: 'dev', key: 'dirtGrip', or: 1, label: 'Grip on dirt', min: 0.4, max: 2, step: 0.05, show: times, help: 'Outside Drift. Higher = tighter turns. 1 corners a truck with about 1 g; real dirt is about 0.6.' },
   { tab: 'dev', key: 'airG', or: 1, label: 'Gravity', min: 0.4, max: 2.5, step: 0.05, show: times, help: 'For jumps and the suspension. 1 is real; higher = shorter, heavier jumps.' },
   { tab: 'dev', key: 'jLand', or: 1, label: 'Landing impact', min: 0.3, max: 2.5, step: 0.05, show: times, help: 'How much a hard landing shakes and slows the car.' },
 ];

@@ -7,8 +7,8 @@ import { data } from './load.js';
 const DT = 1 / 120, G = 99.6, TRUCK = 'f150_raptor_r';
 
 /** A car on endless dirt. height: of the ground, at this many units from the start. */
-function onDirt({ car = TRUCK, mph = 0, height = () => 0, mode = 'ta', tune = {}, as48 = false }) {
-  const sim = createSim({ ...data, random: () => 0.5, as48, onEvent: (type, d) => { if (type === 'error') throw d.error; } }), at = 5e5;
+function onDirt({ car = TRUCK, mph = 0, height = () => 0, mode = 'ta', tune = {}, as48 = false, opts = {} }) {
+  const sim = createSim({ ...data, random: () => 0.5, as48, save: { opts }, onEvent: (type, d) => { if (type === 'error') throw d.error; } }), at = 5e5;
   sim.start({ car, track: 'offroad', mode });
   const T = sim.track, c = sim.state;
   Object.assign(T, { feat: [], elev: { f: (x, y) => height(x - at, y - at) + 1e4 }, surf: 'dirt', width: 2e6, ww: 1e6, wh: 1e6 });
@@ -78,6 +78,21 @@ test('with full steering the front wheels point into the corner at every speed, 
   }
 });
 
+test('on dirt the settings for steering and grip count', () => {
+  const turn = (opts, throttle = 0.3) => { let wheels = 0, slide = 0; const r = onDirt({ mph: 45, opts }); let way = 0, last = 0; r.drive(2, { steer: 1, throttle }, (s, t) => {
+    slide = Math.max(slide, s.slip);
+    const a = Math.atan2(s.vy, s.vx);
+    way += Math.atan2(Math.sin(a - last), Math.cos(a - last));
+    last = a;
+    if (t > 0.3 && t < 0.5) wheels = Math.max(wheels, s.d46 * 57.3);
+  }, 45); return { way: way * 57.3, wheels, slide }; };
+  const usual = turn({}), full = turn({ sss: false }), loose = turn({ dirtGrip: 0.6 }), helped = turn({}, 1), own = turn({ csHelp: 0 }, 1);
+  assert.ok(usual.way > 45, `turned ${usual.way.toFixed(0)} degrees in 2 s`);
+  assert.ok(full.wheels > usual.wheels + 3, `front wheels ${full.wheels.toFixed(0)} and ${usual.wheels.toFixed(0)} degrees`);
+  assert.ok(loose.way < usual.way * 0.75, `${loose.way.toFixed(0)} with less grip`);
+  assert.ok(own.slide > helped.slide + 5, `slides ${own.slide.toFixed(0)} degrees without help and ${helped.slide.toFixed(0)} with it`);
+});
+
 test('bumps cost grip, because the wheels leave the ground', () => {
   const grip = height => { let turned = 0, n = 0, last; onDirt({ mph: 60, height }).drive(4, { steer: 1, throttle: 0.3 }, (s, t) => {
     const way = Math.atan2(s.vy, s.vx);
@@ -85,7 +100,7 @@ test('bumps cost grip, because the wheels leave the ground', () => {
     last = way;
   }, 60); return turned / n / DT * 60 / 0.22 / G; };
   const flat = grip(() => 0), rough = grip(bumps(3, 60));
-  assert.ok(flat > 0.45 && flat < 0.75, `${flat.toFixed(2)} g on flat dirt`);
+  assert.ok(flat > 0.85 && flat < 1.1, `${flat.toFixed(2)} g on flat dirt`);
   assert.ok(rough < flat * 0.93, `${rough.toFixed(2)} g on bumps`);
 });
 

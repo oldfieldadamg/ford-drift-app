@@ -11,7 +11,7 @@ import { v34Check, v34Roll } from '../physics/rollover.js';
 import { finishSession } from '../physics/session.js';
 import { v26Ensure, v27GM } from '../physics/settings.js';
 import { trackCum, v27Idx, v27Spc, v48OffTrack } from '../physics/track.js';
-import { DIRT_GRIP, latLimit } from '../physics/grip.js';
+import { dirtGrip, latLimit } from '../physics/grip.js';
 import { racingLine } from '../physics/racing-line.js';
 import { v26Grip } from '../physics/weather.js';
 import { clamp, hex3, lerp, mulberry, wrapPi } from '../physics/util.js';
@@ -38,7 +38,7 @@ function speeds(sim,T,car,Pb,skill,top,sF=1){ // how fast an opponent may be at 
  if(sim.as48)return v27Prof(T,330*Math.pow(Pb.grip*sF/7.2,BOT_GE)*k,top,brk);
  const gS=Pb.grip*sF*v26Grip(sim,{},true,T.surf==='dirt');
  return lineSpeeds(T,{ // 0.94: so that Hard laps like a careful player
-  side:v=>(T.surf==='dirt'?DIRT_GRIP:1)*latLimit(car,Pb,gS,v*V4PU)/V4PU*k*0.94,brake:brk,top});
+  side:v=>(T.surf==='dirt'?dirtGrip(sim):1)*latLimit(car,Pb,gS,v*V4PU)/V4PU*k*0.94,brake:brk,top});
 }
 export function v27Start(sim,c,T){
  v26Ensure(sim);const gm=v27GM(sim);

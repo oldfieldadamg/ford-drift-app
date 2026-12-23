@@ -6,7 +6,7 @@ import { V4PU, V4P_CRR, V4P_G, V4P_INERT, V4P_RHO, v4pDrive } from './drivetrain
 import { driftOnDirt, loadsOf } from './dirt.js';
 import { vtcManual } from './gearbox.js';
 import { squatLoad, squatStep } from './squat.js';
-import { V41, v40On, v45Lock, v47Over } from './tyres.js';
+import { V41, v40On, v42SteerK, v45Lock, v47Over } from './tyres.js';
 import { clamp, lerp } from './util.js';
 
 const VSIM={
@@ -75,7 +75,7 @@ function v46Drive(sim,c,inp,w,dt,X,m){
 export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
  const K=X.loose?{...V51,...X.loose.K}:v51(sim),now=!sim.as48,loads=now&&X.dirt?loadsOf(c):null,G0=9.81,m=clamp(+sim.P.mass||1500,500,4500),g=v46Geo(sim,c),W=v40W(sim);
  const raw=clamp(K.muA*Math.pow(Math.max(gS,0.3),K.muE),0.35,3.6),mu=X.loose?X.loose.mu:now&&X.dirt?driftOnDirt(raw):raw;
- const Iz=m*g.a*g.b*1.05*W;
+ const Iz=m*g.a*g.b*1.05*(X.loose?K.turn:W);
  const dsp=sim.P.drive==='fwd'?[1,0]:(sim.P.drive==='awd'?[0.4,0.6]:[0,1]);
  let S=c.w46;
  if(!S){S=c.w46={w:[vf*V4PU,vf*V4PU],ax:0,ay:0};}
@@ -99,8 +99,9 @@ export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
   Bt=m*v4pBrakeU(sim,c,c.car||curCar(sim),vf,inp.brake,dt,sf)*V4PU*1.15;}else if(c.v4pB)c.v4pB.r=0;
  const rhb=hand?clamp(Math.sqrt(Math.max(sim.P.hbGrip,0.05)),0.45,1.4):1;
  // steering: input sets the angle on top of what the front axle's slide needs (counter-steer help)
- const lock=v45Lock(sim),spd=Math.hypot(vf,vl)*V4PU,al=X.loose?K.help:v46Align(sim);
- const dIn=Math.min(lock,(K.dHi*Math.PI/180)+(lock-K.dHi*Math.PI/180)*clamp((12-spd)/9,0,1));
+ const lock=v45Lock(sim),spd=Math.hypot(vf,vl)*V4PU,al=X.loose?K.help*v46Align(sim)/VSIM.help:v46Align(sim);
+ const hold=X.loose&&sim.save.opts.sss===false?lock:K.dHi*Math.PI/180,turn=X.loose?c.steer/v42SteerK(sim,c):c.steer; // on dirt: all of the 35 degrees when slow, and at speed too with Speed-sensitive steering off
+ const dIn=Math.min(lock,hold+(lock-hold)*clamp((12-spd)/9,0,1));
  const cdA=c.v4pM?c.v4pM.cda:0;
  let bPrev=Math.atan2(vl,Math.max(vf,1)),u=vf*V4PU,w=vl*V4PU,av=c.av||0,th=0,ax=S.ax,ay=S.ay,slR=0,slF=0,dl=0;
  const n=Math.max(1,Math.min(24,Math.ceil(dt/K.sub))),h=dt/n,lagK=Math.min(1,h/K.lagT);
@@ -111,7 +112,7 @@ export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
   // steering angle
   const fv=bf>0.5?Math.atan2(bl+av*g.a,bf):0;
   const bs=bf>0.5?Math.abs(Math.atan2(bl,bf)):0,ik=1-(1-K.inSl)*clamp((bs*57.3-10)/30,0,1)*al;
-  dl=clamp(al*clamp(fv,-lock,lock)*clamp((bf-0.5)/3,0,1)+c.steer*dIn*ik,-lock,lock);
+  dl=clamp(al*clamp(fv,-lock,lock)*clamp((bf-0.5)/3,0,1)+turn*dIn*ik,-lock,lock);
   const cd=Math.cos(dl),sd=Math.sin(dl);
   // loads
   const dNx=m*(now?squatLoad(c):ax)*g.h/g.L,Nf=Math.max(0.1*m*G0,m*G0*g.b/g.L-dNx),Nr=Math.max(0.1*m*G0,m*G0*g.a/g.L+dNx);
