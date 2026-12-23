@@ -1,7 +1,7 @@
 // The Tuning Bay without a screen: sliders, drive modes, the player's own tunes, and which one each race type starts on.
 import { CAR, PARAM_DEFS, TYRES } from './car-data.js';
 import { curCar, lookOf, setTune, tuneOf, v27DriveOf, v47Base, v48Allowed } from './cars.js';
-import { gearboxOf, retuned } from './garage.js';
+import { gearboxOf, retuned, unused } from './garage.js';
 import { V38_DEF, v26ApplyPreset, v38Find, v38Mode, v38Presets, v38State, v38Use, v48Key, v51Default, v51Next, v51Pick } from './presets.js';
 import { v26Ensure } from './settings.js';
 import { clamp } from './util.js';
@@ -33,12 +33,12 @@ export function createTuning(sim) {
   const label = (k, p) => (k[0] === 'u' ? `${p.n} (custom)` : p.n);
 
   return {
-    /** [{ def: from PARAM_DEFS, value, text, back: the value "revert" gives, backText, changed }] */
+    /** [{ def: from PARAM_DEFS, value, text, back: the value "revert" gives, backText, changed, idle: why it changes nothing in this race type, or '' }] */
     sliders() {
-      const now = values(), ref = reference().values;
+      const now = values(), ref = reference().values, { list, where } = unused(sim);
       return PARAM_DEFS.filter(d => d.k !== 'awdF' || v27DriveOf(sim, car()) === 'awd').map(def => {
         const value = clamp(+now[def.k], def.min, def.max), back = +ref[def.k];
-        return { def, value, text: paramText(def, value), back, backText: paramText(def, back), changed: differs(value, back) };
+        return { def, value, text: paramText(def, value), back, backText: paramText(def, back), changed: differs(value, back), idle: list.includes(def.k) ? `Changes nothing in ${where}.` : '' };
       });
     },
     get reference() { return reference().name; },

@@ -5,7 +5,7 @@ import news from '../../data/whats-new.json';
 import { VERSION } from '../core/version.js';
 import { ask } from './ask.js';
 import { button, check, choice, el, onTap, slider } from './dom.js';
-import { SETTINGS, TABS, valueOf } from './settings-list.js';
+import { JUMPS, SETTINGS, TABS, valueOf } from './settings-list.js';
 
 export function settingsPage(game, redraw) {
   const { sim } = game, { opts } = sim.save, tab = Object.hasOwn(TABS, opts.setTab) ? opts.setTab : 'drive';
@@ -29,7 +29,7 @@ export function settingsPage(game, redraw) {
       }, 'danger'),
     ],
     dev: [
-      act('Jump physics', '', 'RESET JUMP PHYSICS', () => { for (const s of SETTINGS) if (s.key[0] === 'j') game.set(s.key, s.or); redraw(); }),
+      act('Jump physics', '', 'RESET JUMP PHYSICS', () => { for (const s of SETTINGS) if (JUMPS.includes(s.key)) game.set(s.key, s.or); redraw(); }),
       act('Test credits', 'For trying upgrades.', '+5,000 TEST CREDITS', () => { sim.save.credits = sim.garage.credits + 5000; game.changed(); redraw(); }),
     ],
   }[tab] || [];

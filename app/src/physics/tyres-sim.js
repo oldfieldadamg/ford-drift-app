@@ -67,7 +67,7 @@ function v46Drive(sim,c,inp,w,dt,X,m){
   const g0=c.v4pS.g;let r;try{r=v4pDrive(sim,c,inp,Math.max(0,wu),dt,X.boosting,X.off,X.dirt,X.ofr);}finally{E.mu=mu0;E.muCap=cap0;}
   if(!vtcManual(sim,c)&&((c.v4pS.g<g0&&inp.throttle>0.5)||(c.v4pS.g>g0&&w-X.vx>3&&X.vx<c.v4pM.vr[g0]*(E.vk||1)*0.8))){c.v4pS.g=g0;c.v4pS.sh=0;} // no kick-down at full throttle; no up-shift until the car (not just the spinning wheels) is near the redline speed: the revs bounce off the limiter
   const M=c.v4pM,mm=M.kg*(E.m||1),v=Math.max(0,w),a=(r-Math.max(0,wu))*V4PU/Math.max(dt,1e-4);
-  const R=(inp.brake>0&&wu>5)?0:0.5*V4P_RHO*M.cda*v*v+V4P_CRR*mm*V4P_G*(v>0.05?1:0); // v4pTick took drag off: put it back, the body pays it below
+  const R=(inp.brake>0&&wu>5)?0:0.5*V4P_RHO*M.cda*(E.air||1)*v*v+V4P_CRR*mm*V4P_G*(v>0.05?1:0); // v4pTick took drag off: put it back, the body pays it below
   return (a*mm*V4P_INERT+R)*(m/mm);}
  if(inp.throttle>0){const pw=sim.P.power*(X.boosting?sim.P.boostMul:1);return m*V4PU*pw*inp.throttle*clamp(1-wu/X.mx,0,1);}
  return 0;
@@ -102,7 +102,7 @@ export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
  const lock=v45Lock(sim),spd=Math.hypot(vf,vl)*V4PU,al=X.loose?K.help*v46Align(sim)/VSIM.help:v46Align(sim);
  const hold=X.loose&&sim.save.opts.sss===false?lock:K.dHi*Math.PI/180,turn=X.loose?c.steer/v42SteerK(sim,c):c.steer; // on dirt: all of the 35 degrees when slow, and at speed too with Speed-sensitive steering off
  const dIn=Math.min(lock,hold+(lock-hold)*clamp((12-spd)/9,0,1));
- const cdA=c.v4pM?c.v4pM.cda:0;
+ const cdA=c.v4pM?c.v4pM.cda*(c.v4pE?.air||1):0;
  let bPrev=Math.atan2(vl,Math.max(vf,1)),u=vf*V4PU,w=vl*V4PU,av=c.av||0,th=0,ax=S.ax,ay=S.ay,slR=0,slF=0,dl=0;
  const n=Math.max(1,Math.min(24,Math.ceil(dt/K.sub))),h=dt/n,lagK=Math.min(1,h/K.lagT);
  const hands=X.loose?Math.min(1,v46Align(sim)/0.3)*(1-donut(K,turn,inp.throttle,spd)):0,foot=X.loose&&!hand?hands*K.lift*clamp((Math.abs(Math.atan2(vl,Math.max(vf,1)))*57.3-K.liftFrom)/K.liftOver,0,1):0;

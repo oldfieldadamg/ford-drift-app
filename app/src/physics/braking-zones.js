@@ -72,7 +72,7 @@ export function createGuide(sim) {
   let track, line, key, can, safe, here = 0;
   function refresh(c, T) {
     const { P } = sim, grip = v26Grip(sim, c, true, T.surf === 'dirt');
-    const now = [c.car?.id, P.grip, P.maxSpeed, P.mass, P.power, P.bbk, P.dirtK, c.v4p, Math.round(grip * 25)].join(); // tuned in the run, or warmer tyres
+    const now = [c.car?.id, P.grip, P.maxSpeed, P.mass, P.power, P.brake, P.drag, P.bbk, P.dirtK, P.steerRate, P.drive, dirtGrip(sim), sim.save.opts.sss, c.v48off, c.v4p, Math.round(grip * 25)].join(); // tuned in the run, or warmer tyres
     if (track === T && now === key) return;
     if (track !== T) { track = T; line = lineShape(T); here = -1; }
     key = now;

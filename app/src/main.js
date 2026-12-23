@@ -152,6 +152,7 @@ async function start() {
   const afterThis = () => trackAfter(run.track, run.mode, sim.tracks.good, t => sim.garage.allowed(t) === 'yes');
   /** The menu, over the car where it stands. A run that is not over waits there. */
   function toMenu(page) {
+    replay.close(); // a shared link can come in the middle of one
     paused = true;
     ended = undefined;
     touch.release();
