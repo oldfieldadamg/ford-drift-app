@@ -85,9 +85,9 @@ export function v30Env(X){
 }
 /* after the terrain is applied: dense cedar-and-maple forest, lakes */
 function v30Inside(poly,x,z){let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])c=!c;}return c;}
-function v30Tri(poly){ // ear clipping (simple polygons), returns index triples
+export function triangles(poly){ // ear clipping (simple polygons), returns index triples
  const P=poly.slice(),idx=P.map((_,i)=>i),out=[];let area=0;for(let i=0,j=P.length-1;i<P.length;j=i++)area+=(P[j][0]-P[i][0])*(P[j][1]+P[i][1]);
- const ccw=area>0,cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);let guard=0;
+ const ccw=area<0,cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);let guard=0;
  while(idx.length>3&&guard++<20000){let cut=false;
   for(let k=0;k<idx.length;k++){const ia=idx[(k+idx.length-1)%idx.length],ib=idx[k],ic=idx[(k+1)%idx.length],A=P[ia],B=P[ib],Cc=P[ic],cr=cross(A,B,Cc);
    if(ccw?cr>=0:cr<=0)continue;let inside=false;
@@ -99,7 +99,7 @@ function v30Tri(poly){ // ear clipping (simple polygons), returns index triples
 export function v30Post(X){
  const {T,main,rnd,hw}=X,low=X.mLow,A=T.dem?T.elev.area:null,lakes=A?A.lakes:[];
  const inLake=(x,z)=>lakes.some(L=>v30Inside(L.poly,x,z));
- for(const L of lakes){const tr=v30Tri(L.poly),y=L.y+2,col=[.12,.25,.33];
+ for(const L of lakes){const tr=triangles(L.poly),y=L.y+2,col=[.12,.25,.33];
   for(const t of tr){const a=L.poly[t[0]],b=L.poly[t[1]],c=L.poly[t[2]];main.v([a[0],y,a[1]],[0,1,0],col,10);main.v([b[0],y,b[1]],[0,1,0],col,10);main.v([c[0],y,c[1]],[0,1,0],col,10);
    main.v([a[0],y,a[1]],[0,1,0],col,10);main.v([c[0],y,c[1]],[0,1,0],col,10);main.v([b[0],y,b[1]],[0,1,0],col,10);}}
  X.flushWide(); // lakes show from any distance
