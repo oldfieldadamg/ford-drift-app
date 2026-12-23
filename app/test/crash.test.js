@@ -81,6 +81,25 @@ test('every guard rail and wall one can see is solid', () => {
   }
 });
 
+test('opponents tuned so weak that they crawl are not put back all the time', () => {
+  // Seven of them on a short track: each jump forward used to be longer than what they drove.
+  const { problems } = runOne({ drive: 'odd', car: 'ford_mustang_mach1_2021', track: 'owncircuit', mode: 'race' });
+  assert.deepEqual(problems.filter(p => p.kind.startsWith('opponent')), []);
+});
+
+test('a car that falls from a great height does not sink into the ground', () => {
+  for (const car of ['redbull_rb22_2026', 'f150_raptor_r', 'mustang']) {
+    const sim = started({ car, track: 'irohadown', mode: 'ta' }), c = sim.state;
+    for (let t = 0; t < 1; t += DT) sim.step(DT, { steer: 0, throttle: 0, brake: 1 });
+    c.z += 300; c.wheels.body.z += 300; c.air = true;
+    for (const w of c.wheels) w.z += 300;
+    let low = 0;
+    for (let t = 0; t < 6; t += DT) { sim.step(DT, { steer: 0, throttle: 0, brake: 1 }); low = Math.min(low, ...c.wheels.map(w => w.gap), c.wheels.body.z - c.gh); }
+    assert.ok(low > -6, `${car}: ${low.toFixed(1)}`);
+    assert.ok(!c.air && Math.abs(c.wheels[0].gap) < 1, `${car} stands again`);
+  }
+});
+
 // One of each kind of drive. All of them: node tools/drive-all.mjs
 for (const [drive, car, track, mode] of [
   ['lap', 'ford_mustang_gtd_2025', 'laguna', 'ta'], ['race', 'mustang', 'irohadown', 'race'], ['slide', 'toyota_ae86_trueno', 'depot', 'drift'], ['tandem', 'mustang', 'ebisukita', 'tandem'],

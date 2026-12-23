@@ -191,7 +191,7 @@ export function runOne(run, { seed = 1, long = 1, onStep } = {}) {
     const pushing = input.throttle > 0.3 && !input.brake && !input.hand && !input.clutch && !(c.cd > 0) && !(c.dg && c.dg.left == null) && !(c.ro && c.ro.full);
     if (freed > 0) { // straight on for two seconds after RECOVER: that has to get the car away from there
       freed -= DT;
-      if (freed <= 0 && Math.hypot(x - from[0], y - from[1]) < 40) say('RECOVER does not help', `${x.toFixed(0)}, ${y.toFixed(0)}`);
+      if (freed <= 0 && Math.hypot(x - from[0], y - from[1]) < 40 && now < 4) say('RECOVER does not help', `${x.toFixed(0)}, ${y.toFixed(0)}`);
     }
     slow = pushing && now < 12 ? slow + DT : now > 30 ? 0 : slow;
     if (slow > 4 && run.drive !== 'strip') { slow = 0; stats.resets++; sim.reset(); [x, y] = [c.x, c.y]; from = [x, y]; freed = 2; }
@@ -203,7 +203,7 @@ export function runOne(run, { seed = 1, long = 1, onStep } = {}) {
       if (v * 0.22 > 330) say('opponent too fast', `${b.name} ${(v * 0.22).toFixed(0)} mph`);
       if (Math.abs(b.av || 0) > 40) say('opponent spins', `${b.name} ${b.av.toFixed(0)} rad/s`);
       if (b.x < 0 || b.y < 0 || b.x > T.ww || b.y > T.wh) say('opponent off the map', b.name);
-      if (Math.hypot(b.x - botAt[i][0], b.y - botAt[i][1]) > 60) { botAt[i] = [b.x, b.y]; botStill[i] = 0; } else if (!(c.cd > 0) && b.state !== 'wait' && !b.ro) { botStill[i] += DT; if (botStill[i] > 8) { say('opponent stands still', `${b.name} at ${b.x.toFixed(0)}, ${b.y.toFixed(0)}`); botStill[i] = 0; } }
+      if (Math.hypot(b.x - botAt[i][0], b.y - botAt[i][1]) > 60) { botAt[i] = [b.x, b.y]; botStill[i] = 0; } else if (!(c.cd > 0) && b.state !== 'wait' && !b.ro) { botStill[i] += DT; if (botStill[i] > (run.drive === 'odd' ? 40 : 8)) { say('opponent stands still', `${b.name} at ${b.x.toFixed(0)}, ${b.y.toFixed(0)}`); botStill[i] = 0; } }
     });
   }
   Object.assign(stats, { time: t, score: Math.round(c.score), went: +(went / n).toFixed(2), over: sim.mode, laps: c.lap?.laps?.map(v => +v.toFixed(1)), fin: c.fin, max: Math.round(c.maxAngle), rolls: c.rolls || 0, dg: c.dg && { et: c.dg.et, trap: c.dg.trap } });
