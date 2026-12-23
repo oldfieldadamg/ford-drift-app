@@ -1,6 +1,6 @@
 # Ford Racing Drift App
 
-A drift and racing game that runs in your browser, built with three.js (current version: v5.2).
+A drift and racing game that runs in your browser, built with three.js (current version: v5.3).
 
 **Play now:** https://oldfieldadamg.github.io/ford-drift-app/. It works on desktop and on phones (touch controls are built in). The version before the rebuild is [still playable](https://oldfieldadamg.github.io/ford-drift-app/Ford_Racing_Drift_App_v4.8.html); that one is a single file you can also download and open from your computer.
 
@@ -44,6 +44,14 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 | `cars/index.json` | Optional car list, only used when the game is hosted somewhere other than GitHub Pages. |
 
 ## Changelog
+
+### v5.3: Racing line, real grip and a new off-road model
+- **Racing line.** Time attack and races show the line to drive, with braking zones that move with your speed, car and weather. Full line, braking zones only, or off, under Settings, Driving.
+- **Real cornering grip.** Outside Drift, each car's tyres have a limit: published skidpad figures plus 25%, and downforce. Braking shares it with turning. Lap and stage times start again.
+- **Off-road.** Four wheels with their own springs, shocks and tyres, anti-roll bars, and desert shocks for trucks and SUVs. On dirt outside Drift only the tyres turn the car, so power slides and donuts work. Gravity in jumps is real, with lower ramps and bumps to match.
+- **Dirt Test Track.** Tabletops, a crest, 8 and 12-inch whoops, a few turns, and a skid pad with cones.
+- **Opponents and tandem.** Opponents follow the racing line, keep their lane and plan their passes. The tandem lead car drives smoothly and gives way in a touch.
+- **Menus.** Garage and Tuning in short pages, a clearer pause menu, and explanations of settings on a tap.
 
 ### v5.2: Drone replay and surface textures
 

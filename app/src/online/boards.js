@@ -4,7 +4,7 @@ import { lapTime, stageTime } from '../core/format.js';
 import { DIFFS, v27Order } from '../modes/race.js';
 import { clamp } from '../physics/util.js';
 
-const PADS = ['skid', 'motorlandsp'], TIMES = [60, 90, 180], LAPS = { ta: [1, 3, 5, 10], race: [1, 2, 3, 5, 8, 10] };
+const PADS = ['skid', 'motorlandsp', 'dirttest'], TIMES = [60, 90, 180], LAPS = { ta: [1, 3, 5, 10], race: [1, 2, 3, 5, 8, 10] };
 export const safe = id => String(id).replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 40);
 const ms = t => Math.round(t * 1000) / 1000, laps = n => `${n} ${n === 1 ? 'lap' : 'laps'}`;
 const span = s => (s % 60 ? `${s} s` : `${s / 60} min`);
@@ -20,7 +20,7 @@ export const boardTracks = Object.fromEntries(Object.entries(TRACKS).filter(([id
  * Returns [{ board, v, car, x: a few words more, title }], often one, or none when the run does not count.
  */
 export function boardsOf({ state: c, track: T, done, diff }) {
-  if (c.test || T.custom || !Object.hasOwn(TRACKS, c.track)) return [];
+  if (c.test || T.custom || T.practice || !Object.hasOwn(TRACKS, c.track)) return [];
   const id = safe(c.track), car = c.car.name, one = (board, v, title, x) => [{ board, v, car, title, ...(x && { x }) }];
   if (c.gm === 'drag') {
     const d = c.dg, far = d?.ft >= 1320;

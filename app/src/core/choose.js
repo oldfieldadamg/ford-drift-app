@@ -12,7 +12,7 @@ export const CARS = {
 };
 const BUILT_IN = {
   skid: 'Skid Pad Practice', motorlandsp: 'MotorLand SP', fair: 'Fairlane Sweepers', depot: 'Dearborn Depot', ridge: 'Ridge Run',
-  ddc: 'DDC Handling Track', drag: 'Drag Strip', offroad: 'Badlands Off-Road Park',
+  ddc: 'DDC Handling Track', drag: 'Drag Strip', offroad: 'Badlands Off-Road Park', dirttest: 'Dirt Test Track',
 };
 const REAL = {
   suzuka: 'Suzuka', spa: 'Spa-Francorchamps', nurb: 'Nürburgring GP', brands: 'Brands Hatch GP', zandvoort: 'Zandvoort', rbring: 'Red Bull Ring',
@@ -32,6 +32,7 @@ export const MODES = { drift: 'Drift', tandem: 'Tandem drift', ta: 'Time attack'
 export function modesFor(track, own = {}) {
   if (!(track in TRACKS)) return !Object.hasOwn(own, track) ? [] : surfaceOf(own[track]) === 'dirt' ? ['ta', 'drift', 'race'] : ['drift', 'ta', 'race'];
   if (track === 'drag') return ['drag'];
+  if (track === 'dirttest') return ['ta', 'drift'];
   if (track === 'offroad') return ['ta', 'drift', 'race'];
   return ['drift', 'ta', ...(['skid', 'motorlandsp'].includes(track) ? [] : ['race']), ...(v39Ok(track) ? ['tandem'] : [])];
 }

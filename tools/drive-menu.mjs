@@ -31,7 +31,7 @@ export function faults(root = '#menu') {
 async function sizes({ newPage, origin, check, shots }) {
   await Promise.all(Object.entries(SIZES).map(async ([name, [width, height]]) => {
     const { page, problems } = await newPage(width, height, name === 'desktop' ? {} : { hasTouch: true, isMobile: true });
-    await page.addInitScript(() => localStorage.setItem('ford_racing_drift_next', JSON.stringify({ seenVer: '5.2', credits: 123456, looks: {}, presets: { mustang: [{ n: 'Custom (Sport / Track 1)', t: {}, ty: 'sport' }] }, best: { 'mustang|fair': 1234567 }, bestT: { 'mustang|haruna': 312.4 } })));
+    await page.addInitScript(() => localStorage.setItem('ford_racing_drift_next', JSON.stringify({ seenVer: '5.3', credits: 123456, looks: {}, presets: { mustang: [{ n: 'Custom (Sport / Track 1)', t: {}, ty: 'sport' }] }, best: { 'mustang|fair': 1234567 }, bestT: { 'mustang|haruna': 312.4 } })));
     await page.goto(`${origin()}#test`);
     await inMenu(page);
     await page.waitForFunction(() => !document.querySelector('dialog[open]'));
@@ -48,14 +48,20 @@ async function sizes({ newPage, origin, check, shots }) {
     await go('track-haruna');
     await look('grid');
     await go('page-garage');
+    await look('cars');
+    await go('part-paint');
     await page.selectOption(press('stripe'), { index: 1 });
+    await look('paint');
+    await go('part-upgrades');
+    await look('upgrades');
+    await go('part-wheels');
     await page.selectOption(press('wStyle'), { index: 2 });
-    await look('garage');
+    await look('wheels');
     await go('page-tuning');
     await page.selectOption(press('drivetrain'), 'awd');
-    await look('tuning');
+    for (const g of ['mode', 'power', 'grip', 'brakes', 'steer', 'body']) { await go(`part-${g}`); await look(`tuning-${g}`); }
     await go('page-settings');
-    for (const t of ['drive', 'controls', 'view', 'sound', 'game', 'dev']) { await go(`tab-${t}`); await look(`settings-${t}`); }
+    for (const t of ['drive', 'controls', 'view', 'sound', 'game', 'dev']) { await go(`tab-${t}`); await look(`settings-${t}`); await page.evaluate(() => document.querySelectorAll('.why').forEach(b => b.click())); await look(`settings-${t}-explained`); }
     await go('page-help');
     await page.evaluate(() => document.querySelectorAll('.guide details').forEach(d => { d.open = true; }));
     await look('help');
@@ -82,14 +88,17 @@ async function visit({ newPage, origin, check }) {
   const mode = () => page.evaluate(() => [document.querySelector('[data-key="start"]').textContent, game.sim.tuning.next().name || game.sim.tuning.next().no].join());
   const dirt = await mode();
   await page.click(press('page-garage'));
+  await page.click(press('part-upgrades'));
   await page.click(press('up-engine'));
   const power = () => page.evaluate(() => Math.round(game.sim.params.power)), fitted = await power();
   await page.click(press('fit-engine'));
   const off = await power(), words = await page.textContent(press('fit-engine'));
   await page.click(press('fit-engine'));
   check('a road car starts on Dirt off-road, and an upgrade comes off and goes on again', dirt === 'START,Dirt' && off < fitted && words === 'FIT' && await power() === fitted, `${dirt}, ${fitted} then ${off}`);
+  await page.click(press('part-cars'));
   await page.click(press('car-toyota_ae86_trueno'));
   await page.waitForFunction(() => game.choice.car === 'toyota_ae86_trueno' && !document.querySelector('#menu.busy'));
+  await page.click(press('part-paint'));
   await page.click(press('paint-Grabber Blue'));
   await page.click(press('page-drive'));
   await page.click(press('mode-drift'));

@@ -76,7 +76,9 @@
 .steer-tilt.pedals-two .gears { inset-inline-start: var(--hands-at); bottom: calc(26px + 92px * var(--ts)); flex-direction: row; }
 #touch.steer-tilt.pedals-two .gears button { width: calc(60px * var(--ts)); height: calc(50px * var(--ts)); font-size: 28px; }
 
-.rotate { position: absolute; left: 50%; top: 45%; translate: -50% -50%; width: max-content; max-width: 55vw; padding: 10px 16px; border: 1px solid #4aa3ff; border-radius: 12px; background: rgba(6,12,24,.85); font-size: 13px; text-align: center; animation: leave .6s 5s forwards; }
+.rotate { position: absolute; left: 50%; top: 45%; translate: -50% -50%; width: max-content; max-width: 55vw; padding: 10px 16px; border: 1px solid #4aa3ff; border-radius: 12px; background: rgba(6,12,24,.85); font-size: 13px; text-align: center; animation: arrive .3s 1.5s backwards, leave .6s 6.5s forwards; }
+:root:has(#note.show) .rotate { display: none; } /* one thing to read at a time: a message, then this, then the song */
+@keyframes arrive { from { opacity: 0; } }
 @keyframes leave { to { opacity: 0; visibility: hidden; } }
 @media (orientation: landscape) { .rotate { display: none; } }
 @media (orientation: portrait) {

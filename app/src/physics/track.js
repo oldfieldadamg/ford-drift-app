@@ -39,7 +39,11 @@ export function prepTrack(sim,key){
  if(!D.pad){if(!D.feat)D.feat=trackFeatures(sim,D);if(D.elev===undefined){if(D.dem)D.elev=v30PrepDem(sim,D);else{D.hm=D.hm?sanitizeHM(D.hm):null;D.elev=D.hm?prepElev(D):null;}}}
  return D;
 }
-export function trackQuery(sim,T,x,y){ // distance to any road, plus nearest main-road index
+export function trackQuery(sim,T,x,y){
+ const q=roadQuery(sim,T,x,y),A=T.area;if(!A)return q;
+ return {...q,d:Math.min(q.d,T.width/2+Math.hypot(Math.max(A.x0-x,0,x-A.x1),Math.max(A.z0-y,0,y-A.z1)))}; // a pad beside the road counts as road
+}
+function roadQuery(sim,T,x,y){ // distance to any road, plus nearest main-road index
  if(T.pad){padSet(sim,T);const d=T.width/2-10+padDist(sim,x,y);return {d,md:d,mi:0};}
  if(T.pts.length>1500){if(!T._qg){const C=250,g=new Map(),add=(p,i)=>{const k=Math.floor(p[0]/C)+','+Math.floor(p[1]/C);let q=g.get(k);if(!q)g.set(k,q=[]);q.push(p[0],p[1],i);};
    T.pts.forEach((p,i)=>add(p,i));(T.br||[]).forEach(B=>B.pts.forEach(p=>add(p,-1)));T._qg={g,C};}

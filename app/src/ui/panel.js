@@ -11,8 +11,8 @@ export function createPanel(root, onPress) {
   return {
     get open() { return !root.hidden; },
     get main() { return main; },
-    /** names: buttons, the first one is the main one. facts: [[name, value]]. labels: { button: other words }. */
-    show({ title: words, detail: text = '', facts = [], names = [], labels = {} }) {
+    /** names: buttons, the first one is the main one. facts: [[name, value]]. labels: { button: other words }. leave: more buttons in a group of their own, which end the run or leave it. */
+    show({ title: words, detail: text = '', facts = [], names = [], labels = {}, leave = [] }) {
       root.hidden = false;
       title.textContent = words;
       detail.textContent = text;
@@ -24,13 +24,21 @@ export function createPanel(root, onPress) {
         row.append(name, b);
         return row;
       }));
-      buttons.replaceChildren(...names.map((name, i) => {
+      const make = (name, i) => {
         const b = document.createElement('button');
         Object.assign(b, { type: 'button', textContent: labels[name] || BUTTONS[name], className: i ? '' : 'main' });
         b.dataset.do = name;
         b.addEventListener('click', () => onPress(name));
         return b;
-      }));
+      };
+      const group = (text, list) => {
+        const box = document.createElement('div');
+        box.className = 'group';
+        box.append(Object.assign(document.createElement('h3'), { textContent: text }), ...list.map(n => make(n, 1)));
+        return box;
+      };
+      if (leave.length) buttons.replaceChildren(make(names[0], 0), group('THIS RUN', names.slice(1)), group('LEAVE THE RUN', leave));
+      else buttons.replaceChildren(...names.map(make));
       main = names[0];
       root.scrollTop = 0;
       buttons.firstChild?.focus({ preventScroll: true });

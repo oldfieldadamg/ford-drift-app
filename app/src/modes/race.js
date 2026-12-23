@@ -1,15 +1,19 @@
 // Race and time attack: grid, bots, positions. Moved from the live game as it is; slice 6 works on it.
+import { lineSpeeds, lineUp, steer } from './opponent.js';
 import { v4pBrakeU } from '../physics/brakes.js';
 import { WR } from '../physics/car-data.js';
 import { curCar, effParams, v48NoKit } from '../physics/cars.js';
 import { v27HitFx, v27Pair, v27Static } from '../physics/collide.js';
-import { v4pBotAcc, v4pEnv, v4pModelOf, v4pState } from '../physics/drivetrain.js';
+import { V4PU, v4pBotAcc, v4pEnv, v4pModelOf, v4pState } from '../physics/drivetrain.js';
 import { logError, toast, v26Sub } from '../physics/events.js';
 import { v48WithPreset } from '../physics/presets.js';
 import { v34Check, v34Roll } from '../physics/rollover.js';
 import { finishSession } from '../physics/session.js';
 import { v26Ensure, v27GM } from '../physics/settings.js';
 import { trackCum, v27Idx, v27Spc, v48OffTrack } from '../physics/track.js';
+import { dirtGrip, latLimit } from '../physics/grip.js';
+import { racingLine } from '../physics/racing-line.js';
+import { v26Grip } from '../physics/weather.js';
 import { clamp, hex3, lerp, mulberry, wrapPi } from '../physics/util.js';
 
 var BOT_GE=0.75;
@@ -28,6 +32,13 @@ function v27Prof(T,alat,vmax,brk){ // speed the AI can carry at each sample, wit
  const ds=i=>{const j=T.open?Math.min(i+1,n-1):(i+1)%n;return Math.max(0.5,Math.hypot(T.pts[j][0]-T.pts[i][0],T.pts[j][1]-T.pts[i][1]));};
  for(let pass=0;pass<(T.open?1:2);pass++)for(let i=(T.open?n-2:n-1);i>=0;i--){const j=T.open?i+1:(i+1)%n;p[i]=Math.min(p[i],Math.sqrt(p[j]*p[j]+2*brk*ds(i)));}
  return T._prof[key]=p;
+}
+function speeds(sim,T,car,Pb,skill,top,sF=1){ // how fast an opponent may be at each sample: the same limit as the player's tyres, less its skill. sF: grip on loose ground
+ const brk=v4pBrakeU(sim,null,car,273,0.8,0,sF),k=skill*skill;
+ if(sim.as48)return v27Prof(T,330*Math.pow(Pb.grip*sF/7.2,BOT_GE)*k,top,brk);
+ const gS=Pb.grip*sF*v26Grip(sim,{},true,T.surf==='dirt');
+ return lineSpeeds(T,{ // 0.94: so that Hard laps like a careful player
+  side:v=>(T.surf==='dirt'?dirtGrip(sim):1)*latLimit(car,Pb,gS,v*V4PU)/V4PU*k*0.94,brake:brk,top});
 }
 export function v27Start(sim,c,T){
  v26Ensure(sim);const gm=v27GM(sim);
@@ -49,9 +60,9 @@ function v27Grid(sim,c,T,gm){
  for(let k=0;k<N;k++){const s=slot(k);
   if(k===ps){c.x=s.x;c.y=s.y;c.a=s.a;c.gi=s.i;c.z=null;sim.cam.yaw=s.a;continue;}
   const car=pool[Math.floor(rnd()*pool.length)]||c.car||curCar(sim),Pb=effParams(sim,car),skill=sk*(1+(rnd()-0.5)*0.05);
-  const alat=330*Math.pow(Pb.grip/7.2,BOT_GE)*skill*skill,vmax=Pb.maxSpeed*(0.9+0.1*skill);
+  const vmax=Pb.maxSpeed*(0.9+0.1*skill);
   c.bots.push({name:BOT_NAMES[b%BOT_NAMES.length],car,col:hex3(BOT_COLS[b%BOT_COLS.length]),x:s.x,y:s.y,a:s.a,vx:0,vy:0,av:0,i:s.i,P:Pb,skill,
-   prof:v27Prof(T,alat,vmax,v4pBrakeU(sim,null,car,273,0.8,0)),pw:0.85+0.15*skill,lap:0,ps:-1,rev:false,dist:0,fin:null,avoid:0,stuck:0,spin:0,steer:0,brk:false,react:0.15+rnd()*0.35,wob:rnd()*6.28});b++;}
+   prof:speeds(sim,T,car,Pb,skill,vmax),pw:0.85+0.15*skill,lap:0,ps:-1,rev:false,dist:0,fin:null,avoid:0,stuck:0,spin:0,steer:0,brk:false,react:0.15+rnd()*0.35,wob:rnd()*6.28});lineUp(T,c.bots[b]);b++;}
  v48DirtBots(sim,c,T,gm);
 }
 function v27Prog(o,T,mi,md,strict){ // lap counting + distance along the race for the player and the bots
@@ -68,13 +79,16 @@ function v27Prog(o,T,mi,md,strict){ // lap counting + distance along the race fo
 function v27BotStep(sim,c,T,b,dt,cars){
  b.roCool=Math.max(0,(b.roCool||0)-dt);
  if(b.ro){const held=v34Roll(sim,b,dt,T,false);if(held){b.x+=b.vx*dt;b.y+=b.vy*dt;b.av=(b.av||0)*Math.exp(-3*dt);b.a+=b.av*dt;b.brk=false;return;}}
- const n=T.pts.length,spc=v27Spc(T),hw=T.width/2,line=v27Line(T),P=b.P;
+ const n=T.pts.length,spc=v27Spc(T),hw=T.width/2,line=sim.as48?v27Line(T):racingLine(T),P=b.P;
  // nearest sample, searching forwards from the last one
  let bi=b.i,bd=1e18;for(let q=-6;q<=30;q++){const i=v27Idx(T,b.i+q),p=T.pts[i],d=(p[0]-b.x)**2+(p[1]-b.y)**2;if(d<bd){bd=d;bi=i;}}b.i=bi;
  const p=T.pts[bi],nn=T.nrm[bi],off=(b.x-p[0])*nn[0]+(b.y-p[1])*nn[1];
  const ca=Math.cos(b.a),sa=Math.sin(b.a);let vf=b.vx*ca+b.vy*sa,vl=-b.vx*sa+b.vy*ca;
+ let cap=1e9;
+ if(!sim.as48)cap=steer(T,b,dt,cars,{off,vf});
+ else{ // as in v4.8, for the recordings
  // traffic: pick a side to pass, follow if boxed in
- let avT=0,cap=1e9;
+ let avT=0;
  for(const o of cars){if(o===b)continue;const dx=o.x-b.x,dy=o.y-b.y,fw=dx*ca+dy*sa,lt=-dx*sa+dy*ca;
   if(fw>-30&&fw<170&&Math.abs(lt)<60){const ov=o.vx*ca+o.vy*sa;
    if(ov<vf+8&&fw>0){const oo=(o.x-p[0])*nn[0]+(o.y-p[1])*nn[1];let side=off>=oo?1:-1;let tgt=oo+side*62;if(Math.abs(tgt)>hw-28){side=-side;tgt=oo+side*62;}
@@ -85,7 +99,7 @@ function v27BotStep(sim,c,T,b,dt,cars){
  const la=55+Math.max(0,vf)*0.3,ki=v27Idx(T,bi+Math.round(la/spc)),pk=T.pts[ki],nk=T.nrm[ki];
  const latT=clamp(line[ki]*0.85+b.avoid+Math.sin(c.rt*0.7+b.wob)*6,-(hw-26),hw-26);
  const tx=pk[0]+nk[0]*latT,ty=pk[1]+nk[1]*latT,err=wrapPi(Math.atan2(ty-b.y,tx-b.x)-b.a);
- const yr=clamp(err*5.5,-3.4,3.4);b.a+=yr*dt+(b.av||0)*dt;b.av=(b.av||0)*Math.exp(-4*dt);b.steer+=(clamp(err*2.5,-1,1)-b.steer)*Math.min(1,8*dt);
+ const yr=clamp(err*5.5,-3.4,3.4);b.a+=yr*dt+(b.av||0)*dt;b.av=(b.av||0)*Math.exp(-4*dt);b.steer+=(clamp(err*2.5,-1,1)-b.steer)*Math.min(1,8*dt);}
  // speed: look a little ahead in the speed profile (later = braver)
  let tg=1e9;for(let q=0;q<=Math.round(40/spc)+2;q++)tg=Math.min(tg,b.prof[v27Idx(T,bi+q)]);
  if(Math.abs(off)>hw+10)tg*=0.55;tg=Math.min(tg,cap);if(c.rt<b.react)tg=0;
@@ -132,9 +146,9 @@ function v48DirtBots(sim,c,T,gm){ // off-road tracks: bots in cars that may go t
    if(v48NoKit(b.car)&&ok.length)b.car=gm.botCars==='mixed'?ok[Math.floor(rnd()*ok.length)]:(c.car||curCar(sim));
    const car=b.car;v48WithPreset(sim,car,'s:Off-road',()=>{
     const Pb=effParams(sim,car),sF=dirt?lerp(0.62,0.92,Pb.dirtK):1,mxF=dirt?lerp(0.82,1,Pb.dirtK):1;
-    const alat=330*Math.pow(Pb.grip*sF/7.2,BOT_GE)*b.skill*b.skill,vmax=Pb.maxSpeed*mxF*(0.9+0.1*b.skill);
+    const vmax=Pb.maxSpeed*mxF*(0.9+0.1*b.skill);
     b.P=Object.assign({},Pb,{power:Pb.power*sF});b.sF=sF;
-    b.prof=v27Prof(T,alat,vmax,v4pBrakeU(sim,null,car,273,0.8,0,sF));
+    b.prof=speeds(sim,T,car,Pb,b.skill,vmax,sF);
     b.v4pM=v4pModelOf(sim,car);b.v4pS=v4pState();b.v4pE=v4pEnv(sim,car,c);b.v4pE.mu*=sF;});
   }}catch(e){logError(sim,e);}
 }

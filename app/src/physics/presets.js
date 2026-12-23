@@ -47,7 +47,7 @@ export function v38Use(sim,car,key,force){ // make the car's tune match the choi
  v26ApplyPreset(sim,car,p);sim.save.tuneTag[car.id]=key;persist(sim);
 }
 export function v38Mode(sim){ // which drive-mode choice counts: the race type, or the ground: the off-road park, dirt tracks
- const m=(sim.save.gm&&sim.save.gm.mode)||'drift';return m==='drag'||!v48OffTrack(sim,sim.save.track)?m:sim.save.track==='offroad'?'offroad':'dirt';
+ const m=(sim.save.gm&&sim.save.gm.mode)||'drift';return m==='drag'||!v48OffTrack(sim,sim.save.track)?m:['offroad','dirttest'].includes(sim.save.track)?'offroad':'dirt';
 }
 /** The drive mode the race type (or the ground) starts this car on. */
 export function v51Default(sim,car){v38State(sim);const id=v38Mode(sim);return v48Key(car,sim.save.gmTune[id]||V38_DEF[id]||'mine');}
@@ -72,6 +72,8 @@ export function v51Migrate(sim){ // v5.1: each race type leads again, Dirt is fo
  delete s.rally;
  if(s.opts.csHelp===0.8)delete s.opts.csHelp; // the old default
  s.gmTuneV=51;persist(sim);}
+export function v53Migrate(sim){const s=sim.save;if(s.gmTuneV>=53)return; // v5.3: the list "Start on" is gone, so what was picked there could not be changed any more
+ s.gmTune={...V38_DEF};s.gmTuneV=53;persist(sim);}
 export function v48OffCtx(sim,c){const car=(c&&c.car)||curCar(sim),tag=(sim.save.tuneTag||{})[car.id];return v48OffTrack(sim,c&&c.track?c.track:sim.save.track)||tag==='s:Off-road'||tag==='s:Dirt';}
 export function v48Key(car,key){ // the nearest drive mode this car has
  if(key[0]!=='s')return key;

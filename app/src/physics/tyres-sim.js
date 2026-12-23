@@ -3,9 +3,10 @@ import { v4pBrakeU } from './brakes.js';
 import { CAR } from './car-data.js';
 import { curCar, v40W } from './cars.js';
 import { V4PU, V4P_CRR, V4P_G, V4P_INERT, V4P_RHO, v4pDrive } from './drivetrain.js';
+import { donut, driftOnDirt, loadsOf } from './dirt.js';
 import { vtcManual } from './gearbox.js';
 import { squatLoad, squatStep } from './squat.js';
-import { V41, v40On, v45Lock, v47Over } from './tyres.js';
+import { V41, v40On, v42SteerK, v45Lock, v47Over } from './tyres.js';
 import { clamp, lerp } from './util.js';
 
 const VSIM={
@@ -72,10 +73,10 @@ function v46Drive(sim,c,inp,w,dt,X,m){
  return 0;
 }
 export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
- const K=v51(sim),now=!sim.as48,G0=9.81,m=clamp(+sim.P.mass||1500,500,4500),g=v46Geo(sim,c),W=v40W(sim);
- const mu=clamp(K.muA*Math.pow(Math.max(gS,0.3),K.muE),0.35,3.6);
- const Iz=m*g.a*g.b*1.05*W;
- const dsp=sim.P.drive==='fwd'?[1,0]:(sim.P.drive==='awd'?[0.4,0.6]:[0,1]);
+ const K=X.loose?{...V51,...X.loose.K}:v51(sim),now=!sim.as48,loads=now&&X.dirt?loadsOf(c):null,G0=9.81,m=clamp(+sim.P.mass||1500,500,4500),g=v46Geo(sim,c),W=v40W(sim);
+ const raw=clamp(K.muA*Math.pow(Math.max(gS,0.3),K.muE),0.35,3.6),mu=X.loose?X.loose.mu:now&&X.dirt?driftOnDirt(raw):raw;
+ const Iz=m*g.a*g.b*1.05*(X.loose?1:W); // on dirt by its real mass
+ const split=X.loose?clamp(+sim.P.awdF||0.4,0.1,0.9):0.4,dsp=sim.P.drive==='fwd'?[1,0]:(sim.P.drive==='awd'?[split,1-split]:[0,1]); // on dirt as set in Tuning > AWD torque split
  let S=c.w46;
  if(!S){S=c.w46={w:[vf*V4PU,vf*V4PU],ax:0,ay:0};}
  if(c.w46air){S.w[0]=S.w[1]=Math.max(S.w[1],vf*V4PU);c.w46air=false;}
@@ -85,12 +86,12 @@ export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
  { // drift help for low-power cars (as v4.5): turning or sliding on the gas, the driven wheels get at least enough push to spin
   const b0=Math.abs(Math.atan2(vl,Math.max(vf,1)));
   if(inp.throttle>0&&vf>40&&dsp[1]>0&&(Math.abs(c.steer)>K.dSt||b0>0.09)&&vf<sim.P.maxSpeed*0.85){
-   const mu0=clamp(K.muA*Math.pow(Math.max(gS,0.3),K.muE),0.35,3.6);
+   const mu0=mu;
    Fd=Math.max(Fd,K.dFloor*K.muX*mu0*m*9.81*(g.a/g.L)*dsp[1]*inp.throttle);}}
  { // launch traction: pulling away in a straight line, drive is held near what the tyres can take (some wheelspin, no smoky crawl)
   const sp0=Math.hypot(vf,vl)*V4PU,b0=Math.abs(Math.atan2(vl,Math.max(vf,1)));
   if(Fd>0&&sp0<K.lcV&&b0<0.12&&Math.abs(c.steer)<0.35&&!inp.hand){
-   const mu0=clamp(K.muA*Math.pow(Math.max(gS,0.3),K.muE),0.35,3.6),dw=sim.P.drive==='fwd'?g.b/g.L:(sim.P.drive==='awd'?1:g.a/g.L);
+   const mu0=mu,dw=sim.P.drive==='fwd'?g.b/g.L:(sim.P.drive==='awd'?1:g.a/g.L);
    const cap=mu0*K.muX*m*(9.81*dw+(sim.P.drive==='fwd'?-1:1)*Math.max(0,S.ax)*g.h/g.L)*K.lc;Fd=Math.min(Fd,cap+(Fd-cap)*clamp((sp0-K.lcV*0.6)/(K.lcV*0.4),0,1));}}
  const top=now&&c.v4pM&&c.v4pS?c.v4pM.vr[c.v4pS.g]*((c.v4pE&&c.v4pE.vk)||1)*K.over:Infinity; // m/s at the wheels: the engine cannot turn them faster in this gear
  let Bt=0;
@@ -98,23 +99,25 @@ export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
   Bt=m*v4pBrakeU(sim,c,c.car||curCar(sim),vf,inp.brake,dt,sf)*V4PU*1.15;}else if(c.v4pB)c.v4pB.r=0;
  const rhb=hand?clamp(Math.sqrt(Math.max(sim.P.hbGrip,0.05)),0.45,1.4):1;
  // steering: input sets the angle on top of what the front axle's slide needs (counter-steer help)
- const lock=v45Lock(sim),spd=Math.hypot(vf,vl)*V4PU,al=v46Align(sim);
- const dIn=Math.min(lock,(K.dHi*Math.PI/180)+(lock-K.dHi*Math.PI/180)*clamp((12-spd)/9,0,1));
+ const lock=v45Lock(sim),spd=Math.hypot(vf,vl)*V4PU,al=X.loose?K.help*v46Align(sim)/VSIM.help:v46Align(sim);
+ const hold=X.loose&&sim.save.opts.sss===false?lock:K.dHi*Math.PI/180,turn=X.loose?c.steer/v42SteerK(sim,c):c.steer; // on dirt: all of the 35 degrees when slow, and at speed too with Speed-sensitive steering off
+ const dIn=Math.min(lock,hold+(lock-hold)*clamp((12-spd)/9,0,1));
  const cdA=c.v4pM?c.v4pM.cda:0;
  let bPrev=Math.atan2(vl,Math.max(vf,1)),u=vf*V4PU,w=vl*V4PU,av=c.av||0,th=0,ax=S.ax,ay=S.ay,slR=0,slF=0,dl=0;
  const n=Math.max(1,Math.min(24,Math.ceil(dt/K.sub))),h=dt/n,lagK=Math.min(1,h/K.lagT);
+ const hands=X.loose?Math.min(1,v46Align(sim)/0.3)*(1-donut(K,turn,inp.throttle,spd)):0,foot=X.loose&&!hand?hands*K.lift*clamp((Math.abs(Math.atan2(vl,Math.max(vf,1)))*57.3-K.liftFrom)/K.liftOver,0,1):0;
  const PX=[g.a,g.a,-g.b,-g.b],PY=[g.tw/2,-g.tw/2,g.tw/2,-g.tw/2];
  for(let k=0;k<n;k++){
   const ct=Math.cos(th),st=Math.sin(th),bf=u*ct+w*st,bl=-u*st+w*ct;
   // steering angle
   const fv=bf>0.5?Math.atan2(bl+av*g.a,bf):0;
-  const bs=bf>0.5?Math.abs(Math.atan2(bl,bf)):0,ik=1-(1-K.inSl)*clamp((bs*57.3-10)/30,0,1)*al;
-  dl=clamp(al*clamp(fv,-lock,lock)*clamp((bf-0.5)/3,0,1)+c.steer*dIn*ik,-lock,lock);
+  const bs=bf>0.5?Math.abs(Math.atan2(bl,bf)):0,grow=X.loose&&bf>3?-(av-ay/bf)*Math.sign(bl)*57.3*K.look:0,back=X.loose?hands*clamp((bs*57.3+grow-K.from)/K.band,0,1):0,ik=X.loose?1-back:1-(1-K.inSl)*clamp((bs*57.3-10)/30,0,1)*al; // on dirt the help steers against a growing slide, as a driver does
+  dl=clamp((X.loose?al+(K.most-al)*back:al)*clamp(fv,-lock,lock)*clamp((bf-0.5)/3,0,1)+turn*dIn*ik,-lock,lock);
   const cd=Math.cos(dl),sd=Math.sin(dl);
   // loads
   const dNx=m*(now?squatLoad(c):ax)*g.h/g.L,Nf=Math.max(0.1*m*G0,m*G0*g.b/g.L-dNx),Nr=Math.max(0.1*m*G0,m*G0*g.a/g.L+dNx);
   const dNy=m*ay*g.h/g.tw;
-  const N=[Nf/2-dNy*0.52/2,Nf/2+dNy*0.52/2,Nr/2-dNy*0.48/2,Nr/2+dNy*0.48/2].map(x=>Math.max(0,x));
+  const N=loads?loads.map((x,i)=>x*m*G0*(i<2?g.b:g.a)/g.L/2):[Nf/2-dNy*0.52/2,Nf/2+dNy*0.52/2,Nr/2-dNy*0.48/2,Nr/2+dNy*0.48/2].map(x=>Math.max(0,x)); // on dirt the suspension says how hard each wheel is pressed down
   let Fx=0,Fy=0,Mz=0;const Fw=[0,0],Kw=[0,0],vxA=[0,0];let sAx=[0,0];
   for(let i=0;i<4;i++){
    const ax2=i<2?0:1,vxp=bf-av*PY[i],vyp=bl+av*PX[i];
@@ -133,7 +136,7 @@ export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
   }
   // wheel speeds (semi-implicit so stiff tyres stay stable)
   for(let a2=0;a2<2;a2++){
-   const mi=m*(dsp[a2]>0?K.wI:K.wI0),Fdr=Fd*dsp[a2]*(Fd>0?clamp(1-(S.w[a2]-top)/2,0,1):1);
+   const mi=m*(dsp[a2]>0?K.wI:K.wI0),Fdr=Fd*(1-foot)*dsp[a2]*(Fd>0?clamp(1-(S.w[a2]-top)/2,0,1):1);
    let wv=S.w[a2];
    wv+=h*(Fdr-Fw[a2])/(mi+h*Kw[a2]);
    const B=(a2===0?Bt*K.bias:Bt*(1-K.bias))+(a2===1&&hand?K.hb*mu*rhb*Nr:0);
@@ -152,10 +155,11 @@ export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
   // integrate in the frame's starting heading
   const axo=Fx*ct-Fy*st,ayo=Fx*st+Fy*ct;
   u+=axo/m*h;w+=ayo/m*h;av+=aw*h;
-  if(bf>3&&k>0&&al>0&&Math.abs(beta)>K.bDon/57.3){const bdot=(beta-bPrev)/h;if(bdot*beta>0||Math.abs(beta)>K.bHi/57.3*0.8)av+=K.bD*al*clamp(bdot,-3,3)*h;}bPrev=beta; // only calms the swing once the car is well sideways
-  const bd=beta*57.3;if(bf>3&&Math.abs(bd)>K.bHi&&al>0){const out=-Math.sign(bd);av-=out*Math.min(1.5,(Math.abs(bd)-K.bHi)/25)*K.bBand*al/K.align*h;}
-  if(bf>1&&!hand)av=v47Over(av,bd,h); // v4.7: hard to rotate past ~80 deg
-  const yc=mu*9.81/Math.max(vv,4)+K.yawCap;if(Math.abs(av)>yc)av-=(av-Math.sign(av)*yc)*Math.min(1,12*h);
+  const free=X.loose; // on dirt only the tyres turn the car: no push or brake on its rotation
+  if(!free&&bf>3&&k>0&&al>0&&Math.abs(beta)>K.bDon/57.3){const bdot=(beta-bPrev)/h;if(bdot*beta>0||Math.abs(beta)>K.bHi/57.3*0.8)av+=K.bD*al*clamp(bdot,-3,3)*h;}bPrev=beta; // only calms the swing once the car is well sideways
+  const bd=beta*57.3;if(!free&&bf>3&&Math.abs(bd)>K.bHi&&al>0){const out=-Math.sign(bd);av-=out*Math.min(1.5,(Math.abs(bd)-K.bHi)/25)*K.bBand*al/K.align*h;}
+  if(bf>1&&!hand&&!free)av=v47Over(av,bd,h); // v4.7: hard to rotate past ~80 deg
+  const yc=mu*9.81/Math.max(vv,4)+K.yawCap;if(!free&&Math.abs(av)>yc)av-=(av-Math.sign(av)*yc)*Math.min(1,12*h);
   th+=av*h;
   if(now)squatStep(c,Fx/m,h);
   ax+=(Fx/m-ax)*lagK;ay+=(Fy/m-ay)*lagK;

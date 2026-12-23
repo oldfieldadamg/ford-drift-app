@@ -5,6 +5,7 @@ import { clamp, mulberry } from '../../physics/util.js';
 import { THEMES } from '../themes.js';
 import { FAR, FAR_TREES, SMALL, TREES, createChunks } from './chunks.js';
 import { addTrackDetail } from './detail.js';
+import { buildDirtPad } from './dirt-pad.js';
 import { buildFeatures, buildGround } from './features.js';
 import { MeshB } from './mesh.js';
 import { createPeople } from './people.js';
@@ -55,7 +56,7 @@ export function buildWorld({ key, track: T, pad, zones = false, block = T.dem ? 
   chunks.add(main.a,null,()=>FAR);main.a.length=0;
  }
  if(T.pad)buildPadScene(X);else{
-  buildRoads(X);flush();
+  buildRoads(X);if(T.area)buildDirtPad(X);flush();
   buildStands(X);
   if(TG)v30Gallery(X);else v29Crowds(X);
   for(let s=-1;s<=1;s+=2)for(let k=0;k<6;k++){const p=at(0,k*40-80,s*(hw+26));if(!onRoad(p[0],p[1],8))X.cones.push(p);} // start straight
