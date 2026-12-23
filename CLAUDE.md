@@ -77,6 +77,7 @@ Most wrapped: `startSession` (11 layers), `step` (10), `refreshMenu` (6), `effPa
     node tools/drive-next.mjs workshop # only the Car Workshop, also with v4.8's cars and in v4.8, 2 min; --only=fits for the screen sizes
     node tools/drive-next.mjs online   # only online boards, names and community tracks, on a made-up server, 1 min; --only=fits for the screen sizes
     node tools/drive-next.mjs saves    # only two tabs, full or blocked storage, damaged saves, results without a connection, 1 min; run after any change to saves
+    node tools/drive-next.mjs screens  # every page, popup, run and phone layout on 16 screen sizes: cut-off, covered, too small or too pale; run after any change to how something looks. All of it takes about 10 min, so name what you need: --size="iphone upright" --part=menus,others,builder,runs,races,layouts --all
     node tools/drive-next.mjs spa ford_gt_2017 # only these tracks or cars; --shots=folder saves pictures
     node tools/frame-cost.mjs          # picture, code, garbage and memory on the heaviest runs, 2 min; --root=folder measures another build to compare. Nothing else may run beside it
     node tools/drift-bot.mjs           # does every rear-drive car drift Dearborn Depot without spinning; 5 s; run after any change to steering, tyres or drive modes
@@ -119,6 +120,7 @@ Most wrapped: `startSession` (11 layers), `step` (10), `refreshMenu` (6), `effPa
 - Sound: `app/src/sounds.js` decides what is heard when, `audio/sound.js` makes it. Songs stay in `music/`, never in `next/`.
 - Never rebuild `next/` while `drive-next.mjs` runs: it serves those files.
 - `track-data.js` has very long lines; cut them.
+- On an iPhone the page runs under the notch and the home bar: keep text and buttons inside `env(safe-area-inset-*)`. Text is 11 px or more, touch buttons 44 px or more; `drive-next.mjs screens` checks both.
 - `ui/touch.css` mirrors the controls for left-handed players with `inset-inline-start` and `-end`. Do not use `left` and `right` there.
 - `?fps` shows the frame rate, `?car=&track=&mode=&sky=&tod=` picks a run and skips the menu (modes: drift, tandem, ta, race, drag).
 - Patterns on roads, ground, walls, windows and trees: one 512 x 512 picture made at the start (`world/grain.js`), read by `world/surface.js` through the material numbers listed in `world/build/mesh.js`. No downloads and no extra draws. The setting `detail` turns them off.

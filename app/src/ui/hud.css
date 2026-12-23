@@ -2,7 +2,7 @@
 #hud { position: fixed; inset: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0); pointer-events: none; user-select: none; -webkit-user-select: none; font-variant-numeric: tabular-nums; }
 #hud [hidden] { display: none; }
 .hp { position: absolute; box-sizing: border-box; padding: 8px 14px; border: 1px solid rgba(80,130,220,.35); border-radius: 10px; background: rgba(6,12,24,.72); }
-.lbl { font-size: 10px; letter-spacing: .25em; font-weight: 700; color: #4aa3ff; }
+.lbl { font-size: 11px; letter-spacing: .2em; font-weight: 700; color: #4aa3ff; }
 #hTL { left: 12px; top: 12px; min-width: 200px; }
 #hTL .big { font-size: 34px; font-weight: 900; line-height: 1.05; }
 #hTL .small { font-size: 14px; font-weight: 700; color: #cfe0ff; }
@@ -23,7 +23,7 @@
 .tach .bar { position: relative; height: 12px; overflow: hidden; border-radius: 3px; background: rgba(255,255,255,.12); }
 .tach .bar b { position: absolute; inset: 0 auto 0 0; }
 .tach .bar i { position: absolute; inset: 0 0 0 auto; background: rgba(255,60,60,.45); }
-.tach .marks { position: relative; height: 13px; font: 700 10px/13px system-ui, sans-serif; color: #cfd6e2; }
+.tach .marks { position: relative; height: 13px; font: 700 11px/13px system-ui, sans-serif; color: #cfd6e2; }
 .tach .marks span { position: absolute; translate: -50% 0; }
 .tach .marks .red { color: #ff6a6a; }
 .boost .meter { height: 8px; border-radius: 4px; }
@@ -39,7 +39,9 @@
 #toast.show { animation: pop 1.3s ease-out forwards; }
 @keyframes pop { 0% { opacity: 0; scale: .6; } 12% { opacity: 1; scale: 1.1; } 25% { scale: 1; } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-24px); } }
 #note { top: calc(22% + 46px); font-size: 17px; font-weight: 800; text-shadow: 0 2px 10px #000; transition: opacity .35s; }
+#toast.big ~ #note { top: calc(22% + 112px); } /* below the count to the start */
 #note.show { opacity: 1; }
+#hud:has(#note.show) #hTree span { visibility: hidden; } /* one thing to read at a time */
 
 #hMap { position: absolute; left: 12px; top: 128px; width: 176px; height: 176px; }
 #hTree { position: absolute; left: 50%; top: 12px; translate: -50% 0; display: grid; justify-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: #cfe0ff; text-align: center; text-shadow: 0 1px 4px #000; }
@@ -72,17 +74,15 @@
 .touchui #hBL .speed { font-size: 28px; }
 .touchui #hBL .gear { font-size: 18px; }
 .touchui .tach { margin-right: 24px; }
-.touchui .tach .marks { font-size: 9px; }
 .touchui #hBR { right: auto; left: 50%; top: 56px; bottom: auto; translate: -50% 0; min-width: 0; padding: 2px 12px; }
 .touchui #hBR .lbl { display: none; }
 .touchui #hBR .big { font-size: 20px; }
-.touchui #hZone { top: 92px; font-size: 12px; }
+.touchui #hZone { top: 96px; padding: 2px 12px; font-size: 12px; }
 .touchui #toast { font-size: 26px; }
-@media (orientation: portrait) { .touchui #toast { top: 200px; } .touchui #note { top: 240px !important; } }
 .touchui #toast.big { font-size: 64px; }
 .touchui #note { top: calc(22% + 40px); font-size: 14px; max-width: 58vw; white-space: normal; text-align: center; width: max-content; }
 
-.touchui:not(.hud-classic) .hp .lbl { font-size: 9px; letter-spacing: .18em; }
+.touchui:not(.hud-classic) .hp .lbl { letter-spacing: .08em; }
 .touchui:not(.hud-classic) #hTL { min-width: 0; padding: 4px 10px; }
 .touchui:not(.hud-classic) #hTL .big { font-size: 20px; line-height: 1.15; }
 .touchui:not(.hud-classic) #hTR { padding: 4px 10px; }
@@ -94,7 +94,7 @@
 .touchui:not(.hud-classic) #hBL .speed { order: 1; font-size: 22px; line-height: 1.1; }
 .touchui:not(.hud-classic) #hBL .gear { order: 2; font-size: 18px; }
 .touchui:not(.hud-classic) #hBL .tach { order: 3; flex-basis: 100%; margin: 2px 0 1px; }
-.touchui:not(.hud-classic) #hBL .tyres { order: 4; margin: 0; font-size: 10px; }
+.touchui:not(.hud-classic) #hBL .tyres { order: 4; margin: 0; font-size: 11px; }
 .touchui:not(.hud-classic) .tach .bar { height: 6px; }
 .touchui:not(.hud-classic) .tach .marks { display: none; }
 .touchui.hud-top #hBL { top: 8px; bottom: auto; }
@@ -103,32 +103,66 @@
 .touchui.hud-min .tach { display: none; }
 
 .touchui #hMap { left: 150px; top: 12px; width: 84px; height: 84px; }
-.touchui.hud-classic #hMap { left: 152px; top: 56px; }
+.touchui.hud-classic #hMap { left: 152px; top: 54px; width: 64px; height: 64px; }
+@media (max-height: 360px) { .touchui.hud-classic:has(.steer-buttons) #hMap { display: none; } } /* the arrows are there */
 .touchui #hTan, .touchui #hInc { inset: 56px 120px auto auto; translate: none; }
 .touchui.hud-top :is(#hTan, #hInc) { top: 12px; }
-.touchui #hTan { padding: 6px 10px; font-size: 11px; }
-.touchui #hInc { padding: 4px 10px; }
+.touchui #hTan { padding: 3px 10px; font-size: 11px; }
+.touchui #hInc { padding: 2px 8px; }
 .touchui #hInc .big { font-size: 20px; }
 .touchui #hTree { top: 58px; width: max-content; max-width: 200px; font-size: 12px; gap: 4px; }
 .touchui #hTree p { margin-bottom: 3px; }
 .touchui #hTree i { width: 12px; height: 12px; }
-.touchui #hud:has(#hTree:not([hidden])) #toast { top: 20%; }
-.touchui #hud:has(#hTree:not([hidden])) #note { top: auto; bottom: 100px; max-width: 240px; }
+/* Messages stand below the readouts and the lights, and the count to the start beside the lights. */
+.touchui #toast { top: 119px; }
+.touchui #note { top: 152px; }
+.touchui #toast.big { top: 96px; }
+.touchui #toast.big ~ #note { top: 171px; }
+.touchui #hud:has(#hTree:not([hidden])) #toast { top: 228px; }
+.touchui #hud:has(#hTree:not([hidden])) #toast.big { top: 72px; left: calc(50% - 88px); }
+.touchui #hud:has(#hTree:not([hidden])) #note { top: auto; bottom: 88px; max-width: 240px; }
+.touchui.hud-classic #hud:has(#hTree:not([hidden])) #note { bottom: 112px; }
 
 @media (orientation: portrait) {
   .touchui #hMap { left: 12px; top: 112px; }
   .touchui.hud-classic #hMap { left: 12px; top: 96px; }
   .touchui #hTan, .touchui #hInc, .touchui.hud-top :is(#hTan, #hInc) { inset: 206px auto auto 12px; }
   .touchui #hTree { top: 204px; max-width: 170px; }
-  .touchui #hud:has(#hTree:not([hidden])) #toast { top: 370px; }
-  .touchui #hud:has(#hTree:not([hidden])) #note { top: 410px; bottom: auto; }
+  .touchui #toast { top: 306px; } /* the four round buttons end above it */
+  .touchui #note, .touchui #toast.big ~ #note { top: 340px; }
+  .touchui #toast.big { top: 206px; }
+  .touchui #hZone { top: 262px; }
+  .touchui #hud:has(#hTree:not([hidden])) #toast { top: 362px; }
+  .touchui #hud:has(#hTree:not([hidden])) #toast.big { top: 226px; }
+  .touchui #hud:has(#hTree:not([hidden])) #note, .touchui.hud-classic #hud:has(#hTree:not([hidden])) #note { top: 330px; bottom: auto; max-width: 170px; }
+  .touchui.hud-classic #hZone { left: 12px; translate: none; max-width: 250px; white-space: normal; text-align: center; }
+  .touchui.hud-classic #toast:not(.big) { top: 336px; }
+  .touchui.hud-classic #note { top: 370px; }
   .touchui #hBL, .touchui:not(.hud-classic) #hBL { top: 104px; bottom: auto; }
   .touchui.hud-classic #hBL { top: 122px; min-width: 130px; padding: 2px 10px; }
   .touchui.hud-classic #hBL .lbl { display: none; }
   .touchui.hud-classic #hBL .speed { font-size: 22px; }
   .touchui:not(.hud-classic) #hBR { top: 158px; bottom: auto; }
-  .touchui #hZone { top: calc(22% + 84px); }
   #toast.big { font-size: 64px; }
   #toast { font-size: 24px; }
 }
 @media (max-width: 700px) and (orientation: portrait) { #hHelp { display: none; } }
+@media (orientation: landscape) { /* the shift buttons stand beside the brake there */
+  .touchui.hud-classic:has(.pedals-buttons) #hBL { left: calc(50% - 60px); }
+  .touchui.hud-classic:has(.pedals-buttons.swap) #hBL { left: calc(50% + 60px); }
+  .touchui:has(.pedals-buttons) #hud:has(#hTree:not([hidden])) #note { left: calc(50% - 75px); }
+  .touchui:has(.pedals-buttons.swap) #hud:has(#hTree:not([hidden])) #note { left: calc(50% + 75px); }
+}
+/* A small iPhone in the browser: the pedals reach up to where the messages would be, so those go to the side with the brake. */
+@media (max-height: 600px) and (orientation: portrait) {
+  .touchui.touchui.touchui #hud #hZone { top: 256px; padding: 1px 8px; }
+  .touchui.touchui.touchui #hud #toast:not(.big) { top: 284px; font-size: 16px; }
+  .touchui.touchui.touchui #hud #note { top: 308px; max-width: 190px; font-size: 13px; }
+  .touchui.touchui.touchui #hud :is(#toast:not(.big), #note) { left: 12px; translate: none; }
+  .touchui.touchui.touchui:has(#touch.swap) #hud :is(#toast:not(.big), #note) { left: auto; right: 12px; }
+  .touchui.touchui.touchui #hud:has(#hTree:not([hidden])) #toast:not(.big) { top: 160px; }
+  .touchui #hTree, .touchui.touchui.touchui #hud:has(#hTree:not([hidden])) #note { left: calc(50% - 60px); translate: -50% 0; }
+  .touchui.touchui.touchui #hud:has(#hTree:not([hidden])) #note { top: 326px; max-width: 150px; }
+  .touchui:has(#touch.swap) #hTree, .touchui.touchui.touchui:has(#touch.swap) #hud:has(#hTree:not([hidden])) #note { left: calc(50% + 60px); right: auto; }
+  .touchui #hud:has(#hTree:not([hidden])) #toast.big { left: calc(50% - 138px); }
+}
