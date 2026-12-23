@@ -6,6 +6,7 @@ import { createSim } from '../src/physics/sim.js';
 import { trackQuery } from '../src/physics/track.js';
 import { mulberry } from '../src/physics/util.js';
 import { buildWorld } from '../src/world/build/scene.js';
+import { triangles } from '../src/world/build/touge.js';
 import { createLand, joinPoints } from '../src/world/land.js';
 
 const sim = createSim(data), start = key => { sim.start({ car: 'mustang', track: key, mode: 'ta' }); return sim.track; };
@@ -23,6 +24,11 @@ test('the nearest road is found on every track, near and far', () => {
       assert.ok(Math.abs(got.md - md) < 1e-9 && Math.abs(got.d - all) < 1e-9 && got.mi === main.indexOf(md), `${key} at ${x}, ${y}: ${JSON.stringify(got)}, not ${md}, ${all}`);
     }
   }
+});
+
+test('a polygon is filled whole, whichever way round it was drawn', () => {
+  const area = p => Math.abs(p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0)) / 2, hook = [[0, 0], [10, 0], [10, 8], [6, 8], [6, 3], [4, 3], [4, 8], [0, 8]];
+  for (const p of [hook, hook.toReversed()]) assert.equal(triangles(p).reduce((s, t) => s + area(t.map(i => p[i])), 0), area(p));
 });
 
 test('storing equal points once changes no triangle', () => {

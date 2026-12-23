@@ -4,7 +4,7 @@ Browser drifting game, live at https://oldfieldadamg.github.io/ford-drift-app/. 
 
 | | Where | Status |
 |---|---|---|
-| **The game** (v5.3, three.js, modules) | `app/` source, built into `next/` and `index.html` | What players use. Launched Dec 22, 2026. How it works: `docs/rewrite-plan.md` |
+| **The game** (v5.4, three.js, modules) | `app/` source, built into `next/` and `index.html` | What players use. Launched Dec 22, 2026. How it works: `docs/rewrite-plan.md` |
 | **v4.8**, the version before | `Ford_Racing_Drift_App_v4.8.html`, one 5.9 MB file with its own WebGL2 renderer | Still playable, linked under HELP, Credits. Frozen: the tests compare the game with it |
 
 `index.html` is made by `npm run build` and never edited by hand. "The live game" in older notes and comments means v4.8.
@@ -115,6 +115,7 @@ Most wrapped: `startSession` (11 layers), `step` (10), `refreshMenu` (6), `effPa
 - Drone replay after a Drift run: `replay/recording.js` keeps the run (30 pictures a second, the last five minutes) and plays it, `flight.js` works out the drone's whole way beforehand, `obstacles.js` says where it cannot fly, `src/replaying.js` joins them to the game. Only in Drift and Tandem. On the mountain roads it may use up to 250 draws.
 - Scenery: `world/land.js` draws all blocks of a track in two draws, `land` without holes and `holes` for trees and what stands between the camera and the car (`SOLID` in `surface.js` leaves out every `discard`). So watch triangles and pixels; the number of draws says little now.
 - In-car view: `cockpit/`, joined to the game in `stage.js`. It may use 270 draws, everything else 230. A car's own interior gets working dials: `gauges.js` draws them, `gauge-places.js` has where they go in each car (a car that is not listed gets them on the dash above the wheel's hub). Six Fords get a screen like the real car's instead: `gauge-faces.js` draws them (`gauge-paint.js` has the helpers, `docs/gauges.md` the photos they follow), also in the standard dash of the Dark Horse and the Raptor R.
+- Interiors drawn by hand, for cars that are empty inside: `cockpit/interiors/`, one file per car, sources in `docs/interiors.md`. Windows, pillars, bonnet and door mirrors come from the car's own body (`shell.js`). After a change: `node --test app/test/interiors.test.js`, then `drive-next.mjs cockpit`.
 - Pictures on car models: `render/car-pictures.js`. A model has one if `<id>.json` says `picture: true`, `<id>.webp` lies beside it and its parts have `uv` (`core/model.js`). No car has one yet. Check where a model really comes from before adding it: this repo is public, and many free downloads are taken from other games.
 - `main.js` is full at about 400 lines: put new things in a file of their own, as `building.js`, `crafting.js` and `connecting.js` do.
 - Spectators: `world/build/people.js` says who is where and does what, `render/spectators.js` draws them all in one draw, `world/person-shader.js` moves them. It counts on the order of the bones in `tools/spectators.py`.
