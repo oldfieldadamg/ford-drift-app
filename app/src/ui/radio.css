@@ -20,7 +20,6 @@
 .touchui .songcard :is(small, span) { font-size: 11px; letter-spacing: 0; }
 .touchui:not(.inmenu) .songcard.slim { padding: 3px 10px; border-radius: 8px; }
 .touchui:not(.inmenu) .songcard.slim :is(.cover, small, span) { display: none; }
-.touchui:not(.inmenu) .songcard.slim b { white-space: nowrap; }
 
 .nowplaying { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
 .radio .buttons { justify-content: stretch; margin: 6px 0; }

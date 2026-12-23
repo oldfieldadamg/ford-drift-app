@@ -17,7 +17,9 @@ export function createSongCard(music, radio) {
   /** Off the controls and readouts of a phone, wherever the player has them. False: there is no room. Elsewhere radio.css says where it is. */
   function place() {
     const area = document.getElementById('touch').getBoundingClientRect(); // the screen without its notch, 0 wide without phone controls
-    if (!area.width || document.body.classList.contains('inmenu')) return true;
+    const { classList } = document.body;
+    if (classList.contains('inmenu') || !classList.contains('touchui')) return true;
+    if (!area.width) return false; // paused: the controls it has to avoid come back later
     const edge = { left: Math.max(area.left, 12), top: Math.max(area.top, 8), right: Math.min(area.right, innerWidth - 12), bottom: Math.min(area.bottom, innerHeight - 8) };
     const find = () => freeSpot({ width: card.offsetWidth, height: card.offsetHeight }, edge, takenPlaces(), { x: edge.left, y: 104 }, spot);
     spot = find();
