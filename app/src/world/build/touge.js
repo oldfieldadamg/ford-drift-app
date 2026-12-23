@@ -12,29 +12,32 @@ export function v30Ground(X){
  const rock=[.36,.35,.31],nrm=(x,z,e)=>{const dx=y(x+e,z)-y(x-e,z),dz=y(x,z+e)-y(x,z-e),l=Math.hypot(dx,2*e,dz);return [-dx/l,2*e/l,-dz/l];};
  const colAt=(n,h)=>{const st=Math.min(1,Math.max(0,(0.86-n[1])/0.22)),k=0.92+0.1*Math.sin(h*0.0011);return [(gnd[0]+(rock[0]-gnd[0])*st)*k,(gnd[1]+(rock[1]-gnd[1])*st)*k,(gnd[2]+(rock[2]-gnd[2])*st)*k];};
  const isB=(a,b)=>a>=0&&b>=0&&a<ncx&&b<ncz&&band[b*ncx+a]===1;
+ // a cliff between two stacked roads stands back a step, so that it does not lean over the lower one
+ const e=C/S,F=4,f=e/F,back=(x,z)=>{let h=yd(x,z);if(trackQuery(X.sim,T,x,z,hw+18+f*1.5).d<hw+18+f*1.5)for(let k=0;k<9;k++){const px=x+(k%3-1)*f,pz=z+(Math.floor(k/3)-1)*f,p=elevAt(T,px,pz)-3;if(p<h&&trackQuery(X.sim,T,px,pz,hw+18).d<hw+18)h=p;}return h;};
+ // the corners of the fine cells (e apart), counted over the whole map. Beside a coarse cell they follow its straight edge so there are no cracks
+ const corners=new Map(),cuts=new Map(),line=(x0,z0,x1,z1,t)=>yd(x0,z0)*(1-t)+yd(x1,z1)*t;
+ const corner=(i,j)=>{const key=i+','+j;let h=corners.get(key);if(h!==undefined)return h;const u=i%S,v=j%S,a=(i-u)/S,b=(j-v)/S,x=gx0+i*e,z=gz0+j*e;
+  if(!u&&v&&!(isB(a-1,b)&&isB(a,b)))h=line(x,z-v*e,x,z+(S-v)*e,v/S);else if(!v&&u&&!(isB(a,b-1)&&isB(a,b)))h=line(x-u*e,z,x+(S-u)*e,z,u/S);else h=back(x,z);
+  corners.set(key,h);return h;};
+ const flat=(h,fu,fv)=>fu>=fv?h[0]+(h[1]-h[0])*fu+(h[2]-h[1])*fv:h[0]+(h[2]-h[3])*fu+(h[3]-h[0])*fv; // the height of the two triangles of a cell
+ // where switchbacks stack close together the fine cells are too coarse: these are split 4x4, and so are all that would show through the road or its shoulder
+ const cut=(i,j)=>{if(i<0||j<0||!isB(Math.floor(i/S),Math.floor(j/S)))return false;const key=i+','+j;let is=cuts.get(key);if(is!==undefined)return is;
+  const x=gx0+i*e,z=gz0+j*e,h=[corner(i,j),corner(i+1,j),corner(i+1,j+1),corner(i,j+1)],edge=hw+18;is=Math.abs(yd(x+e/2,z+e/2)-(h[0]+h[1]+h[2]+h[3])/4)>5;
+  if(!is&&trackQuery(X.sim,T,x+e/2,z+e/2,edge+e).d<edge+e*0.71)for(let v=0;v<=F&&!is;v++)for(let u=0;u<=F&&!is;u++){const px=x+e*u/F,pz=z+e*v/F;is=flat(h,u/F,v/F)>elevAt(T,px,pz)-2&&trackQuery(X.sim,T,px,pz,edge).d<edge;}
+  cuts.set(key,is);return is;};
+ const quad=(q0,q1,q2,q3)=>{for(const q of [q0,q1,q2,q0,q2,q3])main.v(q[0],q[1],q[2],11);};
  for(let b=0;b<ncz;b++)for(let a=0;a<ncx;a++){
   const xa=gx0+a*C,za=gz0+b*C;
-  y=y0;
-  if(!isB(a,b)){const P=(x,z)=>[x,y(x,z),z],p0=P(xa,za),p1=P(xa+C,za),p2=P(xa+C,za+C),p3=P(xa,za+C);
-   const n0=nrm(xa,za,60),n1=nrm(xa+C,za,60),n2=nrm(xa+C,za+C,60),n3=nrm(xa,za+C,60);
-   main.v(p0,n0,colAt(n0,p0[1]),11);main.v(p1,n1,colAt(n1,p1[1]),11);main.v(p2,n2,colAt(n2,p2[1]),11);
-   main.v(p0,n0,colAt(n0,p0[1]),11);main.v(p2,n2,colAt(n2,p2[1]),11);main.v(p3,n3,colAt(n3,p3[1]),11);continue;}
+  if(!isB(a,b)){y=y0;const V=[[0,0],[C,0],[C,C],[0,C]].map(([u,v])=>{const x=xa+u,z=za+v,h=y(x,z),n=nrm(x,z,60);return [[x,h,z],n,colAt(n,h)];});quad(...V);continue;}
   y=yd;
-  // fine cell: edges next to a coarse cell follow the coarse cell's straight edge so there are no cracks
-  const c00=y(xa,za),c10=y(xa+C,za),c01=y(xa,za+C),c11=y(xa+C,za+C),L=!isB(a-1,b),Rt=!isB(a+1,b),Tp=!isB(a,b-1),Bt=!isB(a,b+1);
-  const V=[];for(let v=0;v<=S;v++)for(let u=0;u<=S;u++){const x=xa+C*u/S,z=za+C*v/S;let h;
-   if(u===0&&L)h=c00+(c01-c00)*v/S;else if(u===S&&Rt)h=c10+(c11-c10)*v/S;else if(v===0&&Tp)h=c00+(c10-c00)*u/S;else if(v===S&&Bt)h=c01+(c11-c01)*u/S;else h=y(x,z);
-   const n=nrm(x,z,20);V.push([[x,h,z],n,colAt(n,h)]);}
-  for(let v=0;v<S;v++)for(let u=0;u<S;u++){const q0=V[v*(S+1)+u],q1=V[v*(S+1)+u+1],q2=V[(v+1)*(S+1)+u+1],q3=V[(v+1)*(S+1)+u];
-   // where switchbacks stack close together the 62-unit cells are too coarse: split them 4x4 (outer edges stay straight so neighbours still meet)
-   const xs=q0[0][0],zs=q0[0][2],e=C/S,mid=y(xs+e/2,zs+e/2),lin=(q0[0][1]+q1[0][1]+q2[0][1]+q3[0][1])/4;
-   if(Math.abs(mid-lin)>5){const F=4,W=[];for(let vv=0;vv<=F;vv++)for(let uu=0;uu<=F;uu++){const x=xs+e*uu/F,z=zs+e*vv/F,fu=uu/F,fv=vv/F;let h;
-     if(uu===0||uu===F||vv===0||vv===F){h=(q0[0][1]*(1-fu)+q1[0][1]*fu)*(1-fv)+(q3[0][1]*(1-fu)+q2[0][1]*fu)*fv;}else h=y(x,z);
-     const nn=nrm(x,z,8);W.push([[x,h,z],nn,colAt(nn,h)]);}
-    for(let vv=0;vv<F;vv++)for(let uu=0;uu<F;uu++){const r0=W[vv*(F+1)+uu],r1=W[vv*(F+1)+uu+1],r2=W[(vv+1)*(F+1)+uu+1],r3=W[(vv+1)*(F+1)+uu];
-     main.v(r0[0],r0[1],r0[2],11);main.v(r1[0],r1[1],r1[2],11);main.v(r2[0],r2[1],r2[2],11);main.v(r0[0],r0[1],r0[2],11);main.v(r2[0],r2[1],r2[2],11);main.v(r3[0],r3[1],r3[2],11);}
-    continue;}
-   main.v(q0[0],q0[1],q0[2],11);main.v(q1[0],q1[1],q1[2],11);main.v(q2[0],q2[1],q2[2],11);main.v(q0[0],q0[1],q0[2],11);main.v(q2[0],q2[1],q2[2],11);main.v(q3[0],q3[1],q3[2],11);}
+  const V=[];for(let v=0;v<=S;v++)for(let u=0;u<=S;u++){const x=xa+C*u/S,z=za+C*v/S,h=corner(a*S+u,b*S+v),n=nrm(x,z,20);V.push([[x,h,z],n,colAt(n,h)]);}
+  for(let v=0;v<S;v++)for(let u=0;u<S;u++){const q0=V[v*(S+1)+u],q1=V[v*(S+1)+u+1],q2=V[(v+1)*(S+1)+u+1],q3=V[(v+1)*(S+1)+u],i=a*S+u,j=b*S+v;
+   if(!cut(i,j)){quad(q0,q1,q2,q3);continue;}
+   // an edge beside a cell that is not split stays straight, so neighbours still meet
+   const xs=q0[0][0],zs=q0[0][2],h=[q0,q1,q2,q3].map(q=>q[0][1]),left=!cut(i-1,j),right=!cut(i+1,j),top=!cut(i,j-1),low=!cut(i,j+1),W=[];
+   for(let vv=0;vv<=F;vv++)for(let uu=0;uu<=F;uu++){const x=xs+e*uu/F,z=zs+e*vv/F,end=(uu===0||uu===F)&&(vv===0||vv===F);
+    const g=end||(uu===0&&left)||(uu===F&&right)||(vv===0&&top)||(vv===F&&low)?flat(h,uu/F,vv/F):back(x,z),nn=nrm(x,z,8);W.push([[x,g,z],nn,colAt(nn,g)]);}
+   for(let vv=0;vv<F;vv++)for(let uu=0;uu<F;uu++){const k=vv*(F+1)+uu;quad(W[k],W[k+1],W[k+F+2],W[k+F+1]);}}
  }
 }
 /* road furniture (built flat, then lifted onto the terrain with the road): guard rails on the valley side,
