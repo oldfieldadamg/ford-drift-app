@@ -1,4 +1,5 @@
 // The way round a track that bends the least: wide in, close to the inside, wide out. Drawn for the player and driven by opponents.
+import { ONE_G, elevAt } from './terrain.js';
 import { v27Idx } from './track.js';
 import { clamp } from './util.js';
 
@@ -56,4 +57,18 @@ export function lineShape(T) {
   const way = new Float64Array(n);
   for (let i = 1; i < n; i++) way[i] = way[i - 1] + ds[i - 1];
   return (T._lineShape = { x, y, ds, kap, way });
+}
+
+/** On measured ground: how camber and crests change what a car can do at point i of the line. side(i, v, most): sideways limit at this speed, from the limit on level ground. fall[i]: how much the slope helps the brakes. Null on other tracks. */
+export function lineGround(T) {
+  if (!T.survey) return null;
+  if (T._lineGround) return T._lineGround;
+  const { x, y, kap } = lineShape(T), n = x.length, lean = new Float32Array(n), crest = new Float32Array(n), fall = new Float32Array(n), by = 30; // 3 m, about a car's wheelbase
+  for (let i = 0; i < n; i++) {
+    const [tx, ty] = T.tan[i], at = (along, across) => elevAt(T, x[i] + tx * along - ty * across, y[i] + ty * along + tx * across), here = at(0, 0), ahead = at(by, 0), behind = at(-by, 0);
+    lean[i] = -ONE_G * (at(0, 10) - at(0, -10)) / 20 * Math.sign(kap[i]);
+    crest[i] = (2 * here - ahead - behind) / by / by / ONE_G;
+    fall[i] = ONE_G * (ahead - behind) / 2 / by;
+  }
+  return (T._lineGround = { fall, side: (i, v, most) => Math.max(5, most * Math.max(0.1, 1 - v * v * crest[i]) + lean[i]) });
 }

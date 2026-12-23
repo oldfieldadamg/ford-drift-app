@@ -279,6 +279,7 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 - Suzuka, Spa-Francorchamps, Nürburgring GP, Brands Hatch GP, Zandvoort and Red Bull Ring: centre lines and track widths from the [TUMFTM racetrack-database](https://github.com/TUMFTM/racetrack-database) (LGPL-3.0).
 - Ebisu Kita/Nishi, Tsukuba TC2000, Laguna Seca, Road Atlanta and Lydden Hill: raceway geometry © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, available under the ODbL.
 - Touge stages (Mt. Haruna Route 33, Irohazaka 1 and 2): road centre lines, lake shorelines © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL); terrain heights from [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen, open data; see its [attribution list](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)).
+- Ebisu Minami: heights from the [GSI Tiles](https://maps.gsi.go.jp/development/ichiran.html) of the Geospatial Information Authority of Japan, processed (地理院タイル（標高タイル（基盤地図情報数値標高モデル））を加工して作成); edges, kerbs, walls and buildings traced from its aerial photo of 2015, forest from its seamless photo; course checked with © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL).
 
 ## Disclaimer
 

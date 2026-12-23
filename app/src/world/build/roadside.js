@@ -1,5 +1,6 @@
 // Spectators, drift zone markings and the "Go Like Hell" signs.
 import { v26Zones } from '../../physics/score.js';
+import { edgeAt } from '../../physics/survey.js';
 import { clamp, mulberry } from '../../physics/util.js';
 import { capBeg, capEnd } from './capture.js';
 export function v29Crowds(X){
@@ -30,7 +31,8 @@ export function v26Scene(X){
   z.clips.forEach(cl=>{const i=id(z.i0+cl.r),sd=cl.side,col=cl.inner?[.92,.16,.12]:[.15,.48,.96],e0=sd*(hw-46),e1=sd*(hw-2),L=26,t=4;
    const box=(a0,a1,c0,c1)=>m.quad(P3(i,a0,c0,y+0.02),P3(i,a1,c0,y+0.02),P3(i,a1,c1,y+0.02),P3(i,a0,c1,y+0.02),col,8,[0,1,0]);
    box(-L,L,e0,e0+sd*t);box(-L,L,e1-sd*t,e1);box(-L,-L+t,e0,e1);box(L-t,L,e0,e1);
-   const pp=X.at(i,0,sd*(hw+24)),cs=capBeg(X);m.box(pp[0],22,pp[1],3,44,3,[.95,.95,.95],0,X.yawOf(i));m.box(pp[0],40,pp[1],2,8,16,col,0,X.yawOf(i));capEnd(X,cs,pp[0],pp[1],'zflag',0,X.yawOf(i));});});
+   let off=hw+24;if(T.survey)while(off<hw+260&&edgeAt(T,...X.at(i,0,sd*off))<20)off+=6; // where the asphalt is wider than the road
+   const pp=X.at(i,0,sd*off),cs=capBeg(X);m.box(pp[0],22,pp[1],3,44,3,[.95,.95,.95],0,X.yawOf(i));m.box(pp[0],40,pp[1],2,8,16,col,0,X.yawOf(i));capEnd(X,cs,pp[0],pp[1],'zflag',0,X.yawOf(i));});});
 }
 export function v27Scene(X){
  const T=X.T;if(T.pad)return;const m=X.mGLH,main=X.main,hw=X.hw,n=T.pts.length,W=92,H=W*273/571,y0=22;

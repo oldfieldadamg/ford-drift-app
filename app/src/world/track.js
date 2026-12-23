@@ -22,11 +22,11 @@ export function createTrack({ key, track, pad, zones, world = buildWorld({ key, 
     group.add(m);
     return m;
   };
-  const { chunks, ...rest } = world, land = createLand(chunks, materials, track.theme === 'touge');
+  const hills = track.theme === 'touge' || !!track.survey, { chunks, ...rest } = world, land = createLand(chunks, materials, hills);
   if (world.arch.length) add(toGeometry(world.arch, true), materials.arch);
   const height = track.elev ? (x, y) => elevAt(track, x, y) : () => 0;
   if (track.elev) for (const m of group.children) if (m.material === materials.arch) lift(m.geometry, height);
-  const objects = createObjects(rest, materials, height), people = materials.people.place(world.people, track.theme === 'touge');
+  const objects = createObjects(rest, materials, height), people = materials.people.place(world.people, hills);
   const lamps = createLampLight(world.objects, track.pts, track.elev && height, materials.beam);
   group.add(...land.meshes, ...objects.meshes, ...people.meshes, lamps.mesh);
   return {

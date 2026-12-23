@@ -1,5 +1,5 @@
 // How a race opponent steers since 5.3: the racing line, its own lane at the start, and passing with a plan. Its limits and hits are in race.js.
-import { lineShape, racingLine } from '../physics/racing-line.js';
+import { lineGround, lineShape, racingLine } from '../physics/racing-line.js';
 import { v27Idx, v27Spc } from '../physics/track.js';
 import { clamp, wrapPi } from '../physics/util.js';
 
@@ -68,17 +68,17 @@ export function steer(T, b, dt, cars, { off, vf }) {
 
 /** The speed to stay under at each point of the line, braking in time for all that is ahead. side(v): most sideways acceleration at a speed. brake: units/s2, shared with cornering. */
 export function lineSpeeds(T, { side, brake, top }) {
-  const { ds, kap } = lineShape(T), n = ds.length, speed = new Float32Array(n);
+  const { ds, kap } = lineShape(T), ground = lineGround(T), n = ds.length, speed = new Float32Array(n);
   for (let i = 0; i < n; i++) {
-    const k = Math.abs(kap[i]);
+    const k = Math.abs(kap[i]), limit = ground ? v => ground.side(i, v, side(v)) : side;
     let low = 20, high = top;
-    if (top * top * k <= side(top)) low = top;
-    else for (let q = 0; q < 16; q++) { const v = (low + high) / 2; if (v * v * k <= side(v)) low = v; else high = v; }
+    if (top * top * k <= limit(top)) low = top;
+    else for (let q = 0; q < 16; q++) { const v = (low + high) / 2; if (v * v * k <= limit(v)) low = v; else high = v; }
     speed[i] = low;
   }
   for (let round = 0; round < (T.open ? 1 : 2); round++) for (let i = n - (T.open ? 2 : 1); i >= 0; i--) {
-    const v = speed[v27Idx(T, i + 1)], used = Math.min(1, v * v * Math.abs(kap[i]) / side(v));
-    speed[i] = Math.min(speed[i], Math.sqrt(v * v + 2 * brake * Math.sqrt(Math.max(0.05, 1 - used * used)) * ds[i]));
+    const v = speed[v27Idx(T, i + 1)], used = Math.min(1, v * v * Math.abs(kap[i]) / (ground ? ground.side(i, v, side(v)) : side(v)));
+    speed[i] = Math.min(speed[i], Math.sqrt(v * v + 2 * (brake * Math.sqrt(Math.max(0.05, 1 - used * used)) + (ground ? Math.max(ground.fall[i], -0.5 * brake) : 0)) * ds[i]));
   }
   return speed;
 }

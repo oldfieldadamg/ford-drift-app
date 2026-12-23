@@ -3,7 +3,7 @@ import { v4pBrakeU } from './brakes.js';
 import { curCar } from './cars.js';
 import { V4PU, v4pEnv, v4pModelOf, v4pState, v4pTick } from './drivetrain.js';
 import { dirtGrip, latLimit } from './grip.js';
-import { lineShape } from './racing-line.js';
+import { lineGround, lineShape } from './racing-line.js';
 import { ONE_G, elevAt } from './terrain.js';
 import { v27Idx } from './track.js';
 import { v42SteerK } from './tyres.js';
@@ -48,16 +48,16 @@ export function carLimits(sim, c, T) {
 
 /** The most speed at each point of the line that still lets the car brake for everything ahead. slope: height gained per length. */
 export function safeSpeeds(T, line, can, slope) {
-  const { ds, kap } = line, n = kap.length, v = new Float32Array(n);
+  const { ds, kap } = line, ground = lineGround(T), n = kap.length, v = new Float32Array(n), side = ground ? (i, u) => ground.side(i, u, read(can.side, u)) : (i, u) => read(can.side, u);
   for (let i = 0; i < n; i++) {
-    const k = Math.abs(kap[i]), fits = u => u * u * k <= USE * read(can.side, u);
+    const k = Math.abs(kap[i]), fits = u => u * u * k <= USE * side(i, u);
     let lo = 20, hi = can.top;
     if (fits(hi)) lo = hi; else for (let q = 0; q < 14; q++) { const mid = (lo + hi) / 2; if (fits(mid)) lo = mid; else hi = mid; }
     v[i] = lo;
   }
   for (let round = T.open ? 1 : 0; round < 2; round++) {
     for (let i = n - 1; i >= 0; i--) {
-      const u = v[v27Idx(T, i + 1)], turning = Math.min(1, u * u * Math.abs(kap[i]) / read(can.side, u));
+      const u = v[v27Idx(T, i + 1)], turning = Math.min(1, u * u * Math.abs(kap[i]) / side(i, u));
       const left = Math.sqrt(1 - turning ** 2) * clamp((0.8 - turning) / 0.15, 0, 1); // on full brakes a car can still turn with 70% of its grip, so harder corners must be slow enough by then
       const brake = Math.max(10, BRAKES * read(can.brake, u) * left + slope(i));
       v[i] = Math.min(v[i], Math.sqrt(u * u + 2 * brake * ds[i]));

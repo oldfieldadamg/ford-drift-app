@@ -7,12 +7,12 @@ import { trackQuery } from './track.js';
 import { clamp } from './util.js';
 
 export function v27ColFinish(sim,T,R){
- if(!R)return;const hw=T.width/2,L=[],C=150,G=new Map();
+ if(!R)return;const hw=T.width/2,L=[],C=150,G=new Map(),onRoad=(x,z,r)=>!T.survey&&trackQuery(sim,T,x,z).d<hw+r; // walls of a measured track stand where they are, also between two parts of the road
  const add=(o,r)=>{const i0=Math.floor((o.x-r)/C),i1=Math.floor((o.x+r)/C),j0=Math.floor((o.z-r)/C),j1=Math.floor((o.z+r)/C);
   for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const k=i+','+j;let a=G.get(k);if(!a){a=[];G.set(k,a);}a.push(o);}};
  for(const b of R.b){const [x,z,hx,hz,ry]=b;if(hx>600||hz>600)continue;const o={t:1,x,z,hx,hz,c:Math.cos(ry),s:Math.sin(ry)},r=Math.hypot(hx,hz);
-  if(Math.min(hx,hz)<60&&trackQuery(sim,T,x,z).d<hw+(sim.as48?2:-2))continue;L.push(o);add(o,r);} // rails in tight hairpins are straight, so their middle is right at the edge of the road: v4.8 let cars through
- for(const c of R.c){const [x,z,r]=c;if(trackQuery(sim,T,x,z).d<hw+2)continue;const o={t:0,x,z,r};L.push(o);add(o,r);}
+  if(Math.min(hx,hz)<60&&onRoad(x,z,sim.as48?2:-2))continue;L.push(o);add(o,r);} // rails in tight hairpins are straight, so their middle is right at the edge of the road: v4.8 let cars through
+ for(const c of R.c){const [x,z,r]=c;if(onRoad(x,z,2))continue;const o={t:0,x,z,r};L.push(o);add(o,r);}
  for(const [x,z,r] of R.trunks||[]){const o={t:0,x,z,r};L.push(o);add(o,r);} // trees beside mountain roads
  T.colL=L;T.colG=G;T.colC=C;
 }

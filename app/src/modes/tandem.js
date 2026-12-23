@@ -11,7 +11,7 @@ import { trackCum, trackQuery } from '../physics/track.js';
 import { clamp, hex3, wrapPi } from '../physics/util.js';
 
 export const V39={G0:110,WAIT:1500,GO:380,bonus:1.5};
-export const V39_TRACKS=['fair','depot','ridge','ddc','tsukuba','ebisukita','ebisunishi','lydden'];
+export const V39_TRACKS=['fair','depot','ridge','ddc','tsukuba','ebisukita','ebisunishi','lydden','ebisuminami'];
 export function v39Ok(id){return V39_TRACKS.includes(id);}
 export function v39On(sim){return !!(sim.save.gm&&sim.save.gm.tandem);}
 export function v39At(T,s){ // point, heading and index at distance s (any lap)
