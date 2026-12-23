@@ -4,7 +4,7 @@ import path from 'node:path';
 import { CARS } from '../app/src/core/choose.js';
 
 const OWN = ['ford_mustang_gtd_2025', 'ford_mustang_mach1_2021', 'ford_gt_2017', 'ford_bronco_4dr_2022', 'porsche_911_gt3rs_992_2023', 'cartoon_sports_car_orig'];
-const DRAWN = ['f150_raptor_r']; // cockpit/interiors/
+const DRAWN = ['mustang', 'f150_raptor_r']; // cockpit/interiors/
 const FORDS = ['mustang', 'f150_raptor_r', ...OWN.filter(id => id.startsWith('ford_'))]; // with a screen like the real car's
 const MOST = { draws: 270, triangles: 520000 }; // more draws than from outside (a wide view, the cabin, a mirror), but fewer triangles, as the car's body is not drawn
 
@@ -29,9 +29,9 @@ export async function cockpitChecks({ newPage, origin, check, shots }) {
       if (shots) { await page.evaluate(() => { document.querySelector('#shade').hidden = true; }); await page.screenshot({ path: path.join(shots, `cockpit-${id}.png`) }); }
     }
     check('eleven cockpits, six of them the cars\u2019 own, six Ford screens', !wrong.length && !problems.length, wrong.join() || problems[0] || 'as in v4.8');
-    const round = async () => { await see('ford_gt_2017'); await see('f150_raptor_r'); return see('mustang'); }, before = await round(); // its own, a drawn and a plain one
+    const round = async () => { await see('ford_gt_2017'); await see('f150_raptor_r'); await see('mustang'); return see('chevrolet_corvette_c8'); }, before = await round(); // its own, two drawn ones and a plain one
     for (let i = 0; i < 3; i++) await round();
-    const after = await see('mustang'), memory = [before, after].map(m => `${m.geometries} geometries, ${m.textures} textures`);
+    const after = await see('chevrolet_corvette_c8'), memory = [before, after].map(m => `${m.geometries} geometries, ${m.textures} textures`);
     check('changing cockpits leaves nothing behind', memory[0] === memory[1], memory.join(' then '));
     await page.close();
   }

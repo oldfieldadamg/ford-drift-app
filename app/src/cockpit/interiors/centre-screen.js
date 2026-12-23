@@ -33,6 +33,30 @@ const SCREENS = {
     c.fillStyle = '#14171c'; c.fillRect(0, 376, W, 56);
     ['Audio', 'Phone', 'Map', 'Apps', 'Truck'].forEach((n, i) => text(c, n, 78 + i * 153, 404, 20, i === 2 ? '#ff7a2e' : '#aab2bf', 'center'));
   },
+  /** The radio on the left, a track page in the middle, a small map on the right; the climate along the bottom. */
+  mustang(c) {
+    c.fillStyle = '#090b10'; c.fillRect(0, 0, W, H);
+    text(c, '10:10', 24, 24, 22, '#e8eaee'); text(c, '68\u00b0F', W - 24, 24, 22, '#e8eaee', 'right');
+    card(c, 14, 48, 226, 310, '#171a24');
+    card(c, 46, 68, 162, 162, '#2447a8'); text(c, '\u266b', 127, 150, 84, '#fff', 'center');
+    text(c, 'DRIFT FM', 127, 258, 24, '#fff', 'center'); text(c, 'Now playing', 127, 288, 17, '#9aa3b0', 'center');
+    way(c, [[40, 326], [214, 326]], 5, '#3a404b'); way(c, [[40, 326], [120, 326]], 5, '#5b8cff');
+    card(c, 254, 48, 280, 310, '#171a24');
+    text(c, 'TRACK', 394, 74, 20, '#5b8cff', 'center');
+    for (const [i, name] of ['Oil temp', 'Coolant', 'Oil pressure'].entries()) {
+      const y = 120 + i * 82;
+      text(c, name, 276, y, 18, '#aab2bf'); text(c, ['212\u00b0', '196\u00b0', '62 psi'][i], 512, y, 22, '#fff', 'right');
+      way(c, [[280, y + 28], [508, y + 28]], 9, '#2b303c'); way(c, [[280, y + 28], [280 + 228 * [0.55, 0.5, 0.62][i], y + 28]], 9, '#5b8cff');
+    }
+    card(c, 548, 48, 206, 310, '#16201f');
+    c.save(); c.beginPath(); c.rect(552, 52, 198, 302); c.clip();
+    for (const [a, b] of [[[540, 130], [760, 100]], [[600, 40], [620, 370]], [[540, 280], [760, 250]], [[700, 40], [690, 370]]]) way(c, [a, b], 7, '#33403c');
+    way(c, [[618, 370], [612, 272], [694, 260], [698, 114], [760, 104]], 11, '#5b8cff');
+    c.fillStyle = '#fff'; c.beginPath(); c.moveTo(613, 268); c.lineTo(629, 302); c.lineTo(613, 293); c.lineTo(597, 302); c.fill();
+    c.restore();
+    c.fillStyle = '#12151b'; c.fillRect(0, 372, W, 60);
+    ['68\u00b0', 'A/C', 'Fan 2', 'Auto', '68\u00b0'].forEach((n, i) => text(c, n, 78 + i * 153, 402, i % 4 ? 20 : 26, i % 4 ? '#aab2bf' : '#fff', 'center'));
+  },
 };
 
 /** centre: { frame: from kit.js, w, h }. canvas: () => a canvas element. */

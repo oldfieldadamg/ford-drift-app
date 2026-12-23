@@ -1,9 +1,10 @@
 // The interiors drawn by hand, for cars whose 3D model is empty inside. Each file says where the driver sits, what the windows and mirrors are, and builds the shapes.
 import { Kit, METAL, SOFT, GLOSS, frame, rounded } from './kit.js';
+import { darkHorse } from './dark-horse.js';
 import { raptor } from './raptor.js';
 import { shellOf } from './shell.js';
 
-const PLANS = { f150_raptor_r: raptor };
+const PLANS = { f150_raptor_r: raptor, mustang: darkHorse };
 const unit = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); };
 
 export const planOf = id => (Object.hasOwn(PLANS, id) ? PLANS[id] : undefined);
