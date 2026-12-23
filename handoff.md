@@ -12,8 +12,9 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 
 ## Next
 
-- Next for `/ford-drift-app/test/`: the Raptor R's and the Dark Horse's own interiors (`docs/interiors.md`), from `claude/project-thread-8gz7ji`. A better AE86 with its own interior (Martin Trafas's original, CC BY) follows there; it waits for Adam's file.
-- Support for pictures on car models is in, but no car uses it. The car files Adam added on Dec 22 appear to come from commercial games and are not used.
+- On `/ford-drift-app/test/`, waiting for Adam's word: the Raptor R's and the Dark Horse's own interiors (`docs/interiors.md`).
+- Next for the test version, from `claude/project-thread-8gz7ji`: the AE86 from Martin Trafas's own file (CC BY 4.0, `tools/ae86.mjs`), with the model's interior, a working electronic display, mirrors, and the first picture on a car model.
+- The car files Adam added on Dec 22 appear to come from commercial games and are not used.
 - Dirt grip is about 1 g, more than real dirt (0.6 to 0.7). Adam left it for now; `Grip on dirt` under Developer changes it.
 - Whoops are 12 inches high; the Dirt Test Track also has 8-inch ones to compare. Adam has not picked.
 - Pinned by Adam for a future version: opponents on the player's full physics (up to seven more cars to calculate, so check phones).

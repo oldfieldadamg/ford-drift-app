@@ -20,5 +20,5 @@ export function lighter(part, limit, simplifier, kinds) {
 export function withPoints(part, idx) {
   const used = [...new Set(idx)], now = new Map(used.map((i, k) => [i, k]));
   const pick = (a, size) => { const out = new a.constructor(used.length * size); used.forEach((i, k) => out.set(a.subarray(i * size, (i + 1) * size), k * size)); return out; };
-  return { ...part, idx: idx.map(i => now.get(i)), pos: pick(part.pos, 3), nor: pick(part.nor, 3), col: pick(part.col, 3), mat: pick(part.mat, 1) };
+  return { ...part, idx: idx.map(i => now.get(i)), pos: pick(part.pos, 3), nor: pick(part.nor, 3), col: pick(part.col, 3), mat: pick(part.mat, 1), ...(part.uv && { uv: pick(part.uv, 2) }) };
 }

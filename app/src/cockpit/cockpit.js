@@ -18,6 +18,7 @@ import { createGauges, discs, reading, screen } from './gauges.js';
 import { findInterior } from './interior.js';
 import { centreScreen } from './interiors/centre-screen.js';
 import { interiorOf, planOf } from './interiors/index.js';
+import { ownMirrors } from './own-mirrors.js';
 import { mirrorsOf, seatFor, sideOf } from './seat.js';
 import { cockpitShapes, dialShapes, v32Torus } from './shapes.js';
 
@@ -81,6 +82,8 @@ export function createCockpit(scene, canvas) {
     glass.material = windows;
     glass.renderOrder = 2;
     frame.add(glass);
+    const mirrors = ownMirrors(id, model, inside.eye);
+    if (mirrors) hangMirrors(mirrors.list, mirrors.geometry);
     now.wheel = new Group();
     now.wheel.matrixAutoUpdate = false;
     if (!wheel) return;
@@ -99,12 +102,12 @@ export function createCockpit(scene, canvas) {
     now.steer = by => now.wheel.matrix.makeRotationAxis(axis, by * now.q.lock).setPosition(...wheel.at);
     frame.add(now.wheel);
   }
-  function hangMirrors(list, glass) {
+  function hangMirrors(list, glass) { // glass: a geometry or a shape for each
     now.mirrors = list;
     for (const m of list) {
       targets[m.id] ||= new WebGLRenderTarget(4, 4, { colorSpace: SRGBColorSpace });
       targets[m.id].setSize(...m.res);
-      m.glass = new Mesh(toGeometry(glass[m.id], true), new MeshBasicMaterial({ map: targets[m.id].texture, side: DoubleSide, color: 0xe8e8e8 }));
+      m.glass = new Mesh(glass[m.id].isBufferGeometry ? glass[m.id] : toGeometry(glass[m.id], true), new MeshBasicMaterial({ map: targets[m.id].texture, side: DoubleSide, color: 0xe8e8e8 }));
       m.glass.frustumCulled = m.glass.visible = false;
       frame.add(m.glass);
     }
@@ -182,7 +185,7 @@ export function createCockpit(scene, canvas) {
   }
   /** One mirror a frame, in turn: one that has not been drawn yet, or else the next in view. */
   function mirror(view, aspect) {
-    const { q, mirrors } = now, half = Math.atan(Math.tan(view.fov * Math.PI / 360) * aspect) + 0.12, seen = mirrors.filter(m => Math.abs(Math.atan2(m.p[2] - q.ez, m.p[0] - q.ex) - view.head) < half);
+    const { eye: head, mirrors } = now, half = Math.atan(Math.tan(view.fov * Math.PI / 360) * aspect) + 0.12, seen = mirrors.filter(m => Math.abs(Math.atan2(m.p[2] - head[2], m.p[0] - head[0]) - view.head) < half);
     if (!seen.length) return undefined;
     const m = seen.find(x => !x.glass.visible) || seen[++turnOf % seen.length], out = p => new Vector3(...p).applyMatrix4(frame.matrix), eye = out(m.cam), l = Math.hypot(...m.dir), up = frame.matrix.elements;
     m.glass.visible = true;
@@ -221,10 +224,9 @@ export function createCockpit(scene, canvas) {
       now.steer?.(seen.vsteer);
       if (now.dice) swing();
       now.gauges?.show(reading(engine, state.sp * MPH, gearOf(state), now.top), dt);
-      if (now.own) return { far: 2000 };
-      if (!now.gauges) read(state, engine);
-      if (!mirrors) for (const m of now.mirrors) m.glass.visible = false;
-      return { far: 400, mirror: mirrors ? mirror(view, aspect) : undefined };
+      if (!now.gauges && !now.own) read(state, engine);
+      if (!mirrors) for (const m of now.mirrors || []) m.glass.visible = false;
+      return { far: now.own ? 2000 : 400, mirror: mirrors && now.mirrors ? mirror(view, aspect) : undefined };
     },
     get now() { return now; }, // for the checks
   };

@@ -39,6 +39,7 @@ for (const [id, was] of Object.entries(live.cockpit.cars)) test(`${id}: the same
   near(total(d.needle), was.shapes.needle, 0.05, 'needle');
 
   const inside = findInterior(model(id), q, was.seat === 'right');
+  if (id === 'toyota_ae86_trueno') { assert.ok(inside.wheel && Math.abs(inside.eye[2] - inside.wheel.at[2]) < 0.1, 'a newer model than v4.8\u2019s, with an interior'); return; }
   assert.equal(!!inside, was.own.why === 'ok', was.own.why);
   if (!inside) return;
   near([inside.eye, inside.anchor], [was.own.eye, was.own.anchor], 0.05, 'eye and dice'); // the models have fewer triangles than v4.8's

@@ -3,14 +3,14 @@
 // The built-in Mustang comes out of the live game, the others from cars/. The format is described in app/src/core/model.js.
 // The small copies for the other cars in a race go to app/data/models-small/.
 // Dense models lose triangles that nobody can see: see app/src/core/lighter.js.
+// Not the AE86: that one in cars/ is only for v4.8 and the recordings, the game's own comes from tools/ae86.mjs.
 // The cars' settings in app/data/cars/ come from tools/golden.mjs.
 import fs from 'node:fs';
-import { gzipSync } from 'node:zlib';
 import { MeshoptSimplifier } from 'three/addons/libs/meshopt_simplifier.module.js';
 import { carFileModel, readCarFile } from '../app/src/core/car-file.js';
 import { LIMITS, lighter } from '../app/src/core/lighter.js';
-import { simpleModel } from '../app/src/core/simple-model.js';
-import { markTail, packParts, readPart } from '../app/src/core/model.js';
+import { markTail, readPart } from '../app/src/core/model.js';
+import { writeCar } from './write-car.mjs';
 
 const at = f => new URL('../' + f, import.meta.url), exact = b => b.buffer.slice(b.byteOffset, b.byteOffset + b.length);
 
@@ -32,17 +32,7 @@ function carFile(name) {
 const simplify = part => lighter(part, LIMITS[part.name] || LIMITS.other, MeshoptSimplifier);
 
 await MeshoptSimplifier.ready;
-const only = process.argv.slice(2), cars = [['mustang', mustang()], ...fs.readdirSync(at('cars/')).filter(f => f.endsWith('.drcar.json')).map(carFile)];
-for (const d of ['models', 'models-small']) fs.mkdirSync(at(`app/data/${d}/`), { recursive: true });
+const only = process.argv.slice(2), cars = [['mustang', mustang()], ...fs.readdirSync(at('cars/')).filter(f => f.endsWith('.drcar.json') && !f.startsWith('Toyota_AE86')).map(carFile)];
 for (const [id, { dims, wheels, parts }] of cars.filter(([id]) => !only.length || only.includes(id))) {
-  const count = list => list.reduce((n, p) => n + p.idx.length / 3, 0), small = parts.map(simplify), { parts: table, buffer } = packParts(small);
-  const write = (folder, model) => {
-    const zip = gzipSync(new Uint8Array(model.buffer), { level: 9 });
-    fs.writeFileSync(at(`app/data/${folder}/${id}.bin`), zip);
-    fs.writeFileSync(at(`app/data/${folder}/${id}.json`), JSON.stringify(model.meta) + '\n');
-    return (zip.length / 1e6).toFixed(2);
-  };
-  const full = { meta: { dims, wheels, parts: table }, buffer }, size = write('models', full), little = write('models-small', simpleModel(full, MeshoptSimplifier));
-  const lamps = small.reduce((n, p) => n + p.idx.reduce((m, i) => m + (p.mat[i] === 3), 0) / 3, 0);
-  console.log(`${id}: ${count(parts).toLocaleString()} to ${count(small).toLocaleString()} triangles, ${lamps} in tail lamps, ${size} MB, small copy ${little} MB`);
+  writeCar(id, { dims, wheels, parts: parts.map(simplify) });
 }

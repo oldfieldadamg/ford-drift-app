@@ -1,4 +1,4 @@
-// The screens behind the wheel of the Fords, drawn to look like the real ones. Each was drawn by hand from photos of the real car; the sources are in docs/gauges.md.
+// The screens behind the wheel of the Fords and the AE86, drawn to look like the real ones. Each was drawn by hand from photos of the real car; the sources are in docs/gauges.md.
 // Fuel, temperatures and tyre pressures are part of the picture and do not move: the game has no such numbers.
 import { around, blend, box, glow, lever, line, ring, shape, square, tick, words } from './gauge-paint.js';
 
@@ -323,6 +323,53 @@ const raptor = (() => {
   };
 })();
 
+/** The AE86's "electronic display": green lamps on black, revs in a rising sweep, speed in figures. The gear is ours: the real one does not show it. */
+const trueno = (() => {
+  const LIT = '#4dffc3', DIM = '#0b2b24', PRINT = '#767b80', RED = '#ff5a2a', EACH = 5; // EACH: lamps for a thousand
+  const SWEEP = [[166, 226], [204, 162], [252, 122], [304, 96], [357, 80], [408, 71], [457, 67], [506, 66], [555, 66]]; // where the figures stand
+  /** The place on the sweep at a share of the scale, off pixels outside the figures. */
+  const on = (share, off) => {
+    const v = share * 8, i = Math.min(7, Math.floor(v)), t = v - i, p = [i - 1, i, i + 1, i + 2].map(k => SWEEP[k] || (k < 0 ? [140, 306] : [604, 66]));
+    const f = j => p[1][j] + 0.5 * t * (p[2][j] - p[0][j] + t * (2 * p[0][j] - 5 * p[1][j] + 4 * p[2][j] - p[3][j] + t * (3 * (p[1][j] - p[2][j]) + p[3][j] - p[0][j])));
+    const g = j => 0.5 * (p[2][j] - p[0][j] + 2 * t * (2 * p[0][j] - 5 * p[1][j] + 4 * p[2][j] - p[3][j]) + 3 * t * t * (3 * (p[1][j] - p[2][j]) + p[3][j] - p[0][j]));
+    const l = Math.hypot(g(0), g(1)) || 1;
+    return [f(0) + g(1) / l * off, f(1) - g(0) / l * off];
+  };
+  const lamps = (ctx, now, from, to, colour) => {
+    const n = now.max * EACH;
+    for (let i = from; i < to; i++) { const a = (i + 0.12) / n, b = (i + 0.88) / n; shape(ctx, [on(a, 15), on(b, 15), on(b, 36), on(a, 36)], colour(i / EACH * 1000 >= now.red - 1)); }
+  };
+  const bars = (ctx, x, lit) => { for (let i = 0; i < 8; i++) box(ctx, x, 196 - i * 16, 44, 11, '', 0, i < lit ? LIT : DIM); };
+  return {
+    top: 8,
+    back(ctx, now) {
+      cover(ctx, '#050607');
+      for (const x of [118, 640]) line(ctx, [[x, 14], [x, 274]], '#34383c', 2);
+      line(ctx, [[14, 274], [754, 274]], '#34383c', 2);
+      for (const v of whole(now.max)) {
+        const share = v / now.max, [x, y] = on(share, -16);
+        if (v) line(ctx, [[x, y], [x + (400 - x) * 0.14, y + 34]], '#4a4f54', 2);
+        words(ctx, String(v), ...on(share, 0), 24, v * 1000 >= now.red ? RED : '#d5dadd');
+      }
+      words(ctx, 'TACH', 214, 232, 17, PRINT); words(ctx, 'x1000r/min', 226, 252, 15, PRINT);
+      bars(ctx, 38, 6); bars(ctx, 676, 4);
+      words(ctx, 'F', 98, 90, 18, PRINT); words(ctx, 'E', 98, 202, 18, PRINT); words(ctx, 'H', 738, 90, 18, PRINT); words(ctx, 'C', 738, 202, 18, PRINT);
+      pump(ctx, 30, 242, 17, PRINT); words(ctx, 'FUEL', 72, 243, 19, PRINT);
+      thermometer(ctx, 662, 240, 17, PRINT); words(ctx, 'TEMP', 708, 243, 19, PRINT);
+      box(ctx, 326, 118, 294, 118, PRINT, 2.5, '#020303');
+      words(ctx, 'ELECTRONIC DISPLAY', 473, 254, 16, PRINT);
+      words(ctx, 'SPEED', 588, 218, 16, PRINT); words(ctx, 'MPH', 588, 140, 19, LIT);
+      words(ctx, 'GEAR', 354, 218, 16, PRINT);
+    },
+    front(ctx, now) {
+      lamps(ctx, now, 0, now.max * EACH, red => (red ? '#35130a' : DIM));
+      lamps(ctx, now, 0, Math.round(now.rpm * now.max * EACH), red => (red || now.late ? RED : LIT));
+      square(ctx, String(now.mph), 556, 172, 78, LIT, { align: 1 });
+      square(ctx, now.gear, 354, 168, now.gear.length > 1 ? 28 : 44, now.late ? RED : LIT);
+    },
+  };
+})();
+
 /** By the car's id. top: the highest thousand on its rev counter. back(ctx, now) draws what stays, front(ctx, now) what moves; now comes from reading(). */
-export const FACES = { mustang: darkHorse, ford_mustang_gtd_2025: gtd, ford_mustang_mach1_2021: mach1, ford_gt_2017: gt, ford_bronco_4dr_2022: bronco, f150_raptor_r: raptor };
+export const FACES = { mustang: darkHorse, ford_mustang_gtd_2025: gtd, ford_mustang_mach1_2021: mach1, ford_gt_2017: gt, ford_bronco_4dr_2022: bronco, f150_raptor_r: raptor, toyota_ae86_trueno: trueno };
 export const faceOf = id => (Object.hasOwn(FACES, id) ? FACES[id] : undefined);
