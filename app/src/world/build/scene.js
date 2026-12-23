@@ -36,8 +36,8 @@ export function buildWorld({ key, track: T, pad, zones = false, block = T.dem ? 
  const at=(i,along,across)=>{i=T.open?clamp(i,0,n-1):((i%n)+n)%n;const p=T.pts[i],t=T.tan[i],nn=T.nrm[i];return [p[0]+t[0]*along+nn[0]*across,p[1]+t[1]*along+nn[1]*across];};
  const yawOf=i=>{i=T.open?clamp(i,0,n-1):((i%n)+n)%n;return -Math.atan2(T.tan[i][1],T.tan[i][0]);};
  const facing=(i,side)=>yawOf(i)+side*Math.PI/2; // of someone beside the road who looks at it
- const onRoad=(x,z,m)=>trackQuery(sim,T,x,z).d<hw+m;
- const farFromTrack=(x,z,m)=>trackQuery(sim,T,x,z).d>hw+m;
+ const onRoad=(x,z,m)=>trackQuery(sim,T,x,z,hw+m).d<hw+m;
+ const farFromTrack=(x,z,m)=>trackQuery(sim,T,x,z,hw+m+1).d>hw+m;
  const clearRect=(i,a0,a1,c0,c1,m)=>{const na=Math.max(1,Math.ceil((a1-a0)/15)),nc=Math.max(1,Math.ceil((c1-c0)/15));
   for(let u=0;u<=na;u++)for(let v=0;v<=nc;v++){const p=at(i,a0+(a1-a0)*u/na,c0+(c1-c0)*v/nc);if(onRoad(p[0],p[1],m))return false;}return true;};
  const chunks=createChunks(block,T.dem?4000:T.ww>9500?2800:1600);

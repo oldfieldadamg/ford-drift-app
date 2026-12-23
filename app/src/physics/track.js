@@ -39,11 +39,12 @@ export function prepTrack(sim,key){
  if(!D.pad){if(!D.feat)D.feat=trackFeatures(sim,D);if(D.elev===undefined){if(D.dem)D.elev=v30PrepDem(sim,D);else{D.hm=D.hm?sanitizeHM(D.hm):null;D.elev=D.hm?prepElev(D):null;}}}
  return D;
 }
-export function trackQuery(sim,T,x,y){
- const q=roadQuery(sim,T,x,y),A=T.area;if(!A)return q;
+/** Distance to the nearest road (d) and to the main one (md), and its nearest point (mi). limit: for who only wants to know what is nearer than this; the answer may then be Infinity. */
+export function trackQuery(sim,T,x,y,limit=Infinity){
+ const q=roadQuery(sim,T,x,y,limit),A=T.area;if(!A)return q;
  return {...q,d:Math.min(q.d,T.width/2+Math.hypot(Math.max(A.x0-x,0,x-A.x1),Math.max(A.z0-y,0,y-A.z1)))}; // a pad beside the road counts as road
 }
-function roadQuery(sim,T,x,y){ // distance to any road, plus nearest main-road index
+function roadQuery(sim,T,x,y,limit){ // distance to any road, plus nearest main-road index
  if(T.pad){padSet(sim,T);const d=T.width/2-10+padDist(sim,x,y);return {d,md:d,mi:0};}
  const g=T._qg&&T._qg.of===T.pts?T._qg:(T._qg=roadGrid(T)),{C,W,H,start,px,py,pi,skip}=g,cx=Math.floor((x-g.x0)/C),cy=Math.floor((y-g.y0)/C);
  const out=Math.max(-cx,cx-W+1,-cy,cy-H+1,0),last=Math.max(cx,W-1-cx,cy,H-1-cy);let bm=Infinity,ba=Infinity,bi=0;
@@ -52,7 +53,7 @@ function roadQuery(sim,T,x,y){ // distance to any road, plus nearest main-road i
   for(let j=j0;j<=j1;j++){const step=j===cy-r||j===cy+r?1:2*r;
    for(let i=step>1?cx-r:i0;i<=i1;i+=step){if(i<0)continue;const c=j*W+i;
     for(let k=start[c],e=start[c+1];k<e;k++){const dx=px[k]-x,dy=py[k]-y,d=dx*dx+dy*dy,m=pi[k];if(d<ba)ba=d;if(m>=0&&(d<bm||d===bm&&m<bi)){bm=d;bi=m;}}}}
-  if(bm<=r*C*r*C)break;
+  if(bm<=r*C*r*C||r*C>=limit)break;
  }
  return {d:Math.sqrt(ba),md:Math.sqrt(bm),mi:bi};
 }
