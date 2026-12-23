@@ -7,6 +7,9 @@ const JUMP = 60; // further than any car goes in one step: a reset or a new run
 
 export function readPose(state, out = {}) {
   for (const f of FIELDS) out[f] = state[f] || 0;
+  out.heave += state.bodyZ || 0; // the body on its springs over hills and jumps
+  out.pitch += state.bodyP || 0;
+  out.roll -= state.bodyR || 0;
   out.gr = -out.gr; // the physics counts up on the right side as positive, a turn on the screen down on the right. v4.8 missed this: its cars leaned into hillsides
   const roll = state.ro;
   out.phi = roll ? roll.s * roll.phi : 0;

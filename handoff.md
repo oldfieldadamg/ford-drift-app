@@ -2,7 +2,7 @@
 
 Overwrite this file at the end of each session. One page at most: what is in flight, not history.
 
-**Updated:** Dec 22, 2026, after the release of version 5.2.
+**Updated:** Dec 22, 2026, evening. 5.2 is live; its feedback round is on trial at `/test/`.
 
 ## Now
 
@@ -12,8 +12,11 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 
 ## Next
 
-- `/ford-drift-app/test/` is for test versions (`npm run build:test`; only `test/` goes to `main`). Nothing is on trial now.
-- Achievements were waiting for the new game: remind Adam.
+- `/ford-drift-app/test/` is for test versions (`npm run build:test`; only `test/` goes to `main`). On trial (main c1b24df, built from `claude/project-thread-4dhiu2`): calmer race opponents and tandem lead car, real cornering grip x 1.25 outside Drift, new truck jumps, racing line guide. Adam decides what is released. Then: `VERSION`, What's New, `npm run build`.
+- On `claude/project-thread-q0xcm7`, on top of the off-road model with four wheels: real gravity (v4.8 had 2.5 g) with lower ramps, 12-inch whoops and softer SUV springs. A jump at 60 mph lasts about 0.75 s instead of 0.4. Adam wants the off-road model right before 5.3 is released. Open: how the longer flights feel, whether 12 inches is right for the whoops (road cars hop 3 to 4 ft on them, 2 ft at 8 inches), and whether the handbrake on dirt should swing a truck further than about 25 degrees. Third drive on dirt ("pendulum effect", "slows the truck down", "never a donut", "a touch floating"): the brakes on the car's rotation and the engine cut are gone, only tyres turn the car, the help steers and lifts like a driver, donuts work below 30 mph, the AWD split counts on dirt, tables and crests are 10% lower. Adam wants it grounded in physics (Dec 22). Still above reality: dirt grip, about 1 g for a truck (dry earth 0.68; `dirtGrip` in Settings > Developer at 0.7), Adam decides.
+- New for that round: the Dirt Test Track (`dirttest`), where Adam judges jumps, 8 against 12-inch whoops, turning and slides on dirt. Not decided: whether it stays in 5.3 for players.
+- Pinned by Adam for a future version: opponents on the player's full physics (up to seven more cars to calculate, so check phones).
+- Achievements: Adam said hold on Dec 22, so do not remind.
 
 ## Known gaps
 
@@ -46,4 +49,3 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - Do the online boards work? Finish a run, pick a name, and look for it under ONLINE BOARDS.
 - Does a 3D model of his own open well in the Car Workshop?
 - Does it feel like the live game on his computer?
-- Remind him: he wants an achievements system later.

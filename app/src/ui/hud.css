@@ -78,6 +78,7 @@
 .touchui #hBR .big { font-size: 20px; }
 .touchui #hZone { top: 92px; font-size: 12px; }
 .touchui #toast { font-size: 26px; }
+@media (orientation: portrait) { .touchui #toast { top: 200px; } .touchui #note { top: 240px !important; } }
 .touchui #toast.big { font-size: 64px; }
 .touchui #note { top: calc(22% + 40px); font-size: 14px; max-width: 58vw; white-space: normal; text-align: center; width: max-content; }
 

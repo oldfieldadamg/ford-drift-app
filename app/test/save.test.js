@@ -42,3 +42,13 @@ test('no save, a broken save and blocked storage all start a game', () => {
   const blocked = { getItem() { throw new Error('denied'); }, setItem() { throw new Error('denied'); } };
   for (const s of [storage(), storage({ [LIVE_KEY]: '[]' }), blocked, undefined]) play(s);
 });
+
+test('5.3 starts lap and stage times again, once, and keeps the old ones aside', () => {
+  const times = { laps: { 'a|b': { t: 50 } }, bestT: { 'a|c': 80 }, ta: { 'a|b|3': 160 }, lb: { 'lap|b|': [{ t: 50 }] } }, kept = { credits: 7, best: { 'a|b': 900 }, drag: { 'a|1320': 10.8 }, raceWins: 2 };
+  const s = storage({ [SAVE_KEY]: JSON.stringify({ ...times, ...kept, from48: 1 }) }), file = openSave(s), { data } = file;
+  assert.deepEqual(data, { ...kept, from48: 1, grip53: 1, before53: times });
+  file.write({ ...data, laps: { 'a|b': { t: 70 } } });
+  const again = openSave(s).data;
+  assert.deepEqual([again.laps, again.before53], [{ 'a|b': { t: 70 } }, times]);
+  assert.equal(openSave(storage({ [LIVE_KEY]: JSON.stringify({ laps: { x: { t: 9 } } }) })).data.laps, undefined, 'times from v4.8 too');
+});

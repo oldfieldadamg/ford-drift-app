@@ -9,6 +9,10 @@
 .panel [data-panel=buttons] { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .panel button { min-height: 44px; padding: 6px; border: 1px solid #41598c; border-radius: 10px; background: #14213f; color: #fff; font: inherit; font-size: 13px; font-weight: 800; letter-spacing: .06em; cursor: pointer; touch-action: manipulation; }
 .panel button.main { grid-column: 1 / -1; min-height: 52px; background: #1c62c9; border-color: #8fbcff; font-size: 17px; }
+.panel .group { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 8px; }
+.panel .group + .group { margin-top: 4px; padding-top: 6px; border-top: 1px solid #24365c; }
+@media (max-width: 420px) { .panel .group button:last-child:nth-child(even) { grid-column: 1 / -1; } }
+.panel h3 { grid-column: 1 / -1; margin: 4px 0 0; font-size: 12px; font-weight: 800; letter-spacing: .08em; color: #8fbcff; text-align: start; }
 #fps { position: fixed; left: 50%; top: 0; translate: -50% 0; z-index: 9; padding: 1px 8px; background: rgba(0,0,0,.7); font: 11px/1.5 monospace; white-space: nowrap; pointer-events: none; }
 .touchui #shade { background: rgba(6,12,28,.9); }
 @media (max-height: 500px) { .panel { width: min(760px, 100%); gap: 8px; } .panel strong { font-size: 20px; } .panel button.main { min-height: 46px; } .panel [data-panel=buttons] { grid-template-columns: repeat(5, 1fr); } .panel button { font-size: 12px; letter-spacing: 0; } }

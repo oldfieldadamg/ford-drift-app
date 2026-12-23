@@ -96,16 +96,17 @@ function v26ZoneStep(sim,c,T,dt,tq,deg){
   toast(sim,'ZONE '+z.k+'  '+tot+'/100','#e48cff');v26Sub(sim,gr+'  ·  angle '+Math.round(sA)+'/40  speed '+Math.round(sS)+'/30  line '+Math.round(sL)+'/30  +'+pts.toLocaleString(),'#f0c8ff',3);
  }
 }
+const FLOAT=0.5; // with real gravity a jump of the same height lasts about twice as long, for the same points
 export function v26TakeOff(c,beta){c.tk={slip:Math.abs(beta)*57.2958,sp:c.sp,t:c.tt||0};}
 export function v26Land(sim,c,loss,beta){
  if(c.noScore)return;
  const air=c.airT,ls=Math.abs(beta)*57.2958,tk=c.tk||{slip:0,sp:0,t:0},R=c.trk;
- const base=Math.round(air*c.sp*1.5*c.mult*sim.P.scoreMul),tr=[];let mul=1;
+ const base=Math.round(air*(sim.as48?1:FLOAT)*c.sp*1.5*c.mult*sim.P.scoreMul),tr=[];let mul=1;
  R.combo=(tk.t-R.lastLand<2.2)?R.combo+1:1;R.lastLand=c.tt||0;R.bestCombo=Math.max(R.bestCombo,R.combo);
  if(tk.slip>20&&tk.sp>150){tr.push('DRIFT JUMP');mul+=0.5;}
  if(loss<0.12&&ls>25&&ls<85){tr.push('SIDEWAYS LANDING');mul+=0.6;}
  else if(loss<0.04&&ls<8){tr.push('CLEAN LANDING');mul+=0.2;}
- if(air>1.1){tr.push('BIG AIR');mul+=0.4;}
+ if(air>(sim.as48?1.1:1.4)){tr.push('BIG AIR');mul+=0.4;}
  if(R.combo>1){tr.push('COMBO x'+R.combo);mul*=1+0.25*(R.combo-1);}
  if(loss>0.1){tr.push('HARD LANDING');mul*=0.6;}
  const pts=Math.round(base*mul);c.chain+=pts;c.grace=1;R.n++;tr.forEach(t=>{const k=t.replace(/ x\d+$/,'');R.names[k]=(R.names[k]||0)+1;});

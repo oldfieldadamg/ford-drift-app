@@ -1,7 +1,7 @@
 // Camera maths without three.js. Distances are game units (10 = 1 m); points are [x, height, z].
 import { clamp, wrapPi } from '../physics/util.js';
 
-const RAD = Math.PI / 180;
+const RAD = Math.PI / 180, FOLLOW = 0.4; // how much of a jump the camera goes along with: with v4.8's 0.75 the car hardly rose in the picture
 // id is the number the live game stores in the player's save.
 export const CAMERAS = [
   { id: 0, name: 'CHASE', dist: 142, h: 106, look: 44, fov: 60, pull: 0.06 },
@@ -52,7 +52,7 @@ export function moveCamera(cam, car, view, dt) {
   const cos = Math.cos(cam.yaw), sin = Math.sin(cam.yaw), roof = close ? car.h || 14 : 0;
   const dist = (camera.dist + car.sp * camera.pull) / zoom;
   const height = (close ? Math.max(camera.h, roof * 1.45) : camera.h) / Math.sqrt(zoom); // close: just above the roof
-  const ground = car.gh + (car.z - car.gh) * 0.75;
+  const ground = car.gh + (car.z - car.gh) * FOLLOW;
   const eye = [car.x - cos * dist, height + ground, car.y - sin * dist];
   const target = [car.x + cos * camera.look, (close ? Math.max(7, roof * 0.75) : 7) + ground, car.y + sin * camera.look];
   if (view.hills) pullIn(cam, car, eye, ground + 12, view.hills, dt);

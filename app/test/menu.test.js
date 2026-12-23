@@ -17,7 +17,7 @@ test('every setting v4.8 saves is in the menu', () => {
   const names = new Set([...live.matchAll(/\bsave\.opts\.(\w+)/g), ...live.slice(from, live.indexOf('function openSettings(', from)).matchAll(/\bo\.(\w+)\s*=(?!=)/g)].map(m => m[1]));
   assert.ok(names.size > 45, `${names.size} found`);
   const known = [...SETTINGS.map(s => s.key), ...REMEMBERED];
-  assert.deepEqual([...names].filter(n => !known.includes(n)), []);
+  assert.deepEqual([...names].filter(n => !known.includes(n)), ['jGrav', 'jKick']); // gravity is real now and has a setting of its own, airG; the kick at take-off is gone, jPush took its place
   assert.equal(new Set(known).size, known.length, 'one is listed twice');
 });
 

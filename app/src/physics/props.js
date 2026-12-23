@@ -12,7 +12,7 @@ const PROP_T={
  water:{r:6.8,m:240,tip:0,h:0,e:0.2,fr:6}
 };
 function v28PropList(sim,T){
- if(T._props)return T._props;const out=[];if(T.pad){T._props=out;return out;}
+ if(T._props)return T._props;const out=(T.padCones||[]).map(([x,y])=>({t:'cone',x,y,ry:0}));if(T.pad){T._props=out;return out;}
  const n=T.pts.length,hw=T.width/2,spc=v27Spc(T),rnd=mulberry(9173+n*31),R=Math.round;
  const free=(x,y,r)=>{const tq=trackQuery(sim,T,x,y);if(tq.d<hw+r+3)return false;
   if(T.elev&&T.elev.eh&&Math.abs(elevAt(T,x,y)-T.elev.eh[tq.mi])>8)return false; // mountain roads: only where the ground is level with the road

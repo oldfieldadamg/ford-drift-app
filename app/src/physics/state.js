@@ -3,7 +3,8 @@
 import { CAR } from './car-data.js';
 import { effParams, v47Base } from './cars.js';
 import { logError } from './events.js';
-import { v47Migrate, v51Migrate } from './presets.js';
+import { v47Migrate, v51Migrate, v53Migrate } from './presets.js';
+import { dirtTest } from './dirt-test.js';
 import { badlandsHM } from './terrain.js';
 import { ML_ROUTES, OFFROAD_SKETCH, PAD_LAYOUTS, SKID_BASE, builtInTracks } from './track-data.js';
 import { addOwn } from './own-tracks.js';
@@ -37,7 +38,7 @@ export function createState(env) {
   const { save, TRACK_DEFS, CARS } = sim;
   for (const [id, spec] of Object.entries({ ...save.custom, ...env.drafts })) addOwn(sim, id, spec);
   if (!TRACK_DEFS[save.track]) save.track = 'fair';
-  try { v47Migrate(sim); v51Migrate(sim); } catch (e) { logError(sim, e); }
+  try { v47Migrate(sim); v51Migrate(sim); v53Migrate(sim); } catch (e) { logError(sim, e); }
   for (const id in CARS) v47Base(CARS[id]);
   sim.P = effParams(sim);
   return sim;
@@ -50,6 +51,7 @@ function addTracks({TRACK_DEFS,SKID}){ // the pads, the drag strip and the off-r
  src:'OpenStreetMap: facility outline and raceway centre lines (© OpenStreetMap contributors, ODbL)',ww:5871,wh:6069,ctrl:ML_ROUTES.mlfull.filter((_,i)=>i%8===0)};
  const ctrl=[];for(let x=300;x<=8100;x+=60)ctrl.push([x,800]);
  TRACK_DEFS.drag={name:'Drag Strip',desc:'A dead-straight, two-lane strip: 1/4 mile plus a long shutdown area. Pick Drag strip under Mode to race it with the tree, timing slips and an opponent.',stars:1,width:150,theme:'ddc',ctrl,ww:8400,wh:1600,open:true,surf:'asphalt',dragStrip:true};
+ TRACK_DEFS.dirttest=dirtTest();
  // the park is generated from a sketch so the corners stay smooth
  const g=genTrack(OFFROAD_SKETCH,{width:210,size:64,minR:170,smooth:3});
  if(g.ok)TRACK_DEFS.offroad=trackDefFrom({name:'Badlands Off-Road Park',desc:'EXPERIMENTAL. Dusty dirt loop with tabletop jumps, crests and whoops. Built for trucks and SUVs: soft suspension, a high off-road rating and off-road tyres all help. Air time adds to your chain.',stars:2,width:210,theme:'dirt'},g);

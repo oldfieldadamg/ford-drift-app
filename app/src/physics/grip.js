@@ -1,0 +1,39 @@
+// How hard the tyres can hold a car in a corner outside Drift: published skidpad figures, plus downforce.
+import { v4pAutoCls, V4P_G, V4P_RHO } from './drivetrain.js';
+import { clamp } from './util.js';
+
+/** Share of the real grip that the game gives (Adam's choice for 5.3). 1 = as published. */
+export const GRIP = 1.25;
+
+// g: skidpad figure. cla: downforce area in m2, so that downforce = cla x air pressure. "Estimate": no published test found.
+const TESTED = {
+  mustang: { g: 1.11, cla: 0.5 },                    // Dark Horse SC: MotorTrend. Downforce: estimate
+  ford_mustang_gtd_2025: { g: 1.17, cla: 2.24 },     // Car and Driver; 422 kg at 200 km/h (fastestlaps.com)
+  ford_mustang_mach1_2021: { g: 1.06, cla: 0.3 },    // Car and Driver, with the Handling Package. Downforce: estimate
+  porsche_911_gt3rs_992_2023: { g: 1.18, cla: 2.17 }, // fastestlaps.com; 409 kg at 200 km/h
+  chevrolet_corvette_c8: { g: 1.03, cla: 0.4 },      // Z51: Car and Driver. Downforce: estimate
+  ford_gt_2017: { g: 1.11, cla: 1 },                 // fastestlaps.com. Downforce: estimate
+  toyota_ae86_trueno: { g: 0.85, cla: 0 },           // estimate
+  f150_raptor_r: { g: 0.7, cla: 0 },                 // estimate
+  ford_bronco_4dr_2022: { g: 0.7, cla: 0 },          // estimate
+  cartoon_sports_car_orig: { g: 1, cla: 0 },         // estimate
+  redbull_rb22_2026: { g: 1.8, cla: 4.5 },           // estimate
+};
+const CLASS = { economy: { g: 0.85, cla: 0 }, sports: { g: 0.98, cla: 0 }, super: { g: 1.06, cla: 0.6 }, hyper: { g: 1.15, cla: 1.5 }, truck: { g: 0.7, cla: 0 } }; // the player's own cars
+
+/** The grip number of a car in its Sport / Track mode: the state in which it holds its tested figure. */
+const testedGrip = car => clamp(1.2 * (+car.base?.grip || 2.1), 1.4, 14) * 1.15 * (1900 / clamp(+car.base?.mass || 1900, 300, 6000)) ** 0.08;
+
+/** Grip on dirt against what the surface numbers of v4.8 leave. 2 gives the Raptor about 1 g. Real dirt gives about 0.6 g, but then the bends of Badlands (17 to 30 m) take 23 to 30 mph, and Adam found that it does not turn. For the player, opponents and the racing line; the setting is in Settings > Developer. */
+const DIRT_GRIP = 2;
+export const dirtGrip = sim => DIRT_GRIP * clamp(+sim.save.opts.dirtGrip || 1, 0.4, 2);
+
+/**
+ * The most sideways acceleration, in m/s2, at v m/s. Braking shares it: (sideways / limit)2 + (braking / limit)2 is at most 1.
+ * P: from effParams. gS: P.grip times what the surface and the weather leave of it.
+ */
+export function latLimit(car, P, gS, v, k = GRIP) {
+  const { g, cla } = TESTED[car.id] || CLASS[v4pAutoCls(car)];
+  const tune = Math.sqrt(clamp(P.grip / testedGrip(car), 0.35, 2)), surface = Math.max(gS / P.grip, 0.05) ** 0.75;
+  return k * g * tune * surface * (V4P_G + cla * 0.5 * V4P_RHO * v * v / (+P.mass || 1500));
+}

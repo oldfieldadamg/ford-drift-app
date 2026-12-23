@@ -28,7 +28,7 @@ export function picture(card, layout) {
   const L = card.layouts?.[layout], w = card.width, box = el('div.map', { 'aria-hidden': 'true' });
   if (card.broken) return box;
   box.innerHTML = `<svg viewBox="0 0 240 160">${L ? p(L.pad, 'pad') + p(L.road, 'lane', 5) + L.cones.map(c => dot(c, 'cone', 1.6)).join('')
-    : (card.more || []).map(d => p(d, 'road', w)).join('') + p(card.road, 'road', w) + dot(card.start, 'start', 4) + (card.end ? dot(card.end, 'end', 4) : '')}</svg>`;
+    : p(card.pad, 'pad') + (card.cones || []).map(c => dot(c, 'cone', 1.2)).join('') + (card.more || []).map(d => p(d, 'road', w)).join('') + p(card.road, 'road', w) + dot(card.start, 'start', 4) + (card.end ? dot(card.end, 'end', 4) : '')}</svg>`;
   return box;
 }
 

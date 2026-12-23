@@ -26,7 +26,7 @@ function cards() {
       }));
       return [id, card];
     }
-    Object.assign(card, drawing({ pts: T.pts, more: (T.br || []).map(b => b.pts), width: T.width, open: T.open, len: T.len }));
+    Object.assign(card, drawing({ pts: T.pts, more: (T.br || []).map(b => b.pts), width: T.width, open: T.open, len: T.len, area: T.area, cones: T.padCones }));
     return [id, card];
   }));
 }

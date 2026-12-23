@@ -220,7 +220,7 @@ async function fits(tools) {
 
 /** The best times on this device, on the results and on a page of their own. They need no server. */
 async function here(tools) {
-  const { page, problems } = await open(tools, filled(), { driver: 'Ann Lee', gm: { mode: 'race', rLaps: 1, bots: 3, diff: 'hard' }, track: 'fair', opts: { a2hs: 1, fblPost: false }, lb: { 'race|fair|1': [{ n: 'Old hand', car: 'Ford GT', dr: 'rwd', t: 1, pos: 1, of: 4, diff: 'pro' }] } });
+  const { page, problems } = await open(tools, filled(), { driver: 'Ann Lee', grip53: 1, gm: { mode: 'race', rLaps: 1, bots: 3, diff: 'hard' }, track: 'fair', opts: { a2hs: 1, fblPost: false }, lb: { 'race|fair|1': [{ n: 'Old hand', car: 'Ford GT', dr: 'rwd', t: 1, pos: 1, of: 4, diff: 'pro' }] } });
   await page.click(press('start'));
   await driving(page);
   await page.evaluate(() => { const c = game.sim.state; c.cd = 0; c.rt = 80.5; Object.assign(c.rp, { lap: 1, ps: Math.floor(game.sim.track.pts.length / 2) }); });
