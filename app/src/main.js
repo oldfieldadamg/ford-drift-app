@@ -20,6 +20,7 @@ import { blendPose, readPose } from './render/pose.js';
 import { createSharpness, mostSharp } from './render/sharpness.js';
 import { createShowroom } from './render/showroom.js';
 import { createReplay } from './replaying.js';
+import { createReporting } from './reporting.js';
 import { createRivals } from './rivals.js';
 import { createBuilding } from './building.js';
 import { createConnecting } from './connecting.js';
@@ -40,7 +41,8 @@ import { whatsNew } from './ui/settings.js';
 import { loadScenery } from './world/scenery.js';
 const at = id => document.getElementById(id);
 const hud = createHud(document.body), fpsBox = at('fps');
-let press = {}; // what the buttons and keys do; filled in once the game has loaded
+const reporting = createReporting({ storage: browserStorage() }); // first of all, to see every error
+let press = { report: reporting.open }; // what the buttons and keys do; filled in once the game has loaded
 const does = name => press[name]?.();
 const panel = createPanel(at('shade'), does), loading = createLoading(at('boot'));
 const NOT_HERE = 'Check the connection and try again. If the game was updated while it was open, reload the page: your progress is saved.';
@@ -134,7 +136,7 @@ async function start() {
     controller.driving(!on);
     if (!on) { panel.hide(); checkTilt(); return; }
     loading.done();
-    panel.show({ title: 'Paused', names: ['resume', 'restart', 'reset', 'camera', 'radio', ...(tilting() ? ['centre'] : []), 'tune', ...(run.draft ? ['builder'] : [])], leave: run.draft ? [] : ['finish', 'settings', 'menu'], labels: { camera: `CAMERA: ${camera.name}` } });
+    panel.show({ title: 'Paused', names: ['resume', 'restart', 'reset', 'camera', 'radio', ...(tilting() ? ['centre'] : []), 'tune', 'report', ...(run.draft ? ['builder'] : [])], leave: run.draft ? [] : ['finish', 'settings', 'menu'], labels: { camera: `CAMERA: ${camera.name}` } });
   }
   function results({ done }) {
     paused = true;
@@ -144,7 +146,7 @@ async function start() {
     if (run.draft) { building.over({ done }); return; }
     const { title, rows, ghost } = endRun(sim.state, sim.track, sim.save, done);
     if (ghost) ghosts.store(ghost.key, ghost.ghost);
-    panel.show({ title, facts: rows, names: ['retry', ...(replay.ready ? ['replay'] : []), ...(afterThis() ? ['next'] : []), 'garage', ...(online.hasBoards(run.track) ? ['boards'] : []), 'menu'] });
+    panel.show({ title, facts: rows, names: ['retry', ...(replay.ready ? ['replay'] : []), ...(afterThis() ? ['next'] : []), 'garage', ...(online.hasBoards(run.track) ? ['boards'] : []), 'report', 'menu'] });
     unsaved = true;
     flush(); // first of all, whatever comes next
     online.finished({ done, counts: run.counts });
@@ -180,7 +182,7 @@ async function start() {
   }
 
   const game = {
-    get sim() { return sim; }, choice, build: () => building.builder.show(), edit: id => building.builder.show({ id }), sounds, get own() { return Object.keys(own); }, broken: cars.broken, get workshop() { return crafting; }, get online() { return online; }, show: page => menu.show(page),
+    get sim() { return sim; }, choice, build: () => building.builder.show(), edit: id => building.builder.show({ id }), sounds, report: reporting.open, get own() { return Object.keys(own); }, broken: cars.broken, get workshop() { return crafting; }, get online() { return online; }, show: page => menu.show(page),
     get canResume() { return !!run && !sim.state.over && ['car', 'track', 'mode'].every(k => run[k] === choice[k]) && ['sky', 'tod'].every(k => run.weather[k] === choice.weather[k]) && sim.garage.allowed(run.track) === 'yes'; },
     pick(change) {
       Object.assign(choice, change);
@@ -245,8 +247,8 @@ async function start() {
   function failed(e) {
     loading.done();
     if (!e.refused) console.error(e);
-    const words = { title: e.refused ? 'This car cannot go off-road' : 'That could not be loaded', detail: e.refused ? 'Pick another car or track.' : Object.hasOwn(own, choice.car) ? e.message : NOT_HERE };
-    if (menu.open) { panel.hide(); ask({ ...words, cancel: '' }); } else panel.show({ ...words, names: ['menu'] });
+    const words = { title: e.refused ? (sim.garage.allowed(choice.track) === 'trucks' ? 'This track is for trucks and SUVs only' : 'This car cannot go off-road') : 'That could not be loaded', detail: e.refused ? 'Pick another car or track.' : Object.hasOwn(own, choice.car) ? e.message : NOT_HERE };
+    if (menu.open) { panel.hide(); ask({ ...words, cancel: '' }); } else panel.show({ ...words, names: ['menu', 'report'] });
   }
   /** Phones may not give readings from the motion sensor. Then the thumb steers, until the player allows it. */
   function checkTilt() {
@@ -282,6 +284,7 @@ async function start() {
   function setSharpness() { sharp = createSharpness(mostSharp(window.devicePixelRatio, sim.save.opts.res)); renderer.setRatio(sharp.ratio); }
 
   press = {
+    ...press,
     pause() { if (live.open) live.toggle(false); else if (sim.mode === 'play') pause(!paused); else if (panel.main === 'resume') does('resume'); },
     start() { tapped().then(restart); },
     resume() { tapped(); pause(false); },
@@ -314,11 +317,8 @@ async function start() {
   if (!firstCar) choice.car = 'mustang';
   await cars.show(choice.car, firstCar).catch(e => { console.info(e); choice.car = 'mustang'; return cars.show('mustang'); }); // a broken car of the player's own
   if (direct) {
-    await open(choice, files).catch(e => { // an F1 car off-road: start with the Mustang
-      if (choice.car === 'mustang') throw e;
-      console.warn(e);
-      return open(Object.assign(choice, { car: 'mustang' }), files);
-    });
+    const other = e => { console.warn(e); return open(Object.assign(choice, { car: e.refused && choice.car === 'mustang' ? 'f150_raptor_r' : 'mustang' }), files); };
+    await open(choice, files).catch(other).catch(e => { if (!e.refused) throw e; return other(e); }); // an F1 car off-road: start with the Mustang. A track for trucks: with the Raptor R
   } else {
     onPad();
     toMenu('drive');
@@ -328,7 +328,7 @@ async function start() {
   function advance(dt, input) {
     [before, after] = [after, before];
     sim.step(dt, input);
-    if (sim.mode === 'play') sounds.sound.step(dt, sim);
+    if (sim.mode === 'play') { sounds.sound.step(dt, sim); reporting.trail.step(dt, sim, input); }
     stage.settle(sim, readPose(sim.state, after), dt);
     stage.step(dt, sim);
     rivals.read();
@@ -397,6 +397,10 @@ async function start() {
       stand() { before = stage.settle(sim, readPose(sim.state)); after = { ...before }; return after; },
     });
   }
+  reporting.ready({
+    get sim() { return sim; }, get run() { return run; }, get camera() { return camera; }, get sharp() { return sharp; }, canvas: screen,
+    redraw() { if (menu.open) drawMenu(0); else draw(1, 0, performance.now() / 1000); },
+  });
   const tip = wantsHomeScreenTip(window, sim.save.opts);
   if (tip) { sim.save.opts.a2hs = 1; unsaved = true; }
   if (direct && touch.on) { // phones only allow full screen and the motion sensor after a tap
@@ -415,6 +419,6 @@ async function start() {
 }
 
 start().catch(e => { console.error(e); loading.done();
-  panel.show({ title: 'The game could not start', detail: 'This browser may be too old, or the download was cut off. Reload to try again, or play the version before this one:' });
+  panel.show({ title: 'The game could not start', detail: 'This browser may be too old, or the download was cut off. Reload to try again, or play the version before this one:', names: ['report'] });
   panel.add(Object.assign(document.createElement('a'), { href: siteFolder(location.pathname) + OLD_GAME, textContent: 'Drift App v4.8' }), '');
 });

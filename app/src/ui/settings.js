@@ -23,6 +23,7 @@ export function settingsPage(game, redraw) {
     ],
     game: [
       act('Driver name', `${game.online.name ? `You drive as \u201c${game.online.name}\u201d. ` : ''}Shown on the online boards and on tracks you share. Nobody else can use it.`, game.online.name ? 'CHANGE NAME' : 'PICK A NAME', async () => { await game.online.askName(); redraw(); }),
+      act('Something wrong?', 'Tell us what happened. A picture and what the game knows about the run go along.', 'REPORT A BUG', game.report),
       act('What\u2019s new', '', `SHOW WHAT\u2019S NEW IN ${VERSION.toUpperCase()}`, whatsNew),
       act('Reset all progress', 'Erases credits, upgrades, tunes, scores and settings of this game on this device. Your own cars and tracks and v4.8\u2019s progress stay. This cannot be undone.', 'RESET ALL PROGRESS', async () => {
         if (await ask({ title: 'Erase all credits, upgrades, tunes, scores and settings?', detail: 'This cannot be undone.', ok: 'ERASE', danger: true }) && await ask({ title: 'Are you sure?', ok: 'ERASE EVERYTHING', danger: true })) game.resetAll();
@@ -45,7 +46,7 @@ export function helpPage(game) {
   const credits = [...new Set(game.sim.garage.cars().map(c => c.credit).filter(Boolean))];
   box.querySelector('[data-credits]').replaceWith(...credits.map(c => el('p', {}, c)));
   box.querySelector('[data-old]').href = siteFolder(location.pathname) + OLD_GAME;
-  return [box];
+  return [el('div.buttons', {}, button('REPORT A BUG', { key: 'help-report', onclick: game.report })), box];
 }
 
 function ownSong({ sounds }, redraw) {
