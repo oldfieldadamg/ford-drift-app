@@ -9,6 +9,7 @@ import { RULE, createNames, tidy, valid } from './online/names.js';
 import { createScores } from './online/scores.js';
 import { serverFor } from './online/server.js';
 import { createStore } from './online/store.js';
+import { createUnsent } from './online/unsent.js';
 import { v27Order } from './modes/race.js';
 import { v27DriveOf } from './physics/cars.js';
 import { v27GM } from './physics/settings.js';
@@ -18,13 +19,13 @@ import { el } from './ui/dom.js';
 
 const PREVIEW = VERSION === NUMBER ? '' : `These are test boards. They are emptied when version ${NUMBER} comes out.`;
 
-/** m, from main.js: { sim, choice, storage, panel, menu, changed(), keepTrack(id, spec), driveTrack(id) }. */
+/** m, from main.js: { sim, choice, storage, makeRoom(), panel, menu, changed(), keepTrack(id, spec), driveTrack(id) }. */
 export function createConnecting(m) {
   const server = serverFor(location, m.storage), save = () => m.sim.save, isStage = id => !!cards[id]?.open;
   const usual = track => boardFor(track, isStage(track), save().opts.time, v27GM({ save: structuredClone({ gm: save().gm }) }));
   const view = { track: 'fair', board: '', season: SEASON, key: '' }, shared = { q: '', filter: 'all', said: '', list: undefined, error: '' };
-  const store = server && createStore({ server, fetch: (...a) => fetch(...a), storage: m.storage }), common = { store, save, changed: m.changed };
-  const names = server && createNames(common), scores = server && createScores({ store, names, season: SEASON });
+  const store = server && createStore({ server, fetch: (...a) => fetch(...a), storage: m.storage, makeRoom: m.makeRoom }), common = { store, save, changed: m.changed };
+  const names = server && createNames(common), scores = server && createScores({ store, names, season: SEASON }), unsent = server && createUnsent({ storage: m.storage, season: SEASON, scores });
   const tracks = server ? createCommunity({ ...common, names, tracks: () => m.sim.tracks, version: NUMBER }) : { mine: () => false, local: () => undefined };
   let invited = false; // to pick a name for sharing, once per visit
 
@@ -47,7 +48,7 @@ export function createConnecting(m) {
     return kept && el('section.boards', {}, el('h2', {}, `This device: ${kept.title}`), bestTable(save(), kept.key, kept.entry));
   }
   const online = {
-    on: !!server, OFF: 'Online boards and shared tracks only work on the game\u2019s own page.', PREVIEW, season: SEASON, scores, tracks, view, shared, usual, isStage, askName,
+    on: !!server, OFF: 'Online boards and shared tracks only work on the game\u2019s own page.', PREVIEW, season: SEASON, scores, unsent, tracks, view, shared, usual, isStage, askName,
     seasons: Object.fromEntries([[SEASON, PREVIEW ? `${VERSION} (test)` : `${NUMBER} (this version)`], ...OLD_SEASONS.map(s => [s, s.slice(1)])]),
     get name() { const n = tidy(save().driver); return valid(n) ? n : ''; },
     get posting() { return save().opts.fblPost !== false; }, get sharing() { return save().opts.fctShare !== false; },
@@ -90,5 +91,8 @@ export function createConnecting(m) {
       try { await tracks.remove(sh.id); shared.list = undefined; return `\u201c${name}\u201d is no longer shared.`; } catch (e) { console.info(e); return `That did not work: ${e.message}.`; }
     },
   };
+  const resend = () => { if (server && unsent.count && online.name && online.posting) unsent.send(); };
+  setTimeout(resend, 5000); // after the start, which has enough to do
+  window.addEventListener('online', resend);
   return online;
 }

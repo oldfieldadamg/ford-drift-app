@@ -40,10 +40,25 @@ export function gearboxOf(sim, car) {
 
 /** After a change to the car in use, also in the middle of a run. */
 export function retuned(sim) {
+  refit(sim);
+  persist(sim);
+}
+/** Brings the run that is going on up to date with the tune and the upgrades: its engine and brakes keep numbers of their own. */
+export function refit(sim) {
   refreshParams(sim);
   const c = sim.G;
-  if (c?.v4p && c.v4pE && c.car === curCar(sim)) c.v4pE = v4pEnv(sim, c.car, c);
-  persist(sim);
+  if (!c || c.car !== curCar(sim)) return;
+  if (c.v4p && c.v4pE) c.v4pE = v4pEnv(sim, c.car, c);
+  if (c.v4pB) c.v4pB.E = v4pEnv(sim, c.car, c);
+}
+/** What the car does not use where it drives now, or would drive next: [slider], and where that is, in words. */
+export function unused(sim) {
+  const c = sim.mode === 'play' && sim.G, { save, P } = sim, mode = c ? c.gm : save.gm?.mode || 'drift', dirt = sim.TRACK_DEFS[c ? c.track : save.track]?.surf === 'dirt';
+  const drift = mode === 'drift', model = save.opts.tyreModel, tyres = drift ? model !== 'new' && model !== 'classic' : dirt && mode !== 'drag'; // the four tyres of tyres-sim.js drive the car
+  const list = tyres ? ['oversteer', 'steerRate', 'yawResp'] : []; // there the tyres and the weight decide how the car turns
+  if (tyres && drift && P.drive === 'awd') list.push('awdF');
+  if (tyres && drift && dirt) list.push('grip');
+  return { list, where: `${drift ? 'Drift' : 'this race type'}${dirt ? ' on dirt' : ''}` };
 }
 
 /** sim: from createState(). Everything is about the car in use unless a car id is given. */
@@ -103,9 +118,11 @@ export function createGarage(sim) {
       retuned(sim);
     },
 
-    /** on: it counts now. false when there is none yet, or when the player has taken it off. */
+    /** on: it counts now. false when there is none yet, or when the player has taken it off. idle: why it changes nothing in the race type picked, or ''. */
     upgrades() {
-      return UPGRADES.map(u => { const level = clamp(Math.floor(+part('up')[u.k] || 0), 0, MAX_LEVEL); return { ...u, level, on: upLevel(sim, u.k) > 0, cost: level < MAX_LEVEL ? upCost(level) : null }; });
+      const { list, where } = unused(sim), drift = (sim.save.gm?.mode || 'drift') === 'drift';
+      const idle = { steer: list.includes('steerRate'), susp: list.includes('yawResp') && !(sim.P.stability > 0), turbo: drift, kit: !drift };
+      return UPGRADES.map(u => { const level = clamp(Math.floor(+part('up')[u.k] || 0), 0, MAX_LEVEL); return { ...u, level, on: upLevel(sim, u.k) > 0, cost: level < MAX_LEVEL ? upCost(level) : null, idle: idle[u.k] ? `Changes nothing in ${where} with this tune.` : '' }; });
     },
     /** Buys one level. Says whether it worked: never without the credits, never past the last level. */
     buy(k) {

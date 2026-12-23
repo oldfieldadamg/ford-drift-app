@@ -70,7 +70,7 @@ function v28HitCar(sim,o,p,player,c){ // one car (player or bot) against one obj
 const AT=new Float64Array(64); // where the cars are, x and y in turn: read hundreds of times a step
 export function v28PropsStep(sim,c,T,dt){
  const L=c.props;if(!L||!L.length)return;
- const cars=[c].concat(c.bots||[]),many=Math.min(cars.length,32);
+ const cars=[c].concat((c.bots||[]).filter(b=>!b.gone)),many=Math.min(cars.length,32);
  for(let k=0;k<many;k++){AT[k*2]=cars[k].x;AT[k*2+1]=cars[k].y;}
  for(let q=0;q<L.length;q++){const p=L[q],D=p.D;
   if(p.vx||p.vy){p.x+=p.vx*dt;p.y+=p.vy*dt;const sp=Math.hypot(p.vx,p.vy),f=Math.exp(-(p.tilt>0.5?D.fr*1.8:D.fr)*dt),dec=Math.max(0,sp*f-(D.tip&&D.shape!=='b'?4:30)*dt);

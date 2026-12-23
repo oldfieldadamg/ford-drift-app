@@ -71,9 +71,9 @@ export function drivePage(game, redraw, view) {
   const option = (label, k, options, fallback) => choice({ label, key: `gm-${k}`, options, value: gm[k] ?? fallback, onchange: keep(k) });
 
   const options = {
-    drift: () => [cards[now.track].open ? el('p.note', {}, 'This road is driven once, from start to finish. There is a bonus for getting there quickly.') : check({
+    drift: () => [cards[now.track].open ? el('p.note', {}, 'This road is driven once, from start to finish. There is a bonus for getting there quickly.') : cards[now.track].layouts || cards[now.track].practice ? el('p.note', {}, 'There is no clock here. Pause and finish when you are done; your score still counts.') : check({
       label: 'Practice (no clock)', key: 'practice', value: opts.time === 0,
-      help: opts.time === 0 ? 'Drive as long as you like. Pause and finish when you are done; your score still counts.' : cards[now.track].layouts ? 'Skid pads never have a clock.' : `Timed run: ${opts.time % 60 ? `${opts.time} seconds` : `${opts.time / 60} minutes`}. Tick to drive without the clock.`,
+      help: opts.time === 0 ? 'Drive as long as you like. Pause and finish when you are done; your score still counts.' : `Timed run: ${opts.time % 60 ? `${opts.time} seconds` : `${opts.time / 60} minutes`}. Tick to drive without the clock.`,
       onchange(on) { if (on) { if (opts.time > 0) opts.timePrev = opts.time; opts.time = 0; } else opts.time = opts.timePrev > 0 ? opts.timePrev : 90; game.changed(); redraw(); },
     })],
     tandem: () => [],

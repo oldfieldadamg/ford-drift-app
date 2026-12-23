@@ -20,15 +20,20 @@ export function afterRun(runs, online, note) {
   }
   async function send(p) {
     say(p, 'Sending the result\u2026');
+    const safe = online.unsent.keep(p.run); // also when the page is closed now
     try {
-      const { sent, before } = await online.scores.post(p.run), me = await show(p), place = me?.rank ? ` You are number ${me.rank}.` : '';
+      const { sent, before } = await online.scores.post(p.run);
+      online.unsent.done(p.run);
+      const me = await show(p), place = me?.rank ? ` You are number ${me.rank}.` : '';
       say(p, sent ? `${before ? 'New online best!' : 'Posted online.'}${place}` : before.v === p.run.v ? `This is your online best.${place}` : `Your online best is ${result(p.run.board, before.v)}, so this run was not posted.${place}`);
     } catch (e) {
-      say(p, `Not posted: ${e.message}.`, e.taken ? button('PICK A NAME', { key: 'pick-name', onclick: pick }) : button('TRY AGAIN', { key: 'post-again', onclick: () => send(p) }));
+      const later = safe && online.unsent.later(e);
+      if (e.status === 400) online.unsent.done(p.run); // it will never be accepted
+      say(p, `Not posted: ${e.message}.${later ? ' The result is kept and goes out later by itself.' : ''}`, e.taken ? button('PICK A NAME', { key: 'pick-name', onclick: pick }) : button('TRY AGAIN', { key: 'post-again', onclick: () => send(p) }));
       await show(p);
     }
   }
-  const all = async work => { for (const p of parts) await work(p); };
+  const all = async work => { for (const p of parts) await work(p); if (work === send) online.unsent.send(); }; // earlier results that are still waiting
   async function pick() { if (await online.askName()) start(); }
   function start() {
     if (!online.posting) { parts.forEach(p => say(p, '')); said.replaceChildren(el('p', {}, 'Posting is off, so this run was not sent. Settings > Game turns it on.')); all(show); return; }

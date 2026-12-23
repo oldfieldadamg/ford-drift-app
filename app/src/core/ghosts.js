@@ -10,11 +10,12 @@ export function openGhosts(storage) {
   };
   /** key: 'car|track' */
   const load = key => read(OWN + key);
-  const drop = () => { for (const k of Object.keys(storage)) if (k.startsWith(OWN) || k.startsWith(BEFORE)) storage.removeItem(k); };
+  const drop = (...kinds) => { for (const k of Object.keys(storage)) if (kinds.some(kind => k.startsWith(kind))) storage.removeItem(k); };
+  try { drop(BEFORE); } catch { /* blocked storage */ } // nothing reads them, and they take up the room that saves need
   return {
     load,
-    /** Deletes this game's ghosts, the old ones too. v4.8's stay where they are. */
-    clear() { try { drop(); } catch { /* blocked storage */ } },
+    /** Deletes this game's ghosts. v4.8's stay where they are. */
+    clear() { try { drop(OWN); } catch { /* blocked storage */ } },
     /** ghost: { t: seconds, d: from state.rec }. Kept only if it is the fastest. */
     store(key, ghost) {
       const best = load(key);
@@ -22,7 +23,7 @@ export function openGhosts(storage) {
       const text = JSON.stringify(ghost);
       try { storage.setItem(OWN + key, text); } catch { // full: make room by dropping this game's other ghosts
         try {
-          drop();
+          drop(OWN);
           storage.setItem(OWN + key, text);
         } catch { /* blocked storage: no ghost next time */ }
       }

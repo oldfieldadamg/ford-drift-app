@@ -1,5 +1,6 @@
 // Results on a board: seasons/{season}/boards/{board}/scores/{player}. Everybody has one entry per board, their best.
 import { quickest } from './boards.js';
+import { words } from './words.js';
 
 /** season: where new results go, for example 'v5.0'. */
 export function createScores({ store, names, season }) {
@@ -15,8 +16,8 @@ export function createScores({ store, names, season }) {
     /** Sends a result from boardsOf(), if it beats the player's entry. Returns { sent, before: that entry or null }. */
     async post({ board, v, car, x }) {
       const name = await names.ensure(), { uid } = await store.signIn(), path = `${at(season, board)}/${uid}`, before = await store.get(path);
-      if (before && !better(board, v, before.v)) return { sent: false, before };
-      try { await store.write([{ path, fields: { name, car: String(car || '').slice(0, 40), v, ...(x && { x: String(x).slice(0, 60) }) }, stamp: true }]); } catch (e) { if (e.status === 403) names.doubt(); throw e; }
+      if (Number.isFinite(before?.v) && !better(board, v, before.v)) return { sent: false, before };
+      try { await store.write([{ path, fields: { name, car: words(car, 40), v, ...(x && { x: words(x, 60) }) }, stamp: true }]); } catch (e) { if (e.status === 403) names.doubt(); throw e; }
       return { sent: true, before };
     },
   };

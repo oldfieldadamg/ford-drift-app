@@ -42,12 +42,12 @@ function tuningPart(game, redraw, group, menu) {
 
   const all = [];
   const refresh = () => all.forEach(f => f());
-  const rows = sliders.map(({ def, value, back, backText, changed }) => {
+  const rows = sliders.map(({ def, value, back, backText, changed, idle }) => {
     const f = def.f || 1, step = def.dstep || def.step, near = v => Math.round(v * f / step) * step;
     const undo = el('button.icon', { key: `revert-${def.k}`, title: `Back to ${tuning.reference} (${backText})`, 'aria-label': `${def.label}: back to ${backText}`, hidden: !changed, onclick: () => { tuning.revert(def.k); again(); } }, '\u21BA');
     all.push(() => { undo.hidden = !tuning.sliders().find(s => s.def.k === def.k)?.changed; });
     return slider({
-      label: def.label, help: def.desc, key: `p-${def.k}`, min: near(def.min), max: near(def.max), step, value: value * f, extra: undo, show: v => paramText(def, v / f),
+      label: def.label, help: idle ? [el('b.warn', {}, idle), ` ${def.desc}`] : def.desc, key: `p-${def.k}`, min: near(def.min), max: near(def.max), step, value: value * f, extra: undo, show: v => paramText(def, v / f),
       oninput: v => { tuning.set(def.k, v / f); if (def.k === 'ride') game.dressed(); refresh(); }, onchange: () => redraw(),
     });
   });
