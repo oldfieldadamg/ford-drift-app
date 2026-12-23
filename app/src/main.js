@@ -132,7 +132,7 @@ async function start() {
     controller.driving(!on);
     if (!on) { panel.hide(); checkTilt(); return; }
     loading.done();
-    panel.show({ title: 'Paused', names: ['resume', 'restart', 'reset', 'camera', 'radio', ...(tilting() ? ['centre'] : []), 'tune', ...(run.draft ? ['builder'] : ['settings', 'finish', 'menu'])], labels: { camera: `CAMERA: ${camera.name}` } });
+    panel.show({ title: 'Paused', names: ['resume', 'restart', 'reset', 'camera', 'radio', ...(tilting() ? ['centre'] : []), 'tune', ...(run.draft ? ['builder'] : [])], leave: run.draft ? [] : ['finish', 'settings', 'menu'], labels: { camera: `CAMERA: ${camera.name}` } });
   }
   function results({ done }) {
     paused = true;

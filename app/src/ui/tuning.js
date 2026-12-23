@@ -3,7 +3,7 @@ import { TYRES } from '../physics/car-data.js';
 import { DRIVES } from '../physics/garage.js';
 import { paramText } from '../physics/tuning.js';
 import { ask } from './ask.js';
-import { button, choice, el, slider } from './dom.js';
+import { button, choice, el, parts, slider } from './dom.js';
 
 const share = v => `${v >= 1 ? '+' : ''}${Math.round((v - 1) * 100)}%`;
 
@@ -12,9 +12,11 @@ export const GROUPS = { mode: 'Mode', power: 'Power', grip: 'Grip', brakes: 'Bra
 const IN = { power: ['power', 'maxSpeed', 'drag', 'awdF'], grip: ['grip', 'oversteer', 'stability', 'offroad'], brakes: ['brake', 'bbias', 'hbGrip'], steer: ['steerRate', 'yawResp'] };
 export const groupOf = k => Object.keys(IN).find(g => IN[g].includes(k)) || 'body';
 
-/** live: a name from GROUPS, during a run. Then the page has only that group. */
-export function tuningPage(game, redraw, live) {
-  const { garage, tuning } = game.sim, tyre = TYRES[garage.tyre] || TYRES.sport, drive = garage.drive, presets = tuning.presets(), every = tuning.sliders(), sliders = live ? every.filter(s => groupOf(s.def.k) === live) : every;
+export const tuningView = () => ({ part: 'mode' });
+
+/** group: a name from GROUPS, the part to show. menu: true for the page in the menu, which also says what it is about and can share a tune. */
+function tuningPart(game, redraw, group, menu) {
+  const { garage, tuning } = game.sim, tyre = TYRES[garage.tyre] || TYRES.sport, drive = garage.drive, presets = tuning.presets(), every = tuning.sliders(), sliders = every.filter(s => groupOf(s.def.k) === group);
   const again = () => { game.dressed(); redraw(); };
   const chip = p => el('span.chipbox', {}, el('button.chip', { key: `tune-${p.key}`, title: p.about, 'aria-pressed': p.on, onclick: () => { tuning.use(p.key); again(); } }, p.name),
     p.own && el('button.icon', { key: `rename-${p.key}`, 'aria-label': `Rename ${p.name}`, title: 'Rename', onclick: () => rename(p) }, '\u270E'),
@@ -51,23 +53,26 @@ export function tuningPage(game, redraw, live) {
   });
 
   const text = el('textarea', { key: 'tune-text', rows: 4, spellcheck: false, 'aria-label': 'Tune as text', placeholder: 'EXPORT puts the tune here as text. Paste one and press IMPORT to use it.' });
-  if (live && live !== 'mode') return [el('div.rows', {}, rows)];
+  if (group !== 'mode') return [el('div.rows', {}, rows)];
   return [
-    !live && el('p.note', {}, `Everything here is about the ${garage.car.name}. Upgrades are added on top. Changes are kept by themselves.`),
+    menu && el('p.note', {}, `Everything here is about the ${garage.car.name}. Upgrades are added on top. Changes are kept by themselves.`),
     el('h2', {}, 'Drive modes'),
     el('div.chips', {}, presets.filter(p => !p.own).map(chip)),
     el('h2', {}, 'My tunes'),
     el('div.chips', {}, el('button.chip', { key: 'tune-mine', 'aria-pressed': tuning.mine, title: 'The sliders as you last left them without a drive mode', onclick: () => { tuning.use('mine'); again(); } }, 'My sliders'), presets.filter(p => p.own).map(chip), el('button.chip.add', { key: 'tune-save', onclick: keep }, '+ SAVE AS CUSTOM')),
-    !live && el('h2', {}, 'Start on'),
-    !live && el('p.note', {}, 'Each run starts on the drive mode chosen here for its race type. \u201cMy sliders\u201d keeps the sliders as you leave them.'),
-    !live && el('div.rows', {}, tuning.starts().map(s => choice({ label: s.name, key: `start-${s.id}`, disabled: !!s.no, options: s.no ? { [s.chosen]: s.no } : s.choices, value: s.chosen, onchange: key => { tuning.setStart(s.id, key); again(); } }))),
     el('h2', {}, 'Set-up'),
     el('div.rows', {},
       choice({ label: 'Tyres', key: 'tyre', options: Object.fromEntries(Object.entries(TYRES).map(([k, t]) => [k, t.n])), value: garage.tyre, help: `${tyre.d} Grip ${share(tyre.g)}, dirt ${tyre.off >= 0 ? '+' : ''}${Math.round(tyre.off * 100)}.`, onchange: k => { garage.setTyre(k); again(); } }),
       choice({ label: 'Driven wheels', key: 'drivetrain', options: { '': `The car\u2019s own (${drive.own.toUpperCase()})`, ...DRIVES }, value: drive.chosen, help: 'RWD: the throttle steers the car and holds drifts. AWD: launches well and digs out of slides. FWD: grips and pulls straight; slide it with the handbrake and by lifting off.', onchange: k => { garage.setDrive(k); again(); } }),
       el('div.field', {}, button(`\u21BA REVERT ALL TO ${tuning.reference.toUpperCase()}`, { key: 'revert-all', disabled: !every.some(s => s.changed), onclick: () => { tuning.revertAll(); again(); } }), el('p', {}, '\u21BA beside a slider reverts just that one.')),
-      rows),
-    !live && el('h2', {}, 'Share'),
-    !live && el('div.box', {}, text, el('div.buttons', {}, button('EXPORT', { key: 'export', onclick: () => { text.value = tuning.toText(); text.select(); } }), button('IMPORT', { key: 'import', onclick: () => { if (tuning.fromText(text.value)) again(); else wrong('That text is not a tune.'); } }))),
+    ),
+    menu && el('h2', {}, 'Share'),
+    menu && el('div.box', {}, text, el('div.buttons', {}, button('EXPORT', { key: 'export', onclick: () => { text.value = tuning.toText(); text.select(); } }), button('IMPORT', { key: 'import', onclick: () => { if (tuning.fromText(text.value)) again(); else wrong('That text is not a tune.'); } }))),
   ].filter(Boolean);
+}
+
+/** live: a name from GROUPS, during a run: the tray has buttons of its own. In the menu the buttons are on the page. */
+export function tuningPage(game, redraw, live, view) {
+  if (live) return tuningPart(game, redraw, live, false);
+  return [parts('What to tune', GROUPS, view.part, id => { view.part = id; redraw(true); }), ...tuningPart(game, redraw, view.part, true)];
 }

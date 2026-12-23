@@ -3,7 +3,7 @@
 import { CAR } from './car-data.js';
 import { effParams, v47Base } from './cars.js';
 import { logError } from './events.js';
-import { v47Migrate, v51Migrate } from './presets.js';
+import { v47Migrate, v51Migrate, v53Migrate } from './presets.js';
 import { badlandsHM } from './terrain.js';
 import { ML_ROUTES, OFFROAD_SKETCH, PAD_LAYOUTS, SKID_BASE, builtInTracks } from './track-data.js';
 import { addOwn } from './own-tracks.js';
@@ -37,7 +37,7 @@ export function createState(env) {
   const { save, TRACK_DEFS, CARS } = sim;
   for (const [id, spec] of Object.entries({ ...save.custom, ...env.drafts })) addOwn(sim, id, spec);
   if (!TRACK_DEFS[save.track]) save.track = 'fair';
-  try { v47Migrate(sim); v51Migrate(sim); } catch (e) { logError(sim, e); }
+  try { v47Migrate(sim); v51Migrate(sim); v53Migrate(sim); } catch (e) { logError(sim, e); }
   for (const id in CARS) v47Base(CARS[id]);
   sim.P = effParams(sim);
   return sim;

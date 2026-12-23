@@ -4,7 +4,7 @@ import guide from '../../data/how-to-play.html?raw';
 import news from '../../data/whats-new.json';
 import { VERSION } from '../core/version.js';
 import { ask } from './ask.js';
-import { button, check, choice, el, slider } from './dom.js';
+import { button, check, choice, el, onTap, slider } from './dom.js';
 import { SETTINGS, TABS, valueOf } from './settings-list.js';
 
 export function settingsPage(game, redraw) {
@@ -35,7 +35,7 @@ export function settingsPage(game, redraw) {
   }[tab] || [];
   return [
     el('div.chips', { role: 'group', 'aria-label': 'Kind of setting' }, Object.entries(TABS).map(([id, name]) => el('button.chip', { key: `tab-${id}`, 'aria-pressed': id === tab, onclick: () => { opts.setTab = id; game.changed(); redraw(true); } }, name))),
-    el('div.rows', {}, SETTINGS.filter(s => s.tab === tab).map(row), more),
+    el('div.rows', {}, [...SETTINGS.filter(s => s.tab === tab).map(s => onTap(row(s), s.label)), ...more]),
   ];
 }
 

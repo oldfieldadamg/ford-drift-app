@@ -111,3 +111,8 @@ test('a save from 5.0: Rally kits are paid back once, and the race types lead ag
   assert.deepEqual([again.garage.credits, again.save.gmTune.race], [10100, 's:Drag']);
   assert.equal(make({ opts: { csHelp: 0.3 } }).save.opts.csHelp, 0.3);
 });
+
+test('what was picked in the old list "Start on" is let go once', () => {
+  const sim = createSim({ save: { gmTuneV: 51, gmTune: { drift: 's:Stock', race: 'mine' } } });
+  assert.deepEqual([sim.save.gmTune.drift, sim.save.gmTune.race, sim.save.gmTuneV], ['s:Drift', 's:Sport / Track', 53]);
+});
