@@ -27,7 +27,7 @@ function drive(car) {
     if (Math.abs(driver.slip()) > 100 && calm <= 0) { out.spins++; calm = 2; }
     calm -= DT;
     stuck = c.sp < 20 && out.time > 5 ? stuck + DT : 0;
-    if (stuck > 3) { const p = v39At(T, s + 30); Object.assign(c, { x: p.x, y: p.y, a: p.h, vx: 0, vy: 0, av: 0 }); stuck = 0; out.resets++; }
+    if (stuck > 3) { const p = v39At(T, s + 30); Object.assign(c, { x: p.x, y: p.y, a: p.h, vx: 0, vy: 0, av: 0, z: null, wheels: null }); stuck = 0; out.resets++; }
   }
   return { ...out, share: out.drifting / out.time, laps: done / L };
 }

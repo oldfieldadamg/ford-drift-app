@@ -21,17 +21,18 @@ export function smoothAt({ x0, z0, G, nx, nz, h }, x, z) {
 
 const inside = ({ x0, z0, G, nx, nz }, x, z) => Math.min(x - x0, z - z0, x0 + (nx - 1) * G - x, z0 + (nz - 1) * G - z);
 
-/** T.survey: { fine, wide } as in the file, and edge: { x0, z0, G, nx, nz, d }, how far each point is from the edge of the asphalt, in 1/10 m, minus on the asphalt. Returns what terrain.js wants as T.elev. */
+/** T.survey: { fine, wide, far } as in the file, from the finest to the widest (far: may be missing), and edge: { x0, z0, G, nx, nz, d }, how far each point is from the edge of the asphalt, in 1/10 m, minus on the asphalt. Returns what terrain.js wants as T.elev. */
 export function surveyElev(T) {
-  const fine = readGrid(T.survey.fine), wide = readGrid(T.survey.wide), over = 4 * fine.G;
-  const f = (x, z) => {
-    const near = inside(fine, x, z);
-    if (near <= 0) return smoothAt(wide, x, z);
-    if (near >= over) return smoothAt(fine, x, z);
+  const [fine, wide, far] = ['fine', 'wide', 'far'].map(name => T.survey[name] && readGrid(T.survey[name]));
+  const within = (grid, over, around) => (x, z) => { // over: this far inside its border a grid gives way to the wider one
+    const near = inside(grid, x, z);
+    if (near <= 0) return around(x, z);
+    if (near >= over) return smoothAt(grid, x, z);
     const k = near / over;
-    return smoothAt(fine, x, z) * k + smoothAt(wide, x, z) * (1 - k);
+    return smoothAt(grid, x, z) * k + around(x, z) * (1 - k);
   };
-  return { f, raw: f, fine, wide, x0: 0, z0: 0, G: 16, nx: 0, nz: 0 };
+  const hills = far ? within(wide, 4 * wide.G, (x, z) => smoothAt(far, x, z)) : (x, z) => smoothAt(wide, x, z), f = within(fine, 4 * fine.G, hills);
+  return { f, raw: f, x0: 0, z0: 0, G: 16, nx: 0, nz: 0 };
 }
 
 /** Distance to the edge of the asphalt in game units, minus on it. Infinity where it is too far to be on the map. */

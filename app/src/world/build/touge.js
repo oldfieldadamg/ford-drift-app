@@ -84,10 +84,10 @@ export function v30Env(X){
  }
 }
 /* after the terrain is applied: dense cedar-and-maple forest, lakes */
-function v30Inside(poly,x,z){let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])c=!c;}return c;}
-function v30Tri(poly){ // ear clipping (simple polygons), returns index triples
+export function inPolygon(poly,x,z){let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])c=!c;}return c;}
+export function triangles(poly){ // ear clipping (simple polygons), returns index triples
  const P=poly.slice(),idx=P.map((_,i)=>i),out=[];let area=0;for(let i=0,j=P.length-1;i<P.length;j=i++)area+=(P[j][0]-P[i][0])*(P[j][1]+P[i][1]);
- const ccw=area>0,cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);let guard=0;
+ const ccw=area<0,cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);let guard=0;
  while(idx.length>3&&guard++<20000){let cut=false;
   for(let k=0;k<idx.length;k++){const ia=idx[(k+idx.length-1)%idx.length],ib=idx[k],ic=idx[(k+1)%idx.length],A=P[ia],B=P[ib],Cc=P[ic],cr=cross(A,B,Cc);
    if(ccw?cr>=0:cr<=0)continue;let inside=false;
@@ -96,21 +96,15 @@ function v30Tri(poly){ // ear clipping (simple polygons), returns index triples
   if(!cut)break;}
  if(idx.length===3)out.push(idx.slice());return out;
 }
-export function v30Post(X){
- const {T,main,rnd,hw}=X,low=X.mLow,A=T.dem?T.elev.area:null,lakes=A?A.lakes:[];
- const inLake=(x,z)=>lakes.some(L=>v30Inside(L.poly,x,z));
- for(const L of lakes){const tr=v30Tri(L.poly),y=L.y+2,col=[.12,.25,.33];
-  for(const t of tr){const a=L.poly[t[0]],b=L.poly[t[1]],c=L.poly[t[2]];main.v([a[0],y,a[1]],[0,1,0],col,10);main.v([b[0],y,b[1]],[0,1,0],col,10);main.v([c[0],y,c[1]],[0,1,0],col,10);
-   main.v([a[0],y,a[1]],[0,1,0],col,10);main.v([c[0],y,c[1]],[0,1,0],col,10);main.v([b[0],y,b[1]],[0,1,0],col,10);}}
- X.flushWide(); // lakes show from any distance
- const occ=new Set(),cell=(x,z)=>Math.floor(x/14)*1e6+Math.floor(z/14);
- const solid=[],P=T.pts,n=P.length;
+/** Plants Japanese forest trees. free(x, z, near): may one stand there? Returns { tree(x, z, lod, near), solid }: lod 0 to 2, from fine to coarse; near: a car can hit it, then it is in solid. */
+export function forester(X,free){
+ const {T,main,rnd}=X,low=X.mLow,occ=new Set(),cell=(x,z)=>Math.floor(x/14)*1e6+Math.floor(z/14),solid=[];
  // leaves: lit like a ball or a cone, with an uneven rim, so that the few triangles do not show. No random numbers: they place the trees.
  const ruffle=(a,from,x,y,z,r,h,ball)=>{for(let i=from;i<a.length;i+=12){const dx=a[i]-x,dz=a[i+2]-z,d=Math.hypot(dx,dz);if(d<r*0.3)continue;
   const w=Math.round(Math.atan2(dz,dx)*20)+Math.round((a[i+1]-y)*3)*7+Math.round(x+z),q=Math.sin(w*12.9898)*43758.5453,u=q-Math.floor(q),k=0.8+0.38*u;
   a[i]=x+dx*k;a[i+2]=z+dz*k;a[i+1]+=(u-0.5)*h*(ball?0.12:0.09);
   if(ball){const v=(a[i+1]-y)/h*2-1,l=Math.hypot(1,v);a[i+3]=dx/d/l;a[i+4]=v/l;a[i+5]=dz/d/l;}}};
- const tree=(x,z,lod,near)=>{const c=cell(x,z);if(occ.has(c))return false;const d=trackQuery(X.sim,T,x,z,hw+58).d;if(d<hw+(near?58:42))return false;if(Math.hypot(x-P[0][0],z-P[0][1])<420)return false;if(lakes.length&&inLake(x,z))return false;
+ const tree=(x,z,lod,near)=>{const c=cell(x,z);if(occ.has(c)||!free(x,z,near))return false;
   occ.add(c);const y=elevAt(T,x,z)-2,a0=main.a.length,r=rnd();
   if(r<0.68){ // sugi (Japanese cedar): tall, dark, narrow
    const h=170+rnd()*170,g=0.8+rnd()*0.35,col=[.09*g,.2*g,.1*g];
@@ -127,6 +121,17 @@ export function v30Post(X){
    {const r0=h*0.3,c0=main.a.length,l0=low.a.length;main.lathe([[0,0],[r0*0.75,0],[r0,h*0.18],[r0*0.8,h*0.4],[0,h*0.52]],lod<1?6:5,col,0,x,y+h*0.38,z);low.lathe([[0,0],[r0,h*0.24],[0,h*0.52]],4,col,40,x,y+h*0.38,z);ruffle(main.a,c0,x,y+h*0.38,z,r0,h*0.52,true);ruffle(low.a,l0,x,y+h*0.38,z,r0,h*0.52,true);}if(near)solid.push([x,z,4]);
   }
   animTag(main,a0,2,(x*0.013+z*0.007)%6.28);for(let q=a0;q<main.a.length;q+=12)main.a[q+10]=y;for(let q=0;q<low.a.length;q+=12){low.a[q+9]=(x*0.013+z*0.007)%6.28;low.a[q+10]=y;}X.flushTrees();return true;};
+ return {tree,solid};
+}
+export function v30Post(X){
+ const {T,main,rnd,hw}=X,A=T.dem?T.elev.area:null,lakes=A?A.lakes:[];
+ const inLake=(x,z)=>lakes.some(L=>inPolygon(L.poly,x,z));
+ for(const L of lakes){const tr=triangles(L.poly),y=L.y+2,col=[.12,.25,.33];
+  for(const t of tr){const a=L.poly[t[0]],b=L.poly[t[1]],c=L.poly[t[2]];main.v([a[0],y,a[1]],[0,1,0],col,10);main.v([b[0],y,b[1]],[0,1,0],col,10);main.v([c[0],y,c[1]],[0,1,0],col,10);
+   main.v([a[0],y,a[1]],[0,1,0],col,10);main.v([c[0],y,c[1]],[0,1,0],col,10);main.v([b[0],y,b[1]],[0,1,0],col,10);}}
+ X.flushWide(); // lakes show from any distance
+ const P=T.pts,n=P.length;
+ const {tree,solid}=forester(X,(x,z,near)=>{const d=trackQuery(X.sim,T,x,z,hw+58).d;return d>=hw+(near?58:42)&&Math.hypot(x-P[0][0],z-P[0][1])>=420&&!(lakes.length&&inLake(x,z));});
  // band right beside the road (dense), the slopes beyond, then scattered over the rest of the map
  for(let k=0;k<n*0.75;k++){const i=(rnd()*n)|0,s=rnd()<.5?-1:1,ac=s*(hw+60+Math.pow(rnd(),1.4)*300),p=X.at(i,(rnd()-.5)*10,ac);tree(p[0],p[1],0,true);}
  for(let k=0;k<n*0.6;k++){const i=(rnd()*n)|0,s=rnd()<.5?-1:1,ac=s*(hw+340+rnd()*1300),p=X.at(i,(rnd()-.5)*30,ac);tree(p[0],p[1],1,false);}

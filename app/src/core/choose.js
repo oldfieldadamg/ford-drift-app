@@ -18,13 +18,14 @@ const REAL = {
   suzuka: 'Suzuka', spa: 'Spa-Francorchamps', nurb: 'Nürburgring GP', brands: 'Brands Hatch GP', zandvoort: 'Zandvoort', rbring: 'Red Bull Ring',
   ebisukita: 'Ebisu Kita', ebisunishi: 'Ebisu Nishi', tsukuba: 'Tsukuba', laguna: 'Laguna Seca', roadatlanta: 'Road Atlanta', lydden: 'Lydden Hill',
 };
+const SURVEYED = { ebisuminami: 'Ebisu Minami' }; // measured from the air: each has a file of its own, data/tracks/survey-<id>.json
 const TOUGE = { haruna: 'Mt. Haruna', irohadown: 'Irohazaka downhill', irohaup: 'Irohazaka uphill' };
 const MOUNTAIN = { haruna: 'haruna', irohadown: 'iroha', irohaup: 'iroha' };
 /** { [track id]: short name } */
-export const TRACKS = { ...BUILT_IN, ...REAL, ...TOUGE };
+export const TRACKS = { ...BUILT_IN, ...REAL, ...SURVEYED, ...TOUGE };
 
-/** Which data files a track needs: { real: bool, touge: mountain or undefined }. */
-export const filesFor = track => ({ real: track in REAL, touge: MOUNTAIN[track] });
+/** Which data files a track needs: { real: bool, touge: mountain or undefined, survey: bool }. */
+export const filesFor = track => ({ real: track in REAL, touge: MOUNTAIN[track], survey: track in SURVEYED });
 
 /** Race types: tandem is Drift behind a lead car. */
 export const MODES = { drift: 'Drift', tandem: 'Tandem drift', ta: 'Time attack', race: 'Race', drag: 'Drag run' };

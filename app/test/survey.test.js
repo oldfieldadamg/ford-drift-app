@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSim } from '../src/physics/sim.js';
 import { edgeAt } from '../src/physics/survey.js';
+import { lineGround, lineShape } from '../src/physics/racing-line.js';
 import { trackQuery } from '../src/physics/track.js';
 import { elevAt } from '../src/physics/terrain.js';
 import { data } from './load.js';
@@ -63,4 +64,19 @@ test('the wheels press less on the way over a crest, more in a dip, and as when 
   assert.ok(press(hill(1), 1500, 1970, 40) < 0.9, 'crest');
   assert.ok(press(hill(-1), 1500, 1970, 40) > 1.1, 'dip');
   assert.ok(Math.abs(press(x => 0.05 * x, 1000, 1400, 40) - 1) < 0.05, 'even slope');
+});
+
+test('Ebisu Minami: heights, walls and kinds of run', () => {
+  const sim = createSim(data);
+  sim.start({ car: 'mustang', track: 'ebisuminami', mode: 'race' });
+  const T = sim.track, high = T.pts.map(([x, y]) => elevAt(T, x, y) / METRE), tilt = T.pts.map(([x, y], i) => (elevAt(T, x + T.nrm[i][0] * 8, y + T.nrm[i][1] * 8) - elevAt(T, x - T.nrm[i][0] * 8, y - T.nrm[i][1] * 8)) / 16);
+  assert.ok(Math.abs(T.len / METRE - 880) < 10, `lap of ${T.len / METRE} m`);
+  assert.ok(Math.abs(Math.max(...high) - Math.min(...high) - 27) < 1, 'about 27 m from top to bottom');
+  assert.ok(Math.max(...tilt) > 0.04 && Math.min(...tilt) < -0.04, 'leans both ways');
+  assert.ok(T.pts.every(([x, y]) => edgeAt(T, x, y) < -25), 'the lap stays on the asphalt');
+  assert.equal(T.colL.filter(o => o.t === 1).length, data.colliders.ebisuminami.b.length, 'no wall is left out');
+  const limit = lineGround(T), { kap } = lineShape(T), gain = [...kap.keys()].map(i => limit.side(i, 0, 100) - 100);
+  assert.ok(Math.max(...gain) > 3 && Math.min(...gain) < -3 && Math.max(...gain) < 20, 'opponents know the camber');
+  const jump = limit.side([...kap.keys()].reduce((a, b) => (limit.side(b, 270, 100) < limit.side(a, 270, 100) ? b : a)), 270, 100);
+  assert.ok(jump < 60, `at 60 mph the car is light over the jump: ${jump}`);
 });

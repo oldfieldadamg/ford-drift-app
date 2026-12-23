@@ -1,0 +1,85 @@
+// The ground and the asphalt of a track that was measured from the air, straight from its heights (physics/survey.js): what is drawn is what the tyres roll on.
+// Squares of 1 m where the asphalt ends, 2 m on the road, and larger ones the flatter and the further away the ground is. No cracks: a square takes in the corners of its smaller neighbours.
+import { edgeAt } from '../../physics/survey.js';
+import { elevAt } from '../../physics/terrain.js';
+import { clamp } from '../../physics/util.js';
+
+const TOP = 14; // the whole square is 2 ** TOP cells wide, about 15 km
+const UP = 0.3; // as high above the measured ground as the asphalt of the other tracks
+const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+
+/** What grows there: { forest, bare }, each 0 to 1, from the photos. */
+export function coverOf(T) {
+  const read = g => { const s = atob(g.d); return { ...g, at: (x, z) => { const i = Math.round((x - g.x0) / g.G), j = Math.round((z - g.z0) / g.G); return i < 0 || j < 0 || i >= g.nx || j >= g.nz ? -1 : s.charCodeAt(j * g.nx + i); } }; };
+  const near = read(T.survey.beside), wide = read(T.survey.cover);
+  return (x, z) => {
+    const g = near.at(x, z) >= 0 ? near : wide;
+    let forest = 0, bare = 0, n = 0;
+    for (const a of [-0.5, 0.5]) for (const b of [-0.5, 0.5]) { const v = g.at(x + a * g.G, z + b * g.G); n++; if (v === 9) bare++; else forest += (v < 0 ? 6 : v) / 8; }
+    return { forest: forest / n, bare: bare / n };
+  };
+}
+
+export function buildMeasured(X) {
+  const { T, E, main, sim } = X, U = T.survey.edge.G, half = 2 ** (TOP - 1);
+  const fromX = T.survey.edge.x0 + U * Math.round(T.survey.edge.nx / 2 - half), fromZ = T.survey.edge.z0 + U * Math.round(T.survey.edge.nz / 2 - half); // on the points of the map of the asphalt
+  const X_ = i => fromX + i * U, Z_ = j => fromZ + j * U, key = (i, j) => i * 32768 + j, heights = new Map(), leaves = [], corners = new Set();
+  const high = (i, j) => { const k = key(i, j); let h = heights.get(k); if (h === undefined) heights.set(k, h = elevAt(T, X_(i), Z_(j))); return h; };
+  const road = T.pts.filter((_, i) => i % 6 === 0), away = (x, z) => { let d = Infinity; for (const p of road) d = Math.min(d, (p[0] - x) ** 2 + (p[1] - z) ** 2); return Math.sqrt(d); };
+  const split = (i, j, s) => {
+    if (s === 1) return false;
+    if (s > 256) return true;
+    const h = s / 2, x = X_(i + h), z = Z_(j + h), reach = s * U * 0.71, d = Math.max(0, away(x, z) - reach);
+    if (d > 6000 && s <= 32 || d > 25000 && s <= 128) return false;
+    const e = d < 400 ? edgeAt(T, x, z) : Infinity;
+    if (d < 400 && s > 8 || e < Infinity && (Math.abs(e) < reach + 3 || e < 0 && s > 2)) return true;
+    if (s === 2 && e > 0) return false;
+    const a = high(i, j), b = high(i + s, j), c = high(i, j + s), f = high(i + s, j + s), miss = e < 0 ? 0.12 : 1.2 + d * 0.0022;
+    return Math.abs(high(i + h, j + h) - (a + b + c + f) / 4) > miss || Math.abs(high(i + h, j) - (a + b) / 2) > miss || Math.abs(high(i, j + h) - (a + c) / 2) > miss || Math.abs(high(i + s, j + h) - (b + f) / 2) > miss || Math.abs(high(i + h, j + s) - (c + f) / 2) > miss;
+  };
+  const visit = (i, j, s) => {
+    if (split(i, j, s)) { const h = s / 2; visit(i, j, h); visit(i + h, j, h); visit(i, j + h, h); visit(i + h, j + h, h); return; }
+    leaves.push([i, j, s]);
+    corners.add(key(i, j)).add(key(i + s, j)).add(key(i, j + s)).add(key(i + s, j + s));
+  };
+  visit(0, 0, 2 ** TOP);
+
+  const cover = coverOf(T), rock = [0.36, 0.34, 0.3], soil = [0.4, 0.37, 0.31], floor = mix(E.ground, [0.1, 0.17, 0.08], 0.75);
+  const looks = new Map(), look = (x, z, asphalt, step) => { // normal, colour and material of a point
+    const k = `${x},${z},${asphalt}`; let v = looks.get(k); if (v) return v;
+    const w = Math.min(Math.max(step, 1) * U, 400) / 2, dx = elevAt(T, x + w, z) - elevAt(T, x - w, z), dz = elevAt(T, x, z + w) - elevAt(T, x, z - w), l = Math.hypot(dx, 2 * w, dz), n = [-dx / l, 2 * w / l, -dz / l];
+    let colour;
+    if (asphalt) { const d = trackLine(x, z); colour = E.asphalt.map(c => c * (1.13 - 0.3 * Math.exp(-((d / 26) ** 2)))); } // darker where everybody drives
+    else { const { forest, bare } = cover(x, z), steep = clamp((0.84 - n[1]) / 0.2, 0, 1); colour = mix(mix(mix(E.ground, floor, forest), soil, bare), rock, steep * 0.8); }
+    looks.set(k, v = { n, colour, m: asphalt ? 12 : 11 });
+    return v;
+  };
+  const line = X.sim && T.pts, trackLine = (x, z) => { let d = Infinity; for (let q = 0; q < line.length; q += 2) d = Math.min(d, (line[q][0] - x) ** 2 + (line[q][1] - z) ** 2); return Math.sqrt(d); };
+  const point = (p, asphalt, step) => { const v = look(p[0], p[1], asphalt, step); main.v([p[0], p.h + UP, p[1]], v.n, v.colour, v.m); };
+  const P = (x, z, h, e) => Object.assign([x, z], { h, e });
+  const tri = (a, b, c, asphalt, step) => { if (Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) < 1e-3) return; point(a, asphalt, step); point(b, asphalt, step); point(c, asphalt, step); };
+  const cut = (a, b, c, step) => { // a triangle on the edge of the asphalt, cut along it
+    const list = [a, b, c], on = list.filter(p => p.e < 0).length;
+    if (on === 0 || on === 3) { tri(a, b, c, on === 3, step); return; }
+    const q = list.findIndex(p => (p.e < 0) === (on === 1)), one = list[q], two = list[(q + 1) % 3], three = list[(q + 2) % 3];
+    const meet = p => { const [u, v] = one.e < p.e ? [one, p] : [p, one], k = u.e / (u.e - v.e); return P(u[0] + (v[0] - u[0]) * k, u[1] + (v[1] - u[1]) * k, u.h + (v.h - u.h) * k, 0); };
+    const m = meet(two), n = meet(three);
+    tri(one, m, n, on === 1, step); tri(m, two, three, on !== 1, step); tri(m, three, n, on !== 1, step);
+  };
+  const between = (i0, j0, i1, j1, out) => { // corners of smaller neighbours on a side
+    const i = (i0 + i1) / 2, j = (j0 + j1) / 2;
+    if (Math.abs(i1 - i0) + Math.abs(j1 - j0) < 2 || !corners.has(key(i, j))) return;
+    between(i0, j0, i, j, out); out.push([i, j]); between(i, j, i1, j1, out);
+  };
+  for (const [i, j, s] of leaves) {
+    const round = [], at = [[i, j], [i + s, j], [i + s, j + s], [i, j + s]];
+    at.forEach((p, q) => { round.push(p); between(...p, ...at[(q + 1) % 4], round); });
+    const x = X_(i + s / 2), z = Z_(j + s / 2), e = away(x, z) < 1200 ? edgeAt(T, x, z) : Infinity;
+    const p = round.map(([a, b]) => P(X_(a), Z_(b), high(a, b), s === 1 ? edgeAt(T, X_(a), Z_(b)) : e)); // larger squares are all on one side
+    if (s === 1 && p.some(q => q.e < 0) && p.some(q => q.e >= 0)) { cut(p[0], p[1], p[2], s); cut(p[0], p[2], p[3], s); continue; }
+    if (p.length === 4) { tri(p[0], p[1], p[2], e < 0, s); tri(p[0], p[2], p[3], e < 0, s); continue; }
+    const c = P(x, z, s > 1 ? high(i + s / 2, j + s / 2) : elevAt(T, x, z));
+    p.forEach((a, q) => tri(a, p[(q + 1) % p.length], c, e < 0, s));
+  }
+  X.measured = { leaves: leaves.length };
+}
