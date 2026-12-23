@@ -1,4 +1,13 @@
 {
+ "5.4": [
+  ["A better looking world", "Clouds and stars, richer sunsets, glossier paint, thicker smoke, and towers that light up the ground at night. The Bronco has real wheels and cleaner bodywork."],
+  ["Working gauges", "Cars with their own interior have dials that move. The Dark Horse, GTD, Mach 1, Ford GT, Bronco and Raptor R show a screen drawn after the real car's."],
+  ["More natural walls", "Brushing a wall or a rail no longer grabs the car. You lose speed by how hard you hit it."],
+  ["Smoother on heavy tracks", "The mountain roads take far less drawing work and load quicker."],
+  ["Clean on every screen", "Text and buttons no longer overlap or hide under the notch, on phones, tablets and computers."],
+  ["Safer progress", "Two open tabs no longer overwrite each other, a damaged save is repaired, and results made without a connection are sent later."],
+  ["Many small fixes", "Opponents get stuck less often, and wheels no longer sink into the ground after a big jump."]
+ ],
  "5.3": [
   ["A racing line", "Time attack and races show the line to drive: green for full gas, orange to get ready, red to brake. The red part moves with your speed, car and weather. Settings, Driving has the full line, braking zones only, or off."],
   ["Corners need brakes", "Outside Drift, tyres now have a limit based on real test figures, so fast cars no longer take every corner flat out. Lap and stage times start again."],

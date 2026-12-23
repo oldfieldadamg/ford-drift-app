@@ -1,6 +1,6 @@
 # Ford Racing Drift App
 
-A drift and racing game that runs in your browser, built with three.js (current version: v5.3).
+A drift and racing game that runs in your browser, built with three.js (current version: v5.4).
 
 **Play now:** https://oldfieldadamg.github.io/ford-drift-app/. It works on desktop and on phones (touch controls are built in). The version before the rebuild is [still playable](https://oldfieldadamg.github.io/ford-drift-app/Ford_Racing_Drift_App_v4.8.html); that one is a single file you can also download and open from your computer.
 
@@ -44,6 +44,16 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 | `cars/index.json` | Optional car list, only used when the game is hosted somewhere other than GitHub Pages. |
 
 ## Changelog
+
+### v5.4: Better looks, working gauges and a bug hunt
+
+- **A better looking world.** Clouds and stars, richer sunsets, glossier paint, thicker smoke, and towers that light up the ground at night. The Bronco has real wheels and cleaner bodywork.
+- **Working gauges.** Cars with their own interior have dials that move. The Dark Horse, GTD, Mach 1, Ford GT, Bronco and Raptor R show a screen drawn after the real car's.
+- **More natural walls.** Brushing a wall or a rail no longer grabs the car. You lose speed by how hard you hit it.
+- **Smoother on heavy tracks.** The mountain roads take far less drawing work and load quicker.
+- **Clean on every screen.** Text and buttons no longer overlap or hide under the notch, on phones, tablets and computers.
+- **Safer progress.** Two open tabs no longer overwrite each other, a damaged save is repaired, and results made without a connection are sent later.
+- **Many small fixes.** Opponents get stuck less often, and wheels no longer sink into the ground after a big jump.
 
 ### v5.3: Racing line, real grip and a new off-road model
 - **Racing line.** Time attack and races show the line to drive, with braking zones that move with your speed, car and weather. Full line, braking zones only, or off, under Settings, Driving.
