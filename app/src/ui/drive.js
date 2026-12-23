@@ -87,7 +87,7 @@ export function drivePage(game, redraw, view) {
       const cls = garage.perfClass;
       return [
         option('Distance', 'dDist', Object.fromEntries(Object.entries(V4P_DIST).map(([k, d]) => [k, d.n])), 'quarter'), option('Gears', 'dGear', { auto: 'Automatic', manual: 'Manual' }, 'auto'),
-        option('Start lights', 'dTree', { sport: 'Sportsman (0.5 s ambers)', pro: 'Pro (0.4 s)' }, 'sport'),
+        option('Start lights', 'dTree', { sport: 'Sportsman (0.5 s)', pro: 'Pro (0.4 s)' }, 'sport'),
         option('Opponent', 'dOpp', { none: 'Nobody (solo run)', same: 'Same car as mine', ...Object.fromEntries(garage.cars().map(c => [c.id, c.name])) }, 'same'),
         cls && choice({ label: 'Performance class', key: 'class', options: { '': `Auto (${cls.auto})`, ...cls.all }, value: cls.chosen, onchange: v => { garage.setPerfClass(v); redraw(); } }),
       ];
