@@ -15,7 +15,7 @@ const PAGES = { drive: 'DRIVE', garage: 'GARAGE', tuning: 'TUNING', settings: 'S
 const INSIDE = { workshop: 'garage', boards: 'drive', community: 'drive', bests: 'drive' }; // pages without a tab of their own, and the page they belong to
 
 /**
- * root: #menu in index.html. game: { sim, choice, own, broken, canResume, pick(change), pickCar(id), changed(), dressed(), set(key, value, now), show(page), start(), resume(), build(), edit(id), clearGhosts(), resetAll(), workshop, online }. workshop: from crafting.js, online: from connecting.js.
+ * root: #menu in index.html. game: { sim, choice, own, broken, canResume, pick(change), pickCar(id), changed(), dressed(), set(key, value, now), show(page), start(), resume(), build(), edit(id), clearGhosts(), resetAll(), workshop, online, report() }. workshop: from crafting.js, online: from connecting.js.
  * area is the free part of the screen, where the car is seen.
  */
 export function createMenu(root, game) {

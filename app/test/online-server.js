@@ -23,6 +23,8 @@ export function createServer({ season = 'v0.0', at = 'http://online.test' } = {}
       return only(d, ['uid', 'author', 'name', 'type', 'theme', 'surf', 'tags', 'stars', 'len', 'pv', 'ver', 'at'], ['uid', 'author', 'name', 'type', 'pv', 'at']) && mine(d.author) && text(d.name, 40, 1) && ['circuit', 'stage'].includes(d.type) && text(d.theme, 20) && text(d.surf, 12) && text(d.tags, 40)
         && [1, 2, 3].includes(d.stars) && d.len >= 0 && d.len <= 1e6 && text(d.ver, 10) && text(d.pv, 8000);
     }
+    if (kind === 'reports') return !old && /^[0-9A-HJKMNP-TV-Z]{10}$/.test(id) && only(d, ['uid', 'text', 'ver', 'facts', 'trail', 'pic', 'at'], ['uid', 'text', 'ver', 'facts', 'trail', 'at']) && d.uid === me && text(d.text, 1000, 1) && text(d.ver, 20)
+      && text(d.facts, 40000) && text(d.trail, 40000) && (d.pic === undefined || text(d.pic, 300000) && d.pic.startsWith('data:image/jpeg;base64,'));
     const [, s, , board, , uid] = path.split('/'), points = board?.startsWith('drift~');
     if (kind !== 'seasons' || s !== season || uid !== me || !/^(drift|ta|lap|race|drag)~[A-Za-z0-9_-]{1,40}(~[A-Za-z0-9_-]{1,12})?$/.test(board)) return false;
     return only(d, ['name', 'car', 'v', 'x', 'at'], ['name', 'car', 'v', 'at']) && mine(d.name) && text(d.car, 40) && (d.x === undefined || text(d.x, 60)) && typeof d.v === 'number' && (points ? d.v >= 1 && d.v <= 1e8 : d.v >= 2 && d.v <= 36000)
@@ -47,6 +49,7 @@ export function createServer({ season = 'v0.0', at = 'http://online.test' } = {}
     const [, inside, verb] = path.match(/^\/store\/projects\/made-up\/databases\/\(default\)\/documents\/?([^:]*)(?::(\w+))?$/) || [], body = init.body && JSON.parse(init.body);
     if (inside === undefined) return [404, {}];
     if (!verb) return docs.has(inside) ? [200, doc(inside)] : [404, {}];
+    if (inside === '' && /^run/.test(verb) && (body.structuredQuery || body.structuredAggregationQuery.structuredQuery).from[0].collectionId === 'reports') return [403, { error: { message: 'refused' } }];
     if (verb === 'runQuery') { const found = query(inside, body.structuredQuery); return [200, found.length ? found.map(p => ({ document: doc(p) })) : [{ readTime: '' }]]; }
     if (verb === 'runAggregationQuery') return [200, [{ result: { aggregateFields: { n: { integerValue: String(query(inside, body.structuredAggregationQuery.structuredQuery).length) } } } }]];
     if (verb !== 'commit') return [404, {}];
