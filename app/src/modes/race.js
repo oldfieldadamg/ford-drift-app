@@ -139,7 +139,7 @@ function v27Race(sim,c,T,dt,tq){
  // race
  if(T.open)c.rp.dist=trackCum(T)[Math.max(4,c.prog||4)];else{v27Prog(c.rp,T,tq.mi,tq.md,true);if(c.rp.just){c.rp.just=false;if(c.rp.lap===c.laps-1&&c.laps>1)v26Sub(sim,'FINAL LAP','#ffc83d',2);}}
  const away=b=>T.open&&b.fin!=null&&!sim.as48,cars=[c].concat(c.bots.filter(b=>!away(b)));
- for(const b of c.bots){if(away(b)){leave(b,dt);continue;}v27BotStep(sim,c,T,b,dt,cars);v27Static(b,T,false,sim.as48);}
+ for(const b of c.bots){if(away(b)){leave(b,dt);continue;}v27BotStep(sim,c,T,b,dt,cars);v27Static(b,T,false);}
  for(let i=0;i<cars.length;i++)for(let j=i+1;j<cars.length;j++){const imp=v27Pair(sim,cars[i],cars[j]);if(imp&&i===0)v27HitFx(sim,c,imp,true);}
  const pos=v27Pos(sim,c);if(pos!==c.posN){if(c.posN&&c.rt>2)v26Sub(sim,'P'+pos,pos<c.posN?'#7fe08a':'#ff8a6a',1.2);c.posN=pos;}
  if(!T.open&&c.rp.lap>=c.laps&&c.fin==null){c.fin=c.rt;finishSession(sim,true);}
