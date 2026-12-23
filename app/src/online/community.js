@@ -5,9 +5,10 @@ import { createSketch } from '../builder/sketch.js';
 import { drawing } from '../core/track-card.js';
 import { clamp } from '../physics/util.js';
 import { safe } from './boards.js';
+import { words } from './words.js';
 
 const MOST = 800000, LIST = 300, PRIVATE = ['pack', 'comm', 'sh', 'desc']; // what stays in the player's save
-const words = (v, most) => String(v ?? '').slice(0, most), pairs = list => (Array.isArray(list) ? list : []).filter(p => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1])).map(p => [p[0], p[1]]);
+const pairs = list => (Array.isArray(list) ? list : []).filter(p => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1])).map(p => [p[0], p[1]]);
 
 /** A small outline for the list, as text. From sim.tracks.road(id). */
 export function outline({ pts, br = [], width, open }) {
@@ -67,7 +68,7 @@ export function createCommunity({ store, names, save, changed, tracks, version }
       const data = JSON.stringify(Object.fromEntries(Object.entries(spec).filter(([k]) => !PRIVATE.includes(k))));
       if (data.length > MOST) throw new Error('this track is too big to share');
       const fields = {
-        uid, author, name: words(spec.name || 'Track', 40), type: def.open ? 'stage' : 'circuit', theme: words(spec.theme, 20), surf: words(def.surf || 'asphalt', 12), tags: words(tracks().tags(id).join(' '), 40),
+        uid, author, name: words(spec.name, 40) || 'Track', type: def.open ? 'stage' : 'circuit', theme: words(spec.theme, 20), surf: words(def.surf || 'asphalt', 12), tags: words(tracks().tags(id).join(' '), 40),
         stars: clamp(spec.stars | 0, 1, 3), len: Math.round((def.info?.len || 0) / 10), pv: outline(tracks().road(id)), ver: version,
       };
       try { await store.write([{ path: `tracks/${at}`, fields, stamp: true }, { path: `trackData/${at}`, fields: { uid, data } }]); } catch (e) { if (e.status === 403) names.doubt(); throw e; }
@@ -77,7 +78,9 @@ export function createCommunity({ store, names, save, changed, tracks, version }
     },
     /** Takes a track out of the list. The player's own copy stays. */
     async remove(at) {
-      await store.write([{ path: `tracks/${at}`, gone: true }, { path: `trackData/${at}`, gone: true }]);
+      try { await store.write([{ path: `tracks/${at}`, gone: true }, { path: `trackData/${at}`, gone: true }]); } catch (e) {
+        if (e.status !== 403 || await store.get(`tracks/${at}`)) throw e; // refused because it is not there any more, for example taken out in another tab
+      }
       for (const spec of Object.values(custom())) if (spec?.sh?.id === at) delete spec.sh;
       list = list?.filter(m => m.id !== at);
       changed();

@@ -6,7 +6,7 @@ const ID = 'made-up', ROOT = `projects/${ID}/databases/(default)/documents`;
 /** season: the only one that may be written. at: its address, for a page; without it use fetch. */
 export function createServer({ season = 'v0.0', at = 'http://online.test' } = {}) {
   const docs = new Map(), log = []; // docs: path -> { fields as sent, at }
-  let players = 0, clock = 1.7e12, broken = null;
+  let players = 0, clock = 1.7e12, broken = null, expired = false;
   const plain = path => { const d = docs.get(path); return d && Object.fromEntries(Object.entries(d).map(([k, x]) => [k, value(x)])); };
   const doc = path => ({ name: `${ROOT}/${path}`, fields: docs.get(path) });
 
@@ -43,13 +43,14 @@ export function createServer({ season = 'v0.0', at = 'http://online.test' } = {}
     if (broken) return [broken, { error: { message: 'made up' } }];
     const enter = uid => ({ uid, id: `id-${uid}`, rt: `rt-${uid}` });
     if (path === '/auth/accounts:signUp') { const p = enter(`player${++players}`); return [200, { localId: p.uid, idToken: p.id, refreshToken: p.rt, expiresIn: '3600' }]; }
-    if (path === '/token/token') { const uid = new URLSearchParams(init.body).get('refresh_token').replace(/^rt-/, ''); if (uid === 'gone') return [400, {}]; const p = enter(uid); return [200, { user_id: uid, id_token: p.id, refresh_token: p.rt, expires_in: '3600' }]; }
+    if (path === '/token/token') { const uid = new URLSearchParams(init.body).get('refresh_token').replace(/^rt-/, ''); if (uid === 'gone') return [400, { error: { code: 400, message: 'USER_NOT_FOUND', status: 'INVALID_ARGUMENT' } }]; const p = enter(uid); return [200, { user_id: uid, id_token: p.id, refresh_token: p.rt, expires_in: '3600' }]; }
     const [, inside, verb] = path.match(/^\/store\/projects\/made-up\/databases\/\(default\)\/documents\/?([^:]*)(?::(\w+))?$/) || [], body = init.body && JSON.parse(init.body);
     if (inside === undefined) return [404, {}];
     if (!verb) return docs.has(inside) ? [200, doc(inside)] : [404, {}];
     if (verb === 'runQuery') { const found = query(inside, body.structuredQuery); return [200, found.length ? found.map(p => ({ document: doc(p) })) : [{ readTime: '' }]]; }
     if (verb === 'runAggregationQuery') return [200, [{ result: { aggregateFields: { n: { integerValue: String(query(inside, body.structuredAggregationQuery.structuredQuery).length) } } } }]];
     if (verb !== 'commit') return [404, {}];
+    if (expired) { expired = false; return [401, { error: { code: 401, status: 'UNAUTHENTICATED' } }]; }
     for (const w of body.writes) if (!may(w, me)) return [403, { error: { message: 'refused' } }];
     for (const w of body.writes) { if (w.delete) docs.delete(w.delete.slice(ROOT.length + 1)); else docs.set(w.update.name.slice(ROOT.length + 1), { ...w.update.fields, ...(w.updateTransforms && { at: { timestampValue: new Date(clock).toISOString() } }) }); }
     return [200, {}];
@@ -61,6 +62,8 @@ export function createServer({ season = 'v0.0', at = 'http://online.test' } = {}
     put(path, fields) { docs.set(path, Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, k === 'at' ? { timestampValue: new Date(v).toISOString() } : typeof v === 'string' ? { stringValue: v } : Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v }]))); },
     /** Every answer is this status from now on; null: it works again. */
     fail(status) { broken = status; },
+    /** The next ticket that is shown has run out. */
+    expire() { expired = true; },
     async fetch(url, init = {}) { const [status, body] = answer(url, init); return new Response(JSON.stringify(body), { status }); },
   };
   return server;
