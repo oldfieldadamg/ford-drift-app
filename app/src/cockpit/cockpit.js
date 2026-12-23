@@ -12,10 +12,12 @@ import { toGeometry } from '../world/objects.js';
 import { createSurfaces } from '../world/surface.js';
 import { createDice } from './dice.js';
 import { createDigits } from './digits.js';
-import { faceOf } from './gauge-faces.js';
+import { HIGH, WIDE, faceOf } from './gauge-faces.js';
 import { gaugePlaces, screenPlace } from './gauge-places.js';
 import { createGauges, discs, reading, screen } from './gauges.js';
 import { findInterior } from './interior.js';
+import { centreScreen } from './interiors/centre-screen.js';
+import { interiorOf, planOf } from './interiors/index.js';
 import { mirrorsOf, seatFor, sideOf } from './seat.js';
 import { cockpitShapes, dialShapes, v32Torus } from './shapes.js';
 
@@ -41,7 +43,7 @@ export function driverView(cam, pose, eye, cabin, dt) {
 export function createCockpit(scene, canvas) {
   const surfaces = createSurfaces(), kinds = carMaterials(null), dice = createDice(), digits = createDigits(), pose = {}, stepAt = new Matrix4();
   Object.assign(kinds.trim, { clearcoat: 0.25, envMapIntensity: 0.3 }); // the bonnet of the plain cockpit is one flat piece: a full reflection would hide its colour
-  const windows = new MeshBasicMaterial({ color: 0x05070a, transparent: true, opacity: 0.16, depthWrite: false, side: DoubleSide });
+  const windows = new MeshBasicMaterial({ color: 0x05070a, transparent: true, opacity: 0.16, depthWrite: false, side: DoubleSide }), twice = Object.assign(windows.clone(), { opacity: 0.05 }); // twice: for models that have every window twice
   const frame = new Group(), targets = {}, found = new WeakMap(); // found: the interior of a model, or null
   frame.matrixAutoUpdate = false;
   scene.add(frame);
@@ -97,19 +99,35 @@ export function createCockpit(scene, canvas) {
     now.steer = by => now.wheel.matrix.makeRotationAxis(axis, by * now.q.lock).setPosition(...wheel.at);
     frame.add(now.wheel);
   }
+  function hangMirrors(list, glass) {
+    now.mirrors = list;
+    for (const m of list) {
+      targets[m.id] ||= new WebGLRenderTarget(4, 4, { colorSpace: SRGBColorSpace });
+      targets[m.id].setSize(...m.res);
+      m.glass = new Mesh(toGeometry(glass[m.id], true), new MeshBasicMaterial({ map: targets[m.id].texture, side: DoubleSide, color: 0xe8e8e8 }));
+      m.glass.frustumCulled = m.glass.visible = false;
+      frame.add(m.glass);
+    }
+  }
+  /** An interior drawn by hand in the car's own body: see interiors/. */
+  function drawn(model, made, id) {
+    const { q } = now, part = model.meta.parts.find(p => p.name === 'body'), glass = packed(model, part, made.shell.glass);
+    glass.material = twice;
+    glass.renderOrder = 2;
+    now.wheel = solid(made.wheel);
+    now.wheel.matrixAutoUpdate = false;
+    now.steer = by => now.wheel.matrix.makeTranslation(...q.wheel).multiply(turn.makeRotationZ(q.tilt)).multiply(turn.makeRotationX(by * q.lock));
+    now.centre = centreScreen(id, made.centre, canvas);
+    hangGauges(faceOf(id), screen({ ...made.gauges, h: made.gauges.w * HIGH / WIDE }));
+    hangMirrors(made.mirrors, made.glass);
+    frame.add(packed(model, part, made.shell.outside), solid(made.shell.lining), solid(made.cab), now.wheel, now.centre, glass);
+  }
   function general(q, shapes, id) {
     if (!q.open && faceOf(id)) hangGauges(faceOf(id), screen(screenPlace(id, q))); // a real car's screen in the standard dash
     now.wheel = solid(shapes.wheel);
     now.wheel.matrixAutoUpdate = false;
     now.steer = by => now.wheel.matrix.makeTranslation(...q.wheel).multiply(turn.makeRotationZ(q.tilt)).multiply(turn.makeRotationX(by * q.lock));
-    now.mirrors = mirrorsOf(q);
-    for (const m of now.mirrors) {
-      targets[m.id] ||= new WebGLRenderTarget(4, 4, { colorSpace: SRGBColorSpace });
-      targets[m.id].setSize(...m.res);
-      m.glass = new Mesh(toGeometry(shapes.glass[m.id], true), new MeshBasicMaterial({ map: targets[m.id].texture, side: DoubleSide, color: 0xe8e8e8 }));
-      m.glass.frustumCulled = m.glass.visible = false;
-      frame.add(m.glass);
-    }
+    hangMirrors(mirrorsOf(q), shapes.glass);
     frame.add(solid(shapes.cab), solid(shapes.bonnet, kinds.trim), now.wheel);
     (q.open ? now.wheel : frame).add(digits.mesh);
   }
@@ -118,6 +136,7 @@ export function createCockpit(scene, canvas) {
     frame.traverse(m => { m.geometry?.dispose(); if (m.isInstancedMesh) m.dispose(); });
     for (const m of now?.mirrors || []) m.glass.material.dispose();
     now?.drawn?.dispose();
+    now?.centre?.userData.dispose();
     frame.clear();
   }
 
@@ -177,11 +196,11 @@ export function createCockpit(scene, canvas) {
       if (now?.model === model && key === next) return now;
       clear();
       key = next;
-      const q = seatFor(car), shapes = cockpitShapes(q);
-      if (!q.open && !onlyGeneral && !found.has(model)) found.set(model, findInterior(model, q, sideOf(car) === 'right') || null);
-      const inside = !q.open && !onlyGeneral && found.get(model);
+      const seat = seatFor(car), shapes = cockpitShapes(seat), plan = !onlyGeneral && planOf(car.id), made = plan && interiorOf(plan, model, seat), q = made?.q || seat;
+      if (!q.open && !onlyGeneral && !made && !found.has(model)) found.set(model, findInterior(model, q, sideOf(car) === 'right') || null);
+      const inside = !q.open && !onlyGeneral && !made && found.get(model);
       now = { model, q, own: !!inside, open: q.open, eye: inside ? inside.eye : [q.ex, q.ey, q.ez], anchor: inside ? inside.anchor : q.anchor };
-      if (inside) own(model, inside, car.id); else general(q, shapes, car.id);
+      if (made) { now.drawn = materialsFor(model, kinds); drawn(model, made, car.id); } else if (inside) own(model, inside, car.id); else general(q, shapes, car.id);
       if (!q.open) hangDice(shapes);
       if (looks) kinds.dress({ ...looks, body: model.meta.parts.find(p => p.name === 'body'), size: model.meta.dims });
       return now;
