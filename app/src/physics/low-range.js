@@ -1,7 +1,6 @@
 // Low range: the switch between the two models of a truck. In high range it drives as before (step.js, jumps.js, tyres-sim.js); in low range, and always on a rock trail (T.rocks), crawler.js drives it.
 // A transfer case only goes into low when the truck hardly moves, so the models change places while it stands. This file also has the driver's feet: soft gas, a hold on hills, and reverse on a new press of the brake.
 import { CRAWLERS, createCrawler } from './crawler.js';
-import { v48Allowed } from './cars.js';
 import { v27Collide } from './collide.js';
 import { v4pState } from './drivetrain.js';
 import { engBurst, toast, v26Sub } from './events.js';
@@ -9,8 +8,9 @@ import { conesStep } from './pad.js';
 import { v26Step } from './score.js';
 import { FEAT, V48_LIQ, terrainAt, v48LiqStep } from './terrain.js';
 import { ageParticles, clock, readInput, stageProgress } from './step.js';
-import { trackQuery, v48OffTrack } from './track.js';
+import { trackQuery } from './track.js';
 import { v45Lock } from './tyres.js';
+import { rutAt, soilStep } from './soil.js';
 import { clamp, wrapPi } from './util.js';
 import { v26WxGrip } from './weather.js';
 
@@ -22,14 +22,12 @@ const SIDEWAYS = 6; // m/s2: at speed the driver steers no more than this asks f
 
 /** Does this car have a low range here? */
 export const hasLow = (sim, c = sim.G, T = c && sim.TRACK_DEFS[c.track]) => !!T && !sim.as48 && (T.surf === 'dirt' || !!T.rocks) && c.gm !== 'drag' && Object.hasOwn(CRAWLERS, (c.car || {}).id);
-/** May this car drive this track? A rock trail needs a low range, other dirt anything but a formula car. */
-export const mayDrive = (sim, id, car) => (sim.TRACK_DEFS[id]?.rocks ? Object.hasOwn(CRAWLERS, (car || {}).id) : !v48OffTrack(sim, id) || v48Allowed(car));
 /** low, high, or undefined without a transfer case. */
 export const rangeOf = c => (c.low ? c.low.range : undefined);
 
 const CELL = 0.8, SIDE = 32, KEEP = 1500; // game units: the ground is worked out every 8 cm, where a wheel comes by, and kept
 /** Height of the ground at a point in metres (y to the left), from the same place as the picture. */
-function groundOf(T, hint) {
+function hardOf(T, hint) {
   if (T.crawlGround?.elev === T.elev) return T.crawlGround.at;
   const tiles = new Map();
   let near = hint(), tile, ti, tj;
@@ -50,6 +48,31 @@ function groundOf(T, hint) {
   };
   T.crawlGround = { elev: T.elev, at };
   return at;
+}
+
+/** The same with the ruts of this run in it, see soil.js. */
+function groundOf(c, T) {
+  const hard = hardOf(T, () => c.gi), rut = (i, j) => rutAt(c, i, j);
+  return (x, y) => {
+    const h = hard(x, y);
+    if (!c.soil) return h;
+    const fx = x * METRE - 0.5, fy = -y * METRE - 0.5, i = Math.floor(fx), j = Math.floor(fy), u = fx - i, v = fy - j;
+    return h - ((rut(i, j) * (1 - u) + rut(i + 1, j) * u) * (1 - v) + (rut(i, j + 1) * (1 - u) + rut(i + 1, j + 1) * u) * v) / METRE;
+  };
+}
+/** Ruts under the wheels, holes under spinning ones, and what they cost. */
+function soften(sim, c, T, s, dt) {
+  const { X, Y, Z, hubs, truck } = s, { wheels } = truck, flat = Math.hypot(X[0], X[1]) || 1, up = truck.cg - wheels.radius / METRE;
+  const under = hubs.map((h, i) => {
+    const f = (i < 2 ? wheels.front : wheels.back) / METRE - s.origin, l = (i % 2 ? 1 : -1) * wheels.side / METRE, d = h.u - up, a = i < 2 ? s.steer : 0;
+    const rx = X[0] * f + Y[0] * l + Z[0] * d, ry = X[1] * f + Y[1] * l + Z[1] * d, rz = X[2] * f + Y[2] * l + Z[2] * d, x = (s.x + rx) * METRE, y = -(s.y + ry) * METRE;
+    const cx = (X[0] * Math.cos(a) - X[1] * Math.sin(a)) / flat, cy = -(X[1] * Math.cos(a) + X[0] * Math.sin(a)) / flat;
+    return { x, y, on: terrainAt(T, x, y, c.gi), load: h.load / 1000, turn: h.turn * wheels.radius / METRE, vx: s.vx + s.wy * rz - s.wz * ry, vy: -(s.vy + s.wz * rx - s.wx * rz), cx, cy, touches: h.load > 200 };
+  });
+  const nose = Math.tan(c.gp), tilt = Math.tan(c.gr), ca = Math.cos(c.a), sa = Math.sin(c.a);
+  const { hold } = soilStep(sim, c, T, dt, under, [ca * nose - sa * tilt, sa * nose + ca * tilt]); // its climb is left out: the wheels meet the walls of the ruts themselves
+  s.soft = hold * 1000;
+  if (T.rocks) hubs.forEach((h, i) => { h.grip = c.soil.wheels[i].ground.deep ? DIRT / ROCK : 1; });
 }
 
 /** At the start of a run. */
@@ -91,7 +114,7 @@ export function tryRange(sim, c, T) {
 }
 
 function take(c, T) {
-  const s = c.crawl = createCrawler(CRAWLERS[c.car.id], METRE, groundOf(T, () => c.gi)), { low } = c, r = s.truck.wheels.radius;
+  const s = c.crawl = createCrawler(CRAWLERS[c.car.id], METRE, groundOf(c, T)), { low } = c, r = s.truck.wheels.radius;
   s.place(c.x / METRE, -c.y / METRE, -c.a, clamp((c.vx * Math.cos(c.a) + c.vy * Math.sin(c.a)) * V4PU, -SLOW, SLOW));
   s.range = low.range;
   lock(c);
@@ -142,6 +165,7 @@ export function crawlStep(sim, c, T, dt) {
   for (let i = 0; i < n; i++) s.step(dt / n, pedals.gas, pedals.brake, -angle);
 
   show(c, T, s, angle / v45Lock(sim));
+  soften(sim, c, T, s, dt);
   const was = [c.x, c.y, c.vx, c.vy, c.av], edge = 60;
   for (const [k, u, most] of [['x', 'vx', T.ww - edge], ['y', 'vy', T.wh - edge]]) if (c[k] < edge || c[k] > most) { c[k] = clamp(c[k], edge, most); c[u] = 0; }
   if (c.cones.length) conesStep(sim, c, dt);

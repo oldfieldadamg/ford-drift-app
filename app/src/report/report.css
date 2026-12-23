@@ -1,0 +1,13 @@
+/* The page for bug reports. It is a .ask, see ui/menu.css. */
+.report { width: min(560px, var(--free)); }
+.report textarea { display: block; width: 100%; min-height: 96px; padding: 8px 10px; border: 1px solid #41598c; border-radius: 8px; background: #14213f; font-size: 16px; line-height: 1.4; resize: vertical; } /* 16px: iPhones zoom in on anything smaller */
+.report textarea::placeholder { color: #a9bad8; opacity: 1; }
+.report .warn { margin: 6px 0; color: #ffb070; }
+.report .warn:empty, .report .note:empty { display: none; }
+.report .note { margin: 8px 0; font-size: 13px; }
+.report .shot { margin-top: 10px; }
+.report:focus { outline: none; }
+.report .shot img { display: block; max-width: 100%; max-height: 180px; border-radius: 8px; }
+.report .pics { justify-content: flex-start; margin-top: 8px; }
+.report .code { margin: 10px 0; font: 700 26px/1.2 ui-monospace, monospace; letter-spacing: .06em; color: #ffc83d; user-select: all; -webkit-user-select: all; }
+@media (max-height: 500px) { .report { padding: 12px; } .report textarea { min-height: 64px; } .report .shot img { max-height: 90px; } }

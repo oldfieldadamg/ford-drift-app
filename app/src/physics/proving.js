@@ -93,12 +93,22 @@ export function provingEdge(x, z) {
   return e > 125 ? Infinity : e;
 }
 
-/** What the ground looks like at a point of the road: { kind, tone: lighter where it is high and darker where it is low, stone: 0 to 1, how much of a stone, id: 0 to 1, differs from stone to stone }. */
+/** What the ground looks like at a point of the road: { kind, tone: lighter where it is high and darker where it is low, sand: 0 to 1, stone: 0 to 1, how much of a stone, id: 0 to 1, differs from stone to stone }. */
 export function provingLook(x, z) {
   const p = obstacleAt(x, z), look = { kind: p?.on.kind || 'road', tone: 1, stone: 0, id: 0 };
   if (look.kind === 'rocks') { const { h, id } = stone(p.s, p.y); look.stone = ease(h / 0.09); look.id = id; }
+  look.sand = sandAt(x);
   if (look.kind === 'bumps') look.tone = 0.84 + 0.3 * p.on.h(p.s, p.y) / p.on.high;
   return look;
+}
+const SAND = 0.4, SAND_FROM = 4; // the bend after the logs is deep sand, from this far behind the end of the straight
+/** How much of a point is in the sand, 0 to 1. */
+export const sandAt = x => ease((x / METRE - X0 - LONG - SAND_FROM) / 3);
+/** For soil.js: what the road is made of and how deep it is loose, in metres. */
+export function provingSoil(x, z) {
+  const sand = sandAt(x), kind = obstacleAt(x, z)?.on.kind;
+  if (sand > 0) return { soil: 'sand', deep: Math.max(0.015, SAND * sand) };
+  return { soil: 'loam', deep: kind === 'rocks' || kind === 'logs' || kind === 'water' ? 0 : kind === 'packed' ? 0.01 : 0.015 };
 }
 /** The logs as lines on the map: [[x, z], [x, z]] each, and their radius in game units. */
 export const LOGS = { radius: LOG * METRE, lines: SLANT.map((_, k) => { const on = OBSTACLES.find(o => o.id === 'logs'); return [-1, 1].map(q => { const y = q * (HALF + BESIDE); return placeOf(on, on.at + logAt(k, y), y); }); }) };
@@ -106,8 +116,8 @@ export const LOGS = { radius: LOG * METRE, lines: SLANT.map((_, k) => { const on
 export const provingGround = () => {
   const water = OBSTACLES.find(o => o.id === 'water'), height = provingHeight, cell = METRE / 4, none = [];
   return {
-    name: 'Truck Proving Ground', stars: 2, width: 2 * HALF * METRE, theme: 'dirt', surf: 'dirt', ww: 4270, wh: 2460, practice: true,
-    desc: 'A short loop to show what a truck can do, at walking pace: 30, 40 and 60% hills, side slopes up to 40%, moguls that lift a wheel, logs, rocks and water. In Drift there is no clock.',
+    name: 'Truck Proving Ground', stars: 2, width: 2 * HALF * METRE, theme: 'dirt', surf: 'dirt', ww: 4270, wh: 2460, practice: true, trucksOnly: true,
+    desc: 'For trucks and SUVs only. A short loop to show what they can do, at walking pace: 30, 40 and 60% hills, side slopes up to 40%, moguls that lift a wheel, logs, rocks and water. In Drift there is no clock.',
     ctrl: road([(X0 + START) * METRE, Z0 * METRE], [[(LONG - START) * METRE], [BEND * METRE, 180], [LONG * METRE], [BEND * METRE, 180], [START * METRE]]),
     plan: [{ ty: 'water', s0: (water.at - START) * METRE }],
     elev: { f: height, raw: height, x0: 0, z0: 0, G: 16, nx: 0, nz: 0 },

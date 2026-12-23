@@ -13,6 +13,7 @@ A loop of 640 m with nine obstacles on two straights. All shapes are formulas in
 | Logs | 10 in above the ground, four of five askew by 20 degrees | Ours. The wheels follow the path of a 35 to 37-inch tyre over a round log |
 | Rock bed | 4 to 11 in, about one stone a square metre | Ours. Lowest point of the Raptor R: 13.1 in [2], Bronco on 35-inch tyres: 11.5 in [3] |
 | Water | the game's own water splash | |
+| Sand | the bend after the logs, loose 40 cm deep | Ours. How it gives way: `soft-ground.md` |
 
 The tops and feet of the hills are round (radius 8 m at 60%), because the game does not know when the underside of a car touches the ground. Published limits: Raptor R 33.1 degrees in front, 24.4 in the middle, 24.9 behind [2]; Bronco on 35-inch tyres 43.2, 26.3 and 37.0 [3].
 

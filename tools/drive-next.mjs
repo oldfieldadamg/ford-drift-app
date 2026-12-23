@@ -8,6 +8,7 @@
 // "workshop": only the Car Workshop.
 // "launch": only the main page, progress from v4.8 and the way back to it.
 // "online": only the online boards, driver names and community tracks, against a made-up server.
+// "report": only the bug report button, against the made-up server.
 // "saves": only two tabs, full or blocked storage, damaged saves and results without a connection.
 // "cockpit": only the view from the driver's seat and the moving scenery.
 // "replay": only the drone replay after a Drift run.
@@ -26,6 +27,7 @@ import { launchChecks } from './drive-launch.mjs';
 import { inMenu, menuChecks } from './drive-menu.mjs';
 import { onlineChecks } from './drive-online.mjs';
 import { replayChecks } from './drive-replay.mjs';
+import { reportChecks } from './drive-report.mjs';
 import { savesChecks } from './drive-saves.mjs';
 import { screenChecks } from './drive-screens.mjs';
 import { soundChecks } from './drive-sound.mjs';
@@ -348,6 +350,7 @@ async function races() {
 async function drive(track, car, mode, gm) {
   const { page, problems } = await newPage(160, 90);
   if (gm) await page.addInitScript(v => localStorage.setItem('ford_racing_drift_next', v), JSON.stringify({ gm }));
+  car ||= track === 'proving' ? 'f150_raptor_r' : ''; // trucks and SUVs only
   await page.goto(`${origin()}?track=${track}${car ? `&car=${car}` : ''}${mode ? `&mode=${mode}` : ''}#test`);
   await page.waitForFunction(() => window.game?.sim?.state, null, { timeout: 60000 });
   await page.evaluate(() => { game.sim.state.cd = 0.01; });
@@ -376,10 +379,11 @@ try {
   if (named.includes('sound')) await soundChecks({ newPage, origin, check, shots });
   if (named.includes('workshop')) await workshopChecks({ newPage, origin, check, shots });
   if (named.includes('online')) await onlineChecks({ newPage, origin, check, shots });
+  if (!named.length || named.includes('report')) await reportChecks({ newPage, origin, check, shots });
   if (!named.length || named.includes('screens')) await screenChecks({ newPage, origin, check, shots });
   if (named.includes('modes')) await races();
   if (named.includes('phone')) await Promise.all([phone(), gamepad(), gamepadOnPhone()]);
-  const names = named.length ? named.filter(n => !['screens', 'launch', 'replay', 'phone', 'modes', 'cockpit', 'menu', 'sound', 'builder', 'workshop', 'online', 'saves'].includes(n)) : [...Object.keys(CARS), ...Object.keys(TRACKS)], queue = names.map(n => (Object.hasOwn(CARS, n) ? ['skid', n] : [n]));
+  const names = named.length ? named.filter(n => !['screens', 'launch', 'replay', 'phone', 'modes', 'cockpit', 'menu', 'sound', 'builder', 'workshop', 'online', 'report', 'saves'].includes(n)) : [...Object.keys(CARS), ...Object.keys(TRACKS)], queue = names.map(n => (Object.hasOwn(CARS, n) ? ['skid', n] : [n]));
   const field = { bots: 7, botCars: 'mixed', grid: 'back' };
   if (!named.length || named.includes('modes')) { // seven other cars, a drag race, tandem; the last three are the closest to the limits
     for (const t of ['suzuka', 'nurb', 'offroad', ...MOUNTAINS]) queue.push([t, undefined, 'race', field]);

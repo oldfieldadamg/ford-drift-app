@@ -118,7 +118,7 @@ test('low range goes in only at walking pace, and only for a truck on dirt', () 
   assert.ok(!r.c.crawl && Math.hypot(r.c.x - at[0], r.c.y - at[1]) < 12, 'back in high range, where it stood');
   r.go(3, { throttle: 1 });
   assert.ok(r.mph() > 20 && Number.isFinite(r.c.z));
-  for (const [car, track] of [['mustang', 'proving'], [BRONCO, 'fair']]) { const o = drive(car, track, null, false); assert.ok(!o.sim.hasLow); o.sim.range(); o.go(0.2); assert.ok(!o.c.crawl); }
+  for (const [car, track] of [['mustang', 'offroad'], [BRONCO, 'fair']]) { const o = drive(car, track, null, false); assert.ok(!o.sim.hasLow); o.sim.range(); o.go(0.2); assert.ok(!o.c.crawl); }
 });
 
 test('on a hill the brake holds; let go and pressed again it is reverse, and the gas is forwards again', () => {

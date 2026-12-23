@@ -172,6 +172,7 @@ async function one(tools, name) {
     for (const t of ['drive', 'controls', 'view', 'sound', 'game', 'dev']) { await go(`tab-${t}`); await page.evaluate(() => document.querySelectorAll('.why').forEach(b => b.click())); await see(`settings ${t}`, true); }
     await go('tab-game');
     await pop('[data-key^="act-SHOW"]', 'popup whats new', 'dialog');
+    await pop('act-REPORT A BUG', 'popup bug report', 'dialog');
     await pop('act-RESET ALL PROGRESS', 'popup reset');
     await pop('act-CHANGE NAME', 'popup driver name');
     await go('tab-sound');
@@ -221,6 +222,8 @@ async function one(tools, name) {
     await page.evaluate(() => game.pause(true));
     await see('paused', '#shade');
     await go('[data-do="radio"]'); await page.waitForSelector('dialog[open]'); await see('paused radio', 'dialog'); await shut();
+    await go('[data-do="report"]'); await page.waitForSelector('dialog[open] img'); await see('paused bug report', 'dialog');
+    await page.fill('.report textarea', 'x'); await go('report-send'); await page.waitForSelector('.report .code'); await see('bug report sent', 'dialog'); await shut();
     await go('[data-do="tune"]'); await page.evaluate(() => Promise.all(document.querySelector('#live').getAnimations().map(a => a.finished))); // it slides in
     for (const g of ['mode', 'power', 'grip', 'brakes', 'steer', 'body']) { await go(`live-${g}`); await see(`live tuning ${g}`, '#live .page'); }
     await go('live-close');

@@ -21,7 +21,7 @@ export const PARTS = [
   { id: 'slab', from: 94, to: 118, sign: ['SLAB', '40% UP'] },
   { id: 'ledges', from: 146, to: 166, sign: ['LEDGES', '9, 12 AND 15 INCHES'] },
   { id: 'lean', from: 170, to: 197, sign: ['SIDE SLOPE', '35%'] },
-  { id: 'climb', from: 203, to: 221, sign: ['LAST CLIMB', '50% UP'] },
+  { id: 'climb', from: 203, to: 221, sign: ['LAST CLIMB', '50% UP, LOOSE EARTH'] },
 ];
 const MOGUL = 0.6, APART = 6; // high, and from one to the next on the same side: twice a Bronco's wheelbase, so that the front lifts one side while the back lifts the other
 export const LEDGES = [[149, 0.23], [156, 0.3], [163, 0.38]]; // [where, how high]
@@ -143,6 +143,14 @@ export function trailEdge(x, z) {
   const e = (onTrail(x, z).d - HALF) * METRE;
   return e > 125 ? Infinity : e;
 }
+/** The last climb is earth washed down from above, not rock: 0 to 1. EARTH: metres of it. */
+export const earthAt = s => between(s, 198, 225, 5);
+const EARTH = 0.08;
+/** For soil.js: what is under a point on the map, and how deep it is loose. */
+export function trailSoil(x, z) {
+  const { s, d } = onTrail(x, z), deep = EARTH * earthAt(s) * ease((5.5 - d) / 2);
+  return { soil: 'red', deep: deep < 0.004 ? 0 : deep };
+}
 /** What the rock looks like at a point: { d: metres from the middle, s, rock, id }. */
 export function trailLook(x, z) {
   const p = onTrail(x, z);
@@ -153,7 +161,7 @@ export const rockTrail = () => {
   const cell = METRE / 5, none = [];
   return {
     name: 'Sandstone Trail', stars: 3, width: LANE * METRE, theme: 'canyon', surf: 'dirt', ww: WIDE[0] * METRE, wh: WIDE[1] * METRE, open: true, practice: true, rocks: true, tags: ['off'],
-    desc: 'A climb up a red rock hill at walking pace, for trucks with a low range: moguls that lift a wheel, boulders, a 40% slab, ledges, a side slope and a 50% climb. Soft gas, a lot of steering, and lock the differentials when a wheel hangs in the air.',
+    desc: 'A climb up a red rock hill at walking pace, for trucks with a low range: moguls that lift a wheel, boulders, a 40% slab, ledges, a side slope and a 50% climb on loose earth. Soft gas, a lot of steering, and lock the differentials when a wheel hangs in the air.',
     ctrl: road(START.map(v => v * METRE), WAY.map(([size, ...turn]) => [size * METRE, ...turn])),
     elev: { f: trailHeight, raw: trailHeight, x0: 0, z0: 0, G: 16, nx: 0, nz: 0 }, feat: none,
     survey: { exact: trailEdge, drawn: trailHeight, edge: { x0: 0, z0: 0, G: cell, nx: Math.round(WIDE[0] * 5), nz: Math.round(WIDE[1] * 5) } }, // drawn and driven like a measured track, but its heights are formulas

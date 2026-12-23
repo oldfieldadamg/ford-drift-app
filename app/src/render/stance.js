@@ -18,7 +18,7 @@ export function feetOf(wheels, len = 48, wid = 22) {
 
 /** The plane under four wheels. Returns { z: height under the car's middle, gp: nose up, gr: right side up, twist: how much higher than the plane the ground is at front left and back right, and lower at the other two, at: hint for the next call }. wheels: of the physics, for those that hang in the air. */
 export function standOn(track, x, y, a, { front, back, half }, hint, wheels) {
-  const ca = Math.cos(a), sa = Math.sin(a), at = terrainAt(track, x, y, hint).i, h = (f, s, i) => terrainAt(track, x + ca * f - sa * s, y + sa * f + ca * s, at).h + (wheels?.[i].gap > HANGS ? wheels[i].gap : 0);
+  const ca = Math.cos(a), sa = Math.sin(a), at = terrainAt(track, x, y, hint).i, h = (f, s, i) => terrainAt(track, x + ca * f - sa * s, y + sa * f + ca * s, at).h + (wheels?.[i].gap > HANGS ? wheels[i].gap : 0) - (wheels?.[i].deep || 0);
   const fl = h(front, -half, 1), fr = h(front, half, 0), bl = h(back, -half, 3), br = h(back, half, 2), rise = (fl + fr - bl - br) / 2 / (front - back);
   return { z: (fl + fr + bl + br) / 4 - rise * (front + back) / 2, gp: Math.atan(rise), gr: Math.atan((fr + br - fl - bl) / 4 / half), twist: Math.max(-TRAVEL, Math.min(TRAVEL, (fl + br - fr - bl) / 4)), at };
 }

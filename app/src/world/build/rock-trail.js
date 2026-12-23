@@ -1,11 +1,11 @@
 // The look of the Sandstone Trail: rock in layers, painted dashes that show the way, boards, bushes and stones. Its heights: physics/rock-trail.js.
-import { PARTS, longest, onTrail, placeAt, trailLook } from '../../physics/rock-trail.js';
+import { PARTS, earthAt, longest, onTrail, placeAt, trailLook } from '../../physics/rock-trail.js';
 import { elevAt } from '../../physics/terrain.js';
 import { clamp } from '../../physics/util.js';
 import { board } from './proving-ground.js';
 
 const METRE = 10.17;
-const RED = [0.63, 0.41, 0.3], PALE = [0.79, 0.61, 0.48], DARK = [0.42, 0.28, 0.22], SAND = [0.74, 0.57, 0.43], GREEN = [0.33, 0.38, 0.22], WOOD = [0.36, 0.27, 0.19];
+const RED = [0.63, 0.41, 0.3], PALE = [0.79, 0.61, 0.48], DARK = [0.42, 0.28, 0.22], SAND = [0.74, 0.57, 0.43], GREEN = [0.33, 0.38, 0.22], WOOD = [0.36, 0.27, 0.19], EARTH = [0.56, 0.36, 0.25];
 const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), wave = (h, long, at = 0) => 0.5 + 0.5 * Math.sin(h / long * 2 * Math.PI + at);
 
 /** For measured.js: { colour, m } of the ground. high: its height in game units. flat: 1 on the level, 0 on a wall. */
@@ -16,7 +16,8 @@ export function stoneLook(E, x, z, high, flat) {
   colour = mix(colour, mix(DARK, PALE, 0.2 + 0.5 * id), rock * 0.7);
   if (d > 9) colour = mix(colour, d > 60 ? E.ground : SAND, clamp((flat - 0.93) * 14, 0, 1) * clamp((d - 9) / 12, 0, 1)); // sand lies where it is level
   else if (s > 0) colour = colour.map(v => v * (1 - 0.2 * Math.exp(-(((d - 0.88) / 0.3) ** 2)) * (1 - rock * 0.5))); // rubber, where the wheels go
-  return { colour, m: 11 };
+  const earth = earthAt(s) * clamp((6.5 - d) / 2, 0, 1) * (1 - rock);
+  return { colour: mix(colour, EARTH, earth * 0.85), m: 11 };
 }
 
 export function buildRockTrail(X) {

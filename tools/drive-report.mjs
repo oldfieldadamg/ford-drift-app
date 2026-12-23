@@ -1,0 +1,90 @@
+// The bug report button for tools/drive-next.mjs: from a run, without a connection, with a screenshot of the player's, and when the game cannot start. Against the made-up server.
+import path from 'node:path';
+import { driving, press } from './drive-menu.mjs';
+import { filled, open } from './drive-online.mjs';
+
+const WAIT = { timeout: 60000 }, TEXT = 'The car sank into the road <b>here</b>';
+const title = (page, words) => page.waitForFunction(w => document.querySelector('dialog.report strong')?.textContent === w, words, WAIT);
+const codeOf = async page => (await page.textContent('.report .code')).replace('-', '');
+/** Width, height and the mean brightness of a picture. An empty one is black. */
+const measure = (page, url) => page.evaluate(async u => { const i = new Image(); i.src = u; await i.decode(); const c = document.createElement('canvas'); [c.width, c.height] = [i.width, i.height]; const x = c.getContext('2d'); x.drawImage(i, 0, 0); const d = x.getImageData(0, 0, i.width, i.height).data; let sum = 0; for (let k = 0; k < d.length; k += 40) sum += d[k + 1]; return [i.width, i.height, Math.round(sum / (d.length / 40))]; }, url);
+
+async function fromRun(tools) {
+  const { check, shots } = tools, server = filled(), { page, problems } = await open(tools, server, { driver: 'Ann Lee', opts: { a2hs: 1, time: 90 }, track: 'fair' });
+  await page.click(press('start'));
+  await driving(page);
+  await page.keyboard.down('KeyW');
+  await page.waitForFunction(() => game.sim.state.cd <= 0 && Math.hypot(game.sim.state.vx, game.sim.state.vy) > 60, null, WAIT);
+  await page.keyboard.up('KeyW');
+  await page.evaluate(() => console.warn('made up'));
+  await page.keyboard.press('Escape');
+  await page.click('[data-do="report"]');
+  const before = await page.evaluate(() => [game.sim.state.x, game.sim.state.t].join());
+  await page.click(press('report-send'));
+  const empty = await page.textContent('.report .warn');
+  await page.keyboard.type(`${TEXT} wasd rfcm`);
+  if (shots) await page.screenshot({ path: path.join(shots, 'report-form.png') });
+  const nothing = !server.log.some(l => /signUp|commit/.test(l.url)), still = before === await page.evaluate(() => [game.sim.state.x, game.sim.state.t].join());
+  check('writing a report: words are asked for, nothing is sent before SEND, and typing does not drive', /few words/.test(empty) && nothing && still, empty);
+  await page.click(press('report-send'));
+  await title(page, 'Thank you, it is sent');
+  if (shots) await page.screenshot({ path: path.join(shots, 'report-sent.png') });
+  const r = server.get(`reports/${await codeOf(page)}`), facts = JSON.parse(r.facts), trail = JSON.parse(r.trail), [w, h, light] = await measure(page, r.pic);
+  check('the report has the words, the run, the device, errors and the last seconds', r.text === `${TEXT} wasd rfcm` && facts.where === 'play' && facts.run.track === 'fair' && facts.car.id === 'mustang' && /Chrome/.test(facts.device.browser) && facts.errors.some(e => e.text === 'made up') && !/failed/.test(r.facts) && trail.rows.length > 5 && trail.rows.at(-1)[5] > 5 && !/Ann Lee/.test(JSON.stringify(r)), `${r.facts.length} + ${r.trail.length} characters`);
+  check('the picture shows the run', w >= 400 && Math.abs(w / h - 1000 / 620) < 0.01 && light > 30 && light < 240, `${w} x ${h}, brightness ${light}, ${Math.round(r.pic.length / 1000)} KB`);
+  await page.click(press('report-done'));
+  await page.keyboard.press('Escape');
+  const on = await page.waitForFunction(() => !game.paused, null, WAIT).then(() => true, () => false);
+  const bad = problems.filter(t => t !== 'made up' && !/^40[34] /.test(t));
+  check('afterwards the run goes on', on && !bad.length, bad[0] || 'driving');
+  await page.close();
+}
+
+async function later(tools) {
+  const { check, origin } = tools, server = filled(), { page } = await open(tools, server, { track: 'fair' });
+  server.fail(503);
+  await page.click(press('page-help'));
+  await page.click(press('help-report'));
+  await page.keyboard.type('Half a thought');
+  await page.keyboard.press('Escape');
+  await page.click(press('help-report'));
+  const typed = await page.inputValue('.report textarea');
+  await page.setInputFiles('.report input[type=file]', { name: 'shot.png', mimeType: 'image/png', buffer: Buffer.from(await page.evaluate(() => { const c = document.createElement('canvas'); [c.width, c.height] = [2400, 1200]; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 2400, 1200); return c.toDataURL('image/png').split(',')[1]; }), 'base64') });
+  await page.waitForFunction(() => { const i = document.querySelector('.report img'); return i?.naturalWidth === 1100; }, null, WAIT);
+  await page.setInputFiles('.report input[type=file]', { name: 'shot.png', mimeType: 'image/png', buffer: Buffer.from('nonsense') });
+  await page.waitForFunction(() => /could not be read/.test(document.querySelector('.report .warn').textContent), null, WAIT);
+  await page.click(press('report-send'));
+  await title(page, 'Saved for later');
+  const code = await codeOf(page);
+  server.fail(null);
+  await page.reload();
+  await page.waitForFunction(() => window.game?.menu, null, WAIT);
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  for (let i = 0; i < 100 && !server.get(`reports/${code}`); i++) await page.waitForTimeout(100);
+  const r = server.get(`reports/${code}`), [w, h, light] = r ? await measure(page, r.pic) : [];
+  check('from HELP, with a screenshot of the player\u2019s, without a connection: it waits and goes out later', typed === 'Half a thought' && r?.text === typed && w === 1100 && h === 550 && light > 250 && !await page.evaluate(() => localStorage.getItem('frd_next_report')), `${w} x ${h}`);
+  server.fail(403);
+  await page.click(press('page-help'));
+  await page.click(press('help-report'));
+  await page.keyboard.type('Refused');
+  await page.click(press('report-send'));
+  await title(page, 'It could not be sent');
+  check('a report that is refused can be copied', !!await page.$(press('report-copy')) && !await page.evaluate(() => localStorage.getItem('frd_next_report')), await page.textContent('.report p'));
+  await page.goto(origin());
+  await page.close();
+}
+
+/** Without a graphics card, for example. */
+async function noStart({ check, newPage, origin }) {
+  const { page } = await newPage(800, 600);
+  await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; });
+  await page.goto(origin());
+  await page.waitForSelector('[data-do="report"]', WAIT);
+  await page.click('[data-do="report"]');
+  const words = await page.textContent('.report');
+  check('when the game cannot start, it can still be reported', /Report a bug/.test(words) && /COPY REPORT/.test(words) && !!await page.$('.panel a'), 'no server here, so to copy');
+  await page.close();
+}
+
+/** tools: { newPage, origin, check, shots } from drive-next.mjs. */
+export const reportChecks = tools => Promise.all([fromRun, later, noStart].map(f => f(tools).catch(e => tools.check(`report, ${f.name}`, false, e.message.split('\n').slice(0, 3).join(' ')))));

@@ -60,10 +60,11 @@ export function createCrawler(truck, metre, ground) {
   for (const x of [a * 0.35, -b * 0.8]) for (const s of [-1, 1]) points.push([x, s * W * 0.42, roof], [x * 1.4, s * W / 2, roof * 0.35]);
   for (const [x, y] of at) points.push([x, y + Math.sign(y) * 0.13, -hang]); // the outside of each wheel, for a truck on its side: spokes only feel what is under them
 
-  const hubs = at.map(() => ({ u: 0, du: 0, turn: 0, angle: 0, sx: 0, sy: 0, load: 0, slip: 0, push: 0 }));
+  const hubs = at.map(() => ({ u: 0, du: 0, turn: 0, angle: 0, sx: 0, sy: 0, load: 0, slip: 0, push: 0, grip: 1 }));
   const s = {
     truck, hubs, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0, q: [1, 0, 0, 0], origin,
-    rpm: IDLE, gear: 0, shifting: 0, range: 'low', back: false, manual: false, lockers: { front: false, back: false }, free: false, grip: 0.85, steer: 0, brake: 0,
+    rpm: IDLE, gear: 0, shifting: 0, range: 'low', back: false, manual: false, lockers: { front: false, back: false }, free: false, grip: 0.85, soft: 0, steer: 0, brake: 0,
+    // soft: N that it takes to press ruts, for all wheels. grip of a wheel (hubs): a share of the truck's, where the ground under it is different
     touch: 0, knock: 0, // how hard the body presses on the ground, N, and the fastest hit since it was last read, m/s
     X: [1, 0, 0], Y: [0, 1, 0], Z: [0, 0, 1],
   };
@@ -163,14 +164,14 @@ export function createCrawler(truck, metre, ground) {
         let tx = fx - nx * fn, ty = fy - ny * fn, tz = fz - nz * fn; const tl = Math.hypot(tx, ty, tz) || 1; tx /= tl; ty /= tl; tz /= tl;
         const lx = ny * tz - nz * ty, ly = nz * tx - nx * tz, lz = nx * ty - ny * tx, rx = cx - x, ry = cy - y, rz = cz - z;
         const px = vx + wy * rz - wz * ry + Z[0] * h.du, py = vy + wz * rx - wx * rz + Z[1] * h.du, pz = vz + wx * ry - wy * rx + Z[2] * h.du, arm = Math.max(0.2, Math.abs((hx - cx) * nx + (hy - cy) * ny + (hz - cz) * nz));
-        const sx = h.turn * arm - (px * tx + py * ty + pz * tz), sy = -(px * lx + py * ly + pz * lz), most = s.grip * N, fresh = Math.min(1, Math.abs(h.turn * arm) * dt / RELAX);
+        const sx = h.turn * arm - (px * tx + py * ty + pz * tz), sy = -(px * lx + py * ly + pz * lz), most = s.grip * h.grip * N, fresh = Math.min(1, Math.abs(h.turn * arm) * dt / RELAX);
         h.sx = (h.sx + sx * dt) * (1 - fresh); h.sy = (h.sy + sy * dt) * (1 - fresh * 0.6); // the rubber stretches, and fresh rubber rolls in
         let along = kb * h.sx + cb * sx, across = kb * h.sy + cb * sy; const asks = Math.hypot(along, across);
         if (asks > most) { // it slides
           const k = most / asks, held = Math.hypot(h.sx, h.sy) * kb; along *= k; across *= k;
           if (held > most) { h.sx *= most / held; h.sy *= most / held; }
         }
-        tq[i] = -along * arm - clamp(h.turn * 20, -1, 1) * ROLLS * N * arm;
+        tq[i] = -along * arm - clamp(h.turn * 20, -1, 1) * (ROLLS * N + s.soft / 4) * arm;
         h.load = N; h.slip = Math.hypot(sx, sy);
         const gx = nx * N + tx * along + lx * across, gy = ny * N + ty * along + ly * across, gz = nz * N + tz * along + lz * across, strut = gx * Z[0] + gy * Z[1] + gz * Z[2];
         push(gx - Z[0] * strut, gy - Z[1] * strut, gz - Z[2] * strut, rx, ry, rz); // across the strut: straight into the body

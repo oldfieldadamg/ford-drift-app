@@ -37,7 +37,7 @@ export function createReplay({ page = document, stage, rivals, sound, panel, cal
     get time() { return time; }, set time(t) { time = t; shown = undefined; }, get film() { return film; }, get flight() { return flight; }, // for the checks
     /** A new run. */
     begin() { recording.clear(); },
-    mark: d => recording.mark(d),
+    mark: (kind, d) => recording.mark(kind, d),
     /** After every step of a run. pose: the car as it is drawn. */
     step(now, pose) { recording.add(pose, now.state, now.clutch, rivals.lead); },
     get ready() { return recording.seconds >= LEAST; },
@@ -47,7 +47,7 @@ export function createReplay({ page = document, stage, rivals, sound, panel, cal
       const seen = recording.film, { len } = sim.state.car;
       flight = planFlight(seen.frames, { len, ...obstacles(sim.track, sim.state.props) });
       film = seen; // only now: an error above must not leave a replay open that has nothing to show
-      playback = createPlayback(film, { onMark: stage.marks.add, onStart: stage.marks.clear });
+      playback = createPlayback(film, { onMark: (kind, d) => stage.ground[kind](d), onStart: stage.ground.clear });
       // The rest of the game sees the run as it was at that moment.
       sim = Object.create(now, { state: { value: playback.state }, clutch: { get: () => shown?.clutch } });
       time = 0;

@@ -2,10 +2,10 @@
 import { v4pDragStart } from '../modes/drag.js';
 import { v27Start } from '../modes/race.js';
 import { v39Ok, v39On, v39Spawn } from '../modes/tandem.js';
-import { curCar, refreshParams } from './cars.js';
+import { curCar, mayDrive, refreshParams } from './cars.js';
 import { v4pEnv, v4pModelOf, v4pReal, v4pState } from './drivetrain.js';
 import { logError, persist, refuse, toast, v26Sub } from './events.js';
-import { lowStart, mayDrive } from './low-range.js';
+import { lowStart } from './low-range.js';
 import { conesInit, mlSpawn, padKey, padSet } from './pad.js';
 import { v38State, v38Use, v48OffCtx, v51Next } from './presets.js';
 import { v28Start } from './props.js';
@@ -18,7 +18,7 @@ import { clamp } from './util.js';
 export function finishSession(sim,done){const c=sim.G;if(c.over)return;bank(sim,c,'silent');c.over=true;sim.mode='over';sim.env.emit('finish',{done:!!done});}
 export function startSession(sim){
  const car=curCar(sim),gm=v27GM(sim);
- if(!mayDrive(sim,sim.save.track,car)){refuse(sim,car);return;}
+ if(mayDrive(sim,car,sim.save.track)!=='yes'){refuse(sim,car);return;}
  if(gm.mode==='drag'){if(sim.save.track!=='drag'){sim.save.dragPrev=sim.save.track;sim.save.track='drag';}}
  else if(sim.save.track==='drag'&&!sim.save.custom.drag)gm.mode='drag';
  sim.V4P.dragOn=gm.mode==='drag';
