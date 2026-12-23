@@ -1,5 +1,6 @@
 // What to drive, from the page address: ?car=ford_gt_2017&track=haruna&mode=ta&sky=rain&tod=night. Without an address, the save says what was driven last.
 import { v39Ok } from '../modes/tandem.js';
+import { CRAWLERS } from '../physics/crawler.js';
 import { genTrack } from '../physics/track-gen.js';
 import { surfaceOf } from '../physics/own-tracks.js';
 import { V26_SKY, V26_TOD } from '../physics/weather.js';
@@ -13,7 +14,7 @@ export const CARS = {
 const BUILT_IN = {
   skid: 'Skid Pad Practice', motorlandsp: 'MotorLand SP', fair: 'Fairlane Sweepers', depot: 'Dearborn Depot', ridge: 'Ridge Run',
   ddc: 'DDC Handling Track', drag: 'Drag Strip', offroad: 'Badlands Off-Road Park', dirttest: 'Dirt Test Track',
-  proving: 'Truck Proving Ground',
+  proving: 'Truck Proving Ground', rocktrail: 'Sandstone Trail',
 };
 const REAL = {
   suzuka: 'Suzuka', spa: 'Spa-Francorchamps', nurb: 'Nürburgring GP', brands: 'Brands Hatch GP', zandvoort: 'Zandvoort', rbring: 'Red Bull Ring',
@@ -35,6 +36,7 @@ export function modesFor(track, own = {}) {
   if (!(track in TRACKS)) return !Object.hasOwn(own, track) ? [] : surfaceOf(own[track]) === 'dirt' ? ['ta', 'drift', 'race'] : ['drift', 'ta', 'race'];
   if (track === 'drag') return ['drag'];
   if (['dirttest', 'proving'].includes(track)) return ['ta', 'drift'];
+  if (track === 'rocktrail') return ['ta'];
   if (track === 'offroad') return ['ta', 'drift', 'race'];
   return ['drift', 'ta', ...(['skid', 'motorlandsp'].includes(track) ? [] : ['race']), ...(v39Ok(track) ? ['tandem'] : [])];
 }
@@ -64,8 +66,10 @@ export function choose(search, save, saved = {}) {
   const own = save?.custom && typeof save.custom === 'object' ? save.custom : {}, there = t => Object.hasOwn(TRACKS, t) || (Object.hasOwn(own, t) && drivable(own[t]));
   const last = there(save?.track) ? save.track : 'fair', track = pick('track', there(q.get('track')) ? [q.get('track')] : [], namesRun(search) ? 'skid' : last), old = save?.wx || {};
   const cars = [...Object.keys(CARS), ...Object.keys(saved)], modes = modesFor(track, own), before = save?.gm?.mode === 'drift' && save.gm.tandem ? 'tandem' : save?.gm?.mode;
+  let car = pick('car', cars, cars.includes(save?.car) ? save.car : 'mustang');
+  if (track === 'rocktrail' && namesRun(search) && !Object.hasOwn(CRAWLERS, car)) car = Object.keys(CRAWLERS)[0]; // no other car can go there
   return {
-    car: pick('car', cars, cars.includes(save?.car) ? save.car : 'mustang'),
+    car,
     track,
     mode: pick('mode', modes, !namesRun(search) && modes.includes(before) ? before : modes[0]),
     weather: { sky: pick('sky', Object.keys(V26_SKY), Object.hasOwn(V26_SKY, old.sky) ? old.sky : 'clear'), tod: pick('tod', Object.keys(V26_TOD), Object.hasOwn(V26_TOD, old.tod) ? old.tod : 'day') },

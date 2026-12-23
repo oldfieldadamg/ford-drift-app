@@ -1,6 +1,7 @@
 // Low range: the switch between the two models of a truck. In high range it drives as before (step.js, jumps.js, tyres-sim.js); in low range, and always on a rock trail (T.rocks), crawler.js drives it.
 // A transfer case only goes into low when the truck hardly moves, so the models change places while it stands. This file also has the driver's feet: soft gas, a hold on hills, and reverse on a new press of the brake.
 import { CRAWLERS, createCrawler } from './crawler.js';
+import { v48Allowed } from './cars.js';
 import { v27Collide } from './collide.js';
 import { v4pState } from './drivetrain.js';
 import { engBurst, toast, v26Sub } from './events.js';
@@ -8,7 +9,7 @@ import { conesStep } from './pad.js';
 import { v26Step } from './score.js';
 import { FEAT, V48_LIQ, terrainAt, v48LiqStep } from './terrain.js';
 import { ageParticles, clock, readInput, stageProgress } from './step.js';
-import { trackQuery } from './track.js';
+import { trackQuery, v48OffTrack } from './track.js';
 import { v45Lock } from './tyres.js';
 import { clamp, wrapPi } from './util.js';
 import { v26WxGrip } from './weather.js';
@@ -21,6 +22,8 @@ const SIDEWAYS = 6; // m/s2: at speed the driver steers no more than this asks f
 
 /** Does this car have a low range here? */
 export const hasLow = (sim, c = sim.G, T = c && sim.TRACK_DEFS[c.track]) => !!T && !sim.as48 && (T.surf === 'dirt' || !!T.rocks) && c.gm !== 'drag' && Object.hasOwn(CRAWLERS, (c.car || {}).id);
+/** May this car drive this track? A rock trail needs a low range, other dirt anything but a formula car. */
+export const mayDrive = (sim, id, car) => (sim.TRACK_DEFS[id]?.rocks ? Object.hasOwn(CRAWLERS, (car || {}).id) : !v48OffTrack(sim, id) || v48Allowed(car));
 /** low, high, or undefined without a transfer case. */
 export const rangeOf = c => (c.low ? c.low.range : undefined);
 
@@ -93,7 +96,7 @@ function take(c, T) {
   s.range = low.range;
   lock(c);
   for (const h of s.hubs) h.angle = c.spin * 3.74 / r; // 3.74: the wheel radius that c.spin counts with
-  Object.assign(low, { gas: 0, brake: 0, hold: true, tipped: 0, scraped: 0 });
+  Object.assign(low, { gas: 0, brake: 0, hold: true, tipped: 0, lost: 0, scraped: 0 });
   Object.assign(c, { roll: 0, pitch: 0, heave: 0, rollV: 0, pitchV: 0, heaveV: 0, bodyZ: 0, bodyP: 0, bodyR: 0, wheels: null, air: false, ro: null, pl: null, pr: null, slip: 0, drifting: false, sq: null, lean: 0 });
 }
 /** Back to the model of high range: it finds its own height and starts with its springs at rest. */
@@ -134,6 +137,7 @@ export function crawlStep(sim, c, T, dt) {
   const angle = c.steer * Math.min(truck.lock * Math.PI / 180, Math.atan(base * SIDEWAYS / Math.max(v * v, 0.1)));
   s.manual = sim.save.opts.gears === 'manual';
   s.grip = (T.rocks ? ROCK : DIRT) * v26WxGrip(sim, c, on, true) * (c.liq ? V48_LIQ[c.liq].grip : 1);
+  s.free = !!truck.loose && low.range === 'low' && Math.abs(v) < 8.9; // the front anti-roll bar, up to 20 mph
   const n = Math.max(1, Math.round(dt * RATE));
   for (let i = 0; i < n; i++) s.step(dt / n, pedals.gas, pedals.brake, -angle);
 
@@ -178,6 +182,9 @@ function feel(sim, c, T, s, low, dt) {
   low.scraped = Math.max(0, low.scraped - dt);
   if (s.knock > 0.25 && !low.scraped) { low.scraped = 0.3; engBurst(sim, 140 + sim.env.random() * 90, 0.9, 0.16, Math.min(0.9, s.knock * 0.5)); sim.cam.shake = Math.max(sim.cam.shake, Math.min(0.6, s.knock * 0.12)); }
   s.knock = 0;
+  const lost = !!s.truck.lockers[low.lockers] && Math.abs(s.speed()) < 0.2 && s.hubs.some(h => h.slip > 1.5); // a wheel turns in the air and the truck does not move
+  low.lost = lost ? low.lost + dt : 0;
+  if (low.lost > 2.5 && low.lost - dt <= 2.5) v26Sub(sim, 'A wheel spins in the air: lock the differentials (K, or LOCK)', '#ffc83d', 4);
   low.tipped = s.Z[2] < 0.45 && c.sp < 15 ? low.tipped + dt : 0;
   if (low.tipped > 0.8 && low.tipped - dt <= 0.8) v26Sub(sim, 'On its side: RECOVER puts it back on its wheels', '#ff8a3d', 4);
 }

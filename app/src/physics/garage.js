@@ -1,11 +1,11 @@
 // What the garage shows and changes: figures, paint, looks, tyres and upgrades. No screen here.
 import { TYRES, WR } from './car-data.js';
-import { colorOf, curCar, effParams, lookOf, refreshParams, setLook, upLevel, v27DriveOf, v27DriveOfDefault, v48Allowed, v48HasOffMode, v48NoKit } from './cars.js';
+import { colorOf, curCar, effParams, lookOf, refreshParams, setLook, upLevel, v27DriveOf, v27DriveOfDefault, v48HasOffMode, v48NoKit } from './cars.js';
 import { v4pStop } from './brakes.js';
 import { V42_DCAP, V4P_TPL, v4pAutoCls, v4pEnv, v4pInfo, v4pModelOf, v4pRun } from './drivetrain.js';
 import { persist } from './events.js';
+import { mayDrive } from './low-range.js';
 import { v26Ensure } from './settings.js';
-import { v48OffTrack } from './track.js';
 import { clamp } from './util.js';
 
 export const COLORS = [['Race Red', '#b3090b'], ['Oxford White', '#f1f1f1'], ['Shadow Black', '#17181a'], ['Grabber Blue', '#1d8fe0'], ['Yellow Splash', '#f2cc00'], ['Code Orange', '#ff6a13'], ['Carbonized Gray', '#6b7078'], ['Eruption Green', '#6fbf1d']];
@@ -139,8 +139,8 @@ export function createGarage(sim) {
       if (on) delete part('upOff')[k]; else part('upOff')[k] = 1;
       retuned(sim);
     },
-    /** May the car in use drive this track? 'yes' or 'never'. */
-    allowed(track) { return !v48OffTrack(sim, track) || v48Allowed(cur()) ? 'yes' : 'never'; },
+    /** May the car in use drive this track? 'yes', 'never', or 'trucks' where it takes a low range. */
+    allowed(track) { return mayDrive(sim, track, cur()) ? 'yes' : sim.TRACK_DEFS[track]?.rocks ? 'trucks' : 'never'; },
 
     /** kind: 'c' for a car, 't' for a track. */
     isFavourite(kind, id) { return !!part('fav')[`${kind}:${id}`]; },

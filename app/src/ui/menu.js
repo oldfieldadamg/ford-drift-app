@@ -36,7 +36,7 @@ export function createMenu(root, game) {
     credits.textContent = `\u2605 ${garage.credits.toLocaleString('en-US')}`;
     credits.setAttribute('aria-label', `${garage.credits} credits`);
     name.textContent = busy ? 'Loading' : garage.car.name;
-    what.replaceChildren(el('b', {}, garage.car.name), el('span', {}, allowed === 'yes' ? [trackName(choice.track, game.sim), MODES[choice.mode], chosen?.name].filter(Boolean).join(' · ') : 'This car can\u2019t go off-road'));
+    what.replaceChildren(el('b', {}, garage.car.name), el('span', {}, allowed === 'yes' ? [trackName(choice.track, game.sim), MODES[choice.mode], chosen?.name].filter(Boolean).join(' · ') : allowed === 'trucks' ? 'The trail needs a Bronco or a Raptor R' : 'This car can\u2019t go off-road'));
     what.classList.toggle('warn', allowed !== 'yes');
     start.textContent = allowed !== 'yes' ? 'PICK A CAR' : game.canResume ? 'NEW RUN' : 'START';
     start.disabled = resume.disabled = busy;

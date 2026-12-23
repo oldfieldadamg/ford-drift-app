@@ -15,7 +15,7 @@ export function surfaceLook(E, x, z, d) {
 }
 
 export function buildProvingGround(X) {
-  const { T, main, rec } = X, heading = o => (o.back ? Math.PI : 0), boards = [];
+  const { main, rec } = X, heading = o => (o.back ? Math.PI : 0), boards = [];
   buildFeatures(X); // the water
   rec.off++;
   for (const [a, b] of LOGS.lines) { // round, lying half in the ground
@@ -38,11 +38,16 @@ export function buildProvingGround(X) {
   }
   rec.off--;
   for (const o of OBSTACLES) { // the board faces who comes along
-    const [x, z] = placeOf(o, o.at - 4, BOARD), turn = -heading(o), c = Math.cos(turn), s = Math.sin(turn), y = elevAt(T, x, z), wide = 17, low = y + 11, high = y + 24;
-    const at = (along, across, h) => [x + along * c + across * s, h, z - along * s + across * c];
-    for (const e of [-1, 1]) { const p = at(0.8, e * (wide - 3), 0); main.cyl(p[0], 0, p[2], 0.8, 24, 6, [0.45, 0.46, 0.48], 10); }
-    X.flat.box(x + c * 0.5, (low + high) / 2, z - s * 0.5, 0.8, high - low, 2 * wide, [0.3, 0.31, 0.33], 0, turn);
-    boards.push({ text: o.sign, corners: [at(0, -wide, low), at(0, wide, low), at(0, wide, high), at(0, -wide, high)], normal: [-c, 0, s] });
+    boards.push(board(X, ...placeOf(o, o.at - 4, BOARD), heading(o), o.sign));
   }
   X.boards = boards;
+}
+
+/** A board on two posts for who comes along this way. text: [title, line below]. size: 1 is 3.3 m wide. Returns it for X.boards. */
+export function board(X, x, z, way, text, size = 1) {
+  const turn = -way, c = Math.cos(turn), s = Math.sin(turn), y = elevAt(X.T, x, z), wide = 17 * size, low = y + 11 * size, high = y + 24 * size;
+  const at = (along, across, h) => [x + along * c + across * s, h, z - along * s + across * c];
+  for (const e of [-1, 1]) { const p = at(0.8, e * (wide - 3), 0); X.main.cyl(p[0], 0, p[2], 0.8 * size, 24 * size, 6, [0.45, 0.46, 0.48], 10); }
+  X.flat.box(x + c * 0.5, (low + high) / 2, z - s * 0.5, 0.8, high - low, 2 * wide, [0.3, 0.31, 0.33], 0, turn);
+  return { text, corners: [at(0, -wide, low), at(0, wide, low), at(0, wide, high), at(0, -wide, high)], normal: [-c, 0, s] };
 }

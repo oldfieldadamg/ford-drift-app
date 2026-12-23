@@ -15,7 +15,7 @@ export const DRIVES = ['lap', 'race', 'slide', 'tandem', 'thumb', 'wild', 'strip
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const CARS = ['mustang', ...Object.keys(data.cars)], DRAWN = Object.fromEntries(Object.entries(live.tracks.tracks).map(([id, t]) => [id, t.spec])); // DRAWN: from the Track Builder
 const files = { ...data, colliders: { ...data.colliders, ...Object.fromEntries(Object.entries(DRAWN).map(([id, spec]) => [id, buildOwn(id, spec, true).colliders])) } };
-const TRACKS = Object.keys(files.colliders), OFFROAD = ['offroad', 'dirttest', 'proving', 'owndirt'];
+const TRACKS = Object.keys(files.colliders), OFFROAD = ['offroad', 'dirttest', 'proving', 'rocktrail', 'owndirt'];
 
 const PADS = ['skid', 'motorlandsp'], MODES = { lap: 'ta', race: 'race', slide: 'drift', tandem: 'tandem', strip: 'drag' };
 export function listRuns({ drives = DRIVES, only = [] } = {}) {

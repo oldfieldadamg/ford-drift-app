@@ -8,7 +8,8 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
 /**
  * Published figures: Ford's specifications of the 2022 Bronco 4-door Badlands on 35-inch tyres and of the 2024 Raptor R.
- * mass, front: share of the weight on the front axle. torque: N m. low, axle, gears, reverse: ratios. clear: lowest point in metres. up, down: wheel travel from standing.
+ * mass, front: share of the weight on the front axle. torque: N m. low, axle, gears, reverse: ratios. clear: lowest point in metres. travel: of the wheels in all, front and back.
+ * loose: the front anti-roll bar can be let go (free below), as the Badlands does. bar: stiffness of the anti-roll bars, as a share of the springs, see INBOARD.
  * lockers: axles that have one. front/back: from the axle to the bumper, and how high the bumper is, which gives Ford's approach and departure angles.
  * Not published: height of the centre of gravity (cg), hz (how fast the body bobs, soft as trucks are), cda.
  * wheels: where the game's model has them, in game units from its origin, so that the tyres touch what is drawn: Bronco 2.94 m between the axles (really 2.95), Raptor R 3.92 (really 3.69).
@@ -16,12 +17,12 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const CRAWLERS = {
   ford_bronco_4dr_2022: {
     mass: 2313, front: 0.53, cg: 0.8, torque: 563, redline: 5800, low: 3.06, axle: 4.7, gears: [4.714, 2.997, 2.149, 1.769, 1.521, 1.275, 1, 0.853, 0.689, 0.636], reverse: 4.885,
-    clear: 0.292, up: 0.13, down: 0.12, hz: 1.5, lockers: ['back', 'front'], cda: 1.35, lock: 35, width: 1.94, tall: 1.9, bumpers: { front: [0.72, 0.52], back: [0.78, 0.5] },
+    clear: 0.292, travel: [0.222, 0.259], bar: [1.4, 0.25], loose: true, hz: 1.35, lockers: ['back', 'front'], cda: 1.35, lock: 35, width: 1.94, tall: 1.9, bumpers: { front: [0.72, 0.52], back: [0.78, 0.5] },
     wheels: { front: 16.37, back: -13.53, side: 8.64, radius: 4.557 },
   },
   f150_raptor_r: {
     mass: 2757, front: 0.56, cg: 0.85, torque: 868, redline: 7000, low: 2.64, axle: 4.1, gears: [4.69, 2.98, 2.14, 1.76, 1.52, 1.27, 1, 0.85, 0.69, 0.63], reverse: 4.86,
-    clear: 0.333, up: 0.18, down: 0.16, hz: 1.35, lockers: ['back'], cda: 1.5, lock: 33, width: 2.2, tall: 2, bumpers: { front: [0.95, 0.6], back: [1.18, 0.55] },
+    clear: 0.333, travel: [0.33, 0.358], bar: [1.2, 0.25], hz: 1.3, lockers: ['back'], cda: 1.5, lock: 33, width: 2.2, tall: 2, bumpers: { front: [0.95, 0.6], back: [1.18, 0.55] },
     wheels: { front: 21.69, back: -18.18, side: 10.12, radius: 4.72 },
   },
 };
@@ -32,7 +33,8 @@ const RELAX = 0.25; // metres a tyre rolls until its stretch is fresh again
 const ROLLS = 0.018; // rolling resistance
 const PLATE = 0.4; // friction of steel on ground
 const UNSPRUNG = 0.14; // share of the mass that is wheels, hubs and axles
-const BAR = 0.35, DAMP = 0.6, STOP = 12;
+const INBOARD = 0.7; // a solid back axle: its springs stand this far out, as a share of the wheels, so it swings further than it goes up and down. Together with bar it is set so that the Bronco reaches the ramp travel index Ford gives: 500, and 620 with the front bar let go
+const DAMP = 0.6, STOP = 12, UP = 0.5; // UP: share of the wheel travel that is above the way the truck stands
 const IDLE = 650, STALL = 2200, ENGINE = 0.25, TURBINE = 0.06, LOSS = 0.88; // turns per minute; turning masses of the engine and of the gearbox in kg m2; what the gears let through
 const BRAKE = 9000; // N m on each wheel, more than any tyre can use
 const SHIFT = 0.25; // seconds, with half the torque
@@ -44,6 +46,7 @@ export function createCrawler(truck, metre, ground) {
   const at = [[a, -half], [a, half], [-b, -half], [-b, half]], ms = m * (1 - UNSPRUNG), mw = m * UNSPRUNG / 4, L = wheelbase + truck.bumpers.front[0] + truck.bumpers.back[0], W = truck.width, H = truck.tall;
   const Ix = m * (W * W + H * H) / 12, Iy = m * (L * L + H * H) / 12 * 0.9, Iz = m * (L * L + W * W) / 12 * 0.9;
   const w0 = KM * truck.hz, ks = at.map((_, i) => ms * (i < 2 ? b : a) / wheelbase / 2 * w0 * w0), cs = ks.map(k => 2 * DAMP * k / w0), sag = G / w0 / w0, hang = truck.cg - R;
+  const up_ = at.map((_, i) => truck.travel[i >> 1] * UP), down = at.map((_, i) => truck.travel[i >> 1] * (1 - UP));
   const Iw = mw * R * R * 0.6, sinF = [], cosF = [];
   let even = 0;
   for (let i = 0; i < RAYS; i++) { const f = -ARC + 2 * ARC * i / (RAYS - 1); sinF.push(Math.sin(f)); cosF.push(Math.cos(f)); even += Math.max(0, R - (R - GIVES) / Math.cos(f)) * Math.cos(f); }
@@ -58,7 +61,7 @@ export function createCrawler(truck, metre, ground) {
   const hubs = at.map(() => ({ u: 0, du: 0, turn: 0, angle: 0, sx: 0, sy: 0, load: 0, slip: 0, push: 0 }));
   const s = {
     truck, hubs, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0, q: [1, 0, 0, 0], origin,
-    rpm: IDLE, gear: 0, shifting: 0, range: 'low', back: false, manual: false, lockers: { front: false, back: false }, grip: 0.85, steer: 0, brake: 0,
+    rpm: IDLE, gear: 0, shifting: 0, range: 'low', back: false, manual: false, lockers: { front: false, back: false }, free: false, grip: 0.85, steer: 0, brake: 0,
     touch: 0, knock: 0, // how hard the body presses on the ground, N, and the fastest hit since it was last read, m/s
     X: [1, 0, 0], Y: [0, 1, 0], Z: [0, 0, 1],
   };
@@ -79,7 +82,7 @@ export function createCrawler(truck, metre, ground) {
     s.x = x + c * origin + Z[0] * truck.cg; s.y = y + n * origin + Z[1] * truck.cg; s.z = base + truck.cg * Z[2];
     [s.vx, s.vy, s.vz] = X.map(v => v * speed);
     s.wx = s.wy = s.wz = 0;
-    hubs.forEach((w, i) => Object.assign(w, { u: clamp(h[i] - (base + up * at[i][0] + left * at[i][1]), -truck.down, truck.up), du: 0, turn: speed / R, sx: 0, sy: 0, load: 0, slip: 0 }));
+    hubs.forEach((w, i) => Object.assign(w, { u: clamp(h[i] - (base + up * at[i][0] + left * at[i][1]), -down[i], up_[i]), du: 0, turn: speed / R, sx: 0, sy: 0, load: 0, slip: 0 }));
     s.gear = 0; s.shifting = 0; s.back = false; s.touch = 0; s.knock = 0;
     s.rpm = Math.max(IDLE, speed / R * ratio() * 60 / KM);
   };
@@ -98,6 +101,15 @@ export function createCrawler(truck, metre, ground) {
   const tq = [0, 0, 0, 0], dif = [0, 0], hit = new Float64Array(points.length);
   let Fx, Fy, Fz, Mx, My, Mz;
   const push = (fx, fy, fz, rx, ry, rz) => { Fx += fx; Fy += fy; Fz += fz; Mx += ry * fz - rz * fy; My += rz * fx - rx * fz; Mz += rx * fy - ry * fx; };
+
+  /** Force of spring, shock and end stops at place i. At the back they stand closer together than the wheels, on one stiff axle. */
+  function coil(i) {
+    const h = hubs[i], o = hubs[i ^ 1], k = i < 2 ? 1 : (1 + INBOARD) / 2, u = h.u * k + o.u * (1 - k), du = h.du * k + o.du * (1 - k);
+    let f = ks[i] * Math.max(0, u + sag) + cs[i] * du;
+    if (u > up_[i]) f += STOP * ks[i] * (u - up_[i]) + cs[i] * 2 * Math.max(0, du);
+    if (u < -down[i]) f += STOP * ks[i] * (u + down[i]) + cs[i] * 2 * Math.min(0, du);
+    return f;
+  }
 
   /** gas, brake: 0 to 1. In reverse the gas drives backwards. steer: radians to the left, of the middle of the front axle. */
   s.step = (dt, gas, brake, steer) => {
@@ -154,9 +166,7 @@ export function createCrawler(truck, metre, ground) {
         const ox = cx - hx, oy = cy - hy, oz = cz - hz; Mx += (oy * Z[2] - oz * Z[1]) * strut; My += (oz * Z[0] - ox * Z[2]) * strut; Mz += (ox * Z[1] - oy * Z[0]) * strut;
         h.push = strut; // along it: moves the hub
       } else h.sx = h.sy = 0;
-      let spring = ks[i] * Math.max(0, h.u + sag) + cs[i] * h.du + BAR * ks[i] * (h.u - hubs[i ^ 1].u) / 2;
-      if (h.u > truck.up) spring += STOP * ks[i] * (h.u - truck.up) + cs[i] * 2 * Math.max(0, h.du);
-      if (h.u < -truck.down) spring += STOP * ks[i] * (h.u + truck.down) + cs[i] * 2 * Math.min(0, h.du);
+      const spring = coil(i) * (i < 2 ? 1 : (1 + INBOARD) / 2) + (i < 2 ? 0 : coil(i ^ 1) * (1 - INBOARD) / 2) + (i < 2 && s.free ? 0 : truck.bar[i >> 1]) * ks[i] * (h.u - hubs[i ^ 1].u) / 2;
       push(Z[0] * spring, Z[1] * spring, Z[2] * spring, ax, ay, az);
       h.push = (h.push - spring) / mw - G * Z[2];
     }

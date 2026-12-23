@@ -4,6 +4,7 @@ import { edgeAt } from '../../physics/survey.js';
 import { elevAt } from '../../physics/terrain.js';
 import { clamp } from '../../physics/util.js';
 import { surfaceLook } from './proving-ground.js';
+import { stoneLook } from './rock-trail.js';
 
 const TOP = 14; // the whole square is 2 ** TOP cells wide, about 15 km
 const UP = 0.3; // as high above the measured ground as the asphalt of the other tracks
@@ -51,7 +52,8 @@ export function buildMeasured(X) {
     const k = `${x},${z},${asphalt}`; let v = looks.get(k); if (v) return v;
     const w = Math.min(Math.max(step, 1) * U, 400) / 2, dx = height(x + w, z) - height(x - w, z), dz = height(x, z + w) - height(x, z - w), l = Math.hypot(dx, 2 * w, dz), n = [-dx / l, 2 * w / l, -dz / l];
     let colour, m = asphalt ? 12 : 11;
-    if (asphalt && T.course) ({ colour, m } = surfaceLook(E, x, z, trackLine(x, z)));
+    if (T.rocks) ({ colour, m } = stoneLook(E, x, z, height(x, z), n[1]));
+    else if (asphalt && T.course) ({ colour, m } = surfaceLook(E, x, z, trackLine(x, z)));
     else if (asphalt) { const d = trackLine(x, z); colour = E.asphalt.map(c => c * (1.13 - 0.3 * Math.exp(-((d / 26) ** 2)))); } // darker where everybody drives
     else { const { forest, bare } = cover(x, z), steep = clamp((0.84 - n[1]) / 0.2, 0, 1); colour = mix(mix(mix(E.ground, floor, forest), soil, bare), rock, steep * 0.8); }
     looks.set(k, v = { n, colour, m });
