@@ -124,7 +124,8 @@ async function one(tools, name) {
   let n = 0;
   const see = async (what, scroll) => {
     n++;
-    if (!/song/.test(what)) await page.evaluate(() => document.querySelector('.songcard')?.classList.remove('on')); // it has a look of its own
+    if (!/song/.test(what)) await page.evaluate(() => { const c = document.querySelector('.songcard'); if (c) { c.style.transition = 'none'; c.classList.remove('on'); } }); // it has a look of its own
+    await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))); // a busy computer may not have drawn the last change yet
     await page.waitForTimeout(30);
     const list = await page.evaluate(look, safe);
     if (scroll) { // the rest of a long page
@@ -219,7 +220,7 @@ async function one(tools, name) {
     await page.evaluate(() => game.pause(true));
     await see('paused', '#shade');
     await go('[data-do="radio"]'); await page.waitForSelector('dialog[open]'); await see('paused radio', 'dialog'); await shut();
-    await go('[data-do="tune"]'); await page.waitForTimeout(350);
+    await go('[data-do="tune"]'); await page.evaluate(() => Promise.all(document.querySelector('#live').getAnimations().map(a => a.finished))); // it slides in
     for (const g of ['mode', 'power', 'grip', 'brakes', 'steer', 'body']) { await go(`live-${g}`); await see(`live tuning ${g}`, '#live .page'); }
     await go('live-close');
     await over({ score: 1234567, t: 0.001 });
