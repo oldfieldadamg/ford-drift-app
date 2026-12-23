@@ -131,6 +131,13 @@
 .touchui #note { top: 152px; }
 .touchui #toast.big { top: 96px; }
 .touchui #toast.big ~ #note { top: 171px; }
+@media (orientation: landscape) { /* LOW and LOCK stand above the messages, and the grade reaches further down */
+  .touchui:not(.hud-top):has(.ranges) #hInc { right: 132px; }
+  .touchui:has(.ranges) #toast { top: 134px; }
+  .touchui:has(.ranges) #note { top: 167px; }
+  .touchui:has(.ranges) #toast.big { top: 108px; }
+  .touchui:has(.ranges) #toast.big ~ #note { top: 183px; }
+}
 .touchui #hud:has(#hTree:not([hidden])) #toast { top: 228px; }
 .touchui #hud:has(#hTree:not([hidden])) #toast.big { top: 72px; left: calc(50% - 88px); }
 .touchui #hud:has(#hTree:not([hidden])) #note { top: auto; bottom: 88px; max-width: 240px; }
