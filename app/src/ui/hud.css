@@ -33,6 +33,7 @@
 #hBR .drifting { color: #ffc83d; }
 #hZone { left: 50%; top: 84px; translate: -50% 0; font-weight: 800; font-size: 14px; white-space: nowrap; color: #f0c8ff; border-color: rgba(228,140,255,.6); }
 #hHelp { right: 12px; top: 50%; padding: 6px 10px; font-size: 11px; line-height: 1.5; text-align: right; color: #9fb0cc; animation: leave .8s 8s forwards; }
+@media (max-height: 700px) { :has(#hInc .low:not([hidden])) > #hHelp { top: auto; bottom: 243px; } } /* above the grade, which is taller in low range */
 #toast, #note { position: absolute; left: 50%; translate: -50% 0; max-width: 96vw; white-space: nowrap; opacity: 0; }
 #toast { top: 22%; font-size: 34px; font-weight: 900; font-style: italic; text-shadow: 0 3px 14px #000; }
 #toast.big { font-size: 90px; }
