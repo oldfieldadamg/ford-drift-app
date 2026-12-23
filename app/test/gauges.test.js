@@ -3,8 +3,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { angleOf, createGauges, discs, reading } from '../src/cockpit/gauges.js';
-import { gaugePlaces } from '../src/cockpit/gauge-places.js';
+import { angleOf, createGauges, discs, reading, screen } from '../src/cockpit/gauges.js';
+import { FACES, faceOf } from '../src/cockpit/gauge-faces.js';
+import { gaugePlaces, screenPlace } from '../src/cockpit/gauge-places.js';
 import { findInterior } from '../src/cockpit/interior.js';
 import { seatFor, sideOf } from '../src/cockpit/seat.js';
 import { packParts } from '../src/core/model.js';
@@ -21,6 +22,8 @@ test('the dials show revs, speed and gear', () => {
   const now = reading({ rpm: 4000, red: 7000 }, 61.6, '3');
   assert.deepEqual(now, { rpm: 0.5, max: 8, red: 7000, mph: 62, gear: '3', late: false });
   assert.equal(reading({ rpm: 6900, red: 7000 }, 0, 'N').late, true);
+  assert.equal(reading({ rpm: 4500, red: 7500 }, 0, '1', 9).max, 9, 'as on the real car');
+  assert.equal(reading({ rpm: 4500, red: 9500 }, 0, '1', 9).max, 11, 'another engine needs a longer scale');
   assert.ok(Math.abs(angleOf(0.5)) < 1e-9, 'half way is straight up');
   assert.ok(angleOf(0) < 0 && angleOf(1) > 0 && angleOf(9) === angleOf(1));
 });
@@ -37,17 +40,50 @@ test('they are drawn again only when something changed, and not at every picture
 
 for (const id of OWN) test(`${id}: both dials can be seen from the driver's seat`, () => {
   const car = carFromPkg(data.cars[id]), m = model(id), inside = findInterior(m, seatFor(car), sideOf(car) === 'right'), { eye, wheel } = inside;
-  for (const places of [gaugePlaces(id, m, inside), gaugePlaces('a copy', m, inside)]) for (const [x, y, z, r] of [places.rpm, places.mph]) {
+  for (const places of [!faceOf(id) && gaugePlaces(id, m, inside), gaugePlaces('a copy', m, inside)].filter(Boolean)) for (const [x, y, z, r] of [places.rpm, places.mph]) {
     assert.ok(x > wheel.at[0] && x - eye[0] < 12, 'behind the wheel, on the dash');
     assert.ok(Math.abs(z - eye[2]) < 2.5 && y < eye[1], 'in front of the driver, below the eyes');
     assert.ok(r / (x - eye[0]) > 0.035 && r < 0.9, 'large enough to read');
+  }
+  if (faceOf(id)) {
+    const { at: [x, y, z], w, h } = screenPlace(id);
+    assert.ok(x > wheel.at[0] && x - eye[0] < 12 && Math.abs(z - eye[2]) < 0.2 && y < eye[1], 'behind the wheel');
+    assert.ok(w / (x - eye[0]) > 0.25 && h > 0.7, 'large enough to read');
+    return;
   }
   const { rpm, mph } = gaugePlaces(id, m, inside);
   assert.ok(Math.hypot(rpm[1] - mph[1], rpm[2] - mph[2]) > rpm[3] + mph[3], 'side by side');
 });
 
-test('the faces look back at the driver', () => {
-  const g = discs({ rpm: [5, 1, -1, 0.5], mph: [5, 1, 1, 0.5] }), p = g.getAttribute('position'), [a, b, c] = [0, 1, 2].map(i => g.getIndex().getX(i)), at = i => [p.getX(i), p.getY(i), p.getZ(i)];
+/** Writes down what is drawn: words and numbers that are no numbers. */
+function pen() {
+  const said = [], bad = [], check = (k, a) => { if (a.some(v => typeof v === 'number' && !Number.isFinite(v))) bad.push(k); };
+  const ctx = new Proxy({}, { get: (o, k) => (k in o ? o[k] : (...a) => { check(k, a); if (k === 'fillText') said.push(a[0]); return { addColorStop() {} }; }), set: (o, k, v) => { o[k] = v; return true; } });
+  return { ctx, said, bad };
+}
+
+for (const [id, face] of Object.entries(FACES)) test(`${id}: its screen shows speed, gear and revs at any speed and with any engine`, () => {
+  assert.ok(data.cars[id] || id === 'mustang', 'a car of the game');
+  for (const red of [5800, 7000, 7500, 9000, 12000]) for (const [rpm, mph, gear] of [[0, 0, 'N'], [3210, 47, '3'], [red, 199, '10'], [red * 1.2, 1234, 'R']]) {
+    const { ctx, said, bad } = pen(), now = reading({ rpm, red }, mph, gear, face.top);
+    face.back(ctx, now);
+    face.front(ctx, now);
+    assert.deepEqual(bad, [], `${red} ${rpm}`);
+    if (id !== 'ford_gt_2017') assert.ok(said.includes(String(mph)) && said.includes(gear), 'speed and gear'); // the GT's figures are lines
+    if (id !== 'ford_gt_2017' && id !== 'ford_bronco_4dr_2022') assert.ok(said.includes(String(now.max)), 'the end of the scale');
+  }
+});
+
+test('going from a screen to round dials changes the size of the picture, and draws it again', () => {
+  const made = [], g = createGauges(() => { const c = { getContext: () => pen().ctx }; made.push(c); return c; }), now = reading({ rpm: 2000, red: 7000 }, 50, '2');
+  g.face(faceOf('mustang'));
+  assert.ok(g.show(now, 1) && made.every(c => c.width === 768 && c.height === 288));
+  g.face();
+  assert.ok(g.show(now, 1) && made.every(c => c.width === 512 && c.height === 256));
+});
+
+for (const [name, g] of [['dials', discs({ rpm: [5, 1, -1, 0.5], mph: [5, 1, 1, 0.5] })], ['screen', screen({ at: [5, 1, 0], w: 3, h: 1, lean: 0.2, turn: 0.2 })]]) test(`the ${name} look back at the driver`, () => {
+  const p = g.getAttribute('position'), [a, b, c] = [0, 1, 2].map(i => g.getIndex().getX(i)), at = i => [p.getX(i), p.getY(i), p.getZ(i)];
   const u = at(b).map((v, i) => v - at(a)[i]), w = at(c).map((v, i) => v - at(a)[i]);
   assert.ok(u[1] * w[2] - u[2] * w[1] < 0);
 });

@@ -12,8 +12,9 @@ import { toGeometry } from '../world/objects.js';
 import { createSurfaces } from '../world/surface.js';
 import { createDice } from './dice.js';
 import { createDigits } from './digits.js';
-import { gaugePlaces } from './gauge-places.js';
-import { createGauges, discs, reading } from './gauges.js';
+import { faceOf } from './gauge-faces.js';
+import { gaugePlaces, screenPlace } from './gauge-places.js';
+import { createGauges, discs, reading, screen } from './gauges.js';
 import { findInterior } from './interior.js';
 import { mirrorsOf, seatFor, sideOf } from './seat.js';
 import { cockpitShapes, dialShapes, v32Torus } from './shapes.js';
@@ -60,14 +61,17 @@ export function createCockpit(scene, canvas) {
     now.string = pair(shapes.string);
     frame.add(...now.dice, now.string);
   }
+  function hangGauges(face, geometry) {
+    now.gauges = gauges ||= createGauges(canvas);
+    now.top = face?.top;
+    gauges.face(face);
+    gauges.mesh.geometry = geometry;
+    frame.add(gauges.mesh);
+  }
   function own(model, inside, id) {
     now.drawn = materialsFor(model, kinds);
-    const places = gaugePlaces(id, model, inside);
-    if (places) {
-      now.gauges = gauges ||= createGauges(canvas);
-      gauges.mesh.geometry = discs(places);
-      frame.add(gauges.mesh);
-    }
+    const at = screenPlace(id), places = !at && gaugePlaces(id, model, inside);
+    if (at) hangGauges(faceOf(id), screen(at)); else if (places) hangGauges(undefined, discs(places));
     const part = model.meta.parts.find(p => p.name === 'body'), kind = new Uint8Array(model.buffer, part.mat, part.v), idx = new Uint32Array(model.buffer, part.idx, part.t * 3);
     const isGlass = i => kind[idx[i * 3]] === GLASS, { wheel } = inside, turns = i => !!wheel?.tris.has(i);
     frame.add(packed(model, part, i => !isGlass(i) && !turns(i)));
@@ -93,7 +97,8 @@ export function createCockpit(scene, canvas) {
     now.steer = by => now.wheel.matrix.makeRotationAxis(axis, by * now.q.lock).setPosition(...wheel.at);
     frame.add(now.wheel);
   }
-  function general(q, shapes) {
+  function general(q, shapes, id) {
+    if (!q.open && faceOf(id)) hangGauges(faceOf(id), screen(screenPlace(id, q))); // a real car's screen in the standard dash
     now.wheel = solid(shapes.wheel);
     now.wheel.matrixAutoUpdate = false;
     now.steer = by => now.wheel.matrix.makeTranslation(...q.wheel).multiply(turn.makeRotationZ(q.tilt)).multiply(turn.makeRotationX(by * q.lock));
@@ -176,7 +181,7 @@ export function createCockpit(scene, canvas) {
       if (!q.open && !onlyGeneral && !found.has(model)) found.set(model, findInterior(model, q, sideOf(car) === 'right') || null);
       const inside = !q.open && !onlyGeneral && found.get(model);
       now = { model, q, own: !!inside, open: q.open, eye: inside ? inside.eye : [q.ex, q.ey, q.ez], anchor: inside ? inside.anchor : q.anchor };
-      if (inside) own(model, inside, car.id); else general(q, shapes);
+      if (inside) own(model, inside, car.id); else general(q, shapes, car.id);
       if (!q.open) hangDice(shapes);
       if (looks) kinds.dress({ ...looks, body: model.meta.parts.find(p => p.name === 'body'), size: model.meta.dims });
       return now;
@@ -196,11 +201,9 @@ export function createCockpit(scene, canvas) {
       time += dt;
       now.steer?.(seen.vsteer);
       if (now.dice) swing();
-      if (now.own) {
-        now.gauges?.show(reading(engine, state.sp * MPH, gearOf(state)), dt);
-        return { far: 2000 };
-      }
-      read(state, engine);
+      now.gauges?.show(reading(engine, state.sp * MPH, gearOf(state), now.top), dt);
+      if (now.own) return { far: 2000 };
+      if (!now.gauges) read(state, engine);
       if (!mirrors) for (const m of now.mirrors) m.glass.visible = false;
       return { far: 400, mirror: mirrors ? mirror(view, aspect) : undefined };
     },

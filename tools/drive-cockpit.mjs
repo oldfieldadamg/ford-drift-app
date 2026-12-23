@@ -4,6 +4,7 @@ import path from 'node:path';
 import { CARS } from '../app/src/core/choose.js';
 
 const OWN = ['ford_mustang_gtd_2025', 'ford_mustang_mach1_2021', 'ford_gt_2017', 'ford_bronco_4dr_2022', 'porsche_911_gt3rs_992_2023', 'cartoon_sports_car_orig'];
+const FORDS = ['mustang', 'f150_raptor_r', ...OWN.filter(id => id.startsWith('ford_'))]; // with a screen like the real car's
 const MOST = { draws: 270, triangles: 520000 }; // more draws than from outside (a wide view, the cabin, a mirror), but fewer triangles, as the car's body is not drawn
 
 export async function cockpitChecks({ newPage, origin, check, shots }) {
@@ -20,13 +21,13 @@ export async function cockpitChecks({ newPage, origin, check, shots }) {
 
   async function everyCar() {
     const { page, problems } = await open('?track=skid', 480, 270), wrong = [];
-    const see = id => page.evaluate(async car => { await game.open({ car, track: 'skid', mode: 'drift', weather: { sky: 'clear', tod: 'day' } }); game.pause(true); game.camera = 3; game.look(0.1); game.drawOnce(); game.drawOnce(); const m = game.renderer.info, c = game.stage.cockpit; return { ...m, own: c.own, open: c.open }; }, id);
+    const see = id => page.evaluate(async car => { await game.open({ car, track: 'skid', mode: 'drift', weather: { sky: 'clear', tod: 'day' } }); game.pause(true); game.camera = 3; game.look(0.1); game.drawOnce(); game.drawOnce(); const m = game.renderer.info, c = game.stage.cockpit; return { ...m, screen: !!c.gauges && c.gauges.mesh.geometry.getAttribute('position').count === 4, own: c.own, open: c.open }; }, id);
     for (const id of Object.keys(CARS)) {
       const m = await see(id);
-      if (m.own !== OWN.includes(id) || m.open !== (id === 'redbull_rb22_2026')) wrong.push(id);
+      if (m.own !== OWN.includes(id) || m.open !== (id === 'redbull_rb22_2026') || m.screen !== FORDS.includes(id)) wrong.push(id);
       if (shots) { await page.evaluate(() => { document.querySelector('#shade').hidden = true; }); await page.screenshot({ path: path.join(shots, `cockpit-${id}.png`) }); }
     }
-    check('eleven cockpits, six of them the cars\u2019 own', !wrong.length && !problems.length, wrong.join() || problems[0] || 'as in v4.8');
+    check('eleven cockpits, six of them the cars\u2019 own, six Ford screens', !wrong.length && !problems.length, wrong.join() || problems[0] || 'as in v4.8');
     const before = await see('ford_gt_2017').then(() => see('mustang'));
     for (let i = 0; i < 4; i++) { await see('ford_gt_2017'); await see('mustang'); }
     const after = await see('mustang'), memory = [before, after].map(m => `${m.geometries} geometries, ${m.textures} textures`);
@@ -42,7 +43,7 @@ export async function cockpitChecks({ newPage, origin, check, shots }) {
       game.sim.state.cd = 0.01;
       await game.advance(0.1, gas); // the first picture from the seat
       await game.advance(3, gas);
-      const c = game.stage.cockpit, seen = { dice: c.string.instanceMatrix.array[13], mirrors: c.mirrors.filter(m => m.glass.visible).length, tach: tach(), dials: [...c.dials.needles.instanceMatrix.array].slice(21, 23) };
+      const c = game.stage.cockpit, seen = { dice: c.string.instanceMatrix.array[13], mirrors: c.mirrors.filter(m => m.glass.visible).length, tach: tach() };
       Object.assign(game.sim.save.opts, { mirrors: false });
       game.drawOnce();
       seen.off = c.mirrors.filter(m => m.glass.visible).length;

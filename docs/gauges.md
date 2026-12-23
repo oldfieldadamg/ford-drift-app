@@ -1,0 +1,14 @@
+# The Fords' gauges
+
+`app/src/cockpit/gauge-faces.js` draws the screen behind the wheel of six Fords by hand, after photos of the real ones (looked at Dec 23, 2026). No photo, font or logo is copied into this repo; links only. Only revs, speed and gear are live. Fuel, temperatures, pressures, mileage and trip figures are part of the picture.
+
+| Car | What is drawn | Photo |
+|---|---|---|
+| Mustang Dark Horse | 2024 Mustang, Track screen | [CJ Pony Parts](https://www.cjponyparts.com/media/images/resource-center/articles/body/5_s650-mustang-digital-dash-overview-drive-modes-track-drag.jpg) |
+| Mustang GTD | Track screen, press picture | [Carscoops](https://www.carscoops.com/wp-content/uploads/2024/06/Mustang-GTD_Performance-cluster_01.jpg) |
+| Mustang Mach 1 | 2018 to 2023 Mustang, Sport screen | [CJ Pony Parts](https://www.cjponyparts.com/media/images/resource-center/articles/body/mustang-lcd-cluster-display-2.jpg) |
+| Ford GT | Sport screen, press picture | [Carscoops](https://www.carscoops.com/wp-content/uploads/2017/01/a3b40032-ford-gt-instrumet-panel-detailed-1.jpg) |
+| Bronco | needle for the speed beside the 8-inch screen | [Bronco6G](https://cdn.bronco6g.com/attachments/25/25813-10dfc4b2d7f1189cb82ff059b6a904d1.webp) |
+| F-150 Raptor R | 2023 Raptor R in Baja mode; the row of revs is from the 2024 F-150 | [The Drive](https://www.thedrive.com/wp-content/uploads/2023/05/26/2023FordF150RaptorR-0051.jpg), [F150gen14](https://cdn.f150gen14.com/attachments/112/112838-4829f52517511de4e066dacc86f6e327.webp) |
+
+Different from the real cars: numbers are larger, so that they can be read in the game; the gear is always shown large; the Mach 1's speedometer goes to 180 instead of the 160 in the photo; at the redline the gear turns red, as a sign to shift.

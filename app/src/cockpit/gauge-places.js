@@ -1,14 +1,26 @@
-// Where the working dials go in a car's own interior. Measured on the models, in units of the car: x forward, y up, z right.
+// Where the working gauges go in a car's own interior. Measured on the models, in units of the car: x forward, y up, z right.
 // A car that is not in the list, such as one from the Workshop, gets them on the dash above the steering wheel's hub.
+import { HIGH, WIDE } from './gauge-faces.js';
 import { GLASS, ray, trianglesOf } from './interior.js';
+
+/** The screens of the cars in gauge-faces.js: at: its middle, w: its width, lean and turn: see screen() in gauges.js. */
+const SCREENS = {
+  ford_bronco_4dr_2022: { at: [6.4, 14.06, -4.01], w: 2.35, lean: 0.3 },
+  ford_gt_2017: { at: [6.4, 7.68, -2.87], w: 2.5, lean: 0.25 },
+  ford_mustang_gtd_2025: { at: [4.15, 8.9, -3.63], w: 3.2, lean: 0.05 },
+  ford_mustang_mach1_2021: { at: [4.6, 9.08, -3.66], w: 3.1, lean: 0.2 },
+};
+/** On the standard dash: a tablet in front of the panel where the plain dials would be, high enough for the steering wheel. q: from seatFor(). */
+const onDash = q => ({ at: [q.ex + 6, q.ey - 2.72, q.ez], w: 3.55, lean: 0.08 });
+/** For screen(). q: the seat, for a car that has the standard dash. */
+export function screenPlace(id, q) {
+  const place = q ? onDash(q) : SCREENS[id];
+  return place && { ...place, h: place.w * HIGH / WIDE };
+}
 
 /** rpm and mph: [x, y, z, radius] of the two dials. */
 const PLACES = {
   cartoon_sports_car_orig: { rpm: [6.1, 11.12, -3.36, 0.66], mph: [6.1, 11.12, -4.86, 0.54] },
-  ford_bronco_4dr_2022: { rpm: [5, 15.03, -4.43, 0.37], mph: [5, 15.03, -3.59, 0.37] },
-  ford_gt_2017: { rpm: [6.4, 7.6, -3.34, 0.42], mph: [6.4, 7.6, -2.4, 0.42] },
-  ford_mustang_gtd_2025: { rpm: [4.15, 8.87, -4.22, 0.52], mph: [4.15, 8.87, -3.04, 0.52] },
-  ford_mustang_mach1_2021: { rpm: [4.6, 9.07, -4.3, 0.52], mph: [4.6, 9.07, -3.02, 0.52] },
   porsche_911_gt3rs_992_2023: { rpm: [4.7, 8.48, -3.36, 0.5], mph: [4.5, 8.4, -2.5, 0.33] },
 };
 
