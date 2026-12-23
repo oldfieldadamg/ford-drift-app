@@ -69,7 +69,7 @@ function v28HitCar(sim,o,p,player,c){ // one car (player or bot) against one obj
 }
 export function v28PropsStep(sim,c,T,dt){
  const L=c.props;if(!L||!L.length)return;
- const cars=[c].concat(c.bots||[]);
+ const cars=[c].concat((c.bots||[]).filter(b=>!b.gone));
  for(const p of L){const D=p.D;
   if(p.vx||p.vy){p.x+=p.vx*dt;p.y+=p.vy*dt;const sp=Math.hypot(p.vx,p.vy),f=Math.exp(-(p.tilt>0.5?D.fr*1.8:D.fr)*dt),dec=Math.max(0,sp*f-(D.tip&&D.shape!=='b'?4:30)*dt);
    if(dec<2){p.vx=p.vy=0;}else{p.vx*=dec/sp;p.vy*=dec/sp;}

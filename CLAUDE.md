@@ -79,6 +79,7 @@ Most wrapped: `startSession` (11 layers), `step` (10), `refreshMenu` (6), `effPa
     node tools/drive-next.mjs saves    # only two tabs, full or blocked storage, damaged saves, results without a connection, 1 min; run after any change to saves
     node tools/drive-next.mjs spa ford_gt_2017 # only these tracks or cars; --shots=folder saves pictures
     node tools/drift-bot.mjs           # does every rear-drive car drift Dearborn Depot without spinning; 5 s; run after any change to steering, tyres or drive modes
+    node tools/drive-all.mjs --part=1/20 # simulated drivers on every car, track and race type, no browser: errors, bad numbers, stuck cars, races that never end. A twentieth: 1 min; without --part all 2,900 drives, 20 min; names pick drives, cars and tracks
     node tools/export-cars.mjs         # 3D models from cars/ and v4.8 into app/data/models/ and models-small/ (for rivals and ghosts), about 20 s
     python3 tools/spectators.py        # the spectators and their movements, made in Blender (pip install bpy) into app/data/spectators.*, 3 s
     node tools/track-cards.mjs         # drawings, tags and lengths of the tracks for the menu; --check compares
