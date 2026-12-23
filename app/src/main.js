@@ -231,7 +231,7 @@ async function start() {
   };
   const menu = createMenu(at('menu'), game);
   const parts = {
-    get sim() { return sim; }, get online() { return online; }, choice, lent, cars, keepTrack: (id, spec) => building.keep(id, spec), driveTrack: id => building.drive(id), stage, rivals, sounds, openCar: code => crafting.importText(code), openTrack: code => building.builder.show({ code }), storage: browserStorage(), panel, menu, open, tapped, start: () => game.start(), pick: game.pick, toMenu, failed, changed: game.changed,
+    get sim() { return sim; }, get online() { return online; }, choice, lent, cars, keepTrack: (id, spec) => building.keep(id, spec), driveTrack: id => building.drive(id), stage, rivals, sounds, openCar: code => crafting.importText(code), openTrack: code => building.builder.show({ code }), storage: browserStorage(), makeRoom: ghosts.clear, panel, menu, open, tapped, start: () => game.start(), pick: game.pick, toMenu, failed, changed: game.changed,
     async toPad() { const data = await loadTrack(PARKED); sim = newSim(sim.save, data); onPad(); sim.leave(); },
   };
   const building = createBuilding(at('builder'), parts), crafting = createCrafting(parts), online = createConnecting(parts);
