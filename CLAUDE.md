@@ -4,7 +4,7 @@ Browser drifting game, live at https://oldfieldadamg.github.io/ford-drift-app/. 
 
 | | Where | Status |
 |---|---|---|
-| **The game** (v5.2, three.js, modules) | `app/` source, built into `next/` and `index.html` | What players use. Launched Dec 22, 2026. How it works: `docs/rewrite-plan.md` |
+| **The game** (v5.3, three.js, modules) | `app/` source, built into `next/` and `index.html` | What players use. Launched Dec 22, 2026. How it works: `docs/rewrite-plan.md` |
 | **v4.8**, the version before | `Ford_Racing_Drift_App_v4.8.html`, one 5.9 MB file with its own WebGL2 renderer | Still playable, linked under HELP, Credits. Frozen: the tests compare the game with it |
 
 `index.html` is made by `npm run build` and never edited by hand. "The live game" in older notes and comments means v4.8.
