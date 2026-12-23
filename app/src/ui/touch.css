@@ -106,6 +106,7 @@
   .steer-buttons.pedals-two .steering { inset-inline-start: 0; bottom: calc(190px * var(--ts)); }
 }
 @media (max-width: 385px) and (orientation: portrait) { /* handbrake, clutch and gears fit between the two pedals */
+  .ranges { top: 52px; } /* the speed reaches as far as they do */
   #touch, #touch.pedals-two { --hands: .6; --hands-at: calc(20px + 100px * var(--ts)); }
   #touch:not(.pedals-two) { --hands-at: 14px; }
   .clutch { width: calc(94px * var(--ts) * var(--hands)); }
