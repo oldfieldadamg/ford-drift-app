@@ -14,8 +14,8 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 
 - On trial at `/ford-drift-app/test/`, from `claude/project-thread-4dhiu2`: the bug hunt and polish on top of 5.3 (saves and online, code review, simulated drivers, smoothness, looks, layout on 16 screen sizes, working dials in the six cars with their own interior). Goes live only after Adam approves it; then bump the version and write What's New.
 - Adam has not yet decided on wall friction: touching a wall slows the car by how hard it presses. It is one commit, `cfcb77a`; revert it if Adam does not want it.
-- On `claude/project-thread-8gz7ji`, not on trial yet: six Fords with gauge screens like the real cars' (`docs/gauges.md`). Tried in a browser, not on a phone.
-- Support for pictures on car models is in, but no car uses it. The car files Adam added on Dec 22 were not used; the asset thread has the open question.
+- On `claude/project-thread-8gz7ji`, not on trial yet: the Raptor R has an interior drawn by hand in its own body (`docs/interiors.md`), with the driver in the front seat; the Dark Horse is next, then a better AE86 from Martin Trafas's original (CC BY). The Ford gauge screens (`docs/gauges.md`) are on trial. Tried in a browser, not on a phone.
+- Support for pictures on car models is in, but no car uses it. The car files Adam added on Dec 22 came from commercial games and are not used.
 - Dirt grip is about 1 g, more than real dirt (0.6 to 0.7). Adam left it for now; `Grip on dirt` under Developer changes it.
 - Whoops are 12 inches high; the Dirt Test Track also has 8-inch ones to compare. Adam has not picked.
 - Pinned by Adam for a future version: opponents on the player's full physics (up to seven more cars to calculate, so check phones).
