@@ -20,7 +20,7 @@ function v28PropList(sim,T){
   if(T.colG){const a=T.colG.get(Math.floor(x/T.colC)+','+Math.floor(y/T.colC));if(a)for(const k of a)if(v27Contact(k,x,y,r+4))return false;}
   for(const p of out)if((p.x-x)**2+(p.y-y)**2<(PROP_T[p.t].r+r+3)**2)return false;
   for(const q of (T._cap||[]))if((q.x-x)**2+(q.y-y)**2<(Math.max(q.D.hx,q.D.hz)+r+4)**2)return false;return true;};
- const put=(t,i,off,jit)=>{if(T.theme==='touge'&&t!=='cone')return; // a public mountain road: no tyre walls or drums, just cones
+ const put=(t,i,off,jit)=>{if((T.theme==='touge'||T.survey)&&t!=='cone')return; // a public mountain road: no tyre walls or drums, just cones; a measured track has its own walls
  const p=T.pts[v27Idx(T,i)],nn=T.nrm[v27Idx(T,i)],tt=T.tan[v27Idx(T,i)],x=p[0]+nn[0]*off+tt[0]*(jit||0),y=p[1]+nn[1]*off+tt[1]*(jit||0);
   if(free(x,y,PROP_T[t].r))out.push({t,x,y,ry:Math.atan2(tt[1],tt[0])+(t==='water'?0:rnd()*6.28)});};
  // the start-straight cones become movable objects too

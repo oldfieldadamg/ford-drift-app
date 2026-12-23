@@ -7,6 +7,7 @@ import { angleOf, createGauges, discs, reading, screen } from '../src/cockpit/ga
 import { FACES, faceOf } from '../src/cockpit/gauge-faces.js';
 import { gaugePlaces, screenPlace } from '../src/cockpit/gauge-places.js';
 import { findInterior } from '../src/cockpit/interior.js';
+import { ownMirrors } from '../src/cockpit/own-mirrors.js';
 import { seatFor, sideOf } from '../src/cockpit/seat.js';
 import { packParts } from '../src/core/model.js';
 import { carFromPkg } from '../src/physics/cars.js';
@@ -15,7 +16,7 @@ import { materialsFor } from '../src/render/car-pictures.js';
 import { GLASS, PICTURE, PLAIN, carMaterials } from '../src/render/materials.js';
 import { data } from './load.js';
 
-const OWN = ['ford_mustang_gtd_2025', 'ford_mustang_mach1_2021', 'ford_gt_2017', 'ford_bronco_4dr_2022', 'porsche_911_gt3rs_992_2023', 'cartoon_sports_car_orig'];
+const OWN = ['ford_mustang_gtd_2025', 'ford_mustang_mach1_2021', 'ford_gt_2017', 'ford_bronco_4dr_2022', 'porsche_911_gt3rs_992_2023', 'cartoon_sports_car_orig', 'toyota_ae86_trueno'];
 const model = id => { const b = gunzipSync(fs.readFileSync(new URL(`../data/models/${id}.bin`, import.meta.url))); return { meta: data.models[id], buffer: b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) }; };
 
 test('the dials show revs, speed and gear', () => {
@@ -62,6 +63,7 @@ function pen() {
   return { ctx, said, bad };
 }
 
+const FIGURES = ['ford_gt_2017', 'toyota_ae86_trueno']; // theirs are lines, not words
 for (const [id, face] of Object.entries(FACES)) test(`${id}: its screen shows speed, gear and revs at any speed and with any engine`, () => {
   assert.ok(data.cars[id] || id === 'mustang', 'a car of the game');
   for (const red of [5800, 7000, 7500, 9000, 12000]) for (const [rpm, mph, gear] of [[0, 0, 'N'], [3210, 47, '3'], [red, 199, '10'], [red * 1.2, 1234, 'R']]) {
@@ -69,7 +71,7 @@ for (const [id, face] of Object.entries(FACES)) test(`${id}: its screen shows sp
     face.back(ctx, now);
     face.front(ctx, now);
     assert.deepEqual(bad, [], `${red} ${rpm}`);
-    if (id !== 'ford_gt_2017') assert.ok(said.includes(String(mph)) && said.includes(gear), 'speed and gear'); // the GT's figures are lines
+    if (!FIGURES.includes(id)) assert.ok(said.includes(String(mph)) && said.includes(gear), 'speed and gear'); 
     if (id !== 'ford_gt_2017' && id !== 'ford_bronco_4dr_2022') assert.ok(said.includes(String(now.max)), 'the end of the scale');
   }
 });
@@ -104,4 +106,20 @@ test('a model with a picture: its points find their place in it, other models ar
   assert.equal(without.of(PICTURE), kinds[PLAIN], 'no picture: its own colours');
   assert.equal(without.of(GLASS), kinds[GLASS]);
   assert.equal('uv' in pack(square).meta.parts[0], false);
+});
+
+test('the AE86 has working mirrors in its own housings, clear windows and wheels of its own', () => {
+  const id = 'toyota_ae86_trueno', m = model(id), { eye } = findInterior(m, seatFor(carFromPkg(data.cars[id])), true), { list, geometry } = ownMirrors(id, m, eye);
+  assert.deepEqual(list.map(v => v.id), ['rear', 'l', 'r']);
+  for (const v of list) {
+    const uv = geometry[v.id].getAttribute('uv').array, at = geometry[v.id].getAttribute('position').array;
+    assert.ok(uv.every(n => n >= 0 && n <= 1) && Math.min(...uv) === 0 && Math.max(...uv) === 1, 'the whole picture on the glass');
+    assert.ok(at.every(Number.isFinite) && v.w > 0.8 && v.h > 0.4 && v.p[0] > eye[0], `${v.id} in front of the driver`);
+  }
+  assert.ok(list[1].p[2] < 0 && list[2].p[2] > 0, 'left and right');
+  assert.equal(ownMirrors('ford_gt_2017', m, eye), undefined);
+  assert.ok(m.meta.picture && fs.existsSync(new URL(`../data/models/${id}.webp`, import.meta.url)), 'its picture is there');
+  const kinds = new Set(new Uint8Array(m.buffer, m.meta.parts[0].mat, m.meta.parts[0].v));
+  for (const k of [GLASS, PICTURE, 2, 3]) assert.ok(kinds.has(k), `material ${k}: windows, picture, headlights, tail lamps`);
+  assert.deepEqual(m.meta.parts.map(p => p.name), ['body', 'wheel0', 'wheel1', 'wheel2', 'wheel3']);
 });

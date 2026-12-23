@@ -9,6 +9,7 @@ const SCREENS = {
   ford_gt_2017: { at: [6.4, 7.68, -2.87], w: 2.5, lean: 0.25 },
   ford_mustang_gtd_2025: { at: [4.15, 8.9, -3.63], w: 3.2, lean: 0.05 },
   ford_mustang_mach1_2021: { at: [4.6, 9.08, -3.66], w: 3.1, lean: 0.2 },
+  toyota_ae86_trueno: { at: [5.89, 8.63, 3.98], w: 3.06, lean: 0.15 },
 };
 /** On the standard dash: a tablet in front of the panel where the plain dials would be, high enough for the steering wheel. q: from seatFor(). */
 const onDash = q => ({ at: [q.ex + 6, q.ey - 2.72, q.ez], w: 3.55, lean: 0.08 });

@@ -7,6 +7,7 @@ import { FAR, FAR_TREES, SMALL, TREES, createChunks } from './chunks.js';
 import { addTrackDetail } from './detail.js';
 import { buildDirtPad } from './dirt-pad.js';
 import { buildFeatures, buildGround } from './features.js';
+import { buildMeasured } from './measured.js';
 import { MeshB } from './mesh.js';
 import { createPeople } from './people.js';
 import { buildNature } from './nature.js';
@@ -16,6 +17,7 @@ import { v26Scene, v27Scene, v29Crowds, v30Gallery } from './roadside.js';
 import { buildStands } from './stands.js';
 import { v30Env, v30Ground, v30Post } from './touge.js';
 import { addUrban } from './urban.js';
+import { paintVenue, placesVenue, plantVenue, wallVenue } from './venue.js';
 
 /**
  * key    track id, track: sim.track after a start, pad: sim.pad
@@ -27,7 +29,7 @@ import { addUrban } from './urban.js';
  *   solid    { b, c }, cones, walls, trunks: what the car can hit, in the collider file's form
  *   crowd    [[x, y]] where there are people, for the sound; people: each of them, see people.js
  */
-export function buildWorld({ key, track: T, pad, zones = false, block = T.dem ? 2000 : 1300 }) {
+export function buildWorld({ key, track: T, pad, zones = false, block = T.dem ? 2000 : T.survey ? 900 : 1300 }) {
  const E=THEMES[T.theme],n=T.pts.length,hw=T.width/2,rnd=mulberry(key.length*9973+n);
  const areaK=clamp(T.ww*T.wh/(3600*2600),1,4),mk=Math.max(1,Math.hypot(T.ww,T.wh)/2/4300);
  const rec={b:[],c:[],off:0},main=new MeshB(rec),mFR=new MeshB(),mDH=new MeshB(),mArch=new MeshB(),mGLH=new MeshB(),mLow=new MeshB();
@@ -50,6 +52,14 @@ export function buildWorld({ key, track: T, pad, zones = false, block = T.dem ? 
  const X={T,TG,E,sim,pad,zones,rec,main,mFR,mDH,mArch,mGLH,mLow,rnd,at,yawOf,facing,onRoad,farFromTrack,clearRect,hw,n,areaK,mk,dirt,asp,flushWide,flushTrees,
   gs:null,crowd:[],cap:[],shapes:new Map(),cones:[],walls:[],trunks:[],people:[]};
  X.person=createPeople(X);
+ const done=solid=>({chunks:chunks.done(),arch:mArch.a,shapes:Object.fromEntries(X.shapes),objects:X.cap,solid,cones:X.cones,walls:X.walls,trunks:X.trunks,crowd:X.crowd,people:X.people});
+ if(T.survey){ // a measured track has its own ground and its own things on it
+  buildMeasured(X);flushWide();
+  paintVenue(X);if(zones)v26Scene(X);wallVenue(X);chunks.add(main.a,lift,m=>m===METAL?SMALL:'');main.a.length=0;
+  const taken=placesVenue(X);flushWide();
+  plantVenue(X,taken);flushWide();
+  return done({b:rec.b.slice(),c:rec.c.slice()});
+ }
  if(!T.elev){ // the plain, in tiles: one huge piece is too coarse for the depth buffer and hides the road
   const N=20,w=(T.ww+18000)/N,d=(T.wh+18000)/N,A=(i,j)=>[-9000+i*w,0,-9000+j*d];
   for(let i=0;i<N;i++)for(let j=0;j<N;j++)main.quad(A(i,j),A(i+1,j),A(i+1,j+1),A(i,j+1),E.ground,11,[0,1,0]);
@@ -72,5 +82,5 @@ export function buildWorld({ key, track: T, pad, zones = false, block = T.dem ? 
  lift=null;
  if(T.elev){if(T.dem)v30Ground(X);else buildGround(X);flush();}
  if(TG){v30Post(X);flush();}
- return {chunks:chunks.done(),arch:mArch.a,shapes:Object.fromEntries(X.shapes),objects:X.cap,solid,cones:X.cones,walls:X.walls,trunks:X.trunks,crowd:X.crowd,people:X.people};
+ return done(solid);
 }

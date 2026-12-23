@@ -2,18 +2,20 @@
 
 Overwrite this file at the end of each session. One page at most: what is in flight, not history.
 
-**Updated:** Dec 23, 2026. 5.4 is live.
+**Updated:** Dec 23, 2026. 5.5 is live.
 
 ## Now
 
-- 5.4 is live: the bug hunt and polish (looks, smoothness, layout on 16 screen sizes, safer saves), working gauges, gauge screens in six Fords (`docs/gauges.md`, not yet seen on a phone by us), and walls that slow the car by how hard it hits them instead of grabbing it (Adam agreed on Dec 23).
+- 5.5 is live: Ebisu Minami from laser heights, the AE86 from Martin Trafas's own file (CC BY 4.0, `tools/ae86.mjs`), our own interiors for the Raptor R and Dark Horse (`docs/interiors.md`), whole lakes. Adam: "Release everything".
+- Japan's mapping agency (GSI) has not said whether a public game from its heights needs approval. Adam released Minami knowing that. If the agency asks, take the track out. Keep its credit in HELP and README.
 - Going back to v4.8 takes one command and a push: "Releasing" in `CLAUDE.md`.
-- 5.4 starts the online season `v5.4` empty. Lap and stage times on the device stay.
+- 5.5 starts the online season `v5.5` empty. Lap and stage times on the device stay.
 
 ## Next
 
-- Next for `/ford-drift-app/test/`: the Raptor R's own interior, from `claude/project-thread-8gz7ji`; the Dark Horse and a better AE86 follow there.
-- Support for pictures on car models is in, but no car uses it. The car files Adam added on Dec 22 were not used; the asset thread has the open question.
+- Nothing is on trial. `/ford-drift-app/test/` holds the build that became 5.5.
+- Minami has no online boards yet (`PADS` in `online/boards.js`).
+- The car files Adam added on Dec 22 appear to come from commercial games and are not used.
 - Dirt grip is about 1 g, more than real dirt (0.6 to 0.7). Adam left it for now; `Grip on dirt` under Developer changes it.
 - Whoops are 12 inches high; the Dirt Test Track also has 8-inch ones to compare. Adam has not picked.
 - Pinned by Adam for a future version: opponents on the player's full physics (up to seven more cars to calculate, so check phones).

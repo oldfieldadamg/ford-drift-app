@@ -6,9 +6,9 @@ const dir = new URL('../', import.meta.url);
 const json = f => JSON.parse(fs.readFileSync(new URL(f, dir), 'utf8'));
 const folder = f => Object.fromEntries(fs.readdirSync(new URL(f, dir)).filter(n => n.endsWith('.json')).map(n => [n.slice(0, -5), json(f + n)]));
 
-function allTracks() { // each mountain is its own file
-  const { real, ...rest } = folder('data/tracks/'), parts = Object.values(rest);
-  return { real, touge: { areas: Object.assign({}, ...parts.map(p => p.areas)), tracks: Object.assign({}, ...parts.map(p => p.tracks)) } };
+function allTracks() { // each mountain and each measured track is its own file
+  const { real, ...rest } = folder('data/tracks/'), measured = k => k.startsWith('survey-'), parts = Object.keys(rest).filter(k => !measured(k)).map(k => rest[k]);
+  return { real: { ...real, ...Object.fromEntries(Object.keys(rest).filter(measured).map(k => [k.slice(7), rest[k]])) }, touge: { areas: Object.assign({}, ...parts.map(p => p.areas)), tracks: Object.assign({}, ...parts.map(p => p.tracks)) } };
 }
 
 export const recordings = folder('test/golden/');

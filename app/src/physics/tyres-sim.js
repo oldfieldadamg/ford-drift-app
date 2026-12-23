@@ -6,6 +6,7 @@ import { V4PU, V4P_CRR, V4P_G, V4P_INERT, V4P_RHO, v4pDrive } from './drivetrain
 import { donut, driftOnDirt, loadsOf } from './dirt.js';
 import { vtcManual } from './gearbox.js';
 import { squatLoad, squatStep } from './squat.js';
+import { pressOf } from './survey.js';
 import { V41, v40On, v42SteerK, v45Lock, v47Over } from './tyres.js';
 import { clamp, lerp } from './util.js';
 
@@ -73,7 +74,7 @@ function v46Drive(sim,c,inp,w,dt,X,m){
  return 0;
 }
 export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
- const K=X.loose?{...V51,...X.loose.K}:v51(sim),now=!sim.as48,loads=now&&X.dirt?loadsOf(c):null,G0=9.81,m=clamp(+sim.P.mass||1500,500,4500),g=v46Geo(sim,c),W=v40W(sim);
+ const K=X.loose?{...V51,...X.loose.K}:v51(sim),now=!sim.as48,loads=now&&X.dirt?loadsOf(c):null,press=now&&X.press?pressOf(c):null,G0=9.81,m=clamp(+sim.P.mass||1500,500,4500),g=v46Geo(sim,c),W=v40W(sim);
  const raw=clamp(K.muA*Math.pow(Math.max(gS,0.3),K.muE),0.35,3.6),mu=X.loose?X.loose.mu:now&&X.dirt?driftOnDirt(raw):raw;
  const Iz=m*g.a*g.b*1.05*(X.loose?1:W); // on dirt by its real mass
  const split=X.loose?clamp(+sim.P.awdF||0.4,0.1,0.9):0.4,dsp=sim.P.drive==='fwd'?[1,0]:(sim.P.drive==='awd'?[split,1-split]:[0,1]); // on dirt as set in Tuning > AWD torque split
@@ -117,7 +118,7 @@ export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
   // loads
   const dNx=m*(now?squatLoad(c):ax)*g.h/g.L,Nf=Math.max(0.1*m*G0,m*G0*g.b/g.L-dNx),Nr=Math.max(0.1*m*G0,m*G0*g.a/g.L+dNx);
   const dNy=m*ay*g.h/g.tw;
-  const N=loads?loads.map((x,i)=>x*m*G0*(i<2?g.b:g.a)/g.L/2):[Nf/2-dNy*0.52/2,Nf/2+dNy*0.52/2,Nr/2-dNy*0.48/2,Nr/2+dNy*0.48/2].map(x=>Math.max(0,x)); // on dirt the suspension says how hard each wheel is pressed down
+  const N=loads?loads.map((x,i)=>x*m*G0*(i<2?g.b:g.a)/g.L/2):[Nf/2-dNy*0.52/2,Nf/2+dNy*0.52/2,Nr/2-dNy*0.48/2,Nr/2+dNy*0.48/2].map((x,i)=>Math.max(0,x)*(press?press[i]:1)); // on dirt the suspension says how hard each wheel is pressed down
   let Fx=0,Fy=0,Mz=0;const Fw=[0,0],Kw=[0,0],vxA=[0,0];let sAx=[0,0];
   for(let i=0;i<4;i++){
    const ax2=i<2?0:1,vxp=bf-av*PY[i],vyp=bl+av*PX[i];

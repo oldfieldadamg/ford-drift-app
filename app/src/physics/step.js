@@ -15,9 +15,10 @@ import { bank, v26Land, v26Step, v26TakeOff, v26Weather } from './score.js';
 import { looseGround } from './dirt.js';
 import { latLimit } from './grip.js';
 import { finishSession } from './session.js';
-import { FEAT, V48_LIQ, elevAt, jumpG, terrainAt, v48LiqStep, v48Pop } from './terrain.js';
+import { FEAT, ONE_G, V48_LIQ, elevAt, jumpG, terrainAt, v48LiqStep, v48Pop } from './terrain.js';
 import { trackQuery } from './track.js';
 import { squatLean, squatStep } from './squat.js';
+import { pressMean } from './survey.js';
 import { v46Geo, v46On, v46Step } from './tyres-sim.js';
 import { V41, V43, v27DriveGrip, v27Stab, v27Steer, v37Clutch, v40On, v40Tyres, v40Yaw, v42Line, v42SteerK, v45Lock, v51Soft } from './tyres.js';
 import { clamp, lerp } from './util.js';
@@ -67,14 +68,15 @@ const HOLD={
  yaw:8,     // a car reaches its turn rate at least this quickly on tarmac (per second)
  slip:0.11  // radians: below this slide angle stability control leaves the car alone
 };
-/** Shares the grip between braking or gas and cornering. vf0, vf: speed before and after pedals. Returns the speed left, the most sideways force (most) and what is left for turning (turn). */
-function hold(sim,c,vf0,vf,vl,gS,dt){
- const v=Math.hypot(vf,vl),most=latLimit(c.car||curCar(sim),sim.P,gS,v*V4PU)/V4PU,ax=(vf-vf0)/dt;
+/** Shares the grip between braking or gas and cornering. press: how hard the ground presses the car against standing still, fall: how much the road's camber pulls it to the right; 1 and 0 on level roads. vf0, vf: speed before and after pedals. Returns the speed left, the most sideways force (most) and what is left for turning (turn). */
+function hold(sim,c,vf0,vf,vl,gS,dt,press,fall){
+ const v=Math.hypot(vf,vl),most=Math.max(1,press*latLimit(c.car||curCar(sim),sim.P,gS,v*V4PU)/V4PU),ax=(vf-vf0)/dt;
  const share=v42SteerK(sim,c),full=sim.P.steerRate*share*clamp(v/200,0,1)*(1-0.45*clamp(v/sim.P.maxSpeed,0,1))*v;
- const ay=Math.min(most,Math.abs(c.steer)/share*Math.min(full,most*HOLD.over));
- if(ax>0&&vf>0)return {vf:vf0+Math.min(ax,most*Math.max(HOLD.gas,Math.sqrt(1-(ay/most)**2)))*dt,most,turn:ay}; // on the gas the front tyres keep turning the car, and the engine gets what is left
- const h=Math.hypot(ax/Math.max(most,Math.abs(ax)),ay/most); // brakes alone keep their tested stopping distance
- return h>1&&v>30?{vf:vf0+ax/h*dt,most,turn:ay/h}:{vf,most,turn:ay};
+ const aid=clamp(Math.sign(c.steer)*fall,-0.5*most,0.5*most); // camber: gravity helps in a corner that leans in, and takes its share where the road leans out
+ const ay=Math.min(most+aid,Math.abs(c.steer)/share*Math.min(full,(most+aid)*HOLD.over)),tyre=Math.abs(ay-aid);
+ if(ax>0&&vf>0)return {vf:vf0+Math.min(ax,most*Math.max(HOLD.gas,Math.sqrt(Math.max(0,1-(tyre/most)**2))))*dt,most,turn:ay}; // on the gas the front tyres keep turning the car, and the engine gets what is left
+ const h=Math.hypot(ax/Math.max(most,Math.abs(ax)),tyre/most); // brakes alone keep their tested stopping distance
+ return h>1&&v>30?{vf:vf0+ax/h*dt,most,turn:aid?Math.max(0,aid+(ay-aid)/h):ay/h}:{vf,most,turn:ay};
 }
 export function drive(sim,c,T,dt){
  const inp=readInput(sim);c.gas=inp.throttle; // for the engine's sound
@@ -118,8 +120,8 @@ export function drive(sim,c,T,dt){
  const gS=sim.P.grip*(off?lerp(V41.offG,0.9,ofr):(dirt?lerp(0.62,0.92,ofr):1))*v26Grip(sim,c,on,dirt); // surface grip before throttle and handbrake
  g*=v26Grip(sim,c,on,dirt);
  g=Math.max(g,0.4);
- const tm=v40On(sim,c,vf),held=!sim.as48&&!tm&&!s46&&!air&&c.gm!=='drag'?hold(sim,c,vf0,vf,vl,gS,dt):null;if(held)vf=held.vf; // 5.3: outside Drift the tyres have a limit
- if(s46){const r46=v46Step(sim,c,inp,vf,vl,gS,dt,{on,off,dirt,ofr,boosting,mx,loose:loose?looseGround(sim,c,gS,Math.hypot(vf,vl)):null});vf=r46[0];vl=r46[1];}
+ const tm=v40On(sim,c,vf),held=!sim.as48&&!tm&&!s46&&!air&&c.gm!=='drag'?hold(sim,c,vf0,vf,vl,gS,dt,T.survey?pressMean(c):1,T.survey&&!c.air?-ONE_G*Math.sin(c.gr||0):0):null;if(held)vf=held.vf; // 5.3: outside Drift the tyres have a limit
+ if(s46){const r46=v46Step(sim,c,inp,vf,vl,gS,dt,{on,off,dirt,ofr,boosting,mx,press:!!T.survey,loose:loose?looseGround(sim,c,gS,Math.hypot(vf,vl)):null});vf=r46[0];vl=r46[1];}
  else if(!air){if(tm)vl=v40Tyres(sim,c,inp,vf,vl,gS,dt);else if(held){const k=inp.hand||off||dirt?g:g/gS*Math.max(gS,HOLD.stiff);vl-=clamp(vl*(1-Math.exp(-k*dt)),-held.most*dt,held.most*dt);c.tg=null;}else{vl*=Math.exp(-g*dt);c.tg=null;}}
  c.vx=vf*ca-vl*sa;c.vy=vf*sa+vl*ca;
  const sp2=Math.hypot(vf,vl),dir=vf<-30?-1:1;

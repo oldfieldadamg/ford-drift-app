@@ -3,8 +3,9 @@ import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { CARS } from '../app/src/core/choose.js';
 
-const OWN = ['ford_mustang_gtd_2025', 'ford_mustang_mach1_2021', 'ford_gt_2017', 'ford_bronco_4dr_2022', 'porsche_911_gt3rs_992_2023', 'cartoon_sports_car_orig'];
-const FORDS = ['mustang', 'f150_raptor_r', ...OWN.filter(id => id.startsWith('ford_'))]; // with a screen like the real car's
+const OWN = ['ford_mustang_gtd_2025', 'ford_mustang_mach1_2021', 'ford_gt_2017', 'ford_bronco_4dr_2022', 'porsche_911_gt3rs_992_2023', 'cartoon_sports_car_orig', 'toyota_ae86_trueno'];
+const DRAWN = ['mustang', 'f150_raptor_r']; // cockpit/interiors/
+const SCREENS = ['mustang', 'f150_raptor_r', 'toyota_ae86_trueno', ...OWN.filter(id => id.startsWith('ford_'))]; // with a screen like the real car's
 const MOST = { draws: 270, triangles: 520000 }; // more draws than from outside (a wide view, the cabin, a mirror), but fewer triangles, as the car's body is not drawn
 
 export async function cockpitChecks({ newPage, origin, check, shots }) {
@@ -21,16 +22,16 @@ export async function cockpitChecks({ newPage, origin, check, shots }) {
 
   async function everyCar() {
     const { page, problems } = await open('?track=skid', 480, 270), wrong = [];
-    const see = id => page.evaluate(async car => { await game.open({ car, track: 'skid', mode: 'drift', weather: { sky: 'clear', tod: 'day' } }); game.pause(true); game.camera = 3; game.look(0.1); game.drawOnce(); game.drawOnce(); const m = game.renderer.info, c = game.stage.cockpit; return { ...m, screen: !!c.gauges && c.gauges.mesh.geometry.getAttribute('position').count === 4, own: c.own, open: c.open }; }, id);
+    const see = id => page.evaluate(async car => { await game.open({ car, track: 'skid', mode: 'drift', weather: { sky: 'clear', tod: 'day' } }); game.pause(true); game.camera = 3; game.look(0.1); game.drawOnce(); game.drawOnce(); const m = game.renderer.info, c = game.stage.cockpit; return { ...m, screen: !!c.gauges && c.gauges.mesh.geometry.getAttribute('position').count === 4, own: c.own, drawn: !!c.centre, open: c.open }; }, id);
     for (const id of Object.keys(CARS)) {
       const m = await see(id);
-      if (m.own !== OWN.includes(id) || m.open !== (id === 'redbull_rb22_2026') || m.screen !== FORDS.includes(id)) wrong.push(id);
+      if (m.own !== OWN.includes(id) || m.open !== (id === 'redbull_rb22_2026') || m.screen !== SCREENS.includes(id) || m.drawn !== DRAWN.includes(id)) wrong.push(id);
       if (shots) { await page.evaluate(() => { document.querySelector('#shade').hidden = true; }); await page.screenshot({ path: path.join(shots, `cockpit-${id}.png`) }); }
     }
-    check('eleven cockpits, six of them the cars\u2019 own, six Ford screens', !wrong.length && !problems.length, wrong.join() || problems[0] || 'as in v4.8');
-    const before = await see('ford_gt_2017').then(() => see('mustang'));
-    for (let i = 0; i < 4; i++) { await see('ford_gt_2017'); await see('mustang'); }
-    const after = await see('mustang'), memory = [before, after].map(m => `${m.geometries} geometries, ${m.textures} textures`);
+    check('eleven cockpits, seven of them the cars\u2019 own, seven with the real car\u2019s screen', !wrong.length && !problems.length, wrong.join() || problems[0] || 'as listed');
+    const round = async () => { await see('ford_gt_2017'); await see('toyota_ae86_trueno'); await see('f150_raptor_r'); await see('mustang'); return see('chevrolet_corvette_c8'); }, before = await round(); // two with their own, one of them with mirrors and a picture, two drawn ones and a plain one
+    for (let i = 0; i < 3; i++) await round();
+    const after = await see('chevrolet_corvette_c8'), memory = [before, after].map(m => `${m.geometries} geometries, ${m.textures} textures`);
     check('changing cockpits leaves nothing behind', memory[0] === memory[1], memory.join(' then '));
     await page.close();
   }
@@ -56,7 +57,7 @@ export async function cockpitChecks({ newPage, origin, check, shots }) {
     await page.close();
   }
 
-  /** The dials in a car's own interior, and a picture on a model (no car has one yet, so it is a made-up square). */
+  /** The dials in a car's own interior, a picture on a model (a made-up square), and the AE86, which has both and mirrors in its own housings. */
   async function gauges() {
     const { page, problems } = await open('?track=skid&mode=ta&car=ford_mustang_gtd_2025', 480, 270);
     const s = await page.evaluate(async () => {
@@ -93,6 +94,16 @@ export async function cockpitChecks({ newPage, origin, check, shots }) {
       return green / (w * h);
     });
     check('a picture on a car model is drawn', !problems.length && colour > 0.02, problems[0] || `${(colour * 100).toFixed(1)}% of the screen has its colour`);
+    const own = await page.evaluate(async () => {
+      await game.open({ car: 'toyota_ae86_trueno', track: 'skid', mode: 'drift', weather: { sky: 'clear', tod: 'day' } });
+      game.pause(true);
+      game.camera = 3;
+      game.look(0.1);
+      for (let i = 0; i < 6; i++) game.drawOnce();
+      const c = game.stage.cockpit, there = c.mirrors.map(m => m.id).join(), seen = c.mirrors.filter(m => m.glass.visible).length;
+      return { there, seen, picture: c.model.picture?.width, wheel: !!c.steer };
+    });
+    check('the AE86 has its own mirrors, dash and picture', !problems.length && own.there === 'rear,l,r' && own.seen >= 2 && own.picture > 1000 && own.wheel, problems[0] || JSON.stringify(own));
     await page.close();
   }
 
@@ -138,6 +149,6 @@ export async function cockpitChecks({ newPage, origin, check, shots }) {
     await page.close();
   }
 
-  const jobs = [everyCar, driving, gauges, choosing, alive, () => budget('haruna', 'ta'), () => budget('irohadown', 'race'), () => budget('suzuka', 'race'), () => budget('haruna', 'race', 'toyota_ae86_trueno'), () => budget('irohaup', 'ta', 'porsche_911_gt3rs_992_2023')];
+  const jobs = [everyCar, driving, gauges, choosing, alive, () => budget('haruna', 'ta'), () => budget('irohadown', 'race'), () => budget('suzuka', 'race'), () => budget('haruna', 'race', 'toyota_ae86_trueno'), () => budget('haruna', 'race', 'f150_raptor_r'), () => budget('irohaup', 'ta', 'porsche_911_gt3rs_992_2023')];
   await Promise.all(Array.from({ length: 4 }, async () => { while (jobs.length) { const job = jobs.shift(); await job().catch(e => check('cockpit', false, e.message)); } }));
 }
