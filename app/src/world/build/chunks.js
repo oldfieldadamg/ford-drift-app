@@ -7,7 +7,7 @@ export const STEP = 20; // a tree's material number says how high above the grou
 export const SMALL = 'small '; // blocks of guard rails and posts, too thin to see from afar
 
 class Bytes {
-  constructor(Type, per) { this.Type = Type; this.per = per; this.data = new Type(per * 3072); this.length = 0; }
+  constructor(Type, per) { this.Type = Type; this.per = per; this.data = new Type(per * 384); this.length = 0; }
   room(n) {
     if (this.length + n <= this.data.length) return;
     const bigger = new this.Type(Math.max(this.data.length * 2, this.length + n));
@@ -17,22 +17,24 @@ class Bytes {
   done() { return this.data.slice(0, this.length); }
 }
 
-/** size: width of a block in game units. */
-export function createChunks(size) {
+/** size: width of a block in game units. wide: from which size on a piece is too big for a block. */
+export function createChunks(size, wide = size) {
   const blocks = new Map();
   const block = key => {
     let b = blocks.get(key);
     if (!b) blocks.set(key, b = { position: new Bytes(Float32Array, 3), normal: new Bytes(Int8Array, 4), tint: new Bytes(Uint8Array, 4) });
     return b;
   };
+  let was = {};
   return {
     /** Takes 12-number vertices from MeshB. T: lift them onto this track's hills. layer(material): start of the block's name, to keep some pieces in blocks of their own. */
     add(a, T, layer = () => '') {
       for (let i = 0; i < a.length; i += 36) {
         const x = (a[i] + a[i + 12] + a[i + 24]) / 3, z = (a[i + 2] + a[i + 14] + a[i + 26]) / 3;
-        const wide = Math.max(Math.abs(a[i] - x), Math.abs(a[i + 2] - z), Math.abs(a[i + 24] - x), Math.abs(a[i + 26] - z)) > size;
-        const group = layer(a[i + 11]);
-        const b = block(wide || group === FAR ? FAR : `${group}${Math.floor(x / size)},${Math.floor(z / size)}`), { position: p, normal: n, tint: c } = b;
+        const huge = Math.max(Math.abs(a[i] - x), Math.abs(a[i + 2] - z), Math.abs(a[i + 24] - x), Math.abs(a[i + 26] - z)) > wide;
+        const group = huge ? FAR : layer(a[i + 11]), across = Math.floor(x / size), down = Math.floor(z / size);
+        if (group !== was.group || group !== FAR && (across !== was.across || down !== was.down)) was = { group, across, down, block: block(group === FAR ? FAR : `${group}${across},${down}`) }; // most triangles go where the one before went
+        const { position: p, normal: n, tint: c } = was.block;
         p.room(9); n.room(12); c.room(12);
         for (let q = i; q < i + 36; q += 12) {
           const px = a[q], pz = a[q + 2];

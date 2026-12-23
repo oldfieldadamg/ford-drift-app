@@ -27,9 +27,10 @@ export function moveLead(T, b, dt, { goal, want, road, c, gap }) {
   b.beta += b.betaV * dt;
   b.knockV += (-b.knock * 30 - b.knockV * 9) * dt; // a hit turns it a little, and it catches that
   b.knock += b.knockV * dt;
+  b.slant += (Math.atan2(b.latV, Math.max(b.v, 40)) - b.slant) * Math.min(1, 9 * dt); // it points where it goes, but a push does not turn it at once
   const before = b.a;
   Object.assign(b, { x: x - ty * b.lat, y: y + tx * b.lat, vx: tx * b.v - ty * b.latV, vy: ty * b.v + tx * b.latV });
-  b.a = Math.atan2(ty, tx) + Math.atan2(b.latV, Math.max(b.v, 40)) + b.beta + b.knock;
+  b.a = Math.atan2(ty, tx) + b.slant + b.beta + b.knock;
   b.av = wrapPi(b.a - before) / Math.max(dt, 1e-4);
 }
 

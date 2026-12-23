@@ -59,7 +59,7 @@ export function v4pTick(M,S,thr,dt,e){
    if(S.g===0&&M.tc>1&&x<V4P_XL)F*=1+(M.tc-1)*(1-x/V4P_XL); // torque converter multiplies torque while it slips
    const Fmax=((e.muCap?Math.min(M.mu*(e.mu||1),e.muCap):M.mu*(e.mu||1))*V4P_G*m+M.df*0.5*V4P_RHO*v*v)*v4pWd(M,e);
    F*=shk;if(F>Fmax){F=Fmax;S.spin=true;}}}
- const R=(0.5*V4P_RHO*M.cda*v*v+V4P_CRR*m*V4P_G*(v>0.05?1:0))*(e.rk==null?1:e.rk);
+ const R=(0.5*V4P_RHO*M.cda*(e.air||1)*v*v+V4P_CRR*m*V4P_G*(v>0.05?1:0))*(e.rk==null?1:e.rk);
  return (F-R)/(m*V4P_INERT);
 }
 export function v4pRun(M,tmax,e){
@@ -116,7 +116,8 @@ export function v4pEnv(sim,car,c){ // live scales from your tuning, upgrades and
  const ty=TYRES[lookOf(sim,car).tyre]||TYRES.sport,ty0=TYRES[(car.look&&car.look.tyre)||'sport']||TYRES.sport,drag=!!(c&&c.gm==='drag');
  const dt=v42DriftTyres(sim,car,c),tg=drag||ty===TYRES.drift?1:ty.g/ty0.g; // v4.2: drift tyres (Drift mode or the Drift compound) spin up and launch slower than the tested car
  const e={p:clamp((+raw.power||1)/(+st.power||1),0.1,5)*(1+0.08*L('engine')),m:clamp((+raw.mass||1)/(+st.mass||1),0.3,3),
-  vk:clamp((+raw.maxSpeed||1)/(+st.maxSpeed||1),0.3,3)*(1+0.04*L('engine'))*(ty.vs||1),mu:tg*(1+0.06*L('tires')),muCap:dt?V42_DCAP*(1+0.06*L('tires')):0,drive:v27DriveOf(sim,car),bk:clamp((+raw.brake||1)/(+st.brake||1),0.3,1.1)};
+  vk:clamp((+raw.maxSpeed||1)/(+st.maxSpeed||1),0.3,3)*(1+0.04*L('engine'))*(ty.vs||1),mu:tg*(1+0.06*L('tires')),muCap:dt?V42_DCAP*(1+0.06*L('tires')):0,drive:v27DriveOf(sim,car),bk:clamp((+raw.brake||1)/(+st.brake||1),0.3,1.1),
+  air:sim.as48?1:clamp((+raw.drag||0.18)/(+st.drag||0.18),0.1,5)}; // 5.3: the drag slider is the car's drag area, as a share of the tested car's
  if(v48OffTrack(sim,c&&c.track?c.track:sim.save.track)){e.mu*=V48.offG;if(v48Road(car)){e.mu*=0.8;e.p*=0.8;e.vk*=0.9;}}
  return e;}
 export function v4pReal(sim,c){if(!c)return false;if(c.gm==='drag')return true;const o=sim.save.opts.acc||'auto';if(o==='arcade')return false;return c.gm==='ta'||c.gm==='race'||c.gm==='drift';}

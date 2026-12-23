@@ -9,7 +9,7 @@
 #menu .carname { position: absolute; left: 0; right: 0; top: max(16px, env(safe-area-inset-top)); text-align: center; font-size: 22px; font-weight: 900; font-style: italic; text-shadow: 0 2px 12px #000; pointer-events: none; }
 #menu header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 #menu h1 { margin: 0; font-size: 26px; font-style: italic; font-weight: 900; line-height: 1.05; }
-#menu h1 small { display: block; font-size: 10px; font-style: normal; font-weight: 700; letter-spacing: .2em; color: #4aa3ff; }
+#menu h1 small { display: block; font-size: 11px; font-style: normal; font-weight: 700; letter-spacing: .16em; color: #4aa3ff; }
 #menu .credits { font-size: 18px; font-weight: 800; color: #ffc83d; font-variant-numeric: tabular-nums; }
 #menu nav { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--line); }
 #menu nav button { flex: 1 0 auto; min-height: 44px; padding: 0 10px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--soft); font: 800 13px system-ui, sans-serif; letter-spacing: .06em; cursor: pointer; }
@@ -30,7 +30,7 @@
 .page .warn { color: #ffb070; }
 .page .note:empty { display: none; }
 .rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 4px 22px; align-items: start; }
-#menu .tight { grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 4px 12px; }
+#menu .tight { grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 4px 12px; }
 #menu .tight > :is(.note, .field:has(.check)) { grid-column: 1 / -1; }
 #menu .wide { grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
 .field { min-width: 0; padding: 6px 0; }
@@ -50,12 +50,14 @@
 .tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
 .tools input, .tools select { flex: 1 1 120px; width: auto; }
 
+:where(.page, .ask) small { font-size: 12px; }
 :where(#menu, #live, .ask) :where(button, select, input, textarea) { box-sizing: border-box; font: inherit; color: #fff; }
 :where(.page, #menu footer, #live, .ask) button { min-height: 44px; padding: 6px 14px; border: 1px solid #41598c; border-radius: 10px; background: #14213f; font-size: 13px; font-weight: 800; letter-spacing: .04em; cursor: pointer; touch-action: manipulation; }
 :where(#menu, .ask) button.main { background: #1c62c9; border-color: #8fbcff; font-size: 16px; }
 :is(.page, .ask) button.danger { background: #7c1d1d; border-color: #ff9a9a; }
 :is(#menu, #live) button:disabled, #menu select:disabled { opacity: .5; cursor: default; }
 .page select, .page input[type=search], .page textarea, .ask input { width: 100%; min-width: 0; min-height: 44px; padding: 4px 10px; border: 1px solid #41598c; border-radius: 8px; background: #14213f; font-size: 16px; } /* 16px: iPhones zoom in on anything smaller */
+.page select { padding-right: 6px; }
 .page textarea { font: 13px/1.4 ui-monospace, monospace; }
 .page input[type=range] { display: block; width: 100%; height: 44px; margin: -4px 0 -8px; accent-color: #4aa3ff; background: none; touch-action: pan-y; cursor: pointer; }
 .check { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
@@ -95,7 +97,7 @@
 .modes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 8px; margin: 8px 0; }
 .page .modes button { display: grid; align-content: start; gap: 3px; padding: 9px 12px; text-align: start; letter-spacing: 0; }
 .modes b { display: flex; align-items: center; gap: 8px; font-size: 14px; }
-.modes i { padding: 0 5px; border-radius: 4px; background: #1d6040; font: 700 10px/16px system-ui, sans-serif; }
+.modes i { padding: 0 5px; border-radius: 4px; background: #1d6040; font: 700 11px/17px system-ui, sans-serif; }
 .modes small { font-size: 12px; font-weight: 500; line-height: 1.35; color: #cfe0ff; }
 
 .tracks { display: flex; gap: 10px; overflow-x: auto; overscroll-behavior-x: contain; padding: 3px 3px 10px; scrollbar-width: thin; scrollbar-color: #41598c transparent; }
@@ -111,7 +113,9 @@
 .page .star { width: 44px; padding: 0; border: 0; background: none; color: #cfe0ff; font-size: 20px; }
 .page .star[aria-pressed=true] { background: none; color: #ffc83d; }
 .tags { display: flex; flex-wrap: wrap; gap: 4px; }
-.tags i { padding: 0 5px; border-radius: 4px; background: #2b426f; font: 700 10px/16px system-ui, sans-serif; color: #fff; }
+.tags i { padding: 0 5px; border-radius: 4px; background: #2b426f; font: 700 11px/17px system-ui, sans-serif; color: #fff; }
+.page button[aria-pressed=true] :is(small, span) { color: #eef4ff; } /* on the light blue of what is picked */
+.page .track button[aria-pressed=true] small:not(.best) { color: #ffe9a3; }
 .tags .drift { background: #7a2c86; }
 .tags .off { background: #7a4a1c; }
 .tags .drag { background: #8a2424; }
@@ -149,7 +153,7 @@
 .guide li { margin: 6px 0; }
 .guide ul { margin: 0 0 14px; padding-left: 20px; }
 .guide kbd { padding: 1px 6px; border: 1px solid #41598c; border-radius: 5px; background: #14213f; font: 700 12px system-ui, sans-serif; }
-.guide a { display: inline-block; padding: 8px 0; }
+.guide a { display: inline-block; padding: 12px 0; }
 
 /* Sideways the tray is on the right, upright at the bottom, so the car stays in view. Its header, groups and DRIVE do not scroll. */
 #live { position: fixed; z-index: 8; inset: 0 0 0 auto; box-sizing: border-box; width: min(370px, 56%); display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; padding-right: max(12px, env(safe-area-inset-right)); padding-bottom: max(10px, env(safe-area-inset-bottom)); background: rgba(6,12,28,.94); --line: rgba(110,150,225,.32); animation: tray .2s ease-out; }
@@ -164,18 +168,20 @@
 @media (orientation: portrait) { #live { inset: auto 0 0; width: auto; height: 60%; border-radius: 16px 16px 0 0; } @keyframes tray { from { transform: translateY(100%); } } }
 @media (max-height: 520px) and (orientation: landscape) { #live { padding-top: 6px; gap: 2px; } #live footer button { min-height: 44px; } }
 @media (prefers-reduced-motion: reduce) { #live { animation: none; } }
-.ask { box-sizing: border-box; width: min(420px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto; padding: 18px; border: 1px solid #41598c; border-radius: 14px; background: #0c1730; color: #fff; }
+:root { --free: calc(100% - 2 * max(12px, env(safe-area-inset-left), env(safe-area-inset-right))); --high: calc(100% - 2 * max(12px, env(safe-area-inset-top), env(safe-area-inset-bottom))); } /* what a popup may use beside the notch and the home bar */
+.ask { box-sizing: border-box; width: min(420px, var(--free)); max-height: var(--high); overflow: auto; padding: 18px; border: 1px solid #41598c; border-radius: 14px; background: #0c1730; color: #fff; }
 .ask::backdrop { background: rgba(3,8,20,.7); }
 .ask strong { display: block; margin-bottom: 10px; font-size: 18px; }
 .ask p { color: #cfdcf3; line-height: 1.45; }
 .ask .buttons { justify-content: flex-end; margin-top: 14px; }
-.news { width: min(560px, calc(100% - 24px)); }
+.news { width: min(560px, var(--free)); }
 .news ul { margin: 0; padding: 0; list-style: none; }
 .news li { margin: 10px 0; line-height: 1.4; color: #cfdcf3; }
 .news li b { display: block; color: #fff; }
 :is(#menu, #live, .ask, #shade) :focus-visible, .padded :is(#menu, .ask, #shade) :focus { outline: 3px solid #ffc83d; outline-offset: 1px; }
 .page:focus-visible { outline: none; }
 
+@media (min-width: 1000px) { .page select { font-size: 14px; } }
 @media (min-width: 1100px) { #menu { grid-template-columns: 620px minmax(0, 1fr); } }
 @media (max-height: 520px) and (orientation: landscape) {
   #menu .side { padding-top: 6px; gap: 4px; padding-bottom: 0; }
@@ -184,10 +190,12 @@
   #menu h1 small { display: inline; margin-right: 8px; }
   #menu .credits { font-size: 14px; }
   #menu footer { position: fixed; right: max(12px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); left: calc(58% + 12px); flex-direction: column; align-items: stretch; gap: 6px; padding: 6px 8px 8px; border-radius: 12px; background: rgba(6,12,28,.8); text-align: center; }
-  #menu footer button { flex: 1; min-width: 0; padding: 6px 8px; }
+  #menu footer button { flex: 1; min-width: 0; padding: 6px 8px; white-space: normal; line-height: 1.15; }
   #menu .carname { display: none; }
   #menu .view { margin-bottom: 118px; }
   .track .map svg { height: 60px; }
+  .page.drive > h2:first-child { display: none; } /* its place goes to the names of the tracks */
+  .page.drive .tiles { margin-top: 8px; }
 }
 @media (orientation: portrait) {
   #menu { grid-template: minmax(0, 30%) minmax(0, 1fr) / minmax(0, 1fr); }
@@ -195,8 +203,12 @@
   #menu .side { grid-area: 2 / 1; padding: 10px 12px; padding-bottom: max(12px, env(safe-area-inset-bottom)); background: rgba(6,12,28,.94); }
   #menu .carname { font-size: 18px; }
 }
-@media (max-width: 740px) and (orientation: landscape) { #menu nav button { padding: 0 6px; font-size: 12px; letter-spacing: 0; } }
+/* The name of a track goes above its drawing where the lower half of the cards is below the edge. */
+@media (max-height: 760px) { .track .pick b { order: -1; overflow-wrap: anywhere; } .track .pick:has(.map) b { padding-right: 32px; font-size: 13px; } }
+@media (max-width: 740px) and (orientation: landscape) { .page .tiles button { padding: 6px 8px; } .tiles b { font-size: 13px; -webkit-line-clamp: 3; } #menu nav button { padding: 0 6px; font-size: 12px; letter-spacing: 0; } }
 @media (max-width: 460px) {
   #menu nav button { padding: 0 6px; font-size: 12px; letter-spacing: 0; }
   #menu footer button { min-width: 88px; }
+  .page .tiles button { padding: 6px 8px; }
+  .tiles b { font-size: 13px; -webkit-line-clamp: 3; }
 }

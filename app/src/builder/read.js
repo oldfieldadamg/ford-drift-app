@@ -1,6 +1,12 @@
 // Reads a track from text: this game's own files, lists of points, and routes from a GPS (GPX, KML, GeoJSON). Works without a browser.
 const MOST = 20000, MB = 20;
-const fine = p => Number.isFinite(p[0]) && Number.isFinite(p[1]);
+const fine = p => Math.abs(p[0]) < 1e9 && Math.abs(p[1]) < 1e9; // not for NaN either
+const TANGLED = 30; // times as long as the drawing is wide. A real circuit or mountain road has 2 to 4; far more would keep the game busy for minutes
+function tangled(lines) {
+  const [w, h] = [0, 1].map(k => { let [a, b] = [Infinity, -Infinity]; for (const l of lines) for (const p of l) { a = Math.min(a, p[k]); b = Math.max(b, p[k]); } return b - a; });
+  const long = lines.reduce((n, l) => n + l.reduce((m, p, i) => (i ? m + Math.hypot(p[0] - l[i - 1][0], p[1] - l[i - 1][1]) : 0), 0), 0);
+  return long > TANGLED * Math.hypot(w, h);
+}
 const thin = pts => { const k = Math.ceil(pts.length / MOST); return k > 1 ? pts.filter((_, i) => i % k === 0) : pts; };
 const point = p => (Array.isArray(p) ? [+p[0], +p[1]] : [+(p?.x ?? p?.X), +(p?.y ?? p?.Y ?? p?.z)]);
 export const TOO_BIG = MB * 1e6;
@@ -26,6 +32,7 @@ export function readTrack(text) {
   const open = meta.type === 'stage' || meta.open === true, need = open ? 2 : 4;
   if (pts.length < need) throw new Error(`A track needs at least ${need} points.`);
   const branches = (Array.isArray(meta.branches) ? meta.branches : []).filter(Array.isArray).map(b => b.map(point).filter(fine)).filter(b => b.length >= 2);
+  if (tangled([pts, ...branches])) throw new Error('That road is too long and too tangled for a track.');
   return { pts: thin(pts), open, branches, meta };
 }
 

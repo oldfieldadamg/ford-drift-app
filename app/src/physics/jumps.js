@@ -2,6 +2,7 @@
 // Every wheel leaves the ground by itself, its spring stretches, and in the air the body keeps the turn it had. v4.8 lifted the whole car at once, later and with an extra kick (still in step.js, for the recordings).
 // On dirt the tyres (dirt.js) push the body about, and get their grip from the load each wheel carries here.
 // Forces and masses are per unit of the car's mass. Wheels: 0 front right, 1 front left, 2 back right, 3 back left, as in tyres-sim.js.
+import { WR } from './car-data.js';
 import { curCar, v48Road } from './cars.js';
 import { V4PU } from './drivetrain.js';
 import { toast } from './events.js';
@@ -97,7 +98,16 @@ export function jumpStep(sim, c, T, dt, { len, wid }, ca, sa, vf, beta, push) {
     body.a += body.w * h;
     body.r += body.q * h;
     if (Math.abs(body.r) > LEAN) { body.r = Math.sign(body.r) * LEAN; body.q = 0; }
-    for (const a of wheels) a.z += a.v * h;
+    // However far the car fell: no wheel goes deeper than its axle, and the body no deeper than its end stops above that.
+    let floor = 0, up = 0;
+    wheels.forEach((a, i) => {
+      const g = from[i] + (ground[i] - from[i]) * s / n;
+      a.z += a.v * h;
+      if (a.z < g - WR) { a.z = g - WR; a.v = Math.max(a.v, rise[i]); }
+      floor += g / 4;
+      up += rise[i] / 4;
+    });
+    if (body.z < floor - WR - bump) { body.z = floor - WR - bump; body.v = Math.max(body.v, up); }
   }
   wheels.fling = Math.max((wheels.fling || 0) - G * dt, ...rise, 0); // no faster up than a stone thrown by the steepest bit just driven over, but for a little spring
   body.v = Math.min(body.v, wheels.fling + BOUNCE);

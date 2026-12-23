@@ -16,18 +16,19 @@ const same = (a, b) => ['t', 'd', 'cid'].every(k => a?.[k] === b?.[k]);
 const board = (a, b) => [...[a].flat(), ...[b].flat().filter(e => ![a].flat().some(o => same(o, e)))].filter(e => number(e?.t)).sort((x, y) => x.t - y.t).slice(0, 10);
 const presets = (a, b) => [...[a].flat(), ...[b].flat().filter(p => ![a].flat().some(o => o?.n === p?.n))].filter(Boolean);
 
-const HOW = {
+/** How two values of the same key are joined, for tables of records and so on. */
+export const HOW = {
   credits: higher, raceWins: higher, up: (a, b) => join(a, b, higher), stats: (a, b) => join(a, b, higher), best: (a, b) => join(a, b, higher),
-  bestT: (a, b) => join(a, b, lower), ta: (a, b) => join(a, b, lower), drag: (a, b) => join(a, b, lower), lb: (a, b) => join(a, b, board), presets: (a, b) => join(a, b, presets),
+  bestT: (a, b) => join(a, b, lower), ta: (a, b) => join(a, b, lower), drag: (a, b) => join(a, b, lower), lb: (a, b) => join(a, b, board), laps: (a, b) => join(a, b, quicker), presets: (a, b) => join(a, b, presets),
 };
 const FILL = ['custom', 'rally', 'fav', 'myTune', 'lookBy', 'colorBy', 'tuneBy', 'tuneTag', 'driveBy', 'perfCls']; // this game's own choice stays where both have one
 
 /** own: this game's save, old: v4.8's. Returns a new save. Settings, and what was driven last, stay this game's. */
 export function catchUp(own, old) {
   const out = { ...own };
-  for (const [k, how] of Object.entries(HOW)) if (old[k] !== undefined) out[k] = how(own[k], old[k]);
+  for (const [k, how] of Object.entries(HOW)) if (k !== 'laps' && old[k] !== undefined) out[k] = how(own[k], old[k]);
   for (const k of FILL) if (old[k] !== undefined) out[k] = join(own[k], old[k]);
-  if (!own.ownGhosts && old.laps) out.laps = join(own.laps, old.laps, quicker); // ownGhosts: the player cleared the lap records here
+  if (!own.ownGhosts && old.laps) out.laps = HOW.laps(own.laps, old.laps); // ownGhosts: the player cleared the lap records here
   if (!own.driver && old.driver) Object.assign(out, { driver: old.driver, nameOk: old.nameOk });
   return out;
 }

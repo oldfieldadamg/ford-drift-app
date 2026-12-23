@@ -3,6 +3,7 @@ import { CAR, PARAM_DEFS, VKINDS, WR } from '../physics/car-data.js';
 import { sanitizeLook } from '../physics/cars.js';
 import { clamp } from '../physics/util.js';
 import { findTail, packParts, readPart } from './model.js';
+import { oneSided } from './two-sided.js';
 
 const FORMAT = 'ford-racing-drift-car';
 export const KIND = { paint: 1, plain: 0, glass: 4, chrome: 10, head: 2, tail: 3 }; // material numbers, see render/materials.js
@@ -32,7 +33,7 @@ export function readCarFile(p) {
 
 /** The 3D model in a car file. buffer: its `bin`, decoded. */
 export function carFileModel({ settings, mesh }, buffer) {
-  const parts = mesh.parts.filter(p => p.name === 'body' || /^wheel\d$/.test(p.name)).map(p => readPart(buffer, p, mesh.kinds));
+  const parts = mesh.parts.filter(p => p.name === 'body' || /^wheel\d$/.test(p.name)).map(p => oneSided(readPart(buffer, p, mesh.kinds)));
   const packed = packParts(parts.map(p => (p.name === 'body' ? findTail(p) : p)));
   return { meta: { dims: settings.dims, wheels: settings.mesh.wheels, parts: packed.parts }, buffer: packed.buffer };
 }

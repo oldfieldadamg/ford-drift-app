@@ -11,6 +11,13 @@ import { TEST } from './physics/own-tracks.js';
 export function createBuilding(root, m) {
   let kept; // what m.lent held before the test drive, while there is one
   const giveBack = () => { for (const k of Object.keys(m.lent)) if (!Object.hasOwn(kept, k)) delete m.lent[k]; kept = undefined; };
+  /** Into the menu. The end of a test drive, if there is one. */
+  function leave() {
+    m.toMenu();
+    if (!kept) return;
+    giveBack();
+    m.sim.choose(m.choice);
+  }
   /** A track that is being changed must not be under the car any more. */
   async function keep(id, spec) {
     if (m.sim.state?.track === id) await m.toPad();
@@ -62,9 +69,7 @@ export function createBuilding(root, m) {
       });
     },
     back() {
-      m.toMenu();
-      giveBack();
-      m.sim.choose(m.choice);
+      leave();
       builder.show({ note: 'Back from the test drive. Change what you like, then SAVE.' });
     },
     /** A track or a car in the page address, from COPY SHARE LINK. Says whether there was one. */
@@ -72,7 +77,7 @@ export function createBuilding(root, m) {
       const code = /[#&]frd=/i.test(location.hash) && findCode(location.hash);
       if (!code) return false;
       history.replaceState(null, '', location.pathname + location.search);
-      if (!m.menu.open) m.toMenu();
+      if (!m.menu.open) leave();
       if (/^FRD1:C:/i.test(code)) m.openCar(code); else builder.show({ code });
       return true;
     },

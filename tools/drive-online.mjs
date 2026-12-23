@@ -13,7 +13,7 @@ const outline = JSON.stringify({ w: 200, o: 0, p: [0, 0, 900, 0, 900, 500, 0, 50
 const picture = (page, shots, name) => shots && page.screenshot({ path: path.join(shots, `online-${name}.png`) });
 
 /** A server with other players on it. */
-function filled() {
+export function filled() {
   const s = createServer({ season: 'v5.3' });
   s.put('names/rival', { uid: 'rival', name: 'Rival' });
   for (let i = 0; i < 12; i++) s.put(`seasons/v5.3/boards/drift~fair~90/scores/p${i}`, { name: i ? `Driver number ${i}` : EVIL, car: i % 2 ? 'Porsche 911 GT3 RS' : EVIL, v: 1000 * (i + 1), x: 'best chain 1,234', at: 1.7e12 });
@@ -25,7 +25,7 @@ function filled() {
   s.put('trackData/evil_c1', { uid: 'evil', data: '{"raw":[[1,2]],"opts":{}}' });
   return s;
 }
-async function open({ newPage, origin }, server, save, size = [1000, 620], more = {}) {
+export async function open({ newPage, origin }, server, save, size = [1000, 620], more = {}) {
   const { page, problems } = await newPage(...size, more);
   await page.route('http://online.test/**', async r => { const q = r.request(); if (server.wait) await new Promise(done => setTimeout(done, server.wait)); const [status, body] = server.answer(q.url(), { method: q.method(), headers: q.headers(), body: q.postData() }); await r.fulfill({ status, headers: CORS, contentType: 'application/json', body: JSON.stringify(body) }).catch(() => {}); });
   await page.addInitScript(([a, s]) => { if (location.protocol !== 'http:') return; localStorage.setItem('frd_next_server', JSON.stringify(a)); if (!localStorage.getItem('ford_racing_drift_next')) localStorage.setItem('ford_racing_drift_next', JSON.stringify(s)); }, [server.address, { ...SEEN, ...save }]);
@@ -39,7 +39,7 @@ async function finish(page, score) {
   await page.evaluate(v => { const c = game.sim.state; c.cd = 0; c.score = v; c.t = 0.001; }, score);
   await page.waitForSelector('[data-do="retry"]', WAIT);
 }
-const said = (page, words) => page.waitForFunction(w => new RegExp(w).test(document.querySelector('.panel .said')?.textContent), words, { timeout: 15000 }).then(() => page.textContent('.panel .said'), async () => `NOT SAID ${words}: ${await page.textContent('[data-panel="more"]')}`);
+export const said = (page, words) => page.waitForFunction(w => new RegExp(w).test(document.querySelector('.panel .said')?.textContent), words, { timeout: 15000 }).then(() => page.textContent('.panel .said'), async () => `NOT SAID ${words}: ${await page.textContent('[data-panel="more"]')}`);
 
 /** A new player's first runs. */
 async function firstResults(tools) {

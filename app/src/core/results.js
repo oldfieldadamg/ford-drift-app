@@ -33,7 +33,8 @@ export function endRun(state, track, save, done) {
     const L = c.lap || { laps: [], n: 0 }, total = L.laps.reduce((a, b) => a + b, 0), id = `${key}|${c.laps}`;
     const full = done && c.laps && L.n >= c.laps, before = save.ta[id], record = full && (!before || total < before);
     if (record) save.ta[id] = hundredths(total);
-    if (c.laps) rows.push([`Total (${c.laps} laps)`, full ? lapTime(total) : 'DNF'], [`Record (${c.laps} laps)`, save.ta[id] ? lapTime(save.ta[id]) : '-']);
+    const of = `${c.laps} lap${c.laps === 1 ? '' : 's'}`;
+    if (c.laps) rows.push([`Total (${of})`, full ? lapTime(total) : 'DNF'], [`Record (${of})`, save.ta[id] ? lapTime(save.ta[id]) : '-']);
     L.laps.forEach((t, i) => rows.push([`Lap ${i + 1}`, lapTime(t) + (t === L.sbest ? '  ★' : '')]));
     rows.push(['Lap record', c.lbest ? lapTime(c.lbest.t) : '-']);
     return { title: !full ? 'SESSION OVER' : record && before ? 'NEW TIME ATTACK RECORD!' : 'TIME ATTACK COMPLETE', earned: L.n * 60 };

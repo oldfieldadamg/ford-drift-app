@@ -3,7 +3,7 @@ import { createGuide } from './braking-zones.js';
 import { CAR } from './car-data.js';
 import { carFromPkg, colorOf, curCar, lookOf, refreshParams, tuneOf, v47Base } from './cars.js';
 import { v4pModelOf } from './drivetrain.js';
-import { createGarage } from './garage.js';
+import { createGarage, refit } from './garage.js';
 import { v4pShift, vtcManual } from './gearbox.js';
 import { v48OffCtx, v51Drop } from './presets.js';
 import { finishSession, parkCar, startSession, v35Reset } from './session.js';
@@ -65,7 +65,7 @@ export function createSim({ save, colliders = {}, tracks = {}, cars = {}, drafts
       sim.mode = 'play';
       sim.V4P.dragOn = sim.G.gm === 'drag';
       sim.G.v48off = v48OffCtx(sim, sim.G);
-      refreshParams(sim);
+      refit(sim);
     },
     /** The menu's choice. Everything is optional. */
     choose({ car, track, mode, weather }) {

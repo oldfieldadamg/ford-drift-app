@@ -28,7 +28,7 @@ export function createStage(canvas, scenery) {
     renderer, marks,
     get hills() { return hills; }, // for the camera
     get cockpit() { return cockpit.now; }, life, // for the checks
-    get crowd() { return track.crowd; }, // [[x, y]] where people stand
+    get land() { return track.land; }, get crowd() { return track.crowd; }, // [[x, y]] where people stand
     /** key: track id. Returns the reflections, which the other cars need too. */
     setTrack(sim, key, weather, zones, world) {
       if (track) { renderer.scene.remove(track.group); track.dispose(); }
@@ -45,7 +45,9 @@ export function createStage(canvas, scenery) {
       cockpit.light(sky, env);
       wet = weather.sky === 'rain';
       surfaces.light(sky, wet ? 1 : 0);
+      smoke.light(sky);
       lamps = lampPower(weather);
+      track.light({ night: 0.75, dusk: 0.5 }[weather.tod] || 0);
       return env;
     },
     /** model: from loadCar(). If it is broken, this throws and the car before stays. extra: something that stands beside the car. */
@@ -82,11 +84,11 @@ export function createStage(canvas, scenery) {
       smoke.update(state.parts);
       life.update(state, pose, dt, !still && opts.ambience !== false);
       surfaces.move(dt, still ? 0 : sound.mood, still ? 0 : state.sp);
-      surfaces.lamps(lamps, pose, state.car.len);
+      surfaces.lamps(lamps, pose, state.car.len, shown?.meta.dims, !still && (state.braking || state.cd > 0));
       surfaces.detail(opts.detail !== false);
       surfaces.see(sim.track.theme === 'touge' && !inside, pose);
       rain.draw(wet, { speed: still ? 0 : Math.min(1.2, state.sp / 500), steer: Math.max(-1, Math.min(1, state.steer || 0)) }, dt);
-      renderer.draw(view, [pose.x, pose.z, pose.y], inside && { ...cockpit.draw(state, pose, view, { engine: { rpm: sound.revs.rpm, red: sound.revs.engine.red }, mirrors: opts.mirrors !== false, aspect: renderer.aspect }, dt), thin: on => { track.thin(on, state); guide.hide(on); } });
+      renderer.draw(view, [pose.x, pose.z, pose.y], inside && { ...cockpit.draw(state, pose, view, { engine: { rpm: sound.revs.rpm, red: sound.revs.engine.red }, mirrors: opts.mirrors !== false, aspect: renderer.aspect }, dt), thin: on => { track.thin(on); guide.hide(on); } });
     },
   };
 }

@@ -97,6 +97,14 @@ async function byMouse({ newPage, origin, check, shots }) {
   await page.click(press('b-link'));
   await page.waitForFunction(() => document.querySelector('[data-key="b-text"]').value.includes('#frd=FRD1:T:'));
   const link = await page.inputValue(press('b-text'));
+  await page.click(press('b-test'));
+  await driving(page);
+  await page.evaluate(l => { location.hash = new URL(l).hash; }, link);
+  await page.waitForFunction(() => /imported/.test(document.querySelector('#builder .hint').textContent), null, WAIT);
+  await page.click(press('b-test'));
+  const again = await driving(page).then(() => true, () => false);
+  if (again) { await page.keyboard.press('Escape'); await page.click('[data-do="builder"]'); }
+  check('a shared link in the middle of a test drive leaves TEST DRIVE working', again, again);
   await page.click(press(`b-del-${id}`));
   await page.click('dialog .danger');
   await page.waitForFunction(() => /deleted/.test(document.querySelector('#builder .hint').textContent), null, WAIT);

@@ -1,11 +1,11 @@
-#shade { position: fixed; inset: 0; z-index: 20; overflow: auto; display: grid; padding: 12px; background: rgba(6,12,28,.72); touch-action: pan-y; }
+#shade { position: fixed; inset: 0; z-index: 20; overflow: auto; display: grid; padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); background: rgba(6,12,28,.72); touch-action: pan-y; }
 #shade[hidden], #shade [hidden] { display: none; }
-.panel { place-self: center; box-sizing: border-box; width: min(560px, 100%); display: grid; gap: 10px; text-align: center; }
+.panel { place-self: center; box-sizing: border-box; min-width: 0; width: min(560px, 100%); display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; text-align: center; }
 .panel strong { font-size: 28px; }
 .panel [data-panel=detail]:empty, .panel [data-panel=rows]:empty, .panel [data-panel=buttons]:empty { display: none; }
 .panel [data-panel=rows] { text-align: start; font-variant-numeric: tabular-nums; }
 .panel [data-panel=rows] div { display: flex; justify-content: space-between; gap: 30px; padding: 5px 0; border-bottom: 1px solid #24365c; font-size: 14px; }
-.panel [data-panel=rows] b { color: #ffc83d; white-space: pre; }
+.panel [data-panel=rows] b { color: #ffc83d; text-align: end; } /* wraps: the real-world figures of the Drag Strip are longer than a phone is wide */
 .panel [data-panel=buttons] { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .panel button { min-height: 44px; padding: 6px; border: 1px solid #41598c; border-radius: 10px; background: #14213f; color: #fff; font: inherit; font-size: 13px; font-weight: 800; letter-spacing: .06em; cursor: pointer; touch-action: manipulation; }
 .panel button.main { grid-column: 1 / -1; min-height: 52px; background: #1c62c9; border-color: #8fbcff; font-size: 17px; }
