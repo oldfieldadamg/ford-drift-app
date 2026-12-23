@@ -7,7 +7,7 @@ import { blockZoom, goFull, wantsHomeScreenTip } from './core/fullscreen.js';
 import { openGhosts } from './core/ghosts.js';
 import { loadCar, onBytes, loadFor, loadSettings, loadTrack } from './core/load.js';
 import { createLoop } from './core/loop.js';
-import { endRun, nextUpgrade } from './core/results.js';
+import { endRun } from './core/results.js';
 import { SAVE_KEY, openSave } from './core/save.js'; import { OLD_GAME, siteFolder } from './core/site.js';
 import { listSavedCars } from './core/saved-cars.js';
 import { VERSION } from './core/version.js';
@@ -142,7 +142,7 @@ async function start() {
     if (run.draft) { building.over({ done }); return; }
     const { title, rows, ghost } = endRun(sim.state, sim.track, sim.save, done);
     if (ghost) ghosts.store(ghost.key, ghost.ghost);
-    panel.show({ title, facts: rows, hint: nextUpgrade(sim.garage), names: ['retry', ...(replay.ready ? ['replay'] : []), ...(afterThis() ? ['next'] : []), 'garage', ...(online.hasBoards(run.track) ? ['boards'] : []), 'menu'] });
+    panel.show({ title, facts: rows, names: ['retry', ...(replay.ready ? ['replay'] : []), ...(afterThis() ? ['next'] : []), 'garage', ...(online.hasBoards(run.track) ? ['boards'] : []), 'menu'] });
     online.finished({ done, counts: run.counts });
     unsaved = true;
     flush();
@@ -297,7 +297,7 @@ async function start() {
       if (!live.open) { if (paused) pause(false); touch.release(); paused = true; }
       live.toggle();
     },
-    settings: () => toMenu('settings'), garage: () => toMenu('garage'), upgrades: () => { toMenu('garage'); menu.garage('upgrades'); }, menu: () => toMenu('drive'), boards: () => toMenu('boards'), builder: () => building.back(),
+    settings: () => toMenu('settings'), garage: () => toMenu('garage'), menu: () => toMenu('drive'), boards: () => toMenu('boards'), builder: () => building.back(),
     radio: sounds.keys.radio,
     up: () => sim.shift(1),
     down: () => sim.shift(-1),

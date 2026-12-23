@@ -25,7 +25,7 @@ const row = (label, value, help, ...control) => el('div.field', {}, el('div.top'
 export function onTap(field, name) {
   const text = field.querySelector('p');
   if (!text) return field;
-  const ask = el('button.why', { key: `why-${name}`, 'aria-label': `About ${name}`, 'aria-expanded': 'false', onclick: () => { text.hidden = !text.hidden; ask.setAttribute('aria-expanded', String(!text.hidden)); } }, '?');
+  const ask = el('button.why', { key: `why-${name}`, 'aria-label': `About ${name}`, 'aria-expanded': 'false', onclick: () => { text.hidden = !text.hidden; ask.setAttribute('aria-expanded', String(!text.hidden)); } });
   text.hidden = true;
   (field.querySelector('label.check') || field.querySelector('.top b')).after(ask);
   field.classList.add('asks');

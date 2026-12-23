@@ -74,12 +74,10 @@ export function createMenu(root, game) {
   }
   /** The DRIVE page with one of its pickers: car, track or mode. */
   function pick(what) { views.drive.pick = what; show('drive'); reveal(`show-${what}`); }
-  /** The GARAGE page at one of its parts. */
-  function garage(part) { views.garage.part = part; show('garage'); redraw(true); }
   /** Brings a control of the page into view. */
   function reveal(key) { const e = page.querySelector(`[data-key="${key}"]`); e?.scrollIntoView({ block: 'center' }); e?.focus({ preventScroll: true }); }
   return {
-    area, show, pick, garage, redraw, reveal, bar,
+    area, show, pick, redraw, reveal, bar,
     get open() { return !root.hidden; },
     hide() { game.workshop.show(false); at = INSIDE[at] || at; root.hidden = true; },
     /** 1: the next page, -1: the one before. */

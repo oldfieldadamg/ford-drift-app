@@ -9,14 +9,6 @@ const PRIZE = [1500, 1000, 700, 450, 300, 250, 200, 150], HARDER = { easy: 0.7, 
 const count = v => Math.floor(v).toLocaleString('en-US');
 const hundredths = t => Math.round(t * 100) / 100;
 
-/** What the player's credits are enough for now, or what comes next: { text, name }, name being the button that goes there. The upgrade with the lowest level comes first. */
-export function nextUpgrade(garage) {
-  const next = garage.upgrades().filter(u => u.cost != null).sort((a, b) => a.cost - b.cost)[0], have = garage.credits;
-  if (!next) return undefined;
-  const what = `${next.name} level ${next.level + 1}`;
-  return { name: 'upgrades', text: have >= next.cost ? `You have ${count(have)} credits, enough for ${what}` : `${count(next.cost - have)} more credits for ${what}` };
-}
-
 /** state: sim.state after a "finish" event, done: from that event, save: sim.save, which gets the new records. Returns { title, rows: [[name, value]] }, and a finished stage's run as { key, ghost }. */
 export function endRun(state, track, save, done) {
   const c = state, key = `${c.car?.id || 'mustang'}|${c.track}`;
