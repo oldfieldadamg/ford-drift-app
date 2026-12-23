@@ -43,6 +43,7 @@ const hud = createHud(document.body), fpsBox = at('fps');
 let press = {}; // what the buttons and keys do; filled in once the game has loaded
 const does = name => press[name]?.();
 const panel = createPanel(at('shade'), does), loading = createLoading(at('boot'));
+const NOT_HERE = 'Check the connection and try again. If the game was updated while it was open, reload the page: your progress is saved.';
 const PARKED = 'skid', TIP = 'For full screen without the browser\u2019s bars: tap Share, then Add to Home Screen, and open the game from its new icon.';
 
 function browserStorage() { try { return window.localStorage; } catch { return undefined; } } // some browsers block it
@@ -201,7 +202,7 @@ async function start() {
         unsaved = true;
       } catch (e) {
         console.info(e);
-        if (mine === picking) ask({ title: 'That car could not be loaded', detail: Object.hasOwn(own, id) ? e.message : 'Check the connection and try again.', cancel: '' });
+        if (mine === picking) ask({ title: 'That car could not be loaded', detail: Object.hasOwn(own, id) ? e.message : NOT_HERE, cancel: '' });
       }
       if (mine === picking) { menu.busy = false; menu.redraw(); }
     },
@@ -241,7 +242,7 @@ async function start() {
   function failed(e) {
     loading.done();
     if (!e.refused) console.error(e);
-    const words = { title: e.refused ? 'This car cannot go off-road' : 'That could not be loaded', detail: e.refused ? 'Pick another car or track.' : Object.hasOwn(own, choice.car) ? e.message : 'Check the connection and try again.' };
+    const words = { title: e.refused ? 'This car cannot go off-road' : 'That could not be loaded', detail: e.refused ? 'Pick another car or track.' : Object.hasOwn(own, choice.car) ? e.message : NOT_HERE };
     if (menu.open) { panel.hide(); ask({ ...words, cancel: '' }); } else panel.show({ ...words, names: ['menu'] });
   }
   /** Phones may not give readings from the motion sensor. Then the thumb steers, until the player allows it. */
