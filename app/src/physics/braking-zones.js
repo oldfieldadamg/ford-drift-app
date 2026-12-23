@@ -2,7 +2,7 @@
 import { v4pBrakeU } from './brakes.js';
 import { curCar } from './cars.js';
 import { V4PU, v4pEnv, v4pModelOf, v4pState, v4pTick } from './drivetrain.js';
-import { DIRT_GRIP, latLimit } from './grip.js';
+import { dirtGrip, latLimit } from './grip.js';
 import { lineShape } from './racing-line.js';
 import { ONE_G, elevAt } from './terrain.js';
 import { v27Idx } from './track.js';
@@ -40,7 +40,7 @@ export function carLimits(sim, c, T) {
   const mean = i => { const l = gain[Math.min(i, gain.length - 1)]; return l ? Math.max(0, l.reduce((a, b) => a + b, 0) / l.length) : 0; };
   return {
     top,
-    side: table(top, v => Math.min((dirt ? DIRT_GRIP : 1) * latLimit(car, P, gS, v * V4PU) / V4PU, Math.max(10, turns(v) * v))),
+    side: table(top, v => Math.min((dirt ? dirtGrip(sim) : 1) * latLimit(car, P, gS, v * V4PU) / V4PU, Math.max(10, turns(v) * v))),
     brake: table(top, v => v4pBrakeU(sim, null, car, v, 1, 0, loose) * (P.bbk || 1)),
     gas: table(top, v => (c.v4p ? mean(Math.floor(v / STEP)) : P.power * clamp(1 - v / P.maxSpeed, 0, 1))),
   };
