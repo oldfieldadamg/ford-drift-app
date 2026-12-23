@@ -21,6 +21,7 @@ const BOUNCE = 12; // units per second
 const CALM = 1.2, LEVEL = 4; // per second: a driver steadies the car in the air with the gas pedal and the brake; to the side the game helps more
 const LEAN = 0.6; // rad: most the body leans to the side; past that it is a rollover, which rollover.js does
 const FELT = 1.6; // landings are felt as hard as with v4.8's gravity, though the car falls slower
+const HOLDS = 0.68; // steepest slope on which locked wheels hold a parked car on dirt: the friction of dry earth
 const HEAVY = 3; // a wheel slammed into the ground counts as at most this many times its standing load
 
 // Shocks. in, out: how hard they resist when a wheel is pushed up and when it drops, 1 = no bounce at all. end: the same as in, at full compression, growing from the share of travel "from" on.
@@ -73,6 +74,7 @@ export function jumpStep(sim, c, T, dt, { len, wid }, ca, sa, vf, beta, push) {
   const share = 0.25, own = UNSPRUNG / 2, k = share * w * w, d = 2 * damp * w * share, d0 = 0.55 * d, sag = G / w / w, kt = k * TYRE, dt2 = 0.2 * Math.sqrt(kt * own), stand = (share + own) * G, flat = stand / kt; // flat: how far a tyre gives under the standing car
   const fastest = Math.hypot(c.vx, c.vy) + 20, n = Math.max(1, Math.ceil(dt * 480)), h = dt / n; // no ramp is steeper than 45 degrees: more than that is a car that was put somewhere else
   const from = wheels.map(a => a.h), rise = wheels.map((a, i) => clamp((ground[i] - a.h) / Math.max(dt, 1e-4), -fastest, fastest)), fall = wheels.map((a, i) => rise[i] - a.v);
+  if (push && c.parked) { const down = G / ONE_G * 9.81 / (1 + nose * nose + tilt * tilt); push = { ...push, ax: nose * down, ay: tilt * down }; } // the tyres hold it on the slope, so it leans as it did when it rolled
   const tall = push ? push.h / V4PU * G / 9.81 : 0, dive = push ? -push.ax * tall : 0, roll = push ? push.ay * tall : 0; // the tyres push at the ground, below the weight: the nose dives, the body leans out. In step with the gravity
   // On a slope the tyres push along the slope. The upright part of that carries the car without pressing the wheels harder on the road, so only bends in the ground change their load.
   const slope = [ca * nose - sa * tilt, sa * nose + ca * tilt], was = wheels.speed, carry = T.survey && was && !c.air ? clamp(((c.vx - was[0]) * slope[0] + (c.vy - was[1]) * slope[1]) / Math.max(dt, 1e-4), -ONE_G / 2, ONE_G / 2) : 0;
@@ -114,7 +116,8 @@ export function jumpStep(sim, c, T, dt, { len, wid }, ca, sa, vf, beta, push) {
   }
   wheels.fling = Math.max((wheels.fling || 0) - G * dt, ...rise, 0); // no faster up than a stone thrown by the steepest bit just driven over, but for a little spring
   body.v = Math.min(body.v, wheels.fling + BOUNCE);
-  wheels.forEach((a, i) => { a.h = ground[i]; a.gap = a.z - ground[i]; a.load = sum[i] / n; });
+  const flatter = push ? 1 / (1 + nose * nose + tilt * tilt) : 1; // on a slope less of the weight presses on the ground, and less of the grip points along the map: cosine squared. At 60% that is a quarter less
+  wheels.forEach((a, i) => { a.h = ground[i]; a.gap = a.z - ground[i]; a.load = sum[i] / n * flatter; });
   const [fr, fl, br, bl] = wheels.map(a => a.z);
   c.z = (fr + fl + br + bl) / 4;
   c.vz = body.v;
@@ -127,14 +130,20 @@ export function jumpStep(sim, c, T, dt, { len, wid }, ca, sa, vf, beta, push) {
   const down = wheels.findIndex(a => a.gap <= UP);
   if (c.air && down >= 0) land(sim, c, Math.max(0, fall[down]) * clamp(+sim.save.opts.jLand || 1, 0.2, 3), sim.P.bodyK || 1, beta);
   else if (!c.air && wheels.every(a => a.gap > FLYING)) { c.air = true; c.airT = 0; v26TakeOff(c, beta); }
+  c.parked = false;
   if (c.air) { c.airT += dt; c.maxAir = Math.max(c.maxAir || 0, c.airT); }
-  else slide(c, dt, ca, sa, nose, tilt, wheels, push || T.survey);
+  else slide(c, dt, ca, sa, nose, tilt, sum.reduce((a, b) => a + b) / n / 4, push, T);
 }
 
-/** Hills pull the car down the slope, forwards and to the side, with real gravity. What the tyres do about it is up to them. */
-function slide(c, dt, ca, sa, nose, tilt, wheels, push) {
-  if (Math.hypot(c.vx, c.vy) < 4 && !c.gas && !c.braking && Math.hypot(nose, tilt) < 0.45) { if (Math.hypot(c.vx, c.vy) < 1) c.vx = c.vy = 0; return; } // parked: the brakes hold it
-  const load = push ? Math.min(1.5, (wheels[0].load + wheels[1].load + wheels[2].load + wheels[3].load) / 4) : 1, pull = -ONE_G * load / (1 + nose * nose + tilt * tilt) * dt;
+/** Hills pull the car down the slope, forwards and to the side, with real gravity. What the tyres do about it is up to them. load: what the wheels carry against standing still. */
+function slide(c, dt, ca, sa, nose, tilt, load, push, T) {
+  const v = Math.hypot(c.vx, c.vy);
+  if ((c.hillBrake ? v < 8 : v < 4 && !c.gas && !c.braking) && Math.hypot(nose, tilt) < (push ? HOLDS : 0.45)) { // parked: the brakes hold it
+    c.parked = true;
+    if (v < 1) c.vx = c.vy = 0; else if (push) { const k = Math.max(0, 1 - ONE_G * 0.3 * dt / v); c.vx *= k; c.vy *= k; }
+    return;
+  }
+  const pull = -ONE_G * (push || T.survey ? Math.min(1.5, load) : 1) / (1 + nose * nose + tilt * tilt) * dt;
   c.vx += (ca * nose - sa * tilt) * pull;
   c.vy += (sa * nose + ca * tilt) * pull;
 }

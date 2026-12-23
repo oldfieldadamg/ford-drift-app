@@ -5,7 +5,7 @@ const PAD = { x0: 3000, z0: 1720, x1: 5800, z1: 3520 }, CENTRE = [4700, 2640];
 export const RINGS = [300, 450, 650];
 
 /** The road's middle, a point about every 40 units. moves: [length] straight on, or [radius, degrees], degrees > 0 turn right. */
-function road([x, y], moves) {
+export function road([x, y], moves) {
   const pts = [];
   let a = 0;
   for (const [size, turn] of moves) {

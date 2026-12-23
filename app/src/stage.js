@@ -80,7 +80,7 @@ export function createStage(canvas, scenery) {
       inside = !!view.inside;
       car.update(pose, { lock: sim.lock, hand: state.hand, boosting: !still && state.boosting, braking: !still && (state.braking || state.cd > 0), cgHeight: middle(state), inside, open: inside && cockpit.now.open });
       track.update(state);
-      guide.update(sim, still ? 'off' : opts.line || 'full');
+      guide.update(sim, still || sim.track.course ? 'off' : opts.line || 'full');
       smoke.update(state.parts);
       life.update(state, pose, dt, !still && opts.ambience !== false);
       surfaces.move(dt, still ? 0 : sound.mood, still ? 0 : state.sp);
