@@ -2,20 +2,18 @@
 
 Overwrite this file at the end of each session. One page at most: what is in flight, not history.
 
-**Updated:** Dec 23, 2026. 5.3 is live; the bug hunt and polish is on trial.
+**Updated:** Dec 23, 2026. 5.4 is live.
 
 ## Now
 
-- 5.3 is live: racing line guide, real cornering grip x 1.25 outside Drift, the off-road model with four wheels and real gravity, the Dirt Test Track, calmer opponents and tandem lead car, shorter menus. Adam drove it as a test version: "honestly good enough, let's run with it for now".
+- 5.4 is live: the bug hunt and polish (looks, smoothness, layout on 16 screen sizes, safer saves), working gauges, gauge screens in six Fords (`docs/gauges.md`, not yet seen on a phone by us), and walls that slow the car by how hard it hits them instead of grabbing it (Adam agreed on Dec 23).
 - Going back to v4.8 takes one command and a push: "Releasing" in `CLAUDE.md`.
-- 5.3 starts the online season `v5.3` empty, and lap and stage times once more from zero (`core/new-grip.js`; the old ones stay in `save.before53`).
+- 5.4 starts the online season `v5.4` empty. Lap and stage times on the device stay.
 
 ## Next
 
-- On trial at `/ford-drift-app/test/`, from `claude/project-thread-4dhiu2`: the bug hunt and polish on top of 5.3 (saves and online, code review, simulated drivers, smoothness, looks, layout on 16 screen sizes, working dials in the six cars with their own interior). Goes live only after Adam approves it; then bump the version and write What's New.
-- Adam has not yet decided on wall friction: touching a wall slows the car by how hard it presses. It is one commit, `cfcb77a`; revert it if Adam does not want it.
-- On `claude/project-thread-8gz7ji`: the Raptor R and the Dark Horse have interiors drawn by hand in their own bodies (`docs/interiors.md`). Next is a better AE86 from Martin Trafas's original (CC BY), with its own interior; it waits for Adam's file. The Ford gauge screens (`docs/gauges.md`) are on trial. Tried in a browser, not on a phone.
-- Support for pictures on car models is in, but no car uses it. The car files Adam added on Dec 22 came from commercial games and are not used.
+- Next for `/ford-drift-app/test/`: the Raptor R's and the Dark Horse's own interiors (`docs/interiors.md`), from `claude/project-thread-8gz7ji`. A better AE86 with its own interior (Martin Trafas's original, CC BY) follows there; it waits for Adam's file.
+- Support for pictures on car models is in, but no car uses it. The car files Adam added on Dec 22 appear to come from commercial games and are not used.
 - Dirt grip is about 1 g, more than real dirt (0.6 to 0.7). Adam left it for now; `Grip on dirt` under Developer changes it.
 - Whoops are 12 inches high; the Dirt Test Track also has 8-inch ones to compare. Adam has not picked.
 - Pinned by Adam for a future version: opponents on the player's full physics (up to seven more cars to calculate, so check phones).
