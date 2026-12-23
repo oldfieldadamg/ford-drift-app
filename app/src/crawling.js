@@ -5,7 +5,7 @@ import { createAround } from './render/around.js';
 export function createCrawling(area, get, running) {
   const around = createAround(area, () => running() && get.camera?.around);
   return {
-    begin: around.begin,
+    begin: around.begin, at: around.at,
     /** Says how, when the camera was picked. */
     explain() { if (get.camera.around) get.hud.note({ text: get.pad ? 'Right stick: look around the truck' : get.touch.on ? 'Drag to look around, pinch to zoom' : 'Drag with the mouse to look around, scroll to zoom', secs: 4 }); },
     /** Once per picture. Returns where the camera looks from. */
