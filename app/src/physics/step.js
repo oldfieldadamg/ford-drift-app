@@ -12,6 +12,7 @@ import { conesStep } from './pad.js';
 import { jumpStep } from './jumps.js';
 import { v34Step } from './rollover.js';
 import { bank, v26Land, v26Step, v26TakeOff, v26Weather } from './score.js';
+import { looseGround } from './dirt.js';
 import { latLimit } from './grip.js';
 import { finishSession } from './session.js';
 import { FEAT, V48_LIQ, elevAt, jumpG, terrainAt, v48LiqStep, v48Pop } from './terrain.js';
@@ -101,7 +102,7 @@ export function drive(sim,c,T,dt){
  if(boosting)c.boost=Math.max(0,c.boost-32*dt);else c.boost=Math.min(100,c.boost+sim.P.boostRegen*dt);
  const pw=sim.P.power*(boosting?sim.P.boostMul:1);let mx=sim.P.maxSpeed*(boosting?1.15:1);
  if(off)mx*=lerp(0.5,0.95,ofr);else if(dirt)mx*=lerp(0.82,1,ofr);
- const vf0=vf,s46=!air&&v46On(sim,c);c.s46=s46; // v4.6: Simulation tyre model does its own drive, brakes, drag and yaw
+ const vf0=vf,loose=dirt&&!sim.as48&&!v40On(sim,c,vf)&&c.gm!=='drag',s46=!air&&(loose||v46On(sim,c));c.s46=s46; // v4.6: Simulation tyre model does its own drive, brakes, drag and yaw
  const v4a=c.v4p; // real drive, in slides too
  if(s46);else if(v4a&&!air&&vf>-5)vf=v4pDrive(sim,c,inp,vf,dt,boosting,off,dirt,ofr);
  else if(inp.throttle>0&&!air)vf+=pw*inp.throttle*dt*clamp(1-vf/mx,0,1)*(sim.P.drive==='awd'&&(off||dirt)?1.15:1)*(sim.P.drive==='fwd'&&(off||dirt)?0.92:1);
@@ -118,7 +119,7 @@ export function drive(sim,c,T,dt){
  g*=v26Grip(sim,c,on,dirt);
  g=Math.max(g,0.4);
  const tm=v40On(sim,c,vf),held=!sim.as48&&!tm&&!s46&&!air&&c.gm!=='drag'?hold(sim,c,vf0,vf,vl,gS,dt):null;if(held)vf=held.vf; // 5.3: outside Drift the tyres have a limit
- if(s46){const r46=v46Step(sim,c,inp,vf,vl,gS,dt,{on,off,dirt,ofr,boosting,mx});vf=r46[0];vl=r46[1];}
+ if(s46){const r46=v46Step(sim,c,inp,vf,vl,gS,dt,{on,off,dirt,ofr,boosting,mx,loose:loose?looseGround(sim,c,gS,Math.hypot(vf,vl)):null});vf=r46[0];vl=r46[1];}
  else if(!air){if(tm)vl=v40Tyres(sim,c,inp,vf,vl,gS,dt);else if(held){const k=inp.hand||off||dirt?g:g/gS*Math.max(gS,HOLD.stiff);vl-=clamp(vl*(1-Math.exp(-k*dt)),-held.most*dt,held.most*dt);c.tg=null;}else{vl*=Math.exp(-g*dt);c.tg=null;}}
  c.vx=vf*ca-vl*sa;c.vy=vf*sa+vl*ca;
  const sp2=Math.hypot(vf,vl),dir=vf<-30?-1:1;
@@ -137,7 +138,7 @@ export function drive(sim,c,T,dt){
  if((T.feat&&T.feat.length)||T.elev){ // terrain height: hills, ramps, crests, whoops -> ballistic car with landings
   const GR=jumpG(sim),o=sim.save.opts;
   const gq=terrainAt(T,c.x,c.y,c.gi);c.gi=gq.i;let gh=gq.h;c.fh=gq.f||0;c.liq=(FEAT[gq.ty]||{}).liq||null;
-  if(!sim.as48)jumpStep(sim,c,T,dt,(c.car||CAR).len||48,ca,sa,vf,beta);
+  if(!sim.as48){const g=v46Geo(sim,c),W=s46&&dirt?c.w46:null;jumpStep(sim,c,T,dt,{len:(c.car||CAR).len||48,wid:(c.car||CAR).wid||22},ca,sa,vf,beta,dirt?{ax:W?W.ax:0,ay:W?W.ay:0,h:g.h}:null);}
   else{ // v4.8's jumps, for the recordings: the car leaves the ground as a whole, with a kick
   {const hl=((c.car||CAR).len||48)*0.32,hf=terrainAt(T,c.x+ca*hl,c.y+sa*hl,c.gi).h,hr=terrainAt(T,c.x-ca*hl,c.y-sa*hl,c.gi).h; // v4.8: both axles touch the ground, so the wheels no longer sink into ramps and dips
    gh=Math.max(gh,(hf+hr)/2);c.gpg=Math.atan2(hf-hr,2*hl);}
@@ -158,10 +159,10 @@ export function drive(sim,c,T,dt){
   c.gh=gh;
   const pt=c.air?Math.atan2(c.vz,Math.max(Math.abs(vf),80))*(vf<0?-1:1)*0.6:(c.gpg||0);c.gp=(c.gp||0)+(pt-(c.gp||0))*Math.min(1,dt*(c.air?2.5:14));
   }
-  if(T.elev&&!c.air){ // hills: gravity pulls along the slope, and the body leans with the side slope
+  if(sim.as48&&T.elev&&!c.air){ // hills in v4.8 (now in jumps.js): gravity pulls along the slope, and the body leans with the side slope
    const e1=elevAt(T,c.x+ca*14,c.y+sa*14),e0=elevAt(T,c.x-ca*14,c.y-sa*14),sl=(e1-e0)/28,acc=-GR*0.8*sl*dt;c.vx+=ca*acc;c.vy+=sa*acc;
   }
-  if(!c.air){const wl=((c.car||CAR).wid||22)*0.45,el=terrainAt(T,c.x+sa*wl,c.y-ca*wl,c.gi).h,er=terrainAt(T,c.x-sa*wl,c.y+ca*wl,c.gi).h;c.gr=(c.gr||0)+(Math.atan2(er-el,2*wl)-(c.gr||0))*Math.min(1,dt*10);} // v4.8: roll from the real side slope, ramps included
+  if(sim.as48&&!c.air){const wl=((c.car||CAR).wid||22)*0.45,el=terrainAt(T,c.x+sa*wl,c.y-ca*wl,c.gi).h,er=terrainAt(T,c.x-sa*wl,c.y+ca*wl,c.gi).h;c.gr=(c.gr||0)+(Math.atan2(er-el,2*wl)-(c.gr||0))*Math.min(1,dt*10);} // v4.8: roll from the real side slope, ramps included
  }
  const mg=60;
  if(c.x<mg){c.x=mg;c.vx=Math.abs(c.vx)*.3;}if(c.x>T.ww-mg){c.x=T.ww-mg;c.vx=-Math.abs(c.vx)*.3;}
@@ -174,14 +175,14 @@ export function drive(sim,c,T,dt){
  c.gear=vf<-5?0:Math.min(5,1+Math.floor(clamp(vf/sim.P.maxSpeed,0,.999)*5));
  // body dynamics + wheel spin (visual)
  const ax=(vf-c.pvf)/Math.max(dt,1e-4);c.pvf=vf;
- { // suspension: damped springs for roll, pitch and heave (soft and wobbly for SUVs and trucks)
+ { // damped springs for roll, pitch and heave (soft and wobbly for SUVs and trucks). sprung: on dirt, squat, dive and lean come from the suspension in jumps.js, and only the shakes are added here
   const bk=sim.P.bodyK||1,rk=(sim.P.rollK||1)*bk,zt=sim.P.bodyZ||0.55,wn=bk>1.5?8.5:13,Kp=wn*wn,Dp=2*zt*wn;
-  const old=sim.as48,rT=-clamp(c.av*c.sp*0.00009*rk,-.075*rk,.075*rk),pT=old?clamp(ax*0.00005*rk,-.035*rk,.035*rk):c.lean||0;
+  const old=sim.as48,sprung=!old&&dirt&&!!c.wheels,rT=sprung?0:-clamp(c.av*c.sp*0.00009*rk,-.075*rk,.075*rk),pT=old?clamp(ax*0.00005*rk,-.035*rk,.035*rk):c.lean||0;
   c.rollV+=((rT-c.roll)*Kp-c.rollV*Dp)*dt;c.roll+=c.rollV*dt;
   c.pitchV+=((pT-c.pitch)*Kp-c.pitchV*Dp)*dt;c.pitch+=c.pitchV*dt;
   if(!old){ // 5.1: the body squats and dives on its axle springs, on top of the shakes from bumps
    if(!s46)squatStep(c,air?0:(ax-c.av*vl)*V4PU,dt);
-   const lean=squatLean(c,v46Geo(sim,c),Math.sqrt(bk));c.pitch+=lean-(c.lean||0);c.lean=lean;}
+   const lean=sprung?0:squatLean(c,v46Geo(sim,c),Math.sqrt(bk));c.pitch+=lean-(c.lean||0);c.lean=lean;}
   const hwk=T.width/2;let bump=0;
   if(c.sp>20&&!c.air)bump=!on?1:(T.pad?0.05:(d>hwk-6?0.55:(dirt?0.3:0.05)));
   if(bump&&sim.env.random()<dt*16){const k=bump*Math.min(1,c.sp/400);c.heaveV+=(sim.env.random()-0.45)*k*7*bk;c.rollV+=(sim.env.random()-0.5)*k*0.25*bk;c.pitchV+=(sim.env.random()-0.5)*k*0.12*bk;}

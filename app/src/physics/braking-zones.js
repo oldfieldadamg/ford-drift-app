@@ -3,8 +3,9 @@ import { v4pBrakeU } from './brakes.js';
 import { curCar } from './cars.js';
 import { V4PU, v4pEnv, v4pModelOf, v4pState, v4pTick } from './drivetrain.js';
 import { latLimit } from './grip.js';
+import { ONE_G } from './jumps.js';
 import { lineShape } from './racing-line.js';
-import { elevAt, jumpG } from './terrain.js';
+import { elevAt } from './terrain.js';
 import { v27Idx } from './track.js';
 import { v42SteerK } from './tyres.js';
 import { clamp, lerp } from './util.js';
@@ -77,7 +78,7 @@ export function createGuide(sim) {
     if (track !== T) { track = T; line = lineShape(T); here = -1; }
     key = now;
     can = carLimits(sim, c, T);
-    const pull = jumpG(sim) * 0.8, high = T.elev && line.x.length ? Float32Array.from(line.x, (x, i) => elevAt(T, x, line.y[i])) : null;
+    const pull = ONE_G, high = T.elev && line.x.length ? Float32Array.from(line.x, (x, i) => elevAt(T, x, line.y[i])) : null;
     safe = safeSpeeds(T, line, can, i => (high ? pull * clamp((high[v27Idx(T, i + 2)] - high[v27Idx(T, i - 2)]) / (4 * line.ds[i]), -0.3, 0.3) : 0));
   }
   const away = (i, c) => (line.x[i] - c.x) ** 2 + (line.y[i] - c.y) ** 2;
