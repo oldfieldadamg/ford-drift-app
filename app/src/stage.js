@@ -45,6 +45,7 @@ export function createStage(canvas, scenery) {
       cockpit.light(sky, env);
       wet = weather.sky === 'rain';
       surfaces.light(sky, wet ? 1 : 0);
+      smoke.light(sky);
       lamps = lampPower(weather);
       return env;
     },
@@ -82,7 +83,7 @@ export function createStage(canvas, scenery) {
       smoke.update(state.parts);
       life.update(state, pose, dt, !still && opts.ambience !== false);
       surfaces.move(dt, still ? 0 : sound.mood, still ? 0 : state.sp);
-      surfaces.lamps(lamps, pose, state.car.len);
+      surfaces.lamps(lamps, pose, state.car.len, shown?.meta.dims, !still && (state.braking || state.cd > 0));
       surfaces.detail(opts.detail !== false);
       surfaces.see(sim.track.theme === 'touge' && !inside, pose);
       rain.draw(wet, { speed: still ? 0 : Math.min(1.2, state.sp / 500), steer: Math.max(-1, Math.min(1, state.steer || 0)) }, dt);

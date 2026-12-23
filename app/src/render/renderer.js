@@ -1,20 +1,43 @@
 // Sky, light, shadow and the final picture.
-import { BackSide, Color, DirectionalLight, FogExp2, HemisphereLight, Mesh, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Scene, ShaderMaterial, SphereGeometry, SRGBColorSpace, Vector3, WebGLRenderer } from 'three';
+import { BackSide, Color, CustomToneMapping, DirectionalLight, FogExp2, HemisphereLight, Mesh, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Scene, ShaderChunk, ShaderMaterial, SphereGeometry, SRGBColorSpace, Vector3, WebGLRenderer } from 'three';
+import { grain } from '../world/grain.js';
 
 const SHADOW = 90; // half the width of the square around the car that has shadows
 const screen = c => new Color().setRGB(...c, SRGBColorSpace);
 
-function skyDome(sky, sun) {
+// The last step for every colour: a little more colour, and bright places run out softly instead of being cut off.
+ShaderChunk.tonemapping_pars_fragment = ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', `vec3 CustomToneMapping(vec3 color) {
+ color = max(mix(vec3(dot(color, vec3(0.2126, 0.7152, 0.0722))), color, 1.1), 0.0);
+ return mix(color, 0.6 + 0.4 * (1.0 - exp((0.6 - color) / 0.4)), step(0.6, color));
+}`);
+
+/** mirrored: for the reflections. Without stars, and with a dark, uneven line of trees and houses along the horizon, which gives the paint its shape. */
+function skyDome(sky, sun, mirrored = false) {
+  const { cover, night } = sky, light = new Color(...sky.sunCol).multiplyScalar(0.5).add(screen(sky.skyHor).multiplyScalar(0.45)), shade = screen(sky.skyHor).lerp(screen(sky.skyTop), 0.35).multiplyScalar(0.8);
   return new Mesh(new SphereGeometry(9000, 48, 24), new ShaderMaterial({
     side: BackSide, depthWrite: false, fog: false,
-    uniforms: { top: { value: screen(sky.skyTop) }, horizon: { value: screen(sky.skyHor) }, haze: { value: screen(sky.fog) }, sun: { value: sun }, glow: { value: new Color(...sky.sunCol) } },
+    uniforms: { top: { value: screen(sky.skyTop) }, horizon: { value: screen(sky.skyHor) }, haze: { value: screen(sky.fog) }, sun: { value: sun }, glow: { value: new Color(...sky.sunCol) },
+      grain: { value: grain() }, cover: { value: cover }, light: { value: light }, shade: { value: shade }, night: { value: mirrored ? 0 : night }, skyline: { value: mirrored ? 1 : 0 } },
     vertexShader: 'varying vec3 dir; void main() { dir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `uniform vec3 top, horizon, haze, sun, glow; varying vec3 dir;
+    fragmentShader: `uniform vec3 top, horizon, haze, sun, glow, light, shade; uniform float cover, night, skyline; uniform sampler2D grain; varying vec3 dir;
 void main() { vec3 d = normalize(dir); float s = max(dot(d, sun), 0.0);
 vec3 c = d.y < 0.0 ? haze : mix(horizon, top, pow(d.y, 0.55));
 c = mix(haze, c, smoothstep(0.0, 0.06, d.y));
 c += glow * (pow(s, 40.0) * 0.18 + pow(s, 6.0) * 0.05 + pow(s, 1200.0) * 3.0);
+if (d.y > 0.0) {
+ if (night > 0.0) { // stars, and the moon where the light comes from
+  vec3 q = d * 130.0, cell = floor(q); float h = fract(sin(dot(cell, vec3(127.1, 311.7, 74.7))) * 43758.5453);
+  c += night * smoothstep(0.02, 0.2, d.y) * smoothstep(0.972, 1.0, h) * (1.0 - smoothstep(0.05, 0.42, length(fract(q) - 0.5))) * vec3(0.75, 0.82, 1.0);
+  c += night * smoothstep(0.99955, 0.99975, s) * vec3(0.85, 0.88, 0.95);
+ }
+ // clouds: soft patches on a flat ceiling, small ones on large ones, lit towards the sun
+ vec2 at = d.xz / (d.y + 0.16); float big = texture2D(grain, at * 0.085 + 0.31).r, small = texture2D(grain, at.yx * vec2(0.31, -0.27)).r, thick = big * 0.68 + small * 0.32;
+ float cloud = smoothstep(1.0 - cover, 1.28 - cover * 0.9, thick) * smoothstep(0.015, 0.16, d.y);
+ c = mix(c, mix(light, shade, smoothstep(0.35, 1.0, cloud) * 0.75) + glow * pow(s, 10.0) * 0.12, cloud * 0.88);
+}
+if (skyline > 0.0) c = mix(c, haze * 0.7, 1.0 - smoothstep(0.0, 0.05, d.y - 0.1 - 0.05 * sin(atan(d.z, d.x) * 5.0) - 0.03 * sin(atan(d.z, d.x) * 13.0)));
 gl_FragColor = vec4(c, 1.0);
+#include <tonemapping_fragment>
 #include <colorspace_fragment>
 }`,
   }));
@@ -23,6 +46,7 @@ gl_FragColor = vec4(c, 1.0);
 export function createRenderer(canvas) {
   let ratio = 1;
   const gl = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  gl.toneMapping = CustomToneMapping;
   gl.shadowMap.enabled = true;
   gl.shadowMap.type = PCFShadowMap;
   const scene = new Scene(), camera = new PerspectiveCamera(60, 1, 12, 30000), toSun = new Vector3(0, 1, 0);
@@ -79,7 +103,7 @@ export function createRenderer(canvas) {
     dome.renderOrder = -1;
     scene.add(dome);
     // Reflections: a small copy of the sky with dark ground under it.
-    const small = new Scene(), copy = skyDome({ ...sky, fog: sky.fog.map(v => v * 0.55) }, toSun), maker = new PMREMGenerator(gl);
+    const small = new Scene(), copy = skyDome({ ...sky, fog: sky.fog.map((v, i) => v * 0.2 + sky.ambGnd[i] * 0.6) }, toSun, true), maker = new PMREMGenerator(gl);
     copy.scale.setScalar(0.01);
     small.add(copy);
     mirror?.dispose();

@@ -15,7 +15,7 @@ export function buildNature(X){
    main.lathe([[hgt*0.32,0],[hgt*0.32,0.2]],8,[gc[0]*.5,gc[1]*.5,gc[2]*.5],0,x+5,0.3,z+6);
    main.cyl(x,0,z,1.8,hgt*0.32,6,[.28,.18,.1],0);
    if(pine){for(let l=0;l<3;l++){const r=(hgt*0.28)*(1-l*0.22),yy=hgt*0.22+l*hgt*0.24;main.cone(x,yy,z,r,hgt*0.36,9,gc,0);}}
-   else{main.blob(x,hgt*0.55,z,hgt*0.3,hgt*0.28,hgt*0.3,9,gc,0,rnd);}
+   else{main.blob(x,hgt*0.55,z,hgt*0.3,hgt*0.28,hgt*0.3,9,gc,0,rnd,true);}
    animTag(main,ta0,2,(x*0.013+z*0.007)%6.28);
   }
   if(pine)for(let k=0,placed=0;placed<Math.round(70*areaK)&&k<2000*areaK;k++){
@@ -49,11 +49,10 @@ export function buildNature(X){
    for(let k=0;k<SEG;k++){
     const a0=k/SEG*6.28319,a1=(k+1)/SEG*6.28319,h0=hAt(a0),h1=hAt(a1);
     const p=(a,r,y)=>[cx0+Math.cos(a)*r,y,cz0+Math.sin(a)*r];
-    const nn=[Math.cos((a0+a1)/2),0.6,Math.sin((a0+a1)/2)];
-    const shade=0.85+0.25*Math.sin(a0*5+li);
-    const cb=col3(L.col,0.8*shade),ct=col3(L.col,1.1*shade);
-    main.v(p(a0,L.R,-100),nn,cb,9);main.v(p(a1,L.R,-100),nn,cb,9);main.v(p(a1,L.R,h1),nn,ct,9);
-    main.v(p(a0,L.R,-100),nn,cb,9);main.v(p(a1,L.R,h1),nn,ct,9);main.v(p(a0,L.R,h0),nn,ct,9);
+    const n0=[Math.cos(a0),0.6,Math.sin(a0)],n1=[Math.cos(a1),0.6,Math.sin(a1)],tone=(a,k)=>col3(L.col,k*(0.85+0.25*Math.sin(a*5+li)));
+    const b0=tone(a0,0.8),b1=tone(a1,0.8),t0=tone(a0,1.1),t1=tone(a1,1.1);
+    main.v(p(a0,L.R,-100),n0,b0,9);main.v(p(a1,L.R,-100),n1,b1,9);main.v(p(a1,L.R,h1),n1,t1,9);
+    main.v(p(a0,L.R,-100),n0,b0,9);main.v(p(a1,L.R,h1),n1,t1,9);main.v(p(a0,L.R,h0),n0,t0,9);
    }
   });}
 }

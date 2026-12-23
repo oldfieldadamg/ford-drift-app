@@ -41,7 +41,9 @@ export class MeshB {
  }
  cyl(cx,cy,cz,r,h,seg,col,m){const rec=this.rec;if(rec&&!rec.off&&cy<1&&h>=3&&r>=0.5)rec.c.push([cx,cz,Math.max(r,2.5)]);this.lathe([[0,0],[r,0],[r,h],[0,h]],seg,col,m,cx,cy,cz);}
  cone(cx,cy,cz,r,h,seg,col,m){this.lathe([[r,0],[0,h]],seg,col,m,cx,cy,cz);}
- blob(cx,cy,cz,rx,ry,rz,seg,col,m,rnd){
+ /** round: light it like a ball, for leaves; without it every face is flat, for rocks. */
+ blob(cx,cy,cz,rx,ry,rz,seg,col,m,rnd,round=false){
+  const from=this.a.length;
   const rec=this.rec;if(rec&&!rec.off&&cy-ry<2&&Math.min(rx,rz)>=4)rec.c.push([cx,cz,Math.min(rx,rz)*0.85]);
   const rows=4,pts=[];
   for(let i=0;i<=rows;i++){const el=-Math.PI/2+Math.PI*i/rows,row=[];
@@ -53,5 +55,6 @@ export class MeshB {
    const a=pts[i][k],b=pts[i][k2],c=pts[i+1][k2],d=pts[i+1][k],cc=[col[0]*sh,col[1]*sh,col[2]*sh];
    if(i===0)this.tri(a,c,d,cc,m);else if(i===rows-1)this.tri(a,b,c,cc,m);else this.quad(a,b,c,d,cc,m); // triangles at the ends
   }
+  if(round)for(let i=from,a=this.a;i<a.length;i+=12){const x=(a[i]-cx)/rx,y=(a[i+1]-cy)/ry,z=(a[i+2]-cz)/rz,l=Math.hypot(x,y,z)||1;a[i+3]=x/l;a[i+4]=y/l;a[i+5]=z/l;}
  }
 }

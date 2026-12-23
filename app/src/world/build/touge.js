@@ -46,6 +46,10 @@ export function v30Env(X){
  const rail=[.9,.9,.88],post=[.55,.56,.58],conc=[.6,.6,.57];
  const seg=(i,j,off,sy,sz,y,col,m)=>{const a=at(i,0,off),b=at(j,0,off),L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<1)return;
   main.box((a[0]+b[0])/2,y,(a[1]+b[1])/2,L+0.6,sy,sz,col,m,-Math.atan2(b[1]-a[1],b[0]-a[0]));};
+ const tall=r=>Math.min(320,Math.max(26,(r||0)+10));
+ // the top of a wall runs on to the pieces beside it, without steps. before, after: how far the hill rises there, null at the end of the wall
+ const slope=(from,p,q,h,before,after)=>{const hp=before===null?h:(h+tall(before))/2,hq=after===null?h:(h+tall(after))/2;
+  for(let v=from,a=main.a;v<a.length;v+=12)if(a[v+1]>h/2)a[v+1]=Math.hypot(a[v]-p[0],a[v+2]-p[1])<Math.hypot(a[v]-q[0],a[v+2]-q[1])?hp:hq;};
  const ST=4,kind=[[],[]],rises=[[],[]],WL=X.walls;
  [1,-1].forEach((s,si)=>{for(let i=0;i<n-1;i+=ST){
   const rise=side(Math.min(n-1,i+ST/2),s),k=T.kap[i],outer=(k>0?-1:1)===s&&Math.abs(k)>1/400;
@@ -54,7 +58,7 @@ export function v30Env(X){
   for(let q=0;q<K.length;q++){const i=q*ST,j=Math.min(n-1,i+ST);
    if(i<6||i>n-8)continue; // leave the start and finish clear
    if(K[q]===1){seg(i,j,s*(hw+9),3.4,0.9,6.2,rail,10);{const a=at(i,0,s*(hw+9)),b=at(j,0,s*(hw+9));X.rec.b.push([(a[0]+b[0])/2,(a[1]+b[1])/2,Math.hypot(b[0]-a[0],b[1]-a[1])/2+0.3,1.5,-Math.atan2(b[1]-a[1],b[0]-a[0])]);}X.rec.off++;const p=at(i,0,s*(hw+9.8));main.box(p[0],3.6,p[1],1.2,7.2,1.2,post,10,yawOf(i));X.rec.off--;}
-   else if(K[q]===2){const hh=Math.min(320,Math.max(26,(rises[si][q]||0)+10));seg(i,j,s*(hw+12),hh,4,hh/2,conc,7);{const A=at(i,0,s*(hw+12)),B=at(j,0,s*(hw+12)),ry=-Math.atan2(B[1]-A[1],B[0]-A[0]);WL.push({x:(A[0]+B[0])/2,z:(A[1]+B[1])/2,hx:Math.hypot(B[0]-A[0],B[1]-A[1])/2+4,hz:8,c:Math.cos(ry),s:Math.sin(ry),top:(eh?eh[i]:0)+hh});}if(q%3===0){X.rec.off++;seg(i,j,s*(hw+11.4),1.2,0.4,0.7,[.25,.27,.24],0);X.rec.off--;}}
+   else if(K[q]===2){const hh=tall(rises[si][q]);{const from=main.a.length;seg(i,j,s*(hw+12),hh,4,hh/2,conc,7);slope(from,at(i,0,s*(hw+12)),at(j,0,s*(hw+12)),hh,q&&K[q-1]===2?rises[si][q-1]:null,K[q+1]===2?rises[si][q+1]:null);}{const A=at(i,0,s*(hw+12)),B=at(j,0,s*(hw+12)),ry=-Math.atan2(B[1]-A[1],B[0]-A[0]);WL.push({x:(A[0]+B[0])/2,z:(A[1]+B[1])/2,hx:Math.hypot(B[0]-A[0],B[1]-A[1])/2+4,hz:8,c:Math.cos(ry),s:Math.sin(ry),top:(eh?eh[i]:0)+hh});}if(q%3===0){X.rec.off++;seg(i,j,s*(hw+11.4),1.2,0.4,0.7,[.25,.27,.24],0);X.rec.off--;}}
    else if(q%8===0&&(()=>{const p=at(i,0,s*(hw+11));return trackQuery(X.sim,T,p[0],p[1]).d>hw+4;})()){X.rec.off++;const p=at(i,0,s*(hw+11));main.box(p[0],4.5,p[1],0.9,9,0.9,[.95,.95,.95],0,yawOf(i));main.box(p[0],8.6,p[1],1,1.2,1.1,[1,.5,.1],2,yawOf(i));X.rec.off--;}
   }});
  // chevron boards on the outside of every tight bend, pointing the way round
