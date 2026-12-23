@@ -247,7 +247,7 @@ async function start() {
   function failed(e) {
     loading.done();
     if (!e.refused) console.error(e);
-    const words = { title: e.refused ? 'This car cannot go off-road' : 'That could not be loaded', detail: e.refused ? 'Pick another car or track.' : Object.hasOwn(own, choice.car) ? e.message : NOT_HERE };
+    const words = { title: e.refused ? (choice.track === 'rocktrail' ? 'The trail needs a Bronco or a Raptor R' : 'This car cannot go off-road') : 'That could not be loaded', detail: e.refused ? 'Pick another car or track.' : Object.hasOwn(own, choice.car) ? e.message : NOT_HERE };
     if (menu.open) { panel.hide(); ask({ ...words, cancel: '' }); } else panel.show({ ...words, names: ['menu'] });
   }
   /** Phones may not give readings from the motion sensor. Then the thumb steers, until the player allows it. */

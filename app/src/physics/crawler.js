@@ -29,6 +29,7 @@ export const CRAWLERS = {
 
 const RAYS = 13, ARC = 1.45; // spokes that feel the ground, from -83 to 83 degrees around straight down
 const TYRE = 320e3, GIVES = 0.03; // N/m of a whole tyre on level ground, and how far it gives then
+const FLAT = 0.2, MOST = 12e4; // metres a tyre gives at the most, and N it carries at the most: about five times the whole truck
 const RELAX = 0.25; // metres a tyre rolls until its stretch is fresh again
 const ROLLS = 0.018; // rolling resistance
 const PLATE = 0.4; // friction of steel on ground
@@ -57,6 +58,7 @@ export function createCrawler(truck, metre, ground) {
   for (const x of [0, a * 0.5, -b * 0.5]) points.push([x, 0, low], [x, sill, low + 0.12], [x, -sill, low + 0.12]);
   for (const y of [-0.7, 0, 0.7]) points.push([a + nose[0], y, nose[1] - truck.cg], [-b - tail[0], y, tail[1] - truck.cg]);
   for (const x of [a * 0.35, -b * 0.8]) for (const s of [-1, 1]) points.push([x, s * W * 0.42, roof], [x * 1.4, s * W / 2, roof * 0.35]);
+  for (const [x, y] of at) points.push([x, y + Math.sign(y) * 0.13, -hang]); // the outside of each wheel, for a truck on its side: spokes only feel what is under them
 
   const hubs = at.map(() => ({ u: 0, du: 0, turn: 0, angle: 0, sx: 0, sy: 0, load: 0, slip: 0, push: 0 }));
   const s = {
@@ -129,26 +131,35 @@ export function createCrawler(truck, metre, ground) {
 
     // Steering: the inner wheel turns more, so that both roll around the same point
     const t = Math.tan(steer), left = Math.atan(t / (1 - t * half / wheelbase)), right = Math.atan(t / (1 + t * half / wheelbase));
+    const e = 0.9; let gx0 = ground(x - e, y) - ground(x + e, y), gy0 = ground(x, y - e) - ground(x, y + e), gz0 = 2 * e; const gl = Math.hypot(gx0, gy0, gz0); gx0 /= gl; gy0 /= gl; gz0 /= gl; // the lie of the ground under the truck
+    const square = Z[0] * gx0 + Z[1] * gy0 + Z[2] * gz0, upright = clamp((square - 0.5) * 4, 0, 1); // 1 up to 41 degrees from square to the ground. Further over, the ground pushes a tyre away from it, not along its spokes: they lie flat when the truck is on its side
     for (let i = 0; i < 4; i++) {
       const h = hubs[i], st = i === 0 ? right : i === 1 ? left : 0, cs_ = Math.cos(st), sn = Math.sin(st);
       const fx = X[0] * cs_ + Y[0] * sn, fy = X[1] * cs_ + Y[1] * sn, fz = X[2] * cs_ + Y[2] * sn, f = at[i][0], l = at[i][1], d = h.u - hang;
       const ax = X[0] * f + Y[0] * l + Z[0] * d, ay = X[1] * f + Y[1] * l + Z[1] * d, az = X[2] * f + Y[2] * l + Z[2] * d, hx = x + ax, hy = y + ay, hz = z + az;
-      let nx = 0, ny = 0, nz = 0, cx = 0, cy = 0, cz = 0, sum = 0;
-      if (ground(hx, hy) > hz - 2.2 * R) for (let k = 0; k < RAYS; k++) { // how far each spoke is pushed in
+      let nx = 0, ny = 0, nz = 0, cx = 0, cy = 0, cz = 0, sum = 0, bx = Z[0], by = Z[1], bz = Z[2], lean = 1, deep = false; // b: the way the spokes push
+      if (upright < 1) {
+        const g = fx * gx0 + fy * gy0 + fz * gz0, u = 1 - upright;
+        bx = Z[0] * upright + (gx0 - fx * g) * u; by = Z[1] * upright + (gy0 - fy * g) * u; bz = Z[2] * upright + (gz0 - fz * g) * u;
+        const l = Math.hypot(bx, by, bz) || 1; bx /= l; by /= l; bz /= l; lean = Math.max(0, bx * Z[0] + by * Z[1] + bz * Z[2]);
+      }
+      if (square > 0.05 && ground(hx, hy) > hz - 2.2 * R) for (let k = 0; k < RAYS; k++) { // how far each spoke is pushed in
         const dx = fx * sinF[k] - Z[0] * cosF[k], dy = fy * sinF[k] - Z[1] * cosF[k], dz = fz * sinF[k] - Z[2] * cosF[k];
         let hi = R, over = ground(hx + dx * R, hy + dy * R) - hz - dz * R, lo = 0, under = -1;
         if (over <= 0) continue;
         under = ground(hx, hy) - hz;
-        if (under < 0) for (let n = 0; n < 3; n++) { const q = clamp(lo + (hi - lo) * under / (under - over), lo + 0.1 * (hi - lo), hi - 0.1 * (hi - lo)), g = ground(hx + dx * q, hy + dy * q) - hz - dz * q; if (g > 0) { hi = q; over = g; } else { lo = q; under = g; } }
-        const q = lo + (hi - lo) * under / (under - over || -1), c = clamp(R - q, 0, R), force = spoke * c * (1 + Math.max(0, c - 0.09) * 25);
-        nx -= dx * force; ny -= dy * force; nz -= dz * force; cx += (hx + dx * q) * force; cy += (hy + dy * q) * force; cz += (hz + dz * q) * force; sum += force;
+        const sunk = under >= 0; // the hub itself is in the ground
+        deep ||= sunk;
+        if (!sunk) for (let n = 0; n < 3; n++) { const q = clamp(lo + (hi - lo) * under / (under - over), lo + 0.1 * (hi - lo), hi - 0.1 * (hi - lo)), g = ground(hx + dx * q, hy + dy * q) - hz - dz * q; if (g > 0) { hi = q; over = g; } else { lo = q; under = g; } }
+        const q = sunk ? 0 : lo + (hi - lo) * under / (under - over), c = clamp(R - q, 0, FLAT) * lean, force = spoke * c * (1 + Math.max(0, c - 0.09) * 25);
+        nx -= (fx * sinF[k] - bx * cosF[k]) * force; ny -= (fy * sinF[k] - by * cosF[k]) * force; nz -= (fz * sinF[k] - bz * cosF[k]) * force; cx += (hx + dx * q) * force; cy += (hy + dy * q) * force; cz += (hz + dz * q) * force; sum += force;
       }
       tq[i] = 0; h.push = 0; h.load = 0; h.slip = 0;
       const press = Math.hypot(nx, ny, nz);
       if (sum > 0 && press > 1) {
         cx /= sum; cy /= sum; cz /= sum; nx /= press; ny /= press; nz /= press;
         const ux = vx + wy * az - wz * ay + Z[0] * h.du, uy = vy + wz * ax - wx * az + Z[1] * h.du, uz = vz + wx * ay - wy * ax + Z[2] * h.du, into = ux * nx + uy * ny + uz * nz;
-        const N = Math.max(0, press - Math.min(2500 * into, 0.6 * press + 1000)), fn = fx * nx + fy * ny + fz * nz;
+        const N = Math.min(MOST, Math.max(0, press - Math.min(2500 * into, 0.6 * press + 1000))) * (into > 0 && (deep || upright < 1) ? Math.max(0, 1 - (deep ? 1 : 1 - upright) * into / 0.5) : 1), fn = fx * nx + fy * ny + fz * nz; // a tyre squeezed from the side or past its rim does not throw the truck back
         let tx = fx - nx * fn, ty = fy - ny * fn, tz = fz - nz * fn; const tl = Math.hypot(tx, ty, tz) || 1; tx /= tl; ty /= tl; tz /= tl;
         const lx = ny * tz - nz * ty, ly = nz * tx - nx * tz, lz = nx * ty - ny * tx, rx = cx - x, ry = cy - y, rz = cz - z;
         const px = vx + wy * rz - wz * ry + Z[0] * h.du, py = vy + wz * rx - wx * rz + Z[1] * h.du, pz = vz + wx * ry - wy * rx + Z[2] * h.du, arm = Math.max(0.2, Math.abs((hx - cx) * nx + (hy - cy) * ny + (hz - cz) * nz));

@@ -1,6 +1,7 @@
 // The drivers of tools/drive-all.mjs and what they watch for. Every run is repeatable: same names, same seed, same drive.
 import { createSim } from '../src/physics/sim.js';
 import { v39Ok } from '../src/modes/tandem.js';
+import { CRAWLERS } from '../src/physics/crawler.js';
 import { trackCum, trackQuery } from '../src/physics/track.js';
 import { terrainAt } from '../src/physics/terrain.js';
 import { BRAKE } from '../src/physics/braking-zones.js';
@@ -26,7 +27,8 @@ export function listRuns({ drives = DRIVES, only = [] } = {}) {
     if ((drive === 'strip' && track !== 'drag') || (track === 'drag' && !['strip', 'thumb', 'wild', 'odd'].includes(drive)) || (drive === 'tandem' && !v39Ok(track))) continue;
     if (PADS.includes(track) && ['lap', 'race', 'slide'].includes(drive)) continue; // no way round: only thumb and wild
     if (car === 'redbull_rb22_2026' && OFFROAD.includes(track)) continue; // not allowed there
-    for (const mode of MODES[drive] ? [MODES[drive]] : track === 'drag' ? ['drag'] : ['wild', 'odd'].includes(drive) ? ['drift', 'race', 'ta'] : ['drift', 'race']) if (!(PADS.includes(track) && mode !== 'drift')) runs.push({ drive, car, track, mode });
+    if (track === 'rocktrail' && !(CRAWLERS[car] && ['thumb', 'wild', 'odd'].includes(drive))) continue; // only trucks with a low range, and no driver here knows how to crawl
+    for (const mode of MODES[drive] ? [MODES[drive]] : track === 'drag' ? ['drag'] : track === 'rocktrail' ? ['ta'] : ['wild', 'odd'].includes(drive) ? ['drift', 'race', 'ta'] : ['drift', 'race']) if (!(PADS.includes(track) && mode !== 'drift')) runs.push({ drive, car, track, mode });
   }
   return runs;
 }
@@ -179,7 +181,7 @@ export function runOne(run, { seed = 1, long = 1, onStep } = {}) {
       if (low < -9) { under += DT; if (under > 0.1) say('under the ground', `${low.toFixed(1)} units at ${(now * 0.22).toFixed(0)} mph, ${x.toFixed(0)}, ${y.toFixed(0)}`); } else under = 0;
       if (c.z - g > 160) say('too high', `${(c.z - g).toFixed(0)} units up`);
       if (c.airT > 4 && c.air) say('floats', `${c.airT.toFixed(1)} s in the air`);
-      if (!c.ro && (Math.abs(c.gp) > 1.25 || Math.abs(c.gr) > 1.25)) say('stands on end', `nose ${c.gp.toFixed(2)}, side ${c.gr.toFixed(2)}`);
+      if (!c.ro && !c.crawl && (Math.abs(c.gp) > 1.25 || Math.abs(c.gr) > 1.25)) say('stands on end', `nose ${c.gp.toFixed(2)}, side ${c.gr.toFixed(2)}`);
     }
     if (c.score < score - 1e-6) say('loses score', `${score} to ${c.score}`);
     score = c.score;

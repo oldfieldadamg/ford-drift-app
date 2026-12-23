@@ -17,7 +17,7 @@ const DEFAULTS = { camDr: 0, camGr: 4, camCr: 5 };
 export const cameraKey = (mode, rocks) => (rocks ? 'camCr' : mode === 'drift' ? 'camDr' : 'camGr');
 /** The saved camera. */
 export function savedCamera(opts, mode, rocks) {
-  const key = cameraKey(mode, rocks), byId = id => CAMERAS.find(c => c.id === id);
+  const key = cameraKey(mode, rocks), byId = id => CAMERAS.find(c => c.id === id && (rocks || !c.around));
   return byId(opts[key]) || byId(DEFAULTS[key]);
 }
 /** low: the truck has a low range here. */
