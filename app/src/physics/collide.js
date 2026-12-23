@@ -25,11 +25,12 @@ export function v27Contact(o,px,py,r){ // -> [nx,ny,pen] pushing the point out o
  return [nlx*o.c+nlz*o.s,-nlx*o.s+nlz*o.c,pen];
 }
 export function v27Circles(o){const car=o.car||CAR,L=car.len||52,W=car.wid||22,ca=Math.cos(o.a),sa=Math.sin(o.a),r=W*0.5;return [-0.33,0,0.33].map(f=>[o.x+ca*L*f,o.y+sa*L*f,r,ca*L*f,sa*L*f]);}
-function v27Impulse(o,nx,ny,rx,ry,e,player){ // rigid-body bounce for a car at offset (rx,ry) from its centre
+const RUB=0.35; // friction of a car's side on a rail, wall or tree. Crash tests of real railings: up to 0.25 is good, up to 0.35 fair (AASHTO guide)
+function v27Impulse(o,nx,ny,rx,ry,e,player,as48){ // rigid-body bounce for a car at offset (rx,ry) from its centre
  const av=o.av||0,pvx=o.vx-av*ry,pvy=o.vy+av*rx,vn=pvx*nx+pvy*ny,vx0=o.vx,vy0=o.vy;if(vn>=0)return 0;
  const L=(o.car&&o.car.len)||52,W=(o.car&&o.car.wid)||22,I=(L*L+W*W)/12,rn=rx*ny-ry*nx,j=-(1+e)*vn/(1+rn*rn/I);
  o.vx+=j*nx;o.vy+=j*ny;o.av=av+rn*j/I*(player?1:0.5);
- const tx=-ny,ty=nx,vt=o.vx*tx+o.vy*ty;o.vx-=tx*vt*0.18;o.vy-=ty*vt*0.18; // scrub
+ const tx=-ny,ty=nx,vt=o.vx*tx+o.vy*ty,rub=as48?vt*0.18:Math.sign(vt)*Math.min(Math.abs(vt)*0.18,RUB*j);o.vx-=tx*rub;o.vy-=ty*rub; // the harder it is pressed on, the more it slows. v4.8 took 18% in every step, however light the touch: walls held a car like glue
  v34Rec(o,o.vx-vx0,o.vy-vy0);
  return -vn;
 }
@@ -39,16 +40,16 @@ export function v27HitFx(sim,c,imp,player){
   if(now-sim.lastHit>250){sim.lastHit=now;try{engBurst(sim,180+sim.env.random()*80,0.7,0.18+Math.min(0.25,imp/1500),Math.min(1.2,imp/260));engBurst(sim,900,1.2,0.08,Math.min(0.6,imp/500));}catch(e){}}
   if(imp>170&&c.chain>0&&!c.noScore){toast(sim,'CHAIN LOST - CRASH','#ff4b2b');c.chain=0;c.chainT=0;c.mult=1;c.grace=0;}}
 }
-export function v27Static(o,T,player){
+export function v27Static(o,T,player,as48){
  if(!T.colG)return 0;let worst=0;const C=T.colC;
  for(const [px,py,r,rx,ry] of v27Circles(o)){
   const a=T.colG.get(Math.floor(px/C)+','+Math.floor(py/C));if(!a)continue;
   for(const k of a){const h=v27Contact(k,px,py,r);if(!h)continue;
-   o.x+=h[0]*h[2];o.y+=h[1]*h[2];worst=Math.max(worst,v27Impulse(o,h[0],h[1],rx,ry,0.3,player));}
+   o.x+=h[0]*h[2];o.y+=h[1]*h[2];worst=Math.max(worst,v27Impulse(o,h[0],h[1],rx,ry,0.3,player,as48));}
  }
  return worst;
 }
-export function v27Collide(sim,c,T,dt){const imp=v27Static(c,T,true);if(imp)v27HitFx(sim,c,imp,true);v28PropsStep(sim,c,T,dt);}
+export function v27Collide(sim,c,T,dt){const imp=v27Static(c,T,true,sim.as48);if(imp)v27HitFx(sim,c,imp,true);v28PropsStep(sim,c,T,dt);}
 export function v27Pair(sim,A,B){ // car-to-car contact (three circles per car)
  const la=A.car||CAR,lb=B.car||CAR,far=((la.len||52)+(lb.len||52))*0.34+((la.wid||22)+(lb.wid||22))*0.51,gx=A.x-B.x,gy=A.y-B.y;if(gx*gx+gy*gy>far*far)return 0; // too far apart to touch
  const CA=v27Circles(A),CB=v27Circles(B);let worst=0;const a0=[A.vx,A.vy],b0=[B.vx,B.vy];
