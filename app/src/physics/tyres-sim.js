@@ -107,6 +107,7 @@ export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
  const PX=[g.a,g.a,-g.b,-g.b],PY=[g.tw/2,-g.tw/2,g.tw/2,-g.tw/2];
  for(let k=0;k<n;k++){
   const ct=Math.cos(th),st=Math.sin(th),bf=u*ct+w*st,bl=-u*st+w*ct;
+  const ease=X.loose&&!hand&&bf>3?1-K.tc*clamp((Math.abs(Math.atan2(bl,bf))*57.3-K.tcFrom)/K.tcBand,0,1):1; // on dirt the engine gives way as the back comes round
   // steering angle
   const fv=bf>0.5?Math.atan2(bl+av*g.a,bf):0;
   const bs=bf>0.5?Math.abs(Math.atan2(bl,bf)):0,ik=1-(1-K.inSl)*clamp((bs*57.3-10)/30,0,1)*al;
@@ -134,7 +135,7 @@ export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
   }
   // wheel speeds (semi-implicit so stiff tyres stay stable)
   for(let a2=0;a2<2;a2++){
-   const mi=m*(dsp[a2]>0?K.wI:K.wI0),Fdr=Fd*dsp[a2]*(Fd>0?clamp(1-(S.w[a2]-top)/2,0,1):1);
+   const mi=m*(dsp[a2]>0?K.wI:K.wI0),Fdr=Fd*ease*dsp[a2]*(Fd>0?clamp(1-(S.w[a2]-top)/2,0,1):1);
    let wv=S.w[a2];
    wv+=h*(Fdr-Fw[a2])/(mi+h*Kw[a2]);
    const B=(a2===0?Bt*K.bias:Bt*(1-K.bias))+(a2===1&&hand?K.hb*mu*rhb*Nr:0);

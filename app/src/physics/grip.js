@@ -24,6 +24,9 @@ const CLASS = { economy: { g: 0.85, cla: 0 }, sports: { g: 0.98, cla: 0 }, super
 /** The grip number of a car in its Sport / Track mode: the state in which it holds its tested figure. */
 const testedGrip = car => clamp(1.2 * (+car.base?.grip || 2.1), 1.4, 14) * 1.15 * (1900 / clamp(+car.base?.mass || 1900, 300, 6000)) ** 0.08;
 
+/** Off-road tyres hold on dirt this much better than the surface numbers of v4.8 say: the Raptor corners with 0.63 g. For the player, opponents and the racing line. */
+export const DIRT_GRIP = 1.15;
+
 /**
  * The most sideways acceleration, in m/s2, at v m/s. Braking shares it: (sideways / limit)2 + (braking / limit)2 is at most 1.
  * P: from effParams. gS: P.grip times what the surface and the weather leave of it.

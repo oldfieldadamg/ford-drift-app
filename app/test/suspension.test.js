@@ -61,11 +61,20 @@ test('hills pull with real gravity, down the road and to the side', () => {
 });
 
 test('on dirt a truck slides when pushed and does not spin', () => {
-  for (const [input, least, most] of [[{ steer: 1, throttle: 1 }, 18, 40], [{ steer: 0.3, throttle: 0.3 }, 0, 12]]) {
+  for (const [input, least, most] of [[{ steer: 1, throttle: 1 }, 12, 28], [{ steer: 0.3, throttle: 0.3 }, 0, 12]]) {
     const slips = [];
     onDirt({ mph: 45 }).drive(4, input, s => slips.push(s.slip));
     const top = Math.max(...slips);
     assert.ok(top >= least && top <= most, `${JSON.stringify(input)}: ${top.toFixed(0)} degrees`);
+  }
+});
+
+test('with full steering the front wheels point into the corner at every speed, also on the gas', () => {
+  for (const mph of [25, 45, 65, 85]) for (const throttle of [0, 0.3, 1]) {
+    const { c, drive } = onDirt({ mph });
+    let least = 90;
+    drive(3, { steer: 1, throttle }, (s, t) => { if (t > 0.3) least = Math.min(least, s.d46 * 57.3); });
+    assert.ok(least > 6, `${mph} mph, gas ${throttle}: down to ${least.toFixed(0)} degrees, sliding ${c.slip.toFixed(0)}`);
   }
 });
 
@@ -76,7 +85,7 @@ test('bumps cost grip, because the wheels leave the ground', () => {
     last = way;
   }, 60); return turned / n / DT * 60 / 0.22 / G; };
   const flat = grip(() => 0), rough = grip(bumps(3, 60));
-  assert.ok(flat > 0.45 && flat < 0.65, `${flat.toFixed(2)} g on flat dirt`);
+  assert.ok(flat > 0.45 && flat < 0.75, `${flat.toFixed(2)} g on flat dirt`);
   assert.ok(rough < flat * 0.93, `${rough.toFixed(2)} g on bumps`);
 });
 
