@@ -103,6 +103,7 @@
 @media (max-width: 385px) and (orientation: portrait) { /* handbrake, clutch and gears fit between the two pedals */
   #touch, #touch.pedals-two { --hands: .6; --hands-at: calc(20px + 100px * var(--ts)); }
   #touch:not(.pedals-two) { --hands-at: 14px; }
+  .clutch { width: calc(94px * var(--ts) * var(--hands)); }
   #touch.steer-tilt.pedals-two .gears button { width: calc(48px * var(--ts)); }
   #touch:not(.steer-tilt):not(.pedals-buttons) .gears { bottom: calc(90px * var(--ts)); }
 }
