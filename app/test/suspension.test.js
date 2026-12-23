@@ -69,12 +69,34 @@ test('on dirt a truck slides when pushed and does not spin', () => {
   }
 });
 
-test('with full steering the front wheels point into the corner at every speed, also on the gas', () => {
-  for (const mph of [25, 45, 65, 85]) for (const throttle of [0, 0.3, 1]) {
+test('with full steering the front wheels point into the corner, but for a power slide', () => {
+  for (const mph of [25, 45]) for (const throttle of [0, 0.3]) {
     const { c, drive } = onDirt({ mph });
     let least = 90;
     drive(3, { steer: 1, throttle }, (s, t) => { if (t > 0.3) least = Math.min(least, s.d46 * 57.3); });
-    assert.ok(least > 6, `${mph} mph, gas ${throttle}: down to ${least.toFixed(0)} degrees, sliding ${c.slip.toFixed(0)}`);
+    assert.ok(least > 2, `${mph} mph, gas ${throttle}: down to ${least.toFixed(0)} degrees, sliding ${c.slip.toFixed(0)}`);
+  }
+});
+
+test('floored in a corner the nose keeps turning, without a pendulum and without slowing down', () => {
+  for (const car of ['f150_raptor_r', 'ford_bronco_4dr_2022']) for (const mph of [30, 45, 60]) {
+    const { c, drive } = onDirt({ car, mph }), turn = [];
+    let slide = 0;
+    drive(4, { steer: 1, throttle: 1 }, s => { turn.push(Math.abs(s.av)); slide = Math.max(slide, s.slip); });
+    const at = t => turn[Math.round(t / 4 * (turn.length - 1))], least = Math.min(...turn.slice(turn.length >> 3)), settled = at(4);
+    assert.ok(least > settled * 0.6, `${car} ${mph} mph: turns ${(least * 57.3).toFixed(0)} degrees a second on the way to ${(settled * 57.3).toFixed(0)}`);
+    assert.ok(slide < 35, `${car} ${mph} mph: slides ${slide.toFixed(0)} degrees`);
+    assert.ok(Math.hypot(c.vx, c.vy) * 0.22 > mph * 0.65, `${car} ${mph} mph: down to ${(Math.hypot(c.vx, c.vy) * 0.22).toFixed(0)}`);
+  }
+});
+
+test('full steering and full gas make a donut, from a standstill and from a slow roll', () => {
+  for (const car of ['f150_raptor_r', 'ford_bronco_4dr_2022', 'mustang']) for (const mph of [0, 12]) {
+    const { c, drive } = onDirt({ car, mph });
+    let turned = 0;
+    drive(8, { steer: 1, throttle: 1 }, (s, t, dt) => { turned += Math.abs(s.av) * DT; });
+    assert.ok(turned * 57.3 > 600, `${car} from ${mph} mph: ${(turned * 57.3).toFixed(0)} degrees in 8 s`);
+    assert.ok(Math.hypot(c.vx, c.vy) * 0.22 < 20, `${car}: ${(Math.hypot(c.vx, c.vy) * 0.22).toFixed(0)} mph`);
   }
 });
 

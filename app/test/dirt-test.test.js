@@ -21,7 +21,7 @@ test('the road is one smooth loop, with two tabletops, a crest and two sizes of 
     const a = T.pts[i], b = T.pts[(i + 1) % T.pts.length];
     assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) < 45 && Math.abs(T.kap[i]) < 1 / 190, `point ${i}`);
   }
-  assert.deepEqual(T.feat.map(f => [f.ty, f.h]), [['table', 15], ['crest', 16], ['table', 15], ['whoops', 2], ['whoops', 3]]);
+  assert.deepEqual(T.feat.map(f => [f.ty, f.h]), [['table', 13.5], ['crest', 14.5], ['table', 13.5], ['whoops', 2], ['whoops', 3]]);
   for (const f of T.feat) for (let i = 0; i < T.pts.length; i++) if (trackCum(T)[i] > f.s0 && T.cum[i] < f.s0 + f.len) assert.ok(Math.abs(T.kap[i]) < 1e-3, `${f.ty} in a turn`);
 });
 

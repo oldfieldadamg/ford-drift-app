@@ -6,8 +6,8 @@ import { clamp } from './util.js';
 export const ONE_G=99.6; // real gravity, units/s2
 /** Gravity for jumps and the suspension: real, times the setting in Settings > Developer. v4.8 had 2.5 times as much, to keep flights off its tall ramps short. */
 export const jumpG=(sim)=>sim.as48?250*clamp(+sim.save.opts.jGrav||1,0.3,3):ONE_G*clamp(+sim.save.opts.airG||1,0.3,3);
-/** Ramps, crests and bumps for real gravity: cars jump as high as before, but longer. apart: from one bump to the next. */
-const GENTLE={table:{h:15},crest:{h:16},whoops:{h:3,apart:60}};
+/** Ramps, crests and bumps for real gravity: 0.75 s in the air at 60 mph off a table. apart: from one bump to the next. */
+const GENTLE={table:{h:13.5},crest:{h:14.5},whoops:{h:3,apart:60}};
 export const FEAT={table:{n:'Tabletop',len:470,h:24},crest:{n:'Crest',len:360,h:26},whoops:{n:'Whoops',len:480,h:6},mud:{n:'Mud pit',len:230,h:3,liq:'mud'},water:{n:'Water splash',len:210,h:5,liq:'water'}};
 export function featH(f,u){
  if(f.ty==='table'){const Lu=130,Lt=150,Ld=190;if(u<Lu)return f.h*Math.pow(u/Lu,1.5);if(u<Lu+Lt)return f.h;return f.h*0.5*(1+Math.cos(Math.PI*clamp((u-Lu-Lt)/Ld,0,1)));}

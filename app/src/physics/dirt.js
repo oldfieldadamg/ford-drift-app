@@ -2,6 +2,7 @@
 import { curCar } from './cars.js';
 import { V4PU } from './drivetrain.js';
 import { dirtGrip, latLimit } from './grip.js';
+import { clamp } from './util.js';
 
 /** What differs from the Drift tyres (V51 in tyres-sim.js, which says what each number is). */
 export const LOOSE = {
@@ -9,14 +10,18 @@ export const LOOSE = {
   front: 1,               // no extra grip in front: weight, gas and anti-roll bars decide which end goes first
   spx: 0.16, spy: 0.24,   // loose ground gives way: the most grip comes at about 13 degrees of slip, on tarmac at 10
   slide: 0.92, fall: 4,   // and past that there is hardly any less
-  help: 0.7,              // the front wheels follow a slide this far by themselves, times the setting Counter-steer help. More, and with full steering they point straight ahead or away from the corner
-  dHi: 28, inSl: 0.8, dFloor: 0, // no push from nowhere: the engine makes the slides
-  bHi: 14, bBand: 7, bDon: 14, bD: 3.2, yawCap: 0.7, // slides past 14 degrees are eased back, but not while the handbrake is on
-  tc: 0.7, tcFrom: 4, tcBand: 10, // the engine gives way as the back comes round: from 4 degrees of slide, and by 70% at 14. Not with the handbrake
-  turn: 0.75,             // how hard the car is to turn, 1 = by its real mass; less for a quick turn-in. Weight feel in the settings does not count here
+  help: 0.7,              // the front wheels follow a slide this far by themselves, times the setting Counter-steer help.
+  dHi: 28, dFloor: 0,     // no push from nowhere: the engine makes the slides
+  // The driver's hands and foot, with the setting Counter-steer help (all of it from 30% on). Nothing else holds a slide: the car is only turned by its tyres.
+  from: 12, band: 20, look: 0.4, most: 1.15, // hands: from 12 degrees of slide they turn from the corner to full counter-steer over 20 more, and see it coming 0.4 s ahead
+  lift: 0.6, liftFrom: 0, liftOver: 20, // foot: off the gas by up to 60% as the back comes round. Not with the handbrake
+  donutTo: 30,            // mph: below this, full steering and full gas are a donut, and hands and foot let it happen
   uneven: 0.15,           // a tyre with twice the load grips less than twice as hard: x load ^ -uneven
 };
 const DRIFT_MOST = 1.2; // most sideways grip in Drift on dirt: trucks held on to dirt with 3 g
+
+/** 0 to 1: the driver asks for a donut, with (nearly) full steering and gas at low speed. v in m/s. */
+export const donut = (K, steer, gas, v) => clamp((Math.abs(steer) - 0.6) / 0.3, 0, 1) * clamp((gas - 0.5) / 0.3, 0, 1) * clamp((K.donutTo - v / 0.447) / 8, 0, 1);
 
 /** For v46Step, outside Drift: the grip number, so that a car corners as hard as on the published figures (grip.js), and the numbers above. */
 export const looseGround = (sim, c, gS, v) => ({ K: LOOSE, mu: dirtGrip(sim) * latLimit(c.car || curCar(sim), sim.P, gS, v * V4PU) / 9.81 / 0.97 });
