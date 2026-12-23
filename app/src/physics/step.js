@@ -148,7 +148,7 @@ export function drive(sim,c,T,dt){
  if((T.feat&&T.feat.length)||T.elev){ // terrain height: hills, ramps, crests, whoops -> ballistic car with landings
   const GR=jumpG(sim),o=sim.save.opts;
   const gq=terrainAt(T,c.x,c.y,c.gi);c.gi=gq.i;let gh=gq.h;c.fh=gq.f||0;c.liq=(FEAT[gq.ty]||{}).liq||null;
-  if(!sim.as48){const g=v46Geo(sim,c),W=s46&&dirt?c.w46:null;jumpStep(sim,c,T,dt,{len:(c.car||CAR).len||48,wid:(c.car||CAR).wid||22},ca,sa,vf,beta,dirt?{ax:W?W.ax:0,ay:W?W.ay:0,h:g.h}:null);}
+  if(!sim.as48){const g=v46Geo(sim,c),W=s46&&dirt?c.w46:null;jumpStep(sim,c,T,dt,{len:(c.car||CAR).len||48,wid:(c.car||CAR).wid||22},ca,sa,vf,beta,dirt?{ax:W?W.ax:0,ay:W?W.ay:0,h:g.h,mass:clamp(+sim.P.mass||1500,500,4500),front:g.b/g.L,turn:W&&W.w,lock:s46?c.d46:c.vsteer*v45Lock(sim)}:null);}
   else{ // v4.8's jumps, for the recordings: the car leaves the ground as a whole, with a kick
   {const hl=((c.car||CAR).len||48)*0.32,hf=terrainAt(T,c.x+ca*hl,c.y+sa*hl,c.gi).h,hr=terrainAt(T,c.x-ca*hl,c.y-sa*hl,c.gi).h; // v4.8: both axles touch the ground, so the wheels no longer sink into ramps and dips
    gh=Math.max(gh,(hf+hr)/2);c.gpg=Math.atan2(hf-hr,2*hl);}
@@ -214,7 +214,7 @@ export function drive(sim,c,T,dt){
  const wl=[rx+sa*ro,ry-ca*ro],wr=[rx-sa*ro,ry+ca*ro];
  const spinR=c.tg===0&&(c.wr||0)-vf>45; // rear wheels spinning faster than the road (drift tyre model)
  const skid=(c.slip>9||inp.hand||spinR)&&c.sp>(spinR?25:60)&&!c.air&&!(c.fh>0.5);
- if(skid&&on){
+ if(skid&&on&&!c.soil){ // in soft ground: ruts, soil.js
   const al=clamp(0.22+c.slip*0.004,0.2,0.5);
   if(c.pl){const eA=T.elev?(q=>elevAt(T,q[0],q[1])):(()=>0);addMark(sim,c.pl[0],c.pl[1],wl[0],wl[1],al,eA(c.pl),eA(wl));addMark(sim,c.pr[0],c.pr[1],wr[0],wr[1],al,eA(c.pr),eA(wr));}
   c.pl=wl;c.pr=wr;

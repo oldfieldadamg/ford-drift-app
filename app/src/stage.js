@@ -5,6 +5,7 @@ import { v30WallHit } from './physics/touge.js';
 import { createCockpit } from './cockpit/cockpit.js';
 import { moveCamera } from './render/camera.js';
 import { createCar } from './render/car.js';
+import { createEarth } from './render/earth.js';
 import { createMarks, createSmoke } from './render/effects.js';
 import { createGuideLine } from './render/guide.js';
 import { createLife } from './render/life.js';
@@ -20,12 +21,13 @@ import { lampPower, skyFor } from './world/weather.js';
 /** scenery: from loadScenery(). */
 export function createStage(canvas, scenery) {
   const renderer = createRenderer(canvas), rain = createRain(canvas), surfaces = createSurfaces(), materials = trackMaterials(surfaces, scenery);
-  const marks = createMarks(), smoke = createSmoke(), kinds = carMaterials(null), life = createLife(surfaces.shape), cockpit = createCockpit(renderer.cabin), stance = createStance(), guide = createGuideLine();
+  const marks = createMarks(), earth = createEarth(surfaces.ruts), smoke = createSmoke(), kinds = carMaterials(null), life = createLife(surfaces.shape), cockpit = createCockpit(renderer.cabin), stance = createStance(), guide = createGuideLine();
   let car, shown, feet = feetOf(), track, hills, lamps = 0, wet = false, inside = false;
-  renderer.scene.add(marks.mesh, smoke.mesh, life.mesh, guide.mesh);
+  renderer.scene.add(marks.mesh, ...earth.meshes, smoke.mesh, life.mesh, guide.mesh);
   const middle = state => state._g34?.h || 5; // height of the centre of gravity
   return {
-    renderer, marks,
+    renderer,
+    ground: { mark: marks.add, rut: earth.rut, clod: earth.clod, clear() { marks.clear(); earth.clear(); }, get count() { return earth.count; } }, // what the tyres leave behind
     get hills() { return hills; }, // for the camera
     get cockpit() { return cockpit.now; }, life, // for the checks
     get land() { return track.land; }, get crowd() { return track.crowd; }, // [[x, y]] where people stand
@@ -46,6 +48,7 @@ export function createStage(canvas, scenery) {
       wet = weather.sky === 'rain';
       surfaces.light(sky, wet ? 1 : 0);
       smoke.light(sky);
+      earth.light(sky);
       lamps = lampPower(weather);
       track.light({ night: 0.75, dusk: 0.5 }[weather.tod] || 0);
       return env;
@@ -82,6 +85,7 @@ export function createStage(canvas, scenery) {
       track.update(state);
       guide.update(sim, still || sim.track.course ? 'off' : opts.line || 'full');
       smoke.update(state.parts);
+      earth.update(state.soil?.t);
       life.update(state, pose, dt, !still && opts.ambience !== false);
       surfaces.move(dt, still ? 0 : sound.mood, still ? 0 : state.sp);
       surfaces.lamps(lamps, pose, state.car.len, shown?.meta.dims, !still && (state.braking || state.cd > 0));

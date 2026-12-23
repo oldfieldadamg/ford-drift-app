@@ -8,7 +8,7 @@ const KEEP = 300 * RATE, DROP = 30 * RATE; // of a longer run the last five minu
 export const JUMP = 60; // further than a car goes between two pictures: it was put back on the road
 
 const NUMBERS = ['slip', 'gear', 'gas', 'steer', 'wr', 'tg', 'v4px', 'snapT'], FLAGS = ['rolling', 'hand', 'braking', 'boosting', 'on', 'drifting', 'v4p']; // for the sound, the lights and the crowd
-const THING = ['x', 'y', 'tilt', 'dir', 'spin', 'yb', 'ry', 'piv'], PUFF = ['x', 'y', 'h', 'vx', 'vy', 'vh', 'm', 'r', 'a'], MARK = ['x0', 'y0', 'x1', 'y1', 'alpha', 'z0', 'z1'];
+const THING = ['x', 'y', 'tilt', 'dir', 'spin', 'yb', 'ry', 'piv'], PUFF = ['x', 'y', 'h', 'vx', 'vy', 'vh', 'm', 'r', 'a'];
 const pick = (from, names) => Object.fromEntries(names.map(n => [n, from[n]]));
 const LONGEST = 5; // seconds: no puff of smoke lives longer
 
@@ -40,8 +40,8 @@ export function createRecording() {
   }
   return {
     clear,
-    /** A mark on the road, from sim.js. */
-    mark(d) { if (run) marks.push({ t: now(), ...pick(d, MARK) }); },
+    /** What the tyres leave behind, an event from sim.js. kind: mark, rut or clod. The ends of ruts that only go along with the wheels are left out. */
+    mark(kind, d) { if (run && (kind !== 'rut' || d.keep || d.end)) marks.push({ t: now(), kind, d }); },
     /** After every step of a run. pose: the player's car as it is drawn. lead: { pose, braking } of the car in front in tandem. */
     add(pose, state, clutch, lead) {
       if (state.gm !== 'drift') return;
@@ -77,11 +77,11 @@ export function between(frames, seconds) {
   return { a, b, i, t: Math.hypot(b.x - a.x, b.y - a.y) > JUMP ? 1 : at - i };
 }
 
-/** Shows a film at any moment. onMark(mark), onStart(): the tyre marks are drawn again as the car goes. */
+/** Shows a film at any moment. onMark(kind, mark), onStart(): the tyre marks, ruts and thrown earth are drawn again as the car goes. */
 export function createPlayback(film, { onMark = () => {}, onStart = () => {} } = {}) {
   const { frames, state: run } = film, cones = run.cones.length, live = run.cones.concat(run.props || []), things = live.map(t => ({ ...t }));
   // Whatever is not recorded comes from the run itself, as it was at the end.
-  const state = Object.assign(Object.create(run), { cones: things.slice(0, cones), props: things.slice(cones), parts: [], filming: true, cd: 0, ghost: null }), pose = {}, lead = {}, pool = [];
+  const state = Object.assign(Object.create(run), { cones: things.slice(0, cones), props: things.slice(cones), parts: [], filming: true, cd: 0, ghost: null, soil: { t: 0 } }), pose = {}, lead = {}, pool = [];
   let time = -1, nextMark = 0, nextMove = 0, firstPuff = 0;
   function rewind() {
     nextMark = nextMove = firstPuff = 0;
@@ -112,7 +112,8 @@ export function createPlayback(film, { onMark = () => {}, onStart = () => {} } =
       mix(a, b, k, ['slip', 'gas', 'steer'], state);
       for (const n of ['gear', 'wr', 'tg', 'v4px', 'snapT', 'hand', 'braking', 'boosting', 'on', 'drifting', 'v4p']) state[n] = b[n];
       for (const n of ['x', 'y', 'a', 'vx', 'vy', 'sp', 'gh', 'z']) state[n] = pose[n];
-      while (nextMark < film.marks.length && film.marks[nextMark].t <= t) onMark(film.marks[nextMark++]);
+      while (nextMark < film.marks.length && film.marks[nextMark].t <= t) { const { t: at, kind, d } = film.marks[nextMark++]; onMark(kind, kind === 'clod' ? { ...d, t: at } : d); }
+      state.soil.t = t;
       while (nextMove < film.moves.length && film.moves[nextMove].t <= t) { const m = film.moves[nextMove++]; Object.assign(things[m.i], m.to); }
       smoke(t);
       if (b.lead) { const from = a.lead && Math.hypot(b.lead.x - a.lead.x, b.lead.y - a.lead.y) < JUMP ? a.lead : b.lead; poseBetween(from, b.lead, k, lead); }

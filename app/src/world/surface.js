@@ -39,8 +39,39 @@ vFlash = 0.0;
   vTint.w = 40.0;
  }
 #endif`;
+// A rut, see render/earth.js: the strip is flat, and each pixel follows the eye down into the hollow until it meets its floor, a wall or the ridge beside it.
+const RUT_HEAD = `
+varying vec4 vRut; varying vec4 vAcross; float rutAlpha; vec3 rutNormal;
+float rutShape(float u, float half1) { // height at u, counted from the middle; the tyre is half1 wide to each side
+ float a = abs(u) / half1;
+ return -vRut.z * (1.0 - smoothstep(0.35 + 0.47 * vAcross.w, 1.08, a)) + vRut.w * smoothstep(0.98, 1.16, a) * (1.0 - smoothstep(1.16, 1.45, a));
+}
+`;
+const RUT = `
+ {
+  float outer = length(vAcross.xz), half1 = outer / 1.45; vec3 side = vAcross.xyz * vec3(1.0, 0.0, 1.0) / outer, up = normalize(inverseTransformDirection(normalize(vNormal), viewMatrix)), eye = normalize(vPlace - cameraPosition);
+  if (up.y < 0.0) up = -up;
+  side = normalize(side - up * dot(side, up)); vec3 on = cross(side, up);
+  float down = max(-dot(eye, up), 0.12), slant = clamp(dot(eye, side) / down, -4.0, 4.0), u = vRut.x * outer, most = vRut.w + vRut.z, was = 0.0, low = 0.0, here = vRut.w;
+  for (int k = 1; k <= 7; k++) { // from the top of the ridges to the floor
+   float t = most * float(k) / 7.0, y = vRut.w - t, gap = y - rutShape(u + slant * t, half1);
+   if (gap <= 0.0) { low = mix(t - most / 7.0, t, was / max(was - gap, 1e-4)); break; }
+   was = gap; low = t;
+  }
+  float at1 = u + slant * low, y = rutShape(at1, half1), e = 0.08 * half1, slope = (rutShape(at1 + e, half1) - rutShape(at1 - e, half1)) / (2.0 * e), along = vRut.y + clamp(dot(eye, on) / down, -4.0, 4.0) * low, a = abs(at1) / half1;
+  float bar = along / 1.1 + a * 0.6, tread = (1.0 - smoothstep(0.75, 0.95, a)) * (smoothstep(0.1, 0.25, abs(fract(bar) - 0.5)) - 0.6) * (1.0 - smoothstep(0.3, 0.8, fwidth(bar))) * vAcross.w * smoothstep(0.12, 0.4, down);
+  rutNormal = normalize(up - side * slope + on * tread * 0.25);
+  float deepness = clamp(-y / 1.2, 0.0, 1.0), dark = 1.0 / (1.0 + 0.18 * max(-y, 0.0)); // less sky down there
+#if NUM_DIR_LIGHTS > 0
+  vec3 sun = inverseTransformDirection(directionalLights[0].direction, viewMatrix); float to = dot(sun, side), high = max(dot(sun, up), 0.05);
+  dark *= 1.0 - 0.3 * smoothstep(-0.2, 0.5, -y - (half1 - at1 * sign(to)) * high / max(abs(to), 0.02) + vRut.w);
+#endif
+  base *= dark * (1.0 + 0.16 * tread);
+  rutAlpha = vAcross.y * smoothstep(0.0, 0.12, vRut.z) * (1.0 - smoothstep(1.16, 1.45, a)) * (1.0 - smoothstep(0.86, 1.0, abs(vRut.x))) * mix(0.62, 1.0, smoothstep(0.2, 1.0, max(deepness, vRut.w)));
+ }
+`;
 // Runs where three.js applies vertex colours. "base" is a screen colour until the last line.
-const COLOUR = `
+const colour = extra => `
 wetness = 0.0;
 #ifdef USE_MAP
  kind = 5.0;
@@ -58,6 +89,7 @@ wetness = 0.0;
  vec3 base = vTint.rgb / 255.0, side = vec3(0.0, 1.0, 0.0);
  bool tree = group > 1.5 && group < 2.5, build = is(1.0) || is(3.0) || is(7.0) || is(9.0) || is(14.0), wall = false, drawn = uDetail > 0.5 && (tree || build || is(8.0) || is(11.0) || is(12.0));
  vec2 at = vPlace.xz; vec4 fine = vec4(0.5), wide = vec4(0.5);
+${extra}
  bool gravel = is(11.0) && base.g - max(base.r, base.b) < 0.05;
  if (drawn) { // A triangle has one material, so neighbouring pixels take the same way through here and the picture is read at the right size.
   if (tree || build) side = inverseTransformDirection(normalize(vNormal), viewMatrix);
@@ -169,7 +201,7 @@ export function createSurfaces() {
     uLamp: { value: 0 }, uLampAt: { value: new Vector3() }, uLampTo: { value: new Vector3(1, 0, 0) },
     uCar: { value: new Vector3() }, uSeeCar: { value: 0 }, uTime: { value: 0 }, uMood: { value: 0 }, uPace: { value: 0 }, uGrain: { value: grain() }, uNight: { value: 0 }, uDetail: { value: 1 }, uBrake: { value: 0 }, uBody: { value: new Vector2(26, 11) },
   };
-  const make = (map, people, still) => { // still: 'LAND' and maybe 'SOLID', for land.js
+  const make = (map, people, still, ruts) => { // still: 'LAND' and maybe 'SOLID', for land.js
     const m = new MeshStandardMaterial({ map: map || null, side: DoubleSide, shadowSide: DoubleSide, roughness: 0.85 });
     m.onBeforeCompile = shader => {
       Object.assign(shader.uniforms, uniforms, people);
@@ -189,14 +221,26 @@ vPlace = (modelMatrix * place).xyz;`);
       if (still) shader.vertexShader = shader.vertexShader.replace('#include <batching_vertex>', 'mat4 batchingMatrix = mat4(1.0);');
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', '#include <common>\n' + HEAD)
-        .replace('#include <color_fragment>', COLOUR)
+        .replace('#include <color_fragment>', colour(ruts ? RUT : ''))
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + ROUGH)
         .replace('#include <normal_fragment_begin>', NORMAL)
         .replace('#include <opaque_fragment>', LIGHT + '#include <opaque_fragment>');
     };
+    if (ruts) {
+      const before = m.onBeforeCompile;
+      m.onBeforeCompile = shader => {
+        before(shader);
+        shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 rut, across; varying vec4 vRut, vAcross;').replace('vPlace = (', 'vRut = rut; vAcross = across;\nvPlace = (');
+        shader.fragmentShader = shader.fragmentShader.replace('void main() {', RUT_HEAD + 'void main() {')
+          .replace('vec3 nonPerturbedNormal = normal;', 'normal = normalize((viewMatrix * vec4(rutNormal, 0.0)).xyz);\nvec3 nonPerturbedNormal = normal;')
+          .replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.a = rutAlpha;');
+      };
+      Object.assign(m, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+      m.defines.SOLID = '';
+    }
     if (people) m.defines.PEOPLE = '';
     for (const d of still || []) m.defines[d] = '';
-    m.customProgramCacheKey = () => 'surface';
+    m.customProgramCacheKey = () => (ruts ? 'ruts' : 'surface');
     return m;
   };
   return {
@@ -204,6 +248,7 @@ vPlace = (modelMatrix * place).xyz;`);
     /** Where the headlights shine, for lamp-light.js. */
     beam: { uLamp: uniforms.uLamp, uLampAt: uniforms.uLampAt, uLampTo: uniforms.uLampTo },
     land: make(null, null, ['LAND', 'SOLID']), holes: make(null, null, ['LAND']),
+    ruts: make(null, null, null, true), // for render/earth.js
     picture: texture => make(texture),
     /** For spectators: { uMotion, uWho }, see render/spectators.js. */
     people: textures => make(null, textures),

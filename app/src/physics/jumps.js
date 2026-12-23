@@ -7,6 +7,7 @@ import { curCar, v48Road } from './cars.js';
 import { V4PU } from './drivetrain.js';
 import { toast } from './events.js';
 import { v26Land, v26TakeOff } from './score.js';
+import { soilStep } from './soil.js';
 import { ONE_G, jumpG, terrainAt } from './terrain.js';
 import { clamp, lerp } from './util.js';
 
@@ -58,12 +59,13 @@ export function shockAt(s, used, speed) {
 
 /**
  * One step. ca, sa: which way the car points, vf: its speed forwards, beta: its slide.
- * push: { ax, ay } what the tyres do to the car, m/s2 (forwards, right), and h, the height of its weight in metres. Only on dirt; without it the body only follows the ground.
+ * push: { ax, ay } what the tyres do to the car, m/s2 (forwards, right), h, the height of its weight in metres, mass, front: share of it on the front wheels, turn: how fast the treads run in front and behind, m/s, lock: angle of the front wheels. Only on dirt; without it the body only follows the ground.
  * Sets z, vz, gp and gr (the wheels), bodyZ, bodyP and bodyR (the body against them), gh, air and wheels.
  */
 export function jumpStep(sim, c, T, dt, { len, wid }, ca, sa, vf, beta, push) {
   const hl = len * AXLE, hw = wid * 0.39, at = [0, 1, 2, 3].map(i => [front(i) ? hl : -hl, side(i) * hw]);
-  const ground = at.map(([x, y]) => terrainAt(T, c.x + ca * x - sa * y, c.y + sa * x + ca * y, c.gi).h), middle = (ground[0] + ground[1] + ground[2] + ground[3]) / 4;
+  const firm = at.map(([x, y]) => terrainAt(T, c.x + ca * x - sa * y, c.y + sa * x + ca * y, c.gi)), sunk = push && soften(sim, c, T, dt, ca, sa, at, firm, push); // sunk: into soft ground
+  const ground = firm.map(({ h }, i) => h - (sunk ? sunk.deep[i] : 0)), middle = (ground[0] + ground[1] + ground[2] + ground[3]) / 4;
   const nose = (ground[0] + ground[1] - ground[2] - ground[3]) / 4 / hl, tilt = (ground[0] + ground[2] - ground[1] - ground[3]) / 4 / hw; // slope of the ground, up to the front and up to the right
   if (c.z == null) { c.z = c.gh = middle; c.vz = 0; c.wheels = null; }
   const wheels = c.wheels ||= ground.map(h => ({ z: h, v: 0, h, gap: 0, load: 1 }));
@@ -117,7 +119,7 @@ export function jumpStep(sim, c, T, dt, { len, wid }, ca, sa, vf, beta, push) {
   wheels.fling = Math.max((wheels.fling || 0) - G * dt, ...rise, 0); // no faster up than a stone thrown by the steepest bit just driven over, but for a little spring
   body.v = Math.min(body.v, wheels.fling + BOUNCE);
   const flatter = push ? 1 / (1 + nose * nose + tilt * tilt) : 1; // on a slope less of the weight presses on the ground, and less of the grip points along the map: cosine squared. At 60% that is a quarter less
-  wheels.forEach((a, i) => { a.h = ground[i]; a.gap = a.z - ground[i]; a.load = sum[i] / n * flatter; });
+  wheels.forEach((a, i) => { a.h = ground[i]; a.deep = sunk ? sunk.deep[i] : 0; a.gap = a.z - ground[i]; a.load = sum[i] / n * flatter; });
   const [fr, fl, br, bl] = wheels.map(a => a.z);
   c.z = (fr + fl + br + bl) / 4;
   c.vz = body.v;
@@ -132,7 +134,28 @@ export function jumpStep(sim, c, T, dt, { len, wid }, ca, sa, vf, beta, push) {
   else if (!c.air && wheels.every(a => a.gap > FLYING)) { c.air = true; c.airT = 0; v26TakeOff(c, beta); }
   c.parked = false;
   if (c.air) { c.airT += dt; c.maxAir = Math.max(c.maxAir || 0, c.airT); }
-  else slide(c, dt, ca, sa, nose, tilt, sum.reduce((a, b) => a + b) / n / 4, push, T);
+  else {
+    slide(c, dt, ca, sa, nose, tilt, sum.reduce((a, b) => a + b) / n / 4, push, T);
+    if (sunk && !c.parked) plough(c, dt, sunk, push.mass);
+  }
+}
+
+/** What the wheels do to soft ground (soil.js). Returns { deep: how far each has sunk, and the forces of that on the car }. */
+function soften(sim, c, T, dt, ca, sa, at, firm, { mass, front: share, turn, lock }) {
+  const nose = Math.tan(c.gp || 0), tilt = Math.tan(c.gr || 0);
+  return soilStep(sim, c, T, dt, at.map(([x, y], i) => {
+    const w = c.wheels?.[i], a = front(i) ? lock || 0 : 0, cx = ca * Math.cos(a) - sa * Math.sin(a), cy = sa * Math.cos(a) + ca * Math.sin(a), vx = (c.vx - c.av * (sa * x + ca * y)) * V4PU, vy = (c.vy + c.av * (ca * x - sa * y)) * V4PU;
+    return { x: c.x + ca * x - sa * y, y: c.y + sa * x + ca * y, on: firm[i], load: (w ? w.load : 1) * mass * 9.81 / 1000 * (front(i) ? share : 1 - share) / 2, turn: turn ? turn[front(i) ? 0 : 1] : vx * cx + vy * cy, vx, vy, cx, cy, touches: !c.air && (!w || w.gap <= UP) };
+  }), [ca * nose - sa * tilt, sa * nose + ca * tilt]);
+}
+/** Pressing ruts slows the car down, and a wheel in a hole has to climb out of it. */
+function plough(c, dt, { hold, climb }, mass) {
+  const k = 1000 / mass / V4PU * dt;
+  c.vx -= climb[0] * k;
+  c.vy -= climb[1] * k;
+  const v = Math.hypot(c.vx, c.vy), slower = v ? Math.max(0, 1 - hold * k / v) : 1;
+  c.vx *= slower;
+  c.vy *= slower;
 }
 
 /** Hills pull the car down the slope, forwards and to the side, with real gravity. What the tyres do about it is up to them. load: what the wheels carry against standing still. */

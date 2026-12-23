@@ -4,14 +4,14 @@ import { elevAt } from '../../physics/terrain.js';
 import { buildFeatures } from './features.js';
 
 const METRE = 10.17, STAKES = 6.9, BOARD = 8.6; // metres from the middle of the road
-const PACKED = [0.62, 0.51, 0.38], ROCK = [0.5, 0.47, 0.43], WOOD = [0.36, 0.25, 0.15];
+const PACKED = [0.62, 0.51, 0.38], ROCK = [0.5, 0.47, 0.43], WOOD = [0.36, 0.25, 0.15], SAND = [0.77, 0.66, 0.46];
 const times = (c, k) => c.map(v => v * k);
 
 /** For measured.js: { colour, m } of a point on the road. d: how far it is from the middle. */
 export function surfaceLook(E, x, z, d) {
-  const { kind, tone, stone, id } = provingLook(x, z), rut = tone * (1.04 - 0.16 * Math.exp(-(((d - 9.5) / 5) ** 2))); // two tracks, where the wheels go
+  const { kind, tone, stone, id, sand } = provingLook(x, z), rut = tone * (1.04 - 0.16 * Math.exp(-(((d - 9.5) / 5) ** 2))); // two tracks, where the wheels go
   const earth = times(kind === 'road' || kind === 'rocks' ? E.asphalt : PACKED, rut), rock = times(ROCK, 0.75 + 0.45 * id);
-  return { colour: earth.map((v, i) => v + (rock[i] - v) * stone), m: 11 };
+  return { colour: earth.map((v, i) => { const e = v + (rock[i] - v) * stone; return e + (SAND[i] - e) * sand; }), m: 11 };
 }
 
 export function buildProvingGround(X) {
