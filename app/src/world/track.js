@@ -6,10 +6,11 @@ import { createLampLight } from './lamp-light.js';
 import { createLand } from './land.js';
 import { createObjects, toGeometry } from './objects.js';
 import { createSpectators } from '../render/spectators.js';
+import { drawBoards } from './signs.js';
 
 /** What every track shares; made once per page. scenery: from loadScenery(), surfaces: from createSurfaces(). */
 export function trackMaterials(surfaces, { signs, people }) {
-  return { shape: surfaces.shape, land: surfaces.land, holes: surfaces.holes, beam: surfaces.beam, people: createSpectators(surfaces, people), ...Object.fromEntries(Object.entries(signs).map(([k, t]) => [k, surfaces.picture(t)])) };
+  return { picture: surfaces.picture, shape: surfaces.shape, land: surfaces.land, holes: surfaces.holes, beam: surfaces.beam, people: createSpectators(surfaces, people), ...Object.fromEntries(Object.entries(signs).map(([k, t]) => [k, surfaces.picture(t)])) };
 }
 
 /** key: track id, track: sim.track, pad: sim.pad, zones: draw the drift zones. world: from buildWorld, if it is there already. */
@@ -26,6 +27,8 @@ export function createTrack({ key, track, pad, zones, world = buildWorld({ key, 
   if (world.arch.length) add(toGeometry(world.arch, true), materials.arch);
   const height = track.elev ? (x, y) => elevAt(track, x, y) : () => 0;
   if (track.elev) for (const m of group.children) if (m.material === materials.arch) lift(m.geometry, height);
+  const boards = world.boards && drawBoards(world.boards), painted = boards && materials.picture(boards.texture);
+  if (boards) add(toGeometry(boards.vertices, true), painted);
   const objects = createObjects(rest, materials, height), people = materials.people.place(world.people, hills);
   const lamps = createLampLight(world.objects, track.pts, track.elev && height, materials.beam);
   group.add(...land.meshes, ...objects.meshes, ...people.meshes, lamps.mesh);
@@ -40,7 +43,7 @@ export function createTrack({ key, track, pad, zones, world = buildWorld({ key, 
       people.update(state);
     },
     thin: land.thin,
-    dispose() { land.dispose(); objects.dispose(); people.dispose(); lamps.dispose(); for (const m of group.children) if (!m.isBatchedMesh) m.geometry.dispose(); },
+    dispose() { land.dispose(); objects.dispose(); people.dispose(); lamps.dispose(); painted?.dispose(); boards?.texture.dispose(); for (const m of group.children) if (!m.isBatchedMesh) m.geometry.dispose(); },
   };
 }
 

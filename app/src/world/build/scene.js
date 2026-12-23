@@ -9,6 +9,7 @@ import { buildDirtPad } from './dirt-pad.js';
 import { buildFeatures, buildGround } from './features.js';
 import { buildMeasured } from './measured.js';
 import { MeshB } from './mesh.js';
+import { buildProvingGround } from './proving-ground.js';
 import { createPeople } from './people.js';
 import { buildNature } from './nature.js';
 import { buildPadScene } from './pads.js';
@@ -27,6 +28,7 @@ import { paintVenue, placesVenue, plantVenue, wallVenue } from './venue.js';
  *   arch     12-number vertices of the banner over the start
  *   shapes   { [shape key]: { vertices, texture } }, objects: [{ kind, x, y, yaw, turn, parts: [shape key], hx, hz, h }] the car can knock over
  *   solid    { b, c }, cones, walls, trunks: what the car can hit, in the collider file's form
+ *   boards   [{ text: [title, line below], corners, normal }], only on the proving ground
  *   crowd    [[x, y]] where there are people, for the sound; people: each of them, see people.js
  */
 export function buildWorld({ key, track: T, pad, zones = false, block = T.dem ? 2000 : T.survey ? 900 : 1300 }) {
@@ -56,6 +58,10 @@ export function buildWorld({ key, track: T, pad, zones = false, block = T.dem ? 
  if(T.survey){ // a measured track has its own ground and its own things on it
   buildMeasured(X);flushWide();
   paintVenue(X);if(zones)v26Scene(X);wallVenue(X);chunks.add(main.a,lift,m=>m===METAL?SMALL:'');main.a.length=0;
+  if(T.course){ // the proving ground: things on uneven ground, then what stands in the plain
+   X.flat=new MeshB();buildProvingGround(X);flush();chunks.add(X.flat.a,null);buildNature(X);flush();
+   return {...done({b:rec.b.slice(),c:rec.c.slice()}),boards:X.boards};
+  }
   const taken=placesVenue(X);flushWide();
   plantVenue(X,taken);flushWide();
   return done({b:rec.b.slice(),c:rec.c.slice()});
