@@ -2,7 +2,7 @@
 
 Overwrite this file at the end of each session. One page at most: what is in flight, not history.
 
-**Updated:** Dec 22, 2026, late evening. 5.3 is live.
+**Updated:** Dec 23, 2026. 5.3 is live; the bug hunt and polish is on trial.
 
 ## Now
 
@@ -12,7 +12,9 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 
 ## Next
 
-- Nothing is on trial at `/ford-drift-app/test/`, which still holds the build before 5.3 was numbered.
+- On trial at `/ford-drift-app/test/`, from `claude/project-thread-4dhiu2`: the bug hunt and polish on top of 5.3 (saves and online, code review, simulated drivers, smoothness, looks, layout on 16 screen sizes, working dials in the six cars with their own interior). Goes live only after Adam approves it; then bump the version and write What's New.
+- Adam has not yet decided on wall friction: touching a wall slows the car by how hard it presses. It is one commit, `cfcb77a`; revert it if Adam does not want it.
+- Support for pictures on car models is in, but no car uses it. The car files Adam added on Dec 22 were not used; the asset thread has the open question.
 - Dirt grip is about 1 g, more than real dirt (0.6 to 0.7). Adam left it for now; `Grip on dirt` under Developer changes it.
 - Whoops are 12 inches high; the Dirt Test Track also has 8-inch ones to compare. Adam has not picked.
 - Pinned by Adam for a future version: opponents on the player's full physics (up to seven more cars to calculate, so check phones).
@@ -36,7 +38,6 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - Dark Horse sits on the rev limiter in 1st in Drift with automatic gears.
 - The Simulation tyre model runs wide with the Corvette, Ford GT and 911 in the drift bot.
 - The tandem drift bot works on 8 tracks only.
-- The Bronco's model has flat black tyres without detail (the source file is like that, in both games).
 - Phones have no boost button, so nitrous does nothing there (in both games).
 
 ## Waiting on Adam

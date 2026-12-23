@@ -1,6 +1,7 @@
 // The packed 3D model format of the car files. A model is { meta: { dims, wheels, parts }, buffer }.
 // Each part: v vertices as 16-bit positions (times sc, plus c), 8-bit normals and colours, one material number each;
 // then t triangles of 32-bit vertex numbers. pos, nor, col, mat and idx are byte offsets into the buffer.
+// Optional: uv, two 16-bit numbers a vertex (0 to 65535 is 0 to 1, from the top left), the place in the car's picture. See render/car-pictures.js.
 const TAIL = 3, METAL = 10;
 
 /** A part as arrays, checked. kinds: [the file's material number] = the game's; without it they are the same. */
@@ -39,10 +40,10 @@ export function packParts(list) {
   const place = bytes => { const at = size; size += Math.ceil(bytes / 4) * 4; return at; };
   const parts = list.map(p => ({
     name: p.name, v: p.mat.length, t: p.idx.length / 3, c: p.c, sc: p.sc,
-    pos: place(p.pos.byteLength), nor: place(p.nor.byteLength), col: place(p.col.byteLength), mat: place(p.mat.byteLength), idx: place(p.idx.byteLength),
+    pos: place(p.pos.byteLength), nor: place(p.nor.byteLength), col: place(p.col.byteLength), mat: place(p.mat.byteLength), idx: place(p.idx.byteLength), ...(p.uv && { uv: place(p.uv.byteLength) }),
   }));
   const bytes = new Uint8Array(size);
-  list.forEach((p, i) => { for (const k of ['pos', 'nor', 'col', 'mat', 'idx']) bytes.set(new Uint8Array(p[k].buffer, p[k].byteOffset, p[k].byteLength), parts[i][k]); });
+  list.forEach((p, i) => { for (const k of ['pos', 'nor', 'col', 'mat', 'idx', 'uv']) if (p[k]) bytes.set(new Uint8Array(p[k].buffer, p[k].byteOffset, p[k].byteLength), parts[i][k]); });
   return { parts, buffer: bytes.buffer };
 }
 

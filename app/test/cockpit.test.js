@@ -72,7 +72,7 @@ test('a hit shakes the driver a quarter as much', () => {
 });
 
 test('the cockpit is built once for each car, turns its wheel, and draws one mirror a frame', () => {
-  const scene = new Scene(), cockpit = createCockpit(scene), engine = { rpm: 3000, red: 7000 }, mustang = model('mustang'), state = { sp: 100, gear: 2, slip: 0 }, pose = readPose({ x: 0, y: 0, vsteer: 0.5 });
+  const paper = () => ({ getContext: () => new Proxy({}, { get: () => () => {}, set: () => true }) }), scene = new Scene(), cockpit = createCockpit(scene, paper), engine = { rpm: 3000, red: 7000 }, mustang = model('mustang'), state = { sp: 100, gear: 2, slip: 0 }, pose = readPose({ x: 0, y: 0, vsteer: 0.5 });
   cockpit.dress({ look: LOOK_DEF, paint: '#b3090b' });
   const first = cockpit.use(MUSTANG, mustang);
   assert.equal(cockpit.use(MUSTANG, mustang), first);
@@ -85,6 +85,7 @@ test('the cockpit is built once for each car, turns its wheel, and draws one mir
   const gt = model('ford_gt_2017'), own = cockpit.use(carOf('ford_gt_2017'), gt);
   assert.ok(own.own && own.wheel.children.length === 2, 'its own wheel, with the missing rim');
   assert.equal(draw(true).mirror, undefined);
+  assert.match(own.gauges.shown, /\|22\|/, '100 is 22 mph on its dial');
   assert.ok(!cockpit.use(carOf('ford_gt_2017'), gt, true).own, 'the setting asks for the general one');
   const f1 = cockpit.use(carOf('redbull_rb22_2026'), model('redbull_rb22_2026'));
   assert.ok(f1.open && f1.mirrors.length === 2 && !f1.dice);
