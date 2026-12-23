@@ -13,6 +13,7 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 ## Next
 
 - `/ford-drift-app/test/` is for test versions (`npm run build:test`; only `test/` goes to `main`). On trial (main c1b24df, built from `claude/project-thread-4dhiu2`): calmer race opponents and tandem lead car, real cornering grip x 1.25 outside Drift, new truck jumps, racing line guide. Adam decides what is released. Then: `VERSION`, What's New, `npm run build`.
+- Built and tested, source only, on `claude/project-thread-q0xcm7`: the off-road model with four wheels (suspension, desert shocks, roll bars, grip from wheel loads on dirt, 1 g on slopes). Adam wants it in the test version before 5.3 is released. Lap and stage times on dirt and hills change, so they need the fresh start that 5.3's records get anyway. Open: whether the handbrake on dirt should swing a truck further than about 27 degrees, and how high the whoops become.
 - Pinned by Adam for a future version: opponents on the player's full physics (up to seven more cars to calculate, so check phones).
 - Achievements: Adam said hold on Dec 22, so do not remind.
 
