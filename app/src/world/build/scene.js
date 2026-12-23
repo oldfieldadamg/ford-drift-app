@@ -27,7 +27,7 @@ import { addUrban } from './urban.js';
  *   solid    { b, c }, cones, walls, trunks: what the car can hit, in the collider file's form
  *   crowd    [[x, y]] where there are people, for the sound; people: each of them, see people.js
  */
-export function buildWorld({ key, track: T, pad, zones = false, block = T.dem ? 4000 : T.ww > 9500 ? 2800 : 1600 }) {
+export function buildWorld({ key, track: T, pad, zones = false, block = T.dem ? 2000 : 1300 }) {
  const E=THEMES[T.theme],n=T.pts.length,hw=T.width/2,rnd=mulberry(key.length*9973+n);
  const areaK=clamp(T.ww*T.wh/(3600*2600),1,4),mk=Math.max(1,Math.hypot(T.ww,T.wh)/2/4300);
  const rec={b:[],c:[],off:0},main=new MeshB(rec),mFR=new MeshB(),mDH=new MeshB(),mArch=new MeshB(),mGLH=new MeshB(),mLow=new MeshB();
@@ -40,7 +40,7 @@ export function buildWorld({ key, track: T, pad, zones = false, block = T.dem ? 
  const farFromTrack=(x,z,m)=>trackQuery(sim,T,x,z).d>hw+m;
  const clearRect=(i,a0,a1,c0,c1,m)=>{const na=Math.max(1,Math.ceil((a1-a0)/15)),nc=Math.max(1,Math.ceil((c1-c0)/15));
   for(let u=0;u<=na;u++)for(let v=0;v<=nc;v++){const p=at(i,a0+(a1-a0)*u/na,c0+(c1-c0)*v/nc);if(onRoad(p[0],p[1],m))return false;}return true;};
- const chunks=createChunks(block);
+ const chunks=createChunks(block,T.dem?4000:T.ww>9500?2800:1600);
  let lift=T.elev?T:null; // until the hills are in place, things are built flat and lifted when they are finished
  const METAL=10,layer=TG?m=>m===METAL?SMALL:'':undefined;
  const flush=()=>{chunks.add(main.a,lift,layer);main.a.length=0;};

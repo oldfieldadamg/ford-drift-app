@@ -17,8 +17,8 @@ class Bytes {
   done() { return this.data.slice(0, this.length); }
 }
 
-/** size: width of a block in game units. */
-export function createChunks(size) {
+/** size: width of a block in game units. wide: from which size on a piece is too big for a block. */
+export function createChunks(size, wide = size) {
   const blocks = new Map();
   const block = key => {
     let b = blocks.get(key);
@@ -30,9 +30,9 @@ export function createChunks(size) {
     add(a, T, layer = () => '') {
       for (let i = 0; i < a.length; i += 36) {
         const x = (a[i] + a[i + 12] + a[i + 24]) / 3, z = (a[i + 2] + a[i + 14] + a[i + 26]) / 3;
-        const wide = Math.max(Math.abs(a[i] - x), Math.abs(a[i + 2] - z), Math.abs(a[i + 24] - x), Math.abs(a[i + 26] - z)) > size;
+        const huge = Math.max(Math.abs(a[i] - x), Math.abs(a[i + 2] - z), Math.abs(a[i + 24] - x), Math.abs(a[i + 26] - z)) > wide;
         const group = layer(a[i + 11]);
-        const b = block(wide || group === FAR ? FAR : `${group}${Math.floor(x / size)},${Math.floor(z / size)}`), { position: p, normal: n, tint: c } = b;
+        const b = block(huge || group === FAR ? FAR : `${group}${Math.floor(x / size)},${Math.floor(z / size)}`), { position: p, normal: n, tint: c } = b;
         p.room(9); n.room(12); c.room(12);
         for (let q = i; q < i + 36; q += 12) {
           const px = a[q], pz = a[q + 2];

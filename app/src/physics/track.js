@@ -45,17 +45,30 @@ export function trackQuery(sim,T,x,y){
 }
 function roadQuery(sim,T,x,y){ // distance to any road, plus nearest main-road index
  if(T.pad){padSet(sim,T);const d=T.width/2-10+padDist(sim,x,y);return {d,md:d,mi:0};}
- if(T.pts.length>1500){if(!T._qg){const C=250,g=new Map(),add=(p,i)=>{const k=Math.floor(p[0]/C)+','+Math.floor(p[1]/C);let q=g.get(k);if(!q)g.set(k,q=[]);q.push(p[0],p[1],i);};
-   T.pts.forEach((p,i)=>add(p,i));(T.br||[]).forEach(B=>B.pts.forEach(p=>add(p,-1)));T._qg={g,C};}
-  const {g,C}=T._qg,cx=Math.floor(x/C),cy=Math.floor(y/C);let bm=1e18,ba=1e18,bi=0;
-  for(let r=0;r<=14;r++){for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++){if(Math.max(Math.abs(i),Math.abs(j))!==r)continue;const q=g.get((cx+i)+','+(cy+j));if(!q)continue;
-    for(let k=0;k<q.length;k+=3){const dx=q[k]-x,dy=q[k+1]-y,d=dx*dx+dy*dy;if(d<ba)ba=d;if(q[k+2]>=0&&d<bm){bm=d;bi=q[k+2];}}}
-   const lim=(r*C)*(r*C);if(bm<lim)return {d:Math.sqrt(ba),md:Math.sqrt(bm),mi:bi};}}
- let best=1e18,bi=0;const p=T.pts;
- for(let i=0;i<p.length;i++){const dx=p[i][0]-x,dy=p[i][1]-y,d=dx*dx+dy*dy;if(d<best){best=d;bi=i;}}
- let all=best;
- if(T.br)for(const B of T.br){const q=B.pts;for(let i=0;i<q.length;i++){const dx=q[i][0]-x,dy=q[i][1]-y,d=dx*dx+dy*dy;if(d<all)all=d;}}
- return {d:Math.sqrt(all),md:Math.sqrt(best),mi:bi};
+ const g=T._qg&&T._qg.of===T.pts?T._qg:(T._qg=roadGrid(T)),{C,W,H,start,px,py,pi,skip}=g,cx=Math.floor((x-g.x0)/C),cy=Math.floor((y-g.y0)/C);
+ const out=Math.max(-cx,cx-W+1,-cy,cy-H+1,0),last=Math.max(cx,W-1-cx,cy,H-1-cy);let bm=Infinity,ba=Infinity,bi=0;
+ for(let r=out||skip[cy*W+cx];r<=last;r++){ // square rings of cells around the point, until no nearer one can come
+  const i0=Math.max(cx-r,0),i1=Math.min(cx+r,W-1),j0=Math.max(cy-r,0),j1=Math.min(cy+r,H-1);
+  for(let j=j0;j<=j1;j++){const step=j===cy-r||j===cy+r?1:2*r;
+   for(let i=step>1?cx-r:i0;i<=i1;i+=step){if(i<0)continue;const c=j*W+i;
+    for(let k=start[c],e=start[c+1];k<e;k++){const dx=px[k]-x,dy=py[k]-y,d=dx*dx+dy*dy,m=pi[k];if(d<ba)ba=d;if(m>=0&&(d<bm||d===bm&&m<bi)){bm=d;bi=m;}}}}
+  if(bm<=r*C*r*C)break;
+ }
+ return {d:Math.sqrt(ba),md:Math.sqrt(bm),mi:bi};
+}
+/** All points of the roads, sorted into square cells. The main road's have their number in pi, side roads -1. skip: how many rings of empty cells are around each cell. */
+function roadGrid(T){
+ const all=[T.pts,...(T.br||[]).map(b=>b.pts)],C=120;let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity,n=0;
+ for(const pts of all){n+=pts.length;for(const p of pts){x0=Math.min(x0,p[0]);y0=Math.min(y0,p[1]);x1=Math.max(x1,p[0]);y1=Math.max(y1,p[1]);}}
+ const W=Math.floor((x1-x0)/C)+1,H=Math.floor((y1-y0)/C)+1,start=new Int32Array(W*H+1),px=new Float64Array(n),py=new Float64Array(n),pi=new Int32Array(n),skip=new Uint16Array(W*H);
+ const cell=p=>Math.floor((p[1]-y0)/C)*W+Math.floor((p[0]-x0)/C);
+ for(const pts of all)for(const p of pts)start[cell(p)+1]++;
+ for(let c=0;c<W*H;c++){skip[c]=start[c+1]?0:65535;start[c+1]+=start[c];}
+ const at=start.slice();all.forEach((pts,road)=>pts.forEach((p,i)=>{const k=at[cell(p)]++;px[k]=p[0];py[k]=p[1];pi[k]=road?-1:i;}));
+ const near=(c,i,j)=>{if(i>=0&&j>=0&&i<W&&j<H)skip[c]=Math.min(skip[c],skip[j*W+i]+1);};
+ for(let j=0;j<H;j++)for(let i=0;i<W;i++){const c=j*W+i;near(c,i-1,j);near(c,i-1,j-1);near(c,i,j-1);near(c,i+1,j-1);}
+ for(let j=H-1;j>=0;j--)for(let i=W-1;i>=0;i--){const c=j*W+i;near(c,i+1,j);near(c,i+1,j+1);near(c,i,j+1);near(c,i-1,j+1);}
+ return {of:T.pts,C,W,H,x0,y0,start,px,py,pi,skip};
 }
 export function trackCum(T){ // cumulative arc length at each sample of the main road
  if(T.cum)return T.cum;const P=T.pts,n=P.length,c=new Float64Array(n+1);

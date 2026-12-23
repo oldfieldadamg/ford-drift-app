@@ -47,11 +47,13 @@ wetness = 0.0;
  float group = floor((vTint.w + 0.5) / 20.0); // 2 tree, 3 flag
  kind = vTint.w - group * 20.0;
  float dist = length(cameraPosition - vPlace);
+#ifndef SOLID // pictures of what never has holes are quicker without any "discard"
  if (uSeeCar > 0.5) { // a mountainside or wall between the camera and the car turns to mesh
   vec3 to = uCar - cameraPosition; float far = length(to); to /= far; float along = dot(vPlace - cameraPosition, to); vec3 off = vPlace - cameraPosition - to * along;
   if (along > 0.0 && along < far - 22.0 && length(off) < 24.0 && off.y > -7.0 && dots() < 0.82) discard;
  }
  if (group > 1.5 && group < 2.5 && dist < 95.0 && dots() > smoothstep(30.0, 95.0, dist)) discard; // trees never blind the camera
+#endif
  vec3 base = vTint.rgb / 255.0, side = vec3(0.0, 1.0, 0.0);
  bool tree = group > 1.5 && group < 2.5, build = is(1.0) || is(3.0) || is(7.0) || is(9.0) || is(14.0), wall = false, drawn = uDetail > 0.5 && (tree || build || is(8.0) || is(11.0) || is(12.0));
  vec2 at = vPlace.xz; vec4 fine = vec4(0.5), wide = vec4(0.5);
@@ -70,7 +72,9 @@ wetness = 0.0;
  } else if (tree) {
   bool leaf = base.g > base.r * 0.75 + 0.04 || base.r > 0.45;
   if (leaf) { // light and dark leaves, and a ragged outline
+#ifndef SOLID
    if (dist < 900.0 && fine.a < 0.7 * (1.0 - smoothstep(0.1, 0.5, abs(dot(normalize(vNormal), normalize(vViewPosition)))))) discard;
+#endif
    base *= 0.42 + fine.a;
   } else base *= 0.7 + 0.6 * fine.g;
  } else if (is(11.0)) {
@@ -152,7 +156,7 @@ export function createSurfaces() {
     uLamp: { value: 0 }, uLampAt: { value: new Vector3() }, uLampTo: { value: new Vector3(1, 0, 0) },
     uCar: { value: new Vector3() }, uSeeCar: { value: 0 }, uTime: { value: 0 }, uMood: { value: 0 }, uPace: { value: 0 }, uGrain: { value: grain() }, uNight: { value: 0 }, uDetail: { value: 1 },
   };
-  const make = (map, people) => {
+  const make = (map, people, still) => { // still: 'LAND' and maybe 'SOLID', for land.js
     const m = new MeshStandardMaterial({ map: map || null, side: DoubleSide, shadowSide: DoubleSide, roughness: 0.85 });
     m.onBeforeCompile = shader => {
       Object.assign(shader.uniforms, uniforms, people);
@@ -169,6 +173,7 @@ place = batchingMatrix * place;
 place = instanceMatrix * place;
 #endif
 vPlace = (modelMatrix * place).xyz;`);
+      if (still) shader.vertexShader = shader.vertexShader.replace('#include <batching_vertex>', 'mat4 batchingMatrix = mat4(1.0);');
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', '#include <common>\n' + HEAD)
         .replace('#include <color_fragment>', COLOUR)
@@ -177,11 +182,13 @@ vPlace = (modelMatrix * place).xyz;`);
         .replace('#include <opaque_fragment>', LIGHT + '#include <opaque_fragment>');
     };
     if (people) m.defines.PEOPLE = '';
+    for (const d of still || []) m.defines[d] = '';
     m.customProgramCacheKey = () => 'surface';
     return m;
   };
   return {
     shape: make(),
+    land: make(null, null, ['LAND', 'SOLID']), holes: make(null, null, ['LAND']),
     picture: texture => make(texture),
     /** For spectators: { uMotion, uWho }, see render/spectators.js. */
     people: textures => make(null, textures),

@@ -8,7 +8,7 @@ function skyDome(sky, sun) {
   return new Mesh(new SphereGeometry(9000, 48, 24), new ShaderMaterial({
     side: BackSide, depthWrite: false, fog: false,
     uniforms: { top: { value: screen(sky.skyTop) }, horizon: { value: screen(sky.skyHor) }, haze: { value: screen(sky.fog) }, sun: { value: sun }, glow: { value: new Color(...sky.sunCol) } },
-    vertexShader: 'varying vec3 dir; void main() { dir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    vertexShader: 'varying vec3 dir; void main() { dir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position.z = gl_Position.w; }', // behind everything
     fragmentShader: `uniform vec3 top, horizon, haze, sun, glow; varying vec3 dir;
 void main() { vec3 d = normalize(dir); float s = max(dot(d, sun), 0.0);
 vec3 c = d.y < 0.0 ? haze : mix(horizon, top, pow(d.y, 0.55));
@@ -23,6 +23,7 @@ gl_FragColor = vec4(c, 1.0);
 export function createRenderer(canvas) {
   let ratio = 1;
   const gl = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  gl.debug.checkShaderErrors = location.hash === '#test'; // asking for errors makes the page wait for every shader
   gl.shadowMap.enabled = true;
   gl.shadowMap.type = PCFShadowMap;
   const scene = new Scene(), camera = new PerspectiveCamera(60, 1, 12, 30000), toSun = new Vector3(0, 1, 0);
@@ -76,7 +77,7 @@ export function createRenderer(canvas) {
     if (dome) { scene.remove(dome); dome.geometry.dispose(); dome.material.dispose(); }
     dome = skyDome(sky, toSun);
     dome.frustumCulled = false;
-    dome.renderOrder = -1;
+    dome.renderOrder = 3; // after the scenery, so that only the sky that is seen is worked out
     scene.add(dome);
     // Reflections: a small copy of the sky with dark ground under it.
     const small = new Scene(), copy = skyDome({ ...sky, fog: sky.fog.map(v => v * 0.55) }, toSun), maker = new PMREMGenerator(gl);
@@ -140,6 +141,8 @@ export function createRenderer(canvas) {
       render(cabin, camera);
       gl.autoClear = gl.shadowMap.autoUpdate = true;
     },
+    /** Prepares the shaders of everything in the scene, also of what is hidden (a ghost, flames), so that its first appearance does not hold up a run. */
+    warm() { gl.compile(scene, camera); },
     get info() { return { ...count, geometries: gl.info.memory.geometries, textures: gl.info.memory.textures }; },
   };
   return picture;

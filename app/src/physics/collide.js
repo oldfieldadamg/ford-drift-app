@@ -50,6 +50,7 @@ export function v27Static(o,T,player){
 }
 export function v27Collide(sim,c,T,dt){const imp=v27Static(c,T,true);if(imp)v27HitFx(sim,c,imp,true);v28PropsStep(sim,c,T,dt);}
 export function v27Pair(sim,A,B){ // car-to-car contact (three circles per car)
+ const la=A.car||CAR,lb=B.car||CAR,far=((la.len||52)+(lb.len||52))*0.34+((la.wid||22)+(lb.wid||22))*0.51,gx=A.x-B.x,gy=A.y-B.y;if(gx*gx+gy*gy>far*far)return 0; // too far apart to touch
  const CA=v27Circles(A),CB=v27Circles(B);let worst=0;const a0=[A.vx,A.vy],b0=[B.vx,B.vy];
  const mA=(A.P||sim.P).mass||1900,mB=(B.P||sim.P).mass||1900;
  for(const a of CA)for(const b of CB){const dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy),pen=a[2]+b[2]-d;if(pen<=0||d<1e-3)continue;
