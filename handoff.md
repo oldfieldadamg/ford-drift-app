@@ -13,8 +13,7 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 
 ## Next
 
-- Nothing is on trial. `/ford-drift-app/test/` holds the build that became 5.5.
-- Minami has no online boards yet (`PADS` in `online/boards.js`).
+- For the next release, on trial at `/ford-drift-app/test/` (branch `claude/project-thread-4dhiu2`): online boards for Ebisu Minami (Adam: "Let's add for the next release"), and the radio's song card waits until the drag hint is gone. The test version has no online boards at all, so those can only be seen after a release. What's New for 5.5 says that Minami has none yet; say in the next entry that it has.
 - The car files Adam added on Dec 22 appear to come from commercial games and are not used.
 - Dirt grip is about 1 g, more than real dirt (0.6 to 0.7). Adam left it for now; `Grip on dirt` under Developer changes it.
 - Whoops are 12 inches high; the Dirt Test Track also has 8-inch ones to compare. Adam has not picked.
