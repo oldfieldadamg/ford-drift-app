@@ -45,8 +45,8 @@ test('other cars have no such inside: their models have one, or it is not known 
 
 test('window glass gets even directions, its edges stay, and paint is left alone', () => {
   const pos = [0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 5, 0, 0, 6, 0, 0, 6, 0, 1];
-  const part = { pos, idx: [0, 2, 1, 0, 3, 2, 4, 6, 5, 7, 9, 8], mat: [4, 4, 4, 4, 4, 4, 4, 1, 1, 1], nor: new Int8Array(30).fill(50) }, { nor } = smoothGlass(part), of = i => [...nor.slice(i * 3, i * 3 + 3)].map(v => v || 0);
-  for (const i of [0, 1, 2, 3]) assert.deepEqual(of(i), [0, 127, 0]);
+  const part = { pos, idx: [0, 2, 1, 0, 3, 2, 0, 1, 2, 4, 6, 5, 7, 9, 8], mat: [4, 4, 4, 4, 4, 4, 4, 1, 1, 1], nor: new Int8Array(30).fill(50) }, { nor } = smoothGlass(part), of = i => [...nor.slice(i * 3, i * 3 + 3)].map(v => v || 0);
+  for (const i of [0, 1, 2, 3]) assert.deepEqual(of(i), [0, -127, 0], 'outwards, also where an inner layer shares the points');
   assert.deepEqual(of(4).map(Math.abs), [127, 0, 0]);
   assert.deepEqual(of(8), [50, 50, 50]);
   assert.equal(part.nor[0], 50, 'the part itself is not changed');
