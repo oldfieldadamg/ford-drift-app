@@ -77,7 +77,7 @@ export function drivePage(game, redraw, view) {
       onchange(on) { if (on) { if (opts.time > 0) opts.timePrev = opts.time; opts.time = 0; } else opts.time = opts.timePrev > 0 ? opts.timePrev : 90; game.changed(); redraw(); },
     })],
     tandem: () => [],
-    ta: () => (cards[now.track].open ? [el('p.note', {}, 'This road is driven once, from start to finish.')] : [option('Laps', 'taLaps', [[1, '1 lap'], [3, '3 laps'], [5, '5 laps'], [10, '10 laps'], [0, 'Free laps']])]),
+    ta: () => (now.track === 'park' ? [el('p.note', {}, 'Free roam: drive where you like. Trails and laps are timed by themselves.')] : cards[now.track].open ? [el('p.note', {}, 'This road is driven once, from start to finish.')] : [option('Laps', 'taLaps', [[1, '1 lap'], [3, '3 laps'], [5, '5 laps'], [10, '10 laps'], [0, 'Free laps']])]),
     race: () => [
       !cards[now.track].open && option('Laps', 'rLaps', [1, 2, 3, 5, 8, 10].map(n => [n, String(n)])), option('Opponents', 'bots', NUMBERS(7)),
       option('Difficulty', 'diff', Object.entries(DIFFS).map(([k, d]) => [k, d[0]])), option('Start from', 'grid', { back: 'Back of the grid', middle: 'Middle', front: 'Pole position', random: 'Random' }),

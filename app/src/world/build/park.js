@@ -1,0 +1,128 @@
+// The look of the off-road park: grass, forest, a grey mountain and red sandstone, the trails with their posts and boards, and the base camp. Its ground and trails: physics/park.js.
+import { SIGNS } from '../../physics/park.js';
+import { noise } from '../../physics/rock-trail.js';
+import { clamp } from '../../physics/util.js';
+import { board } from './proving-ground.js';
+import { sandstone } from './rock-trail.js';
+import { forester } from './touge.js';
+
+const METRE = 10.17, CAMP = [560, 706, 74, 40]; // CAMP: middle and half its size, metres
+const GRASS = [0.33, 0.42, 0.18], DRY = [0.55, 0.52, 0.28], FLOOR = [0.27, 0.26, 0.15], EARTH = [0.5, 0.39, 0.26], SAND = [0.74, 0.55, 0.4], GRANITE = [0.6, 0.585, 0.56], DARK = [0.42, 0.41, 0.39];
+const MUD = [0.2, 0.14, 0.09], SHORE = [0.36, 0.3, 0.2], BED = [0.4, 0.37, 0.28], GRAVEL = [0.6, 0.55, 0.46], WOOD = [0.4, 0.28, 0.17], WHITE = [0.93, 0.92, 0.88], SAGE = [0.42, 0.47, 0.34], JUNIPER = [0.27, 0.32, 0.18];
+const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), times = (c, k) => c.map(v => v * k), ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+const screen = text => [1, 3, 5].map(i => parseInt(text.slice(i, i + 2), 16) / 255);
+const inCamp = (x, z, over = 0) => Math.hypot((x - CAMP[0]) / (CAMP[2] + over), (z - CAMP[1]) / (CAMP[3] + over));
+
+/** For measured.js: { colour, m } of the ground. high: its height in game units. flat: 1 on the level, 0 on a wall. */
+export function parkLook(park, px, pz, high, flat) {
+  const x = px / METRE, z = pz / METRE, red = ease((park.grows('red', x, z) - 0.5 + 0.12 * noise(x / 3, z / 3, 12)) * 5 + 0.5), bare = park.bare(x, z), p = park.near(x, z), on = park.lies(p);
+  let colour = mix(mix(GRASS, DRY, clamp(0.45 + 0.4 * noise(x / 24, z / 24, 13) + 0.25 * noise(x / 5, z / 5, 14), 0, 1)), FLOOR, 0.75 * ease(park.grows('trees', x, z) * 1.5 - 0.2));
+  colour = mix(colour, times(SAND, 1 + 0.07 * noise(x / 4, z / 4, 15)), red);
+  if (bare) colour = mix(colour, mix(mix(GRANITE, DARK, clamp(0.35 + 0.45 * noise(x / 6, z / 6, 16) + 0.3 * noise(x / 1.6, z / 1.6, 17) + (0.8 - flat), 0, 1)), sandstone(px, pz, high, flat), red), bare);
+  const camp = inCamp(x, z);
+  if (camp < 1.15) colour = mix(colour, GRAVEL, ease((1.05 - camp) * 6 + 0.3 * noise(x / 3, z / 3, 18)) * 0.85);
+  if (p.trail && p.d < p.trail.half + 3) {
+    const { half } = p.trail, wheel = Math.exp(-(((Math.abs(p.y) - 0.88) / 0.34) ** 2)), way = ease((half + 0.4 * noise(p.s / 3, p.y / 2, 19) - p.d) / 1.8);
+    const earth = mix(mix(EARTH, SAND, red), GRASS, p.trail.closed ? 0.3 * Math.exp(-((p.y / 0.35) ** 2)) + 0.45 * ease((p.d - 2.2) / 1.6) : 0);
+    colour = mix(colour, times(earth, 1 - 0.17 * wheel), way * (1 - bare));
+    if (bare) colour = times(colour, 1 - 0.22 * wheel * bare * way); // rubber, where the wheels go
+  }
+  if (on?.rock) colour = mix(colour, mix(red > 0.5 ? times(SAND, 0.75) : GRANITE, DARK, 0.7 - 0.6 * on.id), on.rock * 0.9);
+  if (on?.face && p.d < p.trail.half + 3) colour = mix(colour, [0.36, 0.22, 0.16], on.face * 0.75);
+  if (on?.mud) colour = mix(colour, MUD, on.mud);
+  const under = park.level - high / METRE;
+  if (under > -0.6 && z > 632 && x < 440 && x > 100) { colour = mix(colour, SHORE, ease((under + 0.5) / 0.4)); if (under > 0) colour = mix(colour, BED, ease(under / 0.1)); }
+  return { colour, m: 11 };
+}
+
+export function buildPark(X) {
+  const { T, main, flat, rec, rnd } = X, { park } = T, boards = [], up = 0.42, ground = (x, z) => park.height(x, z), far = (x, z) => { const { trail, d } = park.near(x, z); return trail ? d - trail.half : 99; };
+  const dry = (x, z) => park.depth(x, z) === 0;
+  rec.off++;
+  for (const t of park.trails) {
+    const colour = screen(t.colour);
+    for (let s = t.closed ? 20 : 4, k = 0; s < t.length - 4; s += t.closed ? 36 : 22, k++) for (const side of t.closed ? [k % 2 ? 1 : -1] : [-1, 1]) { // posts in the colour of the trail
+      const [x, z] = park.placeAt(t.id, s, side * (t.half + 0.9)), h = ground(x, z);
+      if (park.near(x / METRE, z / METRE).d < 3.6) continue;
+      flat.box(x, h + 6, z, 1.1, 14, 1.1, WOOD, 0);
+      flat.box(x, h + 11, z, 1.4, 3, 1.4, colour, 0);
+    }
+    if (!t.closed) for (let s = 40; s < t.length - 40; s += 5) { // painted dashes on the rock, as on the slickrock trails of Moab
+      const n = 4, long = 0.9, wide = 0.07, [mx, mz] = park.placeAt(t.id, s);
+      if (park.bare(mx / METRE, mz / METRE) < 0.6) continue;
+      for (let k = 0; k < n; k++) flat.quad(...[[k, -1], [k + 1, -1], [k + 1, 1], [k, 1]].map(([i, e]) => { const [x, z] = park.placeAt(t.id, s + long * i / n, e * wide); return [x, ground(x, z) + up, z]; }), WHITE, 8, [0, 1, 0]);
+    }
+  }
+  for (const { trail, s, text } of SIGNS) { const [x, z, way] = park.placeAt(trail, s, park.trails.find(t => t.id === trail).half + 1.6); boards.push(board(X, x, z, way, text, 0.6)); }
+  const [, fins] = park.trails;
+  for (const [s, turn, side] of [[2, 0, 1], [fins.length - 2, Math.PI, -1]]) { const [x, z, way] = park.placeAt('fins', s, side * (fins.half + 2)); boards.push(board(X, x, z, way + turn, [`RED FINS  ${turn ? 'END, BOTH WAYS OK' : 'RATED 5'}`, 'LOW RANGE AND A LOCKER'], 0.8)); }
+
+  plants(X, { ground, far, dry });
+  camp(X, boards);
+  rec.off--;
+  X.boards = boards;
+}
+
+function plants(X, { ground, far, dry }) {
+  const { T, flat, rnd } = X, { park } = T, [W, H] = [T.ww / METRE, T.wh / METRE], free = (x, z) => { const mx = x / METRE, mz = z / METRE; return far(mx, mz) > 2.6 && dry(mx, mz) && inCamp(mx, mz, 6) > 1; }, { tree, solid } = forester(X, free);
+  const away = createAway(park);
+  for (const [gap, from, to, lod] of [[7, 0, 32, 0], [11, 32, 110, 1], [17, 110, 900, 2]]) for (let a = -260; a < W + 260; a += gap) for (let b = -260; b < H + 260; b += gap) {
+    const x = a + (rnd() - 0.5) * gap * 0.9, z = b + (rnd() - 0.5) * gap * 0.9, k = rnd(), d = away(x, z);
+    if (d < from || d >= to || k > park.grows('trees', x, z) * 0.95 - 0.06) continue;
+    tree(x * METRE, z * METRE, lod, d < 14);
+  }
+  X.trunks = solid;
+  const spots = (n, tries, wanted, put) => { for (let k = 0, placed = 0; placed < n && k < tries; k++) { const x = rnd() * W, z = rnd() * H; if (!wanted(x, z)) continue; placed++; put(x * METRE, z * METRE, x, z); } };
+  const close = (x, z, least) => far(x, z) > least && away(x, z) < 45 && dry(x, z) && inCamp(x, z, 4) > 1;
+  spots(420, 9000, (x, z) => close(x, z, 0.8) && park.grows('stone', x, z) < 0.2 && park.grows('trees', x, z) < 0.6, (x, z, mx, mz) => { // sage and bushes
+    const r = 3 + rnd() * 4.5, h = ground(x, z), red = park.grows('red', mx, mz);
+    flat.blob(x, h + r * 0.35, z, r, r * 0.6, r, 6, times(red > 0.5 ? SAGE : GRASS, 0.7 + rnd() * 0.4), 0, rnd);
+  });
+  spots(150, 9000, (x, z) => park.grows('red', x, z) > 0.8 && park.grows('stone', x, z) < 0.45 && far(x, z) > 3, (x, z) => { // junipers between the fins
+    const r = 9 + rnd() * 10, h = ground(x, z), g = 0.8 + rnd() * 0.4;
+    flat.cyl(x, h - 2, z, 1.4, r * 0.7, 5, WOOD, 0); flat.blob(x, h + r * 1.05, z, r * 0.8, r * 0.85, r * 0.8, 7, times(JUNIPER, g), 0, rnd);
+  });
+  spots(260, 12000, (x, z) => far(x, z) > 2.4 && dry(x, z) && inCamp(x, z, 4) > 1 && park.grows('stone', x, z) > 0.12 && rnd() < 0.5, (x, z, mx, mz) => { // fallen rocks
+    const r = 4 + rnd() * rnd() * 24, red = park.grows('red', mx, mz) > 0.5;
+    if (far(mx, mz) < 2.4 + r / 7) return;
+    flat.blob(x, ground(x, z) + r * 0.2, z, r * 1.2, r * 0.75, r, 7, red ? mix([0.63, 0.41, 0.3], [0.79, 0.61, 0.48], rnd() * 0.6) : mix(GRANITE, DARK, rnd() * 0.7), 9, rnd);
+  });
+  for (let k = 0; k < 260; k++) { // reeds around the lake
+    const a = rnd() * 6.283, from = [262, 748];
+    for (let r = 30; r < 170; r += 1) { const x = from[0] + Math.cos(a) * r, z = from[1] + Math.sin(a) * r * 0.55; if (!dry(x, z)) continue; if (far(x, z) > 3) for (let q = 0; q < 4; q++) { const px = (x + rnd() * 1.4) * METRE, pz = (z + rnd() * 1.4) * METRE; flat.cone(px, ground(px, pz) - 1, pz, 0.8 + rnd() * 0.7, 7 + rnd() * 9, 3, times(GRASS, 0.75 + rnd() * 0.6), 0); } break; }
+  }
+}
+
+/** How far a point is from the nearest trail, in metres, quickly and to about 5 m. */
+function createAway(park) {
+  const points = park.trails.flatMap(t => t.pts.filter((_, i) => i % 24 === 0));
+  return (x, z) => { let d = Infinity; for (const p of points) d = Math.min(d, (p[0] - x) ** 2 + (p[1] - z) ** 2); return Math.sqrt(d); };
+}
+
+/** The base camp beside the Meadow Loop: a gate, a signpost, canopies, tents, tables, a fire and people. */
+function camp(X, boards) {
+  const { T, main, flat, rec, rnd } = X, { park } = T, [cx, cz] = CAMP, at = (x, z) => [(cx + x) * METRE, (cz + z) * METRE];
+  // the gate over the road
+  const [gx, gz, way] = park.placeAt('meadow', 10), c = Math.cos(way), s = Math.sin(way), reach = 62, h = park.height(gx, gz);
+  for (const e of [-1, 1]) flat.cyl(gx - s * reach * e, h - 6, gz + c * reach * e, 3.2, 78, 8, WOOD, 0);
+  flat.box(gx, h + 66, gz, 4, 5, reach * 2 + 14, times(WOOD, 0.8), 0, -way);
+  for (const f of [-1, 1]) { // to be read from both sides
+    const p = (across, y) => [gx + c * 2.4 * f + s * across * f, h + y, gz + s * 2.4 * f - c * across * f];
+    boards.push({ text: ['RED FINS TRAIL PARK', f < 0 ? 'RED FINS 1/4 MILE, THEN AROUND' : 'BASE CAMP'], corners: [p(-38, 44), p(38, 44), p(38, 63), p(-38, 63)], normal: [c * f, 0, s * f] });
+  }
+  rec.off--;
+  const canopy = (x, z, colour, wide = 15) => { const [px, pz] = at(x, z); for (const a of [-1, 1]) for (const b of [-1, 1]) main.cyl(px + a * wide, 0, pz + b * wide, 0.6, 24, 5, [0.8, 0.8, 0.82], 10); main.lathe([[wide * 1.5, 24], [0, 34]], 4, colour, 0, px, 0, pz); main.box(px, 7.2, pz + wide * 0.4, wide * 1.5, 0.8, 7, [0.9, 0.9, 0.88], 0); };
+  const table = (x, z, turn) => { const [px, pz] = at(x, z), n = Math.cos(turn), m = Math.sin(turn); main.box(px, 4, pz, 17, 7, 6, WOOD, 0, turn); for (const e of [-1, 1]) main.box(px + m * 8 * e, 4.4, pz + n * 8 * e, 17, 0.8, 2.6, times(WOOD, 1.2), 0, turn); };
+  const tent = (x, z, turn, colour) => { const [px, pz] = at(x, z), n = Math.cos(turn), m = Math.sin(turn), q = (a, y, b) => [px + n * a - m * b, y, pz + m * a + n * b], r = 13; const A = q(-r, 0, -10), B = q(r, 0, -10), C = q(r, 0, 10), D = q(-r, 0, 10), E = q(-r * 0.8, 15, 0), F = q(r * 0.8, 15, 0); main.quad(A, B, F, E, colour, 0); main.quad(C, D, E, F, times(colour, 0.85), 0); main.tri(B, C, F, times(colour, 0.7), 0); main.tri(D, A, E, times(colour, 0.7), 0); rec.c.push([px, pz, 10]); };
+  canopy(-34, -14, [0.1, 0.27, 0.62]); canopy(-14, -16, [0.93, 0.93, 0.92]); canopy(10, -14, [0.86, 0.36, 0.1]); canopy(34, -12, [0.93, 0.93, 0.92]);
+  table(-24, 2, 0.3); table(-6, 0, -0.2); table(20, 3, 0.1); table(44, 4, 0.6);
+  for (const [x, z, turn, k] of [[-46, 14, 0.4, 0], [-34, 20, -0.3, 1], [-20, 22, 0.2, 2], [-4, 24, 0.9, 0], [30, 22, -0.5, 1], [44, 18, 0.3, 2]]) tent(x, z, turn, [[0.9, 0.5, 0.12], [0.2, 0.42, 0.34], [0.24, 0.36, 0.62]][k]);
+  const [fx, fz] = at(12, 14); for (let k = 0; k < 9; k++) main.blob(fx + Math.cos(k * 0.7) * 7, 1, fz + Math.sin(k * 0.7) * 7, 2.2, 1.8, 2.2, 5, DARK, 9, rnd);
+  rec.c.push([fx, fz, 8]);
+  for (let x = -62; x <= 62; x += 5) { if (Math.abs(x) < 9) continue; const [px, pz] = at(x, -30); if (park.edge(px, pz) < 18) continue; main.box(px, 4.5, pz, 1.6, 11, 1.6, WOOD, 0); if (Math.abs(x + 5) >= 9 && x < 62) main.box(px + 2.5 * METRE, 7, pz, 5 * METRE, 1.6, 1, times(WOOD, 1.15), 0); } // a rail fence towards the road, with a way in
+  rec.off++;
+  for (let k = 0; k < 9; k++) { const [x, z] = at(12 + Math.cos(k * 0.75) * 1.9, 14 + Math.sin(k * 0.75) * 1.9); if (k % 2) X.person(x, z, 0, -k * 0.75 + Math.PI, false); }
+  for (const [x, z, a] of [[-35, -18, 1.6], [-32, -10, 1.4], [-14, -11, 1.8], [-12, -20, 1.2], [9, -19, 1.7], [12, -9, 1.5], [33, -17, 1.6], [37, -8, 1.3], [-20, -25, 1.5], [-15, -26, 1.7], [22, -26, 1.6], [27, -25, 1.4], [-3, 4, 1], [22, 7, 2]]) X.person(...at(x, z), 0, a, false);
+  X.crowd.push(at(0, 0));
+  const [px, pz] = at(-52, -8); for (const [k, col] of [[0, [0.05, 0.2, 0.6]], [1, [0.85, 0.2, 0.12]], [2, [0.95, 0.95, 0.95]]]) { main.cyl(px + k * 12, 0, pz, 0.6, 62, 5, [0.85, 0.85, 0.87], 10); main.box(px + k * 12 + 8, 54, pz, 15, 11, 0.4, col, 0); }
+}

@@ -251,6 +251,7 @@ async function one(tools, name) {
     await start('tandem', 'fair'); await readouts('run tandem');
     await page.evaluate(() => game.pause(true));
     await start('ta', 'rocktrail', {}, 'ford_bronco_4dr_2022'); await readouts('run rock trail in low range');
+    await start('ta', 'park', {}, 'ford_bronco_4dr_2022'); await readouts('run off-road park');
     await page.evaluate(() => game.pause(true));
   };
   const layouts = async () => {

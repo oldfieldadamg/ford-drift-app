@@ -139,5 +139,5 @@ test('a track made to freeze the game is refused at once', () => {
   assert.throws(() => readShared(JSON.stringify({ ...spec, raw: spec.raw.map(([x, y]) => [x * 1e300, y * 1e300]) }), 'x'), /points/);
   assert.ok(performance.now() - from < 2000);
   for (const { spec: s } of Object.values(live.tracks.tracks)) assert.ok(readShared(JSON.stringify(s), 'x').raw.length);
-  for (const T of [...Object.values(data.tracks.real), ...Object.values(data.tracks.touge.tracks)]) assert.ok(readTrack(JSON.stringify(T.ctrl)).pts.length);
+  for (const T of [...Object.values(data.tracks.real), ...Object.values(data.tracks.touge.tracks)].filter(t => t.ctrl)) assert.ok(readTrack(JSON.stringify(T.ctrl)).pts.length);
 });
