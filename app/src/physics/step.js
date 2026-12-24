@@ -4,12 +4,14 @@ import { V39, v39Step } from '../modes/tandem.js';
 import { v4pBrakeU } from './brakes.js';
 import { CAR, WR } from './car-data.js';
 import { curCar, upLevel } from './cars.js';
+import { tellRevs } from './clutch.js';
 import { v27Collide } from './collide.js';
 import { V4PU, v4pDrive } from './drivetrain.js';
 import { addMark, logError, toast } from './events.js';
 import { v4pIdle, vtcLimit, vtcManual } from './gearbox.js';
 import { conesStep } from './pad.js';
 import { jumpStep } from './jumps.js';
+import { crawlStep, crawls, tryRange } from './low-range.js';
 import { v34Step } from './rollover.js';
 import { bank, v26Land, v26Step, v26TakeOff, v26Weather } from './score.js';
 import { looseGround } from './dirt.js';
@@ -22,6 +24,7 @@ import { pressMean } from './survey.js';
 import { v46Geo, v46On, v46Step } from './tyres-sim.js';
 import { V41, V43, v27DriveGrip, v27Stab, v27Steer, v37Clutch, v40On, v40Tyres, v40Yaw, v42Line, v42SteerK, v45Lock, v51Soft } from './tyres.js';
 import { clamp, lerp } from './util.js';
+import { wadeHigh } from './wading.js';
 import { v26Grip } from './weather.js';
 
 export function readInput(sim){
@@ -36,8 +39,10 @@ export function readInput(sim){
  return i;
 }
 export function step(sim,dt){
- const c=sim.G,T=sim.TRACK_DEFS[c.track],own={grip:sim.P.grip,hbGrip:sim.P.hbGrip},manual=!c.dg&&vtcManual(sim,c);
- const lq=c.liq&&!c.air?V48_LIQ[c.liq]:null;if(lq){sim.P.grip*=lq.grip;sim.P.hbGrip*=lq.grip;}
+ const c=sim.G,T=sim.TRACK_DEFS[c.track];
+ if(c.low){if(c.low.ask)tryRange(sim,c,T);if(crawls(c,T)){crawlStep(sim,c,T,dt);v26Weather(sim,c);return;}}
+ const own={grip:sim.P.grip,hbGrip:sim.P.hbGrip},manual=!c.dg&&vtcManual(sim,c);
+ const lq=c.air?null:c.liq?V48_LIQ[c.liq]:c.water?.in&&!c.crawl?V48_LIQ.water:null;if(lq){sim.P.grip*=lq.grip;sim.P.hbGrip*=lq.grip;}
  if(manual&&c.v4pS.g>0&&c.v4pS.v<1.3)c.v4pS.g=0; // nearly stopped: back to 1st by itself
  const dir0=Math.atan2(c.vy,c.vx),sp0=Math.hypot(c.vx,c.vy);c.k45=0;
  let inp=null;if(c.dg){c.dg.clk+=dt;inp=readInput(sim);v4pDragPre(sim,c,inp);}
@@ -46,7 +51,7 @@ export function step(sim,dt){
  if(c.v39&&c.v39.on)sim.P.scoreMul=mul*V39.bonus;
  v37Clutch(sim,c,dt);
  try{v34Step(sim,c,T,dt);}finally{sim.P.power=power;sim.P.scoreMul=mul;}
- v4pIdle(sim,c,inp,dt);
+ v4pIdle(sim,c,inp,dt);tellRevs(sim,c);
  if(c.dg){v4pDragPost(sim,c,dt);v4pOppStep(c,dt);v4pDragDone(sim,c);}
  if(sim.mode==='play')v42Line(sim,c,dt,dir0,sp0);
  if(manual)vtcLimit(sim,c,dt);
@@ -78,28 +83,49 @@ function hold(sim,c,vf0,vf,vl,gS,dt,press,fall){
  const h=Math.hypot(ax/Math.max(most,Math.abs(ax)),tyre/most); // brakes alone keep their tested stopping distance
  return h>1&&v>30?{vf:vf0+ax/h*dt,most,turn:aid?Math.max(0,aid+(ay-aid)/h):ay/h}:{vf,most,turn:ay};
 }
-export function drive(sim,c,T,dt){
- const inp=readInput(sim);c.gas=inp.throttle; // for the engine's sound
+/** On steep dirt the brake pedal that slowed the car down also holds it there: reverse needs a new press. Without this a car that brakes on the way down stops and then climbs back up backwards. */
+function hillBrake(c,T,inp){
+ const vf=c.vx*Math.cos(c.a)+c.vy*Math.sin(c.a),steep=T.surf==='dirt'&&!c.air&&Math.abs(c.gp||0)>0.15;
+ c.slowing=inp.brake>0&&steep&&!inp.throttle&&(c.slowing||vf>8);
+ c.hillBrake=c.slowing&&vf<=8;
+ if(c.hillBrake)inp.brake=0; // slide() in jumps.js stops the car
+}
+/** The countdown and the clock of a run. Says whether the time is up. */
+export function clock(sim,c,inp,dt){
  if(c.cd>0){
   const n=Math.ceil(c.cd);if(n!==c.cdN){c.cdN=n;toast(sim,String(n),'#fff',true);}
   c.cd-=dt;if(c.cd<=0)toast(sim,'GO!','#4aa3ff',true);
   inp.throttle=inp.brake=0;inp.steer=0;inp.hand=inp.boost=false;
- }else if(c.stage){c.t+=dt;if(c.t>=900){finishSession(sim,false);return;}}
- else if(!c.unl){c.t-=dt;if(c.t<=0){c.t=0;finishSession(sim);return;}}
- c.hand=inp.hand;
- const tgtS=inp.steer*v42SteerK(sim,c),rate=tgtS===0?12:8;c.steer+=clamp((tgtS-c.steer)*v51Soft(sim,c,dt),-rate*dt,rate*dt);
- const ca=Math.cos(c.a),sa=Math.sin(c.a);
- let vf=c.vx*ca+c.vy*sa,vl=-c.vx*sa+c.vy*ca;
- const tq=trackQuery(sim,T,c.x,c.y),d=tq.d,on=d<T.width/2+14,off=on?0:1;c.on=on;
- const dirt=T.surf==='dirt',air=!!c.air,ofr=dirt?sim.P.dirtK:sim.P.offroad;
+ }else if(c.stage){c.t+=dt;if(c.t>=900){finishSession(sim,false);return true;}}
+ else if(!c.unl){c.t-=dt;if(c.t<=0){c.t=0;finishSession(sim);return true;}}
+ return false;
+}
+/** On a stage: how far along the road the car is. Says whether it has arrived. */
+export function stageProgress(sim,c,T,tq,on,dt){
  if(c.stage&&c.cd<=0){ // stage progress: follow the road forwards; shortcuts may jump ahead
   const n=T.pts.length,spc=T.len/Math.max(1,n-1),hw=T.width/2;
   c.odo+=Math.hypot(c.vx,c.vy)*dt;
   if(on&&tq.md>hw+14)c.brT=2;else c.brT=Math.max(0,c.brT-dt);
   const di=tq.mi-c.prog;
   if(di>0&&tq.md<hw+40&&(di<=12||c.brT>0||di*spc<=(c.odo-c.progOdo)*1.25+150||(c.odo-c.progOdo)>800)){c.prog=tq.mi;c.progOdo=c.odo;}
-  if(c.prog>=n-6){finishSession(sim,true);return;}
+  if(c.prog>=n-6){finishSession(sim,true);return true;}
  }
+ return false;
+}
+export function ageParticles(c,dt){
+ for(let i=c.parts.length-1;i>=0;i--){const p=c.parts[i];p.l+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.h+=p.vh*dt;if(p.l>p.m)c.parts.splice(i,1);}
+}
+export function drive(sim,c,T,dt){
+ const inp=readInput(sim);c.gas=inp.throttle; // for the engine's sound
+ if(clock(sim,c,inp,dt))return;
+ c.hand=inp.hand;
+ if(!sim.as48)hillBrake(c,T,inp);
+ const tgtS=inp.steer*v42SteerK(sim,c),rate=tgtS===0?12:8;c.steer+=clamp((tgtS-c.steer)*v51Soft(sim,c,dt),-rate*dt,rate*dt);
+ const ca=Math.cos(c.a),sa=Math.sin(c.a);
+ let vf=c.vx*ca+c.vy*sa,vl=-c.vx*sa+c.vy*ca;
+ const tq=trackQuery(sim,T,c.x,c.y),d=tq.d,on=d<T.width/2+14,off=on?0:1;c.on=on;
+ const dirt=T.surf==='dirt',air=!!c.air,ofr=dirt?sim.P.dirtK:sim.P.offroad;
+ if(stageProgress(sim,c,T,tq,on,dt))return;
  const boosting=inp.boost&&c.boost>0&&inp.throttle>0&&c.cd<=0;c.boosting=boosting;
  if(boosting)c.boost=Math.max(0,c.boost-32*dt);else c.boost=Math.min(100,c.boost+sim.P.boostRegen*dt);
  const pw=sim.P.power*(boosting?sim.P.boostMul:1);let mx=sim.P.maxSpeed*(boosting?1.15:1);
@@ -108,7 +134,7 @@ export function drive(sim,c,T,dt){
  const v4a=c.v4p; // real drive, in slides too
  if(s46);else if(v4a&&!air&&vf>-5)vf=v4pDrive(sim,c,inp,vf,dt,boosting,off,dirt,ofr);
  else if(inp.throttle>0&&!air)vf+=pw*inp.throttle*dt*clamp(1-vf/mx,0,1)*(sim.P.drive==='awd'&&(off||dirt)?1.15:1)*(sim.P.drive==='fwd'&&(off||dirt)?0.92:1);
- c.braking=inp.brake>0;
+ c.braking=inp.brake>0||!!c.hillBrake;
  if(s46);else if(inp.brake>0&&!air){if(vf>5)vf=Math.max(0,vf-v4pBrakeU(sim,c,c.car||curCar(sim),vf,inp.brake,dt,off?lerp(V41.offG,0.9,ofr):(dirt?lerp(0.62,0.92,ofr):1))*dt); // real stopping distances (v4.0)
   else vf=Math.max(-mx*0.35,vf-sim.P.power*0.6*inp.brake*dt);}else if(c.v4pB)c.v4pB.r=0;
  // braking and real-acceleration modes use real drag instead of the arcade coast
@@ -137,10 +163,11 @@ export function drive(sim,c,T,dt){
  else if(!air)c.av+=(tgt-c.av)*Math.min(1,(held&&!off&&!dirt?Math.max(sim.P.yawResp,HOLD.yaw):sim.P.yawResp)*dt);else c.av*=Math.exp(-0.6*dt);
  c.a+=c.av*dt;
  c.x+=c.vx*dt;c.y+=c.vy*dt;
- if((T.feat&&T.feat.length)||T.elev){ // terrain height: hills, ramps, crests, whoops -> ballistic car with landings
+ if((T.feat&&T.feat.length)||T.elev||T.surf==='dirt'&&!sim.as48){ // terrain height: hills, ramps, crests, whoops -> ballistic car with landings. Level dirt too: its ground is soft
   const GR=jumpG(sim),o=sim.save.opts;
   const gq=terrainAt(T,c.x,c.y,c.gi);c.gi=gq.i;let gh=gq.h;c.fh=gq.f||0;c.liq=(FEAT[gq.ty]||{}).liq||null;
-  if(!sim.as48){const g=v46Geo(sim,c),W=s46&&dirt?c.w46:null;jumpStep(sim,c,T,dt,{len:(c.car||CAR).len||48,wid:(c.car||CAR).wid||22},ca,sa,vf,beta,dirt?{ax:W?W.ax:0,ay:W?W.ay:0,h:g.h}:null);}
+  if(!sim.as48){const g=v46Geo(sim,c),W=s46&&dirt?c.w46:null;jumpStep(sim,c,T,dt,{len:(c.car||CAR).len||48,wid:(c.car||CAR).wid||22},ca,sa,vf,beta,dirt?{ax:W?W.ax:0,ay:W?W.ay:0,h:g.h,mass:clamp(+sim.P.mass||1500,500,4500),front:g.b/g.L,turn:W&&W.w,lock:s46?c.d46:c.vsteer*v45Lock(sim)}:null);
+   if(T.water)wadeHigh(sim,c,T,dt,W&&W.w,s46?c.d46:c.vsteer*v45Lock(sim));}
   else{ // v4.8's jumps, for the recordings: the car leaves the ground as a whole, with a kick
   {const hl=((c.car||CAR).len||48)*0.32,hf=terrainAt(T,c.x+ca*hl,c.y+sa*hl,c.gi).h,hr=terrainAt(T,c.x-ca*hl,c.y-sa*hl,c.gi).h; // v4.8: both axles touch the ground, so the wheels no longer sink into ramps and dips
    gh=Math.max(gh,(hf+hr)/2);c.gpg=Math.atan2(hf-hr,2*hl);}
@@ -206,16 +233,16 @@ export function drive(sim,c,T,dt){
  const wl=[rx+sa*ro,ry-ca*ro],wr=[rx-sa*ro,ry+ca*ro];
  const spinR=c.tg===0&&(c.wr||0)-vf>45; // rear wheels spinning faster than the road (drift tyre model)
  const skid=(c.slip>9||inp.hand||spinR)&&c.sp>(spinR?25:60)&&!c.air&&!(c.fh>0.5);
- if(skid&&on){
+ if(skid&&on&&!c.soil){ // in soft ground: ruts, soil.js
   const al=clamp(0.22+c.slip*0.004,0.2,0.5);
   if(c.pl){const eA=T.elev?(q=>elevAt(T,q[0],q[1])):(()=>0);addMark(sim,c.pl[0],c.pl[1],wl[0],wl[1],al,eA(c.pl),eA(wl));addMark(sim,c.pr[0],c.pr[1],wr[0],wr[1],al,eA(c.pr),eA(wr));}
   c.pl=wl;c.pr=wr;
  }else{c.pl=c.pr=null;}
- if(c.parts.length<560&&((skid&&on)||(c.v4pspin&&on&&!c.air&&inp.throttle>0.4&&c.sp<300)||(!on&&c.sp>100&&!c.air)||boosting||(dirt&&on&&!c.air&&c.sp>160&&sim.env.random()<0.45))){
+ if(c.parts.length<560&&!c.water?.in&&((skid&&on)||(c.v4pspin&&on&&!c.air&&inp.throttle>0.4&&c.sp<300)||(!on&&c.sp>100&&!c.air)||boosting||(dirt&&on&&!c.air&&c.sp>160&&sim.env.random()<0.45))){
   const sm=v38Smoke(sim,c),big=clamp(0.7+0.35*sm,0.75,1.5); // more power and speed: more, bigger, longer-lived smoke
   const em=sm*0.8*Math.min(3,dt*60); // per second, not per frame: same smoke at 60 and 120 Hz
   [wl,wr].forEach(w=>{let n=Math.floor(em);if(sim.env.random()<em-n)n++;for(let k=0;k<n&&c.parts.length<560;k++)c.parts.push({x:w[0]+(sim.env.random()-.5)*6,y:w[1]+(sim.env.random()-.5)*6,h:2+(c.gh||0),vx:c.vx*.15+(sim.env.random()-.5)*50*big,vy:c.vy*.15+(sim.env.random()-.5)*50*big,vh:8+sim.env.random()*10,l:0,m:(.8+sim.env.random()*.7)*big,r:(6+sim.env.random()*6)*big,c:(on&&!dirt)?[.88,.88,.9]:[.62,.52,.36],a:1});});
  }
  v26Step(sim,c,T,dt,inp,tq,on,deg,vf,dirt);if(sim.mode!=='play')return;
- for(let i=c.parts.length-1;i>=0;i--){const p=c.parts[i];p.l+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.h+=p.vh*dt;if(p.l>p.m)c.parts.splice(i,1);}
+ ageParticles(c,dt);
 }

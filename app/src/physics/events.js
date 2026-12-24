@@ -4,6 +4,10 @@ export function logError(sim,error){sim.env.emit('error',{error:error instanceof
 export function toast(sim,text,color,big){sim.env.emit('toast',{text,color,big});}
 export function v26Sub(sim,text,color,secs){sim.env.emit('note',{text,color,secs});}
 export function addMark(sim,x0,y0,x1,y1,alpha,z0,z1){sim.env.emit('mark',{x0,y0,x1,y1,alpha,z0,z1});}
+/** A piece of a rut, see rut() in soil.js. */
+export function emitRut(sim,data){sim.env.emit('rut',data);}
+/** A lump of earth that flies: everything about its way is known when it starts, so nobody has to follow it. */
+export function emitClod(sim,data){sim.env.emit('clod',data);}
 export function engBurst(sim,freq,q,secs,gain){sim.env.emit('sound',{freq,q,secs,gain});}
 export function persist(sim){sim.env.emit('save',{});}
 export function v26GhostStore(sim,key,ghost){sim.env.emit('ghost',{key,ghost});}

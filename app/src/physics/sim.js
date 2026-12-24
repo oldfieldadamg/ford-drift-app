@@ -5,6 +5,7 @@ import { carFromPkg, colorOf, curCar, lookOf, refreshParams, tuneOf, v47Base } f
 import { v4pModelOf } from './drivetrain.js';
 import { createGarage, refit } from './garage.js';
 import { v4pShift, vtcManual } from './gearbox.js';
+import { askRange, hasLow, nextLocker, shiftLow } from './low-range.js';
 import { v48OffCtx, v51Drop } from './presets.js';
 import { finishSession, parkCar, startSession, v35Reset } from './session.js';
 import { createOwnTracks } from './own-tracks.js';
@@ -27,7 +28,7 @@ const NO_INPUT = { steer: 0, throttle: 0, brake: 0, hand: false, boost: false, c
  * random     random numbers, 0 to 1. Pass a seeded function for repeatable runs
  * ghost      (key) => the best run stored under 'car|track': { t, d: [x, y, heading x 1000, height x 10, ... ten times a second] }, or null
  * as48       steer as v4.8 did, for the tests that compare the two
- * onEvent    (type, data): toast, note, mark, hit, sound, ghost, finish, save, refused, error
+ * onEvent    (type, data): toast, note, mark, rut, clod, hit, sound, ghost, finish, save, refused, error
  */
 export function createSim({ save, colliders = {}, tracks = {}, cars = {}, drafts = {}, random = Math.random, ghost = () => null, onEvent = () => {}, as48 = false } = {}) {
   let input = NO_INPUT, ready = false, time = 0;
@@ -94,7 +95,10 @@ export function createSim({ save, colliders = {}, tracks = {}, cars = {}, drafts
       time += dt;
       if (sim.mode === 'play') step(sim, dt);
     },
-    shift: dir => v4pShift(sim, dir), // manual gears: 1 up, -1 down
+    shift: dir => (sim.G?.crawl ? shiftLow(sim.G, dir) : v4pShift(sim, dir)), // manual gears: 1 up, -1 down
+    range: () => askRange(sim), // low or high, as soon as the truck is slow enough
+    locker: () => nextLocker(sim), // the next setting of the differential lockers
+    get hasLow() { return hasLow(sim); }, // a truck with a low range, where it can use it
     reset: () => v35Reset(sim), // back onto the track
     finish() { if (sim.mode === 'play') finishSession(sim); }, // ends the run early and banks the chain
     get state() { return sim.G; },

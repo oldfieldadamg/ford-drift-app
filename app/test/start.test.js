@@ -10,9 +10,9 @@ const drive = (sim, seconds) => { for (let i = 0; i < seconds * 60; i++) sim.ste
 
 test('every built-in track starts and drives in every mode', () => {
   const tracks = Object.keys(data.colliders);
-  assert.equal(tracks.length, 25);
+  assert.equal(tracks.length, 28);
   const sim = make();
-  for (const track of tracks) for (const mode of track === 'drag' ? ['drag'] : ['drift', 'ta', 'race']) {
+  for (const track of tracks) for (const mode of track === 'drag' ? ['drag'] : ['rocktrail', 'river'].includes(track) ? ['ta'] : ['drift', 'ta', 'race']) {
     sim.start({ car: 'f150_raptor_r', track, mode });
     const from = { x: sim.state.x, y: sim.state.y };
     drive(sim, 5);
@@ -50,6 +50,8 @@ test('two runs at the same time do not disturb each other', () => {
 test('a car that may not go off-road is refused, and unknown names are errors', () => {
   const sim = make();
   assert.throws(() => sim.start({ car: 'redbull_rb22_2026', track: 'offroad', mode: 'ta' }), /not allowed/);
+  for (const car of ['mustang', 'cartoon_sports_car_orig', 'toyota_ae86_trueno']) assert.throws(() => sim.start({ car, track: 'proving', mode: 'ta' }), /not allowed/);
+  for (const car of ['f150_raptor_r', 'ford_bronco_4dr_2022']) sim.start({ car, track: 'proving', mode: 'ta' });
   assert.throws(() => sim.start({ car: 'nope', track: 'depot', mode: 'ta' }), /Unknown car/);
   assert.throws(() => sim.start({ car: 'mustang', track: 'nope', mode: 'ta' }), /Unknown track/);
   sim.step(1 / 60, {}); // no run yet: nothing to do, no crash

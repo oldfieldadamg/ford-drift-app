@@ -157,5 +157,6 @@ export const darkHorse = {
   gauges: { at: face(6.98, -3.02, EYE[2], { lean: 0.12 }).at(0, 0, 0.03), w: 3.0, lean: 0.12 },
   centre: { frame: face(6.62, -3.0, -0.05, SCREEN).moved(0, 0.02, 0.012), w: 3.05, h: 1.38 },
   cab() { const k = new Kit(); for (const part of [dash, screens, stack, sides, doors, pillars, above, middle, seat]) part(k); return k.a; },
+  dash() { const k = new Kit(); for (const part of [dash, screens, stack, sides, middle]) part(k); return k.a; }, // what outside.js needs of it
   wheel,
 };

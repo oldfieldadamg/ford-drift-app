@@ -10,6 +10,7 @@ import { MeshoptSimplifier } from 'three/addons/libs/meshopt_simplifier.module.j
 import { carFileModel, readCarFile } from '../app/src/core/car-file.js';
 import { LIMITS, lighter } from '../app/src/core/lighter.js';
 import { markTail, readPart } from '../app/src/core/model.js';
+import { smoothGlass } from '../app/src/core/smooth-glass.js';
 import { writeCar } from './write-car.mjs';
 
 const at = f => new URL('../' + f, import.meta.url), exact = b => b.buffer.slice(b.byteOffset, b.byteOffset + b.length);
@@ -31,8 +32,9 @@ function carFile(name) {
 
 const simplify = part => lighter(part, LIMITS[part.name] || LIMITS.other, MeshoptSimplifier);
 
+const UNEVEN = ['f150_raptor_r']; // its windscreen has torn reflections without it
 await MeshoptSimplifier.ready;
 const only = process.argv.slice(2), cars = [['mustang', mustang()], ...fs.readdirSync(at('cars/')).filter(f => f.endsWith('.drcar.json') && !f.startsWith('Toyota_AE86')).map(carFile)];
 for (const [id, { dims, wheels, parts }] of cars.filter(([id]) => !only.length || only.includes(id))) {
-  writeCar(id, { dims, wheels, parts: parts.map(simplify) });
+  writeCar(id, { dims, wheels, parts: parts.map(simplify).map(p => (UNEVEN.includes(id) ? smoothGlass(p) : p)) });
 }

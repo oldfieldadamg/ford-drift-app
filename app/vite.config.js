@@ -20,17 +20,20 @@ const mainPage = {
 
 // The test version (npm run build:test) for the address /test/. It shares browser storage with the live game, so it gets names of its own for everything it
 // writes, starts from a copy of the live save, and has no online server.
-const OWN_NAMES = [['ford_racing_drift_next', 'ford_racing_drift_test'], ['frd_next_', 'frd_test_'], ['frd_music', 'frd_test_music'], ["page: 'oldfieldadamg.github.io'", "page: 'none in the test version'"], ['FAN MADE \u00b7 V', 'TEST VERSION \u00b7 V']];
-const testVersion = {
+// Mode test-<name> makes one more, for trying a single thing apart from the next release: in the folder and at the address /test-<name>/, with a save of its own.
+const ownNames = id => [['ford_racing_drift_next', `ford_racing_drift_${id}`], ['frd_next_', `frd_${id}_`], ['frd_music', `frd_${id}_music`], ["page: 'oldfieldadamg.github.io'", "page: 'none in the test version'"], ['FAN MADE \u00b7 V', 'TEST VERSION \u00b7 V']];
+const testVersion = id => ({
   name: 'test version',
   enforce: 'pre',
-  transform: (code, id) => (id.includes('/app/src/') && /\.js$/.test(id) ? { code: OWN_NAMES.reduce((c, [from, to]) => c.replaceAll(from, to), code), map: null } : undefined),
-  transformIndexHtml: { order: 'pre', handler: html => html.replace('content="Drift App"', 'content="Drift TEST"').replace('<title>', `<script>try{const l=localStorage,s=l.getItem('ford_racing_drift_next');if(s&&!l.getItem('ford_racing_drift_test'))l.setItem('ford_racing_drift_test',s)}catch{}</script>\n<title>TEST `) },
-};
+  transform: (code, file) => (file.includes('/app/src/') && /\.js$/.test(file) ? { code: ownNames(id).reduce((c, [from, to]) => c.replaceAll(from, to), code), map: null } : undefined),
+  transformIndexHtml: { order: 'pre', handler: html => html.replace('content="Drift App"', 'content="Drift TEST"').replace('<title>', `<script>try{const l=localStorage,s=l.getItem('ford_racing_drift_next');if(s&&!l.getItem('ford_racing_drift_${id}'))l.setItem('ford_racing_drift_${id}',s)}catch{}</script>\n<title>TEST `) },
+});
+
+const testOf = mode => (mode === 'test-version' ? 'test' : /^test-[a-z]+$/.test(mode) ? mode : undefined); // the folder, and what its names in the browser's storage end in
 
 export default defineConfig(({ mode }) => ({
   root: fileURLToPath(new URL('.', import.meta.url)),
   base: './',
-  plugins: mode === 'test-version' ? [songs, testVersion] : [songs, mainPage],
-  build: { outDir: mode === 'test-version' ? '../test' : '../next', emptyOutDir: true },
+  plugins: testOf(mode) ? [songs, testVersion(testOf(mode).replace('-', '_'))] : [songs, mainPage],
+  build: { outDir: `../${testOf(mode) || 'next'}`, emptyOutDir: true },
 }));

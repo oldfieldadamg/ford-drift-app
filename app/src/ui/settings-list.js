@@ -4,7 +4,7 @@ import { CAMERAS } from '../render/camera.js';
 
 const percent = v => `${Math.round(v * 100)}%`, times = v => `${(+v).toFixed(2)}x`;
 const curve = v => (v === 1 ? '1.0 (straight)' : `${v.toFixed(1)} ${v > 1 ? '(gentle start)' : '(quick start)'}`);
-const cameras = CAMERAS.map(c => [c.id, c.name[0] + c.name.slice(1).toLowerCase()]);
+const cameras = CAMERAS.filter(c => !c.around).map(c => [c.id, c.name[0] + c.name.slice(1).toLowerCase()]);
 
 export const TABS = { drive: 'Driving', controls: 'Controls', view: 'View', sound: 'Sound', game: 'Game', dev: 'Developer' };
 
@@ -43,6 +43,7 @@ export const SETTINGS = [
   { tab: 'view', key: 'mirrors', or: true, label: 'Cockpit mirrors', help: 'The mirrors show what is behind you. Turn them off if the cockpit view runs slowly.' },
   { tab: 'view', key: 'cockpitIn', or: 'own', label: 'Cockpit interior', choices: [['own', 'The car\u2019s own, if it has one (default)'], ['generic', 'Always the general cockpit']], help: 'Six cars have a dashboard and steering wheel of their own. The general cockpit has working dials and mirrors.' },
   { tab: 'view', key: 'detail', or: true, label: 'Detailed surfaces', help: 'Patterns on roads, grass, trees, walls and buildings. Turn them off if the game runs slowly.' },
+  { tab: 'view', key: 'deepRuts', or: true, label: 'Real holes and heaps in dirt', help: 'Wheels dig real holes and pile up earth. Off, ruts are only painted on the ground: turn it off if dirt tracks run slowly. Driving is the same.' },
   { tab: 'view', key: 'res', or: 1, label: 'Sharpness', min: 0.5, max: 1.5, step: 0.05, show: percent, now: 'sharpness', help: 'The most the game may use. It lowers the sharpness by itself when the game runs slowly.' },
   { tab: 'view', key: 'hudStyle', or: 'clean', label: 'Phone screen layout', choices: [['clean', 'Clean: small readouts (default)'], ['top', 'Top: speed at the top'], ['min', 'Minimal: no rev counter or map'], ['classic', 'Classic: the old layout']], now: 'controls' },
   { tab: 'view', key: 'minimap', or: 'auto', label: 'Minimap', choices: [['auto', 'Auto: follows on big tracks (default)'], ['follow', 'Follow: zooms with speed'], ['north', 'Whole track, north up'], ['rotate', 'Whole track, heading up'], ['off', 'Off']], now: 'controls' },

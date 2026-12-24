@@ -98,7 +98,7 @@ function look([top, right, bottom, left]) {
   const page = root?.querySelector('.page');
   if (page && seen(page)) {
     if (page.scrollWidth > page.clientWidth + 1) out.add('the page scrolls sideways');
-    if (page.clientHeight < (root.id === 'builder' ? 90 : 130)) out.add(`only ${Math.round(page.clientHeight)} px for the page`);
+    if (root.matches('.viewing') ? page.scrollHeight > page.clientHeight + 1 : page.clientHeight < (root.id === 'builder' ? 90 : 130)) out.add(`only ${Math.round(page.clientHeight)} px for the page`);
   }
   if (root?.id === 'shade' && root.scrollWidth > root.clientWidth + 1) out.add('the panel scrolls sideways');
   return [...out];
@@ -127,6 +127,7 @@ async function one(tools, name) {
     if (!/song/.test(what)) await page.evaluate(() => { const c = document.querySelector('.songcard'); if (c) { c.style.transition = 'none'; c.classList.remove('on'); } }); // it has a look of its own
     await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))); // a busy computer may not have drawn the last change yet
     await page.waitForTimeout(30);
+    if (/song/.test(what)) await page.evaluate(() => { const c = document.querySelector('.songcard.on'); if (c) c.classList.toggle('on', game.sounds.card.place()); }); // as it does in a run: a message may have come since
     const list = await page.evaluate(look, safe);
     if (scroll) { // the rest of a long page
       const box = scroll === true ? '.page' : scroll;
@@ -171,6 +172,7 @@ async function one(tools, name) {
     for (const t of ['drive', 'controls', 'view', 'sound', 'game', 'dev']) { await go(`tab-${t}`); await page.evaluate(() => document.querySelectorAll('.why').forEach(b => b.click())); await see(`settings ${t}`, true); }
     await go('tab-game');
     await pop('[data-key^="act-SHOW"]', 'popup whats new', 'dialog');
+    await pop('act-REPORT A BUG', 'popup bug report', 'dialog');
     await pop('act-RESET ALL PROGRESS', 'popup reset');
     await pop('act-CHANGE NAME', 'popup driver name');
     await go('tab-sound');
@@ -197,8 +199,10 @@ async function one(tools, name) {
     if (await page.$(press('b-map'))) await pop('b-map', 'builder map');
     await page.evaluate(() => game.builder.leave());
   };
-  const start = async (mode, track, gm = {}) => {
-    await page.evaluate(([m, t, g]) => { if (!game.menu.open) game.toMenu('drive'); game.menu.show('drive'); Object.assign(game.sim.save.gm ||= {}, g); document.querySelector(`[data-key="mode-${m}"]`).click(); if (t) document.querySelector(`[data-key="track-${t}"]`).click(); document.querySelector('[data-key="start"]').click(); }, [mode, track, gm]);
+  const start = async (mode, track, gm = {}, car) => {
+    await page.evaluate(() => { if (!game.menu.open) game.toMenu('drive'); });
+    if (car) { await show('garage'); await go('part-cars'); await go(`car-${car}`); await page.waitForFunction(id => game.sim.garage.car.id === id, car, WAIT); }
+    await page.evaluate(([m, t, g]) => { game.menu.show('drive'); Object.assign(game.sim.save.gm ||= {}, g); document.querySelector(`[data-key="mode-${m}"]`).click(); if (t) document.querySelector(`[data-key="track-${t}"]`).click(); document.querySelector('[data-key="start"]').click(); }, [mode, track, gm]);
     await driving(page);
   };
   const say = (toast, note, color) => page.evaluate(([t, x, c]) => { const a = document.querySelector('#toast'), b = document.querySelector('#note'); a.textContent = t; a.classList.remove('big'); a.style.cssText = `color:${c};animation:none;opacity:1`; b.textContent = x; b.classList.add('show'); b.style.cssText = `color:${c};transition:none`; }, [toast, note, color || '#fff']);
@@ -206,7 +210,7 @@ async function one(tools, name) {
   /** The readouts with everything that can stand in them. */
   const LONG = ['CHAIN LOST - OFF TRACK', 'A  ·  angle 38/40  speed 25/30  line 28/30  +12,345'], DRAG = ['', '10.812 s @ 131.8 mph'];
   const readouts = async what => { await see(what); await say(...(/drag/.test(what) ? DRAG : LONG)); await see(`${what} with messages`); await quiet(); await card(true); await see(`${what} with a new song`); await card(false); };
-  const card = on => page.evaluate(o => { const c = document.querySelector('.songcard'); if (!o) { c.classList.remove('on'); c.style.cssText = ''; return; } c.innerHTML = '<div class="cover none"></div><div><small>BACKROAD COUNTRY<i> · NOW PLAYING</i></small><b>Acid Jazz Groove</b><span>alex-morgan</span></div>'; c.classList.add('on'); c.style.transition = 'none'; }, on);
+  const card = on => page.evaluate(o => { const c = document.querySelector('.songcard'); c.classList.remove('slim'); if (!o) { c.classList.remove('on'); c.style.cssText = ''; return; } c.innerHTML = '<div class="cover none"></div><div><small>BACKROAD COUNTRY<i> · NOW PLAYING</i></small><b>Acid Jazz Groove</b><span>alex-morgan</span></div>'; c.style.transition = 'none'; c.classList.toggle('on', game.sounds.card.place()); if (!c.classList.contains('on')) (window.noRoom ||= []).push([...document.body.classList, document.querySelector('#touch').className].join(' ')); }, on);
   const over = change => page.evaluate(c => { const s = game.sim.state; s.cd = 0; Object.assign(s, c); game.pause(false); }, change).then(() => page.waitForSelector('[data-do="retry"]', WAIT));
   const runs = async () => {
     await start('drift', 'fair');
@@ -220,8 +224,13 @@ async function one(tools, name) {
     await page.evaluate(() => game.pause(true));
     await see('paused', '#shade');
     await go('[data-do="radio"]'); await page.waitForSelector('dialog[open]'); await see('paused radio', 'dialog'); await shut();
+    await go('[data-do="report"]'); await page.waitForSelector('dialog[open] img'); await see('paused bug report', 'dialog');
+    await page.fill('.report textarea', 'x'); await go('report-send'); await page.waitForSelector('.report .code'); await see('bug report sent', 'dialog'); await shut();
     await go('[data-do="tune"]'); await page.evaluate(() => Promise.all(document.querySelector('#live').getAnimations().map(a => a.finished))); // it slides in
-    for (const g of ['mode', 'power', 'grip', 'brakes', 'steer', 'body']) { await go(`live-${g}`); await see(`live tuning ${g}`, '#live .page'); }
+    for (const g of ['mode', 'power', 'grip', 'brakes', 'steer', 'body', 'view']) { await go(`live-${g}`); await see(`live tuning ${g}`, '#live .page'); }
+    const picked = await page.evaluate(() => { const { camDr, camGr } = game.sim.save.opts; return { camDr, camGr }; });
+    await go('seat-show'); await see('cockpit view bar'); await page.evaluate(() => { const i = document.querySelector('[data-key="seat-up"]'); i.value = -5.5; i.dispatchEvent(new Event('input')); }); await see('cockpit view bar, changed'); await go('seat-reset');
+    await page.evaluate(was => { Object.assign(game.sim.save.opts, was); game.camera = was.camDr ?? 0; }, picked);
     await go('live-close');
     await over({ score: 1234567, t: 0.001 });
     await said(page, 'number \\d+|Posted').catch(() => {});
@@ -241,20 +250,35 @@ async function one(tools, name) {
     await page.waitForSelector('[data-do="retry"]', WAIT); await see('results drag', '#shade');
     await start('tandem', 'fair'); await readouts('run tandem');
     await page.evaluate(() => game.pause(true));
+    await start('ta', 'rocktrail', {}, 'ford_bronco_4dr_2022'); await readouts('run rock trail in low range');
+    await page.evaluate(() => game.pause(true));
   };
   const layouts = async () => {
     if (!hand) return;
-    for (const hudStyle of ['clean', 'top', 'min', 'classic']) for (const mode of ['drift', 'ta', 'race', 'drag']) for (const [steerMode, pedals, manual, swap] of [['tilt', 'slider', true, false], ['stick', 'slider', false, true], ['buttons', 'buttons', true, false], ['buttons', 'slider', true, true]]) {
+    for (const [truck, modes] of [[false, ['drift', 'ta', 'race', 'drag']], [true, ['drift', 'ta', 'race']]]) { // a car on the road, then a truck with a low range on dirt
+    await page.evaluate(() => { document.querySelector('#menu').hidden = false; });
+    if (truck) await start('ta', 'rocktrail', {}, 'ford_bronco_4dr_2022'); else await start('drift', 'fair', {}, 'mustang');
+    await page.evaluate(() => game.pause(true));
+    for (const hudStyle of ['clean', 'top', 'min', 'classic']) for (const mode of modes) for (const [steerMode, pedals, manual, swap] of [['tilt', 'slider', true, false], ['stick', 'slider', false, true], ['buttons', 'buttons', true, false], ['buttons', 'slider', true, true]]) {
       await page.evaluate(([h, m, s, p, g, l]) => { for (const s of ['#shade', '#menu']) document.querySelector(s).hidden = true; document.body.classList.remove('inmenu'); Object.assign(game.sim.save.opts, { hudStyle: h, steerMode: s, pedals: p, swap: l }); game.layout(m, g); }, [hudStyle, mode, steerMode, pedals, manual, swap]);
+      const at = `${truck ? 'truck ' : ''}${hudStyle} ${mode} ${steerMode} ${pedals}${manual ? ' manual' : ''}${swap ? ' left-handed' : ''}`;
+      if (truck) { await quiet(); await page.addStyleTag({ content: '.songcard { display: none !important; }' }).then(async tag => { n++; for (const f of await page.evaluate(look, safe)) (found[f] ||= []).push(`${at} without a message`); await tag.evaluate(t => t.remove()); }); }
       await say(...(mode === 'drag' ? DRAG : LONG));
-      const list = await page.evaluate(look, safe);
-      n++;
-      for (const f of list) (found[f] ||= []).push(`${hudStyle} ${mode} ${steerMode} ${pedals}${manual ? ' manual' : ''}${swap ? ' left-handed' : ''}`);
-      if (tools.shots) await page.screenshot({ path: path.join(tools.shots, `${name}-hud-${hudStyle}-${mode}-${steerMode}-${pedals}.jpg`.replaceAll(' ', '_')), type: 'jpeg', quality: 80 });
+      for (const song of [false, true]) {
+        await card(song);
+        const list = await page.evaluate(look, safe);
+        n++;
+        for (const f of list) (found[f] ||= []).push(at + (song ? ' with a new song' : ''));
+      }
+      if (tools.shots) await page.screenshot({ path: path.join(tools.shots, `${name}-hud-${truck ? 'truck-' : ''}${hudStyle}-${mode}-${steerMode}-${pedals}.jpg`.replaceAll(' ', '_')), type: 'jpeg', quality: 80 });
+    }
+    await card(false);
     }
   };
   const all = { menus, others, builder, runs, races, layouts }, only = process.argv.find(a => a.startsWith('--part='))?.slice(7);
   for (const [what, f] of Object.entries(all)) if (!only || only.split(',').includes(what)) await part(what, f);
+  const noRoom = await page.evaluate(() => window.noRoom || []);
+  if (noRoom.length) found['the card with a new song finds no room'] = noRoom;
   const list = Object.entries(found), bad = problems.filter(t => !/ERR_FAILED|ERR_BLOCKED|status of [45]|^[45]\d\d /.test(t));
   tools.check(`${n} screens fit: ${name}`, !list.length && !bad.length, list.length ? `${list.length} faults, such as ${list.slice(0, 3).map(([f]) => f).join(' | ')}` : bad[0] || 'nothing cut off, covered, too small or too pale');
   if (list.length && process.argv.includes('--all')) console.log(list.map(([f, at]) => `    ${f}  [${at.length > 3 ? `${at.length}x: ` : ''}${at.slice(0, 3).join(', ')}]`).join('\n'));

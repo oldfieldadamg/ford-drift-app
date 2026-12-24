@@ -3,6 +3,9 @@
 import { edgeAt } from '../../physics/survey.js';
 import { elevAt } from '../../physics/terrain.js';
 import { clamp } from '../../physics/util.js';
+import { soaked, surfaceLook } from './proving-ground.js';
+import { shoreLook } from './river.js';
+import { stoneLook } from './rock-trail.js';
 
 const TOP = 14; // the whole square is 2 ** TOP cells wide, about 15 km
 const UP = 0.3; // as high above the measured ground as the asphalt of the other tracks
@@ -10,6 +13,7 @@ const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[
 
 /** What grows there: { forest, bare }, each 0 to 1, from the photos. */
 export function coverOf(T) {
+  if (T.course) return () => ({ forest: 0, bare: 0 });
   const read = g => { const s = atob(g.d); return { ...g, at: (x, z) => { const i = Math.round((x - g.x0) / g.G), j = Math.round((z - g.z0) / g.G); return i < 0 || j < 0 || i >= g.nx || j >= g.nz ? -1 : s.charCodeAt(j * g.nx + i); } }; };
   const near = read(T.survey.beside), wide = read(T.survey.cover);
   return (x, z) => {
@@ -21,10 +25,10 @@ export function coverOf(T) {
 }
 
 export function buildMeasured(X) {
-  const { T, E, main, sim } = X, U = T.survey.edge.G, half = 2 ** (TOP - 1);
+  const { T, E, main, sim } = X, height = T.survey.drawn || ((x, z) => elevAt(T, x, z)), U = T.survey.edge.G, half = 2 ** (TOP - 1);
   const fromX = T.survey.edge.x0 + U * Math.round(T.survey.edge.nx / 2 - half), fromZ = T.survey.edge.z0 + U * Math.round(T.survey.edge.nz / 2 - half); // on the points of the map of the asphalt
   const X_ = i => fromX + i * U, Z_ = j => fromZ + j * U, key = (i, j) => i * 32768 + j, heights = new Map(), leaves = [], corners = new Set();
-  const high = (i, j) => { const k = key(i, j); let h = heights.get(k); if (h === undefined) heights.set(k, h = elevAt(T, X_(i), Z_(j))); return h; };
+  const high = (i, j) => { const k = key(i, j); let h = heights.get(k); if (h === undefined) heights.set(k, h = height(X_(i), Z_(j))); return h; };
   const road = T.pts.filter((_, i) => i % 6 === 0), away = (x, z) => { let d = Infinity; for (const p of road) d = Math.min(d, (p[0] - x) ** 2 + (p[1] - z) ** 2); return Math.sqrt(d); };
   const split = (i, j, s) => {
     if (s === 1) return false;
@@ -47,11 +51,15 @@ export function buildMeasured(X) {
   const cover = coverOf(T), rock = [0.36, 0.34, 0.3], soil = [0.4, 0.37, 0.31], floor = mix(E.ground, [0.1, 0.17, 0.08], 0.75);
   const looks = new Map(), look = (x, z, asphalt, step) => { // normal, colour and material of a point
     const k = `${x},${z},${asphalt}`; let v = looks.get(k); if (v) return v;
-    const w = Math.min(Math.max(step, 1) * U, 400) / 2, dx = elevAt(T, x + w, z) - elevAt(T, x - w, z), dz = elevAt(T, x, z + w) - elevAt(T, x, z - w), l = Math.hypot(dx, 2 * w, dz), n = [-dx / l, 2 * w / l, -dz / l];
-    let colour;
-    if (asphalt) { const d = trackLine(x, z); colour = E.asphalt.map(c => c * (1.13 - 0.3 * Math.exp(-((d / 26) ** 2)))); } // darker where everybody drives
+    const w = Math.min(Math.max(step, 1) * U, 400) / 2, dx = height(x + w, z) - height(x - w, z), dz = height(x, z + w) - height(x, z - w), l = Math.hypot(dx, 2 * w, dz), n = [-dx / l, 2 * w / l, -dz / l];
+    let colour, m = asphalt ? 12 : 11;
+    if (T.rocks) ({ colour, m } = stoneLook(E, x, z, height(x, z), n[1]));
+    else if (T.water?.river) ({ colour, m } = shoreLook(E, x, z, asphalt, trackLine));
+    else if (asphalt && T.course) ({ colour, m } = surfaceLook(E, x, z, trackLine(x, z)));
+    else if (asphalt) { const d = trackLine(x, z); colour = E.asphalt.map(c => c * (1.13 - 0.3 * Math.exp(-((d / 26) ** 2)))); } // darker where everybody drives
     else { const { forest, bare } = cover(x, z), steep = clamp((0.84 - n[1]) / 0.2, 0, 1); colour = mix(mix(mix(E.ground, floor, forest), soil, bare), rock, steep * 0.8); }
-    looks.set(k, v = { n, colour, m: asphalt ? 12 : 11 });
+    if (T.water?.still) colour = soaked(colour, height(x, z) / 10.17 - T.water.level, x, z);
+    looks.set(k, v = { n, colour, m });
     return v;
   };
   const line = X.sim && T.pts, trackLine = (x, z) => { let d = Infinity; for (let q = 0; q < line.length; q += 2) d = Math.min(d, (line[q][0] - x) ** 2 + (line[q][1] - z) ** 2); return Math.sqrt(d); };
@@ -78,7 +86,7 @@ export function buildMeasured(X) {
     const p = round.map(([a, b]) => P(X_(a), Z_(b), high(a, b), s === 1 ? edgeAt(T, X_(a), Z_(b)) : e)); // larger squares are all on one side
     if (s === 1 && p.some(q => q.e < 0) && p.some(q => q.e >= 0)) { cut(p[0], p[1], p[2], s); cut(p[0], p[2], p[3], s); continue; }
     if (p.length === 4) { tri(p[0], p[1], p[2], e < 0, s); tri(p[0], p[2], p[3], e < 0, s); continue; }
-    const c = P(x, z, s > 1 ? high(i + s / 2, j + s / 2) : elevAt(T, x, z));
+    const c = P(x, z, s > 1 ? high(i + s / 2, j + s / 2) : height(x, z));
     p.forEach((a, q) => tri(a, p[(q + 1) % p.length], c, e < 0, s));
   }
   X.measured = { leaves: leaves.length };

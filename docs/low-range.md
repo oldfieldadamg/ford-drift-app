@@ -1,0 +1,48 @@
+# Low range and the Sandstone Trail
+
+Low range swaps the driving model of the Bronco and the Raptor R: `physics/crawler.js` in place of `step.js`, `jumps.js` and `tyres-sim.js`. It goes in and out below 3 mph, on dirt, not in Drag. On a rock trail (`T.rocks`) the crawling model also drives high range. Adam chose low range as the switch instead of a separate mode, and wants no cars on trails.
+
+## The model
+
+One stiff body in 3D and four wheels with their own springs, shocks, end stops and speeds, 960 steps a second, in SI units. Thirteen spokes of each tyre feel the ground, so a tyre wraps around a ledge and pushes back as well as up. Rubber stretches before it slides, which is what holds a truck on a slope. Torque converter, ten gears, transfer case, lockers. Skid plates, bumpers and roof touch the ground. About 25 ms of work for a second of driving.
+
+| Number | Value | From |
+|---|---|---|
+| Low range, axle, gears, weight, wheel travel, clearance | in `CRAWLERS` | Ford's specifications: 2022 Bronco 4-door Badlands (35-inch tyres), 2024 Raptor R |
+| Ramp travel index, Bronco | 510, and 629 with the front bar let go | Ford: 500, and 620 (projected) |
+| Ramp travel index, Raptor R | 459 | none published |
+| Grip on dirt | 0.68 | dry earth, hpwizard.com. High range has about 1 g, see `dirt.js` |
+| Grip on rock | 0.85 | estimate. Rubber on concrete at 3 mm/s: 0.95 to 1.07 (arXiv 2501.12561) |
+| Height of the centre of gravity, spring rates, inertia | in `CRAWLERS` | estimates |
+
+Set to match, not measured: `INBOARD` and the front value of `bar` (they give the ramp travel index).
+
+The Bronco lets go of its front anti-roll bar by itself in low range below 20 mph; the real one has a button for it. The Raptor R has a rear locker only, as Ford lists it.
+
+## The driver's feet
+
+`feet()` in `physics/low-range.js`: keys and thumbs press the pedals gently. The brakes hold the truck until the gas is pressed, as Auto Hold does. Standing still, a new press of the brake is reverse.
+
+Full steering is full lock (35 or 33 degrees) at every speed: Adam wants to see the wheels turn on off-road vehicles. The front tyres then slide, as real ones do: about 0.58 g of the 0.68 there is. Half steering stays near what they can use (`PAST` in `low-range.js`). With the setting Speed-sensitive steering off, half steering is half of the lock.
+
+## Controls
+
+| | Keys | Gamepad | Phone |
+|---|---|---|---|
+| Low or high range | L | press the left stick | LOW |
+| Lockers: open, rear, both | K | press the right stick | LOCK |
+| PAN-AROUND camera (CAM) | drag the mouse, scroll | right stick | drag, pinch |
+
+With PAN-AROUND the pedals and the thumb steering of a phone react only where they are drawn (`.looking` in `ui/touch.css`); with other cameras they reach further. Two fingers that land together are a pinch, also when one of them lands on a pedal (`TOGETHER` in `render/around.js`). Check: `node tools/drive-next.mjs phone`.
+
+## Sandstone Trail (`rocktrail`)
+
+264 m long, climbs 19 m. `physics/rock-trail.js` has the ground as one formula, `world/build/rock-trail.js` its look. Obstacles (`PARTS`): alternating moguls of 24 inches, boulders, a 40% slab, ledges of 9, 12 and 15 inches, a 35% side slope, a 50% climb. With open differentials the Bronco sticks on the moguls and needs its lockers; the Raptor R gets through either way. Driven at 2.5 mph it takes a little under four minutes. No online boards, no opponents, no racing line.
+
+The last climb is loose earth over the rock (`trailSoil`, up to 8 cm deep, `EARTH`), so spinning tires dig ruts and throw clods there (`soften()` in `low-range.js`, `soil.js`), and the grip is that of dirt. The rest is bare rock.
+
+After a change: `node tools/dirt-test-solid.mjs`, `node tools/track-cards.mjs`, `node --test app/test/crawler.test.js`.
+
+## Checks
+
+`app/test/crawler.test.js` holds the figures above. One of its tests throws trucks on their sides and roofs and counts energy: a truck must never gain any. That is where a change to tyres or contact goes wrong first. What keeps it right: once the rim is on the rock (`deep` in `crawler.js`), a wheel is pushed out but not thrown out.

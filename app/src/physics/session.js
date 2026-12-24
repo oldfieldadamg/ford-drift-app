@@ -2,22 +2,23 @@
 import { v4pDragStart } from '../modes/drag.js';
 import { v27Start } from '../modes/race.js';
 import { v39Ok, v39On, v39Spawn } from '../modes/tandem.js';
-import { curCar, refreshParams, v48Allowed } from './cars.js';
+import { curCar, mayDrive, refreshParams } from './cars.js';
 import { v4pEnv, v4pModelOf, v4pReal, v4pState } from './drivetrain.js';
 import { logError, persist, refuse, toast, v26Sub } from './events.js';
+import { lowStart } from './low-range.js';
 import { conesInit, mlSpawn, padKey, padSet } from './pad.js';
 import { v38State, v38Use, v48OffCtx, v51Next } from './presets.js';
 import { v28Start } from './props.js';
 import { bank, v26Start } from './score.js';
 import { v27GM } from './settings.js';
 import { PAD_LAYOUTS } from './track-data.js';
-import { buildScene, prepTrack, trackQuery, v48OffTrack } from './track.js';
+import { buildScene, prepTrack, trackQuery } from './track.js';
 import { clamp } from './util.js';
 
 export function finishSession(sim,done){const c=sim.G;if(c.over)return;bank(sim,c,'silent');c.over=true;sim.mode='over';sim.env.emit('finish',{done:!!done});}
 export function startSession(sim){
  const car=curCar(sim),gm=v27GM(sim);
- if(v48OffTrack(sim,sim.save.track)&&!v48Allowed(car)){refuse(sim,car);return;}
+ if(mayDrive(sim,car,sim.save.track)!=='yes'){refuse(sim,car);return;}
  if(gm.mode==='drag'){if(sim.save.track!=='drag'){sim.save.dragPrev=sim.save.track;sim.save.track='drag';}}
  else if(sim.save.track==='drag'&&!sim.save.custom.drag)gm.mode='drag';
  sim.V4P.dragOn=gm.mode==='drag';
@@ -32,7 +33,7 @@ export function startSession(sim){
  try{c.v4p=v4pReal(sim,c);c.v4px=null;
   if(c.v4p){c.v4pM=v4pModelOf(sim,c.car);c.v4pS=v4pState();c.v4pE=v4pEnv(sim,c.car,c);}
   if(c.gm==='drag')v4pDragStart(sim,c);}catch(e){logError(sim,e);}
- c.w46=null;c.s46=false;
+ c.w46=null;c.s46=false;lowStart(sim,c,T);
  try{c.v48off=v48OffCtx(sim,c);}catch(e){logError(sim,e);}
 }
 export function parkCar(sim){ // a car standing on its track, for the menu: no run, no rivals, no change to the car's tune
@@ -46,7 +47,7 @@ export function v35Reset(sim){
  if(c.stage&&c.prog!=null)i=Math.max(i,Math.min(n-8,c.prog)); // never sends a stage backwards
  i=T.open?clamp(i,2,n-8):i;const p=T.pts[i],t=T.tan[i];
  c.x=p[0];c.y=p[1];c.a=Math.atan2(t[1],t[0]);c.vx=c.vy=0;c.av=0;c.steer=c.vsteer=0;c.ro=null;c.roCool=1;
- c.z=null;c.vz=0;c.bodyZ=c.bodyP=c.bodyR=0;c.wheels=null;c.air=false;c.gi=i;c.roll=c.pitch=c.heave=0;c.rollV=c.pitchV=c.heaveV=0;c.sq=null;c.lean=0;c.pl=c.pr=null;sim.cam.yaw=c.a;
+ c.z=null;c.vz=0;c.bodyZ=c.bodyP=c.bodyR=0;c.wheels=null;c.air=false;c.gi=i;c.crawl=null;c.gp=c.gr=0;c.roll=c.pitch=c.heave=0;c.rollV=c.pitchV=c.heaveV=0;c.sq=null;c.lean=0;c.pl=c.pr=null;sim.cam.yaw=c.a;
  if(c.dg)c.y=c.dg.y0; // its own lane
  stopped(c);
  if(c.chain>0&&!c.noScore){c.chain=0;c.chainT=0;c.mult=1;c.grace=0;}

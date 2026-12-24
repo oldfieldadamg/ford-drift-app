@@ -11,7 +11,7 @@ import { readPose, rivalPose } from '../src/render/pose.js';
 
 const DT = 1 / 120;
 function drive(track, seconds, { tandem = false, mode = 'drift', knock = false } = {}) {
-  const rec = createRecording(), sim = createSim({ ...data, random: seeded(5), save: { gm: { tandem }, opts: { time: 0 } }, onEvent: (type, d) => { if (type === 'error') throw d.error; if (type === 'mark') { rec.mark(d); count.marks++; } } }), count = { marks: 0 };
+  const rec = createRecording(), sim = createSim({ ...data, random: seeded(5), save: { gm: { tandem }, opts: { time: 0 } }, onEvent: (type, d) => { if (type === 'error') throw d.error; if (type === 'mark') { rec.mark(type, d); count.marks++; } } }), count = { marks: 0 };
   sim.start({ car: 'mustang', track, mode });
   const at = [], driver = createDrifter(sim);
   let lead;

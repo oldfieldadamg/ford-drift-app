@@ -2,19 +2,26 @@
 
 Overwrite this file at the end of each session. One page at most: what is in flight, not history.
 
-**Updated:** Dec 23, 2026. 5.5 is live.
+**Updated:** Dec 24, 2026. 5.6 is the current version.
 
 ## Now
 
-- 5.5 is live: Ebisu Minami from laser heights, the AE86 from Martin Trafas's own file (CC BY 4.0, `tools/ae86.mjs`), our own interiors for the Raptor R and Dark Horse (`docs/interiors.md`), whole lakes. Adam: "Release everything".
+- 5.6 (Adam, Dec 23: "Once water, soft terrain is in, finish the cockpit camera and ship"): low range and Sandstone Trail (`docs/low-range.md`), real water and River Crossing (`docs/water.md`), real holes in dirt (`docs/soft-ground.md`), Truck Proving Ground (`docs/proving-ground.md`), clutch kick (`physics/clutch.js`), cockpit view for each car, interiors seen from outside, REPORT A BUG, boards for Ebisu Minami.
+- It starts the online season `v5.6` empty. Lap and stage times on the device stay.
 - Japan's mapping agency (GSI) has not said whether a public game from its heights needs approval. Adam released Minami knowing that. If the agency asks, take the track out. Keep its credit in HELP and README.
 - Going back to v4.8 takes one command and a push: "Releasing" in `CLAUDE.md`.
-- 5.5 starts the online season `v5.5` empty. Lap and stage times on the device stay.
 
 ## Next
 
-- Nothing is on trial. `/ford-drift-app/test/` holds the build that became 5.5.
-- Minami has no online boards yet (`PADS` in `online/boards.js`).
+- The off-road park: Adam asked on Dec 23 for a version to test the next morning, on the test page only.
+- Not judged by Adam yet: the water in the Proving Ground's crossing. Water in own tracks and on the other dirt tracks is still the old flat splash.
+- Low range has the real dirt grip, 0.68; high range has about 1 g. Adam is asked which one to use.
+- The cockpit view: Adam said "not right atm in some cars". Ask which zoom and height they end up with; they could become the usual ones.
+- Opponents leave no ruts yet. Two limits in `jumps.test.js` are a little wider for the soft ground (0.09 s, 32).
+- Trucks and SUVs show their wheels turned at speed on dirt because Adam wants to see it; the help lifts off the gas instead of steering against the slide (`TRUCK` in `dirt.js`).
+- On phones, a truck with LOW and LOCK has its own places for messages, drift zone and grade (`:has(.ranges)` in `hud.css`); `drive-next.mjs screens --part=layouts` checks a car and a truck.
+- Soft ground and water have no measured frame rate on a phone. Adam on the soft ground: "It works fine". Settings > View turns the holes off.
+- `drive-all.mjs proving` reports jumps up to 16 m high (full gas over the 60% hill) and RECOVER that does not help on it (road cars in Drift need a run-up there). Both are as they should be.
 - The car files Adam added on Dec 22 appear to come from commercial games and are not used.
 - Dirt grip is about 1 g, more than real dirt (0.6 to 0.7). Adam left it for now; `Grip on dirt` under Developer changes it.
 - Whoops are 12 inches high; the Dirt Test Track also has 8-inch ones to compare. Adam has not picked.

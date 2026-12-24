@@ -51,7 +51,7 @@ export function sidePanel({ sketch: s, back, own, act, pasted, tracing, result }
     result,
     el('h2', {}, 'Road'),
     el('div.rows', {},
-      choice({ label: 'Surface', key: 'b-surf', options: { asphalt: 'Asphalt', dirt: 'Dirt (off-road)' }, value: s.o.surf, help: s.o.surf === 'dirt' && 'For every car but the F1.', onchange: v => act.surface(v) }),
+      choice({ label: 'Surface', key: 'b-surf', options: { asphalt: 'Asphalt', dirt: 'Dirt (off-road)' }, value: s.o.surf, help: s.o.surf === 'dirt' && 'Tires leave ruts and dig holes. For every car but the F1.', onchange: v => act.surface(v) }),
       choice({ label: 'Jumps', key: 'b-jumps', options: { none: 'Only those I place', some: 'Some, on the straights', lots: 'Lots' }, value: s.o.jumps, help: s.jumps.length ? `${s.jumps.length} placed by hand.` : 'Pick \u201cPlace jumps\u201d above the drawing to put them where you want.', onchange: v => set('jumps', v) }),
       SLIDERS.map(([k, label, help, min, max, step, show]) => slider({ label, help, key: `b-${k}`, min, max, step, value: s.o[k], show, oninput: v => set(k, v) })),
       !s.stage && slider({ label: 'Start line', help: 'Moves the start along the lap.', key: 'b-start', min: 0, max: 100, step: 5, value: s.o.start, show: v => `${v}%`, oninput: v => set('start', v) }),
