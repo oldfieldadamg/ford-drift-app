@@ -31,6 +31,8 @@ The Bronco lets go of its front anti-roll bar by itself in low range below 20 mp
 | Lockers: open, rear, both | K | press the right stick | LOCK |
 | PAN-AROUND camera (CAM) | drag the mouse, scroll | right stick | drag, pinch |
 
+With PAN-AROUND the pedals and the thumb steering of a phone react only where they are drawn (`.looking` in `ui/touch.css`); with other cameras they reach further. Two fingers that land together are a pinch, also when one of them lands on a pedal (`TOGETHER` in `render/around.js`). Check: `node tools/drive-next.mjs phone`.
+
 ## Sandstone Trail (`rocktrail`)
 
 264 m long, climbs 19 m. `physics/rock-trail.js` has the ground as one formula, `world/build/rock-trail.js` its look. Obstacles (`PARTS`): alternating moguls of 24 inches, boulders, a 40% slab, ledges of 9, 12 and 15 inches, a 35% side slope, a 50% climb. With open differentials the Bronco sticks on the moguls and needs its lockers; the Raptor R gets through either way. Driven at 2.5 mph it takes a little under four minutes. No online boards, no opponents, no racing line.
