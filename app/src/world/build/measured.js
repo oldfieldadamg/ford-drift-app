@@ -8,7 +8,7 @@ import { soaked, surfaceLook } from './proving-ground.js';
 import { shoreLook } from './river.js';
 import { stoneLook } from './rock-trail.js';
 
-const PARK = [[47, 4], [160, 8], [600, 16], [1500, 32], [4000, 64], [Infinity, 256]]; // [up to this far from a trail, the largest square there, in cells]
+const PARK = [[60, 4, 1, 0.2], [160, 16, 4, 0.8], [600, 32, 4, 2], [1500, 64, 8, 4], [4000, 64, 16, 10], [Infinity, 256, 64, 30]]; // [up to this far from a trail, the largest square there, the smallest, how far the ground may be from it]
 const TOP = 14; // the whole square is 2 ** TOP cells wide, about 15 km
 const UP = 0.3; // as high above the measured ground as the asphalt of the other tracks
 const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
@@ -37,9 +37,8 @@ export function buildMeasured(X) {
     if (s > 256) return true;
     const h = s / 2, x = X_(i + h), z = Z_(j + h), reach = s * U * 0.71, d = Math.max(0, away(x, z) - reach);
     if (T.park) { // no edge to cut along: trails fade into the ground. Squares of 1 m on them, down to 25 cm where a ledge or a stone wants it
-      if (s > PARK.find(([to]) => d < to)[1]) return true;
-      if (s === 2 && d > 60) return false;
-      return bent(i, j, s, d < 60 ? 0.12 : d < 600 ? 0.6 : 1.2 + d * 0.0022);
+      const [, most, least, miss] = PARK.find(([to]) => d < to), near = d < 60 && T.park.near(x / 10.17, z / 10.17).trail;
+      return s > most || s > (near?.closed ? 2 : least) && bent(i, j, s, near?.closed ? 0.3 : miss);
     }
     if (d > 6000 && s <= 32 || d > 25000 && s <= 128) return false;
     const e = d < 400 ? edgeAt(T, x, z) : Infinity;
@@ -60,10 +59,11 @@ export function buildMeasured(X) {
 
   const cover = coverOf(T), rock = [0.36, 0.34, 0.3], soil = [0.4, 0.37, 0.31], floor = mix(E.ground, [0.1, 0.17, 0.08], 0.75);
   const looks = new Map(), look = (x, z, asphalt, step) => { // normal, colour and material of a point
-    const k = `${x},${z},${asphalt}`; let v = looks.get(k); if (v) return v;
-    const w = Math.min(Math.max(step, 1) * U, 400) / 2, dx = height(x + w, z) - height(x - w, z), dz = height(x, z + w) - height(x, z - w), l = Math.hypot(dx, 2 * w, dz), n = [-dx / l, 2 * w / l, -dz / l];
+    const i = Math.round((x - fromX) / U), j = Math.round((z - fromZ) / U), known = T.park && Math.abs(X_(i) - x) + Math.abs(Z_(j) - z) < 0.01; // on a corner: the heights around it are mostly known already
+    const k = known ? key(i, j) : `${x},${z},${asphalt}`; let v = looks.get(k); if (v) return v;
+    const r = clamp(step / 2, 1, 32), w = known ? r * U : Math.min(Math.max(step, 1) * U, 400) / 2, dx = known ? high(i + r, j) - high(i - r, j) : height(x + w, z) - height(x - w, z), dz = known ? high(i, j + r) - high(i, j - r) : height(x, z + w) - height(x, z - w), l = Math.hypot(dx, 2 * w, dz), n = [-dx / l, 2 * w / l, -dz / l];
     let colour, m = asphalt ? 12 : 11;
-    if (T.park) ({ colour, m } = parkLook(T.park, x, z, height(x, z), n[1]));
+    if (T.park) ({ colour, m } = parkLook(T.park, x, z, known ? high(i, j) : height(x, z), n[1]));
     else if (T.rocks) ({ colour, m } = stoneLook(E, x, z, height(x, z), n[1]));
     else if (T.water?.river) ({ colour, m } = shoreLook(E, x, z, asphalt, trackLine));
     else if (asphalt && T.course) ({ colour, m } = surfaceLook(E, x, z, trackLine(x, z)));
