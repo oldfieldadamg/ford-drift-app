@@ -1,6 +1,6 @@
 // The sample's three cars. Real: bore, stroke, rod, compression, firing order, red line, and the kinds of parts in the exhaust in their order.
 // Estimates: lengths of pipes and boxes, how much a muffler swallows, valve timing. The Mustang's were searched for within plausible limits (fit.mjs) until four pieces
-// of a real recording were nearest: 8.6 dB off before, 4.9 after. Its boxes came out narrow: they work as perforated pipes with filling, not as empty chambers. The other two follow it.
+// of a real recording were nearest: 8.6 dB off before, 5.1 after. Its boxes came out narrow: they work as perforated pipes with filling, not as empty chambers. The other two follow it.
 // A pipe: length m, diameter m, Hz above which its walls or filling swallow the sound, share that passes, resistance.
 constexpr double CAT = 1800 * 2.1 * 0.12 / 2; // Pa s/m at each end: 1800 per m measured cold (KTH, diva2:456766), hot gas is about 2.1 times as thick, 0.12 m long
 static std::vector<EngineSpec> cars() {
