@@ -13,6 +13,8 @@ const ENGINE = {
   clutch: 1.5, // torque a clutch holds over the engine's most: 1.2 to 1.5 is the usual margin; not looked up for each car
 };
 
+const SLIPS = 0.1; // slip of a tyre that pushes as hard as it can, `spx` in tyres-sim.js
+
 /** Does the car have real gears and an engine of its own? */
 export const hasEngine = (sim, c) => !sim.as48 && !!(c.v4p && c.v4pM && c.v4pS && c.v4pE);
 
@@ -51,11 +53,13 @@ export function tellRevs(sim, c) {
 export const wheelSpeed = (S, share) => S.w[0] * share[0] + S.w[1] * share[1];
 /**
  * What the automatic gearbox may do now, for v4pTick. wheels, road: m/s of the driven tyres and of the car. grip: newtons the driven tyres push with, for a car of its real mass.
- * Down: not while the wheels spin, and not into the redline. Up with spinning wheels: once the car itself is fast enough, or when the engine is about to hit its limiter and can keep the wheels spinning in the next gear.
+ * Down: not while the wheels spin, and only if the lower gear is still the stronger one with the tyres pushing. Pushing tyres turn faster than the road (SLIPS);
+ * while a shift takes the drive away they do not, so by their speed alone the lower gear seems right, runs into the redline, and the gearbox goes up and down all the time. Up with spinning wheels: once the car itself is fast enough, or when the engine is about to hit its limiter and can keep the wheels spinning in the next gear.
  */
 export function holdGear(c, gas, wheels, road, grip) {
   const M = c.v4pM, E = c.v4pE, g = c.v4pS.g, vk = E.vk || 1, top = M.vr[g] * vk, spins = wheels - road > 3;
-  E.noDown = spins || (g > 0 && wheels > M.vr[g - 1] * vk * 0.92);
+  const pushing = Math.max(wheels, road + Math.max(3, road * SLIPS));
+  E.noDown = spins || (g > 0 && (wheels > M.vr[g - 1] * vk * 0.92 || pull(c, g - 1, 1, pushing) <= pull(c, g, 1, pushing)));
   E.noUp = spins && road < top * 0.8 && !(wheels > top * 0.95 && g < M.N - 1 && pull(c, g + 1, gas, wheels) > grip * 1.1);
 }
 /** The engine's push with the wheels this fast, in newtons at the tread. */

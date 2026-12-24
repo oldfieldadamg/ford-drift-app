@@ -13,6 +13,7 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 
 ## Next
 
+- **Automatic gearbox**, on the test version, not released (Adam has not said yes): at full gas it went up and down between two gears, up to 18 times a second, because the tyres turn slower while a shift takes the drive away. `holdGear()` in `physics/clutch.js` now counts the slip of a pushing tyre. The GTD reaches 100 mph in 6.3 s instead of 7.7, and 190 mph in 30 s instead of 159. `test/gearbox-hunt.test.js`. What's New line: "The automatic gearbox no longer jumps between gears at full gas. Some cars are quicker for it, most of all the GTD."
 - **Off-road park**, if Adam wants more: Granite Gully, a shelf road, Timber Run, Anvil Canyon, a gravel pit. Open: real grip in high range. Picture time in the park rose 17% in the middle on the software renderer; not measured on a phone.
 - **Tyres**, pinned by Adam, Dec 24: the same tyres for opponents, tandem car and ghosts; how soft ground and tyre squish work together; counter-steer help and speed-sensitive steering as "driver aids", perhaps in TUNING, with good defaults off-road. An outside review by another AI is planned. Adam wants to talk about how limits such as the 3 MB start download were set.
 - **Simulated engine sounds** (`docs/engine-sound.md`), new in 5.7. Adam on the sample page: "a definite improvement"; not heard in the game yet. Ask how it runs on the phone: the cost was never measured there. Settings, Sound, Engine sound goes back to the earlier sounds.
@@ -32,7 +33,6 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 
 ## Known gaps
 
-- Automatic gearbox at full gas on the skid pad: GTD, Cartoon Sports Car, RB22 and others in Drift change gear several times a second (`physics/clutch.js`, `v4pTick`; unchanged since 5.6). The new engine sounds make it audible.
 - Controllers have only been simulated, never a real one, on a computer or a phone.
 - Irohazaka downhill draws 234 of its 236: anything new there needs a saving first.
 - The online part has been tried on a made-up server and on the real rules in the emulator, but not on the live server, because cloud sessions cannot open the published page.
