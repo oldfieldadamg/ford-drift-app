@@ -136,6 +136,7 @@ Most wrapped: `startSession` (11 layers), `step` (10), `refreshMenu` (6), `effPa
 - `main.js` is full at about 400 lines: put new things in a file of their own, as `building.js`, `crafting.js` and `connecting.js` do.
 - Spectators: `world/build/people.js` says who is where and does what, `render/spectators.js` draws them all in one draw, `world/person-shader.js` moves them. It counts on the order of the bones in `tools/spectators.py`.
 - Sound: `app/src/sounds.js` decides what is heard when, `audio/sound.js` makes it. Songs stay in `music/`, never in `next/`. On a phone the song card finds its own place beside the controls (`ui/free-spot.js`): a new readout or control belongs in its `PARTS`.
+- Engine sound: a simulation of the real engine for every car of the game, on the sound thread (`audio/simulated.js`, `simulate.js`, `firing/`); v4.8's loops for own cars, with the setting `motor` and on slow devices. A new car needs a line in `SIMULATED`, with the redline of `drivetrain.js`. Numbers, fallback and how to rebuild it: `docs/engine-sound.md`. After a change: `node --test app/test/simulated.test.js`, `node tools/drive-next.mjs sound`.
 - The start download is close to its limit of 3 MB. What only some players open is loaded then, with `import()`: the Track Builder's page (`building.js` stands in for it), HELP's text, `workshop/gltf.js` and `shapes.js`, `online/shared-track.js`.
 - Never rebuild `next/` while `drive-next.mjs` runs: it serves those files.
 - `track-data.js` has very long lines; cut them.

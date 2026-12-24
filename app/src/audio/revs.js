@@ -30,6 +30,9 @@ export function createRevs({ random = Math.random, burst = () => {}, clip = () =
     get rpm() { return rpm; },
     get load() { return load; },
     get boost() { return boost; },
+    /** The gas that the engine gets, and whether its limiter holds the sparks back right now. */
+    get gas() { return gasBefore; },
+    get cut() { return cut; },
     /** Revs as a share of the redline, for the dial. */
     get share() { return engine ? rpm / engine.red : 0; },
     start() { rpm = engine.idle; lastGear = 1; popLeft = 0; },

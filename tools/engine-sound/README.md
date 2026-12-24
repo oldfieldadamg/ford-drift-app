@@ -1,6 +1,6 @@
-# Engine sound trial (Dec 24, 2026)
+# Engine sound: the simulation and its trial page (Dec 24, 2026)
 
-Not part of the game. It plays four engine sounds with the same revs: today's loops, engine-sim's gas model (`src/physics.js`, a JavaScript version), engine-sound-synth and, since the second round, Firing Order. Adam chose Firing Order ("much better" after the third round).
+The Firing Order engines are in the game (`docs/engine-sound.md`); the rest here is the trial that led to them. The page plays four engine sounds with the same revs: today's loops, engine-sim's gas model (`src/physics.js`, a JavaScript version), engine-sound-synth and, since the second round, Firing Order. Adam chose Firing Order ("much better" after the third round).
 
 - `src/physics.js`: the gas in intake, cylinders and exhaust of engine-sim (MIT, github.com/ange-yaghi/engine-sim, 85f7c3b). The crank turns at the revs the game asks for, so the original's rigid bodies are left out. `src/engines.js` has the real engines' sizes; cams, heads and pipes are guesses near the original's V8.
 - `src/voices.js`: how each sound is played. The filters after engine-sim's physics are set by the numbers below, not from physics.
@@ -28,12 +28,12 @@ Third round (Adam: Firing Order sounds best, but "a little raw"; wants a cabin v
 Fourth round (Adam: also the EcoBoost V6, the RB22, the GT3's 5.4 race V8, the Dark Horse SC's supercharged 5.2, and throttle bodies on the AE86). The Mustang GT and the 911 are as before.
 
 - `cars.h` says for each engine what is published and what is estimated. Published: sizes, compression and red line of the Ford GT's 3.5 and the 5.2 (GT500 figures); the RB22's 80 x 53 mm, 90 degrees and three crank pins (FIA 2026, article 5.3), so it fires 90 and 150 degrees apart. Of the Mustang GT3's 5.4 only size, maker and power are published. No game car is that racing car; the 5.4 waits for one.
-- Meant for the other cars: 5.2 for GTD and Raptor R, 5.0 for the Mach 1, the EcoBoost for the Bronco. The Corvette's LT2 (sizes, headers, catalyst and intake runners published; muffler and pipes estimated) came last. Adam (Dec 24): "Excellent" to the four engines, "Do the corvette and stop there": nothing of this goes into the game until asked for.
+- Meant for the other cars: 5.2 for GTD and Raptor R, 5.0 for the Mach 1, the EcoBoost for the Bronco. The Corvette's LT2 (sizes, headers, catalyst and intake runners published; muffler and pipes estimated) came last. Adam (Dec 24): "Excellent" to the four engines, "Do the corvette and stop there". Then, the same day: "Roll it all in".
 - Turbo and supercharger (`patch-firing.py`): the turbo whistles at its shaft speed (at most 2,100 to 2,500 Hz), the supercharger at 8 pulses per turn of its rotors (Eaton: four lobes; 2.4 times crank speed is worked back from its 18,000 rpm limit) and wavers with the crank. Both are quiet: outside the exhaust covers them, in the cabin the supercharger stands some 14 dB out of the rest at the red line.
 - Throttle bodies: a 45 mm plate and a short trumpet per cylinder (4A-GE 20-valve black top; lengths are estimates), open to the air, no plenum. Worked out from pressure and pipe area, the open trumpets are some 10 dB louder than the exhaust with its mufflers; the bonnet takes part of that away (guess). The growl comes from each trumpet having its own way to the listener: summed up in one point they give almost a pure tone.
 - No open recording of a 4A-GE on throttle bodies was found, nor of the other new engines. freesound.org is blocked here; its one 4A-GE pack is recorded at the exhaust and doesn't say where all of it is from. So none of the new engines were compared with a recording.
 - `orders.mjs` splits a sound by engine order: `node orders.mjs site/firing.wasm <car> in|ex|all <mic> <rpm> <gas>`.
 
-To build: also clone Meenic/firing-order into `$EXT` and `pip install --target /tmp/zig ziglang`; run `bash build.sh; bash build-firing.sh; node settings.mjs; bash build.sh`.
+To build the simulation: clone Meenic/firing-order into `$EXT` and `pip install --target /tmp/zig ziglang`; run `bash build.sh; bash build-firing.sh; node settings.mjs; bash build.sh`.
 
 To build the rest: clone engine-sim and rawcommit-dev/engine-sound-synth into `$EXT` (default `/tmp/ext`), here `mkdir work; cp -r <repo>/app work/; ln -s $EXT/engine-sound-synth/js work/synth; npm i esbuild`, then `bash build.sh`. The recording is named in `src/page.html`; `render.mjs` and `measure.py` expect its pieces in `wav/` (times in `src/drive.js`, `PULLS`). The page goes to `/test-sound/` on main.

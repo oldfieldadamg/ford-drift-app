@@ -14,7 +14,7 @@ export function createSounds({ page = window, sim, place, shipped, hud, changed,
   const file = { audio: Object.assign(element(), { loop: true }), name: '' }, folder = musicFolder(page.location);
   const run = () => { const s = sim(); return s?.state && place() !== 'menu' ? { mode: s.state.gm, dirt: s.track.surf === 'dirt' || s.state.track === 'offroad' } : undefined; };
   let card, panel;
-  const sound = createSound(opts, page);
+  const sound = createSound(opts, page, () => hud.note({ text: 'Your device is busy, so the engine sound is now the light one.', secs: 5 }));
   const onSong = () => { card.show(); panel.redraw(); };
   const radio = createRadio({ audio: element(), folder, opts, where: run, onSong });
   const music = createMusic({ opts, place, radio, file, onSong });
@@ -22,6 +22,7 @@ export function createSounds({ page = window, sim, place, shipped, hud, changed,
     opts()[key] = value;
     changed();
     if (key === 'radioShuffle') radio.shuffled();
+    if (key === 'motor') sound.changed();
     sound.level();
     music.changed();
     if (key !== 'music') panel.redraw(); // not while the volume is being moved
