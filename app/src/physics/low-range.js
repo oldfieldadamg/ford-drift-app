@@ -18,7 +18,7 @@ const V4PU = 0.22 * 0.44704, METRE = 1 / V4PU, RATE = 960, SLOW = 1.35; // V4PU:
 const DIRT = 0.68, ROCK = 0.85; // grip. Dry earth: hpwizard.com. Truck tyres on dry sandstone: an estimate, no measured figure found
 const STANDS = 0.25; // m/s
 const TILT = 0.8; // steepest the truck may stand to go back to the other model: the upright part of its roof's direction
-const PAST = 6 * Math.PI / 180; // at speed the driver steers this much further than the bend the grip allows: the front tyres need it to push sideways
+const PAST = 6 * Math.PI / 180; // at speed this much further than the bend the grip allows is as much as the front tyres can use
 
 /** Does this car have a low range here? */
 export const hasLow = (sim, c = sim.G, T = c && sim.TRACK_DEFS[c.track]) => !!T && !sim.as48 && (T.surf === 'dirt' || !!T.rocks) && c.gm !== 'drag' && Object.hasOwn(CRAWLERS, (c.car || {}).id);
@@ -158,7 +158,8 @@ export function crawlStep(sim, c, T, dt) {
   const want = inp.steer - c.steer, v = s.speed(), base = (truck.wheels.front - truck.wheels.back) / METRE;
   c.steer += clamp(want, -3.5 * dt, 3.5 * dt);
   s.grip = (T.rocks ? ROCK : DIRT) * v26WxGrip(sim, c, on, true) * (c.liq ? V48_LIQ[c.liq].grip : 1);
-  const angle = c.steer * Math.min(truck.lock * Math.PI / 180, sim.save.opts.sss === false ? 9 : Math.atan(base * s.grip * 9.81 / Math.max(v * v, 0.1)) + PAST);
+  const lock = truck.lock * Math.PI / 180, useful = Math.min(lock, Math.atan(base * s.grip * 9.81 / Math.max(v * v, 0.1)) + PAST);
+  const angle = c.steer * (sim.save.opts.sss === false ? lock : useful + (lock - useful) * Math.abs(c.steer)); // full steering is full lock at every speed, as in a real truck; half of it stays near what the tyres can use
   s.manual = sim.save.opts.gears === 'manual';
   s.free = !!truck.loose && low.range === 'low' && Math.abs(v) < 8.9; // the front anti-roll bar, up to 20 mph
   const n = Math.max(1, Math.round(dt * RATE));
