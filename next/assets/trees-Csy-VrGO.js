@@ -1,0 +1,1 @@
+var e=new URL(`trees-CGn3KR56.bin`,import.meta.url).href;export{e as default};
