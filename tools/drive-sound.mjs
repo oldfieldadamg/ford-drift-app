@@ -193,6 +193,6 @@ async function broken({ newPage, origin, check }) {
   const last = await now(page);
   await page.waitForTimeout(500);
   const eurobeat = await loudest(page);
-  check('missing songs are skipped, and without any the built-in music plays', on && !first.song.startsWith('drift/') && last.source === 'synth' && eurobeat > 0.02 && !errors.length, errors[0] || `${first.song}, then ${last.title}`);
+  check('missing songs are skipped, and without any the built-in music plays', on && !first.song.startsWith('drift/') && last.source === 'synth' && eurobeat > 0.02 && !errors.length, errors[0] || `${on ? '' : 'nothing played; '}${first.song}, then ${last.title} from the ${last.source}, loudness ${eurobeat.toFixed(3)}`);
   await page.close();
 }

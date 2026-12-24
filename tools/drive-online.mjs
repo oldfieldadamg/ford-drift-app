@@ -117,6 +117,7 @@ async function trouble(tools) {
   server.wait = 0;
   for (let i = 0; i < 100 && server.get('seasons/v5.7/boards/drift~fair~90/scores/player1')?.v !== 4000; i++) await page.waitForTimeout(100);
   check('a slow server does not hold up the next run', on && server.get('seasons/v5.7/boards/drift~fair~90/scores/player1')?.v === 4000 && await page.evaluate(() => !game.paused), 'driving, and still posted');
+  await page.waitForFunction(() => !localStorage.getItem('frd_next_unsent'), null, WAIT); // else the next page asks about that result again
   await page.goto('about:blank');
   await page.waitForTimeout(3300); // what the last page asked while the server was slow is only noted now
   const sent = server.log.length;
@@ -124,7 +125,7 @@ async function trouble(tools) {
   await page.waitForFunction(() => window.game?.sim?.state, null, WAIT);
   await finish(page, 9e6);
   await page.waitForTimeout(300);
-  check('a run from an address goes on no board', server.log.length === sent && !await page.textContent('[data-panel="more"]') && !quiet(problems).length, quiet(problems)[0] || 'nothing sent');
+  check('a run from an address goes on no board', server.log.length === sent && !await page.textContent('[data-panel="more"]') && !quiet(problems).length, quiet(problems)[0] || server.log.slice(sent).map(r => `${r.method} ${r.url.split('documents').pop()} ${String(r.body ?? '').slice(0, 300)}`).join('; ') || await page.textContent('[data-panel="more"]') || 'nothing sent');
   await page.close();
 }
 

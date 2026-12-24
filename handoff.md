@@ -2,7 +2,7 @@
 
 Overwrite this file at the end of each session. One page at most: what is in flight, not history.
 
-**Updated:** Dec 24, 2026. 5.7 is being released (Adam, Dec 24: "Yes, it should go live", once its checks pass, with the new engine sounds).
+**Updated:** Dec 24, 2026. 5.7 is the current version (Adam: "Yes, it should go live").
 
 ## Now
 
@@ -32,6 +32,7 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 
 ## Known gaps
 
+- Automatic gearbox at full gas on the skid pad: GTD, Cartoon Sports Car, RB22 and others in Drift change gear several times a second (`physics/clutch.js`, `v4pTick`; unchanged since 5.6). The new engine sounds make it audible.
 - Controllers have only been simulated, never a real one, on a computer or a phone.
 - Irohazaka downhill draws 234 of its 236: anything new there needs a saving first.
 - The online part has been tried on a made-up server and on the real rules in the emulator, but not on the live server, because cloud sessions cannot open the published page.
