@@ -5,6 +5,7 @@ For cars whose 3D model is empty inside. Nothing is taken from anybody's file: t
 - `shell.js` takes the windows, pillars, bonnet and door mirrors from the car's own body, so they are where the real car has them. The inside of the body becomes the lining.
 - `raptor.js` and `dark-horse.js` (one file per car) have the driver's seat, the dash, the steering wheel, the doors and the mirrors. `kit.js` has the building blocks, `centre-screen.js` the still picture on the middle screen, `index.js` the list of cars.
 - The gauges are the ones of `gauge-faces.js`.
+- `outside.js` is what can be seen through the windows from outside: the same dash and wheel, with seats, door linings, floor and back wall. It also does this for the Corvette C8, with a plain dash. The exterior of all three is the model they always had.
 - `app/test/interiors.test.js` checks that the driver sees the road, the gauges and all three mirrors.
 - The setting "Cockpit interior" still offers the plain cockpit.
 
