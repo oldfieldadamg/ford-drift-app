@@ -1,6 +1,6 @@
 # Water: the River Crossing and the Proving Ground's basin
 
-Track `river`, trucks with a low range only. A shallow ford (12 in) and a deep ford (30 in) through one river; downstream of the deep ford the river is 1.35 m deep and a truck floats. The Truck Proving Ground (`proving`) has a basin with 20 inches of still water, in high and low range. Adam drove the river on its own page (`/test-water/`) and liked it (Dec 23); both are in the test version, and in a release when Adam says so.
+Track `river`, trucks with a low range only. A shallow ford (12 in) and a deep ford (30 in) through one river; downstream of the deep ford the river is 1.35 m deep and a truck floats. The Truck Proving Ground (`proving`) has a basin with 20 inches of still water, in high and low range. Adam drove the river on its own page (`/test-water/`) and liked it (Dec 23). Both went out with 5.6.
 
 | File | What |
 |---|---|

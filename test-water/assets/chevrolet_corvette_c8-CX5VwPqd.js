@@ -1,0 +1,1 @@
+var e=new URL(`chevrolet_corvette_c8-bGnwQBh4.bin`,import.meta.url).href;export{e as default};
