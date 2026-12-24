@@ -387,14 +387,15 @@ async function drive(track, car, mode, gm) {
   await page.keyboard.down('KeyW');
   const moved = await page.waitForFunction(() => game.sim.state.sp * 0.22 > 20, null, { timeout: 30000, polling: 50 }).then(() => true, () => false);
   await page.keyboard.up('KeyW');
+  const soft = await page.evaluate(() => { const { track: T } = game.sim, { net } = game.stage.ground.count; return T.rocks || net > 0 === (T.surf === 'dirt'); }); // ruts with a real shape, on dirt and nowhere else
   const most = await page.evaluate(() => {
     game.pause(true);
     const views = Array.from({ length: 24 }, (_, i) => game.look(i / 24));
     return { draws: Math.max(...views.map(v => v.draws)), triangles: Math.max(...views.map(v => v.triangles)) };
   });
   const limit = (mode === 'race' && MOUNTAINS.includes(track)) || (mode === 'tandem' && track === 'ebisunishi') ? 540000 : 520000; // seven other cars on the heaviest tracks; two of the heaviest car in front of a big crowd
-  const ok = moved && !problems.length && most.draws < (track === 'irohadown' ? 236 : 230) && most.triangles < limit; // the scenery there takes 213, and a start with wheelspin leaves up to 21 draws of smoke and marks
-  check([car, mode, 'on', track].slice(car || mode ? 0 : 3).filter(Boolean).join(' '), ok, `${moved ? 'drives' : 'DOES NOT MOVE'}, up to ${most.draws} draws and ${most.triangles.toLocaleString()} triangles${problems.length ? ', ' + problems.slice(0, 2).join(' | ') : ''}`);
+  const ok = moved && soft && !problems.length && most.draws < (track === 'irohadown' ? 236 : 230) && most.triangles < limit; // the scenery there takes 213, and a start with wheelspin leaves up to 21 draws of smoke and marks
+  check([car, mode, 'on', track].slice(car || mode ? 0 : 3).filter(Boolean).join(' '), ok, `${moved ? 'drives' : 'DOES NOT MOVE'}${soft ? '' : ', WRONG GROUND'}, up to ${most.draws} draws and ${most.triangles.toLocaleString()} triangles${problems.length ? ', ' + problems.slice(0, 2).join(' | ') : ''}`);
   await page.close();
 }
 

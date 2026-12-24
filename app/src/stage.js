@@ -1,12 +1,14 @@
 // Everything that is drawn: the track, the player's car, smoke, rain, light. main.js says what and when.
 import { WFINS } from './physics/car-data.js';
-import { elevAt } from './physics/terrain.js';
+import { SOIL_LOOKS, soilShown } from './physics/soil.js';
+import { elevAt, terrainAt } from './physics/terrain.js';
 import { v30WallHit } from './physics/touge.js';
 import { createCockpit } from './cockpit/cockpit.js';
 import { insideOf } from './cockpit/interiors/outside.js';
 import { moveCamera } from './render/camera.js';
 import { createCar } from './render/car.js';
 import { createEarth } from './render/earth.js';
+import { createHollows } from './render/hollows.js';
 import { createMarks, createSmoke } from './render/effects.js';
 import { createGuideLine } from './render/guide.js';
 import { createLife } from './render/life.js';
@@ -22,13 +24,14 @@ import { lampPower, skyFor } from './world/weather.js';
 /** scenery: from loadScenery(). */
 export function createStage(canvas, scenery) {
   const renderer = createRenderer(canvas), rain = createRain(canvas), surfaces = createSurfaces(), materials = trackMaterials(surfaces, scenery);
-  const marks = createMarks(), earth = createEarth(surfaces.ruts), smoke = createSmoke(), kinds = carMaterials(null), life = createLife(surfaces.shape), cockpit = createCockpit(renderer.cabin), stance = createStance(), guide = createGuideLine();
+  const marks = createMarks(), earth = createEarth(surfaces.ruts), smoke = createSmoke(), kinds = carMaterials(null), life = createLife(surfaces.shape), cockpit = createCockpit(renderer.cabin), stance = createStance(), guide = createGuideLine(), hollows = createHollows(surfaces, SOIL_LOOKS, soilShown);
   let car, shown, feet = feetOf(), track, hills, lamps = 0, wet = false, inside = false;
-  renderer.scene.add(marks.mesh, ...earth.meshes, smoke.mesh, life.mesh, guide.mesh);
+  renderer.early = hollows.prepare;
+  renderer.scene.add(marks.mesh, hollows.mesh, ...earth.meshes, smoke.mesh, life.mesh, guide.mesh);
   const middle = state => state._g34?.h || 5; // height of the centre of gravity
   return {
     renderer,
-    ground: { mark: marks.add, rut: earth.rut, clod: earth.clod, clear() { marks.clear(); earth.clear(); }, get count() { return earth.count; } }, // what the tyres leave behind
+    ground: { mark: marks.add, rut: earth.rut, clod: earth.clod, clear() { marks.clear(); earth.clear(); }, get count() { return { ...earth.count, net: hollows.count }; } }, // what the tyres leave behind
     get hills() { return hills; }, // for the camera
     get cockpit() { return cockpit.now; }, life, // for the checks
     get land() { return track.land; }, get crowd() { return track.crowd; }, // [[x, y]] where people stand
@@ -38,6 +41,7 @@ export function createStage(canvas, scenery) {
       const T = sim.track;
       track = createTrack({ key, track: T, pad: sim.pad, zones, world }, materials);
       renderer.scene.add(track.group);
+      hollows.ground(track.land);
       hills = T.elev && { height: (x, y) => elevAt(T, x, y), wall: (x, h, y) => v30WallHit(T, x, h, y) };
       return this.setLight(sim, weather);
     },
@@ -89,13 +93,16 @@ export function createStage(canvas, scenery) {
       guide.update(sim, still || sim.track.course ? 'off' : opts.line || 'full');
       smoke.update(state.parts);
       earth.update(state.soil?.t);
+      const deep = opts.deepRuts !== false && (sim.track.surf === 'dirt' || !!sim.track.rocks);
+      if (deep !== track.land.soft) track.land.soften(deep);
+      hollows.follow(state.soil?.map, pose, (x, y) => terrainAt(sim.track, x, y, state.gi).h);
       life.update(state, pose, dt, !still && opts.ambience !== false);
       surfaces.move(dt, still ? 0 : sound.mood, still ? 0 : state.sp);
       surfaces.lamps(lamps, pose, state.car.len, shown?.meta.dims, !still && (state.braking || state.cd > 0));
       surfaces.detail(opts.detail !== false);
       surfaces.see((sim.track.theme === 'touge' || !!sim.track.survey && !sim.track.rocks) && !inside, pose); // on the rock trail the camera comes closer instead
       rain.draw(wet, { speed: still ? 0 : Math.min(1.2, state.sp / 500), steer: Math.max(-1, Math.min(1, state.steer || 0)) }, dt);
-      renderer.draw(view, [pose.x, pose.z, pose.y], inside && { ...cockpit.draw(state, pose, view, { engine: { rpm: sound.revs.rpm, red: sound.revs.engine.red }, mirrors: opts.mirrors !== false, aspect: renderer.aspect }, dt), thin: on => { track.thin(on); guide.hide(on); } });
+      renderer.draw(view, [pose.x, pose.z, pose.y], inside && { ...cockpit.draw(state, pose, view, { engine: { rpm: sound.revs.rpm, red: sound.revs.engine.red }, mirrors: opts.mirrors !== false, aspect: renderer.aspect }, dt), thin: on => { track.thin(on); hollows.thin(on); guide.hide(on); } });
     },
   };
 }

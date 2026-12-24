@@ -10,7 +10,7 @@ import { drawBoards } from './signs.js';
 
 /** What every track shares; made once per page. scenery: from loadScenery(), surfaces: from createSurfaces(). */
 export function trackMaterials(surfaces, { signs, people }) {
-  return { picture: surfaces.picture, shape: surfaces.shape, land: surfaces.land, holes: surfaces.holes, beam: surfaces.beam, people: createSpectators(surfaces, people), ...Object.fromEntries(Object.entries(signs).map(([k, t]) => [k, surfaces.picture(t)])) };
+  return { picture: surfaces.picture, shape: surfaces.shape, land: surfaces.land, holes: surfaces.holes, softLand: surfaces.softLand, softHoles: surfaces.softHoles, beam: surfaces.beam, people: createSpectators(surfaces, people), ...Object.fromEntries(Object.entries(signs).map(([k, t]) => [k, surfaces.picture(t)])) };
 }
 
 /** key: track id, track: sim.track, pad: sim.pad, zones: draw the drift zones. world: from buildWorld, if it is there already. */
