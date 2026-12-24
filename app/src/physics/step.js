@@ -13,6 +13,7 @@ import { conesStep } from './pad.js';
 import { jumpStep } from './jumps.js';
 import { crawlStep, crawls, tryRange } from './low-range.js';
 import { v34Step } from './rollover.js';
+import { strike } from './scrape.js';
 import { bank, v26Land, v26Step, v26TakeOff, v26Weather } from './score.js';
 import { looseGround } from './dirt.js';
 import { latLimit } from './grip.js';
@@ -59,6 +60,7 @@ export function step(sim,dt){
  if(!c.over)try{v48LiqStep(sim,c,T,dt);}catch(e){logError(sim,e);}
  if(c.air&&c.w46)c.w46air=true;
  v26Weather(sim,c);
+ if(!sim.as48)strike(sim,c,T,dt);
 }
 export function v38Smoke(sim,c){
  const hp=clamp((sim.P.power||500)/560,0.25,1.7),sp=clamp((c.sp||0)/420,0,1.6),sl=clamp(((c.slip||0)+8)/38,0.4,1.3);

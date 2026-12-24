@@ -1,5 +1,6 @@
 // Everything that is drawn: the track, the player's car, smoke, rain, light. main.js says what and when.
 import { WFINS } from './physics/car-data.js';
+import { clockOf } from './physics/scrape.js';
 import { SOIL_LOOKS, soilShown } from './physics/soil.js';
 import { elevAt, terrainAt } from './physics/terrain.js';
 import { v30WallHit } from './physics/touge.js';
@@ -98,7 +99,7 @@ export function createStage(canvas, scenery) {
       guide.update(sim, still || sim.track.course ? 'off' : opts.line || 'full');
       const dry = !still && !wet && !sim.as48 && (sim.track.surf === 'dirt' || !!sim.track.rocks);
       smoke.update(state.parts, dust.update(sim, dt, dry && opts.ambience !== false));
-      earth.update(state.soil?.t);
+      earth.update(clockOf(state));
       river?.update(state, pose, shown?.meta.dims, dt);
       const deep = opts.deepRuts !== false && (sim.track.surf === 'dirt' || !!sim.track.rocks);
       if (deep !== track.land.soft) track.land.soften(deep);
