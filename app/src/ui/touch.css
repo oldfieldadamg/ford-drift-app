@@ -5,6 +5,7 @@
 #touch.swap { direction: rtl; }
 .tb, .tbar span, .ttop, .rotate { direction: ltr; }
 #touch [hidden] { display: none; }
+body:has(#live.viewing:not([hidden])) #touch * { pointer-events: none; } /* the whole picture is for the cockpit camera */
 .tzone { position: absolute; bottom: 0; pointer-events: auto; touch-action: none; }
 
 .steering { inset-inline-start: 0; width: 46%; height: 70%; }
@@ -14,6 +15,11 @@
 .swap .hands { padding: 14px 14px 16px 12px; }
 .pedals { inset-inline-end: 0; width: 46%; height: min(70%, 262px * var(--ts)); }
 .left-foot { inset-inline-start: 0; width: calc(24px + 100px * var(--ts)); height: min(50%, 190px * var(--ts)); }
+/* With the camera that turns around the truck, the pedals and the thumb steering take only the room that they show. The rest is for looking around. */
+.looking:not(.pedals-buttons) .pedals { width: calc(14px + 126px * var(--ts)); }
+#touch.looking.steer-stick .steering { width: calc(24px + 92px * var(--ts)); height: calc(12px + 92px * var(--ts)); bottom: calc(26px + 110px * var(--ts) * var(--hands)); } /* above the handbrake, or above the brake */
+#touch.looking.steer-stick.pedals-two .steering { bottom: calc(190px * var(--ts)); }
+#touch.looking.steer-stick .thint { display: flex; bottom: 6px; inset-inline-start: 14px; width: calc(92px * var(--ts)); height: calc(92px * var(--ts)); }
 #touch.pedals-two { --hands: .8; --hands-at: calc(32px + 100px * var(--ts)); }
 
 .tb { display: flex; align-items: center; justify-content: center; text-align: center; box-sizing: border-box; color: #fff; font-weight: 800; font-size: 14px; line-height: 1.2; letter-spacing: .06em;

@@ -1,6 +1,7 @@
-// Soft ground: tyres press ruts into it, spinning wheels dig themselves in and throw earth, and pushing a rut costs speed. Only on dirt tracks, only under the player's car, and not in v4.8's recordings.
+// Soft ground: tyres press ruts into it, spinning wheels dig themselves in and throw earth, and pushing a rut costs speed. Only on tracks with a dirt surface, also the player's own, only under the player's car, and not in v4.8's recordings.
 // The soils and formulas are measured ones from off-road engineering; sources and what is our own choice: docs/soft-ground.md. Lengths in this file are metres, forces kN, unless a name says units.
 import { V4PU } from './drivetrain.js';
+import { createEarthMap } from './earth-map.js';
 import { emitClod, emitRut } from './events.js';
 import { provingSoil } from './proving.js';
 import { trailSoil } from './rock-trail.js';
@@ -9,11 +10,11 @@ import { ONE_G } from './terrain.js';
 import { clamp, lerp, mulberry } from './util.js';
 
 const UNIT = 10.17; // game units in a metre
-/** Bekker's numbers: kc, kf (stiffness), n (how fast it gets stiffer with depth), phi (degrees, friction inside the soil: the steepest its loose walls stand). dusty: 0 to 1, lump: size of its lumps against loam's, print: how well it keeps the shape of the tread and of the walls, 0 to 1. Colours: tint of its dust, clod of its lumps, rut of what comes to light below. */
+/** Bekker's numbers: kc, kf (stiffness), n (how fast it gets stiffer with depth), phi (degrees, friction inside the soil: the steepest slope a wheel gets a hold on). wall: the steepest the walls of a rut stand, rise over run; damp loam sticks together (by the usual formula even upright at this height), dry sand does not. dusty: 0 to 1, lump: size of its lumps against loam's, print: how well it keeps the shape of the tread and of the walls, 0 to 1. Colours: tint of its dust, clod of its lumps, rut of what comes to light below. */
 export const SOILS = {
-  loam: { kc: 5.27, kf: 1515.04, n: 0.7, phi: 29, dusty: 1, lump: 1, print: 1, tint: [0.62, 0.52, 0.36], clod: [0.36, 0.26, 0.17], rut: [0.46, 0.355, 0.24] }, // sandy loam, 15% water
-  sand: { kc: 0.99, kf: 1528.43, n: 1.1, phi: 28, dusty: 0.6, lump: 0.6, print: 0.1, tint: [0.78, 0.68, 0.5], clod: [0.72, 0.6, 0.42], rut: [0.72, 0.6, 0.42] }, // dry sand
-  mud: { kc: 1.52, kf: 119.61, n: 0.15, phi: 11, dusty: 0, lump: 1.35, print: 1, tint: [0.3, 0.22, 0.14], clod: [0.17, 0.11, 0.065], rut: [0.21, 0.145, 0.09] }, // lean clay, 32% water
+  loam: { kc: 5.27, kf: 1515.04, n: 0.7, phi: 29, wall: 2, dusty: 1, lump: 1, print: 1, tint: [0.62, 0.52, 0.36], clod: [0.36, 0.26, 0.17], rut: [0.46, 0.355, 0.24] }, // sandy loam, 15% water
+  sand: { kc: 0.99, kf: 1528.43, n: 1.1, phi: 28, wall: 0.6, dusty: 0.6, lump: 0.6, print: 0.1, tint: [0.78, 0.68, 0.5], clod: [0.72, 0.6, 0.42], rut: [0.72, 0.6, 0.42] }, // dry sand
+  mud: { kc: 1.52, kf: 119.61, n: 0.15, phi: 11, wall: 0.3, dusty: 0, lump: 1.35, print: 1, tint: [0.3, 0.22, 0.14], clod: [0.17, 0.11, 0.065], rut: [0.21, 0.145, 0.09] }, // lean clay, 32% water
 };
 SOILS.red = { ...SOILS.loam, tint: [0.7, 0.48, 0.34], clod: [0.42, 0.25, 0.16], rut: [0.45, 0.28, 0.19] }; // the same between red rocks
 const ROAD = 0.015, PACKED = 0.003, FIELD = 0.25, MUD = 0.2; // how deep the ground is loose: a crust on the road, less on ramps, more beside the road. Under it, it is as hard as before
@@ -24,7 +25,11 @@ const LUMPS = 0.6, LUMP = 1.2e-5; // share of what is thrown that flies as lumps
 const FLAT = 0.02; // how far a tyre flattens where it stands
 const REACH = 6, STEP = 0.07; // the ground is felt at 2 x REACH + 1 places along the tyre, this far apart
 const EASE = 20; // per second: the ground gives way to the load this quickly
-const CELL = 64, FINE = 20000, MOST_TILES = 1600; // the map of ruts: squares of 64 x 64 units, a number per unit, in 1/20 mm; about 13 MB at most
+const SLIDES = 2.5; // units around a tyre in which walls slide
+
+const NUMBERS = Object.values(SOILS), HIDDEN = NUMBERS.indexOf(SOILS.mud); // mud flows back at once: its holes are felt but not drawn
+/** For the picture: which soil a block of the map has (from soilOf in earth-map.js), -1 for none and for mud, and what each looks like when turned over: [r, g, b, how well it keeps a print]. */
+export const soilShown = n => (n && n - 1 !== HIDDEN ? n - 1 : -1), SOIL_LOOKS = NUMBERS.map(s => [...s.rut, s.print]);
 
 /** The tyres of a car: radius, width, depth of the tread, share of the tread that is hollow, and how far a wheel can dig before the car sits on its belly. */
 export function tyreOf(P) {
@@ -50,50 +55,37 @@ export function groundAt(sim, T, x, y, at) {
   return { soil: SOILS.loam, deep };
 }
 
-const newMap = () => ({ tiles: new Map(), key: NaN, tile: undefined });
-function tileAt(map, i, j, make) {
-  const key = (i >> 6) * 1048576 + (j >> 6);
-  if (key !== map.key || make && !map.tile) {
-    map.key = key;
-    map.tile = map.tiles.get(key);
-    if (!map.tile && make) {
-      if (map.tiles.size >= MOST_TILES) map.tiles.delete(map.tiles.keys().next().value); // the oldest ruts close again
-      map.tiles.set(key, map.tile = new Uint16Array(CELL * CELL));
-    }
-  }
-  return map.tile;
-}
-const read = (map, x, y) => { const i = Math.floor(x), j = Math.floor(y), t = tileAt(map, i, j); return t ? t[(j & 63) * CELL + (i & 63)] / FINE : 0; };
-function press(map, x, y, deep) {
-  const i = Math.floor(x), j = Math.floor(y), t = tileAt(map, i, j, true), k = (j & 63) * CELL + (i & 63), v = Math.round(deep * FINE);
-  if (v > t[k]) t[k] = v;
-}
-/** How deep the ruts are at a point on the map, in game units. c: the run (sim.G). For whoever works out the ground by itself. */
-export const rutAt = (c, x, y) => (c.soil ? read(c.soil.map, x, y) * UNIT : 0);
+/** How deep the ruts are at a point on the map, in game units; less than 0 on heaped earth. c: the run (sim.G). For whoever works out the ground by itself. */
+export const rutAt = (c, x, y) => (c.soil ? -c.soil.map.read(x, y) : 0);
+/** The same without steps between the 5 cm squares, near the car only. */
+export const softAt = (c, x, y) => (c.soil ? -c.soil.map.smooth(x, y) : 0);
 
-const depth = new Float64Array(2 * REACH + 1);
-/**
- * A tyre in the ground: rests on the highest places under its round shape, presses its shape in and digs. x, y in units; cx, cy: the way it points.
- * fresh: how deep it sinks into ground no wheel has been on. dig: m3 to take away. floor: nothing goes deeper than this. Returns { deep, lean: slope it has to climb to go forwards, before, after: ruts ahead and behind }.
- */
-function stand(map, tyre, x, y, cx, cy, fresh, dig, floor, write) {
-  const side = tyre.b / 3 * UNIT, bulge = s => s * s / 2 / tyre.r;
+const depth = new Float64Array(2 * REACH + 1), rest = new Float64Array(2 * REACH + 1), firm = new Float64Array(2 * REACH + 1), to = new Float64Array(2 * REACH + 1);
+/** A tyre in the ground: rests on the highest places under its round shape, presses its shape in and digs. Lengths in metres, x, y in units.
+ * fresh: how deep it sinks into ground no wheel has been on; where one has, only as far as that is more than before. dig: m3 to take away. floor: nothing goes deeper than this. press: { back, soil, long, random }, for stamp() in earth-map.js, or nothing if it only stands there.
+ * Returns { deep, lean: slope it has to climb to go forwards, before, after: how far the ground ahead and behind is pressed already, moved }. */
+function stand(map, tyre, x, y, cx, cy, fresh, dig, floor, press) {
+  const side = tyre.b / 3 * UNIT, bulge = s => s * s / 2 / tyre.r, { h, pressed, place } = map;
   let deep = Infinity;
   for (let k = -REACH; k <= REACH; k++) {
-    const s = k * STEP * UNIT, px = x + cx * s, py = y + cy * s, d = (read(map, px, py) + read(map, px - cy * side, py + cx * side) + read(map, px + cy * side, py - cx * side)) / 3;
-    depth[k + REACH] = d;
-    deep = Math.min(deep, Math.max(d, fresh) + bulge(k * STEP));
+    const s = k * STEP * UNIT, px = x + cx * s, py = y + cy * s, p = place(px, py), q = place(px - cy * side, py + cx * side), r = place(px + cy * side, py - cx * side), n = k + REACH;
+    depth[n] = -(h[p] + h[q] + h[r]) / 3 / UNIT;
+    firm[n] = (pressed[p] + pressed[q] + pressed[r]) / 3 / UNIT;
+    rest[n] = depth[n] + Math.max(0, fresh - firm[n]);
+    deep = Math.min(deep, rest[n] + bulge(k * STEP));
   }
-  let weight = 0, lean = 0, touch = 0;
-  for (let k = -REACH; k <= REACH; k++) { const w = deep + FLAT - Math.max(depth[k + REACH], fresh) - bulge(k * STEP); if (w > 0) { weight += w; lean += w * k * STEP; touch++; } }
-  const before = depth[2 * REACH], after = depth[0], more = dig / (tyre.b * touch * STEP);
-  if (write) for (let k = -REACH; k <= REACH; k++) {
-    const d = Math.max(depth[k + REACH], fresh), own = deep - bulge(k * STEP), to = Math.min(Math.max(floor, depth[k + REACH]), Math.max(depth[k + REACH], own) + (d + bulge(k * STEP) < deep + FLAT ? more : 0));
-    if (to < 0.0005 || to <= depth[k + REACH]) continue;
-    const s = k * STEP * UNIT;
-    for (let q = -2; q <= 2; q++) press(map, x + cx * s - cy * side * q * 0.7, y + cy * s + cx * side * q * 0.7, to);
+  let weight = 0, lean = 0, first = REACH, last = -REACH;
+  for (let k = -REACH; k <= REACH; k++) { const w = deep + FLAT - rest[k + REACH] - bulge(k * STEP); if (w > 0) { weight += w; lean += w * k * STEP; first = Math.min(first, k); last = k; } }
+  let moved = false;
+  if (press) {
+    const more = dig / (tyre.b * (last - first + 3) * STEP); // the tread also tears at the walls just outside, or it would hang on the edges of its own hole
+    for (let k = -REACH; k <= REACH; k++) {
+      const d = depth[k + REACH], own = deep - bulge(k * STEP);
+      to[k + REACH] = UNIT * Math.min(Math.max(floor, d), Math.max(d, own) + (k >= first - 1 && k <= last + 1 ? more : 0));
+    }
+    moved = map.stamp(x, y, cx, cy, tyre.b / 2 * UNIT, to, STEP * UNIT, dig * UNIT ** 3, press.back, press.soil, press.long, press.random);
   }
-  return { deep, lean: weight ? lean / weight / tyre.r : 0, before, after };
+  return { deep, lean: weight ? lean / weight / tyre.r : 0, before: firm[2 * REACH], after: firm[0], moved };
 }
 
 /**
@@ -102,9 +94,11 @@ function stand(map, tyre, x, y, cx, cy, fresh, dig, floor, write) {
  * Returns { deep: [units under the untouched ground], hold: force against the way of travel, climb: force against [x, y] }, forces in kN. Emits "rut" and "clod", and puts dust into c.parts.
  */
 export function soilStep(sim, c, T, dt, wheels, slopes = [0, 0]) {
-  const S = c.soil ||= { map: newMap(), wheels: [], t: 0, random: mulberry(7) }, tyre = tyreOf(sim.P), climb = [0, 0];
+  const S = c.soil ||= { map: createEarthMap(), wheels: [], t: 0, n: 0, random: mulberry(7), scatter: mulberry(9) }, tyre = tyreOf(sim.P), climb = [0, 0];
   let hold = 0;
   S.t += dt;
+  S.n++;
+  S.map.follow(c.x, c.y);
   const deep = wheels.map((w, i) => {
     const own = S.wheels[i] ||= { x: w.x, y: w.y, load: w.load, deep: 0, long: 0, owed: 0, dust: 0, far: Infinity };
     let dx = w.x - own.x, dy = w.y - own.y, far = Math.hypot(dx, dy);
@@ -117,13 +111,15 @@ export function soilStep(sim, c, T, dt, wheels, slopes = [0, 0]) {
     const floor = loose && Math.min(Math.max(loose, ROAD + SCRAPE), tyre.clear), left = clamp((floor - own.deep) / 0.02, 0, 1); // nothing loose left, or the car sits on its belly
     const thrown = w.touches ? tyre.b * Math.min(tyre.lug, floor) * tyre.hollow * LOOSE_TREAD * slip * left : 0; // m3 a second
     const n = Math.max(1, Math.ceil(far / (0.3 * UNIT)));
+    const press = w.touches && loose > 0 && { back: along >= 0 ? -1 : 1, soil: NUMBERS.indexOf(soil), long: own.long, random: S.scatter };
     let on;
-    for (let k = 1; k <= n; k++) on = stand(S.map, tyre, w.x - dx * (1 - k / n), w.y - dy * (1 - k / n), w.cx, w.cy, fresh, thrown * dt / n, floor, w.touches && loose > 0);
+    for (let k = 1; k <= n; k++) { on = stand(S.map, tyre, w.x - dx * (1 - k / n), w.y - dy * (1 - k / n), w.cx, w.cy, fresh, thrown * dt / n, floor, press); own.loose ||= on.moved; }
+    if (own.loose && (S.n + i) % 2) { S.map.slide(w.x, w.y, REACH * STEP * UNIT + SLIDES, soil.wall, NUMBERS.indexOf(soil)); own.loose = false; } // every other step is enough
     own.x = w.x; own.y = w.y;
     own.deep = on.deep;
     if (w.touches && loose > 0) {
       const ahead = w.vx * w.cx + w.vy * w.cy >= 0 ? on.before : on.after, steep = Math.tan(soil.phi / 57.3), up = clamp(on.lean, -steep, steep) * own.load;
-      if (soil !== SOILS.mud) hold += pressing(soil, tyre, Math.min(ahead, fresh), fresh); // v48LiqStep in terrain.js has mud's
+      if (soil !== SOILS.mud) hold += pressing(soil, tyre, clamp(ahead, 0, fresh), fresh); // v48LiqStep in terrain.js has mud's
       climb[0] += up * w.cx;
       climb[1] += up * w.cy;
       rut(sim, own, w, i, far, v, slopes);

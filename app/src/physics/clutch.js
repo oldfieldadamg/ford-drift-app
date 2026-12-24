@@ -21,9 +21,9 @@ function geared(c) {
   const M = c.v4pM, E = c.v4pE, top = M.vr[c.v4pS.g] * (E.vk || 1), redline = M.rpm * Math.PI / 30, watts = M.hp * HP * (E.p || 1);
   return { top, watts, mass: (ENGINE.inertia + ENGINE.perNm * watts / redline) * (redline / top) ** 2, holds: ENGINE.clutch * ENGINE.peak * M.kp * watts / top };
 }
-/** The engine's own push at these revs, in newtons at the tread: gas, limiter and engine braking. */
+/** What the engine turns itself with at these revs, in newtons at the tread: gas, limiter and engine braking. All of its power: the losses (M.kp) come after the clutch. */
 function push(c, k, gas, revs) {
-  const M = c.v4pM, x = Math.max(revs, 0.2), drive = revs >= 1 ? 0 : gas * M.kp * k.watts * v4pShape(x, M.turbo) / (x * k.top);
+  const M = c.v4pM, x = Math.max(revs, 0.2), drive = revs >= 1 ? 0 : gas * k.watts * v4pShape(x, M.turbo) / (x * k.top);
   return drive - (1 - gas) * (0.03 + 0.07 * Math.min(1, revs)) * V4P_G * M.kg * (c.v4pE.m || 1);
 }
 const turn = (c, k, gas, load, dt, most) => clamp(c.eng + (push(c, k, gas, c.eng) - load) / k.mass / k.top * dt, ENGINE.idle, most);
@@ -37,7 +37,7 @@ export function revFree(c, gas, dt) {
 /** The clutch slips until engine and wheels turn together. wheels: tread speed of the driven tyres in m/s. Returns the force on them in newtons, for a car of its real mass. */
 export function bite(c, gas, wheels, h) {
   const k = geared(c), before = c.eng * k.top - wheels, force = Math.sign(before) * k.holds;
-  c.eng = turn(c, k, gas, force, h, 2); // fast wheels turn the engine past its limiter
+  c.eng = turn(c, k, gas, force / c.v4pM.kp, h, 2); // fast wheels turn the engine past its limiter
   if ((c.eng * k.top - wheels) * before <= 0) c.eng = null;
   return force;
 }

@@ -1,11 +1,14 @@
 // Everything that is drawn: the track, the player's car, smoke, rain, light. main.js says what and when.
 import { WFINS } from './physics/car-data.js';
-import { elevAt } from './physics/terrain.js';
+import { SOIL_LOOKS, soilShown } from './physics/soil.js';
+import { elevAt, terrainAt } from './physics/terrain.js';
 import { v30WallHit } from './physics/touge.js';
 import { createCockpit } from './cockpit/cockpit.js';
+import { insideOf } from './cockpit/interiors/outside.js';
 import { moveCamera } from './render/camera.js';
 import { createCar } from './render/car.js';
 import { createEarth } from './render/earth.js';
+import { createHollows } from './render/hollows.js';
 import { createMarks, createSmoke } from './render/effects.js';
 import { createGuideLine } from './render/guide.js';
 import { createLife } from './render/life.js';
@@ -22,13 +25,14 @@ import { lampPower, skyFor } from './world/weather.js';
 /** scenery: from loadScenery(). */
 export function createStage(canvas, scenery) {
   const renderer = createRenderer(canvas), rain = createRain(canvas), surfaces = createSurfaces(), materials = trackMaterials(surfaces, scenery);
-  const marks = createMarks(), earth = createEarth(surfaces.ruts), smoke = createSmoke(), kinds = carMaterials(null), life = createLife(surfaces.shape), cockpit = createCockpit(renderer.cabin), stance = createStance(), guide = createGuideLine();
+  const marks = createMarks(), earth = createEarth(surfaces.ruts), smoke = createSmoke(), kinds = carMaterials(null), life = createLife(surfaces.shape), cockpit = createCockpit(renderer.cabin), stance = createStance(), guide = createGuideLine(), hollows = createHollows(surfaces, SOIL_LOOKS, soilShown);
   let car, shown, feet = feetOf(), track, hills, river, lamps = 0, wet = false, inside = false;
-  renderer.scene.add(marks.mesh, ...earth.meshes, smoke.mesh, life.mesh, guide.mesh);
+  renderer.early = hollows.prepare;
+  renderer.scene.add(marks.mesh, hollows.mesh, ...earth.meshes, smoke.mesh, life.mesh, guide.mesh);
   const middle = state => state._g34?.h || 5; // height of the centre of gravity
   return {
     renderer,
-    ground: { mark: marks.add, rut: earth.rut, clod: earth.clod, clear() { marks.clear(); earth.clear(); }, get count() { return earth.count; } }, // what the tyres leave behind
+    ground: { mark: marks.add, rut: earth.rut, clod: earth.clod, clear() { marks.clear(); earth.clear(); }, get count() { return { ...earth.count, net: hollows.count }; } }, // what the tyres leave behind
     get hills() { return hills; }, // for the camera
     get cockpit() { return cockpit.now; }, life, // for the checks
     get land() { return track.land; }, get crowd() { return track.crowd; }, // [[x, y]] where people stand
@@ -40,6 +44,7 @@ export function createStage(canvas, scenery) {
       track = createTrack({ key, track: T, pad: sim.pad, zones, world }, materials);
       renderer.scene.add(track.group);
       if (T.water) renderer.scene.add((river = createWater()).group);
+      hollows.ground(track.land);
       hills = T.elev && { height: (x, y) => elevAt(T, x, y), wall: (x, h, y) => v30WallHit(T, x, h, y) };
       return this.setLight(sim, weather);
     },
@@ -57,9 +62,9 @@ export function createStage(canvas, scenery) {
       track.light({ night: 0.75, dusk: 0.5 }[weather.tod] || 0);
       return env;
     },
-    /** model: from loadCar(). If it is broken, this throws and the car before stays. extra: something that stands beside the car. */
-    setCar(model, extra) {
-      const made = createCar(model, kinds);
+    /** model: from loadCar(). If it is broken, this throws and the car before stays. extra: something that stands beside the car. id: of a car of the game, which may have an interior of its own. */
+    setCar(model, { extra, id } = {}) {
+      const made = createCar(model, kinds, this.insideOf(model, id));
       if (extra) made.group.add(extra);
       if (car) { renderer.scene.remove(car.group); car.dispose(); }
       renderer.scene.add((car = made).group);
@@ -70,12 +75,14 @@ export function createStage(canvas, scenery) {
     dress(sim, { look, paint, ride, builtin } = sim.car) {
       const finish = WFINS[look.wFin]?.[1];
       cockpit.dress({ look, paint, finish });
-      car.dress({ look, paint, ride, builtin, finish, clearGlass: !builtin && sim.save.opts.clearGlass !== false });
+      car.dress({ look, paint, ride, builtin, finish, clearGlass: sim.save.opts.clearGlass !== false });
     },
-    /** The camera, one frame on. seen: the pose with the size of the car. view: { camera, zoom, time }, see moveCamera. */
+    /** For createCar(): what is seen through the windows of a car that is empty in its model. */
+    insideOf(model, id) { const inside = id && insideOf({ id, ...model.meta.dims }); return inside && { ...inside, material: surfaces.shape }; },
+    /** The camera, one frame on. seen: the pose with the size of the car. view: { camera, zoom, time, driver }, see moveCamera. */
     look(sim, seen, view, dt) {
       if (view.camera.cockpit) cockpit.use(sim.state.car, shown, sim.save.opts.cockpitIn === 'generic');
-      return moveCamera(sim.cam, seen, { ...view, hills, seat: (cam, car, by) => cockpit.look(cam, car, middle(sim.state), by) }, dt);
+      return moveCamera(sim.cam, seen, { ...view, hills, seat: (cam, car, by) => cockpit.look(cam, car, middle(sim.state), by, view.driver?.up) }, dt);
     },
     /** pose: what readPose() just read. Puts the car's wheels on hills and ramps. dt: since the step before; leave it out for a car that stands. */
     settle(sim, pose, dt = 1) { stance.settle(pose, sim.state, sim.track, feet, dt); return pose; },
@@ -91,13 +98,16 @@ export function createStage(canvas, scenery) {
       smoke.update(state.parts);
       earth.update(state.soil?.t);
       river?.update(state, pose, shown?.meta.dims, dt);
+      const deep = opts.deepRuts !== false && (sim.track.surf === 'dirt' || !!sim.track.rocks);
+      if (deep !== track.land.soft) track.land.soften(deep);
+      hollows.follow(state.soil?.map, pose, (x, y) => terrainAt(sim.track, x, y, state.gi).h);
       life.update(state, pose, dt, !still && opts.ambience !== false);
       surfaces.move(dt, still ? 0 : sound.mood, still ? 0 : state.sp);
       surfaces.lamps(lamps, pose, state.car.len, shown?.meta.dims, !still && (state.braking || state.cd > 0));
       surfaces.detail(opts.detail !== false);
       surfaces.see((sim.track.theme === 'touge' || !!sim.track.survey && !sim.track.rocks) && !inside, pose); // on the rock trail the camera comes closer instead
       rain.draw(wet, { speed: still ? 0 : Math.min(1.2, state.sp / 500), steer: Math.max(-1, Math.min(1, state.steer || 0)) }, dt);
-      renderer.draw(view, [pose.x, pose.z, pose.y], inside && { ...cockpit.draw(state, pose, view, { engine: { rpm: sound.revs.rpm, red: sound.revs.engine.red }, mirrors: opts.mirrors !== false, aspect: renderer.aspect }, dt), thin: on => { track.thin(on); guide.hide(on); } });
+      renderer.draw(view, [pose.x, pose.z, pose.y], inside && { ...cockpit.draw(state, pose, view, { engine: { rpm: sound.revs.rpm, red: sound.revs.engine.red }, mirrors: opts.mirrors !== false, aspect: renderer.aspect }, dt), thin: on => { track.thin(on); hollows.thin(on); guide.hide(on); } });
     },
   };
 }

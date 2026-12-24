@@ -246,7 +246,7 @@ async function phone({ newPage, origin, check }) {
     await page.click('[data-do="tune"]');
     await page.waitForTimeout(400);
     const bad = [], t = await page.evaluate(() => game.sim.state.t);
-    for (const g of ['mode', 'power', 'grip', 'brakes', 'steer', 'body']) { await page.click(press(`live-${g}`)); bad.push(...(await page.evaluate(faults, '#live')).map(f => `${g}: ${f}`)); }
+    for (const g of ['mode', 'power', 'grip', 'brakes', 'steer', 'body', 'view']) { await page.click(press(`live-${g}`)); bad.push(...(await page.evaluate(faults, '#live')).map(f => `${g}: ${f}`)); }
     const waits = await page.evaluate(() => game.paused) && t === await page.evaluate(() => game.sim.state.t);
     await page.click(press('live-close'));
     const still = await page.evaluate(() => game.paused && document.querySelector('#live').hidden), finger = await page.context().newCDPSession(page), at = await page.locator('#touch .pedals .tbar').boundingBox();

@@ -4,6 +4,7 @@ import { BufferAttribute, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshB
 import { clamp } from '../physics/util.js';
 import { partGeometry, place } from '../render/car-mesh.js';
 import { materialsFor } from '../render/car-pictures.js';
+import { INCH } from '../render/driver-view.js';
 import { GLASS, LINEAR, PAINT, carMaterials } from '../render/materials.js';
 import { readPose } from '../render/pose.js';
 import { gearOf } from '../ui/readouts.js';
@@ -211,8 +212,8 @@ export function createCockpit(scene, canvas) {
     /** Paint and stripes: { paint, finish, look }. */
     dress(next) { looks = next; if (now) kinds.dress({ ...looks, body: now.model.meta.parts.find(p => p.name === 'body'), size: now.model.meta.dims }); },
     light(sky, env) { surfaces.light(sky, 0); kinds.setEnv(env); },
-    /** For moveCamera: eye, target and up. */
-    look: (cam, seen, cgHeight, dt) => driverView(cam, seen, now.eye, cabinMatrix(seen, cgHeight, frame.matrix), dt),
+    /** For moveCamera: eye, target and up. higher: the player's own height, in inches. */
+    look: (cam, seen, cgHeight, dt, higher = 0) => driverView(cam, seen, [now.eye[0], now.eye[1] + higher * INCH, now.eye[2]], cabinMatrix(seen, cgHeight, frame.matrix), dt),
     /** After each step of the physics. */
     step(dt, state, cgHeight, shake) {
       const e = cabinMatrix(readPose(state, pose), cgHeight, stepAt).elements;

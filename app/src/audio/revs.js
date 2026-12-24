@@ -1,6 +1,8 @@
 // How the engine turns: revs, load, limiter, turbo, and how loud every loop is. The live game's engStep, updateAudio and engMix, without a speaker.
 import { clamp } from '../physics/util.js';
 
+const KEEP_UP = 30; // per second: how closely the sound follows true revs. Smooths the steps of the limiter and the shifts
+
 /**
  * burst(freq, q, secs, gain, delay): a short noise. clip(name, gain, rate, delay): plays a sound the car brought; false if it has none.
  * has(name): did the car bring this sound?
@@ -33,10 +35,10 @@ export function createRevs({ random = Math.random, burst = () => {}, clip = () =
     start() { rpm = engine.idle; lastGear = 1; popLeft = 0; },
     quiet() { popLeft = 0; },
 
-    /** The engine follows `want` revs at this much gas. */
-    turn(dt, want, gas) {
+    /** The engine follows `want` revs at this much gas. known: these are the engine's true revs, so the sound keeps up with them; a guess is approached at a set rate. */
+    turn(dt, want, gas, known = false) {
       const { idle, red, settings: { lim, ind, indVol } } = engine, soft = lim === 'soft', turbo = ind === 'turbo';
-      rpm = clamp(rpm + clamp(want - rpm, -red * 0.75 * dt, (2500 + 9500 * gas) * dt), idle * 0.7, red * 1.01);
+      rpm = clamp(rpm + (known ? (want - rpm) * (1 - Math.exp(-KEEP_UP * dt)) : clamp(want - rpm, -red * 0.75 * dt, (2500 + 9500 * gas) * dt)), idle * 0.7, red * 1.01);
       let push = gas;
       if (gas > 0.5 && rpm >= red * 0.985) {
         cutLeft -= dt;
@@ -66,7 +68,7 @@ export function createRevs({ random = Math.random, burst = () => {}, clip = () =
       const vf = c.vx * Math.cos(c.a) + c.vy * Math.sin(c.a), sf = clamp(Math.abs(vf) / maxSpeed, 0, 1.2);
       let want;
       if (c.crawl) { this.turn(dt, Math.max(idle, red * Math.min(c.v4px, 1.01)), gas); lastGear = c.gear; return; } // the engine of crawler.js: its converter slips, so it revs while the truck stands
-      if (c.revs != null && c.cd <= 0) { this.shifted(c); this.turn(dt, Math.max(idle, red * Math.min(c.revs, 1.01)), gas); return; } // physics/clutch.js knows them: no guessing, so the limiter is heard only when the engine is on it
+      if (c.revs != null && c.cd <= 0) { this.shifted(c); this.turn(dt, Math.max(idle, red * Math.min(c.revs, 1.01)), gas, true); return; } // physics/clutch.js knows them: no guessing, so the limiter is heard only when the engine is on it
       if (c.gear === 0) want = idle + (red * 0.6 - idle) * clamp(Math.abs(vf) / (maxSpeed * 0.3), 0, 1);
       else if (c.v4p && c.v4px != null) want = Math.max(idle * 1.1, red * Math.min(c.v4px, 1.01));
       else { const low = c.gear === 1 ? idle * 1.1 : red * 0.56; want = low + (red * 0.97 - low) * clamp(sf * 5 - (c.gear - 1), 0, 1); }

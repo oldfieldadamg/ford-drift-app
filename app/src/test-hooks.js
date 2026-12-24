@@ -7,8 +7,8 @@ export function createTestHooks(app) {
   return {
     get sim() { return app.sim; }, get paused() { return app.paused; }, get choice() { return app.choice; }, get shown() { return app.shown; }, get sharp() { return app.sharp; }, set camera(id) { app.camera = CAMERAS.find(c => c.id === id); },
     renderer, touch, stage: app.stage, replay: app.replay, sounds: app.sounds, menu: app.menu, builder: app.builder, workshop: app.workshop, online: app.online, pause: app.pause, finish: app.finish, open: app.open, toMenu: app.toMenu, drawMenu: app.drawMenu,
-    /** Where PAN-AROUND looks from: { turn, up, near }. */
-    around(at) { Object.assign(app.crawling.at, at); },
+    /** Where PAN-AROUND looks from: { turn, up, near }. Returns it, changed or not. */
+    around(at) { return Object.assign(app.crawling.at, at); },
     /** Shows the phone controls of another mode or gearbox. */
     layout(mode, manual = false) {
       const { state, track, save } = app.sim, all = { ...state, v39: null, gm: mode, noScore: mode !== 'drift', lap: state.lap || { n: 0, t: 0 }, rt: 0, pad: false, t: 90, bots: [], posN: 3, laps: 3, rp: { lap: 0 } };
@@ -38,7 +38,7 @@ export function createTestHooks(app) {
       rivals.begin(sim, app.shown);
       Object.assign(sim.cam, { yaw: a, pull: 1 });
       const pose = app.stand();
-      for (let k = 0; k < 40; k++) app.stage.look(sim, { ...pose, len: 52, maxSpeed: 1 }, { camera: app.camera }, 0.05); // let the camera settle
+      for (let k = 0; k < 40; k++) app.stage.look(sim, { ...pose, len: 52, maxSpeed: 1 }, { camera: app.camera, driver: app.seating.now }, 0.05); // let the camera settle
       app.draw(1, 0, 0);
       return renderer.info;
     },

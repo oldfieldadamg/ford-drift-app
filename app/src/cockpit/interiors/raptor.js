@@ -149,5 +149,6 @@ export const raptor = {
   gauges: { at: at(7.62, -3.35, EYE[2]), w: 3.16, lean: 0.12 },
   centre: { frame: face(7.0, -3.36, 0.05, { lean: 0.1, turn: 0.06 }).moved(0, -0.1, 0.075), w: 2.86, h: 1.62 },
   cab() { const k = new Kit(); for (const part of [dash, cluster, centre, sides, doors, pillars, above, middle, seat]) part(k); return k.a; },
+  dash() { const k = new Kit(); for (const part of [dash, cluster, centre, sides, middle]) part(k); return k.a; }, // what outside.js needs of it
   wheel,
 };

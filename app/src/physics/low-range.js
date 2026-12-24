@@ -10,7 +10,7 @@ import { FEAT, V48_LIQ, terrainAt, v48LiqStep } from './terrain.js';
 import { ageParticles, clock, readInput, stageProgress } from './step.js';
 import { trackQuery } from './track.js';
 import { v45Lock } from './tyres.js';
-import { rutAt, soilStep } from './soil.js';
+import { softAt, soilStep } from './soil.js';
 import { enter, wade } from './wading.js';
 import { clamp, wrapPi } from './util.js';
 import { v26WxGrip } from './weather.js';
@@ -53,13 +53,8 @@ function hardOf(T, hint) {
 
 /** The same with the ruts of this run in it, see soil.js. */
 function groundOf(c, T) {
-  const hard = hardOf(T, () => c.gi), rut = (i, j) => rutAt(c, i, j);
-  return (x, y) => {
-    const h = hard(x, y);
-    if (!c.soil) return h;
-    const fx = x * METRE - 0.5, fy = -y * METRE - 0.5, i = Math.floor(fx), j = Math.floor(fy), u = fx - i, v = fy - j;
-    return h - ((rut(i, j) * (1 - u) + rut(i + 1, j) * u) * (1 - v) + (rut(i, j + 1) * (1 - u) + rut(i + 1, j + 1) * u) * v) / METRE;
-  };
+  const hard = hardOf(T, () => c.gi);
+  return (x, y) => hard(x, y) - (c.soil ? softAt(c, x * METRE, -y * METRE) / METRE : 0);
 }
 /** Ruts under the wheels, holes under spinning ones, and what they cost. */
 function soften(sim, c, T, s, dt) {

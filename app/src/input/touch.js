@@ -20,14 +20,17 @@ function make(className, parent, html = '') {
   return e;
 }
 
-/** Follows the thumbs on one part of the screen. on: { down, move, up }, each called with the pointer event. Returns let-go-of-everything. */
-function follow(zone, { down, move, up }, many) {
-  const held = new Set();
+/**
+ * Follows the thumbs on one part of the screen. on: { down, move, up }, each called with the pointer event.
+ * camera(event): the turning camera takes this finger, because it is half of a pinch. Returns { all: let go of everything, give: hand over a finger }.
+ */
+function follow(zone, { down, move, up }, many, camera) {
+  const held = new Map();
   const end = e => { if (held.delete(e.pointerId)) up(e.pointerId); };
   zone.addEventListener('pointerdown', e => {
     e.preventDefault();
-    if (held.size && !many) return;
-    held.add(e.pointerId);
+    if (held.size && !many || camera(e)) return;
+    held.set(e.pointerId, e);
     try { zone.setPointerCapture(e.pointerId); } catch { /* already gone */ }
     down(e);
   });
@@ -35,7 +38,8 @@ function follow(zone, { down, move, up }, many) {
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) zone.addEventListener(t, end);
   zone.addEventListener('contextmenu', e => e.preventDefault());
   for (const t of ['touchstart', 'touchmove', 'touchend']) zone.addEventListener(t, e => { if (e.cancelable) e.preventDefault(); }, { passive: false }); // iPhones decide on double-tap zoom from these
-  return () => { for (const id of [...held]) { held.delete(id); up(id); } };
+  const drop = id => { held.delete(id); up(id); };
+  return { all() { for (const id of [...held.keys()]) drop(id); }, give(fits) { const e = [...held.values()].find(fits); if (e) drop(e.pointerId); return e; } };
 }
 
 /**
@@ -43,7 +47,8 @@ function follow(zone, { down, move, up }, many) {
  * Call build() when a run starts, or when the settings or the size of the screen change.
  */
 export function createTouch(root, tilt, onPress) {
-  let on = false, opts = {}, steerMode, held = {}, letGo = [], one = false, lit = {};
+  let on = false, opts = {}, steerMode, held = {}, letGo = [], one = false, lit = {}, looking = false;
+  const cameras = [], camera = e => cameras.some(takes => takes(e));
   const nothing = () => ({ left: 0, right: 0, stick: 0, gas: 0, brake: 0, hand: 0, clutch: 0 });
 
   /** Buttons that thumbs can slide between. keys: [key, label] each. */
@@ -59,7 +64,7 @@ export function createTouch(root, tilt, onPress) {
     };
     const show = () => { const down = new Set(at.values()); for (const b of all) { held[b.key] = +down.has(b.key); b.classList.toggle('on', down.has(b.key)); } };
     const put = e => { at.set(e.pointerId, nearest(e)); show(); };
-    letGo.push(follow(zone, { down: put, move: put, up: id => { at.delete(id); show(); } }, true));
+    letGo.push(follow(zone, { down: put, move: put, up: id => { at.delete(id); show(); } }, true, e => camera(e)));
   }
 
   /** A floating stick: thumb down anywhere, then left and right. */
@@ -83,7 +88,7 @@ export function createTouch(root, tilt, onPress) {
       },
       move,
       up() { held.stick = 0; base.hidden = true; },
-    }));
+    }, false, e => camera(e)));
   }
 
   /** kind: gas, brake or both. */
@@ -108,11 +113,11 @@ export function createTouch(root, tilt, onPress) {
       show(at, { ...pedalAt(at, kind, opts), on: true });
     };
     const up = () => show(0.5, { gas: 0, brake: 0 });
-    letGo.push(follow(zone, { down: move, move, up }));
+    letGo.push(follow(zone, { down: move, move, up }, false, e => camera(e)));
     up();
   }
 
-  function release() { for (const f of letGo) f(); held = nothing(); }
+  function release() { for (const f of letGo) f.all(); held = nothing(); }
 
   return {
     get on() { return on; },
@@ -122,6 +127,7 @@ export function createTouch(root, tilt, onPress) {
       release();
       letGo = [];
       lit = {};
+      looking = false;
       root.replaceChildren();
       on = show;
       root.hidden = !show;
@@ -167,6 +173,11 @@ export function createTouch(root, tilt, onPress) {
         if (b) { lit[name] = b.textContent = word; b.classList.toggle('on', now); b.setAttribute('aria-pressed', now); }
       }
     },
+    /** The camera that turns around the truck is in use: pedals and steering take no more room than they show, so the rest of the screen is for looking. */
+    look(now) { if (on && now !== looking) root.classList.toggle('looking', looking = now); },
+    /** A pinch may begin on a pedal. takes(event): the camera takes this finger. give(fits): hands over a finger that is down already. */
+    share(takes) { cameras.push(takes); },
+    give(fits) { for (const f of letGo) { const e = f.give(fits); if (e) return e; } return null; },
     /** One combined bar: HAND BRAKE holds the car on the drag strip. */
     get oneBar() { return on && one; },
     read() {
