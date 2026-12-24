@@ -48,6 +48,19 @@ window.make = async () => {
   const maps = LEAF.map(l => { const t = getLeafTexture(l); t.colorSpace = THREE.NoColorSpace; t.premultiplyAlpha = false; t.needsUpdate = true; return t; });
   const quad = new THREE.PlaneGeometry(2, 2), show = (scene, camera, x, y, w, h) => { gl.setViewport(x * OVER, (1024 - y - h) * OVER, w * OVER, h * OVER); gl.setScissor(x * OVER, (1024 - y - h) * OVER, w * OVER, h * OVER); gl.setScissorTest(true); gl.clearDepth(); gl.render(scene, camera); };
   maps.forEach((map, i) => { const s = new THREE.Scene(); s.add(new THREE.Mesh(quad, new THREE.ShaderMaterial({ uniforms: { map: { value: map } }, blending: THREE.NoBlending, vertexShader: 'varying vec2 u; void main() { u = uv * 1.03 - 0.015; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'uniform sampler2D map; varying vec2 u; void main() { vec4 c = texture2D(map, u); gl_FragColor = u.x < 0.0 || u.y < 0.0 || u.x > 1.0 || u.y > 1.0 ? vec4(0.0) : c; }' }))); show(s, new THREE.Camera(), i * CELL, 0, CELL, CELL); });
+  // grass, bunch grass and flowers, in the empty space above the juniper, the shrub and the sage. The first two are grey: the ground gives them their colour
+  [[2, 90, (k, r) => [0.6 + 0.4 * k, 0.6 + 0.4 * k, 0.56 + 0.32 * k].map(v => v * (0.82 + 0.18 * r)), 0.92], [3, 60, (k, r) => [0.62 + 0.38 * k, 0.6 + 0.36 * k, 0.55 + 0.3 * k].map(v => v * (0.8 + 0.2 * r)), 1], [0, 40, (k, r) => [0.24 + 0.16 * k, 0.34 + 0.2 * k, 0.13 + 0.05 * k].map(v => v * (0.8 + 0.2 * r)), 0.8]].forEach(([column, blades, colour, most], kind) => {
+    let seed = 7 + kind * 31; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }, points = [], paint = [], add = (p, c) => { points.push(...p); paint.push(...c); };
+    for (let b = 0; b < blades; b++) {
+      const x0 = (rnd() - 0.5) * (kind === 1 ? 0.35 : 1.1), lean = (rnd() - 0.5) * (kind === 1 ? 1.3 : 0.45), tall = most * (0.45 + 0.55 * rnd()) * (1 - 0.35 * Math.abs(x0)), w = 0.011 + 0.01 * rnd(), r = rnd(), z = rnd(), at = (k, side) => [x0 + lean * tall * k * k + side * w * (1 - k ** 2), tall * k, z];
+      for (let q = 0; q < 5; q++) { const a = q / 5, c = (q + 1) / 5; for (const [k, side] of [[a, -1], [a, 1], [c, 1], [a, -1], [c, 1], [c, -1]]) add(at(k, side), colour(k, r)); }
+      const [hx, hy] = at(1, 0);
+      if (kind === 2 && b % 2 || kind === 1 && b % 5 === 0) { const c = kind === 1 ? [1, 0.93, 0.72] : [[0.98, 0.97, 0.93], [0.98, 0.8, 0.2], [0.62, 0.5, 0.86]][Math.floor(rnd() * 3)], R = kind === 1 ? 0.018 : 0.042; for (let q = 0; q < 7; q++) { const u = q / 7 * 6.283, v = (q + 1) / 7 * 6.283, tallen = kind === 1 ? 2.6 : 0.75; add([hx, hy, 1.1], c.map(t => t * 0.85)); add([hx + R * Math.cos(u), hy + R * tallen * Math.sin(u), 1.1], c); add([hx + R * Math.cos(v), hy + R * tallen * Math.sin(v), 1.1], c); } }
+    }
+    const g = new THREE.BufferGeometry(), scene = new THREE.Scene(), camera = new THREE.OrthographicCamera(-0.8, 0.8, 1, 0, 0.1, 10); camera.position.z = 5;
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(points), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(paint), 3));
+    scene.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }))); show(scene, camera, column * CELL + 3, 642, CELL - 6, 156);
+  });
   const kinds = [];
   KINDS.forEach((kind, i) => {
     const points = grow(kind), g = new THREE.BufferGeometry(), own = kind.leaves.type || TreePreset[kind.from].leaves.type, cell = LEAF.indexOf(own);
@@ -57,10 +70,12 @@ window.make = async () => {
     const reach = Math.max(...points.map(v => Math.hypot(v.p.x, v.p.z))), scene = new THREE.Scene(), wide = Math.max(reach, 1.0 * CELL / TALL / 2) * 1.02, high = wide * 2 * TALL / CELL; // the cell: wide to each side, high up
     scene.add(new THREE.Mesh(g, flat(maps[cell], kind.bark)));
     const camera = new THREE.OrthographicCamera(-wide, wide, high - 0.01, -0.01, 0.1, 10); camera.position.set(0, 0, 5);
-    show(scene, camera, i % 4 * CELL, CELL + (i >> 2) * TALL, CELL, TALL);
+    const top = Math.min(1, 1.03 / high); // no more of the cell than the tree needs: above some of them there is grass
+    camera.top = high * top - 0.01; camera.updateProjectionMatrix();
+    show(scene, camera, i % 4 * CELL, CELL + (i >> 2) * TALL + TALL * (1 - top), CELL, TALL * top);
     const seen = new Map(), corners = [], index = [];
     for (const v of points) { const c = [...v.p.toArray().map(q => Math.round(q * 16000)), byte(v.shade), v.wood, ...v.n.toArray().map(q => Math.round(q * 127)), 0, ...v.uv.map(q => Math.round(q * 65535))], k = c.join(); if (!seen.has(k)) { seen.set(k, corners.length); corners.push(c); } index.push(seen.get(k)); }
-    kinds.push({ id: kind.id, bark: kind.bark, wide, high, reach, corners, index });
+    kinds.push({ id: kind.id, bark: kind.bark, wide, high: high * top, share: top, reach, corners, index });
   });
   return { picture: canvas.toDataURL('image/png'), kinds };
 };

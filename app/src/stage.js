@@ -60,7 +60,7 @@ export function createStage(canvas, scenery) {
       earth.light(sky);
       river?.light(sky);
       lamps = lampPower(weather);
-      track.light({ night: 0.75, dusk: 0.5 }[weather.tod] || 0);
+      track.light({ night: 0.75, dusk: 0.5 }[weather.tod] || 0, sky, env);
       return env;
     },
     /** model: from loadCar(). If it is broken, this throws and the car before stays. extra: something that stands beside the car. id: of a car of the game, which may have an interior of its own. */
@@ -94,7 +94,7 @@ export function createStage(canvas, scenery) {
       const { state } = sim, still = !sound, { opts } = sim.save;
       inside = !!view.inside;
       car.update(pose, { lock: sim.lock, hand: state.hand, boosting: !still && state.boosting, braking: !still && (state.braking || state.cd > 0), cgHeight: middle(state), inside, open: inside && cockpit.now.open });
-      track.update(state);
+      track.update(state, dt);
       guide.update(sim, still || sim.track.course ? 'off' : opts.line || 'full');
       const dry = !still && !wet && !sim.as48 && (sim.track.surf === 'dirt' || !!sim.track.rocks);
       smoke.update(state.parts, dust.update(sim, dt, dry && opts.ambience !== false));

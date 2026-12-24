@@ -33,6 +33,8 @@ import { paintVenue, placesVenue, plantVenue, wallVenue } from './venue.js';
  *   solid    { b, c }, cones, walls, trunks: what the car can hit, in the collider file's form
  *   boards   [{ text: [title, line below], corners, normal }], only on the proving ground and the rock trail
  *   trees    [{ x, y, z, kind, tall, turn, tint, bush }], only in the park, see render/trees.js
+ *   camp     what moves at the park's base camp, see render/camp-life.js
+ *   parked   trucks that stand around, see render/parked.js
  *   crowd    [[x, y]] where there are people, for the sound; people: each of them, see people.js
  */
 export function buildWorld({ key, track: T, pad, zones = false, block = T.dem ? 2000 : T.survey ? 900 : 1300 }) {
@@ -64,7 +66,7 @@ export function buildWorld({ key, track: T, pad, zones = false, block = T.dem ? 
   paintVenue(X);if(zones)v26Scene(X);wallVenue(X);chunks.add(main.a,lift,m=>m===METAL?SMALL:'');main.a.length=0;
   if(T.course){ // the proving ground, the rock trail and the park: things on uneven ground, then what stands in the plain
    X.flat=new MeshB();(T.park?buildPark:T.rocks?buildRockTrail:T.water?.river?buildRiver:buildProvingGround)(X);flush();chunks.add(X.flat.a,null);buildNature(X);flush();
-   return {...done({b:rec.b.slice(),c:rec.c.slice()}),boards:X.boards,trees:X.trees};
+   return {...done({b:rec.b.slice(),c:rec.c.slice()}),boards:X.boards,trees:X.trees,camp:X.camp,parked:X.parked};
   }
   const taken=placesVenue(X);flushWide();
   plantVenue(X,taken);flushWide();

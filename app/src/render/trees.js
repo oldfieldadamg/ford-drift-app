@@ -30,17 +30,17 @@ export function createTrees(surfaces, growth) {
       const files = growth();
       if (!list?.length || !files) return NONE;
       const { kinds } = files.meta;
-      shapes ||= readTrees(files); near ||= surfaces.trees(files.texture, uTreesTo, true); far ||= surfaces.trees(files.texture, uTreesTo, false);
-      const pictures = new InstancedBufferGeometry(), n = list.length, spot = new Float32Array(n * 4), cell = new Float32Array(n * 4), paint = new Float32Array(n * 4), bush = new Float32Array(n), ids = kinds.map(k => k.id);
+      shapes ||= readTrees(files); near ||= surfaces.trees(files.texture, uTreesTo, 'NEAR'); far ||= surfaces.trees(files.texture, uTreesTo);
+      const pictures = new InstancedBufferGeometry(), n = list.length, spot = new Float32Array(n * 4), cell = new Float32Array(n * 4), paint = new Float32Array(n * 4), bush = new Float32Array(n * 2), ids = kinds.map(k => k.id);
       const of = list.map(t => ids.indexOf(t.kind));
       list.forEach((t, i) => {
-        const k = of[i], { wide, high } = kinds[k], left = k % 4 / 4, flip = Math.sin(t.turn) < 0;
-        spot.set([t.x, t.y, t.z, t.tall * high], i * 4); // the picture is as high as its cell, the tree fills some of it
-        cell.set([left + (flip ? 0.249 : 0.001), left + (flip ? 0.001 : 0.249), 0.25 + (k >> 2) * 0.375, wide * 2 / high], i * 4);
-        paint.set(t.tint, i * 4); bush[i] = t.bush ? 1 : 0;
+        const k = of[i], { wide, high, share } = kinds[k], left = k % 4 / 4, flip = Math.sin(t.turn) < 0;
+        spot.set([t.x, t.y, t.z, t.tall * high], i * 4); // the picture is a little higher than the tree
+        cell.set([left + (flip ? 0.249 : 0.001), left + (flip ? 0.001 : 0.249), 0.25 + (k >> 2) * 0.375 + 0.375 * (1 - share), wide * 2 / high], i * 4);
+        paint.set(t.tint, i * 4); bush.set([t.bush ? 1 : 0, share], i * 2);
       });
       pictures.setAttribute('position', new BufferAttribute(new Float32Array([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0]), 3)).setAttribute('normal', new BufferAttribute(new Float32Array(12).fill(0.577), 3)).setIndex([0, 1, 2, 0, 2, 3]);
-      Object.entries({ spot, cell, paint }).forEach(([name, data]) => pictures.setAttribute(name, new InstancedBufferAttribute(data, 4))); pictures.setAttribute('bush', new InstancedBufferAttribute(bush, 1));
+      Object.entries({ spot, cell, paint }).forEach(([name, data]) => pictures.setAttribute(name, new InstancedBufferAttribute(data, 4))); pictures.setAttribute('bush', new InstancedBufferAttribute(bush, 2));
       pictures.instanceCount = n;
       const away = new Mesh(pictures, far), sum = f => shapes.reduce((v, { geometry }) => v + f(geometry), 0), close = new BatchedMesh(MOST, sum(g => g.getAttribute('position').count), sum(g => g.getIndex().count), near);
       away.frustumCulled = close.frustumCulled = false; away.matrixAutoUpdate = false; close.sortObjects = false; close.perObjectFrustumCulled = true;

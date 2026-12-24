@@ -21,12 +21,12 @@ const { picture, kinds } = await page.evaluate(() => window.make());
 await browser.close();
 
 const parts = [], list = []; let at = 0;
-for (const { id, bark, wide, high, reach, corners, index } of kinds) {
+for (const { id, bark, wide, high, share, reach, corners, index } of kinds) {
   const size = corners.length * 16 + index.length * 2, b = Buffer.alloc(size + (4 - size % 4) % 4);
   corners.forEach((c, i) => { const o = i * 16; for (let k = 0; k < 3; k++) { b.writeInt16LE(c[k], o + k * 2); b.writeInt8(c[5 + k], o + 8 + k); } b.writeUInt8(c[3], o + 6); b.writeUInt8(c[4], o + 7); b.writeUInt16LE(c[9], o + 12); b.writeUInt16LE(c[10], o + 14); });
   index.forEach((v, i) => b.writeUInt16LE(v, corners.length * 16 + i * 2));
   const round = v => +v.toFixed(4);
-  list.push({ id, points: corners.length, corners: index.length, start: at, wide: round(wide), high: round(high), reach: round(reach), bark }); parts.push(b); at += b.length;
+  list.push({ id, points: corners.length, corners: index.length, start: at, wide: round(wide), high: round(high), share: round(share), reach: round(reach), bark }); parts.push(b); at += b.length;
   console.log(id, index.length / 3, 'triangles');
 }
 const data = path.join(root, 'app/data');

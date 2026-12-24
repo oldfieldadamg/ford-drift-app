@@ -43,6 +43,22 @@ export function parkLook(park, px, pz, high, flat) {
   return { colour, m: 11 };
 }
 
+/** What grows at a point (game units), for render/grass.js. chance: 0 to 1, always the same at the same point. */
+export function parkGrass(park) {
+  const STRAW = [0.86, 0.74, 0.47], ONE = [1, 1, 1];
+  return (px, pz, chance) => {
+    const x = px / METRE, z = pz / METRE, red = park.grows('red', x, z), p = park.near(x, z), off = p.trail ? p.d - p.trail.half : 9;
+    if (off < -0.2 && !(p.trail.closed && Math.abs(p.y) < 0.4 && chance < 0.35) || inLab(x, z) > 0.1 || inCamp(x, z) < 1 || park.bare(x, z) > 0.25 || park.depth(x, z) > 0) return;
+    const low = clamp(0.35 + off * 0.35, 0.35, 1);
+    if (red > 0.5) return chance < 0.13 ? { kind: 1, high: 5.5 * low, tint: STRAW } : undefined;
+    const wood = park.grows('trees', x, z), patch = noise(x / 7, z / 7, 51);
+    if (chance > 0.95 - 0.6 * wood + 0.25 * patch) return;
+    if (chance < 0.05 && wood < 0.4 && off > 0.4 && noise(x / 16, z / 16, 52) > 0) return { kind: 2, high: 5, tint: ONE };
+    const { colour } = parkLook(park, px, pz, park.height(px, pz), 1);
+    return chance < 0.12 + 0.12 * patch ? { kind: 1, high: 6.5 * low, tint: mix(times(colour, 1.35), STRAW, 0.35) } : { kind: 0, high: (3.6 + 2.2 * patch) * low, tint: times(colour, 1.32) };
+  };
+}
+
 export function buildPark(X) {
   const { T, main, flat, rec, rnd } = X, { park } = T, boards = [], up = 0.42, ground = (x, z) => park.height(x, z), far = (x, z) => { if (inLab(x, z) > 0.1) return 0; const { trail, d } = park.near(x, z); return trail ? d - trail.half : 99; };
   const dry = (x, z) => park.depth(x, z) === 0;
@@ -88,7 +104,7 @@ function lab(X, boards, ground) {
 /** What grows here and lies around. Trees and bushes go to render/trees.js, the ones beside a trail also stop a truck. */
 function plants(X, { ground, far, dry }) {
   const { T, flat, rnd } = X, { park } = T, [W, H] = [T.ww / METRE, T.wh / METRE], trees = X.trees = [], solid = X.trunks = [], away = createAway(park);
-  const PINE = [1, 1.02, 1], GOLD = [1.05, 1.02, 0.95], GREEN = [0.62, 1.02, 1.1], put = (kind, x, z, tall, tint, grey = 0, bush = false) => { const k = 0.86 + rnd() * 0.3; trees.push({ x: x * METRE, y: ground(x * METRE, z * METRE) - 0.4, z: z * METRE, kind, tall: tall * METRE, turn: rnd() * 6.283, tint: [...times(tint, k), grey], bush }); };
+  const PINE = [1, 1.02, 1], GOLD = [1.05, 1.02, 0.95], GREEN = [0.66, 1, 0.72], put = (kind, x, z, tall, tint, grey = 0, bush = false) => { const k = 0.86 + rnd() * 0.3; trees.push({ x: x * METRE, y: ground(x * METRE, z * METRE) - (bush ? 0.07 * tall * METRE : 0.4), z: z * METRE, kind, tall: tall * METRE, turn: rnd() * 6.283, tint: [...times(tint, k), grey], bush }); };
   const free = (x, z, least) => far(x, z) > least && dry(x, z) && inCamp(x, z, 6) > 1;
   for (const [gap, from, to] of [[6, 0, 60], [8, 60, 240], [13, 240, 900]]) for (let a = -260; a < W + 260; a += gap) for (let b = -260; b < H + 260; b += gap) { // the forest: pines and spruces, groves of aspens, now and then a dead one
     const x = a + (rnd() - 0.5) * gap * 0.95, z = b + (rnd() - 0.5) * gap * 0.95, k = rnd(), which = rnd(), size = rnd(), d = away(x, z), grows = park.grows('trees', x, z);
@@ -101,16 +117,20 @@ function plants(X, { ground, far, dry }) {
   }
   const spots = (n, tries, wanted, then) => { for (let k = 0, placed = 0; placed < n && k < tries; k++) { const x = rnd() * W, z = rnd() * H; if (!wanted(x, z)) continue; placed++; then(x, z); } };
   const red = (x, z) => park.grows('red', x, z), stone = (x, z) => park.grows('stone', x, z), wood = (x, z) => park.grows('trees', x, z);
-  spots(260, 20000, (x, z) => red(x, z) > 0.8 && stone(x, z) < 0.45 && free(x, z, 3), (x, z) => { put('juniper', x, z, 2.2 + rnd() * 2.8, [1.12, 1.1, 1.12], 0.5); if (away(x, z) < 14) solid.push([x * METRE, z * METRE, 4]); }); // between the fins
+  spots(260, 20000, (x, z) => red(x, z) > 0.8 && stone(x, z) < 0.45 && free(x, z, 3), (x, z) => { put('juniper', x, z, 2.2 + rnd() * 2.8, [1.15, 1.1, 1], 0.5); if (away(x, z) < 14) solid.push([x * METRE, z * METRE, 4]); }); // between the fins
   spots(170, 12000, (x, z) => red(x, z) < 0.4 && stone(x, z) < 0.2 && wood(x, z) > 0.12 && wood(x, z) < 0.6 && free(x, z, 3.4), (x, z) => { put('oak', x, z, 3 + rnd() * 3.5, rnd() < 0.3 ? [1.5, 0.85, 0.5] : [1, 1, 0.95]); if (away(x, z) < 14) solid.push([x * METRE, z * METRE, 4]); }); // where the forest ends
   const low = (x, z, least) => away(x, z) < 70 && stone(x, z) < 0.25 && free(x, z, least);
-  spots(1500, 30000, (x, z) => red(x, z) > 0.55 && low(x, z, 0.7), (x, z) => put('sage', x, z, 0.5 + rnd() * 0.6, [1.35, 1.35, 1.4], 0.5, true));
-  spots(1300, 30000, (x, z) => red(x, z) < 0.5 && low(x, z, 1) && noise(x / 9, z / 9, 44) > -0.1, (x, z) => (rnd() < 0.6 ? put('shrub', x, z, 0.6 + rnd() * 0.9, rnd() < 0.15 ? [1.4, 0.85, 0.5] : [0.95, 1, 0.8], 0, true) : put('sage', x, z, 0.4 + rnd() * 0.5, [1.2, 1.25, 1.1], 0.5, true)));
+  spots(1500, 30000, (x, z) => red(x, z) > 0.55 && low(x, z, 0.7), (x, z) => put('sage', x, z, 0.5 + rnd() * 0.6, [1.4, 1.32, 1.12], 0.5, true));
+  spots(1300, 30000, (x, z) => red(x, z) < 0.5 && low(x, z, 1) && noise(x / 9, z / 9, 44) > -0.1, (x, z) => (rnd() < 0.6 ? put('shrub', x, z, 0.6 + rnd() * 0.9, rnd() < 0.15 ? [1.4, 0.85, 0.5] : [0.95, 1, 0.8], 0, true) : put('sage', x, z, 0.4 + rnd() * 0.5, [1.25, 1.25, 1], 0.5, true)));
   spots(260, 12000, (x, z) => far(x, z) > 2.4 && dry(x, z) && inCamp(x, z, 4) > 1 && park.grows('stone', x, z) > 0.12 && rnd() < 0.5, (mx, mz) => { // fallen rocks
     const x = mx * METRE, z = mz * METRE;
     const r = 4 + rnd() * rnd() * 24, red = park.grows('red', mx, mz) > 0.5;
     if (far(mx, mz) < 2.4 + r / 7) return;
     flat.blob(x, ground(x, z) + r * 0.2, z, r * 1.2, r * 0.75, r, 7, red ? mix([0.63, 0.41, 0.3], [0.79, 0.61, 0.48], rnd() * 0.6) : mix(GRANITE, DARK, rnd() * 0.7), 9, rnd);
+  });
+  spots(1500, 30000, (x, z) => { const d = far(x, z); return d > 0.2 && d < 25 && dry(x, z) && inCamp(x, z, 2) > 1 && rnd() < 0.15 + red(x, z) + stone(x, z); }, (mx, mz) => { // small stones beside the trails
+    const x = mx * METRE, z = mz * METRE, r = 0.7 + rnd() * rnd() * 2.6, h = ground(x, z) + r * 0.25, turn = rnd() * 6.283, c = times(red(mx, mz) > 0.5 ? [0.72, 0.5, 0.38] : GRANITE, 0.75 + rnd() * 0.45), ring = [0, 1, 2, 3].map(q => { const a = turn + q * 1.571, w = r * (0.7 + rnd() * 0.6); return [x + Math.cos(a) * w, h - r * 0.4, z + Math.sin(a) * w]; }), top = [x + (rnd() - 0.5) * r * 0.6, h + r * (0.4 + rnd() * 0.4), z + (rnd() - 0.5) * r * 0.6];
+    for (let q = 0; q < 4; q++) flat.tri(ring[(q + 1) % 4], ring[q], top, times(c, 0.9 + 0.2 * (q % 2)), 9);
   });
   for (let k = 0; k < 260; k++) { // reeds around the lake
     const a = rnd() * 6.283, from = [262, 748];
@@ -126,7 +146,7 @@ function createAway(park) {
 
 /** The base camp beside the Meadow Loop: a gate, a signpost, canopies, tents, tables, a fire and people. */
 function camp(X, boards) {
-  const { T, main, flat, rec, rnd } = X, { park } = T, [cx, cz] = CAMP, at = (x, z) => [(cx + x) * METRE, (cz + z) * METRE];
+  const { T, main, flat, rec, rnd } = X, { park } = T, [cx, cz] = CAMP, ground = (x, z) => park.height(x, z), at = (x, z) => [(cx + x) * METRE, (cz + z) * METRE];
   // the gate over the road
   const [gx, gz, way] = park.placeAt('meadow', 10), c = Math.cos(way), s = Math.sin(way), reach = 62, h = park.height(gx, gz);
   for (const e of [-1, 1]) flat.cyl(gx - s * reach * e, h - 6, gz + c * reach * e, 3.2, 78, 8, WOOD, 0);
@@ -149,5 +169,10 @@ function camp(X, boards) {
   for (let k = 0; k < 9; k++) { const [x, z] = at(12 + Math.cos(k * 0.75) * 1.9, 14 + Math.sin(k * 0.75) * 1.9); if (k % 2) X.person(x, z, 0, -k * 0.75 + Math.PI, false); }
   for (const [x, z, a] of [[-35, -18, 1.6], [-32, -10, 1.4], [-14, -11, 1.8], [-12, -20, 1.2], [9, -19, 1.7], [12, -9, 1.5], [33, -17, 1.6], [37, -8, 1.3], [-20, -25, 1.5], [-15, -26, 1.7], [22, -26, 1.6], [27, -25, 1.4], [-3, 4, 1], [22, 7, 2]]) X.person(...at(x, z), 0, a, false);
   X.crowd.push(at(0, 0));
-  const [px, pz] = at(-52, -8); for (const [k, col] of [[0, [0.05, 0.2, 0.6]], [1, [0.85, 0.2, 0.12]], [2, [0.95, 0.95, 0.95]]]) { main.cyl(px + k * 12, 0, pz, 0.6, 62, 5, [0.85, 0.85, 0.87], 10); main.box(px + k * 12 + 8, 54, pz, 15, 11, 0.4, col, 0); }
+  const [px, pz] = at(-52, -8), flags = [[0.05, 0.2, 0.6], [0.85, 0.2, 0.12], [0.95, 0.95, 0.95]].map((colour, k) => { const x = px + k * 14, h = ground(x, pz); flat.cyl(x, h, pz, 0.6, 62, 5, [0.85, 0.85, 0.87], 10); return [x + 0.6, h + 61, pz, colour]; });
+  X.parked = [['ford_bronco_4dr_2022', -46, 3, 1.35, [0.8, 0.36, 0.1], 0], ['f150_raptor_r', -39, 4, 1.5, [0.16, 0.17, 0.19], 0.5], ['ford_bronco_4dr_2022', 4, -4, -1.2, [0.62, 0.66, 0.6], 0], ['f150_raptor_r', 30, 6, 0.4, [0.1, 0.25, 0.55], -0.6], ['ford_bronco_4dr_2022', 37, 7.5, 0.6, [0.75, 0.1, 0.08], 0], ['ford_bronco_4dr_2022', 53, -4, 2.6, [0.85, 0.85, 0.82], 0.7]]
+    .map(([id, x, z, a, colour, steer]) => { const [px, pz] = at(x, z); return { id, x: px, y: pz, a, colour, steer }; });
+  X.parked.push({ id: 'f150_raptor_r', x: 926 * METRE, y: 772 * METRE, a: -1.4, colour: [0.86, 0.86, 0.84], steer: 0 }); // at the Surface Lab
+  for (const p of X.parked) { p.z = ground(p.x, p.y); rec.b.push([p.x, p.y, p.id === 'f150_raptor_r' ? 30 : 23, 10.5, -p.a]); }
+  X.camp = { fire: [fx, ground(fx, fz) + 1, fz], flags }; // they move: render/camp-life.js
 }

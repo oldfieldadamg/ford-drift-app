@@ -10,8 +10,8 @@ uniform vec2 uTreesTo; // trees and bushes are real shapes up to here
 #ifdef NEAR
 attribute vec4 leaf; // where on the picture, shade, wood
 #else
-attribute vec4 spot, cell, paint; // x, y, z, height; left, right, top edge on the picture, width / height; colour, how grey
-attribute float bush;
+attribute vec4 spot, cell, paint; // x, y, z, height; left, right, top edge of what it shows, width / height; colour, how grey
+attribute vec2 bush; // 1 for bushes and grass; how much of the cell the picture takes, from below
 #endif
 float reached(float far, float low) { float to = low > 0.5 ? uTreesTo.y : uTreesTo.x; return smoothstep(to * ${FADE}, to, far); } // 0: real shape, 1: picture
 `;
@@ -24,16 +24,22 @@ vFlash = 0.0;
  vec3 foot = batchingMatrix[3].xyz; float tall = length(batchingMatrix[1].xyz), low = step(0.25, fract(mine.a * 2.0)), up = position.y;
  vLeaf = leaf.xy; vPaint = leaf.w > 0.5 ? vec3(leaf.z) : mine.rgb * leaf.z; vGrey = leaf.w > 0.5 ? 0.0 : floor(mine.a * 2.0) * 0.5;
 #else
- vec3 foot = spot.xyz; float tall = spot.w, low = bush, up = position.y;
+ vec3 foot = spot.xyz; float tall = spot.w, low = bush.x, up = position.y;
  vec2 to = cameraPosition.xz - foot.xz; to /= max(length(to), 0.01);
  float wide = tall * cell.w;
  transformed = foot + vec3(to.y * position.x * wide, up * tall, -to.x * position.x * wide);
- vLeaf = vec2(mix(cell.x, cell.y, position.x + 0.5), cell.z + (1.0 - position.y) * 0.375);
+ vLeaf = vec2(mix(cell.x, cell.y, position.x + 0.5), cell.z + (1.0 - position.y) * 0.375 * bush.y);
  vPaint = paint.rgb; vGrey = paint.a;
  objectNormal = normalize(vec3(to.x, 0.55, to.y) + vec3(to.y, 0.0, -to.x) * position.x * 1.6);
  vNormal = normalize(normalMatrix * objectNormal);
 #endif
+#ifdef GRASS // grows out of the ground where the car comes near
+ vNearness = 1.0;
+ up *= 1.0 - smoothstep(uTreesTo.x * 0.7, uTreesTo.x, length(uCar.xz - foot.xz)); transformed.y = foot.y + up * tall;
+ vNormal = normalize(normalMatrix * vec3(to.x * 0.3, 1.0, to.y * 0.3)); // lit as the ground
+#else
  vNearness = reached(length(uCar.xz - foot.xz), low);
+#endif
  float sway = up * up * tall * (low > 0.5 ? 0.03 : 0.011), turn = foot.x * 0.013 + foot.z * 0.007, gust = uTime * 1.3 + turn;
  vec2 by = sway * vec2(sin(gust) * (1.0 + 0.5 * sin(uTime * 0.37 + turn)), 0.6 * cos(uTime * 1.1 + turn * 1.7));
 #ifdef NEAR
@@ -57,7 +63,11 @@ kind = 5.0;
   vec3 to = uCar - cameraPosition; float far = length(to); to /= far; float along = dot(vPlace - cameraPosition, to); vec3 off = vPlace - cameraPosition - to * along;
   if (along > 0.0 && along < far - 22.0 && length(off) < 24.0 && off.y > -7.0 && dots() < 0.82) discard;
  }
+#ifdef GRASS
+ if (dist < 30.0 && dots() > smoothstep(8.0, 30.0, dist)) discard;
+#else
  if (dist < 95.0 && dots() > smoothstep(30.0, 95.0, dist)) discard;
+#endif
  vec3 base = vPaint;
 #ifdef NEAR
  if (vLeaf.x >= 0.0)

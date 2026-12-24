@@ -258,9 +258,9 @@ vPlace = (modelMatrix * place).xyz;`);
     m.customProgramCacheKey = () => (ruts ? 'ruts' : soft || 'surface');
     return m;
   };
-  /** For render/trees.js. near: the real shapes, not the pictures. */
-  function trees(texture, uTreesTo, near) {
-    const m = make();
+  /** For render/trees.js and grass.js. what: NEAR for the real shapes, GRASS, or nothing for the pictures of trees. */
+  function trees(texture, uTreesTo, what) {
+    const m = make(), near = what === 'NEAR';
     m.onBeforeCompile = shader => {
       Object.assign(shader.uniforms, uniforms, { uTrees: { value: texture }, uTreesTo });
       shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPlace; varying float vFlash; uniform float uTime; uniform vec3 uCar;' + TREE_HEAD)
@@ -270,7 +270,7 @@ vPlace = (modelMatrix * place).xyz;`);
         .replace('#include <color_fragment>', TREE_LOOK).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = 0.9;')
         .replace('#include <normal_fragment_begin>', TREE_NORMAL).replace('#include <opaque_fragment>', LIGHT.replace('#ifndef USE_MAP', '#if 0') + '#include <opaque_fragment>');
     };
-    if (near) m.defines.NEAR = '';
+    if (what) m.defines[what] = '';
     m.customProgramCacheKey = () => 'trees';
     return m;
   }
