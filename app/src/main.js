@@ -317,7 +317,7 @@ async function start() {
     radio: sounds.keys.radio,
     up: () => sim.shift(1),
     down: () => sim.shift(-1),
-    range: () => sim.range(), locker: () => sim.locker(),
+    range: () => sim.range(), locker: () => sim.locker(), pressure: () => sim.hasLow && sim.pressure(),
   };
 
   sim = newSim({ ...file.data, opts: soundDefaults(firstDefaults(file.data?.opts, isPhone(window))) }, files);
@@ -332,7 +332,7 @@ async function start() {
     toMenu('drive');
   }
 
-  const { keys, pad } = createNavigation({ replay, menu, menuBox: at('menu'), builder: building.builder, builderBox: at('builder'), panel, panelBox: at('shade'), live, liveBox: at('live'), does, curve: () => sim.save.opts.padCurve ?? 1.3, onUse: controller.used, onLost: controller.lost, always: { mute: sounds.keys.mute, music: sounds.keys.music, song: sounds.keys.song } });
+  const { keys, pad } = createNavigation({ replay, menu, menuBox: at('menu'), builder: building.builder, builderBox: at('builder'), panel, panelBox: at('shade'), live, liveBox: at('live'), does, truck: () => sim.hasLow, curve: () => sim.save.opts.padCurve ?? 1.3, onUse: controller.used, onLost: controller.lost, always: { mute: sounds.keys.mute, music: sounds.keys.music, song: sounds.keys.song } });
   function advance(dt, input) {
     [before, after] = [after, before];
     sim.step(dt, input);

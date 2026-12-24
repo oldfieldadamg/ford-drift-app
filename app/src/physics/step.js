@@ -11,7 +11,7 @@ import { addMark, logError, toast } from './events.js';
 import { v4pIdle, vtcLimit, vtcManual } from './gearbox.js';
 import { conesStep } from './pad.js';
 import { jumpStep } from './jumps.js';
-import { crawlStep, crawls, tryRange } from './low-range.js';
+import { breathe, crawlStep, crawls, tryRange } from './low-range.js';
 import { v34Step } from './rollover.js';
 import { strike } from './scrape.js';
 import { bank, v26Land, v26Step, v26TakeOff, v26Weather } from './score.js';
@@ -41,7 +41,7 @@ export function readInput(sim){
 }
 export function step(sim,dt){
  const c=sim.G,T=sim.TRACK_DEFS[c.track];
- if(c.low){if(c.low.ask)tryRange(sim,c,T);if(crawls(c,T)){crawlStep(sim,c,T,dt);v26Weather(sim,c);return;}}
+ if(c.low){if(c.low.ask)tryRange(sim,c,T);breathe(c,dt);if(crawls(c,T)){crawlStep(sim,c,T,dt);v26Weather(sim,c);return;}}
  const own={grip:sim.P.grip,hbGrip:sim.P.hbGrip},manual=!c.dg&&vtcManual(sim,c);
  const lq=c.air?null:c.liq?V48_LIQ[c.liq]:c.water?.in&&!c.crawl?V48_LIQ.water:null;if(lq){sim.P.grip*=lq.grip;sim.P.hbGrip*=lq.grip;}
  if(manual&&c.v4pS.g>0&&c.v4pS.v<1.3)c.v4pS.g=0; // nearly stopped: back to 1st by itself

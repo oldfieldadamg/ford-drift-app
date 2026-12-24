@@ -6,8 +6,8 @@ import { createFocus } from './focus.js';
 const WITH_PANEL = ['pause', 'restart', 'camera']; // these also work while the pause panel is open
 export const asking = () => !!document.querySelector('dialog[open]');
 
-/** menuBox, builderBox, panelBox, liveBox: their elements. replay: the drone replay, which covers everything else. live: the tuning during a run. builder: the Track Builder's page, which lies over the menu. does(name): what a key does during a run. always: { name: action } for the keys that work everywhere. curve, onUse, onLost: see createGamepad(). */
-export function createNavigation({ replay, menu, menuBox, builder, builderBox, panel, panelBox, live, liveBox, does, always, curve, onUse, onLost }) {
+/** menuBox, builderBox, panelBox, liveBox: their elements. replay: the drone replay, which covers everything else. live: the tuning during a run. builder: the Track Builder's page, which lies over the menu. does(name): what a key does during a run. always: { name: action } for the keys that work everywhere. truck, curve, onUse, onLost: see createGamepad(). */
+export function createNavigation({ replay, menu, menuBox, builder, builderBox, panel, panelBox, live, liveBox, does, always, truck, curve, onUse, onLost }) {
   const focus = createFocus(window, () => (replay.open ? replay.box : panel.open && builder.open ? panelBox : builder.open ? builderBox : menu.open ? menuBox : panel.open ? panelBox : live.open ? liveBox : null));
   const fromKeys = name => {
     if (asking()) return;
@@ -20,7 +20,7 @@ export function createNavigation({ replay, menu, menuBox, builder, builderBox, p
     before() { if (menu.open && !builder.open && !asking()) menu.turn(-1); }, after() { if (menu.open && !builder.open && !asking()) menu.turn(1); },
   };
   const keys = createKeyboard(window, fromKeys), pad = createGamepad(navigator, fromKeys, {
-    inMenu: () => replay.open || menu.open || panel.open || live.open || asking(), curve, onUse, onLost, onScroll: focus.scroll,
+    inMenu: () => replay.open || menu.open || panel.open || live.open || asking(), truck, curve, onUse, onLost, onScroll: focus.scroll,
     onMenu(name) {
       document.body.classList.add('padded'); // shows where the focus is
       if (onPad[name]) onPad[name](); else focus.move(name);

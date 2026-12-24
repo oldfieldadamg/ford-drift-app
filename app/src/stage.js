@@ -18,6 +18,7 @@ import { carMaterials } from './render/materials.js';
 import { createRain } from './render/rain.js';
 import { createRenderer } from './render/renderer.js';
 import { createWater } from './render/water.js';
+import { createFlex } from './render/flex.js';
 import { createStance, feetOf } from './render/stance.js';
 import { createSurfaces } from './world/surface.js';
 import { THEMES } from './world/themes.js';
@@ -27,7 +28,7 @@ import { lampPower, skyFor } from './world/weather.js';
 /** scenery: from loadScenery(). */
 export function createStage(canvas, scenery) {
   const renderer = createRenderer(canvas), rain = createRain(canvas), surfaces = createSurfaces(), materials = trackMaterials(surfaces, scenery);
-  const marks = createMarks(), earth = createEarth(surfaces.ruts), smoke = createSmoke(), kinds = carMaterials(null), life = createLife(surfaces.shape), cockpit = createCockpit(renderer.cabin), stance = createStance(), guide = createGuideLine(), dust = createBlowingDust(), hollows = createHollows(surfaces, SOIL_LOOKS, soilShown);
+  const marks = createMarks(), earth = createEarth(surfaces.ruts), smoke = createSmoke(), kinds = carMaterials(null), life = createLife(surfaces.shape), cockpit = createCockpit(renderer.cabin), stance = createStance(), flex = createFlex(), guide = createGuideLine(), dust = createBlowingDust(), hollows = createHollows(surfaces, SOIL_LOOKS, soilShown);
   let car, shown, feet = feetOf(), track, hills, river, lamps = 0, wet = false, inside = false;
   renderer.early = hollows.prepare;
   renderer.scene.add(marks.mesh, hollows.mesh, ...earth.meshes, smoke.mesh, life.mesh, guide.mesh);
@@ -87,7 +88,7 @@ export function createStage(canvas, scenery) {
       return moveCamera(sim.cam, seen, { ...view, hills, seat: (cam, car, by) => cockpit.look(cam, car, middle(sim.state), by, view.driver?.up) }, dt);
     },
     /** pose: what readPose() just read. Puts the car's wheels on hills and ramps. dt: since the step before; leave it out for a car that stands. */
-    settle(sim, pose, dt = 1) { stance.settle(pose, sim.state, sim.track, feet, dt); return pose; },
+    settle(sim, pose, dt) { stance.settle(pose, sim.state, sim.track, feet, dt ?? 1); return flex.settle(sim, pose, car?.tyres, dt); },
     /** After each step of the physics. */
     step(dt, sim) { if (inside) cockpit.step(dt, sim.state, middle(sim.state), sim.cam.shake); },
     /** pose: from pose.js. view: from look(). sound: revs and the mood of the crowd; without it the car is only being looked at, in the menu. */

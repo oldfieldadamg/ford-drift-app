@@ -1,0 +1,61 @@
+# Tyres that give, and tyre pressure
+
+Adam, Dec 24: "If we do tire pressure we should try an implement a soft tire model so it looks appropriate", with one tyre for the road and one for dirt, scaled to each car. Models: BFGoodrich KO3 for dirt, Falken Azenis RT615K+ for the road. The tread is drawn after them by hand, without names or lettering, because this repo is public. The F1 car keeps its slicks.
+
+| File | What it does |
+|---|---|
+| `physics/tyre-pressure.js` | the pressures, how stiff a tyre is, what less air does on soft ground |
+| `physics/crawler.js` (`inflate`) | the trucks' tyres in the driving: softer spokes, softer rubber, more rolling resistance |
+| `physics/soil.js` (`firmer`) | how much less they sink |
+| `physics/low-range.js` | the control, and air going in and out (`breathe`) |
+| `render/tread.js` | both tread patterns, worked out as pictures at the start |
+| `render/tyre.js` | shape, and the bending, done by the graphics card |
+| `render/tyre-fit.js` | where the tyre of each car model is, and how large its rim is |
+| `render/flex.js` | how far each tyre gives, for the picture |
+
+## Two halves
+
+- **Trucks with a low range, where `crawler.js` drives** (park, rock trail, River Crossing, and low range anywhere): pressure changes the driving, and the picture shows what the driving works out.
+- **Elsewhere the give is only drawn**, from the real load on each wheel. Handling on the road and in Drift is as it was. A truck in high range on the other dirt tracks sinks less with less air, and nothing else changes.
+
+Control: I on the keyboard, RB on a gamepad, PSI on a phone. 38, 20, 12 psi and back. It moves at 13 psi a second; a real one takes minutes.
+
+## Numbers
+
+| Number | Value | From |
+|---|---|---|
+| Pressure on the label | 38 psi | Raptor R 38 front and back ([tirepressure.com](https://tirepressure.com/2023-ford-f-150-tire-pressure)); a Bronco on 35-inch tyres 39 (owner's photo, bronco6g.com, thread 135451) |
+| 20 and 12 psi | our choice | Bronco owners name 15 to 22 for trails (same thread) |
+| Stiffness | Rhyne: kg/mm = 0.00028 x kPa x root of ((1.03 - 0.004 x aspect) x width x rim, mm) + 3.45 | within 0.1 in of a 275/65R18 measured at 42, 15 and 10 psi (forum.ih8mud.com, thread 796283) |
+| Rolling resistance | (38 / psi) ^ 0.4 | SAE J2452; the power is a usual one, not measured for these tyres |
+| Less sinking | strength of the ground x (give / give at 38 psi) ^ 1 in sand, ^ 0.5 in clay | U.S. Army wheel tests, "mobility numbers" (WES, Turnage; reviewed in the thesis oliveira-peca82 at dspace.ncl.ac.uk). They tested sand and clay; loam counts as clay here, which is our choice |
+| Stretch along the ground | 350 kN/m x root of the stiffness | estimate |
+| Sideways, for the picture | 0.55 of the stiffness downwards, 0.9 along | estimate |
+
+What comes out, tyre under a quarter of the truck's weight, first wheel in fresh ground:
+
+| | 38 psi | 20 psi | 12 psi |
+|---|---|---|---|
+| Bronco gives | 22 mm | 37 mm | 53 mm |
+| Raptor R gives | 26 mm | 44 mm | 65 mm |
+| Bronco sinks, sugar sand | 8.6 cm | 6.2 cm | 4.9 cm |
+| light sand | 1.5 cm | 1.0 cm | 0.8 cm |
+| mud | 6.0 cm | 4.0 cm | 3.0 cm |
+| Drag, share of its weight, sugar sand | 23% | 11% | 7% |
+| light sand | 10% | 5% | 3% |
+| mud | 23% | 15% | 10% |
+| Rolling resistance | x 1 | x 1.29 | x 1.59 |
+
+Light sand at 20 psi with rolling resistance is about 7%, which is the figure [5] in `docs/surfaces.md` gives.
+
+## Grip stays the same
+
+At walking speed the friction of tyre rubber hardly depends on how hard it is pressed on (arXiv 1512.01359), so the grip numbers in `surface-lab.js` do not change with pressure. What helps on rock is that a soft tyre wraps around edges, which the spokes do by themselves; in sand and mud it is the shallower rut.
+
+## Not in it
+
+- The jeep of the U.S. Army ([AD0632245](https://apps.dtic.mil/sti/pdfs/AD0632245.pdf)) gained far more in dry sand: it pulled 0.12 of its weight at normal pressure and 0.57 to 0.88 with tyres a third flatter. Ours gains only what it no longer loses to the rut.
+- A tyre that comes off its rim at low pressure, heat, punctures, and handling at speed on soft tyres.
+- Opponents, the tandem lead car, ghosts and parked trucks have the plain tyres of their small models.
+
+After a change: `node --test app/test/tyres.test.js app/test/crawler.test.js app/test/soil.test.js app/test/park.test.js`, and look at a truck and a road car from close up.

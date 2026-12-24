@@ -58,4 +58,4 @@ In the park, on the rock trail and at River Crossing, in both ranges: there `cra
 
 ## Not in it
 
-Tyre pressure. In air-dry sand the jeep of [7] pulled 0.12 of its weight with tyres at normal pressure and 0.57 to 0.88 with tyres let down until they were a third flatter: more than any other difference in this table. Also: grip that changes with speed, mud that sticks in the tread, sand that is wet below.
+With less air a truck sinks less, which halves the drag in sand and mud or better: `docs/tyres.md`. All drag figures above are at 38 psi. The jeep of [7] gained more than ours does: in air-dry sand it pulled 0.12 of its weight at normal pressure and 0.57 to 0.88 with tyres a third flatter. Not here: grip that changes with speed, mud that sticks in the tread, sand that is wet below.

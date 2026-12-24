@@ -1,5 +1,6 @@
 // Material numbers in the car models, as three.js materials.
 import { Color, DoubleSide, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, Vector3, Vector4 } from 'three';
+import { tyreMaterial } from './tyre.js';
 
 export const PLAIN = 0, PAINT = 1, LIGHT = 2, TAIL = 3, GLASS = 4, METAL = 10, PICTURE = 11; // PICTURE: see car-pictures.js
 /** Colours in the car files are screen values; the graphics card wants light: 0-255 to 0-65535. */
@@ -73,8 +74,11 @@ export function carMaterials(env) {
       shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', CLEAR);
     }),
   };
+  let mirrored = env;
   return {
     ...all,
+    /** The rubber of the game's own tyres, made when a car needs it. kind: dirt or road. */
+    tyre: kind => (all[`tyre-${kind}`] ||= tyreMaterial(kind, mirrored)),
     /** paint and finish: '#rrggbb', finish for the wheel style. look: from lookOf(). size: { len, wid, h }. body: the part's { c, sc }, to know where on the car a point is. room: see PAINTED. */
     dress({ paint: hex, finish, look, size, body, room }) {
       const { stripe, stripeColor, pinColor, carSize, onCarFrom } = uniforms, wide = Math.max(size.wid, 6);
@@ -91,6 +95,6 @@ export function carMaterials(env) {
     },
     dispose() { for (const m of Object.values(all)) m.dispose(); },
     setBrake: on => tail.color.setScalar(dim(on ? 1.65 : 0.45)),
-    setEnv(map) { for (const m of Object.values(all)) if ('envMap' in m && !m.isMeshBasicMaterial) m.envMap = map; },
+    setEnv(map) { mirrored = map; for (const m of Object.values(all)) if ('envMap' in m && !m.isMeshBasicMaterial) m.envMap = map; },
   };
 }

@@ -61,11 +61,11 @@ function tree(c) {
   };
 }
 
-/** A truck with a low range: { range, diffs, wheels: [front left, front right, back left, back right], each up (in the air), slips, holds or '' in high range }. Null for other cars. */
+/** A truck with a low range: { range, diffs, psi, wheels: [front left, front right, back left, back right], each up (in the air), slips, holds or '' in high range }. Null for other cars. */
 export function lowRange({ low, crawl }) {
   if (!low) return null;
   const wheel = i => { const h = crawl.hubs[i]; return h.load < 200 ? 'up' : h.slip > 0.6 ? 'slips' : 'holds'; };
-  return { range: low.range === 'low' ? '4 LOW' : '4 HIGH', diffs: crawl ? ['OPEN', 'REAR LOCK', 'BOTH LOCKED'][low.lockers] : '', wheels: crawl ? [1, 0, 3, 2].map(wheel) : null };
+  return { range: low.range === 'low' ? '4 LOW' : '4 HIGH', diffs: crawl ? ['OPEN', 'REAR LOCK', 'BOTH LOCKED'][low.lockers] : '', psi: `${Math.round(low.psi)} PSI`, wheels: crawl ? [1, 0, 3, 2].map(wheel) : null };
 }
 
 const slope = { along: 0, across: 0 };

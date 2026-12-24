@@ -18,7 +18,7 @@ export const STRIPS = [
   { id: 'rock', name: 'Slickrock', x: LEFT, z: ROWS[2], soil: 'red', deep: 0, real: 'Rubber creeping on dry concrete: 0.95 to 1.07' },
   { id: 'wetRock', name: 'Wet Slickrock', x: LEFT, z: ROWS[3], soil: 'red', deep: 0, real: 'Real wet pavement: 0.5 to 0.8' },
   { id: 'firm', name: 'Light Sand', x: RIGHT, z: ROWS[0], soil: 'firm', deep: 0.25, real: 'Real firm sand takes about 7% of the weight at 20 psi' },
-  { id: 'sugar', name: 'Sugar Sand', x: RIGHT, z: ROWS[1], soil: 'sand', deep: 0.5, real: 'Real loose sand: 0.3 to 0.5, and it takes 25 to 30% of the weight' },
+  { id: 'sugar', name: 'Sugar Sand', x: RIGHT, z: ROWS[1], soil: 'sand', deep: 0.5, real: 'Real loose sand: 0.3 to 0.5. Let air out of the tires here: I, RB or PSI' },
   { id: 'mud', name: 'Mud', x: RIGHT, z: ROWS[2], soil: 'mud', deep: 0.16, real: 'Real wet earth: 0.4 to 0.55' },
   { id: 'water', name: 'Water, 12 Inches', x: RIGHT, z: ROWS[3], soil: 'loam', deep: 0, real: 'Real wet gravel: 0.3 to 0.5', wet: 12 * INCH, ramp: 6 },
   { id: 'wade6', name: 'Water, 6 Inches', x: LEFT + LONG - HALF, z: ROWS[4], long: HALF, wet: 6 * INCH, ramp: 5, sign: 'BELOW THE RIMS', real: 'Below the rims. Try it fast: the water piles up in front' },

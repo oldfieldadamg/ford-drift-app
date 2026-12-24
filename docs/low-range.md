@@ -31,6 +31,7 @@ Full steering is full lock (35 or 33 degrees) at every speed: Adam wants to see 
 |---|---|---|---|
 | Low or high range | L | press the left stick | LOW |
 | Lockers: open, rear, both | K | press the right stick | LOCK |
+| Tyre pressure: 38, 20, 12 psi (`docs/tyres.md`) | I | RB | PSI |
 | PAN-AROUND camera (CAM) | drag the mouse, scroll | right stick | drag, pinch |
 
 With PAN-AROUND the pedals and the thumb steering of a phone react only where they are drawn (`.looking` in `ui/touch.css`); with other cameras they reach further. Two fingers that land together are a pinch, also when one of them lands on a pedal (`TOGETHER` in `render/around.js`). Check: `node tools/drive-next.mjs phone`.

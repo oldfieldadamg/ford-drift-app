@@ -10,6 +10,7 @@ import { FEAT, V48_LIQ, terrainAt, v48LiqStep } from './terrain.js';
 import { ageParticles, clock, readInput, stageProgress } from './step.js';
 import { trackQuery } from './track.js';
 import { trailStep } from './trails.js';
+import { CHANGES, PRESSURES } from './tyre-pressure.js';
 import { v45Lock } from './tyres.js';
 import { scrape } from './scrape.js';
 import { SOILS, softAt, soilStep } from './soil.js';
@@ -76,7 +77,7 @@ function soften(sim, c, T, s, dt) {
 
 /** At the start of a run. */
 export function lowStart(sim, c, T) {
-  if (hasLow(sim, c, T)) c.low = { range: T.rocks ? 'low' : 'high', ask: false, lockers: 0, gas: 0, brake: 0, hold: true, pressed: 0 };
+  if (hasLow(sim, c, T)) c.low = { range: T.rocks ? 'low' : 'high', ask: false, lockers: 0, gas: 0, brake: 0, hold: true, pressed: 0, psi: PRESSURES[0], air: 0 };
 }
 /** Does crawler.js drive the truck now? */
 export const crawls = (c, T) => !!c.low && (c.low.range === 'low' || !!T.rocks || !!T.crawl);
@@ -100,6 +101,20 @@ export function nextLocker(sim) {
 }
 function lock(c) { c.crawl.truck.lockers.forEach((axle, i) => { c.crawl.lockers[axle] = i < c.low.lockers; }); }
 
+/** The next tyre pressure: road, trail, sand, and road again. It works in both ranges, also while the truck rolls, as with a system on board. */
+export function nextPressure(sim) {
+  const c = sim.G, low = c?.low;
+  if (sim.mode !== 'play' || !low) return;
+  low.air = (low.air + 1) % PRESSURES.length;
+  toast(sim, `${low.air ? 'AIR DOWN' : 'AIR UP'}: ${PRESSURES[low.air]} PSI`, low.air ? '#ffc83d' : '#cfe3ff');
+}
+/** Air goes in or out. */
+export function breathe(c, dt) {
+  const { low } = c, to = PRESSURES[low.air];
+  low.psi += clamp(to - low.psi, -CHANGES * dt, CHANGES * dt);
+  if (c.crawl && c.crawl.psi !== low.psi) c.crawl.inflate(low.psi);
+}
+
 /** Shifts if the truck is slow enough. Says whether it did. */
 export function tryRange(sim, c, T) {
   const { low } = c;
@@ -116,6 +131,7 @@ function take(c, T) {
   const s = c.crawl = createCrawler(CRAWLERS[c.car.id], METRE, groundOf(c, T)), { low } = c, r = s.truck.wheels.radius;
   s.place(c.x / METRE, -c.y / METRE, -c.a, clamp((c.vx * Math.cos(c.a) + c.vy * Math.sin(c.a)) * V4PU, -SLOW, SLOW));
   s.range = low.range;
+  s.inflate(low.psi);
   if (T.water) enter(c, T, s);
   lock(c);
   for (const h of s.hubs) h.angle = c.spin * 3.74 / r; // 3.74: the wheel radius that c.spin counts with

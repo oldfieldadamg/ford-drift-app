@@ -52,7 +52,7 @@ export async function loadCar(id, saved = !Object.hasOwn(CARS, id)) {
   const [settings, meta, buffer] = await Promise.all([
     carFiles[file(`cars/${id}.json`)]?.(), modelFiles[file(`models/${id}.json`)](), modelBins[file(`models/${id}.bin`)]().then(bytes),
   ]);
-  return { settings, model: { meta, buffer, picture: meta.picture && await picture(id) } };
+  return { settings, model: { id, meta, buffer, picture: meta.picture && await picture(id) } };
 }
 
 /** The settings of all cars that come with the game, for createSim: { [id]: settings }. The Mustang's are built in. */
