@@ -9,14 +9,15 @@ import { GROUPS, tuningPage } from './tuning.js';
 export function createLiveTuning(root, game, run) {
   const body = el('div.page.tuning'), close = button('DRIVE', { key: 'live-close', onclick: () => toggle(false) }, 'main');
   const all = { ...GROUPS, view: 'View' }, tabs = Object.entries(all).map(([id, name]) => el('button', { key: `live-${id}`, onclick: () => { group = id; redraw(true); } }, name));
+  const tunes = button('TUNING', { key: 'live-back', onclick: () => { group = 'mode'; redraw(true); } }); // from the bar of the cockpit camera back to all of the tray
   let group = 'mode', asked = false; // asked: the note about the controls is on the screen
   close.dataset.first = '';
-  root.append(el('header', {}, el('b', {}, 'LIVE TUNING'), el('span', {}, 'The run is paused')), el('nav', { 'aria-label': 'What to tune' }, tabs), body, el('footer', {}, close));
+  root.append(el('header', {}, el('b', {}, 'LIVE TUNING'), el('span', {}, 'The run is paused')), el('nav', { 'aria-label': 'What to tune' }, tabs), body, el('footer', {}, tunes, close));
   /** fresh: another group, so from the top. */
   function redraw(fresh = false) {
     const y = body.scrollTop, focus = root.contains(document.activeElement) && document.activeElement.dataset.key;
     tabs.forEach((t, i) => t.setAttribute('aria-current', Object.keys(all)[i] === group ? 'true' : 'false'));
-    root.classList.toggle('viewing', group === 'view');
+    root.classList.toggle('viewing', group === 'view' && run.seat.cockpit); // then it is a thin bar, and the rest makes room for the picture (menu.css)
     body.replaceChildren(...(group === 'view' ? seatPage(run.seat, () => redraw()) : tuningPage(game, () => redraw(), group)));
     body.scrollTop = fresh === true ? 0 : y;
     if (focus) root.querySelector(`[data-key="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });

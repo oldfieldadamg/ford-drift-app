@@ -18,12 +18,14 @@ export async function seat({ newPage, origin, check }, shots) {
   await page.tap('[data-do="pause"]');
   await page.tap('#shade [data-do="seat"]');
   const free = await page.evaluate(() => document.elementFromPoint(60, 250).tagName);
+  const covered = await page.evaluate(() => { const { height } = document.querySelector('#live').getBoundingClientRect(), gone = ['#hud .hp', '#touch .tbar'].every(s => [...document.querySelectorAll(s)].every(e => !e.checkVisibility({ visibilityProperty: true }))); return { part: height / innerHeight, gone }; });
   await swipe([[200, 250, 1]], [[200, 200, 1]]);
   const dragged = await now();
   await swipe([[180, 200, 1], [260, 200, 2]], [[140, 200, 1], [300, 200, 2]]);
   const pinched = await now(), text = await page.locator('#live .value').allTextContents();
   check('one finger does nothing to the view while driving', thumb.up === 0 && thumb.zoom === 1 && !thumb.gas, JSON.stringify(thumb));
-  check('beside the tray, a drag raises the driver\u2019s eyes and a pinch zooms', free === 'CANVAS' && dragged.up > 0.5 && dragged.eye > before.eye + 0.1 && dragged.zoom === 1 && pinched.zoom > 1.3 && pinched.fov < before.fov - 10 && pinched.up === dragged.up && text[0].endsWith('x') && text[1].startsWith('+'), `${free}, ${dragged.up} in, ${pinched.zoom}x, ${text.join(', ')}`);
+  check('the controls cover less than a quarter of the picture, the readouts and pedals make room', covered.part < 0.25 && covered.gone, `${Math.round(covered.part * 100)}%, ${covered.gone}`);
+  check('under the bar, a drag raises the driver\u2019s eyes and a pinch zooms', free === 'CANVAS' && dragged.up > 0.5 && dragged.eye > before.eye + 0.1 && dragged.zoom === 1 && pinched.zoom > 1.3 && pinched.fov < before.fov - 10 && pinched.up === dragged.up && text[0].endsWith('x') && text[1].startsWith('+'), `${free}, ${dragged.up} in, ${pinched.zoom}x, ${text.join(', ')}`);
   if (shots) await page.screenshot({ path: `${shots}/seat-phone.png` });
   await page.evaluate(() => { const i = document.querySelector('#live [data-key="seat-up"]'); i.value = -3; i.dispatchEvent(new Event('input')); });
   const slid = await now();
@@ -31,6 +33,9 @@ export async function seat({ newPage, origin, check }, shots) {
   await page.waitForTimeout(500);
   if (shots) await page.screenshot({ path: `${shots}/seat-upright.png` });
   await page.setViewportSize({ width: 844, height: 390 });
+  await page.tap('#live [data-key="live-back"]');
+  const tray = await page.evaluate(() => document.querySelector('#live nav').checkVisibility() && document.querySelector('#touch .tbar').checkVisibility({ visibilityProperty: true }));
+  check('TUNING leads back to the whole tray', tray);
   await page.tap('#live [data-key="live-close"]');
   await page.evaluate(() => game.open({ car: 'ford_gt_2017', track: 'skid', mode: 'ta', weather: { sky: 'clear', tod: 'day' } }));
   const other = await now();

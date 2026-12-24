@@ -98,7 +98,7 @@ function look([top, right, bottom, left]) {
   const page = root?.querySelector('.page');
   if (page && seen(page)) {
     if (page.scrollWidth > page.clientWidth + 1) out.add('the page scrolls sideways');
-    if (page.clientHeight < (root.id === 'builder' ? 90 : 130)) out.add(`only ${Math.round(page.clientHeight)} px for the page`);
+    if (root.matches('.viewing') ? page.scrollHeight > page.clientHeight + 1 : page.clientHeight < (root.id === 'builder' ? 90 : 130)) out.add(`only ${Math.round(page.clientHeight)} px for the page`);
   }
   if (root?.id === 'shade' && root.scrollWidth > root.clientWidth + 1) out.add('the panel scrolls sideways');
   return [...out];
@@ -228,6 +228,9 @@ async function one(tools, name) {
     await page.fill('.report textarea', 'x'); await go('report-send'); await page.waitForSelector('.report .code'); await see('bug report sent', 'dialog'); await shut();
     await go('[data-do="tune"]'); await page.evaluate(() => Promise.all(document.querySelector('#live').getAnimations().map(a => a.finished))); // it slides in
     for (const g of ['mode', 'power', 'grip', 'brakes', 'steer', 'body', 'view']) { await go(`live-${g}`); await see(`live tuning ${g}`, '#live .page'); }
+    const picked = await page.evaluate(() => { const { camDr, camGr } = game.sim.save.opts; return { camDr, camGr }; });
+    await go('seat-show'); await see('cockpit view bar'); await page.evaluate(() => { const i = document.querySelector('[data-key="seat-up"]'); i.value = -5.5; i.dispatchEvent(new Event('input')); }); await see('cockpit view bar, changed'); await go('seat-reset');
+    await page.evaluate(was => { Object.assign(game.sim.save.opts, was); game.camera = was.camDr ?? 0; }, picked);
     await go('live-close');
     await over({ score: 1234567, t: 0.001 });
     await said(page, 'number \\d+|Posted').catch(() => {});
