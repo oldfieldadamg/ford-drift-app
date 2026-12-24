@@ -5,7 +5,7 @@ Track `river`, trucks with a low range only. A shallow ford (12 in) and a deep f
 | File | What |
 |---|---|
 | `app/src/physics/river.js` | the track: river bed, still level, current, soil at the bank |
-| `app/src/physics/water.js` | the truck in the water (`createWade`) and waves (`createWaves`) |
+| `app/src/physics/water.js` | the truck in the water (`createWade`) and waves (`createWaves`, and `createRipples` for the wheels) |
 | `app/src/physics/wading.js` | joins both to a run: wet grip, splash, sounds, messages |
 | `app/src/world/build/river.js` | stakes, reeds, stones, colours of the shore |
 | `app/src/render/water.js` | the picture of the water, two draws |
@@ -25,7 +25,13 @@ The body is cut into boxes, and each pushes up with the weight of the water it d
 
 Our own choices, no published figure found: `TIGHT` 0.55 (how much of the cabin's volume keeps water out), `BOW` and `HOLLOW` (how much of the push goes into waves), `SLICK` 0.75 (wet tyres on the bank), current of 4.5 m3/s.
 
-What follows: full gas gives about 24 mph (Bronco) and 26 (Raptor R) in 12 in of water, 8 and 9 mph in 30 in. Bronco afloat at the back from about 1.05 m, Raptor R from 1.0 m.
+## Afloat
+
+A spinning wheel pushes water back like a paddle wheel, the way it points: a floating truck does about 2 mph at full gas and turns 6 to 8 degrees a second with the wheels turned. An Argo, 549 kg on eight paddle tyres, does 3 mph. `PADDLE` (about one row of lugs 15 mm deep), `FROTH` (no more push above 8 m/s of tread) and `CHURN` (what it costs the engine) are our own choices, set below the Argo. With nearly no weight on the wheels third gear is the highest (`AFLOAT` in `wading.js`): Adam's wish, and what a driver would do.
+
+## On the wheels
+
+Full gas gives about 24 mph (Bronco) and 26 (Raptor R) in 12 in of water, 8 and 9 mph in 30 in. Bronco afloat at the back from about 1.05 m, Raptor R from 1.0 m.
 
 Not in it: waves do not push the truck (only the still level and the current do), the engine does not drown, the cabin does not fill.
 
@@ -33,16 +39,19 @@ Not in it: waves do not push the truck (only the still level and the current do)
 
 A square of 128 x 128 cells, 0.25 m each, follows the truck. The slope of the surface pushes the water, and where more comes in than goes out it rises. It runs on the processor, 60 times a second, only while the water has been touched.
 
+These long waves run faster than a truck wades, so a slow truck leaves no wake in them. The wheels have small waves of their own (192 x 192 cells of 10 cm): 0.8 m/s, as real ones 40 cm long do, so that they trail behind each wheel in a V. Below about 5 mph only the wheels leave a wake; the body does when the truck floats or goes faster. On screen the small wakes are drawn stronger than real ones.
+
 The idea of ripples on a grid that lift a drawn surface comes from Evan Wallace's WebGL Water and its three.js port by jeantimex (both MIT). None of their code is used: their waves have a fixed speed per picture and do not know depth.
 
 ## Cost (cloud computer, software renderer, 640 x 360)
 
-Picture 115 ms against 120 on the Sandstone Trail, 31 draws, 263,000 triangles. Code: about 0.9 ms more per picture while in the water. Not measured on a phone.
+Picture 99 ms against 111 on the Sandstone Trail, 31 draws, 263,000 triangles. Code: about 1.3 ms more per picture while in the water. Not measured on a phone.
 
 ## Sources
 
 - UNSW Water Research Laboratory, TR 2017/07, full-size cars in water: https://www.unsw.edu.au/content/dam/pdfs/engineering/civil-environmental/water-research-laboratory/publications/WRL-TR2017-07-Vehicle-Stability-Testing-for-Flood-Flows.pdf
 - Bronco: https://bronco6g.com/forum/attachments/ford-bronco-technical-specifications-pdf.646343/
+- Argo Frontier 700 8x8: https://argoxtv.com/vehicles/frontier-700-8x8
 - Raptor R: https://www.fromtheroad.ford.com/content/dam/fordmediasite/us/en/library/2024/specs/2024-Ford-Raptor-and-Raptor-R-Tech-Specs.pdf
 
 After a change: `node tools/dirt-test-solid.mjs`, `node tools/track-cards.mjs`, `node --test app/test/river.test.js app/test/crawler.test.js`. Its page: `npx vite build --mode test-water --config app/vite.config.js`.

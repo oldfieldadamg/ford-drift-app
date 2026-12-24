@@ -23,6 +23,8 @@ The Bronco lets go of its front anti-roll bar by itself in low range below 20 mp
 
 `feet()` in `physics/low-range.js`: keys and thumbs press the pedals gently. The brakes hold the truck until the gas is pressed, as Auto Hold does. Standing still, a new press of the brake is reverse.
 
+At speed the driver steers as far as the grip allows and 6 degrees past it (`PAST` in `low-range.js`), because the front tyres only push sideways when they point a little further than the truck goes. Until Dec 23 it was a fixed 6 m/s2 without that, so the wheels stood at 3 degrees at 45 mph and the truck turned with 0.5 g of the 0.68 there is. With the setting Speed-sensitive steering off the wheels go to full lock.
+
 ## Controls
 
 | | Keys | Gamepad | Phone |
