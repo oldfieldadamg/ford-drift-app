@@ -7,7 +7,7 @@ import { sandstone } from './rock-trail.js';
 import { forester } from './touge.js';
 
 const METRE = 10.17, CAMP = [560, 706, 74, 40]; // CAMP: middle and half its size, metres
-const GRASS = [0.33, 0.42, 0.18], DRY = [0.55, 0.52, 0.28], FLOOR = [0.27, 0.26, 0.15], EARTH = [0.5, 0.39, 0.26], SAND = [0.74, 0.55, 0.4], GRANITE = [0.5, 0.49, 0.47], DARK = [0.33, 0.32, 0.31];
+const GRASS = [0.33, 0.42, 0.18], DRY = [0.55, 0.52, 0.28], FLOOR = [0.27, 0.26, 0.15], EARTH = [0.5, 0.39, 0.26], SAND = [0.74, 0.55, 0.4], GRANITE = [0.6, 0.585, 0.56], DARK = [0.42, 0.41, 0.39];
 const MUD = [0.2, 0.14, 0.09], SHORE = [0.36, 0.3, 0.2], BED = [0.4, 0.37, 0.28], GRAVEL = [0.6, 0.55, 0.46], WOOD = [0.4, 0.28, 0.17], WHITE = [0.93, 0.92, 0.88], SAGE = [0.42, 0.47, 0.34], JUNIPER = [0.27, 0.32, 0.18];
 const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), times = (c, k) => c.map(v => v * k), ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const screen = text => [1, 3, 5].map(i => parseInt(text.slice(i, i + 2), 16) / 255);
@@ -28,9 +28,10 @@ export function parkLook(park, px, pz, high, flat) {
     if (bare) colour = times(colour, 1 - 0.22 * wheel * bare * way); // rubber, where the wheels go
   }
   if (on?.rock) colour = mix(colour, mix(red > 0.5 ? times(SAND, 0.75) : GRANITE, DARK, 0.7 - 0.6 * on.id), on.rock * 0.9);
+  if (on?.face && p.d < p.trail.half + 3) colour = mix(colour, [0.36, 0.22, 0.16], on.face * 0.75);
   if (on?.mud) colour = mix(colour, MUD, on.mud);
   const under = park.level - high / METRE;
-  if (under > -0.6 && z > 660 && x < 440 && x > 100) { colour = mix(colour, SHORE, ease((under + 0.5) / 0.4)); if (under > 0) colour = mix(colour, BED, ease(under / 0.1)); }
+  if (under > -0.6 && z > 632 && x < 440 && x > 100) { colour = mix(colour, SHORE, ease((under + 0.5) / 0.4)); if (under > 0) colour = mix(colour, BED, ease(under / 0.1)); }
   return { colour, m: 11 };
 }
 

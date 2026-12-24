@@ -9,7 +9,7 @@ import { buildWorld } from '../src/world/build/scene.js';
 import { triangles } from '../src/world/build/touge.js';
 import { createLand, joinPoints } from '../src/world/land.js';
 
-const sim = createSim(data), start = key => { sim.start({ car: ['proving', 'rocktrail', 'river'].includes(key) ? 'f150_raptor_r' : 'mustang', track: key, mode: 'ta' }); return sim.track; };
+const sim = createSim(data), start = key => { sim.start({ car: ['proving', 'rocktrail', 'river', 'park'].includes(key) ? 'f150_raptor_r' : 'mustang', track: key, mode: 'ta' }); return sim.track; };
 
 test('the nearest road is found on every track, near and far', () => {
   const rnd = mulberry(3);

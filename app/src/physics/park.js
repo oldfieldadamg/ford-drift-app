@@ -56,7 +56,7 @@ function stoneAt(near, s, y) {
   }
   return { top, rock, id };
 }
-/** What lies on each trail at s, y: { h: metres above the ground of the file, rock, id, mud }. */
+/** What lies on each trail at s, y: { h: metres above the ground of the file, rock, id, mud, face: on the front of a ledge }. */
 const LIES = {
   meadow(near, s, y) {
     let h = 0.03 * noise(s * 0.4, y * 0.5, 1) + 0.01 * noise(s * 1.7, y * 1.7, 2);
@@ -66,17 +66,18 @@ const LIES = {
     return { h: h + stone.top, rock: stone.rock, id: stone.id, mud };
   },
   fins(near, s, y) {
-    let h = 0.05 * noise(s * 0.55, y * 0.55, 1) + 0.022 * noise(s * 1.5, y * 1.5, 2);
+    let h = 0.05 * noise(s * 0.55, y * 0.55, 1) + 0.022 * noise(s * 1.5, y * 1.5, 2), face = 0;
     for (const { at, high, back, down, by = 0 } of LEDGES) {
       const over = down ? at - s : s - at;
       if (over < -4 || over > back + 2) continue;
       const step = ease((over - 0.35 * noise(y * 0.7, at, 3)) / 0.22 + 0.5), low = by ? ease((y * by - 0.6) / 1.4) : 0; // the edge is not straight
+      face = Math.max(face, 4 * step * (1 - step) * (1 - low));
       h += high * (step * (1 - low) + low * ease((over + 3.4) / 5)) * (1 - ease((over - 1.5) / back));
     }
     const u = (s - TUB.s) / TUB.long, v = (y - TUB.y) / TUB.wide, r = Math.hypot(u, v);
     if (r < 1) h -= TUB.deep * ease((1 - r) * 1.7);
     const stone = stoneAt(near, s, y);
-    return { h: h + stone.top, rock: stone.rock, id: stone.id, mud: 0 };
+    return { h: h + stone.top, rock: stone.rock, id: stone.id, mud: 0, face };
   },
 };
 
@@ -131,7 +132,7 @@ function createPark(file) {
   const bare = (x, z) => ease((grows('stone', x, z) - 0.42 + 0.1 * noise(x / 1.7, z / 1.7, 11)) * 6); // the edge between rock and earth is ragged
   const base = surveyElev({ survey: Object.fromEntries(Object.entries(file.survey).map(([k, g]) => [k, { ...g, x0: g.x0 * METRE, z0: g.z0 * METRE, G: g.G * METRE, base: g.base * METRE, step: g.step * METRE }])) }).f;
   const height = (x, y) => base(x, y) + (lies(near(x / METRE, y / METRE))?.h || 0) * METRE;
-  const LAKE = { from: 684, to: 836, left: 118, right: 422 }, level = file.level, over = (x, z) => (x < LAKE.left || x > LAKE.right || z < LAKE.from || z > LAKE.to ? -1 : level - height(x * METRE, z * METRE) / METRE), depth = (x, z) => Math.max(0, over(x, z));
+  const LAKE = { from: 636, to: 836, left: 118, right: 422 }, level = file.level, over = (x, z) => (x < LAKE.left || x > LAKE.right || z < LAKE.from || z > LAKE.to ? -1 : level - height(x * METRE, z * METRE) / METRE), depth = (x, z) => Math.max(0, over(x, z));
   /** A point beside a trail on the map in game units, and the heading there. */
   const placeAt = (id, s, y = 0) => {
     const t = trails.find(q => q.id === id), k = clamp(Math.round(s / t.long[1]), 0, t.pts.length - 1);
