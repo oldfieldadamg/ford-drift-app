@@ -350,7 +350,7 @@ async function races() {
 async function drive(track, car, mode, gm) {
   const { page, problems } = await newPage(160, 90);
   if (gm) await page.addInitScript(v => localStorage.setItem('ford_racing_drift_next', v), JSON.stringify({ gm }));
-  car ||= track === 'proving' ? 'f150_raptor_r' : ''; // trucks and SUVs only
+  car ||= ['proving', 'river'].includes(track) ? 'f150_raptor_r' : ''; // trucks and SUVs only
   await page.goto(`${origin()}?track=${track}${car ? `&car=${car}` : ''}${mode ? `&mode=${mode}` : ''}#test`);
   await page.waitForFunction(() => window.game?.sim?.state, null, { timeout: 60000 });
   await page.evaluate(() => { game.sim.state.cd = 0.01; });

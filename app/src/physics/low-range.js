@@ -1,4 +1,4 @@
-// Low range: the switch between the two models of a truck. In high range it drives as before (step.js, jumps.js, tyres-sim.js); in low range, and always on a rock trail (T.rocks), crawler.js drives it.
+// Low range: the switch between the two models of a truck. In high range it drives as before (step.js, jumps.js, tyres-sim.js); in low range, and always on a rock trail (T.rocks) and at the river (T.crawl), crawler.js drives it.
 // A transfer case only goes into low when the truck hardly moves, so the models change places while it stands. This file also has the driver's feet: soft gas, a hold on hills, and reverse on a new press of the brake.
 import { CRAWLERS, createCrawler } from './crawler.js';
 import { v27Collide } from './collide.js';
@@ -11,6 +11,7 @@ import { ageParticles, clock, readInput, stageProgress } from './step.js';
 import { trackQuery } from './track.js';
 import { v45Lock } from './tyres.js';
 import { rutAt, soilStep } from './soil.js';
+import { enter, wade } from './wading.js';
 import { clamp, wrapPi } from './util.js';
 import { v26WxGrip } from './weather.js';
 
@@ -80,7 +81,7 @@ export function lowStart(sim, c, T) {
   if (hasLow(sim, c, T)) c.low = { range: T.rocks ? 'low' : 'high', ask: false, lockers: 0, gas: 0, brake: 0, hold: true, pressed: 0 };
 }
 /** Does crawler.js drive the truck now? */
-export const crawls = (c, T) => !!c.low && (c.low.range === 'low' || !!T.rocks);
+export const crawls = (c, T) => !!c.low && (c.low.range === 'low' || !!T.rocks || !!T.crawl);
 
 /** The player asks for the other range. */
 export function askRange(sim) {
@@ -117,6 +118,7 @@ function take(c, T) {
   const s = c.crawl = createCrawler(CRAWLERS[c.car.id], METRE, groundOf(c, T)), { low } = c, r = s.truck.wheels.radius;
   s.place(c.x / METRE, -c.y / METRE, -c.a, clamp((c.vx * Math.cos(c.a) + c.vy * Math.sin(c.a)) * V4PU, -SLOW, SLOW));
   s.range = low.range;
+  if (T.water) enter(c, T, s);
   lock(c);
   for (const h of s.hubs) h.angle = c.spin * 3.74 / r; // 3.74: the wheel radius that c.spin counts with
   Object.assign(low, { gas: 0, brake: 0, hold: true, tipped: 0, lost: 0, scraped: 0 });
@@ -166,6 +168,7 @@ export function crawlStep(sim, c, T, dt) {
 
   show(c, T, s, angle / v45Lock(sim));
   soften(sim, c, T, s, dt);
+  if (T.water) wade(sim, c, T, s, dt);
   const was = [c.x, c.y, c.vx, c.vy, c.av], edge = 60;
   for (const [k, u, most] of [['x', 'vx', T.ww - edge], ['y', 'vy', T.wh - edge]]) if (c[k] < edge || c[k] > most) { c[k] = clamp(c[k], edge, most); c[u] = 0; }
   if (c.cones.length) conesStep(sim, c, dt);
@@ -199,7 +202,7 @@ function show(c, T, s, steer) {
 function feel(sim, c, T, s, low, dt) {
   const some = () => sim.env.random() - 0.5, dust = T.rocks ? [0.72, 0.52, 0.38] : [0.62, 0.52, 0.36], ca = Math.cos(c.a), sa = Math.sin(c.a), { wheels } = s.truck;
   s.hubs.forEach((h, i) => {
-    if (h.load < 300 || h.slip < 1.2 || c.parts.length > 300 || sim.env.random() > dt * 30 * Math.min(1, h.slip / 5)) return;
+    if (h.load < 300 || h.slip < 1.2 || s.water?.wheels[i] > 0.05 || c.parts.length > 300 || sim.env.random() > dt * 30 * Math.min(1, h.slip / 5)) return;
     const f = i < 2 ? wheels.front : wheels.back, l = (i % 2 ? -1 : 1) * wheels.side;
     c.parts.push({ x: c.x + ca * f - sa * l, y: c.y + sa * f + ca * l, h: c.z + 1 + c.gp * f, vx: c.vx * 0.2 - ca * h.slip * 3 + some() * 12, vy: c.vy * 0.2 - sa * h.slip * 3 + some() * 12, vh: 5 + sim.env.random() * 8, l: 0, m: 0.5 + sim.env.random() * 0.6, r: 3 + sim.env.random() * 4, c: dust, a: 0.8 });
   });

@@ -35,7 +35,7 @@ test('a run belongs on the same boards as in v4.8', () => {
 
 test('every board that a run can go on is in the list of its track', () => {
   const sim = createSim(data);
-  assert.equal(Object.keys(boardTracks).length, Object.keys(TRACKS).length - 5);
+  assert.equal(Object.keys(boardTracks).length, Object.keys(TRACKS).length - 6);
   for (const id of Object.keys(boardTracks)) {
     const open = !!sim.tracks.def(id).open, all = Object.keys(boardsFor(id, open, 120));
     for (const b of all) assert.match(b, /^(drift|ta|lap|race|drag)~[A-Za-z0-9_-]{1,40}(~[A-Za-z0-9_-]{1,12})?$/);

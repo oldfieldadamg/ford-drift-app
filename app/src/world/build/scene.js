@@ -10,6 +10,7 @@ import { buildFeatures, buildGround } from './features.js';
 import { buildMeasured } from './measured.js';
 import { MeshB } from './mesh.js';
 import { buildProvingGround } from './proving-ground.js';
+import { buildRiver } from './river.js';
 import { buildRockTrail } from './rock-trail.js';
 import { createPeople } from './people.js';
 import { buildNature } from './nature.js';
@@ -60,7 +61,7 @@ export function buildWorld({ key, track: T, pad, zones = false, block = T.dem ? 
   buildMeasured(X);flushWide();
   paintVenue(X);if(zones)v26Scene(X);wallVenue(X);chunks.add(main.a,lift,m=>m===METAL?SMALL:'');main.a.length=0;
   if(T.course){ // the proving ground and the rock trail: things on uneven ground, then what stands in the plain
-   X.flat=new MeshB();(T.rocks?buildRockTrail:buildProvingGround)(X);flush();chunks.add(X.flat.a,null);buildNature(X);flush();
+   X.flat=new MeshB();(T.rocks?buildRockTrail:T.water?buildRiver:buildProvingGround)(X);flush();chunks.add(X.flat.a,null);buildNature(X);flush();
    return {...done({b:rec.b.slice(),c:rec.c.slice()}),boards:X.boards};
   }
   const taken=placesVenue(X);flushWide();

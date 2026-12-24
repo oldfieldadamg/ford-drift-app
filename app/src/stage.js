@@ -12,6 +12,7 @@ import { createLife } from './render/life.js';
 import { carMaterials } from './render/materials.js';
 import { createRain } from './render/rain.js';
 import { createRenderer } from './render/renderer.js';
+import { createWater } from './render/water.js';
 import { createStance, feetOf } from './render/stance.js';
 import { createSurfaces } from './world/surface.js';
 import { THEMES } from './world/themes.js';
@@ -22,7 +23,7 @@ import { lampPower, skyFor } from './world/weather.js';
 export function createStage(canvas, scenery) {
   const renderer = createRenderer(canvas), rain = createRain(canvas), surfaces = createSurfaces(), materials = trackMaterials(surfaces, scenery);
   const marks = createMarks(), earth = createEarth(surfaces.ruts), smoke = createSmoke(), kinds = carMaterials(null), life = createLife(surfaces.shape), cockpit = createCockpit(renderer.cabin), stance = createStance(), guide = createGuideLine();
-  let car, shown, feet = feetOf(), track, hills, lamps = 0, wet = false, inside = false;
+  let car, shown, feet = feetOf(), track, hills, river, lamps = 0, wet = false, inside = false;
   renderer.scene.add(marks.mesh, ...earth.meshes, smoke.mesh, life.mesh, guide.mesh);
   const middle = state => state._g34?.h || 5; // height of the centre of gravity
   return {
@@ -34,9 +35,11 @@ export function createStage(canvas, scenery) {
     /** key: track id. Returns the reflections, which the other cars need too. */
     setTrack(sim, key, weather, zones, world) {
       if (track) { renderer.scene.remove(track.group); track.dispose(); }
+      if (river) { renderer.scene.remove(river.group); river.dispose(); river = undefined; }
       const T = sim.track;
       track = createTrack({ key, track: T, pad: sim.pad, zones, world }, materials);
       renderer.scene.add(track.group);
+      if (T.water) renderer.scene.add((river = createWater()).group);
       hills = T.elev && { height: (x, y) => elevAt(T, x, y), wall: (x, h, y) => v30WallHit(T, x, h, y) };
       return this.setLight(sim, weather);
     },
@@ -49,6 +52,7 @@ export function createStage(canvas, scenery) {
       surfaces.light(sky, wet ? 1 : 0);
       smoke.light(sky);
       earth.light(sky);
+      river?.light(sky);
       lamps = lampPower(weather);
       track.light({ night: 0.75, dusk: 0.5 }[weather.tod] || 0);
       return env;
@@ -86,6 +90,7 @@ export function createStage(canvas, scenery) {
       guide.update(sim, still || sim.track.course ? 'off' : opts.line || 'full');
       smoke.update(state.parts);
       earth.update(state.soil?.t);
+      river?.update(state, pose, shown?.meta.dims, dt);
       life.update(state, pose, dt, !still && opts.ambience !== false);
       surfaces.move(dt, still ? 0 : sound.mood, still ? 0 : state.sp);
       surfaces.lamps(lamps, pose, state.car.len, shown?.meta.dims, !still && (state.braking || state.cd > 0));

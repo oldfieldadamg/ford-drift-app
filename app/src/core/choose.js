@@ -14,8 +14,9 @@ export const CARS = {
 const BUILT_IN = {
   skid: 'Skid Pad Practice', motorlandsp: 'MotorLand SP', fair: 'Fairlane Sweepers', depot: 'Dearborn Depot', ridge: 'Ridge Run',
   ddc: 'DDC Handling Track', drag: 'Drag Strip', offroad: 'Badlands Off-Road Park', dirttest: 'Dirt Test Track',
-  proving: 'Truck Proving Ground', rocktrail: 'Sandstone Trail',
+  proving: 'Truck Proving Ground', rocktrail: 'Sandstone Trail', river: 'River Crossing',
 };
+const ONLY_LOW = ['rocktrail', 'river']; // only for trucks with a low range
 const REAL = {
   suzuka: 'Suzuka', spa: 'Spa-Francorchamps', nurb: 'Nürburgring GP', brands: 'Brands Hatch GP', zandvoort: 'Zandvoort', rbring: 'Red Bull Ring',
   ebisukita: 'Ebisu Kita', ebisunishi: 'Ebisu Nishi', tsukuba: 'Tsukuba', laguna: 'Laguna Seca', roadatlanta: 'Road Atlanta', lydden: 'Lydden Hill',
@@ -36,7 +37,7 @@ export function modesFor(track, own = {}) {
   if (!(track in TRACKS)) return !Object.hasOwn(own, track) ? [] : surfaceOf(own[track]) === 'dirt' ? ['ta', 'drift', 'race'] : ['drift', 'ta', 'race'];
   if (track === 'drag') return ['drag'];
   if (['dirttest', 'proving'].includes(track)) return ['ta', 'drift'];
-  if (track === 'rocktrail') return ['ta'];
+  if (ONLY_LOW.includes(track)) return ['ta'];
   if (track === 'offroad') return ['ta', 'drift', 'race'];
   return ['drift', 'ta', ...(['skid', 'motorlandsp'].includes(track) ? [] : ['race']), ...(v39Ok(track) ? ['tandem'] : [])];
 }
@@ -70,7 +71,7 @@ export function choose(search, save, saved = {}) {
   const last = there(save?.track) ? save.track : 'fair', track = pick('track', there(q.get('track')) ? [q.get('track')] : [], namesRun(search) ? 'skid' : last), old = save?.wx || {};
   const cars = [...Object.keys(CARS), ...Object.keys(saved)], modes = modesFor(track, own), before = save?.gm?.mode === 'drift' && save.gm.tandem ? 'tandem' : save?.gm?.mode;
   let car = pick('car', cars, cars.includes(save?.car) ? save.car : 'mustang');
-  if (track === 'rocktrail' && namesRun(search) && !Object.hasOwn(CRAWLERS, car)) car = Object.keys(CRAWLERS)[0]; // no other car can go there
+  if (ONLY_LOW.includes(track) && namesRun(search) && !Object.hasOwn(CRAWLERS, car)) car = Object.keys(CRAWLERS)[0]; // no other car can go there
   return {
     car,
     track,
