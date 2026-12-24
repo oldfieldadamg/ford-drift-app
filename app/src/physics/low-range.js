@@ -9,6 +9,7 @@ import { v26Step } from './score.js';
 import { FEAT, V48_LIQ, terrainAt, v48LiqStep } from './terrain.js';
 import { ageParticles, clock, readInput, stageProgress } from './step.js';
 import { trackQuery } from './track.js';
+import { trailStep } from './trails.js';
 import { v45Lock } from './tyres.js';
 import { SOILS, softAt, soilStep } from './soil.js';
 import { enter, wade } from './wading.js';
@@ -170,6 +171,7 @@ export function crawlStep(sim, c, T, dt) {
   for (const [k, u, most] of [['x', 'vx', T.ww - edge], ['y', 'vy', T.wh - edge]]) if (c[k] < edge || c[k] > most) { c[k] = clamp(c[k], edge, most); c[u] = 0; }
   if (c.cones.length) conesStep(sim, c, dt);
   v48LiqStep(sim, c, T, dt);
+  if (T.park) trailStep(sim, c, T, dt);
   v27Collide(sim, c, T, dt); // walls and things push the truck on the map
   s.x += (c.x - was[0]) / METRE; s.y -= (c.y - was[1]) / METRE; s.vx += (c.vx - was[2]) * V4PU; s.vy -= (c.vy - was[3]) * V4PU; s.wz -= c.av - was[4];
   c.sp = Math.hypot(s.vx, s.vy, s.vz) * METRE;

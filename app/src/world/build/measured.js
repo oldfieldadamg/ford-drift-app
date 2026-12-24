@@ -3,10 +3,12 @@
 import { edgeAt } from '../../physics/survey.js';
 import { elevAt } from '../../physics/terrain.js';
 import { clamp } from '../../physics/util.js';
+import { parkLook } from './park.js';
 import { soaked, surfaceLook } from './proving-ground.js';
 import { shoreLook } from './river.js';
 import { stoneLook } from './rock-trail.js';
 
+const PARK = [[47, 4], [160, 8], [600, 16], [1500, 32], [4000, 64], [Infinity, 256]]; // [up to this far from a trail, the largest square there, in cells]
 const TOP = 14; // the whole square is 2 ** TOP cells wide, about 15 km
 const UP = 0.3; // as high above the measured ground as the asphalt of the other tracks
 const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
@@ -29,16 +31,24 @@ export function buildMeasured(X) {
   const fromX = T.survey.edge.x0 + U * Math.round(T.survey.edge.nx / 2 - half), fromZ = T.survey.edge.z0 + U * Math.round(T.survey.edge.nz / 2 - half); // on the points of the map of the asphalt
   const X_ = i => fromX + i * U, Z_ = j => fromZ + j * U, key = (i, j) => i * 32768 + j, heights = new Map(), leaves = [], corners = new Set();
   const high = (i, j) => { const k = key(i, j); let h = heights.get(k); if (h === undefined) heights.set(k, h = height(X_(i), Z_(j))); return h; };
-  const road = T.pts.filter((_, i) => i % 6 === 0), away = (x, z) => { let d = Infinity; for (const p of road) d = Math.min(d, (p[0] - x) ** 2 + (p[1] - z) ** 2); return Math.sqrt(d); };
+  const road = [T.pts, ...(T.br || []).map(b => b.pts)].flatMap(l => l.filter((_, i) => i % 6 === 0)), away = (x, z) => { let d = Infinity; for (const p of road) d = Math.min(d, (p[0] - x) ** 2 + (p[1] - z) ** 2); return Math.sqrt(d); };
   const split = (i, j, s) => {
     if (s === 1) return false;
     if (s > 256) return true;
     const h = s / 2, x = X_(i + h), z = Z_(j + h), reach = s * U * 0.71, d = Math.max(0, away(x, z) - reach);
+    if (T.park) { // no edge to cut along: trails fade into the ground. Squares of 1 m on them, down to 25 cm where a ledge or a stone wants it
+      if (s > PARK.find(([to]) => d < to)[1]) return true;
+      if (s === 2 && d > 60) return false;
+      return bent(i, j, s, d < 60 ? 0.12 : d < 600 ? 0.6 : 1.2 + d * 0.0022);
+    }
     if (d > 6000 && s <= 32 || d > 25000 && s <= 128) return false;
     const e = d < 400 ? edgeAt(T, x, z) : Infinity;
     if (d < 400 && s > 8 || e < Infinity && (Math.abs(e) < reach + 3 || e < 0 && s > 2)) return true;
     if (s === 2 && e > 0) return false;
-    const a = high(i, j), b = high(i + s, j), c = high(i, j + s), f = high(i + s, j + s), miss = e < 0 ? 0.12 : 1.2 + d * 0.0022;
+    return bent(i, j, s, e < 0 ? 0.12 : 1.2 + d * 0.0022);
+  };
+  const bent = (i, j, s, miss) => { // is the ground anywhere further from a flat square than this?
+    const h = s / 2, a = high(i, j), b = high(i + s, j), c = high(i, j + s), f = high(i + s, j + s);
     return Math.abs(high(i + h, j + h) - (a + b + c + f) / 4) > miss || Math.abs(high(i + h, j) - (a + b) / 2) > miss || Math.abs(high(i, j + h) - (a + c) / 2) > miss || Math.abs(high(i + s, j + h) - (b + f) / 2) > miss || Math.abs(high(i + h, j + s) - (c + f) / 2) > miss;
   };
   const visit = (i, j, s) => {
@@ -53,12 +63,13 @@ export function buildMeasured(X) {
     const k = `${x},${z},${asphalt}`; let v = looks.get(k); if (v) return v;
     const w = Math.min(Math.max(step, 1) * U, 400) / 2, dx = height(x + w, z) - height(x - w, z), dz = height(x, z + w) - height(x, z - w), l = Math.hypot(dx, 2 * w, dz), n = [-dx / l, 2 * w / l, -dz / l];
     let colour, m = asphalt ? 12 : 11;
-    if (T.rocks) ({ colour, m } = stoneLook(E, x, z, height(x, z), n[1]));
+    if (T.park) ({ colour, m } = parkLook(T.park, x, z, height(x, z), n[1]));
+    else if (T.rocks) ({ colour, m } = stoneLook(E, x, z, height(x, z), n[1]));
     else if (T.water?.river) ({ colour, m } = shoreLook(E, x, z, asphalt, trackLine));
     else if (asphalt && T.course) ({ colour, m } = surfaceLook(E, x, z, trackLine(x, z)));
     else if (asphalt) { const d = trackLine(x, z); colour = E.asphalt.map(c => c * (1.13 - 0.3 * Math.exp(-((d / 26) ** 2)))); } // darker where everybody drives
     else { const { forest, bare } = cover(x, z), steep = clamp((0.84 - n[1]) / 0.2, 0, 1); colour = mix(mix(mix(E.ground, floor, forest), soil, bare), rock, steep * 0.8); }
-    if (T.water?.still) colour = soaked(colour, height(x, z) / 10.17 - T.water.level, x, z);
+    if (T.water?.still && !T.park) colour = soaked(colour, height(x, z) / 10.17 - T.water.level, x, z);
     looks.set(k, v = { n, colour, m });
     return v;
   };
@@ -82,8 +93,8 @@ export function buildMeasured(X) {
   for (const [i, j, s] of leaves) {
     const round = [], at = [[i, j], [i + s, j], [i + s, j + s], [i, j + s]];
     at.forEach((p, q) => { round.push(p); between(...p, ...at[(q + 1) % 4], round); });
-    const x = X_(i + s / 2), z = Z_(j + s / 2), e = away(x, z) < 1200 ? edgeAt(T, x, z) : Infinity;
-    const p = round.map(([a, b]) => P(X_(a), Z_(b), high(a, b), s === 1 ? edgeAt(T, X_(a), Z_(b)) : e)); // larger squares are all on one side
+    const x = X_(i + s / 2), z = Z_(j + s / 2), e = !T.park && away(x, z) < 1200 ? edgeAt(T, x, z) : Infinity;
+    const p = round.map(([a, b]) => P(X_(a), Z_(b), high(a, b), s === 1 && !T.park ? edgeAt(T, X_(a), Z_(b)) : e)); // larger squares are all on one side
     if (s === 1 && p.some(q => q.e < 0) && p.some(q => q.e >= 0)) { cut(p[0], p[1], p[2], s); cut(p[0], p[2], p[3], s); continue; }
     if (p.length === 4) { tri(p[0], p[1], p[2], e < 0, s); tri(p[0], p[2], p[3], e < 0, s); continue; }
     const c = P(x, z, s > 1 ? high(i + s / 2, j + s / 2) : height(x, z));

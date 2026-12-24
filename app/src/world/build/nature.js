@@ -4,7 +4,7 @@ const col3=(c,k)=>[c[0]*k,c[1]*k,c[2]*k];
 export function buildNature(X){
   const {T,TG,main,E,rnd,at,onRoad,farFromTrack,hw,n,areaK,mk}=X;
  const cx0=T.ww/2,cz0=T.wh/2;
- if(TG||T.rocks){/* forest() in touge.js, after the hills; rock-trail.js */}
+ if(TG||T.rocks||T.park){/* forest() in touge.js, after the hills; rock-trail.js; park.js */}
  else if(T.theme==='fair'||T.theme==='ridge'||T.theme==='ddc'||T.theme==='dirt'){
   const pine=T.theme==='ridge'||T.theme==='dirt',N=Math.round((T.theme==='dirt'?260:(pine?520:(T.theme==='ddc'?150:380)))*areaK);
   for(let k=0,placed=0;placed<N&&k<6000*areaK;k++){
