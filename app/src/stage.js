@@ -3,6 +3,7 @@ import { WFINS } from './physics/car-data.js';
 import { SOIL_LOOKS, soilShown } from './physics/soil.js';
 import { elevAt, terrainAt } from './physics/terrain.js';
 import { v30WallHit } from './physics/touge.js';
+import { createBlowingDust } from './render/blowing-dust.js';
 import { createCockpit } from './cockpit/cockpit.js';
 import { insideOf } from './cockpit/interiors/outside.js';
 import { moveCamera } from './render/camera.js';
@@ -25,7 +26,7 @@ import { lampPower, skyFor } from './world/weather.js';
 /** scenery: from loadScenery(). */
 export function createStage(canvas, scenery) {
   const renderer = createRenderer(canvas), rain = createRain(canvas), surfaces = createSurfaces(), materials = trackMaterials(surfaces, scenery);
-  const marks = createMarks(), earth = createEarth(surfaces.ruts), smoke = createSmoke(), kinds = carMaterials(null), life = createLife(surfaces.shape), cockpit = createCockpit(renderer.cabin), stance = createStance(), guide = createGuideLine(), hollows = createHollows(surfaces, SOIL_LOOKS, soilShown);
+  const marks = createMarks(), earth = createEarth(surfaces.ruts), smoke = createSmoke(), kinds = carMaterials(null), life = createLife(surfaces.shape), cockpit = createCockpit(renderer.cabin), stance = createStance(), guide = createGuideLine(), dust = createBlowingDust(), hollows = createHollows(surfaces, SOIL_LOOKS, soilShown);
   let car, shown, feet = feetOf(), track, hills, river, lamps = 0, wet = false, inside = false;
   renderer.early = hollows.prepare;
   renderer.scene.add(marks.mesh, hollows.mesh, ...earth.meshes, smoke.mesh, life.mesh, guide.mesh);
@@ -95,7 +96,8 @@ export function createStage(canvas, scenery) {
       car.update(pose, { lock: sim.lock, hand: state.hand, boosting: !still && state.boosting, braking: !still && (state.braking || state.cd > 0), cgHeight: middle(state), inside, open: inside && cockpit.now.open });
       track.update(state);
       guide.update(sim, still || sim.track.course ? 'off' : opts.line || 'full');
-      smoke.update(state.parts);
+      const dry = !still && !wet && !sim.as48 && (sim.track.surf === 'dirt' || !!sim.track.rocks);
+      smoke.update(state.parts, dust.update(sim, dt, dry && opts.ambience !== false));
       earth.update(state.soil?.t);
       river?.update(state, pose, shown?.meta.dims, dt);
       const deep = opts.deepRuts !== false && (sim.track.surf === 'dirt' || !!sim.track.rocks);

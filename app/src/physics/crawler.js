@@ -58,6 +58,7 @@ export function createCrawler(truck, metre, ground) {
   for (const x of [0, a * 0.5, -b * 0.5]) points.push([x, 0, low], [x, sill, low + 0.12], [x, -sill, low + 0.12]);
   for (const y of [-0.7, 0, 0.7]) points.push([a + nose[0], y, nose[1] - truck.cg], [-b - tail[0], y, tail[1] - truck.cg]);
   for (const x of [a * 0.35, -b * 0.8]) for (const s of [-1, 1]) points.push([x, s * W * 0.42, roof], [x * 1.4, s * W / 2, roof * 0.35]);
+  const steel = points.length; // all of these, and then the tyres:
   for (const [x, y] of at) points.push([x, y + Math.sign(y) * 0.13, -hang]); // the outside of each wheel, for a truck on its side: spokes only feel what is under them
 
   const hubs = at.map(() => ({ u: 0, du: 0, turn: 0, angle: 0, sx: 0, sy: 0, load: 0, slip: 0, push: 0, grip: 1 }));
@@ -67,6 +68,7 @@ export function createCrawler(truck, metre, ground) {
     // water: from createWade in water.js, where there is some.
     // soft: N that it takes to press ruts, for all wheels. grip of a wheel (hubs): a share of the truck's, where the ground under it is different
     touch: 0, knock: 0, // how hard the body presses on the ground, N, and the fastest hit since it was last read, m/s
+    rub: { power: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 }, // where steel grates over the ground hardest since it was last read: W, the place, and how it slides there, m/s
     X: [1, 0, 0], Y: [0, 1, 0], Z: [0, 0, 1],
   };
   function axes() {
@@ -194,6 +196,8 @@ export function createCrawler(truck, metre, ground) {
       push(nx * N - sx * k, ny * N - sy * k, nz * N - sz * k, rx, ry, rz);
       s.touch += N;
       if (!hit[i]) { hit[i] = 1; s.knock = Math.max(s.knock, -un); }
+      const power = k * (sx * sx + sy * sy + sz * sz);
+      if (i < steel && power > s.rub.power) Object.assign(s.rub, { power, x: qx, y: qy, z: z + rz + deep, vx: sx, vy: sy, vz: sz });
     }
     const v = Math.hypot(vx, vy, vz), wind = 0.5 * AIR * truck.cda * v; Fx -= wind * vx; Fy -= wind * vy; Fz -= wind * vz;
     if (s.water) { s.water.press(s, push); for (let i = 0; i < 4; i++) tq[i] += s.water.churn[i]; }

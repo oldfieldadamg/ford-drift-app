@@ -11,6 +11,7 @@ import { ageParticles, clock, readInput, stageProgress } from './step.js';
 import { trackQuery } from './track.js';
 import { trailStep } from './trails.js';
 import { v45Lock } from './tyres.js';
+import { scrape } from './scrape.js';
 import { SOILS, softAt, soilStep } from './soil.js';
 import { enter, wade } from './wading.js';
 import { clamp, wrapPi } from './util.js';
@@ -205,6 +206,7 @@ function feel(sim, c, T, s, low, dt) {
     const f = i < 2 ? wheels.front : wheels.back, l = (i % 2 ? -1 : 1) * wheels.side;
     c.parts.push({ x: c.x + ca * f - sa * l, y: c.y + sa * f + ca * l, h: c.z + 1 + c.gp * f, vx: c.vx * 0.2 - ca * h.slip * 3 + some() * 12, vy: c.vy * 0.2 - sa * h.slip * 3 + some() * 12, vh: 5 + sim.env.random() * 8, l: 0, m: 0.5 + sim.env.random() * 0.6, r: 3 + sim.env.random() * 4, c: dust, a: 0.8 });
   });
+  scrape(sim, c, T, s, dt);
   low.scraped = Math.max(0, low.scraped - dt);
   if (s.knock > 0.25 && !low.scraped) { low.scraped = 0.3; engBurst(sim, 140 + sim.env.random() * 90, 0.9, 0.16, Math.min(0.9, s.knock * 0.5)); sim.cam.shake = Math.max(sim.cam.shake, Math.min(0.6, s.knock * 0.12)); }
   s.knock = 0;

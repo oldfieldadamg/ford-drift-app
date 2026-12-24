@@ -14,6 +14,7 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 ## Next
 
 - **Off-road park** (branch `claude/project-thread-tfmi8n`, `docs/offroad-park.md`), for after 5.6: Red Fins Trail Park, stage one with base camp, Meadow Loop and Red Fins. It drives and is tested; Adam has not judged it yet. Next, if Adam likes it: Granite Gully (boulders), a shelf road up the mountain, Timber Run, Anvil Canyon and a play area in the gravel pit, as in the proposal. What's New line: "Red Fins Trail Park: roam a whole off-road park in the Bronco or the Raptor R, over real sandstone fins from Moab."
+- **Stones, sparks and wind-blown dust** (branch `claude/project-thread-2tj4w4`, on top of the park; `docs/soft-ground.md`), for the park's next test version. Not judged by Adam yet. What's New line: "Stones bounce, steel strikes sparks on rock, and the wind blows dust over dry ground."
 - Not judged by Adam yet: the water in the Proving Ground's crossing. Water in own tracks and on the other dirt tracks is still the old flat splash.
 - Low range has the real dirt grip, 0.68; high range has about 1 g. Adam is asked which one to use.
 - The cockpit view: Adam said "not right atm in some cars". Ask which zoom and height they end up with; they could become the usual ones.

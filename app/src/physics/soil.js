@@ -10,17 +10,18 @@ import { ONE_G } from './terrain.js';
 import { clamp, lerp, mulberry } from './util.js';
 
 const UNIT = 10.17; // game units in a metre
-/** Bekker's numbers: kc, kf (stiffness), n (how fast it gets stiffer with depth), phi (degrees, friction inside the soil: the steepest slope a wheel gets a hold on). wall: the steepest the walls of a rut stand, rise over run; damp loam sticks together (by the usual formula even upright at this height), dry sand does not. dusty: 0 to 1, lump: size of its lumps against loam's, print: how well it keeps the shape of the tread and of the walls, 0 to 1. Colours: tint of its dust, clod of its lumps, rut of what comes to light below. */
+/** Bekker's numbers: kc, kf (stiffness), n (how fast it gets stiffer with depth), phi (degrees, friction inside the soil: the steepest slope a wheel gets a hold on). wall: the steepest the walls of a rut stand, rise over run; damp loam sticks together (by the usual formula even upright at this height), dry sand does not. dusty: 0 to 1, stony: share of its lumps that are stones, lump: size of its lumps against loam's, print: how well it keeps the shape of the tread and of the walls, 0 to 1. Colours: tint of its dust, clod of its lumps, rut of what comes to light below. */
 export const SOILS = {
-  loam: { kc: 5.27, kf: 1515.04, n: 0.7, phi: 29, wall: 2, dusty: 1, lump: 1, print: 1, tint: [0.62, 0.52, 0.36], clod: [0.36, 0.26, 0.17], rut: [0.46, 0.355, 0.24] }, // sandy loam, 15% water
-  sand: { kc: 0.99, kf: 1528.43, n: 1.1, phi: 28, wall: 0.6, dusty: 0.6, lump: 0.6, print: 0.1, tint: [0.78, 0.68, 0.5], clod: [0.72, 0.6, 0.42], rut: [0.72, 0.6, 0.42] }, // dry sand
-  mud: { kc: 1.52, kf: 119.61, n: 0.15, phi: 11, wall: 0.3, dusty: 0, lump: 1.35, print: 1, tint: [0.3, 0.22, 0.14], clod: [0.17, 0.11, 0.065], rut: [0.21, 0.145, 0.09] }, // lean clay, 32% water
+  loam: { kc: 5.27, kf: 1515.04, n: 0.7, phi: 29, wall: 2, dusty: 1, stony: 0.12, lump: 1, print: 1, tint: [0.62, 0.52, 0.36], clod: [0.36, 0.26, 0.17], rut: [0.46, 0.355, 0.24] }, // sandy loam, 15% water
+  sand: { kc: 0.99, kf: 1528.43, n: 1.1, phi: 28, wall: 0.6, dusty: 0.6, stony: 0.02, lump: 0.6, print: 0.1, tint: [0.78, 0.68, 0.5], clod: [0.72, 0.6, 0.42], rut: [0.72, 0.6, 0.42] }, // dry sand
+  mud: { kc: 1.52, kf: 119.61, n: 0.15, phi: 11, wall: 0.3, dusty: 0, stony: 0, lump: 1.35, print: 1, tint: [0.3, 0.22, 0.14], clod: [0.17, 0.11, 0.065], rut: [0.21, 0.145, 0.09] }, // lean clay, 32% water
 };
-SOILS.red = { ...SOILS.loam, tint: [0.7, 0.48, 0.34], clod: [0.42, 0.25, 0.16], rut: [0.45, 0.28, 0.19] }; // the same between red rocks
+SOILS.red = { ...SOILS.loam, stony: 0.25, stone: [0.62, 0.44, 0.34], tint: [0.7, 0.48, 0.34], clod: [0.42, 0.25, 0.16], rut: [0.45, 0.28, 0.19] }; // the same between red rocks
 const ROAD = 0.015, PACKED = 0.003, FIELD = 0.25, MUD = 0.2; // how deep the ground is loose: a crust on the road, less on ramps, more beside the road. Under it, it is as hard as before
 const SCRAPE = 0.035; // a spinning wheel tears up this much more of the packed ground under the crust
 const SHOULDER = 12; // units over which the road's crust goes over into the field
 const LOOSE_TREAD = 0.5; // share of the hollow in the tread that is full of earth when it leaves the ground, and is thrown out
+const STONE = 0.3, GREY = [0.46, 0.43, 0.39]; // how much of its speed into the ground a stone comes back with on soil, and its colour
 const LUMPS = 0.6, LUMP = 1.2e-5; // share of what is thrown that flies as lumps one can see, and the size of a middling one, m3
 const FLAT = 0.02; // how far a tyre flattens where it stands
 const REACH = 6, STEP = 0.07; // the ground is felt at 2 x REACH + 1 places along the tyre, this far apart
@@ -156,8 +157,8 @@ function throwUp(sim, c, S, own, w, soil, thrown, along, across, slopes, dt, tyr
     // Spinning: with the tread. Braking or sliding: pushed along by the tyre.
     const f = spins ? w.vx * w.cx + w.vy * w.cy - v * Math.cos(angle) : -along * 0.5 * k + v * 0.3, s = wide + across * 0.6 * k, up = spins ? v * Math.sin(angle) : 0.3 * k * Math.hypot(along, across) + 0.5;
     const vx = (w.cx * f + w.cy * s) / V4PU, vy = (w.cy * f - w.cx * s) / V4PU, vh = Math.max(3, up / V4PU), from = spins ? -0.25 : 0.2, off = (rnd() - 0.5) * tyre.b * UNIT;
-    const rise = vh - slopes[0] * vx - slopes[1] * vy, size = (0.09 + 0.3 * rnd() ** 3) * soil.lump;
-    emitClod(sim, { t: S.t, x: w.x + (w.cx * from) * UNIT - w.cy * off, y: w.y + (w.cy * from) * UNIT + w.cx * off, h: low + 1.2, vx, vy, vh, g: ONE_G, land: clamp((rise + Math.sqrt(rise * rise + 2 * ONE_G * 1.2)) / ONE_G, 0.05, 4), size, turn: rnd(), tint: soil.clod });
+    const rise = vh - slopes[0] * vx - slopes[1] * vy, size = (0.09 + 0.3 * rnd() ** 3) * soil.lump, turn = rnd(), stone = turn * 9.7 % 1 < soil.stony;
+    emitClod(sim, { t: S.t, x: w.x + (w.cx * from) * UNIT - w.cy * off, y: w.y + (w.cy * from) * UNIT + w.cx * off, h: low + 1.2, vx, vy, vh, g: ONE_G, land: clamp((rise + Math.sqrt(rise * rise + 2 * ONE_G * 1.2)) / ONE_G, 0.05, 4), size, turn, slope: slopes, ...(stone ? { bounce: STONE, tint: soil.stone || GREY } : { tint: soil.clod }) });
   }
   own.dust = Math.min(own.dust + thrown * soil.dusty * 4000 * dt, 3);
   for (; own.dust >= 1; own.dust--) if (c.parts.length < 400) {

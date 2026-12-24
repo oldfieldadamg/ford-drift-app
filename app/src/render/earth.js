@@ -3,6 +3,7 @@ import { BufferAttribute, BufferGeometry, DynamicDrawUsage, InstancedBufferGeome
 
 const RUTS = 5000, WHEELS = 4, LUMPS = 2400; // the oldest go first
 const POINT = 18, CORNERS = 4, ABOVE = 0.9, BEHIND = 5; // numbers per corner; as high above the ground as tyre marks; units
+const FLAT = [0, 0];
 const clear = attribute => { attribute.clearUpdateRanges(); attribute.needsUpdate = false; };
 
 /**
@@ -54,22 +55,52 @@ function createRuts(material) {
 
 // An uneven lump: a ball of eight triangles, pushed out of shape.
 const LUMP = [[1, 0.1, 0], [-0.9, -0.1, 0.2], [0.1, 0.8, 0.1], [0, -0.7, -0.1], [-0.1, 0.1, 1], [0.2, 0, -0.9]], FACES = [[0, 2, 4], [2, 1, 4], [1, 3, 4], [3, 0, 4], [2, 0, 5], [1, 2, 5], [3, 1, 5], [0, 3, 5]];
-/** Lumps know their whole way when they start, so nothing is worked out for them later: the graphics card puts each where it is by now. They stay where they land until their place is needed. */
+/**
+ * Lumps know their whole way when they start, so nothing is worked out for them later: the graphics card puts each where it is by now. They stay where they land until their place is needed.
+ * Earth stays where it falls. A stone (bounce) jumps three times, always lower, and rolls to a stop, on the slope that the truck stands on. A spark (hot) is a streak along its way that cools and is gone.
+ */
 function createLumps() {
-  const WIDE = 13, data = new InstancedInterleavedBuffer(new Float32Array(LUMPS * WIDE), WIDE).setUsage(DynamicDrawUsage), corners = new Float32Array(FACES.flat().flatMap(k => LUMP[k])), facing = [];
+  const WIDE = 17, data = new InstancedInterleavedBuffer(new Float32Array(LUMPS * WIDE), WIDE).setUsage(DynamicDrawUsage), corners = new Float32Array(FACES.flat().flatMap(k => LUMP[k])), facing = [];
   for (const f of FACES) { const [a, b, c] = f.map(k => new Vector3(...LUMP[k])), n = b.clone().sub(a).cross(c.clone().sub(a)).normalize(); if (n.dot(a) < 0) n.negate(); facing.push(...n, ...n, ...n); }
   const part = (size, from) => new InterleavedBufferAttribute(data, size, from), geometry = new InstancedBufferGeometry();
-  geometry.setAttribute('position', new BufferAttribute(corners, 3)).setAttribute('normal', new BufferAttribute(new Float32Array(facing), 3)).setAttribute('start', part(3, 0)).setAttribute('push', part(3, 3)).setAttribute('when', part(4, 6)).setAttribute('tone', part(3, 10));
+  geometry.setAttribute('position', new BufferAttribute(corners, 3)).setAttribute('normal', new BufferAttribute(new Float32Array(facing), 3)).setAttribute('start', part(3, 0)).setAttribute('push', part(3, 3)).setAttribute('when', part(4, 6)).setAttribute('tone', part(3, 10)).setAttribute('more', part(4, 13));
   geometry.instanceCount = 0;
   const light = { value: new Vector3(1, 1, 1) }, now = { value: 0 }, mesh = new Mesh(geometry, new ShaderMaterial({
     fog: true, side: 2, uniforms: { ...UniformsUtils.clone(UniformsLib.fog), light, now },
-    vertexShader: `attribute vec3 start, push, tone; attribute vec4 when; uniform float now; uniform vec3 light; varying vec3 colour;
+    vertexShader: `attribute vec3 start, push, tone; attribute vec4 when, more; uniform float now; uniform vec3 light; varying vec3 colour;
 #include <fog_pars_vertex>
-void main() { // when: the moment it starts, how long it flies, its size, and a number of its own
-  float age = clamp(now - when.x, 0.0, when.y), turn = when.w * 6.28 + age * (6.0 + 20.0 * when.w), c = cos(turn), s = sin(turn);
-  mat3 roll = mat3(c, s, 0.0, -s, c, 0.0, 0.0, 0.0, 1.0) * mat3(1.0, 0.0, 0.0, 0.0, c, s, 0.0, -s, c);
-  vec3 n = roll * normal, at = start + push * age + vec3(0.0, -49.8 * age * age, 0.0) + roll * position * when.z * vec3(1.0, 0.65, 0.8);
-  colour = tone * light * (0.72 + 0.38 * n.y) * (0.85 + 0.3 * when.w);
+const float G = 99.6, KEEP = 0.82, DRAG = 60.0; // gravity; how much of its way along the ground a stone keeps in a jump; what stops it when it rolls, 0.6 g
+void main() { // when: the moment it starts, how long it flies, its size, and a number of its own. more: how high it bounces (0: not at all), the slope of the ground to x and to z, and how many seconds it glows (0: it is a stone or earth)
+  float age = max(0.0, now - when.x), t = min(age, when.y), flown = t;
+  vec3 at = start + push * t - vec3(0.0, 0.5 * G * t * t, 0.0), v = push - vec3(0.0, G * t, 0.0);
+  if (more.x > 0.0 && age > when.y) {
+    vec3 up = normalize(vec3(-more.y, 1.0, -more.z));
+    float left = age - when.y;
+    for (int i = 0; i < 3; i++) {
+      float into = min(0.0, dot(v, up)), air = -2.0 * into * more.x / (G * up.y);
+      v = (v - up * into) * KEEP - up * into * more.x;
+      t = clamp(left, 0.0, air);
+      at += v * t - vec3(0.0, 0.5 * G * t * t, 0.0); v.y -= G * t; left -= air; flown += t;
+      if (left <= 0.0) break;
+    }
+    if (left > 0.0) {
+      v -= up * dot(v, up);
+      float fast = length(v), rolls = min(left, fast / DRAG);
+      if (fast > 0.01) at += v / fast * (fast * rolls - 0.5 * DRAG * rolls * rolls);
+      flown += rolls;
+    }
+  }
+  if (more.w > 0.0) {
+    float old = min(1.0, age / more.w), there = step(age, more.w) * step(when.x, now);
+    vec3 way = normalize(v), side = normalize(cross(way, vec3(0.31, 0.2, 0.93))), top = cross(side, way);
+    at += (way * position.x * min(2.4, length(v) / 60.0) + (side * position.z + top * position.y) * when.z) * there;
+    colour = mix(mix(vec3(1.0, 0.86, 0.5), vec3(1.0, 0.42, 0.06), smoothstep(0.0, 0.45, old)), vec3(0.5, 0.07, 0.01), smoothstep(0.4, 1.0, old));
+  } else {
+    float turn = when.w * 6.28 + flown * (6.0 + 20.0 * when.w), c = cos(turn), s = sin(turn);
+    mat3 roll = mat3(c, s, 0.0, -s, c, 0.0, 0.0, 0.0, 1.0) * mat3(1.0, 0.0, 0.0, 0.0, c, s, 0.0, -s, c);
+    at += roll * position * when.z * vec3(1.0, 0.65, 0.8);
+    colour = tone * light * (0.72 + 0.38 * (roll * normal).y) * (0.85 + 0.3 * when.w);
+  }
   vec4 mvPosition = viewMatrix * vec4(at, 1.0);
   gl_Position = projectionMatrix * mvPosition;
 #include <fog_vertex>
@@ -85,8 +116,8 @@ void main() { gl_FragColor = vec4(colour, 1.0);
   let next = 0;
   return {
     mesh,
-    clod({ x, y, h, vx, vy, vh, t, land, size, turn, tint }) {
-      data.array.set([x, h, y, vx, vh, vy, t, land, size, turn, tint[0] ** 2.2, tint[1] ** 2.2, tint[2] ** 2.2], next * WIDE);
+    clod({ x, y, h, vx, vy, vh, t, land, size, turn, tint, bounce = 0, slope: [toX, toY] = FLAT, hot = 0 }) {
+      data.array.set([x, h, y, vx, vh, vy, t, land, size, turn, tint[0] ** 2.2, tint[1] ** 2.2, tint[2] ** 2.2, bounce, toX, toY, hot], next * WIDE);
       data.addUpdateRange(next * WIDE, WIDE);
       data.needsUpdate = true;
       next = (next + 1) % LUMPS;

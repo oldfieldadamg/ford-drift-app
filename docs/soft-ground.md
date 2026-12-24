@@ -7,7 +7,9 @@ On tracks with a dirt surface the ground gives way under the player's car: Badla
 | `physics/earth-map.js` | the shape of the ground: heights in squares of 5 cm, pressed, dug, heaped up, sliding |
 | `physics/soil.js` | the soils, how deep each wheel stands, what it digs and what that costs |
 | `render/hollows.js`, `world/hollow-shader.js` | draw that shape: a fine net where something changed |
-| `render/earth.js` | flying lumps, and flat painted ruts: beyond 23 m, in the drone replay, and with the setting "Real holes and heaps in dirt" off |
+| `physics/scrape.js` | chips and sparks where a crawling truck's steel hits bare rock |
+| `render/blowing-dust.js` | dust that the wind lifts off dry, open ground |
+| `render/earth.js` | flying lumps, stones and sparks, and flat painted ruts: beyond 23 m, in the drone replay, and with the setting "Real holes and heaps in dirt" off |
 
 ## The shape of the ground
 
@@ -40,6 +42,18 @@ kc in kN/m^(n+1), kf in kN/m^(n+2), phi in degrees. The costs are for the first 
 - To get out, a wheel climbs the wall of its hole. That pushes the car back, at most as steep as loose earth stands (the angle phi).
 - What is carried away flies: lumps as large as 1 to 4 cm, with 45 to 90% of the speed of the tread, and dust from dry ground.
 
+## Stones, chips and sparks
+
+Only for the eye: nothing here touches the driving. All are drawn with the flying lumps, in the same one draw. The graphics card works out their whole way from how they start.
+
+- Some of what a wheel throws is stones: 12% on dirt roads and fields, 25% between red rocks, 2% in sand, none in mud. Earth stays where it falls; a stone jumps three times, each time lower, and rolls to a stop. It comes back up with 30% of the speed it came down with (measured: 28 to 32% on soft soil) and keeps 82% of its speed along the ground (measured: 80 to 83%) [3].
+- In low range and on rock (the crawling model), `crawler.js` keeps the place where skid plates, bumpers or sills rub hardest (`s.rub`). On bare rock that throws chips, more after a hard knock. They bounce with 35% (measured on bedrock: 33 to 37%) [3].
+- Sparks fly only when the steel slides faster than 1 m/s. Below that, rubbing steel is said to be unlikely to make dangerous sparks [4]. They bounce like chips and are out after 0.25 to 0.8 s. They come from under the truck, so they are seen best from behind or from the side, and at night.
+
+## Dust in the wind
+
+Gusts of 8 to 13 flat puffs, 36 at most, in front of the camera and 4 to 24 m from the truck. The direction of the wind stays the same for a run. None in rain, over rock, mud or water, in woods, or where grass holds the ground (there only over the road). The puffs go into the draw of the smoke. The setting "Crowds and ambience" turns them off.
+
 ## Our own choices, without a measured figure
 
 - How deep the ground is loose: 1.5 cm on roads, 0.3 cm on ramps (so that jumps stay as they are), 25 cm beside the road, 40 cm in the sand. A spinning wheel tears up 3.5 cm more of a road.
@@ -47,6 +61,9 @@ kc in kN/m^(n+1), kf in kN/m^(n+2), phi in degrees. The costs are for the first 
 - The shares that go to the sides and come down behind a wheel, and how steep the walls of a rut stand: rise over run 2 in loam, which sticks together, 0.6 in sand.
 - The ridge beside a painted rut is 45% as high as the rut is deep.
 - How wide and how large tyres are goes by the kind of car, not by each car's data.
+
+- How many of the lumps are stones, how many chips and sparks come from how much rubbing (a chip for each 500 J, a spark for each 60 J), how fast they leave, how long sparks glow, and what stops a rolling stone (0.6 g).
+- The wind blows at 4.9 to 8.1 m/s. No figure for the wind that lifts this kind of dust has been checked.
 
 ## Not in it
 
@@ -66,3 +83,5 @@ Three draws at most. On the software renderer at 960 x 540 a picture of a donut 
 
 1. NASA TM-20250006958, table 1: https://ntrs.nasa.gov/api/citations/20250006958/downloads/TM-20250006958.pdf
 2. Table 2.1 of a thesis at Politecnico di Torino, from Iagnemma et al. (2004): https://webthesis.biblio.polito.it/16627/1/tesi.pdf
+3. Rocscience, coefficients of restitution for RocFall: https://www.rocscience.com/help/rocfall/documentation/slope/materials/reference-tables/rocscience-coefficient-of-restitution-table-in-rocfall
+4. Mechanical sparks and ATEX: https://powderprocess.net/Safety/Mechanical_Sparks_ATEX.html
