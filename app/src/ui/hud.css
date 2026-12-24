@@ -134,11 +134,28 @@
 .touchui #toast.big ~ #note { top: 171px; }
 @media (orientation: landscape) { /* LOW and LOCK stand above the messages, and the grade reaches further down */
   .touchui:not(.hud-top):has(.ranges) #hInc { right: 132px; }
-  .touchui:has(.ranges) #toast { top: 134px; }
-  .touchui:has(.ranges) #note { top: 167px; }
+  .touchui:has(.ranges) :is(#toast, #hud #hZone) { top: 136px; }
+  .touchui.hud-classic:has(.ranges) #hud #hZone { top: 144px; }
+  .touchui:has(.ranges):has(#note.show) #toast { top: 107px; }
+  .touchui:has(.ranges) #note { top: 139px; }
+  .touchui.hud-classic:has(.ranges):has(#note.show) #toast { top: 116px; }
+  .touchui.hud-classic:has(.ranges) #note { top: 147px; }
+  .touchui.hud-top:has(.ranges):has(#note.show) #toast:not(.big) { top: 104px; left: calc(50% - 46px); font-size: 18px; } /* LOW and LOCK stand to the right of it */
+  .touchui.hud-top:has(.ranges) #note { top: 136px; }
+}
+@media (orientation: landscape) and (min-height: 421px) { /* there they stand beside the small buttons, at the side */
+  .touchui.hud-top:has(.ranges):has(#note.show) #toast:not(.big) { top: 166px; left: 50%; font-size: 26px; }
+  .touchui.hud-top:has(.ranges) #note { top: 199px; }
+  .touchui.hud-top:has(.ranges) #hud #hZone { top: 166px; }
+}
+@media (orientation: landscape) {
   .touchui:has(.ranges) #toast.big { top: 108px; }
   .touchui:has(.ranges) #toast.big ~ #note { top: 183px; }
 }
+@media (min-width: 740px) and (max-height: 500px) { .touchui:not(.hud-top):has(.ranges):has(.steer-buttons.swap) #hInc { right: 172px; } } /* beside the arrows */
+/* A truck with LOW and LOCK: the drift zone stands where the messages come, and makes room for them. So does the slip angle. */
+.touchui:has(.ranges):has(:is(#note.show, #toast.show)) #hZone { visibility: hidden; }
+@media (orientation: landscape) { .touchui:not(.hud-top):has(.ranges):has(#note.show) :is(#hBR, #hInc .low) { visibility: hidden; position: absolute; } }
 .touchui #hud:has(#hTree:not([hidden])) #toast { top: 228px; }
 .touchui #hud:has(#hTree:not([hidden])) #toast.big { top: 72px; left: calc(50% - 88px); }
 .touchui #hud:has(#hTree:not([hidden])) #note { top: auto; bottom: 88px; max-width: 240px; }
@@ -157,6 +174,7 @@
   .touchui #hud:has(#hTree:not([hidden])) #toast.big { top: 226px; }
   .touchui #hud:has(#hTree:not([hidden])) #note, .touchui.hud-classic #hud:has(#hTree:not([hidden])) #note { top: 330px; bottom: auto; max-width: 170px; }
   .touchui.hud-classic #hZone { left: 12px; translate: none; max-width: 250px; white-space: normal; text-align: center; }
+  .touchui.touchui.touchui:has(.ranges) #hud #hZone { top: 306px; }
   .touchui.hud-classic #toast:not(.big) { top: 336px; }
   .touchui.hud-classic #note { top: 370px; }
   .touchui #hBL, .touchui:not(.hud-classic) #hBL { top: 104px; bottom: auto; }
@@ -177,6 +195,8 @@
 /* A small iPhone in the browser: the pedals reach up to where the messages would be, so those go to the side with the brake. */
 @media (max-height: 600px) and (orientation: portrait) {
   .touchui.touchui.touchui #hud #hZone { top: 256px; padding: 1px 8px; }
+  .touchui.touchui.touchui.touchui:has(.ranges) #hud #hZone { top: 284px; left: 12px; right: auto; translate: none; }
+  .touchui.touchui.touchui.touchui:has(.ranges):has(#touch.swap) #hud #hZone { left: auto; right: 12px; }
   .touchui.touchui.touchui #hud #toast:not(.big) { top: 284px; font-size: 16px; }
   .touchui.touchui.touchui #hud #note { top: 308px; max-width: 190px; font-size: 13px; }
   .touchui.touchui.touchui #hud :is(#toast:not(.big), #note) { left: 12px; translate: none; }

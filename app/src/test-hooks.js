@@ -13,7 +13,7 @@ export function createTestHooks(app) {
     layout(mode, manual = false) {
       const { state, track, save } = app.sim, all = { ...state, v39: null, gm: mode, noScore: mode !== 'drift', lap: state.lap || { n: 0, t: 0 }, rt: 0, pad: false, t: 90, bots: [], posN: 3, laps: 3, rp: { lap: 0 } };
       if (mode === 'drag') Object.assign(all, { low: null, dg: { dn: '1/4 mile', clk: 2, stageT: 1, amb: 3, green: 4, ft: 1320, half: 26, left: null } });
-      if (mode === 'drift') Object.assign(all, { v39: { on: true, tan: 12, gap: 180, b: { state: 'go' } }, za: { z: { k: 1, clips: [1, 2] }, cl: [], td: 0 } });
+      if (mode === 'drift') Object.assign(all, { v39: all.low ? null : { on: true, tan: 12, gap: 180, b: { state: 'go' } }, za: { z: { k: 1, clips: [1, 2] }, cl: [], td: 0 } });
       if (mode === 'ta') all.track = 'offroad'; // with the slope readout
       touch.build({ show: true, opts: save.opts, mode, manual, low: !!all.low });
       hud.start({ red: 7000, opts: save.opts, touch: true, track: { ...track, pad: false, dragStrip: mode === 'drag' } });

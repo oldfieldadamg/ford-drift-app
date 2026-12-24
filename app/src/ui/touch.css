@@ -66,6 +66,8 @@
 .ttop svg { display: block; width: 22px; height: 22px; }
 .ttop span { display: none; }
 .ranges { position: absolute; top: calc(100% + 8px); left: 50%; translate: -50% 0; display: flex; gap: 8px; } /* under the small buttons */
+@media (orientation: landscape) { .hud-top .ranges { left: calc(100% + 8px); top: 0; translate: none; } .hud-top .swap .ranges { left: auto; right: calc(100% + 8px); } } /* beside them */
+@media (max-height: 420px) and (orientation: landscape) { .hud-top .ranges, .hud-top .swap .ranges { left: calc(100% + 8px); right: auto; top: 33px; } } /* under the grade */
 #touch .ranges button { width: 48px; height: 44px; padding: 0; border-radius: 12px; font-size: 12px; }
 #touch .ranges button.on { background: rgba(40,140,80,.85); border-color: #7fe08a; }
 .hud-classic .ttop button { min-width: 44px; width: auto; height: auto; min-height: 44px; padding: 9px 14px; border-radius: 10px; font-size: 13px; letter-spacing: .08em; white-space: nowrap; }
@@ -99,7 +101,7 @@
   #touch, #touch.pedals-two { --hands: .7; }
   #touch .ttop { top: 104px; left: auto; right: 10px; translate: none; flex-direction: column; }
   .ranges { top: 0; left: auto; right: calc(100% + 8px); translate: none; flex-direction: column; } /* beside them */
-  .hud-classic .ranges { top: calc(100% + 8px); right: 0; flex-direction: row; }
+  .hud-classic .ranges { top: 92px; flex-direction: row; }
   .hud-classic #touch .ttop { top: 122px; }
   .hud-classic .ttop button { max-width: 96px; padding: 7px 10px; font-size: 11px; letter-spacing: .04em; white-space: normal; }
   .steer-buttons:not(.pedals-two) :is(.left, .right) { width: calc(60px * var(--ts)); }
@@ -111,7 +113,7 @@
   .steer-buttons.pedals-two .steering { inset-inline-start: 0; bottom: calc(190px * var(--ts)); }
 }
 @media (max-width: 385px) and (orientation: portrait) { /* handbrake, clutch and gears fit between the two pedals */
-  .ranges { top: 52px; } /* the speed reaches as far as they do */
+  body:not(.hud-classic) .ranges { top: 52px; } /* the speed reaches as far as they do */
   #touch, #touch.pedals-two { --hands: .6; --hands-at: calc(20px + 100px * var(--ts)); }
   #touch:not(.pedals-two) { --hands-at: 14px; }
   .clutch { width: calc(94px * var(--ts) * var(--hands)); }

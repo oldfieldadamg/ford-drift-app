@@ -255,19 +255,25 @@ async function one(tools, name) {
   };
   const layouts = async () => {
     if (!hand) return;
-    for (const hudStyle of ['clean', 'top', 'min', 'classic']) for (const mode of ['drift', 'ta', 'race', 'drag']) for (const [steerMode, pedals, manual, swap] of [['tilt', 'slider', true, false], ['stick', 'slider', false, true], ['buttons', 'buttons', true, false], ['buttons', 'slider', true, true]]) {
+    for (const [truck, modes] of [[false, ['drift', 'ta', 'race', 'drag']], [true, ['drift', 'ta', 'race']]]) { // a car on the road, then a truck with a low range on dirt
+    await page.evaluate(() => { document.querySelector('#menu').hidden = false; });
+    if (truck) await start('ta', 'rocktrail', {}, 'ford_bronco_4dr_2022'); else await start('drift', 'fair', {}, 'mustang');
+    await page.evaluate(() => game.pause(true));
+    for (const hudStyle of ['clean', 'top', 'min', 'classic']) for (const mode of modes) for (const [steerMode, pedals, manual, swap] of [['tilt', 'slider', true, false], ['stick', 'slider', false, true], ['buttons', 'buttons', true, false], ['buttons', 'slider', true, true]]) {
       await page.evaluate(([h, m, s, p, g, l]) => { for (const s of ['#shade', '#menu']) document.querySelector(s).hidden = true; document.body.classList.remove('inmenu'); Object.assign(game.sim.save.opts, { hudStyle: h, steerMode: s, pedals: p, swap: l }); game.layout(m, g); }, [hudStyle, mode, steerMode, pedals, manual, swap]);
+      const at = `${truck ? 'truck ' : ''}${hudStyle} ${mode} ${steerMode} ${pedals}${manual ? ' manual' : ''}${swap ? ' left-handed' : ''}`;
+      if (truck) { await quiet(); await page.addStyleTag({ content: '.songcard { display: none !important; }' }).then(async tag => { n++; for (const f of await page.evaluate(look, safe)) (found[f] ||= []).push(`${at} without a message`); await tag.evaluate(t => t.remove()); }); }
       await say(...(mode === 'drag' ? DRAG : LONG));
-      const at = `${hudStyle} ${mode} ${steerMode} ${pedals}${manual ? ' manual' : ''}${swap ? ' left-handed' : ''}`;
       for (const song of [false, true]) {
         await card(song);
         const list = await page.evaluate(look, safe);
         n++;
         for (const f of list) (found[f] ||= []).push(at + (song ? ' with a new song' : ''));
       }
-      if (tools.shots) await page.screenshot({ path: path.join(tools.shots, `${name}-hud-${hudStyle}-${mode}-${steerMode}-${pedals}.jpg`.replaceAll(' ', '_')), type: 'jpeg', quality: 80 });
+      if (tools.shots) await page.screenshot({ path: path.join(tools.shots, `${name}-hud-${truck ? 'truck-' : ''}${hudStyle}-${mode}-${steerMode}-${pedals}.jpg`.replaceAll(' ', '_')), type: 'jpeg', quality: 80 });
     }
     await card(false);
+    }
   };
   const all = { menus, others, builder, runs, races, layouts }, only = process.argv.find(a => a.startsWith('--part='))?.slice(7);
   for (const [what, f] of Object.entries(all)) if (!only || only.split(',').includes(what)) await part(what, f);
