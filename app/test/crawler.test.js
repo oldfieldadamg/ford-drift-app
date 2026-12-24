@@ -121,6 +121,7 @@ test('low range goes in only at walking pace, and only for a truck on dirt', () 
   for (const [car, track] of [['mustang', 'offroad'], [BRONCO, 'fair']]) { const o = drive(car, track, null, false); assert.ok(!o.sim.hasLow); o.sim.range(); o.go(0.2); assert.ok(!o.c.crawl); }
 });
 
+// the front tyres reach their limit first: a real SUV corners at about 0.7 g on asphalt that gives its tyres 0.85, four fifths
 test('at speed full steering is full lock and still turns, and half of it uses the grip there is', () => {
   const turn = (car, steer) => {
     const r = drive(car, 'dirttest', [3200, 1900, 0.6]), s = r.c.crawl, v = 40 / 2.237;
@@ -134,9 +135,9 @@ test('at speed full steering is full lock and still turns, and half of it uses t
   };
   for (const car of [BRONCO, RAPTOR]) {
     const half = turn(car, 0.5), full = turn(car, 1);
-    assert.ok(half.g > half.grip * 0.88 && half.up > 0.97, `${car}: ${half.g.toFixed(2)} g of ${half.grip.toFixed(2)}`);
+    assert.ok(half.g > half.grip * 0.78 && half.up > 0.97, `${car}: ${half.g.toFixed(2)} g of ${half.grip.toFixed(2)}`);
     assert.ok(full.wheels > CRAWLERS[car].lock - 1, `${car}: ${full.wheels.toFixed(0)} degrees`);
-    assert.ok(full.g > full.grip * 0.75 && full.up > 0.97, `${car}: ${full.g.toFixed(2)} g at full lock`);
+    assert.ok(full.g > full.grip * 0.64 && full.up > 0.97, `${car}: ${full.g.toFixed(2)} g at full lock`);
   }
 });
 
@@ -187,4 +188,16 @@ test('the trail is one ground without breaks, and only for trucks with a low ran
   assert.throws(() => sim.start({ car: 'mustang', track: 'rocktrail', mode: 'ta' }), /not allowed/);
   sim.start({ car: BRONCO, track: 'rocktrail', mode: 'ta' });
   assert.ok(sim.state.low.range === 'low' && sim.state.stage);
+});
+
+test('on level rock the brakes stop the truck with the grip there is, no more: the wheels weigh something too', () => {
+  for (const grip of [0.95, 0.55]) {
+    const s = createCrawler(CRAWLERS[BRONCO], M, () => 0);
+    s.place(0, 0, 0, 0); s.grip = grip; s.range = 'low';
+    for (let k = 0; k < 960; k++) s.step(1 / 960, 0, 1, 0);
+    s.vx = 12; for (const h of s.hubs) h.turn = 12 / 0.42;
+    let k = 0; while (s.speed() > 1 && k < 5000) { s.step(1 / 960, 0, 1, 0); k++; }
+    const g = 11 / (k / 960) / 9.81;
+    assert.ok(Math.abs(g / grip - 1) < 0.05, `${g.toFixed(2)} g with a grip of ${grip}`);
+  }
 });

@@ -218,7 +218,9 @@ export function createCrawler(truck, metre, ground) {
     }
 
     // The body
-    s.vx += Fx / ms * dt; s.vy += Fy / ms * dt; s.vz += Fz / ms * dt;
+    // Along the struts only the body moves; across them it takes the wheels and axles along, with their mass and their weight
+    const up = (Fx * Z[0] + Fy * Z[1] + Fz * Z[2]) / ms, side = 4 * mw * G * Z[2], ax = (Fx + side * Z[0] - up * ms * Z[0]) / m, ay = (Fy + side * Z[1] - up * ms * Z[1]) / m, az = (Fz + side * Z[2] - 4 * mw * G - up * ms * Z[2]) / m;
+    s.vx += (up * Z[0] + ax) * dt; s.vy += (up * Z[1] + ay) * dt; s.vz += (up * Z[2] + az) * dt;
     s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
     let p = wx * X[0] + wy * X[1] + wz * X[2], q = wx * Y[0] + wy * Y[1] + wz * Y[2], o = wx * Z[0] + wy * Z[1] + wz * Z[2];
     const mp = Mx * X[0] + My * X[1] + Mz * X[2] - (Iz - Iy) * q * o, mq = Mx * Y[0] + My * Y[1] + Mz * Y[2] - (Ix - Iz) * o * p, mo = Mx * Z[0] + My * Z[1] + Mz * Z[2] - (Iy - Ix) * p * q;
