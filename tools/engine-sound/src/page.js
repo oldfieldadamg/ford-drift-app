@@ -1,8 +1,8 @@
 import { CARS, KINDS, engineFor } from './voices.js';
 import { createRevs } from '../work/app/src/audio/revs.js';
 import { run, tour } from './drive.js';
-const $ = id => document.getElementById(id), NAMES = { game: ['Now', 'in the game'], physics: ['Simulated', 'from engine-sim'], synth: ['Synthesizer', 'ready-made'] };
-let ctx, echo, out, voice, car = 'mustang', kind = 'game', gas = false, drive, clip, busy = false, ticket = 0, rpm = 700, before = 0, last = 0;
+const $ = id => document.getElementById(id), NAMES = { firing: ['Firing Order', 'new here'], physics: ['engine-sim', 'without the tube echo'], synth: ['Synthesizer', 'without the whine'], game: ['Now', 'in the game'] };
+let ctx, echo, out, voice, car = 'mustang', kind = 'firing', gas = false, drive, clip, busy = false, ticket = 0, rpm = 700, before = 0, last = 0;
 const revs = createRevs(); revs.engine = engineFor(car);
 
 async function load(c) {
@@ -26,7 +26,7 @@ async function sound() {
   const made = await KINDS[kind](ctx, car, gain, echo);
   if (mine !== ticket) { made.end(); return; }
   voice = { ...made, gain }; gain.gain.setTargetAtTime(CARS[car].level[kind], ctx.currentTime + 0.03, 0.03);
-  $('note').textContent = `${CARS[car].name}, ${NAMES[kind][0].toLowerCase()}`;
+  $('note').textContent = `${CARS[car].name}, ${NAMES[kind][0]}`;
 }
 const problem = e => { console.error(e); $('note').textContent = 'The sound could not start here'; };
 const start = () => sound().catch(problem);

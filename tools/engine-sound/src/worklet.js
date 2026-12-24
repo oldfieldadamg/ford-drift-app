@@ -31,3 +31,19 @@ registerProcessor('engine-level', class extends AudioWorkletProcessor {
     return true;
   }
 });
+/** Firing Order's simulation (WebAssembly), its own outside microphone and levelling included. */
+registerProcessor('engine-firing', class extends AudioWorkletProcessor {
+  static get parameterDescriptors() { return [['rpm', 800], ['gas', 0], ['cut', 0]].map(([name, defaultValue]) => ({ name, defaultValue, automationRate: 'k-rate' })); }
+  constructor({ processorOptions: o }) {
+    super();
+    const none = () => 8, wasm = new WebAssembly.Instance(new WebAssembly.Module(o.code), { wasi_snapshot_preview1: { fd_close: none, fd_seek: none, fd_write: none } }).exports;
+    wasm._initialize(); wasm.begin(sampleRate, o.car, ...o.settings); wasm.mic(o.mic || 0);
+    for (let i = 0; i < sampleRate * 0.25 / 128; i++) wasm.render(128, o.rpm, 0, 0); // running already when it is first heard
+    this.wasm = wasm; this.alive = true; this.port.onmessage = () => { this.alive = false; };
+  }
+  process(_, [out], { rpm, gas, cut }) {
+    const n = out[0].length, at = this.wasm.render(n, rpm[0], gas[0], cut[0] > 0.5 ? 1 : 0), pcm = new Float32Array(this.wasm.memory.buffer, at, 2 * n);
+    for (let i = 0; i < n; i++) { out[0][i] = pcm[2 * i]; if (out[1]) out[1][i] = pcm[2 * i + 1]; }
+    return this.alive;
+  }
+});
