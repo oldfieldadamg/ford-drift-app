@@ -43,7 +43,7 @@ export function createGamepad(nav, onPress, { inMenu = () => false, onMenu = () 
       if (pad && busy(pad)) onUse();
       const before = was, list = menu ? { ...MENU, 9: 'pause' } : PRESS;
       was = Object.fromEntries(ALL.map(i => [i, held(i)]));
-      for (const i of Object.keys(list)) if (was[i] && !before[i]) (MENU[i] && menu ? onMenu : onPress)(list[i]);
+      for (const i of Object.keys(list)) if (was[i] && !before[i] && (list[i] !== 'pressure' || truck())) (MENU[i] && menu ? onMenu : onPress)(list[i]);
 
       const stick = Math.max(Math.abs(x), Math.abs(y)) < FAR ? undefined : Math.abs(x) > Math.abs(y) ? (x > 0 ? 'right' : 'left') : (y > 0 ? 'down' : 'up');
       const to = menu ? WAYS[Object.keys(WAYS).find(held)] || stick : undefined, time = clock();

@@ -5,7 +5,7 @@ import { DIRT, ROAD, crossing, treadOf } from './tread.js';
 
 // The outline from the middle of the tread (d = 0) over its edge (1) to the rim (2): [d, share of half the width, share of the sidewall's height below the top]. The middle of the sidewall is the widest place.
 const OUTLINE = {
-  dirt: [[0, 0, 0], [0.3, 0.26, 0.002], [0.6, 0.52, 0.01], [0.82, 0.71, 0.026], [0.94, 0.815, 0.05], [1.04, 0.885, 0.1], [1.18, 0.95, 0.2], [1.34, 0.985, 0.35], [1.46, 1, 0.47], [1.65, 0.975, 0.67], [1.85, 0.9, 0.87], [2, null, 1]],
+  dirt: [[0, 0, 0], [0.6, 0.52, 0.01], [0.82, 0.71, 0.026], [0.94, 0.815, 0.05], [1.04, 0.885, 0.1], [1.18, 0.95, 0.2], [1.46, 1, 0.47], [1.65, 0.975, 0.67], [1.85, 0.9, 0.87], [2, null, 1]],
   road: [[0, 0, 0], [0.35, 0.33, 0.004], [0.65, 0.61, 0.012], [0.85, 0.795, 0.03], [0.96, 0.89, 0.07], [1.05, 0.945, 0.15], [1.2, 0.985, 0.32], [1.42, 1, 0.52], [1.65, 0.99, 0.73], [1.84, 0.965, 0.9], [2, null, 1]],
 };
 const ROUND = 72; // corners of a road tyre
@@ -62,7 +62,7 @@ export function tyreGeometry(kind, size) {
       else if (p.d < 0.7 || p.d > 1.5) where = even(times * 3);
       else {
         const cuts = (sign < 0 ? lugs.left : lugs.right).map(l => crossing(l, middle + sign * p.d * wide)).sort((a, b) => a[0] - b[0]), depth = between(CUT, p.d) * deep;
-        const one = cuts.flatMap(([y, w], i) => { const next = i ? cuts[0][0] + period : cuts[1][0]; return [[y - w / 2 - 6, 0], [y - w / 2 + 6, depth], [y + w / 2 - 6, depth], [y + w / 2 + 6, 0], [(y + next) / 2, 0]]; });
+        const one = cuts.flatMap(([y, w]) => [[y - w / 2 - 6, 0], [y - w / 2 + 6, depth], [y + w / 2 - 6, depth], [y + w / 2 + 6, 0]]);
         where = Array.from({ length: times }, (_, k) => one.map(([y, c]) => [y / period + k, c])).flat();
         where.push([where[0][0] + times, where[0][1]]);
       }
