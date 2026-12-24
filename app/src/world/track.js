@@ -52,6 +52,8 @@ export function createTrack({ key, track, pad, zones, world = buildWorld({ key, 
       camp.update(state, dt);
       parked.update(state);
     },
+    /** The setting for slow phones: without it no grass. */
+    detail(on) { for (const m of grass.meshes) m.visible = on; },
     thin: land.thin,
     dispose() { land.dispose(); objects.dispose(); people.dispose(); trees.dispose(); grass.dispose(); camp.dispose(); parked.dispose(); lamps.dispose(); painted?.dispose(); boards?.texture.dispose(); for (const m of group.children) if (m.geometry && !m.isBatchedMesh) m.geometry.dispose(); },
   };
