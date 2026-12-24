@@ -9,7 +9,7 @@ import { soaked, surfaceLook } from './proving-ground.js';
 import { shoreLook } from './river.js';
 import { stoneLook } from './rock-trail.js';
 
-const PARK = [[60, 4, 1, 0.2], [160, 16, 4, 1.2], [600, 32, 4, 3], [1500, 64, 8, 4], [4000, 64, 16, 10], [Infinity, 256, 64, 30]]; // [up to this far from a trail, the largest square there, the smallest, how far the ground may be from it]
+const PARK = [[60, 4, 1, 0.23], [160, 16, 4, 1.6], [600, 32, 8, 4], [1500, 64, 8, 4], [4000, 64, 16, 10], [Infinity, 256, 64, 30]]; // [up to this far from a trail, the largest square there, the smallest, how far the ground may be from it]
 const TOP = 14; // the whole square is 2 ** TOP cells wide, about 15 km
 const UP = 0.3; // as high above the measured ground as the asphalt of the other tracks
 const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
@@ -40,7 +40,7 @@ export function buildMeasured(X) {
     if (T.park) { // no edge to cut along: trails fade into the ground. Squares of 1 m on them, down to 25 cm where a ledge or a stone wants it
       if (nearLab(x / 10.17, z / 10.17) && inLab(x / 10.17, z / 10.17) > 0) return s > (stripAt(x / 10.17, z / 10.17) ? 4 : 8);
       const [, most, least, miss] = PARK.find(([to]) => d < to), near = d < 60 && T.park.near(x / 10.17, z / 10.17).trail;
-      return s > (near?.closed && d > 32 ? 8 : most) || s > (near?.closed ? 2 : least) && bent(i, j, s, near?.closed ? 0.3 : miss);
+      return s > (near?.closed && d > 32 ? 8 : most) || s > (near?.closed ? 2 : least) && bent(i, j, s, near?.closed ? 0.36 : miss);
     }
     if (d > 6000 && s <= 32 || d > 25000 && s <= 128) return false;
     const e = d < 400 ? edgeAt(T, x, z) : Infinity;

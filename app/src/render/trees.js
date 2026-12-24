@@ -2,7 +2,7 @@
 // Grown with EZ-Tree by tools/trees.mjs; where they stand: world/build/park.js.
 import { BatchedMesh, BufferAttribute, BufferGeometry, Color, InstancedBufferAttribute, InstancedBufferGeometry, Matrix4, Mesh, Vector4 } from 'three';
 
-const REACH = 480, BUSHES = 0.5, MOST = 72; // units up to which trees are real shapes, the share of it for bushes, and how many at most: where they stand closer, they reach less far
+const REACH = 480, BUSHES = 0.5, MOST = 56; // units up to which trees are real shapes, the share of it for bushes, and how many at most: where they stand closer, they reach less far
 const MOVED = 12; // the car has to go this far before that is looked at again
 
 /** The shapes of tools/trees.mjs as three.js geometries, in the order of the file. */

@@ -106,7 +106,7 @@ function plants(X, { ground, far, dry }) {
   const { T, flat, rnd } = X, { park } = T, [W, H] = [T.ww / METRE, T.wh / METRE], trees = X.trees = [], solid = X.trunks = [], away = createAway(park);
   const PINE = [1, 1.02, 1], GOLD = [1.05, 1.02, 0.95], GREEN = [0.66, 1, 0.72], put = (kind, x, z, tall, tint, grey = 0, bush = false) => { const k = 0.86 + rnd() * 0.3; trees.push({ x: x * METRE, y: ground(x * METRE, z * METRE) - (bush ? 0.07 * tall * METRE : 0.4), z: z * METRE, kind, tall: tall * METRE, turn: rnd() * 6.283, tint: [...times(tint, k), grey], bush }); };
   const free = (x, z, least) => far(x, z) > least && dry(x, z) && inCamp(x, z, 6) > 1;
-  for (const [gap, from, to] of [[6, 0, 60], [8, 60, 240], [13, 240, 900]]) for (let a = -260; a < W + 260; a += gap) for (let b = -260; b < H + 260; b += gap) { // the forest: pines and spruces, groves of aspens, now and then a dead one
+  for (const [gap, from, to] of [[6, 0, 60], [8, 60, 180], [12, 180, 380], [18, 380, 900]]) for (let a = -260; a < W + 260; a += gap) for (let b = -260; b < H + 260; b += gap) { // the forest: pines and spruces, groves of aspens, now and then a dead one
     const x = a + (rnd() - 0.5) * gap * 0.95, z = b + (rnd() - 0.5) * gap * 0.95, k = rnd(), which = rnd(), size = rnd(), d = away(x, z), grows = park.grows('trees', x, z);
     if (d < from || d >= to || k > grows * 0.95 - 0.06 || !free(x, z, 2.6)) continue;
     const grove = noise(x / 45, z / 45, 41) + 0.25 * noise(x / 12, z / 12, 42) > 0.42 + (grows > 0.8 ? 0.15 : 0);

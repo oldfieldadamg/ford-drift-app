@@ -2,7 +2,7 @@
 // The pictures are in data/trees.webp (tools/trees/page.js), what grows where says park.grass() in world/build/park.js, the look is GRASS in world/tree-shader.js. One draw.
 import { BufferAttribute, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Mesh } from 'three';
 
-const SIDE = 72, GAP = 10.17, REACH = 350, STEP = 3; // spots along a side, units between them, how far they are seen, and how many spots the car goes before the next ones are planted
+const SIDE = 66, GAP = 10.17, REACH = 325, STEP = 3; // spots along a side, units between them, how far they are seen, and how many spots the car goes before the next ones are planted
 const PICTURES = [2, 3, 0], EDGE = 3 / 1024, HIGH = 156 / 1024, TOP = 642 / 1024; // column of each kind on the picture
 const hash = (i, j, k) => { const v = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return v - Math.floor(v); };
 

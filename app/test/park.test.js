@@ -4,6 +4,10 @@ import test from 'node:test';
 import { CRAWLERS } from '../src/physics/crawler.js';
 import { LEDGES, MUD, TUB } from '../src/physics/park.js';
 import { createSim } from '../src/physics/sim.js';
+import { LONG, STRIPS } from '../src/physics/surface-lab.js';
+import { parkGrass } from '../src/world/build/park.js';
+import { buildWorld } from '../src/world/build/scene.js';
+import trees from '../data/trees.json' with { type: 'json' };
 import { trackQuery } from '../src/physics/track.js';
 import { data } from './load.js';
 
@@ -75,4 +79,44 @@ test('RECOVER puts a truck back on the nearest trail, and no other car may come'
   assert.ok(p.trail.id === 'fins' && p.d < 1.5 && Math.abs(p.s - 400) < 12, JSON.stringify([p.s, p.d]));
   assert.ok(trackQuery(sim, sim.track, c.x, c.y).d < sim.track.width / 2);
   assert.throws(() => sim.start({ car: 'mustang', track: 'park', mode: 'ta' }), /not allowed/);
+});
+
+test('Surface Lab: every strip has the grip on its board, says so, and soft ground is slower than firm', () => {
+  const time = {};
+  for (const { id, name, x, z, grip } of STRIPS) {
+    const run = begin('ford_bronco_4dr_2022', 'meadow', 400), { sim, c, park } = run;
+    Object.assign(c, { x: (x + 4) * M, y: z * M, a: 0, z: null });
+    assert.equal(park.ground((x + LONG / 2) * M, z * M).grip, grip, name);
+    let t = 0; for (; c.x < (x + LONG - 8) * M && t < 20; t += DT) sim.step(DT, { steer: 0, throttle: 1, brake: 0, hand: false });
+    time[id] = t;
+    assert.ok(Math.abs(c.y / M - z) < 3, `${name}: ${(c.y / M - z).toFixed(1)} m off line`);
+    assert.ok(run.said.some(s => s.toUpperCase().includes(name.toUpperCase())), `${name}: ${run.said.join(' | ')}`);
+  }
+  for (const [quick, slow] of [['rock', 'dirt'], ['rock', 'wetRock'], ['dirt', 'gravel'], ['firm', 'sugar'], ['gravel', 'sugar'], ['dirt', 'mud'], ['dirt', 'water']]) assert.ok(time[quick] < time[slow], `${quick} ${time[quick].toFixed(2)} s, ${slow} ${time[slow].toFixed(2)} s`);
+  assert.ok(time.sugar > time.dirt * 1.25, `sugar sand ${time.sugar.toFixed(1)} s, dirt ${time.dirt.toFixed(1)} s`);
+});
+
+test('Surface Lab: a foot of water stands in its basin, one can drive in and out, and RECOVER stays there', () => {
+  const { sim, c, park } = begin('f150_raptor_r', 'meadow', 400), strip = STRIPS.find(s => s.id === 'water');
+  assert.ok(Math.abs(park.depth(strip.x + LONG / 2, strip.z) - 0.305) < 0.03, `${park.depth(strip.x + LONG / 2, strip.z).toFixed(2)} m`);
+  assert.equal(park.depth(strip.x - 6, strip.z), 0);
+  Object.assign(c, { x: (strip.x + 20) * M, y: 700 * M, z: null });
+  Object.assign(c, { y: strip.z * M, resetT: -1e9 });
+  sim.reset();
+  assert.ok(Math.abs(c.x / M - 917) < 1 && Math.abs(c.y / M - strip.z) < 14, `${(c.x / M).toFixed(0)}, ${(c.y / M).toFixed(0)}`);
+});
+
+test('trees and trucks stand on the ground, off the trails and off the Surface Lab', () => {
+  const { sim, park } = begin('ford_bronco_4dr_2022', 'meadow', 3), world = buildWorld({ key: 'park', track: sim.track, pad: sim.pad }), kinds = new Set(trees.kinds.map(k => k.id));
+  assert.ok(world.trees.length > 4000 && world.trees.length < 20000, `${world.trees.length} trees and bushes`);
+  for (const t of world.trees) {
+    assert.ok(kinds.has(t.kind), t.kind);
+    const p = park.near(t.x / M, t.z / M), h = sim.track.elev.f(t.x, t.z);
+    assert.ok(h - t.y >= 0 && h - t.y < 2, `${t.kind} ${(h - t.y).toFixed(1)} in the ground`);
+    assert.ok(!p.trail || p.d > p.trail.half + (t.bush ? 0.6 : 2.5), `${t.kind} ${p.d.toFixed(1)} m from the middle of a trail`);
+    assert.ok(!park.strip(t.x, t.z), 'nothing grows on a strip');
+  }
+  for (const t of world.parked) assert.ok(!park.strip(t.x, t.y) && park.edge(t.x, t.y) > 30, `${t.id} is in the way`);
+  const grows = parkGrass(park), strip = STRIPS[0];
+  for (let k = 0; k < 40; k++) assert.equal(grows((strip.x + k) * M, strip.z * M, k / 40), undefined);
 });

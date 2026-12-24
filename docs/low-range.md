@@ -12,7 +12,7 @@ One stiff body in 3D and four wheels with their own springs, shocks, end stops a
 | Ramp travel index, Bronco | 510, and 629 with the front bar let go | Ford: 500, and 620 (projected) |
 | Ramp travel index, Raptor R | 459 | none published |
 | Grip on dirt | 0.68 | dry earth, hpwizard.com. High range has about 1 g, see `dirt.js` |
-| Grip on rock | 0.85 | estimate. Rubber on concrete at 3 mm/s: 0.95 to 1.07 (arXiv 2501.12561) |
+| Grip on rock | 0.95 | estimate, 0.85 until Dec 24 (`docs/surfaces.md`). Rubber on concrete at 3 mm/s: 0.95 to 1.07 (arXiv 2501.12561) |
 | Height of the centre of gravity, spring rates, inertia | in `CRAWLERS` | estimates |
 
 Set to match, not measured: `INBOARD` and the front value of `bar` (they give the ramp travel index).

@@ -4,19 +4,19 @@ import { noise } from './rock-trail.js';
 import { clamp } from './util.js';
 
 const ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
-/** Grip of the grounds in the park. real: published figures, for the player to read. */
+/** Grip of the grounds in the park. */
 export const GRIP = { dirt: 0.68, gravel: 0.6, rock: 0.95, wetRock: 0.55, firm: 0.6, sugar: 0.45, mud: 0.4, water: 0.6 }; // water: of the gravel under it; wading.js takes a quarter off
 export const HIGH = 5.3, AREA = [812, 716, 1036, 796]; // height of the level ground, and its corners; the water's surface is that of the lake, 5 m
 export const LONG = 60, WIDE = 12;
 const LEFT = 832, RIGHT = 942; // where the strips start
 export const ROWS = [730, 747, 764, 781]; // and their middles
-/** soil: of soil.js. deep: how far down it is loose. */
+/** soil: of soil.js. deep: how far down it is loose. real: published figures, for the player to read. */
 export const STRIPS = [
   { id: 'dirt', name: 'Dry Dirt', x: LEFT, z: ROWS[0], soil: 'loam', deep: 0.015, real: 'Real dry earth roads: 0.65 to 0.68' },
   { id: 'gravel', name: 'Gravel', x: LEFT, z: ROWS[1], soil: 'gravel', deep: 0.03, real: 'Real gravel: 0.55 to 0.7' },
   { id: 'rock', name: 'Slickrock', x: LEFT, z: ROWS[2], soil: 'red', deep: 0, real: 'Rubber creeping on dry concrete: 0.95 to 1.07' },
   { id: 'wetRock', name: 'Wet Slickrock', x: LEFT, z: ROWS[3], soil: 'red', deep: 0, real: 'Real wet pavement: 0.5 to 0.8' },
-  { id: 'firm', name: 'Light Sand', x: RIGHT, z: ROWS[0], soil: 'firm', deep: 0.25, real: 'Real firm sand: 0.6, and it takes 7 to 10% of the weight' },
+  { id: 'firm', name: 'Light Sand', x: RIGHT, z: ROWS[0], soil: 'firm', deep: 0.25, real: 'Real firm sand takes about 7% of the weight at 20 psi' },
   { id: 'sugar', name: 'Sugar Sand', x: RIGHT, z: ROWS[1], soil: 'sand', deep: 0.5, real: 'Real loose sand: 0.3 to 0.5, and it takes 25 to 30% of the weight' },
   { id: 'mud', name: 'Mud', x: RIGHT, z: ROWS[2], soil: 'mud', deep: 0.16, real: 'Real wet earth: 0.4 to 0.55' },
   { id: 'water', name: 'Water, 12 Inches', x: RIGHT, z: ROWS[3], soil: 'loam', deep: 0, real: 'Real wet gravel: 0.3 to 0.5' },
