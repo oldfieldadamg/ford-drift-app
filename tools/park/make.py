@@ -165,7 +165,7 @@ ford = np.argmin(np.hypot(MEADOW[:, 0] - 318, MEADOW[:, 1] - (H - 196)))
 s = abs((np.arange(len(MEADOW)) - ford + len(MEADOW) / 2) % len(MEADOW) - len(MEADOW) / 2)
 DEEP = .36
 bottom = LEVEL - DEEP + .1 * np.maximum(0, np.sqrt((np.maximum(s - 11, 0)) ** 2 + 4) - 2)
-dip = lambda b: np.minimum(b, bottom) * (s < 90) + b * (s >= 90) if True else b
+dip = lambda b: np.minimum(b, bottom) * (s < 90) + b * (s >= 90)
 dry = lambda b: np.where(s > 17, np.maximum(dip(b), LEVEL + .35 * ease((s - 14) / 8)), dip(b))
 bed(MEADOW, 4.6, 9, 24, loop=True, dip=dry)
 bed(FIN, 2.7, 4.5, 1.5, keep=True)
@@ -188,10 +188,22 @@ def part(x0, z0, x1, z1, G):
     return grid(soft[int(z0) + OUT:int(z1) + OUT + 1:G, int(x0) + OUT:int(x1) + OUT + 1:G], int(x0), int(z0), G)
 
 
+# what lies on it, every 4 m, 0 to 15 each: red (Red Fins' rock and sand), stone (bare rock, red or grey), trees
+smooth = gaussian_filter(ground, 1.5)
+slope = np.hypot(*np.gradient(smooth))
+hump = smooth - gaussian_filter(ground, 14)       # fins stand above their surroundings
+fins = np.where(rim > 0, k, 0)
+bare = ease((slope - .13 + .05 * np.clip(hump, -2, 3)) / .1) * ease(fins * 2.5) + ease((slope - .42 + ease((ground - 62) / 40) * .3 + .06 * noise(18, 3)) / .12) * (1 - ease(fins * 2))
+wood = .16 + .75 * ease((560 - X) / 260 + .25 * noise(70, 3)) + .7 * ease((Y - 640) / 90 + .3 * noise(60, 3)) + .25 * noise(40, 3)
+wood *= (1 - ease(fins * 3)) * (1 - ease((ground - 58) / 30)) * (1 - ease((slope - .5) / .2)) * (1 - ease((camp - .05) * 3)) * (1 - ease(lake * 6)) * ease((np.hypot((X - 960) / 210, (Y - 105) / 80) - .8) * 3)
+cover = lambda h: base64.b64encode((np.clip(gaussian_filter(h, 1.5)[::4, ::4], 0, 1) * 15).round().astype('u1').tobytes()).decode()
+
+
 lo, hi = FIN.min(0) - 14, FIN.max(0) + 14
 data = {
     'level': LEVEL, 'ford': int(ford),
-    'fine': part(lo[0], lo[1], hi[0], hi[1], 1), 'wide': part(-OUT, -OUT, W + OUT, H + OUT, 3), 'far': grid(far, -1200, -1200, 25, .02),
+    'survey': {'fine': part(lo[0], lo[1], hi[0], hi[1], 1), 'wide': part(-OUT, -OUT, W + OUT, H + OUT, 3), 'far': grid(far, -1200, -1200, 25, .02)},
+    'cover': {'x0': -OUT, 'z0': -OUT, 'G': 4, 'nx': len(range(0, SHAPE[1], 4)), 'nz': len(range(0, SHAPE[0], 4)), 'red': cover(ease(fins * 6)), 'stone': cover(bare), 'trees': cover(wood)},
     'meadow': np.round(MEADOW[:-1:2] * 100).astype(int).ravel().tolist(), 'fins': np.round(FIN[::2] * 100).astype(int).ravel().tolist(),
 }
 to = Path(__file__).resolve().parents[2] / 'app/data/tracks/survey-park.json'
@@ -202,8 +214,10 @@ if len(sys.argv) > 2:
     gz, gx = np.gradient(ground)
     l = np.clip(.55 + (gx - gz * -1) * .5 * .7, 0, 1)
     rgb = np.stack([l * (.5 + .5 * np.clip(ground / 100, 0, 1)), l * .85, l * .6], -1)
+    rgb = rgb * (1 - .45 * np.clip(wood, 0, 1))[..., None]
+    rgb = np.where((bare * ease(fins * 2) > .5)[..., None], rgb * [1.5, .8, .6], np.where((ease(fins * 2) > .5)[..., None], rgb * [1.6, 1.2, .9], np.where((bare > .5)[..., None], l[..., None] * .7, rgb)))
     rgb[(ground < LEVEL) & (lake > .02)] = [.2, .4, .6]
-    im = Image.fromarray((rgb * 255).astype('u1')); D = ImageDraw.Draw(im)
+    im = Image.fromarray((np.clip(rgb, 0, 1) * 255).astype('u1')); D = ImageDraw.Draw(im)
     for P, c in ((MEADOW, 'white'), (FIN, 'red')):
         D.line([(x + OUT, z + OUT) for x, z in P], fill=c, width=2)
         for q in range(0, len(P), 200): D.text((P[q][0] + OUT + 4, P[q][1] + OUT), str(q), fill='yellow')

@@ -47,7 +47,7 @@ export function v38Use(sim,car,key,force){ // make the car's tune match the choi
  v26ApplyPreset(sim,car,p);sim.save.tuneTag[car.id]=key;persist(sim);
 }
 export function v38Mode(sim){ // which drive-mode choice counts: the race type, or the ground: the off-road park, dirt tracks
- const m=(sim.save.gm&&sim.save.gm.mode)||'drift';return m==='drag'||!v48OffTrack(sim,sim.save.track)?m:['offroad','dirttest','proving','rocktrail','river'].includes(sim.save.track)?'offroad':'dirt';
+ const m=(sim.save.gm&&sim.save.gm.mode)||'drift';return m==='drag'||!v48OffTrack(sim,sim.save.track)?m:['offroad','dirttest','proving','rocktrail','river','park'].includes(sim.save.track)?'offroad':'dirt';
 }
 /** The drive mode the race type (or the ground) starts this car on. */
 export function v51Default(sim,car){v38State(sim);const id=v38Mode(sim);return v48Key(car,sim.save.gmTune[id]||V38_DEF[id]||'mine');}

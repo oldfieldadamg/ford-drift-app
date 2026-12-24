@@ -49,6 +49,7 @@ export function groundAt(sim, T, x, y, at) {
   if (at.ty === 'water') return { soil: SOILS.loam, deep: 0 };
   if (at.ty === 'table' || at.ty === 'crest') return { soil: SOILS.loam, deep: PACKED };
   const beside = clamp((trackQuery(sim, T, x, y, T.width / 2 + SHOULDER + 1).d - T.width / 2) / SHOULDER, 0, 1), deep = lerp(ROAD, FIELD, beside * beside);
+  if (T.ground) { const own = T.ground(x, y); return { soil: SOILS[own.soil], deep: own.deep, grip: own.grip }; } // the off-road park
   if (T.rocks) { const own = trailSoil(x, y); return { soil: SOILS[own.soil], deep: own.deep }; }
   if (T.loose) return { soil: SOILS.loam, deep: T.loose(x, y) };
   if (T.course) { const own = provingSoil(x, y); return { soil: SOILS[own.soil] || SOILS.loam, deep: Math.max(own.deep, beside ? deep : 0) }; }
