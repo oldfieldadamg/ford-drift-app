@@ -10,7 +10,7 @@ const NAVY = new Vector3(0.05, 0.07, 0.12), PALE = new Vector3(0.93, 0.93, 0.93)
 
 // The live game's stripes: x is the stripe, y its thin border, from the place on the car (x forward, z across).
 const STRIPES = `
-uniform vec4 stripe; uniform vec3 stripeColor, pinColor, carSize; varying vec3 onCar, facing;
+uniform vec4 stripe; uniform vec3 stripeColor, pinColor, carSize; varying vec3 onCar, facing; uniform vec4 room, wing; float lining = 0.0;
 float band(float v, float a, float b) { float w = fwidth(v) * 0.75 + 0.02; return smoothstep(a - w, a + w, v) * (1.0 - smoothstep(b - w, b + w, v)); }
 float pins(float v, float a, float b) { float p = 0.32; return band(v, a - p * 1.7, a - p * 0.5) + band(v, b + p * 0.5, b + p * 1.7); }
 vec2 stripes() {
@@ -24,9 +24,15 @@ vec2 stripes() {
   if (s == 6 && onCar.y > H * 0.22) { float a = L * 0.29; m.x = band(onCar.x, a, a + W * 1.3); m.y = pins(onCar.x, a, a + W * 1.3); }
   return clamp(m, 0.0, 1.0);
 }`;
+// room: the space inside a car that is empty in its model (back x, front x, lowest y, half the width). wing: the door mirrors, which are not in it (back x, front x, from y, from z). There the inner side of the body is lined, not painted.
 const PAINTED = `#include <color_fragment>
+if (room.w > 0.0 && onCar.x > room.x && onCar.x < room.y && onCar.y > room.z && abs(onCar.z) < room.w && !(onCar.x > wing.x && onCar.x < wing.y && onCar.y > wing.z && abs(onCar.z) > wing.w)) {
+  vec3 away = vec3((onCar.x - 0.5 * (room.x + room.y)) * 0.3, onCar.y - room.z - 7.0, onCar.z);
+  lining = step(dot(gl_FrontFacing ? facing : -facing, normalize(away)), -0.15);
+}
 diffuseColor.rgb = max(mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))), diffuseColor.rgb, 1.12), 0.0) * 0.88; // deep under the lacquer
-if (stripe.x > 0.5) { vec2 m = stripes(); diffuseColor.rgb = mix(diffuseColor.rgb, stripeColor, m.x); if (stripe.w > 0.5) diffuseColor.rgb = mix(diffuseColor.rgb, pinColor, m.y * (1.0 - m.x)); }`;
+if (stripe.x > 0.5) { vec2 m = stripes(); diffuseColor.rgb = mix(diffuseColor.rgb, stripeColor, m.x); if (stripe.w > 0.5) diffuseColor.rgb = mix(diffuseColor.rgb, pinColor, m.y * (1.0 - m.x)); }
+if (lining > 0.5) diffuseColor.rgb = vec3(0.012);`;
 // Imported models are not careful about which side of a panel is the front, so light the side you see.
 const SEEN = '#include <normal_fragment_begin>\nif (dot(normal, vViewPosition) < 0.0) { normal = -normal; nonPerturbedNormal = normal; }';
 // Clouds and the sun's side of the sky are much brighter than the screen can show, blue sky and houses are not: so the lacquer mirrors with more contrast.
@@ -43,13 +49,14 @@ export function carMaterials(env) {
     m.customProgramCacheKey = () => name;
     return m;
   };
+  const matt = '\n#ifdef USE_CLEARCOAT\nclearcoatRadiance *= 1.0 - lining; radiance *= 1.0 - lining;\n#endif';
   const gloss = { roughness: 0.42, specularIntensity: 0.25, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 0.45 };
-  const uniforms = { stripe: { value: new Vector4() }, stripeColor: { value: new Color() }, pinColor: { value: new Vector3() }, carSize: { value: new Vector3(52, 22, 14) }, onCarFrom: { value: new Vector4(0, 0, 0, 1) } };
+  const uniforms = { stripe: { value: new Vector4() }, stripeColor: { value: new Color() }, pinColor: { value: new Vector3() }, carSize: { value: new Vector3(52, 22, 14) }, onCarFrom: { value: new Vector4(0, 0, 0, 1) }, room: { value: new Vector4(0, 0, 0, 0) }, wing: { value: new Vector4(0, 0, 0, 0) } };
   const paint = lit(MeshPhysicalMaterial, gloss, 'car-stripes', shader => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nuniform vec4 onCarFrom; varying vec3 onCar, facing;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nonCar = position * onCarFrom.w + onCarFrom.xyz; facing = normal;');
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>${STRIPES}`).replace('#include <color_fragment>', PAINTED);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>${STRIPES}`).replace('#include <color_fragment>', PAINTED).replace(LACQUER, LACQUER + matt);
   });
   const dark = { color: new Color(0.004, 0.006, 0.01), roughness: 0.05, envMapIntensity: 1 };
   const tail = new MeshBasicMaterial({ vertexColors: true, side: DoubleSide });
@@ -68,8 +75,8 @@ export function carMaterials(env) {
   };
   return {
     ...all,
-    /** paint and finish: '#rrggbb', finish for the wheel style. look: from lookOf(). size: { len, wid, h }. body: the part's { c, sc }, to know where on the car a point is. */
-    dress({ paint: hex, finish, look, size, body }) {
+    /** paint and finish: '#rrggbb', finish for the wheel style. look: from lookOf(). size: { len, wid, h }. body: the part's { c, sc }, to know where on the car a point is. room: see PAINTED. */
+    dress({ paint: hex, finish, look, size, body, room }) {
       const { stripe, stripeColor, pinColor, carSize, onCarFrom } = uniforms, wide = Math.max(size.wid, 6);
       for (const m of [paint, all.trim]) m.color.set(hex);
       all.rim.color.set(finish || hex);
@@ -79,6 +86,8 @@ export function carMaterials(env) {
       pinColor.value.set(dim(pin.x), dim(pin.y), dim(pin.z));
       carSize.value.set(size.len, wide, size.h);
       onCarFrom.value.set(...body.c, body.sc);
+      uniforms.room.value.set(...(room?.space || [0, 0, 0, 0]));
+      uniforms.wing.value.set(...(room?.wing || [0, 0, 0, 0]));
     },
     dispose() { for (const m of Object.values(all)) m.dispose(); },
     setBrake: on => tail.color.setScalar(dim(on ? 1.65 : 0.45)),
