@@ -116,15 +116,17 @@ export function createEarthMap() {
   /** Walls around a point slide until they are no steeper than this (rise over run), heaps until they are no steeper than HEAP. */
   function slide(x, y, far, steep, soil) {
     const n = Math.ceil(far / CELL), I = Math.floor(x / CELL), J = Math.floor(y / CELL), wall = steep * CELL, heap = Math.min(steep, HEAP) * CELL;
+    let fell = false;
     for (let j = J - n; j < J + n; j++) for (let i = I - n, up = (j & M) * SIDE, down = (j + 1 & M) * SIDE; i < I + n; i++) {
       const a = up + (i & M), b = up + (i + 1 & M), c = down + (i & M);
-      if (Math.abs(h[a] - h[b]) > heap) fall(a, b, h[a] + h[b] > 0 ? heap : wall, i, j, soil);
-      if (Math.abs(h[a] - h[c]) > heap) fall(a, c, h[a] + h[c] > 0 ? heap : wall, i, j, soil);
+      if (Math.abs(h[a] - h[b]) > heap) fell = fall(a, b, h[a] + h[b] > 0 ? heap : wall, i, j, soil) || fell;
+      if (Math.abs(h[a] - h[c]) > heap) fell = fall(a, c, h[a] + h[c] > 0 ? heap : wall, i, j, soil) || fell;
     }
+    if (fell) changed.push([I - n, J - n, I + n, J + n]);
   }
   function fall(a, b, most, i, j, soil) {
     const by = h[a] - h[b], over = Math.abs(by) - most;
-    if (over <= 0) return;
+    if (over <= 0) return false;
     const m = (by > 0 ? 1 : -1) * over * 0.3;
     h[a] -= m; h[b] += m;
     const to = m > 0 ? b : a;
@@ -133,6 +135,7 @@ export function createEarthMap() {
     worn[a] = Math.max(worn[a], turned); worn[b] = Math.max(worn[b], turned);
     print[to] = Math.max(0, print[to] - Math.abs(m) * 900);
     touch(i, j, soil); touch(i + 1, j + 1, soil);
+    return true;
   }
   return {
     h, pressed, worn, print, phase, blocks, follow, read, place, smooth, stamp, slide,
@@ -140,6 +143,12 @@ export function createEarthMap() {
     get kept() { return kept.size; },
     /** Number of the soil + 1 of a block of the map, 0 if untouched. */
     soilOf: (i, j) => blocks[slot(i, j)],
+    /** Every block in the window that is not untouched, for a picture that begins now. */
+    all() {
+      const out = [];
+      if (bi !== undefined) for (let j = bj - HALF; j < bj + HALF; j++) for (let i = bi - HALF; i < bi + HALF; i++) if (blocks[slot(i, j)]) out.push([i * BLOCK, j * BLOCK, i * BLOCK + BLOCK - 1, j * BLOCK + BLOCK - 1]);
+      return out;
+    },
     /** What changed since the last call, for the picture. */
     changes() { const c = changed; changed = []; return c; },
   };

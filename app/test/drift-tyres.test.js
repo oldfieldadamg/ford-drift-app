@@ -57,3 +57,11 @@ test('the body squats on the gas and dives on the brakes, in every mode', () => 
     assert.ok(Math.abs(c.pitch) * DEG < 0.3, `${car} ${mode}: level again when parked, ${c.pitch * DEG}`);
   }
 });
+
+test('stability control makes a slide smaller, to both sides, in Drift and on dirt', () => {
+  const most = (stability, side, o) => { let far = 0; drive({ mph: 40, seconds: 4, ...o, input: t => (t < 1.2 ? { throttle: 1, steer: side } : { throttle: 0.4 }), see(c, t, sim) { sim.params.stability = stability; far = Math.max(far, slip(c)); } }); return far; };
+  for (const o of [{}, { car: 'ford_mustang_gtd_2025' }, { mode: 'ta', track: 'dirttest' }]) for (const side of [1, -1]) {
+    const [off, some, full] = [0, 1.2, 5].map(s => most(s, side, o));
+    assert.ok(some < off && full < some && full < 60, `${JSON.stringify(o)} to side ${side}: ${[off, some, full].map(v => v.toFixed(0)).join(', ')} degrees`);
+  }
+});

@@ -30,10 +30,10 @@ export const hasLow = (sim, c = sim.G, T = c && sim.TRACK_DEFS[c.track]) => !!T 
 export const rangeOf = c => (c.low ? c.low.range : undefined);
 
 const CELL = 0.8, SIDE = 32, KEEP = 1500; // game units: the ground is worked out every 8 cm, where a wheel comes by, and kept
-/** Height of the ground at a point in metres (y to the left), from the same place as the picture. */
+/** Height of the ground at a point in metres (y to the left), from the same place as the picture. The heights stay with the track for the next run. Nothing else may: whatever the track holds on to stays in memory, and a run has 12 MB of soil and water. */
 function hardOf(T, hint) {
-  if (T.crawlGround?.elev === T.elev) return T.crawlGround.at;
-  const tiles = new Map();
+  if (T.crawlGround?.elev !== T.elev) T.crawlGround = { elev: T.elev, tiles: new Map() };
+  const { tiles } = T.crawlGround;
   let near = hint(), tile, ti, tj;
   const corner = (i, j) => {
     const a = Math.floor(i / SIDE), b = Math.floor(j / SIDE);
@@ -46,12 +46,10 @@ function hardOf(T, hint) {
     const k = (j - b * SIDE) * SIDE + i - a * SIDE, h = tile[k];
     return h === h ? h : tile[k] = terrainAt(T, i * CELL, j * CELL, near).h / METRE;
   };
-  const at = (x, y) => {
+  return (x, y) => {
     const fx = x * METRE / CELL, fy = -y * METRE / CELL, i = Math.floor(fx), j = Math.floor(fy), u = fx - i, v = fy - j;
     return (corner(i, j) * (1 - u) + corner(i + 1, j) * u) * (1 - v) + (corner(i, j + 1) * (1 - u) + corner(i + 1, j + 1) * u) * v;
   };
-  T.crawlGround = { elev: T.elev, at };
-  return at;
 }
 
 /** The same with the ruts of this run in it, see soil.js. */
@@ -66,7 +64,7 @@ function soften(sim, c, T, s, dt) {
     const f = (i < 2 ? wheels.front : wheels.back) / METRE - s.origin, l = (i % 2 ? 1 : -1) * wheels.side / METRE, d = h.u - up, a = i < 2 ? s.steer : 0;
     const rx = X[0] * f + Y[0] * l + Z[0] * d, ry = X[1] * f + Y[1] * l + Z[1] * d, rz = X[2] * f + Y[2] * l + Z[2] * d, x = (s.x + rx) * METRE, y = -(s.y + ry) * METRE;
     const cx = (X[0] * Math.cos(a) - X[1] * Math.sin(a)) / flat, cy = -(X[1] * Math.cos(a) + X[0] * Math.sin(a)) / flat;
-    return { x, y, on: terrainAt(T, x, y, c.gi), load: h.load / 1000, turn: h.turn * wheels.radius / METRE, vx: s.vx + s.wy * rz - s.wz * ry, vy: -(s.vy + s.wz * rx - s.wx * rz), cx, cy, touches: h.load > 200 };
+    return { x, y, on: terrainAt(T, x, y, c.gi), load: h.load / 1000, turn: h.turn * (wheels.radius / METRE - h.give), vx: s.vx + s.wy * rz - s.wz * ry, vy: -(s.vy + s.wz * rx - s.wx * rz), cx, cy, touches: h.load > 200 };
   });
   const nose = Math.tan(c.gp), tilt = Math.tan(c.gr), ca = Math.cos(c.a), sa = Math.sin(c.a);
   const { hold } = soilStep(sim, c, T, dt, under, [ca * nose - sa * tilt, sa * nose + ca * tilt]); // its climb is left out: the wheels meet the walls of the ruts themselves

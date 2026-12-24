@@ -201,3 +201,18 @@ test('on level rock the brakes stop the truck with the grip there is, no more: t
     assert.ok(Math.abs(g / grip - 1) < 0.05, `${g.toFixed(2)} g with a grip of ${grip}`);
   }
 });
+
+test('a track keeps the heights of its ground for the next run, and nothing of the run itself', () => {
+  const r = drive(RAPTOR, 'proving');
+  r.go(2, { throttle: 0.6 });
+  const T = r.sim.track, { tiles } = T.crawlGround, first = r.c, count = tiles.size;
+  assert.ok(first.soil && count > 0);
+  r.sim.start({ car: RAPTOR, track: 'proving', mode: 'ta' });
+  Object.assign(r.sim.state, { cd: 0 });
+  r.sim.range();
+  for (let i = 0; i < 120; i++) r.sim.step(DT, { steer: 0, throttle: 0, brake: 0 });
+  assert.ok(r.sim.state !== first && r.sim.state.crawl);
+  assert.equal(T.crawlGround.tiles, tiles, 'worked out once');
+  assert.deepEqual(Object.keys(T.crawlGround).sort(), ['elev', 'tiles'], 'a function here would hold on to the first run, 12 MB'); // elev is the track's own
+  for (const t of tiles.values()) assert.ok(t instanceof Float32Array);
+});

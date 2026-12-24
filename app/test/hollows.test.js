@@ -44,3 +44,32 @@ test('a rut on a hill is drawn at its own height, also where another one was bef
   const map = createEarthMap(), d = drawn(), hill = x => (5000 - x) * 0.7, at = x => { map.follow(x, 5000); dig(map, x, 5000); d.draw(map, x, 5000, hill); };
   for (let k = 0; k < 160; k++) { at(5000 - k * 8); assert.ok(d.hollows.count > 0, `nothing to see after ${k} pictures`); }
 });
+
+test('ruts dug before, or while the setting was off, are there when it is switched on', () => {
+  const map = createEarthMap(), d = drawn(), flat = () => 0, same = when => { for (let c = 0; c < SIDE * SIDE; c++) if ((d.card[c] !== 0) !== (map.h[c] !== 0)) assert.fail(`${when}: the card and the ground differ`); };
+  const show = soft => { d.hollows.ground({ soft, above: () => undefined }); d.draw(map, 5000, 5000, flat); };
+  map.follow(5000, 5000);
+  dig(map, 5000, 5000);
+  show(true);
+  show(false);
+  dig(map, 5000, 5100);
+  d.draw(map, 5000, 5000, flat);
+  show(true);
+  assert.ok(d.hollows.count > 0, 'drawn at once, without a new rut');
+  same('switched on again');
+  dig(map, 5100, 5000);
+  d.draw(map, 5000, 5000, flat);
+  same('after one more rut');
+});
+
+test('walls that slide after the wheel has gone are in the picture too', () => {
+  const map = createEarthMap(), d = drawn(), flat = () => 0;
+  map.follow(5000, 5000);
+  dig(map, 5000, 5000);
+  d.draw(map, 5000, 5000, flat);
+  for (let i = 0; i < 60; i++) map.slide(5000, 5000, 12, 0.6, 1);
+  d.draw(map, 5000, 5000, flat);
+  for (let c = 0; c < SIDE * SIDE; c++) if ((d.card[c] !== 0) !== (map.h[c] !== 0)) assert.fail('the card and the ground differ');
+  map.slide(5100, 5100, 12, 0.6, 1);
+  assert.equal(map.changes().length, 0, 'nothing slid, nothing to send');
+});
