@@ -12,7 +12,7 @@ const DRY = 0.68, SANDSTONE = 0.85, SLICK = 0.4; // grip on earth and on rock as
 /** The trails. half: of the width. rated: 1 to 10, as Moab's Red Rock 4-Wheelers rate theirs, by the highest step on the line most drivers take. */
 export const TRAILS = [
   { id: 'meadow', name: 'Meadow Loop', rated: 2, half: 4.6, colour: '#58a6ff', closed: true, hint: 'High range is fine' },
-  { id: 'fins', name: 'Red Fins', rated: 5, half: 4, colour: '#ff6a4d', hint: 'Low range (T), rear differential locked (K)' },
+  { id: 'fins', name: 'Red Fins', rated: 5, half: 4, colour: '#ff6a4d', hint: 'Low range (L or LOW), locked rear (K or LOCK)' },
 ];
 /** Ledges of Red Fins: { at, high, back: over this length the ground comes back to its own height, down: a drop instead of a climb, by: this side of the trail has a ramp }. */
 export const LEDGES = [

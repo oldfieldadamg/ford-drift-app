@@ -29,6 +29,7 @@ export function listRuns({ drives = DRIVES, only = [] } = {}) {
     if (car === 'redbull_rb22_2026' && OFFROAD.includes(track)) continue; // not allowed there
     if (track === 'proving' && !['f150_raptor_r', 'ford_bronco_4dr_2022'].includes(car)) continue; // trucks and SUVs only
     if (['river', 'park'].includes(track) && !CRAWLERS[car]) continue; // only trucks with a low range
+    if (track === 'park' && ['lap', 'race'].includes(drive)) continue; // 2 miles at a truck's pace take longer than a run here; park.test.js drives them
     if (track === 'rocktrail' && !(CRAWLERS[car] && ['thumb', 'wild', 'odd'].includes(drive))) continue; // only trucks with a low range, and no driver here knows how to crawl
     for (const mode of MODES[drive] ? [MODES[drive]] : track === 'drag' ? ['drag'] : ['rocktrail', 'river', 'park'].includes(track) ? ['ta'] : ['wild', 'odd'].includes(drive) ? ['drift', 'race', 'ta'] : ['drift', 'race']) if (!(PADS.includes(track) && mode !== 'drift')) runs.push({ drive, car, track, mode });
   }
