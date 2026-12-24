@@ -15,6 +15,7 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 
 - **Off-road park**, if Adam wants more: Granite Gully, a shelf road, Timber Run, Anvil Canyon, a gravel pit. Open: real grip in high range. Picture time in the park rose 17% in the middle on the software renderer; not measured on a phone.
 - **Tyres**, pinned by Adam, Dec 24: the same tyres for opponents, tandem car and ghosts; how soft ground and tyre squish work together; counter-steer help and speed-sensitive steering as "driver aids", perhaps in TUNING, with good defaults off-road. An outside review by another AI is planned. Adam wants to talk about how limits such as the 3 MB start download were set.
+- **Simulated engine sounds** (`docs/engine-sound.md`), new in 5.7. Adam on the sample page: "a definite improvement"; not heard in the game yet. Ask how it runs on the phone: the cost was never measured there. Settings, Sound, Engine sound goes back to the earlier sounds.
 - Not judged by Adam yet: the water in the Proving Ground's crossing. Water in own tracks and on the other dirt tracks is still the old flat splash.
 - Low range has the real dirt grip, 0.68; high range has about 1 g. Adam is asked which one to use.
 - The cockpit view: Adam said "not right atm in some cars". Ask which zoom and height they end up with; they could become the usual ones.
@@ -40,7 +41,7 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - Rivals in a race have their own colours but no stripes or custom wheels.
 - The cockpit with mirrors draws more than any other view (up to 264 draws on the mountain roads). If it is slow on a phone, make the mirrors draw every other frame or switch them off there by default.
 - Paint looks deeper and less washed out than in the live game, because of the new lighting.
-- Frame rate, tilt steering and full screen have only been seen in a simulated phone with a software renderer, never on a real phone or graphics card. Sound has been measured, but nobody has listened to it yet.
+- Frame rate, tilt steering and full screen have only been seen in a simulated phone with a software renderer, never on a real phone or graphics card. Sound in the game has been measured, but nobody has listened to it yet.
 
 ## Known broken or unfinished in v4.8
 

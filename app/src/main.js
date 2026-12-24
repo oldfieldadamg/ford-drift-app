@@ -379,7 +379,7 @@ async function start() {
     last = now;
     pad.poll(); // also while paused, for the START button
     if (replay.open) { replay.frame(Math.min(seconds, 0.05)); flush(); return; }
-    if (menu.open || paused) sounds.sound.rest(seconds); else sounds.sound.frame(sim.state);
+    if (menu.open || paused) sounds.sound.rest(seconds); else sounds.sound.frame(sim.state, camera.cockpit);
     if (building.builder.open) { building.builder.frame(); loading.done(); flush(); return; }
     if (menu.open) {
       waited += seconds;
