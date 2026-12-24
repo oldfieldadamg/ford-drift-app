@@ -1,6 +1,6 @@
 # Ford Racing Drift App
 
-A drift and racing game that runs in your browser, built with three.js (current version: v5.5).
+A drift and racing game that runs in your browser, built with three.js (current version: v5.6).
 
 **Play now:** https://oldfieldadamg.github.io/ford-drift-app/. It works on desktop and on phones (touch controls are built in). The version before the rebuild is [still playable](https://oldfieldadamg.github.io/ford-drift-app/Ford_Racing_Drift_App_v4.8.html); that one is a single file you can also download and open from your computer.
 
@@ -44,6 +44,20 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 | `cars/index.json` | Optional car list, only used when the game is hosted somewhere other than GitHub Pages. |
 
 ## Changelog
+
+### v5.6: Rock crawling, real water and soft ground
+
+- **Low range and rock crawling.** The Bronco and the Raptor R can crawl over rocks. Shift into low range below 3 mph with L or LOW, lock the differentials with K or LOCK, and look around the truck with the PAN-AROUND camera. Try it on the new Sandstone Trail.
+- **Real water.** The new River Crossing and the Truck Proving Ground have fords that lift, slow and float your truck.
+- **Ground that gives way.** On dirt, tires dig real holes and pile up earth, and your truck feels every one. It works on your own dirt tracks too. If your phone gets slow, turn it off in Settings, View.
+- **Truck Proving Ground.** A short off-road course for trucks and SUVs, with steep hills, side slopes, moguls, logs and rocks. Brakes now hold a truck on steep dirt.
+- **Trucks that turn in.** On dirt, trucks and SUVs keep their front wheels turned into the corner at speed.
+- **Clutch kicks.** The engine revs up quickly with the clutch in and lights up the rear tires. Full gas in a drift no longer bogs or cuts out.
+- **Set up your seat.** Zoom the cockpit view and raise or lower it, for each car: pause and press ADJUST COCKPIT VIEW.
+- **Look inside.** The Raptor R, Dark Horse and Corvette have an interior you can see through the windows.
+- **Report a bug.** REPORT A BUG in the pause menu, on the results and under HELP sends us what happened, with a picture of the game.
+- **Online boards for Ebisu Minami.** Your drift scores there now count online. All online boards start fresh with this version.
+- **A song card that stays out of the way.** The radio shows the song beside the phone controls, not on top of them, and waits until a drag launch is over.
 
 ### v5.5: Ebisu Minami, a new AE86 and two interiors
 
@@ -286,6 +300,7 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 - Suzuka, Spa-Francorchamps, Nürburgring GP, Brands Hatch GP, Zandvoort and Red Bull Ring: centre lines and track widths from the [TUMFTM racetrack-database](https://github.com/TUMFTM/racetrack-database) (LGPL-3.0).
 - Ebisu Kita/Nishi, Tsukuba TC2000, Laguna Seca, Road Atlanta and Lydden Hill: raceway geometry © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, available under the ODbL.
 - Touge stages (Mt. Haruna Route 33, Irohazaka 1 and 2): road centre lines, lake shorelines © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL); terrain heights from [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen, open data; see its [attribution list](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)).
+- Trees and bushes of the off-road park: grown with [EZ-Tree](https://github.com/dgreenheck/ez-tree), © Daniel Greenheck, MIT licence (`tools/trees/LICENSE-ez-tree`). Its red rock: 1 m heights from the U.S. Geological Survey's 3D Elevation Program.
 - Ebisu Minami: heights from the [GSI Tiles](https://maps.gsi.go.jp/development/ichiran.html) of the Geospatial Information Authority of Japan, processed (地理院タイル（標高タイル（基盤地図情報数値標高モデル））を加工して作成); edges, kerbs, walls and buildings traced from its aerial photo of 2015, forest from its seamless photo; course checked with © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL).
 
 ## Disclaimer

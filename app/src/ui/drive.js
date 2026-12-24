@@ -1,6 +1,6 @@
 // The DRIVE page: race type first, then its tracks and options, then the weather.
 import cards from '../../data/track-cards.json';
-import { CARS, MODES, TRACKS, modesFor, withMode } from '../core/choose.js';
+import { CARS, MODES, TRACKS, listedFor, modesFor, withMode } from '../core/choose.js';
 import { lapTime, stageTime } from '../core/format.js';
 import { ownCards } from '../core/track-card.js';
 import { DIFFS } from '../modes/race.js';
@@ -39,7 +39,7 @@ export function listTracks({ mode, view, save, garage, tracks }) {
     all: () => true, fav, recent: id => recent.includes(id), loop: id => !cards[id].open && !cards[id].layouts, stage: id => !!cards[id].open,
     race: id => cards[id].tags.includes('race'), drift: id => cards[id].tags.includes('drift'), off: id => cards[id].tags.includes('off'), mine: id => cards[id].own,
   }[view.filter] || (() => true);
-  const list = Object.keys(cards).filter(id => (cards[id].broken || modesFor(id, tracks.good).includes(mode)) && fits(id) && (!q || `${cards[id].name} ${cards[id].desc}`.toLowerCase().includes(q)));
+  const list = Object.keys(cards).filter(id => (cards[id].broken || listedFor(id, mode, tracks.good)) && fits(id) && (!q || `${cards[id].name} ${cards[id].desc}`.toLowerCase().includes(q)));
   const by = { name: id => cards[id].name.toLowerCase(), best: id => -(save.best?.[`${car}|${id}`] || 0), recent: id => (recent.includes(id) ? recent.indexOf(id) : 99), len: id => cards[id].metres || 0, def: () => 0 }[view.sort] || (() => 0);
   const compare = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
   return list.sort((a, b) => (view.sort === 'recent' || view.filter === 'recent' ? 0 : fav(b) - fav(a)) || compare(view.filter === 'recent' ? recent.indexOf(a) : by(a), view.filter === 'recent' ? recent.indexOf(b) : by(b)));
@@ -77,7 +77,7 @@ export function drivePage(game, redraw, view) {
       onchange(on) { if (on) { if (opts.time > 0) opts.timePrev = opts.time; opts.time = 0; } else opts.time = opts.timePrev > 0 ? opts.timePrev : 90; game.changed(); redraw(); },
     })],
     tandem: () => [],
-    ta: () => (cards[now.track].open ? [el('p.note', {}, 'This road is driven once, from start to finish.')] : [option('Laps', 'taLaps', [[1, '1 lap'], [3, '3 laps'], [5, '5 laps'], [10, '10 laps'], [0, 'Free laps']])]),
+    ta: () => (now.track === 'park' ? [el('p.note', {}, 'Free roam: drive where you like. Trails and laps are timed by themselves.')] : cards[now.track].open ? [el('p.note', {}, 'This road is driven once, from start to finish.')] : [option('Laps', 'taLaps', [[1, '1 lap'], [3, '3 laps'], [5, '5 laps'], [10, '10 laps'], [0, 'Free laps']])]),
     race: () => [
       !cards[now.track].open && option('Laps', 'rLaps', [1, 2, 3, 5, 8, 10].map(n => [n, String(n)])), option('Opponents', 'bots', NUMBERS(7)),
       option('Difficulty', 'diff', Object.entries(DIFFS).map(([k, d]) => [k, d[0]])), option('Start from', 'grid', { back: 'Back of the grid', middle: 'Middle', front: 'Pole position', random: 'Random' }),
@@ -94,13 +94,14 @@ export function drivePage(game, redraw, view) {
     },
   }[now.mode]();
 
-  const pick = id => { game.pick({ track: id }); redraw(); };
+  const only = id => { const modes = modesFor(id, sim.tracks.good); return modes.length && !modes.includes(now.mode) ? modes[0] : null; }; // the race type that comes with this track
+  const pick = id => { const mode = only(id); game.pick({ track: id, ...(mode && { mode }) }); redraw(); };
   const card = id => {
     const c = cards[id], fav = garage.isFavourite('t', id);
     if (c.broken) return el('div.track.broken', {}, el('div.box', {}, el('b', {}, c.name), el('p.warn', {}, c.broken), button('TRACK BUILDER', { key: `gone-${id}`, title: 'It can be deleted there', onclick: () => game.build() })));
     return el('div.track', {},
       el('button.pick', { key: `track-${id}`, 'aria-pressed': id === now.track, onclick: () => pick(id) },
-        picture(c, layoutOf(id, save)), el('b', {}, c.name), el('span.tags', {}, c.tags.map(t => el(`i.${t}`, {}, TAGS[t])), c.real && el('i.real', { title: c.src }, `REAL · ${c.real}`), c.own && el('i.mine', {}, 'MINE')),
+        picture(c, layoutOf(id, save)), el('b', {}, c.name), el('span.tags', {}, c.tags.map(t => el(`i.${t}`, {}, TAGS[t])), c.real && el('i.real', { title: c.src }, `REAL · ${c.real}`), c.own && el('i.mine', {}, 'MINE'), only(id) && el('i', {}, MODES[only(id)].toUpperCase())),
         el('small', {}, `${'\u2605'.repeat(c.stars)}${'\u2606'.repeat(3 - c.stars)}`), el('small.best', {}, records(id, save))),
       el('button.star', { key: `fav-${id}`, 'aria-label': `Favourite: ${c.name}`, 'aria-pressed': fav, onclick: () => { garage.toggleFavourite('t', id); redraw(); } }, fav ? '\u2605' : '\u2606'));
   };

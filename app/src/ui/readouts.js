@@ -8,7 +8,7 @@ import { clamp } from '../physics/util.js';
 const MPH = 0.22;
 
 /** The gear as one letter. */
-export const gearOf = c => (c.gear === 0 ? 'R' : c.sp < 5 ? 'N' : String(c.v4p && c.v4pS ? c.v4pS.g + 1 : c.gear));
+export const gearOf = c => (c.crawl ? (c.crawl.back ? 'R' : String(c.crawl.gear + 1)) : c.gear === 0 ? 'R' : c.sp < 5 ? 'N' : String(c.v4p && c.v4pS ? c.v4pS.g + 1 : c.gear));
 
 /** state: sim.state. track: sim.track. */
 export function readouts(state, track) {
@@ -17,7 +17,7 @@ export function readouts(state, track) {
     score: null, mode: null,
     clockLabel: 'TIME', clock: c.unl ? '∞' : clock(c.t),
     laps: L ? `LAP ${L.n + 1}  ${lapTime(L.t)}\n${L.last != null ? `LAST ${lapTime(L.last)}  ` : ''}BEST ${best}` : '',
-    speed: String(Math.round(c.sp * MPH)),
+    speed: c.crawl && c.sp * MPH < 9.95 ? (c.sp * MPH).toFixed(1) : String(Math.round(c.sp * MPH)),
     gear: gearOf(c),
     angle: null, zone: '', tyres: null, tree: null, tandem: null,
   };
@@ -27,7 +27,10 @@ export function readouts(state, track) {
     out.clock = stageTime(c.rt);
     if (c.gm === 'drag') Object.assign(out, { mode: strip(c), tree: tree(c), clock: null });
     else if (c.gm === 'race') out.mode = { label: 'RACE', big: `P${c.posN || c.bots.length + 1}/${c.bots.length + 1}`, small: stage ? `${Math.round(clamp((c.prog - 4) / Math.max(1, track.pts.length - 10), 0, 1) * 100)}% of stage` : `LAP ${clamp(c.rp.lap + 1, 1, c.laps)}/${c.laps}` };
-    else out.mode = { label: 'TIME ATTACK', big: L ? `LAP ${c.laps ? `${Math.min(L.n + 1, c.laps)}/${c.laps}` : L.n + 1}` : stageTime(c.t), small: L ? `Best ${best}` : c.ghost ? `Record ${stageTime(c.ghost.t)}` : 'No record yet' };
+    else if (track.park) {
+      const now = c.trail, strip = track.park.strips.find(s => s.id === now?.strip), trail = track.park.trails.find(t => t.id === now?.id) || track.park.trails[0];
+      out.mode = strip ? { label: 'SURFACE LAB', big: strip.name.toUpperCase(), small: `Grip ${strip.grip.toFixed(2)}` } : { label: 'FREE ROAM', big: trail.name.toUpperCase(), small: trail.closed ? `Rated ${trail.rated} · Best ${best}` : `Rated ${trail.rated} · ${Math.round(clamp(now.share, 0, 1) * 100)}% · ${stageTime(now.t)}` };
+    } else out.mode = { label: 'TIME ATTACK', big: L ? `LAP ${c.laps ? `${Math.min(L.n + 1, c.laps)}/${c.laps}` : L.n + 1}` : stageTime(c.t), small: L ? `Best ${best}` : c.ghost ? `Record ${stageTime(c.ghost.t)}` : 'No record yet' };
   } else {
     out.score = { total: Math.floor(c.score).toLocaleString('en-US'), chain: c.chain > 0 ? `+${Math.floor(c.chain).toLocaleString('en-US')}` : '', mult: c.chain > 0 ? `x${c.mult}` : '', grace: c.drifting ? 1 : clamp(c.grace, 0, 1) };
     out.angle = { text: `${Math.round(Math.min(c.slip, 180))}°`, drifting: !!c.drifting };
@@ -58,12 +61,20 @@ function tree(c) {
   };
 }
 
+/** A truck with a low range: { range, diffs, psi, wheels: [front left, front right, back left, back right], each up (in the air), slips, holds or '' in high range }. Null for other cars. */
+export function lowRange({ low, crawl }) {
+  if (!low) return null;
+  const wheel = i => { const h = crawl.hubs[i]; return h.load < 200 ? 'up' : h.slip > 0.6 ? 'slips' : 'holds'; };
+  return { range: low.range === 'low' ? '4 LOW' : '4 HIGH', diffs: crawl ? ['OPEN', 'REAR LOCK', 'BOTH LOCKED'][low.lockers] : '', psi: `${Math.round(low.psi)} PSI`, wheels: crawl ? [1, 0, 3, 2].map(wheel) : null };
+}
+
 const slope = { along: 0, across: 0 };
 /** Off-road: how steep the ground under the car is. dt: seconds since the last call, or undefined for a new run. Null on the road. */
 export function incline(state, track, dt) {
   if (dt == null) slope.along = slope.across = 0;
   if (!(track.surf === 'dirt' || state.track === 'offroad')) return null;
-  if (!state.air) {
+  if (state.crawl) Object.assign(slope, { along: state.gp, across: state.gr }); // how the truck itself stands
+  else if (!state.air) {
     const ca = Math.cos(state.a), sa = Math.sin(state.a), h = (f, s) => terrainAt(track, state.x + ca * f - sa * s, state.y + sa * f + ca * s, state.gi).h, k = 1 - Math.exp(-(dt ?? 1) * 30);
     slope.along += (Math.atan2(h(20, 0) - h(-20, 0), 40) - slope.along) * k;
     slope.across += (Math.atan2(h(0, 12) - h(0, -12), 24) - slope.across) * k;
@@ -86,8 +97,9 @@ export function tachScale(redline) {
 
 /** Revs to show now. shown: the last value, or undefined. engine: what is heard, as a share of the redline. */
 export function revs(state, redline, maxSpeed, shown, dt, engine) {
+  if (state.crawl) return shown == null ? state.crawl.rpm : shown + (state.crawl.rpm - shown) * Math.min(1, dt * 18);
   const idle = Math.min(900, redline * 0.12), real = state.v4p && state.v4px != null;
   const share = real ? Math.min(state.v4px, 1.01) : engine ?? 0.12 + 0.8 * clamp((state.sp || 0) / (maxSpeed || 800), 0, 1);
-  const now = (state.sp || 0) < 5 && !(state.v4p && state.v4pspin) ? Math.max(idle, (engine || 0) * redline) : Math.max(idle, share * redline);
-  return shown == null ? now : shown + (now - shown) * Math.min(1, dt * 18);
+  const now = (state.sp || 0) < 5 && state.revs == null && !(state.v4p && state.v4pspin) ? Math.max(idle, (engine || 0) * redline) : Math.max(idle, share * redline);
+  return shown == null ? now : shown + (now - shown) * Math.min(1, dt * (state.revs == null ? 18 : 30)); // true revs (physics/clutch.js) are followed as closely as in the sound
 }

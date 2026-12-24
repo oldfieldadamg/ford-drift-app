@@ -16,7 +16,7 @@ export class MeshB {
   this.v(a,n,col,m,t[0],t[1]);this.v(c,n,col,m,t[2],t[3]);this.v(d,n,col,m,t[0],t[3]);
  }
  box(cx,cy,cz,sx,sy,sz,col,m,ry=0){
-  const rec=this.rec;if(rec&&!rec.off&&cy-sy/2<3.5&&sy>=3&&sx>=0.8&&sz>=0.8)rec.b.push([cx,cz,sx/2,sz/2,ry]);
+  const rec=this.rec;if(rec&&!rec.off&&cy-sy/2<3.5&&sy>=3&&sx>=0.8&&sz>=0.8){if(m===7&&Math.min(sx,sz)<=5)rec.concrete?.push(rec.b.length);rec.b.push([cx,cz,sx/2,sz/2,ry]);} // concrete: numbers of the boxes that are barriers or walls of concrete, for the sparks
   const c=Math.cos(ry),s=Math.sin(ry),hx=sx/2,hy=sy/2,hz=sz/2;
   const P=(x,y,z)=>[cx+x*c+z*s,cy+y,cz-x*s+z*c],N=(x,y,z)=>[x*c+z*s,y,-x*s+z*c];
   const f=(p,q,r,t,n)=>this.quad(P(...p),P(...q),P(...r),P(...t),col,m,N(...n));

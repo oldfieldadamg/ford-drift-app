@@ -7,13 +7,15 @@ export function createTestHooks(app) {
   return {
     get sim() { return app.sim; }, get paused() { return app.paused; }, get choice() { return app.choice; }, get shown() { return app.shown; }, get sharp() { return app.sharp; }, set camera(id) { app.camera = CAMERAS.find(c => c.id === id); },
     renderer, touch, stage: app.stage, replay: app.replay, sounds: app.sounds, menu: app.menu, builder: app.builder, workshop: app.workshop, online: app.online, pause: app.pause, finish: app.finish, open: app.open, toMenu: app.toMenu, drawMenu: app.drawMenu,
+    /** Where PAN-AROUND looks from: { turn, up, near }. Returns it, changed or not. */
+    around(at) { return Object.assign(app.crawling.at, at); },
     /** Shows the phone controls of another mode or gearbox. */
     layout(mode, manual = false) {
       const { state, track, save } = app.sim, all = { ...state, v39: null, gm: mode, noScore: mode !== 'drift', lap: state.lap || { n: 0, t: 0 }, rt: 0, pad: false, t: 90, bots: [], posN: 3, laps: 3, rp: { lap: 0 } };
-      if (mode === 'drag') Object.assign(all, { dg: { dn: '1/4 mile', clk: 2, stageT: 1, amb: 3, green: 4, ft: 1320, half: 26, left: null } });
-      if (mode === 'drift') Object.assign(all, { v39: { on: true, tan: 12, gap: 180, b: { state: 'go' } }, za: { z: { k: 1, clips: [1, 2] }, cl: [], td: 0 } });
+      if (mode === 'drag') Object.assign(all, { low: null, dg: { dn: '1/4 mile', clk: 2, stageT: 1, amb: 3, green: 4, ft: 1320, half: 26, left: null } });
+      if (mode === 'drift') Object.assign(all, { v39: all.low ? null : { on: true, tan: 12, gap: 180, b: { state: 'go' } }, za: { z: { k: 1, clips: [1, 2] }, cl: [], td: 0 } });
       if (mode === 'ta') all.track = 'offroad'; // with the slope readout
-      touch.build({ show: true, opts: save.opts, mode, manual });
+      touch.build({ show: true, opts: save.opts, mode, manual, low: !!all.low });
       hud.start({ red: 7000, opts: save.opts, touch: true, track: { ...track, pad: false, dragStrip: mode === 'drag' } });
       hud.update(all, { track: { ...track, dragStrip: mode === 'drag' }, save, maxSpeed: 800, others: { dots: [] } }, 1);
     },
@@ -36,7 +38,7 @@ export function createTestHooks(app) {
       rivals.begin(sim, app.shown);
       Object.assign(sim.cam, { yaw: a, pull: 1 });
       const pose = app.stand();
-      for (let k = 0; k < 40; k++) app.stage.look(sim, { ...pose, len: 52, maxSpeed: 1 }, { camera: app.camera }, 0.05); // let the camera settle
+      for (let k = 0; k < 40; k++) app.stage.look(sim, { ...pose, len: 52, maxSpeed: 1 }, { camera: app.camera, driver: app.seating.now }, 0.05); // let the camera settle
       app.draw(1, 0, 0);
       return renderer.info;
     },

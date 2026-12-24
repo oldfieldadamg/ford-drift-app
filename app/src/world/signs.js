@@ -52,3 +52,21 @@ export async function loadSigns() {
   const [fr, dh, glh] = await Promise.all([flag, billboard, roadside].map(picture));
   return { fr: texture(fr), dh: texture(dh), glh: texture(framed(glh)), arch: texture(banner(fr)) };
 }
+
+const ROW = 128; // pixels for each board, 512 wide
+/** The boards of the proving ground: one picture with all their texts, and the vertices that show it. boards: from buildWorld. */
+export function drawBoards(boards) {
+  const texts = [...new Map(boards.map(b => [b.text.join('|'), b.text])).values()], [c, g] = canvas(512, ROW * texts.length), vertices = []; // boards that say the same share a row
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  texts.forEach(([title, line], k) => {
+    g.fillStyle = '#f4b41a'; g.fillRect(0, k * ROW, 512, ROW);
+    g.strokeStyle = g.fillStyle = '#17191c'; g.lineWidth = 6; g.strokeRect(9, k * ROW + 9, 494, ROW - 18);
+    g.font = '900 52px "Segoe UI",Arial,sans-serif'; g.fillText(title, 256, k * ROW + 48, 470);
+    g.font = '700 32px "Segoe UI",Arial,sans-serif'; g.fillText(line, 256, k * ROW + 95, 470);
+  });
+  boards.forEach(({ text, corners, normal }) => {
+    const k = texts.findIndex(t => t.join('|') === text.join('|')), top = 1 - k / texts.length, bottom = 1 - (k + 1) / texts.length, uv = [[0, bottom], [1, bottom], [1, top], [0, top]];
+    for (const i of [0, 1, 2, 0, 2, 3]) vertices.push(...corners[i], ...normal, 1, 1, 1, ...uv[i], 5);
+  });
+  return { texture: texture(c), vertices };
+}

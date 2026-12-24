@@ -4,7 +4,7 @@ import { clamp } from './util.js';
 export const V26_SKY={clear:'Clear',overcast:'Overcast',rain:'Rain'};
 export const V26_TOD={day:'Day',golden:'Golden hour',dusk:'Dusk',night:'Night'};
 function v26Wx(sim){return sim.save.wx||{sky:'clear',tod:'day'};}
-function v26WxGrip(sim,c,on,dirt){
+export function v26WxGrip(sim,c,on,dirt){
  const w=v26Wx(sim);if(w.sky!=='rain')return 1;
  if(!on)return 0.88;return dirt?0.85:0.78;
 }

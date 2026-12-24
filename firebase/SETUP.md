@@ -28,6 +28,12 @@ Until `FBL_CFG` in `index.html` is filled in, the online features stay hidden an
 - `trackData/{uid}_{localId}`: the track file itself (up to 800 KB), kept separate so the list stays light.
 - Only the owner can change or delete their track. Delete anyone's track in the console if needed.
 
+## Bug reports
+
+- `reports/{code}`: what a player wrote (up to 1,000 characters), facts about the run and the device, the last 20 seconds of driving, and a picture (up to 300 KB).
+- Anybody may add one. The app cannot list them, change them or delete them. Whoever has the code, ten random signs, can open that one: `node tools/bug-report.mjs <code>`.
+- All of them: console > Firestore > `reports`. Delete old ones there; the free plan stores 1 GB in all.
+
 ## Is the apiKey safe to publish?
 
 Yes. A Firebase web apiKey only identifies the project; every Firebase web app ships it in its page.

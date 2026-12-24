@@ -56,7 +56,7 @@ test('five levels at most, and only the F1 car stays off the dirt', () => {
   assert.equal(g.credits, left);
   assert.equal(g.allowed('offroad'), 'yes');
   sim.choose({ car: 'redbull_rb22_2026' });
-  assert.deepEqual([g.allowed('offroad'), g.allowed('fair')], ['never', 'yes']);
+  assert.deepEqual([g.allowed('offroad'), g.allowed('fair'), g.allowed('proving')], ['never', 'yes', 'never']);
   sim.choose({ car: 'f150_raptor_r' });
   assert.equal(g.allowed('offroad'), 'yes');
 });

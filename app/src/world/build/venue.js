@@ -62,6 +62,7 @@ export function wallVenue(X) {
     for (const [a, b] of sides(line)) { // on the outside a wall is thicker than it looks, so that nobody gets through it at speed
       const l = Math.hypot(b[0] - a[0], b[1] - a[1]), x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2, nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l;
       const out = edgeAt(T, x + nx * 16, z + nz * 16), into = edgeAt(T, x - nx * 16, z - nz * 16), away = Math.sign(clamp(out, -1, 1) - clamp(into, -1, 1)) * 5;
+      if (['blocks', 'low', 'wall', 'net'].includes(kind)) rec.concrete.push(rec.b.length);
       rec.b.push([x + nx * away, z + nz * away, l / 2 + 1, 1.6 + Math.abs(away), heading(a, b)]);
     }
     if (kind === 'tyres') {

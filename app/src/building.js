@@ -1,5 +1,4 @@
-// The Track Builder in the game: saving a track, driving one, test drives and shared links. The page itself is in builder/.
-import { createBuilder } from './builder/page.js';
+// The Track Builder in the game: saving a track, driving one, test drives and shared links. The page itself is in builder/, and is only downloaded when it is opened for the first time.
 import { findCode } from './builder/share.js';
 import { modesFor, withMode } from './core/choose.js';
 import { stageTime } from './core/format.js';
@@ -31,7 +30,7 @@ export function createBuilding(root, m) {
     m.pick({ track: id, mode: modes.includes(m.choice.mode) ? m.choice.mode : modes[0] });
     m.start();
   }
-  const builder = createBuilder(root, {
+  const game = {
     get tracks() { return m.sim.tracks; },
     get custom() { return m.sim.save.custom || {}; },
     keep, drive,
@@ -50,7 +49,16 @@ export function createBuilding(root, m) {
     car: m.openCar,
     saved: id => m.online.saved(id), share: id => m.online.share(id), unshare: id => m.online.unshare(id), community: () => m.menu.show('community'),
     closed() { m.menu.redraw(); m.menu.focusStart(); },
-  }, m.storage);
+  };
+  let page, coming;
+  const load = () => coming ||= import('./builder/page.js').then(({ createBuilder }) => { page = createBuilder(root, game, m.storage); }, e => { coming = undefined; throw e; });
+  /** The page, or what stands for it until it is there. */
+  const builder = {
+    get sketch() { return page?.sketch; },
+    get open() { return !!page?.open; },
+    leave() { page?.leave(); }, frame() { page?.frame(); }, flush() { page?.flush(); },
+    async show(what) { try { await load(); } catch (e) { m.failed(e); return; } await page.show(what); },
+  };
 
   return {
     builder, keep, drive,

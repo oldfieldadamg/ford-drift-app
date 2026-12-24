@@ -45,7 +45,8 @@ export function v27Start(sim,c,T){
  c.gm=(T.pad||c.test)?'drift':gm.mode;c.noScore=c.gm!=='drift';c.bots=[];c.rt=0;c.fin=null;
  c.rp={lap:0,ps:-1,seen:0,rev:false,dist:0};c.posN=0;
  if(c.noScore){c.zones=[];c.za=null;c.unl=true;c.t=T.open?0:c.t;}
- if(c.gm==='ta'){c.laps=T.open?1:(+gm.taLaps||0);toast(sim,'TIME ATTACK','#4aa3ff',true);v26Sub(sim,T.open?'Stage time trial':(c.laps?c.laps+' laps, fastest total time':'Free laps: chase your best lap')+(c.ghost?'  ·  ghost on':''),'#cfe3ff',3);}
+ if(c.gm==='ta'&&T.park){c.laps=0;toast(sim,'FREE ROAM','#4aa3ff',true);v26Sub(sim,'Red Fins is 1/4 mile ahead on the left','#cfe3ff',5);}
+ else if(c.gm==='ta'){c.laps=T.open?1:(+gm.taLaps||0);toast(sim,'TIME ATTACK','#4aa3ff',true);v26Sub(sim,T.open?'Stage time trial':(c.laps?c.laps+' laps, fastest total time':'Free laps: chase your best lap')+(c.ghost?'  ·  ghost on':''),'#cfe3ff',3);}
  if(c.gm==='race'){c.laps=T.open?1:clamp(+gm.rLaps||3,1,20);c.ghost=null;v27Grid(sim,c,T,gm);toast(sim,'RACE','#4aa3ff',true);v26Sub(sim,(T.open?'Stage race':c.laps+' lap'+(c.laps>1?'s':''))+'  ·  '+(c.bots.length+1)+' cars  ·  '+DIFFS[gm.diff][0],'#cfe3ff',3);}
 }
 function v27Grid(sim,c,T,gm){

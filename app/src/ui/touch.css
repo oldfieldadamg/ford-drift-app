@@ -14,6 +14,11 @@
 .swap .hands { padding: 14px 14px 16px 12px; }
 .pedals { inset-inline-end: 0; width: 46%; height: min(70%, 262px * var(--ts)); }
 .left-foot { inset-inline-start: 0; width: calc(24px + 100px * var(--ts)); height: min(50%, 190px * var(--ts)); }
+/* With the camera that turns around the truck, the pedals and the thumb steering take only the room that they show. The rest is for looking around. */
+.looking:not(.pedals-buttons) .pedals { width: calc(14px + 126px * var(--ts)); }
+#touch.looking.steer-stick .steering { width: calc(24px + 92px * var(--ts)); height: calc(12px + 92px * var(--ts)); bottom: calc(26px + 110px * var(--ts) * var(--hands)); } /* above the handbrake, or above the brake */
+#touch.looking.steer-stick.pedals-two .steering { bottom: calc(190px * var(--ts)); }
+#touch.looking.steer-stick .thint { display: flex; bottom: 6px; inset-inline-start: 14px; width: calc(92px * var(--ts)); height: calc(92px * var(--ts)); }
 #touch.pedals-two { --hands: .8; --hands-at: calc(32px + 100px * var(--ts)); }
 
 .tb { display: flex; align-items: center; justify-content: center; text-align: center; box-sizing: border-box; color: #fff; font-weight: 800; font-size: 14px; line-height: 1.2; letter-spacing: .06em;
@@ -60,6 +65,12 @@
 .ttop button { width: 44px; height: 44px; padding: 10px; border-radius: 50%; }
 .ttop svg { display: block; width: 22px; height: 22px; }
 .ttop span { display: none; }
+.ranges { position: absolute; top: calc(100% + 8px); left: 50%; translate: -50% 0; display: flex; gap: 4px; } /* LOW, LOCK and PSI, under the small buttons */
+@media (orientation: landscape) { body:not(.hud-top) .swap .ranges { margin-left: -18px; } body.hud-classic:not(.hud-top) .swap .ranges { margin-left: -32px; } } /* away from the arrows */
+@media (orientation: landscape) { .hud-top .ranges { left: calc(100% + 8px); top: 0; translate: none; } .hud-top .swap .ranges { left: auto; right: calc(100% + 8px); } } /* beside them */
+@media (max-height: 420px) and (orientation: landscape) { .hud-top .ranges, .hud-top .swap .ranges { left: calc(100% + 8px); right: auto; top: 33px; } } /* under the grade */
+#touch .ranges button { width: 44px; height: 44px; padding: 0; border-radius: 12px; font-size: 12px; }
+#touch .ranges button.on { background: rgba(40,140,80,.85); border-color: #7fe08a; }
 .hud-classic .ttop button { min-width: 44px; width: auto; height: auto; min-height: 44px; padding: 9px 14px; border-radius: 10px; font-size: 13px; letter-spacing: .08em; white-space: nowrap; }
 .hud-classic .ttop svg { display: none; }
 .hud-classic .ttop span { display: inline; }
@@ -85,11 +96,15 @@
 @media (max-height: 360px) and (orientation: landscape) { #touch.steer-tilt:not(.pedals-two) .gears button { height: calc(56px * var(--ts)); } }
 @media (max-height: 420px) and (orientation: landscape) { /* on a low screen the arrows and pedals need the place beside the car */
   .hud-top #touch .ttop { gap: 4px; left: 50%; right: auto; top: 52px; translate: -50% 0; }
+  .hud-top #touch .ttop:has(.ranges) { margin-left: -36px; }
+  @media (max-width: 700px) { .hud-top #touch .ttop:has(.ranges) { margin-left: -26px; gap: 2px; } .hud-top #touch .ranges { left: calc(100% + 4px); gap: 0; } .hud-top #touch.steer-tilt .ttop:has(.ranges) { margin-left: -9px; } .hud-top #touch.steer-tilt .ranges { left: 100%; } } /* between the map and the pedals */
   .hud-top:has(#hTree:not([hidden])) #touch .ttop { left: auto; right: 12px; top: 8px; translate: none; } /* the start lights stand in the middle, and there is no clock */
 }
 @media (orientation: portrait) {
   #touch, #touch.pedals-two { --hands: .7; }
   #touch .ttop { top: 104px; left: auto; right: 10px; translate: none; flex-direction: column; }
+  .ranges { top: 0; left: auto; right: calc(100% + 8px); translate: none; flex-direction: column; } /* beside them */
+  .hud-classic .ranges { top: 92px; flex-flow: row wrap; justify-content: flex-end; width: 92px; } /* two and one */
   .hud-classic #touch .ttop { top: 122px; }
   .hud-classic .ttop button { max-width: 96px; padding: 7px 10px; font-size: 11px; letter-spacing: .04em; white-space: normal; }
   .steer-buttons:not(.pedals-two) :is(.left, .right) { width: calc(60px * var(--ts)); }
@@ -100,7 +115,10 @@
   #touch.steer-tilt.pedals-two .gears button { width: calc(56px * var(--ts)); }
   .steer-buttons.pedals-two .steering { inset-inline-start: 0; bottom: calc(190px * var(--ts)); }
 }
+@media (max-height: 600px) and (orientation: portrait) { .hud-classic .ranges { flex-wrap: nowrap; } }
 @media (max-width: 385px) and (orientation: portrait) { /* handbrake, clutch and gears fit between the two pedals */
+  body:not(.hud-classic) .ranges { right: calc(100% + 4px); gap: 2px; }
+  @media (max-width: 370px) { body:not(.hud-classic) .ranges { right: 100%; } }
   #touch, #touch.pedals-two { --hands: .6; --hands-at: calc(20px + 100px * var(--ts)); }
   #touch:not(.pedals-two) { --hands-at: 14px; }
   .clutch { width: calc(94px * var(--ts) * var(--hands)); }

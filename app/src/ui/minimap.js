@@ -1,4 +1,5 @@
 // The minimap: the whole track with north up ("north"), turned with the car ("rotate"), or close up with the road ahead in blue ("follow").
+import { PLAN } from '../physics/surface-lab.js';
 import { clamp } from '../physics/util.js';
 
 const PICTURE = 512, EVERY = 40; // milliseconds between two drawings
@@ -39,6 +40,12 @@ export function createMinimap(canvas) {
     c.lineJoin = c.lineCap = 'round';
     for (const [colour, wide] of looks) for (const line of list) { trace(c, line); c.strokeStyle = colour; c.lineWidth = wide; c.stroke(); }
   }
+  /** The Surface Lab of the park: its road and its strips in their colours. */
+  function lab(c, wide) {
+    const M = 10.17;
+    roads(c, [PLAN.road.map(p => p.map(v => v * M))], [['#e9eef7', wide * 0.5], ['#59627a', wide * 0.32]]);
+    for (const [x, z, colour, long, wide] of PLAN.strips) { c.fillStyle = colour; c.fillRect(x * M, z * M, long * M, wide * M); }
+  }
   /** The whole track, drawn once. */
   function paint(size) {
     picture = document.createElement('canvas');
@@ -48,6 +55,8 @@ export function createMinimap(canvas) {
     c.translate(-x0, -y0);
     if (T.area) { c.fillStyle = '#3a4150'; c.strokeStyle = '#e9eef7'; c.lineWidth = 8 * u; c.beginPath(); c.rect(T.area.x0, T.area.z0, T.area.x1 - T.area.x0, T.area.z1 - T.area.z0); c.stroke(); c.fill(); }
     roads(c, lines, [['rgba(0,0,0,.55)', w + 10 * u], ['#e9eef7', w + 4 * u], ['#3a4150', w]]);
+    if (T.park) lab(c, w);
+    T.park?.trails.forEach((t, i) => roads(c, [lines[i]], [[t.colour, w * 0.7]]));
     ends(c, T.width / 2 + 12, Math.max(5 * u, w * 0.45));
   }
   function frame() {
@@ -113,7 +122,9 @@ export function createMinimap(canvas) {
         });
         const w = Math.max(T.width, 7 * u), n = T.pts.length, from = nearest(T, x, y), count = Math.ceil(reach * 1.25 / Math.max(1, T.len / n));
         roads(g, near, [['rgba(0,0,0,.6)', w + 6 * u], ['#59627a', w + 2.5 * u], ['#323949', w]]);
-        roads(g, [Array.from({ length: count }, (_, i) => T.pts[T.open ? Math.min(n - 1, from + i) : (from + i) % n])], [['rgba(120,190,255,.95)', Math.max(T.width * 0.42, 3 * u)]]);
+        if (T.park) lab(g, w);
+        if (T.park) T.park.trails.forEach((t, i) => roads(g, [lines[i]], [[t.colour, Math.max(T.width * 0.42, 3 * u)]])); // each trail in the colour of its posts
+        else roads(g, [Array.from({ length: count }, (_, i) => T.pts[T.open ? Math.min(n - 1, from + i) : (from + i) % n])], [['rgba(120,190,255,.95)', Math.max(T.width * 0.42, 3 * u)]]);
         ends(g, T.width / 2 + 10 * u, 4 * u);
       } else g.drawImage(picture, x0, y0, px / scale, px / scale);
       const dot = (p, colour, r) => { g.beginPath(); g.arc(p.x, p.y, r * u, 0, Math.PI * 2); g.fillStyle = colour; g.fill(); g.lineWidth = 1.5 * u; g.strokeStyle = 'rgba(0,0,0,.8)'; g.stroke(); };

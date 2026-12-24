@@ -43,6 +43,18 @@ test('gamepad: dead zone, triggers, and one press is one action', () => {
   assert.equal(g.read(), null);
 });
 
+test('gamepad: RB boosts in a car and changes the air in the tyres of a truck off-road', () => {
+  const did = [], pad = { connected: true, axes: [0], buttons: Array.from({ length: 16 }, () => ({ pressed: false, value: 0 })) };
+  let truck = false;
+  const g = createGamepad({ getGamepads: () => [pad] }, n => did.push(n), { truck: () => truck });
+  const press = () => { pad.buttons[5].pressed = true; g.poll(); const { boost } = g.read(); pad.buttons[5].pressed = false; g.poll(); return boost; };
+  assert.equal(press(), true);
+  assert.deepEqual(did, []);
+  truck = true;
+  assert.equal(press(), false);
+  assert.deepEqual(did, ['pressure']);
+});
+
 test('gamepad in a menu: A, B and the pages, and a held direction repeats', () => {
   const did = [], drove = [], pad = { connected: true, axes: [0, 0], buttons: Array.from({ length: 16 }, () => ({ pressed: false, value: 0 })) };
   let time = 0;

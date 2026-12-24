@@ -22,6 +22,7 @@ export async function launchChecks({ newPage, origin, check }) {
   check('newer progress from v4.8 is in the save, own settings stay', s.credits === 7000 && s.best['mustang|depot'] === 8000 && s.best['mustang|fair'] === 10 && s.opts.zoom === 1.25, JSON.stringify([s.credits, s.best, s.opts.zoom]));
 
   await page.click(press('page-help'));
+  await page.waitForSelector('.guide details');
   await page.evaluate(() => document.querySelectorAll('.guide details').forEach(d => { d.open = true; }));
   await page.click('.guide [data-old]');
   await page.waitForFunction(() => typeof startSession === 'function' && /v4\.8/.test(document.title), null, { timeout: 60000 });

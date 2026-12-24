@@ -11,7 +11,7 @@ const args = process.argv.slice(2), arg = n => args.find(a => a.startsWith(`--${
 const root = path.resolve(arg('root') || fileURLToPath(new URL('..', import.meta.url))), field = { bots: 7, botCars: 'mixed', grid: 'back' };
 const RUNS = [
   ['haruna', 'mustang', 'drift'], ['irohadown', 'toyota_ae86_trueno', 'drift'], ['haruna', 'mustang', 'race', field], ['ebisunishi', 'toyota_ae86_trueno', 'tandem'],
-  ['nurb', 'mustang', 'race', field], ['suzuka', 'mustang', 'race', field], ['offroad', 'f150_raptor_r', 'race', field], ['depot', 'mustang', 'drift'],
+  ['nurb', 'mustang', 'race', field], ['suzuka', 'mustang', 'race', field], ['offroad', 'f150_raptor_r', 'race', field], ['depot', 'mustang', 'drift'], ['park', 'ford_bronco_4dr_2022', 'ta'],
 ].filter(([t, , m]) => !only || only.includes(t) || only.includes(`${t}-${m}`));
 const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.jpg': 'image/jpeg' };
 const server = http.createServer((q, r) => {

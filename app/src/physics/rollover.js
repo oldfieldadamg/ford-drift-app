@@ -2,6 +2,7 @@
 import { curCar, v41Car } from './cars.js';
 import { v27Static } from './collide.js';
 import { engBurst, toast } from './events.js';
+import { grinds, somewhere } from './scrape.js';
 import { drive } from './step.js';
 import { clamp } from './util.js';
 
@@ -101,13 +102,17 @@ function v34RollStep(sim,o,dt,T,isP){
   if(u>=1)v34End(sim,o,isP,true);return !!o.ro;}
  // rolling / tipping: a rigid outline pivoting on its lowest point
  const n=Math.max(1,Math.ceil(dt/(1/240))),h=dt/n,ca=Math.cos(o.a),sa=Math.sin(o.a),lx=-sa*r.s,ly=ca*r.s;
- const ground=isP?(o.on!==false):true,mu=r.full?(ground?0.55:0.8):0;
+ const ground=isP?(o.on!==false):true,mu=r.full?(ground?0.55:0.8):0,asphalt=ground&&T.surf!=='dirt'&&!T.course;
  for(let k=0;k<n;k++){
   const lo=v34Low(G4,r.phi,r.w),kp=lo.u*lo.u+lo.y*lo.y+G4.k2;
   let vs=r.full?o.vx*lx+o.vy*ly:0;
   let al=-g*lo.u/kp; // gravity about the pivot
-  if(r.full&&Math.abs(vs)>2){al+=Math.sign(vs)*mu*g*(-lo.y)/kp; // ground friction drags the bottom and spins the car on
+  if(r.full&&Math.abs(vs)>2)al+=Math.sign(vs)*mu*g*(-lo.y)/kp; // ground friction drags the bottom and spins the car on
+  if(r.full&&(Math.abs(vs)>2||!sim.as48)){ // and slows it, whichever way it slides
    const sp=Math.hypot(o.vx,o.vy),dec=Math.min(sp,mu*g*h*1.2);if(sp>0){o.vx-=o.vx/sp*dec;o.vy-=o.vy/sp*dec;}}
+  if(r.full&&isP&&!sim.as48&&asphalt&&!G4.wheel.includes(lo.i)){ // its side or roof slides on asphalt
+   const side=vs+r.w*lo.y,along=o.vx*ca+o.vy*sa,at=somewhere(o)*0.6*(o.car?.len||52);
+   grinds(o,mu*g*Math.hypot(side,along)*h,o.x+lx*lo.u+ca*at,o.y+ly*lo.u+sa*at,0.4,lx*side+ca*along,ly*side+sa*along);}
   r.w+=al*h;r.w*=Math.exp(-(Math.abs(r.w)<1?2.2:0.35)*h);
   const ycOld=-lo.y,phiN=r.phi+r.w*h,ln=v34Low(G4,phiN,r.w);
   // the centre of gravity swings round the pivot: move the car sideways by the same amount
@@ -117,7 +122,7 @@ function v34RollStep(sim,o,dt,T,isP){
   r.phi=phiN;r.yc=-ln.y;
   if(ln.i!==lo.i){ // a new corner touches down: impact
    const wheel=G4.wheel.includes(ln.i),e=wheel?0.32:0.45,iw=Math.abs(r.w);r.w*=e;
-   if(r.full){o.vx*=0.9;o.vy*=0.9;}
+   if(r.full&&(iw>0.3||sim.as48)){o.vx*=0.9;o.vy*=0.9;} // a hit takes speed. Lying flat it rocks from corner to corner without hitting anything: that stopped a car on its roof from 50 mph in 0.3 s
    if(iw>1.2)v34Hit(sim,o,iw,wheel,isP);}
   if(!r.full&&Math.abs(r.phi)>G4.th0){r.full=true;v34Start(sim,o,isP);}
  }

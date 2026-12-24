@@ -104,6 +104,14 @@ export async function cockpitChecks({ newPage, origin, check, shots }) {
       return { there, seen, picture: c.model.picture?.width, wheel: !!c.steer };
     });
     check('the AE86 has its own mirrors, dash and picture', !problems.length && own.there === 'rear,l,r' && own.seen >= 2 && own.picture > 1000 && own.wheel, problems[0] || JSON.stringify(own));
+    const outside = await page.evaluate(async () => {
+      await game.open({ car: 'f150_raptor_r', track: 'skid', mode: 'drift', weather: { sky: 'clear', tod: 'day' } });
+      game.pause(true);
+      const seen = {}, renderer = game.stage.renderer;
+      for (const camera of [0, 3]) { game.camera = camera; game.look(0.1); game.drawOnce(); const c = renderer.scene.getObjectByName('cabin'); seen[camera] = [!!c?.visible, c?.children.length]; }
+      return seen;
+    });
+    check('seats and dash show through the windows from outside, and not twice in the cockpit', !problems.length && outside[0][0] && outside[0][1] === 2 && !outside[3][0], problems[0] || JSON.stringify(outside));
     await page.close();
   }
 

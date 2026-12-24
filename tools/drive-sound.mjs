@@ -18,7 +18,7 @@ const until = (page, f, arg) => page.waitForFunction(f, arg, WAIT).then(() => tr
 const started = page => until(page, () => !game.menu.open && !game.paused && game.sounds.sound.state.voices === 14);
 
 export async function soundChecks({ newPage, origin, check, shots }) {
-  await Promise.all([visit, stations, broken].map(f => f({ newPage, origin, check, shots })));
+  await Promise.all([visit, stations, staging, broken].map(f => f({ newPage, origin, check, shots })));
 }
 
 /** From the first tap to the pause panel. */
@@ -108,6 +108,23 @@ async function stations({ newPage, origin, check }) {
   const want = 'drift on fair: drift, tandem on depot: drift, ta on fair: race, race on suzuka: race, drag on drag: race, drift on offroad: offroad, race on offroad: offroad';
   const crowds = await page.evaluate(() => game.open({ car: 'mustang', track: 'fair', mode: 'drift', weather: { sky: 'clear', tod: 'day' } }).then(() => game.sounds.sound.state.crowds));
   check('every race type has its station', found.join(', ') === want && crowds > 0 && !problems.length, problems[0] || found.join(', '));
+  await page.close();
+}
+
+/** The song card waits for the hint at the start of a drag run, which it would cover. */
+async function staging({ newPage, origin, check }) {
+  const { page, problems } = await newPage(900, 560);
+  await page.goto(`${origin()}?track=drag&mode=drag#test`);
+  await until(page, () => window.game?.sim?.state?.dg);
+  await page.keyboard.press('ShiftLeft');
+  await until(page, () => game.sounds.radio.now);
+  const card = () => page.evaluate(() => document.querySelector('.songcard').classList.contains('on')), hint = () => page.evaluate(() => !!document.querySelector('[data-hud=hint]').getClientRects().length);
+  await page.keyboard.press('KeyN');
+  await page.waitForTimeout(1500);
+  const waits = await hint() && !await card();
+  await page.keyboard.down('KeyW'); // off the line, too early or not
+  const after = await page.waitForFunction(() => !document.querySelector('[data-hud=hint]').getClientRects().length && document.querySelector('.songcard').classList.contains('on'), null, { timeout: 40000 }).then(() => true, () => false);
+  check('the song card waits for the launch in a drag run', waits && after && !problems.length, problems[0] || `${waits ? 'waits' : 'covers the hint'}, then ${after ? 'shown' : 'never shown'}`);
   await page.close();
 }
 

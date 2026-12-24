@@ -13,9 +13,12 @@ export function createCars(stage, shipped, { cars: own, kept, broken }) {
     async show(id, loaded) {
       if (shown?.id === id) return;
       const { model } = loaded || await load(id);
-      stage.setCar(model);
+      const before = shown;
       shown = { id, model };
+      try { this.stand(); } catch (e) { shown = before; throw e; }
     },
+    /** Puts the car in use on the screen again. */
+    stand() { stage.setCar(shown.model, { id: Object.hasOwn(own, shown.id) ? undefined : shown.id }); },
     /** A car that has been made or changed, or with no settings one that is gone; the game's own car with that id comes back then. */
     set(id, settings) {
       if (settings) own[id] = all[id] = settings;

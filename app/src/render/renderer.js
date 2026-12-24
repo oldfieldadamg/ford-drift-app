@@ -130,6 +130,7 @@ export function createRenderer(canvas) {
   new ResizeObserver(() => { if (fit() && last) picture.draw(...last); }).observe(canvas); // also while the game is paused and draws nothing by itself
 
   const picture = {
+    early: null, // (gl, camera): called before each picture, for what makes pictures of its own
     scene, cabin, setSky,
     get aspect() { return camera.aspect; },
     /** Pixels drawn per screen pixel. */
@@ -139,8 +140,6 @@ export function createRenderer(canvas) {
       last = [view, focus, inside];
       fit();
       count.draws = count.triangles = 0;
-      if (inside?.mirror && before) reflect(inside.mirror, inside.thin);
-      before = true;
       camera.position.set(...view.eye);
       camera.up.set(...(view.up || [0, 1, 0]));
       camera.lookAt(...view.target);
@@ -151,6 +150,10 @@ export function createRenderer(canvas) {
       camera.near = inside ? 5 : view.near || 12;
       camera.far = 30000;
       camera.updateProjectionMatrix();
+      camera.updateMatrixWorld();
+      picture.early?.(gl, camera);
+      if (inside?.mirror && before) reflect(inside.mirror, inside.thin);
+      before = true;
       dome.position.copy(camera.position);
       const texel = SHADOW * 2 / 1024; // whole texels, so the shadow edge does not crawl
       sun.target.position.set(...focus.map(v => Math.round(v / texel) * texel));

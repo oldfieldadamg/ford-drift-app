@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { modesFor, trackAfter, TRACKS } from '../src/core/choose.js';
+import { listedFor, modesFor, trackAfter, TRACKS } from '../src/core/choose.js';
 import { openGhosts } from '../src/core/ghosts.js';
 import { readPart } from '../src/core/model.js';
 import { ghostPose } from '../src/modes/ghost.js';
@@ -108,4 +108,9 @@ test('tandem and slope readouts, and which minimap a track gets', () => {
   assert.match(incline(dirt.state, dirt.track).detail, /^ROLL \d+°/);
   assert.equal(incline(start('fair', 'ta').state, start('fair', 'ta').track), null);
   assert.deepEqual([mapMode('auto', {}, 3000), mapMode('auto', {}, 12000), mapMode('auto', { elev: [] }, 10), mapMode('rotate', {}, 10), mapMode(undefined, {}, 10)], ['north', 'follow', 'follow', 'rotate', 'north']);
+});
+
+test('a track with one race type of its own is listed under every race type, the Drag Strip is not', () => {
+  for (const mode of ['drift', 'tandem', 'ta', 'race']) assert.deepEqual([listedFor('rocktrail', mode), listedFor('drag', mode)], [true, false]);
+  assert.deepEqual([listedFor('rocktrail', 'drag'), listedFor('proving', 'race'), listedFor('gone', 'drift')], [false, false, false]);
 });

@@ -11,13 +11,15 @@
 .cover { flex: none; width: 48px; height: 48px; border-radius: 8px; background: #223 center/cover no-repeat; }
 .cover.none { background: radial-gradient(circle, #0d1a33 18%, #4aa3ff 19% 22%, #0d1a33 23% 34%, #ffc83d 35% 37%, #0d1a33 38%); }
 .inmenu .songcard { top: auto; bottom: 16px; }
-.touchui:not(.inmenu) .songcard { right: auto; left: max(12px, env(safe-area-inset-left)); top: 104px; max-width: 220px; gap: 7px; padding: 4px 10px 4px 4px; }
-.touchui:not(.inmenu) .songcard:not(.on) { transform: translateX(calc(-100% - 24px)); }
-.touchui:not(.inmenu).hud-top .songcard { top: 168px; }
+/* On a phone free-spot.js finds room for it beside the controls. */
+.touchui:not(.inmenu) .songcard { right: auto; left: var(--x, 12px); top: var(--y, 104px); width: max-content; max-width: 220px; gap: 7px; padding: 4px 10px 4px 4px; }
+.touchui:not(.inmenu) .songcard:not(.on) { transform: translateY(-12px); }
 .touchui .songcard i { display: none; }
 .touchui .songcard .cover { width: 32px; height: 32px; }
 .touchui .songcard b { font-size: 13px; }
 .touchui .songcard :is(small, span) { font-size: 11px; letter-spacing: 0; }
+.touchui:not(.inmenu) .songcard.slim { padding: 3px 10px; border-radius: 8px; }
+.touchui:not(.inmenu) .songcard.slim :is(.cover, small, span) { display: none; }
 
 .nowplaying { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
 .radio .buttons { justify-content: stretch; margin: 6px 0; }
@@ -33,7 +35,7 @@
 .radio .songs button:focus-visible { outline-offset: -3px; }
 .songs small { flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: #a9bad8; }
 .songs [aria-pressed=true] small { color: #eef4ff; }
-@media (orientation: portrait) { .inmenu .songcard { bottom: calc(70% + 10px); } .touchui:not(.inmenu) .songcard { top: 392px; } .touchui:not(.inmenu):has(#hTree:not([hidden])) .songcard { top: 420px; } }
-@media (max-height: 600px) and (orientation: portrait) { .touchui:not(.inmenu) .songcard { top: 322px; } .touchui:not(.inmenu):has(#hTree:not([hidden])) .songcard { display: none; } }
+@media (orientation: portrait) { .inmenu .songcard { bottom: calc(70% + 10px); } }
 @media (max-height: 520px) and (orientation: landscape) { .inmenu .songcard { bottom: auto; top: 12px; max-width: calc(42vw - 24px - max(12px, env(safe-area-inset-right))); } .songs { max-height: none; } }
-@media (max-width: 620px) and (orientation: landscape) { :root:has(#note.show) .songcard { visibility: hidden; } } /* no room beside a message */
+@media (max-width: 620px) and (orientation: landscape) { body:not(.touchui):has(#note.show) .songcard { visibility: hidden; } } /* no room beside a message */
+body:not(.touchui):has(#hTree:not([hidden])):has(#note.show) .songcard { visibility: hidden; } /* a drag run: the message goes first */

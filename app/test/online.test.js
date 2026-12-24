@@ -7,7 +7,8 @@ import { createServer } from './online-server.js';
 import { NUMBER, OLD_SEASONS, SEASON, VERSION } from '../src/core/version.js';
 import { TRACKS, modesFor } from '../src/core/choose.js';
 import { boardFor, boardTracks, boardsFor, boardsOf, result } from '../src/online/boards.js';
-import { cardOf, createCommunity, outline, readShared } from '../src/online/community.js';
+import { cardOf, createCommunity, outline } from '../src/online/community.js';
+import { readShared } from '../src/online/shared-track.js';
 import { createNames, tidy, valid } from '../src/online/names.js';
 import { createScores } from '../src/online/scores.js';
 import { serverFor } from '../src/online/server.js';
@@ -35,7 +36,7 @@ test('a run belongs on the same boards as in v4.8', () => {
 
 test('every board that a run can go on is in the list of its track', () => {
   const sim = createSim(data);
-  assert.equal(Object.keys(boardTracks).length, Object.keys(TRACKS).length - 4);
+  assert.equal(Object.keys(boardTracks).length, Object.keys(TRACKS).length - 7);
   for (const id of Object.keys(boardTracks)) {
     const open = !!sim.tracks.def(id).open, all = Object.keys(boardsFor(id, open, 120));
     for (const b of all) assert.match(b, /^(drift|ta|lap|race|drag)~[A-Za-z0-9_-]{1,40}(~[A-Za-z0-9_-]{1,12})?$/);

@@ -11,8 +11,10 @@ rules_version = '2';
 //   tracks must carry a name the writer has claimed, so nobody can post as someone else.
 // tracks/{uid}_{localId}   community track listing (name, author, tags, small outline for the icon)
 // trackData/{uid}_{localId} the track file itself (kept apart so browsing the list stays light)
+// reports/{code}  bug reports from the game. Anybody may add one. The app cannot list them, and one can only be opened by
+//   somebody who has its code, ten random signs. Read and delete them in the console, or: node tools/bug-report.mjs <code>
 //
-// Anyone can read. A signed-in (anonymous) player can only write their own entry, only with these
+// Anyone can read, except the list of bug reports. A signed-in (anonymous) player can only write their own entry, only with these
 // fields, only with sane values, and an update must beat their previous result. Nobody can delete
 // from the app (delete bad entries yourself in the console).
 service cloud.firestore {
@@ -47,6 +49,13 @@ service cloud.firestore {
       allow create: if myTrackId(tid) && okTrackData();
       allow update: if myTrackId(tid) && resource.data.uid == request.auth.uid && okTrackData();
       allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+
+    match /reports/{code} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if request.auth != null && code.matches('^[0-9A-HJKMNP-TV-Z]{10}$') && okReport();
+      allow update, delete: if false;
     }
 
     function mine(uid) {
@@ -86,6 +95,18 @@ service cloud.firestore {
       return d.keys().hasOnly(['uid', 'data'])
         && d.uid == request.auth.uid
         && d.data is string && d.data.size() >= 10 && d.data.size() <= 800000;
+    }
+    function okReport() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['uid', 'text', 'ver', 'facts', 'trail', 'pic', 'at'])
+        && d.keys().hasAll(['uid', 'text', 'ver', 'facts', 'trail', 'at'])
+        && d.uid == request.auth.uid
+        && d.text is string && d.text.size() >= 1 && d.text.size() <= 1000
+        && d.ver is string && d.ver.size() <= 20
+        && d.facts is string && d.facts.size() <= 40000
+        && d.trail is string && d.trail.size() <= 40000
+        && (!('pic' in d) || (d.pic is string && d.pic.size() <= 300000 && d.pic[0:23] == 'data:image/jpeg;base64,'))
+        && d.at == request.time;
     }
     function isScore(board) {
       return board.matches('^drift~.*');
