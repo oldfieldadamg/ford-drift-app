@@ -1,16 +1,21 @@
-# Water: the River Crossing (sample)
+# Water: the River Crossing and the Proving Ground's basin
 
-Track `river`, trucks with a low range only. A shallow ford (12 in) and a deep ford (30 in) through one river; downstream of the deep ford the river is 1.35 m deep and a truck floats. It is a trial on its own page (`test-water/`), not part of a release until Adam says so.
+Track `river`, trucks with a low range only. A shallow ford (12 in) and a deep ford (30 in) through one river; downstream of the deep ford the river is 1.35 m deep and a truck floats. The Truck Proving Ground (`proving`) has a basin with 20 inches of still water, in high and low range. Adam drove the river on its own page (`/test-water/`) and liked it (Dec 23); both are in the test version, and in a release when Adam says so.
 
 | File | What |
 |---|---|
 | `app/src/physics/river.js` | the track: river bed, still level, current, soil at the bank |
 | `app/src/physics/water.js` | the truck in the water (`createWade`) and waves (`createWaves`, and `createRipples` for the wheels) |
-| `app/src/physics/wading.js` | joins both to a run: wet grip, splash, sounds, messages |
+| `app/src/physics/proving.js` | the basin (`BASIN`, `provingWater`) |
+| `app/src/physics/wading.js` | joins both to a run, for the crawler (`wade`) and for high range (`wadeHigh`): wet grip, splash, sounds, messages |
 | `app/src/world/build/river.js` | stakes, reeds, stones, colours of the shore |
 | `app/src/render/water.js` | the picture of the water, two draws |
 
-Only the crawler (`physics/crawler.js`) knows water, so a track needs `T.crawl`. Water on tracks that use `jumps.js` is not done.
+A track gets water with `T.water`: `level`, `depth(x, z)` and `current(x, z)` in metres, `from`, `to` and `across(z)` for the strip that is drawn, `still` for water without a current, `river` for the look of the river's shore. The ground under it is the track's own.
+
+In high range (`jumps.js`) `wadeHigh` works out where the truck stands, from that model's body and wheels, asks the same `createWade` for the push of the water and gives it back to the body: lift, drag, nose and lean. Bronco and Raptor R use their own sizes, any other truck a box of its size. In the basin the water carries 521 kg of the Raptor R in high range and 557 in low (Bronco 467 and 499), so the wheels carry about a sixth less. The wet tyres have the grip of v4.8's water there (`V48_LIQ`), on the crawler `SLICK`.
+
+Still v4.8's flat sheet with a dip and a splash: the water players put into their own tracks and that of the other dirt tracks (`FEAT.water`).
 
 ## The truck
 
@@ -54,4 +59,4 @@ Picture 99 ms against 111 on the Sandstone Trail, 31 draws, 263,000 triangles. C
 - Argo Frontier 700 8x8: https://argoxtv.com/vehicles/frontier-700-8x8
 - Raptor R: https://www.fromtheroad.ford.com/content/dam/fordmediasite/us/en/library/2024/specs/2024-Ford-Raptor-and-Raptor-R-Tech-Specs.pdf
 
-After a change: `node tools/dirt-test-solid.mjs`, `node tools/track-cards.mjs`, `node --test app/test/river.test.js app/test/crawler.test.js`. Its page: `npx vite build --mode test-water --config app/vite.config.js`.
+After a change: `node tools/dirt-test-solid.mjs`, `node tools/track-cards.mjs`, `node --test app/test/river.test.js app/test/proving.test.js app/test/crawler.test.js`. Its page: `npx vite build --mode test-water --config app/vite.config.js`.

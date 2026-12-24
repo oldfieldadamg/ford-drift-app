@@ -51,11 +51,15 @@ export function leanAt(s) {
 }
 const lean = { len: LEAN.reduce((sum, [len]) => sum + len, 0), h: (s, y) => leanAt(s) * (HALF + BESIDE - y) }; // down to the right, its low edge level with the ground
 
+/** The wading basin: a ramp down at each end, level in between. Its water stands a little below the road and reaches past the road's edges, up to the banks. */
+const BASIN = { len: 24, level: -0.12, deep: 0.51, ramp: 7, bank: 3 };
+const basin = { len: BASIN.len, bank: BASIN.bank, h: s => (BASIN.level - BASIN.deep) * ends(s, BASIN.len, BASIN.ramp) };
+
 /** back: on the second straight. at: where it begins. len, h(s, y): its length and height. sign: what the board in front of it says. kind: for the picture. */
 export const OBSTACLES = [
   { id: 'hill', at: 30, ...hill(0.3, 0.4, 5, 5), kind: 'packed', sign: ['HILL', '30% UP, 40% DOWN'] },
   { id: 'steep', at: 76, ...hill(0.6, 0.6, 8, 6), kind: 'packed', sign: ['STEEP HILL', '60% UP AND DOWN'] },
-  { id: 'water', at: 133, len: 20.7, h: () => 0, kind: 'water', sign: ['WATER', 'WALKING PACE'] },
+  { id: 'water', at: 131, ...basin, kind: 'water', sign: ['WATER', '20 INCHES, WALKING PACE'] },
   { id: 'rocks', at: 166, ...rocks, kind: 'rocks', sign: ['ROCK BED', '4 TO 11 INCHES'] },
   { id: 'logs', at: 202, ...logs, kind: 'logs', sign: ['LOGS', '10 INCHES'] },
   { id: 'moguls', back: true, at: 8, ...alternate(0.25, 7.4, 4), kind: 'bumps', sign: ['MOGULS', '10 INCHES, ALTERNATING'] },
@@ -83,7 +87,7 @@ export function provingHeight(x, z) {
   const p = obstacleAt(x, z);
   if (!p) return 0;
   const edge = HALF + BESIDE, h = p.on.h(p.s, clamp(p.y, -edge, edge)), out = Math.abs(p.y) - edge;
-  return METRE * (out > 0 ? h * ease(1 - out / Math.max(1, 1.6 * h)) : h);
+  return METRE * (out > 0 ? h * ease(1 - out / (p.on.bank || Math.max(1, 1.6 * h))) : h);
 }
 /** The same for the picture, without the logs, which are drawn as logs. */
 const drawnHeight = (x, z) => (obstacleAt(x, z)?.on.kind === 'logs' ? 0 : provingHeight(x, z));
@@ -110,16 +114,21 @@ export function provingSoil(x, z) {
   if (sand > 0) return { soil: 'sand', deep: Math.max(0.015, SAND * sand) };
   return { soil: 'loam', deep: kind === 'rocks' || kind === 'logs' || kind === 'water' ? 0 : kind === 'packed' ? 0.01 : 0.015 };
 }
+/** The water in the basin, for wading.js and the picture. It stands still. */
+export function provingWater() {
+  const o = OBSTACLES.find(q => q.id === 'water'), from = X0 + o.at, wide = HALF + BESIDE + BASIN.bank;
+  return { level: BASIN.level, depth: (x, z) => (Math.abs(z - Z0) < wide && x > from && x < from + o.len ? Math.max(0, BASIN.level - provingHeight(x * METRE, z * METRE) / METRE) : 0), current: () => [0, 0], still: true, from: Z0 - wide, to: Z0 + wide, across: () => [from, from + o.len] };
+}
 /** The logs as lines on the map: [[x, z], [x, z]] each, and their radius in game units. */
 export const LOGS = { radius: LOG * METRE, lines: SLANT.map((_, k) => { const on = OBSTACLES.find(o => o.id === 'logs'); return [-1, 1].map(q => { const y = q * (HALF + BESIDE); return placeOf(on, on.at + logAt(k, y), y); }); }) };
 
 export const provingGround = () => {
-  const water = OBSTACLES.find(o => o.id === 'water'), height = provingHeight, cell = METRE / 4, none = [];
+  const height = provingHeight, cell = METRE / 4, none = [];
   return {
     name: 'Truck Proving Ground', stars: 2, width: 2 * HALF * METRE, theme: 'dirt', surf: 'dirt', ww: 4270, wh: 2460, practice: true, trucksOnly: true,
-    desc: 'For trucks and SUVs only. A short loop to show what they can do, at walking pace: 30, 40 and 60% hills, side slopes up to 40%, moguls that lift a wheel, logs, rocks and water. In Drift there is no clock.',
+    desc: 'For trucks and SUVs only. A short loop to show what they can do, at walking pace: 30, 40 and 60% hills, side slopes up to 40%, moguls that lift a wheel, logs, rocks and 20 inches of water. In Drift there is no clock.',
     ctrl: road([(X0 + START) * METRE, Z0 * METRE], [[(LONG - START) * METRE], [BEND * METRE, 180], [LONG * METRE], [BEND * METRE, 180], [START * METRE]]),
-    plan: [{ ty: 'water', s0: (water.at - START) * METRE }],
+    feat: none, water: provingWater(),
     elev: { f: height, raw: height, x0: 0, z0: 0, G: 16, nx: 0, nz: 0 },
     survey: { exact: provingEdge, drawn: drawnHeight, edge: { x0: 0, z0: 0, G: cell, nx: Math.round(4270 / cell), nz: Math.round(2460 / cell) } }, // drawn and driven like a measured track, but its heights are formulas
     course: true,

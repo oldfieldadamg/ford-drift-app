@@ -67,7 +67,7 @@ export const riverCrossing = () => {
     ctrl: road([(X0 + START) * METRE, Z0 * METRE], [[(LONG - START) * METRE], [BEND * METRE, 180], [LONG * METRE], [BEND * METRE, 180], [START * METRE]]),
     elev: { f: height, raw: height, x0: 0, z0: 0, G: 16, nx: 0, nz: 0 }, feat: none,
     loose: riverSoil,
-    water: { level: LEVEL, depth: depthAt, current: currentAt },
+    water: { level: LEVEL, depth: depthAt, current: currentAt, river: true, ...RIVER, across: acrossAt },
     survey: { exact: riverEdge, drawn: height, edge: { x0: 0, z0: 0, G: cell, nx: Math.round(2540 / cell), nz: Math.round(1980 / cell) } }, // drawn and driven like a measured track, but its heights are formulas
     course: true,
     venue: { green: none, white: none, kerbs: none, walls: none, stands: none, buildings: none, open: none },

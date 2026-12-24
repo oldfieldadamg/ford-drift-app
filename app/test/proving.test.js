@@ -11,12 +11,12 @@ import { data } from './load.js';
 const DT = 1 / 120, M = 10.17, TRUCKS = ['f150_raptor_r', 'ford_bronco_4dr_2022'], find = id => OBSTACLES.find(o => o.id === id);
 /** A truck on the road, s metres from the start of an obstacle. */
 function at(car, o, s, mph = 0, y = 0) {
-  const sim = createSim({ ...data, random: () => 0.5, onEvent: (type, d) => { if (type === 'error') throw d.error; } }), c = sim.state || (sim.start({ car, track: 'proving', mode: 'ta' }), sim.state), T = sim.track;
+  const said = [], sim = createSim({ ...data, random: () => 0.5, onEvent: (type, d) => { if (type === 'error') throw d.error; if (d?.text) said.push(d.text); } }), c = sim.state || (sim.start({ car, track: 'proving', mode: 'ta' }), sim.state), T = sim.track;
   const [x, z] = placeOf(o, o.at + s, y), a = o.back ? Math.PI : 0;
   Object.assign(c, { x, y: z, a, z: null, vx: Math.cos(a) * mph / 0.22, vy: 0, av: 0, cd: 0, wheels: null, gi: trackQuery(sim, T, x, z).mi });
   const from = [x, z], along = Math.cos(a), speed = () => (c.vx * Math.cos(c.a) + c.vy * Math.sin(c.a)) * 0.22;
   return {
-    sim, c, T, speed, way: () => (c.x - from[0]) * along / M, off: () => (c.y - from[1]) * along / M,
+    sim, c, T, said, speed, way: () => (c.x - from[0]) * along / M, off: () => (c.y - from[1]) * along / M,
     go(seconds, input, each = () => {}) { for (let k = 0; k < seconds / DT; k++) { sim.step(DT, { steer: 0, ...input }); each(); } },
     /** Drives on at this speed, along the middle of the road. */
     cruise(mph, metres, each = () => {}) {
@@ -107,4 +107,50 @@ test('no clock in Drift, and no online board', () => {
   sim.start({ car: TRUCKS[0], track: 'proving', mode: 'drift' });
   assert.ok(sim.state.unl);
   assert.ok(!('proving' in boardTracks));
+});
+
+test('the basin holds 20 inches of water, and high and low range feel the same water', () => {
+  const o = find('water'), sims = at(TRUCKS[0], o, -2), { depth, level } = sims.T.water, deepest = Math.max(...Array.from({ length: 120 }, (_, k) => depth(...placeOf(o, o.at + k * 0.2, 0).map(v => v / M))));
+  assert.ok(Math.abs(deepest / 0.0254 - 20) < 0.3 && level < 0, `${deepest}`);
+  assert.equal(depth(...placeOf(o, o.at - 1, 0).map(v => v / M)), 0);
+  for (const car of TRUCKS) {
+    const seen = {};
+    for (const range of ['high', 'low']) {
+      const r = at(car, o, -9), { c, said } = r;
+      c.low.range = range;
+      r.go(1.5, { brake: 0 });
+      const dry = c.crawl ? 0 : c.wheels.reduce((sum, w) => sum + w.load, 0) / 4;
+      let lift = 0, load = 9;
+      assert.ok(r.cruise(6, 40, () => { const w = c.water; assert.ok([c.x, c.y, c.vx, c.a].every(Number.isFinite)); if (w?.wade) lift = Math.max(lift, w.wade.lift / 9.81); if (!c.crawl && r.way() > 19 && r.way() < 22) load = Math.min(load, c.wheels.reduce((sum, w) => sum + w.load, 0) / 4 / dry); }), `${car} ${range} gets ${r.way().toFixed(0)} m far`);
+      r.go(1.5, { brake: 1 });
+      assert.ok(Math.abs(r.off()) < 1 && said.some(t => /^Through (19|2\d) inches/.test(t)), `${car} ${range}: ${said.join(' | ')}`);
+      seen[range] = lift;
+      if (process.env.SHOW) console.log(car, range, lift.toFixed(0), load.toFixed(2), said.join('|'));
+      if (range === 'high') assert.ok(load < 0.93 && load > 0.5, `${car}: the wheels carry ${load.toFixed(2)} of the weight`);
+    }
+    assert.ok(Math.abs(seen.high / seen.low - 1) < 0.2, `${car}: ${seen.high.toFixed(0)} kg and ${seen.low.toFixed(0)} kg`);
+  }
+});
+
+test('water slows a truck that comes in fast, in high range', () => {
+  for (const car of TRUCKS) {
+    const o = find('water'), wet = at(car, o, -8, 30);
+    let slowest = 99, leapt = 0;
+    wet.go(2.5, { throttle: 0.3 }, () => { slowest = Math.min(slowest, wet.speed()); if (wet.c.air) leapt += DT; });
+    assert.ok(slowest < 20 && slowest > 3 && leapt < 0.6, `${car}: ${slowest.toFixed(0)} mph, ${leapt.toFixed(2)} s in the air`);
+  }
+});
+
+test('changing the range in the basin keeps the water around the truck', () => {
+  const r = at(TRUCKS[0], find('water'), -3, 5), { c, sim } = r, lifts = [];
+  assert.ok(r.cruise(5, 12, () => 0));
+  for (const low of [true, false]) {
+    for (let k = 0; k < 240 && r.speed() > 1.5; k++) sim.step(DT, { steer: 0, throttle: 0, brake: 0.5 });
+    sim.range();
+    r.go(0.5, {});
+    assert.ok(!!c.crawl === low && c.water.in, low ? 'low range' : 'high range');
+    lifts.push(c.water.wade.lift);
+  }
+  assert.ok(lifts[0] > 3000 && Math.abs(lifts[0] / lifts[1] - 1) < 0.25, lifts.map(Math.round).join(', '));
+  assert.ok(r.cruise(5, 40, () => 0) && Math.abs(r.off()) < 1);
 });

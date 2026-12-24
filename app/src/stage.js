@@ -43,7 +43,7 @@ export function createStage(canvas, scenery) {
       const T = sim.track;
       track = createTrack({ key, track: T, pad: sim.pad, zones, world }, materials);
       renderer.scene.add(track.group);
-      if (T.water) renderer.scene.add((river = createWater()).group);
+      if (T.water) renderer.scene.add((river = createWater(T.water)).group);
       hollows.ground(track.land);
       hills = T.elev && { height: (x, y) => elevAt(T, x, y), wall: (x, h, y) => v30WallHit(T, x, h, y) };
       return this.setLight(sim, weather);

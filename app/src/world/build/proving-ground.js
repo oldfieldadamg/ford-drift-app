@@ -1,9 +1,9 @@
 // What stands on the Truck Proving Ground: the look of each obstacle's ground, water, logs, stakes along the obstacles and a board in front of each. Its heights: physics/proving.js.
 import { LOGS, OBSTACLES, placeOf, provingLook } from '../../physics/proving.js';
 import { elevAt } from '../../physics/terrain.js';
-import { buildFeatures } from './features.js';
 
 const METRE = 10.17, STAKES = 6.9, BOARD = 8.6; // metres from the middle of the road
+const WET = [0.3, 0.25, 0.18], BED = [0.36, 0.34, 0.29];
 const PACKED = [0.62, 0.51, 0.38], ROCK = [0.5, 0.47, 0.43], WOOD = [0.36, 0.25, 0.15], SAND = [0.77, 0.66, 0.46];
 const times = (c, k) => c.map(v => v * k);
 
@@ -14,9 +14,15 @@ export function surfaceLook(E, x, z, d) {
   return { colour: earth.map((v, i) => { const e = v + (rock[i] - v) * stone; return e + (SAND[i] - e) * sand; }), m: 11 };
 }
 
+/** Ground beside and under standing water. over: metres above its surface. */
+export function soaked(colour, over, x, z) {
+  if (over > 0.1) return colour;
+  const damp = Math.min(1, 1 - over / 0.1), under = Math.min(1, Math.max(0, -over / 0.15)), spot = Math.sin(x * 1.27 + z * 7.7) * 43758.5453, id = spot - Math.floor(spot);
+  return colour.map((v, i) => { const e = v + (WET[i] - v) * damp * 0.8; return e + (BED[i] * (0.75 + 0.4 * id) - e) * under; });
+}
+
 export function buildProvingGround(X) {
-  const { main, rec } = X, heading = o => (o.back ? Math.PI : 0), boards = [];
-  buildFeatures(X); // the water
+  const { T, main, rec } = X, heading = o => (o.back ? Math.PI : 0), boards = [];
   rec.off++;
   for (const [a, b] of LOGS.lines) { // round, lying half in the ground
     const l = Math.hypot(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l, n = 14, r = LOGS.radius, up = 0.3;
@@ -32,7 +38,8 @@ export function buildProvingGround(X) {
     const n = Math.max(1, Math.round(o.len / 5));
     for (let k = 0; k <= n; k++) for (const s of [-1, 1]) {
       const [x, z] = placeOf(o, o.at + o.len * k / n, s * STAKES);
-      main.box(x, 4, z, 0.9, 10, 0.9, [0.93, 0.93, 0.9], 0);
+      const h = Math.min(0, elevAt(T, x, z));
+      main.box(x, 4 + h / 2, z, 0.9, 10 - h, 0.9, [0.93, 0.93, 0.9], 0);
       main.box(x, 7.5, z, 1.1, 2.6, 1.1, [1, 0.42, 0.05], 0);
     }
   }

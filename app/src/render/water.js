@@ -1,6 +1,5 @@
-// The river on screen: one strip from bank to bank, and a finer square around the truck that goes up and down with the waves of physics/water.js. Two draws, only on tracks with water.
+// Water on screen: one strip from bank to bank, and a finer square around the truck that goes up and down with the waves of physics/water.js. Two draws, only on tracks with water.
 import { BufferAttribute, BufferGeometry, Color, DataTexture, DataUtils, DynamicDrawUsage, Group, HalfFloatType, LinearFilter, Mesh, RGBAFormat, RGFormat, ShaderMaterial, SRGBColorSpace, UniformsLib, UniformsUtils, Vector2, Vector3, Vector4 } from 'three';
-import { acrossAt, currentAt, depthAt, LEVEL, RIVER } from '../physics/river.js';
 import { CELL, CELLS, RING, RINGS } from '../physics/water.js';
 import { grain } from '../world/grain.js';
 
@@ -77,14 +76,15 @@ void main() {
 #include <fog_fragment>
 }`;
 
-export function createWater() {
+/** water: T.water, with from, to and across(z) for its shape on the map, in metres. */
+export function createWater(water) {
   const group = new Group(), data = new Uint16Array(CELLS * CELLS * 4), waves = new DataTexture(data, CELLS, CELLS, RGBAFormat, HalfFloatType);
   const tiny = new Uint16Array(RINGS * RINGS * 2), small = new DataTexture(tiny, RINGS, RINGS, RGFormat, HalfFloatType);
   for (const t of [waves, small]) { t.magFilter = t.minFilter = LinearFilter; t.usage = DynamicDrawUsage; }
   const uniforms = { ...UniformsUtils.clone(UniformsLib.fog), waves: { value: waves }, small: { value: small }, smallArea: { value: new Vector4(0, 0, RINGS * RING * METRE, 0) }, grainMap: { value: grain() }, area: { value: new Vector4(0, 0, CELLS * CELL * METRE, 0) }, waving: { value: 0 }, time: { value: 0 }, cell: { value: 1 / CELLS }, night: { value: 0 },
     top: { value: new Color() }, horizon: { value: new Color() }, sun: { value: new Vector3(0, 1, 0) }, sunCol: { value: new Vector3() }, sky: { value: new Vector3() }, truck: { value: new Vector4(0, 0, 1, 0) }, half2: { value: new Vector2(26, 11) } };
   const material = fine => new ShaderMaterial({ transparent: true, depthWrite: false, fog: true, side: 2, uniforms, defines: fine ? { FINE: '' } : {}, vertexShader: VERTEX, fragmentShader: FRAGMENT });
-  const y = LEVEL * METRE + UP, add = (position, stream, index, m) => {
+  const y = water.level * METRE + UP, add = (position, stream, index, m) => {
     const mesh = new Mesh(new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(position), 3)).setAttribute('stream', new BufferAttribute(new Float32Array(stream), 3)).setIndex(index), m);
     mesh.frustumCulled = false;
     mesh.renderOrder = 0.5; // over ruts, under tyre marks and smoke
@@ -92,10 +92,10 @@ export function createWater() {
     return mesh;
   };
   const grid = (rows, wide) => { const out = []; for (let j = 0; j < rows; j++) for (let i = 0; i < wide; i++) { const a = j * (wide + 1) + i, b = a + wide + 1; out.push(a, b, a + 1, a + 1, b, b + 1); } return out; };
-  const position = [], stream = [], rows = Math.round((RIVER.to - RIVER.from) / ROWS);
+  const position = [], stream = [], rows = Math.round((water.to - water.from) / ROWS);
   for (let j = 0; j <= rows; j++) {
-    const z = RIVER.from + j * ROWS, [a, b] = acrossAt(z);
-    for (let i = 0; i <= ACROSS; i++) { const x = a + (b - a) * i / ACROSS; position.push(x * METRE, y, z * METRE); stream.push(depthAt(x, z), ...currentAt(x, z)); }
+    const z = water.from + (water.to - water.from) * j / rows, [a, b] = water.across(z);
+    for (let i = 0; i <= ACROSS; i++) { const x = a + (b - a) * i / ACROSS; position.push(x * METRE, y, z * METRE); stream.push(water.depth(x, z), ...water.current(x, z)); }
   }
   add(position, stream, grid(rows, ACROSS), material(false));
   const square = [], none = [];
@@ -112,7 +112,7 @@ export function createWater() {
     },
     /** c: sim.state, pose: of the truck, size: { len, wid }. dt: 0 while the game waits. */
     update(c, pose, size, dt) {
-      uniforms.time.value += dt;
+      uniforms.time.value += water.still ? dt * 0.3 : dt; // on still water only the wind moves the ripples
       const w = c?.water?.waves;
       near.visible = !!w?.live;
       uniforms.waving.value = near.visible ? 1 : 0;

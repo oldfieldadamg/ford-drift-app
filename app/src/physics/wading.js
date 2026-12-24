@@ -1,10 +1,12 @@
-// A truck in the water of the game: joins water.js to the run. Spray, splashes, grip under water, and what the player is told.
+// A truck in the water of the game: joins water.js to the run, for crawler.js (enter, wade) and for the model of high range (wadeHigh). Spray, splashes, grip under water, and what the player is told.
 import { engBurst, v26Sub } from './events.js';
 import { clamp } from './util.js';
+import { CRAWLERS } from './crawler.js';
 import { createRipples, createWade, createWaves } from './water.js';
 
 const V4PU = 0.22 * 0.44704, METRE = 1 / V4PU; // as in low-range.js
 const SLICK = 0.75; // grip on a stony river bed against dry earth: as in the game's other water (V48_LIQ)
+const AXLE = 0.32; // as in jumps.js
 const AFLOAT = 2; // third gear: with nothing to hold the wheels an automatic would run up to its last
 const SPRAY = [0.86, 0.9, 0.92], INCH = 0.0254;
 
@@ -14,6 +16,42 @@ export function enter(c, T, s) {
   const waves = c.water?.waves || createWaves(T.water);
   c.water ||= { waves, ripples: createRipples(waves), whole: 0, deepest: 0, dry: 0, hiss: 0, in: false };
   c.water.wade = s.water;
+}
+
+/** A truck or car of the other model (jumps.js) as water.js wants it: the crawler's numbers where there are some, or worked out from its size. */
+function stand(sim, c) {
+  const { len = 48, wid = 22 } = c.car || {}, truck = CRAWLERS[c.car?.id] || { mass: clamp(+sim.P.mass || 1500, 500, 4500), front: 0.55, cg: 0.75, clear: 0.24, width: wid / METRE, gears: [1], bumpers: { front: [0.8, 0.5], back: [0.8, 0.5] }, wheels: { front: len * AXLE, back: -len * AXLE, side: wid * 0.39, radius: 3.74 } };
+  const base = (truck.wheels.front - truck.wheels.back) / METRE, [L, W] = [base + truck.bumpers.front[0] + truck.bumpers.back[0], truck.width];
+  return { truck, origin: truck.wheels.back / METRE + base * truck.front, hubs: [0, 1, 2, 3].map(() => ({ u: 0, turn: 0, load: 0, grip: 1 })), X: [1, 0, 0], Y: [0, 1, 0], Z: [0, 0, 1], turns: truck.mass * (L * L + W * W) / 12 * 0.9, half: [len * AXLE / METRE, wid * 0.39 / METRE], speed() { return this.vx * this.X[0] + this.vy * this.X[1] + this.vz * this.X[2]; } };
+}
+/** In high range: the same water on the model of jumps.js, after its step. tread: how fast the treads run in front and behind, m/s, or nothing: as the road goes by. lock: angle of the front wheels to the right. */
+export function wadeHigh(sim, c, T, dt, tread, lock) {
+  const { body } = c.wheels || {};
+  if (!body) return;
+  let s = c.water?.high;
+  if (!s) { s = stand(sim, c); enter(c, T, s); c.water.high = s; }
+  c.water.wade = s.water;
+  // The crawler counts y to the left and nose down as a positive turn, the game y to the right and nose up
+  const { X, Y, Z, truck, hubs } = s, ca = Math.cos(c.a), sa = Math.sin(c.a), up = Math.atan(body.a), over = Math.atan(body.r), R = truck.wheels.radius / METRE;
+  X[0] = ca * Math.cos(up); X[1] = -sa * Math.cos(up); X[2] = Math.sin(up);
+  Y[0] = sa * Math.cos(over); Y[1] = ca * Math.cos(over); Y[2] = -Math.sin(over);
+  Z[0] = X[1] * Y[2] - X[2] * Y[1]; Z[1] = X[2] * Y[0] - X[0] * Y[2]; Z[2] = X[0] * Y[1] - X[1] * Y[0];
+  s.x = c.x / METRE + X[0] * s.origin + Z[0] * truck.cg; s.y = -c.y / METRE + X[1] * s.origin + Z[1] * truck.cg; s.z = body.z / METRE + X[2] * s.origin + Z[2] * truck.cg;
+  s.vx = c.vx / METRE; s.vy = -c.vy / METRE; s.vz = body.v / METRE;
+  s.wx = -body.q * X[0] - body.w * Y[0]; s.wy = -body.q * X[1] - body.w * Y[1]; s.wz = -c.av;
+  s.steer = -lock;
+  hubs.forEach((h, i) => {
+    const w = c.wheels[i], front = i < 2;
+    h.u = (w.z - body.z - (front ? 1 : -1) * s.half[0] * METRE * body.a - (i % 2 ? -1 : 1) * s.half[1] * METRE * body.r) / METRE;
+    h.turn = (tread ? tread[front ? 0 : 1] : (c.vx * ca + c.vy * sa) / METRE) / R;
+    h.load = c.air ? 0 : w.load * truck.mass * 9.81 * (front ? truck.front : 1 - truck.front) / 2;
+  });
+  let Fx = 0, Fy = 0, Fz = 0, Mx = 0, My = 0, Mz = 0;
+  if (s.water.level > -Infinity) s.water.press(s, (fx, fy, fz, rx, ry, rz) => { Fx += fx; Fy += fy; Fz += fz; Mx += ry * fz - rz * fy; My += rz * fx - rx * fz; Mz += rx * fy - ry * fx; });
+  const k = dt / truck.mass, along = Mx * ca - My * sa, across = Mx * sa + My * ca; // turning the body forwards and sideways: SPIN and TURN of jumps.js
+  c.vx += Fx * k * METRE; c.vy -= Fy * k * METRE; c.av -= Mz / s.turns * dt;
+  body.v += Fz * k * METRE; body.w -= across * k / (0.85 * s.half[0] ** 2); body.q -= along * k / (0.8 * s.half[1] ** 2);
+  wade(sim, c, T, s, dt);
 }
 
 /** After each step of the crawler. */
