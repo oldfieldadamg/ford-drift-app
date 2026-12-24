@@ -1,5 +1,6 @@
 // Takes damaged values out of a save before the game uses it, so that one bad number never stops the game or spoils a whole page. What is missing gets its usual value later.
 import { DIFFS } from '../modes/race.js';
+import { UP, ZOOM } from '../render/driver-view.js';
 import { SETTINGS } from '../ui/settings-list.js';
 import { clamp } from '../physics/util.js';
 
@@ -27,6 +28,7 @@ const KEYS = {
   myTune: tableOf(fields({ t: v => tune(v) || {}, ty: word })), presets: tableOf(listOf(needs(['n'], v => isObject(v) && { ...v, n: word(v.n) || undefined, t: tune(v.t) || {} }))), gmPick: needs(['key', 'for'], fields({ key: word, for: word })),
   recentT: listOf(word), recentC: listOf(word), wx: fields({ sky: word, tod: word }),
   gm: fields({ mode: word, diff: v => (Object.hasOwn(DIFFS, v) ? v : undefined), taLaps: whole(100), rLaps: whole(100), bots: whole(20), grid: word, botCars: word, dDist: word, dGear: word, dTree: word, dOpp: word }),
+  seatBy: tableOf(fields({ zoom: v => (isNumber(v) ? clamp(v, ...ZOOM) : undefined), up: v => (isNumber(v) ? clamp(v, ...UP) : undefined) })),
   opts: fields({ ...settings, time: whole(36000), timePrev: whole(36000), camCr: whole(5), setTab: word }),
 };
 

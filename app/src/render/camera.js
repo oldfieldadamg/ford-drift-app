@@ -1,6 +1,7 @@
 // Camera maths without three.js. Distances are game units (10 = 1 m); points are [x, height, z].
 import { clamp, wrapPi } from '../physics/util.js';
 import { FROM } from './around.js';
+import { zoomed } from './driver-view.js';
 
 const RAD = Math.PI / 180, FOLLOW = 0.4; // how much of a jump the camera goes along with: with v4.8's 0.75 the car hardly rose in the picture
 // id is the number the live game stores in the player's save.
@@ -29,6 +30,7 @@ export function nextCamera(camera, low) { const all = CAMERAS.filter(c => low ||
  * car   pose from pose.js, plus len and h (car size), maxSpeed and boosting
  * view  { camera: one of CAMERAS, zoom, time (seconds), random, hills }
  * around { turn, up, near }: where PAN-AROUND looks from. From around.js
+ * driver { zoom, up }: how the player set up COCKPIT in this car. From driver-view.js
  * seat  (cam, car, dt) => { eye, target, up }: the driver's eyes, for COCKPIT. From cockpit/cockpit.js
  * hills { height(x, y), wall(x, height, y): is this point inside a wall }, only on tracks with hills
  */
@@ -45,7 +47,7 @@ export function moveCamera(cam, car, view, dt) {
   if (camera.cockpit) {
     const { eye, target, up } = view.seat(cam, car, dt);
     shake(cam, eye, car, time, random, dt, 0.25);
-    return { eye, target, up, fov: cam.fov / RAD, head: cam.head, inside: true };
+    return { eye, target, up, fov: zoomed(cam.fov / RAD, view.driver?.zoom), head: cam.head, inside: true };
   }
   if (camera.top) {
     const under = view.hills ? car.gh : 0, eye = [car.x, under + camera.h / zoom, car.y + 0.01];

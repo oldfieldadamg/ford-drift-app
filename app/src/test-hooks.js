@@ -38,7 +38,7 @@ export function createTestHooks(app) {
       rivals.begin(sim, app.shown);
       Object.assign(sim.cam, { yaw: a, pull: 1 });
       const pose = app.stand();
-      for (let k = 0; k < 40; k++) app.stage.look(sim, { ...pose, len: 52, maxSpeed: 1 }, { camera: app.camera }, 0.05); // let the camera settle
+      for (let k = 0; k < 40; k++) app.stage.look(sim, { ...pose, len: 52, maxSpeed: 1 }, { camera: app.camera, driver: app.seating.now }, 0.05); // let the camera settle
       app.draw(1, 0, 0);
       return renderer.info;
     },

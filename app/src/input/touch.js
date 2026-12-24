@@ -47,7 +47,8 @@ function follow(zone, { down, move, up }, many, camera) {
  * Call build() when a run starts, or when the settings or the size of the screen change.
  */
 export function createTouch(root, tilt, onPress) {
-  let on = false, opts = {}, steerMode, held = {}, letGo = [], one = false, lit = {}, looking = false, camera = () => false;
+  let on = false, opts = {}, steerMode, held = {}, letGo = [], one = false, lit = {}, looking = false;
+  const cameras = [], camera = e => cameras.some(takes => takes(e));
   const nothing = () => ({ left: 0, right: 0, stick: 0, gas: 0, brake: 0, hand: 0, clutch: 0 });
 
   /** Buttons that thumbs can slide between. keys: [key, label] each. */
@@ -175,7 +176,7 @@ export function createTouch(root, tilt, onPress) {
     /** The camera that turns around the truck is in use: pedals and steering take no more room than they show, so the rest of the screen is for looking. */
     look(now) { if (on && now !== looking) root.classList.toggle('looking', looking = now); },
     /** A pinch may begin on a pedal. takes(event): the camera takes this finger. give(fits): hands over a finger that is down already. */
-    share(takes) { camera = takes; },
+    share(takes) { cameras.push(takes); },
     give(fits) { for (const f of letGo) { const e = f.give(fits); if (e) return e; } return null; },
     /** One combined bar: HAND BRAKE holds the car on the drag strip. */
     get oneBar() { return on && one; },

@@ -227,7 +227,7 @@ async function one(tools, name) {
     await go('[data-do="report"]'); await page.waitForSelector('dialog[open] img'); await see('paused bug report', 'dialog');
     await page.fill('.report textarea', 'x'); await go('report-send'); await page.waitForSelector('.report .code'); await see('bug report sent', 'dialog'); await shut();
     await go('[data-do="tune"]'); await page.evaluate(() => Promise.all(document.querySelector('#live').getAnimations().map(a => a.finished))); // it slides in
-    for (const g of ['mode', 'power', 'grip', 'brakes', 'steer', 'body']) { await go(`live-${g}`); await see(`live tuning ${g}`, '#live .page'); }
+    for (const g of ['mode', 'power', 'grip', 'brakes', 'steer', 'body', 'view']) { await go(`live-${g}`); await see(`live tuning ${g}`, '#live .page'); }
     await go('live-close');
     await over({ score: 1234567, t: 0.001 });
     await said(page, 'number \\d+|Posted').catch(() => {});

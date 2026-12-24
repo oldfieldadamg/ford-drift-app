@@ -5,6 +5,7 @@
 #touch.swap { direction: rtl; }
 .tb, .tbar span, .ttop, .rotate { direction: ltr; }
 #touch [hidden] { display: none; }
+body:has(#live.viewing:not([hidden])) #touch * { pointer-events: none; } /* the whole picture is for the cockpit camera */
 .tzone { position: absolute; bottom: 0; pointer-events: auto; touch-action: none; }
 
 .steering { inset-inline-start: 0; width: 46%; height: 70%; }
