@@ -28,8 +28,8 @@ export function readouts(state, track) {
     if (c.gm === 'drag') Object.assign(out, { mode: strip(c), tree: tree(c), clock: null });
     else if (c.gm === 'race') out.mode = { label: 'RACE', big: `P${c.posN || c.bots.length + 1}/${c.bots.length + 1}`, small: stage ? `${Math.round(clamp((c.prog - 4) / Math.max(1, track.pts.length - 10), 0, 1) * 100)}% of stage` : `LAP ${clamp(c.rp.lap + 1, 1, c.laps)}/${c.laps}` };
     else if (track.park) {
-      const now = c.trail, trail = track.park.trails.find(t => t.id === now?.id) || track.park.trails[0];
-      out.mode = { label: 'FREE ROAM', big: trail.name.toUpperCase(), small: trail.closed ? `Rated ${trail.rated} · Best ${best}` : `Rated ${trail.rated} · ${Math.round(clamp(now.share, 0, 1) * 100)}% · ${stageTime(now.t)}` };
+      const now = c.trail, strip = track.park.strips.find(s => s.id === now?.strip), trail = track.park.trails.find(t => t.id === now?.id) || track.park.trails[0];
+      out.mode = strip ? { label: 'SURFACE LAB', big: strip.name.toUpperCase(), small: `Grip ${strip.grip.toFixed(2)}` } : { label: 'FREE ROAM', big: trail.name.toUpperCase(), small: trail.closed ? `Rated ${trail.rated} · Best ${best}` : `Rated ${trail.rated} · ${Math.round(clamp(now.share, 0, 1) * 100)}% · ${stageTime(now.t)}` };
     } else out.mode = { label: 'TIME ATTACK', big: L ? `LAP ${c.laps ? `${Math.min(L.n + 1, c.laps)}/${c.laps}` : L.n + 1}` : stageTime(c.t), small: L ? `Best ${best}` : c.ghost ? `Record ${stageTime(c.ghost.t)}` : 'No record yet' };
   } else {
     out.score = { total: Math.floor(c.score).toLocaleString('en-US'), chain: c.chain > 0 ? `+${Math.floor(c.chain).toLocaleString('en-US')}` : '', mult: c.chain > 0 ? `x${c.mult}` : '', grace: c.drifting ? 1 : clamp(c.grace, 0, 1) };

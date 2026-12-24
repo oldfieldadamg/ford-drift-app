@@ -92,12 +92,15 @@ export function createWater(water) {
     return mesh;
   };
   const grid = (rows, wide) => { const out = []; for (let j = 0; j < rows; j++) for (let i = 0; i < wide; i++) { const a = j * (wide + 1) + i, b = a + wide + 1; out.push(a, b, a + 1, a + 1, b, b + 1); } return out; };
-  const position = [], stream = [], rows = Math.round((water.to - water.from) / ROWS), pieces = water.pieces || ACROSS, deep = water.over || water.depth; // over: less than 0 on land, so that a coarse strip ends where the water does
-  for (let j = 0; j <= rows; j++) {
-    const z = water.from + (water.to - water.from) * j / rows, [a, b] = water.across(z);
+  const deep = water.over || water.depth; // over: less than 0 on land, so that a coarse strip ends where the water does
+  for (const part of [water, ...(water.also || [])]) { // also: more water at the same height
+   const position = [], stream = [], rows = Math.round((part.to - part.from) / ROWS), pieces = part.pieces || ACROSS;
+   for (let j = 0; j <= rows; j++) {
+    const z = part.from + (part.to - part.from) * j / rows, [a, b] = part.across(z);
     for (let i = 0; i <= pieces; i++) { const x = a + (b - a) * i / pieces; position.push(x * METRE, y, z * METRE); stream.push(deep(x, z), ...water.current(x, z)); }
+   }
+   add(position, stream, grid(rows, pieces), material(false));
   }
-  add(position, stream, grid(rows, pieces), material(false));
   const square = [], none = [];
   for (let j = 0; j <= FINE; j++) for (let i = 0; i <= FINE; i++) { square.push(i * CELLS / FINE * CELL * METRE, y, j * CELLS / FINE * CELL * METRE); none.push(0, 0, 0); }
   const near = add(square, none, grid(FINE, FINE), material(true));

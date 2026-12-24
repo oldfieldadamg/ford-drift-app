@@ -2,12 +2,13 @@
 // The ground comes from app/data/tracks/survey-park.json (tools/park/make.py). Here are the trails with what lies on them: ledges, rocks, holes and mud are formulas, and the tyres and the picture both read them here.
 // Lengths in this file are metres: x to the right and z down the map, s along a trail and y to the right of its middle. Where the sizes come from: docs/offroad-park.md.
 import { chance, noise } from './rock-trail.js';
+import { GRIP, POOL, ROAD, STRIPS, labGround, labHeight, nearLab, overWater, stripAt } from './surface-lab.js';
 import { surveyElev } from './survey.js';
 import { clamp } from './util.js';
 
 const METRE = 10.17, SIZE = [1300, 860], STEP = 0.5, CELL = 2, NEAR = 14; // STEP: between two points of a trail. CELL: squares of the map that says which trail is near, up to NEAR
 const ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, between = (s, a, b, over = 3) => ease((s - a) / over) * ease((b - s) / over);
-const DRY = 0.68, SANDSTONE = 0.85, SLICK = 0.4; // grip on earth and on rock as in low-range.js, and in mud (0.6 of dry earth, as in terrain.js)
+const { dirt: DRY, rock: SANDSTONE, mud: SLICK } = GRIP;
 
 /** The trails. half: of the width. rated: 1 to 10, as Moab's Red Rock 4-Wheelers rate theirs, by the highest step on the line most drivers take. */
 export const TRAILS = [
@@ -131,8 +132,9 @@ function createPark(file) {
   }
   const bare = (x, z) => ease((grows('stone', x, z) - 0.42 + 0.1 * noise(x / 1.7, z / 1.7, 11)) * 6); // the edge between rock and earth is ragged
   const base = surveyElev({ survey: Object.fromEntries(Object.entries(file.survey).map(([k, g]) => [k, { ...g, x0: g.x0 * METRE, z0: g.z0 * METRE, G: g.G * METRE, base: g.base * METRE, step: g.step * METRE }])) }).f;
-  const height = (x, y) => base(x, y) + (lies(near(x / METRE, y / METRE))?.h || 0) * METRE;
-  const LAKE = { from: 636, to: 836, left: 118, right: 422 }, level = file.level, over = (x, z) => (x < LAKE.left || x > LAKE.right || z < LAKE.from || z > LAKE.to ? -1 : level - height(x * METRE, z * METRE) / METRE), depth = (x, z) => Math.max(0, over(x, z));
+  const plain = (x, y) => base(x, y) + (lies(near(x / METRE, y / METRE))?.h || 0) * METRE, start = base(ROAD.x * METRE, ROAD.from * METRE) / METRE;
+  const height = (x, y) => (nearLab(x / METRE, y / METRE) ? labHeight(x / METRE, y / METRE, plain(x, y) / METRE, start) * METRE : plain(x, y));
+  const LAKE = { from: 636, to: 836, left: 118, right: 422 }, level = file.level, over = (x, z) => ((x < LAKE.left || x > LAKE.right || z < LAKE.from || z > LAKE.to) && !overWater(x, z) ? -1 : level - height(x * METRE, z * METRE) / METRE), depth = (x, z) => Math.max(0, over(x, z));
   /** A point beside a trail on the map in game units, and the heading there. */
   const placeAt = (id, s, y = 0) => {
     const t = trails.find(q => q.id === id), k = clamp(Math.round(s / t.long[1]), 0, t.pts.length - 1);
@@ -142,12 +144,16 @@ function createPark(file) {
   };
   return {
     trails, near, lies, grows, bare, height, placeAt, level, depth,
-    water: { level, depth, over, current: () => [0, 0], still: true, from: LAKE.from, to: LAKE.to, across: () => [LAKE.left, LAKE.right], pieces: 100 },
+    water: { level, depth, over, current: () => [0, 0], still: true, from: LAKE.from, to: LAKE.to, across: () => [LAKE.left, LAKE.right], pieces: 100, also: [POOL] },
+    /** The strip of the Surface Lab at a point of the map, or undefined. */
+    strip: (x, y) => stripAt(x / METRE, y / METRE)?.strip, strips: STRIPS,
     /** How far a point is from the edge of a trail in game units, minus on it. */
     edge(x, y) { const { trail, d } = near(x / METRE, y / METRE); return trail ? (d - trail.half) * METRE : Infinity; },
     /** For soil.js and low-range.js: what is under a point, how deep it is loose, and its grip. */
     ground(x, y) {
-      const mx = x / METRE, mz = y / METRE, p = near(mx, mz), on = lies(p);
+      const mx = x / METRE, mz = y / METRE, lab = labGround(mx, mz);
+      if (lab) return lab;
+      const p = near(mx, mz), on = lies(p);
       if (on?.mud > 0.5) return { soil: 'mud', deep: 0.16 * on.mud, grip: SLICK };
       if (on?.rock > 0.4 || bare(mx, mz) > 0.5) return { soil: 'red', deep: 0, grip: SANDSTONE };
       if (depth(mx, mz) > 0) return { soil: 'loam', deep: 0, grip: DRY };

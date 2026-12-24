@@ -16,6 +16,8 @@ export const SOILS = {
   sand: { kc: 0.99, kf: 1528.43, n: 1.1, phi: 28, wall: 0.6, dusty: 0.6, stony: 0.02, lump: 0.6, print: 0.1, tint: [0.78, 0.68, 0.5], clod: [0.72, 0.6, 0.42], rut: [0.72, 0.6, 0.42] }, // dry sand
   mud: { kc: 1.52, kf: 119.61, n: 0.15, phi: 11, wall: 0.3, dusty: 0, stony: 0, lump: 1.35, print: 1, tint: [0.3, 0.22, 0.14], clod: [0.17, 0.11, 0.065], rut: [0.21, 0.145, 0.09] }, // lean clay, 32% water
 };
+SOILS.firm = { kc: 102, kf: 5301, n: 0.79, phi: 31, wall: 0.8, dusty: 0.5, stony: 0.02, lump: 0.7, print: 0.8, tint: [0.8, 0.7, 0.52], clod: [0.7, 0.58, 0.4], rut: [0.69, 0.57, 0.4] }; // firm sand ("LETE sand")
+SOILS.gravel = { ...SOILS.loam, wall: 0.7, dusty: 0.6, stony: 0.9, stone: [0.55, 0.52, 0.47], lump: 0.8, print: 0, tint: [0.7, 0.67, 0.6], clod: [0.5, 0.47, 0.42], rut: [0.5, 0.46, 0.4] }; // no measured numbers found: loam's, but it is only loose a few centimetres down
 SOILS.red = { ...SOILS.loam, stony: 0.25, stone: [0.62, 0.44, 0.34], tint: [0.7, 0.48, 0.34], clod: [0.42, 0.25, 0.16], rut: [0.45, 0.28, 0.19] }; // the same between red rocks
 const ROAD = 0.015, PACKED = 0.003, FIELD = 0.25, MUD = 0.2; // how deep the ground is loose: a crust on the road, less on ramps, more beside the road. Under it, it is as hard as before
 const SCRAPE = 0.035; // a spinning wheel tears up this much more of the packed ground under the crust
@@ -121,7 +123,7 @@ export function soilStep(sim, c, T, dt, wheels, slopes = [0, 0]) {
     own.deep = on.deep;
     if (w.touches && loose > 0) {
       const ahead = w.vx * w.cx + w.vy * w.cy >= 0 ? on.before : on.after, steep = Math.tan(soil.phi / 57.3), up = clamp(on.lean, -steep, steep) * own.load;
-      if (soil !== SOILS.mud) hold += pressing(soil, tyre, clamp(ahead, 0, fresh), fresh); // v48LiqStep in terrain.js has mud's
+      if (soil !== SOILS.mud || T.ground) hold += pressing(soil, tyre, clamp(ahead, 0, fresh), fresh); // v48LiqStep in terrain.js has mud's
       climb[0] += up * w.cx;
       climb[1] += up * w.cy;
       rut(sim, own, w, i, far, v, slopes);

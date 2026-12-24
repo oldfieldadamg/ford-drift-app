@@ -18,7 +18,7 @@ import { clamp, wrapPi } from './util.js';
 import { v26WxGrip } from './weather.js';
 
 const V4PU = 0.22 * 0.44704, METRE = 1 / V4PU, RATE = 960, SLOW = 1.35; // V4PU: metres in a game unit, as in drivetrain.js, which is not loaded yet when this line runs. SLOW: 3 mph, the most at which the transfer case shifts
-const DIRT = 0.68, ROCK = 0.85; // grip. Dry earth: hpwizard.com. Truck tyres on dry sandstone: an estimate, no measured figure found
+const DIRT = 0.68, ROCK = 0.95; // grip. Dry earth: hpwizard.com. Truck tyres on dry sandstone: an estimate, no measured figure found, see docs/surfaces.md
 const STANDS = 0.25; // m/s
 const TILT = 0.8; // steepest the truck may stand to go back to the other model: the upright part of its roof's direction
 const PAST = 6 * Math.PI / 180; // at speed this much further than the bend the grip allows is as much as the front tyres can use

@@ -5,9 +5,20 @@ import { toast, v26Sub } from './events.js';
 const METRE = 10.17, GATES = 8; // a trail counts when the truck came past each of so many places on it
 const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 
+/** The Surface Lab: says what the truck stands on, and the grip that the real ground has. */
+function lab(sim, c, T, now) {
+  const strip = T.park.strip(c.x, c.y);
+  if (strip?.id === now.strip) return;
+  now.strip = strip?.id;
+  if (!strip) return;
+  toast(sim, strip.name.toUpperCase(), '#ffc83d');
+  v26Sub(sim, `Grip ${strip.grip.toFixed(2)}. ${strip.real}`, '#cfe3ff', 5);
+}
+
 export function trailStep(sim, c, T, dt) {
   const now = c.trail ||= { id: null, seen: null, t: 0, gates: 0, share: 0 }, { trail, s, d } = T.park.near(c.x / METRE, c.y / METRE);
   now.t += dt;
+  lab(sim, c, T, now);
   if (!trail || d > trail.half + 1) return;
   if (now.id !== trail.id) {
     if (now.id || !trail.closed) { // not at the start of a run, on the loop

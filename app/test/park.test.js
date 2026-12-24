@@ -59,7 +59,7 @@ test('ledges are as high as their signs say, and the ground is what it looks lik
   }
   assert.ok(high('fins', TUB.s) - high('fins', TUB.s, TUB.y) > 1, 'the bathtub is a hole');
   assert.equal(ground('fins', 230).deep, 0);
-  assert.equal(ground('fins', 230).grip, 0.85);
+  assert.equal(ground('fins', 230).grip, 0.95);
   assert.ok(ground('fins', 70).deep > 0.03);
   assert.equal(ground('meadow', (MUD[0] + MUD[1]) / 2).soil, 'mud');
   const deepest = Math.max(...Array.from({ length: 60 }, (_, k) => park.depth(...park.placeAt('meadow', 3080 + k).slice(0, 2).map(v => v / M))));
