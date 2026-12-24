@@ -111,7 +111,7 @@ export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
  const cdA=c.v4pM?c.v4pM.cda*(c.v4pE?.air||1):0;
  let bPrev=Math.atan2(vl,Math.max(vf,1)),u=vf*V4PU,w=vl*V4PU,av=c.av||0,th=0,ax=S.ax,ay=S.ay,grab=0,slR=0,slF=0,dl=0;
  const n=Math.max(1,Math.min(24,Math.ceil(dt/K.sub))),h=dt/n,lagK=Math.min(1,h/K.lagT);
- const hands=X.loose?Math.min(1,v46Align(sim)/0.3)*(1-donut(K,turn,inp.throttle,spd)):0,foot=X.loose&&!hand?hands*K.lift*clamp((Math.abs(Math.atan2(vl,Math.max(vf,1)))*57.3-K.liftFrom)/K.liftOver,0,1):0;
+ const hands=X.loose?Math.min(1,v46Align(sim)/0.3)*(1-donut(K,turn,inp.throttle,spd)):0;
  const PX=[g.a,g.a,-g.b,-g.b],PY=[g.tw/2,-g.tw/2,g.tw/2,-g.tw/2];
  for(let k=0;k<n;k++){
   const ct=Math.cos(th),st=Math.sin(th),bf=u*ct+w*st,bl=-u*st+w*ct;
@@ -119,6 +119,7 @@ export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
   const fv=bf>0.5?Math.atan2(bl+av*g.a,bf):0;
   const bs=bf>0.5?Math.abs(Math.atan2(bl,bf)):0,grow=X.loose&&bf>3?-(av-ay/bf)*Math.sign(bl)*57.3*K.look:0,back=X.loose?hands*clamp((bs*57.3+grow-K.from)/K.band,0,1):0,ik=X.loose?1-back:1-(1-K.inSl)*clamp((bs*57.3-10)/30,0,1)*al; // on dirt the help steers against a growing slide, as a driver does
   dl=clamp((X.loose?al+(K.most-al)*back:al)*clamp(fv,-lock,lock)*clamp((bf-0.5)/3,0,1)+turn*dIn*ik,-lock,lock);
+  const foot=X.loose&&!hand?hands*K.lift*clamp((bs*57.3+grow*K.fore-K.liftFrom)/K.liftOver,0,1):0;
   const cd=Math.cos(dl),sd=Math.sin(dl);
   // loads
   const dNx=m*(now?squatLoad(c):ax)*g.h/g.L,Nf=Math.max(0.1*m*G0,m*G0*g.b/g.L-dNx),Nr=Math.max(0.1*m*G0,m*G0*g.a/g.L+dNx);

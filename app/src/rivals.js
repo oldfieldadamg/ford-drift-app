@@ -15,8 +15,8 @@ const listOf = state => (state.dg?.opp ? [state.dg.opp] : state.bots);
 const hex = colour => `#${colour.map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join('')}`;
 const braking = (o, { dg }) => (dg ? dg.green == null || dg.clk < dg.green + o.rt : !!o.brk);
 
-/** own: { [id]: settings } of the cars the player made. warm(): called when there is something new to draw later. */
-export function createRivals(scene, own = {}, warm = () => {}) {
+/** own: { [id]: settings } of the cars the player made. warm(): called when there is something new to draw later. insideOf: of the stage. */
+export function createRivals(scene, own = {}, warm = () => {}, insideOf = () => undefined) {
   const others = createOthers(), shade = createCarShade(), all = new Group();
   all.add(others.group, shade.mesh);
   scene.add(all);
@@ -57,11 +57,11 @@ export function createRivals(scene, own = {}, warm = () => {}) {
           if (mine !== turn) return;
           dropSingle();
           const kinds = carMaterials(env);
-          single = { id, model, kinds, car: createCar(model, kinds) };
+          single = { id, model, kinds, car: createCar(model, kinds, insideOf(model, Object.hasOwn(own, id) ? undefined : id)) };
           scene.add(single.car.group);
         }
         const { look, ride, builtin } = run.dressOf(list[0].car);
-        single.car.dress({ look, ride, builtin, paint: hex(list[0].col), finish: WFINS[look.wFin]?.[1], clearGlass: !builtin && run.save.opts.clearGlass !== false });
+        single.car.dress({ look, ride, builtin, paint: hex(list[0].col), finish: WFINS[look.wFin]?.[1], clearGlass: run.save.opts.clearGlass !== false });
       } else dropSingle();
       const ids = alone ? [] : [...new Set(list.map(b => b.car.id))].sort(), key = [list.length, ...ids].join();
       if (key !== field) {

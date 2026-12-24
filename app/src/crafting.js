@@ -27,7 +27,7 @@ export function createCrafting(m) {
 
   /** What stands on the screen: the car on the bench while the page is open, or else the car in use. */
   function present() {
-    if (up && draft) { stage.setCar(modelOf(draft), arrow.before(draft.file.dims)); stage.dress(m.sim, lookOfDraft(draft)); onBench = true; } else if (onBench && cars.shown) { stage.setCar(cars.shown.model); stage.dress(m.sim); onBench = false; }
+    if (up && draft) { stage.setCar(modelOf(draft), { extra: arrow.before(draft.file.dims) }); stage.dress(m.sim, lookOfDraft(draft)); onBench = true; } else if (onBench && cars.shown) { cars.stand(); stage.dress(m.sim); onBench = false; }
   }
   /** One piece of work at a time, with "busy" on the screen. */
   async function job(text, work) {
@@ -61,7 +61,7 @@ export function createCrafting(m) {
     choice.car = id;
     delete m.lent.car;
     await m.toPad();
-    if (onBench && cars.shown?.id === id) stage.setCar(cars.shown.model); else await cars.show(id, model && { model });
+    if (onBench && cars.shown?.id === id) cars.stand(); else await cars.show(id, model && { model });
     stage.dress(m.sim);
     onBench = false;
     present();

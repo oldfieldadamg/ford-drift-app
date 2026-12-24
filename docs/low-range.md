@@ -23,6 +23,8 @@ The Bronco lets go of its front anti-roll bar by itself in low range below 20 mp
 
 `feet()` in `physics/low-range.js`: keys and thumbs press the pedals gently. The brakes hold the truck until the gas is pressed, as Auto Hold does. Standing still, a new press of the brake is reverse.
 
+Full steering is full lock (35 or 33 degrees) at every speed: Adam wants to see the wheels turn on off-road vehicles. The front tyres then slide, as real ones do: about 0.58 g of the 0.68 there is. Half steering stays near what they can use (`PAST` in `low-range.js`). With the setting Speed-sensitive steering off, half steering is half of the lock.
+
 ## Controls
 
 | | Keys | Gamepad | Phone |
@@ -30,6 +32,8 @@ The Bronco lets go of its front anti-roll bar by itself in low range below 20 mp
 | Low or high range | L | press the left stick | LOW |
 | Lockers: open, rear, both | K | press the right stick | LOCK |
 | PAN-AROUND camera (CAM) | drag the mouse, scroll | right stick | drag, pinch |
+
+With PAN-AROUND the pedals and the thumb steering of a phone react only where they are drawn (`.looking` in `ui/touch.css`); with other cameras they reach further. Two fingers that land together are a pinch, also when one of them lands on a pedal (`TOGETHER` in `render/around.js`). Check: `node tools/drive-next.mjs phone`.
 
 ## Sandstone Trail (`rocktrail`)
 

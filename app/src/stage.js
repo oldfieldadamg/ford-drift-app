@@ -4,6 +4,7 @@ import { SOIL_LOOKS, soilShown } from './physics/soil.js';
 import { elevAt, terrainAt } from './physics/terrain.js';
 import { v30WallHit } from './physics/touge.js';
 import { createCockpit } from './cockpit/cockpit.js';
+import { insideOf } from './cockpit/interiors/outside.js';
 import { moveCamera } from './render/camera.js';
 import { createCar } from './render/car.js';
 import { createEarth } from './render/earth.js';
@@ -57,9 +58,9 @@ export function createStage(canvas, scenery) {
       track.light({ night: 0.75, dusk: 0.5 }[weather.tod] || 0);
       return env;
     },
-    /** model: from loadCar(). If it is broken, this throws and the car before stays. extra: something that stands beside the car. */
-    setCar(model, extra) {
-      const made = createCar(model, kinds);
+    /** model: from loadCar(). If it is broken, this throws and the car before stays. extra: something that stands beside the car. id: of a car of the game, which may have an interior of its own. */
+    setCar(model, { extra, id } = {}) {
+      const made = createCar(model, kinds, this.insideOf(model, id));
       if (extra) made.group.add(extra);
       if (car) { renderer.scene.remove(car.group); car.dispose(); }
       renderer.scene.add((car = made).group);
@@ -70,8 +71,10 @@ export function createStage(canvas, scenery) {
     dress(sim, { look, paint, ride, builtin } = sim.car) {
       const finish = WFINS[look.wFin]?.[1];
       cockpit.dress({ look, paint, finish });
-      car.dress({ look, paint, ride, builtin, finish, clearGlass: !builtin && sim.save.opts.clearGlass !== false });
+      car.dress({ look, paint, ride, builtin, finish, clearGlass: sim.save.opts.clearGlass !== false });
     },
+    /** For createCar(): what is seen through the windows of a car that is empty in its model. */
+    insideOf(model, id) { const inside = id && insideOf({ id, ...model.meta.dims }); return inside && { ...inside, material: surfaces.shape }; },
     /** The camera, one frame on. seen: the pose with the size of the car. view: { camera, zoom, time }, see moveCamera. */
     look(sim, seen, view, dt) {
       if (view.camera.cockpit) cockpit.use(sim.state.car, shown, sim.save.opts.cockpitIn === 'generic');
