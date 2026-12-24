@@ -5,7 +5,7 @@ const b = await chromium.launch({ args: ['--autoplay-policy=user-gesture-require
 p.on('console', m => m.type() === 'error' && console.log('ERR', m.text())); p.on('pageerror', e => console.log('ERR', String(e)));
 await p.goto(process.argv[2] || 'http://localhost:8124/');
 const loud = () => p.evaluate(async () => { const v = window.test.voice; if (!v) return 0; const a = window.test.ctx.createAnalyser(); a.fftSize = 8192; v.gain.connect(a); await new Promise(r => setTimeout(r, 350)); const d = new Float32Array(8192); a.getFloatTimeDomainData(d); return Math.sqrt(d.reduce((s, x) => s + x * x, 0) / 8192).toFixed(3); });
-for (const c of ['mustang', 'ae86', 'gt3', 'darkhorse', 'mustanggt3', 'fordgt', 'rb22']) for (const k of ['fresh', 'cabin', ...(c === 'ae86' ? ['stock'] : []), ...(c === 'mustanggt3' ? [] : ['game'])]) {
+for (const c of ['mustang', 'ae86', 'gt3', 'darkhorse', 'mustanggt3', 'fordgt', 'rb22', 'corvette']) for (const k of ['fresh', 'cabin', ...(c === 'ae86' ? ['stock'] : []), ...(c === 'mustanggt3' ? [] : ['game'])]) {
   await p.tap(`#cars [value=${c}]`); await p.tap(`#kinds [value=${k === 'cabin' ? 'fresh' : k}]`); if (k !== 'game') await p.tap(`#places [value=${k === 'cabin' ? 'cabin' : 'out'}]`); await p.waitForTimeout(500);
   const idle = await loud(); await p.dispatchEvent('#gas', 'pointerdown', { pointerId: 1 }).catch(() => {}); await p.keyboard.down('Space'); await p.waitForTimeout(700); const full = await loud(); const s = await p.evaluate(() => window.test.state); await p.keyboard.up('Space');
   if (!(idle > 0.005 && full > 0.03)) console.log('TOO QUIET'); console.log(c, k, 'idle', idle, 'gas', full, JSON.stringify(s)); await p.waitForTimeout(100);

@@ -62,6 +62,13 @@ static std::vector<EngineSpec> cars() {
     f.blown = Blown::Turbo; f.boostBar = 2.6; f.spool = 0.45; f.shaftHz = 2100; f.whistle = 1; f.bov = Valve::BlowOff; f.bovLevel = 0.2;
     list.push_back(f);
     list.push_back(stock);
+    EngineSpec g; g.name = "Corvette C8"; // LT2: 103.25 x 92 mm, 11.5:1, 6600 rpm, 1-8-7-2-6-5-4-3, near-equal four-into-one headers, a catalyst of 132 x 140 mm per side, intake runners of 210 mm, 16 l plenum (Mobility Engineering, Hagerty). Rod 6.125 in
+    g.cyl = layout(even(8), {0, 1, 0, 1, 1, 0, 1, 0}, {0.40, 0.44, 0.42, 0.46, 0.43, 0.39, 0.41, 0.45});
+    g.litres = 6.162; g.boreStroke = 1.122; g.compression = 11.5; g.rodRatio = 1.69; g.idle = 650; g.redline = 6600; g.inertia = 0.26;
+    g.evo = 118; g.evc = 382; g.ivo = 344; g.ivc = 598; g.burnVar = 0.03; g.headerDia = 0.045; // the LT2 holds its exhaust valves open 18 degrees longer than the LT1
+    g.exhaust = {{0.12, 0.066, 9000, 0.98}, {0.14, 0.132, 6000, 0.97, CAT * 0.14 / 0.12}, {0.55, 0.066, 7000, 0.97}, {0.50, 0.112, 800, 0.95}, {0.35, 0.066, 8000, 0.97}}; // short: the engine sits behind the seats, one muffler for both sides (estimate)
+    g.crossAfter = 3; g.crossMix = 0.25; g.steep = 0.95; g.crackle = 0.2; g.runnerLen = 0.30; g.plenum = 16; g.inLevel = 0.28; g.mechLevel = 0.09; // 0.30: runner and port
+    list.push_back(g);
     return list;
 }
 // Guesses, relative to the measured car: an old light car and a stripped one let more through, the 911's engine is behind the seats.
@@ -75,5 +82,6 @@ static CabinSpec cabinOf(int car) {
     if (car == 4) { c.leak = 2.0; c.bare = 0.9; c.bay = 1.6; c.exhaust = 1.8; c.shake = 1.5; c.length = 2.30; c.width = 1.42; } // race car: bare shell, plastic windows, the pipes end below the door
     if (car == 5) { c.leak = 1.5; c.bare = 0.4; c.bay = 1.7; c.exhaust = 1.2; c.shake = 1.2; c.length = 1.70; c.width = 1.40; } // engine right behind the seats
     if (car == 6) { c.open = true; }
+    if (car == 8) { c.leak = 1.25; c.bay = 1.5; c.exhaust = 1.15; c.shake = 1.1; c.length = 1.75; c.width = 1.45; } // engine behind a window at the driver's back
     return c;
 }

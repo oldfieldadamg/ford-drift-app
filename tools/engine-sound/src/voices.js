@@ -15,6 +15,7 @@ export const CARS = {
   fordgt: { name: 'Ford GT', what: '3.5 EcoBoost V6', game: { preset: 'v6tt', ind: 'turbo' }, red: 7000, idle: 850, even: [0.724, 0.519], level: { game: 1.698 } },
   rb22: { name: 'RB22', what: '1.6 V6 turbo, F1', game: { preset: 'v6tt', ind: 'turbo' }, red: 12000, idle: 4000, even: [0.495, 0.902], level: { game: 1.841 } },
   ae86stock: { name: 'AE86', what: 'stock intake', red: 7600, idle: 850, even: [0.599, 0.437], level: {}, hidden: true },
+  corvette: { name: 'Corvette C8', what: '6.2 V8', game: { preset: 'v8sc', ind: 'na' }, red: 6600, idle: 650, even: [0.668, 0.596], level: { game: 1.6 } },
 };
 /** What the game's rev model has to know about this car. */
 export const engineFor = id => ({ ...engineOf(readSound({ type: 'synth', ...(CARS[id].game || { preset: 'v8sc' }) })), idle: CARS[id].idle, red: CARS[id].red });
