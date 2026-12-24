@@ -8,7 +8,8 @@ const ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 export const GRIP = { dirt: 0.68, gravel: 0.6, rock: 0.95, wetRock: 0.55, firm: 0.6, sugar: 0.45, mud: 0.4, water: 0.6 }; // water: of the gravel under it; wading.js takes a quarter off
 export const HIGH = 5.3, AREA = [812, 716, 1036, 796]; // height of the level ground, and its corners; the water's surface is that of the lake, 5 m
 export const LONG = 60, WIDE = 12;
-const LEFT = 832, RIGHT = 942, ROWS = [730, 747, 764, 781]; // where the strips start, and their middles
+const LEFT = 832, RIGHT = 942; // where the strips start
+export const ROWS = [730, 747, 764, 781]; // and their middles
 /** soil: of soil.js. deep: how far down it is loose. */
 export const STRIPS = [
   { id: 'dirt', name: 'Dry Dirt', x: LEFT, z: ROWS[0], soil: 'loam', deep: 0.015, real: 'Real dry earth roads: 0.65 to 0.68' },
@@ -69,3 +70,5 @@ export function labGround(x, z) {
   const { soil, deep, grip } = at.strip;
   return { soil, deep: deep * ease(at.in / 1), grip };
 }
+/** For the minimap: the way in as a line and the strips as [x, z, colour], in metres. */
+export const PLAN = { road: [[ROAD.x, ROAD.from], [ROAD.x, AREA[3] - 8]], strips: STRIPS.map((s, i) => [s.x, s.z - WIDE / 2, ['#8a6a48', '#a09c94', '#c4805a', '#7a4c36', '#c9ab7c', '#eedfbd', '#4a3524', '#4c86b0'][i]]) };

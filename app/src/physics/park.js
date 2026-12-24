@@ -2,7 +2,7 @@
 // The ground comes from app/data/tracks/survey-park.json (tools/park/make.py). Here are the trails with what lies on them: ledges, rocks, holes and mud are formulas, and the tyres and the picture both read them here.
 // Lengths in this file are metres: x to the right and z down the map, s along a trail and y to the right of its middle. Where the sizes come from: docs/offroad-park.md.
 import { chance, noise } from './rock-trail.js';
-import { GRIP, POOL, ROAD, STRIPS, labGround, labHeight, nearLab, overWater, stripAt } from './surface-lab.js';
+import { AREA, GRIP, inLab, labGround, labHeight, nearLab, overWater, POOL, ROAD, STRIPS, stripAt } from './surface-lab.js';
 import { surveyElev } from './survey.js';
 import { clamp } from './util.js';
 
@@ -162,6 +162,7 @@ function createPark(file) {
     },
     /** Where RECOVER puts a car: [x, y, heading], on the nearest trail, facing the way it faced. */
     back(x, y, a) {
+      if (nearLab(x / METRE, y / METRE) && inLab(x / METRE, y / METRE) > 0.5) { const z = clamp(y / METRE, ROAD.from + 6, AREA[3] - 6); return [ROAD.x * METRE, z * METRE, Math.sin(a) < 0 ? -Math.PI / 2 : Math.PI / 2]; } // in the Surface Lab: the lane between its strips
       let best = Infinity, at;
       for (const t of trails) for (let k = 8; k < t.pts.length - 8; k += 2) { const d = (t.pts[k][0] * METRE - x) ** 2 + (t.pts[k][1] * METRE - y) ** 2; if (d < best) { best = d; at = [t, k]; } }
       const [t, k] = at, way = Math.atan2(t.way[k][1], t.way[k][0]);
