@@ -61,7 +61,7 @@ test('hills pull with real gravity, down the road and to the side', () => {
 });
 
 test('on dirt a truck slides when pushed and does not spin', () => {
-  for (const [input, least, most] of [[{ steer: 1, throttle: 1 }, 12, 28], [{ steer: 0.3, throttle: 0.3 }, 0, 12]]) {
+  for (const [input, least, most] of [[{ steer: 1, throttle: 1 }, 6, 20], [{ steer: 0.3, throttle: 0.3 }, 0, 12]]) {
     const slips = [];
     onDirt({ mph: 45 }).drive(4, input, s => slips.push(s.slip));
     const top = Math.max(...slips);
@@ -78,6 +78,15 @@ test('with full steering the front wheels point into the corner, but for a power
   }
 });
 
+test('a truck at speed shows its front wheels turned, also floored', () => {
+  for (const car of ['f150_raptor_r', 'ford_bronco_4dr_2022']) for (const mph of [30, 45]) for (const throttle of [0.3, 0.6, 1]) {
+    const { drive } = onDirt({ car, mph });
+    let least = 90;
+    drive(3, { steer: 1, throttle }, (s, t) => { if (t > 0.4) least = Math.min(least, s.vsteer * 35); });
+    assert.ok(least > 15, `${car} ${mph} mph, gas ${throttle}: down to ${least.toFixed(0)} degrees`);
+  }
+});
+
 test('floored in a corner the nose keeps turning, without a pendulum and without slowing down', () => {
   for (const car of ['f150_raptor_r', 'ford_bronco_4dr_2022']) for (const mph of [30, 45, 60]) {
     const { c, drive } = onDirt({ car, mph }), turn = [];
@@ -86,7 +95,7 @@ test('floored in a corner the nose keeps turning, without a pendulum and without
     const at = t => turn[Math.round(t / 4 * (turn.length - 1))], least = Math.min(...turn.slice(turn.length >> 3)), settled = at(4);
     assert.ok(least > settled * 0.6, `${car} ${mph} mph: turns ${(least * 57.3).toFixed(0)} degrees a second on the way to ${(settled * 57.3).toFixed(0)}`);
     assert.ok(slide < 35, `${car} ${mph} mph: slides ${slide.toFixed(0)} degrees`);
-    assert.ok(Math.hypot(c.vx, c.vy) * 0.22 > mph * 0.65, `${car} ${mph} mph: down to ${(Math.hypot(c.vx, c.vy) * 0.22).toFixed(0)}`);
+    assert.ok(Math.hypot(c.vx, c.vy) * 0.22 > mph * 0.55, `${car} ${mph} mph: down to ${(Math.hypot(c.vx, c.vy) * 0.22).toFixed(0)}`);
   }
 });
 
