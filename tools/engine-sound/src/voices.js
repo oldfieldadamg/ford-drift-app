@@ -6,7 +6,7 @@ import { presetParams } from '../work/synth/presets.js';
 import { applyCharacter } from '../work/synth/profiles/character.js';
 
 export const CARS = {
-  mustang: { name: 'Mustang GT', what: '5.0 V8', game: { preset: 'v8sc', ind: 'na' }, synth: 'ford-mustang-gt', red: 7500, idle: 700, echo: ['minimal_muffling_01'], level: { game: 1.778, firing: 0.653, physics: 0.582, synth: 0.646 } },
+  mustang: { name: 'Mustang GT', what: '5.0 V8', game: { preset: 'v8sc', ind: 'na' }, synth: 'ford-mustang-gt', red: 7000, idle: 700, echo: ['minimal_muffling_01'], level: { game: 1.778, firing: 0.653, physics: 0.582, synth: 0.646 } },
   ae86: { name: 'AE86', what: '1.6 four-cylinder', game: { preset: 'i4t', ind: 'na' }, synth: 'honda-civic-type-r-ek9', change: { 'engine.vtecRPM': 0 }, red: 7600, idle: 850, echo: ['minimal_muffling_01'], level: { game: 1.288, firing: 0.624, physics: 0.462, synth: 0.676 } },
   gt3: { name: '911 GT3 RS', what: '4.0 flat six', game: { preset: 'v8fp', ind: 'na' }, synth: 'porsche-911-gt3', red: 9000, idle: 900, echo: ['minimal_muffling_01'], level: { game: 1.66, firing: 0.576, physics: 0.595, synth: 0.716 } },
 };
@@ -14,6 +14,8 @@ export const CARS = {
 export const engineFor = id => ({ ...engineOf(readSound({ type: 'synth', ...CARS[id].game })), idle: CARS[id].idle, red: CARS[id].red });
 
 import SETTINGS from './firing/settings.json';
+import FIRST from './firing/first.json';
+const EVEN = { mustang: [1.03, 1], ae86: [0.96, 0.7], gt3: [1.03, 0.77] }; // equally loud to the ear (LUFS) as the others: outside, cabin
 const loops = new Map();
 export async function game(ctx, id, out) {
   const { preset } = CARS[id].game, E = LOOPS[preset], points = rpmPoints(E), key = `${preset} ${ctx.sampleRate}`;
@@ -66,15 +68,16 @@ export async function physics(ctx, id, out, echoes, quality = {}) {
   };
 }
 
-let code;
-export async function firing(ctx, id, out, _, { mic = 0 } = {}) {
-  code ||= await (await fetch('./firing.wasm')).arrayBuffer();
-  const node = new AudioWorkletNode(ctx, 'engine-firing', { numberOfInputs: 0, outputChannelCount: [2], processorOptions: { code, car: Object.keys(CARS).indexOf(id), settings: SETTINGS[id], rpm: CARS[id].idle, mic } });
-  node.connect(out);
+const codes = {};
+/** mic: 0 outside, 3 in the cabin (firing/cabin.h). first: as it was before the exhausts were real. */
+export async function firing(ctx, id, out, _, { mic = 0, first = false } = {}) {
+  const file = first ? 'first' : 'firing', code = codes[file] ||= await (await fetch(`./${file}.wasm`)).arrayBuffer();
+  const node = new AudioWorkletNode(ctx, 'engine-firing', { numberOfInputs: 0, outputChannelCount: [2], processorOptions: { code, car: Object.keys(CARS).indexOf(id), settings: (first ? FIRST : SETTINGS)[id], rpm: CARS[id].idle, mic } });
+  const level = ctx.createGain(); level.gain.value = first ? 1 : EVEN[id][mic ? 1 : 0]; node.connect(level).connect(out);
   const { rpm, gas, cut } = Object.fromEntries(node.parameters);
   return {
     at(t, revs, pedal, off) { rpm.setTargetAtTime(revs.rpm, t, 0.008); gas.setTargetAtTime(pedal, t, 0.02); cut.setValueAtTime(off ? 1 : 0, t); },
-    end() { node.port.postMessage(0); node.disconnect(); },
+    end() { node.port.postMessage(0); level.disconnect(); },
   };
 }
 

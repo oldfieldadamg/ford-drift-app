@@ -27,7 +27,7 @@ void begin(double rate, int car, double ex, double in, double mech, double idleA
     engine = new Engine(spec, ex == 0); studio = new Studio();
     Engine& e = *engine;
     if (ex != 0) { e.gEx = ex; e.gIn = in; e.gMech = mech; e.idleTrim = idleAir; }
-    e.warmStart(); e.heat = 0.6; revs = wanted = spec.idle;
+    studio->cabin.init(cabinOf(car)); e.warmStart(); e.heat = 0.6; revs = wanted = spec.idle;
     if (ex == 0) { double a, b, c, d; for (int i = 0; i < SR * 6; ++i) e.step(a, b, c, d); } // finds its own idle air
     e.holdRpm = true; studio->volume = 1;
 }

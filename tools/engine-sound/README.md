@@ -16,6 +16,15 @@ Second round, after Adam's first listening (both new sounds better than today's,
 - Cost in the same run, 911, one cloud core: Firing Order 12 %, engine-sim 18 %, engine-sound-synth 33 %, today 2 %.
 - keir.is/revving (by @probabletrain) names no license and no source, so its code is not usable without asking.
 
+Third round (Adam: Firing Order sounds best, but "a little raw"; wants a cabin version):
+
+- What goes into Firing Order (`src/firing/cars.h`): bore, stroke, rod, compression, firing order and red line are the real engines'. Valve timing, pipe lengths and muffler sizes are estimates. The game gives revs, gas and the limiter.
+- What made it raw, found by changing one input at a time: the hiss at the tail pipe, some 25 dB louder at full flow than the usual formula for air ducts gives, and an exhaust with long headers, no catalysts and one open chamber. Engine noise, intake and the spread between burns made hardly any difference.
+- `patch-firing.py` changes the simulation: hiss by the formula 10 + 50 lg(speed) + 10 lg(area), with the gas cooled on its way; far sound only from changes of the flow; flow resistance of a catalyst (1800 Pa s/m² per m measured cold, KTH diva2:456766).
+- The Mustang's exhaust sizes were searched for (`fit.py`, `fit.mjs`, 112 tries within plausible limits) against the same recording: 8.6 dB off before, 4.9 after, treble now within some 10 dB instead of 25. AE86 and 911 follow it and were compared with nothing.
+- `src/firing/cabin.h`: exhaust, engine bay and intake through the body, by a measured car (24 dB lost at 500 Hz, 38 at 1 kHz, 44 at 2 kHz, windows closed; Acoustics 2012 Fremantle, paper 52), the engine's shaking through its mounts (as loud as the air path near 500 Hz: Honda R&D Technical Review 18-1), three room modes (Whear 1994), the Mustang's intake sound tube (Ford). Guesses: below 500 Hz, how much leakier the AE86 and the 911 are, the 911's engine behind the seats. No recording from inside a car was compared.
+- `node-render.mjs` renders without a browser. `src/firing/first.wasm` and `first.json` are the version Adam heard in round two.
+
 To build: also clone Meenic/firing-order into `$EXT` and `pip install --target /tmp/zig ziglang`; run `bash build.sh; bash build-firing.sh; node settings.mjs; bash build.sh`.
 
 To build the rest: clone engine-sim and rawcommit-dev/engine-sound-synth into `$EXT` (default `/tmp/ext`), here `mkdir work; cp -r <repo>/app work/; ln -s $EXT/engine-sound-synth/js work/synth; npm i esbuild`, then `bash build.sh`. The recording is named in `src/page.html`; `render.mjs` and `measure.py` expect its pieces in `wav/` (times in `src/drive.js`, `PULLS`). The page goes to `/test-sound/` on main.

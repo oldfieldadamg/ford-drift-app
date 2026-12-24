@@ -1,17 +1,16 @@
 import { CARS, KINDS, engineFor } from './voices.js';
 import { createRevs } from '../work/app/src/audio/revs.js';
 import { run, tour } from './drive.js';
-const $ = id => document.getElementById(id), NAMES = { firing: ['Firing Order', 'new here'], physics: ['engine-sim', 'without the tube echo'], synth: ['Synthesizer', 'without the whine'], game: ['Now', 'in the game'] };
-let ctx, echo, out, voice, car = 'mustang', kind = 'firing', gas = false, drive, clip, busy = false, ticket = 0, rpm = 700, before = 0, last = 0;
+const $ = id => document.getElementById(id), NAMES = { fresh: ['New', 'mufflers, catalysts'], first: ['Before', 'as you heard it'], game: ['Game', 'as it is today'] }, PLACES = { out: ['Outside', 'behind the car'], cabin: ['In the cabin', 'windows closed'] };
+const play = (c, id, to, e) => kind === 'game' ? KINDS.game(c, id, to) : KINDS.firing(c, id, to, e, { first: kind === 'first', mic: kind === 'fresh' && place === 'cabin' ? 3 : 0 }), levelOf = () => CARS[car].level[kind === 'game' ? 'game' : 'firing'];
+
+let ctx,  voice, car = 'mustang', kind = 'fresh', place = 'out', gas = false, drive, clip, busy = false, ticket = 0, rpm = 700, before = 0, last = 0;
 const revs = createRevs(); revs.engine = engineFor(car);
 
-async function load(c) {
-  await c.audioWorklet.addModule('./worklet.js'); await c.audioWorklet.addModule('./synth-worklet.js');
-  return { minimal_muffling_01: await c.decodeAudioData(await (await fetch('./echo/minimal_muffling_01.wav')).arrayBuffer()) };
-}
+const load = c => c.audioWorklet.addModule('./worklet.js');
 let ready;
 function wake() { // only a tap may start the sound
-  if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); ready = load(ctx).then(e => { echo = e; }); }
+  if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); ready = load(ctx); }
   if (ctx.state !== 'running') ctx.resume();
   return ready;
 }
@@ -23,10 +22,10 @@ async function sound() {
   if (mine !== ticket) return;
   quiet(); stop();
   const gain = ctx.createGain(); gain.gain.value = 0; gain.connect(ctx.destination);
-  const made = await KINDS[kind](ctx, car, gain, echo);
+  const made = await play(ctx, car, gain);
   if (mine !== ticket) { made.end(); return; }
-  voice = { ...made, gain }; gain.gain.setTargetAtTime(CARS[car].level[kind], ctx.currentTime + 0.03, 0.03);
-  $('note').textContent = `${CARS[car].name}, ${NAMES[kind][0]}`;
+  voice = { ...made, gain }; gain.gain.setTargetAtTime(levelOf(), ctx.currentTime + 0.03, 0.03);
+  $('note').textContent = `${CARS[car].name}, ${kind === 'fresh' ? PLACES[place][0].toLowerCase() : NAMES[kind][0].toLowerCase()}`;
 }
 const problem = e => { console.error(e); $('note').textContent = 'The sound could not start here'; };
 const start = () => sound().catch(problem);
@@ -36,7 +35,9 @@ function buttons(box, all, label, pick, now) {
   draw();
 }
 buttons($('cars'), CARS, id => [CARS[id].name, CARS[id].what], id => { car = id; revs.engine = engineFor(id); rpm = CARS[id].idle; drive = undefined; }, () => car);
-buttons($('kinds'), KINDS, id => NAMES[id], id => { kind = id; }, () => kind);
+const where = () => { for (const b of $('places').children) b.disabled = kind !== 'fresh'; };
+buttons($('kinds'), NAMES, id => NAMES[id], id => { kind = id; where(); }, () => kind);
+buttons($('places'), PLACES, id => PLACES[id], id => { place = id; }, () => place);
 
 const pedal = $('gas'), press = on => e => { e.preventDefault(); if (on === gas) return; gas = on; pedal.classList.toggle('down', on); if (on) { drive = undefined; if (!voice) start(); } };
 pedal.addEventListener('pointerdown', e => { pedal.setPointerCapture(e.pointerId); press(true)(e); });
@@ -62,11 +63,12 @@ $('cost').onclick = async () => {
   if (busy) return; busy = true; $('result').textContent = 'Measuring ...';
   try {
     await wake(); quiet(); stop(); ticket++; drive = undefined;
-    const say = [];
-    for (const k of Object.keys(KINDS)) {
-      const seconds = 6, c = new OfflineAudioContext(2, seconds * ctx.sampleRate, ctx.sampleRate), e = await load(c), r = createRevs(); r.engine = engineFor(car);
-      run(r, { ...tour(engineFor(car)), seconds }, await KINDS[k](c, car, c.destination, e), CARS[car].red);
-      const t = performance.now(); await c.startRendering(); say.push(`${NAMES[k][0]} ${((performance.now() - t) / seconds / 10).toFixed(0)}%`);
+    const say = [], was = [kind, place];
+    for (const [k, w, name] of [['fresh', 'out', 'Outside'], ['fresh', 'cabin', 'Cabin'], ['game', 'out', 'Game today']]) {
+      const seconds = 6, c = new OfflineAudioContext(2, seconds * ctx.sampleRate, ctx.sampleRate), r = createRevs(); r.engine = engineFor(car); await load(c);
+      [kind, place] = [k, w]; const voice = await play(c, car, c.destination).finally(() => { [kind, place] = was; });
+      run(r, { ...tour(engineFor(car)), seconds }, voice, CARS[car].red);
+      const t = performance.now(); await c.startRendering(); say.push(`${name} ${((performance.now() - t) / seconds / 10).toFixed(0)}%`);
     }
     $('result').textContent = `${CARS[car].name}, share of one processor core: ${say.join(', ')}. The game's picture runs beside it.`;
   } catch (e) { console.error(e); $('result').textContent = 'That could not be measured here.'; }
