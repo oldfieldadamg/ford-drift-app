@@ -30,14 +30,14 @@ import { paintVenue, placesVenue, plantVenue, wallVenue } from './venue.js';
  *   chunks   see chunks.js
  *   arch     12-number vertices of the banner over the start
  *   shapes   { [shape key]: { vertices, texture } }, objects: [{ kind, x, y, yaw, turn, parts: [shape key], hx, hz, h }] the car can knock over
- *   solid    { b, c }, cones, walls, trunks: what the car can hit, in the collider file's form
+ *   solid    { b, c, concrete }, cones, walls, trunks: what the car can hit, in the collider file's form
  *   boards   [{ text: [title, line below], corners, normal }], only on the proving ground and the rock trail
  *   crowd    [[x, y]] where there are people, for the sound; people: each of them, see people.js
  */
 export function buildWorld({ key, track: T, pad, zones = false, block = T.dem ? 2000 : T.survey ? 900 : 1300 }) {
  const E=THEMES[T.theme],n=T.pts.length,hw=T.width/2,rnd=mulberry(key.length*9973+n);
  const areaK=clamp(T.ww*T.wh/(3600*2600),1,4),mk=Math.max(1,Math.hypot(T.ww,T.wh)/2/4300);
- const rec={b:[],c:[],off:0},main=new MeshB(rec),mFR=new MeshB(),mDH=new MeshB(),mArch=new MeshB(),mGLH=new MeshB(),mLow=new MeshB();
+ const rec={b:[],c:[],concrete:[],off:0},main=new MeshB(rec),mFR=new MeshB(),mDH=new MeshB(),mArch=new MeshB(),mGLH=new MeshB(),mLow=new MeshB();
  const TG=T.theme==='touge'?(T.touge||{}):null,dirt=T.surf==='dirt',asp=(dirt&&!E.dirt)?[.55,.43,.3]:E.asphalt;
  const sim={SKID:pad}; // all trackQuery needs
  const at=(i,along,across)=>{i=T.open?clamp(i,0,n-1):((i%n)+n)%n;const p=T.pts[i],t=T.tan[i],nn=T.nrm[i];return [p[0]+t[0]*along+nn[0]*across,p[1]+t[1]*along+nn[1]*across];};
@@ -57,17 +57,18 @@ export function buildWorld({ key, track: T, pad, zones = false, block = T.dem ? 
  const X={T,TG,E,sim,pad,zones,rec,main,mFR,mDH,mArch,mGLH,mLow,rnd,at,yawOf,facing,onRoad,farFromTrack,clearRect,hw,n,areaK,mk,dirt,asp,flushWide,flushTrees,
   gs:null,crowd:[],cap:[],shapes:new Map(),cones:[],walls:[],trunks:[],people:[]};
  X.person=createPeople(X);
- const done=solid=>({chunks:chunks.done(),arch:mArch.a,shapes:Object.fromEntries(X.shapes),objects:X.cap,solid,cones:X.cones,walls:X.walls,trunks:X.trunks,crowd:X.crowd,people:X.people});
+ const solids=()=>({b:rec.b.slice(),c:rec.c.slice(),...(rec.concrete.length&&{concrete:rec.concrete})});
+ const done=(solid=solids())=>({chunks:chunks.done(),arch:mArch.a,shapes:Object.fromEntries(X.shapes),objects:X.cap,solid,cones:X.cones,walls:X.walls,trunks:X.trunks,crowd:X.crowd,people:X.people});
  if(T.survey){ // a measured track has its own ground and its own things on it
   buildMeasured(X);flushWide();
   paintVenue(X);if(zones)v26Scene(X);wallVenue(X);chunks.add(main.a,lift,m=>m===METAL?SMALL:'');main.a.length=0;
   if(T.course){ // the proving ground, the rock trail and the park: things on uneven ground, then what stands in the plain
    X.flat=new MeshB();(T.park?buildPark:T.rocks?buildRockTrail:T.water?.river?buildRiver:buildProvingGround)(X);flush();chunks.add(X.flat.a,null);buildNature(X);flush();
-   return {...done({b:rec.b.slice(),c:rec.c.slice()}),boards:X.boards};
+   return {...done(),boards:X.boards};
   }
   const taken=placesVenue(X);flushWide();
   plantVenue(X,taken);flushWide();
-  return done({b:rec.b.slice(),c:rec.c.slice()});
+  return done();
  }
  if(!T.elev){ // the plain, in tiles: one huge piece is too coarse for the depth buffer and hides the road
   const N=20,w=(T.ww+18000)/N,d=(T.wh+18000)/N,A=(i,j)=>[-9000+i*w,0,-9000+j*d];
@@ -87,7 +88,7 @@ export function buildWorld({ key, track: T, pad, zones = false, block = T.dem ? 
  flush();
  if(!E.dirt&&!TG&&!T.rural)addUrban(X);
  buildNature(X);flush();
- const solid={b:rec.b.slice(),c:rec.c.slice()};
+ const solid=solids();
  lift=null;
  if(T.elev){if(T.dem)v30Ground(X);else buildGround(X);flush();}
  if(TG){v30Post(X);flush();}

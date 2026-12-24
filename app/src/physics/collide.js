@@ -3,14 +3,15 @@ import { CAR } from './car-data.js';
 import { engBurst, toast } from './events.js';
 import { v28PropsStep } from './props.js';
 import { v34Rec } from './rollover.js';
+import { grinds } from './scrape.js';
 import { trackQuery } from './track.js';
 import { clamp } from './util.js';
 
 export function v27ColFinish(sim,T,R){
- if(!R)return;const hw=T.width/2,L=[],C=150,G=new Map(),onRoad=(x,z,r)=>!T.survey&&trackQuery(sim,T,x,z).d<hw+r; // walls of a measured track stand where they are, also between two parts of the road
+ if(!R)return;const concrete=new Set(R.concrete),hw=T.width/2,L=[],C=150,G=new Map(),onRoad=(x,z,r)=>!T.survey&&trackQuery(sim,T,x,z).d<hw+r; // walls of a measured track stand where they are, also between two parts of the road
  const add=(o,r)=>{const i0=Math.floor((o.x-r)/C),i1=Math.floor((o.x+r)/C),j0=Math.floor((o.z-r)/C),j1=Math.floor((o.z+r)/C);
   for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const k=i+','+j;let a=G.get(k);if(!a){a=[];G.set(k,a);}a.push(o);}};
- for(const b of R.b){const [x,z,hx,hz,ry]=b;if(hx>600||hz>600)continue;const o={t:1,x,z,hx,hz,c:Math.cos(ry),s:Math.sin(ry)},r=Math.hypot(hx,hz);
+ for(const [n,b] of R.b.entries()){const [x,z,hx,hz,ry]=b;if(hx>600||hz>600)continue;const o={t:1,x,z,hx,hz,c:Math.cos(ry),s:Math.sin(ry),concrete:concrete.has(n)},r=Math.hypot(hx,hz);
   if(Math.min(hx,hz)<60&&onRoad(x,z,sim.as48?2:-2))continue;L.push(o);add(o,r);} // rails in tight hairpins are straight, so their middle is right at the edge of the road: v4.8 let cars through
  for(const c of R.c){const [x,z,r]=c;if(onRoad(x,z,2))continue;const o={t:0,x,z,r};L.push(o);add(o,r);}
  for(const [x,z,r] of R.trunks||[]){const o={t:0,x,z,r};L.push(o);add(o,r);} // trees beside mountain roads
@@ -26,11 +27,12 @@ export function v27Contact(o,px,py,r){ // -> [nx,ny,pen] pushing the point out o
 }
 export function v27Circles(o){const car=o.car||CAR,L=car.len||52,W=car.wid||22,ca=Math.cos(o.a),sa=Math.sin(o.a),r=W*0.5;return [-0.33,0,0.33].map(f=>[o.x+ca*L*f,o.y+sa*L*f,r,ca*L*f,sa*L*f]);}
 const RUB=0.35; // friction of a car's side on a rail, wall or tree. Crash tests of real railings: up to 0.25 is good, up to 0.35 fair (AASHTO guide)
-function v27Impulse(o,nx,ny,rx,ry,e,player,as48){ // rigid-body bounce for a car at offset (rx,ry) from its centre
+function v27Impulse(o,nx,ny,rx,ry,e,player,as48,scrapes){ // rigid-body bounce for a car at offset (rx,ry) from its centre
  const av=o.av||0,pvx=o.vx-av*ry,pvy=o.vy+av*rx,vn=pvx*nx+pvy*ny,vx0=o.vx,vy0=o.vy;if(vn>=0)return 0;
  const L=(o.car&&o.car.len)||52,W=(o.car&&o.car.wid)||22,I=(L*L+W*W)/12,rn=rx*ny-ry*nx,j=-(1+e)*vn/(1+rn*rn/I);
  o.vx+=j*nx;o.vy+=j*ny;o.av=av+rn*j/I*(player?1:0.5);
  const tx=-ny,ty=nx,vt=o.vx*tx+o.vy*ty,rub=as48?vt*0.18:Math.sign(vt)*Math.min(Math.abs(vt)*0.18,RUB*j);o.vx-=tx*rub;o.vy-=ty*rub; // the harder it is pressed on, the more it slows. v4.8 took 18% in every step, however light the touch: walls held a car like glue
+ if(scrapes)grinds(o,Math.abs(rub*vt),o.x+rx-nx*scrapes,o.y+ry-ny*scrapes,5,tx*vt,ty*vt,nx,ny); // a concrete barrier, for the sparks
  v34Rec(o,o.vx-vx0,o.vy-vy0);
  return -vn;
 }
@@ -45,7 +47,7 @@ export function v27Static(o,T,player,as48){
  for(const [px,py,r,rx,ry] of v27Circles(o)){
   const a=T.colG.get(Math.floor(px/C)+','+Math.floor(py/C));if(!a)continue;
   for(const k of a){const h=v27Contact(k,px,py,r);if(!h)continue;
-   o.x+=h[0]*h[2];o.y+=h[1]*h[2];worst=Math.max(worst,v27Impulse(o,h[0],h[1],rx,ry,0.3,player,as48));}
+   o.x+=h[0]*h[2];o.y+=h[1]*h[2];worst=Math.max(worst,v27Impulse(o,h[0],h[1],rx,ry,0.3,player,as48,k.concrete&&player&&!as48?r:0));}
  }
  return worst;
 }

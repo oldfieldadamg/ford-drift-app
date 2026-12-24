@@ -7,7 +7,7 @@ On tracks with a dirt surface the ground gives way under the player's car: Badla
 | `physics/earth-map.js` | the shape of the ground: heights in squares of 5 cm, pressed, dug, heaped up, sliding |
 | `physics/soil.js` | the soils, how deep each wheel stands, what it digs and what that costs |
 | `render/hollows.js`, `world/hollow-shader.js` | draw that shape: a fine net where something changed |
-| `physics/scrape.js` | chips and sparks where a crawling truck's steel hits bare rock |
+| `physics/scrape.js` | sparks from rollovers on asphalt, a truck's bottom on rock and concrete barriers; chips off rock |
 | `render/blowing-dust.js` | dust that the wind lifts off dry, open ground |
 | `render/earth.js` | flying lumps, stones and sparks, and flat painted ruts: beyond 23 m, in the drone replay, and with the setting "Real holes and heaps in dirt" off |
 
@@ -48,7 +48,8 @@ Only for the eye: nothing here touches the driving. All are drawn with the flyin
 
 - Some of what a wheel throws is stones: 12% on dirt roads and fields, 25% between red rocks, 2% in sand, none in mud. Earth stays where it falls; a stone jumps three times, each time lower, and rolls to a stop. It comes back up with 30% of the speed it came down with (measured: 28 to 32% on soft soil) and keeps 82% of its speed along the ground (measured: 80 to 83%) [3].
 - In low range and on rock (the crawling model), `crawler.js` keeps the place where skid plates, bumpers or sills rub hardest (`s.rub`). On bare rock that throws chips, more after a hard knock. They bounce with 35% (measured on bedrock: 33 to 37%) [3].
-- Sparks fly only when the steel slides faster than 1 m/s. Below that, rubbing steel is said to be unlikely to make dangerous sparks [4]. They bounce like chips and are out after 0.25 to 0.8 s. They come from under the truck, so they are seen best from behind or from the side, and at night.
+- Sparks come from three things only (Adam, Dec 24): a car on its side or roof that slides on asphalt (`rollover.js`), the bottom of a truck in low range on rock, not its roof or sides (`rub.under` in `crawler.js`), and a car that scrapes a concrete barrier or wall (`collide.js`). Guard rails, tyre walls, buildings, trees, grass and dirt strike none. Only the player's car does. `concrete` in the files of `data/colliders/` has the numbers of the boxes that are concrete; `node tools/concrete.mjs` writes it.
+- Sparks fly only when the steel slides faster than 1 m/s. Below that, rubbing steel is said to be unlikely to make dangerous sparks [4]. They bounce like chips and are out after 0.25 to 0.8 s. At most 500 a second. Under a truck they are seen best from behind or from the side, and at night.
 
 ## Dust in the wind
 
@@ -62,7 +63,7 @@ Gusts of 8 to 13 flat puffs, 36 at most, in front of the camera and 4 to 24 m fr
 - The ridge beside a painted rut is 45% as high as the rut is deep.
 - How wide and how large tyres are goes by the kind of car, not by each car's data.
 
-- How many of the lumps are stones, how many chips and sparks come from how much rubbing (a chip for each 500 J, a spark for each 60 J), how fast they leave, how long sparks glow, and what stops a rolling stone (0.6 g).
+- How many of the lumps are stones, how many chips and sparks come from how much rubbing (a chip for each 500 J, a spark for each 60 J, for a car of 1,700 kg), how fast they leave, how long sparks glow, and what stops a rolling stone (0.6 g).
 - The wind blows at 4.9 to 8.1 m/s. No figure for the wind that lifts this kind of dust has been checked.
 
 ## Not in it

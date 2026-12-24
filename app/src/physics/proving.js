@@ -77,7 +77,7 @@ function onStraight(x, z) {
 export function placeOf({ back }, s, y) {
   return back ? [(X0 + LONG - s) * METRE, (Z0 + 2 * BEND - y) * METRE] : [(X0 + s) * METRE, (Z0 + y) * METRE];
 }
-function obstacleAt(x, z) {
+export function obstacleAt(x, z) {
   const p = onStraight(x, z), on = OBSTACLES.find(o => !!o.back === p.back && p.s >= o.at && p.s < o.at + o.len);
   return on && { on, s: p.s - on.at, y: p.y };
 }
