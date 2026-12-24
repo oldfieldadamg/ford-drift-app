@@ -1,8 +1,9 @@
 import { CARS, KINDS, engineFor } from './voices.js';
 import { createRevs } from '../work/app/src/audio/revs.js';
 import { run, tour } from './drive.js';
-const $ = id => document.getElementById(id), NAMES = { fresh: ['New', 'mufflers, catalysts'], first: ['Before', 'as you heard it'], game: ['Game', 'as it is today'] }, PLACES = { out: ['Outside', 'behind the car'], cabin: ['In the cabin', 'windows closed'] };
-const play = (c, id, to, e) => kind === 'game' ? KINDS.game(c, id, to) : KINDS.firing(c, id, to, e, { first: kind === 'first', mic: kind === 'fresh' && place === 'cabin' ? 3 : 0 }), levelOf = () => CARS[car].level[kind === 'game' ? 'game' : 'firing'];
+const $ = id => document.getElementById(id), NAMES = { fresh: ['New', 'simulated'], stock: ['Stock intake', 'AE86 only'], game: ['Game', 'as it is today'] }, PLACES = { out: ['Outside', 'behind the car'], cabin: ['Driver', 'cabin, or helmet in the RB22'] };
+const play = (c, id, to, e) => kind === 'game' ? KINDS.game(c, id, to) : KINDS.firing(c, kind === 'stock' ? 'ae86stock' : id, to, e, { mic: place === 'cabin' ? 3 : 0 }), levelOf = () => kind === 'game' ? CARS[car].level.game : 1;
+const has = k => k === 'fresh' || (k === 'stock' ? car === 'ae86' : !!CARS[car].game); // which sounds this car has
 
 let ctx,  voice, car = 'mustang', kind = 'fresh', place = 'out', gas = false, drive, clip, busy = false, ticket = 0, rpm = 700, before = 0, last = 0;
 const revs = createRevs(); revs.engine = engineFor(car);
@@ -25,7 +26,7 @@ async function sound() {
   const made = await play(ctx, car, gain);
   if (mine !== ticket) { made.end(); return; }
   voice = { ...made, gain }; gain.gain.setTargetAtTime(levelOf(), ctx.currentTime + 0.03, 0.03);
-  $('note').textContent = `${CARS[car].name}, ${kind === 'fresh' ? PLACES[place][0].toLowerCase() : NAMES[kind][0].toLowerCase()}`;
+  $('note').textContent = `${CARS[car].name}, ${kind === 'game' ? 'game today' : (kind === 'stock' ? 'stock intake, ' : '') + PLACES[place][0].toLowerCase()}`;
 }
 const problem = e => { console.error(e); $('note').textContent = 'The sound could not start here'; };
 const start = () => sound().catch(problem);
@@ -34,10 +35,14 @@ function buttons(box, all, label, pick, now) {
   for (const id of Object.keys(all)) { const b = document.createElement('button'), s = document.createElement('small'), [name, more] = label(id); b.value = id; s.textContent = more; b.append(name, s); b.onclick = () => { pick(id); draw(); start(); }; box.append(b); }
   draw();
 }
-buttons($('cars'), CARS, id => [CARS[id].name, CARS[id].what], id => { car = id; revs.engine = engineFor(id); rpm = CARS[id].idle; drive = undefined; }, () => car);
-const where = () => { for (const b of $('places').children) b.disabled = kind !== 'fresh'; };
+const where = () => {
+  if (!has(kind)) kind = 'fresh';
+  for (const b of $('kinds').children) { b.disabled = !has(b.value); b.setAttribute('aria-pressed', b.value === kind); }
+  for (const b of $('places').children) b.disabled = kind === 'game';
+};
+buttons($('cars'), Object.fromEntries(Object.entries(CARS).filter(([, c]) => !c.hidden)), id => [CARS[id].name, CARS[id].what], id => { car = id; revs.engine = engineFor(id); rpm = CARS[id].idle; drive = undefined; where(); }, () => car);
 buttons($('kinds'), NAMES, id => NAMES[id], id => { kind = id; where(); }, () => kind);
-buttons($('places'), PLACES, id => PLACES[id], id => { place = id; }, () => place);
+buttons($('places'), PLACES, id => PLACES[id], id => { place = id; }, () => place); where();
 
 const pedal = $('gas'), press = on => e => { e.preventDefault(); if (on === gas) return; gas = on; pedal.classList.toggle('down', on); if (on) { drive = undefined; if (!voice) start(); } };
 pedal.addEventListener('pointerdown', e => { pedal.setPointerCapture(e.pointerId); press(true)(e); });
@@ -64,7 +69,7 @@ $('cost').onclick = async () => {
   try {
     await wake(); quiet(); stop(); ticket++; drive = undefined;
     const say = [], was = [kind, place];
-    for (const [k, w, name] of [['fresh', 'out', 'Outside'], ['fresh', 'cabin', 'Cabin'], ['game', 'out', 'Game today']]) {
+    for (const [k, w, name] of [['fresh', 'out', 'Outside'], ['fresh', 'cabin', 'Driver'], ['game', 'out', 'Game today']].filter(([k]) => has(k))) {
       const seconds = 6, c = new OfflineAudioContext(2, seconds * ctx.sampleRate, ctx.sampleRate), r = createRevs(); r.engine = engineFor(car); await load(c);
       [kind, place] = [k, w]; const voice = await play(c, car, c.destination).finally(() => { [kind, place] = was; });
       run(r, { ...tour(engineFor(car)), seconds }, voice, CARS[car].red);

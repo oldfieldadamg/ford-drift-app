@@ -10,7 +10,7 @@ window.render = async (kind, id, which, quality) => {
   const drive = which === 'tour' ? tour(engineFor(id)) : pull()[which], lead = which === 'tour' ? 0 : 0.6, rate = 48000;
   const ctx = new OfflineAudioContext(2, Math.round((drive.seconds + lead) * rate), rate), out = ctx.createGain();
   await ctx.audioWorklet.addModule('./worklet.js'); await ctx.audioWorklet.addModule('./synth-worklet.js');
-  out.gain.value = CARS[id].level[kind] ?? 0.7; out.connect(ctx.destination);
+  out.gain.value = CARS[id].level[kind] ?? 1; out.connect(ctx.destination);
   const revs = createRevs(); revs.engine = engineFor(id);
   if (lead) for (let i = 0; i < 60; i++) revs.turn(1 / 60, ...drive.at(0), true);
   const voice = await KINDS[kind](ctx, id, out, await echoes(ctx), quality);

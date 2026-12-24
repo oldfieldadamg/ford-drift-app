@@ -1,6 +1,6 @@
 # Engine sound trial (Dec 24, 2026)
 
-Not part of the game. It plays four engine sounds with the same revs: today's loops, engine-sim's gas model (`src/physics.js`, a JavaScript version), engine-sound-synth and, since the second round, Firing Order. Adam has not chosen yet.
+Not part of the game. It plays four engine sounds with the same revs: today's loops, engine-sim's gas model (`src/physics.js`, a JavaScript version), engine-sound-synth and, since the second round, Firing Order. Adam chose Firing Order ("much better" after the third round).
 
 - `src/physics.js`: the gas in intake, cylinders and exhaust of engine-sim (MIT, github.com/ange-yaghi/engine-sim, 85f7c3b). The crank turns at the revs the game asks for, so the original's rigid bodies are left out. `src/engines.js` has the real engines' sizes; cams, heads and pipes are guesses near the original's V8.
 - `src/voices.js`: how each sound is played. The filters after engine-sim's physics are set by the numbers below, not from physics.
@@ -23,7 +23,16 @@ Third round (Adam: Firing Order sounds best, but "a little raw"; wants a cabin v
 - `patch-firing.py` changes the simulation: hiss by the formula 10 + 50 lg(speed) + 10 lg(area), with the gas cooled on its way; far sound only from changes of the flow; flow resistance of a catalyst (1800 Pa s/m² per m measured cold, KTH diva2:456766).
 - The Mustang's exhaust sizes were searched for (`fit.py`, `fit.mjs`, 112 tries within plausible limits) against the same recording: 8.6 dB off before, 5.1 with the rounded sizes used, treble now within some 10 dB instead of 25. AE86 and 911 follow it and were compared with nothing.
 - `src/firing/cabin.h`: exhaust, engine bay and intake through the body, by a measured car (24 dB lost at 500 Hz, 38 at 1 kHz, 44 at 2 kHz, windows closed; Acoustics 2012 Fremantle, paper 52), the engine's shaking through its mounts (as loud as the air path near 500 Hz: Honda R&D Technical Review 18-1), three room modes (Whear 1994), the Mustang's intake sound tube (Ford). Guesses: below 500 Hz, how much leakier the AE86 and the 911 are, the 911's engine behind the seats. No recording from inside a car was compared.
-- `node-render.mjs` renders without a browser. `src/firing/first.wasm` and `first.json` are the version Adam heard in round two.
+- `node-render.mjs` renders without a browser.
+
+Fourth round (Adam: also the EcoBoost V6, the RB22, the GT3's 5.4 race V8, the Dark Horse SC's supercharged 5.2, and throttle bodies on the AE86). The Mustang GT and the 911 are as before.
+
+- `cars.h` says for each engine what is published and what is estimated. Published: sizes, compression and red line of the Ford GT's 3.5 and the 5.2 (GT500 figures); the RB22's 80 x 53 mm, 90 degrees and three crank pins (FIA 2026, article 5.3), so it fires 90 and 150 degrees apart. Of the Mustang GT3's 5.4 only size, maker and power are published. No game car is that racing car; the 5.4 waits for one.
+- Meant for the other cars: 5.2 for GTD and Raptor R, 5.0 for the Mach 1, the EcoBoost for the Bronco. Nothing yet for the Corvette's 6.2 V8.
+- Turbo and supercharger (`patch-firing.py`): the turbo whistles at its shaft speed (at most 2,100 to 2,500 Hz), the supercharger at 8 pulses per turn of its rotors (Eaton: four lobes; 2.4 times crank speed is worked back from its 18,000 rpm limit) and wavers with the crank. Both are quiet: outside the exhaust covers them, in the cabin the supercharger stands some 12 dB clearer than without it.
+- Throttle bodies: a 45 mm plate and a short trumpet per cylinder (4A-GE 20-valve black top; lengths are estimates), open to the air, no plenum. Worked out from pressure and pipe area, the open trumpets are some 9 dB louder than the exhaust with its mufflers; the bonnet takes part of that away (guess). The growl comes from each trumpet having its own way to the listener: summed up in one point they give almost a pure tone.
+- No open recording of a 4A-GE on throttle bodies was found, nor of the other new engines. freesound.org is blocked here; its one 4A-GE pack is recorded at the exhaust and doesn't say where all of it is from. So none of the new engines were compared with a recording.
+- `orders.mjs` splits a sound by engine order: `node orders.mjs site/firing.wasm <car> in|ex|all <mic> <rpm> <gas>`.
 
 To build: also clone Meenic/firing-order into `$EXT` and `pip install --target /tmp/zig ziglang`; run `bash build.sh; bash build-firing.sh; node settings.mjs; bash build.sh`.
 
