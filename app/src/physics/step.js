@@ -24,6 +24,7 @@ import { pressMean } from './survey.js';
 import { v46Geo, v46On, v46Step } from './tyres-sim.js';
 import { V41, V43, v27DriveGrip, v27Stab, v27Steer, v37Clutch, v40On, v40Tyres, v40Yaw, v42Line, v42SteerK, v45Lock, v51Soft } from './tyres.js';
 import { clamp, lerp } from './util.js';
+import { wadeHigh } from './wading.js';
 import { v26Grip } from './weather.js';
 
 export function readInput(sim){
@@ -41,7 +42,7 @@ export function step(sim,dt){
  const c=sim.G,T=sim.TRACK_DEFS[c.track];
  if(c.low){if(c.low.ask)tryRange(sim,c,T);if(crawls(c,T)){crawlStep(sim,c,T,dt);v26Weather(sim,c);return;}}
  const own={grip:sim.P.grip,hbGrip:sim.P.hbGrip},manual=!c.dg&&vtcManual(sim,c);
- const lq=c.liq&&!c.air?V48_LIQ[c.liq]:null;if(lq){sim.P.grip*=lq.grip;sim.P.hbGrip*=lq.grip;}
+ const lq=c.air?null:c.liq?V48_LIQ[c.liq]:c.water?.in&&!c.crawl?V48_LIQ.water:null;if(lq){sim.P.grip*=lq.grip;sim.P.hbGrip*=lq.grip;}
  if(manual&&c.v4pS.g>0&&c.v4pS.v<1.3)c.v4pS.g=0; // nearly stopped: back to 1st by itself
  const dir0=Math.atan2(c.vy,c.vx),sp0=Math.hypot(c.vx,c.vy);c.k45=0;
  let inp=null;if(c.dg){c.dg.clk+=dt;inp=readInput(sim);v4pDragPre(sim,c,inp);}
@@ -165,7 +166,8 @@ export function drive(sim,c,T,dt){
  if((T.feat&&T.feat.length)||T.elev||T.surf==='dirt'&&!sim.as48){ // terrain height: hills, ramps, crests, whoops -> ballistic car with landings. Level dirt too: its ground is soft
   const GR=jumpG(sim),o=sim.save.opts;
   const gq=terrainAt(T,c.x,c.y,c.gi);c.gi=gq.i;let gh=gq.h;c.fh=gq.f||0;c.liq=(FEAT[gq.ty]||{}).liq||null;
-  if(!sim.as48){const g=v46Geo(sim,c),W=s46&&dirt?c.w46:null;jumpStep(sim,c,T,dt,{len:(c.car||CAR).len||48,wid:(c.car||CAR).wid||22},ca,sa,vf,beta,dirt?{ax:W?W.ax:0,ay:W?W.ay:0,h:g.h,mass:clamp(+sim.P.mass||1500,500,4500),front:g.b/g.L,turn:W&&W.w,lock:s46?c.d46:c.vsteer*v45Lock(sim)}:null);}
+  if(!sim.as48){const g=v46Geo(sim,c),W=s46&&dirt?c.w46:null;jumpStep(sim,c,T,dt,{len:(c.car||CAR).len||48,wid:(c.car||CAR).wid||22},ca,sa,vf,beta,dirt?{ax:W?W.ax:0,ay:W?W.ay:0,h:g.h,mass:clamp(+sim.P.mass||1500,500,4500),front:g.b/g.L,turn:W&&W.w,lock:s46?c.d46:c.vsteer*v45Lock(sim)}:null);
+   if(T.water)wadeHigh(sim,c,T,dt,W&&W.w,s46?c.d46:c.vsteer*v45Lock(sim));}
   else{ // v4.8's jumps, for the recordings: the car leaves the ground as a whole, with a kick
   {const hl=((c.car||CAR).len||48)*0.32,hf=terrainAt(T,c.x+ca*hl,c.y+sa*hl,c.gi).h,hr=terrainAt(T,c.x-ca*hl,c.y-sa*hl,c.gi).h; // v4.8: both axles touch the ground, so the wheels no longer sink into ramps and dips
    gh=Math.max(gh,(hf+hr)/2);c.gpg=Math.atan2(hf-hr,2*hl);}
@@ -236,7 +238,7 @@ export function drive(sim,c,T,dt){
   if(c.pl){const eA=T.elev?(q=>elevAt(T,q[0],q[1])):(()=>0);addMark(sim,c.pl[0],c.pl[1],wl[0],wl[1],al,eA(c.pl),eA(wl));addMark(sim,c.pr[0],c.pr[1],wr[0],wr[1],al,eA(c.pr),eA(wr));}
   c.pl=wl;c.pr=wr;
  }else{c.pl=c.pr=null;}
- if(c.parts.length<560&&((skid&&on)||(c.v4pspin&&on&&!c.air&&inp.throttle>0.4&&c.sp<300)||(!on&&c.sp>100&&!c.air)||boosting||(dirt&&on&&!c.air&&c.sp>160&&sim.env.random()<0.45))){
+ if(c.parts.length<560&&!c.water?.in&&((skid&&on)||(c.v4pspin&&on&&!c.air&&inp.throttle>0.4&&c.sp<300)||(!on&&c.sp>100&&!c.air)||boosting||(dirt&&on&&!c.air&&c.sp>160&&sim.env.random()<0.45))){
   const sm=v38Smoke(sim,c),big=clamp(0.7+0.35*sm,0.75,1.5); // more power and speed: more, bigger, longer-lived smoke
   const em=sm*0.8*Math.min(3,dt*60); // per second, not per frame: same smoke at 60 and 120 Hz
   [wl,wr].forEach(w=>{let n=Math.floor(em);if(sim.env.random()<em-n)n++;for(let k=0;k<n&&c.parts.length<560;k++)c.parts.push({x:w[0]+(sim.env.random()-.5)*6,y:w[1]+(sim.env.random()-.5)*6,h:2+(c.gh||0),vx:c.vx*.15+(sim.env.random()-.5)*50*big,vy:c.vy*.15+(sim.env.random()-.5)*50*big,vh:8+sim.env.random()*10,l:0,m:(.8+sim.env.random()*.7)*big,r:(6+sim.env.random()*6)*big,c:(on&&!dirt)?[.88,.88,.9]:[.62,.52,.36],a:1});});

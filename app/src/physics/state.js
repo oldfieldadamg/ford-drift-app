@@ -7,6 +7,7 @@ import { v47Migrate, v51Migrate, v53Migrate } from './presets.js';
 import { dirtTest } from './dirt-test.js';
 import { provingGround } from './proving.js';
 import { rockTrail } from './rock-trail.js';
+import { riverCrossing } from './river.js';
 import { badlandsHM } from './terrain.js';
 import { ML_ROUTES, OFFROAD_SKETCH, PAD_LAYOUTS, SKID_BASE, builtInTracks } from './track-data.js';
 import { addOwn } from './own-tracks.js';
@@ -56,6 +57,7 @@ function addTracks({TRACK_DEFS,SKID}){ // the pads, the drag strip and the off-r
  TRACK_DEFS.dirttest=dirtTest();
  TRACK_DEFS.proving=provingGround();
  TRACK_DEFS.rocktrail=rockTrail();
+ TRACK_DEFS.river=riverCrossing();
  // the park is generated from a sketch so the corners stay smooth
  const g=genTrack(OFFROAD_SKETCH,{width:210,size:64,minR:170,smooth:3});
  if(g.ok)TRACK_DEFS.offroad=trackDefFrom({name:'Badlands Off-Road Park',desc:'EXPERIMENTAL. Dusty dirt loop with tabletop jumps, crests and whoops. Built for trucks and SUVs: soft suspension, a high off-road rating and off-road tyres all help. Air time adds to your chain.',stars:2,width:210,theme:'dirt'},g);
