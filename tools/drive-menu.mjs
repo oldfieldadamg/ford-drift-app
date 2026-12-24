@@ -63,6 +63,7 @@ async function sizes({ newPage, origin, check, shots }) {
     await go('page-settings');
     for (const t of ['drive', 'controls', 'view', 'sound', 'game', 'dev']) { await go(`tab-${t}`); await look(`settings-${t}`); await page.evaluate(() => document.querySelectorAll('.why').forEach(b => b.click())); await look(`settings-${t}-explained`); }
     await go('page-help');
+    await page.waitForSelector('.guide details');
     await page.evaluate(() => document.querySelectorAll('.guide details').forEach(d => { d.open = true; }));
     await look('help');
     check(`the menu fits: ${name}`, !bad.length && !problems.length, bad.length ? `${bad.length} faults, such as ${bad.slice(0, 3).join(' | ')}` : problems[0] || `${count} screens`);

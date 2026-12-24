@@ -1,6 +1,5 @@
 // The SETTINGS page, made from the table in settings-list.js, and the HELP page.
 import { OLD_GAME, siteFolder } from '../core/site.js';
-import guide from '../../data/how-to-play.html?raw';
 import news from '../../data/whats-new.json';
 import { VERSION } from '../core/version.js';
 import { ask } from './ask.js';
@@ -40,13 +39,19 @@ export function settingsPage(game, redraw) {
   ];
 }
 
+let guide; // its text is only downloaded for those who open the page
+
 export function helpPage(game) {
   const box = el('div.guide');
+  if (guide) fillGuide(box, game);
+  else import('../../data/how-to-play.html?raw').then(m => { guide = m.default; fillGuide(box, game); }, e => { console.info(e); box.textContent = 'This page could not be loaded. Check your connection and open it again.'; });
+  return [el('div.buttons', {}, button('REPORT A BUG', { key: 'help-report', onclick: game.report })), box];
+}
+function fillGuide(box, game) {
   box.innerHTML = guide;
   const credits = [...new Set(game.sim.garage.cars().map(c => c.credit).filter(Boolean))];
   box.querySelector('[data-credits]').replaceWith(...credits.map(c => el('p', {}, c)));
   box.querySelector('[data-old]').href = siteFolder(location.pathname) + OLD_GAME;
-  return [el('div.buttons', {}, button('REPORT A BUG', { key: 'help-report', onclick: game.report })), box];
 }
 
 function ownSong({ sounds }, redraw) {

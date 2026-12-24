@@ -178,6 +178,7 @@ async function one(tools, name) {
     await go('tab-sound');
     await pop('act-OPEN THE RADIO', 'radio', 'dialog');
     await show('help');
+    await page.waitForSelector('.guide details');
     await page.evaluate(() => document.querySelectorAll('.guide details').forEach(d => { d.open = true; }));
     await see('help', true);
   };

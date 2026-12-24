@@ -1,14 +1,11 @@
 // Community tracks: tracks/{player}_{track} is the entry in the list, trackData/{the same} the track itself. What comes from there was made by a stranger.
-import { readTrack } from '../builder/read.js';
-import { trackFile } from '../builder/share.js';
-import { createSketch } from '../builder/sketch.js';
 import { drawing } from '../core/track-card.js';
 import { clamp } from '../physics/util.js';
 import { safe } from './boards.js';
 import { words } from './words.js';
 
 const MOST = 800000, LIST = 300, PRIVATE = ['pack', 'comm', 'sh', 'desc']; // what stays in the player's save
-const pairs = list => (Array.isArray(list) ? list : []).filter(p => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1])).map(p => [p[0], p[1]]);
+export const pairs = list => (Array.isArray(list) ? list : []).filter(p => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1])).map(p => [p[0], p[1]]);
 
 /** A small outline for the list, as text. From sim.tracks.road(id). */
 export function outline({ pts, br = [], width, open }) {
@@ -29,18 +26,6 @@ const entry = m => ({
   stars: clamp(m.stars | 0, 1, 3), metres: Math.max(0, +m.len || 0), at: +m.at || 0, card: cardOf(m.pv),
 });
 
-/** A stranger's track for the save. It goes through the same checks as an imported file; its road stays as it was drawn. Throws an error in plain words. */
-export function readShared(text, name) {
-  let o;
-  try { o = JSON.parse(text); } catch { o = null; }
-  if (!Array.isArray(o?.raw) || !o.opts || typeof o.opts !== 'object') throw new Error('The file of this track is damaged.');
-  const read = readTrack(JSON.stringify(trackFile({ ...o, name }))), s = createSketch(), inside = read.pts.every(([x, y]) => x >= -1 && x <= 901 && y >= -1 && y <= 601);
-  s.take(read);
-  if (inside) s.open({ ...s.spec(), desc: undefined, raw: read.pts, branches: read.branches, handles: pairs(o.handles).slice(0, 2000), bh: Array.isArray(o.bh) ? o.bh.slice(0, 200).map(pairs) : undefined });
-  if (!s.good) throw new Error(`The track could not be built. ${s.gen?.err || ''}`.trim());
-  return s.spec();
-}
-
 /** tracks: sim.tracks (a getter), version: goes into the entry. */
 export function createCommunity({ store, names, save, changed, tracks, version }) {
   const custom = () => save().custom || {}, mine = m => !!m.uid && m.uid === store.uid;
@@ -54,7 +39,7 @@ export function createCommunity({ store, names, save, changed, tracks, version }
     async fetch(m) {
       const data = await store.get(`trackData/${m.id}`);
       if (!data) throw new Error('This track is no longer shared.');
-      const spec = readShared(data.data, m.name);
+      const { readShared } = await import('./shared-track.js'), spec = readShared(data.data, m.name);
       if (mine(m)) spec.sh = { id: m.id, at: m.at }; else spec.comm = { id: m.id, uid: m.uid, author: m.author, at: m.at };
       let id = local(m.id) || `cm_${safe(m.id)}`;
       while (custom()[id] && local(m.id) !== id) id += '_';

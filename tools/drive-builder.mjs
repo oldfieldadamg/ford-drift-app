@@ -8,7 +8,7 @@ const { tracks } = JSON.parse(fs.readFileSync(new URL('../app/test/live/tracks.j
 const specOf = id => tracks[id].spec;
 const phone = { hasTouch: true, isMobile: true, userAgent: 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 Chrome/140.0 Mobile Safari/537.36' };
 const quiet = list => list.filter(t => !/ERR_FAILED|ERR_BLOCKED/.test(t)); // the map's requests that were stopped on purpose
-const drawing = page => page.evaluate(() => { const { snapshot, name } = game.builder.sketch; return [name, snapshot().replace(/\d+\.\d+/g, n => Math.round(n * 10) / 10)].join(); });
+const drawing = async page => (await page.waitForFunction(() => game.builder.sketch, null, WAIT)) && page.evaluate(() => { const { snapshot, name } = game.builder.sketch; return [name, snapshot().replace(/\d+\.\d+/g, n => Math.round(n * 10) / 10)].join(); });
 const hint = page => page.textContent('#builder .hint');
 const picture = (page, shots, name) => shots && page.screenshot({ path: path.join(shots, `builder-${name}.png`) });
 
