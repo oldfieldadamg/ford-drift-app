@@ -156,16 +156,17 @@
 .guide a { display: inline-block; padding: 12px 0; }
 
 /* Sideways the tray is on the right, upright at the bottom, so the car stays in view. Its header, groups and DRIVE do not scroll. */
-#live { position: fixed; z-index: 8; inset: 0 0 0 auto; box-sizing: border-box; width: min(370px, 56%); display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; padding-right: max(12px, env(safe-area-inset-right)); padding-bottom: max(10px, env(safe-area-inset-bottom)); background: rgba(6,12,28,.94); --line: rgba(110,150,225,.32); animation: tray .2s ease-out; }
+#live { position: fixed; z-index: 8; inset: 0 0 0 auto; box-sizing: border-box; width: min(370px + env(safe-area-inset-right, 0px), 56%); display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; padding-right: max(12px, env(safe-area-inset-right)); padding-bottom: max(10px, env(safe-area-inset-bottom)); background: rgba(6,12,28,.94); --line: rgba(110,150,225,.32); animation: tray .2s ease-out; }
 @keyframes tray { from { transform: translateX(100%); } }
 #live header { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 #live header span { font-size: 13px; color: #a9bad8; }
-#live nav { display: grid; grid-template-columns: repeat(6, 1fr); border-bottom: 1px solid var(--line); }
+#live nav { display: grid; grid-template-columns: repeat(7, 1fr); border-bottom: 1px solid var(--line); }
 #live nav button { min-width: 0; padding: 0 2px; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; color: #a9bad8; letter-spacing: 0; }
 #live nav button[aria-current=true] { color: #fff; border-color: #4aa3ff; }
 #live footer button { width: 100%; min-height: 50px; background: #1c62c9; border-color: #8fbcff; font-size: 16px; }
 #live .rows { grid-template-columns: minmax(0, 1fr); }
 @media (orientation: portrait) { #live { inset: auto 0 0; width: auto; height: 60%; border-radius: 16px 16px 0 0; } @keyframes tray { from { transform: translateY(100%); } } }
+@media (orientation: portrait) { #live.viewing { height: auto; max-height: 76%; } #live.viewing .page { min-height: 150px; } } /* the picture is what counts */
 @media (max-height: 520px) and (orientation: landscape) { #live { padding-top: 6px; gap: 2px; } #live footer button { min-height: 44px; } }
 @media (prefers-reduced-motion: reduce) { #live { animation: none; } }
 :root { --free: calc(100% - 2 * max(12px, env(safe-area-inset-left), env(safe-area-inset-right))); --high: calc(100% - 2 * max(12px, env(safe-area-inset-top), env(safe-area-inset-bottom))); } /* what a popup may use beside the notch and the home bar */
