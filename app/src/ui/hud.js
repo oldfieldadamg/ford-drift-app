@@ -47,6 +47,7 @@ export function createHud(root) {
       for (const l of LAYOUTS) root.classList.toggle(`hud-${l}`, l === layoutOf(opts));
       root.classList.toggle('touchui', touch);
       root.classList.toggle('nohelp', opts.help === false);
+      root.classList.toggle('roam', !!track.park && !!touch);
     },
     /** others: { dots, ghost } for the minimap. view: the camera's heading. engine: its revs as a share of the redline. dials: the driver sees a rev counter in the car. */
     update(state, { track, save, maxSpeed, others, view, engine, dials }, dt) {

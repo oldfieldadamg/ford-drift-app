@@ -185,6 +185,11 @@
   #toast.big { font-size: 64px; }
   #toast { font-size: 24px; }
 }
+@media (orientation: landscape) { /* the names of the park's trails end before the map */
+  .touchui.roam #hTL { width: 134px; }
+  .touchui.roam #hTL .big { font-size: 15px; }
+  .touchui.roam #hTL .small { font-size: 12px; line-height: 1.25; }
+}
 @media (max-width: 700px) and (orientation: portrait) { #hHelp { display: none; } }
 @media (orientation: landscape) { /* the shift buttons stand beside the brake there */
   .touchui.hud-classic:has(.pedals-buttons) #hBL { left: calc(50% - 60px); }
