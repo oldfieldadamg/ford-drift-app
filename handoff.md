@@ -2,18 +2,20 @@
 
 Overwrite this file at the end of each session. One page at most: what is in flight, not history.
 
-**Updated:** Dec 24, 2026. 5.6 is the current version.
+**Updated:** Dec 24, 2026. 5.7 is the current version (Adam: "Yes, it should go live").
 
 ## Now
 
-- 5.6 (Adam, Dec 23: "Once water, soft terrain is in, finish the cockpit camera and ship"): low range and Sandstone Trail (`docs/low-range.md`), real water and River Crossing (`docs/water.md`), real holes in dirt (`docs/soft-ground.md`), Truck Proving Ground (`docs/proving-ground.md`), clutch kick (`physics/clutch.js`), cockpit view for each car, interiors seen from outside, REPORT A BUG, boards for Ebisu Minami.
-- It starts the online season `v5.6` empty. Lap and stage times on the device stay.
+- 5.7 on top of 5.6: Red Fins Trail Park with its Surface Lab and water showcase (`docs/offroad-park.md`, `docs/surfaces.md`), new tyres and tyre pressure (`docs/tyres.md`), sparks, stones and dust, sliding on the roof (`docs/soft-ground.md`), wheels' mass counted right in low range, no more ruts turning up elsewhere (`render/hollows.js`), a smaller start download.
+- It starts the online season `v5.7` empty. Lap and stage times on the device stay.
 - Japan's mapping agency (GSI) has not said whether a public game from its heights needs approval. Adam released Minami knowing that. If the agency asks, take the track out. Keep its credit in HELP and README.
 - Going back to v4.8 takes one command and a push: "Releasing" in `CLAUDE.md`.
 
 ## Next
 
-- The off-road park: Adam asked on Dec 23 for a version to test the next morning, on the test page only.
+- **Off-road park**, if Adam wants more: Granite Gully, a shelf road, Timber Run, Anvil Canyon, a gravel pit. Open: real grip in high range. Picture time in the park rose 17% in the middle on the software renderer; not measured on a phone.
+- **Tyres**, pinned by Adam, Dec 24: the same tyres for opponents, tandem car and ghosts; how soft ground and tyre squish work together; counter-steer help and speed-sensitive steering as "driver aids", perhaps in TUNING, with good defaults off-road. An outside review by another AI is planned. Adam wants to talk about how limits such as the 3 MB start download were set.
+- **Simulated engine sounds** (`docs/engine-sound.md`), new in 5.7. Adam on the sample page: "a definite improvement"; not heard in the game yet. Ask how it runs on the phone: the cost was never measured there. Settings, Sound, Engine sound goes back to the earlier sounds.
 - Not judged by Adam yet: the water in the Proving Ground's crossing. Water in own tracks and on the other dirt tracks is still the old flat splash.
 - Low range has the real dirt grip, 0.68; high range has about 1 g. Adam is asked which one to use.
 - The cockpit view: Adam said "not right atm in some cars". Ask which zoom and height they end up with; they could become the usual ones.
@@ -30,6 +32,7 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 
 ## Known gaps
 
+- Automatic gearbox at full gas on the skid pad: GTD, Cartoon Sports Car, RB22 and others in Drift change gear several times a second (`physics/clutch.js`, `v4pTick`; unchanged since 5.6). The new engine sounds make it audible.
 - Controllers have only been simulated, never a real one, on a computer or a phone.
 - Irohazaka downhill draws 234 of its 236: anything new there needs a saving first.
 - The online part has been tried on a made-up server and on the real rules in the emulator, but not on the live server, because cloud sessions cannot open the published page.
@@ -39,7 +42,7 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - Rivals in a race have their own colours but no stripes or custom wheels.
 - The cockpit with mirrors draws more than any other view (up to 264 draws on the mountain roads). If it is slow on a phone, make the mirrors draw every other frame or switch them off there by default.
 - Paint looks deeper and less washed out than in the live game, because of the new lighting.
-- Frame rate, tilt steering and full screen have only been seen in a simulated phone with a software renderer, never on a real phone or graphics card. Sound has been measured, but nobody has listened to it yet.
+- Frame rate, tilt steering and full screen have only been seen in a simulated phone with a software renderer, never on a real phone or graphics card. Sound in the game has been measured, but nobody has listened to it yet.
 
 ## Known broken or unfinished in v4.8
 

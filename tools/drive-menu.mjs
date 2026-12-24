@@ -31,7 +31,7 @@ export function faults(root = '#menu') {
 async function sizes({ newPage, origin, check, shots }) {
   await Promise.all(Object.entries(SIZES).map(async ([name, [width, height]]) => {
     const { page, problems } = await newPage(width, height, name === 'desktop' ? {} : { hasTouch: true, isMobile: true });
-    await page.addInitScript(() => localStorage.setItem('ford_racing_drift_next', JSON.stringify({ seenVer: '5.6', credits: 123456, looks: {}, presets: { mustang: [{ n: 'Custom (Sport / Track 1)', t: {}, ty: 'sport' }] }, best: { 'mustang|fair': 1234567 }, bestT: { 'mustang|haruna': 312.4 } })));
+    await page.addInitScript(() => localStorage.setItem('ford_racing_drift_next', JSON.stringify({ seenVer: '5.7', credits: 123456, looks: {}, presets: { mustang: [{ n: 'Custom (Sport / Track 1)', t: {}, ty: 'sport' }] }, best: { 'mustang|fair': 1234567 }, bestT: { 'mustang|haruna': 312.4 } })));
     await page.goto(`${origin()}#test`);
     await inMenu(page);
     await page.waitForFunction(() => !document.querySelector('dialog[open]'));
@@ -63,6 +63,7 @@ async function sizes({ newPage, origin, check, shots }) {
     await go('page-settings');
     for (const t of ['drive', 'controls', 'view', 'sound', 'game', 'dev']) { await go(`tab-${t}`); await look(`settings-${t}`); await page.evaluate(() => document.querySelectorAll('.why').forEach(b => b.click())); await look(`settings-${t}-explained`); }
     await go('page-help');
+    await page.waitForSelector('.guide details');
     await page.evaluate(() => document.querySelectorAll('.guide details').forEach(d => { d.open = true; }));
     await look('help');
     check(`the menu fits: ${name}`, !bad.length && !problems.length, bad.length ? `${bad.length} faults, such as ${bad.slice(0, 3).join(' | ')}` : problems[0] || `${count} screens`);

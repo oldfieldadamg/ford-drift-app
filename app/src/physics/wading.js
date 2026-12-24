@@ -65,7 +65,7 @@ export function wade(sim, c, T, s, dt) {
   ripples.follow(px, pz);
   const R = wheels.radius / METRE, v = Math.hypot(s.vx - w.fx, s.vy - w.fy), at = hubs.map((h, i) => {
     const f = (i < 2 ? wheels.front : wheels.back) / METRE - s.origin, l = (i % 2 ? 1 : -1) * wheels.side / METRE, d = h.u + R - truck.cg, deep = near ? w.wheels[i] : 0, a = i < 2 ? s.steer : 0, spin = Math.abs(h.turn * R - s.speed());
-    h.grip = deep > 0.05 ? SLICK : 1;
+    h.grip = (h.dry ?? 1) * (deep > 0.05 ? SLICK : 1);
     return { x: px + X[0] * f + Y[0] * l + Z[0] * d, z: pz - X[1] * f - Y[1] * l - Z[1] * d, deep, cos: cos * Math.cos(a) + sin * Math.sin(a), sin: sin * Math.cos(a) - cos * Math.sin(a), spin, spray: deep > 0.02 ? Math.min(6, Math.max(0, v - 1.2) * 0.9 + Math.max(0, spin - 0.5) * 0.6) : 0, turn: h.turn * R, side: i % 2 ? -1 : 1 };
   });
   const deep = Math.max(...at.map(o => o.deep)), load = hubs.reduce((sum, h) => sum + h.load, 0), weight = truck.mass * 9.81;
@@ -88,7 +88,7 @@ export function wade(sim, c, T, s, dt) {
   }
   const floats = near && load < 0.12 * weight && w.lift > 0.6 * weight;
   water.floats = floats ? (water.floats || 0) + dt : 0;
-  if (water.floats > 1 && water.floats - dt <= 1) v26Sub(sim, 'Floating: the current has the truck. RECOVER puts it back on the road', '#ffc83d', 4);
+  if (water.floats > 1 && water.floats - dt <= 1) v26Sub(sim, T.water.still ? 'Floating: gas makes the tires paddle, and the front wheels steer a little' : 'Floating: the current has the truck. RECOVER puts it back on the road', '#ffc83d', 4);
 }
 
 /** Drops and mist from the wheels. */

@@ -1,8 +1,6 @@
 // What the player picked, dropped or pasted: a 3D model, car files, a car pack with cars and tracks, or a share code.
 import { openCode } from '../builder/share.js';
 import { readCarFile } from '../core/car-file.js';
-import { readGltf } from './gltf.js';
-import { readObj, readStl } from './shapes.js';
 import { openZip } from './zip.js';
 
 const CAR = 'ford-racing-drift-car', PACK = 'ford-racing-drift-pack', PACK_TRACK = 'ford-racing-drift-pack-track', TOO_BIG = 200 * 1024 * 1024, PIXELS = 1024;
@@ -19,6 +17,7 @@ async function picture(blob) {
   return { w, h, d: g.getImageData(0, 0, w, h).data };
 }
 async function readModel(main, files) {
+  const [{ readGltf }, { readObj, readStl }] = await Promise.all([import('./gltf.js'), import('./shapes.js')]); // few players open a model of their own
   const beside = name => files.find(f => f.name.toLowerCase() === name.toLowerCase());
   if (/\.obj$/i.test(main.name)) return readObj(await main.text(), await files.find(f => /\.mtl$/i.test(f.name))?.text());
   if (/\.stl$/i.test(main.name)) return readStl(await main.arrayBuffer());

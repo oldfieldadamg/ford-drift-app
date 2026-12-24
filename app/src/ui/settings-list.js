@@ -51,10 +51,11 @@ export const SETTINGS = [
 
   { tab: 'sound', key: 'vol', or: 0.6, label: 'Master volume', min: 0, max: 1, step: 0.05, show: percent, now: 'sound', help: 'How loud the whole game is.' },
   { tab: 'sound', key: 'eng', or: 1, label: 'Engine volume', min: 0, max: 1.5, step: 0.05, show: percent, now: 'sound' },
+  { tab: 'sound', key: 'motor', or: 'sim', label: 'Engine sound', choices: [['sim', 'Simulated engine (default)'], ['loops', 'Light: the earlier sounds']], now: 'sound', help: 'The game works out every stroke of the engine, and it sounds different from the driver\u2019s seat. If the sound crackles or your phone runs slowly, pick Light. On a device that cannot keep up, the game changes to Light by itself until you start it again. Your own cars keep the sound from the Workshop.' },
   { tab: 'sound', key: 'skid', or: 1, label: 'Tyre squeal volume', min: 0, max: 1.5, step: 0.05, show: percent, now: 'sound' },
   { tab: 'sound', key: 'music', or: 0.6, label: 'Music volume', min: 0, max: 1, step: 0.05, show: percent, now: 'sound' },
   { tab: 'sound', key: 'mute', or: false, label: 'Mute all sound', now: 'sound', help: 'The same as pressing M.' },
-  { tab: 'sound', key: 'ambience', or: true, label: 'Crowds and ambience', now: 'sound', help: 'People beside the track, who get louder when you drift past, a TV helicopter (a camera drone in Drift) and birds.' },
+  { tab: 'sound', key: 'ambience', or: true, label: 'Crowds and ambience', now: 'sound', help: 'People beside the track, who get louder when you drift past, a TV helicopter (a camera drone in Drift), birds, and dust in the wind on dirt.' },
   { tab: 'sound', key: 'musicOn', or: true, label: 'Music', now: 'sound', help: 'The same as pressing B during a run. N plays the next song.' },
   { tab: 'sound', key: 'menuMusic', or: false, label: 'Music in the menu', now: 'sound' },
   { tab: 'sound', key: 'musicSrc', or: 'radio', label: 'Music source', choices: [['radio', 'Radio (default)'], ['synth', 'Built-in eurobeat'], ['file', 'My own music file']], now: 'sound', help: 'The built-in songs are made live by the game. They also play when the radio cannot be reached.' },

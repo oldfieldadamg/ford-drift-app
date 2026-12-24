@@ -26,7 +26,7 @@ export const HOLLOW_MOVE = `
  transformed = vec3(onMap.x, untouched(onMap, top.r) + soft.r + mix(-0.22, 0.05, max(smoothstep(0.0, 0.08, soft.g), smoothstep(0.01, 0.05, max(changed(onMap, 1.0), changed(onMap, 0.5))))), onMap.y);
 `;
 export const HOLLOW_LOOK = `
-varying float vSoil; uniform vec4 uEarths[4]; // colour of the soils when turned over, and how well they keep a print
+varying float vSoil; uniform vec4 uEarths[6]; // colour of the soils when turned over, and how well they keep a print
 vec3 hollowNormal; vec4 topLook;
 float hollowKind() { // what the ground is here, before anything else is worked out
  vec2 at = (vPlace.xz - uTopAt.xy) * uTopAt.z;

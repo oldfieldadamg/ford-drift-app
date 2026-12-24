@@ -47,6 +47,7 @@ export function createHud(root) {
       for (const l of LAYOUTS) root.classList.toggle(`hud-${l}`, l === layoutOf(opts));
       root.classList.toggle('touchui', touch);
       root.classList.toggle('nohelp', opts.help === false);
+      root.classList.toggle('roam', !!track.park && !!touch);
     },
     /** others: { dots, ghost } for the minimap. view: the camera's heading. engine: its revs as a share of the redline. dials: the driver sees a rev counter in the car. */
     update(state, { track, save, maxSpeed, others, view, engine, dials }, dt) {
@@ -79,7 +80,7 @@ export function createHud(root) {
       if (hill) { text('gradelabel', hill.label); text('grade', hill.big); text('percent', hill.percent); text('roll', hill.detail); el.incline.classList.toggle('warn', hill.warn); }
       const low = hill && lowRange(state);
       el.low.hidden = el.lowkeys.hidden = el.lowpad.hidden = !low;
-      if (low) { text('range', low.range); text('diffs', low.diffs); el.grips.hidden = !low.wheels; low.wheels?.forEach((w, i) => { if (grips[i].className !== w) grips[i].className = w; }); }
+      if (low) { text('range', low.range); text('diffs', low.diffs); text('psi', low.psi); el.grips.hidden = !low.wheels; low.wheels?.forEach((w, i) => { if (grips[i].className !== w) grips[i].className = w; }); }
       map.draw(state, { view, ...others });
       el.zone.hidden = !r.zone;
       text('zone', r.zone);

@@ -16,7 +16,7 @@ export const DRIVES = ['lap', 'race', 'slide', 'tandem', 'thumb', 'wild', 'strip
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const CARS = ['mustang', ...Object.keys(data.cars)], DRAWN = Object.fromEntries(Object.entries(live.tracks.tracks).map(([id, t]) => [id, t.spec])); // DRAWN: from the Track Builder
 const files = { ...data, colliders: { ...data.colliders, ...Object.fromEntries(Object.entries(DRAWN).map(([id, spec]) => [id, buildOwn(id, spec, true).colliders])) } };
-const TRACKS = Object.keys(files.colliders), OFFROAD = ['offroad', 'dirttest', 'proving', 'rocktrail', 'river', 'owndirt'];
+const TRACKS = Object.keys(files.colliders), OFFROAD = ['offroad', 'dirttest', 'proving', 'rocktrail', 'river', 'park', 'owndirt'];
 
 const PADS = ['skid', 'motorlandsp'], MODES = { lap: 'ta', race: 'race', slide: 'drift', tandem: 'tandem', strip: 'drag' };
 export function listRuns({ drives = DRIVES, only = [] } = {}) {
@@ -28,9 +28,10 @@ export function listRuns({ drives = DRIVES, only = [] } = {}) {
     if (PADS.includes(track) && ['lap', 'race', 'slide'].includes(drive)) continue; // no way round: only thumb and wild
     if (car === 'redbull_rb22_2026' && OFFROAD.includes(track)) continue; // not allowed there
     if (track === 'proving' && !['f150_raptor_r', 'ford_bronco_4dr_2022'].includes(car)) continue; // trucks and SUVs only
-    if (track === 'river' && !CRAWLERS[car]) continue; // only trucks with a low range
+    if (['river', 'park'].includes(track) && !CRAWLERS[car]) continue; // only trucks with a low range
+    if (track === 'park' && ['lap', 'race'].includes(drive)) continue; // 2 miles at a truck's pace take longer than a run here; park.test.js drives them
     if (track === 'rocktrail' && !(CRAWLERS[car] && ['thumb', 'wild', 'odd'].includes(drive))) continue; // only trucks with a low range, and no driver here knows how to crawl
-    for (const mode of MODES[drive] ? [MODES[drive]] : track === 'drag' ? ['drag'] : ['rocktrail', 'river'].includes(track) ? ['ta'] : ['wild', 'odd'].includes(drive) ? ['drift', 'race', 'ta'] : ['drift', 'race']) if (!(PADS.includes(track) && mode !== 'drift')) runs.push({ drive, car, track, mode });
+    for (const mode of MODES[drive] ? [MODES[drive]] : track === 'drag' ? ['drag'] : ['rocktrail', 'river', 'park'].includes(track) ? ['ta'] : ['wild', 'odd'].includes(drive) ? ['drift', 'race', 'ta'] : ['drift', 'race']) if (!(PADS.includes(track) && mode !== 'drift')) runs.push({ drive, car, track, mode });
   }
   return runs;
 }

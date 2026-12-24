@@ -15,10 +15,11 @@ const loudest = (page, secs = 0.6) => page.evaluate(async s => {
   return most;
 }, secs);
 const until = (page, f, arg) => page.waitForFunction(f, arg, WAIT).then(() => true, () => false);
-const started = page => until(page, () => !game.menu.open && !game.paused && game.sounds.sound.state.voices === 14);
+const started = page => until(page, () => !game.menu.open && !game.paused && game.sounds.sound.state.ready);
 
 export async function soundChecks({ newPage, origin, check, shots }) {
   await Promise.all([visit, stations, staging, broken].map(f => f({ newPage, origin, check, shots })));
+  await engines({ newPage, origin, check }); // alone: the simulation needs a free processor
 }
 
 /** From the first tap to the pause panel. */
@@ -93,6 +94,54 @@ async function visit({ newPage, origin, check, shots }) {
   await page.close();
 }
 
+/** The simulated engine of every car, the driver's seat, the way back to the loops: by the setting, on a slow device, and without the file. */
+async function engines({ newPage, origin, check }) {
+  const { page, problems } = await newPage(320, 180), cars = ['mustang', 'ford_mustang_gtd_2025', 'ford_mustang_mach1_2021', 'ford_gt_2017', 'f150_raptor_r', 'ford_bronco_4dr_2022', 'chevrolet_corvette_c8', 'porsche_911_gt3rs_992_2023', 'toyota_ae86_trueno', 'redbull_rb22_2026', 'cartoon_sports_car_orig'];
+  await page.addInitScript(() => localStorage.setItem('ford_racing_drift_next', JSON.stringify({ opts: { musicOn: false, menuMusic: false, ambience: false } })));
+  await page.goto(`${origin()}?track=skid#test`);
+  await until(page, () => window.game?.sim?.state);
+  await page.keyboard.press('ShiftLeft');
+  const open = car => page.evaluate(c => game.open({ car: c, track: 'skid', mode: 'ta', weather: { sky: 'clear', tod: 'day' } }), car), state = async () => (await now(page)), found = [];
+  for (const car of cars) {
+    await open(car);
+    await until(page, id => game.sounds.sound.state.engine === `simulated ${id}` && game.sounds.sound.state.motor, car);
+    await page.waitForTimeout(400);
+    const loud = await loudest(page, 0.4), s = await state();
+    if (!s.motor || s.voices || loud < 0.005) found.push(`${car}: ${loud.toFixed(3)} ${JSON.stringify(s)}`);
+  }
+  check('every car has its simulated engine', !found.length, found.join(' | ') || `${cars.length} cars`);
+  const seat = [];
+  for (let i = 0; i < 8 && seat.length < 1; i++) { await page.keyboard.press('KeyC'); await page.waitForTimeout(150); if ((await state()).seat) seat.push(await loudest(page, 0.4)); }
+  await page.keyboard.press('KeyC');
+  await until(page, () => !game.sounds.sound.state.seat);
+  check('in the cockpit view the engine is heard from the seat', seat[0] > 0.005 && !(await state()).seat, `${seat[0]?.toFixed(3)}`);
+  await page.evaluate(() => game.sounds.set('motor', 'loops'));
+  const light = await until(page, () => game.sounds.sound.state.voices === 14 && !game.sounds.sound.state.motor), loops = await loudest(page, 0.4);
+  await page.evaluate(() => game.sounds.set('motor', 'sim'));
+  const back = await until(page, () => game.sounds.sound.state.motor && !game.sounds.sound.state.voices);
+  check('the setting changes to the earlier sounds and back during a run', light && loops > 0.005 && back && !problems.length, problems[0] || `${loops.toFixed(3)}`);
+  await page.close();
+
+  const other = await newPage(320, 180);
+  await other.page.route('**/*.wasm', r => r.abort());
+  await other.page.goto(`${origin()}?track=skid#test`);
+  await until(other.page, () => window.game?.sim?.state);
+  await other.page.keyboard.press('ShiftLeft');
+  const without = await until(other.page, () => game.sounds.sound.state.voices === 14);
+  await other.page.close();
+  const slow = await newPage(320, 180);
+  await slow.page.addInitScript(() => { // the simulation says that it takes too long
+    const real = AudioWorklet.prototype.addModule;
+    AudioWorklet.prototype.addModule = async function (url) { const text = await (await fetch(url)).text(); return real.call(this, URL.createObjectURL(new Blob([text.replace('this.busy / 1000', '1')], { type: 'text/javascript' }))); };
+  });
+  await slow.page.goto(`${origin()}?track=skid#test`);
+  await until(slow.page, () => window.game?.sim?.state);
+  await slow.page.keyboard.press('ShiftLeft');
+  const first = await until(slow.page, () => game.sounds.sound.state.motor), falls = await until(slow.page, () => game.sounds.sound.state.voices === 14), said = await slow.page.evaluate(() => document.body.innerText.includes('the light one'));
+  check('without the simulation, or on a device that is too slow, the earlier sounds play', without && first && falls && said && !slow.problems.length, slow.problems[0] || JSON.stringify({ without, first, falls, said }));
+  await slow.page.close();
+}
+
 /** Which station plays, in the real game. */
 async function stations({ newPage, origin, check }) {
   const { page, problems } = await newPage(320, 180), found = [];
@@ -144,6 +193,6 @@ async function broken({ newPage, origin, check }) {
   const last = await now(page);
   await page.waitForTimeout(500);
   const eurobeat = await loudest(page);
-  check('missing songs are skipped, and without any the built-in music plays', on && !first.song.startsWith('drift/') && last.source === 'synth' && eurobeat > 0.02 && !errors.length, errors[0] || `${first.song}, then ${last.title}`);
+  check('missing songs are skipped, and without any the built-in music plays', on && !first.song.startsWith('drift/') && last.source === 'synth' && eurobeat > 0.02 && !errors.length, errors[0] || `${on ? '' : 'nothing played; '}${first.song}, then ${last.title} from the ${last.source}, loudness ${eurobeat.toFixed(3)}`);
   await page.close();
 }

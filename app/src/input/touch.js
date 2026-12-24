@@ -43,7 +43,7 @@ function follow(zone, { down, move, up }, many, camera) {
 }
 
 /**
- * root: an empty element over the whole screen. tilt: from tilt.js. onPress(name): pause, camera, centre, reset, up or down (gears), range or locker.
+ * root: an empty element over the whole screen. tilt: from tilt.js. onPress(name): pause, camera, centre, reset, up or down (gears), range, locker or pressure.
  * Call build() when a run starts, or when the settings or the size of the screen change.
  */
 export function createTouch(root, tilt, onPress) {
@@ -152,7 +152,7 @@ export function createTouch(root, tilt, onPress) {
       const small = ['pause', 'camera', ...(steerMode === 'tilt' ? ['centre'] : []), 'reset'];
       const top = make('ttop', root);
       press(top, small.map(k => [k, `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg><span>${NAMES[k]}</span>`, NAMES[k]]), 'click');
-      if (low) press(make('ranges', top), [['range', 'LOW', 'Low range'], ['locker', 'LOCK', 'Lock the differentials']], 'click');
+      if (low) press(make('ranges', top), [['range', 'LOW', 'Low range'], ['locker', 'LOCK', 'Lock the differentials'], ['pressure', '38 PSI', 'Air in the tires']], 'click');
       make('rotate', root, 'Turn your phone sideways (landscape) for the best view');
 
       function press(box, list, type) {
@@ -166,7 +166,7 @@ export function createTouch(root, tilt, onPress) {
         }
       }
     },
-    /** What the buttons for range and lockers say: { name: [on, word] }. */
+    /** What the buttons for range, lockers and tyres say: { name: [on, word] }. */
     light(which) {
       for (const [name, [now, word]] of Object.entries(which)) {
         const b = lit[name] !== word && root.querySelector(`[data-do=${name}]`);

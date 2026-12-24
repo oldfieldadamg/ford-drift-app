@@ -34,7 +34,7 @@ export function createHollows(surfaces, colours, soilOf) {
   const u = surfaces.hollow, geometry = net(), spots = geometry.attributes.spot, mesh = new Mesh(geometry, surfaces.net);
   Object.assign(mesh, { frustumCulled: false, visible: false, receiveShadow: true, matrixAutoUpdate: false, renderOrder: 2.2 }); // after the ground
   colours.forEach((c, i) => u.uEarths.value[i].set(...c));
-  const used = new Uint8Array(ACROSS * ACROSS), high = new Float32Array(ACROSS * ACROSS); // per square of the map: 0 or 1 + its soil; height of the ground there
+  const used = new Uint8Array(ACROSS * ACROSS), high = new Float32Array(ACROSS * ACROSS), which = new Float64Array(ACROSS * ACROSS); // per square of the map: 0 or 1 + its soil; height of the ground there, and for which square that is: the same place in the list serves another one a window further on
   let half, copy, soft, target, from, land, last, ready, corner = null, rects = [], shown = false, able, all = 0;
   const top = new ShaderMaterial({
     glslVersion: GLSL3, side: DoubleSide, uniforms: { uTopAt: u.uTopAt, uTopPlane: u.uTopPlane },
@@ -72,7 +72,8 @@ void main() { if (!(is(8.0) || is(9.0) || is(11.0) || is(12.0))) discard; vec3 n
       const s = (b & ACROSS - 1) * ACROSS + (a & ACROSS - 1), soil = soilOf(map.soilOf(a >> 1, b >> 1));
       let any = false;
       if (soil >= 0) for (let y = 0; y <= SQUARE && !any; y++) for (let x = 0; x <= SQUARE; x++) { const k = (b * SQUARE + y & M) * SIDE + (a * SQUARE + x & M); if (worn[k] || Math.abs(h[k]) > SHOWS) { any = true; break; } }
-      if (any && !used[s]) high[s] = from.height((a + 0.5) * WIDE, (b + 0.5) * WIDE);
+      const name = a * 67108864 + b;
+      if (any && !(used[s] && which[s] === name)) { high[s] = from.height((a + 0.5) * WIDE, (b + 0.5) * WIDE); which[s] = name; }
       used[s] = any ? soil + 1 : 0;
     }
   }
@@ -125,7 +126,7 @@ void main() { if (!(is(8.0) || is(9.0) || is(11.0) || is(12.0))) discard; vec3 n
       if (!shown || !rects.length && !ready) return;
       if (!target) open(gl);
       if (!able) return;
-      const [mx, my] = last.middle, i0 = Math.round((mx - REACHES) / CELL) - BLOCK / 2, j0 = Math.round((my - REACHES) / CELL) - BLOCK / 2, i1 = i0 + SIDE - 1, j1 = j0 + SIDE - 1; // the window
+      const [i0, j0] = last.first, i1 = i0 + SIDE - 1, j1 = j0 + SIDE - 1; // the window
       const list = rects.map(r => [Math.max(r[0], i0), Math.max(r[1], j0), Math.min(r[2], i1), Math.min(r[3], j1)]).filter(r => r[0] <= r[2] && r[1] <= r[3]);
       rects = [];
       if (!ready) { half.fill(0); soft.needsUpdate = true; for (const r of list) fill(last, r); gl.initTexture(soft); ready = true; } else for (const r of list) { fill(last, r); send(gl, r); }

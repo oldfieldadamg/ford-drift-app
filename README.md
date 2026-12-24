@@ -1,6 +1,6 @@
 # Ford Racing Drift App
 
-A drift and racing game that runs in your browser, built with three.js (current version: v5.6).
+A drift and racing game that runs in your browser, built with three.js (current version: v5.7).
 
 **Play now:** https://oldfieldadamg.github.io/ford-drift-app/. It works on desktop and on phones (touch controls are built in). The version before the rebuild is [still playable](https://oldfieldadamg.github.io/ford-drift-app/Ford_Racing_Drift_App_v4.8.html); that one is a single file you can also download and open from your computer.
 
@@ -44,6 +44,17 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 | `cars/index.json` | Optional car list, only used when the game is hosted somewhere other than GitHub Pages. |
 
 ## Changelog
+
+### v5.7: An off-road park, new tires and engine sounds
+
+- **Red Fins Trail Park.** Roam a whole off-road park in the Bronco or the Raptor R: base camp, an easy loop through the meadow and a climb over real sandstone fins from Moab.
+- **Surface Lab.** In the park, feel eight kinds of ground side by side, and drive through water from 6 inches deep to a pool you float in.
+- **New tires.** Real tread on the trucks and the road cars, and sidewalls that squish under load.
+- **Tire pressure.** In the Bronco and the Raptor R, let air out for sand, mud and rocks, and pump it back up for the road: press I, RB or PSI.
+- **Real engine sounds.** Every car now has its own simulated engine, from the Dark Horse's supercharged V8 to the AE86's open throttles. In the cockpit view you hear it from the driver's seat. If the sound crackles or your phone gets slow, pick the light one: Settings, Sound, Engine sound.
+- **Truer low range.** Brakes and corners in low range were 16% stronger than the grip allows. Leave a little more room.
+- **Sparks, stones and dust.** Sparks fly when a rolled car slides on asphalt, a truck's belly hits rock or you scrape a concrete barrier. Stones bounce, and the wind blows dust over dry ground.
+- **Fixes.** Old ruts no longer turn up as cuts in the ground on dirt tracks. A car on its roof slides to a stop instead of stopping dead.
 
 ### v5.6: Rock crawling, real water and soft ground
 
@@ -295,11 +306,13 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 ### v2.1: Builder and car import
 - Image and map import in the Track Builder, 3D model car import with weight and tuning packages to share, and phone touch controls.
 
-## Track data credits
+## Track data and sound credits
 
 - Suzuka, Spa-Francorchamps, Nürburgring GP, Brands Hatch GP, Zandvoort and Red Bull Ring: centre lines and track widths from the [TUMFTM racetrack-database](https://github.com/TUMFTM/racetrack-database) (LGPL-3.0).
 - Ebisu Kita/Nishi, Tsukuba TC2000, Laguna Seca, Road Atlanta and Lydden Hill: raceway geometry © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, available under the ODbL.
 - Touge stages (Mt. Haruna Route 33, Irohazaka 1 and 2): road centre lines, lake shorelines © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL); terrain heights from [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen, open data; see its [attribution list](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)).
+- Engine sounds: made with [Firing Order](https://github.com/Meenic/firing-order), © Meenic, MIT licence, changed for this game (`app/src/audio/firing/LICENSE`).
+- Trees and bushes of the off-road park: grown with [EZ-Tree](https://github.com/dgreenheck/ez-tree), © Daniel Greenheck, MIT licence (`tools/trees/LICENSE-ez-tree`). Its red rock: 1 m heights from the U.S. Geological Survey's 3D Elevation Program.
 - Ebisu Minami: heights from the [GSI Tiles](https://maps.gsi.go.jp/development/ichiran.html) of the Geospatial Information Authority of Japan, processed (地理院タイル（標高タイル（基盤地図情報数値標高モデル））を加工して作成); edges, kerbs, walls and buildings traced from its aerial photo of 2015, forest from its seamless photo; course checked with © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL).
 
 ## Disclaimer

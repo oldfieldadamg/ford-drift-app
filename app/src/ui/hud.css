@@ -122,7 +122,7 @@
 .touchui #hInc .low:not([hidden]) { display: flex; align-items: center; justify-content: center; gap: 10px; }
 .touchui #hInc .low p { grid-template-columns: 7px 7px; gap: 3px 9px; margin: 0; }
 .touchui #hInc .low i { height: 9px; }
-.touchui #hInc [data-hud=diffs] { display: none; } /* the button says it */
+.touchui #hInc :is([data-hud=diffs], [data-hud=psi]) { display: none; } /* the buttons say it */
 .touchui #hInc:has(.low:not([hidden])) .lbl { display: none; } /* or it reaches down to the gas */
 .touchui #hTree { top: 58px; width: max-content; max-width: 200px; font-size: 12px; gap: 4px; }
 .touchui #hTree p { margin-bottom: 3px; }
@@ -140,7 +140,7 @@
   .touchui:has(.ranges) #note { top: 139px; }
   .touchui.hud-classic:has(.ranges):has(#note.show) #toast { top: 116px; }
   .touchui.hud-classic:has(.ranges) #note { top: 147px; }
-  .touchui.hud-top:has(.ranges):has(#note.show) #toast:not(.big) { top: 104px; left: calc(50% - 46px); font-size: 18px; } /* LOW and LOCK stand to the right of it */
+  .touchui.hud-top:has(.ranges):has(#note.show) #toast:not(.big) { top: 104px; left: calc(50% - 86px); font-size: 18px; } /* LOW, LOCK and PSI stand to the right of it */
   .touchui.hud-top:has(.ranges) #note { top: 136px; }
 }
 @media (orientation: landscape) and (min-height: 421px) { /* there they stand beside the small buttons, at the side */
@@ -185,6 +185,11 @@
   #toast.big { font-size: 64px; }
   #toast { font-size: 24px; }
 }
+@media (orientation: landscape) { /* the names of the park's trails end before the map */
+  .touchui.roam #hTL { width: 134px; }
+  .touchui.roam #hTL .big { font-size: 15px; }
+  .touchui.roam #hTL .small { font-size: 12px; line-height: 1.25; }
+}
 @media (max-width: 700px) and (orientation: portrait) { #hHelp { display: none; } }
 @media (orientation: landscape) { /* the shift buttons stand beside the brake there */
   .touchui.hud-classic:has(.pedals-buttons) #hBL { left: calc(50% - 60px); }
@@ -192,9 +197,11 @@
   .touchui:has(.pedals-buttons) #hud:has(#hTree:not([hidden])) #note { left: calc(50% - 75px); }
   .touchui:has(.pedals-buttons.swap) #hud:has(#hTree:not([hidden])) #note { left: calc(50% + 75px); }
 }
+@media (max-width: 385px) and (orientation: portrait) { .touchui:not(.hud-classic):has(.ranges) #hBL { margin-left: max(-7px, 178px - 50vw); } } /* between the map and LOW, LOCK and PSI */
 /* A small iPhone in the browser: the pedals reach up to where the messages would be, so those go to the side with the brake. */
 @media (max-height: 600px) and (orientation: portrait) {
   .touchui.touchui.touchui #hud #hZone { top: 256px; padding: 1px 8px; }
+  .touchui.hud-classic:has(.ranges) #hInc { min-width: 0; max-width: 200px; white-space: normal; } /* LOW, LOCK and PSI stand beside it */
   .touchui.touchui.touchui.touchui:has(.ranges) #hud #hZone { top: 284px; left: 12px; right: auto; translate: none; }
   .touchui.touchui.touchui.touchui:has(.ranges):has(#touch.swap) #hud #hZone { left: auto; right: 12px; }
   .touchui.touchui.touchui #hud #toast:not(.big) { top: 284px; font-size: 16px; }

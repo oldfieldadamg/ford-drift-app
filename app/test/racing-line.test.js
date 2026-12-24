@@ -26,7 +26,7 @@ function shown(sim, i, mph, length = 3200) {
 
 test('the line stays on the road and is quicker than the middle of it, on every track', () => {
   for (const track of Object.keys(data.colliders)) {
-    if (['skid', 'motorlandsp', 'drag', 'proving', 'rocktrail', 'river'].includes(track)) continue; // no line is drawn there, and nobody races
+    if (['skid', 'motorlandsp', 'drag', 'proving', 'rocktrail', 'river', 'park'].includes(track)) continue; // no line is drawn there, and nobody races
     const car = track === 'offroad' ? RAPTOR : 'mustang', T = startOn(car, track).track, line = racingLine(T);
     assert.equal(line.length, T.pts.length, track);
     assert.ok(line.every(v => Math.abs(v) <= T.width / 2 - 16), track);

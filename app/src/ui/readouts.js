@@ -27,7 +27,10 @@ export function readouts(state, track) {
     out.clock = stageTime(c.rt);
     if (c.gm === 'drag') Object.assign(out, { mode: strip(c), tree: tree(c), clock: null });
     else if (c.gm === 'race') out.mode = { label: 'RACE', big: `P${c.posN || c.bots.length + 1}/${c.bots.length + 1}`, small: stage ? `${Math.round(clamp((c.prog - 4) / Math.max(1, track.pts.length - 10), 0, 1) * 100)}% of stage` : `LAP ${clamp(c.rp.lap + 1, 1, c.laps)}/${c.laps}` };
-    else out.mode = { label: 'TIME ATTACK', big: L ? `LAP ${c.laps ? `${Math.min(L.n + 1, c.laps)}/${c.laps}` : L.n + 1}` : stageTime(c.t), small: L ? `Best ${best}` : c.ghost ? `Record ${stageTime(c.ghost.t)}` : 'No record yet' };
+    else if (track.park) {
+      const now = c.trail, strip = track.park.strips.find(s => s.id === now?.strip), trail = track.park.trails.find(t => t.id === now?.id) || track.park.trails[0];
+      out.mode = strip ? { label: 'SURFACE LAB', big: strip.name.toUpperCase(), small: `Grip ${strip.grip.toFixed(2)}` } : { label: 'FREE ROAM', big: trail.name.toUpperCase(), small: trail.closed ? `Rated ${trail.rated} · Best ${best}` : `Rated ${trail.rated} · ${Math.round(clamp(now.share, 0, 1) * 100)}% · ${stageTime(now.t)}` };
+    } else out.mode = { label: 'TIME ATTACK', big: L ? `LAP ${c.laps ? `${Math.min(L.n + 1, c.laps)}/${c.laps}` : L.n + 1}` : stageTime(c.t), small: L ? `Best ${best}` : c.ghost ? `Record ${stageTime(c.ghost.t)}` : 'No record yet' };
   } else {
     out.score = { total: Math.floor(c.score).toLocaleString('en-US'), chain: c.chain > 0 ? `+${Math.floor(c.chain).toLocaleString('en-US')}` : '', mult: c.chain > 0 ? `x${c.mult}` : '', grace: c.drifting ? 1 : clamp(c.grace, 0, 1) };
     out.angle = { text: `${Math.round(Math.min(c.slip, 180))}°`, drifting: !!c.drifting };
@@ -58,11 +61,11 @@ function tree(c) {
   };
 }
 
-/** A truck with a low range: { range, diffs, wheels: [front left, front right, back left, back right], each up (in the air), slips, holds or '' in high range }. Null for other cars. */
+/** A truck with a low range: { range, diffs, psi, wheels: [front left, front right, back left, back right], each up (in the air), slips, holds or '' in high range }. Null for other cars. */
 export function lowRange({ low, crawl }) {
   if (!low) return null;
   const wheel = i => { const h = crawl.hubs[i]; return h.load < 200 ? 'up' : h.slip > 0.6 ? 'slips' : 'holds'; };
-  return { range: low.range === 'low' ? '4 LOW' : '4 HIGH', diffs: crawl ? ['OPEN', 'REAR LOCK', 'BOTH LOCKED'][low.lockers] : '', wheels: crawl ? [1, 0, 3, 2].map(wheel) : null };
+  return { range: low.range === 'low' ? '4 LOW' : '4 HIGH', diffs: crawl ? ['OPEN', 'REAR LOCK', 'BOTH LOCKED'][low.lockers] : '', psi: `${Math.round(low.psi)} PSI`, wheels: crawl ? [1, 0, 3, 2].map(wheel) : null };
 }
 
 const slope = { along: 0, across: 0 };

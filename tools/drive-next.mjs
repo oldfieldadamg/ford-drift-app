@@ -184,7 +184,7 @@ async function phone() {
 for (const low of [false, true]) { // without and with a truck's low range
       const found = await page.evaluate(low => {
         const state = game.sim.state;
-        if (low) Object.assign(state, { low: { range: 'low', lockers: 2 }, crawl: { hubs: [0, 1, 2, 3].map(() => ({ load: 5000, slip: 0 })) } });
+        if (low) Object.assign(state, { low: { range: 'low', lockers: 2, psi: 12 }, crawl: { hubs: [0, 1, 2, 3].map(() => ({ load: 5000, slip: 0 })) } });
         const out = [], { opts } = game.sim.save, sets = { steerMode: ['tilt', 'stick', 'buttons'], pedals: ['slider', 'buttons'], hudStyle: ['clean', 'top', 'min', 'classic'], swap: [false, true], gears: ['auto', 'manual'], mode: ['drift', 'ta', 'race', 'drag'] };
         const boxes = () => [...document.querySelectorAll('#touch .tb, #touch .tbar, #touch button, #touch.looking .thint, #hTL, #hTR, #hBL, #hBR, #hMap, #hTree, #hTan, #hInc')].map(e => ({ name: e.id || e.dataset.do || e.className, r: e.getBoundingClientRect() })).filter(b => b.r.width);
         const each = (names, picked) => {
@@ -381,7 +381,7 @@ async function races() {
 async function drive(track, car, mode, gm) {
   const { page, problems } = await newPage(160, 90);
   if (gm) await page.addInitScript(v => localStorage.setItem('ford_racing_drift_next', v), JSON.stringify({ gm }));
-  car ||= ['proving', 'river'].includes(track) ? 'f150_raptor_r' : ''; // trucks and SUVs only
+  car ||= ['proving', 'river', 'park'].includes(track) ? 'f150_raptor_r' : ''; // trucks and SUVs only
   await page.goto(`${origin()}?track=${track}${car ? `&car=${car}` : ''}${mode ? `&mode=${mode}` : ''}#test`);
   await page.waitForFunction(() => window.game?.sim?.state, null, { timeout: 60000 });
   await page.evaluate(() => { game.sim.state.cd = 0.01; });

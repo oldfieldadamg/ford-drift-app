@@ -136,7 +136,7 @@ export function createEarthMap() {
   }
   return {
     h, pressed, worn, print, phase, blocks, follow, read, place, smooth, stamp, slide,
-    get middle() { return bi === undefined ? null : [(bi + 0.5) * BLOCK * CELL, (bj + 0.5) * BLOCK * CELL]; }, // of the window
+    get first() { return [(bi - HALF) * BLOCK, (bj - HALF) * BLOCK]; }, // column and row where the window begins; it is SIDE squares wide
     get kept() { return kept.size; },
     /** Number of the soil + 1 of a block of the map, 0 if untouched. */
     soilOf: (i, j) => blocks[slot(i, j)],

@@ -16,19 +16,19 @@ const BUILT_IN = {
   ddc: 'DDC Handling Track', drag: 'Drag Strip', offroad: 'Badlands Off-Road Park', dirttest: 'Dirt Test Track',
   proving: 'Truck Proving Ground', rocktrail: 'Sandstone Trail', river: 'River Crossing',
 };
-const ONLY_LOW = ['rocktrail', 'river']; // only for trucks with a low range
+const ONLY_LOW = ['rocktrail', 'river', 'park']; // only for trucks with a low range
 const REAL = {
   suzuka: 'Suzuka', spa: 'Spa-Francorchamps', nurb: 'Nürburgring GP', brands: 'Brands Hatch GP', zandvoort: 'Zandvoort', rbring: 'Red Bull Ring',
   ebisukita: 'Ebisu Kita', ebisunishi: 'Ebisu Nishi', tsukuba: 'Tsukuba', laguna: 'Laguna Seca', roadatlanta: 'Road Atlanta', lydden: 'Lydden Hill',
 };
-const SURVEYED = { ebisuminami: 'Ebisu Minami' }; // measured from the air: each has a file of its own, data/tracks/survey-<id>.json
+const SURVEYED = { ebisuminami: 'Ebisu Minami' }, PARK = { park: 'Red Fins Trail Park' }; // measured from the air: each has a file of its own, data/tracks/survey-<id>.json
 const TOUGE = { haruna: 'Mt. Haruna', irohadown: 'Irohazaka downhill', irohaup: 'Irohazaka uphill' };
 const MOUNTAIN = { haruna: 'haruna', irohadown: 'iroha', irohaup: 'iroha' };
 /** { [track id]: short name } */
-export const TRACKS = { ...BUILT_IN, ...REAL, ...SURVEYED, ...TOUGE };
+export const TRACKS = { ...BUILT_IN, ...PARK, ...REAL, ...SURVEYED, ...TOUGE };
 
 /** Which data files a track needs: { real: bool, touge: mountain or undefined, survey: bool }. */
-export const filesFor = track => ({ real: track in REAL, touge: MOUNTAIN[track], survey: track in SURVEYED });
+export const filesFor = track => ({ real: track in REAL, touge: MOUNTAIN[track], survey: track in SURVEYED || track in PARK });
 
 /** Race types: tandem is Drift behind a lead car. */
 export const MODES = { drift: 'Drift', tandem: 'Tandem drift', ta: 'Time attack', race: 'Race', drag: 'Drag run' };

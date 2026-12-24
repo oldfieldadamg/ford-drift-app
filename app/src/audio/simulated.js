@@ -1,0 +1,61 @@
+// Which car has which simulated engine. The engines themselves: tools/engine-sound/src/firing/cars.h. No browser here.
+
+/** Today's loops are this much quieter than the simulation at its own level: with it, an engine is as loud as the car's loops, on average over the cars (about -19 LUFS on a drive through the gears). */
+const AS_LOUD = 0.68;
+
+// at: its number in cars.h. settings: levels and idle air, from tools/engine-sound/settings.mjs. even: makes all engines equally loud to the ear, outside and from the driver's seat.
+export const MOTORS = {
+  coyote: { name: '5.0 V8', at: 0, settings: [0.0048896442052269035, 0.002089574445458209, 0.2534303600906806, 0.0053709168220525995], even: [0.673, 0.653] },
+  itb: { name: '1.6 four with throttle bodies', at: 1, settings: [0.011983304305988197, 0.0012553913177925286, 0.3594048313860628, 0.0026992708012282033], even: [0.473, 0.335] },
+  flat6: { name: '4.0 flat six', at: 2, settings: [0.0032558459090439866, 0.0016454563720636718, 0.1441379754073734, 0.005550835970373793], even: [0.593, 0.444] },
+  predator: { name: '5.2 V8, supercharged', at: 3, settings: [0.0038358280737805645, 0.004522302302799339, 0.17365564755991175, 0.005245430363542329], even: [0.624, 0.661] },
+  ecoboost: { name: '3.5 V6, two turbos', at: 5, settings: [0.003920529903515379, 0.009453739775229904, 0.18483279500754915, 0.006592218537251363], even: [0.724, 0.519] },
+  f1: { name: '1.6 V6 turbo of 2026', at: 6, settings: [0.0011660696467052083, 0.006465447728668851, 0.024550056261297915, 0.014539707867585043], even: [0.495, 0.902] },
+  four: { name: '1.6 four, closed intake', at: 7, settings: [0.011936186997545664, 0.006438253919899605, 0.3630605723566758, 0.005564255406423077], even: [0.599, 0.437] },
+  lt2: { name: '6.2 V8', at: 8, settings: [0.0030214288289768317, 0.0029392010544481892, 0.28507389689489276, 0.005518427353752477], even: [0.668, 0.596] },
+};
+
+/** By the car's id. red: as in physics/drivetrain.js. The Bronco's 2.7 V6 is smaller than the 3.5, but of the same kind. The Cartoon Sports Car is no real car: a small four suits it. */
+export const SIMULATED = {
+  mustang: { motor: 'predator', idle: 750, red: 7500 },
+  ford_mustang_gtd_2025: { motor: 'predator', idle: 750, red: 7500 },
+  ford_mustang_mach1_2021: { motor: 'coyote', idle: 700, red: 7500 },
+  ford_gt_2017: { motor: 'ecoboost', idle: 850, red: 7000 },
+  f150_raptor_r: { motor: 'predator', idle: 700, red: 7000 },
+  ford_bronco_4dr_2022: { motor: 'ecoboost', idle: 700, red: 5800 },
+  chevrolet_corvette_c8: { motor: 'lt2', idle: 650, red: 6500 },
+  porsche_911_gt3rs_992_2023: { motor: 'flat6', idle: 900, red: 9000 },
+  toyota_ae86_trueno: { motor: 'itb', idle: 850, red: 7600 },
+  redbull_rb22_2026: { motor: 'f1', idle: 4000, red: 12000 },
+  cartoon_sports_car_orig: { motor: 'four', idle: 850, red: 7000 },
+};
+
+/** The simulated engine of a car, or undefined: a player's own car, or one that brings sounds of its own, keeps what its file says. sound: from readSound(). */
+export function simulated(id, sound) {
+  if (!Object.hasOwn(SIMULATED, id) || sound.type !== 'synth' || sound.fx) return undefined;
+  const { motor, idle, red } = SIMULATED[id], { at, settings, even } = MOTORS[motor];
+  return { idle, red, engine: at, settings, levels: even.map(v => v * AS_LOUD) };
+}
+
+const HELD = 0.5; // seconds
+/**
+ * What the driver and the gearbox do to pedal and spark during a gear change. Call the result once per step: (dt, c, gas) => { gas, cut }. c: sim.state.
+ * Only after a gear that was held for a while: the automatic gearbox sometimes jumps to and fro between two gears many times a second, which nobody should hear.
+ */
+export function createShifts() {
+  let gear, held = 0, heard = false;
+  return (dt, { v4pS: S, v4pM: M, cd }, gas) => {
+    if (S?.g !== gear) { heard = held >= HELD && S?.g > gear; held = 0; gear = S?.g; }
+    held += dt;
+    if (!heard || !M || !(S.sh > 0) || cd > 0) return { gas, cut: false };
+    if (M.shift > 0.2) return { gas: 0, cut: false }; // by hand, with the foot off the gas
+    return M.tc > 1 ? { gas: gas * 0.6, cut: false } : { gas, cut: gas > 0.3 && S.sh > M.shift - 0.02 }; // an automatic takes back some gas; a dual clutch or a racing gearbox leaves out a few sparks, and the unburnt charge cracks in the exhaust
+  };
+}
+
+const BUSY = 0.7, TIMES = 3;
+/** Is the device too slow? Gets the share of the time that the simulation takes, every half second, and says true once it was too much three times in a row. The first second does not count: the browser is still getting it ready. */
+export function createWatch() {
+  let seen = 0, bad = 0;
+  return share => { bad = ++seen > 2 && share > BUSY ? bad + 1 : 0; return bad >= TIMES; };
+}

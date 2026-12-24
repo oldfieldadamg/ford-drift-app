@@ -9,14 +9,17 @@ import { v26Step } from './score.js';
 import { FEAT, V48_LIQ, terrainAt, v48LiqStep } from './terrain.js';
 import { ageParticles, clock, readInput, stageProgress } from './step.js';
 import { trackQuery } from './track.js';
+import { trailStep } from './trails.js';
+import { CHANGES, PRESSURES } from './tyre-pressure.js';
 import { v45Lock } from './tyres.js';
-import { softAt, soilStep } from './soil.js';
+import { scrape } from './scrape.js';
+import { SOILS, softAt, soilStep } from './soil.js';
 import { enter, wade } from './wading.js';
 import { clamp, wrapPi } from './util.js';
 import { v26WxGrip } from './weather.js';
 
 const V4PU = 0.22 * 0.44704, METRE = 1 / V4PU, RATE = 960, SLOW = 1.35; // V4PU: metres in a game unit, as in drivetrain.js, which is not loaded yet when this line runs. SLOW: 3 mph, the most at which the transfer case shifts
-const DIRT = 0.68, ROCK = 0.85; // grip. Dry earth: hpwizard.com. Truck tyres on dry sandstone: an estimate, no measured figure found
+const DIRT = 0.68, ROCK = 0.95; // grip. Dry earth: hpwizard.com. Truck tyres on dry sandstone: an estimate, no measured figure found, see docs/surfaces.md
 const STANDS = 0.25; // m/s
 const TILT = 0.8; // steepest the truck may stand to go back to the other model: the upright part of its roof's direction
 const PAST = 6 * Math.PI / 180; // at speed this much further than the bend the grip allows is as much as the front tyres can use
@@ -69,11 +72,12 @@ function soften(sim, c, T, s, dt) {
   const { hold } = soilStep(sim, c, T, dt, under, [ca * nose - sa * tilt, sa * nose + ca * tilt]); // its climb is left out: the wheels meet the walls of the ruts themselves
   s.soft = hold * 1000;
   if (T.rocks) hubs.forEach((h, i) => { h.grip = c.soil.wheels[i].ground.deep ? DIRT / ROCK : 1; });
+  else if (T.ground) hubs.forEach((h, i) => { h.grip = h.dry = c.soil.wheels[i].ground.grip / DIRT; });
 }
 
 /** At the start of a run. */
 export function lowStart(sim, c, T) {
-  if (hasLow(sim, c, T)) c.low = { range: T.rocks ? 'low' : 'high', ask: false, lockers: 0, gas: 0, brake: 0, hold: true, pressed: 0 };
+  if (hasLow(sim, c, T)) c.low = { range: T.rocks ? 'low' : 'high', ask: false, lockers: 0, gas: 0, brake: 0, hold: true, pressed: 0, psi: PRESSURES[0], air: 0 };
 }
 /** Does crawler.js drive the truck now? */
 export const crawls = (c, T) => !!c.low && (c.low.range === 'low' || !!T.rocks || !!T.crawl);
@@ -97,6 +101,20 @@ export function nextLocker(sim) {
 }
 function lock(c) { c.crawl.truck.lockers.forEach((axle, i) => { c.crawl.lockers[axle] = i < c.low.lockers; }); }
 
+/** The next tyre pressure: road, trail, sand, and road again. It works in both ranges, also while the truck rolls, as with a system on board. */
+export function nextPressure(sim) {
+  const c = sim.G, low = c?.low;
+  if (sim.mode !== 'play' || !low) return;
+  low.air = (low.air + 1) % PRESSURES.length;
+  toast(sim, `${low.air ? 'AIR DOWN' : 'AIR UP'}: ${PRESSURES[low.air]} PSI`, low.air ? '#ffc83d' : '#cfe3ff');
+}
+/** Air goes in or out. */
+export function breathe(c, dt) {
+  const { low } = c, to = PRESSURES[low.air];
+  low.psi += clamp(to - low.psi, -CHANGES * dt, CHANGES * dt);
+  if (c.crawl && c.crawl.psi !== low.psi) c.crawl.inflate(low.psi);
+}
+
 /** Shifts if the truck is slow enough. Says whether it did. */
 export function tryRange(sim, c, T) {
   const { low } = c;
@@ -113,6 +131,7 @@ function take(c, T) {
   const s = c.crawl = createCrawler(CRAWLERS[c.car.id], METRE, groundOf(c, T)), { low } = c, r = s.truck.wheels.radius;
   s.place(c.x / METRE, -c.y / METRE, -c.a, clamp((c.vx * Math.cos(c.a) + c.vy * Math.sin(c.a)) * V4PU, -SLOW, SLOW));
   s.range = low.range;
+  s.inflate(low.psi);
   if (T.water) enter(c, T, s);
   lock(c);
   for (const h of s.hubs) h.angle = c.spin * 3.74 / r; // 3.74: the wheel radius that c.spin counts with
@@ -169,6 +188,7 @@ export function crawlStep(sim, c, T, dt) {
   for (const [k, u, most] of [['x', 'vx', T.ww - edge], ['y', 'vy', T.wh - edge]]) if (c[k] < edge || c[k] > most) { c[k] = clamp(c[k], edge, most); c[u] = 0; }
   if (c.cones.length) conesStep(sim, c, dt);
   v48LiqStep(sim, c, T, dt);
+  if (T.park) trailStep(sim, c, T, dt);
   v27Collide(sim, c, T, dt); // walls and things push the truck on the map
   s.x += (c.x - was[0]) / METRE; s.y -= (c.y - was[1]) / METRE; s.vx += (c.vx - was[2]) * V4PU; s.vy -= (c.vy - was[3]) * V4PU; s.wz -= c.av - was[4];
   c.sp = Math.hypot(s.vx, s.vy, s.vz) * METRE;
@@ -196,12 +216,13 @@ function show(c, T, s, steer) {
 
 /** What the driver feels, hears and sees of it: dust from spinning wheels, steel on rock, a truck on its side. */
 function feel(sim, c, T, s, low, dt) {
-  const some = () => sim.env.random() - 0.5, dust = T.rocks ? [0.72, 0.52, 0.38] : [0.62, 0.52, 0.36], ca = Math.cos(c.a), sa = Math.sin(c.a), { wheels } = s.truck;
+  const some = () => sim.env.random() - 0.5, dust = T.rocks || c.soil?.wheels[0].ground.soil === SOILS.red ? [0.72, 0.52, 0.38] : [0.62, 0.52, 0.36], ca = Math.cos(c.a), sa = Math.sin(c.a), { wheels } = s.truck;
   s.hubs.forEach((h, i) => {
     if (h.load < 300 || h.slip < 1.2 || s.water?.wheels[i] > 0.05 || c.parts.length > 300 || sim.env.random() > dt * 30 * Math.min(1, h.slip / 5)) return;
     const f = i < 2 ? wheels.front : wheels.back, l = (i % 2 ? -1 : 1) * wheels.side;
     c.parts.push({ x: c.x + ca * f - sa * l, y: c.y + sa * f + ca * l, h: c.z + 1 + c.gp * f, vx: c.vx * 0.2 - ca * h.slip * 3 + some() * 12, vy: c.vy * 0.2 - sa * h.slip * 3 + some() * 12, vh: 5 + sim.env.random() * 8, l: 0, m: 0.5 + sim.env.random() * 0.6, r: 3 + sim.env.random() * 4, c: dust, a: 0.8 });
   });
+  scrape(sim, c, T, s, dt);
   low.scraped = Math.max(0, low.scraped - dt);
   if (s.knock > 0.25 && !low.scraped) { low.scraped = 0.3; engBurst(sim, 140 + sim.env.random() * 90, 0.9, 0.16, Math.min(0.9, s.knock * 0.5)); sim.cam.shake = Math.max(sim.cam.shake, Math.min(0.6, s.knock * 0.12)); }
   s.knock = 0;
