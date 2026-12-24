@@ -38,7 +38,7 @@ Our own choice: size of the map, where things are, all ledges and stones, how ma
 
 Trees and bushes come from [EZ-Tree](https://github.com/dgreenheck/ez-tree) (Daniel Greenheck, MIT licence), grown once by `tools/trees.mjs` into `app/data/trees.*` (0.4 MB, only fetched for the park). EZ-Tree itself is not in the game: it is 4 MB, and one of its trees has about 20,000 triangles.
 
-- Up to 47 m from the truck trees are real shapes, 600 to 900 triangles each and at most 56 of them, in one draw. Further away each is a picture of the same tree that turns to the camera, two triangles, all in one more draw. In between one goes over into the other dot by dot.
+- Up to 47 m from the truck trees are real shapes, 600 to 900 triangles each and at most 42 of them, in one draw. Further away each is a picture of the same tree that turns to the camera, two triangles, all in one more draw. In between one goes over into the other dot by dot.
 - `plants()` in `world/build/park.js` says what stands where: pines and spruces, groves of aspens, scrub oak at the edge of the forest, junipers and sage between the fins. Those within 14 m of a trail stop a truck.
 - Grass, bunch grass and flowers are small pictures in a square of 66 m around the truck. `parkGrass()` says what grows at a point; the colour is that of the ground there.
 - A new kind: a line in `KINDS` in `tools/trees/page.js` (the picture has room for eight), run the tool, use its id in `plants()`.
