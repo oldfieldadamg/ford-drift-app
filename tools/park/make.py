@@ -1,0 +1,211 @@
+"""Makes the ground of the off-road park: app/data/tracks/survey-park.json.
+
+    python3 tools/park/make.py moab-fins-1m.npy [picture.png]     (numpy, scipy; Pillow for the picture)
+
+moab-fins-1m.npy: 620 x 470 m of 1 m laser heights around Hell's Revenge, Moab, metres, north up. U.S. Geological Survey, 3D Elevation Program, public domain:
+UT_FEMA_FS_FlamingGorge_2020_B20 on prd-tnm.s3.amazonaws.com, top left corner at 627525 E, 4271784 N (UTM 12 N). A copy lies in the project's files, offroad-park/tools-data/.
+Red Fins is that ground, turned by 90 degrees; everything around it is made here. Units: metres, x to the right, z down the map, heights above the plain.
+Where a trail runs its bed is levelled as far as it has to be (MOST, LEAN). Ledges, rocks and holes are not in here: they are formulas in app/src/physics/park.js.
+"""
+import base64, json, sys
+from pathlib import Path
+import numpy as np
+from scipy.interpolate import splev, splprep
+from scipy.ndimage import distance_transform_edt, gaussian_filter, gaussian_filter1d, map_coordinates
+
+W, H = 1300, 860                 # the park
+OUT = 60                         # as far beyond it the fine map goes
+rng = np.random.default_rng(7)
+Z_, X = np.mgrid[-OUT:H + OUT + 1, -OUT:W + OUT + 1].astype(float)
+Y = H - Z_                       # to the north, in which the park was drawn
+SHAPE = X.shape
+ease = lambda t: np.clip(t, 0, 1) ** 2 * (3 - 2 * np.clip(t, 0, 1))
+
+
+def noise(size, octaves=5):
+    z, a = 0, 1
+    for i in range(octaves):
+        n = gaussian_filter(rng.standard_normal(SHAPE), size / 2 ** i, mode='wrap')
+        z, a = z + a * n / n.std(), a * .5
+    return z / 2
+
+
+def bump(x, y, rx, ry, p=1., turn=0):
+    c, s = np.cos(turn), np.sin(turn)
+    u, v = ((X - x) * c + (Y - y) * s) / rx, (-(X - x) * s + (Y - y) * c) / ry
+    return np.exp(-(u * u + v * v) ** p)
+
+
+def even(P):
+    d = np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]
+    s = np.linspace(0, d[-1], int(round(d[-1])) + 1)
+    return np.c_[np.interp(s, d, P[:, 0]), np.interp(s, d, P[:, 1])]
+
+
+def way(points, loop=False):
+    p = np.array(points + ([points[0]] if loop else []), float)
+    t, _ = splprep(p.T, s=0, per=loop)
+    return even(np.array(splev(np.linspace(0, 1, 6000), t)).T)
+
+
+at = lambda grid, P, dx=0: map_coordinates(grid, [P[:, 1] + OUT, P[:, 0] + OUT], order=1, mode='nearest')
+
+
+def beside(P):
+    """For every point of the map: how far it is from the way, to which side (right is plus), and the nearest point of it."""
+    m, num = np.ones(SHAPE, bool), np.zeros(SHAPE, int)
+    i, j = np.round(P[:, 1] + OUT).astype(int), np.round(P[:, 0] + OUT).astype(int)
+    m[i, j], num[i, j] = False, np.arange(len(P))
+    where = distance_transform_edt(m, return_distances=False, return_indices=True)
+    k = num[where[0], where[1]]
+    t = np.gradient(P, axis=0)
+    t /= np.hypot(*t.T)[:, None]
+    dx, dz = X - P[k, 0], Z_ - P[k, 1]
+    return np.hypot(dx, dz), dz * t[k, 0] - dx * t[k, 1], k
+
+
+# ---- the hills
+ground = 9 + 3.2 * noise(120)
+ground += 108 * bump(620, 560, 225, 172, .9, .25)
+ground += 30 * bump(290, 640, 150, 110, 1, .3)
+ground += 20 * bump(985, 520, 190, 230, 1.6)
+ground -= 9 * bump(960, 105, 190, 62, 3)         # the hollow of the gravel pit
+high = ease((ground - 25) / 60)
+ground += (noise(9, 3) * 1.5 + 6 * (1 - 2 * abs(noise(42, 4))) + 2 * noise(20, 3)) * high + .25 * noise(9, 3)   # ribs and gullies, higher up
+
+# ---- Red Fins: real ground
+FINS = np.load(sys.argv[1])[165:470, 60:560]      # what is used of it
+turned = np.rot90(FINS, -1)                       # the lower right corner comes to the lower left
+FX, FZ, FLAT = 868, 118, 1422.5                   # where its upper left corner lies in the park, and the height of its sandy flats
+fh, fw = turned.shape
+to_park = lambda p: [FX + fw - 1 - (p[1] - 165), FZ + p[0] - 60]
+real = np.full(SHAPE, np.nan)
+real[FZ + OUT:FZ + OUT + fh, FX + OUT:FX + OUT + fw] = turned - FLAT
+rim = np.minimum.reduce([X - FX, FX + fw - 1 - X, Z_ - FZ, FZ + fh - 1 - Z_])
+base = 17.0
+u, v = abs(X - FX - fw / 2) / (fw / 2), abs(Z_ - FZ - fh / 2) / (fh / 2)
+round_ = (1 - (u ** 5 + v ** 5) ** .2) * fw / 2 + 11 * noise(26, 3) - 4   # no square corners
+k = ease(np.minimum(rim, round_) / 44)
+ground = np.where(k > 0, ground * (1 - k) + (np.nan_to_num(real) + base) * k, ground)
+
+# ---- base camp and the lake
+camp = ease(1.7 - np.hypot((X - 560) / 100, (Y - 150) / 62))
+ground = ground * (1 - camp) + 9 * camp
+LEVEL = 5.0
+lake = ease(1.5 * bump(262, 112, 135, 56, 1.6) + 1.2 * bump(318, 178, 26, 46, 1.6))   # with an arm to the north, which the road fords
+ground = ground * (1 - lake) + (LEVEL - 3.2 * ease((lake - .35) / .65)) * lake
+
+# ---- the trails
+north = lambda *points: [(x, H - y) for x, y in points]
+MEADOW = way(north((560, 205), (490, 216), (430, 238), (372, 214), (318, 196), (262, 214), (214, 262), (150, 272), (112, 330), (138, 398), (120, 470), (74, 530), (96, 610), (150, 650), (178, 716), (252, 742), (318, 712), (392, 730), (452, 786), (540, 778), (604, 734), (690, 744), (752, 796),
+                   (836, 800), (900, 762), (984, 766), (1050, 812), (1140, 806), (1196, 748), (1186, 672), (1224, 600), (1234, 520), (1196, 452), (1206, 380), (1236, 316), (1206, 240), (1130, 214), (1050, 226), (980, 206), (890, 212), (810, 244), (730, 238), (660, 206)), loop=True)
+fins = [[525, 398], [498, 388], [480, 370], [472, 345], [474, 318], [455, 297], [420, 284], [380, 272], [345, 262], [310, 262], [284, 254], [250, 236], [215, 214], [180, 208], [145, 206], [112, 214], [88, 234], [83, 256], [100, 270], [130, 286], [156, 302], [190, 318], [230, 337], [270, 360], [310, 381], [345, 402], [375, 424], [402, 436], [430, 430], [465, 410], [495, 402]]
+p = [to_park(q) for q in fins]
+p = [(956, H - 208), (952, 628)] + p[:-3] + [(907, 490), (908, 540), (904, 600), (892, H - 214)]   # in on the right, out on the left
+FIN = way(p)
+
+MOST, LEAN = .42, .2                              # steepest along a trail and across it, rise over run
+
+
+def leans(P):
+    t = np.gradient(P, axis=0)
+    t /= np.hypot(*t.T)[:, None]
+    n = np.c_[-t[:, 1], t[:, 0]]
+    return (at(gauss, P + 1.5 * n) - at(gauss, P - 1.5 * n)) / 3, n
+
+
+gauss = gaussian_filter(ground, 1.2)
+for _ in range(60):                               # the line slides to where the ground leans less
+    c, n = leans(FIN)
+    s = np.arange(len(FIN))
+    FIN = FIN + n * np.clip(c * .6, -.6, .6)[:, None] * ease(np.minimum(s, s[-1] - s) / 60)[:, None]
+    FIN = np.c_[gaussian_filter1d(FIN[:, 0], 3, mode='nearest'), gaussian_filter1d(FIN[:, 1], 3, mode='nearest')]
+FIN = even(FIN)
+
+
+def bed(P, wide, over, soft, loop=False, keep=False, dip=None):
+    """Levels the ground along a way. keep: only where it is steeper or leans more than it may, the rest stays as it is."""
+    global ground, gauss
+    gauss = gaussian_filter(ground, 1.2)
+    h = at(ground, P)
+    b = gaussian_filter1d(h, soft, mode='wrap' if loop else 'nearest')
+    if dip is not None: b = dip(b)
+    most = MOST if keep else .12
+    for _ in range(6000):
+        g = np.diff(np.r_[b, b[0]] if loop else b)
+        e = np.clip(g, -most, most) - g
+        if abs(e).max() < 1e-3: break
+        if loop: b = b + (np.roll(e, 1) - e) * .49
+        else: b[1:] += e * .49; b[:-1] -= e * .49
+    b = gaussian_filter1d(b, 1.5, mode='wrap' if loop else 'nearest')
+    if dip is not None: b = dip(b)
+    d, y, k = beside(P)
+    c, _ = leans(P)
+    if keep:
+        lean = np.clip(c, -LEAN, LEAN)
+        need = np.maximum(ease(abs(b - h) / .25), ease((abs(c) - LEAN) / .08))
+        need = np.clip(gaussian_filter1d(gaussian_filter1d(need, 1) * 1.6, 3), 0, 1)
+        lean = gaussian_filter1d(lean, 3)
+        w = need[k] * (1 - ease((d - wide) / over))
+        b = h * (1 - need) + b * need
+    else:
+        lean = np.clip(gaussian_filter1d(c, 12, mode='wrap' if loop else 'nearest') * .3, -.05, .05)
+        w = 1 - ease((d - wide) / over)
+    ground = ground * (1 - w) + (b[k] + lean[k] * np.clip(y, -wide - over, wide + over)) * w
+    b = at(ground, P)
+    g = gaussian_filter1d(np.gradient(b), 1)
+    t = np.unwrap(np.arctan2(*np.gradient(P, axis=0).T[::-1]))
+    c = leans(P)[0] if (gauss := gaussian_filter(ground, .6)) is not None else 0
+    print(f'{len(P)} m, {b.min():.0f} to {b.max():.0f} m, {np.clip(np.diff(b), 0, None).sum():.0f} up, steepest {g.max():.2f} {g.min():.2f}, leans {abs(c).max():.2f}, tightest {1 / abs(np.gradient(gaussian_filter1d(t, 2))).max():.0f} m')
+    return b
+
+
+# the ford: where the way crosses the arm of the lake it goes down to a bed 14 inches under the water
+ford = np.argmin(np.hypot(MEADOW[:, 0] - 318, MEADOW[:, 1] - (H - 196)))
+s = abs((np.arange(len(MEADOW)) - ford + len(MEADOW) / 2) % len(MEADOW) - len(MEADOW) / 2)
+DEEP = .36
+bottom = LEVEL - DEEP + .1 * np.maximum(0, np.sqrt((np.maximum(s - 11, 0)) ** 2 + 4) - 2)
+dip = lambda b: np.minimum(b, bottom) * (s < 90) + b * (s >= 90) if True else b
+dry = lambda b: np.where(s > 17, np.maximum(dip(b), LEVEL + .35 * ease((s - 14) / 8)), dip(b))
+bed(MEADOW, 4.6, 9, 24, loop=True, dip=dry)
+bed(FIN, 2.7, 4.5, 1.5, keep=True)
+
+# ---- beyond the park: hills that fade into the plain
+far_X, far_Z = np.meshgrid(np.arange(-1200, W + 1201, 25.), np.arange(-1200, H + 1201, 25.))
+i = np.clip(far_Z + OUT, 0, SHAPE[0] - 1).astype(int); j = np.clip(far_X + OUT, 0, SHAPE[1] - 1).astype(int)
+away = np.hypot(np.maximum(np.maximum(-far_X, far_X - W), 0), np.maximum(np.maximum(-far_Z, far_Z - H), 0))
+edge = gaussian_filter(ground, 14)
+n = gaussian_filter(rng.standard_normal(far_X.shape), 5); n /= n.std()
+far = edge[i, j] * (1 - ease(away / 700)) + 14 * n * ease(away / 300) * (1 - ease((away - 600) / 500))
+# keep what lies beside the park low enough to look over
+def grid(h, x0, z0, G, step=.01):
+    d = np.round(h / step).astype('<i2')
+    return {'x0': x0, 'z0': z0, 'G': G, 'nx': h.shape[1], 'nz': h.shape[0], 'base': 0, 'step': step, 'd': base64.b64encode(d.tobytes()).decode()}
+
+
+def part(x0, z0, x1, z1, G):
+    soft = gaussian_filter(ground, .45 * G) if G > 1 else ground
+    return grid(soft[int(z0) + OUT:int(z1) + OUT + 1:G, int(x0) + OUT:int(x1) + OUT + 1:G], int(x0), int(z0), G)
+
+
+lo, hi = FIN.min(0) - 14, FIN.max(0) + 14
+data = {
+    'level': LEVEL, 'ford': int(ford),
+    'fine': part(lo[0], lo[1], hi[0], hi[1], 1), 'wide': part(-OUT, -OUT, W + OUT, H + OUT, 3), 'far': grid(far, -1200, -1200, 25, .02),
+    'meadow': np.round(MEADOW[:-1:2] * 100).astype(int).ravel().tolist(), 'fins': np.round(FIN[::2] * 100).astype(int).ravel().tolist(),
+}
+to = Path(__file__).resolve().parents[2] / 'app/data/tracks/survey-park.json'
+to.write_text(json.dumps(data, separators=(',', ':')) + '\n')
+print(to.name, round(to.stat().st_size / 1e3), 'KB, highest', ground.max().round(), 'lowest', ground.min().round(1))
+if len(sys.argv) > 2:
+    from PIL import Image, ImageDraw
+    gz, gx = np.gradient(ground)
+    l = np.clip(.55 + (gx - gz * -1) * .5 * .7, 0, 1)
+    rgb = np.stack([l * (.5 + .5 * np.clip(ground / 100, 0, 1)), l * .85, l * .6], -1)
+    rgb[(ground < LEVEL) & (lake > .02)] = [.2, .4, .6]
+    im = Image.fromarray((rgb * 255).astype('u1')); D = ImageDraw.Draw(im)
+    for P, c in ((MEADOW, 'white'), (FIN, 'red')):
+        D.line([(x + OUT, z + OUT) for x, z in P], fill=c, width=2)
+        for q in range(0, len(P), 200): D.text((P[q][0] + OUT + 4, P[q][1] + OUT), str(q), fill='yellow')
+    im.save(sys.argv[2])
+    np.save('/tmp/park-ground.npy', ground)
