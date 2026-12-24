@@ -121,6 +121,25 @@ test('low range goes in only at walking pace, and only for a truck on dirt', () 
   for (const [car, track] of [['mustang', 'offroad'], [BRONCO, 'fair']]) { const o = drive(car, track, null, false); assert.ok(!o.sim.hasLow); o.sim.range(); o.go(0.2); assert.ok(!o.c.crawl); }
 });
 
+test('at speed full steering uses the grip there is, and with Speed-sensitive steering off the wheels go to full lock', () => {
+  const turn = (car, sss) => {
+    const r = drive(car, 'dirttest', [3200, 1900, 0.6]), s = r.c.crawl, v = 40 / 2.237;
+    r.sim.save.opts.sss = sss;
+    s.vx = Math.cos(0.6) * v; s.vy = -Math.sin(0.6) * v; s.gear = 8;
+    for (const h of s.hubs) h.turn = v / s.truck.wheels.radius * M;
+    Object.assign(r.c.low, { hold: false, gas: 0.3 });
+    r.go(0.8, { steer: 1, throttle: 0.3 });
+    const a = Math.atan2(r.c.vy, r.c.vx);
+    r.go(0.7, { steer: 1, throttle: 0.3 });
+    return { g: Math.abs(turnTo(Math.atan2(r.c.vy, r.c.vx) - a)) / 0.7 * r.mph() / 2.237 / 9.81, wheels: -s.steer * 57.3, grip: s.grip, up: s.Z[2] };
+  };
+  for (const car of [BRONCO, RAPTOR]) {
+    const t = turn(car, true), full = turn(car, false);
+    assert.ok(t.g > t.grip * 0.88 && t.up > 0.97, `${car}: ${t.g.toFixed(2)} g of ${t.grip.toFixed(2)}`);
+    assert.ok(full.wheels > CRAWLERS[car].lock - 1, `${car}: ${full.wheels.toFixed(0)} degrees`);
+  }
+});
+
 test('on a hill the brake holds; let go and pressed again it is reverse, and the gas is forwards again', () => {
   const o = OBSTACLES.find(q => q.id === 'steep'), r = drive(RAPTOR, 'proving', [...placeOf(o, o.at + 8, 0), 0]);
   r.go(2, { throttle: 0.5 });
