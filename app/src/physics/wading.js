@@ -58,7 +58,7 @@ function splash(sim, c, T, wheels, { v, cos, sin, s, some }, dt) {
   const level = T.water.level * METRE, random = sim.env.random;
   for (const o of wheels) {
     if (o.deep < 0.03) continue;
-    const spin = Math.max(0, Math.abs(o.turn) - Math.abs(s.speed()) - 0.5), hard = v + spin * 0.7, x = o.x * METRE, y = o.z * METRE;
+    const spin = Math.max(0, Math.abs(o.turn) - Math.abs(s.speed()) - 0.5), under = Math.min(1, Math.max(0.12, 2.2 - 2.2 * o.deep / (2 * s.truck.wheels.radius / METRE))), hard = (v + spin * 0.7) * under, x = o.x * METRE, y = o.z * METRE;
     let n = Math.min(3, dt * Math.max(0, hard - 1.2) * 14);
     for (n = Math.floor(n) + (random() < n % 1 ? 1 : 0); n > 0; n--) { // drops: up and out to the side, a spinning wheel throws them back
       const out = o.side * (0.5 + random()) * hard * 0.24, back = -spin * 0.35 * random() * Math.sign(o.turn), up = (0.8 + random() * 1.2) * Math.min(6, 0.5 + hard * 0.42), t = (up + Math.sqrt(up * up + 2 * 9.81 * 0.4)) / 9.81;

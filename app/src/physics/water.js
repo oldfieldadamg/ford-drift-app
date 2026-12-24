@@ -201,7 +201,7 @@ export function createRipples(waves) {
       if (was && !jump) high[k] = clamp(high[k] + PUSHES * Math.min(1, o.deep / 0.2) * (now - foot(dx + mx, dz + mz, o, half, side)), -PLUNGE, PLUNGE);
       if (!now) continue;
       if (stir) rate[k] += (random() - 0.5) * stir * 6 * now;
-      foam[k] = Math.min(1, foam[k] + o.spray * now * STEP * (0.4 + random() * 1.2));
+      foam[k] = Math.min(1, foam[k] + o.spray * now * STEP * (0.1 + random() * 0.9));
     }
   }
   function spread() {
