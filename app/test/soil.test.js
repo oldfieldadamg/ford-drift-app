@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSim } from '../src/physics/sim.js';
+import { CELL, createEarthMap } from '../src/physics/earth-map.js';
 import { SOILS, pressing, rutAt, sinks, tyreOf } from '../src/physics/soil.js';
 import { createEarth } from '../src/render/earth.js';
 import { data } from './load.js';
@@ -33,7 +34,7 @@ test('a rolling truck leaves a rut that stays, and the ground beside it is untou
   assert.ok(deep().every(d => d > 0.03 && d < 0.05), deep().map(d => d.toFixed(3)).join());
   const side = c.car.wid * 0.39, back = (c.x - AT) / 2;
   for (const s of [-1, 1]) assert.ok(rutAt(c, AT + back, AT + s * side) / M > 0.03, 'a rut under each side');
-  assert.equal(rutAt(c, AT + back, AT), 0);
+  assert.ok(rutAt(c, AT + back, AT) === 0, 'nothing in the middle');
   assert.ok(events.rut.some(d => d.keep) && !events.mark.length, 'ruts are drawn, not black tyre marks');
 });
 
@@ -81,7 +82,7 @@ test('the same drive digs the same ruts, and a long one does not fill the memory
   assert.deepEqual(run(), run());
   const { c, drive } = onEarth({ mph: 60 });
   drive(1, {}, s => { s.x += 100; });
-  assert.ok(c.soil.map.tiles.size <= 1600);
+  assert.ok(c.soil.map.kept <= 5000);
 });
 
 test('the picture: ruts begin at nothing, the piece at the wheel grows, the oldest go first, and a new run starts clean', () => {
@@ -101,4 +102,58 @@ test('the picture: ruts begin at nothing, the piece at the wheel grows, the olde
   assert.equal(lumps.geometry.instanceCount, 2400);
   earth.clear();
   assert.deepEqual([drawn(), lumps.geometry.instanceCount], [0, 0]);
+});
+
+/** A loose bank of earth across the way, 2.4 m wide, high in metres. */
+function mound(c, x0, high) {
+  const m = c.soil.map;
+  for (let y = c.y - 20; y < c.y + 20; y += CELL) for (let x = x0 - 12; x < x0 + 12; x += CELL) m.h[m.place(x, y)] = high * M * Math.cos((x - x0) / 24 * Math.PI) ** 2;
+  m.blocks.fill(1);
+}
+const mapWith = f => { const m = createEarthMap(), k = CELL / 2; m.follow(0, 0); for (let y = -20; y < 20; y += CELL) for (let x = -20; x < 20; x += CELL) { m.h[m.place(x + k, y + k)] = f(x + k, y + k); m.blocks.fill(1); } return m; };
+
+test('ground that a car leaves behind is kept, and is there again when it comes back', () => {
+  const m = mapWith((x, y) => (Math.hypot(x, y) < 5 ? -2 : Math.hypot(x, y) < 8 ? 0.5 : 0)), look = () => [0, 3, 6, 7.5, 12].map(x => m.read(x, 1).toFixed(3)).join();
+  const was = look();
+  assert.equal(was, '-2.000,-2.000,0.500,0.500,0.000');
+  m.follow(2000, -900);
+  assert.equal(look(), was, 'read from far away');
+  assert.equal(m.read(2000, -900), 0, 'and nothing of it here');
+  m.follow(3, 3);
+  assert.equal(look(), was);
+});
+
+test('steep walls slide down, and no earth appears or vanishes', () => {
+  const m = mapWith((x, y) => (Math.hypot(x, y) < 5 ? -3 : 0)), sum = () => m.h.reduce((a, b) => a + b, 0), before = sum();
+  for (let k = 0; k < 400; k++) m.slide(0, 0, 14, 0.6, 1);
+  let steep = 0;
+  for (let x = -12; x < 12; x += CELL) steep = Math.max(steep, Math.abs(m.read(x + CELL, 0.2) - m.read(x, 0.2)) / CELL);
+  assert.ok(steep < 0.65, `rise over run ${steep.toFixed(2)}`);
+  assert.ok(Math.abs(sum() - before) < Math.abs(before) * 0.001);
+});
+
+test('wheels feel heaps: a truck rises over a loose mound and presses it flatter', () => {
+  const { sim, c, drive } = onEarth({ mph: 8 });
+  drive(0.1, {});
+  const x0 = c.x + 60;
+  mound(c, x0, 0.15);
+  let up = 0;
+  for (let k = 0; k < 120 && c.x < x0 + 60; k++) { drive(1 / 60, { throttle: 0.3 }); up = Math.max(up, ...c.wheels.map(w => -w.deep / M)); }
+  assert.ok(up > 0.05 && up < 0.15, `a wheel rose ${up.toFixed(3)} m`);
+  assert.ok(-rutAt(c, x0, c.y + c.car.wid * 0.39) < 0.13 * M && -rutAt(c, x0, c.y) > 0.14 * M, 'pressed under the wheels, not between them');
+});
+
+test('low range feels the same ground: the truck climbs over a mound and digs in too', () => {
+  const { sim, c, drive } = onEarth({ car: 'ford_bronco_4dr_2022' });
+  drive(0.3, {});
+  sim.range();
+  drive(0.3, {});
+  assert.ok(c.crawl, 'it is in low range');
+  const x0 = c.x + 45;
+  mound(c, x0, 0.25);
+  const level = c.crawl.z;
+  let up = 0;
+  for (let k = 0; k < 900 && c.x < x0 + 45; k++) { drive(DT, { throttle: 0.35 }); up = Math.max(up, c.crawl.z - level); }
+  assert.ok(c.x > x0, `it got to ${((c.x - x0) / M).toFixed(1)} m`);
+  assert.ok(up > 0.08 && up < 0.25, `${up.toFixed(3)} m up`);
 });
