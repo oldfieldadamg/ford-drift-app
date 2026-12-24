@@ -6,7 +6,7 @@ const METRE = 10.17, GATES = 8; // a trail counts when the truck came past each 
 const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 
 export function trailStep(sim, c, T, dt) {
-  const now = c.trail ||= { id: null, seen: null, t: 0, gates: 0, slow: 0 }, { trail, s, d } = T.park.near(c.x / METRE, c.y / METRE);
+  const now = c.trail ||= { id: null, seen: null, t: 0, gates: 0, share: 0 }, { trail, s, d } = T.park.near(c.x / METRE, c.y / METRE);
   now.t += dt;
   if (!trail || d > trail.half + 1) return;
   if (now.id !== trail.id) {
@@ -17,6 +17,7 @@ export function trailStep(sim, c, T, dt) {
     now.id = trail.id; now.gates = 0;
     if (!trail.closed) now.t = 0;
   }
+  now.share = s / trail.length;
   if (trail.closed) return;
   now.gates |= 1 << Math.min(GATES - 1, Math.floor(s / trail.length * GATES));
   if (now.gates === (1 << GATES) - 1 && (s < 8 || s > trail.length - 8)) {

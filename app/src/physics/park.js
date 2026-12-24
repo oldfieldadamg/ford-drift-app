@@ -23,15 +23,15 @@ export const LEDGES = [
 /** A bowl in the rock beside the trail, for who wants it: long and wide are half its size. */
 export const TUB = { s: 764, y: -5.4, long: 6, wide: 3.7, deep: 1.1 };
 /** Where stones lie: [from, to, how many, the highest]. */
-const STONY = { meadow: [[560, 625, 60, 0.13], [1340, 1420, 90, 0.18], [2380, 2440, 60, 0.16]], fins: [[286, 309, 26, 0.34], [484, 501, 20, 0.36], [964, 990, 26, 0.3]] };
-export const MUD = [838, 866]; // on the Meadow Loop
-const ROLLERS = [[470, 545], [2080, 2165]]; // long waves in the road, 9 m apart
+const STONY = { meadow: [[923, 983, 60, 0.16], [1943, 2023, 90, 0.18], [2738, 2803, 60, 0.13]], fins: [[286, 309, 26, 0.34], [484, 501, 20, 0.36], [964, 990, 26, 0.3]] };
+export const MUD = [2497, 2525]; // on the Meadow Loop
+const ROLLERS = [[1198, 1283], [2818, 2893]]; // long waves in the road, 9 m apart
 /** Boards: { trail, s, text }. They stand on the right for who comes along. */
 export const SIGNS = [
-  { trail: 'meadow', s: 236, text: ['LAKE FORD', '14 INCHES'] }, { trail: 'meadow', s: 456, text: ['ROLLERS', 'EASY ON THE GAS'] }, { trail: 'meadow', s: 824, text: ['MUD HOLLOW', 'KEEP MOVING'] },
-  { trail: 'meadow', s: 1326, text: ['ROCKY PATCH', 'STONES TO 7 INCHES'] }, { trail: 'meadow', s: 2066, text: ['ROLLERS', 'EASY ON THE GAS'] },
+  { trail: 'meadow', s: 908, text: ['ROCKY PATCH', 'STONES TO 6 INCHES'] }, { trail: 'meadow', s: 1184, text: ['ROLLERS', 'EASY ON THE GAS'] }, { trail: 'meadow', s: 1928, text: ['ROCKY PATCH', 'STONES TO 7 INCHES'] },
+  { trail: 'meadow', s: 2480, text: ['MUD HOLLOW', 'KEEP MOVING'] }, { trail: 'meadow', s: 2804, text: ['ROLLERS', 'EASY ON THE GAS'] }, { trail: 'meadow', s: 3078, text: ['LAKE FORD', '14 INCHES'] },
   { trail: 'fins', s: 150, text: ['FIRST FIN', '42% UP'] }, { trail: 'fins', s: 203, text: ['THE STAIRCASE', '12, 12 AND 15 INCHES'] }, { trail: 'fins', s: 284, text: ['ROCK GARDEN', 'PICK A LINE'] }, { trail: 'fins', s: 398, text: ['LEDGE', '18 INCHES'] },
-  { trail: 'fins', s: 505, text: ['SECOND FIN', '40% UP, STAY LEFT'] }, { trail: 'fins', s: 726, text: ['THE BIG STEP', '30 INCHES. WAY AROUND ON THE LEFT'] }, { trail: 'fins', s: 752, text: ['THE BATHTUB', 'ON THE LEFT, IF YOU DARE'] }, { trail: 'fins', s: 858, text: ['WAY DOWN', '18 INCH DROP, THEN 43%'] },
+  { trail: 'fins', s: 505, text: ['SECOND FIN', '40% UP, STAY IN THE MIDDLE'] }, { trail: 'fins', s: 726, text: ['THE BIG STEP', '30 INCHES. WAY AROUND ON THE LEFT'] }, { trail: 'fins', s: 752, text: ['THE BATHTUB', 'ON THE LEFT, IF YOU DARE'] }, { trail: 'fins', s: 858, text: ['WAY DOWN', '18 INCH DROP, THEN 43%'] },
 ];
 
 function stonesOf(id) {
@@ -168,7 +168,7 @@ export function offroadPark(file) {
   const line = t => t.pts.filter((_, i) => i % 16 === 0 || !t.closed && i === t.pts.length - 1).map(p => p.map(v => v * METRE));
   return {
     name: 'Red Fins Trail Park', stars: 2, width: 2 * meadow.half * METRE, theme: 'park', surf: 'dirt', ww: SIZE[0] * METRE, wh: SIZE[1] * METRE, practice: true, crawl: true, tags: ['off'],
-    desc: 'An off-road park to roam in, for trucks with a low range. The Meadow Loop goes 2 miles around the mountain through forest, mud and a ford. Red Fins climbs over real sandstone fins from Moab, measured from the air, with ledges up to 30 inches and a way around the worst. Colored posts show the way.',
+    desc: 'An off-road park to roam in, for trucks with a low range. The Meadow Loop goes 2 miles around the mountain, through forest, mud and a ford. Red Fins climbs over real sandstone fins from Moab, measured from the air, with ledges up to 30 inches and a way around the worst. Colored posts show the way.',
     ctrl: line(meadow), branches: others.map(line), park,
     elev: { f: park.height, raw: park.height, x0: 0, z0: 0, G: 16, nx: 0, nz: 0 }, feat: none,
     ground: park.ground, water: park.water,

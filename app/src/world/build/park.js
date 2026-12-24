@@ -106,8 +106,8 @@ function camp(X, boards) {
   for (const e of [-1, 1]) flat.cyl(gx - s * reach * e, h - 6, gz + c * reach * e, 3.2, 78, 8, WOOD, 0);
   flat.box(gx, h + 66, gz, 4, 5, reach * 2 + 14, times(WOOD, 0.8), 0, -way);
   for (const f of [-1, 1]) { // to be read from both sides
-    const p = (across, y) => [gx + c * 2.4 * f - s * across * f, h + y, gz + s * 2.4 * f + c * across * f];
-    boards.push({ text: ['RED FINS TRAIL PARK', f < 0 ? 'MEADOW LOOP, 2.1 MILES' : 'RED FINS, 1/3 MILE AHEAD'], corners: [p(38 * -f * f, 44), p(38, 44), p(38, 63), p(-38, 63)], normal: [c * f, 0, s * f] });
+    const p = (across, y) => [gx + c * 2.4 * f + s * across * f, h + y, gz + s * 2.4 * f - c * across * f];
+    boards.push({ text: ['RED FINS TRAIL PARK', f < 0 ? 'RED FINS 1/4 MILE, THEN AROUND' : 'BASE CAMP'], corners: [p(-38, 44), p(38, 44), p(38, 63), p(-38, 63)], normal: [c * f, 0, s * f] });
   }
   rec.off--;
   const canopy = (x, z, colour, wide = 15) => { const [px, pz] = at(x, z); for (const a of [-1, 1]) for (const b of [-1, 1]) main.cyl(px + a * wide, 0, pz + b * wide, 0.6, 24, 5, [0.8, 0.8, 0.82], 10); main.lathe([[wide * 1.5, 24], [0, 34]], 4, colour, 0, px, 0, pz); main.box(px, 7.2, pz + wide * 0.4, wide * 1.5, 0.8, 7, [0.9, 0.9, 0.88], 0); };
