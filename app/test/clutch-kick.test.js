@@ -4,23 +4,25 @@ import assert from 'node:assert/strict';
 import { engineOf, readSound } from '../src/audio/engines.js';
 import { createRevs } from '../src/audio/revs.js';
 import { createSim } from '../src/physics/sim.js';
+import { revs as dial } from '../src/ui/readouts.js';
 import { data } from './load.js';
 
 const DT = 1 / 120, MPH = 0.22, IN = 1, OUT = 1.3;
 const REAR = ['mustang', ...Object.values(data.cars).filter(p => (p.drive || 'rwd') === 'rwd' && p.uid !== 'redbull_rb22_2026').map(p => p.uid)];
 
-/** 45 mph on a road that never ends. see: called after every step with the car, the time and what is heard: { revs (share of the redline), load }. */
-function drive({ car, seconds, input, see }) {
+/** 45 mph on a road that never ends. see: called after every step with the car, the time, what is heard: { revs (share of the redline), load }, and the dial (the same share). */
+function drive({ car, mph = 45, seconds, input, see }) {
   const sim = createSim({ ...data, save: { padLayout: 'open', opts: { time: 0 } }, onEvent(type, d) { if (type === 'error') throw d.error; } });
   sim.start({ car, track: 'skid', mode: 'drift' });
   const c = sim.state, ear = createRevs({ random: () => 0.5 });
   ear.engine = engineOf(readSound(c.car?.pkg?.sound));
-  Object.assign(c, { cd: 0, vx: 45 / MPH * Math.cos(c.a), vy: 45 / MPH * Math.sin(c.a) });
+  Object.assign(c, { cd: 0, vx: mph / MPH * Math.cos(c.a), vy: mph / MPH * Math.sin(c.a) });
+  let shown;
   for (let t = 0; t < seconds; t += DT) {
     Object.assign(c, { x: 2800, y: 1500 });
     sim.step(DT, input(t));
     ear.step(DT, c, sim.params.maxSpeed, sim.clutch);
-    see(c, t, { revs: ear.rpm / ear.engine.red, load: ear.load });
+    see(c, t, { revs: ear.rpm / ear.engine.red, load: ear.load }, (shown = dial(c, sim.redline, sim.params.maxSpeed, shown, DT, ear.rpm / ear.engine.red)) / sim.redline);
   }
 }
 const spin = c => (c.wr - (c.vx * Math.cos(c.a) + c.vy * Math.sin(c.a))) * MPH; // mph the rear wheels are faster than the road
@@ -51,6 +53,17 @@ test('floored in a slide, dial and sound show the engine as the wheels turn it, 
     } });
     assert.ok(cut / steps < 0.05, `${car}: cut ${Math.round(cut / steps * 100)}% of the time`);
     assert.ok(off < 0.08, `${car}: the dial is ${off} off`);
+  }
+});
+
+test('clutch in and floored: from idle to the redline as fast as a free engine, in the sound and on the dial too', () => {
+  for (const car of REAR) {
+    const at = {};
+    drive({ car, mph: 0, seconds: 2, input: t => ({ throttle: t > 0.5 ? 1 : 0, clutch: true }), see(c, t, ear, shown) {
+      if (t > 0.5) for (const [name, revs] of [['engine', c.eng], ['sound', ear.revs], ['dial', shown]]) if (revs > 0.95) at[name] ??= t - 0.5;
+    } });
+    assert.ok(at.engine > 0.08 && at.engine < 0.55, `${car}: the engine takes ${at.engine} s`);
+    for (const name of ['sound', 'dial']) assert.ok(at[name] < at.engine + 0.1, `${car}: the ${name} takes ${at[name]} s, the engine ${at.engine}`);
   }
 });
 

@@ -97,6 +97,6 @@ export function revs(state, redline, maxSpeed, shown, dt, engine) {
   if (state.crawl) return shown == null ? state.crawl.rpm : shown + (state.crawl.rpm - shown) * Math.min(1, dt * 18);
   const idle = Math.min(900, redline * 0.12), real = state.v4p && state.v4px != null;
   const share = real ? Math.min(state.v4px, 1.01) : engine ?? 0.12 + 0.8 * clamp((state.sp || 0) / (maxSpeed || 800), 0, 1);
-  const now = (state.sp || 0) < 5 && !(state.v4p && state.v4pspin) ? Math.max(idle, (engine || 0) * redline) : Math.max(idle, share * redline);
-  return shown == null ? now : shown + (now - shown) * Math.min(1, dt * 18);
+  const now = (state.sp || 0) < 5 && state.revs == null && !(state.v4p && state.v4pspin) ? Math.max(idle, (engine || 0) * redline) : Math.max(idle, share * redline);
+  return shown == null ? now : shown + (now - shown) * Math.min(1, dt * (state.revs == null ? 18 : 30)); // true revs (physics/clutch.js) are followed as closely as in the sound
 }
