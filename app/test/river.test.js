@@ -5,7 +5,7 @@ import { CRAWLERS, createCrawler } from '../src/physics/crawler.js';
 import { FORDS, LEVEL, currentAt, depthAt, fordAt } from '../src/physics/river.js';
 import { createSim } from '../src/physics/sim.js';
 import { trackQuery } from '../src/physics/track.js';
-import { CELL, CELLS, createWade, createWaves } from '../src/physics/water.js';
+import { CELL, CELLS, RING, RINGS, createRipples, createWade, createWaves } from '../src/physics/water.js';
 import { data } from './load.js';
 
 const M = 10.168, METRE = 10.17, DT = 1 / 120, [BRONCO, RAPTOR] = Object.keys(CRAWLERS), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), turnTo = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -40,7 +40,7 @@ test('waves run at the square root of g times the depth, and no water gets lost'
   for (const deep of [0.3, 0.75]) {
     const w = createWaves({ depth: (x, z) => Math.max(Math.abs(x), Math.abs(z)) < 13 ? deep : 0 }), mid = CELLS / 2, sum = () => w.high.reduce((a, b) => a + b, 0), press = createWade(CRAWLERS[BRONCO], M);
     w.follow(0, 0);
-    w.step(DT, { x: 0, z: 0, cos: 1, sin: 0, wade: press, bottom: 1, wheels: [{ x: 0, z: 0, deep: 1e-3, spray: 0 }] }); // wakes the water
+    w.step(DT, { x: 0, z: 0, cos: 1, sin: 0, wade: press, bottom: 1, whole: 0, wet: true }); // wakes the water
     for (let j = 0; j < CELLS; j++) for (let i = 0; i < CELLS; i++) if (w.deep[j * CELLS + i]) w.high[j * CELLS + i] = 0.05 * Math.exp(-(((i - mid) * CELL) ** 2)); // a ridge from side to side
     const before = sum(), crest = () => { let best = mid + 6; for (let i = mid + 6; i < CELLS - 12; i++) if (w.high[mid * CELLS + i] > w.high[mid * CELLS + best]) best = i; return (best - mid) * CELL; };
     for (let k = 0; k < 120 * 2; k++) w.step(DT, null);
@@ -49,6 +49,29 @@ test('waves run at the square root of g times the depth, and no water gets lost'
     assert.ok(Math.abs(speed / real - 1) < 0.15, `${speed.toFixed(2)} m/s in ${deep} m, really ${real.toFixed(2)}`);
     assert.ok(Math.abs(sum() / before - 1) < 0.03, `${(sum() / before * 100).toFixed(1)}% of the water is left`);
   }
+});
+
+test('a floating truck paddles at walking pace and turns a little; standing on its wheels it does not', () => { // an Argo, 549 kg on eight paddle tyres, does 3 mph
+  for (const id of [BRONCO, RAPTOR]) {
+    const swim = (steer, gas = 1) => { const { s, run } = standing(CRAWLERS[id], 1.45); run(3); s.most = 2; let yaw = 0; for (let i = 0; i < 960 * 6; i++) { s.step(1 / 960, gas, 0, steer); yaw += s.wz / 960; } return [s.speed() * 2.237, yaw * 180 / Math.PI, s.gear]; };
+    const [ahead, straight, gear] = swim(0), [, left] = swim(0.5), [, right] = swim(-0.5), [idle] = swim(0, 0);
+    assert.ok(ahead > 1 && ahead < 3 && Math.abs(idle) < 1 && Math.abs(straight) < 2, `${id}: ${ahead.toFixed(1)} mph, ${idle.toFixed(1)} without gas`);
+    assert.ok(left > 12 && left < 90 && Math.abs(left + right) < 5, `${id} turns ${left.toFixed(0)} and ${right.toFixed(0)} degrees in 6 s`);
+    assert.ok(gear <= 2);
+  }
+});
+
+test('each wheel leaves a wake that trails behind it in a V and goes away', () => {
+  const waves = createWaves({ depth: () => 0.3 }), r = createRipples(waves), v = 1.6, size = () => Math.max(...r.high.map(Math.abs)), at = (x, z) => Math.abs(r.high[Math.floor((z - r.z0) / RING) * RINGS + Math.floor((x - r.x0) / RING)]);
+  waves.follow(0, 0); r.follow(0, 0);
+  const roll = (x, speed) => r.step(DT, [{ x, z: 0, cos: 1, sin: 0, deep: 0.3, v: speed, spin: 0, spray: 0 }], 0.45, () => 0.5);
+  for (let t = 0; t < 1; t += DT) roll(0, 0);
+  assert.ok(size() < 1e-6, 'a wheel that stands makes no waves');
+  for (let t = 0; t < 2.5; t += DT) roll(v * t, v);
+  const ahead = Math.max(...[1, 1.5, 2].map(d => at(4 + d, 0))), side = Math.max(...Array.from({ length: 30 }, (_, k) => at(2.5, k * 0.1))), far = at(2.5, 2.5);
+  assert.ok(ahead < 1e-4 && side > 0.005 && far < 1e-3 && size() <= 0.15, [ahead, side, far, size()].join(' '));
+  for (let t = 0; t < 5; t += DT) r.step(DT, [], 0.45, () => 0.5);
+  assert.ok(size() < 0.01, `${size()} m are left after 5 s`);
 });
 
 /** A run at the river. at: a ford and how far before the middle of the river, or a point and heading. */
@@ -84,6 +107,7 @@ test('downstream of the deep ford a truck floats away with the current, and RECO
   for (let k = 0; k < 6 / DT; k++) r.step({});
   assert.ok(r.said.some(t => t.startsWith('Floating')), r.said.join(' | '));
   assert.ok(c.y / METRE - z > 0.4, `it drifted ${(c.y / METRE - z).toFixed(2)} m`);
+  for (let k = 0; k < 8 / DT; k++) { r.step({ throttle: 1 }); assert.ok(c.gear <= 3, `gear ${c.gear}`); }
   r.sim.reset();
   for (let k = 0; k < 1 / DT; k++) r.step({});
   assert.ok(trackQuery(r.sim, r.sim.track, c.x, c.y).d < r.sim.track.width / 2);

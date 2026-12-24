@@ -220,6 +220,6 @@ function feel(sim, c, T, s, low, dt) {
 export function shiftLow(c, dir) {
   const s = c.crawl;
   if (!s.manual || s.back) return;
-  const g = clamp(s.gear + dir, 0, s.truck.gears.length - 1);
+  const g = clamp(s.gear + dir, 0, s.most);
   if (g !== s.gear) { s.gear = g; s.shifting = 0.25; }
 }

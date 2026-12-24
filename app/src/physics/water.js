@@ -11,6 +11,9 @@ const OPEN = 0.12; // the same for what is under the floor
 const NOSE = 1.1, SIDE = 1.3, UNDER = 1; // drag, by the size of the wetted part
 const FRAME = 0.35; // how much of the space under the floor stands in the way of the water
 const TYRE = 0.6, WIDTH = 0.317, RIM = 0.6; // drag of a wheel; 12.5 inches; share of a wheel that is not water
+const PADDLE = 0.006; // m2: a spinning tyre pushes water back like a paddle wheel, but the wheel arch holds back what the upper half would push forwards again. As much as about one row of lugs, 15 mm deep, would. Set so that a floating truck does 1 to 2 mph: an Argo, 549 kg on eight paddle tyres, does 3
+const FROTH = 8; // m/s: a tyre that spins faster than this runs in its own froth and pushes no harder
+const CHURN = 0.03; // m2: what the whole tread costs the engine
 const BEHIND = 0.6; // back wheels run in the wake of the front ones
 
 /** truck: one of CRAWLERS. metre: game units in a metre. */
@@ -26,13 +29,16 @@ export function createWade(truck, metre) {
   const w = {
     /** Set by who knows the place: the surface, and the current as the crawler counts, y to the left. */
     level: -Infinity, fx: 0, fy: 0,
-    /** What came of it: how much the water carries (N), what it holds the truck back with (N, in the map's directions), and how deep each wheel stands (m). */
+    /** What came of it: how much the water carries (N), what it holds the body back with (N, in the map's directions), and how deep each wheel stands (m). */
     lift: 0, dragX: 0, dragY: 0, wheels: [0, 0, 0, 0],
+    /** What the water does to each turning wheel, N m. */
+    churn: [0, 0, 0, 0],
     long, wide, floor, from,
     /** One step of the crawler. s: its state, push(fx, fy, fz, rx, ry, rz): a force at a place, from the centre of gravity. */
     press(s, push) {
       w.lift = w.dragX = w.dragY = 0;
       const { X, Y, Z } = s, up = Math.max(0.35, Math.abs(Z[2]));
+      w.churn.fill(0);
       if (s.z - 3 > w.level) { w.wheels.fill(0); return; }
       for (const o of boxes) {
         const rz = X[2] * o.x + Y[2] * o.y + Z[2] * o.z, wet = clamp((w.level - s.z - rz) / (o.high * up) + 0.5, 0, 1);
@@ -49,11 +55,11 @@ export function createWade(truck, metre) {
         const [f, l] = at[i], d = s.hubs[i].u - hang, rx = X[0] * f + Y[0] * l + Z[0] * d, ry = X[1] * f + Y[1] * l + Z[1] * d, rz = X[2] * f + Y[2] * l + Z[2] * d, deep = clamp(w.level - s.z - rz + R, 0, 2 * R);
         w.wheels[i] = deep;
         if (!deep) continue;
-        const q = deep / (2 * R), part = q * q * (3 - 2 * q), vx = s.vx + s.wy * rz - s.wz * ry - w.fx, vy = s.vy + s.wz * rx - s.wx * rz - w.fy, along = vx * X[0] + vy * X[1], over = vx * Y[0] + vy * Y[1];
-        const fa = -0.5 * RHO * TYRE * WIDTH * deep * ((i > 1) === (along > 0) ? BEHIND : 1) * Math.abs(along) * along, fo = -0.5 * RHO * SIDE * Math.PI * R * R * part * Math.abs(over) * over, lift = RHO * G * Math.PI * R * R * WIDTH * RIM * part;
-        const dx = X[0] * fa + Y[0] * fo, dy = X[1] * fa + Y[1] * fo;
-        w.lift += lift; w.dragX += dx; w.dragY += dy;
-        push(dx, dy, lift, rx, ry, rz);
+        const q = deep / (2 * R), part = q * q * (3 - 2 * q), turn = i < 2 ? s.steer : 0, ct = Math.cos(turn), st = Math.sin(turn), hx = X[0] * ct + Y[0] * st, hy = X[1] * ct + Y[1] * st, gx = Y[0] * ct - X[0] * st, gy = Y[1] * ct - X[1] * st, vx = s.vx + s.wy * rz - s.wz * ry - w.fx, vy = s.vy + s.wz * rx - s.wx * rz - w.fy, along = vx * hx + vy * hy, over = vx * gx + vy * gy, rim = s.hubs[i].turn * R, back = clamp(rim - along, -FROTH, FROTH);
+        w.churn[i] = -0.5 * RHO * CHURN * part * Math.abs(rim) * rim * R;
+        const fa = 0.5 * RHO * PADDLE * part * Math.abs(back) * back - 0.5 * RHO * TYRE * WIDTH * deep * ((i > 1) === (along > 0) ? BEHIND : 1) * Math.abs(along) * along, fo = -0.5 * RHO * SIDE * Math.PI * R * R * part * Math.abs(over) * over, lift = RHO * G * Math.PI * R * R * WIDTH * RIM * part;
+        w.lift += lift;
+        push(hx * fa + gx * fo, hy * fa + gy * fo, lift, rx, ry, rz);
       }
     },
   };
@@ -90,10 +96,10 @@ export function createWaves(water) {
       if (!w.live) wasWet = false;
       w.moved++;
     },
-    /** truck: { x, z, cos, sin, wade: from createWade, bottom: height of its floor over the still surface, wheels: [{ x, z, deep, spray }] }, or null for no truck. dt: seconds. */
+    /** truck: { x, z, cos, sin, wade: from createWade, bottom: height of its floor over the still surface, whole: 0 to 1, how much of a wave the body makes, wheels: from wading.js }, or null for no truck. dt: seconds. */
     step(dt, truck) {
       if (!w.live) return;
-      const wet = !!truck && truck.wheels.some(o => o.deep > 0);
+      const wet = !!truck?.wet;
       wasWet ||= wet;
       if (!wasWet) return; // nobody has touched this water yet
       press.fill(0);
@@ -102,11 +108,12 @@ export function createWaves(water) {
       w.moved++;
     },
   };
-  /** The floor of the truck holds the surface down, and what holds the truck back pushes the water along. */
-  function stamp({ x, z, cos, sin, wade, bottom, wheels }, dt) {
-    const sunk = Math.max(0, -bottom), { long, wide, from } = wade, cx = (x - w.x0) / CELL, cz = (z - w.z0) / CELL, reach = Math.ceil((long / 2 + 1.5) / CELL), nose = from + long;
+  /** The floor of the truck holds the surface down, and what holds its body back pushes the water along. The wheels make waves of their own, see createRipples. */
+  function stamp({ x, z, cos, sin, wade, bottom, whole }, dt) {
+    if (!whole) return;
+    const sunk = whole * Math.max(0, -bottom), { long, wide, from } = wade, cx = (x - w.x0) / CELL, cz = (z - w.z0) / CELL, reach = Math.ceil((long / 2 + 1.5) / CELL), nose = from + long;
     const fx = -wade.dragX, fz = wade.dragY, v = Math.hypot(fx, fz); // the crawler counts y to the left, the map z to the right
-    const share = BOW * Math.min(v / RHO, 12) / (wide * 1.6) * dt, px = v ? fx / v * share : 0, pz = v ? fz / v * share : 0; // spread over the 1.6 m around the bow
+    const share = whole * BOW * Math.min(v / RHO, 12) / (wide * 1.6) * dt, px = v ? fx / v * share : 0, pz = v ? fz / v * share : 0; // spread over the 1.6 m around the bow
     for (let j = Math.max(1, Math.floor(cz - reach)); j < Math.min(N - 1, cz + reach); j++) for (let i = Math.max(1, Math.floor(cx - reach)); i < Math.min(N - 1, cx + reach); i++) {
       const k = j * N + i, dx = (i + 0.5 - cx) * CELL, dz = (j + 0.5 - cz) * CELL, f = dx * cos + dz * sin, s = -dx * sin + dz * cos;
       if (deep[k] < THIN) continue;
@@ -114,15 +121,6 @@ export function createWaves(water) {
       if (sunk && inside) press[k] = Math.max(press[k], Math.min(sunk, deep[k] * 0.9) * inside);
       const lead = px * cos + pz * sin >= 0 ? nose - f : f - from; // how far behind the end that goes first
       if (lead > -0.8 && lead < 0.8 && Math.abs(s) < wide / 2 + 0.1) { qx[k] += px; qz[k] += pz; }
-    }
-    for (const o of wheels) if (o.deep > 0.02) {
-      const i = Math.floor((o.x - w.x0) / CELL), j = Math.floor((o.z - w.z0) / CELL);
-      for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) {
-        const k = (j + b) * N + i + a; if (i + a < 1 || j + b < 1 || i + a >= N - 1 || j + b >= N - 1 || deep[k] < THIN) continue;
-        const near = a || b ? 0.45 : 1;
-        press[k] = Math.max(press[k], Math.min(o.deep, deep[k]) * 0.2 * near);
-        foam[k] = Math.min(1, foam[k] + o.spray * near * dt);
-      }
     }
   }
   function flow() {
@@ -151,4 +149,82 @@ export function createWaves(water) {
     for (let j = 1; j < N - 1; j++) high.set(other.subarray(j * N + 1, j * N + N - 1), j * N + 1);
   }
   return w;
+}
+
+export const RINGS = 192, RING = 0.1; // the square of the small waves: 19 m
+const SMALL = 0.8, TIRE = 0.7; // m/s: waves 40 cm long run this fast on deeper water. TIRE, per second: how fast they tire
+const PUSHES = 0.32, LUGS = 0.05, PLUNGE = 0.09; // how much water a rolling wheel lifts in front of it, how much a spinning one stirs, and the highest small wave, m
+
+/**
+ * The small waves, a wake for each wheel. The long waves above run faster than a truck wades, so a slow truck leaves no wake in them; these are slower than walking pace and trail behind a wheel in a V, as real ones do.
+ * The water that a wheel pushes away rises in front of it and is missing behind it: the idea is Evan Wallace's (WebGL Water), the rest is ours. waves: from createWaves, for the depth.
+ */
+export function createRipples(waves) {
+  const M = RINGS, SHIFT = 10, high = new Float32Array(M * M), rate = new Float32Array(M * M), foam = new Float32Array(M * M), wet = new Uint8Array(M * M), other = new Float32Array(M * M);
+  const last = [];
+  let left = 0, awake = 0;
+  const w = {
+    high, foam, x0: 0, z0: 0, moved: 0,
+    follow(x, z) {
+      const x0 = Math.round((x - M * RING / 2) / RING / SHIFT) * SHIFT * RING, z0 = Math.round((z - M * RING / 2) / RING / SHIFT) * SHIFT * RING, di = Math.round((x0 - w.x0) / RING), dj = Math.round((z0 - w.z0) / RING);
+      if (w.moved && !di && !dj) return;
+      for (const list of [high, rate, foam]) {
+        other.fill(0);
+        for (let j = Math.max(0, -dj); w.moved && j < Math.min(M, M - dj); j++) for (let i = Math.max(0, -di); i < Math.min(M, M - di); i++) other[j * M + i] = list[(j + dj) * M + i + di];
+        list.set(other);
+      }
+      w.x0 = x0; w.z0 = z0;
+      for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) {
+        const a = Math.floor((x0 + (i + 0.5) * RING - waves.x0) / CELL), b = Math.floor((z0 + (j + 0.5) * RING - waves.z0) / CELL);
+        wet[j * M + i] = i && j && i < M - 1 && j < M - 1 && a >= 0 && b >= 0 && a < CELLS && b < CELLS && waves.deep[b * CELLS + a] > THIN ? 1 : 0;
+      }
+      w.moved++;
+    },
+    /** wheels: [{ x, z, cos, sin: which way it points, deep, v: how fast it goes through the water, spin: how much faster it turns, spray }]. */
+    step(dt, wheels, radius, random) {
+      if (wheels.some(o => o.deep > 0.02)) awake = 6;
+      else if ((awake -= dt) <= 0) { last.length = 0; return; }
+      for (left = Math.min(left + dt, 4 * STEP); left >= STEP; left -= STEP) { wheels.forEach((o, i) => roll(o, i, radius, random)); spread(); }
+      w.moved++;
+    },
+  };
+  /** One wheel goes from where it was to where it is. */
+  function roll(o, n, radius, random) {
+    const was = last[n];
+    last[n] = o.deep > 0.02 ? { x: o.x, z: o.z } : undefined;
+    if (!last[n]) return;
+    const mx = was ? o.x - was.x : 0, mz = was ? o.z - was.z : 0, jump = mx * mx + mz * mz > 1, half = Math.sqrt(Math.max(0.01, radius * radius - Math.max(0, radius - o.deep) ** 2)) + 0.05, side = WIDTH / 2 + 0.05;
+    const cx = (o.x - w.x0) / RING, cz = (o.z - w.z0) / RING, reach = Math.ceil((half + 0.25) / RING), stir = Math.min(1, o.spin / 8) * LUGS;
+    for (let j = Math.max(1, Math.floor(cz - reach)); j <= Math.min(M - 2, cz + reach); j++) for (let i = Math.max(1, Math.floor(cx - reach)); i <= Math.min(M - 2, cx + reach); i++) {
+      const k = j * M + i; if (!wet[k]) continue;
+      const dx = (i + 0.5 - cx) * RING, dz = (j + 0.5 - cz) * RING, now = foot(dx, dz, o, half, side);
+      if (was && !jump) high[k] = clamp(high[k] + PUSHES * Math.min(1, o.deep / 0.2) * (now - foot(dx + mx, dz + mz, o, half, side)), -PLUNGE, PLUNGE);
+      if (!now) continue;
+      if (stir) rate[k] += (random() - 0.5) * stir * 6 * now;
+      foam[k] = Math.min(1, foam[k] + o.spray * now * STEP * (0.4 + random() * 1.2));
+    }
+  }
+  function spread() {
+    const k = (SMALL / RING) ** 2 * STEP, tire = Math.exp(-TIRE * STEP), fade = Math.exp(-0.8 * STEP);
+    for (let j = 1; j < M - 1; j++) for (let c = j * M + 1, end = j * M + M - 1; c < end; c++) {
+      if (!wet[c]) continue;
+      const h = high[c];
+      rate[c] = (rate[c] + k * ((wet[c - 1] ? high[c - 1] : h) + (wet[c + 1] ? high[c + 1] : h) + (wet[c - M] ? high[c - M] : h) + (wet[c + M] ? high[c + M] : h) - 4 * h)) * tire;
+    }
+    for (let j = 1; j < M - 1; j++) { // the square ends softly
+      const top = Math.min(j, M - 1 - j);
+      for (let i = 1, c = j * M + 1; i < M - 1; i++, c++) {
+        if (!wet[c]) { high[c] = foam[c] = 0; continue; }
+        const rim = Math.min(top, i, M - 1 - i);
+        high[c] = (high[c] + rate[c] * STEP) * (rim < 12 ? 0.9 + rim / 120 : 0.998);
+        foam[c] *= fade;
+      }
+    }
+  }
+  return w;
+}
+/** Where a wheel stands in the surface: 1 inside, 0 outside, soft in between. */
+function foot(dx, dz, { cos, sin }, half, side) {
+  const f = Math.abs(dx * cos + dz * sin) / half, s = Math.abs(dz * cos - dx * sin) / side, d = Math.sqrt(f * f + s * s);
+  return d < 0.6 ? 1 : d > 1.4 ? 0 : (1.4 - d) / 0.8;
 }

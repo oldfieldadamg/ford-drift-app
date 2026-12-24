@@ -1,7 +1,7 @@
 // The river on screen: one strip from bank to bank, and a finer square around the truck that goes up and down with the waves of physics/water.js. Two draws, only on tracks with water.
-import { BufferAttribute, BufferGeometry, Color, DataTexture, DataUtils, DynamicDrawUsage, Group, HalfFloatType, LinearFilter, Mesh, RGBAFormat, ShaderMaterial, SRGBColorSpace, UniformsLib, UniformsUtils, Vector2, Vector3, Vector4 } from 'three';
+import { BufferAttribute, BufferGeometry, Color, DataTexture, DataUtils, DynamicDrawUsage, Group, HalfFloatType, LinearFilter, Mesh, RGBAFormat, RGFormat, ShaderMaterial, SRGBColorSpace, UniformsLib, UniformsUtils, Vector2, Vector3, Vector4 } from 'three';
 import { acrossAt, currentAt, depthAt, LEVEL, RIVER } from '../physics/river.js';
-import { CELL, CELLS } from '../physics/water.js';
+import { CELL, CELLS, RING, RINGS } from '../physics/water.js';
 import { grain } from '../world/grain.js';
 
 const METRE = 10.17, UP = 0.3; // UP: the measured ground is drawn this much higher, see measured.js
@@ -24,16 +24,21 @@ void main() {
 #include <fog_vertex>
 }`;
 const FRAGMENT = `
-uniform sampler2D waves, grainMap; uniform vec4 area; uniform float waving, time, cell, night; uniform vec3 top, horizon, sun, sunCol, sky; uniform vec4 truck; uniform vec2 half2;
+uniform sampler2D waves, small, grainMap; uniform vec4 area, smallArea; uniform float waving, time, cell, night; uniform vec3 top, horizon, sun, sunCol, sky; uniform vec4 truck; uniform vec2 half2;
 varying vec3 place, water; varying vec2 on;
 #include <common>
 #include <fog_pars_fragment>
 void main() {
- float deep = water.x, foam = 0.0, high = 0.0; vec2 slope = vec2(0.0);
+ float deep = water.x, foam = 0.0, high = 0.0, crest = 0.0; vec2 slope = vec2(0.0);
 #ifdef FINE
  vec4 w = texture2D(waves, on);
  float e = cell; high = w.r; foam = w.g; deep = w.b + w.r;
  slope = vec2(texture2D(waves, on + vec2(e, 0.0)).r - texture2D(waves, on - vec2(e, 0.0)).r, texture2D(waves, on + vec2(0.0, e)).r - texture2D(waves, on - vec2(0.0, e)).r) / (2.0 * ${CELL.toFixed(2)});
+ vec2 q = (place.xz - smallArea.xy) / smallArea.z; // the wakes of the wheels
+ if (q.x > 0.0 && q.y > 0.0 && q.x < 1.0 && q.y < 1.0) {
+  float s = ${(1 / RINGS).toFixed(6)}; vec2 t = texture2D(small, q).rg; crest = t.r; foam = max(foam, t.g);
+  slope += vec2(texture2D(small, q + vec2(s, 0.0)).r - texture2D(small, q - vec2(s, 0.0)).r, texture2D(small, q + vec2(0.0, s)).r - texture2D(small, q - vec2(0.0, s)).r) / (2.0 * ${RING.toFixed(2)});
+ }
 #else
  if (waving > 0.5) { vec2 q = (place.xz - area.xy) / area.z; if (q.x > 0.0 && q.y > 0.0 && q.x < 1.0 && q.y < 1.0) discard; } // the fine piece is drawn there
 #endif
@@ -58,6 +63,7 @@ void main() {
  float through = exp(-deep * 2.6 / max(up, 0.35)), lit = 0.55 + 0.45 * max(dot(n, sun), 0.0);
  vec3 own = mix(vec3(0.105, 0.115, 0.06), vec3(0.05, 0.075, 0.05), smoothstep(0.2, 1.1, deep)) * (sky + sunCol * 0.6) * lit;
  own += vec3(0.05, 0.07, 0.04) * max(high, 0.0) * 2.0 * sunCol; // light comes through a crest
+ own *= 1.0 + clamp(crest * 6.0, -0.35, 0.6); above *= 1.0 + clamp(crest * 4.0, -0.25, 0.4); // the wakes of the wheels, stronger than real ones: from the chase camera they would hardly show
  float cover = 1.0 - through * (1.0 - mirror);
  vec3 c = (own * (1.0 - through) * (1.0 - mirror) + above * mirror) / max(cover, 1e-3) + sunCol * glint * (1.0 - hides) / max(cover, 0.3);
  // Foam: where the truck broke the surface, and a thin line where the water ends.
@@ -73,8 +79,9 @@ void main() {
 
 export function createWater() {
   const group = new Group(), data = new Uint16Array(CELLS * CELLS * 4), waves = new DataTexture(data, CELLS, CELLS, RGBAFormat, HalfFloatType);
-  waves.magFilter = waves.minFilter = LinearFilter;
-  const uniforms = { ...UniformsUtils.clone(UniformsLib.fog), waves: { value: waves }, grainMap: { value: grain() }, area: { value: new Vector4(0, 0, CELLS * CELL * METRE, 0) }, waving: { value: 0 }, time: { value: 0 }, cell: { value: 1 / CELLS }, night: { value: 0 },
+  const tiny = new Uint16Array(RINGS * RINGS * 2), small = new DataTexture(tiny, RINGS, RINGS, RGFormat, HalfFloatType);
+  for (const t of [waves, small]) { t.magFilter = t.minFilter = LinearFilter; t.usage = DynamicDrawUsage; }
+  const uniforms = { ...UniformsUtils.clone(UniformsLib.fog), waves: { value: waves }, small: { value: small }, smallArea: { value: new Vector4(0, 0, RINGS * RING * METRE, 0) }, grainMap: { value: grain() }, area: { value: new Vector4(0, 0, CELLS * CELL * METRE, 0) }, waving: { value: 0 }, time: { value: 0 }, cell: { value: 1 / CELLS }, night: { value: 0 },
     top: { value: new Color() }, horizon: { value: new Color() }, sun: { value: new Vector3(0, 1, 0) }, sunCol: { value: new Vector3() }, sky: { value: new Vector3() }, truck: { value: new Vector4(0, 0, 1, 0) }, half2: { value: new Vector2(26, 11) } };
   const material = fine => new ShaderMaterial({ transparent: true, depthWrite: false, fog: true, side: 2, uniforms, defines: fine ? { FINE: '' } : {}, vertexShader: VERTEX, fragmentShader: FRAGMENT });
   const y = LEVEL * METRE + UP, add = (position, stream, index, m) => {
@@ -94,8 +101,7 @@ export function createWater() {
   const square = [], none = [];
   for (let j = 0; j <= FINE; j++) for (let i = 0; i <= FINE; i++) { square.push(i * CELLS / FINE * CELL * METRE, y, j * CELLS / FINE * CELL * METRE); none.push(0, 0, 0); }
   const near = add(square, none, grid(FINE, FINE), material(true));
-  waves.usage = DynamicDrawUsage;
-  let seen = -1, of;
+  let seen = -1, seenSmall = -1, of;
   const half = DataUtils.toHalfFloat;
   return {
     group,
@@ -114,11 +120,18 @@ export function createWater() {
       uniforms.area.value.set(w.x0 * METRE, w.z0 * METRE, CELLS * CELL * METRE, 0);
       uniforms.truck.value.set(pose.x, pose.y, Math.cos(pose.a), Math.sin(pose.a));
       uniforms.half2.value.set((size?.len || 52) / 2, (size?.wid || 22) / 2);
+      const r = c.water.ripples;
+      if (w !== of || r.moved !== seenSmall) {
+        seenSmall = r.moved;
+        uniforms.smallArea.value.set(r.x0 * METRE, r.z0 * METRE, RINGS * RING * METRE, 0);
+        for (let k = 0, q = 0; k < RINGS * RINGS; k++, q += 2) { tiny[q] = half(r.high[k]); tiny[q + 1] = half(r.foam[k]); }
+        small.needsUpdate = true;
+      }
       if (w === of && w.moved === seen) return;
       of = w; seen = w.moved;
       for (let k = 0, q = 0; k < CELLS * CELLS; k++, q += 4) { data[q] = half(w.high[k]); data[q + 1] = half(w.foam[k]); data[q + 2] = half(w.deep[k]); }
       waves.needsUpdate = true;
     },
-    dispose() { for (const m of group.children) { m.geometry.dispose(); m.material.dispose(); } waves.dispose(); },
+    dispose() { for (const m of group.children) { m.geometry.dispose(); m.material.dispose(); } waves.dispose(); small.dispose(); },
   };
 }
