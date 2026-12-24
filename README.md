@@ -1,6 +1,6 @@
 # Ford Racing Drift App
 
-A drift and racing game that runs in your browser, built with three.js (current version: v5.6).
+A drift and racing game that runs in your browser, built with three.js (current version: v5.7).
 
 **Play now:** https://oldfieldadamg.github.io/ford-drift-app/. It works on desktop and on phones (touch controls are built in). The version before the rebuild is [still playable](https://oldfieldadamg.github.io/ford-drift-app/Ford_Racing_Drift_App_v4.8.html); that one is a single file you can also download and open from your computer.
 
@@ -44,6 +44,16 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 | `cars/index.json` | Optional car list, only used when the game is hosted somewhere other than GitHub Pages. |
 
 ## Changelog
+
+### v5.7: An off-road park, new tires and engine sounds
+
+- **Red Fins Trail Park.** Roam a whole off-road park in the Bronco or the Raptor R: base camp, an easy loop through the meadow and a climb over real sandstone fins from Moab.
+- **Surface Lab.** In the park, feel eight kinds of ground side by side, and drive through water from 6 inches deep to a pool you float in.
+- **New tires.** Real tread on the trucks and the road cars, and sidewalls that squish under load.
+- **Tire pressure.** In the Bronco and the Raptor R, let air out for sand, mud and rocks, and pump it back up for the road: press I, RB or PSI.
+- **Truer low range.** Brakes and corners in low range were 16% stronger than the grip allows. Leave a little more room.
+- **Sparks, stones and dust.** Sparks fly when a rolled car slides on asphalt, a truck's belly hits rock or you scrape a concrete barrier. Stones bounce, and the wind blows dust over dry ground.
+- **Fixes.** Old ruts no longer turn up as cuts in the ground on dirt tracks. A car on its roof slides to a stop instead of stopping dead.
 
 ### v5.6: Rock crawling, real water and soft ground
 
