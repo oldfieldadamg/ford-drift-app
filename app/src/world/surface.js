@@ -4,6 +4,7 @@ import { STEP } from './build/chunks.js';
 import { grain } from './grain.js';
 import { HOLLOW, HOLLOW_CUT, HOLLOW_HEAD, HOLLOW_LOOK, HOLLOW_MOVE } from './hollow-shader.js';
 import { PERSON, PERSON_MOVES } from './person-shader.js';
+import { TREE_HEAD, TREE_LOOK, TREE_MOVE, TREE_NORMAL } from './tree-shader.js';
 
 const HEAD = `
 varying vec3 vPlace;
@@ -257,8 +258,24 @@ vPlace = (modelMatrix * place).xyz;`);
     m.customProgramCacheKey = () => (ruts ? 'ruts' : soft || 'surface');
     return m;
   };
+  /** For render/trees.js. near: the real shapes, not the pictures. */
+  function trees(texture, uTreesTo, near) {
+    const m = make();
+    m.onBeforeCompile = shader => {
+      Object.assign(shader.uniforms, uniforms, { uTrees: { value: texture }, uTreesTo });
+      shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPlace; varying float vFlash; uniform float uTime; uniform vec3 uCar;' + TREE_HEAD)
+        .replace('#include <color_vertex>', '').replace('#include <begin_vertex>', TREE_MOVE)
+        .replace('#include <fog_vertex>', `#include <fog_vertex>\n${near ? 'vPlace = (batchingMatrix * vec4(transformed, 1.0)).xyz;' : 'vPlace = transformed;'}`);
+      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\n#define USE_MAP\n' + HEAD + '#undef USE_MAP\nvarying vec2 vLeaf; varying vec3 vPaint; varying float vGrey, vNearness; uniform sampler2D uTrees;')
+        .replace('#include <color_fragment>', TREE_LOOK).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = 0.9;')
+        .replace('#include <normal_fragment_begin>', TREE_NORMAL).replace('#include <opaque_fragment>', LIGHT.replace('#ifndef USE_MAP', '#if 0') + '#include <opaque_fragment>');
+    };
+    if (near) m.defines.NEAR = '';
+    m.customProgramCacheKey = () => 'trees';
+    return m;
+  }
   return {
-    shape: make(),
+    trees, shape: make(),
     /** Where the headlights shine, for lamp-light.js. */
     beam: { uLamp: uniforms.uLamp, uLampAt: uniforms.uLampAt, uLampTo: uniforms.uLampTo },
     land: make(null, null, ['LAND', 'SOLID']), holes: make(null, null, ['LAND']),

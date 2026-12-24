@@ -5,7 +5,6 @@ import { AREA, GRIP, inLab, LONG, ROAD, ROWS, stripAt, WIDE } from '../../physic
 import { clamp } from '../../physics/util.js';
 import { board } from './proving-ground.js';
 import { sandstone } from './rock-trail.js';
-import { forester } from './touge.js';
 
 const METRE = 10.17, CAMP = [560, 706, 74, 40]; // CAMP: middle and half its size, metres
 const GRASS = [0.33, 0.42, 0.18], DRY = [0.55, 0.52, 0.28], FLOOR = [0.27, 0.26, 0.15], EARTH = [0.5, 0.39, 0.26], SAND = [0.74, 0.55, 0.4], GRANITE = [0.6, 0.585, 0.56], DARK = [0.42, 0.41, 0.39];
@@ -86,26 +85,29 @@ function lab(X, boards, ground) {
   put(ROAD.x - ROAD.half - 3, AREA[1] - 8, Math.PI / 2, ['SURFACE LAB', 'ROCK ON THE RIGHT, SAND ON THE LEFT'], 0.8);
 }
 
+/** What grows here and lies around. Trees and bushes go to render/trees.js, the ones beside a trail also stop a truck. */
 function plants(X, { ground, far, dry }) {
-  const { T, flat, rnd } = X, { park } = T, [W, H] = [T.ww / METRE, T.wh / METRE], free = (x, z) => { const mx = x / METRE, mz = z / METRE; return far(mx, mz) > 2.6 && dry(mx, mz) && inCamp(mx, mz, 6) > 1; }, { tree, solid } = forester(X, free);
-  const away = createAway(park);
-  for (const [gap, from, to, lod] of [[7, 0, 32, 0], [11, 32, 110, 1], [17, 110, 900, 2]]) for (let a = -260; a < W + 260; a += gap) for (let b = -260; b < H + 260; b += gap) {
-    const x = a + (rnd() - 0.5) * gap * 0.9, z = b + (rnd() - 0.5) * gap * 0.9, k = rnd(), d = away(x, z);
-    if (d < from || d >= to || k > park.grows('trees', x, z) * 0.95 - 0.06) continue;
-    tree(x * METRE, z * METRE, lod, d < 14);
+  const { T, flat, rnd } = X, { park } = T, [W, H] = [T.ww / METRE, T.wh / METRE], trees = X.trees = [], solid = X.trunks = [], away = createAway(park);
+  const PINE = [1, 1.02, 1], GOLD = [1.05, 1.02, 0.95], GREEN = [0.62, 1.02, 1.1], put = (kind, x, z, tall, tint, grey = 0, bush = false) => { const k = 0.86 + rnd() * 0.3; trees.push({ x: x * METRE, y: ground(x * METRE, z * METRE) - 0.4, z: z * METRE, kind, tall: tall * METRE, turn: rnd() * 6.283, tint: [...times(tint, k), grey], bush }); };
+  const free = (x, z, least) => far(x, z) > least && dry(x, z) && inCamp(x, z, 6) > 1;
+  for (const [gap, from, to] of [[6, 0, 60], [8, 60, 240], [13, 240, 900]]) for (let a = -260; a < W + 260; a += gap) for (let b = -260; b < H + 260; b += gap) { // the forest: pines and spruces, groves of aspens, now and then a dead one
+    const x = a + (rnd() - 0.5) * gap * 0.95, z = b + (rnd() - 0.5) * gap * 0.95, k = rnd(), which = rnd(), size = rnd(), d = away(x, z), grows = park.grows('trees', x, z);
+    if (d < from || d >= to || k > grows * 0.95 - 0.06 || !free(x, z, 2.6)) continue;
+    const grove = noise(x / 45, z / 45, 41) + 0.25 * noise(x / 12, z / 12, 42) > 0.42 + (grows > 0.8 ? 0.15 : 0);
+    if (which < 0.02) put('snag', x, z, 7 + size * 6, [1, 1, 1]);
+    else if (grove) put('aspen', x, z, 9 + size * 7, noise(x / 30, z / 30, 43) > -0.1 ? GOLD : GREEN);
+    else put(which < 0.55 ? 'pine' : 'spruce', x, z, 11 + size * size * 13, PINE);
+    if (d < 14) solid.push([x * METRE, z * METRE, 4]);
   }
-  X.trunks = solid;
-  const spots = (n, tries, wanted, put) => { for (let k = 0, placed = 0; placed < n && k < tries; k++) { const x = rnd() * W, z = rnd() * H; if (!wanted(x, z)) continue; placed++; put(x * METRE, z * METRE, x, z); } };
-  const close = (x, z, least) => far(x, z) > least && away(x, z) < 45 && dry(x, z) && inCamp(x, z, 4) > 1;
-  spots(420, 9000, (x, z) => close(x, z, 0.8) && park.grows('stone', x, z) < 0.2 && park.grows('trees', x, z) < 0.6, (x, z, mx, mz) => { // sage and bushes
-    const r = 3 + rnd() * 4.5, h = ground(x, z), red = park.grows('red', mx, mz);
-    flat.blob(x, h + r * 0.35, z, r, r * 0.6, r, 6, times(red > 0.5 ? SAGE : GRASS, 0.7 + rnd() * 0.4), 0, rnd);
-  });
-  spots(150, 9000, (x, z) => park.grows('red', x, z) > 0.8 && park.grows('stone', x, z) < 0.45 && far(x, z) > 3, (x, z) => { // junipers between the fins
-    const r = 9 + rnd() * 10, h = ground(x, z), g = 0.8 + rnd() * 0.4;
-    flat.cyl(x, h - 2, z, 1.4, r * 0.7, 5, WOOD, 0); flat.blob(x, h + r * 1.05, z, r * 0.8, r * 0.85, r * 0.8, 7, times(JUNIPER, g), 0, rnd);
-  });
-  spots(260, 12000, (x, z) => far(x, z) > 2.4 && dry(x, z) && inCamp(x, z, 4) > 1 && park.grows('stone', x, z) > 0.12 && rnd() < 0.5, (x, z, mx, mz) => { // fallen rocks
+  const spots = (n, tries, wanted, then) => { for (let k = 0, placed = 0; placed < n && k < tries; k++) { const x = rnd() * W, z = rnd() * H; if (!wanted(x, z)) continue; placed++; then(x, z); } };
+  const red = (x, z) => park.grows('red', x, z), stone = (x, z) => park.grows('stone', x, z), wood = (x, z) => park.grows('trees', x, z);
+  spots(260, 20000, (x, z) => red(x, z) > 0.8 && stone(x, z) < 0.45 && free(x, z, 3), (x, z) => { put('juniper', x, z, 2.2 + rnd() * 2.8, [1.12, 1.1, 1.12], 0.5); if (away(x, z) < 14) solid.push([x * METRE, z * METRE, 4]); }); // between the fins
+  spots(170, 12000, (x, z) => red(x, z) < 0.4 && stone(x, z) < 0.2 && wood(x, z) > 0.12 && wood(x, z) < 0.6 && free(x, z, 3.4), (x, z) => { put('oak', x, z, 3 + rnd() * 3.5, rnd() < 0.3 ? [1.5, 0.85, 0.5] : [1, 1, 0.95]); if (away(x, z) < 14) solid.push([x * METRE, z * METRE, 4]); }); // where the forest ends
+  const low = (x, z, least) => away(x, z) < 70 && stone(x, z) < 0.25 && free(x, z, least);
+  spots(1500, 30000, (x, z) => red(x, z) > 0.55 && low(x, z, 0.7), (x, z) => put('sage', x, z, 0.5 + rnd() * 0.6, [1.35, 1.35, 1.4], 0.5, true));
+  spots(1300, 30000, (x, z) => red(x, z) < 0.5 && low(x, z, 1) && noise(x / 9, z / 9, 44) > -0.1, (x, z) => (rnd() < 0.6 ? put('shrub', x, z, 0.6 + rnd() * 0.9, rnd() < 0.15 ? [1.4, 0.85, 0.5] : [0.95, 1, 0.8], 0, true) : put('sage', x, z, 0.4 + rnd() * 0.5, [1.2, 1.25, 1.1], 0.5, true)));
+  spots(260, 12000, (x, z) => far(x, z) > 2.4 && dry(x, z) && inCamp(x, z, 4) > 1 && park.grows('stone', x, z) > 0.12 && rnd() < 0.5, (mx, mz) => { // fallen rocks
+    const x = mx * METRE, z = mz * METRE;
     const r = 4 + rnd() * rnd() * 24, red = park.grows('red', mx, mz) > 0.5;
     if (far(mx, mz) < 2.4 + r / 7) return;
     flat.blob(x, ground(x, z) + r * 0.2, z, r * 1.2, r * 0.75, r, 7, red ? mix([0.63, 0.41, 0.3], [0.79, 0.61, 0.48], rnd() * 0.6) : mix(GRANITE, DARK, rnd() * 0.7), 9, rnd);
