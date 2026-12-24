@@ -2,7 +2,7 @@
 // The ground comes from app/data/tracks/survey-park.json (tools/park/make.py). Here are the trails with what lies on them: ledges, rocks, holes and mud are formulas, and the tyres and the picture both read them here.
 // Lengths in this file are metres: x to the right and z down the map, s along a trail and y to the right of its middle. Where the sizes come from: docs/offroad-park.md.
 import { chance, noise } from './rock-trail.js';
-import { AREA, GRIP, inLab, labGround, labHeight, nearLab, overWater, POOL, ROAD, STRIPS, stripAt } from './surface-lab.js';
+import { AREA, GRIP, inLab, labGround, labHeight, nearLab, overWater, POOLS, ROAD, STRIPS, stripAt } from './surface-lab.js';
 import { surveyElev } from './survey.js';
 import { clamp } from './util.js';
 
@@ -144,7 +144,7 @@ function createPark(file) {
   };
   return {
     trails, near, lies, grows, bare, height, placeAt, level, depth,
-    water: { level, depth, over, current: () => [0, 0], still: true, from: LAKE.from, to: LAKE.to, across: () => [LAKE.left, LAKE.right], pieces: 100, also: [POOL] },
+    water: { level, depth, over, current: () => [0, 0], still: true, from: LAKE.from, to: LAKE.to, across: () => [LAKE.left, LAKE.right], pieces: 100, also: POOLS },
     /** The strip of the Surface Lab at a point of the map, or undefined. */
     strip: (x, y) => stripAt(x / METRE, y / METRE)?.strip, strips: STRIPS,
     /** How far a point is from the edge of a trail in game units, minus on it. */

@@ -88,7 +88,7 @@ export function wade(sim, c, T, s, dt) {
   }
   const floats = near && load < 0.12 * weight && w.lift > 0.6 * weight;
   water.floats = floats ? (water.floats || 0) + dt : 0;
-  if (water.floats > 1 && water.floats - dt <= 1) v26Sub(sim, 'Floating: the current has the truck. RECOVER puts it back on the road', '#ffc83d', 4);
+  if (water.floats > 1 && water.floats - dt <= 1) v26Sub(sim, T.water.still ? 'Floating: gas makes the tires paddle, and the front wheels steer a little' : 'Floating: the current has the truck. RECOVER puts it back on the road', '#ffc83d', 4);
 }
 
 /** Drops and mist from the wheels. */

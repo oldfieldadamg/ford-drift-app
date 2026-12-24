@@ -83,7 +83,7 @@ test('RECOVER puts a truck back on the nearest trail, and no other car may come'
 
 test('Surface Lab: every strip has the grip on its board, says so, and soft ground is slower than firm', () => {
   const time = {};
-  for (const { id, name, x, z, grip } of STRIPS) {
+  for (const { id, name, x, z, grip } of STRIPS.filter(s => !s.sign)) {
     const run = begin('ford_bronco_4dr_2022', 'meadow', 400), { sim, c, park } = run;
     Object.assign(c, { x: (x + 4) * M, y: z * M, a: 0, z: null });
     assert.equal(park.ground((x + LONG / 2) * M, z * M).grip, grip, name);
@@ -104,6 +104,23 @@ test('Surface Lab: a foot of water stands in its basin, one can drive in and out
   Object.assign(c, { y: strip.z * M, resetT: -1e9 });
   sim.reset();
   assert.ok(Math.abs(c.x / M - 917) < 1 && Math.abs(c.y / M - strip.z) < 14, `${(c.x / M).toFixed(0)}, ${(c.y / M).toFixed(0)}`);
+});
+
+test('Surface Lab: every basin is as deep as its board says; trucks wade up to 33 inches, float in the pool and paddle out of it', () => {
+  for (const car of ['ford_bronco_4dr_2022', 'f150_raptor_r']) for (const { name, x, z, long, wet, ramp } of STRIPS.filter(s => s.sign)) {
+    const { sim, c, park } = begin(car, 'meadow', 400), inches = wet / 0.0254;
+    assert.ok(name.includes(`${Math.round(inches)} Inches`) && Math.abs(park.depth(x + long / 2, z) - wet) < 0.02, `${name}: ${park.depth(x + long / 2, z).toFixed(2)} m`);
+    Object.assign(c, { x: (x - 6) * M, y: z * M, a: 0, z: null });
+    let t = 0, least = Infinity, afloat = 0;
+    for (; c.x < (x + long + 4) * M && t < 60; t += DT) {
+      sim.step(DT, { steer: 0, throttle: 1, brake: 0, hand: false });
+      if (c.x > (x + ramp + 2) * M && c.x < (x + long - ramp - 2) * M) least = Math.min(least, c.crawl.hubs.reduce((sum, h) => sum + h.load, 0));
+      if (c.water?.floats > 0) afloat += DT;
+    }
+    assert.ok(t < 60, `${car} does not get through ${name}`);
+    assert.equal(afloat > 1, inches > 40, `${car} in ${name} floats ${afloat.toFixed(1)} s`);
+    if (inches > 60) assert.equal(least, 0, `${car} in ${name} still stands`);
+  }
 });
 
 test('trees and trucks stand on the ground, off the trails and off the Surface Lab', () => {

@@ -18,6 +18,19 @@ The Surface Lab of the off-road park has a strip of each, 60 x 12 m, on level gr
 
 Sources: [1] Wong, *Theory of Ground Vehicles*, and Bosch, as listed at [hpwizard.com](https://hpwizard.com/tire-friction-coefficient.html). [2] [engineeringtoolbox.com](https://www.engineeringtoolbox.com/amp/tractive-effort-d_1783.html). [3] arXiv 2501.12561. [4] [Wikipedia, Slickrock Trail](https://en.wikipedia.org/wiki/Slickrock_Trail). [5] [unsealed4x4.com.au](https://unsealed4x4.com.au/the-science-of-sand-driving-in-your-4wd/). [6] Mason and others, 2018, Mississippi State University. [7] [U.S. Army Waterways Experiment Station](https://apps.dtic.mil/sti/pdfs/AD0632245.pdf), a 4x4 jeep.
 
+## Water depths
+
+Behind the strips, four basins (29 x 12 m) and a pool (60 x 29 m) of still water, for fording and floating. `wet` in `STRIPS` is the depth, `ramp` how long the way down is. A striped post shows it in feet.
+
+| Depth | Bronco, weight left on front and back wheels | Real figure |
+|---|---|---|
+| 6 in | all of it | below the rims |
+| 12 in | 970 kg or more on each axle | |
+| 20 in | 884 / 776 kg | Proving Ground's basin has the same |
+| 33 in | 382 / 321 kg | Ford lets a Bronco with 35-inch tires wade 33.5 in |
+| 42 in | 18 / 0 kg: the back floats | Nissan Patrol, back wheels light at 37 in (UNSW, `docs/water.md`) |
+| 66 in | 0 / 0: it floats and paddles across in about 40 s | |
+
 ## How each gives way
 
 Bekker's formula with measured soils (`SOILS` in `soil.js`): sugar sand is dry sand (kc 0.99, kphi 1528, n 1.1), light sand is "LETE sand" (102, 5301, 0.79, [list](https://mail-archive.com/projectchrono@googlegroups.com/msg01991.html)), dirt is sandy loam, mud is lean clay. Pressing a rut into fresh ground takes, worked out for the Bronco: light sand 10% of its weight, sugar sand 24% (9 cm deep), mud 26%. For gravel no measured numbers were found: it has loam's.

@@ -12,7 +12,7 @@ function lab(sim, c, T, now) {
   now.strip = strip?.id;
   if (!strip) return;
   toast(sim, strip.name.toUpperCase(), '#ffc83d');
-  v26Sub(sim, `Grip ${strip.grip.toFixed(2)}. ${strip.real}`, '#cfe3ff', 5);
+  v26Sub(sim, strip.sign ? strip.real : `Grip ${strip.grip.toFixed(2)}. ${strip.real}`, '#cfe3ff', 5);
 }
 
 export function trailStep(sim, c, T, dt) {

@@ -1,5 +1,5 @@
 // The minimap: the whole track with north up ("north"), turned with the car ("rotate"), or close up with the road ahead in blue ("follow").
-import { LONG, PLAN, WIDE } from '../physics/surface-lab.js';
+import { PLAN } from '../physics/surface-lab.js';
 import { clamp } from '../physics/util.js';
 
 const PICTURE = 512, EVERY = 40; // milliseconds between two drawings
@@ -44,7 +44,7 @@ export function createMinimap(canvas) {
   function lab(c, wide) {
     const M = 10.17;
     roads(c, [PLAN.road.map(p => p.map(v => v * M))], [['#e9eef7', wide * 0.5], ['#59627a', wide * 0.32]]);
-    for (const [x, z, colour] of PLAN.strips) { c.fillStyle = colour; c.fillRect(x * M, z * M, LONG * M, WIDE * M); }
+    for (const [x, z, colour, long, wide] of PLAN.strips) { c.fillStyle = colour; c.fillRect(x * M, z * M, long * M, wide * M); }
   }
   /** The whole track, drawn once. */
   function paint(size) {
