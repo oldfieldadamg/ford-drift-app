@@ -71,7 +71,7 @@ async function byMouse({ newPage, origin, check, shots }) {
   const names = await page.evaluate(() => [...document.querySelectorAll('#shade button')].map(b => b.dataset.do).join());
   await page.click('[data-do="builder"]');
   const after = await page.evaluate(() => [game.builder.open, game.choice.track, game.sim.save.track].join());
-  check('a test drive, and back to the same drawing', moved && names.endsWith('tune,builder') && after === 'true,owncircuit,owncircuit' && await drawing(page) === drawn, after);
+  check('a test drive, and back to the same drawing', moved && names.endsWith('report,builder') && after === 'true,owncircuit,owncircuit' && await drawing(page) === drawn, after);
   check('nothing of a test drive is saved', during.track === 'owncircuit' && !JSON.stringify(during).includes('__test') && !Object.keys(during.custom).some(k => k.startsWith('c')), `${Object.keys(during.custom).length} tracks`);
 
   await page.click(press('b-save'));
@@ -263,8 +263,9 @@ async function fits({ newPage, origin, check, shots }) {
 }
 
 /** tools: { newPage, origin, check, shots } from drive-next.mjs. */
+/** --only=byMouse runs one of them. */
 export async function builderChecks(tools) {
   if (tools.shots) fs.mkdirSync(tools.shots, { recursive: true });
-  const part = async f => { await f(tools).catch(e => tools.check(`builder, ${f.name}`, false, e.message.split('\n').slice(0, 3).join(' '))); };
+  const only = process.argv.find(a => a.startsWith('--only='))?.slice(7), part = async f => { if (!only || f.name === only) await f(tools).catch(e => tools.check(`builder, ${f.name}`, false, e.message.split('\n').slice(0, 3).join(' '))); };
   await Promise.all([part(byMouse), part(byThumb), part(map).then(() => part(refused)).then(() => part(fits))]);
 }

@@ -162,7 +162,7 @@ export function drive(sim,c,T,dt){
  else if(!air)c.av+=(tgt-c.av)*Math.min(1,(held&&!off&&!dirt?Math.max(sim.P.yawResp,HOLD.yaw):sim.P.yawResp)*dt);else c.av*=Math.exp(-0.6*dt);
  c.a+=c.av*dt;
  c.x+=c.vx*dt;c.y+=c.vy*dt;
- if((T.feat&&T.feat.length)||T.elev){ // terrain height: hills, ramps, crests, whoops -> ballistic car with landings
+ if((T.feat&&T.feat.length)||T.elev||T.surf==='dirt'&&!sim.as48){ // terrain height: hills, ramps, crests, whoops -> ballistic car with landings. Level dirt too: its ground is soft
   const GR=jumpG(sim),o=sim.save.opts;
   const gq=terrainAt(T,c.x,c.y,c.gi);c.gi=gq.i;let gh=gq.h;c.fh=gq.f||0;c.liq=(FEAT[gq.ty]||{}).liq||null;
   if(!sim.as48){const g=v46Geo(sim,c),W=s46&&dirt?c.w46:null;jumpStep(sim,c,T,dt,{len:(c.car||CAR).len||48,wid:(c.car||CAR).wid||22},ca,sa,vf,beta,dirt?{ax:W?W.ax:0,ay:W?W.ay:0,h:g.h,mass:clamp(+sim.P.mass||1500,500,4500),front:g.b/g.L,turn:W&&W.w,lock:s46?c.d46:c.vsteer*v45Lock(sim)}:null);}

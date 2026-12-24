@@ -14,6 +14,7 @@ const RIM = 1.6; // units beside the tyre over which it heaps up
 const HEAP = 0.6; // the steepest a heap of loose earth stands, rise over run: 31 degrees
 const SPOTS = 6; // places where it comes down, per step
 
+const rimAt = new Int32Array(4096), rimBy = new Float64Array(2048); // squares beside a tyre
 /** h: heights. pressed: how far each square has been pressed together already, less what came down on it loose, in units. worn: how freshly turned the earth is, print: 0 or how near the middle of a tyre's print, both 0 to 255; phase: where in the tread. blocks: 0 untouched, or 1 + the number of its soil. */
 export function createEarthMap() {
   const h = new Float32Array(SIDE * SIDE), pressed = new Float32Array(SIDE * SIDE), worn = new Uint8Array(SIDE * SIDE), print = new Uint8Array(SIDE * SIDE), phase = new Uint8Array(SIDE * SIDE), blocks = new Uint8Array(ACROSS * ACROSS), kept = new Map();
@@ -71,28 +72,32 @@ export function createEarthMap() {
    */
   function stamp(x, y, cx, cy, half, floor, step, dug, back, soil, long, random) {
     const reach = (floor.length - 1) / 2 * step, R = Math.ceil((Math.abs(cx) * reach + Math.abs(cy) * half + RIM) / CELL) + 1, Q = Math.ceil((Math.abs(cy) * reach + Math.abs(cx) * half + RIM) / CELL) + 1, I = Math.floor(x / CELL), J = Math.floor(y / CELL);
+    const ends = reach / CELL, sides = (half + RIM) / CELL, ox = x / CELL - 0.5, oy = y / CELL - 0.5; // from here in squares
     let moved = 0, rims = 0;
-    for (let j = J - Q; j <= J + Q; j++) for (let i = I - R; i <= I + R; i++) {
-      const px = (i + 0.5) * CELL - x, py = (j + 0.5) * CELL - y, s = px * cx + py * cy, q = py * cx - px * cy, a = Math.abs(q);
-      if (Math.abs(s) >= reach || a > half + RIM) continue;
-      if (a > half) { rims++; continue; }
-      const f = (s + reach) / step, n = Math.floor(f), low = -(floor[n] + (floor[n + 1] - floor[n]) * (f - n)) + 0.15 * Math.max(0, a / half * 4 - 3) ** 2, k = at(i, j); // round shoulders, outside of where soil.js measures the depth
-      if (h[k] <= low) continue;
-      moved += h[k] - low;
-      pressed[k] += h[k] - low;
-      h[k] = low;
-      worn[k] = 255;
-      print[k] = 128 + 127 * (1 - a / half);
-      phase[k] = (((long + s) / LUG / PHASES % 1 + 1) % 1) * 255;
-      touch(i, j, soil);
+    for (let j = J - Q; j <= J + Q; j++) {
+      const v = j - oy, row = (j & M) * SIDE;
+      let from = I - R - ox, to = I + R - ox; // the squares of this row that are under the tyre or its rim
+      if (Math.abs(cx) > 1e-3) { const m = -v * cy / cx, w = Math.abs(ends / cx); from = Math.max(from, m - w); to = Math.min(to, m + w); }
+      if (Math.abs(cy) > 1e-3) { const m = v * cx / cy, w = Math.abs(sides / cy); from = Math.max(from, m - w); to = Math.min(to, m + w); }
+      for (let i = Math.ceil(from + ox), last = Math.floor(to + ox); i <= last; i++) {
+        const u = i - ox, s = (u * cx + v * cy) * CELL, a = Math.abs(v * cx - u * cy) * CELL;
+        if (Math.abs(s) >= reach || a > half + RIM) continue;
+        if (a > half) { rimAt[rims] = i; rimAt[rims + 1] = j; rimBy[rims / 2] = 2 * (1 - (a - half) / RIM); rims += 2; continue; }
+        const f = (s + reach) / step, n = Math.floor(f), low = -(floor[n] + (floor[n + 1] - floor[n]) * (f - n)) + 0.15 * Math.max(0, a / half * 4 - 3) ** 2, k = row + (i & M); // round shoulders, outside of where soil.js measures the depth
+        if (h[k] <= low) continue;
+        moved += h[k] - low;
+        pressed[k] += h[k] - low;
+        h[k] = low;
+        worn[k] = 255;
+        print[k] = 128 + 127 * (1 - a / half);
+        phase[k] = (((long + s) / LUG / PHASES % 1 + 1) % 1) * 255;
+        touch(i, j, soil);
+      }
     }
     if (moved < 1e-4) return false;
     dug = Math.min(dug / CELL / CELL, moved);
-    const heap = (moved - dug) * (1 - PRESSED) / (rims || 1);
-    if (heap > 1e-5) for (let j = J - Q; j <= J + Q; j++) for (let i = I - R; i <= I + R; i++) {
-      const px = (i + 0.5) * CELL - x, py = (j + 0.5) * CELL - y, s = px * cx + py * cy, a = Math.abs(py * cx - px * cy);
-      if (Math.abs(s) < reach && a > half && a <= half + RIM) lay(at(i, j), heap * 2 * (1 - (a - half) / RIM) , i, j, soil);
-    }
+    const heap = (moved - dug) * (1 - PRESSED) / (rims / 2 || 1);
+    if (heap > 1e-5) for (let n = 0; n < rims; n += 2) { const i = rimAt[n], j = rimAt[n + 1]; lay(at(i, j), heap * rimBy[n / 2], i, j, soil); }
     const each = dug * LANDS / SPOTS / 4;
     if (each > 1e-5) for (let n = 0; n < SPOTS; n++) { // in a fan behind the wheel
       const far = back * (reach + 1 + random() ** 1.6 * 16), side = (random() - 0.5) * (2 * half + Math.abs(far) * 0.45), i = Math.floor((x + cx * far - cy * side) / CELL), j = Math.floor((y + cy * far + cx * side) / CELL);
@@ -111,10 +116,10 @@ export function createEarthMap() {
   /** Walls around a point slide until they are no steeper than this (rise over run), heaps until they are no steeper than HEAP. */
   function slide(x, y, far, steep, soil) {
     const n = Math.ceil(far / CELL), I = Math.floor(x / CELL), J = Math.floor(y / CELL), wall = steep * CELL, heap = Math.min(steep, HEAP) * CELL;
-    for (let j = J - n; j < J + n; j++) for (let i = I - n; i < I + n; i++) {
-      const a = at(i, j), b = at(i + 1, j), c = at(i, j + 1);
-      fall(a, b, h[a] + h[b] > 0 ? heap : wall, i, j, soil);
-      fall(a, c, h[a] + h[c] > 0 ? heap : wall, i, j, soil);
+    for (let j = J - n; j < J + n; j++) for (let i = I - n, up = (j & M) * SIDE, down = (j + 1 & M) * SIDE; i < I + n; i++) {
+      const a = up + (i & M), b = up + (i + 1 & M), c = down + (i & M);
+      if (Math.abs(h[a] - h[b]) > heap) fall(a, b, h[a] + h[b] > 0 ? heap : wall, i, j, soil);
+      if (Math.abs(h[a] - h[c]) > heap) fall(a, c, h[a] + h[c] > 0 ? heap : wall, i, j, soil);
     }
   }
   function fall(a, b, most, i, j, soil) {

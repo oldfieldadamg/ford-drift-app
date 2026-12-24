@@ -1,4 +1,4 @@
-// Soft ground: tyres press ruts into it, spinning wheels dig themselves in and throw earth, and pushing a rut costs speed. Only on dirt tracks, only under the player's car, and not in v4.8's recordings.
+// Soft ground: tyres press ruts into it, spinning wheels dig themselves in and throw earth, and pushing a rut costs speed. Only on tracks with a dirt surface, also the player's own, only under the player's car, and not in v4.8's recordings.
 // The soils and formulas are measured ones from off-road engineering; sources and what is our own choice: docs/soft-ground.md. Lengths in this file are metres, forces kN, unless a name says units.
 import { V4PU } from './drivetrain.js';
 import { createEarthMap } from './earth-map.js';
