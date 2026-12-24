@@ -28,8 +28,8 @@ const EASE = 20; // per second: the ground gives way to the load this quickly
 const SLIDES = 2.5; // units around a tyre in which walls slide
 
 const NUMBERS = Object.values(SOILS), HIDDEN = NUMBERS.indexOf(SOILS.mud); // mud flows back at once: its holes are felt but not drawn
-/** The soil of a block of the map (soilOf in earth-map.js), for the picture. Nothing for mud. */
-export const soilNumber = n => (n && n - 1 !== HIDDEN ? NUMBERS[n - 1] : undefined);
+/** For the picture: which soil a block of the map has (from soilOf in earth-map.js), -1 for none and for mud, and what each looks like when turned over: [r, g, b, how well it keeps a print]. */
+export const soilShown = n => (n && n - 1 !== HIDDEN ? n - 1 : -1), SOIL_LOOKS = NUMBERS.map(s => [...s.rut, s.print]);
 
 /** The tyres of a car: radius, width, depth of the tread, share of the tread that is hollow, and how far a wheel can dig before the car sits on its belly. */
 export function tyreOf(P) {

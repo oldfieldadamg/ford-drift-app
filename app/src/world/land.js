@@ -105,8 +105,18 @@ export function createLand(chunks, materials, mountain) {
       (b.trees || mountain && b.name !== FAR && between(b.sphere) ? holes : land).add(b);
     }
   };
+  let plan;
   return {
-    meshes: [land, holes], blocks,
+    meshes: [land, holes], blocks, soft: false,
+    /** On dirt tracks: ground that can have holes in it (render/hollows.js), or not. */
+    soften(on) { this.soft = !!on; land.material = on ? materials.softLand : materials.land; holes.material = on ? materials.softHoles : materials.holes; },
+    /** A mesh of the ground in a square of the map, for a picture from above. */
+    above(material, x, y, wide) {
+      plan ||= new Pieces(geometry, material, blocks.length, 0);
+      plan._multiDrawCount = 0;
+      for (const b of blocks) { const { center: c, radius: r } = b.sphere; if (!b.trees && !b.name.startsWith(FAR_TREES) && !b.name.startsWith(SMALL) && c.x + r > x && c.x - r < x + wide && c.z + r > y && c.z - r < y + wide) plan.add(b); }
+      return plan;
+    },
     /** Number of blocks in the last picture. */
     get drawn() { return land._multiDrawCount + holes._multiDrawCount; },
     /** state: sim.state. */

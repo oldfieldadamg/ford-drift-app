@@ -1,8 +1,9 @@
 // The shape of soft ground: a map of heights above and below the untouched ground, in squares of 5 cm. Tyres press and dig it, earth heaps up beside them, and walls that are too steep slide down.
-// A window of 26 x 26 m goes along with the car; what falls out of it is kept in small squares, so a hole is still there when the car comes back. Heights are game units.
+// A window of 50 x 50 m goes along with the car; what falls out of it is kept in small squares, so a hole is still there when the car comes back. Heights are game units.
 import { clamp } from './util.js';
 
-export const CELL = 0.5, SIDE = 512, BLOCK = 32, WIDE = SIDE * CELL; // units per square; squares across the window; a block of squares is loaded and kept together
+export const CELL = 0.5, SIDE = 1024, BLOCK = 32, WIDE = SIDE * CELL; // units per square; squares across the window; a block of squares is loaded and kept together
+export const REACHES = WIDE / 2 - BLOCK * CELL; // units around the car that are always in the window
 export const LUG = 1.1, PHASES = 16; // units from one bar of the tread to the next, and after how many of them the count starts again
 const HALF = SIDE / BLOCK / 2, ACROSS = SIDE / BLOCK, M = SIDE - 1, CELLS = BLOCK * BLOCK, MOST = 5000; // blocks kept, about 30 MB at most
 const FINE = 4000; // kept heights are whole numbers of 1/4000 unit
@@ -10,7 +11,7 @@ const LOOSE = 0.25; // loose earth takes this much more room than firm earth: a 
 const PRESSED = 0.55; // share of the earth under a tyre that is only pressed together. The rest goes to the sides. Our own choice, see docs/soft-ground.md
 const LANDS = 0.6; // share of what a wheel digs out that comes down close behind it. The rest is spread so thin that it does not show
 const RIM = 1.6; // units beside the tyre over which it heaps up
-const HEAP = 0.75; // the steepest a heap of loose earth stands, rise over run: 37 degrees
+const HEAP = 0.6; // the steepest a heap of loose earth stands, rise over run: 31 degrees
 const SPOTS = 6; // places where it comes down, per step
 
 /** h: heights. pressed: how far each square has been pressed together already, less what came down on it loose, in units. worn: how freshly turned the earth is, print: 0 or how near the middle of a tyre's print, both 0 to 255; phase: where in the tread. blocks: 0 untouched, or 1 + the number of its soil. */
@@ -130,7 +131,7 @@ export function createEarthMap() {
   }
   return {
     h, pressed, worn, print, phase, blocks, follow, read, place, smooth, stamp, slide,
-    get middle() { return bi === undefined ? null : [(bi + 0.5) * BLOCK * CELL, (bj + 0.5) * BLOCK * CELL]; }, // of the window, good to WIDE / 2 - BLOCK * CELL around the car
+    get middle() { return bi === undefined ? null : [(bi + 0.5) * BLOCK * CELL, (bj + 0.5) * BLOCK * CELL]; }, // of the window
     get kept() { return kept.size; },
     /** Number of the soil + 1 of a block of the map, 0 if untouched. */
     soilOf: (i, j) => blocks[slot(i, j)],

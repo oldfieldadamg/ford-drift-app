@@ -1,7 +1,8 @@
 // The look of everything that is not a car: asphalt, grass, walls, windows, leaves, wet roads, headlight beams. The patterns come from one small picture, see grain.js.
-import { DoubleSide, MeshStandardMaterial, Vector2, Vector3 } from 'three';
+import { DoubleSide, MeshStandardMaterial, Vector2, Vector3, Vector4 } from 'three';
 import { STEP } from './build/chunks.js';
 import { grain } from './grain.js';
+import { HOLLOW, HOLLOW_CUT, HOLLOW_HEAD, HOLLOW_LOOK, HOLLOW_MOVE } from './hollow-shader.js';
 import { PERSON, PERSON_MOVES } from './person-shader.js';
 
 const HEAD = `
@@ -41,7 +42,7 @@ vFlash = 0.0;
 #endif`;
 // A rut, see render/earth.js: the strip is flat, and each pixel follows the eye down into the hollow until it meets its floor, a wall or the ridge beside it.
 const RUT_HEAD = `
-varying vec4 vRut; varying vec4 vAcross; float rutAlpha; vec3 rutNormal;
+uniform vec3 uSoftAt; varying vec4 vRut; varying vec4 vAcross; float rutAlpha; vec3 rutNormal;
 float rutShape(float u, float half1) { // height at u, counted from the middle; the tyre is half1 wide to each side
  float a = abs(u) / half1;
  return -vRut.z * (1.0 - smoothstep(0.35 + 0.47 * vAcross.w, 1.08, a)) + vRut.w * smoothstep(0.98, 1.16, a) * (1.0 - smoothstep(1.16, 1.45, a));
@@ -67,17 +68,19 @@ const RUT = `
   dark *= 1.0 - 0.3 * smoothstep(-0.2, 0.5, -y - (half1 - at1 * sign(to)) * high / max(abs(to), 0.02) + vRut.w);
 #endif
   base *= dark * (1.0 + 0.16 * tread);
-  rutAlpha = vAcross.y * smoothstep(0.0, 0.12, vRut.z) * (1.0 - smoothstep(1.16, 1.45, a)) * (1.0 - smoothstep(0.86, 1.0, abs(vRut.x))) * mix(0.62, 1.0, smoothstep(0.2, 1.0, max(deepness, vRut.w)));
+  vec2 off = abs(vPlace.xz - uSoftAt.xy); // near the car the ground has a shape of its own, see hollow-shader.js
+  rutAlpha = (uSoftAt.z > 0.0 ? smoothstep(uSoftAt.z - 16.0, uSoftAt.z - 4.0, max(off.x, off.y)) : 1.0) * vAcross.y * smoothstep(0.0, 0.12, vRut.z) * (1.0 - smoothstep(1.16, 1.45, a)) * (1.0 - smoothstep(0.86, 1.0, abs(vRut.x))) * mix(0.62, 1.0, smoothstep(0.2, 1.0, max(deepness, vRut.w)));
  }
 `;
 // Runs where three.js applies vertex colours. "base" is a screen colour until the last line.
-const colour = extra => `
+const colour = (extra, before) => `
 wetness = 0.0;
 #ifdef USE_MAP
  kind = 5.0;
 #else
  float group = floor((vTint.w + 0.5) / 20.0); // 2 tree, 3 flag
  kind = vTint.w - group * 20.0;
+${before}
  float dist = length(cameraPosition - vPlace);
 #ifndef SOLID // pictures of what never has holes are quicker without any "discard"
  if (uSeeCar > 0.5) { // a mountainside or wall between the camera and the car turns to mesh
@@ -201,10 +204,11 @@ export function createSurfaces() {
     uLamp: { value: 0 }, uLampAt: { value: new Vector3() }, uLampTo: { value: new Vector3(1, 0, 0) },
     uCar: { value: new Vector3() }, uSeeCar: { value: 0 }, uTime: { value: 0 }, uMood: { value: 0 }, uPace: { value: 0 }, uGrain: { value: grain() }, uNight: { value: 0 }, uDetail: { value: 1 }, uBrake: { value: 0 }, uBody: { value: new Vector2(26, 11) },
   };
-  const make = (map, people, still, ruts) => { // still: 'LAND' and maybe 'SOLID', for land.js
+  const hollow = { uSoft: { value: null }, uTopShape: { value: null }, uTopLook: { value: null }, uSoftAt: { value: new Vector3() }, uTopAt: { value: new Vector3() }, uTopPlane: { value: new Vector3() }, uEarths: { value: [0, 1, 2, 3].map(() => new Vector4()) } };
+  const make = (map, people, still, ruts, soft) => { // still: 'LAND' and maybe 'SOLID', for land.js. soft: 'ground' that can have holes, or the 'net' in them
     const m = new MeshStandardMaterial({ map: map || null, side: DoubleSide, shadowSide: DoubleSide, roughness: 0.85 });
     m.onBeforeCompile = shader => {
-      Object.assign(shader.uniforms, uniforms, people);
+      Object.assign(shader.uniforms, uniforms, people, ruts && { uSoftAt: hollow.uSoftAt }, soft && hollow);
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', '#include <common>\nvarying vec3 vPlace; varying float vFlash; uniform float uTime, uMood, uPace; uniform vec3 uCar;\n#ifndef USE_MAP\nvarying vec4 vTint;\n#endif\n#ifdef PEOPLE\n' + PERSON + '\n#else\nattribute float phase;\n#ifndef USE_MAP\nattribute vec4 tint;\n#endif\n#endif')
         .replace('#include <beginnormal_vertex>', PERSON_MOVES)
@@ -220,8 +224,8 @@ place = instanceMatrix * place;
 vPlace = (modelMatrix * place).xyz;`);
       if (still) shader.vertexShader = shader.vertexShader.replace('#include <batching_vertex>', 'mat4 batchingMatrix = mat4(1.0);');
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\n' + HEAD)
-        .replace('#include <color_fragment>', colour(ruts ? RUT : ''))
+        .replace('#include <common>', '#include <common>\n' + HEAD + (soft ? HOLLOW_HEAD : '') + (soft === 'net' ? HOLLOW_LOOK : ''))
+        .replace('#include <color_fragment>', colour(ruts ? RUT : soft === 'net' ? HOLLOW : '', soft === 'ground' ? HOLLOW_CUT : ''))
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + ROUGH)
         .replace('#include <normal_fragment_begin>', NORMAL)
         .replace('#include <opaque_fragment>', LIGHT + '#include <opaque_fragment>');
@@ -238,9 +242,19 @@ vPlace = (modelMatrix * place).xyz;`);
       Object.assign(m, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
       m.defines.SOLID = '';
     }
+    if (soft === 'net') {
+      const before = m.onBeforeCompile;
+      m.onBeforeCompile = shader => {
+        before(shader);
+        shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 spot; varying float vSoil;' + HOLLOW_HEAD).replace('vFlash = 0.0;', 'vFlash = 0.0;' + HOLLOW_MOVE);
+        shader.fragmentShader = shader.fragmentShader.replace('floor((vTint.w + 0.5) / 20.0)', '0.0').replace('kind = vTint.w - group * 20.0;', 'kind = hollowKind();').replace('vTint.rgb / 255.0', 'topLook.rgb')
+          .replace('vec3 nonPerturbedNormal = normal;', 'normal = normalize((viewMatrix * vec4(hollowNormal, 0.0)).xyz);\nvec3 nonPerturbedNormal = normal;');
+      };
+      m.defines.SOLID = '';
+    }
     if (people) m.defines.PEOPLE = '';
     for (const d of still || []) m.defines[d] = '';
-    m.customProgramCacheKey = () => (ruts ? 'ruts' : 'surface');
+    m.customProgramCacheKey = () => (ruts ? 'ruts' : soft || 'surface');
     return m;
   };
   return {
@@ -248,7 +262,9 @@ vPlace = (modelMatrix * place).xyz;`);
     /** Where the headlights shine, for lamp-light.js. */
     beam: { uLamp: uniforms.uLamp, uLampAt: uniforms.uLampAt, uLampTo: uniforms.uLampTo },
     land: make(null, null, ['LAND', 'SOLID']), holes: make(null, null, ['LAND']),
+    softLand: make(null, null, ['LAND', 'SOLID'], false, 'ground'), softHoles: make(null, null, ['LAND'], false, 'ground'), // the same for dirt tracks
     ruts: make(null, null, null, true), // for render/earth.js
+    net: make(null, null, null, false, 'net'), hollow, // for render/hollows.js
     picture: texture => make(texture),
     /** For spectators: { uMotion, uWho }, see render/spectators.js. */
     people: textures => make(null, textures),
