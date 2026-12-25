@@ -75,7 +75,7 @@ function soften(sim, c, T, s, dt) {
 
 /** At the start of a run. */
 export function lowStart(sim, c, T) {
-  if (hasLow(sim, c, T)) c.low = { range: T.rocks ? 'low' : 'high', ask: false, lockers: 0, gas: 0, brake: 0, hold: true, pressed: 0, psi: PRESSURES[0], air: 0 };
+  if (hasLow(sim, c, T)) c.low = { range: T.rocks ? 'low' : 'high', ask: false, lockers: 0, gas: 0, brake: 0, hold: true, still: 0, pressed: 0, psi: PRESSURES[0], air: 0 };
 }
 /** Does crawler.js drive the truck now? */
 export const crawls = (c, T) => !!c.low && (c.low.range === 'low' || !!T.rocks || !!T.crawl);
@@ -133,7 +133,7 @@ function take(c, T) {
   if (T.water) enter(c, T, s);
   lock(c);
   for (const h of s.hubs) h.angle = c.spin * 3.74 / r; // 3.74: the wheel radius that c.spin counts with
-  Object.assign(low, { gas: 0, brake: 0, hold: true, tipped: 0, lost: 0, scraped: 0 });
+  Object.assign(low, { gas: 0, brake: 0, hold: true, still: 0, tipped: 0, lost: 0, scraped: 0 });
   Object.assign(c, { roll: 0, pitch: 0, heave: 0, rollV: 0, pitchV: 0, heaveV: 0, bodyZ: 0, bodyP: 0, bodyR: 0, wheels: null, air: false, ro: null, pl: null, pr: null, slip: 0, drifting: false, sq: null, lean: 0 });
 }
 /** Back to the model of high range: it finds its own height and starts with its springs at rest. */
@@ -143,19 +143,25 @@ function leave(c) {
   if (c.v4pS) c.v4pS = v4pState();
 }
 
-/** The pedals of the player, as a driver's feet on soft ground press them. Returns { gas, brake }, 0 to 1. */
+const FIRM = 0.85; // of the brake pedal: pressed this far at a standstill, the brakes hold the truck by themselves. Less than that, they do what the foot does, so that the truck can be let down a slope bit by bit
+const WAITS = 0.4; // seconds without pedals and without moving, after which a press of the brake is reverse
+/** The pedals of the player, as a driver's feet press them. Returns { gas, brake }: how far each is down, 0 to 1. What that does: truck-pedals.js. */
 function feet(low, s, inp, dt) {
-  const v = s.speed(), crawl = low.range === 'low';
+  const v = s.speed(), crawl = low.range === 'low', slow = Math.abs(v) < STANDS;
   const pressed = inp.brake > 0 && !low.pressed;
   low.pressed = inp.brake > 0;
-  if (pressed && Math.abs(v) < STANDS && !(inp.throttle > 0) && !s.back) { s.back = true; s.gear = 0; low.hold = false; } // standing: a new press of the brake is reverse
-  if (s.back && inp.throttle > 0 && Math.abs(v) < STANDS) { s.back = false; low.gas = 0; }
+  if (pressed && slow && (low.hold || low.still > WAITS) && !(inp.throttle > 0) && !s.back) { s.back = true; s.gear = 0; } // standing: a new press of the brake is reverse. Not while the truck creeps down on the brake
+  if (s.back && inp.throttle > 0 && slow) { s.back = false; low.gas = 0; }
   const go = s.back ? inp.brake : inp.throttle, stop = Math.max(s.back ? inp.throttle : inp.brake, inp.hand ? 1 : 0);
+  low.still = Math.abs(v) < 0.1 && !(go > 0) && !(stop > 0) ? low.still + dt : 0;
   low.gas += clamp(go - low.gas, -6 * dt, (crawl ? 1.2 : 2.5) * dt);
-  low.brake += clamp(stop - low.brake, -8 * dt, 5 * dt);
-  if (stop > 0.3 && Math.abs(v) < 0.1 || s.Z[2] < 0.35 && !(go > 0)) low.hold = true; // the brakes hold until the gas is pressed, as a truck's Auto Hold does. On its side the driver stands on the brake too
-  if (go > 0 && low.gas > 0.12) low.hold = false;
-  return { gas: low.gas * (0.35 + 0.65 * low.gas), brake: Math.max(low.brake, low.hold ? clamp(1 - low.gas / 0.12, 0, 1) : 0) };
+  low.brake += clamp(stop - low.brake, -8 * dt, (crawl ? 3 : 5) * dt);
+  if (low.brake > FIRM && Math.abs(v) < 0.1 || s.Z[2] < 0.35 && !(go > 0)) low.hold = true; // as a truck's Auto Hold does. On its side the driver stands on the brake too
+  if (low.hold && low.gas > 0.02 && !(stop > 0)) { // it lets go as soon as the engine carries the truck, so that it does not roll back
+    const way = s.back ? -1 : 1;
+    if (way * s.drive >= s.truck.mass * 9.81 * s.X[2] * way * s.truck.wheels.radius / METRE || low.gas > 0.9) low.hold = false;
+  }
+  return { gas: low.gas, brake: Math.max(low.brake, low.hold ? 1 : 0) };
 }
 
 /** One step of a run with crawler.js, in place of drive() and what goes with it. */
@@ -168,7 +174,7 @@ export function crawlStep(sim, c, T, dt) {
   const tq = trackQuery(sim, T, c.x, c.y), on = c.on = tq.d < T.width / 2 + 14;
   if (stageProgress(sim, c, T, tq, on, dt)) return;
 
-  const pedals = feet(low, s, inp, dt); c.gas = pedals.gas; // in reverse too, for the sound
+  const pedals = feet(low, s, inp, dt);
   const want = inp.steer - c.steer, v = s.speed(), base = (truck.wheels.front - truck.wheels.back) / METRE;
   c.steer += clamp(want, -3.5 * dt, 3.5 * dt);
   s.grip = (T.rocks ? ROCK : DIRT) * v26WxGrip(sim, c, on, true) * (c.liq ? V48_LIQ[c.liq].grip : 1);
@@ -178,6 +184,7 @@ export function crawlStep(sim, c, T, dt) {
   s.free = !!truck.loose && low.range === 'low' && Math.abs(v) < 8.9; // the front anti-roll bar, up to 20 mph
   const n = Math.max(1, Math.round(dt * RATE));
   for (let i = 0; i < n; i++) s.step(dt / n, pedals.gas, pedals.brake, -angle);
+  c.gas = pedals.gas && s.load; // for the sound: how hard the engine works, in reverse too
 
   show(c, T, s, angle / v45Lock(sim));
   soften(sim, c, T, s, dt);

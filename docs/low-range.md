@@ -21,7 +21,28 @@ The Bronco lets go of its front anti-roll bar by itself in low range below 20 mp
 
 ## The driver's feet
 
-`feet()` in `physics/low-range.js`: keys and thumbs press the pedals gently. The brakes hold the truck until the gas is pressed, as Auto Hold does. Standing still, a new press of the brake is reverse.
+`feet()` in `physics/low-range.js`: keys and thumbs press the pedals gently. With the brake pressed past 85% at a standstill, the brakes hold the truck by themselves, as Auto Hold does, until the engine carries it. Pressed less, they do only what the foot does, so that the truck can be let down a slope bit by bit. Held, or after 0.4 s without moving and without pedals, a new press of the brake is reverse.
+
+### The pedals
+
+`physics/truck-pedals.js`. Until Dec 24 every wheel had a brake of 9,000 N m, in a straight line with the thumb: 12% of the pedal held a 50% grade.
+
+| Number | Value | From |
+|---|---|---|
+| Brake torque of a wheel | friction 0.4 x 2 x area of the pistons x where the pads grip x pressure. Bronco 42 N m per bar in front, 24 at the back; Raptor R 48 and 26 | Discs and pistons: Ford's specifications of the [2022 Bronco](https://fromtheroad.ford.com/content/dam/fordmediasite/us/en/library/2022/2022-Ford-Bronco-Technical-Specifications.pdf) and the 2023 Raptor R. 0.4 is a usual value for road pads |
+| Way of the pedal to force | a curve that is flat at first and steep from half way on | measured on a car: [World Electric Vehicle Journal 17(2):109](https://www.mdpi.com/2032-6653/17/2/109), equation 1 |
+| Force to pressure | 7.8 bar at 29 N, 132 bar at 390 N, straight between | [test car, Politecnico di Torino](https://webthesis.biblio.polito.it/7051/1/tesi.pdf) |
+| Throttle plate | lets through a fixed flow of air at each opening, so the torque falls as the engine turns faster and every place of the pedal has its own speed | physics of a throttle plate |
+| Pumping loss | 20 N m with the plate shut | 1 bar x 2.7 litres / 4 pi |
+| Low range pedal map | soft for most of the way, steep at the end | the shape: Land Rover's patent [RE46828](https://patents.justia.com/patent/RE46828), and Ford's "soft" throttle in Rock Crawl. No maker publishes numbers: `SOFT` is our choice |
+
+The two pedal curves come from passenger cars; Ford publishes none for these trucks. The 2023 Raptor R sheet is on the same Ford site. Our own choices: `SOFT`, `WIDE`, the later gear changes in low range (`choose()` in `crawler.js`), how fast keys and thumbs press.
+
+| Bronco, low range | 0 | 20% | 30% | 40% | 50% | 60% | 70% | 80% |
+|---|---|---|---|---|---|---|---|---|
+| Gas, flat, mph | 0.9 | 1.0 | 1.3 | 2.6 | 4.5 | 12 | 25 | 41 |
+| Gas, up 50% (rolls back below 30%) | | | 0 | 0.6 | 1.6 | 3.6 | 6.3 | 16 |
+| Brake, down 50%, mph | 4.5 | 1.7 | 1.5 | 1.2 | 1.1 | 1.0 | 0.5 | stands |
 
 Full steering is full lock (35 or 33 degrees) at every speed: Adam wants to see the wheels turn on off-road vehicles. The front tyres then slide, as real ones do: about 0.58 g of the 0.68 there is. Half steering stays near what they can use (`PAST` in `low-range.js`). With the setting Speed-sensitive steering off, half steering is half of the lock.
 
