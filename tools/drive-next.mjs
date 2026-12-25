@@ -90,7 +90,7 @@ async function skidPad() {
   check('handbrake turn from the keyboard', s.maxAngle > 30 && Math.hypot(s.x - from[0], s.y - from[1]) > 200, `${Math.round(s.maxAngle)} degree slide at ${Math.round(s.sp * 0.22)} mph`);
   check('draws under 160', s.draws < 160, s.draws);
   check('triangles under 245,000', s.triangles < 245000, s.triangles.toLocaleString());
-  check('download under 3 MB', size < 3e6, `${(size / 1e6).toFixed(2)} MB before the server compresses text, and ${(later / 1e6).toFixed(2)} MB of photo textures after the first picture`);
+  check('download under 3.05 MB', size < 3.05e6, /* Adam, Dec 24: "Start download is fine at 3.05"; how the limit was set is still to be discussed */ `${(size / 1e6).toFixed(2)} MB before the server compresses text, and ${(later / 1e6).toFixed(2)} MB of photo textures after the first picture`);
   check('photo textures under 1.6 MB', later < 1.6e6, `${(later / 1e6).toFixed(2)} MB`);
   check('pause stops the car', paused, paused);
   check('live save unchanged, new save written', kept[0] === live && kept[1] === 4321, kept[1]);
