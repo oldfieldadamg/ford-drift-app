@@ -59,7 +59,7 @@ async function sizes({ newPage, origin, check, shots }) {
     await look('wheels');
     await go('page-tuning');
     await page.selectOption(press('drivetrain'), 'awd');
-    for (const g of ['mode', 'power', 'grip', 'brakes', 'steer', 'body']) { await go(`part-${g}`); await look(`tuning-${g}`); }
+    for (const g of ['mode', 'power', 'grip', 'aids', 'brakes', 'body']) { await go(`part-${g}`); await look(`tuning-${g}`); }
     await go('page-settings');
     for (const t of ['drive', 'controls', 'view', 'sound', 'game', 'dev']) { await go(`tab-${t}`); await look(`settings-${t}`); await page.evaluate(() => document.querySelectorAll('.why').forEach(b => b.click())); await look(`settings-${t}-explained`); }
     await go('page-help');
@@ -268,7 +268,7 @@ async function phone({ newPage, origin, check }) {
     await page.click('[data-do="tune"]');
     await page.waitForTimeout(400);
     const bad = [], t = await page.evaluate(() => game.sim.state.t);
-    for (const g of ['mode', 'power', 'grip', 'brakes', 'steer', 'body', 'view']) { await page.click(press(`live-${g}`)); bad.push(...(await page.evaluate(faults, '#live')).map(f => `${g}: ${f}`)); }
+    for (const g of ['mode', 'power', 'grip', 'aids', 'brakes', 'body', 'view']) { await page.click(press(`live-${g}`)); bad.push(...(await page.evaluate(faults, '#live')).map(f => `${g}: ${f}`)); }
     const waits = await page.evaluate(() => game.paused) && t === await page.evaluate(() => game.sim.state.t);
     await page.click(press('live-close'));
     const still = await page.evaluate(() => game.paused && document.querySelector('#live').hidden), finger = await page.context().newCDPSession(page), at = await page.locator('#touch .pedals .tbar').boundingBox();
@@ -287,11 +287,39 @@ async function phone({ newPage, origin, check }) {
   }
 }
 
+/** The driver aids: all in one tab, in the menu and during a run, and none on an old car. */
+async function aids({ newPage, origin, check, shots }) {
+  for (const [name, [width, height]] of Object.entries(SIZES).filter(([n]) => n.startsWith('small'))) {
+    const { page, problems } = await newPage(width, height, { hasTouch: true, isMobile: true });
+    const shot = async what => { if (shots) { await page.waitForTimeout(300); await page.screenshot({ path: `${shots}/aids-${what}-${name}.png` }); } };
+    const slide = (k, v) => page.evaluate(([key, value]) => { const i = document.querySelector(key); i.value = value; i.oninput(); i.onchange(); }, [press(`aid-${k}`), v]);
+    await page.goto(`${origin()}?car=mustang&track=fair&mode=ta#test`);
+    await page.waitForFunction(() => window.game?.sim.mode === 'play', null, WAIT);
+    const tray = async () => { await page.evaluate(() => game.pause(true)); await page.click('[data-do="tune"]'); await page.waitForTimeout(400); };
+    await tray();
+    await page.click(press('live-aids'));
+    await shot('run');
+    await page.uncheck(press('aid-abs')); await slide('tcs', 4); await slide('esc', 2);
+    const set = await page.evaluate(() => [Object.values(game.sim.aids).slice(0, 3).join(), document.querySelector('#live .page').innerText.includes('25% wheelspin')].join());
+    await shot('changed');
+    await page.click(press('aid-back-tcs'));
+    const back = await page.evaluate(() => game.sim.aids.tcs), bad = await page.evaluate(faults, '#live');
+    await page.goto(`${origin()}?car=toyota_ae86_trueno&track=fair&mode=ta#test`);
+    await page.waitForFunction(() => window.game?.sim.mode === 'play', null, WAIT);
+    const lamps = await page.evaluate(() => document.querySelector('[data-hud=aids]').hidden);
+    await tray();
+    await shot('old');
+    const none = await page.locator(press('live-aids')).isHidden();
+    check(`driver aids in one tab, none on the AE86: ${name}`, set === '0,4,2,true' && back === 10 && none && lamps && !bad.length && !problems.length, bad[0] || problems[0] || `${set} ${back} ${none} ${lamps}`);
+    await page.close();
+  }
+}
+
 /** tools: { newPage, origin, check, shots } from drive-next.mjs. --only=starting runs one of them. */
 export async function menuChecks(tools) {
   if (tools.shots) fs.mkdirSync(tools.shots, { recursive: true });
   const only = process.argv.find(a => a.startsWith('--only='))?.slice(7), part = async f => { if (!only || f.name === only) await f(tools).catch(e => tools.check(f.name, false, e.message.split('\n')[0])); };
-  await Promise.all([part(visit), part(byPad), part(phone), part(picking)]);
+  await Promise.all([part(visit), part(byPad), part(phone), part(picking), part(aids)]);
   await part(starting); // the park is heavy: beside the others it runs out of time
   await part(sizes);
 }

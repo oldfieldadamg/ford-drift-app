@@ -1,8 +1,9 @@
 // Tarmac outside Drift: four wheels that can spin and lock, each with its own speed, load and brake, and the three systems a road car has against that.
 // ABS and traction control watch the slip of the wheels, stability control watches how the car turns. All three only change brake pressure and engine torque: they never push the car.
 // Figures, sources and what is our own choice: docs/driver-aids.md. SI units inside. Wheels: 0 front right, 1 front left, 2 back right, 3 back left.
+import { aidLevels, slipAt } from './aids.js';
 import { v4pBrakeU } from './brakes.js';
-import { curCar } from './cars.js';
+import { curCar, upLevel } from './cars.js';
 import { bite, engineMass, hasEngine } from './clutch.js';
 import { V4PU, V4P_CRR, V4P_G as G, V4P_RHO, v4pWd } from './drivetrain.js';
 import { downforceArea, latLimit } from './grip.js';
@@ -33,7 +34,7 @@ export const ROAD = {
 };
 export const AIDS = {
   abs: { high: [1.3, 1.15], low: 0.9, catch: 12, drop: 7, rise: 3.5, creep: [0.6, 1], back: [0.9, 0.92], from: 2 }, // slip (1 = best) at which the pressure is let go and built up again; m/s2 with which a wheel has to come back before the valves stop letting go; locking pressures per second: out, in, and in slowly; share of the pressure that locked the wheel to go back to at once; m/s. In pairs: front, rear. Rear brakes lock at less pressure, so the same flow of fluid builds it up sooner there
-  tcs: { on: 1, sport: 2.2, firm: 2, cut: 30, back: 14, brake: 1.6, least: 0.3 },           // slip it holds the driven wheels at; how quickly the engine follows, per second, down and up; difference between left and right it brakes
+  tcs: { firm: 2, cut: 30, back: 14, brake: 1.6, least: 0.3 },           // the slip it holds the driven wheels at is slipAt() in aids.js; how quickly the engine follows, per second, down and up; difference between left and right it brakes
   esc: { yaw: 0.12, slide: 0.05, turn: 5, angle: 14, most: 0.9, from: 5, cut: 0.8, wide: 0.05, inner: 0.3 }, // rad/s and rad left alone, how hard it answers, most of the brake it may use on a wheel, m/s
 };
 
@@ -41,11 +42,12 @@ export const AIDS = {
 export const curve = (s, K = ROAD) => { if (s <= 1) return s * (2 - s); const t = Math.min(1, (s - 1) / K.fall); return 1 - (1 - K.slide) * t * t * (3 - 2 * t); };
 const slipFor = q => (q <= 1 ? 1 - Math.sqrt(1 - q) : 1 + (q - 1)); // the slip that gives this share of the grip
 
-/** Which systems are on: { abs, tcs: 0 off, 1 sport, 2 on, esc: strength } */
-export function aidsOf(sim) {
-  const o = sim.save.opts;
-  return { abs: o.abs !== false, tcs: o.tcs === 'off' ? 0 : o.tcs === 'sport' ? 1 : 2, esc: sim.P.stability || 0 };
+/** What the systems of this car are set to: { abs, tcs, esc: levels, strong: how hard stability control answers, 1 as a road car's }. Null for a car without them. */
+export function aidsOf(sim, car = sim.G?.car || curCar(sim)) {
+  const all = aidLevels(sim, car);
+  return all && { ...all, strong: Math.min(2, all.esc / 5 * (1 + 0.12 * upLevel(sim, 'susp'))) };
 }
+const NONE = { abs: 0, tcs: 0, esc: 0, strong: 0 };
 export const roadOn = (sim, c) => !sim.as48 && (c.gm === 'ta' || c.gm === 'race' || c.gm === 'drag');
 
 /** Grip of the tyres of this car on this surface: sideways, pulling away and braking, as shares of the load on them. */
@@ -60,7 +62,7 @@ export function gripOf(sim, c, gS, surface, g) {
 
 /** One frame. vf, vl: speed along and across the car in game units. Returns both, in the heading the frame began with. */
 export function roadStep(sim, c, inp, vf, vl, gS, dt, X) {
-  const K = ROAD, { P } = sim, car = c.car || curCar(sim), m = clamp(+P.mass || 1500, 500, 4500), g = v46Geo(sim, c), Iz = m * g.a * g.b * 1.05, aids = aidsOf(sim);
+  const K = ROAD, { P } = sim, car = c.car || curCar(sim), m = clamp(+P.mass || 1500, 500, 4500), g = v46Geo(sim, c), Iz = m * g.a * g.b * 1.05, aids = aidsOf(sim, car) || NONE;
   const S = c.w46 ||= { w: Array(4).fill(vf * V4PU), p: [0, 0, 0, 0], abs: [null, null, null, null], gas: 1, turn: 0, trim: 0, yaw: c.av || 0, ax: 0, ay: 0, push: 0 };
   if (c.w46air) { S.w.fill(vf * V4PU); c.w46air = false; }
   if (c.v4pB?.car !== car) v4pBrakeU(sim, c, car, vf, 0, 0); // looks the car's figures up
@@ -120,8 +122,8 @@ export function roadStep(sim, c, inp, vf, vl, gS, dt, X) {
     // stability control: the turn the driver asks for against the turn the car makes
     const add = [0, 0, 0, 0], ease = [1, 1, 1, 1]; let calmGas = 1;
     S.yaw += (clamp(bend * v * S.turn, -most / Math.max(v, 3), most / Math.max(v, 3)) - S.yaw) * Math.min(1, 9 * h);
-    if (aids.esc > 0.001 && !hand && bf > AIDS.esc.from) {
-      const E = AIDS.esc, strong = Math.min(aids.esc, 3) / 1.5, easy = 1 / Math.max(0.35, strong), beta = Math.atan2(bl, bf), usualSlide = K.spy / rear;
+    if (aids.esc && !hand && bf > AIDS.esc.from) {
+      const E = AIDS.esc, { strong } = aids, easy = 1 / Math.max(0.35, strong), beta = Math.atan2(bl, bf), usualSlide = K.spy / rear;
       const spin = av - S.yaw, too = Math.max(0, Math.abs(spin) - E.yaw * easy), out = Math.max(0, Math.abs(beta) - usualSlide - E.slide * easy), growing = beta * spin < 0; // the tail goes out: the nose turns into the bend, away from where the car goes
       let turn = 0;
       if (growing && Math.abs(av) > Math.abs(S.yaw) * 0.9) turn = -Math.sign(spin) * (E.turn * too + E.angle * out); else if (out > 0) turn = Math.sign(beta) * E.angle * out * 0.5;
@@ -142,7 +144,7 @@ export function roadStep(sim, c, inp, vf, vl, gS, dt, X) {
       const C = AIDS.tcs; let over = 0, pass = 0;
       for (const a of [0, 2]) {
         const part = split[a / 2]; if (!part) continue;
-        const aim = (aids.tcs === 1 ? C.sport : C.on) * Math.max(C.least, Math.sqrt(Math.max(0, 1 - Math.min(Math.abs(sy[a]), Math.abs(sy[a + 1])) ** 2))), mean = (sx[a] + sx[a + 1]) / 2;
+        const aim = slipAt(aids.tcs) * Math.max(C.least, Math.sqrt(Math.max(0, 1 - Math.min(Math.abs(sy[a]), Math.abs(sy[a + 1])) ** 2))), mean = (sx[a] + sx[a + 1]) / 2;
         const can = (Math.max(0, fw[a]) + Math.max(0, fw[a + 1])) / Math.max(0.05, part < 1 ? part - K.centre : 1); // the axle that passes on least counts
         const cap = can * (1 + C.firm * (1 - mean / aim)) + 0.02 * m * G; if ((mean > aim || S.gas < 0.98) && (!pass || cap < pass)) pass = cap;
         over = Math.max(over, mean / aim);

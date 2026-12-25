@@ -3,14 +3,18 @@ import { TYRES } from '../physics/car-data.js';
 import { DRIVES } from '../physics/garage.js';
 import { paramText } from '../physics/tuning.js';
 import { ask } from './ask.js';
-import { button, choice, el, parts, slider } from './dom.js';
+import { aidText } from '../physics/aids.js';
+import { button, check, choice, el, onTap, parts, slider } from './dom.js';
 
 const share = v => `${v >= 1 ? '+' : ''}${Math.round((v - 1) * 100)}%`;
 
 /** The groups of the live tuning tray, and which sliders are in them. A slider that is in none goes under Body. */
-export const GROUPS = { mode: 'Mode', power: 'Power', grip: 'Grip', brakes: 'Brakes', steer: 'Steer', body: 'Body' };
-const IN = { power: ['power', 'maxSpeed', 'drag', 'awdF'], grip: ['grip', 'oversteer', 'stability', 'offroad'], brakes: ['brake', 'bbias', 'hbGrip'], steer: ['steerRate', 'yawResp'] };
+export const GROUPS = { mode: 'Mode', power: 'Power', grip: 'Grip', aids: 'Aids', brakes: 'Brakes', body: 'Body' }; // seven buttons with the tray's View: more are too narrow for a thumb
+const IN = { power: ['power', 'maxSpeed', 'drag', 'awdF'], grip: ['grip', 'oversteer', 'offroad', 'steerRate', 'yawResp'], aids: ['stability'], brakes: ['brake', 'bbias', 'hbGrip'] };
 export const groupOf = k => Object.keys(IN).find(g => IN[g].includes(k)) || 'body';
+
+/** The groups of the car in use: an old car has no driver aids. */
+export const groupsOf = game => Object.fromEntries(Object.entries(GROUPS).filter(([id]) => id !== 'aids' || game.sim.tuning.aids()));
 
 export const tuningView = () => ({ part: 'mode' });
 
@@ -52,7 +56,19 @@ function tuningPart(game, redraw, group, menu) {
     });
   });
 
+  /** ABS, traction control and stability control, all in one place. */
+  function aidsPart() {
+    const list = tuning.aids(), idle = list[0].idle, here = list.map(({ k, label, desc: help, tick, value, usual, changed }) => {
+      const set = v => { tuning.setAid(k, v); again(); };
+      if (tick) return onTap(check({ label, help, key: `aid-${k}`, value, onchange: on => set(on ? 1 : 0) }), label);
+      const undo = el('button.icon', { key: `aid-back-${k}`, title: `Back to ${aidText(k, usual)}`, 'aria-label': `${label}: back to ${aidText(k, usual)}`, hidden: !changed, onclick: () => set(usual) }, '\u21BA');
+      return onTap(slider({ label, help, key: `aid-${k}`, min: 0, max: 10, step: 1, value, extra: undo, show: v => aidText(k, v), oninput: v => { tuning.setAid(k, v); undo.hidden = !tuning.aids().find(a => a.k === k).changed; }, onchange: () => redraw() }), label);
+    });
+    return [el('p.note', {}, idle ? [el('b.warn', {}, 'ABS, traction and stability control work outside Drift, on asphalt. '), 'Each car keeps its own.'] : 'Each car keeps its own, in every drive mode.'), el('div.rows', {}, idle ? [...here, ...rows] : here)];
+  }
+
   const text = el('textarea', { key: 'tune-text', rows: 4, spellcheck: false, 'aria-label': 'Tune as text', placeholder: 'EXPORT puts the tune here as text. Paste one and press IMPORT to use it.' });
+  if (group === 'aids') return aidsPart();
   if (group !== 'mode') return [el('div.rows', {}, rows)];
   return [
     menu && el('p.note', {}, `Everything here is about the ${garage.car.name}. Upgrades are added on top. Changes are kept by themselves.`),
@@ -74,5 +90,7 @@ function tuningPart(game, redraw, group, menu) {
 /** live: a name from GROUPS, during a run: the tray has buttons of its own. In the menu the buttons are on the page. */
 export function tuningPage(game, redraw, live, view) {
   if (live) return tuningPart(game, redraw, live, false);
-  return [parts('What to tune', GROUPS, view.part, id => { view.part = id; redraw(true); }), ...tuningPart(game, redraw, view.part, true)];
+  const groups = groupsOf(game);
+  if (!groups[view.part]) view.part = 'mode';
+  return [parts('What to tune', groups, view.part, id => { view.part = id; redraw(true); }), ...tuningPart(game, redraw, view.part, true)];
 }

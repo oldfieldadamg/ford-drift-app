@@ -50,14 +50,14 @@ export function refit(sim) {
   if (c.v4p && c.v4pE) c.v4pE = v4pEnv(sim, c.car, c);
   if (c.v4pB) c.v4pB.E = v4pEnv(sim, c.car, c);
 }
-/** What the car does not use where it drives now, or would drive next: [slider], and where that is, in words. */
+/** What the car does not use where it drives now, or would drive next: [slider], and where that is, in words. aids: ABS, traction and stability control work there. */
 export function unused(sim) {
   const c = sim.mode === 'play' && sim.G, { save, P } = sim, mode = c ? c.gm : save.gm?.mode || 'drift', dirt = sim.TRACK_DEFS[c ? c.track : save.track]?.surf === 'dirt';
   const drift = mode === 'drift', model = save.opts.tyreModel, tyres = drift ? model !== 'new' && model !== 'classic' : dirt && mode !== 'drag'; // the four tyres of tyres-sim.js drive the car
   const list = tyres ? ['oversteer', 'steerRate', 'yawResp'] : []; // there the tyres and the weight decide how the car turns
   if (tyres && drift && P.drive === 'awd') list.push('awdF');
   if (tyres && drift && dirt) list.push('grip');
-  return { list, where: `${drift ? 'Drift' : 'this race type'}${dirt ? ' on dirt' : ''}` };
+  return { list, aids: !drift && (!dirt || mode === 'drag'), where: `${drift ? 'Drift' : 'this race type'}${dirt ? ' on dirt' : ''}` };
 }
 
 /** sim: from createState(). Everything is about the car in use unless a car id is given. */

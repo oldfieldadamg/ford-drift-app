@@ -164,7 +164,7 @@ async function one(tools, name) {
     }
     await show('tuning');
     await page.selectOption(press('drivetrain'), 'awd');
-    for (const g of ['mode', 'power', 'grip', 'brakes', 'steer', 'body']) { await go(`part-${g}`); await see(`tuning ${g}`, true); }
+    for (const g of ['mode', 'power', 'grip', 'aids', 'brakes', 'body']) { await go(`part-${g}`); await see(`tuning ${g}`, true); }
     await go('part-mode');
     await pop('tune-save', 'popup name a tune');
     await pop('[data-key^="delete-"]', 'popup delete a tune');
@@ -228,7 +228,7 @@ async function one(tools, name) {
     await go('[data-do="report"]'); await page.waitForSelector('dialog[open] img'); await see('paused bug report', 'dialog');
     await page.fill('.report textarea', 'x'); await go('report-send'); await page.waitForSelector('.report .code'); await see('bug report sent', 'dialog'); await shut();
     await go('[data-do="tune"]'); await page.evaluate(() => Promise.all(document.querySelector('#live').getAnimations().map(a => a.finished))); // it slides in
-    for (const g of ['mode', 'power', 'grip', 'brakes', 'steer', 'body', 'view']) { await go(`live-${g}`); await see(`live tuning ${g}`, '#live .page'); }
+    for (const g of ['mode', 'power', 'grip', 'aids', 'brakes', 'body', 'view']) { await go(`live-${g}`); await see(`live tuning ${g}`, '#live .page'); }
     const picked = await page.evaluate(() => { const { camDr, camGr } = game.sim.save.opts; return { camDr, camGr }; });
     await go('seat-show'); await see('cockpit view bar'); await page.evaluate(() => { const i = document.querySelector('[data-key="seat-up"]'); i.value = -5.5; i.dispatchEvent(new Event('input')); }); await see('cockpit view bar, changed'); await go('seat-reset');
     await page.evaluate(was => { Object.assign(game.sim.save.opts, was); game.camera = was.camDr ?? 0; }, picked);

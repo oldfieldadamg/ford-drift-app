@@ -1,4 +1,5 @@
 // The drivers of tools/drive-all.mjs and what they watch for. Every run is repeatable: same names, same seed, same drive.
+import { PARAM_DEFS } from '../src/physics/car-data.js';
 import { createSim } from '../src/physics/sim.js';
 import { v39Ok } from '../src/modes/tandem.js';
 import { CRAWLERS } from '../src/physics/crawler.js';
@@ -152,9 +153,12 @@ export function runOne(run, { seed = 1, long = 1, onStep } = {}) {
     sim.choose({ car: run.car, track: run.track, mode: run.mode });
     if (run.drive === 'odd') { // every slider at one end or somewhere between, and any wheels driven
       sim.save.driveBy = { [run.car]: ['rwd', 'fwd', 'awd'][Math.floor(dice() * 3)] };
-      for (const { def: d } of sim.tuning.sliders()) { const how = dice(); sim.tuning.set(d.k, how < 0.35 ? d.min : how < 0.7 ? d.max : d.min + dice() * (d.max - d.min)); }
+      const here = sim.tuning.sliders().map(x => x.def.k);
+      for (const d of PARAM_DEFS) if (here.includes(d.k) || d.k === 'stability') { const how = dice(); sim.tuning.set(d.k, how < 0.35 ? d.min : how < 0.7 ? d.max : d.min + dice() * (d.max - d.min)); }
       sim.tuning.save('Odd');
     }
+    const other = seeded(seedOf(run, seed) ^ 1234); // the driver aids have dice of their own, so that the rest of a drive stays as it was
+    if (['wild', 'thumb', 'odd'].includes(run.drive)) for (const a of sim.tuning.aids() || []) if (other() < 0.6) sim.tuning.setAid(a.k, Math.floor(other() * (a.tick ? 2 : 11)));
     sim.start({ car: run.car, track: run.track, mode: run.mode === 'tandem' ? 'drift' : run.mode });
   } catch (e) { say('error', `start: ${e.stack.split('\n').slice(0, 3).join(' | ')}`); return { problems: [...problems.values()], stats }; }
   const c = sim.state, T = sim.track, n = T.pts.length, lap = trackCum(T).at(-1);

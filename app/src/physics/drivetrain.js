@@ -112,7 +112,8 @@ export function v4pModelOf(sim,car){
 export const V42_DCAP=1.2;
 function v42DriftTyres(sim,car,c){const t=lookOf(sim,car).tyre;return t==='drift'||(!!c&&c.gm==='drift'&&(sim.save.opts.acc||'auto')!=='all');}
 export const QUICK=1.02; // Adam, Dec 25: like the tested times, but "a squeak faster perhaps". With 2% more push and grip most cars are about 0.1 s quicker to 60 mph than their test
-const HOOKS={ford_mustang_mach1_2021:1.03}; // with real wheel slip its slow shift to third falls just before 60 mph, in the test just after: a little more grip makes up for it
+const HOOKS={ford_mustang_mach1_2021:1.03,toyota_ae86_trueno:1.75},PUSH={toyota_ae86_trueno:0.72}; // with real wheel slip its slow shift to third falls just before 60 mph, in the test just after: a little more grip makes up for it.
+ // The AE86 has no traction control, so its grip has to be real: that of its stops. The fit had blamed the tyres for its slow launch and let all 118 hp reach the road; now 73% do, which also stands for the driver's weight, and the times are the same
 function v4pLate(M){ // where power sets the pace, the quarter mile and 0-60 of a test do not always agree in this simple model: 0-60 leads
  const goal=M.info.real&&M.sp.t60;return goal?clamp(v4pRun(M,25).t60/goal,1,1.1):1;}
 export function v4pEnv(sim,car,c){ // live scales from your tuning, upgrades and tyres (the fit is for the car as tested)
@@ -124,7 +125,7 @@ export function v4pEnv(sim,car,c){ // live scales from your tuning, upgrades and
   air:sim.as48?1:clamp((+raw.drag||0.18)/(+st.drag||0.18),0.1,5)}; // 5.3: the drag slider is the car's drag area, as a share of the tested car's
  const loose=v48OffTrack(sim,c&&c.track?c.track:sim.save.track);
  if(c&&!sim.as48&&!loose&&['ta','race','drag'].includes(c.gm)){ // on asphalt a launch is the tested one, a touch quicker, whatever tires the drive mode brings: the drag strip always did it so. Upgrades and the car's own tune still count
-  const M=v4pModelOf(sim,car);e.go=QUICK*(HOOKS[car.id]||1)/Math.max(1,tg);e.p*=QUICK*(M.late??=v4pLate(M));}
+  const M=v4pModelOf(sim,car);e.go=QUICK*(HOOKS[car.id]||1)/Math.max(1,tg);e.p*=QUICK*(PUSH[car.id]||1)*(M.late??=v4pLate(M));}
  if(loose){e.mu*=V48.offG;if(v48Road(car)){e.mu*=0.8;e.p*=0.8;e.vk*=0.9;}}
  return e;}
 export function v4pReal(sim,c){if(!c)return false;if(c.gm==='drag')return true;const o=sim.save.opts.acc||'auto';if(o==='arcade')return false;return c.gm==='ta'||c.gm==='race'||c.gm==='drift';}

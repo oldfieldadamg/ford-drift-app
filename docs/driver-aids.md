@@ -16,8 +16,11 @@ Also new: a limited-slip differential, a coupling between front and rear with al
 
 ## Switches
 
-- Settings > Driving: `abs` (on, off) and `tcs` (on, sport, off).
-- Tuning > Grip: "Stability control", 0 is off.
+- TUNING > Aids, in the menu and in the tuning tray of a run: ABS on or off, traction control and stability control from 0 (off) to 10. Asked for by Adam on Dec 25: "ABS on/off is fine, TCS should be variable, and ESC should be too. And all those tunings should be in one place." Code: `physics/aids.js`. Each car keeps its own (`save.aidBy`), in every drive mode and tune. The tab has room for counter-steer help and speed-sensitive steering, which Adam once called driver aids.
+- Traction control: the level is the wheelspin it allows, from 10% (level 10, the best slip of the tyre) to 40% (level 1), in equal ratios. Real switches: Racelogic's goes 5, 10, 15, 20% ([manual](https://racelogic.support/02VBOX_Motorsport/Traction_Control/Traction_Control_-_User_Guide/07_-_TC_Switch_%2F%2F_Adjuster)); BMW's M Traction Control has ten steps, "the higher it is, the less rear wheel-slip", and 0 is off ([BMW](https://www.bmw-m.com/en/topics/magazine-article-pool/bmw-m3-m4-m-traction-control.html)), without figures. 40% is our choice.
+- Stability control: the level is how hard it answers and how early. 5 is what Adam drove in the Mustang. Mid-engined cars and the GTD start at up to 8, as before.
+- Old cars have none (`WITHOUT` in `aids.js`: the AE86): no tab, no lamps, full brakes lock the wheels. The braking zones count on longer stops for a car without ABS (`LOCKED`).
+- In Drift and on dirt the tab has "Stability in slides" instead, the slider `stability` of the tune.
 - On the screen: ABS, TC and ESC, orange while they work, struck out when off. On a phone the start lights of the Drag Strip take their place.
 
 ## Figures
@@ -30,6 +33,8 @@ Also new: a limited-slip differential, a coupling between front and rear with al
 | ABS rhythm on a stop from 80 mph | 2 to 4 times a second in front, 4 to 6 behind ([Day and Roberts, SAE 2002-01-0559](https://www.edccorp.com/library/TechRefPdfs/EDC-0033.pdf), asphalt) | 3.6 to 4.3 in front, 3.8 to 6.5 behind |
 | ABS pressure | let go about 70 MPa/s, built up at 35 and then 3.5 MPa/s (same source; its figure for letting go is printed in two units that disagree, this is the larger) | 7, 3.5 and 0.6 (behind 1) locking pressures a second, with about 10 MPa for one. The slow part is quicker than the source, or the front would pulse less than twice a second |
 | ABS off | - | stops 12 to 18% longer |
+| Traction control 5 and 1 | - | the Mustang takes 0.1 and 0.45 s longer to 60 mph than at 10 |
+| Stability control 10, 5, 3, 1 | - | traction control off, full gas in a corner at 50 mph: the Mustang slides to 9, 14, 27 and 88 degrees; with it off it spins |
 | Traction control off | - | strong rear-drive cars need 0.35 to 0.8 s longer to 60 mph with the gas held down |
 
 A simulated driver who follows the racing line needs 1 to 5% longer for a lap than before, because tyres need a moment to build up force and braking shares grip with turning. Opponents still use the simple limit (`speeds()` in `race.js`). On Hard their first lap is 0.2 to 2% quicker than that driver's.
@@ -50,9 +55,11 @@ Seconds, traction control on, both with the clock started after 1 foot of rollou
 | 911 GT3 RS | 2.7, 10.9 | Car and Driver, 2023 | 2.60, 10.77 | 2.63 |
 | Raptor R | 3.6, 12.0 | Car and Driver, 2023, 700 hp | 3.45, 11.80 | 3.48 |
 | Bronco | 6.2, 15.0 | Car and Driver, 2021 Wildtrak four-door, 2.7 V6 | 6.00, 14.60 | 6.02 |
-| AE86 | 8.2, 16.0 | estimate. The UK Corolla GT with this engine: 8.6, 16.4 (Autocar, 1984), 8.7, 16.4 (Motor), probably from a standstill without rollout, which is 0.3 to 0.4 s here | 7.98, 16.13 | 8.04 |
+| AE86 | 8.2, 16.0 | estimate. The UK Corolla GT with this engine: 8.6, 16.4 (Autocar, 1984), 8.7, 16.4 (Motor), probably from a standstill without rollout, which is 0.3 to 0.4 s here | 7.92, 16.13 | 7.95 |
 | RB22 | 2.5 | estimate from typical F1 figures | 2.45 | 2.49 |
 | Cartoon Sports Car | none | a made-up car | 3.23, 11.07 | 3.27 |
+
+The AE86 has no traction control, so its tyres need their real grip. The fit to its times had given them 0.71 g for pulling away, against 1.16 g for braking, and had let all of the engine's 118 hp reach the road; without traction control it then spun its wheels up to 60 mph and needed 9.8 s. Now it has the grip of its stops and 73% of the power (losses, and the driver's weight), for the same times.
 
 The Mach 1 has 3% more launch grip on top (`HOOKS`): its shift to third falls just before 60 mph here.
 

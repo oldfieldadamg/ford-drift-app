@@ -24,7 +24,7 @@ const KEYS = {
   credits: v => count(typeof v === 'string' ? parseFloat(v) : v), raceWins: count, color: hex, car: word, track: word, driver: word, nameOk: word, seenVer: word, padLayout: word, mlLayout: word, parkStart: word,
   tune, tuneBy: tableOf(tune), up: tableOf(count), upOff: tableOf(any), stats: tableOf(count), fav: tableOf(any), v40d: tableOf(any), custom: tableOf(any), rally: tableOf(any),
   best: tableOf(count), bestT: tableOf(time), ta: tableOf(time), drag: tableOf(time), laps: tableOf(needs(['t'], fields({ t: time, sp: v => listOf(time)(v) || [] }))), lb: tableOf(listOf(needs(['t'], fields({ t: time })))),
-  colorBy: tableOf(hex), lookBy: tableOf(v => (isObject(v) ? v : undefined)), driveBy: tableOf(word), perfCls: tableOf(word), tuneTag: tableOf(word), gmTune: tableOf(word),
+  colorBy: tableOf(hex), lookBy: tableOf(v => (isObject(v) ? v : undefined)), driveBy: tableOf(word), perfCls: tableOf(word), aidBy: tableOf(tune), tuneTag: tableOf(word), gmTune: tableOf(word),
   myTune: tableOf(fields({ t: v => tune(v) || {}, ty: word })), presets: tableOf(listOf(needs(['n'], v => isObject(v) && { ...v, n: word(v.n) || undefined, t: tune(v.t) || {} }))), gmPick: needs(['key', 'for'], fields({ key: word, for: word })),
   recentT: listOf(word), recentC: listOf(word), wx: fields({ sky: word, tod: word }),
   gm: fields({ mode: word, diff: v => (Object.hasOwn(DIFFS, v) ? v : undefined), taLaps: whole(100), rLaps: whole(100), bots: whole(20), grid: word, botCars: word, dDist: word, dGear: word, dTree: word, dOpp: word }),

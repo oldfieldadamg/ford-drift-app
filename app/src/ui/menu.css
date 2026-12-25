@@ -160,7 +160,7 @@
 @keyframes tray { from { transform: translateX(100%); } }
 #live header { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 #live header span { font-size: 13px; color: #a9bad8; }
-#live nav { display: grid; grid-template-columns: repeat(7, 1fr); border-bottom: 1px solid var(--line); }
+#live nav { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border-bottom: 1px solid var(--line); }
 #live nav button { min-width: 0; padding: 0 2px; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; color: #a9bad8; letter-spacing: 0; }
 #live nav button[aria-current=true] { color: #fff; border-color: #4aa3ff; }
 #live footer button { width: 100%; min-height: 50px; background: #1c62c9; border-color: #8fbcff; font-size: 16px; }
@@ -184,7 +184,7 @@
 #live.viewing footer .main { background: #1c62c9; }
 @media (max-width: 620px) { #live.viewing { flex-direction: column; align-items: stretch; gap: 6px; } #live.viewing .rows { grid-template-columns: 1fr 1fr; } #live.viewing .rows > :last-child { position: absolute; right: max(12px, env(safe-area-inset-right)); bottom: 6px; } #live.viewing footer { padding-right: 160px; } }
 body:has(#live.viewing:not([hidden])) :is(#hud, #touch) { visibility: hidden; }
-body:has(#live.viewing:not([hidden])) .songcard { display: none; }
+body:has(#live:not([hidden])) .songcard { display: none; }
 :root { --free: calc(100% - 2 * max(12px, env(safe-area-inset-left), env(safe-area-inset-right))); --high: calc(100% - 2 * max(12px, env(safe-area-inset-top), env(safe-area-inset-bottom))); } /* what a popup may use beside the notch and the home bar */
 .ask { box-sizing: border-box; width: min(420px, var(--free)); max-height: var(--high); overflow: auto; padding: 18px; border: 1px solid #41598c; border-radius: 14px; background: #0c1730; color: #fff; }
 .ask::backdrop { background: rgba(3,8,20,.7); }

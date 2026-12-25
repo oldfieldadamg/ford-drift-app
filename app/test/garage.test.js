@@ -11,17 +11,18 @@ const renamed = v => JSON.parse(JSON.stringify(v ?? null).replaceAll('s:Rally', 
 const numbers = b => Object.fromEntries(Object.entries(b).filter(([, v]) => ['number', 'string', 'boolean'].includes(typeof v)).map(([k, v]) => [k, typeof v === 'number' ? +v.toFixed(6) : v]));
 
 const NEWER = ['mustang', 'f150_raptor_r'], REWORDED = [...NEWER, 'ford_gt_2017', 'toyota_ae86_trueno']; // braking tests found since v4.8; and cars whose sources are told more exactly
+const noAids = (id, P) => (P && id === 'toyota_ae86_trueno' ? { ...P, stability: 0 } : P); // an old car has no stability control
 test('a save from v4.8 gives the same numbers, tunes and words for every car', () => {
   for (const want of live.menu) {
     const sim = make(want.save), { garage, tuning } = sim;
     Object.assign(sim.save.gmTune, want.save.gmTune); // 5.1 starts every race type on its own mode once
-    assert.deepEqual(numbers(sim.params), want.P, `${want.name}: physics numbers`);
+    assert.deepEqual(numbers(sim.params), noAids(want.save.car, want.P), `${want.name}: physics numbers`);
     assert.equal(garage.cars().find(c => c.id === want.save.car).line, want.line, want.name);
     assert.deepEqual(garage.figures().slice(0, 3).map(f => f[0]), want.figures.slice(0, 3), want.name);
     if (want.save.car === 'redbull_rb22_2026' && want.save.track !== 'offroad' && /Drift|Drag/.test(want.next)) continue; // the F1 car only has Sport / Track now
-    const n = tuning.next(), live = renamed(want.next).replace('this car', 'This car');
+    const n = tuning.next(), live = renamed(want.next).replace('this car', 'This car'), facts = n.facts.filter(f => !/ESC|no driver aids/.test(f)), said = ['Time attack', 'Race', 'Drag strip'].includes(n.race) ? live.replace(/ · stability control [\d.a-z]+/, '') : live; // on asphalt outside Drift the driver aids stand there now
     if (n.no) assert.ok(live.endsWith(n.no), `${want.name}: ${n.no}`);
-    else assert.equal(`${n.race} runs on ${n.name}${n.edited ? ' (edited)' : ''}: ${n.facts.join(' · ')}`, live, want.name);
+    else assert.equal(`${n.race} runs on ${n.name}${n.edited ? ' (edited)' : ''}: ${facts.join(' · ')}`, said, want.name);
     if (want.perf) {
       const p = garage.performance();
       const newer = NEWER.includes(want.save.car), same = rows => rows.filter(([what]) => !newer || !/^(70|60)-0/.test(what));
@@ -30,7 +31,7 @@ test('a save from v4.8 gives the same numbers, tunes and words for every car', (
     }
     if (want.save.car === 'redbull_rb22_2026' && want.save.track === 'offroad') continue; // it cannot go there, and v4.8 left its tune alone
     tuning.use(tuning.starts().find(s => s.id === (want.save.track === 'offroad' ? 'offroad' : want.save.gm.mode)).chosen);
-    assert.deepEqual(numbers(sim.params), want.used, `${want.name}: on its drive mode`);
+    assert.deepEqual(numbers(sim.params), noAids(want.save.car, want.used), `${want.name}: on its drive mode`);
     assert.deepEqual(sim.save.tuneTag, renamed(want.tags), want.name);
     assert.deepEqual(sim.save.myTune, want.kept, want.name);
   }
