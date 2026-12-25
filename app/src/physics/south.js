@@ -20,7 +20,7 @@ export const JUMPS = [{ at: 90, up: 4, top: 5, down: 5, high: 0.76 }, { at: 195,
  * what 1 m laser heights can't see is added here: the CRACK in the middle, and STEPS, rounded ones across the climb. A driver's report has the climb at 20 to 30 degrees, with one or two places of nearly 45. Depth and heights are our own estimate from pictures. */
 export const GULLIES = [[390, 428], [518, 572]];
 const CRACK = { deep: 0.24, half: 0.17 };
-export const STEPS = [{ at: 531, high: 0.3, long: 0.7, back: 5 }, { at: 546, high: 0.38, long: 0.8, back: 5 }];
+export const STEPS = [{ at: 538, high: 0.3, long: 0.7, back: 5 }, { at: 544, high: 0.38, long: 0.8, back: 5 }];
 /** The V at s, y: { level: its height, share: how much of it counts here, 0 to 1 }, or undefined. */
 export function veeAt(vees, s, y) {
   const d = Math.abs(y);

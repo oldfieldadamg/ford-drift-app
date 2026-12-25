@@ -4,6 +4,7 @@ import test from 'node:test';
 import { STARTS, TRAILS } from '../src/physics/park.js';
 import { createSim } from '../src/physics/sim.js';
 import { JUMPS, WHOOPS } from '../src/physics/south.js';
+import { CAMERAS, moveCamera } from '../src/render/camera.js';
 import { parkGrass } from '../src/world/build/park.js';
 import { data } from './load.js';
 
@@ -51,7 +52,7 @@ for (const car of TRUCKS) {
     assert.ok(jumps.s >= 539 && !jumps.over, `jumps: ${jumps.s.toFixed(0)} of 540 m`);
     assert.ok(jumps.flight > 0.4 && jumps.flight < 1.6, `${jumps.flight.toFixed(2)} s in the air`);
   });
-  test(`${car} has to straddle the crack in Hell's Gate: a foot off it scrapes along the wall, two feet off it is stuck there`, () => {
+  test(`${car} has to straddle the crack in Hell's Gate: a foot off it scrapes along the wall or tips, two feet off it is stuck there`, () => {
     const climb = aside => drive(car, 'gate', 505, 600, 3, { range: 'low', lockers: 1, aside }), clean = climb(0);
     assert.ok(clean.s >= 599 && clean.rub === 0 && clean.lean < 25, `in the middle: ${clean.s.toFixed(0)} m, scrapes ${clean.rub.toFixed(1)} s, leans ${clean.lean.toFixed(0)}`);
     for (const side of [-1, 1]) { const foot = climb(side * 0.3), two = climb(side * 0.62); assert.ok(foot.rub > 1, `a foot off: ${foot.rub.toFixed(1)} s`); assert.ok(two.s < 598 && two.rub > 5, `two feet off: ${two.s.toFixed(0)} m, ${two.rub.toFixed(1)} s`); }
@@ -94,5 +95,26 @@ test('a run begins at every place of the list, on the ground and standing still,
     else assert.ok(Math.abs(c.x / M - 917) < 3, name);
     assert.ok(Math.hypot(c.x - x, c.y - y) / M < 1.5, `${name}: it rolls ${(Math.hypot(c.x - x, c.y - y) / M).toFixed(1)} m`);
     assert.ok(Math.abs(c.gp) < 0.2 && Math.abs(c.gr) < 0.2, `${name}: level enough to start`);
+  }
+});
+
+test("Hell's Gate climbs at 25 degrees or more over 100 feet, as high as the real one", () => {
+  const { sim, park } = begin(), high = s => sim.track.elev.f(...park.placeAt('gate', s).slice(0, 2)) / M;
+  let most = 0;
+  for (let s = 510; s < 540; s++) most = Math.max(most, (high(s + 30.5) - high(s)) / 30.5);
+  assert.ok(most > 0.466 && most < 0.55, `${(most * 100).toFixed(0)}% over 100 feet`);
+  assert.ok(Math.abs(high(568) - high(512) - 17.4) < 0.5, `${(high(568) - high(512)).toFixed(1)} m up`);
+});
+
+test('no wall of the gullies is cut away in front of the camera, wherever it looks from', () => {
+  const { sim, park } = begin(), height = (x, y) => sim.track.elev.f(x, y), hills = { height, wall: () => false }, wide = 956 / 440;
+  for (const camera of [CAMERAS[0], CAMERAS.find(c => c.around)]) for (let s = 392; s < 575; s += 14) for (let turn = 0; turn < (camera.around ? 6.2 : 0.1); turn += 0.52) for (const up of [-0.05, 0.1, 0.3]) {
+    const [x, y, a] = park.placeAt('gate', s), z = height(x, y), cam = { yaw: a, shake: 0, fov: 0 }, car = { x, y, z, gh: z, a, sp: 0, vx: 0, vy: 0, len: 49, h: 19, maxSpeed: 500, boosting: false };
+    let v;
+    for (let k = 0; k < 50; k++) v = moveCamera(cam, car, { camera, hills, around: { turn, up, near: 1 }, random: () => 0.5 }, 0.05);
+    const near = v.near || 12, to = v.target.map((q, i) => q - v.eye[i]), long = Math.hypot(...to), flat = Math.hypot(to[0], to[2]), half = Math.tan(v.fov * Math.PI / 360) * near;
+    const f = to.map(q => q / long), r = [-to[2] / flat, 0, to[0] / flat], u = [-f[1] * r[2], f[0] * r[2] - f[2] * r[0], f[1] * r[0]].map(q => q * -1);
+    if (u[1] < 0) u.forEach((q, i) => { u[i] = -q; });
+    for (const i of [-1, -0.5, 0, 0.5, 1]) for (const j of [-1, 0]) { const at = v.eye.map((q, n) => q + f[n] * near + r[n] * i * half * wide + u[n] * j * half); assert.ok(at[1] > height(at[0], at[2]), `${camera.name} at ${s} m, turned ${turn.toFixed(2)}, ${up} up: ${((height(at[0], at[2]) - at[1]) / M).toFixed(2)} m inside the rock`); }
   }
 });

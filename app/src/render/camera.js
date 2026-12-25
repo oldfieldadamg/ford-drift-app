@@ -60,7 +60,7 @@ export function moveCamera(cam, car, view, dt) {
     const eye = [target[0] + Math.cos(a) * Math.cos(up) * dist, target[1] + Math.sin(up) * dist, target[2] + Math.sin(a) * Math.cos(up) * dist];
     if (view.hills) pullIn(cam, car, eye, target[1], view.hills, dt, 2, 7);
     shake(cam, eye, car, time, random, dt, 0.25);
-    return { eye, target, fov: cam.fov / RAD };
+    return { eye, target, fov: cam.fov / RAD, near: view.hills && nearOf(eye, view.hills) };
   }
 
   const cos = Math.cos(cam.yaw), sin = Math.sin(cam.yaw), roof = close ? car.h || 14 : 0;
@@ -71,7 +71,13 @@ export function moveCamera(cam, car, view, dt) {
   const target = [car.x + cos * camera.look, (close ? Math.max(7, roof * 0.75) : 7) + ground, car.y + sin * camera.look];
   if (view.hills) pullIn(cam, car, eye, ground + 12, view.hills, dt);
   shake(cam, eye, car, time, random, dt);
-  return { eye, target, fov: cam.fov / RAD };
+  return { eye, target, fov: cam.fov / RAD, near: view.hills && nearOf(eye, view.hills) };
+}
+
+const BESIDE = [[1, 0], [0.7, 0.7], [0, 1], [-0.7, 0.7], [-1, 0], [-0.7, -0.7], [0, -1], [0.7, -0.7]];
+/** What is closer to the camera than this is cut away, or undefined for the usual distance. That distance is as long as a truck is high, so a steep wall beside the camera lost its nearest part, and sky showed there. */
+function nearOf(eye, { height }) {
+  if (BESIDE.some(([x, y]) => height(eye[0] + x * 16, eye[2] + y * 16) > eye[1] - 16)) return 3;
 }
 
 function shake(cam, eye, car, time, random, dt, share = 1) {
@@ -79,7 +85,7 @@ function shake(cam, eye, car, time, random, dt, share = 1) {
   if (car.boosting) { eye[0] += (random() - 0.5) * 1.6 * share; eye[1] += (random() - 0.5) * 1.2 * share; }
 }
 
-/** Keeps the car in view: if a hillside or wall is between the car and the camera, the camera moves closer. free, over: how far the line of sight and the camera stay above the ground. */
+/** Keeps the car in view: if a hillside or wall is between the car and the camera, the camera moves closer. free, over: how far the line of sight and the camera stay above the ground, here and close beside it. */
 function pullIn(cam, car, eye, from, { height, wall }, dt, free = 10, over = 30) {
   let want = 1;
   for (let k = 1; k <= 8; k++) {
@@ -91,5 +97,5 @@ function pullIn(cam, car, eye, from, { height, wall }, dt, free = 10, over = 30)
   eye[0] = car.x + (eye[0] - car.x) * cam.pull;
   eye[1] = from + (eye[1] - from) * cam.pull + (1 - cam.pull) * 40;
   eye[2] = car.y + (eye[2] - car.y) * cam.pull;
-  eye[1] = Math.max(eye[1], height(eye[0], eye[2]) + over);
+  eye[1] = Math.max(eye[1], height(eye[0], eye[2]) + over, ...BESIDE.map(([x, y]) => height(eye[0] + x * 6, eye[2] + y * 6) + 4));
 }
