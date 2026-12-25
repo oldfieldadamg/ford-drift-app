@@ -1,5 +1,5 @@
 // The trails of the off-road park (T.park, see park.js) in a run: what the player is told on the way in, and how long it took when a trail was driven from end to end.
-// The Meadow Loop is the track's own lap, so its time comes from score.js.
+// The Meadow Loop is the track's own lap, so its time comes from score.js. A round (closed) counts from its start, in either direction.
 import { toast, v26Sub } from './events.js';
 
 const METRE = 10.17, GATES = 8; // a trail counts when the truck came past each of so many places on it
@@ -21,15 +21,15 @@ export function trailStep(sim, c, T, dt) {
   lab(sim, c, T, now);
   if (!trail || d > trail.half + 1) return;
   if (now.id !== trail.id) {
-    if (now.id || !trail.closed) { // not at the start of a run, on the loop
+    if (now.id || !trail.lap) { // not at the start of a run, on the loop
       toast(sim, trail.name.toUpperCase(), trail.colour);
       v26Sub(sim, `Rated ${trail.rated} of 10. ${trail.hint}`, '#cfe3ff', 4);
     }
     now.id = trail.id; now.gates = 0;
-    if (!trail.closed) now.t = 0;
+    if (!trail.lap) now.t = 0;
   }
   now.share = s / trail.length;
-  if (trail.closed) return;
+  if (trail.lap) return;
   now.gates |= 1 << Math.min(GATES - 1, Math.floor(s / trail.length * GATES));
   if (now.gates === (1 << GATES) - 1 && (s < 8 || s > trail.length - 8)) {
     toast(sim, `${trail.name.toUpperCase()} DONE`, '#7fe08a');

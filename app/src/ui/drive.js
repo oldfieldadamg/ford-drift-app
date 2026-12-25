@@ -4,6 +4,7 @@ import { CARS, MODES, TRACKS, listedFor, modesFor, withMode } from '../core/choo
 import { lapTime, stageTime } from '../core/format.js';
 import { ownCards } from '../core/track-card.js';
 import { DIFFS } from '../modes/race.js';
+import { STARTS } from '../physics/park.js';
 import { V4P_DIST } from '../physics/track-data.js';
 import { v27GM } from '../physics/settings.js';
 import { V26_SKY, V26_TOD } from '../physics/weather.js';
@@ -77,7 +78,10 @@ export function drivePage(game, redraw, view) {
       onchange(on) { if (on) { if (opts.time > 0) opts.timePrev = opts.time; opts.time = 0; } else opts.time = opts.timePrev > 0 ? opts.timePrev : 90; game.changed(); redraw(); },
     })],
     tandem: () => [],
-    ta: () => (now.track === 'park' ? [el('p.note', {}, 'Free roam: drive where you like. Trails and laps are timed by themselves.')] : cards[now.track].open ? [el('p.note', {}, 'This road is driven once, from start to finish.')] : [option('Laps', 'taLaps', [[1, '1 lap'], [3, '3 laps'], [5, '5 laps'], [10, '10 laps'], [0, 'Free laps']])]),
+    ta: () => (now.track === 'park' ? [
+      choice({ label: 'Start at', key: 'park-start', options: STARTS.map(p => [p.id, p.name]), value: save.parkStart || 'camp', onchange: v => { save.parkStart = v; game.changed(); redraw(); } }),
+      el('p.note', {}, 'Free roam: drive where you like. Trails and laps are timed by themselves. START ELSEWHERE in the pause menu takes you to another place.'),
+    ] : cards[now.track].open ? [el('p.note', {}, 'This road is driven once, from start to finish.')] : [option('Laps', 'taLaps', [[1, '1 lap'], [3, '3 laps'], [5, '5 laps'], [10, '10 laps'], [0, 'Free laps']])]),
     race: () => [
       !cards[now.track].open && option('Laps', 'rLaps', [1, 2, 3, 5, 8, 10].map(n => [n, String(n)])), option('Opponents', 'bots', NUMBERS(7)),
       option('Difficulty', 'diff', Object.entries(DIFFS).map(([k, d]) => [k, d[0]])), option('Start from', 'grid', { back: 'Back of the grid', middle: 'Middle', front: 'Pole position', random: 'Random' }),

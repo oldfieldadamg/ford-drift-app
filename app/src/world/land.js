@@ -1,8 +1,9 @@
 // The scenery of a track: one set of points in blocks. Each picture draws only the blocks it can see, the near ones first, in two draws for all of them.
 import { BufferAttribute, BufferGeometry, Frustum, InterleavedBuffer, InterleavedBufferAttribute, Matrix4, Mesh, Sphere, Vector3 } from 'three';
-import { FAR, FAR_TREES, SMALL, TREES } from './build/chunks.js';
+import { CLOSE, FAR, FAR_TREES, ROUGH, SMALL, TREES } from './build/chunks.js';
 
 const FOREST_NEAR = 1100; // forest blocks closer than this are drawn in full
+const GROUND_NEAR = 2000; // up to here the ground has its small squares, about 200 m
 const SMALL_SEEN = 3500; // guard rails and posts are drawn up to here
 const MIRROR_SEEN = 2600, MIRROR_SMALL = 900; // a mirror shows this far, with simple trees, and rails only near the car
 const BESIDE = 24; // the see-through hole around the car in surface.js is this wide
@@ -75,8 +76,8 @@ export function createLand(chunks, materials, mountain) {
     const { name } = b, trees = name.startsWith(TREES), small = name.startsWith(SMALL);
     Object.assign(b, {
       sphere: new Sphere(center, Math.sqrt(far) + 20), trees, shown: true, // 20: trees sway
-      range: trees ? [-Infinity, FOREST_NEAR] : name.startsWith(FAR_TREES) ? [FOREST_NEAR, Infinity] : small ? [-Infinity, SMALL_SEEN] : [-Infinity, Infinity],
-      mirror: name === FAR ? Infinity : trees ? -Infinity : small ? MIRROR_SMALL : MIRROR_SEEN,
+      range: name.startsWith(CLOSE) ? [-Infinity, GROUND_NEAR] : name.startsWith(ROUGH) ? [GROUND_NEAR, Infinity] : trees ? [-Infinity, FOREST_NEAR] : name.startsWith(FAR_TREES) ? [FOREST_NEAR, Infinity] : small ? [-Infinity, SMALL_SEEN] : [-Infinity, Infinity],
+      mirror: name === FAR ? Infinity : trees || name.startsWith(ROUGH) ? -Infinity : small ? MIRROR_SMALL : MIRROR_SEEN,
     });
   }
   geometry.boundingSphere = new Sphere(new Vector3(), Infinity);
@@ -114,7 +115,7 @@ export function createLand(chunks, materials, mountain) {
     above(material, x, y, wide) {
       plan ||= new Pieces(geometry, material, blocks.length, 0);
       plan._multiDrawCount = 0;
-      for (const b of blocks) { const { center: c, radius: r } = b.sphere; if (!b.trees && !b.name.startsWith(FAR_TREES) && !b.name.startsWith(SMALL) && c.x + r > x && c.x - r < x + wide && c.z + r > y && c.z - r < y + wide) plan.add(b); }
+      for (const b of blocks) { const { center: c, radius: r } = b.sphere; if (!b.trees && !b.name.startsWith(ROUGH) && !b.name.startsWith(FAR_TREES) && !b.name.startsWith(SMALL) && c.x + r > x && c.x - r < x + wide && c.z + r > y && c.z - r < y + wide) plan.add(b); }
       return plan;
     },
     /** Number of blocks in the last picture. */

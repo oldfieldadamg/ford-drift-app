@@ -163,7 +163,8 @@ roughnessFactor = is(4.0) ? 0.12 : is(10.0) ? 0.4 : is(12.0) ? mix(0.9, 0.36, we
 // The live game's shapes point their normals outwards but not their corners in order, so face the camera instead.
 const NORMAL = `
 vec3 normal = normalize(vNormal);
-if (dot(normal, vViewPosition) < 0.0) normal = -normal;
+bool ground = is(11.0) && inverseTransformDirection(normal, viewMatrix).y > 0.0; // just over a crest the ground already faces away, but nobody sees it from below: turned round, it was a dark line
+if (!ground && dot(normal, vViewPosition) < 0.0) normal = -normal;
 vec3 nonPerturbedNormal = normal;
 `;
 const LIGHT = `
