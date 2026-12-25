@@ -45,6 +45,8 @@ for (const [track, car, mode, gm] of RUNS) {
     const from = performance.now();
     await game.open({ car, track, mode, weather: { sky: 'clear', tod: 'day' } });
     game.pause(true);
+    for (let k = 0; game.stage.photos && !game.stage.photos.ready && k < 100; k++) { game.drawOnce(0.05); await new Promise(done => setTimeout(done, 100)); } // photographed surfaces: world/photos.js
+    game.stage.photos?.now();
     game.renderer.setRatio(1); // the loop may have made the picture less sharp
     game.drawOnce(); sync();
     const load = performance.now() - from, times = [];
