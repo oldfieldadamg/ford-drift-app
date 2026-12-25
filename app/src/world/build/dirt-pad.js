@@ -11,8 +11,8 @@ export function buildDirtPad(X) {
     const n = Math.round(r / 7);
     for (let k = 0; k < n; k++) {
       const p = (at, far) => [cx + Math.cos(at / n * 2 * Math.PI) * far, y, cz + Math.sin(at / n * 2 * Math.PI) * far];
-      main.quad(p(k, r - half), p(k + 1, r - half), p(k + 1, r + half), p(k, r + half), colour, y > 0.5 ? 8 : 11, up);
+      main.quad(p(k, r - half), p(k + 1, r - half), p(k + 1, r + half), p(k, r + half), colour, y > 0.35 ? 8 : 11, up);
     }
   };
-  for (const r of RINGS) { ring(r + 45, 26, asp.map(v => v * 0.8), 0.45); ring(r, 2.5, [0.92, 0.92, 0.92], 0.6); }
+  for (const r of RINGS) { ring(r + 45, 26, asp.map(v => v * 0.8), 0.33); ring(r, 2.5, [0.92, 0.92, 0.92], 0.36); }
 }

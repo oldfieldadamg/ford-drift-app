@@ -2,6 +2,8 @@
 import { elevAt } from '../../physics/terrain.js';
 import { trackQuery } from '../../physics/track.js';
 import { capBeg, capEnd } from './capture.js';
+/** Height of what lies on the road, y as v4.8 had it: worn lane 0.4, kerbs 0.5, paint 0.6. On level tracks it all fits into 1 cm, so that no tyre sinks into it. */
+export const onTop=(T,y)=>T.elev?y:0.3+(y-0.3)*0.2;
 export function buildRoads(X){
   const {T,TG,main,mArch,E,at,yawOf,hw,n,dirt:DS,asp}=X,w=T.width;
  // ribbon helper (works on the main road or any extra route)
@@ -39,24 +41,24 @@ export function buildRoads(X){
   else{ribbon(hw+14,hw+95,0.12,()=>E.runoff,11);ribbon(-hw-95,-hw-14,0.12,()=>E.runoff,11);}
   // asphalt (extra routes sit a hair higher so the join is clean)
   ribbon(-hw,hw,0.3+ri*0.01,()=>asp,DS?11:12);
-  if(DS){const rut=[asp[0]*0.78,asp[1]*0.76,asp[2]*0.74];[-1,1].forEach(sd=>ribbon(sd*hw*0.4-7,sd*hw*0.4+7,(T.elev?0.9:0.36)+ri*0.01,()=>rut,11));}
+  if(DS){const rut=[asp[0]*0.78,asp[1]*0.76,asp[2]*0.74];[-1,1].forEach(sd=>ribbon(sd*hw*0.4-7,sd*hw*0.4+7,(T.elev?0.9:0.33)+ri*0.01,()=>rut,11));}
   // kerbs (inside of corners)
   const kerbOn=i=>!DS&&!TG&&Math.abs(R.kap[i])>1/1100;
   const kc=i=>(Math.floor(i/3)%2)?[.85,.08,.1]:[.95,.95,.95];
-  ribbon(hw,hw+15,0.5,i=>(kerbOn(i)&&R.kap[i]>0&&!masked(R,ri,i,hw+7,hw+8))?kc(i):null,8);
-  ribbon(-hw-15,-hw,0.5,i=>(kerbOn(i)&&R.kap[i]<0&&!masked(R,ri,i,-hw-7,hw+8))?kc(i):null,8);
+  ribbon(hw,hw+15,onTop(T,0.5),i=>(kerbOn(i)&&R.kap[i]>0&&!masked(R,ri,i,hw+7,hw+8))?kc(i):null,8);
+  ribbon(-hw-15,-hw,onTop(T,0.5),i=>(kerbOn(i)&&R.kap[i]<0&&!masked(R,ri,i,-hw-7,hw+8))?kc(i):null,8);
   // edge lines + centre dashes
-  if(!DS){ribbon(hw-12,hw-7,0.6,i=>masked(R,ri,i,hw-9,hw)?null:[.92,.92,.92],8);ribbon(-hw+7,-hw+12,0.6,i=>masked(R,ri,i,-hw+9,hw)?null:[.92,.92,.92],8);}
-  if(TG&&TG.centre==='yellow')ribbon(-2.2,2.2,0.6,i=>!masked(R,ri,i,0,hw)?[.92,.72,.18]:null,8); // solid yellow: no overtaking
-  else if(TG)ribbon(-1.4,1.4,0.6,i=>(i%12<6&&!masked(R,ri,i,0,hw))?[.92,.92,.92]:null,8); // one-way: white lane line
-  else if(!DS)ribbon(-1.6,1.6,0.6,i=>(i%7<3&&!masked(R,ri,i,0,hw))?(ri?[.95,.55,.15]:[.9,.78,.3]):null,8);
+  if(!DS){ribbon(hw-12,hw-7,onTop(T,0.6),i=>masked(R,ri,i,hw-9,hw)?null:[.92,.92,.92],8);ribbon(-hw+7,-hw+12,onTop(T,0.6),i=>masked(R,ri,i,-hw+9,hw)?null:[.92,.92,.92],8);}
+  if(TG&&TG.centre==='yellow')ribbon(-2.2,2.2,onTop(T,0.6),i=>!masked(R,ri,i,0,hw)?[.92,.72,.18]:null,8); // solid yellow: no overtaking
+  else if(TG)ribbon(-1.4,1.4,onTop(T,0.6),i=>(i%12<6&&!masked(R,ri,i,0,hw))?[.92,.92,.92]:null,8); // one-way: white lane line
+  else if(!DS)ribbon(-1.6,1.6,onTop(T,0.6),i=>(i%7<3&&!masked(R,ri,i,0,hw))?(ri?[.95,.55,.15]:[.9,.78,.3]):null,8);
  });
  // helper to place objects relative to track index
  // start (and stage finish) line + arch
  const lineAt=i=>{const p=T.pts[i],t=T.tan[i],nn=T.nrm[i],sq=12,cols=Math.floor(w/sq);
   for(let r=0;r<3;r++)for(let c=0;c<cols;c++){
    const o0=-w/2+c*sq,o1=o0+sq,t0=(r-1)*sq,t1=t0+sq;
-   const P4=(tt,oo)=>[p[0]+t[0]*tt+nn[0]*oo,0.7,p[1]+t[1]*tt+nn[1]*oo];
+   const P4=(tt,oo)=>[p[0]+t[0]*tt+nn[0]*oo,onTop(T,0.7),p[1]+t[1]*tt+nn[1]*oo];
    main.quad(P4(t0,o0),P4(t0,o1),P4(t1,o1),P4(t1,o0),((r+c)%2)?[.95,.95,.95]:[.05,.05,.05],8,[0,1,0]);}};
  const archAt=(i,pc,bc)=>{const p=T.pts[i],t=T.tan[i],nn=T.nrm[i],ry=yawOf(i),span=hw+34;
   [-1,1].forEach(s=>{const q=[p[0]+nn[0]*s*span,p[1]+nn[1]*s*span];main.box(q[0],40,q[1],8,80,8,pc,0,ry);main.box(q[0],40,q[1],8.4,10,8.4,bc,0,ry);});

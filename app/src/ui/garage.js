@@ -1,6 +1,7 @@
 // The GARAGE page in four parts: cars, paint with stripes, upgrades and wheels. The rules are in physics/garage.js.
 import { STRIPES, WFINS, WSTYLES } from '../physics/car-data.js';
 import { MAX_LEVEL, STRIPE_COLS } from '../physics/garage.js';
+import { changed, fits, limits, rimName, sizeName, tall } from '../physics/tyre-size.js';
 import { button, check, choice, el, parts, search, slider, swatches } from './dom.js';
 
 const FILTERS = [['all', 'All cars'], ['fav', '\u2605 Favourites'], ['recent', 'Last driven'], ['game', 'Cars of the game'], ['own', 'My own cars']];
@@ -34,7 +35,6 @@ export function garagePage(game, redraw, view) {
   fill();
 
   const buy = (label, cost, key, action, about) => button(cost == null ? label : `BUY ${price(cost)}`, { key, disabled: cost == null || garage.credits < cost, 'aria-label': cost == null ? `${about}: ${label}` : `Buy ${about} for ${cost} credits`, onclick: () => { if (action()) game.dressed(); redraw(); } });
-  const { rim, side, stock } = garage.wheelSize(), overall = rim + 2 * side, inches = (v, n = 0) => `${v.toFixed(n)} in`;
   const size = (label, key, value, min, max, step, show, patch) => slider({ label, key, value, min, max, step, show, oninput: v => wear(patch(v)), onchange: redraw });
 
   const cars = () => [
@@ -58,16 +58,25 @@ export function garagePage(game, redraw, view) {
     el('div.rows.wide', {}, garage.upgrades().map(u => el(u.level && !u.on ? 'div.field.up.off' : 'div.field.up', {}, el('div', {}, el('b', {}, u.name), ` ${u.level}/${MAX_LEVEL}${u.level && !u.on ? ' \u00b7 taken off' : ''}`, el('div.pips', { 'aria-hidden': 'true' }, Array.from({ length: MAX_LEVEL }, (_, i) => el(i < u.level ? 'i.on' : 'i'))), el('p', {}, u.desc), u.level > 0 && u.on && u.idle && el('p.warn', {}, u.idle)), el('div.acts', {}, buy('MAXED', u.cost, `up-${u.k}`, () => garage.buy(u.k), u.name),
         u.level > 0 && button(u.on ? 'TAKE OFF' : 'FIT', { key: `fit-${u.k}`, 'aria-label': `${u.on ? 'Take off' : 'Fit'} ${u.name}`, onclick: () => { garage.fit(u.k, !u.on); game.dressed(); redraw(); } }))))),
   ];
-  const wheels = () => [
-    el('p.note', {}, `Overall ${overall.toFixed(1)} in${Math.abs(overall - stock) > 0.3 ? ` (stock ${stock.toFixed(1)} in)` : ''}. Wheel size is cosmetic; bigger wheels raise the body.${look.wStyle === 'stock' ? ' Stock wheels scale as a whole: pick a style for other rims and finishes.' : ''}`),
-    el('div.rows', {},
-      choice({ label: 'Style', key: 'wStyle', options: WSTYLES, value: look.wStyle, onchange: wStyle => wear({ wStyle }, true) }),
-      look.wStyle !== 'stock' && el('div.field', {}, el('div.top', {}, el('b', {}, 'Finish')), swatches({ list: Object.values(WFINS).map(([name, hex]) => [name, hex || garage.paint, hex ? '' : 'background-image:linear-gradient(135deg,transparent 45%,#fff 46%,#fff 54%,transparent 55%)']), value: WFINS[look.wFin][1], key: 'finish', onpick: (hex, name) => wear({ wFin: Object.keys(WFINS).find(k => WFINS[k][0] === name) }, true) })),
-      size('Rim size', 'rim', rim, 15, 24, 1, v => inches(v), v => ({ rim: v, side: garage.wheelSize().side })),
-      size('Tyre sidewall', 'side', side, 2.5, 8, 0.25, v => inches(v, 2), v => ({ rim: garage.wheelSize().rim, side: v })),
-      size('Width', 'wWid', look.wWid, 0.7, 1.6, 0.05, v => `${Math.round(v * 100)}%`, wWid => ({ wWid })),
-      button('STOCK SIZE', { key: 'stock-size', onclick: () => wear({ rim: null, side: null, wWid: 1 }, true) })),
-  ];
+  const wheels = () => {
+    const { now: sizes, stock } = garage.wheelSizes(), axle = view.axle === 'back' ? 'back' : 'front', other = axle === 'front' ? 'back' : 'front', at = sizes[axle];
+    const written = size => `${sizeName(size)} on ${rimName(size)}, ${(tall(size) / 25.4).toFixed(1)} in tall`, put = fit => { garage.setWheelSizes(fit); game.dressed(); };
+    const number = (i, label, key, help, show) => { const [min, max, step] = limits(at, i); return slider({ label, key, help, value: at[i], min, max, step, show, oninput: v => put({ ...sizes, [axle]: changed(at, i, v) }), onchange: redraw }); };
+    const [least, most] = fits(at), wide = at[3], verdict = wide < least ? `Too narrow for this tyre: its sidewalls bulge out over the rim.` : wide > most ? `Too wide for this tyre: its sidewalls are stretched outwards to reach the rim.` : 'The rim fits the tyre.';
+    return [
+      el('p.note', {}, `Front ${written(sizes.front)}. Rear ${written(sizes.back)}. The size changes the look and the height of the body, not the driving.`),
+      el('div.rows', {},
+        choice({ label: 'Style', key: 'wStyle', options: WSTYLES, value: look.wStyle, onchange: wStyle => wear({ wStyle }, true) }),
+        look.wStyle !== 'stock' && el('div.field', {}, el('div.top', {}, el('b', {}, 'Finish')), swatches({ list: Object.values(WFINS).map(([name, hex]) => [name, hex || garage.paint, hex ? '' : 'background-image:linear-gradient(135deg,transparent 45%,#fff 46%,#fff 54%,transparent 55%)']), value: WFINS[look.wFin][1], key: 'finish', onpick: (hex, name) => wear({ wFin: Object.keys(WFINS).find(k => WFINS[k][0] === name) }, true) })),
+        choice({ label: 'Change the size of', key: 'axle', options: { front: 'Front wheels', back: 'Rear wheels' }, value: axle, onchange: v => { view.axle = v; redraw(); } }),
+        number(0, 'Section width', 'tyreWidth', 'How wide the tyre is.', v => `${v} mm`),
+        number(1, 'Sidewall ratio', 'tyreRatio', 'Height of the sidewall, as a share of the section width.', v => `${v}% (${Math.round(at[0] * v / 100)} mm)`),
+        number(2, 'Rim diameter', 'rimSize', 'The tyre keeps its sidewall, so a larger rim makes the whole wheel taller.', v => `${v} in`),
+        number(3, 'Rim width', 'rimWidth', `A ${sizeName(at)} is made for rims ${least} to ${most} in wide. ${verdict}`, v => `${v} in`),
+        el('div.buttons', {}, button(axle === 'front' ? 'SAME SIZE ON THE REAR' : 'SAME SIZE ON THE FRONT', { key: 'same-size', disabled: String(at) === String(sizes[other]), onclick: () => { put({ ...sizes, [other]: at }); redraw(); } }),
+          button('STOCK SIZE', { key: 'stock-size', title: `Front ${written(stock.front)}. Rear ${written(stock.back)}.`, onclick: () => { put(null); redraw(); } }))),
+    ];
+  };
   const chosen = { cars, paint, upgrades, wheels }[view.part] || cars;
   return [parts('Garage', PARTS, view.part, id => { view.part = id; redraw(true); }), ...chosen().filter(Boolean)];
 }

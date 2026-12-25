@@ -17,11 +17,11 @@ export function buildFeatures(X){ // dirt ramps, crests and whoops as raised ter
  for(const f of F){
   if(FEAT[f.ty]&&FEAT[f.ty].liq){v48Liquid(X,f);continue;}
   const N=Math.ceil(f.len/8);let prev=null;
-  for(let k=0;k<=N;k++){const u=Math.min(f.len,k*8),h=featH(f,u)+0.75,q=pathAt(T,f.s0+u);
+  for(let k=0;k<=N;k++){const u=Math.min(f.len,k*8),h=featH(f,u)+(T.elev?0.75:0.34),q=pathAt(T,f.s0+u);
    const row=off.map((o,j)=>[q.p[0]+q.n[0]*o,(j===0||j===3)?0.2:h,q.p[1]+q.n[1]*o]);
    if(prev){main.quad(prev[1],row[1],row[2],prev[2],top,M);main.quad(prev[0],row[0],row[1],prev[1],bank,M);main.quad(prev[2],row[2],row[3],prev[3],bank,M);}
    prev=row;}
-  if(f.ty==='table'){const q=pathAt(T,f.s0+128),q2=pathAt(T,f.s0+134),h=f.h+0.6,P=(qq,o)=>[qq.p[0]+qq.n[0]*o,h,qq.p[1]+qq.n[1]*o];main.quad(P(q,-hw),P(q2,-hw),P(q2,hw),P(q,hw),lipC,0,[0,1,0]);}
+  if(f.ty==='table'){const q=pathAt(T,f.s0+128),q2=pathAt(T,f.s0+134),h=f.h+(T.elev?0.6:0.36),P=(qq,o)=>[qq.p[0]+qq.n[0]*o,h,qq.p[1]+qq.n[1]*o];main.quad(P(q,-hw),P(q2,-hw),P(q2,hw),P(q,hw),lipC,0,[0,1,0]);}
   // orange / white marker posts at the start of each feature and at a tabletop's lip
   const mk=[0];if(f.ty==='table')mk.push(130);
   mk.forEach(u=>{const q=pathAt(T,f.s0+u),h=featH(f,u);[-1,1].forEach(sd=>{const x=q.p[0]+q.n[0]*sd*(hw+14),z=q.p[1]+q.n[1]*sd*(hw+14),yb=u?h*0.5:0;

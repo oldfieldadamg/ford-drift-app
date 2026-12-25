@@ -4,14 +4,15 @@ import { createFlames } from './flames.js';
 import { partGeometry, place, shadowGeometry } from './car-mesh.js';
 import { materialsFor } from './car-pictures.js';
 import { GLASS, PAINT } from './materials.js';
+import { mounted, sidewall } from '../physics/tyre-size.js';
 import { toGeometry } from '../world/objects.js';
 import { createTyres } from './tyre.js';
 import { SLICKS, TYRES, tyreIn, withoutSpare } from './tyre-fit.js';
 import { wheelGeometry, wheelLayout } from './wheels.js';
 
 const WHEEL = 3.74; // the wheel radius the physics turns spin with
-const ROLL_AT = 3, METRE = 10.17; // height the body rolls and pitches around
-const move = new Matrix4(), TURNED = new Matrix4().makeRotationY(Math.PI), way = new Vector3();
+const ROLL_AT = 3; // height the body rolls and pitches around
+const move = new Matrix4(), at = new Matrix4(), TURNED = new Matrix4().makeRotationY(Math.PI), way = new Vector3();
 const clampSpin = turn => Math.min(1, Math.max(0, (turn - 12) / 28)); // rad/s: from here the eye sees less and less of the tread
 
 /** model: { id, meta, buffer, picture } from load.js; without an id it keeps its own tyres. kinds: from carMaterials(). inside: what is seen through the windows, from insideOf(), with the material for it. Returns { group, dress(looks), update(pose, state), dispose() }. */
@@ -69,7 +70,7 @@ export function createCar(model, kinds, inside) {
     if (parts[`cal${i}`]) caliper.add(mesh(parts[`cal${i}`])); // calipers steer but do not spin
     hub.add(turning, caliper);
     tipped.add(hub);
-    return { hub, turning, caliper, hidden, tyre, front: !!w.front, x: w.x, z: w.z, of: (w.front ? 0 : 2) + (w.z > 0 ? 0 : 1) }; // of: its number in the physics
+    return { hub, turning, caliper, hidden, tyre, middle: tyre?.middle || 0, front: !!w.front, x: w.x, z: w.z, of: (w.front ? 0 : 2) + (w.z > 0 ? 0 : 1) }; // of: its number in the physics
   });
 
   const flames = createFlames(meta.dims.len);
@@ -92,12 +93,12 @@ export function createCar(model, kinds, inside) {
       tyres.push(t);
     }
   }
-  function addStyled(style, share, on, size) {
+  function addStyled(style, share, on, size, wide) {
     const { geometry, materials } = wheelGeometry(style, share);
     const m = new InstancedMesh(geometry, materials.map(k => (k === PAINT ? kinds.rim : kinds[k])), on.length);
     m.frustumCulled = false; // it is wherever the car is
     m.receiveShadow = true;
-    m.userData = { on, size };
+    m.userData = { on, size, wide };
     tipped.add(m);
     styled.push(m);
   }
@@ -106,31 +107,42 @@ export function createCar(model, kinds, inside) {
     group,
     /** Sizes of its tyres in metres, by the wheel's number in the physics: [{ width, side, rim }]. None if it has tyres of its own, which stay stiff. */
     get tyres() {
-      if (tyres.length) return [0, 1, 2, 3].map(k => { const { r, rim, half } = tyres.find(t => t.on.some(i => wheels[i].of === k)).size; return { width: 2 * half / METRE, side: (r - rim) / METRE, rim: 2 * rim / METRE }; });
+      if (tyres.length) return [0, 1, 2, 3].map(k => { const { size } = layout.w[wheels.findIndex(w => w.of === k)]; return { width: mounted(size) / 1000, side: sidewall(size) / 1000, rim: size[2] * 0.0254 }; });
     },
-    /** look: from lookOf(). ride: height setting in millimetres. paint, finish: '#rrggbb'. builtin: the Mustang. clearGlass: see-through windows, if there is something to see. */
-    dress({ look, ride = 0, paint, finish, builtin = false, clearGlass = false }) {
+    /** Where its tyres are: [{ x, z, of: number in the physics }]. */
+    get feet() { return wheels.map(w => ({ x: w.x, z: w.z + w.middle, of: w.of })); },
+    /** look: from lookOf(). ride: height setting in millimetres. paint, finish: '#rrggbb'. builtin: the Mustang. id: the car, for its wheel sizes. clearGlass: see-through windows, if there is something to see. */
+    dress({ look, ride = 0, paint, finish, builtin = false, id = model.id, clearGlass = false }) {
       kinds.dress({ paint, finish, look, size: meta.dims, body: parts.body, room: inside?.room });
       clear = clearGlass && (!builtin || !!inside);
       shell.material = bodyShape.materials.map(k => (k === GLASS && clear ? kinds.clear : drawn.of(k)));
-      layout = wheelLayout(meta.wheels, look, { builtin, ride });
+      layout = wheelLayout(meta.wheels, look, { id, ride });
       custom = look.wStyle !== 'stock';
       strip();
+      const soft = wheels.length > 0 && wheels.every(w => w.tyre);
       wheels.forEach((w, i) => {
-        const { y, s, ws, cs } = layout.w[i];
+        const { y, s, ws, lip, out } = layout.w[i], { tyre, middle } = w;
         w.hub.position.set(w.x, y, w.z);
         w.turning.scale.set(s, s, ws);
+        w.turning.position.z = 0;
+        if (tyre && soft) { // the model's rim is made as large as the size says, and its edge comes to where the tyre sits
+          const round = lip / tyre.rim, wide = fit.axle ? 1 : Math.min(1.25, Math.max(0.7, out / tyre.out));
+          w.turning.scale.set(round, round, wide);
+          w.turning.position.z = middle * (1 - wide) + (w.z < 0 ? -1 : 1) * (out - tyre.out * wide);
+        }
         w.hidden.scale.set(s, s, ws);
-        w.caliper.scale.set(cs, cs, 1);
+        w.hidden.position.z = middle;
+        const disc = Math.min(1.5, Math.max(0.6, tyre ? lip / tyre.rim : s));
+        w.caliper.scale.set(disc, disc, 1);
       });
       if (!wheels.length) return;
       const own = i => layout.w[i], rubber = !SLICKS.includes(model.id); // the F1 car's tyres have no tread
-      if (!custom) { if (wheels.every(w => w.tyre)) addTyres(wheels.map(({ tyre: t }, i) => ({ r: t.r * own(i).s, rim: t.rim * own(i).s, half: t.half * own(i).ws, bead: t.bead * own(i).ws }))); return; }
-      const all = wheels.map((_, i) => i);
-      addStyled(look.wStyle, 0, all, i => layout.w[i].r * layout.w[i].k);
+      const all = wheels.map((_, i) => i), fitted = () => addTyres(all.map(i => ({ r: own(i).r, rim: own(i).rim, half: own(i).hw, bead: own(i).bead })));
+      if (!custom) { if (soft) fitted(); return; }
+      addStyled(look.wStyle, 0, all, i => layout.w[i].lip, i => layout.w[i].out / 0.95); // the styles have their edge at 0.95 of the width
       const share = i => Math.round(layout.w[i].k * 50) / 50;
-      if (rubber) addTyres(all.map(i => ({ r: own(i).r, rim: own(i).r * share(i), half: own(i).hw * 1.03, bead: own(i).hw * 0.93 })));
-      else for (const k of new Set(all.map(share))) addStyled('tyre', k, all.filter(i => share(i) === k), i => layout.w[i].r);
+      if (rubber) fitted();
+      else for (const k of new Set(all.map(share))) addStyled('tyre', k, all.filter(i => share(i) === k), i => layout.w[i].r, i => layout.w[i].hw);
     },
     /** state: { lock: front wheel angle at full steering, hand, braking, boosting, cgHeight, inside: seen from the driver's seat, open: a car with open wheels, whose driver sees them } */
     update(pose, state) {
@@ -149,18 +161,19 @@ export function createCar(model, kinds, inside) {
       for (const m of [...styled, ...tyres.map(t => t.mesh)]) m.visible = wheelsSeen;
       for (const w of wheels) { w.turning.visible = wheelsSeen && !custom; w.caliper.visible = wheelsSeen; }
       const soft = tyres.length > 0, low = i => (soft && !pose.own ? pose[`give${i}`] || 0 : 0); // tyres that give way let the car down; crawler.js has that in the height of its hubs
-      body.position.y = ROLL_AT + layout.ride + pose.heave - (low(0) + low(1) + low(2) + low(3)) / 4;
+      body.position.y = ROLL_AT + layout.ride + pose.heave + pose.rise - (low(0) + low(1) + low(2) + low(3)) / 4;
       body.rotation.set(pose.roll, 0, pose.pitch);
       wheels.forEach((w, i) => {
-        w.hub.position.y = layout.w[i].y - low(w.of) + (pose.own ? pose[`hub${w.of}`] : w.x > 0 === w.z < 0 ? pose.twist : -pose.twist); // the suspension, on uneven ground
+        w.hub.position.y = layout.w[i].y - low(w.of) + pose[`lift${w.of}`] + (pose.own ? pose[`hub${w.of}`] : w.x > 0 === w.z < 0 ? pose.twist : -pose.twist); // the suspension, on uneven ground
         if (w.front) w.hub.rotation.y = -pose.vsteer * state.lock;
         w.turning.rotation.z = pose.own ? -pose[`turn${w.of}`] : -(pose.each ? pose[`turn${w.of}`] : w.front || !state.hand ? pose.spin : pose.spinR) * (WHEEL / layout.w[i].r);
       });
+      const hubAt = w => at.makeTranslation(0, 0, w.middle).premultiply(w.hub.matrix); // some models have a hub further in than the wheel
       for (const m of styled) {
         m.userData.on.forEach((i, n) => {
           const w = wheels[i], size = m.userData.size(i);
           w.hub.updateMatrix();
-          m.setMatrixAt(n, move.makeRotationZ(w.turning.rotation.z).scale({ x: size, y: size, z: layout.w[i].hw * (w.z < 0 ? -1 : 1) }).premultiply(w.hub.matrix));
+          m.setMatrixAt(n, move.makeRotationZ(w.turning.rotation.z).scale({ x: size, y: size, z: m.userData.wide(i) * (w.z < 0 ? -1 : 1) }).premultiply(hubAt(w)));
         });
         m.instanceMatrix.needsUpdate = true;
       }
@@ -169,7 +182,7 @@ export function createCar(model, kinds, inside) {
           const w = wheels[i], k = w.of, left = w.z < 0, steer = w.hub.rotation.y, c = Math.cos(steer), s = Math.sin(steer), nx = pose[`nx${k}`] || 0, nz = pose[`nz${k}`] || 0, ny = Math.sqrt(Math.max(0, 1 - nx * nx - nz * nz)), side = pose[`side${k}`] || 0, fore = pose[`fore${k}`] || 0;
           w.hub.updateMatrix();
           way.set(nx * c - nz * s, ny, nx * s + nz * c); // from the car's directions into the wheel's
-          move.makeTranslation(0, 0, custom ? 0 : (w.tyre.middle * layout.w[i].ws)).premultiply(w.hub.matrix);
+          move.copy(hubAt(w));
           t.set(n, left ? move.multiply(TURNED) : move, left, way, pose[`give${k}`] || 0, { side, fore }, w.turning.rotation.z, clampSpin(pose.sp / t.size.r));
         });
         t.done();

@@ -2,6 +2,7 @@
 import { CAR, LOOK_DEF, PARAM_DEFS, STRIPES, TYRES, VKINDS, WFINS, WSTYLES } from './car-data.js';
 import { CRAWLERS } from './crawler.js';
 import { v48OffTrack } from './track.js';
+import { cleanFit } from './tyre-size.js';
 import { clamp } from './util.js';
 
 export function sanitizeLook(o){
@@ -11,6 +12,7 @@ export function sanitizeLook(o){
  if(WSTYLES[o.wStyle])r.wStyle=o.wStyle;if(WFINS[o.wFin])r.wFin=o.wFin;
  if(o.rim!=null&&isFinite(+o.rim))r.rim=clamp(+o.rim,14,26);if(o.side!=null&&isFinite(+o.side))r.side=clamp(+o.side,2,9);
  if(isFinite(+o.wWid)&&o.wWid!=null)r.wWid=clamp(+o.wWid,0.7,1.6);if(TYRES[o.tyre])r.tyre=o.tyre;
+ const fit=cleanFit(o.fit);if(fit)r.fit=fit;
  return r;
 }
 export function lookOf(sim,car){car=car||curCar(sim);return Object.assign({},LOOK_DEF,sanitizeLook(car.look),sanitizeLook((sim.save.lookBy||{})[car.id]));}

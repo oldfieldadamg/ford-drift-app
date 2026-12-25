@@ -1,4 +1,5 @@
 // The other cars in a race, from small copies of the models and in one draw together: near ones in some detail, the rest in one piece each.
+import { DRAWN } from './contact.js';
 import { BatchedMesh, Color, DoubleSide, Group, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, SRGBColorSpace, Vector4 } from 'three';
 import { mergedGeometry, smallGeometry } from './car-mesh.js';
 import { GLASS, LIGHT, METAL, PAINT, TAIL } from './materials.js';
@@ -44,7 +45,7 @@ export function createOthers() {
   let batch, shadows, shadowOf, shapes, wheelsOf, ghost;
 
   function place(pose, cgHeight) {
-    car.position.set(pose.x, pose.z, pose.y);
+    car.position.set(pose.x, pose.z + pose.rise, pose.y);
     car.rotation.set(pose.gr, -pose.a, pose.gp);
     tipped.matrix.identity();
     if (pose.rolling) tipped.matrix.makeRotationX(pose.phi).setPosition(0, pose.yc - cgHeight * Math.cos(pose.phi), -cgHeight * Math.sin(pose.phi));
@@ -124,7 +125,7 @@ export function createOthers() {
       if (!ghost) return;
       ghost.visible = !!pose && Math.hypot(pose.x - at.x, pose.y - at.y) >= 30;
       if (!ghost.visible) return;
-      ghost.position.set(pose.x, pose.z, pose.y);
+      ghost.position.set(pose.x, pose.z + DRAWN, pose.y);
       ghost.rotation.set(pose.gr || 0, -pose.a, pose.gp || 0);
     },
     setEnv(map) { material.envMap = glassy.envMap = map; },

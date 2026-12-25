@@ -6,6 +6,7 @@ const FOREST_NEAR = 1100; // forest blocks closer than this are drawn in full
 const GROUND_NEAR = 2000; // up to here the ground has its small squares, about 200 m
 const SMALL_SEEN = 3500; // guard rails and posts are drawn up to here
 const MIRROR_SEEN = 2600, MIRROR_SMALL = 900; // a mirror shows this far, with simple trees, and rails only near the car
+const CELL = 24, CELLS = 600, GROUND = [7, 8, 9, 11, 12]; // for under(): squares of the map, how many are kept, and the materials one can drive on
 const BESIDE = 24; // the see-through hole around the car in surface.js is this wide
 
 /** Points that are the same in everything are stored once. chunks: from buildWorld. Returns { position, normal, tint, index, blocks: [{ name, start, count }] }. */
@@ -75,6 +76,7 @@ export function createLand(chunks, materials, mountain) {
     for (let i = b.start; i < b.start + b.count; i++) far = Math.max(far, point.fromArray(position, index[i] * 3).distanceToSquared(center));
     const { name } = b, trees = name.startsWith(TREES), small = name.startsWith(SMALL);
     Object.assign(b, {
+      flat: [low.x, low.z, high.x, high.z],
       sphere: new Sphere(center, Math.sqrt(far) + 20), trees, shown: true, // 20: trees sway
       range: name.startsWith(CLOSE) ? [-Infinity, GROUND_NEAR] : name.startsWith(ROUGH) ? [GROUND_NEAR, Infinity] : trees ? [-Infinity, FOREST_NEAR] : name.startsWith(FAR_TREES) ? [FOREST_NEAR, Infinity] : small ? [-Infinity, SMALL_SEEN] : [-Infinity, Infinity],
       mirror: name === FAR ? Infinity : trees || name.startsWith(ROUGH) ? -Infinity : small ? MIRROR_SMALL : MIRROR_SEEN,
@@ -106,7 +108,20 @@ export function createLand(chunks, materials, mountain) {
       (b.trees || mountain && b.name !== FAR && between(b.sphere) ? holes : land).add(b);
     }
   };
-  let plan;
+  let plan, cells = new Map(), cell, cellAt; // cell: the one asked for last
+  /** Triangles of the ground that touch one square of the map, as places in the index. */
+  function trianglesIn(a, c) {
+    const x0 = a * CELL, z0 = c * CELL, x1 = x0 + CELL, z1 = z0 + CELL, list = [];
+    for (const b of blocks) {
+      if (b.trees || b.name.startsWith(ROUGH) || b.name.startsWith(FAR_TREES) || b.name.startsWith(SMALL) || b.flat[0] > x1 || b.flat[2] < x0 || b.flat[1] > z1 || b.flat[3] < z0) continue;
+      for (let i = b.start; i < b.start + b.count; i += 3) {
+        const p = index[i] * 3, q = index[i + 1] * 3, r = index[i + 2] * 3;
+        if (Math.min(position[p], position[q], position[r]) > x1 || Math.max(position[p], position[q], position[r]) < x0 || Math.min(position[p + 2], position[q + 2], position[r + 2]) > z1 || Math.max(position[p + 2], position[q + 2], position[r + 2]) < z0) continue;
+        if (GROUND.includes(tint[index[i] * 4 + 3] % 20) && Math.abs(normal[index[i] * 4 + 1]) > 40) list.push(i);
+      }
+    }
+    return list;
+  }
   return {
     meshes: [land, holes], blocks, soft: false,
     /** On dirt tracks: ground that can have holes in it (render/hollows.js), or not. */
@@ -117,6 +132,25 @@ export function createLand(chunks, materials, mountain) {
       plan._multiDrawCount = 0;
       for (const b of blocks) { const { center: c, radius: r } = b.sphere; if (!b.trees && !b.name.startsWith(ROUGH) && !b.name.startsWith(FAR_TREES) && !b.name.startsWith(SMALL) && c.x + r > x && c.x - r < x + wide && c.z + r > y && c.z - r < y + wide) plan.add(b); }
       return plan;
+    },
+    /** Height of the ground as it is drawn at a place of the map, or nothing if there is none near y. Where things lie on top of each other, such as paint on the road, the highest counts. */
+    under(x, z, y, down = 2.6, up = 1.4) {
+      const a = Math.floor(x / CELL), c = Math.floor(z / CELL), at = a * 1e6 + c;
+      if (at !== cellAt) {
+        cell = cells.get(at);
+        if (!cell) { if (cells.size > CELLS) cells.clear(); cells.set(at, cell = trianglesIn(a, c)); }
+        cellAt = at;
+      }
+      let best;
+      for (const i of cell) {
+        const p = index[i] * 3, q = index[i + 1] * 3, r = index[i + 2] * 3, ux = position[p] - position[r], uz = position[p + 2] - position[r + 2], vx = position[q] - position[r], vz = position[q + 2] - position[r + 2], d = ux * vz - uz * vx;
+        if (!d) continue;
+        const wx = x - position[r], wz = z - position[r + 2], m = (wx * vz - wz * vx) / d, n = (ux * wz - uz * wx) / d;
+        if (m < -1e-4 || n < -1e-4 || m + n > 1.0001) continue;
+        const h = m * position[p + 1] + n * position[q + 1] + (1 - m - n) * position[r + 1];
+        if (h > y - down && h < y + up && !(h < best)) best = h;
+      }
+      return best;
     },
     /** Number of blocks in the last picture. */
     get drawn() { return land._multiDrawCount + holes._multiDrawCount; },

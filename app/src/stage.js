@@ -9,6 +9,7 @@ import { createCockpit } from './cockpit/cockpit.js';
 import { insideOf } from './cockpit/interiors/outside.js';
 import { moveCamera } from './render/camera.js';
 import { createCar } from './render/car.js';
+import { DRAWN, createContact } from './render/contact.js';
 import { createEarth } from './render/earth.js';
 import { createHollows } from './render/hollows.js';
 import { createMarks, createSmoke } from './render/effects.js';
@@ -30,7 +31,7 @@ import { lampPower, skyFor } from './world/weather.js';
 /** scenery: from loadScenery(). */
 export function createStage(canvas, scenery) {
   const renderer = createRenderer(canvas), rain = createRain(canvas), surfaces = createSurfaces(), materials = trackMaterials(surfaces, scenery);
-  const marks = createMarks(), earth = createEarth(surfaces.ruts), smoke = createSmoke(), kinds = carMaterials(null), life = createLife(surfaces.shape), cockpit = createCockpit(renderer.cabin), stance = createStance(), flex = createFlex(), rubber = createRubber(marks.add), guide = createGuideLine(), dust = createBlowingDust(), hollows = createHollows(surfaces, SOIL_LOOKS, soilShown);
+  const marks = createMarks(), earth = createEarth(surfaces.ruts), smoke = createSmoke(), kinds = carMaterials(null), life = createLife(surfaces.shape), cockpit = createCockpit(renderer.cabin), stance = createStance(), contact = createContact(), flex = createFlex(), rubber = createRubber(marks.add), guide = createGuideLine(), dust = createBlowingDust(), hollows = createHollows(surfaces, SOIL_LOOKS, soilShown);
   let car, shown, feet = feetOf(), track, hills, river, lamps = 0, wet = false, inside = false;
   renderer.early = hollows.prepare;
   canvas.addEventListener('webglcontextlost', surfaces.photos.lost);
@@ -39,7 +40,7 @@ export function createStage(canvas, scenery) {
   return {
     renderer,
     photos: surfaces.photos,
-    ground: { mark: marks.add, rut: earth.rut, clod: earth.clod, clear() { marks.clear(); rubber.clear(); earth.clear(); }, get count() { return { ...earth.count, net: hollows.count }; } }, // what the tyres leave behind
+    ground: { mark: d => marks.add(d, (x, y, z) => track.land.under(x, y, z + DRAWN)), rut: earth.rut, clod: earth.clod, clear() { marks.clear(); rubber.clear(); earth.clear(); }, get count() { return { ...earth.count, net: hollows.count }; } }, // what the tyres leave behind
     get hills() { return hills; }, // for the camera
     get cockpit() { return cockpit.now; }, life, // for the checks
     get land() { return track.land; }, get crowd() { return track.crowd; }, // [[x, y]] where people stand
@@ -79,10 +80,10 @@ export function createStage(canvas, scenery) {
       feet = feetOf(model.meta.wheels, model.meta.dims.len, model.meta.dims.wid);
     },
     /** Paint, stripes, wheels and ride height: of the car in use, or of one in the Workshop. */
-    dress(sim, { look, paint, ride, builtin } = sim.car) {
+    dress(sim, { id, look, paint, ride, builtin } = sim.car) {
       const finish = WFINS[look.wFin]?.[1];
       cockpit.dress({ look, paint, finish });
-      car.dress({ look, paint, ride, builtin, finish, clearGlass: sim.save.opts.clearGlass !== false });
+      car.dress({ id, look, paint, ride, builtin, finish, clearGlass: sim.save.opts.clearGlass !== false });
     },
     /** For createCar(): what is seen through the windows of a car that is empty in its model. */
     insideOf(model, id) { const inside = id && insideOf({ id, ...model.meta.dims }); return inside && { ...inside, material: surfaces.shape }; },
@@ -94,6 +95,7 @@ export function createStage(canvas, scenery) {
     /** pose: what readPose() just read. Puts the car's wheels on hills and ramps. dt: since the step before; leave it out for a car that stands. */
     settle(sim, pose, dt) {
       stance.settle(pose, sim.state, sim.track, feet, dt ?? 1);
+      contact.settle(pose, sim.state, sim.track, car?.feet, track?.land, dt);
       if (dt) rubber.lay(pose, sim.state, sim.track, shown?.meta.wheels, car?.tyres);
       return flex.settle(sim, pose, car?.tyres, dt);
     },

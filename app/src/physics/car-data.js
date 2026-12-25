@@ -35,5 +35,5 @@ export const TYRES={
 export const STRIPES={none:'None',lemans:'Le Mans twin',centre:'Single centre',offset:'Offset single',side:'Side (rocker)',full:'Twin + side',bee:'Bumblebee nose band'};
 export const WSTYLES={stock:'Stock (model wheels)',five:'5-spoke',ten:'10-spoke split',mesh:'Multi-spoke mesh',dish:'Deep dish',fan:'Turbofan',steel:'Steelie',bead:'Off-road beadlock'};
 export const WFINS={silver:['Silver','#c4c8cf'],chrome:['Chrome','#eef0f4'],gun:['Gunmetal','#4b5058'],black:['Gloss black','#141518'],bronze:['Bronze','#8a6430'],gold:['Gold','#c9a243'],white:['White','#eeeeee'],paint:['Body colour',null]};
-export const LOOK_DEF={stripe:'none',sCol:'#f4f4f4',sW:1,pin:false,wStyle:'stock',wFin:'silver',rim:null,side:null,wWid:1,tyre:'sport'};
+export const LOOK_DEF={stripe:'none',sCol:'#f4f4f4',sW:1,pin:false,wStyle:'stock',wFin:'silver',rim:null,side:null,wWid:1,fit:null,tyre:'sport'};
 export const WR=3.74;

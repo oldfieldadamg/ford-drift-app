@@ -1,6 +1,7 @@
 // Rubbered line, gravel traps, light towers, hoardings, marker boards and the pit building.
 import { clamp } from '../../physics/util.js';
 import { capBeg, capEnd } from './capture.js';
+import { onTop } from './road.js';
 export function addTrackDetail(X){
  const {T,main,E,rnd,at,yawOf,onRoad,hw,n}=X,asp=X.asp||E.asphalt;
  const seg=T.open?n-1:n,nx=i=>T.open?Math.min(i+1,n-1):(i+1)%n,dirt=!!X.dirt;
@@ -8,7 +9,7 @@ export function addTrackDetail(X){
  const off=new Float32Array(n);for(let i=0;i<n;i++){let s=0;for(let j=-12;j<=12;j++){const k=T.open?clamp(i+j,0,n-1):((i+j)%n+n)%n;s+=T.kap[k];}off[i]=clamp(-s/25*hw*260,-hw*0.5,hw*0.5);}
  const rub=[asp[0]*0.72,asp[1]*0.72,asp[2]*0.74];
  if(!dirt)for(let i=0;i<seg;i++){const j=nx(i),a=T.pts[i],b=T.pts[j],na=T.nrm[i],nb=T.nrm[j],w0=off[i],w1=off[j],hwid=hw*0.42;
-  const up=[0,1,0],P=(p,q,o)=>[p[0]+q[0]*o,0.4,p[1]+q[1]*o],m0=P(a,na,w0),m1=P(b,nb,w1); // darkest in the middle, no edge at the sides
+  const up=[0,1,0],P=(p,q,o)=>[p[0]+q[0]*o,onTop(T,0.4),p[1]+q[1]*o],m0=P(a,na,w0),m1=P(b,nb,w1); // darkest in the middle, no edge at the sides
   for(const e of [-hwid,hwid]){const e0=P(a,na,w0+e),e1=P(b,nb,w1+e);main.v(e0,up,asp,12);main.v(e1,up,asp,12);main.v(m1,up,rub,12);main.v(e0,up,asp,12);main.v(m1,up,rub,12);main.v(m0,up,rub,12);}}
  // gravel traps on the outside of tight corners
  const grv=[.62,.56,.46];

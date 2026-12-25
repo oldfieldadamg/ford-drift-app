@@ -11,6 +11,7 @@ Adam, Dec 24: "If we do tire pressure we should try an implement a soft tire mod
 | `render/tread.js` | both tread patterns, worked out as pictures at the start |
 | `render/tyre.js` | shape, and the bending, done by the graphics card |
 | `render/tyre-fit.js` | where the tyre of each car model is, and how large its rim is |
+| `physics/tyre-size.js` | sizes as written on a tyre, `docs/wheel-sizes.md` |
 | `render/flex.js` | how far each tyre gives, for the picture |
 
 ## Two halves
