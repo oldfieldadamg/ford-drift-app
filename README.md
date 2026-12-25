@@ -1,6 +1,6 @@
 # Ford Racing Drift App
 
-A drift and racing game that runs in your browser, built with three.js (current version: v5.7).
+A drift and racing game that runs in your browser, built with three.js (current version: v5.8).
 
 **Play now:** https://oldfieldadamg.github.io/ford-drift-app/. It works on desktop and on phones (touch controls are built in). The version before the rebuild is [still playable](https://oldfieldadamg.github.io/ford-drift-app/Ford_Racing_Drift_App_v4.8.html); that one is a single file you can also download and open from your computer.
 
@@ -44,6 +44,18 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 | `cars/index.json` | Optional car list, only used when the game is hosted somewhere other than GitHub Pages. |
 
 ## Changelog
+
+### v5.8: Sand dunes, Hell's Gate and real ground
+
+- **Real ground.** Dirt, sand, gravel, mud, grass and roads now look like the real thing, and rocks have real shapes. If your phone gets slow, turn off Photo textures under Settings, View.
+- **Silver Sands.** Real sand dunes from Michigan in the off-road park, with climbs, whoops and jumps. Air down first.
+- **Hell's Gate.** A narrow fin and the famous V-shaped climb from Moab. Straddle the crack in the middle.
+- **Start anywhere in the park.** Pick where to start in the menu, or press START ELSEWHERE while paused.
+- **Slide or roll.** Slide sideways too fast in deep sand or mud and your truck can dig in and roll. Watch the sand pile up first. The body leaves its marks in the ground, too.
+- **Finer low range.** Gas and brakes in low range are much finer: inch down the steepest hills with your thumb.
+- **Smarter gearbox.** The automatic gearbox no longer jumps between gears at full gas. Some cars are quicker for it, most of all the GTD.
+- **Frame rate.** Settings, Developer can show the frame rate while you drive.
+- **Fixes.** Stability control now calms a slide in Drift and on dirt; it used to make it worse. Dust, spray and dirt no longer show through the car, the Bronco's paint has no dark patches in the sun, and the camera stays out of walls beside it.
 
 ### v5.7: An off-road park, new tires and engine sounds
 

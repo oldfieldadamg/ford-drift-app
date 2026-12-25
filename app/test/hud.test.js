@@ -91,6 +91,12 @@ test('fewer pixels on a slow device, more again when there is room', () => {
   assert.equal(s.ratio, 2);
   s.frame(5);
   assert.equal(s.ratio, 2);
+  const slow = createSharpness(1);
+  slow.frame(0.5);
+  for (let i = 0; i < 90; i++) slow.frame(1 / 60);
+  assert.equal(slow.ratio, 1, 'one long picture is no reason');
+  for (let i = 0; i < 40; i++) slow.frame(0.5 * slow.ratio ** 2);
+  assert.ok(slow.ratio < 0.7, `${slow.ratio}: a device that only ever draws long pictures gets fewer pixels too`);
   assert.deepEqual([mostSharp(3, 1), mostSharp(2, 0.5), mostSharp(undefined, undefined)], [2, 1, 1]);
 });
 
