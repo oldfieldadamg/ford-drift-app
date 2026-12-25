@@ -291,6 +291,7 @@ async function phone({ newPage, origin, check }) {
 export async function menuChecks(tools) {
   if (tools.shots) fs.mkdirSync(tools.shots, { recursive: true });
   const only = process.argv.find(a => a.startsWith('--only='))?.slice(7), part = async f => { if (!only || f.name === only) await f(tools).catch(e => tools.check(f.name, false, e.message.split('\n')[0])); };
-  await Promise.all([part(visit), part(byPad), part(phone), part(picking), part(starting)]);
+  await Promise.all([part(visit), part(byPad), part(phone), part(picking)]);
+  await part(starting); // the park is heavy: beside the others it runs out of time
   await part(sizes);
 }
