@@ -125,7 +125,7 @@ test('Surface Lab: every basin is as deep as its board says; trucks wade up to 3
 
 test('trees and trucks stand on the ground, off the trails and off the Surface Lab', () => {
   const { sim, park } = begin('ford_bronco_4dr_2022', 'meadow', 3), world = buildWorld({ key: 'park', track: sim.track, pad: sim.pad }), kinds = new Set(trees.kinds.map(k => k.id));
-  assert.ok(world.trees.length > 4000 && world.trees.length < 20000, `${world.trees.length} trees and bushes`);
+  assert.ok(world.trees.length > 4000 && world.trees.length < 24000, `${world.trees.length} trees and bushes`);
   for (const t of world.trees) {
     assert.ok(kinds.has(t.kind), t.kind);
     const p = park.near(t.x / M, t.z / M), h = sim.track.elev.f(t.x, t.z);

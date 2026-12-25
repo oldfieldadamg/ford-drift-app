@@ -168,7 +168,8 @@ roughnessFactor = is(4.0) ? 0.12 : is(10.0) ? 0.4 : is(12.0) ? mix(0.9, 0.36, we
 const NORMAL = `
 vec3 normal = normalize(vNormal);
 vec3 toEye = normalize(vViewPosition); float facing = dot(normal, toEye);
-if (facing < 0.0) normal = is(9.0) && dot(vViewPosition, vViewPosition) < 6e6 ? normalize(normal - toEye * facing) : -normal; // the rim of a rock is round, not its far side. Mountains are seen from behind
+bool ground = is(11.0) && inverseTransformDirection(normal, viewMatrix).y > 0.0; // just over a crest the ground already faces away, but nobody sees it from below: turned round, it was a dark line
+if (!ground && facing < 0.0) normal = is(9.0) && dot(vViewPosition, vViewPosition) < 6e6 ? normalize(normal - toEye * facing) : -normal; // the rim of a rock is round, not its far side. Mountains are seen from behind
 vec3 nonPerturbedNormal = normal;
 ${PHOTO_NORMAL}`;
 const LIGHT = `

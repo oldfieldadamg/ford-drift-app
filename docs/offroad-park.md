@@ -1,17 +1,19 @@
 # Red Fins Trail Park
 
-Track `park`, for trucks with a low range (Bronco, Raptor R). One map of 1,300 x 860 m to roam in: a base camp, a mountain, a lake, and trails that start from each other. No clock, no online boards. Lap times of the loop and the time over Red Fins are taken by themselves.
+Track `park`, for trucks with a low range (Bronco, Raptor R). One map of 1,300 x 1,420 m to roam in: a base camp, a mountain, a lake, sand dunes, a sandstone canyon, and trails that start from each other. No clock, no online boards. Lap times of the loop and the time over Red Fins are taken by themselves.
 
 | File | What |
 |---|---|
 | `tools/park/make.py` | makes the ground: mountain, lake, camp, Red Fins from laser heights, the beds of the trails, and where rock, red earth and trees are. Writes `app/data/tracks/survey-park.json` |
 | `app/src/physics/park.js` | the trails, and what lies on them as formulas: ledges, stones, mud, rollers, the bathtub. Height, soil and grip of every point (`T.park`, `T.ground`) |
+| `tools/park/south.py`, `app/src/physics/south.js` | the same two things for everything south of the camp: South Road, Silver Sands, Jump Line, the narrow fin and Hell's Gate |
+| `app/src/starting.js`, `STARTS` in `park.js` | places where a run may begin: in the menu (`save.parkStart`) and under START ELSEWHERE in the pause panel. A new trail comes in by itself; `starts` in `TRAILS` gives it more places or none |
 | `app/src/physics/trails.js` | messages on the way in, and times |
 | `app/src/world/build/park.js` | colours, trees, posts, boards, the camp |
 | `app/src/physics/surface-lab.js` | the Surface Lab: eight strips of ground beside each other in the old gravel pit, with its road from the Meadow Loop (`docs/surfaces.md`) |
 | `app/src/render/trees.js`, `grass.js`, `world/tree-shader.js` | trees, bushes, grass (see below) |
 | `app/src/render/camp-life.js`, `parked.js` | flags, fire, smoke; trucks that stand around |
-| `app/src/world/build/measured.js` | squares of the ground: 1 m on a trail, 25 cm where a ledge or stone needs it (`PARK`) |
+| `app/src/world/build/measured.js` | squares of the ground: 1 m on a trail, 25 cm where a ledge or stone needs it (`PARK`, `squares` in `TRAILS`). Blocks further than 200 m from the truck are drawn with squares of at least 2 m (`CLOSE`, `ROUGH` in `chunks.js`), which took 40% off the heaviest views |
 
 ## Trails
 
@@ -19,6 +21,12 @@ Track `park`, for trucks with a low range (Bronco, Raptor R). One map of 1,300 x
 |---|---|---|---|---|---|
 | Meadow Loop (blue posts) | 2 | 2.1 miles | 78 m | 19% | stones to 7 in, rollers, a mud hollow, a 14 in ford |
 | Red Fins (red posts) | 5 | 0.7 miles | 97 m | 50% for a few metres, 40% over 100 ft | ledges of 12, 12, 15, 18, 15 and 30 in on the way up, drops of 12 and 18 in, two rock gardens, a 3.6 ft bowl beside the trail |
+| South Road (white posts) | 1 | 0.1 miles | - | 2% | the way to the next three |
+| Silver Sands (yellow posts) | 4 | 1.2 miles | 59 m | 44% up, 50% down | sugar sand: three sets of whoops (9, 14 and 24 in), climbs of 44 and 45 ft, a 20 ft drop right behind a crest, a 60 ft drop |
+| Jump Line (orange posts) | 3 | 0.35 miles | 8 m | 25% on the ramps | tabletops of 2.5, 4, 5.5 and 7 ft in sugar sand |
+| Hell's Gate (purple posts) | 7 | 0.6 miles | 50 m | 55% down, 42% up | a fin 49 ft up and 13 ft wide, then down one gully and up the V-shaped other one |
+
+Simulated drivers: at 12 psi both trucks get round Silver Sands at 22 mph in high range and over the Jump Line at 40 mph (0.6 to 1.0 s in the air); at 38 psi neither gets up the second climb from its foot, and the Raptor R not even with a run-up. Hell's Gate goes at 5 mph in low range with the rear locked. All in `app/test/south.test.js`.
 
 The rating follows Moab's Red Rock 4-Wheelers by the height of the step most drivers take: 3 is 12 in, 4 is 18, 5 is 24, 6 is 36 (Jeep Safari Magazine 2026). The 30 in step has a ramp on its left.
 
@@ -29,6 +37,10 @@ The rating follows Moab's Red Rock 4-Wheelers by the height of the step most dri
 | Ground of Red Fins | 1 m laser heights beside Hell's Revenge, Moab (U.S. Geological Survey, 3D Elevation Program, public domain) | the same, turned by 90 degrees. The trail is our own line over it, not a real trail. Its bed is levelled only where it was steeper than 42% or leaned more than 20% |
 | Steepest 100 ft of Hell's Revenge | 40%, from the same heights | 40% over 100 ft of both fins |
 | Grip on sandstone, earth, mud | see `docs/surfaces.md`; dry earth 0.68 | 0.95, 0.68, 0.4 |
+| Shape of the dunes | 1 m laser heights of the riding area of the Silver Lake Sand Dunes, Michigan (U.S. Geological Survey, public domain): 39 m from lowest to highest, 99% of it below 33 degrees, slip faces of 17 to 25 m at about 50% | the same. Our own: which piece, its edges, and the line over it, whose bed is levelled where it was steeper |
+| Whoops | desert race courses in California: 14.4 ft apart and 8.7 in high, up to 18.4 ft and 14.6 in ([USGS OFR 90-23](https://pubs.usgs.gov/of/1990/0023/report.pdf)) | those two, and 30 ft and 24 in, which is our own |
+| Climbing sand | wheeled vehicles pull 20 to 40% of their weight on level loose sand, and climb about 2% less than that (US Army, [AD0409691](https://apps.dtic.mil/sti/citations/AD0409691), some of it at Warren Dunes, Lake Michigan) | steady climbs: about 33% at 12 psi in high range, 20 to 25% at 20 psi, hardly 10% at 38. Nothing was changed for the dunes |
+| Hell's Gate and the narrow fin | 1 m laser heights of both (as Red Fins): down 53 ft at 43 to 65%, up 57 ft at about 40%, walls of 45 degrees. The fin is the first one of Hell's Revenge | the same, turned. The way follows the lowest line of the two gullies; [openstreetmap.org](https://www.openstreetmap.org) has the real trail there |
 | Ford | Bronco with Sasquatch: 33.5 in (Ford) | 14 in; the lake beside it is 10 ft deep and floats a truck |
 | Mountain, lake, meadow | made up | 121 m high |
 
@@ -47,10 +59,10 @@ Trees and bushes come from [EZ-Tree](https://github.com/dgreenheck/ez-tree) (Dan
 
 1. In `make.py`: its control points (`way(...)`), a `bed(...)` with its width, and a line in `data`. Run it as its first lines say, with a picture, and look at the printed grades: both trucks climb 80% on rock and 60% on earth, and a sheer 30 in step, not 36.
 2. In `park.js`: a line in `TRAILS`, what lies on it in `LIES`, stones in `STONY`, boards in `SIGNS`.
-3. The end boards in `world/build/park.js` are still written for Red Fins only.
+3. `starts` in `TRAILS`, if one start at its beginning is not enough. Boards at a junction stand in `buildPark()` in `world/build/park.js`.
 4. The checks named in `CLAUDE.md`.
 
-The heights from Moab are 1 MB and not in the repo: `offroad-park/tools-data/moab-fins-1m.npy` in the project's files.
+The measured heights are not in the repo: `offroad-park/tools-data/` in the project's files has `moab-fins-1m.npy`, `silver-lake-1m.npy`, `hells-gate-1m.npy` and `entry-fin-1m.npy`.
 
 ## Not in it yet
 

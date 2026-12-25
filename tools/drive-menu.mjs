@@ -227,6 +227,27 @@ async function picking({ newPage, origin, check }) {
   await page.close();
 }
 
+/** The off-road park: a run begins where the DRIVE page says, and START ELSEWHERE in the pause panel begins it again at another place. */
+async function starting({ newPage, origin, check }) {
+  const { page, problems } = await newPage(844, 390, { hasTouch: true, isMobile: true });
+  await page.goto(`${origin()}?car=ford_bronco_4dr_2022&track=park&mode=ta#test`);
+  const at = () => page.evaluate(() => { const c = game.sim.state, p = game.sim.track.park.near(c.x / 10.17, c.y / 10.17); return `${p.trail?.id} ${Math.round(p.s)}`; }), seen = [];
+  await page.waitForFunction(() => window.game?.sim?.track?.park, null, WAIT);
+  seen.push(await at());
+  await page.evaluate(() => { game.pause(true); document.querySelector('[data-do="elsewhere"]').click(); document.querySelector('[data-do="start-gate2"]').click(); });
+  seen.push(await at(), await page.evaluate(() => `${game.paused} ${game.sim.state.cd > 1}`));
+  await page.evaluate(() => { game.pause(true); game.toMenu('drive'); });
+  const words = () => page.textContent(press('start')), select = v => page.evaluate(([k, to]) => { const s = document.querySelector(k); s.selectedIndex = [...s.options].findIndex(o => o.value === to); s.dispatchEvent(new Event('change')); }, [press('park-start'), v]);
+  seen.push(await page.evaluate(k => document.querySelector(k).value, press('park-start')), await words());
+  await select('dunes');
+  seen.push(await words());
+  await page.evaluate(k => document.querySelector(k).click(), press('start'));
+  await driving(page);
+  seen.push(await at());
+  check('the off-road park starts where the player wants', seen.join('|') === "meadow 3|gate 316|false true|gate2|NEW RUN|START|dunes 14" && !problems.length, problems[0] || seen.join('|'));
+  await page.close();
+}
+
 /** On a phone: the loading screen before the menu and before a run, then the tuning tray: the run waits, DRIVE is always in reach, and the first touch drives on. */
 async function phone({ newPage, origin, check }) {
   for (const [name, [width, height]] of Object.entries(SIZES).filter(([n]) => n.startsWith('small'))) {
@@ -266,10 +287,10 @@ async function phone({ newPage, origin, check }) {
   }
 }
 
-/** tools: { newPage, origin, check, shots } from drive-next.mjs. */
+/** tools: { newPage, origin, check, shots } from drive-next.mjs. --only=starting runs one of them. */
 export async function menuChecks(tools) {
   if (tools.shots) fs.mkdirSync(tools.shots, { recursive: true });
-  const part = async f => { await f(tools).catch(e => tools.check(f.name, false, e.message.split('\n')[0])); };
-  await Promise.all([part(visit), part(byPad), part(phone), part(picking)]);
+  const only = process.argv.find(a => a.startsWith('--only='))?.slice(7), part = async f => { if (!only || f.name === only) await f(tools).catch(e => tools.check(f.name, false, e.message.split('\n')[0])); };
+  await Promise.all([part(visit), part(byPad), part(phone), part(picking), part(starting)]);
   await part(sizes);
 }

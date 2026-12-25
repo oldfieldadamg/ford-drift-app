@@ -60,11 +60,11 @@ function ownSong({ sounds }, redraw) {
     el('p', {}, sounds.file.name ? `Loaded: ${sounds.file.name}. ` : '', 'A song you own (mp3, m4a, ogg, wav). It stays on this device and repeats while you drive.'));
 }
 
-/** Resolves when the player has read it. */
-export async function whatsNew() { // the text is loaded only now; without a connection nothing opens
-  const news = await import('../../data/whats-new.json').then(m => m.default, e => { console.info(e); });
+/** Resolves when the player has read it. The texts are only downloaded for the first visit after an update; without a connection there is no popup. */
+export async function whatsNew() {
+  const news = await import('../../data/whats-new.json').then(m => m.default, e => console.info(e));
   if (!news) return;
-  return new Promise(done => {
+  await new Promise(done => {
     const box = el('dialog.ask.news', { 'aria-label': 'What\u2019s new' }, el('strong', {}, `What\u2019s new in ${VERSION}`), el('ul', {}, news[VERSION].map(([title, text]) => el('li', {}, el('b', {}, title), text))), el('div.buttons', {}, button('LET\u2019S DRIFT', { onclick: () => box.close() }, 'main')));
     box.onclose = () => { box.remove(); done(); };
     document.body.append(box);

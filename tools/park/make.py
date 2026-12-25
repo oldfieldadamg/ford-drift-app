@@ -1,15 +1,16 @@
 """Makes the ground of the off-road park: app/data/tracks/survey-park.json.
 
-    python3 tools/park/make.py moab-fins-1m.npy [picture.png]     (numpy, scipy; Pillow for the picture)
+    python3 tools/park/make.py moab-fins-1m.npy [picture.png]     (numpy, scipy; Pillow for the picture; the heights for south.py lie in the same folder)
 
 moab-fins-1m.npy: 620 x 470 m of 1 m laser heights around Hell's Revenge, Moab, metres, north up. U.S. Geological Survey, 3D Elevation Program, public domain:
 UT_FEMA_FS_FlamingGorge_2020_B20 on prd-tnm.s3.amazonaws.com, top left corner at 627525 E, 4271784 N (UTM 12 N). A copy lies in the project's files, offroad-park/tools-data/.
-Red Fins is that ground, turned by 90 degrees; everything around it is made here. Units: metres, x to the right, z down the map, heights above the plain.
+Red Fins is that ground, turned by 90 degrees; everything around it is made here. The south, with the dunes and Hell's Gate, comes from south.py and is joined on below. Units: metres, x to the right, z down the map, heights above the plain.
 Where a trail runs its bed is levelled as far as it has to be (MOST, LEAN). Ledges, rocks and holes are not in here: they are formulas in app/src/physics/park.js.
 """
 import base64, json, sys
 from pathlib import Path
 import numpy as np
+from south import FROM, extend
 from scipy.interpolate import splev, splprep
 from scipy.ndimage import distance_transform_edt, gaussian_filter, gaussian_filter1d, map_coordinates
 
@@ -42,9 +43,9 @@ def even(P):
     return np.c_[np.interp(s, d, P[:, 0]), np.interp(s, d, P[:, 1])]
 
 
-def way(points, loop=False):
+def way(points, loop=False, loose=0):
     p = np.array(points + ([points[0]] if loop else []), float)
-    t, _ = splprep(p.T, s=0, per=loop)
+    t, _ = splprep(p.T, s=loose, per=loop)
     return even(np.array(splev(np.linspace(0, 1, 6000), t)).T)
 
 
@@ -115,22 +116,29 @@ def leans(P):
 
 
 gauss = gaussian_filter(ground, 1.2)
-for _ in range(60):                               # the line slides to where the ground leans less
-    c, n = leans(FIN)
-    s = np.arange(len(FIN))
-    FIN = FIN + n * np.clip(c * .6, -.6, .6)[:, None] * ease(np.minimum(s, s[-1] - s) / 60)[:, None]
-    FIN = np.c_[gaussian_filter1d(FIN[:, 0], 3, mode='nearest'), gaussian_filter1d(FIN[:, 1], 3, mode='nearest')]
-FIN = even(FIN)
 
 
-def bed(P, wide, over, soft, loop=False, keep=False, dip=None):
+def slide(P):
+    """The line slides to where the ground leans less."""
+    for _ in range(60):
+        c, n = leans(P)
+        s = np.arange(len(P))
+        P = P + n * np.clip(c * .6, -.6, .6)[:, None] * ease(np.minimum(s, s[-1] - s) / 60)[:, None]
+        P = np.c_[gaussian_filter1d(P[:, 0], 3, mode='nearest'), gaussian_filter1d(P[:, 1], 3, mode='nearest')]
+    return even(P)
+
+
+FIN = slide(FIN)
+
+
+def bed(P, wide, over, soft, loop=False, keep=False, dip=None, steep=MOST):
     """Levels the ground along a way. keep: only where it is steeper or leans more than it may, the rest stays as it is."""
     global ground, gauss
     gauss = gaussian_filter(ground, 1.2)
     h = at(ground, P)
     b = gaussian_filter1d(h, soft, mode='wrap' if loop else 'nearest')
     if dip is not None: b = dip(b)
-    most = MOST if keep else .12
+    most = steep if keep else .12
     for _ in range(6000):
         g = np.diff(np.r_[b, b[0]] if loop else b)
         e = np.clip(g, -most, most) - g
@@ -170,6 +178,48 @@ dry = lambda b: np.where(s > 17, np.maximum(dip(b), LEVEL + .35 * ease((s - 14) 
 bed(MEADOW, 4.6, 9, 24, loop=True, dip=dry)
 bed(FIN, 2.7, 4.5, 1.5, keep=True)
 
+# what grows and lies on the older part is worked out before the south is joined on
+smooth = gaussian_filter(ground, 1.5)
+slope = np.hypot(*np.gradient(smooth))
+hump = smooth - gaussian_filter(ground, 14)       # fins stand above their surroundings
+fins = np.where(rim > 0, k, 0)
+rng.standard_normal((131, 149))                   # these numbers once went into the hills beyond the park; without them the forest would grow elsewhere
+bare = ease((slope - .13 + .05 * np.clip(hump, -2, 3)) / .1) * ease(fins * 2.5) + ease((slope - .42 + ease((ground - 62) / 40) * .3 + .06 * noise(18, 3)) / .12) * (1 - ease(fins * 2))
+wood = .16 + .75 * ease((560 - X) / 260 + .25 * noise(70, 3)) + .7 * ease((Y - 640) / 90 + .3 * noise(60, 3)) + .25 * noise(40, 3)
+wood *= (1 - ease(fins * 3)) * (1 - ease((ground - 58) / 30)) * (1 - ease((slope - .5) / .2)) * (1 - ease((camp - .05) * 3)) * (1 - ease(lake * 6)) * ease((np.hypot((X - 960) / 210, (Y - 105) / 80) - .8) * 3)
+red = ease(fins * 6)
+
+# ---- the south: dunes, the narrow fin and Hell's Gate
+H = 1420
+south = extend(ground, OUT, H, Path(sys.argv[1]).parent)
+ground, sand = south['ground'], south['sand']
+SHAPE = ground.shape
+Z_, X = np.mgrid[-OUT:H + OUT + 1, -OUT:W + OUT + 1].astype(float)
+gauss = gaussian_filter(ground, 1.2)
+ROAD = way([(640, 656), (650, 690), (662, 740), (668, 800), (676, 842), (690, 858)])
+DUNES = way([(664, 866), (600, 866), (400, 866), (200, 866), (130, 870), (82, 892), (64, 930), (62, 968), (64, 1006), (72, 1050), (108, 1104), (158, 1146), (186, 1196), (192, 1250), (194, 1290), (214, 1322), (260, 1334), (320, 1324), (386, 1306), (470, 1294), (560, 1290), (620, 1294), (660, 1280), (676, 1230), (676, 1150), (674, 1050), (676, 950), (680, 890)], loop=True)
+# Hell's Gate: where the real trail runs (openstreetmap.org, way "Hell's Gate 4x4 Trail"), moved to the lowest line of its two gullies; in metres of hells-gate-1m.npy plus 60, 70
+gate = [(244, 178), (239, 177), (233, 174), (228, 171), (223, 169), (214, 166), (205, 165), (197, 163), (191, 163), (184, 165), (176, 168), (166, 168), (156, 167), (147, 165), (141, 168), (139, 174), (140, 181), (143, 190), (149, 199), (159, 210), (166, 218), (174, 224), (181, 230), (190, 235), (199, 240), (207, 246), (216, 250), (225, 252), (235, 252), (246, 253)]
+GATE = way([(690, 862), (698, 890), (714, 899), (736, 901), (760, 902), (800, 900), (840, 899), (872, 903), (902, 914), (924, 928), (942, 946), (956, 962)] + [(780 + r, 1217 - c) for c, r in gate] + [(1030, 952), (1012, 936), (990, 920), (972, 898), (950, 876), (910, 862), (860, 854), (780, 852), (715, 852)], loop=True, loose=12)
+JUMPS = even(np.array([(80., 888.), (636., 888.)]))
+sand = np.maximum(sand, ease((13 + noise(9, 2) * 5 - beside(DUNES)[0]) / 6))  # the way back to the start is sand, too, blown out of the dunes
+bed(ROAD, 4, 9, 20)
+bed(GATE, 2.4, 3.5, 1.5, keep=True, steep=.6)
+smooth = gaussian_filter(ground, 1.5)
+slope = np.hypot(*np.gradient(smooth))
+more = SHAPE[0] - bare.shape[0]
+new_red = south['red']
+low = lambda a: np.vstack([a, np.repeat(a[-1:], more, 0)])
+k = ease((Z_ - FROM + 60) / 40)
+red = np.maximum(low(red) * (1 - k), new_red)
+bare = low(bare) * (1 - k) + ease((slope - .13) / .1) * ease(south['rock'] * 2.5) * new_red * k
+d, _, at_ = beside(GATE)                          # the top of the fin and the gullies of the gate are bare rock, also where they are level
+rock = ((at_ > 50) & (at_ < 205)) | ((at_ > 336) & (at_ < 426)) | ((at_ > 516) & (at_ < 592))
+bare = np.maximum(bare, gaussian_filter((rock & (d < 6)).astype(float), 1.5))
+rng = np.random.default_rng(12)
+wood = low(wood) * (1 - k) + k * (.1 + .8 * ease((Z_ - 1150) / 120 + .3 * noise(60, 3)) + .5 * ease((X - 1130) / 90 + .3 * noise(50, 3)) + .25 * noise(40, 3))
+wood *= (1 - ease(new_red * 3)) * (1 - ease(sand * 3))
+
 # ---- beyond the park: hills that fade into the plain
 far_X, far_Z = np.meshgrid(np.arange(-1200, W + 1201, 25.), np.arange(-1200, H + 1201, 25.))
 i = np.clip(far_Z + OUT, 0, SHAPE[0] - 1).astype(int); j = np.clip(far_X + OUT, 0, SHAPE[1] - 1).astype(int)
@@ -183,28 +233,23 @@ def grid(h, x0, z0, G, step=.01):
     return {'x0': x0, 'z0': z0, 'G': G, 'nx': h.shape[1], 'nz': h.shape[0], 'base': 0, 'step': step, 'd': base64.b64encode(d.tobytes()).decode()}
 
 
-def part(x0, z0, x1, z1, G):
+def part(x0, z0, x1, z1, G, step=.01):
     soft = gaussian_filter(ground, .45 * G) if G > 1 else ground
-    return grid(soft[int(z0) + OUT:int(z1) + OUT + 1:G, int(x0) + OUT:int(x1) + OUT + 1:G], int(x0), int(z0), G)
+    return grid(soft[int(z0) + OUT:int(z1) + OUT + 1:G, int(x0) + OUT:int(x1) + OUT + 1:G], int(x0), int(z0), G, step)
 
 
-# what lies on it, every 4 m, 0 to 15 each: red (Red Fins' rock and sand), stone (bare rock, red or grey), trees
-smooth = gaussian_filter(ground, 1.5)
-slope = np.hypot(*np.gradient(smooth))
-hump = smooth - gaussian_filter(ground, 14)       # fins stand above their surroundings
-fins = np.where(rim > 0, k, 0)
-bare = ease((slope - .13 + .05 * np.clip(hump, -2, 3)) / .1) * ease(fins * 2.5) + ease((slope - .42 + ease((ground - 62) / 40) * .3 + .06 * noise(18, 3)) / .12) * (1 - ease(fins * 2))
-wood = .16 + .75 * ease((560 - X) / 260 + .25 * noise(70, 3)) + .7 * ease((Y - 640) / 90 + .3 * noise(60, 3)) + .25 * noise(40, 3)
-wood *= (1 - ease(fins * 3)) * (1 - ease((ground - 58) / 30)) * (1 - ease((slope - .5) / .2)) * (1 - ease((camp - .05) * 3)) * (1 - ease(lake * 6)) * ease((np.hypot((X - 960) / 210, (Y - 105) / 80) - .8) * 3)
+# what lies on it, every 4 m, 0 to 15 each: red (the rock and sand of Red Fins and Hell's Gate), stone (bare rock, red or grey), trees, sand (of the dunes)
 cover = lambda h: base64.b64encode((np.clip(gaussian_filter(h, 1.5)[::4, ::4], 0, 1) * 15).round().astype('u1').tobytes()).decode()
 
 
+flat = lambda P: np.round(P[::2] * 100).astype(int).ravel().tolist()
 lo, hi = FIN.min(0) - 14, FIN.max(0) + 14
 data = {
     'level': LEVEL, 'ford': int(ford),
-    'survey': {'fine': part(lo[0], lo[1], hi[0], hi[1], 1), 'wide': part(-OUT, -OUT, W + OUT, H + OUT, 3), 'far': grid(far, -1200, -1200, 25, .02)},
-    'cover': {'x0': -OUT, 'z0': -OUT, 'G': 4, 'nx': len(range(0, SHAPE[1], 4)), 'nz': len(range(0, SHAPE[0], 4)), 'red': cover(ease(fins * 6)), 'stone': cover(bare), 'trees': cover(wood)},
-    'meadow': np.round(MEADOW[:-1:2] * 100).astype(int).ravel().tolist(), 'fins': np.round(FIN[::2] * 100).astype(int).ravel().tolist(),
+    'survey': {'fine': part(lo[0], lo[1], hi[0], hi[1], 1), 'wide': part(-OUT, -OUT, W + OUT, H + OUT, 3), 'far': grid(far, -1200, -1200, 25, .02),
+               'also': [part(-10, 836, 700, 1420, 2, .02), part(690, 846, 1126, 1166, 1)]},
+    'cover': {'x0': -OUT, 'z0': -OUT, 'G': 4, 'nx': len(range(0, SHAPE[1], 4)), 'nz': len(range(0, SHAPE[0], 4)), 'red': cover(red), 'stone': cover(bare), 'trees': cover(wood), 'sand': cover(sand)},
+    'meadow': np.round(MEADOW[:-1:2] * 100).astype(int).ravel().tolist(), 'fins': flat(FIN), 'south': flat(ROAD), 'dunes': flat(DUNES[:-1]), 'jumps': flat(JUMPS), 'gate': flat(GATE[:-1]),
 }
 to = Path(__file__).resolve().parents[2] / 'app/data/tracks/survey-park.json'
 to.write_text(json.dumps(data, separators=(',', ':')) + '\n')
@@ -215,11 +260,12 @@ if len(sys.argv) > 2:
     l = np.clip(.55 + (gx - gz * -1) * .5 * .7, 0, 1)
     rgb = np.stack([l * (.5 + .5 * np.clip(ground / 100, 0, 1)), l * .85, l * .6], -1)
     rgb = rgb * (1 - .45 * np.clip(wood, 0, 1))[..., None]
-    rgb = np.where((bare * ease(fins * 2) > .5)[..., None], rgb * [1.5, .8, .6], np.where((ease(fins * 2) > .5)[..., None], rgb * [1.6, 1.2, .9], np.where((bare > .5)[..., None], l[..., None] * .7, rgb)))
-    rgb[(ground < LEVEL) & (lake > .02)] = [.2, .4, .6]
+    rgb = np.where((bare * red > .5)[..., None], rgb * [1.5, .8, .6], np.where((red > .5)[..., None], rgb * [1.6, 1.2, .9], np.where((bare > .5)[..., None], l[..., None] * .7, rgb)))
+    rgb = np.where((sand > .5)[..., None], l[..., None] * [1.2, 1.1, .8], rgb)
+    rgb[:len(lake)][(ground[:len(lake)] < LEVEL) & (lake > .02)] = [.2, .4, .6]
     im = Image.fromarray((np.clip(rgb, 0, 1) * 255).astype('u1')); D = ImageDraw.Draw(im)
-    for P, c in ((MEADOW, 'white'), (FIN, 'red')):
+    for P, c in ((MEADOW, 'white'), (FIN, 'red'), (ROAD, 'white'), (DUNES, 'blue'), (JUMPS, 'black'), (GATE, 'cyan')):
         D.line([(x + OUT, z + OUT) for x, z in P], fill=c, width=2)
         for q in range(0, len(P), 200): D.text((P[q][0] + OUT + 4, P[q][1] + OUT), str(q), fill='yellow')
     im.save(sys.argv[2])
-    np.save('/tmp/park-ground.npy', ground)
+    np.savez(sys.argv[2] + '.npz', ground=ground, gate=GATE, dunes=DUNES)
