@@ -1,6 +1,7 @@
 // Shape building for scenery, copied from the live game's MeshB. A vertex is 12 numbers: position, normal, colour, uv, material.
 // Materials: 0 plain, 1 wall with windows, 2 lamp, 3 ribbed steel, 4 glass, 5 picture, 6 flat colour, 7 concrete, 8 paint on the road, 9 rock, 10 metal, 11 ground, 12 asphalt, 14 a building's strip of windows.
 // Plus 40 for a tree, 60 for flag cloth: things that can move.
+import { putRock } from './rock.js';
 function normalOf(a,b,c){
  const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
  const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,l=Math.hypot(nx,ny,nz)||1;return [nx/l,ny/l,nz/l];
@@ -45,6 +46,7 @@ export class MeshB {
  blob(cx,cy,cz,rx,ry,rz,seg,col,m,rnd,round=false){
   const from=this.a.length;
   const rec=this.rec;if(rec&&!rec.off&&cy-ry<2&&Math.min(rx,rz)>=4)rec.c.push([cx,cz,Math.min(rx,rz)*0.85]);
+  if(m===9&&!round){let luck=0,turn=0;for(let k=0;k<seg*7;k++){const r=rnd();if(k===0)luck=r;else if(k===1)turn=r*6.28319;}return putRock(this,[cx,cy,cz],[rx,ry,rz],col,m,luck,turn);} // as many random numbers as below
   const rows=4,pts=[];
   for(let i=0;i<=rows;i++){const el=-Math.PI/2+Math.PI*i/rows,row=[];
    for(let k=0;k<seg;k++){const az=k/seg*6.28319,j=(i===0||i===rows)?1:(0.82+0.3*rnd());

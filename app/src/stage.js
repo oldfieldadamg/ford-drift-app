@@ -20,6 +20,7 @@ import { createRenderer } from './render/renderer.js';
 import { createWater } from './render/water.js';
 import { createFlex } from './render/flex.js';
 import { createStance, feetOf } from './render/stance.js';
+import { loadPhotos } from './world/photos.js';
 import { createSurfaces } from './world/surface.js';
 import { THEMES } from './world/themes.js';
 import { createTrack, trackMaterials } from './world/track.js';
@@ -31,10 +32,12 @@ export function createStage(canvas, scenery) {
   const marks = createMarks(), earth = createEarth(surfaces.ruts), smoke = createSmoke(), kinds = carMaterials(null), life = createLife(surfaces.shape), cockpit = createCockpit(renderer.cabin), stance = createStance(), flex = createFlex(), guide = createGuideLine(), dust = createBlowingDust(), hollows = createHollows(surfaces, SOIL_LOOKS, soilShown);
   let car, shown, feet = feetOf(), track, hills, river, lamps = 0, wet = false, inside = false;
   renderer.early = hollows.prepare;
+  canvas.addEventListener('webglcontextlost', surfaces.photos.lost);
   renderer.scene.add(marks.mesh, hollows.mesh, ...earth.meshes, smoke.mesh, life.mesh, guide.mesh);
   const middle = state => state._g34?.h || 5; // height of the centre of gravity
   return {
     renderer,
+    photos: surfaces.photos,
     ground: { mark: marks.add, rut: earth.rut, clod: earth.clod, clear() { marks.clear(); earth.clear(); }, get count() { return { ...earth.count, net: hollows.count }; } }, // what the tyres leave behind
     get hills() { return hills; }, // for the camera
     get cockpit() { return cockpit.now; }, life, // for the checks
@@ -109,6 +112,9 @@ export function createStage(canvas, scenery) {
       surfaces.move(dt, still ? 0 : sound.mood, still ? 0 : state.sp);
       surfaces.lamps(lamps, pose, state.car.len, shown?.meta.dims, !still && (state.braking || state.cd > 0));
       surfaces.detail(opts.detail !== false);
+      const wanted = opts.detail !== false && opts.photos !== false;
+      if (wanted) loadPhotos(surfaces.photos);
+      surfaces.photos.update(dt, wanted);
       track.detail(opts.detail !== false);
       surfaces.see((sim.track.theme === 'touge' || !!sim.track.survey && !sim.track.rocks) && !inside, pose); // on the rock trail the camera comes closer instead
       rain.draw(wet, { speed: still ? 0 : Math.min(1.2, state.sp / 500), steer: Math.max(-1, Math.min(1, state.steer || 0)) }, dt);
