@@ -4,15 +4,18 @@ const LEAST = 0.6, DOWN = 0.82, UP = 1.12, HELPS = 0.94; // HELPS: fewer pixels 
 
 /** most: the sharpest pixel ratio for this screen. */
 export function createSharpness(most) {
-  let ratio = most, time = 0, frames = 0, calm = 0, wait = 4, trial = null, rest = 0;
+  let ratio = most, stalled = false, time = 0, frames = 0, calm = 0, wait = 4, trial = null, rest = 0;
   const floor = Math.min(most, LEAST);
   return {
+    most,
     get ratio() { return ratio; },
     /** Frame rate over the last measurement. */
     fps: 0,
     /** seconds: since the last frame. Returns the pixel ratio to use now. */
     frame(seconds) {
-      if (!(seconds > 0) || seconds > 0.25) return ratio; // a pause, or a tab in the background
+      const alone = seconds > 0.25 && !stalled; // one long picture is a pause or a tab in the background; one after another, the device is that slow
+      stalled = seconds > 0.25;
+      if (!(seconds > 0) || alone || seconds > 2) return ratio;
       time += seconds;
       frames++;
       if (time < LOOK) return ratio;

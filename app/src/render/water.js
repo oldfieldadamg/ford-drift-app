@@ -2,6 +2,7 @@
 import { BufferAttribute, BufferGeometry, Color, DataTexture, DataUtils, DynamicDrawUsage, Group, HalfFloatType, LinearFilter, Mesh, RGBAFormat, RGFormat, ShaderMaterial, SRGBColorSpace, UniformsLib, UniformsUtils, Vector2, Vector3, Vector4 } from 'three';
 import { CELL, CELLS, RING, RINGS } from '../physics/water.js';
 import { grain } from '../world/grain.js';
+import { HULL, createCover } from './cover.js';
 
 const METRE = 10.17, UP = 0.3; // UP: the measured ground is drawn this much higher, see measured.js
 const ROWS = 2, ACROSS = 10; // metres between the rows of the strip, pieces of a row
@@ -24,7 +25,7 @@ void main() {
 }`;
 const FRAGMENT = `
 uniform sampler2D waves, small, grainMap; uniform vec4 area, smallArea; uniform float waving, time, cell, night; uniform vec3 top, horizon, sun, sunCol, sky; uniform vec4 truck; uniform vec2 half2;
-varying vec3 place, water; varying vec2 on;
+varying vec3 place, water; varying vec2 on; ${HULL}
 #include <common>
 #include <fog_pars_fragment>
 void main() {
@@ -41,7 +42,7 @@ void main() {
 #else
  if (waving > 0.5) { vec2 q = (place.xz - area.xy) / area.z; if (q.x > 0.0 && q.y > 0.0 && q.x < 1.0 && q.y < 1.0) discard; } // the fine piece is drawn there
 #endif
- if (deep <= 0.004) discard;
+ if (deep <= 0.004 || inCabin(place)) discard;
  // Ripples that the river has by itself: the same small picture twice, carried down the river.
  vec3 eye = normalize(cameraPosition - place); float dist = length(cameraPosition - place), near = 1.0 / (1.0 + dist * 0.0022);
  vec2 at = place.xz; const float E = 0.012;
@@ -77,12 +78,12 @@ void main() {
 }`;
 
 /** water: T.water, with from, to and across(z) for its shape on the map, in metres. */
-export function createWater(water) {
+export function createWater(water, cover = createCover()) {
   const group = new Group(), data = new Uint16Array(CELLS * CELLS * 4), waves = new DataTexture(data, CELLS, CELLS, RGBAFormat, HalfFloatType);
   const tiny = new Uint16Array(RINGS * RINGS * 2), small = new DataTexture(tiny, RINGS, RINGS, RGFormat, HalfFloatType);
   for (const t of [waves, small]) { t.magFilter = t.minFilter = LinearFilter; t.usage = DynamicDrawUsage; }
   const uniforms = { ...UniformsUtils.clone(UniformsLib.fog), waves: { value: waves }, small: { value: small }, smallArea: { value: new Vector4(0, 0, RINGS * RING * METRE, 0) }, grainMap: { value: grain() }, area: { value: new Vector4(0, 0, CELLS * CELL * METRE, 0) }, waving: { value: 0 }, time: { value: 0 }, cell: { value: 1 / CELLS }, night: { value: 0 },
-    top: { value: new Color() }, horizon: { value: new Color() }, sun: { value: new Vector3(0, 1, 0) }, sunCol: { value: new Vector3() }, sky: { value: new Vector3() }, truck: { value: new Vector4(0, 0, 1, 0) }, half2: { value: new Vector2(26, 11) } };
+    top: { value: new Color() }, horizon: { value: new Color() }, sun: { value: new Vector3(0, 1, 0) }, sunCol: { value: new Vector3() }, sky: { value: new Vector3() }, truck: { value: new Vector4(0, 0, 1, 0) }, half2: { value: new Vector2(26, 11) }, ...cover.uniforms };
   const material = fine => new ShaderMaterial({ transparent: true, depthWrite: false, fog: true, side: 2, uniforms, defines: fine ? { FINE: '' } : {}, vertexShader: VERTEX, fragmentShader: FRAGMENT });
   const y = water.level * METRE + UP, add = (position, stream, index, m) => {
     const mesh = new Mesh(new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(position), 3)).setAttribute('stream', new BufferAttribute(new Float32Array(stream), 3)).setIndex(index), m);

@@ -25,10 +25,10 @@ export function freeSpot({ width, height }, area, taken, near, now) {
   return best;
 }
 
-const PARTS = '#hud > .hp, #hMap, #hTree, #touch :is(.tb, .tbar, .tstick, .thint, button), .rotate';
-/** Everything on screen that a card may not cover, with the lines where messages appear, also while there is none. */
-export function takenPlaces(page = document) {
-  const rects = [...page.querySelectorAll(PARTS)].filter(e => e.checkVisibility({ visibilityProperty: true })).map(e => e.getBoundingClientRect()).filter(r => r.width > 1 && r.height > 1);
+const PARTS = '#hud > .hp, #hMap, #hTree, #touch :is(.tb, .tbar, .tstick, .thint, button), .rotate, #fps';
+/** Everything on screen that a card may not cover, with the lines where messages appear, also while there is none. self: the card that asks. */
+export function takenPlaces(page = document, self) {
+  const rects = [...page.querySelectorAll(PARTS)].filter(e => e !== self && e.checkVisibility({ visibilityProperty: true })).map(e => e.getBoundingClientRect()).filter(r => r.width > 1 && r.height > 1);
   for (const [id, height] of [['toast', 36], ['note', 24]]) {
     const r = page.getElementById(id)?.getBoundingClientRect();
     if (!r) continue;

@@ -4,6 +4,7 @@ import { elevAt } from '../../physics/terrain.js';
 export const FAR = 'far'; // pieces too big for a block: the horizon, the plain around the track
 export const TREES = 'trees ', FAR_TREES = 'far trees '; // start of the names of forest blocks
 export const STEP = 20; // a tree's material number says how high above the ground a point is: 40 is the ground, 41 is one step up
+export const CLOSE = 'close ', ROUGH = 'rough '; // the same ground twice, for a block that has small squares: as it is, and with large ones for when it is far away
 export const SMALL = 'small '; // blocks of guard rails and posts, too thin to see from afar
 
 class Bytes {
@@ -27,12 +28,13 @@ export function createChunks(size, wide = size) {
   };
   let was = {};
   return {
-    /** Takes 12-number vertices from MeshB. T: lift them onto this track's hills. layer(material): start of the block's name, to keep some pieces in blocks of their own. */
+    /** Takes 12-number vertices from MeshB. T: lift them onto this track's hills. layer(material, x, z): start of the block's name, to keep some pieces in blocks of their own; null leaves a piece out. */
     add(a, T, layer = () => '') {
       for (let i = 0; i < a.length; i += 36) {
         const x = (a[i] + a[i + 12] + a[i + 24]) / 3, z = (a[i + 2] + a[i + 14] + a[i + 26]) / 3;
         const huge = Math.max(Math.abs(a[i] - x), Math.abs(a[i + 2] - z), Math.abs(a[i + 24] - x), Math.abs(a[i + 26] - z)) > wide;
-        const group = huge ? FAR : layer(a[i + 11]), across = Math.floor(x / size), down = Math.floor(z / size);
+        const group = huge ? FAR : layer(a[i + 11], x, z), across = Math.floor(x / size), down = Math.floor(z / size);
+        if (group === null) continue;
         if (group !== was.group || group !== FAR && (across !== was.across || down !== was.down)) was = { group, across, down, block: block(group === FAR ? FAR : `${group}${across},${down}`) }; // most triangles go where the one before went
         const { position: p, normal: n, tint: c } = was.block;
         p.room(9); n.room(12); c.room(12);

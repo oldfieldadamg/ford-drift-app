@@ -1,5 +1,6 @@
 // The other cars in a race, from small copies of the models and in one draw together: near ones in some detail, the rest in one piece each.
 import { BatchedMesh, Color, DoubleSide, Group, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, SRGBColorSpace, Vector4 } from 'three';
+import { COVER } from './cover.js';
 import { mergedGeometry, smallGeometry } from './car-mesh.js';
 import { GLASS, LIGHT, METAL, PAINT, TAIL } from './materials.js';
 
@@ -74,6 +75,7 @@ export function createOthers() {
       batch = make(count * 5, list, material);
       shadows = make(count, all.map(([, g]) => g.far), caster); // the simple shape casts the shadow
       shadows.castShadow = true;
+      shadows.layers.enable(COVER);
       shadowOf = Object.fromEntries(all.map(([id, g]) => [id, shadows.addGeometry(g.far)]));
       shapes = Object.fromEntries(all.map(([id, g]) => [id, Object.fromEntries(Object.entries(g).map(([name, geometry]) => [name, batch.addGeometry(geometry)]))]));
       wheelsOf = Object.fromEntries(ids.map(id => [id, models[id].meta.wheels]));

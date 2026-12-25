@@ -112,7 +112,7 @@ void main() { if (!(is(8.0) || is(9.0) || is(11.0) || is(12.0))) discard; vec3 n
     /** Once per picture. map: of soil.js, or nothing. pose: where the car is. height(x, y): of the untouched ground. */
     follow(map, pose, height) {
       const now = map && able !== false && land?.soft ? map : undefined;
-      if (now !== last) { rects = []; ready = false; used.fill(0); }
+      if (now !== last) { rects = now ? now.all() : []; ready = false; used.fill(0); } // also what was dug while nobody looked
       last = now;
       shown = !!now;
       if (!now) { map?.changes(); return; }

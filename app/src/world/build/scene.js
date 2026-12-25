@@ -54,10 +54,10 @@ export function buildWorld({ key, track: T, pad, zones = false, block = T.dem ? 
  let lift=T.elev?T:null; // until the hills are in place, things are built flat and lifted when they are finished
  const METAL=10,layer=TG?m=>m===METAL?SMALL:'':undefined;
  const flush=()=>{chunks.add(main.a,lift,layer);main.a.length=0;};
- const flushWide=()=>{chunks.add(main.a,null);main.a.length=0;};
+ const flushWide=layer=>{chunks.add(main.a,null,layer);main.a.length=0;};
  // each forest tree twice: as it is, and with few triangles for when it is far away
  const flushTrees=()=>{chunks.add(main.a,null,()=>TREES);chunks.add(mLow.a,null,()=>FAR_TREES);main.a.length=mLow.a.length=0;};
- const X={T,TG,E,sim,pad,zones,rec,main,mFR,mDH,mArch,mGLH,mLow,rnd,at,yawOf,facing,onRoad,farFromTrack,clearRect,hw,n,areaK,mk,dirt,asp,flushWide,flushTrees,
+ const X={T,TG,E,sim,pad,zones,rec,main,mFR,mDH,mArch,mGLH,mLow,rnd,at,yawOf,facing,onRoad,farFromTrack,clearRect,hw,n,areaK,mk,dirt,asp,block,flushWide,flushTrees,
   gs:null,crowd:[],cap:[],shapes:new Map(),cones:[],walls:[],trunks:[],people:[]};
  X.person=createPeople(X);
  const solids=()=>({b:rec.b.slice(),c:rec.c.slice(),...(rec.concrete.length&&{concrete:rec.concrete})});

@@ -158,9 +158,9 @@ export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
   if(vv>0.01){let Fdg=cdA?0.5*V4P_RHO*cdA*vv*vv:m*sim.P.drag*vv*(c.v4p?0.35:1);
    Fdg+=m*vv*(X.off?(1-X.ofr)*V41.offDrag:0);
    Fdg=Math.min(Fdg,m*vv/h*0.5);Fx-=Fdg*bf/vv;Fy-=Fdg*bl/vv;}
-  // stability control (Tuning > Stability control; 0 on the Drift preset)
+  // stability control (Tuning > Stability control; 0 in the Drift, Dirt and Off-road modes): turns the nose towards where the car is going. v4.8 pushed it the other way, which made slides grow
   const beta=bf>1?Math.atan2(bl,bf):0;
-  let aw=Mz/Iz-(sim.P.stability||0)*beta*1.4*clamp(vv/12,0,1)*(X.on?1:0.6);
+  let aw=Mz/Iz+(now?1:-1)*(sim.P.stability||0)*beta*1.4*clamp(vv/12,0,1)*(X.on?1:0.6);
   // integrate in the frame's starting heading
   const axo=Fx*ct-Fy*st,ayo=Fx*st+Fy*ct;
   u+=axo/m*h;w+=ayo/m*h;av+=aw*h;

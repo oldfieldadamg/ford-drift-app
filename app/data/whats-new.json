@@ -1,4 +1,15 @@
 {
+ "5.8": [
+  ["Real ground", "Dirt, sand, gravel, mud, grass and roads now look like the real thing, and rocks have real shapes. If your phone gets slow, turn off Photo textures under Settings, View."],
+  ["Silver Sands", "Real sand dunes from Michigan in the off-road park, with climbs, whoops and jumps. Air down first."],
+  ["Hell's Gate", "A narrow fin and the famous V-shaped climb from Moab. Straddle the crack in the middle."],
+  ["Start anywhere in the park", "Pick where to start in the menu, or press START ELSEWHERE while paused."],
+  ["Slide or roll", "Slide sideways too fast in deep sand or mud and your truck can dig in and roll. Watch the sand pile up first. The body leaves its marks in the ground, too."],
+  ["Finer low range", "Gas and brakes in low range are much finer: inch down the steepest hills with your thumb."],
+  ["Smarter gearbox", "The automatic gearbox no longer jumps between gears at full gas. Some cars are quicker for it, most of all the GTD."],
+  ["Frame rate", "Settings, Developer can show the frame rate while you drive."],
+  ["Fixes", "Stability control now calms a slide in Drift and on dirt; it used to make it worse. Dust, spray and dirt no longer show through the car, the Bronco's paint has no dark patches in the sun, and the camera stays out of walls beside it."]
+ ],
  "5.7": [
   ["Red Fins Trail Park", "Roam a whole off-road park in the Bronco or the Raptor R: base camp, an easy loop through the meadow and a climb over real sandstone fins from Moab."],
   ["Surface Lab", "In the park, feel eight kinds of ground side by side, and drive through water from 6 inches deep to a pool you float in."],

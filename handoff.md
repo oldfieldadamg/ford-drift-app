@@ -2,19 +2,24 @@
 
 Overwrite this file at the end of each session. One page at most: what is in flight, not history.
 
-**Updated:** Dec 24, 2026. 5.7 is the current version (Adam: "Yes, it should go live").
+**Updated:** Dec 25, 2026. 5.8 is the current version (Adam: "It's fine - push it, thanks!").
 
 ## Now
 
-- 5.7 on top of 5.6: Red Fins Trail Park with its Surface Lab and water showcase (`docs/offroad-park.md`, `docs/surfaces.md`), new tyres and tyre pressure (`docs/tyres.md`), sparks, stones and dust, sliding on the roof (`docs/soft-ground.md`), wheels' mass counted right in low range, no more ruts turning up elsewhere (`render/hollows.js`), a smaller start download.
-- It starts the online season `v5.7` empty. Lap and stage times on the device stay.
+- 5.8 on top of 5.7: dunes and Hell's Gate in the off-road park with a choice of start (`docs/offroad-park.md`), photo textures and generated rocks (`tools/photos.py`), tipping in soft ground, sand waves and body marks ("slide or tip" in `docs/soft-ground.md`), real brakes and throttle in low range (`docs/low-range.md`), the automatic gearbox (`holdGear()` in `physics/clutch.js`), small fixes from Astra's review, dust and water kept out of the car (`render/cover.js`), the frame rate counter (`ui/frame-rate.js`).
+- It starts the online season `v5.8` empty. Lap and stage times on the device stay.
 - Japan's mapping agency (GSI) has not said whether a public game from its heights needs approval. Adam released Minami knowing that. If the agency asks, take the track out. Keep its credit in HELP and README.
 - Going back to v4.8 takes one command and a push: "Releasing" in `CLAUDE.md`.
 
 ## Next
 
+- **Road cars with ABS, traction control and stability control**: on trial at `/test-grip/`, branch `claude/project-thread-6asmhs`, not in 5.8.
+- **Left from Astra's review**: the tyre formula wants the outside diameter, not the rim (`tyre-pressure.js`), which moves the ramp travel; rut drag for each wheel; rolling resistance in Drift.
+- **Photo textures**: a picture takes 25 to 50% longer on the software renderer. On Adam's iPhone 17 Pro, Dec 25: 60 pictures a second, LOW about 40; Adam pinned it ("40 is fine for now"). No loose rocks at Hell's Gate yet. `drive-next.mjs` takes about half as long again.
+- **Tipping**: only where the crawling model drives (park, rock trail, river). Trees and rocks still do not trip a truck.
+- Dunes: our own choices, not judged by Adam, are the piece of the dunes, the third whoops, sizes of the jumps and names.
 - **Off-road park**, if Adam wants more: Granite Gully, a shelf road, Timber Run, Anvil Canyon, a gravel pit. Open: real grip in high range. Picture time in the park rose 17% in the middle on the software renderer; not measured on a phone.
-- **Tyres**, pinned by Adam, Dec 24: the same tyres for opponents, tandem car and ghosts; how soft ground and tyre squish work together; counter-steer help and speed-sensitive steering as "driver aids", perhaps in TUNING, with good defaults off-road. An outside review by another AI is planned. Adam wants to talk about how limits such as the 3 MB start download were set.
+- **Tyres**, pinned by Adam, Dec 24: the same tyres for opponents, tandem car and ghosts; how soft ground and tyre squish work together; counter-steer help and speed-sensitive steering as "driver aids", perhaps in TUNING, with good defaults off-road. An outside review by another AI (Astra) is done, see above. Adam wants to talk about how limits such as the 3 MB start download were set.
 - **Simulated engine sounds** (`docs/engine-sound.md`), new in 5.7. Adam on the sample page: "a definite improvement"; not heard in the game yet. Ask how it runs on the phone: the cost was never measured there. Settings, Sound, Engine sound goes back to the earlier sounds.
 - Not judged by Adam yet: the water in the Proving Ground's crossing. Water in own tracks and on the other dirt tracks is still the old flat splash.
 - Low range has the real dirt grip, 0.68; high range has about 1 g. Adam is asked which one to use.
@@ -32,7 +37,6 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 
 ## Known gaps
 
-- Automatic gearbox at full gas on the skid pad: GTD, Cartoon Sports Car, RB22 and others in Drift change gear several times a second (`physics/clutch.js`, `v4pTick`; unchanged since 5.6). The new engine sounds make it audible.
 - Controllers have only been simulated, never a real one, on a computer or a phone.
 - Irohazaka downhill draws 234 of its 236: anything new there needs a saving first.
 - The online part has been tried on a made-up server and on the real rules in the emulator, but not on the live server, because cloud sessions cannot open the published page.

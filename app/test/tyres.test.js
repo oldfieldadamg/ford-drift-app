@@ -75,3 +75,16 @@ test('every tyre has a round shoulder, is widest in the middle of its sidewall a
   }
   assert.ok(!TYRES.redbull_rb22_2026);
 });
+
+test('a tyre that only rolls throws hardly any dirt, however little air is in it', () => {
+  const lumps = (air, gas) => {
+    const sim = onStrip('dirt', air, undefined, 0.1), s = sim.state.crawl;
+    let n = 0, was = sim.state.soil.wheels.map(w => w.owed);
+    s.vx = 5; sim.state.low.hold = false;
+    s.hubs.forEach(h => { h.turn = 5 / (0.448 - h.give); });
+    for (let i = 0; i < 240; i++) { sim.step(DT, { ...NONE, throttle: gas }); const now = sim.state.soil.wheels.map(w => w.owed); now.forEach((v, k) => { n += v < was[k] ? v - was[k] + Math.ceil(was[k] - v) : v - was[k]; }); was = now; }
+    return n;
+  };
+  for (const air of [0, 2]) assert.ok(lumps(air, 0) < lumps(air, 1) / 10, `at ${PRESSURES[air]} psi: ${lumps(air, 0).toFixed(0)} rolling, ${lumps(air, 1).toFixed(0)} at full gas`);
+  assert.ok(lumps(2, 0) < 25);
+});

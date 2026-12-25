@@ -1,6 +1,6 @@
 // The panel over a run: loading, tap to start, paused, results and errors.
 const BUTTONS = {
-  start: 'START', resume: 'RESUME', retry: 'RETRY', next: 'NEXT TRACK', restart: 'RESTART', reset: 'RECOVER CAR', camera: 'CAMERA', radio: 'RADIO', centre: 'RECENTRE TILT', tune: 'LIVE TUNING', seat: 'ADJUST COCKPIT VIEW', settings: 'SETTINGS',
+  start: 'START', resume: 'RESUME', retry: 'RETRY', next: 'NEXT TRACK', restart: 'RESTART', reset: 'RECOVER CAR', elsewhere: 'START ELSEWHERE', camera: 'CAMERA', radio: 'RADIO', centre: 'RECENTRE TILT', tune: 'LIVE TUNING', seat: 'ADJUST COCKPIT VIEW', settings: 'SETTINGS',
   finish: 'FINISH & BANK', garage: 'CHANGE CAR', menu: 'MENU', boards: 'ONLINE BOARD', replay: 'DRONE REPLAY', builder: 'BACK TO THE BUILDER', report: 'REPORT A BUG',
 };
 

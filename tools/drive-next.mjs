@@ -40,12 +40,12 @@ const BENCH = ['mustang', 'ford_mustang_gtd_2025', 'porsche_911_gt3rs_992_2023',
 const root = fileURLToPath(new URL('..', import.meta.url)), args = process.argv.slice(2), shots = args.find(a => a.startsWith('--shots='))?.slice(8), named = args.filter(a => !a.startsWith('--')).flatMap(a => (a === 'bench' ? BENCH : [a]));
 const MOUNTAINS = ['haruna', 'irohadown', 'irohaup'];
 const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg' };
-let bytes = 0;
+let bytes = 0, later = 0; // later: the photo textures, which arrive after the first picture
 const server = http.createServer((q, r) => {
   const file = path.join(root, path.normalize(decodeURIComponent(new URL(q.url, 'http://x').pathname)).replace(/\/$/, '/index.html'));
   if (!(['next', 'music'].some(d => file.startsWith(path.join(root, d) + path.sep)) || ['index.html', 'Ford_Racing_Drift_App_v4.8.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'].some(f => file === path.join(root, f))) || !fs.existsSync(file)) { r.writeHead(404).end(); return; }
   const body = fs.readFileSync(file);
-  bytes += body.length;
+  if (/(photos|reliefs)-[^/]*\.webp$/.test(file)) later += body.length; else bytes += body.length;
   r.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' }).end(body);
 }).listen(0, '127.0.0.1');
 await new Promise(done => server.once('listening', done));
@@ -90,7 +90,8 @@ async function skidPad() {
   check('handbrake turn from the keyboard', s.maxAngle > 30 && Math.hypot(s.x - from[0], s.y - from[1]) > 200, `${Math.round(s.maxAngle)} degree slide at ${Math.round(s.sp * 0.22)} mph`);
   check('draws under 160', s.draws < 160, s.draws);
   check('triangles under 245,000', s.triangles < 245000, s.triangles.toLocaleString());
-  check('download under 3 MB', size < 3e6, `${(size / 1e6).toFixed(2)} MB before the server compresses text`);
+  check('download under 3.05 MB', size < 3.05e6, /* Adam, Dec 24: "Start download is fine at 3.05"; how the limit was set is still to be discussed */ `${(size / 1e6).toFixed(2)} MB before the server compresses text, and ${(later / 1e6).toFixed(2)} MB of photo textures after the first picture`);
+  check('photo textures under 1.6 MB', later < 1.6e6, `${(later / 1e6).toFixed(2)} MB`);
   check('pause stops the car', paused, paused);
   check('live save unchanged, new save written', kept[0] === live && kept[1] === 4321, kept[1]);
   // Changing track leaves nothing behind. Two rounds first, so that everything shared has been loaded.

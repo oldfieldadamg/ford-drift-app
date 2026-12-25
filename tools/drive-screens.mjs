@@ -255,7 +255,10 @@ async function one(tools, name) {
     await start('ta', 'park', {}, 'ford_bronco_4dr_2022'); await readouts('run off-road park');
     await page.evaluate(() => { game.sim.state.trail = { id: 'fins', share: 1, t: 754.3, gates: [] }; game.drawOnce(0.01); }); await see('run off-road park, the longest text');
     await page.evaluate(() => { game.sim.state.trail = { ...game.sim.state.trail, strip: 'water' }; game.drawOnce(0.01); }); await see('run off-road park, on a strip of the Surface Lab');
-    await page.evaluate(() => game.pause(true));
+    await page.evaluate(() => { game.sim.state.trail = { id: 'dunes', share: 1, t: 754.3, gates: [] }; game.drawOnce(0.01); }); await see('run off-road park, on the dunes');
+    await page.evaluate(() => game.pause(true)); await see('paused in the off-road park', '#shade');
+    await go('[data-do="elsewhere"]'); await see('start elsewhere', '#shade');
+    await page.evaluate(() => game.toMenu('drive')); await see('drive page of the off-road park'); await start('ta', 'park', {}, 'ford_bronco_4dr_2022'); await page.evaluate(() => game.pause(true));
   };
   const layouts = async () => {
     if (!hand) return;

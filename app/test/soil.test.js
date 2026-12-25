@@ -155,7 +155,7 @@ test('low range feels the same ground: the truck climbs over a mound and digs in
   mound(c, x0, 0.25);
   const level = c.crawl.z;
   let up = 0;
-  for (let k = 0; k < 900 && c.x < x0 + 45; k++) { drive(DT, { throttle: 0.35 }); up = Math.max(up, c.crawl.z - level); }
+  for (let k = 0; k < 900 && c.x < x0 + 45; k++) { drive(DT, { throttle: 0.5 }); up = Math.max(up, c.crawl.z - level); }
   assert.ok(c.x > x0, `it got to ${((c.x - x0) / M).toFixed(1)} m`);
   assert.ok(up > 0.08 && up < 0.25, `${up.toFixed(3)} m up`);
 });

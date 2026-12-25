@@ -5,6 +5,7 @@ import { CRAWLERS, createCrawler } from '../src/physics/crawler.js';
 import { OBSTACLES, placeOf } from '../src/physics/proving.js';
 import { BOULDERS, longest, onTrail, placeAt, trailHeight } from '../src/physics/rock-trail.js';
 import { createSim } from '../src/physics/sim.js';
+import { brakeTorque, pressure } from '../src/physics/truck-pedals.js';
 import { trackQuery } from '../src/physics/track.js';
 import { mulberry } from '../src/physics/util.js';
 import { data } from './load.js';
@@ -127,10 +128,10 @@ test('at speed full steering is full lock and still turns, and half of it uses t
     const r = drive(car, 'dirttest', [3200, 1900, 0.6]), s = r.c.crawl, v = 40 / 2.237;
     s.vx = Math.cos(0.6) * v; s.vy = -Math.sin(0.6) * v; s.gear = 8;
     for (const h of s.hubs) h.turn = v / s.truck.wheels.radius * M;
-    Object.assign(r.c.low, { hold: false, gas: 0.3 });
-    r.go(0.8, { steer, throttle: 0.3 });
+    Object.assign(r.c.low, { hold: false, gas: 0.6 }); // about the gas that keeps this speed
+    r.go(0.8, { steer, throttle: 0.6 });
     const a = Math.atan2(r.c.vy, r.c.vx);
-    r.go(0.7, { steer, throttle: 0.3 });
+    r.go(0.7, { steer, throttle: 0.6 });
     return { g: Math.abs(turnTo(Math.atan2(r.c.vy, r.c.vx) - a)) / 0.7 * r.mph() / 2.237 / 9.81, wheels: -s.steer * 57.3, grip: s.grip, up: s.Z[2] };
   };
   for (const car of [BRONCO, RAPTOR]) {
@@ -154,6 +155,44 @@ test('on a hill the brake holds; let go and pressed again it is reverse, and the
   assert.ok(r.mph() < -1 && r.c.gear === 0, 'backwards');
   r.go(3, { throttle: 0.6 });
   assert.ok(r.mph() > 0.3 && r.c.gear > 0, 'and forwards');
+});
+
+test('the brakes are as strong as their discs and pistons make them, and come in late in the pedal', () => {
+  for (const id of [BRONCO, RAPTOR]) {
+    const T = CRAWLERS[id], [front, back] = brakeTorque(T), needs = slope => { const g = T.mass * 9.81 * slope * T.wheels.radius / M; let p = 0; while (2 * (front + back) * pressure(p) < g && p < 1) p += 0.01; return p; };
+    assert.ok(front / (front + back) > 0.6 && front / (front + back) < 0.7, `${id}: ${(front / (front + back)).toFixed(2)} of it in front`);
+    const fifty = needs(Math.sin(Math.atan(0.5))), rock = needs(0.95);
+    assert.ok(fifty > 0.5 && fifty < 0.7 && rock < 0.9, `${id}: a 50% grade takes ${fifty.toFixed(2)} of the pedal, locking the wheels on rock ${rock.toFixed(2)}`);
+  }
+  for (let p = 0.02; p <= 1; p += 0.01) assert.ok(pressure(p) >= pressure(p - 0.01) - 0.01, `at ${p.toFixed(2)}`);
+});
+
+test('in low range every place of the gas has its own speed, and half of the pedal is walking pace', () => {
+  const speeds = [0.3, 0.4, 0.5].map(gas => { const t = alone(BRONCO, () => 0), v = t.run(8, gas).speed(); assert.ok(Math.abs(t.run(2, gas).speed() - v) < 0.12, `${gas}: steady`); return v * 2.237; });
+  assert.ok(speeds[0] > 1 && speeds[1] > speeds[0] * 1.4 && speeds[2] > speeds[1] * 1.4 && speeds[2] < 6, speeds.map(v => v.toFixed(1)).join(', '));
+});
+
+test('down a 60% hill the brake sets the speed, stops it only when pressed well down, and never turns into reverse on the way', () => {
+  const o = OBSTACLES.find(q => q.id === 'steep');
+  for (const car of [BRONCO, RAPTOR]) {
+    const down = () => { const r = drive(car, 'proving', [...placeOf(o, o.at + 9, 0), Math.PI]); r.go(1); r.go(0.1, { throttle: 0.3 }); return r; };
+    const [free, half, most, stops] = [0, 0.5, 0.7, 0.8].map(brake => down().go(3, { brake }).mph());
+    assert.ok(free > half * 1.5 && half > most && most > 0.3 && most < 1.3 && Math.abs(stops) < 0.1, `${car}: ${[free, half, most, stops].map(v => v.toFixed(1)).join(', ')} mph`);
+    const r = down(); r.go(2, { brake: 0.8 });
+    for (let k = 0; k < 4; k++) { r.go(0.2); r.go(0.6, { brake: 0.75 }); assert.ok(r.c.gear > 0 && r.mph() > -0.1, `${car}: ${r.mph().toFixed(1)} mph in gear ${r.c.gear}`); }
+    r.go(1, { brake: 1 }); const x = r.c.x; r.go(3); // pressed through: it holds by itself
+    assert.ok(Math.abs(r.c.x - x) / M < 0.03, `${car}: it moved ${((r.c.x - x) / M).toFixed(2)} m`);
+  }
+});
+
+test('it starts uphill on 60% without rolling back, however gently the gas is pressed', () => {
+  const o = OBSTACLES.find(q => q.id === 'steep');
+  for (const car of [BRONCO, RAPTOR]) for (const throttle of [0.45, 0.7]) {
+    const r = drive(car, 'proving', [...placeOf(o, o.at + 9, 0), 0]); r.go(1);
+    const x = r.c.x; let back = 0;
+    for (let t = 0; t < 3; t += DT) { r.go(DT, { throttle }); back = Math.min(back, (r.c.x - x) / M); }
+    assert.ok(back > -0.03 && r.mph() > 0.3, `${car}, gas ${throttle}: back ${(-back).toFixed(2)} m, then ${r.mph().toFixed(1)} mph`);
+  }
 });
 
 /** How far a truck gets on the trail in this time. */
@@ -200,4 +239,19 @@ test('on level rock the brakes stop the truck with the grip there is, no more: t
     const g = 11 / (k / 960) / 9.81;
     assert.ok(Math.abs(g / grip - 1) < 0.05, `${g.toFixed(2)} g with a grip of ${grip}`);
   }
+});
+
+test('a track keeps the heights of its ground for the next run, and nothing of the run itself', () => {
+  const r = drive(RAPTOR, 'proving');
+  r.go(2, { throttle: 0.6 });
+  const T = r.sim.track, { tiles } = T.crawlGround, first = r.c, count = tiles.size;
+  assert.ok(first.soil && count > 0);
+  r.sim.start({ car: RAPTOR, track: 'proving', mode: 'ta' });
+  Object.assign(r.sim.state, { cd: 0 });
+  r.sim.range();
+  for (let i = 0; i < 120; i++) r.sim.step(DT, { steer: 0, throttle: 0, brake: 0 });
+  assert.ok(r.sim.state !== first && r.sim.state.crawl);
+  assert.equal(T.crawlGround.tiles, tiles, 'worked out once');
+  assert.deepEqual(Object.keys(T.crawlGround).sort(), ['elev', 'tiles'], 'a function here would hold on to the first run, 12 MB'); // elev is the track's own
+  for (const t of tiles.values()) assert.ok(t instanceof Float32Array);
 });

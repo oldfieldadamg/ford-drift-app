@@ -4,12 +4,14 @@ import { edgeAt } from '../../physics/survey.js';
 import { elevAt } from '../../physics/terrain.js';
 import { fineAt, inLab, levelled, nearLab, stripAt } from '../../physics/surface-lab.js';
 import { clamp } from '../../physics/util.js';
+import { CLOSE, ROUGH } from './chunks.js';
 import { parkLook } from './park.js';
 import { soaked, surfaceLook } from './proving-ground.js';
 import { shoreLook } from './river.js';
 import { stoneLook } from './rock-trail.js';
 
-const PARK = [[60, 4, 1, 0.23], [160, 16, 4, 1.6], [600, 32, 8, 4], [1500, 64, 8, 4], [4000, 64, 16, 10], [Infinity, 256, 64, 30]]; // [up to this far from a trail, the largest square there, the smallest, how far the ground may be from it]
+const PARK = [[60, 4, 1, 0.23], [160, 16, 4, 2], [600, 32, 8, 5], [1500, 64, 8, 6], [4000, 64, 16, 10], [Infinity, 256, 64, 30]]; // [up to this far from a trail, the largest square there, the smallest, how far the ground may be from it]
+const ROUGH_CELLS = 8; // the smallest squares of the park's ground when it is far away: 2 m
 const TOP = 14; // the whole square is 2 ** TOP cells wide, about 15 km
 const UP = 0.3; // as high above the measured ground as the asphalt of the other tracks
 const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
@@ -30,17 +32,21 @@ export function coverOf(T) {
 export function buildMeasured(X) {
   const { T, E, main, sim } = X, height = T.survey.drawn || ((x, z) => elevAt(T, x, z)), U = T.survey.edge.G, half = 2 ** (TOP - 1);
   const fromX = T.survey.edge.x0 + U * Math.round(T.survey.edge.nx / 2 - half), fromZ = T.survey.edge.z0 + U * Math.round(T.survey.edge.nz / 2 - half); // on the points of the map of the asphalt
-  const X_ = i => fromX + i * U, Z_ = j => fromZ + j * U, key = (i, j) => i * 32768 + j, heights = new Map(), leaves = [], corners = new Set();
+  const X_ = i => fromX + i * U, Z_ = j => fromZ + j * U, key = (i, j) => i * 32768 + j, heights = new Map();
+  let leaves = [], corners = new Set(), least = 1; // least: the smallest square, in cells
   const high = (i, j) => { const k = key(i, j); let h = heights.get(k); if (h === undefined) heights.set(k, h = height(X_(i), Z_(j))); return h; };
   const road = [T.pts, ...(T.br || []).map(b => b.pts)].flatMap(l => l.filter((_, i) => i % 6 === 0)), away = (x, z) => { let d = Infinity; for (const p of road) d = Math.min(d, (p[0] - x) ** 2 + (p[1] - z) ** 2); return Math.sqrt(d); };
   const split = (i, j, s) => {
-    if (s === 1) return false;
+    if (s <= least) return false;
     if (s > 256) return true;
     const h = s / 2, x = X_(i + h), z = Z_(j + h), reach = s * U * 0.71, d = Math.max(0, away(x, z) - reach);
     if (T.park) { // no edge to cut along: trails fade into the ground. Squares of 1 m on them, down to 25 cm where a ledge or a stone wants it
       if (nearLab(x / 10.17, z / 10.17) && inLab(x / 10.17, z / 10.17) > 0) return s > (fineAt(x / 10.17, z / 10.17, reach / 10.17) ? 4 : levelled(x / 10.17, z / 10.17) === 1 && !stripAt(x / 10.17, z / 10.17) ? 16 : 8); // the level ground between the strips is flat
-      const [, most, least, miss] = PARK.find(([to]) => d < to), near = d < 60 && T.park.near(x / 10.17, z / 10.17).trail;
-      return s > (near?.closed && d > 32 ? 8 : most) || s > (near?.closed ? 2 : least) && bent(i, j, s, near?.closed ? 0.36 : miss);
+      let [, most, least, miss] = PARK.find(([to]) => d < to);
+      const own = d < 60 && T.park.near(x / 10.17, z / 10.17).trail?.squares;
+      if (own) [most, least, miss] = [own[1] > 1 && d > 32 ? Math.max(8, own[0]) : own[0], own[1], own[2]];
+      else if (d < 600 && T.park.grows('sand', x / 10.17, z / 10.17) > 0.5) { most = Math.max(most, d < 160 ? 16 : 32); least = Math.max(least, 8); miss = Math.max(miss, d < 160 ? 1.2 : 4); }
+      return s > most || s > least && bent(i, j, s, miss);
     }
     if (d > 6000 && s <= 32 || d > 25000 && s <= 128) return false;
     const e = d < 400 ? edgeAt(T, x, z) : Infinity;
@@ -92,7 +98,7 @@ export function buildMeasured(X) {
     if (Math.abs(i1 - i0) + Math.abs(j1 - j0) < 2 || !corners.has(key(i, j))) return;
     between(i0, j0, i, j, out); out.push([i, j]); between(i, j, i1, j1, out);
   };
-  for (const [i, j, s] of leaves) {
+  const draw = () => { for (const [i, j, s] of leaves) {
     const round = [], at = [[i, j], [i + s, j], [i + s, j + s], [i, j + s]];
     at.forEach((p, q) => { round.push(p); between(...p, ...at[(q + 1) % 4], round); });
     const x = X_(i + s / 2), z = Z_(j + s / 2), e = !T.park && away(x, z) < 1200 ? edgeAt(T, x, z) : Infinity;
@@ -101,6 +107,15 @@ export function buildMeasured(X) {
     if (p.length === 4) { tri(p[0], p[1], p[2], e < 0, s); tri(p[0], p[2], p[3], e < 0, s); continue; }
     const c = P(x, z, s > 1 ? high(i + s / 2, j + s / 2) : height(x, z));
     p.forEach((a, q) => tri(a, p[(q + 1) % p.length], c, e < 0, s));
-  }
+  } };
+  draw();
   X.measured = { leaves: leaves.length };
+  if (!T.park) return;
+  const fine = new Set(), blockOf = (x, z) => `${Math.floor(x / X.block)},${Math.floor(z / X.block)}`; // blocks with small squares get a second, rough ground, to be seen from afar
+  for (const [i, j, s] of leaves) if (s < ROUGH_CELLS) for (const a of [0, s]) for (const b of [0, s]) fine.add(blockOf(X_(i + a), Z_(j + b)));
+  X.flushWide((_, x, z) => (fine.has(blockOf(x, z)) ? CLOSE : ''));
+  leaves = []; corners = new Set(); least = ROUGH_CELLS;
+  visit(0, 0, 2 ** TOP);
+  draw();
+  X.flushWide((_, x, z) => (fine.has(blockOf(x, z)) ? ROUGH : null));
 }

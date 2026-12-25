@@ -43,7 +43,7 @@ test('every other kind of run has its own readouts', () => {
 });
 
 test('boost shows only with nitrous fitted and outside Drift', () => {
-  assert.deepEqual([hasBoost({ gm: 'ta' }, { up: { turbo: 1 } }), hasBoost({ gm: 'drift' }, { up: { turbo: 1 } }), hasBoost({ gm: 'ta' }, {})], [true, false, false]);
+  assert.deepEqual([hasBoost({ gm: 'ta' }, { up: { turbo: 1 } }), hasBoost({ gm: 'drift' }, { up: { turbo: 1 } }), hasBoost({ gm: 'ta' }, {}), hasBoost({ gm: 'ta', crawl: {} }, { up: { turbo: 1 } })], [true, false, false, false]);
 });
 
 test('the tach: scale past the redline, idle when stopped, follows the engine', () => {
@@ -91,6 +91,12 @@ test('fewer pixels on a slow device, more again when there is room', () => {
   assert.equal(s.ratio, 2);
   s.frame(5);
   assert.equal(s.ratio, 2);
+  const slow = createSharpness(1);
+  slow.frame(0.5);
+  for (let i = 0; i < 90; i++) slow.frame(1 / 60);
+  assert.equal(slow.ratio, 1, 'one long picture is no reason');
+  for (let i = 0; i < 40; i++) slow.frame(0.5 * slow.ratio ** 2);
+  assert.ok(slow.ratio < 0.7, `${slow.ratio}: a device that only ever draws long pictures gets fewer pixels too`);
   assert.deepEqual([mostSharp(3, 1), mostSharp(2, 0.5), mostSharp(undefined, undefined)], [2, 1, 1]);
 });
 

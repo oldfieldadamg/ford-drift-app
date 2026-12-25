@@ -31,18 +31,20 @@ import { createSeating } from './seating.js';
 import { createCars } from './players-cars.js';
 import { createSounds } from './sounds.js';
 import { createStage } from './stage.js';
+import { createStarting } from './starting.js';
 import { ask } from './ui/ask.js';
 import { trackName } from './ui/drive.js';
 import { createHud } from './ui/hud.js';
 import { createLiveTuning } from './ui/live.js';
 import { createLoading } from './ui/loading.js';
 import { createMenu } from './ui/menu.js';
+import { createFrameRate } from './ui/frame-rate.js';
 import { createNavigation } from './ui/navigate.js';
 import { createPanel } from './ui/panel.js';
 import { whatsNew } from './ui/settings.js';
 import { loadScenery } from './world/scenery.js';
 const at = id => document.getElementById(id);
-const hud = createHud(document.body), fpsBox = at('fps');
+const hud = createHud(document.body);
 const reporting = createReporting({ storage: browserStorage() }); // first of all, to see every error
 let press = { report: reporting.open }; // what the buttons and keys do; filled in once the game has loaded
 const does = name => press[name]?.();
@@ -60,7 +62,7 @@ async function start() {
   const [scenery, files, shipped, firstCar] = await Promise.all([loadScenery(), direct ? loadFor(choice, file.data).catch(e => { console.info(e); choice.track = 'skid'; choice.mode = 'drift'; return loadTrack('skid'); }) : loadTrack(PARKED), loadSettings(), loadCar(choice.car, Object.hasOwn(own, choice.car)).catch(e => { if (choice.car === 'mustang') throw e; console.info(e); })]);
   await loading.step(0.88, 'Building the garage');
   const stage = createStage(document.querySelector('canvas'), scenery), cars = createCars(stage, shipped, saved), { renderer, ground } = stage, rivals = createRivals(renderer.scene, own, renderer.warm, stage.insideOf);
-  const tilt = createTilt(window, isIOS(window)), touch = createTouch(at('touch'), tilt, does), showFps = new URLSearchParams(location.search).has('fps');
+  const tilt = createTilt(window, isIOS(window)), touch = createTouch(at('touch'), tilt, does), rate = createFrameRate(at('fps'), () => sim.save.opts.fps, new URLSearchParams(location.search).has('fps'));
   const lent = { car: file.data?.car, track: file.data?.track, wx: file.data?.wx, gm: { mode: file.data?.gm?.mode, tandem: file.data?.gm?.tandem } }; // the page address may change these, but not in the save
   let sim, run, camera, sharp, drawn = '', free = direct, picking = 0; // run: the choice that is being driven.
   let before, after, unsaved = false, warned = false, behind = false, paused = true, ended, noTilt = false, tiltCheck, gone = false;
@@ -141,7 +143,7 @@ async function start() {
     controller.driving(!on);
     if (!on) { panel.hide(); checkTilt(); return; }
     loading.done();
-    panel.show({ title: 'Paused', names: ['resume', 'restart', 'reset', 'camera', 'radio', ...(tilting() ? ['centre'] : []), 'tune', ...(camera.cockpit ? ['seat'] : []), 'report', ...(run.draft ? ['builder'] : [])], leave: run.draft ? [] : ['finish', 'settings', 'menu'], labels: { camera: `CAMERA: ${camera.name}` } });
+    panel.show({ title: 'Paused', names: ['resume', 'restart', ...(sim.track.park ? ['elsewhere'] : []), 'reset', 'camera', 'radio', ...(tilting() ? ['centre'] : []), 'tune', ...(camera.cockpit ? ['seat'] : []), 'report', ...(run.draft ? ['builder'] : [])], leave: run.draft ? [] : ['finish', 'settings', 'menu'], labels: { camera: `CAMERA: ${camera.name}` } });
   }
   function results({ done }) {
     paused = true;
@@ -188,7 +190,7 @@ async function start() {
 
   const game = {
     get sim() { return sim; }, choice, build: () => building.builder.show(), edit: id => building.builder.show({ id }), sounds, report: reporting.open, get own() { return Object.keys(own); }, broken: cars.broken, get workshop() { return crafting; }, get online() { return online; }, show: page => menu.show(page),
-    get canResume() { return !!run && !sim.state.over && ['car', 'track', 'mode'].every(k => run[k] === choice[k]) && ['sky', 'tod'].every(k => run.weather[k] === choice.weather[k]) && sim.garage.allowed(run.track) === 'yes'; },
+    get canResume() { return !!run && !sim.state.over && (!sim.state.from || sim.state.from === (sim.save.parkStart || 'camp')) && ['car', 'track', 'mode'].every(k => run[k] === choice[k]) && ['sky', 'tod'].every(k => run.weather[k] === choice.weather[k]) && sim.garage.allowed(run.track) === 'yes'; },
     pick(change) {
       Object.assign(choice, change);
       sim.choose(change);
@@ -289,7 +291,7 @@ async function start() {
   function setSharpness() { sharp = createSharpness(mostSharp(window.devicePixelRatio, sim.save.opts.res)); renderer.setRatio(sharp.ratio); }
 
   press = {
-    ...press,
+    ...press, ...createStarting(panel, { get sim() { return sim; } }, () => restart(), () => { unsaved = true; }),
     pause() { if (live.open) live.toggle(false); else if (sim.mode === 'play') pause(!paused); else if (panel.main === 'resume') does('resume'); },
     start() { tapped().then(restart); },
     resume() { tapped(); pause(false); },
@@ -352,7 +354,6 @@ async function start() {
     if (upright !== (upright = isUpright()) && touch.on && !menu.open) controls();
   }).observe(screen);
   document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!paused && sim.mode === 'play') pause(true); replay.pause(); unsaved ||= behind; flush(); } }); // phones may close the page without another word
-  fpsBox.hidden = !showFps;
 
   const pose = {}, showroom = createShowroom(menu.area, window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   function draw(blend, dt, time) {
@@ -377,6 +378,7 @@ async function start() {
     requestAnimationFrame(frame); // first, so one bad frame never stops the game
     const seconds = Math.max(0, (now - (last ?? now)) / 1000);
     last = now;
+    rate.show(!menu.open && !replay.open && !building.builder.open);
     pad.poll(); // also while paused, for the START button
     if (replay.open) { replay.frame(Math.min(seconds, 0.05)); flush(); return; }
     if (menu.open || paused) sounds.sound.rest(seconds); else sounds.sound.frame(sim.state, camera.cockpit);
@@ -390,7 +392,7 @@ async function start() {
     if (paused) return;
     draw(loop.advance(seconds), Math.min(seconds, 0.05), now / 1000);
     if (!(sim.state.cd > 2)) renderer.setRatio(sharp.frame(seconds)); // the first second is always slow
-    if (showFps) { const { draws, triangles } = renderer.info; fpsBox.textContent = `${Math.round(sharp.fps)} fps, sharpness ${sharp.ratio.toFixed(2)}, ${draws} draws, ${Math.round(triangles / 1000)}k triangles`; }
+    rate.frame(seconds, sharp, renderer.info, !(sim.state.cd > 2));
     if (ended) { const d = ended; ended = undefined; results(d); return; }
     flush();
   }
