@@ -21,6 +21,9 @@ const TESTED = {
 };
 const CLASS = { economy: { g: 0.85, cla: 0 }, sports: { g: 0.98, cla: 0 }, super: { g: 1.06, cla: 0.6 }, hyper: { g: 1.15, cla: 1.5 }, truck: { g: 0.7, cla: 0 } }; // the player's own cars
 
+/** Downforce area in m2. */
+export const downforceArea = car => (TESTED[car.id] || CLASS[v4pAutoCls(car)]).cla;
+
 /** The grip number of a car in its Sport / Track mode: the state in which it holds its tested figure. */
 const testedGrip = car => clamp(1.2 * (+car.base?.grip || 2.1), 1.4, 14) * 1.15 * (1900 / clamp(+car.base?.mass || 1900, 300, 6000)) ** 0.08;
 

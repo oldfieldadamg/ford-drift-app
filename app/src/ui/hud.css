@@ -31,6 +31,11 @@
 #hBR { right: 12px; bottom: 12px; min-width: 120px; text-align: center; }
 #hBR .big { font-size: 34px; font-weight: 900; }
 #hBR .drifting { color: #ffc83d; }
+#hBR p { display: flex; justify-content: center; gap: 12px; margin: 0; } /* driver aids: orange while one works, struck out when it is switched off */
+#hBR i { font-size: 13px; font-weight: 800; font-style: normal; color: #8fa3c4; }
+.touchui #hud:has(#hTree:not([hidden])) #hBR { display: none; } /* the start lights stand there */
+#hBR i.works { color: #ffb84a; }
+#hBR i.off { text-decoration: line-through; color: #74849f; }
 #hZone { left: 50%; top: 84px; translate: -50% 0; font-weight: 800; font-size: 14px; white-space: nowrap; color: #f0c8ff; border-color: rgba(228,140,255,.6); }
 #hHelp { right: 12px; top: 50%; padding: 6px 10px; font-size: 11px; line-height: 1.5; text-align: right; color: #9fb0cc; animation: leave .8s 8s forwards; }
 @media (max-height: 700px) { :has(#hInc .low:not([hidden])) > #hHelp { top: auto; bottom: 243px; } } /* above the grade, which is taller in low range */
@@ -182,6 +187,7 @@
   .touchui.hud-classic #hBL .lbl { display: none; }
   .touchui.hud-classic #hBL .speed { font-size: 22px; }
   .touchui:not(.hud-classic) #hBR { top: 158px; bottom: auto; }
+  .touchui.hud-classic #hBR:has(p:not([hidden])) { top: 206px; } /* the driver aids, below the speed */
   #toast.big { font-size: 64px; }
   #toast { font-size: 24px; }
 }

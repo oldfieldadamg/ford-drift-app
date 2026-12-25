@@ -51,7 +51,6 @@ test('the body squats on the gas and dives on the brakes, in every mode', () => 
   for (const [mode, track] of [['drift', 'skid'], ['ta', 'suzuka']]) for (const car of ['mustang', 'f150_raptor_r']) {
     let up = 0, down = 0;
     const c = drive({ car, mode, track, seconds: 12, input: (t, s) => (t < 4 ? { throttle: 1 } : s.braked || s.sp * MPH < 5 ? (s.braked = true, {}) : { brake: 1 }), see(s) { up = Math.max(up, s.pitch * DEG); down = Math.min(down, s.pitch * DEG); } });
-    assert.equal(!!c.s46, mode === 'drift');
     assert.ok(up > 0.5 && up < 4, `${car} ${mode}: nose up ${up} degrees`);
     assert.ok(down < -1 && down > -4.5, `${car} ${mode}: nose down ${down} degrees`);
     assert.ok(Math.abs(c.pitch) * DEG < 0.3, `${car} ${mode}: level again when parked, ${c.pitch * DEG}`);

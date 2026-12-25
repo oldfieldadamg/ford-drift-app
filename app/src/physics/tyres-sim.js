@@ -53,14 +53,14 @@ const V51={...VSIM,
 const v51=sim=>sim.as48?VSIM:V51;
 function v46Model(sim){const t=sim.save.opts.tyreModel;return t==='new'||t==='classic'?t:'sim';}
 export function v46On(sim,c){return !!c&&v40On(sim,c,0)&&v46Model(sim)==='sim';}
-function v46Align(sim){const a=+sim.save.opts.csHelp;return isFinite(a)?clamp(a,0,1):sim.as48?VSIM.align:VSIM.help;}
+export function v46Align(sim){const a=+sim.save.opts.csHelp;return isFinite(a)?clamp(a,0,1):sim.as48?VSIM.align:VSIM.help;}
 function v46Curve(x,K){ // grip (share of peak) vs normalised slip (1 = peak)
  if(x<=1)return x*(2-x);
  const t=Math.min(1,(x-1)/K.fall);return 1-(1-K.slide)*t*t*(3-2*t);}
 export function v46Geo(sim,c){ // car geometry in metres from the game model (1 unit = V4PU m)
  const CC=c.car||CAR,len=(CC.len||52)*V4PU,wid=(CC.wid||22)*V4PU,L=clamp(len*0.57,1.8,3.6),fr=clamp((+sim.P.front||53)/100,0.3,0.7);
  return {L,a:L*(1-fr),b:L*fr,tw:clamp(wid*0.78,1.2,2.1),h:clamp(+sim.P.cgh||0.5,0.25,1.3)};}
-function v46Drive(sim,c,inp,w,dt,X,m){
+export function v46Drive(sim,c,inp,w,dt,X,m){
  const wu=w/V4PU;
  if(inp.brake>0&&w<0.6&&!(inp.throttle>0))return wu>-X.mx*0.35?-m*sim.P.power*0.6*inp.brake*V4PU:0; // reverse
  if(hasEngine(sim,c)&&(inp.clutch||c.eng!=null||(inp.hand&&sim.P.drive!=='fwd')))return 0; // clutch in, or still slipping: see bite(). A driver on the handbrake has the clutch in too, so locked wheels change no gear

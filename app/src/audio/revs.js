@@ -104,7 +104,10 @@ export function createRevs({ random = Math.random, burst = () => {}, clip = () =
 }
 
 /** How loud the tyres are, 0 to 0.22. */
-export const squeal = c => (c.on && (c.slip > 10 || c.hand) && c.sp > 70 ? clamp((c.slip - 8) / 40, 0.15, 1) * 0.22 : 0);
+export const squeal = c => Math.max(
+  c.on && (c.slip > 10 || c.hand) && c.sp > 70 ? clamp((c.slip - 8) / 40, 0.15, 1) * 0.22 : 0,
+  c.on && c.aids && !c.air ? clamp((Math.max(c.s46f, c.s46r) - 1.25) / 4, 0, 1) * clamp(Math.max(c.sp, c.wr || 0) / 70, 0, 1) * 0.2 : 0, // spinning and locked wheels outside Drift
+);
 
 /** The garage's engine test, seconds after it starts: { want, gas }, or undefined when it is over. */
 export function revTest(t, { idle, red }) {

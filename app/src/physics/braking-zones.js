@@ -13,6 +13,7 @@ import { v26Grip } from './weather.js';
 /** What to do at a point ahead: full gas, get ready, brake, or it is too late to make the corner. */
 export const GO = 0, READY = 1, BRAKE = 2, LATE = 3;
 const USE = 0.9, BRAKES = 0.85, // shares of the cornering grip and of the brakes that the zones count on: nobody drives perfectly
+  ABS = 0.9, // on tarmac the tyres reach this share of the fitted brakes: they need a moment, and ABS lets go now and then
   SMALL = 23, // 5 mph: where less than this has to come off, lifting is enough
   GAP = 60, WARN = 0.45, // zones closer together than this are one; seconds of warning before a zone
   LOOK = 600, MOST = 1100; // looks this much further than it answers, so that a zone is seen whole; points
@@ -41,7 +42,7 @@ export function carLimits(sim, c, T) {
   return {
     top,
     side: table(top, v => Math.min((dirt ? dirtGrip(sim) : 1) * latLimit(car, P, gS, v * V4PU) / V4PU, Math.max(10, turns(v) * v))),
-    brake: table(top, v => v4pBrakeU(sim, null, car, v, 1, 0, loose) * (P.bbk || 1)),
+    brake: table(top, v => v4pBrakeU(sim, null, car, v, 1, 0, loose * (dirt ? 1 : v26Grip(sim, c, true, false))) * (P.bbk || 1) * (dirt ? 1 : ABS)),
     gas: table(top, v => (c.v4p ? mean(Math.floor(v / STEP)) : P.power * clamp(1 - v / P.maxSpeed, 0, 1))),
   };
 }

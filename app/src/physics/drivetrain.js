@@ -34,7 +34,7 @@ export const V4P_TPL={
 };
 export const V4P_RHO=1.2,V4P_G=9.81,V4P_CRR=0.013,V4P_INERT=1.06,V4P_XL=0.55;
 export function v4pShape(x,turbo){const xp=turbo?0.8:0.88;if(x<=xp){const u=1-x/xp;return 1-u*u;}const u=(x-xp)/(1-xp);return 1-0.12*u*u;}
-function v4pWd(M,e){const d=(e&&e.drive)||M.drive;if(d==='awd'&&e&&e.awdF){const wf=M.front/100-0.1,tf=e.awdF;return Math.min(1,wf/tf,(1-wf)/(1-tf));} // v4.7: a split away from the launch weight split leaves one axle short of grip
+export function v4pWd(M,e){const d=(e&&e.drive)||M.drive;if(d==='awd'&&e&&e.awdF){const wf=M.front/100-0.1,tf=e.awdF;return Math.min(1,wf/tf,(1-wf)/(1-tf));} // v4.7: a split away from the launch weight split leaves one axle short of grip
  return d==='awd'?1:(d==='fwd'?M.front/100-0.08:1-M.front/100+0.1);}
 function v4pBuild(sp,kp,mu,cda){
  const gr=Array.isArray(sp.gr)&&sp.gr.length?sp.gr:null,N=gr?gr.length:(sp.gears||6),vt=sp.vmax*V4P_MPH*(sp.lim?1.1:1.04),v1=Math.min(sp.v1*V4P_MPH,vt*0.6),vr=[];

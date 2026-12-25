@@ -20,6 +20,7 @@ import { latLimit } from './grip.js';
 import { finishSession } from './session.js';
 import { FEAT, ONE_G, V48_LIQ, elevAt, jumpG, terrainAt, v48LiqStep, v48Pop } from './terrain.js';
 import { trackQuery } from './track.js';
+import { roadOn, roadStep } from './road.js';
 import { squatLean, squatStep } from './squat.js';
 import { pressMean } from './survey.js';
 import { v46Geo, v46On, v46Step } from './tyres-sim.js';
@@ -132,7 +133,7 @@ export function drive(sim,c,T,dt){
  if(boosting)c.boost=Math.max(0,c.boost-32*dt);else c.boost=Math.min(100,c.boost+sim.P.boostRegen*dt);
  const pw=sim.P.power*(boosting?sim.P.boostMul:1);let mx=sim.P.maxSpeed*(boosting?1.15:1);
  if(off)mx*=lerp(0.5,0.95,ofr);else if(dirt)mx*=lerp(0.82,1,ofr);
- const vf0=vf,loose=dirt&&!sim.as48&&!v40On(sim,c,vf)&&c.gm!=='drag',s46=!air&&(loose||v46On(sim,c));c.s46=s46; // v4.6: Simulation tyre model does its own drive, brakes, drag and yaw
+ const vf0=vf,loose=dirt&&!sim.as48&&!v40On(sim,c,vf)&&c.gm!=='drag',road=!air&&!dirt&&roadOn(sim,c),s46=!air&&(loose||road||v46On(sim,c));c.s46=s46; // v4.6: Simulation tyre model does its own drive, brakes, drag and yaw
  const v4a=c.v4p; // real drive, in slides too
  if(s46);else if(v4a&&!air&&vf>-5)vf=v4pDrive(sim,c,inp,vf,dt,boosting,off,dirt,ofr);
  else if(inp.throttle>0&&!air)vf+=pw*inp.throttle*dt*clamp(1-vf/mx,0,1)*(sim.P.drive==='awd'&&(off||dirt)?1.15:1)*(sim.P.drive==='fwd'&&(off||dirt)?0.92:1);
@@ -149,7 +150,8 @@ export function drive(sim,c,T,dt){
  g*=v26Grip(sim,c,on,dirt);
  g=Math.max(g,0.4);
  const tm=v40On(sim,c,vf),held=!sim.as48&&!tm&&!s46&&!air&&c.gm!=='drag'?hold(sim,c,vf0,vf,vl,gS,dt,T.survey?pressMean(c):1,T.survey&&!c.air?-ONE_G*Math.sin(c.gr||0):0):null;if(held)vf=held.vf; // 5.3: outside Drift the tyres have a limit
- if(s46){const r46=v46Step(sim,c,inp,vf,vl,gS,dt,{on,off,dirt,ofr,boosting,mx,press:!!T.survey,loose:loose?looseGround(sim,c,gS,Math.hypot(vf,vl)):null});vf=r46[0];vl=r46[1];}
+ if(!road)c.aids=null;
+ if(s46){const X={on,off,dirt,ofr,boosting,mx,press:!!T.survey},r46=road?roadStep(sim,c,inp,vf,vl,gS,dt,X):v46Step(sim,c,inp,vf,vl,gS,dt,{...X,loose:loose?looseGround(sim,c,gS,Math.hypot(vf,vl)):null});vf=r46[0];vl=r46[1];}
  else if(!air){if(tm)vl=v40Tyres(sim,c,inp,vf,vl,gS,dt);else if(held){const k=inp.hand||off||dirt?g:g/gS*Math.max(gS,HOLD.stiff);vl-=clamp(vl*(1-Math.exp(-k*dt)),-held.most*dt,held.most*dt);c.tg=null;}else{vl*=Math.exp(-g*dt);c.tg=null;}}
  c.vx=vf*ca-vl*sa;c.vy=vf*sa+vl*ca;
  const sp2=Math.hypot(vf,vl),dir=vf<-30?-1:1;
@@ -219,7 +221,7 @@ export function drive(sim,c,T,dt){
   if(bump&&sim.env.random()<dt*16){const k=bump*Math.min(1,c.sp/400);c.heaveV+=(sim.env.random()-0.45)*k*7*bk;c.rollV+=(sim.env.random()-0.5)*k*0.25*bk;c.pitchV+=(sim.env.random()-0.5)*k*0.12*bk;}
   const hT=c.air&&old?1.1*bk:0;c.heaveV+=((hT-c.heave)*Kp*1.4-c.heaveV*Dp*1.1)*dt;c.heave=clamp(c.heave+c.heaveV*dt,-3.2*bk,2.2*bk);
  }
- c.spin+=vf*dt/WR;if(c.tg!=null)c.spinR+=Math.max(0,c.wr)*dt/WR;else if(!inp.hand)c.spinR+=vf*dt/WR;
+ c.spin+=(road?c.wf:vf)*dt/WR;if(c.tg!=null)c.spinR+=Math.max(0,c.wr)*dt/WR;else if(!inp.hand)c.spinR+=vf*dt/WR;
  // scoring
  c.drifting=on&&c.sp>110&&deg>14&&deg<115&&vf>1;
  if(c.drifting&&!c.noScore){
@@ -234,7 +236,8 @@ export function drive(sim,c,T,dt){
  const CC=c.car||CAR,ro=CC.wid/2-2,rx=c.x-ca*CC.len*.3,ry=c.y-sa*CC.len*.3; // rear axle
  const wl=[rx+sa*ro,ry-ca*ro],wr=[rx-sa*ro,ry+ca*ro];
  const spinR=c.tg===0&&(c.wr||0)-vf>45; // rear wheels spinning faster than the road (drift tyre model)
- const skid=(c.slip>9||inp.hand||spinR)&&c.sp>(spinR?25:60)&&!c.air&&!(c.fh>0.5);
+ const lockUp=road&&inp.brake>0&&Math.max(c.s46f,c.s46r)>2.2; // locked wheels, on whichever axle
+ const skid=(c.slip>9||inp.hand||spinR||lockUp)&&c.sp>(spinR?25:60)&&!c.air&&!(c.fh>0.5);
  if(skid&&on&&!c.soil){ // in soft ground: ruts, soil.js
   const al=clamp(0.22+c.slip*0.004,0.2,0.5);
   if(c.pl){const eA=T.elev?(q=>elevAt(T,q[0],q[1])):(()=>0);addMark(sim,c.pl[0],c.pl[1],wl[0],wl[1],al,eA(c.pl),eA(wl));addMark(sim,c.pr[0],c.pr[1],wr[0],wr[1],al,eA(c.pr),eA(wr));}
