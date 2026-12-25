@@ -76,11 +76,11 @@ def main(folder):
         out[..., :2] = np.clip(n * 127 + 128, 0, 255).astype(np.uint8)
         slopes.append(out)
         real = (info.get('dimensions') or [2000])[0] / 1000
-        layers.append(dict(name=p['name'], id=p['id'], title=info['name'], by=list(info['authors']), metres=p.get('metres', real)))
-        print(p['name'], p['id'], real, 'm', layers[-1]['by'])
+        layers.append(dict(name=p['name'], metres=round(p.get('metres', real), 2)))
+        print(p['name'], p['id'], real, 'm', ', '.join(info['authors']))  # they are named in README.md
     Image.fromarray(np.concatenate(colours)).save(data / 'photos.webp', quality=70, method=6)
     Image.fromarray(np.concatenate(slopes)).save(data / 'reliefs.webp', quality=70, method=6)
-    (data / 'photos.json').write_text(json.dumps(dict(side=SIDE, layers=layers), indent=1) + '\n')
+    (data / 'photos.json').write_text(json.dumps(dict(side=SIDE, layers=layers), separators=(',', ':')) + '\n')
     for f in ('photos.webp', 'reliefs.webp'): print(f, (data / f).stat().st_size // 1024, 'KB')
 
 if __name__ == '__main__': main(Path(sys.argv[1]))

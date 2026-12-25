@@ -18,10 +18,10 @@ const mainPage = {
   },
 };
 
-// Shaders are text to the build, so their comments and indents would be downloaded. It takes them out: the end of a line from "// ", never past the end of the text.
+// Shaders are text to the build, so their comments, indents and spaces would be downloaded. It takes them out: the end of a line from "// ", never past the end of the text.
 const shaders = {
   name: 'shaders',
-  transform: (code, file) => (/\/app\/src\/(world|render)\/[a-z-]+\.js$/.test(file) ? { code: code.replace(/(^|\s)\/\/ [^\n`]*/gm, '$1').replace(/^ +/gm, ''), map: null } : undefined),
+  transform: (code, file) => (/\/app\/src\/(world|render)\/[a-z-]+\.js$/.test(file) ? { code: code.replace(/(^|\s)\/\/ [^\n`]*/gm, '$1').replace(/^ +/gm, '').replace(/([,;]) | (=|\*|\+|<|>|\?|:|&&|\|\|) (?=[\w(.])/g, '$1$2'), map: null } : undefined),
 };
 
 // The test version (npm run build:test) for the address /test/. It shares browser storage with the live game, so it gets names of its own for everything it

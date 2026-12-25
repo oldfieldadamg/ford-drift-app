@@ -20,7 +20,13 @@ test('both pictures have one square for every surface, and the download stays sm
     assert.deepEqual(size(f), [SIDE, SIDE * LAYERS.length]);
     assert.ok(fs.statSync(new URL(`../data/${f}`, import.meta.url)).size < 900e3);
   }
-  for (const l of LAYERS) { assert.ok(l.metres > 0.5 && l.metres < 30, l.name); assert.ok(l.id && l.by.length, `${l.name} says where it comes from`); }
+  for (const l of LAYERS) assert.ok(l.metres > 0.5 && l.metres < 30, l.name);
+});
+
+test('README.md names every photo that is used', () => {
+  const read = f => fs.readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8'), used = [...read('tools/photos.py').matchAll(/dict\(name='\w+', id='(\w+)'/g)].map(m => m[1]), credits = read('README.md');
+  assert.equal(used.length, LAYERS.length);
+  for (const id of used) assert.ok(credits.includes(`polyhaven.com/a/${id})`), id);
 });
 
 test('the shader asks for no surface that is missing', () => assert.ok(!/undefined|NaN/.test(PHOTO_HEAD + PHOTO_LOOK)));
