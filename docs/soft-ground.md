@@ -6,6 +6,8 @@ On tracks with a dirt surface the ground gives way under the player's car: Badla
 |---|---|
 | `physics/earth-map.js` | the shape of the ground: heights in squares of 5 cm, pressed, dug, heaped up, sliding |
 | `physics/soil.js` | the soils, how deep each wheel stands, what it digs and what that costs |
+| `physics/plough.js` | what pushes on the side of a sliding tyre, and the wave of earth in front of it |
+| `physics/body-marks.js` | the marks of roof, bonnet, sides, bumpers and wheels of a truck that lies or scrapes on the ground |
 | `render/hollows.js`, `world/hollow-shader.js` | draw that shape: a fine net where something changed |
 | `physics/scrape.js` | sparks from rollovers on asphalt, a truck's bottom on rock and concrete barriers; chips off rock |
 | `render/blowing-dust.js` | dust that the wind lifts off dry, open ground |
@@ -42,6 +44,27 @@ kc in kN/m^(n+1), kf in kN/m^(n+2), phi in degrees. The costs are for the first 
 - To get out, a wheel climbs the wall of its hole. That pushes the car back, at most as steep as loose earth stands (the angle phi).
 - What is carried away flies: lumps as large as 1 to 4 cm, with 45 to 90% of the speed of the tread, and dust from dry ground.
 
+## A tyre that slides sideways: slide or tip
+
+Adam, Dec 25: a real Bronco sliding sideways that fast "likely would have dug in and flipped", the sand should pile up "like a bow wake" as the sideways force rises, and the roof should leave marks. This is in the crawling model only, which also drives in high range in the off-road park, on the rock trail and at the river.
+
+On hard ground a sliding tyre pulls no harder than its grip, 0.68 on dirt and 0.95 on slickrock. The Bronco goes over at about 1.2 g and the Raptor R at 1.3, so there they slide, as real ones do. In soft ground a tyre stands in a furrow and pushes earth along with its side. The push for each tyre (`wallOf`), with d the depth of its lowest point under the ground beside it, w the width of the ground there and v the speed sideways:
+
+- as soon as it moves: w x (½ x density x g x Kp x (d + height of the wave)² + 2 x cohesion x d x root of Kp), Rankine's passive pressure, Kp = tan²(45° + phi / 2);
+- and more with speed: density x v² x d x w x Na, the speed term that McKyes added to Reece's formula for blades [5]. Na = 2 for a smooth, upright wall.
+
+It acts half as high as the tyre stands in the ground. Cohesion comes from the same table 1 in [1]: dry sand 1.04 kPa, sandy loam 1.72, lean clay 13.79, firm sand 1.3. The densities, 1,500 to 1,800 kg/m³, are ordinary textbook values that were not looked up.
+
+Result, thrown sideways on level ground: neither truck tips on the dirt road, gravel or slickrock at 45 mph. The Bronco goes over in mud from 20 mph and in sand from 35, not at every speed in between, because it also depends on how it bounces. On dune faces it goes over in some slides that start at 15 mph; from a standstill it slides down on its wheels. The Raptor R leans up to 55 degrees there. Hard steering and handbrake turns on level sand lean the trucks 5 degrees at most. For comparison: cars that slid sideways into soil in tests slowed at 1.62 g on average before they tripped [6].
+
+**The wave.** What a tyre pushes out of its furrow goes along in front of it, as real heaped earth in the map, and it pushes back through its height. It slips away around the ends of the tyre after 0.3 m, and after up to 1.2 m when the tyre pushes with half of the truck's weight. So it grows with the force that tips the truck: about 6 cm in a gentle slide, 15 to 20 cm just before the truck goes over. When the tyre lifts or stops, the wave stays behind as a ridge.
+
+Ruts are pressed where the tyre touches the ground, not under its hub: on a dune of 60% that is 25 cm further down the slope. Only sideways: fore and aft it would let the Bronco at 38 psi climb a dune from its foot, where it should dig in.
+
+## Marks of the body
+
+The skin of both trucks is a net of points 8 cm apart, on cuts measured from the drawn models (`SHAPES`), with the outsides of the wheels. Where the body presses on the ground, the points that touch give the area, weight over area gives the pressure, and Bekker's formula how deep it goes: a flat roof 0.7 cm in dry sand, an edge about 7. Marks go no deeper than the ground is loose, so there are none on rock. Mud closes over them. A body that slides shoves the loose earth along and leaves it in a heap where it stops. The marks are only felt as height: the edge of a mark does not catch the bumper (`firm` in `crawler.js`), or trucks would go nose over in their own dents.
+
 ## Stones, chips and sparks
 
 Only for the eye: nothing here touches the driving. All are drawn with the flying lumps, in the same one draw. The graphics card works out their whole way from how they start.
@@ -70,17 +93,20 @@ Now a small picture of how far away the cars are (`render/cover.js`) hides what 
 - How wide and how large tyres are goes by the kind of car, not by each car's data.
 
 - How many of the lumps are stones, how many chips and sparks come from how much rubbing (a chip for each 500 J, a spark for each 60 J, for a car of 1,700 kg), how fast they leave, how long sparks glow, and what stops a rolling stone (0.6 g).
+- How far a wave of earth goes along with a tyre (0.3 to 1.2 m), that it stands at 31 degrees, and how far a sliding body shoves earth (6 to 36 cm in a step).
 - The wind blows at 4.9 to 8.1 m/s. No figure for the wind that lifts this kind of dust has been checked.
 
 ## Not in it
 
 - Grip does not change with the soil. Dirt still has about 1 g (`Grip on dirt`), so trucks climb out of holes and through sand more easily than real ones.
 - Mud keeps the drag it had (`v48LiqStep` in `terrain.js`), so pressing its rut costs nothing extra. Mud closes over ruts, so they are felt but not drawn.
+- Tipping in soft ground, the wave and the marks of the body are missing where the crawling model does not drive: high range on Badlands, the Dirt Test Track, the Truck Proving Ground and own tracks.
+- Trees and rocks that a truck slides into only slow it down; they do not trip it.
 - Opponents, the lead car and ghosts leave no ruts and do not feel the player's.
 
 ## What it costs
 
-Three draws at most. On the software renderer at 960 x 540 a picture of a donut takes 5 to 11% longer than with painted ruts. A step of the physics takes 0.1 to 0.2 ms longer than with the first, flat version of the ruts. No real phone has been tried. The setting saves the drawing, not the physics, so that driving and times are the same.
+Three draws at most. On the software renderer at 960 x 540 a picture of a donut takes 5 to 11% longer than with painted ruts. A step of the physics takes 0.1 to 0.2 ms longer than with the first, flat version of the ruts. The push on the sides of tyres and the wave add 0.1 to 0.25 ms to a step of a truck in the park, and the marks of the body about 0.6 ms while it slides on its side or roof. No real phone has been tried. The setting saves the drawing, not the physics, so that driving and times are the same.
 
 ## For another model of the car
 
@@ -92,3 +118,5 @@ Three draws at most. On the software renderer at 960 x 540 a picture of a donut 
 2. Table 2.1 of a thesis at Politecnico di Torino, from Iagnemma et al. (2004): https://webthesis.biblio.polito.it/16627/1/tesi.pdf
 3. Rocscience, coefficients of restitution for RocFall: https://www.rocscience.com/help/rocfall/documentation/slope/materials/reference-tables/rocscience-coefficient-of-restitution-table-in-rocfall
 4. Mechanical sparks and ATEX: https://powderprocess.net/Safety/Mechanical_Sparks_ATEX.html
+5. Forces on a blade in soil, with McKyes' speed term: https://www.mdpi.com/2076-3417/15/22/12306
+6. SAE 900366, quoted in https://www.jhscientific.com/downloads/Rollovers.pdf
