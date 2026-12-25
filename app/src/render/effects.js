@@ -23,12 +23,12 @@ export function createMarks() {
   let next = 0, count = 0;
   return {
     mesh,
-    add({ x0, y0, x1, y1, alpha: dark, z0 = 0, z1 = 0 }) {
+    add({ x0, y0, x1, y1, alpha: dark, from = dark, half = HALF_WIDTH, z0 = 0, z1 = 0 }) { // from: how dark it begins
       const dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy);
       if (l < 0.25 || l > 40) return;
-      const nx = -dy / l * HALF_WIDTH, ny = dx / l * HALF_WIDTH, h0 = 0.9 + z0, h1 = 0.9 + z1;
+      const nx = -dy / l * half, ny = dx / l * half, h0 = 0.9 + z0, h1 = 0.9 + z1;
       position.array.set([x0 - nx, h0, y0 - ny, x0 + nx, h0, y0 + ny, x1 + nx, h1, y1 + ny, x1 - nx, h1, y1 - ny], next * 12);
-      alpha.array.fill(dark, next * 4, next * 4 + 4);
+      alpha.array.set([from, from, dark, dark], next * 4);
       position.addUpdateRange(next * 12, 12);
       alpha.addUpdateRange(next * 4, 4);
       position.needsUpdate = alpha.needsUpdate = true;

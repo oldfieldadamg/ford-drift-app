@@ -133,7 +133,7 @@ export function drive(sim,c,T,dt){
  if(boosting)c.boost=Math.max(0,c.boost-32*dt);else c.boost=Math.min(100,c.boost+sim.P.boostRegen*dt);
  const pw=sim.P.power*(boosting?sim.P.boostMul:1);let mx=sim.P.maxSpeed*(boosting?1.15:1);
  if(off)mx*=lerp(0.5,0.95,ofr);else if(dirt)mx*=lerp(0.82,1,ofr);
- const vf0=vf,loose=dirt&&!sim.as48&&!v40On(sim,c,vf)&&c.gm!=='drag',road=!air&&!dirt&&roadOn(sim,c),s46=!air&&(loose||road||v46On(sim,c));c.s46=s46; // v4.6: Simulation tyre model does its own drive, brakes, drag and yaw
+ const vf0=vf,loose=dirt&&!sim.as48&&!v40On(sim,c,vf)&&c.gm!=='drag',road=!air&&!dirt&&roadOn(sim,c),s46=!air&&(loose||road||v46On(sim,c));c.s46=s46;if(!road)c.feel=null; // v4.6: Simulation tyre model does its own drive, brakes, drag and yaw
  const v4a=c.v4p; // real drive, in slides too
  if(s46);else if(v4a&&!air&&vf>-5)vf=v4pDrive(sim,c,inp,vf,dt,boosting,off,dirt,ofr);
  else if(inp.throttle>0&&!air)vf+=pw*inp.throttle*dt*clamp(1-vf/mx,0,1)*(sim.P.drive==='awd'&&(off||dirt)?1.15:1)*(sim.P.drive==='fwd'&&(off||dirt)?0.92:1);
@@ -222,6 +222,7 @@ export function drive(sim,c,T,dt){
   const hT=c.air&&old?1.1*bk:0;c.heaveV+=((hT-c.heave)*Kp*1.4-c.heaveV*Dp*1.1)*dt;c.heave=clamp(c.heave+c.heaveV*dt,-3.2*bk,2.2*bk);
  }
  c.spin+=(road?c.wf:vf)*dt/WR;if(c.tg!=null)c.spinR+=Math.max(0,c.wr)*dt/WR;else if(!inp.hand)c.spinR+=vf*dt/WR;
+ if(c.each&&!road&&!c.crawl)for(let i=0;i<4;i++)c['turn'+i]+=vf*dt/WR; // off the asphalt or in the air for a moment
  // scoring
  c.drifting=on&&c.sp>110&&deg>14&&deg<115&&vf>1;
  if(c.drifting&&!c.noScore){
@@ -236,9 +237,9 @@ export function drive(sim,c,T,dt){
  const CC=c.car||CAR,ro=CC.wid/2-2,rx=c.x-ca*CC.len*.3,ry=c.y-sa*CC.len*.3; // rear axle
  const wl=[rx+sa*ro,ry-ca*ro],wr=[rx-sa*ro,ry+ca*ro];
  const spinR=c.tg===0&&(c.wr||0)-vf>45; // rear wheels spinning faster than the road (drift tyre model)
- const lockUp=road&&inp.brake>0&&Math.max(c.s46f,c.s46r)>2.2; // locked wheels, on whichever axle
+ const lockUp=road&&inp.brake>0&&Math.max(...c.feel.rub)>0.5; // smoke: a locked wheel's rubber does work of about 1, with ABS 0.05 to 0.3
  const skid=(c.slip>9||inp.hand||spinR||lockUp)&&c.sp>(spinR?25:60)&&!c.air&&!(c.fh>0.5);
- if(skid&&on&&!c.soil){ // in soft ground: ruts, soil.js
+ if(skid&&on&&!c.soil&&!road){ // in soft ground: ruts, soil.js. On the four wheels of road.js: render/rubber.js
   const al=clamp(0.22+c.slip*0.004,0.2,0.5);
   if(c.pl){const eA=T.elev?(q=>elevAt(T,q[0],q[1])):(()=>0);addMark(sim,c.pl[0],c.pl[1],wl[0],wl[1],al,eA(c.pl),eA(wl));addMark(sim,c.pr[0],c.pr[1],wr[0],wr[1],al,eA(c.pr),eA(wr));}
   c.pl=wl;c.pr=wr;

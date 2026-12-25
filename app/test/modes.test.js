@@ -58,7 +58,7 @@ for (const car of REAR) {
   });
 }
 
-test('the Drag Strip times are within 5% of the published figures', () => {
+test('the Drag Strip times are the tested ones or a touch quicker', () => { // Adam, Dec 25: like Car and Driver's, "a squeak faster perhaps"
   let compared = 0;
   for (const car of ['mustang', ...Object.keys(data.cars)]) {
     const sim = make({ gm: { dOpp: 'none' } });
@@ -71,7 +71,7 @@ test('the Drag Strip times are within 5% of the published figures', () => {
     for (const [what, got, real] of [['0-60 mph', d.t60, t60], ['1/4 mile', d.et, q], ...(q ? [] : [['0-100 mph', d.t100, t100]])]) {
       if (!real) continue;
       compared++;
-      assert.ok(Math.abs(got / real - 1) < 0.05, `${car} ${what}: ${got.toFixed(2)} s, published ${real} s`);
+      assert.ok(got / real < 1.012 && got / real > 0.94, `${car} ${what}: ${got.toFixed(2)} s, published ${real} s`);
     }
   }
   assert.ok(compared >= 18, `${compared} figures`);

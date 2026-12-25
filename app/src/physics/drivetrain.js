@@ -9,15 +9,15 @@ import { clamp, lerp } from './util.js';
 export const V4PU=0.22*0.44704,V4P_MPH=0.44704,V4P_FT=0.3048;
 const V4P_SPEC={
  mustang:{n:'Ford Mustang Dark Horse SC (2026)',hp:795,kg:1934,drive:'rwd',front:53,gears:7,v1:52.5,rpm:7500,gr:[52.5,79.8,104,132.5,164.3,191.1,238.1],shift:0.06,t60:2.9,t100:6.2,q:10.8,trap:131.8,vmax:180,lim:true,
-  src:'MotorTrend instrumented test (2026): 795 hp, 4,263 lb. Top speed is not published: 180 mph limiter assumed, like the GT500.'},
+  src:'MotorTrend test (2026, Track Pack, Cup 2 R tires): 0-60 2.9 s, 1/4 mile 10.8 s @ 131.8 mph, 4,263 lb. Car and Driver: 3.0 s, 10.8 s @ 134 mph, 180 mph limiter.'},
  chevrolet_corvette_c8:{n:'Chevrolet Corvette C8 Stingray Z51 (2020)',hp:495,kg:1655,drive:'rwd',front:40,gears:8,v1:35,rpm:6500,gr:[35,57.8,83.4,107.1,132.1,164.1,192,221.2],shift:0.06,t60:2.8,q:11.2,trap:122,vmax:194,
   src:'Car and Driver test: 0-60 2.8 s, 1/4 mile 11.2 s @ 122 mph. 495 hp, 3,649 lb, 194 mph (Chevrolet).'},
  ford_gt_2017:{n:'Ford GT (2017)',hp:647,kg:1474,drive:'rwd',front:42,gears:7,v1:52,rpm:7000,gr:[52,73.1,98.3,124.2,155.5,190.7,232.1],shift:0.06,t60:3.0,q:10.8,trap:134,vmax:216,
-  src:'Car and Driver test: 0-60 3.0 s, 1/4 mile 10.8 s @ 134 mph. 647 hp, 3,250 lb, 216 mph (Ford).'},
+  src:'Car and Driver test: 0-60 3.0 s, 1/4 mile 10.8 s @ 134 mph (MotorTrend: also 3.0 and 10.8 s). 647 hp, 3,250 lb, 216 mph (Ford).'},
  f150_raptor_r:{n:'Ford F-150 Raptor R (2024)',hp:700,kg:2757,drive:'awd',front:56,gears:10,v1:40,rpm:7000,gr:[40,62.9,87.5,106.2,123.6,147.3,187.8,219.9,272.6,295.3],shift:0.14,t60:3.6,q:12.0,trap:112,vmax:114,lim:true,cda:1.3,
-  src:'Car and Driver test: 0-60 3.6 s, 1/4 mile 12.0 s @ 112 mph, 114 mph limiter. 700 hp, 6,077 lb.'},
+  src:'Car and Driver test of the 2023 truck: 0-60 3.6 s, 1/4 mile 12.0 s @ 112 mph, 114 mph limiter. 700 hp, 6,077 lb.'},
  toyota_ae86_trueno:{n:'Toyota AE86 Sprinter Trueno GT-Apex',hp:118,kg:970,drive:'rwd',front:53,gears:5,v1:33.4,rpm:7600,gr:[33.4,59.2,86.5,119.8,139.1],shift:0.35,t60:8.2,q:16.0,vmax:124,
-  src:'120 PS, 970 kg, 0-100 km/h 8.5 s (about 8.2 s to 60 mph), 1/4 mile 16.0 s, 124 mph (fastestlaps.com).'},
+  src:'120 PS, 970 kg, 1/4 mile 16.0 s, 124 mph (fastestlaps.com). 0-60 8.2 s is an estimate. The UK Corolla GT with the same engine did 8.6 s and 16.4 s (Autocar, 1984), probably without the 1-foot rollout, which is worth 0.3 to 0.4 s here.'},
  redbull_rb22_2026:{n:'Red Bull RB22 (2026 F1)',hp:1000,kg:768,drive:'rwd',front:45,gears:8,v1:62,rpm:12000,shift:0.03,df:4.5,t60:2.5,pts:[[124.3,4.9]],vmax:215,
   src:'2026 F1 rules: about 1,000 hp (ICE + electric), 768 kg with driver. Times are typical F1 figures (0-100 km/h about 2.6 s, 0-200 km/h about 4.9 s), estimated.'}
 };
@@ -57,7 +57,7 @@ export function v4pTick(M,S,thr,dt,e){
   if(x>=1||(M.lim&&v>=M.lim*vk)){S.lim=true;S.x=Math.min(S.x,1.01);} // rev limiter / governor
   else{const xe=Math.max(x,S.g===0?V4P_XL:0.2);F=thr*M.kp*M.hp*745.7*pK*v4pShape(xe,M.turbo)/(xe*vr); // wheel force through the gearbox (clutch slips at launch)
    if(S.g===0&&M.tc>1&&x<V4P_XL)F*=1+(M.tc-1)*(1-x/V4P_XL); // torque converter multiplies torque while it slips
-   const Fmax=((e.muCap?Math.min(M.mu*(e.mu||1),e.muCap):M.mu*(e.mu||1))*V4P_G*m+M.df*0.5*V4P_RHO*v*v)*v4pWd(M,e);
+   const Fmax=((e.muCap?Math.min(M.mu*(e.mu||1),e.muCap):M.mu*(e.mu||1)*(e.go||1))*V4P_G*m+M.df*0.5*V4P_RHO*v*v)*v4pWd(M,e);
    F*=shk;if(F>Fmax){F=Fmax;S.spin=true;}}}
  const R=(0.5*V4P_RHO*M.cda*(e.air||1)*v*v+V4P_CRR*m*V4P_G*(v>0.05?1:0))*(e.rk==null?1:e.rk);
  return (F-R)/(m*V4P_INERT);
@@ -108,9 +108,13 @@ export function v4pModelOf(sim,car){
  const I=v4pInfo(sim,car),sp=I.sp,key=car.id+'|'+(I.real?'r':I.cls)+'|'+sp.hp+'|'+sp.kg+'|'+sp.vmax+'|'+sp.drive+'|'+(sp.t60||0)+'|'+(sp.q||0);
  if(sim.V4P.cache[key])return sim.V4P.cache[key];let M;
  if(I.real)M=v4pFit(sp);else{const tk='tpl|'+I.cls,T=sim.V4P.cache[tk]||(sim.V4P.cache[tk]=v4pFit(I.tpl));M=v4pBuild(sp,T.kp,T.mu,T.cda);M.df=T.df;}
- M.info=I;M.bd=v4pBrakeData(car,I);M.mub=v4pBrakeFit(M,M.bd);return sim.V4P.cache[key]=M;}
+ M.info=I;M.bd=v4pBrakeData(car,I,sim.as48);M.mub=v4pBrakeFit(M,M.bd);return sim.V4P.cache[key]=M;}
 export const V42_DCAP=1.2;
 function v42DriftTyres(sim,car,c){const t=lookOf(sim,car).tyre;return t==='drift'||(!!c&&c.gm==='drift'&&(sim.save.opts.acc||'auto')!=='all');}
+export const QUICK=1.02; // Adam, Dec 25: like the tested times, but "a squeak faster perhaps". With 2% more push and grip most cars are about 0.1 s quicker to 60 mph than their test
+const HOOKS={ford_mustang_mach1_2021:1.03}; // with real wheel slip its slow shift to third falls just before 60 mph, in the test just after: a little more grip makes up for it
+function v4pLate(M){ // where power sets the pace, the quarter mile and 0-60 of a test do not always agree in this simple model: 0-60 leads
+ const goal=M.info.real&&M.sp.t60;return goal?clamp(v4pRun(M,25).t60/goal,1,1.1):1;}
 export function v4pEnv(sim,car,c){ // live scales from your tuning, upgrades and tyres (the fit is for the car as tested)
  const raw=Object.assign({},CAR.base,car.base||{},tuneOf(sim,car.id)||{}),st=Object.assign({},CAR.base,car.base||{}),L=k=>upLevel(sim,k);
  const ty=TYRES[lookOf(sim,car).tyre]||TYRES.sport,ty0=TYRES[(car.look&&car.look.tyre)||'sport']||TYRES.sport,drag=!!(c&&c.gm==='drag');
@@ -118,7 +122,10 @@ export function v4pEnv(sim,car,c){ // live scales from your tuning, upgrades and
  const e={p:clamp((+raw.power||1)/(+st.power||1),0.1,5)*(1+0.08*L('engine')),m:clamp((+raw.mass||1)/(+st.mass||1),0.3,3),
   vk:clamp((+raw.maxSpeed||1)/(+st.maxSpeed||1),0.3,3)*(1+0.04*L('engine'))*(ty.vs||1),mu:tg*(1+0.06*L('tires')),muCap:dt?V42_DCAP*(1+0.06*L('tires')):0,drive:v27DriveOf(sim,car),bk:clamp((+raw.brake||1)/(+st.brake||1),0.3,1.1),
   air:sim.as48?1:clamp((+raw.drag||0.18)/(+st.drag||0.18),0.1,5)}; // 5.3: the drag slider is the car's drag area, as a share of the tested car's
- if(v48OffTrack(sim,c&&c.track?c.track:sim.save.track)){e.mu*=V48.offG;if(v48Road(car)){e.mu*=0.8;e.p*=0.8;e.vk*=0.9;}}
+ const loose=v48OffTrack(sim,c&&c.track?c.track:sim.save.track);
+ if(c&&!sim.as48&&!loose&&['ta','race','drag'].includes(c.gm)){ // on asphalt a launch is the tested one, a touch quicker, whatever tires the drive mode brings: the drag strip always did it so. Upgrades and the car's own tune still count
+  const M=v4pModelOf(sim,car);e.go=QUICK*(HOOKS[car.id]||1)/Math.max(1,tg);e.p*=QUICK*(M.late??=v4pLate(M));}
+ if(loose){e.mu*=V48.offG;if(v48Road(car)){e.mu*=0.8;e.p*=0.8;e.vk*=0.9;}}
  return e;}
 export function v4pReal(sim,c){if(!c)return false;if(c.gm==='drag')return true;const o=sim.save.opts.acc||'auto';if(o==='arcade')return false;return c.gm==='ta'||c.gm==='race'||c.gm==='drift';}
 export function v4pDrive(sim,c,inp,vf,dt,boosting,off,dirt,ofr){

@@ -7,6 +7,9 @@ import { V4PU } from '../src/physics/drivetrain.js';
 import { curve } from '../src/physics/road.js';
 import { createSim } from '../src/physics/sim.js';
 import { data, seeded } from './load.js';
+import { darkness } from '../src/render/rubber.js';
+import { createFlex } from '../src/render/flex.js';
+import { readPose } from '../src/render/pose.js';
 
 const DT = 1 / 120, MPH = 0.22, FT = V4PU / 0.3048, ALL = ['mustang', ...Object.keys(data.cars)], STRONG = ['mustang', 'ford_mustang_gtd_2025', 'ford_gt_2017'];
 
@@ -104,4 +107,38 @@ test('the lamps and the tyres tell what happens', () => {
   assert.equal(lamps(drive('mustang', { mode: 'drift', seconds: 0.5, input: () => ({}) })), undefined);
   drive('mustang', { mph: 60, seconds: 1, opts: { abs: false }, input: () => ({ brake: 1 }), see(s) { loud = Math.max(loud, squeal(s)); } });
   assert.ok(loud > 0.1, `locked wheels squeal: ${loud}`);
+});
+
+/** What the ABS of a car does on a full stop from 80 mph: let-gos per second of every wheel, and what the picture gets. */
+const pulses = car => {
+  const times = [0, 0, 0, 0], was = [], dark = [], pull = [], turns = [[], []], flex = createFlex(), sizes = Array(4).fill({ width: 0.28, side: 0.1, rim: 0.5 });
+  let time = 0;
+  drive(car, { mph: 80, input: () => ({ brake: 1 }), see(c, t) {
+    if (Math.hypot(c.vx, c.vy) * MPH < 10) return false;
+    c.w46.abs.forEach((a, i) => { const off = a === 'drop' || a === 'wait'; if (off && !was[i]) times[i]++; was[i] = off; });
+    const pose = flex.settle({ state: c, params: { mass: 1900 }, track: {} }, readPose(c), sizes, DT);
+    if (t > 0.4) { dark.push(darkness(c.feel.rub[0])); pull.push(pose.fore0); turns[0].push(c.wf / Math.hypot(c.vx, c.vy)); turns[1].push(c.wr / Math.hypot(c.vx, c.vy)); }
+    time = t;
+  } });
+  return { rate: times.map(n => n / time), dark, pull, turns };
+};
+const swings = (list, by) => { let n = 0, way = 0, low = list[0], high = list[0]; for (const x of list) { high = Math.max(high, x); low = Math.min(low, x); if (way >= 0 && x < high - by) { way = -1; n++; low = x; } else if (way <= 0 && x > low + by) { way = 1; high = x; } } return n; };
+
+test('ABS lets the brakes go as often as in the published test: 2 to 4 times a second in front, 4 to 6 behind', () => {
+  for (const car of ALL) {
+    const { rate: [front, , rear] } = pulses(car);
+    assert.ok(front > 2 && front < 4.6, `${car}: ${front} in front`);
+    assert.ok(rear > 3.5 && rear < 6.6, `${car}: ${rear} behind`);
+  }
+});
+
+test('and it shows: in how the wheels turn, in the lines they leave and in how the tyres give', () => {
+  const { dark, pull, turns } = pulses('mustang');
+  assert.ok(swings(turns[0], 0.03) >= 5 && swings(turns[1], 0.02) >= 5, 'the wheels slow down and catch up');
+  assert.ok(swings(dark, 0.05) >= 5 && Math.max(...dark) > 0.15 && Math.min(...dark) < 0.08, `lines from ${Math.min(...dark)} to ${Math.max(...dark)}`);
+  assert.ok(Math.max(...pull) < 0, 'the road pulls the tread back');
+  assert.ok(Math.max(...pull) - Math.min(...pull) > 0.03, `by ${Math.min(...pull)} to ${Math.max(...pull)}`);
+  let still = 0;
+  drive('mustang', { mph: 60, seconds: 4, input: () => ({}), see(c) { still = Math.max(still, ...c.feel.rub.map(darkness)); } });
+  assert.equal(still, 0, 'a car that rolls leaves nothing');
 });

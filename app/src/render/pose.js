@@ -14,6 +14,7 @@ export function readPose(state, out = {}) {
   out.roll -= state.bodyR || 0;
   out.gr = -out.gr; // the physics counts up on the right side as positive, a turn on the screen down on the right. v4.8 missed this: its cars leaned into hillsides
   out.own = !!state.crawl; // the wheels have hub and turn
+  out.each = !!state.each; // every wheel turns by itself
   const roll = state.ro;
   out.phi = roll ? roll.s * roll.phi : 0;
   out.yc = roll ? roll.yc : 0;
@@ -41,5 +42,6 @@ export function blendPose(a, b, t, out = {}) {
   if (!a.rolling) out.phi = b.phi, out.yc = b.yc;
   out.rolling = b.rolling;
   out.own = !!a.own && !!b.own;
+  out.each = !!a.each && !!b.each;
   return out;
 }
