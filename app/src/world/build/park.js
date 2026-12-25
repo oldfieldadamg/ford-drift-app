@@ -27,10 +27,10 @@ export function parkLook(park, px, pz, high, flat) {
     const { half } = p.trail, wheel = Math.exp(-(((Math.abs(p.y) - 0.88) / 0.34) ** 2)), way = ease((half + 0.4 * noise(p.s / 3, p.y / 2, 19) - p.d) / 1.8) * (1 - dune); // wind covers every track on the dunes
     const earth = mix(mix(EARTH, SAND, red), GRASS, p.trail.lap ? 0.3 * Math.exp(-((p.y / 0.35) ** 2)) + 0.45 * ease((p.d - 2.2) / 1.6) : 0);
     colour = mix(colour, times(earth, 1 - 0.17 * wheel), way * (1 - bare));
-    if (bare) colour = times(colour, 1 - 0.22 * wheel * bare * way); // rubber, where the wheels go
+    if (bare) colour = times(colour, 1 - (0.22 + 0.36 * (on?.worn || 0) * (0.7 + 0.3 * noise(p.s / 1.5, p.y * 2, 26))) * wheel * bare * way); // rubber, where the wheels go; black on the walls of Hell's Gate
   }
   if (on?.rock) colour = mix(colour, mix(red > 0.5 ? times(SAND, 0.75) : GRANITE, DARK, 0.7 - 0.6 * on.id), on.rock * 0.9);
-  if (on?.face && p.d < p.trail.half + 3) colour = mix(colour, [0.36, 0.22, 0.16], on.face * 0.75);
+  if (on?.face && p.d < p.trail.half + 3) colour = mix(colour, [0.36, 0.22, 0.16], on.face * (on.worn ? 0.95 : 0.75));
   if (on?.mud) colour = mix(colour, MUD, on.mud);
   const lab = inLab(x, z);
   if (lab > 0) {
@@ -76,7 +76,7 @@ export function buildPark(X) {
     }
     if (!t.lap) for (let s = 40; s < t.length - 40; s += 5) { // painted dashes on the rock, as on the slickrock trails of Moab
       const n = 4, long = 0.9, wide = 0.07, [mx, mz] = park.placeAt(t.id, s);
-      if (park.bare(mx / METRE, mz / METRE) < 0.6) continue;
+      if (park.bare(mx / METRE, mz / METRE) < 0.6 || park.lies(park.near(mx / METRE, mz / METRE))?.face > 0.2) continue;
       for (let k = 0; k < n; k++) flat.quad(...[[k, -1], [k + 1, -1], [k + 1, 1], [k, 1]].map(([i, e]) => { const [x, z] = park.placeAt(t.id, s + long * i / n, e * wide); return [x, ground(x, z) + up, z]; }), WHITE, 8, [0, 1, 0]);
     }
   }

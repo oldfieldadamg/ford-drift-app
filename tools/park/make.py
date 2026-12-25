@@ -131,8 +131,8 @@ def slide(P):
 FIN = slide(FIN)
 
 
-def bed(P, wide, over, soft, loop=False, keep=False, dip=None, steep=MOST):
-    """Levels the ground along a way. keep: only where it is steeper or leans more than it may, the rest stays as it is."""
+def bed(P, wide, over, soft, loop=False, keep=False, dip=None, steep=MOST, leave=0):
+    """Levels the ground along a way. keep: only where it is steeper or leans more than it may, the rest stays as it is. leave: 1 where nothing may be touched."""
     global ground, gauss
     gauss = gaussian_filter(ground, 1.2)
     h = at(ground, P)
@@ -152,7 +152,7 @@ def bed(P, wide, over, soft, loop=False, keep=False, dip=None, steep=MOST):
     if keep:
         lean = np.clip(c, -LEAN, LEAN)
         need = np.maximum(ease(abs(b - h) / .25), ease((abs(c) - LEAN) / .08))
-        need = np.clip(gaussian_filter1d(gaussian_filter1d(need, 1) * 1.6, 3), 0, 1)
+        need = np.clip(gaussian_filter1d(gaussian_filter1d(need, 1) * 1.6, 3), 0, 1) * (1 - leave)
         lean = gaussian_filter1d(lean, 3)
         w = need[k] * (1 - ease((d - wide) / over))
         b = h * (1 - need) + b * need
@@ -204,7 +204,44 @@ GATE = way([(690, 862), (698, 890), (714, 899), (736, 901), (760, 902), (800, 90
 JUMPS = even(np.array([(80., 888.), (636., 888.)]))
 sand = np.maximum(sand, ease((13 + noise(9, 2) * 5 - beside(DUNES)[0]) / 6))  # the way back to the start is sand, too, blown out of the dunes
 bed(ROAD, 4, 9, 20)
-bed(GATE, 2.4, 3.5, 1.5, keep=True, steep=.6)
+# The two gullies of the gate stay as they were measured, and the way runs over their deepest line. Between points 1 m apart a scan sees gentler walls than there are, so they are filled up
+# to GULLIES; the crack in the middle and the steep steps are formulas in south.js, and so is the V itself near its middle (VEES).
+GULLIES = ((390, 426, .45, .6), (520, 571, 1.05, .95))   # from, to, and the least that the left and the right wall rise for every metre away from the middle
+inside = lambda s, a, b, over: ease((s - a) / over + 1) * ease((b - s) / over + 1)
+for _ in range(40):
+    s, t = np.arange(len(GATE)), np.gradient(GATE, axis=0)
+    t /= np.hypot(*t.T)[:, None]
+    n = np.c_[-t[:, 1], t[:, 0]]
+    w = sum(inside(s, a, b, 10) for a, b, *_ in GULLIES)
+    GATE = GATE + n * (np.clip((at(ground, GATE - 1.2 * n) - at(ground, GATE + 1.2 * n)) * .3, -.3, .3) * w)[:, None]
+    GATE = np.where(w[:, None] > 0, np.c_[gaussian_filter1d(GATE[:, 0], 3, mode='wrap'), gaussian_filter1d(GATE[:, 1], 3, mode='wrap')], GATE)
+GATE = even(GATE)
+bed(GATE, 2.4, 3.5, 1.5, keep=True, steep=.6, leave=sum(inside(np.arange(len(GATE)), a, b, 6) for a, b, *_ in GULLIES))
+d, y, k = beside(GATE)
+floor = gaussian_filter1d(at(ground, GATE), 2)
+t = np.gradient(GATE, axis=0); t /= np.hypot(*t.T)[:, None]; n = np.c_[-t[:, 1], t[:, 0]]
+rises = lambda side: gaussian_filter1d(sum((at(ground, GATE + side * q * n) - floor) / q for q in (1.5, 2, 2.5)) / 3, 3)
+VEES = []                                         # for south.js, one number a metre: the floor, and how much the left and the right wall rise. A V is too sharp for squares of 1 m
+for a, b, left, right in GULLIES:
+    q = slice(a - 12, b + 13)
+    VEES.append({'from': a - 12, **{name: np.round(v[q] * 100).astype(int).tolist() for name, v in (('floor', floor), ('left', np.maximum(rises(-1), left)), ('right', np.maximum(rises(1), right)))}})
+    lift = np.maximum(0, floor[k] + np.where(y < 0, left, right) * np.minimum(d, 3.4) - ground)
+    ground = ground + lift * ease((10 - d) / 6.6) * inside(k, a, b, 5)
+# Silver Sands crosses the end of a steep face at a slant there, where trucks in soft sand slid off the line: driven flatter
+q = np.arange(len(DUNES))
+bed(DUNES, 4.5, 9, 3, loop=True, keep=True, steep=.6, leave=1 - ease((q - 1150) / 12) * ease((1222 - q) / 12))
+# A way back up the far dune: a ramp of sand along its steep face, and its sides lie as steep as sand does
+BACK = way([(236, 1400), (262, 1399), (300, 1390), (345, 1375), (390, 1358), (428, 1342), (452, 1326), (478, 1303)])
+s = np.arange(len(BACK))
+top = at(gaussian_filter(ground, 3), BACK)
+up = np.interp(s, [0, 16, len(BACK) - 48, len(BACK) - 1], [8.2, 8.2, top[-40], top[-1]])
+up = gaussian_filter1d(up, 6, mode='nearest')
+d, y, k = beside(BACK)
+over = np.maximum(0, np.sqrt(np.maximum(0, d - 4.5) ** 2 + 1) - 1) * .6
+ends = ease((len(BACK) - 1 - k) / 20) * ease((k + 1) / 10)
+ground = ground * (1 - ends) + np.clip(ground, up[k] - over, up[k] + over) * ends
+sand = np.maximum(sand, ease((d < 40) * (12 - d) / 5))
+g = np.gradient(at(ground, BACK)); print('back up the far dune', len(BACK), 'm, steepest', g.max().round(2), 'leans', abs(leans(BACK)[0]).max().round(2))
 smooth = gaussian_filter(ground, 1.5)
 slope = np.hypot(*np.gradient(smooth))
 more = SHAPE[0] - bare.shape[0]
@@ -249,7 +286,7 @@ data = {
     'survey': {'fine': part(lo[0], lo[1], hi[0], hi[1], 1), 'wide': part(-OUT, -OUT, W + OUT, H + OUT, 3), 'far': grid(far, -1200, -1200, 25, .02),
                'also': [part(-10, 836, 700, 1420, 2, .02), part(690, 846, 1126, 1166, 1)]},
     'cover': {'x0': -OUT, 'z0': -OUT, 'G': 4, 'nx': len(range(0, SHAPE[1], 4)), 'nz': len(range(0, SHAPE[0], 4)), 'red': cover(red), 'stone': cover(bare), 'trees': cover(wood), 'sand': cover(sand)},
-    'meadow': np.round(MEADOW[:-1:2] * 100).astype(int).ravel().tolist(), 'fins': flat(FIN), 'south': flat(ROAD), 'dunes': flat(DUNES[:-1]), 'jumps': flat(JUMPS), 'gate': flat(GATE[:-1]),
+    'meadow': np.round(MEADOW[:-1:2] * 100).astype(int).ravel().tolist(), 'fins': flat(FIN), 'south': flat(ROAD), 'dunes': flat(DUNES[:-1]), 'jumps': flat(JUMPS), 'back': flat(BACK), 'gate': flat(GATE[:-1]), 'vees': VEES,
 }
 to = Path(__file__).resolve().parents[2] / 'app/data/tracks/survey-park.json'
 to.write_text(json.dumps(data, separators=(',', ':')) + '\n')
@@ -264,7 +301,7 @@ if len(sys.argv) > 2:
     rgb = np.where((sand > .5)[..., None], l[..., None] * [1.2, 1.1, .8], rgb)
     rgb[:len(lake)][(ground[:len(lake)] < LEVEL) & (lake > .02)] = [.2, .4, .6]
     im = Image.fromarray((np.clip(rgb, 0, 1) * 255).astype('u1')); D = ImageDraw.Draw(im)
-    for P, c in ((MEADOW, 'white'), (FIN, 'red'), (ROAD, 'white'), (DUNES, 'blue'), (JUMPS, 'black'), (GATE, 'cyan')):
+    for P, c in ((MEADOW, 'white'), (FIN, 'red'), (ROAD, 'white'), (DUNES, 'blue'), (JUMPS, 'black'), (BACK, 'black'), (GATE, 'cyan')):
         D.line([(x + OUT, z + OUT) for x, z in P], fill=c, width=2)
         for q in range(0, len(P), 200): D.text((P[q][0] + OUT + 4, P[q][1] + OUT), str(q), fill='yellow')
     im.save(sys.argv[2])

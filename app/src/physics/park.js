@@ -3,7 +3,7 @@
 // Lengths in this file are metres: x to the right and z down the map, s along a trail and y to the right of its middle. Where the sizes come from: docs/offroad-park.md.
 import { chance, noise } from './rock-trail.js';
 import { AREA, GRIP, inLab, labGround, labHeight, nearLab, overWater, POOLS, ROAD, STRIPS, stripAt } from './surface-lab.js';
-import { SOUTH, SOUTH_LIES, SOUTH_SIGNS } from './south.js';
+import { SOUTH, SOUTH_LIES, SOUTH_SIGNS, veeAt } from './south.js';
 import { surveyElev } from './survey.js';
 import { clamp } from './util.js';
 
@@ -143,7 +143,10 @@ function createPark(file) {
   const bare = (x, z) => ease((grows('stone', x, z) - 0.42 + 0.1 * noise(x / 1.7, z / 1.7, 11)) * 6); // the edge between rock and earth is ragged
   const units = g => (Array.isArray(g) ? g.map(units) : { ...g, x0: g.x0 * METRE, z0: g.z0 * METRE, G: g.G * METRE, base: g.base * METRE, step: g.step * METRE });
   const base = surveyElev({ survey: Object.fromEntries(Object.entries(file.survey).map(([k, g]) => [k, units(g)])) }).f;
-  const plain = (x, y) => base(x, y) + (lies(near(x / METRE, y / METRE))?.h || 0) * METRE, start = base(ROAD.x * METRE, ROAD.from * METRE) / METRE;
+  const plain = (x, y) => {
+    const p = near(x / METRE, y / METRE), vee = p.trail?.id === 'gate' && veeAt(file.vees, p.s, p.y), h = base(x, y) + (lies(p)?.h || 0) * METRE;
+    return vee ? h + (vee.level * METRE - base(x, y)) * vee.share : h;
+  }, start = base(ROAD.x * METRE, ROAD.from * METRE) / METRE;
   const height = (x, y) => (nearLab(x / METRE, y / METRE) ? labHeight(x / METRE, y / METRE, plain(x, y) / METRE, start) * METRE : plain(x, y));
   const LAKE = { from: 636, to: 836, left: 118, right: 422 }, level = file.level, over = (x, z) => ((x < LAKE.left || x > LAKE.right || z < LAKE.from || z > LAKE.to) && !overWater(x, z) ? -1 : level - height(x * METRE, z * METRE) / METRE), depth = (x, z) => Math.max(0, over(x, z));
   /** A point beside a trail on the map in game units, and the heading there. */

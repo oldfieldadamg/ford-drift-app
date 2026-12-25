@@ -16,13 +16,13 @@ function begin(car = TRUCKS[0], from, save = {}) {
   return { sim, c: sim.state, park: sim.track.park, said };
 }
 /** A driver with a steady speed, who slows down for bends. air: 0 for 38 psi, 1 for 20, 2 for 12. Returns how far they got, the steepest lean, the longest flight and whether they tipped over. */
-function drive(car, id, from, to, mph, { range = 'high', lockers = 0, air = 0 } = {}) {
-  const { sim, c, park, said } = begin(car), trail = park.trails.find(t => t.id === id), long = trail.length, at = s => park.placeAt(id, trail.closed ? (s % long + long) % long : clamp(s, 0, long - 1)), [x, y, a] = at(from);
+function drive(car, id, from, to, mph, { range = 'high', lockers = 0, air = 0, aside = 0 } = {}) {
+  const { sim, c, park, said } = begin(car), trail = park.trails.find(t => t.id === id), long = trail.length, at = s => park.placeAt(id, trail.closed ? (s % long + long) % long : clamp(s, 0, long - 1), aside), [x, y, a] = at(from);
   Object.assign(c, { cd: 0, x, y, a, z: null, vx: 0, vy: 0, wheels: null });
   Object.assign(c.low, { range, lockers, air, psi: [38, 20, 12][air] });
   sim.step(DT, IDLE);
   const bend = q => Math.abs(turnTo(at(q + 16)[2] - at(q)[2])) / 16, most = q => { let v = mph; for (let d = 0; d < 30; d += 5) { const k = bend(q + d); if (k > 0.002) v = Math.min(v, Math.sqrt(0.14 * 9.81 / k + 2 * d) * 2.237); } return v; };
-  let s = from, best = from, since = 0, time = 0, lean = 0, up = 0, flight = 0, over = false;
+  let s = from, best = from, since = 0, time = 0, lean = 0, up = 0, flight = 0, rub = 0, over = false;
   while (s < to && time < 900 && since < 10) {
     let near = Infinity, on = s;
     for (let q = s - 4; q < s + 25; q++) { const [px, py] = at(q), d = (px - c.x) ** 2 + (py - c.y) ** 2; if (d < near) { near = d; on = q; } }
@@ -31,10 +31,11 @@ function drive(car, id, from, to, mph, { range = 'high', lockers = 0, air = 0 } 
     sim.step(DT, { steer: clamp(off * 2.2, -0.7, 0.7), throttle: slow > -0.3 ? clamp(slow * 0.35 + 0.3, 0, 1) : 0, brake: slow < -1 ? clamp(-slow * 0.25, 0, 1) : 0, hand: false });
     time += DT; since += DT; lean = Math.max(lean, Math.abs(c.gr) * 57.3);
     up = c.crawl.hubs.reduce((sum, h) => sum + h.load, 0) < 100 ? up + DT : 0; flight = Math.max(flight, up);
+    if (c.crawl.touch > 300) rub += DT;
     over ||= c.crawl.Z[2] < 0.2;
     if (s > best + 0.5) { best = s; since = 0; }
   }
-  return { s: best, lean, flight, over, said };
+  return { s: best, lean, flight, rub, over, said };
 }
 
 for (const car of TRUCKS) {
@@ -49,6 +50,15 @@ for (const car of TRUCKS) {
     assert.ok(whoops.s >= 479 && !whoops.over, `whoops: ${whoops.s.toFixed(0)} of 480 m`);
     assert.ok(jumps.s >= 539 && !jumps.over, `jumps: ${jumps.s.toFixed(0)} of 540 m`);
     assert.ok(jumps.flight > 0.4 && jumps.flight < 1.6, `${jumps.flight.toFixed(2)} s in the air`);
+  });
+  test(`${car} has to straddle the crack in Hell's Gate: a foot off it scrapes along the wall, two feet off it is stuck there`, () => {
+    const climb = aside => drive(car, 'gate', 505, 600, 3, { range: 'low', lockers: 1, aside }), clean = climb(0);
+    assert.ok(clean.s >= 599 && clean.rub === 0 && clean.lean < 25, `in the middle: ${clean.s.toFixed(0)} m, scrapes ${clean.rub.toFixed(1)} s, leans ${clean.lean.toFixed(0)}`);
+    for (const side of [-1, 1]) { const foot = climb(side * 0.3), two = climb(side * 0.62); assert.ok(foot.rub > 1, `a foot off: ${foot.rub.toFixed(1)} s`); assert.ok(two.s < 598 && two.rub > 5, `two feet off: ${two.s.toFixed(0)} m, ${two.rub.toFixed(1)} s`); }
+  });
+  test(`${car} gets back up the far dune on its ramp`, () => {
+    const ramp = drive(car, 'back', 6, 262, 14, { air: 1 });
+    assert.ok(ramp.s >= 261 && ramp.lean < 10, `it gets to ${ramp.s.toFixed(0)} of 262 m`);
   });
   test(`${car} goes over the narrow fin, down into Hell's Gate and out of it, in low range with the back locked`, () => {
     for (const [from, to] of [[30, 230], [330, 640]]) {
