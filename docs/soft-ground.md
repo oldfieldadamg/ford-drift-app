@@ -55,7 +55,18 @@ On hard ground a sliding tyre pulls no harder than its grip, 0.68 on dirt and 0.
 
 It acts half as high as the tyre stands in the ground. Cohesion comes from the same table 1 in [1]: dry sand 1.04 kPa, sandy loam 1.72, lean clay 13.79, firm sand 1.3. The densities, 1,500 to 1,800 kg/m³, are ordinary textbook values that were not looked up.
 
-Result, thrown sideways on level ground: neither truck tips on the dirt road, gravel or slickrock at 45 mph. The Bronco goes over in mud from 20 mph and in sand from 35, not at every speed in between, because it also depends on how it bounces. On dune faces it goes over in some slides that start at 15 mph; from a standstill it slides down on its wheels. The Raptor R leans up to 55 degrees there. Hard steering and handbrake turns on level sand lean the trucks 5 degrees at most. For comparison: cars that slid sideways into soil in tests slowed at 1.62 g on average before they tripped [6].
+Result, thrown sideways across level ground at 15, 25, 35 and 45 mph, on 38 psi (`/mnt/project-files/tip-or-slide/one.mjs` in the project files):
+
+| Ground | Bronco goes over at | Raptor R goes over at |
+|---|---|---|
+| Dirt road, slickrock | never | never |
+| Gravel, loose for 3 cm | 45 | never |
+| Red earth between the rocks | 35, 45 | 45 |
+| Firm sand | 25, 35, 45 | 35, 45 |
+| Sugar sand of the Surface Lab | 35, 45 | 25, 35, 45 |
+| Mud | 45 | never |
+
+It is no fixed speed: a truck that just stays up at one speed may go over at a lower one, because it bounces, and a slightly different start can end differently. In the flat sand between the dunes the Bronco leaned 45 degrees at 35 mph and stayed up; aired down to 12 psi it goes over at 25. On dune faces the Bronco goes over in some slides that start at 15 mph; from a standstill it slides down on its wheels. The Raptor R leans up to 55 degrees there. Hard steering and handbrake turns on level sand lean the trucks 5 degrees at most. For comparison: cars that slid sideways into soil in tests slowed at 1.62 g on average before they tripped [6].
 
 **The wave.** What a tyre pushes out of its furrow goes along in front of it, as real heaped earth in the map, and it pushes back through its height. It slips away around the ends of the tyre after 0.3 m, and after up to 1.2 m when the tyre pushes with half of the truck's weight. So it grows with the force that tips the truck: about 6 cm in a gentle slide, 15 to 20 cm just before the truck goes over. When the tyre lifts or stops, the wave stays behind as a ridge.
 
