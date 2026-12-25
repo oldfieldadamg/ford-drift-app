@@ -1,6 +1,5 @@
 // The SETTINGS page, made from the table in settings-list.js, and the HELP page.
 import { OLD_GAME, siteFolder } from '../core/site.js';
-import news from '../../data/whats-new.json';
 import { VERSION } from '../core/version.js';
 import { ask } from './ask.js';
 import { button, check, choice, el, onTap, slider } from './dom.js';
@@ -61,9 +60,11 @@ function ownSong({ sounds }, redraw) {
     el('p', {}, sounds.file.name ? `Loaded: ${sounds.file.name}. ` : '', 'A song you own (mp3, m4a, ogg, wav). It stays on this device and repeats while you drive.'));
 }
 
-/** Resolves when the player has read it. */
-export function whatsNew() {
-  return new Promise(done => {
+/** Resolves when the player has read it. The texts are only downloaded for the first visit after an update; without a connection there is no popup. */
+export async function whatsNew() {
+  const news = await import('../../data/whats-new.json').then(m => m.default, e => console.info(e));
+  if (!news) return;
+  await new Promise(done => {
     const box = el('dialog.ask.news', { 'aria-label': 'What\u2019s new' }, el('strong', {}, `What\u2019s new in ${VERSION}`), el('ul', {}, news[VERSION].map(([title, text]) => el('li', {}, el('b', {}, title), text))), el('div.buttons', {}, button('LET\u2019S DRIFT', { onclick: () => box.close() }, 'main')));
     box.onclose = () => { box.remove(); done(); };
     document.body.append(box);
