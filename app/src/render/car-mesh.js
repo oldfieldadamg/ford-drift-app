@@ -38,13 +38,13 @@ export function place(mesh, part) {
   return mesh;
 }
 
-/** A coarse copy that only casts the shadow: points in the same small cube become one. */
-export function shadowGeometry({ geometry }, part, cube = 1) {
+/** A coarse copy that only casts the shadow: points in the same small cube become one. without: a material to leave out. */
+export function shadowGeometry({ geometry, materials }, part, cube = 1, without) {
   const p = geometry.getAttribute('position').array, index = geometry.getIndex().array, cell = cube / part.sc;
   const first = new Map(), key = i => (Math.round(p[i * 3] / cell) + 512) * 1048576 + (Math.round(p[i * 3 + 1] / cell) + 512) * 1024 + Math.round(p[i * 3 + 2] / cell) + 512;
   const merged = Array.from({ length: p.length / 3 }, (_, i) => { const k = key(i); if (!first.has(k)) first.set(k, i); return first.get(k); });
   const out = [], seen = new Set();
-  for (let i = 0; i < index.length; i += 3) {
+  for (const { start, count, materialIndex } of geometry.groups) if (materials[materialIndex] !== without) for (let i = start; i < start + count; i += 3) {
     const [a, b, c] = [merged[index[i]], merged[index[i + 1]], merged[index[i + 2]]];
     if (a === b || b === c || a === c) continue;
     const id = [a, b, c].sort((x, y) => x - y).join();

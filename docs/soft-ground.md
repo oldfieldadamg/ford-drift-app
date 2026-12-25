@@ -55,6 +55,12 @@ Only for the eye: nothing here touches the driving. All are drawn with the flyin
 
 Gusts of 8 to 13 flat puffs, 36 at most, in front of the camera and 4 to 24 m from the truck. The direction of the wind stays the same for a run. None in rain, over rock, mud or water, in woods, or where grass holds the ground (there only over the road). The puffs go into the draw of the smoke. The setting "Crowds and ambience" turns them off.
 
+## The car in the way
+
+Adam, Dec 25: water, dust and dirt still showed through the truck. There were three causes. Puffs are drawn nearer to the eye than they are (three times their size), so that the ground does not cut them in half; that put a puff behind the truck in front of it. Lumps flew where the tyre threw them, also up through the floor and out of the bonnet. And the water's surface went on inside the cabin.
+
+Now a small picture of how far away the cars are (`render/cover.js`) hides what is behind them, softly where a puff touches the body; the hull, a shape with a floor, sides and a roof line taken from the model, keeps puffs, lumps and water out of the car; and a lump that would come up under the floor hits it and drops (`physics/under-body.js`). Spray starts at the side of the truck. Sparks are left alone. From the driver's seat only the hull counts. On the software renderer a picture in heavy dust takes 306 ms instead of 295, which is about as much as two runs differ; not measured on a phone.
+
 ## Our own choices, without a measured figure
 
 - How deep the ground is loose: 1.5 cm on roads, 0.3 cm on ramps (so that jumps stay as they are), 25 cm beside the road, 40 cm in the sand. A spinning wheel tears up 3.5 cm more of a road.

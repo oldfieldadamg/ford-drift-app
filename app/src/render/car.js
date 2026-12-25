@@ -3,6 +3,7 @@ import { CylinderGeometry, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, Mesh
 import { createFlames } from './flames.js';
 import { partGeometry, place, shadowGeometry } from './car-mesh.js';
 import { materialsFor } from './car-pictures.js';
+import { COVER, hullOf } from './cover.js';
 import { GLASS, PAINT } from './materials.js';
 import { toGeometry } from '../world/objects.js';
 import { createTyres } from './tyre.js';
@@ -34,13 +35,16 @@ export function createCar(model, kinds, inside) {
     m.receiveShadow = true;
     return m;
   };
-  const casts = (geometry, parent) => { const m = new Mesh(geometry, caster); m.castShadow = true; parent.add(m); used.push(geometry); return m; };
+  const casts = (geometry, parent) => { const m = new Mesh(geometry, caster); m.castShadow = true; m.layers.enable(COVER); parent.add(m); used.push(geometry); return m; };
 
   const fit = TYRES[model.id], bodyShape = shape(parts.body, fit?.spare && withoutSpare(model, fit.spare)), shell = place(new Mesh(bodyShape.geometry), parts.body);
   shell.receiveShadow = true;
   shell.renderOrder = 1.5; // clear windows go over tyre marks and under smoke
   inner.add(shell);
-  place(casts(shadowGeometry(bodyShape, parts.body), inner), parts.body);
+  const solid = place(casts(shadowGeometry(bodyShape, parts.body), inner), parts.body), open = place(new Mesh(shadowGeometry(bodyShape, parts.body, 0.6, GLASS), caster), parts.body); // open: what hides the dust behind the car, if one can see through the windows
+  open.layers.set(COVER);
+  inner.add(open);
+  used.push(open.geometry);
 
   let spare; // on the back door: the same tyre, with nothing to carry
   if (fit?.spare) {
@@ -103,7 +107,7 @@ export function createCar(model, kinds, inside) {
   }
 
   return {
-    group,
+    group, inner, hull: hullOf(buffer, parts.body, meta),
     /** Sizes of its tyres in metres, by the wheel's number in the physics: [{ width, side, rim }]. None if it has tyres of its own, which stay stiff. */
     get tyres() {
       if (tyres.length) return [0, 1, 2, 3].map(k => { const { r, rim, half } = tyres.find(t => t.on.some(i => wheels[i].of === k)).size; return { width: 2 * half / METRE, side: (r - rim) / METRE, rim: 2 * rim / METRE }; });
@@ -112,6 +116,8 @@ export function createCar(model, kinds, inside) {
     dress({ look, ride = 0, paint, finish, builtin = false, clearGlass = false }) {
       kinds.dress({ paint, finish, look, size: meta.dims, body: parts.body, room: inside?.room });
       clear = clearGlass && (!builtin || !!inside);
+      if (clear) solid.layers.disable(COVER); else solid.layers.enable(COVER);
+      open.visible = clear;
       shell.material = bodyShape.materials.map(k => (k === GLASS && clear ? kinds.clear : drawn.of(k)));
       layout = wheelLayout(meta.wheels, look, { builtin, ride });
       custom = look.wStyle !== 'stock';
