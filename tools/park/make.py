@@ -219,6 +219,13 @@ GATE = even(GATE)
 bed(GATE, 2.4, 3.5, 1.5, keep=True, steep=.6, leave=sum(inside(np.arange(len(GATE)), a, b, 6) for a, b, *_ in GULLIES))
 d, y, k = beside(GATE)
 floor = gaussian_filter1d(at(ground, GATE), 2)
+# The climb is as high as measured, but its rise lies in three quarters of the length: the scan has 38% (21 degrees) on average there, a driver's report 20 to 30 degrees and nearly 45 in one or two places
+CLIMB, SHORT = (518, 560), (523.5, 555.5)         # from, to: as measured, and here
+k_ = np.arange(len(GATE))
+steeper = gaussian_filter1d(np.interp(np.interp(k_, [0, 506, *SHORT, 576, len(GATE)], [0, 506, *CLIMB, 576, len(GATE)]), k_, floor), 1)
+steeper = np.where((k_ > 500) & (k_ < 582), steeper, floor)
+ground = ground + (steeper - floor)[k] * ease((12 - d) / 9)   # the walls move with it
+floor = steeper
 t = np.gradient(GATE, axis=0); t /= np.hypot(*t.T)[:, None]; n = np.c_[-t[:, 1], t[:, 0]]
 rises = lambda side: gaussian_filter1d(sum((at(ground, GATE + side * q * n) - floor) / q for q in (1.5, 2, 2.5)) / 3, 3)
 VEES = []                                         # for south.js, one number a metre: the floor, and how much the left and the right wall rise. A V is too sharp for squares of 1 m
