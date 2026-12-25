@@ -1,0 +1,88 @@
+// The south of the off-road park: both trucks get over the dunes, the jumps and through Hell's Gate the way real ones do, sizes are what the boards say, and a run can begin at every place of the list.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { STARTS, TRAILS } from '../src/physics/park.js';
+import { createSim } from '../src/physics/sim.js';
+import { JUMPS, WHOOPS } from '../src/physics/south.js';
+import { parkGrass } from '../src/world/build/park.js';
+import { data } from './load.js';
+
+const M = 10.17, DT = 1 / 120, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), turnTo = a => Math.atan2(Math.sin(a), Math.cos(a));
+const TRUCKS = ['ford_bronco_4dr_2022', 'f150_raptor_r'], IDLE = { steer: 0, throttle: 0, brake: 0, hand: false };
+
+function begin(car = TRUCKS[0], from, save = {}) {
+  const said = [], sim = createSim({ ...data, save: { ...data.save, ...save, ...(from && { parkStart: from }) }, random: () => 0.5, onEvent: (type, d) => { if (type === 'error') throw d.error; if (d?.text) said.push(d.text); } });
+  sim.start({ car, track: 'park', mode: 'ta' });
+  return { sim, c: sim.state, park: sim.track.park, said };
+}
+/** A driver with a steady speed, who slows down for bends. air: 0 for 38 psi, 1 for 20, 2 for 12. Returns how far they got, the steepest lean, the longest flight and whether they tipped over. */
+function drive(car, id, from, to, mph, { range = 'high', lockers = 0, air = 0 } = {}) {
+  const { sim, c, park, said } = begin(car), trail = park.trails.find(t => t.id === id), long = trail.length, at = s => park.placeAt(id, trail.closed ? (s % long + long) % long : clamp(s, 0, long - 1)), [x, y, a] = at(from);
+  Object.assign(c, { cd: 0, x, y, a, z: null, vx: 0, vy: 0, wheels: null });
+  Object.assign(c.low, { range, lockers, air, psi: [38, 20, 12][air] });
+  sim.step(DT, IDLE);
+  const bend = q => Math.abs(turnTo(at(q + 16)[2] - at(q)[2])) / 16, most = q => { let v = mph; for (let d = 0; d < 30; d += 5) { const k = bend(q + d); if (k > 0.002) v = Math.min(v, Math.sqrt(0.14 * 9.81 / k + 2 * d) * 2.237); } return v; };
+  let s = from, best = from, since = 0, time = 0, lean = 0, up = 0, flight = 0, over = false;
+  while (s < to && time < 900 && since < 10) {
+    let near = Infinity, on = s;
+    for (let q = s - 4; q < s + 25; q++) { const [px, py] = at(q), d = (px - c.x) ** 2 + (py - c.y) ** 2; if (d < near) { near = d; on = q; } }
+    s = on;
+    const v = c.crawl.speed() * 2.237, [px, py] = at(s + 3.5 + Math.abs(v) * 0.35), off = turnTo(Math.atan2(py - c.y, px - c.x) - c.a), slow = most(s) - v;
+    sim.step(DT, { steer: clamp(off * 2.2, -0.7, 0.7), throttle: slow > -0.3 ? clamp(slow * 0.35 + 0.3, 0, 1) : 0, brake: slow < -1 ? clamp(-slow * 0.25, 0, 1) : 0, hand: false });
+    time += DT; since += DT; lean = Math.max(lean, Math.abs(c.gr) * 57.3);
+    up = c.crawl.hubs.reduce((sum, h) => sum + h.load, 0) < 100 ? up + DT : 0; flight = Math.max(flight, up);
+    over ||= c.crawl.Z[2] < 0.2;
+    if (s > best + 0.5) { best = s; since = 0; }
+  }
+  return { s: best, lean, flight, over, said };
+}
+
+for (const car of TRUCKS) {
+  test(`${car} gets round the climbs of Silver Sands at 12 psi, and with a run-up; from a standstill at 38 they dig in`, () => {
+    const soft = drive(car, 'dunes', 480, 1950, 22, { air: 2 });
+    assert.ok(soft.s >= 1949 && !soft.over, `it gets to ${soft.s.toFixed(0)} of 1950 m`);
+    const hard = drive(car, 'dunes', 962, 1015, 22);
+    assert.ok(hard.s < 975, `with full tyres it gets to ${hard.s.toFixed(0)} m of the second climb`);
+  });
+  test(`${car} drives the whoops and flies over the Jump Line`, () => {
+    const whoops = drive(car, 'dunes', 30, 480, 20, { air: 2 }), jumps = drive(car, 'jumps', 40, 540, 40, { air: 2 });
+    assert.ok(whoops.s >= 479 && !whoops.over, `whoops: ${whoops.s.toFixed(0)} of 480 m`);
+    assert.ok(jumps.s >= 539 && !jumps.over, `jumps: ${jumps.s.toFixed(0)} of 540 m`);
+    assert.ok(jumps.flight > 0.4 && jumps.flight < 1.6, `${jumps.flight.toFixed(2)} s in the air`);
+  });
+  test(`${car} goes over the narrow fin, down into Hell's Gate and out of it, in low range with the back locked`, () => {
+    for (const [from, to] of [[30, 230], [330, 640]]) {
+      const run = drive(car, 'gate', from, to, 5, { range: 'low', lockers: 1 });
+      assert.ok(run.s >= to - 1 && !run.over, `it gets to ${run.s.toFixed(0)} of ${to} m`);
+      assert.ok(run.lean < 32, `leans ${run.lean.toFixed(0)} degrees`);
+    }
+  });
+}
+
+test('whoops and jumps are as high as their boards say, and all of it is sugar sand on real dunes', () => {
+  const { sim, park } = begin(), lies = (id, s) => park.trails.find(t => t.id === id).lies(null, s, 0).h, high = (id, s) => sim.track.elev.f(...park.placeAt(id, s).slice(0, 2)) / M;
+  for (const { from, to, apart, high: h } of WHOOPS) { const mid = from + apart * Math.floor((to - from) / apart / 2); assert.ok(Math.abs(lies('dunes', mid + apart / 2) - lies('dunes', mid) - h) < 0.02, `whoops of ${h} m`); }
+  for (const { at, up, top, high: h } of JUMPS) assert.ok(Math.abs(lies('jumps', at + up + top / 2) - h) < 0.02 && Math.abs(lies('jumps', at - 2)) < 0.01, `jump of ${h} m`);
+  assert.ok(high('dunes', 705) - high('dunes', 615) > 12 && high('dunes', 1015) - high('dunes', 945) > 13 && high('dunes', 1470) - high('dunes', 1522) > 17, 'two climbs and a drop');
+  assert.ok(high('gate', 385) - high('gate', 432) > 15 && high('gate', 568) - high('gate', 515) > 16, "Hell's Gate");
+  for (const [id, places] of [['dunes', [100, 400, 700, 1000, 1500, 1800]], ['jumps', [50, 300, 500]]]) for (const s of places) {
+    const { soil, deep, grip } = park.ground(...park.placeAt(id, s).slice(0, 2));
+    assert.ok(soil === 'sand' && deep > 0.3 && grip === 0.45, `${id} ${s}: ${soil} ${deep} ${grip}`);
+  }
+  assert.equal(park.ground(...park.placeAt('gate', 545).slice(0, 2)).grip, 0.95);
+  const grows = parkGrass(park);
+  for (let s = 0; s < 1900; s += 20) assert.equal(grows(...park.placeAt('dunes', s).slice(0, 2), 0.05), undefined, 'no grass in the way');
+});
+
+test('a run begins at every place of the list, on the ground and standing still, and at the camp if a save names another', () => {
+  assert.equal(new Set(STARTS.map(p => p.id)).size, STARTS.length);
+  for (const t of TRAILS) assert.ok(t.starts?.length === 0 || STARTS.some(p => p.trail === t.id), `${t.name} is missing`);
+  for (const { id, trail, name } of [...STARTS, { id: 'nowhere', trail: 'meadow', name: 'nowhere' }]) {
+    const { sim, c, park } = begin(TRUCKS[1], id), x = c.x, y = c.y;
+    for (let k = 0; k < 5 / DT; k++) sim.step(DT, IDLE);
+    if (trail) assert.equal(park.near(c.x / M, c.y / M).trail.id, trail, name);
+    else assert.ok(Math.abs(c.x / M - 917) < 3, name);
+    assert.ok(Math.hypot(c.x - x, c.y - y) / M < 1.5, `${name}: it rolls ${(Math.hypot(c.x - x, c.y - y) / M).toFixed(1)} m`);
+    assert.ok(Math.abs(c.gp) < 0.2 && Math.abs(c.gr) < 0.2, `${name}: level enough to start`);
+  }
+});

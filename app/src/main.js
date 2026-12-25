@@ -31,6 +31,7 @@ import { createSeating } from './seating.js';
 import { createCars } from './players-cars.js';
 import { createSounds } from './sounds.js';
 import { createStage } from './stage.js';
+import { createStarting } from './starting.js';
 import { ask } from './ui/ask.js';
 import { trackName } from './ui/drive.js';
 import { createHud } from './ui/hud.js';
@@ -142,7 +143,7 @@ async function start() {
     controller.driving(!on);
     if (!on) { panel.hide(); checkTilt(); return; }
     loading.done();
-    panel.show({ title: 'Paused', names: ['resume', 'restart', 'reset', 'camera', 'radio', ...(tilting() ? ['centre'] : []), 'tune', ...(camera.cockpit ? ['seat'] : []), 'report', ...(run.draft ? ['builder'] : [])], leave: run.draft ? [] : ['finish', 'settings', 'menu'], labels: { camera: `CAMERA: ${camera.name}` } });
+    panel.show({ title: 'Paused', names: ['resume', 'restart', ...(sim.track.park ? ['elsewhere'] : []), 'reset', 'camera', 'radio', ...(tilting() ? ['centre'] : []), 'tune', ...(camera.cockpit ? ['seat'] : []), 'report', ...(run.draft ? ['builder'] : [])], leave: run.draft ? [] : ['finish', 'settings', 'menu'], labels: { camera: `CAMERA: ${camera.name}` } });
   }
   function results({ done }) {
     paused = true;
@@ -189,7 +190,7 @@ async function start() {
 
   const game = {
     get sim() { return sim; }, choice, build: () => building.builder.show(), edit: id => building.builder.show({ id }), sounds, report: reporting.open, get own() { return Object.keys(own); }, broken: cars.broken, get workshop() { return crafting; }, get online() { return online; }, show: page => menu.show(page),
-    get canResume() { return !!run && !sim.state.over && ['car', 'track', 'mode'].every(k => run[k] === choice[k]) && ['sky', 'tod'].every(k => run.weather[k] === choice.weather[k]) && sim.garage.allowed(run.track) === 'yes'; },
+    get canResume() { return !!run && !sim.state.over && (!sim.state.from || sim.state.from === (sim.save.parkStart || 'camp')) && ['car', 'track', 'mode'].every(k => run[k] === choice[k]) && ['sky', 'tod'].every(k => run.weather[k] === choice.weather[k]) && sim.garage.allowed(run.track) === 'yes'; },
     pick(change) {
       Object.assign(choice, change);
       sim.choose(change);
@@ -290,7 +291,7 @@ async function start() {
   function setSharpness() { sharp = createSharpness(mostSharp(window.devicePixelRatio, sim.save.opts.res)); renderer.setRatio(sharp.ratio); }
 
   press = {
-    ...press,
+    ...press, ...createStarting(panel, { get sim() { return sim; } }, () => restart(), () => { unsaved = true; }),
     pause() { if (live.open) live.toggle(false); else if (sim.mode === 'play') pause(!paused); else if (panel.main === 'resume') does('resume'); },
     start() { tapped().then(restart); },
     resume() { tapped(); pause(false); },

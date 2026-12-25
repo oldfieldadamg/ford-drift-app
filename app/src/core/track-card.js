@@ -1,7 +1,7 @@
 // What the menu shows of a track: a small drawing of its road and some facts. For the game's own tracks tools/track-cards.mjs writes them to a file.
 import { spline, splineOpen } from '../physics/track-gen.js';
 
-const SIZE = [240, 160], EDGE = 10, POINTS = 150;
+const SIZE = [240, 160], EDGE = 10, POINTS = 150; // of a road; a branch gets by with 60
 const round = v => Math.round(v * 10) / 10;
 
 /** Fits points into the picture. room: extra on every side, in track units. */
@@ -10,8 +10,8 @@ export function fit(points, room) {
   const s = Math.min((SIZE[0] - 2 * EDGE) / (x1 - x0 + room), (SIZE[1] - 2 * EDGE) / (y1 - y0 + room));
   return { s, at: ([x, y]) => [round(SIZE[0] / 2 + (x - (x0 + x1) / 2) * s), round(SIZE[1] / 2 + (y - (y0 + y1) / 2) * s)] };
 }
-export function line(points, at, closed) {
-  const step = Math.max(1, Math.floor(points.length / POINTS)), some = points.filter((_, i) => i % step === 0 || i === points.length - 1);
+export function line(points, at, closed, most = POINTS) {
+  const step = Math.max(1, Math.floor(points.length / most)), some = points.filter((_, i) => i % step === 0 || i === points.length - 1);
   return `M${some.map(p => at(p).join(' ')).join('L')}${closed ? 'Z' : ''}`;
 }
 
@@ -19,7 +19,7 @@ export function line(points, at, closed) {
 export function drawing({ pts, more = [], width, open, len, area, cones }) {
   const edge = area ? [[area.x0, area.z0], [area.x1, area.z0], [area.x1, area.z1], [area.x0, area.z1]] : [], { s, at } = fit([pts, ...more, edge].flat(), width), card = { metres: Math.round(len / 10), width: Math.max(2.5, round(width * s)), road: line(pts, at, !open), start: at(pts[0]) };
   if (open) Object.assign(card, { open: true, end: at(pts.at(-1)) });
-  if (more.length) card.more = more.map(b => line(b, at, false));
+  if (more.length) card.more = more.map(b => line(b, at, false, 60));
   if (area) Object.assign(card, { pad: line(edge, at, true), cones: cones.map(at) });
   return card;
 }
