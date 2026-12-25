@@ -50,25 +50,46 @@ Adam, Dec 25: a real Bronco sliding sideways that fast "likely would have dug in
 
 On hard ground a sliding tyre pulls no harder than its grip, 0.68 on dirt and 0.95 on slickrock. The Bronco goes over at about 1.2 g and the Raptor R at 1.3, so there they slide, as real ones do. In soft ground a tyre stands in a furrow and pushes earth along with its side. The push for each tyre (`wallOf`), with d the depth of its lowest point under the ground beside it, w the width of the ground there and v the speed sideways:
 
-- as soon as it moves: w x (½ x density x g x Kp x (d + height of the wave)² + 2 x cohesion x d x root of Kp), Rankine's passive pressure, Kp = tan²(45° + phi / 2);
-- and more with speed: density x v² x d x w x Na, the speed term that McKyes added to Reece's formula for blades [5]. Na = 2 for a smooth, upright wall.
+- the earth breaks along a plane that rises at an angle a, and the tyre shoves the wedge above it up that plane;
+- as soon as it moves: the weight of the wedge on that plane, with friction phi, and the cohesion along it. On level ground the weakest plane gives Rankine's passive pressure, Kp = tan²(45° + phi / 2);
+- and more with speed: density x v² x d x w x (1 + tan a x tan(a + phi)), the speed term that McKyes added to Reece's formula for blades [5]. For Rankine's plane the last factor is 2, for a flat one 1;
+- the plane that takes the least force counts, worked out anew for each depth and speed. The faster, the flatter: above about 25 mph the factor is near 1. Where the ground falls away in front of the tyre, down a dune, the wedge weighs against the tyre less.
 
-It acts half as high as the tyre stands in the ground. Cohesion comes from the same table 1 in [1]: dry sand 1.04 kPa, sandy loam 1.72, lean clay 13.79, firm sand 1.3. The densities, 1,500 to 1,800 kg/m³, are ordinary textbook values that were not looked up.
+A tyre is round, so the part of its side that is in the ground is not a box w x d: its area is 2/3 of that, and the mean of depth x depth 8/15 of d². The push acts half as high as the tyre stands in the ground. So it depends on how deep the tyre sinks, on the friction and the cohesion of the soil, and on the speed sideways, as Adam asked on Dec 25 ("surface depth/friction coefficient + lateral speed based"). What each ground has in the park:
 
-Result, thrown sideways across level ground at 15, 25, 35 and 45 mph, on 38 psi (`/mnt/project-files/tip-or-slide/one.mjs` in the project files):
+| Ground | Friction inside (phi) | Cohesion, kPa | Density, kg/m³ | Grip | Loose for | Bronco's tyre sinks, 38 psi |
+|---|---|---|---|---|---|---|
+| Sugar sand: strip and all the dunes | 28° | 1.04 | 1,550 | 0.45 | 50 cm | about 10 cm |
+| Light (firm) sand | 31° | 1.3 | 1,600 | 0.60 | 25 cm | about 2 cm |
+| Red earth between the rocks | 29° | 1.72 | 1,500 | 0.68 | 5 cm | about 4 cm |
+| Gravel | 29° | 0 | 1,700 | 0.60 | 3 cm | 3 cm |
+| Mud | 11° | 13.79 | 1,800 | 0.40 | 16 cm | about 10 cm |
 
-| Ground | Bronco goes over at | Raptor R goes over at |
-|---|---|---|
-| Dirt road, slickrock | never | never |
-| Gravel, loose for 3 cm | 45 | never |
-| Red earth between the rocks | 35, 45 | 45 |
-| Firm sand | 25, 35, 45 | 35, 45 |
-| Sugar sand of the Surface Lab | 35, 45 | 25, 35, 45 |
-| Mud | 45 | never |
+Friction and cohesion come from the same table 1 in [1]. The densities are ordinary textbook values that were not looked up.
 
-It is no fixed speed: a truck that just stays up at one speed may go over at a lower one, because it bounces, and a slightly different start can end differently. In the flat sand between the dunes the Bronco leaned 45 degrees at 35 mph and stayed up; aired down to 12 psi it goes over at 25. On dune faces the Bronco goes over in some slides that start at 15 mph; from a standstill it slides down on its wheels. The Raptor R leans up to 55 degrees there. Hard steering and handbrake turns on level sand lean the trucks 6 degrees at most. For comparison: cars that slid sideways into soil in tests slowed at 1.62 g on average before they tripped [6].
+Result, thrown sideways across the ground on 38 psi, four starts for each speed in steps of 5 mph (15 to 45). "From" is the first speed at which at least half of them go over:
 
-**The wave.** What a tyre pushes out of its furrow goes along in front of it, as real heaped earth in the map, and it pushes back through its height. It slips away around the ends of the tyre after 0.3 m, and after up to 1.2 m when the tyre pushes with half of the truck's weight. So it grows with the force that tips the truck: about 6 cm in a gentle slide, 15 to 20 cm just before the truck goes over. When the tyre lifts or stops, the wave stays behind as a ridge.
+| Ground | Bronco from | first version | Raptor R from | first version |
+|---|---|---|---|---|
+| Dirt road, slickrock | never | never | never | never |
+| Gravel | never | 40 | never | never |
+| Red earth | 45 | 35 | never | 40 |
+| Light sand | 45 | 25 | never | 30 |
+| Mud | 35 | 45 | 40 | never |
+| Sugar sand | 25 | 20 | 30 | 25 |
+| Flat sand between the dunes | 25 | 20 | 30 | now and then |
+| Dune faces of 56 to 70%, ten of them, 38 psi | 25 | now and then from 20 | now and then from 30 | not at 25 |
+| The same at 12 psi | 30 | 20 | not at 25 | now and then from 20 |
+
+The first version tipped trucks too easily (Adam, Dec 25: "slightly too easily"), and firm sand did it almost as early as sugar sand. The reasons:
+
+- The ruts were pressed 120 times a second, and between two of them a tyre at 25 mph moves 9 cm, over the edge of its own furrow. It hit that edge like a kerb, with up to five times the truck's weight, hopped, and dug a hole twice as deep where it came down. Now the furrow goes along with the tyre between two steps (`drift` in `crawler.js`). This also made results jump from speed to speed.
+- The side of the tyre counted as a box, and the speed term always had the factor 2.
+- The depth beside a leaning truck's tyre was measured 28 cm out along the axle, where a line through the axle is much lower than the tyre's edge. Now it is taken at the edge (`beside` in `low-range.js`).
+
+For comparison: cars that slid sideways into soil in tests slowed at 1.62 g on average before they tripped [6]. The Bronco slows at about 1.5 g at its hardest in sugar sand at 25 mph, and at 2.2 to 3 g from 35 mph on, probably more than a real one: at that speed a tyre should ride up on the sand, which is not in it. From a standstill trucks slide down the dunes on their wheels.
+
+**The wave.** What a tyre pushes out of its furrow goes along in front of it, as real heaped earth in the map, and it pushes back through its height. It slips away around the ends of the tyre after 0.3 m, and after up to 1.2 m when the tyre pushes with half of the truck's weight. So it grows with the force that tips the truck: in sugar sand 11 to 14 cm as the slide starts and about 20 cm just before the truck goes over, in light sand 4 to 7 cm. When the tyre lifts or stops, the wave stays behind as a ridge.
 
 Ruts are pressed where the tyre touches the ground, not under its hub: on a dune of 60% that is 25 cm further down the slope. Only sideways: fore and aft it would let the Bronco at 38 psi climb a dune from its foot, where it should dig in.
 

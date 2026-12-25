@@ -129,7 +129,7 @@ export function soilStep(sim, c, T, dt, wheels, slopes = [0, 0]) {
     own.x = w.x; own.y = w.y;
     own.deep = on.deep;
     if (w.beside) {
-      own.wall = got ? wallOf(soil, tyre.r, Math.min(w.beside(got.way), loose), own.wave.way === got.way ? own.wave.high : 0) : null;
+      own.wall = got ? wallOf(soil, tyre.r, Math.min(w.beside(got.way), loose), own.wave.way === got.way ? own.wave.high : 0, Math.abs(across), w.falls(got.way)) : null;
       lay(S.map, own, w, got, soil, NUMBERS.indexOf(soil), tyre, v, dt, S.scatter);
     }
     if (w.touches && loose > 0) {

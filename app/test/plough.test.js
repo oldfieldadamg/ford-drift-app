@@ -36,10 +36,28 @@ const sum = map => map.h.reduce((a, b) => a + b, 0) * CELL * CELL;
 
 test('the push on a tyre in sand is what the formulas say, and nothing where it does not stand in it', () => {
   const { still, fast } = wallOf(SOILS.sand, 0.46, 0.2), wide = 2 * Math.sqrt(2 * 0.46 * 0.2 - 0.04), Kp = (1 + Math.sin(28 / 57.2958)) / (1 - Math.sin(28 / 57.2958));
-  assert.ok(Math.abs(still / (wide * (1550 * 9.81 * Kp * 0.02 + 2 * 1040 * 0.2 * Math.sqrt(Kp))) - 1) < 0.01, `${still.toFixed(0)} N`);
-  assert.ok(Math.abs(fast / (2 * 1550 * wide * 0.2) - 1) < 1e-9);
+  // Rankine, for the round part of the tyre's side that is in the ground: 8/15 and 2/3 of the box around it
+  const real = wide * (1550 * 9.81 * Kp * 0.02 * 8 / 15 + 2 * 1040 * 0.2 * Math.sqrt(Kp) * 2 / 3);
+  assert.ok(Math.abs(still / real - 1) < 0.01, `${still.toFixed(0)} N, not ${real.toFixed(0)}`);
+  const Na = fast / (1550 * wide * 0.2 * 2 / 3);
+  assert.ok(Math.abs(Na - 2) < 0.06, `McKyes has 2 for a smooth wall, here ${Na.toFixed(2)}`);
   assert.equal(wallOf(SOILS.sand, 0.46, 0), null);
   assert.ok(wallOf(SOILS.sand, 0.46, 0.2, 0.1).still > still, 'a wave on top pushes too');
+});
+
+test('at speed the earth breaks along a flatter plane, and down a dune it gives way more easily', () => {
+  const push = (v, falls) => { const { still, fast } = wallOf(SOILS.sand, 0.46, 0.1, 0, v, falls); return still + fast * v * v; }, { fast } = wallOf(SOILS.sand, 0.46, 0.1);
+  assert.ok(wallOf(SOILS.sand, 0.46, 0.1, 0, 15).fast < 0.7 * fast);
+  for (const v of [0, 3]) assert.ok(push(v, 0.5) < push(v, 0) && push(v, 0) < push(v, -0.5), `${v} m/s`);
+  for (let v = 1; v < 20; v++) assert.ok(push(v, 0) > push(v - 1, 0), 'more speed, more push');
+});
+
+test('a tyre that slides through sand takes its furrow along and does not hit the edge of it like a wall', () => {
+  const { sim, s } = stand(BRONCO, 'sugar'), weight = s.truck.mass * 9.81;
+  s.vx += 25 / 2.237;
+  let most = 0;
+  for (let t = 0; t < 0.4; t += DT) { sim.step(DT, IDLE); most = Math.max(most, ...s.hubs.map(h => h.load)); }
+  assert.ok(most < 2.2 * weight, `${(most / weight).toFixed(1)} times its weight on one tyre`);
 });
 
 test('a wave comes off the map as it went on, and holds as much as it was given', () => {
@@ -51,11 +69,13 @@ test('a wave comes off the map as it went on, and holds as much as it was given'
   assert.ok(Math.abs(sum(map)) < 0.01, `${sum(map)}`);
 });
 
-test('the Bronco slides on hard ground at any speed and goes over in sugar sand', () => {
+test('the Bronco slides on hard ground at any speed, and the looser the sand the sooner it goes over', () => {
   for (const place of ['dirt', 'rock']) { const r = slide(BRONCO, place, 35); assert.ok(!r.over && r.lean < 25, `${place}: leans ${r.lean.toFixed(0)}`); }
-  assert.ok(slide(BRONCO, 'sugar', 35).over);
-  const slow = slide(BRONCO, 'sugar', 10);
-  assert.ok(!slow.over && slow.lean < 20, `slow: ${slow.lean.toFixed(0)}`);
+  assert.ok(slide(BRONCO, 'sugar', 28).over);
+  assert.ok(!slide(BRONCO, 'firm', 30).over && slide(BRONCO, 'firm', 46).over);
+  assert.ok(!slide(BRONCO, 'gravel', 40).over);
+  const slow = slide(BRONCO, 'sugar', 15);
+  assert.ok(!slow.over && slow.lean < 30, `at 15 mph: ${slow.lean.toFixed(0)}`);
 });
 
 test('the wave of sand is higher where the push is stronger, and stays behind as a ridge', () => {

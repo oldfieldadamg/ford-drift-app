@@ -1,10 +1,11 @@
 // What trips a truck in soft ground: a tyre that slides sideways ploughs, and the earth it shoves along pushes back, on its side and low down. On hard ground a sliding tyre never pulls harder than its grip,
-// too little to tip a truck; in deep sand it does from about 25 mph on. The same earth is the wave of sand that is seen in front of the tyres. Only for crawler.js.
+// too little to tip a truck; in deep sand it does from a bit over 20 mph on. The same earth is the wave of sand that is seen in front of the tyres. Only for crawler.js.
 // Formulas, sources and what is our own choice: docs/soft-ground.md. Lengths in metres, forces in N, unless a name says units.
 import { clamp } from './util.js';
 
 const UNIT = 10.17, G = 9.81;
-const FAST = 2; // McKyes' factor for the earth that has to be got moving, for a smooth upright wall
+const STEEPEST = 0.8, PLANES = 32; // radians: the planes along which the earth may break
+const FACE = 2 / 3, SQUARE = 8 / 15; // a round tyre is only so deep in the middle: the part of its side that is in the ground has two thirds of the box around it, and depth x depth is 8/15 of the deepest on average
 const MOVES = 0.5; // m/s sideways: slower than this nothing piles up
 const SLIPS = [0.3, 0.9]; // metres: how far the earth goes along with a tyre before it has slipped around its ends, with no force on it and what is added at the most
 const TIPS = 0.5; // of the truck's weight, on one tyre: two of them and the grip tip it over
@@ -15,13 +16,20 @@ const wide = (r, deep) => 2 * Math.sqrt(Math.max(0, 2 * r * deep - deep * deep))
 
 /**
  * The push of the earth on the side of a tyre: { still: N as soon as it moves, fast: N for each (m/s)^2, deep }, or null.
- * deep: how far the tyre stands under the ground beside it. heap: how high the wave stands on that. Earth stands against a wall with its own weight and what holds it together (Rankine's passive pressure),
- * and what is not on its way yet has to be got moving (the speed term of Reece's and McKyes' formula for blades). The wave is on its way already.
+ * deep: how far the tyre stands under the ground beside it. heap: how high the wave stands on that. v: m/s sideways. falls: how steeply the ground falls away in front of it, rise over run, less than 0 uphill.
+ * A wedge of earth is shoved up along a plane that rises at some angle. It resists with its weight, the friction on the plane, what holds it together, and because it has to be got moving (the formula for blades of Reece and McKyes).
+ * It breaks along the plane that takes the least force: on level ground and slowly that is Rankine's passive pressure, at speed a flatter one, and down a dune, where the wedge wants to go anyway, one with hardly any force.
  */
-export function wallOf(soil, r, deep, heap = 0) {
+export function wallOf(soil, r, deep, heap = 0, v = 0, falls = 0) {
   if (!(deep > 0.005)) return null;
-  const k = Math.tan(Math.PI / 4 + soil.phi / 114.6), all = deep + heap;
-  return { deep, still: wide(r, deep) * (soil.dense * G * k * k * all * all / 2 + 2000 * soil.holds * deep * k), fast: FAST * soil.dense * wide(r, deep) * deep };
+  const all = deep + heap, w = wide(r, deep), phi = soil.phi / 57.3, down = Math.atan(falls), weight = SQUARE * soil.dense * G * all * all / 2, sticks = FACE * 1000 * soil.holds * deep * Math.cos(phi), moves = FACE * soil.dense * deep;
+  let least = Infinity, still = 0, fast = 0;
+  for (let k = 1; k <= PLANES; k++) {
+    const a = k * STEEPEST / PLANES, t = Math.tan(a), up = Math.tan(a + phi);
+    const holds = Math.max(0, weight * (Math.cos(down) * up - Math.sin(down)) / t + sticks / Math.sin(a) / Math.cos(a + phi)), throws = moves * (1 + t * up), total = holds + throws * v * v;
+    if (total < least) { least = total; still = holds; fast = throws; }
+  }
+  return { deep, still: w * still, fast: w * fast };
 }
 
 /** The wave of one tyre: { cells: of wave() in earth-map.js, amount: m3, high: m, way }. own: what soil.js keeps for the wheel. It lies on the map only between two steps: lift() takes it off, before the tyre presses, lay() puts it where the tyre is now. */

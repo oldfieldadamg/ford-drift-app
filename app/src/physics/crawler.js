@@ -46,7 +46,7 @@ const IDLE = 650, STALL = 2200, ENGINE = 0.25, TURBINE = 0.06, LOSS = 0.88; // t
 const SHUT = 20; // N m that it takes to suck air past a shut throttle plate: 1 bar x 2.7 litres / 4 pi, the Bronco's engine
 const SHIFT = 0.25; // seconds, with half the torque
 
-/** truck: one of CRAWLERS. metre: game units in a metre. ground(x, y): height. firm(x, y): the same without ruts, for which way the ground pushes a bumper or a roof: the edge of its own small dent is no wall. */
+/** truck: one of CRAWLERS. metre: game units in a metre. ground(x, y, dx, dy): height, with ruts that have gone along by dx, dy. firm(x, y): the same without ruts, for which way the ground pushes a bumper or a roof: the edge of its own small dent is no wall. */
 export function createCrawler(truck, metre, ground, firm = ground) {
   const wheelbase = (truck.wheels.front - truck.wheels.back) / metre, half = truck.wheels.side / metre, R = truck.wheels.radius / metre, m = truck.mass, grab = brakeTorque(truck);
   const a = wheelbase * (1 - truck.front), b = wheelbase * truck.front, origin = truck.wheels.back / metre + b; // origin: how far the centre of gravity is in front of the model's own middle
@@ -77,7 +77,7 @@ export function createCrawler(truck, metre, ground, firm = ground) {
   const steel = points.length; // all of these, and then the tyres:
   for (const [x, y] of at) points.push([x, y + Math.sign(y) * 0.13, -hang]); // the outside of each wheel, for a truck on its side: spokes only feel what is under them
 
-  const hubs = at.map(() => ({ u: 0, du: 0, turn: 0, angle: 0, sx: 0, sy: 0, load: 0, slip: 0, push: 0, grip: 1, way: [0, 0, 1], give: 0, aside: 0, ahead: 0, wall: null, ploughs: 0 })); // wall: from wallOf() in plough.js. ploughs: N that it pushes with, to the left
+  const hubs = at.map(() => ({ u: 0, du: 0, turn: 0, angle: 0, sx: 0, sy: 0, load: 0, slip: 0, push: 0, grip: 1, way: [0, 0, 1], give: 0, aside: 0, ahead: 0, wall: null, ploughs: 0, drift: [0, 0] })); // drift: m that it slid sideways since the ruts were pressed last, with its furrow under it. wall: from wallOf() in plough.js. ploughs: N that it pushes with, to the left
   const s = {
     truck, hubs, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0, q: [1, 0, 0, 0], origin,
     rpm: IDLE, gear: 0, shifting: 0, range: 'low', back: false, manual: false, lockers: { front: false, back: false }, free: false, grip: 0.85, soft: 0, steer: 0, brake: 0, load: 0, drive: 0, water: null, most: truck.gears.length - 1, // most: the highest gear it may use now, counted from 0
@@ -164,14 +164,15 @@ export function createCrawler(truck, metre, ground, firm = ground) {
         bx = Z[0] * upright + (gx0 - fx * g) * u; by = Z[1] * upright + (gy0 - fy * g) * u; bz = Z[2] * upright + (gz0 - fz * g) * u;
         const l = Math.hypot(bx, by, bz) || 1; bx /= l; by /= l; bz /= l; lean = Math.max(0, bx * Z[0] + by * Z[1] + bz * Z[2]);
       }
-      if (square > 0.05 && ground(hx, hy) > hz - 2.2 * R) for (let k = 0; k < RAYS; k++) { // how far each spoke is pushed in
+      const [ox, oy] = h.drift;
+      if (square > 0.05 && ground(hx, hy, ox, oy) > hz - 2.2 * R) for (let k = 0; k < RAYS; k++) { // how far each spoke is pushed in
         const dx = fx * sinF[k] - Z[0] * cosF[k], dy = fy * sinF[k] - Z[1] * cosF[k], dz = fz * sinF[k] - Z[2] * cosF[k];
-        let hi = R, over = ground(hx + dx * R, hy + dy * R) - hz - dz * R, lo = 0, under = -1;
+        let hi = R, over = ground(hx + dx * R, hy + dy * R, ox, oy) - hz - dz * R, lo = 0, under = -1;
         if (over <= 0) continue;
-        under = ground(hx, hy) - hz;
+        under = ground(hx, hy, ox, oy) - hz;
         const sunk = under >= 0; // the hub itself is in the ground
         deep ||= under > FLAT - R; // so far down that the rim is on the rock: metal on rock does not spring back
-        if (!sunk) for (let n = 0; n < 3; n++) { const q = clamp(lo + (hi - lo) * under / (under - over), lo + 0.1 * (hi - lo), hi - 0.1 * (hi - lo)), g = ground(hx + dx * q, hy + dy * q) - hz - dz * q; if (g > 0) { hi = q; over = g; } else { lo = q; under = g; } }
+        if (!sunk) for (let n = 0; n < 3; n++) { const q = clamp(lo + (hi - lo) * under / (under - over), lo + 0.1 * (hi - lo), hi - 0.1 * (hi - lo)), g = ground(hx + dx * q, hy + dy * q, ox, oy) - hz - dz * q; if (g > 0) { hi = q; over = g; } else { lo = q; under = g; } }
         const q = sunk ? 0 : lo + (hi - lo) * under / (under - over), c = clamp(R - q, 0, FLAT) * lean, force = spoke * squeezed(c);
         nx -= (fx * sinF[k] - bx * cosF[k]) * force; ny -= (fy * sinF[k] - by * cosF[k]) * force; nz -= (fz * sinF[k] - bz * cosF[k]) * force; cx += (hx + dx * q) * force; cy += (hy + dy * q) * force; cz += (hz + dz * q) * force; sum += force;
       }
@@ -193,6 +194,7 @@ export function createCrawler(truck, metre, ground, firm = ground) {
         }
         tq[i] = -along * arm - clamp(h.turn * 20, -1, 1) * (rolling * N + s.soft / 4) * arm;
         h.load = N; h.slip = Math.hypot(sx, sy);
+        h.drift[0] -= lx * sy * dt; h.drift[1] -= ly * sy * dt;
         // For the picture: which way the ground pushes the tyre and how far, and how far it is pulled to the left and forwards
         const wx_ = Y[0] * cs_ - X[0] * sn, wy_ = Y[1] * cs_ - X[1] * sn, wz_ = Y[2] * cs_ - X[2] * sn, tilt = clamp(gx0 * wx_ + gy0 * wy_ + gz0 * wz_, -0.5, 0.5), rest = Math.sqrt(1 - tilt * tilt);
         h.way[0] = nx * rest + wx_ * tilt; h.way[1] = ny * rest + wy_ * tilt; h.way[2] = nz * rest + wz_ * tilt;
