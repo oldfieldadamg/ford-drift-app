@@ -13,7 +13,8 @@ import { trailStep } from './trails.js';
 import { CHANGES, PRESSURES } from './tyre-pressure.js';
 import { v45Lock } from './tyres.js';
 import { scrape } from './scrape.js';
-import { SOILS, softAt, soilStep } from './soil.js';
+import { bodyMarks } from './body-marks.js';
+import { SOILS, groundAt, numberOf, softAt, soilStep } from './soil.js';
 import { enter, wade } from './wading.js';
 import { clamp, wrapPi } from './util.js';
 import { v26WxGrip } from './weather.js';
@@ -60,15 +61,25 @@ function groundOf(c, T) {
 /** Ruts under the wheels, holes under spinning ones, and what they cost. */
 function soften(sim, c, T, s, dt) {
   const { X, Y, Z, hubs, truck } = s, { wheels } = truck, flat = Math.hypot(X[0], X[1]) || 1, up = truck.cg - wheels.radius / METRE;
+  const at = groundOf(c, T), side = truck.tyre.width / 2 + 0.12, R = wheels.radius / METRE;
+  /** How deep the lowest point of a tyre stands under the ground beside it, m. way: 1 is to the right of the way it points, on the map. */
+  const beside = (i, h, way) => {
+    const f = (i < 2 ? wheels.front : wheels.back) / METRE - s.origin, l = (i % 2 ? 1 : -1) * wheels.side / METRE - way * side, d = h.u - up - R + h.give, on = k => X[k] * f + Y[k] * l + Z[k] * d;
+    return h.load > 0 ? clamp((at(s.x + on(0), s.y + on(1)) - s.z - on(2)) * Z[2], 0, R) : 0;
+  };
   const under = hubs.map((h, i) => {
     const f = (i < 2 ? wheels.front : wheels.back) / METRE - s.origin, l = (i % 2 ? 1 : -1) * wheels.side / METRE, d = h.u - up, a = i < 2 ? s.steer : 0;
-    const rx = X[0] * f + Y[0] * l + Z[0] * d, ry = X[1] * f + Y[1] * l + Z[1] * d, rz = X[2] * f + Y[2] * l + Z[2] * d, x = (s.x + rx) * METRE, y = -(s.y + ry) * METRE;
+    const rx = X[0] * f + Y[0] * l + Z[0] * d, ry = X[1] * f + Y[1] * l + Z[1] * d, rz = X[2] * f + Y[2] * l + Z[2] * d, hx = (s.x + rx) * METRE, hy = -(s.y + ry) * METRE;
     const cx = (X[0] * Math.cos(a) - X[1] * Math.sin(a)) / flat, cy = -(X[1] * Math.cos(a) + X[0] * Math.sin(a)) / flat;
-    return { x, y, on: terrainAt(T, x, y, c.gi), load: h.load / 1000, turn: h.turn * (wheels.radius / METRE - h.give), vx: s.vx + s.wy * rz - s.wz * ry, vy: -(s.vy + s.wz * rx - s.wx * rz), cx, cy, touches: h.load > 200 };
+    const down = R - h.give, off = down * METRE * (Z[1] * cx + Z[0] * cy); // on a side slope it stands beside the place under its hub
+    const x = hx - off * cy, y = hy + off * cx;
+    return { x, y, on: terrainAt(T, x, y, c.gi), load: h.load / 1000, turn: h.turn * (wheels.radius / METRE - h.give), vx: s.vx + s.wy * rz - s.wz * ry, vy: -(s.vy + s.wz * rx - s.wx * rz), cx, cy, touches: h.load > 200, push: Math.abs(h.ploughs) / truck.mass / 9.81, beside: way => beside(i, h, way) };
   });
   const nose = Math.tan(c.gp), tilt = Math.tan(c.gr), ca = Math.cos(c.a), sa = Math.sin(c.a);
   const { hold } = soilStep(sim, c, T, dt, under, [ca * nose - sa * tilt, sa * nose + ca * tilt]); // its climb is left out: the wheels meet the walls of the ruts themselves
   s.soft = hold * 1000;
+  bodyMarks(c.car.id, s, c.soil.map, hardOf(T, () => c.gi), (px, py) => groundAt(sim, T, px, py, terrainAt(T, px, py, c.gi)), numberOf, c.soil.scatter);
+  hubs.forEach((h, i) => { h.wall = c.soil.wheels[i].wall; });
   if (T.rocks) hubs.forEach((h, i) => { h.grip = c.soil.wheels[i].ground.deep ? DIRT / ROCK : 1; });
   else if (T.ground) hubs.forEach((h, i) => { h.grip = h.dry = c.soil.wheels[i].ground.grip / DIRT; });
 }
@@ -126,7 +137,7 @@ export function tryRange(sim, c, T) {
 }
 
 function take(c, T) {
-  const s = c.crawl = createCrawler(CRAWLERS[c.car.id], METRE, groundOf(c, T)), { low } = c, r = s.truck.wheels.radius;
+  const s = c.crawl = createCrawler(CRAWLERS[c.car.id], METRE, groundOf(c, T), hardOf(T, () => c.gi)), { low } = c, r = s.truck.wheels.radius;
   s.place(c.x / METRE, -c.y / METRE, -c.a, clamp((c.vx * Math.cos(c.a) + c.vy * Math.sin(c.a)) * V4PU, -SLOW, SLOW));
   s.range = low.range;
   s.inflate(low.psi);
