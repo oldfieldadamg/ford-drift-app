@@ -7,6 +7,7 @@ export function createSharpness(most) {
   let ratio = most, time = 0, frames = 0, calm = 0, wait = 4, trial = null, rest = 0;
   const floor = Math.min(most, LEAST);
   return {
+    most,
     get ratio() { return ratio; },
     /** Frame rate over the last measurement. */
     fps: 0,
