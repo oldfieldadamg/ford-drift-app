@@ -18,6 +18,12 @@ const mainPage = {
   },
 };
 
+// Shaders are text to the build, so their comments and indents would be downloaded. It takes them out: the end of a line from "// ", never past the end of the text.
+const shaders = {
+  name: 'shaders',
+  transform: (code, file) => (/\/app\/src\/(world|render)\/[a-z-]+\.js$/.test(file) ? { code: code.replace(/(^|\s)\/\/ [^\n`]*/gm, '$1').replace(/^ +/gm, ''), map: null } : undefined),
+};
+
 // The test version (npm run build:test) for the address /test/. It shares browser storage with the live game, so it gets names of its own for everything it
 // writes, starts from a copy of the live save, and has no online server.
 // Mode test-<name> makes one more, for trying a single thing apart from the next release: in the folder and at the address /test-<name>/, with a save of its own.
@@ -34,6 +40,6 @@ const testOf = mode => (mode === 'test-version' ? 'test' : /^test-[a-z]+$/.test(
 export default defineConfig(({ mode }) => ({
   root: fileURLToPath(new URL('.', import.meta.url)),
   base: './',
-  plugins: testOf(mode) ? [songs, testVersion(testOf(mode).replace('-', '_'))] : [songs, mainPage],
+  plugins: testOf(mode) ? [songs, shaders, testVersion(testOf(mode).replace('-', '_'))] : [songs, shaders, mainPage],
   build: { outDir: `../${testOf(mode) || 'next'}`, emptyOutDir: true },
 }));

@@ -3,6 +3,8 @@ import { DoubleSide, MeshStandardMaterial, Vector2, Vector3, Vector4 } from 'thr
 import { STEP } from './build/chunks.js';
 import { grain } from './grain.js';
 import { HOLLOW, HOLLOW_CUT, HOLLOW_HEAD, HOLLOW_LOOK, HOLLOW_MOVE } from './hollow-shader.js';
+import { createPhotos } from './photos.js';
+import { PHOTO_HEAD, PHOTO_LOOK, PHOTO_NORMAL } from './photo-shader.js';
 import { PERSON, PERSON_MOVES } from './person-shader.js';
 import { TREE_HEAD, TREE_LOOK, TREE_MOVE, TREE_NORMAL } from './tree-shader.js';
 
@@ -102,9 +104,10 @@ ${extra}
   if (wall) at = vec2(dot(vPlace.xz, normalize(vec2(-side.z, side.x))), vPlace.y);
   if (is(9.0)) at = vPlace.xz + vec2(0.7, -0.7) * vPlace.y; // rock: the same all the way round a mountain
   else if (tree && abs(side.y) < 0.75) at = abs(side.x) > abs(side.z) ? vPlace.zy : vPlace.xy;
-  if (!is(14.0)) fine = texture2D(uGrain, at / (tree ? 90.0 : is(12.0) ? 34.0 : gravel ? 27.0 : is(11.0) ? 72.0 : is(9.0) ? 900.0 : 60.0), -0.5);
+  if (!is(14.0) && (tree || is(8.0) || uPhotos < 1.0 || is(9.0) || uWet > 0.0)) fine = texture2D(uGrain, at / (tree ? 90.0 : is(12.0) ? 34.0 : gravel ? 27.0 : is(11.0) ? 72.0 : is(9.0) ? 900.0 : 60.0), -0.5);
   if (!tree && !is(9.0) && !is(14.0)) wide = texture2D(uGrain, wall ? at * vec2(0.012, 0.0016) : mat2(0.8, 0.6, -0.6, 0.8) * at / 830.0);
  }
+${PHOTO_LOOK}
  glow = 0.0;
  if (!drawn) {
   if (is(14.0)) kind = 4.0;
@@ -118,24 +121,25 @@ ${extra}
   } else base *= 0.7 + 0.6 * fine.g;
  } else if (is(11.0)) {
   float grass = smoothstep(0.02, 0.1, base.g - max(base.r, base.b));
-  vec3 lawn = base * (0.55 + 0.9 * fine.b) * mix(vec3(1.3, 1.06, 0.78), vec3(0.74, 0.92, 0.95), wide.r), gravel = base * (0.8 + 0.4 * fine.g) * (0.78 + 0.44 * wide.r);
+  vec3 lawn = base * (pictured ? shown : vec3(0.55 + 0.9 * fine.b)) * (pictured ? mix(vec3(1.32, 1.02, 0.86), vec3(1.02, 0.93, 0.9), wide.r) : mix(vec3(1.3, 1.06, 0.78), vec3(0.74, 0.92, 0.95), wide.r)), gravel = base * (pictured ? shown : vec3(0.8 + 0.4 * fine.g)) * (0.78 + 0.44 * wide.r);
   base = mix(gravel, lawn, grass);
  } else if (is(12.0)) { // stones, patches and sealed cracks
   float mid = 1.0 / (1.0 + dist * 0.004), crack = (1.0 - smoothstep(0.0, 0.012, abs(wide.r - 0.5))) * step(0.1, sin(at.x * 0.0021) * sin(at.y * 0.0017));
-  base *= 0.84 + 0.32 * wide.r + 0.5 * (fine.g - 0.5) + 0.3 * smoothstep(0.93, 1.0, fine.g);
+  base *= pictured ? shown * (0.84 + 0.32 * wide.r) : vec3(0.84 + 0.32 * wide.r + 0.5 * (fine.g - 0.5) + 0.3 * smoothstep(0.93, 1.0, fine.g));
   base *= 1.0 - 0.4 * crack * mid;
- } else if (is(8.0)) base = mix(base, vec3(0.24), 0.5 * smoothstep(0.7, 1.0, fine.g * 0.45 + wide.r * 0.55)) * (0.88 + 0.14 * fine.g); // worn paint
+ } else if (is(8.0)) base = mix(base, vec3(0.24), 0.5 * smoothstep(0.7, 1.0, fine.g * 0.45 + wide.r * 0.55)) * (pictured ? mix(vec3(0.95), shown, 0.6) : vec3(0.88 + 0.14 * fine.g)); // worn paint
  else if (is(7.0)) { // concrete, in slabs, with streaks from the rain on walls
-  base *= 0.9 + 0.14 * fine.g;
+  base *= pictured ? shown : vec3(0.9 + 0.14 * fine.g);
   if (wall) base *= (0.8 + 0.34 * wide.r) * (1.0 - 0.22 * max(lines(at.x / 48.0, 0.004), lines(at.y / 26.0, 0.007)));
   else base *= (0.86 + 0.24 * wide.r) * (1.0 - 0.35 * max(lines(at.x / 60.0, 0.006), lines(at.y / 60.0, 0.006)));
  } else if (is(3.0)) { // ribbed steel
   float rib = at.x / 2.6;
-  if (wall) base *= 1.0 + 0.24 * sin(rib * 6.283) * (1.0 - smoothstep(0.2, 0.5, fwidth(rib)));
+  if (pictured) base *= shown;
+  else if (wall) base *= 1.0 + 0.24 * sin(rib * 6.283) * (1.0 - smoothstep(0.2, 0.5, fwidth(rib)));
   base = mix(base * (0.86 + 0.24 * fine.r), vec3(0.34, 0.2, 0.12), 0.55 * smoothstep(0.8, 1.0, wide.r));
- } else if (is(9.0)) base *= 0.72 + 0.56 * fine.r;
+ } else if (is(9.0)) base *= pictured ? shown : vec3(0.72 + 0.56 * fine.r);
  else if (is(1.0)) { // plaster or brick, with windows
-  base *= 0.84 + 0.2 * wide.r + 0.12 * fine.g;
+  base *= pictured ? shown * (0.9 + 0.2 * wide.r) : vec3(0.84 + 0.2 * wide.r + 0.12 * fine.g);
   if (wall) {
    vec2 room = vec2(at.x / 15.0, at.y / 13.0), pane = fract(room), soft = fwidth(room); vec2 in2 = smoothstep(vec2(0.24, 0.26), vec2(0.24, 0.26) + soft, pane) * (1.0 - smoothstep(vec2(0.76, 0.8) - soft, vec2(0.76, 0.8), pane));
    float open = in2.x * in2.y; if (max(soft.x, soft.y) > 0.6) open = 0.28;
@@ -158,14 +162,15 @@ ${extra}
 #endif
 `;
 const ROUGH = `
-roughnessFactor = is(4.0) ? 0.12 : is(10.0) ? 0.4 : is(12.0) ? mix(0.9, 0.36, wetness) : is(11.0) ? mix(1.0, 0.45, wetness) : 0.85;
+roughnessFactor = is(4.0) ? 0.12 : is(10.0) ? 0.4 : is(12.0) ? mix(0.9, 0.36, wetness) : is(11.0) ? mix(1.0, 0.45, max(wetness, slick)) : 0.85;
 `;
 // The live game's shapes point their normals outwards but not their corners in order, so face the camera instead.
 const NORMAL = `
 vec3 normal = normalize(vNormal);
-if (dot(normal, vViewPosition) < 0.0) normal = -normal;
+vec3 toEye = normalize(vViewPosition); float facing = dot(normal, toEye);
+if (facing < 0.0) normal = is(9.0) && dot(vViewPosition, vViewPosition) < 6e6 ? normalize(normal - toEye * facing) : -normal; // the rim of a rock is round, not its far side. Mountains are seen from behind
 vec3 nonPerturbedNormal = normal;
-`;
+${PHOTO_NORMAL}`;
 const LIGHT = `
 if (uLamp > 0.0) {
  vec3 ray = vPlace - uLampAt; float d = length(ray); ray /= max(d, 0.01); float c = dot(ray, uLampTo);
@@ -200,10 +205,11 @@ if (is(2.0) || is(6.0)) outgoingLight = diffuseColor.rgb * (is(2.0) ? 1.36 : 1.0
 
 /** One set for the page. shape() and picture(texture) make materials; light(sky), lamps(...) and see(...) change them all. */
 export function createSurfaces() {
+  const photos = createPhotos();
   const uniforms = {
     uSkyLight: { value: new Vector3() }, uGroundLight: { value: new Vector3() }, uWet: { value: 0 },
     uLamp: { value: 0 }, uLampAt: { value: new Vector3() }, uLampTo: { value: new Vector3(1, 0, 0) },
-    uCar: { value: new Vector3() }, uSeeCar: { value: 0 }, uTime: { value: 0 }, uMood: { value: 0 }, uPace: { value: 0 }, uGrain: { value: grain() }, uNight: { value: 0 }, uDetail: { value: 1 }, uBrake: { value: 0 }, uBody: { value: new Vector2(26, 11) },
+    uCar: { value: new Vector3() }, uSeeCar: { value: 0 }, uTime: { value: 0 }, uMood: { value: 0 }, uPace: { value: 0 }, uGrain: { value: grain() }, uNight: { value: 0 }, uDetail: { value: 1 }, uPhoto: photos.photo, uPhotos: photos.share, uBrake: { value: 0 }, uBody: { value: new Vector2(26, 11) },
   };
   const hollow = { uSoft: { value: null }, uTopShape: { value: null }, uTopLook: { value: null }, uSoftAt: { value: new Vector3() }, uTopAt: { value: new Vector3() }, uTopPlane: { value: new Vector3() }, uEarths: { value: Array.from({ length: 6 }, () => new Vector4()) } };
   const make = (map, people, still, ruts, soft) => { // still: 'LAND' and maybe 'SOLID', for land.js. soft: 'ground' that can have holes, or the 'net' in them
@@ -225,7 +231,7 @@ place = instanceMatrix * place;
 vPlace = (modelMatrix * place).xyz;`);
       if (still) shader.vertexShader = shader.vertexShader.replace('#include <batching_vertex>', 'mat4 batchingMatrix = mat4(1.0);');
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\n' + HEAD + (soft ? HOLLOW_HEAD : '') + (soft === 'net' ? HOLLOW_LOOK : ''))
+        .replace('#include <common>', '#include <common>\n' + HEAD + PHOTO_HEAD + (soft ? HOLLOW_HEAD : '') + (soft === 'net' ? HOLLOW_LOOK : ''))
         .replace('#include <color_fragment>', colour(ruts ? RUT : soft === 'net' ? HOLLOW : '', soft === 'ground' ? HOLLOW_CUT : ''))
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + ROUGH)
         .replace('#include <normal_fragment_begin>', NORMAL)
@@ -275,7 +281,7 @@ vPlace = (modelMatrix * place).xyz;`);
     return m;
   }
   return {
-    trees, shape: make(),
+    trees, photos, shape: make(),
     /** Where the headlights shine, for lamp-light.js. */
     beam: { uLamp: uniforms.uLamp, uLampAt: uniforms.uLampAt, uLampTo: uniforms.uLampTo },
     land: make(null, null, ['LAND', 'SOLID']), holes: make(null, null, ['LAND']),

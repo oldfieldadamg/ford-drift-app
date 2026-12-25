@@ -1,6 +1,5 @@
 // The SETTINGS page, made from the table in settings-list.js, and the HELP page.
 import { OLD_GAME, siteFolder } from '../core/site.js';
-import news from '../../data/whats-new.json';
 import { VERSION } from '../core/version.js';
 import { ask } from './ask.js';
 import { button, check, choice, el, onTap, slider } from './dom.js';
@@ -62,7 +61,9 @@ function ownSong({ sounds }, redraw) {
 }
 
 /** Resolves when the player has read it. */
-export function whatsNew() {
+export async function whatsNew() { // the text is loaded only now; without a connection nothing opens
+  const news = await import('../../data/whats-new.json').then(m => m.default, e => { console.info(e); });
+  if (!news) return;
   return new Promise(done => {
     const box = el('dialog.ask.news', { 'aria-label': 'What\u2019s new' }, el('strong', {}, `What\u2019s new in ${VERSION}`), el('ul', {}, news[VERSION].map(([title, text]) => el('li', {}, el('b', {}, title), text))), el('div.buttons', {}, button('LET\u2019S DRIFT', { onclick: () => box.close() }, 'main')));
     box.onclose = () => { box.remove(); done(); };
