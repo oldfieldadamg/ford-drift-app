@@ -9,6 +9,7 @@ import { createCockpit } from './cockpit/cockpit.js';
 import { insideOf } from './cockpit/interiors/outside.js';
 import { moveCamera } from './render/camera.js';
 import { createCar } from './render/car.js';
+import { createCover } from './render/cover.js';
 import { createEarth } from './render/earth.js';
 import { createHollows } from './render/hollows.js';
 import { createMarks, createSmoke } from './render/effects.js';
@@ -29,9 +30,9 @@ import { lampPower, skyFor } from './world/weather.js';
 /** scenery: from loadScenery(). */
 export function createStage(canvas, scenery) {
   const renderer = createRenderer(canvas), rain = createRain(canvas), surfaces = createSurfaces(), materials = trackMaterials(surfaces, scenery);
-  const marks = createMarks(), earth = createEarth(surfaces.ruts), smoke = createSmoke(), kinds = carMaterials(null), life = createLife(surfaces.shape), cockpit = createCockpit(renderer.cabin), stance = createStance(), flex = createFlex(), guide = createGuideLine(), dust = createBlowingDust(), hollows = createHollows(surfaces, SOIL_LOOKS, soilShown);
+  const cover = createCover(), marks = createMarks(), earth = createEarth(surfaces.ruts, cover), smoke = createSmoke(cover), kinds = carMaterials(null), life = createLife(surfaces.shape), cockpit = createCockpit(renderer.cabin), stance = createStance(), flex = createFlex(), guide = createGuideLine(), dust = createBlowingDust(), hollows = createHollows(surfaces, SOIL_LOOKS, soilShown);
   let car, shown, feet = feetOf(), track, hills, river, lamps = 0, wet = false, inside = false;
-  renderer.early = hollows.prepare;
+  renderer.early = (gl, camera) => { hollows.prepare(gl, camera); cover.prepare(gl, camera, renderer.scene.children.filter(o => o.isGroup && o !== track.group && o !== river?.group), !inside && smoke.count > 0); };
   canvas.addEventListener('webglcontextlost', surfaces.photos.lost);
   renderer.scene.add(marks.mesh, hollows.mesh, ...earth.meshes, smoke.mesh, life.mesh, guide.mesh);
   const middle = state => state._g34?.h || 5; // height of the centre of gravity
@@ -49,7 +50,7 @@ export function createStage(canvas, scenery) {
       const T = sim.track;
       track = createTrack({ key, track: T, pad: sim.pad, zones, world }, materials);
       renderer.scene.add(track.group);
-      if (T.water) renderer.scene.add((river = createWater(T.water)).group);
+      if (T.water) renderer.scene.add((river = createWater(T.water, cover)).group);
       hollows.ground(track.land);
       hills = T.elev && { height: (x, y) => elevAt(T, x, y), wall: (x, h, y) => v30WallHit(T, x, h, y) };
       return this.setLight(sim, weather);
@@ -99,6 +100,7 @@ export function createStage(canvas, scenery) {
       const { state } = sim, still = !sound, { opts } = sim.save;
       inside = !!view.inside;
       car.update(pose, { lock: sim.lock, hand: state.hand, boosting: !still && state.boosting, braking: !still && (state.braking || state.cd > 0), cgHeight: middle(state), inside, open: inside && cockpit.now.open });
+      cover.follow(car);
       track.update(state, dt);
       guide.update(sim, still || sim.track.course ? 'off' : opts.line || 'full');
       const dry = !still && !wet && !sim.as48 && (sim.track.surf === 'dirt' || !!sim.track.rocks);

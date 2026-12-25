@@ -9,6 +9,7 @@ import { trailSoil } from './rock-trail.js';
 import { lay, lift, sideways, wallOf } from './plough.js';
 import { trackQuery } from './track.js';
 import { firmer } from './tyre-pressure.js';
+import { underBody } from './under-body.js';
 import { ONE_G } from './terrain.js';
 import { clamp, lerp, mulberry } from './util.js';
 
@@ -170,7 +171,7 @@ function throwUp(sim, c, S, own, w, soil, thrown, along, across, slopes, dt, tyr
     const f = spins ? w.vx * w.cx + w.vy * w.cy - v * Math.cos(angle) : -along * 0.5 * k + v * 0.3, s = wide + across * 0.6 * k, up = spins ? v * Math.sin(angle) : 0.3 * k * Math.hypot(along, across) + 0.5;
     const vx = (w.cx * f + w.cy * s) / V4PU, vy = (w.cy * f - w.cx * s) / V4PU, vh = Math.max(3, up / V4PU), from = spins ? -0.25 : 0.2, off = (rnd() - 0.5) * tyre.b * UNIT;
     const rise = vh - slopes[0] * vx - slopes[1] * vy, size = (0.09 + 0.3 * rnd() ** 3) * soil.lump, turn = rnd(), stone = turn * 9.7 % 1 < soil.stony;
-    emitClod(sim, { t: S.t, x: w.x + (w.cx * from) * UNIT - w.cy * off, y: w.y + (w.cy * from) * UNIT + w.cx * off, h: low + 1.2, vx, vy, vh, g: ONE_G, land: clamp((rise + Math.sqrt(rise * rise + 2 * ONE_G * 1.2)) / ONE_G, 0.05, 4), size, turn, slope: slopes, ...(stone ? { bounce: STONE, tint: soil.stone || GREY } : { tint: soil.clod }) });
+    emitClod(sim, underBody(c, { t: S.t, x: w.x + (w.cx * from) * UNIT - w.cy * off, y: w.y + (w.cy * from) * UNIT + w.cx * off, h: low + 1.2, vx, vy, vh, g: ONE_G, land: clamp((rise + Math.sqrt(rise * rise + 2 * ONE_G * 1.2)) / ONE_G, 0.05, 4), size, turn, slope: slopes, ...(stone ? { bounce: STONE, tint: soil.stone || GREY } : { tint: soil.clod }) }, 1.2, clamp((sim.P.bodyK || 1) - 1, 0, 1)));
   }
   own.dust = Math.min(own.dust + thrown * soil.dusty * 4000 * dt, 3);
   for (; own.dust >= 1; own.dust--) if (c.parts.length < 400) {
