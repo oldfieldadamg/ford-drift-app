@@ -15,7 +15,7 @@ export function hullOf(buffer, part, { wheels = [], dims }) {
   const reach = w => (w.x > 0 ? w.x - w.r - 1 : w.x + w.r + 1), ends = wheels.map(reach), from = Math.max(x0, ...ends.filter(x => x < 0)), to = Math.min(x1, ...ends.filter(x => x > 0));
   for (let i = 0; i < part.v; i++) {
     const x = at(i, 0), y = at(i, 1);
-    slices[Math.min(HEIGHTS - 1, Math.floor((x - x0) / (x1 - x0) * HEIGHTS))].push(y);
+    slices[Math.min(HEIGHTS - 1, Math.floor((x - x0) / (x1 - x0 || 1) * HEIGHTS))].push(y); // || 1: a player's own model can be flat
     if (x > from && x < to && Math.abs(at(i, 2)) > dims.wid * 0.38) sill.push(y); // the sides between the wheels
   }
   const share = (list, k) => list.sort((a, b) => a - b)[Math.floor((list.length - 1) * k)];

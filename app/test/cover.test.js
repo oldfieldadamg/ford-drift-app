@@ -9,7 +9,7 @@ import { createSim } from '../src/physics/sim.js';
 import { ONE_G } from '../src/physics/terrain.js';
 import { underBody } from '../src/physics/under-body.js';
 import { createCar } from '../src/render/car.js';
-import { COVER, createCover } from '../src/render/cover.js';
+import { COVER, createCover, hullOf } from '../src/render/cover.js';
 import { createSmoke } from '../src/render/effects.js';
 import { createEarth } from '../src/render/earth.js';
 import { carMaterials } from '../src/render/materials.js';
@@ -86,4 +86,10 @@ test("a panel is looked up in front of itself in its own shadow, whichever way i
     m.onBeforeCompile(shader);
     assert.match(shader.vertexShader, /transformedNormal = -transformedNormal[\s\S]*#include <shadowmap_vertex>/);
   }
+});
+
+test('a flat model of a player\u2019s own still has a hull', () => {
+  const pos = new Int16Array([0, 0, -300, 0, 0, 300, 0, 600, 300, 0, 600, -300]);
+  const hull = hullOf(pos.buffer, { v: 4, c: [0, 0, 0], sc: 0.1, pos: 0 }, { wheels: [], dims: { len: 60, wid: 60, h: 60 } });
+  assert.ok(hull.top.every(Number.isFinite) && hull.x0 === 0 && hull.x1 === 0);
 });
