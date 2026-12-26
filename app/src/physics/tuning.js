@@ -1,4 +1,5 @@
 // The Tuning Bay without a screen: sliders, drive modes, the player's own tunes, and which one each race type starts on.
+import { aidList, aidWords, hasAids, setAid } from './aids.js';
 import { CAR, PARAM_DEFS, TYRES } from './car-data.js';
 import { curCar, lookOf, setTune, tuneOf, v27DriveOf, v47Base, v48Allowed } from './cars.js';
 import { gearboxOf, retuned, unused } from './garage.js';
@@ -35,12 +36,18 @@ export function createTuning(sim) {
   return {
     /** [{ def: from PARAM_DEFS, value, text, back: the value "revert" gives, backText, changed, idle: why it changes nothing in this race type, or '' }] */
     sliders() {
-      const now = values(), ref = reference().values, { list, where } = unused(sim);
-      return PARAM_DEFS.filter(d => d.k !== 'awdF' || v27DriveOf(sim, car()) === 'awd').map(def => {
+      const now = values(), ref = reference().values, { list, where, aids } = unused(sim), here = { awdF: () => v27DriveOf(sim, car()) === 'awd', stability: () => !aids && hasAids(car()) };
+      return PARAM_DEFS.filter(d => !here[d.k] || here[d.k]()).map(def => {
         const value = clamp(+now[def.k], def.min, def.max), back = +ref[def.k];
         return { def, value, text: paramText(def, value), back, backText: paramText(def, back), changed: differs(value, back), idle: list.includes(def.k) ? `Changes nothing in ${where}.` : '' };
       });
     },
+    /** ABS, traction and stability control, as in aids.js, each with idle, why it changes nothing in this race type, or ''. Null for an old car, which has none. They stay with the car in every drive mode and tune. */
+    aids() {
+      const { aids, where } = unused(sim);
+      return aidList(sim, car())?.map(a => ({ ...a, idle: aids ? '' : `Changes nothing in ${where}.` })) || null;
+    },
+    setAid(k, v) { setAid(sim, car(), k, v); retuned(sim); },
     get reference() { return reference().name; },
     set(k, v) {
       const d = DEFS[k];
@@ -138,7 +145,7 @@ export function createTuning(sim) {
       const ride = Math.round(+all.ride || 0), steady = +all.stability;
       return {
         race, edited, name: using ? using.n : 'My sliders',
-        facts: [`${(TYRES[tyre] || TYRES.sport).n} tyres`, `grip ${(all.grip / 1.4).toFixed(1)}/10`, `stability control ${steady <= 0.001 ? 'off' : steady.toFixed(2)}`, ...(ride ? [`ride ${ride > 0 ? '+' : ''}${ride} mm`] : []), v27DriveOf(sim, c).toUpperCase(), gearboxOf(sim, c)],
+        facts: [`${(TYRES[tyre] || TYRES.sport).n} tyres`, `grip ${(all.grip / 1.4).toFixed(1)}/10`, ['ta', 'race', 'drag'].includes(id) ? aidWords(sim, c) : `stability control ${steady <= 0.001 || !hasAids(c) ? 'off' : steady.toFixed(2)}`, ...(ride ? [`ride ${ride > 0 ? '+' : ''}${ride} mm`] : []), v27DriveOf(sim, c).toUpperCase(), gearboxOf(sim, c)],
       };
     },
 

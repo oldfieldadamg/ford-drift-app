@@ -23,6 +23,8 @@ function geared(c) {
   const M = c.v4pM, E = c.v4pE, top = M.vr[c.v4pS.g] * (E.vk || 1), redline = M.rpm * Math.PI / 30, watts = M.hp * HP * (E.p || 1);
   return { top, watts, mass: (ENGINE.inertia + ENGINE.perNm * watts / redline) * (redline / top) ** 2, holds: ENGINE.clutch * ENGINE.peak * M.kp * watts / top };
 }
+/** Engine and flywheel as kilograms at the tread of the driven tyres, in this gear. */
+export const engineMass = c => geared(c).mass;
 /** What the engine turns itself with at these revs, in newtons at the tread: gas, limiter and engine braking. All of its power: the losses (M.kp) come after the clutch. */
 function push(c, k, gas, revs) {
   const M = c.v4pM, x = Math.max(revs, 0.2), drive = revs >= 1 ? 0 : gas * k.watts * v4pShape(x, M.turbo) / (x * k.top);

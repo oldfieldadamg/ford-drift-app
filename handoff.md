@@ -2,18 +2,20 @@
 
 Overwrite this file at the end of each session. One page at most: what is in flight, not history.
 
-**Updated:** Dec 25, 2026. 5.8 is the current version (Adam: "It's fine - push it, thanks!").
+**Updated:** Dec 26, 2026. 5.9 is the current version (Adam: "Yes, let's do that").
 
 ## Now
 
-- 5.8 on top of 5.7: dunes and Hell's Gate in the off-road park with a choice of start (`docs/offroad-park.md`), photo textures and generated rocks (`tools/photos.py`), tipping in soft ground, sand waves and body marks ("slide or tip" in `docs/soft-ground.md`), real brakes and throttle in low range (`docs/low-range.md`), the automatic gearbox (`holdGear()` in `physics/clutch.js`), small fixes from Astra's review, dust and water kept out of the car (`render/cover.js`), the frame rate counter (`ui/frame-rate.js`).
-- It starts the online season `v5.8` empty. Lap and stage times on the device stay.
+- 5.9 on top of 5.8: road cars on asphalt outside Drift have four wheels that spin and lock, with ABS, traction control and stability control (`physics/road.js`, `docs/driver-aids.md`), set for each car under TUNING, Aids (`physics/aids.js`; none on the AE86, the F1 car keeps them, as Adam wants); tyres stand on the drawn ground (`render/contact.js`); real tyre and rim sizes in GARAGE (`physics/tyre-size.js`, `docs/wheel-sizes.md`), only for the picture.
+- It starts the online season `v5.9` empty. Lap and stage times on the device stay, though laps are 1 to 5% slower now, so old times and ghosts are harder to beat.
 - Japan's mapping agency (GSI) has not said whether a public game from its heights needs approval. Adam released Minami knowing that. If the agency asks, take the track out. Keep its credit in HELP and README.
 - Going back to v4.8 takes one command and a push: "Releasing" in `CLAUDE.md`.
 
 ## Next
 
-- **Road cars with ABS, traction control and stability control**: on trial at `/test-grip/`, branch `claude/project-thread-6asmhs`, not in 5.8.
+- **In other threads**, for the test version: soft mud and dirty trucks; whether the sound inside each car fits.
+- **Driver aids**: opponents still use the simple limit; no figures from a phone.
+- **Wheels**: Adam may supply rim models (what a file must be like: `docs/wheel-sizes.md`). Assumed: rim widths of the GTD, sizes of the RB22.
 - **Left from Astra's review**: the tyre formula wants the outside diameter, not the rim (`tyre-pressure.js`), which moves the ramp travel; rut drag for each wheel; rolling resistance in Drift.
 - **Photo textures**: a picture takes 25 to 50% longer on the software renderer. On Adam's iPhone 17 Pro, Dec 25: 60 pictures a second, LOW about 40; Adam pinned it ("40 is fine for now"). No loose rocks at Hell's Gate yet. `drive-next.mjs` takes about half as long again.
 - **Tipping**: only where the crawling model drives (park, rock trail, river). Trees and rocks still do not trip a truck.

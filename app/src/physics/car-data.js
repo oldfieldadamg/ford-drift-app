@@ -12,7 +12,7 @@ export const PARAM_DEFS=[
  {k:'oversteer',label:'Power oversteer',min:0,max:1,step:0.01,desc:'How much throttle breaks the rear loose'},
  {k:'steerRate',label:'Steering lock (turn rate)',min:1,max:5,step:0.05,desc:'How fast the car can turn at full steering: how tight it corners (rad/s)'},
  {k:'yawResp',label:'Steering response (reaction time)',min:2,max:20,step:0.5,desc:'How quickly the car gets to that turn rate after you steer: low feels lazy and heavy, high feels darty'},
- {k:'stability',label:'Stability control',min:0,max:5,step:0.05,desc:'Pulls the nose back towards the direction of travel when the car slides. 0 = off'},
+ {k:'stability',label:'Stability in slides',min:0,max:5,step:0.05,desc:'In Drift and on dirt: pulls the nose back towards the direction of travel. 0 = off'},
  {k:'drag',label:'Aero / engine drag',min:0.02,max:0.8,step:0.01,desc:'Coasting deceleration'},
  {k:'offroad',label:'Off-road ability',min:0,max:1,step:0.01,desc:'Traction & speed kept on grass/gravel'},
  {k:'mass',label:'Vehicle weight (kg)',min:600,max:4000,step:10,desc:'Heavier = slower to accelerate, brake and change direction'},
@@ -35,5 +35,5 @@ export const TYRES={
 export const STRIPES={none:'None',lemans:'Le Mans twin',centre:'Single centre',offset:'Offset single',side:'Side (rocker)',full:'Twin + side',bee:'Bumblebee nose band'};
 export const WSTYLES={stock:'Stock (model wheels)',five:'5-spoke',ten:'10-spoke split',mesh:'Multi-spoke mesh',dish:'Deep dish',fan:'Turbofan',steel:'Steelie',bead:'Off-road beadlock'};
 export const WFINS={silver:['Silver','#c4c8cf'],chrome:['Chrome','#eef0f4'],gun:['Gunmetal','#4b5058'],black:['Gloss black','#141518'],bronze:['Bronze','#8a6430'],gold:['Gold','#c9a243'],white:['White','#eeeeee'],paint:['Body colour',null]};
-export const LOOK_DEF={stripe:'none',sCol:'#f4f4f4',sW:1,pin:false,wStyle:'stock',wFin:'silver',rim:null,side:null,wWid:1,tyre:'sport'};
+export const LOOK_DEF={stripe:'none',sCol:'#f4f4f4',sW:1,pin:false,wStyle:'stock',wFin:'silver',rim:null,side:null,wWid:1,fit:null,tyre:'sport'};
 export const WR=3.74;

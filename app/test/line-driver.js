@@ -28,14 +28,16 @@ export function follow(car, track, how) {
     last = start;
     let k = 0; while (k < a.count - 1 && far[k] < v * 0.1) k++;
     const j = at[Math.min(1, a.count - 1)], way = Math.atan2(line.y[j] - line.y[start], line.x[j] - line.x[start]), reach = Math.max(120, v * 0.45);
-    const beside = (c.y - line.y[start]) * Math.cos(way) - (c.x - line.x[start]) * Math.sin(way), astray = wrap((v > 60 ? Math.atan2(c.vy, c.vx) : c.a) - way);
+    const beside = (c.y - line.y[start]) * Math.cos(way) - (c.x - line.x[start]) * Math.sin(way), astray = wrap((v > 60 ? Math.atan2(c.vy, c.vx) + (c.w46 ? (c.av - line.kap[start] * v) * 0.2 : 0) : c.a) - way); // tyres need a moment to build up their force, so he sees early that the car turns too much or too little
     const bend = line.kap[at[k]] - 1.8 * astray / reach - clamp(beside, -60, 60) / reach ** 2;
     let brake = false; for (let q = 0; q < a.count && far[q] <= Math.max(12, v * 0.05); q++) brake ||= zone[q] >= BRAKE;
     brake &&= v > 60;
     const share = 35 / 45 - (35 / 45 - 10 / 45) * clamp((v * 0.22 - 20) / 130, 0, 1), { steerRate, maxSpeed, grip } = sim.params;
     const full = steerRate * (c.v48off ? 35 / 45 : share) * clamp(v / 200, 0.1, 1) * (1 - 0.45 * clamp(v / maxSpeed, 0, 1)) * Math.max(v, 30), most = latLimit(c.car, sim.params, grip, v * V4PU) / V4PU;
     const steer = clamp(bend * Math.max(v, 30) ** 2 / Math.min(full, most * 1.1), -1, 1);
-    sim.step(DT, { steer, throttle: brake ? 0 : clamp(1 - (c.slip - 9) / 8, 0, 1), brake: brake ? 1 : 0 });
+    const wideOut = c.w46 && Math.abs(steer) === 1 && Math.abs(beside) > 10; // running wide with the wheel turned all the way: nobody stays on full gas there
+    const pedal = c.w46 ? clamp((v / a.safe[start] - 0.96) / 0.05, 0.15, 1) : 1; // once he is down to the speed the line allows, he only holds it
+    sim.step(DT, { steer, throttle: brake ? 0 : clamp(1 - (c.slip - 9) / 8, 0, 1) * (wideOut ? 0.3 : 1), brake: brake ? pedal : 0 });
     out.time += DT;
     if (brake) out.braking += DT;
     if (trackQuery({ ...sim }, T, c.x, c.y).d > T.width / 2 + 14) out.off += DT;

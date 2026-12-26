@@ -8,6 +8,7 @@ const OUTLINE = {
   dirt: [[0, 0, 0], [0.6, 0.52, 0.01], [0.82, 0.71, 0.026], [0.94, 0.815, 0.05], [1.04, 0.885, 0.1], [1.18, 0.95, 0.2], [1.46, 1, 0.47], [1.65, 0.975, 0.67], [1.85, 0.9, 0.87], [2, null, 1]],
   road: [[0, 0, 0], [0.35, 0.33, 0.004], [0.65, 0.61, 0.012], [0.85, 0.795, 0.03], [0.96, 0.89, 0.07], [1.05, 0.945, 0.15], [1.2, 0.985, 0.32], [1.42, 1, 0.52], [1.65, 0.99, 0.73], [1.84, 0.965, 0.9], [2, null, 1]],
 };
+const WIDEST = 1.44, USUAL = 0.9; // d of the sidewall's widest place; half the rim against half the tyre in a usual pair
 const ROUND = 72; // corners of a road tyre
 const CUT = [[0.6, 0], [0.82, 0.9], [1.04, 1], [1.18, 0.75], [1.34, 0.45], [1.46, 0]]; // how much of the tread's depth is cut into the shape between the shoulder blocks, by d
 const MM = 0.01017; // game units
@@ -15,7 +16,8 @@ const between = (list, x) => { let i = 1; while (i < list.length - 1 && x > list
 
 /** The outline of a tyre: a list of { d, z, r, nz, nr } from the middle to the rim, and the length of the sidewall. */
 export function outline(kind, { r, rim, half, bead }) {
-  const list = OUTLINE[kind].map(([d, z, down]) => ({ d, z: (z ?? bead / half) * half, r: r - down * (r - rim) }));
+  // Down from the widest place the sidewall goes to wherever the rim holds it: inwards on a narrow rim, outwards on a wide one
+  const list = OUTLINE[kind].map(([d, z, down]) => ({ d, z: (z ?? USUAL) * half + (bead - USUAL * half) * Math.max(0, (d - WIDEST) / (2 - WIDEST)) ** 1.5, r: r - down * (r - rim) }));
   list.forEach((p, i) => {
     const a = list[i - 1] || { z: -list[1].z, r: list[1].r }, b = list[i + 1] || p, z = b.z - a.z, down = b.r - a.r, l = Math.hypot(z, down) || 1;
     p.nz = -down / l; p.nr = z / l;
