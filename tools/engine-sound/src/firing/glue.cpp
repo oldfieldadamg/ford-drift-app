@@ -33,6 +33,7 @@ void begin(double rate, int car, double ex, double in, double mech, double idleA
 }
 double setting(int i) { const Engine& e = *engine; return i == 0 ? e.gEx : i == 1 ? e.gIn : i == 2 ? e.gMech : i == 3 ? e.idleTrim : i == 4 ? e.spec.redline : i == 5 ? e.boost : i == 6 ? e.turbo : i == 7 ? e.pPlenum : e.exFlow / e.exFlowRef; }
 void mic(int m) { studio->mic = m; }
+void cabin(int car) { studio->cabin.init(cabinOf(car)); } // for a vehicle that shares its engine with another one
 float* render(int frames, double rpm, double gas, int cut) {
     Engine& e = *engine;
     wanted = rpm; e.setThrottle(gas);

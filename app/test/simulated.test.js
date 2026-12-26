@@ -84,7 +84,7 @@ test('the limiter holds back the sparks and adds no noises of its own', () => {
 
 test('a device that cannot keep up is found, a short hiccup is not one', () => {
   const run = shares => { const watch = createWatch(); return shares.map(watch).indexOf(true); };
-  assert.equal(run([2, 2, 0.9, 0.9, 0.9]), 4);
-  assert.equal(run([2, 0.3, 0.9, 0.9, 0.3, 0.9, 0.9, 0.3]), -1);
+  assert.equal(run([2, 2, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9]), 7);
+  assert.equal(run([2, 0.3, 0.9, 0.9, 0.9, 0.9, 0.3, 0.9, 0.9, 0.3]), -1);
   assert.equal(run(Array(50).fill(0.5)), -1);
 });
