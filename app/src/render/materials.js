@@ -36,6 +36,11 @@ if (stripe.x > 0.5) { vec2 m = stripes(); diffuseColor.rgb = mix(diffuseColor.rg
 if (lining > 0.5) diffuseColor.rgb = vec3(0.012);`;
 // Imported models are not careful about which side of a panel is the front, so light the side you see.
 const SEEN = '#include <normal_fragment_begin>\nif (dot(normal, vViewPosition) < 0.0) { normal = -normal; nonPerturbedNormal = normal; }';
+// For the same reason: against its own shadow a surface is looked up a little in front of itself, and in front is where the sun is. By the model's own direction half the Bronco's panels were looked up inside the car, as dark patches with hard edges.
+const SUNLIT = `#if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
+{ mat4 m = directionalShadowMatrix[0]; if (dot(transformedNormal, mat3(viewMatrix) * vec3(m[0][2], m[1][2], m[2][2])) > 0.0) transformedNormal = -transformedNormal; }
+#endif
+#include <shadowmap_vertex>`;
 // Clouds and the sun's side of the sky are much brighter than the screen can show, blue sky and houses are not: so the lacquer mirrors with more contrast.
 const LACQUER = '#include <lights_fragment_maps>\n#ifdef USE_CLEARCOAT\nclearcoatRadiance = min(clearcoatRadiance * (0.1 + 1.7 * clearcoatRadiance), 0.6);\n#endif';
 // Clear windows: almost see-through from the front, more of a mirror at an angle.
@@ -46,7 +51,7 @@ export function carMaterials(env) {
   const shared = { envMap: env, envMapIntensity: 0.7, side: DoubleSide };
   const lit = (Type, options, name, change) => {
     const m = new Type({ ...shared, ...options });
-    m.onBeforeCompile = shader => { shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', SEEN).replace('#include <lights_fragment_maps>', LACQUER); change?.(shader); };
+    m.onBeforeCompile = shader => { shader.vertexShader = shader.vertexShader.replace('#include <shadowmap_vertex>', SUNLIT); shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', SEEN).replace('#include <lights_fragment_maps>', LACQUER); change?.(shader); };
     m.customProgramCacheKey = () => name;
     return m;
   };

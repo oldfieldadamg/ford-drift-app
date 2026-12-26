@@ -68,9 +68,9 @@ export function createEarthMap() {
   }
   /**
    * A tyre's shape goes into the ground. x, y: its middle; cx, cy: the way it points; half: of its width; floor: Float64Array of depths along it, step units apart, from back to front.
-   * dug: earth it takes away in this step, cubic units; back: -1 or 1, where that flies to; soil: number; long: how far this wheel has come. Returns whether anything moved.
+   * dug: earth it takes away in this step, cubic units; back: -1 or 1, where that flies to; soil: number; long: how far this wheel has come. got: { share, amount }: this share of what would heap up is added to amount instead, cubic units. Returns whether anything moved.
    */
-  function stamp(x, y, cx, cy, half, floor, step, dug, back, soil, long, random) {
+  function stamp(x, y, cx, cy, half, floor, step, dug, back, soil, long, random, got) {
     const reach = (floor.length - 1) / 2 * step, R = Math.ceil((Math.abs(cx) * reach + Math.abs(cy) * half + RIM) / CELL) + 1, Q = Math.ceil((Math.abs(cy) * reach + Math.abs(cx) * half + RIM) / CELL) + 1, I = Math.floor(x / CELL), J = Math.floor(y / CELL);
     const ends = reach / CELL, sides = (half + RIM) / CELL, ox = x / CELL - 0.5, oy = y / CELL - 0.5; // from here in squares
     let moved = 0, rims = 0;
@@ -96,7 +96,9 @@ export function createEarthMap() {
     }
     if (moved < 1e-4) return false;
     dug = Math.min(dug / CELL / CELL, moved);
-    const heap = (moved - dug) * (1 - PRESSED) / (rims / 2 || 1);
+    let aside = (moved - dug) * (1 - PRESSED);
+    if (got) { got.amount += aside * got.share * CELL * CELL; aside *= 1 - got.share; } // a tyre that slides sideways shoves it along, see plough.js
+    const heap = aside / (rims / 2 || 1);
     if (heap > 1e-5) for (let n = 0; n < rims; n += 2) { const i = rimAt[n], j = rimAt[n + 1]; lay(at(i, j), heap * rimBy[n / 2], i, j, soil); }
     const each = dug * LANDS / SPOTS / 4;
     if (each > 1e-5) for (let n = 0; n < SPOTS; n++) { // in a fan behind the wheel
@@ -112,6 +114,52 @@ export function createEarthMap() {
     pressed[k] -= by * LOOSE;
     if (h[k] > -0.3) { worn[k] = Math.min(255, worn[k] + by * 900); print[k] = Math.max(0, print[k] - by * 500); }
     touch(i, j, soil);
+  }
+  /** A wave of loose earth in front of something that shoves it: from x, y on, the way sx, sy, half as wide to each side, high at its start and lower with this slope. amount: cubic units in all. Returns its squares, for lift() or lay(). */
+  function wave(x, y, sx, sy, half, high, steep, amount, soil) {
+    const far = high / steep, r = Math.ceil((far + half) / CELL) + 1, I = Math.floor(x / CELL), J = Math.floor(y / CELL), cells = [];
+    let sum = 0;
+    for (let j = J - r; j <= J + r; j++) for (let i = I - r; i <= I + r; i++) {
+      const dx = (i + 0.5) * CELL - x, dy = (j + 0.5) * CELL - y, on = dx * sx + dy * sy, a = Math.abs(dy * sx - dx * sy) / (half * 1.25), by = (1 - on / far) * (1 - a ** 4);
+      if (on >= 0 && on < far && a < 1 && inside(i, j)) { cells.push(i, j, by); sum += by; }
+    }
+    if (!sum) return cells;
+    const k = amount / CELL / CELL / sum;
+    for (let n = 0; n < cells.length; n += 3) {
+      const i = cells[n], j = cells[n + 1], q = at(i, j), by = cells[n + 2] *= k;
+      h[q] += by; worn[q] = Math.max(worn[q], Math.min(255, by * 900)); print[q] = Math.max(0, print[q] - by * 500);
+      touch(i, j, soil);
+    }
+    changed.push([I - r - 1, J - r - 1, I + r + 1, J + r + 1]);
+    return cells;
+  }
+  /** Takes a wave off again, before it goes on. */
+  function lift(cells) {
+    let i0 = Infinity, j0 = Infinity, i1 = -Infinity, j1 = -Infinity;
+    for (let n = 0; n < cells.length; n += 3) {
+      const i = cells[n], j = cells[n + 1];
+      if (!inside(i, j)) continue;
+      const q = at(i, j), left = h[q] - cells[n + 2];
+      h[q] = Math.abs(left) < 1e-4 ? 0 : left;
+      i0 = Math.min(i0, i); j0 = Math.min(j0, j); i1 = Math.max(i1, i); j1 = Math.max(j1, j);
+    }
+    if (i1 >= i0) changed.push([i0 - 1, j0 - 1, i1 + 1, j1 + 1]);
+  }
+  /** Something hard presses one square down to this height. Returns what has to go elsewhere, as a height on one square: all that lay there loose, and the share of the firm ground that is not pressed together. */
+  function dent(i, j, low, soil) {
+    if (!inside(i, j)) return 0;
+    const k = at(i, j), was = h[k];
+    if (was <= low) return 0;
+    const heaped = Math.max(0, was - Math.max(low, 0));
+    pressed[k] += was - low; h[k] = low; worn[k] = 255; print[k] = 0;
+    touch(i, j, soil);
+    return heaped + (was - low - heaped) * (1 - PRESSED);
+  }
+  /** Loose earth comes down around a point. amount: cubic units. */
+  function drop(x, y, amount, soil) {
+    const i = Math.floor(x / CELL - 0.5), j = Math.floor(y / CELL - 0.5);
+    for (let q = 0; q < 9; q++) { const a = i + q % 3, b = j + (q / 3 | 0); if (inside(a, b)) lay(at(a, b), amount / CELL / CELL / 9, a, b, soil); }
+    changed.push([i - 1, j - 1, i + 4, j + 4]);
   }
   /** Walls around a point slide until they are no steeper than this (rise over run), heaps until they are no steeper than HEAP. */
   function slide(x, y, far, steep, soil) {
@@ -138,7 +186,11 @@ export function createEarthMap() {
     return true;
   }
   return {
-    h, pressed, worn, print, phase, blocks, follow, read, place, smooth, stamp, slide,
+    h, pressed, worn, print, phase, blocks, follow, read, place, smooth, stamp, slide, wave, lift, drop, dent,
+    /** Squares that changed, for the picture. */
+    note(i0, j0, i1, j1) { changed.push([i0, j0, i1, j1]); },
+    /** A wave that lift() took off stays where it was. */
+    lay(cells, soil) { for (let n = 0; n < cells.length; n += 3) if (inside(cells[n], cells[n + 1])) lay(at(cells[n], cells[n + 1]), cells[n + 2], cells[n], cells[n + 1], soil); },
     get first() { return [(bi - HALF) * BLOCK, (bj - HALF) * BLOCK]; }, // column and row where the window begins; it is SIDE squares wide
     get kept() { return kept.size; },
     /** Number of the soil + 1 of a block of the map, 0 if untouched. */

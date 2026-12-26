@@ -94,18 +94,20 @@ export function wade(sim, c, T, s, dt) {
 /** Drops and mist from the wheels. */
 function splash(sim, c, T, wheels, { v, cos, sin, s, some }, dt) {
   const level = T.water.level * METRE, random = sim.env.random;
+  const beside = o => { const l = (o.z * METRE - c.y) * cos - (o.x * METRE - c.x) * sin, out = Math.max(0, (c.car.wid || 22) / 2 - l * o.side); return [-sin * o.side * out, cos * o.side * out]; }; // from the middle of the wheel to the side of the truck: under the truck the water has nowhere to go
   for (const o of wheels) {
     if (o.deep < 0.03) continue;
-    const spin = Math.max(0, Math.abs(o.turn) - Math.abs(s.speed()) - 0.5), under = Math.min(1, Math.max(0.12, 2.2 - 2.2 * o.deep / (2 * s.truck.wheels.radius / METRE))), hard = (v + spin * 0.7) * under, x = o.x * METRE, y = o.z * METRE;
+    const spin = Math.max(0, Math.abs(o.turn) - Math.abs(s.speed()) - 0.5), under = Math.min(1, Math.max(0.12, 2.2 - 2.2 * o.deep / (2 * s.truck.wheels.radius / METRE))), hard = (v + spin * 0.7) * under, [bx, by] = beside(o), x = o.x * METRE + bx, y = o.z * METRE + by;
     let n = Math.min(3, dt * Math.max(0, hard - 1.2) * 14);
     for (n = Math.floor(n) + (random() < n % 1 ? 1 : 0); n > 0; n--) { // drops: up and out to the side, a spinning wheel throws them back
       const out = o.side * (0.5 + random()) * hard * 0.24, back = -spin * 0.35 * random() * Math.sign(o.turn), up = (0.8 + random() * 1.2) * Math.min(6, 0.5 + hard * 0.42), t = (up + Math.sqrt(up * up + 2 * 9.81 * 0.4)) / 9.81;
-      const fx = cos * (s.speed() * 0.45 + back) - sin * out + some(), fy = sin * (s.speed() * 0.45 + back) + cos * out + some();
-      sim.env.emit('clod', { x: x + some() * 4, y: y + some() * 4, h: level + 0.5, vx: fx * METRE, vy: fy * METRE, vh: up * METRE, t: c.soil?.t || 0, land: t + 0.35, size: 0.14 + random() * random() * 0.42, turn: random(), tint: SPRAY });
+      const ahead = some(), wide = out + o.side * Math.abs(some()); // never back into the truck
+      const fx = cos * (s.speed() * 0.45 + back) - sin * wide + ahead * cos, fy = sin * (s.speed() * 0.45 + back) + cos * wide + ahead * sin;
+      sim.env.emit('clod', { x: x + cos * some() * 5, y: y + sin * some() * 5, h: level + 0.5, vx: fx * METRE, vy: fy * METRE, vh: up * METRE, t: c.soil?.t || 0, land: t + 0.35, size: 0.14 + random() * random() * 0.42, turn: random(), tint: SPRAY });
     }
     if (hard > 2 && c.parts.length < 300 && random() < dt * Math.min(14, hard * 1.6)) {
       const out = o.side * hard * 4.5;
-      c.parts.push({ x: x + some() * 6, y: y + some() * 6, h: level + 3, vx: c.vx * 0.2 - sin * out, vy: c.vy * 0.2 + cos * out, vh: 6 + Math.min(30, hard * 3) * random(), l: 0, m: 0.4 + random() * 0.45, r: 2 + Math.min(8, hard) * (0.3 + random() * 0.5), c: SPRAY, a: 0.68 });
+      c.parts.push({ x: x + cos * some() * 6, y: y + sin * some() * 6, h: level + 3, vx: c.vx * 0.2 - sin * out, vy: c.vy * 0.2 + cos * out, vh: 6 + Math.min(30, hard * 3) * random(), l: 0, m: 0.4 + random() * 0.45, r: 2 + Math.min(8, hard) * (0.3 + random() * 0.5), c: SPRAY, a: 0.68 });
     }
   }
 }
