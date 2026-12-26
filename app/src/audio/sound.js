@@ -16,7 +16,7 @@ export function createSound(opts, page = window, onSlow = () => {}) {
   const clips = {}, crowd = createCrowd(), shifting = createShifts();
   const revs = createRevs({ burst, clip, has: name => !!clips[name] });
   const synths = new Map(); // finished loops of the built-in engines
-  let ctx, master, run, noise, node, around, voices, motor, wanted, own, places = [], test, open = false, starter = false, level, car, spark = false, pedal = 0, tooSlow = false;
+  let ctx, master, run, noise, node, around, voices, motor, wanted, own, places = [], test, open = false, starter = false, level, car, spark = false, pedal = 0, tooSlow = false, falls = 0;
 
   function build() {
     const Context = page.AudioContext || page.webkitAudioContext;
@@ -103,8 +103,8 @@ export function createSound(opts, page = window, onSlow = () => {}) {
     motor?.end();
     motor = undefined;
   }
-  /** For the rest of this visit, or until the player picks the simulation again. */
-  function loopsInstead() { tooSlow = true; pick(); }
+  /** Until the next run, and after the second time for the rest of this visit or until the player picks the simulation again. */
+  function loopsInstead() { tooSlow = true; falls++; pick(); }
 
   const loud = () => ctx?.state === 'running' && open;
   function burst(freq, q, secs, amount, delay = 0) { // a short noise: hits, pops, the limiter
@@ -194,12 +194,13 @@ export function createSound(opts, page = window, onSlow = () => {}) {
     /** Volume and mute, whenever they may have changed. */
     level() { const v = opts().mute ? 0 : Math.min(1, volume('vol', 0.6)); if (ctx && v !== level) { level = v; glide(master.gain, v, 0.02); } },
     /** The setting of the engine sound was changed. */
-    changed() { tooSlow = false; if (car) pick(); },
+    changed() { tooSlow = false; falls = 0; if (car) pick(); },
     /** next: { id, pkg } of the sim. start: a run begins, so the starter turns too. */
     use(next, start = false) {
       test = undefined;
       starter = start;
       car = next;
+      if (falls < 2) tooSlow = false;
       pick();
       revs.start();
     },

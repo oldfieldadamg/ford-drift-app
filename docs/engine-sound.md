@@ -49,7 +49,7 @@ Not there yet: from outside there is still no sound of wind, road, gravel or mud
 ## When the loops play instead
 
 - Settings, Sound, Engine sound: "Light: the earlier sounds" (`opts.motor` = `loops`), also during a run.
-- By itself, for the rest of the visit, if the browser cannot run it, the file does not load, or the simulation takes more than 70% of the time three half seconds in a row. The last case shows a message. Picking "Simulated engine" again tries again.
+- By itself, until the next run and after the second time for the rest of the visit, if the browser cannot run it, the file does not load, or the simulation takes more than 70% of the time six half seconds in a row (three up to 5.8, for the whole visit at once; Adam heard "old sound" inside the Dark Horse on Dec 26, which this may explain: in the cloud it plays the simulation there in every race type). The last case shows a message. Picking "Simulated engine" again tries again.
 - Players' own cars, always: they have the engine from the Workshop.
 
 ## Cost

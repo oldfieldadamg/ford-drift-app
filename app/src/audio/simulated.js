@@ -52,8 +52,8 @@ export function createShifts() {
   };
 }
 
-const BUSY = 0.7, TIMES = 3;
-/** Is the device too slow? Gets the share of the time that the simulation takes, every half second, and says true once it was too much three times in a row. The first second does not count: the browser is still getting it ready. */
+const BUSY = 0.7, TIMES = 6;
+/** Is the device too slow? Gets the share of the time that the simulation takes, every half second, and says true once it was too much six times in a row: loading a cockpit keeps a phone busy for a moment, and that is no reason. The first second does not count: the browser is still getting it ready. */
 export function createWatch() {
   let seen = 0, bad = 0;
   return share => { bad = ++seen > 2 && share > BUSY ? bad + 1 : 0; return bad >= TIMES; };
