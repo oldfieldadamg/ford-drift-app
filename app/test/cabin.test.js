@@ -11,9 +11,9 @@ import { data } from './load.js';
 const at = (id, mph, more = {}, share = 0.3, gas = 0.2) => cabinNoise({ sp: mph / 0.22, on: true, ...more }, id, SOILS, share, gas), db = v => 20 * Math.log10(v);
 const on = (soil, deep) => ({ soil: { wheels: [0, 1, 2, 3].map(() => ({ ground: { soil: SOILS[soil], deep } })) } }), BRONCO = 'ford_bronco_4dr_2022', RAPTOR = 'f150_raptor_r';
 
-test('every car but the cartoon one has a cabin of its own', () => {
+test('every car has a cabin of its own', () => {
   const plain = cabinOf('a player\u2019s car');
-  for (const id of Object.keys(SIMULATED)) assert.equal(cabinOf(id) === plain, id === 'cartoon_sports_car_orig', id);
+  for (const id of Object.keys(SIMULATED)) assert.notEqual(cabinOf(id), plain, id);
   assert.equal(cabinOf('constructor'), plain);
 });
 

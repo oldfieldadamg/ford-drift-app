@@ -18,9 +18,9 @@ Since Dec 24, 2026 every car of the game has a simulated engine. Adam: "Roll it 
 | Ford GT, Bronco | 3.5 EcoBoost V6 (the Bronco's 2.7 is of the same kind, not built) | 7000, 5800 |
 | Corvette | 6.2 V8 (LT2) | 6500 |
 | 911 GT3 RS | 4.0 flat six | 9000 |
+| Cartoon Sports Car | the same flat six: Adam sees it as a small 911 | 7000 |
 | AE86 | 1.6 with throttle bodies | 7600 |
 | RB22 | 1.6 V6 turbo of the 2026 rules | 12000 |
-| Cartoon Sports Car | the AE86's 1.6 with a closed intake; no real car, our pick | 7000 |
 
 The redlines are the ones of `physics/drivetrain.js`. Sound and rev counters used the loops' before (7500 for the Raptor R, 6900 for the RB22).
 
