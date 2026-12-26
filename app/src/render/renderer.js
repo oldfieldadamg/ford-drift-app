@@ -1,6 +1,7 @@
 // Sky, light, shadow and the final picture.
 import { BackSide, Color, CustomToneMapping, DirectionalLight, FogExp2, HemisphereLight, Mesh, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Scene, ShaderChunk, ShaderMaterial, SphereGeometry, SRGBColorSpace, Vector3, WebGLRenderer } from 'three';
 import { grain } from '../world/grain.js';
+import { createGlow } from './glow.js';
 
 const SHADOW = 90; // half the width of the square around the car that has shadows
 const screen = c => new Color().setRGB(...c, SRGBColorSpace);
@@ -68,6 +69,7 @@ export function createRenderer(canvas) {
     count.draws += gl.info.render.calls;
     count.triangles += gl.info.render.triangles;
   }
+  const glow = createGlow(gl, toSun);
   /** What a mirror of the car shows, into its texture. The shadows are those of the picture before. */
   function reflect({ target, eye, look, up, fov }, thin) {
     thin(true);
@@ -91,6 +93,7 @@ export function createRenderer(canvas) {
     toSun.set(...sky.sun).normalize();
     scene.fog.color.copy(screen(sky.fog));
     scene.fog.density = sky.fogDen;
+    glow.sky(sky);
     sun.color.setRGB(...sky.sunCol);
     around.color.setRGB(...sky.ambSky);
     around.groundColor.setRGB(...sky.ambGnd);
@@ -130,6 +133,7 @@ export function createRenderer(canvas) {
   new ResizeObserver(() => { if (fit() && last) picture.draw(...last); }).observe(canvas); // also while the game is paused and draws nothing by itself
 
   const picture = {
+    glow: true, // light around bright places and rays of the sun
     early: null, // (gl, camera): called before each picture, for what makes pictures of its own
     scene, cabin, setSky,
     get aspect() { return camera.aspect; },
@@ -159,7 +163,7 @@ export function createRenderer(canvas) {
       sun.target.position.set(...focus.map(v => Math.round(v / texel) * texel));
       sun.position.copy(sun.target.position).addScaledVector(toSun, 300);
       render(scene, camera);
-      if (!inside) return;
+      if (!inside) { if (picture.glow) glow.draw(camera); return; }
       camera.near = 0.3;
       camera.far = inside.far;
       camera.updateProjectionMatrix();
@@ -167,6 +171,7 @@ export function createRenderer(canvas) {
       gl.clearDepth();
       render(cabin, camera);
       gl.autoClear = gl.shadowMap.autoUpdate = true;
+      if (picture.glow) glow.draw(camera);
     },
     /** Prepares the shaders of everything in the scene, also of what is hidden (a ghost, flames), so that its first appearance does not hold up a run. */
     warm() { gl.compile(scene, camera); },

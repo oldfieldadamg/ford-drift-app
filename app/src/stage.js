@@ -16,6 +16,7 @@ import { createMarks, createSmoke } from './render/effects.js';
 import { createGuideLine } from './render/guide.js';
 import { createLife } from './render/life.js';
 import { carMaterials } from './render/materials.js';
+import { createLeaves } from './render/leaves.js';
 import { createRain } from './render/rain.js';
 import { createRenderer } from './render/renderer.js';
 import { createWater } from './render/water.js';
@@ -30,11 +31,11 @@ import { lampPower, skyFor } from './world/weather.js';
 /** scenery: from loadScenery(). */
 export function createStage(canvas, scenery) {
   const renderer = createRenderer(canvas), rain = createRain(canvas), surfaces = createSurfaces(), materials = trackMaterials(surfaces, scenery);
-  const cover = createCover(), marks = createMarks(), earth = createEarth(surfaces.ruts, cover), smoke = createSmoke(cover), kinds = carMaterials(null), life = createLife(surfaces.shape), cockpit = createCockpit(renderer.cabin), stance = createStance(), flex = createFlex(), guide = createGuideLine(), dust = createBlowingDust(), hollows = createHollows(surfaces, SOIL_LOOKS, soilShown);
+  const cover = createCover(), leaves = createLeaves(), marks = createMarks(), earth = createEarth(surfaces.ruts, cover), smoke = createSmoke(cover), kinds = carMaterials(null), life = createLife(surfaces.shape), cockpit = createCockpit(renderer.cabin), stance = createStance(), flex = createFlex(), guide = createGuideLine(), dust = createBlowingDust(), hollows = createHollows(surfaces, SOIL_LOOKS, soilShown);
   let car, shown, feet = feetOf(), track, hills, river, lamps = 0, wet = false, inside = false;
   renderer.early = (gl, camera) => { hollows.prepare(gl, camera); cover.prepare(gl, camera, renderer.scene.children.filter(o => o.isGroup && o !== track.group && o !== river?.group), !inside && smoke.count > 0); };
   canvas.addEventListener('webglcontextlost', surfaces.photos.lost);
-  renderer.scene.add(marks.mesh, hollows.mesh, ...earth.meshes, smoke.mesh, life.mesh, guide.mesh);
+  renderer.scene.add(marks.mesh, leaves.mesh, hollows.mesh, ...earth.meshes, smoke.mesh, life.mesh, guide.mesh);
   const middle = state => state._g34?.h || 5; // height of the centre of gravity
   return {
     renderer,
@@ -48,7 +49,7 @@ export function createStage(canvas, scenery) {
       if (track) { renderer.scene.remove(track.group); track.dispose(); }
       if (river) { renderer.scene.remove(river.group); river.dispose(); river = undefined; }
       const T = sim.track;
-      track = createTrack({ key, track: T, pad: sim.pad, zones, world }, materials);
+      track = createTrack({ key, track: T, pad: sim.pad, zones, world, lush: sim.save.opts.lush !== false }, materials);
       renderer.scene.add(track.group);
       if (T.water) renderer.scene.add((river = createWater(T.water, cover)).group);
       hollows.ground(track.land);
@@ -64,6 +65,7 @@ export function createStage(canvas, scenery) {
       surfaces.light(sky, wet ? 1 : 0);
       smoke.light(sky);
       earth.light(sky);
+      leaves.light(sky);
       river?.light(sky);
       lamps = lampPower(weather);
       track.light({ night: 0.75, dusk: 0.5 }[weather.tod] || 0, sky, env);
@@ -102,6 +104,8 @@ export function createStage(canvas, scenery) {
       car.update(pose, { lock: sim.lock, hand: state.hand, boosting: !still && state.boosting, braking: !still && (state.braking || state.cd > 0), cgHeight: middle(state), inside, open: inside && cockpit.now.open });
       cover.follow(car);
       track.update(state, dt);
+      leaves.update(track.woods && opts.ambience !== false, state, track.height, dt);
+      renderer.glow = opts.glow !== false && opts.detail !== false;
       guide.update(sim, still || sim.track.course ? 'off' : opts.line || 'full');
       const dry = !still && !wet && !sim.as48 && (sim.track.surf === 'dirt' || !!sim.track.rocks);
       smoke.update(state.parts, dust.update(sim, dt, dry && opts.ambience !== false));
@@ -117,7 +121,7 @@ export function createStage(canvas, scenery) {
       const wanted = opts.detail !== false && opts.photos !== false;
       if (wanted) loadPhotos(surfaces.photos);
       surfaces.photos.update(dt, wanted);
-      track.detail(opts.detail !== false);
+      track.detail(opts.detail !== false, opts.shade !== false);
       surfaces.see((sim.track.theme === 'touge' || !!sim.track.survey && !sim.track.rocks) && !inside, pose); // on the rock trail the camera comes closer instead
       rain.draw(wet, { speed: still ? 0 : Math.min(1.2, state.sp / 500), steer: Math.max(-1, Math.min(1, state.steer || 0)) }, dt);
       renderer.draw(view, [pose.x, pose.z, pose.y], inside && { ...cockpit.draw(state, pose, view, { engine: { rpm: sound.revs.rpm, red: sound.revs.engine.red }, mirrors: opts.mirrors !== false, aspect: renderer.aspect }, dt), thin: on => { track.thin(on); hollows.thin(on); guide.hide(on); } });

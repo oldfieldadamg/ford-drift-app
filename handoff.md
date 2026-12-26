@@ -13,6 +13,8 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 
 ## Next
 
+- **Full forest, shade, sun rays and glow** (`docs/forest.md`), branch `claude/project-thread-9sefg9`, not in 5.8: Adam wants the game to look as nice as Strada and offered to stress test it. Next, if Adam likes it: the same trees on the road courses, Ebisu Minami and own mountain tracks; what phones get by default, after Adam's frame rates.
+
 - **Road cars with ABS, traction control and stability control**: on trial at `/test-grip/`, branch `claude/project-thread-6asmhs`, not in 5.8.
 - **Left from Astra's review**: the tyre formula wants the outside diameter, not the rim (`tyre-pressure.js`), which moves the ramp travel; rut drag for each wheel; rolling resistance in Drift.
 - **Photo textures**: a picture takes 25 to 50% longer on the software renderer. On Adam's iPhone 17 Pro, Dec 25: 60 pictures a second, LOW about 40; Adam pinned it ("40 is fine for now"). No loose rocks at Hell's Gate yet. `drive-next.mjs` takes about half as long again.

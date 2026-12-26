@@ -3,6 +3,8 @@ import { Group, Mesh } from 'three';
 import { elevAt } from '../physics/terrain.js';
 import { parkGrass } from './build/park.js';
 import { buildWorld } from './build/scene.js';
+import { underwood } from './build/woods.js';
+import { createCanopy } from './canopy.js';
 import { createLampLight } from './lamp-light.js';
 import { createLand } from './land.js';
 import { createObjects, toGeometry } from './objects.js';
@@ -20,7 +22,10 @@ export function trackMaterials(surfaces, { signs, people }) {
 }
 
 /** key: track id, track: sim.track, pad: sim.pad, zones: draw the drift zones. world: from buildWorld, if it is there already. */
-export function createTrack({ key, track, pad, zones, world = buildWorld({ key, track, pad, zones }) }, materials) {
+export function createTrack({ key, track, pad, zones, world, lush = true }, materials) {
+  let shaded = true;
+  const woods = lush && !world && track.theme === 'touge' && !!growth('woods'), set = woods ? 'woods' : 'trees';
+  world ||= buildWorld({ key, track, pad, zones, woods });
   const group = new Group();
   const add = (geometry, material) => {
     const m = new Mesh(geometry, material);
@@ -35,13 +40,13 @@ export function createTrack({ key, track, pad, zones, world = buildWorld({ key, 
   if (track.elev) for (const m of group.children) if (m.material === materials.arch) lift(m.geometry, height);
   const boards = world.boards && drawBoards(world.boards), painted = boards && materials.picture(boards.texture);
   if (boards) add(toGeometry(boards.vertices, true), painted);
-  const objects = createObjects(rest, materials, height), people = materials.people.place(world.people, hills), trees = materials.trees.place(world.trees), grass = materials.grass.place(track.park && parkGrass(track.park), height), camp = createCampLife(world.camp), parked = createParked(world.parked);
+  const objects = createObjects(rest, materials, height), people = materials.people.place(world.people, hills), trees = materials.trees.place(world.trees, set), grass = materials.grass.place(woods ? underwood(track, pad) : track.park && parkGrass(track.park), height, set), canopy = createCanopy(track, woods && world.trees, height), camp = createCampLife(world.camp), parked = createParked(world.parked);
   const lamps = createLampLight(world.objects, track.pts, track.elev && height, materials.beam);
   group.add(...land.meshes, ...objects.meshes, ...people.meshes, ...trees.meshes, ...grass.meshes, ...camp.meshes, ...parked.meshes, lamps.mesh);
   return {
-    group, land, crowd: world.crowd,
+    woods, height, group, land, crowd: world.crowd,
     /** night: 0 to 1, for the light towers. sky: from skyFor(). env: the reflections. */
-    light(night, sky, env) { lamps.set(night); camp.light(sky); parked.setEnv(env); },
+    light(night, sky, env) { lamps.set(night); canopy.sun(sky); camp.light(sky); parked.setEnv(env); },
     /** state: sim.state. dt: seconds since the last picture. */
     update(state, dt = 0) {
       land.update(state);
@@ -49,13 +54,14 @@ export function createTrack({ key, track, pad, zones, world = buildWorld({ key, 
       people.update(state);
       trees.update(state);
       grass.update(state);
+      canopy.update(state, shaded);
       camp.update(state, dt);
       parked.update(state);
     },
-    /** The setting for slow phones: without it no grass. */
-    detail(on) { for (const m of grass.meshes) m.visible = on; },
+    /** The settings for slow phones: without the first no grass, without the second no shade of the trees. */
+    detail(on, shade) { shaded = on && shade; for (const m of grass.meshes) m.visible = on; },
     thin: land.thin,
-    dispose() { land.dispose(); objects.dispose(); people.dispose(); trees.dispose(); grass.dispose(); camp.dispose(); parked.dispose(); lamps.dispose(); painted?.dispose(); boards?.texture.dispose(); for (const m of group.children) if (m.geometry && !m.isBatchedMesh) m.geometry.dispose(); },
+    dispose() { land.dispose(); objects.dispose(); people.dispose(); trees.dispose(); grass.dispose(); canopy.dispose(); camp.dispose(); parked.dispose(); lamps.dispose(); painted?.dispose(); boards?.texture.dispose(); for (const m of group.children) if (m.geometry && !m.isBatchedMesh) m.geometry.dispose(); },
   };
 }
 

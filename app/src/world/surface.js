@@ -1,12 +1,13 @@
 // The look of everything that is not a car: asphalt, grass, walls, windows, leaves, wet roads, headlight beams. The patterns come from one small picture, see grain.js.
-import { DoubleSide, MeshStandardMaterial, Vector2, Vector3, Vector4 } from 'three';
+import { DoubleSide, MeshStandardMaterial, ShaderChunk, Vector2, Vector3, Vector4 } from 'three';
 import { STEP } from './build/chunks.js';
+import { CANOPY, CANOPY_HEAD, throughCanopy } from './canopy.js';
 import { grain } from './grain.js';
 import { HOLLOW, HOLLOW_CUT, HOLLOW_HEAD, HOLLOW_LOOK, HOLLOW_MOVE } from './hollow-shader.js';
 import { createPhotos } from './photos.js';
 import { PHOTO_HEAD, PHOTO_LOOK, PHOTO_NORMAL } from './photo-shader.js';
 import { PERSON, PERSON_MOVES } from './person-shader.js';
-import { TREE_HEAD, TREE_LOOK, TREE_MOVE, TREE_NORMAL } from './tree-shader.js';
+import { TREE_GLOW, TREE_HEAD, TREE_LOOK, TREE_MOVE, TREE_NORMAL } from './tree-shader.js';
 
 const HEAD = `
 varying vec3 vPlace;
@@ -15,7 +16,7 @@ varying vec4 vTint;
 #endif
 varying float vFlash;
 uniform vec3 uSkyLight, uGroundLight, uLampAt, uLampTo, uCar;
-uniform float uWet, uLamp, uSeeCar, uNight, uDetail, uBrake;
+uniform float uWet, uLamp, uSeeCar, uNight, uDetail, uBrake, uTime;
 uniform vec2 uBody;
 uniform sampler2D uGrain;
 float kind, wetness, glow;
@@ -24,7 +25,7 @@ float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 // 1 on a line of this width at every whole number of v; fades out where the lines get too fine to draw
 float lines(float v, float width) { float w = fwidth(v), d = abs(fract(v - 0.5) - 0.5); return (1.0 - smoothstep(width, width + w * 1.5, d)) * (1.0 - smoothstep(0.25, 0.6, w)); }
 float dots() { return fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5); }
-`;
+${CANOPY_HEAD}`;
 // What moves: spectators, see person-shader.js; trees sway; flag cloth ripples from its pole.
 const MOVE = `#include <begin_vertex>
 vFlash = 0.0;
@@ -131,6 +132,11 @@ ${PHOTO_LOOK}
  else if (is(7.0)) { // concrete, in slabs, with streaks from the rain on walls
   base *= pictured ? shown : vec3(0.9 + 0.14 * fine.g);
   if (wall) base *= (0.8 + 0.34 * wide.r) * (1.0 - 0.22 * max(lines(at.x / 48.0, 0.004), lines(at.y / 26.0, 0.007)));
+  if (wall && uWoods > 0.5) { // on a mountain road moss and ivy grow on it
+   float slow = texture2D(uGrain, (vPlace.xz + vec2(0.6, -0.5) * vPlace.y) / 760.0).r, leafs = texture2D(uGrain, at / 46.0).a, more = texture2D(uGrain, at.yx / 29.0 + 0.3).a, on = slow * 1.1 - 0.42 + 0.34 * (leafs - 0.4);
+   base = mix(base, base * vec3(0.62, 0.78, 0.44), smoothstep(0.35, 0.75, slow * 0.6 + wide.r * 0.4));
+   base *= 1.0 - 0.45 * smoothstep(0.0, 0.1, on + 0.05); base = mix(base, mix(vec3(0.22, 0.38, 0.13), vec3(0.36, 0.47, 0.17), slow) * (0.42 + 0.5 * leafs + 0.45 * more), smoothstep(0.08, 0.13, on)); // its own shade, then the leaves
+  }
   else base *= (0.86 + 0.24 * wide.r) * (1.0 - 0.35 * max(lines(at.x / 60.0, 0.006), lines(at.y / 60.0, 0.006)));
  } else if (is(3.0)) { // ribbed steel
   float rib = at.x / 2.6;
@@ -152,6 +158,10 @@ ${PHOTO_LOOK}
   if (bar < 0.5) kind = 4.0; else base = vec3(0.3);
  }
  if (is(4.0)) base = vec3(0.03, 0.04, 0.055);
+ if (uWoods > 0.5 && dist < 420.0 && (is(12.0) || is(8.0) || is(11.0))) { // fallen leaves on the road, in patches
+  vec2 spot = vPlace.xz / 4.6, cell = floor(spot); float who = hash(cell), a = who * 40.0; vec2 p = fract(spot) - 0.5 - 0.22 * vec2(sin(a * 3.0), cos(a * 5.0)); p = vec2(p.x * cos(a) - p.y * sin(a), p.x * sin(a) + p.y * cos(a));
+  if (fract(who * 91.7) < 0.42 * smoothstep(0.5, 0.95, texture2D(uGrain, vPlace.xz / 900.0).r)) base = mix(base, mix(vec3(0.62, 0.3, 0.12), vec3(0.74, 0.58, 0.24), fract(who * 17.3)) * (0.65 + 0.45 * fract(who * 53.1)), (1.0 - smoothstep(0.8, 1.0, p.x * p.x * 22.0 + abs(p.y) * 10.0)) * (1.0 - smoothstep(260.0, 420.0, dist)));
+ }
  if (uWet > 0.0) {
   float puddle = smoothstep(0.42, 0.66, wide.r);
   if (is(12.0)) { wetness = uWet * (0.4 + 0.6 * puddle) * (0.8 + 0.4 * fine.g * (1.0 - puddle)); base *= 1.0 - 0.5 * wetness; }
@@ -173,6 +183,7 @@ if (!ground && facing < 0.0) normal = is(9.0) && dot(vViewPosition, vViewPositio
 vec3 nonPerturbedNormal = normal;
 ${PHOTO_NORMAL}`;
 const LIGHT = `
+outgoingLight *= 1.0 - 0.16 * deepShade; // less of the sky is seen there, too
 if (uLamp > 0.0) {
  vec3 ray = vPlace - uLampAt; float d = length(ray); ray /= max(d, 0.01); float c = dot(ray, uLampTo);
  float beam = smoothstep(0.8, 0.95, c) + 0.25 * smoothstep(0.35, 0.8, c) * step(d, 260.0);
@@ -204,13 +215,24 @@ outgoingLight += vec3(1.0, 0.72, 0.38) * glow * uNight; // someone is home
 if (is(2.0) || is(6.0)) outgoingLight = diffuseColor.rgb * (is(2.0) ? 1.36 : 1.0); // lamps and signs shine by themselves
 `;
 
-/** One set for the page. shape() and picture(texture) make materials; light(sky), lamps(...) and see(...) change them all. */
-export function createSurfaces() {
+/** Far away everything fades into the haze, which is brighter and warmer towards the sun. In the forest it is thicker. */
+const HAZE = `
+#ifdef USE_FOG
+float hazy = 1.0 - exp(-fogDensity * fogDensity * vFogDepth * vFogDepth - uWoods * vFogDepth * 0.00013); vec3 haze = fogColor;
+#if NUM_DIR_LIGHTS > 0
+float sunwards = max(dot(-normalize(vViewPosition), directionalLights[0].direction), 0.0); haze += directionalLights[0].color * (0.03 * sunwards * sunwards + 0.08 * pow(sunwards, 8.0)) * (1.0 - uNight);
+#endif
+gl_FragColor.rgb = mix(gl_FragColor.rgb, haze, hazy);
+#endif
+`;
+
+/** One set for the page. shape() and picture(texture) make materials; light(sky), lamps(...) and see(...) change them all. cabin: for the inside of the car, which has places of its own and no forest around it. */
+export function createSurfaces({ cabin } = {}) {
   const photos = createPhotos();
   const uniforms = {
     uSkyLight: { value: new Vector3() }, uGroundLight: { value: new Vector3() }, uWet: { value: 0 },
     uLamp: { value: 0 }, uLampAt: { value: new Vector3() }, uLampTo: { value: new Vector3(1, 0, 0) },
-    uCar: { value: new Vector3() }, uSeeCar: { value: 0 }, uTime: { value: 0 }, uMood: { value: 0 }, uPace: { value: 0 }, uGrain: { value: grain() }, uNight: { value: 0 }, uDetail: { value: 1 }, uPhoto: photos.photo, uPhotos: photos.share, uBrake: { value: 0 }, uBody: { value: new Vector2(26, 11) },
+    uCar: { value: new Vector3() }, uSeeCar: { value: 0 }, uTime: { value: 0 }, uMood: { value: 0 }, uPace: { value: 0 }, uGrain: { value: grain() }, uNight: { value: 0 }, uDetail: { value: 1 }, uPhoto: photos.photo, uPhotos: photos.share, uBrake: { value: 0 }, uBody: { value: new Vector2(26, 11) }, ...CANOPY, ...(cabin && { uWoods: { value: 0 } }),
   };
   const hollow = { uSoft: { value: null }, uTopShape: { value: null }, uTopLook: { value: null }, uSoftAt: { value: new Vector3() }, uTopAt: { value: new Vector3() }, uTopPlane: { value: new Vector3() }, uEarths: { value: Array.from({ length: 6 }, () => new Vector4()) } };
   const make = (map, people, still, ruts, soft) => { // still: 'LAND' and maybe 'SOLID', for land.js. soft: 'ground' that can have holes, or the 'net' in them
@@ -237,6 +259,8 @@ vPlace = (modelMatrix * place).xyz;`);
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + ROUGH)
         .replace('#include <normal_fragment_begin>', NORMAL)
         .replace('#include <opaque_fragment>', LIGHT + '#include <opaque_fragment>');
+      shader.fragmentShader = shader.fragmentShader.replace('#include <fog_fragment>', HAZE);
+      throughCanopy(shader, ShaderChunk.lights_fragment_begin, 'sunThrough(vPlace, 0.0, vViewPosition.z < 900.0)');
     };
     if (ruts) {
       const before = m.onBeforeCompile;
@@ -273,9 +297,11 @@ vPlace = (modelMatrix * place).xyz;`);
       shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPlace; varying float vFlash; uniform float uTime; uniform vec3 uCar;' + TREE_HEAD)
         .replace('#include <color_vertex>', '').replace('#include <begin_vertex>', TREE_MOVE)
         .replace('#include <fog_vertex>', `#include <fog_vertex>\n${near ? 'vPlace = (batchingMatrix * vec4(transformed, 1.0)).xyz;' : 'vPlace = transformed;'}`);
-      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\n#define USE_MAP\n' + HEAD + '#undef USE_MAP\nvarying vec2 vLeaf; varying vec3 vPaint; varying float vGrey, vNearness; uniform sampler2D uTrees;')
+      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\n#define USE_MAP\n' + HEAD + '#undef USE_MAP\nvarying vec2 vLeaf; varying vec3 vPaint; varying float vGrey, vNearness, vHigh; uniform sampler2D uTrees; float sunny;')
         .replace('#include <color_fragment>', TREE_LOOK).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = 0.9;')
-        .replace('#include <normal_fragment_begin>', TREE_NORMAL).replace('#include <opaque_fragment>', LIGHT.replace('#ifndef USE_MAP', '#if 0') + '#include <opaque_fragment>');
+        .replace('#include <normal_fragment_begin>', TREE_NORMAL).replace('#include <opaque_fragment>', TREE_GLOW + LIGHT.replace('#ifndef USE_MAP', '#if 0') + '#include <opaque_fragment>');
+      shader.fragmentShader = shader.fragmentShader.replace('#include <fog_fragment>', HAZE);
+      throughCanopy(shader, ShaderChunk.lights_fragment_begin, '(sunny = sunThrough(vPlace, vHigh, false))');
     };
     if (what) m.defines[what] = '';
     m.customProgramCacheKey = () => 'trees';

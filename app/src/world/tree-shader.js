@@ -5,7 +5,7 @@
 const FADE = 0.82;
 
 export const TREE_HEAD = `
-varying vec2 vLeaf; varying vec3 vPaint; varying float vGrey, vNearness;
+varying vec2 vLeaf; varying vec3 vPaint; varying float vGrey, vNearness, vHigh;
 uniform vec2 uTreesTo; // trees and bushes are real shapes up to here
 #ifdef NEAR
 attribute vec4 leaf; // where on the picture, shade, wood
@@ -40,6 +40,7 @@ vFlash = 0.0;
 #else
  vNearness = reached(length(uCar.xz - foot.xz), low);
 #endif
+ vHigh = low > 0.5 ? 0.15 : up * 0.85;
  float sway = up * up * tall * (low > 0.5 ? 0.03 : 0.011), turn = foot.x * 0.013 + foot.z * 0.007, gust = uTime * 1.3 + turn;
  vec2 by = sway * vec2(sin(gust) * (1.0 + 0.5 * sin(uTime * 0.37 + turn)), 0.6 * cos(uTime * 1.1 + turn * 1.7));
 #ifdef NEAR
@@ -80,6 +81,15 @@ kind = 5.0;
  }
  diffuseColor.rgb = pow(clamp(base, 0.0, 1.0), vec3(2.2)) * (1.0 - 0.15 * uWet);
 }
+`;
+/** Leaves that have the sun behind them shine. */
+export const TREE_GLOW = `
+#if NUM_DIR_LIGHTS > 0
+#ifdef NEAR
+if (vLeaf.x >= 0.0)
+#endif
+{ float into = max(dot(normalize(vPlace - cameraPosition), inverseTransformDirection(directionalLights[0].direction, viewMatrix)), 0.0); outgoingLight += diffuseColor.rgb * vec3(0.95, 1.0, 0.5) * directionalLights[0].color * (0.08 + 0.4 * into * into * into) * sunny; }
+#endif
 `;
 /** Leaves are lit as the ball that they make together, from whichever side one looks. */
 export const TREE_NORMAL = `
