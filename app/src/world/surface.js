@@ -18,7 +18,7 @@ uniform vec3 uSkyLight, uGroundLight, uLampAt, uLampTo, uCar;
 uniform float uWet, uLamp, uSeeCar, uNight, uDetail, uBrake;
 uniform vec2 uBody;
 uniform sampler2D uGrain;
-float kind, wetness, glow;
+float kind, wetness, glow, goo;
 bool is(float k) { return abs(kind - k) < 0.5; }
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 // 1 on a line of this width at every whole number of v; fades out where the lines get too fine to draw
@@ -77,7 +77,7 @@ const RUT = `
 `;
 // Runs where three.js applies vertex colours. "base" is a screen colour until the last line.
 const colour = (extra, before) => `
-wetness = 0.0;
+wetness = goo = 0.0;
 #ifdef USE_MAP
  kind = 5.0;
 #else
@@ -96,6 +96,8 @@ ${before}
  bool tree = group > 1.5 && group < 2.5, build = is(1.0) || is(3.0) || is(7.0) || is(9.0) || is(14.0), wall = false, drawn = uDetail > 0.5 && (tree || build || is(8.0) || is(11.0) || is(12.0));
  vec2 at = vPlace.xz; vec4 fine = vec4(0.5), wide = vec4(0.5);
 ${extra}
+ if (is(11.0) && base.g < base.r * 0.76) goo = max(goo, 0.6 * smoothstep(0.125, 0.105, dot(base, vec3(0.3, 0.55, 0.15)))); // the darkest mud is the wettest
+ if (goo > 0.0) { float pools = smoothstep(0.44, 0.6, textureLod(uGrain, vPlace.xz / 260.0, max(0.0, log2(dist / 260.0))).r); goo *= 0.3 + 0.7 * pools; base *= 1.0 - 0.3 * pools * goo; } // water stands on it here and there
  bool gravel = is(11.0) && base.g - max(base.r, base.b) < 0.05;
  if (drawn) { // A triangle has one material, so neighbouring pixels take the same way through here and the picture is read at the right size.
   if (tree || build) side = inverseTransformDirection(normalize(vNormal), viewMatrix);
@@ -162,7 +164,7 @@ ${PHOTO_LOOK}
 #endif
 `;
 const ROUGH = `
-roughnessFactor = is(4.0) ? 0.12 : is(10.0) ? 0.4 : is(12.0) ? mix(0.9, 0.36, wetness) : is(11.0) ? mix(1.0, 0.45, max(wetness, slick)) : 0.85;
+roughnessFactor = is(4.0) ? 0.12 : is(10.0) ? 0.4 : is(12.0) ? mix(0.9, 0.36, wetness) : is(11.0) ? mix(mix(1.0, 0.45, max(wetness, slick)), 0.24, goo) : 0.85;
 `;
 // The live game's shapes point their normals outwards but not their corners in order, so face the camera instead.
 const NORMAL = `
@@ -179,13 +181,13 @@ if (uLamp > 0.0) {
  vec3 up = inverseTransformDirection(normal, viewMatrix);
  outgoingLight += diffuseColor.rgb * vec3(1.0, 0.93, 0.8) * beam / (1.0 + pow(d / 650.0, 2.0)) * (0.35 + 0.65 * max(dot(up, -ray), 0.0)) * uLamp * (1.3 + 1.6 * smoothstep(20.0, 260.0, d));
 }
-if (is(4.0) || is(10.0) || wetness > 0.0) {
+if (is(4.0) || is(10.0) || max(wetness, goo) > 0.0) {
  vec3 eye = normalize(vPlace - cameraPosition), n = inverseTransformDirection(normal, viewMatrix), r = reflect(eye, n);
  float edge = pow(1.0 - max(dot(n, -eye), 0.0), 4.0);
  vec3 seen = mix(uGroundLight, uSkyLight * 1.6, clamp(r.y * 0.6 + 0.5, 0.0, 1.0));
  if (is(4.0)) outgoingLight += seen * (0.25 + 0.7 * edge);
  else if (is(10.0)) outgoingLight += seen * (0.35 * diffuseColor.rgb + 0.1);
- outgoingLight += uSkyLight * wetness * (0.03 + 0.2 * edge);
+ outgoingLight += uSkyLight * wetness * (0.03 + 0.2 * edge) + seen * goo * (0.02 + 0.3 * edge);
 }
 outgoingLight += vFlash;
 #ifndef USE_MAP
@@ -212,7 +214,7 @@ export function createSurfaces() {
     uLamp: { value: 0 }, uLampAt: { value: new Vector3() }, uLampTo: { value: new Vector3(1, 0, 0) },
     uCar: { value: new Vector3() }, uSeeCar: { value: 0 }, uTime: { value: 0 }, uMood: { value: 0 }, uPace: { value: 0 }, uGrain: { value: grain() }, uNight: { value: 0 }, uDetail: { value: 1 }, uPhoto: photos.photo, uPhotos: photos.share, uBrake: { value: 0 }, uBody: { value: new Vector2(26, 11) },
   };
-  const hollow = { uSoft: { value: null }, uTopShape: { value: null }, uTopLook: { value: null }, uSoftAt: { value: new Vector3() }, uTopAt: { value: new Vector3() }, uTopPlane: { value: new Vector3() }, uEarths: { value: Array.from({ length: 6 }, () => new Vector4()) } };
+  const hollow = { uSoft: { value: null }, uTopShape: { value: null }, uTopLook: { value: null }, uSoftAt: { value: new Vector3() }, uTopAt: { value: new Vector3() }, uTopPlane: { value: new Vector3() }, uEarths: { value: Array.from({ length: 7 }, () => new Vector4()) } };
   const make = (map, people, still, ruts, soft) => { // still: 'LAND' and maybe 'SOLID', for land.js. soft: 'ground' that can have holes, or the 'net' in them
     const m = new MeshStandardMaterial({ map: map || null, side: DoubleSide, shadowSide: DoubleSide, roughness: 0.85 });
     m.onBeforeCompile = shader => {

@@ -30,7 +30,7 @@ import { lampPower, skyFor } from './world/weather.js';
 /** scenery: from loadScenery(). */
 export function createStage(canvas, scenery) {
   const renderer = createRenderer(canvas), rain = createRain(canvas), surfaces = createSurfaces(), materials = trackMaterials(surfaces, scenery);
-  const cover = createCover(), marks = createMarks(), earth = createEarth(surfaces.ruts, cover), smoke = createSmoke(cover), kinds = carMaterials(null), life = createLife(surfaces.shape), cockpit = createCockpit(renderer.cabin), stance = createStance(), flex = createFlex(), guide = createGuideLine(), dust = createBlowingDust(), hollows = createHollows(surfaces, SOIL_LOOKS, soilShown);
+  const cover = createCover(), marks = createMarks(), earth = createEarth(surfaces.ruts, cover), smoke = createSmoke(cover), kinds = carMaterials(null, true), life = createLife(surfaces.shape), cockpit = createCockpit(renderer.cabin), stance = createStance(), flex = createFlex(), guide = createGuideLine(), dust = createBlowingDust(), hollows = createHollows(surfaces, SOIL_LOOKS, soilShown);
   let car, shown, feet = feetOf(), track, hills, river, lamps = 0, wet = false, inside = false;
   renderer.early = (gl, camera) => { hollows.prepare(gl, camera); cover.prepare(gl, camera, renderer.scene.children.filter(o => o.isGroup && o !== track.group && o !== river?.group), !inside && smoke.count > 0); };
   canvas.addEventListener('webglcontextlost', surfaces.photos.lost);
@@ -64,6 +64,7 @@ export function createStage(canvas, scenery) {
       surfaces.light(sky, wet ? 1 : 0);
       smoke.light(sky);
       earth.light(sky);
+      kinds.grime.light(sky);
       river?.light(sky);
       lamps = lampPower(weather);
       track.light({ night: 0.75, dusk: 0.5 }[weather.tod] || 0, sky, env);
@@ -100,6 +101,7 @@ export function createStage(canvas, scenery) {
       const { state } = sim, still = !sound, { opts } = sim.save;
       inside = !!view.inside;
       car.update(pose, { lock: sim.lock, hand: state.hand, boosting: !still && state.boosting, braking: !still && (state.braking || state.cd > 0), cgHeight: middle(state), inside, open: inside && cockpit.now.open });
+      kinds.grime.update(opts.dirt !== false && !still && state.grime, car.inner, car.wheels, dt);
       cover.follow(car);
       track.update(state, dt);
       guide.update(sim, still || sim.track.course ? 'off' : opts.line || 'full');

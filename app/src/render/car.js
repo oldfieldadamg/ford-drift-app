@@ -107,7 +107,7 @@ export function createCar(model, kinds, inside) {
   }
 
   return {
-    group, inner, hull: hullOf(buffer, parts.body, meta),
+    group, inner, wheels, hull: hullOf(buffer, parts.body, meta),
     /** Sizes of its tyres in metres, by the wheel's number in the physics: [{ width, side, rim }]. None if it has tyres of its own, which stay stiff. */
     get tyres() {
       if (tyres.length) return [0, 1, 2, 3].map(k => { const { r, rim, half } = tyres.find(t => t.on.some(i => wheels[i].of === k)).size; return { width: 2 * half / METRE, side: (r - rim) / METRE, rim: 2 * rim / METRE }; });

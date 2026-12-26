@@ -26,7 +26,7 @@ export const HOLLOW_MOVE = `
  transformed = vec3(onMap.x, untouched(onMap, top.r) + soft.r + mix(-0.22, 0.05, max(smoothstep(0.0, 0.08, soft.g), smoothstep(0.01, 0.05, max(changed(onMap, 1.0), changed(onMap, 0.5))))), onMap.y);
 `;
 export const HOLLOW_LOOK = `
-varying float vSoil; uniform vec4 uEarths[6]; // colour of the soils when turned over, and how well they keep a print
+varying float vSoil; uniform vec4 uEarths[7]; // colour of the soils when turned over, and how well they keep a print, and 2 more for what is sticky
 vec3 hollowNormal; vec4 topLook;
 float hollowKind() { // what the ground is here, before anything else is worked out
  vec2 at = (vPlace.xz - uTopAt.xy) * uTopAt.z;
@@ -39,7 +39,7 @@ float hollowKind() { // what the ground is here, before anything else is worked 
 /** Colour and direction of the net. "base" is the colour of the untouched ground. */
 export const HOLLOW = `
  {
-  vec2 p = vPlace.xz; vec4 soft = softAt(p), earth = uEarths[int(vSoil + 0.5)]; vec3 ground = textureLod(uTopShape, (p - uTopAt.xy) * uTopAt.z, 0.0).gba;
+  vec2 p = vPlace.xz; vec4 soft = softAt(p), earth = uEarths[int(vSoil + 0.5)]; float sticky = step(1.5, earth.a); earth.a -= 2.0 * sticky; vec3 ground = textureLod(uTopShape, (p - uTopAt.xy) * uTopAt.z, 0.0).gba;
   float e = ${CELL.toFixed(1)}, r = 3.0;
   vec2 slope = vec2(softAt(p + vec2(e, 0.0)).r - softAt(p - vec2(e, 0.0)).r, softAt(p + vec2(0.0, e)).r - softAt(p - vec2(0.0, e)).r) / (2.0 * e);
   float around = 0.25 * (softAt(p + vec2(r, 0.0)).r + softAt(p - vec2(r, 0.0)).r + softAt(p + vec2(0.0, r)).r + softAt(p - vec2(0.0, r)).r);
@@ -55,6 +55,7 @@ export const HOLLOW = `
   float n = texture2D(uGrain, p / 9.0).g, turned = clamp(soft.g * 1.1 + (n - 0.5) * 0.7 * step(0.05, soft.g), 0.0, 1.0);
   base = mix(base, earth.rgb * (0.8 + 0.4 * n), turned * 0.85);
   if (turned > 0.4) kind = 11.0;
+  goo = sticky * smoothstep(0.1, 0.5, turned) * (0.55 + 0.45 * n);
   base *= (1.0 + 0.16 * tread) / (1.0 + 0.28 * max(around - soft.r, 0.0)); // less sky down there
 #if NUM_DIR_LIGHTS > 0
   vec3 sun = inverseTransformDirection(directionalLights[0].direction, viewMatrix); vec2 to = sun.xz / max(length(sun.xz), 0.01); float up = max(sun.y, 0.05) / max(length(sun.xz), 0.01), over = 0.0;

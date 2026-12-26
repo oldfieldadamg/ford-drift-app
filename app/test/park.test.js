@@ -65,7 +65,7 @@ test('ledges are as high as their signs say, and the ground is what it looks lik
   assert.equal(ground('fins', 230).deep, 0);
   assert.equal(ground('fins', 230).grip, 0.95);
   assert.ok(ground('fins', 70).deep > 0.03);
-  assert.equal(ground('meadow', (MUD[0] + MUD[1]) / 2).soil, 'mud');
+  assert.equal(ground('meadow', (MUD[0] + MUD[1]) / 2).soil, 'bog');
   const deepest = Math.max(...Array.from({ length: 60 }, (_, k) => park.depth(...park.placeAt('meadow', 3080 + k).slice(0, 2).map(v => v / M))));
   assert.ok(Math.abs(deepest - 0.36) < 0.06, `${deepest.toFixed(2)} m of water in the ford`);
 });
@@ -107,7 +107,7 @@ test('Surface Lab: a foot of water stands in its basin, one can drive in and out
 });
 
 test('Surface Lab: every basin is as deep as its board says; trucks wade up to 33 inches, float in the pool and paddle out of it', () => {
-  for (const car of ['ford_bronco_4dr_2022', 'f150_raptor_r']) for (const { name, x, z, long, wet, ramp } of STRIPS.filter(s => s.sign)) {
+  for (const car of ['ford_bronco_4dr_2022', 'f150_raptor_r']) for (const { name, x, z, long, wet, ramp } of STRIPS.filter(s => s.wet && s.sign)) {
     const { sim, c, park } = begin(car, 'meadow', 400), inches = wet / 0.0254;
     assert.ok(name.includes(`${Math.round(inches)} Inches`) && Math.abs(park.depth(x + long / 2, z) - wet) < 0.02, `${name}: ${park.depth(x + long / 2, z).toFixed(2)} m`);
     Object.assign(c, { x: (x - 6) * M, y: z * M, a: 0, z: null });

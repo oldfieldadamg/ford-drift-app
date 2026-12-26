@@ -8,8 +8,8 @@ import { sandstone } from './rock-trail.js';
 
 const METRE = 10.17, CAMP = [560, 706, 74, 40]; // CAMP: middle and half its size, metres
 const GRASS = [0.33, 0.42, 0.18], DRY = [0.55, 0.52, 0.28], FLOOR = [0.27, 0.26, 0.15], EARTH = [0.5, 0.39, 0.26], SAND = [0.74, 0.55, 0.4], GRANITE = [0.6, 0.585, 0.56], DARK = [0.42, 0.41, 0.39];
-const MUD = [0.2, 0.14, 0.09], SHORE = [0.36, 0.3, 0.2], BED = [0.4, 0.37, 0.28], GRAVEL = [0.6, 0.55, 0.46], WOOD = [0.4, 0.28, 0.17], WHITE = [0.93, 0.92, 0.88], DUNE = [0.86, 0.76, 0.59], SAGE = [0.42, 0.47, 0.34], JUNIPER = [0.27, 0.32, 0.18];
-const LAB = { dirt: [0.45, 0.33, 0.21], gravel: [0.58, 0.56, 0.53], firm: [0.76, 0.63, 0.45], sugar: [0.9, 0.83, 0.7], mud: MUD }, PAD = [0.52, 0.45, 0.35]; // the strips of the Surface Lab, and the ground between them
+const MUD = [0.2, 0.14, 0.09], SLOP = [0.15, 0.1, 0.063], SHORE = [0.36, 0.3, 0.2], BED = [0.4, 0.37, 0.28], GRAVEL = [0.6, 0.55, 0.46], WOOD = [0.4, 0.28, 0.17], WHITE = [0.93, 0.92, 0.88], DUNE = [0.86, 0.76, 0.59], SAGE = [0.42, 0.47, 0.34], JUNIPER = [0.27, 0.32, 0.18];
+const LAB = { dirt: [0.45, 0.33, 0.21], gravel: [0.58, 0.56, 0.53], firm: [0.76, 0.63, 0.45], sugar: [0.9, 0.83, 0.7], mud: MUD, bog: SLOP }, PAD = [0.52, 0.45, 0.35]; // the strips of the Surface Lab, and the ground between them
 const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), times = (c, k) => c.map(v => v * k), ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const screen = text => [1, 3, 5].map(i => parseInt(text.slice(i, i + 2), 16) / 255);
 const inCamp = (x, z, over = 0) => Math.hypot((x - CAMP[0]) / (CAMP[2] + over), (z - CAMP[1]) / (CAMP[3] + over));
@@ -31,7 +31,7 @@ export function parkLook(park, px, pz, high, flat) {
   }
   if (on?.rock) colour = mix(colour, mix(red > 0.5 ? times(SAND, 0.75) : GRANITE, DARK, 0.7 - 0.6 * on.id), on.rock * 0.9);
   if (on?.face && p.d < p.trail.half + 3) colour = mix(colour, [0.36, 0.22, 0.16], on.face * (on.worn ? 0.95 : 0.75));
-  if (on?.mud) colour = mix(colour, MUD, on.mud);
+  if (on?.mud) colour = mix(colour, SLOP, on.mud);
   const lab = inLab(x, z);
   if (lab > 0) {
     const at = stripAt(x, z);
@@ -108,7 +108,7 @@ function lab(X, boards, ground) {
     if (wet) for (const side of [-1, 1]) gauge(X, (x + long / 2) * METRE, (z + side * (wide / 2 - 1.1)) * METRE, wet); // how deep it is in the middle
   }
   const [s, half] = [373, T.park.trails[0].half];
-  for (const [by, turn, side] of [[-16, 0, 1], [16, Math.PI, -1]]) { const [x, z, way] = T.park.placeAt('meadow', s + by, side * (half + 1.8)); boards.push(board(X, x, z, way + turn, ['SURFACE LAB', by < 0 ? 'NEXT RIGHT: 8 SURFACES, 6 WATERS' : 'NEXT LEFT: 8 SURFACES, 6 WATERS'], 0.7)); }
+  for (const [by, turn, side] of [[-16, 0, 1], [16, Math.PI, -1]]) { const [x, z, way] = T.park.placeAt('meadow', s + by, side * (half + 1.8)); boards.push(board(X, x, z, way + turn, ['SURFACE LAB', by < 0 ? 'NEXT RIGHT: 9 SURFACES, 6 WATERS' : 'NEXT LEFT: 9 SURFACES, 6 WATERS'], 0.7)); }
   put(ROAD.x - ROAD.half - 3, AREA[1] - 8, Math.PI / 2, ['SURFACE LAB', 'ROCK ON THE RIGHT, SAND ON THE LEFT'], 0.8);
   put(ROAD.x - ROAD.half - 3, ROWS[3] + WIDE / 2 + 0.6, Math.PI / 2, ['WATER, 6 TO 66 INCHES', 'STRAIGHT ON: WADE RIGHT, FLOAT LEFT'], 0.7);
 }

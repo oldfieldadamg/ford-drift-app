@@ -1,16 +1,18 @@
-// The Surface Lab of the off-road park: eight strips side by side in the old gravel pit, each with another ground, so that one can feel and compare them, and behind them basins of still water from 6 inches deep to a pool in which a truck floats. Joined to the park in park.js.
+// The Surface Lab of the off-road park: nine strips side by side in the old gravel pit, each with another ground, so that one can feel and compare them, and behind them basins of still water from 6 inches deep to a pool in which a truck floats. Joined to the park in park.js.
 // Metres: x to the right, z down the map. Grip is the most a tyre pulls, brakes or corners, as a share of the load on it. Where the numbers come from: docs/surfaces.md.
 import { noise } from './rock-trail.js';
 import { clamp } from './util.js';
 
 const ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 /** Grip of the grounds in the park. */
-export const GRIP = { dirt: 0.68, gravel: 0.6, rock: 0.95, wetRock: 0.55, firm: 0.6, sugar: 0.45, mud: 0.4, water: 0.6 }; // water: of the gravel under it; wading.js takes a quarter off
-export const HIGH = 5.3, AREA = [812, 716, 1036, 830]; // height of the level ground, and its corners; the water's surface is that of the lake, 5 m
+export const GRIP = { dirt: 0.68, gravel: 0.6, rock: 0.95, wetRock: 0.55, firm: 0.6, sugar: 0.45, mud: 0.4, bog: 0.25, water: 0.6 }; // water: of the gravel under it; wading.js takes a quarter off
+export const HIGH = 5.3, AREA = [742, 716, 1036, 830]; // height of the level ground, and its corners; the water's surface is that of the lake, 5 m
 export const LONG = 60, WIDE = 12;
 const LEFT = 832, RIGHT = 942; // where the strips start
 export const ROWS = [730, 747, 764, 781, 798, 815]; // and their middles
 const INCH = 0.0254, HALF = 29;
+export const BOG = [758, 747]; // the Mud Bog: its western end and its middle
+const SHALLOW = 0.1; // metres of mud at both ends of it
 /** soil: of soil.js. deep: how far down it is loose. real: published figures, for the player to read. wet: depth of the water in metres, ramp: metres from the end down to that depth, bank: the same from the sides, sign: second line of the board. */
 export const STRIPS = [
   { id: 'dirt', name: 'Dry Dirt', x: LEFT, z: ROWS[0], soil: 'loam', deep: 0.015, real: 'Real dry earth roads: 0.65 to 0.68' },
@@ -20,6 +22,7 @@ export const STRIPS = [
   { id: 'firm', name: 'Light Sand', x: RIGHT, z: ROWS[0], soil: 'firm', deep: 0.25, real: 'Real firm sand takes about 7% of the weight at 20 psi' },
   { id: 'sugar', name: 'Sugar Sand', x: RIGHT, z: ROWS[1], soil: 'sand', deep: 0.5, real: 'Real loose sand: 0.3 to 0.5. Let air out of the tires here: I, RB or PSI' },
   { id: 'mud', name: 'Mud', x: RIGHT, z: ROWS[2], soil: 'mud', deep: 0.16, real: 'Real wet earth: 0.4 to 0.55' },
+  { id: 'bog', name: 'Mud Bog', x: BOG[0], z: BOG[1], wide: 16, soil: 'bog', deep: 0.34, level: -0.08, sign: '4 TO 13 INCHES DEEP', real: 'Goopy, and deeper the further you get. Momentum and wheel speed get you through' },
   { id: 'water', name: 'Water, 12 Inches', x: RIGHT, z: ROWS[3], soil: 'loam', deep: 0, real: 'Real wet gravel: 0.3 to 0.5', wet: 12 * INCH, ramp: 6 },
   { id: 'wade6', name: 'Water, 6 Inches', x: LEFT + LONG - HALF, z: ROWS[4], long: HALF, wet: 6 * INCH, ramp: 5, sign: 'BELOW THE RIMS', real: 'Below the rims. Try it fast: the water piles up in front' },
   { id: 'wade20', name: 'Water, 20 Inches', x: LEFT, z: ROWS[4], long: HALF, wet: 20 * INCH, ramp: 7, sign: 'ABOVE THE HUBS', real: 'Above the hubs. Steady gas pushes a wave ahead of the truck' },
@@ -38,7 +41,7 @@ export function stripAt(x, z) {
   return null;
 }
 /** For the picture, which needs squares of 1 m where strips end and where they are rough: does a round of this size touch such a place? */
-export const fineAt = (x, z, reach) => STRIPS.some(s => { const out = Math.max(s.x - x, x - s.x - s.long, Math.abs(z - s.z) - s.wide / 2); return out < reach && (out > -reach - (s.wet ? 1.5 : 0) || /rock|sugar/i.test(s.id)); });
+export const fineAt = (x, z, reach) => STRIPS.some(s => { const out = Math.max(s.x - x, x - s.x - s.long, Math.abs(z - s.z) - s.wide / 2); return out < reach && (out > -reach - (s.wet ? 1.5 : 0) || /rock|sugar|bog/i.test(s.id)); });
 /** 1 on the levelled ground, 0 from 16 m beside it. */
 export function levelled(x, z) {
   const [x0, z0, x1, z1] = AREA, dx = Math.max(x0 - x, x - x1, 0), dz = Math.max(z0 - z, z - z1, 0);
@@ -62,6 +65,7 @@ export function labHeight(x, z, ground, start) {
   if (id === 'rock' || id === 'wetRock') return h + (0.05 + 0.05 * noise(x * 0.35, z * 0.35, 32) + 0.012 * noise(x * 1.7, z * 1.7, 33)) * over;
   if (id === 'firm') return h + 0.02 * noise(x * 0.3, z * 0.3, 34) * over;
   if (id === 'sugar') return h + (0.05 * noise(x * 0.25, z * 0.25, 35) + 0.02 * noise(x * 0.9, z * 0.9, 36)) * over;
+  if (id === 'bog') return h + (at.strip.level + 0.015 * noise(x * 0.8, z * 0.8, 38)) * ease(at.in / 1.2);
   if (id === 'mud') return h - (0.14 + 0.05 * noise(x * 0.5, z * 0.5, 37)) * over;
   if (wet) return h - (HIGH - STILL + wet) * ease(end / ramp) * ease((at.strip.wide / 2 - Math.abs(z - at.strip.z)) / bank);
   return h;
@@ -76,8 +80,9 @@ export function labGround(x, z) {
   const at = stripAt(x, z);
   if (!at || at.in < 0.3) return { soil: 'loam', deep: 0.01, grip: GRIP.dirt };
   const { soil, deep, grip } = at.strip;
+  if (soil === 'bog') { const on = x - at.strip.x; return { soil, deep: (SHALLOW + (deep - SHALLOW) * clamp(Math.min((on - 4) / 40, (at.strip.long - on - 1) / 9), 0, 1)) * ease(at.in / 0.8), grip }; } // deeper and deeper from the west, and a slope out at the end
   return { soil, deep: deep * ease(at.in / 1), grip };
 }
 /** For the minimap: the way in as a line and the strips as [x, z, colour, long, wide], in metres. */
-const COLOURS = ['#8a6a48', '#a09c94', '#c4805a', '#7a4c36', '#c9ab7c', '#eedfbd', '#4a3524', '#5b9ccb', '#7ab8de', '#4886b4', '#33709f', '#285d88', '#1d4a70'];
+const COLOURS = ['#8a6a48', '#a09c94', '#c4805a', '#7a4c36', '#c9ab7c', '#eedfbd', '#4a3524', '#3a2517', '#5b9ccb', '#7ab8de', '#4886b4', '#33709f', '#285d88', '#1d4a70'];
 export const PLAN = { road: [[ROAD.x, ROAD.from], [ROAD.x, AREA[3] - 8]], strips: STRIPS.map((s, i) => [s.x, s.z - s.wide / 2, COLOURS[i], s.long, s.wide]) };

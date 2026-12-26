@@ -13,6 +13,7 @@ import { trailStep } from './trails.js';
 import { CHANGES, PRESSURES } from './tyre-pressure.js';
 import { v45Lock } from './tyres.js';
 import { scrape } from './scrape.js';
+import { belly, front } from './mud.js';
 import { bodyMarks } from './body-marks.js';
 import { SOILS, groundAt, numberOf, softAt, soilStep } from './soil.js';
 import { enter, wade } from './wading.js';
@@ -74,15 +75,28 @@ function soften(sim, c, T, s, dt) {
     const cx = (X[0] * Math.cos(a) - X[1] * Math.sin(a)) / flat, cy = -(X[1] * Math.cos(a) + X[0] * Math.sin(a)) / flat;
     const down = R - h.give, off = down * METRE * (Z[1] * cx + Z[0] * cy); // on a side slope it stands beside the place under its hub
     const x = hx - off * cy, y = hy + off * cx;
-    return { x, y, on: terrainAt(T, x, y, c.gi), load: h.load / 1000, turn: h.turn * (wheels.radius / METRE - h.give), vx: s.vx + s.wy * rz - s.wz * ry, vy: -(s.vy + s.wz * rx - s.wx * rz), cx, cy, touches: h.load > 200, push: Math.abs(h.ploughs) / truck.mass / 9.81, falls: way => (hard(s.x + rx, s.y + ry) - hard(s.x + rx - way * cy, s.y + ry - way * cx)) / Math.hypot(cx, cy), beside(way) { return beside(i, h, way, this.falls(way)); } };
+    return { x, y, on: terrainAt(T, x, y, c.gi), load: h.load / 1000, give: h.give, turn: h.turn * (wheels.radius / METRE - h.give), vx: s.vx + s.wy * rz - s.wz * ry, vy: -(s.vy + s.wz * rx - s.wx * rz), cx, cy, touches: h.load > 200, push: Math.abs(h.ploughs) / truck.mass / 9.81, falls: way => (hard(s.x + rx, s.y + ry) - hard(s.x + rx - way * cy, s.y + ry - way * cx)) / Math.hypot(cx, cy), beside(way) { return beside(i, h, way, this.falls(way)); } };
   });
   const nose = Math.tan(c.gp), tilt = Math.tan(c.gr), ca = Math.cos(c.a), sa = Math.sin(c.a);
-  const { hold } = soilStep(sim, c, T, dt, under, [ca * nose - sa * tilt, sa * nose + ca * tilt]); // its climb is left out: the wheels meet the walls of the ruts themselves
+  const { hold } = soilStep(sim, c, T, dt, under, [ca * nose - sa * tilt, sa * nose + ca * tilt], !!T.ground); // its climb is left out: the wheels meet the walls of the ruts themselves
   s.soft = hold * 1000;
   bodyMarks(c.car.id, s, c.soil.map, hard, (px, py) => groundAt(sim, T, px, py, terrainAt(T, px, py, c.gi)), numberOf, c.soil.scatter);
-  hubs.forEach((h, i) => { h.wall = c.soil.wheels[i].wall; h.drift[0] = h.drift[1] = 0; });
+  hubs.forEach((h, i) => { const own = c.soil.wheels[i]; h.wall = own.wall; h.held = own.held; h.mud = own.pull !== undefined; h.drift[0] = h.drift[1] = 0; });
+  s.bed = T.ground ? bedOf(c, s) : null;
   if (T.rocks) hubs.forEach((h, i) => { h.grip = c.soil.wheels[i].ground.deep ? DIRT / ROCK : 1; });
-  else if (T.ground) hubs.forEach((h, i) => { h.grip = h.dry = c.soil.wheels[i].ground.grip / DIRT; });
+  else if (T.ground) hubs.forEach((h, i) => { h.grip = h.dry = (c.soil.wheels[i].pull ?? c.soil.wheels[i].ground.grip) / DIRT; });
+}
+const PLACES = 9, FIRST = [3, 4, 5]; // places under the truck in crawler.js that lie on the mud, and which of them are its front edge
+/** Deep runny mud under a truck: it carries the skid plates only as far as it is strong, clings to them, and the front edge pushes it along. */
+function bedOf(c, s) {
+  const { wheels } = c.soil, wet = wheels.filter(w => w.ground.soil.wet && w.ground.deep > 0.05);
+  if (wet.length < 3) return null;
+  const { soil } = wet[0].ground, { truck } = s, wide = truck.width * 0.8, each = 1000 * wide * (truck.wheels.front - truck.wheels.back) / METRE / PLACES, v = Math.max(0, s.speed());
+  return (deep, i) => {
+    if (i >= PLACES) return null;
+    const { up, drag } = belly(soil, deep);
+    return { up: up * each, drag: drag * each + (FIRST.includes(i) ? front(soil, deep, v) * 1000 * wide / 3 * deep : 0) };
+  };
 }
 
 /** At the start of a run. */
@@ -237,6 +251,7 @@ function feel(sim, c, T, s, low, dt) {
   s.hubs.forEach((h, i) => {
     if (h.load < 300 || h.slip < 1.2 || s.water?.wheels[i] > 0.05 || c.parts.length > 300 || sim.env.random() > dt * 30 * Math.min(1, h.slip / 5)) return;
     const f = i < 2 ? wheels.front : wheels.back, l = (i % 2 ? -1 : 1) * wheels.side;
+    if (c.soil?.wheels[i].ground.soil.sticky) { c.parts.push({ x: c.x + ca * f - sa * l, y: c.y + sa * f + ca * l, h: c.z + 3 + c.gp * f, vx: c.vx * 0.5 - ca * h.slip * 5 + some() * 16, vy: c.vy * 0.5 - sa * h.slip * 5 + some() * 16, vh: 8 + Math.min(20, h.slip * 3) * sim.env.random(), l: 0, m: 0.25 + sim.env.random() * 0.3, r: 2 + sim.env.random() * 3, c: SOILS.mud.tint, a: 0.7 }); return; } // mud does not raise dust, but a brown spray
     c.parts.push({ x: c.x + ca * f - sa * l, y: c.y + sa * f + ca * l, h: c.z + 1 + c.gp * f, vx: c.vx * 0.2 - ca * h.slip * 3 + some() * 12, vy: c.vy * 0.2 - sa * h.slip * 3 + some() * 12, vh: 5 + sim.env.random() * 8, l: 0, m: 0.5 + sim.env.random() * 0.6, r: 3 + sim.env.random() * 4, c: dust, a: 0.8 });
   });
   scrape(sim, c, T, s, dt);
