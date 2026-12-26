@@ -14,9 +14,9 @@ export function prepare(ctx) {
 }
 
 /** want: from simulated(). out: where it is heard. onSlow(): the device cannot keep up. onEnd(): it broke. */
-export async function simulate(ctx, { engine, cabin, settings, levels, idle }, out, { onSlow, onEnd }) {
+export async function simulate(ctx, { engine, settings, levels, idle }, out, { onSlow, onEnd }) {
   const [bytes] = await prepare(ctx), watch = createWatch();
-  const node = new AudioWorkletNode(ctx, 'engine-firing', { numberOfInputs: 0, outputChannelCount: [2], processorOptions: { code: bytes, engine, cabin, settings, levels }, parameterData: { rpm: idle } });
+  const node = new AudioWorkletNode(ctx, 'engine-firing', { numberOfInputs: 0, outputChannelCount: [2], processorOptions: { code: bytes, engine, settings, levels }, parameterData: { rpm: idle } });
   const { rpm, gas, cut } = Object.fromEntries(node.parameters), tell = d => node.port.postMessage(d);
   let on = false, inside = 0, share = 0;
   node.onprocessorerror = onEnd;

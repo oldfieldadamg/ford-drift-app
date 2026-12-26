@@ -11,29 +11,30 @@ export const MOTORS = {
   predator: { name: '5.2 V8, supercharged', at: 3, settings: [0.0038358280737805645, 0.004522302302799339, 0.17365564755991175, 0.005245430363542329], even: [0.624, 0.661] },
   ecoboost: { name: '3.5 V6, two turbos', at: 5, settings: [0.003920529903515379, 0.009453739775229904, 0.18483279500754915, 0.006592218537251363], even: [0.724, 0.519] },
   f1: { name: '1.6 V6 turbo of 2026', at: 6, settings: [0.0011660696467052083, 0.006465447728668851, 0.024550056261297915, 0.014539707867585043], even: [0.495, 0.902] },
+  four: { name: '1.6 four, closed intake', at: 7, settings: [0.011936186997545664, 0.006438253919899605, 0.3630605723566758, 0.005564255406423077], even: [0.599, 0.437] },
   lt2: { name: '6.2 V8', at: 8, settings: [0.0030214288289768317, 0.0029392010544481892, 0.28507389689489276, 0.005518427353752477], even: [0.668, 0.596] },
 };
 
-/** By the car's id. red: as in physics/drivetrain.js. cabin: a truck with a car's engine has a cabin of its own, by its number in cabinOf() of cars.h; seat: makes that one as loud as the others. The Bronco's 2.7 V6 is smaller than the 3.5, but of the same kind. The Cartoon Sports Car is a small 911, so it has a flat six (Adam, Dec 26, 2026). */
+/** By the car's id. red: as in physics/drivetrain.js. The Bronco's 2.7 V6 is smaller than the 3.5, but of the same kind. The Cartoon Sports Car is no real car: a small four suits it. */
 export const SIMULATED = {
   mustang: { motor: 'predator', idle: 750, red: 7500 },
   ford_mustang_gtd_2025: { motor: 'predator', idle: 750, red: 7500 },
   ford_mustang_mach1_2021: { motor: 'coyote', idle: 700, red: 7500 },
   ford_gt_2017: { motor: 'ecoboost', idle: 850, red: 7000 },
-  f150_raptor_r: { motor: 'predator', idle: 700, red: 7000, cabin: 9, seat: 0.8 },
-  ford_bronco_4dr_2022: { motor: 'ecoboost', idle: 700, red: 5800, cabin: 10, seat: 0.54 },
+  f150_raptor_r: { motor: 'predator', idle: 700, red: 7000 },
+  ford_bronco_4dr_2022: { motor: 'ecoboost', idle: 700, red: 5800 },
   chevrolet_corvette_c8: { motor: 'lt2', idle: 650, red: 6500 },
   porsche_911_gt3rs_992_2023: { motor: 'flat6', idle: 900, red: 9000 },
   toyota_ae86_trueno: { motor: 'itb', idle: 850, red: 7600 },
   redbull_rb22_2026: { motor: 'f1', idle: 4000, red: 12000 },
-  cartoon_sports_car_orig: { motor: 'flat6', idle: 800, red: 7000 },
+  cartoon_sports_car_orig: { motor: 'four', idle: 850, red: 7000 },
 };
 
 /** The simulated engine of a car, or undefined: a player's own car, or one that brings sounds of its own, keeps what its file says. sound: from readSound(). */
 export function simulated(id, sound) {
   if (!Object.hasOwn(SIMULATED, id) || sound.type !== 'synth' || sound.fx) return undefined;
-  const { motor, idle, red, cabin, seat } = SIMULATED[id], { at, settings, even } = MOTORS[motor];
-  return { idle, red, engine: at, cabin, settings, levels: [even[0], seat ?? even[1]].map(v => v * AS_LOUD) };
+  const { motor, idle, red } = SIMULATED[id], { at, settings, even } = MOTORS[motor];
+  return { idle, red, engine: at, settings, levels: even.map(v => v * AS_LOUD) };
 }
 
 const HELD = 0.5; // seconds
@@ -52,8 +53,8 @@ export function createShifts() {
   };
 }
 
-const BUSY = 0.7, TIMES = 6;
-/** Is the device too slow? Gets the share of the time that the simulation takes, every half second, and says true once it was too much six times in a row: loading a cockpit keeps a phone busy for a moment, and that is no reason. The first second does not count: the browser is still getting it ready. */
+const BUSY = 0.7, TIMES = 3;
+/** Is the device too slow? Gets the share of the time that the simulation takes, every half second, and says true once it was too much three times in a row. The first second does not count: the browser is still getting it ready. */
 export function createWatch() {
   let seen = 0, bad = 0;
   return share => { bad = ++seen > 2 && share > BUSY ? bad + 1 : 0; return bad >= TIMES; };
