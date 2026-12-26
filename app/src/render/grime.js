@@ -40,8 +40,10 @@ vec3 grimeOver(vec3 under) { // works out what lies here, and covers a colour wi
     mud = m.r; dust = m.g * (0.8 + 0.3 * max(n.y, 0.0)); wet = m.b;
   }
   float drops = textureLod(uGrimeGrain, q.yx / 3.1, log2(max(length(wide) * 116.0, 1.0))).g;
-  grimeMud = max(smoothstep(0.38, 0.5, mud + (rough - 0.5) * 0.6), smoothstep(0.7, 0.78, drops + min(mud, 0.3) * 0.75)) * smoothstep(0.02, 0.1, mud); grimeWet = wet;
-  grimeHigh = grimeMud * (0.4 + 0.6 * mud) * (0.6 + 0.8 * rough);
+  float lumps = smoothstep(0.38, 0.5, mud + (rough - 0.5) * 0.6) * smoothstep(0.02, 0.1, mud);
+  grimeMud = max(lumps, smoothstep(0.7, 0.78, drops + min(mud, 0.3) * 0.75) * smoothstep(0.02, 0.1, mud)); grimeWet = wet;
+  grimeHigh = (1.0 - smoothstep(0.06, 0.25, length(wide))) * lumps * // from far away it would only glitter
+    (0.4 + 0.6 * mud) * (0.6 + 0.8 * rough);
   grimeDust = clamp(dust * (0.72 + 0.5 * big.r), 0.0, 0.88) * (1.0 - 0.7 * wet * step(0.1, mud));
   vec3 mudTone = uGrimeMud * (0.7 + 0.6 * rough) * mix(1.7, 1.0, wet), film = uGrimeMud * 1.1; // dry mud is paler
   under = mix(under, film, 0.4 * smoothstep(0.05, 0.5, mud)); // a thin film around the lumps

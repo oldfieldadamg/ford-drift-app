@@ -6,6 +6,7 @@ import { clings, pack, rides, strength } from '../src/physics/mud.js';
 import { createSim } from '../src/physics/sim.js';
 import { SOILS, tyreOf } from '../src/physics/soil.js';
 import { STRIPS } from '../src/physics/surface-lab.js';
+import { carMaterials } from '../src/render/materials.js';
 import { data } from './load.js';
 
 const M = 10.17, DT = 1 / 120, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), TRUCK = tyreOf({ bodyK: 2 });
@@ -71,4 +72,10 @@ test('a road car gets dusty on a dirt track and beside the asphalt, and stays cl
   assert.ok(drive('dirttest', 0.2) > 20);
   assert.ok(drive('spa', 0.1) > 10);
   assert.equal(drive('skid', 0, 3), 0);
+});
+
+test('only the player\'s car takes mud, and the tyres of clean cars still work', () => {
+  const read = dirty => { const shader = { uniforms: {}, vertexShader: '#include <common>', fragmentShader: '#include <common>' }; carMaterials(null, dirty).tyre('dirt').onBeforeCompile(shader); return shader; };
+  assert.ok(!('uGrimeOn' in read(false).uniforms));
+  assert.ok('uGrimeOn' in read(true).uniforms);
 });

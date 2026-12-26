@@ -9,7 +9,7 @@ import { boardsPage } from '../online/boards-page.js';
 import { communityPage } from '../online/community-page.js';
 import { bestsPage } from './bests-page.js';
 import { tuningPage, tuningView } from './tuning.js';
-import { workshopPage, workshopView } from '../workshop/page.js';
+import { workshopPage, workshopView } from '../workshop/door.js';
 
 const PAGES = { drive: 'DRIVE', garage: 'GARAGE', tuning: 'TUNING', settings: 'SETTINGS', help: 'HELP' };
 const INSIDE = { workshop: 'garage', boards: 'drive', community: 'drive', bests: 'drive' }; // pages without a tab of their own, and the page they belong to

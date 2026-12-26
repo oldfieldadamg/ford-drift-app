@@ -49,7 +49,7 @@ const CLEAR = 'diffuseColor.a = 0.22 + 0.55 * pow(1.0 - clamp(dot(normal, normal
 
 /** dirty: for the car that gets mud and dust on it, see grime.js. env: reflection texture. Returns { [material number]: material, trim, rim, clear, and setters }. trim is wheel paint, which has no stripes. */
 export function carMaterials(env, dirty = false) {
-  const grime = dirty && createGrime(), named = name => (grime ? `${name}, dirty` : name), shared = { envMap: env, envMapIntensity: 0.7, side: DoubleSide };
+  const grime = dirty ? createGrime() : null, named = name => (grime ? `${name}, dirty` : name), shared = { envMap: env, envMapIntensity: 0.7, side: DoubleSide };
   const lit = (Type, options, name, change) => {
     const m = new Type({ ...shared, ...options });
     if (grime) m.defines = { ...m.defines, DIRTY: '' };

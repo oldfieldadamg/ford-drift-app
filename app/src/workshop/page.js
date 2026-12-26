@@ -16,7 +16,6 @@ const SEATS = { auto: 'Auto, from the name', left: 'Left', right: 'Right' };
 const other = axis => (axis[0] === '+' ? '-' : '+') + axis[1], metres = v => `${(v / 10).toFixed(2)} m`, count = n => n.toLocaleString('en-US');
 const hex = c => `#${c.map(v => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, '0')).join('')}`;
 const bytes = n => (n > 1e6 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.ceil(n / 1024)} KB`);
-export const workshopView = () => ({ more: false, from: '' });
 
 const words = (label, key, value, most, oninput, help) => { const i = el('input', { type: 'text', key, maxLength: most, 'aria-label': label, autocomplete: 'off' }); i.value = value; i.oninput = () => oninput(i.value); return el('div.field', {}, el('div.top', {}, el('b', {}, label)), i, help && el('p', {}, help)); };
 

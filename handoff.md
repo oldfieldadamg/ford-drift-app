@@ -2,7 +2,7 @@
 
 Overwrite this file at the end of each session. One page at most: what is in flight, not history.
 
-**Updated:** Dec 26, 2026. 5.9 is the current version (Adam: "Yes, let's do that").
+**Updated:** Dec 26, 2026. 5.9 is live. On `/test/`: 5.9 plus mud, dirty cars and the sound in the driver's seat (branch `claude/project-thread-e1j1sf`), not judged by Adam yet.
 
 ## Now
 
@@ -11,9 +11,11 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - Japan's mapping agency (GSI) has not said whether a public game from its heights needs approval. Adam released Minami knowing that. If the agency asks, take the track out. Keep its credit in HELP and README.
 - Going back to v4.8 takes one command and a push: "Releasing" in `CLAUDE.md`.
 
+- **On trial: mud and dirt** (`docs/mud.md`). Goopy mud that packs treads, holds a slow truck and closes its ruts; a Mud Bog in the park's Surface Lab (START, Mud Bog); mud and dust that stay on the player's car, placed by the wheels' angle and speed, washed off by water. Not judged: depth and place of the bog, how fast mud dries, colors, frame rate on the phone (+2% picture time on the software renderer). Not in it: opponents and the cockpit view stay clean, mud has no weight. A release needs a new `VERSION` and What's New entry.
+- `/test/` is put together on that branch: join other branches there, `npm run build:test`, and only `test/` goes to `main`.
+
 ## Next
 
-- **In other threads**, for the test version: soft mud and dirty trucks; whether the sound inside each car fits.
 - **Driver aids**: opponents still use the simple limit; no figures from a phone.
 - **Wheels**: Adam may supply rim models (what a file must be like: `docs/wheel-sizes.md`). Assumed: rim widths of the GTD, sizes of the RB22.
 - **Left from Astra's review**: the tyre formula wants the outside diameter, not the rim (`tyre-pressure.js`), which moves the ramp travel; rut drag for each wheel; rolling resistance in Drift.
@@ -23,7 +25,7 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - **Off-road park**, if Adam wants more: Granite Gully, a shelf road, Timber Run, Anvil Canyon, a gravel pit. Open: real grip in high range. Picture time in the park rose 17% in the middle on the software renderer; not measured on a phone.
 - **Tyres**, pinned by Adam, Dec 24: the same tyres for opponents, tandem car and ghosts; how soft ground and tyre squish work together; counter-steer help and speed-sensitive steering as "driver aids", perhaps in TUNING, with good defaults off-road. An outside review by another AI (Astra) is done, see above. Adam wants to talk about how limits such as the 3 MB start download were set.
 - **Simulated engine sounds** (`docs/engine-sound.md`), new in 5.7. Adam on the sample page: "a definite improvement"; not heard in the game yet. Ask how it runs on the phone: the cost was never measured there. Settings, Sound, Engine sound goes back to the earlier sounds.
-- **Sound in the driver's seat**, on branch `claude/project-thread-6cdglw`, for a test version and not for 5.9: cabins of their own for the two trucks, dulled sounds from outside, wind, road, loose ground and water (`docs/engine-sound.md`). Nobody has listened yet. From outside the same grounds are still silent.
+- **Sound in the driver's seat**, on branch `claude/project-thread-6cdglw`, joined into the same test version: cabins of their own for the two trucks, dulled sounds from outside, wind, road, loose ground and water (`docs/engine-sound.md`). Nobody has listened yet. From outside the same grounds are still silent.
 - Not judged by Adam yet: the water in the Proving Ground's crossing. Water in own tracks and on the other dirt tracks is still the old flat splash.
 - Low range has the real dirt grip, 0.68; high range has about 1 g. Adam is asked which one to use.
 - The cockpit view: Adam said "not right atm in some cars". Ask which zoom and height they end up with; they could become the usual ones.
