@@ -9,7 +9,7 @@ Made in December 2026, after a comparison with Strada (github.com/Leonxlnx/Strad
 | `tools/trees/page.js`, `WOODS` and `underwood()` | the kinds: old and young cedar, broad tree, maple, four bushes; pictures of fern, long grass, bamboo grass, silver grass |
 | `app/data/woods.*` (0.4 MB) | made by `node tools/trees.mjs <folder of EZ-Tree> woods`; only fetched for mountain roads |
 | `app/src/world/build/woods.js` | `grow()` one tree, `undergrowth()` bushes beside the road and on top of the walls, `underwood()` ferns and grass around the car |
-| `app/src/render/trees.js` | up to 70 trees and bushes near the car as real shapes, all others as pictures. The nearest squares of the map are drawn first, because they hide much of the rest |
+| `app/src/render/trees.js` | up to 56 trees and bushes near the car as real shapes, all others as pictures. The nearest squares of the map are drawn first, because they hide much of the rest |
 | `app/src/world/canopy.js` | how much sun gets through: worked out in squares of 1.4 m around the car, from the height of trees and hills towards the sun |
 | `app/src/world/surface.js` | the gaps between the leaves, ivy and moss on concrete, fallen leaves, haze |
 | `app/src/render/leaves.js` | leaves that drift down, and leaves that the car whirls up from about 30 mph |

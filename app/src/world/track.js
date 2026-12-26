@@ -23,7 +23,7 @@ export function trackMaterials(surfaces, { signs, people }) {
 
 /** key: track id, track: sim.track, pad: sim.pad, zones: draw the drift zones. world: from buildWorld, if it is there already. */
 export function createTrack({ key, track, pad, zones, world, lush = true }, materials) {
-  let shaded = true;
+  let shaded = true, grassy = true;
   const woods = lush && !world && track.theme === 'touge' && !!growth('woods'), set = woods ? 'woods' : 'trees';
   world ||= buildWorld({ key, track, pad, zones, woods });
   const group = new Group();
@@ -59,8 +59,9 @@ export function createTrack({ key, track, pad, zones, world, lush = true }, mate
       parked.update(state);
     },
     /** The settings for slow phones: without the first no grass, without the second no shade of the trees. */
-    detail(on, shade) { shaded = on && shade; for (const m of grass.meshes) m.visible = on; },
-    thin: land.thin,
+    detail(on, shade) { shaded = on && shade; grassy = on; for (const m of grass.meshes) m.visible = on; },
+    /** For the mirrors: simple trees, and no grass. */
+    thin(on) { land.thin(on); for (const m of grass.meshes) m.visible = grassy && !on; },
     dispose() { land.dispose(); objects.dispose(); people.dispose(); trees.dispose(); grass.dispose(); canopy.dispose(); camp.dispose(); parked.dispose(); lamps.dispose(); painted?.dispose(); boards?.texture.dispose(); for (const m of group.children) if (m.geometry && !m.isBatchedMesh) m.geometry.dispose(); },
   };
 }
