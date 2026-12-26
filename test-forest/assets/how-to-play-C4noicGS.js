@@ -1,0 +1,70 @@
+var e=`<details open><summary>Quick start</summary><ul>
+<li>On <b>DRIVE</b> pick a race type. CAR, TRACK and MODE below it open their lists. Then press START.</li>
+<li>New to drifting? Try <b>Drift</b> on Fairlane Sweepers with Practice ticked, so there is no clock.</li>
+<li>Win credits by driving, spend them on upgrades in the <b>GARAGE</b>, and change how the car handles under <b>TUNING</b>.</li></ul></details>
+<details><summary>Controls</summary>
+<p><b>Keyboard:</b> <kbd>W</kbd> or <kbd>&uarr;</kbd> gas, <kbd>S</kbd> or <kbd>&darr;</kbd> brake and reverse, <kbd>A</kbd> <kbd>D</kbd> or <kbd>&larr;</kbd> <kbd>&rarr;</kbd> steer, <kbd>Space</kbd> handbrake, <kbd>Q</kbd> clutch, <kbd>Shift</kbd> nitrous (with the Nitrous upgrade, not in Drift), <kbd>E</kbd> and <kbd>X</kbd> shift up and down with manual gears.</p>
+<p><kbd>Esc</kbd> or <kbd>P</kbd> pause, <kbd>R</kbd> restart, <kbd>F</kbd> put the car back on the road, <kbd>C</kbd> camera, <kbd>T</kbd> live tuning, <kbd>B</kbd> music on or off, <kbd>N</kbd> next song, <kbd>M</kbd> mute everything.</p>
+<p><b>Controller</b> (Xbox names, PlayStation in brackets): left stick steer, RT (R2) gas, LT (L2) brake, A (cross) handbrake, LB (L1) clutch, X or RB (square, R1) nitrous, Y and B (triangle, circle) shift up and down, START (OPTIONS) pause, BACK (SHARE) camera. D-pad: up puts the car back on the road, down live tuning, left music on or off, right next song. In the menu: stick or D-pad to move, A to press, B to go back, LB and RB for the next page, right stick to scroll.</p>
+<p><b>Controller on a phone:</b> pair it in the phone's Bluetooth settings, open the game and press any button. The controls on the screen make room; touch the screen to get them back. If the controller drops out, the game pauses.</p>
+<p><b>Phone:</b> hold it in landscape. You steer by tilting the phone, dragging your thumb or with arrow buttons: see Settings &gt; Controls. The right-hand bar is the gas. In Drift its lower part is the brake; in the other race types the brake has its own bar on the left.</p></details>
+<details><summary>Drifting and points</summary><ul>
+<li>Flick the car sideways with the handbrake, a clutch kick or a sudden turn on the gas. Then steer into the slide and hold it with the throttle.</li>
+<li>Lifting off grips the rear up and straightens the car. The throttle keeps the rear wheels spinning.</li>
+<li>Points = speed &times; angle. Link drifts to raise the multiplier (up to x10). Pause for about a second to bank the chain. Going onto the grass or hitting something loses it.</li>
+<li>In time attack and races the racing line shows the quickest way round. Green: full gas. Orange: get ready. Red: brake. Pink: too fast for the corner. SETTINGS &gt; Driving turns it off or keeps only the braking zones.</li>
+<li>Drift zones start and end at pink and white lines and are judged on angle, speed and line. Red flags mark the inside clipping point, blue flags the outside one.</li>
+<li>In <b>Tandem drift</b> a lead car drifts the track for you to chase. Stay close while you both slide for x1.5 points.</li></ul></details>
+<details><summary>Tuning and drive modes</summary><ul>
+<li>A <b>drive mode</b> is a ready-made setup: Drift, Sport / Track, Drag, Dirt, Off-road (trucks and SUVs) or Stock. The race type picks it: Drift and Tandem drift start on Drift, Time attack and Race on Sport / Track, Drag run on Drag. The off-road park and dirt tracks start on Off-road or Dirt. The F1 car only has Sport / Track. Pick another one for a run with MODE on DRIVE.</li>
+<li>Every slider has a revert button. Save your setup as a custom tune, rename it, and pick it for any race type.</li>
+<li>Press <kbd>T</kbd>, or LIVE TUNING in the pause panel, to tune in the middle of a run. The run waits. DRIVE goes on; on a phone it starts again when you touch the controls.</li>
+<li>Only Drift has the big steering lock (65 degrees). The other drive modes turn the front wheels 35 degrees.</li>
+<li>Upgrades are bought with credits and add on top of your tune. TAKE OFF in the GARAGE drives without one; you keep it.</li></ul></details>
+<details><summary>Cameras and the driver's seat</summary><ul>
+<li><kbd>C</kbd>, BACK on a gamepad or CAM on a phone goes through the cameras: behind the car, close behind, from above, and COCKPIT.</li>
+<li>After a Drift or Tandem run, <b>DRONE REPLAY</b> shows it again from a chase drone. Esc or B goes back to the results.</li>
+<li>In the COCKPIT the dials show revs and speed, the wheel turns with your steering and the mirrors show what is behind you. Six cars have a dashboard of their own, the others share one.</li>
+<li>Mirrors and the car's own dashboard can be switched off under Settings. That helps on a slow phone.</li></ul></details>
+<details><summary>Tracks</summary><ul>
+<li>Tracks tagged REAL are real circuits at true scale. The mountain roads (Haruna and Irohazaka) have the real slopes and narrow roads.</li>
+<li>Every car but the F1 car can drive on dirt and in the off-road park. Trucks and SUVs are the quickest there.</li>
+<li>In the Bronco and the Raptor R you can let air out of the tires on the trails: <kbd>I</kbd>, RB on a gamepad or PSI on a phone. Softer tires wrap around rocks and sink less in sand and mud, but roll harder.</li></ul></details>
+<details><summary>Track Builder</summary><ul>
+<li>On <b>DRIVE</b> press BUILD A TRACK. Drag to draw a loop, or pick <b>Edit points</b> and tap around it. Then drag points to shape the corners. Tap a point twice to remove it.</li>
+<li><b>Stage (A to B)</b> makes a road with a start and a finish. <b>Add a route</b> makes a shortcut or a second way round.</li>
+<li><b>Place jumps</b>: tap the red line, and tap a jump again to change it. <b>Sculpt hills</b>: drag over the ground.</li>
+<li>TEST DRIVE tries the track without saving it. SAVE puts it on the DRIVE page, under My tracks.</li>
+<li>To copy a real track, open the map or a picture and tap along the road, or press AUTO-TRACE and tap the road once. GPS routes (GPX, KML, GeoJSON) can be imported.</li>
+<li>COPY SHARE LINK gives your track to a friend. Share codes and track files also work in v4.8.</li></ul></details>
+<details><summary>Cars</summary><ul>
+<li>Cars you made or imported in v4.8 are in the garage too.</li>
+<li>The <b>CAR WORKSHOP</b> is in the GARAGE. Open a 3D model (.glb, .gltf, .obj or .stl), or start from a car of the game. The orange arrow must point away from the nose. Then set its name, weight, power, materials and engine sound, and press SAVE.</li>
+<li>EXPORT makes a file of a car, model included. CODE copies it as text. Friends open both in their Workshop, here or in v4.8. Car packs (.zip) open too.</li>
+<li>Changing a car from v4.8 makes a copy: v4.8 keeps its own. Cars stay on this device, so export the ones you want to keep safe.</li>
+<li>Cars can roll over after a hard sideways hit or a bad landing. They right themselves after a moment. Settings &gt; Driving can turn rollovers off.</li></ul></details>
+<details><summary>Sound and radio</summary><ul>
+<li>The radio follows the race type: Drift FM for drifting, Backroad Country on dirt, Night Drive FM for racing and Lobby Lounge in the menu.</li>
+<li>Pause and press RADIO to choose another station, pick a song, or play a music file of your own. The file stays on this device.</li>
+<li>Volumes, crowds and the built-in eurobeat are under Settings &gt; Sound. Without a connection the built-in songs play.</li>
+<li>Sound starts with your first tap or key press, because browsers do not allow it sooner. No sound on an iPhone? Check the ring/silent switch.</li></ul></details>
+<details><summary>Online boards and shared tracks</summary><ul>
+<li>After a timed drift run, a stage, a time attack, a race or a drag run, your result goes on the <b>online board</b> of that track. You keep one place per board: your best. Practice runs, skid pads and your own tracks have no board.</li>
+<li>Pick a <b>driver name</b> the first time, or under Settings &gt; Game. It is yours alone. ONLINE BOARD on the results and on DRIVE shows who is ahead.</li>
+<li><b>COMMUNITY TRACKS</b> on DRIVE has the tracks that players shared. DOWNLOAD puts one with your own tracks.</li>
+<li>Tracks you save in the Track Builder are shared too, once you have a driver name. Settings &gt; Game turns that off, and posting results as well. UNSHARE takes a track out again.</li></ul></details>
+<details><summary>Scores and phones</summary><ul>
+<li>Your best scores, times and ghosts are also kept on this device, per car and track. BEST TIMES HERE on DRIVE has the ten best laps, time attacks and races of a track.</li>
+<li><b>iPhone:</b> tap Share, then Add to Home Screen, to play full screen without Safari's bars. On Android and iPad the game goes full screen when a run starts.</li>
+<li>Tilt steering keeps the picture level. RECENTRE TILT sets what counts as straight ahead.</li></ul></details>
+<details><summary>Credits and disclaimer</summary>
+<p>Real circuits: Suzuka, Spa-Francorchamps, N&uuml;rburgring GP, Brands Hatch GP, Zandvoort and the Red Bull Ring from the TUMFTM racetrack-database; Ebisu, Tsukuba, Laguna Seca, Road Atlanta, Lydden Hill and the mountain roads from OpenStreetMap (&copy; OpenStreetMap contributors, ODbL). Mountain heights: AWS Terrain Tiles (Mapzen, open data).</p>
+<p>Mustang: &ldquo;2024 Ford Mustang Dark Horse&rdquo; by Ddiaz Design (<a href="https://sketchfab.com/3d-models/2024-ford-mustang-dark-horse-7de701277d3745d6b75a797f54560122" target="_blank" rel="noopener">Sketchfab</a>), licensed CC BY-NC-SA 4.0. Modified: optimised and re-coloured for game use. Ford Racing and Dark Horse SC logos are the property of Ford Motor Company.</p>
+<div data-credits></div>
+<p>Off-road park: red rock from 1 m laser heights of the U.S. Geological Survey (3D Elevation Program). Trees and bushes grown with EZ-Tree, © Daniel Greenheck, MIT licence.</p>
+<p>Ebisu Minami: made from GSI Tiles (elevation tiles and aerial photos) of the Geospatial Information Authority of Japan, processed for this game (地理院タイルを加工して作成). Road courses: © OpenStreetMap contributors, ODbL.</p>
+<p>Engine sounds: simulated with <a href="https://github.com/Meenic/firing-order" target="_blank" rel="noopener">Firing Order</a>, © Meenic, MIT licence, changed for this game.</p>
+<p>Music: <a href="https://github.com/oldfieldadamg/ford-drift-app/blob/main/music/CREDITS.md" target="_blank" rel="noopener">the songs on the radio and who made them</a>.</p>
+<p>The version before this one: <a data-old>Drift App v4.8</a>. It keeps its own progress.</p>
+<p><b>Free fan project.</b> This game is a free, non-commercial fan project made for fun. It is not for sale, it cannot be sold and it never will be, and no money is made from it. It is not affiliated with, endorsed by or sponsored by Ford Motor Company or any other carmaker, racing circuit, brand or artist. All car names, logos, badges, 3D models, track layouts, music and other trademarks or material shown in the game belong to their respective owners and are used here only for demonstration and personal entertainment.</p></details>
+`;export{e as default};
