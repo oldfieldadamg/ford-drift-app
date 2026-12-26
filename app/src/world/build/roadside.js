@@ -3,6 +3,7 @@ import { v26Zones } from '../../physics/score.js';
 import { edgeAt } from '../../physics/survey.js';
 import { clamp, mulberry } from '../../physics/util.js';
 import { capBeg, capEnd } from './capture.js';
+import { onTop } from './road.js';
 export function v29Crowds(X){
  const {T,main,rnd,at,yawOf,facing,person,onRoad,clearRect,hw,n}=X,place=mulberry(n*37+5);if(T.pad)return;
  const lim=T.open?n-14:n,picks=[];
@@ -23,13 +24,13 @@ export function v29Crowds(X){
 export function v26Scene(X){
  const T=X.T;if(!X.zones)return;
  const Z=v26Zones(T);if(!Z.length)return;
- const m=X.main,hw=X.hw,n=T.pts.length,y=0.64,id=i=>T.open?clamp(i,0,n-1):((i%n)+n)%n;
+ const m=X.main,hw=X.hw,n=T.pts.length,y=onTop(T,0.64),id=i=>T.open?clamp(i,0,n-1):((i%n)+n)%n;
  const P3=(i,al,ac,h)=>{const p=X.at(i,al,ac);return [p[0],h,p[1]];};
  const line=i=>{const S=8;for(let s=0;s<S;s++){const a0=-hw+2*hw*s/S,a1=-hw+2*hw*(s+1)/S,col=s%2?[.95,.95,.95]:[.86,.18,.74];
    m.quad(P3(i,-6,a0,y),P3(i,6,a0,y),P3(i,6,a1,y),P3(i,-6,a1,y),col,8,[0,1,0]);}};
  Z.forEach(z=>{line(z.i0);line(id(z.i0+z.len));
   z.clips.forEach(cl=>{const i=id(z.i0+cl.r),sd=cl.side,col=cl.inner?[.92,.16,.12]:[.15,.48,.96],e0=sd*(hw-46),e1=sd*(hw-2),L=26,t=4;
-   const box=(a0,a1,c0,c1)=>m.quad(P3(i,a0,c0,y+0.02),P3(i,a1,c0,y+0.02),P3(i,a1,c1,y+0.02),P3(i,a0,c1,y+0.02),col,8,[0,1,0]);
+   const box=(a0,a1,c0,c1)=>m.quad(P3(i,a0,c0,y+0.01),P3(i,a1,c0,y+0.01),P3(i,a1,c1,y+0.01),P3(i,a0,c1,y+0.01),col,8,[0,1,0]);
    box(-L,L,e0,e0+sd*t);box(-L,L,e1-sd*t,e1);box(-L,-L+t,e0,e1);box(L-t,L,e0,e1);
    let off=hw+24;if(T.survey)while(off<hw+260&&edgeAt(T,...X.at(i,0,sd*off))<20)off+=6; // where the asphalt is wider than the road
    const pp=X.at(i,0,sd*off),cs=capBeg(X);m.box(pp[0],22,pp[1],3,44,3,[.95,.95,.95],0,X.yawOf(i));m.box(pp[0],40,pp[1],2,8,16,col,0,X.yawOf(i));capEnd(X,cs,pp[0],pp[1],'zflag',0,X.yawOf(i));});});

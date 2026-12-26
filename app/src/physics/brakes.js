@@ -12,6 +12,10 @@ const V4P_BRK={
  porsche_911_gt3rs_992_2023:{b70:133,src:'Car and Driver test: 70-0 in 133 ft.'},
  ford_bronco_4dr_2022:{b60:149,src:'Consumer Reports dry test: 60-0 in 149 ft.'}
 };
+const TESTED_SINCE={ // tests that came out or were found after v4.8; its recordings keep the old figures
+ mustang:{b70:131,src:'Car and Driver test of the Dark Horse SC (Track Pack, 2026): 70-0 in 131 ft.'},
+ f150_raptor_r:{b70:205,src:'Car and Driver test of the 2023 Raptor R: 70-0 in 205 ft.'}
+};
 const V4P_BTPL={economy:{b70:175},sports:{b70:152},super:{b70:140},hyper:{b70:132},truck:{b70:185}};
 const V4P_BRAMP=0.08;
 function v4pBrakeAcc(M,v,mub,e){e=e||{};const m=M.kg*(e.m||1),q=0.5*V4P_RHO*v*v;return (mub*(V4P_G*m+M.df*q)+q*M.cda*(e.air||1)+V4P_CRR*m*V4P_G)/m;}
@@ -19,7 +23,8 @@ export function v4pStop(M,mph,mub){let v=mph*V4P_MPH,s=0,t=0;const dt=1/240;whil
 export function v4pBrakeFit(M,bd){ // brake grip that reproduces the published stopping distance
  const k=bd.b70?[70,bd.b70]:(bd.b60?[60,bd.b60]:(bd.b100?[100,bd.b100]:null));if(!k)return 1.1;
  let lo=0.3,hi=3.5;for(let i=0;i<30;i++){const mid=(lo+hi)/2;if(v4pStop(M,k[0],mid)>k[1])lo=mid;else hi=mid;}return (lo+hi)/2;}
-export function v4pBrakeData(car,I){ // where the braking figures come from
+export function v4pBrakeData(car,I,as48){ // where the braking figures come from
+ if(!as48&&TESTED_SINCE[car.id])return TESTED_SINCE[car.id];
  const p=car.pkg&&car.pkg.perf,n=k=>p&&isFinite(+p[k])&&+p[k]>0?+p[k]:undefined;
  if(p&&(n('b60')||n('b70')||n('b100')))return {b60:n('b60'),b70:n('b70'),b100:n('b100'),src:String(p.bsrc||p.src||'From the car file').slice(0,300)};
  if(V4P_BRK[car.id])return V4P_BRK[car.id];

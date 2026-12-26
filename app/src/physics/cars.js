@@ -1,7 +1,9 @@
 // Cars, their looks and tunes, and what a tune means in physics numbers: effParams().
+import { hasAids } from './aids.js';
 import { CAR, LOOK_DEF, PARAM_DEFS, STRIPES, TYRES, VKINDS, WFINS, WSTYLES } from './car-data.js';
 import { CRAWLERS } from './crawler.js';
 import { v48OffTrack } from './track.js';
+import { cleanFit } from './tyre-size.js';
 import { clamp } from './util.js';
 
 export function sanitizeLook(o){
@@ -11,6 +13,7 @@ export function sanitizeLook(o){
  if(WSTYLES[o.wStyle])r.wStyle=o.wStyle;if(WFINS[o.wFin])r.wFin=o.wFin;
  if(o.rim!=null&&isFinite(+o.rim))r.rim=clamp(+o.rim,14,26);if(o.side!=null&&isFinite(+o.side))r.side=clamp(+o.side,2,9);
  if(isFinite(+o.wWid)&&o.wWid!=null)r.wWid=clamp(+o.wWid,0.7,1.6);if(TYRES[o.tyre])r.tyre=o.tyre;
+ const fit=cleanFit(o.fit);if(fit)r.fit=fit;
  return r;
 }
 export function lookOf(sim,car){car=car||curCar(sim);return Object.assign({},LOOK_DEF,sanitizeLook(car.look),sanitizeLook((sim.save.lookBy||{})[car.id]));}
@@ -50,6 +53,7 @@ export function effParams(sim,car){
  const cg=Math.max(+b.cgh||0.5,0.3);b.rollK*=clamp(1+r/1000/cg,0.7,1.5)*(1+0.9*d);b.cgh=cg+r/1000;
  b.grip*=r>0?1-0.0004*r:1-0.0003*r;b.grip*=1-0.04*d;b.yawResp*=(1-0.001*r)*(1-0.2*d);
  b.bodyZ=clamp((b.bodyZ||0.55)*(1-0.3*d),0.2,0.9);b.dirtK=clamp((b.dirtK||0)+0.002*r+0.2*d,0,1);b.softD=d;
+ if(!sim.as48&&!hasAids(car))b.stability=0;
  if(v48OffNow(sim)){b.grip*=V48.offG;b.v48off=1;
   if(v48Road(car)){b.grip*=0.74;b.power*=0.8;b.maxSpeed*=0.9;b.dirtK=Math.min(b.dirtK,0.65);}}
  return b;

@@ -10,7 +10,7 @@ export function runFacts(sim, run) {
   return {
     where: run && sim.mode !== 'menu' ? sim.mode : 'menu',
     run: { ...pick(run, ['car', 'track', 'mode', 'weather']), ...pick(state, ['gm', 'secs', 't', 'cd', 'score', 'chain', 'mult', 'laps', 'over', 'x', 'y', 'z', 'a', 'gear']), lap: plain(state?.lap) },
-    car: { id: car, name: state?.car?.name, upgrades: plain(save.up), tune: plain(car === 'mustang' ? save.tune : save.tuneBy?.[car]) },
+    car: { id: car, name: state?.car?.name, upgrades: plain(save.up), tune: plain(car === 'mustang' ? save.tune : save.tuneBy?.[car]), aids: plain(save.aidBy?.[car]) },
     chosen: plain(save.gm), settings: plain(save.opts),
     ownTrack: save.custom?.[track], // a drawn track, as it is shared too
   };

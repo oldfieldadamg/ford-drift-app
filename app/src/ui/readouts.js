@@ -10,8 +10,8 @@ const MPH = 0.22;
 /** The gear as one letter. */
 export const gearOf = c => (c.crawl ? (c.crawl.back ? 'R' : String(c.crawl.gear + 1)) : c.gear === 0 ? 'R' : c.sp < 5 ? 'N' : String(c.v4p && c.v4pS ? c.v4pS.g + 1 : c.gear));
 
-/** state: sim.state. track: sim.track. */
-export function readouts(state, track) {
+/** state: sim.state. track: sim.track. switches: which of the driver aids are on, from aidsOf(). */
+export function readouts(state, track, switches) {
   const c = state, L = c.lap, stage = !!c.stage, best = c.lbest ? lapTime(c.lbest.t) : '-';
   const out = {
     score: null, mode: null,
@@ -19,7 +19,7 @@ export function readouts(state, track) {
     laps: L ? `LAP ${L.n + 1}  ${lapTime(L.t)}\n${L.last != null ? `LAST ${lapTime(L.last)}  ` : ''}BEST ${best}` : '',
     speed: c.crawl && c.sp * MPH < 9.95 ? (c.sp * MPH).toFixed(1) : String(Math.round(c.sp * MPH)),
     gear: gearOf(c),
-    angle: null, zone: '', tyres: null, tree: null, tandem: null,
+    angle: null, aids: null, zone: '', tyres: null, tree: null, tandem: null,
   };
   if (c.pad) Object.assign(out, { clockLabel: 'CONES HIT', clock: String(c.conesHit) });
   else if (stage) Object.assign(out, { clockLabel: `STAGE ${Math.round(clamp((c.prog - 4) / Math.max(1, track.pts.length - 10), 0, 1) * 100)}%`, clock: stageTime(c.t) });
@@ -35,6 +35,7 @@ export function readouts(state, track) {
     out.score = { total: Math.floor(c.score).toLocaleString('en-US'), chain: c.chain > 0 ? `+${Math.floor(c.chain).toLocaleString('en-US')}` : '', mult: c.chain > 0 ? `x${c.mult}` : '', grace: c.drifting ? 1 : clamp(c.grace, 0, 1) };
     out.angle = { text: `${Math.round(Math.min(c.slip, 180))}°`, drifting: !!c.drifting };
   }
+  if (c.aids && switches) out.aids = [['ABS', 'abs'], ['TC', 'tcs'], ['ESC', 'esc']].map(([name, k]) => ({ name, state: !switches[k] ? 'off' : c.aids[k] > 0.3 ? 'works' : '' }));
   if (c.za) {
     const { z, cl, td, ang } = c.za;
     out.zone = `DRIFT ZONE ${z.k}  ·  ${td > 0 ? Math.round(ang / td) : 0}° avg  ·  clips ${cl.filter(s => s.hit).length}/${z.clips.length}`;
