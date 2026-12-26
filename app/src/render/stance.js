@@ -1,11 +1,11 @@
 // How a car stands on hills and ramps: each wheel on the ground under it. Only for drawing; the driving has its own, simpler height. No three.js here.
+import { DRAWN } from './contact.js';
 import { lifted } from '../physics/jumps.js';
 import { terrainAt } from '../physics/terrain.js';
 
 const TRAVEL = 2; // how far a wheel moves in its arch, up or down
 const HANGS = 0.15; // a wheel this far off the ground hangs in the air: on moguls one often does while the others stand
 const LET_GO = 8; // per second: how fast a car goes over from flying to standing, and back
-const DRAWN = 0.3; // the picture of the ground lies this much higher than the ground itself
 export const onHills = track => !!(track.elev || track.feat?.length || track.surf === 'dirt'); // level dirt gives way under the wheels
 
 /** Where the wheels of a car model touch the ground: { front, back, half }, along the car and to each side of its middle. */

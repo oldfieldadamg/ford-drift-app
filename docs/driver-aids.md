@@ -1,0 +1,78 @@
+# ABS, traction control and stability control
+
+For road cars and trucks on asphalt, in time attack, races and on the Drag Strip. Drift, dirt and low range do not use it. Asked for by Adam on Dec 25: "main focus is for road vehicles systems to help launches, wheel spin and handling". Code: `app/src/physics/road.js`, tests: `app/test/road.test.js`. Background: `ABS-TCS-ESC-research.md`.
+
+## What changed
+
+Before, a car on asphalt had one grip limit for everything, so no wheel could spin or lock, and such systems had nothing to do. Now each wheel has its own speed, load, brake and tyre. A tyre pushes or brakes hardest at 10% slip and grips sideways best at 7 degrees; when it slides it keeps 80%. The three systems only change brake pressure and engine torque. Nothing pushes or turns the car any more.
+
+| System | Watches | Does |
+|---|---|---|
+| ABS | slip of each braked wheel | lets the pressure go at 1.3 times the best slip (1.15 behind) until the wheel catches up with the road at 12 m/s2, waits, builds the pressure up again, quickly at first and then slowly. The steps are those of the Bosch system in Day and Roberts. Behind, both wheels get what the weaker one can take. On a hard stop the clutch is open, so the wheels lock and catch themselves without the engine |
+| Traction control | slip of the driven wheels | cuts the engine to what the tyres pass on, and brakes a wheel that spins alone |
+| Stability control | the turn the driver asks for against the turn the car makes, and the slide | tail out: brakes the outer wheels, first the front one, and eases the gas. Running wide: less gas, and the inner rear brake |
+
+Also new: a limited-slip differential, a coupling between front and rear with all-wheel drive, weight moving between the wheels, engine inertia. Rain now also makes launches and stops longer.
+
+## Switches
+
+- TUNING > Aids, in the menu and in the tuning tray of a run: ABS on or off, traction control and stability control from 0 (off) to 10. Asked for by Adam on Dec 25: "ABS on/off is fine, TCS should be variable, and ESC should be too. And all those tunings should be in one place." Code: `physics/aids.js`. Each car keeps its own (`save.aidBy`), in every drive mode and tune. The tab has room for counter-steer help and speed-sensitive steering, which Adam once called driver aids.
+- Traction control: the level is the wheelspin it allows, from 10% (level 10, the best slip of the tyre) to 40% (level 1), in equal ratios. Real switches: Racelogic's goes 5, 10, 15, 20% ([manual](https://racelogic.support/02VBOX_Motorsport/Traction_Control/Traction_Control_-_User_Guide/07_-_TC_Switch_%2F%2F_Adjuster)); BMW's M Traction Control has ten steps, "the higher it is, the less rear wheel-slip", and 0 is off ([BMW](https://www.bmw-m.com/en/topics/magazine-article-pool/bmw-m3-m4-m-traction-control.html)), without figures. 40% is our choice.
+- Stability control: the level is how hard it answers and how early. 5 is what Adam drove in the Mustang. Mid-engined cars and the GTD start at up to 8, as before.
+- Old cars have none (`WITHOUT` in `aids.js`: the AE86): no tab, no lamps, full brakes lock the wheels. The braking zones count on longer stops for a car without ABS (`LOCKED`).
+- In Drift and on dirt the tab has "Stability in slides" instead, the slider `stability` of the tune.
+- On the screen: ABS, TC and ESC, orange while they work, struck out when off. On a phone the start lights of the Drag Strip take their place.
+
+## Figures
+
+| | Source | In the game |
+|---|---|---|
+| Launch grip | worked back from the published 0-60 and quarter mile times (`drivetrain.js`) | 0 to 6% quicker than them, see below |
+| Braking grip | published stops from 60 or 70 mph (`brakes.js`) | with ABS the Mustang needs 85 ft on its Sport tyres, before 82; without ABS about 100 |
+| Cornering grip | published skid pad figures x 1.25, Adam's choice (`grip.js`) | held on a circle within 6% |
+| ABS rhythm on a stop from 80 mph | 2 to 4 times a second in front, 4 to 6 behind ([Day and Roberts, SAE 2002-01-0559](https://www.edccorp.com/library/TechRefPdfs/EDC-0033.pdf), asphalt) | 3.6 to 4.3 in front, 3.8 to 6.5 behind |
+| ABS pressure | let go about 70 MPa/s, built up at 35 and then 3.5 MPa/s (same source; its figure for letting go is printed in two units that disagree, this is the larger) | 7, 3.5 and 0.6 (behind 1) locking pressures a second, with about 10 MPa for one. The slow part is quicker than the source, or the front would pulse less than twice a second |
+| ABS off | - | stops 12 to 18% longer |
+| Traction control 5 and 1 | - | the Mustang takes 0.1 and 0.45 s longer to 60 mph than at 10 |
+| Stability control 10, 5, 3, 1 | - | traction control off, full gas in a corner at 50 mph: the Mustang slides to 9, 14, 27 and 88 degrees; with it off it spins |
+| Traction control off | - | strong rear-drive cars need 0.35 to 0.8 s longer to 60 mph with the gas held down |
+
+A simulated driver who follows the racing line needs 1 to 5% longer for a lap than before, because tyres need a moment to build up force and braking shares grip with turning. Opponents still use the simple limit (`speeds()` in `race.js`). On Hard their first lap is 0.2 to 2% quicker than that driver's.
+
+## Tested launches
+
+Adam, Dec 25: "tcs acceleration figures should generally correlate to car and driver or other tested times", and "We could make them a squeak faster perhaps". So on asphalt every car has 2% more push and grip than its test needs (`QUICK` in `drivetrain.js`), and stickier tyres of a drive mode no longer shorten a launch, in time attack and races as on the Drag Strip. Before, the Mustang did 2.6 s in time attack, on semi-slicks on top of a test that was already run on semi-slicks. Tyre and engine upgrades still count.
+
+Seconds, traction control on, both with the clock started after 1 foot of rollout, as American magazines do ([Car and Driver's results leave out 0.2 s](https://germancarforum.com/threads/the-official-lap-times-thread-supertest-acceleration-track-battles-etc.67571/page-36) for the GT3 RS).
+
+| Car | Tested 0-60, 1/4 mile | Who and what | Drag Strip | Time attack 0-60 |
+|---|---|---|---|---|
+| Mustang | 2.9, 10.8 | MotorTrend, 2026 Dark Horse SC, Track Pack. Car and Driver: 3.0, 10.8 | 2.77, 10.65 | 2.81 |
+| Mustang GTD | 2.8, 10.6 | Car and Driver, 2025. MotorTrend: 2.7, 10.5 | 2.72, 10.43 | 2.76 |
+| Mustang Mach 1 | 4.3, 12.6 | Car and Driver, 2021, six-speed manual, Handling Package. MotorTrend: 4.2, 12.6 | 4.25, 12.43 | 4.23 |
+| Ford GT | 3.0, 10.8 | Car and Driver and MotorTrend, 2017 | 2.83, 10.63 | 2.87 |
+| Corvette C8 | 2.8, 11.2 | Car and Driver, 2020 Stingray Z51 | 2.70, 11.08 | 2.73 |
+| 911 GT3 RS | 2.7, 10.9 | Car and Driver, 2023 | 2.60, 10.77 | 2.63 |
+| Raptor R | 3.6, 12.0 | Car and Driver, 2023, 700 hp | 3.45, 11.80 | 3.48 |
+| Bronco | 6.2, 15.0 | Car and Driver, 2021 Wildtrak four-door, 2.7 V6 | 6.00, 14.60 | 6.02 |
+| AE86 | 8.2, 16.0 | estimate. The UK Corolla GT with this engine: 8.6, 16.4 (Autocar, 1984), 8.7, 16.4 (Motor), probably from a standstill without rollout, which is 0.3 to 0.4 s here | 7.92, 16.13 | 7.95 |
+| RB22 | 2.5 | estimate from typical F1 figures | 2.45 | 2.49 |
+| Cartoon Sports Car | none | a made-up car | 3.23, 11.07 | 3.27 |
+
+The AE86 has no traction control, so its tyres need their real grip. The fit to its times had given them 0.71 g for pulling away, against 1.16 g for braking, and had let all of the engine's 118 hp reach the road; without traction control it then spun its wheels up to 60 mph and needed 9.8 s. Now it has the grip of its stops and 73% of the power (losses, and the driver's weight), for the same times.
+
+The Mach 1 has 3% more launch grip on top (`HOOKS`): its shift to third falls just before 60 mph here.
+
+## What can be seen
+
+- **Wheels** each turn at their own simulated speed (`turn0` to `turn3` in the pose).
+- **Black lines** (`render/rubber.js`) are as dark as the work the sliding rubber does on each metre of road: force x slip x the share of the contact patch that slides. How dark a given work looks is by eye. None on wet roads or grass.
+- **Tyres** (`render/flex.js`) sink by the load on each wheel and are pulled back by its own brake force. Downwards after Rhyne's formula; along they are taken as 1.7 times as stiff as that and swing 30 times a second, both estimates. How they give is only drawn: it does not feed back into the grip.
+
+## Our own choices, not measured
+
+- The shape of the tyre curve (10% slip, 7 degrees, 80% left) is one for all cars. Real tyres differ.
+- The rear tyres have up to 20% more sideways grip than the front ones, as wider tyres would; "Power oversteer" takes some of it away.
+- The numbers in `AIDS`: how early and how strongly each system answers. Makers do not publish theirs.
+- The driver's hands: full steering asks for 1.1 times the limit, and the wheels are turned until the tyres have the slip for it. Counter-steer help acts only when the rear tyres slide.
+- The Corvette's launch asks for very sticky rear tyres (1.75 times the grip of its published stop), so it hardly spins its wheels with everything off.

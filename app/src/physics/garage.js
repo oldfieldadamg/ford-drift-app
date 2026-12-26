@@ -1,10 +1,11 @@
 // What the garage shows and changes: figures, paint, looks, tyres and upgrades. No screen here.
-import { TYRES, WR } from './car-data.js';
+import { TYRES } from './car-data.js';
 import { colorOf, curCar, effParams, lookOf, mayDrive, refreshParams, setLook, upLevel, v27DriveOf, v27DriveOfDefault, v48HasOffMode, v48NoKit } from './cars.js';
 import { v4pStop } from './brakes.js';
 import { V42_DCAP, V4P_TPL, v4pAutoCls, v4pEnv, v4pInfo, v4pModelOf, v4pRun } from './drivetrain.js';
 import { persist } from './events.js';
 import { v26Ensure } from './settings.js';
+import { sizesOf } from './tyre-size.js';
 import { clamp } from './util.js';
 
 export const COLORS = [['Race Red', '#b3090b'], ['Oxford White', '#f1f1f1'], ['Shadow Black', '#17181a'], ['Grabber Blue', '#1d8fe0'], ['Yellow Splash', '#f2cc00'], ['Code Orange', '#ff6a13'], ['Carbonized Gray', '#6b7078'], ['Eruption Green', '#6fbf1d']];
@@ -20,7 +21,6 @@ const UPGRADES = [
 ];
 export const MAX_LEVEL = 5;
 export const upCost = level => Math.round(150 * Math.pow(level + 1, 1.8) / 10) * 10;
-const STOCK_INCHES = 27.5;
 const GEARBOX = {
   mustang: '7-speed dual-clutch', chevrolet_corvette_c8: '8-speed dual-clutch', ford_gt_2017: '7-speed dual-clutch', f150_raptor_r: '10-speed automatic',
   toyota_ae86_trueno: '5-speed manual', redbull_rb22_2026: '8-speed sequential', porsche_911_gt3rs_992_2023: '7-speed PDK (dual-clutch)', ford_mustang_gtd_2025: '8-speed dual-clutch',
@@ -50,14 +50,14 @@ export function refit(sim) {
   if (c.v4p && c.v4pE) c.v4pE = v4pEnv(sim, c.car, c);
   if (c.v4pB) c.v4pB.E = v4pEnv(sim, c.car, c);
 }
-/** What the car does not use where it drives now, or would drive next: [slider], and where that is, in words. */
+/** What the car does not use where it drives now, or would drive next: [slider], and where that is, in words. aids: ABS, traction and stability control work there. */
 export function unused(sim) {
   const c = sim.mode === 'play' && sim.G, { save, P } = sim, mode = c ? c.gm : save.gm?.mode || 'drift', dirt = sim.TRACK_DEFS[c ? c.track : save.track]?.surf === 'dirt';
   const drift = mode === 'drift', model = save.opts.tyreModel, tyres = drift ? model !== 'new' && model !== 'classic' : dirt && mode !== 'drag'; // the four tyres of tyres-sim.js drive the car
   const list = tyres ? ['oversteer', 'steerRate', 'yawResp'] : []; // there the tyres and the weight decide how the car turns
   if (tyres && drift && P.drive === 'awd') list.push('awdF');
   if (tyres && drift && dirt) list.push('grip');
-  return { list, where: `${drift ? 'Drift' : 'this race type'}${dirt ? ' on dirt' : ''}` };
+  return { list, aids: !drift && (!dirt || mode === 'drag'), where: `${drift ? 'Drift' : 'this race type'}${dirt ? ' on dirt' : ''}` };
 }
 
 /** sim: from createState(). Everything is about the car in use unless a car id is given. */
@@ -101,13 +101,12 @@ export function createGarage(sim) {
       persist(sim);
     },
     get look() { return lookOf(sim); },
-    /** patch: any of stripe, sCol, sW, pin, wStyle, wFin, rim, side, wWid. null puts a size back to stock. */
+    /** patch: any of stripe, sCol, sW, pin, wStyle, wFin, and fit with the sizes of the wheels. */
     setLook(patch) { setLook(sim, cur(), patch); retuned(sim); },
-    /** Wheel sizes in inches: { rim, side, stock: the whole wheel as it came }. */
-    wheelSize() {
-      const look = lookOf(sim), r = +cur().pkg?.mesh?.wheels?.[0]?.r || WR, stock = STOCK_INCHES * r / WR, rim = look.rim ?? Math.round(stock * 0.69);
-      return { rim, side: look.side ?? (stock - rim) / 2, stock };
-    },
+    /** Its tyres and rims, as tyre-size.js writes them: { stock: { front, back }, now: { front, back } }. */
+    wheelSizes() { return sizesOf(cur().id, cur().pkg?.mesh?.wheels || [], lookOf(sim)); },
+    /** sizes: { front, back }, or null for the ones it came with. */
+    setWheelSizes(fit) { setLook(sim, cur(), { fit, rim: null, side: null, wWid: 1 }); retuned(sim); },
     get tyre() { return lookOf(sim).tyre; },
     setTyre(tyre) { if (Object.hasOwn(TYRES, tyre)) { setLook(sim, cur(), { tyre }); retuned(sim); } },
     /** The player's choice of driven wheels ('' for the car's own), what is used now, and the car's own. */

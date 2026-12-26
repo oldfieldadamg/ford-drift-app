@@ -82,7 +82,7 @@ test('the car points where the physics says, and its front wheels steer', () => 
   const state = { lock: 1, hand: false, braking: false, cgHeight: 5 }, turn = Math.PI / 2;
   car.update(readPose({ x: 100, y: 200, a: turn, vsteer: 0.5 }), state);
   const front = mustang.meta.wheels[0]; // 15 ahead and 8 to the left (-Z); facing +y, left is +x
-  close(where(hubs[0]), [100 - front.z, front.y, 200 + front.x], 1e-3);
+  close(where(hubs[0]), [100 - front.z, front.r, 200 + front.x], 1e-3); // as high as its tyre is tall, so that it touches the ground
   const ahead = hub => new Vector3(1, 0, 0).transformDirection(hub.matrixWorld);
   close([Math.atan2(ahead(hubs[0]).z, ahead(hubs[0]).x)], [turn + 0.5]);
   close([Math.atan2(ahead(hubs[2]).z, ahead(hubs[2]).x)], [turn]);
@@ -99,7 +99,7 @@ test('wheels from the garage stand where the model\'s own were, outer side out',
   assert.equal(styled.reduce((n, s) => n + s.count, 0), 8); // four rims, four tyres
   data.models.mustang.wheels.forEach((w, i) => {
     styled[0].getMatrixAt(i, m);
-    close(new Vector3().setFromMatrixPosition(m).toArray(), [w.x, w.y, w.z], 1e-4);
+    close(new Vector3().setFromMatrixPosition(m).toArray(), [w.x, w.r, w.z], 1e-4);
     assert.equal(Math.sign(new Vector3(0, 0, 1).transformDirection(m).z), Math.sign(w.z));
   });
   car.dress(plain);

@@ -7,6 +7,7 @@ import { createGarage, refit } from './garage.js';
 import { v4pShift, vtcManual } from './gearbox.js';
 import { askRange, hasLow, nextLocker, nextPressure, shiftLow } from './low-range.js';
 import { v48OffCtx, v51Drop } from './presets.js';
+import { aidsOf } from './road.js';
 import { finishSession, parkCar, startSession, v35Reset } from './session.js';
 import { createOwnTracks } from './own-tracks.js';
 import { v27GM } from './settings.js';
@@ -111,6 +112,7 @@ export function createSim({ save, colliders = {}, tracks = {}, cars = {}, drafts
     },
     get params() { return sim.P; },
     get lock() { return v45Lock(sim); }, // front wheel angle at full steering
+    get aids() { return aidsOf(sim); }, // which driver aids are on: { abs, tcs, esc }. What they do now is in state.aids
     get redline() { return v4pModelOf(sim, sim.G?.car || curCar(sim))?.rpm || 7000; }, // revs per minute
     get manual() { return vtcManual(sim, sim.G); }, // gears are changed by hand in this run
     get clutch() { return sim.V37.held ? sim.V37.thr : undefined; }, // the gas pedal while the clutch is in
