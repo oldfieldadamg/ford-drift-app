@@ -24,6 +24,28 @@ Since Dec 24, 2026 every car of the game has a simulated engine. Adam: "Roll it 
 
 The redlines are the ones of `physics/drivetrain.js`. Sound and rev counters used the loops' before (7500 for the Raptor R, 6900 for the RB22).
 
+## In the driver's seat
+
+Checked on Dec 26, 2026, after Adam asked whether the sound inside is right for every vehicle. Up to 5.8 only the engine knew about the cabin; the Raptor R had the Dark Horse's and the Bronco the Ford GT's, with the engine behind the seats.
+
+- Engine: `cabin.h` in `tools/engine-sound/`. The cabin goes with the engine, except for a vehicle with `cabin` in `SIMULATED` (the two trucks: 9 and 10 in `cabinOf()` of `cars.h`). `seat` there makes it as loud as the others.
+- Sounds from outside (squeal, hits, splashes, knocks, crowd, the loops of own cars): one filter, `wall` dB off the treble in `audio/cabin.js`. Measured on a car with closed windows: 24 dB at 500 Hz, 38 at 1 kHz, 44 at 2 kHz (Acoustics 2012 Fremantle, paper 52). The engine gets about 25 dB back in the seat, because a player turns it up, so 17 to 22 dB are left. Squeal is made twice as loud before that, since the tyres are nearer: our own choice.
+- Only in the seat: wind, tyre rumble, chips against the floor, and the rush of sand, mud and water (`cabinNoise()` says how loud, `audio/surround.js` plays them, all from one buffer of noise).
+
+| Figure | Where from |
+|---|---|
+| Bronco 73 dB(A) at 70 mph, 80 at full gas | [Car and Driver](https://autos.yahoo.com/2021-ford-bronco-wildtrak-tested-203700888.html) |
+| 911 GT3 Touring 79 at 70 mph | [Car and Driver](https://www.aol.com/articles/fortunate-sones-were-changing-way-140000619.html) |
+| F-150 64 to 66 at 70 mph | [Car and Driver](https://www.aol.com/bentley-bentayga-honda-odyssey-among-130000200.html), [Tomball Ford](https://www.ford-trucks.com/?p=125846) |
+| All other cars, and full gas except in the Bronco | estimates between those |
+| Wind grows with the 4th to 6th power of speed (60 dB for ten times the speed) and rules above 60 mph | [Oettle, Durham](https://etheses.durham.ac.uk/id/eprint/7731/1/OettleThesisFinal.pdf) |
+| Tyres 33 dB for ten times the speed | the usual figure for tyre noise, not looked up |
+| How much louder each ground is, and its pitch | our own choice, `GROUNDS` |
+
+The simulation turns a quiet engine up, as a recorder does (10 dB become 4.5). The noises go through the same (`RECORDER`), or an idling engine would drown the wind at 70 mph; then 3 dB less, for the taste. The setting "Tyre and road volume" is for all of them.
+
+Not there yet: from outside there is still no sound of wind, road, gravel or mud, only squeal, hits and splashes. Nobody has listened to the new noises; levels and tone were measured.
+
 ## When the loops play instead
 
 - Settings, Sound, Engine sound: "Light: the earlier sounds" (`opts.motor` = `loops`), also during a run.
@@ -41,7 +63,7 @@ Loudness: `AS_LOUD` makes it as loud as the loops on average over the cars, abou
 ## After a change
 
 - To the simulation: `bash build-firing.sh; node settings.mjs` in `tools/engine-sound/`, copy `site/firing.wasm` to `app/src/audio/firing/` and the numbers of `settings.json` to `MOTORS`.
-- `node --test app/test/simulated.test.js app/test/sound.test.js`, then `node tools/drive-next.mjs sound`.
+- `node --test app/test/simulated.test.js app/test/sound.test.js app/test/cabin.test.js`, then `node tools/drive-next.mjs sound`.
 
 ## Known
 

@@ -83,5 +83,8 @@ static CabinSpec cabinOf(int car) {
     if (car == 5) { c.leak = 1.5; c.bare = 0.4; c.bay = 1.7; c.exhaust = 1.2; c.shake = 1.2; c.length = 1.70; c.width = 1.40; } // engine right behind the seats
     if (car == 6) { c.open = true; }
     if (car == 8) { c.leak = 1.25; c.bay = 1.5; c.exhaust = 1.15; c.shake = 1.1; c.length = 1.75; c.width = 1.45; } // engine behind a window at the driver's back
+    // The two trucks borrow an engine from a car, but not its cabin. Engine in front, behind a full bulkhead, pipes far behind the seats.
+    if (car == 9) { c.exhaust = 0.8; c.length = 2.70; c.width = 1.69; c.head = 0.38; } // F-150 Raptor R, four doors: shoulder room 66.7 in (Ford); length up to the rear window from the two leg rooms, estimated
+    if (car == 10) { c.leak = 1.6; c.exhaust = 0.8; c.length = 2.90; c.width = 1.45; c.head = 0.36; } // Bronco, four doors: removable hard top and frameless windows let more through (80 dBA at full gas, 73 at 70 mph, Car and Driver); open to the tailgate, length estimated
     return c;
 }

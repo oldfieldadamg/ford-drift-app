@@ -15,14 +15,14 @@ export const MOTORS = {
   lt2: { name: '6.2 V8', at: 8, settings: [0.0030214288289768317, 0.0029392010544481892, 0.28507389689489276, 0.005518427353752477], even: [0.668, 0.596] },
 };
 
-/** By the car's id. red: as in physics/drivetrain.js. The Bronco's 2.7 V6 is smaller than the 3.5, but of the same kind. The Cartoon Sports Car is no real car: a small four suits it. */
+/** By the car's id. red: as in physics/drivetrain.js. cabin: a truck with a car's engine has a cabin of its own, by its number in cabinOf() of cars.h; seat: makes that one as loud as the others. The Bronco's 2.7 V6 is smaller than the 3.5, but of the same kind. The Cartoon Sports Car is no real car: a small four suits it. */
 export const SIMULATED = {
   mustang: { motor: 'predator', idle: 750, red: 7500 },
   ford_mustang_gtd_2025: { motor: 'predator', idle: 750, red: 7500 },
   ford_mustang_mach1_2021: { motor: 'coyote', idle: 700, red: 7500 },
   ford_gt_2017: { motor: 'ecoboost', idle: 850, red: 7000 },
-  f150_raptor_r: { motor: 'predator', idle: 700, red: 7000 },
-  ford_bronco_4dr_2022: { motor: 'ecoboost', idle: 700, red: 5800 },
+  f150_raptor_r: { motor: 'predator', idle: 700, red: 7000, cabin: 9, seat: 0.8 },
+  ford_bronco_4dr_2022: { motor: 'ecoboost', idle: 700, red: 5800, cabin: 10, seat: 0.54 },
   chevrolet_corvette_c8: { motor: 'lt2', idle: 650, red: 6500 },
   porsche_911_gt3rs_992_2023: { motor: 'flat6', idle: 900, red: 9000 },
   toyota_ae86_trueno: { motor: 'itb', idle: 850, red: 7600 },
@@ -33,8 +33,8 @@ export const SIMULATED = {
 /** The simulated engine of a car, or undefined: a player's own car, or one that brings sounds of its own, keeps what its file says. sound: from readSound(). */
 export function simulated(id, sound) {
   if (!Object.hasOwn(SIMULATED, id) || sound.type !== 'synth' || sound.fx) return undefined;
-  const { motor, idle, red } = SIMULATED[id], { at, settings, even } = MOTORS[motor];
-  return { idle, red, engine: at, settings, levels: even.map(v => v * AS_LOUD) };
+  const { motor, idle, red, cabin, seat } = SIMULATED[id], { at, settings, even } = MOTORS[motor];
+  return { idle, red, engine: at, cabin, settings, levels: [even[0], seat ?? even[1]].map(v => v * AS_LOUD) };
 }
 
 const HELD = 0.5; // seconds

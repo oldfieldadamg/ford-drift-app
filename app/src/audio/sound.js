@@ -1,9 +1,12 @@
 // The speaker: engine, tyres, hits and crowd. What they should sound like is worked out in revs.js; this file only plays it.
 // The engine is a simulation (simulate.js) or v4.8's loops: for players' own cars, by the setting `motor`, and on devices that cannot keep up.
+import { SOILS } from '../physics/soil.js';
+import { cabinNoise } from './cabin.js';
 import { ENGINES, engineOf, readSound, rpmPoints } from './engines.js';
 import { engineLoop, seamless } from './loops.js';
 import { createCrowd, createRevs, revTest, squeal } from './revs.js';
 import { createShifts, simulated } from './simulated.js';
+import { createSurround } from './surround.js';
 
 const pause = () => new Promise(done => setTimeout(done));
 const decode64 = text => Uint8Array.from(atob(text), c => c.charCodeAt(0)).buffer;
@@ -13,7 +16,7 @@ export function createSound(opts, page = window, onSlow = () => {}) {
   const clips = {}, crowd = createCrowd(), shifting = createShifts();
   const revs = createRevs({ burst, clip, has: name => !!clips[name] });
   const synths = new Map(); // finished loops of the built-in engines
-  let ctx, master, run, noise, node, voices, motor, wanted, own, places = [], test, open = false, starter = false, level, car, spark = false, pedal = 0, tooSlow = false;
+  let ctx, master, run, noise, node, around, voices, motor, wanted, own, places = [], test, open = false, starter = false, level, car, spark = false, pedal = 0, tooSlow = false;
 
   function build() {
     const Context = page.AudioContext || page.webkitAudioContext;
@@ -27,9 +30,11 @@ export function createSound(opts, page = window, onSlow = () => {}) {
     const hiss = to => { const s = ctx.createBufferSource(); s.buffer = noise; s.loop = true; s.connect(to); s.start(); };
     master = gain(0, ctx.destination);
     run = gain(0, master); // everything that belongs to a run: silent while it waits
-    const bus = gain(0, run), tone = filter('lowpass', 4000, 0.5, bus), skid = gain(0, run), whine = gain(0, bus), whineFilter = filter('bandpass', 300, 6, whine), turbo = gain(0, bus);
+    around = createSurround(ctx, noise, run);
+    const { air } = around; // what sounds outside is dulled on its way into the car; the simulated engine has a cabin of its own
+    const bus = gain(0, air), tone = filter('lowpass', 4000, 0.5, bus), skid = gain(0, around.tyres), whine = gain(0, bus), whineFilter = filter('bandpass', 300, 6, whine), turbo = gain(0, bus);
     hiss(filter('bandpass', 1700, 2.5, skid));
-    const people = gain(0, run), murmur = filter('bandpass', 900, 0.6, filter('lowpass', 2600, 1, people));
+    const people = gain(0, air), murmur = filter('bandpass', 900, 0.6, filter('lowpass', 2600, 1, people));
     hiss(murmur);
     wave('sine', 0.35, gain(180, murmur.frequency));
     node = { motor: gain(volume('eng', 1), run), bus, tone, skid, whine, whineFilter, turbo, people, whineWave: wave('sawtooth', 100, whineFilter), turboWave: wave('sine', 1800, turbo) };
@@ -112,7 +117,7 @@ export function createSound(opts, page = window, onSlow = () => {}) {
     g.gain.setValueAtTime(0.0001, t);
     g.gain.linearRampToValueAtTime(Math.max(0.0001, amount * volume('eng', 1)), t + 0.004);
     g.gain.exponentialRampToValueAtTime(0.0001, t + secs);
-    s.connect(f).connect(g).connect(run);
+    s.connect(f).connect(g).connect(around.air);
     s.start(t, Math.random() * 1.5);
     s.stop(t + secs + 0.05);
   }
@@ -123,7 +128,7 @@ export function createSound(opts, page = window, onSlow = () => {}) {
     s.buffer = clips[name];
     s.playbackRate.value = rate;
     g.gain.value = amount * volume('eng', 1) * 0.8;
-    s.connect(g).connect(run);
+    s.connect(g).connect(around.air);
     s.start(ctx.currentTime + delay);
     return true;
   }
@@ -176,7 +181,7 @@ export function createSound(opts, page = window, onSlow = () => {}) {
     get ctx() { return ctx; },
     get master() { return master; },
     /** What is heard now, for the browser checks. */
-    get state() { return { context: ctx?.state, open, engine: wanted?.key, voices: voices ? voices.on.length + voices.off.length : 0, motor: !!motor, share: motor?.share, seat: motor?.inside, ready: !!(voices || motor), volume: ctx ? master.gain.value : 0, crowds: places.length }; },
+    get state() { return { context: ctx?.state, open, engine: wanted?.key, voices: voices ? voices.on.length + voices.off.length : 0, motor: !!motor, share: motor?.share, seat: motor?.inside, around: around?.state, ready: !!(voices || motor), volume: ctx ? master.gain.value : 0, crowds: places.length }; },
     /** From a tap or a key. Phones also stop the sound for a call; the next tap brings it back. */
     unlock() {
       try {
@@ -217,13 +222,17 @@ export function createSound(opts, page = window, onSlow = () => {}) {
       if (!ctx) return;
       if (starter && (voices || motor)) { starter = false; clip('start'); }
       mix(state.boosting, seat);
-      glide(node.skid.gain, squeal(state) * volume('skid', 1));
+      const { id } = state.car || {}, tyres = volume('skid', 1);
+      around.seat(seat ? id ?? '' : undefined);
+      if (seat) around.drive(cabinNoise(state, id, SOILS, revs.share, pedal), tyres);
+      glide(node.skid.gain, squeal(state) * tyres);
       glide(node.people.gain, opts().ambience === false ? 0 : crowd.volume(state, places), 0.25);
     },
     /** While there is no run on the road. The engine test goes on. */
     rest(dt) {
       if (!test) { gate(false); return; }
       if (!ctx || !(voices || motor)) return;
+      around.seat(undefined);
       if (test.t === 0) { revs.start(); gate(true); clip('start'); glide(node.skid.gain, 0); glide(node.people.gain, 0); }
       const now = revTest(test.t += dt, revs.engine);
       if (!now) { test = undefined; return; }
