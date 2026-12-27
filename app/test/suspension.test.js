@@ -61,7 +61,7 @@ test('hills pull with real gravity, down the road and to the side', () => {
 });
 
 test('on dirt a truck slides when pushed and does not spin', () => {
-  for (const [input, least, most] of [[{ steer: 1, throttle: 1 }, 6, 20], [{ steer: 0.3, throttle: 0.3 }, 0, 12]]) {
+  for (const [input, least, most] of [[{ steer: 1, throttle: 1 }, 12, 28], [{ steer: 0.3, throttle: 0.3 }, 0, 12]]) {
     const slips = [];
     onDirt({ mph: 45 }).drive(4, input, s => slips.push(s.slip));
     const top = Math.max(...slips);
@@ -78,12 +78,22 @@ test('with full steering the front wheels point into the corner, but for a power
   }
 });
 
-test('a truck at speed shows its front wheels turned, also floored', () => {
-  for (const car of ['f150_raptor_r', 'ford_bronco_4dr_2022']) for (const mph of [30, 45]) for (const throttle of [0.3, 0.6, 1]) {
-    const { drive } = onDirt({ car, mph });
-    let least = 90;
-    drive(3, { steer: 1, throttle }, (s, t) => { if (t > 0.4) least = Math.min(least, s.vsteer * 35); });
-    assert.ok(least > 15, `${car} ${mph} mph, gas ${throttle}: down to ${least.toFixed(0)} degrees`);
+test('counter-steer help does the same in every vehicle: into the corner at first, then against the slide, which it holds', () => {
+  for (const car of ['f150_raptor_r', 'ford_bronco_4dr_2022', 'mustang', 'ford_gt_2017', 'porsche_911_gt3rs_992_2023', 'toyota_ae86_trueno']) {
+    const { c, drive } = onDirt({ car, mph: 60 });
+    let slide = 0, first = null, into = 0;
+    drive(3, { steer: 1, throttle: 1 }, (s, t) => { slide = Math.max(slide, s.slip); into = Math.max(into, s.d46 * 57.3); if (first == null && t > 0.1 && s.d46 < 0) first = s.slip; });
+    assert.ok(into > 15, `${car}: only ${into.toFixed(0)} degrees into the corner`);
+    assert.ok(first > 9 && first < 20, `${car}: steers against a slide of ${first?.toFixed(0)} degrees`);
+    assert.ok(slide > 15 && slide < 30 && c.slip < 28, `${car}: slides ${slide.toFixed(0)} degrees`);
+  }
+});
+
+test('counter-steer help never touches the gas', () => {
+  for (const car of ['f150_raptor_r', 'mustang']) {
+    const [off, on] = [0, 1].map(csHelp => { const { c, drive } = onDirt({ car, mph: 45, opts: { csHelp }, mode: 'ta' }), a = 0.35; Object.assign(c, { vx: 45 / 0.22 * Math.cos(a), vy: 45 / 0.22 * Math.sin(a), av: -0.5 }); drive(DT, { steer: -1, throttle: 1 }); return c; });
+    assert.ok(Math.abs(on.d46 - off.d46) > 0.1, `${car}: it does steer`);
+    assert.ok(off.wr > 45 / 0.22 * Math.cos(0.35) && Math.abs(on.wr / off.wr - 1) < 0.0005, `${car}: back wheels at ${on.wr.toFixed(2)} with it and ${off.wr.toFixed(2)} without`);
   }
 });
 
