@@ -37,6 +37,5 @@ Photos on Wikimedia Commons, only looked at, none is in this repository: Suzuka-
 
 ## Still different from the photos
 
-- Every real circuit in the game is flat (`real.json` has no heights). Spa's Raidillon and Laguna's Corkscrew miss their slope. This is the largest difference, and it would change driving, lap times and online boards.
-- No guard rails, tyre walls and catch fences along the road, which nearly every photo has. They would be solid.
-- Buildings of the real places: Brands Hatch's blue stands and big gravel trap, Spa's stand, Laguna's bridge, the farmhouses of Styria, Zandvoort's ponds and dune relief.
+- Slopes, guard rails, fences and the places of the woods come from measured data now: `docs/real-circuits.md`. Trees there stand where the tree heights show them, as tall as there, of the kinds below for each region.
+- What the buildings look like: Brands Hatch's blue stands, Laguna's bridge, the farmhouses of Styria.

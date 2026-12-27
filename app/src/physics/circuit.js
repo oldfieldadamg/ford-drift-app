@@ -48,12 +48,13 @@ export function circuitEdge(T) {
   return (x, z) => { const d = roadQuery(null, T, x, z, Infinity).d - hw; return d < 0 ? d : Math.min(d, lane(x, z, Math.min(d, 300) + 130), land.off(4, x, z)); };
 }
 
-/** Where a circuit crosses itself (Suzuka), T.circuit.deck: the upper road, { at: its first control point, h: heights, c: slopes to the side, for every control point }. hint: where on the lap the car was, which says on which of the two roads it is. Returns { i: where on the lap it is now, h: height of the bridge, or undefined beside it }. */
+/** Where a circuit crosses itself (Suzuka), T.circuit.deck: the upper road, { at: its first control point, h: heights, c: slopes to the side, for every control point }. hint: where on the lap the car was, which says on which of the two roads it is. Returns { i: where on the lap it is now, h: height of the bridge, or undefined beside it, part: how much of it counts, less than 1 at its ends }. */
 export function onDeck(T, x, y, hint) {
   const { at, h, c } = T.circuit.deck, P = T.pts, n = P.length, each = n / T.ctrl.length;
   let i = 0, best = Infinity;
   for (let k = -30; k <= 30; k++) { const j = (((hint | 0) + k) % n + n) % n, d = (P[j][0] - x) ** 2 + (P[j][1] - y) ** 2; if (d < best) { best = d; i = j; } }
   if (best > 40000) i = roadQuery(null, T, x, y, Infinity).mi;
   const dx = x - P[i][0], dy = y - P[i][1], t = T.tan[i], q = T.nrm[i], u = (i + (dx * t[0] + dy * t[1]) / T.len * n) / each - at, side = dx * q[0] + dy * q[1], k = Math.floor(u);
-  return { i, h: k < 0 || k >= h.length - 1 || Math.abs(side) > T.width / 2 + 20 ? undefined : h[k] + (h[k + 1] - h[k]) * (u - k) + side * (c[k] + (c[k + 1] - c[k]) * (u - k)) };
+  const on = k >= 0 && k < h.length - 1 && Math.abs(side) <= T.width / 2 + 20, w = clamp(Math.min(u, h.length - 1 - u) / 2, 0, 1); // the first and the last 10 m run into the ground without a step
+  return { i, part: w * w * (3 - 2 * w), h: on ? h[k] + (h[k + 1] - h[k]) * (u - k) + side * (c[k] + (c[k + 1] - c[k]) * (u - k)) : undefined };
 }

@@ -13,7 +13,7 @@ Models made by script in Blender, so that everything beside a track belongs to t
 | Every circuit (`circuit`) | all of these | | pit building, big screen, camera towers, team lorries, canopies, toilets | |
 | Desert (`desert`) | Sandstone Trail | "Sandstone Ranch" | cliffs, mesas, buttes, arch, fins, balanced rock, goblins, junipers, sagebrush, yucca, cacti, ghost-town buildings, wind pump, headframe, wagon, old pickup | |
 
-Own choices: saguaros do not grow in Moab (they need the Sonoran Desert, 500 km south). A few stand in the plain because they say "desert" at once. The real circuits are flat in the game, so hills only begin beyond them.
+Own choices: saguaros do not grow in Moab (they need the Sonoran Desert, 500 km south). A few stand in the plain because they say "desert" at once. On the real circuits only pieces with a real place or a purpose stand (`mapped()` in `tools/venues.mjs`): land, woods, buildings, stands and walls come from the map, see `docs/real-circuits.md`.
 
 ## How it fits together
 

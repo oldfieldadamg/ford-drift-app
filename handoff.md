@@ -13,9 +13,11 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 
 ## On trial, branch claude/project-thread-1je4uf
 
-- At `/test-scenery/`, not in 5.9, source only (`next/` and `index.html` are 5.9's): scenery by region (`docs/own-scenery.md`; Adam: "Good, the scenery is much better"), joined with everything of `/test-forest/`, and since Dec 27 56 kinds of trees and bushes in seven regions, wooded hills, and light, asphalt and kerbs after photos of each track (`docs/trees.md`). Adam has not judged the trees yet; frame rate on a phone is not known.
-- Start download 3.043 MB, limit 3.05. `/test/` (3.044) has other additions, so joining both needs a saving.
-- Open for Adam: real slopes for the circuits (they are flat), guard rails and fences.
+- At `/test-scenery/`, not in 5.9, source only (`next/` and `index.html` are 5.9's). Adam, Dec 27: "we really need to work on replicating track scenery", with leave to remove and replace anything, "special attention to elevation and track scale".
+- The 12 real circuits and the Dearborn handling course are rebuilt from map and height data: real size, slopes, camber, width, woods, buildings, stands, walls, gravel, Suzuka's bridge (`docs/real-circuits.md`). Handling and lap times change there, so a release needs new boards and says so in What's New. Adam has not judged them yet; frame rate on a phone is not known.
+- Also there: scenery by region (`docs/own-scenery.md`; "the scenery is much better"), everything of `/test-forest/`, 56 kinds of trees (`docs/trees.md`).
+- Start download: see `drive-next.mjs`, limit 3.05 MB. `/test/` has other additions, so joining both needs a saving.
+- Next steps there: bridges over the track, Haruna and Irohazaka (1.7% too small, Haruna too wide).
 
 ## Next
 

@@ -29,7 +29,7 @@ function autoFeatures(T,dens){
  return F;
 }
 export function terrainAt(T,x,y,hint){
- if(T.circuit&&T.circuit.deck){const on=onDeck(T,x,y,hint),e=on.h??elevAt(T,x,y);return {h:e,i:on.i,f:0,e};}
+ if(T.circuit&&T.circuit.deck){const on=onDeck(T,x,y,hint),low=on.part<1||on.h===undefined?elevAt(T,x,y):0,e=on.h===undefined?low:low*(1-on.part)+on.h*on.part;return {h:e,i:on.i,f:0,e};}
  const F=T.feat,el=T.elev?elevAt(T,x,y):0;hint=hint|0;if(!F||!F.length)return {h:el,i:hint,f:0,e:el};
  const P=T.pts,n=P.length;let bi=hint,bd=1e18;
  const loc=k=>{const j=T.open?clamp(k,0,n-1):((k%n)+n)%n,dx=P[j][0]-x,dy=P[j][1]-y,d=dx*dx+dy*dy;if(d<bd){bd=d;bi=j;}};
