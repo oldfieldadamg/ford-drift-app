@@ -15,7 +15,7 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 
 - At `/test-scenery/` (Dec 27), source only (`next/` and `index.html` are 5.9's). Built on 5.9: 6.0 went live the same day, so main has to be merged in next, and the two together need a saving in the start download (3.0496 MB here, limit 3.05). Adam, Dec 27: "we really need to work on replicating track scenery", with leave to remove and replace anything, "special attention to elevation and track scale".
 - The 12 real circuits and the Dearborn handling course are rebuilt from map and height data: real size, slopes, camber, width, woods, buildings, stands, walls, gravel, Suzuka's bridge (`docs/real-circuits.md`). Handling and lap times change there, so a release needs new boards and says so in What's New. Adam has not judged them yet; frame rate on a phone is not known.
-- Its surfaces are Poly Haven photos chosen for each region (`OWN` in `tools/photos.py`, `photos` in `LOOK`), after Adam asked whether the textures fit. Not judged by Adam yet.
+- Its surfaces are Poly Haven photos chosen for each region (`OWN` in `tools/photos.py`, `photos` in `LOOK`), after Adam asked whether the textures fit. Adam, Dec 27: "Better, we can pick up further refinement later".
 - Also there: scenery by region (`docs/own-scenery.md`; "the scenery is much better"), everything of `/test-forest/`, 56 kinds of trees (`docs/trees.md`).
 - Next steps there: bridges over the track, Haruna and Irohazaka (1.7% too small, Haruna too wide).
 
