@@ -19,7 +19,7 @@ export function readouts(state, track, switches) {
     laps: L ? `LAP ${L.n + 1}  ${lapTime(L.t)}\n${L.last != null ? `LAST ${lapTime(L.last)}  ` : ''}BEST ${best}` : '',
     speed: c.crawl && c.sp * MPH < 9.95 ? (c.sp * MPH).toFixed(1) : String(Math.round(c.sp * MPH)),
     gear: gearOf(c),
-    angle: null, aids: null, zone: '', tyres: null, tree: null, tandem: null,
+    angle: null, aids: null, push: null, zone: '', tyres: null, tree: null, tandem: null,
   };
   if (c.pad) Object.assign(out, { clockLabel: 'CONES HIT', clock: String(c.conesHit) });
   else if (stage) Object.assign(out, { clockLabel: `STAGE ${Math.round(clamp((c.prog - 4) / Math.max(1, track.pts.length - 10), 0, 1) * 100)}%`, clock: stageTime(c.t) });
@@ -38,6 +38,7 @@ export function readouts(state, track, switches) {
     out.score = { total: Math.floor(c.score).toLocaleString('en-US'), chain: c.chain > 0 ? `+${Math.floor(c.chain).toLocaleString('en-US')}` : '', mult: c.chain > 0 ? `x${c.mult}` : '', grace: c.drifting ? 1 : clamp(c.grace, 0, 1) };
     out.angle = { text: `${Math.round(Math.min(c.slip, 180))}°`, drifting: !!c.drifting };
   }
+  if (Math.abs(c.w46?.far || 0) > 0.02) out.push = c.d46; // rad: the front wheels are turned past their grip, see ROAD.push
   if (c.aids && switches) out.aids = [['ABS', 'abs'], ['TC', 'tcs'], ['ESC', 'esc']].map(([name, k]) => ({ name, state: !switches[k] ? 'off' : c.aids[k] > 0.3 ? 'works' : '' }));
   if (c.za) {
     const { z, cl, td, ang } = c.za;

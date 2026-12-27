@@ -10,7 +10,7 @@ import { ghostPose } from '../src/modes/ghost.js';
 import { createSim } from '../src/physics/sim.js';
 import { rivalPose } from '../src/render/pose.js';
 import { incline, readouts } from '../src/ui/readouts.js';
-import { mapMode } from '../src/ui/minimap.js';
+import { framing, mapMode } from '../src/ui/minimap.js';
 import { data, seeded } from './load.js';
 
 const folder = new URL('../data/models-small/', import.meta.url), ids = Object.keys(data.models);
@@ -107,7 +107,15 @@ test('tandem and slope readouts, and which minimap a track gets', () => {
   const dirt = start('offroad', 'ta', undefined, 'f150_raptor_r');
   assert.match(incline(dirt.state, dirt.track).detail, /^ROLL \d+°/);
   assert.equal(incline(start('fair', 'ta').state, start('fair', 'ta').track), null);
-  assert.deepEqual([mapMode('auto', {}, 3000), mapMode('auto', {}, 12000), mapMode('auto', { elev: [] }, 10), mapMode('rotate', {}, 10), mapMode(undefined, {}, 10)], ['north', 'follow', 'follow', 'rotate', 'north']);
+  assert.deepEqual(['auto', undefined, 'follow', 'rotate', 'north', 'off'].map(mapMode), ['follow', 'follow', 'follow', 'rotate', 'north', 'off']);
+});
+
+test('the minimap shows more the faster the car goes, and most of it lies where the car is going', () => {
+  const still = framing({ vx: 0, vy: 0 }, 0), slow = framing({ vx: 90, vy: 0 }, 0), fast = framing({ vx: 400, vy: 0 }, 0), max = framing({ vx: 5000, vy: 0 }, 0);
+  assert.ok(still.ahead < slow.ahead && slow.ahead < fast.ahead && fast.ahead < max.ahead && max.ahead === 2800);
+  assert.ok(still.at[0] === 0.5 && still.at[1] < slow.at[1] && slow.at[1] < fast.at[1] && fast.at[1] < 0.75, 'the car moves down, away from the road ahead');
+  const right = framing({ vx: 0, vy: 400 }, 0), back = framing({ vx: -400, vy: 0 }, 0); // up is +x, so +y lies to the right
+  assert.ok(right.at[0] < 0.4 && back.at[1] < 0.5, `${right.at} ${back.at}`);
 });
 
 test('a track with one race type of its own is listed under every race type, the Drag Strip is not', () => {

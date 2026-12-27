@@ -340,4 +340,4 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 
 ## Disclaimer
 
-This is a free, non-commercial fan project made for fun. It is not for sale, it cannot be sold and it never will be, and no money is made from it. It is not affiliated with, endorsed by or sponsored by Ford Motor Company or any other carmaker, racing circuit, brand or artist. All car names, logos, badges, 3D models, track layouts, music and other trademarks or material used in the game belong to their respective owners and are used here only for demonstration and personal entertainment.
+This is a free, non-commercial fan project made for fun. It is not for sale, it cannot be sold and it never will be, and no money is made from it. It is not affiliated with, endorsed by or sponsored by Ford Motor Company or any other carmaker, wheel maker, racing circuit, brand or artist. All car names, logos, badges, 3D models, track layouts, music and other trademarks or material used in the game belong to their respective owners and are used here only for demonstration and personal entertainment.

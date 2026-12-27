@@ -30,7 +30,12 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - "Sound from the driver's seat": "In the cockpit view you now hear wind, tires, gravel and mud, and the trucks and the Dark Horse each have a cabin sound of their own."
 - "Tune the suspension": "Springs, roll bars, shocks, camber, tire pressures and the differential have sliders in TUNING and LIVE TUNING. A strip below them shows what each change does."
 - "A flat six for the cartoon car": "It is a little 911, so now it sounds like one."
+- "Tilt steering": "Tilt steering reacts sooner and works the same however far you lean the phone back. If you raised Tilt sensitivity, you may want to lower it."
+- "Turning": stability control stays out of clean corners, and cars turn in a little sooner.
+- "Volk Racing TE37": "New wheels in the garage. Their spokes get more concave with width and offset, as on the real ones."
 - Mud, dirty cars and the three bogs still need a line.
+
+- **New, from `claude/project-thread-vskbp8`: Volk Racing TE37** as a wheel style (`docs/te37.md`), shaped by size and offset, with an offset slider under GARAGE, Wheels. Not judged by Adam yet.
 
 ## Next
 
