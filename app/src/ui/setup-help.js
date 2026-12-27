@@ -10,7 +10,7 @@ export const SETUP_HELP = {
   arbR: 'The same behind. Stiffer turns a car that runs wide. Too stiff and the tail comes round',
   dmpF: 'Shocks only work while the body moves: when you turn in, brake or lift off, and on hills. In a steady bend they do nothing. Firmer than behind: calmer, the nose turns in a little later. Firmer all round: the body settles sooner and swings less. 100% stops all swinging on the car\u2019s own springs; stiffer springs need more',
   dmpR: 'Firmer than in front: livelier when you turn in, most in cars with the engine behind you. Softer: the body moves more and settles later',
-  lockP: 'How much of the drive the differential can move to the wheel that grips. More: harder out of corners, and full gas swings the tail out. Less: the inner wheel spins. 100% is welded',
+  lockP: 'How much of the drive the differential can move to the wheel that grips. More: harder out of corners, and full gas swings the tail out. Less: the inner wheel spins. 100% is welded: so cars start in Drift, and trucks on dirt, where they lock theirs',
   lockC: 'More: calm when you lift off, but it turns in less. Less: the nose tucks in when you lift',
   preload: 'Lock that is always there, also between gas and brake. More: steadier, and slower to turn in',
 };

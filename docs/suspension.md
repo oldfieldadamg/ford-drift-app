@@ -1,6 +1,6 @@
-# Springs, anti-roll bars, tyre load and differentials on asphalt
+# Springs, anti-roll bars, tyre load and differentials
 
-For time attack, races and the Drag Strip. Asked for by Adam on Dec 26, 2026: suspension, differential and tyre pressure tuning, "universal and physics/performance grounded". He picked all four steps of the plan on Dec 27: 1. correct tyres, differential and wheel loads 2. sliders, 3. dampers and camber (all on this page), 4. Drift and dirt. Code: `app/src/physics/chassis.js`, used by `road.js`; tests: `app/test/chassis.test.js`.
+Steps 1 to 3 are for time attack, races and the Drag Strip on asphalt, step 4 for Drift and dirt. Asked for by Adam on Dec 26, 2026: suspension, differential and tyre pressure tuning, "universal and physics/performance grounded". He picked all four steps of the plan on Dec 27: 1. correct tyres, differential and wheel loads 2. sliders, 3. dampers and camber 4. Drift and dirt. Code: `app/src/physics/chassis.js`, used by `road.js`, `tyres-sim.js` and `jumps.js`; tests: `app/test/chassis.test.js`, `app/test/tuning-places.test.js`.
 
 ## What was wrong
 
@@ -72,13 +72,36 @@ Camber as it comes: Dark Horse -1.2 and -1.1 (an owner quoting Ford: -1.21 and -
 
 **Shocks**: 35% of what stops all swinging on the car's own springs, as in step 1, now for each axle. They stay the same when the springs change, so stiffer springs need firmer ones. They work
 
-- when the body leans: the axle with the firmer shock takes the load sooner. Firmer in front than behind is calmer at turn-in, the other way round livelier (swing of the nose with 10/70% and 70/10%: GT3 RS 62 and 53%, C8 67 and 60, AE86 55 and 53, Mustang 48 either way). Firmer at both ends swings less in most cars;
+- when the body leans: the axle with the firmer shock takes the load sooner. Firmer in front than behind is calmer at turn-in, the other way round livelier (swing of the nose with 10/70% and 70/10%: GT3 RS 45 and 39%, C8 49 and 44, AE86 52 and 50, GTD 35 and 34, Mustang 34 and 33). Firmer at both ends swings less in most cars;
 - when the nose dips or lifts (`squat.js`): springs and shocks of both axles, each with the square of its distance. The wheels now also feel what the shocks pass on, which they did not before;
 - over crests and dips: on every asphalt road with hills the wheels now carry what the suspension of `jumps.js` says, and not only on the measured track. This changes what the weight presses, not the downforce. The racing line, its colours and the opponents know the crests and dips of those roads too (`lineGround()`, over 22 m each way, our own choice, because heights from maps are rougher than a road).
 
 **Results.** Simulated laps of stock cars against step 2: handling course and Suzuka within 0.2%, mountain roads (Haruna, Irohazaka up and down; Mustang, GT3 RS, RB22) within 1.1%. The Mustang on the handling course: 53.05 s; camber -3 all round 52.83, none 53.26; shocks at 90% 53.00, at 10% 53.19. On Haruna springs twice as stiff or 30% softer change its 4:23.6 by under 0.2 s.
 
 Not in the model: tyre heat and wear, which are the real price of much camber; caster, toe, bump and rebound apart; roughness of the asphalt (worked out: on a good road it changes grip by less than 0.1%).
+
+## Step 4: Drift and dirt (Dec 27)
+
+Drift and dirt use the four tyres of `tyres-sim.js`. Until now its two rear wheels, and its two front ones, shared one speed: a welded differential at both ends, for every car. Now each wheel has its own.
+
+| Part | How | Source |
+|---|---|---|
+| Differential in Drift | welded until the player changes it | how drift cars are built, and how 5.9 drove |
+| Trucks and SUVs on dirt | rear locked until the player opens it | Ford's modes for mud and ruts, sand and rock crawling lock it by themselves, Baja leaves it open ([CJ Pony Parts](https://www.cjponyparts.com/resources/bronco-goat-modes-explained)) |
+| Cars on dirt | the one they have on the road | |
+| In front | open. Welded in Drift with all-wheel drive, and locked on dirt in the Bronco, which has a front locker too | our own choice: with an open one the inner front wheel spins at 75 mph and full gas no longer turns the truck round |
+| All-wheel drive | the coupling in the middle moves up to a fifth of the drive to the axle that turns slower, as on asphalt (`CENTRE`) | our own choice |
+| Loads in Drift on asphalt | springs, bars and shocks of `chassis.js`, as in time attack. v4.8 moved only half of what a real corner moves from the inner to the outer wheels | geometry of the car |
+| Tyres in Drift | load, pressure and camber as on asphalt; a car as it comes loses nothing by them at the pull it reaches (`costAt()`) | steps 1 to 3 |
+| Springs, bars and shocks on dirt | go into the four wheels of `jumps.js`, as so many times what the car comes with (`chassis.over`) | |
+
+With real loads the Drift tyres need less made-up help: `V60` has 1.22 times the grip in front (1.35 before) and keeps 98% of a tyre's grip while it slides (90 before; measured road tyres keep 90 to 100). Both picked so that slides stay as they were: 1 degree deeper and 1.3 mph slower in the mean of four cars. Dirt laps are within 0.3% of before. All eight rear-drive cars drift Dearborn Depot without a spin.
+
+The automatic gearbox no longer goes back into a gear that would only spin the tyres at its limiter again (`held` in `clutch.js`).
+
+What the sliders do to a Mustang's slide in the silent test (43.9 degrees, 33 mph after 4 s): front bar off 46.5 degrees and 30 mph, rear bar off 42.9 and 35, front springs doubled 42.0 and 36, 6% lock instead of welded: slides 0.09 s later, 42.8 degrees and 37 mph.
+
+On dirt there are no sliders for pressure and camber: no published figures for loose ground were found. "Suspension softness" is gone wherever these sliders are; it stays for v4.8's older tyre models. Low range (`crawler.js`) has springs and lockers of its own and does not follow the sliders.
 
 ## Our own choices in step 1, not measured
 
@@ -88,4 +111,4 @@ Not in the model: tyre heat and wear, which are the real price of much camber; c
 - Downforce does not count as load that costs grip, because the figures it comes from do not say.
 - Front-wheel drive carries 10% less of the lean in front, or its inner wheel would spin.
 - Rear tyres still hold up to 20% more (`ROAD.rear`), which mutes tuning at the back.
-- Opponents use the simple limit without any of this, but for camber, crests and slopes of the road. Drift and dirt still have the old tyres and one speed for both rear wheels, which is a welded differential.
+- Opponents use the simple limit without any of this, but for camber, crests and slopes of the road.

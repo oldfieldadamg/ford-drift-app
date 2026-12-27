@@ -152,7 +152,11 @@ test('a parked car for the menu changes nothing in the save', () => {
 
 test('the set-up of a car: springs, bars, pressures and differential are kept, go into tunes and text, and go back', () => {
   const sim = make({}), t = sim.tuning, slider = k => t.sliders().find(s => s.def.k === k);
-  assert.ok(!slider('sprF') && slider('soft') && !t.diff && !t.test(), 'in Drift the four have no use yet');
+  assert.ok(slider('sprF') && !slider('soft') && slider('psiF') && t.diff.value === 'welded' && t.test().on === 'drift', 'Drift starts with a welded differential');
+  sim.choose({ track: 'offroad', mode: 'ta', car: 'f150_raptor_r' });
+  assert.ok(slider('sprF') && !slider('psiF') && !slider('camF') && t.diff.value === 'welded' && t.test().on === 'dirt', 'trucks lock theirs on dirt, where pressure and camber have no known effect');
+  sim.choose({ car: 'mustang' });
+  assert.equal(t.diff.value, 'torsen');
   sim.choose({ track: 'fair', mode: 'ta' });
   t.use('s:Sport / Track');
   assert.ok(slider('sprF') && !slider('soft') && t.test());

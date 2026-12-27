@@ -19,7 +19,7 @@ test('every board of the game can take a result', () => {
 test('the fastest car stays well above the shortest time that the rules accept', () => {
   for (const id of Object.keys(boardTracks)) {
     if (id === 'drag') continue;
-    const car = id === 'offroad' ? 'ford_mustang_gtd_2025' : 'redbull_rb22_2026', { time, lost } = follow(car, id), open = startOn(car, id).track.open, board = open ? `ta~${id}~stage` : `lap~${id}`;
+    const car = id === 'offroad' ? 'porsche_911_gt3rs_992_2023' : 'redbull_rb22_2026', { time, lost } = follow(car, id), open = startOn(car, id).track.open, board = open ? `ta~${id}~stage` : `lap~${id}`;
     assert.ok(!lost && possible(board, time * 0.7), `${id}: ${time.toFixed(1)} s`); // with every slider and upgrade at its most it takes 0.83 to 0.93 of this
     assert.ok(!possible(board, time * 0.25), `${id}: a quarter of ${time.toFixed(1)} s`);
   }

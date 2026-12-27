@@ -1,7 +1,7 @@
 // The Tuning Bay without a screen: sliders, drive modes, the player's own tunes, and which one each race type starts on.
 import { aidLevels, aidList, aidWords, hasAids, setAid } from './aids.js';
 import { CAR, PARAM_DEFS, TYRES } from './car-data.js';
-import { DIFFS, diffOf, setupDefs, setupOf, SETUP_KEYS, setupTune } from './chassis.js';
+import { DIFFS, diffOf, placeOf, setupDefs, setupOf, SETUP_KEYS, setupTune } from './chassis.js';
 import { curCar, lookOf, setTune, tuneOf, v27DriveOf, v47Base, v48Allowed } from './cars.js';
 import { gearboxOf, retuned, unused } from './garage.js';
 import { V38_DEF, v26ApplyPreset, v38Find, v38Mode, v38Presets, v38State, v38Use, v48Key, v51Default, v51Next, v51Pick } from './presets.js';
@@ -39,7 +39,7 @@ export function createTuning(sim) {
     /** [{ def: from PARAM_DEFS, value, text, back: the value "revert" gives, backText, changed, idle: why it changes nothing in this race type, or '' }] */
     sliders() {
       const { list, where, aids, setup: road } = unused(sim), base = values(), was = reference().values, now = { ...base, ...setup(base) }, ref = { ...was, ...setup(was) };
-      const here = { awdF: () => v27DriveOf(sim, car()) === 'awd', stability: () => !aids && hasAids(car()), soft: () => !road }; // on asphalt outside Drift each spring and bar has a slider of its own
+      const here = { awdF: () => v27DriveOf(sim, car()) === 'awd', stability: () => !aids && hasAids(car()), soft: () => !road }; // each spring and bar has a slider of its own, but for v4.8's older tyres in Drift
       return [...PARAM_DEFS.filter(d => !here[d.k] || here[d.k]()), ...(road ? setupDefs(sim, car(), v27DriveOf(sim, car())) : [])].map(def => {
         const value = clamp(+now[def.k], def.min, def.max), back = +ref[def.k];
         return { def, value, text: paramText(def, value), back, backText: paramText(def, back), changed: differs(value, back), idle: list.includes(def.k) ? `Changes nothing in ${where}.` : '' };
@@ -51,11 +51,11 @@ export function createTuning(sim) {
       return aidList(sim, car())?.map(a => ({ ...a, idle: aids ? '' : `Changes nothing in ${where}.` })) || null;
     },
     setAid(k, v) { setAid(sim, car(), k, v); retuned(sim); },
-    /** For the silent test drive (test-drive.js): the tune as it is now, or was: what "revert" goes back to. { car: its id, key: the same for the same car and tune, start: starts the drive it is given, testDrive(), which is loaded with the page }. Null where the set-up counts for nothing. */
+    /** For the silent test drive (test-drive.js): the tune as it is now, or was: what "revert" goes back to. { car: its id, key: the same for the same car and tune, on: 'road', 'dirt' or 'drift', start: starts the drive it is given, testDrive(), which is loaded with the page }. Null where the set-up counts for nothing. */
     test(was) {
       if (!unused(sim).setup) return null;
-      const c = car(), tune = was ? { ...reference().preset?.t } : { ...tuneOf(sim, c.id) }, { save } = sim;
-      return { car: c.id, key: JSON.stringify([c.id, tune, aidLevels(sim, c), lookOf(sim, c).tyre, v27DriveOf(sim, c), save.up, save.upOff, save.gm?.mode]), start: drive => drive(sim, tune) };
+      const c = car(), { drift, dirt } = placeOf(sim), on = drift ? 'drift' : dirt ? 'dirt' : 'road', tune = was ? { ...reference().preset?.t } : { ...tuneOf(sim, c.id) }, { save } = sim;
+      return { car: c.id, on, key: JSON.stringify([c.id, on, dirt, save.opts.csHelp, tune, aidLevels(sim, c), lookOf(sim, c).tyre, v27DriveOf(sim, c), save.up, save.upOff, save.gm?.mode]), start: drive => drive(sim, tune) };
     },
     get reference() { return reference().name; },
     set(k, v) {
