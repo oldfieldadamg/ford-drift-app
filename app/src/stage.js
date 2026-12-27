@@ -36,7 +36,7 @@ export function createStage(canvas, scenery) {
   const renderer = createRenderer(canvas), rain = createRain(canvas), surfaces = createSurfaces(), materials = trackMaterials(surfaces, scenery);
   const cover = createCover(), leaves = createLeaves(), marks = createMarks(), earth = createEarth(surfaces.ruts, cover), smoke = createSmoke(cover), kinds = carMaterials(null), life = createLife(surfaces.shape), cockpit = createCockpit(renderer.cabin), stance = createStance(), contact = createContact(), flex = createFlex(), rubber = createRubber(marks.add), guide = createGuideLine(), dust = createBlowingDust(), hollows = createHollows(surfaces, SOIL_LOOKS, soilShown);
   let car, shown, feet = feetOf(), track, hills, river, lamps = 0, wet = false, inside = false;
-  renderer.early = (gl, camera) => { hollows.prepare(gl, camera); cover.prepare(gl, camera, renderer.scene.children.filter(o => o.isGroup && o !== track.group && o !== river?.group), !inside && smoke.count > 0); };
+  renderer.early = (gl, camera, width, height) => { hollows.prepare(gl, camera); cover.prepare(gl, camera, renderer.scene.children.filter(o => o.isGroup && o !== track.group && o !== river?.group), !inside && smoke.count > 0, width, height); };
   canvas.addEventListener('webglcontextlost', surfaces.photos.lost);
   renderer.scene.add(marks.mesh, leaves.mesh, hollows.mesh, ...earth.meshes, smoke.mesh, life.mesh, guide.mesh);
   const middle = state => state._g34?.h || 5; // height of the centre of gravity
@@ -114,6 +114,7 @@ export function createStage(canvas, scenery) {
       track.update(state, dt);
       leaves.update(track.woods && opts.ambience !== false, state, track.height, dt);
       renderer.glow = opts.glow !== false && opts.detail !== false;
+      renderer.rebuild = !!opts.rebuild;
       renderer.mirror = wet && opts.puddles !== false && opts.detail !== false;
       guide.update(sim, still || sim.track.course ? 'off' : opts.line || 'full');
       const dry = !still && !wet && !sim.as48 && (sim.track.surf === 'dirt' || !!sim.track.rocks);

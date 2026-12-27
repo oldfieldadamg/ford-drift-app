@@ -46,7 +46,7 @@ gl_FragColor = vec4(c, 1.0);
 }
 
 export function createRenderer(canvas) {
-  let ratio = 1;
+  let ratio = 1, most = 1, rebuild; // rebuild: from rebuild.js, once it is wanted
   const gl = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   gl.toneMapping = CustomToneMapping;
   gl.debug.checkShaderErrors = location.hash === '#test'; // asking for errors makes the page wait for every shader
@@ -122,28 +122,35 @@ export function createRenderer(canvas) {
   /** Makes the picture the size and shape of its place on the page. Phones report a turn before the page has its new shape, so every picture checks. */
   let fitted = '', last;
   function fit() {
-    const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1, now = `${w} ${h} ${ratio}`;
+    const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1, sharp = rebuild && picture.rebuild ? most : ratio, now = `${w} ${h} ${sharp}`;
     if (now === fitted) return false;
     fitted = now;
-    gl.setPixelRatio(ratio);
+    gl.setPixelRatio(sharp);
     gl.setSize(w, h, false);
     camera.aspect = w / h;
     return true;
   }
-  fit();
   new ResizeObserver(() => { if (fit() && last) picture.draw(...last); }).observe(canvas); // also while the game is paused and draws nothing by itself
 
+  let asked = false, SHARE, LEAST;
+  function load() {
+    if (asked) return;
+    asked = true;
+    import('./rebuild.js').then(m => { ({ SHARE, LEAST } = m); rebuild = m.createRebuild(gl); }).catch(e => console.info('Every pixel is drawn', e));
+  }
   const picture = {
     glow: true, // light around bright places and rays of the sun
     mirror: false, // wet roads reflect
-    early: null, // (gl, camera): called before each picture, for what makes pictures of its own
+    rebuild: false, // draw fewer pixels and gather a sharp picture from the last ones
+    early: null, // (gl, camera, width, height of the picture): called before each picture, for what makes pictures of its own
     scene, cabin, setSky,
     get aspect() { return camera.aspect; },
-    /** Pixels drawn per screen pixel. */
-    setRatio(v) { ratio = v; }, // from the next picture on
+    /** Pixels drawn per screen pixel, and the most this screen gets. */
+    setRatio(v, all = v) { ratio = v; most = all; }, // from the next picture on
     /** view: from moveCamera(), or viewAt() of a replay, which has a near of its own. aside: [x, y], pixels to move the picture by. focus: [x, height, z] of the car. inside: the driver's cabin, { far, mirror, thin(on) }: from cockpit/cockpit.js, and thin leaves out what a mirror need not show. */
     draw(view, focus, inside) {
       last = [view, focus, inside];
+      if (picture.rebuild) load(); else if (rebuild) rebuild.dispose();
       fit();
       count.draws = count.triangles = 0;
       camera.position.set(...view.eye);
@@ -157,14 +164,17 @@ export function createRenderer(canvas) {
       camera.far = 30000;
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld();
-      picture.early?.(gl, camera);
+      const small = rebuild && picture.rebuild && Math.max(LEAST, SHARE * ratio / most), size = small || 1;
+      picture.early?.(gl, camera, Math.round(gl.domElement.width * size), Math.round(gl.domElement.height * size));
       if (inside?.mirror && before) reflect(inside.mirror, inside.thin);
       before = true;
       dome.position.copy(camera.position);
       const texel = SHADOW * 2 / 1024; // whole texels, so the shadow edge does not crawl
       sun.target.position.set(...focus.map(v => Math.round(v / texel) * texel));
       sun.position.copy(sun.target.position).addScaledVector(toSun, 300);
+      if (small) rebuild.begin(camera, small);
       render(scene, camera);
+      if (small) rebuild.finish(camera, scene.children.flatMap(o => (o.visible && o.userData.movers) || []));
       if (picture.mirror) glow.keep(camera); else WET.uMirror.value = 0;
       if (!inside) { if (picture.glow) glow.draw(camera, picture.mirror); return; }
       camera.near = 0.3;
@@ -178,7 +188,8 @@ export function createRenderer(canvas) {
     },
     /** Prepares the shaders of everything in the scene, also of what is hidden (a ghost, flames), so that its first appearance does not hold up a run. */
     warm() { gl.compile(scene, camera); },
-    get info() { return { ...count, geometries: gl.info.memory.geometries, textures: gl.info.memory.textures }; },
+    get info() { return { ...count, share: rebuild && picture.rebuild && Math.max(LEAST, SHARE * ratio / most) ** 2, geometries: gl.info.memory.geometries, textures: gl.info.memory.textures }; },
   };
+  fit();
   return picture;
 }

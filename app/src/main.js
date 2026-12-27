@@ -288,7 +288,7 @@ async function start() {
     sim.start({ car: run.car, track: run.track, mode: run.mode === 'tandem' ? 'drift' : run.mode });
     begin();
   }
-  function setSharpness() { sharp = createSharpness(mostSharp(window.devicePixelRatio, sim.save.opts.res)); renderer.setRatio(sharp.ratio); }
+  function setSharpness() { sharp = createSharpness(mostSharp(window.devicePixelRatio, sim.save.opts.res)); renderer.setRatio(sharp.ratio, sharp.most); }
 
   press = {
     ...press, ...createStarting(panel, { get sim() { return sim; } }, () => restart(), () => { unsaved = true; }),
@@ -391,7 +391,7 @@ async function start() {
     }
     if (paused) return;
     draw(loop.advance(seconds), Math.min(seconds, 0.05), now / 1000);
-    if (!(sim.state.cd > 2)) renderer.setRatio(sharp.frame(seconds)); // the first second is always slow
+    if (!(sim.state.cd > 2)) renderer.setRatio(sharp.frame(seconds), sharp.most); // the first second is always slow
     rate.frame(seconds, sharp, renderer.info, !(sim.state.cd > 2));
     if (ended) { const d = ended; ended = undefined; results(d); return; }
     flush();

@@ -19,6 +19,7 @@ const braking = (o, { dg }) => (dg ? dg.green == null || dg.clk < dg.green + o.r
 export function createRivals(scene, own = {}, warm = () => {}, insideOf = () => undefined) {
   const others = createOthers(), shade = createCarShade(), all = new Group();
   all.add(others.group, shade.mesh);
+  all.userData = others.group.userData;
   scene.add(all);
   let sim, garage, poses = [], ghost, ghostShown, single, field = '', ghostCar, env = null, turn = 0, ghostAt = 0, dims = {};
 

@@ -27,6 +27,7 @@ import { launchChecks } from './drive-launch.mjs';
 import { inMenu, menuChecks } from './drive-menu.mjs';
 import { onlineChecks } from './drive-online.mjs';
 import { replayChecks } from './drive-replay.mjs';
+import { rebuiltChecks } from './drive-rebuilt.mjs';
 import { reportChecks } from './drive-report.mjs';
 import { savesChecks } from './drive-saves.mjs';
 import { screenChecks } from './drive-screens.mjs';
@@ -409,6 +410,7 @@ try {
   if (!named.length || named.includes('launch')) await launchChecks({ newPage, origin, check });
   if (!named.length || named.includes('saves')) await savesChecks({ newPage, origin, check });
   if (!named.length || named.includes('replay')) await replayChecks({ newPage, origin, check, shots });
+  if (!named.length || named.includes('rebuilt')) await rebuiltChecks({ newPage, origin, check });
   if (named.includes('sound')) await soundChecks({ newPage, origin, check, shots });
   if (named.includes('workshop')) await workshopChecks({ newPage, origin, check, shots });
   if (named.includes('online')) await onlineChecks({ newPage, origin, check, shots });
@@ -417,7 +419,7 @@ try {
   if (named.includes('modes')) await races();
   if (named.includes('phone')) { await Promise.all([phone(), gamepad(), gamepadOnPhone()]); await fingers(); await seat({ newPage, origin, check }, shots); }
   if (named.includes('seat')) await seat({ newPage, origin, check }, shots);
-  const names = named.length ? named.filter(n => !['screens', 'launch', 'replay', 'phone', 'modes', 'cockpit', 'menu', 'sound', 'builder', 'workshop', 'online', 'report', 'saves', 'seat'].includes(n)) : [...Object.keys(CARS), ...Object.keys(TRACKS)], queue = names.map(n => (Object.hasOwn(CARS, n) ? ['skid', n] : [n]));
+  const names = named.length ? named.filter(n => !['screens', 'launch', 'replay', 'phone', 'modes', 'cockpit', 'menu', 'sound', 'builder', 'workshop', 'online', 'report', 'saves', 'seat', 'rebuilt'].includes(n)) : [...Object.keys(CARS), ...Object.keys(TRACKS)], queue = names.map(n => (Object.hasOwn(CARS, n) ? ['skid', n] : [n]));
   const field = { bots: 7, botCars: 'mixed', grid: 'back' };
   if (!named.length || named.includes('modes')) { // seven other cars, a drag race, tandem; the last three are the closest to the limits
     for (const t of ['suzuka', 'nurb', 'offroad', ...MOUNTAINS]) queue.push([t, undefined, 'race', field]);
