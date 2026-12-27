@@ -185,7 +185,7 @@ export function createTouch(root, tilt, onPress) {
     read() {
       if (!on) return STILL;
       const turn = held.right - held.left;
-      return { steer: turn || (steerMode === 'tilt' ? tilt.steer(opts) : held.stick), throttle: held.gas, brake: held.brake, hand: !!held.hand, boost: false, clutch: !!held.clutch };
+      return { steer: turn || (steerMode === 'tilt' ? tilt.steer(opts) : held.stick), throttle: held.gas, brake: held.brake, hand: !!held.hand, boost: false, clutch: !!held.clutch, ...(!turn && steerMode === 'tilt' && { hands: true }) };
     },
   };
 }
