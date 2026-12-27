@@ -97,6 +97,7 @@ Most wrapped: `startSession` (11 layers), `step` (10), `refreshMenu` (6), `effPa
     node tools/golden.mjs cockpit      # records v4.8's driver's seats and dice again
     node tools/golden.mjs online       # records which online board v4.8 picks for a run
     node tools/online-emulator-test.mjs # the online part on the real database rules, in the Firebase emulator; its first lines say how to start it
+    node tools/leaderboard-rules-test.mjs # what the database rules let through, in the same emulator; run after any change to firestore.rules
     node tools/golden.mjs own tracks   # records v4.8's Track Builder again, 25 s
 
 - `app/data/`, `app/test/golden/` and `app/test/live/` are data. Read their keys with a script.
@@ -182,5 +183,5 @@ Prefer numbers to screenshots. Take a screenshot only to judge how something loo
 
 - Player saves: `localStorage` key `ford_racing_drift_next` (the game) and `ford_racing_drift_v2` (v4.8's, only ever read; its progress is brought over once, `core/catch-up.js`), IndexedDB `ford_racing_drift` and `frd_music`, both version 1.
 - Car files (`ford-racing-drift-car`, version 1) and shared track codes (`#frd=FRD1:`) that players already have.
-- Firestore rules in `firebase/firestore.rules` are live. Test posts go to season `v0.0`, never to a real one.
+- Firestore rules in `firebase/firestore.rules` are live once published in the Firebase console, never by a push. They refuse results that are too good (`fastest()`, `maxPoints()`) and boards of versions before 5.9 except v4.8. `app/test/online-rules.test.js` fails when a release or a faster car no longer fits them. Test posts go to season `v0.0`, never to a real one.
 - Credits for car models, music and OpenStreetMap data, and the fan-project disclaimer.
