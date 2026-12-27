@@ -2,7 +2,7 @@
 
 Overwrite this file at the end of each session. One page at most: what is in flight, not history.
 
-**Updated:** Dec 26, 2026. 5.9 is the current version (Adam: "Yes, let's do that").
+**Updated:** Dec 27, 2026. 5.9 is the current version (Adam: "Yes, let's do that").
 
 ## Now
 
@@ -13,8 +13,7 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 
 ## Next
 
-- **Full forest, shade, sun rays and glow** (`docs/forest.md`), branch `claude/project-thread-9sefg9`, not in 5.9: Adam wants the game to look as nice as Strada and offered to stress test it. Next, if Adam likes it: the same trees on the road courses, Ebisu Minami and own mountain tracks; First reading on Adam's iPhone: 55 to 60, dips to the low 40s, mostly from the trees near the car. Those are made cheaper since (half of the forest's cost, table in `docs/forest.md`); waiting for the second reading. Songs were silent on every `/test-<name>/` page, because `siteFolder` did not know them: fixed here.
-- **Wet roads that mirror** (`docs/wet-roads.md`) and **a sharp picture from fewer pixels** (`docs/rebuilt-picture.md`, setting off by default), same branch, on trial on `/test-forest/`. Waiting for Adam's frame rate with the setting on and off, and whether fast cars leave trails. If it holds up, it could be on by default on phones.
+- **On trial at `/test-forest/`**, branch `claude/project-thread-9sefg9`, not in 5.9: grown trees, shade, sun rays and glow on every track with trees (`docs/forest.md`), leaves with depth, wet roads that mirror (`docs/wet-roads.md`), a sharp picture from fewer pixels, on by default on phones (`docs/rebuilt-picture.md`), and a sense of speed (`docs/speed.md`). Adam on an iPhone 17 Pro, before the last three steps: "FPS is similar but feels smoother with less dips", about 45 in a spin in rain at golden hour. Waiting for Adam on: trails gone, leaves, speed, frame rate on the race tracks. Then it goes to the thread that puts the next release together, source only.
 - **In other threads**, for the test version: soft mud and dirty trucks; whether the sound inside each car fits.
 - **Driver aids**: opponents still use the simple limit; no figures from a phone.
 - **Wheels**: Adam may supply rim models (what a file must be like: `docs/wheel-sizes.md`). Assumed: rim widths of the GTD, sizes of the RB22.

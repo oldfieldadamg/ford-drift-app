@@ -1,5 +1,6 @@
 // Runs in the browser for tools/trees.mjs: grows the trees with EZ-Tree, makes them light, and takes the picture of each that stands in for it far away.
 import * as THREE from 'three';
+import { SEEN, skyOf } from './shade.js';
 import { Tree, TreePreset } from 'ez-tree';
 import { getLeafTexture } from 'ez-tree-textures';
 
@@ -27,6 +28,8 @@ const WOODS = [
   { id: 'brush', from: 'Bush 2', seed: 1207, branch: { levels: 2, children: { 0: 10, 1: 2 }, sections: { 0: 1, 1: 2, 2: 1 }, segments: { 0: 3, 1: 3, 2: 3 } }, leaves: { type: 'pine', count: 2, size: 7 }, bark: [0.36, 0.3, 0.24], drawn: -1 },
 ];
 const join = (a, b) => { for (const k in b) a[k] = b[k] && typeof b[k] === 'object' ? join(a[k] || {}, b[k]) : b[k]; return a; };
+/** How bright a place is that sees this share of the sky, against the average of its tree: as text for a shader and as a function. */
+const TONE = (sky, mean) => `0.7 * pow(${sky} / ${mean}, 0.9)`, tone = (sky, mean) => Math.min(1, Math.max(0.1, 0.7 * (sky / mean) ** 0.9));
 const byte = v => Math.round(Math.min(1, Math.max(0, v)) * 255);
 
 /** One tree as points { p, n, uv, shade, wood } in threes, base at 0, 1 high. */
@@ -96,9 +99,9 @@ window.make = async set => {
   await new Promise(r => { THREE.DefaultLoadingManager.onLoad = r; setTimeout(r, 6000); });
   const canvas = document.createElement('canvas'); canvas.width = 1024 * OVER; canvas.height = 1024 * OVER;
   const gl = new THREE.WebGLRenderer({ canvas, alpha: true, preserveDrawingBuffer: true, premultipliedAlpha: false }); gl.setClearColor(0, 0); gl.autoClear = false; gl.outputColorSpace = THREE.LinearSRGBColorSpace; gl.clear();
-  const flat = (map, wood) => new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { map: { value: map }, wood: { value: new THREE.Vector3(...wood) } },
-    vertexShader: 'attribute vec2 at; attribute vec2 more; varying vec2 vAt, vMore; varying float vUp; void main() { vAt = at; vMore = more; vUp = normal.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: 'uniform sampler2D map; uniform vec3 wood; varying vec2 vAt, vMore; varying float vUp; void main() { vec4 c = vMore.y > 0.5 ? vec4(wood, 1.0) : texture2D(map, vAt); if (c.a < 0.45) discard; gl_FragColor = vec4(c.rgb * vMore.x * (0.86 + 0.2 * vUp), 1.0); }' });
+  const flat = (map, wood, sky, mean) => new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { map: { value: map }, wood: { value: new THREE.Vector3(...wood) }, mean: { value: mean }, ...sky },
+    vertexShader: 'attribute vec2 at; attribute vec2 more; varying vec2 vAt, vMore; varying vec3 vPlace; void main() { vAt = at; vMore = more; vPlace = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform sampler2D map; uniform vec3 wood; uniform float mean; varying vec2 vAt, vMore; varying vec3 vPlace; ${SEEN} void main() { vec4 c = vMore.y > 0.5 ? vec4(wood, 1.0) : texture2D(map, vAt); if (c.a < 0.45) discard; gl_FragColor = vec4(c.rgb * clamp(${TONE('seen(vPlace).a', 'mean')}, 0.1, 1.0), 1.0); }` });
   const maps = LEAF.map(l => { const t = getLeafTexture(l); t.colorSpace = THREE.NoColorSpace; t.premultiplyAlpha = false; t.needsUpdate = true; return t; });
   const quad = new THREE.PlaneGeometry(2, 2), show = (scene, camera, x, y, w, h) => { gl.setViewport(x * OVER, (1024 - y - h) * OVER, w * OVER, h * OVER); gl.setScissor(x * OVER, (1024 - y - h) * OVER, w * OVER, h * OVER); gl.setScissorTest(true); gl.clearDepth(); gl.render(scene, camera); };
   maps.forEach((map, i) => { const s = new THREE.Scene(); s.add(new THREE.Mesh(quad, new THREE.ShaderMaterial({ uniforms: { map: { value: map } }, blending: THREE.NoBlending, vertexShader: 'varying vec2 u; void main() { u = uv * 1.03 - 0.015; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'uniform sampler2D map; varying vec2 u; void main() { vec4 c = texture2D(map, u); gl_FragColor = u.x < 0.0 || u.y < 0.0 || u.x > 1.0 || u.y > 1.0 ? vec4(0.0) : c; }' }))); show(s, new THREE.Camera(), i * CELL, 0, CELL, CELL); });
@@ -110,7 +113,9 @@ window.make = async set => {
     g.setAttribute('position', new THREE.BufferAttribute(list(v => v.p.toArray()), 3)); g.setAttribute('normal', new THREE.BufferAttribute(list(v => v.n.toArray()), 3)); g.setAttribute('more', new THREE.BufferAttribute(list(v => [v.shade, v.wood]), 2));
     g.setAttribute('at', new THREE.BufferAttribute(list(v => [(v.uv[0] * 1024 / CELL - cell - 0.015) / 0.97, 1 - (v.uv[1] * 1024 / CELL - 0.015) / 0.97]), 2));
     const reach = Math.max(...points.map(v => Math.hypot(v.p.x, v.p.z))), scene = new THREE.Scene(), wide = Math.max(reach, 1.0 * CELL / TALL / 2) * 1.02, high = wide * 2 * TALL / CELL; // the cell: wide to each side, high up
-    scene.add(new THREE.Mesh(g, flat(maps[cell], kind.bark)));
+    const { uniforms, each } = skyOf(gl, g, maps[cell]), leaves = points.map((v, k) => (v.wood ? -1 : each[k * 4 + 3])).filter(s => s >= 0), mean = leaves.length ? leaves.reduce((a, b) => a + b, 0) / leaves.length : 0.6;
+    points.forEach((v, k) => { v.shade = tone(each[k * 4 + 3], mean); if (!v.wood) v.n = v.n.multiplyScalar(0.35).add(new THREE.Vector3().fromArray(each, k * 4).normalize()).normalize(); });
+    scene.add(new THREE.Mesh(g, flat(maps[cell], kind.bark, uniforms, mean)));
     const camera = new THREE.OrthographicCamera(-wide, wide, high - 0.01, -0.01, 0.1, 10); camera.position.set(0, 0, 5);
     const top = Math.min(1, 1.03 / high); // no more of the cell than the tree needs: above some of them there is grass
     camera.top = high * top - 0.01; camera.updateProjectionMatrix();

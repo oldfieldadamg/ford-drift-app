@@ -1,6 +1,7 @@
 // The trees and bushes of the off-road park and the mountain roads: real shapes near the car, all in one draw, and a picture that turns to the camera for each one further away, all in another. The look: world/tree-shader.js.
 // Grown with EZ-Tree by tools/trees.mjs; where they stand: world/build/park.js and woods.js.
 import { BatchedMesh, BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Matrix4, Mesh, Vector4 } from 'three';
+import { eggOf } from '../world/crown.js';
 
 const REACH = 480, BUSHES = 0.5, MOST = { trees: 42, woods: 56, phone: 26 }; // units up to which trees are real shapes, the share of it for bushes, and how many at most: where they stand closer, they reach less far. phone: the leaves of the nearest trees are most of the work there
 const SEEN = 1700, AGAIN = 300; // bushes are drawn up to here; after how many units the pictures are put in order again
@@ -15,7 +16,9 @@ export function readTrees({ meta, buffer }) {
       for (let k = 0; k < 3; k++) { position[i * 3 + k] = view.getInt16(at + k * 2, true) / 16000; normal[i * 3 + k] = view.getInt8(at + 8 + k); }
       leaf.set([view.getUint16(at + 12, true) / 65535, view.getUint16(at + 14, true) / 65535, view.getUint8(at + 6) / 255, view.getUint8(at + 7)], i * 4);
     }
-    return { bark, geometry: new BufferGeometry().setAttribute('position', new BufferAttribute(position, 3)).setAttribute('normal', new BufferAttribute(normal, 3, true)).setAttribute('leaf', new BufferAttribute(leaf, 4))
+    const egg = eggOf(position, leaf), crown = new Float32Array(points * 3);
+    for (let i = 0; i < points; i++) crown.set([egg.mid, 1 / egg.half, 1 / egg.wide], i * 3);
+    return { bark, egg, geometry: new BufferGeometry().setAttribute('position', new BufferAttribute(position, 3)).setAttribute('normal', new BufferAttribute(normal, 3, true)).setAttribute('leaf', new BufferAttribute(leaf, 4)).setAttribute('crown', new BufferAttribute(crown, 3))
       .setIndex(new BufferAttribute(new Uint16Array(buffer.slice(start + points * 16, start + points * 16 + corners * 2)), 1)) };
   });
 }
@@ -32,17 +35,18 @@ export function createTrees(surfaces, growth) {
       if (!list?.length || !files) return NONE;
       const { kinds } = files.meta;
       const { shapes, near, far } = known[set] ||= { shapes: readTrees(files), near: surfaces.trees(files.texture, uTreesTo, 'NEAR'), far: surfaces.trees(files.texture, uTreesTo) };
-      const pictures = new InstancedBufferGeometry(), n = list.length, spot = new Float32Array(n * 4), cell = new Float32Array(n * 4), paint = new Float32Array(n * 4), bush = new Float32Array(n * 2), ids = kinds.map(k => k.id);
+      const pictures = new InstancedBufferGeometry(), n = list.length, spot = new Float32Array(n * 4), cell = new Float32Array(n * 4), paint = new Float32Array(n * 4), bush = new Float32Array(n * 2), egg = new Float32Array(n * 3), ids = kinds.map(k => k.id);
       const of = list.map(t => ids.indexOf(t.kind));
       list.forEach((t, i) => {
         const k = of[i], { wide, high, share } = kinds[k], left = k % 4 / 4, flip = Math.sin(t.turn) < 0;
         spot.set([t.x, t.y, t.z, t.tall * high], i * 4); // the picture is a little higher than the tree
         cell.set([left + (flip ? 0.249 : 0.001), left + (flip ? 0.001 : 0.249), 0.25 + (k >> 2) * 0.375 + 0.375 * (1 - share), wide * 2 / high], i * 4);
         paint.set(t.tint, i * 4); bush.set([t.bush ? 1 : 0, share], i * 2);
+        const e = shapes[k].egg; egg.set([e.mid / high, e.half / high, e.wide / high], i * 3);
       });
       pictures.setAttribute('position', new BufferAttribute(new Float32Array([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0]), 3)).setAttribute('normal', new BufferAttribute(new Float32Array(12).fill(0.577), 3)).setIndex([0, 1, 2, 0, 2, 3]);
       // What the graphics card gets: the nearest squares of the map first, because they hide much of what comes after, and no bushes far away.
-      const parts = Object.entries({ spot, cell, paint, bush }).map(([name, all]) => { const size = name === 'bush' ? 2 : 4, a = new InstancedBufferAttribute(new Float32Array(n * size), size).setUsage(DynamicDrawUsage); pictures.setAttribute(name, a); return { all, size, a }; });
+      const parts = Object.entries({ spot, cell, paint, bush, egg }).map(([name, all]) => { const size = all.length / n, a = new InstancedBufferAttribute(new Float32Array(n * size), size).setUsage(DynamicDrawUsage); pictures.setAttribute(name, a); return { all, size, a }; });
       pictures.instanceCount = 0;
       const away = new Mesh(pictures, far), sum = f => shapes.reduce((v, { geometry }) => v + f(geometry), 0), close = new BatchedMesh(most, sum(g => g.getAttribute('position').count), sum(g => g.getIndex().count), near);
       away.frustumCulled = close.frustumCulled = false; away.renderOrder = close.renderOrder = 0.1; // after everything solid: a graphics card skips leaves that are hidden, but cannot skip what leaves hide

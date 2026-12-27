@@ -17,6 +17,6 @@ Our own choices, not measured: 1/75 second (a film camera has 1/48, action camer
 
 ## What it costs
 
-One copy of the picture that glow and wet roads make anyway, and up to seven looks for the points at the sides. COSTS
+One copy of the picture that glow and wet roads make anyway, and up to seven looks for the points at the sides. On the software renderer, 1280 x 720 pixels, five places on Haruna and Tsukuba: about 365 ms a picture without it and 410 ms with it, 12% more. Below 45 mph it costs nothing. Not measured on a phone.
 
 After a change: `node --test app/test/rush.test.js`, then pictures at 60, 90 and 150 mph with the chase, close and cockpit cameras.
