@@ -10,7 +10,7 @@ const ICONS = {
   reset: '<path d="M5 12a7 7 0 1 0 2.2-5.1"/><path d="M5 3v5h5"/>',
   gas: '<path d="M9.2 2.5h5.6a1.8 1.8 0 0 1 1.8 2l-.9 15.2a1.8 1.8 0 0 1-1.8 1.8h-3.8a1.8 1.8 0 0 1-1.8-1.8L7.4 4.5a1.8 1.8 0 0 1 1.8-2z"/><path d="M10.2 7h3.6M10.4 10.4h3.2M10.5 13.8h3M10.7 17.2h2.6"/>',
   brake: '<path d="M4.6 5.5h14.8a1.6 1.6 0 0 1 1.6 1.8l-1.2 9.8a1.6 1.6 0 0 1-1.6 1.4H5.8a1.6 1.6 0 0 1-1.6-1.4L3 7.3a1.6 1.6 0 0 1 1.6-1.8z"/><path d="M7.2 9.2h9.6M7.5 12h9M7.8 14.8h8.4"/>',
-  hand: '<path d="M3.5 21H15l-1.4-4.6H6z"/><g class="lever"><path d="M9.7 16.4l3-4.8"/><path d="M10.9 10.4l4.7-7.5a2.55 2.55 0 0 1 4.3 2.7l-4.7 7.5z" fill="currentColor"/></g>',
+  hand: '<g fill="currentColor" stroke="none"><g class="lever"><g transform="translate(6.2 18.2) rotate(-44) scale(.97)"><path d="M0-1.5H7V1.3H0z"/><path d="M7-1.9 17.3-2.4a1.3 1.3 0 0 1 1.4 1.2l.2 2.6a1.2 1.2 0 0 1-1.3 1.3q-1.3-1.1-2.5.1-1.3-1.1-2.5.1-1.3-1.1-2.5.1L7.4 2.5a.7.7 0 0 1-.7-.6L6.4-1.2a.6.6 0 0 1 .6-.7z"/><rect x="19.2" y="-1.3" width="1.5" height="2.3" rx=".6"/></g></g><path d="M4.6 17.2h4.3l2.2 2h8.2l1.7 2.8H2.2z"/></g>', // lever with finger grip and button, on its bracket
   clutch: '<rect class="pressed" x="1.5" y="8" width="7" height="8.5" rx="1.6" fill="currentColor"/><g stroke-width="1.6" opacity=".8"><rect x="11" y="8" width="5" height="8.5" rx="1.5"/><rect x="18.6" y="4" width="4" height="15" rx="1.5"/></g>',
   left: '<path d="M15 4l-8 8 8 8"/>',
   right: '<path d="M9 4l8 8-8 8"/>',
