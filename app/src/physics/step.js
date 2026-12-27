@@ -69,7 +69,9 @@ export function v38Smoke(sim,c){
  const hp=clamp((sim.P.power||500)/560,0.25,1.7),sp=clamp((c.sp||0)/420,0,1.6),sl=clamp(((c.slip||0)+8)/38,0.4,1.3);
  return (sim.P.smoke||1)*(0.25+0.75*hp)*(0.3+0.85*sp)*sl;
 }
-function v41Nitro(sim){return upLevel(sim,'turbo')>0;}
+const v41Nitro=sim=>(sim.as48?upLevel(sim,'turbo'):sim.P.kit.shot)>0;
+const NITRO=0.008; // of a 10 lb bottle, for each hp: 0.8 lb in 10 s give 100 hp. It is not filled up in a run
+const drain=sim=>sim.as48?32:sim.P.kit.shot*NITRO; // % of the bottle in a second
 function v41BoostOk(sim,c){c=c||sim.G;return !!(c&&c.gm&&c.gm!=='drift'&&v41Nitro(sim));}
 const HOLD={
  stiff:9,   // on tarmac every car answers the steering at least this quickly (per second), whatever its grip
@@ -138,8 +140,8 @@ export function drive(sim,c,T,dt){
  const dirt=T.surf==='dirt',air=!!c.air,ofr=dirt?sim.P.dirtK:sim.P.offroad;
  if(stageProgress(sim,c,T,tq,on,dt))return;
  const boosting=inp.boost&&c.boost>0&&inp.throttle>0&&c.cd<=0;c.boosting=boosting;
- if(boosting)c.boost=Math.max(0,c.boost-32*dt);else c.boost=Math.min(100,c.boost+sim.P.boostRegen*dt);
- const pw=sim.P.power*(boosting?sim.P.boostMul:1);let mx=sim.P.maxSpeed*(boosting?1.15:1);
+ if(boosting)c.boost=Math.max(0,c.boost-drain(sim)*dt);else c.boost=Math.min(100,c.boost+sim.P.boostRegen*dt);
+ const pw=sim.P.power*(boosting?sim.P.boostMul:1);let mx=sim.P.maxSpeed*(boosting&&sim.as48?1.15:1);
  if(off)mx*=lerp(0.5,0.95,ofr);else if(dirt)mx*=lerp(0.82,1,ofr);
  const vf0=vf,loose=dirt&&!sim.as48&&!v40On(sim,c,vf)&&c.gm!=='drag',road=!air&&!dirt&&roadOn(sim,c),s46=!air&&(loose||road||v46On(sim,c));c.s46=s46;if(!road)c.feel=null; // v4.6: Simulation tyre model does its own drive, brakes, drag and yaw
  const v4a=c.v4p; // real drive, in slides too

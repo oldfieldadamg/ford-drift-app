@@ -41,5 +41,5 @@ export const dirtGrip = sim => DIRT_GRIP * clamp(+sim.save.opts.dirtGrip || 1, 0
 export function latLimit(car, P, gS, v, k = GRIP) {
   const { g, cla } = TESTED[car.id] || CLASS[v4pAutoCls(car)];
   const tune = Math.sqrt(clamp(P.grip / testedGrip(car), 0.35, 2)), surface = Math.max(gS / P.grip, 0.05) ** 0.75;
-  return k * g * tune * surface * (V4P_G + cla * 0.5 * V4P_RHO * v * v / (+P.mass || 1500));
+  return k * g * tune * surface * (V4P_G + cla * (P.air || 1) * 0.5 * V4P_RHO * v * v / (+P.mass || 1500));
 }

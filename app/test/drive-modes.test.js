@@ -1,4 +1,4 @@
-// What came with 5.1: drive modes led by the race type, the two steering locks, upgrades that come off.
+// What came with 5.1: drive modes led by the race type, the two steering locks, what a car may drive on.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { data } from './load.js';
@@ -82,25 +82,6 @@ test('low speed: the steering follows a little later, the same at every frame ra
   assert.ok(fast < 0.13, `${fast}`);
   assert.ok(slow > 0.2 && slow < 0.4, `${slow}`);
   assert.ok(Math.abs(reach(3, 0.9, 1 / 60) - reach(3, 0.9, 1 / 240)) < 0.02);
-});
-
-test('every upgrade comes off and goes back on without losing its levels', () => {
-  const sim = make({ credits: 1e6 }), g = sim.garage, stock = { ...sim.params };
-  for (const u of g.upgrades()) { assert.equal(u.on, false); g.buy(u.k); g.buy(u.k); }
-  const full = { ...sim.params }, credits = g.credits;
-  assert.ok(full.power > stock.power && full.grip > stock.grip && full.scoreMul > stock.scoreMul);
-  for (const u of g.upgrades()) g.fit(u.k, false);
-  assert.deepEqual({ ...sim.params }, stock);
-  assert.ok(g.upgrades().every(u => u.level === 2 && !u.on));
-  assert.deepEqual({ ...make(sim.save).params }, stock); // it stays off
-  for (const u of g.upgrades()) g.fit(u.k, true);
-  assert.deepEqual({ ...sim.params }, full);
-  assert.equal(g.credits, credits);
-  g.fit('engine', false);
-  g.buy('engine'); // a new level is fitted
-  assert.deepEqual(g.upgrades().find(u => u.k === 'engine').on, true);
-  g.fit('nothing', false);
-  assert.deepEqual(sim.save.upOff, {});
 });
 
 test('a save from 5.0: Rally kits are paid back once, and the race types lead again', () => {

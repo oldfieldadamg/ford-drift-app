@@ -13,7 +13,8 @@ function allTracks() { // each mountain and each measured track is its own file
 
 export const recordings = folder('test/golden/');
 export const live = folder('test/live/');
-export const data = { colliders: folder('data/colliders/'), cars: folder('data/cars/'), tracks: allTracks(), models: folder('data/models/') };
+// anyPart: these tests are about the physics, so every slider is open. What the SHOP opens is in parts.test.js.
+export const data = { anyPart: true, colliders: folder('data/colliders/'), cars: folder('data/cars/'), tracks: allTracks(), models: folder('data/models/') };
 
 export { seeded } from './replay.js';
 export const inputsOf = rec => rec.inputs || recordings[rec.inputsFrom].inputs;

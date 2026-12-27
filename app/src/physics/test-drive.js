@@ -1,6 +1,6 @@
 // A silent test drive for the tuning page: what the set-up of a car does in a bend, out of it, off the gas and on the brakes. The same driving models as in a run, on an endless flat road or on flat, firm earth, in dry weather, without anything of the player's run.
 import { balance, chassisOf, placeOf } from './chassis.js';
-import { curCar, effParams, setTune, tuneOf } from './cars.js';
+import { curCar, effParams } from './cars.js';
 import { V4PU, v4pEnv, v4pModelOf, v4pReal, v4pState } from './drivetrain.js';
 import { looseGround } from './dirt.js';
 import { skidpad } from './grip.js';
@@ -88,15 +88,11 @@ const DRIFTS = [
 ];
 
 /**
- * Drives all parts for the car in use with this tune where it drives now (placeOf in chassis.js), one for each call of the returned function, which gives the results when done, and until then undefined.
+ * Drives all parts for the car in use, sim: from trial() in parts.js, where it drives now (placeOf in chassis.js), one for each call of the returned function, which gives the results when done, and until then undefined.
  * Outside Drift { side: g, or 0 for a spin, spare: how much more grip the rear end has than the front one, %, not on dirt, exit: mph or 0 for a spin, lift: %, stop: feet, turn: % }.
  * In Drift { goes: s until it slides, angle: degrees, kept: mph after 4 s, swing: s, 0 if it never gets there }.
  */
-export function testDrive(sim, tune) {
-  const car = curCar(sim), kept = tuneOf(sim, car.id), { drift, dirt } = placeOf(sim);
-  let P;
-  setTune(sim, car.id, tune);
-  try { P = effParams(sim, car); } finally { setTune(sim, car.id, kept); }
-  const own = { ...sim, P }, out = {}, todo = drift ? [...DRIFTS] : [...PARTS];
+export function testDrive(sim) {
+  const { drift, dirt } = placeOf(sim), own = { ...sim, P: effParams(sim, curCar(sim)) }, out = {}, todo = drift ? [...DRIFTS] : [...PARTS];
   return () => { todo.shift()?.(own, out, dirt ? 'dirt' : 'road'); return todo.length ? undefined : out; };
 }
