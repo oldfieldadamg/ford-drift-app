@@ -2,7 +2,7 @@
 import { BufferAttribute, BufferGeometry, CanvasTexture } from 'three';
 import { mounting, offsets, shapeOf } from '../../physics/wheel-offset.js';
 import { METAL, PLAIN } from '../materials.js';
-import { HIGH, WIDE, writeLetters } from './letters.js';
+import { HIGH, STICKERS_HIGH, WIDE, writeLetters, writeStickers } from './letters.js';
 import { Skin, te37 } from './te37.js';
 
 export { mounting, offsets, shapeOf };
@@ -48,29 +48,31 @@ function brake({ R, shape, pad, edge }) {
   return { disc, hat, caliper };
 }
 
-let words;
-function picture() {
-  if (words) return words;
+const drawn = new Map();
+function picture(write, height) {
+  if (drawn.has(write)) return drawn.get(write);
   const canvas = document.createElement('canvas');
-  Object.assign(canvas, { width: WIDE, height: HIGH });
-  writeLetters(canvas.getContext('2d'));
-  words = new CanvasTexture(canvas);
+  Object.assign(canvas, { width: WIDE, height });
+  write(canvas.getContext('2d'));
+  const words = new CanvasTexture(canvas);
   words.anisotropy = 4;
+  drawn.set(write, words);
   return words;
 }
 const bright = ({ r, g, b }) => 0.2 * r + 0.7 * g + 0.1 * b;
 
-/** Materials: satin paint, and the letters, which are light on dark wheels and dark on light ones. kinds: from carMaterials(). finish: '#rrggbb'. */
+/** Materials: satin paint, and the letters, which are light on dark wheels and dark on light ones, and the stickers. kinds: from carMaterials(). finish: '#rrggbb'. */
 export function volkMaterials(kinds, finish) {
-  const paint = kinds.other('forged', { vertexColors: true, roughness: 0.36, metalness: 0.7, envMapIntensity: 1.7 }), letters = kinds.other('letters', { map: picture(), alphaTest: 0.35, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const printed = { alphaTest: 0.35, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
+  const paint = kinds.other('forged', { vertexColors: true, roughness: 0.36, metalness: 0.7, envMapIntensity: 1.7 }), letters = kinds.other('letters', { map: picture(writeLetters, HIGH), ...printed }), stickers = kinds.other('stickers', { map: picture(writeStickers, STICKERS_HIGH), ...printed });
   paint.color.set(finish);
   letters.color.setScalar(bright(paint.color) > 0.3 ? 0.05 : 0.8);
-  return kind => ({ paint, letters }[kind] || kinds[kind]);
+  return kind => ({ paint, letters, stickers }[kind] || kinds[kind]);
 }
 
-/** One wheel and its brake: { wheel, caliper, tris }, each { geometry, materials }. size: as in tyre-size.js. on: from mounting(). unit: game units in a mm. fine: see te37.js. brakes: false where the car's model has calipers of its own. */
-export function volkWheel(size, on, unit, { fine = 0.5, brakes = true } = {}) {
-  const w = te37({ d: size[2], j: size[3], et: on.et, lugs: on.lugs, pcd: on.pcd, fine }), b = brake(w);
-  const wheel = join([['paint', w.paint, shade(w)], [METAL, w.lip, POLISHED], [METAL, w.steel, NUT], [METAL, b.disc, IRON], [PLAIN, w.dark, RUBBER], [PLAIN, b.hat, HAT], ['letters', w.letters]], unit);
+/** One wheel and its brake: { wheel, caliper, tris }, each { geometry, materials }. size: as in tyre-size.js. on: from mounting(). style: te37 or te37v. unit: game units in a mm. fine: see te37.js. brakes: false where the car's model has calipers of its own. */
+export function volkWheel(size, on, unit, { style, fine = 0.5, brakes = true } = {}) {
+  const w = te37({ style, d: size[2], j: size[3], et: on.et, lugs: on.lugs, pcd: on.pcd, fine }), b = brake(w);
+  const wheel = join([['paint', w.paint, shade(w)], [METAL, w.lip, POLISHED], [METAL, w.steel, NUT], [METAL, b.disc, IRON], [PLAIN, w.dark, RUBBER], [PLAIN, b.hat, HAT], ['letters', w.letters], ['stickers', w.stickers]], unit);
   return { wheel, caliper: brakes ? join([[PLAIN, b.caliper, RED]], unit) : undefined, shape: w.shape };
 }

@@ -128,7 +128,6 @@ export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
   const fv=bf>0.5?Math.atan2(bl+av*g.a,bf):0;
   const bs=bf>0.5?Math.abs(Math.atan2(bl,bf)):0,grow=X.loose&&bf>3?-(av-ay/bf)*Math.sign(bl)*57.3*K.look:0,back=X.loose?hands*clamp((bs*57.3+grow-K.from)/K.band,0,1):0,ik=X.loose?1-back:1-(1-K.inSl)*clamp((bs*57.3-10)/30,0,1)*al; // on dirt the help steers against a growing slide, as a driver does
   dl=clamp((X.loose?al+(K.most-al)*back:al)*clamp(fv,-lock,lock)*clamp((bf-0.5)/3,0,1)+turn*dIn*ik,-lock,lock);
-  const foot=X.loose&&!hand?hands*K.lift*clamp((bs*57.3+grow*K.fore-K.liftFrom)/K.liftOver,0,1):0;
   const cd=Math.cos(dl),sd=Math.sin(dl);
   // loads
   const dNx=m*(sits?squatPress(c,ch.squat):now?squatLoad(c):ax)*g.h/g.L,Nf=Math.max(0.1*m*G0,m*G0*g.b/g.L-dNx),Nr=Math.max(0.1*m*G0,m*G0*g.a/g.L+dNx);
@@ -155,7 +154,7 @@ export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
   grab=Fw[0]*(dsp[0]>0)+Fw[1]*(dsp[1]>0);
   const slipping=slips&&c.eng!=null,Fe=slipping?Math.max(Fd,bite(c,inp.throttle,wheelSpeed(S,dsp),h)*real):Fd,apart=slipping||(inp.clutch&&hasEngine(sim,c)); // apart: the engine does not turn with the wheels
   for(let a2=0;a2<2;a2++){
-   const mi=m*(dsp[a2]>0&&!apart?K.wI:K.wI0),Fdr=Fe*(1-foot)*dsp[a2]*(Fe>0?clamp(1-(S.w[a2]-top)/2,0,1):1);
+   const mi=m*(dsp[a2]>0&&!apart?K.wI:K.wI0),Fdr=Fe*dsp[a2]*(Fe>0?clamp(1-(S.w[a2]-top)/2,0,1):1);
    let wv=S.w[a2];
    wv+=h*(Fdr-Fw[a2])/(mi+h*Kw[a2]);
    const B=(a2===0?Bt*K.bias:Bt*(1-K.bias))+(a2===1&&hand?K.hb*mu*rhb*Nr:0);
@@ -169,7 +168,7 @@ export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
     S.half[a2]=half;}
   }
   if(ch&&dsp[0]>0&&dsp[1]>0){ // all-wheel drive: the coupling in the middle moves drive to the axle that turns slower, as in road.js
-   const own=m*(apart?K.wI0:K.wI),f=own+h*Kw[0],r=own+h*Kw[1],most=h*CENTRE*Math.abs(Fe)*(1-foot)/f,move=clamp((S.w[0]-S.w[1])*r/(f+r),-most,most);
+   const own=m*(apart?K.wI0:K.wI),f=own+h*Kw[0],r=own+h*Kw[1],most=h*CENTRE*Math.abs(Fe)/f,move=clamp((S.w[0]-S.w[1])*r/(f+r),-most,most);
    S.w[0]-=move;S.w[1]+=move*f/r;}
   // drag: aero, rolling, off-road
   const vv=Math.hypot(bf,bl);

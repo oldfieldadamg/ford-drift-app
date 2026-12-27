@@ -52,7 +52,7 @@ body:not(.touchui) #hud { --side: max(0px, 50vw - 100vh); } /* on a very wide sc
 .hud-round .nums small { font-size: 14px; }
 .hud-round #hAids i { width: 32px; }
 .hud-round #hDial :is(.boost, .tyres) { width: 130px; margin-inline: auto; }
-.hud-round:is(.dials, .hud-min.touchui) .nums { margin-top: 0; }
+.hud-round:is(.dials, .hud-min.touchui) .nums { margin-top: 6px; }
 #hSlip, #hChain { left: 0; top: 0; white-space: nowrap; transition: opacity .3s; }
 #hSlip { display: flex; flex-direction: column; align-items: center; font-size: 26px; }
 #hSlip.front { flex-direction: column-reverse; }

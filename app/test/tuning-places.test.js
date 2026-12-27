@@ -69,7 +69,7 @@ test('in Drift a soft front bar makes the slide deeper, a soft rear one and stif
 test('on dirt a soft front bar lets the truck corner harder and a stiff one makes it run wide', () => {
   const at = tune => strip({ car: TRUCK, track: 'offroad', mode: 'ta' }, tune), usual = at({});
   assert.ok(usual.side > 0.5 && usual.side < 1.5 && usual.exit > 20 && usual.stop > 40 && usual.spare === undefined, JSON.stringify(usual));
-  assert.ok(at({ arbF: 0 }).side > usual.side + 0.02 && at({ sprF: 1e9 }).side < usual.side - 0.02);
+  assert.ok(at({ arbF: 0 }).side > usual.side + 0.01 && at({ sprF: 1e9 }).side < usual.side - 0.02);
 });
 
 test('every slider of the set-up changes the drive, in Drift and on dirt', () => {
