@@ -1,4 +1,4 @@
-// Offset of a wheel (ET, or inset: how far its mounting face lies outside its middle, mm), and the shape a TE37 or TE37V has at each size. No three.js here.
+// Offset of a wheel (ET, or inset: how far its mounting face lies outside its middle, mm), how each car's wheels are bolted on, and the shape a TE37 or TE37V has at each size. No three.js here.
 // From RAYS' own size tables, see docs/te37.md: half the width less offset less "hub clearance" is nearly the same for every wheel with the same face.
 import { clamp } from './util.js';
 
@@ -18,7 +18,7 @@ const made = (face, d, j) => j >= FROM[face - 1] - (d < 17 && (face === 2 || fac
 
 /** TE37s in 14 and 15 inches have a shape of their own, measured in photos of a 14x7 +0: the spokes end behind the rim and run down to a deep hub. FLOOR: depth of the flat floor around the bore, mm; it stays up to there when the offset gets lower. LEAST: metal between floor and mounting face. */
 const FLOOR = [82, 8], LEAST = 20, SMALL = 16; // FLOOR: at 7 inches, and for each inch more; SMALL: inches, below which they are made this way
-const small = (d, style) => d < SMALL && style !== 'te37v', floorOf = (j, pad) => Math.min(FLOOR[0] + (j - 7) * FLOOR[1], pad - LEAST);
+const small = (d, style) => d < SMALL && style === 'te37', floorOf = (j, pad) => Math.min(FLOOR[0] + (j - 7) * FLOOR[1], pad - LEAST);
 
 /**
  * The TE37 of this size, by style:
@@ -39,9 +39,14 @@ export function shapeOf(d, j, et, style = 'te37') {
   const to = j * HALF + 12 - et - BOWL, i = SUNK.findIndex((s, n) => to - s <= UPTO[n] || n === 3); // 12: from the bead to the edge of the rim
   return { rim: ['S', 'M', 'L', 'LL'][i], sunk: SUNK[i], hub: Math.max(8, to - SUNK[i]) };
 }
+/** The other wheels take every offset at which there is room for their disc: how far their mounting face lies behind the rim's edge, mm, at least and at most. */
+const ROOM = { watanabe: [60, 240], rpf1: [48, 180], bbsrs: [50, 240], meister: [50, 240] };
 /** The smallest and largest offset there is for a width, mm. */
 export function offsets(d, j, style = 'te37') {
+  const room = ROOM[style];
+  if (room) return [Math.max(-60, Math.ceil(j * HALF + 12 - Math.min(room[1], j * HALF * 2 + 8))), Math.floor(j * HALF + 12 - room[0])];
   if (small(d, style)) return [Math.max(-50, Math.ceil(j * HALF + 12 - FLOOR[0] - (j - 7) * FLOOR[1] - 60)), Math.floor(j * HALF + 12 - LEAST - 28)];
+  if (style === 'te37g') return [Math.max(-50, Math.ceil(j * HALF - faceDepth(j >= FROM[4] ? 5 : j >= FROM[1] - 1 ? 3 : 1, d) - THICK)), Math.floor(j * HALF - faceDepth(1, d) - THIN[0])];
   const top = style === 'te37v' ? j * HALF + 12 - BOWL - SUNK[0] - 10 : j * HALF - faceDepth(1, d) - THIN[0];
   return [Math.max(-50, Math.ceil(j * HALF + 12 - BOWL - SUNK[3] - 60)), Math.floor(top)];
 }
@@ -53,8 +58,8 @@ export const HUBS = {
   cartoon_sports_car_orig: { et: [22, 22], pcd: 130 }, f150_raptor_r: { et: [34, 34], lugs: 6, pcd: 135 }, ford_bronco_4dr_2022: { et: [30, 30], lugs: 6, pcd: 139.7 }, redbull_rb22_2026: { et: [30, 30] },
 };
 const USUAL = { et: [35, 35], lugs: 5, pcd: 114.3 };
-/** A wheel of the player's choice on a car: { et: its offset, out: how far it stands further out than the car's own, both mm, lugs, pcd }. id: of the car. axle: front or back. size: as in tyre-size.js. wanted: { front, back } from the look, or nothing for the car's own offset. style: te37 or te37v. */
+/** A wheel of the player's choice on a car: { et: its offset, out: how far it stands further out than the car's own, both mm, lugs, pcd }. id: of the car. axle: front or back. size: as in tyre-size.js. wanted: { front, back } from the look, or nothing for the car's own offset, or for 0 on a small TE37. style: one of REAL_WHEELS. */
 export function mounting(id, axle, [, , d, j], wanted, style) {
-  const hub = { ...USUAL, ...(Object.hasOwn(HUBS, id) ? HUBS[id] : undefined) }, own = hub.et[axle === 'front' ? 0 : 1], et = clamp(wanted?.[axle] ?? own, ...offsets(d, j, style));
+  const hub = { ...USUAL, ...(Object.hasOwn(HUBS, id) ? HUBS[id] : undefined) }, own = hub.et[axle === 'front' ? 0 : 1], et = clamp(wanted?.[axle] ?? (small(d, style) ? 0 : own), ...offsets(d, j, style));
   return { et, own, out: own - et, lugs: hub.lugs, pcd: hub.pcd };
 }

@@ -105,8 +105,8 @@ export function createGarage(sim) {
     setLook(patch) { setLook(sim, cur(), patch); retuned(sim); },
     /** Its tyres and rims, as tyre-size.js writes them: { stock: { front, back }, now: { front, back } }. */
     wheelSizes() { return sizesOf(cur().id, cur().pkg?.mesh?.wheels || [], lookOf(sim)); },
-    /** sizes: { front, back }, or null for the ones it came with. */
-    setWheelSizes(fit) { setLook(sim, cur(), { fit, rim: null, side: null, wWid: 1, ...(fit ? {} : { et: null }) }); retuned(sim); },
+    /** sizes: { front, back }, or null for the ones it came with. more: what changes with them, such as et or wStyle. */
+    setWheelSizes(fit, more) { setLook(sim, cur(), { fit, rim: null, side: null, wWid: 1, ...(fit ? {} : { et: null }), ...more }); retuned(sim); },
     get tyre() { return lookOf(sim).tyre; },
     setTyre(tyre) { if (Object.hasOwn(TYRES, tyre)) { setLook(sim, cur(), { tyre }); retuned(sim); } },
     /** The player's choice of driven wheels ('' for the car's own), what is used now, and the car's own. */

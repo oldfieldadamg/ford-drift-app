@@ -5,13 +5,14 @@ import { partGeometry, place, shadowGeometry } from './car-mesh.js';
 import { materialsFor } from './car-pictures.js';
 import { COVER, hullOf } from './cover.js';
 import { GLASS, PAINT } from './materials.js';
+import { REAL_WHEELS } from '../physics/car-data.js';
 import { mounted, sidewall } from '../physics/tyre-size.js';
 import { toGeometry } from '../world/objects.js';
 import { createTyres } from './tyre.js';
 import { SLICKS, TYRES, tyreIn, withoutSpare } from './tyre-fit.js';
 import { wheelGeometry, wheelLayout } from './wheels.js';
 
-let volk; // render/wheels/volk.js, loaded with the first car that wears TE37s
+let volk; // render/wheels/volk.js, loaded with the first car that wears one of its wheels
 const WHEEL = 3.74; // the wheel radius the physics turns spin with
 const ROLL_AT = 3; // height the body rolls and pitches around
 const move = new Matrix4(), at = new Matrix4(), TURNED = new Matrix4().makeRotationY(Math.PI), MIRRORED = new Matrix4().makeScale(1, 1, -1), way = new Vector3();
@@ -102,9 +103,9 @@ export function createCar(model, kinds, inside) {
     const { geometry, materials } = wheelGeometry(style, share);
     instance(geometry, materials.map(k => (k === PAINT ? kinds.rim : kinds[k])), on, { size, wide });
   }
-  /** TE37s, worked out for the size and offset of each axle, with a brake where the car's model has none of its own. */
+  /** Wheels of real makers, worked out for the size and offset of each axle, with a brake where the car's model has none of its own. */
   function addVolk(look, id, finish) {
-    const of = volk.volkMaterials(kinds, finish), sets = new Map();
+    const of = volk.volkMaterials(kinds, finish, look.wStyle), sets = new Map();
     wheels.forEach((w, i) => {
       const axle = w.x > 0 ? 'front' : 'back', { size } = layout.w[i], on = volk.mounting(id, axle, size, look.et, look.wStyle), unit = layout.sizes.unit[axle], brakes = !parts[`cal${i}`], key = [size, on.et, unit, brakes].join();
       w.out = (w.z < 0 ? -1 : 1) * on.out * unit;
@@ -137,9 +138,9 @@ export function createCar(model, kinds, inside) {
     get feet() { return wheels.map(w => ({ x: w.x, z: w.z + w.middle + w.out, of: w.of })); },
     /** look: from lookOf(). ride: height setting in millimetres. paint, finish: '#rrggbb'. builtin: the Mustang. id: the car, for its wheel sizes. clearGlass: see-through windows, if there is something to see. */
     dress(looks) {
-      const { look, ride = 0, paint, finish, builtin = false, id = model.id, clearGlass = false } = looks, forged = look.wStyle.startsWith('te37');
+      const { look, ride = 0, paint, finish, builtin = false, id = model.id, clearGlass = false } = looks, forged = REAL_WHEELS.includes(look.wStyle);
       worn = looks;
-      if (forged && !volk) import('./wheels/volk.js').then(m => { volk = m; if (worn === looks) this.dress(looks); }).catch(e => console.info('No TE37', e)); // until then the car keeps its own wheels
+      if (forged && !volk) import('./wheels/volk.js').then(m => { volk = m; if (worn === looks) this.dress(looks); }).catch(e => console.info('No wheels', e)); // until then the car keeps its own wheels
       kinds.dress({ paint, finish, look, size: meta.dims, body: parts.body, room: inside?.room });
       clear = clearGlass && (!builtin || !!inside);
       if (clear) solid.layers.disable(COVER); else solid.layers.enable(COVER);
