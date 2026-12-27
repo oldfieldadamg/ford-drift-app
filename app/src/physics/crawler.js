@@ -77,7 +77,7 @@ export function createCrawler(truck, metre, ground, firm = ground) {
   const steel = points.length; // all of these, and then the tyres:
   for (const [x, y] of at) points.push([x, y + Math.sign(y) * 0.13, -hang]); // the outside of each wheel, for a truck on its side: spokes only feel what is under them
 
-  const hubs = at.map(() => ({ u: 0, du: 0, turn: 0, angle: 0, sx: 0, sy: 0, load: 0, slip: 0, push: 0, grip: 1, way: [0, 0, 1], give: 0, aside: 0, ahead: 0, wall: null, ploughs: 0, drift: [0, 0], held: 0, mud: false })); // drift: m that it slid sideways since the ruts were pressed last, with its furrow under it. wall: from wallOf() in plough.js. ploughs: N that it pushes with, to the left. mud: it stands in soft mud, which is no wall in front of it, but holds it back: held, N
+  const hubs = at.map(() => ({ u: 0, du: 0, turn: 0, angle: 0, sx: 0, sy: 0, load: 0, slip: 0, push: 0, grip: 1, way: [0, 0, 1], give: 0, aside: 0, ahead: 0, wall: null, ploughs: 0, drift: [0, 0], held: 0, mud: false, falls: 0 })); // drift: m that it slid sideways since the ruts were pressed last, with its furrow under it. wall: from wallOf() in plough.js. ploughs: N that it pushes with, to the left. mud: it stands in soft mud, which is no wall in front of it, but holds it back: held, N
   const s = {
     truck, hubs, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0, q: [1, 0, 0, 0], origin,
     rpm: IDLE, gear: 0, shifting: 0, range: 'low', back: false, manual: false, lockers: { front: false, back: false }, free: false, grip: 0.85, soft: 0, steer: 0, brake: 0, load: 0, drive: 0, water: null, bed: null, most: truck.gears.length - 1, // most: the highest gear it may use now, counted from 0
@@ -178,6 +178,10 @@ export function createCrawler(truck, metre, ground, firm = ground) {
         nx -= (fx * sinF[k] - bx * cosF[k]) * force; ny -= (fy * sinF[k] - by * cosF[k]) * force; nz -= (fz * sinF[k] - bz * cosF[k]) * force; cx += (hx + dx * q) * force; cy += (hy + dy * q) * force; cz += (hz + dz * q) * force; sum += force;
       }
       tq[i] = 0; h.push = 0; h.load = 0; h.slip = 0; h.ploughs = 0;
+      if (h.mud && upright === 1 && nz > 1) { // mud is no wall: what it does to the tyre's front is "held". The tyre stands on the ground under the mud
+        const e = 0.3, px = cx / sum, py = cy / sum, gx = (firm(px - e, py) - firm(px + e, py)) / (2 * e) + h.falls * fx, gy = (firm(px, py - e) - firm(px, py + e)) / (2 * e) + h.falls * fy;
+        nx = gx * nz; ny = gy * nz;
+      }
       const press = Math.hypot(nx, ny, nz);
       if (sum > 0 && press > 1) {
         cx /= sum; cy /= sum; cz /= sum; nx /= press; ny /= press; nz /= press;

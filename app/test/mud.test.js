@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ACROSS, dirty, fly } from '../src/physics/grime.js';
-import { clings, pack, rides, strength } from '../src/physics/mud.js';
+import { clings, enters, pack, pulls, rides, strength } from '../src/physics/mud.js';
 import { createSim } from '../src/physics/sim.js';
 import { SOILS, tyreOf } from '../src/physics/soil.js';
 import { STRIPS } from '../src/physics/surface-lab.js';
@@ -10,6 +10,13 @@ import { carMaterials } from '../src/render/materials.js';
 import { data } from './load.js';
 
 const M = 10.17, DT = 1 / 120, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), TRUCK = tyreOf({ bodyK: 2 });
+
+test('a tread that spins fast throws its mud off and pulls more, one that fills up slips on the clay', () => {
+  const pull = (goes, slip) => { const turn = goes + slip; return pulls(SOILS.bog, TRUCK, 0.2, 6, 1, 0.03, Math.min(1, enters(TRUCK.r, TRUCK.lug, turn) / TRUCK.lug), turn, slip); };
+  const [slow, half, fast] = [2, 10, 22].map(v => pull(1, v));
+  assert.ok(slow > 0.15 && slow < 0.3, `full of mud ${slow.toFixed(2)}`);
+  assert.ok(half > slow && fast > 1.5 * slow, [slow, half, fast].map(v => v.toFixed(2)).join());
+});
 
 test('runny mud is stronger further down, and a tread holds it only while it turns slowly', () => {
   assert.ok(strength(SOILS.bog, 0.3) > strength(SOILS.bog, 0.02));
@@ -21,11 +28,11 @@ test('runny mud is stronger further down, and a tread holds it only while it tur
 });
 
 /** Drives through a strip of the Surface Lab. gas: always this much, or as much as the speed needs. */
-function through(car, id, { mph, range = 'high', gas, run }) {
+function through(car, id, { mph, range = 'high', gas, run, from = -12 }) {
   const strip = STRIPS.find(s => s.id === id), sim = run || createSim({ ...data, random: () => 0.5, onEvent: (type, d) => { if (type === 'error') throw d.error; } });
   if (!run) sim.start({ car, track: 'park', mode: 'ta' });
   const c = sim.state; let time = 0, best = -Infinity, since = 0;
-  Object.assign(c, { cd: 0, x: (strip.x - 12) * M, y: strip.z * M, a: 0, z: null, vx: 0, vy: 0, wheels: null, crawl: null });
+  Object.assign(c, { cd: 0, x: (strip.x + from) * M, y: strip.z * M, a: 0, z: null, vx: 0, vy: 0, wheels: null, crawl: null });
   c.low.range = range;
   for (; c.x < (strip.x + strip.long + 4) * M && time < 60 && since < 8; time += DT, since += DT) {
     const v = c.crawl ? c.crawl.speed() * 2.237 : 0, slow = mph - v, off = Math.atan2(strip.z * M - c.y, 40) - Math.atan2(Math.sin(c.a), Math.cos(c.a));
@@ -36,15 +43,21 @@ function through(car, id, { mph, range = 'high', gas, run }) {
 }
 const mean = (g, part, what = 0) => { let sum = 0; for (let j = part * 32; j < part * 32 + 32; j++) for (let i = 0; i < ACROSS; i++) sum += g.data[(j * ACROSS + i) * 4 + what]; return sum / 32 / ACROSS; };
 
-for (const car of ['ford_bronco_4dr_2022', 'f150_raptor_r']) test(`Mud Bog: ${car} gets stuck at a crawl and through with momentum, comes out dirty, and deep water washes it`, () => {
-  assert.ok(!through(car, 'bog', { mph: 6, range: 'low', gas: 0.35 }).done, 'crawled through');
-  const { sim, done } = through(car, 'bog', { mph: 99, gas: 1 }), { grime } = sim.state;
+for (const car of ['ford_bronco_4dr_2022', 'f150_raptor_r']) test(`Mud Bog: ${car} is slow at a crawl and quick at full gas, comes out dirty, and deep water washes it`, () => {
+  const crawl = through(car, 'bog', { mph: 6, range: 'low', gas: 0.35 });
+  const { sim, done, time } = through(car, 'bog', { mph: 99, gas: 1 }), { grime } = sim.state;
   assert.ok(done, 'stuck at full gas');
+  assert.ok(!crawl.done || crawl.time > 3 * time, `${crawl.time.toFixed(0)} s at a crawl, ${time.toFixed(0)} s at full gas`);
   assert.ok(mean(grime, 0) > 40 && mean(grime, 1) > 40 && mean(grime, 3) > 40, [0, 1, 3].map(p => mean(grime, p).toFixed(0)).join());
   const low = () => { let sum = 0; for (let i = 0; i < ACROSS; i++) sum += grime.data[(8 * ACROSS + i) * 4]; return sum / ACROSS; }, before = low();
   through(car, 'wade33', { mph: 5, run: sim });
   assert.equal(sim.state.grime, grime);
   assert.ok(low() < before * 0.1, `${before.toFixed(0)} before, ${low().toFixed(0)} after`);
+});
+
+test('from a stop in the deep end wheel speed gets the Bronco out', () => {
+  const [little, all] = [0.35, 1].map(gas => through('ford_bronco_4dr_2022', 'bog', { mph: 99, gas, from: 42 }));
+  assert.ok(all.done && (!little.done || little.time > 4 * all.time), `${little.time.toFixed(0)} s with a third of the gas, ${all.time.toFixed(0)} s with all of it`);
 });
 
 test('where mud lands follows from the angle of the front wheels', () => {

@@ -6,7 +6,8 @@ const G = 9.81;
 const LIQUID = 1.7, WEAKER = 36.5; // kPa: strength of any clay that is just liquid (at its liquid limit), and how many times stronger it is at its plastic limit (Vardanega and Gan 2023, vane tests)
 const HOLDS = 7.35, DRAG = 1.06; // what mud puts up against something pushed through it: HOLDS x its strength + DRAG x density x speed squared / 2 (Sahdi and others 2014)
 const STICKS = 2.4; // kPa: how hard wet clay clings to a smooth surface: 1.6 to 3.2 measured with kaolin at 50% water
-const UNDER = 0.4; // grip of the firm clay below the mud, the same as GRIP.mud in surface-lab.js
+const UNDER = { open: 0.39, full: 0.24 }; // grip on the firm clay below the mud: tyres with an open tread pulled 0.31 to 0.34 of their load on flooded clay, one whose tread filled up 0.19 (US Army WES, Miscellaneous Paper 4-942), and 0.05 more went into rolling
+const RATE = 0.16, VANE = 0.1; // clay is this much stronger for each time that it is sheared ten times faster (kaolin, triaxial tests, Oxford); 1/s, about as fast as the vane that measured its strength turns
 const SLICES = 8;
 export const COAT = 0.02; // metres of mud that a slow wheel lifts out on top of its full tread. Our own choice
 
@@ -14,6 +15,8 @@ export const COAT = 0.02; // metres of mud that a slow wheel lifts out on top of
 export function strength({ wet, holds }, z) {
   return wet ? LIQUID * WEAKER ** (1 - (wet[0] + (wet[1] - wet[0]) * clamp(z / wet[2], 0, 1))) : holds;
 }
+/** How much stronger mud is when it is sheared this fast, 1/s. */
+export const hurried = rate => 1 + RATE * Math.log10(Math.max(1, rate / VANE));
 /** What it presses back with at this depth when something sinks in slowly, kPa. Runny mud also lifts, as water does. Wet clay has its measured numbers (Bekker). */
 const presses = (soil, z, b) => (soil.wet ? HOLDS * strength(soil, z) + soil.dense * G * z / 1000 : (soil.kc / b + soil.kf) * z ** soil.n);
 
@@ -24,9 +27,9 @@ const presses = (soil, z, b) => (soil.wet ? HOLDS * strength(soil, z) + soil.den
 export function pushes(soil, { r, b }, from, to, v, firm = 1) {
   let up = 0, back = 0;
   if (to > from) {
-    const top = Math.acos(clamp(1 - (to - from) / r, -1, 1)), step = top / SLICES;
+    const top = Math.acos(clamp(1 - (to - from) / r, -1, 1)), step = top / SLICES, quick = hurried(v / (2 * b));
     for (let k = 0; k < SLICES; k++) {
-      const a = (k + 0.5) * step, s = Math.sin(a), p = (presses(soil, to - r * (1 - Math.cos(a)), b) * firm + DRAG * soil.dense * (v * s) ** 2 / 2000) * r * b * step;
+      const a = (k + 0.5) * step, s = Math.sin(a), p = (presses(soil, to - r * (1 - Math.cos(a)), b) * firm * quick + DRAG * soil.dense * (v * s) ** 2 / 2000) * r * b * step;
       up += p * Math.cos(a); back += p * s;
     }
   }
@@ -42,21 +45,26 @@ export function rides(soil, tyre, load, v, firm, deep) {
 }
 /**
  * The most a tyre pulls in it, as a share of its load (Coulomb): strength of the mud x the area that the tread bites into + the load on it x its friction. What the mud does not carry stands on the firm ground below.
- * packed: 0 to 1, how full of mud the tread is. A full tread is a smooth one: it only clings.
+ * packed: 0 to 1, how full of mud the tread is where it comes into the ground, see enters(). A full tread is a smooth one: it only clings, and slips on the clay below.
+ * turn, slip: m/s, how fast the tread runs, and how much faster than the ground. A tread that slips fast shears the mud faster, and an open one is a paddle: what its hollows take along is thrown back, and that pushes forwards.
  * give: how far the tyre is pressed flat.
  */
-export function pulls(soil, { r, b }, to, load, up, give, packed) {
-  const long = r * Math.acos(clamp(1 - to / r, -1, 1)) + Math.sqrt(2 * r * Math.max(0, give)), s = strength(soil, to * 2 / 3), carried = Math.min(up, load);
-  return (b * long * (s + (Math.min(s, STICKS) - s) * packed) + carried * Math.tan(soil.phi / 57.3) + (load - carried) * UNDER) / Math.max(load, 0.5);
+export function pulls(soil, { r, b, lug, hollow }, to, load, up, give, packed, turn = 0, slip = 0) {
+  const long = r * Math.acos(clamp(1 - to / r, -1, 1)) + Math.sqrt(2 * r * Math.max(0, give)), s = strength(soil, to * 2 / 3) * hurried(Math.abs(slip) / lug), carried = Math.min(up, load);
+  const paddle = to > lug ? soil.dense * b * lug * hollow * (1 - packed) * Math.abs(turn * slip) / 1000 : 0;
+  return (b * long * (s + (Math.min(s, STICKS) - s) * packed) + carried * Math.tan(soil.phi / 57.3) + (load - carried) * (UNDER.open + (UNDER.full - UNDER.open) * packed) + paddle) / Math.max(load, 0.5);
 }
 
 /** The thickest layer that still clings to a tread that runs this fast, metres: anything thicker is too heavy for how hard mud sticks, and is thrown off. turn: m/s. */
 export const clings = (r, turn) => (STICKS * 1000 * r) / (1800 * Math.max(turn * turn, 0.01));
+const LETS_GO = 4, OUTSIDE = 0.7; // shares of what is too thick that fly off in one turn; share of a turn that the tread is out of the mud
+/** How much mud is still on a tread that comes round again, metres: it fills up in the ground, and throws off what it cannot hold on the way round. */
+export const enters = (r, lug, turn) => { const full = lug + COAT, most = Math.min(full, clings(r, turn)); return most + (full - most) * Math.exp(-LETS_GO * OUTSIDE); };
 /** One step of the mud on a tread. h: how thick it is, lug: depth of the tread. in mud it fills up within a turn of the wheel. Returns { h, flung: m of thickness that flew off in this step }. */
 export function pack(h, lug, r, turn, inMud, dt) {
   const v = Math.abs(turn), full = lug + COAT, most = clings(r, v), round = v * dt / (2 * Math.PI * r);
   if (inMud) h += (full - h) * Math.min(1, round * 1.5);
-  const flung = h > most ? (h - most) * Math.min(1, round * 4) : 0; // it lets go within a quarter of a turn
+  const flung = h > most ? (h - most) * Math.min(1, round * LETS_GO) : 0; // it lets go within a quarter of a turn
   h -= flung;
   if (!inMud) h -= Math.max(0, h) * Math.min(1, round * 0.03); // the ground takes a little of it off
   return { h, flung };

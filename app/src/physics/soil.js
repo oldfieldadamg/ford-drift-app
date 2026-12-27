@@ -7,7 +7,7 @@ import { emitClod, emitRut } from './events.js';
 import { provingSoil } from './proving.js';
 import { trailSoil } from './rock-trail.js';
 import { ROLLS, dirty } from './grime.js';
-import { pack, pulls, pushes, rides, STANDS, closes } from './mud.js';
+import { enters, pack, pulls, pushes, rides, STANDS, closes } from './mud.js';
 import { lay, lift, sideways, wallOf } from './plough.js';
 import { trackQuery } from './track.js';
 import { firmer } from './tyre-pressure.js';
@@ -35,6 +35,7 @@ const LUMPS = 0.6, LUMP = 1.2e-5; // share of what is thrown that flies as lumps
 const FLAT = 0.02; // how far a tyre flattens where it stands
 const REACH = 6, STEP = 0.07; // the ground is felt at 2 x REACH + 1 places along the tyre, this far apart
 const EASE = 20; // per second: the ground gives way to the load this quickly
+const AHEAD = 0.4; // metres before and behind a wheel where it is looked up how the ground under the mud falls
 const SLIDES = 2.5; // units around a tyre in which walls slide
 
 const NUMBERS = Object.values(SOILS);
@@ -118,7 +119,7 @@ export function soilStep(sim, c, T, dt, wheels, slopes = [0, 0], mud = false) {
     let dx = w.x - own.x, dy = w.y - own.y, far = Math.hypot(dx, dy);
     if (far > 60) { dx = dy = far = 0; own.last = undefined; own.far = Infinity; } // it was put somewhere else
     own.far += far;
-    if (!(own.far < 2)) { own.ground = groundAt(sim, T, w.x, w.y, w.on); own.far = 0; }
+    if (!(own.far < 2)) { own.ground = groundAt(sim, T, w.x, w.y, w.on); own.far = 0; if (mud && own.ground.soil.sticky) own.falls = (groundAt(sim, T, w.x + w.cx * AHEAD * UNIT, w.y + w.cy * AHEAD * UNIT, w.on).deep - groundAt(sim, T, w.x - w.cx * AHEAD * UNIT, w.y - w.cy * AHEAD * UNIT, w.on).deep) / (2 * AHEAD); }
     const { soil, deep: loose } = own.ground;
     own.load += ((w.touches ? w.load : 0) - own.load) * Math.min(1, EASE * dt);
     const soft = mud && soil.sticky && loose > 0, air = c.low ? firmer(CRAWLERS[c.car.id].tyre, c.low.psi, soil.flat) : 1, rolls = Math.abs(w.vx * w.cx + w.vy * w.cy);
@@ -147,7 +148,7 @@ export function soilStep(sim, c, T, dt, wheels, slopes = [0, 0], mud = false) {
       if (soft) {
         const from = clamp(ahead, 0, on.deep), { up, back } = pushes(soil, tyre, from, Math.min(on.deep, loose), rolls, air);
         own.held = back * 1000;
-        own.pull = pulls(soil, tyre, Math.min(on.deep, loose), own.load, up, w.give || 0, clamp((own.caked || 0) / tyre.lug, 0, 1));
+        own.pull = pulls(soil, tyre, Math.min(on.deep, loose), own.load, up, w.give || 0, clamp(Math.min(own.caked || 0, enters(tyre.r, tyre.lug, w.turn)) / tyre.lug, 0, 1), w.turn, along);
       } else if (!soil.sticky || T.ground) hold += pressing(soil, tyre, clamp(ahead, 0, fresh), fresh); // v48LiqStep in terrain.js has mud's
       climb[0] += up * w.cx;
       climb[1] += up * w.cy;

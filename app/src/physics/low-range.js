@@ -81,7 +81,7 @@ function soften(sim, c, T, s, dt) {
   const { hold } = soilStep(sim, c, T, dt, under, [ca * nose - sa * tilt, sa * nose + ca * tilt], !!T.ground); // its climb is left out: the wheels meet the walls of the ruts themselves
   s.soft = hold * 1000;
   bodyMarks(c.car.id, s, c.soil.map, hard, (px, py) => groundAt(sim, T, px, py, terrainAt(T, px, py, c.gi)), numberOf, c.soil.scatter);
-  hubs.forEach((h, i) => { const own = c.soil.wheels[i]; h.wall = own.wall; h.held = own.held; h.mud = own.pull !== undefined; h.drift[0] = h.drift[1] = 0; });
+  hubs.forEach((h, i) => { const own = c.soil.wheels[i]; h.wall = own.wall; h.held = own.held; h.mud = own.pull !== undefined; h.falls = h.mud ? own.falls : 0; h.drift[0] = h.drift[1] = 0; });
   s.bed = T.ground ? bedOf(c, s) : null;
   if (T.rocks) hubs.forEach((h, i) => { h.grip = c.soil.wheels[i].ground.deep ? DIRT / ROCK : 1; });
   else if (T.ground) hubs.forEach((h, i) => { h.grip = h.dry = (c.soil.wheels[i].pull ?? c.soil.wheels[i].ground.grip) / DIRT; });
