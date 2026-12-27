@@ -63,12 +63,14 @@ export function createHud(root) {
       t.classList.remove('show');
       void t.offsetWidth; // starts the animation again
       t.classList.add('show');
+      looks = 0; // the chain makes room for it at once
     },
     note({ text: words, color, secs }) {
       if (/^DRIFT ZONE/.test(words)) return; // it stands there anyway while the car is in it
       el.note.textContent = words;
       el.note.style.color = color || '#fff';
       el.note.classList.add('show');
+      looks = 0;
       clearTimeout(noteEnds);
       noteEnds = setTimeout(() => el.note.classList.remove('show'), (secs || 2) * 1000);
     },
