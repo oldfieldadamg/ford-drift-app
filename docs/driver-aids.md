@@ -21,7 +21,7 @@ Also new: a limited-slip differential, a coupling between front and rear with al
 - Stability control: the level is how hard it answers and how early. 5 is what Adam drove in the Mustang. Mid-engined cars and the GTD start at up to 8, as before.
 - Old cars have none (`WITHOUT` in `aids.js`: the AE86): no tab, no lamps, full brakes lock the wheels. The braking zones count on longer stops for a car without ABS (`LOCKED`).
 - In Drift and on dirt the tab has "Stability in slides" instead, the slider `stability` of the tune.
-- On the screen: ABS, TC and ESC, orange while they work, struck out when off. On a phone the start lights of the Drag Strip take their place.
+- On the screen: three warning lights (`#hBR` in `app/index.html` and `ui/hud.css`), dim when ready, flashing yellow while they work, lit with OFF below when switched off. Yellow and the skidding car follow the US standard (49 CFR 571.101, Table 1). It has only the letters for ABS on cars, and nothing for traction control: that symbol is ours. In a real car the ABS light means a fault; here it flashes while ABS works. On a phone the start lights of the Drag Strip take their place.
 
 ## Figures
 

@@ -31,11 +31,17 @@
 #hBR { right: 12px; bottom: 12px; min-width: 120px; text-align: center; }
 #hBR .big { font-size: 34px; font-weight: 900; }
 #hBR .drifting { color: #ffc83d; }
-#hBR p { display: flex; justify-content: center; gap: 12px; margin: 0; } /* driver aids: orange while one works, struck out when it is switched off */
-#hBR i { font-size: 13px; font-weight: 800; font-style: normal; color: #8fa3c4; }
+#hBR p { display: flex; justify-content: center; gap: 12px; margin: 2px 0; } /* warning lights of the driver aids, see docs/driver-aids.md: dim when ready, flashing while one works, lit with OFF below while it is switched off */
+#hBR i { width: 36px; font: 800 11px/12px system-ui, sans-serif; color: #8fa3c4; }
+#hBR svg { display: block; width: 100%; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+#hBR .t { stroke-width: 1.4; }
+#hBR .f { fill: currentColor; stroke: none; }
 .touchui #hud:has(#hTree:not([hidden])) #hBR { display: none; } /* the start lights stand there */
-#hBR i.works { color: #ffb84a; }
-#hBR i.off { text-decoration: line-through; color: #74849f; }
+#hBR :is(.works, .off) { color: #ffd028; }
+#hBR .works { animation: lamp .4s step-end infinite; } /* 2.5 times a second: more than 3 is not safe for everybody */
+@keyframes lamp { 60% { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { #hBR .works { animation: none; } }
+#hBR i:not(.off) b { display: none; }
 #hZone { left: 50%; top: 84px; translate: -50% 0; font-weight: 800; font-size: 14px; white-space: nowrap; color: #f0c8ff; border-color: rgba(228,140,255,.6); }
 #hHelp { right: 12px; top: 50%; padding: 6px 10px; font-size: 11px; line-height: 1.5; text-align: right; color: #9fb0cc; animation: leave .8s 8s forwards; }
 @media (max-height: 700px) { :has(#hInc .low:not([hidden])) > #hHelp { top: auto; bottom: 243px; } } /* above the grade, which is taller in low range */
@@ -89,6 +95,8 @@
 .touchui .tach { margin-right: 24px; }
 .touchui #hBR { right: auto; left: 50%; top: 56px; bottom: auto; translate: -50% 0; min-width: 0; padding: 2px 12px; }
 .touchui #hBR .lbl { display: none; }
+.touchui #hBR p { gap: 10px; }
+.touchui #hBR i { width: 30px; }
 .touchui #hBR .big { font-size: 20px; }
 .touchui #hZone { top: 96px; padding: 2px 12px; font-size: 12px; }
 .touchui #toast { font-size: 26px; }
@@ -200,6 +208,8 @@
 @media (orientation: landscape) { /* the shift buttons stand beside the brake there */
   .touchui.hud-classic:has(.pedals-buttons) #hBL { left: calc(50% - 60px); }
   .touchui.hud-classic:has(.pedals-buttons.swap) #hBL { left: calc(50% + 60px); }
+  .touchui.hud-top:has(.pedals-buttons) #hBR { left: calc(50% - 20px); }
+  .touchui.hud-top:has(.pedals-buttons.swap) #hBR { left: calc(50% + 20px); }
   .touchui:has(.pedals-buttons) #hud:has(#hTree:not([hidden])) #note { left: calc(50% - 75px); }
   .touchui:has(.pedals-buttons.swap) #hud:has(#hTree:not([hidden])) #note { left: calc(50% + 75px); }
 }

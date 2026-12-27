@@ -2,7 +2,7 @@
 
 Overwrite this file at the end of each session. One page at most: what is in flight, not history.
 
-**Updated:** Dec 26, 2026. 5.9 is live. On `/test/`: 5.9 plus mud, dirty cars and the sound in the driver's seat (branch `claude/project-thread-e1j1sf`), not judged by Adam yet.
+**Updated:** Dec 26, 2026. 5.9 is live. On `/test/`: 5.9 plus mud, dirty cars, the sound in the driver's seat and warning lights for ABS, traction and stability control (branch `claude/project-thread-fi2ryi`), not judged by Adam yet.
 
 ## Now
 
@@ -12,7 +12,8 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - Going back to v4.8 takes one command and a push: "Releasing" in `CLAUDE.md`.
 
 - **On trial: mud and dirt** (`docs/mud.md`). Goopy mud that packs treads, holds a slow truck and closes its ruts; a Mud Bog in the park's Surface Lab (START, Mud Bog); mud and dust that stay on the player's car, placed by the wheels' angle and speed, washed off by water. Not judged: depth and place of the bog, how fast mud dries, colors, frame rate on the phone (+2% picture time on the software renderer). Not in it: opponents and the cockpit view stay clean, mud has no weight. A release needs a new `VERSION` and What's New entry.
-- `/test/` is put together on that branch: join other branches there, `npm run build:test`, and only `test/` goes to `main`.
+- **On trial: warning lights** in place of the words ABS, TC and ESC (`docs/driver-aids.md`). The rest of the HUD waits for Adam's pick of three directions. Pictures of the HUD in 5.9: `docs/hud/`.
+- `/test/` is put together on the branch `claude/project-thread-fi2ryi`: join other branches there, `npm run build:test`, and only `test/` goes to `main`.
 
 ## Next
 
