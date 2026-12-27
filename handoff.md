@@ -2,7 +2,7 @@
 
 Overwrite this file at the end of each session. One page at most: what is in flight, not history.
 
-**Updated:** Dec 27, 2026. 6.0 is live (PR of Dec 27), and `/test/` shows the same. Everything marked "on trial" below is in it. Next on `/test/`: the wheels of `claude/project-thread-vskbp8`, which Adam has only seen in pictures.
+**Updated:** Dec 27, 2026. 6.0 is live (PR of Dec 27). Everything marked "on trial" below is in it. Now `/test/` also has the wheels and real specs of `claude/project-thread-vskbp8`.
 
 ## Now
 
@@ -22,6 +22,12 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - Added on Adam's word just before it went out: off-road tracks only for trucks and SUVs ("We don't need to be taking the GTD off jumps"), a start screen that asks for on-road or off-road, and slow camera shots of the two cars behind it. How they work: `CLAUDE.md`, "Two sides". Not judged by Adam yet.
 - Adam, Dec 27, after driving the tuning test page: "Ship ship ship". It holds everything on `/test/` plus suspension tuning and the tire meters. What's New is written in `app/data/whats-new.json`. The tighter database rules (`firebase/firestore.rules`) still have to be published by hand in the Firebase console; the game works with the old ones too.
 - **New, from `claude/project-thread-vskbp8`: Volk Racing TE37** as a wheel style (`docs/te37.md`), shaped by size and offset, with an offset slider under GARAGE, Wheels. Adam, Dec 27: "Volks are decent"; since then the 14 and 15 inch ones have the shape Adam linked, and `te37v` is a second style. Those two are not judged yet.
+
+## On trial on `/test/` since Dec 27, 11:30 AM ET (not in 6.0), from `claude/project-thread-vskbp8`
+
+- **Wheels of real makers**: Enkei RPF1, RS Watanabe R-type, TE37 Gravel, BBS RS, Work Meister S1, all with their real sizes and offsets, darker tires with raised lettering that stretch or bulge with the rim (`docs/wheels.md`, `docs/tyres.md`). Adam asked for them on Dec 27 and has seen only pictures.
+- **Real specs of every car** (`docs/vehicle-specs.md`, `node tools/vehicle-specs.mjs`). Corrected from it, not driven by Adam yet: the gears of the Dark Horse, Mach 1, Ford GT and Corvette are the real ones (their road tests are still met), and the Raptor R is the 2024 truck with 720 hp (`RATIOS` and `NEWER` in `physics/drivetrain.js`). The automatic gearbox leaves out a lower gear that spinning tires would have at its redline at once (`holdGear()`). The drift bot drives as before.
+- What's New, three lines: ["Real wheels", "Enkei RPF1, RS Watanabe, BBS RS, Work Meister S1 and the TE37 Gravel join the TE37, each in the sizes and offsets it is really made in, with your car's number of lugs."], ["Real tires", "Darker rubber with raised letters and the size on the sidewall. Narrow tires stretch over wide rims, wide ones bulge."], ["Real gears", "The Dark Horse, Mach 1, Ford GT and Corvette have the gear ratios of the real cars, and the Raptor R has the 720 hp of the 2024 truck."]
 
 ## Next
 

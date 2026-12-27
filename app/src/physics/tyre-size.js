@@ -13,7 +13,7 @@ const WIDTH = 0, RATIO = 1, RIM = 2, WIDE = 3;
  */
 export const STOCK = {
   mustang: { unit: 10.81, front: [305, 30, 20, 11], back: [305, 30, 20, 11] },
-  ford_mustang_mach1_2021: { unit: 10.01, front: [255, 40, 19, 9], back: [275, 40, 19, 9.5] },
+  ford_mustang_mach1_2021: { unit: 10.01, front: [255, 40, 19, 9.5], back: [275, 40, 19, 10] },
   ford_mustang_gtd_2025: { unit: 9.84, front: [325, 30, 20, 11.5], back: [345, 30, 20, 12] },
   ford_gt_2017: { unit: 10.8, front: [245, 35, 20, 8.5], back: [325, 30, 20, 11.5] },
   chevrolet_corvette_c8: { unit: 10.84, front: [245, 35, 19, 8.5], back: [305, 30, 20, 11] },
@@ -25,7 +25,7 @@ export const STOCK = {
   redbull_rb22_2026: { free: true, front: [280, 45, 18, 11], back: [375, 35, 18, 13.5] },
 };
 
-const near = (v, [from, to, step]) => clamp(Math.round(v / step) * step, from, to);
+const near = (v, [from, to, step]) => clamp(from + Math.round((v - from) / step) * step, from, to);
 /** Overall diameter, mm. */
 export const tall = ([w, ratio, d]) => d * INCH + 2 * w * ratio / 100;
 export const sidewall = ([w, ratio]) => w * ratio / 100;
@@ -36,7 +36,8 @@ export function fits(size) { const m = measuring(size); return [m - (size[RATIO]
 /** How wide the tyre gets on its rim, mm: 0.4 mm for every mm of rim, or 5 mm for half an inch. */
 export const mounted = size => size[WIDTH] + 0.4 * (size[WIDE] - measuring(size)) * INCH;
 export const sizeName = ([w, ratio, d]) => `${w}/${ratio}R${d}`;
-export const rimName = ([, , d, j]) => `${d} x ${j} in`;
+/** A rim as wheel makers write it: 18 x 9.5J, or with its offset 18 x 9.5J +38. */
+export const rimName = ([, , d, j], et) => `${d} x ${j}J${et == null ? '' : et === 0 ? ' \u00b10' : et > 0 ? ` +${et}` : ` \u2212${-et}`}`;
 
 /** A size from a save or a file, or undefined. */
 export function cleanSize(s) { return Array.isArray(s) && s.length === 4 && s.every(v => Number.isFinite(+v) && v !== null) ? s.map((v, i) => near(+v, RANGE[i])) : undefined; }
@@ -45,18 +46,34 @@ export function cleanFit(fit) { const front = cleanSize(fit?.front), back = clea
 export function cleanOffsets(et) { const [front, back] = [et?.front, et?.back].map(v => (typeof v === 'number' && Number.isFinite(v) ? clamp(Math.round(v), -60, 120) : undefined)); return front != null && back != null ? { front, back } : undefined; }
 
 const LOWEST = 50, TALLEST = 40 * INCH; // mm: no lower sidewall and no taller tyre is offered
+const LESS = 1.5, MORE = 2.5; // inches: how much narrower or wider than a tyre is made for a rim may be. People do stretch tyres that far: a 205 on 9.5 inches
+/** The narrowest and widest rim that a tyre can be pulled onto at all, inches. */
+export function stretches(size) { const [least, most] = fits(size); return [Math.max(RANGE[WIDE][0], least - LESS), Math.min(RANGE[WIDE][1], most + MORE)]; }
 /** From where to where number i of a size can go while the others stay. */
 export function limits(size, i) {
-  const [from, to, step] = RANGE[i], good = [];
-  for (let v = from; v <= to; v += step) { const s = size.with(i, v); if (v === size[i] || i === WIDE || (sidewall(s) >= LOWEST && tall(s) <= TALLEST)) good.push(v); }
+  if (i === WIDE) return [...stretches(size), RANGE[WIDE][2]];
+  let [from, to, step] = RANGE[i];
+  const good = [];
+  if (i === WIDTH) { step = 10; if (size[WIDTH] % 10 !== 5) from -= 5; } // tyres are sold as 195, 205, 215
+  for (let v = from; v <= to; v += step) { const s = size.with(i, v); if (v === size[i] || (sidewall(s) >= LOWEST && tall(s) <= TALLEST)) good.push(v); }
   return [good[0], good.at(-1), step];
 }
 
-/** One number of a size changed. The rim keeps its width as long as the tyre fits on it. */
+/** One number of a size changed. The rim keeps its width, and the tyre's sidewalls follow it, as far as they can be pulled. */
 export function changed(size, i, v) {
-  const next = size.with(i, near(v, limits(size, i)));
-  if (i !== WIDE) { const [least, most] = fits(next); next[WIDE] = clamp(next[WIDE], least, most); }
+  const next = size.with(i, near(v, limits(size, i))), [least, most] = stretches(next);
+  next[WIDE] = clamp(next[WIDE], least, most);
   return next;
+}
+
+/** The tyre for another rim: as tall as before and as wide, unless it would have to be pulled too far. over: inches of stretch that are fine. */
+export function onRim(size, d, j, over = 1) {
+  const height = tall(size);
+  let w = size[WIDTH];
+  const ratio = () => near((height - d * INCH) / 2 / w * 100, RANGE[RATIO]), next = () => { const s = [w, ratio(), d, j]; while (sidewall(s) < LOWEST && s[RATIO] < RANGE[RATIO][1]) s[RATIO] += 5; return s; };
+  while (w < 395 && fits(next())[1] + over < j) w += 10;
+  while (w > 135 && fits(next())[0] > j) w -= 10;
+  return next();
 }
 
 /** v4.8 had rim and sidewall in inches and one share for the width. look: from lookOf(). */

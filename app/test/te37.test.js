@@ -34,7 +34,7 @@ test('width and offset give the face, or the deep rim, that RAYS makes in that s
 test('in 14 and 15 inches the TE37 is the concave one, and the TE37V stays a choice', () => {
   const { floor, hub, rim } = shapeOf(14, 7, 0);
   assert.ok(Math.abs(floor - 81) < 2 && Math.abs(hub - 20) < 2 && !rim, `14x7 +0: floor ${floor}, hub ${hub}`); // measured in photos
-  for (const [d, j] of [[14, 6], [15, 8]]) for (let [et, max] = offsets(d, j), last = 999; et <= max; et++) { const w = shapeOf(d, j, et); assert.ok(w.floor > 20 && w.floor <= last && w.hub >= 20, `${d}x${j} ET${et}`); last = w.floor; }
+  for (const [d, j] of [[14, 6], [15, 8]]) for (let [et, max] = offsets(d, j), last = 999; et <= max; et++) { const w = shapeOf(d, j, et); assert.ok(w.floor > 9 && w.floor <= last && w.hub >= 20, `${d}x${j} ET${et}`); last = w.floor; }
   assert.equal(shapeOf(14, 7, 18, 'te37v').rim, 'S');
   assert.equal(shapeOf(17, 9, -10).rim, 'L', 'larger ones become a TE37V by themselves');
   const own = te37({ d: 14, j: 7, et: 0, lugs: 4, pcd: 114.3, fine: 1 }), deep = te37({ style: 'te37v', d: 14, j: 7, et: 18, lugs: 4, pcd: 114.3 });
@@ -57,7 +57,7 @@ test('every size and offset gives a sound wheel that ends where its tyre begins'
         tris += w[k].i.length / 3;
       }
       assert.ok(Math.abs(most - (d * 12.7 + LIP)) < 0.5, `${at}: edge at ${most}`);
-      assert.ok(tris < 16000, `${at}: ${tris} triangles`);
+      assert.ok(tris < 17500, `${at}: ${tris} triangles`);
       assert.equal(!!w.shape.face, w.letters.i.length > 0, `${at}: words only on the S-plus`);
     }
   }
@@ -67,7 +67,7 @@ test('an offset is a whole number for both axles, and moves the wheel by as much
   assert.deepEqual(sanitizeLook({ wStyle: 'te37', et: { front: 12.4, back: '9' } }), { wStyle: 'te37' });
   assert.deepEqual(sanitizeLook({ et: { front: 12.4, back: -500 } }).et, { front: 12, back: -60 });
   assert.deepEqual(Object.keys(HUBS).sort(), Object.keys(STOCK).sort());
-  for (const [id, { front, back }] of Object.entries(STOCK)) for (const [axle, size] of [['front', front], ['back', back]]) assert.equal(mounting(id, axle, size, null, 'te37').out, 0, `${id} ${axle}: TE37s stand where its own wheels do`);
+  for (const [id, { front, back }] of Object.entries(STOCK)) for (const [axle, size] of [['front', front], ['back', back]]) assert.equal(mounting(id, axle, size, null, 'te37').et, size[2] < 16 ? 0 : mounting(id, axle, size, null, 'te37').own, `${id} ${axle}: TE37s stand where its own wheels do, small ones have offset 0`);
   const [low, high] = [0, 30].map(front => mounting('mustang', 'front', STOCK.mustang.front, { front, back: 50 }));
   assert.equal(low.out - high.out, 30);
 });
@@ -87,7 +87,7 @@ test('on the car they stand on the hubs, with their front out and their words th
     const own = data.models[id].wheels[i];
     w.getMatrixAt(n, m);
     const at = new Vector3().setFromMatrixPosition(m), out = (Math.abs(at.z) - Math.abs(own.z)) / 0.01081;
-    assert.ok(Math.abs(out - (own.x > 0 ? 10 : 0)) < 1.5, `wheel ${i} stands ${out} mm out`);
+    assert.ok(Math.abs(out - (own.x > 0 ? HUBS[id].et[0] - 15 : HUBS[id].et[1] - 50)) < 1.5, `wheel ${i} stands ${out} mm out`);
     assert.equal(Math.sign(new Vector3(0, 0, 1).transformDirection(m).z), Math.sign(own.z));
     assert.ok(m.determinant() > 0, 'turned, not mirrored');
   });

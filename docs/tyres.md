@@ -10,6 +10,7 @@ Adam, Dec 24: "If we do tire pressure we should try an implement a soft tire mod
 | `physics/low-range.js` | the control, and air going in and out (`breathe`) |
 | `render/tread.js` | both tread patterns, worked out as pictures at the start |
 | `render/tyre.js` | shape, and the bending, done by the graphics card |
+| `render/tyre-wall.js` | what stands on the sidewall: name, size, small print, fine ribs, wear; loaded after the first pictures, for the player's car only |
 | `render/tyre-fit.js` | where the tyre of each car model is, and how large its rim is |
 | `physics/tyre-size.js` | sizes as written on a tyre, `docs/wheel-sizes.md` |
 | `render/flex.js` | how far each tyre gives, for the picture |
@@ -52,6 +53,10 @@ Light sand at 20 psi with rolling resistance is about 7%, which is the figure [5
 ## Grip stays the same
 
 At walking speed the friction of tyre rubber hardly depends on how hard it is pressed on (arXiv 1512.01359), so the grip numbers in `surface-lab.js` do not change with pressure. What helps on rock is that a soft tyre wraps around edges, which the spokes do by themselves; in sand and mud it is the shallower rut.
+
+## How the rubber looks
+
+Adam, Dec 27: "Tire color/texture needs to be worked on, looks fake." It had a blue tint, one even shade and bare sidewalls. Now, after photos of a sports tyre and an all-terrain tyre: a darker neutral grey, a matt tread and a satin sidewall, raised letters 0.9 mm high that catch the light, the tyre's real size and small print, bands of fine ribs, darker towards the rim and lighter where it wears. The names on it, Dearborn RS-R and Dearborn All-Terrain, are our own, not a real maker's. The bead follows the rim: a tyre that is narrow for its rim is stretched, a wide one bulges (`stretches()` in `tyre-size.js`).
 
 ## Not in it
 
