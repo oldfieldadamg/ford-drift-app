@@ -2,7 +2,7 @@
    Upright the car is on top; sideways it is on the right. On low screens the bar with START moves under the car. */
 #menu { position: fixed; inset: 0; z-index: 10; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 58%) minmax(0, 1fr); --line: rgba(110,150,225,.32); --soft: #a9bad8; --blue: #8fbcff; touch-action: manipulation; }
 #menu, #live, .ask { color-scheme: dark; }
-#menu[hidden], #menu [hidden], #live[hidden], #live [hidden] { display: none; }
+#menu[hidden], #menu [hidden], #menu:not(.strip) .facts, #live[hidden], #live [hidden] { display: none; }
 #menu .side { grid-area: 1 / 1; box-sizing: border-box; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 14px 16px 12px; padding-left: max(16px, env(safe-area-inset-left)); padding-bottom: max(12px, env(safe-area-inset-bottom)); background: linear-gradient(90deg, rgba(6,12,28,.94) 88%, rgba(6,12,28,.72)); }
 #menu .view { grid-area: 1 / 2; position: relative; min-width: 0; touch-action: none; cursor: grab; }
 #menu .view:active { cursor: grabbing; }

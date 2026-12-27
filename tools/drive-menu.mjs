@@ -17,13 +17,13 @@ export function faults(root = '#menu') {
   const all = [...box.querySelectorAll('button, select, input, textarea')].map(e => ({ e, name: e.dataset.key, r: e.getBoundingClientRect() })).filter(c => c.r.width);
   for (const { e, name, r } of all) {
     if (e.type !== 'checkbox' && r.height < 43.5) out.push(`${name} is ${Math.round(r.height)} px high`);
-    if (!e.closest('.tracks') && (r.left < -0.5 || r.right > innerWidth + 0.5)) out.push(`${name} is cut off`);
+    if (!e.closest('.tracks, .strip .lane') && (r.left < -0.5 || r.right > innerWidth + 0.5)) out.push(`${name} is cut off`);
     if (!e.closest('.page') && (r.top < -0.5 || r.bottom > innerHeight + 0.5)) out.push(`${name} is off the screen`);
   }
   all.forEach((a, i) => { for (const b of all.slice(i + 1)) if (a.e.closest('.page') && b.e.closest('.page') && !b.e.matches('.star') && Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left) > 1 && Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top) > 9) out.push(`${a.name} on ${b.name}`); });
   if (page.scrollWidth > page.clientWidth + 1) out.push('the page scrolls sideways');
   if (nav && nav.scrollWidth > nav.clientWidth + 1) out.push('the page names do not fit');
-  if (box.matches('.viewing') ? page.scrollHeight > page.clientHeight + 1 : page.clientHeight < (root === '#menu' ? 180 : 110)) out.push(`only ${page.clientHeight} px for the page`);
+  if (box.matches('.strip') ? false : box.matches('.viewing') ? page.scrollHeight > page.clientHeight + 1 : page.clientHeight < (root === '#menu' ? 180 : 110)) out.push(`only ${page.clientHeight} px for the page`);
   return out;
 }
 
@@ -48,14 +48,15 @@ async function sizes({ newPage, origin, check, shots }) {
     await go('track-haruna');
     await look('grid');
     await go('page-garage');
+    await page.waitForSelector(press('part-cars'), WAIT);
     await look('cars');
     await go('part-paint');
-    await page.selectOption(press('stripe'), { index: 1 });
+    await page.click(press('stripe-lemans'));
     await look('paint');
     await go('part-upgrades');
     await look('upgrades');
     await go('part-wheels');
-    await page.selectOption(press('wStyle'), { index: 2 });
+    await page.click(press('wStyle-ten'));
     await look('wheels');
     await go('page-tuning');
     await page.selectOption(press('drivetrain'), 'awd');

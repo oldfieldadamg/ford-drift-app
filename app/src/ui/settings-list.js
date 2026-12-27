@@ -85,7 +85,7 @@ export const SETTINGS = [
 /** The settings that RESET JUMP PHYSICS puts back. */
 export const JUMPS = ['airG', 'jLand'];
 /** What v4.8 remembers by itself: how the menu was left, and defaults it has already given. cam and camV were replaced by camDr and camGr. clearGlass never had a switch. */
-export const REMEMBERED = ['setTab', 'tgrid', 'timePrev', 'a2hs', 'cam', 'camV', 'map35', 'v37', 'vtc2', 'v510', 'clearGlass', 'radioAuto', 'lobbyAuto'];
+export const REMEMBERED = ['setTab', 'tgrid', 'timePrev', 'a2hs', 'cam', 'camV', 'map35', 'v37', 'vtc2', 'v510', 'v511', 'clearGlass', 'radioAuto', 'lobbyAuto'];
 
 export const valueOf = (opts, s) => {
   const v = opts[s.key] ?? s.or;

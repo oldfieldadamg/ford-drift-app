@@ -51,6 +51,11 @@ export function trackAfter(track, mode, own = {}, allowed = () => true) {
   return [...list.slice(at + 1), ...list.slice(0, Math.max(0, at))].find(allowed);
 }
 
+/** Low sun suits a race best. In the other race types the day begins at noon. */
+export const usualTime = mode => (mode === 'race' ? 'golden' : 'day');
+/** The weather for another race type. A time of day that the player chose stays. */
+export const weatherFor = ({ mode, weather }, next) => (weather.tod === usualTime(mode) && usualTime(next) !== weather.tod ? { ...weather, tod: usualTime(next) } : weather);
+
 /** The same choice with another race type. If its track does not have that type: the last one driven that does, or the first. recent: track ids, newest first. */
 export function withMode(choice, mode, recent = [], own = {}) {
   const fits = t => modesFor(t, own).includes(mode);
@@ -72,10 +77,11 @@ export function choose(search, save, saved = {}) {
   const cars = [...Object.keys(CARS), ...Object.keys(saved)], modes = modesFor(track, own), before = save?.gm?.mode === 'drift' && save.gm.tandem ? 'tandem' : save?.gm?.mode;
   let car = pick('car', cars, cars.includes(save?.car) ? save.car : 'mustang');
   if (ONLY_LOW.includes(track) && namesRun(search) && !Object.hasOwn(CRAWLERS, car)) car = Object.keys(CRAWLERS)[0]; // no other car can go there
+  const mode = pick('mode', modes, !namesRun(search) && modes.includes(before) ? before : modes[0]);
   return {
     car,
     track,
-    mode: pick('mode', modes, !namesRun(search) && modes.includes(before) ? before : modes[0]),
-    weather: { sky: pick('sky', Object.keys(V26_SKY), Object.hasOwn(V26_SKY, old.sky) ? old.sky : 'clear'), tod: pick('tod', Object.keys(V26_TOD), Object.hasOwn(V26_TOD, old.tod) ? old.tod : 'day') },
+    mode,
+    weather: { sky: pick('sky', Object.keys(V26_SKY), Object.hasOwn(V26_SKY, old.sky) ? old.sky : 'clear'), tod: pick('tod', Object.keys(V26_TOD), Object.hasOwn(V26_TOD, old.tod) ? old.tod : usualTime(mode)) },
   };
 }

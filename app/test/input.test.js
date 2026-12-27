@@ -170,9 +170,10 @@ test('staging on the drag strip with one bar: HAND BRAKE is the brake', () => {
 test('phone defaults are given once, and a choice made in v4.8 stays', () => {
   assert.equal(firstDefaults({}, true).steerMode, 'tilt');
   assert.equal(firstDefaults({}, false).steerMode, undefined);
-  const chosen = { v37: 1, vtc2: 1, v510: 1, footTwo: true, steerMode: 'buttons', pedals: 'buttons', camGr: 1 };
+  const chosen = { v37: 1, vtc2: 1, v510: 1, v511: 1, footTwo: true, steerMode: 'buttons', pedals: 'buttons', camGr: 1 };
   assert.deepEqual(firstDefaults(chosen, true), chosen);
   assert.equal(firstDefaults({ v37: 1, vtc2: 1, footTwo: true }, true).footTwo, false); // two bars came as the default: everybody gets one bar once
+  assert.deepEqual([firstDefaults({}, true).camDr, firstDefaults({}, false).camDr, firstDefaults({ vtc2: 1, camDr: 2 }, true).camDr], [4, 0, 2]); // Close Chase in Drift, on phones, unless another one was picked
   const page = { navigator: { maxTouchPoints: 0 } };
   assert.deepEqual([wantsTouch({}, page), wantsTouch({ touchMode: 'on' }, page), wantsTouch({ touchMode: 'off' }, { navigator: { maxTouchPoints: 5 } })], [false, true, false]);
 });

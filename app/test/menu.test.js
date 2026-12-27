@@ -4,12 +4,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import news from '../data/whats-new.json' with { type: 'json' };
 import cards from '../data/track-cards.json' with { type: 'json' };
-import { TRACKS } from '../src/core/choose.js';
+import { TRACKS, choose, weatherFor } from '../src/core/choose.js';
 import { VERSION } from '../src/core/version.js';
 import { nearest } from '../src/ui/focus.js';
 import { GROUPS, groupOf } from '../src/ui/tuning.js';
 import { PARAM_DEFS } from '../src/physics/car-data.js';
-import { listCars } from '../src/ui/garage.js';
+import { listCars } from '../src/ui/garage-door.js';
 import { REMEMBERED, SETTINGS, TABS, valueOf } from '../src/ui/settings-list.js';
 
 test('every setting v4.8 saves is in the menu', () => {
@@ -62,4 +62,12 @@ test('the arrow keys go to the nearest control that way', () => {
   assert.equal(nearest(box(100, 60), grid, 'left'), 2);
   assert.equal(nearest(box(100, 60), grid, 'down'), 4);
   assert.equal(nearest(box(0, 60), grid, 'left'), -1);
+});
+
+test('races start in low evening sun, unless the player picked another time of day', () => {
+  const tod = (mode, wx) => choose('', { car: 'mustang', track: 'suzuka', gm: { mode }, ...(wx && { wx }) }).weather.tod;
+  assert.deepEqual([tod('race'), tod('ta'), tod('race', { tod: 'night' })], ['golden', 'day', 'night']);
+  const after = (mode, time, next) => weatherFor({ mode, weather: { sky: 'rain', tod: time } }, next);
+  assert.deepEqual([after('drift', 'day', 'race').tod, after('race', 'golden', 'drift').tod, after('race', 'night', 'drift').tod, after('ta', 'dusk', 'race').tod], ['golden', 'day', 'night', 'dusk']);
+  assert.equal(after('drift', 'day', 'race').sky, 'rain');
 });
