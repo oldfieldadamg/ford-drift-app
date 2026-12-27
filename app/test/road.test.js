@@ -108,6 +108,52 @@ test('each step of traction control lets the wheels spin a little less, and of s
   assert.ok(spins[0] > 0.3 && spins.at(-1) < 0.12 && slides[0] > 40 && slides.at(-1) < 12, `${spins} ${slides}`);
 });
 
+/** Turning in from a straight line at a steady speed: how long until 90% of the sideways pull is there, how far it goes past it, and how long stability control works. */
+function turnIn(car, mph, steer, { gas, aids, sky } = {}) {
+  const pull = []; let before, esc = 0, turned = 0;
+  const c = drive(car, { mph, seconds: 2.8, aids, sky, input: (t, s) => ({ steer: t < 0.3 ? 0 : steer, throttle: gas ?? (Math.hypot(s.vx, s.vy) * MPH < mph ? 0.6 : 0) }), see(s, t) {
+    const way = Math.atan2(s.vy, s.vx), by = before == null ? 0 : Math.atan2(Math.sin(way - before), Math.cos(way - before));
+    before = way;
+    if (t < 0.3) return;
+    pull.push(by / DT * Math.hypot(s.vx, s.vy) * V4PU / 9.81); turned += by * 57.3; if (s.aids.esc > 0.3) esc += DT;
+  } });
+  const calm = pull.map((_, i) => { const w = pull.slice(Math.max(0, i - 3), i + 4); return w.reduce((a, b) => a + b) / w.length; }), end = calm.slice(-120).sort((a, b) => a - b)[60];
+  return { end, late: calm.findIndex(g => g > end * 0.9) * DT, past: Math.max(...calm) / end, esc, turned, mph: Math.hypot(c.vx, c.vy) * MPH };
+}
+
+test('a car follows the thumb into a bend without delay and without swinging past it', () => {
+  for (const car of [...ALL, OLD]) {
+    const half = turnIn(car, 60, 0.4), all = turnIn(car, 60, 1);
+    assert.ok(half.late < 0.46 && half.past < 1.1, `${car}, some steering: there after ${half.late} s, at most ${half.past} times`);
+    assert.ok(all.late < 0.51, `${car}, all of it: there after ${all.late} s`);
+  }
+});
+
+test('stability control leaves a driver alone who only turns, in every car, dry and in rain', () => {
+  for (const car of ALL) for (const sky of ['clear', 'rain']) for (const [mph, gas] of [[60, 1], [80, 1], [90]]) {
+    const on = turnIn(car, mph, 1, { gas, sky }), where = `${car} at ${mph} mph, ${sky}`;
+    assert.ok(on.esc < 0.5, `${where}: works for ${on.esc} s`);
+    if (sky === 'rain') continue;
+    const off = turnIn(car, mph, 1, { gas, aids: { esc: 0 } });
+    assert.ok(on.turned > off.turned * 0.97, `${where}: turns ${on.turned} degrees with it, ${off.turned} without`);
+  }
+});
+
+test('a phone turned like a wheel is followed sooner than a key, and no hand would have to be faster than real ones', () => {
+  for (const car of [...ALL, OLD]) {
+    const late = [false, true].map(hands => { let when; drive(car, { mph: 60, seconds: 1.5, input: t => ({ steer: Math.min(1, Math.max(0, (t - 0.3) / 0.2)), hands }), see(c, t) { if (c.w46.turn > 0.5) { when = t; return false; } } }); return when; });
+    assert.ok(late[1] < late[0] - 0.015, `${car}: ${late}`);
+    let last = [], most = 0;
+    drive(car, { mph: 60, seconds: 1.5, input: t => ({ steer: Math.min(1, Math.max(0, (t - 0.3) / 0.2)), hands: true }), see(c) { last.push(c.d46 * 57.3); if (last.length > 6) most = Math.max(most, Math.abs(last.at(-1) - last.at(-7)) / (6 * DT)); } });
+    assert.ok(most * 15.5 < 1819, `${car}: ${most * 15.5} degrees a second at a steering wheel of 15.5:1`); // the quickest hand measured by NHTSA
+  }
+});
+
+test('and still helps a truck whose front wheels are pulled wide by the gas', () => {
+  const [on, off] = [6, 0].map(esc => turnIn('f150_raptor_r', 80, 1, { gas: 1, aids: { esc, tcs: 0 } }));
+  assert.ok(on.esc > 0.3 && on.end > off.end * 1.03 && on.mph < off.mph - 1 && on.turned > off.turned, JSON.stringify({ on, off }));
+});
+
 test('an old car has no aids: no lamps, no controls, and whatever the save says changes nothing', () => {
   const run = aids => { const c = drive(OLD, { mph: 60, seconds: 3, aids, input: t => (t < 1 ? { brake: 1 } : { throttle: 1, steer: 0.4 }) }); return [c.vx, c.vy, c.a, c.aids.abs, c.aids.tcs, c.aids.esc]; };
   assert.deepEqual(run({ abs: 1, tcs: 10, esc: 10 }), run());

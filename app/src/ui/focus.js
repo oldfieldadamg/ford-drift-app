@@ -70,7 +70,7 @@ export function createFocus(page, root) {
       return true;
     },
     /** The gamepad's right stick, once per frame: -1 up, 1 down. */
-    scroll(by) { const box = top(), page = box?.querySelector('.page') || box; if (page) page.scrollTop += by * 14; },
+    scroll(by) { const box = top(), lane = box?.matches('.strip') && box.querySelector('.lane'), page = box?.querySelector('.page') || box; if (lane) lane.scrollLeft += by * 14; else if (page) page.scrollTop += by * 14; },
     /** The gamepad's B button: closes a question. */
     cancel() { const d = document.querySelector('dialog[open]'); d?.close(); return !!d; },
   };

@@ -55,20 +55,31 @@ export function sanitizeHM(h){
  const r={w,h:hh,x0:isFinite(+h.x0)?+h.x0:0,y0:isFinite(+h.y0)?+h.y0:0,x1:isFinite(+h.x1)?+h.x1:HMB.CW,y1:isFinite(+h.y1)?+h.y1:HMB.CH,d:h.d.map(v=>clamp(+v||0,-HMB.MAX,HMB.MAX))};
  return hmHasData(r)?r:null;
 }
-export function prepElev(T){
+/** Height of a road beside point i of its middle line, on the way to the point before or after it. v4.8 took the height of the nearest point: on a slope a flight of steps, 1 m long and up to 13 cm high, which shook car and camera. */
+export function roadHeight(P,eh,i,x,z,open){
+ const n=P.length;let best=Infinity,h=eh[i];
+ for(const a of [i-1,i]){
+  if(open&&(a<0||a>=n-1))continue;
+  const j=(a+n)%n,k=(j+1)%n,ux=P[k][0]-P[j][0],uz=P[k][1]-P[j][1],t=clamp(((x-P[j][0])*ux+(z-P[j][1])*uz)/(ux*ux+uz*uz||1),0,1),d=(P[j][0]+ux*t-x)**2+(P[j][1]+uz*t-z)**2;
+  if(d<best){best=d;h=eh[j]+(eh[k]-eh[j])*t;}
+ }
+ return h;
+}
+/** steps: with v4.8's steps in the road, for the recordings. */
+export function prepElev(T,steps){
  const hm=T.hm,mp=T.map;if(!hmHasData(hm)||!mp)return null;
  const raw=(x,z)=>hmSample(hm,(x-T.ww/2)/mp.s+mp.cx,(z-T.wh/2)/mp.s+mp.cy);
  const roads=[T].concat(T.br||[]),hw=T.width/2,B0=hw+100,B1=hw+240,CS=80,hash=new Map();
  roads.forEach(R=>{const n=R.pts.length,eh=new Float32Array(n),h0=R.pts.map(p=>raw(p[0],p[1]));
   for(let i=0;i<n;i++){let s=0,c=0;for(let k=-8;k<=8;k++){let j=i+k;if(R.open)j=clamp(j,0,n-1);else j=((j%n)+n)%n;const wk=9-Math.abs(k);s+=h0[j]*wk;c+=wk;}eh[i]=s/c;}
-  R.eh=eh;R.pts.forEach((p,i)=>{const k=Math.floor(p[0]/CS)+','+Math.floor(p[1]/CS);let a=hash.get(k);if(!a)hash.set(k,a=[]);a.push(p[0],p[1],eh[i]);});});
+  R.eh=eh;R.pts.forEach((p,i)=>{const k=Math.floor(p[0]/CS)+','+Math.floor(p[1]/CS);let a=hash.get(k);if(!a)hash.set(k,a=[]);a.push(p[0],p[1],R,i);});});
  const G=16,M=420,gx0=-M,gz0=-M,nx=Math.ceil((T.ww+2*M)/G)+1,nz=Math.ceil((T.wh+2*M)/G)+1,g=new Float32Array(nx*nz),cr=Math.ceil(B1/CS);
  for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
-  const x=gx0+i*G,z=gz0+j*G,hx=Math.floor(x/CS),hz=Math.floor(z/CS);let bd=B1*B1,bh=0,found=false;
+  const x=gx0+i*G,z=gz0+j*G,hx=Math.floor(x/CS),hz=Math.floor(z/CS);let bd=B1*B1,road=null,at=0;
   for(let a=-cr;a<=cr;a++)for(let b=-cr;b<=cr;b++){const L=hash.get((hx+a)+','+(hz+b));if(!L)continue;
-   for(let q=0;q<L.length;q+=3){const dx=L[q]-x,dz=L[q+1]-z,d=dx*dx+dz*dz;if(d<bd){bd=d;bh=L[q+2];found=true;}}}
-  const r=raw(x,z);if(!found){g[j*nx+i]=r;continue;}
-  const d=Math.sqrt(bd),t=clamp((d-B0)/(B1-B0),0,1),s=t*t*(3-2*t);g[j*nx+i]=bh+(r-bh)*s;
+   for(let q=0;q<L.length;q+=4){const dx=L[q]-x,dz=L[q+1]-z,d=dx*dx+dz*dz;if(d<bd){bd=d;road=L[q+2];at=L[q+3];}}}
+  const r=raw(x,z);if(!road){g[j*nx+i]=r;continue;}
+  const bh=steps?road.eh[at]:roadHeight(road.pts,road.eh,at,x,z,road.open),d=Math.sqrt(bd),t=clamp((d-B0)/(B1-B0),0,1),s=t*t*(3-2*t);g[j*nx+i]=bh+(r-bh)*s;
  }
  return {g,nx,nz,x0:gx0,z0:gz0,G,raw};
 }

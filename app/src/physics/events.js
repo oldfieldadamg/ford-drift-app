@@ -13,3 +13,5 @@ export function persist(sim){sim.env.emit('save',{});}
 export function v26GhostStore(sim,key,ghost){sim.env.emit('ghost',{key,ghost});}
 export function refuse(sim,car){sim.env.emit('refused',{car});}
 export function v26GhostLoad(sim,key){return sim.env.ghost(key);}
+/** Shakes the picture after a big hit, a little: how from 0 to 1. The road, bumps and rails that are only touched shake nothing. */
+export const shakeView=(sim,how)=>{sim.cam.shake=Math.max(sim.cam.shake,0.5*Math.max(0,Math.min(1,how)));};

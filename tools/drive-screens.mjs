@@ -33,7 +33,7 @@ function look([top, right, bottom, left]) {
   /** The colour behind an element. Where the road can be seen through, a bright sky is behind it. */
   const behind = e => { const layers = []; let see = 1; for (let p = e; p && see > 0.02; p = p.parentElement) { const s = getComputedStyle(p), g = s.backgroundImage.startsWith('linear') && s.backgroundImage.match(/rgba?\([^)]*\)/); for (const c of [parse(s.backgroundColor), g && parse(g[0])]) if (c && c[3]) { layers.push(c); see *= 1 - c[3]; } if (p === root && p.matches('dialog')) break; } return layers.reverse().reduce((under, c) => over(c, under), [190, 210, 230]); };
 
-  const STICKY = '.parts, .said, .radio .buttons, #live header, .rotate', texts = [], controls = [];
+  const STICKY = '.parts, .said, .radio .buttons, #live header', texts = [], controls = [];
   for (const base of roots) {
     const walk = document.createTreeWalker(base, NodeFilter.SHOW_TEXT);
     for (let n = walk.nextNode(); n; n = walk.nextNode()) {
@@ -98,7 +98,7 @@ function look([top, right, bottom, left]) {
   const page = root?.querySelector('.page');
   if (page && seen(page)) {
     if (page.scrollWidth > page.clientWidth + 1) out.add('the page scrolls sideways');
-    if (root.matches('.viewing') ? page.scrollHeight > page.clientHeight + 1 : page.clientHeight < (root.id === 'builder' ? 90 : 130)) out.add(`only ${Math.round(page.clientHeight)} px for the page`);
+    if (root.matches('.strip') ? false : root.matches('.viewing') ? page.scrollHeight > page.clientHeight + 1 : page.clientHeight < (root.id === 'builder' ? 90 : 130)) out.add(`only ${Math.round(page.clientHeight)} px for the page`);
   }
   if (root?.id === 'shade' && root.scrollWidth > root.clientWidth + 1) out.add('the panel scrolls sideways');
   return [...out];
@@ -155,11 +155,11 @@ async function one(tools, name) {
     await go('track-grid'); await see('all tracks', true); await go('track-grid');
     await page.evaluate(() => { game.sim.save.track = 'fair'; });
     await go('track-fair');
-    await show('garage');
+    await show('garage'); await page.waitForSelector(press('part-cars'));
     for (const p of ['cars', 'paint', 'upgrades', 'wheels']) {
       await go(`part-${p}`);
-      if (p === 'paint') await page.selectOption(press('stripe'), { index: 1 });
-      if (p === 'wheels') await page.selectOption(press('wStyle'), { index: 2 });
+      if (p === 'paint') await go('stripe-lemans');
+      if (p === 'wheels') await go('wStyle-ten');
       await see(`garage ${p}`, true);
     }
     await show('tuning');
@@ -202,7 +202,7 @@ async function one(tools, name) {
   };
   const start = async (mode, track, gm = {}, car) => {
     await page.evaluate(() => { if (!game.menu.open) game.toMenu('drive'); });
-    if (car) { await show('garage'); await go('part-cars'); await go(`car-${car}`); await page.waitForFunction(id => game.sim.garage.car.id === id, car, WAIT); }
+    if (car) { await show('garage'); await page.waitForSelector(press('part-cars')); await go('part-cars'); await go(`car-${car}`); await page.waitForFunction(id => game.sim.garage.car.id === id, car, WAIT); }
     await page.evaluate(([m, t, g]) => { game.menu.show('drive'); Object.assign(game.sim.save.gm ||= {}, g); document.querySelector(`[data-key="mode-${m}"]`).click(); if (t) document.querySelector(`[data-key="track-${t}"]`).click(); document.querySelector('[data-key="start"]').click(); }, [mode, track, gm]);
     await driving(page);
   };

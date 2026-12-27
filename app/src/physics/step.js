@@ -183,7 +183,7 @@ export function drive(sim,c,T,dt){
   c.vz-=GR*dt;c.z+=c.vz*dt;
   if(c.z<=gh){
    if(c.air){const LK=clamp(+o.jLand||1,0.2,3),imp=Math.max(0,gv-c.vz)*LK,bk=sim.P.bodyK||1;c.air=false;
-    c.heaveV-=imp*0.045*bk;c.pitchV-=imp*0.0009;sim.cam.shake=Math.min(1,imp/500);
+    c.heaveV-=imp*0.045*bk;c.pitchV-=imp*0.0009;
     const loss=clamp((imp-140)/900,0,0.35)/bk;if(loss>0){c.vx*=1-loss;c.vy*=1-loss;}
     if(c.airT>0.35&&c.cd<=0)v26Land(sim,c,loss,beta);
     else if(loss>0.1)toast(sim,'HARD LANDING','#ff8a3d');

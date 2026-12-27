@@ -1,25 +1,40 @@
 // The GARAGE page in four parts: cars, paint with stripes, upgrades and wheels. The rules are in physics/garage.js.
+// On a phone it is only a strip of pictures along the bottom edge, so that the car fills the screen (.strip in garage.css, STRIP in menu.js).
+import cards from '../../data/car-cards.webp';
+import { CARS } from '../core/choose.js';
 import { STRIPES, WFINS, WSTYLES } from '../physics/car-data.js';
 import { MAX_LEVEL, STRIPE_COLS } from '../physics/garage.js';
 import { changed, fits, limits, rimName, sizeName, tall } from '../physics/tyre-size.js';
 import { button, check, choice, el, parts, search, slider, swatches } from './dom.js';
+import { listCars } from './garage-door.js';
+import './garage.css';
 
 const FILTERS = [['all', 'All cars'], ['fav', '\u2605 Favourites'], ['recent', 'Last driven'], ['game', 'Cars of the game'], ['own', 'My own cars']];
 const price = n => `\u2605 ${n.toLocaleString('en-US')}`;
 const PARTS = { cars: 'Cars', paint: 'Paint', upgrades: 'Upgrades', wheels: 'Wheels' };
 let te37; // physics/wheel-offset.js, loaded with the first TE37
-export const garageView = () => ({ q: '', filter: 'all', part: 'cars' });
 
-/** own: ids of the cars the player made. */
-export function listCars({ garage, view, own }) {
-  const recent = garage.recent('c'), q = view.q.trim().toLowerCase(), fav = c => garage.isFavourite('c', c.id);
-  const fits = { all: () => true, fav, recent: c => recent.includes(c.id), game: c => !own.includes(c.id), own: c => own.includes(c.id) }[view.filter] || (() => true);
-  const list = garage.cars().filter(c => fits(c) && (!q || `${c.name} ${c.author}`.toLowerCase().includes(q)));
-  return list.sort((a, b) => (view.filter === 'recent' ? recent.indexOf(a.id) - recent.indexOf(b.id) : fav(b) - fav(a)));
+const drawing = (box, inside) => { const e = el('span.drawing', { 'aria-hidden': 'true' }); e.innerHTML = `<svg viewBox="${box}">${inside}</svg>`; return e; };
+/** A small picture of a car of the game, or the outline of a car in the paint of one the player made. */
+function portrait(id, paint) {
+  const at = Object.keys(CARS).indexOf(id);
+  if (at >= 0) return el('span.portrait', { 'aria-hidden': 'true', style: `background:url("${cards}") 0 ${at / (Object.keys(CARS).length - 1) * 100}%/100% auto` });
+  return drawing('0 0 90 40', `<path fill="${/^#[0-9a-f]{6}$/i.test(paint) ? paint : '#8fbcff'}" stroke="#dbe7ff" d="M4 29q-1-9 9-11l13-2q11-9 25-9 13 0 22 10 11 1 13 7v6l-3 1H7z"/><g fill="#10141c" stroke="#dbe7ff" stroke-width="2"><circle cx="21" cy="30" r="6.5"/><circle cx="70" cy="30" r="6.5"/></g>`);
 }
+/** Stripes, seen from above. */
+const ACROSS = { none: '', lemans: 'M2 14h84M2 20h84', centre: 'M2 17h84', offset: 'M2 11h84', side: 'M10 4h64M10 30h64', full: 'M2 14h84M2 20h84M10 4h64M10 30h64', bee: 'M72 3v28' };
+const striped = (id, paint, colour) => drawing('0 0 88 34', `<rect x="2" y="2" width="84" height="30" rx="9" fill="${paint}" stroke="#dbe7ff"/><path d="${ACROSS[id] || ''}" stroke="${colour}" stroke-width="${id === 'centre' ? 6 : 3}"/><path d="M56 6q8 11 0 22M24 7q-5 10 0 20" fill="none" stroke="#10141c" stroke-width="5"/>`);
+/** Wheels, from the side. */
+const spokes = (n, wide, from = 3, to = 13.5) => Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2 - Math.PI / 2, [x, y] = [Math.cos(a), Math.sin(a)]; return `<path stroke-width="${wide}" d="M${(18 + x * from).toFixed(1)} ${(18 + y * from).toFixed(1)}L${(18 + x * to).toFixed(1)} ${(18 + y * to).toFixed(1)}"/>`; }).join('');
+const RIMS = { five: () => spokes(5, 4), ten: () => spokes(10, 2), mesh: () => spokes(16, 1.2) + '<circle cx="18" cy="18" r="8.5"/>', dish: () => spokes(5, 3, 2, 8) + '<circle cx="18" cy="18" r="8.5"/>', fan: () => '<circle cx="18" cy="18" r="8" stroke-width="7"/>' + spokes(18, 1, 11, 13.5),
+  te37: () => spokes(6, 5) + '<circle cx="18" cy="18" r="5" fill="#10141c" stroke-width="2"/>',
+  steel: () => '<circle cx="18" cy="18" r="9.5" stroke-width="4" stroke-dasharray="4.5 3"/><circle cx="18" cy="18" r="4" stroke-width="3"/>', bead: () => spokes(6, 3.5, 3, 11) + '<circle cx="18" cy="18" r="13" stroke-width="3" stroke-dasharray="2 2.1"/>', stock: () => '<circle cx="18" cy="18" r="3" fill="currentColor"/>' };
+const rim = id => drawing('0 0 36 36', `<g fill="none" stroke="currentColor"><circle cx="18" cy="18" r="16" stroke="#8a93a5" stroke-width="3"/><circle cx="18" cy="18" r="13.7"/>${RIMS[id]?.() || ''}</g>`);
+/** A choice as a row of pictures. options: { id: name }. */
+const pictures = (label, key, options, value, draw, pick) => el('div.pictures', { role: 'group', 'aria-label': label }, Object.entries(options).map(([id, name]) => el('button', { key: `${key}-${id}`, 'aria-pressed': id === value, onclick: () => pick(id) }, draw(id), el('span', {}, name))));
 
 export function garagePage(game, redraw, view) {
-  const { garage } = game.sim, { look } = garage, now = garage.car.id;
+  const { garage, save } = game.sim, { look } = garage, now = garage.car.id;
   const wear = (patch, again) => { garage.setLook(patch); game.dressed(); if (again) redraw(); };
   const colour = (label, value, oninput, key) => el('label.own', { title: label }, el('input', { type: 'color', value, key, 'aria-label': label, oninput: e => oninput(e.target.value), onchange: () => redraw() }));
 
@@ -29,7 +44,7 @@ export function garagePage(game, redraw, view) {
     none.textContent = cars.length ? '' : 'No car fits. Clear the search or pick \u201cAll cars\u201d.';
     list.replaceChildren(...cars.map(c => {
       const fav = garage.isFavourite('c', c.id);
-      return el('div.car', {}, el('button.pick', { key: `car-${c.id}`, 'aria-pressed': c.id === now, title: c.author && `Model by ${c.author}`, onclick: () => game.pickCar(c.id) }, el('b', {}, c.name), el('small', {}, c.line)),
+      return el('div.car', {}, el('button.pick', { key: `car-${c.id}`, 'aria-pressed': c.id === now, title: c.author && `Model by ${c.author}`, onclick: () => game.pickCar(c.id) }, portrait(c.id, c.id === now ? garage.paint : save.colorBy?.[c.id]), el('b', {}, c.name), el('small', {}, c.line)),
         el('button.star', { key: `favcar-${c.id}`, 'aria-label': `Favourite: ${c.name}`, 'aria-pressed': fav, onclick: () => { garage.toggleFavourite('c', c.id); redraw(); } }, fav ? '\u2605' : '\u2606'));
     }));
   };
@@ -48,8 +63,8 @@ export function garagePage(game, redraw, view) {
     el('h2', {}, 'Paint'),
     el('div.paint', {}, swatches({ list: garage.paints(), value: garage.paint, key: 'paint', onpick: hex => { garage.setPaint(hex); game.dressed(); redraw(); } }), colour('Any colour', garage.paint, hex => { garage.setPaint(hex); game.dressed(); }, 'paint-own')),
     el('h2', {}, 'Stripes'),
+    pictures('Racing stripes', 'stripe', STRIPES, look.stripe, id => striped(id, garage.paint, look.sCol), stripe => wear({ stripe }, true)),
     el('div.rows', {},
-      choice({ label: 'Racing stripes', key: 'stripe', options: STRIPES, value: look.stripe, onchange: stripe => wear({ stripe }, true) }),
       look.stripe !== 'none' && el('div.field', {}, el('div.top', {}, el('b', {}, 'Stripe colour')), el('div.paint', {}, swatches({ list: STRIPE_COLS, value: look.sCol, key: 'stripe', onpick: sCol => wear({ sCol }, true) }), colour('Any stripe colour', look.sCol, sCol => wear({ sCol }), 'stripe-own'))),
       look.stripe !== 'none' && size('Stripe width', 'sW', look.sW, 0.5, 1.8, 0.05, v => `${Math.round(v * 100)}%`, sW => ({ sW })),
       look.stripe !== 'none' && check({ label: 'Pinstripe', key: 'pin', value: look.pin, onchange: pin => wear({ pin }, true) })),
@@ -72,9 +87,9 @@ export function garagePage(game, redraw, view) {
         help: `How far the wheel is bolted on outside its middle, in mm. Lower moves it out, by 1 mm each; this car's own is ET${own}. Low offsets make the spokes more concave, very low ones give the deep rim of the TE37V.` });
     };
     return [
+      pictures('Style of the wheels', 'wStyle', { ...WSTYLES, stock: 'Stock' }, look.wStyle, rim, wStyle => wear({ wStyle }, true)),
       el('p.note', {}, `Front ${written(sizes.front)}. Rear ${written(sizes.back)}. The size changes the look and the height of the body, not the driving.`),
       el('div.rows', {},
-        choice({ label: 'Style', key: 'wStyle', options: WSTYLES, value: look.wStyle, onchange: wStyle => wear({ wStyle }, true) }),
         look.wStyle !== 'stock' && el('div.field', {}, el('div.top', {}, el('b', {}, 'Finish')), swatches({ list: Object.values(WFINS).map(([name, hex]) => [name, hex || garage.paint, hex ? '' : 'background-image:linear-gradient(135deg,transparent 45%,#fff 46%,#fff 54%,transparent 55%)']), value: WFINS[look.wFin][1], key: 'finish', onpick: (hex, name) => wear({ wFin: Object.keys(WFINS).find(k => WFINS[k][0] === name) }, true) })),
         choice({ label: 'Change the size of', key: 'axle', options: { front: 'Front wheels', back: 'Rear wheels' }, value: axle, onchange: v => { view.axle = v; redraw(); } }),
         number(0, 'Section width', 'tyreWidth', 'How wide the tyre is.', v => `${v} mm`),
@@ -87,5 +102,5 @@ export function garagePage(game, redraw, view) {
     ];
   };
   const chosen = { cars, paint, upgrades, wheels }[view.part] || cars;
-  return [parts('Garage', PARTS, view.part, id => { view.part = id; redraw(true); }), ...chosen().filter(Boolean)];
+  return [parts('Garage', PARTS, view.part, id => { view.part = id; redraw(true); }), el('div.lane', {}, chosen())];
 }

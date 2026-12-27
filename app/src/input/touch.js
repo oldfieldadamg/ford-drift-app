@@ -8,8 +8,15 @@ const ICONS = {
   camera: '<rect x="3" y="7" width="12" height="10" rx="2"/><path d="M15 11l6-3v8l-6-3z"/>',
   centre: '<circle cx="12" cy="12" r="8"/><path d="M3 12h18"/><path d="M12 9v6"/>',
   reset: '<path d="M5 12a7 7 0 1 0 2.2-5.1"/><path d="M5 3v5h5"/>',
+  gas: '<path d="M9 3h6l2 18H7zM8.7 8h6.6M8.2 12.5h7.6M7.7 17h8.6"/>',
+  brake: '<rect x="3" y="7" width="18" height="10" rx="2"/><path d="M8 10v4M12 10v4M16 10v4"/>',
+  hand: '<circle cx="12" cy="12" r="6.5"/><path d="M4.5 5a10 10 0 0 0 0 14M19.5 5a10 10 0 0 1 0 14M10.5 15.5v-7h2a2 2 0 0 1 0 4h-2"/>',
+  clutch: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v6M12 15v6M3 12h6M15 12h6"/>',
+  left: '<path d="M15 4l-8 8 8 8"/>',
+  right: '<path d="M9 4l8 8-8 8"/>',
 };
-const NAMES = { pause: 'PAUSE', camera: 'CAM', centre: 'RECENTRE TILT', reset: 'RECOVER' };
+const icon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>`;
+const NAMES = { pause: 'PAUSE', camera: 'CAM', centre: 'RECENTRE TILT', reset: 'RECOVER', gas: 'Gas', brake: 'Brake', hand: 'Handbrake', clutch: 'Clutch', left: 'Left', right: 'Right' };
 const NARROW = 390; // screens narrower than this get smaller controls, so they still fit side by side
 
 function make(className, parent, html = '') {
@@ -51,9 +58,9 @@ export function createTouch(root, tilt, onPress) {
   const cameras = [], camera = e => cameras.some(takes => takes(e));
   const nothing = () => ({ left: 0, right: 0, stick: 0, gas: 0, brake: 0, hand: 0, clutch: 0 });
 
-  /** Buttons that thumbs can slide between. keys: [key, label] each. Returns { lend }: a thumb from the pedal bar may press them too. */
+  /** Buttons that thumbs can slide between. Returns { lend }: a thumb from the pedal bar may press them too. */
   function buttons(zone, keys) {
-    const at = new Map(), all = keys.map(([key, label]) => Object.assign(make(`tb ${key}`, zone, label), { key }));
+    const at = new Map(), all = keys.map(key => { const b = make(`tb ${key}`, zone, icon(key)); b.setAttribute('aria-label', NAMES[key]); return Object.assign(b, { key }); });
     const nearest = ({ clientX: x, clientY: y }) => {
       let best = null, least = Infinity;
       for (const b of all) {
@@ -94,10 +101,9 @@ export function createTouch(root, tilt, onPress) {
 
   /** kind: gas, brake or both. hands: the buttons that lie beside the bar when one thumb does it all. On them the pedal stays as it was. */
   function bar(zone, kind, hands) {
-    const label = { gas: '<span class="top">GAS &#9650;</span>', brake: '<span class="top">BRAKE &#9650;</span>', both: '<span class="top">GAS</span><span class="low">BRAKE</span><i class="line"></i>' }[kind];
-    const box = make(`tbar ${kind}`, zone, `${label}<b></b><i class="dot"></i>`), fill = box.querySelector('b'), dot = box.querySelector('.dot');
+    const box = make(`tbar ${kind}`, zone, `${kind === 'both' ? `${icon('gas')}${icon('brake')}<i class="line"></i>` : icon(kind)}<b></b><i class="dot"></i>`), fill = box.querySelector('b'), dot = box.querySelector('.dot');
     const { line, gasFrom, brakeFrom } = barShape(opts), pc = v => `${(v * 100).toFixed(1)}%`;
-    for (const [k, v] of Object.entries({ line, gas: gasFrom, brake: 1 - brakeFrom })) box.style.setProperty(`--${k}`, pc(v));
+    box.style.setProperty('--line', pc(line));
     const show = (at, p) => {
       if (kind !== 'brake') held.gas = p.gas;
       if (kind !== 'gas') held.brake = p.brake;
@@ -143,19 +149,18 @@ export function createTouch(root, tilt, onPress) {
 
       if (steerMode !== 'tilt') {
         const zone = make('tzone steering', root);
-        if (steerMode === 'buttons') buttons(zone, [['left', '&#9664;'], ['right', '&#9654;']]);
+        if (steerMode === 'buttons') buttons(zone, ['left', 'right']);
         else { make('thint', zone, 'DRAG<br>TO STEER'); stick(zone, size); }
       }
-      const hands = buttons(make('tzone hands', root), [['hand', 'HAND<br>BRAKE'], ...(clutch ? [['clutch', 'CLUTCH']] : [])]);
-      if (pedals === 'buttons') buttons(make('tzone pedals', root), [['gas', 'GAS'], ['brake', 'BRAKE']]);
+      const hands = buttons(make('tzone hands', root), ['hand', ...(clutch ? ['clutch'] : [])]);
+      if (pedals === 'buttons') buttons(make('tzone pedals', root), ['gas', 'brake']);
       else bar(make('tzone pedals', root), one ? 'both' : 'gas', one ? hands : null);
       if (pedals === 'two') bar(make('tzone left-foot', root), 'brake');
-      if (manual) press(make('gears', root), [['up', steerMode === 'tilt' ? '+' : 'SHIFT &#9650;', 'Gear up'], ['down', steerMode === 'tilt' ? '&minus;' : 'SHIFT &#9660;', 'Gear down']], 'pointerdown');
+      if (manual) press(make('gears', root), [['up', '+', 'Gear up'], ['down', '&minus;', 'Gear down']], 'pointerdown');
       const small = ['pause', 'camera', ...(steerMode === 'tilt' ? ['centre'] : []), 'reset'];
       const top = make('ttop', root);
-      press(top, small.map(k => [k, `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg><span>${NAMES[k]}</span>`, NAMES[k]]), 'click');
+      press(top, small.map(k => [k, `${icon(k)}<span>${NAMES[k]}</span>`, NAMES[k]]), 'click');
       if (low) press(make('ranges', top), [['range', 'LOW', 'Low range'], ['locker', 'LOCK', 'Lock the differentials'], ['pressure', '38 PSI', 'Air in the tires']], 'click');
-      make('rotate', root, 'Turn your phone sideways (landscape) for the best view');
 
       function press(box, list, type) {
         for (const [name, html, label] of list) {
@@ -185,7 +190,7 @@ export function createTouch(root, tilt, onPress) {
     read() {
       if (!on) return STILL;
       const turn = held.right - held.left;
-      return { steer: turn || (steerMode === 'tilt' ? tilt.steer(opts) : held.stick), throttle: held.gas, brake: held.brake, hand: !!held.hand, boost: false, clutch: !!held.clutch };
+      return { steer: turn || (steerMode === 'tilt' ? tilt.steer(opts) : held.stick), throttle: held.gas, brake: held.brake, hand: !!held.hand, boost: false, clutch: !!held.clutch, ...(!turn && steerMode === 'tilt' && { hands: true }) };
     },
   };
 }
