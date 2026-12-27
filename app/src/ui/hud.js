@@ -18,7 +18,7 @@ export function createHud(root) {
   const fill = (path, share) => { path.style.strokeDasharray = `${Math.max(0, Math.min(1, share)).toFixed(3)} 2`; };
   const text = (name, value) => { if (el[name].textContent !== value) el[name].textContent = value; };
   const width = (name, share) => { el[name].style.width = `${(share * 100).toFixed(1)}%`; };
-  const lights = Object.fromEntries([...el.tree.querySelectorAll('[data-light]')].map(e => [e.dataset.light, [...e.children]])), grips = [...el.grips.children], lamps = [...el.aids.children], map = createMinimap(el.map);
+  const lights = Object.fromEntries([...el.tree.querySelectorAll('[data-light]')].map(e => [e.dataset.light, [...e.children]])), grips = [...el.grips.children], lamps = [...el.aids.children].slice(0, 3), tyres = [...el.push.querySelectorAll('rect')], map = createMinimap(el.map);
   const ring = draw('slide', slide()), spots = {};
   let max, needle, fresh, redline = 7000, shown, noteEnds, news, now, area, zoom = 1, looks = 0, way, radius, font;
 
@@ -110,7 +110,10 @@ export function createHud(root) {
       text('laps', r.laps);
       text('speed', r.speed);
       text('gear', r.gear);
-      el.aids.hidden = !r.aids;
+      el.aids.hidden = !r.aids && r.push == null;
+      el.push.classList.toggle('on', r.push != null);
+      if (r.push != null) for (const t of tyres) t.style.rotate = `${(r.push * 115).toFixed(0)}deg`; // twice what the wheels really turn: the symbol is small
+      el.aids.classList.toggle('alone', !r.aids); // a car without lights
       r.aids?.forEach((a, i) => { if (lamps[i].className !== a.state) lamps[i].className = a.state; });
       el.slip.hidden = !r.angle;
       if (r.angle) {
