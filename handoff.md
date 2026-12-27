@@ -31,6 +31,8 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - "Tilt steering": "Tilt steering reacts sooner and works the same however far you lean the phone back. If you raised Tilt sensitivity, you may want to lower it."
 - "Turning": stability control stays out of clean corners, and cars turn in a little sooner.
 - "Volk Racing TE37": "New wheels in the garage. Their spokes get more concave with width and offset, as on the real ones."
+- "Turn past the grip": "With full steering the front wheels now keep turning, so you feel and hear when the tires run out."
+- "Map": "It follows the car and zooms out with speed."
 - Mud, dirty cars and the three bogs still need a line.
 
 - **New, from `claude/project-thread-vskbp8`: Volk Racing TE37** as a wheel style (`docs/te37.md`), shaped by size and offset, with an offset slider under GARAGE, Wheels. Not judged by Adam yet.
