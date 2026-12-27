@@ -6,7 +6,7 @@
 import { v48NoKit } from './cars.js';
 import { v4pAutoCls } from './drivetrain.js';
 
-export const GROUPS = { engine: 'Engine', drive: 'Drive', body: 'Suspension', tyres: 'Tyres', brakes: 'Brakes', weight: 'Weight' };
+export const GROUPS = { engine: 'Engine', drive: 'Drivetrain', body: 'Suspension', tyres: 'Tyres', brakes: 'Brakes', weight: 'Weight' };
 const SPRINGS = ['sprF', 'sprR', 'dmpF', 'dmpR', 'ride'], BARS = ['arbF', 'arbR'], CAMBER = ['camF', 'camR'], LOCK = ['lockP', 'lockC', 'preload'];
 
 // Parts that several cars share.

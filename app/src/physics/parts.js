@@ -10,6 +10,11 @@ let shelf = () => ({}); // car => { part id: part }
 /** find: from catalog.js. */
 export const openShelves = find => { shelf = find; };
 export const partsFor = car => shelf(car);
+/** At the start: the list of parts is only loaded if a car has some. */
+export async function fillShelves(save) {
+  if (!Object.values(save?.parts || {}).some(own => own && Object.values(own).some(Boolean))) return;
+  try { openShelves((await import('./catalog.js')).find); } catch (e) { console.info(e); }
+}
 
 /** What can be set on every car: tyre pressures, and what is the driver's own (steering, handbrake, help in slides). */
 const ALWAYS = ['psiF', 'psiR', 'steerRate', 'yawResp', 'hbGrip', 'stability', 'awdF'];

@@ -41,12 +41,6 @@
 .field .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .field .values { display: flex; align-items: center; gap: 4px; min-height: 28px; font-weight: 700; font-variant-numeric: tabular-nums; color: #ffc83d; white-space: nowrap; }
 .field .values .icon { margin: -8px 0; }
-.field.up { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; }
-.field.up .acts { display: grid; gap: 6px; }
-.field.up.off .pips { opacity: .4; }
-.pips { display: flex; gap: 4px; margin: 4px 0; }
-.pips i { width: 22px; height: 5px; border-radius: 3px; background: #24365c; }
-.pips .on { background: #ffc83d; }
 .box { margin: 8px 0; padding: 10px 12px; border: 1px solid rgba(110,150,225,.32); border-radius: 10px; background: rgba(20,33,63,.6); }
 .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 .box .buttons { margin-top: 8px; }
@@ -174,14 +168,17 @@
 #live .rows { grid-template-columns: minmax(0, 1fr); }
 /* What the test drive says, at the bottom of the tuning page however far it is scrolled. */
 .tested { position: sticky; bottom: -16px; z-index: 1; margin: 8px 0 -16px; padding: 4px 0; border-top: 1px solid var(--line, rgba(110,150,225,.32)); background: #0a1328; }
-.tested .cells { display: grid; grid-template-columns: repeat(5, auto) 34px; justify-content: space-between; align-items: center; text-align: center; }
+.tested { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 8px; }
+.tested > p { grid-column: 1 / -1; }
+.tested .cells { display: grid; grid-template-columns: repeat(var(--n), auto); justify-content: space-between; align-items: center; text-align: center; }
 .tested .cells > div { transition: opacity .15s; }
 .tested.busy .cells > div { opacity: .6; }
 .tested .cells > div { display: grid; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tested .cells span { font-size: 11px; font-weight: 700; color: #a9bad8; }
 .tested .cells b { font-size: 13px; }
 .tested .cells small { font-size: 11px; color: #ffc83d; }
-.tested .why { margin: 0 -8px 0 0; justify-self: end; }
+.tested .keys { display: flex; align-items: center; }
+.tested .why { margin: 0 -8px 0 0; }
 .tested p { margin: 4px 0; font-size: 12.5px; }
 @media (orientation: portrait) { #live { inset: auto 0 0; width: auto; height: 60%; border-radius: 16px 16px 0 0; } @keyframes tray { from { transform: translateY(100%); } } }
 #live:not(.viewing) [data-key=live-back], #live.viewing :is(header, nav) { display: none; }

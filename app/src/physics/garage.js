@@ -129,8 +129,8 @@ export function createGarage(sim) {
       part('parts')[cur().id] = fitted(own, partsFor(cur()), id, on);
       retuned(sim);
     },
-    /** What would be on the car with this part, or without it. */
-    with(id, on = true) { return fitted(save().parts?.[cur().id], partsFor(cur()), id, on); },
+    /** What would be on the car with this part, or without it. Without an id: what is on it now. */
+    with(id, on = true) { return id === undefined ? { ...save().parts?.[cur().id] } : fitted(save().parts?.[cur().id], partsFor(cur()), id, on); },
     /** Free build: every slider is open without parts, and runs stay off the online boards. */
     get free() { return isFree(sim); },
     setFree(on) {

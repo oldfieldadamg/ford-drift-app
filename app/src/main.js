@@ -14,6 +14,7 @@ import { VERSION } from './core/version.js';
 import { mergeInput, stagingInput } from './input/input.js';
 import { createTilt } from './input/tilt.js';
 import { createTouch } from './input/touch.js';
+import { fillShelves } from './physics/parts.js';
 import { createSim } from './physics/sim.js';
 import { pickOf, placeFor, remember, sideOf, typeName } from './core/sides.js';
 import { cameraKey, nextCamera, savedCamera } from './render/camera.js';
@@ -61,7 +62,7 @@ async function start() {
   const ghosts = openGhosts(browserStorage()), file = openSave(browserStorage(), ghosts.clear), saved = await listSavedCars(Object.keys(CARS)), own = saved.cars;
   const choice = choose(location.search, file.data, own), direct = namesRun(location.search); // direct: straight into the run that the page address names
   onBytes(share => loading.step(0.5 + share * 0.35, 'Loading the car'));
-  const [scenery, files, shipped, firstCar] = await Promise.all([loadScenery(), direct ? loadFor(choice, file.data).catch(e => { console.info(e); choice.track = 'skid'; choice.mode = 'drift'; return loadTrack('skid'); }) : loadTrack(PARKED), loadSettings(), loadCar(choice.car, Object.hasOwn(own, choice.car)).catch(e => { if (choice.car === 'mustang') throw e; console.info(e); })]);
+  const [scenery, files, shipped, firstCar] = await Promise.all([loadScenery(), direct ? loadFor(choice, file.data).catch(e => { console.info(e); choice.track = 'skid'; choice.mode = 'drift'; return loadTrack('skid'); }) : loadTrack(PARKED), loadSettings(), loadCar(choice.car, Object.hasOwn(own, choice.car)).catch(e => { if (choice.car === 'mustang') throw e; console.info(e); }), fillShelves(file.data)]);
   await loading.step(0.88, 'Building the garage');
   const stage = createStage(document.querySelector('canvas'), scenery), cars = createCars(stage, shipped, saved), { renderer, ground } = stage, rivals = createRivals(renderer.scene, own, renderer.warm, stage.insideOf);
   const tilt = createTilt(window, isIOS(window)), touch = createTouch(at('touch'), tilt, does), rate = createFrameRate(at('fps'), () => sim.save.opts.fps, new URLSearchParams(location.search).has('fps'));
@@ -191,7 +192,7 @@ async function start() {
   }
 
   const game = {
-    get sim() { return sim; }, choice, build: () => building.builder.show(), edit: id => building.builder.show({ id }), sounds, report: reporting.open, get own() { return Object.keys(own); }, broken: cars.broken, get workshop() { return crafting; }, get online() { return online; }, show: page => menu.show(page),
+    get sim() { return sim; }, choice, build: () => building.builder.show(), edit: id => building.builder.show({ id }), sounds, report: reporting.open, get own() { return Object.keys(own); }, broken: cars.broken, get workshop() { return crafting; }, get online() { return online; }, show: page => menu.show(page), shop: part => menu.shop(part),
     get canResume() { return !!run && !sim.state.over && (!sim.state.from || sim.state.from === (sim.save.parkStart || 'camp')) && ['car', 'track', 'mode'].every(k => run[k] === choice[k]) && ['sky', 'tod'].every(k => run.weather[k] === choice.weather[k]) && sim.garage.allowed(run.track) === 'yes'; },
     pick(change) {
       const sun = change.mode && (change.weather || choice.weather) === choice.weather && weatherFor(choice, change.mode);

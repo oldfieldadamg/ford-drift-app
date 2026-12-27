@@ -55,15 +55,12 @@ body:has(#menu.strip:not([hidden])) .songcard { display: none; }
 .strip .lane .field:has(.paint, .swatches) .top { display: none; }
 .strip .lane .field > .swatches { flex-wrap: nowrap; }
 .strip .lane .field p { display: none; }
-.strip .lane .up { width: 350px; }
-.strip .lane .up p { display: block; font-size: 12px; line-height: 1.25; }
-.strip .lane .up .acts { grid-auto-flow: column; }
 #menu.strip footer { padding: 0; background: none; }
 .strip .what b { display: none; }
 #menu.strip .what:not(.warn) { display: none; }
 .strip .what.warn { padding: 4px 8px; border-radius: 8px; background: rgba(6,12,28,.8); }
 /* Buying needs the credits, nothing else does. */
-#menu.strip .side:has([data-key^=up-]) header { display: block; top: calc(env(safe-area-inset-top) + 74px); right: var(--right); min-height: 0; text-shadow: 0 1px 3px #000; }
+#menu.strip .side:has(.page.shop) header { display: block; top: calc(env(safe-area-inset-top) + 50px); right: var(--right); min-height: 0; text-shadow: 0 1px 3px #000; }
 
 @media (orientation: landscape) {
   #menu.strip { --foot: 0px; }

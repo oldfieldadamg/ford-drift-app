@@ -137,7 +137,7 @@ export function setupDefs(sim, car, drive) {
   const { dirt } = placeOf(sim), kit = kitOf(sim, car), own = factory(sim, car, drive).bar.map(k => k / DEG / LBFT), free = isFree(sim, car);
   const allowed = d => { // the holes of a roll bar and the travel of a camber plate
     const [min, max] = [-1e6, 1e6].map(v => within(kit, d.k, v, own[d.k === 'arbF' ? 0 : 1])), step = d.k.startsWith('arb') ? 5 : d.step;
-    return free || max === 1e6 ? d : { ...d, step, min: round(min, step), max: round(max, step) };
+    return free || max === 1e6 ? d : { ...d, step, min: Math.floor(min / step + 1e-6) * step, max: Math.ceil(max / step - 1e-6) * step }; // so that the car's own value stays within
   };
   return [
     { k: 'psiF', label: 'Tyre pressure, front', ...air(psi[0]) },
