@@ -67,6 +67,7 @@ Most wrapped: `startSession` (11 layers), `step` (10), `refreshMenu` (6), `effPa
     node tools/drive-next.mjs          # drives the game in a browser and checks the budgets: skid pad, own cars, phone, gamepad, races, menu, sound, cockpit, 11 cars, 25 tracks, about 12 min
     node tools/drive-next.mjs bench    # only the 5 benchmark cars and 6 benchmark tracks, 1 min; the standard check during work
     node tools/drive-next.mjs phone    # only the phone and gamepad checks, 35 s; run after any change to the HUD or controls
+    node tools/drive-next.mjs thumb    # only one thumb with the phone upright: gas, handbrake and clutch, 10 s; part of phone
     node tools/drive-next.mjs seat     # only zoom and height of the cockpit camera, by finger, slider and mouse, 40 s; part of phone
     node tools/drive-next.mjs launch   # only the main page, progress from v4.8, the way back to it, 30 s
     node tools/drive-next.mjs menu     # only the menu on five screen sizes, by mouse, keys and gamepad, 3 min; run after any change to a page
@@ -106,6 +107,7 @@ Most wrapped: `startSession` (11 layers), `step` (10), `refreshMenu` (6), `effPa
 - `app/src/physics/sim.js` is the driving model's whole interface. `step.js` shows the order of one step.
 - Physics keeps the live game's function names, with the wrapper layers merged. Functions that need the run's state take `sim` first (`sim.G`, `sim.P`).
 - Drive modes: `physics/presets.js` has their numbers, which race type starts on which (`V38_DEF`) and the player's pick (`v51Next`). v4.8's recordings are replayed with `as48`, which switches off what 5.1 changed in the steering.
+- Touch pedals: one bar for gas and brake in every mode, two with the setting `footTwo` (`pedalLayout()` in `input/pedals.js`). Upright with tilt steering, HAND BRAKE and CLUTCH stand beside the bar and the thumb slides over to them while the gas stays (`lend` in `input/touch.js`, `.steer-tilt.pedals-one` in `ui/touch.css`), so that one hand is enough.
 - Gamepad: `input/gamepad.js` reads it, `src/controller.js` decides when the phone controls make room.
 - A new car in `cars/` needs `node tools/export-cars.mjs <id>`, `node tools/golden.mjs <id>` and a name in `app/src/core/choose.js`.
 - The menu: `ui/menu.js` is the shell, `ui/drive.js`, `garage.js`, `tuning.js` and `settings.js` are its pages. Their rules are in `physics/garage.js` and `physics/tuning.js`. GARAGE and TUNING are split by `parts()` from `ui/dom.js`; show new controls in the part they belong to. A new setting is one line in `ui/settings-list.js`. `ui/live.js` is the tuning tray of a run, with `GROUPS` from `tuning.js`; the run waits while it is open.

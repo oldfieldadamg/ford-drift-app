@@ -108,10 +108,15 @@
   .hud-classic #touch .ttop { top: 122px; }
   .hud-classic .ttop button { max-width: 96px; padding: 7px 10px; font-size: 11px; letter-spacing: .04em; white-space: normal; }
   .steer-buttons:not(.pedals-two) :is(.left, .right) { width: calc(60px * var(--ts)); }
+  /* Tilt steering and one bar: one hand is enough. The handbrake and the clutch stand beside the bar, and the thumb can slide over to them. */
+  #touch.steer-tilt.pedals-one .pedals { width: calc(18px + 116px * var(--ts)); }
+  .steer-tilt.pedals-one .hands { inset-inline: auto calc(22px + 116px * var(--ts)); flex-direction: column; padding-inline-end: 0; }
+  .steer-tilt.pedals-one :is(.hand, .clutch) { width: calc(70px * var(--ts)); height: calc(84px * var(--ts)); }
   #touch:not(.steer-tilt):not(.pedals-buttons) .gears { bottom: calc(8px + 92px * var(--ts)); }
   .pedals-buttons .gears { flex-direction: row; inset-inline-end: 14px; bottom: calc(28px + 170px * var(--ts)); }
   .steer-tilt.pedals-buttons .gears { inset-inline-start: 14px; bottom: calc(28px + 116px * var(--ts)); }
   #touch.steer-tilt .gears button { width: calc(74px * var(--ts)); }
+  .steer-tilt.pedals-one .gears { inset-inline: auto calc(30px + 186px * var(--ts)); }
   #touch.steer-tilt.pedals-two .gears button { width: calc(56px * var(--ts)); }
   .steer-buttons.pedals-two .steering { inset-inline-start: 0; bottom: calc(190px * var(--ts)); }
 }
