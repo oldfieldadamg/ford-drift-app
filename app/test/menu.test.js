@@ -7,7 +7,7 @@ import cards from '../data/track-cards.json' with { type: 'json' };
 import { TRACKS, choose, weatherFor } from '../src/core/choose.js';
 import { VERSION } from '../src/core/version.js';
 import { nearest } from '../src/ui/focus.js';
-import { GROUPS, groupOf } from '../src/ui/tuning.js';
+import { GROUPS, groupOf } from '../src/ui/tuning-door.js';
 import { PARAM_DEFS } from '../src/physics/car-data.js';
 import { listCars } from '../src/ui/garage-door.js';
 import { REMEMBERED, SETTINGS, TABS, valueOf } from '../src/ui/settings-list.js';

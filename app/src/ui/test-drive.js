@@ -1,4 +1,5 @@
 // The strip under the tuning sliders: what a silent test drive says about the car, and how far that is from the drive mode it started on.
+import { testDrive } from '../physics/test-drive.js';
 import { el } from './dom.js';
 
 const CELLS = [
@@ -35,7 +36,7 @@ export function readout(tuning, group) {
   let drive;
   function work() {
     if (turn !== last || !todo.length) return;
-    const out = (drive ||= todo[0].drive())();
+    const out = (drive ||= todo[0].start(testDrive))();
     if (out) { if (known.size > 60) known.clear(); known.set(todo.shift().key, out); drive = null; show(); }
     setTimeout(work, 8);
   }

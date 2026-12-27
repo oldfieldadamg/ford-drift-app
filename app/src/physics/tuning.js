@@ -6,7 +6,6 @@ import { curCar, lookOf, setTune, tuneOf, v27DriveOf, v47Base, v48Allowed } from
 import { gearboxOf, retuned, unused } from './garage.js';
 import { V38_DEF, v26ApplyPreset, v38Find, v38Mode, v38Presets, v38State, v38Use, v48Key, v51Default, v51Next, v51Pick } from './presets.js';
 import { v26Ensure } from './settings.js';
-import { testDrive } from './test-drive.js';
 import { clamp } from './util.js';
 
 /** Race types, plus the two kinds of loose ground: each has its own drive mode. */
@@ -52,11 +51,11 @@ export function createTuning(sim) {
       return aidList(sim, car())?.map(a => ({ ...a, idle: aids ? '' : `Changes nothing in ${where}.` })) || null;
     },
     setAid(k, v) { setAid(sim, car(), k, v); retuned(sim); },
-    /** A silent test drive (test-drive.js) with the tune as it is now, or was: with what "revert" goes back to. { key: the same for the same car and tune, drive: see testDrive }. car: its id. Null where the set-up counts for nothing. */
+    /** For the silent test drive (test-drive.js): the tune as it is now, or was: what "revert" goes back to. { car: its id, key: the same for the same car and tune, start: starts the drive it is given, testDrive(), which is loaded with the page }. Null where the set-up counts for nothing. */
     test(was) {
       if (!unused(sim).setup) return null;
       const c = car(), tune = was ? { ...reference().preset?.t } : { ...tuneOf(sim, c.id) }, { save } = sim;
-      return { car: c.id, key: JSON.stringify([c.id, tune, aidLevels(sim, c), lookOf(sim, c).tyre, v27DriveOf(sim, c), save.up, save.upOff, save.gm?.mode]), drive: () => testDrive(sim, tune) };
+      return { car: c.id, key: JSON.stringify([c.id, tune, aidLevels(sim, c), lookOf(sim, c).tyre, v27DriveOf(sim, c), save.up, save.upOff, save.gm?.mode]), start: drive => drive(sim, tune) };
     },
     get reference() { return reference().name; },
     set(k, v) {

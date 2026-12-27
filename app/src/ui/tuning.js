@@ -1,4 +1,4 @@
-// The TUNING page, also beside the road during a run (T). The rules are in physics/tuning.js.
+// The TUNING page, also beside the road during a run (T). The rules are in physics/tuning.js. It is loaded when it is opened (tuning-door.js).
 import { TYRES } from '../physics/car-data.js';
 import { SETUP_KEYS } from '../physics/chassis.js';
 import { DRIVES } from '../physics/garage.js';
@@ -7,18 +7,9 @@ import { ask } from './ask.js';
 import { aidText } from '../physics/aids.js';
 import { button, check, choice, el, onTap, parts, slider } from './dom.js';
 import { readout } from './test-drive.js';
+import { groupOf, groupsOf, IN } from './tuning-door.js';
 
 const share = v => `${v >= 1 ? '+' : ''}${Math.round((v - 1) * 100)}%`;
-
-/** The groups of the live tuning tray, and which sliders are in them. A slider that is in none goes under Springs. */
-export const GROUPS = { mode: 'Mode', power: 'Power', grip: 'Tyres', aids: 'Aids', brakes: 'Brakes', body: 'Springs' }; // seven buttons with the tray's View: more are too narrow for a thumb
-const IN = { body: ['sprF', 'sprR', 'arbF', 'arbR'], power: ['power', 'maxSpeed', 'drag', 'awdF', 'lockP', 'lockC', 'preload'], grip: ['psiF', 'psiR', 'grip', 'oversteer', 'offroad', 'steerRate', 'yawResp'], aids: ['stability'], brakes: ['brake', 'bbias', 'hbGrip'] };
-export const groupOf = k => Object.keys(IN).find(g => IN[g].includes(k)) || 'body';
-
-/** The groups of the car in use: an old car has no driver aids. */
-export const groupsOf = game => Object.fromEntries(Object.entries(GROUPS).filter(([id]) => id !== 'aids' || game.sim.tuning.aids()));
-
-export const tuningView = () => ({ part: 'mode' });
 
 /** group: a name from GROUPS, the part to show. menu: true for the page in the menu, which also says what it is about and can share a tune. */
 function tuningPart(game, redraw, group, menu) {

@@ -8,7 +8,7 @@ import { helpPage, settingsPage } from './settings.js';
 import { boardsPage } from '../online/boards-page.js';
 import { communityPage } from '../online/community-page.js';
 import { bestsPage } from './bests-page.js';
-import { tuningPage, tuningView } from './tuning.js';
+import { tuningPage, tuningView } from './tuning-door.js';
 import { workshopPage, workshopView } from '../workshop/door.js';
 
 const PAGES = { drive: 'DRIVE', garage: 'GARAGE', tuning: 'TUNING', settings: 'SETTINGS', help: 'HELP' };

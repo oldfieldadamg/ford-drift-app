@@ -6,6 +6,7 @@ import { v4pBrakeU } from '../src/physics/brakes.js';
 import { PARAM_DEFS } from '../src/physics/car-data.js';
 import { SETUP_KEYS } from '../src/physics/chassis.js';
 import { createSim } from '../src/physics/sim.js';
+import { testDrive } from '../src/physics/test-drive.js';
 import { JUMPS, SETTINGS } from '../src/ui/settings-list.js';
 
 const TRUCK = 'f150_raptor_r', MPH = 0.22, DT = 1 / 120;
@@ -153,7 +154,7 @@ test('every spring, bar, pressure and lock changes how the car drives on asphalt
 
 test('the test drive leaves the run and the tune alone, and gives sane figures for every car', () => {
   for (const car of ['mustang', ...Object.keys(data.cars)]) {
-    const sim = started({ car }), all = () => JSON.stringify([sim.state, sim.params, sim.save]), was = all(), run = sim.tuning.test().drive();
+    const sim = started({ car }), all = () => JSON.stringify([sim.state, sim.params, sim.save]), was = all(), run = sim.tuning.test().start(testDrive);
     let out;
     for (let i = 0; !out; i++) { assert.ok(i < 10); out = run(); }
     assert.equal(all(), was, car);
@@ -162,7 +163,7 @@ test('the test drive leaves the run and the tune alone, and gives sane figures f
 });
 
 test('the test drive finds what a set-up does', () => {
-  const sim = started({}), at = tune => { for (const k of SETUP_KEYS) sim.tuning.revert(k); for (const k in tune) sim.tuning.set(k, tune[k]); const f = sim.tuning.test().drive(); let out; while (!out) out = f(); return out; };
+  const sim = started({}), at = tune => { for (const k of SETUP_KEYS) sim.tuning.revert(k); for (const k in tune) sim.tuning.set(k, tune[k]); const f = sim.tuning.test().start(testDrive); let out; while (!out) out = f(); return out; };
   const usual = at({}), stiff = at({ arbF: 1700 }), loose = at({ arbF: 0 }), welded = at({ lockP: 1, lockC: 1 }), low = at({ psiF: 24, psiR: 24 }), high = at({ psiF: 46, psiR: 46 });
   assert.ok(stiff.side < usual.side && stiff.spare > usual.spare + 1 && loose.spare < usual.spare - 1, 'a front bar pushes wide');
   assert.ok(welded.lift < usual.lift - 3, 'a welded differential keeps it straight off the gas');
