@@ -30,10 +30,10 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - "A flat six for the cartoon car": "It is a little 911, so now it sounds like one."
 - "Tilt steering": "Tilt steering reacts sooner and works the same however far you lean the phone back. If you raised Tilt sensitivity, you may want to lower it."
 - "Turning": stability control stays out of clean corners, and cars turn in a little sooner.
-- "Volk Racing TE37": "New wheels in the garage. Their spokes get more concave with width and offset, as on the real ones."
+- "Volk Racing TE37": "New wheels in the garage. Their spokes get more concave with width and offset, as on the real ones. In 14 and 15 inches they have the concave shape of the small TE37, and the deep-rim TE37V is a style of its own."
 - Mud, dirty cars and the three bogs still need a line.
 
-- **New, from `claude/project-thread-vskbp8`: Volk Racing TE37** as a wheel style (`docs/te37.md`), shaped by size and offset, with an offset slider under GARAGE, Wheels. Not judged by Adam yet.
+- **New, from `claude/project-thread-vskbp8`: Volk Racing TE37** as a wheel style (`docs/te37.md`), shaped by size and offset, with an offset slider under GARAGE, Wheels. Adam, Dec 27: "Volks are decent"; since then the 14 and 15 inch ones have the shape Adam linked, and `te37v` is a second style. Those two are not judged yet.
 
 ## Next
 
