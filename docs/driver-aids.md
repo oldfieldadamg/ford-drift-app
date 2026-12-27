@@ -21,7 +21,7 @@ Also new: a limited-slip differential, a coupling between front and rear with al
 - Stability control: the level is how hard it answers and how early. 5 is what Adam drove in the Mustang. Mid-engined cars and the GTD start at up to 8, as before.
 - Old cars have none (`WITHOUT` in `aids.js`: the AE86): no tab, no lamps, full brakes lock the wheels. The braking zones count on longer stops for a car without ABS (`LOCKED`).
 - In Drift and on dirt the tab has "Stability in slides" instead, the slider `stability` of the tune.
-- On the screen: ABS, TC and ESC, orange while they work, struck out when off. On a phone the start lights of the Drag Strip take their place.
+- On the screen: three warning lights under the rev counter (`#hAids` in `app/index.html` and `ui/hud.css`), dim when ready, flashing yellow while they work, lit with OFF below when switched off. Yellow and the skidding car follow the US standard (49 CFR 571.101, Table 1). It has only the letters for ABS on cars, and nothing for traction control: that symbol is ours. In a real car the ABS light means a fault; here it flashes while ABS works. On a phone the start lights of the Drag Strip take their place.
 
 ## Figures
 
@@ -38,6 +38,14 @@ Also new: a limited-slip differential, a coupling between front and rear with al
 | Traction control off | - | strong rear-drive cars need 0.35 to 0.8 s longer to 60 mph with the gas held down |
 
 A simulated driver who follows the racing line needs 1 to 5% longer for a lap than before, because tyres need a moment to build up force and braking shares grip with turning. Opponents still use the simple limit (`speeds()` in `race.js`). On Hard their first lap is 0.2 to 2% quicker than that driver's.
+
+## Turning in, and ESC that stays out of it
+
+Adam, Dec 27: "What's the spec on speed sensitive turning? That coupled with esc feels like I can't turn well". Measured with a thumb that goes all the way over at once:
+
+- Speed-sensitive steering allows 35 degrees up to 20 mph and 10 from 150 mph on, evenly in between (`v42SteerK` in `tyres.js`). On asphalt it is never what limits the car: the front tyres grip best at 7 degrees of slip, which takes about 7 degrees at the wheels at 60 mph and 5 at 90. With the setting off a car corners the same. More angle would grip less. Below about 22 mph the slider "Steering lock (turn rate)" is the limit, with the wheels at about 20 degrees. On dirt the setting does count: 28 degrees with it, 35 without.
+- ESC flashed and took the gas in clean corners: at 80 mph with full gas for 1 s of the first 2.5, though the car was at the limit of its tyres most of that time. Two causes. It called a car wide whose nose turned more slowly than the path while the tail swung back, so now the path counts too (`way`). And it called the swing of the tail at the start of a bend a slide; the tail has to go out by about 6 degrees before the rear tyres hold, so that much turning is left alone (`swing`). Slides and a nose pulled wide by the gas are still caught. Adam drove the Mustang GTD, whose ESC starts at 8: on a clean lap of the Dearborn handling course (`ddc`) it worked for 18 of 52 s, now 3; Suzuka 21 and 3, Spa 19 and 2.
+- The turn-in was slow: 90% of the sideways pull after 0.46 s in the Mustang with 40% steering, now 0.40 s, and 1 to 8% too much on the way there, before 8 to 34%. After half a second a car is 18 to 33% further into the bend. Grip and lap times are the same (within 0.5%).
 
 ## Tested launches
 
@@ -74,5 +82,5 @@ The Mach 1 has 3% more launch grip on top (`HOOKS`): its shift to third falls ju
 - The shape of the tyre curve (10% slip, 7 degrees, 80% left) is one for all cars. Real tyres differ.
 - The rear tyres have up to 20% more sideways grip than the front ones, as wider tyres would; "Power oversteer" takes some of it away.
 - The numbers in `AIDS`: how early and how strongly each system answers. Makers do not publish theirs.
-- The driver's hands: full steering asks for 1.1 times the limit, and the wheels are turned until the tyres have the slip for it. Counter-steer help acts only when the rear tyres slide.
+- The driver's hands: full steering asks for 1.1 times the limit, and the wheels are turned until the tyres have the slip for it. Counter-steer help acts only when the rear tyres slide. The wheels go past the angle of a steady bend within 0.06 s, not 0.25 as at first, and the hands feel whether the nose lags behind or comes round too fast (`hands`, `feel` in `ROAD`).
 - The Corvette's launch asks for very sticky rear tyres (1.75 times the grip of its published stop), so it hardly spins its wheels with everything off.

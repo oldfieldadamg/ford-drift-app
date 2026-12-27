@@ -1,5 +1,6 @@
 // Material numbers in the car models, as three.js materials.
 import { Color, DoubleSide, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, Vector3, Vector4 } from 'three';
+import { createGrime } from './grime.js';
 import { tyreMaterial } from './tyre.js';
 
 export const PLAIN = 0, PAINT = 1, LIGHT = 2, TAIL = 3, GLASS = 4, METAL = 10, PICTURE = 11; // PICTURE: see car-pictures.js
@@ -44,15 +45,16 @@ const SUNLIT = `#if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
 // Clouds and the sun's side of the sky are much brighter than the screen can show, blue sky and houses are not: so the lacquer mirrors with more contrast.
 const LACQUER = '#include <lights_fragment_maps>\n#ifdef USE_CLEARCOAT\nclearcoatRadiance = min(clearcoatRadiance * (0.1 + 1.7 * clearcoatRadiance), 0.6);\n#endif';
 // Clear windows: almost see-through from the front, more of a mirror at an angle.
-const CLEAR = 'diffuseColor.a = 0.22 + 0.55 * pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 4.0);\n#include <opaque_fragment>';
+const CLEAR = 'diffuseColor.a = 0.22 + 0.55 * pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 4.0);\n#ifdef DIRTY\ndiffuseColor.a = mix(diffuseColor.a, 1.0, max(grimeMud, 0.6 * grimeDust));\n#endif\n#include <opaque_fragment>';
 
-/** env: reflection texture. Returns { [material number]: material, trim, rim, clear, and setters }. trim is wheel paint, which has no stripes. */
-export function carMaterials(env) {
-  const shared = { envMap: env, envMapIntensity: 0.7, side: DoubleSide };
+/** dirty: for the car that gets mud and dust on it, see grime.js. env: reflection texture. Returns { [material number]: material, trim, rim, clear, and setters }. trim is wheel paint, which has no stripes. */
+export function carMaterials(env, dirty = false) {
+  const grime = dirty ? createGrime() : null, named = name => (grime ? `${name}, dirty` : name), shared = { envMap: env, envMapIntensity: 0.7, side: DoubleSide };
   const lit = (Type, options, name, change) => {
     const m = new Type({ ...shared, ...options });
-    m.onBeforeCompile = shader => { shader.vertexShader = shader.vertexShader.replace('#include <shadowmap_vertex>', SUNLIT); shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', SEEN).replace('#include <lights_fragment_maps>', LACQUER); change?.(shader); };
-    m.customProgramCacheKey = () => name;
+    if (grime) m.defines = { ...m.defines, DIRTY: '' };
+    m.onBeforeCompile = shader => { shader.vertexShader = shader.vertexShader.replace('#include <shadowmap_vertex>', SUNLIT); shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', SEEN).replace('#include <lights_fragment_maps>', LACQUER); change?.(shader); if (grime) grime.into(shader); };
+    m.customProgramCacheKey = () => named(name);
     return m;
   };
   const matt = '\n#ifdef USE_CLEARCOAT\nclearcoatRadiance *= 1.0 - lining; radiance *= 1.0 - lining;\n#endif';
@@ -65,11 +67,11 @@ export function carMaterials(env) {
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>${STRIPES}`).replace('#include <color_fragment>', PAINTED).replace(LACQUER, LACQUER + matt);
   });
   const dark = { color: new Color(0.004, 0.006, 0.01), roughness: 0.05, envMapIntensity: 1 };
-  const tail = new MeshBasicMaterial({ vertexColors: true, side: DoubleSide });
+  const lamp = () => { const m = new MeshBasicMaterial({ vertexColors: true, side: DoubleSide }); if (grime) { m.onBeforeCompile = shader => grime.into(shader, false); m.customProgramCacheKey = () => 'car-lamp, dirty'; } return m; }, tail = lamp();
   const all = {
     [PLAIN]: lit(MeshStandardMaterial, { vertexColors: true, roughness: 0.6, envMapIntensity: 0.45 }, 'car'),
     [PAINT]: paint,
-    [LIGHT]: new MeshBasicMaterial({ vertexColors: true, side: DoubleSide }),
+    [LIGHT]: lamp(),
     [TAIL]: tail,
     [GLASS]: lit(MeshPhysicalMaterial, dark, 'car'),
     [METAL]: lit(MeshPhysicalMaterial, { vertexColors: true, roughness: 0.32, metalness: 0.5, ior: 2, envMapIntensity: 1.4 }, 'car'),
@@ -81,9 +83,9 @@ export function carMaterials(env) {
   };
   let mirrored = env;
   return {
-    ...all,
+    ...all, grime,
     /** The rubber of the game's own tyres, made when a car needs it. kind: dirt or road. */
-    tyre: kind => (all[`tyre-${kind}`] ||= tyreMaterial(kind, mirrored)),
+    tyre: kind => (all[`tyre-${kind}`] ||= tyreMaterial(kind, mirrored, grime)),
     /** paint and finish: '#rrggbb', finish for the wheel style. look: from lookOf(). size: { len, wid, h }. body: the part's { c, sc }, to know where on the car a point is. room: see PAINTED. */
     dress({ paint: hex, finish, look, size, body, room }) {
       const { stripe, stripeColor, pinColor, carSize, onCarFrom } = uniforms, wide = Math.max(size.wid, 6);

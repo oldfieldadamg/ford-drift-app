@@ -2,7 +2,7 @@
 
 Overwrite this file at the end of each session. One page at most: what is in flight, not history.
 
-**Updated:** Dec 26, 2026. 5.9 is the current version (Adam: "Yes, let's do that").
+**Updated:** Dec 27, 2026. 5.9 is live. On `/test/`: 5.9 plus mud, dirty cars, three mud tests, the sound in the driver's seat, one bar for gas and brake, the sports car cluster, thin controls, Close Chase and a new garage on phones, golden hour races and smooth mountain roads (branch `claude/project-thread-fi2ryi`).
 
 ## Now
 
@@ -11,9 +11,28 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - Japan's mapping agency (GSI) has not said whether a public game from its heights needs approval. Adam released Minami knowing that. If the agency asks, take the track out. Keep its credit in HELP and README.
 - Going back to v4.8 takes one command and a push: "Releasing" in `CLAUDE.md`.
 
+- **On trial: mud and dirt** (`docs/mud.md`). Adam, Dec 26: looks good, 45 to 50 pictures a second in the bog; sound since wheel speed counts, but "a little too easy to get through". So there are three mud tests in the park's Surface Lab now (START ELSEWHERE, Mud Tests and Deep Bog): Shallow Mud, the bog from before as Medium Bog, and a Deep Bog with a ramp down at both ends, two rutted paths that need wheel speed and a middle rut that hangs a truck up. Mud gets heavier with depth and grip follows the clay under it. Adam, Dec 26: "Mud bogs are great." Mud and dust stay on the player's car, and water and rain wash them off.
+- The drone replay's flight is loaded when it is opened, which made room for this: start download 3.046 of 3.05 MB, also with the cluster, because the help below the settings is loaded with their page now.
+- **On trial: one bar for gas and brake** by default, and one thumb for everything upright (from `claude/project-thread-k3y380`; setting "Separate brake slider").
+- **On trial: the sports car cluster**, which Adam picked on Dec 26: new readouts everywhere (how they work: `CLAUDE.md`, "Readouts of a run"), with the warning lights, which Adam finds fine. New: live gap to the best lap, slip angle and chain at the car, a size setting for computers and tablets. With the phone upright the ring stands in front of the car, because the pedals are behind it. Never seen on a real phone. Pictures of the HUD in 5.9: `docs/hud/`. Adam has not said whether to build the start screen with On-road and Off-road (a mockup).
+- `/test/` is put together on the branch `claude/project-thread-fi2ryi`: join other branches there, `npm run build:test`, and only `test/` goes to `main`.
+
+## What's New lines for the next release
+
+- "New readouts": "A rev counter like in a sports car, and your angle and points right at the car. In time attack you see the live gap to your best lap."
+- "One slider": "Gas and brake are on one slider now. With the phone upright, one thumb reaches everything: slide from the gas over to HAND BRAKE or CLUTCH. Two sliders: Settings, Controls, Separate brake slider."
+- "A clear view": "Pedals and buttons are thin outlines that fill only while you press them."
+- "Closer to the car": "On phones Drift starts with Close Chase; CAM changes it."
+- "Races at golden hour": "Pick another time of day on DRIVE."
+- "A new garage on phones": "The car fills the screen, and cars, stripes and wheels are pictures along the bottom."
+- "Smooth mountain roads": "Mountain roads are smooth now, and only big hits shake the screen."
+- "Sound from the driver's seat": "In the cockpit view you now hear wind, tires, gravel and mud, and the trucks and the Dark Horse each have a cabin sound of their own."
+- "A flat six for the cartoon car": "It is a little 911, so now it sounds like one."
+- Mud, dirty cars and the three bogs still need a line.
+
 ## Next
 
-- **In other threads**, for the test version: soft mud and dirty trucks; whether the sound inside each car fits.
+- **Screen shake and mountain roads**, for the test version, not judged by Adam yet: roads without steps, and only big hits, rollovers and real jumps shake the picture (`shakeView()` in `physics/events.js`). Pinned by Adam: Haruna's surroundings from pictures or OpenStreetMap.
 - **Driver aids**: opponents still use the simple limit; no figures from a phone.
 - **Wheels**: Adam may supply rim models (what a file must be like: `docs/wheel-sizes.md`). Assumed: rim widths of the GTD, sizes of the RB22.
 - **Left from Astra's review**: the tyre formula wants the outside diameter, not the rim (`tyre-pressure.js`), which moves the ramp travel; rut drag for each wheel; rolling resistance in Drift.
@@ -23,6 +42,7 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - **Off-road park**, if Adam wants more: Granite Gully, a shelf road, Timber Run, Anvil Canyon, a gravel pit. Open: real grip in high range. Picture time in the park rose 17% in the middle on the software renderer; not measured on a phone.
 - **Tyres**, pinned by Adam, Dec 24: the same tyres for opponents, tandem car and ghosts; how soft ground and tyre squish work together; counter-steer help and speed-sensitive steering as "driver aids", perhaps in TUNING, with good defaults off-road. An outside review by another AI (Astra) is done, see above. Adam wants to talk about how limits such as the 3 MB start download were set.
 - **Simulated engine sounds** (`docs/engine-sound.md`), new in 5.7. Adam on the sample page: "a definite improvement"; not heard in the game yet. Ask how it runs on the phone: the cost was never measured there. Settings, Sound, Engine sound goes back to the earlier sounds.
+- **Sound in the driver's seat**, on branch `claude/project-thread-6cdglw`, on `/test/` (`docs/engine-sound.md`). Adam, Dec 26: cartoon car great, trucks fine, Dark Horse "still sounds like the old sound inside". Its engine mounts drowned the exhaust; changed (the GTD too), Adam has not heard it yet. The Mach 1 has the same trait and is unchanged. Adam will listen to the wind later.
 - Not judged by Adam yet: the water in the Proving Ground's crossing. Water in own tracks and on the other dirt tracks is still the old flat splash.
 - Low range has the real dirt grip, 0.68; high range has about 1 g. Adam is asked which one to use.
 - The cockpit view: Adam said "not right atm in some cars". Ask which zoom and height they end up with; they could become the usual ones.

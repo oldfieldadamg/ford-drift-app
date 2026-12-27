@@ -1,5 +1,5 @@
 // Puts the game together: physics, picture, controls, menu and save.
-import { CARS, MODES, choose, namesRun, trackAfter, withoutRun } from './core/choose.js';
+import { CARS, MODES, choose, namesRun, trackAfter, weatherFor, withoutRun } from './core/choose.js';
 import songFiles from 'virtual:songs';
 import { soundDefaults } from './audio/music.js';
 import { firstDefaults, isIOS, isPhone, wantsTouch } from './core/device.js';
@@ -192,6 +192,8 @@ async function start() {
     get sim() { return sim; }, choice, build: () => building.builder.show(), edit: id => building.builder.show({ id }), sounds, report: reporting.open, get own() { return Object.keys(own); }, broken: cars.broken, get workshop() { return crafting; }, get online() { return online; }, show: page => menu.show(page),
     get canResume() { return !!run && !sim.state.over && (!sim.state.from || sim.state.from === (sim.save.parkStart || 'camp')) && ['car', 'track', 'mode'].every(k => run[k] === choice[k]) && ['sky', 'tod'].every(k => run.weather[k] === choice.weather[k]) && sim.garage.allowed(run.track) === 'yes'; },
     pick(change) {
+      const sun = change.mode && (change.weather || choice.weather) === choice.weather && weatherFor(choice, change.mode);
+      if (sun && sun !== choice.weather) change = { ...change, weather: sun };
       Object.assign(choice, change);
       sim.choose(change);
       if (change.track) { delete lent.track; if (!sim.save.custom?.[change.track]) loadTrack(change.track).catch(() => {}); } // START is quicker this way
@@ -365,6 +367,7 @@ async function start() {
     const view = stage.look(sim, seen, { camera, zoom: save.opts.zoom, time, around: crawling.frame(dt), driver: seating.now }, dt);
     view.roll = tilt.horizon(tilting() && !camera.top, opts(), dt);
     stage.draw(sim, pose, view, dt, sounds.sound);
+    hud.follow(stage.spot(), dt);
     loading.done();
   }
   function drawMenu(dt) {

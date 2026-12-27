@@ -13,11 +13,13 @@ const LANDS = 0.6; // share of what a wheel digs out that comes down close behin
 const RIM = 1.6; // units beside the tyre over which it heaps up
 const HEAP = 0.6; // the steepest a heap of loose earth stands, rise over run: 31 degrees
 const SPOTS = 6; // places where it comes down, per step
+const FLOWS = 5, AT_ONCE = 2, EVENS = 0.22; // seconds after which runny mud lies still; blocks of it worked out in a step; how much of the difference to its neighbours a square loses each time
 
 const rimAt = new Int32Array(4096), rimBy = new Float64Array(2048); // squares beside a tyre
 /** h: heights. pressed: how far each square has been pressed together already, less what came down on it loose, in units. worn: how freshly turned the earth is, print: 0 or how near the middle of a tyre's print, both 0 to 255; phase: where in the tread. blocks: 0 untouched, or 1 + the number of its soil. */
-export function createEarthMap() {
+export function createEarthMap(runny = 6) { // runny: number of the first soil that closes over its ruts, SOILS.bog in soil.js
   const h = new Float32Array(SIDE * SIDE), pressed = new Float32Array(SIDE * SIDE), worn = new Uint8Array(SIDE * SIDE), print = new Uint8Array(SIDE * SIDE), phase = new Uint8Array(SIDE * SIDE), blocks = new Uint8Array(ACROSS * ACROSS), kept = new Map();
+  const flows = new Map(); // blocks of runny mud that still move: { i, j, left: seconds, since: seconds since it was last worked out }
   let bi, bj, changed = []; // the block that the car is in; [first column, first row, last column, last row] of what changed, for the picture
   const at = (i, j) => (j & M) * SIDE + (i & M), slot = (i, j) => (j & (ACROSS - 1)) * ACROSS + (i & (ACROSS - 1)), name = (i, j) => i * 67108864 + j;
   const inside = (i, j) => i >= (bi - HALF) * BLOCK && i < (bi + HALF) * BLOCK && j >= (bj - HALF) * BLOCK && j < (bj + HALF) * BLOCK;
@@ -95,6 +97,7 @@ export function createEarthMap() {
       }
     }
     if (moved < 1e-4) return false;
+    if (soil >= runny) for (let b = J - Q >> 5; b <= J + Q >> 5; b++) for (let a = I - R >> 5; a <= I + R >> 5; a++) { const n = name(a, b), was = flows.get(n); if (was) was.left = FLOWS; else flows.set(n, { i: a, j: b, left: FLOWS, since: 0 }); }
     dug = Math.min(dug / CELL / CELL, moved);
     let aside = (moved - dug) * (1 - PRESSED);
     if (got) { got.amount += aside * got.share * CELL * CELL; aside *= 1 - got.share; } // a tyre that slides sideways shoves it along, see plough.js
@@ -172,6 +175,30 @@ export function createEarthMap() {
     }
     if (fell) changed.push([I - n, J - n, I + n, J + n]);
   }
+  /** Runny mud flows back into its ruts, down to where they stand open by themselves, and its edges grow round. stands: units; back(deep, t): share of what is too deep that comes back in t seconds. */
+  function ooze(dt, stands, back) {
+    if (!flows.size) return;
+    let n = 0;
+    for (const f of flows.values()) f.since += dt;
+    for (const [key, f] of flows) {
+      if (n++ >= AT_ONCE) break;
+      flows.delete(key);
+      if (!inside(f.i * BLOCK, f.j * BLOCK)) continue;
+      const { i, j, since } = f, i0 = i * BLOCK, j0 = j * BLOCK;
+      for (let y = 0; y < BLOCK; y++) for (let x = 0; x < BLOCK; x++) {
+        const k = at(i0 + x, j0 + y), v = h[k];
+        if (v === 0 && !worn[k]) continue;
+        const deep = Math.abs(v), to = deep > stands ? v - Math.sign(v) * (deep - stands) * back(deep, since) : v;
+        h[k] = to + (0.25 * (h[at(i0 + x - 1, j0 + y)] + h[at(i0 + x + 1, j0 + y)] + h[at(i0 + x, j0 + y - 1)] + h[at(i0 + x, j0 + y + 1)]) - to) * EVENS;
+        pressed[k] = Math.max(0, -h[k]);
+        print[k] *= 0.8;
+        if (!worn[k]) worn[k] = 60;
+      }
+      changed.push([i0, j0, i0 + BLOCK - 1, j0 + BLOCK - 1]);
+      f.left -= since; f.since = 0;
+      if (f.left > 0) flows.set(key, f); // to the end of the line
+    }
+  }
   function fall(a, b, most, i, j, soil) {
     const by = h[a] - h[b], over = Math.abs(by) - most;
     if (over <= 0) return false;
@@ -186,7 +213,7 @@ export function createEarthMap() {
     return true;
   }
   return {
-    h, pressed, worn, print, phase, blocks, follow, read, place, smooth, stamp, slide, wave, lift, drop, dent,
+    h, pressed, worn, print, phase, blocks, follow, read, place, smooth, stamp, slide, ooze, wave, lift, drop, dent,
     /** Squares that changed, for the picture. */
     note(i0, j0, i1, j1) { changed.push([i0, j0, i1, j1]); },
     /** A wave that lift() took off stays where it was. */

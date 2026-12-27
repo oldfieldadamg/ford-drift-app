@@ -11,6 +11,7 @@ import { addMark, logError, toast } from './events.js';
 import { v4pIdle, vtcLimit, vtcManual } from './gearbox.js';
 import { conesStep } from './pad.js';
 import { jumpStep } from './jumps.js';
+import { offRoad } from './grime.js';
 import { breathe, crawlStep, crawls, tryRange } from './low-range.js';
 import { v34Step } from './rollover.js';
 import { strike } from './scrape.js';
@@ -21,6 +22,7 @@ import { finishSession } from './session.js';
 import { FEAT, ONE_G, V48_LIQ, elevAt, jumpG, terrainAt, v48LiqStep, v48Pop } from './terrain.js';
 import { trackQuery } from './track.js';
 import { roadOn, roadStep } from './road.js';
+import { tyreOf } from './soil.js';
 import { squatLean, squatStep } from './squat.js';
 import { pressMean } from './survey.js';
 import { v46Geo, v46On, v46Step } from './tyres-sim.js';
@@ -181,7 +183,7 @@ export function drive(sim,c,T,dt){
   c.vz-=GR*dt;c.z+=c.vz*dt;
   if(c.z<=gh){
    if(c.air){const LK=clamp(+o.jLand||1,0.2,3),imp=Math.max(0,gv-c.vz)*LK,bk=sim.P.bodyK||1;c.air=false;
-    c.heaveV-=imp*0.045*bk;c.pitchV-=imp*0.0009;sim.cam.shake=Math.min(1,imp/500);
+    c.heaveV-=imp*0.045*bk;c.pitchV-=imp*0.0009;
     const loss=clamp((imp-140)/900,0,0.35)/bk;if(loss>0){c.vx*=1-loss;c.vy*=1-loss;}
     if(c.airT>0.35&&c.cd<=0)v26Land(sim,c,loss,beta);
     else if(loss>0.1)toast(sim,'HARD LANDING','#ff8a3d');
@@ -244,6 +246,7 @@ export function drive(sim,c,T,dt){
   if(c.pl){const eA=T.elev?(q=>elevAt(T,q[0],q[1])):(()=>0);addMark(sim,c.pl[0],c.pl[1],wl[0],wl[1],al,eA(c.pl),eA(wl));addMark(sim,c.pr[0],c.pr[1],wr[0],wr[1],al,eA(c.pr),eA(wr));}
   c.pl=wl;c.pr=wr;
  }else{c.pl=c.pr=null;}
+ if(!on&&!dirt&&!c.air&&!sim.as48&&c.sp>20){const l=(c.car||CAR).len*0.3||14,w=(c.car||CAR).wid*0.4||9;offRoad(sim,c,{at:[[l,w],[l,-w],[-l,w],[-l,-w]],lock:s46?c.d46:c.vsteer*v45Lock(sim),tyre:tyreOf(sim.P),spin:spinR?(c.wr||0)-vf:0},dt);} // it gets dirty in the field beside a road too
  if(c.parts.length<560&&!c.water?.in&&((skid&&on)||(c.v4pspin&&on&&!c.air&&inp.throttle>0.4&&c.sp<300)||(!on&&c.sp>100&&!c.air)||boosting||(dirt&&on&&!c.air&&c.sp>160&&sim.env.random()<0.45))){
   const sm=v38Smoke(sim,c),big=clamp(0.7+0.35*sm,0.75,1.5); // more power and speed: more, bigger, longer-lived smoke
   const em=sm*0.8*Math.min(3,dt*60); // per second, not per frame: same smoke at 60 and 120 Hz

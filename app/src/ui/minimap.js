@@ -54,14 +54,10 @@ export function createMinimap(canvas) {
     c.scale(1 / u, 1 / u);
     c.translate(-x0, -y0);
     if (T.area) { c.fillStyle = '#3a4150'; c.strokeStyle = '#e9eef7'; c.lineWidth = 8 * u; c.beginPath(); c.rect(T.area.x0, T.area.z0, T.area.x1 - T.area.x0, T.area.z1 - T.area.z0); c.stroke(); c.fill(); }
-    roads(c, lines, [['rgba(0,0,0,.55)', w + 10 * u], ['#e9eef7', w + 4 * u], ['#3a4150', w]]);
+    roads(c, lines, [['rgba(0,0,0,.5)', 20 * u], ['#ffffff', 12 * u]]);
     if (T.park) lab(c, w);
     T.park?.trails.forEach((t, i) => roads(c, [lines[i]], [[t.colour, w * 0.7]]));
     ends(c, T.width / 2 + 12, Math.max(5 * u, w * 0.45));
-  }
-  function frame() {
-    g.beginPath();
-    if (mode === 'rotate') g.arc(px / 2, px / 2, px / 2 - 1, 0, Math.PI * 2); else g.roundRect(1, 1, px - 2, px - 2, px * 0.14);
   }
   return {
     /** track: sim.track. small: on a phone. */
@@ -79,6 +75,7 @@ export function createMinimap(canvas) {
       dots = Math.min(2, window.devicePixelRatio || 1);
       px = Math.round((small ? 84 : 176) * dots);
       canvas.width = canvas.height = px;
+      canvas.classList.toggle('cut', mode !== 'north'); // the road goes on past the edge, so it fades there
       scale = px / size;
       reach = undefined;
       last = 0;
@@ -93,10 +90,6 @@ export function createMinimap(canvas) {
       g.setTransform(1, 0, 0, 1, 0, 0);
       g.clearRect(0, 0, px, px);
       g.save();
-      frame();
-      g.clip();
-      g.fillStyle = 'rgba(6,12,24,.64)';
-      g.fillRect(0, 0, px, px);
       if (mode === 'follow') { // the car sits low, so most of the map is the road ahead
         const want = clamp(650 + Math.hypot(state.vx, state.vy) * 2.4, 650, 2800);
         reach = reach ? reach + (want - reach) * 0.08 : want;
@@ -120,8 +113,8 @@ export function createMinimap(canvas) {
           for (const p of line) { if (Math.hypot(p[0] - x, p[1] - y) < reach * 1.7) (part ||= parts[parts.push([]) - 1]).push(p); else part = undefined; }
           return parts;
         });
-        const w = Math.max(T.width, 7 * u), n = T.pts.length, from = nearest(T, x, y), count = Math.ceil(reach * 1.25 / Math.max(1, T.len / n));
-        roads(g, near, [['rgba(0,0,0,.6)', w + 6 * u], ['#59627a', w + 2.5 * u], ['#323949', w]]);
+        const w = Math.max(T.width * 0.5, 3.5 * dots * u), n = T.pts.length, from = nearest(T, x, y), count = Math.ceil(reach * 1.25 / Math.max(1, T.len / n));
+        roads(g, near, [['rgba(0,0,0,.5)', w + 5 * u], ['#ffffff', w]]);
         if (T.park) lab(g, w);
         if (T.park) T.park.trails.forEach((t, i) => roads(g, [lines[i]], [[t.colour, Math.max(T.width * 0.42, 3 * u)]])); // each trail in the colour of its posts
         else roads(g, [Array.from({ length: count }, (_, i) => T.pts[T.open ? Math.min(n - 1, from + i) : (from + i) % n])], [['rgba(120,190,255,.95)', Math.max(T.width * 0.42, 3 * u)]]);
@@ -153,10 +146,6 @@ export function createMinimap(canvas) {
           g.fillText('100 m', right, low - 4 * dots);
         }
       }
-      frame();
-      g.lineWidth = 1.5 * dots;
-      g.strokeStyle = 'rgba(80,130,220,.55)';
-      g.stroke();
     },
   };
 }

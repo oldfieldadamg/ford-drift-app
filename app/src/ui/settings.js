@@ -5,13 +5,16 @@ import { ask } from './ask.js';
 import { button, check, choice, el, onTap, slider } from './dom.js';
 import { JUMPS, SETTINGS, TABS, valueOf } from './settings-list.js';
 
+let help; // its text is only downloaded for those who open the page
+
 export function settingsPage(game, redraw) {
+  if (!help) import('./settings-help.js').then(m => { if (help) return; help = m.HELP; redraw(); }, console.info);
   const { sim } = game, { opts } = sim.save, tab = Object.hasOwn(TABS, opts.setTab) ? opts.setTab : 'drive';
   const row = s => {
-    const all = { ...s, key: `set-${s.key}`, value: valueOf(opts, s) }, set = v => game.set(s.key, v, s.now);
+    const all = { ...s, help: help?.[s.key], key: `set-${s.key}`, value: valueOf(opts, s) }, set = v => game.set(s.key, v, s.now);
     return s.choices ? choice({ ...all, options: s.choices, onchange: v => { set(v); redraw(); } }) : s.show ? slider({ ...all, oninput: set }) : check({ ...all, onchange: set });
   };
-  const act = (title, help, text, onclick, kind) => el('div.field', {}, el('div.top', {}, el('b', {}, title)), button(text, { key: `act-${text}`, onclick }, kind), help && el('p', {}, help));
+  const act = (title, about, text, onclick, kind) => el('div.field', {}, el('div.top', {}, el('b', {}, title)), button(text, { key: `act-${text}`, onclick }, kind), about && el('p', {}, about));
   const more = {
     drive: [act('Ghosts and lap records', 'Deletes every saved ghost and lap record of this game. v4.8 keeps its own.', 'CLEAR', async () => { if (await ask({ title: 'Delete every ghost and lap record?', ok: 'DELETE', danger: true })) game.clearGhosts(); })],
     sound: [

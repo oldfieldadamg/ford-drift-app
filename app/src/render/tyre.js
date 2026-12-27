@@ -111,18 +111,24 @@ vec4 tread = mix(texture2D(treadSharp, treadAt), texture2D(treadFlat, vec2(tread
 diffuseColor.rgb *= tread.b * tread.a * (0.45 + 0.55 * fast.y); // dark in the grooves, and where the tyre meets the ground
 if (!gl_FrontFacing) diffuseColor.rgb *= 0.15;`;
 const GROOVES = `#include <normal_fragment_maps>
-{ vec3 t = normalize(around - normal * dot(around, normal)), m = cross(normal, t) * (gl_FrontFacing ? 1.0 : -1.0); vec2 s = (tread.rg - 0.502) * 3.2; normal = normalize(normal - m * s.x - t * s.y); }`;
+{ vec3 t = normalize(around - normal * dot(around, normal)), m = cross(normal, t) * (gl_FrontFacing ? 1.0 : -1.0); vec2 s = (tread.rg - 0.502) * 3.2;
+#ifdef DIRTY
+s *= 1.0 - 0.85 * grimeMud; // the grooves are full
+#endif
+ normal = normalize(normal - m * s.x - t * s.y); }`;
 
-/** kind: dirt or road. env: reflection texture. */
-export function tyreMaterial(kind, env) {
+/** kind: dirt or road. env: reflection texture. grime: from grime.js, if mud and dust stick to it. */
+export function tyreMaterial(kind, env, grime) {
   const m = new MeshStandardMaterial({ color: 0x404042, roughness: 0.82, envMap: env, envMapIntensity: 0.45, side: DoubleSide }), { sharp, flat } = treadOf(kind);
   m.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, { treadSharp: { value: sharp }, treadFlat: { value: flat } });
     shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>${SHAPE}`).replace('#include <beginnormal_vertex>', BEND).replace('#include <begin_vertex>', PLACE);
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D treadSharp, treadFlat; varying vec2 treadAt; varying vec3 around; varying vec2 fast;')
       .replace('#include <color_fragment>', LOOK).replace('#include <normal_fragment_maps>', GROOVES);
+    grime?.into(shader);
   };
-  m.customProgramCacheKey = () => 'tyre';
+  if (grime) m.defines = { ...m.defines, TREAD: '', DIRTY: '' };
+  m.customProgramCacheKey = () => (grime ? 'tyre, dirty' : 'tyre');
   return m;
 }
 

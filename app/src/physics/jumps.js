@@ -5,7 +5,7 @@
 import { WR } from './car-data.js';
 import { curCar, v48Road } from './cars.js';
 import { V4PU } from './drivetrain.js';
-import { toast } from './events.js';
+import { shakeView, toast } from './events.js';
 import { v26Land, v26TakeOff } from './score.js';
 import { soilStep } from './soil.js';
 import { ONE_G, jumpG, terrainAt } from './terrain.js';
@@ -178,7 +178,7 @@ function land(sim, c, hit, soft, beta) {
   hit *= FELT;
   const loss = clamp((hit - 140) / 900, 0, 0.35) / soft, some = () => sim.env.random() - 0.5;
   c.air = false;
-  sim.cam.shake = Math.min(1, hit / 500);
+  if (c.airT > 0.5) shakeView(sim, hit / 500); // a jump, not a hop over a bump
   c.vx *= 1 - loss;
   c.vy *= 1 - loss;
   if (c.airT > 0.5 && c.cd <= 0) v26Land(sim, c, loss, beta);

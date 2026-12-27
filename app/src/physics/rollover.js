@@ -1,7 +1,7 @@
 // Two wheels, rollovers and getting back up.
 import { curCar, v41Car } from './cars.js';
 import { v27Static } from './collide.js';
-import { engBurst, toast } from './events.js';
+import { engBurst, shakeView, toast } from './events.js';
 import { grinds, somewhere } from './scrape.js';
 import { drive } from './step.js';
 import { clamp } from './util.js';
@@ -46,7 +46,7 @@ function v34Hit(sim,o,iw,wheel,isP){
  const c=sim.G,n=wheel?5:9,ca=Math.cos(o.a),sa=Math.sin(o.a),gh=o===c?(c.gh||0):0;
  if(c.parts&&o===c||(c.parts&&Math.hypot(o.x-c.x,o.y-c.y)<1500))
   for(let k=0;k<n&&c.parts.length<420;k++)c.parts.push({x:o.x+(-sa*r.s)*(sim.env.random()*16)+(sim.env.random()-.5)*30,y:o.y+(ca*r.s)*(sim.env.random()*16)+(sim.env.random()-.5)*20,h:gh+2,vx:o.vx*.2+(sim.env.random()-.5)*70,vy:o.vy*.2+(sim.env.random()-.5)*70,vh:8+sim.env.random()*16,l:0,m:.7+sim.env.random()*.7,r:7+sim.env.random()*7,c:o.on===false?[.5,.45,.3]:[.7,.7,.72],a:1});
- if(isP){sim.cam.shake=Math.max(sim.cam.shake,Math.min(1,iw/5));
+ if(isP){shakeView(sim,iw/5);
   try{engBurst(sim,140+sim.env.random()*60,0.8,0.22,Math.min(1.2,iw/3));if(!wheel)engBurst(sim,1400+sim.env.random()*600,1.4,0.06,Math.min(0.5,iw/8));}catch(e){}}
  if(!isP||wheel||r.v41roof)return;
  const lo=v34Low(v34Geo(sim,o),r.phi,r.w);if(lo.i!==3&&lo.i!==4)return;

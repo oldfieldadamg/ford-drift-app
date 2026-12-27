@@ -2,7 +2,7 @@
 // The ground comes from app/data/tracks/survey-park.json (tools/park/make.py). Here are the trails with what lies on them: ledges, rocks, holes and mud are formulas, and the tyres and the picture both read them here.
 // Lengths in this file are metres: x to the right and z down the map, s along a trail and y to the right of its middle. Where the sizes come from: docs/offroad-park.md.
 import { chance, noise } from './rock-trail.js';
-import { AREA, GRIP, inLab, labGround, labHeight, nearLab, overWater, POOLS, ROAD, STRIPS, stripAt } from './surface-lab.js';
+import { AREA, BOG, DEEP, GRIP, inLab, labGround, labHeight, nearLab, overWater, POOLS, ROAD, STRIPS, stripAt } from './surface-lab.js';
 import { SOUTH, SOUTH_LIES, SOUTH_SIGNS, veeAt } from './south.js';
 import { surveyElev } from './survey.js';
 import { clamp } from './util.js';
@@ -10,7 +10,7 @@ import { clamp } from './util.js';
 const METRE = 10.17, SIZE = [1300, 1420], STEP = 0.5, CELL = 2, NEAR = 14; // STEP: between two points of a trail. CELL: squares of the map that says which trail is near, up to NEAR
 const ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, between = (s, a, b, over = 3) => ease((s - a) / over) * ease((b - s) / over);
 const SUGAR = 0.5; // m: how deep dune sand is loose
-const { dirt: DRY, rock: SANDSTONE, mud: SLICK } = GRIP;
+const { dirt: DRY, rock: SANDSTONE, bog: SLICK } = GRIP;
 
 /** The trails. closed: a round. lap: the track's own. squares: of the ground there, for measured.js: [largest, smallest, how far the ground may be from it], in 25 cm and game units. half: of the width. starts: places where a run may begin, [s, name]; without them its beginning. rated: 1 to 10, as Moab's Red Rock 4-Wheelers rate theirs, by the highest step on the line most drivers take. */
 export const TRAILS = [
@@ -20,7 +20,7 @@ export const TRAILS = [
 ];
 /** Where a run may begin, for the menu and the pause panel: { id, name, trail, s } or { id, name, at: [x, z, heading] }. A new trail comes in by itself. */
 export const STARTS = [
-  { id: 'camp', name: 'Base Camp', trail: 'meadow', s: 3 }, { id: 'lab', name: 'Surface Lab', at: [ROAD.x, ROAD.from + 6, Math.PI / 2] },
+  { id: 'camp', name: 'Base Camp', trail: 'meadow', s: 3 }, { id: 'lab', name: 'Surface Lab', at: [ROAD.x, ROAD.from + 6, Math.PI / 2] }, { id: 'bog', name: 'Mud Tests', at: [BOG[0] - 9, BOG[1], 0] }, { id: 'deepbog', name: 'Deep Bog', at: [BOG[0] - 9, DEEP - 8.5, 0] },
   ...TRAILS.flatMap(({ id, name, starts = [[4, name]] }) => starts.map(([s, called], k) => ({ id: k ? `${id}${k + 1}` : id, name: called, trail: id, s }))),
 ];
 /** Ledges of Red Fins: { at, high, back: over this length the ground comes back to its own height, down: a drop instead of a climb, by: this side of the trail has a ramp }. */
@@ -170,7 +170,7 @@ function createPark(file) {
       const dune = grows('sand', mx, mz);
       if (dune > 0.5) return { soil: 'sand', deep: SUGAR * ease((dune - 0.5) * 3), grip: GRIP.sugar };
       const p = near(mx, mz), on = lies(p);
-      if (on?.mud > 0.5) return { soil: 'mud', deep: 0.16 * on.mud, grip: SLICK };
+      if (on?.mud > 0.5) return { soil: 'bog', deep: 0.25 * on.mud, grip: SLICK };
       if (on?.rock > 0.4 || bare(mx, mz) > 0.5) return { soil: 'red', deep: 0, grip: SANDSTONE };
       if (depth(mx, mz) > 0) return { soil: 'loam', deep: 0, grip: DRY };
       if (grows('red', mx, mz) > 0.5) return { soil: 'red', deep: 0.05, grip: DRY }; // sand and earth washed down between the fins

@@ -13,7 +13,7 @@ export function createDice() {
       before = [c.vx, c.vy];
       pullX += (soft(dx * ahead[0] + dy * ahead[2]) - pullX) * Math.min(1, 18 * dt);
       pullZ += (soft(dx * across[0] + dy * across[2]) - pullZ) * Math.min(1, 18 * dt);
-      const g = 98 + (c.air ? -60 : 0) + (shake > 0.3 ? shake * 40 : 0), n = Math.max(1, Math.ceil(dt / 0.004)), t = dt / n;
+      const g = 98 + (c.air ? -60 : 0) + (shake > 0.15 ? shake * 80 : 0), n = Math.max(1, Math.ceil(dt / 0.004)), t = dt / n;
       for (const d of dice) for (let k = 0; k < n; k++) {
         d.vf += (-(g / d.L) * Math.sin(d.f) - (pullX / d.L) * Math.cos(d.f) - 0.9 * d.vf) * t;
         d.vs += (-(g / d.L) * Math.sin(d.s) - (pullZ / d.L) * Math.cos(d.s) - 0.9 * d.vs) * t;

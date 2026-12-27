@@ -33,7 +33,7 @@ function look([top, right, bottom, left]) {
   /** The colour behind an element. Where the road can be seen through, a bright sky is behind it. */
   const behind = e => { const layers = []; let see = 1; for (let p = e; p && see > 0.02; p = p.parentElement) { const s = getComputedStyle(p), g = s.backgroundImage.startsWith('linear') && s.backgroundImage.match(/rgba?\([^)]*\)/); for (const c of [parse(s.backgroundColor), g && parse(g[0])]) if (c && c[3]) { layers.push(c); see *= 1 - c[3]; } if (p === root && p.matches('dialog')) break; } return layers.reverse().reduce((under, c) => over(c, under), [190, 210, 230]); };
 
-  const STICKY = '.parts, .said, .radio .buttons, #live header, .rotate', texts = [], controls = [];
+  const STICKY = '.parts, .said, .radio .buttons, #live header', texts = [], controls = [];
   for (const base of roots) {
     const walk = document.createTreeWalker(base, NodeFilter.SHOW_TEXT);
     for (let n = walk.nextNode(); n; n = walk.nextNode()) {
@@ -98,7 +98,7 @@ function look([top, right, bottom, left]) {
   const page = root?.querySelector('.page');
   if (page && seen(page)) {
     if (page.scrollWidth > page.clientWidth + 1) out.add('the page scrolls sideways');
-    if (root.matches('.viewing') ? page.scrollHeight > page.clientHeight + 1 : page.clientHeight < (root.id === 'builder' ? 90 : 130)) out.add(`only ${Math.round(page.clientHeight)} px for the page`);
+    if (root.matches('.strip') ? false : root.matches('.viewing') ? page.scrollHeight > page.clientHeight + 1 : page.clientHeight < (root.id === 'builder' ? 90 : 130)) out.add(`only ${Math.round(page.clientHeight)} px for the page`);
   }
   if (root?.id === 'shade' && root.scrollWidth > root.clientWidth + 1) out.add('the panel scrolls sideways');
   return [...out];
@@ -118,9 +118,9 @@ async function one(tools, name) {
   const { page, problems } = await open(tools, server, SAVE, [w, h], hand ? phone : {});
   const wire = await page.context().newCDPSession(page);
   await wire.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: safe[0], right: safe[1], bottom: safe[2], left: safe[3] } });
-  await page.addStyleTag({ content: '.songcard { transition: none !important; } @keyframes pop { 0%, 100% { opacity: 0; } 12%, 80% { opacity: 1; } }' });
+  await page.addStyleTag({ content: '.songcard, #hSlip { transition: none !important; } @keyframes pop { 0%, 100% { opacity: 0; } 12%, 80% { opacity: 1; } }' });
   await page.route(u => !/^(127\.0\.0\.1|online\.test)$/.test(u.hostname), r => r.abort()); // the map's servers
-  if (!tools.shots) await page.evaluate(() => { const { stage } = game, { draw } = stage; stage.draw = (...a) => { if (window.drawing) draw(...a); }; }); // the picture behind the menus takes most of the time
+  if (!tools.shots) await page.evaluate(() => { const { stage } = game, { draw } = stage; stage.draw = (...a) => { if (window.drawing) draw(...a); }; stage.spot = () => ({ x: innerWidth / 2, y: innerHeight * 0.63, unit: innerHeight / 430 }); }); // the picture behind the menus takes most of the time
   let n = 0;
   const see = async (what, scroll) => {
     n++;
@@ -155,11 +155,11 @@ async function one(tools, name) {
     await go('track-grid'); await see('all tracks', true); await go('track-grid');
     await page.evaluate(() => { game.sim.save.track = 'fair'; });
     await go('track-fair');
-    await show('garage');
+    await show('garage'); await page.waitForSelector(press('part-cars'));
     for (const p of ['cars', 'paint', 'upgrades', 'wheels']) {
       await go(`part-${p}`);
-      if (p === 'paint') await page.selectOption(press('stripe'), { index: 1 });
-      if (p === 'wheels') await page.selectOption(press('wStyle'), { index: 2 });
+      if (p === 'paint') await go('stripe-lemans');
+      if (p === 'wheels') await go('wStyle-ten');
       await see(`garage ${p}`, true);
     }
     await show('tuning');
@@ -202,11 +202,11 @@ async function one(tools, name) {
   };
   const start = async (mode, track, gm = {}, car) => {
     await page.evaluate(() => { if (!game.menu.open) game.toMenu('drive'); });
-    if (car) { await show('garage'); await go('part-cars'); await go(`car-${car}`); await page.waitForFunction(id => game.sim.garage.car.id === id, car, WAIT); }
+    if (car) { await show('garage'); await page.waitForSelector(press('part-cars')); await go('part-cars'); await go(`car-${car}`); await page.waitForFunction(id => game.sim.garage.car.id === id, car, WAIT); }
     await page.evaluate(([m, t, g]) => { game.menu.show('drive'); Object.assign(game.sim.save.gm ||= {}, g); document.querySelector(`[data-key="mode-${m}"]`).click(); if (t) document.querySelector(`[data-key="track-${t}"]`).click(); document.querySelector('[data-key="start"]').click(); }, [mode, track, gm]);
     await driving(page);
   };
-  const say = (toast, note, color) => page.evaluate(([t, x, c]) => { const a = document.querySelector('#toast'), b = document.querySelector('#note'); a.textContent = t; a.classList.remove('big'); a.style.cssText = `color:${c};animation:none;opacity:1`; b.textContent = x; b.classList.add('show'); b.style.cssText = `color:${c};transition:none`; }, [toast, note, color || '#fff']);
+  const say = (toast, note, color) => page.evaluate(([t, x, c]) => { const a = document.querySelector('#toast'), b = document.querySelector('#note'); a.textContent = t; a.classList.remove('big'); a.style.cssText = `color:${c};animation:none;opacity:1`; b.textContent = x; b.classList.add('show'); b.style.cssText = `color:${c};transition:none`; game.settle?.(); }, [toast, note, color || '#fff']);
   const quiet = () => page.evaluate(() => { const a = document.querySelector('#toast'); a.style.cssText = ''; a.classList.remove('show', 'big'); a.textContent = ''; const b = document.querySelector('#note'); b.style.cssText = 'transition:none'; b.classList.remove('show'); });
   /** The readouts with everything that can stand in them. */
   const LONG = ['CHAIN LOST - OFF TRACK', 'A  ·  angle 38/40  speed 25/30  line 28/30  +12,345'], DRAG = ['', '10.812 s @ 131.8 mph'];

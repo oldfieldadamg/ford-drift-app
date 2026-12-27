@@ -30,7 +30,10 @@ export function readouts(state, track, switches) {
     else if (track.park) {
       const now = c.trail, strip = track.park.strips.find(s => s.id === now?.strip), trail = track.park.trails.find(t => t.id === now?.id) || track.park.trails[0];
       out.mode = strip ? { label: 'SURFACE LAB', big: strip.name.toUpperCase(), small: `Grip ${strip.grip.toFixed(2)}` } : { label: 'FREE ROAM', big: trail.name.toUpperCase(), small: trail.lap ? `Rated ${trail.rated} · Best ${best}` : `Rated ${trail.rated} · ${Math.round(clamp(now.share, 0, 1) * 100)}% · ${stageTime(now.t)}` };
-    } else out.mode = { label: 'TIME ATTACK', big: L ? `LAP ${c.laps ? `${Math.min(L.n + 1, c.laps)}/${c.laps}` : L.n + 1}` : stageTime(c.t), small: L ? `Best ${best}` : c.ghost ? `Record ${stageTime(c.ghost.t)}` : 'No record yet' };
+    } else {
+      if (L) Object.assign(out, { clock: lapTime(L.t), laps: `${L.last != null ? `LAST ${lapTime(L.last)}\n` : ''}${c.laps > 1 ? `TOTAL ${stageTime(c.rt)}` : ''}` });
+      out.mode = { label: 'TIME ATTACK', big: L ? `LAP ${c.laps ? `${Math.min(L.n + 1, c.laps)}/${c.laps}` : L.n + 1}` : stageTime(c.t), small: L ? `Best ${best}` : c.ghost ? `Record ${stageTime(c.ghost.t)}` : 'No record yet' };
+    }
   } else {
     out.score = { total: Math.floor(c.score).toLocaleString('en-US'), chain: c.chain > 0 ? `+${Math.floor(c.chain).toLocaleString('en-US')}` : '', mult: c.chain > 0 ? `x${c.mult}` : '', grace: c.drifting ? 1 : clamp(c.grace, 0, 1) };
     out.angle = { text: `${Math.round(Math.min(c.slip, 180))}°`, drifting: !!c.drifting };
@@ -38,7 +41,7 @@ export function readouts(state, track, switches) {
   if (c.aids && switches) out.aids = [['ABS', 'abs'], ['TC', 'tcs'], ['ESC', 'esc']].map(([name, k]) => ({ name, state: !switches[k] ? 'off' : c.aids[k] > 0.3 ? 'works' : '' }));
   if (c.za) {
     const { z, cl, td, ang } = c.za;
-    out.zone = `DRIFT ZONE ${z.k}  ·  ${td > 0 ? Math.round(ang / td) : 0}° avg  ·  clips ${cl.filter(s => s.hit).length}/${z.clips.length}`;
+    out.zone = `ZONE ${z.k}  ·  ${td > 0 ? Math.round(ang / td) : 0}°  ·  clips ${cl.filter(s => s.hit).length}/${z.clips.length}`;
   }
   if (c.v39) {
     const { on, gap = 0, tan, b } = c.v39, metres = Math.round(gap / 10), waits = b.state === 'wait';
@@ -90,7 +93,7 @@ export function incline(state, track, dt) {
 /** Boost is nitrous from the garage, and never in Drift or while the crawling model drives a truck. */
 export const hasBoost = (state, save) => !!state.gm && state.gm !== 'drift' && !state.crawl && (save.up?.turbo || 0) > 0 && !save.upOff?.turbo;
 
-/** The scale of the bar tach for an engine with this redline: { max, marks }, in revs per minute. */
+/** The scale of the rev counter for an engine with this redline: { max, marks }, in revs per minute. */
 export function tachScale(redline) {
   const step = redline > 10000 ? 2000 : 1000, max = Math.ceil((redline + 300) / step) * step;
   return { max, marks: Array.from({ length: max / step + 1 }, (_, i) => i * step) };

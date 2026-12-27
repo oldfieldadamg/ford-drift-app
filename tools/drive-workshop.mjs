@@ -191,7 +191,7 @@ async function fromLive(tools) {
 /** By keys only: into the Workshop, a copy of a car, a change, save, and back. */
 async function byKeys(tools) {
   const { page, problems } = await open(tools, [900, 500]);
-  await page.evaluate(() => { game.menu.show('garage'); game.menu.reveal('workshop'); });
+  await page.evaluate(() => game.menu.show('garage')); await page.waitForSelector(press('part-cars')); await page.evaluate(() => game.menu.reveal('workshop'));
   await page.keyboard.press('Enter');
   await page.waitForSelector(press('w-copy'));
   const to = async key => { for (let i = 0; i < 60; i++) { if (await page.evaluate(k => document.activeElement?.dataset.key === k, key)) return true; await page.keyboard.press('ArrowDown'); } return false; };
