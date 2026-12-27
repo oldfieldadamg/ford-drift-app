@@ -1,6 +1,6 @@
 # Springs, anti-roll bars, tyre load and differentials on asphalt
 
-For time attack, races and the Drag Strip. Asked for by Adam on Dec 26, 2026: suspension, differential and tyre pressure tuning, "universal and physics/performance grounded". He picked all four steps of the plan on Dec 27: 1. correct tyres, differential and wheel loads 2. sliders (both on this page), 3. dampers and camber, 4. Drift and dirt. Code: `app/src/physics/chassis.js`, used by `road.js`; tests: `app/test/chassis.test.js`.
+For time attack, races and the Drag Strip. Asked for by Adam on Dec 26, 2026: suspension, differential and tyre pressure tuning, "universal and physics/performance grounded". He picked all four steps of the plan on Dec 27: 1. correct tyres, differential and wheel loads 2. sliders, 3. dampers and camber (all on this page), 4. Drift and dirt. Code: `app/src/physics/chassis.js`, used by `road.js`; tests: `app/test/chassis.test.js`.
 
 ## What was wrong
 
@@ -54,6 +54,32 @@ What it says about the Mustang in Sport / Track: 1.32 g, nose 13%, 58.6 mph, +17
 
 Our own choices here: how far the sliders go (pressure 65 to 140% of the door's, springs half to double, bars from none to double the larger one, preload to 200 lb-ft); one tyre's coefficients for all cars; no heat and no wear, so pressure is always the warm one; softer springs do not make the car ride lower.
 
+## Step 3: camber and shocks (Dec 27)
+
+New sliders on asphalt outside Drift: camber (Tyres) and shocks (Springs), for each axle. In the Springs group the strip shows Turn-in instead of Stop, because springs and shocks hardly change a stop.
+
+**Camber** (`CAMBER`, `leaning()`):
+
+| Part | How | Source |
+|---|---|---|
+| Lean of the tyre in a bend | camber set, minus 0.65 of the body's lean on the outer wheel | our own choice; suspension arms take back part of the lean |
+| Grip in bends | 0.55% for each degree into the bend at the standing load, 1.2% at half as much again, 1.7% at 1.8 times. Leaning out costs as much | PVY3, PVY4, PDY1 and PDY2 of a 245/40R18 in [Project Chrono](https://github.com/projectchrono/chrono) (`Sedan_Pac02Tire.tir`). The 205/60R15 of step 2 gives about two thirds of it |
+| Where it ends | best at 4 degrees seen from the road, then it falls | our own choice. The published formula has no end; GT3 cars run about -3 in front and -2 behind ([Lexus](https://www.toyota.com/racing/lexus-gt3/news/setting-up-the-lexus-rc-f-gt3)) |
+| Braking and launch | next to nothing: 0.25% at 3 degrees, from the uneven load across the tread | worked out with the load rule of step 1; the published tyres have 0 to 0.00002 there (PDX3) |
+| Stiff rear axles | AE86, Raptor R, Bronco and own trucks have no rear camber, and body lean does not tip those wheels | how these axles are built |
+
+Camber as it comes: Dark Horse -1.2 and -1.1 (an owner quoting Ford: -1.21 and -1.14 for the street, -2.25 and -1.5 for the track), Mach 1 -1 in front (Ford's supplement, quoted by owners), GT3 RS -1.5 (a printout of the one before, on a forum), RB22 -2.7 and -1.5 (Pirelli's limits for Silverstone 2026: -2.75 and -1.5). **Estimates:** Mach 1 behind, GTD, Ford GT, Corvette, AE86, cartoon car, trucks and own cars (street cars have 0.5 to 1 in front and 1 to 2 behind).
+
+**Shocks**: 35% of what stops all swinging on the car's own springs, as in step 1, now for each axle. They stay the same when the springs change, so stiffer springs need firmer ones. They work
+
+- when the body leans: the axle with the firmer shock takes the load sooner. Firmer in front is calmer at turn-in, firmer behind livelier;
+- when the nose dips or lifts (`squat.js`): springs and shocks of both axles, each with the square of its distance. The wheels now also feel what the shocks pass on, which they did not before;
+- over crests and dips: on every asphalt road with hills the wheels now carry what the suspension of `jumps.js` says, and not only on the measured track. This changes what the weight presses, not the downforce. The racing line, its colours and the opponents know the crests and dips of those roads too (`lineGround()`, over 22 m each way, our own choice, because heights from maps are rougher than a road).
+
+**Results.** Simulated laps of stock cars against step 2: handling course and Suzuka within 0.2%, mountain roads (Haruna, Irohazaka up and down; Mustang, GT3 RS, RB22) within 1.1%. The Mustang on the handling course: 53.05 s; camber -3 all round 52.83, none 53.26; shocks at 90% 53.00, at 10% 53.19. On Haruna springs twice as stiff or 30% softer change its 4:23.6 by under 0.2 s.
+
+Not in the model: tyre heat and wear, which are the real price of much camber; caster, toe, bump and rebound apart; roughness of the asphalt (worked out: on a good road it changes grip by less than 0.1%).
+
 ## Our own choices in step 1, not measured
 
 - Bounce rates and lean of each car (`SETUP`): no published figures were found, so they lie in the ranges above. Trucks 5 to 5.5 degrees, the AE86 3.3.
@@ -62,4 +88,4 @@ Our own choices here: how far the sliders go (pressure 65 to 140% of the door's,
 - Downforce does not count as load that costs grip, because the figures it comes from do not say.
 - Front-wheel drive carries 10% less of the lean in front, or its inner wheel would spin.
 - Rear tyres still hold up to 20% more (`ROAD.rear`), which mutes tuning at the back.
-- Opponents use the simple limit without any of this. Drift and dirt still have the old tyres and one speed for both rear wheels, which is a welded differential.
+- Opponents use the simple limit without any of this, but for camber, crests and slopes of the road. Drift and dirt still have the old tyres and one speed for both rear wheels, which is a welded differential.

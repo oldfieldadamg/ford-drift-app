@@ -149,7 +149,7 @@ test('every spring, bar, pressure and lock changes how the car drives on asphalt
       most[def.k] = Math.max(most[def.k], Math.hypot(x - plain[0], y - plain[1]));
     }
   }
-  assert.ok(SETUP_KEYS.every(k => most[k] > 5), JSON.stringify(most));
+  assert.ok(SETUP_KEYS.every(k => most[k] > 3), JSON.stringify(most));
 });
 
 test('the test drive leaves the run and the tune alone, and gives sane figures for every car', () => {

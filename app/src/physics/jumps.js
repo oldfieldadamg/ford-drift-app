@@ -72,8 +72,8 @@ export function jumpStep(sim, c, T, dt, { len, wid }, ca, sa, vf, beta, push) {
   const body = wheels.body ||= { z: middle, v: 0, a: nose, w: 0, r: tilt, q: 0 }; // a, w: nose up; r, q: right side up
   if (middle - c.z > 6 && middle - c.gh > 3) { c.x -= c.vx * dt; c.y -= c.vy * dt; c.vx *= -0.25; c.vy *= -0.25; return; } // drove into the side of a ramp
 
-  const G = jumpG(sim), { hz, shock, damp, bump, droop, bar } = springsOf(!push && c.feel && c.chassis ? { ...sim.P, softD: c.chassis.sag } : sim.P, v48Road(c.car || curCar(sim))), w = 2 * Math.PI * hz * Math.sqrt(G / ONE_G); // stiffer when the player sets more gravity: the car stands as low as before
-  const share = 0.25, own = UNSPRUNG / 2, k = share * w * w, d = 2 * damp * w * share, d0 = 0.55 * d, sag = G / w / w, kt = k * TYRE, dt2 = 0.2 * Math.sqrt(kt * own), stand = (share + own) * G, flat = stand / kt; // flat: how far a tyre gives under the standing car
+  const set = !push && c.feel && c.chassis, G = jumpG(sim), { hz, shock, damp, bump, droop, bar } = springsOf(set ? { ...sim.P, softD: set.sag } : sim.P, v48Road(c.car || curCar(sim))), w = 2 * Math.PI * hz * Math.sqrt(G / ONE_G); // stiffer when the player sets more gravity: the car stands as low as before
+  const share = 0.25, own = UNSPRUNG / 2, k = share * w * w, firmly = set ? set.shocks : [damp, damp], d = [0, 1].map(i => 2 * firmly[i] * w * share), d0 = 0.55 * (d[0] + d[1]) / 2, sag = G / w / w, kt = k * TYRE, dt2 = 0.2 * Math.sqrt(kt * own), stand = (share + own) * G, flat = stand / kt; // flat: how far a tyre gives under the standing car
   const fastest = Math.hypot(c.vx, c.vy) + 20, n = Math.max(1, Math.ceil(dt * 480)), h = dt / n; // no ramp is steeper than 45 degrees: more than that is a car that was put somewhere else
   const from = wheels.map(a => a.h), rise = wheels.map((a, i) => clamp((ground[i] - a.h) / Math.max(dt, 1e-4), -fastest, fastest)), fall = wheels.map((a, i) => rise[i] - a.v);
   if (push && c.parked) { const down = G / ONE_G * 9.81 / (1 + nose * nose + tilt * tilt); push = { ...push, ax: nose * down, ay: tilt * down }; } // the tyres hold it on the slope, so it leans as it did when it rolled
@@ -87,7 +87,7 @@ export function jumpStep(sim, c, T, dt, { len, wid }, ca, sa, vf, beta, push) {
     const press = wheels.map((a, i) => a.z - body.z - at[i][0] * body.a - at[i][1] * body.r);
     wheels.forEach((a, i) => {
       const [x, y] = at[i], p = press[i], speed = a.v - body.v - x * body.w - y * body.q;
-      let force = k * Math.max(0, p + sag) + d * shockAt(shock, p / bump, speed / METRE) * speed + bar[front(i) ? 0 : 1] * k * (p - press[i ^ 1]) / 2;
+      let force = k * Math.max(0, p + sag) + d[front(i) ? 0 : 1] * shockAt(shock, p / bump, speed / METRE) * speed + bar[front(i) ? 0 : 1] * k * (p - press[i ^ 1]) / 2;
       if (p > bump) force += (STOP * k * (p - bump) + 2 * d0 * Math.max(0, speed)) * (speed > 0 ? 1 : FOAM);
       if (p < -droop) force += STOP * k * (p + droop) + 2 * d0 * speed;
       const into = from[i] + (ground[i] - from[i]) * s / n - (a.z - flat), soften = a.v > rise[i] && into > 2 * flat ? (2 * flat + (into - 2 * flat) * FOAM) : into, tyre = into > 0 ? Math.max(0, kt * soften + dt2 * (rise[i] - a.v)) : 0;

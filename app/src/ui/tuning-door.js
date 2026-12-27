@@ -5,7 +5,7 @@ let page;
 
 /** The groups of the live tuning tray, and which sliders are in them. A slider that is in none goes under Springs. */
 export const GROUPS = { mode: 'Mode', power: 'Power', grip: 'Tyres', aids: 'Aids', brakes: 'Brakes', body: 'Springs' }; // seven buttons with the tray's View: more are too narrow for a thumb
-export const IN = { body: ['sprF', 'sprR', 'arbF', 'arbR'], power: ['power', 'maxSpeed', 'drag', 'awdF', 'lockP', 'lockC', 'preload'], grip: ['psiF', 'psiR', 'grip', 'oversteer', 'offroad', 'steerRate', 'yawResp'], aids: ['stability'], brakes: ['brake', 'bbias', 'hbGrip'] };
+export const IN = { body: ['sprF', 'sprR', 'arbF', 'arbR', 'dmpF', 'dmpR'], power: ['power', 'maxSpeed', 'drag', 'awdF', 'lockP', 'lockC', 'preload'], grip: ['psiF', 'psiR', 'camF', 'camR', 'grip', 'oversteer', 'offroad', 'steerRate', 'yawResp'], aids: ['stability'], brakes: ['brake', 'bbias', 'hbGrip'] };
 export const groupOf = k => Object.keys(IN).find(g => IN[g].includes(k)) || 'body';
 
 /** The groups of the car in use: an old car has no driver aids. */

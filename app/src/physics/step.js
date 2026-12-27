@@ -153,7 +153,7 @@ export function drive(sim,c,T,dt){
  g=Math.max(g,0.4);
  const tm=v40On(sim,c,vf),held=!sim.as48&&!tm&&!s46&&!air&&c.gm!=='drag'?hold(sim,c,vf0,vf,vl,gS,dt,T.survey?pressMean(c):1,T.survey&&!c.air?-ONE_G*Math.sin(c.gr||0):0):null;if(held)vf=held.vf; // 5.3: outside Drift the tyres have a limit
  if(!road)c.aids=null;
- if(s46){const X={on,off,dirt,ofr,boosting,mx,press:!!T.survey},r46=road?roadStep(sim,c,inp,vf,vl,gS,dt,X):v46Step(sim,c,inp,vf,vl,gS,dt,{...X,loose:loose?looseGround(sim,c,gS,Math.hypot(vf,vl)):null});vf=r46[0];vl=r46[1];}
+ if(s46){const X={on,off,dirt,ofr,boosting,mx,press:true},r46=road?roadStep(sim,c,inp,vf,vl,gS,dt,X):v46Step(sim,c,inp,vf,vl,gS,dt,{...X,loose:loose?looseGround(sim,c,gS,Math.hypot(vf,vl)):null});vf=r46[0];vl=r46[1];}
  else if(!air){if(tm)vl=v40Tyres(sim,c,inp,vf,vl,gS,dt);else if(held){const k=inp.hand||off||dirt?g:g/gS*Math.max(gS,HOLD.stiff);vl-=clamp(vl*(1-Math.exp(-k*dt)),-held.most*dt,held.most*dt);c.tg=null;}else{vl*=Math.exp(-g*dt);c.tg=null;}}
  c.vx=vf*ca-vl*sa;c.vy=vf*sa+vl*ca;
  const sp2=Math.hypot(vf,vl),dir=vf<-30?-1:1;
@@ -217,7 +217,7 @@ export function drive(sim,c,T,dt){
   c.pitchV+=((pT-c.pitch)*Kp-c.pitchV*Dp)*dt;c.pitch+=c.pitchV*dt;
   if(!old){ // 5.1: the body squats and dives on its axle springs, on top of the shakes from bumps
    if(!s46)squatStep(c,air?0:(ax-c.av*vl)*V4PU,dt);
-   const lean=sprung?0:squatLean(c,v46Geo(sim,c),Math.sqrt(bk));c.pitch+=lean-(c.lean||0);c.lean=lean;}
+   const lean=sprung?0:squatLean(c,v46Geo(sim,c),Math.sqrt(bk),road&&c.chassis?c.chassis.squat:undefined);c.pitch+=lean-(c.lean||0);c.lean=lean;}
   const hwk=T.width/2;let bump=0;
   if(c.sp>20&&!c.air)bump=!on?1:(T.pad?0.05:(d>hwk-6?0.55:(dirt?0.3:0.05)));
   if(bump&&sim.env.random()<dt*16){const k=bump*Math.min(1,c.sp/400);c.heaveV+=(sim.env.random()-0.45)*k*7*bk;c.rollV+=(sim.env.random()-0.5)*k*0.25*bk;c.pitchV+=(sim.env.random()-0.5)*k*0.12*bk;}

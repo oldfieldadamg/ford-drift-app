@@ -53,9 +53,14 @@ const PARTS = [
     const c = go(newCar(sim, SPEED), 6, t => ({ brake: t > 0 ? 1 : 0 }), (t, s) => { feet += s.sp * V4PU * DT * 3.281; return s.sp > 5; });
     out.stop = c.sp > 5 ? 0 : feet;
   },
+  (sim, out) => { // full steering at once: how far the nose swings past the turn that the bend then needs
+    let most = 0;
+    const c = go(newCar(sim, SPEED), 1.5, (t, s) => ({ steer: 1, throttle: hold(s, SPEED) }), (t, s) => { most = Math.max(most, Math.abs(s.av)); return slide(s) < 40; });
+    out.turn = (most / Math.max(Math.abs(c.av), 0.05) - 1) * 100;
+  },
 ];
 
-/** Drives all parts for the car in use with this tune, one for each call of the returned function, which gives { side: g, or 0 for a spin, spare: how much more grip the rear end has than the front one, %, exit: mph or 0 for a spin, lift: %, stop: feet } when done, and until then undefined. */
+/** Drives all parts for the car in use with this tune, one for each call of the returned function, which gives { side: g, or 0 for a spin, spare: how much more grip the rear end has than the front one, %, exit: mph or 0 for a spin, lift: %, stop: feet, turn: % } when done, and until then undefined. */
 export function testDrive(sim, tune) {
   const car = curCar(sim), kept = tuneOf(sim, car.id);
   let P;

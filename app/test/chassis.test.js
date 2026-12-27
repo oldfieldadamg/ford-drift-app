@@ -1,7 +1,7 @@
 // Springs, anti-roll bars, the load on each tyre and the differential, on asphalt outside Drift. docs/suspension.md has the figures.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { AIR, balance, CHASSIS, chassisOf, DIFFS, gripFor, pressFor } from '../src/physics/chassis.js';
+import { AIR, balance, CAMBER, CHASSIS, chassisOf, DIFFS, gripFor, leaning, pressFor } from '../src/physics/chassis.js';
 import { V4PU } from '../src/physics/drivetrain.js';
 import { GRIP, skidpad } from '../src/physics/grip.js';
 import { ROAD } from '../src/physics/road.js';
@@ -115,4 +115,45 @@ test('tyre pressure: as measured at the standing load, and the best one rises wi
 test('too much and too little pressure in front make the nose run wide', () => {
   const at = psiF => { const { c } = drive('mustang', { mph: 40, seconds: 0.1, tune: { psiF }, input: () => ({}) }); return balance(c.chassis, skidpad(c.car))[0]; };
   assert.ok(at(22) < 0.99 && at(46) < 0.97 && Math.abs(at(33) - 1) < 0.002, [22, 33, 46].map(at).join());
+});
+
+test('camber: as published at small angles, more on a loaded tyre, and it ends at its best angle', () => {
+  const each = x => (leaning(0.001, x) - 1) / 0.001, published = d => (0.32931 + 0.69553 * d) / (1.0489 - 0.18033 * d); // 245/40R18: PVY3, PVY4, PDY1 and PDY2, for each radian
+  for (const x of [1, 1.5, 1.8]) assert.ok(Math.abs(each(x) / published(x - 1) - 1) < 0.02, `${x}: ${each(x)}`);
+  assert.equal(leaning(0.05, 0.3), 1, 'a wheel that hardly touches gets nothing');
+  const top = CAMBER.most; assert.ok(leaning(top, 1.5) > leaning(top * 0.5, 1.5) && leaning(top, 1.5) > leaning(top * 1.5, 1.5));
+  assert.ok(leaning(-0.05, 1.5) < 1, 'leaning out of the bend costs grip');
+});
+
+const still = (car, tune) => { const { c } = drive(car, { mph: 40, seconds: 0.1, tune, input: () => ({}) }); return balance(c.chassis, skidpad(c.car)); };
+test('more camber in front lets the nose hold on longer, more behind the tail, and stiff axles have none', () => {
+  const [f0, r0] = still('mustang', {}), [f1, r1] = still('mustang', { camF: -3 }), [f2, r2] = still('mustang', { camR: -3 });
+  assert.ok(f1 > f0 + 0.01 && Math.abs(r1 - r0) < 0.002 && r2 > r0 + 0.01 && Math.abs(f2 - f0) < 0.002, [f0, r0, f1, r1, f2, r2].join());
+  assert.ok(still('mustang', { camF: 1 })[0] < f0 - 0.01);
+  for (const car of ['toyota_ae86_trueno', 'f150_raptor_r', 'ford_bronco_4dr_2022']) {
+    const sim = createSim({ ...data, save: {} }); sim.choose({ car, track: 'fair', mode: 'ta' });
+    const has = sim.tuning.sliders().map(s => s.def.k);
+    assert.ok(has.includes('camF') && !has.includes('camR'), car);
+  }
+});
+
+test('shocks do nothing in a steady bend, but firm ones behind let the tail swing out further at first, and firm ones in front less', () => {
+  const slide = s => { const b = Math.atan2(s.vy, s.vx) - s.a; return Math.abs(Math.atan2(Math.sin(b), Math.cos(b))) * 57.3; };
+  const swing = tune => { let most = 0; const { c } = drive('mustang', { mph: 60, seconds: 4, tune, input: (t, s) => ({ steer: 1, throttle: hold(s, 60) }), see: (s, t) => { if (t < 1.2) most = Math.max(most, slide(s)); } }); return [most, Math.abs(c.av)]; };
+  const [usual, end] = swing({}), [front, endF] = swing({ dmpF: 1 }), [rear, endR] = swing({ dmpR: 1 });
+  assert.ok(front < usual * 0.98 && rear > usual * 1.03, [usual, front, rear].join());
+  assert.ok(Math.abs(endF / end - 1) < 0.01 && Math.abs(endR / end - 1) < 0.01, [end, endF, endR].join());
+});
+
+test('softer shocks let the nose swing longer after the brakes', () => {
+  const left = dmp => { let swing = 0; drive('mustang', { mph: 70, seconds: 3, tune: { dmpF: dmp, dmpR: dmp }, input: t => ({ brake: t < 1.5 ? 0.6 : 0 }), see: (s, t) => { if (t > 2) swing = Math.max(swing, Math.abs(s.sq.a - s.sq.now)); } }); return swing; };
+  assert.ok(left(0.1) > 3 * left(0.6), [left(0.1), left(0.6)].join());
+});
+
+test('on a road with hills the wheels carry less over crests and more in dips', () => {
+  const sim = createSim({ ...data, save: { opts: { time: 0 }, wx: { sky: 'clear', tod: 'day' } }, random: seeded(5) });
+  sim.start({ car: 'mustang', track: 'haruna', mode: 'ta' });
+  const c = sim.state; c.cd = 0; let least = 9, most = 0;
+  for (let t = 0; t < 8; t += DT) { sim.step(DT, { throttle: 0.6 }); if (t > 3 && c.feel && c.wheels) { const l = c.feel.load.reduce((a, b) => a + b) / (sim.params.mass * 9.81); least = Math.min(least, l); most = Math.max(most, l); } }
+  assert.ok(least < 0.99 && most > 1.01, `${least} ${most}`);
 });

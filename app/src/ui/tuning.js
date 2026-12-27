@@ -6,6 +6,7 @@ import { paramText } from '../physics/tuning.js';
 import { ask } from './ask.js';
 import { aidText } from '../physics/aids.js';
 import { button, check, choice, el, onTap, parts, slider } from './dom.js';
+import { SETUP_HELP } from './setup-help.js';
 import { readout } from './test-drive.js';
 import { groupOf, groupsOf, IN } from './tuning-door.js';
 
@@ -44,7 +45,7 @@ function tuningPart(game, redraw, group, menu) {
     const undo = el('button.icon', { key: `revert-${def.k}`, title: `Back to ${tuning.reference} (${backText})`, 'aria-label': `${def.label}: back to ${backText}`, hidden: !changed, onclick: () => { tuning.revert(def.k); again(); } }, '\u21BA');
     all.push(() => { undo.hidden = !tuning.sliders().find(s => s.def.k === def.k)?.changed; });
     const line = slider({
-      label: def.label, help: idle ? [el('b.warn', {}, idle), ` ${def.desc}`] : def.desc, key: `p-${def.k}`, min: near(def.min), max: near(def.max), step, value: value * f, extra: undo, show: v => paramText(def, v / f),
+      label: def.label, help: idle ? [el('b.warn', {}, idle), ` ${def.desc}`] : def.desc || SETUP_HELP[def.k], key: `p-${def.k}`, min: near(def.min), max: near(def.max), step, value: value * f, extra: undo, show: v => paramText(def, v / f),
       oninput: v => { tuning.set(def.k, v / f); if (def.k === 'ride') game.dressed(); refresh(); }, onchange: () => redraw(),
     });
     return SETUP_KEYS.includes(def.k) ? onTap(line, def.label) : line;

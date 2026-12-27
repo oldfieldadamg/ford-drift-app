@@ -4,11 +4,11 @@
 import { aidLevels, slipAt } from './aids.js';
 import { v4pBrakeU } from './brakes.js';
 import { curCar, upLevel } from './cars.js';
-import { chassisOf, gripFor, leanStep, pressFor } from './chassis.js';
+import { camberFor, chassisOf, gripFor, leanStep, pressFor } from './chassis.js';
 import { bite, engineMass, hasEngine } from './clutch.js';
 import { V4PU, V4P_CRR, V4P_G as G, V4P_RHO, v4pWd } from './drivetrain.js';
 import { downforceArea, latLimit } from './grip.js';
-import { squatLoad, squatStep } from './squat.js';
+import { squatPress, squatStep } from './squat.js';
 import { pressOf } from './survey.js';
 import { V41, v42SteerK, v45Lock } from './tyres.js';
 import { v46Align, v46Drive, v46Geo } from './tyres-sim.js';
@@ -98,17 +98,17 @@ export function roadStep(sim, c, inp, vf, vl, gS, dt, X) {
     dl = clamp(geo * (1 - calm) + calm * (side * slip + lerp(usual + S.trim + lead, clamp(front, -lock, lock), catching)), -lock, lock);
     const cd = Math.cos(dl), sd = Math.sin(dl);
     // loads
-    const down = m * G + lift * q, shift = m * squatLoad(c) * g.h / g.L, Nf = clamp(down * g.b / g.L - shift, 0.05 * down, 0.95 * down), over = leanStep(ch, S, S.pull || 0, h), air = down / (m * G);
+    const down = m * G + lift * q, shift = m * squatPress(c, ch.squat) * g.h / g.L, Nf = clamp(down * g.b / g.L - shift, 0.05 * down, 0.95 * down), over = leanStep(ch, S, S.pull || 0, h), air = down / (m * G);
     const N = [];
     for (const [i, all, move] of [[0, Nf, over[0]], [2, down - Nf, over[1]]]) { const d = clamp(move, -all / 2, all / 2); N[i] = all / 2 - d; N[i + 1] = all / 2 + d; }
-    if (press) for (let i = 0; i < 4; i++) N[i] *= press[i];
+    if (press) for (let i = 0; i < 4; i++) N[i] = Math.max(0, N[i] + (press[i] - 1) * m * G * (i < 2 ? g.b : g.a) / g.L / 2); // crests and dips change what the weight presses, not what the air does
     // tyres
     let Fx = 0, Fy = 0, Mz = 0;
     const fw = [0, 0, 0, 0], keen = [1, 1, 1, 1], stiff = [0, 0, 0, 0], road = [0, 0, 0, 0], sx = [0, 0, 0, 0], sy = [0, 0, 0, 0];
     for (let i = 0; i < 4; i++) {
       const vxp = bf - av * atY[i], vyp = bl + av * atX[i], fr = i < 2, vx = fr ? vxp * cd + vyp * sd : vxp, vy = fr ? -vxp * sd + vyp * cd : vyp, D = Math.max(Math.abs(vx), K.v0), rx = S.w[i] - vx;
       sx[i] = rx / D / K.spx; sy[i] = vy / D / spy[fr ? 0 : 1]; road[i] = vx;
-      const s = Math.hypot(sx[i], sy[i]), each = keen[i] = gripFor(ch, i, N[i], air), along = each * ch.along[fr ? 0 : 1] * (rx * (vx < 0 ? -1 : 1) > 0 ? mu.go / ch.cost.go : mu.stop / ch.cost.stop), across = each * pressFor(ch, i, N[i], air) * mu.side / ch.cost.side[fr ? 0 : 1] * K.circle * (fr ? 1 : rear), much = N[i] * curve(s);
+      const s = Math.hypot(sx[i], sy[i]), each = keen[i] = gripFor(ch, i, N[i], air), along = each * ch.along[fr ? 0 : 1] * (rx * (vx < 0 ? -1 : 1) > 0 ? mu.go / ch.cost.go : mu.stop / ch.cost.stop), across = each * pressFor(ch, i, N[i], air) * camberFor(ch, i, N[i], air, S.lean.p, sy[i] > 0 ? -1 : 1) * mu.side / ch.cost.side[fr ? 0 : 1] * K.circle * (fr ? 1 : rear), much = N[i] * curve(s);
       let fx = 0, fy = 0;
       if (s > 1e-6) { // while it grips the force follows the slip, once it slides it points against the way the rubber moves
         const slide = Math.hypot(rx, vy) || 1, t = clamp(s - 1, 0, 1), dx = sx[i] / s * (1 - t) + rx / slide * t, dy = sy[i] / s * (1 - t) + vy / slide * t, dd = Math.hypot(dx, dy) || 1;
@@ -198,7 +198,7 @@ export function roadStep(sim, c, inp, vf, vl, gS, dt, X) {
     // air, rolling and grass
     if (v > 0.01) { const F = Math.min(0.5 * V4P_RHO * cda * q + V4P_CRR * ch.rolls * m * G * Math.min(1, v) + (X.off ? m * v * (1 - X.ofr) * V41.offDrag : 0), m * v / h * 0.5); Fx -= F * bf / v; Fy -= F * bl / v; }
     u += (Fx * ct - Fy * st) / m * h; w += (Fx * st + Fy * ct) / m * h; av += Mz / Iz * h; th += av * h;
-    squatStep(c, Fx / m, h);
+    squatStep(c, Fx / m, h, ch.squat);
     S.pull = Fy / m;
     ax += (Fx / m - ax) * Math.min(1, h / 0.07); ay += (Fy / m - ay) * Math.min(1, h / 0.07);
     if (Math.abs(u) < 0.25 && Math.abs(w) < 0.25 && !(inp.throttle > 0) && !(inp.brake > 0)) { u *= 0.9; w *= 0.9; av *= 0.9; } // parked
