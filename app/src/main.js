@@ -67,7 +67,8 @@ async function start() {
   let sim, run, camera, sharp, drawn = '', free = direct, picking = 0; // run: the choice that is being driven.
   let before, after, unsaved = false, warned = false, behind = false, paused = true, ended, noTilt = false, tiltCheck, gone = false;
   const sounds = createSounds({ sim: () => sim, place: () => (menu.open ? 'menu' : replay.open ? 'play' : sim.mode === 'over' ? 'over' : paused ? 'pause' : 'play'), shipped: songFiles, hud, changed: () => { unsaved = true; }, redraw: () => { if (menu.open) menu.redraw(); } });
-  const replay = createReplay({ stage, rivals, sound: sounds.sound, panel, calm: window.matchMedia('(prefers-reduced-motion: reduce)').matches });
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches; // the player's device asks for less motion
+  const replay = createReplay({ stage, rivals, sound: sounds.sound, panel, calm });
   const events = {
     toast: hud.toast, note: hud.note, sound: sounds.burst, hit(d) { sounds.hit(d); controller.hit(pad, d); },
     save() { unsaved = true; },
@@ -355,7 +356,7 @@ async function start() {
   }).observe(screen);
   document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!paused && sim.mode === 'play') pause(true); replay.pause(); unsaved ||= behind; flush(); } }); // phones may close the page without another word
 
-  const pose = {}, showroom = createShowroom(menu.area, window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const pose = {}, showroom = createShowroom(menu.area, calm);
   function draw(blend, dt, time) {
     const { state, params, save } = sim;
     blendPose(before, after, blend, pose);
@@ -364,6 +365,7 @@ async function start() {
     const seen = Object.assign({ len: state.car.len, h: state.car.h, maxSpeed: params.maxSpeed, boosting: state.boosting }, pose);
     const view = stage.look(sim, seen, { camera, zoom: save.opts.zoom, time, around: crawling.frame(dt), driver: seating.now }, dt);
     view.roll = tilt.horizon(tilting() && !camera.top, opts(), dt);
+    view.ride = !calm;
     stage.draw(sim, pose, view, dt, sounds.sound);
     loading.done();
   }

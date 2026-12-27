@@ -20,7 +20,7 @@ export function nudge(projection, [x, y], w, h) {
 }
 
 const VERTEX = 'varying vec2 at; void main() { at = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }';
-/** now, deep: the small picture and how far away things are. then: the full-size picture before, alpha: here was a car. */
+/** now, deep: the small picture and how far away things are; in the alpha of now, what smoke and the like leave of what is behind them. then: the full-size picture before, alpha: here was a car. */
 const GATHER = `
 uniform sampler2D now, then; uniform highp sampler2D deep; uniform vec2 low, high, moved; uniform float fresh, going; uniform mat4 flow, toCar[${MOVERS}], carWas[${MOVERS}]; uniform vec3 from[${MOVERS}], upTo[${MOVERS}]; uniform int movers;
 varying vec2 at;
@@ -36,11 +36,12 @@ vec4 before(vec2 uv) {
 }
 void main() {
  vec2 p = at * low + moved; ivec2 mid = ivec2(floor(p)), last = ivec2(low) - 1, near = mid;
- vec3 sum = vec3(0.0), sharp = vec3(0.0), mean = vec3(0.0), square = vec3(0.0); float all1 = 0.0, all2 = 0.0, z = 2.0;
+ vec3 sum = vec3(0.0), sharp = vec3(0.0), mean = vec3(0.0), square = vec3(0.0); float all1 = 0.0, all2 = 0.0, z = 2.0, airy = 0.0;
  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
-  ivec2 q = clamp(mid + ivec2(x, y), ivec2(0), last); vec3 c = split(texelFetch(now, q, 0).rgb); vec2 off = p - vec2(mid + ivec2(x, y)) - 0.5; float w = exp(-2.3 * dot(off, off)), d = texelFetch(deep, q, 0).r;
+  ivec2 q = clamp(mid + ivec2(x, y), ivec2(0), last); vec4 t = texelFetch(now, q, 0); vec3 c = split(t.rgb); vec2 off = p - vec2(mid + ivec2(x, y)) - 0.5; float w = exp(-2.3 * dot(off, off)), d = texelFetch(deep, q, 0).r;
   sum += c * w; all1 += w; w *= w; sharp += c * w; all2 += w; mean += c; square += c * c;
   if (d < z) { z = d; near = q; }
+  airy = max(airy, 1.0 - t.a);
  }
  mean /= 9.0; vec3 wide = sqrt(max(square / 9.0 - mean * mean, 0.0));
  // where the nearest thing around this point was in the picture before
@@ -54,7 +55,7 @@ void main() {
  vec4 kept = before(old); float trust = (1.0 - fresh) * step(0.0, min(edge.x, edge.y)) * step(0.0, was.w) * (1.0 - going * smoothstep(0.25, 0.75, abs(kept.a - car))); // where a car was or has just come, nothing fits
  vec3 reach = wide * mix(1.9, 1.15, smoothstep(0.2, 6.0, speed)) + 0.004, off = split(kept.rgb) - mean, over = abs(off) / reach; float most = max(over.x, max(over.y, over.z));
  vec3 fits = mean + off / max(most, 1.0);
- float share = clamp(all2 * mix(0.1, 0.16, smoothstep(2.0, 30.0, speed)), 0.015, 1.0);
+ float share = mix(clamp(all2 * mix(0.1, 0.16, smoothstep(2.0, 30.0, speed)), 0.015, 1.0), 0.5, smoothstep(0.02, 0.35, airy)); // smoke has a way of its own, which nobody knows here: it is soft, so it may be drawn mostly from the picture of now
  gl_FragColor = vec4(max(join(mix(mix(sum / all1, sharp / all2, trust), fits, trust * (1.0 - share))), 0.0), car);
 }`;
 /** On to the screen, a little sharpened: never brighter or darker than what lies around. */

@@ -1,7 +1,9 @@
 // The sharp picture from fewer pixels (render/rebuild.js): the small moves inside a pixel, and that a place in the world is found again in the picture before.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PerspectiveCamera, Vector3 } from 'three';
+import { CustomBlending, OneFactor, PerspectiveCamera, Vector3, ZeroFactor } from 'three';
+import { firstDefaults } from '../src/core/device.js';
+import { createSmoke } from '../src/render/effects.js';
 import { LEAST, nudge, placeInPixel, SHARE } from '../src/render/rebuild.js';
 
 test('the places inside a pixel fill it evenly and stay inside', () => {
@@ -23,4 +25,16 @@ test('the picture moves by exactly the part of a pixel that the shader takes bac
     const after = at(p);
     assert.ok(Math.abs(after[0] - before[0] - 0.25) < 1e-6 && Math.abs(after[1] - before[1] + 0.4) < 1e-6, `${before} ${after}`);
   }
+});
+
+test('smoke leaves the alpha of the canvas alone; only renderer.js lets it mark the small picture', () => {
+  const { mesh } = createSmoke();
+  assert.ok(mesh.userData.airy);
+  assert.deepEqual([mesh.material.blending, mesh.material.blendSrcAlpha, mesh.material.blendDstAlpha], [CustomBlending, ZeroFactor, OneFactor]);
+});
+
+test('phones start with it, and a player who turned it off keeps it off', () => {
+  assert.equal(firstDefaults({}, true).rebuild, true);
+  assert.equal(firstDefaults({}, false).rebuild, undefined);
+  assert.equal(firstDefaults({ rebuild: false, v37: 1, vtc2: 1 }, true).rebuild, false);
 });

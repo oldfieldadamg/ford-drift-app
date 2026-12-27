@@ -4,11 +4,17 @@ import { Matrix4 } from 'three';
 
 const FAR = 420; // units: trees beside the road, about
 
-/** The same objects for all materials. uSeen: the picture before, uSeenSoft: the same, small and with blurred steps, uSeenBy: the camera that saw it. uMirror: 0 without reflections. */
-export const WET = { uSeen: { value: null }, uSeenSoft: { value: null }, uSeenBy: { value: new Matrix4() }, uMirror: { value: 0 } };
+/** The same objects for all materials. uSeen: the picture before, uSeenSoft: the same, small and with blurred steps, uSeenBy: the camera that saw it, uSeenCar: the same for what moves along with the player's car. uMirror: 0 without reflections. */
+export const WET = { uSeen: { value: null }, uSeenSoft: { value: null }, uSeenBy: { value: new Matrix4() }, uSeenCar: { value: new Matrix4() }, uMirror: { value: 0 } };
+const was = new Matrix4(), back = new Matrix4();
+/** Before each picture, matrix: where the car is now. Its mirror image is looked up where the car was in the picture before; without this it lags behind the car. */
+export function mirrorCar(matrix) {
+  WET.uSeenCar.value.multiplyMatrices(WET.uSeenBy.value, was).multiply(back.copy(matrix).invert());
+  was.copy(matrix);
+}
 
 export const WET_HEAD = `
-uniform sampler2D uSeen, uSeenSoft; uniform mat4 uSeenBy; float pool = 0.0;
+uniform sampler2D uSeen, uSeenSoft; uniform mat4 uSeenBy, uSeenCar; float pool = 0.0;
 /** Rings of rain drops: how much they tilt the water. */
 vec2 rings(vec2 at, float seed) {
  vec2 cell = floor(at), p = fract(at) - 0.5; float who = fract(sin(dot(cell, vec2(127.1, 311.7)) + seed) * 43758.5), t = fract(uTime * 1.1 + who); p -= 0.44 * (vec2(fract(who * 57.3), fract(who * 91.7)) - 0.5);
@@ -16,11 +22,11 @@ vec2 rings(vec2 at, float seed) {
  return p / max(d, 0.01) * sin(off * 60.0) * exp(-off * off * 500.0) * (1.0 - t);
 }
 /** What was seen from here along r after "to" units: as water shows it, or smeared as on damp asphalt. */
-vec3 seenAt(vec3 r, float to, bool water) {
- vec4 q = uSeenBy * vec4(vPlace + r * to, 1.0); vec2 at = q.xy / max(q.w, 1.0) * 0.5 + 0.5, in2 = clamp(at, 0.015, 0.985); float out2 = clamp(length(at - in2) * 9.0, 0.0, 1.0);
+vec3 seenAt(mat4 by, vec3 r, float to, bool water) {
+ vec4 q = by * vec4(vPlace + r * to, 1.0); vec2 at = q.xy / max(q.w, 1.0) * 0.5 + 0.5, in2 = clamp(at, 0.015, 0.985); float out2 = clamp(length(at - in2) * 9.0, 0.0, 1.0);
  vec3 soft = textureLod(uSeenSoft, in2, 2.0 + 3.0 * out2).rgb;
  if (water) return mix(textureLod(uSeen, in2, 0.0).rgb, soft, max(out2, 0.12));
- q = uSeenBy * vec4(vPlace + vec3(r.x, r.y * 1.9 + 0.05, r.z) * to, 1.0);
+ q = by * vec4(vPlace + vec3(r.x, r.y * 1.9 + 0.05, r.z) * to, 1.0);
  return mix(soft, textureLod(uSeenSoft, clamp(q.xy / max(q.w, 1.0) * 0.5 + 0.5, 0.015, 0.985), 3.0 + 2.0 * out2).rgb, 0.4);
 }
 vec3 mirrored(vec3 shown, vec3 up) {
@@ -35,8 +41,8 @@ vec3 mirrored(vec3 shown, vec3 up) {
   hit = smoothstep(0.0, 9.0, end - near) * (1.0 - smoothstep(7.0, 13.0, vPlace.y - uLampAt.y + 6.0 + r.y * near));
  }
  vec3 still = shown;
- if (water > 0.01) { still = seenAt(r, ${FAR.toFixed(1)}, true); if (hit > 0.0) still = mix(still, seenAt(r, near, true), hit); }
- if (water < 0.99) { vec3 wide1 = seenAt(r, ${FAR.toFixed(1)}, false); if (hit > 0.0) wide1 = mix(wide1, seenAt(r, near, false), hit); shown = mix(shown, wide1, damp); }
+ if (water > 0.01) { still = seenAt(uSeenBy, r, ${FAR.toFixed(1)}, true); if (hit > 0.0) still = mix(still, seenAt(uSeenCar, r, near, true), hit); }
+ if (water < 0.99) { vec3 wide1 = seenAt(uSeenBy, r, ${FAR.toFixed(1)}, false); if (hit > 0.0) wide1 = mix(wide1, seenAt(uSeenCar, r, near, false), hit); shown = mix(shown, wide1, damp); }
  return mix(shown, still, water * (0.32 + 0.63 * facing));
 }
 `;

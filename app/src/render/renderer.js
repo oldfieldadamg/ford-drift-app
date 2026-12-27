@@ -1,7 +1,8 @@
 // Sky, light, shadow and the final picture.
-import { BackSide, Color, CustomToneMapping, DirectionalLight, FogExp2, HemisphereLight, Mesh, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Scene, ShaderChunk, ShaderMaterial, SphereGeometry, SRGBColorSpace, Vector3, WebGLRenderer } from 'three';
+import { BackSide, Color, CustomToneMapping, DirectionalLight, FogExp2, HemisphereLight, Mesh, OneFactor, OneMinusSrcAlphaFactor, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Scene, ShaderChunk, ShaderMaterial, SphereGeometry, SRGBColorSpace, Vector3, WebGLRenderer } from 'three';
 import { grain } from '../world/grain.js';
 import { createGlow } from './glow.js';
+import { createRush } from './rush.js';
 import { WET } from '../world/wet.js';
 
 const SHADOW = 90; // half the width of the square around the car that has shadows
@@ -70,7 +71,7 @@ export function createRenderer(canvas) {
     count.draws += gl.info.render.calls;
     count.triangles += gl.info.render.triangles;
   }
-  const glow = createGlow(gl, toSun);
+  const rush = createRush(), glow = createGlow(gl, toSun, rush);
   /** What a mirror of the car shows, into its texture. The shadows are those of the picture before. */
   function reflect({ target, eye, look, up, fov }, thin) {
     thin(true);
@@ -141,6 +142,7 @@ export function createRenderer(canvas) {
   const picture = {
     glow: true, // light around bright places and rays of the sun
     mirror: false, // wet roads reflect
+    ride: null, // how the camera travels, for the streaks of speed: see aim() in rush.js
     rebuild: false, // draw fewer pixels and gather a sharp picture from the last ones
     early: null, // (gl, camera, width, height of the picture): called before each picture, for what makes pictures of its own
     scene, cabin, setSky,
@@ -173,10 +175,15 @@ export function createRenderer(canvas) {
       sun.target.position.set(...focus.map(v => Math.round(v / texel) * texel));
       sun.position.copy(sun.target.position).addScaledVector(toSun, 300);
       if (small) rebuild.begin(camera, small);
+      for (const o of scene.children) if (o.userData.airy) o.material.blendDstAlpha = small ? OneMinusSrcAlphaFactor : OneFactor; // only the small picture says in its alpha where smoke is
       render(scene, camera);
-      if (small) rebuild.finish(camera, scene.children.flatMap(o => (o.visible && o.userData.movers) || []));
+      const movers = small || picture.ride ? scene.children.flatMap(o => (o.visible && o.userData.movers) || []) : [];
+      if (small) rebuild.finish(camera, movers);
+      const fast = rush.aim(camera, picture.ride, movers);
       if (picture.mirror) glow.keep(camera); else WET.uMirror.value = 0;
-      if (!inside) { if (picture.glow) glow.draw(camera, picture.mirror); return; }
+      if (!inside) { if (picture.glow) glow.draw(camera, picture.mirror); else if (fast) glow.streak(picture.mirror); return; }
+      if (fast) glow.streak(picture.mirror); // before the cabin, which stays sharp
+      rush.uniforms.rushing.value = 0;
       camera.near = 0.3;
       camera.far = inside.far;
       camera.updateProjectionMatrix();

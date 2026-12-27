@@ -1,7 +1,8 @@
 // The last touch on the finished picture: bright places glow a little, the sun throws rays between the trees, and the corners get slightly darker.
 // It works on a copy of the picture at a quarter of its size and lays the result over the picture in one draw. So the picture itself, with its smooth edges, stays as it is, and without this nothing is missing.
-import { AddEquation, BufferAttribute, BufferGeometry, Color, CustomBlending, FramebufferTexture, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, Mesh, NoBlending, OneFactor, OrthographicCamera, Scene, ShaderMaterial, SrcAlphaFactor, Vector2, Vector3, Vector4, WebGLRenderTarget } from 'three';
+import { AddEquation, BufferAttribute, BufferGeometry, Color, CustomBlending, FramebufferTexture, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, Mesh, NoBlending, OneFactor, OrthographicCamera, Scene, ShaderMaterial, SrcAlphaFactor, Vector2, Vector3, Vector4, WebGLRenderTarget, ZeroFactor } from 'three';
 import { WET } from '../world/wet.js';
+import { RUSH, RUSH_VERTEX } from './rush.js';
 
 const VERTEX = 'varying vec2 at; void main() { at = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 /** Bright parts, by colour; how much sky there is around the sun, in alpha. */
@@ -24,14 +25,20 @@ void main() {
 const SMALL = `uniform sampler2D from; uniform vec2 step1; varying vec2 at;
 void main() { gl_FragColor = vec4((texture2D(from, at + step1).rgb + texture2D(from, at - step1).rgb + texture2D(from, at + step1 * vec2(1.0, -1.0)).rgb + texture2D(from, at + step1 * vec2(-1.0, 1.0)).rgb) * 0.25, 1.0); }`;
 const LAY = `uniform sampler2D near, far, rays; uniform vec3 tint; uniform float glow, shafts; varying vec2 at;
+${RUSH}
 void main() {
  vec2 off = at - 0.5; float ray = texture2D(rays, at).r;
  vec3 add = (texture2D(near, at).rgb * 0.45 + texture2D(far, at).rgb * 0.55) * glow + tint * ray * shafts;
- gl_FragColor = vec4(add, 1.0 - 0.2 * dot(off, off) - 0.35 * min(ray * shafts, 1.0)); // alpha: what stays of the picture below
+ vec4 past = rush(); float keep = 1.0 - 0.2 * dot(off, off) - 0.35 * min(ray * shafts, 1.0);
+ gl_FragColor = vec4(add + past.rgb * keep, past.a * keep); // alpha: what stays of the picture below
 }`;
+/** Only the streaks. */
+const PAST = `varying vec2 at;
+${RUSH}
+void main() { gl_FragColor = rush(); }`;
 
-/** gl: the WebGLRenderer. toSun: its direction. */
-export function createGlow(gl, toSun) {
+/** gl: the WebGLRenderer. toSun: its direction. rush: from createRush(). */
+export function createGlow(gl, toSun, rush) {
   let soft; // the picture at a quarter of its size and smaller, for wet roads
   const small = new ShaderMaterial({ vertexShader: VERTEX, fragmentShader: SMALL, uniforms: { from: { value: null }, step1: { value: new Vector2() } }, depthTest: false, depthWrite: false, toneMapped: false, blending: NoBlending });
   const scene = new Scene(), camera = new OrthographicCamera(), corner = new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)), quad = new Mesh(corner);
@@ -39,7 +46,8 @@ export function createGlow(gl, toSun) {
   const sun = new Vector4(), step1 = () => ({ value: new Vector2() }), from = () => ({ value: null });
   const pass = (fragmentShader, uniforms, more) => new ShaderMaterial({ vertexShader: VERTEX, fragmentShader, uniforms, depthTest: false, depthWrite: false, toneMapped: false, blending: NoBlending, ...more });
   const bright = pass(BRIGHT, { from: from(), step1: step1(), sun: { value: sun }, over: { value: 0.72 } }), blur = pass(BLUR, { from: from(), step1: step1() }), rays = pass(RAYS, { from: from(), sun: { value: sun } });
-  const lay = pass(LAY, { near: from(), far: from(), rays: from(), tint: { value: new Color() }, glow: { value: 0.5 }, shafts: { value: 0 } }, { transparent: true, blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: SrcAlphaFactor });
+  const over = { vertexShader: RUSH_VERTEX, transparent: true, blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: SrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor }, past = pass(PAST, { ...rush.uniforms }, over);
+  const lay = pass(LAY, { near: from(), far: from(), rays: from(), tint: { value: new Color() }, glow: { value: 0.5 }, shafts: { value: 0 }, ...rush.uniforms }, over);
   const size = new Vector2(), place = new Vector3(), ahead = new Vector3();
   let copy, targets, wide = 0, high = 0, strength = 0;
   function fit() {
@@ -80,7 +88,17 @@ export function createGlow(gl, toSun) {
       WET.uSeen.value = copy; WET.uSeenSoft.value = soft.texture; WET.uMirror.value = 1;
       WET.uSeenBy.value.multiplyMatrices(view.projectionMatrix, view.matrixWorldInverse);
     },
-    /** view: the camera of the picture that has just been drawn. kept: keep() has just been called for it. */
+    /** Only the streaks of speed. kept: keep() has just been called for this picture. */
+    streak(kept) {
+      fit();
+      if (!kept) gl.copyFramebufferToTexture(copy);
+      const clear = gl.autoClear, shadows = gl.shadowMap.autoUpdate;
+      gl.autoClear = gl.shadowMap.autoUpdate = false;
+      rush.uniforms.sharp.value = copy;
+      run(past, null);
+      gl.autoClear = clear; gl.shadowMap.autoUpdate = shadows;
+    },
+    /** view: the camera of the picture that has just been drawn. kept: keep() has just been called for it. The streaks of speed are laid on with it, if there are any. */
     draw(view, kept) {
       fit();
       place.copy(toSun).multiplyScalar(5000).add(view.position).project(view);
@@ -95,6 +113,7 @@ export function createGlow(gl, toSun) {
       run(blur, d, c.texture, 1.5 / d.width, 0); run(blur, e, d.texture, 0, 1.5 / e.height);
       if (seen > 0.01) run(rays, f, a.texture); // otherwise its strength is 0
       Object.entries({ near: c, far: e, rays: f }).forEach(([k, t]) => { lay.uniforms[k].value = t.texture; });
+      rush.uniforms.sharp.value = copy;
       run(lay, null);
       gl.autoClear = clear; gl.shadowMap.autoUpdate = shadows;
     },

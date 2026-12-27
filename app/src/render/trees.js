@@ -2,7 +2,7 @@
 // Grown with EZ-Tree by tools/trees.mjs; where they stand: world/build/park.js and woods.js.
 import { BatchedMesh, BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Matrix4, Mesh, Vector4 } from 'three';
 
-const REACH = 480, BUSHES = 0.5, MOST = { trees: 42, woods: 56, phone: 26 }; // units up to which trees are real shapes, the share of it for bushes, and how many at most: where they stand closer, they reach less far. phone: in the woods, where the leaves of the nearest trees are most of the work
+const REACH = 480, BUSHES = 0.5, MOST = { trees: 42, woods: 56, phone: 26 }; // units up to which trees are real shapes, the share of it for bushes, and how many at most: where they stand closer, they reach less far. phone: the leaves of the nearest trees are most of the work there
 const SEEN = 1700, AGAIN = 300; // bushes are drawn up to here; after how many units the pictures are put in order again
 const MOVED = 12; // the car has to go this far before that is looked at again
 
@@ -26,7 +26,7 @@ export function createTrees(surfaces, growth) {
   const uTreesTo = { value: { x: REACH, y: REACH * BUSHES } };
   const known = {}; // for each set of files its shapes and materials
   return {
-    /** list: from buildWorld().trees: { x, y, z, kind, tall, turn, tint: [r, g, b, grey 0 to 1], bush }. set: whose kinds these are, see core/growth.js. phone: fewer real shapes, not in the park, where they stand far apart. */
+    /** list: from buildWorld().trees: { x, y, z, kind, tall, turn, tint: [r, g, b, grey 0 to 1], bush }. set: whose kinds these are, see core/growth.js. phone: fewer real shapes. The park, where they stand far apart, does not ask for it. */
     place(list, set = 'trees', phone = false) {
       const files = growth(set), most = Math.min(MOST[set], phone ? MOST.phone : Infinity);
       if (!list?.length || !files) return NONE;
