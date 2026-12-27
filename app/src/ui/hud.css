@@ -45,17 +45,12 @@ body:not(.touchui) #hud { --side: max(0px, 50vw - 100vh); } /* on a very wide sc
 @keyframes lamp { 60% { opacity: .3; } }
 @media (prefers-reduced-motion: reduce) { #hAids .works { animation: none; } }
 #hAids i:not(.off) b { display: none; }
-#hAids .push { margin-right: -38px; color: #ffd028; opacity: 0; transition: opacity .15s; } /* the front wheels, only while they are turned past their grip. It takes no room, so the lights stay where they are */
-#hAids .push.on { opacity: 1; }
-#hAids.alone i:not(.push) { visibility: hidden; }
-#hAids .push rect { transform-box: fill-box; transform-origin: center; }
 
 .hud-round #hDial { bottom: 47px; min-width: calc(2.08 * var(--r)); }
 .hud-round .nums { flex-wrap: wrap; margin-top: calc(-1.27 * var(--r)); font-size: calc(.38 * var(--r)); gap: 0 4px; }
 .hud-round .nums .gear { order: 0; flex-basis: 100%; margin: 0; font-size: calc(.52 * var(--r)); line-height: 1.15; color: #fff; }
 .hud-round .nums small { font-size: 14px; }
 .hud-round #hAids i { width: 32px; }
-.hud-round #hAids .push { margin-right: -46px; }
 .hud-round #hDial :is(.boost, .tyres) { width: 130px; margin-inline: auto; }
 .hud-round:is(.dials, .hud-min.touchui) .nums { margin-top: 0; }
 #hSlip, #hChain { left: 0; top: 0; white-space: nowrap; transition: opacity .3s; }
@@ -93,6 +88,14 @@ body:not(.touchui) #hud { --side: max(0px, 50vw - 100vh); } /* on a very wide sc
 #hTree [data-light^=amber] .on { background: #ffb21f; box-shadow: 0 0 10px #ffb21f; }
 #hTree [data-light=green] .on { background: #3dff6a; box-shadow: 0 0 12px #3dff6a; }
 #hTree [data-light=red] .on { background: #ff3030; box-shadow: 0 0 12px #ff3030; }
+#hTyres { left: 0; top: 0; width: 62px; height: 80px; } /* four tyres from above, see tyre-meters.js: larger with more load, filled with the grip in use, red when there is no more. hud.js finds them a free place */
+.touchui:not(.hud-round) #hTyres { width: 45px; height: 58px; }
+#hTyres .t { fill: rgba(5,9,18,.5); stroke: rgba(226,234,255,.75); stroke-width: 1; }
+#hTyres .u { fill: #cfe0ff; }
+#hTyres .near .u { fill: #ffd028; }
+#hTyres .full .u { fill: #ff3b30; }
+#hTyres .full .t { stroke: #ff3b30; }
+#hTyres .up .t { fill: none; stroke-dasharray: 2 2; }
 #hTan { left: 50%; bottom: 22px; translate: -50% 0; font-size: 14px; text-align: center; white-space: nowrap; }
 #hTan b { display: block; font-size: 16px; color: #9fd0ff; }
 #hTan.on b { color: #59e07c; }
@@ -101,10 +104,6 @@ body:not(.touchui) #hud { --side: max(0px, 50vw - 100vh); } /* on a very wide sc
 #hInc small { font-size: 16px; color: #dbe6fa; }
 #hInc .low { margin-top: 3px; padding-top: 3px; border-top: 2px solid #4ab4ff; }
 #hInc .low b { color: #7fe08a; }
-#hInc .low p { display: grid; grid-template-columns: 8px 8px; gap: 5px 20px; justify-content: start; margin: 4px 0 2px; } /* the four wheels from above: green holds, orange slips, an empty one hangs in the air */
-#hInc .low i { height: 12px; border-radius: 2px; background: #3fc06a; box-sizing: border-box; }
-#hInc .low i.slips { background: #ff9a3d; }
-#hInc .low i.up { background: none; border: 1px solid #8fa3c4; }
 #hInc.warn .big { color: #ffb070; }
 
 .padon #hHelp .forkeys, body:not(.padon) #hHelp .forpad, .touchui #hHelp, .touchui:not(.padon) .boost, .nohelp #hHelp, .inmenu :is(#hud, #touch) { display: none; }
@@ -132,8 +131,7 @@ body:not(.touchui) #hud { --side: max(0px, 50vw - 100vh); } /* on a very wide sc
 @media (orientation: landscape) {
   .touchui.hud-top #hAids { left: calc(50% + 138px); top: 14px; }
   .touchui.touchui:not(.hud-top):has(.pedals-buttons) #hAids { top: 58px; } /* pedals and shift buttons leave no room below the speed */
-  .touchui:not(.hud-round, .hud-top, :has(.pedals-buttons)):has(#hAids:not([hidden], .alone)) #hDial { bottom: 34px; }
-  .touchui:not(.hud-round, .hud-top, :has(.pedals-buttons)) #hAids.alone .push { translate: 30px 0; } /* beside the rev counter, which stays where it is */
+  .touchui:not(.hud-round, .hud-top, :has(.pedals-buttons)):has(#hAids:not([hidden])) #hDial { bottom: 34px; }
   .touchui:has(.pedals-buttons):has(#hTree:not([hidden])) #hAids { display: none; } /* the start lights stand there */
 }
 
@@ -146,8 +144,6 @@ body:not(.touchui) #hud { --side: max(0px, 50vw - 100vh); } /* on a very wide sc
 .touchui #hTan b { font-size: 14px; }
 .touchui #hInc .big { font-size: 20px; }
 .touchui #hInc .low:not([hidden]) { display: flex; align-items: center; justify-content: center; gap: 10px; }
-.touchui #hInc .low p { grid-template-columns: 7px 7px; gap: 3px 9px; margin: 0; }
-.touchui #hInc .low i { height: 9px; }
 .touchui #hInc :is([data-hud=diffs], [data-hud=psi]) { display: none; } /* the buttons say it */
 .touchui #hInc:has(.low:not([hidden])) .lbl { display: none; } /* or it reaches down to the gas */
 .touchui #hTree { top: 58px; width: max-content; max-width: 200px; font-size: 12px; gap: 4px; }

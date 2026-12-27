@@ -120,6 +120,7 @@ export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
  let bPrev=Math.atan2(vl,Math.max(vf,1)),u=vf*V4PU,w=vl*V4PU,av=c.av||0,th=0,ax=S.ax,ay=S.ay,grab=0,slR=0,slF=0,dl=0;
  const n=Math.max(1,Math.min(24,Math.ceil(dt/K.sub))),h=dt/n,lagK=Math.min(1,h/K.lagT);
  const hands=X.loose?Math.min(1,v46Align(sim)/0.3)*(1-donut(K,turn,inp.throttle,spd)):0;
+ const load=[0,0,0,0],slip=[0,0,0,0];
  const PX=[g.a,g.a,-g.b,-g.b],PY=[g.tw/2,-g.tw/2,g.tw/2,-g.tw/2];
  for(let k=0;k<n;k++){
   const ct=Math.cos(th),st=Math.sin(th),bf=u*ct+w*st,bl=-u*st+w*ct;
@@ -148,7 +149,7 @@ export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
     fx=Fm*dx/dd*kx*along;fy=-Fm*dy/dd*(sits?each/cost[ax2]*pressFor(ch,i,N[i],1)*camberFor(ch,i,N[i],1,S.lean.p,sy>0?-1:1):1);}
    Fw[ax2]+=fx;apartF[ax2]+=way*fx;Kw[ax2]+=2*mui*kx*along*N[i]/(K.spx*D);vxA[ax2]+=vx/2;sAx[ax2]=Math.max(sAx[ax2],s);
    let gx=fx,gy=fy;if(ax2===0){gx=fx*cd-fy*sd;gy=fx*sd+fy*cd;}
-   Fx+=gx;Fy+=gy;Mz+=PX[i]*gy-PY[i]*gx;
+   Fx+=gx;Fy+=gy;Mz+=PX[i]*gy-PY[i]*gx;load[i]+=N[i]/n;slip[i]+=s/n;
   }
   // wheel speeds (semi-implicit so stiff tyres stay stable)
   grab=Fw[0]*(dsp[0]>0)+Fw[1]*(dsp[1]>0);
@@ -193,7 +194,7 @@ export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
   slF=sAx[0];slR=sAx[1];
   if(Math.abs(u)<0.25&&Math.abs(w)<0.25&&!(inp.throttle>0)&&!(inp.brake>0)){u*=0.9;w*=0.9;av*=0.9;} // parked
  }
- S.ax=ax;S.ay=ay;S.push=grab;
+ S.ax=ax;S.ay=ay;S.push=grab;S.rest=m*G0/4;S.load=load;S.slip=slip; // the last three for the meters, see ui/tyre-meters.js
  if(ch){S.each=[0,1,2,3].map(i=>S.w[i>>1]+(i%2?-1:1)*S.half[i>>1]);c.each=true;for(let i=0;i<4;i++)c['turn'+i]=(c['turn'+i]||0)+S.each[i]*dt/V4PU/WR;}
  c.av=av;c.a+=th-av*dt; // step() adds av*dt
  c.d46=dl;c.gS=gS;c.ls=1;

@@ -86,7 +86,7 @@ export function roadStep(sim, c, inp, vf, vl, gS, dt, X) {
   const handbrake = hand ? 1.6 * mu.stop * m * G * g.a / g.L / 2 : 0, atY = [g.tw / 2, -g.tw / 2, g.tw / 2, -g.tw / 2], atX = [g.a, g.a, -g.b, -g.b];
   const spy = ch.firm.map(f => K.spy / f); // slip at which the tyres in front and behind hold best sideways: less for a harder tyre
   let u = vf * V4PU, w = vl * V4PU, av = c.av || 0, th = 0, { ax, ay } = S, slF = 0, slR = 0, dl = 0;
-  const feel = { load: [0, 0, 0, 0], along: [0, 0, 0, 0], aside: [0, 0, 0, 0], rub: [0, 0, 0, 0], round: [0, 0, 0, 0] }; // for the picture: what each tyre carries and holds, how much rubber it leaves, how far its wheel went round
+  const feel = { load: [0, 0, 0, 0], along: [0, 0, 0, 0], aside: [0, 0, 0, 0], rub: [0, 0, 0, 0], slip: [0, 0, 0, 0], round: [0, 0, 0, 0] }; // for the picture: what each tyre carries and holds, how much rubber it leaves, its slip against the one at which it holds most, how far its wheel went round
   const lit = { abs: 0, tcs: 0, esc: 0 }, n = clamp(Math.ceil(dt / K.sub), 1, 24), h = dt / n;
   for (let k = 0; k < n; k++) {
     const ct = Math.cos(th), st = Math.sin(th), bf = u * ct + w * st, bl = -u * st + w * ct, v = Math.hypot(bf, bl), q = v * v;
@@ -119,7 +119,7 @@ export function roadStep(sim, c, inp, vf, vl, gS, dt, X) {
         const slide = Math.hypot(rx, vy) || 1, t = clamp(s - 1, 0, 1), dx = sx[i] / s * (1 - t) + rx / slide * t, dy = sy[i] / s * (1 - t) + vy / slide * t, dd = Math.hypot(dx, dy) || 1;
         fx = much * along * dx / dd; fy = -much * across * dy / dd;
       }
-      feel.load[i] += N[i] / n; feel.along[i] += fx / n; feel.aside[i] += fy / n;
+      feel.load[i] += N[i] / n; feel.along[i] += fx / n; feel.aside[i] += fy / n; feel.slip[i] += s / n;
       if (s > 0.3 && v > 1) feel.rub[i] += Math.hypot(fx, fy) / (m * G / 4) * Math.hypot(rx, vy) / Math.max(v, Math.abs(rx)) * Math.min(1, s) / n; // work of the sliding rubber per metre, over the wheel's share of the weight. Up to the best slip only the back of the contact patch slides
       fw[i] = fx; stiff[i] = 2 * along * N[i] / (K.spx * D);
       const gx = fr ? fx * cd - fy * sd : fx, gy = fr ? fx * sd + fy * cd : fy;
@@ -213,6 +213,7 @@ export function roadStep(sim, c, inp, vf, vl, gS, dt, X) {
   const spin = driven() - (u * Math.cos(th) + w * Math.sin(th));
   c.av = av; c.a += th - av * dt; // step() adds av * dt
   for (let i = 0; i < 4; i++) c[`turn${i}`] = (c[`turn${i}`] || 0) + feel.round[i] / V4PU / 3.74;
+  S.rest = m * G / 4; S.load = feel.load; S.slip = feel.slip; // for the meters, see ui/tyre-meters.js
   Object.assign(c, { feel, each: true, d46: dl, gS, ls: 1, wr: (S.w[2] + S.w[3]) / 2 / V4PU, wf: (S.w[0] + S.w[1]) / 2 / V4PU, tg: slR > 1.8 || hand ? 0 : 1, v4pspin: spin > 3 && inp.throttle > 0.3, s46r: slR, s46f: slF });
   const old = c.aids || { abs: 0, tcs: 0, esc: 0 }, fade = dt / 0.25; // for the lamps
   c.aids = { abs: Math.max(lit.abs, old.abs - fade), tcs: Math.max(lit.tcs, old.tcs - fade), esc: Math.max(lit.esc, old.esc - fade) };

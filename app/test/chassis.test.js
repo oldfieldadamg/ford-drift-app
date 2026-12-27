@@ -23,7 +23,8 @@ function drive(car, { mph, seconds, tune = {}, driven, aids = { abs: 1, tcs: 0, 
 }
 const speed = c => Math.hypot(c.vx, c.vy) * MPH, hold = (c, mph) => Math.max(0, Math.min(1, (mph - speed(c)) * 0.4 + 0.25));
 /** A steady bend: sideways pull in g, how much the rear tyres slip for each bit that the front ones do, lean in degrees and the loads. */
-function bend(car, { mph = 60, steer = 1, ...how } = {}) {
+// The last tenth of the steering turns the front tyres past their best angle (road.js): at 90% they hold the most.
+function bend(car, { mph = 60, steer = 0.9, ...how } = {}) {
   let n = 0, g = 0, front = 0, rear = 0, lean = 0, load = [0, 0, 0, 0];
   const { c } = drive(car, { mph, seconds: 5, ...how, input: (t, s) => ({ steer, throttle: hold(s, mph) }), see(s, t) { if (t < 3) return; n++; g += Math.abs(s.w46.ay) / 9.81; front += s.s46f; rear += s.s46r; lean += Math.abs(s.w46.lean.p) * 57.3; s.feel.load.forEach((v, i) => { load[i] += v; }); } });
   return { g: g / n, tail: rear / front, lean: lean / n, load: load.map(v => v / n), c };

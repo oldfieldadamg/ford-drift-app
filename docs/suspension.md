@@ -12,7 +12,7 @@ Steps 1 to 3 are for time attack, races and the Drag Strip on asphalt, step 4 fo
 
 | Part | How | Source |
 |---|---|---|
-| Tyre load | grip for each newton falls with the load to the power 0.2: 13% less at twice the load | F1 tyres 1.80 at 2 kN and 1.45 at 6 kN; Milliken: 1.10 at 900 lb, 0.97 at 1,800 |
+| Tyre load | grip for each newton falls with the load to the power 0.2: 13% less at twice the load | Milliken's figure 2.9: 1.10 at 900 lb, 0.97 at 1,800, which is the power -0.18 ([Wikipedia](https://en.wikipedia.org/wiki/Tire_load_sensitivity), which also gives 0.1 to 0.3). F1 tyres 1.80 at 2 kN and 1.45 at 6 kN: noted while reading, the page was not found again |
 | Springs | each car's bounce rate in front and behind, as real stiffness. They stay the same when the player moves weight about | ranges: 0.5 to 1.5 Hz for passenger cars, 1.5 to 2 for racing sedans, 3 to 5 and more with much downforce ([OptimumG](https://lfs.net/attachment/32094)) |
 | Anti-roll bars | what is missing for the car's lean: 1 to 1.8 degrees for each g for racing sedans, 0.2 to 0.7 with much downforce | OptimumG |
 | Front share of the lean | share of the weight in front + 5% | OptimumG: "use 5% higher ... than the static front weight distribution" |
@@ -39,8 +39,8 @@ Ride height and softness no longer add or take grip on asphalt outside Drift (`o
 | Part | How | Source |
 |---|---|---|
 | Grip in bends | a parabola around the best pressure, 0.28 times the share off it, squared; at the car's standing load the best is 30% under the pressure on the door | PPY3 and PPY4 of a published Magic Formula tyre, 205/60R15 ([ExternData](https://github.com/modelica-3rdparty/ExternData), sample.tir), measured from 170 to 230 kPa |
-| Best pressure and load | rises with load to the power 0.8, so in a hard bend it lies near the door's | Kasprzak, SAE 2006-01-3607: 8 psi more for 150 lb more load, 16 for 350 |
-| Braking and launch | nearly flat | PPX3 and PPX4 of the same tyre; NHTSA: stops within 3% from 15 to 35 psi |
+| Best pressure and load | rises with load to the power 0.8, so in a hard bend it lies near the door's | [Kasprzak, SAE 2006-01-3607](https://saemobilus.sae.org/content/2006-01-3607): 8 psi more for 150 lb more load, 16 for 350. Noted while reading; the free abstract does not show it |
+| Braking and launch | nearly flat | PPX3 and PPX4 of the same tyre; [NHTSA](https://www.nhtsa.gov/sites/nhtsa.gov/files/fmvss/TPMS-2005-FMVSS-No138.pdf), page III-6: stops from 60 mph within 3% from 15 to 35 psi |
 | Rolling resistance | pressure to the power -0.4 | QSY8 of the same tyre |
 | How soon the tyre answers | 0.8 of the change in pressure, up to 30% either way | read off a figure for a 185/65R15 by d'Ambrosio and others, Politecnico di Torino, 2021 |
 
@@ -114,3 +114,25 @@ On dirt there are no sliders for pressure and camber: no published figures for l
 - Front-wheel drive carries 10% less of the lean in front, or its inner wheel would spin.
 - Rear tyres still hold up to 20% more (`ROAD.rear`), which mutes tuning at the back.
 - Opponents use the simple limit without any of this, but for camber, crests and slopes of the road.
+
+## Equations
+
+N: load on a tyre, N0: on that wheel of the standing car as it comes, x = N / N0.
+
+| What | Equation | Where | Source |
+|---|---|---|---|
+| Grip and load | mu = mu0 (N / N0)^-0.2 | `gripFor()` | Milliken, above |
+| Slip along and across | s = sqrt((kappa / 0.10)^2 + (tan alpha / 0.12)^2), force mu N s (2 - s) up to s = 1; beyond it falls to 80% (98% in Drift) | `curve()` in `road.js`, `tyres-sim.js` | friction ellipse ([Wikipedia](https://en.wikipedia.org/wiki/Circle_of_forces)); the curve is our own, simpler than the Magic Formula |
+| Pressure, bends | 1 - 0.2811 (p - 0.704 x^0.8)^2, p: pressure against the door's | `aside()` | form: Besselink, Schmeitz and Pacejka, [Vehicle System Dynamics 48, 2010](https://scispace.com/pdf/an-improved-magic-formula-swift-tyre-model-that-can-handle-3t2es08140.pdf), eq. 56, as written out by [MathWorks](https://www.mathworks.com/help/vdynblks/ref/combinedslipwheelsti.html); numbers above |
+| Pressure, along | 1 - 0.09603 (p - 1) + 0.06518 (p - 1)^2 | `AIR.along` | the same, eq. 37 |
+| Rolling resistance | p^-0.4 | `AIR.rolls` | the same, eq. 15 and 16: -0.4 for a passenger car |
+| Camber | 1 + (0.329 + 0.696 (x - 1)) / (1.049 - 0.180 (x - 1)) g (1 - g / (2 x 4 degrees)), g: lean into the bend | `leaning()` | Project Chrono, above; the last bracket is our own |
+| Springs | k = m (2 pi f)^2 t^2 / 4 for each axle | `factory()` | mechanics; f from OptimumG |
+| Lean | I p'' = 0.8 m ay h + 0.8 m g h p - (kF + kR) p - (dF + dR) p' | `leanStep()` | mechanics |
+| Load across | (k p + d p' + 0.2 m ay h w) / t for each axle, w: its share of the weight | `leanStep()` | mechanics |
+| Load along | m ax h / L, through springs and shocks | `squat.js` | mechanics |
+| Shocks | d = zeta 2 sqrt(K I) | `chassisOf()` | mechanics; zeta from OptimumG |
+| Differential | at most preload + S times the drive, S = (r - 1) / (r + 1) | wheels in `road.js`, `tyres-sim.js` | what a bias ratio r means; Torsen |
+| Wheel speed | m v' = drive +- lock - Fx - brake, the tyre taken at the end of the step | the same | mechanics |
+
+Of the open [Vehicle Dynamics Compendium](https://research.chalmers.se/publication/513850/file/513850_Fulltext.pdf) (Jacobson, Chalmers 2019; combined slip 2.2.5, load transfer 4.3.9) only the contents were read.

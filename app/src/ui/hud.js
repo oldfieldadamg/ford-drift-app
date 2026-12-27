@@ -3,11 +3,12 @@ import letters from '../../data/fonts/hud.woff2?url';
 import { createGap } from '../modes/ghost.js';
 import { MOST, dial, nearestSpot, slide } from './cluster.js';
 import { createMinimap } from './minimap.js';
+import { createTyreMeters, tyresNow } from './tyre-meters.js';
 import { hasBoost, incline, lowRange, readouts, revs } from './readouts.js';
 
 const LAYOUTS = ['clean', 'top', 'min', 'classic'];
 const HEAT = { cold: '#7fb7ff', good: '#7fe08a', hot: '#ff6b4a' };
-const CONTROLS = '#touch :is(.tb, .tbar, button)', OTHERS = '#hud > .hp:not(#hSlip, #hChain), #hMap, #hTree'; // what the readouts beside the car keep away from
+const CONTROLS = '#touch :is(.tb, .tbar, button)', OTHERS = '#hud > .hp:not(#hSlip, #hChain, #hTyres), #hMap, #hTree'; // what the readouts beside the car keep away from
 const CHAIN = /^(BANKED|CHAIN LOST|CLUTCH KICK)/, KNOWN = ['DRIFT SCORE', 'RACE', 'TIME ATTACK', 'TIME']; // news that stands beside the car, and labels that say nothing new
 export const layoutOf = opts => (LAYOUTS.includes(opts.hudStyle) ? opts.hudStyle : 'clean');
 
@@ -18,9 +19,9 @@ export function createHud(root) {
   const fill = (path, share) => { path.style.strokeDasharray = `${Math.max(0, Math.min(1, share)).toFixed(3)} 2`; };
   const text = (name, value) => { if (el[name].textContent !== value) el[name].textContent = value; };
   const width = (name, share) => { el[name].style.width = `${(share * 100).toFixed(1)}%`; };
-  const lights = Object.fromEntries([...el.tree.querySelectorAll('[data-light]')].map(e => [e.dataset.light, [...e.children]])), grips = [...el.grips.children], lamps = [...el.aids.children].slice(0, 3), tyres = [...el.push.querySelectorAll('rect')], map = createMinimap(el.map);
+  const lights = Object.fromEntries([...el.tree.querySelectorAll('[data-light]')].map(e => [e.dataset.light, [...e.children]])), lamps = [...el.aids.children], meters = createTyreMeters(el.meters), map = createMinimap(el.map);
   const ring = draw('slide', slide()), spots = {};
-  let max, needle, fresh, redline = 7000, shown, noteEnds, news, now, area, zoom = 1, looks = 0, way, radius, font;
+  let max, needle, fresh, redline = 7000, shown, noteEnds, news, now, area, zoom = 1, looks = 0, way, radius, font, place, checks = 0;
 
   /** Rectangles on the screen in the units of the readouts, which are larger on a large screen. */
   const boxes = what => [...root.querySelectorAll(what)].filter(e => e.checkVisibility()).map(e => e.getBoundingClientRect()).map(r => ({ left: (r.left - area.x) / zoom, right: (r.right - area.x) / zoom, top: (r.top - area.y) / zoom, bottom: (r.bottom - area.y) / zoom }));
@@ -44,8 +45,17 @@ export function createHud(root) {
       const spot = nearestSpot({ width: el.dial.offsetWidth, height: el.dial.offsetHeight + 43 }, area, boxes(CONTROLS), { x: root.querySelector('#touch.swap') ? 12 : area.right, y: area.bottom });
       if (spot) { box.inset = `${spot.y}px auto auto ${spot.x}px`; under.inset = `${spot.y + el.dial.offsetHeight}px auto auto ${spot.x}px`; }
     }
-    spots.slip = spots.chainrow = way = undefined;
-    looks = 0;
+    spots.slip = spots.chainrow = way = place = undefined;
+    looks = checks = 0;
+  }
+  /** The tyre meters stand beside the rev counter and its lamps, or as near to them as there is room. They only move when something comes up where they are. */
+  function settle() {
+    const taken = boxes(`${CONTROLS}, .looking .thint, ${OTHERS}`), size = { width: el.meters.clientWidth, height: el.meters.clientHeight }, [d] = boxes('#hDial');
+    if (!d || !size.width) return;
+    if (place && !taken.some(t => place.x < t.right && place.x + size.width > t.left && place.y < t.bottom && place.y + size.height > t.top)) return;
+    place = nearestSpot(size, area, taken, root.classList.contains('hud-round') ? { x: d.left - size.width - 12, y: d.bottom - size.height } : { x: d.right + 4, y: d.top });
+    el.meters.style.visibility = place ? '' : 'hidden';
+    if (place) el.meters.style.transform = `translate(${place.x.toFixed(1)}px, ${place.y.toFixed(1)}px)`;
   }
   window.addEventListener('resize', fit);
   el.toast.addEventListener('animationend', () => el.toast.classList.remove('show'));
@@ -110,10 +120,7 @@ export function createHud(root) {
       text('laps', r.laps);
       text('speed', r.speed);
       text('gear', r.gear);
-      el.aids.hidden = !r.aids && r.push == null;
-      el.push.classList.toggle('on', r.push != null);
-      if (r.push != null) for (const t of tyres) t.style.rotate = `${(r.push * 115).toFixed(0)}deg`; // twice what the wheels really turn: the symbol is small
-      el.aids.classList.toggle('alone', !r.aids); // a car without lights
+      el.aids.hidden = !r.aids;
       r.aids?.forEach((a, i) => { if (lamps[i].className !== a.state) lamps[i].className = a.state; });
       el.slip.hidden = !r.angle;
       if (r.angle) {
@@ -136,8 +143,11 @@ export function createHud(root) {
       if (hill) { text('gradelabel', hill.label); text('grade', hill.big); text('percent', hill.percent); text('roll', hill.detail); el.incline.classList.toggle('warn', hill.warn); }
       const low = hill && lowRange(state);
       el.low.hidden = el.lowkeys.hidden = el.lowpad.hidden = !low;
-      if (low) { text('range', low.range); text('diffs', low.diffs); text('psi', low.psi); el.grips.hidden = !low.wheels; low.wheels?.forEach((w, i) => { if (grips[i].className !== w) grips[i].className = w; }); }
+      if (low) { text('range', low.range); text('diffs', low.diffs); text('psi', low.psi); }
       map.draw(state, { view, ...others });
+      const tyres = now?.opts.meters !== false && !(layoutOf(now?.opts || {}) === 'min' && now?.touch) && tyresNow(state);
+      el.meters.toggleAttribute('hidden', !tyres); // a drawing has no property for it
+      if (tyres) meters(tyres, dt);
       el.zone.hidden = !r.zone;
       text('zone', r.zone);
       el.tyres.hidden = !r.tyres;
@@ -146,6 +156,7 @@ export function createHud(root) {
       width('boost', state.boost / 100);
       shown = revs(state, redline, maxSpeed, shown, dt, engine);
       fill(needle, shown / max);
+      if (tyres && area && checks++ % 20 === 0) settle();
       needle.style.stroke = shown >= redline * 0.97 ? '#ff4a4a' : shown >= redline * 0.88 ? '#ffc83d' : '';
     },
     /** After each picture: slip angle and chain stand at the car. car: from stage.spot(), null from the driver's seat. */
@@ -156,7 +167,7 @@ export function createHud(root) {
       if (looks++ % 6 === 0 || !spots.chainrow && !el.chainrow.hidden) { // where there is room now
         const x = car ? (car.x - area.x) / zoom : area.right / 2, y = car ? (car.y - area.y) / zoom : area.bottom * 0.12, full = Math.max(52, Math.min(0.24 * Math.min(area.right, area.bottom), (car?.unit || 0) * 42 / zoom)), roof = Math.min(y, ((car?.top ?? Infinity) - area.y) / zoom); // the camera may be so close that the car is higher than the ring
         el.slip.classList.toggle('plain', !car);
-        const taken = boxes(`${CONTROLS}, .looking .thint, ${OTHERS}`), size = e => ({ width: e.offsetWidth, height: e.offsetHeight }), line = el.angle.offsetHeight;
+        const taken = boxes(`${CONTROLS}, .looking .thint, ${OTHERS}, #hTyres`), size = e => ({ width: e.offsetWidth, height: e.offsetHeight }), line = el.angle.offsetHeight;
         /** The ring behind the car, or smaller, or in front of it: the first that has room at its place. */
         const ways = [[1], [0.8], [0.7], [1, true], [0.8, true]].map(([k, front]) => { const r = full * k, high = r * 0.62 + line; return { r, front, width: r * 2.28, height: high, at: { x: x - r * 1.14, y: front ? Math.min(y - r * 0.32 - high, roof - line - 6) : y + r * 0.12 } }; });
         const off = w => { const p = nearestSpot(w, area, taken, w.at, 16); return p ? Math.hypot(p.x - w.at.x, p.y - w.at.y) : Infinity; };

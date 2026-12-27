@@ -150,12 +150,6 @@ test('the last tenth of the steering turns the wheels past the grip: they can be
   }
 });
 
-test('the readouts show the front wheels only while they are turned past their grip', () => {
-  const seen = {};
-  for (const steer of [0.9, 1, -1]) drive(OLD, { mph: 60, seconds: 1.5, input: () => ({ steer, throttle: 0.5 }), see(c) { seen[steer] = readouts(c, { pts: [] }, null).push; } });
-  assert.ok(seen[0.9] === null && seen[1] > 0.12 && seen[-1] < -0.12, JSON.stringify(seen));
-});
-
 test('a phone turned like a wheel is followed sooner than a key, and no hand would have to be faster than real ones', () => {
   for (const car of [...ALL, OLD]) {
     const late = [false, true].map(hands => { let when; drive(car, { mph: 60, seconds: 1.5, input: t => ({ steer: Math.min(1, Math.max(0, (t - 0.3) / 0.2)), hands }), see(c, t) { if (c.w46.turn > 0.5) { when = t; return false; } } }); return when; });
