@@ -30,6 +30,7 @@ export const ROAD = {
   pedal: 2, foot: 1.8, // the full pedal asks for this much more than the tyres can hold, front and rear, and how gently it begins
   bars: 0.56,      // share of the lean that the front wheels carry
   trim: 0.06, hands: 0.06, feel: 0.15, // rad: how far the driver turns the front wheels past the angle of a steady bend; s: how quickly; rad for each rad/s that the nose turns too slowly or too fast
+  tilt: 4,         // a tilted phone is followed this many times as quickly: a key or a thumb jumps to its place, two hands take their time to turn it, as they do with a steering wheel
   over: 1.1, soft: 2, // full steering asks for this many times the limit; how quickly the wheels follow the hand, times the slider "Steering response"
 };
 export const AIDS = {
@@ -79,7 +80,7 @@ export function roadStep(sim, c, inp, vf, vl, gS, dt, X) {
   const braking = inp.brake > 0 && vf > 5, want = braking ? full * K.pedal * inp.brake ** K.foot * Math.min(1, c.v4pB.E.bk) ** 2.5 : 0, bias = clamp((+P.bbias || 65) / 100, 0.4, 0.9);
   // The hand asks for a share of what the tyres can hold; the front wheels are turned until they have the slip for it.
   const lock = v45Lock(sim), share = v42SteerK(sim, c), help = v46Align(sim), rear = (K.rear - K.loose * clamp(P.oversteer, 0, 1)) * (hand ? clamp(Math.sqrt(Math.max(P.hbGrip, 0.05)), 0.45, 1.4) : 1);
-  S.turn += (c.steer / share - S.turn) * (1 - Math.exp(-K.soft * P.yawResp * dt));
+  S.turn += (c.steer / share - S.turn) * (1 - Math.exp(-(inp.hands ? K.tilt : 1) * K.soft * P.yawResp * dt));
   const handbrake = hand ? 1.6 * mu.stop * m * G * g.a / g.L / 2 : 0, atY = [g.tw / 2, -g.tw / 2, g.tw / 2, -g.tw / 2], atX = [g.a, g.a, -g.b, -g.b];
   let u = vf * V4PU, w = vl * V4PU, av = c.av || 0, th = 0, { ax, ay } = S, slF = 0, slR = 0, dl = 0;
   const feel = { load: [0, 0, 0, 0], along: [0, 0, 0, 0], aside: [0, 0, 0, 0], rub: [0, 0, 0, 0], round: [0, 0, 0, 0] }; // for the picture: what each tyre carries and holds, how much rubber it leaves, how far its wheel went round

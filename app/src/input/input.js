@@ -12,8 +12,9 @@ export function mergeInput(keys = STILL, pad, touch = STILL) {
     boost: keys.boost || touch.boost,
     clutch: keys.clutch || touch.clutch,
   };
+  if (touch.hands && !keys.steer) out.hands = true; // tilting the phone: `tilt` in ROAD, physics/road.js
   if (!pad) return out;
-  if (pad.steer !== null) out.steer = pad.steer;
+  if (pad.steer !== null) { out.steer = pad.steer; delete out.hands; }
   out.throttle = Math.max(out.throttle, pad.throttle);
   out.brake = Math.max(out.brake, pad.brake);
   for (const k of ['hand', 'boost', 'clutch']) out[k] ||= pad[k];
