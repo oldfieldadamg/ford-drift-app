@@ -116,8 +116,8 @@ test('separate bars, and which modes have them', () => {
   assert.deepEqual(pedalAt(0.06, 'gas', {}), { gas: 1, brake: 0 });
   assert.deepEqual(pedalAt(0.95, 'gas', {}), { gas: 0, brake: 0 });
   near(pedalAt(0.49, 'brake', {}).brake, 0.5);
-  assert.deepEqual(['drift', 'ta', 'drag'].map(m => pedalLayout({}, m)), ['one', 'two', 'two']);
-  assert.equal(pedalLayout({ footTwo: false }, 'ta'), 'one');
+  assert.deepEqual(['drift', 'ta', 'drag'].map(m => pedalLayout({}, m)), ['one', 'one', 'one']);
+  assert.deepEqual(['drift', 'ta', 'drag'].map(m => pedalLayout({ footTwo: true }, m)), ['one', 'two', 'two']);
   assert.equal(pedalLayout({ pedals: 'buttons' }, 'ta'), 'buttons');
 });
 
@@ -170,8 +170,9 @@ test('staging on the drag strip with one bar: HAND BRAKE is the brake', () => {
 test('phone defaults are given once, and a choice made in v4.8 stays', () => {
   assert.equal(firstDefaults({}, true).steerMode, 'tilt');
   assert.equal(firstDefaults({}, false).steerMode, undefined);
-  const chosen = { v37: 1, vtc2: 1, steerMode: 'buttons', pedals: 'buttons', camGr: 1 };
+  const chosen = { v37: 1, vtc2: 1, v510: 1, footTwo: true, steerMode: 'buttons', pedals: 'buttons', camGr: 1 };
   assert.deepEqual(firstDefaults(chosen, true), chosen);
+  assert.equal(firstDefaults({ v37: 1, vtc2: 1, footTwo: true }, true).footTwo, false); // two bars came as the default: everybody gets one bar once
   const page = { navigator: { maxTouchPoints: 0 } };
   assert.deepEqual([wantsTouch({}, page), wantsTouch({ touchMode: 'on' }, page), wantsTouch({ touchMode: 'off' }, { navigator: { maxTouchPoints: 5 } })], [false, true, false]);
 });

@@ -30,8 +30,8 @@ export const SETTINGS = [
   { tab: 'controls', key: 'tiltSens', or: 1, label: 'Tilt sensitivity', min: 0.5, max: 2, step: 0.05, show: times, help: 'Higher = less tilt for full lock.' },
   { tab: 'controls', key: 'tiltInv', or: false, label: 'Invert tilt steering', help: 'Use this if tilting left steers right on your phone.' },
   { tab: 'controls', key: 'tiltLevel', or: true, label: 'Keep the view level when tilting', help: 'The picture turns against the phone, so the horizon stays level.' },
-  { tab: 'controls', key: 'pedals', or: 'slider', label: 'Touch pedals', choices: [['slider', 'Thumb slider (default)'], ['buttons', 'GAS and BRAKE buttons']], now: 'controls', help: 'Thumb slider: slide up for gas and down for brake on one bar under your right thumb. The further you slide, the harder it pushes.' },
-  { tab: 'controls', key: 'footTwo', or: true, label: 'Brake slider on the left', now: 'controls', help: 'In time attack, race and drag the brake has its own bar under your left thumb, so you can brake and accelerate together. Drift keeps one combined bar.' },
+  { tab: 'controls', key: 'pedals', or: 'slider', label: 'Touch pedals', choices: [['slider', 'Thumb slider (default)'], ['buttons', 'GAS and BRAKE buttons']], now: 'controls', help: 'Thumb slider: slide up for gas and down for brake on one bar under your right thumb. The further you slide, the harder it pushes. With tilt steering and the phone upright, slide on to HAND BRAKE or CLUTCH beside the bar and the gas stays where it was.' },
+  { tab: 'controls', key: 'footTwo', or: false, label: 'Separate brake slider', now: 'controls', help: 'In time attack, race and drag the brake gets its own bar under your left thumb, so you can brake and accelerate together. Best with tilt steering. Drift keeps one combined bar.' },
   { tab: 'controls', key: 'sSplit', or: 0.6, label: 'Gas and brake split', min: 0.4, max: 0.8, step: 0.05, show: v => `${percent(v)} gas`, now: 'controls', help: 'How much of the combined slider is gas. The rest is brake.' },
   { tab: 'controls', key: 'tsize', or: 1, label: 'Touch control size', min: 0.7, max: 1.4, step: 0.05, show: percent, now: 'controls' },
   { tab: 'controls', key: 'swap', or: false, label: 'Left-handed layout', now: 'controls', help: 'Pedals on the left, steering on the right.' },
@@ -84,7 +84,7 @@ export const SETTINGS = [
 /** The settings that RESET JUMP PHYSICS puts back. */
 export const JUMPS = ['airG', 'jLand'];
 /** What v4.8 remembers by itself: how the menu was left, and defaults it has already given. cam and camV were replaced by camDr and camGr. clearGlass never had a switch. */
-export const REMEMBERED = ['setTab', 'tgrid', 'timePrev', 'a2hs', 'cam', 'camV', 'map35', 'v37', 'vtc2', 'clearGlass', 'radioAuto', 'lobbyAuto'];
+export const REMEMBERED = ['setTab', 'tgrid', 'timePrev', 'a2hs', 'cam', 'camV', 'map35', 'v37', 'vtc2', 'v510', 'clearGlass', 'radioAuto', 'lobbyAuto'];
 
 export const valueOf = (opts, s) => {
   const v = opts[s.key] ?? s.or;

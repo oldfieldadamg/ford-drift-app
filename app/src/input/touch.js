@@ -51,7 +51,7 @@ export function createTouch(root, tilt, onPress) {
   const cameras = [], camera = e => cameras.some(takes => takes(e));
   const nothing = () => ({ left: 0, right: 0, stick: 0, gas: 0, brake: 0, hand: 0, clutch: 0 });
 
-  /** Buttons that thumbs can slide between. keys: [key, label] each. */
+  /** Buttons that thumbs can slide between. keys: [key, label] each. Returns { lend }: a thumb from the pedal bar may press them too. */
   function buttons(zone, keys) {
     const at = new Map(), all = keys.map(([key, label]) => Object.assign(make(`tb ${key}`, zone, label), { key }));
     const nearest = ({ clientX: x, clientY: y }) => {
@@ -65,6 +65,7 @@ export function createTouch(root, tilt, onPress) {
     const show = () => { const down = new Set(at.values()); for (const b of all) { held[b.key] = +down.has(b.key); b.classList.toggle('on', down.has(b.key)); } };
     const put = e => { at.set(e.pointerId, nearest(e)); show(); };
     letGo.push(follow(zone, { down: put, move: put, up: id => { at.delete(id); show(); } }, true, e => camera(e)));
+    return { lend(e) { const key = e && nearest(e); if (key) at.set('bar', key); else at.delete('bar'); show(); return !!key; } };
   }
 
   /** A floating stick: thumb down anywhere, then left and right. */
@@ -91,8 +92,8 @@ export function createTouch(root, tilt, onPress) {
     }, false, e => camera(e)));
   }
 
-  /** kind: gas, brake or both. */
-  function bar(zone, kind) {
+  /** kind: gas, brake or both. hands: the buttons that lie beside the bar when one thumb does it all. On them the pedal stays as it was. */
+  function bar(zone, kind, hands) {
     const label = { gas: '<span class="top">GAS &#9650;</span>', brake: '<span class="top">BRAKE &#9650;</span>', both: '<span class="top">GAS</span><span class="low">BRAKE</span><i class="line"></i>' }[kind];
     const box = make(`tbar ${kind}`, zone, `${label}<b></b><i class="dot"></i>`), fill = box.querySelector('b'), dot = box.querySelector('.dot');
     const { line, gasFrom, brakeFrom } = barShape(opts), pc = v => `${(v * 100).toFixed(1)}%`;
@@ -110,9 +111,10 @@ export function createTouch(root, tilt, onPress) {
     };
     const move = e => {
       const r = box.getBoundingClientRect(), at = clamp((e.clientY - r.top) / Math.max(1, r.height), 0, 1);
+      if (hands?.lend((e.clientX < r.left || e.clientX > r.right) && e)) return;
       show(at, { ...pedalAt(at, kind, opts), on: true });
     };
-    const up = () => show(0.5, { gas: 0, brake: 0 });
+    const up = () => { hands?.lend(); show(0.5, { gas: 0, brake: 0 }); };
     letGo.push(follow(zone, { down: move, move, up }, false, e => camera(e)));
     up();
   }
@@ -144,9 +146,9 @@ export function createTouch(root, tilt, onPress) {
         if (steerMode === 'buttons') buttons(zone, [['left', '&#9664;'], ['right', '&#9654;']]);
         else { make('thint', zone, 'DRAG<br>TO STEER'); stick(zone, size); }
       }
-      buttons(make('tzone hands', root), [['hand', 'HAND<br>BRAKE'], ...(clutch ? [['clutch', 'CLUTCH']] : [])]);
+      const hands = buttons(make('tzone hands', root), [['hand', 'HAND<br>BRAKE'], ...(clutch ? [['clutch', 'CLUTCH']] : [])]);
       if (pedals === 'buttons') buttons(make('tzone pedals', root), [['gas', 'GAS'], ['brake', 'BRAKE']]);
-      else bar(make('tzone pedals', root), one ? 'both' : 'gas');
+      else bar(make('tzone pedals', root), one ? 'both' : 'gas', one ? hands : null);
       if (pedals === 'two') bar(make('tzone left-foot', root), 'brake');
       if (manual) press(make('gears', root), [['up', steerMode === 'tilt' ? '+' : 'SHIFT &#9650;', 'Gear up'], ['down', steerMode === 'tilt' ? '&minus;' : 'SHIFT &#9660;', 'Gear down']], 'pointerdown');
       const small = ['pause', 'camera', ...(steerMode === 'tilt' ? ['centre'] : []), 'reset'];
