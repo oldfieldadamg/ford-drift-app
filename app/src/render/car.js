@@ -106,9 +106,9 @@ export function createCar(model, kinds, inside) {
   function addVolk(look, id, finish) {
     const of = volk.volkMaterials(kinds, finish), sets = new Map();
     wheels.forEach((w, i) => {
-      const axle = w.x > 0 ? 'front' : 'back', { size } = layout.w[i], on = volk.mounting(id, axle, size, look.et), unit = layout.sizes.unit[axle], brakes = !parts[`cal${i}`], key = [size, on.et, unit, brakes].join();
+      const axle = w.x > 0 ? 'front' : 'back', { size } = layout.w[i], on = volk.mounting(id, axle, size, look.et, look.wStyle), unit = layout.sizes.unit[axle], brakes = !parts[`cal${i}`], key = [size, on.et, unit, brakes].join();
       w.out = (w.z < 0 ? -1 : 1) * on.out * unit;
-      if (!sets.has(key)) sets.set(key, { on: [], make: () => volk.volkWheel(size, on, unit, { brakes }) });
+      if (!sets.has(key)) sets.set(key, { on: [], make: () => volk.volkWheel(size, on, unit, { style: look.wStyle, brakes }) });
       sets.get(key).on.push(i);
     });
     for (const { on, make } of sets.values()) {
@@ -137,7 +137,7 @@ export function createCar(model, kinds, inside) {
     get feet() { return wheels.map(w => ({ x: w.x, z: w.z + w.middle + w.out, of: w.of })); },
     /** look: from lookOf(). ride: height setting in millimetres. paint, finish: '#rrggbb'. builtin: the Mustang. id: the car, for its wheel sizes. clearGlass: see-through windows, if there is something to see. */
     dress(looks) {
-      const { look, ride = 0, paint, finish, builtin = false, id = model.id, clearGlass = false } = looks, forged = look.wStyle === 'te37';
+      const { look, ride = 0, paint, finish, builtin = false, id = model.id, clearGlass = false } = looks, forged = look.wStyle.startsWith('te37');
       worn = looks;
       if (forged && !volk) import('./wheels/volk.js').then(m => { volk = m; if (worn === looks) this.dress(looks); }).catch(e => console.info('No TE37', e)); // until then the car keeps its own wheels
       kinds.dress({ paint, finish, look, size: meta.dims, body: parts.body, room: inside?.room });

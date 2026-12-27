@@ -1,4 +1,4 @@
-// Offset of a wheel (ET, or inset: how far its mounting face lies outside its middle, mm), and the shape a TE37 has at each size. No three.js here.
+// Offset of a wheel (ET, or inset: how far its mounting face lies outside its middle, mm), and the shape a TE37 or TE37V has at each size. No three.js here.
 // From RAYS' own size tables, see docs/te37.md: half the width less offset less "hub clearance" is nearly the same for every wheel with the same face.
 import { clamp } from './util.js';
 
@@ -16,13 +16,20 @@ export function faceDepth(face, d) {
 }
 const made = (face, d, j) => j >= FROM[face - 1] - (d < 17 && (face === 2 || face === 3) ? 1 : 0); // small wheels get faces 2 and 3 an inch earlier
 
+/** TE37s in 14 and 15 inches have a shape of their own, measured in photos of a 14x7 +0: the spokes end behind the rim and run down to a deep hub. FLOOR: depth of the flat floor around the bore, mm; it stays up to there when the offset gets lower. LEAST: metal between floor and mounting face. */
+const FLOOR = [82, 8], LEAST = 20, SMALL = 16; // FLOOR: at 7 inches, and for each inch more; SMALL: inches, below which they are made this way
+const small = (d, style) => d < SMALL && style !== 'te37v', floorOf = (j, pad) => Math.min(FLOOR[0] + (j - 7) * FLOOR[1], pad - LEAST);
+
 /**
- * The TE37 of this size: { face: 1 to 5, hub } for the TE37 SAGA S-plus, or { rim: S, M, L or LL, sunk, hub } for a TE37V, which is what RAYS makes where the offset is too low for the other.
+ * The TE37 of this size, by style:
+ * te37: { floor, hub } in 14 and 15 inches; above that { face: 1 to 5, hub } for the TE37 SAGA S-plus, and where the offset is too low for it what te37v gives.
+ * te37v: { rim: S, M, L or LL, sunk, hub }, the deep-rim TE37V, in any size.
  * hub: metal between the floor around the bore and the mounting face, mm. sunk: how far the spokes lie behind the rim's edge.
  */
-export function shapeOf(d, j, et) {
-  let hub = 0, face = 0;
-  for (let f = 5; f > 0; f--) {
+export function shapeOf(d, j, et, style = 'te37') {
+  if (small(d, style)) { const pad = j * HALF + 12 - et, floor = floorOf(j, pad); return { floor, hub: pad - floor }; }
+  let hub = Infinity, face = 0;
+  for (let f = 5; f > 0 && style !== 'te37v'; f--) {
     if (!made(f, d, j)) continue;
     hub = j * HALF - faceDepth(f, d) - et;
     face = f;
@@ -33,7 +40,11 @@ export function shapeOf(d, j, et) {
   return { rim: ['S', 'M', 'L', 'LL'][i], sunk: SUNK[i], hub: Math.max(8, to - SUNK[i]) };
 }
 /** The smallest and largest offset there is for a width, mm. */
-export function offsets(d, j) { return [Math.max(-50, Math.ceil(j * HALF + 12 - BOWL - SUNK[3] - 60)), Math.floor(j * HALF - faceDepth(1, d) - THIN[0])]; }
+export function offsets(d, j, style = 'te37') {
+  if (small(d, style)) return [Math.max(-50, Math.ceil(j * HALF + 12 - FLOOR[0] - (j - 7) * FLOOR[1] - 60)), Math.floor(j * HALF + 12 - LEAST - 28)];
+  const top = style === 'te37v' ? j * HALF + 12 - BOWL - SUNK[0] - 10 : j * HALF - faceDepth(1, d) - THIN[0];
+  return [Math.max(-50, Math.ceil(j * HALF + 12 - BOWL - SUNK[3] - 60)), Math.floor(top)];
+}
 
 /** How the wheels of a car are bolted on: et: offset of its own wheels, front and back, mm; lugs: nuts; pcd: the circle they are on, mm. Sources and guesses: docs/te37.md. */
 export const HUBS = {
@@ -42,8 +53,8 @@ export const HUBS = {
   cartoon_sports_car_orig: { et: [22, 22], pcd: 130 }, f150_raptor_r: { et: [34, 34], lugs: 6, pcd: 135 }, ford_bronco_4dr_2022: { et: [30, 30], lugs: 6, pcd: 139.7 }, redbull_rb22_2026: { et: [30, 30] },
 };
 const USUAL = { et: [35, 35], lugs: 5, pcd: 114.3 };
-/** A wheel of the player's choice on a car: { et: its offset, out: how far it stands further out than the car's own, both mm, lugs, pcd }. id: of the car. axle: front or back. size: as in tyre-size.js. wanted: { front, back } from the look, or nothing for the car's own offset. */
-export function mounting(id, axle, [, , d, j], wanted) {
-  const hub = { ...USUAL, ...(Object.hasOwn(HUBS, id) ? HUBS[id] : undefined) }, own = hub.et[axle === 'front' ? 0 : 1], et = clamp(wanted?.[axle] ?? own, ...offsets(d, j));
+/** A wheel of the player's choice on a car: { et: its offset, out: how far it stands further out than the car's own, both mm, lugs, pcd }. id: of the car. axle: front or back. size: as in tyre-size.js. wanted: { front, back } from the look, or nothing for the car's own offset. style: te37 or te37v. */
+export function mounting(id, axle, [, , d, j], wanted, style) {
+  const hub = { ...USUAL, ...(Object.hasOwn(HUBS, id) ? HUBS[id] : undefined) }, own = hub.et[axle === 'front' ? 0 : 1], et = clamp(wanted?.[axle] ?? own, ...offsets(d, j, style));
   return { et, own, out: own - et, lugs: hub.lugs, pcd: hub.pcd };
 }
