@@ -81,21 +81,23 @@ function soften(sim, c, T, s, dt) {
   const { hold } = soilStep(sim, c, T, dt, under, [ca * nose - sa * tilt, sa * nose + ca * tilt], !!T.ground); // its climb is left out: the wheels meet the walls of the ruts themselves
   s.soft = hold * 1000;
   bodyMarks(c.car.id, s, c.soil.map, hard, (px, py) => groundAt(sim, T, px, py, terrainAt(T, px, py, c.gi)), numberOf, c.soil.scatter);
-  hubs.forEach((h, i) => { const own = c.soil.wheels[i]; h.wall = own.wall; h.held = own.held; h.mud = own.pull !== undefined; h.falls = h.mud ? own.falls : 0; h.drift[0] = h.drift[1] = 0; });
-  s.bed = T.ground ? bedOf(c, s) : null;
+  hubs.forEach((h, i) => { const own = c.soil.wheels[i]; h.wall = own.wall; h.held = own.held; h.mud = own.pull !== undefined; h.falls = h.mud ? own.falls * own.stands : 0; h.leans = h.mud ? own.leans * own.stands : 0; h.drift[0] = h.drift[1] = 0; });
+  s.bed = T.ground ? bedOf(c, s, T.ground) : null;
   if (T.rocks) hubs.forEach((h, i) => { h.grip = c.soil.wheels[i].ground.deep ? DIRT / ROCK : 1; });
   else if (T.ground) hubs.forEach((h, i) => { h.grip = h.dry = (c.soil.wheels[i].pull ?? c.soil.wheels[i].ground.grip) / DIRT; });
 }
-const PLACES = 9, FIRST = [3, 4, 5]; // places under the truck in crawler.js that lie on the mud, and which of them are its front edge
+const PLACES = 9, ENDS = 15, BUMPER = 0.25, FIRST = [3, 4, 5]; // places under the truck in crawler.js that lie on the mud, and which of them are its front edge; the bumpers come after them, up to ENDS, m2 each
 /** Deep runny mud under a truck: it carries the skid plates only as far as it is strong, clings to them, and the front edge pushes it along. */
-function bedOf(c, s) {
+function bedOf(c, s, at) {
   const { wheels } = c.soil, wet = wheels.filter(w => w.ground.soil.wet && w.ground.deep > 0.05);
   if (wet.length < 3) return null;
   const { soil } = wet[0].ground, { truck } = s, wide = truck.width * 0.8, each = 1000 * wide * (truck.wheels.front - truck.wheels.back) / METRE / PLACES, v = Math.max(0, s.speed());
+  const under = Array.from({ length: ENDS }, (_, i) => { const p = s.points[i], [x, y] = [0, 1].map(k => s.X[k] * p[0] + s.Y[k] * p[1] + s.Z[k] * p[2]); return at((s.x + x) * METRE, -(s.y + y) * METRE).deep; }); // down to solid ground: a ridge between two ruts can hold the truck up
   return (deep, i) => {
-    if (i >= PLACES) return null;
-    const { up, drag } = belly(soil, deep);
-    return { up: up * each, drag: drag * each + (FIRST.includes(i) ? front(soil, deep, v) * 1000 * wide / 3 * deep : 0) };
+    if (i >= ENDS) return null;
+    const { up, drag } = belly(soil, Math.min(deep, under[i]));
+    if (i >= PLACES) return { under: under[i], up: up * 1000 * BUMPER, drag: drag * 1000 * BUMPER };
+    return { under: under[i], up: up * each, drag: drag * each + (FIRST.includes(i) ? front(soil, deep, v) * 1000 * wide / 3 * deep : 0) };
   };
 }
 

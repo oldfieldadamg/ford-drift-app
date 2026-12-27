@@ -17,7 +17,7 @@ const FLOWS = 5, AT_ONCE = 2, EVENS = 0.22; // seconds after which runny mud lie
 
 const rimAt = new Int32Array(4096), rimBy = new Float64Array(2048); // squares beside a tyre
 /** h: heights. pressed: how far each square has been pressed together already, less what came down on it loose, in units. worn: how freshly turned the earth is, print: 0 or how near the middle of a tyre's print, both 0 to 255; phase: where in the tread. blocks: 0 untouched, or 1 + the number of its soil. */
-export function createEarthMap(runny = 6) { // runny: number of the soil that closes over its ruts, SOILS.bog in soil.js
+export function createEarthMap(runny = 6) { // runny: number of the first soil that closes over its ruts, SOILS.bog in soil.js
   const h = new Float32Array(SIDE * SIDE), pressed = new Float32Array(SIDE * SIDE), worn = new Uint8Array(SIDE * SIDE), print = new Uint8Array(SIDE * SIDE), phase = new Uint8Array(SIDE * SIDE), blocks = new Uint8Array(ACROSS * ACROSS), kept = new Map();
   const flows = new Map(); // blocks of runny mud that still move: { i, j, left: seconds, since: seconds since it was last worked out }
   let bi, bj, changed = []; // the block that the car is in; [first column, first row, last column, last row] of what changed, for the picture
@@ -97,7 +97,7 @@ export function createEarthMap(runny = 6) { // runny: number of the soil that cl
       }
     }
     if (moved < 1e-4) return false;
-    if (soil === runny) for (let b = J - Q >> 5; b <= J + Q >> 5; b++) for (let a = I - R >> 5; a <= I + R >> 5; a++) { const n = name(a, b), was = flows.get(n); if (was) was.left = FLOWS; else flows.set(n, { i: a, j: b, left: FLOWS, since: 0 }); }
+    if (soil >= runny) for (let b = J - Q >> 5; b <= J + Q >> 5; b++) for (let a = I - R >> 5; a <= I + R >> 5; a++) { const n = name(a, b), was = flows.get(n); if (was) was.left = FLOWS; else flows.set(n, { i: a, j: b, left: FLOWS, since: 0 }); }
     dug = Math.min(dug / CELL / CELL, moved);
     let aside = (moved - dug) * (1 - PRESSED);
     if (got) { got.amount += aside * got.share * CELL * CELL; aside *= 1 - got.share; } // a tyre that slides sideways shoves it along, see plough.js

@@ -19,6 +19,7 @@ export async function replayChecks({ newPage, origin, check, shots }) {
   const end = await drift(page, '?track=skid&mode=drift#test');
   const eyes = await page.evaluate(() => game.renderer.scene.children.length); // before
   await page.click(button);
+  await page.waitForFunction(() => game.replay.open, null, { timeout: 20000 }); // its code comes when it is opened
   const look = t => page.evaluate(s => { if (s != null) game.replay.time = s; return new Promise(done => { requestAnimationFrame(() => requestAnimationFrame(() => { const { state } = game.sim, { box, time, film, open } = game.replay; done({ open, time, seconds: film?.seconds, box: !box.hidden, results: !document.getElementById('shade').hidden, hud: document.getElementById('hud').getClientRects().length > 0, car: [state.x, state.y], drone: game.stage.life.drone, ...game.renderer.info }); })); }); }, t);
   const first = await look();
   await page.waitForFunction(t => game.replay.time > t + 0.5, first.time, { timeout: 20000 });
@@ -37,6 +38,7 @@ export async function replayChecks({ newPage, origin, check, shots }) {
   const after = await page.evaluate(() => [game.replay.open, document.getElementById('shade').hidden, document.activeElement.dataset.do]);
   check('Escape goes back to the results', !after[0] && !after[1] && after[2] === 'replay', after.join(', '));
   await page.click(button);
+  await page.waitForFunction(() => game.replay.open, null, { timeout: 20000 });
   await page.evaluate(() => { game.replay.time = game.replay.film.seconds - 0.2; });
   const over = await page.waitForFunction(() => document.querySelector('#replay button').textContent === 'PLAY', null, { timeout: 20000 }).then(() => true, () => false);
   await page.click('#replay button:last-of-type');

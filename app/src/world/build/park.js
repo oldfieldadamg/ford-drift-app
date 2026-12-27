@@ -1,15 +1,15 @@
 // The look of the off-road park: grass, forest, a grey mountain and red sandstone, the trails with their posts and boards, and the base camp. Its ground and trails: physics/park.js.
 import { SIGNS } from '../../physics/park.js';
 import { noise } from '../../physics/rock-trail.js';
-import { AREA, GRIP, inLab, LONG, ROAD, ROWS, stripAt, WIDE } from '../../physics/surface-lab.js';
+import { AREA, DEEP, GRIP, HIGH, inLab, LONG, ROAD, ROWS, stripAt, WIDE } from '../../physics/surface-lab.js';
 import { clamp } from '../../physics/util.js';
 import { board } from './proving-ground.js';
 import { sandstone } from './rock-trail.js';
 
 const METRE = 10.17, CAMP = [560, 706, 74, 40]; // CAMP: middle and half its size, metres
 const GRASS = [0.33, 0.42, 0.18], DRY = [0.55, 0.52, 0.28], FLOOR = [0.27, 0.26, 0.15], EARTH = [0.5, 0.39, 0.26], SAND = [0.74, 0.55, 0.4], GRANITE = [0.6, 0.585, 0.56], DARK = [0.42, 0.41, 0.39];
-const MUD = [0.2, 0.14, 0.09], SLOP = [0.15, 0.1, 0.063], SHORE = [0.36, 0.3, 0.2], BED = [0.4, 0.37, 0.28], GRAVEL = [0.6, 0.55, 0.46], WOOD = [0.4, 0.28, 0.17], WHITE = [0.93, 0.92, 0.88], DUNE = [0.86, 0.76, 0.59], SAGE = [0.42, 0.47, 0.34], JUNIPER = [0.27, 0.32, 0.18];
-const LAB = { dirt: [0.45, 0.33, 0.21], gravel: [0.58, 0.56, 0.53], firm: [0.76, 0.63, 0.45], sugar: [0.9, 0.83, 0.7], mud: MUD, bog: SLOP }, PAD = [0.52, 0.45, 0.35]; // the strips of the Surface Lab, and the ground between them
+const MUD = [0.2, 0.14, 0.09], SLOP = [0.15, 0.1, 0.063], SOUP = [0.12, 0.08, 0.05], SHORE = [0.36, 0.3, 0.2], BED = [0.4, 0.37, 0.28], GRAVEL = [0.6, 0.55, 0.46], WOOD = [0.4, 0.28, 0.17], WHITE = [0.93, 0.92, 0.88], DUNE = [0.86, 0.76, 0.59], SAGE = [0.42, 0.47, 0.34], JUNIPER = [0.27, 0.32, 0.18];
+const LAB = { dirt: [0.45, 0.33, 0.21], gravel: [0.58, 0.56, 0.53], firm: [0.76, 0.63, 0.45], sugar: [0.9, 0.83, 0.7], mud: MUD, bog: SLOP, shallow: MUD }, PAD = [0.52, 0.45, 0.35]; // the strips of the Surface Lab, and the ground between them
 const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), times = (c, k) => c.map(v => v * k), ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const screen = text => [1, 3, 5].map(i => parseInt(text.slice(i, i + 2), 16) / 255);
 const inCamp = (x, z, over = 0) => Math.hypot((x - CAMP[0]) / (CAMP[2] + over), (z - CAMP[1]) / (CAMP[3] + over));
@@ -36,7 +36,7 @@ export function parkLook(park, px, pz, high, flat) {
   if (lab > 0) {
     const at = stripAt(x, z);
     colour = mix(colour, times(PAD, 1 + 0.08 * noise(x / 3, z / 3, 20)), ease(lab * 1.6 - 0.3 + 0.2 * noise(x / 2, z / 2, 21)));
-    if (at) colour = mix(colour, at.strip.id === 'rock' ? sandstone(px, pz, high, flat) : at.strip.id === 'wetRock' ? times(sandstone(px, pz, high, flat), 0.5) : times(LAB[at.strip.id] || BED, 1 + 0.06 * noise(x / 2.5, z / 2.5, 22)), ease(at.in / 0.8 + 0.2));
+    if (at) colour = mix(colour, at.strip.id === 'rock' ? sandstone(px, pz, high, flat) : at.strip.id === 'wetRock' ? times(sandstone(px, pz, high, flat), 0.5) : times(at.strip.id === 'deepbog' ? mix([0.29, 0.21, 0.135], SOUP, ease((HIGH - 0.17 - high / METRE) / 0.2)) : LAB[at.strip.id] || BED, 1 + 0.06 * noise(x / 2.5, z / 2.5, 22)), ease(at.in / 0.8 + 0.2));
     return { colour, m: 11 };
   }
   const under = park.level - high / METRE;
@@ -93,8 +93,8 @@ export function buildPark(X) {
 }
 
 /** A post in the water, striped in feet, that shows its depth. wet: metres in the middle. */
-function gauge({ flat, T }, x, z, wet) {
-  const foot = 0.3048 * METRE, low = (T.park.level - wet) * METRE, n = Math.ceil(wet / 0.3048) + 2;
+function gauge({ flat, T }, x, z, wet, level = T.park.level) {
+  const foot = 0.3048 * METRE, low = (level - wet) * METRE, n = Math.ceil(wet / 0.3048) + 2;
   for (let k = 0; k < n; k++) flat.box(x, low + (k + 0.5) * foot, z, 1.5, foot, 1.5, k % 2 ? [0.93, 0.93, 0.9] : [0.8, 0.16, 0.12], 0);
 }
 
@@ -107,8 +107,10 @@ function lab(X, boards, ground) {
     for (const side of [-1, 1]) for (let k = 0; k + 3 < long; k += 6) { const at = z + side * (wide / 2 + 0.15), l = Math.min(5.8, long - k), m = x + k + l / 2; flat.box(m * METRE, ground(m * METRE, at * METRE) + 0.4, at * METRE, l * METRE, 1.8, 1.8, times(WOOD, 0.85 + 0.3 * ((k / 6) % 2)), 0); }
     if (wet) for (const side of [-1, 1]) gauge(X, (x + long / 2) * METRE, (z + side * (wide / 2 - 1.1)) * METRE, wet); // how deep it is in the middle
   }
+  const bog = T.park.strips.find(s => s.id === 'deepbog'); // beside the middle rut
+  for (const on of [18, 30, 42]) for (const side of [-1, 1]) gauge(X, (bog.x + on) * METRE, (DEEP + side * 4.6) * METRE, 1.2, HIGH - 0.3);
   const [s, half] = [373, T.park.trails[0].half];
-  for (const [by, turn, side] of [[-16, 0, 1], [16, Math.PI, -1]]) { const [x, z, way] = T.park.placeAt('meadow', s + by, side * (half + 1.8)); boards.push(board(X, x, z, way + turn, ['SURFACE LAB', by < 0 ? 'NEXT RIGHT: 9 SURFACES, 6 WATERS' : 'NEXT LEFT: 9 SURFACES, 6 WATERS'], 0.7)); }
+  for (const [by, turn, side] of [[-16, 0, 1], [16, Math.PI, -1]]) { const [x, z, way] = T.park.placeAt('meadow', s + by, side * (half + 1.8)); boards.push(board(X, x, z, way + turn, ['SURFACE LAB', by < 0 ? 'NEXT RIGHT: 11 SURFACES, 6 WATERS' : 'NEXT LEFT: 11 SURFACES, 6 WATERS'], 0.7)); }
   put(ROAD.x - ROAD.half - 3, AREA[1] - 8, Math.PI / 2, ['SURFACE LAB', 'ROCK ON THE RIGHT, SAND ON THE LEFT'], 0.8);
   put(ROAD.x - ROAD.half - 3, ROWS[3] + WIDE / 2 + 0.6, Math.PI / 2, ['WATER, 6 TO 66 INCHES', 'STRAIGHT ON: WADE RIGHT, FLOAT LEFT'], 0.7);
 }

@@ -7,7 +7,7 @@ import { emitClod, emitRut } from './events.js';
 import { provingSoil } from './proving.js';
 import { trailSoil } from './rock-trail.js';
 import { ROLLS, dirty } from './grime.js';
-import { enters, pack, pulls, pushes, rides, STANDS, closes } from './mud.js';
+import { density, enters, pack, pulls, pushes, rides, STANDS, closes } from './mud.js';
 import { lay, lift, sideways, wallOf } from './plough.js';
 import { trackQuery } from './track.js';
 import { firmer } from './tyre-pressure.js';
@@ -26,6 +26,8 @@ SOILS.firm = { kc: 102, kf: 5301, n: 0.79, flat: 1, phi: 31, holds: 1.3, dense: 
 SOILS.gravel = { ...SOILS.loam, holds: 0, dense: 1700, wall: 0.7, dusty: 0.6, stony: 0.9, stone: [0.55, 0.52, 0.47], lump: 0.8, print: 0, tint: [0.7, 0.67, 0.6], clod: [0.5, 0.47, 0.42], rut: [0.5, 0.46, 0.4] }; // no measured numbers found: loam's, but it is only loose a few centimetres down
 SOILS.red = { ...SOILS.loam, stony: 0.25, stone: [0.62, 0.44, 0.34], tint: [0.7, 0.48, 0.34], clod: [0.42, 0.25, 0.16], rut: [0.45, 0.28, 0.19] }; // the same between red rocks
 SOILS.bog = { kc: 0, kf: 140, n: 1.45, flat: 0.5, phi: 0, holds: 1.2, dense: 1700, wall: 1, wet: [1.5, 0.7, 0.45], sticky: true, closes: true, dusty: 0, stony: 0, lump: 1.35, print: 0.25, tint: [0.3, 0.22, 0.14], clod: [0.21, 0.14, 0.085], rut: [0.17, 0.115, 0.07] }; // goopy mud, runny on top and stronger further down, see mud.js; kc, kf and n are only its curve in Bekker's form, for the marks of a body
+SOILS.mire = { ...SOILS.bog, wet: [1.7, 0.6, 1.3] }; // a deep bog: soup on top, and over a metre down until it is as stiff as the bottom of the other one
+for (const s of [SOILS.bog, SOILS.mire]) s.heavy = [density(s.wet[0]), density(s.wet[1])];
 const ROAD = 0.015, PACKED = 0.003, FIELD = 0.25, MUD = 0.2; // how deep the ground is loose: a crust on the road, less on ramps, more beside the road. Under it, it is as hard as before
 const SCRAPE = 0.035; // a spinning wheel tears up this much more of the packed ground under the crust
 const SHOULDER = 12; // units over which the road's crust goes over into the field
@@ -36,6 +38,7 @@ const FLAT = 0.02; // how far a tyre flattens where it stands
 const REACH = 6, STEP = 0.07; // the ground is felt at 2 x REACH + 1 places along the tyre, this far apart
 const EASE = 20; // per second: the ground gives way to the load this quickly
 const AHEAD = 0.4; // metres before and behind a wheel where it is looked up how the ground under the mud falls
+const ASIDE = 0.3; // and to its left and right, for the walls of old ruts
 const SLIDES = 2.5; // units around a tyre in which walls slide
 
 const NUMBERS = Object.values(SOILS);
@@ -61,7 +64,7 @@ export function groundAt(sim, T, x, y, at) {
   if (at.ty === 'water') return { soil: SOILS.loam, deep: 0 };
   if (at.ty === 'table' || at.ty === 'crest') return { soil: SOILS.loam, deep: PACKED };
   const beside = clamp((trackQuery(sim, T, x, y, T.width / 2 + SHOULDER + 1).d - T.width / 2) / SHOULDER, 0, 1), deep = lerp(ROAD, FIELD, beside * beside);
-  if (T.ground) { const own = T.ground(x, y); return { soil: SOILS[own.soil], deep: own.deep, grip: own.grip }; } // the off-road park
+  if (T.ground) { const own = T.ground(x, y); return { soil: SOILS[own.soil], deep: own.deep, grip: own.grip, base: own.base }; } // the off-road park
   if (T.rocks) { const own = trailSoil(x, y); return { soil: SOILS[own.soil], deep: own.deep }; }
   if (T.loose) return { soil: SOILS.loam, deep: T.loose(x, y) };
   if (T.course) { const own = provingSoil(x, y); return { soil: SOILS[own.soil] || SOILS.loam, deep: Math.max(own.deep, beside ? deep : 0) }; }
@@ -119,7 +122,8 @@ export function soilStep(sim, c, T, dt, wheels, slopes = [0, 0], mud = false) {
     let dx = w.x - own.x, dy = w.y - own.y, far = Math.hypot(dx, dy);
     if (far > 60) { dx = dy = far = 0; own.last = undefined; own.far = Infinity; } // it was put somewhere else
     own.far += far;
-    if (!(own.far < 2)) { own.ground = groundAt(sim, T, w.x, w.y, w.on); own.far = 0; if (mud && own.ground.soil.sticky) own.falls = (groundAt(sim, T, w.x + w.cx * AHEAD * UNIT, w.y + w.cy * AHEAD * UNIT, w.on).deep - groundAt(sim, T, w.x - w.cx * AHEAD * UNIT, w.y - w.cy * AHEAD * UNIT, w.on).deep) / (2 * AHEAD); }
+    const under = (on, by) => { const x = (w.cx * on + w.cy * by) * UNIT, y = (w.cy * on - w.cx * by) * UNIT; return (groundAt(sim, T, w.x + x, w.y + y, w.on).deep - groundAt(sim, T, w.x - x, w.y - y, w.on).deep) / 2 / (on + by); };
+    if (!(own.far < 2)) { own.ground = groundAt(sim, T, w.x, w.y, w.on); own.far = 0; if (mud && own.ground.soil.sticky) { own.falls = under(AHEAD, 0); own.leans = own.ground.base ? under(0, ASIDE) : 0; } }
     const { soil, deep: loose } = own.ground;
     own.load += ((w.touches ? w.load : 0) - own.load) * Math.min(1, EASE * dt);
     const soft = mud && soil.sticky && loose > 0, air = c.low ? firmer(CRAWLERS[c.car.id].tyre, c.low.psi, soil.flat) : 1, rolls = Math.abs(w.vx * w.cx + w.vy * w.cy);
@@ -147,8 +151,8 @@ export function soilStep(sim, c, T, dt, wheels, slopes = [0, 0], mud = false) {
       const ahead = w.vx * w.cx + w.vy * w.cy >= 0 ? on.before : on.after, steep = Math.tan(soil.phi / 57.3), up = clamp(on.lean, -steep, steep) * own.load;
       if (soft) {
         const from = clamp(ahead, 0, on.deep), { up, back } = pushes(soil, tyre, from, Math.min(on.deep, loose), rolls, air);
-        own.held = back * 1000;
-        own.pull = pulls(soil, tyre, Math.min(on.deep, loose), own.load, up, w.give || 0, clamp(Math.min(own.caked || 0, enters(tyre.r, tyre.lug, w.turn)) / tyre.lug, 0, 1), w.turn, along);
+        own.held = back * 1000; own.stands = 1 - Math.min(up, own.load) / Math.max(own.load, 0.1);
+        own.pull = pulls(soil, tyre, Math.min(on.deep, loose), own.load, up, w.give || 0, clamp(Math.min(own.caked || 0, enters(tyre.r, tyre.lug, w.turn)) / tyre.lug, 0, 1), w.turn, along, own.ground.base);
       } else if (!soil.sticky || T.ground) hold += pressing(soil, tyre, clamp(ahead, 0, fresh), fresh); // v48LiqStep in terrain.js has mud's
       climb[0] += up * w.cx;
       climb[1] += up * w.cy;
