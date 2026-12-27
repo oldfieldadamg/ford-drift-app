@@ -1,5 +1,6 @@
 var e=`<details open><summary>Quick start</summary><ul>
-<li>On <b>DRIVE</b> pick a race type. CAR, TRACK and MODE below it open their lists. Then press START.</li>
+<li>The game opens with <b>On-road</b> and <b>Off-road</b>. START drives what you had there last.</li>
+<li>CARS &amp; TRACKS opens <b>DRIVE</b>: pick a race type there. CAR, TRACK and MODE below it open their lists. Then press START.</li>
 <li>New to drifting? Try <b>Drift</b> on Fairlane Sweepers with Practice ticked, so there is no clock.</li>
 <li>Win credits by driving, spend them on upgrades in the <b>GARAGE</b>, and change how the car handles under <b>TUNING</b>.</li></ul></details>
 <details><summary>Controls</summary>
@@ -16,7 +17,7 @@ var e=`<details open><summary>Quick start</summary><ul>
 <li>Drift zones start and end at pink and white lines and are judged on angle, speed and line. Red flags mark the inside clipping point, blue flags the outside one.</li>
 <li>In <b>Tandem drift</b> a lead car drifts the track for you to chase. Stay close while you both slide for x1.5 points.</li></ul></details>
 <details><summary>Tuning and drive modes</summary><ul>
-<li>A <b>drive mode</b> is a ready-made setup: Drift, Sport / Track, Drag, Dirt, Off-road (trucks and SUVs) or Stock. The race type picks it: Drift and Tandem drift start on Drift, Time attack and Race on Sport / Track, Drag run on Drag. The off-road park and dirt tracks start on Off-road or Dirt. The F1 car only has Sport / Track. Pick another one for a run with MODE on DRIVE.</li>
+<li>A <b>drive mode</b> is a ready-made setup: Drift, Sport / Track, Drag, Dirt, Off-road (trucks and SUVs) or Stock. The race type picks it: Drift and Tandem drift start on Drift, Time attack and Race on Sport / Track, Drag run on Drag. Off-road tracks start on Off-road. The F1 car only has Sport / Track. Pick another one for a run with MODE on DRIVE.</li>
 <li>Every slider has a revert button. Save your setup as a custom tune, rename it, and pick it for any race type.</li>
 <li>Press <kbd>T</kbd>, or LIVE TUNING in the pause panel, to tune in the middle of a run. The run waits. DRIVE goes on; on a phone it starts again when you touch the controls.</li>
 <li>Only Drift has the big steering lock (65 degrees). The other drive modes turn the front wheels 35 degrees.</li>
@@ -28,7 +29,7 @@ var e=`<details open><summary>Quick start</summary><ul>
 <li>Mirrors and the car's own dashboard can be switched off under Settings. That helps on a slow phone.</li></ul></details>
 <details><summary>Tracks</summary><ul>
 <li>Tracks tagged REAL are real circuits at true scale. The mountain roads (Haruna and Irohazaka) have the real slopes and narrow roads.</li>
-<li>Every car but the F1 car can drive on dirt and in the off-road park. Trucks and SUVs are the quickest there.</li>
+<li>Dirt tracks and the off-road parks are for trucks and SUVs only. Trucks and SUVs can drive on the road, too.</li>
 <li>In the Bronco and the Raptor R you can let air out of the tires on the trails: <kbd>I</kbd>, RB on a gamepad or PSI on a phone. Softer tires wrap around rocks and sink less in sand and mud, but roll harder.</li></ul></details>
 <details><summary>Track Builder</summary><ul>
 <li>On <b>DRIVE</b> press BUILD A TRACK. Drag to draw a loop, or pick <b>Edit points</b> and tap around it. Then drag points to shape the corners. Tap a point twice to remove it.</li>
