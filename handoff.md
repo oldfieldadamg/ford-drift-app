@@ -17,6 +17,8 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - **On trial: the sports car cluster**, which Adam picked on Dec 26: new readouts everywhere (how they work: `CLAUDE.md`, "Readouts of a run"), with the warning lights, which Adam finds fine. New: live gap to the best lap, slip angle and chain at the car, a size setting for computers and tablets. With the phone upright the ring stands in front of the car, because the pedals are behind it. Never seen on a real phone. Pictures of the HUD in 5.9: `docs/hud/`. Adam has not said whether to build the start screen with On-road and Off-road (a mockup).
 - `/test/` is put together on the branch `claude/project-thread-fi2ryi`: join other branches there, `npm run build:test`, and only `test/` goes to `main`.
 
+- **New, from `claude/project-thread-vskbp8`: Volk Racing TE37** as a wheel style (`docs/te37.md`), shaped by size and offset, with an offset slider under GARAGE, Wheels. Not judged by Adam yet. For What's New: "Volk Racing TE37 wheels in the garage: the spokes get more concave with width and offset, as on the real ones, down to the deep rim of the TE37V."
+
 ## Next
 
 - **Driver aids**: opponents still use the simple limit; no figures from a phone.

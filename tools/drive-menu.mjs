@@ -57,6 +57,9 @@ async function sizes({ newPage, origin, check, shots }) {
     await go('part-wheels');
     await page.selectOption(press('wStyle'), { index: 2 });
     await look('wheels');
+    await page.selectOption(press('wStyle'), 'te37'); // its offset comes with a file of its own
+    await page.waitForSelector(press('wheelOffset'), WAIT);
+    await look('te37');
     await go('page-tuning');
     await page.selectOption(press('drivetrain'), 'awd');
     for (const g of ['mode', 'power', 'grip', 'aids', 'brakes', 'body']) { await go(`part-${g}`); await look(`tuning-${g}`); }

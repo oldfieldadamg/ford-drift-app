@@ -7,6 +7,7 @@ import { button, check, choice, el, parts, search, slider, swatches } from './do
 const FILTERS = [['all', 'All cars'], ['fav', '\u2605 Favourites'], ['recent', 'Last driven'], ['game', 'Cars of the game'], ['own', 'My own cars']];
 const price = n => `\u2605 ${n.toLocaleString('en-US')}`;
 const PARTS = { cars: 'Cars', paint: 'Paint', upgrades: 'Upgrades', wheels: 'Wheels' };
+let te37; // physics/wheel-offset.js, loaded with the first TE37
 export const garageView = () => ({ q: '', filter: 'all', part: 'cars' });
 
 /** own: ids of the cars the player made. */
@@ -63,6 +64,13 @@ export function garagePage(game, redraw, view) {
     const written = size => `${sizeName(size)} on ${rimName(size)}, ${(tall(size) / 25.4).toFixed(1)} in tall`, put = fit => { garage.setWheelSizes(fit); game.dressed(); };
     const number = (i, label, key, help, show) => { const [min, max, step] = limits(at, i); return slider({ label, key, help, value: at[i], min, max, step, show, oninput: v => put({ ...sizes, [axle]: changed(at, i, v) }), onchange: redraw }); };
     const [least, most] = fits(at), wide = at[3], verdict = wide < least ? `Too narrow for this tyre: its sidewalls bulge out over the rim.` : wide > most ? `Too wide for this tyre: its sidewalls are stretched outwards to reach the rim.` : 'The rim fits the tyre.';
+    const offset = () => { // of a TE37, whose shape follows it
+      if (look.wStyle !== 'te37') return null;
+      if (!te37) { import('../physics/wheel-offset.js').then(m => { te37 = m; redraw(); }, () => {}); return null; }
+      const on = a => te37.mounting(now, a, sizes[a], look.et), { et, own } = on(axle), [min, max] = te37.offsets(at[2], at[3]), kind = v => { const { face, rim } = te37.shapeOf(at[2], at[3], v); return face ? `face ${face} of 5` : `deep rim ${rim}`; };
+      return slider({ label: 'Offset', key: 'wheelOffset', value: et, min, max, step: 1, show: v => `ET${v} (${kind(v)})`, oninput: v => wear({ et: { front: on('front').et, back: on('back').et, [axle]: v } }), onchange: redraw,
+        help: `How far the wheel is bolted on outside its middle, in mm. Lower moves it out, by 1 mm each; this car's own is ET${own}. Low offsets make the spokes more concave, very low ones give the deep rim of the TE37V.` });
+    };
     return [
       el('p.note', {}, `Front ${written(sizes.front)}. Rear ${written(sizes.back)}. The size changes the look and the height of the body, not the driving.`),
       el('div.rows', {},
@@ -73,6 +81,7 @@ export function garagePage(game, redraw, view) {
         number(1, 'Sidewall ratio', 'tyreRatio', 'Height of the sidewall, as a share of the section width.', v => `${v}% (${Math.round(at[0] * v / 100)} mm)`),
         number(2, 'Rim diameter', 'rimSize', 'The tyre keeps its sidewall, so a larger rim makes the whole wheel taller.', v => `${v} in`),
         number(3, 'Rim width', 'rimWidth', `A ${sizeName(at)} is made for rims ${least} to ${most} in wide. ${verdict}`, v => `${v} in`),
+        offset(),
         el('div.buttons', {}, button(axle === 'front' ? 'SAME SIZE ON THE REAR' : 'SAME SIZE ON THE FRONT', { key: 'same-size', disabled: String(at) === String(sizes[other]), onclick: () => { put({ ...sizes, [other]: at }); redraw(); } }),
           button('STOCK SIZE', { key: 'stock-size', title: `Front ${written(stock.front)}. Rear ${written(stock.back)}.`, onclick: () => { put(null); redraw(); } }))),
     ];

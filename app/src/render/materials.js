@@ -86,6 +86,8 @@ export function carMaterials(env, dirty = false) {
     ...all, grime,
     /** The rubber of the game's own tyres, made when a car needs it. kind: dirt or road. */
     tyre: kind => (all[`tyre-${kind}`] ||= tyreMaterial(kind, mirrored, grime)),
+    /** A material that only some wheels need, made when they do. */
+    other: (name, options) => (all[name] ||= lit(MeshStandardMaterial, { ...options, envMap: mirrored }, name)),
     /** paint and finish: '#rrggbb', finish for the wheel style. look: from lookOf(). size: { len, wid, h }. body: the part's { c, sc }, to know where on the car a point is. room: see PAINTED. */
     dress({ paint: hex, finish, look, size, body, room }) {
       const { stripe, stripeColor, pinColor, carSize, onCarFrom } = uniforms, wide = Math.max(size.wid, 6);

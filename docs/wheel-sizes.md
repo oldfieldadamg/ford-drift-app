@@ -50,4 +50,6 @@ What the cars wear:
 
 One GLB for each rim, **without a tyre**: about 5,000 triangles (15,000 at most), centred, axle along one axis, outside face named or facing +Z, in metres or with its size in the name (18x9). Brake disc and caliper as parts of their own, or left out. The edge of the rim must be real geometry. An origin that allows a public repository: made for this, CC0 or CC BY. The game adds the tyre, scales the rim to the size chosen, and lines up the bead. It would go in beside `STYLES` in `render/wheels.js`, whose edge is at radius 1.
 
+The first wheel made this way without a file, worked out for each size: `docs/te37.md`.
+
 After a change: `node --test app/test/wheels.test.js app/test/contact.test.js app/test/land.test.js app/test/tyres.test.js`, `node tools/drive-next.mjs menu`, and look at a car from close up.
