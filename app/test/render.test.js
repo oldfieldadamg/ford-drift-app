@@ -27,6 +27,12 @@ test('the chase camera sits behind the car, further back at speed', () => {
   close([v.fov], [60 + 4.5 * 4 / 60]);
 });
 
+test('with the phone upright the close camera goes back when the car shows its side', () => {
+  const far = (a, upright) => { const cam = { yaw: 0, shake: 0, fov: 1 }; let v; for (let k = 0; k < 2; k++) { v = moveCamera(cam, at({ a }), { camera: CAMERAS.find(c => c.close), upright }, 0); } return Math.hypot(v.eye[0] - 1000, v.eye[2] - 500); };
+  assert.ok(Math.abs(far(0, true) - far(0, false)) < 0.01);
+  assert.ok(far(0.9, true) > far(0.9, false) * 1.8, `${far(0.9, true)} and ${far(0.9, false)}`);
+});
+
 test('the close camera stays above the roof, and follows the slide by 55%', () => {
   const cam = { yaw: 0, shake: 0 };
   const v = moveCamera(cam, at({ h: 20 }), { camera: CLOSE }, 1 / 60);

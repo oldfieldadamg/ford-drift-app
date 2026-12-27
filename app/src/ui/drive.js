@@ -9,7 +9,7 @@ import { V4P_DIST } from '../physics/track-data.js';
 import { v27GM } from '../physics/settings.js';
 import { V26_SKY, V26_TOD } from '../physics/weather.js';
 import { button, check, choice, el, search } from './dom.js';
-import { listCars } from './garage.js';
+import { listCars } from './garage-door.js';
 
 const ABOUT = {
   drift: 'Chain drifts, build the multiplier, bank points. Leaving the track drops your chain.',

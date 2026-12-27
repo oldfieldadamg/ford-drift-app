@@ -141,6 +141,7 @@ async function garage() {
   await inMenu(page);
   await page.waitForTimeout(300);
   await page.evaluate(() => { document.querySelector('dialog[open]')?.close(); game.menu.show('garage'); });
+  await page.waitForSelector('.car b');
   const cars = await page.locator('.car b').allTextContents(), using = () => page.evaluate(() => game.sim.car.id), pick = id => page.evaluate(k => document.querySelector(`[data-key="car-${k}"]`).click(), id);
   check('own cars are in the garage', cars.length === 13 && cars.includes('My car'), cars.slice(11).join(', '));
   await pick('mine');
@@ -152,6 +153,7 @@ async function garage() {
   const raced = await page.evaluate(() => game.open({ car: 'mine', track: 'fair', mode: 'race', weather: { sky: 'clear', tod: 'day' } }).then(() => { const m = game.look(0.1); return [game.sim.state.bots.length, m.triangles]; }));
   check('an own car races against its like', raced[0] > 0 && raced[1] < 520000 && !problems.length, problems[0] || `${raced[0]} others, ${raced[1].toLocaleString()} triangles`);
   await page.evaluate(() => game.toMenu('garage'));
+  await page.waitForSelector('.car b');
   await pick('broken');
   await page.waitForSelector('dialog[open]', { timeout: 20000 });
   const said = await page.locator('dialog').textContent();
@@ -192,8 +194,7 @@ for (const low of [false, true]) { // without and with a truck's low range
           if (names.length) { for (const v of sets[names[0]]) each(names.slice(1), { ...picked, [names[0]]: v }); return; }
           const { mode, gears, ...o } = picked;
           Object.assign(opts, o);
-          game.layout(mode, gears === 'manual');
-          game.touch.look(low); // the camera that turns around the truck
+          game.layout(mode, gears === 'manual', low); // low: with the camera that turns around the truck
           const all = boxes();
           all.forEach((a, i) => {
             if (a.r.left < 0 || a.r.top < 0 || a.r.right > innerWidth + 0.5 || a.r.bottom > innerHeight + 0.5) out.push(`${a.name} is off the screen ${JSON.stringify(picked)}`);

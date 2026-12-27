@@ -151,7 +151,7 @@ export function createHud(root) {
       if (looks++ % 6 === 0 || !spots.chainrow && !el.chainrow.hidden) { // where there is room now
         const x = car ? (car.x - area.x) / zoom : area.right / 2, y = car ? (car.y - area.y) / zoom : area.bottom * 0.12, full = Math.max(52, Math.min(0.24 * Math.min(area.right, area.bottom), (car?.unit || 0) * 42 / zoom));
         el.slip.classList.toggle('plain', !car);
-        const taken = boxes(`${CONTROLS}, ${OTHERS}`), size = e => ({ width: e.offsetWidth, height: e.offsetHeight }), line = el.angle.offsetHeight;
+        const taken = boxes(`${CONTROLS}, .looking .thint, ${OTHERS}`), size = e => ({ width: e.offsetWidth, height: e.offsetHeight }), line = el.angle.offsetHeight;
         /** The ring behind the car, or smaller, or in front of it: the first that has room at its place. */
         const ways = [[1], [0.8], [0.7], [1, true], [0.8, true]].map(([k, front]) => { const r = full * k, high = r * 0.62 + line; return { r, front, width: r * 2.28, height: high, at: { x: x - r * 1.14, y: front ? y - r * 0.32 - high : y + r * 0.12 } }; });
         const off = w => { const p = nearestSpot(w, area, taken, w.at, 16); return p ? Math.hypot(p.x - w.at.x, p.y - w.at.y) : Infinity; };
