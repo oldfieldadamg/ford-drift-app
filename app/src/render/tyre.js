@@ -1,6 +1,6 @@
 // The tyres: a round shape with a bulging sidewall, made to each car's real size, which gives way on the ground. Two kinds, dirt and road; their tread is in tread.js, the figures in docs/tyres.md.
 // The bending is done by the graphics card: every tyre only gets how far the ground pushes it in, from which side, and how far the tread is pulled aside.
-import { BufferAttribute, BufferGeometry, DoubleSide, InstancedBufferAttribute, InstancedMesh, MeshStandardMaterial } from 'three';
+import { BufferAttribute, BufferGeometry, DataTexture, DoubleSide, InstancedBufferAttribute, InstancedMesh, MeshStandardMaterial } from 'three';
 import { DIRT, ROAD, crossing, treadOf } from './tread.js';
 
 // The outline from the middle of the tread (d = 0) over its edge (1) to the rim (2): [d, share of half the width, share of the sidewall's height below the top]. The middle of the sidewall is the widest place.
@@ -88,6 +88,7 @@ export function tyreGeometry(kind, size) {
   g.setAttribute('uv', new BufferAttribute(new Float32Array(uv), 2));
   g.setAttribute('side', new BufferAttribute(new Float32Array(side), 4)); // share of the give it takes, belly, its slope, height of the tread here
   g.setIndex(index);
+  g.userData.times = times;
   return g;
 }
 
@@ -116,24 +117,29 @@ vec3 objectTangent = vec3(tangent.xyz);
 #endif`;
 const PLACE = 'vec3 transformed = vec3(way * (far - give.x * side.x) + vec2(pull.y * near, 0.0), position.z + side.y * give.y + pull.x * near);\ntreadAt = uv; around = normalize(normalMatrix * mat3(instanceMatrix) * vec3(along, 0.0)); fast = vec2(pull.w, clamp((dot(transformed, press.xyz) + size.x - press.w) / size.x * 3.0, 0.0, 1.0));';
 const LOOK = `
+float side = abs(treadAt.x * 4.0 - 2.0) - 1.0, outer = treadAt.x > 0.5 ? 1.0 : -1.0;
+vec4 wall = mix(vec4(0.502, 0.502, 0.502, 0.6), texture2D(wallMap, vec2(-outer * treadAt.y * wallTurns, side)), smoothstep(0.02, 0.08, side) * (1.0 - fast.x)); // see tyre-wall.js
 vec4 tread = mix(texture2D(treadSharp, treadAt), texture2D(treadFlat, vec2(treadAt.x, 0.5)), fast.x);
-diffuseColor.rgb *= tread.b * tread.a * (0.45 + 0.55 * fast.y); // dark in the grooves, and where the tyre meets the ground
+diffuseColor.rgb *= wall.b * 2.0 * tread.b * tread.a * (0.45 + 0.55 * fast.y); // dark in the grooves, and where the tyre meets the ground
 if (!gl_FrontFacing) diffuseColor.rgb *= 0.15;`;
 const GROOVES = `#include <normal_fragment_maps>
-{ vec3 t = normalize(around - normal * dot(around, normal)), m = cross(normal, t) * (gl_FrontFacing ? 1.0 : -1.0); vec2 s = (tread.rg - 0.502) * 3.2;
+{ vec3 t = normalize(around - normal * dot(around, normal)), m = cross(normal, t) * (gl_FrontFacing ? 1.0 : -1.0); vec2 s = (tread.rg - 0.502 + outer * vec2(wall.r - 0.502, 0.502 - wall.g)) * 3.2;
 #ifdef DIRTY
 s *= 1.0 - 0.85 * grimeMud; // the grooves are full
 #endif
  normal = normalize(normal - m * s.x - t * s.y); }`;
 
-/** kind: dirt or road. env: reflection texture. grime: from grime.js, if mud and dust stick to it. */
+const PLAIN_WALL = new DataTexture(new Uint8Array([128, 128, 128, 153]), 1, 1);
+PLAIN_WALL.needsUpdate = true;
+/** kind: dirt or road. env: reflection texture. grime: from grime.js, if mud and dust stick to it. Its userData.write(picture, times around the tyre) puts letters on the sidewall. */
 export function tyreMaterial(kind, env, grime) {
-  const m = new MeshStandardMaterial({ color: 0x404042, roughness: 0.82, envMap: env, envMapIntensity: 0.45, side: DoubleSide }), { sharp, flat } = treadOf(kind);
+  const m = new MeshStandardMaterial({ color: 0x33363e, roughness: 0.82, envMap: env, envMapIntensity: 0.5, side: DoubleSide }), { sharp, flat } = treadOf(kind), wallMap = { value: PLAIN_WALL }, wallTurns = { value: 1 };
+  m.userData.write = (map, turns) => { wallMap.value = map; wallTurns.value = turns; };
   m.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms, { treadSharp: { value: sharp }, treadFlat: { value: flat } });
+    Object.assign(shader.uniforms, { treadSharp: { value: sharp }, treadFlat: { value: flat }, wallMap, wallTurns });
     shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>${SHAPE}`).replace('#include <beginnormal_vertex>', BEND).replace('#include <begin_vertex>', PLACE);
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D treadSharp, treadFlat; varying vec2 treadAt; varying vec3 around; varying vec2 fast;')
-      .replace('#include <color_fragment>', LOOK).replace('#include <normal_fragment_maps>', GROOVES);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D treadSharp, treadFlat, wallMap; uniform float wallTurns; varying vec2 treadAt; varying vec3 around; varying vec2 fast;')
+      .replace('#include <color_fragment>', LOOK).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = side > 0.0 ? wall.a : 0.92;').replace('#include <normal_fragment_maps>', GROOVES);
     grime?.into(shader);
   };
   if (grime) m.defines = { ...m.defines, TREAD: '', DIRTY: '' };
@@ -150,7 +156,7 @@ export function createTyres(kind, size, material, on) {
   mesh.frustumCulled = false; // it is wherever the car is
   mesh.receiveShadow = true;
   return {
-    mesh, on, size,
+    mesh, on, size, long, times: geometry.userData.times,
     /** Tyre k: matrix: where its hub is, flipped: on the left side of the car, so that its outer side looks out. way: the direction the ground pushes, seen from the hub. give: how far. pull: { side, fore } of the tread. turn: of the wheel. fast: 0 to 1. */
     set(k, matrix, flipped, way, give, aside, turn, fast) {
       const f = flipped ? -1 : 1;

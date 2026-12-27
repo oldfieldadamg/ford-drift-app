@@ -130,13 +130,13 @@ export function te37({ style, d, j, et, lugs = 5, pcd = 114.3, hole = lugs === 4
   const total = 2 * edge, back = total - 9, inside = R - 25, edge2 = small ? SMALL_FLANGE : FLANGE, seat2 = car ? edge2.slice(1) : edge2, shelf = small ? SMALL_SHELF : SHELF, to = ([i, depth]) => [R - i, z(depth)];
   if (deep) {
     const s = shape.sunk;
-    lip.turn(smooth([...seat2.slice(0, -8), [12, 8.6], [15, 13], [17.5, 17], [20, 19.5], [21.5, 24], [22.5, max(28, s - 14)], [25, s - 8], [31, s - 3.5], [36, s - 1.2], [37.5, s + 0.8]], fine > 0.6 ? 3 : 2).map(to), seg(96));
+    lip.turn(smooth([...seat2.slice(0, -8), [12, 8.6], [15, 13], [17.5, 17], [20, 19.5], [21.5, 24], [22.5, max(28, s - 14)], [25, s - 8], [31, s - 3.5], [36, s - 1.2], [37.5, s + 0.8]], fine > 0.6 ? 3 : 2).map(to), seg(144));
     paint.turn(smooth([[37.5, s + 0.8], [40, s + 5], [41.5, s + 14], [40.5, s + 26], [36, s + 34], [27, s + 44], [25, back - 14], [25, back - 4], [22, back], [16, back + 2.5], [6, back + 2.6]].filter(([, y], k, l) => k === 0 || y > l[k - 1][1] || k > 7), 2).map(to), seg(72));
   } else {
-    paint.turn(smooth(seat2, fine > 0.6 ? 3 : small ? 1 : 2).map(to), seg(96));
+    paint.turn(smooth(seat2, fine > 0.6 ? 3 : small ? 1 : 2).map(to), seg(144));
     paint.turn(smooth([...(small ? [[43, 43.5], ...shelf.slice(8)] : shelf).filter(([, y]) => y < back - 24), [25, back - 14], [25, back - 4], [22, back], [16, back + 2.5], [6, back + 2.6]], small && fine < 0.6 ? 1 : 2).map(to), seg(72));
   }
-  if (!car) paint.turn(smooth([[8.5, 11], [14.5, 11.4], [18, 14.7], [19, 21], [19, 34], [21, 37.5], [36, 46], [37.3, 53], [37.3, 62], [34, 70], [26.6, 82], [23.3, 94], [22.6, 110], [22.6, total - 38], [19, total - 30], [19, total - 16], [15, total - 11], [8.5, total - 11], [4.5, total - 10], [1.2, total - 6], [0, total - 2.8], [2.4, total], [6, back + 2.6]], 3).map(to), seg(96), { flip: true });
+  if (!car) paint.turn(smooth([[8.5, 11], [14.5, 11.4], [18, 14.7], [19, 21], [19, 34], [21, 37.5], [36, 46], [37.3, 53], [37.3, 62], [34, 70], [26.6, 82], [23.3, 94], [22.6, 110], [22.6, total - 38], [19, total - 30], [19, total - 16], [15, total - 11], [8.5, total - 11], [4.5, total - 10], [1.2, total - 6], [0, total - 2.8], [2.4, total], [6, back + 2.6]], 3).map(to), seg(144), { flip: true });
 
   // The valve, in the shelf at the bottom.
   const vr = R - (deep ? 22 : small ? 31 : 33);

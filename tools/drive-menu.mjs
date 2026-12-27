@@ -58,9 +58,9 @@ async function sizes({ newPage, origin, check, shots }) {
     await go('part-wheels');
     await page.click(press('wStyle-ten'));
     await look('wheels');
-    await page.click(press('wStyle-te37')); // its offset comes with a file of its own
-    await page.waitForSelector(press('wheelOffset'), WAIT);
-    await look('te37');
+    for (const id of ['te37', 'bbsrs']) { await page.click(press(`wStyle-${id}`)); await page.waitForSelector(press('realSize'), WAIT); await look(id); }
+    const [size, off] = await page.evaluate(([list, offset]) => { const s = document.querySelector(list); s.selectedIndex = s.options.length - 1; s.dispatchEvent(new Event('change')); return [s.value, document.querySelector(offset).value]; }, [press('realSize'), press('wheelOffset')]);
+    if (size.split(' ')[2] !== off) bad.push(`the size ${size} gives offset ${off}`);
     await go('page-tuning');
     await page.selectOption(press('drivetrain'), 'awd');
     for (const g of ['mode', 'power', 'grip', 'aids', 'brakes', 'body']) { await go(`part-${g}`); await look(`tuning-${g}`); }

@@ -94,9 +94,11 @@ export function createCar(model, kinds, inside) {
   function addTyres(sizes) {
     const kind = fit?.kind || 'road', key = s => Object.values(s).map(v => v.toFixed(2)).join();
     for (const k of new Set(sizes.map(key))) {
-      const on = sizes.flatMap((s, i) => (key(s) === k ? [i] : [])), t = createTyres(kind, sizes[on[0]], kinds.tyre(kind), on);
+      const first = sizes.findIndex(s => key(s) === k), { size } = layout.w[first], unit = layout.sizes.unit[wheels[first].x > 0 ? 'front' : 'back'];
+      const on = sizes.flatMap((s, i) => (key(s) === k ? [i] : [])), rubber = kinds.tyre(kind, kinds.grime && `-${tyres.length}`), t = createTyres(kind, sizes[on[0]], rubber, on);
       tipped.add(t.mesh);
       tyres.push(t);
+      if (kinds.grime) import('./tyre-wall.js').then(m => { const { map, turns } = m.wallOf(kind, size, t.long / unit); rubber.userData.write(map, turns / t.times); }).catch(e => console.info('No letters on the tyres', e)); // only the player's
     }
   }
   function addStyled(style, share, on, size, wide) {
@@ -107,7 +109,7 @@ export function createCar(model, kinds, inside) {
   function addVolk(look, id, finish) {
     const of = volk.volkMaterials(kinds, finish, look.wStyle), sets = new Map();
     wheels.forEach((w, i) => {
-      const axle = w.x > 0 ? 'front' : 'back', { size } = layout.w[i], on = volk.mounting(id, axle, size, look.et, look.wStyle), unit = layout.sizes.unit[axle], brakes = !parts[`cal${i}`], key = [size, on.et, unit, brakes].join();
+      const axle = w.x > 0 ? 'front' : 'back', { size } = layout.w[i], on = volk.mounting(id, axle, size, look.et, look.wStyle), unit = layout.sizes.unit[axle], brakes = !parts[`cal${i}`] && !volk.CALIPERS.includes(id), key = [size, on.et, unit, brakes].join();
       w.out = (w.z < 0 ? -1 : 1) * on.out * unit;
       if (!sets.has(key)) sets.set(key, { on: [], make: () => volk.volkWheel(size, on, unit, { style: look.wStyle, brakes }) });
       sets.get(key).on.push(i);

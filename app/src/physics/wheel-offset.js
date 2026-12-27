@@ -45,10 +45,10 @@ const ROOM = { watanabe: [60, 240], rpf1: [48, 180], bbsrs: [50, 240], meister: 
 export function offsets(d, j, style = 'te37') {
   const room = ROOM[style];
   if (room) return [Math.max(-60, Math.ceil(j * HALF + 12 - Math.min(room[1], j * HALF * 2 + 8))), Math.floor(j * HALF + 12 - room[0])];
-  if (small(d, style)) return [Math.max(-50, Math.ceil(j * HALF + 12 - FLOOR[0] - (j - 7) * FLOOR[1] - 60)), Math.floor(j * HALF + 12 - LEAST - 28)];
+  if (small(d, style)) return [Math.max(-50, Math.ceil(j * HALF + 12 - FLOOR[0] - (j - 7) * FLOOR[1] - 60)), Math.floor(j * HALF + 12 - LEAST - 10)];
   if (style === 'te37g') return [Math.max(-50, Math.ceil(j * HALF - faceDepth(j >= FROM[4] ? 5 : j >= FROM[1] - 1 ? 3 : 1, d) - THICK)), Math.floor(j * HALF - faceDepth(1, d) - THIN[0])];
-  const top = style === 'te37v' ? j * HALF + 12 - BOWL - SUNK[0] - 10 : j * HALF - faceDepth(1, d) - THIN[0];
-  return [Math.max(-50, Math.ceil(j * HALF + 12 - BOWL - SUNK[3] - 60)), Math.floor(top)];
+  const top = style === 'te37v' ? j * HALF + 12 - BOWL - SUNK[0] - 10 : j * HALF - faceDepth(1, d) - 8;
+  return [Math.max(-50, Math.ceil(j * HALF + 12 - BOWL - SUNK[3] - 72)), Math.floor(top)];
 }
 
 /** How the wheels of a car are bolted on: et: offset of its own wheels, front and back, mm; lugs: nuts; pcd: the circle they are on, mm. Sources and guesses: docs/te37.md. */

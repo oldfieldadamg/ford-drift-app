@@ -84,8 +84,9 @@ export function drilled(paint, { pocket, z, P, outer, bore, pcd, lugs, drill, se
     const across2 = s * cos(half2) - c * sin(half2), line = across2 > 1e-9 ? cx * sin(half2) / across2 : Infinity, inside = to(r4);
     return min(to(r3), line, inside > 0 ? inside : Infinity);
   };
-  const steps = fine > 0.6 ? [0, 0.1, 0.22, 0.35, 0.5, 0.65, 0.82, 1] : [0, 0.3, 0.63, 1];
-  const cut = angles.map(a => { const far = reach(a); return steps.map(t => { const w = mix(mouth, max(far, mouth + 0.05), t), x = cx + w * cos(a), y = w * sin(a); return [x, y, z(pocket(hypot(x, y)))]; }); });
+  const steps = fine > 0.6 ? [0, 0.1, 0.22, 0.35, 0.5, 0.65, 0.82, 1] : [0, 0.35, 1];
+  // a narrow last ring keeps the bend at the foot of the wall out of the floor
+  const cut = angles.map(a => { const far = reach(a), wide = max(far, mouth + 0.05) - mouth; return [...steps.slice(0, -1), max((steps.at(-2) + 1) / 2, 1 - 3 / wide), 1].map(t => { const w = mix(mouth, max(far, mouth + 0.05), t), x = cx + w * cos(a), y = w * sin(a); return [x, y, z(pocket(hypot(x, y)))]; }); });
   web.sheet(cut, { flip: true, fix: (m, r, c, [x, y]) => down(x, y) });
   const tube = angles.map(a => { const x = cx + mouth * cos(a), y = mouth * sin(a), from = pocket(hypot(x, y)); return [[x, y, z(from)], [cx + drill * cos(a), drill * sin(a), z(from + 0.9)], [cx + drill * cos(a), drill * sin(a), z(max(seat, from + 1))]]; });
   web.sheet(tube);
@@ -293,7 +294,7 @@ export function start({ d, j, et, lugs = 5, pcd = 114.3, hole, fine = 1, car = t
 /** The polished lip of a wheel in several pieces: from the edge over a step down to the ring where the disc is bolted on. to: [radius, depth] of the ring's inner end. */
 export function bolted(lip, { R, z, to: [r, deep], seg, fine, car }) {
   const wide = R - r, list = [...(car ? [] : [[8.5, 11]]), [4.5, 10], [1.2, 6], [0, 2.8], [0.6, 1], [2.4, 0], [6, 0.3], [15.6, 1.2], [17.2, 2.2], [18, 4.6], [19.4, 9.4], [21.2, 11.8], [23.6, 13.4], [25.4, 16.6], [27.4, deep * 0.5 + 8], [30.4, deep - 8], [33.4, deep - 2.2], [38, deep], [wide - 1, deep]].filter(([, y], k, l) => k < 9 || k === l.length - 1 || (y < deep + 0.1 && y > l[k - 1][1] - 0.1));
-  lip.turn([...smooth(list, fine > 0.6 ? 3 : 2), [wide, deep + 0.6], [wide, deep + 5]].map(([i, depth]) => [R - i, z(depth)]), seg(96));
+  lip.turn([...smooth(list, fine > 0.6 ? 3 : 2), [wide, deep + 0.6], [wide, deep + 5]].map(([i, depth]) => [R - i, z(depth)]), seg(144));
 }
 /** A ring of small bolts. section: [[radius, height], ...] of one, from its foot to its middle. */
 export function studs(skin, { n, r, h, section, sides, turned = 0 }) {

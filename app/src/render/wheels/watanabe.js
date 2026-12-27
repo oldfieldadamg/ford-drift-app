@@ -23,7 +23,7 @@ export function watanabe(size) {
     return [...half.slice(1).reverse().map(([y, depth]) => [r, -y, z(depth)]), ...half.map(([y, depth]) => [r, y, z(depth)])];
   }), { flip: true });
   for (let k = 0; k < 8; k++) paint.add(spoke, TAU / 16 + k * TAU / 8);
-  paint.turn([[bore + 2, z(plate)], [tab * 0.7, z(plate)], [tab - 1.4, z(plate)], [tab - 0.4, z(plate + 0.4)], [tab, z(plate + 1.4)], [tab, z(pad - 1.4)], [tab - 1.4, z(pad)], [bore, z(pad)]], seg(96));
+  paint.turn([[bore + 2, z(plate)], [tab * 0.7, z(plate)], [tab - 1.4, z(plate)], [tab - 0.4, z(plate + 0.4)], [tab, z(plate + 1.4)], [tab, z(pad - 1.4)], [tab - 1.4, z(pad)], [bore, z(pad)]], seg(144));
 
   // The nuts sit in small raised cups on the plate, in the gaps between the spokes.
   const first = lugs === 4 ? TAU / 8 : -TAU / 4;
@@ -43,10 +43,10 @@ export function watanabe(size) {
 
   // The rim: a flat edge, a step, and then as deep as the size leaves room for.
   const s = ridge(lipped) + 2, mid = max(24, s - 16);
-  lip.turn(smooth([...(car ? [] : [[8.5, 11]]), [4.5, 10], [1.2, 6], [0, 2.8], [0.6, 1], [2.4, 0], [6, 0.3], [12.6, 1], [14.6, 2.4], [15.4, 5.2], [16.4, 9.4], [18.4, 11.4], [21, 12.8], [23, 15.4], [24.4, mid * 0.55 + 8.4], [26.4, mid], [29.4, s - 6], [33.6, s - 1.4], [36.6, s + 0.4]].filter(([, y], k, l) => y < s + 1 && (k < 8 || y > l[k - 1][1])), fine > 0.6 ? 3 : 2).map(([i, depth]) => [R - i, z(depth)]), seg(96));
+  lip.turn(smooth([...(car ? [] : [[8.5, 11]]), [4.5, 10], [1.2, 6], [0, 2.8], [0.6, 1], [2.4, 0], [6, 0.3], [12.6, 1], [14.6, 2.4], [15.4, 5.2], [16.4, 9.4], [18.4, 11.4], [21, 12.8], [23, 15.4], [24.4, mid * 0.55 + 8.4], [26.4, mid], [29.4, s - 6], [33.6, s - 1.4], [36.6, s + 0.4]].filter(([, y], k, l) => y < s + 1 && (k < 8 || y > l[k - 1][1])), fine > 0.6 ? 3 : 2).map(([i, depth]) => [R - i, z(depth)]), seg(144));
   const b = ridge(lipped) + 46;
   barrel(paint, { R, z, total, seg: seg(72), from: [[36.4, s + 0.2], [37.2, s + 2.4], [38.4, s + 12], [39, b], [38, b + 8], [31, b + 20], [26.5, b + 32]].filter(([, y]) => y < total - 24) });
-  if (!car) outside(lip, { R, z, total, seg: seg(96) });
+  if (!car) outside(lip, { R, z, total, seg: seg(144) });
   valve(dark, { at: [R - 27, max(20, s - 9)], axis: [0, 0.9, 0.44], z, seg, long: 0.6 });
   return { ...o, shape: { hub: PLATE, sunk: s, rim: 'deep' }, pad: size.et, P: tab };
 }
