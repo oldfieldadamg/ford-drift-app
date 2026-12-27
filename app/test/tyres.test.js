@@ -17,7 +17,7 @@ const near = (a, b, by, what) => assert.ok(Math.abs(a - b) <= by, `${what}: ${a.
 
 /** A truck in the middle of a strip of the Surface Lab, standing, with this setting of the air (0, 1, 2). */
 function onStrip(id, air, car = 'ford_bronco_4dr_2022', from = 0.5) {
-  const sim = createSim({ ...data, random: () => 0.5, onEvent: (type, d) => { if (type === 'error') throw d.error; } }), strip = STRIPS.find(s => s.id === id);
+  const sim = createSim({ ...data, anyCar: true, random: () => 0.5, onEvent: (type, d) => { if (type === 'error') throw d.error; } }), strip = STRIPS.find(s => s.id === id);
   sim.start({ car, track: 'park', mode: 'ta' });
   Object.assign(sim.state, { cd: 0, x: (strip.x + strip.long * from) * M, y: strip.z * M, a: 0, z: null, vx: 0, vy: 0, wheels: null });
   for (let i = 0; i < air; i++) sim.pressure();

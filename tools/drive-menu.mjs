@@ -8,7 +8,11 @@ const NEWS = JSON.parse(fs.readFileSync(new URL('../app/data/whats-new.json', im
 export const SIZES = { desktop: [1280, 720], 'phone sideways': [844, 390], 'phone upright': [390, 844], 'small phone sideways': [667, 375], 'small phone upright': [360, 640] };
 const WAIT = { timeout: 60000 };
 export const press = key => `[data-key="${key}"]`;
-export const inMenu = page => page.waitForFunction(() => window.game?.menu?.open && document.querySelector('#boot').classList.contains('gone'), null, WAIT);
+/** The menu is there. past: beyond the start screen, on the DRIVE page. */
+export async function inMenu(page, past = true) {
+  await page.waitForFunction(() => window.game?.menu?.open && document.querySelector('#boot').classList.contains('gone'), null, WAIT);
+  if (past) await page.evaluate(() => { if (game.menu.home) { game.menu.show('drive'); if (!document.querySelector('dialog[open]')) game.menu.focusStart(); } });
+}
 export const driving = page => page.waitForFunction(() => !game.menu.open && !game.paused && game.sim.mode === 'play', null, WAIT);
 
 /** In the page: what is cut off, too low for a finger or on top of something else. Sliders scroll under the strip of the test drive (.tested), that is no fault. */
@@ -23,7 +27,7 @@ export function faults(root = '#menu') {
   all.forEach((a, i) => { for (const b of all.slice(i + 1)) if (a.e.closest('.page') && b.e.closest('.page') && !b.e.matches('.star') && !a.e.closest('.tested') === !b.e.closest('.tested') && Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left) > 1 && Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top) > 9) out.push(`${a.name} on ${b.name}`); });
   if (page.scrollWidth > page.clientWidth + 1) out.push('the page scrolls sideways');
   if (nav && nav.scrollWidth > nav.clientWidth + 1) out.push('the page names do not fit');
-  if (box.matches('.strip') ? false : box.matches('.viewing') ? page.scrollHeight > page.clientHeight + 1 : page.clientHeight < (root === '#menu' ? 180 : 110)) out.push(`only ${page.clientHeight} px for the page`);
+  if (box.matches('.strip, .home') ? false : box.matches('.viewing') ? page.scrollHeight > page.clientHeight + 1 : page.clientHeight < (root === '#menu' ? 180 : 110)) out.push(`only ${page.clientHeight} px for the page`);
   return out;
 }
 
@@ -38,8 +42,12 @@ async function sizes({ newPage, origin, check, shots }) {
     const bad = [];
     let count = 0;
     const look = async what => { count++; bad.push(...(await page.evaluate(faults, '#menu')).map(t => `${what}: ${t}`)); if (shots) await page.screenshot({ path: path.join(shots, `menu-${name}-${what}.png`.replaceAll(' ', '-')) }); };
+    await page.evaluate(() => game.menu.show('home')); await look('start screen'); await page.evaluate(() => game.menu.show('drive'));
     const go = (key, js = 'click()') => page.evaluate(([s, j]) => { const e = document.querySelector(s); if (j === 'click()') e.click(); }, [press(key), js]);
     for (const m of ['drift', 'tandem', 'ta', 'race', 'drag']) { await go(`mode-${m}`); await look(m); }
+    await go('side-off'); await page.waitForFunction(() => !document.querySelector('#menu.busy') && game.choice.car !== 'mustang', null, WAIT);
+    for (const m of ['trail', 'ta', 'drift', 'race']) { await go(`mode-${m}`); await look(`off-road ${m}`); }
+    await go('side-on'); await page.waitForFunction(() => !document.querySelector('#menu.busy') && game.choice.car === 'mustang', null, WAIT);
     await go('mode-drift');
     for (const p of ['car', 'mode', 'track']) { await go(`show-${p}`); await look(`pick-${p}`); }
     await go('track-skid');
@@ -88,8 +96,9 @@ async function visit({ newPage, origin, check }) {
   await page.waitForFunction(() => !document.querySelector('dialog[open]'));
   check('v4.8\u2019s last car, track and race type, and What\u2019s New once', news === NEWS && await page.evaluate(() => [game.choice.car, game.choice.track, game.choice.mode, game.choice.weather.tod].join()) === 'ford_gt_2017,depot,ta,dusk', `${news} items`);
 
+  await page.click(press('side-off'));
+  await page.waitForFunction(() => game.choice.car === 'ford_bronco_4dr_2022' && !document.querySelector('#menu.busy'), null, WAIT);
   await page.click(press('mode-ta'));
-  await page.evaluate(s => document.querySelector(s).click(), press('track-offroad'));
   const mode = () => page.evaluate(() => [document.querySelector('[data-key="start"]').textContent, game.sim.tuning.next().name || game.sim.tuning.next().no].join());
   const dirt = await mode();
   await page.click(press('page-garage'));
@@ -99,13 +108,14 @@ async function visit({ newPage, origin, check }) {
   await page.click(press('fit-engine'));
   const off = await power(), words = await page.textContent(press('fit-engine'));
   await page.click(press('fit-engine'));
-  check('a road car starts on Dirt off-road, and an upgrade comes off and goes on again', dirt === 'START,Dirt' && off < fitted && words === 'FIT' && await power() === fitted, `${dirt}, ${fitted} then ${off}`);
+  check('a truck starts on Off-road, and an upgrade comes off and goes on again', dirt === 'START,Off-road' && off < fitted && words === 'FIT' && await power() === fitted, `${dirt}, ${fitted} then ${off}`);
   await page.click(press('part-cars'));
   await page.click(press('car-toyota_ae86_trueno'));
   await page.waitForFunction(() => game.choice.car === 'toyota_ae86_trueno' && !document.querySelector('#menu.busy'));
   await page.click(press('part-paint'));
   await page.click(press('paint-Grabber Blue'));
   await page.click(press('page-drive'));
+  check('a road car goes back on the road', await page.evaluate(() => [game.choice.track, document.querySelector('[data-key="side-on"]').getAttribute('aria-pressed')].join()) === 'depot,true', await page.evaluate(() => game.choice.track));
   await page.click(press('mode-drift'));
   await page.evaluate(s => document.querySelector(s).click(), press('track-fair'));
   await page.focus(press('start'));
@@ -197,7 +207,32 @@ async function byPad({ newPage, origin, check }) {
   await page.close();
 }
 
-/** Car, track and mode from one page: another mode for one run, back to the usual one with the race type, and a car that may not go off-road. */
+/** The start screen: both sides, one press to drive, the two cars filmed in turns, and what is picked stays as it was. */
+async function front({ newPage, origin, check }) {
+  const { page, problems } = await newPage(844, 390, { hasTouch: true, isMobile: true });
+  await page.addInitScript(() => localStorage.setItem('ford_racing_drift_next', JSON.stringify({ seenVer: '6.0', car: 'ford_gt_2017', track: 'depot', gm: { mode: 'drift' }, sides: { off: { car: 'f150_raptor_r', track: 'offroad', mode: 'race' } } })));
+  await page.goto(`${origin()}#test`);
+  await inMenu(page, false);
+  const words = await page.evaluate(() => [...document.querySelectorAll('.start section p:not(.about) span')].map(e => e.textContent).join('|')), key = () => page.evaluate(() => document.activeElement.dataset.key);
+  const seen = [await key()];
+  await page.waitForFunction(() => Object.keys(game.filming.models || {}).length === 2, null, WAIT);
+  await page.evaluate(() => game.filming.to(2, 1));
+  await page.waitForFunction(() => game.shown.id === 'f150_raptor_r', null, WAIT);
+  seen.push(await page.evaluate(() => [game.choice.car, game.sim.save.car].join()));
+  await page.tap(press('open-on'));
+  await page.waitForFunction(() => game.shown.id === 'ford_gt_2017' && !document.querySelector('#menu.home'), null, WAIT);
+  seen.push(await page.evaluate(() => [game.choice.track, game.choice.weather.tod].join()));
+  await page.keyboard.press('Escape');
+  seen.push(await page.evaluate(() => !!game.menu.home), await key());
+  await page.tap(press('start-off'));
+  await driving(page);
+  seen.push(await page.evaluate(() => [game.shown.id, game.sim.car.id, game.sim.state.track, game.sim.state.gm].join()));
+  const want = 'start-on|ford_gt_2017,ford_gt_2017|depot,day|true|start-on|f150_raptor_r,f150_raptor_r,offroad,race';
+  check('the start screen drives either side with one press', words === 'Dearborn Depot \u00b7 Drift|Badlands Off-Road Park \u00b7 Race' && seen.join('|') === want && !problems.length, problems[0] || `${words}, ${seen.join('|')}`);
+  await page.close();
+}
+
+/** Car, track and mode from one page: another mode for one run, back to the usual one with the race type; off-road is for trucks. */
 async function picking({ newPage, origin, check }) {
   const { page, problems } = await newPage(390, 844, { hasTouch: true, isMobile: true });
   await page.goto(`${origin()}#test`);
@@ -215,19 +250,25 @@ async function picking({ newPage, origin, check }) {
   await go('mode-drift');
   trail.push(await tile());
   check('another drive mode for one run', trail.join('|') === 'Drift|Sport / Track|Fairlane Sweepers \u00b7 Drift \u00b7 Sport / Track|s:Sport / Track|Drift', trail.join('|'));
-  await go('mode-ta');
-  await go('show-track');
-  await go('track-offroad');
+  const settled = car => page.waitForFunction(c => game.choice.car === c && !document.querySelector('#menu.busy'), car, WAIT), where = () => page.evaluate(() => [game.choice.track, game.choice.mode, document.querySelector('[data-key="start"]').textContent].join());
+  await go('side-off');
+  await settled('ford_bronco_4dr_2022');
+  const off = [await where()];
   await go('show-car');
-  await go('pick-redbull_rb22_2026');
-  await page.waitForFunction(() => game.choice.car === 'redbull_rb22_2026' && !document.querySelector('#menu.busy'), null, WAIT);
-  const asked = await page.textContent(press('start'));
-  await go('show-track');
-  await go('start');
-  const cars = await page.locator('[data-key^="pick-"]').count();
-  await go('pick-mustang');
-  await page.waitForFunction(() => game.choice.car === 'mustang' && !document.querySelector('#menu.busy'), null, WAIT);
-  check('a car that may not go off-road leads to the cars', asked === 'PICK A CAR' && cars === 11 && await page.textContent(press('start')) === 'START' && !problems.length, problems[0] || `${asked}, ${cars} cars`);
+  off.push(await page.locator('[data-key^="pick-"]').count());
+  await go('mode-race');
+  off.push(await where());
+  await go('page-garage');
+  await page.waitForSelector(press('part-cars'), WAIT);
+  await go('part-cars');
+  await go('car-redbull_rb22_2026');
+  await settled('redbull_rb22_2026');
+  await go('page-drive');
+  off.push(await where());
+  await go('side-off');
+  await settled('ford_bronco_4dr_2022');
+  off.push(await where());
+  check('off-road only shows trucks, a road car leads back to the road, and each side comes back as it was', off.join('|') === 'park,ta,START|2|offroad,race,START|fair,drift,START|offroad,race,START' && !problems.length, problems[0] || off.join('|'));
   await page.close();
 }
 
@@ -323,7 +364,7 @@ async function aids({ newPage, origin, check, shots }) {
 export async function menuChecks(tools) {
   if (tools.shots) fs.mkdirSync(tools.shots, { recursive: true });
   const only = process.argv.find(a => a.startsWith('--only='))?.slice(7), part = async f => { if (!only || f.name === only) await f(tools).catch(e => tools.check(f.name, false, e.message.split('\n')[0])); };
-  await Promise.all([part(visit), part(byPad), part(phone), part(picking), part(aids)]);
+  await Promise.all([part(visit), part(byPad), part(phone), part(picking), part(aids), part(front)]);
   await part(starting); // the park is heavy: beside the others it runs out of time
   await part(sizes);
 }

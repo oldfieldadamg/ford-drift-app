@@ -84,11 +84,11 @@ export function v48NoKit(car){return v48Kind(car)==='open'||/\b(F1|formula)\b/i.
 export function v48HasOffMode(car){ // trucks and SUVs have the Off-road drive mode. The rating keeps out sports cars filed as one, such as the Cartoon Sports Car
  return !!car&&['truck','suv'].includes(v48Kind(car))&&(+Object.assign({},CAR.base,car.base).offroad||0)>=0.5;}
 export function v48Allowed(car){return !!car&&!v48NoKit(car);} // on dirt: every car but the formula cars
-/** May this car drive this track? 'yes', 'never' (a formula car on dirt), 'trucks' (the track is for trucks and SUVs only) or 'low' (a rock trail or the river: only with a low range, see crawler.js). */
+/** May this car drive this track? 'yes', 'never' (a formula car on dirt), 'trucks' (dirt tracks are for trucks and SUVs only; in v4.8, `as48`, every car could go there) or 'low' (a rock trail or the river: only with a low range, see crawler.js). Also for a track whose file is not loaded yet, such as the off-road park. */
 export function mayDrive(sim,car,id){
  if(v48OffTrack(sim,id)&&!v48Allowed(car))return 'never';
- const T=sim.TRACK_DEFS[id];if(T&&(T.rocks||T.crawl)&&!Object.hasOwn(CRAWLERS,(car||{}).id))return 'low';
- return T&&T.trucksOnly&&!v48HasOffMode(car)?'trucks':'yes';}
+ const T=sim.TRACK_DEFS[id];if((T?T.rocks||T.crawl:id==='park')&&!Object.hasOwn(CRAWLERS,(car||{}).id))return 'low';
+ return T&&(T.trucksOnly||!sim.as48&&!sim.anyCar&&v48OffTrack(sim,id))&&!v48HasOffMode(car)?'trucks':'yes';}
 /** The level of an upgrade that counts now: 0 while the player has taken it off. */
 export function upLevel(sim,k){const {up,upOff}=sim.save;return upOff&&upOff[k]?0:(up&&up[k])||0;}
 export function v48Road(car){return !v48HasOffMode(car);}

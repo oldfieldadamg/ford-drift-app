@@ -10,7 +10,7 @@ import { testDrive } from '../src/physics/test-drive.js';
 import { JUMPS, SETTINGS } from '../src/ui/settings-list.js';
 
 const TRUCK = 'f150_raptor_r', MPH = 0.22, DT = 1 / 120;
-const make = (save = {}) => createSim({ ...data, save, random: () => 0.5, onEvent: (type, d) => { if (type === 'error') throw d.error; } });
+const make = (save = {}) => createSim({ ...data, anyCar: true, save, random: () => 0.5, onEvent: (type, d) => { if (type === 'error') throw d.error; } });
 const drive = (sim, secs, input) => { for (let i = 0; i < secs / DT; i++) sim.step(DT, input(i * DT)); };
 const GAS = () => ({ throttle: 1 }), BRAKE = () => ({ brake: 1 }), NOTHING = () => ({});
 function started(want, save) {

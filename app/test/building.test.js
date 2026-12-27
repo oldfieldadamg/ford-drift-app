@@ -14,8 +14,9 @@ const store = (start = {}) => { const all = { ...start }; return { all, getItem:
 test('own tracks take part in every choice', () => {
   const own = { a: spec('owncircuit'), b: spec('owndirt') };
   assert.deepEqual([modesFor('a', own), modesFor('b', own), modesFor('gone', own)], [['drift', 'ta', 'race'], ['ta', 'drift', 'race'], []]);
-  assert.equal(trackAfter('a', 'race', own), 'b');
-  assert.equal(trackAfter('a', 'race', own, t => t !== 'b'), trackAfter('b', 'race', own));
+  assert.equal(trackAfter('b', 'race', own), 'offroad');
+  assert.equal(trackAfter('offroad', 'race', own), 'b', 'dirt after dirt');
+  assert.equal(trackAfter('a', 'race', own), 'fair');
   assert.equal(trackAfter('a', 'race', own, () => false), undefined);
   assert.equal(withMode({ track: 'a' }, 'tandem', [], own).track !== 'a', true);
   assert.equal(choose('', { track: 'a', custom: own }).track, 'a');

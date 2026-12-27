@@ -218,8 +218,8 @@ async function map({ newPage, origin, check, shots }) {
   await page.close();
 }
 
-/** The F1 car may not go off-road, not even for a test. Then everything stays as it was. */
-async function refused({ newPage, origin, check }) {
+/** Dirt is for trucks: a test drive of a dirt track takes one, and afterwards everything is as it was. */
+async function truck({ newPage, origin, check }) {
   const { page, problems } = await newPage(640, 360);
   await page.addInitScript(v => localStorage.setItem('ford_racing_drift_next', v), JSON.stringify({ seenVer: '6.0', car: 'redbull_rb22_2026', track: 'depot', custom: { owndirt: specOf('owndirt') } }));
   await page.goto(`${origin()}#test`);
@@ -227,14 +227,16 @@ async function refused({ newPage, origin, check }) {
   await page.evaluate(() => game.builder.show({ id: 'owndirt' }));
   await page.waitForFunction(() => /^Opened/.test(document.querySelector('#builder .hint').textContent));
   await page.click(press('b-test'));
-  await page.waitForSelector('dialog[open]', WAIT);
-  const said = await page.textContent('dialog');
-  await page.click('dialog button');
+  await driving(page);
+  const said = await page.evaluate(() => game.sim.car.id);
+  await page.keyboard.press('Escape');
+  await page.click('[data-do="builder"]');
   await page.click(press('b-back'));
+  await page.waitForFunction(() => game.choice.car === 'redbull_rb22_2026' && !document.querySelector('#menu.busy'), null, WAIT);
   await page.evaluate(() => { document.querySelector('[data-key="track-fair"]').click(); });
   await page.waitForTimeout(300);
-  const s = await page.evaluate(() => { const { track } = JSON.parse(localStorage.getItem('ford_racing_drift_next')); return track; });
-  check('a refused test drive changes nothing', /cannot go off-road/.test(said) && s === 'fair' && !problems.length, problems[0] || s);
+  const s = await page.evaluate(() => { const { track, car } = JSON.parse(localStorage.getItem('ford_racing_drift_next')); return `${car} on ${track}`; });
+  check('a dirt track is tested in a truck, and then everything is as it was', said === 'ford_bronco_4dr_2022' && s === 'redbull_rb22_2026 on fair' && !problems.length, problems[0] || `${said}, then ${s}`);
   await page.close();
 }
 
@@ -267,5 +269,5 @@ async function fits({ newPage, origin, check, shots }) {
 export async function builderChecks(tools) {
   if (tools.shots) fs.mkdirSync(tools.shots, { recursive: true });
   const only = process.argv.find(a => a.startsWith('--only='))?.slice(7), part = async f => { if (!only || f.name === only) await f(tools).catch(e => tools.check(`builder, ${f.name}`, false, e.message.split('\n').slice(0, 3).join(' '))); };
-  await Promise.all([part(byMouse), part(byThumb), part(map).then(() => part(refused)).then(() => part(fits))]);
+  await Promise.all([part(byMouse), part(byThumb), part(map).then(() => part(truck)).then(() => part(fits))]);
 }

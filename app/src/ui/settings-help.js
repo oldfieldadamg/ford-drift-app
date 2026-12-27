@@ -2,7 +2,7 @@
 export const HELP = {
   time: 'Drift runs on circuits. Applies to your next run.',
   roll: 'Hard sideways hits, sliding sideways off the road or landing a jump sideways can roll your car. It rights itself after it settles.',
-  csHelp: 'How much the front wheels follow a slide on their own. 0 = you catch every slide yourself. On dirt it also eases off the gas as the back comes round, by up to 60%, in trucks and SUVs up to 90%; from 30% on this slider all of that is on. In Drift it needs the Simulation tyre model.',
+  csHelp: 'How much the front wheels follow a slide on their own. 0 = you catch every slide yourself. It only steers, the gas is yours. On dirt it is the same in every truck, and all of it is on from 30%. In Drift it needs the Simulation tyre model.',
   sss: 'In time attack, race and drag the wheels turn less the faster you go, as a driver would do it: 35 degrees up to 20 mph, 10 degrees at 150 mph, and on dirt 28 degrees at speed. Drift does not use this switch: at speed your own steering turns the wheels up to 15 degrees there, and the rest of the lock is for following the slide.',
   line: 'In time attack and races the road shows the quickest way round. Green: full gas. Orange: get ready. Red: brake. Pink: too fast for the corner. Red starts earlier the faster you go, and follows your car, its tune and the weather.',
   ghost: 'Race a see-through replay of your best lap or stage run, per car and track. Applies to your next run.',

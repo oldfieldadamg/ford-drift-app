@@ -97,8 +97,8 @@ test('a gob stops at the first panel in its way', () => {
   assert.deepEqual(hits.map(h => h[0]), [1, 4]);
 });
 
-test('a road car gets dusty on a dirt track and beside the asphalt, and stays clean on it', () => {
-  const drive = (track, x, long = 12) => { const sim = createSim({ ...data, random: () => 0.5 }); sim.start({ car: 'mustang', track, mode: 'ta' }); const c = sim.state; c.cd = 0; for (let t = 0; t < long; t += DT) sim.step(DT, { steer: x, throttle: 0.7, brake: 0, hand: false }); return c.grime ? mean(c.grime, 3, 1) : 0; };
+test('a car gets dusty on a dirt track and beside the asphalt, and stays clean on it', () => {
+  const drive = (track, x, long = 12) => { const sim = createSim({ ...data, anyCar: true, random: () => 0.5 }); sim.start({ car: 'mustang', track, mode: 'ta' }); const c = sim.state; c.cd = 0; for (let t = 0; t < long; t += DT) sim.step(DT, { steer: x, throttle: 0.7, brake: 0, hand: false }); return c.grime ? mean(c.grime, 3, 1) : 0; };
   assert.ok(drive('dirttest', 0.2) > 20);
   assert.ok(drive('spa', 0.1) > 10);
   assert.equal(drive('skid', 0, 3), 0);

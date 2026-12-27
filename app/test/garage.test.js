@@ -54,13 +54,13 @@ test('buying takes the price once, and credits never go below zero', () => {
   assert.deepEqual([g.credits, sim.save.up.engine, sim.save.up.tires], [30, 2, undefined]);
 });
 
-test('five levels at most, and only the F1 car stays off the dirt', () => {
+test('five levels at most, and only trucks may go on the dirt', () => {
   const sim = make({ credits: 1e6 }), g = sim.garage;
   for (let i = 0; i < MAX_LEVEL; i++) assert.ok(g.buy('kit'));
   const left = g.credits;
   assert.equal(g.buy('kit'), false);
   assert.equal(g.credits, left);
-  assert.equal(g.allowed('offroad'), 'yes');
+  assert.equal(g.allowed('offroad'), 'trucks');
   sim.choose({ car: 'redbull_rb22_2026' });
   assert.deepEqual([g.allowed('offroad'), g.allowed('fair'), g.allowed('proving')], ['never', 'yes', 'never']);
   sim.choose({ car: 'f150_raptor_r' });

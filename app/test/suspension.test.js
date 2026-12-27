@@ -8,7 +8,7 @@ const DT = 1 / 120, G = 99.6, TRUCK = 'f150_raptor_r';
 
 /** A car on endless dirt. height: of the ground, at this many units from the start. */
 function onDirt({ car = TRUCK, mph = 0, height = () => 0, mode = 'ta', tune = {}, as48 = false, opts = {} }) {
-  const sim = createSim({ ...data, random: () => 0.5, as48, save: { opts }, onEvent: (type, d) => { if (type === 'error') throw d.error; } }), at = 5e5;
+  const sim = createSim({ ...data, anyCar: true, random: () => 0.5, as48, save: { opts }, onEvent: (type, d) => { if (type === 'error') throw d.error; } }), at = 5e5;
   sim.start({ car, track: 'offroad', mode });
   const T = sim.track, c = sim.state;
   Object.assign(T, { feat: [], elev: { f: (x, y) => height(x - at, y - at) + 1e4 }, surf: 'dirt', width: 2e6, ww: 1e6, wh: 1e6 });

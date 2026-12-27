@@ -147,6 +147,12 @@ async function one(tools, name) {
   const part = async (what, f) => { await f().catch(e => { (found[`COULD NOT LOOK: ${e.message.split('\n')[0]}`] ||= []).push(what); }); };
 
   const menus = async () => {
+    const quiet = car => page.waitForFunction(c => !document.querySelector('#menu.busy') && (game.choice.car === 'ford_bronco_4dr_2022') === c, car, WAIT);
+    await show('home'); await page.waitForTimeout(300); await see('start screen'); await show('drive');
+    await go('side-off'); await quiet(true);
+    for (const m of ['trail', 'ta', 'drift', 'race']) { await go(`mode-${m}`); await see(`off-road ${m}`, true); }
+    for (const p of ['car', 'mode', 'track']) { await go(`show-${p}`); await see(`off-road pick ${p}`, true); }
+    await go('side-on'); await quiet(false);
     for (const m of ['drift', 'tandem', 'ta', 'race', 'drag']) { await go(`mode-${m}`); await see(`drive ${m}`, true); }
     await go('mode-drift');
     for (const p of ['car', 'mode', 'track']) { await go(`show-${p}`); await see(`pick ${p}`, true); }
@@ -203,7 +209,10 @@ async function one(tools, name) {
   const start = async (mode, track, gm = {}, car) => {
     await page.evaluate(() => { if (!game.menu.open) game.toMenu('drive'); });
     if (car) { await show('garage'); await page.waitForSelector(press('part-cars')); await go('part-cars'); await go(`car-${car}`); await page.waitForFunction(id => game.sim.garage.car.id === id, car, WAIT); }
-    await page.evaluate(([m, t, g]) => { game.menu.show('drive'); Object.assign(game.sim.save.gm ||= {}, g); document.querySelector(`[data-key="mode-${m}"]`).click(); if (t) document.querySelector(`[data-key="track-${t}"]`).click(); document.querySelector('[data-key="start"]').click(); }, [mode, track, gm]);
+    const off = ['offroad', 'dirttest', 'proving', 'rocktrail', 'river', 'park'].includes(track), trail = ['rocktrail', 'river', 'park'].includes(track);
+    await page.evaluate(s => { game.menu.show('drive'); document.querySelector(`[data-key="side-${s}"]`).click(); }, off ? 'off' : 'on');
+    await page.waitForFunction(() => !document.querySelector('#menu.busy'), null, WAIT);
+    await page.evaluate(([m, t, g]) => { game.menu.show('drive'); Object.assign(game.sim.save.gm ||= {}, g); document.querySelector(`[data-key="mode-${m}"]`).click(); if (t) document.querySelector(`[data-key="track-${t}"]`).click(); document.querySelector('[data-key="start"]').click(); }, [trail ? 'trail' : mode, track, gm]);
     await driving(page);
   };
   const say = (toast, note, color) => page.evaluate(([t, x, c]) => { const a = document.querySelector('#toast'), b = document.querySelector('#note'); a.textContent = t; a.classList.remove('big'); a.style.cssText = `color:${c};animation:none;opacity:1`; b.textContent = x; b.classList.add('show'); b.style.cssText = `color:${c};transition:none`; game.settle?.(); }, [toast, note, color || '#fff']);
