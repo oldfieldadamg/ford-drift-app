@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { STILL, mergeInput, stagingInput } from '../src/input/input.js';
 import { createGamepad, stickSteer } from '../src/input/gamepad.js';
 import { barShape, pedalAt, pedalLayout, stickAt } from '../src/input/pedals.js';
-import { createTilt, readGravity, tiltSteer } from '../src/input/tilt.js';
+import { createTilt, gravityOf, readGravity, tiltSteer } from '../src/input/tilt.js';
 import { firstDefaults, wantsTouch } from '../src/core/device.js';
 
 const near = (a, b, by = 1e-9) => assert.ok(Math.abs(a - b) <= by, `${a} is not ${b}`);
@@ -138,6 +138,29 @@ test('turning the phone 23 degrees is full lock, the same way round on both kind
   const iphone = t => { const g = held(t); return { x: -g.x, y: -g.y }; }; // iPhones report gravity the other way round
   near(steer(0.2, iphone, true), steer(0.2));
   assert.equal(steer(0.01), 0);
+});
+
+test('the same turn of the phone steers the same however far it leans back', () => {
+  const held = (t, lean) => ({ x: 9.81 * Math.cos(lean) * Math.cos(t), y: 9.81 * Math.cos(lean) * Math.sin(t) }), across = (t, lean) => readGravity(held(t, lean), Math.PI / 2, false).across;
+  for (const lean of [0, 30, 45, 60, 69]) near(tiltSteer(across(0.2, lean / 57.3), across(0, lean / 57.3), {}), tiltSteer(across(0.2, 0), across(0, 0), {}), 1e-6);
+  const flat = tiltSteer(across(0.2, 1.5), across(0, 1.5), {});
+  assert.ok(flat < 0.15, `nearly flat on a table there is no angle to read: ${flat}`);
+});
+
+test('a push of the hand is not taken for a turn, where the phone can tell them apart', () => {
+  const gravity = { x: 9.8, y: 0.4 }, push = { x: 1, y: -3 }, all = { x: gravity.x + push.x, y: gravity.y + push.y };
+  const g = gravityOf({ accelerationIncludingGravity: all, acceleration: push });
+  near(g.x, gravity.x); near(g.y, gravity.y);
+  assert.equal(gravityOf({ accelerationIncludingGravity: all, acceleration: { x: null, y: null } }), all);
+  assert.equal(gravityOf({ accelerationIncludingGravity: { x: null } }), null);
+});
+
+test('only tilting is marked as turned by both hands, and a key or a stick takes over', () => {
+  const tilting = { ...STILL, steer: 0.4, hands: true };
+  assert.equal(mergeInput(STILL, null, tilting).hands, true);
+  assert.equal(mergeInput({ ...STILL, steer: 1 }, null, tilting).hands, undefined);
+  assert.equal(mergeInput(STILL, { ...STILL, steer: 0.2 }, tilting).hands, undefined);
+  assert.deepEqual(mergeInput(STILL, null, STILL), { ...STILL });
 });
 
 test('tilt: how the phone is held at the start is straight ahead, and the horizon turns with the phone', () => {
