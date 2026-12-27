@@ -2,7 +2,7 @@
 
 Overwrite this file at the end of each session. One page at most: what is in flight, not history.
 
-**Updated:** Dec 27, 2026. 5.9 is live. On `/test/`: 5.9 plus mud, dirty cars, three mud tests, the sound in the driver's seat, one bar for gas and brake, and the sports car cluster (branch `claude/project-thread-fi2ryi`).
+**Updated:** Dec 27, 2026. 5.9 is live. On `/test/`: 5.9 plus mud, dirty cars, three mud tests, the sound in the driver's seat, one bar for gas and brake, the sports car cluster, thin controls, Close Chase and a new garage on phones, golden hour races and smooth mountain roads (branch `claude/project-thread-fi2ryi`).
 
 ## Now
 
@@ -16,6 +16,19 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - **On trial: one bar for gas and brake** by default, and one thumb for everything upright (from `claude/project-thread-k3y380`; setting "Separate brake slider").
 - **On trial: the sports car cluster**, which Adam picked on Dec 26: new readouts everywhere (how they work: `CLAUDE.md`, "Readouts of a run"), with the warning lights, which Adam finds fine. New: live gap to the best lap, slip angle and chain at the car, a size setting for computers and tablets. With the phone upright the ring stands in front of the car, because the pedals are behind it. Never seen on a real phone. Pictures of the HUD in 5.9: `docs/hud/`. Adam has not said whether to build the start screen with On-road and Off-road (a mockup).
 - `/test/` is put together on the branch `claude/project-thread-fi2ryi`: join other branches there, `npm run build:test`, and only `test/` goes to `main`.
+
+## What's New lines for the next release
+
+- "New readouts": "A rev counter like in a sports car, and your angle and points right at the car. In time attack you see the live gap to your best lap."
+- "One slider": "Gas and brake are on one slider now. With the phone upright, one thumb reaches everything: slide from the gas over to HAND BRAKE or CLUTCH. Two sliders: Settings, Controls, Separate brake slider."
+- "A clear view": "Pedals and buttons are thin outlines that fill only while you press them."
+- "Closer to the car": "On phones Drift starts with Close Chase; CAM changes it."
+- "Races at golden hour": "Pick another time of day on DRIVE."
+- "A new garage on phones": "The car fills the screen, and cars, stripes and wheels are pictures along the bottom."
+- "Smooth mountain roads": "Mountain roads are smooth now, and only big hits shake the screen."
+- "Sound from the driver's seat": "In the cockpit view you now hear wind, tires, gravel and mud, and the trucks and the Dark Horse each have a cabin sound of their own."
+- "A flat six for the cartoon car": "It is a little 911, so now it sounds like one."
+- Mud, dirty cars and the three bogs still need a line.
 
 ## Next
 

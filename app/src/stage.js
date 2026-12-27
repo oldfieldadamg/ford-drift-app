@@ -37,13 +37,14 @@ export function createStage(canvas, scenery) {
   renderer.early = (gl, camera) => { hollows.prepare(gl, camera); cover.prepare(gl, camera, renderer.scene.children.filter(o => o.isGroup && o !== track.group && o !== river?.group), !inside && smoke.count > 0); };
   canvas.addEventListener('webglcontextlost', surfaces.photos.lost);
   renderer.scene.add(marks.mesh, hollows.mesh, ...earth.meshes, smoke.mesh, life.mesh, guide.mesh);
+  let tall; // height of the car
   const middle = state => state._g34?.h || 5; // height of the centre of gravity
   return {
     renderer,
     photos: surfaces.photos,
     ground: { mark: d => marks.add(d, (x, y, z) => track.land.under(x, y, z + DRAWN)), rut: earth.rut, clod: earth.clod, clear() { marks.clear(); rubber.clear(); earth.clear(); }, get count() { return { ...earth.count, net: hollows.count }; } }, // what the tyres leave behind
     get hills() { return hills; }, // for the camera
-    spot: renderer.spot, // for what the HUD shows at the car
+    spot: () => renderer.spot(tall), // for what the HUD shows at the car
     get cockpit() { return cockpit.now; }, life, // for the checks
     get land() { return track.land; }, get crowd() { return track.crowd; }, // [[x, y]] where people stand
     /** key: track id. Returns the reflections, which the other cars need too. */
@@ -92,6 +93,7 @@ export function createStage(canvas, scenery) {
     insideOf(model, id) { const inside = id && insideOf({ id, ...model.meta.dims }); return inside && { ...inside, material: surfaces.shape }; },
     /** The camera, one frame on. seen: the pose with the size of the car. view: { camera, zoom, time, driver }, see moveCamera. */
     look(sim, seen, view, dt) {
+      tall = seen.h || 14;
       if (view.camera.cockpit) cockpit.use(sim.state.car, shown, sim.save.opts.cockpitIn === 'generic');
       return moveCamera(sim.cam, seen, { ...view, hills, upright: renderer.aspect < 1, seat: (cam, car, by) => cockpit.look(cam, car, middle(sim.state), by, view.driver?.up) }, dt);
     },

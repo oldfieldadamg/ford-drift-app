@@ -151,11 +151,11 @@ export function createHud(root) {
       if (el.slip.hidden || !area) return;
       if (el.chainrow.hidden) spots.chainrow = undefined;
       if (looks++ % 6 === 0 || !spots.chainrow && !el.chainrow.hidden) { // where there is room now
-        const x = car ? (car.x - area.x) / zoom : area.right / 2, y = car ? (car.y - area.y) / zoom : area.bottom * 0.12, full = Math.max(52, Math.min(0.24 * Math.min(area.right, area.bottom), (car?.unit || 0) * 42 / zoom));
+        const x = car ? (car.x - area.x) / zoom : area.right / 2, y = car ? (car.y - area.y) / zoom : area.bottom * 0.12, full = Math.max(52, Math.min(0.24 * Math.min(area.right, area.bottom), (car?.unit || 0) * 42 / zoom)), roof = Math.min(y, ((car?.top ?? Infinity) - area.y) / zoom); // the camera may be so close that the car is higher than the ring
         el.slip.classList.toggle('plain', !car);
         const taken = boxes(`${CONTROLS}, .looking .thint, ${OTHERS}`), size = e => ({ width: e.offsetWidth, height: e.offsetHeight }), line = el.angle.offsetHeight;
         /** The ring behind the car, or smaller, or in front of it: the first that has room at its place. */
-        const ways = [[1], [0.8], [0.7], [1, true], [0.8, true]].map(([k, front]) => { const r = full * k, high = r * 0.62 + line; return { r, front, width: r * 2.28, height: high, at: { x: x - r * 1.14, y: front ? y - r * 0.32 - high : y + r * 0.12 } }; });
+        const ways = [[1], [0.8], [0.7], [1, true], [0.8, true]].map(([k, front]) => { const r = full * k, high = r * 0.62 + line; return { r, front, width: r * 2.28, height: high, at: { x: x - r * 1.14, y: front ? Math.min(y - r * 0.32 - high, roof - line - 6) : y + r * 0.12 } }; });
         const off = w => { const p = nearestSpot(w, area, taken, w.at, 16); return p ? Math.hypot(p.x - w.at.x, p.y - w.at.y) : Infinity; };
         if (!car) way = undefined; else if (way == null || off(ways[way]) > 12) way = Math.max(0, ways.findIndex(w => off(w) < 4));
         const w = ways[way] || { ...size(el.slip), at: { x: x - 20, y } }, spot = nearestSpot(w, area, taken, w.at);
@@ -163,10 +163,10 @@ export function createHud(root) {
         el.slip.classList.toggle('front', !!w.front);
         spots.slip = Object.assign(spots.slip || {}, { want: spot });
         if (spot) taken.push({ left: spot.x, top: spot.y, right: spot.x + w.width, bottom: spot.y + w.height });
-        if (car) taken.push({ left: x - full * 0.6, right: x + full * 0.6, top: y - full * 0.7, bottom: y + full * 0.7 });
+        if (car) taken.push({ left: x - full * 0.6, right: x + full * 0.6, top: Math.min(y - full * 0.7, roof), bottom: y + full * 0.7 });
         taken.push(...boxes('#toast, #note'));
         const b = size(el.chainrow);
-        if (b.width) spots.chainrow = Object.assign(spots.chainrow || {}, { want: nearestSpot(b, area, taken, car ? { x: x + full * 0.9, y: y - full - b.height / 2 } : { x: x + w.width - 8, y: y - 3 }) });
+        if (b.width) spots.chainrow = Object.assign(spots.chainrow || {}, { want: nearestSpot(b, area, taken, car ? { x: x + full * 0.9, y: Math.min(y - full, roof) - b.height / 2 } : { x: x + w.width - 8, y: y - 3 }) });
       }
       const k = 1 - Math.exp(-(dt || 1) * 9);
       for (const [name, s] of Object.entries(spots)) {

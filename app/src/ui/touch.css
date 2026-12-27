@@ -83,7 +83,8 @@
 @keyframes leave { to { opacity: 0; visibility: hidden; } }
 @media (orientation: landscape) { .thint { bottom: 92px; } }
 @media (max-width: 740px) and (orientation: landscape) { .hud-classic .ttop { gap: 4px; } .hud-classic .ttop button { padding: 9px 7px; font-size: 11px; letter-spacing: 0; } }
-@media (max-height: 360px) and (orientation: landscape) { #touch.steer-tilt:not(.pedals-two) .gears button { height: calc(56px * var(--ts)); } }
+@media (max-height: 360px) and (orientation: landscape) { #touch.steer-tilt:not(.pedals-two) .gears button { height: calc(56px * var(--ts)); }
+  .pedals-buttons .gears { gap: 4px; } #touch.pedals-buttons:not(.steer-tilt) .gears button { min-height: 44px; } } /* the messages stand right above them */
 @media (max-height: 420px) and (orientation: landscape) { /* on a low screen the arrows and pedals need the place beside the car */
   .hud-top #touch .ttop { gap: 4px; left: 50%; right: auto; top: 52px; translate: -50% 0; }
   .hud-top #touch .ttop:has(.ranges) { margin-left: -36px; }
