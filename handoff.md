@@ -15,31 +15,11 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - The drone replay's flight is loaded when it is opened, which made room for this: start download 3.046 of 3.05 MB, also with the cluster, because the help below the settings is loaded with their page now.
 - **On trial: one bar for gas and brake** by default, and one thumb for everything upright (from `claude/project-thread-k3y380`; setting "Separate brake slider").
 - **On trial: the sports car cluster**, which Adam picked on Dec 26: new readouts everywhere (how they work: `CLAUDE.md`, "Readouts of a run"), with the warning lights, which Adam finds fine. New: live gap to the best lap, slip angle and chain at the car, a size setting for computers and tablets. With the phone upright the ring stands in front of the car, because the pedals are behind it. Never seen on a real phone. Pictures of the HUD in 5.9: `docs/hud/`. Adam has not said whether to build the start screen with On-road and Off-road (a mockup).
-- **On trial at `/test-tuning/`: suspension, differential and tyre tuning, all four steps** (branch `claude/project-thread-d5ojoj`, `docs/suspension.md`): tyres that grip less per newton under load, the right differential for each car, wheel loads from springs and bars; sliders for pressures, camber, springs, roll bars, shocks and differential on asphalt outside Drift, with a strip that says what each change does; crests and dips count on every asphalt road; in Drift and on dirt each wheel has its own speed and the sliders work too. Not judged by Adam yet. If Adam likes it, it goes to `/test/` as source. Since Dec 27 it also has the steering past the grip, the minimap and the Volk wheels of `/test/` (`claude/project-thread-wx4hkb`), and four tyre meters in place of that branch's small front axle and of low range's four squares (`docs/tyre-meters.md`). Asked: does stock Drift still feel right?
 - `/test/` is put together on the branch `claude/project-thread-fi2ryi`: join other branches there, `npm run build:test`, and only `test/` goes to `main`.
 
-## What's New lines for the next release
+## Release 6.0, being put together on Dec 27
 
-- "New readouts": "A rev counter like in a sports car, and your angle and points right at the car. In time attack you see the live gap to your best lap."
-- "One slider": "Gas and brake are on one slider now. With the phone upright, one thumb reaches everything: slide from the gas over to HAND BRAKE or CLUTCH. Two sliders: Settings, Controls, Separate brake slider."
-- "A clear view": "Pedals and buttons are thin outlines that fill only while you press them."
-- "Closer to the car": "On phones Drift starts with Close Chase; CAM changes it."
-- "Races at golden hour": "Pick another time of day on DRIVE."
-- "A new garage on phones": "The car fills the screen, and cars, stripes and wheels are pictures along the bottom."
-- "Smooth mountain roads": "Mountain roads are smooth now, and only big hits shake the screen."
-- "Sound from the driver's seat": "In the cockpit view you now hear wind, tires, gravel and mud, and the trucks and the Dark Horse each have a cabin sound of their own."
-- "Tune the suspension": "Springs, roll bars, shocks, camber, tire pressures and the differential have sliders in TUNING and LIVE TUNING. A strip below them shows what each change does."
-- "Four tire meters": "Four small tires beside the rev counter grow with the load on them, fill with the grip in use and turn red at the limit. Settings, View turns them off."
-- "A flat six for the cartoon car": "It is a little 911, so now it sounds like one."
-- "Tilt steering": "Tilt steering reacts sooner and works the same however far you lean the phone back. If you raised Tilt sensitivity, you may want to lower it."
-- "Turning": stability control stays out of clean corners, and cars turn in a little sooner.
-- "Volk Racing TE37": "New wheels in the garage. Their spokes get more concave with width and offset, as on the real ones. In 14 and 15 inches they have the concave shape of the small TE37, and the deep-rim TE37V is a style of its own."
-- "Counter-steer help": "It only steers now, the same way in every car and truck. The gas on dirt is all yours, so trucks slide more with your foot down."
-- "Turn past the grip": "With full steering the front wheels now keep turning, so you feel and hear when the tires run out. A small pair of front wheels lights up while they are."
-- "Map": "It follows the car and zooms out with speed."
-- "Clearer touch buttons": "The handbrake is a round button with a lever, and the clutch shows the left one of three pedals."
-- Mud, dirty cars and the three bogs still need a line.
-
+- Adam, Dec 27, after driving the tuning test page: "Ship ship ship". It holds everything on `/test/` plus suspension tuning and the tire meters. What's New is written in `app/data/whats-new.json`. The tighter database rules (`firebase/firestore.rules`) still have to be published by hand in the Firebase console; the game works with the old ones too.
 - **New, from `claude/project-thread-vskbp8`: Volk Racing TE37** as a wheel style (`docs/te37.md`), shaped by size and offset, with an offset slider under GARAGE, Wheels. Adam, Dec 27: "Volks are decent"; since then the 14 and 15 inch ones have the shape Adam linked, and `te37v` is a second style. Those two are not judged yet.
 
 ## Next

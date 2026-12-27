@@ -25,15 +25,17 @@
 /* Thin outlines with a symbol, so that the road shows through; only what is pressed is filled. The dark edge keeps them visible on bright sand. */
 .tb, .tbar, .tstick, #touch :is(.gears, .ranges) button { color: rgba(255,255,255,.8); border: 1.5px solid rgba(255,255,255,.5); border-radius: 18px; background: none; box-shadow: 0 0 2px rgba(0,0,0,.45), inset 0 0 2px rgba(0,0,0,.45); pointer-events: none; }
 #touch svg { filter: drop-shadow(0 0 1px rgba(0,0,0,.7)); }
-.tb svg { width: calc(34px * var(--ts)); height: calc(34px * var(--ts)); }
+.tb svg { width: calc(34px * var(--ts)); height: calc(34px * var(--ts)); color: #fff; opacity: .8; } /* see-through as a whole, or overlapping parts would show */
+.tb.on svg { opacity: 1; }
 .tb.on, #touch .gears button:active { color: #fff; border-color: #fff; background: rgba(255,255,255,.28); }
 .left, .right { width: calc(84px * var(--ts)); height: calc(96px * var(--ts)); }
 /* The handbrake is round with a lever, the clutch is shaped like a pedal, so that a glance tells them apart. Pressed, the lever comes up and the pedal goes down. */
 .hand { width: calc(92px * var(--ts) * var(--hands)); aspect-ratio: 1; border-radius: 50%; }
 .clutch { width: calc(80px * var(--ts) * var(--hands)); height: calc(104px * var(--ts) * var(--hands)); border-radius: 12px 12px 32px 32px; }
 :is(.hand, .clutch) svg { width: calc(42px * var(--ts)); height: calc(42px * var(--ts)); }
+.hand svg { width: calc(48px * var(--ts)); height: calc(48px * var(--ts)); }
 .lever, .pressed { transition: transform .08s; }
-.hand.on .lever { transform: translate(9.7px, 16.4px) rotate(-22deg) translate(-9.7px, -16.4px); }
+.hand.on .lever { transform: translate(6.2px, 18.2px) rotate(-18deg) translate(-6.2px, -18.2px); }
 .clutch.on .pressed { transform: translateY(3px); }
 .pedals-buttons .pedals { width: auto; height: auto; display: flex; flex-direction: row-reverse; align-items: end; gap: calc(10px * var(--ts)); padding: 14px 14px 16px; }
 .tb.gas { width: calc(112px * var(--ts)); height: calc(170px * var(--ts)); }
