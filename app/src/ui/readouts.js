@@ -19,7 +19,7 @@ export function readouts(state, track, switches) {
     laps: L ? `LAP ${L.n + 1}  ${lapTime(L.t)}\n${L.last != null ? `LAST ${lapTime(L.last)}  ` : ''}BEST ${best}` : '',
     speed: c.crawl && c.sp * MPH < 9.95 ? (c.sp * MPH).toFixed(1) : String(Math.round(c.sp * MPH)),
     gear: gearOf(c),
-    angle: null, aids: null, push: null, zone: '', tyres: null, tree: null, tandem: null,
+    angle: null, aids: null, zone: '', tyres: null, tree: null, tandem: null,
   };
   if (c.pad) Object.assign(out, { clockLabel: 'CONES HIT', clock: String(c.conesHit) });
   else if (stage) Object.assign(out, { clockLabel: `STAGE ${Math.round(clamp((c.prog - 4) / Math.max(1, track.pts.length - 10), 0, 1) * 100)}%`, clock: stageTime(c.t) });
@@ -38,7 +38,6 @@ export function readouts(state, track, switches) {
     out.score = { total: Math.floor(c.score).toLocaleString('en-US'), chain: c.chain > 0 ? `+${Math.floor(c.chain).toLocaleString('en-US')}` : '', mult: c.chain > 0 ? `x${c.mult}` : '', grace: c.drifting ? 1 : clamp(c.grace, 0, 1) };
     out.angle = { text: `${Math.round(Math.min(c.slip, 180))}°`, drifting: !!c.drifting };
   }
-  if (Math.abs(c.w46?.far || 0) > 0.02) out.push = c.d46; // rad: the front wheels are turned past their grip, see ROAD.push
   if (c.aids && switches) out.aids = [['ABS', 'abs'], ['TC', 'tcs'], ['ESC', 'esc']].map(([name, k]) => ({ name, state: !switches[k] ? 'off' : c.aids[k] > 0.3 ? 'works' : '' }));
   if (c.za) {
     const { z, cl, td, ang } = c.za;
@@ -69,8 +68,7 @@ function tree(c) {
 /** A truck with a low range: { range, diffs, psi, wheels: [front left, front right, back left, back right], each up (in the air), slips, holds or '' in high range }. Null for other cars. */
 export function lowRange({ low, crawl }) {
   if (!low) return null;
-  const wheel = i => { const h = crawl.hubs[i]; return h.load < 200 ? 'up' : h.slip > 0.6 ? 'slips' : 'holds'; };
-  return { range: low.range === 'low' ? '4 LOW' : '4 HIGH', diffs: crawl ? ['OPEN', 'REAR LOCK', 'BOTH LOCKED'][low.lockers] : '', psi: `${Math.round(low.psi)} PSI`, wheels: crawl ? [1, 0, 3, 2].map(wheel) : null };
+  return { range: low.range === 'low' ? '4 LOW' : '4 HIGH', diffs: crawl ? ['OPEN', 'REAR LOCK', 'BOTH LOCKED'][low.lockers] : '', psi: `${Math.round(low.psi)} PSI` };
 }
 
 const slope = { along: 0, across: 0 };

@@ -11,6 +11,7 @@ import { latLimit } from '../src/physics/grip.js';
 import { createDrifter } from './drifter.js';
 import { buildOwn } from '../src/world/solid.js';
 import { data, live, seeded } from './load.js';
+import { SETUP_KEYS } from '../src/physics/chassis.js';
 
 export const DT = 1 / 120;
 export const DRIVES = ['lap', 'race', 'slide', 'tandem', 'thumb', 'wild', 'strip', 'odd'];
@@ -155,6 +156,8 @@ export function runOne(run, { seed = 1, long = 1, onStep } = {}) {
       sim.save.driveBy = { [run.car]: ['rwd', 'fwd', 'awd'][Math.floor(dice() * 3)] };
       const here = sim.tuning.sliders().map(x => x.def.k);
       for (const d of PARAM_DEFS) if (here.includes(d.k) || d.k === 'stability') { const how = dice(); sim.tuning.set(d.k, how < 0.35 ? d.min : how < 0.7 ? d.max : d.min + dice() * (d.max - d.min)); }
+      const set = seeded(seedOf(run, seed) ^ 4321); // the set-up sliders of road cars have dice of their own, as the aids below
+      for (const d of sim.tuning.sliders().map(x => x.def).filter(d => SETUP_KEYS.includes(d.k))) { const how = set(); sim.tuning.set(d.k, how < 0.35 ? d.min : how < 0.7 ? d.max : d.min + set() * (d.max - d.min)); }
       sim.tuning.save('Odd');
     }
     const other = seeded(seedOf(run, seed) ^ 1234); // the driver aids have dice of their own, so that the rest of a drive stays as it was

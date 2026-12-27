@@ -57,11 +57,13 @@ export const wheelSpeed = (S, share) => S.w[0] * share[0] + S.w[1] * share[1];
  * What the automatic gearbox may do now, for v4pTick. wheels, road: m/s of the driven tyres and of the car. grip: newtons the driven tyres push with, for a car of its real mass.
  * Down: not while the wheels spin, and only if the lower gear is still the stronger one with the tyres pushing. Pushing tyres turn faster than the road (SLIPS);
  * while a shift takes the drive away they do not, so by their speed alone the lower gear seems right, runs into the redline, and the gearbox goes up and down all the time. Up with spinning wheels: once the car itself is fast enough, or when the engine is about to hit its limiter and can keep the wheels spinning in the next gear.
+ * Nor back into a gear that would spin them again (held: what they pushed with when they last did) once the car is fast enough to go up from it, or while this gear gives them nearly all they can hold: they would be at the limiter again at once.
  */
 export function holdGear(c, gas, wheels, road, grip) {
   const M = c.v4pM, E = c.v4pE, g = c.v4pS.g, vk = E.vk || 1, top = M.vr[g] * vk, spins = wheels - road > 3;
   const pushing = Math.max(wheels, road + Math.max(3, road * SLIPS));
-  E.noDown = spins || (g > 0 && (wheels > M.vr[g - 1] * vk * 0.92 || pull(c, g - 1, 1, pushing) <= pull(c, g, 1, pushing)));
+  if (spins) E.held = grip;
+  E.noDown = spins || (g > 0 && (wheels > M.vr[g - 1] * vk * 0.92 || pull(c, g - 1, 1, pushing) <= pull(c, g, 1, pushing) || (pull(c, g - 1, gas, pushing) > E.held && (road > M.vr[g - 1] * vk * 0.8 || pull(c, g, gas, wheels) > E.held * 0.9))));
   E.noUp = spins && road < top * 0.8 && !(wheels > top * 0.95 && g < M.N - 1 && pull(c, g + 1, gas, wheels) > grip * 1.1);
 }
 /** The engine's push with the wheels this fast, in newtons at the tread. */

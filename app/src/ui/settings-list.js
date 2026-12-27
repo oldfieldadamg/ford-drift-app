@@ -50,6 +50,7 @@ export const SETTINGS = [
   { tab: 'view', key: 'hudStyle', or: 'clean', label: 'Phone screen layout', choices: [['clean', 'Clean: small readouts (default)'], ['top', 'Top: speed at the top'], ['min', 'Minimal: no rev counter or map'], ['classic', 'Classic: the old layout']], now: 'controls' },
   { tab: 'view', key: 'hudSize', or: 1, label: 'Size of the readouts', min: 0.8, max: 1.3, step: 0.05, show: percent, now: 'controls' },
   { tab: 'view', key: 'minimap', or: 'auto', label: 'Minimap', choices: [['auto', 'Close up, zooms with speed (default)'], ['north', 'Whole track, north up'], ['rotate', 'Whole track, heading up'], ['off', 'Off']], now: 'controls' },
+  { tab: 'view', key: 'meters', or: true, label: 'Tyre load meters', now: 'controls' },
   { tab: 'view', key: 'help', or: true, label: 'Show the keys at the start of a run', now: 'controls' },
 
   { tab: 'sound', key: 'vol', or: 0.6, label: 'Master volume', min: 0, max: 1, step: 0.05, show: percent, now: 'sound' },

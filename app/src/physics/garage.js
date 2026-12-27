@@ -2,6 +2,7 @@
 import { TYRES } from './car-data.js';
 import { colorOf, curCar, effParams, lookOf, mayDrive, refreshParams, setLook, upLevel, v27DriveOf, v27DriveOfDefault, v48HasOffMode, v48NoKit } from './cars.js';
 import { v4pStop } from './brakes.js';
+import { placeOf } from './chassis.js';
 import { V42_DCAP, V4P_TPL, v4pAutoCls, v4pEnv, v4pInfo, v4pModelOf, v4pRun } from './drivetrain.js';
 import { persist } from './events.js';
 import { v26Ensure } from './settings.js';
@@ -50,14 +51,14 @@ export function refit(sim) {
   if (c.v4p && c.v4pE) c.v4pE = v4pEnv(sim, c.car, c);
   if (c.v4pB) c.v4pB.E = v4pEnv(sim, c.car, c);
 }
-/** What the car does not use where it drives now, or would drive next: [slider], and where that is, in words. aids: ABS, traction and stability control work there. */
+/** What the car does not use where it drives now, or would drive next: [slider], and where that is, in words. aids: ABS, traction and stability control work there. setup: springs, bars, tyre pressures and differential do. */
 export function unused(sim) {
-  const c = sim.mode === 'play' && sim.G, { save, P } = sim, mode = c ? c.gm : save.gm?.mode || 'drift', dirt = sim.TRACK_DEFS[c ? c.track : save.track]?.surf === 'dirt';
-  const drift = mode === 'drift', model = save.opts.tyreModel, tyres = drift ? model !== 'new' && model !== 'classic' : dirt && mode !== 'drag'; // the four tyres of tyres-sim.js drive the car
+  const c = sim.mode === 'play' && sim.G, { save, P } = sim, mode = c ? c.gm : save.gm?.mode || 'drift', { drift, dirt } = placeOf(sim);
+  const model = save.opts.tyreModel, tyres = drift ? model !== 'new' && model !== 'classic' : dirt && mode !== 'drag'; // the four tyres of tyres-sim.js drive the car
   const list = tyres ? ['oversteer', 'steerRate', 'yawResp'] : []; // there the tyres and the weight decide how the car turns
   if (tyres && drift && P.drive === 'awd') list.push('awdF');
   if (tyres && drift && dirt) list.push('grip');
-  return { list, aids: !drift && (!dirt || mode === 'drag'), where: `${drift ? 'Drift' : 'this race type'}${dirt ? ' on dirt' : ''}` };
+  return { list, aids: !drift && (!dirt || mode === 'drag'), setup: tyres || (!dirt && !drift), where: `${drift ? 'Drift' : 'this race type'}${dirt ? ' on dirt' : ''}` };
 }
 
 /** sim: from createState(). Everything is about the car in use unless a car id is given. */

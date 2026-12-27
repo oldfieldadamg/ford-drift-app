@@ -12,7 +12,7 @@ Before, a car on asphalt had one grip limit for everything, so no wheel could sp
 | Traction control | slip of the driven wheels | cuts the engine to what the tyres pass on, and brakes a wheel that spins alone |
 | Stability control | the turn the driver asks for against the turn the car makes, and the slide | tail out: brakes the outer wheels, first the front one, and eases the gas. Running wide: less gas, and the inner rear brake |
 
-Also new: a limited-slip differential, a coupling between front and rear with all-wheel drive, weight moving between the wheels, engine inertia. Rain now also makes launches and stops longer.
+Also new: a limited-slip differential (since corrected, see `suspension.md`), a coupling between front and rear with all-wheel drive, weight moving between the wheels, engine inertia. Rain now also makes launches and stops longer.
 
 ## Switches
 
@@ -55,7 +55,7 @@ Adam, Dec 27: "Let the player turn a little more, so if esc kicks in they can at
 - It is real slip: the tyres hold a little less there and scrub off speed. With full steering cars turn 0 to 6% less than before within 2.5 s. For comparison, the American test of stability control turns the steering wheel by up to 270 degrees, which is about 17 at the wheels (FMVSS 126).
 - It comes once the car has settled into the bend, not faster than 720 degrees a second at the steering wheel (NHTSA's rollover test), and not while the tail slides. Without the first of these the AE86 spun at 90 mph.
 - ESC calls this running wide: the lamp flashes while the gas is held, and it takes up to 15% of the gas (`past`, `trim`: our own choice). It no longer mistakes the grip lost by turned wheels for more than that. The tyres can be heard, up to 0.08 of the loudest 0.22.
-- From behind, the body hides the front wheels at these angles. So a small yellow front axle appears right of the lamps while they are past their grip, and only then: Adam wants few things on the screen. It turns twice as far as the real wheels, to be seen at that size (`.push` in `ui/hud.css`). In the cockpit the steering wheel shows it too.
+- From behind, the body hides the front wheels at these angles. So the front ones of the four tyre meters turn with the steering and go red (`docs/tyre-meters.md`). At first a small yellow front axle beside the lamps did this. In the cockpit the steering wheel shows it too.
 
 ### Do real cars, tyres and hands agree?
 

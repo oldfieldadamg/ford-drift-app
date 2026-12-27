@@ -16,7 +16,8 @@ export function createTestHooks(app) {
       const { state, track, save } = app.sim, all = { ...state, v39: null, gm: mode, noScore: mode !== 'drift', lap: state.lap || { n: 0, t: 0 }, rt: 0, pad: false, t: 90, bots: [], posN: 3, laps: 3, rp: { lap: 0 } };
       if (mode === 'drag') Object.assign(all, { low: null, dg: { dn: '1/4 mile', clk: 2, stageT: 1, amb: 3, green: 4, ft: 1320, half: 26, left: null } });
       if (mode === 'drift') Object.assign(all, { v39: all.low ? null : { on: true, tan: 12, gap: 180, b: { state: 'go' } }, za: { z: { k: 1, clips: [1, 2] }, cl: [], td: 0 } });
-      if (mode === 'race' && !all.low) Object.assign(all, { aids: { abs: 1, tcs: 0, esc: 0 }, w46: { far: 0.09 }, d46: 0.2 }); // on asphalt, where no truck has its low range
+      if (mode === 'race' && !all.low) all.aids = { abs: 1, tcs: 0, esc: 0 }; // on asphalt, where no truck has its low range
+      if (!all.crawl) Object.assign(all, { s46: true, w46: { rest: 1, load: [1, 1, 1, 1], slip: [0, 0, 0, 0] } }); // the tyre meters
       if (mode === 'ta') all.track = 'offroad'; // with the slope readout
       touch.build({ show: true, opts: save.opts, mode, manual, low: !!all.low });
       touch.look(around);

@@ -107,3 +107,13 @@ for (const [drive, car, track, mode] of [
 ]) test(`${drive}: ${car} on ${track} without trouble`, () => {
   assert.deepEqual(runOne({ drive, car, track, mode }).problems, []);
 });
+
+test('a car on its roof between a wall and the end of the map does not get faster', () => {
+  const { problems } = runOne({ drive: 'odd', car: 'ford_mustang_mach1_2021', track: 'roadatlanta', mode: 'drift' });
+  assert.deepEqual(problems.map(p => `${p.kind}: ${p.text}`), []);
+});
+
+test('the firmest shocks do not shake a wheel to pieces after a jump', () => {
+  const { problems } = runOne({ drive: 'odd', car: 'ford_gt_2017', track: 'owndirt', mode: 'drift' });
+  assert.deepEqual(problems.map(p => `${p.kind}: ${p.text}`), []);
+});

@@ -32,6 +32,7 @@ const CAR_SHOCK = { in: 0.55, end: 0.55, out: 0.88, inMore: 1, outMore: 1 };
 const DESERT_SHOCK = { in: 0.7, end: 1.2, out: 0.55, inMore: 0.55, outMore: 0.3 };
 const FROM = 0.75, FAST_IN = 1.7, FAST_OUT = 0.3;
 
+const ASITIS = { spring: [1, 1], shock: [1, 1], bar: [1, 1], more: [0, 0] };
 const side = i => (i % 2 ? -1 : 1), front = i => i < 2;
 
 /**
@@ -59,12 +60,12 @@ export function shockAt(s, used, speed) {
 
 /**
  * One step. ca, sa: which way the car points, vf: its speed forwards, beta: its slide.
- * push: { ax, ay } what the tyres do to the car, m/s2 (forwards, right), h, the height of its weight in metres, mass, front: share of it on the front wheels, turn: how fast the treads run in front and behind, m/s, lock: angle of the front wheels. Only on dirt; without it the body only follows the ground.
+ * push: { ax, ay } what the tyres do to the car, m/s2 (forwards, right), h, the height of its weight in metres, mass, front: share of it on the front wheels, turn: how fast the treads run, m/s, one for each wheel, lock: angle of the front wheels. Only on dirt; without it the body only follows the ground.
  * Sets z, vz, gp and gr (the wheels), bodyZ, bodyP and bodyR (the body against them), gh, air and wheels.
  */
 export function jumpStep(sim, c, T, dt, { len, wid }, ca, sa, vf, beta, push) {
   const hl = len * AXLE, hw = wid * 0.39, at = [0, 1, 2, 3].map(i => [front(i) ? hl : -hl, side(i) * hw]);
-  const firm = at.map(([x, y]) => terrainAt(T, c.x + ca * x - sa * y, c.y + sa * x + ca * y, c.gi)), sunk = push && soften(sim, c, T, dt, ca, sa, at, firm, push); // sunk: into soft ground
+  const firm = at.map(([x, y]) => terrainAt(T, c.x + ca * x - sa * y, c.y + sa * x + ca * y, c.gi)), sunk = push && !T.firm && soften(sim, c, T, dt, ca, sa, at, firm, push); // sunk: into soft ground. T.firm: nothing gives, for the silent test drive
   const ground = firm.map(({ h }, i) => h - (sunk ? sunk.deep[i] : 0)), middle = (ground[0] + ground[1] + ground[2] + ground[3]) / 4;
   const nose = (ground[0] + ground[1] - ground[2] - ground[3]) / 4 / hl, tilt = (ground[0] + ground[2] - ground[1] - ground[3]) / 4 / hw; // slope of the ground, up to the front and up to the right
   if (c.z == null) { c.z = c.gh = middle; c.vz = 0; c.wheels = null; }
@@ -72,9 +73,10 @@ export function jumpStep(sim, c, T, dt, { len, wid }, ca, sa, vf, beta, push) {
   const body = wheels.body ||= { z: middle, v: 0, a: nose, w: 0, r: tilt, q: 0 }; // a, w: nose up; r, q: right side up
   if (middle - c.z > 6 && middle - c.gh > 3) { c.x -= c.vx * dt; c.y -= c.vy * dt; c.vx *= -0.25; c.vy *= -0.25; return; } // drove into the side of a ramp
 
-  const G = jumpG(sim), { hz, shock, damp, bump, droop, bar } = springsOf(sim.P, v48Road(c.car || curCar(sim))), w = 2 * Math.PI * hz * Math.sqrt(G / ONE_G); // stiffer when the player sets more gravity: the car stands as low as before
-  const share = 0.25, own = UNSPRUNG / 2, k = share * w * w, d = 2 * damp * w * share, d0 = 0.55 * d, sag = G / w / w, kt = k * TYRE, dt2 = 0.2 * Math.sqrt(kt * own), stand = (share + own) * G, flat = stand / kt; // flat: how far a tyre gives under the standing car
-  const fastest = Math.hypot(c.vx, c.vy) + 20, n = Math.max(1, Math.ceil(dt * 480)), h = dt / n; // no ramp is steeper than 45 degrees: more than that is a car that was put somewhere else
+  const set = c.chassis?.over || ASITIS, G = jumpG(sim), { hz, shock, damp, bump, droop, bar } = springsOf(sim.P, v48Road(c.car || curCar(sim))), w = 2 * Math.PI * hz * Math.sqrt(G / ONE_G); // stiffer when the player sets more gravity: the car stands as low as before
+  const share = 0.25, own = UNSPRUNG / 2, k0 = share * w * w, k = set.spring.map(x => k0 * x), bars = bar.map((x, i) => k0 * Math.max(0, x * set.bar[i] + set.more[i])), d = set.shock.map(x => 2 * damp * x * w * share), d0 = 0.55 * (d[0] + d[1]) / 2, load = share * G, kt = k0 * TYRE, dt2 = 0.2 * Math.sqrt(kt * own), stand = (share + own) * G, flat = stand / kt; // set: what the player set, against the car as it comes. flat: how far a tyre gives under the standing car
+  const often = 480 * Math.max(1, ((k0 * STOP + kt) / own / 480 ** 2 + 2 * (2 * Math.max(...d) + 2 * d0 + dt2) / own / 480) / 2.5); // steps a second. Firmer shocks need more: above 4 a wheel, which weighs little, would swing up instead of coming to rest. Cars as they come have 1.4 to 2.2
+  const fastest = Math.hypot(c.vx, c.vy) + 20, n = Math.max(1, Math.ceil(dt * often)), h = dt / n; // no ramp is steeper than 45 degrees: more than that is a car that was put somewhere else
   const from = wheels.map(a => a.h), rise = wheels.map((a, i) => clamp((ground[i] - a.h) / Math.max(dt, 1e-4), -fastest, fastest)), fall = wheels.map((a, i) => rise[i] - a.v);
   if (push && c.parked) { const down = G / ONE_G * 9.81 / (1 + nose * nose + tilt * tilt); push = { ...push, ax: nose * down, ay: tilt * down }; } // the tyres hold it on the slope, so it leans as it did when it rolled
   const tall = push ? push.h / V4PU * G / 9.81 : 0, dive = push ? -push.ax * tall : 0, roll = push ? push.ay * tall : 0; // the tyres push at the ground, below the weight: the nose dives, the body leans out. In step with the gravity
@@ -87,9 +89,10 @@ export function jumpStep(sim, c, T, dt, { len, wid }, ca, sa, vf, beta, push) {
     const press = wheels.map((a, i) => a.z - body.z - at[i][0] * body.a - at[i][1] * body.r);
     wheels.forEach((a, i) => {
       const [x, y] = at[i], p = press[i], speed = a.v - body.v - x * body.w - y * body.q;
-      let force = k * Math.max(0, p + sag) + d * shockAt(shock, p / bump, speed / METRE) * speed + bar[front(i) ? 0 : 1] * k * (p - press[i ^ 1]) / 2;
-      if (p > bump) force += (STOP * k * (p - bump) + 2 * d0 * Math.max(0, speed)) * (speed > 0 ? 1 : FOAM);
-      if (p < -droop) force += STOP * k * (p + droop) + 2 * d0 * speed;
+      const e = front(i) ? 0 : 1;
+      let force = Math.max(0, k[e] * p + load) + d[e] * shockAt(shock, p / bump, speed / METRE) * speed + bars[e] * (p - press[i ^ 1]) / 2;
+      if (p > bump) force += (STOP * k0 * (p - bump) + 2 * d0 * Math.max(0, speed)) * (speed > 0 ? 1 : FOAM);
+      if (p < -droop) force += STOP * k0 * (p + droop) + 2 * d0 * speed;
       const into = from[i] + (ground[i] - from[i]) * s / n - (a.z - flat), soften = a.v > rise[i] && into > 2 * flat ? (2 * flat + (into - 2 * flat) * FOAM) : into, tyre = into > 0 ? Math.max(0, kt * soften + dt2 * (rise[i] - a.v)) : 0;
       a.v += ((tyre - force) / own - G + carry) * h;
       sum[i] += Math.min(tyre / stand, HEAVY);
@@ -145,7 +148,7 @@ function soften(sim, c, T, dt, ca, sa, at, firm, { mass, front: share, turn, loc
   const nose = Math.tan(c.gp || 0), tilt = Math.tan(c.gr || 0);
   return soilStep(sim, c, T, dt, at.map(([x, y], i) => {
     const w = c.wheels?.[i], a = front(i) ? lock || 0 : 0, cx = ca * Math.cos(a) - sa * Math.sin(a), cy = sa * Math.cos(a) + ca * Math.sin(a), vx = (c.vx - c.av * (sa * x + ca * y)) * V4PU, vy = (c.vy + c.av * (ca * x - sa * y)) * V4PU;
-    return { x: c.x + ca * x - sa * y, y: c.y + sa * x + ca * y, on: firm[i], load: (w ? w.load : 1) * mass * 9.81 / 1000 * (front(i) ? share : 1 - share) / 2, turn: turn ? turn[front(i) ? 0 : 1] : vx * cx + vy * cy, vx, vy, cx, cy, touches: !c.air && (!w || w.gap <= UP) };
+    return { x: c.x + ca * x - sa * y, y: c.y + sa * x + ca * y, on: firm[i], load: (w ? w.load : 1) * mass * 9.81 / 1000 * (front(i) ? share : 1 - share) / 2, turn: turn ? turn[i] : vx * cx + vy * cy, vx, vy, cx, cy, touches: !c.air && (!w || w.gap <= UP) };
   }), [ca * nose - sa * tilt, sa * nose + ca * tilt]);
 }
 /** Pressing ruts slows the car down, and a wheel in a hole has to climb out of it. */

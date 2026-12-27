@@ -33,7 +33,7 @@ function look([top, right, bottom, left]) {
   /** The colour behind an element. Where the road can be seen through, a bright sky is behind it. */
   const behind = e => { const layers = []; let see = 1; for (let p = e; p && see > 0.02; p = p.parentElement) { const s = getComputedStyle(p), g = s.backgroundImage.startsWith('linear') && s.backgroundImage.match(/rgba?\([^)]*\)/); for (const c of [parse(s.backgroundColor), g && parse(g[0])]) if (c && c[3]) { layers.push(c); see *= 1 - c[3]; } if (p === root && p.matches('dialog')) break; } return layers.reverse().reduce((under, c) => over(c, under), [190, 210, 230]); };
 
-  const STICKY = '.parts, .said, .radio .buttons, #live header', texts = [], controls = [];
+  const STICKY = '.parts, .said, .tested, .radio .buttons, #live header', texts = [], controls = [];
   for (const base of roots) {
     const walk = document.createTreeWalker(base, NodeFilter.SHOW_TEXT);
     for (let n = walk.nextNode(); n; n = walk.nextNode()) {

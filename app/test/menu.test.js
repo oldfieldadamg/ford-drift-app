@@ -7,10 +7,12 @@ import cards from '../data/track-cards.json' with { type: 'json' };
 import { TRACKS, choose, weatherFor } from '../src/core/choose.js';
 import { VERSION } from '../src/core/version.js';
 import { nearest } from '../src/ui/focus.js';
-import { GROUPS, groupOf } from '../src/ui/tuning.js';
+import { GROUPS, groupOf } from '../src/ui/tuning-door.js';
 import { PARAM_DEFS } from '../src/physics/car-data.js';
 import { listCars } from '../src/ui/garage-door.js';
 import { REMEMBERED, SETTINGS, TABS, valueOf } from '../src/ui/settings-list.js';
+import { SETUP_KEYS } from '../src/physics/chassis.js';
+import { SETUP_HELP } from '../src/ui/setup-help.js';
 
 test('every setting v4.8 saves is in the menu', () => {
   const live = fs.readFileSync(new URL('../../Ford_Racing_Drift_App_v4.8.html', import.meta.url), 'utf8'), from = live.indexOf('function buildSettings(el){');
@@ -71,3 +73,5 @@ test('races start in low evening sun, unless the player picked another time of d
   assert.deepEqual([after('drift', 'day', 'race').tod, after('race', 'golden', 'drift').tod, after('race', 'night', 'drift').tod, after('ta', 'dusk', 'race').tod], ['golden', 'day', 'night', 'dusk']);
   assert.equal(after('drift', 'day', 'race').sky, 'rain');
 });
+
+test('every slider of the set-up has its help', () => assert.deepEqual(Object.keys(SETUP_HELP).sort(), [...SETUP_KEYS].sort()));

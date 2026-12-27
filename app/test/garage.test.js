@@ -10,15 +10,18 @@ const make = save => createSim({ ...data, save, onEvent: (type, d) => { if (type
 const renamed = v => JSON.parse(JSON.stringify(v ?? null).replaceAll('s:Rally', 's:Dirt').replace('runs on Rally', 'runs on Dirt').replace('Off-road runs on', 'Off-road park runs on')) ?? undefined;
 const numbers = b => Object.fromEntries(Object.entries(b).filter(([, v]) => ['number', 'string', 'boolean'].includes(typeof v)).map(([k, v]) => [k, typeof v === 'number' ? +v.toFixed(6) : v]));
 
+/** On asphalt outside Drift ride height and softness no longer take a share off these two numbers: springs and the height of the weight do it (chassis.js). */
+const spare = (P, { gm, track }) => { if (gm.mode === 'drift' || track === 'offroad' || !P) return P; const { grip: _, yawResp: __, ...rest } = P; return rest; };
 const NEWER = ['mustang', 'f150_raptor_r'], REWORDED = [...NEWER, 'ford_gt_2017', 'toyota_ae86_trueno']; // braking tests found since v4.8; and cars whose sources are told more exactly
 const noAids = (id, P) => (P && id === 'toyota_ae86_trueno' ? { ...P, stability: 0 } : P); // an old car has no stability control
 test('a save from v4.8 gives the same numbers, tunes and words for every car', () => {
   for (const want of live.menu) {
     const sim = make(want.save), { garage, tuning } = sim;
     Object.assign(sim.save.gmTune, want.save.gmTune); // 5.1 starts every race type on its own mode once
-    assert.deepEqual(numbers(sim.params), noAids(want.save.car, want.P), `${want.name}: physics numbers`);
+    assert.deepEqual(spare(numbers(sim.params), want.save), spare(noAids(want.save.car, want.P), want.save), `${want.name}: physics numbers`);
     assert.equal(garage.cars().find(c => c.id === want.save.car).line, want.line, want.name);
-    assert.deepEqual(garage.figures().slice(0, 3).map(f => f[0]), want.figures.slice(0, 3), want.name);
+    const shown = 'grip' in spare({ grip: 1 }, want.save) ? 3 : 2;
+    assert.deepEqual(garage.figures().slice(0, shown).map(f => f[0]), want.figures.slice(0, shown), want.name);
     if (want.save.car === 'redbull_rb22_2026' && want.save.track !== 'offroad' && /Drift|Drag/.test(want.next)) continue; // the F1 car only has Sport / Track now
     const n = tuning.next(), live = renamed(want.next).replace('this car', 'This car'), facts = n.facts.filter(f => !/ESC|no driver aids/.test(f)), said = ['Time attack', 'Race', 'Drag strip'].includes(n.race) ? live.replace(/ · stability control [\d.a-z]+/, '') : live; // on asphalt outside Drift the driver aids stand there now
     if (n.no) assert.ok(live.endsWith(n.no), `${want.name}: ${n.no}`);
@@ -31,7 +34,7 @@ test('a save from v4.8 gives the same numbers, tunes and words for every car', (
     }
     if (want.save.car === 'redbull_rb22_2026' && want.save.track === 'offroad') continue; // it cannot go there, and v4.8 left its tune alone
     tuning.use(tuning.starts().find(s => s.id === (want.save.track === 'offroad' ? 'offroad' : want.save.gm.mode)).chosen);
-    assert.deepEqual(numbers(sim.params), noAids(want.save.car, want.used), `${want.name}: on its drive mode`);
+    assert.deepEqual(spare(numbers(sim.params), want.save), spare(noAids(want.save.car, want.used), want.save), `${want.name}: on its drive mode`);
     assert.deepEqual(sim.save.tuneTag, renamed(want.tags), want.name);
     assert.deepEqual(sim.save.myTune, want.kept, want.name);
   }
@@ -145,4 +148,46 @@ test('a parked car for the menu changes nothing in the save', () => {
   assert.equal(sim.track.pad, true);
   sim.back(); // there is no run to go back to
   assert.equal(sim.mode, 'menu');
+});
+
+test('the set-up of a car: springs, bars, pressures and differential are kept, go into tunes and text, and go back', () => {
+  const sim = make({}), t = sim.tuning, slider = k => t.sliders().find(s => s.def.k === k);
+  assert.ok(slider('sprF') && !slider('soft') && slider('psiF') && t.diff.value === 'welded' && t.test().on === 'drift', 'Drift starts with a welded differential');
+  sim.choose({ track: 'offroad', mode: 'ta', car: 'f150_raptor_r' });
+  assert.ok(slider('sprF') && !slider('psiF') && !slider('camF') && t.diff.value === 'welded' && t.test().on === 'dirt', 'trucks lock theirs on dirt, where pressure and camber have no known effect');
+  sim.choose({ car: 'mustang' });
+  assert.equal(t.diff.value, 'torsen');
+  sim.choose({ track: 'fair', mode: 'ta' });
+  t.use('s:Sport / Track');
+  assert.ok(slider('sprF') && !slider('soft') && t.test());
+  assert.equal(t.next().edited, false);
+  const usual = slider('sprF').value;
+  assert.equal(slider('psiF').text, '33.0 psi');
+  assert.deepEqual([t.diff.value, slider('lockP').text], ['torsen', '40%']);
+  t.set('sprF', usual * 1.5);
+  t.set('arbR', 0);
+  t.setDiff('welded');
+  assert.ok(slider('sprF').changed && slider('lockC').changed && t.next().edited);
+  assert.equal(t.diff.value, 'welded');
+  t.set('preload', 50);
+  assert.equal(t.diff.value, '');
+  assert.equal(t.save('Mine'), undefined);
+  t.use('s:Drag');
+  assert.ok(!slider('sprF').changed && slider('arbR').value > 0);
+  t.use('u:Mine');
+  assert.ok(Math.abs(slider('sprF').value - usual * 1.5) < 1e-9 && slider('arbR').value === 0 && t.reference === 'Mine' && !slider('sprF').changed);
+  const other = make({});
+  other.choose({ track: 'fair', mode: 'ta' });
+  assert.ok(other.tuning.fromText(t.toText()));
+  assert.equal(other.save.tune.arbR, 0);
+  t.use('s:Sport / Track');
+  t.set('sprF', 1e9);
+  assert.equal(slider('sprF').value, slider('sprF').def.max);
+  t.revert('sprF');
+  assert.ok(!('sprF' in sim.save.tune) && !slider('sprF').changed);
+});
+
+test('a tune from before, with softer suspension, has softer springs and bars now', () => {
+  const at = soft => { const sim = make({ tune: { soft }, gm: { mode: 'ta' } }), t = sim.tuning; t.use('mine'); return Object.fromEntries(t.sliders().map(s => [s.def.k, s.value])); }, a = at(0.3), b = at(0.7);
+  assert.ok(Math.abs(b.sprF / a.sprF - 0.81) < 1e-6 && Math.abs(b.arbR / a.arbR - 0.76) < 1e-6, JSON.stringify([a, b]));
 });

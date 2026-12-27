@@ -24,7 +24,7 @@ function stand(sim, c) {
   const base = (truck.wheels.front - truck.wheels.back) / METRE, [L, W] = [base + truck.bumpers.front[0] + truck.bumpers.back[0], truck.width];
   return { truck, origin: truck.wheels.back / METRE + base * truck.front, hubs: [0, 1, 2, 3].map(() => ({ u: 0, turn: 0, load: 0, grip: 1 })), X: [1, 0, 0], Y: [0, 1, 0], Z: [0, 0, 1], turns: truck.mass * (L * L + W * W) / 12 * 0.9, half: [len * AXLE / METRE, wid * 0.39 / METRE], speed() { return this.vx * this.X[0] + this.vy * this.X[1] + this.vz * this.X[2]; } };
 }
-/** In high range: the same water on the model of jumps.js, after its step. tread: how fast the treads run in front and behind, m/s, or nothing: as the road goes by. lock: angle of the front wheels to the right. */
+/** In high range: the same water on the model of jumps.js, after its step. tread: how fast the treads run, m/s, one for each wheel, or nothing: as the road goes by. lock: angle of the front wheels to the right. */
 export function wadeHigh(sim, c, T, dt, tread, lock) {
   const { body } = c.wheels || {};
   if (!body) return;
@@ -43,7 +43,7 @@ export function wadeHigh(sim, c, T, dt, tread, lock) {
   hubs.forEach((h, i) => {
     const w = c.wheels[i], front = i < 2;
     h.u = (w.z - body.z - (front ? 1 : -1) * s.half[0] * METRE * body.a - (i % 2 ? -1 : 1) * s.half[1] * METRE * body.r) / METRE;
-    h.turn = (tread ? tread[front ? 0 : 1] : (c.vx * ca + c.vy * sa) / METRE) / R;
+    h.turn = (tread ? tread[i] : (c.vx * ca + c.vy * sa) / METRE) / R;
     h.load = c.air ? 0 : w.load * truck.mass * 9.81 * (front ? truck.front : 1 - truck.front) / 2;
   });
   let Fx = 0, Fy = 0, Fz = 0, Mx = 0, My = 0, Mz = 0;

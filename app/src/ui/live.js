@@ -1,7 +1,7 @@
 // The tray with the tuning controls during a run (T, or LIVE TUNING in the pause menu). The run waits while it is open.
 import { button, el } from './dom.js';
 import { seatPage } from './seat-page.js';
-import { GROUPS, groupsOf, tuningPage } from './tuning.js';
+import { GROUPS, groupsOf, tuningPage } from './tuning-door.js';
 
 /**
  * root: #live in index.html. run: { hud, seat: from src/seating.js, waits(): the run waits only for this tray, go(): drive on, thumbs(): #touch, if the phone controls are on }.

@@ -178,7 +178,7 @@ export function createCrawler(truck, metre, ground, firm = ground) {
         const q = sunk ? 0 : lo + (hi - lo) * under / (under - over), c = clamp(R - q, 0, FLAT) * lean, force = spoke * squeezed(c);
         nx -= (fx * sinF[k] - bx * cosF[k]) * force; ny -= (fy * sinF[k] - by * cosF[k]) * force; nz -= (fz * sinF[k] - bz * cosF[k]) * force; cx += (hx + dx * q) * force; cy += (hy + dy * q) * force; cz += (hz + dz * q) * force; sum += force;
       }
-      tq[i] = 0; h.push = 0; h.load = 0; h.slip = 0; h.ploughs = 0;
+      tq[i] = 0; h.push = 0; h.load = 0; h.slip = 0; h.uses = 0; h.ploughs = 0;
       if (h.mud && upright === 1 && nz > 1) { // mud is no wall: what it does to the tyre's front is "held". The tyre stands on the ground under the mud
         const e = 0.3, px = cx / sum, py = cy / sum, gx = (firm(px - e, py) - firm(px + e, py)) / (2 * e) + h.falls * fx - h.leans * fy, gy = (firm(px, py - e) - firm(px, py + e)) / (2 * e) + h.falls * fy + h.leans * fx;
         nx = gx * nz; ny = gy * nz;
@@ -193,7 +193,7 @@ export function createCrawler(truck, metre, ground, firm = ground) {
         const px = vx + wy * rz - wz * ry + Z[0] * h.du, py = vy + wz * rx - wx * rz + Z[1] * h.du, pz = vz + wx * ry - wy * rx + Z[2] * h.du, arm = Math.max(0.2, Math.abs((hx - cx) * nx + (hy - cy) * ny + (hz - cz) * nz));
         const sx = h.turn * arm - (px * tx + py * ty + pz * tz), sy = -(px * lx + py * ly + pz * lz), most = s.grip * h.grip * N, fresh = Math.min(1, Math.abs(h.turn * arm) * dt / RELAX);
         h.sx = (h.sx + sx * dt) * (1 - fresh); h.sy = (h.sy + sy * dt) * (1 - fresh * 0.6); // the rubber stretches, and fresh rubber rolls in
-        let along = kb * h.sx + cb * sx, across = kb * h.sy + cb * sy; const asks = Math.hypot(along, across);
+        let along = kb * h.sx + cb * sx, across = kb * h.sy + cb * sy; const asks = Math.hypot(along, across); h.uses = most > 0 ? Math.min(2, asks / most) : 0; // of all the grip it has now
         if (asks > most) { // it slides
           const k = most / asks, held = Math.hypot(h.sx, h.sy) * kb; along *= k; across *= k;
           if (held > most) { h.sx *= most / held; h.sy *= most / held; }
