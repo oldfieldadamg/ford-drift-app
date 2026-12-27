@@ -2,40 +2,44 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { data } from './load.js';
-import trees from '../data/trees.json' with { type: 'json' };
-import woods from '../data/woods.json' with { type: 'json' };
+import fs from 'node:fs';
 import { filesFor, TRACKS } from '../src/core/choose.js';
 import { createSim } from '../src/physics/sim.js';
 import { edgeAt } from '../src/physics/survey.js';
 import { trackQuery } from '../src/physics/track.js';
-import { hasGroves, meadow } from '../src/world/build/groves.js';
+import * as countryside from '../src/world/build/countryside.js';
+import { hasGroves, meadow, sortOf } from '../src/world/build/groves.js';
 import { buildWorld } from '../src/world/build/scene.js';
 import { createCanopy, CANOPY } from '../src/world/canopy.js';
 import { setFor } from '../src/world/grown.js';
+import { REGION } from '../src/world/region.js';
 import { THEMES } from '../src/world/themes.js';
 
 const sim = createSim(data), start = track => { sim.start({ car: ['proving', 'river', 'park', 'rocktrail'].includes(track) ? 'f150_raptor_r' : 'mustang', track, mode: 'drift' }); return sim.track; };
-const kinds = new Set([...trees.kinds, ...woods.kinds].map(k => k.id)), same = ['solid', 'cones', 'walls', 'trunks', 'objects'];
+const json = name => JSON.parse(fs.readFileSync(new URL(`../data/${name}.json`, import.meta.url)));
+const kindsOf = set => new Set(json(set === 'trees' ? set : `trees-${set}`).kinds.map(k => k.id)), dressing = key => (REGION[key] ? { dressed: { country: json(`venues/${key}`).country }, countryside } : {}), same = ['solid', 'cones', 'walls', 'trunks', 'objects'];
 
-for (const key of ['fair', 'spa', 'ddc', 'ebisukita', 'dirttest', 'offroad', 'motorlandsp', 'drag', 'river']) test(`${key}: groves change nothing that a car can hit`, () => {
-  const T = start(key), plain = buildWorld({ key, track: T, pad: sim.pad, zones: true }), world = buildWorld({ key, track: T, pad: sim.pad, zones: true, groves: true }), half = T.width / 2;
+for (const key of ['fair', 'spa', 'zandvoort', 'ddc', 'ebisukita', 'dirttest', 'offroad', 'motorlandsp', 'drag', 'river']) test(`${key}: groves change nothing that a car can hit`, () => {
+  const T = start(key), groves = setFor(T.theme, key), kinds = kindsOf(groves), plain = buildWorld({ key, track: T, pad: sim.pad, zones: true, ...dressing(key) }), world = buildWorld({ key, track: T, pad: sim.pad, zones: true, groves, ...dressing(key) }), half = T.width / 2;
   for (const k of same) assert.deepEqual(world[k], plain[k], k);
-  assert.equal(world.grown, 'trees');
+  assert.deepEqual(world.woods, plain.woods);
+  assert.equal(world.grown, groves);
   assert.ok(world.trees.length > 100, `${world.trees.length}`);
-  const solid = new Set(world.solid.c.map(([x, z]) => `${x.toFixed(1)} ${z.toFixed(1)}`));
+  const solid = new Set(world.solid.c.concat(world.woods || []).map(([x, z]) => `${x.toFixed(1)} ${z.toFixed(1)}`));
   let soft = 0;
   for (const t of world.trees) {
-    assert.ok(kinds.has(t.kind) && Number.isFinite(t.y) && t.tall > 3 && t.tall < 280 && t.tint.length === 4, JSON.stringify(t));
+    assert.ok(kinds.has(t.kind) && Number.isFinite(t.y) && t.tall > 3 && t.tall < 320 && t.tint.length === 4, JSON.stringify(t));
     if (t.bush || solid.has(`${t.x.toFixed(1)} ${t.z.toFixed(1)}`)) continue;
     soft++;
     assert.ok(trackQuery(sim, T, t.x, t.z, half + 400).d - half > 335, 'a tree that a car could drive through, near the road');
   }
   if (T.pad || T.course) assert.equal(soft, 0); // people drive everywhere there
-  for (const [x, z, hx, hz] of world.solid.b) for (const t of world.trees) assert.ok(solid.has(`${t.x.toFixed(1)} ${t.z.toFixed(1)}`) || Math.hypot(t.x - x, t.z - z) > Math.min(hx, hz), 'a tree inside a building');
+  const city = world.city?.b || [0, 0]; // drawn nowhere, see leaveOutCity()
+  for (const [x, z, hx, hz] of world.solid.b.filter((_, i) => i < city[0] || i >= city[1])) for (const t of world.trees) assert.ok(solid.has(`${t.x.toFixed(1)} ${t.z.toFixed(1)}`) || Math.hypot(t.x - x, t.z - z) > Math.min(hx, hz), 'a tree inside a building');
 });
 
 test('grass keeps off the road, the run-off and the gravel', () => {
-  const T = start('suzuka'), { free } = buildWorld({ key: 'suzuka', track: T, pad: sim.pad, groves: true }), grows = meadow(T, sim.pad, free, THEMES.fair.ground), half = T.width / 2;
+  const T = start('suzuka'), { free } = buildWorld({ key: 'suzuka', track: T, pad: sim.pad, groves: 'japan' }), grows = meadow(T, sim.pad, free, THEMES.fair.ground), half = T.width / 2;
   let some = 0;
   for (let i = 0; i < T.pts.length; i += 41) for (let off = -half; off < 320; off += 9) {
     const p = T.pts[i], n = T.nrm[i], x = p[0] + n[0] * (half + off), z = p[1] + n[1] * (half + off);
@@ -53,12 +57,20 @@ test('Ebisu Minami: the same walls and trunks with grown trees, and none on the 
 });
 
 test('every track with trees loads the files of its country', () => {
-  for (const key of Object.keys(TRACKS)) { const T = start(key), set = T.park ? 'trees' : key === 'rocktrail' ? undefined : setFor(T.theme); assert.equal(filesFor(key).growth, set, key); }
+  for (const key of Object.keys(TRACKS)) { const T = start(key), set = T.park ? 'trees' : key === 'rocktrail' ? undefined : setFor(T.theme, key); assert.equal(filesFor(key).growth, set, key); }
   assert.ok(!hasGroves('city') && !hasGroves('touge'));
 });
 
+test('every region has the trees and bushes that its tracks ask for, and their shares add up to one', () => {
+  const asks = [...Object.entries(REGION).map(([key, set]) => [set, countryside.GROVES[json(`venues/${key}`).country]]), ...['fair', 'ddc', 'ridge'].map(t => ['michigan', sortOf(t)]), ['trees', sortOf('dirt')]];
+  for (const [set, sort] of asks) for (const list of [sort.kinds, sort.bushes]) {
+    for (const [id] of list) assert.ok(kindsOf(set).has(id), `${set}: ${id}`);
+    assert.ok(Math.abs(list.reduce((v, k) => v + k[1], 0) - 1) < 1e-9, `${set}: ${JSON.stringify(list)}`);
+  }
+});
+
 test('single trees throw shade, but open land far away stays in the sun', () => {
-  const T = start('fair'), { trees: list } = buildWorld({ key: 'fair', track: T, pad: sim.pad, groves: true }), canopy = createCanopy(T, list, () => 0, false), [x, y] = T.pts[0];
+  const T = start('fair'), { trees: list } = buildWorld({ key: 'fair', track: T, pad: sim.pad, groves: 'michigan' }), canopy = createCanopy(T, list, () => 0, false), [x, y] = T.pts[0];
   canopy.sun({ sun: [-0.45, 0.72, -0.52] });
   canopy.update({ x, y }, true);
   assert.deepEqual([CANOPY.uWoods.value, CANOPY.uShaded.value, CANOPY.uBeyond.value], [0, 1, 0]);

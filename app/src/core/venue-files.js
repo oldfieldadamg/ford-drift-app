@@ -1,5 +1,6 @@
 // Our own scenery (tools/scenery/): which pieces stand on a track, their models and pictures. Fetched with the track that has them; without them the game goes on, with nothing there and nothing to hit.
 import { SRGBColorSpace, LinearFilter, LinearMipmapLinearFilter, Texture } from 'three';
+import { THEMES } from '../world/themes.js';
 
 const venues = import.meta.glob('../../data/venues/*.json', { import: 'default' });
 const metas = import.meta.glob('../../data/scenery/*.json', { import: 'default' });
@@ -9,6 +10,11 @@ const pictures = import.meta.glob('../../data/scenery/*.webp', { import: 'defaul
 const sets = new Map(), jobs = new Map(), ready = new Map();
 /** What is there for a track: { venue, kit: world/venue-kit.js, sets: { [name]: { meta, buffer } }, cells, texture }, or undefined. */
 export const venueOf = track => ready.get(track);
+/** Sky, light and ground of a track: of its theme, or those of its region (world/build/regions.js). */
+export function themeOf(track, theme) {
+  const own = ready.get(track), look = own?.venue.country && own.kit.countryside.LOOK[own.venue.country];
+  return look ? { ...THEMES[look.light], ...look } : THEMES[theme];
+}
 
 function once(map, key, make) {
   if (!map.has(key)) { const job = make(); map.set(key, job); job.catch(() => map.delete(key)); }

@@ -95,6 +95,7 @@ function circuit(key, plan) {
     for (let k = 0, put = 0; k < 14 && put < 6; k++) put += beside(k % 2 ? 'circuit/lorry' : 'circuit/lorry-dark', i, -190 + k * 34, side * (hw + 175 + 170), { turn: Math.PI / 2 }); // the lorries behind it
   }
   const start = Math.floor(n * 0.015) + 12, near = (what, more) => { for (let k = 0; k < 90; k++) for (const side of [1, -1]) if (tryNear(what, start + (k % 2 ? -1 : 1) * k * 4, side, 105, 330, 32, more)) return true; return false; };
+  if (!world.pits && plan.country) near('circuit/pits') || near('circuit/pits-4'); // no plain one there: wherever there is room
   beside(flags, start + 6, 0, hw + 100) || beside(flags, start + 6, 0, -hw - 100) || near(flags);
   R.big.forEach(what => near(what) || console.log(`  ${key}: no room for ${what}`));
   R.stalls.forEach(what => near(what));

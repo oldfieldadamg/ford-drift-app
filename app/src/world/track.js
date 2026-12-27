@@ -6,7 +6,6 @@ import { buildWorld } from './build/scene.js';
 import { underwood } from './build/woods.js';
 import { meadow } from './build/groves.js';
 import { grownIn, growth } from './grown.js';
-import { THEMES } from './themes.js';
 import { createCanopy } from './canopy.js';
 import { createLampLight } from './lamp-light.js';
 import { createLand } from './land.js';
@@ -16,7 +15,7 @@ import { createSpectators } from '../render/spectators.js';
 import { createCampLife } from '../render/camp-life.js';
 import { createGrass } from '../render/grass.js';
 import { createTrees } from '../render/trees.js';
-import { venueOf } from '../core/venue-files.js';
+import { themeOf, venueOf } from '../core/venue-files.js';
 import { drawBoards } from './signs.js';
 
 /** What every track shares; made once per page. scenery: from loadScenery(), surfaces: from createSurfaces(). */
@@ -27,7 +26,7 @@ export function trackMaterials(surfaces, { signs, people }) {
 /** phone: fewer trees with every leaf. key: track id, track: sim.track, pad: sim.pad, zones: draw the drift zones. world: from buildWorld, if it is there already. */
 export function createTrack({ key, track, pad, zones, world, lush = true, phone = false }, materials) {
   let shaded = true, grassy = true;
-  world ||= buildWorld({ key, track, pad, zones, ...grownIn(track.theme, lush), dressed: venueOf(key)?.venue, countryside: venueOf(key)?.kit.countryside });
+  world ||= buildWorld({ key, track, pad, zones, ...grownIn(track.theme, lush, key), dressed: venueOf(key)?.venue, countryside: venueOf(key)?.kit.countryside });
   const { grown } = world, woods = grown === 'woods', set = grown || 'trees';
   const group = new Group();
   const add = (geometry, material) => {
@@ -44,7 +43,7 @@ export function createTrack({ key, track, pad, zones, world, lush = true, phone 
   const boards = world.boards && drawBoards(world.boards), painted = boards && materials.picture(boards.texture);
   if (boards) add(toGeometry(boards.vertices, true), painted);
   const files = venueOf(key), cloth = files && materials.picture(files.texture), dressing = files?.kit.createDressing(files, { shape: materials.shape, cloth });
-  const objects = createObjects(files ? files.kit.regional(rest, files) : rest, { ...materials, cloth }, height), people = materials.people.place(world.people, hills), trees = materials.trees.place(world.trees, set, phone && !track.park), grass = materials.grass.place(growing(track, pad, world), height, set), canopy = createCanopy(track, world.trees, height, woods), camp = createCampLife(world.camp), parked = createParked(world.parked);
+  const objects = createObjects(files ? files.kit.regional(rest, files) : rest, { ...materials, cloth }, height), people = materials.people.place(world.people, hills), trees = materials.trees.place(world.trees, set, phone && !track.park), grass = materials.grass.place(growing(track, pad, world, key), height, set), canopy = createCanopy(track, world.trees, height, woods), camp = createCampLife(world.camp), parked = createParked(world.parked);
   const lamps = createLampLight(world.objects, track.pts, track.elev && height, materials.beam);
   group.add(...land.meshes, ...objects.meshes, ...people.meshes, ...trees.meshes, ...grass.meshes, ...camp.meshes, ...parked.meshes, ...dressing?.meshes || [], lamps.mesh);
   return {
@@ -72,10 +71,10 @@ export function createTrack({ key, track, pad, zones, world, lush = true, phone 
 }
 
 /** What covers the ground around the car. */
-function growing(track, pad, { grown, free, floor }) {
+function growing(track, pad, { grown, free, floor, grove }, key) {
   if (track.park) return parkGrass(track.park);
   if (grown === 'woods') return underwood(track, pad, floor);
-  return grown && !track.course && !track.pad && meadow(track, pad, free, THEMES[track.theme].ground);
+  return grown && !track.course && !track.pad && meadow(track, pad, free, themeOf(key, track.theme).ground, grove);
 }
 
 function lift(geometry, height) {

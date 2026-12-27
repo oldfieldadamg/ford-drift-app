@@ -3,7 +3,7 @@
 import { BufferAttribute, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Mesh } from 'three';
 
 const SIDE = 66, GAP = 10.17, REACH = 325, STEP = 3; // spots along a side, units between them, how far they are seen, and how many spots the car goes before the next ones are planted
-const PICTURES = { trees: [2, 3, 0], woods: [0, 1, 2, 3] }, EDGE = 3 / 1024, HIGH = 156 / 1024, TOP = 642 / 1024; // column of each kind on the picture
+const PICTURES = { woods: [0, 1, 2, 3], others: [2, 3, 0] }, EDGE = 3 / 1024, HIGH = 156 / 1024, TOP = 642 / 1024; // column of each kind on the picture
 const hash = (i, j, k) => { const v = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return v - Math.floor(v); };
 
 const NONE = { meshes: [], update() {}, dispose() {} };
@@ -30,7 +30,7 @@ export function createGrass(surfaces, growth) {
         who[at * 2] = i; who[at * 2 + 1] = j;
         const x = (i + hash(i, j, 1)) * GAP, y = (j + hash(i, j, 2)) * GAP, it = grows(x, y, hash(i, j, 3));
         if (!it) { spot.array[at * 4 + 3] = 0; return; }
-        const left = PICTURES[set][it.kind] / 4 + EDGE, right = left + 0.25 - 2 * EDGE, flip = hash(i, j, 4) < 0.5;
+        const left = (PICTURES[set] || PICTURES.others)[it.kind] / 4 + EDGE, right = left + 0.25 - 2 * EDGE, flip = hash(i, j, 4) < 0.5;
         spot.array.set([x, height(x, y) - 0.3, y, it.high * (0.7 + 0.6 * hash(i, j, 5))], at * 4);
         cell.array.set([flip ? right : left, flip ? left : right, TOP, 1.6], at * 4);
         const k = 0.88 + 0.24 * hash(i, j, 6); paint.array.set([it.tint[0] * k, it.tint[1] * k, it.tint[2] * k, 0], at * 4);

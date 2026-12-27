@@ -27,7 +27,7 @@ import { createRubber } from './render/rubber.js';
 import { createStance, feetOf } from './render/stance.js';
 import { loadPhotos } from './world/photos.js';
 import { createSurfaces } from './world/surface.js';
-import { THEMES } from './world/themes.js';
+import { themeOf } from './core/venue-files.js';
 import { createTrack, trackMaterials } from './world/track.js';
 import { lampPower, skyFor } from './world/weather.js';
 import { mirrorCar } from './world/wet.js';
@@ -36,7 +36,7 @@ import { mirrorCar } from './world/wet.js';
 export function createStage(canvas, scenery) {
   const renderer = createRenderer(canvas), rain = createRain(canvas), surfaces = createSurfaces(), materials = trackMaterials(surfaces, scenery);
   const cover = createCover(), leaves = createLeaves(), marks = createMarks(), earth = createEarth(surfaces.ruts, cover), smoke = createSmoke(cover), kinds = carMaterials(null), life = createLife(surfaces.shape), cockpit = createCockpit(renderer.cabin), stance = createStance(), contact = createContact(), flex = createFlex(), rubber = createRubber(marks.add), guide = createGuideLine(), dust = createBlowingDust(), hollows = createHollows(surfaces, SOIL_LOOKS, soilShown);
-  let car, shown, feet = feetOf(), track, hills, river, lamps = 0, wet = false, inside = false, gone = 0; // gone: units driven, for the streaks of speed
+  let car, shown, feet = feetOf(), track, hills, river, lamps = 0, place, wet = false, inside = false, gone = 0; // gone: units driven, for the streaks of speed
   renderer.early = (gl, camera, width, height) => { hollows.prepare(gl, camera); cover.prepare(gl, camera, renderer.scene.children.filter(o => o.isGroup && o !== track.group && o !== river?.group), !inside && smoke.count > 0, width, height); };
   canvas.addEventListener('webglcontextlost', surfaces.photos.lost);
   renderer.scene.add(marks.mesh, leaves.mesh, hollows.mesh, ...earth.meshes, smoke.mesh, life.mesh, guide.mesh);
@@ -53,6 +53,7 @@ export function createStage(canvas, scenery) {
       if (track) { renderer.scene.remove(track.group); track.dispose(); }
       if (river) { renderer.scene.remove(river.group); river.dispose(); river = undefined; }
       const T = sim.track;
+      place = key;
       track = createTrack({ key, track: T, pad: sim.pad, zones, world, lush: sim.save.opts.lush !== false, phone: isPhone(window) }, materials);
       renderer.scene.add(track.group);
       if (T.water) renderer.scene.add((river = createWater(T.water, cover)).group);
@@ -62,7 +63,7 @@ export function createStage(canvas, scenery) {
     },
     /** Other weather or another time of day over the same track. Returns the reflections too. */
     setLight(sim, weather) {
-      const sky = skyFor(THEMES[sim.track.theme], weather), env = renderer.setSky(sky);
+      const sky = skyFor(themeOf(place, sim.track.theme), weather), env = renderer.setSky(sky);
       kinds.setEnv(env);
       cockpit.light(sky, env);
       wet = weather.sky === 'rain';
