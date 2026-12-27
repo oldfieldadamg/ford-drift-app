@@ -1,0 +1,1 @@
+var e=new URL(`woods-CRuLTHsT.bin`,import.meta.url).href;export{e as default};

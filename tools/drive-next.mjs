@@ -284,6 +284,35 @@ async function fingers() {
   await page.close();
 }
 
+/** Upright with tilt steering, one thumb does it all: from the gas over to HAND BRAKE and CLUTCH and back, and the gas stays. */
+async function oneThumb() {
+  const { page, problems } = await newPage(393, 852, { hasTouch: true, isMobile: true });
+  await page.goto(origin() + '?track=skid#test');
+  await page.waitForSelector('#shade [data-do="start"]', { timeout: 60000 });
+  await page.tap('#shade [data-do="start"]');
+  await page.waitForFunction(() => !game.paused);
+  await page.evaluate(() => { window.requestAnimationFrame = () => 0; });
+  const wire = await page.context().newCDPSession(page), send = (type, points) => wire.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y]) => ({ x, y, id: 1 })) });
+  const bad = [], read = async fits => { // a move arrives with one of the next pictures
+    let now;
+    for (let i = 0; i < 40; i++) { now = await page.evaluate(() => { const { throttle, hand, clutch } = game.touch.read(); return { throttle, hand: !!hand, clutch: !!clutch }; }); if (fits(now)) return true; await page.waitForTimeout(50); }
+    return false;
+  };
+  for (const swap of [false, true]) {
+    const at = await page.evaluate(o => { Object.assign(game.sim.save.opts, o); game.layout('drift'); return Object.fromEntries(['tbar', 'hand', 'clutch'].map(k => { const r = document.querySelector(`#touch .${k}`).getBoundingClientRect(); return [k, { x: r.x + r.width / 2, y: r.y + r.height / 2, left: r.left, right: r.right, top: r.top, height: r.height }]; })); }, { swap, steerMode: 'tilt', pedals: 'slider', hudStyle: 'clean' });
+    const gas = [at.tbar.x, at.tbar.top + at.tbar.height * 0.15], gap = swap ? at.hand.left - at.tbar.right : at.tbar.left - at.hand.right, say = what => bad.push(`${what} (${swap ? 'left' : 'right'}-handed)`);
+    if (gap < 4 || gap > 20) say(`HAND BRAKE is ${Math.round(gap)} px from the bar`);
+    const move = async (type, points, fits, what) => { await send(type, points); if (!await read(fits)) say(what); };
+    await move('touchStart', [gas], n => n.throttle > 0.7 && !n.hand && !n.clutch, 'no gas');
+    await move('touchMove', [[at.hand.x, at.hand.y]], n => n.hand && !n.clutch && n.throttle > 0.7, 'HAND BRAKE does not work from the gas');
+    await move('touchMove', [[at.clutch.x, at.clutch.y]], n => n.clutch && !n.hand && n.throttle > 0.7, 'CLUTCH does not work from the gas');
+    await move('touchMove', [gas], n => n.throttle > 0.7 && !n.hand && !n.clutch, 'the way back to the gas fails');
+    await move('touchEnd', [], n => !n.throttle && !n.hand && !n.clutch, 'something stays pressed');
+  }
+  check('one thumb: gas, handbrake and clutch with the phone upright', !bad.length && !problems.length, [...bad, ...problems].slice(0, 3).join(' | ') || 'both hands tried');
+  await page.close();
+}
+
 async function gamepad() {
   const { page, problems } = await newPage(480, 270);
   await page.addInitScript(() => {
@@ -402,7 +431,7 @@ async function drive(track, car, mode, gm) {
 }
 
 try {
-  if (!named.length) { await skidPad(); await Promise.all([garage(), phone(), gamepadOnPhone()]); await fingers(); await seat({ newPage, origin, check }, shots); await Promise.all([gamepad(), races()]); await menuChecks({ newPage, origin, check, shots }); await builderChecks({ newPage, origin, check, shots }); await soundChecks({ newPage, origin, check, shots }); await workshopChecks({ newPage, origin, check, shots }); await onlineChecks({ newPage, origin, check, shots }); }
+  if (!named.length) { await skidPad(); await Promise.all([garage(), phone(), gamepadOnPhone()]); await fingers(); await oneThumb(); await seat({ newPage, origin, check }, shots); await Promise.all([gamepad(), races()]); await menuChecks({ newPage, origin, check, shots }); await builderChecks({ newPage, origin, check, shots }); await soundChecks({ newPage, origin, check, shots }); await workshopChecks({ newPage, origin, check, shots }); await onlineChecks({ newPage, origin, check, shots }); }
   if (named.includes('menu')) await menuChecks({ newPage, origin, check, shots });
   if (named.includes('builder')) await builderChecks({ newPage, origin, check, shots });
   if (!named.length || named.includes('cockpit')) await cockpitChecks({ newPage, origin, check, shots });
@@ -415,9 +444,10 @@ try {
   if (!named.length || named.includes('report')) await reportChecks({ newPage, origin, check, shots });
   if (!named.length || named.includes('screens')) await screenChecks({ newPage, origin, check, shots });
   if (named.includes('modes')) await races();
-  if (named.includes('phone')) { await Promise.all([phone(), gamepad(), gamepadOnPhone()]); await fingers(); await seat({ newPage, origin, check }, shots); }
+  if (named.includes('thumb')) await oneThumb();
+  if (named.includes('phone')) { await Promise.all([phone(), gamepad(), gamepadOnPhone()]); await fingers(); await oneThumb(); await seat({ newPage, origin, check }, shots); }
   if (named.includes('seat')) await seat({ newPage, origin, check }, shots);
-  const names = named.length ? named.filter(n => !['screens', 'launch', 'replay', 'phone', 'modes', 'cockpit', 'menu', 'sound', 'builder', 'workshop', 'online', 'report', 'saves', 'seat'].includes(n)) : [...Object.keys(CARS), ...Object.keys(TRACKS)], queue = names.map(n => (Object.hasOwn(CARS, n) ? ['skid', n] : [n]));
+  const names = named.length ? named.filter(n => !['screens', 'launch', 'replay', 'phone', 'modes', 'cockpit', 'menu', 'sound', 'builder', 'workshop', 'online', 'report', 'saves', 'seat', 'thumb'].includes(n)) : [...Object.keys(CARS), ...Object.keys(TRACKS)], queue = names.map(n => (Object.hasOwn(CARS, n) ? ['skid', n] : [n]));
   const field = { bots: 7, botCars: 'mixed', grid: 'back' };
   if (!named.length || named.includes('modes')) { // seven other cars, a drag race, tandem; the last three are the closest to the limits
     for (const t of ['suzuka', 'nurb', 'offroad', ...MOUNTAINS]) queue.push([t, undefined, 'race', field]);

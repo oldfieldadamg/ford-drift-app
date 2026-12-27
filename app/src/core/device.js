@@ -11,8 +11,9 @@ export function firstDefaults(opts, phone) {
   const o = { ...opts };
   if (!o.v37) { o.v37 = 1; o.tiltInv = false; if (phone) o.steerMode = 'tilt'; }
   if (!o.vtc2) {
-    Object.assign(o, { vtc2: 1, pedals: 'slider', gears: 'auto', footTwo: true, camDr: 0, camGr: 4 });
+    Object.assign(o, { vtc2: 1, pedals: 'slider', gears: 'auto', camDr: 0, camGr: 4 });
     if (phone) o.steerMode = 'tilt';
   }
+  if (!o.v510) { o.v510 = 1; o.footTwo = false; } // two bars were the default up to 5.9: one for everybody, once, and whoever wants two turns them on again
   return o;
 }
