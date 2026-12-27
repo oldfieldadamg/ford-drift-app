@@ -23,8 +23,10 @@ test('the chase camera sits behind the car, further back at speed', () => {
   close(v.target, [1044, 7, 500]);
   close([v.fov], [60]);
   v = moveCamera(cam, at({ sp: 400, vx: 400 }), { camera: CAMERAS[0] }, 1 / 60);
-  close(v.eye, [1000 - 142 - 24, 106, 500]);
+  close(v.eye, [1000 - 142 - 24 * 4 / 60, 106, 500]);
   close([v.fov], [60 + 4.5 * 4 / 60]);
+  for (let i = 0; i < 300; i++) v = moveCamera(cam, at({ sp: 400, vx: 400 }), { camera: CAMERAS[0] }, 1 / 60);
+  close(v.eye, [1000 - 142 - 24, 106, 500], 1e-3);
 });
 
 test('the close camera stays above the roof, and follows the slide by 55%', () => {

@@ -11,7 +11,7 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - Japan's mapping agency (GSI) has not said whether a public game from its heights needs approval. Adam released Minami knowing that. If the agency asks, take the track out. Keep its credit in HELP and README.
 - Going back to v4.8 takes one command and a push: "Releasing" in `CLAUDE.md`.
 
-- **On trial: mud and dirt** (`docs/mud.md`). Adam, Dec 26: looks good, 45 to 50 pictures a second in the bog; sound since wheel speed counts, but "a little too easy to get through". So there are three mud tests in the park's Surface Lab now (START ELSEWHERE, Mud Tests and Deep Bog): Shallow Mud, the bog from before as Medium Bog, and a Deep Bog with a ramp down at both ends, two rutted paths that need wheel speed and a middle rut that hangs a truck up. Mud gets heavier with depth and grip follows the clay under it. Not judged yet. Mud and dust stay on the player's car, and water and rain wash them off.
+- **On trial: mud and dirt** (`docs/mud.md`). Adam, Dec 26: looks good, 45 to 50 pictures a second in the bog; sound since wheel speed counts, but "a little too easy to get through". So there are three mud tests in the park's Surface Lab now (START ELSEWHERE, Mud Tests and Deep Bog): Shallow Mud, the bog from before as Medium Bog, and a Deep Bog with a ramp down at both ends, two rutted paths that need wheel speed and a middle rut that hangs a truck up. Mud gets heavier with depth and grip follows the clay under it. Adam, Dec 26: "Mud bogs are great." Mud and dust stay on the player's car, and water and rain wash them off.
 - The drone replay's flight is loaded when it is opened, which made room for this: start download 3.046 of 3.05 MB, also with the cluster, because the help below the settings is loaded with their page now.
 - **On trial: one bar for gas and brake** by default, and one thumb for everything upright (from `claude/project-thread-k3y380`; setting "Separate brake slider").
 - **On trial: the sports car cluster**, which Adam picked on Dec 26: new readouts everywhere (how they work: `CLAUDE.md`, "Readouts of a run"), with the warning lights, which Adam finds fine. New: live gap to the best lap, slip angle and chain at the car, a size setting for computers and tablets. With the phone upright the ring stands in front of the car, because the pedals are behind it. Never seen on a real phone. Pictures of the HUD in 5.9: `docs/hud/`. Adam has not said whether to build the start screen with On-road and Off-road (a mockup).
@@ -19,6 +19,7 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 
 ## Next
 
+- **Screen shake and mountain roads**, for the test version, not judged by Adam yet: roads without steps, and only big hits, rollovers and real jumps shake the picture (`shakeView()` in `physics/events.js`). Pinned by Adam: Haruna's surroundings from pictures or OpenStreetMap.
 - **Driver aids**: opponents still use the simple limit; no figures from a phone.
 - **Wheels**: Adam may supply rim models (what a file must be like: `docs/wheel-sizes.md`). Assumed: rim widths of the GTD, sizes of the RB22.
 - **Left from Astra's review**: the tyre formula wants the outside diameter, not the rim (`tyre-pressure.js`), which moves the ramp travel; rut drag for each wheel; rolling resistance in Drift.

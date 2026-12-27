@@ -1,4 +1,5 @@
 // Mountain roads: height data into a road with banks, and its walls.
+import { roadHeight } from './terrain.js';
 import { trackQuery } from './track.js';
 
 function v30Area(sim,T){const A=sim.TOUGE.areas[T.dem];if(!A._h){const b=atob(A.d),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);A._h=new Int16Array(u.buffer);}return A;}
@@ -14,10 +15,11 @@ export function v30PrepDem(sim,T){
  // so the raw samples catch the hillside; two box passes = a triangular window)
  const P=T.pts,n=P.length,h0=new Float32Array(n);for(let i=0;i<n;i++)h0[i]=raw(P[i][0],P[i][1]);
  const eh=v30Box(v30Box(h0,n,60),n,60);
+ const high=(i,x,z)=>sim.as48?eh[i]:roadHeight(P,eh,i,x,z,true);
  // a fine height field along the road: flat shelf across the road, blending back into the real terrain ~28 m out.
  // Where two arms of a hairpin stack close together a grid cannot hold the step between them, so those cells are
  // marked and answered exactly from the nearest arm instead.
- const hw=T.width/2,SH=hw+14,BL=280,RB=SH+BL,CG=16,tiles=new Map(),key=(a,b)=>a*1048576+b,FAR=80;
+ const hw=T.width/2,SH=hw+14,BL=280,RB=SH+BL,CG=16,tiles=new Map(),key=(a,b)=>a*1048576+b,FAR=sim.as48?80:30; // FAR: points along the road from which on it counts as another arm. With 80 the tightest hairpins were missed, and the inner lane climbed up to 1 m towards the arm beside it
  for(let i=0;i<n;i++){const px=P[i][0],pz=P[i][1],e=eh[i];
   const ix0=Math.floor((px-RB)/CG),ix1=Math.ceil((px+RB)/CG),iz0=Math.floor((pz-RB)/CG),iz1=Math.ceil((pz+RB)/CG);
   for(let tx=ix0>>5;tx<=ix1>>5;tx++)for(let tz=iz0>>5;tz<=iz1>>5;tz++){let t=tiles.get(key(tx,tz));
@@ -30,10 +32,10 @@ export function v30PrepDem(sim,T){
  const shape=(e,r,d)=>{const u=Math.min(1,Math.max(0,(d-SH)/BL)),s=u*u*(3-2*u);return e+(r-e)*s;};
  tiles.forEach((t,k)=>{const tx=Math.floor(k/1048576+1e-9),tz=k-tx*1048576;
   for(let q=0;q<1024;q++){const ix=(tx<<5)+(q&31),iz=(tz<<5)+(q>>5),r=raw(ix*CG,iz*CG);
-   if(t.d[q]>=1e12){t.h[q]=r;continue;}const d=Math.sqrt(t.d[q]),d2=Math.sqrt(t.d2[q]);
+   if(t.i[q]<0){t.h[q]=r;continue;}t.h[q]=high(t.i[q],ix*CG,iz*CG);const d=Math.sqrt(t.d[q]),d2=Math.sqrt(t.d2[q]);
    if(d<RB&&d2-d<3*CG&&Math.abs(eh[t.i[q]]-shape(t.h[q],r,d))>=0)t.c[q]=d2<RB?1:0;
    t.h[q]=shape(t.h[q],r,d);}t.d=t.d2=t.i=null;});
- const exact=(x,z)=>{const q=trackQuery(sim,T,x,z);return shape(eh[q.mi],raw(x,z),q.md);};
+ const exact=(x,z)=>{const q=trackQuery(sim,T,x,z);return shape(high(q.mi,x,z),raw(x,z),q.md);};
  let lk=-1,lt=null;
  const node=(ix,iz)=>{const k=key(ix>>5,iz>>5);if(k!==lk){lk=k;lt=tiles.get(k)||null;}return lt?lt.h[((iz&31)<<5)|(ix&31)]:raw(ix*CG,iz*CG);};
  const cont=(ix,iz)=>{const k=key(ix>>5,iz>>5);if(k!==lk){lk=k;lt=tiles.get(k)||null;}return lt?lt.c[((iz&31)<<5)|(ix&31)]:0;};
