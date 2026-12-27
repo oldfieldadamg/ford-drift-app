@@ -31,6 +31,7 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - "Tilt steering": "Tilt steering reacts sooner and works the same however far you lean the phone back. If you raised Tilt sensitivity, you may want to lower it."
 - "Turning": stability control stays out of clean corners, and cars turn in a little sooner.
 - "Volk Racing TE37": "New wheels in the garage. Their spokes get more concave with width and offset, as on the real ones. In 14 and 15 inches they have the concave shape of the small TE37, and the deep-rim TE37V is a style of its own."
+- "Counter-steer help": "It only steers now, the same way in every car and truck. The gas on dirt is all yours, so trucks slide more with your foot down."
 - "Turn past the grip": "With full steering the front wheels now keep turning, so you feel and hear when the tires run out. A small pair of front wheels lights up while they are."
 - "Map": "It follows the car and zooms out with speed."
 - "Clearer touch buttons": "The handbrake is a round button with a lever, and the clutch shows the left one of three pedals."
@@ -55,7 +56,7 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - Low range has the real dirt grip, 0.68; high range has about 1 g. Adam is asked which one to use.
 - The cockpit view: Adam said "not right atm in some cars". Ask which zoom and height they end up with; they could become the usual ones.
 - Opponents leave no ruts yet. Two limits in `jumps.test.js` are a little wider for the soft ground (0.09 s, 32).
-- Trucks and SUVs show their wheels turned at speed on dirt because Adam wants to see it; the help lifts off the gas instead of steering against the slide (`TRUCK` in `dirt.js`).
+- Counter-steer help only steers now, with the same numbers for every car and truck, and never touches the gas (Adam, Dec 27). So at full gas on dirt trucks slide at about 24 degrees with opposite lock again, instead of 9 with the wheels in the corner; Adam has not driven it yet. ABS, traction and stability control still do nothing on dirt.
 - On phones, a truck with LOW and LOCK has its own places for messages, drift zone and grade (`:has(.ranges)` in `hud.css`); `drive-next.mjs screens --part=layouts` checks a car and a truck.
 - Soft ground and water have no measured frame rate on a phone. Adam on the soft ground: "It works fine". Settings > View turns the holes off.
 - `drive-all.mjs proving` reports jumps up to 16 m high (full gas over the 60% hill) and RECOVER that does not help on it (road cars in Drift need a run-up there). Both are as they should be.
