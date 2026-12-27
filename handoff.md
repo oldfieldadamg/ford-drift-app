@@ -33,13 +33,14 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - "Volk Racing TE37": "New wheels in the garage. Their spokes get more concave with width and offset, as on the real ones. In 14 and 15 inches they have the concave shape of the small TE37, and the deep-rim TE37V is a style of its own."
 - "Turn past the grip": "With full steering the front wheels now keep turning, so you feel and hear when the tires run out. A small pair of front wheels lights up while they are."
 - "Map": "It follows the car and zooms out with speed."
+- "Clearer touch buttons": "The handbrake is a round button with a lever, and the clutch shows the left one of three pedals."
 - Mud, dirty cars and the three bogs still need a line.
 
 - **New, from `claude/project-thread-vskbp8`: Volk Racing TE37** as a wheel style (`docs/te37.md`), shaped by size and offset, with an offset slider under GARAGE, Wheels. Adam, Dec 27: "Volks are decent"; since then the 14 and 15 inch ones have the shape Adam linked, and `te37v` is a second style. Those two are not judged yet.
 
 ## Next
 
-- **Screen shake and mountain roads**, for the test version, not judged by Adam yet: roads without steps, and only big hits, rollovers and real jumps shake the picture (`shakeView()` in `physics/events.js`). Pinned by Adam: Haruna's surroundings from pictures or OpenStreetMap.
+- **Screen shake and mountain roads**, on the test version; Adam, Dec 27: "Much better.  Put it in next release": roads without steps, and only big hits, rollovers and real jumps shake the picture (`shakeView()` in `physics/events.js`). Pinned by Adam: Haruna's surroundings from pictures or OpenStreetMap.
 - **Driver aids**: opponents still use the simple limit; no figures from a phone.
 - **Wheels**: Adam may supply rim models (what a file must be like: `docs/wheel-sizes.md`). Assumed: rim widths of the GTD, sizes of the RB22.
 - **Left from Astra's review**: the tyre formula wants the outside diameter, not the rim (`tyre-pressure.js`), which moves the ramp travel; rut drag for each wheel; rolling resistance in Drift.

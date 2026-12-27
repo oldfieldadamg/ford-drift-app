@@ -28,9 +28,13 @@
 .tb svg { width: calc(34px * var(--ts)); height: calc(34px * var(--ts)); }
 .tb.on, #touch .gears button:active { color: #fff; border-color: #fff; background: rgba(255,255,255,.28); }
 .left, .right { width: calc(84px * var(--ts)); height: calc(96px * var(--ts)); }
-.hand, .clutch { height: calc(110px * var(--ts) * var(--hands)); }
-.hand { width: calc(88px * var(--ts) * var(--hands)); }
-.clutch { width: calc(80px * var(--ts) * var(--hands)); }
+/* The handbrake is round with a lever, the clutch is shaped like a pedal, so that a glance tells them apart. Pressed, the lever comes up and the pedal goes down. */
+.hand { width: calc(92px * var(--ts) * var(--hands)); aspect-ratio: 1; border-radius: 50%; }
+.clutch { width: calc(80px * var(--ts) * var(--hands)); height: calc(104px * var(--ts) * var(--hands)); border-radius: 12px 12px 32px 32px; }
+:is(.hand, .clutch) svg { width: calc(42px * var(--ts)); height: calc(42px * var(--ts)); }
+.lever, .pressed { transition: transform .08s; }
+.hand.on .lever { transform: translate(9.7px, 16.4px) rotate(-22deg) translate(-9.7px, -16.4px); }
+.clutch.on .pressed { transform: translateY(3px); }
 .pedals-buttons .pedals { width: auto; height: auto; display: flex; flex-direction: row-reverse; align-items: end; gap: calc(10px * var(--ts)); padding: 14px 14px 16px; }
 .tb.gas { width: calc(112px * var(--ts)); height: calc(170px * var(--ts)); }
 .tb.gas.on { background: rgba(60,200,110,.4); }
@@ -102,7 +106,8 @@
   /* Tilt steering and one bar: one hand is enough. The handbrake and the clutch stand beside the bar, and the thumb can slide over to them. */
   #touch.steer-tilt.pedals-one .pedals { width: calc(18px + 88px * var(--ts)); }
   .steer-tilt.pedals-one .hands { inset-inline: auto calc(22px + 88px * var(--ts)); flex-direction: column; padding-inline-end: 0; }
-  .steer-tilt.pedals-one :is(.hand, .clutch) { width: calc(70px * var(--ts)); height: calc(84px * var(--ts)); }
+  .steer-tilt.pedals-one :is(.hand, .clutch) { width: calc(74px * var(--ts)); }
+  .steer-tilt.pedals-one .clutch { height: calc(84px * var(--ts)); }
   #touch:not(.steer-tilt):not(.pedals-buttons) .gears { bottom: calc(8px + 92px * var(--ts)); }
   .pedals-buttons .gears { flex-direction: row; inset-inline-end: 14px; bottom: calc(28px + 170px * var(--ts)); }
   .steer-tilt.pedals-buttons .gears { inset-inline-start: 14px; bottom: calc(28px + 116px * var(--ts)); }
