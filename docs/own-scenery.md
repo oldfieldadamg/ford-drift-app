@@ -36,3 +36,5 @@ Only looked at, none is in the repository. From Wikimedia Commons, with their li
 - **Mainland Europe**: Eau Rouge 1997, Spa 2007, marshals at Francorchamps 2026, Zandvoort's dunes and stand (National Archives of the Netherlands), European Le Mans Series at the Red Bull Ring 2017, Nürburgring stand 4, friteries in Lille, Fretin and Loos.
 - **USA**: the Corkscrew at Laguna Seca, the esses of Road Atlanta, Sonoma, Watkins Glen, class A and class C motorhomes.
 - **Desert**: Wingate Sandstone (GeoDIL and brewbooks), Monument Valley, West Mitten Butte, Fisher Towers, Park Avenue, Fiery Furnace (USGS), Wilson Arch, Goblin Valley, Balanced Rock; Juniperus osteosperma (CC BY 4.0 and CC BY-SA 3.0), sagebrush, Yucca pallida (CC BY-SA 4.0), ocotillo, saguaro, prickly pear, barrel cactus, cholla; Aermotor wind pumps in Texas and New Mexico (CC0; New Berlin CC BY-SA 4.0), Old Needleton Water Tank (CC BY 3.0), tanks at Kinmundy and Roaring Camp; Wolfe Ranch, a cabin in Utah, Sego Canyon, headframes of Bullion Beck (HAER) and Duchess Mine, a freight wagon at Buffalo Gap.
+
+The trees, hills and colours around the circuits are in `docs/trees.md`.

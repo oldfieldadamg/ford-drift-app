@@ -13,9 +13,9 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 
 ## On trial, branch claude/project-thread-1je4uf
 
-- Our own scenery by region on 17 circuits and the Sandstone Trail (`docs/own-scenery.md`), at `/test-scenery/`. Adam asked for it (variety, after real photos, flags and banners of each region) and has not judged it yet. Not in 5.9. Source only: `next/` and `index.html` are 5.9's.
-- It adds 6 KB to the start download (3.040 MB). Together with what is on `/test/` (3.041) that is close to the limit of 3.05.
-- The forest trial (`/test-forest/`) changes the trees of the same circuits. Its trees and the plain ones of `countryside.js` still have to be joined.
+- At `/test-scenery/`, not in 5.9, source only (`next/` and `index.html` are 5.9's): scenery by region (`docs/own-scenery.md`; Adam: "Good, the scenery is much better"), joined with everything of `/test-forest/`, and since Dec 27 56 kinds of trees and bushes in seven regions, wooded hills, and light, asphalt and kerbs after photos of each track (`docs/trees.md`). Adam has not judged the trees yet; frame rate on a phone is not known.
+- Start download 3.043 MB, limit 3.05. `/test/` (3.044) has other additions, so joining both needs a saving.
+- Open for Adam: real slopes for the circuits (they are flat), guard rails and fences.
 
 ## Next
 
