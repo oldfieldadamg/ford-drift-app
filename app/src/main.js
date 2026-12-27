@@ -44,7 +44,7 @@ import { createMenu } from './ui/menu.js';
 import { createFrameRate } from './ui/frame-rate.js';
 import { createNavigation } from './ui/navigate.js';
 import { createPanel } from './ui/panel.js';
-import { whatsNew } from './ui/settings.js';
+import { whatsNew } from './ui/whats-new.js';
 import { loadScenery } from './world/scenery.js';
 const at = id => document.getElementById(id);
 const hud = createHud(document.body);

@@ -162,19 +162,23 @@ async function one(tools, name) {
     await page.evaluate(() => { game.sim.save.track = 'fair'; });
     await go('track-fair');
     await show('garage'); await page.waitForSelector(press('part-cars'));
-    for (const p of ['cars', 'paint', 'upgrades', 'wheels']) {
+    for (const p of ['cars', 'paint', 'wheels']) {
       await go(`part-${p}`);
       if (p === 'paint') await go('stripe-lemans');
       if (p === 'wheels') await go('wStyle-ten');
       await see(`garage ${p}`, true);
     }
-    await show('tuning');
-    await page.selectOption(press('drivetrain'), 'awd');
-    for (const g of ['mode', 'power', 'grip', 'aids', 'brakes', 'body']) { await go(`part-${g}`); await see(`tuning ${g}`, true); }
+    await show('shop'); await page.waitForSelector(press('part-engine'));
+    for (const g of ['engine', 'drive', 'body', 'tyres', 'brakes', 'weight']) { await go(`part-${g}`); await see(`shop ${g}`, true); }
+    await show('tuning'); await page.waitForSelector(press('part-simple'));
+    const groups = async what => { for (const g of ['simple', 'mode', 'power', 'grip', 'aids', 'brakes', 'body']) { await go(`part-${g}`); await see(`setup ${what} ${g}`, true); } };
+    await groups('stock');
+    await page.evaluate(() => { game.sim.save.credits += 1e5; for (const id of ['coilovers', 'bars', 'plates', 'bias', 'lsd']) game.sim.garage.buy(id); game.menu.redraw(); });
+    await groups('parts');
     await go('part-mode');
     await pop('tune-save', 'popup name a tune');
     await pop('[data-key^="delete-"]', 'popup delete a tune');
-    await show('settings');
+    await show('settings'); await page.waitForSelector(press('tab-drive'));
     for (const t of ['drive', 'controls', 'view', 'sound', 'game', 'dev']) { await go(`tab-${t}`); await page.evaluate(() => document.querySelectorAll('.why').forEach(b => b.click())); await see(`settings ${t}`, true); }
     await go('tab-game');
     await pop('[data-key^="act-SHOW"]', 'popup whats new', 'dialog');
@@ -237,7 +241,7 @@ async function one(tools, name) {
     await go('[data-do="report"]'); await page.waitForSelector('dialog[open] img'); await see('paused bug report', 'dialog');
     await page.fill('.report textarea', 'x'); await go('report-send'); await page.waitForSelector('.report .code'); await see('bug report sent', 'dialog'); await shut();
     await go('[data-do="tune"]'); await page.evaluate(() => Promise.all(document.querySelector('#live').getAnimations().map(a => a.finished))); // it slides in
-    for (const g of ['mode', 'power', 'grip', 'aids', 'brakes', 'body', 'view']) { await go(`live-${g}`); await see(`live tuning ${g}`, '#live .page'); }
+    for (const g of ['simple', 'mode', 'power', 'grip', 'aids', 'brakes', 'body', 'view']) { await go(`live-${g}`); await see(`live tuning ${g}`, '#live .page'); }
     const picked = await page.evaluate(() => { const { camDr, camGr } = game.sim.save.opts; return { camDr, camGr }; });
     await go('seat-show'); await see('cockpit view bar'); await page.evaluate(() => { const i = document.querySelector('[data-key="seat-up"]'); i.value = -5.5; i.dispatchEvent(new Event('input')); }); await see('cockpit view bar, changed'); await go('seat-reset');
     await page.evaluate(was => { Object.assign(game.sim.save.opts, was); game.camera = was.camDr ?? 0; }, picked);

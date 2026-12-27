@@ -5,7 +5,7 @@ import { button, el } from './dom.js';
 import { drivePage, driveView, trackName } from './drive.js';
 import { garagePage, garageView, shopPage } from './garage-door.js';
 import { createHome } from './home.js';
-import { helpPage, settingsPage } from './settings.js';
+import { helpPage, settingsPage } from './settings-door.js';
 import { boardsPage, communityPage } from '../online/doors.js';
 import { bestsPage } from './bests-page.js';
 import { tuningPage, tuningView } from './tuning-door.js';

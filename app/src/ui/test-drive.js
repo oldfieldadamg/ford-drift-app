@@ -53,11 +53,11 @@ export function apart({ k, step, by }, a, b) {
 export function readout(tuning, group) {
   const now = tuning.test(), was = tuning.test(true);
   if (!now) return null;
-  const { on } = now, list = shown(group, on), cells = list.map(({ k, name }) => ({ value: el('b', {}, '\u2026'), by: el('small', {}, ''), k, name })), about = el('p', { hidden: open !== group }, [ABOUT[on], LAST[list.at(-1).k]?.[on], `Arrows: against ${tuning.reference}. Hold BEFORE to see that one's figures.`].filter(Boolean).join(' '));
+  const { on } = now, list = shown(group, on), cells = list.map(({ k, name }) => ({ value: el('b', {}, '\u2026'), by: el('small', {}, ''), k, name })), about = el('p', { hidden: open !== group }, [ABOUT[on], LAST[list.at(-1).k]?.[on], `Arrows: against ${tuning.reference}. Hold the figures to see that one\u2019s.`].filter(Boolean).join(' '));
   const why = el('button.why', { key: 'why-test', 'aria-label': 'About the test drive', 'aria-expanded': String(open === group), onclick: () => { open = open === group ? null : group; about.hidden = !open; why.setAttribute('aria-expanded', String(!!open)); } });
   let held = false;
-  const hold = down => () => { if (held !== down) { held = down; show(); } }, back = el('button.hold', { key: 'before', 'aria-label': `Hold to see ${tuning.reference}`, onpointerdown: hold(true), onpointerup: hold(false), onpointercancel: hold(false), onpointerleave: hold(false), onblur: hold(false), oncontextmenu: e => e.preventDefault(), onkeydown: e => { if (e.key === ' ' || e.key === 'Enter') hold(true)(); }, onkeyup: hold(false) }, 'BEFORE');
-  const box = el('div.tested.told', {}, el('div.cells', { style: `--n:${list.length}` }, cells.map(c => el('div', { key: `test-${c.k}` }, el('span', {}, c.name), c.value, c.by))), el('div.keys', {}, back, why), about);
+  const hold = down => () => { if (held !== down) { held = down; show(); } }, press = { onpointerdown: hold(true), onpointerup: hold(false), onpointercancel: hold(false), onpointerleave: hold(false), oncontextmenu: e => e.preventDefault() }, back = el('button.hold', { ...press, key: 'before', 'aria-label': `Hold to see ${tuning.reference}`, onblur: hold(false), onkeydown: e => { if (e.key === ' ' || e.key === 'Enter') hold(true)(); }, onkeyup: hold(false) }, 'BEFORE');
+  const box = el('div.tested.told', {}, el('div.cells', { ...press, style: `--n:${list.length}` }, cells.map(c => el('div', { key: `test-${c.k}` }, el('span', {}, c.name), c.value, c.by))), el('div.keys', {}, back, why), about);
   function show() {
     const done = found(now), a = done || (before?.car === now.car && before.on === on && before.out), b = found(was);
     if (done) before = { car: now.car, on, out: done };

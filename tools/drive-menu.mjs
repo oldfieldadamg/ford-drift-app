@@ -61,18 +61,26 @@ async function sizes({ newPage, origin, check, shots }) {
     await go('part-paint');
     await page.click(press('stripe-lemans'));
     await look('paint');
-    await go('part-upgrades');
-    await look('upgrades');
     await go('part-wheels');
     await page.click(press('wStyle-ten'));
     await look('wheels');
     for (const id of ['te37', 'bbsrs']) { await page.click(press(`wStyle-${id}`)); await page.waitForSelector(press('realSize'), WAIT); await look(id); }
     const [size, off] = await page.evaluate(([list, offset]) => { const s = document.querySelector(list); s.selectedIndex = s.options.length - 1; s.dispatchEvent(new Event('change')); return [s.value, document.querySelector(offset).value]; }, [press('realSize'), press('wheelOffset')]);
     if (size.split(' ')[2] !== off) bad.push(`the size ${size} gives offset ${off}`);
+    await go('page-shop');
+    await page.waitForSelector(press('part-engine'), WAIT);
+    for (const g of ['engine', 'drive', 'body', 'tyres', 'brakes', 'weight']) { await go(`part-${g}`); await look(`shop-${g}`); }
     await go('page-tuning');
+    await page.waitForSelector(press('part-simple'), WAIT);
+    const groups = async what => { for (const g of ['simple', 'mode', 'power', 'grip', 'aids', 'brakes', 'body']) { await go(`part-${g}`); await look(`setup-${what}-${g}`); } };
+    await groups('stock');
+    await page.evaluate(() => { game.sim.save.credits += 1e5; for (const id of ['coilovers', 'bars', 'plates', 'bias', 'lsd']) game.sim.garage.buy(id); game.menu.redraw(); });
+    await groups('parts');
+    await go('part-mode');
+    await page.click(press('free'));
     await page.selectOption(press('drivetrain'), 'awd');
-    for (const g of ['mode', 'power', 'grip', 'aids', 'brakes', 'body']) { await go(`part-${g}`); await look(`tuning-${g}`); }
-    await go('page-settings');
+    await groups('free');
+    await go('page-settings'); await page.waitForSelector(press('tab-drive'));
     for (const t of ['drive', 'controls', 'view', 'sound', 'game', 'dev']) { await go(`tab-${t}`); await look(`settings-${t}`); await page.evaluate(() => document.querySelectorAll('.why').forEach(b => b.click())); await look(`settings-${t}-explained`); }
     await go('page-help');
     await page.waitForSelector('.guide details');
@@ -101,14 +109,13 @@ async function visit({ newPage, origin, check }) {
   await page.click(press('mode-ta'));
   const mode = () => page.evaluate(() => [document.querySelector('[data-key="start"]').textContent, game.sim.tuning.next().name || game.sim.tuning.next().no].join());
   const dirt = await mode();
+  await page.click(press('page-shop'));
+  await page.click(press('part-engine'));
+  const power = () => page.evaluate(() => Math.round(game.sim.params.power)), fit = async () => { const says = await page.textContent(press('act')); await page.click(press('act')); return `${says} ${await power()}`; };
+  const stock = await power(), had = await page.evaluate(() => game.sim.garage.credits), steps = [await fit(), await fit(), await fit()], paid = had - await page.evaluate(() => game.sim.garage.credits);
+  const most = +steps[0].split(' ').at(-1);
+  check('a truck starts on Off-road, and a part is paid once, comes off and goes on again', dirt === 'START,Off-road' && most > stock && paid > 0 && steps[0].startsWith('FIT \u2605') && steps[1] === `TAKE OFF ${stock}` && steps[2] === `FIT ${most}`, `${dirt}, ${stock} hp: ${steps.join(', ')}, ${paid} credits`);
   await page.click(press('page-garage'));
-  await page.click(press('part-upgrades'));
-  await page.click(press('up-engine'));
-  const power = () => page.evaluate(() => Math.round(game.sim.params.power)), fitted = await power();
-  await page.click(press('fit-engine'));
-  const off = await power(), words = await page.textContent(press('fit-engine'));
-  await page.click(press('fit-engine'));
-  check('a truck starts on Off-road, and an upgrade comes off and goes on again', dirt === 'START,Off-road' && off < fitted && words === 'FIT' && await power() === fitted, `${dirt}, ${fitted} then ${off}`);
   await page.click(press('part-cars'));
   await page.click(press('car-toyota_ae86_trueno'));
   await page.waitForFunction(() => game.choice.car === 'toyota_ae86_trueno' && !document.querySelector('#menu.busy'));
@@ -127,7 +134,7 @@ async function visit({ newPage, origin, check }) {
   await page.keyboard.press('KeyT');
   const drawer = await page.evaluate(() => !document.querySelector('#live').hidden && game.paused);
   await page.click(press('live-grip'));
-  await page.evaluate(() => { const i = document.querySelector('#live [data-key="p-grip"]'); i.stepDown(20); i.dispatchEvent(new Event('input')); i.dispatchEvent(new Event('change')); });
+  await page.evaluate(() => { const i = document.querySelector('#live [data-key="p-psiF"]'); i.stepDown(3); i.dispatchEvent(new Event('input')); i.dispatchEvent(new Event('change')); });
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
   await page.click('[data-do="settings"]');
@@ -203,7 +210,7 @@ async function byPad({ newPage, origin, check }) {
   await tap(9);
   await tap(B);
   const again = await page.evaluate(() => !game.paused);
-  check('a gamepad reaches everything', tab === 'page-tuning' && trail.join() === 'start,mode-ta,ta,down,start' && on && again && !problems.length, problems[0] || `${tab}, ${trail.join(', ')}`);
+  check('a gamepad reaches everything', tab === 'page-shop' && trail.join() === 'start,mode-ta,ta,down,start' && on && again && !problems.length, problems[0] || `${tab}, ${trail.join(', ')}`);
   await page.close();
 }
 
@@ -313,7 +320,7 @@ async function phone({ newPage, origin, check }) {
     await page.click('[data-do="tune"]');
     await page.waitForTimeout(400);
     const bad = [], t = await page.evaluate(() => game.sim.state.t);
-    for (const g of ['mode', 'power', 'grip', 'aids', 'brakes', 'body', 'view']) { await page.click(press(`live-${g}`)); bad.push(...(await page.evaluate(faults, '#live')).map(f => `${g}: ${f}`)); }
+    for (const g of ['simple', 'mode', 'power', 'grip', 'aids', 'brakes', 'body', 'view']) { await page.click(press(`live-${g}`)); bad.push(...(await page.evaluate(faults, '#live')).map(f => `${g}: ${f}`)); }
     const waits = await page.evaluate(() => game.paused) && t === await page.evaluate(() => game.sim.state.t);
     await page.click(press('live-close'));
     const still = await page.evaluate(() => game.paused && document.querySelector('#live').hidden), finger = await page.context().newCDPSession(page), at = await page.locator('#touch .pedals .tbar').boundingBox();

@@ -29,6 +29,12 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - **Real specs of every car** (`docs/vehicle-specs.md`, `node tools/vehicle-specs.mjs`). Corrected from it, not driven by Adam yet: the gears of the Dark Horse, Mach 1, Ford GT and Corvette are the real ones (their road tests are still met), and the Raptor R is the 2024 truck with 720 hp (`RATIOS` and `NEWER` in `physics/drivetrain.js`). The automatic gearbox leaves out a lower gear that spinning tires would have at its redline at once (`holdGear()`). The drift bot drives as before.
 - What's New, three lines: ["Real wheels", "Enkei RPF1, RS Watanabe, BBS RS, Work Meister S1 and the TE37 Gravel join the TE37, each in the sizes and offsets it is really made in, with your car's number of lugs."], ["Real tires", "Darker rubber with raised letters and the size on the sidewall. Narrow tires stretch over wide rims, wide ones bulge."], ["Real gears", "The Dark Horse, Mach 1, Ford GT and Corvette have the gear ratios of the real cars, and the Raptor R has the 720 hp of the 2024 truck."]
 
+## On trial on `/test-shop/` since Dec 27, from `claude/project-thread-ddwlg6` (6.0 with the wheels above; not in the live game)
+
+- **SHOP and SETUP** (`docs/parts.md`; Adam picked "Shop and setup" on Dec 27): real parts for each car with their figures shown before you fit them, five simple settings, all sliders opened by parts, Free build off the online boards. Upgrades in levels are gone and paid back. Not driven by Adam yet. Do not release without Adam's word.
+- To judge: prices (a fifth of the dollars, in credits), whether Simple is enough, and whether locked sliders are welcome.
+- What's New, four lines: ["Parts shop", "Real parts for each car, from pulleys and coilovers to tires, each with what it does to the car before you fit it. Your old upgrades are paid back in credits."], ["Set the car up", "TUNING is SETUP now. Five simple settings, or every slider that your parts open, with a before-and-after test drive."], ["Free build", "Opens every slider without parts, as before. Those runs stay off the online boards."], ["Garage", "Cars, paint and wheels."]
+
 ## Next
 
 - **Screen shake and mountain roads**, on the test version; Adam, Dec 27: "Much better.  Put it in next release": roads without steps, and only big hits, rollovers and real jumps shake the picture (`shakeView()` in `physics/events.js`). Pinned by Adam: Haruna's surroundings from pictures or OpenStreetMap.

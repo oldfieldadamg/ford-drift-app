@@ -35,7 +35,7 @@ export async function seat({ newPage, origin, check }, shots) {
   await page.setViewportSize({ width: 844, height: 390 });
   await page.tap('#live [data-key="live-back"]');
   const tray = await page.evaluate(() => document.querySelector('#live nav').checkVisibility() && document.querySelector('#touch .tbar').checkVisibility({ visibilityProperty: true }));
-  check('TUNING leads back to the whole tray', tray);
+  check('SETUP leads back to the whole tray', tray);
   await page.tap('#live [data-key="live-close"]');
   await page.evaluate(() => game.open({ car: 'ford_gt_2017', track: 'skid', mode: 'ta', weather: { sky: 'clear', tod: 'day' } }));
   const other = await now();

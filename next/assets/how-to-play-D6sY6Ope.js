@@ -2,9 +2,9 @@ var e=`<details open><summary>Quick start</summary><ul>
 <li>The game opens with <b>On-road</b> and <b>Off-road</b>. START drives what you had there last.</li>
 <li>CARS &amp; TRACKS opens <b>DRIVE</b>: pick a race type there. CAR, TRACK and MODE below it open their lists. Then press START.</li>
 <li>New to drifting? Try <b>Drift</b> on Fairlane Sweepers with Practice ticked, so there is no clock.</li>
-<li>Win credits by driving, spend them on upgrades in the <b>GARAGE</b>, and change how the car handles under <b>TUNING</b>.</li></ul></details>
+<li>Win credits by driving, spend them on parts for your car in the <b>SHOP</b>, and set the car up under <b>SETUP</b>.</li></ul></details>
 <details><summary>Controls</summary>
-<p><b>Keyboard:</b> <kbd>W</kbd> or <kbd>&uarr;</kbd> gas, <kbd>S</kbd> or <kbd>&darr;</kbd> brake and reverse, <kbd>A</kbd> <kbd>D</kbd> or <kbd>&larr;</kbd> <kbd>&rarr;</kbd> steer, <kbd>Space</kbd> handbrake, <kbd>Q</kbd> clutch, <kbd>Shift</kbd> nitrous (with the Nitrous upgrade, not in Drift), <kbd>E</kbd> and <kbd>X</kbd> shift up and down with manual gears.</p>
+<p><b>Keyboard:</b> <kbd>W</kbd> or <kbd>&uarr;</kbd> gas, <kbd>S</kbd> or <kbd>&darr;</kbd> brake and reverse, <kbd>A</kbd> <kbd>D</kbd> or <kbd>&larr;</kbd> <kbd>&rarr;</kbd> steer, <kbd>Space</kbd> handbrake, <kbd>Q</kbd> clutch, <kbd>Shift</kbd> nitrous (with a nitrous kit from the SHOP, not in Drift), <kbd>E</kbd> and <kbd>X</kbd> shift up and down with manual gears.</p>
 <p><kbd>Esc</kbd> or <kbd>P</kbd> pause, <kbd>R</kbd> restart, <kbd>F</kbd> put the car back on the road, <kbd>C</kbd> camera, <kbd>T</kbd> live tuning, <kbd>B</kbd> music on or off, <kbd>N</kbd> next song, <kbd>M</kbd> mute everything.</p>
 <p><b>Controller</b> (Xbox names, PlayStation in brackets): left stick steer, RT (R2) gas, LT (L2) brake, A (cross) handbrake, LB (L1) clutch, X or RB (square, R1) nitrous, Y and B (triangle, circle) shift up and down, START (OPTIONS) pause, BACK (SHARE) camera. D-pad: up puts the car back on the road, down live tuning, left music on or off, right next song. In the menu: stick or D-pad to move, A to press, B to go back, LB and RB for the next page, right stick to scroll.</p>
 <p><b>Controller on a phone:</b> pair it in the phone's Bluetooth settings, open the game and press any button. The controls on the screen make room; touch the screen to get them back. If the controller drops out, the game pauses.</p>
@@ -21,7 +21,9 @@ var e=`<details open><summary>Quick start</summary><ul>
 <li>Every slider has a revert button. Save your setup as a custom tune, rename it, and pick it for any race type.</li>
 <li>Press <kbd>T</kbd>, or LIVE TUNING in the pause panel, to tune in the middle of a run. The run waits. DRIVE goes on; on a phone it starts again when you touch the controls.</li>
 <li>Only Drift has the big steering lock (65 degrees). The other drive modes turn the front wheels 35 degrees.</li>
-<li>Upgrades are bought with credits and add on top of your tune. TAKE OFF in the GARAGE drives without one; you keep it.</li></ul></details>
+<li>The SHOP has the parts that are made for each car. Pick one to see what the car does with it: the figures come from a quick test drive by computer. FIT puts it on, TAKE OFF takes it off, and it stays yours.</li>
+<li>Some settings need a part first, as on a real car: springs need coilovers, roll bars need adjustable ones. Simple has five settings that move several sliders at once.</li>
+<li><b>Free build</b> (SETUP, Mode) opens every slider without parts. Those runs stay off the online boards.</li></ul></details>
 <details><summary>Cameras and the driver's seat</summary><ul>
 <li><kbd>C</kbd>, BACK on a gamepad or CAM on a phone goes through the cameras: behind the car, close behind, from above, and COCKPIT.</li>
 <li>After a Drift or Tandem run, <b>DRONE REPLAY</b> shows it again from a chase drone. Esc or B goes back to the results.</li>

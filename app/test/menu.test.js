@@ -44,7 +44,7 @@ test('every track has a card, and this version has news', () => {
 
 test('live tuning: every slider is in one group, and no group is empty', () => {
   const used = new Set(PARAM_DEFS.map(d => groupOf(d.k)));
-  assert.deepEqual(Object.keys(GROUPS).filter(g => g !== 'mode' && !used.has(g)), []);
+  assert.deepEqual(Object.keys(GROUPS).filter(g => g !== 'mode' && g !== 'simple' && !used.has(g)), []);
   assert.ok([...used].every(g => GROUPS[g]));
 });
 

@@ -1,17 +1,16 @@
-// The SETTINGS page, made from the table in settings-list.js, and the HELP page.
+// The SETTINGS page, made from the table in settings-list.js, and the HELP page. Loaded when one of them is opened (settings-door.js).
 import { OLD_GAME, siteFolder } from '../core/site.js';
 import { VERSION } from '../core/version.js';
 import { ask } from './ask.js';
 import { button, check, choice, el, onTap, slider } from './dom.js';
+import { HELP } from './settings-help.js';
 import { JUMPS, SETTINGS, TABS, valueOf } from './settings-list.js';
-
-let help; // its text is only downloaded for those who open the page
+import { whatsNew } from './whats-new.js';
 
 export function settingsPage(game, redraw) {
-  if (!help) import('./settings-help.js').then(m => { if (help) return; help = m.HELP; redraw(); }, console.info);
   const { sim } = game, { opts } = sim.save, tab = Object.hasOwn(TABS, opts.setTab) ? opts.setTab : 'drive';
   const row = s => {
-    const all = { ...s, help: help?.[s.key], key: `set-${s.key}`, value: valueOf(opts, s) }, set = v => game.set(s.key, v, s.now);
+    const all = { ...s, help: HELP[s.key], key: `set-${s.key}`, value: valueOf(opts, s) }, set = v => game.set(s.key, v, s.now);
     return s.choices ? choice({ ...all, options: s.choices, onchange: v => { set(v); redraw(); } }) : s.show ? slider({ ...all, oninput: set }) : check({ ...all, onchange: set });
   };
   const act = (title, about, text, onclick, kind) => el('div.field', {}, el('div.top', {}, el('b', {}, title)), button(text, { key: `act-${text}`, onclick }, kind), about && el('p', {}, about));
@@ -61,17 +60,4 @@ function ownSong({ sounds }, redraw) {
   pick.onchange = () => { if (pick.files[0]) sounds.pickFile(pick.files[0]).then(redraw, e => ask({ title: 'That file could not be stored', detail: e.message, cancel: '' })); };
   return el('div.field', {}, el('div.top', {}, el('b', {}, 'My own music file'), button('CHOOSE A FILE', { key: 'act-song', onclick: () => pick.click() })), pick,
     el('p', {}, sounds.file.name ? `Loaded: ${sounds.file.name}. ` : '', 'A song you own (mp3, m4a, ogg, wav). It stays on this device and repeats while you drive.'));
-}
-
-/** Resolves when the player has read it. The texts are only downloaded for the first visit after an update; without a connection there is no popup. */
-export async function whatsNew() {
-  const news = await import('../../data/whats-new.json').then(m => m.default, e => console.info(e));
-  if (!news) return;
-  await new Promise(done => {
-    const box = el('dialog.ask.news', { 'aria-label': 'What\u2019s new' }, el('strong', {}, `What\u2019s new in ${VERSION}`), el('ul', {}, news[VERSION].map(([title, text]) => el('li', {}, el('b', {}, title), text))), el('div.buttons', {}, button('LET\u2019S DRIFT', { onclick: () => box.close() }, 'main')));
-    box.onclose = () => { box.remove(); done(); };
-    document.body.append(box);
-    box.showModal();
-    box.scrollTop = 0;
-  });
 }

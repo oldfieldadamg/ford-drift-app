@@ -53,7 +53,7 @@ export function shopPage(game, redraw, view) {
   view.at = part.id;
 
   const pick = id => { view.at = id; redraw(); }, state = p => (p.on ? 'On the car' : p.have ? 'Yours' : price(p.price));
-  const cards = here.map(p => el(p.on ? 'button.part.on' : 'button.part', { key: `part-${p.id}`, 'aria-pressed': p === part, onclick: () => pick(p.id) }, el('b', {}, p.n), el('small', {}, brief(p)), el('span', {}, state(p))));
+  const cards = here.map(p => el(p.on ? 'button.part.on' : 'button.part', { key: `item-${p.id}`, 'aria-pressed': p === part, onclick: () => pick(p.id) }, el('b', {}, p.n), el('small', {}, brief(p)), el('span', {}, state(p))));
 
   // With the part and without it. What stands there is the car with it, also if it is on the car now.
   const without = garage.with(part.id, false), on = garage.with(part.id), now = part.on ? on : garage.with(), key = parts => `${JSON.stringify([garage.car.id, parts, garage.free])}`;
