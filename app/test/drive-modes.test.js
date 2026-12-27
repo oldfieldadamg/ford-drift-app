@@ -21,7 +21,7 @@ test('road cars have no Off-road mode, trucks and SUVs have all, the F1 car only
 test('the race type picks the mode, and the start uses it', () => {
   for (const [car, track, mode, want] of [
     ['mustang', 'fair', 'drift', 'Drift'], ['mustang', 'depot', 'tandem', 'Drift'], ['mustang', 'fair', 'ta', 'Sport / Track'], ['mustang', 'suzuka', 'race', 'Sport / Track'], ['mustang', 'drag', 'drag', 'Drag'],
-    ['mustang', 'offroad', 'ta', 'Dirt'], [TRUCK, 'offroad', 'race', 'Off-road'], [TRUCK, 'fair', 'drift', 'Drift'], [F1, 'suzuka', 'race', 'Sport / Track'], [F1, 'fair', 'drift', 'Sport / Track'], [F1, 'drag', 'drag', 'Sport / Track'],
+    [TRUCK, 'offroad', 'ta', 'Off-road'], [TRUCK, 'offroad', 'race', 'Off-road'], [TRUCK, 'fair', 'drift', 'Drift'], [F1, 'suzuka', 'race', 'Sport / Track'], [F1, 'fair', 'drift', 'Sport / Track'], [F1, 'drag', 'drag', 'Sport / Track'],
   ]) {
     const sim = make({});
     sim.choose({ car, track, mode });

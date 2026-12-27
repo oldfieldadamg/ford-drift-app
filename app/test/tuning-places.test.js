@@ -9,7 +9,7 @@ import { data, seeded } from './load.js';
 const DT = 1 / 120, MPH = 0.22, TRUCK = 'f150_raptor_r', BRONCO = 'ford_bronco_4dr_2022';
 
 function run({ car = 'mustang', track = 'skid', mode = 'drift', mph = 45, seconds = 4, tune = {}, input, see }) {
-  const sim = createSim({ ...data, random: seeded(3), save: { opts: { time: 0 } }, onEvent(type, d) { if (type === 'error') throw d.error; } });
+  const sim = createSim({ ...data, anyCar: true, random: seeded(3), save: { opts: { time: 0 } }, onEvent(type, d) { if (type === 'error') throw d.error; } });
   sim.start({ car, track, mode });
   for (const k in tune) sim.tuning.set(k, tune[k]);
   const c = sim.state;
@@ -42,7 +42,7 @@ test('with all-wheel drive the coupling in the middle keeps the front wheels fro
 });
 
 const strip = (want, tune = {}) => {
-  const sim = createSim({ ...data, random: seeded(3), save: { opts: { time: 0 } }, onEvent(type, d) { if (type === 'error') throw d.error; } });
+  const sim = createSim({ ...data, anyCar: true, random: seeded(3), save: { opts: { time: 0 } }, onEvent(type, d) { if (type === 'error') throw d.error; } });
   sim.start(want);
   for (const k in tune) sim.tuning.set(k, tune[k]);
   const all = () => JSON.stringify([sim.state, sim.params, sim.save], (k, v) => (k === 'late' ? undefined : v)), was = all(), step = sim.tuning.test().start(testDrive);
@@ -75,7 +75,7 @@ test('on dirt a soft front bar lets the truck corner harder and a stiff one make
 test('every slider of the set-up changes the drive, in Drift and on dirt', () => {
   const steer = t => ({ throttle: t > 2 && t < 4 ? 0 : 0.8, steer: t > 2 && t < 4 ? 0.8 : Math.sin(t * 1.7) * 0.8, brake: t > 5 && t < 5.4 ? 1 : 0 });
   for (const want of [{ car: 'mustang', track: 'depot', mode: 'drift' }, { car: TRUCK, track: 'dirttest', mode: 'ta' }]) {
-    const end = tune => { const { c } = run({ ...want, tune, seconds: 7, input: steer }); return [c.vx, c.vy, c.a * 100]; }, plain = end({}), sim = createSim({ ...data, save: {} });
+    const end = tune => { const { c } = run({ ...want, tune, seconds: 7, input: steer }); return [c.vx, c.vy, c.a * 100]; }, plain = end({}), sim = createSim({ ...data, anyCar: true, save: {} });
     sim.start(want);
     const dirt = want.mode === 'ta', all = sim.tuning.sliders().map(s => s.def).filter(d => SETUP_KEYS.includes(d.k));
     assert.equal(all.length, SETUP_KEYS.length - (dirt ? 4 : 0));

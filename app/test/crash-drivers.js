@@ -28,8 +28,7 @@ export function listRuns({ drives = DRIVES, only = [] } = {}) {
   for (const drive of drives) for (const track of tracks.length ? tracks : TRACKS) for (const car of cars.length ? cars : CARS) {
     if ((drive === 'strip' && track !== 'drag') || (track === 'drag' && !['strip', 'thumb', 'wild', 'odd'].includes(drive)) || (drive === 'tandem' && !v39Ok(track))) continue;
     if (PADS.includes(track) && ['lap', 'race', 'slide'].includes(drive)) continue; // no way round: only thumb and wild
-    if (car === 'redbull_rb22_2026' && OFFROAD.includes(track)) continue; // not allowed there
-    if (track === 'proving' && !['f150_raptor_r', 'ford_bronco_4dr_2022'].includes(car)) continue; // trucks and SUVs only
+    if (OFFROAD.includes(track) && !['f150_raptor_r', 'ford_bronco_4dr_2022'].includes(car)) continue; // dirt is for trucks and SUVs only
     if (['river', 'park'].includes(track) && !CRAWLERS[car]) continue; // only trucks with a low range
     if (track === 'park' && ['lap', 'race'].includes(drive)) continue; // 2 miles at a truck's pace take longer than a run here; park.test.js drives them
     if (track === 'rocktrail' && !(CRAWLERS[car] && ['thumb', 'wild', 'odd'].includes(drive))) continue; // only trucks with a low range, and no driver here knows how to crawl
@@ -150,7 +149,7 @@ export function runOne(run, { seed = 1, long = 1, onStep } = {}) {
     if (type === 'mark' && ![d.x0, d.y0, d.x1, d.y1, d.alpha].every(Number.isFinite)) say('not a number', 'tyre mark');
   };
   try {
-    sim = createSim({ ...files, save, random: seeded(seedOf(run, seed) ^ 77), onEvent });
+    sim = createSim({ ...files, anyCar: true, save, random: seeded(seedOf(run, seed) ^ 77), onEvent });
     sim.choose({ car: run.car, track: run.track, mode: run.mode });
     if (run.drive === 'odd') { // every slider at one end or somewhere between, and any wheels driven
       sim.save.driveBy = { [run.car]: ['rwd', 'fwd', 'awd'][Math.floor(dice() * 3)] };

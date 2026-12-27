@@ -12,7 +12,7 @@ const DT = 1 / 120, METRE = 10.17, LIP = 130, AXLE = 18.6; // the top of a table
 
 /** Drives a car straight over the first tabletop or row of bumps of Badlands. Every row: what the physics and the drawn car do. */
 function jump(car, mph, kind = 'table') {
-  const sim = createSim({ ...data, random: seeded(3), onEvent: (type, d) => { if (type === 'error') throw d.error; } });
+  const sim = createSim({ ...data, anyCar: true, random: seeded(3), onEvent: (type, d) => { if (type === 'error') throw d.error; } });
   sim.start({ car, track: 'offroad', mode: 'ta' });
   const T = sim.track, c = sim.state, ramp = T.feat.find(f => f.ty === kind), cum = trackCum(T), feet = feetOf(data.models[car].wheels), stance = createStance(), rows = [];
   const i = cum.findIndex(s => s >= ramp.s0 - 60), [tx, ty] = T.tan[i];

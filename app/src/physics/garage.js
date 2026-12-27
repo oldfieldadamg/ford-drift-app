@@ -138,8 +138,8 @@ export function createGarage(sim) {
       if (on) delete part('upOff')[k]; else part('upOff')[k] = 1;
       retuned(sim);
     },
-    /** May the car in use drive this track? See mayDrive in cars.js. */
-    allowed(track) { return mayDrive(sim, cur(), track); },
+    /** May the car in use, or the one with this id, drive this track? See mayDrive in cars.js. */
+    allowed(track, id) { return !id || sim.CARS[id] ? mayDrive(sim, id ? sim.CARS[id] : cur(), track) : 'never'; },
 
     /** kind: 'c' for a car, 't' for a track. */
     isFavourite(kind, id) { return !!part('fav')[`${kind}:${id}`]; },

@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { listedFor, modesFor, trackAfter, TRACKS } from '../src/core/choose.js';
+import { isDirt, modesFor, trackAfter, TRACKS } from '../src/core/choose.js';
 import { openGhosts } from '../src/core/ghosts.js';
 import { readPart } from '../src/core/model.js';
 import { ghostPose } from '../src/modes/ghost.js';
@@ -78,9 +78,9 @@ test('race types per track, and the next track with the same one', () => {
   assert.ok(modesFor('depot').includes('tandem') && !modesFor('spa').includes('tandem'));
   assert.equal(trackAfter('drag', 'drag'), undefined);
   for (const mode of ['drift', 'race', 'tandem']) {
-    const first = Object.keys(TRACKS).find(t => modesFor(t).includes(mode)), seen = new Set();
-    for (let t = first; !seen.has(t); t = trackAfter(t, mode)) { seen.add(t); assert.ok(modesFor(t).includes(mode)); }
-    assert.equal(seen.size, Object.keys(TRACKS).filter(t => modesFor(t).includes(mode)).length);
+    const all = Object.keys(TRACKS).filter(t => modesFor(t).includes(mode) && !isDirt(t)), seen = new Set(); // a dirt track comes after a dirt track, see sides.test.js
+    for (let t = all[0]; !seen.has(t); t = trackAfter(t, mode)) { seen.add(t); assert.ok(all.includes(t)); }
+    assert.equal(seen.size, all.length);
   }
 });
 
@@ -116,9 +116,4 @@ test('the minimap shows more the faster the car goes, and most of it lies where 
   assert.ok(still.at[0] === 0.5 && still.at[1] < slow.at[1] && slow.at[1] < fast.at[1] && fast.at[1] < 0.75, 'the car moves down, away from the road ahead');
   const right = framing({ vx: 0, vy: 400 }, 0), back = framing({ vx: -400, vy: 0 }, 0); // up is +x, so +y lies to the right
   assert.ok(right.at[0] < 0.4 && back.at[1] < 0.5, `${right.at} ${back.at}`);
-});
-
-test('a track with one race type of its own is listed under every race type, the Drag Strip is not', () => {
-  for (const mode of ['drift', 'tandem', 'ta', 'race']) assert.deepEqual([listedFor('rocktrail', mode), listedFor('drag', mode)], [true, false]);
-  assert.deepEqual([listedFor('rocktrail', 'drag'), listedFor('proving', 'race'), listedFor('gone', 'drift')], [false, false, false]);
 });

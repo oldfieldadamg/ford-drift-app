@@ -2,7 +2,7 @@
 import { lineSpeeds, lineUp, steer } from './opponent.js';
 import { v4pBrakeU } from '../physics/brakes.js';
 import { WR } from '../physics/car-data.js';
-import { curCar, effParams, v48NoKit } from '../physics/cars.js';
+import { curCar, effParams, v48HasOffMode, v48NoKit } from '../physics/cars.js';
 import { v27HitFx, v27Pair, v27Static } from '../physics/collide.js';
 import { V4PU, v4pBotAcc, v4pEnv, v4pModelOf, v4pState } from '../physics/drivetrain.js';
 import { logError, toast, v26Sub } from '../physics/events.js';
@@ -55,7 +55,7 @@ function v27Grid(sim,c,T,gm){
  const slot=k=>{const r=Math.floor(k/2),col=k%2,back=T.open?-(rows-1-r)*80-col*36:44+r*80+col*36;
   const i=v27Idx(T,Math.round(4-back/spc)),p=T.pts[i],t=T.tan[i],nn=T.nrm[i],lat=(col?-1:1)*hw*0.36;
   return {x:p[0]+nn[0]*lat,y:p[1]+nn[1]*lat,a:Math.atan2(t[1],t[0]),i};};
- const pool=gm.botCars==='mixed'?Object.values(sim.CARS).filter(k=>k.builtin||k.pkg):[c.car||curCar(sim)];
+ const pool=gm.botCars==='mixed'?Object.values(sim.CARS).filter(k=>(k.builtin||k.pkg)&&(sim.as48||!v48OffTrack(sim,c.track)||v48HasOffMode(k))):[c.car||curCar(sim)];
  const sk=DIFFS[gm.diff]?DIFFS[gm.diff][1]:0.92,rnd=mulberry((Math.floor(sim.env.random()*65536))+7);
  let b=0;
  for(let k=0;k<N;k++){const s=slot(k);

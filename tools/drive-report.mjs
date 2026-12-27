@@ -1,6 +1,6 @@
 // The bug report button for tools/drive-next.mjs: from a run, without a connection, with a screenshot of the player's, and when the game cannot start. Against the made-up server.
 import path from 'node:path';
-import { driving, press } from './drive-menu.mjs';
+import { driving, inMenu, press } from './drive-menu.mjs';
 import { filled, open } from './drive-online.mjs';
 
 const WAIT = { timeout: 60000 }, TEXT = 'The car sank into the road <b>here</b>';
@@ -58,7 +58,7 @@ async function later(tools) {
   const code = await codeOf(page);
   server.fail(null);
   await page.reload();
-  await page.waitForFunction(() => window.game?.menu, null, WAIT);
+  await inMenu(page);
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
   for (let i = 0; i < 100 && !server.get(`reports/${code}`); i++) await page.waitForTimeout(100);
   const r = server.get(`reports/${code}`), [w, h, light] = r ? await measure(page, r.pic) : [];

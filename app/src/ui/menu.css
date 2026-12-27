@@ -3,6 +3,9 @@
 #menu { position: fixed; inset: 0; z-index: 10; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 58%) minmax(0, 1fr); --line: rgba(110,150,225,.32); --soft: #a9bad8; --blue: #8fbcff; touch-action: manipulation; }
 #menu, #live, .ask { color-scheme: dark; }
 #menu[hidden], #menu [hidden], #menu:not(.strip) .facts, #live[hidden], #live [hidden] { display: none; }
+#menu:not(.home) .start, #menu.home > :not(.start), #menu .side:not(:has(.page.drive)) .sides { display: none; }
+#menu, #menu .on { --a: #1c62c9; --al: #8fbcff; --ad: #1b3566; }
+#menu.off, #menu .off { --a: #a9481a; --al: #ffb27a; --ad: #4a2a1c; }
 #menu .side { grid-area: 1 / 1; box-sizing: border-box; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 14px 16px 12px; padding-left: max(16px, env(safe-area-inset-left)); padding-bottom: max(12px, env(safe-area-inset-bottom)); background: linear-gradient(90deg, rgba(6,12,28,.94) 88%, rgba(6,12,28,.72)); }
 #menu .view { grid-area: 1 / 2; position: relative; min-width: 0; touch-action: none; cursor: grab; }
 #menu .view:active { cursor: grabbing; }
@@ -85,11 +88,14 @@
 .page .why::before { content: '?'; width: 24px; border: 1px solid #41598c; border-radius: 50%; background: #14213f; font-size: 13px; line-height: 24px; letter-spacing: 0; }
 .page .why[aria-expanded=true]::before { background: #1c62c9; border-color: #8fbcff; }
 
-.types, .tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.types, .tiles { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 6px; }
+.types { margin-top: 2px; }
 .page .types button { padding: 4px; letter-spacing: 0; line-height: 1.15; }
-.tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 14px 0 0; }
+.tiles { margin: 14px 0 0; }
 .page .tiles button { display: grid; align-content: center; gap: 1px; min-height: 62px; padding: 6px 10px; border-radius: 10px 10px 0 0; border-bottom: 3px solid #41598c; text-align: start; letter-spacing: 0; line-height: 1.2; }
-.page .tiles button[aria-pressed=true] { background: #1b3566; border-color: #41598c; border-bottom-color: #4aa3ff; }
+#menu .page.drive button[aria-pressed=true]:not(.star), #menu.off footer .main { background: var(--a); border-color: var(--al); }
+#menu .page.drive .tiles button[aria-pressed=true] { background: var(--ad); border-color: #41598c; border-bottom-color: var(--al); }
+#menu .page.drive :is(h2, .tiles small) { color: var(--al); }
 .tiles small { font-size: 11px; letter-spacing: .08em; color: #8fbcff; }
 .tiles b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 14px; }
 .cars-row { margin-top: 10px; }
@@ -223,7 +229,11 @@ body:has(#live:not([hidden])) .songcard { display: none; }
   #menu .carname { display: none; }
   #menu .view { margin-bottom: 118px; }
   .track .map svg { height: 60px; }
-  .page.drive > h2:first-child { display: none; } /* its place goes to the names of the tracks */
+  #menu .side { position: relative; }
+  #menu .sides { position: absolute; top: max(2px, env(safe-area-inset-top)); right: 104px; }
+  #menu header ~ .sides button { padding: 0 9px; }
+  #menu .side:has(.page.drive) header { min-height: 46px; }
+  #menu .side:has(.page.drive) h1 small { display: none; }
   .page.drive .tiles { margin-top: 8px; }
 }
 @media (orientation: portrait) {
@@ -234,10 +244,55 @@ body:has(#live:not([hidden])) .songcard { display: none; }
 }
 /* The name of a track goes above its drawing where the lower half of the cards is below the edge. */
 @media (max-height: 760px) { .track .pick b { order: -1; overflow-wrap: anywhere; } .track .pick:has(.map) b { padding-right: 32px; font-size: 13px; } }
+/* A low upright phone: on-road or off-road takes the place of the name, and the lists keep their room. */
+@media (max-height: 600px) and (orientation: portrait) {
+  #menu .side:has(.page.drive) { position: relative; }
+  #menu .side:has(.page.drive) header { min-height: 50px; }
+  #menu .side:has(.page.drive) h1 { visibility: hidden; }
+  #menu .sides { position: absolute; top: 10px; left: 12px; }
+}
 @media (max-width: 740px) and (orientation: landscape) { .page .tiles button { padding: 6px 8px; } .tiles b { font-size: 13px; -webkit-line-clamp: 3; } #menu nav button { padding: 0 6px; font-size: 12px; letter-spacing: 0; } }
 @media (max-width: 460px) {
   #menu nav button { padding: 0 6px; font-size: 12px; letter-spacing: 0; }
   #menu footer button { min-width: 88px; }
   .page .tiles button { padding: 6px 8px; }
   .tiles b { font-size: 13px; -webkit-line-clamp: 3; }
+}
+
+/* On-road or off-road: above the pages on DRIVE, and before everything else on the start screen. There the car is filmed behind, so the panels lie low and let it through. */
+#menu .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 3px; border: 1px solid var(--line); border-radius: 12px; background: #0c1730; }
+#menu .sides button { min-height: 44px; padding: 0 12px; border: 1px solid transparent; border-radius: 9px; background: none; color: #cfe0ff; font: italic 900 15px system-ui, sans-serif; cursor: pointer; }
+#menu .sides button[aria-pressed=true] { background: var(--a); border-color: var(--al); color: #fff; }
+.start { grid-area: 1 / 1 / -1 / -1; min-height: 0; box-sizing: border-box; position: relative; display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; gap: 12px; padding: max(14px, env(safe-area-inset-top)) max(22px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(22px, env(safe-area-inset-left)); background: linear-gradient(rgba(6,12,28,.62), rgba(6,12,28,0) 22%, rgba(6,12,28,0) 45%, rgba(6,12,28,.8)); }
+.start > * { position: relative; }
+.start .fade { position: absolute; inset: 0; background: #060c1c; opacity: 0; transition: opacity .4s; pointer-events: none; }
+.start .fade.on { opacity: 1; }
+.start .panels { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: min(1180px, 100%); justify-self: center; }
+.start section { display: grid; gap: 3px; padding: 14px 18px; border: 1px solid var(--al); border-radius: 16px; background: rgba(6,12,28,.66); }
+.start h2 { margin: 0; font-size: 34px; font-weight: 900; font-style: italic; line-height: 1; }
+.start p { margin: 0; color: #dbe7ff; font-size: 14px; }
+.start section p:not(.about) { display: grid; margin: 8px 0; }
+.start section p b { font-size: 17px; color: #fff; }
+.start .buttons { display: grid; grid-template-columns: 1fr 1fr; align-self: end; }
+.start :is(.buttons, nav) button { min-height: 48px; padding: 4px 10px; border: 1px solid #41598c; border-radius: 10px; background: rgba(20,33,63,.8); font: 800 13px system-ui, sans-serif; letter-spacing: .04em; cursor: pointer; touch-action: manipulation; }
+#menu .start .main { background: var(--a); border-color: var(--al); font-size: 16px; }
+#menu .start nav { justify-content: center; gap: 8px; border: 0; }
+#menu .start nav button { flex: 0 1 130px; min-height: 44px; border: 1px solid #41598c; border-radius: 10px; color: #fff; }
+@media (max-height: 520px) and (orientation: landscape) {
+  .start { gap: 6px; padding-top: max(6px, env(safe-area-inset-top)); padding-bottom: max(6px, env(safe-area-inset-bottom)); }
+  .start section { padding: 8px 12px; }
+  .start h2 { font-size: 22px; }
+  .start .about { display: none; }
+  .start section p:not(.about) { margin: 2px 0 4px; }
+  .start section p { font-size: 13px; }
+  .start section p b { font-size: 15px; }
+  .start .buttons button { min-height: 44px; }
+}
+@media (max-width: 520px) and (orientation: portrait) {
+  .start { padding-left: 12px; padding-right: 12px; gap: 10px; }
+  .start .panels { grid-template-columns: 1fr; gap: 10px; }
+  .start section { padding: 10px 14px; }
+  .start h2 { font-size: 26px; }
+  .start section p:not(.about) { margin: 4px 0 6px; }
+  #menu .start nav button { flex: 1 1 0; }
 }

@@ -1,6 +1,7 @@
 // The Track Builder in the game: saving a track, driving one, test drives and shared links. The page itself is in builder/, and is only downloaded when it is opened for the first time.
 import { findCode } from './builder/share.js';
-import { modesFor, withMode } from './core/choose.js';
+import { isDirt, modesFor, withMode } from './core/choose.js';
+import { pickOf } from './core/sides.js';
 import { stageTime } from './core/format.js';
 import { TEST } from './physics/own-tracks.js';
 
@@ -16,17 +17,23 @@ export function createBuilding(root, m) {
     if (!kept) return;
     giveBack();
     m.sim.choose(m.choice);
+    if (m.cars.shown.id !== m.choice.car) m.pickCar(m.choice.car); // a truck has driven it
   }
+  /** Dirt is for trucks and SUVs: the one that was picked last, if the car in use is none. */
+  const carFor = dirt => (dirt && m.sim.garage.allowed('offroad', m.choice.car) !== 'yes' ? pickOf(m.sim, m.choice, 'off').car : m.choice.car);
   /** A track that is being changed must not be under the car any more. */
   async function keep(id, spec) {
     if (m.sim.state?.track === id) await m.toPad();
     const why = m.sim.tracks.put(id, structuredClone(spec));
     if (why) throw new Error(why);
     m.changed();
+    const car = m.choice.track === id ? carFor(isDirt(id, m.sim.tracks.good)) : m.choice.car; // its surface may be dirt now
+    if (car !== m.choice.car) await m.pickCar(car);
   }
-  function drive(id) {
+  async function drive(id) {
     if (builder.open) builder.leave();
-    const modes = modesFor(id, m.sim.tracks.good);
+    const own = m.sim.tracks.good, modes = modesFor(id, own), car = carFor(isDirt(id, own));
+    if (car !== m.choice.car) await m.pickCar(car);
     m.pick({ track: id, mode: modes.includes(m.choice.mode) ? m.choice.mode : modes[0] });
     m.start();
   }
@@ -44,7 +51,7 @@ export function createBuilding(root, m) {
       if (kept) return; // one press is one start
       kept = { ...m.lent };
       await m.tapped();
-      await m.open({ car: m.choice.car, track: TEST, mode: 'drift', weather: { ...m.choice.weather }, draft: spec }).catch(e => { giveBack(); m.failed(e); });
+      await m.open({ car: carFor(isDirt(TEST, { [TEST]: spec })), track: TEST, mode: 'drift', weather: { ...m.choice.weather }, draft: spec }).catch(e => { giveBack(); m.failed(e); });
     },
     car: m.openCar,
     saved: id => m.online.saved(id), share: id => m.online.share(id), unshare: id => m.online.unshare(id), community: () => m.menu.show('community'),
@@ -64,7 +71,8 @@ export function createBuilding(root, m) {
     builder, keep, drive,
     /** What a test drive must not leave in the save. Call before its run starts. */
     borrow() {
-      const { track, gm } = m.sim.save;
+      const { car, track, gm } = m.sim.save;
+      m.lent.car ??= car;
       m.lent.track ??= track;
       m.lent.gm ??= { mode: gm?.mode, tandem: gm?.tandem };
     },
