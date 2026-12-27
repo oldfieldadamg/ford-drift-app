@@ -29,6 +29,7 @@ The redlines are the ones of `physics/drivetrain.js`. Sound and rev counters use
 Checked on Dec 26, 2026, after Adam asked whether the sound inside is right for every vehicle. Up to 5.8 only the engine knew about the cabin; the Raptor R had the Dark Horse's and the Bronco the Ford GT's, with the engine behind the seats.
 
 - Engine: `cabin.h` in `tools/engine-sound/`. The cabin goes with the engine, except for a vehicle with `cabin` in `SIMULATED` (the two trucks: 9 and 10 in `cabinOf()` of `cars.h`). `seat` there makes it as loud as the others.
+- Dark Horse and GTD, changed on Dec 26 (ET) because Adam still heard "the old sound" in the Dark Horse although the simulation was playing. The engine mounts (`shake`) carry only the firing beat, one pure note, and at full strength it covered the exhaust: at 4500 rpm and full gas it was 79% of the sound in the seat against 17% outside, and 90% in the old loops. Now the mounts have a quarter, the pipes 1.3 times (reviewers call the car [very](https://www.theautopian.com/the-795-hp-ford-mustang-dark-horse-sc-is-the-diabolical-reincarnation-of-the-shelby-gt500-but-it-wasnt-the-power-that-surprised-me/) [loud](https://motor1.com/reviews/809912/ford-mustang-dark-horse-sc-review/)), and the intake tube borrowed from the Mustang GT is gone: 34%. How strong the mounts are is our own choice; no measurement was found. The Mach 1 still has 89%, the Raptor R 86%.
 - Sounds from outside (squeal, hits, splashes, knocks, crowd, the loops of own cars): one filter, `wall` dB off the treble in `audio/cabin.js`. Measured on a car with closed windows: 24 dB at 500 Hz, 38 at 1 kHz, 44 at 2 kHz (Acoustics 2012 Fremantle, paper 52). The engine gets about 25 dB back in the seat, because a player turns it up, so 17 to 22 dB are left. Squeal is made twice as loud before that, since the tyres are nearer: our own choice.
 - Only in the seat: wind, tyre rumble, chips against the floor, and the rush of sand, mud and water (`cabinNoise()` says how loud, `audio/surround.js` plays them, all from one buffer of noise).
 
@@ -49,7 +50,7 @@ Not there yet: from outside there is still no sound of wind, road, gravel or mud
 ## When the loops play instead
 
 - Settings, Sound, Engine sound: "Light: the earlier sounds" (`opts.motor` = `loops`), also during a run.
-- By itself, until the next run and after the second time for the rest of the visit, if the browser cannot run it, the file does not load, or the simulation takes more than 70% of the time six half seconds in a row (three up to 5.8, for the whole visit at once; Adam heard "old sound" inside the Dark Horse on Dec 26, which this may explain: in the cloud it plays the simulation there in every race type). The last case shows a message. Picking "Simulated engine" again tries again.
+- By itself, until the next run and after the second time for the rest of the visit, if the browser cannot run it, the file does not load, or the simulation takes more than 70% of the time six half seconds in a row (three up to 5.8, for the whole visit at once). The last case shows a message. Picking "Simulated engine" again tries again.
 - Players' own cars, always: they have the engine from the Workshop.
 
 ## Cost

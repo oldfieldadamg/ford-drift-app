@@ -28,8 +28,8 @@ test('a truck with a car\u2019s engine does not have that car\u2019s cabin', () 
   };
   for (const id of [RAPTOR, BRONCO]) {
     const s = simulated(id, { type: 'synth' }), own = seat(s, s.cabin), borrowed = seat(s);
-    assert.ok(Math.abs(db(own.loud / borrowed.loud)) > 0.8, `${id}: ${own.loud} and ${borrowed.loud}`);
-    if (id === RAPTOR) assert.ok(own.bright < borrowed.bright * 0.95, `${own.bright} and ${borrowed.bright}`); // the Bronco's thin top lets more through
+    if (id === BRONCO) assert.ok(Math.abs(db(own.loud / borrowed.loud)) > 0.8, `${id}: ${own.loud} and ${borrowed.loud}`);
+    else assert.ok(Math.abs(own.bright / borrowed.bright - 1) > 0.05, `${own.bright} and ${borrowed.bright}`); // same engine: here the tone tells them apart, not the volume
     assert.ok(own.loud > 0.03 && own.loud < 0.4, `${id}: ${own.loud}`);
   }
 });

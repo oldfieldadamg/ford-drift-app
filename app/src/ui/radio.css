@@ -11,14 +11,19 @@
 .cover { flex: none; width: 48px; height: 48px; border-radius: 8px; background: #223 center/cover no-repeat; }
 .cover.none { background: radial-gradient(circle, #0d1a33 18%, #4aa3ff 19% 22%, #0d1a33 23% 34%, #ffc83d 35% 37%, #0d1a33 38%); }
 .inmenu .songcard { top: auto; bottom: 16px; }
+/* During a run: straight on the picture, like the readouts. */
+body:not(.inmenu) .songcard { padding: 0; border: 0; background: none; text-shadow: 0 1px 3px #000, 0 0 8px rgba(0,0,0,.7); }
+body:not(.inmenu) .songcard .cover { width: 36px; height: 36px; }
+body:not(.inmenu) .songcard b { font-size: 14px; }
+body:not(.inmenu) .songcard small { color: #fff; }
 /* On a phone free-spot.js finds room for it beside the controls. */
-.touchui:not(.inmenu) .songcard { right: auto; left: var(--x, 12px); top: var(--y, 104px); width: max-content; max-width: 220px; gap: 7px; padding: 4px 10px 4px 4px; }
+.touchui:not(.inmenu) .songcard { right: auto; left: var(--x, 12px); top: var(--y, 104px); width: max-content; max-width: 220px; gap: 7px; }
 .touchui:not(.inmenu) .songcard:not(.on) { transform: translateY(-12px); }
 .touchui .songcard i { display: none; }
-.touchui .songcard .cover { width: 32px; height: 32px; }
-.touchui .songcard b { font-size: 13px; }
+body.touchui .songcard .cover { width: 32px; height: 32px; }
+body.touchui .songcard b { font-size: 13px; }
 .touchui .songcard :is(small, span) { font-size: 11px; letter-spacing: 0; }
-.touchui:not(.inmenu) .songcard.slim { padding: 3px 10px; border-radius: 8px; }
+.touchui:not(.inmenu) .songcard.slim { gap: 0; }
 .touchui:not(.inmenu) .songcard.slim :is(.cover, small, span) { display: none; }
 
 .nowplaying { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }

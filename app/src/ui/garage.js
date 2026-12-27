@@ -38,7 +38,7 @@ export function garagePage(game, redraw, view) {
 
   const list = el('div.cars', { role: 'group', 'aria-label': 'Cars' }), none = el('p.note', {});
   const fill = () => {
-    const cars = listCars({ garage, view, own: game.own, all: save.opts.online !== false, now });
+    const cars = listCars({ garage, view, own: game.own });
     none.textContent = cars.length ? '' : 'No car fits. Clear the search or pick \u201cAll cars\u201d.';
     list.replaceChildren(...cars.map(c => {
       const fav = garage.isFavourite('c', c.id);

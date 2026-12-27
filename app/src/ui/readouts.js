@@ -41,7 +41,7 @@ export function readouts(state, track, switches) {
   if (c.aids && switches) out.aids = [['ABS', 'abs'], ['TC', 'tcs'], ['ESC', 'esc']].map(([name, k]) => ({ name, state: !switches[k] ? 'off' : c.aids[k] > 0.3 ? 'works' : '' }));
   if (c.za) {
     const { z, cl, td, ang } = c.za;
-    out.zone = `DRIFT ZONE ${z.k}  ·  ${td > 0 ? Math.round(ang / td) : 0}° avg  ·  clips ${cl.filter(s => s.hit).length}/${z.clips.length}`;
+    out.zone = `ZONE ${z.k}  ·  ${td > 0 ? Math.round(ang / td) : 0}°  ·  clips ${cl.filter(s => s.hit).length}/${z.clips.length}`;
   }
   if (c.v39) {
     const { on, gap = 0, tan, b } = c.v39, metres = Math.round(gap / 10), waits = b.state === 'wait';

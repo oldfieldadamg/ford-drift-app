@@ -218,7 +218,7 @@ Likely trouble that no copied code will reveal on its own. Each has a test in th
 - Changing car in the menu no longer rebuilds a track. Changing weather only changes the light.
 - `physics/garage.js` and `physics/tuning.js` hold all the rules, with no screen. `garage.test.js` compares them with v4.8's menu for 11 cars and 4 kinds of save (`app/test/live/menu.json`, made by `node tools/golden.mjs menu`).
 - `ui/settings-list.js` is the one table of settings. `menu.test.js` fails if v4.8 has a setting that is not in it.
-- All of v4.8's settings are kept. Proposed to drop (Adam has not answered yet): "Cars from the website", because the cars now ship with the game.
+- All of v4.8's settings are kept. Dropped with Adam's OK (Dec 26): "Cars from the website", because the cars now ship with the game.
 - A paused run waits while the player is in the menu, and RESUME goes back as long as car, track, race type and weather are the same. Drift zones and track objects need a new track, so RESTART builds it again after a change.
 - Tuning during a run now also changes power and weight at once; in v4.8 those waited for the next run.
 - With drift zones switched off, their flags are no longer solid. Before, that setting crashed the new game.
@@ -306,7 +306,7 @@ Likely trouble that no copied code will reveal on its own. Each has a test in th
 |---|---|
 | The lift button that raises the car in the 3D view | An ornament |
 | Making a car pack (.zip) and removing a whole pack | Packs open, and cars can be exported and removed one by one |
-| "Cars from the website" and CHECK ONLINE CARS | The cars ship with the game |
+| "Cars from the website" and CHECK ONLINE CARS | The cars ship with the game. Adam agreed on Dec 26 |
 | PLAY TEST SOUND | Engine preview, music and volumes can be heard in the menu |
 
 ---

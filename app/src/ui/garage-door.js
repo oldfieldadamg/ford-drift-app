@@ -5,11 +5,11 @@ let page;
 
 export const garageView = () => ({ q: '', filter: 'all', part: 'cars' });
 
-/** own: ids of the cars the player made. all: false hides the game's cars, see "Cars from the website" in the settings. */
-export function listCars({ garage, view, own, all, now }) {
+/** own: ids of the cars the player made. */
+export function listCars({ garage, view, own }) {
   const recent = garage.recent('c'), q = view.q.trim().toLowerCase(), fav = c => garage.isFavourite('c', c.id);
   const fits = { all: () => true, fav, recent: c => recent.includes(c.id), game: c => !own.includes(c.id), own: c => own.includes(c.id) }[view.filter] || (() => true);
-  const list = garage.cars().filter(c => (all || c.builtin || own.includes(c.id) || c.id === now) && fits(c) && (!q || `${c.name} ${c.author}`.toLowerCase().includes(q)));
+  const list = garage.cars().filter(c => fits(c) && (!q || `${c.name} ${c.author}`.toLowerCase().includes(q)));
   return list.sort((a, b) => (view.filter === 'recent' ? recent.indexOf(a.id) - recent.indexOf(b.id) : fav(b) - fav(a)));
 }
 
