@@ -4,6 +4,8 @@ import { elevAt } from '../physics/terrain.js';
 import { parkGrass } from './build/park.js';
 import { buildWorld } from './build/scene.js';
 import { underwood } from './build/woods.js';
+import { hasGroves, meadow } from './build/groves.js';
+import { THEMES } from './themes.js';
 import { createCanopy } from './canopy.js';
 import { createLampLight } from './lamp-light.js';
 import { createLand } from './land.js';
@@ -21,11 +23,14 @@ export function trackMaterials(surfaces, { signs, people }) {
   return { picture: surfaces.picture, shape: surfaces.shape, land: surfaces.land, holes: surfaces.holes, softLand: surfaces.softLand, softHoles: surfaces.softHoles, beam: surfaces.beam, people: createSpectators(surfaces, people), trees: createTrees(surfaces, growth), grass: createGrass(surfaces, growth), ...Object.fromEntries(Object.entries(signs).map(([k, t]) => [k, surfaces.picture(t)])) };
 }
 
+/** What buildWorld() may grow in this kind of country, if its files are there: simple trees without them. */
+export const grownIn = (theme, lush = true) => ({ woods: lush && ['touge', 'minami'].includes(theme) && !!growth('woods'), groves: lush && hasGroves(theme) && !!growth('trees') });
+
 /** phone: fewer trees with every leaf. key: track id, track: sim.track, pad: sim.pad, zones: draw the drift zones. world: from buildWorld, if it is there already. */
 export function createTrack({ key, track, pad, zones, world, lush = true, phone = false }, materials) {
   let shaded = true, grassy = true;
-  const woods = lush && !world && track.theme === 'touge' && !!growth('woods'), set = woods ? 'woods' : 'trees';
-  world ||= buildWorld({ key, track, pad, zones, woods });
+  world ||= buildWorld({ key, track, pad, zones, ...grownIn(track.theme, lush) });
+  const { grown } = world, woods = grown === 'woods', set = grown || 'trees';
   const group = new Group();
   const add = (geometry, material) => {
     const m = new Mesh(geometry, material);
@@ -40,7 +45,7 @@ export function createTrack({ key, track, pad, zones, world, lush = true, phone 
   if (track.elev) for (const m of group.children) if (m.material === materials.arch) lift(m.geometry, height);
   const boards = world.boards && drawBoards(world.boards), painted = boards && materials.picture(boards.texture);
   if (boards) add(toGeometry(boards.vertices, true), painted);
-  const objects = createObjects(rest, materials, height), people = materials.people.place(world.people, hills), trees = materials.trees.place(world.trees, set, phone), grass = materials.grass.place(woods ? underwood(track, pad) : track.park && parkGrass(track.park), height, set), canopy = createCanopy(track, woods && world.trees, height), camp = createCampLife(world.camp), parked = createParked(world.parked);
+  const objects = createObjects(rest, materials, height), people = materials.people.place(world.people, hills), trees = materials.trees.place(world.trees, set, phone && !track.park), grass = materials.grass.place(growing(track, pad, world), height, set), canopy = createCanopy(track, world.trees, height, woods), camp = createCampLife(world.camp), parked = createParked(world.parked);
   const lamps = createLampLight(world.objects, track.pts, track.elev && height, materials.beam);
   group.add(...land.meshes, ...objects.meshes, ...people.meshes, ...trees.meshes, ...grass.meshes, ...camp.meshes, ...parked.meshes, lamps.mesh);
   return {
@@ -64,6 +69,13 @@ export function createTrack({ key, track, pad, zones, world, lush = true, phone 
     thin(on) { land.thin(on); for (const m of grass.meshes) m.visible = grassy && !on; },
     dispose() { land.dispose(); objects.dispose(); people.dispose(); trees.dispose(); grass.dispose(); canopy.dispose(); camp.dispose(); parked.dispose(); lamps.dispose(); painted?.dispose(); boards?.texture.dispose(); for (const m of group.children) if (m.geometry && !m.isBatchedMesh) m.geometry.dispose(); },
   };
+}
+
+/** What covers the ground around the car. */
+function growing(track, pad, { grown, free, floor }) {
+  if (track.park) return parkGrass(track.park);
+  if (grown === 'woods') return underwood(track, pad, floor);
+  return grown && !track.course && !track.pad && meadow(track, pad, free, THEMES[track.theme].ground);
 }
 
 function lift(geometry, height) {

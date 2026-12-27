@@ -133,7 +133,7 @@ ${PHOTO_LOOK}
  else if (is(7.0)) { // concrete, in slabs, with streaks from the rain on walls
   base *= pictured ? shown : vec3(0.9 + 0.14 * fine.g);
   if (wall) base *= (0.8 + 0.34 * wide.r) * (1.0 - 0.22 * max(lines(at.x / 48.0, 0.004), lines(at.y / 26.0, 0.007)));
-  if (wall && uWoods > 0.5) { // on a mountain road moss and ivy grow on it
+  if (wall && uWoods > 0.8) { // on a mountain road moss and ivy grow on it
    float slow = texture2D(uGrain, (vPlace.xz + vec2(0.6, -0.5) * vPlace.y) / 760.0).r, leafs = texture2D(uGrain, at / 46.0).a, more = texture2D(uGrain, at.yx / 29.0 + 0.3).a, on = slow * 1.1 - 0.42 + 0.34 * (leafs - 0.4);
    base = mix(base, base * vec3(0.62, 0.78, 0.44), smoothstep(0.35, 0.75, slow * 0.6 + wide.r * 0.4));
    base *= 1.0 - 0.45 * smoothstep(0.0, 0.1, on + 0.05); base = mix(base, mix(vec3(0.22, 0.38, 0.13), vec3(0.36, 0.47, 0.17), slow) * (0.42 + 0.5 * leafs + 0.45 * more), smoothstep(0.08, 0.13, on)); // its own shade, then the leaves

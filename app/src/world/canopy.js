@@ -6,17 +6,17 @@ const STEPS = [26, 62, 110, 175, 260, 380, 560]; // how far towards the sun it l
 const soft = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 /** For all materials that lie in the forest: the same objects for every one of them. */
-export const CANOPY = { uCanopy: { value: null }, uWoods: { value: 0 }, uShaded: { value: 1 }, uSunWay: { value: new Vector3(0, 1, 0) } };
+export const CANOPY = { uCanopy: { value: null }, uWoods: { value: 0 }, uShaded: { value: 0 }, uBeyond: { value: 0.45 }, uSunWay: { value: new Vector3(0, 1, 0) } };
 /** For the cars: how much of the sun reaches the player's, 0 to 1. */
 export const CAR_SUN = { value: 1 };
 
 export const CANOPY_HEAD = `
-uniform sampler2D uCanopy; uniform float uWoods, uShaded; uniform vec3 uSunWay; float deepShade = 0.0;
+uniform sampler2D uCanopy; uniform float uWoods, uShaded, uBeyond; uniform vec3 uSunWay; float deepShade = 0.0;
 /** How much of the sun gets through the leaves. high: 0 on the ground to 1 at the top of a tree. single: whether single gaps show, or only how dense it is. */
 float sunThrough(vec3 place, float high, bool single) {
- if (uWoods < 0.5 || uShaded < 0.5) return 1.0;
+ if (uShaded < 0.5) return 1.0;
  vec2 off = abs(place.xz - uCar.xz); float known = 1.0 - smoothstep(${(SIDE * GAP * 0.36).toFixed(1)}, ${(SIDE * GAP * 0.47).toFixed(1)}, max(off.x, off.y));
- deepShade = mix(0.45, texture2D(uCanopy, place.xz * ${(1 / (SIDE * GAP)).toFixed(8)}).r, known) * (1.0 - high);
+ deepShade = mix(uBeyond, texture2D(uCanopy, place.xz * ${(1 / (SIDE * GAP)).toFixed(8)}).r, known) * (1.0 - high);
  if (!single || deepShade < 0.02) return 1.0 - 0.62 * deepShade;
  vec2 at = (place.xz - uSunWay.xz / max(uSunWay.y, 0.35) * place.y) / 210.0 + 0.004 * vec2(sin(uTime * 0.9), cos(uTime * 0.7)); // the gaps between the leaves stand in the sun's way, and sway
  float gaps = texture2D(uGrain, at).r * 0.5 + texture2D(uGrain, at.yx * 2.7).r * 0.32 + texture2D(uGrain, at * 7.0 + 0.4).r * 0.18, dense = deepShade * 0.26 + 0.32;
@@ -26,14 +26,15 @@ float sunThrough(vec3 place, float high, bool single) {
 /** For the light of three.js in a fragment shader: the sun times what comes through. */
 export const throughCanopy = (shader, chunk, factor) => { shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_begin>', chunk.replace(/getDirectionalLightInfo\(.*\);/, call => `${call}\ndirectLight.color *= ${factor};`)); };
 
-const NONE = { sun() {}, update() { CAR_SUN.value = 1; CANOPY.uWoods.value = 0; }, dispose() {} };
-/** T: sim.track, trees: from buildWorld(), height: (x, y) => units. */
-export function createCanopy(T, trees, height) {
+const NARROW = new Set(['cedar', 'young', 'pine', 'spruce', 'aspen', 'snag']);
+const NONE = { sun() {}, update() { CAR_SUN.value = 1; CANOPY.uWoods.value = CANOPY.uShaded.value = 0; }, dispose() {} };
+/** T: sim.track, trees: from buildWorld(), height: (x, y) => units. woods: on a mountain road, where the forest goes on for ever, with ivy, fallen leaves and haze; otherwise single trees and groves. */
+export function createCanopy(T, trees, height, woods = true) {
   if (!trees?.length) return NONE;
   const wide = Math.ceil(T.ww / CELL), deep = Math.ceil(T.wh / CELL), crowns = new Uint8Array(wide * deep); // in steps of 2 units above the ground
   for (const t of trees) {
     if (t.bush) continue;
-    const r = t.tall * (t.kind === 'cedar' || t.kind === 'young' ? 0.17 : 0.33), n = Math.ceil(r / CELL), ci = Math.floor(t.x / CELL), cj = Math.floor(t.z / CELL);
+    const r = t.tall * (NARROW.has(t.kind) ? 0.17 : 0.33), n = Math.ceil(r / CELL), ci = Math.floor(t.x / CELL), cj = Math.floor(t.z / CELL);
     for (let j = cj - n; j <= cj + n; j++) for (let i = ci - n; i <= ci + n; i++) {
       const d = Math.hypot((i + 0.5) * CELL - t.x, (j + 0.5) * CELL - t.z) / (r + CELL * 0.4);
       if (d < 1 && i >= 0 && j >= 0 && i < wide && j < deep) { const at = j * wide + i; crowns[at] = Math.max(crowns[at], Math.min(255, t.tall * (1 - 0.6 * d * d) / 2)); }
@@ -78,11 +79,11 @@ export function createCanopy(T, trees, height) {
     update({ x, y }, on) {
       CANOPY.uShaded.value = on ? 1 : 0;
       if (on) look(x, y);
-      CANOPY.uCanopy.value = picture; CANOPY.uWoods.value = 1;
+      CANOPY.uCanopy.value = picture; CANOPY.uWoods.value = !woods ? 0 : T.survey ? 0.7 : 1; CANOPY.uBeyond.value = woods ? 0.45 : 0;
       const at = (Math.floor(y / GAP) % SIDE + SIDE) % SIDE * SIDE + (Math.floor(x / GAP) % SIDE + SIDE) % SIDE;
       sunny += (1 - (on ? 0.8 : 0) * pixels[at] / 255 - sunny) * 0.15;
       CAR_SUN.value = sunny;
     },
-    dispose() { picture.dispose(); CANOPY.uWoods.value = 0; CAR_SUN.value = 1; },
+    dispose() { picture.dispose(); CANOPY.uWoods.value = CANOPY.uShaded.value = 0; CAR_SUN.value = 1; },
   };
 }

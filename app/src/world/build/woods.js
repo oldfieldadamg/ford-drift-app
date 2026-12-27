@@ -3,9 +3,9 @@
 import { elevAt } from '../../physics/terrain.js';
 import { trackQuery } from '../../physics/track.js';
 
-const hash = (x, z, k) => { const v = Math.sin(x * 12.9898 + z * 78.233 + k * 37.719) * 43758.5453; return v - Math.floor(v); };
+export const hash = (x, z, k) => { const v = Math.sin(x * 12.9898 + z * 78.233 + k * 37.719) * 43758.5453; return v - Math.floor(v); };
 /** Slow noise, 0 to 1. */
-function patches(x, z, k) {
+export function patches(x, z, k) {
   const i = Math.floor(x), j = Math.floor(z), u = x - i, v = z - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v);
   return (hash(i, j, k) * (1 - a) + hash(i + 1, j, k) * a) * (1 - b) + (hash(i, j + 1, k) * (1 - a) + hash(i + 1, j + 1, k) * a) * b;
 }
@@ -39,13 +39,14 @@ export function undergrowth(X) {
   }
 }
 
-/** What covers the ground around the car: for render/grass.js. */
-export function underwood(T, pad) {
+/** What covers the ground around the car: for render/grass.js. floor: (x, z) => how far the open ground is, on a track with yards and buildings. */
+export function underwood(T, pad, floor) {
   const sim = { SKID: pad }, half = T.width / 2;
   return (x, z, chance) => {
-    const off = trackQuery(sim, T, x, z, half + 80).d - half;
+    const off = floor ? floor(x, z) : trackQuery(sim, T, x, z, half + 80).d - half;
     if (off < 15.5) return; // the road, and the foot of rails and walls
     const g = 0.7 + 0.3 * patches(x / 60, z / 60, 21), wet = patches(x / 110, z / 110, 22), light = patches(x / 75, z / 75, 23);
+    if (floor && off < 70) return chance < 0.45 + 0.5 * wet ? { kind: 1, high: 3.5 + off * 0.05, tint: [0.72 * g, 0.86 * g, 0.42 * g] } : undefined; // mown beside a race track
     if (light > 0.62 && off < 60) return chance < 0.6 ? { kind: 3, high: 12, tint: [0.95 * g, 0.95 * g, 0.72 * g] } : { kind: 1, high: 8, tint: [0.72 * g, 0.86 * g, 0.42 * g] };
     if (chance < 0.15 + 0.7 * wet) return { kind: 0, high: 9.5, tint: [0.72 * g, 0.95 * g, 0.5 * g] };
     if (chance > 0.72 + 0.4 * wet) return { kind: 2, high: 11, tint: [0.7 * g, 0.88 * g, 0.55 * g] };

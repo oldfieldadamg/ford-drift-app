@@ -1,6 +1,7 @@
 // Builds everything there is to see around a track, as plain numbers: no three.js, so it runs in Node.
 // The build code is the live game's (same random numbers, same order), so scenery stands exactly where the collider files say.
 import { undergrowth } from './woods.js';
+import { createGaps, hasGroves, plantGroves } from './groves.js';
 import { trackQuery } from '../../physics/track.js';
 import { clamp, mulberry } from '../../physics/util.js';
 import { THEMES } from '../themes.js';
@@ -28,6 +29,7 @@ import { paintVenue, placesVenue, plantVenue, wallVenue } from './venue.js';
  * key    track id, track: sim.track after a start, pad: sim.pad
  * zones  true draws the drift zone markings (Drift mode)
  * woods  true: the trees of a mountain road go into trees instead of chunks, and more grows under them, see woods.js
+ * groves true: the simple trees of the plain and whole woods go into trees, see groves.js
  * Returns { chunks, arch, shapes, objects, solid, cones, walls, trunks, crowd, people }:
  *   chunks   see chunks.js
  *   arch     12-number vertices of the banner over the start
@@ -35,11 +37,12 @@ import { paintVenue, placesVenue, plantVenue, wallVenue } from './venue.js';
  *   solid    { b, c, concrete }, cones, walls, trunks: what the car can hit, in the collider file's form
  *   boards   [{ text: [title, line below], corners, normal }], only on the proving ground and the rock trail
  *   trees    [{ x, y, z, kind, tall, turn, tint, bush }], only in the park and with woods, see render/trees.js
+ *   grown    which files the trees are from, see core/growth.js. free: (x, z, room) => nothing stands there, only with groves
  *   camp     what moves at the park's base camp, see render/camp-life.js
  *   parked   trucks that stand around, see render/parked.js
  *   crowd    [[x, y]] where there are people, for the sound; people: each of them, see people.js
  */
-export function buildWorld({ key, track: T, pad, zones = false, woods = false, block = T.dem ? 2000 : T.survey ? 900 : 1300 }) {
+export function buildWorld({ key, track: T, pad, zones = false, woods = false, groves = false, block = T.dem ? 2000 : T.survey ? 900 : 1300 }) {
  const E=THEMES[T.theme],n=T.pts.length,hw=T.width/2,rnd=mulberry(key.length*9973+n);
  const areaK=clamp(T.ww*T.wh/(3600*2600),1,4),mk=Math.max(1,Math.hypot(T.ww,T.wh)/2/4300);
  const rec={b:[],c:[],concrete:[],off:0},main=new MeshB(rec),mFR=new MeshB(),mDH=new MeshB(),mArch=new MeshB(),mGLH=new MeshB(),mLow=new MeshB();
@@ -55,20 +58,21 @@ export function buildWorld({ key, track: T, pad, zones = false, woods = false, b
  const chunks=createChunks(block,T.dem?4000:T.ww>9500?2800:1600);
  let lift=T.elev?T:null; // until the hills are in place, things are built flat and lifted when they are finished
  const METAL=10,layer=TG?m=>m===METAL?SMALL:'':undefined;
- const flush=()=>{chunks.add(main.a,lift,layer);main.a.length=0;};
+ const gaps=groves&&hasGroves(T.theme)&&createGaps();
+ const flush=()=>{gaps&&gaps.note(main.a);chunks.add(main.a,lift,layer);main.a.length=0;};
  const flushWide=layer=>{chunks.add(main.a,null,layer);main.a.length=0;};
  // each forest tree twice: as it is, and with few triangles for when it is far away
  const flushTrees=()=>{chunks.add(main.a,null,()=>TREES);chunks.add(mLow.a,null,()=>FAR_TREES);main.a.length=mLow.a.length=0;};
  const X={T,TG,E,sim,pad,zones,rec,main,mFR,mDH,mArch,mGLH,mLow,rnd,at,yawOf,facing,onRoad,farFromTrack,clearRect,hw,n,areaK,mk,dirt,asp,block,flushWide,flushTrees,
-  gs:null,crowd:[],cap:[],shapes:new Map(),cones:[],walls:[],trunks:[],people:[],woods,trees:[]};
+  gs:null,crowd:[],cap:[],shapes:new Map(),cones:[],walls:[],trunks:[],people:[],woods,trees:[],groves:!!gaps,planted:[]};
  X.person=createPeople(X);
  const solids=()=>({b:rec.b.slice(),c:rec.c.slice(),...(rec.concrete.length&&{concrete:rec.concrete})});
- const done=(solid=solids())=>({chunks:chunks.done(),arch:mArch.a,shapes:Object.fromEntries(X.shapes),objects:X.cap,solid,cones:X.cones,walls:X.walls,trunks:X.trunks,crowd:X.crowd,people:X.people,...(woods&&{trees:X.trees})});
+ const done=(solid=solids())=>({chunks:chunks.done(),arch:mArch.a,shapes:Object.fromEntries(X.shapes),objects:X.cap,solid,cones:X.cones,walls:X.walls,trunks:X.trunks,crowd:X.crowd,people:X.people,...(woods&&{trees:X.trees,grown:'woods',floor:X.floor}),...(gaps&&{trees:X.trees,grown:'trees',free:gaps.free})});
  if(T.survey){ // a measured track has its own ground and its own things on it
   buildMeasured(X);flushWide();
   paintVenue(X);if(zones)v26Scene(X);wallVenue(X);chunks.add(main.a,lift,m=>m===METAL?SMALL:'');main.a.length=0;
   if(T.course){ // the proving ground, the rock trail and the park: things on uneven ground, then what stands in the plain
-   X.flat=new MeshB();(T.park?buildPark:T.rocks?buildRockTrail:T.water?.river?buildRiver:buildProvingGround)(X);flush();chunks.add(X.flat.a,null);buildNature(X);flush();
+   X.flat=new MeshB();(T.park?buildPark:T.rocks?buildRockTrail:T.water?.river?buildRiver:buildProvingGround)(X);flush();chunks.add(X.flat.a,null);buildNature(X);flush();if(gaps)plantGroves(X,gaps);
    return {...done(),boards:X.boards,trees:X.trees,camp:X.camp,parked:X.parked};
   }
   const taken=placesVenue(X);flushWide();
@@ -97,5 +101,6 @@ export function buildWorld({ key, track: T, pad, zones = false, woods = false, b
  lift=null;
  if(T.elev){if(T.dem)v30Ground(X);else buildGround(X);flush();}
  if(TG){v30Post(X);flush();if(woods)undergrowth(X);}
+ if(gaps)plantGroves(X,gaps);
  return done(solid);
 }

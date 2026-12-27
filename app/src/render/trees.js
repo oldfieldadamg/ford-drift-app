@@ -26,9 +26,9 @@ export function createTrees(surfaces, growth) {
   const uTreesTo = { value: { x: REACH, y: REACH * BUSHES } };
   const known = {}; // for each set of files its shapes and materials
   return {
-    /** list: from buildWorld().trees: { x, y, z, kind, tall, turn, tint: [r, g, b, grey 0 to 1], bush }. set: whose kinds these are, see core/growth.js. phone: fewer real shapes. */
+    /** list: from buildWorld().trees: { x, y, z, kind, tall, turn, tint: [r, g, b, grey 0 to 1], bush }. set: whose kinds these are, see core/growth.js. phone: fewer real shapes, not in the park, where they stand far apart. */
     place(list, set = 'trees', phone = false) {
-      const files = growth(set), most = Math.min(MOST[set], phone && set === 'woods' ? MOST.phone : Infinity);
+      const files = growth(set), most = Math.min(MOST[set], phone ? MOST.phone : Infinity);
       if (!list?.length || !files) return NONE;
       const { kinds } = files.meta;
       const { shapes, near, far } = known[set] ||= { shapes: readTrees(files), near: surfaces.trees(files.texture, uTreesTo, 'NEAR'), far: surfaces.trees(files.texture, uTreesTo) };
