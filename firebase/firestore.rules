@@ -3,7 +3,8 @@ rules_version = '2';
 // Paste this into Firebase console > Firestore Database > Rules, then press Publish.
 //
 // Layout: seasons/{season}/boards/{board}/scores/{uid}
-//   season  "v4.7"                    (one season per game version, so every release starts fresh boards)
+//   season  "v5.9"                    (one season per game version, so every release starts fresh boards)
+//           Only v4.8, 5.9 and later can be written. Once in a while, close the versions since: change openSeason().
 //   board   "ta~fair~3", "drift~depot~120", "drag~1320" ...
 //   uid     the player's anonymous sign-in id: one entry per player per board, so nobody can flood a board
 //
@@ -17,6 +18,9 @@ rules_version = '2';
 // Anyone can read, except the list of bug reports. A signed-in (anonymous) player can only write their own entry, only with these
 // fields, only with sane values, and an update must beat their previous result. Nobody can delete
 // from the app (delete bad entries yourself in the console).
+//
+// Results must be possible: fastest() has the shortest lap or stage in seconds, maxPoints() the most points. They keep out
+// nonsense, not a clever cheat. After a change: node tools/leaderboard-rules-test.mjs. app/test/online-server.js reads the numbers from here.
 service cloud.firestore {
   match /databases/{database}/documents {
     match /seasons/{season}/boards/{board}/scores/{uid} {
@@ -46,8 +50,8 @@ service cloud.firestore {
     }
     match /trackData/{tid} {
       allow read: if true;
-      allow create: if myTrackId(tid) && okTrackData();
-      allow update: if myTrackId(tid) && resource.data.uid == request.auth.uid && okTrackData();
+      allow create: if myTrackId(tid) && okTrackData(tid);
+      allow update: if myTrackId(tid) && resource.data.uid == request.auth.uid && okTrackData(tid);
       allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
     }
 
@@ -62,8 +66,35 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == uid;
     }
     function okPath(season, board) {
-      return season.matches('^v[0-9]{1,3}[.][0-9]{1,3}[a-z]?$')
-        && board.matches('^(drift|ta|lap|race|drag)~[A-Za-z0-9_-]{1,40}(~[A-Za-z0-9_-]{1,12})?$');
+      return openSeason(season)
+        && board.matches('^(drag~(1320|660)|lap~[A-Za-z0-9_-]{1,40}|(ta|race)~[A-Za-z0-9_-]{1,40}~(stage|[1-9][0-9]{0,2})|drift~[A-Za-z0-9_-]{1,40}~(stage|[1-9][0-9]{0,3}))$');
+    }
+    // v0.0 is for tests, v4.8 can still be played.
+    function openSeason(season) {
+      return season.matches('^v(0[.]0|4[.]8|5[.](9|[1-9][0-9])|[6-9][.][0-9]{1,2})$');
+    }
+    // Seconds. About 0.65 of the lap of a Formula car with every slider and upgrade at its most, on a stage 0.4 of it, because
+    // shortcuts count there. A track that is not in the list, for example a new one: 5 s.
+    function fastest(track) {
+      return {
+        'fair': 8, 'depot': 13, 'ridge': 13, 'ddc': 20, 'offroad': 25,
+        'suzuka': 52, 'spa': 59, 'nurb': 50, 'brands': 36, 'zandvoort': 43, 'rbring': 40, 'tsukuba': 24, 'laguna': 36, 'roadatlanta': 35, 'lydden': 17,
+        'ebisukita': 15, 'ebisunishi': 25, 'ebisuminami': 18,
+        'haruna': 67, 'irohadown': 80, 'irohaup': 71
+      }.get(track, 5);
+    }
+    // Points for each second of a run: more than 60 degrees sideways at 140 mph with the x10 multiplier, all the time. Jumps give more.
+    function maxPoints(track, long) {
+      return long == 'stage' ? 2500000 : int(long) * (track == 'offroad' ? 25000 : 6000);
+    }
+    function leastTime(board) {
+      let p = board.split('~');
+      return p[0] == 'drag' ? (p[1] == '1320' ? 5 : 3)
+        : fastest(p[1]) * (p[0] == 'lap' || p[2] == 'stage' ? 1 : int(p[2]));
+    }
+    function possible(board, v) {
+      let p = board.split('~');
+      return isScore(board) ? (v >= 1 && v <= maxPoints(p[1], p[2])) : (v >= leastTime(board) && v <= 36000);
     }
     function ownsName(n) {
       return n is string && n.size() >= 3 && n.size() <= 16
@@ -90,10 +121,11 @@ service cloud.firestore {
         && d.pv is string && d.pv.size() <= 8000
         && d.at == request.time;
     }
-    function okTrackData() {
+    function okTrackData(tid) {
       let d = request.resource.data;
       return d.keys().hasOnly(['uid', 'data'])
         && d.uid == request.auth.uid
+        && existsAfter(/databases/$(database)/documents/tracks/$(tid)) // both are written together, so that nothing is stored that nobody can see
         && d.data is string && d.data.size() >= 10 && d.data.size() <= 800000;
     }
     function okReport() {
@@ -119,7 +151,7 @@ service cloud.firestore {
         && d.car is string && d.car.size() <= 40
         && (!('x' in d) || (d.x is string && d.x.size() <= 60))
         && d.v is number
-        && (isScore(board) ? (d.v >= 1 && d.v <= 100000000) : (d.v >= 2 && d.v <= 36000))
+        && possible(board, d.v)
         && d.at == request.time;
     }
     function beats(board) {

@@ -42,11 +42,15 @@ What protects the data is `firestore.rules`:
 - anyone can read the boards;
 - a player can only create or update the entry whose id is their own anonymous id (one entry per player per board, so nobody can flood a board);
 - only the fields `name` (1-16 chars), `car` (40), `v` (time or score), `x` (60-char note) and a server timestamp are accepted;
-- times must be 2 s to 10 h, drift scores 1 to 100,000,000;
+- a result must be possible: each track has a shortest lap or stage time (`fastest()`), a drift run has a most points for its length (`maxPoints()`),
+  and only boards that the game has can be written;
+- only the boards of v4.8 and of version 5.9 and later can be written (`openSeason()`), and those of older versions are closed. The rules do not have to
+  change for a release. Once in a while, raise the first version in `openSeason()` and publish the rules again, to close the versions since;
+- a shared track's file can only be stored together with its entry in the list;
 - an update must beat that player's previous result;
 - nobody can delete from the app.
 
-A determined cheater can still post a fake time from their own browser (true of any client-side game). If one shows up,
+A determined cheater can still post a fake time that is possible (true of any client-side game). There is also no limit on how many names or tracks one player takes. If one shows up,
 delete it in Firebase console > Firestore > `seasons/<version>/boards/<board>/scores/<id>`.
 
 ## How the boards are laid out
