@@ -88,7 +88,7 @@ export function createStage(canvas, scenery) {
     stand(next) {
       if (next === room) return;
       room = next;
-      renderer.enter(room && { scene: room.scene, prepare: camera => room.prepare(camera, shown.meta.dims) });
+      renderer.enter(room && { scene: room.scene, prepare: camera => room.prepare(camera, shown.meta.dims, car.feet) });
       if (car) (room || renderer).scene.add(car.group);
       shine(room || outside);
     },

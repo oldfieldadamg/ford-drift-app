@@ -50,12 +50,12 @@ function tuningPart(game, redraw, group, menu) {
 
   /** A slider with a button at each end, for one step. */
   function stepped(what) {
-    const line = slider(what), i = line.querySelector('input'), by = n => () => { const v = +i.value; if (n > 0) i.stepUp(); else i.stepDown(); if (+i.value !== v) { i.oninput(); i.onchange(); } };
+    const line = slider(what), thumb = line.querySelector('.slide'), i = thumb.firstChild, by = n => () => { const v = +i.value; if (n > 0) i.stepUp(); else i.stepDown(); if (+i.value !== v) { i.oninput(); i.onchange(); } };
     const less = el('button.icon', { key: `less-${what.key}`, 'aria-label': `${what.label}: less`, onclick: by(-1) }, '\u2212'), more = el('button.icon', { key: `more-${what.key}`, 'aria-label': `${what.label}: more`, onclick: by(1) }, '+');
     if (what.says) line.querySelector('b').textContent = what.says;
     const box = el('div.stepped');
-    i.replaceWith(box);
-    box.append(less, what.ends ? el('div.ends', {}, i, el('small', {}, what.ends[0]), el('small', {}, what.ends[1])) : i, more);
+    thumb.replaceWith(box);
+    box.append(less, what.ends ? el('div.ends', {}, thumb, el('small', {}, what.ends[0]), el('small', {}, what.ends[1])) : thumb, more);
     return line;
   }
   /** What the car has no part for. */

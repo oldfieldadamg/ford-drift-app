@@ -57,6 +57,8 @@
 .page select { padding-right: 6px; }
 .page textarea { font: 13px/1.4 ui-monospace, monospace; }
 .page input[type=range] { display: block; width: 100%; height: 44px; margin: -4px 0 -8px; accent-color: #4aa3ff; background: none; touch-action: pan-y; cursor: pointer; }
+.slide { display: block; min-width: 0; touch-action: pan-y; cursor: pointer; } /* see slide.js */
+@media (any-pointer: coarse) { .slide input { pointer-events: none; } }
 .check { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
 .check input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: #4aa3ff; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }

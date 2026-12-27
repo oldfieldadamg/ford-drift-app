@@ -19,17 +19,21 @@ export const driving = page => page.waitForFunction(() => !game.menu.open && !ga
 export function faults(root = '#menu') {
   const box = document.querySelector(root), out = [], page = box.querySelector('.page'), nav = box.querySelector('nav');
   const all = [...box.querySelectorAll('button, select, input, textarea')].map(e => ({ e, name: e.dataset.key, r: e.getBoundingClientRect() })).filter(c => c.r.width);
+  const cut = c => { const b = c.e.closest('.list .lane')?.getBoundingClientRect(); return b ? { left: c.r.left, right: c.r.right, top: Math.max(c.r.top, b.top), bottom: Math.min(c.r.bottom, b.bottom) } : c.r; }; // of a list on a phone only what is in sight
   for (const { e, name, r } of all) {
     if (e.type !== 'checkbox' && r.height < 43.5) out.push(`${name} is ${Math.round(r.height)} px high`);
-    if (!e.closest('.tracks, .strip .lane') && (r.left < -0.5 || r.right > innerWidth + 0.5)) out.push(`${name} is cut off`);
+    if (!e.closest('.tracks, .strip:not(.list) .lane, .strip .pictures') && (r.left < -0.5 || r.right > innerWidth + 0.5)) out.push(`${name} is cut off`);
     if (!e.closest('.page') && (r.top < -0.5 || r.bottom > innerHeight + 0.5)) out.push(`${name} is off the screen`);
   }
-  all.forEach((a, i) => { for (const b of all.slice(i + 1)) if (a.e.closest('.page') && b.e.closest('.page') && !b.e.matches('.star') && !a.e.closest('.tested') === !b.e.closest('.tested') && Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left) > 1 && Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top) > 9) out.push(`${a.name} on ${b.name}`); });
+  all.map(c => ({ ...c, r: cut(c) })).forEach((a, i, all) => { for (const b of all.slice(i + 1)) if (a.e.closest('.page') && b.e.closest('.page') && !b.e.matches('.star') && !a.e.closest('.tested') === !b.e.closest('.tested') && Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left) > 1 && Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top) > 9) out.push(`${a.name} on ${b.name}`); });
   if (page.scrollWidth > page.clientWidth + 1) out.push('the page scrolls sideways');
   if (nav && nav.scrollWidth > nav.clientWidth + 1) out.push('the page names do not fit');
   if (box.matches('.strip, .home') ? false : box.matches('.viewing') ? page.scrollHeight > page.clientHeight + 1 : page.clientHeight < (root === '#menu' ? 180 : 110)) out.push(`only ${page.clientHeight} px for the page`);
   return out;
 }
+
+/** In the page: no more pictures of the car. They take most of the time, and say nothing about the pages. */
+const still = () => { game.stage.drawIn = game.stage.draw = () => {}; };
 
 /** Every page, race type and kind of setting, with everything a page can show. */
 async function sizes({ newPage, origin, check, shots }) {
@@ -41,6 +45,7 @@ async function sizes({ newPage, origin, check, shots }) {
     await page.waitForFunction(() => !document.querySelector('dialog[open]'));
     const bad = [];
     let count = 0;
+    if (!shots) await page.evaluate(still);
     const look = async what => { count++; bad.push(...(await page.evaluate(faults, '#menu')).map(t => `${what}: ${t}`)); if (shots) await page.screenshot({ path: path.join(shots, `menu-${name}-${what}.png`.replaceAll(' ', '-')) }); };
     await page.evaluate(() => game.menu.show('home')); await look('start screen'); await page.evaluate(() => game.menu.show('drive'));
     const go = (key, js = 'click()') => page.evaluate(([s, j]) => { const e = document.querySelector(s); if (j === 'click()') e.click(); }, [press(key), js]);
@@ -372,11 +377,62 @@ async function aids({ newPage, origin, check, shots }) {
   }
 }
 
+/** By thumb: a swipe up that starts on a slider moves the list and no setting, a tap does nothing, and a pull sideways sets it. Only pictures move sideways. In SETUP, GARAGE and the tray of a run. */
+async function thumb({ newPage, origin, check, shots }) {
+  await Promise.all(['small phone upright', 'phone sideways'].map(async name => {
+    const { page, problems } = await newPage(...SIZES[name], { hasTouch: true, isMobile: true }), bad = [], wire = await page.context().newCDPSession(page);
+    const swipe = async ([x, y], [dx, dy]) => {
+      const send = (type, k) => wire.send('Input.dispatchTouchEvent', { type, touchPoints: k == null ? [] : [{ x: x + dx * k, y: y + dy * k }] });
+      await send('touchStart', 0);
+      for (let k = 1; k <= 8; k++) { await send('touchMove', k / 8); await page.waitForTimeout(16); }
+      await send('touchEnd');
+      await page.waitForTimeout(250);
+    };
+    const now = (box, key) => page.evaluate(([b, k]) => { const list = document.querySelector(b), i = list.querySelector(k); if (!i) throw new Error(`${k} is gone`); const r = i.getBoundingClientRect(); return { at: [r.left + r.width / 2, r.top + r.height / 2], down: list.scrollTop, all: [...list.querySelectorAll('input[type=range]')].map(e => e.value).join(), value: i.value, wide: list.scrollWidth > list.clientWidth + 1 }; }, [box, press(key)]);
+    const thumbOn = async (what, box, key) => {
+      await page.evaluate(([b, k]) => document.querySelector(b).querySelector(k).scrollIntoView({ block: 'center' }), [box, press(key)]);
+      await page.waitForTimeout(150);
+      if (shots) await page.screenshot({ path: `${shots}/thumb-${what}-${name}.png` });
+      const a = await now(box, key), way = a.down > 40 ? 1 : -1; // towards where there is more of the list
+      await swipe(a.at, [4, 45 * way]);
+      const b = await now(box, key);
+      await swipe(b.at, [0, 0]);
+      const c = await now(box, key);
+      await swipe(c.at, [40, 5]);
+      const d = await now(box, key);
+      if (a.wide) bad.push(`${what}: the list moves sideways`);
+      if (a.all !== b.all) bad.push(`${what}: a swipe set something`);
+      if (a.down === b.down) bad.push(`${what}: a swipe did not move the list`);
+      if (b.all !== c.all) bad.push(`${what}: a tap set something`);
+      if (+d.value <= +c.value) bad.push(`${what}: a pull did not set it, ${c.value} to ${d.value}`);
+    };
+    await page.goto(`${origin()}#test`);
+    await inMenu(page, true);
+    if (!shots) await page.evaluate(still);
+    await page.evaluate(() => { game.sim.garage.setFree(true); game.menu.show('tuning'); });
+    for (const [part, key] of [['simple', 'simple-firm'], ['body', 'p-sprF'], ['grip', 'p-camF']]) { await page.click(press(`part-${part}`)); await thumbOn(part, '#menu .lane', key); }
+    await page.evaluate(() => game.menu.show('garage'));
+    await page.click(press('part-wheels'));
+    await thumbOn('wheels', '#menu .lane', 'tyreRatio');
+    bad.push(...await page.evaluate(faults));
+    await page.click(press('start'));
+    await driving(page);
+    await page.evaluate(() => game.pause(true));
+    await page.click('[data-do="tune"]');
+    await page.waitForTimeout(400);
+    await page.click(press('live-body'));
+    await thumbOn('tray', '#live .page', 'p-sprF');
+    check(`settings by thumb: ${name}`, !bad.length && !problems.length, bad.join('; ') || problems[0] || 'swipes, taps and pulls in SETUP, GARAGE and the tray');
+    await page.close();
+  }));
+}
+
 /** tools: { newPage, origin, check, shots } from drive-next.mjs. --only=starting runs one of them. */
 export async function menuChecks(tools) {
   if (tools.shots) fs.mkdirSync(tools.shots, { recursive: true });
   const only = process.argv.find(a => a.startsWith('--only='))?.slice(7), part = async f => { if (!only || f.name === only) await f(tools).catch(e => tools.check(f.name, false, e.message.split('\n')[0])); };
   await Promise.all([part(visit), part(byPad), part(phone), part(picking), part(aids), part(front)]);
+  await part(thumb);
   await part(starting); // the park is heavy: beside the others it runs out of time
   await part(sizes);
 }

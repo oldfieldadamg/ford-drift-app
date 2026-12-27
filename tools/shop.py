@@ -673,6 +673,8 @@ def shop():
         o = place.p((u, -0.36, 0))
         shelves(o[0], o[1], 2.6, 180, boxes)
     lift(6.6, -6.3, 90)
+    lift(-6.7, -5.9, 90)  # and one before each door, so that one is seen behind the car from most sides
+    lift(-6.7, 5.9, 90)
     at = Turn()
 
     # in front of the car: glass office, more posters, the engine on its stand

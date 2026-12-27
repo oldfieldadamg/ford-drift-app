@@ -69,9 +69,11 @@ export function createMenu(root, game) {
   function redraw(fresh = false) {
     root.classList.toggle('home', at === 'home');
     if (at === 'home') { bar(); return; }
-    const focus = root.contains(document.activeElement) && document.activeElement.dataset.key, y = page.scrollTop, row0 = page.querySelector('.tracks'), x = row0?.scrollLeft, along = page.querySelector('.lane')?.scrollLeft;
+    const focus = root.contains(document.activeElement) && document.activeElement.dataset.key, y = page.scrollTop, row0 = page.querySelector('.tracks'), x = row0?.scrollLeft, places = [...page.querySelectorAll('.lane, .lane .pictures')].map(e => [e.scrollLeft, e.scrollTop]);
     page.className = `page ${at}`;
-    root.classList.toggle('strip', STRIPS.includes(at) && small.matches);
+    const strip = STRIPS.includes(at) && small.matches;
+    root.classList.toggle('strip', strip);
+    root.classList.toggle('list', strip && (at !== 'garage' || !['cars', undefined].includes(views.garage.part))); // settings below each other: only pictures move sideways
     facts.replaceChildren();
     page.replaceChildren(...make[at](game, redraw, views[at]));
     bar();
@@ -79,7 +81,8 @@ export function createMenu(root, game) {
     const row = page.querySelector('.tracks:not(.grid)'), on = row?.querySelector('[aria-pressed="true"]');
     if (row) row.scrollLeft = row0?.childElementCount === row.childElementCount ? x : (on ? on.parentElement.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2 : 0);
     const lane = page.querySelector('.lane'), its = lane?.querySelector('.car [aria-pressed="true"]');
-    if (lane) lane.scrollLeft = fresh === true ? (its ? its.offsetLeft - (lane.clientWidth - its.offsetWidth) / 2 : 0) : along;
+    if (fresh !== true) page.querySelectorAll('.lane, .lane .pictures').forEach((e, i) => { if (places[i]) [e.scrollLeft, e.scrollTop] = places[i]; });
+    else if (its) lane.scrollLeft = its.offsetLeft - (lane.clientWidth - its.offsetWidth) / 2;
     if (focus) (root.querySelector(`[data-key="${CSS.escape(focus)}"]`) || (INSIDE[at] && page.querySelector('button')))?.focus({ preventScroll: true }); // the Workshop has other controls once a car is on the bench
   }
   function show(id = at) {
