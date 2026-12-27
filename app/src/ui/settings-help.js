@@ -40,7 +40,6 @@ export const HELP = {
   radioShuffle: 'Off: songs play in the order of their file names.',
   fblPost: 'Sends your driver name, car and time or score. Everybody can see them. Each version of the game starts new boards.',
   fctShare: 'A track that you save in the Track Builder also goes to Community tracks, with your driver name. Off: only when you press SHARE.',
-  online: 'Shows every car that comes with the game in your garage. Off: only the Mustang and cars of your own.',
   fps: 'During a run. FPS: pictures a second. LOW: the slowest single picture of the last 10 seconds, so 60 with a LOW of 15 means one short hang. SHARP: below 100% the game draws fewer pixels to keep up. Low Power Mode on a phone can limit it to 30.',
   tyreModel: 'Drift only. Simulation works out each tyre\u2019s grip from its load and slide, with weight transfer and real wheelspin. The v4.0 model lets the rear break loose sharply and snap back in line.',
   wfeel: 'Higher = cars feel heavier: slower to rotate, more body roll. 1.0 is the v3.9 feel.',

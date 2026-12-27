@@ -132,7 +132,7 @@ export function drivePage(game, redraw, view) {
 
   const modes = tuning.driveModes(), mode = modes.find(m => m.on), run = tuning.next();
   const carPicker = () => [
-    el('div.tracks.cars-row', { role: 'group', 'aria-label': 'Cars' }, listCars({ garage, view: { q: '', filter: 'all' }, own: game.own, all: opts.online !== false, now: garage.car.id }).map(({ id, name, line }) => el('div.track', {},
+    el('div.tracks.cars-row', { role: 'group', 'aria-label': 'Cars' }, listCars({ garage, view: { q: '', filter: 'all' }, own: game.own }).map(({ id, name, line }) => el('div.track', {},
       el('button.pick', { key: `pick-${id}`, 'aria-pressed': id === garage.car.id, onclick: () => game.pickCar(id) }, el('b', {}, name), el('span', {}, line))))),
     el('p.about', {}, garage.car.desc),
     el('div.buttons', {}, button('PAINT, UPGRADES AND WHEELS', { key: 'to-garage', onclick: () => game.show('garage') })),

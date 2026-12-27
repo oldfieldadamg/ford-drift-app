@@ -68,7 +68,6 @@ export const SETTINGS = [
 
   { tab: 'game', key: 'fblPost', or: true, label: 'Post my results to the online boards' },
   { tab: 'game', key: 'fctShare', or: true, label: 'Share the tracks I save' },
-  { tab: 'game', key: 'online', or: true, label: 'Cars from the website' },
 
   { tab: 'dev', key: 'fps', or: false, label: 'Show the frame rate' },
   { tab: 'dev', key: 'tyreModel', or: 'sim', label: 'Drift tyre model', choices: [['sim', 'Simulation: four wheels (default)'], ['new', 'Static and sliding grip (v4.0 to v4.6)'], ['classic', 'Classic (v3.9)']] },

@@ -9,22 +9,22 @@ const price = n => `\u2605 ${n.toLocaleString('en-US')}`;
 const PARTS = { cars: 'Cars', paint: 'Paint', upgrades: 'Upgrades', wheels: 'Wheels' };
 export const garageView = () => ({ q: '', filter: 'all', part: 'cars' });
 
-/** own: ids of the cars the player made. all: false hides the game's cars, see "Cars from the website" in the settings. */
-export function listCars({ garage, view, own, all, now }) {
+/** own: ids of the cars the player made. */
+export function listCars({ garage, view, own }) {
   const recent = garage.recent('c'), q = view.q.trim().toLowerCase(), fav = c => garage.isFavourite('c', c.id);
   const fits = { all: () => true, fav, recent: c => recent.includes(c.id), game: c => !own.includes(c.id), own: c => own.includes(c.id) }[view.filter] || (() => true);
-  const list = garage.cars().filter(c => (all || c.builtin || own.includes(c.id) || c.id === now) && fits(c) && (!q || `${c.name} ${c.author}`.toLowerCase().includes(q)));
+  const list = garage.cars().filter(c => fits(c) && (!q || `${c.name} ${c.author}`.toLowerCase().includes(q)));
   return list.sort((a, b) => (view.filter === 'recent' ? recent.indexOf(a.id) - recent.indexOf(b.id) : fav(b) - fav(a)));
 }
 
 export function garagePage(game, redraw, view) {
-  const { garage, save } = game.sim, { look } = garage, now = garage.car.id;
+  const { garage } = game.sim, { look } = garage, now = garage.car.id;
   const wear = (patch, again) => { garage.setLook(patch); game.dressed(); if (again) redraw(); };
   const colour = (label, value, oninput, key) => el('label.own', { title: label }, el('input', { type: 'color', value, key, 'aria-label': label, oninput: e => oninput(e.target.value), onchange: () => redraw() }));
 
   const list = el('div.cars', { role: 'group', 'aria-label': 'Cars' }), none = el('p.note', {});
   const fill = () => {
-    const cars = listCars({ garage, view, own: game.own, all: save.opts.online !== false, now });
+    const cars = listCars({ garage, view, own: game.own });
     none.textContent = cars.length ? '' : 'No car fits. Clear the search or pick \u201cAll cars\u201d.';
     list.replaceChildren(...cars.map(c => {
       const fav = garage.isFavourite('c', c.id);
