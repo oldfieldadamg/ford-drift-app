@@ -33,7 +33,7 @@ export const TYRES={
  mt:{n:'Mud-terrain',g:0.8,hb:1.05,off:0.5,os:1.05,vs:0.92,d:'Best off-road traction. Squirmy on tarmac and limits top speed.'}
 };
 export const STRIPES={none:'None',lemans:'Le Mans twin',centre:'Single centre',offset:'Offset single',side:'Side (rocker)',full:'Twin + side',bee:'Bumblebee nose band'};
-export const WSTYLES={stock:'Stock (model wheels)',five:'5-spoke',ten:'10-spoke split',mesh:'Multi-spoke mesh',dish:'Deep dish',fan:'Turbofan',steel:'Steelie',bead:'Off-road beadlock',te37:'Volk Racing TE37',te37v:'Volk Racing TE37V (deep rim)'};
+export const WSTYLES={stock:'Stock (model wheels)',five:'5-spoke',ten:'10-spoke split',mesh:'Multi-spoke mesh',dish:'Deep dish',fan:'Turbofan',steel:'Steelie',bead:'Off-road beadlock',te37:'Volk Racing TE37',te37v:'Volk Racing TE37V'};
 export const WFINS={silver:['Silver','#c4c8cf'],chrome:['Chrome','#eef0f4'],gun:['Gunmetal','#4b5058'],black:['Gloss black','#141518'],bronze:['Bronze','#8a6430'],volk:['Volk bronze','#665646'],gold:['Gold','#c9a243'],white:['White','#eeeeee'],paint:['Body colour',null]};
 export const LOOK_DEF={stripe:'none',sCol:'#f4f4f4',sW:1,pin:false,wStyle:'stock',wFin:'silver',rim:null,side:null,wWid:1,fit:null,et:null,tyre:'sport'};
 export const WR=3.74;
