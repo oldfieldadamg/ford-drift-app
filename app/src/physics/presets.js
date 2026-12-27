@@ -1,5 +1,6 @@
 // Drive modes: the presets each car comes with, and the player's own tune kept beside them.
 import { CAR, PARAM_DEFS, TYRES } from './car-data.js';
+import { setupTune } from './chassis.js';
 import { curCar, lookOf, refreshParams, setLook, setTune, tuneOf, v47Base, v47BbIdeal, v48HasOffMode, v48NoKit, v48Soft } from './cars.js';
 import { persist, toast } from './events.js';
 import { v26Ensure } from './settings.js';
@@ -27,7 +28,7 @@ function v26Starter(car){ // the drive modes a car comes with: Off-road for truc
 }
 export function v26ApplyPreset(sim,car,p){ // v38Use() is the way in: it also keeps the player's own tune
  const t={};for(const k in p.t){const d=PARAM_DEFS.find(x=>x.k===k);if(d&&isFinite(+p.t[k]))t[k]=clamp(+p.t[k],d.min,d.max);}
- setTune(sim,car.id,t);if(p.ty&&TYRES[p.ty])setLook(sim,car,{tyre:p.ty});
+ Object.assign(t,setupTune(p.t));setTune(sim,car.id,t);if(p.ty&&TYRES[p.ty])setLook(sim,car,{tyre:p.ty});
  refreshParams(sim);persist(sim);
  if(sim.mode!=='menu'){toast(sim,'PRESET: '+p.n.toUpperCase(),'#4aa3ff');if(sim.G)sim.G.v48off=v48OffCtx(sim,sim.G);}
 }
@@ -82,5 +83,5 @@ export function v48Key(car,key){ // the nearest drive mode this car has
 export function v48WithPreset(sim,car,key,fn){ // run fn with the car temporarily on a drive mode (the player's own tune is put back after)
  const id=car.id,t0=JSON.parse(JSON.stringify(tuneOf(sim,id)||{})),lk=sim.save.lookBy&&sim.save.lookBy[id]?JSON.parse(JSON.stringify(sim.save.lookBy[id])):undefined;
  try{const p=v38Find(sim,car,v48Key(car,key));if(p){const t={};for(const k in p.t){const d=PARAM_DEFS.find(x=>x.k===k);if(d&&isFinite(+p.t[k]))t[k]=clamp(+p.t[k],d.min,d.max);}
-  setTune(sim,id,t);if(p.ty&&TYRES[p.ty])setLook(sim,car,{tyre:p.ty});}return fn();}
+  Object.assign(t,setupTune(p.t));setTune(sim,id,t);if(p.ty&&TYRES[p.ty])setLook(sim,car,{tyre:p.ty});}return fn();}
  finally{setTune(sim,id,t0);if(lk===undefined){if(sim.save.lookBy)delete sim.save.lookBy[id];}else sim.save.lookBy[id]=lk;}}

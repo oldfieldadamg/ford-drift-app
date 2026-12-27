@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { data } from './load.js';
 import { v4pBrakeU } from '../src/physics/brakes.js';
 import { PARAM_DEFS } from '../src/physics/car-data.js';
+import { SETUP_KEYS } from '../src/physics/chassis.js';
 import { createSim } from '../src/physics/sim.js';
 import { JUMPS, SETTINGS } from '../src/ui/settings-list.js';
 
@@ -133,4 +134,37 @@ test('it is true what they say: such a slider leaves a run exactly as it was', (
 test('RESET JUMP PHYSICS knows every jump setting', () => {
   assert.deepEqual(JUMPS, ['airG', 'jLand']);
   assert.ok(JUMPS.every(k => SETTINGS.some(s => s.key === k)));
+});
+
+test('every spring, bar, pressure and lock changes how the car drives on asphalt, in the middle of a run', () => {
+  const steer = t => ({ throttle: t < 3 ? 1 : t > 3.5 && t < 6 ? 0 : 0.7, steer: t > 3.5 && t < 6 ? 0.7 : Math.sin(t * 1.7) * 0.8, brake: t > 6 && t < 6.6 ? 1 : 0 });
+  const most = Object.fromEntries(SETUP_KEYS.map(k => [k, 0])); // units away from the usual car: preload does little in a Mustang, whose differential locks anyway, and much in the open one of the truck
+  for (const car of ['mustang', TRUCK]) {
+    const end = change => { const sim = make({ aidBy: { [car]: { tcs: 0, esc: 0 } } }); sim.start({ car, track: 'fair', mode: 'ta' }); drive(sim, 3.1, NOTHING); change?.(sim); drive(sim, 8, steer); return [sim.state.x, sim.state.y]; };
+    const plain = end(), sim = make({});
+    sim.choose({ car, track: 'fair', mode: 'ta' });
+    for (const { def } of sim.tuning.sliders().filter(s => SETUP_KEYS.includes(s.def.k))) for (const v of [def.min, def.max]) {
+      const [x, y] = end(s => s.tuning.set(def.k, v));
+      most[def.k] = Math.max(most[def.k], Math.hypot(x - plain[0], y - plain[1]));
+    }
+  }
+  assert.ok(SETUP_KEYS.every(k => most[k] > 5), JSON.stringify(most));
+});
+
+test('the test drive leaves the run and the tune alone, and gives sane figures for every car', () => {
+  for (const car of ['mustang', ...Object.keys(data.cars)]) {
+    const sim = started({ car }), all = () => JSON.stringify([sim.state, sim.params, sim.save]), was = all(), run = sim.tuning.test().drive();
+    let out;
+    for (let i = 0; !out; i++) { assert.ok(i < 10); out = run(); }
+    assert.equal(all(), was, car);
+    assert.ok(out.side > 0.6 && out.side < 3.5 && out.exit > 40 && out.exit < 90 && out.stop > 40 && out.stop < 160 && Math.abs(out.spare) < 40 && out.lift > -5 && out.lift < 80, `${car}: ${JSON.stringify(out)}`);
+  }
+});
+
+test('the test drive finds what a set-up does', () => {
+  const sim = started({}), at = tune => { for (const k of SETUP_KEYS) sim.tuning.revert(k); for (const k in tune) sim.tuning.set(k, tune[k]); const f = sim.tuning.test().drive(); let out; while (!out) out = f(); return out; };
+  const usual = at({}), stiff = at({ arbF: 1700 }), loose = at({ arbF: 0 }), welded = at({ lockP: 1, lockC: 1 }), low = at({ psiF: 24, psiR: 24 }), high = at({ psiF: 46, psiR: 46 });
+  assert.ok(stiff.side < usual.side && stiff.spare > usual.spare + 1 && loose.spare < usual.spare - 1, 'a front bar pushes wide');
+  assert.ok(welded.lift < usual.lift - 3, 'a welded differential keeps it straight off the gas');
+  assert.ok(low.stop < usual.stop && high.stop > usual.stop && high.side < usual.side, JSON.stringify({ low, usual, high }));
 });

@@ -72,7 +72,7 @@ export function jumpStep(sim, c, T, dt, { len, wid }, ca, sa, vf, beta, push) {
   const body = wheels.body ||= { z: middle, v: 0, a: nose, w: 0, r: tilt, q: 0 }; // a, w: nose up; r, q: right side up
   if (middle - c.z > 6 && middle - c.gh > 3) { c.x -= c.vx * dt; c.y -= c.vy * dt; c.vx *= -0.25; c.vy *= -0.25; return; } // drove into the side of a ramp
 
-  const G = jumpG(sim), { hz, shock, damp, bump, droop, bar } = springsOf(sim.P, v48Road(c.car || curCar(sim))), w = 2 * Math.PI * hz * Math.sqrt(G / ONE_G); // stiffer when the player sets more gravity: the car stands as low as before
+  const G = jumpG(sim), { hz, shock, damp, bump, droop, bar } = springsOf(!push && c.feel && c.chassis ? { ...sim.P, softD: c.chassis.sag } : sim.P, v48Road(c.car || curCar(sim))), w = 2 * Math.PI * hz * Math.sqrt(G / ONE_G); // stiffer when the player sets more gravity: the car stands as low as before
   const share = 0.25, own = UNSPRUNG / 2, k = share * w * w, d = 2 * damp * w * share, d0 = 0.55 * d, sag = G / w / w, kt = k * TYRE, dt2 = 0.2 * Math.sqrt(kt * own), stand = (share + own) * G, flat = stand / kt; // flat: how far a tyre gives under the standing car
   const fastest = Math.hypot(c.vx, c.vy) + 20, n = Math.max(1, Math.ceil(dt * 480)), h = dt / n; // no ramp is steeper than 45 degrees: more than that is a car that was put somewhere else
   const from = wheels.map(a => a.h), rise = wheels.map((a, i) => clamp((ground[i] - a.h) / Math.max(dt, 1e-4), -fastest, fastest)), fall = wheels.map((a, i) => rise[i] - a.v);

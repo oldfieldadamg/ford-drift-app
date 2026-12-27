@@ -212,7 +212,7 @@ export function drive(sim,c,T,dt){
  const ax=(vf-c.pvf)/Math.max(dt,1e-4);c.pvf=vf;
  { // damped springs for roll, pitch and heave (soft and wobbly for SUVs and trucks). sprung: on dirt, squat, dive and lean come from the suspension in jumps.js, and only the shakes are added here
   const bk=sim.P.bodyK||1,rk=(sim.P.rollK||1)*bk,zt=sim.P.bodyZ||0.55,wn=bk>1.5?8.5:13,Kp=wn*wn,Dp=2*zt*wn;
-  const old=sim.as48,sprung=!old&&dirt&&!!c.wheels,rT=sprung?0:-clamp(c.av*c.sp*0.00009*rk,-.075*rk,.075*rk),pT=old?clamp(ax*0.00005*rk,-.035*rk,.035*rk):c.lean||0;
+  const old=sim.as48,sprung=!old&&dirt&&!!c.wheels,rT=sprung?0:road&&c.w46&&c.w46.lean?-clamp(c.w46.lean.p,-.14,.14):-clamp(c.av*c.sp*0.00009*rk,-.075*rk,.075*rk),pT=old?clamp(ax*0.00005*rk,-.035*rk,.035*rk):c.lean||0;
   c.rollV+=((rT-c.roll)*Kp-c.rollV*Dp)*dt;c.roll+=c.rollV*dt;
   c.pitchV+=((pT-c.pitch)*Kp-c.pitchV*Dp)*dt;c.pitch+=c.pitchV*dt;
   if(!old){ // 5.1: the body squats and dives on its axle springs, on top of the shakes from bumps

@@ -1,6 +1,6 @@
 # Springs, anti-roll bars, tyre load and differentials on asphalt
 
-For time attack, races and the Drag Strip. Asked for by Adam on Dec 26, 2026: suspension, differential and tyre pressure tuning, "universal and physics/performance grounded". He picked all four steps of the plan on Dec 27: 1. correct tyres, differential and wheel loads (this page), 2. sliders, 3. dampers and camber, 4. Drift and dirt. Code: `app/src/physics/chassis.js`, used by `road.js`; tests: `app/test/chassis.test.js`.
+For time attack, races and the Drag Strip. Asked for by Adam on Dec 26, 2026: suspension, differential and tyre pressure tuning, "universal and physics/performance grounded". He picked all four steps of the plan on Dec 27: 1. correct tyres, differential and wheel loads 2. sliders (both on this page), 3. dampers and camber, 4. Drift and dirt. Code: `app/src/physics/chassis.js`, used by `road.js`; tests: `app/test/chassis.test.js`.
 
 ## What was wrong
 
@@ -28,7 +28,33 @@ A simulated driver on the handling course and Suzuka, all 11 cars: within 0.5% o
 
 With all aids off, full gas in a corner still turns the strong Mustangs round, a little later. The Raptor R is no longer pulled wide by the gas, because its front differential is open.
 
-## Our own choices, not measured
+## Step 2: the sliders (Dec 27)
+
+TUNING and the live tray have them on asphalt outside Drift. Power: differential (type, lock on the gas, lock off the gas, preload). Tyres: pressure in front and behind. Springs: springs and roll bars for each axle. Each starts at what the car comes with, and a tune only stores what differs from that (`SETUP_KEYS`, numbers only, because saves take nothing else). The type of differential is not stored: picking one sets its three numbers, and `diffOf()` finds the name again. "Suspension softness" is now only offered in Drift and on dirt. Tunes that have it keep driving as they did: springs and bars that are not set are worked out from it (`softer()`).
+
+Ride height and softness no longer add or take grip on asphalt outside Drift (`onRoad()` in `cars.js`); that was a made-up percentage. Springs work through the load on each wheel instead.
+
+**Tyre pressure** (`AIR`, `pressFor()`):
+
+| Part | How | Source |
+|---|---|---|
+| Grip in bends | a parabola around the best pressure, 0.28 times the share off it, squared; at the car's standing load the best is 30% under the pressure on the door | PPY3 and PPY4 of a published Magic Formula tyre, 205/60R15 ([ExternData](https://github.com/modelica-3rdparty/ExternData), sample.tir), measured from 170 to 230 kPa |
+| Best pressure and load | rises with load to the power 0.8, so in a hard bend it lies near the door's | Kasprzak, SAE 2006-01-3607: 8 psi more for 150 lb more load, 16 for 350 |
+| Braking and launch | nearly flat | PPX3 and PPX4 of the same tyre; NHTSA: stops within 3% from 15 to 35 psi |
+| Rolling resistance | pressure to the power -0.4 | QSY8 of the same tyre |
+| How soon the tyre answers | 0.8 of the change in pressure, up to 30% either way | read off a figure for a 185/65R15 by d'Ambrosio and others, Politecnico di Torino, 2021 |
+
+A check against a third source: Tire Rack found the best hot pressures between 30 and 40 psi, mostly 34 to 36, with very small differences in the middle.
+
+Pressures on the door: Dark Horse 33 and Ford GT 30 (tirepressure.com), Mach 1 33 and Corvette 30 (owners), RB22 28 in front and 26 behind (Pirelli's minimum for Silverstone 2026), Raptor R 38 and Bronco 39 as in `tyre-pressure.js`. **Estimates:** GTD 33, GT3 RS and cartoon car 33 and 38, AE86 26, own cars 33, own trucks 38.
+
+**The strip under the sliders** (`physics/test-drive.js`, `ui/test-drive.js`): the same driving model does a silent test on flat, dry asphalt after each change, in four parts so that a phone's finger never waits. Corner: the pull in a steady bend at 60 mph. Balance: how much more grip the back has than the front. Exit: speed after two seconds of full gas out of a bend at 45 mph. Lift-off: how much quicker the car turns for a moment off the gas. Stop: from 60 mph. The arrows compare with the drive mode in use. It takes 25 to 170 ms in all on a cloud computer; not measured on a phone.
+
+What it says about the Mustang in Sport / Track: 1.32 g, nose 13%, 58.6 mph, +17%, 87 ft. A front bar from nothing to double moves that evenly: from 1.41 to 1.28 g, nose 8 to 16%, exit 47 to 61 mph, because the inner rear wheel stays on the ground when the front carries the lean. 45 psi all round: 1.24 g and 90 ft. An AE86 with a rear bar far too stiff spins.
+
+Our own choices here: how far the sliders go (pressure 65 to 140% of the door's, springs half to double, bars from none to double the larger one, preload to 200 lb-ft); one tyre's coefficients for all cars; no heat and no wear, so pressure is always the warm one; softer springs do not make the car ride lower.
+
+## Our own choices in step 1, not measured
 
 - Bounce rates and lean of each car (`SETUP`): no published figures were found, so they lie in the ranges above. Trucks 5 to 5.5 degrees, the AE86 3.3.
 - Shares and preload in `DIFFS`, but for the Torsen's.

@@ -51,7 +51,7 @@ export function effParams(sim,car){
  // ride height and softness
  const r=clamp(+b.ride||0,-40,100),d=clamp(+b.soft,0,1)-v48Soft(car);
  const cg=Math.max(+b.cgh||0.5,0.3);b.rollK*=clamp(1+r/1000/cg,0.7,1.5)*(1+0.9*d);b.cgh=cg+r/1000;
- b.grip*=r>0?1-0.0004*r:1-0.0003*r;b.grip*=1-0.04*d;b.yawResp*=(1-0.001*r)*(1-0.2*d);
+ if(!onRoad(sim)){b.grip*=r>0?1-0.0004*r:1-0.0003*r;b.grip*=1-0.04*d;b.yawResp*=(1-0.001*r)*(1-0.2*d);} // there the springs and the height of the weight say what it costs (chassis.js)
  b.bodyZ=clamp((b.bodyZ||0.55)*(1-0.3*d),0.2,0.9);b.dirtK=clamp((b.dirtK||0)+0.002*r+0.2*d,0,1);b.softD=d;
  if(!sim.as48&&!hasAids(car))b.stability=0;
  if(v48OffNow(sim)){b.grip*=V48.offG;b.v48off=1;
@@ -91,5 +91,7 @@ export function mayDrive(sim,car,id){
 /** The level of an upgrade that counts now: 0 while the player has taken it off. */
 export function upLevel(sim,k){const {up,upOff}=sim.save;return upOff&&upOff[k]?0:(up&&up[k])||0;}
 export function v48Road(car){return !v48HasOffMode(car);}
+/** On asphalt outside Drift, now or in the next run: there road.js drives the car. */
+export function onRoad(sim){const c=sim.mode!=='menu'&&sim.G,gm=c?c.gm:sim.save.gm&&sim.save.gm.mode,T=sim.TRACK_DEFS&&sim.TRACK_DEFS[c?c.track:sim.save.track];return !sim.as48&&(gm==='ta'||gm==='race'||gm==='drag')&&!(T&&T.surf==='dirt');}
 function v48OffNow(sim){return v48OffTrack(sim,sim.mode!=='menu'&&sim.G&&sim.G.track?sim.G.track:sim.save.track);}
 export function v48Soft(car){const s=V48.soft[v48Kind(car)];return s!=null?s:0.3;}

@@ -1,7 +1,7 @@
 // Springs, anti-roll bars, the load on each tyre and the differential, on asphalt outside Drift. docs/suspension.md has the figures.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { balance, CHASSIS, chassisOf, DIFFS, gripFor } from '../src/physics/chassis.js';
+import { AIR, balance, CHASSIS, chassisOf, DIFFS, gripFor, pressFor } from '../src/physics/chassis.js';
 import { V4PU } from '../src/physics/drivetrain.js';
 import { GRIP, skidpad } from '../src/physics/grip.js';
 import { ROAD } from '../src/physics/road.js';
@@ -83,11 +83,11 @@ test('the more it locks, the closer the wheels stay together, up to a welded one
 });
 
 test('each kind of drive has a differential where its engine pulls', () => {
-  const kinds = (car, driven) => drive(car, { mph: 40, seconds: 0.05, driven, input: () => ({}) }).c.chassis.diff.map(d => d.name).join();
-  assert.equal(kinds('mustang'), 'Open,Torsen');
-  assert.equal(kinds('mustang', 'fwd'), 'Torsen,Torsen');
-  assert.equal(kinds('mustang', 'awd'), 'Open,Torsen');
-  assert.equal(kinds('ford_bronco_4dr_2022'), 'Open,Open');
+  const kinds = (car, driven) => drive(car, { mph: 40, seconds: 0.05, driven, input: () => ({}) }).c.chassis.diff.map(d => (d.power > 0.1 ? 'locks' : 'open')).join();
+  assert.equal(kinds('mustang'), 'open,locks');
+  assert.equal(kinds('mustang', 'fwd'), 'locks,locks');
+  assert.equal(kinds('mustang', 'awd'), 'open,locks');
+  assert.equal(kinds('ford_bronco_4dr_2022'), 'open,open');
 });
 
 test('softer suspension leans more, in the middle of a run too', () => {
@@ -101,4 +101,18 @@ test('numbers stay sane on stiff springs, high up and with a slow picture', () =
     assert.ok(Number.isFinite(c.vx + c.vy + c.av) && Math.abs(c.w46.lean.p) < 0.6, JSON.stringify(c.w46.lean));
   }
   assert.ok(CHASSIS.sense > 0 && V4PU > 0);
+});
+
+test('tyre pressure: as measured at the standing load, and the best one rises with the load', () => {
+  const ch = r => ({ wheel: [4000, 4000], air: [r, 1] }), best = x => { let top = 0, at = 0; for (let r = 0.4; r < 2.5; r += 0.01) { const v = pressFor(ch(r), 0, 4000 * x, 1); if (v > top) { top = v; at = r; } } return at; };
+  const published = d => (1 - 0.16666 * d - 0.2811 * d * d); // 205/60R15: PPY3 and PPY4
+  for (const d of [-0.15, 0, 0.15]) assert.ok(Math.abs(pressFor(ch(1 + d), 0, 4000, 1) - published(d)) < 0.003, `${d}`);
+  assert.ok(best(1) < 0.75 && best(1.6) > 0.95 && best(1.6) < 1.1, [best(1), best(1.6)].join());
+  assert.equal(pressFor(ch(1), 0, 6000, 1), 1, 'the usual pressure changes nothing');
+  assert.ok(AIR.best > 0);
+});
+
+test('too much and too little pressure in front make the nose run wide', () => {
+  const at = psiF => { const { c } = drive('mustang', { mph: 40, seconds: 0.1, tune: { psiF }, input: () => ({}) }); return balance(c.chassis, skidpad(c.car))[0]; };
+  assert.ok(at(22) < 0.99 && at(46) < 0.97 && Math.abs(at(33) - 1) < 0.002, [22, 33, 46].map(at).join());
 });
