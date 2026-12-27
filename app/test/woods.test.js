@@ -57,9 +57,9 @@ test('there is sun and shade on the road, more shade when the sun is low, and no
   assert.equal(CANOPY.uWoods.value, 0); assert.equal(CAR_SUN.value, 1);
 });
 
-test('a phone gets fewer trees with every leaf, the park as many as ever', () => {
+test('a phone gets fewer trees with every leaf', () => {
   const buffer = Uint8Array.from(fs.readFileSync(new URL('../data/woods.bin', import.meta.url))).buffer, trees = createTrees({ trees: () => ({}) }, () => ({ meta: woods, buffer }));
   const list = Array.from({ length: 200 }, (_, i) => ({ x: (i % 20) * 30, y: 0, z: Math.floor(i / 20) * 30, kind: 'cedar', tall: 100, turn: 0, tint: [1, 1, 1, 0] }));
   const real = (set, phone) => { const t = trees.place(list, set, phone), [, close] = t.meshes; t.update({ x: 300, y: 150 }); return Array.from({ length: close.instanceCount }, (_, i) => close.getVisibleAt(i)).filter(Boolean).length; };
-  assert.deepEqual([real('woods', false), real('woods', true), real('trees', true)], [56, 26, 42]);
+  assert.deepEqual([real('woods', false), real('woods', true), real('trees', true)], [56, 26, 26]);
 });

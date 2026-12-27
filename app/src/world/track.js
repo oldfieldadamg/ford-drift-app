@@ -4,7 +4,8 @@ import { elevAt } from '../physics/terrain.js';
 import { parkGrass } from './build/park.js';
 import { buildWorld } from './build/scene.js';
 import { underwood } from './build/woods.js';
-import { hasGroves, meadow } from './build/groves.js';
+import { meadow } from './build/groves.js';
+import { grownIn } from './grown.js';
 import { THEMES } from './themes.js';
 import { createCanopy } from './canopy.js';
 import { createLampLight } from './lamp-light.js';
@@ -22,9 +23,6 @@ import { drawBoards } from './signs.js';
 export function trackMaterials(surfaces, { signs, people }) {
   return { picture: surfaces.picture, shape: surfaces.shape, land: surfaces.land, holes: surfaces.holes, softLand: surfaces.softLand, softHoles: surfaces.softHoles, beam: surfaces.beam, people: createSpectators(surfaces, people), trees: createTrees(surfaces, growth), grass: createGrass(surfaces, growth), ...Object.fromEntries(Object.entries(signs).map(([k, t]) => [k, surfaces.picture(t)])) };
 }
-
-/** What buildWorld() may grow in this kind of country, if its files are there: simple trees without them. */
-export const grownIn = (theme, lush = true) => ({ woods: lush && ['touge', 'minami'].includes(theme) && !!growth('woods'), groves: lush && hasGroves(theme) && !!growth('trees') });
 
 /** phone: fewer trees with every leaf. key: track id, track: sim.track, pad: sim.pad, zones: draw the drift zones. world: from buildWorld, if it is there already. */
 export function createTrack({ key, track, pad, zones, world, lush = true, phone = false }, materials) {
