@@ -6,7 +6,7 @@ const FOREST_NEAR = 1100; // forest blocks closer than this are drawn in full
 const GROUND_NEAR = 2000; // up to here the ground has its small squares, about 200 m
 const SMALL_SEEN = 3500; // guard rails and posts are drawn up to here
 const MIRROR_SEEN = 2600, MIRROR_SMALL = 900; // a mirror shows this far, with simple trees, and rails only near the car
-const CELL = 24, CELLS = 600, GROUND = [7, 8, 9, 11, 12]; // for under(): squares of the map, how many are kept, and the materials one can drive on
+const CELL = 24, CELLS = 600, GROUND = [7, 8, 9, 11, 12, 15, 16]; // for under(): squares of the map, how many are kept, and the materials one can drive on
 const BESIDE = 24; // the see-through hole around the car in surface.js is this wide
 
 /** Points that are the same in everything are stored once. chunks: from buildWorld. Returns { position, normal, tint, index, blocks: [{ name, start, count }] }. */

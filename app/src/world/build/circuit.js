@@ -61,7 +61,7 @@ function buildLand(X, land, lane, woods) {
       const d = away(x, z), mown = clamp(1 - (d - 40) / 160, 0, 1), p = patches(x / 260, z / 260, 71);
       colour = mix(mix(mix(E.ground, E.runoff, mown), floor, woods(x, z) * (1 - mown * 0.8)), rock, clamp((0.8 - n[1]) / 0.2, 0, 1) * 0.7).map(c => c * (0.93 + 0.14 * p));
     }
-    looks.set(k, v = { n, colour, m: kind === 4 ? 12 : 11 });
+    looks.set(k, v = { n, colour, m: kind === 4 ? 12 : kind === 3 ? 15 : kind ? 11 : 16 });
     return v;
   };
   const P = (x, z, h) => Object.assign([x, z], { h }), point = (p, kind) => { const v = look(p[0], p[1], kind); main.v([p[0], p.h, p[1]], v.n, v.colour, v.m); };
@@ -102,7 +102,7 @@ function buildLand(X, land, lane, woods) {
 function drawRoad(X, step = 1) {
   const { T, main, at, hw, n, asp, E } = X, off = new Float32Array(n), up = [0, 1, 0], rub = asp.map((v, k) => v * (k === 2 ? 0.86 : 0.84)), y = 0.3;
   for (let i = 0; i < n; i++) { let s = 0; for (let j = -12; j <= 12; j++) s += T.kap[((i + j) % n + n) % n]; off[i] = clamp(-s / 25 * hw * 260, -hw * 0.5, hw * 0.5); }
-  const side = (i, s) => (T.circuit.map.at(...at(i, 0, s * (hw + 12))) === 4 ? [E.asphalt.map(v => v * 1.12), 12] : [E.runoff, 11]);
+  const side = (i, s) => (T.circuit.map.at(...at(i, 0, s * (hw + 12))) === 4 ? [E.asphalt.map(v => v * 1.12), 12] : [E.runoff, 16]);
   const line = i => [[-hw - 16, -5, ...side(i, -1)], [-hw, y, ...side(i, -1)], [-hw, y, asp, 12], [off[i] - hw * 0.42, y, asp, 12], [off[i], y, rub, 12], [off[i] + hw * 0.42, y, asp, 12], [hw, y, asp, 12], [hw, y, ...side(i, 1)], [hw + 16, -5, ...side(i, 1)]].map(([o, h, c, m]) => { const p = at(i, 0, o); return [[p[0], h + (X.above ? X.above(...p, i) : 0), p[1]], up, c, m]; });
   for (let i = 0, a = line(0); i < n; i += step) { const b = line(i + step >= n ? 0 : i + step); for (let k = 0; k < 8; k++) if (k !== 1 && k !== 6 && !(X.bridge?.(i) && k % 7 === 0)) { main.v(...a[k]); main.v(...b[k]); main.v(...b[k + 1]); main.v(...a[k]); main.v(...b[k + 1]); main.v(...a[k + 1]); } a = b; }
 }
@@ -217,7 +217,7 @@ function drawStands(X) {
     const high = y0 + (rows - 1) * rise;
     for (const u of [0, l]) { const a = at(u, 0), b = at(u, deep), q = [[a[0], low - 5, a[1]], [b[0], low - 5, b[1]], [b[0], high + 9, b[1]], [a[0], y0, a[1]]], n = u ? [dx, 0, dz] : [-dx, 0, -dz]; main.quad(...q, [0.46, 0.48, 0.5], 7, n); }
     box(0, l, deep - 1, deep + 0.6, low - 5, high + 11, [0.42, 0.45, 0.48], 3);
-    if (roofed) { const y = high + 34; for (let u = 6; u < l; u += Math.max(60, (l - 12) / Math.ceil((l - 12) / 90))) box(u - 1.2, u + 1.2, deep - 4, deep - 1.6, high, y, [0.8, 0.81, 0.82], 0); box(-4, l + 4, deep * 0.12, deep + 5, y, y + 3, [0.86, 0.87, 0.88], 3); }
+    if (roofed) { const y = high + 34; for (let u = 6; u < l; u += Math.max(60, (l - 12) / Math.ceil((l - 12) / 90))) box(u - 1.2, u + 1.2, deep - 4, deep - 1.6, high, y, [0.8, 0.81, 0.82], 0); box(-4, l + 4, deep * 0.12, deep + 5, y, y + 3, [0.8, 0.81, 0.82], 17); }
     const c = at(l / 2, deep / 2); rec.b.push([c[0], c[1], l / 2, deep / 2, turn]); X.crowd.push(c);
   }
 }

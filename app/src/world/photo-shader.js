@@ -2,14 +2,14 @@
 // A photo is stored as its difference from its own average: 0.5 changes nothing. So the colours of a track stay its own, and far away, where the photo blurs into its average, the ground looks as it always did.
 import { LAYERS } from './photos.js';
 
-const METRE = 10.17, at = Object.fromEntries(LAYERS.map((l, i) => [l.name, i.toFixed(1)]));
+const at = Object.fromEntries(LAYERS.map((l, i) => [l.name, i.toFixed(1)]));
 
 export const PHOTO_HEAD = `
 uniform highp sampler2DArray uPhoto; // how light, how warm, slope to the right, slope downwards
-uniform float uPhotos;
+uniform float uPhotos, uTile[${LAYERS.length}];
 float slick = 0.0; // mud shines
 vec3 bumps = vec3(0.0); // pushes the direction of the surface, in the world
-float tile(float layer) { ${LAYERS.map((l, i) => `if (layer < ${i}.5) return ${(1 / (l.metres * METRE)).toFixed(5)};`).join(' ')} return 0.05; }
+float tile(float layer) { return uTile[int(layer + 0.5)]; }
 vec3 colourOf(vec4 seen) { float warm = seen.g * 2.0 - 1.004; return seen.r * 2.0 * vec3(1.0 + warm, 1.0, 1.0 - warm); }
 // p: place on the surface, px and py: its change from pixel to pixel, spread: slow noise. Areas of the photo go over into each other along it, so that no repeat shows.
 // u and v: directions of the photo's sides in the world. near: how much of the bumps is left at this distance.
@@ -64,7 +64,7 @@ export const PHOTO_LOOK = `
    float layer = is(7.0) ? ${at.concrete} : is(3.0) ? ${at.steel} : base.r > base.b * 1.45 ? ${at.brick} : ${at.plaster};
    shown = photo(layer, at * down, px * down, py * down, 0.0, along, vec3(0.0, -1.0, 0.0), near);
   } else if (is(11.0)) {
-   vec3 soil = soilOf(base, smoothstep(0.0, 0.07, base.g - max(base.r, base.b)), abs(up.y));
+   vec3 soil = laid > 15.5 ? vec3(0.0, 5.0, 0.8 * (1.0 - smoothstep(0.2, 0.3, dot(base, vec3(0.3, 0.55, 0.15))))) : laid > 14.5 ? vec3(2.0, 2.0, 0.0) : soilOf(base, smoothstep(0.0, 0.07, base.g - max(base.r, base.b)), abs(up.y));
    if (close) {
     if (abs(up.y) < 0.8) shown = photoRound(soilLayer(soil.x), dFdx(vPlace), dFdy(vPlace), up, wide.r, near * (1.0 - soil.z));
     else shown = photo(soilLayer(soil.x), at, px, py, wide.r, east, south, near * (1.0 - soil.z));

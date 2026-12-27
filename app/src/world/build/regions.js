@@ -21,16 +21,17 @@ export const GROVES = {
 
 const DAY = 'fair', RED = [[0.85, 0.08, 0.1], [0.95, 0.95, 0.95]], BLUE = [[0.16, 0.42, 0.72], [0.94, 0.94, 0.92]];
 /** light: the theme whose sky and sun it has. ground, runoff: grass far from the road and mown beside it. trap: gravel. kerbs: the two colours of the blocks. paint: bands on the outside of corners. fogDen: how hazy the distance is. peaks: height of the bluish mountains on the horizon, 1 as elsewhere. */
+// photos: surfaces of app/data/surfaces/ that this place has instead of the usual ones, see world/photo-files.js.
 export const LOOK = {
-  suzuka: { light: DAY, peaks: 0.4, fogDen: 7e-5, ground: [0.25, 0.41, 0.15], runoff: [0.28, 0.43, 0.16], asphalt: [0.43, 0.43, 0.44], trap: [0.53, 0.47, 0.4], kerbs: RED },
-  kanto: { light: DAY, peaks: 0.3, fogDen: 9e-5, ground: [0.27, 0.41, 0.17], runoff: [0.29, 0.42, 0.17], asphalt: [0.42, 0.4, 0.41], trap: [0.55, 0.5, 0.42], kerbs: RED },
-  fukushima: { light: 'minami', fogDen: 5e-5, ground: [0.34, 0.38, 0.2], runoff: [0.38, 0.42, 0.22], asphalt: [0.41, 0.4, 0.41], trap: [0.5, 0.38, 0.26], kerbs: BLUE },
-  kent: { light: DAY, peaks: 0.1, fogDen: 7e-5, ground: [0.26, 0.41, 0.16], runoff: [0.28, 0.43, 0.17], asphalt: [0.44, 0.44, 0.45], trap: [0.72, 0.58, 0.36], kerbs: RED },
-  ardennes: { light: 'touge', peaks: 0.4, fogDen: 5e-5, ground: [0.24, 0.38, 0.16], runoff: [0.27, 0.41, 0.17], asphalt: [0.43, 0.43, 0.44], trap: [0.56, 0.54, 0.5], kerbs: [[0.84, 0.16, 0.13], [0.95, 0.74, 0.12]], paint: [[0.95, 0.74, 0.12], [0.84, 0.16, 0.13], [0.95, 0.74, 0.12]] },
-  eifel: { light: 'touge', peaks: 0.4, fogDen: 5e-5, ground: [0.27, 0.4, 0.18], runoff: [0.29, 0.42, 0.18], asphalt: [0.42, 0.42, 0.43], trap: [0.55, 0.52, 0.47], kerbs: RED },
-  styria: { light: DAY, fogDen: 4.5e-5, ground: [0.36, 0.46, 0.19], runoff: [0.36, 0.48, 0.2], asphalt: [0.5, 0.5, 0.51], trap: [0.6, 0.58, 0.54], kerbs: [[0.86, 0.13, 0.12], [0.95, 0.95, 0.95]], paint: [[0.86, 0.13, 0.12], [0.95, 0.95, 0.95], [0.86, 0.13, 0.12]] },
-  dunes: { light: 'ddc', peaks: 0.06, fogDen: 5e-5, ground: [0.43, 0.4, 0.2], runoff: [0.41, 0.43, 0.21], asphalt: [0.42, 0.44, 0.48], trap: [0.66, 0.59, 0.46], kerbs: RED },
-  monterey: { light: DAY, peaks: 0.6, fogDen: 5e-5, ground: [0.65, 0.58, 0.4], runoff: [0.69, 0.63, 0.47], asphalt: [0.5, 0.49, 0.48], trap: [0.76, 0.68, 0.52], kerbs: BLUE },
-  georgia: { light: DAY, peaks: 0.12, fogDen: 7e-5, ground: [0.33, 0.42, 0.18], runoff: [0.37, 0.45, 0.2], asphalt: [0.49, 0.48, 0.46], trap: [0.6, 0.4, 0.27], kerbs: RED },
-  dearborn: { light: 'ddc', peaks: 0, fogDen: 6e-5, ground: [0.32, 0.43, 0.19], runoff: [0.33, 0.45, 0.2], asphalt: [0.46, 0.46, 0.46], trap: [0.55, 0.52, 0.46], kerbs: RED },
+  suzuka: { light: DAY, peaks: 0.4, fogDen: 7e-5, ground: [0.25, 0.41, 0.15], runoff: [0.28, 0.43, 0.16], asphalt: [0.43, 0.43, 0.44], trap: [0.53, 0.47, 0.4], kerbs: RED, photos: ['smooth', 'lawn', 'pebbles', 'cast', 'sheets'] },
+  kanto: { light: DAY, peaks: 0.3, fogDen: 9e-5, ground: [0.27, 0.41, 0.17], runoff: [0.29, 0.42, 0.17], asphalt: [0.42, 0.4, 0.41], trap: [0.55, 0.5, 0.42], kerbs: RED, photos: ['race', 'lawn', 'pebbles', 'cast', 'sheets'] },
+  fukushima: { light: 'minami', fogDen: 5e-5, ground: [0.34, 0.38, 0.2], runoff: [0.38, 0.42, 0.22], asphalt: [0.41, 0.4, 0.41], trap: [0.5, 0.38, 0.26], kerbs: BLUE, photos: ['worn', 'meadow', 'chips', 'cast', 'sheets'] },
+  kent: { light: DAY, peaks: 0.1, fogDen: 7e-5, ground: [0.26, 0.41, 0.16], runoff: [0.28, 0.43, 0.17], asphalt: [0.44, 0.44, 0.45], trap: [0.67, 0.58, 0.43], kerbs: RED, photos: ['race', 'lawn', 'chips', 'cast', 'sheets'] },
+  ardennes: { light: 'touge', peaks: 0.4, fogDen: 5e-5, ground: [0.24, 0.38, 0.16], runoff: [0.27, 0.41, 0.17], asphalt: [0.43, 0.43, 0.44], trap: [0.56, 0.54, 0.5], kerbs: [[0.84, 0.16, 0.13], [0.95, 0.74, 0.12]], paint: [[0.95, 0.74, 0.12], [0.84, 0.16, 0.13], [0.95, 0.74, 0.12]], photos: ['smooth', 'lawn', 'pebbles', 'cast', 'sheets'] },
+  eifel: { light: 'touge', peaks: 0.4, fogDen: 5e-5, ground: [0.27, 0.4, 0.18], runoff: [0.29, 0.42, 0.18], asphalt: [0.42, 0.42, 0.43], trap: [0.55, 0.52, 0.47], kerbs: RED, photos: ['race', 'lawn', 'pebbles', 'cast', 'sheets'] },
+  styria: { light: DAY, fogDen: 4.5e-5, ground: [0.36, 0.46, 0.19], runoff: [0.36, 0.48, 0.2], asphalt: [0.5, 0.5, 0.51], trap: [0.6, 0.58, 0.54], kerbs: [[0.86, 0.13, 0.12], [0.95, 0.95, 0.95]], paint: [[0.86, 0.13, 0.12], [0.95, 0.95, 0.95], [0.86, 0.13, 0.12]], photos: ['smooth', 'lawn', 'pebbles', 'cast', 'sheets'] },
+  dunes: { light: 'ddc', peaks: 0.06, fogDen: 5e-5, ground: [0.43, 0.4, 0.2], runoff: [0.41, 0.43, 0.21], asphalt: [0.42, 0.44, 0.48], trap: [0.66, 0.59, 0.46], kerbs: RED, photos: ['smooth', 'meadow', 'chips', 'cast', 'sheets'] },
+  monterey: { light: DAY, peaks: 0.6, fogDen: 5e-5, ground: [0.65, 0.58, 0.4], runoff: [0.69, 0.63, 0.47], asphalt: [0.5, 0.49, 0.48], trap: [0.76, 0.68, 0.52], kerbs: BLUE, photos: ['worn', 'dry', 'chips', 'cast', 'sheets'] },
+  georgia: { light: DAY, peaks: 0.12, fogDen: 7e-5, ground: [0.33, 0.42, 0.18], runoff: [0.37, 0.45, 0.2], asphalt: [0.49, 0.48, 0.46], trap: [0.6, 0.4, 0.27], kerbs: RED, photos: ['worn', 'lawn', 'chips', 'cast', 'sheets'] },
+  dearborn: { light: 'ddc', peaks: 0, fogDen: 6e-5, ground: [0.32, 0.43, 0.19], runoff: [0.33, 0.45, 0.2], asphalt: [0.46, 0.46, 0.46], trap: [0.55, 0.52, 0.46], kerbs: RED, photos: ['race', 'lawn', 'chips', 'cast', 'sheets'] },
 };

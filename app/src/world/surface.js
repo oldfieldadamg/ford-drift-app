@@ -21,7 +21,7 @@ uniform vec3 uSkyLight, uGroundLight, uLampAt, uLampTo, uCar;
 uniform float uWet, uLamp, uSeeCar, uNight, uDetail, uBrake, uTime, uMirror;
 uniform vec2 uBody;
 uniform sampler2D uGrain;
-float kind, wetness, glow;
+float kind, laid = 0.0, wetness, glow;
 bool is(float k) { return abs(kind - k) < 0.5; }
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 // 1 on a line of this width at every whole number of v; fades out where the lines get too fine to draw
@@ -86,6 +86,7 @@ wetness = 0.0;
 #else
  float group = floor((vTint.w + 0.5) / 20.0); // 2 tree, 3 flag
  kind = vTint.w - group * 20.0;
+ if (kind > 14.5) { laid = kind; kind = kind > 16.5 ? 3.0 : 11.0; } // 15 gravel, 16 grass, 17 sheet metal without rust
 ${before}
  float dist = length(cameraPosition - vPlace);
 #ifndef SOLID // pictures of what never has holes are quicker without any "discard"
@@ -123,14 +124,14 @@ ${PHOTO_LOOK}
    base *= (0.42 + fine.a) * (0.86 + 0.3 * side.y); // darker below
   } else base *= 0.7 + 0.6 * fine.g;
  } else if (is(11.0)) {
-  float grass = smoothstep(0.02, 0.1, base.g - max(base.r, base.b));
-  vec3 lawn = base * (pictured ? shown : vec3(0.55 + 0.9 * fine.b)) * (pictured ? mix(vec3(1.32, 1.02, 0.86), vec3(1.02, 0.93, 0.9), wide.r) : mix(vec3(1.3, 1.06, 0.78), vec3(0.74, 0.92, 0.95), wide.r)), gravel = base * (pictured ? shown : vec3(0.8 + 0.4 * fine.g)) * (0.78 + 0.44 * wide.r);
+  float grass = laid > 14.5 ? step(15.5, laid) : smoothstep(0.02, 0.1, base.g - max(base.r, base.b));
+  vec3 lawn = base * (pictured ? shown : vec3(0.55 + 0.9 * fine.b)) * (laid > 15.5 ? mix(vec3(1.02, 1.0, 1.0), mix(vec3(1.24, 1.02, 0.9), vec3(1.04, 0.96, 0.94), wide.r), smoothstep(0.02, 0.12, base.g - base.r)) : pictured ? mix(vec3(1.32, 1.02, 0.86), vec3(1.02, 0.93, 0.9), wide.r) : mix(vec3(1.3, 1.06, 0.78), vec3(0.74, 0.92, 0.95), wide.r)), gravel = base * (pictured ? shown : vec3(0.8 + 0.4 * fine.g)) * (0.78 + 0.44 * wide.r);
   base = mix(gravel, lawn, grass);
  } else if (is(12.0)) { // stones, patches and sealed cracks
   float mid = 1.0 / (1.0 + dist * 0.004), crack = (1.0 - smoothstep(0.0, 0.012, abs(wide.r - 0.5))) * step(0.1, sin(at.x * 0.0021) * sin(at.y * 0.0017));
   base *= pictured ? shown * (0.84 + 0.32 * wide.r) : vec3(0.84 + 0.32 * wide.r + 0.5 * (fine.g - 0.5) + 0.3 * smoothstep(0.93, 1.0, fine.g));
   base *= 1.0 - 0.4 * crack * mid;
- } else if (is(8.0)) base = mix(base, vec3(0.24), 0.5 * smoothstep(0.7, 1.0, fine.g * 0.45 + wide.r * 0.55)) * (pictured ? mix(vec3(0.95), shown, 0.6) : vec3(0.88 + 0.14 * fine.g)); // worn paint
+ } else if (is(8.0)) base = mix(base, vec3(0.24), 0.5 * smoothstep(0.7, 1.0, (pictured ? clamp(1.7 - 1.3 * shown.g, 0.0, 1.0) : fine.g) * 0.45 + wide.r * 0.55)) * (pictured ? mix(vec3(0.95), shown, 0.6) : vec3(0.88 + 0.14 * fine.g)); // worn paint
  else if (is(7.0)) { // concrete, in slabs, with streaks from the rain on walls
   base *= pictured ? shown : vec3(0.9 + 0.14 * fine.g);
   if (wall) base *= (0.8 + 0.34 * wide.r) * (1.0 - 0.22 * max(lines(at.x / 48.0, 0.004), lines(at.y / 26.0, 0.007)));
@@ -144,7 +145,7 @@ ${PHOTO_LOOK}
   float rib = at.x / 2.6;
   if (pictured) base *= shown;
   else if (wall) base *= 1.0 + 0.24 * sin(rib * 6.283) * (1.0 - smoothstep(0.2, 0.5, fwidth(rib)));
-  base = mix(base * (0.86 + 0.24 * fine.r), vec3(0.34, 0.2, 0.12), 0.55 * smoothstep(0.8, 1.0, wide.r));
+  base = mix(base * (0.86 + 0.24 * fine.r), vec3(0.34, 0.2, 0.12), laid > 16.5 ? 0.0 : 0.55 * smoothstep(0.8, 1.0, wide.r));
  } else if (is(9.0)) base *= pictured ? shown : vec3(0.72 + 0.56 * fine.r);
  else if (is(1.0)) { // plaster or brick, with windows
   base *= pictured ? shown * (0.9 + 0.2 * wide.r) : vec3(0.84 + 0.2 * wide.r + 0.12 * fine.g);
@@ -236,7 +237,7 @@ export function createSurfaces({ cabin } = {}) {
   const uniforms = {
     uSkyLight: { value: new Vector3() }, uGroundLight: { value: new Vector3() }, uWet: { value: 0 },
     uLamp: { value: 0 }, uLampAt: { value: new Vector3() }, uLampTo: { value: new Vector3(1, 0, 0) },
-    uCar: { value: new Vector3() }, uSeeCar: { value: 0 }, uTime: { value: 0 }, uMood: { value: 0 }, uPace: { value: 0 }, uGrain: { value: grain() }, uNight: { value: 0 }, uDetail: { value: 1 }, uPhoto: photos.photo, uPhotos: photos.share, uBrake: { value: 0 }, uBody: { value: new Vector2(26, 11) }, ...CANOPY, ...WET, ...(cabin && { uWoods: { value: 0 }, uMirror: { value: 0 } }),
+    uCar: { value: new Vector3() }, uSeeCar: { value: 0 }, uTime: { value: 0 }, uMood: { value: 0 }, uPace: { value: 0 }, uGrain: { value: grain() }, uNight: { value: 0 }, uDetail: { value: 1 }, uPhoto: photos.photo, uPhotos: photos.share, uTile: photos.tiles, uBrake: { value: 0 }, uBody: { value: new Vector2(26, 11) }, ...CANOPY, ...WET, ...(cabin && { uWoods: { value: 0 }, uMirror: { value: 0 } }),
   };
   const hollow = { uSoft: { value: null }, uTopShape: { value: null }, uTopLook: { value: null }, uSoftAt: { value: new Vector3() }, uTopAt: { value: new Vector3() }, uTopPlane: { value: new Vector3() }, uEarths: { value: Array.from({ length: 6 }, () => new Vector4()) } };
   const make = (map, people, still, ruts, soft) => { // still: 'LAND' and maybe 'SOLID', for land.js. soft: 'ground' that can have holes, or the 'net' in them

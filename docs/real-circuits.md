@@ -47,6 +47,7 @@ Not measured, our own choice:
 - One width for each track, 9 to 12.5 m, from what the organisers say or from the aerial photo. The real ones vary.
 - Heights of buildings without a height in the map (3 m a storey), and what they look like. Colours of stands and roofs.
 - Walls where the map has none: rails behind the grass or gravel. A wall that would touch the evenly wide road is left out there.
+- Surfaces: each region has its own photos of asphalt, grass, gravel, concrete and sheet metal (`photos` in `LOOK`, `world/build/regions.js`), chosen by eye beside photos of the tracks. Smooth asphalt for circuits resurfaced lately, coarser for older ones, is our own judgement. Gravel, grass and roofs say what they are by material (15, 16, 17 in `build/mesh.js`); by colour alone, pale gravel used to get the ripples of desert sand.
 - Kerbs are red and white blocks on the inside of corners; only some tracks have photos to go by.
 - Trunks can only be hit within 34 m of asphalt.
 

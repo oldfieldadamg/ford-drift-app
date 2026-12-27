@@ -36,7 +36,7 @@ import { mirrorCar } from './world/wet.js';
 export function createStage(canvas, scenery) {
   const renderer = createRenderer(canvas), rain = createRain(canvas), surfaces = createSurfaces(), materials = trackMaterials(surfaces, scenery);
   const cover = createCover(), leaves = createLeaves(), marks = createMarks(), earth = createEarth(surfaces.ruts, cover), smoke = createSmoke(cover), kinds = carMaterials(null), life = createLife(surfaces.shape), cockpit = createCockpit(renderer.cabin), stance = createStance(), contact = createContact(), flex = createFlex(), rubber = createRubber(marks.add), guide = createGuideLine(), dust = createBlowingDust(), hollows = createHollows(surfaces, SOIL_LOOKS, soilShown);
-  let car, shown, feet = feetOf(), track, hills, river, lamps = 0, place, wet = false, inside = false, gone = 0; // gone: units driven, for the streaks of speed
+  let car, shown, feet = feetOf(), track, hills, river, lamps = 0, place, photographed, wet = false, inside = false, gone = 0; // gone: units driven, for the streaks of speed
   renderer.early = (gl, camera, width, height) => { hollows.prepare(gl, camera); cover.prepare(gl, camera, renderer.scene.children.filter(o => o.isGroup && o !== track.group && o !== river?.group), !inside && smoke.count > 0, width, height); };
   canvas.addEventListener('webglcontextlost', surfaces.photos.lost);
   renderer.scene.add(marks.mesh, leaves.mesh, hollows.mesh, ...earth.meshes, smoke.mesh, life.mesh, guide.mesh);
@@ -63,7 +63,8 @@ export function createStage(canvas, scenery) {
     },
     /** Other weather or another time of day over the same track. Returns the reflections too. */
     setLight(sim, weather) {
-      const sky = skyFor(themeOf(place, sim.track.theme), weather), env = renderer.setSky(sky);
+      const theme = themeOf(place, sim.track.theme), sky = skyFor(theme, weather), env = renderer.setSky(sky);
+      photographed = theme.photos;
       kinds.setEnv(env);
       cockpit.light(sky, env);
       wet = weather.sky === 'rain';
@@ -133,7 +134,7 @@ export function createStage(canvas, scenery) {
       surfaces.lamps(lamps, pose, state.car.len, shown?.meta.dims, !still && (state.braking || state.cd > 0));
       surfaces.detail(opts.detail !== false);
       const wanted = opts.detail !== false && opts.photos !== false;
-      if (wanted) loadPhotos(surfaces.photos);
+      if (wanted) loadPhotos(surfaces.photos, photographed);
       surfaces.photos.update(dt, wanted);
       track.detail(opts.detail !== false, opts.shade !== false);
       surfaces.see((sim.track.theme === 'touge' || !!sim.track.survey && !sim.track.rocks) && !inside, pose); // on the rock trail the camera comes closer instead

@@ -4,9 +4,12 @@ import fs from 'node:fs';
 import test from 'node:test';
 import { mulberry } from '../src/physics/util.js';
 import { MeshB } from '../src/world/build/mesh.js';
+import { LOOK } from '../src/world/build/regions.js';
 import { rockShape } from '../src/world/build/rock.js';
 import { PHOTO_HEAD, PHOTO_LOOK } from '../src/world/photo-shader.js';
 import { LAYERS, SIDE } from '../src/world/photos.js';
+
+const OWN = JSON.parse(fs.readFileSync(new URL('../data/surfaces.json', import.meta.url)));
 
 /** Width and height of a lossy webp. */
 function size(file) {
@@ -23,9 +26,23 @@ test('both pictures have one square for every surface, and the download stays sm
   for (const l of LAYERS) assert.ok(l.metres > 0.5 && l.metres < 30, l.name);
 });
 
+test('surfaces of single regions: colour above slopes, each in the place of one of the usual ones, and no region asks for two in one place', () => {
+  for (const [name, { place, metres }] of Object.entries(OWN)) {
+    assert.deepEqual(size(`surfaces/${name}.webp`), [SIDE, SIDE * 2]);
+    assert.ok(LAYERS.some(l => l.name === place), name);
+    assert.ok(metres > 0.5 && metres < 30, name);
+  }
+  for (const [region, { photos = [] }] of Object.entries(LOOK)) {
+    const places = photos.map(name => OWN[name]?.place);
+    assert.ok(!places.includes(undefined), region);
+    assert.equal(new Set(places).size, places.length, region);
+    assert.ok(photos.reduce((sum, name) => sum + fs.statSync(new URL(`../data/surfaces/${name}.webp`, import.meta.url)).size, 0) < 500e3, region);
+  }
+});
+
 test('README.md names every photo that is used', () => {
-  const read = f => fs.readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8'), used = [...read('tools/photos.py').matchAll(/dict\(name='\w+', id='(\w+)'/g)].map(m => m[1]), credits = read('README.md');
-  assert.equal(used.length, LAYERS.length);
+  const read = f => fs.readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8'), used = [...read('tools/photos.py').matchAll(/dict\(name='\w+',(?: place='\w+',)? id='(\w+)'/g)].map(m => m[1]), credits = read('README.md');
+  assert.equal(used.length, LAYERS.length + Object.keys(OWN).length);
   for (const id of used) assert.ok(credits.includes(`polyhaven.com/a/${id})`), id);
 });
 
