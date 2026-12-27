@@ -53,6 +53,7 @@ test('there is sun and shade on the road, more shade when the sun is low, and no
   const noon = mean([-0.42, 0.66, -0.6]), low = mean([-0.42, 0.2, -0.6]);
   assert.ok(low > noon + 0.02, `${noon} and ${low}`);
   canopy.dispose();
+  assert.equal(CANOPY.uCanopy.value, null, 'or the next track loads the picture again and keeps it');
   createCanopy(start('fair'), undefined).update({ x: 0, y: 0 }, true);
   assert.equal(CANOPY.uWoods.value, 0); assert.equal(CAR_SUN.value, 1);
 });

@@ -84,6 +84,6 @@ export function createCanopy(T, trees, height, woods = true) {
       sunny += (1 - (on ? 0.8 : 0) * pixels[at] / 255 - sunny) * 0.15;
       CAR_SUN.value = sunny;
     },
-    dispose() { picture.dispose(); CANOPY.uWoods.value = CANOPY.uShaded.value = 0; CAR_SUN.value = 1; },
+    dispose() { picture.dispose(); CANOPY.uCanopy.value = null; /* or the next track would load it again */ CANOPY.uWoods.value = CANOPY.uShaded.value = 0; CAR_SUN.value = 1; },
   };
 }
