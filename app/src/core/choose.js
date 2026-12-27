@@ -23,7 +23,7 @@ const REAL = {
   ebisukita: 'Ebisu Kita', ebisunishi: 'Ebisu Nishi', tsukuba: 'Tsukuba', laguna: 'Laguna Seca', roadatlanta: 'Road Atlanta', lydden: 'Lydden Hill',
 };
 const SURVEYED = { ebisuminami: 'Ebisu Minami' }, PARK = { park: 'Red Fins Trail Park' }; // measured from the air: each has a file of its own, data/tracks/survey-<id>.json
-const CIRCUITS = [...Object.keys(REAL), 'ddc']; // built from map and height data by tools/circuits/, also in survey-<id>.json. real.json has them as v4.8 did, for its recordings
+const CIRCUITS = [...Object.keys(REAL), 'ddc']; // built from map and height data by tools/circuits/, also in survey-<id>.json. v4.8's flat ones are in test/live/circuits.json, for its recordings
 const TOUGE = { haruna: 'Mt. Haruna', irohadown: 'Irohazaka downhill', irohaup: 'Irohazaka uphill' };
 const MOUNTAIN = { haruna: 'haruna', irohadown: 'iroha', irohaup: 'iroha' };
 /** { [track id]: short name } */

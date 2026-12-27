@@ -43,9 +43,9 @@ test('another race type keeps the track if it can, else takes the last one drive
 test('every track in the list has its data files', () => {
   assert.deepEqual(Object.keys(TRACKS).sort(), Object.keys(data.colliders).sort());
   for (const t of Object.keys(TRACKS)) {
-    const { real, touge, survey } = filesFor(t);
-    assert.equal(real || survey, t in data.tracks.real);
-    assert.equal(survey, !!data.tracks.real[t]?.survey);
+    const { touge, survey } = filesFor(t);
+    assert.equal(survey, t in data.tracks.real, t);
+    assert.ok(!survey || data.tracks.real[t].survey, t);
     assert.equal(touge, data.tracks.touge.tracks[t]?.dem);
   }
 });

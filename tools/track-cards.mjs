@@ -3,7 +3,7 @@
 //   node tools/track-cards.mjs --check   says whether the file is up to date
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { TRACKS } from '../app/src/core/choose.js';
+import { TRACKS, filesFor } from '../app/src/core/choose.js';
 import { drawing, fit, line } from '../app/src/core/track-card.js';
 import { skidCones, padSet } from '../app/src/physics/pad.js';
 import { createState } from '../app/src/physics/state.js';
@@ -13,7 +13,7 @@ import { prepTrack, v43Tags } from '../app/src/physics/track.js';
 const file = fileURLToPath(new URL('../app/data/track-cards.json', import.meta.url)), json = name => JSON.parse(fs.readFileSync(new URL(`../app/data/tracks/${name}.json`, import.meta.url), 'utf8'));
 function cards() {
   const mountains = ['touge-haruna', 'touge-iroha'].map(json), touge = { areas: Object.assign({}, ...mountains.map(m => m.areas)), tracks: Object.assign({}, ...mountains.map(m => m.tracks)) };
-  const sim = createState({ save: undefined, colliders: {}, real: { ...json('real'), ebisuminami: json('survey-ebisuminami'), park: json('survey-park') }, touge, random: () => 0.5, now: () => 0, input: () => ({}), ghost: () => null, emit() {} });
+  const sim = createState({ save: undefined, colliders: {}, real: Object.fromEntries(Object.keys(TRACKS).filter(id => filesFor(id).survey).map(id => [id, json(`survey-${id}`)])), touge, random: () => 0.5, now: () => 0, input: () => ({}), ghost: () => null, emit() {} });
   return Object.fromEntries(Object.keys(TRACKS).map(id => {
     const T = prepTrack(sim, id), card = { name: T.name, desc: T.desc, stars: T.stars, tags: v43Tags(sim, id) };
     if (T.real) Object.assign(card, { real: T.real, src: T.src || '' });
@@ -27,7 +27,7 @@ function cards() {
       }));
       return [id, card];
     }
-    Object.assign(card, drawing({ pts: T.pts, more: (T.br || []).map(b => b.pts), width: T.width, open: T.open, len: T.len, area: T.area, cones: T.padCones }));
+    Object.assign(card, drawing({ pts: T.pts, more: (T.br || []).map(b => b.pts), width: T.width, open: T.open, len: T.len, area: T.area, cones: T.padCones, unit: T.circuit ? 10.17 : 10 }));
     return [id, card];
   }));
 }

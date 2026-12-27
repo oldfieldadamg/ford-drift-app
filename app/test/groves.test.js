@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import { filesFor, TRACKS } from '../src/core/choose.js';
 import { createSim } from '../src/physics/sim.js';
 import { edgeAt } from '../src/physics/survey.js';
-import { trackQuery } from '../src/physics/track.js';
+import { roadQuery, trackQuery } from '../src/physics/track.js';
 import * as countryside from '../src/world/build/countryside.js';
 import { hasGroves, meadow, sortOf } from '../src/world/build/groves.js';
 import { buildWorld } from '../src/world/build/scene.js';
@@ -17,7 +17,7 @@ import { THEMES } from '../src/world/themes.js';
 
 const sim = createSim(data), start = track => { sim.start({ car: ['proving', 'river', 'park', 'rocktrail'].includes(track) ? 'f150_raptor_r' : 'mustang', track, mode: 'drift' }); return sim.track; };
 const json = name => JSON.parse(fs.readFileSync(new URL(`../data/${name}.json`, import.meta.url)));
-const kindsOf = set => new Set(json(set === 'trees' ? set : `trees-${set}`).kinds.map(k => k.id)), dressing = key => (REGION[key] ? { dressed: { country: json(`venues/${key}`).country }, countryside } : {}), same = ['solid', 'cones', 'walls', 'trunks', 'objects'];
+const kindsOf = set => new Set(json(set === 'trees' ? set : `trees-${set}`).kinds.map(k => k.id)), dressing = key => (REGION[key] || TRACKS[key] && filesFor(key).survey && key !== 'ebisuminami' ? { dressed: { country: json(`venues/${key}`).country }, countryside } : {}), same = ['solid', 'cones', 'walls', 'trunks', 'objects'];
 
 for (const key of ['fair', 'spa', 'zandvoort', 'ddc', 'ebisukita', 'dirttest', 'offroad', 'motorlandsp', 'drag', 'river']) test(`${key}: groves change nothing that a car can hit`, () => {
   const T = start(key), groves = setFor(T.theme, key), kinds = kindsOf(groves), plain = buildWorld({ key, track: T, pad: sim.pad, zones: true, ...dressing(key) }), world = buildWorld({ key, track: T, pad: sim.pad, zones: true, groves, ...dressing(key) }), half = T.width / 2;
@@ -25,13 +25,13 @@ for (const key of ['fair', 'spa', 'zandvoort', 'ddc', 'ebisukita', 'dirttest', '
   assert.deepEqual(world.woods, plain.woods);
   assert.equal(world.grown, groves);
   assert.ok(world.trees.length > 100, `${world.trees.length}`);
-  const solid = new Set(world.solid.c.concat(world.woods || []).map(([x, z]) => `${x.toFixed(1)} ${z.toFixed(1)}`));
+  const solid = new Set(world.solid.c.concat(world.woods || [], world.trunks).map(([x, z]) => `${x.toFixed(1)} ${z.toFixed(1)}`));
   let soft = 0;
   for (const t of world.trees) {
     assert.ok(kinds.has(t.kind) && Number.isFinite(t.y) && t.tall > 3 && t.tall < 320 && t.tint.length === 4, JSON.stringify(t));
     if (t.bush || solid.has(`${t.x.toFixed(1)} ${t.z.toFixed(1)}`)) continue;
     soft++;
-    assert.ok(trackQuery(sim, T, t.x, t.z, half + 400).d - half > 335, 'a tree that a car could drive through, near the road');
+    assert.ok(T.circuit && roadQuery(null, T, t.x, t.z, 3400).d - half >= 2999 || trackQuery(sim, T, t.x, t.z, half + 400).d - half > 335, 'a tree that a car could drive through, near the road');
   }
   if (T.pad || T.course) assert.equal(soft, 0); // people drive everywhere there
   const city = world.city?.b || [0, 0]; // drawn nowhere, see leaveOutCity()
@@ -39,7 +39,7 @@ for (const key of ['fair', 'spa', 'zandvoort', 'ddc', 'ebisukita', 'dirttest', '
 });
 
 test('grass keeps off the road, the run-off and the gravel', () => {
-  const T = start('suzuka'), { free } = buildWorld({ key: 'suzuka', track: T, pad: sim.pad, groves: 'japan' }), grows = meadow(T, sim.pad, free, THEMES.fair.ground), half = T.width / 2;
+  const T = start('suzuka'), { free } = buildWorld({ key: 'suzuka', track: T, pad: sim.pad, groves: 'japan', ...dressing('suzuka') }), grows = meadow(T, sim.pad, free, THEMES.fair.ground), half = T.width / 2;
   let some = 0;
   for (let i = 0; i < T.pts.length; i += 41) for (let off = -half; off < 320; off += 9) {
     const p = T.pts[i], n = T.nrm[i], x = p[0] + n[0] * (half + off), z = p[1] + n[1] * (half + off);

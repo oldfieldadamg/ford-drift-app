@@ -60,13 +60,13 @@ function yard(key, country) {
   const venue = { ...(country && { country, city: world.city }), names: [], things: [], b: [], c: [...(world.woods || [])] }, name = n1 => { const k = venue.names.indexOf(n1); return k < 0 ? venue.names.push(n1) - 1 : k; }, round = (v, k = 1) => Math.round(v * 10 ** k) / 10 ** k;
   const height = T.elev ? (x, y) => elevAt(T, x, y) : () => 0;
   const away = T.survey && !T.rocks ? (x, y) => edgeAt(T, x, y) : (x, y, m) => trackQuery(sim, T, x, y, hw + m + 1).d - hw; // how far from the asphalt, at least up to m
-  /** Puts a piece with its middle at x, y, its front turned by a. room: how far from the road. slope: most difference of height under it, in metres. Returns whether there was room. */
-  function put(what, x, y, a, { size = 1, room = 88, slope = 0.6, sink = 0, force = false, free = false, tight = 0 } = {}) {
+  /** Puts a piece with its middle at x, y, its front turned by a. room: how far from the asphalt. track: how far from the track itself, for what stands on asphalt. slope: most difference of height under it, in metres. Returns whether there was room. */
+  function put(what, x, y, a, { size = 1, room = 88, slope = 0.6, sink = 0, force = false, free = false, tight = 0, track = 0 } = {}) {
     const m = info[what], k = size * METRE, [x0, x1, z0, z1] = m.wide.map(v => v * k), c = Math.cos(a), s = Math.sin(a), hs = [];
     const spot = (u, v) => [x + u * c + v * s, y - u * s + v * c], fine = Math.max(11, (x1 - x0) / 60), nu = Math.max(1, Math.ceil((x1 - x0) / fine)), nv = Math.max(1, Math.ceil((z1 - z0) / fine));
     for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) {
       const [px, py] = spot(x0 + (x1 - x0) * i / nu, z0 + (z1 - z0) * j / nv);
-      if (!force && (away(px, py, room) < room || !free && hit(px, py))) return false;
+      if (!force && (away(px, py, room) < room || track && trackQuery(sim, T, px, py, hw + track + 1).d < hw + track || !free && hit(px, py))) return false;
       if (T.elev) hs.push(height(px, py));
     }
     const low = hs.length ? Math.min(...hs) : 0;
@@ -150,7 +150,7 @@ function mapped(key, plan) {
   for (let i = -70; i <= 110; i += 7) for (const side of [-1, 1]) for (let o = 250; o < 1500; o += 45) { const [x, y, t] = at(i, 0, side * (hw + o)); if (land.off(4, x, y) < -40 && lane(x, y) > 60) rows.push([x, y, Math.atan2(-t[1], t[0]), o]); }
   rows.sort((a, b) => a[3] - b[3]);
   const paddock = ['circuit/lorry', 'circuit/lorry-dark', 'circuit/lorry', 'circuit/canopy-white', 'circuit/lorry-dark', 'circuit/canopy-red', 'circuit/canopy-blue', ...R.stalls];
-  let k = 0; for (const [x, y, a] of rows) { if (k > 21) break; k += put(paddock[k % paddock.length], x, y, a + Math.PI / 2, { room: -1e9, slope: 1 }); }
+  let k = 0; for (const [x, y, a] of rows) { if (k > 21) break; k += put(paddock[k % paddock.length], x, y, a + Math.PI / 2, { room: -1e9, track: 70, slope: 1 }); }
   // camp sites and car parks, as many as the map has, the ones near the road first
   const fill = (rings, list, most, apart, more) => {
     const spots = [];
