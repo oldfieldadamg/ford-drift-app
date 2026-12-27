@@ -22,8 +22,8 @@ test('the racing line stays on the road and brakes in time', () => {
     const { T } = start(track, 'ta'), line = racingLine(T), { ds, kap } = lineShape(T), ground = lineGround(T), brake = 200, speed = lineSpeeds(T, { side: () => 150, brake, top: 800 });
     assert.ok(line.every(v => Math.abs(v) <= T.width / 2 - 16), track);
     speed.forEach((v, i) => {
-      assert.ok(v <= 20.01 || v * v * Math.abs(kap[i]) <= (ground ? ground.side(i, v, 150) : 150) * 1.01 + 0.5, `${track} ${i}: too fast for the corner`);
-      if (i + 1 < speed.length) assert.ok(v * v - speed[i + 1] ** 2 <= 2 * (brake + (ground ? Math.max(0, ground.fall[i]) : 0)) * ds[i] * 1.01, `${track} ${i}: brakes too late`);
+      assert.ok(v <= 20.01 || v * v * Math.abs(kap[i]) <= (ground ? ground.side(i, v, 150) : 150) + 1, `${track} ${i}: too fast for the corner`);
+      if (i + 1 < speed.length) assert.ok(v * v - speed[i + 1] ** 2 <= 2 * (brake + Math.max(ground?.fall[i] || 0, -0.5 * brake)) * ds[i] * 1.01, `${track} ${i}: brakes too late`);
     });
   }
 });

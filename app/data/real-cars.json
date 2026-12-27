@@ -1,0 +1,130 @@
+{
+ "sources": {
+  "dhs": "https://www.fromtheroad.ford.com/content/dam/fordmediasite/us/en/library/2026/2026-ford-mustang-dark-horse-sc/26MY%20Mustang%20DarkHorseSC%20TechSpecs.pdf",
+  "mach": "https://specs2.auto123.com/en/specs/ford/mustang/ford-mustang-2021-mach-1-fastback-418907",
+  "machc": "https://www.cars.com/research/ford-mustang-2021/specs/418522",
+  "machw": "https://americanmuscle.com/ford-performance-mustang-mach-1-5-spoke-dark-tarnished-4-wheel-kit-19x95-10-m-1007k-mach1s.html",
+  "machb": "https://Performanceparts.ford.com/part/M-1007K-MACH1S",
+  "steeda": "https://www.steeda.com/2021-mustang-mach-1-specs",
+  "gtd": "https://www.encycarpedia.com/us/ford/25-mustang-gtd-coupe",
+  "gtdf": "https://www.ford.com/performance/mustang-gtd/faqs/",
+  "gt": "https://media.ford.com/content/dam/fordmedia/Europe/documents/en/2017_GT_Tech_Specs_EU.pdf",
+  "gtw": "https://tirewheelguide.com/sizes/ford/gt/2017/",
+  "c8": "https://www.corvsport.com/2020-corvette-specifications/",
+  "c8w": "https://tirewheelguide.com/sizes/chevrolet/corvette/2020/",
+  "c8g": "https://www.corvetteforum.com/forums/c8-general-discussion/4751175-gear-ratio.html",
+  "rs": "Porsche newsroom, technical data of the 911 GT3 RS (992), PDF",
+  "ae": "https://www.club4ag.com/faq_and_tech_pages/Wheel%20Guide.htm",
+  "aeu": "https://aeu86.org/",
+  "aew": "https://aeu86.org/forum/Thread-Wheels-dimensions-offset-and-so-on",
+  "rap": "Ford, 2024 F-150 Raptor R technical specifications, PDF (fromtheroad.ford.com); size table also in https://www.fromtheroad.ford.com/content/dam/fordmediasite/us/en/library/2023/specs/2023-Ford-F-150-Raptor-R-Technical-Specifications.pdf",
+  "rapw": "https://www.cjponyparts.com/ford-racing-raptor-r-wheel-set-f150/p/M1007KFRR/",
+  "bro": "Ford, 2022 Bronco technical specifications, PDF (fromtheroad.ford.com)",
+  "brow": "https://www.extremeterrain.com/ford-performance-bronco-sasquatch-beadlock-gloss-black-6-lug-wheel-17x85-30mm-offset-m-1007-dc17a.html",
+  "f1": "https://www.formula1.com/ (guide to the 2026 car)"
+ },
+ "cars": {
+  "mustang": {
+   "name": "Ford Mustang Dark Horse SC (2026)",
+   "engine": "Supercharged 5.2 L V8",
+   "from": ["dhs"],
+   "real": { "length": 4841, "width": 1943, "height": 1364, "wheelbase": 2718, "trackFront": 1626, "trackBack": 1638, "mass": 1934, "power": 795, "powerAt": 7200, "torque": 660, "torqueAt": 4600, "gears": [3.14, 2.05, 1.43, 1.1, 0.86, 0.68, 0.56], "final": 3.73, "drive": "rwd", "tireFront": "305/30R20", "tireBack": "305/30R20", "rimFront": "20x11", "rimBack": "20x11", "offsetFront": 26, "offsetBack": 43, "lugs": 5, "boltCircle": 114.3, "discFront": "420x40", "discBack": "370x30", "steering": 16 },
+   "known": {
+    "height": "the 3D model is like that; only the picture",
+    "trackFront": "the 3D model is like that; only the picture"
+   }
+  },
+  "ford_mustang_mach1_2021": {
+   "name": "Ford Mustang Mach 1 (2021)",
+   "engine": "5.0 L V8",
+   "from": ["mach", "machc", "steeda", "machb", "machw"],
+   "real": { "length": 4783, "width": 1915, "height": 1382, "wheelbase": 2720, "trackFront": 1582, "trackBack": 1648, "mass": 1754, "power": 480, "powerAt": 7000, "torque": 420, "torqueAt": 4600, "gears": [3.25, 2.23, 1.61, 1.24, 1, 0.63], "final": 3.73, "drive": "rwd", "tireFront": "255/40R19", "tireBack": "275/40R19", "rimFront": "19x9.5", "rimBack": "19x10", "offsetFront": 40, "offsetBack": 52.5, "lugs": 5, "boltCircle": 114.3, "discFront": "381" }
+  },
+  "ford_mustang_gtd_2025": {
+   "name": "Ford Mustang GTD (2025)",
+   "engine": "Supercharged 5.2 L V8",
+   "from": ["gtdf", "gtd"],
+   "real": { "length": 4917, "width": 2075, "height": 1410, "wheelbase": 2720, "trackFront": 1725, "trackBack": 1735, "mass": 1969, "power": 815, "powerAt": 7400, "torque": 664, "torqueAt": 4800, "gearCount": 8, "drive": "rwd", "tireFront": "325/30R20", "tireBack": "345/30R20" }
+  },
+  "ford_gt_2017": {
+   "name": "Ford GT (2017)",
+   "engine": "Twin-turbo 3.5 L V6",
+   "from": ["gt", "gtw"],
+   "real": { "length": 4779, "width": 2003, "height": 1109, "wheelbase": 2710, "trackFront": 1694, "trackBack": 1662, "dry": 1385, "power": 647, "powerAt": 6250, "torque": 550, "torqueAt": 5900, "gears": [3.397, 2.186, 1.626, 1.285, 1.029, 0.839, 0.634], "final": 3.667, "drive": "rwd", "tireFront": "245/35R20", "tireBack": "325/30R20", "rimFront": "20x8.5", "rimBack": "20x11.5", "lugs": 5, "boltCircle": 114.3, "discFront": "394x36", "discBack": "360x32" },
+   "known": {
+    "height": "the 3D model is like that; only the picture"
+   }
+  },
+  "chevrolet_corvette_c8": {
+   "name": "Chevrolet Corvette C8 Stingray Z51 (2020)",
+   "engine": "6.2 L V8",
+   "from": ["c8", "c8w", "c8g"],
+   "real": { "length": 4630, "width": 1934, "height": 1234, "wheelbase": 2722, "trackFront": 1648, "trackBack": 1586, "dry": 1530, "front": 39.4, "power": 495, "powerAt": 6450, "torque": 470, "torqueAt": 5150, "redline": 6500, "gears": [2.91, 1.76, 1.22, 0.88, 0.65, 0.51, 0.4, 0.33], "final": 5.17, "drive": "rwd", "tireFront": "245/35R19", "tireBack": "305/30R20", "rimFront": "19x8.5", "rimBack": "20x11", "offsetFront": 52, "offsetBack": 64, "lugs": 5, "boltCircle": 120, "discFront": "345x30", "discBack": "360x27" },
+   "known": {
+    "height": "the 3D model is like that; only the picture",
+    "trackBack": "the 3D model is like that; only the picture"
+   }
+  },
+  "porsche_911_gt3rs_992_2023": {
+   "name": "Porsche 911 GT3 RS (992, 2023)",
+   "engine": "4.0 L flat-six",
+   "from": ["rs"],
+   "real": { "length": 4572, "width": 1900, "height": 1322, "wheelbase": 2457, "trackFront": 1630, "trackBack": 1582, "mass": 1450, "power": 518, "powerAt": 8500, "torque": 343, "torqueAt": 6300, "redline": 9000, "gears": [3.75, 2.38, 1.72, 1.34, 1.11, 0.96, 0.84], "final": 4.27, "drive": "rwd", "tireFront": "275/35R20", "tireBack": "335/30R21", "rimFront": "20x10", "rimBack": "21x13", "offsetFront": 45, "offsetBack": 31, "lugs": 1, "discFront": "408x36", "discBack": "380x30" },
+   "known": {
+    "lugs": "the real car has one centre nut; bought wheels get the 5 x 130 of other 911s"
+   }
+  },
+  "toyota_ae86_trueno": {
+   "name": "Toyota AE86 Sprinter Trueno (1985)",
+   "engine": "1.6 L four, 4A-GE",
+   "from": ["aeu", "ae", "aew"],
+   "real": { "length": 4285, "width": 1625, "height": 1335, "wheelbase": 2400, "trackFront": 1355, "trackBack": 1345, "mass": 970, "front": 53, "power": 122, "powerAt": 6600, "torque": 107, "torqueAt": 5200, "redline": 7700, "gears": [3.587, 2.022, 1.384, 1, 0.861], "final": 4.3, "drive": "rwd", "tireFront": "185/60R14", "tireBack": "185/60R14", "rimFront": "14x5.5", "rimBack": "14x5.5", "offsetFront": 18, "offsetBack": 18, "lugs": 4, "boltCircle": 114.3 },
+   "known": {
+    "width": "the model has wide body panels and mirrors",
+    "trackFront": "wider tires on wider rims",
+    "trackBack": "wider tires on wider rims",
+    "power": "the Japanese figure, 120 PS; the European one is 124 PS",
+    "tireFront": "our choice: the size of the later cars, one step wider",
+    "tireBack": "our choice: the size of the later cars, one step wider",
+    "rimFront": "our choice: usual on tuned cars",
+    "rimBack": "our choice: usual on tuned cars"
+   }
+  },
+  "f150_raptor_r": {
+   "name": "Ford F-150 Raptor R (2024)",
+   "note": "Its road tests are those of the 700 hp truck of 2023, the only ones found; the 20 hp more of 2024 come on top.",
+   "engine": "Supercharged 5.2 L V8",
+   "from": ["rap", "rapw"],
+   "real": { "length": 5908, "width": 2210, "height": 2047, "wheelbase": 3693, "trackFront": 1887, "trackBack": 1877, "power": 720, "powerAt": 6650, "torque": 640, "torqueAt": 4300, "gears": [4.69, 2.98, 2.14, 1.76, 1.52, 1.27, 1, 0.85, 0.69, 0.63], "final": 4.1, "low": 2.64, "drive": "awd", "tireFront": "37x12.50R17", "tireBack": "37x12.50R17", "rimFront": "17x8.5", "rimBack": "17x8.5", "offsetFront": 30, "offsetBack": 30, "lugs": 6, "boltCircle": 135, "clearance": 333, "travelFront": 330, "travelBack": 358, "angles": "33.1 / 24.4 / 24.9" },
+   "known": {
+    "length": "drawn 7% too large, so that its tires are as large as the wheels the driving counts with",
+    "height": "drawn 7% too large",
+    "wheelbase": "drawn 7% too large",
+    "trackFront": "drawn 7% too large",
+    "trackBack": "drawn 7% too large"
+   }
+  },
+  "ford_bronco_4dr_2022": {
+   "name": "Ford Bronco Wildtrak 4-door, Sasquatch (2022)",
+   "engine": "Twin-turbo 2.7 L V6",
+   "from": ["bro", "brow"],
+   "real": { "length": 4813, "width": 2014, "height": 1913, "wheelbase": 2949, "trackFront": 1699, "trackBack": 1699, "mass": 2158, "front": 56, "power": 330, "powerAt": 5250, "torque": 415, "torqueAt": 3100, "gears": [4.714, 2.997, 2.149, 1.769, 1.521, 1.275, 1, 0.853, 0.689, 0.636], "low": 3.06, "drive": "awd", "tireFront": "315/70R17", "tireBack": "315/70R17", "rimFront": "17x8.5", "rimBack": "17x8.5", "offsetFront": 30, "offsetBack": 30, "lugs": 6, "boltCircle": 139.7 },
+   "known": {
+    "length": "the 3D model is like that; only the picture",
+    "wheelbase": "the 3D model is like that; only the picture",
+    "trackFront": "the 3D model is like that; only the picture",
+    "trackBack": "the 3D model is like that; only the picture",
+    "mass": "the truck that Car and Driver weighed, with the Sasquatch parts"
+   }
+  },
+  "redbull_rb22_2026": {
+   "name": "Red Bull RB22 (2026 Formula 1)",
+   "engine": "1.6 L turbo V6 hybrid",
+   "from": ["f1"],
+   "real": { "width": 1900, "wheelbase": 3400, "mass": 768, "power": 1006, "drive": "rwd" }
+  }
+ },
+ "notChecked": {
+  "cartoon_sports_car_orig": "A drawn car, not a real one"
+ }
+}

@@ -6,19 +6,24 @@ export function createTestHooks(app) {
   const { renderer, touch, hud, rivals } = app;
   return {
     get sim() { return app.sim; }, get paused() { return app.paused; }, get choice() { return app.choice; }, get shown() { return app.shown; }, get sharp() { return app.sharp; }, set camera(id) { app.camera = CAMERAS.find(c => c.id === id); },
-    renderer, touch, stage: app.stage, replay: app.replay, sounds: app.sounds, menu: app.menu, builder: app.builder, workshop: app.workshop, online: app.online, pause: app.pause, finish: app.finish, open: app.open, toMenu: app.toMenu, drawMenu: app.drawMenu,
+    renderer, touch, stage: app.stage, replay: app.replay, filming: app.filming, sounds: app.sounds, menu: app.menu, builder: app.builder, workshop: app.workshop, online: app.online, pause: app.pause, finish: app.finish, open: app.open, toMenu: app.toMenu, drawMenu: app.drawMenu,
     /** Where PAN-AROUND looks from: { turn, up, near }. Returns it, changed or not. */
     around(at) { return Object.assign(app.crawling.at, at); },
-    /** Shows the phone controls of another mode or gearbox. */
-    layout(mode, manual = false) {
+    /** Slip angle and chain at the places that they would glide to. */
+    settle() { for (let i = 0; i < 6; i++) hud.follow(app.stage.spot()); },
+    /** Shows the phone controls of another mode or gearbox. around: with the camera that turns around the truck. */
+    layout(mode, manual = false, around = false) {
       const { state, track, save } = app.sim, all = { ...state, v39: null, gm: mode, noScore: mode !== 'drift', lap: state.lap || { n: 0, t: 0 }, rt: 0, pad: false, t: 90, bots: [], posN: 3, laps: 3, rp: { lap: 0 } };
       if (mode === 'drag') Object.assign(all, { low: null, dg: { dn: '1/4 mile', clk: 2, stageT: 1, amb: 3, green: 4, ft: 1320, half: 26, left: null } });
       if (mode === 'drift') Object.assign(all, { v39: all.low ? null : { on: true, tan: 12, gap: 180, b: { state: 'go' } }, za: { z: { k: 1, clips: [1, 2] }, cl: [], td: 0 } });
       if (mode === 'race' && !all.low) all.aids = { abs: 1, tcs: 0, esc: 0 }; // on asphalt, where no truck has its low range
+      if (!all.crawl) Object.assign(all, { s46: true, w46: { rest: 1, load: [1, 1, 1, 1], slip: [0, 0, 0, 0] } }); // the tyre meters
       if (mode === 'ta') all.track = 'offroad'; // with the slope readout
       touch.build({ show: true, opts: save.opts, mode, manual, low: !!all.low });
+      touch.look(around);
       hud.start({ red: 7000, opts: save.opts, touch: true, track: { ...track, pad: false, dragStrip: mode === 'drag' } });
       hud.update(all, { track: { ...track, dragStrip: mode === 'drag' }, save, maxSpeed: 800, others: { dots: [] }, aids: all.aids && { abs: 1, tcs: 10, esc: 0 } }, 1);
+      hud.follow(app.stage.spot());
     },
     drawOnce: (dt = 0) => app.draw(1, dt, 0),
     step: app.advance, // (dt, input): one step without a picture

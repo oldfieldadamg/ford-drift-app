@@ -1,50 +1,50 @@
-// The menu: pages beside the car, and a bar with START that is always on screen. What the buttons do is in main.js.
-import { MODES } from '../core/choose.js';
+// The menu: the start screen (home.js), pages beside the car, and a bar with START that is always on screen. What the buttons do is in main.js.
+import { SIDES, sideOf, typeName } from '../core/sides.js';
 import { VERSION } from '../core/version.js';
 import { button, el } from './dom.js';
 import { drivePage, driveView, trackName } from './drive.js';
-import { garagePage, garageView } from './garage.js';
+import { garagePage, garageView } from './garage-door.js';
+import { createHome } from './home.js';
 import { helpPage, settingsPage } from './settings.js';
-import { boardsPage } from '../online/boards-page.js';
-import { communityPage } from '../online/community-page.js';
+import { boardsPage, communityPage } from '../online/doors.js';
 import { bestsPage } from './bests-page.js';
-import { tuningPage, tuningView } from './tuning.js';
+import { tuningPage, tuningView } from './tuning-door.js';
+import { workshopPage, workshopView } from '../workshop/door.js';
 
 const PAGES = { drive: 'DRIVE', garage: 'GARAGE', tuning: 'TUNING', settings: 'SETTINGS', help: 'HELP' };
+const STRIP = '(max-height: 520px) and (orientation: landscape), (max-width: 520px) and (orientation: portrait)'; // phones: here the garage is a strip along the bottom edge
 const INSIDE = { workshop: 'garage', boards: 'drive', community: 'drive', bests: 'drive' }; // pages without a tab of their own, and the page they belong to
 
-let bench;
-/** The Car Workshop's page, or what stands for it until it is there: it is only downloaded when it is opened for the first time. */
-function workshopPage(game, redraw, view) {
-  if (bench) return bench(game, redraw, view);
-  const said = el('p.note', { role: 'status' }, 'Loading\u2026');
-  import('../workshop/page.js').then(m => { bench = m.workshopPage; redraw(); }, e => { console.info(e); said.textContent = 'This page could not be loaded. Check your connection and open it again.'; });
-  return [el('div.buttons', {}, button('\u2039 GARAGE', { key: 'w-back', onclick: () => game.show('garage') })), el('h2', {}, 'Car Workshop'), said];
-}
-
 /**
- * root: #menu in index.html. game: { sim, choice, own, broken, canResume, pick(change), pickCar(id), changed(), dressed(), set(key, value, now), show(page), start(), resume(), build(), edit(id), clearGhosts(), resetAll(), workshop, online, report() }. workshop: from crafting.js, online: from connecting.js.
- * area is the free part of the screen, where the car is seen.
+ * root: #menu in index.html. game: { sim, choice, own, broken, canResume, pick(change), pickCar(id), changed(), dressed(), set(key, value, now), show(page), take(side, now), start(), resume(), build(), edit(id), clearGhosts(), resetAll(), workshop, online, report() }. workshop: from crafting.js, online: from connecting.js.
+ * area is the free part of the screen, where the car is seen; on the start screen (`home`), home.area.
  */
 export function createMenu(root, game) {
-  const views = { drive: driveView(), garage: garageView(), tuning: tuningView(), workshop: { more: false, from: '' }, bests: {} }, make = { drive: drivePage, garage: garagePage, tuning: (g, again, view) => tuningPage(g, again, undefined, view), settings: settingsPage, help: helpPage, workshop: workshopPage, boards: boardsPage, community: communityPage, bests: bestsPage };
-  let at = 'drive', busy = false;
+  const views = { drive: driveView(), garage: garageView(), tuning: tuningView(), workshop: workshopView(), bests: {} }, make = { drive: drivePage, garage: garagePage, tuning: (g, again, view) => tuningPage(g, again, undefined, view), settings: settingsPage, help: helpPage, workshop: workshopPage, boards: boardsPage, community: communityPage, bests: bestsPage };
+  let at = 'home', busy = false;
+  const small = window.matchMedia(STRIP), facts = el('div.facts');
   const area = el('div.view', { title: 'Drag to turn the car' }), name = el('div.carname', { 'aria-live': 'polite' }), credits = el('div.credits'), page = el('div.page', { tabIndex: -1 }), what = el('div.what');
   const resume = button('RESUME', { key: 'resume', onclick: () => (own() ? own().other[1]() : game.resume()) }), start = button('START', { key: 'start', onclick: () => (own() ? own().main[1]() : game.start()) }, 'main');
   const own = () => at === 'workshop' && game.workshop.bar; // the car on the bench has buttons of its own
   const tabs = Object.entries(PAGES).map(([id, text]) => el('button', { key: `page-${id}`, onclick: () => show(id) }, text));
+  const sides = Object.entries(SIDES).map(([id, text]) => el(`button.${id}`, { key: `side-${id}`, onclick: () => { views.drive = driveView(); game.take(id); } }, text)), home = createHome(game, PAGES);
   start.dataset.first = '';
   start.dataset.do = 'go';
   resume.dataset.do = 'resume';
   area.append(name);
-  root.append(area, el('div.side', {}, el('header', {}, el('h1', {}, el('small', {}, `FAN MADE · V${VERSION.toUpperCase()}`), 'Drift App'), credits), el('nav', { 'aria-label': 'Pages' }, tabs), page, el('footer', {}, what, el('div.buttons', {}, resume, start))));
+  root.append(home.box, area, el('div.side', {}, el('header', {}, el('h1', {}, el('small', {}, `FAN MADE · V${VERSION.toUpperCase()}`), 'Drift App'), credits), el('nav', { 'aria-label': 'Pages' }, tabs), el('div.sides', { role: 'group', 'aria-label': 'Where to drive' }, sides), facts, page, el('footer', {}, what, el('div.buttons', {}, resume, start))));
 
   function bar() {
-    const { garage } = game.sim, { choice } = game, allowed = garage.allowed(choice.track), chosen = game.sim.tuning.driveModes().find(m => m.on && !m.isDefault);
+    const side = sideOf(game.choice.track, game.sim.tracks.good);
+    root.classList.toggle('off', side === 'off');
+    if (at === 'home') { home.draw(busy); return; }
+    sides.forEach((b, i) => { b.setAttribute('aria-pressed', String(Object.keys(SIDES)[i] === side)); b.disabled = busy; });
+    const { garage } = game.sim, { choice } = game, allowed = busy ? 'yes' : garage.allowed(choice.track), chosen = game.sim.tuning.driveModes().find(m => m.on && !m.isDefault);
     credits.textContent = `\u2605 ${garage.credits.toLocaleString('en-US')}`;
     credits.setAttribute('aria-label', `${garage.credits} credits`);
     name.textContent = busy ? 'Loading' : garage.car.name;
-    what.replaceChildren(el('b', {}, garage.car.name), el('span', {}, allowed === 'yes' ? [trackName(choice.track, game.sim), MODES[choice.mode], chosen?.name].filter(Boolean).join(' · ') : allowed === 'trucks' ? 'This track is for trucks and SUVs' : allowed === 'low' ? 'The trail needs a Bronco or a Raptor R' : 'This car can\u2019t go off-road'));
+    if (root.classList.contains('strip')) facts.replaceChildren(el('b', {}, name.textContent), el('span', {}, garage.cars().find(c => c.id === garage.car.id)?.line), ...garage.figures().map(([text, share]) => el('div.figure', {}, el('span', {}, text), el('i', {}, el('b', { style: `width:${Math.round(share * 100)}%` })))));
+    what.replaceChildren(el('b', {}, garage.car.name), el('span', {}, allowed === 'yes' ? [trackName(choice.track, game.sim), typeName(choice), chosen?.name].filter(Boolean).join(' · ') : allowed === 'trucks' ? 'Dirt is for trucks and SUVs' : allowed === 'low' ? 'The trail needs a Bronco or a Raptor R' : 'This car can\u2019t go off-road'));
     what.classList.toggle('warn', allowed !== 'yes');
     start.textContent = allowed !== 'yes' ? 'PICK A CAR' : game.canResume ? 'NEW RUN' : 'START';
     start.disabled = resume.disabled = busy;
@@ -60,17 +60,23 @@ export function createMenu(root, game) {
   }
   /** Draws the page again. The focus and the place in the page stay, unless `fresh`. */
   function redraw(fresh = false) {
-    const focus = root.contains(document.activeElement) && document.activeElement.dataset.key, y = page.scrollTop, row0 = page.querySelector('.tracks'), x = row0?.scrollLeft;
+    root.classList.toggle('home', at === 'home');
+    if (at === 'home') { bar(); return; }
+    const focus = root.contains(document.activeElement) && document.activeElement.dataset.key, y = page.scrollTop, row0 = page.querySelector('.tracks'), x = row0?.scrollLeft, along = page.querySelector('.lane')?.scrollLeft;
     page.className = `page ${at}`;
+    root.classList.toggle('strip', at === 'garage' && small.matches);
     page.replaceChildren(...make[at](game, redraw, views[at]));
     bar();
     page.scrollTop = fresh === true ? 0 : y;
     const row = page.querySelector('.tracks:not(.grid)'), on = row?.querySelector('[aria-pressed="true"]');
     if (row) row.scrollLeft = row0?.childElementCount === row.childElementCount ? x : (on ? on.parentElement.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2 : 0);
+    const lane = page.querySelector('.lane'), its = lane?.querySelector('.car [aria-pressed="true"]');
+    if (lane) lane.scrollLeft = fresh === true ? (its ? its.offsetLeft - (lane.clientWidth - its.offsetWidth) / 2 : 0) : along;
     if (focus) (root.querySelector(`[data-key="${CSS.escape(focus)}"]`) || (INSIDE[at] && page.querySelector('button')))?.focus({ preventScroll: true }); // the Workshop has other controls once a car is on the bench
   }
   function show(id = at) {
     const fresh = at !== id || root.hidden, before = root.hidden ? '' : at;
+    if (id === 'home') { at = id; game.workshop.show(false); root.hidden = false; redraw(); return; }
     at = Object.hasOwn(PAGES, id) || Object.hasOwn(INSIDE, id) ? id : 'drive';
     const tab = INSIDE[at] || at;
     game.workshop.show(at === 'workshop');
@@ -78,8 +84,10 @@ export function createMenu(root, game) {
     tabs.forEach((t, i) => t.setAttribute('aria-current', Object.keys(PAGES)[i] === tab ? 'page' : 'false'));
     redraw(fresh);
     tabs[Object.keys(PAGES).indexOf(tab)].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (before === 'home') tabs[Object.keys(PAGES).indexOf(tab)].focus({ preventScroll: true });
     if (fresh && INSIDE[at]) page.querySelector('button').focus({ preventScroll: true }); else if (fresh && INSIDE[before] === at) reveal(before);
   }
+  small.addEventListener('change', () => { if (at === 'garage' && !root.hidden) redraw(true); });
   /** The DRIVE page with one of its pickers: car, track or mode. */
   function pick(what) { views.drive.pick = what; show('drive'); reveal(`show-${what}`); }
   /** Brings a control of the page into view. */
@@ -87,12 +95,14 @@ export function createMenu(root, game) {
   return {
     area, show, pick, redraw, reveal, bar,
     get open() { return !root.hidden; },
-    hide() { game.workshop.show(false); at = INSIDE[at] || at; root.hidden = true; },
+    /** The start screen, while it is shown. */
+    get home() { return !root.hidden && at === 'home' ? home : undefined; },
+    hide() { game.workshop.show(false); at = at === 'home' ? 'drive' : INSIDE[at] || at; root.hidden = true; },
     /** 1: the next page, -1: the one before. */
-    turn(by) { const ids = Object.keys(PAGES); show(ids[(ids.indexOf(INSIDE[at] || at) + by + ids.length) % ids.length]); },
-    /** Esc or B: back to the page before, or into the run, if there is one. */
-    leave() { if (INSIDE[at]) show(INSIDE[at]); else if (game.canResume) game.resume(); },
-    focusStart() { start.focus({ preventScroll: true }); },
+    turn(by) { if (at === 'home') { show('drive'); return; } const ids = Object.keys(PAGES); show(ids[(ids.indexOf(INSIDE[at] || at) + by + ids.length) % ids.length]); },
+    /** Esc or B: back to the page before, into the run, if there is one, or to the start screen. */
+    leave() { if (INSIDE[at]) show(INSIDE[at]); else if (game.canResume) game.resume(); else if (at !== 'home') { show('home'); home.focus(); } },
+    focusStart() { if (at === 'home') home.focus(); else start.focus({ preventScroll: true }); },
     /** While a car is loading. */
     set busy(on) { busy = on; root.classList.toggle('busy', on); bar(); },
   };

@@ -39,7 +39,7 @@ export function prepTrack(sim,key){
  D.pts=R.pts;D.tan=R.tan;D.nrm=R.nrm;D.kap=R.kap;D.len=R.len;
  D.br=(D.branches||[]).map(c=>prepPath(splineOpen(c),true));
  if(D.circuit)D.survey.exact=circuitEdge(D);
- if(!D.pad){if(!D.feat)D.feat=trackFeatures(sim,D);if(D.elev===undefined){if(D.survey)D.elev=surveyElev(D);else if(D.dem)D.elev=v30PrepDem(sim,D);else{D.hm=D.hm?sanitizeHM(D.hm):null;D.elev=D.hm?prepElev(D):null;}}}
+ if(!D.pad){if(!D.feat)D.feat=trackFeatures(sim,D);if(D.elev===undefined){if(D.survey)D.elev=surveyElev(D);else if(D.dem)D.elev=v30PrepDem(sim,D);else{D.hm=D.hm?sanitizeHM(D.hm):null;D.elev=D.hm?prepElev(D,sim.as48):null;}}}
  return D;
 }
 /** Distance to the nearest road (d) and to the main one (md), and its nearest point (mi). limit: for who only wants to know what is nearer than this; the answer may then be Infinity. */
@@ -83,7 +83,7 @@ export function trackCum(T){ // cumulative arc length at each sample of the main
 }
 export function v27Spc(T){const n=T.pts.length;return T.len/(T.open?n-1:n);}
 export function v27Idx(T,i){const n=T.pts.length;return T.open?clamp(i,0,n-1):((i%n)+n)%n;}
-export function v43Tags(sim,id){const T=sim.TRACK_DEFS[id];if(!T)return [];
+export function v43Tags(sim,id){const T=sim.TRACK_DEFS[id];if(!T)return id==='park'?['off']:[]; // its file is only loaded when it is driven
  if(T.tags)return [].concat(T.tags);if(V43_BY[id])return V43_BY[id].split(' ');
  if(T.surf==='dirt')return ['off'];if(T.theme==='touge')return ['race','drift'];if(T.pad)return ['drift'];
  if(T.real)return ['race'];return ['race','drift'];}

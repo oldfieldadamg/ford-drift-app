@@ -10,7 +10,7 @@ const slip = c => Math.abs(Math.atan2(c.vy * Math.cos(c.a) - c.vx * Math.sin(c.a
 
 /** Drives for some seconds. input: time => pedals and steering. see: called after every step. */
 function drive({ car = 'mustang', mode = 'drift', track = 'skid', mph = 0, seconds, as48 = false, input, see = () => {} }) {
-  const sim = createSim({ ...data, as48, save: { padLayout: 'open', opts: { time: 0 } }, random: seeded(7), onEvent(type, d) { if (type === 'error') throw d.error; } });
+  const sim = createSim({ ...data, anyCar: true, as48, save: { padLayout: 'open', opts: { time: 0 } }, random: seeded(7), onEvent(type, d) { if (type === 'error') throw d.error; } });
   sim.start({ car, track, mode });
   const c = sim.state;
   Object.assign(c, { cd: 0, vx: mph / MPH * Math.cos(c.a), vy: mph / MPH * Math.sin(c.a) });

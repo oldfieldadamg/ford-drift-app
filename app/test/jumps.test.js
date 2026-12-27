@@ -12,7 +12,7 @@ const DT = 1 / 120, METRE = 10.17, LIP = 130, AXLE = 18.6; // the top of a table
 
 /** Drives a car straight over the first tabletop or row of bumps of Badlands. Every row: what the physics and the drawn car do. */
 function jump(car, mph, kind = 'table') {
-  const sim = createSim({ ...data, random: seeded(3), onEvent: (type, d) => { if (type === 'error') throw d.error; } });
+  const sim = createSim({ ...data, anyCar: true, random: seeded(3), onEvent: (type, d) => { if (type === 'error') throw d.error; } });
   sim.start({ car, track: 'offroad', mode: 'ta' });
   const T = sim.track, c = sim.state, ramp = T.feat.find(f => f.ty === kind), cum = trackCum(T), feet = feetOf(data.models[car].wheels), stance = createStance(), rows = [];
   const i = cum.findIndex(s => s >= ramp.s0 - 60), [tx, ty] = T.tan[i];
@@ -58,7 +58,7 @@ test('a jump at 60 mph lasts about as long as with real gravity', () => {
 
 test('from the side it moves like a body on two springs', () => {
   const { rows, lip, up, down } = jump('f150_raptor_r', 60), at = s => rows[lip + Math.round(s / DT)], still = rows[0];
-  for (let k = up + 1; k < down - 1; k++) assert.ok(Math.abs((rows[k + 1].bodyV - rows[k - 1].bodyV) / 2 / DT + 99.6) < 32, 'in the air it falls freely'); // the wheels pull a little on their springs
+  for (let k = up + 1; k < down - 1; k++) assert.ok(Math.abs((rows[k + 1].bodyV - rows[k - 1].bodyV) / 2 / DT + 99.6) < 34, 'in the air it falls freely'); // the wheels pull a little on their springs, most in the first step
   assert.ok(at(0).stretch < still.stretch - 0.3, 'the ramp presses the front springs together');
   assert.ok(at(0.25).stretch > still.stretch + 0.4, 'they stretch as soon as the wheels hang');
   assert.ok(at(0).pitch > 0.15 && rows[down].pitch < -0.05, `the nose goes from up to down: ${at(0).pitch.toFixed(2)} to ${rows[down].pitch.toFixed(2)}`);

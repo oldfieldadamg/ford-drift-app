@@ -7,7 +7,7 @@ import { SIZES, driving, faults, inMenu, press } from './drive-menu.mjs';
 
 const WAIT = { timeout: 60000 }, root = fileURLToPath(new URL('..', import.meta.url));
 const phone = { hasTouch: true, isMobile: true, userAgent: 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 Chrome/140.0 Mobile Safari/537.36' };
-const NEXT = JSON.stringify({ seenVer: '5.9', opts: { a2hs: 1 } });
+const NEXT = JSON.stringify({ seenVer: '6.1', opts: { a2hs: 1 } });
 const said = page => page.textContent('#menu .said');
 const says = (page, what) => page.waitForFunction(t => !document.querySelector('#menu.busy') && new RegExp(t).test(document.querySelector('#menu .said')?.textContent), what, WAIT).catch(async () => { throw new Error(`It should say ${what}, and says: ${await said(page)}`); });
 const picture = (page, shots, name) => shots && page.screenshot({ path: path.join(shots, `workshop-${name}.png`) });
@@ -148,6 +148,7 @@ async function fromLive(tools) {
   await inMenu(page);
   const old = JSON.stringify(await stored(page, 'ford_racing_drift'));
   await page.click(press('page-garage'));
+  await page.waitForSelector(press('car-mine'), { ...WAIT, state: 'attached' }); // the garage is loaded when it is opened
   await page.evaluate(k => document.querySelector(k).click(), press('car-mine'));
   await page.waitForFunction(() => game.shown.id === 'mine' && !document.querySelector('#menu.busy'), null, WAIT);
   await page.click(press('craft'));
@@ -191,7 +192,7 @@ async function fromLive(tools) {
 /** By keys only: into the Workshop, a copy of a car, a change, save, and back. */
 async function byKeys(tools) {
   const { page, problems } = await open(tools, [900, 500]);
-  await page.evaluate(() => { game.menu.show('garage'); game.menu.reveal('workshop'); });
+  await page.evaluate(() => game.menu.show('garage')); await page.waitForSelector(press('part-cars')); await page.evaluate(() => game.menu.reveal('workshop'));
   await page.keyboard.press('Enter');
   await page.waitForSelector(press('w-copy'));
   const to = async key => { for (let i = 0; i < 60; i++) { if (await page.evaluate(k => document.activeElement?.dataset.key === k, key)) return true; await page.keyboard.press('ArrowDown'); } return false; };

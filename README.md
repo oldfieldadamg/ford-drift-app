@@ -1,6 +1,6 @@
 # Ford Racing Drift App
 
-A drift and racing game that runs in your browser, built with three.js (current version: v5.9).
+A drift and racing game that runs in your browser, built with three.js (current version: v6.0).
 
 **Play now:** https://oldfieldadamg.github.io/ford-drift-app/. It works on desktop and on phones (touch controls are built in). The version before the rebuild is [still playable](https://oldfieldadamg.github.io/ford-drift-app/Ford_Racing_Drift_App_v4.8.html); that one is a single file you can also download and open from your computer.
 
@@ -44,6 +44,32 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 | `cars/index.json` | Optional car list, only used when the game is hosted somewhere other than GitHub Pages. |
 
 ## Changelog
+
+### v6.1: Real circuits, regional scenery and real wheels
+
+- The 12 real circuits and the Dearborn handling course are built from map, laser and tree-height data: real length, climbs, banking, width, woods, buildings, stands and gravel. Spa climbs 102 m, and the road crosses itself on a bridge at Suzuka. How exact they are: `docs/real-circuits.md`.
+- Every region has its own trees, scenery, asphalt, grass and gravel (`docs/trees.md`, `docs/own-scenery.md`).
+- Grown trees with shade on every track, sun rays, wet roads that mirror and a sense of speed (`docs/forest.md`, `docs/wet-roads.md`, `docs/speed.md`). On phones the game draws fewer pixels and puts a sharp picture together (`docs/rebuilt-picture.md`).
+- Wheels of real makers with their real sizes and offsets, tires with raised letters (`docs/wheels.md`), and real gears and power checked against one list (`docs/vehicle-specs.md`).
+- Laps of the real circuits are different now, so times from before are from another road. Online boards start fresh.
+
+### v6.0: Suspension tuning, new readouts and deep mud
+
+- **On-road or off-road.** The game opens with your road car and your truck, filmed in slow camera shots. Press START on either side, or pick another car and track there. Off-road tracks are for trucks and SUVs only now.
+- **Tune the suspension.** Springs, roll bars, shocks, camber, tire pressures and the differential have sliders in TUNING and LIVE TUNING. A strip below them shows what each change does.
+- **Four tire meters.** Four small tires beside the rev counter grow with the load on them, fill with the grip in use and turn red at the limit. Settings, View turns them off.
+- **Turn past the grip.** With full steering the front wheels keep turning, so you feel and hear when the tires run out. Stability control stays out of clean corners, and cars turn in sooner. Online boards start fresh.
+- **New readouts.** A rev counter like in a sports car, and your angle and points right at the car. In time attack you see the live gap to your best lap. The map follows the car and zooms out with speed.
+- **A clear view.** Pedals and buttons are thin outlines that fill only while you press them. The handbrake has a lever, and the clutch is the left one of three pedals.
+- **One slider.** Gas and brake are on one slider now. With the phone upright, one thumb reaches everything: slide from the gas over to the handbrake or the clutch. For two sliders: Settings, Controls, Separate brake slider.
+- **Tilt steering.** It reacts sooner and works the same however far you lean the phone back. If you raised Tilt sensitivity, you may want to lower it.
+- **Mud.** Deep, sticky mud that packs your tires and pulls at the truck. Three mud tests in the off-road park, from shallow to a deep bog: START ELSEWHERE takes you there.
+- **Cars get dirty.** Mud and dust fly off the tires and stick where they land. Water and rain wash them off.
+- **Sound from the driver's seat.** In the cockpit view you now hear wind, tires, gravel and mud, and the trucks and the Dark Horse each have a cabin sound of their own. The cartoon car has a flat six.
+- **Volk Racing TE37.** New wheels in the garage, in the shapes the real ones have for each size, width and offset. The deep-rim TE37V is a style of its own.
+- **Smooth mountain roads.** Mountain roads are smooth now, and only big hits shake the screen.
+- **Closer to the car.** On phones Drift starts with Close Chase, and the car fills the new garage. Races start at golden hour; pick another time of day on DRIVE.
+- **Counter-steer help.** It only steers now, the same way in every car and truck. The gas on dirt is all yours, so trucks slide more with your foot down.
 
 ### v5.9: Real driver aids and real tire sizes
 
@@ -329,15 +355,16 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 
 ## Track data and sound credits
 
-- The real circuits (since the version after 5.9): course, roads, buildings, stands, walls and ground © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, ODbL. Heights, processed for this game: [GSI Tiles](https://maps.gsi.go.jp/development/ichiran.html) of the Geospatial Information Authority of Japan (Suzuka, Tsukuba, Ebisu; 地理院タイルを加工して作成); Service public de Wallonie (SPW), Relief de la Wallonie, Modèle Numérique de Terrain (MNT) 2021-2022 (2024-01-23), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (Spa); ©GeoBasis-DE / LVermGeoRP 2026, [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0), www.lvermgeo.rlp.de [Daten bearbeitet] (Nürburgring); BEV Austria, ALS-DTM, CC BY 4.0 (Red Bull Ring); AHN, CC0 (Zandvoort); USGS 3D Elevation Program (Laguna Seca, Road Atlanta, Dearborn); AWS Terrain Tiles (Brands Hatch, Lydden Hill and the land further away). Tree heights: Meta and World Resources Institute, CC BY 4.0. Details: `docs/real-circuits.md`.
+- The real circuits (since 6.1): course, roads, buildings, stands, walls and ground © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, ODbL. Heights, processed for this game: [GSI Tiles](https://maps.gsi.go.jp/development/ichiran.html) of the Geospatial Information Authority of Japan (Suzuka, Tsukuba, Ebisu; 地理院タイルを加工して作成); Service public de Wallonie (SPW), Relief de la Wallonie, Modèle Numérique de Terrain (MNT) 2021-2022 (2024-01-23), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (Spa); ©GeoBasis-DE / LVermGeoRP 2026, [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0), www.lvermgeo.rlp.de [Daten bearbeitet] (Nürburgring); BEV Austria, ALS-DTM, CC BY 4.0 (Red Bull Ring); AHN, CC0 (Zandvoort); USGS 3D Elevation Program (Laguna Seca, Road Atlanta, Dearborn); AWS Terrain Tiles (Brands Hatch, Lydden Hill and the land further away). Tree heights: Meta and World Resources Institute, CC BY 4.0. Details: `docs/real-circuits.md`.
 - v4.8's circuits: Suzuka, Spa-Francorchamps, Nürburgring GP, Brands Hatch GP, Zandvoort and Red Bull Ring from the [TUMFTM racetrack-database](https://github.com/TUMFTM/racetrack-database) (LGPL-3.0); Ebisu Kita/Nishi, Tsukuba TC2000, Laguna Seca, Road Atlanta and Lydden Hill © OpenStreetMap contributors, ODbL.
 - Touge stages (Mt. Haruna Route 33, Irohazaka 1 and 2): road centre lines, lake shorelines © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL); terrain heights from [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen, open data; see its [attribution list](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)).
 - Engine sounds: made with [Firing Order](https://github.com/Meenic/firing-order), © Meenic, MIT licence, changed for this game (`app/src/audio/firing/LICENSE`).
 - Lettering on flags and signs beside the tracks: the fonts Dela Gothic One, Yuji Boku, Reggae One, Anton, Racing Sans One and Rye, SIL Open Font License 1.1
+- Letters of the readouts: [Barlow Semi Condensed](https://github.com/jpt/barlow), © The Barlow Project Authors, SIL Open Font License 1.1 (`app/data/fonts/OFL.txt`), cut down to the characters used.
 - Photos of ground, roads, rock and walls: [Poly Haven](https://polyhaven.com), public domain (CC0), changed for this game: [Asphalt 04](https://polyhaven.com/a/asphalt_04) by Jenelle van Heerden and Sergej Majboroda, [Leafy Grass](https://polyhaven.com/a/leafy_grass) by Charlotte Baglioni, [Brown Mud Dry](https://polyhaven.com/a/brown_mud_dry) by Rob Tuytel, [Brown Mud 03](https://polyhaven.com/a/brown_mud_03) by Rob Tuytel, [Rocky Trail](https://polyhaven.com/a/rocky_trail) by Amal Kumar, [Dense Sand](https://polyhaven.com/a/dense_sand) by Dimitrios Savva, [Sandstone Cracks](https://polyhaven.com/a/sandstone_cracks) by Rob Tuytel, [Forest Leaves 03](https://polyhaven.com/a/forest_leaves_03) by Rob Tuytel and Dimitrios Savva, [Rock Face 03](https://polyhaven.com/a/rock_face_03) by Dario Barresi and Rico Cilliers, [Concrete Layers 02](https://polyhaven.com/a/concrete_layers_02) by Rob Tuytel, [Corrugated Iron 02](https://polyhaven.com/a/corrugated_iron_02) by Jenelle van Heerden and Sergej Majboroda, [Aerial Grass Rock](https://polyhaven.com/a/aerial_grass_rock) by Rob Tuytel, [Plastered Wall 04](https://polyhaven.com/a/plastered_wall_04) by Rob Tuytel, [Brick Wall 001](https://polyhaven.com/a/brick_wall_001) by Rob Tuytel and Dimitrios Savva; on the real circuits also [Clean Asphalt](https://polyhaven.com/a/clean_asphalt) by Dimitrios Savva, [Asphalt Track](https://polyhaven.com/a/asphalt_track) by Dimitrios Savva, [Asphalt Pit Lane](https://polyhaven.com/a/asphalt_pit_lane) by Dimitrios Savva, [Grass Ground](https://polyhaven.com/a/grass_ground) by Charlotte Baglioni, [Withered Grass](https://polyhaven.com/a/withered_grass) by Charlotte Baglioni, [Floor Pebbles 01](https://polyhaven.com/a/floor_pebbles_01) by Rob Tuytel, [Gravel Floor](https://polyhaven.com/a/gravel_floor) by Jenelle van Heerden and Matterfield, [Concrete Wall 008](https://polyhaven.com/a/concrete_wall_008) by Dario Barresi and Charlotte Baglioni, [Box Profile Metal Sheet](https://polyhaven.com/a/box_profile_metal_sheet) by Amal Kumar.
 - Trees and bushes of the off-road park and the mountain roads: grown with [EZ-Tree](https://github.com/dgreenheck/ez-tree), © Daniel Greenheck, MIT licence (`tools/trees/LICENSE-ez-tree`). Its red rock and sand dunes (Moab, Utah and Silver Lake, Michigan): 1 m heights from the U.S. Geological Survey's 3D Elevation Program.
 - Ebisu Minami: heights from the [GSI Tiles](https://maps.gsi.go.jp/development/ichiran.html) of the Geospatial Information Authority of Japan, processed (地理院タイル（標高タイル（基盤地図情報数値標高モデル））を加工して作成); edges, kerbs, walls and buildings traced from its aerial photo of 2015, forest from its seamless photo; course checked with © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL).
 
 ## Disclaimer
 
-This is a free, non-commercial fan project made for fun. It is not for sale, it cannot be sold and it never will be, and no money is made from it. It is not affiliated with, endorsed by or sponsored by Ford Motor Company or any other carmaker, racing circuit, brand or artist. All car names, logos, badges, 3D models, track layouts, music and other trademarks or material used in the game belong to their respective owners and are used here only for demonstration and personal entertainment.
+This is a free, non-commercial fan project made for fun. It is not for sale, it cannot be sold and it never will be, and no money is made from it. It is not affiliated with, endorsed by or sponsored by Ford Motor Company or any other carmaker, wheel maker, racing circuit, brand or artist. All car names, logos, badges, 3D models, track layouts, music and other trademarks or material used in the game belong to their respective owners and are used here only for demonstration and personal entertainment.

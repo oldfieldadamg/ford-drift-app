@@ -131,7 +131,7 @@ Now a small picture of how far away the cars are (`render/cover.js`) hides what 
 ## Not in it
 
 - Grip does not change with the soil. Dirt still has about 1 g (`Grip on dirt`), so trucks climb out of holes and through sand more easily than real ones.
-- Mud keeps the drag it had (`v48LiqStep` in `terrain.js`), so pressing its rut costs nothing extra. Mud closes over ruts, so they are felt but not drawn.
+- Mud pits of the other dirt tracks keep the drag they had (`v48LiqStep` in `terrain.js`), so pressing a rut there costs nothing extra. In the park mud has a model of its own: `docs/mud.md`.
 - Tipping in soft ground, the wave and the marks of the body are missing where the crawling model does not drive: high range on Badlands, the Dirt Test Track, the Truck Proving Ground and own tracks.
 - Trees and rocks that a truck slides into only slow it down; they do not trip it.
 - Opponents, the lead car and ghosts leave no ruts and do not feel the player's.

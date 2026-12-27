@@ -35,7 +35,7 @@ test('every other kind of run has its own readouts', () => {
   assert.deepEqual([pad.clockLabel, pad.clock, pad.laps], ['CONES HIT', '0', '']);
   const ta = run({ track: 'fair', mode: 'ta' }, 5).read();
   assert.deepEqual([ta.score, ta.angle, ta.mode.label, ta.mode.big, ta.mode.small], [null, null, 'TIME ATTACK', 'LAP 1/3', 'Best -']);
-  assert.match(ta.clock, /^0:0\d\.\d$/);
+  assert.match(ta.clock, /^0:0\d\.\d\d$/);
   const stage = run({ track: 'haruna', mode: 'drift' }, 6).read();
   assert.match(stage.clockLabel, /^STAGE \d+%$/);
   for (const mode of ['ta', 'race']) for (const track of ['haruna', 'depot']) assert.ok(run({ track, mode }, 4).read().mode.big, `${mode} ${track}`);

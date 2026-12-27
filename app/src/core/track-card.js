@@ -1,4 +1,4 @@
-// What the menu shows of a track: a small drawing of its road and some facts. For the game's own tracks tools/track-cards.mjs writes them to a file.
+// What the menu shows of a track: a small drawing of its road and some facts. For the game's own tracks tools/track-cards.mjs writes both to files.
 import { spline, splineOpen } from '../physics/track-gen.js';
 
 const SIZE = [240, 160], EDGE = 10, POINTS = 150; // of a road; a branch gets by with 60
@@ -10,7 +10,7 @@ export function fit(points, room) {
   const s = Math.min((SIZE[0] - 2 * EDGE) / (x1 - x0 + room), (SIZE[1] - 2 * EDGE) / (y1 - y0 + room));
   return { s, at: ([x, y]) => [round(SIZE[0] / 2 + (x - (x0 + x1) / 2) * s), round(SIZE[1] / 2 + (y - (y0 + y1) / 2) * s)] };
 }
-/** An SVG path. Written as steps from point to point, which is a third shorter than the places themselves: the cards are part of the start download. */
+/** An SVG path. Written as steps from point to point, which is a third shorter than the places themselves. */
 export function line(points, at, closed, most = POINTS) {
   const step = Math.max(1, Math.floor(points.length / most)), some = points.filter((_, i) => i % step === 0 || i === points.length - 1);
   let [x, y] = at(some[0]), steps = '';

@@ -1,0 +1,219 @@
+// Springs, anti-roll bars and differential of each car, and what a tyre makes of the load they put on it.
+// A tyre pressed twice as hard does not grip twice as hard. So an axle that carries more of the lean grips less, and that is how springs, bars and weight decide which end of a car lets go first.
+// Every car as it comes keeps its published figures: only what differs from that counts. Sources and what is our own choice: docs/suspension.md. SI units. Wheels as in road.js.
+import { CAR, WR } from './car-data.js';
+import { V4PU, V4P_G as G, v4pAutoCls, v4pModelOf, v4pWd } from './drivetrain.js';
+import { v48Soft } from './cars.js';
+import { GRIP, skidpad } from './grip.js';
+import { SQUAT } from './squat.js';
+import { v46Geo } from './tyres-sim.js';
+import { clamp } from './util.js';
+
+// The game gives every car 25% more grip in bends than its test (GRIP). A Mustang would then corner with its inner front wheel in the air, and nothing on that axle would matter any more.
+// So a car leans as at the pull of its test: at its limit it stands on its wheels as the real one does at the real limit, and springs, bars and weight do what they do there.
+const asTested = a => a / GRIP;
+export const CHASSIS = {
+  sense: 0.2,             // grip per newton falls with the load to this power: 13% less at twice the load
+  arms: 0.2,              // share of the lean that goes through the suspension arms at once, without moving the body
+  above: 0.05,            // the front carries this much more of the lean than of the weight
+  damp: 0.35,             // of critical damping
+  tips: 0.65,             // how far the wheels tip with the body, for each degree that it leans: the arms take the rest back. Not on an axle whose wheels sit on one beam
+  body: 0.17,             // how hard the body is to roll, over mass and track width squared
+};
+// hz: how fast the car bobs on its front and rear springs. roll: degrees it leans for each g. psi: tyre pressure on the door, front and rear. camber: degrees, front and rear; less than 0: the wheels lean in at the top. beam: the rear wheels sit on one stiff axle, which does not lean with the body. diff: between the driven wheels; with all-wheel drive that is the one behind, and the one in front is open.
+const SETUP = {
+  mustang: { hz: [1.6, 1.75], roll: 1.8, psi: [33, 33], camber: [-1.2, -1.1], diff: 'torsen' },
+  ford_mustang_mach1_2021: { hz: [1.5, 1.65], roll: 2.2, psi: [33, 33], camber: [-1, -1.5], diff: 'torsen' },
+  ford_mustang_gtd_2025: { hz: [2, 2.2], roll: 1.2, psi: [33, 33], camber: [-1.8, -1.6], diff: 'electronic' },
+  ford_gt_2017: { hz: [1.8, 1.9], roll: 1, psi: [30, 30], camber: [-1.2, -1.4], diff: 'electronic' },
+  chevrolet_corvette_c8: { hz: [1.5, 1.6], roll: 1.8, psi: [30, 30], camber: [-1, -1], diff: 'electronic' },
+  porsche_911_gt3rs_992_2023: { hz: [2.1, 2.3], roll: 1.2, psi: [33, 38], camber: [-1.5, -1.5], diff: 'electronic' },
+  toyota_ae86_trueno: { hz: [1.3, 1.4], roll: 3.3, psi: [26, 26], camber: [0, 0], beam: true, diff: 'clutch' },
+  cartoon_sports_car_orig: { hz: [1.4, 1.5], roll: 1.6, psi: [33, 38], camber: [-0.8, -1.4], diff: 'clutch' },
+  f150_raptor_r: { hz: [1.2, 1.35], roll: 5, psi: [38, 38], camber: [0, 0], beam: true, diff: 'open' },
+  ford_bronco_4dr_2022: { hz: [1.3, 1.45], roll: 5.5, psi: [39, 39], camber: [0, 0], beam: true, diff: 'open', locker: true },
+  redbull_rb22_2026: { hz: [4, 4.2], roll: 0.2, psi: [28, 26], camber: [-2.7, -1.5], diff: 'race' },
+};
+const CLASS = { // the player's own cars
+  economy: { hz: [1.3, 1.45], roll: 4, psi: [33, 33], camber: [-0.5, -1], diff: 'open' }, sports: { hz: [1.6, 1.75], roll: 2.5, psi: [33, 33], camber: [-0.8, -1.4], diff: 'torsen' }, super: { hz: [2, 2.2], roll: 1.6, psi: [33, 33], camber: [-1.2, -1.4], diff: 'electronic' }, hyper: { hz: [2.3, 2.5], roll: 1.2, psi: [33, 33], camber: [-1.5, -1.5], diff: 'electronic' }, truck: { hz: [1.2, 1.35], roll: 5, psi: [38, 38], camber: [0, 0], beam: true, diff: 'open' },
+};
+/** Differentials. power, coast: share of the drive that they can move to the slower wheel, on and off the gas. preload: what they always can, Nm. */
+export const DIFFS = {
+  open: { name: 'Open', power: 0.06, coast: 0.06, preload: 0 }, // only its friction
+  torsen: { name: 'Torsen', power: 0.4, coast: 0.4, preload: 10 },
+  clutch: { name: 'Clutch type', power: 0.4, coast: 0.3, preload: 40 },
+  electronic: { name: 'Electronic', power: 0.45, coast: 0.3, preload: 20 },
+  race: { name: 'Race', power: 0.55, coast: 0.4, preload: 75 },
+  welded: { name: 'Welded', power: 1, coast: 1, preload: 0 }, // 1 holds the wheels together whatever happens
+};
+
+/**
+ * Tyre pressure, r: against the one on the door. x: load on the tyre against the standing one.
+ * Sideways the coefficients of a measured 205/60R15 (its grip falls with the square of the distance from the best pressure, which is 30% under the usual one at the standing load), and the best pressure rises with the load.
+ * So the loaded outer tyres of a car at its limit are at their best close to the pressure on the door.
+ */
+export const AIR = {
+  curve: 0.2811, best: 0.704, rises: 0.8, // sideways
+  along: [-0.09603, 0.06518],             // braking and pulling away
+  firm: 0.8, upTo: 0.3,                   // how much sooner a harder tyre answers the steering, and how far that was measured
+  rolls: -0.4,                            // rolling resistance goes with the pressure to this power
+};
+const aside = (r, x) => { const at = p => 1 - AIR.curve * (p - AIR.best * x ** AIR.rises) ** 2; return r === 1 ? 1 : Math.max(0.5, at(r)) / Math.max(0.5, at(1)); };
+
+/**
+ * Camber: how far a tyre leans into the bend, seen from the road. It then pushes that way by itself: PVY3, PVY4 and PDY1, PDY2 of a published 245/40R18, for each radian. More on a loaded tyre, and nothing on one that hardly touches.
+ * Beyond twice the load nothing is known, so nothing grows there.
+ * No published tyre was measured far enough to show where that ends, but race cars stop near 3 degrees: from "most" on it falls again. Our own choice.
+ * Leaning tyres stand more on one edge: braking and pulling away lose what gripFor() says about uneven load, with a tread of wide m on a tyre that gives by sinks m. That is next to nothing, as in the published tyres.
+ */
+export const CAMBER = { push: [0.32931, 0.69553], grip: [1.0489, -0.18033], most: 4 / 57.2958, wide: 0.22, sinks: 0.019 };
+export const leaning = (lean, x) => { const C = CAMBER, a = clamp(lean, -0.17, 0.17), more = Math.min(x - 1, 1); return 1 + Math.max(0, C.push[0] + C.push[1] * more) / (C.grip[0] + C.grip[1] * more) * a * (1 - a / 2 / C.most); };
+const edge = deg => 1 - (1 - CHASSIS.sense) * CHASSIS.sense / 6 * (deg / DEG * CAMBER.wide / 2 / CAMBER.sinks) ** 2;
+
+// What the player can set, in the units they read. From and to are for damaged saves: the sliders are narrower, see setupDefs().
+const LBIN = 175.127, LBFT = 1.35582, DEG = 57.2958;
+const LIMITS = { psiF: [15, 60], psiR: [15, 60], sprF: [20, 4000], sprR: [20, 4000], arbF: [0, 9000], arbR: [0, 9000], lockP: [0, 1], lockC: [0, 1], preload: [0, 300], camF: [-8, 3], camR: [-8, 3], dmpF: [0.03, 2], dmpR: [0.03, 2] };
+export const SETUP_KEYS = Object.keys(LIMITS);
+const own = (tune, k, usual) => { const v = tune[k]; return v != null && Number.isFinite(+v) ? clamp(+v, ...LIMITS[k]) : usual; };
+
+const stock = new WeakMap(); // per car: what never changes in a run
+
+const turned = deg => deg.map(d => -d / DEG); // rad, more than 0: the top leans in
+const tipsOf = set => [CHASSIS.tips, set.beam ? 0 : CHASSIS.tips];
+/** What kind of ground and driving counts now, or for the next run: { drift, dirt }. */
+export function placeOf(sim, c = sim.mode === 'play' && sim.G) {
+  return { drift: (c ? c.gm : sim.save.gm?.mode || 'drift') === 'drift', dirt: sim.TRACK_DEFS[c ? c.track : sim.save.track]?.surf === 'dirt' };
+}
+/** In front there is nothing to set. Open, but welded like the back in Drift, and locked where Ford's trucks lock their rear one if they have a front locker too (locker: true). Both are our own choice: all-wheel drive then slides and turns as it did in 5.9. */
+const frontFor = (car, { drift, dirt }) => DIFFS[drift || (setOf(car).locker && dirt) ? 'welded' : 'open'];
+/** The differential a car has there if the player says nothing: welded in Drift, as drifters do it. Ford's trucks lock theirs in the modes for mud, sand and rocks. */
+const diffFor = (car, { drift, dirt }) => DIFFS[drift || (dirt && (car.kind === 'truck' || car.kind === 'suv')) ? 'welded' : setOf(car).diff];
+const setOf = car => SETUP[car.id] || CLASS[v4pAutoCls(car)];
+/** Springs and bars with "Suspension softness" moved by d, as it did before each had a slider. Older tunes still have it. */
+const softer = ({ spring, bar }, d) => ({ spring: spring.map(k => k * (1 - 0.25 * d) ** 2), bar: bar.map(k => k * (1 - 0.6 * d)) });
+
+/** The car as it comes: its springs and bars as stiffness against leaning, Nm/rad, the load on its standing wheels, and the grip that its lean, its stops and its launch cost it. */
+function factory(sim, car, drive) {
+  let all = stock.get(car);
+  if (!all) stock.set(car, all = {});
+  if (all[drive]) return all[drive];
+  const base = { ...CAR.base, ...car.base }, m = clamp(+base.mass || 1500, 500, 4500), front = clamp((+base.front || 53) / 100, 0.3, 0.7), g = v46Geo({ P: { front: front * 100, cgh: base.cgh } }, { car }), set = setOf(car);
+  const spring = [m * front, m * (1 - front)].map((kg, i) => kg * (2 * Math.PI * set.hz[i]) ** 2 * g.tw ** 2 / 4);
+  const share = clamp(front + (drive === 'fwd' ? -0.1 : CHASSIS.above), 0.3, 0.7), parts = [share, 1 - share]; // front-wheel drive needs its inner front wheel on the ground, so the back is stiffer
+  const lean = m * G * g.h * (1 - CHASSIS.arms), whole = Math.max(lean / (set.roll / 57.3) + lean, spring[0] / parts[0], spring[1] / parts[1]);
+  const car0 = { spring, bar: parts.map((p, i) => whole * p - spring[i]), wheel: [m * G * front / 2, m * G * (1 - front) / 2], tw: g.tw, cost: { side: [1, 1], stop: 1, go: 1 } };
+  const M = v4pModelOf(sim, car), W = car0.wheel, moved = a => m * a * G * g.h / g.L / 2, axle = (i, add) => W[i] * ((W[i] + add) / W[i]) ** (1 - CHASSIS.sense), whichever = (f, r) => (axle(0, f) + axle(1, r)) / (W[0] + W[1]);
+  const slow = Math.min(moved(M.mub), W[1] * 0.95), pull = Math.min(moved(Math.min(M.mu * v4pWd(M, { drive }), M.mub)), W[0] * 0.95); // a slow car's test says nothing about its grip
+  car0.cost.stop = whichever(slow, -slow);
+  car0.cost.go = drive === 'awd' ? whichever(-pull, pull) : drive === 'fwd' ? (1 - pull / W[0]) ** -CHASSIS.sense : (1 + pull / W[1]) ** -CHASSIS.sense;
+  const now = { ...car0, camber: turned(set.camber), tips: tipsOf(set), ...softer(car0, clamp((+base.soft || 0) - v48Soft(car), -1, 1)), m, g, front, air: [1, 1] }, top = skidpad(car);
+  car0.lean = a => { const { move, tilt } = leanOn(now, a); return [0, 1].map(i => pair(now, i, move[i], W[i] * 2, tilt) / (W[i] * 2)); }; // what is left of each axle's grip in a steady bend of a g
+  car0.cost.side = car0.lean(top);
+  return (all[drive] = car0);
+}
+
+const softOf = (tune, car) => clamp((tune.soft == null || !Number.isFinite(+tune.soft) ? v48Soft(car) : +tune.soft) - v48Soft(car), -1, 1);
+const firmness = ({ spring, bar }) => spring[0] + spring[1] + bar[0] + bar[1];
+/** Shocks of the car as it comes, or as "Suspension softness" in an older tune left them, against what stops all swinging on the car's own springs. */
+const usualDamp = (s, now, tune, car) => CHASSIS.damp * (1 - 0.35 * softOf(tune, car)) * Math.sqrt(firmness(now) / firmness(s));
+
+/** Every number of the set-up: what the tune says, or else what the car comes with there (place: from placeOf). tune: also with soft, mass and so on. Springs in lb/in at the wheel, bars in lb-ft for each degree of lean, locks as shares, preload in Nm. */
+export function setupOf(sim, car, tune, drive, place = placeOf(sim)) {
+  const s = factory(sim, car, drive), set = setOf(car), d = diffFor(car, place), now = softer(s, softOf(tune, car));
+  const rate = now.spring.map(k => k * 2 / s.tw ** 2 / LBIN), bar = now.bar.map(k => k / DEG / LBFT);
+  const usual = usualDamp(s, now, tune, car);
+  return { psiF: own(tune, 'psiF', set.psi[0]), psiR: own(tune, 'psiR', set.psi[1]), sprF: own(tune, 'sprF', rate[0]), sprR: own(tune, 'sprR', rate[1]), arbF: own(tune, 'arbF', bar[0]), arbR: own(tune, 'arbR', bar[1]), lockP: own(tune, 'lockP', d.power), lockC: own(tune, 'lockC', d.coast), preload: own(tune, 'preload', d.preload), camF: own(tune, 'camF', set.camber[0]), camR: set.beam ? 0 : own(tune, 'camR', set.camber[1]), dmpF: own(tune, 'dmpF', usual), dmpR: own(tune, 'dmpR', usual) };
+}
+
+const round = (v, step) => Math.round(v / step) * step;
+/** The sliders of this car, like those of PARAM_DEFS, but for the help, which is in ui/setup-help.js. */
+export function setupDefs(sim, car, drive) {
+  const { sprF, sprR, arbF, arbR } = setupOf(sim, car, {}, drive), { psi, camber, beam } = setOf(car), fine = Math.max(sprF, sprR) > 400 ? 10 : 5, most = round(2 * Math.max(arbF, arbR), 50);
+  const air = v => ({ min: round(v * 0.65, 1), max: round(v * 1.4, 1), step: 0.5, unit: ' psi' }); // the tyre was measured within 15% of its usual pressure: further away than this nobody knows
+  const spring = v => ({ min: round(v * 0.5, fine), max: round(v * 2, fine), step: fine, unit: ' lb/in' }), bar = { min: 0, max: most, step: most > 1000 ? 20 : 10, unit: ' lb-ft/\u00b0' }, lock = { min: 0, max: 1, step: 0.05, f: 100, dstep: 5, unit: '%' }, tip = { min: -5, max: 1, step: 0.1, unit: '\u00b0' }, shock = { min: 0.1, max: 1, step: 0.05, f: 100, dstep: 5, unit: '%' };
+  const { dirt } = placeOf(sim);
+  return [
+    { k: 'psiF', label: 'Tyre pressure, front', ...air(psi[0]) },
+    { k: 'psiR', label: 'Tyre pressure, rear', ...air(psi[1]) },
+    { k: 'camF', label: 'Camber, front', ...tip },
+    !beam && { k: 'camR', label: 'Camber, rear', ...tip },
+  ].filter(d => d && !dirt).concat([ // of loose ground no figures were found for pressure and camber
+    { k: 'sprF', label: 'Front springs', ...spring(sprF) },
+    { k: 'sprR', label: 'Rear springs', ...spring(sprR) },
+    { k: 'arbF', label: 'Front roll bar', ...bar },
+    { k: 'arbR', label: 'Rear roll bar', ...bar },
+    { k: 'dmpF', label: 'Front shocks', ...shock },
+    { k: 'dmpR', label: 'Rear shocks', ...shock },
+    { k: 'lockP', label: 'Lock on the gas', ...lock },
+    { k: 'lockC', label: 'Lock off the gas', ...lock },
+    { k: 'preload', label: 'Preload', min: 0, max: 200 * LBFT, step: 5, f: 1 / LBFT, dstep: 5, unit: ' lb-ft' },
+  ]);
+}
+/** What a tune says about the set-up, and nothing else. */
+export const setupTune = tune => Object.fromEntries(SETUP_KEYS.map(k => [k, own(tune, k)]).filter(([, v]) => v !== undefined));
+/** Which of DIFFS these numbers are, or ''. */
+export const diffOf = ({ lockP, lockC, preload }) => Object.keys(DIFFS).find(k => Math.abs(DIFFS[k].power - lockP) + Math.abs(DIFFS[k].coast - lockC) < 0.005 && Math.abs(DIFFS[k].preload - preload) < 0.5) || '';
+
+/** A steady bend of a g. move: from the inner to the outer wheel of each axle, N. tilt: of the body, rad. */
+function leanOn({ spring, bar, m, g, front }, a) {
+  const k = [spring[0] + bar[0], spring[1] + bar[1]], whole = m * G * asTested(a) * g.h, body = whole * (1 - CHASSIS.arms), tilt = body / Math.max(k[0] + k[1] - m * G * g.h * (1 - CHASSIS.arms), 1);
+  return { tilt, move: [0, 1].map(i => (k[i] * tilt + whole * CHASSIS.arms * (i ? 1 - front : front)) / g.tw) };
+}
+/** Newtons that count for grip on an axle that carries all, with move of it going from one wheel to the other and the body leaning by tilt. */
+function pair({ wheel, air, camber, tips }, i, move, all, tilt) {
+  const d = Math.min(move, all / 2 * 0.98), out = tilt * tips[i], one = (N, lean) => N * (N / wheel[i]) ** -CHASSIS.sense * aside(air[i], N / wheel[i]) * leaning(lean, N / wheel[i]);
+  return one(all / 2 - d, -camber[i] - out) + one(all / 2 + d, camber[i] - out);
+}
+
+/** Springs, bars, tyre pressures and differential of the car in this run, with the player's tune. */
+export function chassisOf(sim, c, car, g) {
+  const { P } = sim, now = c.chassis, front = g.b / g.L, m = clamp(+P.mass || 1500, 500, 4500);
+  if (now && now.car === car && now.m === m && now.front === front && now.h === g.h && now.soft === P.softD && now.drive === P.drive && now.gm === c.gm && now.track === c.track && SETUP_KEYS.every(k => now.tune[k] === P[k])) return now;
+  const s = factory(sim, car, P.drive), set = setOf(car), soft = clamp(+P.softD || 0, -1, 1), place = placeOf(sim, c), was = { soft: soft + v48Soft(car) }, t = setupOf(sim, car, { ...P, ...was }, P.drive, place), usual = setupOf(sim, car, was, P.drive, place);
+  const diff = { power: t.lockP, coast: t.lockC, preload: t.preload }, air = [t.psiF / set.psi[0], t.psiR / set.psi[1]];
+  const made = {
+    car, m, g, front, h: g.h, soft: P.softD, drive: P.drive, gm: c.gm, track: c.track, tune: Object.fromEntries(SETUP_KEYS.map(k => [k, P[k]])), wheel: s.wheel, cost: s.cost, air, camber: turned([t.camF, t.camR]), tips: tipsOf(set), inert: CHASSIS.body * m * g.tw ** 2,
+    diff: [P.drive === 'fwd' ? diff : frontFor(car, place), diff].map(d => ({ ...d, preload: d.preload / (WR * V4PU) })), // N at the treads
+    spring: [t.sprF, t.sprR].map(k => k * LBIN * s.tw ** 2 / 2), bar: [t.arbF, t.arbR].map(k => k * LBFT * DEG),
+    along: air.map((r, i) => (1 + AIR.along[0] * (r - 1) + AIR.along[1] * (r - 1) ** 2) * edge([t.camF, t.camR][i]) / edge(set.camber[i])), firm: air.map(r => 1 + AIR.firm * clamp(r - 1, -AIR.upTo, AIR.upTo)), rolls: front * air[0] ** AIR.rolls + (1 - front) * air[1] ** AIR.rolls,
+  };
+  const critical = 2 * Math.sqrt(firmness(s) * made.inert), shocks = [t.dmpF, t.dmpR]; // the shocks stay the same when springs and bars change
+  made.damp = shocks.map((d, i) => d * critical * s.spring[i] / (s.spring[0] + s.spring[1]));
+  made.stiff = firmness(made);
+  // nose up and down on the same springs and shocks, each axle with the square of its distance: against the car as it comes, for squat.js
+  const arm = [(1 - front) ** 2, front ** 2], rock = l => l[0] * arm[0] + l[1] * arm[1];
+  made.squat = { hz: SQUAT.hz * Math.sqrt(rock(made.spring) / rock(s.spring)), rate: 4 * Math.PI * SQUAT.hz * SQUAT.damp * rock(s.spring.map((k, i) => k * shocks[i] / CHASSIS.damp)) / rock(s.spring) };
+  // for jumps.js, which has springs of its own: how many times as stiff everything is as with nothing set. A bar where there was none counts against the springs of its axle
+  const times = k => ['F', 'R'].map(e => t[k + e] / usual[k + e]), bars = ['F', 'R'].map(e => [t, usual].map(x => x[`arb${e}`] * LBFT * DEG / (usual[`spr${e}`] * LBIN * s.tw ** 2 / 2)));
+  made.over = { spring: times('spr'), shock: times('dmp'), bar: bars.map(([now, was]) => (was > 0.05 ? now / was : 1)), more: bars.map(([now, was]) => (was > 0.05 ? 0 : now - was)) };
+  let cost, asked;
+  made.costAt = a => { if (asked !== a) { asked = a; cost = s.lean(a); } return cost; }; // of the car as it comes, for the Drift tyres, which hold more or less than those of the test
+  made.fit = steady(made, skidpad(car));
+  return (c.chassis = made);
+}
+
+/** The most a car can corner in a steady bend against the same car as it comes: which end gives up first, and by how much. top: what that one corners, g. */
+export function balance(ch, top) {
+  const all = [ch.front, 1 - ch.front].map(part => ch.m * G * part);
+  return [0, 1].map(i => {
+    let a = 1;
+    for (let k = 0; k < 8; k++) { const { move, tilt } = leanOn(ch, top * a); a = (a + pair(ch, i, move[i], all[i], tilt) / all[i] / ch.cost.side[i]) / 2; }
+    return a;
+  });
+}
+const steady = (ch, top) => Math.min(...balance(ch, top));
+
+/** Leans the body on for h seconds in a bend of ay m/s2. Returns what moves from the inner to the outer wheel in front and behind, N. */
+export function leanStep(ch, S, ay, h) {
+  const r = S.lean ||= { p: 0, v: 0 }, { m, g, front } = ch, whole = m * asTested(ay) * g.h, kF = ch.spring[0] + ch.bar[0], kR = ch.spring[1] + ch.bar[1];
+  r.v += (whole * (1 - CHASSIS.arms) + m * G * g.h * (1 - CHASSIS.arms) * r.p - (kF + kR) * r.p - (ch.damp[0] + ch.damp[1]) * r.v) / ch.inert * h;
+  r.p += r.v * h;
+  return [(kF * r.p + ch.damp[0] * r.v + whole * CHASSIS.arms * front) / g.tw, (kR * r.p + ch.damp[1] * r.v + whole * CHASSIS.arms * (1 - front)) / g.tw];
+}
+
+/** Grip of a wheel for each newton on it, against the standing wheel of the car as it comes. air: how much more downforce makes of the weight; it does not count, because the published figures it comes from do not either. */
+export const gripFor = (ch, i, N, air) => Math.max(N / (ch.wheel[i > 1 ? 1 : 0] * air), 0.05) ** -CHASSIS.sense;
+/** What its pressure makes of that in bends. */
+export const pressFor = (ch, i, N, air) => aside(ch.air[i > 1 ? 1 : 0], Math.max(N / (ch.wheel[i > 1 ? 1 : 0] * air), 0.05));
+/** What camber and the lean of the body make of a wheel's grip in a bend. way: 1 when the tyre pushes to the right, -1 to the left. tilt: of the body, more than 0 to the left. */
+export const camberFor = (ch, i, N, air, tilt, way) => { const e = i > 1 ? 1 : 0; return leaning(way * ((i % 2 ? 1 : -1) * ch.camber[e] - ch.tips[e] * tilt), Math.max(N / (ch.wheel[e] * air), 0.05)); };

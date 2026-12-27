@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { data, live } from './load.js';
 import { LOOK_DEF } from '../src/physics/car-data.js';
 import { lookOf, sanitizeLook } from '../src/physics/cars.js';
-import { STOCK, changed, fits, limits, measuring, mounted, sidewall, sizeName, sizesOf, tall } from '../src/physics/tyre-size.js';
+import { STOCK, changed, fits, limits, measuring, mounted, onRim, rimName, sidewall, sizeName, sizesOf, stretches, tall } from '../src/physics/tyre-size.js';
+import { outline } from '../src/render/tyre.js';
 import { wheelLayout, wheelShape } from '../src/render/wheels.js';
 
 const wheelsOf = id => (id === 'mustang' ? data.models.mustang.wheels : data.cars[id].mesh.wheels), look = more => ({ ...LOOK_DEF, ...more }), near = (a, b, by, name) => assert.ok(Math.abs(a - b) <= by, `${name}: ${a}, not ${b}`);
@@ -18,11 +19,25 @@ test('a size says how tall and wide a tyre is, as in Michelin\'s data book', () 
 
 test('each number changes only what it does on a real tyre', () => {
   const at = [245, 45, 17, 8], [w, ratio, d, j] = [changed(at, 0, 265), changed(at, 1, 40), changed(at, 2, 18), changed(at, 3, 8.5)];
-  assert.deepEqual([w, ratio, d, j], [[265, 45, 17, 8.5], [245, 40, 17, 8], [245, 45, 18, 8], [245, 45, 17, 8.5]]); // a 265/45 is too wide for 8 inches
+  assert.deepEqual([w, ratio, d, j], [[265, 45, 17, 8], [245, 40, 17, 8], [245, 45, 18, 8], [245, 45, 17, 8.5]]);
   assert.equal(sidewall(d), sidewall(at)); // a larger rim leaves the sidewall alone
   near(tall(d) - tall(at), 25.4, 1e-9, 'one inch more rim');
   assert.equal(tall(j), tall(at));
   for (const size of [[125, 40, 12, 4], [405, 25, 24, 15], [245, 45, 17, 8]]) for (let i = 0; i < 4; i++) { const [from, to] = limits(size, i); assert.ok(from <= size[i] && to >= size[i], `${size} ${i}`); }
+});
+
+test('a narrow tyre is pulled onto a wide rim, as far as people do that', () => {
+  const at = [205, 45, 17, 9.5];
+  assert.deepEqual(changed([215, 45, 17, 9.5], 0, 205), at);
+  assert.equal(changed(at, 3, 12)[3], stretches(at)[1]);
+  assert.deepEqual(changed(at, 0, 155), [155, 45, 17, stretches([155, 45, 17, 9])[1]], 'the rim follows once the tyre would come off');
+  const on = j => outline('road', { r: 308, rim: 216, half: j * 12.7, bead: j * 12.7, own: 102.5, usual: 7 * 12.7 }).list, wide = list => Math.max(...list.map(p => p.z));
+  near(wide(on(7.5)) - wide(on(7)), 2.54, 1.4, 'half an inch more rim: 5 mm more tyre in all, as the industry counts'); // Tire Rack: 2/10 of an inch
+  assert.ok(wide(on(5.5)) > 5.5 * 12.7 + 12, 'on a narrow rim it bulges out over the edge');
+  assert.ok(wide(on(9.5)) < 9.5 * 12.7 + 12, 'on a wide one the rim stands out');
+  assert.deepEqual(onRim([245, 45, 17, 8], 18, 9), [245, 40, 18, 9]);
+  assert.equal(onRim([195, 60, 14, 7], 14, 9)[0], 215, 'too wide for that tyre: a wider one');
+  assert.equal(rimName([0, 0, 18, 9.5], 38), '18 x 9.5J +38');
 });
 
 test('every car of the game stands on its tyres, and each rim ends where its tyre does', () => {

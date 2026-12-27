@@ -3,7 +3,6 @@ import { CARS, filesFor } from './choose.js';
 import { loadGrowth } from './growth.js';
 import { setFor } from '../world/grown.js';
 import { loadSavedCar } from './saved-cars.js';
-import { simpleModel } from './simple-model.js';
 import { joinSolid } from './join-solid.js';
 import { loadVenue } from './venue-files.js';
 
@@ -69,7 +68,7 @@ const small = new Map();
 export function loadSmall(id, model) {
   if (!model && small.has(id)) return small.get(id);
   const file = `../../data/models-small/${id}`;
-  const job = model ? import('three/addons/libs/meshopt_simplifier.module.js').then(({ MeshoptSimplifier: s }) => s.ready.then(() => simpleModel(model, s)))
+  const job = model ? Promise.all([import('three/addons/libs/meshopt_simplifier.module.js'), import('./simple-model.js')]).then(([{ MeshoptSimplifier: s }, { simpleModel }]) => s.ready.then(() => simpleModel(model, s)))
     : Promise.all([smallFiles[`${file}.json`](), smallBins[`${file}.bin`]().then(bytes)]).then(([meta, buffer]) => ({ meta, buffer }));
   if (!model) { small.set(id, job); job.catch(() => small.delete(id)); }
   return job;

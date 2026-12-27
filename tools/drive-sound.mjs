@@ -112,9 +112,14 @@ async function engines({ newPage, origin, check }) {
   check('every car has its simulated engine', !found.length, found.join(' | ') || `${cars.length} cars`);
   const seat = [];
   for (let i = 0; i < 8 && seat.length < 1; i++) { await page.keyboard.press('KeyC'); await page.waitForTimeout(150); if ((await state()).seat) seat.push(await loudest(page, 0.4)); }
+  await page.evaluate(() => { game.sounds.set('eng', 0); Object.assign(game.sim.state, { vx: Math.cos(game.sim.state.a) * 400, vy: Math.sin(game.sim.state.a) * 400 }); }); // 88 mph, without the engine
+  const noisy = await until(page, () => game.sounds.sound.state.around?.wind > 0.05), wind = await loudest(page, 0.4);
   await page.keyboard.press('KeyC');
   await until(page, () => !game.sounds.sound.state.seat);
   check('in the cockpit view the engine is heard from the seat', seat[0] > 0.005 && !(await state()).seat, `${seat[0]?.toFixed(3)}`);
+  const calm = await loudest(page, 0.4);
+  await page.evaluate(() => game.sounds.set('eng', 1));
+  check('wind and road are heard from the seat and not from outside', noisy && wind > 0.01 && calm < wind / 4, `${wind.toFixed(3)}, outside ${calm.toFixed(3)}`);
   await page.evaluate(() => game.sounds.set('motor', 'loops'));
   const light = await until(page, () => game.sounds.sound.state.voices === 14 && !game.sounds.sound.state.motor), loops = await loudest(page, 0.4);
   await page.evaluate(() => game.sounds.set('motor', 'sim'));

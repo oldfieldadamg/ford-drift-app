@@ -193,6 +193,12 @@ export function createRenderer(canvas) {
       gl.autoClear = gl.shadowMap.autoUpdate = true;
       if (picture.glow) glow.draw(camera);
     },
+    /** Where the middle of the last picture's focus (the car) is on the screen, and how many pixels a unit is there: { x, y, unit, top }, top: where its roof is, tall units above. Null from the driver's seat. */
+    spot(tall = 14) {
+      if (!last || last[2]) return null;
+      const [w, h] = [canvas.clientWidth, canvas.clientHeight], at = new Vector3(...last[1]), far = at.distanceTo(camera.position), roof = new Vector3(at.x, at.y + tall, at.z).project(camera), { x, y, z } = at.project(camera);
+      return z > 1 ? null : { x: (x + 1) * w / 2, y: (1 - y) * h / 2, unit: h / 2 / far / Math.tan(camera.fov * Math.PI / 360), top: (1 - roof.y) * h / 2 };
+    },
     /** Prepares the shaders of everything in the scene, also of what is hidden (a ghost, flames), so that its first appearance does not hold up a run. */
     warm() { gl.compile(scene, camera); },
     get info() { return { ...count, share: rebuild && picture.rebuild && Math.max(LEAST, SHARE * ratio / most) ** 2, geometries: gl.info.memory.geometries, textures: gl.info.memory.textures }; },

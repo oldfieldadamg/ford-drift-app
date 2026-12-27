@@ -71,7 +71,7 @@ function createLumps(cover) {
     vertexShader: `attribute vec3 start, push, tone; attribute vec4 when, more; uniform float now; uniform vec3 light; varying vec3 colour; ${HULL}
 #include <fog_pars_vertex>
 const float G = 99.6, KEEP = 0.82, DRAG = 60.0; // gravity; how much of its way along the ground a stone keeps in a jump; what stops it when it rolls, 0.6 g
-void main() { // when: the moment it starts, how long it flies, its size, and a number of its own. more: how high it bounces (0: not at all), the slope of the ground to x and to z, and how many seconds it glows (0: it is a stone or earth)
+void main() { // when: the moment it starts, how long it flies, its size, and a number of its own. more: how high it bounces (0: not at all, less: it is mud), the slope of the ground to x and to z, and how many seconds it glows (0: it is a stone or earth)
   float age = max(0.0, now - when.x), t = min(age, when.y), flown = t;
   vec3 at = start + push * t - vec3(0.0, 0.5 * G * t * t, 0.0), v = push - vec3(0.0, G * t, 0.0);
   if (more.x > 0.0 && age > when.y) {
@@ -96,6 +96,14 @@ void main() { // when: the moment it starts, how long it flies, its size, and a 
     vec3 way = normalize(v), side = normalize(cross(way, vec3(0.31, 0.2, 0.93))), top = cross(side, way);
     at += (way * position.x * min(2.4, length(v) / 60.0) + (side * position.z + top * position.y) * when.z) * there;
     colour = mix(mix(vec3(1.0, 0.86, 0.5), vec3(1.0, 0.42, 0.06), smoothstep(0.0, 0.45, old)), vec3(0.5, 0.07, 0.01), smoothstep(0.4, 1.0, old));
+  } else if (more.x < 0.0) { // mud: drawn out along its way while it flies, a flat splash where it lands
+    float down = step(when.y, age), drawn = clamp(length(v) / 90.0, 0.0, 0.9) * (1.0 - down);
+    vec3 way = normalize(v + vec3(0.001)), up = normalize(vec3(-more.y, 1.0, -more.z)), side = normalize(cross(way, vec3(0.31, 0.9, 0.2))), top = cross(side, way);
+    vec3 p = position * mix(1.0, 0.62 + 0.5 * fract(when.w * 7.0 + position.x), 0.8);
+    vec3 flown = way * p.x * (1.0 + drawn) + (side * p.z + top * p.y) * (1.0 - 0.3 * drawn), lies = (vec3(position.x, 0.0, position.z) * 1.45 + up * position.y * 0.45) * (0.8 + 0.4 * when.w);
+    at += mix(flown, lies, down) * when.z * step(deepInHull(at), 0.0);
+    vec3 round = normalize(position), n = mix(way * round.x + side * round.z + top * round.y, normalize(vec3(normal.x * 0.4, normal.y, normal.z * 0.4)), down);
+    colour = tone * light * (0.72 + 0.38 * n.y) * (0.85 + 0.3 * when.w) + light * 0.16 * pow(max(n.y, 0.0), 3.0); // wet: the sky in it
   } else {
     float turn = when.w * 6.28 + flown * (6.0 + 20.0 * when.w), c = cos(turn), s = sin(turn);
     mat3 roll = mat3(c, s, 0.0, -s, c, 0.0, 0.0, 0.0, 1.0) * mat3(1.0, 0.0, 0.0, 0.0, c, s, 0.0, -s, c);

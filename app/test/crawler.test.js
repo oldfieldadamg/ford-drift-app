@@ -23,7 +23,7 @@ function alone(id, ground, { grip = 0.68, more = {} } = {}) {
 }
 /** A run in the game. at: [x, y, heading] in game units. */
 function drive(car, track, at, low = true) {
-  const said = [], sim = createSim({ ...data, random: () => 0.5, onEvent: (type, d) => { if (type === 'error') throw d.error; if (d?.text) said.push(d.text); } });
+  const said = [], sim = createSim({ ...data, anyCar: true, random: () => 0.5, onEvent: (type, d) => { if (type === 'error') throw d.error; if (d?.text) said.push(d.text); } });
   sim.start({ car, track, mode: 'ta' });
   const c = sim.state, T = sim.track;
   c.cd = 0;

@@ -1,26 +1,20 @@
-// The TUNING page, also beside the road during a run (T). The rules are in physics/tuning.js.
+// The TUNING page, also beside the road during a run (T). The rules are in physics/tuning.js. It is loaded when it is opened (tuning-door.js).
 import { TYRES } from '../physics/car-data.js';
+import { SETUP_KEYS } from '../physics/chassis.js';
 import { DRIVES } from '../physics/garage.js';
 import { paramText } from '../physics/tuning.js';
 import { ask } from './ask.js';
 import { aidText } from '../physics/aids.js';
 import { button, check, choice, el, onTap, parts, slider } from './dom.js';
+import { SETUP_HELP } from './setup-help.js';
+import { readout } from './test-drive.js';
+import { groupOf, groupsOf, IN } from './tuning-door.js';
 
 const share = v => `${v >= 1 ? '+' : ''}${Math.round((v - 1) * 100)}%`;
 
-/** The groups of the live tuning tray, and which sliders are in them. A slider that is in none goes under Body. */
-export const GROUPS = { mode: 'Mode', power: 'Power', grip: 'Grip', aids: 'Aids', brakes: 'Brakes', body: 'Body' }; // seven buttons with the tray's View: more are too narrow for a thumb
-const IN = { power: ['power', 'maxSpeed', 'drag', 'awdF'], grip: ['grip', 'oversteer', 'offroad', 'steerRate', 'yawResp'], aids: ['stability'], brakes: ['brake', 'bbias', 'hbGrip'] };
-export const groupOf = k => Object.keys(IN).find(g => IN[g].includes(k)) || 'body';
-
-/** The groups of the car in use: an old car has no driver aids. */
-export const groupsOf = game => Object.fromEntries(Object.entries(GROUPS).filter(([id]) => id !== 'aids' || game.sim.tuning.aids()));
-
-export const tuningView = () => ({ part: 'mode' });
-
 /** group: a name from GROUPS, the part to show. menu: true for the page in the menu, which also says what it is about and can share a tune. */
 function tuningPart(game, redraw, group, menu) {
-  const { garage, tuning } = game.sim, tyre = TYRES[garage.tyre] || TYRES.sport, drive = garage.drive, presets = tuning.presets(), every = tuning.sliders(), sliders = every.filter(s => groupOf(s.def.k) === group);
+  const { garage, tuning } = game.sim, tyre = TYRES[garage.tyre] || TYRES.sport, drive = garage.drive, presets = tuning.presets(), every = tuning.sliders(), at = s => { const i = (IN[group] || []).indexOf(s.def.k); return i < 0 ? 99 : i; }, sliders = every.filter(s => groupOf(s.def.k) === group).sort((a, b) => at(a) - at(b));
   const again = () => { game.dressed(); redraw(); };
   const chip = p => el('span.chipbox', {}, el('button.chip', { key: `tune-${p.key}`, title: p.about, 'aria-pressed': p.on, onclick: () => { tuning.use(p.key); again(); } }, p.name),
     p.own && el('button.icon', { key: `rename-${p.key}`, 'aria-label': `Rename ${p.name}`, title: 'Rename', onclick: () => rename(p) }, '\u270E'),
@@ -50,10 +44,11 @@ function tuningPart(game, redraw, group, menu) {
     const f = def.f || 1, step = def.dstep || def.step, near = v => Math.round(v * f / step) * step;
     const undo = el('button.icon', { key: `revert-${def.k}`, title: `Back to ${tuning.reference} (${backText})`, 'aria-label': `${def.label}: back to ${backText}`, hidden: !changed, onclick: () => { tuning.revert(def.k); again(); } }, '\u21BA');
     all.push(() => { undo.hidden = !tuning.sliders().find(s => s.def.k === def.k)?.changed; });
-    return slider({
-      label: def.label, help: idle ? [el('b.warn', {}, idle), ` ${def.desc}`] : def.desc, key: `p-${def.k}`, min: near(def.min), max: near(def.max), step, value: value * f, extra: undo, show: v => paramText(def, v / f),
+    const line = slider({
+      label: def.label, help: idle ? [el('b.warn', {}, idle), ` ${def.desc}`] : def.desc || SETUP_HELP[def.k], key: `p-${def.k}`, min: near(def.min), max: near(def.max), step, value: value * f, extra: undo, show: v => paramText(def, v / f),
       oninput: v => { tuning.set(def.k, v / f); if (def.k === 'ride') game.dressed(); refresh(); }, onchange: () => redraw(),
     });
+    return SETUP_KEYS.includes(def.k) ? onTap(line, def.label) : line;
   });
 
   /** ABS, traction control and stability control, all in one place. */
@@ -69,7 +64,11 @@ function tuningPart(game, redraw, group, menu) {
 
   const text = el('textarea', { key: 'tune-text', rows: 4, spellcheck: false, 'aria-label': 'Tune as text', placeholder: 'EXPORT puts the tune here as text. Paste one and press IMPORT to use it.' });
   if (group === 'aids') return aidsPart();
-  if (group !== 'mode') return [el('div.rows', {}, rows)];
+  if (group === 'power' && tuning.diff) {
+    const { value, kinds } = tuning.diff, first = sliders.findIndex(s => s.def.k === 'lockP');
+    rows.splice(first, 0, onTap(choice({ label: 'Differential', key: 'diff', options: { ...(!value && { '': 'My own setting' }), ...kinds }, value, help: 'How the two driven wheels are tied together. Each kind sets the three sliders below it.', onchange: k => { tuning.setDiff(k); again(); } }), 'Differential'));
+  }
+  if (group !== 'mode') return [el('div.rows', {}, rows), group !== 'aids' && readout(tuning, group)].filter(Boolean);
   return [
     menu && el('p.note', {}, `Everything here is about the ${garage.car.name}. Upgrades are added on top. Changes are kept by themselves.`),
     el('h2', {}, 'Drive modes'),

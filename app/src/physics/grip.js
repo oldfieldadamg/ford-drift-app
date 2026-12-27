@@ -6,7 +6,7 @@ import { clamp } from './util.js';
 export const GRIP = 1.25;
 
 // g: skidpad figure. cla: downforce area in m2, so that downforce = cla x air pressure. "Estimate": no published test found.
-const TESTED = {
+export const TESTED = {
   mustang: { g: 1.11, cla: 0.5 },                    // Dark Horse SC: MotorTrend. Downforce: estimate
   ford_mustang_gtd_2025: { g: 1.17, cla: 2.24 },     // Car and Driver; 422 kg at 200 km/h (fastestlaps.com)
   ford_mustang_mach1_2021: { g: 1.06, cla: 0.3 },    // Car and Driver, with the Handling Package. Downforce: estimate
@@ -23,6 +23,9 @@ const CLASS = { economy: { g: 0.85, cla: 0 }, sports: { g: 0.98, cla: 0 }, super
 
 /** Downforce area in m2. */
 export const downforceArea = car => (TESTED[car.id] || CLASS[v4pAutoCls(car)]).cla;
+
+/** The most a car corners as tested, times the game's share, in g, without downforce. */
+export const skidpad = car => GRIP * (TESTED[car.id] || CLASS[v4pAutoCls(car)]).g;
 
 /** The grip number of a car in its Sport / Track mode: the state in which it holds its tested figure. */
 const testedGrip = car => clamp(1.2 * (+car.base?.grip || 2.1), 1.4, 14) * 1.15 * (1900 / clamp(+car.base?.mass || 1900, 300, 6000)) ** 0.08;

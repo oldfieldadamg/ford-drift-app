@@ -13,7 +13,7 @@ import { data } from './load.js';
 
 const DT = 1 / 120, M = 1 / (0.22 * 0.44704), RAPTOR = 'f150_raptor_r';
 function start(track, more = {}) {
-  const clods = [], sim = createSim({ ...data, random: () => 0.5, ...more, onEvent: (type, d) => { if (type === 'error') throw d.error; if (type === 'clod') clods.push(d); } });
+  const clods = [], sim = createSim({ ...data, anyCar: true, random: () => 0.5, ...more, onEvent: (type, d) => { if (type === 'error') throw d.error; if (type === 'clod') clods.push(d); } });
   sim.start({ car: RAPTOR, track, mode: 'ta' });
   sim.state.cd = 0;
   return { sim, c: sim.state, clods };
@@ -61,7 +61,7 @@ test('the crawling model knows when its steel grates: hung up on a ridge, not on
 
 /** A run in a car on asphalt. go(seconds, before): steps, and counts sparks. */
 function car(track, mode = 'ta', more = {}) {
-  const clods = [], sim = createSim({ ...data, random: () => 0.5, ...more, onEvent: (type, d) => { if (type === 'error') throw d.error; if (type === 'clod') clods.push(d); } });
+  const clods = [], sim = createSim({ ...data, anyCar: true, random: () => 0.5, ...more, onEvent: (type, d) => { if (type === 'error') throw d.error; if (type === 'clod') clods.push(d); } });
   sim.start({ car: 'mustang', track, mode });
   sim.state.cd = 0;
   return { sim, c: sim.state, go(seconds, before = () => {}) { clods.length = 0; for (let k = 0; k < seconds / DT; k++) { before(k); sim.step(DT, {}); } return clods; } };
