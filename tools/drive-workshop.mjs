@@ -148,6 +148,7 @@ async function fromLive(tools) {
   await inMenu(page);
   const old = JSON.stringify(await stored(page, 'ford_racing_drift'));
   await page.click(press('page-garage'));
+  await page.waitForSelector(press('car-mine'), { ...WAIT, state: 'attached' }); // the garage is loaded when it is opened
   await page.evaluate(k => document.querySelector(k).click(), press('car-mine'));
   await page.waitForFunction(() => game.shown.id === 'mine' && !document.querySelector('#menu.busy'), null, WAIT);
   await page.click(press('craft'));
