@@ -17,7 +17,7 @@ test('every setting v4.8 saves is in the menu', () => {
   const names = new Set([...live.matchAll(/\bsave\.opts\.(\w+)/g), ...live.slice(from, live.indexOf('function openSettings(', from)).matchAll(/\bo\.(\w+)\s*=(?!=)/g)].map(m => m[1]));
   assert.ok(names.size > 45, `${names.size} found`);
   const known = [...SETTINGS.map(s => s.key), ...REMEMBERED];
-  assert.deepEqual([...names].filter(n => !known.includes(n)), ['jGrav', 'jKick']); // gravity is real now and has a setting of its own, airG; the kick at take-off is gone, jPush took its place
+  assert.deepEqual([...names].filter(n => !known.includes(n)), ['jGrav', 'online', 'jKick']); // gravity is real now and has a setting of its own, airG; the kick at take-off is gone, jPush took its place; Adam dropped "Cars from the website" (online), the cars come with the game
   assert.equal(new Set(known).size, known.length, 'one is listed twice');
 });
 
@@ -48,13 +48,11 @@ test('live tuning: every slider is in one group, and no group is empty', () => {
 
 test('the car list: search, own cars, favourites first', () => {
   const garage = { cars: () => ['a', 'b', 'c'].map(id => ({ id, name: `Car ${id}`, author: id === 'b' ? 'Ann' : '', builtin: id === 'a' })), isFavourite: (k, id) => id === 'c', recent: () => ['b', 'a'] };
-  const list = (view, more) => listCars({ garage, view: { q: '', filter: 'all', ...view }, own: ['c'], all: true, now: 'a', ...more }).map(c => c.id).join('');
+  const list = view => listCars({ garage, view: { q: '', filter: 'all', ...view }, own: ['c'] }).map(c => c.id).join('');
   assert.equal(list({}), 'cab');
   assert.equal(list({ q: 'ann' }), 'b');
   assert.equal(list({ filter: 'recent' }), 'ba');
   assert.equal(list({ filter: 'own' }), 'c');
-  assert.equal(list({}, { all: false }), 'ca');
-  assert.equal(list({}, { all: false, now: 'b' }), 'cab');
 });
 
 test('the arrow keys go to the nearest control that way', () => {

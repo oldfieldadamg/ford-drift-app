@@ -66,7 +66,6 @@ export const SETTINGS = [
 
   { tab: 'game', key: 'fblPost', or: true, label: 'Post my results to the online boards', help: 'Sends your driver name, car and time or score. Everybody can see them. Each version of the game starts new boards.' },
   { tab: 'game', key: 'fctShare', or: true, label: 'Share the tracks I save', help: 'A track that you save in the Track Builder also goes to Community tracks, with your driver name. Off: only when you press SHARE.' },
-  { tab: 'game', key: 'online', or: true, label: 'Cars from the website', help: 'Shows every car that comes with the game in your garage. Off: only the Mustang and cars of your own.' },
 
   { tab: 'dev', key: 'fps', or: false, label: 'Show the frame rate', help: 'During a run. FPS: pictures a second. LOW: the slowest single picture of the last 10 seconds, so 60 with a LOW of 15 means one short hang. SHARP: below 100% the game draws fewer pixels to keep up. Low Power Mode on a phone can limit it to 30.' },
   { tab: 'dev', key: 'tyreModel', or: 'sim', label: 'Drift tyre model', choices: [['sim', 'Simulation: four wheels (default)'], ['new', 'Static and sliding grip (v4.0 to v4.6)'], ['classic', 'Classic (v3.9)']], help: 'Drift only. Simulation works out each tyre\u2019s grip from its load and slide, with weight transfer and real wheelspin. The v4.0 model lets the rear break loose sharply and snap back in line.' },
