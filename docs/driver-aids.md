@@ -47,9 +47,19 @@ Adam, Dec 27: "What's the spec on speed sensitive turning? That coupled with esc
 - ESC flashed and took the gas in clean corners: at 80 mph with full gas for 1 s of the first 2.5, though the car was at the limit of its tyres most of that time. Two causes. It called a car wide whose nose turned more slowly than the path while the tail swung back, so now the path counts too (`way`). And it called the swing of the tail at the start of a bend a slide; the tail has to go out by about 6 degrees before the rear tyres hold, so that much turning is left alone (`swing`). Slides and a nose pulled wide by the gas are still caught. Adam drove the Mustang GTD, whose ESC starts at 8: on a clean lap of the Dearborn handling course (`ddc`) it worked for 18 of 52 s, now 3; Suzuka 21 and 3, Spa 19 and 2.
 - The turn-in was slow: 90% of the sideways pull after 0.46 s in the Mustang with 40% steering, now 0.40 s, and 1 to 8% too much on the way there, before 8 to 34%. After half a second a car is 18 to 33% further into the bend. Grip and lap times are the same (within 0.5%).
 
+### Turning past the grip
+
+Adam, Dec 27: "Let the player turn a little more, so if esc kicks in they can at least see the wheels turning and pushing". Until then full steering stopped at the angle at which the front tyres hold best (4 to 7 degrees at the wheels at 60 to 90 mph), so too much steering looked the same as enough.
+
+- Up to 90% of the steering nothing changed: there the tyres hold the most. The last tenth turns the wheels up to 5.5 degrees past that (`push`, 0.8 times the best slip), to about 11 degrees at 60 mph and 10 at 90. It fades below 60 mph and is gone at 20, where the wheels are turned far anyway and a hairpin needs all the grip.
+- It is real slip: the tyres hold a little less there and scrub off speed. With full steering cars turn 0 to 6% less than before within 2.5 s. For comparison, the American test of stability control turns the steering wheel by up to 270 degrees, which is about 17 at the wheels (FMVSS 126).
+- It comes once the car has settled into the bend, not faster than 720 degrees a second at the steering wheel (NHTSA's rollover test), and not while the tail slides. Without the first of these the AE86 spun at 90 mph.
+- ESC calls this running wide: the lamp flashes while the gas is held, and it takes up to 15% of the gas (`past`, `trim`: our own choice). It no longer mistakes the grip lost by turned wheels for more than that. The tyres can be heard, up to 0.08 of the loudest 0.22.
+- From behind, the body hides the front wheels at these angles; the steering wheel shows them in the cockpit.
+
 ### Do real cars, tyres and hands agree?
 
-Adam, Dec 27: "I want to make sure fixes are universal and physics/performance grounded". No car has a line of its own in any of this. The test turns every car with ESC at 60, 80 and 90 mph, dry and in rain: ESC worked for up to 2 of 2.5 s before, now 0.44 s at most.
+Adam, Dec 27: "I want to make sure fixes are universal and physics/performance grounded". No car has a line of its own in any of this. The test turns every car with ESC at 60, 80 and 90 mph, dry and in rain: ESC worked for up to 2 of 2.5 s before, now under 0.5 s with 90% of the steering.
 
 | Number | Where it comes from | Compared with |
 |---|---|---|

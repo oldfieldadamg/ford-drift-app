@@ -30,13 +30,15 @@ export const ROAD = {
   pedal: 2, foot: 1.8, // the full pedal asks for this much more than the tyres can hold, front and rear, and how gently it begins
   bars: 0.56,      // share of the lean that the front wheels carry
   trim: 0.06, hands: 0.06, feel: 0.15, // rad: how far the driver turns the front wheels past the angle of a steady bend; s: how quickly; rad for each rad/s that the nose turns too slowly or too fast
+  push: 0.8, spare: 0.1, pushing: 0.81, // the last part of the steering turns the front wheels past their best slip, by up to this many times that slip: they are seen and heard to push, and hold a little less. Which share of the steering does this; rad/s: 720 degrees a second at a steering wheel of 15.5:1, as in NHTSA's rollover test
+  tight: 9, fast: 27, // m/s: none of that in a hairpin, where the wheels are turned far anyway, and all of it from 60 mph on
   tilt: 4,         // a tilted phone is followed this many times as quickly: a key or a thumb jumps to its place, two hands take their time to turn it, as they do with a steering wheel
   over: 1.1, soft: 2, // full steering asks for this many times the limit; how quickly the wheels follow the hand, times the slider "Steering response"
 };
 export const AIDS = {
   abs: { high: [1.3, 1.15], low: 0.9, catch: 12, drop: 7, rise: 3.5, creep: [0.6, 1], back: [0.9, 0.92], from: 2 }, // slip (1 = best) at which the pressure is let go and built up again; m/s2 with which a wheel has to come back before the valves stop letting go; locking pressures per second: out, in, and in slowly; share of the pressure that locked the wheel to go back to at once; m/s. In pairs: front, rear. Rear brakes lock at less pressure, so the same flow of fluid builds it up sooner there
   tcs: { firm: 2, cut: 30, back: 14, brake: 1.6, least: 0.3 },           // the slip it holds the driven wheels at is slipAt() in aids.js; how quickly the engine follows, per second, down and up; difference between left and right it brakes
-  esc: { yaw: 0.12, slide: 0.05, turn: 5, angle: 14, most: 0.9, from: 5, cut: 0.8, wide: 0.05, inner: 0.3, swing: 0.4 }, // swing: s in which the tail may swing out to the slide its tyres need in a bend; rad/s and rad left alone, how hard it answers, most of the brake it may use on a wheel, m/s
+  esc: { yaw: 0.12, slide: 0.05, turn: 5, angle: 14, most: 0.9, from: 5, cut: 0.8, wide: 0.05, inner: 0.3, past: 1.3, trim: 0.15, swing: 0.4 }, // past, trim: slip of the front tyres (1 = best) from which the driver has turned them too far, and the share of the gas that costs; swing: s in which the tail may swing out to the slide its tyres need in a bend; rad/s and rad left alone, how hard it answers, most of the brake it may use on a wheel, m/s
 };
 
 /** Grip against slip, both 1 at their best. */
@@ -64,7 +66,7 @@ export function gripOf(sim, c, gS, surface, g) {
 /** One frame. vf, vl: speed along and across the car in game units. Returns both, in the heading the frame began with. */
 export function roadStep(sim, c, inp, vf, vl, gS, dt, X) {
   const K = ROAD, { P } = sim, car = c.car || curCar(sim), m = clamp(+P.mass || 1500, 500, 4500), g = v46Geo(sim, c), Iz = m * g.a * g.b * 1.05, aids = aidsOf(sim, car) || NONE;
-  const S = c.w46 ||= { w: Array(4).fill(vf * V4PU), p: [0, 0, 0, 0], abs: [null, null, null, null], gas: 1, turn: 0, trim: 0, yaw: c.av || 0, ax: 0, ay: 0, push: 0 };
+  const S = c.w46 ||= { w: Array(4).fill(vf * V4PU), p: [0, 0, 0, 0], abs: [null, null, null, null], gas: 1, turn: 0, trim: 0, far: 0, yaw: c.av || 0, ax: 0, ay: 0, push: 0 };
   if (c.w46air) { S.w.fill(vf * V4PU); c.w46air = false; }
   if (c.v4pB?.car !== car) v4pBrakeU(sim, c, car, vf, 0, 0); // looks the car's figures up
   const sf = X.off ? lerp(V41.offG, 0.9, X.ofr) : 1, wet = v26Grip(sim, c, !X.off, false), mu = gripOf(sim, c, gS, sf * wet, g);
@@ -94,7 +96,10 @@ export function roadStep(sim, c, inp, vf, vl, gS, dt, X) {
     const front = bf > 0.5 ? Math.atan2(bl + av * g.a, bf) : 0, back = bf > 0.5 ? Math.abs(Math.atan2(bl - av * g.b, bf)) / K.spy : 0, catching = help * clamp((back - 0.9) / 0.6, 0, 1); // the help only steers against a slide: the rest of the time the hand holds the wheel
     S.trim += (clamp(front - usual, -K.trim, K.trim) * calm - S.trim) * Math.min(1, h / K.hands); // a driver turns the wheels further at once, until the front tyres have the slip he wants
     const late = K.feel * (Math.min(bend, most / Math.max(q, 1)) * v * S.turn - av) * calm, room = Math.max(0, side * (front - usual - S.trim)), lead = side * clamp(side * late, -K.trim, room) * clamp((0.9 - back) / 0.3, 0, 1); // and feels the nose: a little further while it lags behind, but not past that slip, and back when it comes round too fast. Not once the tail slides: that is for the counter-steer help
-    dl = clamp(geo * (1 - calm) + calm * (side * slip + lerp(usual + S.trim + lead, clamp(front, -lock, lock), catching)), -lock, lock);
+    // Past the limit, if the driver turns on: the wheels follow, the tyres hold less. He does so once the car has settled into the bend, and not while the tail slides.
+    const far = side * clamp((Math.abs(S.turn) - 1 + K.spare) / K.spare, 0, 1) * K.push * K.spy * clamp((bf - K.tight) / (K.fast - K.tight), 0, 1) * clamp((back - 0.35) / 0.15, 0, 1) * clamp((1.2 - back) / 0.3, 0, 1), step = K.pushing * h;
+    S.far += clamp(far - S.far, -step, step);
+    dl = clamp(geo * (1 - calm) + calm * (side * slip + lerp(usual + S.trim + lead + S.far, clamp(front, -lock, lock), catching)), -lock, lock);
     const cd = Math.cos(dl), sd = Math.sin(dl);
     // loads
     const down = m * G + lift * q, shift = m * squatLoad(c) * g.h / g.L, Nf = clamp(down * g.b / g.L - shift, 0.05 * down, 0.95 * down), lean = m * ay * g.h / g.tw;
@@ -135,8 +140,8 @@ export function roadStep(sim, c, inp, vf, vl, gS, dt, X) {
         ease[i ^ 1] = ease[(i ^ 1) + 2] = clamp(1 - Math.abs(turn) * strong / 2.5, 0.15, 1); // and when the driver brakes, less on the inner side: the outer tyres may have nothing left to give
         calmGas = clamp(1 - E.cut * Math.abs(turn) * strong / 2, 0, 1); lit.esc = Math.max(lit.esc, Math.min(1, force / (0.1 * m * G)));
       } else if (Math.abs(S.yaw) > 0.1 && Math.abs(S.turn) > 0.5 && slF > 0.85) { // it runs wide: less gas brings weight back to the front wheels, and the inner wheel behind pulls the nose in
-        const way = Math.max(av / S.yaw, S.ay / v / S.yaw), wide = clamp((1 - way - E.wide) / 0.15, 0, 1) * Math.min(1, strong), i = S.yaw > 0 ? 2 : 3;
-        calmGas = 1 - 0.95 * wide; add[i] = wide * E.inner * mu.stop * N[i]; if (wide > 0.4 && inp.throttle > 0) lit.esc = Math.max(lit.esc, wide);
+        const way = Math.max(av / S.yaw, S.ay / v / S.yaw) / cd / curve((Math.abs(sy[0]) + Math.abs(sy[1])) / 2), wide = clamp((1 - way - E.wide) / 0.15, 0, 1) * Math.min(1, strong), past = clamp(((Math.abs(sy[0]) + Math.abs(sy[1])) / 2 - E.past) / 0.3, 0, 1) * Math.min(1, strong), i = S.yaw > 0 ? 2 : 3;
+        calmGas = 1 - Math.max(0.95 * wide, E.trim * past); add[i] = wide * E.inner * mu.stop * N[i]; if (Math.max(wide, past) > 0.4 && inp.throttle > 0) lit.esc = Math.max(lit.esc, wide, past);
       }
     }
     // traction control: engine torque falls to what the tyres pass on at the slip it wants, and a single spinning wheel gets the brake
