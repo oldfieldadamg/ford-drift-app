@@ -2,7 +2,7 @@
 
 Overwrite this file at the end of each session. One page at most: what is in flight, not history.
 
-**Updated:** Dec 27, 2026. 5.9 is live. On `/test/`: 5.9 plus mud, dirty cars, three mud tests, the sound in the driver's seat, one bar for gas and brake, the sports car cluster, thin controls, Close Chase and a new garage on phones, golden hour races and smooth mountain roads (branch `claude/project-thread-fi2ryi`).
+**Updated:** Dec 27, 2026. 6.0 is live (PR of Dec 27). Everything marked "on trial" below is in it. Now `/test/` also has the wheels and real specs of `claude/project-thread-vskbp8`.
 
 ## Now
 
@@ -17,13 +17,13 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - **On trial: the sports car cluster**, which Adam picked on Dec 26: new readouts everywhere (how they work: `CLAUDE.md`, "Readouts of a run"), with the warning lights, which Adam finds fine. New: live gap to the best lap, slip angle and chain at the car, a size setting for computers and tablets. With the phone upright the ring stands in front of the car, because the pedals are behind it. Never seen on a real phone. Pictures of the HUD in 5.9: `docs/hud/`.
 - `/test/` is put together on the branch `claude/project-thread-fi2ryi`: join other branches there, `npm run build:test`, and only `test/` goes to `main`.
 
-## Release 6.0, Dec 27
+## Release 6.0, Dec 27: live
 
 - Added on Adam's word just before it went out: off-road tracks only for trucks and SUVs ("We don't need to be taking the GTD off jumps"), a start screen that asks for on-road or off-road, and slow camera shots of the two cars behind it. How they work: `CLAUDE.md`, "Two sides". Not judged by Adam yet.
 - Adam, Dec 27, after driving the tuning test page: "Ship ship ship". It holds everything on `/test/` plus suspension tuning and the tire meters. What's New is written in `app/data/whats-new.json`. The tighter database rules (`firebase/firestore.rules`) still have to be published by hand in the Firebase console; the game works with the old ones too.
 - **New, from `claude/project-thread-vskbp8`: Volk Racing TE37** as a wheel style (`docs/te37.md`), shaped by size and offset, with an offset slider under GARAGE, Wheels. Adam, Dec 27: "Volks are decent"; since then the 14 and 15 inch ones have the shape Adam linked, and `te37v` is a second style. Those two are not judged yet.
 
-## Waiting for the test page (not in 6.0), from `claude/project-thread-vskbp8`
+## On trial on `/test/` since Dec 27, 11:18 AM ET (not in 6.0), from `claude/project-thread-vskbp8`
 
 - **Wheels of real makers**: Enkei RPF1, RS Watanabe R-type, TE37 Gravel, BBS RS, Work Meister S1, all with their real sizes and offsets, darker tires with raised lettering that stretch or bulge with the rim (`docs/wheels.md`, `docs/tyres.md`). Adam asked for them on Dec 27 and has seen only pictures.
 - **Real specs of every car** (`docs/vehicle-specs.md`, `node tools/vehicle-specs.mjs`). Corrected from it, not driven by Adam yet: the gears of the Dark Horse, Mach 1, Ford GT and Corvette are the real ones (their road tests are still met), and the Raptor R is the 2024 truck with 720 hp (`RATIOS` and `NEWER` in `physics/drivetrain.js`). The automatic gearbox leaves out a lower gear that spinning tires would have at its redline at once (`holdGear()`). The drift bot drives as before.
