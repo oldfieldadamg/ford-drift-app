@@ -45,12 +45,17 @@ body:not(.touchui) #hud { --side: max(0px, 50vw - 100vh); } /* on a very wide sc
 @keyframes lamp { 60% { opacity: .3; } }
 @media (prefers-reduced-motion: reduce) { #hAids .works { animation: none; } }
 #hAids i:not(.off) b { display: none; }
+#hAids .push { margin-right: -38px; color: #ffd028; opacity: 0; transition: opacity .15s; } /* the front wheels, only while they are turned past their grip. It takes no room, so the lights stay where they are */
+#hAids .push.on { opacity: 1; }
+#hAids.alone i:not(.push) { visibility: hidden; }
+#hAids .push rect { transform-box: fill-box; transform-origin: center; }
 
 .hud-round #hDial { bottom: 47px; min-width: calc(2.08 * var(--r)); }
 .hud-round .nums { flex-wrap: wrap; margin-top: calc(-1.27 * var(--r)); font-size: calc(.38 * var(--r)); gap: 0 4px; }
 .hud-round .nums .gear { order: 0; flex-basis: 100%; margin: 0; font-size: calc(.52 * var(--r)); line-height: 1.15; color: #fff; }
 .hud-round .nums small { font-size: 14px; }
 .hud-round #hAids i { width: 32px; }
+.hud-round #hAids .push { margin-right: -46px; }
 .hud-round #hDial :is(.boost, .tyres) { width: 130px; margin-inline: auto; }
 .hud-round:is(.dials, .hud-min.touchui) .nums { margin-top: 0; }
 #hSlip, #hChain { left: 0; top: 0; white-space: nowrap; transition: opacity .3s; }
@@ -127,7 +132,8 @@ body:not(.touchui) #hud { --side: max(0px, 50vw - 100vh); } /* on a very wide sc
 @media (orientation: landscape) {
   .touchui.hud-top #hAids { left: calc(50% + 138px); top: 14px; }
   .touchui.touchui:not(.hud-top):has(.pedals-buttons) #hAids { top: 58px; } /* pedals and shift buttons leave no room below the speed */
-  .touchui:not(.hud-round, .hud-top, :has(.pedals-buttons)):has(#hAids:not([hidden])) #hDial { bottom: 34px; }
+  .touchui:not(.hud-round, .hud-top, :has(.pedals-buttons)):has(#hAids:not([hidden], .alone)) #hDial { bottom: 34px; }
+  .touchui:not(.hud-round, .hud-top, :has(.pedals-buttons)) #hAids.alone .push { translate: 30px 0; } /* beside the rev counter, which stays where it is */
   .touchui:has(.pedals-buttons):has(#hTree:not([hidden])) #hAids { display: none; } /* the start lights stand there */
 }
 
