@@ -31,12 +31,13 @@ class Tiles:
         la,lo,kx,ky=geo(s.site); lon=lo+x/kx; lat=la-y/ky; px=(lon+180)/360*s.n-s.x0-.5; py=(1-np.arcsinh(np.tan(np.radians(lat)))/math.pi)/2*s.n-s.y0-.5
         return map_coordinates(s.h,[py,px],order=1,mode='nearest')
 def smoothstep(t): t=np.clip(t,0,1); return t*t*(3-2*t)
+START={'brands':3884,'zandvoort':32,'tsukuba':645,'laguna':187,'roadatlanta':1401,'lydden':625} # metres from the old game's start to the line on the map (Tsukuba: its control tower)
 def centre(t):
     p=np.array(RT[t]); s=np.r_[0,np.cumsum(np.hypot(*np.diff(p,axis=0).T))]
     if np.hypot(*(p[0]-p[-1]))>.5: p=np.vstack([p,p[:1]]); s=np.r_[s,s[-1]+np.hypot(*(p[-1]-p[-2]))]
     n=int(s[-1]); u=np.linspace(0,s[-1],n,endpoint=False); q=np.c_[np.interp(u,s,p[:,0]),np.interp(u,s,p[:,1])]; g=lambda a:gaussian_filter1d(a,8,axis=0,mode='wrap'); r=g(q)
     for _ in range(2): r=r+g(q-r)
-    a=real(t)[0]; return np.roll(r,-int(np.hypot(*(r-a).T).argmin()),0)
+    a=real(t)[0]; return np.roll(r,-int(np.hypot(*(r-a).T).argmin())-START.get(t,0),0)
 def frame(w): T=np.roll(w,-1,0)-np.roll(w,1,0); T/=np.hypot(*T.T)[:,None]; return T,np.c_[-T[:,1],T[:,0]]
 def road(t,site,w,f):
     """height and slope to the right (+ = N) of the road for every metre"""

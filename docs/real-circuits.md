@@ -39,8 +39,11 @@ Kinds of trees: `docs/trees.md`. Pieces such as flags, marshal posts and lorries
 
 The middle of the road is 0.2 to 2.4 cm (standard deviation) from the laser heights after they are smoothed over 4 m, 6 m where the laser grid is 5 m. The steepest places: Laguna Seca 17% down (Corkscrew), Spa 15% up (Raidillon), Lydden 20%, Zandvoort's last corner banked by 29% (16 degrees).
 
+Start lines stand where the map has them (`START` in `circuits.py`): Brands Hatch, Zandvoort, Laguna Seca, Road Atlanta and Lydden from OpenStreetMap, Tsukuba at its control tower. In the flat versions those of Tsukuba, Road Atlanta and Lydden were on another straight.
+
 Not measured, our own choice:
 
+- The start line of both Ebisu tracks and `ddc`, which the map does not have.
 - One width for each track, 9 to 12.5 m, from what the organisers say or from the aerial photo. The real ones vary.
 - Heights of buildings without a height in the map (3 m a storey), and what they look like. Colours of stands and roofs.
 - Walls where the map has none: rails behind the grass or gravel. A wall that would touch the evenly wide road is left out there.
@@ -56,7 +59,7 @@ Not measured, our own choice:
 3. `python3 <repo>/tools/circuits/circuits.py suzuka spa ...` writes `app/data/tracks/survey-<track>.json` and `places.json` (camp sites and car parks), 10 to 40 s each.
 4. In the repository: `node tools/circuits/solid.mjs [track]` (colliders), `node tools/venues.mjs [track]`, `node tools/track-cards.mjs`.
 
-`overlay.py` draws our course over the real one, to compare.
+`overlay.py` draws a course over the map, to compare. `sheets.py` draws what the game has now, with the road of the map and the measured heights on it; it needs `map-new.json`, the course as the game drives it (`map3.mjs` in `track-maps/source/`).
 
 A height is taken where a grid point lies, between the metres of the centre line (`gh` in `circuits.py`). Taking the nearest metre instead gave waves 13 m long and 1% steep on slopes: cars bounced at 100 mph, braked up to 40% worse and lapped up to 8 s slower. `test/circuits.test.js` would notice.
 
