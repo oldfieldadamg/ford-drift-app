@@ -101,6 +101,8 @@ The automatic gearbox no longer goes back into a gear that would only spin the t
 
 What the sliders do to a Mustang's slide in the silent test (43.9 degrees, 33 mph after 4 s): front bar off 46.5 degrees and 30 mph, rear bar off 42.9 and 35, front springs doubled 42.0 and 36, 6% lock instead of welded: slides 0.09 s later, 42.8 degrees and 37 mph.
 
+Found by the simulated drivers on the way: a car on its roof between a wall and the end of the map got faster in every step, up to thousands of mph (`mapEdge()` now also holds in `rollover.js`).
+
 On dirt there are no sliders for pressure and camber: no published figures for loose ground were found. "Suspension softness" is gone wherever these sliders are; it stays for v4.8's older tyre models. Low range (`crawler.js`) has springs and lockers of its own and does not follow the sliders.
 
 ## Our own choices in step 1, not measured

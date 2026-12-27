@@ -120,6 +120,12 @@ export function stageProgress(sim,c,T,tq,on,dt){
 export function ageParticles(c,dt){
  for(let i=c.parts.length-1;i>=0;i--){const p=c.parts[i];p.l+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.h+=p.vh*dt;if(p.l>p.m)c.parts.splice(i,1);}
 }
+/** The map ends 6 m before its edge: nothing gets past that. */
+export function mapEdge(c,T){
+ const mg=60;
+ if(c.x<mg){c.x=mg;c.vx=Math.abs(c.vx)*.3;}if(c.x>T.ww-mg){c.x=T.ww-mg;c.vx=-Math.abs(c.vx)*.3;}
+ if(c.y<mg){c.y=mg;c.vy=Math.abs(c.vy)*.3;}if(c.y>T.wh-mg){c.y=T.wh-mg;c.vy=-Math.abs(c.vy)*.3;}
+}
 export function drive(sim,c,T,dt){
  const inp=readInput(sim);c.gas=inp.throttle; // for the engine's sound
  if(clock(sim,c,inp,dt))return;
@@ -199,9 +205,7 @@ export function drive(sim,c,T,dt){
   }
   if(sim.as48&&!c.air){const wl=((c.car||CAR).wid||22)*0.45,el=terrainAt(T,c.x+sa*wl,c.y-ca*wl,c.gi).h,er=terrainAt(T,c.x-sa*wl,c.y+ca*wl,c.gi).h;c.gr=(c.gr||0)+(Math.atan2(er-el,2*wl)-(c.gr||0))*Math.min(1,dt*10);} // v4.8: roll from the real side slope, ramps included
  }
- const mg=60;
- if(c.x<mg){c.x=mg;c.vx=Math.abs(c.vx)*.3;}if(c.x>T.ww-mg){c.x=T.ww-mg;c.vx=-Math.abs(c.vx)*.3;}
- if(c.y<mg){c.y=mg;c.vy=Math.abs(c.vy)*.3;}if(c.y>T.wh-mg){c.y=T.wh-mg;c.vy=-Math.abs(c.vy)*.3;}
+ mapEdge(c,T);
  if(c.cones.length)conesStep(sim,c,dt);
  v27Collide(sim,c,T,dt);
  c.sp=Math.hypot(c.vx,c.vy);
