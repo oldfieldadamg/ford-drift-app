@@ -33,7 +33,7 @@ vFlash = 0.0;
  vTint = vec4(personColour * 255.0, 0.0);
  vFlash = personFlash;
 #elif defined(USE_MAP)
- if (phase > 0.5) transformed += normal * sin(uTime * 6.0 - uv.x * 9.0 + position.y * 0.05) * 2.6 * uv.x;
+ if (phase > 0.5) { float out1 = phase > 1.0 ? phase - 1.0 : uv.x; transformed += normal * sin(uTime * 6.0 - out1 * 9.0 + position.y * 0.05) * 2.6 * out1; } // phase: 1, or for a flag whose picture is part of a bigger one 1 to 2, how far from its pole
 #else
  vTint = tint;
  if (tint.w > 39.5 && tint.w < 59.5) {

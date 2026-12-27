@@ -26,6 +26,8 @@ import { paintVenue, placesVenue, plantVenue, wallVenue } from './venue.js';
 /**
  * key    track id, track: sim.track after a start, pad: sim.pad
  * zones  true draws the drift zone markings (Drift mode)
+ * dressed  the track has our own scenery (render/dressing.js), its file { country }: leaves out what that replaces
+ * countryside  the module countryside.js, if the track's file has a country: it is not in the start download
  * Returns { chunks, arch, shapes, objects, solid, cones, walls, trunks, crowd, people }:
  *   chunks   see chunks.js
  *   arch     12-number vertices of the banner over the start
@@ -35,9 +37,11 @@ import { paintVenue, placesVenue, plantVenue, wallVenue } from './venue.js';
  *   trees    [{ x, y, z, kind, tall, turn, tint, bush }], only in the park, see render/trees.js
  *   camp     what moves at the park's base camp, see render/camp-life.js
  *   parked   trucks that stand around, see render/parked.js
+ *   pits     [x, y, yaw, side of the road] of the pit building, for tools/venues.mjs
+ *   city     which of the solid things are the city's that `country` leaves out, woods: [[x, y, r]] the trees it brings; both for tools/venues.mjs
  *   crowd    [[x, y]] where there are people, for the sound; people: each of them, see people.js
  */
-export function buildWorld({ key, track: T, pad, zones = false, block = T.dem ? 2000 : T.survey ? 900 : 1300 }) {
+export function buildWorld({ key, track: T, pad, zones = false, dressed = false, countryside, block = T.dem ? 2000 : T.survey ? 900 : 1300 }) {
  const E=THEMES[T.theme],n=T.pts.length,hw=T.width/2,rnd=mulberry(key.length*9973+n);
  const areaK=clamp(T.ww*T.wh/(3600*2600),1,4),mk=Math.max(1,Math.hypot(T.ww,T.wh)/2/4300);
  const rec={b:[],c:[],concrete:[],off:0},main=new MeshB(rec),mFR=new MeshB(),mDH=new MeshB(),mArch=new MeshB(),mGLH=new MeshB(),mLow=new MeshB();
@@ -57,11 +61,11 @@ export function buildWorld({ key, track: T, pad, zones = false, block = T.dem ? 
  const flushWide=layer=>{chunks.add(main.a,null,layer);main.a.length=0;};
  // each forest tree twice: as it is, and with few triangles for when it is far away
  const flushTrees=()=>{chunks.add(main.a,null,()=>TREES);chunks.add(mLow.a,null,()=>FAR_TREES);main.a.length=mLow.a.length=0;};
- const X={T,TG,E,sim,pad,zones,rec,main,mFR,mDH,mArch,mGLH,mLow,rnd,at,yawOf,facing,onRoad,farFromTrack,clearRect,hw,n,areaK,mk,dirt,asp,block,flushWide,flushTrees,
+ const X={dressed,T,TG,E,sim,pad,zones,rec,main,mFR,mDH,mArch,mGLH,mLow,rnd,at,yawOf,facing,onRoad,farFromTrack,clearRect,hw,n,areaK,mk,dirt,asp,block,flushWide,flushTrees,
   gs:null,crowd:[],cap:[],shapes:new Map(),cones:[],walls:[],trunks:[],people:[]};
  X.person=createPeople(X);
  const solids=()=>({b:rec.b.slice(),c:rec.c.slice(),...(rec.concrete.length&&{concrete:rec.concrete})});
- const done=(solid=solids())=>({chunks:chunks.done(),arch:mArch.a,shapes:Object.fromEntries(X.shapes),objects:X.cap,solid,cones:X.cones,walls:X.walls,trunks:X.trunks,crowd:X.crowd,people:X.people});
+ const done=(solid=solids())=>({chunks:chunks.done(),arch:mArch.a,shapes:Object.fromEntries(X.shapes),objects:X.cap,solid,cones:X.cones,walls:X.walls,trunks:X.trunks,crowd:X.crowd,people:X.people,pits:X.pits,city:X.city,woods:X.woods});
  if(T.survey){ // a measured track has its own ground and its own things on it
   buildMeasured(X);flushWide();
   paintVenue(X);if(zones)v26Scene(X);wallVenue(X);chunks.add(main.a,lift,m=>m===METAL?SMALL:'');main.a.length=0;
@@ -89,8 +93,10 @@ export function buildWorld({ key, track: T, pad, zones = false, block = T.dem ? 
   rec.off++;buildFeatures(X);rec.off--;
  }
  flush();
- if(!E.dirt&&!TG&&!T.rural)addUrban(X);
+ const country=dressed&&dressed.country;
+ if(!E.dirt&&!TG&&!T.rural){if(country)X.city=countryside.leaveOutCity(X);else addUrban(X);}
  buildNature(X);flush();
+ if(country)X.woods=countryside.addCountryside(X,country);flush();
  const solid=solids();
  lift=null;
  if(T.elev){if(T.dem)v30Ground(X);else buildGround(X);flush();}

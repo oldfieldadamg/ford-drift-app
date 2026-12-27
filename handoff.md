@@ -2,7 +2,7 @@
 
 Overwrite this file at the end of each session. One page at most: what is in flight, not history.
 
-**Updated:** Dec 26, 2026. 5.9 is the current version (Adam: "Yes, let's do that").
+**Updated:** Dec 27, 2026. 5.9 is the current version (Adam: "Yes, let's do that").
 
 ## Now
 
@@ -10,6 +10,12 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - It starts the online season `v5.9` empty. Lap and stage times on the device stay, though laps are 1 to 5% slower now, so old times and ghosts are harder to beat.
 - Japan's mapping agency (GSI) has not said whether a public game from its heights needs approval. Adam released Minami knowing that. If the agency asks, take the track out. Keep its credit in HELP and README.
 - Going back to v4.8 takes one command and a push: "Releasing" in `CLAUDE.md`.
+
+## On trial, branch claude/project-thread-1je4uf
+
+- Our own scenery by region on 17 circuits and the Sandstone Trail (`docs/own-scenery.md`), at `/test-scenery/`. Adam asked for it (variety, after real photos, flags and banners of each region) and has not judged it yet. Not in 5.9. Source only: `next/` and `index.html` are 5.9's.
+- It adds 6 KB to the start download (3.040 MB). Together with what is on `/test/` that is just over 3.05: something has to be loaded later.
+- The forest trial (`/test-forest/`) changes the trees of the same circuits. Its trees and the plain ones of `countryside.js` still have to be joined.
 
 ## Next
 
