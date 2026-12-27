@@ -2,7 +2,7 @@
 
 Written by `node tools/vehicle-specs.mjs --write`; do not edit it by hand. The real figures are in `app/data/real-cars.json`, with their sources. `app/test/vehicle-specs.test.js` fails when a car moves away from them, unless `known` in that file says why.
 
-"Matches" means: sizes, track and weight within 2% (height 5%, width up to the mirrors), power within 1%, gears within 7%, offsets within 1 mm, tires, rims and lugs exactly. Not checked: the cartoon car, which is a drawn car. The test results of the game are those of the Drag Strip's model; in races and on the strip a launch is 2% stronger, as Adam asked.
+"Matches" means: sizes, track and weight within 2% (height 5%, width up to the mirrors), power within 1%, gears within 5%, offsets within 1 mm, tires, rims and lugs exactly. Not checked: the cartoon car, which is a drawn car. The test results of the game are those of the Drag Strip's model; in races and on the strip a launch is 2% stronger, as Adam asked.
 
 ## What differs
 
@@ -10,13 +10,9 @@ Written by `node tools/vehicle-specs.mjs --write`; do not edit it by hand. The r
 |---|---|---|---|---|
 | Ford Mustang Dark Horse SC (2026) | Height | 1364 mm (53.7 in) | 1295 mm (51.0 in) | the 3D model is like that; only the picture |
 | Ford Mustang Dark Horse SC (2026) | Track, front | 1626 mm (64.0 in) | 1572 mm (61.9 in) | the 3D model is like that; only the picture |
-| Ford Mustang Dark Horse SC (2026) | Speed in each gear at the redline | 52, 79, 114, 148, 189, 239, 291 | 53, 80, 104, 133, 164, 191, 238 | the speeds of gears 4 to 7 are from an earlier list; changing it changes how the car drives |
-| Ford Mustang Mach 1 (2021) | Speed in each gear at the redline | 51, 74, 103, 133, 165, 263 | 50, 64, 82, 105, 135, 173 | evenly spread gears instead of the real ones; changing it changes how the car drives |
 | Ford GT (2017) | Height | 1109 mm (43.7 in) | 992 mm (39.0 in) | the 3D model is like that; only the picture |
-| Ford GT (2017) | Speed in each gear at the redline | 46, 72, 97, 122, 153, 187, 248 | 52, 73, 98, 124, 156, 191, 232 | the speeds of gears 1 and 7 are from an earlier list; changing it changes how the car drives |
 | Chevrolet Corvette C8 Stingray Z51 (2020) | Height | 1234 mm (48.6 in) | 1153 mm (45.4 in) | the 3D model is like that; only the picture |
 | Chevrolet Corvette C8 Stingray Z51 (2020) | Track, back | 1586 mm (62.4 in) | 1629 mm (64.1 in) | the 3D model is like that; only the picture |
-| Chevrolet Corvette C8 Stingray Z51 (2020) | Speed in each gear at the redline | 35, 58, 83, 116, 157, 200, 254, 308 | 35, 58, 83, 107, 132, 164, 192, 221 | the speeds of gears 4 to 8 are from an earlier list; changing it changes how the car drives |
 | Porsche 911 GT3 RS (992, 2023) | Lug nuts | 1 | 5 | the real car has one centre nut; bought wheels get the 5 x 130 of other 911s |
 | Toyota AE86 Sprinter Trueno (1985) | Width without mirrors | 1625 mm (64.0 in) | 1920 mm (75.6 in) | the model has wide body panels and mirrors |
 | Toyota AE86 Sprinter Trueno (1985) | Track, front | 1355 mm (53.3 in) | 1422 mm (56.0 in) | wider tires on wider rims |
@@ -31,7 +27,6 @@ Written by `node tools/vehicle-specs.mjs --write`; do not edit it by hand. The r
 | Ford F-150 Raptor R (2024) | Wheelbase | 3693 mm (145.4 in) | 3948 mm (155.4 in) | drawn 7% too large |
 | Ford F-150 Raptor R (2024) | Track, front | 1887 mm (74.3 in) | 2005 mm (78.9 in) | drawn 7% too large |
 | Ford F-150 Raptor R (2024) | Track, back | 1877 mm (73.9 in) | 2005 mm (78.9 in) | drawn 7% too large |
-| Ford F-150 Raptor R (2024) | Power | 720 hp | 700 hp | the figure of the 2023 truck, whose test times the game follows |
 | Ford Bronco Wildtrak 4-door, Sasquatch (2022) | Length | 4813 mm (189.5 in) | 4607 mm (181.4 in) | the 3D model is like that; only the picture |
 | Ford Bronco Wildtrak 4-door, Sasquatch (2022) | Wheelbase | 2949 mm (116.1 in) | 2864 mm (112.8 in) | the 3D model is like that; only the picture |
 | Ford Bronco Wildtrak 4-door, Sasquatch (2022) | Track, front | 1699 mm (66.9 in) | 1661 mm (65.4 in) | the 3D model is like that; only the picture |
@@ -59,7 +54,7 @@ Supercharged 5.2 L V8. In the game: `mustang`.
 | Redline |  | 7500 rpm | no published figure found |
 | Driven wheels | rwd | rwd | matches |
 | Gears | 7 | 7 | matches |
-| Speed in each gear at the redline | 52, 79, 114, 148, 189, 239, 291 | 53, 80, 104, 133, 164, 191, 238 | differs: the speeds of gears 4 to 7 are from an earlier list; changing it changes how the car drives |
+| Speed in each gear at the redline | 50, 77, 110, 144, 184, 232, 282 | 50, 77, 110, 144, 184, 232, 282 | matches |
 | Final drive | 3.73 |  | not used by the game |
 | Tire, front | 305/30R20 | 305/30R20 | matches |
 | Tire, back | 305/30R20 | 305/30R20 | matches |
@@ -76,9 +71,9 @@ Supercharged 5.2 L V8. In the game: `mustang`.
 | Test | Published | Game |
 |---|---|---|
 | 0 to 60 mph | 2.9 s | 2.91 s |
-| 0 to 100 mph | 6.2 s | 6.41 s |
-| Quarter mile | 10.8 s | 10.79 s |
-| Speed at its end | 131.8 mph | 131.4 mph |
+| 0 to 100 mph | 6.2 s | 6.33 s |
+| Quarter mile | 10.8 s | 10.8 s |
+| Speed at its end | 131.8 mph | 132 mph |
 | Top speed | 180 mph | 180 mph |
 | 70 to 0 mph | 131 ft | 131 ft |
 | Sideways grip | 1.11 g | 1.11 g |
@@ -106,7 +101,7 @@ Sources: <https://www.fromtheroad.ford.com/content/dam/fordmediasite/us/en/libra
 | Redline |  | 7500 rpm | no published figure found |
 | Driven wheels | rwd | rwd | matches |
 | Gears | 6 | 6 | matches |
-| Speed in each gear at the redline | 51, 74, 103, 133, 165, 263 | 50, 64, 82, 105, 135, 173 | differs: evenly spread gears instead of the real ones; changing it changes how the car drives |
+| Speed in each gear at the redline | 49, 72, 100, 129, 161, 255 | 49, 72, 100, 130, 161, 255 | matches |
 | Final drive | 3.73 |  | not used by the game |
 | Tire, front | 255/40R19 | 255/40R19 | matches |
 | Tire, back | 275/40R19 | 275/40R19 | matches |
@@ -122,7 +117,7 @@ Sources: <https://www.fromtheroad.ford.com/content/dam/fordmediasite/us/en/libra
 |---|---|---|
 | 0 to 60 mph | 4.3 s | 4.3 s |
 | Quarter mile | 12.6 s | 12.6 s |
-| Speed at its end | 115 mph | 115.1 mph |
+| Speed at its end | 115 mph | 114.4 mph |
 | Top speed | 166 mph | 166 mph |
 | 60 to 0 mph | 94 ft | 94 ft |
 | Sideways grip | 1.06 g | 1.06 g |
@@ -193,7 +188,7 @@ Twin-turbo 3.5 L V6. In the game: `ford_gt_2017`.
 | Redline |  | 7000 rpm | no published figure found |
 | Driven wheels | rwd | rwd | matches |
 | Gears | 7 | 7 | matches |
-| Speed in each gear at the redline | 46, 72, 97, 122, 153, 187, 248 | 52, 73, 98, 124, 156, 191, 232 | differs: the speeds of gears 1 and 7 are from an earlier list; changing it changes how the car drives |
+| Speed in each gear at the redline | 45, 70, 94, 119, 148, 182, 240 | 45, 70, 94, 119, 148, 182, 240 | matches |
 | Final drive | 3.67 |  | not used by the game |
 | Tire, front | 245/35R20 | 245/35R20 | matches |
 | Tire, back | 325/30R20 | 325/30R20 | matches |
@@ -209,8 +204,8 @@ Twin-turbo 3.5 L V6. In the game: `ford_gt_2017`.
 | Test | Published | Game |
 |---|---|---|
 | 0 to 60 mph | 3 s | 3 s |
-| Quarter mile | 10.8 s | 10.79 s |
-| Speed at its end | 134 mph | 133.5 mph |
+| Quarter mile | 10.8 s | 10.8 s |
+| Speed at its end | 134 mph | 133.9 mph |
 | Top speed | 216 mph | 216 mph |
 | 60 to 0 mph | 95 ft | 95 ft |
 | Sideways grip | 1.11 g | 1.11 g |
@@ -239,7 +234,7 @@ Sources: <https://media.ford.com/content/dam/fordmedia/Europe/documents/en/2017_
 | Redline | 6500 rpm | 6500 rpm | matches |
 | Driven wheels | rwd | rwd | matches |
 | Gears | 8 | 8 | matches |
-| Speed in each gear at the redline | 35, 58, 83, 116, 157, 200, 254, 308 | 35, 58, 83, 107, 132, 164, 192, 221 | differs: the speeds of gears 4 to 8 are from an earlier list; changing it changes how the car drives |
+| Speed in each gear at the redline | 34, 56, 81, 112, 152, 194, 247, 299 | 34, 56, 81, 112, 152, 194, 247, 299 | matches |
 | Final drive | 5.17 |  | not used by the game |
 | Tire, front | 245/35R19 | 245/35R19 | matches |
 | Tire, back | 305/30R20 | 305/30R20 | matches |
@@ -256,7 +251,7 @@ Sources: <https://media.ford.com/content/dam/fordmedia/Europe/documents/en/2017_
 |---|---|---|
 | 0 to 60 mph | 2.8 s | 2.81 s |
 | Quarter mile | 11.2 s | 11.21 s |
-| Speed at its end | 122 mph | 119.6 mph |
+| Speed at its end | 122 mph | 119.4 mph |
 | Top speed | 194 mph | 194 mph |
 | 70 to 0 mph | 154 ft | 154 ft |
 | Sideways grip | 1.03 g | 1.03 g |
@@ -284,7 +279,7 @@ Sources: <https://www.corvsport.com/2020-corvette-specifications/>; <https://tir
 | Redline | 9000 rpm | 9000 rpm | matches |
 | Driven wheels | rwd | rwd | matches |
 | Gears | 7 | 7 | matches |
-| Speed in each gear at the redline | 48, 76, 105, 135, 163, 189, 216 | 46, 73, 100, 129, 155, 180, 205 | matches |
+| Speed in each gear at the redline | 47, 74, 102, 131, 158, 183, 209 | 46, 73, 100, 129, 155, 180, 205 | matches |
 | Final drive | 4.27 |  | not used by the game |
 | Tire, front | 275/35R20 | 275/35R20 | matches |
 | Tire, back | 335/30R21 | 335/30R21 | matches |
@@ -330,7 +325,7 @@ Sources: Porsche newsroom, technical data of the 911 GT3 RS (992), PDF. Tests: T
 | Redline | 7700 rpm | 7600 rpm | matches |
 | Driven wheels | rwd | rwd | matches |
 | Gears | 5 | 5 | matches |
-| Speed in each gear at the redline | 34, 60, 88, 122, 142 | 33, 59, 87, 120, 139 | matches |
+| Speed in each gear at the redline | 33, 59, 86, 118, 138 | 33, 59, 87, 120, 139 | matches |
 | Final drive | 4.3 |  | not used by the game |
 | Tire, front | 185/60R14 | 195/60R14 | differs: our choice: the size of the later cars, one step wider |
 | Tire, back | 185/60R14 | 195/60R14 | differs: our choice: the size of the later cars, one step wider |
@@ -353,7 +348,7 @@ Sources: <https://aeu86.org/>; <https://www.club4ag.com/faq_and_tech_pages/Wheel
 
 ## Ford F-150 Raptor R (2024)
 
-Supercharged 5.2 L V8. In the game: `f150_raptor_r`.
+Supercharged 5.2 L V8. In the game: `f150_raptor_r`. Its road tests are those of the 700 hp truck of 2023, the only ones found; the 20 hp more of 2024 come on top.
 
 | | Real car | Game | |
 |---|---|---|---|
@@ -365,14 +360,14 @@ Supercharged 5.2 L V8. In the game: `f150_raptor_r`.
 | Track, back | 1877 mm (73.9 in) | 2005 mm (78.9 in) | differs: drawn 7% too large |
 | Weight, ready to drive |  | 2757 kg (6,078 lb) | no published figure found |
 | Weight on the front wheels |  | 56 % | no published figure found |
-| Power | 720 hp | 700 hp | differs: the figure of the 2023 truck, whose test times the game follows |
+| Power | 720 hp | 720 hp | matches |
 | at | 6650 rpm |  | not used by the game |
 | Torque | 640 lb-ft |  | not used by the game |
 | at | 4300 rpm |  | not used by the game |
 | Redline |  | 7000 rpm | no published figure found |
 | Driven wheels | awd | awd | matches |
 | Gears | 10 | 10 | matches |
-| Speed in each gear at the redline | 40, 63, 87, 106, 123, 147, 187, 220, 271, 297 | 40, 63, 88, 106, 124, 147, 188, 220, 273, 295 | matches |
+| Speed in each gear at the redline | 39, 61, 85, 103, 119, 143, 182, 214, 263, 288 | 40, 63, 88, 106, 124, 147, 188, 220, 273, 295 | matches |
 | Final drive | 4.1 |  | not used by the game |
 | Low range | 2.64 |  | not used by the game |
 | Tire, front | 37x12.50R17 | 37x12.50R17 | matches |
@@ -390,8 +385,8 @@ Supercharged 5.2 L V8. In the game: `f150_raptor_r`.
 
 | Test | Published | Game |
 |---|---|---|
-| 0 to 60 mph | 3.6 s | 3.61 s |
-| Quarter mile | 12 s | 12.01 s |
+| 0 to 60 mph | 3.6 s | 3.57 s |
+| Quarter mile | 12 s | 11.93 s |
 | Speed at its end | 112 mph | 114 mph |
 | Top speed | 114 mph | 114 mph |
 | 70 to 0 mph | 205 ft | 205 ft |

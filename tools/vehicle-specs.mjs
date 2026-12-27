@@ -16,8 +16,8 @@ if (!ids.length) throw new Error(`No car with "${only}". There are: ${Object.key
 const link = s => { const at = real.sources[s], url = at.match(/https?:\/\/\S+/)?.[0]; return at === url ? `<${url}>` : at.replace(url, `<${url}>`); };
 const state = r => WORDS[r.state] + (r.why ? `: ${r.why}` : '');
 const page = id => {
-  const { name, engine, from } = real.cars[id], rows = compare(id), t = tests(id);
-  return [`## ${name}`, '', `${engine}. In the game: \`${id}\`.`, '', '| | Real car | Game | |', '|---|---|---|---|',
+  const { name, engine, from, note } = real.cars[id], rows = compare(id), t = tests(id);
+  return [`## ${name}`, '', `${engine}. In the game: \`${id}\`.${note ? ` ${note}` : ''}`, '', '| | Real car | Game | |', '|---|---|---|---|',
     ...rows.map(r => `| ${r.name} | ${both(r.real, r.unit, r.key)} | ${both(r.game, r.unit, r.key)} | ${state(r)} |`), '',
     '| Test | Published | Game |', '|---|---|---|', ...t.rows.map(r => `| ${r.what} | ${show(r.published)} ${r.unit} | ${show(r.game)} ${r.unit} |`), '',
     `Sources: ${from.map(link).join('; ')}. Tests: ${t.sources.filter(Boolean).join(' ')}`, ''].join('\n');
@@ -29,7 +29,7 @@ if (write) {
 
 Written by \`node tools/vehicle-specs.mjs --write\`; do not edit it by hand. The real figures are in \`app/data/real-cars.json\`, with their sources. \`app/test/vehicle-specs.test.js\` fails when a car moves away from them, unless \`known\` in that file says why.
 
-"Matches" means: sizes, track and weight within 2% (height 5%, width up to the mirrors), power within 1%, gears within 7%, offsets within 1 mm, tires, rims and lugs exactly. Not checked: the cartoon car, which is a drawn car. The test results of the game are those of the Drag Strip's model; in races and on the strip a launch is 2% stronger, as Adam asked.
+"Matches" means: sizes, track and weight within 2% (height 5%, width up to the mirrors), power within 1%, gears within 5%, offsets within 1 mm, tires, rims and lugs exactly. Not checked: the cartoon car, which is a drawn car. The test results of the game are those of the Drag Strip's model; in races and on the strip a launch is 2% stronger, as Adam asked.
 
 ## What differs
 

@@ -25,6 +25,10 @@ const V4P_GEAR={
  porsche_911_gt3rs_992_2023:{rpm:9000,gr:[46,72.5,100.3,128.7,155.4,179.7,205.4]},
  ford_mustang_gtd_2025:{rpm:7500},ford_mustang_mach1_2021:{rpm:7500},ford_bronco_4dr_2022:{rpm:5800,gr:[28.8,45.3,63,76.5,89,106.1,135.3,158.4,196.3,212.7]},cartoon_sports_car_orig:{rpm:7000}
 };
+/** What v4.8 had wrong, from the makers' data sheets (docs/vehicle-specs.md): gear ratios, final drive and height of the driven tyre in mm. A rolling tyre is 3% lower than a standing one is tall (305/30R20: 27.2 in, 764 turns a mile). Its recordings keep the old speeds. */
+const RATIOS={mustang:[3.73,691,[3.14,2.05,1.43,1.1,0.86,0.68,0.56]],ford_mustang_mach1_2021:[3.73,703,[3.25,2.23,1.61,1.24,1,0.63]],ford_gt_2017:[3.667,703,[3.397,2.186,1.626,1.285,1.029,0.839,0.634]],chevrolet_corvette_c8:[5.17,691,[2.91,1.76,1.22,0.88,0.65,0.51,0.4,0.33]]};
+const NEWER={f150_raptor_r:720}; // hp of the 2024 truck. Its tests are those of the 700 hp truck of 2023, so the fit is that one's, and the 20 hp come on top
+function v4pTrue(id,sp){if(NEWER[id])return {...sp,hp:NEWER[id],tested:sp.hp};const r=RATIOS[id];if(!r)return sp;const [final,d,gears]=r,gr=gears.map(g=>sp.rpm/60*Math.PI*d*0.97/1000/(g*final)/V4P_MPH);return {...sp,gr,gears:gr.length,v1:gr[0]};}
 export const V4P_TPL={
  economy:{n:'Economy car',rpm:6500,hp:150,kg:1300,drive:'fwd',front:61,gears:6,v1:33,shift:0.2,t60:7.8,q:15.9,vmax:125,lim:true,cda:0.65,d:'About 150 hp: 0-60 in 7.8 s, 1/4 mile in 15.9 s'},
  sports:{n:'Sports car',rpm:7000,hp:450,kg:1600,drive:'rwd',front:52,gears:8,v1:45,shift:0.1,t60:4.0,q:12.3,vmax:165,d:'About 450 hp: 0-60 in 4.0 s, 1/4 mile in 12.3 s'},
@@ -76,6 +80,7 @@ export function v4pRun(M,tmax,e){
  return o;
 }
 function v4pFit(sp){
+ if(sp.tested)return Object.assign(v4pFit({...sp,hp:sp.tested,tested:0}),{sp,hp:sp.hp});
  const mph=sp.vmax*V4P_MPH,cda0=sp.cda||({truck:1.3}[sp.cls]||0.75);let kp=0.85,mu=1.1,cda=cda0;
  const tgtB=sp.q?['q',sp.q]:(sp.t100?['t100',sp.t100]:(sp.pts&&sp.pts.length?['at',sp.pts[sp.pts.length-1]]:null));
  const val=(o,k)=>k[0]==='at'?o.at[k[1][0]]:o[k[0]],tv=k=>k[0]==='at'?k[1][1]:k[1];
@@ -92,15 +97,14 @@ function v4pFit(sp){
 function v4pPkgPerf(car){const p=car&&car.pkg&&car.pkg.perf;if(!p||typeof p!=='object'||!(+p.hp>0)||!(+p.kg>0))return null;
  const n=k=>isFinite(+p[k])&&+p[k]>0?+p[k]:undefined,b=Object.assign({},CAR.base,car.base||{});
  const sp={n:car.name,hp:+p.hp,kg:+p.kg,drive:v27DriveOfDefault(car),front:n('front')||b.front||53,gears:clamp(Math.round(n('gears')||6),1,10),v1:n('v1')||45,shift:n('shift')||0.12,
-  t60:n('t60'),t100:n('t100'),q:n('q'),trap:n('trap'),vmax:n('vmax')||b.maxSpeed*0.22,lim:!!p.lim,df:n('df')||0,cda:n('cda')||(car.kind==='truck'||car.kind==='suv'?1.3:undefined),src:String(p.src||'From the car file').slice(0,300)};
+  t60:n('t60'),t100:n('t100'),q:n('q'),trap:n('trap'),tested:n('tested'),vmax:n('vmax')||b.maxSpeed*0.22,lim:!!p.lim,df:n('df')||0,cda:n('cda')||(car.kind==='truck'||car.kind==='suv'?1.3:undefined),src:String(p.src||'From the car file').slice(0,300)};
  const G=V4P_GEAR[car.id]||{};sp.rpm=n('rpm')||G.rpm;const gr=Array.isArray(p.gr)&&p.gr.every(x=>+x>0)?p.gr.map(Number):G.gr;if(gr){sp.gr=gr.slice(0,10);sp.gears=sp.gr.length;sp.v1=sp.gr[0];}
  if(!sp.t60&&!sp.q&&!sp.t100)return null;return sp;}
 export function v4pAutoCls(car){const b=Object.assign({},CAR.base,car.base||{});if(car.kind==='truck'||(car.kind==='suv'&&b.mass>=1800))return 'truck';if(car.kind==='open')return 'hyper';
  const hpt=b.power*1.25/(b.mass/1000);return hpt<110?'economy':hpt<300?'sports':hpt<480?'super':'hyper';}
 function v4pClsOf(sim,car){const o=(sim.save.perfCls||{})[car.id];return V4P_TPL[o]?o:v4pAutoCls(car);}
 export function v4pInfo(sim,car){ // where a car's performance comes from: published data, its car file, or a class template
- car=car||curCar(sim);const pk=v4pPkgPerf(car);if(pk)return {sp:pk,real:true,src:pk.src};
- const r=V4P_SPEC[car.id];if(r)return {sp:r,real:true,src:r.src};
+ car=car||curCar(sim);const pk=v4pPkgPerf(car),known=pk||V4P_SPEC[car.id];if(known)return {sp:sim.as48?known:v4pTrue(car.id,known),real:true,src:known.src};
  const b=Object.assign({},CAR.base,car.base||{}),cls=v4pClsOf(sim,car),t=V4P_TPL[cls];
  return {sp:Object.assign({},t,(V4P_GEAR[car.id]&&V4P_GEAR[car.id].rpm)?{rpm:V4P_GEAR[car.id].rpm}:{},{n:car.name,hp:Math.round(b.power*1.25),kg:b.mass,drive:v27DriveOfDefault(car),front:b.front,vmax:Math.round(b.maxSpeed*0.22),lim:true,cls}),real:false,cls,tpl:t,
   src:'No published data: '+t.n+' template ('+t.d+'), scaled to this car\'s '+Math.round(b.power*1.25)+' hp and '+Math.round(b.mass)+' kg.'};}
@@ -112,7 +116,7 @@ export function v4pModelOf(sim,car){
 export const V42_DCAP=1.2;
 function v42DriftTyres(sim,car,c){const t=lookOf(sim,car).tyre;return t==='drift'||(!!c&&c.gm==='drift'&&(sim.save.opts.acc||'auto')!=='all');}
 export const QUICK=1.02; // Adam, Dec 25: like the tested times, but "a squeak faster perhaps". With 2% more push and grip most cars are about 0.1 s quicker to 60 mph than their test
-const HOOKS={ford_mustang_mach1_2021:1.03,toyota_ae86_trueno:1.75},PUSH={toyota_ae86_trueno:0.72}; // with real wheel slip its slow shift to third falls just before 60 mph, in the test just after: a little more grip makes up for it.
+const HOOKS={toyota_ae86_trueno:1.75},PUSH={toyota_ae86_trueno:0.72}; // launch grip and push of a car whose test they would miss without: the AE86's
  // The AE86 has no traction control, so its grip has to be real: that of its stops. The fit had blamed the tyres for its slow launch and let all 118 hp reach the road; now 73% do, which also stands for the driver's weight, and the times are the same
 function v4pLate(M){ // where power sets the pace, the quarter mile and 0-60 of a test do not always agree in this simple model: 0-60 leads
  const goal=M.info.real&&M.sp.t60;return goal?clamp(v4pRun(M,25).t60/goal,1,1.1):1;}

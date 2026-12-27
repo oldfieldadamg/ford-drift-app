@@ -25,8 +25,8 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 ## Waiting for the test page (not in 6.0), from `claude/project-thread-vskbp8`
 
 - **Wheels of real makers**: Enkei RPF1, RS Watanabe R-type, TE37 Gravel, BBS RS, Work Meister S1, all with their real sizes and offsets, darker tires with raised lettering that stretch or bulge with the rim (`docs/wheels.md`, `docs/tyres.md`). Adam asked for them on Dec 27 and has seen only pictures.
-- **Real specs of every car** (`docs/vehicle-specs.md`, `node tools/vehicle-specs.mjs`). What differs in the driving is only listed, not changed: gear speeds of the Dark Horse, Mach 1, Ford GT and Corvette, and the Raptor R's 700 hp (2024: 720). Adam is asked whether to correct them.
-- What's New, two lines: ["Real wheels", "Enkei RPF1, RS Watanabe, BBS RS, Work Meister S1 and the TE37 Gravel join the TE37, each in the sizes and offsets it is really made in, with your car's number of lugs."], ["Real tires", "Darker rubber with raised letters and the size on the sidewall. Narrow tires stretch over wide rims, wide ones bulge."]
+- **Real specs of every car** (`docs/vehicle-specs.md`, `node tools/vehicle-specs.mjs`). Corrected from it, not driven by Adam yet: the gears of the Dark Horse, Mach 1, Ford GT and Corvette are the real ones (their road tests are still met), and the Raptor R is the 2024 truck with 720 hp (`RATIOS` and `NEWER` in `physics/drivetrain.js`). The automatic gearbox leaves out a lower gear that spinning tires would have at its redline at once (`holdGear()`). The drift bot drives as before.
+- What's New, three lines: ["Real wheels", "Enkei RPF1, RS Watanabe, BBS RS, Work Meister S1 and the TE37 Gravel join the TE37, each in the sizes and offsets it is really made in, with your car's number of lugs."], ["Real tires", "Darker rubber with raised letters and the size on the sidewall. Narrow tires stretch over wide rims, wide ones bulge."], ["Real gears", "The Dark Horse, Mach 1, Ford GT and Corvette have the gear ratios of the real cars, and the Raptor R has the 720 hp of the 2024 truck."]
 
 ## Next
 

@@ -15,8 +15,9 @@ export const real = JSON.parse(fs.readFileSync(new URL('../data/real-cars.json',
 
 const AXLES = [['front', 'Front'], ['back', 'Back']];
 
+const ROLLING = 0.97; // a tire on the road against its height: 305/30R20 is 27.2 in tall and turns 764 times a mile (tiresize.com)
 /** Speed in each gear at the redline, mph. */
-export const gearSpeeds = (gears, final, size, rpm) => gears.map(g => rpm / 60 * Math.PI * tall(size) / 1000 / (g * final) / V4P_MPH);
+export const gearSpeeds = (gears, final, size, rpm) => gears.map(g => rpm / 60 * Math.PI * ROLLING * tall(size) / 1000 / (g * final) / V4P_MPH);
 
 /** What the game counts with and draws, in the units of the file: mm, kg, hp. */
 export function inGame(id) {
@@ -57,7 +58,7 @@ export const FIGURES = {
   trackFront: ['Track, front', 'mm', share(0.02)], trackBack: ['Track, back', 'mm', share(0.02)],
   mass: ['Weight, ready to drive', 'kg', share(0.02)], dry: ['Weight, dry', 'kg'], front: ['Weight on the front wheels', '%', within(1.5)],
   power: ['Power', 'hp', share(0.01)], powerAt: ['at', 'rpm'], torque: ['Torque', 'lb-ft'], torqueAt: ['at', 'rpm'], redline: ['Redline', 'rpm', share(0.02)],
-  drive: ['Driven wheels', '', same], gearCount: ['Gears', '', same], gears: ['Speed in each gear at the redline', 'mph', share(0.07)], final: ['Final drive', ''], low: ['Low range', ''],
+  drive: ['Driven wheels', '', same], gearCount: ['Gears', '', same], gears: ['Speed in each gear at the redline', 'mph', share(0.05)], final: ['Final drive', ''], low: ['Low range', ''],
   tireFront: ['Tire, front', '', same], tireBack: ['Tire, back', '', same], rimFront: ['Rim, front', 'in', same], rimBack: ['Rim, back', 'in', same],
   offsetFront: ['Offset, front', 'mm', within(1)], offsetBack: ['Offset, back', 'mm', within(1)], lugs: ['Lug nuts', '', same], boltCircle: ['Bolt circle', 'mm', within(0.1)],
   discFront: ['Brake disc, front', 'mm'], discBack: ['Brake disc, back', 'mm'], steering: ['Steering ratio', ': 1'],
