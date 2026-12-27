@@ -9,17 +9,25 @@ import { boardsPage } from '../online/boards-page.js';
 import { communityPage } from '../online/community-page.js';
 import { bestsPage } from './bests-page.js';
 import { tuningPage, tuningView } from './tuning.js';
-import { workshopPage, workshopView } from '../workshop/page.js';
 
 const PAGES = { drive: 'DRIVE', garage: 'GARAGE', tuning: 'TUNING', settings: 'SETTINGS', help: 'HELP' };
 const INSIDE = { workshop: 'garage', boards: 'drive', community: 'drive', bests: 'drive' }; // pages without a tab of their own, and the page they belong to
+
+let bench;
+/** The Car Workshop's page, or what stands for it until it is there: it is only downloaded when it is opened for the first time. */
+function workshopPage(game, redraw, view) {
+  if (bench) return bench(game, redraw, view);
+  const said = el('p.note', { role: 'status' }, 'Loading\u2026');
+  import('../workshop/page.js').then(m => { bench = m.workshopPage; redraw(); }, e => { console.info(e); said.textContent = 'This page could not be loaded. Check your connection and open it again.'; });
+  return [el('div.buttons', {}, button('\u2039 GARAGE', { key: 'w-back', onclick: () => game.show('garage') })), el('h2', {}, 'Car Workshop'), said];
+}
 
 /**
  * root: #menu in index.html. game: { sim, choice, own, broken, canResume, pick(change), pickCar(id), changed(), dressed(), set(key, value, now), show(page), start(), resume(), build(), edit(id), clearGhosts(), resetAll(), workshop, online, report() }. workshop: from crafting.js, online: from connecting.js.
  * area is the free part of the screen, where the car is seen.
  */
 export function createMenu(root, game) {
-  const views = { drive: driveView(), garage: garageView(), tuning: tuningView(), workshop: workshopView(), bests: {} }, make = { drive: drivePage, garage: garagePage, tuning: (g, again, view) => tuningPage(g, again, undefined, view), settings: settingsPage, help: helpPage, workshop: workshopPage, boards: boardsPage, community: communityPage, bests: bestsPage };
+  const views = { drive: driveView(), garage: garageView(), tuning: tuningView(), workshop: { more: false, from: '' }, bests: {} }, make = { drive: drivePage, garage: garagePage, tuning: (g, again, view) => tuningPage(g, again, undefined, view), settings: settingsPage, help: helpPage, workshop: workshopPage, boards: boardsPage, community: communityPage, bests: bestsPage };
   let at = 'drive', busy = false;
   const area = el('div.view', { title: 'Drag to turn the car' }), name = el('div.carname', { 'aria-live': 'polite' }), credits = el('div.credits'), page = el('div.page', { tabIndex: -1 }), what = el('div.what');
   const resume = button('RESUME', { key: 'resume', onclick: () => (own() ? own().other[1]() : game.resume()) }), start = button('START', { key: 'start', onclick: () => (own() ? own().main[1]() : game.start()) }, 'main');
