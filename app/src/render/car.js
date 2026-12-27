@@ -167,7 +167,7 @@ export function createCar(model, kinds, inside) {
       for (const w of wheels) w.hidden.position.z = w.middle;
       if (!wheels.length) return;
       const own = i => layout.w[i], rubber = !SLICKS.includes(model.id); // the F1 car's tyres have no tread
-      const all = wheels.map((_, i) => i), fitted = () => addTyres(all.map(i => ({ r: own(i).r, rim: own(i).rim, half: own(i).hw, bead: own(i).bead })));
+      const all = wheels.map((_, i) => i), fitted = () => addTyres(all.map(i => { const { r, rim, hw, bead, own: half, usual } = own(i); return { r, rim, half: hw, bead, own: half, usual }; }));
       if (!custom) { if (soft) fitted(); return; }
       if (forged) { addVolk(look, id, finish || paint); for (const w of wheels) w.hidden.position.z = w.middle + w.out; }
       else addStyled(look.wStyle, 0, all, i => layout.w[i].lip, i => layout.w[i].out / 0.95); // the styles have their edge at 0.95 of the width

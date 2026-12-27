@@ -14,21 +14,30 @@ const CUT = [[0.6, 0], [0.82, 0.9], [1.04, 1], [1.18, 0.75], [1.34, 0.45], [1.46
 const MM = 0.01017; // game units
 const between = (list, x) => { let i = 1; while (i < list.length - 1 && x > list[i][0]) i++; const [a, b] = [list[i - 1], list[i]], t = Math.min(1, Math.max(0, (x - a[0]) / (b[0] - a[0]))); return a[1] + (b[1] - a[1]) * t; };
 
-/** The outline of a tyre: a list of { d, z, r, nz, nr } from the middle to the rim, and the length of the sidewall. */
-export function outline(kind, { r, rim, half, bead }) {
-  // Down from the widest place the sidewall goes to wherever the rim holds it: inwards on a narrow rim, outwards on a wide one
-  const list = OUTLINE[kind].map(([d, z, down]) => ({ d, z: (z ?? USUAL) * half + (bead - USUAL * half) * Math.max(0, (d - WIDEST) / (2 - WIDEST)) ** 1.5, r: r - down * (r - rim) }));
+/**
+ * The outline of a tyre: a list of { d, z, r, nz, nr } from the middle to the rim, and the length of the sidewall.
+ * own and usual: half the tyre's width and half the rim's on the rim that the tyre is measured on. On another rim the tread stays as it is, and the sidewall keeps its length: a wide rim pulls it flat, a narrow one makes it bulge.
+ */
+export function outline(kind, { r, rim, half, bead, own = half, usual = bead }) {
+  const list = OUTLINE[kind].map(([d, z, down]) => ({ d, z: (z ?? USUAL) * own + (usual - USUAL * own) * Math.max(0, (d - WIDEST) / (2 - WIDEST)) ** 1.5, r: r - down * (r - rim) }));
+  const edge = list.findIndex(p => p.d > 1), side = list.slice(edge), length = l => l.reduce((sum, p, i) => (i ? sum + Math.hypot(p.z - l[i - 1].z, p.r - l[i - 1].r) : 0), 0), long = length(side);
+  if (Math.abs(bead - usual) > 1e-6) {
+    const [a, b] = [side[0], side.at(-1)], line = (p, q) => { const z = q.z - p.z, down = q.r - p.r, l = Math.hypot(z, down); return [z / l, down / l, l]; };
+    const [z0, r0, l0] = line(a, b), [z1, r1, l1] = line(a, { z: bead, r: b.r });
+    const place = side.map(p => { const z = p.z - a.z, down = p.r - a.r; return [(z * z0 + down * r0) / l0, z * r0 - down * z0]; }); // how far along the straight line from shoulder to rim, and how far beside it
+    const laid = k => place.map(([t, beside]) => ({ z: a.z + z1 * t * l1 + r1 * beside * k, r: a.r + r1 * t * l1 - z1 * beside * k }));
+    let [low, high] = [0.06, 4];
+    for (let n = 0; n < 24; n++) { const k = (low + high) / 2; if (length(laid(k)) > long) high = k; else low = k; }
+    laid(low).forEach((p, i) => Object.assign(side[i], p));
+  }
   list.forEach((p, i) => {
     const a = list[i - 1] || { z: -list[1].z, r: list[1].r }, b = list[i + 1] || p, z = b.z - a.z, down = b.r - a.r, l = Math.hypot(z, down) || 1;
     p.nz = -down / l; p.nr = z / l;
   });
-  const edge = list.findIndex(p => p.d > 1), side = list.slice(edge);
-  let long = 0;
-  for (let i = 1; i < side.length; i++) long += Math.hypot(side[i].z - side[i - 1].z, side[i].r - side[i - 1].r);
   return { list, edge: side[0], long };
 }
 
-/** size: { r, rim, half, bead } in game units. The axle is Z, the outer side +Z. */
+/** size: { r, rim, half, bead, own, usual } in game units, see outline(). The axle is Z, the outer side +Z. */
 export function tyreGeometry(kind, size) {
   const { list, edge } = outline(kind, size), pattern = kind === 'dirt' ? DIRT : ROAD, { period, half: wide, middle, lugs } = pattern;
   const times = Math.max(8, Math.round(2 * Math.PI * size.r / (period / wide * edge.z))), turn = 2 * Math.PI / times; // the pattern keeps its proportions on every width
