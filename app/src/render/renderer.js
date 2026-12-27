@@ -59,7 +59,7 @@ export function createRenderer(canvas) {
   sun.shadow.normalBias = 0.6;
   sun.shadow.radius = 2;
   scene.add(sun, sun.target, around);
-  let dome, mirror, before = false;
+  let dome, mirror, before = false, room; // room: a scene of its own in place of the track, see shop/room.js
   // The driver's cabin has a scene of its own, drawn over the first one with the same light.
   const cabin = new Scene(), cabinSun = new DirectionalLight(0xffffff, sun.intensity), cabinSky = new HemisphereLight(0xffffff, 0xffffff, around.intensity), behind = new PerspectiveCamera(20, 1, 5, 9000), count = { draws: 0, triangles: 0 };
   cabin.add(cabinSun, cabinSky);
@@ -131,7 +131,9 @@ export function createRenderer(canvas) {
 
   const picture = {
     early: null, // (gl, camera): called before each picture, for what makes pictures of its own
-    scene, cabin, setSky,
+    gl, scene, cabin, setSky,
+    /** next: a room that everything is drawn in from now on, with its own light, or nothing for the track. */
+    enter(next) { room = next; },
     get aspect() { return camera.aspect; },
     /** Pixels drawn per screen pixel. */
     setRatio(v) { ratio = v; }, // from the next picture on
@@ -151,6 +153,7 @@ export function createRenderer(canvas) {
       camera.far = 30000;
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld();
+      if (room) { room.prepare(camera); render(room.scene, camera); return; }
       picture.early?.(gl, camera);
       if (inside?.mirror && before) reflect(inside.mirror, inside.thin);
       before = true;

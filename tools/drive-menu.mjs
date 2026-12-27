@@ -121,7 +121,12 @@ async function visit({ newPage, origin, check }) {
   await page.waitForFunction(() => game.choice.car === 'toyota_ae86_trueno' && !document.querySelector('#menu.busy'));
   await page.click(press('part-paint'));
   await page.click(press('paint-Grabber Blue'));
+  await page.waitForFunction(() => game.shopping.here, null, WAIT);
+  await page.waitForTimeout(300);
+  const inside = await page.evaluate(() => { const { draws, triangles } = game.renderer.info; return { draws, triangles }; });
   await page.click(press('page-drive'));
+  await page.waitForFunction(() => !game.shopping.here, null, WAIT);
+  check('GARAGE and SHOP stand in the tuner shop, DRIVE on the track', inside.draws < 60 && inside.triangles < 245000, `${inside.draws} draws, ${inside.triangles} triangles in the shop`);
   check('a road car goes back on the road', await page.evaluate(() => [game.choice.track, document.querySelector('[data-key="side-on"]').getAttribute('aria-pressed')].join()) === 'depot,true', await page.evaluate(() => game.choice.track));
   await page.click(press('mode-drift'));
   await page.evaluate(s => document.querySelector(s).click(), press('track-fair'));

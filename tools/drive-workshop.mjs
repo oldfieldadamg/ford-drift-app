@@ -159,7 +159,7 @@ async function fromLive(tools) {
   await page.click(press('resume'));
   await says(page, 'is saved');
   await picture(page, shots, 'editing');
-  const [next, live, tune] = [await stored(page, 'ford_racing_drift_next'), JSON.stringify(await stored(page, 'ford_racing_drift')), await page.evaluate(() => [game.sim.tuning.sliders().find(s => s.def.k === 'mass').value, game.sim.save.tuneBy.mine?.power].join())];
+  const [next, live, tune] = [await stored(page, 'ford_racing_drift_next'), JSON.stringify(await stored(page, 'ford_racing_drift')), await page.evaluate(() => [Math.round(game.sim.params.mass), game.sim.save.tuneBy.mine?.power].join())];
   check('a car from v4.8 is changed as a copy', next.length === 1 && next[0].name === 'My better car' && next[0].bin === car.bin && next[0].look.stripe === 'lemans' && stripes === 'lemans' && live === old && tune === '900,', `${next.map(c => c.name).join()}, ${tune}`);
   await page.click(press('w-close'));
   await page.click(press('w-del-mine'));

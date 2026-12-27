@@ -30,6 +30,7 @@ import { createController } from './controller.js';
 import { createCrafting } from './crafting.js';
 import { createCrawling } from './crawling.js';
 import { createFilming } from './filming.js';
+import { createShopping } from './shopping.js';
 import { createSeating } from './seating.js';
 import { createCars } from './players-cars.js';
 import { createSounds } from './sounds.js';
@@ -373,7 +374,9 @@ async function start() {
 
   const pose = {}, calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches, showroom = createShowroom(menu.area, calm);
   const filming = createFilming({ get sim() { return sim; }, stage, cars, choice, light, get home() { return menu.home; } }, calm);
+  const shopping = createShopping({ get sim() { return sim; }, stage, showroom, get page() { return menu.page; }, screen }, calm);
   function draw(blend, dt, time) {
+    shopping.leave();
     const { state, params, save } = sim;
     blendPose(before, after, blend, pose);
     rivals.update(blend, pose);
@@ -386,6 +389,7 @@ async function start() {
     loading.done();
   }
   function drawMenu(dt) {
+    if (shopping.draw(crafting.size || sim.garage.car, dt)) { loading.done(); return; }
     const standing = stage.settle(sim, readPose(sim.state)), size = { width: screen.clientWidth, height: screen.clientHeight }, view = filming.view(standing, size, dt) || showroom.view(standing, crafting.size || sim.garage.car, size, dt);
     if (stage.hills) view.eye[1] = Math.max(view.eye[1], stage.hills.height(view.eye[0], view.eye[2]) + 12);
     stage.draw(sim, standing, view, dt);
@@ -420,7 +424,7 @@ async function start() {
     const { createTestHooks } = await import('./test-hooks.js');
     window.game = createTestHooks({
       get sim() { return sim; }, get paused() { return paused; }, get choice() { return choice; }, get camera() { return camera; }, set camera(c) { camera = c; }, get sharp() { return sharp; }, get shown() { return cars.shown; },
-      renderer, touch, hud, rivals, stage, crawling, seating, filming, replay, sounds, menu, builder: building.builder, workshop: crafting, online, pause, finish: press.finish, advance, draw, drawMenu, toMenu,
+      renderer, touch, hud, rivals, stage, crawling, seating, filming, shopping, replay, sounds, menu, builder: building.builder, workshop: crafting, online, pause, finish: press.finish, advance, draw, drawMenu, toMenu,
       open(want) { free = true; return open(want); },
       stand() { before = stage.settle(sim, readPose(sim.state)); after = { ...before }; return after; },
     });

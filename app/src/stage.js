@@ -37,7 +37,9 @@ export function createStage(canvas, scenery) {
   renderer.early = (gl, camera) => { hollows.prepare(gl, camera); cover.prepare(gl, camera, renderer.scene.children.filter(o => o.isGroup && o !== track.group && o !== river?.group), !inside && smoke.count > 0); };
   canvas.addEventListener('webglcontextlost', surfaces.photos.lost);
   renderer.scene.add(marks.mesh, hollows.mesh, ...earth.meshes, smoke.mesh, life.mesh, guide.mesh);
-  let tall; // height of the car
+  let tall, room, outside; // tall: height of the car. room: the shop, while the car stands in it. outside: { sky, env, wet } of the track
+  /** The light on the car. */
+  function shine({ sky, env, wet, glare }) { kinds.setEnv(env, glare); surfaces.light(sky, wet ? 1 : 0); kinds.grime.light(sky); }
   const middle = state => state._g34?.h || 5; // height of the centre of gravity
   return {
     renderer,
@@ -62,13 +64,12 @@ export function createStage(canvas, scenery) {
     /** Other weather or another time of day over the same track. Returns the reflections too. */
     setLight(sim, weather) {
       const sky = skyFor(THEMES[sim.track.theme], weather), env = renderer.setSky(sky);
-      kinds.setEnv(env);
       cockpit.light(sky, env);
       wet = weather.sky === 'rain';
-      surfaces.light(sky, wet ? 1 : 0);
+      outside = { sky, env, wet };
+      if (!room) shine(outside);
       smoke.light(sky);
       earth.light(sky);
-      kinds.grime.light(sky);
       river?.light(sky);
       lamps = lampPower(weather);
       track.light({ night: 0.75, dusk: 0.5 }[weather.tod] || 0, sky, env);
@@ -78,10 +79,25 @@ export function createStage(canvas, scenery) {
     setCar(model, { extra, id } = {}) {
       const made = createCar(model, kinds, this.insideOf(model, id));
       if (extra) made.group.add(extra);
-      if (car) { renderer.scene.remove(car.group); car.dispose(); }
-      renderer.scene.add((car = made).group);
+      if (car) { car.group.removeFromParent(); car.dispose(); }
+      (room || renderer).scene.add((car = made).group);
       shown = model;
       feet = feetOf(model.meta.wheels, model.meta.dims.len, model.meta.dims.wid);
+    },
+    /** Puts the car into a room, from shop/room.js, or with nothing back onto its track. */
+    stand(next) {
+      if (next === room) return;
+      room = next;
+      renderer.enter(room && { scene: room.scene, prepare: camera => room.prepare(camera, shown.meta.dims) });
+      if (car) (room || renderer).scene.add(car.group);
+      shine(room || outside);
+    },
+    /** The car in that room. view: { eye, target, fov, aside, near }. */
+    drawIn(sim, pose, view) {
+      car.update(pose, { lock: sim.lock, hand: false, boosting: false, braking: false, cgHeight: 5, inside: false, open: false });
+      kinds.grime.update(false, car.inner, car.wheels, 0);
+      surfaces.lamps(0, pose, sim.state.car.len, shown.meta.dims, false);
+      renderer.draw(view, [0, 0, 0]);
     },
     /** Paint, stripes, wheels and ride height: of the car in use, or of one in the Workshop. */
     dress(sim, { id, look, paint, ride, builtin } = sim.car) {

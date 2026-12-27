@@ -4,11 +4,13 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { insideOf } from '../src/cockpit/interiors/outside.js';
+import { furnish } from '../src/cockpit/interiors/index.js';
 import { trianglesOf } from '../src/cockpit/interior.js';
 import { smoothGlass } from '../src/core/smooth-glass.js';
 import { carFromPkg } from '../src/physics/cars.js';
 import { data } from './load.js';
 
+await furnish('f150_raptor_r'); // as when the game loads the car
 const MUSTANG = { id: 'mustang', name: 'Mustang', builtin: true, len: 52, wid: 22, h: 14 }, IDS = ['f150_raptor_r', 'mustang', 'chevrolet_corvette_c8'];
 const carOf = id => (id === 'mustang' ? MUSTANG : carFromPkg(data.cars[id]));
 const model = id => { const b = gunzipSync(fs.readFileSync(new URL(`../data/models/${id}.bin`, import.meta.url))); return { meta: data.models[id], buffer: b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }; };

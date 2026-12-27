@@ -161,7 +161,7 @@ async function one(tools, name) {
     await go('track-grid'); await see('all tracks', true); await go('track-grid');
     await page.evaluate(() => { game.sim.save.track = 'fair'; });
     await go('track-fair');
-    await show('garage'); await page.waitForSelector(press('part-cars'));
+    await show('garage'); await page.waitForSelector(press('part-cars')); await page.waitForFunction(() => game.shopping.here, null, WAIT);
     for (const p of ['cars', 'paint', 'wheels']) {
       await go(`part-${p}`);
       if (p === 'paint') await go('stripe-lemans');

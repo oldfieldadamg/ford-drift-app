@@ -1,4 +1,5 @@
 // Fetches data files. Each track and car is its own download.
+import { furnish } from '../cockpit/interiors/index.js';
 import { CARS, filesFor } from './choose.js';
 import { loadGrowth } from './growth.js';
 import { loadSavedCar } from './saved-cars.js';
@@ -47,10 +48,10 @@ async function picture(id) {
 
 /** { settings, model: { meta, buffer, picture } } of a car that comes with the game, or of one the player made (saved: also a changed copy of one of the game's). The Mustang's settings are built in. */
 export async function loadCar(id, saved = !Object.hasOwn(CARS, id)) {
-  if (saved) return loadSavedCar(id);
+  if (saved) { await furnish(id); return loadSavedCar(id); }
   const file = name => `../../data/${name}`;
   const [settings, meta, buffer] = await Promise.all([
-    carFiles[file(`cars/${id}.json`)]?.(), modelFiles[file(`models/${id}.json`)](), modelBins[file(`models/${id}.bin`)]().then(bytes),
+    carFiles[file(`cars/${id}.json`)]?.(), modelFiles[file(`models/${id}.json`)](), modelBins[file(`models/${id}.bin`)]().then(bytes), furnish(id),
   ]);
   return { settings, model: { id, meta, buffer, picture: meta.picture && await picture(id) } };
 }

@@ -108,6 +108,7 @@ export function createMenu(root, game) {
     get open() { return !root.hidden; },
     /** The start screen, while it is shown. */
     get home() { return !root.hidden && at === 'home' ? home : undefined; },
+    get page() { return root.hidden ? '' : at; },
     hide() { game.workshop.show(false); at = at === 'home' ? 'drive' : INSIDE[at] || at; root.hidden = true; },
     /** 1: the next page, -1: the one before. */
     turn(by) { if (at === 'home') { show('drive'); return; } const ids = Object.keys(PAGES); show(ids[(ids.indexOf(INSIDE[at] || at) + by + ids.length) % ids.length]); },
