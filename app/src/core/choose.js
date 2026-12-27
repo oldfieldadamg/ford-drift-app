@@ -27,8 +27,9 @@ const MOUNTAIN = { haruna: 'haruna', irohadown: 'iroha', irohaup: 'iroha' };
 /** { [track id]: short name } */
 export const TRACKS = { ...BUILT_IN, ...PARK, ...REAL, ...SURVEYED, ...TOUGE };
 
-/** Which data files a track needs: { real: bool, touge: mountain or undefined, survey: bool }. */
-export const filesFor = track => ({ real: track in REAL, touge: MOUNTAIN[track], survey: track in SURVEYED || track in PARK });
+const TREELESS = ['skid', 'depot', 'rocktrail'];
+/** Which data files a track needs: { real: bool, touge: mountain or undefined, survey: bool, growth: set of core/growth.js }. */
+export const filesFor = track => ({ real: track in REAL, touge: MOUNTAIN[track], survey: track in SURVEYED || track in PARK, growth: MOUNTAIN[track] || track in SURVEYED ? 'woods' : TREELESS.includes(track) ? undefined : 'trees' });
 
 /** Race types: tandem is Drift behind a lead car. */
 export const MODES = { drift: 'Drift', tandem: 'Tandem drift', ta: 'Time attack', race: 'Race', drag: 'Drag run' };

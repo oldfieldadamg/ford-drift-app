@@ -1,5 +1,6 @@
 // Material numbers in the car models, as three.js materials.
-import { Color, DoubleSide, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, Vector3, Vector4 } from 'three';
+import { Color, DoubleSide, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, Vector3, Vector4, ShaderChunk } from 'three';
+import { CAR_SUN, throughCanopy } from '../world/canopy.js';
 import { tyreMaterial } from './tyre.js';
 
 export const PLAIN = 0, PAINT = 1, LIGHT = 2, TAIL = 3, GLASS = 4, METAL = 10, PICTURE = 11; // PICTURE: see car-pictures.js
@@ -51,7 +52,7 @@ export function carMaterials(env) {
   const shared = { envMap: env, envMapIntensity: 0.7, side: DoubleSide };
   const lit = (Type, options, name, change) => {
     const m = new Type({ ...shared, ...options });
-    m.onBeforeCompile = shader => { shader.vertexShader = shader.vertexShader.replace('#include <shadowmap_vertex>', SUNLIT); shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', SEEN).replace('#include <lights_fragment_maps>', LACQUER); change?.(shader); };
+    m.onBeforeCompile = shader => { shader.vertexShader = shader.vertexShader.replace('#include <shadowmap_vertex>', SUNLIT); shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', SEEN).replace('#include <lights_fragment_maps>', LACQUER).replace('#include <common>', '#include <common>\nuniform float uCarSun;'); shader.uniforms.uCarSun = CAR_SUN; throughCanopy(shader, ShaderChunk.lights_fragment_begin, 'uCarSun'); change?.(shader); };
     m.customProgramCacheKey = () => name;
     return m;
   };

@@ -34,7 +34,10 @@ test('a drone films a slide from outside, the helicopter circles the other race 
   const right = life.drone.y - life.drone.x;
   run(drift, { ...pose, vx: 200, vy: -200 });
   assert.ok(right * (life.drone.y + life.drone.x) < 0, 'changes sides with the slide');
+  const [flies] = life.mesh.userData.movers; // render/rebuild.js has to know what flies
+  assert.ok(flies);
   run({ gm: 'race' }, pose, 1);
+  assert.ok(life.mesh.userData.movers.length === 1 && life.mesh.userData.movers[0] !== flies, 'now the helicopter');
   assert.ok(!life.drone && Math.abs(Math.hypot(life.helicopter.x, life.helicopter.y) - 1000) < 1);
   life.update(drift, pose, 1 / 60, false);
   assert.equal(life.mesh.visible, false);

@@ -1,4 +1,5 @@
 // Mountain roads: hillside, guard rails, retaining walls, corner boards, forest and lakes.
+import { grow } from './woods.js';
 import { elevAt } from '../../physics/terrain.js';
 import { trackQuery } from '../../physics/track.js';
 import { animTag, capBeg, capEnd } from './capture.js';
@@ -107,18 +108,19 @@ export function forester(X,free){
  const tree=(x,z,lod,near)=>{const c=cell(x,z);if(occ.has(c)||!free(x,z,near))return false;
   occ.add(c);const y=elevAt(T,x,z)-2,a0=main.a.length,r=rnd();
   if(r<0.68){ // sugi (Japanese cedar): tall, dark, narrow
-   const h=170+rnd()*170,g=0.8+rnd()*0.35,col=[.09*g,.2*g,.1*g];
+   const h=170+rnd()*170,g=0.8+rnd()*0.35,col=[.09*g,.2*g,.1*g];if(near)solid.push([x,z,4]);
+   if(X.woods){grow(X,x,y,z,h,g);return true;}
    if(lod<2)main.lathe([[3.2,0],[2,h*0.35]],4,[.3,.2,.13],0,x,y,z);
    const c0=main.a.length;
    if(lod<1){main.lathe([[0,0],[h*0.12,0],[0,h*0.5]],6,col,0,x,y+h*0.22,z);main.lathe([[h*0.085,0],[0,h*0.5]],6,col,0,x,y+h*0.5,z);}
    else main.lathe([[0,0],[h*0.11,0],[0,h*0.82]],5,col,0,x,y+h*0.18,z);
    ruffle(main.a,c0,x,y+h*0.2,z,h*0.1,h*0.8,false);
    {const l0=low.a.length;low.lathe([[h*0.115,0],[0,h*0.8]],4,col,40,x,y+h*0.2,z);ruffle(low.a,l0,x,y+h*0.2,z,h*0.115,h*0.8,false);}
-   if(near)solid.push([x,z,4]);
   }else{ // broadleaf: mostly green, some maples turning
-   const h=110+rnd()*110,q=rnd(),col=q<0.08?[.72,.2,.08]:(q<0.16?[.78,.55,.1]:[.2+rnd()*.06,.34+rnd()*.08,.14]);
+   const h=110+rnd()*110,q=rnd(),col=q<0.08?[.72,.2,.08]:(q<0.16?[.78,.55,.1]:[.2+rnd()*.06,.34+rnd()*.08,.14]);if(near)solid.push([x,z,4]);
+   if(X.woods){grow(X,x,y,z,h,col[1]*2.6,q);return true;}
    if(lod<2)main.lathe([[3,0],[2,h*0.45]],4,[.32,.24,.16],0,x,y,z);
-   {const r0=h*0.3,c0=main.a.length,l0=low.a.length;main.lathe([[0,0],[r0*0.75,0],[r0,h*0.18],[r0*0.8,h*0.4],[0,h*0.52]],lod<1?6:5,col,0,x,y+h*0.38,z);low.lathe([[0,0],[r0,h*0.24],[0,h*0.52]],4,col,40,x,y+h*0.38,z);ruffle(main.a,c0,x,y+h*0.38,z,r0,h*0.52,true);ruffle(low.a,l0,x,y+h*0.38,z,r0,h*0.52,true);}if(near)solid.push([x,z,4]);
+   {const r0=h*0.3,c0=main.a.length,l0=low.a.length;main.lathe([[0,0],[r0*0.75,0],[r0,h*0.18],[r0*0.8,h*0.4],[0,h*0.52]],lod<1?6:5,col,0,x,y+h*0.38,z);low.lathe([[0,0],[r0,h*0.24],[0,h*0.52]],4,col,40,x,y+h*0.38,z);ruffle(main.a,c0,x,y+h*0.38,z,r0,h*0.52,true);ruffle(low.a,l0,x,y+h*0.38,z,r0,h*0.52,true);}
   }
   animTag(main,a0,2,(x*0.013+z*0.007)%6.28);for(let q=a0;q<main.a.length;q+=12)main.a[q+10]=y;for(let q=0;q<low.a.length;q+=12){low.a[q+9]=(x*0.013+z*0.007)%6.28;low.a[q+10]=y;}X.flushTrees();return true;};
  return {tree,solid};

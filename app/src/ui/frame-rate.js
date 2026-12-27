@@ -32,12 +32,12 @@ export function createFrameRate(box, on, always) {
   return {
     /** Only in a run: menus, the replay and the Track Builder draw at their own pace. */
     show(driving) { box.hidden = !(driving && (always || on())); },
-    /** After every picture. sharp: of sharpness.js. info: of the renderer. steady: false while a run is still loading its last things. */
+    /** After every picture. sharp: of sharpness.js. info: of the renderer; its share: how many of the pixels are drawn, when rebuild.js puts the picture together. steady: false while a run is still loading its last things. */
     frame(seconds, sharp, info, steady) {
       const m = box.hidden || !steady ? undefined : meter.frame(seconds);
       if (!m) return;
       const three = v => String(v).padStart(3), phone = document.body.classList.contains('touchui'); // two short lines fit between a phone's controls
-      box.textContent = `${three(m.fps)} FPS  LOW ${three(m.low)}${phone ? '\n' : '  '}SHARP ${three(Math.round(sharp.ratio / sharp.most * 100))}%${always ? `${phone ? '\n' : '  '}${info.draws} draws  ${Math.round(info.triangles / 1000)}k tri` : ''}`;
+      box.textContent = `${three(m.fps)} FPS  LOW ${three(m.low)}${phone ? '\n' : '  '}${info.share ? `PIXELS ${three(Math.round(info.share * 100))}` : `SHARP ${three(Math.round(sharp.ratio / sharp.most * 100))}`}%${always ? `${phone ? '\n' : '  '}${info.draws} draws  ${Math.round(info.triangles / 1000)}k tri` : ''}`;
       if (turns++ % 2 === 0) place(); // once a second: controls can move, and looking costs time itself
     },
   };

@@ -1,0 +1,33 @@
+// The sharp picture from fewer pixels (render/rebuild.js): looks like the picture with every pixel, keeps nothing of another place, and leaves nothing behind when it is turned off.
+export async function rebuiltChecks({ newPage, origin, check }) {
+  const { page, problems } = await newPage(480, 270);
+  await page.goto(`${origin()}?track=haruna#test`);
+  await page.waitForFunction(() => window.game?.sim?.state, null, { timeout: 60000 });
+  const s = await page.evaluate(async () => {
+    const { renderer, sim } = game, canvas = document.querySelector('canvas'), gl = canvas.getContext('webgl2'), small = Object.assign(document.createElement('canvas'), { width: 96, height: 54 }).getContext('2d', { willReadFrequently: true });
+    const rest = ms => new Promise(done => setTimeout(done, ms)), pixels = () => { game.drawOnce(); small.drawImage(canvas, 0, 0, 96, 54); return small.getImageData(0, 0, 96, 54).data; };
+    const apart = (a, b) => a.reduce((n, v, i) => n + Math.abs(v - b[i]), 0) / a.length;
+    game.pause(true);
+    sim.save.opts.rebuild = false;
+    for (let k = 0; k < 60 && !game.stage.photos?.ready; k++) { game.drawOnce(0.05); await rest(50); }
+    game.stage.photos?.now();
+    const seen = share => { game.look(share); for (let k = 0; k < 12; k++) game.drawOnce(); return pixels(); }; // twelve pictures in the same place
+    const full = [seen(0.1432), seen(0.6)], textures = renderer.info.textures;
+    sim.save.opts.rebuild = true;
+    game.drawOnce();
+    for (let k = 0; k < 100 && !renderer.info.share; k++) await rest(50);
+    const share = renderer.info.share, now = [seen(0.1432), seen(0.6)];
+    game.look(0.1432);
+    const cut = apart(full[0], pixels()); // the second picture after a jump to another place
+    const error = gl.getError();
+    sim.save.opts.rebuild = false;
+    const off = apart(full[0], seen(0.1432));
+    return { share, near: full.map((f, i) => apart(f, now[i])), other: apart(...full), cut, off, error, left: renderer.info.textures - textures };
+  });
+  const f = v => v.toFixed(1);
+  check('rebuilt picture: a third of the pixels, the same picture', s.share < 0.4 && s.near.every(v => v < 4) && !s.error, `${Math.round(s.share * 100)}% of the pixels, ${s.near.map(f).join(' and ')} of 255 apart; two different places are ${f(s.other)} apart`);
+  check('rebuilt picture: nothing of another place after a cut', s.cut < 6, `${f(s.cut)} apart`);
+  check('rebuilt picture: off again', s.off < 1 && s.left <= 0, `${f(s.off)} apart, ${s.left} textures left`);
+  check('rebuilt picture: no console errors', !problems.length, problems.slice(0, 3).join(' | ') || 'none');
+  await page.close();
+}

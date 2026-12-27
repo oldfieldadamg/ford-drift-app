@@ -19,6 +19,7 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 
 ## Next
 
+- **On trial at `/test-forest/`**, branch `claude/project-thread-9sefg9`, not in 5.9: grown trees, shade, sun rays and glow on every track with trees (`docs/forest.md`), leaves with depth, wet roads that mirror (`docs/wet-roads.md`), a sharp picture from fewer pixels, on by default on phones (`docs/rebuilt-picture.md`), and a sense of speed (`docs/speed.md`). Adam on an iPhone 17 Pro, before the last three steps: "FPS is similar but feels smoother with less dips", about 45 in a spin in rain at golden hour. Waiting for Adam on: trails gone, leaves, speed, frame rate on the race tracks. Then it goes to the thread that puts the next release together, source only.
 - **In other threads**, for the test version: soft mud and dirty trucks; whether the sound inside each car fits.
 - **Driver aids**: opponents still use the simple limit; no figures from a phone.
 - **Wheels**: Adam may supply rim models (what a file must be like: `docs/wheel-sizes.md`). Assumed: rim widths of the GTD, sizes of the RB22.

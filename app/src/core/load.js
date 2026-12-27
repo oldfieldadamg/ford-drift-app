@@ -1,6 +1,7 @@
 // Fetches data files. Each track and car is its own download.
 import { CARS, filesFor } from './choose.js';
 import { loadGrowth } from './growth.js';
+import { setFor } from '../world/grown.js';
 import { loadSavedCar } from './saved-cars.js';
 import { simpleModel } from './simple-model.js';
 import { joinSolid } from './join-solid.js';
@@ -76,11 +77,16 @@ export function loadSmall(id, model) {
 
 /** The part of createSim's options that depends on the track: { colliders, tracks }. For a track that the player drew (own: { spec, zones }) also its scenery, { world }. */
 export async function loadTrack(track, own) {
-  if (own?.spec) { const { world, colliders } = (await import('../world/solid.js')).buildOwn(track, own.spec, own.zones); return { colliders: { [track]: colliders }, tracks: {}, world }; }
+  if (own?.spec) {
+    const set = own.lush && setFor(own.spec.theme || 'fair');
+    if (set) await loadGrowth(bytes, set);
+    const { world, colliders } = (await import('../world/solid.js')).buildOwn(track, own.spec, own.zones, own.lush);
+    return { colliders: { [track]: colliders }, tracks: {}, world };
+  }
   const need = filesFor(track), file = name => trackFiles[`../../data/tracks/${name}.json`]();
   const [solid, real, touge, survey, venue] = await Promise.all([
     colliderFiles[`../../data/colliders/${track}.json`](),
-    need.real && file('real'), need.touge && file(`touge-${need.touge}`), need.survey && file(`survey-${track}`), loadVenue(track, bytes), track === 'park' && loadGrowth(bytes),
+    need.real && file('real'), need.touge && file(`touge-${need.touge}`), need.survey && file(`survey-${track}`), loadVenue(track, bytes), need.growth && loadGrowth(bytes, need.growth),
   ]);
   return { colliders: { [track]: venue ? joinSolid(solid, venue) : solid }, tracks: { ...(real && { real }), ...(survey && { real: { [track]: survey } }), ...(touge && { touge }) } };
 }
@@ -88,5 +94,5 @@ export async function loadTrack(track, own) {
 /** The same for a run. want: { track, mode, draft }; draft: the sketch of a test drive. save: with the player's tracks. */
 export function loadFor({ track, mode, draft }, save) {
   const spec = draft || (Object.hasOwn(save?.custom || {}, track) && save.custom[track]);
-  return loadTrack(track, spec && { spec, zones: ['drift', 'tandem'].includes(mode) && save.opts?.zones !== false });
+  return loadTrack(track, spec && { spec, zones: ['drift', 'tandem'].includes(mode) && save.opts?.zones !== false, lush: save.opts?.lush !== false });
 }

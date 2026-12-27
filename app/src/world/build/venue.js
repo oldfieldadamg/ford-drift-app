@@ -153,11 +153,14 @@ export function plantVenue(X, taken) {
     }
   }
   X.rec.off++;
+  if (X.woods) X.floor = (x, z) => (blocked.some(p => inPolygon(p, x, z)) ? 0 : edgeAt(T, x, z) - 12);
   for (const [x, z] of bushes) {
     const g = 0.75 + rnd() * 0.4, r = 5 + rnd() * 8, from = X.main.a.length;
+    if (X.woods) X.trees.push({ x, y: elevAt(T, x, z) - 1, z, kind: g < 0.95 ? 'thicket' : 'shrub', tall: r * 2.1, turn: g * 40, tint: [0.88 * g, g, 0.66 * g, 0], bush: true });
     X.main.blob(x, elevAt(T, x, z) + r * 0.45, z, r, r * 0.7, r, 6, [0.2 * g, 0.31 * g, 0.13 * g], 0, rnd, true);
     animTag(X.main, from, 2, (x * 0.013 + z * 0.007) % 6.28);
     for (let q = from; q < X.main.a.length; q += 12) X.main.a[q + 10] = elevAt(T, x, z);
+    if (X.woods) X.main.a.length = from; // the random numbers are used up all the same
   }
   X.rec.off--;
   X.trunks = solid.filter(([x, z]) => edgeAt(T, x, z) < 128);

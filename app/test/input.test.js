@@ -171,7 +171,8 @@ test('phone defaults are given once, and a choice made in v4.8 stays', () => {
   assert.equal(firstDefaults({}, true).steerMode, 'tilt');
   assert.equal(firstDefaults({}, false).steerMode, undefined);
   const chosen = { v37: 1, vtc2: 1, steerMode: 'buttons', pedals: 'buttons', camGr: 1 };
-  assert.deepEqual(firstDefaults(chosen, true), chosen);
+  assert.deepEqual(firstDefaults(chosen, true), { ...chosen, rebuild: true }); // the sharp picture from fewer pixels is newer than v4.8
+  assert.equal(firstDefaults({ rebuild: false }, true).rebuild, false);
   const page = { navigator: { maxTouchPoints: 0 } };
   assert.deepEqual([wantsTouch({}, page), wantsTouch({ touchMode: 'on' }, page), wantsTouch({ touchMode: 'off' }, { navigator: { maxTouchPoints: 5 } })], [false, true, false]);
 });
