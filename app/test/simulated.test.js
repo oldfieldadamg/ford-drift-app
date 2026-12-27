@@ -51,6 +51,16 @@ test('every engine is heard at idle and at full gas, outside and from the seat, 
   }
 });
 
+test('in the Dark Horse the uneven burble is heard, not only the pure firing beat', () => {
+  const w = start(simulated('mustang', { type: 'synth' }), 3), x = [], n = RATE / 2;
+  for (let k = 0; x.length < n; k++) { const at = w.render(128, 4500, 1, 0); if (k > 375) for (const v of new Float32Array(w.memory.buffer, at, 256).filter((_, i) => i % 2 === 0)) x.push(v); }
+  const ear = f => f ** 4 / ((f * f + 20.6 ** 2) * Math.sqrt((f * f + 107.7 ** 2) * (f * f + 737.9 ** 2)) * (f * f + 12194 ** 2)); // A-weighting: how loud each pitch seems
+  const power = order => { let re = 0, im = 0; for (let i = 0; i < n; i++) { const p = 2 * Math.PI * order * 75 * i / RATE, v = x[i] * (1 - Math.cos(2 * Math.PI * i / n)); re += v * Math.cos(p); im += v * Math.sin(p); } return (re * re + im * im) * ear(order * 75) ** 2; };
+  const orders = Array.from({ length: 24 }, (_, i) => power((i + 1) / 2)), sum = l => l.reduce((a, b) => a + b, 0);
+  const beat = sum(orders.filter((_, i) => i % 8 === 7)) / sum(orders);
+  assert.ok(beat < 0.5, `the firing beat alone is ${Math.round(beat * 100)}% of the sound`);
+});
+
 test('a few missing sparks crack in the exhaust, but not much louder', () => {
   for (const id of ['mustang', 'redbull_rb22_2026', 'ford_gt_2017']) {
     const s = simulated(id, readSound(null)), loud = cut => listen(start(s), s.red * 0.95, 1, 0.1, { cut, skip: 0.4 }).loud, more = loud(t => (t > 0.4 && t < 0.42 ? 1 : 0)) / loud(() => 0);

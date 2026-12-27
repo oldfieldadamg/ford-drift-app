@@ -78,7 +78,9 @@ static CabinSpec cabinOf(int car) {
     if (car == 1 || car == 7) { c.leak = 1.35; c.bay = 1.2; c.length = 2.30; c.width = 1.30; }
     if (car == 1) { c.bare = 1; c.bay = 0.7; } // who fits throttle bodies has taken out the mats
     if (car == 2) { c.leak = 1.5; c.bay = 1.5; c.exhaust = 1.3; c.length = 1.95; c.width = 1.42; }
-    if (car == 3) { c.tube = 0.6; c.length = 2.30; c.width = 1.42; }
+    // Mustang Dark Horse and GTD. Reviewers of the Dark Horse SC describe a very loud exhaust with valves, so the pipes lead. No intake tube: Ford names none for this engine.
+    // The mounts carry nothing but the firing beat. At full strength that one pure note covered the V8's uneven burble, as in the old loops; a quarter is our own choice, by measurement.
+    if (car == 3) { c.leak = 1.1; c.exhaust = 1.3; c.bay = 1.2; c.shake = 0.25; c.length = 2.30; c.width = 1.42; }
     if (car == 4) { c.leak = 2.0; c.bare = 0.9; c.bay = 1.6; c.exhaust = 1.8; c.shake = 1.5; c.length = 2.30; c.width = 1.42; } // race car: bare shell, plastic windows, the pipes end below the door
     if (car == 5) { c.leak = 1.5; c.bare = 0.4; c.bay = 1.7; c.exhaust = 1.2; c.shake = 1.2; c.length = 1.70; c.width = 1.40; } // engine right behind the seats
     if (car == 6) { c.open = true; }
