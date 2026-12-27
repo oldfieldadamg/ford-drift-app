@@ -26,7 +26,7 @@ export function nextCamera(camera, low) { const all = CAMERAS.filter(c => low ||
 
 /**
  * Moves the camera one frame on.
- * cam   { yaw, shake, fov }: kept between frames. The physics sets yaw on a reset and shake on a hit
+ * cam   { yaw, shake, fov, fast }: kept between frames. The physics sets yaw on a reset and shake on a hit
  * car   pose from pose.js, plus len and h (car size), maxSpeed and boosting
  * view  { camera: one of CAMERAS, zoom, time (seconds), random, hills }
  * around { turn, up, near }: where PAN-AROUND looks from. From around.js
@@ -43,6 +43,7 @@ export function moveCamera(cam, car, view, dt) {
   const fov = (camera.fov + clamp(car.sp / car.maxSpeed, 0, 1.2) * 9 + (car.boosting ? 6 : 0)) * RAD;
   if (!cam.fov) cam.fov = camera.fov * RAD;
   cam.fov += (fov - cam.fov) * Math.min(1, 4 * dt);
+  cam.fast = (cam.fast ?? car.sp) + (car.sp - (cam.fast ?? car.sp)) * Math.min(1, 4 * dt); // a hit takes speed at once, and the camera would jump forwards
 
   if (camera.cockpit) {
     const { eye, target, up } = view.seat(cam, car, dt);
@@ -64,7 +65,7 @@ export function moveCamera(cam, car, view, dt) {
   }
 
   const cos = Math.cos(cam.yaw), sin = Math.sin(cam.yaw), roof = close ? car.h || 14 : 0;
-  const dist = (camera.dist + car.sp * camera.pull) / zoom;
+  const dist = (camera.dist + cam.fast * camera.pull) / zoom;
   const height = (close ? Math.max(camera.h, roof * 1.45) : camera.h) / Math.sqrt(zoom); // close: just above the roof
   const ground = car.gh + (car.z - car.gh) * FOLLOW;
   const eye = [car.x - cos * dist, height + ground, car.y - sin * dist];

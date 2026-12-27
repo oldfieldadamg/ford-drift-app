@@ -14,6 +14,7 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 ## Next
 
 - **In other threads**, for the test version: soft mud and dirty trucks; whether the sound inside each car fits.
+- **Screen shake and mountain roads**, for the test version, not judged by Adam yet: roads without steps, and only big hits, rollovers and real jumps shake the picture (`shakeView()` in `physics/events.js`). Pinned by Adam: Haruna's surroundings from pictures or OpenStreetMap.
 - **Driver aids**: opponents still use the simple limit; no figures from a phone.
 - **Wheels**: Adam may supply rim models (what a file must be like: `docs/wheel-sizes.md`). Assumed: rim widths of the GTD, sizes of the RB22.
 - **Left from Astra's review**: the tyre formula wants the outside diameter, not the rim (`tyre-pressure.js`), which moves the ramp travel; rut drag for each wheel; rolling resistance in Drift.

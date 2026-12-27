@@ -120,6 +120,6 @@ export function createSim({ save, colliders = {}, tracks = {}, cars = {}, drafts
     get save() { return sim.save; },
     get track() { return sim.G && sim.TRACK_DEFS[sim.G.track]; },
     get pad() { return sim.SKID; }, // edges and circles of the skid pad in use
-    get cam() { return sim.cam; }, // yaw at the last start or reset; shake, 0 to 1, set by hits (the camera lowers it)
+    get cam() { return sim.cam; }, // yaw at the last start or reset; shake, 0 to 0.5, set by big hits (the camera lowers it)
   };
 }
