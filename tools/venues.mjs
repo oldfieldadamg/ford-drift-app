@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import { onTrail, placeAt } from '../app/src/physics/rock-trail.js';
 import { joinSolid } from '../app/src/core/join-solid.js';
+import { inPolygon, laneEdge, pairs } from '../app/src/physics/circuit.js';
 import { createState } from '../app/src/physics/state.js';
 import { elevAt } from '../app/src/physics/terrain.js';
 import { edgeAt } from '../app/src/physics/survey.js';
@@ -31,19 +32,20 @@ const REGIONS = {
     far: ['us/tailgate-1', 'us/billboard-1', 'us/bleacher', 'us/flag', 'us/coach-1', 'circuit/scaffold', 'us/tailgate-2', 'us/billboard-2', 'us/golf', 'us/bleacher', 'us/coach-2', 'us/foodtruck-2', 'us/billboard-3', 'circuit/loos'], camp: ['us/coach-1', 'us/tailgate-1', 'us/classc', 'us/coach-2', 'us/tailgate-2', 'circuit/canopy-black'] },
 };
 const WAFFLES = REGIONS.eu.far.map((n, k) => (n === 'eu/wagon' ? 'eu/frites' : k === 9 ? 'eu/waffles' : n)); // Belgium and the Netherlands: no bratwurst
+const CARS = { jp: ['jp/kei-1', 'jp/kei-2'], gb: ['gb/caravan-1', 'gb/bus'], eu: ['eu/camper-1', 'eu/camper-2'], us: ['us/tailgate-1', 'us/tailgate-2', 'us/coach-1'] }, PLACES = JSON.parse(fs.readFileSync(new URL('circuits/places.json', import.meta.url)));
 const only = (region, more = {}) => ({ region, ...more });
 export const TRACKS = {
   suzuka: only('jp', { country: 'suzuka', big: ['jp/ferris', 'jp/score', 'circuit/screen'] }), tsukuba: only('jp', { country: 'kanto', big: ['jp/crown', 'jp/score'] }), ebisukita: only('jp', { country: 'fukushima', big: ['jp/crown'] }), ebisunishi: only('jp', { country: 'fukushima', big: ['circuit/screen'] }),
   brands: only('gb', { country: 'kent' }), lydden: only('gb', { country: 'kent', big: ['gb/marquee', 'gb/bus'] }),
   spa: only('eu', { country: 'ardennes', far: WAFFLES, flags: ['be', 'de'], stalls: ['eu/frites', 'eu/waffles', 'circuit/loos'] }), zandvoort: only('eu', { country: 'dunes', far: WAFFLES, flags: ['nl', 'orange'], big: ['eu/concrete', 'eu/pagodas', 'circuit/screen'], stalls: ['eu/frites', 'eu/waffles', 'circuit/loos'] }),
   nurb: only('eu', { country: 'eifel', flags: ['de', 'de'] }), rbring: only('eu', { country: 'styria', flags: ['at', 'de'], big: ['eu/alp', 'eu/pagodas', 'circuit/screen'] }),
-  laguna: only('us', { country: 'monterey' }), roadatlanta: only('us', { country: 'georgia' }), fair: only('us', { step: 0.7 }), depot: only('us', { step: 0.7 }), ridge: only('us', { step: 0.7 }), ddc: only('us'),
+  laguna: only('us', { country: 'monterey' }), roadatlanta: only('us', { country: 'georgia' }), fair: only('us', { step: 0.7 }), depot: only('us', { step: 0.7 }), ridge: only('us', { step: 0.7 }), ddc: only('us', { country: 'dearborn', bare: true }),
   ebisuminami: { region: 'jp', minami: true }, rocktrail: { region: 'desert', desert: true },
 };
 
 // ---- finding room
 
-const sim = createState({ save: undefined, colliders: {}, real: { ...json('tracks/real.json'), ebisuminami: json('tracks/survey-ebisuminami.json') }, touge: { areas: {}, tracks: {} }, random: () => 0.5, now: () => 0, input: () => ({}), ghost: () => null, emit() {} });
+const sim = createState({ save: undefined, colliders: {}, real: Object.fromEntries(fs.readdirSync(file('tracks/')).filter(n => n.startsWith('survey-')).map(n => [n.slice(7, -5), json(`tracks/${n}`)])), touge: { areas: {}, tracks: {} }, random: () => 0.5, now: () => 0, input: () => ({}), ghost: () => null, emit() {} });
 
 function yard(key, country) {
   const T = prepTrack(sim, key), n = T.pts.length, hw = T.width / 2, world = buildWorld({ key, track: T, pad: sim.SKID, zones: true, dressed: country && { country }, countryside }), rnd = mulberry(key.length * 131 + n), solid = joinSolid(json(`colliders/${key}.json`), { b: [], c: world.woods || [], city: world.city });
@@ -78,7 +80,7 @@ function yard(key, country) {
     return true;
   }
   const beside = (what, i, along, across, more = {}) => { const [x, y, , q] = at(i, along, across), side = Math.sign(across), d = [-q[0] * side, -q[1] * side]; return put(what, x, y, Math.atan2(d[0], d[1]) + (more.turn || 0), more); }; // looks at the road
-  return { props: solid.props, T, n, hw, world, rnd, at, put, beside, venue, height, away, hit };
+  return { lane: T.circuit && laneEdge(T), props: solid.props, T, n, hw, world, rnd, at, put, beside, venue, height, away, hit };
 }
 
 // ---- the plans
@@ -128,6 +130,44 @@ function circuit(key, plan) {
   return Y;
 }
 
+/** The real circuits: only what stands there in reality, where the map says so or where the rules want it. Woods, walls, buildings and stands are in the track's own file. */
+function mapped(key, plan) {
+  const Y = yard(key, plan.country), { T, n, hw, rnd, at, put, beside, away, venue } = Y, R = { ...REGIONS[plan.region], ...plan }, P = PLACES[key], M = METRE, flags = typeof R.flags === 'string' ? R.flags : REGIONS[plan.region].flags;
+  const behind = (what, i, side, from, to, more) => { for (let o = from; o <= to; o += 8) { const [x, y, , q] = at(i, 0, side * (hw + o)); if (away(x, y) < from - 4) continue; if (put(what, x, y, Math.atan2(-q[0] * side, -q[1] * side), { room: 40, slope: 0.9, sink: 0.05, ...more })) return true; } return false; };
+  if (P.wheel.length) put('jp/ferris', ...P.wheel, 0.6, { force: true, sink: 0.3 });
+  const start = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => (k % 2 ? 1 : -1) * k * 12);
+  start.some(i => behind(flags, i, 1, 90, 420) || behind(flags, i, -1, 90, 420));
+  if (plan.bare) return Y; // a test track: nobody watches
+  // marshals: before each corner behind the barrier, and never more than 500 m apart
+  let last = -999;
+  for (let i = 10; i < n - 10; i++) {
+    const m = (i - last) * T.len / n / M, corner = Math.abs(T.kap[i]) > 1 / 900 && Math.abs(T.kap[i - 1]) <= 1 / 900;
+    if (corner && m > 140 || m > 450) for (const side of T.kap[i] > 0 ? [-1, 1] : [1, -1]) if (behind(R.post, i, side, 50, 330)) { last = i; break; }
+  }
+  start.some(i => behind('circuit/screen', i + 40, 1, 90, 420) || behind('circuit/screen', i + 40, -1, 90, 420));
+  // lorries, tents and stalls: in the paddock, on the asphalt around the pits
+  const land = T.circuit.map, lane = laneEdge(T, 1), rows = [];
+  for (let i = -70; i <= 110; i += 7) for (const side of [-1, 1]) for (let o = 250; o < 1500; o += 45) { const [x, y, t] = at(i, 0, side * (hw + o)); if (land.off(4, x, y) < -40 && lane(x, y) > 60) rows.push([x, y, Math.atan2(-t[1], t[0]), o]); }
+  rows.sort((a, b) => a[3] - b[3]);
+  const paddock = ['circuit/lorry', 'circuit/lorry-dark', 'circuit/lorry', 'circuit/canopy-white', 'circuit/lorry-dark', 'circuit/canopy-red', 'circuit/canopy-blue', ...R.stalls];
+  let k = 0; for (const [x, y, a] of rows) { if (k > 21) break; k += put(paddock[k % paddock.length], x, y, a + Math.PI / 2, { room: -1e9, slope: 1 }); }
+  // camp sites and car parks, as many as the map has, the ones near the road first
+  const fill = (rings, list, most, apart, more) => {
+    const spots = [];
+    for (const flat of rings) {
+      const ring = pairs(flat), xs = ring.map(p => p[0]), ys = ring.map(p => p[1]);
+      for (let x = Math.min(...xs); x < Math.max(...xs); x += apart) for (let y = Math.min(...ys); y < Math.max(...ys); y += apart) { const u = x + rnd() * apart * 0.5, v = y + rnd() * apart * 0.5; if (inPolygon(ring, u, v) && Y.lane(u, v) > 25) spots.push([u, v, away(u, v) + rnd() * 700]); }
+    }
+    let put1 = 0; for (const [x, y] of spots.sort((a, b) => a[2] - b[2])) { if (put1 >= most) break; put1 += put(list[Math.floor(rnd() * list.length)], x, y, rnd() * 6.28, { slope: 1.3, sink: 0.05, ...more }); }
+    return put1;
+  };
+  fill(P.camp, R.camp, 70, 130);
+  fill(P.park, CARS[plan.region], 40, 95, { room: 110 });
+  // Japan: rows of nobori behind the stands and beside the start
+  if (R.row && plan.region === 'jp') for (const from of [-34, 22]) for (const side of [-1, 1]) for (let q = 0; q < 10; q++) behind(R.row[(q + from + 40) % R.row.length], from + q * 2.4, side, 60, 300, { size: 1.1, slope: 1.4 });
+  return Y;
+}
+
 function minami() { // on hills: only small things, where it is level
   const Y = yard('ebisuminami'), { T, n, rnd, at, put } = Y;
   let k = 0;
@@ -168,7 +208,7 @@ const asked = process.argv.slice(2);
 fs.mkdirSync(file('venues'), { recursive: true });
 for (const [key, plan] of Object.entries(TRACKS)) {
   if (asked.length && !asked.includes(key)) continue;
-  const { venue } = plan.desert ? desert() : plan.minami ? minami() : circuit(key, plan), sets = [...new Set(venue.names.map(n => n.split('/')[0]))], out = { region: plan.region, sets: plan.region === 'desert' ? ['desert'] : [...new Set([...sets, plan.region])], ...(Array.isArray(plan.flags) && { flags: { eu1: plan.flags[0], eu2: plan.flags[1] } }), ...venue };
+  const { venue } = plan.desert ? desert() : plan.minami ? minami() : sim.TRACK_DEFS[key].circuit ? mapped(key, plan) : circuit(key, plan), sets = [...new Set(venue.names.map(n => n.split('/')[0]))], out = { region: plan.region, sets: plan.region === 'desert' ? ['desert'] : [...new Set([...sets, plan.region])], ...(Array.isArray(plan.flags) && { flags: { eu1: plan.flags[0], eu2: plan.flags[1] } }), ...venue };
   fs.writeFileSync(file(`venues/${key}.json`), `${JSON.stringify(out)}\n`);
   const count = {}; for (const [k] of venue.things) count[venue.names[k]] = (count[venue.names[k]] || 0) + 1;
   console.log(`${key}: ${venue.things.length} pieces, ${venue.b.length} boxes and ${venue.c.length} round things to hit`);

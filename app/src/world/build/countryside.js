@@ -5,6 +5,7 @@ import { MeshB } from './mesh.js';
 import { hash, patches } from './woods.js';
 import { addUrban } from './urban.js';
 export { GROVES, LOOK } from './regions.js';
+export { buildCircuit } from './circuit.js';
 
 const GREEN = [0.2, 0.33, 0.13], PINE = [0.12, 0.23, 0.13], BUSH = [0.29, 0.36, 0.19];
 /** hills: how high, in game units (10 to a metre). near: how far beyond the edge of the map they begin. tone: their colours, foot and top. woods: how many trees. pine: how many of them are conifers. alps: a second, far row with snow. wooded: how much of the hills has trees on it. */

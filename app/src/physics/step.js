@@ -241,7 +241,7 @@ export function drive(sim,c,T,dt){
  const skid=(c.slip>9||inp.hand||spinR||lockUp)&&c.sp>(spinR?25:60)&&!c.air&&!(c.fh>0.5);
  if(skid&&on&&!c.soil&&!road){ // in soft ground: ruts, soil.js. On the four wheels of road.js: render/rubber.js
   const al=clamp(0.22+c.slip*0.004,0.2,0.5);
-  if(c.pl){const eA=T.elev?(q=>elevAt(T,q[0],q[1])):(()=>0);addMark(sim,c.pl[0],c.pl[1],wl[0],wl[1],al,eA(c.pl),eA(wl));addMark(sim,c.pr[0],c.pr[1],wr[0],wr[1],al,eA(c.pr),eA(wr));}
+  if(c.pl){const eA=T.elev?(q=>terrainAt(T,q[0],q[1],c.gi).e):(()=>0);addMark(sim,c.pl[0],c.pl[1],wl[0],wl[1],al,eA(c.pl),eA(wl));addMark(sim,c.pr[0],c.pr[1],wr[0],wr[1],al,eA(c.pr),eA(wr));}
   c.pl=wl;c.pr=wr;
  }else{c.pl=c.pr=null;}
  if(c.parts.length<560&&!c.water?.in&&((skid&&on)||(c.v4pspin&&on&&!c.air&&inp.throttle>0.4&&c.sp<300)||(!on&&c.sp>100&&!c.air)||boosting||(dirt&&on&&!c.air&&c.sp>160&&sim.env.random()<0.45))){

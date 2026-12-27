@@ -1,5 +1,5 @@
 // The way round a track that bends the least: wide in, close to the inside, wide out. Drawn for the player and driven by opponents.
-import { ONE_G, elevAt } from './terrain.js';
+import { ONE_G, terrainAt } from './terrain.js';
 import { v27Idx } from './track.js';
 import { clamp } from './util.js';
 
@@ -65,7 +65,7 @@ export function lineGround(T) {
   if (T._lineGround) return T._lineGround;
   const { x, y, kap } = lineShape(T), n = x.length, lean = new Float32Array(n), crest = new Float32Array(n), fall = new Float32Array(n), by = 30; // 3 m, about a car's wheelbase
   for (let i = 0; i < n; i++) {
-    const [tx, ty] = T.tan[i], at = (along, across) => elevAt(T, x[i] + tx * along - ty * across, y[i] + ty * along + tx * across), here = at(0, 0), ahead = at(by, 0), behind = at(-by, 0);
+    const [tx, ty] = T.tan[i], at = (along, across) => terrainAt(T, x[i] + tx * along - ty * across, y[i] + ty * along + tx * across, i).e, here = at(0, 0), ahead = at(by, 0), behind = at(-by, 0);
     lean[i] = -ONE_G * (at(0, 10) - at(0, -10)) / 20 * Math.sign(kap[i]);
     crest[i] = (2 * here - ahead - behind) / by / by / ONE_G;
     fall[i] = ONE_G * (ahead - behind) / 2 / by;

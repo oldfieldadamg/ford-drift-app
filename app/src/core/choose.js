@@ -23,14 +23,15 @@ const REAL = {
   ebisukita: 'Ebisu Kita', ebisunishi: 'Ebisu Nishi', tsukuba: 'Tsukuba', laguna: 'Laguna Seca', roadatlanta: 'Road Atlanta', lydden: 'Lydden Hill',
 };
 const SURVEYED = { ebisuminami: 'Ebisu Minami' }, PARK = { park: 'Red Fins Trail Park' }; // measured from the air: each has a file of its own, data/tracks/survey-<id>.json
+const CIRCUITS = [...Object.keys(REAL), 'ddc']; // built from map and height data by tools/circuits/, also in survey-<id>.json. real.json has them as v4.8 did, for its recordings
 const TOUGE = { haruna: 'Mt. Haruna', irohadown: 'Irohazaka downhill', irohaup: 'Irohazaka uphill' };
 const MOUNTAIN = { haruna: 'haruna', irohadown: 'iroha', irohaup: 'iroha' };
 /** { [track id]: short name } */
 export const TRACKS = { ...BUILT_IN, ...PARK, ...REAL, ...SURVEYED, ...TOUGE };
 
 const TREELESS = ['skid', 'depot', 'rocktrail'], DIRT = ['offroad', 'dirttest', 'proving', 'river', 'park'];
-/** Which data files a track needs: { real: bool, touge: mountain or undefined, survey: bool, growth: set of core/growth.js }. */
-export const filesFor = track => ({ real: track in REAL, touge: MOUNTAIN[track], survey: track in SURVEYED || track in PARK, growth: MOUNTAIN[track] || track in SURVEYED ? 'woods' : TREELESS.includes(track) ? undefined : REGION[track] || (DIRT.includes(track) ? 'trees' : 'michigan') });
+/** Which data files a track needs: { touge: mountain or undefined, survey: bool, growth: set of core/growth.js }. */
+export const filesFor = track => ({ touge: MOUNTAIN[track], survey: track in SURVEYED || track in PARK || CIRCUITS.includes(track), growth: MOUNTAIN[track] || track in SURVEYED ? 'woods' : TREELESS.includes(track) ? undefined : REGION[track] || (DIRT.includes(track) ? 'trees' : 'michigan') });
 
 /** Race types: tandem is Drift behind a lead car. */
 export const MODES = { drift: 'Drift', tandem: 'Tandem drift', ta: 'Time attack', race: 'Race', drag: 'Drag run' };

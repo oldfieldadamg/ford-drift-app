@@ -5,7 +5,7 @@ import { V4PU, v4pEnv, v4pModelOf, v4pState, v4pTick } from './drivetrain.js';
 import { dirtGrip, latLimit } from './grip.js';
 import { lineGround, lineShape } from './racing-line.js';
 import { aidsOf } from './road.js';
-import { ONE_G, elevAt } from './terrain.js';
+import { ONE_G, terrainAt } from './terrain.js';
 import { v27Idx } from './track.js';
 import { v42SteerK } from './tyres.js';
 import { clamp, lerp } from './util.js';
@@ -80,7 +80,7 @@ export function createGuide(sim) {
     if (track !== T) { track = T; line = lineShape(T); here = -1; }
     key = now;
     can = carLimits(sim, c, T);
-    const pull = ONE_G, high = T.elev && line.x.length ? Float32Array.from(line.x, (x, i) => elevAt(T, x, line.y[i])) : null;
+    const pull = ONE_G, high = T.elev && line.x.length ? Float32Array.from(line.x, (x, i) => terrainAt(T, x, line.y[i], i).e) : null;
     safe = safeSpeeds(T, line, can, i => (high ? pull * clamp((high[v27Idx(T, i + 2)] - high[v27Idx(T, i - 2)]) / (4 * line.ds[i]), -0.3, 0.3) : 0));
   }
   const away = (i, c) => (line.x[i] - c.x) ** 2 + (line.y[i] - c.y) ** 2;

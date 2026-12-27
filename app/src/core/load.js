@@ -84,11 +84,11 @@ export async function loadTrack(track, own) {
     return { colliders: { [track]: colliders }, tracks: {}, world };
   }
   const need = filesFor(track), file = name => trackFiles[`../../data/tracks/${name}.json`]();
-  const [solid, real, touge, survey, venue] = await Promise.all([
+  const [solid, touge, survey, venue] = await Promise.all([
     colliderFiles[`../../data/colliders/${track}.json`](),
-    need.real && file('real'), need.touge && file(`touge-${need.touge}`), need.survey && file(`survey-${track}`), loadVenue(track, bytes), need.growth && loadGrowth(bytes, need.growth),
+    need.touge && file(`touge-${need.touge}`), need.survey && file(`survey-${track}`), loadVenue(track, bytes), need.growth && loadGrowth(bytes, need.growth),
   ]);
-  return { colliders: { [track]: venue ? joinSolid(solid, venue) : solid }, tracks: { ...(real && { real }), ...(survey && { real: { [track]: survey } }), ...(touge && { touge }) } };
+  return { colliders: { [track]: venue ? joinSolid(solid, venue) : solid }, tracks: { ...(survey && { real: { [track]: survey } }), ...(touge && { touge }) } };
 }
 
 /** The same for a run. want: { track, mode, draft }; draft: the sketch of a test drive. save: with the player's tracks. */

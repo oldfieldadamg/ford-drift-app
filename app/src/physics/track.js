@@ -1,4 +1,5 @@
 // A track ready to drive on: centre line, nearest-point queries, what can be hit.
+import { circuitEdge } from './circuit.js';
 import { v27ColFinish } from './collide.js';
 import { padDist, padLay, padSet, skidCones } from './pad.js';
 import { v27GM } from './settings.js';
@@ -37,6 +38,7 @@ export function prepTrack(sim,key){
  const R=prepPath(D.open?splineOpen(D.ctrl):spline(D.ctrl),!!D.open);
  D.pts=R.pts;D.tan=R.tan;D.nrm=R.nrm;D.kap=R.kap;D.len=R.len;
  D.br=(D.branches||[]).map(c=>prepPath(splineOpen(c),true));
+ if(D.circuit)D.survey.exact=circuitEdge(D);
  if(!D.pad){if(!D.feat)D.feat=trackFeatures(sim,D);if(D.elev===undefined){if(D.survey)D.elev=surveyElev(D);else if(D.dem)D.elev=v30PrepDem(sim,D);else{D.hm=D.hm?sanitizeHM(D.hm):null;D.elev=D.hm?prepElev(D):null;}}}
  return D;
 }
@@ -47,7 +49,7 @@ export function trackQuery(sim,T,x,y,limit=Infinity){
  if(!A)return q;
  return {...q,d:Math.min(q.d,T.width/2+Math.hypot(Math.max(A.x0-x,0,x-A.x1),Math.max(A.z0-y,0,y-A.z1)))}; // a pad beside the road counts as road
 }
-function roadQuery(sim,T,x,y,limit){ // distance to any road, plus nearest main-road index
+export function roadQuery(sim,T,x,y,limit){ // distance to any road, plus nearest main-road index
  if(T.pad){padSet(sim,T);const d=T.width/2-10+padDist(sim,x,y);return {d,md:d,mi:0};}
  const g=T._qg&&T._qg.of===T.pts?T._qg:(T._qg=roadGrid(T)),{C,W,H,start,px,py,pi,skip}=g,cx=Math.floor((x-g.x0)/C),cy=Math.floor((y-g.y0)/C);
  const out=Math.max(-cx,cx-W+1,-cy,cy-H+1,0),last=Math.max(cx,W-1-cx,cy,H-1-cy);let bm=Infinity,ba=Infinity,bi=0;
