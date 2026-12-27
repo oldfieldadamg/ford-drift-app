@@ -17,7 +17,7 @@ export function filled() {
   const s = createServer({ season: 'v6.0' });
   s.put('names/rival', { uid: 'rival', name: 'Rival' });
   for (let i = 0; i < 12; i++) s.put(`seasons/v6.0/boards/drift~fair~90/scores/p${i}`, { name: i ? `Driver number ${i}` : EVIL, car: i % 2 ? 'Porsche 911 GT3 RS' : EVIL, v: 1000 * (i + 1), x: 'best chain 1,234', at: 1.7e12 });
-  s.put('seasons/v5.8/boards/drift~fair~90/scores/old', { name: 'Old hand', car: 'Ford GT', v: 77777, at: 1.7e12 });
+  s.put('seasons/v5.9/boards/drift~fair~90/scores/old', { name: 'Old hand', car: 'Ford GT', v: 77777, at: 1.7e12 });
   const share = (id, name, author, from, more) => { s.put(`tracks/${id}`, { uid: id.split('_')[0], author, name, type: 'circuit', theme: 'fair', surf: 'asphalt', tags: 'race drift', stars: 2, len: 1234, pv: outline, ver: '4.8', at: 1.7e12, ...more }); s.put(`trackData/${id}`, { uid: id.split('_')[0], data: JSON.stringify(spec(from)) }); };
   share('rival_c1', 'Ring of the Rival', 'Rival', 'owncircuit');
   share('rival_c2', 'Hill run', 'Rival', 'ownstage', { type: 'stage' });
