@@ -242,7 +242,7 @@ async function truck({ newPage, origin, check }) {
 
 /** Every way of working at every size, with everything the page can show. */
 async function fits({ newPage, origin, check, shots }) {
-  await Promise.all(Object.entries(SIZES).map(async ([name, [width, height]]) => {
+  for (const [name, [width, height]] of Object.entries(SIZES)) { // one after the other: five at once are too slow without a graphics card
     const { page, problems } = await newPage(width, height, name === 'desktop' ? {} : phone), bad = [];
     await page.addInitScript(v => localStorage.setItem('ford_racing_drift_next', v), JSON.stringify({ seenVer: '6.1', opts: { a2hs: 1 }, custom: { owndirt: specOf('owndirt'), ownstage: { ...specOf('ownstage'), name: 'A very long name for a mountain stage' }, broken: { name: 'Half', raw: [] } } }));
     await page.goto(`${origin()}#test`);
@@ -261,7 +261,7 @@ async function fits({ newPage, origin, check, shots }) {
     }
     check(`the builder fits: ${name}`, !bad.length && !problems.length, bad.length ? `${bad.length} faults, such as ${bad.slice(0, 3).join(' | ')}` : problems[0] || '5 ways of working');
     await page.close();
-  }));
+  }
 }
 
 /** tools: { newPage, origin, check, shots } from drive-next.mjs. */
