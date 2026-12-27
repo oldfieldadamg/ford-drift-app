@@ -42,8 +42,8 @@ function mlPadScene(X){ // v4.3: MotorLand SP pad: polygon asphalt, worn route b
  for(let i=0;i<n;i++){const j=(i+1)%n,a=P[i],b=P[j],A=out(i,40),B=out(j,40);main.quad([a[0],0.25,a[1]],[b[0],0.25,b[1]],[B[0],0.25,B[1]],[A[0],0.25,A[1]],[.6,.6,.6],7,[0,1,0]);
   const l=Math.hypot(b[0]-a[0],b[1]-a[1]),ry=-Math.atan2(b[1]-a[1],b[0]-a[0]);main.box((a[0]+b[0])/2,1.5,(a[1]+b[1])/2,l,3,4,[.8,.8,.8],0,ry);}
  const PP=padPaint(T.layout,X.pad);
- PP.bands.forEach(([r,hw])=>{const [L,R]=mlEdges(r,hw);for(let i=0;i<L.length;i++){const j=(i+1)%L.length;main.quad([L[i][0],0.42,L[i][1]],[L[j][0],0.42,L[j][1]],[R[j][0],0.42,R[j][1]],[R[i][0],0.42,R[i][1]],dk,12,[0,1,0]);}});
- PP.lines.forEach(([x0,z0,x1,z1,hw,col])=>{const l=Math.hypot(x1-x0,z1-z0)||1,nx=-(z1-z0)/l*hw,nz=(x1-x0)/l*hw;main.quad([x0+nx,0.6,z0+nz],[x1+nx,0.6,z1+nz],[x1-nx,0.6,z1-nz],[x0-nx,0.6,z0-nz],col,8,[0,1,0]);});
+ PP.bands.forEach(([r,hw])=>{const [L,R]=mlEdges(r,hw);for(let i=0;i<L.length;i++){const j=(i+1)%L.length;main.quad([L[i][0],0.33,L[i][1]],[L[j][0],0.33,L[j][1]],[R[j][0],0.33,R[j][1]],[R[i][0],0.33,R[i][1]],dk,12,[0,1,0]);}});
+ PP.lines.forEach(([x0,z0,x1,z1,hw,col])=>{const l=Math.hypot(x1-x0,z1-z0)||1,nx=-(z1-z0)/l*hw,nz=(x1-x0)/l*hw;main.quad([x0+nx,0.36,z0+nz],[x1+nx,0.36,z1+nz],[x1-nx,0.36,z1-nz],[x0-nx,0.36,z0-nz],col,8,[0,1,0]);});
  PP.boxes.forEach(([bx,bz,h])=>{const c=Math.cos(h||0),sn=Math.sin(h||0),Q=(u,v)=>[bx+c*u-sn*v,0.65,bz+sn*u+c*v];
   for(let r=0;r<6;r++)for(let k=0;k<2;k++){const u=-10+k*10,v=-60+r*20;main.quad(Q(u,v),Q(u+10,v),Q(u+10,v+20),Q(u,v+20),((r+k)%2)?[.95,.95,.95]:[.05,.05,.05],8,[0,1,0]);}});
  for(let i=0;i<n;i+=4){const q=out(i,75);main.box(q[0],55,q[1],5,110,5,[.55,.57,.6],10);main.box(q[0],112,q[1],30,10,4,[.25,.26,.3],0);main.box(q[0],112,q[1]+2.2,26,7,0.6,[1,.98,.9],2);}
@@ -58,13 +58,13 @@ export function buildPadScene(X){
  main.quad([SKID.x0,0.3,SKID.z0],[SKID.x1,0.3,SKID.z0],[SKID.x1,0.3,SKID.z1],[SKID.x0,0.3,SKID.z1],asp,12,[0,1,0]);
  // concrete apron and kerb around the pad
  [[SKID.x0-40,SKID.z0-40,SKID.x1+40,SKID.z0],[SKID.x0-40,SKID.z1,SKID.x1+40,SKID.z1+40],[SKID.x0-40,SKID.z0,SKID.x0,SKID.z1],[SKID.x1,SKID.z0,SKID.x1+40,SKID.z1]].forEach(q=>main.quad([q[0],0.25,q[1]],[q[2],0.25,q[1]],[q[2],0.25,q[3]],[q[0],0.25,q[3]],[.6,.6,.6],7,[0,1,0]));
- const ring=(c,r,w,col,y)=>{const N=Math.max(48,Math.round(r/7));for(let k=0;k<N;k++){const a0=k/N*6.28319,a1=(k+1)/N*6.28319,P=(a,rr)=>[c[0]+Math.cos(a)*rr,y||0.6,c[1]+Math.sin(a)*rr];main.quad(P(a0,r-w),P(a1,r-w),P(a1,r+w),P(a0,r+w),col,8,[0,1,0]);}};
+ const ring=(c,r,w,col,y)=>{const N=Math.max(48,Math.round(r/7));for(let k=0;k<N;k++){const a0=k/N*6.28319,a1=(k+1)/N*6.28319,P=(a,rr)=>[c[0]+Math.cos(a)*rr,y||0.36,c[1]+Math.sin(a)*rr];main.quad(P(a0,r-w),P(a1,r-w),P(a1,r+w),P(a0,r+w),col,8,[0,1,0]);}};
  const PP=padPaint(T.layout,X.pad),dk=[asp[0]*0.8,asp[1]*0.8,asp[2]*0.82];
  // polished, darker driving rings under the painted guides, then the paint
- PP.rings.forEach(q=>{if(q[3]>2)ring([q[0],q[1]],q[2],26,dk,0.42);});
+ PP.rings.forEach(q=>{if(q[3]>2)ring([q[0],q[1]],q[2],26,dk,0.33);});
  PP.rings.forEach(q=>ring([q[0],q[1]],q[2],q[3],q[4]));
- PP.lines.forEach(([x0,z0,x1,z1,hw,col])=>{const l=Math.hypot(x1-x0,z1-z0)||1,nx=-(z1-z0)/l*hw,nz=(x1-x0)/l*hw;main.quad([x0+nx,0.6,z0+nz],[x1+nx,0.6,z1+nz],[x1-nx,0.6,z1-nz],[x0-nx,0.6,z0-nz],col,8,[0,1,0]);});
- PP.boxes.forEach(([bx,bz])=>{for(let r=0;r<3;r++)for(let c=0;c<6;c++){const x=bx-60+c*20,z=bz-30+r*20;main.quad([x,0.65,z],[x+20,0.65,z],[x+20,0.65,z+20],[x,0.65,z+20],((r+c)%2)?[.95,.95,.95]:[.05,.05,.05],8,[0,1,0]);}});
+ PP.lines.forEach(([x0,z0,x1,z1,hw,col])=>{const l=Math.hypot(x1-x0,z1-z0)||1,nx=-(z1-z0)/l*hw,nz=(x1-x0)/l*hw;main.quad([x0+nx,0.36,z0+nz],[x1+nx,0.36,z1+nz],[x1-nx,0.36,z1-nz],[x0-nx,0.36,z0-nz],col,8,[0,1,0]);});
+ PP.boxes.forEach(([bx,bz])=>{for(let r=0;r<3;r++)for(let c=0;c<6;c++){const x=bx-60+c*20,z=bz-30+r*20;main.quad([x,0.37,z],[x+20,0.37,z],[x+20,0.37,z+20],[x,0.37,z+20],((r+c)%2)?[.95,.95,.95]:[.05,.05,.05],8,[0,1,0]);}});
  // light towers at the corners, control tower, fences
  [[SKID.x0-70,SKID.z0-70],[SKID.x1+70,SKID.z0-70],[SKID.x0-70,SKID.z1+70],[SKID.x1+70,SKID.z1+70],[(SKID.x0+SKID.x1)/2,SKID.z0-70],[(SKID.x0+SKID.x1)/2,SKID.z1+70]].forEach(([x,z])=>{
   main.box(x,55,z,5,110,5,[.55,.57,.6],10);main.box(x,112,z,30,10,4,[.25,.26,.3],0);main.box(x,112,z+2.2,26,7,0.6,[1,.98,.9],2);});

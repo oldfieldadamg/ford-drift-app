@@ -34,7 +34,7 @@ export function v4pDragPre(sim,c,inp){ // before step(): the tree, staging and t
 }
 export function v4pDragPost(sim,c,dt,s0){ // after step(): hold the car until it leaves, then time it
  const d=c.dg;if(!d)return;
- if(d.left==null){c.x=d.x0;c.y=d.y0;c.a=0;c.vx=c.vy=0;c.av=0;c.sp=0;c.slip=0;c.v4pS&&(c.v4pS.v=0,c.v4pS.g=0);return;}
+ if(d.left==null){c.x=d.x0;c.y=d.y0;c.a=0;c.vx=c.vy=0;c.av=0;c.sp=0;c.slip=0;c.v4pS&&(c.v4pS.v=0,c.v4pS.g=0);if(!sim.as48)c.w46=null;return;}
  const ft=v4pFt(c.x,d.half),mph=c.sp*0.22,t=d.clk;
  if(d.roll==null&&ft>=1)d.roll=t;
  if(d.roll!=null&&d.fin==null){const et=t-d.roll;

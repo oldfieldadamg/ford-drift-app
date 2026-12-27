@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { data } from './load.js';
 import { createSim } from '../src/physics/sim.js';
 import { trackQuery } from '../src/physics/track.js';
+import { terrainAt } from '../src/physics/terrain.js';
 import { mulberry } from '../src/physics/util.js';
 import { buildWorld } from '../src/world/build/scene.js';
 import { triangles } from '../src/world/build/touge.js';
@@ -59,4 +60,15 @@ test('every forest block is drawn once: in full near the car, simple further awa
     const far = blocks.find(b => b.name === `trees ${Math.floor(x / 2000)},${Math.floor(y / 2000)}`);
     assert.ok(!far || far.shown, 'the forest beside the car is drawn in full');
   }
+});
+
+test('the height of the drawn ground is found on roads, ramps and grass', () => {
+  const T = start('offroad'), land = createLand(buildWorld({ key: 'offroad', track: T, pad: sim.pad }).chunks, {}, false), ramps = [], road = [];
+  for (let i = 5; i < T.pts.length - 5; i += 7) {
+    const [x, y] = T.pts[i], { h, ty } = terrainAt(T, x, y, i), over = land.under(x, y, h + 0.3) - h;
+    if (!ty) road.push(over); else if (ty === 'table' || ty === 'whoops') ramps.push(over);
+  }
+  assert.ok(road.length > 50 && road.every(v => v > -0.1 && v < 1.1), `road ${Math.min(...road)} to ${Math.max(...road)}`);
+  assert.ok(ramps.length > 5 && ramps.every(v => v > 0.4 && v < 1.1), `ramps ${Math.min(...ramps)} to ${Math.max(...ramps)}`);
+  assert.equal(land.under(1e6, 1e6, 0), undefined);
 });

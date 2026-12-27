@@ -1,27 +1,27 @@
 // Where a car's wheels go for the player's rim and tyre sizes, and the shapes of the wheel styles in the garage.
 import { BufferAttribute, BufferGeometry, Matrix4, Vector3 } from 'three';
 import { MeshB } from '../world/build/mesh.js';
-import { clamp } from '../physics/util.js';
+import { mounted, sizesOf, tall } from '../physics/tyre-size.js';
 import { LINEAR, METAL, PAINT, PLAIN } from './materials.js';
 
-const WHEEL = 3.74, INCHES = 27.5; // the stock Mustang's wheel radius, and its tyre diameter in inches
+const WHEEL = 3.74; // wheel radius of a model that does not say
 const MM = 0.0108; // ride height in millimetres to game units
+const LIP = 17.5, OUT = 12, SEAT = 8; // mm: how high a rim's edge stands above its diameter, how far it reaches past the tyre's bead on each side, and how far up the drawn tyre ends, hidden behind that edge
 
 /**
- * wheels: from the model. look: from lookOf(). builtin: the Mustang, whose wheels have a known width. ride: millimetres.
- * Returns { ride: how far the body goes up, w: [{ r radius, y centre, s and ws scale of the model's own wheel, k rim share, hw half width, cs caliper scale }] }.
+ * wheels: from the model. look: from lookOf(). id: of the car, for its sizes. ride: millimetres.
+ * Returns { ride: how far the body goes up, sizes: from sizesOf(), w: [{ size, y centre, r radius, hw half width of the tyre, rim: where the tyre ends on it, bead: half the rim's width,
+ * lip, out: radius and half width of the rim's edge, s and ws: scale of a model's wheel that keeps its own tyre, k: rim share of the radius }] }, in game units.
  */
-export function wheelLayout(wheels, look, { builtin = false, ride = 0 } = {}) {
-  const sized = look.rim != null || look.side != null, custom = look.wStyle !== 'stock';
+export function wheelLayout(wheels, look, { id, ride = 0 } = {}) {
+  const sizes = sizesOf(id, wheels, look);
   let up = 0;
   const w = wheels.map(wheel => {
-    const r0 = wheel.r || WHEEL, inches = INCHES * r0 / WHEEL;
-    const rim = look.rim ?? Math.round(inches * 0.69), side = look.side ?? (inches - rim) / 2;
-    const r = sized ? WHEEL * (rim + 2 * side) / INCHES : r0, k = clamp(rim / (rim + 2 * side), 0.45, 0.9), s = r / r0;
-    up += r - r0;
-    return { r, y: (wheel.y || WHEEL) + r - r0, s, ws: look.wWid, k, hw: (builtin ? 1.7 : r0 * 0.42) * look.wWid, cs: custom ? clamp(r * k / (r0 * 0.69), 0.6, 1.5) : s };
+    const axle = wheel.x > 0 ? 'front' : 'back', size = sizes.now[axle], [, , d, j] = size, u = sizes.unit[axle], r = tall(size) / 2 * u, disc = d * 12.7;
+    up += r - (wheel.y || WHEEL);
+    return { size, y: r, r, hw: mounted(size) / 2 * u, rim: (disc + SEAT) * u, bead: j * 12.7 * u, lip: (disc + LIP) * u, out: (j * 12.7 + OUT) * u, s: r / (wheel.r || WHEEL), ws: mounted(size) / mounted(sizes.stock[axle]), k: (disc + SEAT) * u / r };
   });
-  return { ride: wheels.length ? up / wheels.length + ride * MM : 0, w };
+  return { ride: wheels.length ? up / wheels.length + ride * MM : 0, sizes, w };
 }
 
 const DARK = [0.05, 0.05, 0.06], STEEL = [0.34, 0.35, 0.38], CHROME = [0.86, 0.87, 0.9], FINISH = [1, 1, 1];
@@ -42,7 +42,7 @@ function spoke(m, angle, width, y, r0, r1, thick, tilt) {
   append(m, b, tilt ? matrix.multiply(tilt) : matrix);
 }
 
-/** What every style has: a backing so you cannot see through, barrel, brake rotor, outer lip and hub. */
+/** What every style has, its edge at radius 1: a backing so you cannot see through, barrel, brake rotor, outer lip and hub. */
 function common(m, { lip = true, hub = 0.66 } = {}) {
   m.cyl(0, -0.75, 0, 0.95, 0.03, 24, DARK, PLAIN);
   m.lathe([[0.97, -0.9], [0.97, 0.86]], 28, STEEL, METAL);

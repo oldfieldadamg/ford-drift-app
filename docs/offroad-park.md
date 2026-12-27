@@ -10,7 +10,7 @@ Track `park`, for trucks with a low range (Bronco, Raptor R). One map of 1,300 x
 | `app/src/starting.js`, `STARTS` in `park.js` | places where a run may begin: in the menu (`save.parkStart`) and under START ELSEWHERE in the pause panel. A new trail comes in by itself; `starts` in `TRAILS` gives it more places or none |
 | `app/src/physics/trails.js` | messages on the way in, and times |
 | `app/src/world/build/park.js` | colours, trees, posts, boards, the camp |
-| `app/src/physics/surface-lab.js` | the Surface Lab: eight strips of ground beside each other in the old gravel pit, with its road from the Meadow Loop (`docs/surfaces.md`) |
+| `app/src/physics/surface-lab.js` | the Surface Lab: nine strips of ground beside each other in the old gravel pit, with its road from the Meadow Loop (`docs/surfaces.md`) |
 | `app/src/render/trees.js`, `grass.js`, `world/tree-shader.js` | trees, bushes, grass (see below) |
 | `app/src/render/camp-life.js`, `parked.js` | flags, fire, smoke; trucks that stand around |
 | `app/src/world/build/measured.js` | squares of the ground: 1 m on a trail, 25 cm where a ledge or stone needs it (`PARK`, `squares` in `TRAILS`). Blocks further than 200 m from the truck are drawn with squares of at least 2 m (`CLOSE`, `ROUGH` in `chunks.js`), which took 40% off the heaviest views |

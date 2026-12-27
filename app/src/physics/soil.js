@@ -6,6 +6,8 @@ import { createEarthMap } from './earth-map.js';
 import { emitClod, emitRut } from './events.js';
 import { provingSoil } from './proving.js';
 import { trailSoil } from './rock-trail.js';
+import { ROLLS, dirty } from './grime.js';
+import { pack, pulls, pushes, rides, STANDS, closes } from './mud.js';
 import { lay, lift, sideways, wallOf } from './plough.js';
 import { trackQuery } from './track.js';
 import { firmer } from './tyre-pressure.js';
@@ -18,11 +20,12 @@ const UNIT = 10.17; // game units in a metre
 export const SOILS = {
   loam: { kc: 5.27, kf: 1515.04, n: 0.7, flat: 0.5, phi: 29, holds: 1.72, dense: 1500, wall: 2, dusty: 1, stony: 0.12, lump: 1, print: 1, tint: [0.62, 0.52, 0.36], clod: [0.36, 0.26, 0.17], rut: [0.46, 0.355, 0.24] }, // sandy loam, 15% water
   sand: { kc: 0.99, kf: 1528.43, n: 1.1, flat: 1, phi: 28, holds: 1.04, dense: 1550, wall: 0.6, dusty: 0.6, stony: 0.02, lump: 0.6, print: 0.1, tint: [0.78, 0.68, 0.5], clod: [0.72, 0.6, 0.42], rut: [0.72, 0.6, 0.42] }, // dry sand
-  mud: { kc: 1.52, kf: 119.61, n: 0.15, flat: 0.5, phi: 11, holds: 13.79, dense: 1800, wall: 0.3, closes: true, dusty: 0, stony: 0, lump: 1.35, print: 1, tint: [0.3, 0.22, 0.14], clod: [0.17, 0.11, 0.065], rut: [0.21, 0.145, 0.09] }, // lean clay, 32% water
+  mud: { kc: 1.52, kf: 119.61, n: 0.15, flat: 0.5, phi: 11, holds: 13.79, dense: 1800, wall: 2, sticky: true, dusty: 0, stony: 0, lump: 1.35, print: 1, tint: [0.3, 0.22, 0.14], clod: [0.23, 0.155, 0.095], rut: [0.21, 0.145, 0.09] }, // lean clay, 32% water
 };
 SOILS.firm = { kc: 102, kf: 5301, n: 0.79, flat: 1, phi: 31, holds: 1.3, dense: 1600, wall: 0.8, dusty: 0.5, stony: 0.02, lump: 0.7, print: 0.8, tint: [0.8, 0.7, 0.52], clod: [0.7, 0.58, 0.4], rut: [0.69, 0.57, 0.4] }; // firm sand ("LETE sand")
 SOILS.gravel = { ...SOILS.loam, holds: 0, dense: 1700, wall: 0.7, dusty: 0.6, stony: 0.9, stone: [0.55, 0.52, 0.47], lump: 0.8, print: 0, tint: [0.7, 0.67, 0.6], clod: [0.5, 0.47, 0.42], rut: [0.5, 0.46, 0.4] }; // no measured numbers found: loam's, but it is only loose a few centimetres down
 SOILS.red = { ...SOILS.loam, stony: 0.25, stone: [0.62, 0.44, 0.34], tint: [0.7, 0.48, 0.34], clod: [0.42, 0.25, 0.16], rut: [0.45, 0.28, 0.19] }; // the same between red rocks
+SOILS.bog = { kc: 0, kf: 140, n: 1.45, flat: 0.5, phi: 0, holds: 1.2, dense: 1700, wall: 1, wet: [1.5, 0.7, 0.45], sticky: true, closes: true, dusty: 0, stony: 0, lump: 1.35, print: 0.25, tint: [0.3, 0.22, 0.14], clod: [0.21, 0.14, 0.085], rut: [0.17, 0.115, 0.07] }; // goopy mud, runny on top and stronger further down, see mud.js; kc, kf and n are only its curve in Bekker's form, for the marks of a body
 const ROAD = 0.015, PACKED = 0.003, FIELD = 0.25, MUD = 0.2; // how deep the ground is loose: a crust on the road, less on ramps, more beside the road. Under it, it is as hard as before
 const SCRAPE = 0.035; // a spinning wheel tears up this much more of the packed ground under the crust
 const SHOULDER = 12; // units over which the road's crust goes over into the field
@@ -34,10 +37,10 @@ const REACH = 6, STEP = 0.07; // the ground is felt at 2 x REACH + 1 places alon
 const EASE = 20; // per second: the ground gives way to the load this quickly
 const SLIDES = 2.5; // units around a tyre in which walls slide
 
-const NUMBERS = Object.values(SOILS), HIDDEN = NUMBERS.indexOf(SOILS.mud); // mud flows back at once: its holes are felt but not drawn
+const NUMBERS = Object.values(SOILS);
 export const numberOf = soil => NUMBERS.indexOf(soil);
-/** For the picture: which soil a block of the map has (from soilOf in earth-map.js), -1 for none and for mud, and what each looks like when turned over: [r, g, b, how well it keeps a print]. */
-export const soilShown = n => (n && n - 1 !== HIDDEN ? n - 1 : -1), SOIL_LOOKS = NUMBERS.map(s => [...s.rut, s.print]);
+/** For the picture: which soil a block of the map has (from soilOf in earth-map.js), -1 for none, and what each looks like when turned over: [r, g, b, how well it keeps a print]. */
+export const soilShown = n => n - 1, SOIL_LOOKS = NUMBERS.map(s => [...s.rut, s.print + (s.sticky ? 2 : 0)]);
 
 /** The tyres of a car: radius, width, depth of the tread, share of the tread that is hollow, and how far a wheel can dig before the car sits on its belly. */
 export function tyreOf(P) {
@@ -100,14 +103,16 @@ function stand(map, tyre, x, y, cx, cy, fresh, dig, floor, press) {
 /**
  * One step for all wheels. wheels: [{ x, y: units, on: what terrainAt says there, load: kN, turn: how fast the tread runs, m/s, vx, vy: how fast the wheel's middle moves over the map, m/s, cx, cy: the way it points, touches }], always the same ones in the same order.
  * slopes: [to x, to y] of the ground around the car, for where lumps land.
+ * mud: true for crawler.js: then mud holds each wheel back by itself (S.wheels[i].held, N, and pull: the most it pulls, a share of its load), and is not in "hold".
  * Returns { deep: [units under the untouched ground], hold: force against the way of travel, climb: force against [x, y] }, forces in kN. Emits "rut" and "clod", and puts dust into c.parts.
  */
-export function soilStep(sim, c, T, dt, wheels, slopes = [0, 0]) {
+export function soilStep(sim, c, T, dt, wheels, slopes = [0, 0], mud = false) {
   const S = c.soil ||= { map: createEarthMap(), wheels: [], t: 0, n: 0, random: mulberry(7), scatter: mulberry(9) }, tyre = tyreOf(sim.P), climb = [0, 0];
   let hold = 0;
   S.t += dt;
   S.n++;
   S.map.follow(c.x, c.y);
+  S.map.ooze(dt, STANDS * UNIT, (deep, t) => closes(SOILS.bog, deep / UNIT, t));
   const deep = wheels.map((w, i) => {
     const own = S.wheels[i] ||= { x: w.x, y: w.y, load: w.load, deep: 0, long: 0, owed: 0, dust: 0, far: Infinity };
     let dx = w.x - own.x, dy = w.y - own.y, far = Math.hypot(dx, dy);
@@ -116,8 +121,10 @@ export function soilStep(sim, c, T, dt, wheels, slopes = [0, 0]) {
     if (!(own.far < 2)) { own.ground = groundAt(sim, T, w.x, w.y, w.on); own.far = 0; }
     const { soil, deep: loose } = own.ground;
     own.load += ((w.touches ? w.load : 0) - own.load) * Math.min(1, EASE * dt);
-    const fresh = Math.min(loose, sinks(soil, own.load, tyre, c.low ? firmer(CRAWLERS[c.car.id].tyre, c.low.psi, soil.flat) : 1)), along = w.turn - (w.vx * w.cx + w.vy * w.cy), across = w.vx * w.cy - w.vy * w.cx, slip = Math.hypot(along, across), v = Math.hypot(w.vx, w.vy);
-    const floor = loose && Math.min(Math.max(loose, ROAD + SCRAPE), tyre.clear), left = clamp((floor - own.deep) / 0.02, 0, 1); // nothing loose left, or the car sits on its belly
+    const soft = mud && soil.sticky && loose > 0, air = c.low ? firmer(CRAWLERS[c.car.id].tyre, c.low.psi, soil.flat) : 1, rolls = Math.abs(w.vx * w.cx + w.vy * w.cy);
+    if (soft) own.rides = (own.rides ?? 0) + (rides(soil, tyre, own.load, rolls, air, loose) - (own.rides ?? 0)) * Math.min(1, EASE * dt);
+    const fresh = Math.min(loose, soft ? own.rides : sinks(soil, own.load, tyre, air)), along = w.turn - (w.vx * w.cx + w.vy * w.cy), across = w.vx * w.cy - w.vy * w.cx, slip = Math.hypot(along, across), v = Math.hypot(w.vx, w.vy);
+    const floor = loose && (soil.wet ? loose : Math.min(Math.max(loose, ROAD + SCRAPE), tyre.clear)), left = clamp((floor - own.deep) / 0.02, 0, 1); // nothing loose left, or the car sits on its belly
     const thrown = w.touches ? tyre.b * Math.min(tyre.lug, floor) * tyre.hollow * LOOSE_TREAD * slip * left : 0; // m3 a second
     const n = Math.max(1, Math.ceil(far / (0.3 * UNIT)));
     const press = w.touches && loose > 0 && { back: along >= 0 ? -1 : 1, soil: NUMBERS.indexOf(soil), long: own.long, random: S.scatter };
@@ -132,9 +139,16 @@ export function soilStep(sim, c, T, dt, wheels, slopes = [0, 0]) {
       own.wall = got ? wallOf(soil, tyre.r, Math.min(w.beside(got.way), loose), own.wave.way === got.way ? own.wave.high : 0, Math.abs(across), w.falls(got.way)) : null;
       lay(S.map, own, w, got, soil, NUMBERS.indexOf(soil), tyre, v, dt, S.scatter);
     }
+    own.held = 0; own.pull = undefined;
+    own.slid = [along + ROLLS * rolls, across]; own.tossed = soil.sticky || loose <= 0 || !w.touches ? 0 : tyre.b * Math.min(tyre.lug, loose) * tyre.hollow * LOOSE_TREAD * Math.hypot(...own.slid) * dt; // for grime.js
+    sling(sim, c, S, own, w, i, soil, w.touches && loose > 0 && soil.sticky, slopes, dt, tyre);
     if (w.touches && loose > 0) {
       const ahead = w.vx * w.cx + w.vy * w.cy >= 0 ? on.before : on.after, steep = Math.tan(soil.phi / 57.3), up = clamp(on.lean, -steep, steep) * own.load;
-      if (soil !== SOILS.mud || T.ground) hold += pressing(soil, tyre, clamp(ahead, 0, fresh), fresh); // v48LiqStep in terrain.js has mud's
+      if (soft) {
+        const from = clamp(ahead, 0, on.deep), { up, back } = pushes(soil, tyre, from, Math.min(on.deep, loose), rolls, air);
+        own.held = back * 1000;
+        own.pull = pulls(soil, tyre, Math.min(on.deep, loose), own.load, up, w.give || 0, clamp((own.caked || 0) / tyre.lug, 0, 1));
+      } else if (!soil.sticky || T.ground) hold += pressing(soil, tyre, clamp(ahead, 0, fresh), fresh); // v48LiqStep in terrain.js has mud's
       climb[0] += up * w.cx;
       climb[1] += up * w.cy;
       rut(sim, own, w, i, far, v, slopes);
@@ -142,13 +156,41 @@ export function soilStep(sim, c, T, dt, wheels, slopes = [0, 0]) {
     } else if (own.last) { emitRut(sim, { i, end: true }); own.last = undefined; }
     return on.deep * UNIT;
   });
+  dirty(sim, c, S, wheels, tyre, dt);
   return { deep, hold, climb };
+}
+
+const MUDDY = 0.12, GOB = 1.6e-4, SPLASH = 0.012; // share of what a spinning tyre tears out of mud that flies at once; m3 of a gob of mud; share of the mud pushed aside that splashes
+/** Mud packs the tread (own.caked, metres) and is thrown off it once the tread runs too fast for it to cling, off the back of the tyre along its edge. A wheel that goes fast through deep mud also throws a sheet of it to the side. */
+function sling(sim, c, S, own, w, i, soil, inMud, slopes, dt, tyre) {
+  if (!inMud && !own.caked) { own.flung = 0; return; }
+  const { h, flung } = pack(own.caked || 0, tyre.lug, tyre.r, w.turn, inMud, dt), rnd = S.random, truck = clamp((sim.P.bodyK || 1) - 1, 0, 1);
+  own.caked = h < 1e-4 ? 0 : h;
+  if (inMud) own.mud = soil;
+  own.flung = flung * tyre.b * 2 * Math.PI * tyre.r; // m3 in this step
+  own.gobs = Math.min((own.gobs || 0) + own.flung / GOB, 3);
+  const goes = w.vx * w.cx + w.vy * w.cy, way = Math.sign(w.turn) || 1, v = Math.abs(w.turn), tint = (own.mud || SOILS.mud).clod, ground = w.on.h - own.deep * UNIT;
+  const gob = (f, s, up, back, high, side, big) => {
+    const vx = (w.cx * f - w.cy * s) / V4PU, vy = (w.cy * f + w.cx * s) / V4PU, vh = up / V4PU, over = Math.max(0.5, high * UNIT), rise = vh - slopes[0] * vx - slopes[1] * vy;
+    emitClod(sim, underBody(c, { t: S.t, x: w.x + (w.cx * back - w.cy * side) * UNIT, y: w.y + (w.cy * back + w.cx * side) * UNIT, h: ground + over, vx, vy, vh, g: ONE_G, land: clamp((rise + Math.sqrt(Math.max(0, rise * rise + 2 * ONE_G * over))) / ONE_G, 0.05, 4), size: big, turn: rnd(), slope: slopes, tint, bounce: -1 }, over, truck));
+  };
+  for (; own.gobs >= 1; own.gobs--) {
+    const a = 0.12 + 1.1 * rnd() ** 1.6, k = 0.85 + 0.15 * rnd(); // how far the tread has turned past its lowest point; most lets go early
+    gob(goes - way * v * k * Math.cos(a), (rnd() - 0.5) * 0.35 * v, v * k * Math.sin(a), -way * tyre.r * Math.sin(a), tyre.r * (1 - Math.cos(a)), (rnd() - 0.5) * tyre.b, 0.14 + 0.5 * rnd() ** 3);
+  }
+  const deep = inMud ? Math.min(own.deep, 2 * tyre.r) : 0, fast = Math.abs(goes) * Math.sin(Math.acos(clamp(1 - deep / tyre.r, -1, 1))); // the round front of the tyre pushes the mud away this fast at its surface
+  if (fast < 1.5) return;
+  own.sheet = Math.min((own.sheet || 0) + tyre.b * deep * Math.abs(goes) * SPLASH / GOB * dt, 3);
+  for (; own.sheet >= 1; own.sheet--) {
+    const out = i % 2 ? -1 : 1, k = 0.35 + 0.65 * rnd(), a = 0.35 + 0.6 * rnd(); // odd wheels are on the left, and y goes to the right
+    gob(goes * (0.3 + 1.2 * rnd()), out * fast * k * Math.cos(a), fast * k * Math.sin(a), 0.2 * rnd(), deep, out * tyre.b / 2, 0.12 + 0.55 * rnd() ** 2.5);
+  }
 }
 
 const BESIDE = 1.45, RIDGE = 0.45; // the drawn strip is wider than the rut by a ridge on each side, this high for its depth: a third of the earth goes there, the rest is pressed together
 /** Tells the picture about a wheel's rut: a point every 0.3 to 1.2 m that stays, and between them one that goes with the wheel. */
 function rut(sim, own, w, i, far, v, slopes) {
-  if (own.deep < 0.002 || own.ground.soil === SOILS.mud) { // mud flows back and closes over a rut
+  if (own.deep < 0.002 || own.ground.soil.wet) { // runny mud closes over a rut
     if (own.last) { emitRut(sim, { i, end: true }); own.last = undefined; } return;
   }
   const slow = v < 0.3, tx = slow ? w.cx : w.vx / v, ty = slow ? w.cy : w.vy / v, straight = Math.abs(tx * w.cx + ty * w.cy), tyre = tyreOf(sim.P), half = (tyre.b * straight + 0.3 * Math.sqrt(1 - Math.min(1, straight * straight))) / 2 * UNIT;
@@ -164,6 +206,7 @@ function rut(sim, own, w, i, far, v, slopes) {
 /** Lumps fly off the tread backwards and up, or where a sliding tyre pushes them; what is fine becomes dust. */
 function throwUp(sim, c, S, own, w, soil, thrown, along, across, slopes, dt, tyre) {
   const rnd = S.random, spins = along > 0, low = -own.deep * UNIT + w.on.h;
+  if (soil.sticky) thrown *= MUDDY; // mud mostly leaves with the tread, see sling()
   own.owed = Math.min(own.owed + thrown * LUMPS / LUMP * dt, 12);
   for (; own.owed >= 1; own.owed--) {
     const angle = 0.15 + 0.6 * rnd(), k = 0.45 + 0.45 * rnd(), v = w.turn * k, wide = (rnd() - 0.5) * 0.3 * Math.hypot(along, across);

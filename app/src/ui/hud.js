@@ -10,7 +10,7 @@ export function createHud(root) {
   const el = Object.fromEntries([...root.querySelectorAll('[data-hud]')].map(e => [e.dataset.hud, e]));
   const text = (name, value) => { if (el[name].textContent !== value) el[name].textContent = value; };
   const width = (name, share) => { el[name].style.width = `${(share * 100).toFixed(1)}%`; };
-  const lights = Object.fromEntries([...el.tree.querySelectorAll('[data-light]')].map(e => [e.dataset.light, [...e.children]])), grips = [...el.grips.children], map = createMinimap(el.map);
+  const lights = Object.fromEntries([...el.tree.querySelectorAll('[data-light]')].map(e => [e.dataset.light, [...e.children]])), grips = [...el.grips.children], lamps = [...el.aids.children], map = createMinimap(el.map);
   let scale, fresh, redline = 7000, shown, noteEnds;
   return {
     toast({ text: words, color, big }) {
@@ -49,10 +49,10 @@ export function createHud(root) {
       root.classList.toggle('nohelp', opts.help === false);
       root.classList.toggle('roam', !!track.park && !!touch);
     },
-    /** others: { dots, ghost } for the minimap. view: the camera's heading. engine: its revs as a share of the redline. dials: the driver sees a rev counter in the car. */
-    update(state, { track, save, maxSpeed, others, view, engine, dials }, dt) {
+    /** others: { dots, ghost } for the minimap. view: the camera's heading. engine: its revs as a share of the redline. dials: the driver sees a rev counter in the car. aids: which driver aids are on. */
+    update(state, { track, save, maxSpeed, others, view, engine, dials, aids }, dt) {
       root.classList.toggle('dials', !!dials);
-      const r = readouts(state, track), top = r.mode || { label: 'DRIFT SCORE', big: r.score.total };
+      const r = readouts(state, track, aids), top = r.mode || { label: 'DRIFT SCORE', big: r.score.total };
       text('label', top.label);
       text('big', top.big);
       text('small', r.mode?.small || '');
@@ -64,7 +64,10 @@ export function createHud(root) {
       text('laps', r.laps);
       text('speed', r.speed);
       text('gear', r.gear);
-      el.slip.hidden = !r.angle;
+      el.slip.hidden = !r.angle && !r.aids;
+      el.sliplabel.hidden = el.angle.hidden = !r.angle;
+      el.aids.hidden = !r.aids;
+      r.aids?.forEach((a, i) => { if (lamps[i].className !== a.state) lamps[i].className = a.state; });
       if (r.angle) { text('angle', r.angle.text); el.angle.classList.toggle('drifting', r.angle.drifting); }
       el.tree.hidden = !r.tree;
       if (r.tree) {

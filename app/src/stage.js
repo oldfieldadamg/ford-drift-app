@@ -9,6 +9,7 @@ import { createCockpit } from './cockpit/cockpit.js';
 import { insideOf } from './cockpit/interiors/outside.js';
 import { moveCamera } from './render/camera.js';
 import { createCar } from './render/car.js';
+import { DRAWN, createContact } from './render/contact.js';
 import { createCover } from './render/cover.js';
 import { createEarth } from './render/earth.js';
 import { createHollows } from './render/hollows.js';
@@ -20,6 +21,7 @@ import { createRain } from './render/rain.js';
 import { createRenderer } from './render/renderer.js';
 import { createWater } from './render/water.js';
 import { createFlex } from './render/flex.js';
+import { createRubber } from './render/rubber.js';
 import { createStance, feetOf } from './render/stance.js';
 import { loadPhotos } from './world/photos.js';
 import { createSurfaces } from './world/surface.js';
@@ -30,7 +32,7 @@ import { lampPower, skyFor } from './world/weather.js';
 /** scenery: from loadScenery(). */
 export function createStage(canvas, scenery) {
   const renderer = createRenderer(canvas), rain = createRain(canvas), surfaces = createSurfaces(), materials = trackMaterials(surfaces, scenery);
-  const cover = createCover(), marks = createMarks(), earth = createEarth(surfaces.ruts, cover), smoke = createSmoke(cover), kinds = carMaterials(null), life = createLife(surfaces.shape), cockpit = createCockpit(renderer.cabin), stance = createStance(), flex = createFlex(), guide = createGuideLine(), dust = createBlowingDust(), hollows = createHollows(surfaces, SOIL_LOOKS, soilShown);
+  const cover = createCover(), marks = createMarks(), earth = createEarth(surfaces.ruts, cover), smoke = createSmoke(cover), kinds = carMaterials(null, true), life = createLife(surfaces.shape), cockpit = createCockpit(renderer.cabin), stance = createStance(), contact = createContact(), flex = createFlex(), rubber = createRubber(marks.add), guide = createGuideLine(), dust = createBlowingDust(), hollows = createHollows(surfaces, SOIL_LOOKS, soilShown);
   let car, shown, feet = feetOf(), track, hills, river, lamps = 0, wet = false, inside = false;
   renderer.early = (gl, camera) => { hollows.prepare(gl, camera); cover.prepare(gl, camera, renderer.scene.children.filter(o => o.isGroup && o !== track.group && o !== river?.group), !inside && smoke.count > 0); };
   canvas.addEventListener('webglcontextlost', surfaces.photos.lost);
@@ -39,7 +41,7 @@ export function createStage(canvas, scenery) {
   return {
     renderer,
     photos: surfaces.photos,
-    ground: { mark: marks.add, rut: earth.rut, clod: earth.clod, clear() { marks.clear(); earth.clear(); }, get count() { return { ...earth.count, net: hollows.count }; } }, // what the tyres leave behind
+    ground: { mark: d => marks.add(d, (x, y, z) => track.land.under(x, y, z + DRAWN)), rut: earth.rut, clod: earth.clod, clear() { marks.clear(); rubber.clear(); earth.clear(); }, get count() { return { ...earth.count, net: hollows.count }; } }, // what the tyres leave behind
     get hills() { return hills; }, // for the camera
     get cockpit() { return cockpit.now; }, life, // for the checks
     get land() { return track.land; }, get crowd() { return track.crowd; }, // [[x, y]] where people stand
@@ -64,6 +66,7 @@ export function createStage(canvas, scenery) {
       surfaces.light(sky, wet ? 1 : 0);
       smoke.light(sky);
       earth.light(sky);
+      kinds.grime.light(sky);
       river?.light(sky);
       lamps = lampPower(weather);
       track.light({ night: 0.75, dusk: 0.5 }[weather.tod] || 0, sky, env);
@@ -79,10 +82,10 @@ export function createStage(canvas, scenery) {
       feet = feetOf(model.meta.wheels, model.meta.dims.len, model.meta.dims.wid);
     },
     /** Paint, stripes, wheels and ride height: of the car in use, or of one in the Workshop. */
-    dress(sim, { look, paint, ride, builtin } = sim.car) {
+    dress(sim, { id, look, paint, ride, builtin } = sim.car) {
       const finish = WFINS[look.wFin]?.[1];
       cockpit.dress({ look, paint, finish });
-      car.dress({ look, paint, ride, builtin, finish, clearGlass: sim.save.opts.clearGlass !== false });
+      car.dress({ id, look, paint, ride, builtin, finish, clearGlass: sim.save.opts.clearGlass !== false });
     },
     /** For createCar(): what is seen through the windows of a car that is empty in its model. */
     insideOf(model, id) { const inside = id && insideOf({ id, ...model.meta.dims }); return inside && { ...inside, material: surfaces.shape }; },
@@ -92,7 +95,12 @@ export function createStage(canvas, scenery) {
       return moveCamera(sim.cam, seen, { ...view, hills, seat: (cam, car, by) => cockpit.look(cam, car, middle(sim.state), by, view.driver?.up) }, dt);
     },
     /** pose: what readPose() just read. Puts the car's wheels on hills and ramps. dt: since the step before; leave it out for a car that stands. */
-    settle(sim, pose, dt) { stance.settle(pose, sim.state, sim.track, feet, dt ?? 1); return flex.settle(sim, pose, car?.tyres, dt); },
+    settle(sim, pose, dt) {
+      stance.settle(pose, sim.state, sim.track, feet, dt ?? 1);
+      contact.settle(pose, sim.state, sim.track, car?.feet, track?.land, dt);
+      if (dt) rubber.lay(pose, sim.state, sim.track, shown?.meta.wheels, car?.tyres);
+      return flex.settle(sim, pose, car?.tyres, dt);
+    },
     /** After each step of the physics. */
     step(dt, sim) { if (inside) cockpit.step(dt, sim.state, middle(sim.state), sim.cam.shake); },
     /** pose: from pose.js. view: from look(). sound: revs and the mood of the crowd; without it the car is only being looked at, in the menu. */
@@ -100,6 +108,7 @@ export function createStage(canvas, scenery) {
       const { state } = sim, still = !sound, { opts } = sim.save;
       inside = !!view.inside;
       car.update(pose, { lock: sim.lock, hand: state.hand, boosting: !still && state.boosting, braking: !still && (state.braking || state.cd > 0), cgHeight: middle(state), inside, open: inside && cockpit.now.open });
+      kinds.grime.update(opts.dirt !== false && !still && state.grime, car.inner, car.wheels, dt);
       cover.follow(car);
       track.update(state, dt);
       guide.update(sim, still || sim.track.course ? 'off' : opts.line || 'full');

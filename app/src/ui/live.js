@@ -1,7 +1,7 @@
 // The tray with the tuning controls during a run (T, or LIVE TUNING in the pause menu). The run waits while it is open.
 import { button, el } from './dom.js';
 import { seatPage } from './seat-page.js';
-import { GROUPS, tuningPage } from './tuning.js';
+import { GROUPS, groupsOf, tuningPage } from './tuning.js';
 
 /**
  * root: #live in index.html. run: { hud, seat: from src/seating.js, waits(): the run waits only for this tray, go(): drive on, thumbs(): #touch, if the phone controls are on }.
@@ -16,7 +16,9 @@ export function createLiveTuning(root, game, run) {
   /** fresh: another group, so from the top. */
   function redraw(fresh = false) {
     const y = body.scrollTop, focus = root.contains(document.activeElement) && document.activeElement.dataset.key;
-    tabs.forEach((t, i) => t.setAttribute('aria-current', Object.keys(all)[i] === group ? 'true' : 'false'));
+    const here = groupsOf(game); // an old car has no driver aids
+    if (GROUPS[group] && !here[group]) group = 'mode';
+    tabs.forEach((t, i) => { const id = Object.keys(all)[i]; t.hidden = !!GROUPS[id] && !here[id]; t.setAttribute('aria-current', id === group ? 'true' : 'false'); });
     root.classList.toggle('viewing', group === 'view' && run.seat.cockpit); // then it is a thin bar, and the rest makes room for the picture (menu.css)
     body.replaceChildren(...(group === 'view' ? seatPage(run.seat, () => redraw()) : tuningPage(game, () => redraw(), group)));
     body.scrollTop = fresh === true ? 0 : y;

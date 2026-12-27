@@ -13,6 +13,7 @@ The Surface Lab of the off-road park has a strip of each, 60 x 12 m, on level gr
 | Light sand | 0.60 | 25 cm, firm | no figure found that says what kind of sand; between loose sand and dirt. **Estimate** | about 7% at 20 psi, half of it in old tracks [5] |
 | Sugar sand | 0.45 | 50 cm, dry and loose | loose sand 0.3 to 0.4 [2]; what the sand itself can bear levels off at 0.42 to 0.5 [6] | 25 to 30% [1]; 30 to 47% in the weakest sand [7] |
 | Mud | 0.40 | 16 cm | wet earth 0.55 peak, 0.4 to 0.5 sliding [1] | 10 to 35% on fields [1] |
+| Mud Bog | 0.25 of the clay under it | 10 to 34 cm | no figure; see `docs/mud.md` | |
 | Water, 12 in | 0.60 less a quarter | none | wet rolled gravel 0.3 to 0.5 [2] | `docs/water.md` |
 | For comparison | | | dry asphalt 0.8 to 0.9, packed snow 0.2, ice 0.1 [1] | |
 

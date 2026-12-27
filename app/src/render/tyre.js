@@ -8,6 +8,7 @@ const OUTLINE = {
   dirt: [[0, 0, 0], [0.6, 0.52, 0.01], [0.82, 0.71, 0.026], [0.94, 0.815, 0.05], [1.04, 0.885, 0.1], [1.18, 0.95, 0.2], [1.46, 1, 0.47], [1.65, 0.975, 0.67], [1.85, 0.9, 0.87], [2, null, 1]],
   road: [[0, 0, 0], [0.35, 0.33, 0.004], [0.65, 0.61, 0.012], [0.85, 0.795, 0.03], [0.96, 0.89, 0.07], [1.05, 0.945, 0.15], [1.2, 0.985, 0.32], [1.42, 1, 0.52], [1.65, 0.99, 0.73], [1.84, 0.965, 0.9], [2, null, 1]],
 };
+const WIDEST = 1.44, USUAL = 0.9; // d of the sidewall's widest place; half the rim against half the tyre in a usual pair
 const ROUND = 72; // corners of a road tyre
 const CUT = [[0.6, 0], [0.82, 0.9], [1.04, 1], [1.18, 0.75], [1.34, 0.45], [1.46, 0]]; // how much of the tread's depth is cut into the shape between the shoulder blocks, by d
 const MM = 0.01017; // game units
@@ -15,7 +16,8 @@ const between = (list, x) => { let i = 1; while (i < list.length - 1 && x > list
 
 /** The outline of a tyre: a list of { d, z, r, nz, nr } from the middle to the rim, and the length of the sidewall. */
 export function outline(kind, { r, rim, half, bead }) {
-  const list = OUTLINE[kind].map(([d, z, down]) => ({ d, z: (z ?? bead / half) * half, r: r - down * (r - rim) }));
+  // Down from the widest place the sidewall goes to wherever the rim holds it: inwards on a narrow rim, outwards on a wide one
+  const list = OUTLINE[kind].map(([d, z, down]) => ({ d, z: (z ?? USUAL) * half + (bead - USUAL * half) * Math.max(0, (d - WIDEST) / (2 - WIDEST)) ** 1.5, r: r - down * (r - rim) }));
   list.forEach((p, i) => {
     const a = list[i - 1] || { z: -list[1].z, r: list[1].r }, b = list[i + 1] || p, z = b.z - a.z, down = b.r - a.r, l = Math.hypot(z, down) || 1;
     p.nz = -down / l; p.nr = z / l;
@@ -109,18 +111,24 @@ vec4 tread = mix(texture2D(treadSharp, treadAt), texture2D(treadFlat, vec2(tread
 diffuseColor.rgb *= tread.b * tread.a * (0.45 + 0.55 * fast.y); // dark in the grooves, and where the tyre meets the ground
 if (!gl_FrontFacing) diffuseColor.rgb *= 0.15;`;
 const GROOVES = `#include <normal_fragment_maps>
-{ vec3 t = normalize(around - normal * dot(around, normal)), m = cross(normal, t) * (gl_FrontFacing ? 1.0 : -1.0); vec2 s = (tread.rg - 0.502) * 3.2; normal = normalize(normal - m * s.x - t * s.y); }`;
+{ vec3 t = normalize(around - normal * dot(around, normal)), m = cross(normal, t) * (gl_FrontFacing ? 1.0 : -1.0); vec2 s = (tread.rg - 0.502) * 3.2;
+#ifdef DIRTY
+s *= 1.0 - 0.85 * grimeMud; // the grooves are full
+#endif
+ normal = normalize(normal - m * s.x - t * s.y); }`;
 
-/** kind: dirt or road. env: reflection texture. */
-export function tyreMaterial(kind, env) {
+/** kind: dirt or road. env: reflection texture. grime: from grime.js, if mud and dust stick to it. */
+export function tyreMaterial(kind, env, grime) {
   const m = new MeshStandardMaterial({ color: 0x404042, roughness: 0.82, envMap: env, envMapIntensity: 0.45, side: DoubleSide }), { sharp, flat } = treadOf(kind);
   m.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, { treadSharp: { value: sharp }, treadFlat: { value: flat } });
     shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>${SHAPE}`).replace('#include <beginnormal_vertex>', BEND).replace('#include <begin_vertex>', PLACE);
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D treadSharp, treadFlat; varying vec2 treadAt; varying vec3 around; varying vec2 fast;')
       .replace('#include <color_fragment>', LOOK).replace('#include <normal_fragment_maps>', GROOVES);
+    grime?.into(shader);
   };
-  m.customProgramCacheKey = () => 'tyre';
+  if (grime) m.defines = { ...m.defines, TREAD: '', DIRTY: '' };
+  m.customProgramCacheKey = () => (grime ? 'tyre, dirty' : 'tyre');
   return m;
 }
 
