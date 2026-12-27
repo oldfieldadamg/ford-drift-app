@@ -118,9 +118,9 @@ async function one(tools, name) {
   const { page, problems } = await open(tools, server, SAVE, [w, h], hand ? phone : {});
   const wire = await page.context().newCDPSession(page);
   await wire.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: safe[0], right: safe[1], bottom: safe[2], left: safe[3] } });
-  await page.addStyleTag({ content: '.songcard { transition: none !important; } @keyframes pop { 0%, 100% { opacity: 0; } 12%, 80% { opacity: 1; } }' });
+  await page.addStyleTag({ content: '.songcard, #hSlip { transition: none !important; } @keyframes pop { 0%, 100% { opacity: 0; } 12%, 80% { opacity: 1; } }' });
   await page.route(u => !/^(127\.0\.0\.1|online\.test)$/.test(u.hostname), r => r.abort()); // the map's servers
-  if (!tools.shots) await page.evaluate(() => { const { stage } = game, { draw } = stage; stage.draw = (...a) => { if (window.drawing) draw(...a); }; }); // the picture behind the menus takes most of the time
+  if (!tools.shots) await page.evaluate(() => { const { stage } = game, { draw } = stage; stage.draw = (...a) => { if (window.drawing) draw(...a); }; stage.spot = () => ({ x: innerWidth / 2, y: innerHeight * 0.63, unit: innerHeight / 430 }); }); // the picture behind the menus takes most of the time
   let n = 0;
   const see = async (what, scroll) => {
     n++;

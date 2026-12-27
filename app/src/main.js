@@ -365,6 +365,7 @@ async function start() {
     const view = stage.look(sim, seen, { camera, zoom: save.opts.zoom, time, around: crawling.frame(dt), driver: seating.now }, dt);
     view.roll = tilt.horizon(tilting() && !camera.top, opts(), dt);
     stage.draw(sim, pose, view, dt, sounds.sound);
+    hud.follow(stage.spot(), dt);
     loading.done();
   }
   function drawMenu(dt) {

@@ -2,7 +2,7 @@
 
 Overwrite this file at the end of each session. One page at most: what is in flight, not history.
 
-**Updated:** Dec 26, 2026. 5.9 is live. On `/test/`: 5.9 plus mud, dirty cars, the sound in the driver's seat and warning lights for ABS, traction and stability control (branch `claude/project-thread-fi2ryi`), not judged by Adam yet.
+**Updated:** Dec 27, 2026. 5.9 is live. On `/test/`: 5.9 plus mud, dirty cars, three mud tests, the sound in the driver's seat, one bar for gas and brake, and the sports car cluster (branch `claude/project-thread-fi2ryi`).
 
 ## Now
 
@@ -12,9 +12,9 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - Going back to v4.8 takes one command and a push: "Releasing" in `CLAUDE.md`.
 
 - **On trial: mud and dirt** (`docs/mud.md`). Adam, Dec 26: looks good, 45 to 50 pictures a second in the bog; sound since wheel speed counts, but "a little too easy to get through". So there are three mud tests in the park's Surface Lab now (START ELSEWHERE, Mud Tests and Deep Bog): Shallow Mud, the bog from before as Medium Bog, and a Deep Bog with a ramp down at both ends, two rutted paths that need wheel speed and a middle rut that hangs a truck up. Mud gets heavier with depth and grip follows the clay under it. Not judged yet. Mud and dust stay on the player's car, and water and rain wash them off.
-- The drone replay's flight is loaded when it is opened, which made room for this: start download 3.046 of 3.05 MB.
+- The drone replay's flight is loaded when it is opened, which made room for this: start download 3.046 of 3.05 MB, also with the cluster, because the help below the settings is loaded with their page now.
 - **On trial: one bar for gas and brake** by default, and one thumb for everything upright (from `claude/project-thread-k3y380`; setting "Separate brake slider").
-- **On trial: warning lights** in place of the words ABS, TC and ESC (`docs/driver-aids.md`). The rest of the HUD waits for Adam's pick of three directions. Pictures of the HUD in 5.9: `docs/hud/`.
+- **On trial: the sports car cluster**, which Adam picked on Dec 26: new readouts everywhere (how they work: `CLAUDE.md`, "Readouts of a run"), with the warning lights, which Adam finds fine. New: live gap to the best lap, slip angle and chain at the car, a size setting for computers and tablets. With the phone upright the ring stands in front of the car, because the pedals are behind it. Never seen on a real phone. Pictures of the HUD in 5.9: `docs/hud/`. Adam has not said whether to build the start screen with On-road and Off-road (a mockup).
 - `/test/` is put together on the branch `claude/project-thread-fi2ryi`: join other branches there, `npm run build:test`, and only `test/` goes to `main`.
 
 ## Next

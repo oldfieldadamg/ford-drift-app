@@ -1,63 +1,85 @@
-/* Readouts. .touchui: phone controls are on, and .hud-clean, -top, -min and -classic pick how the readouts sit around them. */
-#hud { position: fixed; inset: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0); pointer-events: none; user-select: none; -webkit-user-select: none; font-variant-numeric: tabular-nums; }
+/* Readouts: the sports car cluster. Text without boxes, on shade. .touchui: phone controls are on, and .hud-clean, -top, -min and -classic pick how the readouts sit
+   around them. .hud-round: there is room for the round rev counter; otherwise it is flat. hud.js sets --zoom, larger on large screens, and moves #hSlip and #hChain with the car. */
+#hud { --zoom: 1; --r: 105px; --side: 0px; position: fixed; left: max(env(safe-area-inset-left, 0px), var(--side)); top: env(safe-area-inset-top, 0); width: calc((100% - max(env(safe-area-inset-left, 0px), var(--side)) - max(env(safe-area-inset-right, 0px), var(--side))) / var(--zoom)); height: calc((100% - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) / var(--zoom)); transform: scale(var(--zoom)); transform-origin: 0 0;
+  pointer-events: none; user-select: none; -webkit-user-select: none; font: italic 800 14px/1.2 HUD, system-ui, sans-serif; font-variant-numeric: tabular-nums; text-shadow: 0 1px 4px rgba(0,0,0,.8), 0 0 1px #000; }
+body:not(.touchui) #hud { --side: max(0px, 50vw - 100vh); } /* on a very wide screen they stay near the middle */
+#hud::before { content: ""; position: absolute; inset: -60px -60px auto; height: 190px; background: linear-gradient(rgba(5,9,18,.6) 60px, transparent); }
 #hud [hidden] { display: none; }
-.hp { position: absolute; box-sizing: border-box; padding: 8px 14px; border: 1px solid rgba(80,130,220,.35); border-radius: 10px; background: rgba(6,12,24,.72); }
-.lbl { font-size: 11px; letter-spacing: .2em; font-weight: 700; color: #4aa3ff; }
-#hTL { left: 12px; top: 12px; min-width: 200px; }
-#hTL .big { font-size: 34px; font-weight: 900; line-height: 1.05; }
-#hTL .small { font-size: 14px; font-weight: 700; color: #cfe0ff; }
-#hTL .row { min-height: 24px; font-size: 18px; font-weight: 800; color: #ffc83d; }
+#hud svg { display: block; overflow: visible; fill: none; }
+.hp { position: absolute; box-sizing: border-box; }
+.lbl { font-size: 11px; letter-spacing: .1em; color: #9fcbff; }
+.lbl:empty { display: none; }
+:is(#hTL, #hTR) .big { border-bottom: 2px solid #4ab4ff; border-image: linear-gradient(90deg, #4ab4ff 55%, transparent) 1; }
+#hTR .big { border-image-source: linear-gradient(270deg, #4ab4ff 55%, transparent); }
+#hTL { left: 20px; top: 10px; min-width: 130px; }
+#hTL .big { font-size: 34px; }
+#hTL .small { margin-top: 4px; font-size: 16px; color: #e2eaff; }
 #hTL .small:empty { display: none; }
-.meter { height: 4px; margin-top: 4px; overflow: hidden; border-radius: 2px; background: #0b1424; }
-.meter b { display: block; height: 100%; width: 0; background: #ffc83d; }
-#hTR { right: 12px; top: 12px; text-align: right; }
-#hTR .big { font-size: 30px; font-weight: 900; line-height: 1.15; }
-#hTR .laps { font-size: 13px; font-weight: 700; line-height: 1.35; color: #cfe0ff; white-space: pre; }
-#hBL { left: 12px; bottom: 12px; min-width: 220px; }
-#hBL .speed { font-size: 40px; font-weight: 900; line-height: 1.15; }
-#hBL .speed small { margin-left: 4px; font-size: 12px; color: #9fb0cc; }
-#hBL .gear { float: right; font-size: 26px; font-weight: 900; color: #4aa3ff; }
-#hBL .tyres { margin-top: 4px; font-size: 12px; font-weight: 800; }
-.tach { margin: 2px 34px 6px 0; }
-.dials .tach { display: none !important; }
-.tach .bar { position: relative; height: 12px; overflow: hidden; border-radius: 3px; background: rgba(255,255,255,.12); }
-.tach .bar b { position: absolute; inset: 0 auto 0 0; }
-.tach .bar i { position: absolute; inset: 0 0 0 auto; background: rgba(255,60,60,.45); }
-.tach .marks { position: relative; height: 13px; font: 700 11px/13px system-ui, sans-serif; color: #cfd6e2; }
-.tach .marks span { position: absolute; translate: -50% 0; }
-.tach .marks .red { color: #ff6a6a; }
-.boost .meter { height: 8px; border-radius: 4px; }
+.meter { height: 3px; margin-top: 3px; overflow: hidden; border-radius: 2px; background: rgba(255,255,255,.35); }
+.meter b { display: block; height: 100%; width: 0; background: #ffb21f; }
+#hTR { right: 20px; top: 10px; min-width: 110px; text-align: right; }
+#hTR .big { font-size: 34px; }
+#hTR .gap { margin-top: 2px; font-size: 22px; color: #59e07c; }
+#hTR .gap:empty { display: none; }
+#hTR .behind { color: #ff9a7a; }
+#hTR .laps { margin-top: 3px; font-size: 14px; line-height: 1.3; color: #e2eaff; white-space: pre; }
+#hDial { right: 16px; bottom: 10px; text-align: center; isolation: isolate; }
+#hDial::before { content: ""; position: absolute; z-index: -1; inset: -14px -26px -10px; background: radial-gradient(closest-side, rgba(5,9,18,.7), rgba(5,9,18,.45) 55%, transparent); }
+.tach { margin: 0 auto; }
+.tach text { font-size: 13px; text-anchor: middle; dominant-baseline: central; }
+.dials .tach, .touchui.hud-min .tach { display: none !important; }
+.nums { display: flex; align-items: baseline; justify-content: center; gap: 4px; font-size: 30px; line-height: 1.2; }
+.nums .gear { order: 3; margin-left: 5px; color: #6cc3ff; }
+.nums small { font-size: 12px; color: #cfdcf6; }
+.boost { margin-top: 2px; }
+.boost .meter { height: 6px; }
 .boost .meter b { background: linear-gradient(90deg, #ff6a2b, #ffd24a); }
-#hBR { right: 12px; bottom: 12px; min-width: 120px; text-align: center; }
-#hBR .big { font-size: 34px; font-weight: 900; }
-#hBR .drifting { color: #ffc83d; }
-#hBR p { display: flex; justify-content: center; gap: 12px; margin: 2px 0; } /* warning lights of the driver aids, see docs/driver-aids.md: dim when ready, flashing while one works, lit with OFF below while it is switched off */
-#hBR i { width: 36px; font: 800 11px/12px system-ui, sans-serif; color: #8fa3c4; }
-#hBR svg { display: block; width: 100%; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-#hBR .t { stroke-width: 1.4; }
-#hBR .f { fill: currentColor; stroke: none; }
-.touchui #hud:has(#hTree:not([hidden])) #hBR { display: none; } /* the start lights stand there */
-#hBR :is(.works, .off) { color: #ffd028; }
-#hBR .works { animation: lamp .4s step-end infinite; } /* 2.5 times a second: more than 3 is not safe for everybody */
+.tyres { font-size: 12px; }
+#hAids { right: 16px; bottom: 4px; width: calc(2.08 * var(--r)); height: 42px; display: flex; justify-content: center; gap: 14px; margin: 0; } /* warning lights of the driver aids, see docs/driver-aids.md: dim when ready, flashing while one works, lit with OFF below while it is switched off */
+#hAids i { width: 24px; font-size: 11px; line-height: 10px; color: #a9b9d6; }
+#hAids i svg { width: 100%; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#hAids .t { stroke-width: 1.4; }
+#hAids .f { fill: currentColor; stroke: none; }
+#hAids :is(.works, .off) { color: #ffd028; }
+#hAids .works { animation: lamp .4s step-end infinite; } /* 2.5 times a second: more than 3 is not safe for everybody */
 @keyframes lamp { 60% { opacity: .3; } }
-@media (prefers-reduced-motion: reduce) { #hBR .works { animation: none; } }
-#hBR i:not(.off) b { display: none; }
-#hZone { left: 50%; top: 84px; translate: -50% 0; font-weight: 800; font-size: 14px; white-space: nowrap; color: #f0c8ff; border-color: rgba(228,140,255,.6); }
-#hHelp { right: 12px; top: 50%; padding: 6px 10px; font-size: 11px; line-height: 1.5; text-align: right; color: #9fb0cc; animation: leave .8s 8s forwards; }
-@media (max-height: 700px) { :has(#hInc .low:not([hidden])) > #hHelp { top: auto; bottom: 243px; } } /* above the grade, which is taller in low range */
+@media (prefers-reduced-motion: reduce) { #hAids .works { animation: none; } }
+#hAids i:not(.off) b { display: none; }
+
+.hud-round #hDial { bottom: 47px; min-width: calc(2.08 * var(--r)); }
+.hud-round .nums { flex-wrap: wrap; margin-top: calc(-1.27 * var(--r)); font-size: calc(.38 * var(--r)); gap: 0 4px; }
+.hud-round .nums .gear { order: 0; flex-basis: 100%; margin: 0; font-size: calc(.52 * var(--r)); line-height: 1.15; color: #fff; }
+.hud-round .nums small { font-size: 14px; }
+.hud-round #hAids i { width: 32px; }
+.hud-round #hDial :is(.boost, .tyres) { width: 130px; margin-inline: auto; }
+.hud-round:is(.dials, .hud-min.touchui) .nums { margin-top: 0; }
+#hSlip, #hChain { left: 0; top: 0; white-space: nowrap; transition: opacity .3s; }
+#hSlip { display: flex; flex-direction: column; align-items: center; font-size: 26px; }
+#hSlip.front { flex-direction: column-reverse; }
+#hSlip.front svg { scale: 1 -1; }
+#hSlip.drifting { color: #ffb21f; }
+#hSlip.calm { opacity: 0; }
+#hSlip.plain svg { display: none; }
+#hChain { font-size: 30px; color: #ffb21f; }
+#hChain small { font-size: .7em; }
+#hZone { left: 50%; top: 60px; translate: -50% 0; font-size: 16px; white-space: nowrap; color: #f0c8ff; }
+#hHelp { right: 12px; top: 50%; font: 12px/1.5 system-ui, sans-serif; text-align: right; color: #dbe6fa; animation: leave .8s 8s forwards; }
+@media (max-height: 700px) { #hHelp { top: auto; bottom: 226px; } } /* above the rev counter */
 #toast, #note { position: absolute; left: 50%; translate: -50% 0; max-width: 96vw; white-space: nowrap; opacity: 0; }
-#toast { top: 22%; font-size: 34px; font-weight: 900; font-style: italic; text-shadow: 0 3px 14px #000; }
+#toast { top: 22%; font-size: 34px; text-shadow: 0 3px 14px #000; }
 #toast.big { font-size: 90px; }
 #toast.show { animation: pop 1.3s ease-out forwards; }
 @keyframes pop { 0% { opacity: 0; scale: .6; } 12% { opacity: 1; scale: 1.1; } 25% { scale: 1; } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-24px); } }
-#note { top: calc(22% + 46px); font-size: 17px; font-weight: 800; text-shadow: 0 2px 10px #000; transition: opacity .35s; }
+#note { top: calc(22% + 46px); font-size: 17px; text-shadow: 0 2px 10px #000; transition: opacity .35s; }
 #toast.big ~ #note { top: calc(22% + 112px); } /* below the count to the start */
 #note.show { opacity: 1; }
 #hud:has(#note.show) #hTree span { visibility: hidden; } /* one thing to read at a time */
 .touchui #hud:has(#note.show):has(#hTree:not([hidden])) #toast:not(.big) { visibility: hidden; }
 
-#hMap { position: absolute; left: 12px; top: 128px; width: 176px; height: 176px; }
-#hTree { position: absolute; left: 50%; top: 12px; translate: -50% 0; display: grid; justify-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: #cfe0ff; text-align: center; text-shadow: 0 1px 4px #000; }
+#hMap { position: absolute; left: 14px; top: 104px; width: 176px; height: 176px; }
+#hMap { filter: drop-shadow(0 1px 2px rgba(0,0,0,.8)); }
+#hMap.cut { -webkit-mask: radial-gradient(closest-side, #000 72%, transparent); mask: radial-gradient(closest-side, #000 72%, transparent); }
+#hTree { position: absolute; left: 50%; top: 12px; translate: -50% 0; display: grid; justify-items: center; gap: 6px; font-size: 13px; text-align: center; }
 #hTree .lights { padding: 6px 8px; border: 1px solid rgba(255,255,255,.18); border-radius: 10px; background: rgba(10,14,24,.78); }
 #hTree p { display: flex; gap: 10px; margin: 0 0 4px; }
 #hTree p:last-child { margin: 0; }
@@ -66,71 +88,56 @@
 #hTree [data-light^=amber] .on { background: #ffb21f; box-shadow: 0 0 10px #ffb21f; }
 #hTree [data-light=green] .on { background: #3dff6a; box-shadow: 0 0 12px #3dff6a; }
 #hTree [data-light=red] .on { background: #ff3030; box-shadow: 0 0 12px #ff3030; }
-#hTan { left: 50%; bottom: 22px; translate: -50% 0; font-size: 12px; text-align: center; white-space: nowrap; color: #cfe0ff; border-color: rgba(120,190,255,.5); }
-#hTan b { display: block; font-size: 13px; letter-spacing: .08em; color: #9fd0ff; }
-#hTan.on { border-color: #9fd0ff; box-shadow: 0 0 18px rgba(80,170,255,.45); }
-#hTan.on b { color: #fff; }
-#hInc { right: 12px; bottom: 102px; min-width: 120px; text-align: center; font-size: 11px; color: #cfe0ff; white-space: nowrap; }
-#hInc .big { font-size: 26px; font-weight: 900; color: #fff; }
-#hInc small { font-size: 13px; color: #aab; }
-#hInc .low { margin-top: 3px; padding-top: 3px; border-top: 1px solid rgba(120,170,255,.3); font-weight: 700; }
+#hTan { left: 50%; bottom: 22px; translate: -50% 0; font-size: 14px; text-align: center; white-space: nowrap; }
+#hTan b { display: block; font-size: 16px; color: #9fd0ff; }
+#hTan.on b { color: #59e07c; }
+#hInc { left: 20px; bottom: 16px; font-size: 14px; white-space: nowrap; }
+#hInc .big { font-size: 30px; line-height: 1.1; }
+#hInc small { font-size: 16px; color: #dbe6fa; }
+#hInc .low { margin-top: 3px; padding-top: 3px; border-top: 2px solid #4ab4ff; }
 #hInc .low b { color: #7fe08a; }
-#hInc .low p { display: grid; grid-template-columns: 8px 8px; gap: 5px 20px; justify-content: center; margin: 4px 0 2px; } /* the four wheels from above: green holds, orange slips, an empty one hangs in the air */
+#hInc .low p { display: grid; grid-template-columns: 8px 8px; gap: 5px 20px; justify-content: start; margin: 4px 0 2px; } /* the four wheels from above: green holds, orange slips, an empty one hangs in the air */
 #hInc .low i { height: 12px; border-radius: 2px; background: #3fc06a; box-sizing: border-box; }
 #hInc .low i.slips { background: #ff9a3d; }
 #hInc .low i.up { background: none; border: 1px solid #8fa3c4; }
-#hInc.warn { border-color: #ff8a3d; }
 #hInc.warn .big { color: #ffb070; }
 
 .padon #hHelp .forkeys, body:not(.padon) #hHelp .forpad, .touchui #hHelp, .touchui:not(.padon) .boost, .nohelp #hHelp, .inmenu :is(#hud, #touch) { display: none; }
-.touchui #hTL { min-width: 130px; padding: 6px 10px; }
-.touchui #hTL .big { font-size: 24px; }
-.touchui #hTL .small, .touchui #hTL .row { font-size: 14px; min-height: 18px; }
-.touchui #hTR { padding: 6px 10px; }
-.touchui #hTR .big { font-size: 22px; }
-.touchui #hTR .laps { font-size: 11px; }
-.touchui #hBL { left: 50%; bottom: 8px; translate: -50% 0; min-width: 150px; padding: 4px 14px; text-align: center; }
-.touchui #hBL .speed { font-size: 28px; }
-.touchui #hBL .gear { font-size: 18px; }
-.touchui .tach { margin-right: 24px; }
-.touchui #hBR { right: auto; left: 50%; top: 56px; bottom: auto; translate: -50% 0; min-width: 0; padding: 2px 12px; }
-.touchui #hBR .lbl { display: none; }
-.touchui #hBR p { gap: 10px; }
-.touchui #hBR i { width: 30px; }
-.touchui #hBR .big { font-size: 20px; }
-.touchui #hZone { top: 96px; padding: 2px 12px; font-size: 12px; }
+.touchui #hTL { left: 12px; top: 6px; min-width: 0; }
+.touchui #hTR { right: 12px; top: 6px; min-width: 0; }
+.touchui :is(#hTL, #hTR) .big { font-size: 21px; }
+.touchui :is(#hTL .small, #hTR .laps) { margin-top: 2px; font-size: 12px; line-height: 1.25; }
+.touchui #hTR .gap { font-size: 16px; }
+.touchui #hTL .small { font-size: 13px; }
+.touchui:not(.hud-round) #hDial { right: auto; left: 50%; bottom: 3px; translate: -50% 0; min-width: 158px; }
+.touchui:not(.hud-round) .nums { margin-top: -26px; }
+.touchui:not(.hud-round) #hAids { right: auto; left: 50%; bottom: 0; translate: -50% 0; width: 104px; height: 34px; }
+.touchui:not(.hud-round).dials .nums, .touchui.hud-min:not(.hud-round) .nums { margin-top: 0; }
+.touchui:not(.hud-round) #hDial::before { inset: -10px -24px -8px; }
+.touchui #hDial .tyres { font-size: 11px; }
+.touchui #hChain { font-size: 24px; }
+.touchui #hSlip { font-size: 22px; }
+@media (orientation: portrait) { .touchui:has(:is(#note.show, #toast.show)) #hSlip { opacity: 0; } } /* a message may cross it */
+.touchui #hZone { top: 96px; font-size: 13px; }
 .touchui #toast { font-size: 26px; }
 .touchui #toast.big { font-size: 64px; }
 .touchui #note { top: calc(22% + 40px); font-size: 14px; max-width: 58vw; white-space: normal; text-align: center; width: max-content; }
 
-.touchui:not(.hud-classic) .hp .lbl { letter-spacing: .08em; }
-.touchui:not(.hud-classic) #hTL { min-width: 0; padding: 4px 10px; }
-.touchui:not(.hud-classic) #hTL .big { font-size: 20px; line-height: 1.15; }
-.touchui:not(.hud-classic) #hTR { padding: 4px 10px; }
-.touchui:not(.hud-classic) #hTR .big { font-size: 18px; }
-.touchui:not(.hud-classic) #hBR { top: 58px; padding: 1px 10px; }
-.touchui:not(.hud-classic) #hBR .big { font-size: 16px; }
-.touchui:not(.hud-classic) #hBL { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 10px; bottom: 6px; min-width: 0; width: 166px; padding: 3px 12px 4px; }
-.touchui:not(.hud-classic) #hBL > .lbl { display: none; }
-.touchui:not(.hud-classic) #hBL .speed { order: 1; font-size: 22px; line-height: 1.1; }
-.touchui:not(.hud-classic) #hBL .gear { order: 2; font-size: 18px; }
-.touchui:not(.hud-classic) #hBL .tach { order: 3; flex-basis: 100%; margin: 2px 0 1px; }
-.touchui:not(.hud-classic) #hBL .tyres { order: 4; margin: 0; font-size: 11px; }
-.touchui:not(.hud-classic) .tach .bar { height: 6px; }
-.touchui:not(.hud-classic) .tach .marks { display: none; }
-.touchui.hud-top #hBL { top: 8px; bottom: auto; }
-@media (orientation: landscape) { .touchui:not(.hud-top):has(.ranges) #hBR { top: 112px; } } /* LOW and LOCK stand there */
-.touchui.hud-top #hBR { top: auto; bottom: 8px; }
-.touchui.hud-min #hud .hp { background: rgba(6,12,24,.38); border-color: transparent; }
-.touchui.hud-min .tach { display: none; }
+.touchui.hud-top #hDial { top: 4px; bottom: auto; }
+@media (orientation: landscape) {
+  .touchui.hud-top #hAids { left: calc(50% + 138px); top: 14px; }
+  .touchui.touchui:not(.hud-top):has(.pedals-buttons) #hAids { top: 58px; } /* pedals and shift buttons leave no room below the speed */
+  .touchui:not(.hud-round, .hud-top, :has(.pedals-buttons)):has(#hAids:not([hidden])) #hDial { bottom: 34px; }
+  .touchui:has(.pedals-buttons):has(#hTree:not([hidden])) #hAids { display: none; } /* the start lights stand there */
+}
 
 .touchui #hMap { left: 150px; top: 12px; width: 84px; height: 84px; }
 .touchui.hud-classic #hMap { left: 152px; top: 54px; width: 64px; height: 64px; }
 @media (max-height: 360px) { .touchui.hud-classic:has(.steer-buttons) #hMap { display: none; } } /* the arrows are there */
 .touchui #hTan, .touchui #hInc { inset: 56px 120px auto auto; translate: none; }
 .touchui.hud-top :is(#hTan, #hInc) { top: 12px; }
-.touchui #hTan { padding: 3px 10px; font-size: 11px; }
-.touchui #hInc { padding: 2px 8px; }
+.touchui #hTan { font-size: 12px; }
+.touchui #hTan b { font-size: 14px; }
 .touchui #hInc .big { font-size: 20px; }
 .touchui #hInc .low:not([hidden]) { display: flex; align-items: center; justify-content: center; gap: 10px; }
 .touchui #hInc .low p { grid-template-columns: 7px 7px; gap: 3px 9px; margin: 0; }
@@ -166,9 +173,9 @@
   .touchui:has(.ranges) #toast.big ~ #note { top: 183px; }
 }
 @media (min-width: 740px) and (max-height: 500px) { .touchui:not(.hud-top):has(.ranges):has(.steer-buttons.swap) #hInc { right: 172px; } } /* beside the arrows */
-/* A truck with LOW and LOCK: the drift zone stands where the messages come, and makes room for them. So does the slip angle. */
+/* A truck with LOW and LOCK: the drift zone stands where the messages come, and makes room for them. */
 .touchui:has(.ranges):has(:is(#note.show, #toast.show)) #hZone { visibility: hidden; }
-@media (orientation: landscape) { .touchui:not(.hud-top):has(.ranges):has(#note.show) :is(#hBR, #hInc .low) { visibility: hidden; position: absolute; } }
+@media (orientation: landscape) { .touchui:not(.hud-top):has(.ranges):has(#note.show) #hInc .low { visibility: hidden; position: absolute; } }
 .touchui #hud:has(#hTree:not([hidden])) #toast { top: 228px; }
 .touchui #hud:has(#hTree:not([hidden])) #toast.big { top: 72px; left: calc(50% - 88px); }
 .touchui #hud:has(#hTree:not([hidden])) #note { top: auto; bottom: 88px; max-width: 240px; }
@@ -190,12 +197,10 @@
   .touchui.touchui.touchui:has(.ranges) #hud #hZone { top: 306px; }
   .touchui.hud-classic #toast:not(.big) { top: 336px; }
   .touchui.hud-classic #note { top: 370px; }
-  .touchui #hBL, .touchui:not(.hud-classic) #hBL { top: 104px; bottom: auto; }
-  .touchui.hud-classic #hBL { top: 122px; min-width: 130px; padding: 2px 10px; }
-  .touchui.hud-classic #hBL .lbl { display: none; }
-  .touchui.hud-classic #hBL .speed { font-size: 22px; }
-  .touchui:not(.hud-classic) #hBR { top: 158px; bottom: auto; }
-  .touchui.hud-classic #hBR:has(p:not([hidden])) { top: 206px; } /* the driver aids, below the speed */
+  .touchui:not(.hud-round) #hDial, .touchui.hud-top #hDial { top: 104px; bottom: auto; }
+  .touchui:not(.hud-round) #hAids { top: 152px; }
+  .touchui.hud-classic #hDial { top: 122px; margin-left: -8px; }
+  .touchui.hud-classic #hAids { top: 170px; margin-left: -8px; }
   #toast.big { font-size: 64px; }
   #toast { font-size: 24px; }
 }
@@ -206,14 +211,12 @@
 }
 @media (max-width: 700px) and (orientation: portrait) { #hHelp { display: none; } }
 @media (orientation: landscape) { /* the shift buttons stand beside the brake there */
-  .touchui.hud-classic:has(.pedals-buttons) #hBL { left: calc(50% - 60px); }
-  .touchui.hud-classic:has(.pedals-buttons.swap) #hBL { left: calc(50% + 60px); }
-  .touchui.hud-top:has(.pedals-buttons) #hBR { left: calc(50% - 20px); }
-  .touchui.hud-top:has(.pedals-buttons.swap) #hBR { left: calc(50% + 20px); }
+  .touchui.hud-classic:has(.pedals-buttons) #hDial { left: calc(50% - 55px); }
+  .touchui.hud-classic:has(.pedals-buttons.swap) #hDial { left: calc(50% + 55px); }
   .touchui:has(.pedals-buttons) #hud:has(#hTree:not([hidden])) #note { left: calc(50% - 75px); }
   .touchui:has(.pedals-buttons.swap) #hud:has(#hTree:not([hidden])) #note { left: calc(50% + 75px); }
 }
-@media (max-width: 385px) and (orientation: portrait) { .touchui:not(.hud-classic):has(.ranges) #hBL { margin-left: max(-7px, 178px - 50vw); } } /* between the map and LOW, LOCK and PSI */
+@media (max-width: 385px) and (orientation: portrait) { .touchui:not(.hud-classic):has(.ranges) #hDial { margin-left: max(-7px, 178px - 50vw); } } /* between the map and LOW, LOCK and PSI */
 /* A small iPhone in the browser: the pedals reach up to where the messages would be, so those go to the side with the brake. */
 @media (max-height: 600px) and (orientation: portrait) {
   .touchui.touchui.touchui #hud #hZone { top: 256px; padding: 1px 8px; }
