@@ -1,6 +1,7 @@
 // The last touch on the finished picture: bright places glow a little, the sun throws rays between the trees, and the corners get slightly darker.
 // It works on a copy of the picture at a quarter of its size and lays the result over the picture in one draw. So the picture itself, with its smooth edges, stays as it is, and without this nothing is missing.
-import { AddEquation, BufferAttribute, BufferGeometry, Color, CustomBlending, FramebufferTexture, HalfFloatType, LinearFilter, Mesh, NoBlending, OneFactor, OrthographicCamera, Scene, ShaderMaterial, SrcAlphaFactor, Vector2, Vector3, Vector4, WebGLRenderTarget } from 'three';
+import { AddEquation, BufferAttribute, BufferGeometry, Color, CustomBlending, FramebufferTexture, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, Mesh, NoBlending, OneFactor, OrthographicCamera, Scene, ShaderMaterial, SrcAlphaFactor, Vector2, Vector3, Vector4, WebGLRenderTarget } from 'three';
+import { WET } from '../world/wet.js';
 
 const VERTEX = 'varying vec2 at; void main() { at = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 /** Bright parts, by colour; how much sky there is around the sun, in alpha. */
@@ -20,6 +21,8 @@ void main() {
  for (int i = 0; i < 20; i++) { sum += texture2D(from, p).a * k; p += way; k *= 0.955; }
  gl_FragColor = vec4(sum / 13.4);
 }`;
+const SMALL = `uniform sampler2D from; uniform vec2 step1; varying vec2 at;
+void main() { gl_FragColor = vec4((texture2D(from, at + step1).rgb + texture2D(from, at - step1).rgb + texture2D(from, at + step1 * vec2(1.0, -1.0)).rgb + texture2D(from, at + step1 * vec2(-1.0, 1.0)).rgb) * 0.25, 1.0); }`;
 const LAY = `uniform sampler2D near, far, rays; uniform vec3 tint; uniform float glow, shafts; varying vec2 at;
 void main() {
  vec2 off = at - 0.5; float ray = texture2D(rays, at).r;
@@ -29,6 +32,8 @@ void main() {
 
 /** gl: the WebGLRenderer. toSun: its direction. */
 export function createGlow(gl, toSun) {
+  let soft; // the picture at a quarter of its size and smaller, for wet roads
+  const small = new ShaderMaterial({ vertexShader: VERTEX, fragmentShader: SMALL, uniforms: { from: { value: null }, step1: { value: new Vector2() } }, depthTest: false, depthWrite: false, toneMapped: false, blending: NoBlending });
   const scene = new Scene(), camera = new OrthographicCamera(), corner = new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)), quad = new Mesh(corner);
   quad.frustumCulled = false; scene.add(quad);
   const sun = new Vector4(), step1 = () => ({ value: new Vector2() }), from = () => ({ value: null });
@@ -61,14 +66,28 @@ export function createGlow(gl, toSun) {
       lay.uniforms.glow.value = 0.42 + 0.3 * night;
       bright.uniforms.over.value = night > 0.5 ? 0.6 : 0.78;
     },
-    /** view: the camera of the picture that has just been drawn. */
-    draw(view) {
+    /** Keeps the picture that has just been drawn, for the reflections of the next one: world/wet.js. */
+    keep(view) {
+      fit();
+      soft ||= new WebGLRenderTarget(1, 1, { depthBuffer: false, generateMipmaps: true, minFilter: LinearMipmapLinearFilter });
+      soft.setSize(targets[0].width, targets[0].height);
+      gl.copyFramebufferToTexture(copy);
+      const clear = gl.autoClear, shadows = gl.shadowMap.autoUpdate;
+      gl.autoClear = gl.shadowMap.autoUpdate = false;
+      run(small, soft, copy, 1 / wide, 1 / high);
+      gl.setRenderTarget(null);
+      gl.autoClear = clear; gl.shadowMap.autoUpdate = shadows;
+      WET.uSeen.value = copy; WET.uSeenSoft.value = soft.texture; WET.uMirror.value = 1;
+      WET.uSeenBy.value.multiplyMatrices(view.projectionMatrix, view.matrixWorldInverse);
+    },
+    /** view: the camera of the picture that has just been drawn. kept: keep() has just been called for it. */
+    draw(view, kept) {
       fit();
       place.copy(toSun).multiplyScalar(5000).add(view.position).project(view);
       const facing = view.getWorldDirection(ahead).dot(toSun), seen = Math.max(0, Math.min(1, (facing - 0.15) / 0.45)) * strength;
       sun.set(place.x * 0.5 + 0.5, place.y * 0.5 + 0.5, seen, view.aspect);
       lay.uniforms.shafts.value = 0.5 * seen;
-      gl.copyFramebufferToTexture(copy);
+      if (!kept) gl.copyFramebufferToTexture(copy);
       const clear = gl.autoClear, shadows = gl.shadowMap.autoUpdate, [a, b, c, d, e, f] = targets;
       gl.autoClear = gl.shadowMap.autoUpdate = false;
       run(bright, a, copy, 1 / wide, 1 / high);

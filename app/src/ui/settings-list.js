@@ -45,6 +45,7 @@ export const SETTINGS = [
   { tab: 'view', key: 'detail', or: true, label: 'Detailed surfaces', help: 'Patterns on roads, grass, trees, walls and buildings. Turn them off if the game runs slowly.' },
   { tab: 'view', key: 'lush', or: true, label: 'Full forest', now: 'track', help: 'Grown trees, bushes, ferns and ivy on the mountain roads. Off, simple trees. Counts from the next run.' },
   { tab: 'view', key: 'shade', or: true, label: 'Shade of the trees', help: 'Sun and shade under the trees of the mountain roads. Needs Full forest and Detailed surfaces.' },
+  { tab: 'view', key: 'puddles', or: true, label: 'Reflections on wet roads', help: 'Trees, lights and the car mirror in puddles and on wet asphalt when it rains. Needs Detailed surfaces.' },
   { tab: 'view', key: 'glow', or: true, label: 'Glow and sun rays', help: 'Light around bright places and rays of the sun between trees. Off, the picture is drawn a little quicker. Needs Detailed surfaces.' },
   { tab: 'view', key: 'photos', or: true, label: 'Photo textures', help: 'Photographed asphalt, grass, dirt, sand, rock and walls. Off, they are drawn patterns. Needs Detailed surfaces.' },
   { tab: 'view', key: 'deepRuts', or: true, label: 'Real holes and heaps in dirt', help: 'Wheels dig real holes and pile up earth. Off, ruts are only painted on the ground: turn it off if dirt tracks run slowly. Driving is the same.' },

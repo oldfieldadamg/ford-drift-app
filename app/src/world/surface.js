@@ -5,6 +5,7 @@ import { CANOPY, CANOPY_HEAD, throughCanopy } from './canopy.js';
 import { grain } from './grain.js';
 import { HOLLOW, HOLLOW_CUT, HOLLOW_HEAD, HOLLOW_LOOK, HOLLOW_MOVE } from './hollow-shader.js';
 import { createPhotos } from './photos.js';
+import { WET, WET_HEAD, WET_LOOK } from './wet.js';
 import { PHOTO_HEAD, PHOTO_LOOK, PHOTO_NORMAL } from './photo-shader.js';
 import { PERSON, PERSON_MOVES } from './person-shader.js';
 import { TREE_GLOW, TREE_HEAD, TREE_LOOK, TREE_MOVE, TREE_NORMAL } from './tree-shader.js';
@@ -16,7 +17,7 @@ varying vec4 vTint;
 #endif
 varying float vFlash;
 uniform vec3 uSkyLight, uGroundLight, uLampAt, uLampTo, uCar;
-uniform float uWet, uLamp, uSeeCar, uNight, uDetail, uBrake, uTime;
+uniform float uWet, uLamp, uSeeCar, uNight, uDetail, uBrake, uTime, uMirror;
 uniform vec2 uBody;
 uniform sampler2D uGrain;
 float kind, wetness, glow;
@@ -164,7 +165,9 @@ ${PHOTO_LOOK}
  }
  if (uWet > 0.0) {
   float puddle = smoothstep(0.42, 0.66, wide.r);
-  if (is(12.0)) { wetness = uWet * (0.4 + 0.6 * puddle) * (0.8 + 0.4 * fine.g * (1.0 - puddle)); base *= 1.0 - 0.5 * wetness; }
+  if (uMirror > 0.5 && (is(12.0) || is(8.0))) pool = smoothstep(0.53, 0.59, wide.r * 0.45 + texture2D(uGrain, at.yx / 240.0).r * 0.42 + fine.g * 0.13);
+  if (is(8.0) && uMirror > 0.5) { wetness = uWet * 0.7; base *= 1.0 - 0.25 * pool; }
+  else if (is(12.0)) { wetness = uWet * (0.4 + 0.6 * puddle) * (0.8 + 0.4 * fine.g * (1.0 - puddle)); base *= 1.0 - (0.5 + 0.14 * uMirror) * max(wetness, pool); }
   else if (is(11.0)) { wetness = uWet * 0.3 * puddle; base *= 1.0 - 0.15 * uWet - 0.12 * wetness; }
   else base *= 1.0 - 0.12 * uWet;
  }
@@ -196,7 +199,7 @@ if (is(4.0) || is(10.0) || wetness > 0.0) {
  vec3 seen = mix(uGroundLight, uSkyLight * 1.6, clamp(r.y * 0.6 + 0.5, 0.0, 1.0));
  if (is(4.0)) outgoingLight += seen * (0.25 + 0.7 * edge);
  else if (is(10.0)) outgoingLight += seen * (0.35 * diffuseColor.rgb + 0.1);
- outgoingLight += uSkyLight * wetness * (0.03 + 0.2 * edge);
+ outgoingLight += uSkyLight * wetness * (0.03 + 0.2 * edge) * (1.0 - uMirror);
 }
 outgoingLight += vFlash;
 #ifndef USE_MAP
@@ -232,7 +235,7 @@ export function createSurfaces({ cabin } = {}) {
   const uniforms = {
     uSkyLight: { value: new Vector3() }, uGroundLight: { value: new Vector3() }, uWet: { value: 0 },
     uLamp: { value: 0 }, uLampAt: { value: new Vector3() }, uLampTo: { value: new Vector3(1, 0, 0) },
-    uCar: { value: new Vector3() }, uSeeCar: { value: 0 }, uTime: { value: 0 }, uMood: { value: 0 }, uPace: { value: 0 }, uGrain: { value: grain() }, uNight: { value: 0 }, uDetail: { value: 1 }, uPhoto: photos.photo, uPhotos: photos.share, uBrake: { value: 0 }, uBody: { value: new Vector2(26, 11) }, ...CANOPY, ...(cabin && { uWoods: { value: 0 } }),
+    uCar: { value: new Vector3() }, uSeeCar: { value: 0 }, uTime: { value: 0 }, uMood: { value: 0 }, uPace: { value: 0 }, uGrain: { value: grain() }, uNight: { value: 0 }, uDetail: { value: 1 }, uPhoto: photos.photo, uPhotos: photos.share, uBrake: { value: 0 }, uBody: { value: new Vector2(26, 11) }, ...CANOPY, ...WET, ...(cabin && { uWoods: { value: 0 }, uMirror: { value: 0 } }),
   };
   const hollow = { uSoft: { value: null }, uTopShape: { value: null }, uTopLook: { value: null }, uSoftAt: { value: new Vector3() }, uTopAt: { value: new Vector3() }, uTopPlane: { value: new Vector3() }, uEarths: { value: Array.from({ length: 6 }, () => new Vector4()) } };
   const make = (map, people, still, ruts, soft) => { // still: 'LAND' and maybe 'SOLID', for land.js. soft: 'ground' that can have holes, or the 'net' in them
@@ -254,12 +257,12 @@ place = instanceMatrix * place;
 vPlace = (modelMatrix * place).xyz;`);
       if (still) shader.vertexShader = shader.vertexShader.replace('#include <batching_vertex>', 'mat4 batchingMatrix = mat4(1.0);');
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\n' + HEAD + PHOTO_HEAD + (soft ? HOLLOW_HEAD : '') + (soft === 'net' ? HOLLOW_LOOK : ''))
+        .replace('#include <common>', '#include <common>\n' + HEAD + WET_HEAD + PHOTO_HEAD + (soft ? HOLLOW_HEAD : '') + (soft === 'net' ? HOLLOW_LOOK : ''))
         .replace('#include <color_fragment>', colour(ruts ? RUT : soft === 'net' ? HOLLOW : '', soft === 'ground' ? HOLLOW_CUT : ''))
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + ROUGH)
         .replace('#include <normal_fragment_begin>', NORMAL)
         .replace('#include <opaque_fragment>', LIGHT + '#include <opaque_fragment>');
-      shader.fragmentShader = shader.fragmentShader.replace('#include <fog_fragment>', HAZE);
+      shader.fragmentShader = shader.fragmentShader.replace('#include <fog_fragment>', WET_LOOK + HAZE);
       throughCanopy(shader, ShaderChunk.lights_fragment_begin, 'sunThrough(vPlace, 0.0, vViewPosition.z < 900.0)');
     };
     if (ruts) {

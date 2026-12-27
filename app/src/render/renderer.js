@@ -2,6 +2,7 @@
 import { BackSide, Color, CustomToneMapping, DirectionalLight, FogExp2, HemisphereLight, Mesh, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Scene, ShaderChunk, ShaderMaterial, SphereGeometry, SRGBColorSpace, Vector3, WebGLRenderer } from 'three';
 import { grain } from '../world/grain.js';
 import { createGlow } from './glow.js';
+import { WET } from '../world/wet.js';
 
 const SHADOW = 90; // half the width of the square around the car that has shadows
 const screen = c => new Color().setRGB(...c, SRGBColorSpace);
@@ -134,6 +135,7 @@ export function createRenderer(canvas) {
 
   const picture = {
     glow: true, // light around bright places and rays of the sun
+    mirror: false, // wet roads reflect
     early: null, // (gl, camera): called before each picture, for what makes pictures of its own
     scene, cabin, setSky,
     get aspect() { return camera.aspect; },
@@ -163,7 +165,8 @@ export function createRenderer(canvas) {
       sun.target.position.set(...focus.map(v => Math.round(v / texel) * texel));
       sun.position.copy(sun.target.position).addScaledVector(toSun, 300);
       render(scene, camera);
-      if (!inside) { if (picture.glow) glow.draw(camera); return; }
+      if (picture.mirror) glow.keep(camera); else WET.uMirror.value = 0;
+      if (!inside) { if (picture.glow) glow.draw(camera, picture.mirror); return; }
       camera.near = 0.3;
       camera.far = inside.far;
       camera.updateProjectionMatrix();
