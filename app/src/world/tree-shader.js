@@ -85,6 +85,7 @@ kind = 5.0;
 /** Leaves that have the sun behind them shine. */
 export const TREE_GLOW = `
 #if NUM_DIR_LIGHTS > 0
+outgoingLight = outgoingLight * 1.12 + uSkyLight * 0.005 + directionalLights[0].color * 0.014 * max(sunny - 0.4, 0.0); // the sheen of the leaves, the same from all sides
 #ifdef NEAR
 if (vLeaf.x >= 0.0)
 #endif

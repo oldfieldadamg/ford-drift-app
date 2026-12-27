@@ -1,5 +1,5 @@
 // The look of everything that is not a car: asphalt, grass, walls, windows, leaves, wet roads, headlight beams. The patterns come from one small picture, see grain.js.
-import { DoubleSide, MeshStandardMaterial, ShaderChunk, Vector2, Vector3, Vector4 } from 'three';
+import { DoubleSide, MeshLambertMaterial, MeshStandardMaterial, ShaderChunk, Vector2, Vector3, Vector4 } from 'three';
 import { STEP } from './build/chunks.js';
 import { CANOPY, CANOPY_HEAD, throughCanopy } from './canopy.js';
 import { grain } from './grain.js';
@@ -291,19 +291,19 @@ vPlace = (modelMatrix * place).xyz;`);
   };
   /** For render/trees.js and grass.js. what: NEAR for the real shapes, GRASS, or nothing for the pictures of trees. */
   function trees(texture, uTreesTo, what) {
-    const m = make(), near = what === 'NEAR';
+    const m = new MeshLambertMaterial({ side: DoubleSide }), near = what === 'NEAR'; // leaves lie over each other many times and each layer is worked out, so without the mirror light of the other surfaces
     m.onBeforeCompile = shader => {
       Object.assign(shader.uniforms, uniforms, { uTrees: { value: texture }, uTreesTo });
       shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPlace; varying float vFlash; uniform float uTime; uniform vec3 uCar;' + TREE_HEAD)
         .replace('#include <color_vertex>', '').replace('#include <begin_vertex>', TREE_MOVE)
         .replace('#include <fog_vertex>', `#include <fog_vertex>\n${near ? 'vPlace = (batchingMatrix * vec4(transformed, 1.0)).xyz;' : 'vPlace = transformed;'}`);
       shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\n#define USE_MAP\n' + HEAD + '#undef USE_MAP\nvarying vec2 vLeaf; varying vec3 vPaint; varying float vGrey, vNearness, vHigh; uniform sampler2D uTrees; float sunny;')
-        .replace('#include <color_fragment>', TREE_LOOK).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = 0.9;')
+        .replace('#include <color_fragment>', TREE_LOOK)
         .replace('#include <normal_fragment_begin>', TREE_NORMAL).replace('#include <opaque_fragment>', TREE_GLOW + LIGHT.replace('#ifndef USE_MAP', '#if 0') + '#include <opaque_fragment>');
       shader.fragmentShader = shader.fragmentShader.replace('#include <fog_fragment>', HAZE);
       throughCanopy(shader, ShaderChunk.lights_fragment_begin, '(sunny = sunThrough(vPlace, vHigh, false))');
     };
-    if (what) m.defines[what] = '';
+    m.defines = what ? { [what]: '' } : {};
     m.customProgramCacheKey = () => 'trees';
     return m;
   }

@@ -13,7 +13,7 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 
 ## Next
 
-- **Full forest, shade, sun rays and glow** (`docs/forest.md`), branch `claude/project-thread-9sefg9`, not in 5.9: Adam wants the game to look as nice as Strada and offered to stress test it. Next, if Adam likes it: the same trees on the road courses, Ebisu Minami and own mountain tracks; what phones get by default, after Adam's frame rates.
+- **Full forest, shade, sun rays and glow** (`docs/forest.md`), branch `claude/project-thread-9sefg9`, not in 5.9: Adam wants the game to look as nice as Strada and offered to stress test it. Next, if Adam likes it: the same trees on the road courses, Ebisu Minami and own mountain tracks; First reading on Adam's iPhone: 55 to 60, dips to the low 40s, mostly from the trees near the car. Those are made cheaper since (half of the forest's cost, table in `docs/forest.md`); waiting for the second reading. Songs were silent on every `/test-<name>/` page, because `siteFolder` did not know them: fixed here.
 - **In other threads**, for the test version: soft mud and dirty trucks; whether the sound inside each car fits.
 - **Driver aids**: opponents still use the simple limit; no figures from a phone.
 - **Wheels**: Adam may supply rim models (what a file must be like: `docs/wheel-sizes.md`). Assumed: rim widths of the GTD, sizes of the RB22.

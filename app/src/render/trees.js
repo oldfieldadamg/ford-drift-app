@@ -2,7 +2,7 @@
 // Grown with EZ-Tree by tools/trees.mjs; where they stand: world/build/park.js and woods.js.
 import { BatchedMesh, BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Matrix4, Mesh, Vector4 } from 'three';
 
-const REACH = 480, BUSHES = 0.5, MOST = { trees: 42, woods: 56 }; // units up to which trees are real shapes, the share of it for bushes, and how many at most: where they stand closer, they reach less far
+const REACH = 480, BUSHES = 0.5, MOST = { trees: 42, woods: 56, phone: 26 }; // units up to which trees are real shapes, the share of it for bushes, and how many at most: where they stand closer, they reach less far. phone: in the woods, where the leaves of the nearest trees are most of the work
 const SEEN = 1700, AGAIN = 300; // bushes are drawn up to here; after how many units the pictures are put in order again
 const MOVED = 12; // the car has to go this far before that is looked at again
 
@@ -26,9 +26,9 @@ export function createTrees(surfaces, growth) {
   const uTreesTo = { value: { x: REACH, y: REACH * BUSHES } };
   const known = {}; // for each set of files its shapes and materials
   return {
-    /** list: from buildWorld().trees: { x, y, z, kind, tall, turn, tint: [r, g, b, grey 0 to 1], bush }. set: whose kinds these are, see core/growth.js. */
-    place(list, set = 'trees') {
-      const files = growth(set), most = MOST[set];
+    /** list: from buildWorld().trees: { x, y, z, kind, tall, turn, tint: [r, g, b, grey 0 to 1], bush }. set: whose kinds these are, see core/growth.js. phone: fewer real shapes. */
+    place(list, set = 'trees', phone = false) {
+      const files = growth(set), most = Math.min(MOST[set], phone && set === 'woods' ? MOST.phone : Infinity);
       if (!list?.length || !files) return NONE;
       const { kinds } = files.meta;
       const { shapes, near, far } = known[set] ||= { shapes: readTrees(files), near: surfaces.trees(files.texture, uTreesTo, 'NEAR'), far: surfaces.trees(files.texture, uTreesTo) };
@@ -45,7 +45,8 @@ export function createTrees(surfaces, growth) {
       const parts = Object.entries({ spot, cell, paint, bush }).map(([name, all]) => { const size = name === 'bush' ? 2 : 4, a = new InstancedBufferAttribute(new Float32Array(n * size), size).setUsage(DynamicDrawUsage); pictures.setAttribute(name, a); return { all, size, a }; });
       pictures.instanceCount = 0;
       const away = new Mesh(pictures, far), sum = f => shapes.reduce((v, { geometry }) => v + f(geometry), 0), close = new BatchedMesh(most, sum(g => g.getAttribute('position').count), sum(g => g.getIndex().count), near);
-      away.frustumCulled = close.frustumCulled = false; away.matrixAutoUpdate = false; close.sortObjects = false; close.perObjectFrustumCulled = true;
+      away.frustumCulled = close.frustumCulled = false; away.renderOrder = close.renderOrder = 0.1; // after everything solid: a graphics card skips leaves that are hidden, but cannot skip what leaves hide
+      away.matrixAutoUpdate = false; close.sortObjects = false; close.perObjectFrustumCulled = true;
       const placed = shapes.map(({ geometry }) => close.addGeometry(geometry)), m = new Matrix4(), c = new Vector4();
       for (let i = 0; i < most; i++) { close.addInstance(placed[0]); close.setVisibleAt(i, false); close.setColorAt(i, new Color()); }
       const blocks = new Map(), SIDE = 600, key = (x, z) => Math.floor(x / SIDE) * 4096 + Math.floor(z / SIDE); // so that not every tree has to be asked

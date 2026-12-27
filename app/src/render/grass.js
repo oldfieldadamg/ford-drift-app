@@ -22,7 +22,7 @@ export function createGrass(surfaces, growth) {
       for (let i = 0; i < n; i++) bush.array[i * 2 + 1] = HIGH / 0.375;
       g.instanceCount = n;
       const mesh = new Mesh(g, material), who = new Int32Array(n * 2).fill(1 << 30);
-      mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.receiveShadow = true;
+      mesh.frustumCulled = false; mesh.renderOrder = 0.1; mesh.matrixAutoUpdate = false; mesh.receiveShadow = true;
       let ci, cj;
       function plant(i, j) {
         const at = ((j % SIDE + SIDE) % SIDE) * SIDE + (i % SIDE + SIDE) % SIDE;

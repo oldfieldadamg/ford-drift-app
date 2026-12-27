@@ -7,6 +7,7 @@ import { v30WallHit } from './physics/touge.js';
 import { createBlowingDust } from './render/blowing-dust.js';
 import { createCockpit } from './cockpit/cockpit.js';
 import { insideOf } from './cockpit/interiors/outside.js';
+import { isPhone } from './core/device.js';
 import { moveCamera } from './render/camera.js';
 import { createCar } from './render/car.js';
 import { DRAWN, createContact } from './render/contact.js';
@@ -51,7 +52,7 @@ export function createStage(canvas, scenery) {
       if (track) { renderer.scene.remove(track.group); track.dispose(); }
       if (river) { renderer.scene.remove(river.group); river.dispose(); river = undefined; }
       const T = sim.track;
-      track = createTrack({ key, track: T, pad: sim.pad, zones, world, lush: sim.save.opts.lush !== false }, materials);
+      track = createTrack({ key, track: T, pad: sim.pad, zones, world, lush: sim.save.opts.lush !== false, phone: isPhone(window) }, materials);
       renderer.scene.add(track.group);
       if (T.water) renderer.scene.add((river = createWater(T.water, cover)).group);
       hollows.ground(track.land);

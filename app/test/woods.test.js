@@ -1,4 +1,5 @@
 // The grown forest of the mountain roads: the same trees at the same places as the simple ones, nothing in the way of a car, and shade that follows the sun.
+import fs from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { data } from './load.js';
@@ -7,6 +8,7 @@ import { createSim } from '../src/physics/sim.js';
 import { elevAt } from '../src/physics/terrain.js';
 import { trackQuery } from '../src/physics/track.js';
 import { CANOPY, CAR_SUN, createCanopy } from '../src/world/canopy.js';
+import { createTrees } from '../src/render/trees.js';
 import { buildWorld } from '../src/world/build/scene.js';
 import { underwood } from '../src/world/build/woods.js';
 
@@ -53,4 +55,11 @@ test('there is sun and shade on the road, more shade when the sun is low, and no
   canopy.dispose();
   createCanopy(start('fair'), undefined).update({ x: 0, y: 0 }, true);
   assert.equal(CANOPY.uWoods.value, 0); assert.equal(CAR_SUN.value, 1);
+});
+
+test('a phone gets fewer trees with every leaf, the park as many as ever', () => {
+  const buffer = Uint8Array.from(fs.readFileSync(new URL('../data/woods.bin', import.meta.url))).buffer, trees = createTrees({ trees: () => ({}) }, () => ({ meta: woods, buffer }));
+  const list = Array.from({ length: 200 }, (_, i) => ({ x: (i % 20) * 30, y: 0, z: Math.floor(i / 20) * 30, kind: 'cedar', tall: 100, turn: 0, tint: [1, 1, 1, 0] }));
+  const real = (set, phone) => { const t = trees.place(list, set, phone), [, close] = t.meshes; t.update({ x: 300, y: 150 }); return Array.from({ length: close.instanceCount }, (_, i) => close.getVisibleAt(i)).filter(Boolean).length; };
+  assert.deepEqual([real('woods', false), real('woods', true), real('trees', true)], [56, 26, 42]);
 });

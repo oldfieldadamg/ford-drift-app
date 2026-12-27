@@ -21,8 +21,8 @@ export function trackMaterials(surfaces, { signs, people }) {
   return { picture: surfaces.picture, shape: surfaces.shape, land: surfaces.land, holes: surfaces.holes, softLand: surfaces.softLand, softHoles: surfaces.softHoles, beam: surfaces.beam, people: createSpectators(surfaces, people), trees: createTrees(surfaces, growth), grass: createGrass(surfaces, growth), ...Object.fromEntries(Object.entries(signs).map(([k, t]) => [k, surfaces.picture(t)])) };
 }
 
-/** key: track id, track: sim.track, pad: sim.pad, zones: draw the drift zones. world: from buildWorld, if it is there already. */
-export function createTrack({ key, track, pad, zones, world, lush = true }, materials) {
+/** phone: fewer trees with every leaf. key: track id, track: sim.track, pad: sim.pad, zones: draw the drift zones. world: from buildWorld, if it is there already. */
+export function createTrack({ key, track, pad, zones, world, lush = true, phone = false }, materials) {
   let shaded = true, grassy = true;
   const woods = lush && !world && track.theme === 'touge' && !!growth('woods'), set = woods ? 'woods' : 'trees';
   world ||= buildWorld({ key, track, pad, zones, woods });
@@ -40,7 +40,7 @@ export function createTrack({ key, track, pad, zones, world, lush = true }, mate
   if (track.elev) for (const m of group.children) if (m.material === materials.arch) lift(m.geometry, height);
   const boards = world.boards && drawBoards(world.boards), painted = boards && materials.picture(boards.texture);
   if (boards) add(toGeometry(boards.vertices, true), painted);
-  const objects = createObjects(rest, materials, height), people = materials.people.place(world.people, hills), trees = materials.trees.place(world.trees, set), grass = materials.grass.place(woods ? underwood(track, pad) : track.park && parkGrass(track.park), height, set), canopy = createCanopy(track, woods && world.trees, height), camp = createCampLife(world.camp), parked = createParked(world.parked);
+  const objects = createObjects(rest, materials, height), people = materials.people.place(world.people, hills), trees = materials.trees.place(world.trees, set, phone), grass = materials.grass.place(woods ? underwood(track, pad) : track.park && parkGrass(track.park), height, set), canopy = createCanopy(track, woods && world.trees, height), camp = createCampLife(world.camp), parked = createParked(world.parked);
   const lamps = createLampLight(world.objects, track.pts, track.elev && height, materials.beam);
   group.add(...land.meshes, ...objects.meshes, ...people.meshes, ...trees.meshes, ...grass.meshes, ...camp.meshes, ...parked.meshes, lamps.mesh);
   return {
