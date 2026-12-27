@@ -1,12 +1,15 @@
-// The TE37 of te37.js as geometry for the car: one piece with four materials, and the brake behind its open spokes. Loaded when somebody chooses it.
+// The wheels of makers.js as geometry for the car: one piece with a few materials, and the brake behind its open spokes. Loaded when somebody chooses one.
 import { BufferAttribute, BufferGeometry, CanvasTexture } from 'three';
 import { mounting, offsets, shapeOf } from '../../physics/wheel-offset.js';
 import { METAL, PLAIN } from '../materials.js';
-import { HIGH, STICKERS_HIGH, WIDE, writeLetters, writeStickers } from './letters.js';
-import { Skin, te37 } from './te37.js';
+import { Skin } from './kit.js';
+import { drawn } from './letters.js';
+import { PRINTS, makeWheel } from './makers.js';
 
 export { mounting, offsets, shapeOf };
 const IRON = [0.17, 0.17, 0.18], NUT = [0.2, 0.2, 0.22], POLISHED = [0.42, 0.43, 0.45], RUBBER = [0.03, 0.03, 0.03], RED = [0.42, 0.02, 0.02], HAT = [0.1, 0.1, 0.11];
+/** Cars whose model has calipers on the body, which stay when the wheels go. */
+export const CALIPERS = ['ford_mustang_mach1_2021', 'ford_gt_2017', 'chevrolet_corvette_c8', 'cartoon_sports_car_orig', 'f150_raptor_r'];
 
 /** How much of the sky the paint sees, worked out simply: less down the barrel, in the drillings and on what faces sideways or back. */
 function shade({ R, edge }) {
@@ -48,31 +51,26 @@ function brake({ R, shape, pad, edge }) {
   return { disc, hat, caliper };
 }
 
-const drawn = new Map();
-function picture(write, height) {
-  if (drawn.has(write)) return drawn.get(write);
-  const canvas = document.createElement('canvas');
-  Object.assign(canvas, { width: WIDE, height });
-  write(canvas.getContext('2d'));
-  const words = new CanvasTexture(canvas);
-  words.anisotropy = 4;
-  drawn.set(write, words);
-  return words;
+const pictures = new Map();
+function picture(name) {
+  if (!pictures.has(name)) pictures.set(name, Object.assign(new CanvasTexture(drawn(name)), { anisotropy: 8 }));
+  return pictures.get(name);
 }
 const bright = ({ r, g, b }) => 0.2 * r + 0.7 * g + 0.1 * b;
 
-/** Materials: satin paint, and the letters, which are light on dark wheels and dark on light ones, and the stickers. kinds: from carMaterials(). finish: '#rrggbb'. */
-export function volkMaterials(kinds, finish) {
+/** Materials: satin paint, and the letters, which are light on dark wheels and dark on light ones, and the stickers. kinds: from carMaterials(). finish: '#rrggbb'. style: see makers.js. */
+export function volkMaterials(kinds, finish, style) {
   const printed = { alphaTest: 0.35, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
-  const paint = kinds.other('forged', { vertexColors: true, roughness: 0.36, metalness: 0.7, envMapIntensity: 1.7 }), letters = kinds.other('letters', { map: picture(writeLetters, HIGH), ...printed }), stickers = kinds.other('stickers', { map: picture(writeStickers, STICKERS_HIGH), ...printed });
+  const paint = kinds.other('forged', { vertexColors: true, roughness: 0.36, metalness: 0.7, envMapIntensity: 1.7 }), { letters: words, stickers: labels } = PRINTS[style], own = { paint };
   paint.color.set(finish);
-  letters.color.setScalar(bright(paint.color) > 0.3 ? 0.05 : 0.8);
-  return kind => ({ paint, letters, stickers }[kind] || kinds[kind]);
+  if (words) { own.letters = kinds.other(`letters-${words}`, { map: picture(words), ...printed }); own.letters.color.setScalar(bright(paint.color) > 0.3 ? 0.05 : 0.8); }
+  if (labels) own.stickers = kinds.other(`stickers-${labels}`, { map: picture(labels), ...printed });
+  return kind => own[kind] || kinds[kind];
 }
 
-/** One wheel and its brake: { wheel, caliper, tris }, each { geometry, materials }. size: as in tyre-size.js. on: from mounting(). style: te37 or te37v. unit: game units in a mm. fine: see te37.js. brakes: false where the car's model has calipers of its own. */
+/** One wheel and its brake: { wheel, caliper, tris }, each { geometry, materials }. size: as in tyre-size.js. on: from mounting(). style: see makers.js. unit: game units in a mm. fine: see te37.js. brakes: false where the car's model has calipers of its own. */
 export function volkWheel(size, on, unit, { style, fine = 0.5, brakes = true } = {}) {
-  const w = te37({ style, d: size[2], j: size[3], et: on.et, lugs: on.lugs, pcd: on.pcd, fine }), b = brake(w);
-  const wheel = join([['paint', w.paint, shade(w)], [METAL, w.lip, POLISHED], [METAL, w.steel, NUT], [METAL, b.disc, IRON], [PLAIN, w.dark, RUBBER], [PLAIN, b.hat, HAT], ['letters', w.letters], ['stickers', w.stickers]], unit);
+  const w = makeWheel({ style, d: size[2], j: size[3], et: on.et, lugs: on.lugs, pcd: on.pcd, fine }), b = brake(w), more = (kind, to) => (w.more || []).filter(([k]) => k === kind).map(([, skin, colour]) => [to, skin, colour]);
+  const wheel = join([['paint', w.paint, shade(w)], [METAL, w.lip, POLISHED], [METAL, w.steel, NUT], ...more('metal', METAL), [METAL, b.disc, IRON], [PLAIN, w.dark, RUBBER], ...more('plain', PLAIN), [PLAIN, b.hat, HAT], ['letters', w.letters], ['stickers', w.stickers]], unit);
   return { wheel, caliper: brakes ? join([[PLAIN, b.caliper, RED]], unit) : undefined, shape: w.shape };
 }

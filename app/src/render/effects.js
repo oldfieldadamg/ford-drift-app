@@ -1,5 +1,5 @@
 // Tyre marks and smoke, each one draw call.
-import { BufferAttribute, BufferGeometry, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, ShaderMaterial, UniformsLib, UniformsUtils, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, CustomBlending, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, OneFactor, ShaderMaterial, UniformsLib, UniformsUtils, Vector3, ZeroFactor } from 'three';
 import { grain } from '../world/grain.js';
 import { BESIDE, HULL, createCover } from './cover.js';
 
@@ -52,7 +52,7 @@ export function createSmoke(cover = createCover()) {
   geometry.setAttribute('centre', centre).setAttribute('shape', shape).setAttribute('wind', wind).setAttribute('tint', tint).setIndex([0, 1, 2, 0, 2, 3]);
   geometry.instanceCount = 0;
   const mesh = new Mesh(geometry, new ShaderMaterial({
-    transparent: true, depthWrite: false, fog: true, uniforms: { ...UniformsUtils.clone(UniformsLib.fog), grainMap: { value: grain() }, light, ...cover.uniforms },
+    transparent: true, depthWrite: false, fog: true, blending: CustomBlending, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor, uniforms: { ...UniformsUtils.clone(UniformsLib.fog), grainMap: { value: grain() }, light, ...cover.uniforms },
     vertexShader: `attribute vec4 centre; attribute vec4 tint; attribute vec2 shape, wind; varying vec4 colour; varying vec2 at, on; varying float thin; varying vec4 place;
 #include <fog_pars_vertex>
 void main() { at = position.xy; colour = tint; thin = shape.y;
@@ -75,6 +75,7 @@ gl_FragColor = vec4(colour.rgb * light * (0.86 + 0.16 * at.y + 0.24 * (billow - 
   }));
   mesh.frustumCulled = false;
   mesh.renderOrder = 2;
+  mesh.userData.airy = true; // for render/rebuild.js
   let streaked = 0;
   return {
     mesh,

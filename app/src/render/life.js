@@ -1,5 +1,5 @@
 // What flies over a run: the TV helicopter, or in Drift a camera drone, and birds. All in one draw.
-import { BatchedMesh, Matrix4 } from 'three';
+import { BatchedMesh, Matrix4, Vector3 } from 'three';
 import { clamp, mulberry, wrapPi } from '../physics/util.js';
 import { MeshB } from '../world/build/mesh.js';
 import { toGeometry } from '../world/objects.js';
@@ -51,6 +51,7 @@ export function createLife(material) {
   const add = name => mesh.addInstance(ids[name]), helicopter = ['helicopter', 'rotor', 'tail'].map(add), drone = [add('drone'), ...ARMS.map(() => add('prop'))];
   const rnd = mulberry(77), birds = Array.from({ length: BIRDS }, (_, k) => ({ id: add('bird'), high: k % 2, phase: rnd() * 6.28, out: rnd() * 90, up: rnd() * 30, speed: 0.9 + rnd() * 0.2 }));
   const base = new Matrix4(), turn = new Matrix4(), out = new Matrix4();
+  const flyer = (x0, y0, z0, x1, y1, z1) => ({ matrix: new Matrix4(), from: new Vector3(x0, y0, z0), to: new Vector3(x1, y1, z1) }), flies = { heli: flyer(-24, -6, -18, 18, 9, 18), drone: flyer(-3.6, -1.6, -3.6, 3.6, 1.4, 3.6) }; // for render/rebuild.js: a box around each
   let time = 0, run, heli, cam, middle;
 
   function fly(c, dt) { // orbits ahead of the car, banking into the turn
@@ -61,6 +62,7 @@ export function createLife(material) {
     base.makeTranslation(heli.x, (c.gh || 0) + 80 + Math.sin(time * 0.3) * 10, heli.y).multiply(turn.makeRotationY(-Math.atan2(c.y - heli.y, c.x - heli.x)));
     base.multiply(turn.makeRotationX(0.12)).multiply(turn.makeRotationZ(-0.12)).multiply(turn.makeScale(3.5, 3.5, 3.5));
     mesh.setMatrixAt(helicopter[0], base);
+    flies.heli.matrix.copy(base);
     mesh.setMatrixAt(helicopter[1], out.copy(base).multiply(turn.makeRotationY(time * 28).setPosition(0, 5.4, 0)));
     mesh.setMatrixAt(helicopter[2], out.copy(base).multiply(turn.makeRotationZ(time * 40).setPosition(-19.5, 4, 1.1)));
   }
@@ -77,6 +79,7 @@ export function createLife(material) {
     const yaw = Math.atan2(c.y - cam.y, c.x - cam.x), cy = Math.cos(yaw), sy = Math.sin(yaw), lean = v => clamp(v / 900, -0.35, 0.35);
     base.makeTranslation(cam.x, cam.h, cam.y).multiply(turn.makeRotationY(-yaw)).multiply(turn.makeRotationZ(-lean(vx * cy + vy * sy))).multiply(turn.makeRotationX(lean(vy * cy - vx * sy))).multiply(turn.makeScale(2.2, 2.2, 2.2));
     mesh.setMatrixAt(drone[0], base);
+    flies.drone.matrix.copy(base);
     ARMS.forEach(([ax, az], i) => mesh.setMatrixAt(drone[i + 1], out.copy(base).multiply(turn.makeRotationY(time * (i % 2 ? -60 : 60) + i).setPosition(ax, 0.5, az))));
   }
   function flock(c, dt) { // two loose flocks around a point that follows the car slowly
@@ -103,6 +106,7 @@ export function createLife(material) {
       for (const id of helicopter) mesh.setVisibleAt(id, !drift);
       for (const id of drone) mesh.setVisibleAt(id, drift && !state.filming); // in a replay the picture comes from the drone
       if (drift) film(pose, dt); else fly(pose, dt);
+      mesh.userData.movers = drift && state.filming ? [] : [drift ? flies.drone : flies.heli];
       flock(pose, dt);
     },
   };

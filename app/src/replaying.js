@@ -1,4 +1,4 @@
-// The drone replay after a Drift run: main.js tells it what happens, and it shows the run again from the air.
+// The drone replay after a Drift run: main.js tells it what happens, and it shows the run again from the air. What works out the drone's way is only downloaded when a run is worth a replay.
 import { createRecording, createPlayback } from './replay/recording.js';
 import { el } from './ui/dom.js';
 

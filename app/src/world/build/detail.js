@@ -1,4 +1,5 @@
 // Rubbered line, gravel traps, light towers, hoardings, marker boards and the pit building.
+import { MeshB } from './mesh.js';
 import { clamp } from '../../physics/util.js';
 import { capBeg, capEnd } from './capture.js';
 import { onTop } from './road.js';
@@ -7,14 +8,14 @@ export function addTrackDetail(X){
  const seg=T.open?n-1:n,nx=i=>T.open?Math.min(i+1,n-1):(i+1)%n,dirt=!!X.dirt;
  // rubbered-in racing line, drifting to the inside of corners
  const off=new Float32Array(n);for(let i=0;i<n;i++){let s=0;for(let j=-12;j<=12;j++){const k=T.open?clamp(i+j,0,n-1):((i+j)%n+n)%n;s+=T.kap[k];}off[i]=clamp(-s/25*hw*260,-hw*0.5,hw*0.5);}
- const rub=[asp[0]*0.72,asp[1]*0.72,asp[2]*0.74];
+ const worn=X.look?0.84:0.72,rub=[asp[0]*worn,asp[1]*worn,asp[2]*(worn+0.02)];
  if(!dirt)for(let i=0;i<seg;i++){const j=nx(i),a=T.pts[i],b=T.pts[j],na=T.nrm[i],nb=T.nrm[j],w0=off[i],w1=off[j],hwid=hw*0.42;
   const up=[0,1,0],P=(p,q,o)=>[p[0]+q[0]*o,onTop(T,0.4),p[1]+q[1]*o],m0=P(a,na,w0),m1=P(b,nb,w1); // darkest in the middle, no edge at the sides
   for(const e of [-hwid,hwid]){const e0=P(a,na,w0+e),e1=P(b,nb,w1+e);main.v(e0,up,asp,12);main.v(e1,up,asp,12);main.v(m1,up,rub,12);main.v(e0,up,asp,12);main.v(m1,up,rub,12);main.v(m0,up,rub,12);}}
  // gravel traps on the outside of tight corners
- const grv=[.62,.56,.46];
+ const grv=X.look?X.look.trap:[.62,.56,.46],trap=X.look?40:96;
  if(!dirt)for(let i=0;i<seg;i++){const k=T.kap[i];if(Math.abs(k)<1/650)continue;const s=k>0?-1:1,j=nx(i),a=T.pts[i],b=T.pts[j],na=T.nrm[i],nb=T.nrm[j];
-  const o0=s*(hw+96),o1=s*(hw+190);
+  const o0=s*(hw+trap),o1=s*(hw+190);
   const q=at(i,0,s*(hw+140));if(onRoad(q[0],q[1],100))continue;
   main.quad([a[0]+na[0]*o0,0.14,a[1]+na[1]*o0],[b[0]+nb[0]*o0,0.14,b[1]+nb[1]*o0],[b[0]+nb[0]*o1,0.14,b[1]+nb[1]*o1],[a[0]+na[0]*o1,0.14,a[1]+na[1]*o1],grv,11,[0,1,0]);}
  // light towers, hoardings and marker boards
@@ -37,8 +38,9 @@ export function addTrackDetail(X){
    if(sd===g[1]&&X.gs)continue; // never on top of the grandstand
    side=sd;break;}}
   const c=at(i0,40,side*(hw+175));
-  if(side&&!onRoad(c[0],c[1],140)){const ry=yawOf(i0);
-   main.box(c[0],14,c[1],220,28,46,[.86,.87,.9],7,ry);main.box(c[0],29,c[1],226,3,52,[.0,.2,.6],0,ry);
-   for(let g=-4;g<=4;g++){const q=at(i0,40+g*24,side*(hw+151.5));main.box(q[0],9,q[1],18,18,0.8,[.12,.13,.16],0,ry);}
+  if(side&&!onRoad(c[0],c[1],140)){const ry=yawOf(i0);X.pits=[c[0],c[1],ry,side];
+   const pit=X.dressed?new MeshB(X.rec):main; // our own building stands there then: only what the car hits is kept
+   {pit.box(c[0],14,c[1],220,28,46,[.86,.87,.9],7,ry);pit.box(c[0],29,c[1],226,3,52,[.0,.2,.6],0,ry);
+   for(let g=-4;g<=4;g++){const q=at(i0,40+g*24,side*(hw+151.5));pit.box(q[0],9,q[1],18,18,0.8,[.12,.13,.16],0,ry);}}
    const w=at(i0,40,side*(hw+112));main.box(w[0],2.5,w[1],250,5,4,[.85,.85,.88],7,ry);}}
 }

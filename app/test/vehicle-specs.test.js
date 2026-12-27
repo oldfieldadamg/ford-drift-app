@@ -1,0 +1,36 @@
+// Every car of the game against the published figures of the real one: app/data/real-cars.json, written out in docs/vehicle-specs.md.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { STOCK } from '../src/physics/tyre-size.js';
+import { FIGURES, compare, real, tests } from './real-cars.js';
+
+const cars = Object.keys(real.cars);
+
+test('every car has its real figures listed, with sources', () => {
+  for (const id of Object.keys(STOCK)) assert.ok(real.cars[id] || real.notChecked[id], `${id}: add it to app/data/real-cars.json`);
+  for (const id of cars) {
+    const { from, real: r } = real.cars[id];
+    assert.ok(from.length && from.every(s => real.sources[s]), `${id}: a source is missing`);
+    for (const key of Object.keys(r)) assert.ok(FIGURES[key], `${id}: nobody reads "${key}"`);
+  }
+});
+
+test('the game keeps to the real figures, or says why not', () => {
+  for (const id of cars) for (const r of compare(id)) assert.notEqual(r.state, 'off', `${id}, ${r.name}: the real one has ${r.real}, the game ${r.game}`);
+});
+
+test('no excuse is left for a figure that is right by now', () => {
+  for (const id of cars) { const rows = compare(id); for (const key of Object.keys(real.cars[id].known || {})) assert.equal(rows.find(r => r.key === key)?.state, 'known', `${id}: take "${key}" out of known`); }
+});
+
+test('times, top speed and stops are those of the published tests', () => {
+  for (const id of cars) for (const r of tests(id).rows) assert.ok(Math.abs(r.game - r.published) <= 0.06 * r.published, `${id}, ${r.what}: ${r.published} published, ${r.game} in the game`);
+});
+
+test('the list in docs is the one of today', () => {
+  const page = fs.readFileSync(new URL('../../docs/vehicle-specs.md', import.meta.url), 'utf8');
+  for (const id of cars) assert.ok(page.includes(`## ${real.cars[id].name}`), `${id}: run node tools/vehicle-specs.mjs --write`);
+  const differ = cars.flatMap(id => compare(id).filter(r => r.state === 'known')).length;
+  assert.equal(page.split('## What differs')[1].split('\n## ')[0].split('\n').filter(l => l.startsWith('| ')).length - 1, differ, 'run node tools/vehicle-specs.mjs --write');
+});

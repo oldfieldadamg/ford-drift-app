@@ -1,5 +1,6 @@
 // Material numbers in the car models, as three.js materials.
-import { Color, DoubleSide, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, Vector3, Vector4 } from 'three';
+import { Color, DoubleSide, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, Vector3, Vector4, ShaderChunk } from 'three';
+import { CAR_SUN, throughCanopy } from '../world/canopy.js';
 import { createGrime } from './grime.js';
 import { tyreMaterial } from './tyre.js';
 
@@ -53,7 +54,7 @@ export function carMaterials(env, dirty = false) {
   const lit = (Type, options, name, change) => {
     const m = new Type({ ...shared, ...options });
     if (grime) m.defines = { ...m.defines, DIRTY: '' };
-    m.onBeforeCompile = shader => { shader.vertexShader = shader.vertexShader.replace('#include <shadowmap_vertex>', SUNLIT); shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', SEEN).replace('#include <lights_fragment_maps>', LACQUER); change?.(shader); if (grime) grime.into(shader); };
+    m.onBeforeCompile = shader => { shader.vertexShader = shader.vertexShader.replace('#include <shadowmap_vertex>', SUNLIT); shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', SEEN).replace('#include <lights_fragment_maps>', LACQUER).replace('#include <common>', '#include <common>\nuniform float uCarSun;'); shader.uniforms.uCarSun = CAR_SUN; throughCanopy(shader, ShaderChunk.lights_fragment_begin, 'uCarSun'); change?.(shader); if (grime) grime.into(shader); };
     m.customProgramCacheKey = () => named(name);
     return m;
   };
@@ -84,8 +85,8 @@ export function carMaterials(env, dirty = false) {
   let mirrored = env;
   return {
     ...all, grime,
-    /** The rubber of the game's own tyres, made when a car needs it. kind: dirt or road. */
-    tyre: kind => (all[`tyre-${kind}`] ||= tyreMaterial(kind, mirrored, grime)),
+    /** The rubber of the game's own tyres, made when a car needs it. kind: dirt or road. set: tyres with letters of their own. */
+    tyre: (kind, set = '') => (all[`tyre-${kind}${set}`] ||= tyreMaterial(kind, mirrored, grime)),
     /** A material that only some wheels need, made when they do. */
     other: (name, options) => (all[name] ||= lit(MeshStandardMaterial, { ...options, envMap: mirrored }, name)),
     /** paint and finish: '#rrggbb', finish for the wheel style. look: from lookOf(). size: { len, wid, h }. body: the part's { c, sc }, to know where on the car a point is. room: see PAINTED. */

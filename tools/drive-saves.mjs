@@ -96,5 +96,6 @@ async function offline(tools) {
 
 /** tools: { newPage, origin, check } from drive-next.mjs. */
 export async function savesChecks(tools) {
-  await Promise.all([twoTabs, noRoom, damaged, offline].map(f => f(tools).catch(e => tools.check(`saves, ${f.name}`, false, e.message.split('\n').slice(0, 3).join(' ')))));
+  const run = f => f(tools).catch(e => tools.check(`saves, ${f.name}`, false, e.message.split('\n').slice(0, 3).join(' ')));
+  for (const pair of [[twoTabs, noRoom], [damaged, offline]]) await Promise.all(pair.map(run)); // four at once are too slow without a graphics card
 }

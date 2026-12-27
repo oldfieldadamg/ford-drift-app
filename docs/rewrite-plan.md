@@ -92,7 +92,7 @@ app/
   src/online/    server.js (which server, if any)  store.js (Firebase over plain HTTP)  boards.js (which board a run belongs on)  names.js  scores.js  community.js
                  after.js (on the results)  boards-page.js  community-page.js  table.js  online.css
   src/building.js, src/crafting.js, src/connecting.js   join the Track Builder, the Car Workshop and the online part to the game.  src/players-cars.js (the list of cars and the one on screen)
-  data/          cars/  tracks/  colliders/  models/  models-small/  images/  track-cards.json  songs.json  whats-new.json  how-to-play.html  (JSON and binary, never pasted into code)
+  data/          cars/  tracks/  colliders/  models/  models-small/  images/  track-cards.json  track-drawings.json  songs.json  whats-new.json  how-to-play.html  (JSON and binary, never pasted into code)
   test/          golden/  *.test.js
 next/            built output, never edited by hand
 ```

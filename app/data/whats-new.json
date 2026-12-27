@@ -1,4 +1,14 @@
 {
+ "6.1": [
+  ["Real circuits", "All 12 real circuits and the Dearborn handling course are rebuilt from map and height data. Spa climbs 102 meters, and Laguna Seca drops into the Corkscrew. They drive differently, so times from before no longer compare."],
+  ["Scenery of each region", "Trees, grandstands, banners, gravel and grass fit the place: nobori flags in Japan, dunes at Zandvoort, dry hills at Laguna Seca."],
+  ["Forests and light", "Grown trees cast shade, sun rays fall between them, and wet roads mirror what stands beside them. Each has a switch under Settings, View."],
+  ["Sense of speed", "From about 50 mph the edges of the road streak past. Settings, View turns it off."],
+  ["Sharp picture on phones", "Phones draw fewer pixels and put a full picture together from the last few, so the game runs smoother. Settings, View, Sharp picture from fewer pixels."],
+  ["Real wheels", "Enkei RPF1, RS Watanabe, BBS RS, Work Meister S1 and the TE37 Gravel join the TE37, each in the sizes and offsets it is really made in, with your car's number of lugs."],
+  ["Real tires", "Darker rubber with raised letters and the size on the sidewall. Narrow tires stretch over wide rims, wide ones bulge."],
+  ["Real gears", "The Dark Horse, Mach 1, Ford GT and Corvette have the gear ratios of the real cars, and the Raptor R has the 720 hp of the 2024 truck. Online boards start fresh."]
+ ],
  "6.0": [
   ["On-road or off-road", "The game opens with your road car and your truck, filmed in slow camera shots. Press START on either side, or pick another car and track there. Off-road tracks are for trucks and SUVs only now."],
   ["Tune the suspension", "Springs, roll bars, shocks, camber, tire pressures and the differential have sliders in TUNING and LIVE TUNING. A strip below them shows what each change does."],

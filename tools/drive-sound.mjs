@@ -196,8 +196,8 @@ async function broken({ newPage, origin, check }) {
   missing = () => true;
   for (let i = 0; i < 80 && (await now(page)).source === 'radio'; i++) { await page.keyboard.press('KeyN'); await until(page, () => game.sounds.music.source !== 'radio' || game.sounds.radio.now?.bad); } // a slow computer needs a moment to see that a song is missing
   const last = await now(page);
-  await page.waitForTimeout(500);
-  const eurobeat = await loudest(page);
+  let eurobeat = 0;
+  for (let i = 0; i < 10 && eurobeat <= 0.02; i++) eurobeat = await loudest(page, 1); // on a busy computer its first note comes late
   check('missing songs are skipped, and without any the built-in music plays', on && !first.song.startsWith('drift/') && last.source === 'synth' && eurobeat > 0.02 && !errors.length, errors[0] || `${on ? '' : 'nothing played; '}${first.song}, then ${last.title} from the ${last.source}, loudness ${eurobeat.toFixed(3)}`);
   await page.close();
 }

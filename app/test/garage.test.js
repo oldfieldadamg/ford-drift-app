@@ -13,13 +13,14 @@ const numbers = b => Object.fromEntries(Object.entries(b).filter(([, v]) => ['nu
 /** On asphalt outside Drift ride height and softness no longer take a share off these two numbers: springs and the height of the weight do it (chassis.js). */
 const spare = (P, { gm, track }) => { if (gm.mode === 'drift' || track === 'offroad' || !P) return P; const { grip: _, yawResp: __, ...rest } = P; return rest; };
 const NEWER = ['mustang', 'f150_raptor_r'], REWORDED = [...NEWER, 'ford_gt_2017', 'toyota_ae86_trueno']; // braking tests found since v4.8; and cars whose sources are told more exactly
+const REAL = ['mustang', 'ford_mustang_mach1_2021', 'ford_gt_2017', 'chevrolet_corvette_c8', 'f150_raptor_r']; // real gears since v4.8, and the Raptor R is the truck of 2024: its times may move a little, the published ones beside them may not
 const noAids = (id, P) => (P && id === 'toyota_ae86_trueno' ? { ...P, stability: 0 } : P); // an old car has no stability control
 test('a save from v4.8 gives the same numbers, tunes and words for every car', () => {
   for (const want of live.menu) {
     const sim = make(want.save), { garage, tuning } = sim;
     Object.assign(sim.save.gmTune, want.save.gmTune); // 5.1 starts every race type on its own mode once
     assert.deepEqual(spare(numbers(sim.params), want.save), spare(noAids(want.save.car, want.P), want.save), `${want.name}: physics numbers`);
-    assert.equal(garage.cars().find(c => c.id === want.save.car).line, want.line, want.name);
+    assert.equal(garage.cars().find(c => c.id === want.save.car).line, want.line.replace('700 hp · AWD · Off-roader', '720 hp · AWD · Off-roader'), want.name);
     const shown = 'grip' in spare({ grip: 1 }, want.save) ? 3 : 2;
     assert.deepEqual(garage.figures().slice(0, shown).map(f => f[0]), want.figures.slice(0, shown), want.name);
     if (want.save.car === 'redbull_rb22_2026' && want.save.track !== 'offroad' && /Drift|Drag/.test(want.next)) continue; // the F1 car only has Sport / Track now
@@ -29,7 +30,11 @@ test('a save from v4.8 gives the same numbers, tunes and words for every car', (
     if (want.perf) {
       const p = garage.performance();
       const newer = NEWER.includes(want.save.car), same = rows => rows.filter(([what]) => !newer || !/^(70|60)-0/.test(what));
-      assert.deepEqual(same(p.rows), same(want.perf), want.name);
+      if (REAL.includes(want.save.car)) for (const [i, [what, real, ours]] of same(p.rows).entries()) {
+        const [name, published, before] = same(want.perf)[i];
+        assert.deepEqual([what, real], [name, published], want.name);
+        assert.ok(ours === before || Math.abs(parseFloat(ours) / parseFloat(before) - 1) < 0.03, `${want.name}, ${what}: ${ours}, in v4.8 ${before}`);
+      } else assert.deepEqual(same(p.rows), same(want.perf), want.name);
       if (!REWORDED.includes(want.save.car)) assert.ok(want.about.startsWith(p.about), `${want.name}: ${p.about}`);
     }
     if (want.save.car === 'redbull_rb22_2026' && want.save.track === 'offroad') continue; // it cannot go there, and v4.8 left its tune alone

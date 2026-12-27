@@ -3,14 +3,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { data } from './load.js';
-import { trackQuery } from '../src/physics/track.js';
+import { roadQuery, trackQuery } from '../src/physics/track.js';
 import { createSim } from '../src/physics/sim.js';
 import { createSpectators, readPeople } from '../src/render/spectators.js';
+import * as countryside from '../src/world/build/countryside.js';
 import { buildWorld } from '../src/world/build/scene.js';
 
 const file = name => fs.readFileSync(new URL(`../data/spectators.${name}`, import.meta.url)), bin = file('bin');
 const people = { meta: JSON.parse(file('json')), buffer: bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.length) }, { meta } = people;
-const sim = createSim(data), build = key => { sim.start({ car: 'mustang', track: key, mode: 'ta' }); return buildWorld({ key, track: sim.track, pad: sim.pad }); };
+const sim = createSim(data), build = key => { sim.start({ car: 'mustang', track: key, mode: 'ta' }); return buildWorld({ key, track: sim.track, pad: sim.pad, ...(sim.track.circuit && { dressed: {}, countryside }) }); };
 const seated = p => p.calm.startsWith('sit');
 
 test('six people in three levels of detail, each lighter than the one before', () => {
@@ -46,10 +47,10 @@ test('every movement is a loop of whole pictures, and the shader knows the bones
 test('the stands are full, people look at the road, and nobody stands on it', () => {
   for (const [key, least] of [['fair', 150], ['suzuka', 230], ['haruna', 50]]) {
     const { people: all, crowd } = build(key), T = sim.track;
-    assert.ok(all.length >= least && all.length < 450, `${key}: ${all.length} people`);
+    assert.ok(all.length >= least && all.length < (T.circuit ? 3000 : 450), `${key}: ${all.length} people`);
     assert.ok(crowd.length > 1);
     for (const p of all) {
-      const q = trackQuery({ SKID: sim.pad }, T, p.x, p.z), ahead = trackQuery({ SKID: sim.pad }, T, p.x + 25 * Math.cos(p.yaw), p.z - 25 * Math.sin(p.yaw));
+      const road = (x, z) => (T.circuit ? roadQuery(null, T, x, z, Infinity) : trackQuery({ SKID: sim.pad }, T, x, z)), q = road(p.x, p.z), ahead = road(p.x + 25 * Math.cos(p.yaw), p.z - 25 * Math.sin(p.yaw)); // on a real circuit trackQuery also finds the asphalt behind a stand
       assert.ok(q.d > T.width / 2 + 20, `${key}: ${q.d} from the middle of the road`);
       assert.ok(ahead.d < q.d, `${key}: looks away from the road`);
       for (const name of [p.who in meta.people, p.calm in meta.clips, p.excited in meta.clips]) assert.ok(name);

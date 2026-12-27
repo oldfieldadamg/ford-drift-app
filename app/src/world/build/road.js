@@ -17,7 +17,7 @@ export function buildRoads(X){
    const g0=typeof o0==='function'?o0(j):o0,g1=typeof o1==='function'?o1(j):o1;
    // real-elevation roads: the surface takes its own centre-line height (flat across, like a real road);
    // the terrain field is added back later, so subtract it here
-   const EH=R===T&&T.elev&&T.elev.eh,Y=(x,z,k)=>EH?y+EH[k]-elevAt(T,x,z):y;
+   const EH=R===T&&T.elev&&T.elev.eh,Y=(x,z,k)=>EH?y+EH[k]-elevAt(T,x,z):X.above?y+X.above(x,z,k):y;
    const A0=[a[0]+na[0]*f0,0,a[1]+na[1]*f0],B0=[b[0]+nb[0]*g0,0,b[1]+nb[1]*g0],B1=[b[0]+nb[0]*g1,0,b[1]+nb[1]*g1],A1=[a[0]+na[0]*f1,0,a[1]+na[1]*f1];
    A0[1]=Y(A0[0],A0[2],i);B0[1]=Y(B0[0],B0[2],j);B1[1]=Y(B1[0],B1[2],j);A1[1]=Y(A1[0],A1[2],i);
    main.quad(A0,B0,B1,A1,c,m,[0,1,0]);
@@ -38,20 +38,22 @@ export function buildRoads(X){
   // runoff bands
   if(TG){const sh=(i,o)=>{if(R!==T)return E.runoff;const q=offAt(R,i,o),t=trackQuery(X.sim,T,q[0],q[1]);return (Math.abs(t.mi-i)>30&&t.d<hw+10)?null:E.runoff;}; // no shoulder hanging over a stacked switchback
    ribbon(hw,hw+16,0.12,i=>sh(i,hw+12),11);ribbon(-hw-16,-hw,0.12,i=>sh(i,-hw-12),11);} // narrow gravel shoulder on a mountain road
-  else{ribbon(hw+14,hw+95,0.12,()=>E.runoff,11);ribbon(-hw-95,-hw-14,0.12,()=>E.runoff,11);}
+  else if(!T.circuit){ribbon(hw+(X.look?0:14),hw+95,0.12,()=>E.runoff,11);ribbon(-hw-95,-hw-(X.look?0:14),0.12,()=>E.runoff,11);}
   // asphalt (extra routes sit a hair higher so the join is clean)
-  ribbon(-hw,hw,0.3+ri*0.01,()=>asp,DS?11:12);
+  if(!T.circuit)ribbon(-hw,hw,0.3+ri*0.01,()=>asp,DS?11:12); // a real circuit brings its own, circuit.js
   if(DS){const rut=[asp[0]*0.78,asp[1]*0.76,asp[2]*0.74];[-1,1].forEach(sd=>ribbon(sd*hw*0.4-7,sd*hw*0.4+7,(T.elev?0.9:0.33)+ri*0.01,()=>rut,11));}
   // kerbs (inside of corners)
   const kerbOn=i=>!DS&&!TG&&Math.abs(R.kap[i])>1/1100;
-  const kc=i=>(Math.floor(i/3)%2)?[.85,.08,.1]:[.95,.95,.95];
+  const kc=i=>X.look?X.look.kerbs[Math.floor(i/3)%2]:(Math.floor(i/3)%2)?[.85,.08,.1]:[.95,.95,.95];
   ribbon(hw,hw+15,onTop(T,0.5),i=>(kerbOn(i)&&R.kap[i]>0&&!masked(R,ri,i,hw+7,hw+8))?kc(i):null,8);
   ribbon(-hw-15,-hw,onTop(T,0.5),i=>(kerbOn(i)&&R.kap[i]<0&&!masked(R,ri,i,-hw-7,hw+8))?kc(i):null,8);
-  // edge lines + centre dashes
+  const paint=X.look&&X.look.paint; // bands of colour outside the corners, as far as the edge counts as road
+  if(paint)for(const sd of [-1,1])paint.forEach((c,k)=>{const b=14/paint.length,o=sd*(hw+b*k),e=o+sd*b;ribbon(Math.min(o,e),Math.max(o,e),onTop(T,0.5),i=>kerbOn(i)&&R.kap[i]*sd<0?c:null,8);});
+  // edge lines + centre dashes, which no real circuit has
   if(!DS){ribbon(hw-12,hw-7,onTop(T,0.6),i=>masked(R,ri,i,hw-9,hw)?null:[.92,.92,.92],8);ribbon(-hw+7,-hw+12,onTop(T,0.6),i=>masked(R,ri,i,-hw+9,hw)?null:[.92,.92,.92],8);}
   if(TG&&TG.centre==='yellow')ribbon(-2.2,2.2,onTop(T,0.6),i=>!masked(R,ri,i,0,hw)?[.92,.72,.18]:null,8); // solid yellow: no overtaking
   else if(TG)ribbon(-1.4,1.4,onTop(T,0.6),i=>(i%12<6&&!masked(R,ri,i,0,hw))?[.92,.92,.92]:null,8); // one-way: white lane line
-  else if(!DS)ribbon(-1.6,1.6,onTop(T,0.6),i=>(i%7<3&&!masked(R,ri,i,0,hw))?(ri?[.95,.55,.15]:[.9,.78,.3]):null,8);
+  else if(!DS&&!X.look)ribbon(-1.6,1.6,onTop(T,0.6),i=>(i%7<3&&!masked(R,ri,i,0,hw))?(ri?[.95,.55,.15]:[.9,.78,.3]):null,8);
  });
  // helper to place objects relative to track index
  // start (and stage finish) line + arch

@@ -25,13 +25,31 @@ const FILTERS = [['all', 'All'], ['fav', '\u2605 Favourites'], ['recent', 'Recen
 const SORTS = [['def', 'Usual order'], ['name', 'Name'], ['best', 'Best score'], ['recent', 'Last driven'], ['len', 'Length']];
 const NUMBERS = n => Array.from({ length: n }, (_, i) => [i + 1, String(i + 1)]);
 
-/** The drawing on a card. A track that cannot be driven has none. */
-export function picture(card, layout) {
+const sheet = (box, inside) => { box.innerHTML = `<svg viewBox="0 0 240 160">${inside}</svg>`; };
+/** A drawing from core/track-card.js, or one layout of a pad. */
+function draw(box, card, layout) {
   const p = (d, cls, width) => (d ? `<path class="${cls}" d="${d}"${width ? ` stroke-width="${width}"` : ''}/>` : ''), dot = ([x, y], cls, r) => `<circle class="${cls}" cx="${x}" cy="${y}" r="${r}"/>`;
-  const L = card.layouts?.[layout], w = card.width, box = el('div.map', { 'aria-hidden': 'true' });
-  if (card.broken) return box;
-  box.innerHTML = `<svg viewBox="0 0 240 160">${L ? p(L.pad, 'pad') + p(L.road, 'lane', 5) + L.cones.map(c => dot(c, 'cone', 1.6)).join('')
-    : p(card.pad, 'pad') + (card.cones || []).map(c => dot(c, 'cone', 1.2)).join('') + (card.more || []).map(d => p(d, 'road', w)).join('') + p(card.road, 'road', w) + dot(card.start, 'start', 4) + (card.end ? dot(card.end, 'end', 4) : '')}</svg>`;
+  const L = card.layouts?.[layout], w = card.width;
+  sheet(box, L ? p(L.pad, 'pad') + p(L.road, 'lane', 5) + L.cones.map(c => dot(c, 'cone', 1.6)).join('')
+    : p(card.pad, 'pad') + (card.cones || []).map(c => dot(c, 'cone', 1.2)).join('') + (card.more || []).map(d => p(d, 'road', w)).join('') + p(card.road, 'road', w) + dot(card.start, 'start', 4) + (card.end ? dot(card.end, 'end', 4) : ''));
+}
+
+/** The drawing on a card. A track that cannot be driven has none. */
+export function picture(card) {
+  const box = el('div.map', { 'aria-hidden': 'true' });
+  if (!card.broken) draw(box, card);
+  return box;
+}
+
+let drawings; // of the game's own tracks. They are fetched when the first of them is shown; until then its card has an empty sheet
+/** The same for one of the game's own tracks. */
+function ownPicture(id, layout) {
+  const box = el('div.map', { 'aria-hidden': 'true' });
+  if (drawings) draw(box, drawings[id], layout);
+  else {
+    sheet(box, '');
+    import('../../data/track-drawings.json').then(m => { drawings = m.default; draw(box, drawings[id], layout); }, e => console.info(e));
+  }
   return box;
 }
 
@@ -106,7 +124,7 @@ export function drivePage(game, redraw, view) {
     if (c.broken) return el('div.track.broken', {}, el('div.box', {}, el('b', {}, c.name), el('p.warn', {}, c.broken), button('TRACK BUILDER', { key: `gone-${id}`, title: 'It can be deleted there', onclick: () => game.build() })));
     return el('div.track', {},
       el('button.pick', { key: `track-${id}`, 'aria-pressed': id === now.track, onclick: () => pick(id) },
-        picture(c, layoutOf(id, save)), el('b', {}, c.name), el('span.tags', {}, c.tags.map(t => el(`i.${t}`, {}, TAGS[t])), c.real && el('i.real', { title: c.src }, `REAL · ${c.real}`), c.own && el('i.mine', {}, 'MINE')),
+        c.own ? picture(c) : ownPicture(id, layoutOf(id, save)), el('b', {}, c.name), el('span.tags', {}, c.tags.map(t => el(`i.${t}`, {}, TAGS[t])), c.real && el('i.real', { title: c.src }, `REAL · ${c.real}`), c.own && el('i.mine', {}, 'MINE')),
         el('small', {}, `${'\u2605'.repeat(c.stars)}${'\u2606'.repeat(3 - c.stars)}`), el('small.best', {}, records(id, save))),
       el('button.star', { key: `fav-${id}`, 'aria-label': `Favourite: ${c.name}`, 'aria-pressed': fav, onclick: () => { garage.toggleFavourite('t', id); redraw(); } }, fav ? '\u2605' : '\u2606'));
   };

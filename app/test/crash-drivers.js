@@ -168,7 +168,7 @@ export function runOne(run, { seed = 1, long = 1, onStep } = {}) {
   const slider = run.drive === 'slide' || run.drive === 'tandem' ? (T.open ? null : createDrifter(sim)) : null;
   const drive = slider ? () => slider.input(DT) : run.drive === 'lap' || run.drive === 'race' || slider === null && ['slide', 'tandem'].includes(run.drive) ? careful(sim) : run.drive === 'thumb' ? thumbs(sim, dice) : run.drive === 'strip' ? dragging(sim, dice) : wild(sim, dice);
   const most = { lap: 90 + lap / 110, race: 90 + lap / 110, slide: 90, tandem: 90, thumb: 100, wild: 100, strip: 90, odd: 60 }[run.drive] * long;
-  let slow = 0, freed = 0, from, x = c.x, y = c.y, score = 0, seen = trackQuery({ SKID: sim.pad }, T, c.x, c.y).mi, went = 0, under = 0;
+  let slow = 0, freed = 0, from, x = c.x, y = c.y, score = 0, seen = trackQuery({ SKID: sim.pad }, T, c.x, c.y).mi, went = 0, under = 0, spun = 0;
   const botStill = c.bots.map(() => 0), botAt = c.bots.map(b => [b.x, b.y]);
   while (t < most && sim.mode === 'play') {
     const resetT = c.resetT, input = freed > 0 ? { steer: 0, throttle: 1, brake: 0 } : drive(), sp = Math.hypot(c.vx, c.vy), before = c.bots.map(b => [b.x, b.y]);
@@ -183,13 +183,15 @@ export function runOne(run, { seed = 1, long = 1, onStep } = {}) {
     else if (moved > Math.max(sp, now) * DT + 14) say('jumps sideways', `${moved.toFixed(0)} units in one step at ${(now * 0.22).toFixed(0)} mph`);
     [x, y] = [c.x, c.y];
     if (now * 0.22 > 330 || now > sim.params.maxSpeed * 1.6 + 60) say('too fast', `${(now * 0.22).toFixed(0)} mph, top speed ${(sim.params.maxSpeed * 0.22).toFixed(0)}`);
-    if (Math.abs(c.av) > 20) say('spins like a top', `${c.av.toFixed(1)} rad/s`);
+    spun = Math.abs(c.av) > 20 ? spun + DT : 0; // a corner that hits a wall at 200 mph gives 30 rad/s for a moment: 120 mph lost, a metre beside the middle of the car
+    if (spun > 0.1) say('spins like a top', `${c.av.toFixed(1)} rad/s`);
     if (x < 30 || y < 30 || x > T.ww - 30 || y > T.wh - 30) say('off the map', `${x.toFixed(0)}, ${y.toFixed(0)} of ${T.ww} x ${T.wh}`);
     if (c.z != null) {
       const g = terrainAt(T, c.x, c.y, c.gi).h, low = Math.min(c.z, c.z + (c.bodyZ || 0)) - g;
       if (low < -9) { under += DT; if (under > 0.1) say('under the ground', `${low.toFixed(1)} units at ${(now * 0.22).toFixed(0)} mph, ${x.toFixed(0)}, ${y.toFixed(0)}`); } else under = 0;
-      if (c.z - g > 160) say('too high', `${(c.z - g).toFixed(0)} units up`);
-      if (c.airT > 4 && c.air) say('floats', `${c.airT.toFixed(1)} s in the air`);
+      const less = Math.max(1, 1 / (sim.save.opts.airG || 1)); // with half the gravity a jump goes twice as high and takes twice as long
+      if (c.z - g > 160 * less) say('too high', `${(c.z - g).toFixed(0)} units up`);
+      if (c.airT > 4 * less && c.air) say('floats', `${c.airT.toFixed(1)} s in the air`);
       if (!c.ro && !c.crawl && (Math.abs(c.gp) > 1.25 || Math.abs(c.gr) > 1.25)) say('stands on end', `nose ${c.gp.toFixed(2)}, side ${c.gr.toFixed(2)}`);
     }
     if (c.score < score - 1e-6) say('loses score', `${score} to ${c.score}`);

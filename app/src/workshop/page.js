@@ -1,4 +1,4 @@
-// The Workshop's page in the menu. The car on the bench stands beside it. What the buttons do is in crafting.js, the rules are in draft.js.
+// The Workshop's page in the menu, downloaded by ui/menu.js when it is opened. The car on the bench stands beside it. What the buttons do is in crafting.js, the rules are in draft.js.
 import { CAR, PARAM_DEFS, VKINDS } from '../physics/car-data.js';
 import { DRIVES } from '../physics/garage.js';
 import { paramText } from '../physics/tuning.js';

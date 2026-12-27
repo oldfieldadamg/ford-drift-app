@@ -1,8 +1,10 @@
 // Fetches data files. Each track and car is its own download.
 import { CARS, filesFor } from './choose.js';
 import { loadGrowth } from './growth.js';
+import { setFor } from '../world/grown.js';
 import { loadSavedCar } from './saved-cars.js';
-import { simpleModel } from './simple-model.js';
+import { joinSolid } from './join-solid.js';
+import { loadVenue } from './venue-files.js';
 
 const colliderFiles = import.meta.glob('../../data/colliders/*.json', { import: 'default' });
 const carFiles = import.meta.glob('../../data/cars/*.json', { import: 'default' });
@@ -66,7 +68,7 @@ const small = new Map();
 export function loadSmall(id, model) {
   if (!model && small.has(id)) return small.get(id);
   const file = `../../data/models-small/${id}`;
-  const job = model ? import('three/addons/libs/meshopt_simplifier.module.js').then(({ MeshoptSimplifier: s }) => s.ready.then(() => simpleModel(model, s)))
+  const job = model ? Promise.all([import('three/addons/libs/meshopt_simplifier.module.js'), import('./simple-model.js')]).then(([{ MeshoptSimplifier: s }, { simpleModel }]) => s.ready.then(() => simpleModel(model, s)))
     : Promise.all([smallFiles[`${file}.json`](), smallBins[`${file}.bin`]().then(bytes)]).then(([meta, buffer]) => ({ meta, buffer }));
   if (!model) { small.set(id, job); job.catch(() => small.delete(id)); }
   return job;
@@ -74,17 +76,22 @@ export function loadSmall(id, model) {
 
 /** The part of createSim's options that depends on the track: { colliders, tracks }. For a track that the player drew (own: { spec, zones }) also its scenery, { world }. */
 export async function loadTrack(track, own) {
-  if (own?.spec) { const { world, colliders } = (await import('../world/solid.js')).buildOwn(track, own.spec, own.zones); return { colliders: { [track]: colliders }, tracks: {}, world }; }
+  if (own?.spec) {
+    const set = own.lush && setFor(own.spec.theme || 'fair');
+    if (set) await loadGrowth(bytes, set);
+    const { world, colliders } = (await import('../world/solid.js')).buildOwn(track, own.spec, own.zones, own.lush);
+    return { colliders: { [track]: colliders }, tracks: {}, world };
+  }
   const need = filesFor(track), file = name => trackFiles[`../../data/tracks/${name}.json`]();
-  const [solid, real, touge, survey] = await Promise.all([
+  const [solid, touge, survey, venue] = await Promise.all([
     colliderFiles[`../../data/colliders/${track}.json`](),
-    need.real && file('real'), need.touge && file(`touge-${need.touge}`), need.survey && file(`survey-${track}`), track === 'park' && loadGrowth(bytes),
+    need.touge && file(`touge-${need.touge}`), need.survey && file(`survey-${track}`), loadVenue(track, bytes), need.growth && loadGrowth(bytes, need.growth),
   ]);
-  return { colliders: { [track]: solid }, tracks: { ...(real && { real }), ...(survey && { real: { [track]: survey } }), ...(touge && { touge }) } };
+  return { colliders: { [track]: venue ? joinSolid(solid, venue) : solid }, tracks: { ...(survey && { real: { [track]: survey } }), ...(touge && { touge }) } };
 }
 
 /** The same for a run. want: { track, mode, draft }; draft: the sketch of a test drive. save: with the player's tracks. */
 export function loadFor({ track, mode, draft }, save) {
   const spec = draft || (Object.hasOwn(save?.custom || {}, track) && save.custom[track]);
-  return loadTrack(track, spec && { spec, zones: ['drift', 'tandem'].includes(mode) && save.opts?.zones !== false });
+  return loadTrack(track, spec && { spec, zones: ['drift', 'tandem'].includes(mode) && save.opts?.zones !== false, lush: save.opts?.lush !== false });
 }
