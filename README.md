@@ -1,6 +1,6 @@
 # Ford Racing Drift App
 
-A drift and racing game that runs in your browser, built with three.js (current version: v5.9).
+A drift and racing game that runs in your browser, built with three.js (current version: v6.0).
 
 **Play now:** https://oldfieldadamg.github.io/ford-drift-app/. It works on desktop and on phones (touch controls are built in). The version before the rebuild is [still playable](https://oldfieldadamg.github.io/ford-drift-app/Ford_Racing_Drift_App_v4.8.html); that one is a single file you can also download and open from your computer.
 
@@ -44,6 +44,24 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 | `cars/index.json` | Optional car list, only used when the game is hosted somewhere other than GitHub Pages. |
 
 ## Changelog
+
+### v6.0: Suspension tuning, new readouts and deep mud
+
+- **On-road or off-road.** The game opens with your road car and your truck, filmed in slow camera shots. Press START on either side, or pick another car and track there. Off-road tracks are for trucks and SUVs only now.
+- **Tune the suspension.** Springs, roll bars, shocks, camber, tire pressures and the differential have sliders in TUNING and LIVE TUNING. A strip below them shows what each change does.
+- **Four tire meters.** Four small tires beside the rev counter grow with the load on them, fill with the grip in use and turn red at the limit. Settings, View turns them off.
+- **Turn past the grip.** With full steering the front wheels keep turning, so you feel and hear when the tires run out. Stability control stays out of clean corners, and cars turn in sooner. Online boards start fresh.
+- **New readouts.** A rev counter like in a sports car, and your angle and points right at the car. In time attack you see the live gap to your best lap. The map follows the car and zooms out with speed.
+- **A clear view.** Pedals and buttons are thin outlines that fill only while you press them. The handbrake has a lever, and the clutch is the left one of three pedals.
+- **One slider.** Gas and brake are on one slider now. With the phone upright, one thumb reaches everything: slide from the gas over to the handbrake or the clutch. For two sliders: Settings, Controls, Separate brake slider.
+- **Tilt steering.** It reacts sooner and works the same however far you lean the phone back. If you raised Tilt sensitivity, you may want to lower it.
+- **Mud.** Deep, sticky mud that packs your tires and pulls at the truck. Three mud tests in the off-road park, from shallow to a deep bog: START ELSEWHERE takes you there.
+- **Cars get dirty.** Mud and dust fly off the tires and stick where they land. Water and rain wash them off.
+- **Sound from the driver's seat.** In the cockpit view you now hear wind, tires, gravel and mud, and the trucks and the Dark Horse each have a cabin sound of their own. The cartoon car has a flat six.
+- **Volk Racing TE37.** New wheels in the garage, in the shapes the real ones have for each size, width and offset. The deep-rim TE37V is a style of its own.
+- **Smooth mountain roads.** Mountain roads are smooth now, and only big hits shake the screen.
+- **Closer to the car.** On phones Drift starts with Close Chase, and the car fills the new garage. Races start at golden hour; pick another time of day on DRIVE.
+- **Counter-steer help.** It only steers now, the same way in every car and truck. The gas on dirt is all yours, so trucks slide more with your foot down.
 
 ### v5.9: Real driver aids and real tire sizes
 
@@ -334,9 +352,10 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 - Touge stages (Mt. Haruna Route 33, Irohazaka 1 and 2): road centre lines, lake shorelines © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL); terrain heights from [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen, open data; see its [attribution list](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)).
 - Engine sounds: made with [Firing Order](https://github.com/Meenic/firing-order), © Meenic, MIT licence, changed for this game (`app/src/audio/firing/LICENSE`).
 - Photos of ground, roads, rock and walls: [Poly Haven](https://polyhaven.com), public domain (CC0), changed for this game: [Asphalt 04](https://polyhaven.com/a/asphalt_04) by Jenelle van Heerden and Sergej Majboroda, [Leafy Grass](https://polyhaven.com/a/leafy_grass) by Charlotte Baglioni, [Brown Mud Dry](https://polyhaven.com/a/brown_mud_dry) by Rob Tuytel, [Brown Mud 03](https://polyhaven.com/a/brown_mud_03) by Rob Tuytel, [Rocky Trail](https://polyhaven.com/a/rocky_trail) by Amal Kumar, [Dense Sand](https://polyhaven.com/a/dense_sand) by Dimitrios Savva, [Sandstone Cracks](https://polyhaven.com/a/sandstone_cracks) by Rob Tuytel, [Forest Leaves 03](https://polyhaven.com/a/forest_leaves_03) by Rob Tuytel and Dimitrios Savva, [Rock Face 03](https://polyhaven.com/a/rock_face_03) by Dario Barresi and Rico Cilliers, [Concrete Layers 02](https://polyhaven.com/a/concrete_layers_02) by Rob Tuytel, [Corrugated Iron 02](https://polyhaven.com/a/corrugated_iron_02) by Jenelle van Heerden and Sergej Majboroda, [Aerial Grass Rock](https://polyhaven.com/a/aerial_grass_rock) by Rob Tuytel, [Plastered Wall 04](https://polyhaven.com/a/plastered_wall_04) by Rob Tuytel, [Brick Wall 001](https://polyhaven.com/a/brick_wall_001) by Rob Tuytel and Dimitrios Savva.
+- Letters of the readouts: [Barlow Semi Condensed](https://github.com/jpt/barlow), © The Barlow Project Authors, SIL Open Font License 1.1 (`app/data/fonts/OFL.txt`), cut down to the characters used.
 - Trees and bushes of the off-road park: grown with [EZ-Tree](https://github.com/dgreenheck/ez-tree), © Daniel Greenheck, MIT licence (`tools/trees/LICENSE-ez-tree`). Its red rock and sand dunes (Moab, Utah and Silver Lake, Michigan): 1 m heights from the U.S. Geological Survey's 3D Elevation Program.
 - Ebisu Minami: heights from the [GSI Tiles](https://maps.gsi.go.jp/development/ichiran.html) of the Geospatial Information Authority of Japan, processed (地理院タイル（標高タイル（基盤地図情報数値標高モデル））を加工して作成); edges, kerbs, walls and buildings traced from its aerial photo of 2015, forest from its seamless photo; course checked with © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL).
 
 ## Disclaimer
 
-This is a free, non-commercial fan project made for fun. It is not for sale, it cannot be sold and it never will be, and no money is made from it. It is not affiliated with, endorsed by or sponsored by Ford Motor Company or any other carmaker, racing circuit, brand or artist. All car names, logos, badges, 3D models, track layouts, music and other trademarks or material used in the game belong to their respective owners and are used here only for demonstration and personal entertainment.
+This is a free, non-commercial fan project made for fun. It is not for sale, it cannot be sold and it never will be, and no money is made from it. It is not affiliated with, endorsed by or sponsored by Ford Motor Company or any other carmaker, wheel maker, racing circuit, brand or artist. All car names, logos, badges, 3D models, track layouts, music and other trademarks or material used in the game belong to their respective owners and are used here only for demonstration and personal entertainment.

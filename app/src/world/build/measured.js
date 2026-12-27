@@ -2,7 +2,7 @@
 // Squares of 1 m where the asphalt ends, 2 m on the road, and larger ones the flatter and the further away the ground is. No cracks: a square takes in the corners of its smaller neighbours.
 import { edgeAt } from '../../physics/survey.js';
 import { elevAt } from '../../physics/terrain.js';
-import { fineAt, inLab, levelled, nearLab, stripAt } from '../../physics/surface-lab.js';
+import { fineAt, inLab, levelled, nearLab, ruttedAt, stripAt } from '../../physics/surface-lab.js';
 import { clamp } from '../../physics/util.js';
 import { CLOSE, ROUGH } from './chunks.js';
 import { parkLook } from './park.js';
@@ -41,7 +41,7 @@ export function buildMeasured(X) {
     if (s > 256) return true;
     const h = s / 2, x = X_(i + h), z = Z_(j + h), reach = s * U * 0.71, d = Math.max(0, away(x, z) - reach);
     if (T.park) { // no edge to cut along: trails fade into the ground. Squares of 1 m on them, down to 25 cm where a ledge or a stone wants it
-      if (nearLab(x / 10.17, z / 10.17) && inLab(x / 10.17, z / 10.17) > 0) return s > (fineAt(x / 10.17, z / 10.17, reach / 10.17) ? 4 : levelled(x / 10.17, z / 10.17) === 1 && !stripAt(x / 10.17, z / 10.17) ? 16 : 8); // the level ground between the strips is flat
+      if (nearLab(x / 10.17, z / 10.17) && inLab(x / 10.17, z / 10.17) > 0) return s > (ruttedAt(x / 10.17, z / 10.17, reach / 10.17) ? 1 : fineAt(x / 10.17, z / 10.17, reach / 10.17) ? 4 : levelled(x / 10.17, z / 10.17) === 1 && !stripAt(x / 10.17, z / 10.17) ? 16 : 8); // the level ground between the strips is flat
       let [, most, least, miss] = PARK.find(([to]) => d < to);
       const own = d < 60 && T.park.near(x / 10.17, z / 10.17).trail?.squares;
       if (own) [most, least, miss] = [own[1] > 1 && d > 32 ? Math.max(8, own[0]) : own[0], own[1], own[2]];

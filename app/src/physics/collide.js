@@ -1,6 +1,6 @@
 // Hits: barriers, scenery and other cars.
 import { CAR } from './car-data.js';
-import { engBurst, toast } from './events.js';
+import { engBurst, shakeView, toast } from './events.js';
 import { v28PropsStep } from './props.js';
 import { v34Rec } from './rollover.js';
 import { grinds } from './scrape.js';
@@ -38,7 +38,7 @@ function v27Impulse(o,nx,ny,rx,ry,e,player,as48,scrapes){ // rigid-body bounce f
 }
 export function v27HitFx(sim,c,imp,player){
  sim.env.emit('hit',{impact:imp,player});if(imp<70)return;const now=sim.env.now();if(player)c.lastHitT=c.tt;
- if(player){sim.cam.shake=Math.max(sim.cam.shake,Math.min(1,imp/450));
+ if(player){shakeView(sim,(imp-110)/340); // from 24 mph straight into something
   if(now-sim.lastHit>250){sim.lastHit=now;try{engBurst(sim,180+sim.env.random()*80,0.7,0.18+Math.min(0.25,imp/1500),Math.min(1.2,imp/260));engBurst(sim,900,1.2,0.08,Math.min(0.6,imp/500));}catch(e){}}
   if(imp>170&&c.chain>0&&!c.noScore){toast(sim,'CHAIN LOST - CRASH','#ff4b2b');c.chain=0;c.chainT=0;c.mult=1;c.grace=0;}}
 }

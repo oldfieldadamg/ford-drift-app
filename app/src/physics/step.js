@@ -11,6 +11,7 @@ import { addMark, logError, toast } from './events.js';
 import { v4pIdle, vtcLimit, vtcManual } from './gearbox.js';
 import { conesStep } from './pad.js';
 import { jumpStep } from './jumps.js';
+import { offRoad } from './grime.js';
 import { breathe, crawlStep, crawls, tryRange } from './low-range.js';
 import { v34Step } from './rollover.js';
 import { strike } from './scrape.js';
@@ -21,6 +22,7 @@ import { finishSession } from './session.js';
 import { FEAT, ONE_G, V48_LIQ, elevAt, jumpG, terrainAt, v48LiqStep, v48Pop } from './terrain.js';
 import { trackQuery } from './track.js';
 import { roadOn, roadStep } from './road.js';
+import { tyreOf } from './soil.js';
 import { squatLean, squatStep } from './squat.js';
 import { pressMean } from './survey.js';
 import { v46Geo, v46On, v46Step } from './tyres-sim.js';
@@ -118,6 +120,12 @@ export function stageProgress(sim,c,T,tq,on,dt){
 export function ageParticles(c,dt){
  for(let i=c.parts.length-1;i>=0;i--){const p=c.parts[i];p.l+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.h+=p.vh*dt;if(p.l>p.m)c.parts.splice(i,1);}
 }
+/** The map ends 6 m before its edge: nothing gets past that. */
+export function mapEdge(c,T){
+ const mg=60;
+ if(c.x<mg){c.x=mg;c.vx=Math.abs(c.vx)*.3;}if(c.x>T.ww-mg){c.x=T.ww-mg;c.vx=-Math.abs(c.vx)*.3;}
+ if(c.y<mg){c.y=mg;c.vy=Math.abs(c.vy)*.3;}if(c.y>T.wh-mg){c.y=T.wh-mg;c.vy=-Math.abs(c.vy)*.3;}
+}
 export function drive(sim,c,T,dt){
  const inp=readInput(sim);c.gas=inp.throttle; // for the engine's sound
  if(clock(sim,c,inp,dt))return;
@@ -151,7 +159,7 @@ export function drive(sim,c,T,dt){
  g=Math.max(g,0.4);
  const tm=v40On(sim,c,vf),held=!sim.as48&&!tm&&!s46&&!air&&c.gm!=='drag'?hold(sim,c,vf0,vf,vl,gS,dt,T.survey?pressMean(c):1,T.survey&&!c.air?-ONE_G*Math.sin(c.gr||0):0):null;if(held)vf=held.vf; // 5.3: outside Drift the tyres have a limit
  if(!road)c.aids=null;
- if(s46){const X={on,off,dirt,ofr,boosting,mx,press:!!T.survey},r46=road?roadStep(sim,c,inp,vf,vl,gS,dt,X):v46Step(sim,c,inp,vf,vl,gS,dt,{...X,loose:loose?looseGround(sim,c,gS,Math.hypot(vf,vl)):null});vf=r46[0];vl=r46[1];}
+ if(s46){const X={on,off,dirt,ofr,boosting,mx,press:true},r46=road?roadStep(sim,c,inp,vf,vl,gS,dt,X):v46Step(sim,c,inp,vf,vl,gS,dt,{...X,loose:loose?looseGround(sim,c,gS,Math.hypot(vf,vl)):null});vf=r46[0];vl=r46[1];}
  else if(!air){if(tm)vl=v40Tyres(sim,c,inp,vf,vl,gS,dt);else if(held){const k=inp.hand||off||dirt?g:g/gS*Math.max(gS,HOLD.stiff);vl-=clamp(vl*(1-Math.exp(-k*dt)),-held.most*dt,held.most*dt);c.tg=null;}else{vl*=Math.exp(-g*dt);c.tg=null;}}
  c.vx=vf*ca-vl*sa;c.vy=vf*sa+vl*ca;
  const sp2=Math.hypot(vf,vl),dir=vf<-30?-1:1;
@@ -170,8 +178,8 @@ export function drive(sim,c,T,dt){
  if((T.feat&&T.feat.length)||T.elev||T.surf==='dirt'&&!sim.as48){ // terrain height: hills, ramps, crests, whoops -> ballistic car with landings. Level dirt too: its ground is soft
   const GR=jumpG(sim),o=sim.save.opts;
   const gq=terrainAt(T,c.x,c.y,c.gi);c.gi=gq.i;let gh=gq.h;c.fh=gq.f||0;c.liq=(FEAT[gq.ty]||{}).liq||null;
-  if(!sim.as48){const g=v46Geo(sim,c),W=s46&&dirt?c.w46:null;jumpStep(sim,c,T,dt,{len:(c.car||CAR).len||48,wid:(c.car||CAR).wid||22},ca,sa,vf,beta,dirt?{ax:W?W.ax:0,ay:W?W.ay:0,h:g.h,mass:clamp(+sim.P.mass||1500,500,4500),front:g.b/g.L,turn:W&&W.w,lock:s46?c.d46:c.vsteer*v45Lock(sim)}:null);
-   if(T.water)wadeHigh(sim,c,T,dt,W&&W.w,s46?c.d46:c.vsteer*v45Lock(sim));}
+  if(!sim.as48){const g=v46Geo(sim,c),W=s46&&dirt?c.w46:null;jumpStep(sim,c,T,dt,{len:(c.car||CAR).len||48,wid:(c.car||CAR).wid||22},ca,sa,vf,beta,dirt?{ax:W?W.ax:0,ay:W?W.ay:0,h:g.h,mass:clamp(+sim.P.mass||1500,500,4500),front:g.b/g.L,turn:W&&W.each,lock:s46?c.d46:c.vsteer*v45Lock(sim)}:null);
+   if(T.water)wadeHigh(sim,c,T,dt,W&&W.each,s46?c.d46:c.vsteer*v45Lock(sim));}
   else{ // v4.8's jumps, for the recordings: the car leaves the ground as a whole, with a kick
   {const hl=((c.car||CAR).len||48)*0.32,hf=terrainAt(T,c.x+ca*hl,c.y+sa*hl,c.gi).h,hr=terrainAt(T,c.x-ca*hl,c.y-sa*hl,c.gi).h; // v4.8: both axles touch the ground, so the wheels no longer sink into ramps and dips
    gh=Math.max(gh,(hf+hr)/2);c.gpg=Math.atan2(hf-hr,2*hl);}
@@ -181,7 +189,7 @@ export function drive(sim,c,T,dt){
   c.vz-=GR*dt;c.z+=c.vz*dt;
   if(c.z<=gh){
    if(c.air){const LK=clamp(+o.jLand||1,0.2,3),imp=Math.max(0,gv-c.vz)*LK,bk=sim.P.bodyK||1;c.air=false;
-    c.heaveV-=imp*0.045*bk;c.pitchV-=imp*0.0009;sim.cam.shake=Math.min(1,imp/500);
+    c.heaveV-=imp*0.045*bk;c.pitchV-=imp*0.0009;
     const loss=clamp((imp-140)/900,0,0.35)/bk;if(loss>0){c.vx*=1-loss;c.vy*=1-loss;}
     if(c.airT>0.35&&c.cd<=0)v26Land(sim,c,loss,beta);
     else if(loss>0.1)toast(sim,'HARD LANDING','#ff8a3d');
@@ -197,9 +205,7 @@ export function drive(sim,c,T,dt){
   }
   if(sim.as48&&!c.air){const wl=((c.car||CAR).wid||22)*0.45,el=terrainAt(T,c.x+sa*wl,c.y-ca*wl,c.gi).h,er=terrainAt(T,c.x-sa*wl,c.y+ca*wl,c.gi).h;c.gr=(c.gr||0)+(Math.atan2(er-el,2*wl)-(c.gr||0))*Math.min(1,dt*10);} // v4.8: roll from the real side slope, ramps included
  }
- const mg=60;
- if(c.x<mg){c.x=mg;c.vx=Math.abs(c.vx)*.3;}if(c.x>T.ww-mg){c.x=T.ww-mg;c.vx=-Math.abs(c.vx)*.3;}
- if(c.y<mg){c.y=mg;c.vy=Math.abs(c.vy)*.3;}if(c.y>T.wh-mg){c.y=T.wh-mg;c.vy=-Math.abs(c.vy)*.3;}
+ mapEdge(c,T);
  if(c.cones.length)conesStep(sim,c,dt);
  v27Collide(sim,c,T,dt);
  c.sp=Math.hypot(c.vx,c.vy);
@@ -210,19 +216,19 @@ export function drive(sim,c,T,dt){
  const ax=(vf-c.pvf)/Math.max(dt,1e-4);c.pvf=vf;
  { // damped springs for roll, pitch and heave (soft and wobbly for SUVs and trucks). sprung: on dirt, squat, dive and lean come from the suspension in jumps.js, and only the shakes are added here
   const bk=sim.P.bodyK||1,rk=(sim.P.rollK||1)*bk,zt=sim.P.bodyZ||0.55,wn=bk>1.5?8.5:13,Kp=wn*wn,Dp=2*zt*wn;
-  const old=sim.as48,sprung=!old&&dirt&&!!c.wheels,rT=sprung?0:-clamp(c.av*c.sp*0.00009*rk,-.075*rk,.075*rk),pT=old?clamp(ax*0.00005*rk,-.035*rk,.035*rk):c.lean||0;
+  const old=sim.as48,sprung=!old&&dirt&&!!c.wheels,rT=sprung?0:s46&&c.w46&&c.w46.lean?-clamp(c.w46.lean.p,-.14,.14):-clamp(c.av*c.sp*0.00009*rk,-.075*rk,.075*rk),pT=old?clamp(ax*0.00005*rk,-.035*rk,.035*rk):c.lean||0;
   c.rollV+=((rT-c.roll)*Kp-c.rollV*Dp)*dt;c.roll+=c.rollV*dt;
   c.pitchV+=((pT-c.pitch)*Kp-c.pitchV*Dp)*dt;c.pitch+=c.pitchV*dt;
   if(!old){ // 5.1: the body squats and dives on its axle springs, on top of the shakes from bumps
    if(!s46)squatStep(c,air?0:(ax-c.av*vl)*V4PU,dt);
-   const lean=sprung?0:squatLean(c,v46Geo(sim,c),Math.sqrt(bk));c.pitch+=lean-(c.lean||0);c.lean=lean;}
+   const lean=sprung?0:squatLean(c,v46Geo(sim,c),Math.sqrt(bk),s46&&!dirt&&c.chassis?c.chassis.squat:undefined);c.pitch+=lean-(c.lean||0);c.lean=lean;}
   const hwk=T.width/2;let bump=0;
   if(c.sp>20&&!c.air)bump=!on?1:(T.pad?0.05:(d>hwk-6?0.55:(dirt?0.3:0.05)));
   if(bump&&sim.env.random()<dt*16){const k=bump*Math.min(1,c.sp/400);c.heaveV+=(sim.env.random()-0.45)*k*7*bk;c.rollV+=(sim.env.random()-0.5)*k*0.25*bk;c.pitchV+=(sim.env.random()-0.5)*k*0.12*bk;}
   const hT=c.air&&old?1.1*bk:0;c.heaveV+=((hT-c.heave)*Kp*1.4-c.heaveV*Dp*1.1)*dt;c.heave=clamp(c.heave+c.heaveV*dt,-3.2*bk,2.2*bk);
  }
  c.spin+=(road?c.wf:vf)*dt/WR;if(c.tg!=null)c.spinR+=Math.max(0,c.wr)*dt/WR;else if(!inp.hand)c.spinR+=vf*dt/WR;
- if(c.each&&!road&&!c.crawl)for(let i=0;i<4;i++)c['turn'+i]+=vf*dt/WR; // off the asphalt or in the air for a moment
+ if(c.each&&!s46&&!c.crawl)for(let i=0;i<4;i++)c['turn'+i]+=vf*dt/WR; // off the asphalt or in the air for a moment
  // scoring
  c.drifting=on&&c.sp>110&&deg>14&&deg<115&&vf>1;
  if(c.drifting&&!c.noScore){
@@ -244,6 +250,7 @@ export function drive(sim,c,T,dt){
   if(c.pl){const eA=T.elev?(q=>elevAt(T,q[0],q[1])):(()=>0);addMark(sim,c.pl[0],c.pl[1],wl[0],wl[1],al,eA(c.pl),eA(wl));addMark(sim,c.pr[0],c.pr[1],wr[0],wr[1],al,eA(c.pr),eA(wr));}
   c.pl=wl;c.pr=wr;
  }else{c.pl=c.pr=null;}
+ if(!on&&!dirt&&!c.air&&!sim.as48&&c.sp>20){const l=(c.car||CAR).len*0.3||14,w=(c.car||CAR).wid*0.4||9;offRoad(sim,c,{at:[[l,w],[l,-w],[-l,w],[-l,-w]],lock:s46?c.d46:c.vsteer*v45Lock(sim),tyre:tyreOf(sim.P),spin:spinR?(c.wr||0)-vf:0},dt);} // it gets dirty in the field beside a road too
  if(c.parts.length<560&&!c.water?.in&&((skid&&on)||(c.v4pspin&&on&&!c.air&&inp.throttle>0.4&&c.sp<300)||(!on&&c.sp>100&&!c.air)||boosting||(dirt&&on&&!c.air&&c.sp>160&&sim.env.random()<0.45))){
   const sm=v38Smoke(sim,c),big=clamp(0.7+0.35*sm,0.75,1.5); // more power and speed: more, bigger, longer-lived smoke
   const em=sm*0.8*Math.min(3,dt*60); // per second, not per frame: same smoke at 60 and 120 Hz

@@ -5,6 +5,7 @@ const SPIN = 0.12, REST = 4, FOV = 34, RAD = Math.PI / 180; // radians per secon
 
 /**
  * area: the element where the car is to be seen; dragging there turns it, a wheel or two fingers bring it closer.
+ * With .strip around it (the garage on a phone) the car fills the area as far as it can.
  * still: true for players who asked their device for less movement.
  */
 export function createShowroom(area, still = false) {
@@ -26,8 +27,9 @@ export function createShowroom(area, still = false) {
     view(pose, size, screen, dt) {
       idle += dt;
       if (!still && idle > REST && !held.size) turn += SPIN * dt;
-      const box = area.getBoundingClientRect(), len = size.len || 52, h = size.h || 14;
-      const perPixel = Math.max(len * 1.12 / Math.max(60, box.width), h * 2.1 / Math.max(60, box.height)); // the whole car fits into the area
+      const box = area.getBoundingClientRect(), full = !!area.closest('.strip'), len = size.len || 52, h = size.h || 14;
+      const long = full ? Math.abs(Math.sin(turn)) * len + Math.abs(Math.cos(turn)) * len * 0.45 : len; // as wide as it is seen, so from the front it comes closer
+      const perPixel = Math.max(long * (full ? 1 : 1.12) / Math.max(60, box.width), h * (full ? 1.7 : 2.1) / Math.max(60, box.height)); // the whole car fits into the area
       const dist = clamp(perPixel * screen.height / 2 / Math.tan(FOV / 2 * RAD) + len * 0.3, len * 0.9, 1200) / near, a = pose.a + turn;
       const target = [pose.x, pose.z + h * 0.42, pose.y];
       return {

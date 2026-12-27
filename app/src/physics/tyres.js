@@ -82,7 +82,7 @@ export function v40Tyres(sim,c,inp,vf,vl,gS,dt){
  if(hand||Math.abs(e)>eG*2.5)c.spun=1;
  const S=Math.hypot(vl,e),Sg=V40.regrip*Fs/kS,bd=Math.abs(Math.atan2(vl,vf))*57.3;
  if(!hand&&(S<Sg||(c.spun&&eT<eG&&Math.abs(e)<eG&&bd<60))){ // wheel speed back to road speed: the rear grips up and snaps the car into line
-  c.tg=2;c.wr=vf;c.ls=1;c.spun=0;if(bd>4){c.snapT=V40.snap;if(c===sim.G&&bd>10)sim.cam.shake=Math.max(sim.cam.shake||0,0.12);}}
+  c.tg=2;c.wr=vf;c.ls=1;c.spun=0;if(bd>4){c.snapT=V40.snap;}}
  if(c.tg===2){const dv=Math.min(Math.abs(vl)*(1-Math.exp(-kS*1.5*dt)),Fs*V46.hook*dt);return vl-Math.sign(vl)*dv;}
  const ls=Math.abs(vl)/Math.max(S,1e-3);c.ls=ls;
  c.slT=(c.slT||0)+dt;const Fsl=Fk+(Fs-Fk)*Math.max(0,1-c.slT/V43.fade); // grip fades from static to sliding instead of dropping at once

@@ -3,7 +3,7 @@ import { hasAids } from './aids.js';
 import { CAR, LOOK_DEF, PARAM_DEFS, STRIPES, TYRES, VKINDS, WFINS, WSTYLES } from './car-data.js';
 import { CRAWLERS } from './crawler.js';
 import { v48OffTrack } from './track.js';
-import { cleanFit } from './tyre-size.js';
+import { cleanFit, cleanOffsets } from './tyre-size.js';
 import { clamp } from './util.js';
 
 export function sanitizeLook(o){
@@ -14,6 +14,7 @@ export function sanitizeLook(o){
  if(o.rim!=null&&isFinite(+o.rim))r.rim=clamp(+o.rim,14,26);if(o.side!=null&&isFinite(+o.side))r.side=clamp(+o.side,2,9);
  if(isFinite(+o.wWid)&&o.wWid!=null)r.wWid=clamp(+o.wWid,0.7,1.6);if(TYRES[o.tyre])r.tyre=o.tyre;
  const fit=cleanFit(o.fit);if(fit)r.fit=fit;
+ const et=cleanOffsets(o.et);if(et)r.et=et;
  return r;
 }
 export function lookOf(sim,car){car=car||curCar(sim);return Object.assign({},LOOK_DEF,sanitizeLook(car.look),sanitizeLook((sim.save.lookBy||{})[car.id]));}
@@ -51,7 +52,7 @@ export function effParams(sim,car){
  // ride height and softness
  const r=clamp(+b.ride||0,-40,100),d=clamp(+b.soft,0,1)-v48Soft(car);
  const cg=Math.max(+b.cgh||0.5,0.3);b.rollK*=clamp(1+r/1000/cg,0.7,1.5)*(1+0.9*d);b.cgh=cg+r/1000;
- b.grip*=r>0?1-0.0004*r:1-0.0003*r;b.grip*=1-0.04*d;b.yawResp*=(1-0.001*r)*(1-0.2*d);
+ if(!onRoad(sim)){b.grip*=r>0?1-0.0004*r:1-0.0003*r;b.grip*=1-0.04*d;b.yawResp*=(1-0.001*r)*(1-0.2*d);} // there the springs and the height of the weight say what it costs (chassis.js)
  b.bodyZ=clamp((b.bodyZ||0.55)*(1-0.3*d),0.2,0.9);b.dirtK=clamp((b.dirtK||0)+0.002*r+0.2*d,0,1);b.softD=d;
  if(!sim.as48&&!hasAids(car))b.stability=0;
  if(v48OffNow(sim)){b.grip*=V48.offG;b.v48off=1;
@@ -83,13 +84,15 @@ export function v48NoKit(car){return v48Kind(car)==='open'||/\b(F1|formula)\b/i.
 export function v48HasOffMode(car){ // trucks and SUVs have the Off-road drive mode. The rating keeps out sports cars filed as one, such as the Cartoon Sports Car
  return !!car&&['truck','suv'].includes(v48Kind(car))&&(+Object.assign({},CAR.base,car.base).offroad||0)>=0.5;}
 export function v48Allowed(car){return !!car&&!v48NoKit(car);} // on dirt: every car but the formula cars
-/** May this car drive this track? 'yes', 'never' (a formula car on dirt), 'trucks' (the track is for trucks and SUVs only) or 'low' (a rock trail or the river: only with a low range, see crawler.js). */
+/** May this car drive this track? 'yes', 'never' (a formula car on dirt), 'trucks' (dirt tracks are for trucks and SUVs only; in v4.8, `as48`, every car could go there) or 'low' (a rock trail or the river: only with a low range, see crawler.js). Also for a track whose file is not loaded yet, such as the off-road park. */
 export function mayDrive(sim,car,id){
  if(v48OffTrack(sim,id)&&!v48Allowed(car))return 'never';
- const T=sim.TRACK_DEFS[id];if(T&&(T.rocks||T.crawl)&&!Object.hasOwn(CRAWLERS,(car||{}).id))return 'low';
- return T&&T.trucksOnly&&!v48HasOffMode(car)?'trucks':'yes';}
+ const T=sim.TRACK_DEFS[id];if((T?T.rocks||T.crawl:id==='park')&&!Object.hasOwn(CRAWLERS,(car||{}).id))return 'low';
+ return T&&(T.trucksOnly||!sim.as48&&!sim.anyCar&&v48OffTrack(sim,id))&&!v48HasOffMode(car)?'trucks':'yes';}
 /** The level of an upgrade that counts now: 0 while the player has taken it off. */
 export function upLevel(sim,k){const {up,upOff}=sim.save;return upOff&&upOff[k]?0:(up&&up[k])||0;}
 export function v48Road(car){return !v48HasOffMode(car);}
+/** On asphalt outside Drift, now or in the next run: there road.js drives the car. */
+export function onRoad(sim){const c=sim.mode!=='menu'&&sim.G,gm=c?c.gm:sim.save.gm&&sim.save.gm.mode,T=sim.TRACK_DEFS&&sim.TRACK_DEFS[c?c.track:sim.save.track];return !sim.as48&&(gm==='ta'||gm==='race'||gm==='drag')&&!(T&&T.surf==='dirt');}
 function v48OffNow(sim){return v48OffTrack(sim,sim.mode!=='menu'&&sim.G&&sim.G.track?sim.G.track:sim.save.track);}
 export function v48Soft(car){const s=V48.soft[v48Kind(car)];return s!=null?s:0.3;}

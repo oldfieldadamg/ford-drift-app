@@ -12,7 +12,9 @@ export function fit(points, room) {
 }
 export function line(points, at, closed, most = POINTS) {
   const step = Math.max(1, Math.floor(points.length / most)), some = points.filter((_, i) => i % step === 0 || i === points.length - 1);
-  return `M${some.map(p => at(p).join(' ')).join('L')}${closed ? 'Z' : ''}`;
+  let last;
+  const text = some.map(p => { const now = at(p), [x, y] = last ? now.map((v, i) => round(v - last[i])) : now; last = now; return `${x}${y < 0 ? '' : ' '}${y}`; }); // steps from point to point: a third shorter than the places themselves
+  return `M${text[0]}l${text.slice(1).join(' ').replaceAll(' -', '-')}${closed ? 'z' : ''}`;
 }
 
 /** road: { pts, more: [pts], width, open, len, area: a pad beside it, cones }, in track units. */

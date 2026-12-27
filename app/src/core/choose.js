@@ -1,5 +1,6 @@
 // What to drive, from the page address: ?car=ford_gt_2017&track=haruna&mode=ta&sky=rain&tod=night. Without an address, the save says what was driven last.
 import { v39Ok } from '../modes/tandem.js';
+import { v48HasOffMode } from '../physics/cars.js';
 import { CRAWLERS } from '../physics/crawler.js';
 import { genTrack } from '../physics/track-gen.js';
 import { surfaceOf } from '../physics/own-tracks.js';
@@ -16,7 +17,11 @@ const BUILT_IN = {
   ddc: 'DDC Handling Track', drag: 'Drag Strip', offroad: 'Badlands Off-Road Park', dirttest: 'Dirt Test Track',
   proving: 'Truck Proving Ground', rocktrail: 'Sandstone Trail', river: 'River Crossing',
 };
-const ONLY_LOW = ['rocktrail', 'river', 'park']; // only for trucks with a low range
+/** Trails, only for trucks with a low range. */
+export const ONLY_LOW = ['rocktrail', 'river', 'park'];
+const DIRT = ['offroad', 'dirttest', 'proving', ...ONLY_LOW];
+/** Dirt tracks are for trucks and SUVs only. own: { id: sketch } of the tracks the player drew. */
+export const isDirt = (track, own = {}) => (Object.hasOwn(own, track) ? surfaceOf(own[track]) === 'dirt' : DIRT.includes(track));
 const REAL = {
   suzuka: 'Suzuka', spa: 'Spa-Francorchamps', nurb: 'Nürburgring GP', brands: 'Brands Hatch GP', zandvoort: 'Zandvoort', rbring: 'Red Bull Ring',
   ebisukita: 'Ebisu Kita', ebisunishi: 'Ebisu Nishi', tsukuba: 'Tsukuba', laguna: 'Laguna Seca', roadatlanta: 'Road Atlanta', lydden: 'Lydden Hill',
@@ -42,18 +47,20 @@ export function modesFor(track, own = {}) {
   return ['drift', 'ta', ...(['skid', 'motorlandsp'].includes(track) ? [] : ['race']), ...(v39Ok(track) ? ['tandem'] : [])];
 }
 
-/** A track with one race type of its own stands in the list of every race type, or nobody finds it; picking it changes the race type. The Drag Strip has no list. */
-export const listedFor = (track, mode, own) => { const modes = modesFor(track, own); return modes.includes(mode) || modes.length === 1 && track !== 'drag' && mode !== 'drag'; };
-
-/** The track after this one that has the same race type, or undefined: there is one Drag Strip. allowed(track): may the car go there? */
+/** The track after this one that has the same race type, on the same side (road, dirt or trail), or undefined: there is one Drag Strip. allowed(track): may the car go there? */
 export function trackAfter(track, mode, own = {}, allowed = () => true) {
-  const list = Object.keys({ ...TRACKS, ...own }).filter(t => modesFor(t, own).includes(mode)), at = list.indexOf(track);
+  const trail = ONLY_LOW.includes(track), dirt = isDirt(track, own), list = Object.keys({ ...TRACKS, ...own }).filter(t => modesFor(t, own).includes(mode) && isDirt(t, own) === dirt && ONLY_LOW.includes(t) === trail), at = list.indexOf(track);
   return [...list.slice(at + 1), ...list.slice(0, Math.max(0, at))].find(allowed);
 }
 
-/** The same choice with another race type. If its track does not have that type: the last one driven that does, or the first. recent: track ids, newest first. */
+/** Low sun suits a race best. In the other race types the day begins at noon. */
+export const usualTime = mode => (mode === 'race' ? 'golden' : 'day');
+/** The weather for another race type. A time of day that the player chose stays. */
+export const weatherFor = ({ mode, weather }, next) => (weather.tod === usualTime(mode) && usualTime(next) !== weather.tod ? { ...weather, tod: usualTime(next) } : weather);
+
+/** The same choice with another race type. If its track does not have that type: the last one driven that does, or the first; a dirt track stays a dirt track. recent: track ids, newest first. */
 export function withMode(choice, mode, recent = [], own = {}) {
-  const fits = t => modesFor(t, own).includes(mode);
+  const dirt = isDirt(choice.track, own), fits = t => modesFor(t, own).includes(mode) && isDirt(t, own) === dirt && !ONLY_LOW.includes(t);
   return { ...choice, mode, track: [choice.track, ...recent].find(fits) || Object.keys(TRACKS).find(fits) };
 }
 
@@ -68,14 +75,18 @@ const drivable = spec => { try { return genTrack(spec.raw, spec.opts).ok; } catc
 export function choose(search, save, saved = {}) {
   const q = new URLSearchParams(search), pick = (name, list, or) => (list.includes(q.get(name)) ? q.get(name) : or);
   const own = save?.custom && typeof save.custom === 'object' ? save.custom : {}, there = t => Object.hasOwn(TRACKS, t) || (Object.hasOwn(own, t) && drivable(own[t]));
-  const last = there(save?.track) ? save.track : 'fair', track = pick('track', there(q.get('track')) ? [q.get('track')] : [], namesRun(search) ? 'skid' : last), old = save?.wx || {};
-  const cars = [...Object.keys(CARS), ...Object.keys(saved)], modes = modesFor(track, own), before = save?.gm?.mode === 'drift' && save.gm.tandem ? 'tandem' : save?.gm?.mode;
+  const last = there(save?.track) ? save.track : 'fair', old = save?.wx || {};
+  let track = pick('track', there(q.get('track')) ? [q.get('track')] : [], namesRun(search) ? 'skid' : last);
+  const cars = [...Object.keys(CARS), ...Object.keys(saved)], before = save?.gm?.mode === 'drift' && save.gm.tandem ? 'tandem' : save?.gm?.mode;
   let car = pick('car', cars, cars.includes(save?.car) ? save.car : 'mustang');
-  if (ONLY_LOW.includes(track) && namesRun(search) && !Object.hasOwn(CRAWLERS, car)) car = Object.keys(CRAWLERS)[0]; // no other car can go there
+  if (isDirt(track, own) && !Object.hasOwn(CRAWLERS, car) && (ONLY_LOW.includes(track) || !Object.hasOwn(saved, car) || !v48HasOffMode(saved[car]))) {
+    if (namesRun(search)) car = Object.keys(CRAWLERS)[0]; else track = 'fair'; // no other car can go there. A save from before 6.0 may have a road car on dirt: the car stays
+  }
+  const modes = modesFor(track, own), mode = pick('mode', modes, !namesRun(search) && modes.includes(before) ? before : modes[0]);
   return {
     car,
     track,
-    mode: pick('mode', modes, !namesRun(search) && modes.includes(before) ? before : modes[0]),
-    weather: { sky: pick('sky', Object.keys(V26_SKY), Object.hasOwn(V26_SKY, old.sky) ? old.sky : 'clear'), tod: pick('tod', Object.keys(V26_TOD), Object.hasOwn(V26_TOD, old.tod) ? old.tod : 'day') },
+    mode,
+    weather: { sky: pick('sky', Object.keys(V26_SKY), Object.hasOwn(V26_SKY, old.sky) ? old.sky : 'clear'), tod: pick('tod', Object.keys(V26_TOD), Object.hasOwn(V26_TOD, old.tod) ? old.tod : usualTime(mode)) },
   };
 }

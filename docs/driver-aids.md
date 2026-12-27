@@ -12,7 +12,7 @@ Before, a car on asphalt had one grip limit for everything, so no wheel could sp
 | Traction control | slip of the driven wheels | cuts the engine to what the tyres pass on, and brakes a wheel that spins alone |
 | Stability control | the turn the driver asks for against the turn the car makes, and the slide | tail out: brakes the outer wheels, first the front one, and eases the gas. Running wide: less gas, and the inner rear brake |
 
-Also new: a limited-slip differential, a coupling between front and rear with all-wheel drive, weight moving between the wheels, engine inertia. Rain now also makes launches and stops longer.
+Also new: a limited-slip differential (since corrected, see `suspension.md`), a coupling between front and rear with all-wheel drive, weight moving between the wheels, engine inertia. Rain now also makes launches and stops longer.
 
 ## Switches
 
@@ -21,7 +21,7 @@ Also new: a limited-slip differential, a coupling between front and rear with al
 - Stability control: the level is how hard it answers and how early. 5 is what Adam drove in the Mustang. Mid-engined cars and the GTD start at up to 8, as before.
 - Old cars have none (`WITHOUT` in `aids.js`: the AE86): no tab, no lamps, full brakes lock the wheels. The braking zones count on longer stops for a car without ABS (`LOCKED`).
 - In Drift and on dirt the tab has "Stability in slides" instead, the slider `stability` of the tune.
-- On the screen: ABS, TC and ESC, orange while they work, struck out when off. On a phone the start lights of the Drag Strip take their place.
+- On the screen: three warning lights under the rev counter (`#hAids` in `app/index.html` and `ui/hud.css`), dim when ready, flashing yellow while they work, lit with OFF below when switched off. Yellow and the skidding car follow the US standard (49 CFR 571.101, Table 1). It has only the letters for ABS on cars, and nothing for traction control: that symbol is ours. In a real car the ABS light means a fault; here it flashes while ABS works. On a phone the start lights of the Drag Strip take their place.
 
 ## Figures
 
@@ -38,6 +38,46 @@ Also new: a limited-slip differential, a coupling between front and rear with al
 | Traction control off | - | strong rear-drive cars need 0.35 to 0.8 s longer to 60 mph with the gas held down |
 
 A simulated driver who follows the racing line needs 1 to 5% longer for a lap than before, because tyres need a moment to build up force and braking shares grip with turning. Opponents still use the simple limit (`speeds()` in `race.js`). On Hard their first lap is 0.2 to 2% quicker than that driver's.
+
+## Turning in, and ESC that stays out of it
+
+Adam, Dec 27: "What's the spec on speed sensitive turning? That coupled with esc feels like I can't turn well". Measured with a thumb that goes all the way over at once:
+
+- Speed-sensitive steering allows 35 degrees up to 20 mph and 10 from 150 mph on, evenly in between (`v42SteerK` in `tyres.js`). On asphalt it is never what limits the car: the front tyres grip best at 7 degrees of slip, which takes about 7 degrees at the wheels at 60 mph and 5 at 90. With the setting off a car corners the same. More angle would grip less. Below about 22 mph the slider "Steering lock (turn rate)" is the limit, with the wheels at about 20 degrees. On dirt the setting does count: 28 degrees with it, 35 without.
+- ESC flashed and took the gas in clean corners: at 80 mph with full gas for 1 s of the first 2.5, though the car was at the limit of its tyres most of that time. Two causes. It called a car wide whose nose turned more slowly than the path while the tail swung back, so now the path counts too (`way`). And it called the swing of the tail at the start of a bend a slide; the tail has to go out by about 6 degrees before the rear tyres hold, so that much turning is left alone (`swing`). Slides and a nose pulled wide by the gas are still caught. Adam drove the Mustang GTD, whose ESC starts at 8: on a clean lap of the Dearborn handling course (`ddc`) it worked for 18 of 52 s, now 3; Suzuka 21 and 3, Spa 19 and 2.
+- The turn-in was slow: 90% of the sideways pull after 0.46 s in the Mustang with 40% steering, now 0.40 s, and 1 to 8% too much on the way there, before 8 to 34%. After half a second a car is 18 to 33% further into the bend. Grip and lap times are the same (within 0.5%).
+
+### Turning past the grip
+
+Adam, Dec 27: "Let the player turn a little more, so if esc kicks in they can at least see the wheels turning and pushing". Until then full steering stopped at the angle at which the front tyres hold best (4 to 7 degrees at the wheels at 60 to 90 mph), so too much steering looked the same as enough.
+
+- Up to 90% of the steering nothing changed: there the tyres hold the most. The last tenth turns the wheels up to 5.5 degrees past that (`push`, 0.8 times the best slip), to about 11 degrees at 60 mph and 10 at 90. It fades below 60 mph and is gone at 20, where the wheels are turned far anyway and a hairpin needs all the grip.
+- It is real slip: the tyres hold a little less there and scrub off speed. With full steering cars turn 0 to 6% less than before within 2.5 s. For comparison, the American test of stability control turns the steering wheel by up to 270 degrees, which is about 17 at the wheels (FMVSS 126).
+- It comes once the car has settled into the bend, not faster than 720 degrees a second at the steering wheel (NHTSA's rollover test), and not while the tail slides. Without the first of these the AE86 spun at 90 mph.
+- ESC calls this running wide: the lamp flashes while the gas is held, and it takes up to 15% of the gas (`past`, `trim`: our own choice). It no longer mistakes the grip lost by turned wheels for more than that. The tyres can be heard, up to 0.08 of the loudest 0.22.
+- From behind, the body hides the front wheels at these angles. So the front ones of the four tyre meters turn with the steering and go red (`docs/tyre-meters.md`). At first a small yellow front axle beside the lamps did this. In the cockpit the steering wheel shows it too.
+
+### Do real cars, tyres and hands agree?
+
+Adam, Dec 27: "I want to make sure fixes are universal and physics/performance grounded". No car has a line of its own in any of this. The test turns every car with ESC at 60, 80 and 90 mph, dry and in rain: ESC worked for up to 2 of 2.5 s before, now under 0.5 s with 90% of the steering.
+
+| Number | Where it comes from | Compared with |
+|---|---|---|
+| Swing of the tail that ESC leaves alone, 5.7 to 6.5 degrees | The slip at which the game's one tyre curve holds best (6.9 degrees), divided by the extra grip of the rear. The same for every car, because every car has that curve; not measured for each car's own tyre, and it does not get smaller in rain | With the 3 degrees of ESC level 5 the help comes at about 9. A car can be steered up to about 12 degrees of slip on dry asphalt, 2 on polished ice ([Bosch, ESV 05-0471](https://www-nrd.nhtsa.dot.gov/pdf/ESV/Proceedings/19/05-0471-O.pdf)) |
+| Time for that swing, 0.4 s (`swing` in `AIDS.esc`) | Our own choice | The simulated cars need 0.4 to 0.5 s |
+| Front wheels turned to their best angle, 0.06 s (`hands` in `ROAD`) | Our own choice, checked by what the hands would have to do: up to 1440 degrees a second at a steering wheel of 15.5:1 (Mustang), over 50 ms | People reach 1819 for a moment and hold 963 for a second ([NHTSA](https://corpora.tika.apache.org/base/docs/govdocs1/255/255843.pdf)) |
+| The tyre's own delay | Not in the model | 0.12 to 0.45 m of rolling, which is 4 to 17 ms at 60 mph |
+
+No published times of cars for a step of the steering wheel were found.
+
+## Turning the phone
+
+Measured with a made-up phone that is turned within 0.2 s; a real phone's sensor and screen add their own delay, which cannot be measured here.
+
+- **How far the phone leans back** changed the steering most. The game took the sideways pull of gravity for the angle, and that pull gets smaller the flatter the phone lies: full lock took 23 degrees upright, 33 leaned back by 45, 51 by 60. Now the pull is divided by the part of gravity that lies along the screen (`readGravity` in `input/tilt.js`), so it is 23 degrees up to a lean of 70. This counts in every mode, also Drift and dirt.
+- **Smoothing.** A key or a thumb jumps from nothing to full, so the wheels follow with a delay (`soft` in `ROAD`). Two hands with a phone take time to turn it, as with a steering wheel, so the phone is followed four times as quickly (`tilt`, our own choice, asphalt outside Drift). Together with the quicker turn-in, half of the sideways pull at 60 mph comes after 75 ms in the GTD (167 before both changes) and 83 in the Mustang (225). The wheels never turn quicker than hands can.
+- **Pushes.** Moving the phone sideways felt like a turn. Phones know their own movement from the gyroscope and it is taken away (`gravityOf`), where a phone reports it.
+- A picture at 60 a second adds 8 ms, at 30 a second 25.
 
 ## Tested launches
 
@@ -74,5 +114,5 @@ The Mach 1 has 3% more launch grip on top (`HOOKS`): its shift to third falls ju
 - The shape of the tyre curve (10% slip, 7 degrees, 80% left) is one for all cars. Real tyres differ.
 - The rear tyres have up to 20% more sideways grip than the front ones, as wider tyres would; "Power oversteer" takes some of it away.
 - The numbers in `AIDS`: how early and how strongly each system answers. Makers do not publish theirs.
-- The driver's hands: full steering asks for 1.1 times the limit, and the wheels are turned until the tyres have the slip for it. Counter-steer help acts only when the rear tyres slide.
+- The driver's hands: full steering asks for 1.1 times the limit, and the wheels are turned until the tyres have the slip for it. Counter-steer help acts only when the rear tyres slide. The wheels go past the angle of a steady bend within 0.06 s, not 0.25 as at first, and the hands feel whether the nose lags behind or comes round too fast (`hands`, `feel` in `ROAD`).
 - The Corvette's launch asks for very sticky rear tyres (1.75 times the grip of its published stop), so it hardly spins its wheels with everything off.

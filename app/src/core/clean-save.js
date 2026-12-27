@@ -29,6 +29,7 @@ const KEYS = {
   recentT: listOf(word), recentC: listOf(word), wx: fields({ sky: word, tod: word }),
   gm: fields({ mode: word, diff: v => (Object.hasOwn(DIFFS, v) ? v : undefined), taLaps: whole(100), rLaps: whole(100), bots: whole(20), grid: word, botCars: word, dDist: word, dGear: word, dTree: word, dOpp: word }),
   seatBy: tableOf(fields({ zoom: v => (isNumber(v) ? clamp(v, ...ZOOM) : undefined), up: v => (isNumber(v) ? clamp(v, ...UP) : undefined) })),
+  sides: fields({ on: fields({ car: word, track: word, mode: word }), off: fields({ car: word, track: word, mode: word }) }),
   opts: fields({ ...settings, time: whole(36000), timePrev: whole(36000), camCr: whole(5), setTab: word }),
 };
 

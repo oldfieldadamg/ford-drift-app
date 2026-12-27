@@ -1,0 +1,86 @@
+/* The garage. Beside the car it is a page like the others; with .strip (phones, see STRIP in menu.js) it is a row of pictures along the bottom edge that moves sideways, and the car has the rest of the screen. */
+.portrait { display: block; flex: none; width: 76px; aspect-ratio: 288 / 128; }
+.page .car .pick { grid-template-columns: 76px minmax(0, 1fr); column-gap: 10px; }
+.car .pick > :first-child { grid-row: 1 / 3; align-self: center; }
+.car .pick b { align-self: end; }
+.car .drawing svg { width: 76px; }
+.drawing svg { display: block; }
+.pictures { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.page .pictures button { display: grid; justify-items: center; align-content: center; gap: 4px; width: 100px; min-height: 76px; padding: 6px 4px; font-size: 12px; font-weight: 600; line-height: 1.15; letter-spacing: 0; }
+.pictures svg { width: 72px; height: 34px; }
+
+#menu.strip { grid-template: minmax(0, 1fr) / minmax(0, 1fr); --left: max(12px, env(safe-area-inset-left)); --right: max(12px, env(safe-area-inset-right)); --base: max(8px, env(safe-area-inset-bottom)); --lane: 92px; }
+#menu.strip :is(.carname, h1, header) { display: none; }
+body:has(#menu.strip:not([hidden])) .songcard { display: none; }
+#menu.strip .side { grid-area: 1 / 1; z-index: 1; position: relative; display: block; padding: 0; pointer-events: none; background: linear-gradient(rgba(6,12,28,.55), transparent 90px, transparent calc(100% - 240px), rgba(6,12,28,.8) calc(100% - 110px)); }
+.strip .side > * { position: absolute; }
+.strip :is(nav, footer .buttons, .parts, .lane) { pointer-events: auto; }
+#menu.strip nav { inset: env(safe-area-inset-top) var(--right) auto var(--left); border: 0; }
+#menu.strip nav button { flex: 0 0 auto; min-width: 46px; color: #e6eeff; text-shadow: 0 1px 3px #000; }
+.strip .facts { left: var(--left); top: calc(env(safe-area-inset-top) + 50px); display: grid; gap: 1px; max-width: 76%; text-shadow: 0 1px 3px #000, 0 0 8px rgba(0,0,0,.6); }
+.strip .facts > b { font-size: 20px; font-style: italic; font-weight: 900; line-height: 1.1; }
+.strip .facts > span { font-size: 13px; }
+.strip .facts .figure { display: none; }
+#menu.strip .page { inset: auto 0 calc(var(--base) + var(--foot)); padding: 0; overflow: visible; }
+#menu.strip .parts { position: static; margin: 0 var(--right) 4px var(--left); padding: 0; border: 0; background: none; }
+#menu.strip .parts button { border-width: 0 0 3px; border-radius: 0; background: none; color: #e6eeff; text-shadow: 0 1px 3px #000; }
+#menu.strip .parts button[aria-pressed=true] { border-color: #4aa3ff; color: #fff; }
+.strip .lane { display: flex; align-items: center; gap: 14px; height: var(--lane); padding: 0 var(--right) 0 var(--left); overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none; touch-action: pan-x; }
+.strip .lane > * { flex: none; margin: 0; }
+.strip .lane > h2 { display: none; }
+.strip .lane .note { width: 230px; font-size: 12px; line-height: 1.35; color: #dbe7ff; }
+.strip .lane .note:empty { display: none; }
+.strip .lane :is(.cars, .rows, .pictures) { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; }
+.strip .lane .rows { gap: 20px; }
+/* Tiles are only pictures on the dark edge; what is picked has a line around it. */
+#menu.strip .lane :is(.car .pick, .pictures button) { border-color: transparent; background: rgba(20,33,63,.45); }
+#menu.strip .lane :is(.car .pick, .pictures button)[aria-pressed=true] { border: 2px solid #fff; background: rgba(28,98,201,.55); }
+.strip .car { flex: 0 0 142px; }
+#menu.strip .car .pick { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; height: 86px; padding: 2px 8px; }
+#menu.strip .car .pick b { align-self: auto; font-size: 12px; line-height: 1.15; }
+.strip .car small { display: none; }
+.strip :is(.portrait, .car .drawing svg) { width: 92px; }
+.strip .car .star { right: 0; top: 0; }
+.strip .lane .tools { order: 1; display: grid; width: 190px; gap: 0; }
+.strip .lane .tools > * { min-height: 44px; }
+.strip .lane .box { order: 2; display: grid; grid-auto-flow: column; align-items: center; gap: 14px; padding: 0; border: 0; background: none; }
+.strip .lane .box p { width: 230px; font-size: 12px; line-height: 1.3; color: #dbe7ff; }
+.strip .box .figure { display: none; }
+.strip .lane .buttons { flex-wrap: nowrap; margin: 0; }
+.strip .lane .buttons button { max-width: 150px; line-height: 1.15; }
+.strip .lane .paint { display: grid; grid: 44px 44px / auto-flow 44px; gap: 0 4px; }
+.strip .lane .paint .own { grid-column: span 2; }
+.strip .lane .field { width: 200px; padding: 0; }
+.strip .lane .field:has(.paint, .swatches) { width: auto; }
+.strip .lane .field:has(.paint, .swatches) .top { display: none; }
+.strip .lane .field > .swatches { flex-wrap: nowrap; }
+.strip .lane .field p { display: none; }
+.strip .lane .up { width: 350px; }
+.strip .lane .up p { display: block; font-size: 12px; line-height: 1.25; }
+.strip .lane .up .acts { grid-auto-flow: column; }
+#menu.strip footer { padding: 0; background: none; }
+.strip .what b { display: none; }
+#menu.strip .what:not(.warn) { display: none; }
+.strip .what.warn { padding: 4px 8px; border-radius: 8px; background: rgba(6,12,28,.8); }
+/* Buying needs the credits, nothing else does. */
+#menu.strip .side:has([data-key^=up-]) header { display: block; top: calc(env(safe-area-inset-top) + 74px); right: var(--right); min-height: 0; text-shadow: 0 1px 3px #000; }
+
+@media (orientation: landscape) {
+  #menu.strip { --foot: 0px; }
+  #menu.strip .view { grid-area: 1 / 1; margin: 34px 0 calc(var(--base) + 142px) calc(var(--left) + 130px); }
+  #menu.strip .parts { margin-right: calc(var(--right) + 226px); }
+  #menu.strip footer { left: auto; right: var(--right); bottom: calc(var(--base) + var(--lane) + 6px); width: 214px; display: block; }
+  #menu.strip footer button { min-height: 44px; white-space: nowrap; }
+  #menu.strip .what { position: absolute; right: 0; bottom: 52px; width: max-content; }
+  .strip .facts .figure { display: block; margin-top: 5px; font-size: 12px; }
+  .strip .facts .figure i { display: block; width: 130px; height: 3px; margin-top: 1px; background: rgba(6,12,28,.6); }
+}
+@media (max-height: 350px) and (orientation: landscape) { .strip .facts .figure { display: none; } }
+@media (orientation: portrait) {
+  #menu.strip { --foot: 62px; }
+  #menu.strip .view { grid-area: 1 / 1; margin: calc(env(safe-area-inset-top) + 100px) 0 calc(var(--base) + 214px); }
+  #menu.strip nav button { flex: 1 0 auto; }
+  #menu.strip footer { inset: auto var(--right) var(--base) var(--left); }
+  #menu.strip footer .buttons { flex: 1; }
+  #menu.strip footer button { flex: 1; }
+}

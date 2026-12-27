@@ -107,6 +107,7 @@ export function createRevs({ random = Math.random, burst = () => {}, clip = () =
 export const squeal = c => Math.max(
   c.on && (c.slip > 10 || c.hand) && c.sp > 70 ? clamp((c.slip - 8) / 40, 0.15, 1) * 0.22 : 0,
   c.on && c.aids && !c.air ? clamp((Math.max(c.s46f, c.s46r) - 1.25) / 4, 0, 1) * clamp(Math.max(c.sp, c.wr || 0) / 70, 0, 1) * 0.2 : 0, // spinning and locked wheels outside Drift
+  c.on && c.aids && !c.air ? Math.abs(c.w46?.far || 0) * 0.8 : 0, // front wheels turned past their grip, up to 0.08
 );
 
 /** The garage's engine test, seconds after it starts: { want, gas }, or undefined when it is over. */

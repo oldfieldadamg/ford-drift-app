@@ -1,4 +1,4 @@
-// The minimap: the whole track with north up ("north"), turned with the car ("rotate"), or close up with the road ahead in blue ("follow").
+// The minimap: close up with the road ahead in blue ("follow", the default), the whole track with north up ("north"), or turned with the car ("rotate").
 import { PLAN } from '../physics/surface-lab.js';
 import { clamp } from '../physics/util.js';
 
@@ -14,15 +14,18 @@ function nearest(T, x, y) {
   return at;
 }
 
-/** Which kind to draw. auto: follow on hills and very long tracks. */
-export function mapMode(mode, T, size) {
-  if (['north', 'rotate', 'follow', 'off'].includes(mode)) return mode;
-  return T.elev || T.theme === 'touge' || size > 9000 ? 'follow' : 'north';
+/** Which kind to draw. */
+export const mapMode = mode => (['north', 'rotate', 'off'].includes(mode) ? mode : 'follow');
+
+/** The close-up map. ahead: how far it reaches, more the faster the car goes, in game units. at: where the car sits, as shares of the map: away from where it is going, which in a slide is not where it points, so that most of the map shows what comes next. view: the heading that is up. */
+export function framing({ vx, vy }, view) {
+  const speed = Math.hypot(vx, vy), turn = Math.atan2(vy, vx) - view, k = 0.14 * clamp(speed / 270, 0, 1); // all of it from 60 mph on
+  return { ahead: clamp(650 + speed * 2.4, 650, 2800), at: [0.5 - Math.sin(turn) * k, 0.58 + Math.cos(turn) * k] };
 }
 
 export function createMinimap(canvas) {
   const g = canvas.getContext('2d');
-  let T, lines, mode = 'off', picture, x0, y0, scale, reach, px, dots, last = 0;
+  let T, lines, mode = 'off', picture, x0, y0, scale, reach, at, px, dots, last = 0;
 
   const trace = (c, line) => { c.beginPath(); line.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); };
   function across(c, i, half, colour, wide) { // a line over the road
@@ -46,6 +49,16 @@ export function createMinimap(canvas) {
     roads(c, [PLAN.road.map(p => p.map(v => v * M))], [['#e9eef7', wide * 0.5], ['#59627a', wide * 0.32]]);
     for (const [x, z, colour, long, wide] of PLAN.strips) { c.fillStyle = colour; c.fillRect(x * M, z * M, long * M, wide * M); }
   }
+  function pad(c, u) { // the asphalt of an open test pad
+    const A = T.area;
+    c.fillStyle = '#3a4150';
+    c.strokeStyle = '#e9eef7';
+    c.lineWidth = 8 * u;
+    c.beginPath();
+    c.rect(A.x0, A.z0, A.x1 - A.x0, A.z1 - A.z0);
+    c.stroke();
+    c.fill();
+  }
   /** The whole track, drawn once. */
   function paint(size) {
     picture = document.createElement('canvas');
@@ -53,15 +66,11 @@ export function createMinimap(canvas) {
     const c = picture.getContext('2d'), u = size / PICTURE, w = Math.max(10 * u, T.width);
     c.scale(1 / u, 1 / u);
     c.translate(-x0, -y0);
-    if (T.area) { c.fillStyle = '#3a4150'; c.strokeStyle = '#e9eef7'; c.lineWidth = 8 * u; c.beginPath(); c.rect(T.area.x0, T.area.z0, T.area.x1 - T.area.x0, T.area.z1 - T.area.z0); c.stroke(); c.fill(); }
-    roads(c, lines, [['rgba(0,0,0,.55)', w + 10 * u], ['#e9eef7', w + 4 * u], ['#3a4150', w]]);
+    if (T.area) pad(c, u);
+    roads(c, lines, [['rgba(0,0,0,.5)', 20 * u], ['#ffffff', 12 * u]]);
     if (T.park) lab(c, w);
     T.park?.trails.forEach((t, i) => roads(c, [lines[i]], [[t.colour, w * 0.7]]));
     ends(c, T.width / 2 + 12, Math.max(5 * u, w * 0.45));
-  }
-  function frame() {
-    g.beginPath();
-    if (mode === 'rotate') g.arc(px / 2, px / 2, px / 2 - 1, 0, Math.PI * 2); else g.roundRect(1, 1, px - 2, px - 2, px * 0.14);
   }
   return {
     /** track: sim.track. small: on a phone. */
@@ -74,13 +83,14 @@ export function createMinimap(canvas) {
       const size = Math.max(xs[1] - xs[0], ys[1] - ys[0]) + pad * 2;
       x0 = (xs[0] + xs[1] - size) / 2;
       y0 = (ys[0] + ys[1] - size) / 2;
-      mode = mapMode(wish, T, size);
+      mode = mapMode(wish);
       if (mode !== 'follow') paint(size);
       dots = Math.min(2, window.devicePixelRatio || 1);
       px = Math.round((small ? 84 : 176) * dots);
       canvas.width = canvas.height = px;
+      canvas.classList.toggle('cut', mode !== 'north'); // the road goes on past the edge, so it fades there
       scale = px / size;
-      reach = undefined;
+      reach = at = undefined;
       last = 0;
     },
     /** dots: [{ x, y, colour }], ghost: { x, y } or null, view: the camera's heading. */
@@ -93,15 +103,12 @@ export function createMinimap(canvas) {
       g.setTransform(1, 0, 0, 1, 0, 0);
       g.clearRect(0, 0, px, px);
       g.save();
-      frame();
-      g.clip();
-      g.fillStyle = 'rgba(6,12,24,.64)';
-      g.fillRect(0, 0, px, px);
-      if (mode === 'follow') { // the car sits low, so most of the map is the road ahead
-        const want = clamp(650 + Math.hypot(state.vx, state.vy) * 2.4, 650, 2800);
-        reach = reach ? reach + (want - reach) * 0.08 : want;
+      if (mode === 'follow') {
+        const want = framing(state, view);
+        reach = reach ? reach + (want.ahead - reach) * 0.08 : want.ahead;
+        at = at ? at.map((v, i) => v + (want.at[i] - v) * 0.15) : want.at;
         k = px * 0.6 / reach;
-        g.translate(px / 2, px * 0.7);
+        g.translate(px * at[0], px * at[1]);
         g.rotate(-Math.PI / 2 - view);
         g.scale(k, k);
         g.translate(-x, -y);
@@ -120,8 +127,9 @@ export function createMinimap(canvas) {
           for (const p of line) { if (Math.hypot(p[0] - x, p[1] - y) < reach * 1.7) (part ||= parts[parts.push([]) - 1]).push(p); else part = undefined; }
           return parts;
         });
-        const w = Math.max(T.width, 7 * u), n = T.pts.length, from = nearest(T, x, y), count = Math.ceil(reach * 1.25 / Math.max(1, T.len / n));
-        roads(g, near, [['rgba(0,0,0,.6)', w + 6 * u], ['#59627a', w + 2.5 * u], ['#323949', w]]);
+        const w = Math.max(T.width * 0.5, 3.5 * dots * u), n = T.pts.length, from = nearest(T, x, y), count = Math.ceil(reach * 1.25 / Math.max(1, T.len / n));
+        if (T.area) pad(g, u / 4);
+        roads(g, near, [['rgba(0,0,0,.5)', w + 5 * u], ['#ffffff', w]]);
         if (T.park) lab(g, w);
         if (T.park) T.park.trails.forEach((t, i) => roads(g, [lines[i]], [[t.colour, Math.max(T.width * 0.42, 3 * u)]])); // each trail in the colour of its posts
         else roads(g, [Array.from({ length: count }, (_, i) => T.pts[T.open ? Math.min(n - 1, from + i) : (from + i) % n])], [['rgba(120,190,255,.95)', Math.max(T.width * 0.42, 3 * u)]]);
@@ -153,10 +161,6 @@ export function createMinimap(canvas) {
           g.fillText('100 m', right, low - 4 * dots);
         }
       }
-      frame();
-      g.lineWidth = 1.5 * dots;
-      g.strokeStyle = 'rgba(80,130,220,.55)';
-      g.stroke();
     },
   };
 }

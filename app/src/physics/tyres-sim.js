@@ -1,12 +1,13 @@
 // The Simulation tyre model (default in Drift): four tyres, slip ratio and slip angle.
 import { v4pBrakeU } from './brakes.js';
-import { CAR } from './car-data.js';
+import { camberFor, chassisOf, gripFor, leanStep, pressFor } from './chassis.js';
+import { CAR, WR } from './car-data.js';
 import { bite, hasEngine, holdGear, wheelSpeed } from './clutch.js';
 import { curCar, v40W } from './cars.js';
 import { V4PU, V4P_CRR, V4P_G, V4P_INERT, V4P_RHO, v4pDrive } from './drivetrain.js';
 import { donut, driftOnDirt, loadsOf } from './dirt.js';
 import { vtcManual } from './gearbox.js';
-import { squatLoad, squatStep } from './squat.js';
+import { squatLoad, squatPress, squatStep } from './squat.js';
 import { pressOf } from './survey.js';
 import { V41, v40On, v42SteerK, v45Lock, v47Over } from './tyres.js';
 import { clamp, lerp } from './util.js';
@@ -50,7 +51,13 @@ const V51={...VSIM,
  dSt:0.12,   // low-power cars break loose without full steering
  over:0.95   // the drift help stands in for the engine, so it ends where the engine does: just under the limiter, as a share of the gear's top speed
 };
-const v51=sim=>sim.as48?VSIM:V51;
+// With the wheel loads of real springs and bars (chassis.js) on asphalt: v4.8 moved only half of what a corner moves. The tyres then need less help from made-up numbers for the same slides: 1 degree deeper and 1.3 mph slower than in 5.9, in the mean of 4 cars.
+const V60={...V51,
+ front:1.22, // extra grip in front, was 1.35
+ slide:0.98  // still inside the 90 to 100% of a real tyre
+};
+const CENTRE=0.2; // as in road.js
+const forDrift=(sim,dirt)=>sim.as48?VSIM:dirt?V51:V60;
 function v46Model(sim){const t=sim.save.opts.tyreModel;return t==='new'||t==='classic'?t:'sim';}
 export function v46On(sim,c){return !!c&&v40On(sim,c,0)&&v46Model(sim)==='sim';}
 export function v46Align(sim){const a=+sim.save.opts.csHelp;return isFinite(a)?clamp(a,0,1):sim.as48?VSIM.align:VSIM.help;}
@@ -78,13 +85,14 @@ export function v46Drive(sim,c,inp,w,dt,X,m){
  return 0;
 }
 export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
- const K=X.loose?{...V51,...X.loose.K}:v51(sim),now=!sim.as48,loads=now&&X.dirt?loadsOf(c):null,press=now&&X.press?pressOf(c):null,G0=9.81,m=clamp(+sim.P.mass||1500,500,4500),g=v46Geo(sim,c),W=v40W(sim);
- const raw=clamp(K.muA*Math.pow(Math.max(gS,0.3),K.muE),0.35,3.6),mu=X.loose?X.loose.mu:now&&X.dirt?driftOnDirt(raw):raw;
+ const K=X.loose?{...V51,...X.loose.K}:forDrift(sim,X.dirt),now=!sim.as48,loads=now&&X.dirt?loadsOf(c):null,press=now&&X.press?pressOf(c):null,G0=9.81,m=clamp(+sim.P.mass||1500,500,4500),g=v46Geo(sim,c),W=v40W(sim);
+ const ch=now?chassisOf(sim,c,c.car||curCar(sim),g):null,sits=ch&&!X.dirt?ch:null; // sits: on asphalt its springs share out the load here, on dirt jumps.js does that
+ const raw=clamp(K.muA*Math.pow(Math.max(gS,0.3),K.muE),0.35,3.6),mu=X.loose?X.loose.mu:now&&X.dirt?driftOnDirt(raw):raw,cost=sits?ch.costAt(mu):null;
  const Iz=m*g.a*g.b*1.05*(X.loose?1:W); // on dirt by its real mass
  const split=X.loose?clamp(+sim.P.awdF||0.4,0.1,0.9):0.4,dsp=sim.P.drive==='fwd'?[1,0]:(sim.P.drive==='awd'?[split,1-split]:[0,1]); // on dirt as set in Tuning > AWD torque split
  let S=c.w46;
- if(!S){S=c.w46={w:[vf*V4PU,vf*V4PU],ax:0,ay:0};}
- if(c.w46air){S.w[0]=S.w[1]=Math.max(S.w[1],vf*V4PU);c.w46air=false;}
+ if(!S){S=c.w46={w:[vf*V4PU,vf*V4PU],half:[0,0],each:null,pull:0,ax:0,ay:0};} // w: speed of the treads in front and behind, m/s, half: by how much the right wheel is quicker and the left one slower
+ if(c.w46air){S.half=[0,0];S.w[0]=S.w[1]=Math.max(S.w[1],vf*V4PU);c.w46air=false;}
  const hand=!!inp.hand&&vf>2;
  // forces held for the whole frame: engine, brakes
  X.vx=vf*V4PU;let Fd=v46Drive(sim,c,inp,S.w[dsp[1]>0?1:0],dt,X,m);
@@ -112,6 +120,7 @@ export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
  let bPrev=Math.atan2(vl,Math.max(vf,1)),u=vf*V4PU,w=vl*V4PU,av=c.av||0,th=0,ax=S.ax,ay=S.ay,grab=0,slR=0,slF=0,dl=0;
  const n=Math.max(1,Math.min(24,Math.ceil(dt/K.sub))),h=dt/n,lagK=Math.min(1,h/K.lagT);
  const hands=X.loose?Math.min(1,v46Align(sim)/0.3)*(1-donut(K,turn,inp.throttle,spd)):0;
+ const load=[0,0,0,0],slip=[0,0,0,0];
  const PX=[g.a,g.a,-g.b,-g.b],PY=[g.tw/2,-g.tw/2,g.tw/2,-g.tw/2];
  for(let k=0;k<n;k++){
   const ct=Math.cos(th),st=Math.sin(th),bf=u*ct+w*st,bl=-u*st+w*ct;
@@ -119,40 +128,48 @@ export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
   const fv=bf>0.5?Math.atan2(bl+av*g.a,bf):0;
   const bs=bf>0.5?Math.abs(Math.atan2(bl,bf)):0,grow=X.loose&&bf>3?-(av-ay/bf)*Math.sign(bl)*57.3*K.look:0,back=X.loose?hands*clamp((bs*57.3+grow-K.from)/K.band,0,1):0,ik=X.loose?1-back:1-(1-K.inSl)*clamp((bs*57.3-10)/30,0,1)*al; // on dirt the help steers against a growing slide, as a driver does
   dl=clamp((X.loose?al+(K.most-al)*back:al)*clamp(fv,-lock,lock)*clamp((bf-0.5)/3,0,1)+turn*dIn*ik,-lock,lock);
-  const foot=X.loose&&!hand?hands*K.lift*clamp((bs*57.3+grow*K.fore-K.liftFrom)/K.liftOver,0,1):0;
   const cd=Math.cos(dl),sd=Math.sin(dl);
   // loads
-  const dNx=m*(now?squatLoad(c):ax)*g.h/g.L,Nf=Math.max(0.1*m*G0,m*G0*g.b/g.L-dNx),Nr=Math.max(0.1*m*G0,m*G0*g.a/g.L+dNx);
-  const dNy=m*ay*g.h/g.tw;
-  const N=loads?loads.map((x,i)=>x*m*G0*(i<2?g.b:g.a)/g.L/2):[Nf/2-dNy*0.52/2,Nf/2+dNy*0.52/2,Nr/2-dNy*0.48/2,Nr/2+dNy*0.48/2].map((x,i)=>Math.max(0,x)*(press?press[i]:1)); // on dirt the suspension says how hard each wheel is pressed down
-  let Fx=0,Fy=0,Mz=0;const Fw=[0,0],Kw=[0,0],vxA=[0,0];let sAx=[0,0];
+  const dNx=m*(sits?squatPress(c,ch.squat):now?squatLoad(c):ax)*g.h/g.L,Nf=Math.max(0.1*m*G0,m*G0*g.b/g.L-dNx),Nr=Math.max(0.1*m*G0,m*G0*g.a/g.L+dNx);
+  const dNy=m*ay*g.h/g.tw,over=sits?leanStep(ch,S,S.pull,h):null;
+  const N=loads?loads.map((x,i)=>x*m*G0*(i<2?g.b:g.a)/g.L/2):(over?[Nf/2-over[0],Nf/2+over[0],Nr/2-over[1],Nr/2+over[1]].map((x,i)=>clamp(x,0,i<2?Nf:Nr)):[Nf/2-dNy*0.52/2,Nf/2+dNy*0.52/2,Nr/2-dNy*0.48/2,Nr/2+dNy*0.48/2].map(x=>Math.max(0,x))).map((x,i)=>x*(press?press[i]:1)); // on dirt the suspension says how hard each wheel is pressed down
+  let Fx=0,Fy=0,Mz=0;const Fw=[0,0],Kw=[0,0],vxA=[0,0],apartF=[0,0];let sAx=[0,0];
   for(let i=0;i<4;i++){
    const ax2=i<2?0:1,vxp=bf-av*PY[i],vyp=bl+av*PX[i];
    let vx=vxp,vy=vyp;if(ax2===0){vx=vxp*cd+vyp*sd;vy=-vxp*sd+vyp*cd;}
-   const D=Math.max(Math.abs(vx),K.v0),wsp=S.w[ax2];
+   const D=Math.max(Math.abs(vx),K.v0),way=i%2?-1:1,wsp=S.w[ax2]+way*S.half[ax2];
    const mui=mu*(ax2===0?K.front:rhb);
-   const kx=K.muX+(1-K.muX)*clamp(Math.abs(Math.atan2(vy,Math.abs(vx)+0.5))*57.3/K.xA,0,1);
-   const rx=wsp-vx,sx=rx/D/K.spx,sy=vy/D/K.spy,s=Math.hypot(sx,sy);
+   const across=clamp(Math.abs(Math.atan2(vy,Math.abs(vx)+0.5))*57.3/K.xA,0,1),kx=K.muX+(1-K.muX)*across;
+   const each=sits?gripFor(ch,i,N[i],1):1,along=sits?each*ch.along[ax2]/lerp(ch.cost.go,cost[ax2],across):1; // as it comes a car launches and slides with the grip of the numbers above: only what differs from it counts
+   const rx=wsp-vx,sx=rx/D/K.spx,sy=vy/D/K.spy*(sits?ch.firm[ax2]:1),s=Math.hypot(sx,sy);
    const Fm=mui*N[i]*v46Curve(s,K);
    let fx=0,fy=0;if(s>1e-6){ // direction: by normalised slip while gripping, by the real slide velocity once sliding (like friction on a sliding block)
     const rr=Math.hypot(rx,vy)||1,tb=clamp(s-1,0,1);let dx=sx/s*(1-tb)+rx/rr*tb,dy=sy/s*(1-tb)+vy/rr*tb;const dd=Math.hypot(dx,dy)||1;
-    fx=Fm*dx/dd*kx;fy=-Fm*dy/dd;}
-   Fw[ax2]+=fx;Kw[ax2]+=2*mui*kx*N[i]/(K.spx*D);vxA[ax2]+=vx/2;sAx[ax2]=Math.max(sAx[ax2],s);
+    fx=Fm*dx/dd*kx*along;fy=-Fm*dy/dd*(sits?each/cost[ax2]*pressFor(ch,i,N[i],1)*camberFor(ch,i,N[i],1,S.lean.p,sy>0?-1:1):1);}
+   Fw[ax2]+=fx;apartF[ax2]+=way*fx;Kw[ax2]+=2*mui*kx*along*N[i]/(K.spx*D);vxA[ax2]+=vx/2;sAx[ax2]=Math.max(sAx[ax2],s);
    let gx=fx,gy=fy;if(ax2===0){gx=fx*cd-fy*sd;gy=fx*sd+fy*cd;}
-   Fx+=gx;Fy+=gy;Mz+=PX[i]*gy-PY[i]*gx;
+   Fx+=gx;Fy+=gy;Mz+=PX[i]*gy-PY[i]*gx;load[i]+=N[i]/n;slip[i]+=s/n;
   }
   // wheel speeds (semi-implicit so stiff tyres stay stable)
   grab=Fw[0]*(dsp[0]>0)+Fw[1]*(dsp[1]>0);
   const slipping=slips&&c.eng!=null,Fe=slipping?Math.max(Fd,bite(c,inp.throttle,wheelSpeed(S,dsp),h)*real):Fd,apart=slipping||(inp.clutch&&hasEngine(sim,c)); // apart: the engine does not turn with the wheels
   for(let a2=0;a2<2;a2++){
-   const mi=m*(dsp[a2]>0&&!apart?K.wI:K.wI0),Fdr=Fe*(1-foot)*dsp[a2]*(Fe>0?clamp(1-(S.w[a2]-top)/2,0,1):1);
+   const mi=m*(dsp[a2]>0&&!apart?K.wI:K.wI0),Fdr=Fe*dsp[a2]*(Fe>0?clamp(1-(S.w[a2]-top)/2,0,1):1);
    let wv=S.w[a2];
    wv+=h*(Fdr-Fw[a2])/(mi+h*Kw[a2]);
    const B=(a2===0?Bt*K.bias:Bt*(1-K.bias))+(a2===1&&hand?K.hb*mu*rhb*Nr:0);
    if(B>0){const d=h*B/(mi+h*Kw[a2]*0.25);if(wv>0)wv=Math.max(0,wv-d);else wv=Math.min(0,wv+d);
     if(!(a2===1&&hand)&&vxA[a2]>1)wv=Math.max(wv,vxA[a2]*(1-K.spx*0.9));} // ABS holds the tyres near peak slip
    S.w[a2]=wv;
+   if(ch){ // right and left against each other: the tyres pull them apart, the differential holds them together. The brakes hold both
+    const own=m*K.wI0/2+h*Kw[a2]/2,d=ch.diff[a2],share=Fe>0?d.power:d.coast,locks=dsp[a2]>0?(share>=1?Infinity:h*(d.preload+share*Math.abs(Fdr))/2/own):0;
+    let half=S.half[a2]-h*apartF[a2]/2/own;half-=clamp(half,-locks,locks);
+    if(B>0||wv===0)half=clamp(half,-Math.abs(wv),Math.abs(wv));
+    S.half[a2]=half;}
   }
+  if(ch&&dsp[0]>0&&dsp[1]>0){ // all-wheel drive: the coupling in the middle moves drive to the axle that turns slower, as in road.js
+   const own=m*(apart?K.wI0:K.wI),f=own+h*Kw[0],r=own+h*Kw[1],most=h*CENTRE*Math.abs(Fe)/f,move=clamp((S.w[0]-S.w[1])*r/(f+r),-most,most);
+   S.w[0]-=move;S.w[1]+=move*f/r;}
   // drag: aero, rolling, off-road
   const vv=Math.hypot(bf,bl);
   if(vv>0.01){let Fdg=cdA?0.5*V4P_RHO*cdA*vv*vv:m*sim.P.drag*vv*(c.v4p?0.35:1);
@@ -170,12 +187,14 @@ export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
   if(bf>1&&!hand&&!free)av=v47Over(av,bd,h); // v4.7: hard to rotate past ~80 deg
   const yc=mu*9.81/Math.max(vv,4)+K.yawCap;if(!free&&Math.abs(av)>yc)av-=(av-Math.sign(av)*yc)*Math.min(1,12*h);
   th+=av*h;
-  if(now)squatStep(c,Fx/m,h);
+  if(now)squatStep(c,Fx/m,h,sits?ch.squat:undefined);
+  S.pull=Fy/m;
   ax+=(Fx/m-ax)*lagK;ay+=(Fy/m-ay)*lagK;
   slF=sAx[0];slR=sAx[1];
   if(Math.abs(u)<0.25&&Math.abs(w)<0.25&&!(inp.throttle>0)&&!(inp.brake>0)){u*=0.9;w*=0.9;av*=0.9;} // parked
  }
- S.ax=ax;S.ay=ay;S.push=grab;
+ S.ax=ax;S.ay=ay;S.push=grab;S.rest=m*G0/4;S.load=load;S.slip=slip; // the last three for the meters, see ui/tyre-meters.js
+ if(ch){S.each=[0,1,2,3].map(i=>S.w[i>>1]+(i%2?-1:1)*S.half[i>>1]);c.each=true;for(let i=0;i<4;i++)c['turn'+i]=(c['turn'+i]||0)+S.each[i]*dt/V4PU/WR;}
  c.av=av;c.a+=th-av*dt; // step() adds av*dt
  c.d46=dl;c.gS=gS;c.ls=1;
  const rwu=S.w[1]/V4PU;c.wr=rwu;

@@ -41,6 +41,8 @@ export const rimName = ([, , d, j]) => `${d} x ${j} in`;
 /** A size from a save or a file, or undefined. */
 export function cleanSize(s) { return Array.isArray(s) && s.length === 4 && s.every(v => Number.isFinite(+v) && v !== null) ? s.map((v, i) => near(+v, RANGE[i])) : undefined; }
 export function cleanFit(fit) { const front = cleanSize(fit?.front), back = cleanSize(fit?.back); return front && back ? { front, back } : undefined; }
+/** How far a wheel's mounting face lies outside its middle, mm, chosen for front and back: see wheel-offset.js. */
+export function cleanOffsets(et) { const [front, back] = [et?.front, et?.back].map(v => (typeof v === 'number' && Number.isFinite(v) ? clamp(Math.round(v), -60, 120) : undefined)); return front != null && back != null ? { front, back } : undefined; }
 
 const LOWEST = 50, TALLEST = 40 * INCH; // mm: no lower sidewall and no taller tyre is offered
 /** From where to where number i of a size can go while the others stay. */

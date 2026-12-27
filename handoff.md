@@ -2,7 +2,7 @@
 
 Overwrite this file at the end of each session. One page at most: what is in flight, not history.
 
-**Updated:** Dec 26, 2026. 5.9 is the current version (Adam: "Yes, let's do that").
+**Updated:** Dec 27, 2026. 6.0 is live (PR of Dec 27), and `/test/` shows the same. Everything marked "on trial" below is in it. Next on `/test/`: the wheels of `claude/project-thread-vskbp8`, which Adam has only seen in pictures.
 
 ## Now
 
@@ -11,9 +11,21 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - Japan's mapping agency (GSI) has not said whether a public game from its heights needs approval. Adam released Minami knowing that. If the agency asks, take the track out. Keep its credit in HELP and README.
 - Going back to v4.8 takes one command and a push: "Releasing" in `CLAUDE.md`.
 
+- **On trial: mud and dirt** (`docs/mud.md`). Adam, Dec 26: looks good, 45 to 50 pictures a second in the bog; sound since wheel speed counts, but "a little too easy to get through". So there are three mud tests in the park's Surface Lab now (START ELSEWHERE, Mud Tests and Deep Bog): Shallow Mud, the bog from before as Medium Bog, and a Deep Bog with a ramp down at both ends, two rutted paths that need wheel speed and a middle rut that hangs a truck up. Mud gets heavier with depth and grip follows the clay under it. Adam, Dec 26: "Mud bogs are great." Mud and dust stay on the player's car, and water and rain wash them off.
+- The drone replay's flight is loaded when it is opened, which made room for this: start download 3.046 of 3.05 MB, also with the cluster, because the help below the settings is loaded with their page now.
+- **On trial: one bar for gas and brake** by default, and one thumb for everything upright (from `claude/project-thread-k3y380`; setting "Separate brake slider").
+- **On trial: the sports car cluster**, which Adam picked on Dec 26: new readouts everywhere (how they work: `CLAUDE.md`, "Readouts of a run"), with the warning lights, which Adam finds fine. New: live gap to the best lap, slip angle and chain at the car, a size setting for computers and tablets. With the phone upright the ring stands in front of the car, because the pedals are behind it. Never seen on a real phone. Pictures of the HUD in 5.9: `docs/hud/`.
+- `/test/` is put together on the branch `claude/project-thread-fi2ryi`: join other branches there, `npm run build:test`, and only `test/` goes to `main`.
+
+## Release 6.0, Dec 27: live
+
+- Added on Adam's word just before it went out: off-road tracks only for trucks and SUVs ("We don't need to be taking the GTD off jumps"), a start screen that asks for on-road or off-road, and slow camera shots of the two cars behind it. How they work: `CLAUDE.md`, "Two sides". Not judged by Adam yet.
+- Adam, Dec 27, after driving the tuning test page: "Ship ship ship". It holds everything on `/test/` plus suspension tuning and the tire meters. What's New is written in `app/data/whats-new.json`. The tighter database rules (`firebase/firestore.rules`) still have to be published by hand in the Firebase console; the game works with the old ones too.
+- **New, from `claude/project-thread-vskbp8`: Volk Racing TE37** as a wheel style (`docs/te37.md`), shaped by size and offset, with an offset slider under GARAGE, Wheels. Adam, Dec 27: "Volks are decent"; since then the 14 and 15 inch ones have the shape Adam linked, and `te37v` is a second style. Those two are not judged yet.
+
 ## Next
 
-- **In other threads**, for the test version: soft mud and dirty trucks; whether the sound inside each car fits.
+- **Screen shake and mountain roads**, on the test version; Adam, Dec 27: "Much better.  Put it in next release": roads without steps, and only big hits, rollovers and real jumps shake the picture (`shakeView()` in `physics/events.js`). Pinned by Adam: Haruna's surroundings from pictures or OpenStreetMap.
 - **Driver aids**: opponents still use the simple limit; no figures from a phone.
 - **Wheels**: Adam may supply rim models (what a file must be like: `docs/wheel-sizes.md`). Assumed: rim widths of the GTD, sizes of the RB22.
 - **Left from Astra's review**: the tyre formula wants the outside diameter, not the rim (`tyre-pressure.js`), which moves the ramp travel; rut drag for each wheel; rolling resistance in Drift.
@@ -23,11 +35,12 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - **Off-road park**, if Adam wants more: Granite Gully, a shelf road, Timber Run, Anvil Canyon, a gravel pit. Open: real grip in high range. Picture time in the park rose 17% in the middle on the software renderer; not measured on a phone.
 - **Tyres**, pinned by Adam, Dec 24: the same tyres for opponents, tandem car and ghosts; how soft ground and tyre squish work together; counter-steer help and speed-sensitive steering as "driver aids", perhaps in TUNING, with good defaults off-road. An outside review by another AI (Astra) is done, see above. Adam wants to talk about how limits such as the 3 MB start download were set.
 - **Simulated engine sounds** (`docs/engine-sound.md`), new in 5.7. Adam on the sample page: "a definite improvement"; not heard in the game yet. Ask how it runs on the phone: the cost was never measured there. Settings, Sound, Engine sound goes back to the earlier sounds.
+- **Sound in the driver's seat**, on branch `claude/project-thread-6cdglw`, on `/test/` (`docs/engine-sound.md`). Adam, Dec 26: cartoon car great, trucks fine, Dark Horse "still sounds like the old sound inside". Its engine mounts drowned the exhaust; changed (the GTD too), Adam has not heard it yet. The Mach 1 has the same trait and is unchanged. Adam will listen to the wind later.
 - Not judged by Adam yet: the water in the Proving Ground's crossing. Water in own tracks and on the other dirt tracks is still the old flat splash.
 - Low range has the real dirt grip, 0.68; high range has about 1 g. Adam is asked which one to use.
 - The cockpit view: Adam said "not right atm in some cars". Ask which zoom and height they end up with; they could become the usual ones.
 - Opponents leave no ruts yet. Two limits in `jumps.test.js` are a little wider for the soft ground (0.09 s, 32).
-- Trucks and SUVs show their wheels turned at speed on dirt because Adam wants to see it; the help lifts off the gas instead of steering against the slide (`TRUCK` in `dirt.js`).
+- Counter-steer help only steers now, with the same numbers for every car and truck, and never touches the gas (Adam, Dec 27). So at full gas on dirt trucks slide at about 24 degrees with opposite lock again, instead of 9 with the wheels in the corner; Adam has not driven it yet. ABS, traction and stability control still do nothing on dirt.
 - On phones, a truck with LOW and LOCK has its own places for messages, drift zone and grade (`:has(.ranges)` in `hud.css`); `drive-next.mjs screens --part=layouts` checks a car and a truck.
 - Soft ground and water have no measured frame rate on a phone. Adam on the soft ground: "It works fine". Settings > View turns the holes off.
 - `drive-all.mjs proving` reports jumps up to 16 m high (full gas over the 60% hill) and RECOVER that does not help on it (road cars in Drift need a run-up there). Both are as they should be.
