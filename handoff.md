@@ -23,7 +23,7 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - Adam, Dec 27, after driving the tuning test page: "Ship ship ship". It holds everything on `/test/` plus suspension tuning and the tire meters. What's New is written in `app/data/whats-new.json`. The tighter database rules (`firebase/firestore.rules`) still have to be published by hand in the Firebase console; the game works with the old ones too.
 - **New, from `claude/project-thread-vskbp8`: Volk Racing TE37** as a wheel style (`docs/te37.md`), shaped by size and offset, with an offset slider under GARAGE, Wheels. Adam, Dec 27: "Volks are decent"; since then the 14 and 15 inch ones have the shape Adam linked, and `te37v` is a second style. Those two are not judged yet.
 
-## On trial on `/test/` since Dec 27, 11:30 AM ET (not in 6.0), from `claude/project-thread-vskbp8`
+## On trial on `/test/` since Dec 27, 11:18 AM ET (not in 6.0), from `claude/project-thread-vskbp8`
 
 - **Wheels of real makers**: Enkei RPF1, RS Watanabe R-type, TE37 Gravel, BBS RS, Work Meister S1, all with their real sizes and offsets, darker tires with raised lettering that stretch or bulge with the rim (`docs/wheels.md`, `docs/tyres.md`). Adam asked for them on Dec 27 and has seen only pictures.
 - **Real specs of every car** (`docs/vehicle-specs.md`, `node tools/vehicle-specs.mjs`). Corrected from it, not driven by Adam yet: the gears of the Dark Horse, Mach 1, Ford GT and Corvette are the real ones (their road tests are still met), and the Raptor R is the 2024 truck with 720 hp (`RATIOS` and `NEWER` in `physics/drivetrain.js`). The automatic gearbox leaves out a lower gear that spinning tires would have at its redline at once (`holdGear()`). The drift bot drives as before.
