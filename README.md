@@ -1,6 +1,6 @@
 # Ford Racing Drift App
 
-A drift and racing game that runs in your browser, built with three.js (current version: v5.9).
+A drift and racing game that runs in your browser, built with three.js (current version: v6.0).
 
 **Play now:** https://oldfieldadamg.github.io/ford-drift-app/. It works on desktop and on phones (touch controls are built in). The version before the rebuild is [still playable](https://oldfieldadamg.github.io/ford-drift-app/Ford_Racing_Drift_App_v4.8.html); that one is a single file you can also download and open from your computer.
 
@@ -44,6 +44,23 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 | `cars/index.json` | Optional car list, only used when the game is hosted somewhere other than GitHub Pages. |
 
 ## Changelog
+
+### v6.0: Suspension tuning, new readouts and deep mud
+
+- **Tune the suspension.** Springs, roll bars, shocks, camber, tire pressures and the differential have sliders in TUNING and LIVE TUNING. A strip below them shows what each change does.
+- **Four tire meters.** Four small tires beside the rev counter grow with the load on them, fill with the grip in use and turn red at the limit. Settings, View turns them off.
+- **Turn past the grip.** With full steering the front wheels keep turning, so you feel and hear when the tires run out. Stability control stays out of clean corners, and cars turn in sooner. Online boards start fresh.
+- **New readouts.** A rev counter like in a sports car, and your angle and points right at the car. In time attack you see the live gap to your best lap. The map follows the car and zooms out with speed.
+- **A clear view.** Pedals and buttons are thin outlines that fill only while you press them. The handbrake has a lever, and the clutch is the left one of three pedals.
+- **One slider.** Gas and brake are on one slider now. With the phone upright, one thumb reaches everything: slide from the gas over to the handbrake or the clutch. For two sliders: Settings, Controls, Separate brake slider.
+- **Tilt steering.** It reacts sooner and works the same however far you lean the phone back. If you raised Tilt sensitivity, you may want to lower it.
+- **Mud.** Deep, sticky mud that packs your tires and pulls at the truck. Three mud tests in the off-road park, from shallow to a deep bog: START ELSEWHERE takes you there.
+- **Cars get dirty.** Mud and dust fly off the tires and stick where they land. Water and rain wash them off.
+- **Sound from the driver's seat.** In the cockpit view you now hear wind, tires, gravel and mud, and the trucks and the Dark Horse each have a cabin sound of their own. The cartoon car has a flat six.
+- **Volk Racing TE37.** New wheels in the garage, in the shapes the real ones have for each size, width and offset. The deep-rim TE37V is a style of its own.
+- **Smooth mountain roads.** Mountain roads are smooth now, and only big hits shake the screen.
+- **Closer to the car.** On phones Drift starts with Close Chase, and the car fills the new garage. Races start at golden hour; pick another time of day on DRIVE.
+- **Counter-steer help.** It only steers now, the same way in every car and truck. The gas on dirt is all yours, so trucks slide more with your foot down.
 
 ### v5.9: Real driver aids and real tire sizes
 
