@@ -12,6 +12,7 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - Going back to v4.8 takes one command and a push: "Releasing" in `CLAUDE.md`.
 
 - **On trial: mud and dirt** (`docs/mud.md`). Goopy mud that packs treads, holds a slow truck and closes its ruts; a Mud Bog in the park's Surface Lab (START, Mud Bog); mud and dust that stay on the player's car, placed by the wheels' angle and speed, washed off by water. Not judged: depth and place of the bog, how fast mud dries, colors, frame rate on the phone (+2% picture time on the software renderer). Not in it: opponents and the cockpit view stay clean, mud has no weight. A release needs a new `VERSION` and What's New entry.
+- **On trial: one bar for gas and brake** by default, and one thumb for everything upright (from `claude/project-thread-k3y380`; setting "Separate brake slider").
 - **On trial: warning lights** in place of the words ABS, TC and ESC (`docs/driver-aids.md`). The rest of the HUD waits for Adam's pick of three directions. Pictures of the HUD in 5.9: `docs/hud/`.
 - `/test/` is put together on the branch `claude/project-thread-fi2ryi`: join other branches there, `npm run build:test`, and only `test/` goes to `main`.
 
