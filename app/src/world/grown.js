@@ -1,6 +1,10 @@
-// Which of the grown trees (core/growth.js) a kind of country has.
-import { growth } from '../core/growth.js';
+// Which of the grown trees a kind of country has, and which of their files are there. Without three.js, because solid.js also runs without a screen; core/growth.js loads the files.
 import { hasGroves } from './build/groves.js';
+
+const files = {};
+/** { set, meta, buffer, texture }, or undefined as long as they are not there. */
+export const growth = set => files[set];
+export const arrived = file => { files[file.set] = file; };
 
 /** theme: of a track. Returns the set of files, or undefined for a city. */
 export const setFor = theme => (['touge', 'minami'].includes(theme) ? 'woods' : hasGroves(theme) ? 'trees' : undefined);
