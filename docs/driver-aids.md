@@ -12,7 +12,7 @@ Before, a car on asphalt had one grip limit for everything, so no wheel could sp
 | Traction control | slip of the driven wheels | cuts the engine to what the tyres pass on, and brakes a wheel that spins alone |
 | Stability control | the turn the driver asks for against the turn the car makes, and the slide | tail out: brakes the outer wheels, first the front one, and eases the gas. Running wide: less gas, and the inner rear brake |
 
-Also new: a limited-slip differential, a coupling between front and rear with all-wheel drive, weight moving between the wheels, engine inertia. Rain now also makes launches and stops longer.
+Also new: a limited-slip differential (since corrected, see `suspension.md`), a coupling between front and rear with all-wheel drive, weight moving between the wheels, engine inertia. Rain now also makes launches and stops longer.
 
 ## Switches
 

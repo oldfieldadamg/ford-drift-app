@@ -4,6 +4,7 @@
 import { aidLevels, slipAt } from './aids.js';
 import { v4pBrakeU } from './brakes.js';
 import { curCar, upLevel } from './cars.js';
+import { chassisOf, gripFor, leanStep } from './chassis.js';
 import { bite, engineMass, hasEngine } from './clutch.js';
 import { V4PU, V4P_CRR, V4P_G as G, V4P_RHO, v4pWd } from './drivetrain.js';
 import { downforceArea, latLimit } from './grip.js';
@@ -22,13 +23,12 @@ export const ROAD = {
   fall: 4,         // it is down to that after this many times the best slip
   v0: 2.5,         // m/s: slip is measured against at least this speed
   wheel: 0.009,    // one wheel with its brake disc, as seen at the tread, over the car's mass
-  lock: 0.2, preload: 0.01, centre: 0.2, // limited-slip differential: share of the drive it can move across, and what it always can, over the car's weight; and between front and back with all-wheel drive
+  centre: 0.2,     // share of the drive that can move between front and back with all-wheel drive. Left and right: chassis.js
   launch: 1.75,    // a tyre pulls away with at most this many times the grip of the published stop
   circle: 1.03,    // the published cornering figure is what a whole car holds on a circle, with the gas on and the front wheels turned. Its tyres need this much more
   even: 0.99,      // of that grip, so that launches with traction control come out as published
   rear: 1.2, loose: 0.14, // grip of the rear tyres sideways against the front ones, and what the slider "Power oversteer" takes from it
   pedal: 2, foot: 1.8, // the full pedal asks for this much more than the tyres can hold, front and rear, and how gently it begins
-  bars: 0.56,      // share of the lean that the front wheels carry
   trim: 0.06, hands: 0.06, feel: 0.15, // rad: how far the driver turns the front wheels past the angle of a steady bend; s: how quickly; rad for each rad/s that the nose turns too slowly or too fast
   tilt: 4,         // a tilted phone is followed this many times as quickly: a key or a thumb jumps to its place, two hands take their time to turn it, as they do with a steering wheel
   over: 1.1, soft: 2, // full steering asks for this many times the limit; how quickly the wheels follow the hand, times the slider "Steering response"
@@ -63,7 +63,7 @@ export function gripOf(sim, c, gS, surface, g) {
 
 /** One frame. vf, vl: speed along and across the car in game units. Returns both, in the heading the frame began with. */
 export function roadStep(sim, c, inp, vf, vl, gS, dt, X) {
-  const K = ROAD, { P } = sim, car = c.car || curCar(sim), m = clamp(+P.mass || 1500, 500, 4500), g = v46Geo(sim, c), Iz = m * g.a * g.b * 1.05, aids = aidsOf(sim, car) || NONE;
+  const K = ROAD, { P } = sim, car = c.car || curCar(sim), m = clamp(+P.mass || 1500, 500, 4500), g = v46Geo(sim, c), Iz = m * g.a * g.b * 1.05, aids = aidsOf(sim, car) || NONE, ch = chassisOf(sim, c, car, g);
   const S = c.w46 ||= { w: Array(4).fill(vf * V4PU), p: [0, 0, 0, 0], abs: [null, null, null, null], gas: 1, turn: 0, trim: 0, yaw: c.av || 0, ax: 0, ay: 0, push: 0 };
   if (c.w46air) { S.w.fill(vf * V4PU); c.w46air = false; }
   if (c.v4pB?.car !== car) v4pBrakeU(sim, c, car, vf, 0, 0); // looks the car's figures up
@@ -88,7 +88,7 @@ export function roadStep(sim, c, inp, vf, vl, gS, dt, X) {
   for (let k = 0; k < n; k++) {
     const ct = Math.cos(th), st = Math.sin(th), bf = u * ct + w * st, bl = -u * st + w * ct, v = Math.hypot(bf, bl), q = v * v;
     // steering
-    const most = mu.side * (G + lift * q / m), units = v / V4PU, rate = P.steerRate * share * clamp(units / 200, 0, 1) * (1 - 0.45 * clamp(units / P.maxSpeed, 0, 1)); // rad/s with full steering, as slow cars turn
+    const most = ch.fit * mu.side * (G + lift * q / m), units = v / V4PU, rate = P.steerRate * share * clamp(units / 200, 0, 1) * (1 - 0.45 * clamp(units / P.maxSpeed, 0, 1)); // rad/s with full steering, as slow cars turn
     const bend = Math.min(units > 1 ? rate / v : P.steerRate * share / 200 / V4PU, most * K.over / Math.max(q, 1)), ask = Math.min(K.over, bend * q / most) * Math.abs(S.turn), side = Math.sign(S.turn), slip = slipFor(ask) * K.spy;
     const geo = Math.atan(g.L * bend * S.turn), calm = clamp((bf - 2) / 4, 0, 1), usual = geo - side * slip / rear; // how the front of the car moves in this bend when nothing slides
     const front = bf > 0.5 ? Math.atan2(bl + av * g.a, bf) : 0, back = bf > 0.5 ? Math.abs(Math.atan2(bl - av * g.b, bf)) / K.spy : 0, catching = help * clamp((back - 0.9) / 0.6, 0, 1); // the help only steers against a slide: the rest of the time the hand holds the wheel
@@ -97,17 +97,17 @@ export function roadStep(sim, c, inp, vf, vl, gS, dt, X) {
     dl = clamp(geo * (1 - calm) + calm * (side * slip + lerp(usual + S.trim + lead, clamp(front, -lock, lock), catching)), -lock, lock);
     const cd = Math.cos(dl), sd = Math.sin(dl);
     // loads
-    const down = m * G + lift * q, shift = m * squatLoad(c) * g.h / g.L, Nf = clamp(down * g.b / g.L - shift, 0.05 * down, 0.95 * down), lean = m * ay * g.h / g.tw;
+    const down = m * G + lift * q, shift = m * squatLoad(c) * g.h / g.L, Nf = clamp(down * g.b / g.L - shift, 0.05 * down, 0.95 * down), over = leanStep(ch, S, S.pull || 0, h), air = down / (m * G);
     const N = [];
-    for (const [i, all, part] of [[0, Nf, K.bars], [2, down - Nf, 1 - K.bars]]) { const d = clamp(lean * part, -all / 2, all / 2); N[i] = all / 2 - d; N[i + 1] = all / 2 + d; }
+    for (const [i, all, move] of [[0, Nf, over[0]], [2, down - Nf, over[1]]]) { const d = clamp(move, -all / 2, all / 2); N[i] = all / 2 - d; N[i + 1] = all / 2 + d; }
     if (press) for (let i = 0; i < 4; i++) N[i] *= press[i];
     // tyres
     let Fx = 0, Fy = 0, Mz = 0;
-    const fw = [0, 0, 0, 0], stiff = [0, 0, 0, 0], road = [0, 0, 0, 0], sx = [0, 0, 0, 0], sy = [0, 0, 0, 0];
+    const fw = [0, 0, 0, 0], keen = [1, 1, 1, 1], stiff = [0, 0, 0, 0], road = [0, 0, 0, 0], sx = [0, 0, 0, 0], sy = [0, 0, 0, 0];
     for (let i = 0; i < 4; i++) {
       const vxp = bf - av * atY[i], vyp = bl + av * atX[i], fr = i < 2, vx = fr ? vxp * cd + vyp * sd : vxp, vy = fr ? -vxp * sd + vyp * cd : vyp, D = Math.max(Math.abs(vx), K.v0), rx = S.w[i] - vx;
       sx[i] = rx / D / K.spx; sy[i] = vy / D / K.spy; road[i] = vx;
-      const s = Math.hypot(sx[i], sy[i]), along = rx * (vx < 0 ? -1 : 1) > 0 ? mu.go : mu.stop, across = mu.side * K.circle * (fr ? 1 : rear), much = N[i] * curve(s);
+      const s = Math.hypot(sx[i], sy[i]), each = keen[i] = gripFor(ch, i, N[i], air), along = each * (rx * (vx < 0 ? -1 : 1) > 0 ? mu.go / ch.cost.go : mu.stop / ch.cost.stop), across = each * mu.side / ch.cost.side[fr ? 0 : 1] * K.circle * (fr ? 1 : rear), much = N[i] * curve(s);
       let fx = 0, fy = 0;
       if (s > 1e-6) { // while it grips the force follows the slip, once it slides it points against the way the rubber moves
         const slide = Math.hypot(rx, vy) || 1, t = clamp(s - 1, 0, 1), dx = sx[i] / s * (1 - t) + rx / slide * t, dy = sy[i] / s * (1 - t) + vy / slide * t, dd = Math.hypot(dx, dy) || 1;
@@ -159,7 +159,7 @@ export function roadStep(sim, c, inp, vf, vl, gS, dt, X) {
 
     // brakes, with ABS on each wheel: let go, wait, build up again
     for (let i = 0; i < 4; i++) {
-      const C = AIDS.abs, corner = Math.max(i < 2 ? 0.7 : 0.45, Math.sqrt(Math.max(0, 1 - sy[i] ** 2))), ask = Math.max(want * (i < 2 ? bias : 1 - bias) / 2 * (aids.abs ? ease[i] : 1), 0) + add[i], s = -sx[i] * (road[i] < 0 ? -1 : 1), unit = Math.max(full * (i < 2 ? bias : 1 - bias) / 2, 1);
+      const C = AIDS.abs, corner = Math.max(i < 2 ? 0.7 : 0.45, Math.sqrt(Math.max(0, 1 - sy[i] ** 2))), ask = Math.max(want * (i < 2 ? bias : 1 - bias) / 2 * (aids.abs ? ease[i] : 1), 0) + add[i], s = -sx[i] * (road[i] < 0 ? -1 : 1), unit = Math.max(full * (i < 2 ? bias : 1 - bias) / 2 * keen[i] / ch.cost.stop, 1);
       let p = S.p[i], a = S.abs[i];
       if (!aids.abs || ask <= 0 || Math.abs(road[i]) < C.from) { a = null; p += clamp(ask - p, -20 * unit * h, 12.5 * unit * h); } else { // the pedal needs 0.08 s
         const e = +(i > 1), back = (S.s ? S.s[i] - s : 0) * K.spx * Math.max(Math.abs(road[i]), K.v0) / h, held = S.w[i] === 0 && s > C.high[e]; // m/s2 at the tread: how quickly the wheel catches up with the road
@@ -183,12 +183,12 @@ export function roadStep(sim, c, inp, vf, vl, gS, dt, X) {
       const drag = i => clamp(S.w[i] / 0.15, -1, 1) * stop(i), fa = -fw[a] - drag(a), fb = -fw[b] - drag(b), soft = i => stiff[i] + (Math.abs(S.w[i]) < 0.15 ? stop(i) / 0.15 : 0);
       const mean = (S.w[a] + S.w[b]) / 2 + h * (drive + fa + fb + h * (stiff[a] + stiff[b]) * Fx / m) / (2 * own + turning * part + h * (soft(a) + soft(b)));
       let half = (S.w[a] - S.w[b]) / 2 + h * (fa - fb) / 2 / (own + h * (soft(a) + soft(b)) / 2);
-      if (part) { const locks = h * (K.preload * m * G + K.lock * Math.abs(drive)) / 2 / own; half -= clamp(half, -locks, locks); }
+      if (part) { const e = a / 2, d = ch.diff[e], locks = h * (ch.preload[e] + (drive < 0 ? d.coast : d.power) * Math.abs(drive)) / 2 / (own + h * (soft(a) + soft(b)) / 2); half -= clamp(half, -locks, locks); }
       S.w[a] = mean + half; S.w[b] = mean - half;
       for (const [i, was] of [[a, before[0]], [b, before[1]]]) if (stop(i) > Math.abs(fw[i]) && S.w[i] * was < 0) S.w[i] = 0; // locked
     }
     if (split[0] && split[1]) { // the coupling in the middle moves drive to the axle that turns slower
-      const f = 2 * own + turning * split[0], r = 2 * own + turning * split[1], most = h * K.centre * Math.abs(Fe) / f;
+      const give = a => h * (stiff[a] + stiff[a + 1]), f = 2 * own + turning * split[0] + give(0), r = 2 * own + turning * split[1] + give(2), most = h * K.centre * Math.abs(Fe) / f;
       const move = clamp((S.w[0] + S.w[1] - S.w[2] - S.w[3]) / 2 * r / (f + r), -most, most);
       S.w[0] -= move; S.w[1] -= move; S.w[2] += move * f / r; S.w[3] += move * f / r;
     }
@@ -198,6 +198,7 @@ export function roadStep(sim, c, inp, vf, vl, gS, dt, X) {
     if (v > 0.01) { const F = Math.min(0.5 * V4P_RHO * cda * q + V4P_CRR * m * G * Math.min(1, v) + (X.off ? m * v * (1 - X.ofr) * V41.offDrag : 0), m * v / h * 0.5); Fx -= F * bf / v; Fy -= F * bl / v; }
     u += (Fx * ct - Fy * st) / m * h; w += (Fx * st + Fy * ct) / m * h; av += Mz / Iz * h; th += av * h;
     squatStep(c, Fx / m, h);
+    S.pull = Fy / m;
     ax += (Fx / m - ax) * Math.min(1, h / 0.07); ay += (Fy / m - ay) * Math.min(1, h / 0.07);
     if (Math.abs(u) < 0.25 && Math.abs(w) < 0.25 && !(inp.throttle > 0) && !(inp.brake > 0)) { u *= 0.9; w *= 0.9; av *= 0.9; } // parked
   }

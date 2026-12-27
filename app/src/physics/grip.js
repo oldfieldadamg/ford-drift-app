@@ -24,6 +24,9 @@ const CLASS = { economy: { g: 0.85, cla: 0 }, sports: { g: 0.98, cla: 0 }, super
 /** Downforce area in m2. */
 export const downforceArea = car => (TESTED[car.id] || CLASS[v4pAutoCls(car)]).cla;
 
+/** The most a car corners as tested, times the game's share, in g, without downforce. */
+export const skidpad = car => GRIP * (TESTED[car.id] || CLASS[v4pAutoCls(car)]).g;
+
 /** The grip number of a car in its Sport / Track mode: the state in which it holds its tested figure. */
 const testedGrip = car => clamp(1.2 * (+car.base?.grip || 2.1), 1.4, 14) * 1.15 * (1900 / clamp(+car.base?.mass || 1900, 300, 6000)) ** 0.08;
 

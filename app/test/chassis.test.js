@@ -1,0 +1,104 @@
+// Springs, anti-roll bars, the load on each tyre and the differential, on asphalt outside Drift. docs/suspension.md has the figures.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { balance, CHASSIS, chassisOf, DIFFS, gripFor } from '../src/physics/chassis.js';
+import { V4PU } from '../src/physics/drivetrain.js';
+import { GRIP, skidpad } from '../src/physics/grip.js';
+import { ROAD } from '../src/physics/road.js';
+import { createSim } from '../src/physics/sim.js';
+import { v46Geo } from '../src/physics/tyres-sim.js';
+import { data, seeded } from './load.js';
+
+const DT = 1 / 120, MPH = 0.22, ALL = ['mustang', ...Object.keys(data.cars)];
+/** A car on an endless road, without driver aids unless asked for. tune: sliders. */
+function drive(car, { mph, seconds, tune = {}, driven, aids = { abs: 1, tcs: 0, esc: 0 }, input, see }) {
+  const sim = createSim({ ...data, save: { opts: { time: 0, csHelp: 0 }, aidBy: { [car]: aids }, driveBy: driven && { [car]: driven }, wx: { sky: 'clear', tod: 'day' } }, random: seeded(5), onEvent(type, d) { if (type === 'error') throw d.error; } });
+  sim.choose({ car, track: 'fair', mode: 'ta' });
+  sim.start({ car, track: 'fair', mode: 'ta' });
+  for (const k in tune) sim.tuning.set(k, tune[k]); // after the start, which puts the drive mode on
+  const c = sim.state, { x, y } = c, v = mph / MPH;
+  Object.assign(c, { cd: 0, vx: v * Math.cos(c.a), vy: v * Math.sin(c.a) });
+  for (let t = 0; t < seconds; t += DT) { Object.assign(c, { x, y }); sim.step(DT, input(t, c)); if (see?.(c, t) === false) break; }
+  return { c, P: { ...sim.params } };
+}
+const speed = c => Math.hypot(c.vx, c.vy) * MPH, hold = (c, mph) => Math.max(0, Math.min(1, (mph - speed(c)) * 0.4 + 0.25));
+/** A steady bend: sideways pull in g, how much the rear tyres slip for each bit that the front ones do, lean in degrees and the loads. */
+function bend(car, { mph = 60, steer = 1, ...how } = {}) {
+  let n = 0, g = 0, front = 0, rear = 0, lean = 0, load = [0, 0, 0, 0];
+  const { c } = drive(car, { mph, seconds: 5, ...how, input: (t, s) => ({ steer, throttle: hold(s, mph) }), see(s, t) { if (t < 3) return; n++; g += Math.abs(s.w46.ay) / 9.81; front += s.s46f; rear += s.s46r; lean += Math.abs(s.w46.lean.p) * 57.3; s.feel.load.forEach((v, i) => { load[i] += v; }); } });
+  return { g: g / n, tail: rear / front, lean: lean / n, load: load.map(v => v / n), c };
+}
+
+test('a tyre with twice the load grips 13% less for each newton, and a standing wheel as published', () => {
+  const ch = { wheel: [4000, 3500] };
+  assert.equal(gripFor(ch, 0, 4000, 1), 1);
+  assert.ok(Math.abs(gripFor(ch, 2, 7000, 1) - 0.871) < 0.001);
+  assert.ok(Math.abs(gripFor(ch, 0, 8000, 2) - 1) < 1e-9, 'downforce does not count');
+});
+
+test('every car as it comes corners as published, whatever its springs, and the bars are really there', () => {
+  for (const car of ALL) {
+    const { c, P } = drive(car, { mph: 40, seconds: 0.1, input: () => ({}) }), ch = c.chassis, both = balance(ch, skidpad(c.car));
+    assert.ok(Math.abs(ch.fit - 1) < 0.002 && both.every(v => Math.abs(v - 1) < 0.002), `${car}: ${both}`);
+    assert.ok(ch.bar.every(k => k > 0.02 * ch.stiff), `${car}: bars ${ch.bar} of ${ch.stiff}`);
+    assert.ok(ch === chassisOf({ P }, c, c.car, ch.g), `${car}: worked out once`);
+  }
+});
+
+test('cars lean as far as they are meant to at the pull of their test, and the loads add up', () => {
+  for (const [car, roll] of [['mustang', 1.8], ['ford_mustang_gtd_2025', 1.2], ['toyota_ae86_trueno', 3.3], ['f150_raptor_r', 5]]) {
+    const b = bend(car, { mph: 45, steer: 0.4 });
+    assert.ok(Math.abs(b.lean / b.g * GRIP / roll - 1) < 0.12, `${car}: ${b.lean / b.g * GRIP} degrees for each g`);
+    const outer = Math.max(b.load[0] + b.load[2], b.load[1] + b.load[3]), all = b.load.reduce((x, y) => x + y), { m, h, g } = b.c.chassis;
+    assert.ok(Math.abs((outer * 2 - all) / 2 * g.tw / (m * b.g / GRIP * 9.81 * h) - 1) < 0.15, `${car}: ${outer} of ${all} N outside`);
+  }
+});
+
+test('more weight in front makes the nose run wide, more behind makes the tail loose', () => {
+  for (const car of ['mustang', 'ford_mustang_gtd_2025', 'chevrolet_corvette_c8', 'porsche_911_gt3rs_992_2023', 'toyota_ae86_trueno']) {
+    const usual = data.cars[car]?.base.front ?? 53, [less, more] = [-5, 5].map(d => bend(car, { tune: { front: usual + d } }));
+    assert.ok(more.tail < less.tail * 0.99, `${car}: tail against nose ${less.tail} with less in front, ${more.tail} with more`);
+  }
+});
+
+test('a higher or heavier car corners less, and the racing line knows it', () => {
+  for (const tune of [{ cgh: 0.65 }, { mass: 2300 }]) {
+    const usual = bend('mustang'), now = bend('mustang', { tune });
+    assert.ok(now.g < usual.g * 0.99 && now.c.chassis.fit < 0.985, `${JSON.stringify(tune)}: ${usual.g} to ${now.g} g, expected ${now.c.chassis.fit}`);
+  }
+});
+
+/** Out of a bend with this much gas: how much faster the inner rear wheel gets than the outer one, m/s, and mph at the end. */
+const exit = (car, gas, how = {}) => { let apart = 0; const { c } = drive(car, { mph: 45, seconds: 3, ...how, input: (t, s) => (t < 1.5 ? { steer: 0.8, throttle: hold(s, 45) } : { steer: 0.8, throttle: gas }), see(s, t) { if (t > 1.5) apart = Math.max(apart, Math.abs(s.w46.w[2] - s.w46.w[3])); } }); return { apart, mph: speed(c) }; };
+const using = (changes, f) => { const was = { ...DIFFS.torsen }; Object.assign(DIFFS.torsen, changes); try { return f(); } finally { Object.assign(DIFFS.torsen, was); } };
+
+test('a differential does the same however finely the time is cut', () => {
+  const was = ROAD.sub, [rough, fine] = [1 / 480, 1 / 1920].map(sub => { ROAD.sub = sub; try { return exit('mustang', 0.6); } finally { ROAD.sub = was; } });
+  assert.ok(Math.abs(rough.apart / fine.apart - 1) < 0.25 && Math.abs(rough.mph - fine.mph) < 1.5, JSON.stringify({ rough, fine }));
+});
+
+test('the more it locks, the closer the wheels stay together, up to a welded one', () => {
+  const [open, some, welded] = [{ power: 0.06, coast: 0.06, preload: 0 }, {}, { power: 30, coast: 30, preload: 20000 }].map(d => using(d, () => exit('mustang', 0.5)));
+  assert.ok(open.apart > some.apart * 1.1 && some.apart > welded.apart && welded.apart < 0.5, JSON.stringify([open, some, welded]));
+});
+
+test('each kind of drive has a differential where its engine pulls', () => {
+  const kinds = (car, driven) => drive(car, { mph: 40, seconds: 0.05, driven, input: () => ({}) }).c.chassis.diff.map(d => d.name).join();
+  assert.equal(kinds('mustang'), 'Open,Torsen');
+  assert.equal(kinds('mustang', 'fwd'), 'Torsen,Torsen');
+  assert.equal(kinds('mustang', 'awd'), 'Open,Torsen');
+  assert.equal(kinds('ford_bronco_4dr_2022'), 'Open,Open');
+});
+
+test('softer suspension leans more, in the middle of a run too', () => {
+  const b = [0.1, 0.6].map(soft => bend('mustang', { mph: 45, steer: 0.4, tune: { soft } }));
+  assert.ok(b[1].lean / b[1].g > b[0].lean / b[0].g * 1.3, b.map(v => v.lean / v.g).join());
+});
+
+test('numbers stay sane on stiff springs, high up and with a slow picture', () => {
+  for (const tune of [{ soft: 0, cgh: 0.9, mass: 700 }, { soft: 1, cgh: 1.2, mass: 4000 }]) {
+    const { c } = drive('mustang', { mph: 90, seconds: 4, tune, input: t => ({ steer: Math.sin(t * 5) > 0 ? 1 : -1, throttle: 1 }) });
+    assert.ok(Number.isFinite(c.vx + c.vy + c.av) && Math.abs(c.w46.lean.p) < 0.6, JSON.stringify(c.w46.lean));
+  }
+  assert.ok(CHASSIS.sense > 0 && V4PU > 0);
+});
