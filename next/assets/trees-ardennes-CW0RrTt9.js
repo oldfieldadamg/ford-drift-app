@@ -1,0 +1,1 @@
+var e=new URL(`trees-ardennes-CNIA-NHj.bin`,import.meta.url).href;export{e as default};

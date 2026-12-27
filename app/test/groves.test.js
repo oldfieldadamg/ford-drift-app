@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { data } from './load.js';
 import fs from 'node:fs';
-import { filesFor, TRACKS } from '../src/core/choose.js';
+import { filesFor, isDirt, TRACKS } from '../src/core/choose.js';
 import { createSim } from '../src/physics/sim.js';
 import { edgeAt } from '../src/physics/survey.js';
 import { roadQuery, trackQuery } from '../src/physics/track.js';
@@ -15,7 +15,7 @@ import { setFor } from '../src/world/grown.js';
 import { REGION } from '../src/world/region.js';
 import { THEMES } from '../src/world/themes.js';
 
-const sim = createSim(data), start = track => { sim.start({ car: ['proving', 'river', 'park', 'rocktrail'].includes(track) ? 'f150_raptor_r' : 'mustang', track, mode: 'drift' }); return sim.track; };
+const sim = createSim(data), start = track => { sim.start({ car: isDirt(track) ? 'f150_raptor_r' : 'mustang', track, mode: 'drift' }); return sim.track; };
 const json = name => JSON.parse(fs.readFileSync(new URL(`../data/${name}.json`, import.meta.url)));
 const kindsOf = set => new Set(json(set === 'trees' ? set : `trees-${set}`).kinds.map(k => k.id)), dressing = key => (REGION[key] || TRACKS[key] && filesFor(key).survey && key !== 'ebisuminami' ? { dressed: { country: json(`venues/${key}`).country }, countryside } : {}), same = ['solid', 'cones', 'walls', 'trunks', 'objects'];
 
