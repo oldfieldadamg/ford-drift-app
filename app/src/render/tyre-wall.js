@@ -2,7 +2,7 @@
 // Our own names; how it is laid out follows photos of a sports tyre and of an all-terrain tyre, see docs/tyres.md. Loaded after the car is shown.
 import { ClampToEdgeWrapping, DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping } from 'three';
 import { sizeName, tall } from '../physics/tyre-size.js';
-import { word } from './wheels/letters.js';
+import { word } from './wheels/strokes.js';
 
 const LONG = 2048, HIGH = 256, HALVES = 2; // the picture goes from the shoulder (top) to the rim, and twice around the tyre
 const RAISED = 0.9, STEP = 1.6; // mm: height of the letters; the steepest slope that the picture can hold, as in tread.js

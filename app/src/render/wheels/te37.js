@@ -2,7 +2,8 @@
 // No three.js here. Millimetres: the axle is z with the outside at +z and the wheel's middle at 0, one spoke points to +x and the valve is at the bottom.
 import { shapeOf } from '../../physics/wheel-offset.js';
 import { LIP, OUT, Skin, TAU, drilled, mix, nut, read, smooth, valve } from './kit.js';
-import { PLACES, STICKERS, strokes } from './letters.js';
+import { PLACES, STICKERS } from './letters.js';
+import { strokes } from './strokes.js';
 
 export { LIP, OUT, Skin };
 const { sin, cos, hypot, atan2, sqrt, max, min, abs } = Math;

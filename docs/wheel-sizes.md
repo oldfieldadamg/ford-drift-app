@@ -22,19 +22,19 @@ Measured in the browser, tyre against drawn ground, standing and driving: asphal
 | Width on another rim | 0.4 mm per mm of rim | UNECE R30, 5 mm per half inch |
 | Edge of the rim | 17.5 mm above its diameter, 12 mm outside the bead | J flange; the 12 mm are ours |
 
-What the cars wear:
+What the cars wear (all other figures of the real cars: `docs/vehicle-specs.md`):
 
 | Car | Front | Rear | From |
 |---|---|---|---|
 | Dark Horse SC | 305/30R20 on 11 | same | Ford, technical specifications 2026 |
-| Mach 1 | 255/40R19 on 9 | 275/40R19 on 9.5 | tirewheelguide.com |
+| Mach 1 | 255/40R19 on 9.5 | 275/40R19 on 10 | auto123.com, Ford Performance (M-1007K-MACH1S) |
 | Mustang GTD | 325/30R20 on 11.5 | 345/30R20 on 12 | tyres published, **rim widths not found**: the usual ones for these tyres |
 | Ford GT | 245/35R20 on 8.5 | 325/30R20 on 11.5 | Ford, technical specifications 2017 |
-| Corvette C8 | 245/35R19 on 8.5 | 305/30R20 on 11 | tyres published, rim widths from memory |
+| Corvette C8 | 245/35R19 on 8.5 | 305/30R20 on 11 | tirewheelguide.com |
 | 911 GT3 RS | 275/35R20 on 10 | 335/30R21 on 13 | apexwheels.com, teile.com |
 | AE86 | 195/60R14 on 7 | same | **our choice**: the factory had 185/60R14 on 5.5; the model wears wide aftermarket wheels, and 7 in with this tyre is what owners fit (club4ag wheel guide) |
 | Raptor R | 37x12.50R17 on 8.5 | same | Ford, technical specifications 2024; counted as 315/80R17 |
-| Bronco | 315/70R17 on 8.5 | same | the Sasquatch package, from memory |
+| Bronco | 315/70R17 on 8.5 | same | the Sasquatch package: Ford Performance (M-1007-DC17A) |
 | RB22 | 280/45R18 on 11 | 375/35R18 on 13.5 | from memory, not checked |
 | Cartoon car | 265/50R17 on 9 | same | our choice |
 

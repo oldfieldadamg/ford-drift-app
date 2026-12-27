@@ -83,12 +83,13 @@ export function createCar(model, kinds, inside) {
   inner.add(flames.mesh);
   used.push(flames);
 
-  let clear = false, layout, custom = false, worn, tyres = [], styled = []; // styled: wheels from the garage, each part drawn once for all four
+  let clear = false, layout, custom = false, worn, tyres = [], styled = [], pictures = 0, unwritten = []; // styled: wheels from the garage, each part drawn once for all four
   function strip() {
     for (const m of styled) { tipped.remove(m); m.geometry.dispose(); m.dispose(); }
     styled = [];
     for (const t of tyres) { tipped.remove(t.mesh); t.dispose(); }
     tyres = [];
+    unwritten = [];
   }
   /** The game's own tyres, one set for each size there is on the car. */
   function addTyres(sizes) {
@@ -98,7 +99,7 @@ export function createCar(model, kinds, inside) {
       const on = sizes.flatMap((s, i) => (key(s) === k ? [i] : [])), rubber = kinds.tyre(kind, kinds.grime && `-${tyres.length}`), t = createTyres(kind, sizes[on[0]], rubber, on);
       tipped.add(t.mesh);
       tyres.push(t);
-      if (kinds.grime) import('./tyre-wall.js').then(m => { const { map, turns } = m.wallOf(kind, size, t.long / unit); rubber.userData.write(map, turns / t.times); }).catch(e => console.info('No letters on the tyres', e)); // only the player's
+      if (kinds.grime) unwritten.push(() => import('./tyre-wall.js').then(m => { const { map, turns } = m.wallOf(kind, size, t.long / unit); rubber.userData.write(map, turns / t.times); }).catch(e => console.info('No letters on the tyres', e))); // only the player's
     }
   }
   function addStyled(style, share, on, size, wide) {
@@ -180,6 +181,7 @@ export function createCar(model, kinds, inside) {
     },
     /** state: { lock: front wheel angle at full steering, hand, braking, boosting, cgHeight, inside: seen from the driver's seat, open: a car with open wheels, whose driver sees them } */
     update(pose, state) {
+      if (unwritten.length && ++pictures > 2) for (const write of unwritten.splice(0)) write(); // the sidewalls' letters hold up no first picture
       group.position.set(pose.x, pose.z, pose.y);
       group.rotation.set(pose.gr, -pose.a, pose.gp);
       tipped.matrixAutoUpdate = false;

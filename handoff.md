@@ -22,6 +22,12 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - Adam, Dec 27, after driving the tuning test page: "Ship ship ship". It holds everything on `/test/` plus suspension tuning and the tire meters. What's New is written in `app/data/whats-new.json`. The tighter database rules (`firebase/firestore.rules`) still have to be published by hand in the Firebase console; the game works with the old ones too.
 - **New, from `claude/project-thread-vskbp8`: Volk Racing TE37** as a wheel style (`docs/te37.md`), shaped by size and offset, with an offset slider under GARAGE, Wheels. Adam, Dec 27: "Volks are decent"; since then the 14 and 15 inch ones have the shape Adam linked, and `te37v` is a second style. Those two are not judged yet.
 
+## Waiting for the test page (not in 6.0), from `claude/project-thread-vskbp8`
+
+- **Wheels of real makers**: Enkei RPF1, RS Watanabe R-type, TE37 Gravel, BBS RS, Work Meister S1, all with their real sizes and offsets, darker tires with raised lettering that stretch or bulge with the rim (`docs/wheels.md`, `docs/tyres.md`). Adam asked for them on Dec 27 and has seen only pictures.
+- **Real specs of every car** (`docs/vehicle-specs.md`, `node tools/vehicle-specs.mjs`). What differs in the driving is only listed, not changed: gear speeds of the Dark Horse, Mach 1, Ford GT and Corvette, and the Raptor R's 700 hp (2024: 720). Adam is asked whether to correct them.
+- What's New, two lines: ["Real wheels", "Enkei RPF1, RS Watanabe, BBS RS, Work Meister S1 and the TE37 Gravel join the TE37, each in the sizes and offsets it is really made in, with your car's number of lugs."], ["Real tires", "Darker rubber with raised letters and the size on the sidewall. Narrow tires stretch over wide rims, wide ones bulge."]
+
 ## Next
 
 - **Screen shake and mountain roads**, on the test version; Adam, Dec 27: "Much better.  Put it in next release": roads without steps, and only big hits, rollovers and real jumps shake the picture (`shakeView()` in `physics/events.js`). Pinned by Adam: Haruna's surroundings from pictures or OpenStreetMap.
