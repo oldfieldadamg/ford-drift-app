@@ -1,0 +1,478 @@
+# Real specs of every car, beside the game's
+
+Written by `node tools/vehicle-specs.mjs --write`; do not edit it by hand. The real figures are in `app/data/real-cars.json`, with their sources. `app/test/vehicle-specs.test.js` fails when a car moves away from them, unless `known` in that file says why.
+
+"Matches" means: sizes, track and weight within 2% (height 5%, width up to the mirrors), power within 1%, gears within 7%, offsets within 1 mm, tires, rims and lugs exactly. Not checked: the cartoon car, which is a drawn car. The test results of the game are those of the Drag Strip's model; in races and on the strip a launch is 2% stronger, as Adam asked.
+
+## What differs
+
+| Car | What | Real car | Game | Why |
+|---|---|---|---|---|
+| Ford Mustang Dark Horse SC (2026) | Height | 1364 mm (53.7 in) | 1295 mm (51.0 in) | the 3D model is like that; only the picture |
+| Ford Mustang Dark Horse SC (2026) | Track, front | 1626 mm (64.0 in) | 1572 mm (61.9 in) | the 3D model is like that; only the picture |
+| Ford Mustang Dark Horse SC (2026) | Speed in each gear at the redline | 52, 79, 114, 148, 189, 239, 291 | 53, 80, 104, 133, 164, 191, 238 | the speeds of gears 4 to 7 are from an earlier list; changing it changes how the car drives |
+| Ford Mustang Mach 1 (2021) | Speed in each gear at the redline | 51, 74, 103, 133, 165, 263 | 50, 64, 82, 105, 135, 173 | evenly spread gears instead of the real ones; changing it changes how the car drives |
+| Ford GT (2017) | Height | 1109 mm (43.7 in) | 992 mm (39.0 in) | the 3D model is like that; only the picture |
+| Ford GT (2017) | Speed in each gear at the redline | 46, 72, 97, 122, 153, 187, 248 | 52, 73, 98, 124, 156, 191, 232 | the speeds of gears 1 and 7 are from an earlier list; changing it changes how the car drives |
+| Chevrolet Corvette C8 Stingray Z51 (2020) | Height | 1234 mm (48.6 in) | 1153 mm (45.4 in) | the 3D model is like that; only the picture |
+| Chevrolet Corvette C8 Stingray Z51 (2020) | Track, back | 1586 mm (62.4 in) | 1629 mm (64.1 in) | the 3D model is like that; only the picture |
+| Chevrolet Corvette C8 Stingray Z51 (2020) | Speed in each gear at the redline | 35, 58, 83, 116, 157, 200, 254, 308 | 35, 58, 83, 107, 132, 164, 192, 221 | the speeds of gears 4 to 8 are from an earlier list; changing it changes how the car drives |
+| Porsche 911 GT3 RS (992, 2023) | Lug nuts | 1 | 5 | the real car has one centre nut; bought wheels get the 5 x 130 of other 911s |
+| Toyota AE86 Sprinter Trueno (1985) | Width without mirrors | 1625 mm (64.0 in) | 1920 mm (75.6 in) | the model has wide body panels and mirrors |
+| Toyota AE86 Sprinter Trueno (1985) | Track, front | 1355 mm (53.3 in) | 1422 mm (56.0 in) | wider tires on wider rims |
+| Toyota AE86 Sprinter Trueno (1985) | Track, back | 1345 mm (53.0 in) | 1422 mm (56.0 in) | wider tires on wider rims |
+| Toyota AE86 Sprinter Trueno (1985) | Power | 122 hp | 118 hp | the Japanese figure, 120 PS; the European one is 124 PS |
+| Toyota AE86 Sprinter Trueno (1985) | Tire, front | 185/60R14 | 195/60R14 | our choice: the size of the later cars, one step wider |
+| Toyota AE86 Sprinter Trueno (1985) | Tire, back | 185/60R14 | 195/60R14 | our choice: the size of the later cars, one step wider |
+| Toyota AE86 Sprinter Trueno (1985) | Rim, front | 14x5.5 in | 14x7 in | our choice: usual on tuned cars |
+| Toyota AE86 Sprinter Trueno (1985) | Rim, back | 14x5.5 in | 14x7 in | our choice: usual on tuned cars |
+| Ford F-150 Raptor R (2024) | Length | 5908 mm (232.6 in) | 6320 mm (248.8 in) | drawn 7% too large, so that its tires are as large as the wheels the driving counts with |
+| Ford F-150 Raptor R (2024) | Height | 2047 mm (80.6 in) | 2350 mm (92.5 in) | drawn 7% too large |
+| Ford F-150 Raptor R (2024) | Wheelbase | 3693 mm (145.4 in) | 3948 mm (155.4 in) | drawn 7% too large |
+| Ford F-150 Raptor R (2024) | Track, front | 1887 mm (74.3 in) | 2005 mm (78.9 in) | drawn 7% too large |
+| Ford F-150 Raptor R (2024) | Track, back | 1877 mm (73.9 in) | 2005 mm (78.9 in) | drawn 7% too large |
+| Ford F-150 Raptor R (2024) | Power | 720 hp | 700 hp | the figure of the 2023 truck, whose test times the game follows |
+| Ford Bronco Wildtrak 4-door, Sasquatch (2022) | Length | 4813 mm (189.5 in) | 4607 mm (181.4 in) | the 3D model is like that; only the picture |
+| Ford Bronco Wildtrak 4-door, Sasquatch (2022) | Wheelbase | 2949 mm (116.1 in) | 2864 mm (112.8 in) | the 3D model is like that; only the picture |
+| Ford Bronco Wildtrak 4-door, Sasquatch (2022) | Track, front | 1699 mm (66.9 in) | 1661 mm (65.4 in) | the 3D model is like that; only the picture |
+| Ford Bronco Wildtrak 4-door, Sasquatch (2022) | Track, back | 1699 mm (66.9 in) | 1656 mm (65.2 in) | the 3D model is like that; only the picture |
+| Ford Bronco Wildtrak 4-door, Sasquatch (2022) | Weight, ready to drive | 2158 kg (4,758 lb) | 2255 kg (4,971 lb) | the truck that Car and Driver weighed, with the Sasquatch parts |
+
+## Ford Mustang Dark Horse SC (2026)
+
+Supercharged 5.2 L V8. In the game: `mustang`.
+
+| | Real car | Game | |
+|---|---|---|---|
+| Length | 4841 mm (190.6 in) | 4810 mm (189.4 in) | matches |
+| Width without mirrors | 1943 mm (76.5 in) | 2035 mm (80.1 in) | matches |
+| Height | 1364 mm (53.7 in) | 1295 mm (51.0 in) | differs: the 3D model is like that; only the picture |
+| Wheelbase | 2718 mm (107.0 in) | 2693 mm (106.0 in) | matches |
+| Track, front | 1626 mm (64.0 in) | 1572 mm (61.9 in) | differs: the 3D model is like that; only the picture |
+| Track, back | 1638 mm (64.5 in) | 1619 mm (63.7 in) | matches |
+| Weight, ready to drive | 1934 kg (4,264 lb) | 1934 kg (4,264 lb) | matches |
+| Weight on the front wheels |  | 53 % | no published figure found |
+| Power | 795 hp | 795 hp | matches |
+| at | 7200 rpm |  | not used by the game |
+| Torque | 660 lb-ft |  | not used by the game |
+| at | 4600 rpm |  | not used by the game |
+| Redline |  | 7500 rpm | no published figure found |
+| Driven wheels | rwd | rwd | matches |
+| Gears | 7 | 7 | matches |
+| Speed in each gear at the redline | 52, 79, 114, 148, 189, 239, 291 | 53, 80, 104, 133, 164, 191, 238 | differs: the speeds of gears 4 to 7 are from an earlier list; changing it changes how the car drives |
+| Final drive | 3.73 |  | not used by the game |
+| Tire, front | 305/30R20 | 305/30R20 | matches |
+| Tire, back | 305/30R20 | 305/30R20 | matches |
+| Rim, front | 20x11 in | 20x11 in | matches |
+| Rim, back | 20x11 in | 20x11 in | matches |
+| Offset, front | 26 mm | 26 mm | matches |
+| Offset, back | 43 mm | 43 mm | matches |
+| Lug nuts | 5 | 5 | matches |
+| Bolt circle | 114.3 mm | 114.3 mm | matches |
+| Brake disc, front | 420x40 mm |  | not used by the game |
+| Brake disc, back | 370x30 mm |  | not used by the game |
+| Steering ratio | 16 : 1 |  | not used by the game |
+
+| Test | Published | Game |
+|---|---|---|
+| 0 to 60 mph | 2.9 s | 2.91 s |
+| 0 to 100 mph | 6.2 s | 6.41 s |
+| Quarter mile | 10.8 s | 10.79 s |
+| Speed at its end | 131.8 mph | 131.4 mph |
+| Top speed | 180 mph | 180 mph |
+| 70 to 0 mph | 131 ft | 131 ft |
+| Sideways grip | 1.11 g | 1.11 g |
+
+Sources: <https://www.fromtheroad.ford.com/content/dam/fordmediasite/us/en/library/2026/2026-ford-mustang-dark-horse-sc/26MY%20Mustang%20DarkHorseSC%20TechSpecs.pdf>. Tests: MotorTrend test (2026, Track Pack, Cup 2 R tires): 0-60 2.9 s, 1/4 mile 10.8 s @ 131.8 mph, 4,263 lb. Car and Driver: 3.0 s, 10.8 s @ 134 mph, 180 mph limiter. Car and Driver test of the Dark Horse SC (Track Pack, 2026): 70-0 in 131 ft.
+
+## Ford Mustang Mach 1 (2021)
+
+5.0 L V8. In the game: `ford_mustang_mach1_2021`.
+
+| | Real car | Game | |
+|---|---|---|---|
+| Length | 4783 mm (188.3 in) | 4795 mm (188.8 in) | matches |
+| Width without mirrors | 1915 mm (75.4 in) | 2061 mm (81.2 in) | matches |
+| Height | 1382 mm (54.4 in) | 1409 mm (55.5 in) | matches |
+| Wheelbase | 2720 mm (107.1 in) | 2688 mm (105.8 in) | matches |
+| Track, front | 1582 mm (62.3 in) | 1600 mm (63.0 in) | matches |
+| Track, back | 1648 mm (64.9 in) | 1626 mm (64.0 in) | matches |
+| Weight, ready to drive | 1754 kg (3,867 lb) | 1744 kg (3,845 lb) | matches |
+| Weight on the front wheels |  | 53 % | no published figure found |
+| Power | 480 hp | 480 hp | matches |
+| at | 7000 rpm |  | not used by the game |
+| Torque | 420 lb-ft |  | not used by the game |
+| at | 4600 rpm |  | not used by the game |
+| Redline |  | 7500 rpm | no published figure found |
+| Driven wheels | rwd | rwd | matches |
+| Gears | 6 | 6 | matches |
+| Speed in each gear at the redline | 51, 74, 103, 133, 165, 263 | 50, 64, 82, 105, 135, 173 | differs: evenly spread gears instead of the real ones; changing it changes how the car drives |
+| Final drive | 3.73 |  | not used by the game |
+| Tire, front | 255/40R19 | 255/40R19 | matches |
+| Tire, back | 275/40R19 | 275/40R19 | matches |
+| Rim, front | 19x9.5 in | 19x9.5 in | matches |
+| Rim, back | 19x10 in | 19x10 in | matches |
+| Offset, front | 40 mm | 40 mm | matches |
+| Offset, back | 52.5 mm | 52 mm | matches |
+| Lug nuts | 5 | 5 | matches |
+| Bolt circle | 114.3 mm | 114.3 mm | matches |
+| Brake disc, front | 381 mm |  | not used by the game |
+
+| Test | Published | Game |
+|---|---|---|
+| 0 to 60 mph | 4.3 s | 4.3 s |
+| Quarter mile | 12.6 s | 12.6 s |
+| Speed at its end | 115 mph | 115.1 mph |
+| Top speed | 166 mph | 166 mph |
+| 60 to 0 mph | 94 ft | 94 ft |
+| Sideways grip | 1.06 g | 1.06 g |
+
+Sources: <https://specs2.auto123.com/en/specs/ford/mustang/ford-mustang-2021-mach-1-fastback-418907>; <https://www.cars.com/research/ford-mustang-2021/specs/418522>; <https://www.steeda.com/2021-mustang-mach-1-specs>; <https://Performanceparts.ford.com/part/M-1007K-MACH1S>; <https://americanmuscle.com/ford-performance-mustang-mach-1-5-spoke-dark-tarnished-4-wheel-kit-19x95-10-m-1007k-mach1s.html>. Tests: Car and Driver instrumented test, 2021 Mach 1 six-speed manual (0-60 4.3 s, 1/4 mile 12.6 s @ 115 mph, 3,844 lb). Top speed 166 mph is Ford's figure for the manual (the 10-speed auto is limited to 160). No 0-100 mph figure published in that test. 60-0 in 94 ft (28.7 m, fastestlaps.com list).
+
+## Ford Mustang GTD (2025)
+
+Supercharged 5.2 L V8. In the game: `ford_mustang_gtd_2025`.
+
+| | Real car | Game | |
+|---|---|---|---|
+| Length | 4917 mm (193.6 in) | 4919 mm (193.6 in) | matches |
+| Width without mirrors | 2075 mm (81.7 in) | 2084 mm (82.1 in) | matches |
+| Height | 1410 mm (55.5 in) | 1375 mm (54.1 in) | matches |
+| Wheelbase | 2720 mm (107.1 in) | 2717 mm (107.0 in) | matches |
+| Track, front | 1725 mm (67.9 in) | 1703 mm (67.1 in) | matches |
+| Track, back | 1735 mm (68.3 in) | 1712 mm (67.4 in) | matches |
+| Weight, ready to drive | 1969 kg (4,341 lb) | 1998 kg (4,405 lb) | matches |
+| Weight on the front wheels |  | 50 % | no published figure found |
+| Power | 815 hp | 815 hp | matches |
+| at | 7400 rpm |  | not used by the game |
+| Torque | 664 lb-ft |  | not used by the game |
+| at | 4800 rpm |  | not used by the game |
+| Redline |  | 7500 rpm | no published figure found |
+| Driven wheels | rwd | rwd | matches |
+| Gears | 8 | 8 | matches |
+| Tire, front | 325/30R20 | 325/30R20 | matches |
+| Tire, back | 345/30R20 | 345/30R20 | matches |
+| Rim, front |  | 20x11.5 in | no published figure found |
+| Rim, back |  | 20x12 in | no published figure found |
+| Offset, front |  | 30 mm | no published figure found |
+| Offset, back |  | 50 mm | no published figure found |
+| Lug nuts |  | 5 | no published figure found |
+| Bolt circle |  | 114.3 mm | no published figure found |
+
+| Test | Published | Game |
+|---|---|---|
+| 0 to 60 mph | 2.8 s | 2.8 s |
+| 0 to 100 mph | 6.1 s | 6.03 s |
+| Quarter mile | 10.6 s | 10.6 s |
+| Speed at its end | 133 mph | 134.3 mph |
+| Top speed | 202 mph | 202 mph |
+| 70 to 0 mph | 140 ft | 140 ft |
+| Sideways grip | 1.17 g | 1.17 g |
+
+Sources: <https://www.ford.com/performance/mustang-gtd/faqs/>; <https://www.encycarpedia.com/us/ford/25-mustang-gtd-coupe>. Tests: Car and Driver instrumented test, 2025 Mustang GTD (0-60 2.8 s, 4,404 lb); 0-100 mph 6.1 s and 1/4 mile 10.6 s @ 133 mph via fastestlaps.com test data. Top speed 202 mph is Ford's claim. No published braking test: Supercar class figure (70-0 in about 140 ft).
+
+## Ford GT (2017)
+
+Twin-turbo 3.5 L V6. In the game: `ford_gt_2017`.
+
+| | Real car | Game | |
+|---|---|---|---|
+| Length | 4779 mm (188.1 in) | 4780 mm (188.2 in) | matches |
+| Width without mirrors | 2003 mm (78.9 in) | 2245 mm (88.4 in) | matches |
+| Height | 1109 mm (43.7 in) | 992 mm (39.0 in) | differs: the 3D model is like that; only the picture |
+| Wheelbase | 2710 mm (106.7 in) | 2719 mm (107.1 in) | matches |
+| Track, front | 1694 mm (66.7 in) | 1688 mm (66.4 in) | matches |
+| Track, back | 1662 mm (65.4 in) | 1661 mm (65.4 in) | matches |
+| Weight, ready to drive |  | 1474 kg (3,250 lb) | no published figure found |
+| Weight, dry | 1385 kg (3,053 lb) |  | not used by the game |
+| Weight on the front wheels |  | 42 % | no published figure found |
+| Power | 647 hp | 647 hp | matches |
+| at | 6250 rpm |  | not used by the game |
+| Torque | 550 lb-ft |  | not used by the game |
+| at | 5900 rpm |  | not used by the game |
+| Redline |  | 7000 rpm | no published figure found |
+| Driven wheels | rwd | rwd | matches |
+| Gears | 7 | 7 | matches |
+| Speed in each gear at the redline | 46, 72, 97, 122, 153, 187, 248 | 52, 73, 98, 124, 156, 191, 232 | differs: the speeds of gears 1 and 7 are from an earlier list; changing it changes how the car drives |
+| Final drive | 3.67 |  | not used by the game |
+| Tire, front | 245/35R20 | 245/35R20 | matches |
+| Tire, back | 325/30R20 | 325/30R20 | matches |
+| Rim, front | 20x8.5 in | 20x8.5 in | matches |
+| Rim, back | 20x11.5 in | 20x11.5 in | matches |
+| Offset, front |  | 45 mm | no published figure found |
+| Offset, back |  | 40 mm | no published figure found |
+| Lug nuts | 5 | 5 | matches |
+| Bolt circle | 114.3 mm | 114.3 mm | matches |
+| Brake disc, front | 394x36 mm |  | not used by the game |
+| Brake disc, back | 360x32 mm |  | not used by the game |
+
+| Test | Published | Game |
+|---|---|---|
+| 0 to 60 mph | 3 s | 3 s |
+| Quarter mile | 10.8 s | 10.79 s |
+| Speed at its end | 134 mph | 133.5 mph |
+| Top speed | 216 mph | 216 mph |
+| 60 to 0 mph | 95 ft | 95 ft |
+| Sideways grip | 1.11 g | 1.11 g |
+
+Sources: <https://media.ford.com/content/dam/fordmedia/Europe/documents/en/2017_GT_Tech_Specs_EU.pdf>; <https://tirewheelguide.com/sizes/ford/gt/2017/>. Tests: Car and Driver test: 0-60 3.0 s, 1/4 mile 10.8 s @ 134 mph (MotorTrend: also 3.0 and 10.8 s). 647 hp, 3,250 lb, 216 mph (Ford). MotorTrend test: 60-0 in 95 ft.
+
+## Chevrolet Corvette C8 Stingray Z51 (2020)
+
+6.2 L V8. In the game: `chevrolet_corvette_c8`.
+
+| | Real car | Game | |
+|---|---|---|---|
+| Length | 4630 mm (182.3 in) | 4629 mm (182.3 in) | matches |
+| Width without mirrors | 1934 mm (76.1 in) | 2143 mm (84.4 in) | matches |
+| Height | 1234 mm (48.6 in) | 1153 mm (45.4 in) | differs: the 3D model is like that; only the picture |
+| Wheelbase | 2722 mm (107.2 in) | 2717 mm (107.0 in) | matches |
+| Track, front | 1648 mm (64.9 in) | 1634 mm (64.3 in) | matches |
+| Track, back | 1586 mm (62.4 in) | 1629 mm (64.1 in) | differs: the 3D model is like that; only the picture |
+| Weight, ready to drive |  | 1655 kg (3,649 lb) | no published figure found |
+| Weight, dry | 1530 kg (3,373 lb) |  | not used by the game |
+| Weight on the front wheels | 39.4 % | 40 % | matches |
+| Power | 495 hp | 495 hp | matches |
+| at | 6450 rpm |  | not used by the game |
+| Torque | 470 lb-ft |  | not used by the game |
+| at | 5150 rpm |  | not used by the game |
+| Redline | 6500 rpm | 6500 rpm | matches |
+| Driven wheels | rwd | rwd | matches |
+| Gears | 8 | 8 | matches |
+| Speed in each gear at the redline | 35, 58, 83, 116, 157, 200, 254, 308 | 35, 58, 83, 107, 132, 164, 192, 221 | differs: the speeds of gears 4 to 8 are from an earlier list; changing it changes how the car drives |
+| Final drive | 5.17 |  | not used by the game |
+| Tire, front | 245/35R19 | 245/35R19 | matches |
+| Tire, back | 305/30R20 | 305/30R20 | matches |
+| Rim, front | 19x8.5 in | 19x8.5 in | matches |
+| Rim, back | 20x11 in | 20x11 in | matches |
+| Offset, front | 52 mm | 52 mm | matches |
+| Offset, back | 64 mm | 64 mm | matches |
+| Lug nuts | 5 | 5 | matches |
+| Bolt circle | 120 mm | 120 mm | matches |
+| Brake disc, front | 345x30 mm |  | not used by the game |
+| Brake disc, back | 360x27 mm |  | not used by the game |
+
+| Test | Published | Game |
+|---|---|---|
+| 0 to 60 mph | 2.8 s | 2.81 s |
+| Quarter mile | 11.2 s | 11.21 s |
+| Speed at its end | 122 mph | 119.6 mph |
+| Top speed | 194 mph | 194 mph |
+| 70 to 0 mph | 154 ft | 154 ft |
+| Sideways grip | 1.03 g | 1.03 g |
+
+Sources: <https://www.corvsport.com/2020-corvette-specifications/>; <https://tirewheelguide.com/sizes/chevrolet/corvette/2020/>; <https://www.corvetteforum.com/forums/c8-general-discussion/4751175-gear-ratio.html>. Tests: Car and Driver test: 0-60 2.8 s, 1/4 mile 11.2 s @ 122 mph. 495 hp, 3,649 lb, 194 mph (Chevrolet). Car and Driver test: 70-0 in 154 ft.
+
+## Porsche 911 GT3 RS (992, 2023)
+
+4.0 L flat-six. In the game: `porsche_911_gt3rs_992_2023`.
+
+| | Real car | Game | |
+|---|---|---|---|
+| Length | 4572 mm (180.0 in) | 4570 mm (179.9 in) | matches |
+| Width without mirrors | 1900 mm (74.8 in) | 2027 mm (79.8 in) | matches |
+| Height | 1322 mm (52.0 in) | 1365 mm (53.8 in) | matches |
+| Wheelbase | 2457 mm (96.7 in) | 2453 mm (96.6 in) | matches |
+| Track, front | 1630 mm (64.2 in) | 1606 mm (63.2 in) | matches |
+| Track, back | 1582 mm (62.3 in) | 1573 mm (61.9 in) | matches |
+| Weight, ready to drive | 1450 kg (3,197 lb) | 1450 kg (3,197 lb) | matches |
+| Weight on the front wheels |  | 39 % | no published figure found |
+| Power | 518 hp | 518 hp | matches |
+| at | 8500 rpm |  | not used by the game |
+| Torque | 343 lb-ft |  | not used by the game |
+| at | 6300 rpm |  | not used by the game |
+| Redline | 9000 rpm | 9000 rpm | matches |
+| Driven wheels | rwd | rwd | matches |
+| Gears | 7 | 7 | matches |
+| Speed in each gear at the redline | 48, 76, 105, 135, 163, 189, 216 | 46, 73, 100, 129, 155, 180, 205 | matches |
+| Final drive | 4.27 |  | not used by the game |
+| Tire, front | 275/35R20 | 275/35R20 | matches |
+| Tire, back | 335/30R21 | 335/30R21 | matches |
+| Rim, front | 20x10 in | 20x10 in | matches |
+| Rim, back | 21x13 in | 21x13 in | matches |
+| Offset, front | 45 mm | 45 mm | matches |
+| Offset, back | 31 mm | 31 mm | matches |
+| Lug nuts | 1 | 5 | differs: the real car has one centre nut; bought wheels get the 5 x 130 of other 911s |
+| Bolt circle |  | 130 mm | no published figure found |
+| Brake disc, front | 408x36 mm |  | not used by the game |
+| Brake disc, back | 380x30 mm |  | not used by the game |
+
+| Test | Published | Game |
+|---|---|---|
+| 0 to 60 mph | 2.7 s | 2.71 s |
+| 0 to 100 mph | 6.6 s | 6.73 s |
+| Quarter mile | 10.9 s | 10.89 s |
+| Speed at its end | 127 mph | 125.1 mph |
+| Top speed | 184 mph | 184 mph |
+| 70 to 0 mph | 133 ft | 133 ft |
+| Sideways grip | 1.18 g | 1.18 g |
+
+Sources: Porsche newsroom, technical data of the 911 GT3 RS (992), PDF. Tests: Tested figures via fastestlaps.com (0-60 2.7 s, 0-100 km/h 3.0 s, 0-100 mph 6.6 s, 1/4 mile 10.9 s @ 127 mph). Porsche claims 0-60 3.0 s, 0-100 mph 6.9 s, 184 mph, 3,197 lb. Car and Driver test: 70-0 in 133 ft.
+
+## Toyota AE86 Sprinter Trueno (1985)
+
+1.6 L four, 4A-GE. In the game: `toyota_ae86_trueno`.
+
+| | Real car | Game | |
+|---|---|---|---|
+| Length | 4285 mm (168.7 in) | 4204 mm (165.5 in) | matches |
+| Width without mirrors | 1625 mm (64.0 in) | 1920 mm (75.6 in) | differs: the model has wide body panels and mirrors |
+| Height | 1335 mm (52.6 in) | 1274 mm (50.1 in) | matches |
+| Wheelbase | 2400 mm (94.5 in) | 2387 mm (94.0 in) | matches |
+| Track, front | 1355 mm (53.3 in) | 1422 mm (56.0 in) | differs: wider tires on wider rims |
+| Track, back | 1345 mm (53.0 in) | 1422 mm (56.0 in) | differs: wider tires on wider rims |
+| Weight, ready to drive | 970 kg (2,138 lb) | 970 kg (2,138 lb) | matches |
+| Weight on the front wheels | 53 % | 53 % | matches |
+| Power | 122 hp | 118 hp | differs: the Japanese figure, 120 PS; the European one is 124 PS |
+| at | 6600 rpm |  | not used by the game |
+| Torque | 107 lb-ft |  | not used by the game |
+| at | 5200 rpm |  | not used by the game |
+| Redline | 7700 rpm | 7600 rpm | matches |
+| Driven wheels | rwd | rwd | matches |
+| Gears | 5 | 5 | matches |
+| Speed in each gear at the redline | 34, 60, 88, 122, 142 | 33, 59, 87, 120, 139 | matches |
+| Final drive | 4.3 |  | not used by the game |
+| Tire, front | 185/60R14 | 195/60R14 | differs: our choice: the size of the later cars, one step wider |
+| Tire, back | 185/60R14 | 195/60R14 | differs: our choice: the size of the later cars, one step wider |
+| Rim, front | 14x5.5 in | 14x7 in | differs: our choice: usual on tuned cars |
+| Rim, back | 14x5.5 in | 14x7 in | differs: our choice: usual on tuned cars |
+| Offset, front | 18 mm | 18 mm | matches |
+| Offset, back | 18 mm | 18 mm | matches |
+| Lug nuts | 4 | 4 | matches |
+| Bolt circle | 114.3 mm | 114.3 mm | matches |
+
+| Test | Published | Game |
+|---|---|---|
+| 0 to 60 mph | 8.2 s | 8.19 s |
+| Quarter mile | 16 s | 16.27 s |
+| Top speed | 124 mph | 124 mph |
+| 60 to 0 mph | 140 ft | 140 ft |
+| Sideways grip | 0.85 g | 0.85 g |
+
+Sources: <https://aeu86.org/>; <https://www.club4ag.com/faq_and_tech_pages/Wheel%20Guide.htm>; <https://aeu86.org/forum/Thread-Wheels-dimensions-offset-and-so-on>. Tests: 120 PS, 970 kg, 1/4 mile 16.0 s, 124 mph (fastestlaps.com). 0-60 8.2 s is an estimate. The UK Corolla GT with the same engine did 8.6 s and 16.4 s (Autocar, 1984), probably without the 1-foot rollout, which is worth 0.3 to 0.4 s here. Estimate: 60-0 in about 140 ft (1980s tyres and brakes).
+
+## Ford F-150 Raptor R (2024)
+
+Supercharged 5.2 L V8. In the game: `f150_raptor_r`.
+
+| | Real car | Game | |
+|---|---|---|---|
+| Length | 5908 mm (232.6 in) | 6320 mm (248.8 in) | differs: drawn 7% too large, so that its tires are as large as the wheels the driving counts with |
+| Width without mirrors | 2210 mm (87.0 in) | 2343 mm (92.2 in) | matches |
+| Height | 2047 mm (80.6 in) | 2350 mm (92.5 in) | differs: drawn 7% too large |
+| Wheelbase | 3693 mm (145.4 in) | 3948 mm (155.4 in) | differs: drawn 7% too large |
+| Track, front | 1887 mm (74.3 in) | 2005 mm (78.9 in) | differs: drawn 7% too large |
+| Track, back | 1877 mm (73.9 in) | 2005 mm (78.9 in) | differs: drawn 7% too large |
+| Weight, ready to drive |  | 2757 kg (6,078 lb) | no published figure found |
+| Weight on the front wheels |  | 56 % | no published figure found |
+| Power | 720 hp | 700 hp | differs: the figure of the 2023 truck, whose test times the game follows |
+| at | 6650 rpm |  | not used by the game |
+| Torque | 640 lb-ft |  | not used by the game |
+| at | 4300 rpm |  | not used by the game |
+| Redline |  | 7000 rpm | no published figure found |
+| Driven wheels | awd | awd | matches |
+| Gears | 10 | 10 | matches |
+| Speed in each gear at the redline | 40, 63, 87, 106, 123, 147, 187, 220, 271, 297 | 40, 63, 88, 106, 124, 147, 188, 220, 273, 295 | matches |
+| Final drive | 4.1 |  | not used by the game |
+| Low range | 2.64 |  | not used by the game |
+| Tire, front | 37x12.50R17 | 37x12.50R17 | matches |
+| Tire, back | 37x12.50R17 | 37x12.50R17 | matches |
+| Rim, front | 17x8.5 in | 17x8.5 in | matches |
+| Rim, back | 17x8.5 in | 17x8.5 in | matches |
+| Offset, front | 30 mm | 30 mm | matches |
+| Offset, back | 30 mm | 30 mm | matches |
+| Lug nuts | 6 | 6 | matches |
+| Bolt circle | 135 mm | 135 mm | matches |
+| Ground clearance | 333 mm (13.1 in) |  | not used by the game |
+| Wheel travel, front | 330 mm (13.0 in) |  | not used by the game |
+| Wheel travel, back | 358 mm (14.1 in) |  | not used by the game |
+| Approach, breakover and departure angle | 33.1 / 24.4 / 24.9 degrees |  | not used by the game |
+
+| Test | Published | Game |
+|---|---|---|
+| 0 to 60 mph | 3.6 s | 3.61 s |
+| Quarter mile | 12 s | 12.01 s |
+| Speed at its end | 112 mph | 114 mph |
+| Top speed | 114 mph | 114 mph |
+| 70 to 0 mph | 205 ft | 205 ft |
+| Sideways grip | 0.7 g | 0.7 g |
+
+Sources: Ford, 2024 F-150 Raptor R technical specifications, PDF (fromtheroad.ford.com); size table also in <https://www.fromtheroad.ford.com/content/dam/fordmediasite/us/en/library/2023/specs/2023-Ford-F-150-Raptor-R-Technical-Specifications.pdf>; <https://www.cjponyparts.com/ford-racing-raptor-r-wheel-set-f150/p/M1007KFRR/>. Tests: Car and Driver test of the 2023 truck: 0-60 3.6 s, 1/4 mile 12.0 s @ 112 mph, 114 mph limiter. 700 hp, 6,077 lb. Car and Driver test of the 2023 Raptor R: 70-0 in 205 ft.
+
+## Ford Bronco Wildtrak 4-door, Sasquatch (2022)
+
+Twin-turbo 2.7 L V6. In the game: `ford_bronco_4dr_2022`.
+
+| | Real car | Game | |
+|---|---|---|---|
+| Length | 4813 mm (189.5 in) | 4607 mm (181.4 in) | differs: the 3D model is like that; only the picture |
+| Width without mirrors | 2014 mm (79.3 in) | 2095 mm (82.5 in) | matches |
+| Height | 1913 mm (75.3 in) | 1885 mm (74.2 in) | matches |
+| Wheelbase | 2949 mm (116.1 in) | 2864 mm (112.8 in) | differs: the 3D model is like that; only the picture |
+| Track, front | 1699 mm (66.9 in) | 1661 mm (65.4 in) | differs: the 3D model is like that; only the picture |
+| Track, back | 1699 mm (66.9 in) | 1656 mm (65.2 in) | differs: the 3D model is like that; only the picture |
+| Weight, ready to drive | 2158 kg (4,758 lb) | 2255 kg (4,971 lb) | differs: the truck that Car and Driver weighed, with the Sasquatch parts |
+| Weight on the front wheels | 56 % | 56 % | matches |
+| Power | 330 hp | 330 hp | matches |
+| at | 5250 rpm |  | not used by the game |
+| Torque | 415 lb-ft |  | not used by the game |
+| at | 3100 rpm |  | not used by the game |
+| Redline |  | 5800 rpm | no published figure found |
+| Driven wheels | awd | awd | matches |
+| Gears | 10 | 10 | matches |
+| Low range | 3.06 |  | not used by the game |
+| Tire, front | 315/70R17 | 315/70R17 | matches |
+| Tire, back | 315/70R17 | 315/70R17 | matches |
+| Rim, front | 17x8.5 in | 17x8.5 in | matches |
+| Rim, back | 17x8.5 in | 17x8.5 in | matches |
+| Offset, front | 30 mm | 30 mm | matches |
+| Offset, back | 30 mm | 30 mm | matches |
+| Lug nuts | 6 | 6 | matches |
+| Bolt circle | 139.7 mm | 139.7 mm | matches |
+
+| Test | Published | Game |
+|---|---|---|
+| 0 to 60 mph | 6.2 s | 6.51 s |
+| Quarter mile | 15 s | 15 s |
+| Speed at its end | 92 mph | 86.6 mph |
+| Top speed | 100 mph | 100 mph |
+| 60 to 0 mph | 149 ft | 149 ft |
+| Sideways grip | 0.7 g | 0.7 g |
+
+Sources: Ford, 2022 Bronco technical specifications, PDF (fromtheroad.ford.com); <https://www.extremeterrain.com/ford-performance-bronco-sasquatch-beadlock-gloss-black-6-lug-wheel-17x85-30mm-offset-m-1007-dc17a.html>. Tests: Car and Driver instrumented test, 2021 Bronco Wildtrak 4-door 2.7 V6 (0-60 6.2 s, 1/4 mile 15.0 s @ 92 mph, 4,971 lb). 2022 is the same spec. Top speed: owners report the 35-inch-tyre trucks are governed at about 100 mph. No 0-100 mph figure. Consumer Reports dry test: 60-0 in 149 ft.
+
+## Red Bull RB22 (2026 Formula 1)
+
+1.6 L turbo V6 hybrid. In the game: `redbull_rb22_2026`.
+
+| | Real car | Game | |
+|---|---|---|---|
+| Length |  | 5403 mm (212.7 in) | no published figure found |
+| Width without mirrors | 1900 mm (74.8 in) | 1912 mm (75.3 in) | matches |
+| Height |  | 1186 mm (46.7 in) | no published figure found |
+| Wheelbase | 3400 mm (133.9 in) | 3406 mm (134.1 in) | matches |
+| Track, front |  | 1552 mm (61.1 in) | no published figure found |
+| Track, back |  | 1473 mm (58.0 in) | no published figure found |
+| Weight, ready to drive | 768 kg (1,693 lb) | 768 kg (1,693 lb) | matches |
+| Weight on the front wheels |  | 45 % | no published figure found |
+| Power | 1006 hp | 1000 hp | matches |
+| Redline |  | 12000 rpm | no published figure found |
+| Driven wheels | rwd | rwd | matches |
+| Gears |  | 8 | no published figure found |
+| Tire, front |  | 280/45R18 | no published figure found |
+| Tire, back |  | 375/35R18 | no published figure found |
+| Rim, front |  | 18x11 in | no published figure found |
+| Rim, back |  | 18x13.5 in | no published figure found |
+| Offset, front |  | 30 mm | no published figure found |
+| Offset, back |  | 30 mm | no published figure found |
+| Lug nuts |  | 5 | no published figure found |
+| Bolt circle |  | 114.3 mm | no published figure found |
+
+| Test | Published | Game |
+|---|---|---|
+| 0 to 60 mph | 2.5 s | 2.51 s |
+| Top speed | 215 mph | 215 mph |
+| 60 to 0 mph | 55 ft | 55 ft |
+| Sideways grip | 1.8 g | 1.8 g |
+
+Sources: <https://www.formula1.com/> (guide to the 2026 car). Tests: 2026 F1 rules: about 1,000 hp (ICE + electric), 768 kg with driver. Times are typical F1 figures (0-100 km/h about 2.6 s, 0-200 km/h about 4.9 s), estimated. Estimate: 60-0 in about 55 ft (F1 cars brake at 4-5 g at high speed, much less at low speed).

@@ -13,7 +13,7 @@ const WIDTH = 0, RATIO = 1, RIM = 2, WIDE = 3;
  */
 export const STOCK = {
   mustang: { unit: 10.81, front: [305, 30, 20, 11], back: [305, 30, 20, 11] },
-  ford_mustang_mach1_2021: { unit: 10.01, front: [255, 40, 19, 9], back: [275, 40, 19, 9.5] },
+  ford_mustang_mach1_2021: { unit: 10.01, front: [255, 40, 19, 9.5], back: [275, 40, 19, 10] },
   ford_mustang_gtd_2025: { unit: 9.84, front: [325, 30, 20, 11.5], back: [345, 30, 20, 12] },
   ford_gt_2017: { unit: 10.8, front: [245, 35, 20, 8.5], back: [325, 30, 20, 11.5] },
   chevrolet_corvette_c8: { unit: 10.84, front: [245, 35, 19, 8.5], back: [305, 30, 20, 11] },

@@ -1,6 +1,6 @@
 // Car, tuning, tyre and look tables. Data only.
 
-export const CAR={name:'Ford Mustang Dark Horse SC',desc:'Supercharged 5.0L V8 track weapon. Fast, sharp and loose, but it hates the grass. Tune it, upgrade it, slide it.',len:52,wid:22,color:'#b3090b',
+export const CAR={name:'Ford Mustang Dark Horse SC',desc:'Supercharged 5.2L V8 track weapon. Fast, sharp and loose, but it hates the grass. Tune it, upgrade it, slide it.',len:52,wid:22,color:'#b3090b',
  base:{power:580,maxSpeed:813.6363636363636,brake:440,grip:2.1,hbGrip:1.0,oversteer:0.97,steerRate:3.25,yawResp:5,stability:1.2,drag:0.18,offroad:0.19,mass:1900,front:53,cgh:0.5}};
 export const PARAM_DEFS=[
  {k:'power',label:'Engine power',min:80,max:800,step:4,f:1.25,dstep:5,unit:' hp',desc:'Peak horsepower (drives acceleration)'},

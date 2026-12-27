@@ -87,7 +87,7 @@ test('on the car they stand on the hubs, with their front out and their words th
     const own = data.models[id].wheels[i];
     w.getMatrixAt(n, m);
     const at = new Vector3().setFromMatrixPosition(m), out = (Math.abs(at.z) - Math.abs(own.z)) / 0.01081;
-    assert.ok(Math.abs(out - (own.x > 0 ? 10 : 0)) < 1.5, `wheel ${i} stands ${out} mm out`);
+    assert.ok(Math.abs(out - (own.x > 0 ? HUBS[id].et[0] - 15 : HUBS[id].et[1] - 50)) < 1.5, `wheel ${i} stands ${out} mm out`);
     assert.equal(Math.sign(new Vector3(0, 0, 1).transformDirection(m).z), Math.sign(own.z));
     assert.ok(m.determinant() > 0, 'turned, not mirrored');
   });

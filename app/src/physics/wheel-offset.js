@@ -51,13 +51,13 @@ export function offsets(d, j, style = 'te37') {
   return [Math.max(-50, Math.ceil(j * HALF + 12 - BOWL - SUNK[3] - 72)), Math.floor(top)];
 }
 
-/** How the wheels of a car are bolted on: et: offset of its own wheels, front and back, mm; lugs: nuts; pcd: the circle they are on, mm. Sources and guesses: docs/te37.md. */
+/** How the wheels of a car are bolted on: et: offset of its own wheels, front and back, mm; lugs: nuts; pcd: the circle they are on, mm. Sources and guesses: docs/vehicle-specs.md. */
 export const HUBS = {
-  mustang: { et: [25, 50] }, ford_mustang_mach1_2021: { et: [45, 52] }, ford_mustang_gtd_2025: { et: [30, 50] }, ford_gt_2017: { et: [45, 40] },
-  chevrolet_corvette_c8: { et: [52, 60], pcd: 120 }, porsche_911_gt3rs_992_2023: { et: [45, 31], pcd: 130 }, toyota_ae86_trueno: { et: [18, 18], lugs: 4 },
-  cartoon_sports_car_orig: { et: [22, 22], pcd: 130 }, f150_raptor_r: { et: [34, 34], lugs: 6, pcd: 135 }, ford_bronco_4dr_2022: { et: [30, 30], lugs: 6, pcd: 139.7 }, redbull_rb22_2026: { et: [30, 30] },
+  mustang: { et: [26, 43] }, ford_mustang_mach1_2021: { et: [40, 52] }, ford_mustang_gtd_2025: { et: [30, 50] }, ford_gt_2017: { et: [45, 40] },
+  chevrolet_corvette_c8: { et: [52, 64], pcd: 120 }, porsche_911_gt3rs_992_2023: { et: [45, 31], pcd: 130 }, toyota_ae86_trueno: { et: [18, 18], lugs: 4 },
+  cartoon_sports_car_orig: { et: [22, 22], pcd: 130 }, f150_raptor_r: { et: [30, 30], lugs: 6, pcd: 135 }, ford_bronco_4dr_2022: { et: [30, 30], lugs: 6, pcd: 139.7 }, redbull_rb22_2026: { et: [30, 30] },
 };
-const USUAL = { et: [35, 35], lugs: 5, pcd: 114.3 };
+export const USUAL = { et: [35, 35], lugs: 5, pcd: 114.3 };
 /** A wheel of the player's choice on a car: { et: its offset, out: how far it stands further out than the car's own, both mm, lugs, pcd }. id: of the car. axle: front or back. size: as in tyre-size.js. wanted: { front, back } from the look, or nothing for the car's own offset, or for 0 on a small TE37. style: one of REAL_WHEELS. */
 export function mounting(id, axle, [, , d, j], wanted, style) {
   const hub = { ...USUAL, ...(Object.hasOwn(HUBS, id) ? HUBS[id] : undefined) }, own = hub.et[axle === 'front' ? 0 : 1], et = clamp(wanted?.[axle] ?? (small(d, style) ? 0 : own), ...offsets(d, j, style));
