@@ -28,6 +28,8 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - "Smooth mountain roads": "Mountain roads are smooth now, and only big hits shake the screen."
 - "Sound from the driver's seat": "In the cockpit view you now hear wind, tires, gravel and mud, and the trucks and the Dark Horse each have a cabin sound of their own."
 - "A flat six for the cartoon car": "It is a little 911, so now it sounds like one."
+- "Tilt steering": "Tilt steering reacts sooner and works the same however far you lean the phone back. If you raised Tilt sensitivity, you may want to lower it."
+- "Turning": stability control stays out of clean corners, and cars turn in a little sooner.
 - Mud, dirty cars and the three bogs still need a line.
 
 ## Next
