@@ -72,7 +72,7 @@ Camber as it comes: Dark Horse -1.2 and -1.1 (an owner quoting Ford: -1.21 and -
 
 **Shocks**: 35% of what stops all swinging on the car's own springs, as in step 1, now for each axle. They stay the same when the springs change, so stiffer springs need firmer ones. They work
 
-- when the body leans: the axle with the firmer shock takes the load sooner. Firmer in front is calmer at turn-in, firmer behind livelier;
+- when the body leans: the axle with the firmer shock takes the load sooner. Firmer in front than behind is calmer at turn-in, the other way round livelier (swing of the nose with 10/70% and 70/10%: GT3 RS 62 and 53%, C8 67 and 60, AE86 55 and 53, Mustang 48 either way). Firmer at both ends swings less in most cars;
 - when the nose dips or lifts (`squat.js`): springs and shocks of both axles, each with the square of its distance. The wheels now also feel what the shocks pass on, which they did not before;
 - over crests and dips: on every asphalt road with hills the wheels now carry what the suspension of `jumps.js` says, and not only on the measured track. This changes what the weight presses, not the downforce. The racing line, its colours and the opponents know the crests and dips of those roads too (`lineGround()`, over 22 m each way, our own choice, because heights from maps are rougher than a road).
 
