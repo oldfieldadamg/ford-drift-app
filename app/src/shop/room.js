@@ -43,7 +43,8 @@ void main() {
   vec3 colour = mod(look.w + 0.5, 16.0) >= 8.0 ? texture2D(signs, onSign).rgb : look.rgb, c;
   if (kind >= 3.0 && kind < 4.0) c = colour * glow;
   else {
-    vec3 l = pow(look.w > 15.5 ? light : texture2D(lights, onLit).rgb, vec3(2.2)) * ${about.bright.toFixed(1)}, back = reflect(v, n);
+    // a colour that fades to 0 across a face can end a hair below it at the edge, and its power is no number: one such point turned the paint of the whole car black on an iPhone
+    vec3 l = pow(max(look.w > 15.5 ? light : texture2D(lights, onLit).rgb, 0.0), vec3(2.2)) * ${about.bright.toFixed(1)}, back = reflect(v, n);
     // on a narrow bend a lamp is thinner than a point of the screen and would sparkle
     float bend = log2(1.0 + 64.0 * length(fwidth(back))), face = 1.0 - max(dot(-v, n), 0.0), shine = face * face * face * face * face;
     if (kind >= 4.0) {
@@ -68,6 +69,7 @@ void main() {
     else if (kind >= 1.0) c = colour * l + seen(at, back, 2.5 + bend) * (0.03 + 0.4 * shine);
     else c = colour * l;
   }
+  if (any(equal(floatBitsToUint(c) & 0x7f800000u, uvec3(0x7f800000u)))) c = vec3(0.0); // no number, or endless: asked by its bits, because graphics cards may take it for granted that this never happens
   gl_FragColor = vec4(c, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -92,7 +94,7 @@ async function load() {
 export async function loadRoom(gl) {
   const { shape, light, signs } = await load(), soft = { type: HalfFloatType, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter };
   const twin = new WebGLRenderTarget(4, 4, soft), cube = new WebGLCubeRenderTarget(512, soft);
-  const uniforms = { lights: { value: light }, signs: { value: signs }, twin: { value: twin.texture }, around: { value: null }, from: { value: new Vector3() }, room: { value: new Vector3(about.half[0], about.high, about.half[1]) }, car: { value: new Vector4(0, 0, -9, -9) }, body: { value: new Vector3(0.2, 1.4) }, feet: { value: [0, 1, 2, 3].map(() => new Vector4()) }, screen: { value: new Vector2(1, 1) }, mirrors: { value: 0 } };
+  const uniforms = { lights: { value: light }, signs: { value: signs }, twin: { value: twin.texture }, around: { value: null }, from: { value: new Vector3() }, room: { value: new Vector3(about.half[0], about.high, about.half[1]) }, car: { value: new Vector4(0, 0, -9, -9) }, body: { value: new Vector3(0.2, 1.4, 1) }, feet: { value: [0, 1, 2, 3].map(() => new Vector4()) }, screen: { value: new Vector2(1, 1) }, mirrors: { value: 0 } };
   const walls = new Mesh(shape, new ShaderMaterial({ uniforms, vertexShader: VERTEX, fragmentShader: FRAGMENT })), scene = new Scene();
   walls.frustumCulled = false;
   scene.add(walls);

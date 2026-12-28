@@ -17,6 +17,7 @@ const PARTS = ['body', 'drive']; // kinds of parts in the SHOP that sit under th
 
 /** Lowest points of a car's body over the platforms and over each block, in its own units, and the middle between its axles. */
 function under(car, metre) {
+  car.shell.updateMatrix(); // a car that was just chosen has not been drawn yet, and only drawing brings this up to date
   const { geometry, matrix } = car.shell, at = geometry.getAttribute('position'), index = geometry.index, x = car.wheels.map(w => w.x), mid = x.length ? (Math.max(...x) + Math.min(...x)) / 2 : 0;
   const blocks = [-1, 1].flatMap(a => [-1, 1].map(b => ({ x: mid + a * PAD[0] * metre, z: b * OFF * metre, y: Infinity }))), p = [new Vector3(), new Vector3(), new Vector3()];
   let low = Infinity;

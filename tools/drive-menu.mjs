@@ -140,7 +140,17 @@ async function visit({ newPage, origin, check }) {
   rides.push(await wheel(true));
   await page.click(press('part-engine'));
   rides.push(await wheel(false));
-  check('the lift goes up for the suspension, and up and down with its button', rides.every(Boolean), rides.join());
+  await page.click(press('page-garage'));
+  await page.click(press('part-cars'));
+  for (const id of ['mustang', 'toyota_ae86_trueno']) { // a car that is chosen while the shop is open
+    await page.click(press(`car-${id}`));
+    await page.waitForFunction(c => game.choice.car === c && !document.querySelector('#menu.busy'), id);
+    await page.click(press('lift'));
+    rides.push(await wheel(true));
+    await page.click(press('lift'));
+    rides.push(await wheel(false));
+  }
+  check('the lift goes up for the suspension, up and down with its button, and takes a new car along', rides.every(Boolean), rides.join());
   await page.click(press('page-drive'));
   await page.waitForFunction(() => !game.shopping.here, null, WAIT);
   check('no lift outside the shop', await page.locator(press('lift')).isHidden());

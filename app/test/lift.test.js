@@ -1,12 +1,13 @@
 // The lift in the tuner shop: it takes the car by its sills, the wheels hang down before they leave the floor, and it goes up for parts that sit under the car.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { BoxGeometry, Matrix4 } from 'three';
+import { BoxGeometry, Mesh } from 'three';
+import { place } from '../src/render/car-mesh.js';
 import { createLift, LIFT } from '../src/shop/lift.js';
 
 const METRE = 10.17, DT = 1 / 60;
-/** A box on four wheels, its floor so many units above the ground. */
-const box = (floor, x = [13, -13], ride = 0) => ({ shell: { geometry: new BoxGeometry(46, 8, 20), matrix: new Matrix4().makeTranslation(0, floor + 4, 0) }, wheels: x.flatMap(v => [{ x: v }, { x: v }]), ride });
+/** A box on four wheels, its floor so many units above the ground: in the large numbers of a car file and not drawn yet, like a car that was just chosen. */
+const box = (floor, x = [13, -13], ride = 0) => ({ shell: place(new Mesh(new BoxGeometry(46000, 8000, 20000)), { sc: 0.001, c: [0, floor + 4, 0] }), wheels: x.flatMap(v => [{ x: v }, { x: v }]), ride });
 const sim = bodyK => ({ params: { bodyK, ride: 0, softD: 0 } });
 
 /** Rides until it stands still. Returns what happened on the way: [{ t, high, off, give }]. */

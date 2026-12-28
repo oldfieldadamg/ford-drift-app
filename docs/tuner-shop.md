@@ -20,6 +20,12 @@ GARAGE, SHOP, SETUP and the Workshop show the car in a tuner shop; DRIVE, the st
 - The car's shade on the floor is a formula: how much of the light from above the body (length, width, height) and each tyre still let through (`beside()` in `room.js`). Darkest is the floor where a tyre stands on it. Without that the car seems to float (Adam, Dec 27), also with a reflection in the right place. `car.feet` has the tyres.
 - It is loaded when the first of its pages is opened. Until then, or without a connection, the car stays on its track.
 
+## Black paint on an iPhone (Dec 27)
+
+Adam's iPhone showed the paint black and grey blocks in the floor. The picture of the room that the car mirrors held points that are no number: a colour fades to 0 across a face, ends a hair below 0 at its edge, and the power of a negative number is no number. The blurred copies of that picture spread one such point over half of all directions, the paint turned black, and so did the car's picture for the floor. The software renderer of our checks hides it: it makes 0 of such a power. Measured here: about one point below 0 in each picture of 512 x 512. Writing such numbers into the reflection by hand gave the picture of the iPhone.
+
+So no shader takes the power of what could be below 0 (`app/test/shader-numbers.test.js` reads them all), and the room's shader throws away what is no number before it is drawn.
+
 ## The lift under the car
 
 A double scissor lift, set into the floor: while it is down nothing stands before the car. SHOP raises the car by itself for Suspension and Drivetrain, because those parts sit under it; the button in the corner beside the car does it on every page in the shop, and has the last word until another kind of parts is opened. SETUP leaves the car on the floor, because there one wants to see its ride height.

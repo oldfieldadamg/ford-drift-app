@@ -50,7 +50,7 @@ void main() {
  float r0 = texture2D(grainMap, a).r + texture2D(grainMap, b).r, r1 = texture2D(grainMap, a + vec2(E, 0.0)).r + texture2D(grainMap, b + vec2(0.0, E)).r, r2 = texture2D(grainMap, a + vec2(0.0, E)).r + texture2D(grainMap, b + vec2(E, 0.0)).r;
  slope += (vec2(r1, r2) - r0) * 0.55 * near * smoothstep(0.0, 0.3, deep);
  vec3 n = normalize(vec3(-slope.x, 1.0, -slope.y));
- float up = max(dot(n, eye), 0.03), mirror = 0.02 + 0.98 * pow(1.0 - up, 5.0);
+ float up = clamp(dot(n, eye), 0.03, 1.0), mirror = 0.02 + 0.98 * pow(1.0 - up, 5.0);
  vec3 r = reflect(-eye, n); r.y = abs(r.y);
  vec3 above = mix(horizon, top, pow(r.y, 0.45)) * 0.92;
  // The truck stands in the way of the sky, roughly as a box: its dark mirror image is what makes the water look wet.
