@@ -2,7 +2,7 @@
 
 Overwrite this file at the end of each session. One page at most: what is in flight, not history.
 
-**Updated:** Dec 27, 2026. 6.1 is the current version (Adam: "Push this as it is", and for the wheels "roll it in").
+**Updated:** Dec 27, 2026, 11 PM ET. 6.1 is live. **6.2 is put together on `claude/project-thread-ddwlg6` and on `/test/`, not released:** it waits for Adam to drive a truck on dirt there and say so.
 
 ## Now
 
@@ -12,17 +12,15 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - The tighter database rules (`firebase/firestore.rules`) are live in Firebase since Dec 26 and the same as the file here; they accept boards of 5.9 to 9.99.
 - Japan's mapping agency (GSI) has not said whether a public game from its heights needs approval. Adam released Minami knowing that. If the agency asks, take the track out. Keep its credit in HELP and README.
 - Going back to v4.8 takes one command and a push: "Releasing" in `CLAUDE.md`.
-- On trial, not in 6.1: the parts shop at `/test-shop/` (branch `claude/project-thread-ddwlg6`).
-- On trial, not in 6.1: how the cars look (`docs/car-look.md`), at `/test-look/` (branch `claude/project-thread-lxtmr7`, source only). Before its release: `node tools/car-cards.mjs`, because the garage's small pictures still show the old look. It meets the parts shop's branch in `car.js`, `materials.js`, `renderer.js` and `stage.js`.
-- `/test/` is put together on the branch `claude/project-thread-fi2ryi`: start it from `main` now, `npm run build:test`, and only `test/` goes to `main`.
+- 6.2 holds: parts shop, tuner shop with a lower lift, the car look of `claude/project-thread-lxtmr7` (`docs/car-look.md`), the real dirt grip of `claude/project-thread-q0xcm7`, buttons beside a held pedal (`input/second-finger.js`, from `claude/project-thread-fi2ryi`). Version number, What's New, README and garage pictures are done. Lap and stage times and ghosts on dirt from before are set aside once (`core/new-grip.js`, `save.before62`). A release only needs the go-ahead, a fresh `main` merged in and a push. An F1 livery may follow from the look branch.
+- `/test/` is put together on the branch `claude/project-thread-ddwlg6`: merge `main` first, `npm run build:test`, and only `test/` goes to `main`.
 
 ## On trial on `/test-shop/` since Dec 27, from `claude/project-thread-ddwlg6` (on top of 6.1; not in the live game)
 
-- **SHOP and SETUP** (`docs/parts.md`; Adam picked "Shop and setup" on Dec 27): real parts for each car with their figures shown before you fit them, five simple settings, all sliders opened by parts, Free build off the online boards. Upgrades in levels are gone and paid back. Do not release without Adam's word.
+- **SHOP and SETUP** (`docs/parts.md`; Adam picked "Shop and setup" on Dec 27): real parts for each car with their figures shown before you fit them, five simple settings, all sliders opened by parts, Free build off the online boards. Upgrades in levels are gone and paid back. Goes out with 6.2, only with Adam's word.
 - **Tuner shop** (`docs/tuner-shop.md`): the car stands in it on GARAGE, SHOP, SETUP and the Workshop. Adam, Dec 27: likes the figures before you fit a part, "we really need a tuner shop environment for that like the other games". Adam's first look, Dec 27: "a step in the right direction"; the truck seemed to float, no lift was to be seen, and settings were hit while swiping sideways. All three are changed; not judged again yet. v4.8's Workshop could raise the car on a lift, ours only has them standing there. Offered next: a camera that moves to the part, a dyno sheet, pictures of the parts.
 - 6.1 is merged in (Dec 27). **Lift under the car** (Adam: "Yeah let's give it a try"): `shop/lift.js`; up by itself for Suspension and Drivetrain in the SHOP, elsewhere with the button at the car. Adam, Dec 27: "Make sure lift is appropriate animated, and doesn't go as high", so it now stops when the wheels are 0.3 m off the floor and the camera never looks under the car. First look on the iPhone, Dec 27, 9:10 PM: paint black, grey blocks in the floor, lift up without the car. Causes found and fixed (`docs/tuner-shop.md`); two later pictures from the phone (10:12 and 10:14 PM) show no black paint and no blocks, Adam: "appears to be more gone".
 - To judge: prices (a fifth of the dollars, in credits), whether Simple is enough, and whether locked sliders are welcome.
-- What's New, five lines: ["Tuner shop", "Your car stands in a workshop while you pick, build and set it up."], ["Parts shop", "Real parts for each car, from pulleys and coilovers to tires, each with what it does to the car before you fit it. Your old upgrades are paid back in credits."], ["Set the car up", "TUNING is SETUP now. Five simple settings, or every slider that your parts open, with a before-and-after test drive."], ["Free build", "Opens every slider without parts, as before. Those runs stay off the online boards."], ["Garage", "Cars, paint and wheels."]
 
 ## Next
 
@@ -41,7 +39,7 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - **Simulated engine sounds** (`docs/engine-sound.md`), new in 5.7. Adam on the sample page: "a definite improvement"; not heard in the game yet. Ask how it runs on the phone: the cost was never measured there. Settings, Sound, Engine sound goes back to the earlier sounds.
 - **Sound in the driver's seat**, on branch `claude/project-thread-6cdglw`, on `/test/` (`docs/engine-sound.md`). Adam, Dec 26: cartoon car great, trucks fine, Dark Horse "still sounds like the old sound inside". Its engine mounts drowned the exhaust; changed (the GTD too), Adam has not heard it yet. The Mach 1 has the same trait and is unchanged. Adam will listen to the wind later.
 - Not judged by Adam yet: the water in the Proving Ground's crossing. Water in own tracks and on the other dirt tracks is still the old flat splash.
-- **Real dirt grip**, on branch `claude/project-thread-q0xcm7`, not on `/test/` yet: high range has 0.68 too, for opponents and the racing line as well, plus the push of earth that piles up in front of a tyre sliding sideways ("The same earth in high range" in `docs/soft-ground.md`). Trucks turn about 45% wider at the same speed and lap Badlands 13 s slower. Adam has not driven it; in 5.3 they found that trucks with this grip did not turn enough. Lap times on dirt no longer compare with old ones. What's New: "Real grip on dirt: trucks slide wider, brake longer, and dig in when they slide sideways off the road."
+- **Real dirt grip**, in 6.2 and on `/test/`: high range has 0.68 too, for opponents and the racing line as well, plus the push of earth that piles up in front of a tyre sliding sideways ("The same earth in high range" in `docs/soft-ground.md`). Trucks turn about 45% wider at the same speed and lap Badlands 13 s slower. Adam has not driven it; in 5.3 they found that trucks with this grip did not turn enough. Lap times on dirt no longer compare with old ones.
 - The cockpit view: Adam said "not right atm in some cars". Ask which zoom and height they end up with; they could become the usual ones.
 - Opponents leave no ruts yet. Two limits in `jumps.test.js` are a little wider for the soft ground (0.09 s, 32).
 - Counter-steer help only steers now, with the same numbers for every car and truck, and never touches the gas (Adam, Dec 27). So at full gas on dirt trucks slide at about 24 degrees with opposite lock again, instead of 9 with the wheels in the corner; Adam has not driven it yet. ABS, traction and stability control still do nothing on dirt.
