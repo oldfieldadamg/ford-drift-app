@@ -79,11 +79,12 @@ static std::vector<EngineSpec> cars() {
     o.steep = 0.93; o.exNoise = 0.5; o.crackle = 0.4; o.plateDia = 0.048; o.runnerLen = 0.21; o.hornLen = 0.10; o.apart = 0.10; o.inLevel = 1.23; o.mechLevel = 0.28; // cam with solid lifters
     list.push_back(o);
     EngineSpec t; t.name = "911 Turbo S"; // 3.745 flat six: 102 x 76.4 mm, 8.7:1, 7200 rpm, 640 hp at 6750, two turbos with variable vanes, 1.55 bar (Porsche, Car and Driver). 1-6-2-4-3-5, so the banks take turns
-    t.cyl = layout(even(6), {0, 1}, {0.24, 0.27, 0.30, 0.25, 0.28, 0.26}); // cast manifolds, short: the turbos sit right under the heads
+    t.cyl = layout(even(6), {0, 1}, {0.32, 0.36, 0.40, 0.33, 0.37, 0.35}); // manifold and the turbo's spiral housing
     t.litres = 3.745; t.boreStroke = 1.335; t.compression = 8.7; t.rodRatio = 1.8; t.idle = 700; t.redline = 7200; t.inertia = 0.15;
-    t.evo = 126; t.evc = 376; t.burnVar = 0.03; t.headerDia = 0.042;
-    t.exhaust = {{0.08, 0.052, 5000, 0.95, TURBINE}, {0.12, 0.125, 6000, 0.97, CAT}, {0.35, 0.070, 8000, 0.97}, {0.42, 0.130, 1300, 0.95}, {0.25, 0.080, 9000, 0.98}};
-    t.crossAfter = 3; t.crossMix = 0.5; t.crackle = 0.15; t.inLevel = 0.2; t.mechLevel = 0.10;
+    t.evo = 126; t.evc = 376; t.burnVar = 0.05; t.headerDia = 0.042;
+    // Lengths, muffler, crossing and noises are fitted to recordings of 911 Turbos (docs/engine-sound.md): Porsche gives none. Little crossing: each bank has its own way to its own pipes, and is heard by itself.
+    t.exhaust = {{0.32, 0.052, 5000, 0.95, TURBINE}, {0.12, 0.125, 6000, 0.97, CAT}, {0.20, 0.070, 8000, 0.97}, {0.68, 0.146, 1050, 0.95}, {0.60, 0.080, 9000, 0.98}};
+    t.crossAfter = 3; t.crossMix = 0.27; t.steep = 0.89; t.exNoise = 0.8; t.crackle = 0.15; t.inLevel = 0.2; t.mechLevel = 0.20;
     t.block = {{1100, 2400, 4300}};
     t.blown = Blown::Turbo; t.boostBar = 1.55; t.spool = 0.6; t.shaftHz = 2300; t.whistle = 1; t.bov = Valve::BlowOff; t.bovLevel = 0.2;
     list.push_back(t);
@@ -111,7 +112,7 @@ static CabinSpec cabinOf(int car) {
     if (car == 6) { c.open = true; }
     if (car == 8) { c.leak = 1.25; c.bay = 1.5; c.exhaust = 1.15; c.shake = 1.1; c.length = 1.75; c.width = 1.45; } // engine behind a window at the driver's back
     if (car == 9) { c.leak = 12; c.bare = 0.4; c.bay = 0.6; c.exhaust = 3.1; c.shake = 0.22; c.length = 1.45; c.width = 1.40; c.head = 0.55; } // GT40: a race car without mats, plastic windows with vents, carburetors a hand's breadth behind the driver's head. Matched to two laps of Spa filmed from inside: hardly quieter than outside
-    if (car == 10) { c.leak = 1.25; c.bay = 1.5; c.exhaust = 1.2; c.length = 1.95; c.width = 1.42; } // 911 Turbo S: the GT3 RS's body with sound deadening
+    if (car == 10) { c.leak = 1.8; c.bay = 2.2; c.exhaust = 1.0; c.length = 1.95; c.width = 1.42; } // 911 Turbo S: about half way from a closed saloon to a recording from the seat, whose windows may have been open
     if (car == 11) { c.length = 2.45; c.width = 1.42; } // 525i: a quiet saloon, all behind a full bulkhead
     // The two trucks borrow an engine from a car, but not its cabin. Engine in front, behind a full bulkhead, pipes far behind the seats.
     if (car == 90) { c.exhaust = 0.8; c.length = 2.70; c.width = 1.69; c.head = 0.38; } // F-150 Raptor R, four doors: shoulder room 66.7 in (Ford); length up to the rear window from the two leg rooms, estimated
