@@ -132,7 +132,7 @@ def slide(P):
 FIN = slide(FIN)
 
 
-def bed(P, wide, over, soft, loop=False, keep=False, dip=None, steep=MOST, leave=0, most=.12):
+def bed(P, wide, over, soft, loop=False, keep=False, dip=None, steep=MOST, leave=0, most=.12, tilt=.05):
     """Levels the ground along a way. keep: only where it is steeper or leans more than it may, the rest stays as it is. leave: 1 where nothing may be touched."""
     global ground, gauss
     gauss = gaussian_filter(ground, 1.2)
@@ -140,6 +140,12 @@ def bed(P, wide, over, soft, loop=False, keep=False, dip=None, steep=MOST, leave
     b = gaussian_filter1d(h, soft, mode='wrap' if loop else 'nearest')
     if dip is not None: b = dip(b)
     if keep: most = steep
+    if tilt < .05:                                # a long climb: first in steps of 16 m, or it takes for ever
+        q = np.arange(0, len(b), 16); a = b[q].copy()
+        for _ in range(20000):
+            e = np.clip(np.diff(a), -most * 15, most * 15) - np.diff(a)
+            a[1:] += e * .49; a[:-1] -= e * .49
+        b = b + np.interp(np.arange(len(b)), q, a - b[q])
     for _ in range(6000):
         g = np.diff(np.r_[b, b[0]] if loop else b)
         e = np.clip(g, -most, most) - g
@@ -158,7 +164,7 @@ def bed(P, wide, over, soft, loop=False, keep=False, dip=None, steep=MOST, leave
         w = need[k] * (1 - ease((d - wide) / over))
         b = h * (1 - need) + b * need
     else:
-        lean = np.clip(gaussian_filter1d(c, 12, mode='wrap' if loop else 'nearest') * .3, -.05, .05)
+        lean = np.clip(gaussian_filter1d(c, 12, mode='wrap' if loop else 'nearest') * .3, -tilt, tilt)
         w = 1 - ease((d - wide) / over)
     ground = ground * (1 - w) + (b[k] + lean[k] * np.clip(y, -wide - over, wide + over)) * w
     b = at(ground, P)
@@ -301,8 +307,8 @@ for (a, b, level), deep in zip(POOLS, (.3, .4, .5, .35)):
     share = ease((q - a + 6) / 7) * ease((b + 1 - q) / 3)
     ground = np.minimum(ground, ground + ((level - deep) - ground) * share[k] * ease((4.6 - d) / 2.4))
     print('pool', a, b, level, deep, 'drop in', (floor[a - 6] - level + deep).round(2))
-bed(SNOW := way(east.SNOW), 3.4, 8, 12, most=.17)
-bed(DOWN := way(east.DOWN), 3.4, 8, 10, most=.2)
+bed(SNOW := way(east.SNOW), 4.4, 9, 22, most=.135, tilt=.02)    # with a third of the grip of a road, a road over snow has to be flatter
+bed(DOWN := way(east.DOWN), 4.4, 9, 18, most=.165, tilt=.02)
 smooth = gaussian_filter(ground, 1.5)
 slope = np.hypot(*np.gradient(smooth))
 k = timber['share']
@@ -325,10 +331,11 @@ far = edge[i, j] * (1 - ease(away / 700)) + 14 * n * ease(away / 300) * (1 - eas
 def grid(h, x0, z0, G, step=.01, steps=False):
     d = np.round(h / step).astype('<i2')
     if steps:                                     # smaller: from one point to the next, a byte each; the first of a row from the one above
-        e = np.diff(d.astype(int), axis=1, prepend=0)
-        e[1:, 0] = np.diff(d[:, 0].astype(int))
-        base = int(d[0, 0]); e[0, 0] = 0
-        assert abs(e).max() < 128, abs(e).max()
+        d = d.astype(int)
+        e, base = np.zeros_like(d), int(d[0, 0])
+        for i in range(1, len(d)): e[i, 0] = np.clip(d[i, 0] - base - e[:i, 0].sum(), -127, 127)
+        at_ = base + np.cumsum(e[:, 0])
+        for j in range(1, d.shape[1]): e[:, j] = np.clip(d[:, j] - at_, -127, 127); at_ = at_ + e[:, j]     # what is too steep for a byte goes on in the next point
         return {'x0': x0, 'z0': z0, 'G': G, 'nx': h.shape[1], 'nz': h.shape[0], 'base': base * step, 'step': step, 'steps': 1, 'd': base64.b64encode(e.astype('i1').tobytes()).decode()}
     return {'x0': x0, 'z0': z0, 'G': G, 'nx': h.shape[1], 'nz': h.shape[0], 'base': 0, 'step': step, 'd': base64.b64encode(d.tobytes()).decode()}
 

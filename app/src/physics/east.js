@@ -34,7 +34,7 @@ const ROOTS = { wagon: [[60, 96, 16, 0.06], [214, 262, 26, 0.075], [955, 992, 20
 /** Boulders and stones, as STONY in park.js. */
 export const EAST_STONY = { wagon: [[1560, 1606, 46, 0.24]], creek: [[196, 238, 34, 0.26], [258, 360, 90, 0.36], [382, 535, 130, 0.4], [556, 640, 84, 0.46], [668, 785, 96, 0.36], [806, 842, 28, 0.26]] };
 /** Holes of mud: from, to, how deep the hole is, how deep the mud in it. */
-export const MUDS = { wagon: [[446, 460, 0.24, 0.26], [822, 838, 0.3, 0.3]], creek: [[930, 946, 0.26, 0.28]], down: [[846, 866, 0.18, 0.2]] };
+export const MUDS = { wagon: [[446, 460, 0.24, 0.26], [822, 838, 0.3, 0.3]], creek: [[930, 946, 0.26, 0.28]], down: [[796, 812, 0.18, 0.2]] };
 /** Ruts that years of wheels have worn: from, to, how deep. */
 const RUTS = { wagon: [[1190, 1276, 0.2], [500, 560, 0.12]], creek: [[866, 892, 0.24]], down: [[770, 840, 0.14]] };
 const LEANS = { wagon: [[1040, 1092, 0.1], [1500, 1546, -0.11]], creek: [[180, 205, 0.1]] }; // off camber: from, to, rise for each metre to the right
@@ -89,25 +89,31 @@ const plainOf = (id, rough) => (near, s, y, stone) => {
 /** The part of the creek that is stream bed: wet stones and gravel. */
 export const BED = [196, 846];
 /** What lies on each of these trails at s, y; see LIES in park.js. stone: from its stones. */
-export const eastLies = stoneAt => Object.fromEntries([['timber', 0.03], ['wagon', 0.045], ['creek', 0.05], ['snowline', 0.03], ['down', 0.04]].map(([id, rough]) => { const lies = plainOf(id, rough); return [id, (near, s, y) => { const on = lies(near, s, y, stoneAt(near, s, y)); if (id === 'creek') on.bed = between(s, ...BED, 6); if (id === 'snowline' || id === 'down') on.drift = driftAt(id, s, y); if (on.drift) on.h += on.drift; return on; }]; }));
+export const eastLies = stoneAt => Object.fromEntries([['timber', 0.03], ['wagon', 0.045], ['creek', 0.05], ['snowline', 0.03], ['down', 0.04]].map(([id, rough]) => { const lies = plainOf(id, rough); return [id, (near, s, y) => { const on = lies(near, s, y, stoneAt(near, s, y)); if (id === 'creek') on.bed = between(s, ...BED, 6); if (id === 'snowline' || id === 'down') { on.drift = driftAt(id, s, y); on.bank = bankAt(ENDS[id], s, y); on.h += on.drift + on.bank; } return on; }]; }));
 
 // ---- snow. On the trails it is driven hard, beside them it lies as deep as it fell
-const LOOSE = 0.05; // m of loose snow on the packed road
+const THIN = 0.3, LOOSE = 0.05; // m of loose snow on the packed road
 /** Stretches that are different: from, to, soil, how deep. */
 const STRETCHES = {
-  snowline: [[452, 498, 'ice', 0], [1196, 1390, 'snow', 0.4], [1560, 1640, 'snow', 0.25]],
-  down: [[60, 150, 'snow', 0.35], [330, 372, 'ice', 0], [520, 640, 'snow', 0.3]],
+  snowline: [[526, 576, 'ice', 0], [1196, 1390, 'snow', 0.4], [1560, 1640, 'snow', 0.25]],
+  down: [[60, 150, 'snow', 0.35], [214, 262, 'ice', 0], [520, 640, 'snow', 0.3]],
 };
 /** Drifts that the wind laid across the road: s, how high, half as long, loose all the way down. */
-const DRIFTS = { snowline: [{ s: 720, high: 0.42, half: 5 }, { s: 1040, high: 0.5, half: 6 }, { s: 1052, high: 0.36, half: 4.5 }], down: [{ s: 232, high: 0.5, half: 6 }] };
+const DRIFTS = { snowline: [{ s: 720, high: 0.42, half: 5 }, { s: 1040, high: 0.5, half: 6 }, { s: 1052, high: 0.36, half: 4.5 }], down: [{ s: 318, high: 0.45, half: 6 }] };
+const ENDS = { snowline: { id: 'snowline', half: 3.3, length: 1758, from: 190 }, down: { id: 'down', half: 3, length: 700, from: 12 } };
+/** What the plow pushed aside: a bank along both sides of the snow roads. It stops a truck that slides, gently. */
+const BANK = { from: 0.2, wide: 1.9, high: 0.55 };
+const bankAt = (t, s, y) => { const u = (Math.abs(y) - t.half - BANK.from) / BANK.wide; return u > 0 && u < 1 ? BANK.high * Math.sin(u * Math.PI) ** 2 * (0.85 + 0.25 * noise(s * 0.3, y > 0 ? 1 : 7, 99)) * between(s, t.from, t.length - 20, 40) : 0; };
 function driftAt(id, s, y) { let h = 0; for (const { s: at, high, half } of DRIFTS[id] || []) { const u = (s - at - 0.5 * y) / half; if (Math.abs(u) < 1) h = Math.max(h, high * (1 - u * u) ** 2 * (0.9 + 0.15 * noise(y * 0.7, at, 98))); } return h; }
 /** The snow at a point: { soil, deep } or null. natural: how deep it fell, m. p, on: near() and lies() of park.js. */
 export function snowOn(p, on, natural) {
   if (natural < 0.03) return null;
-  const t = p.trail, wide = t ? ease((p.d - t.half) / 1.3) : 1;
+  const t = p.trail, wide = t ? ease((p.d - t.half) / 4) : 1; // a soft shoulder
   if (!t || wide >= 1) return { soil: 'snow', deep: natural };
+  if (natural < THIN) return wide > 0.3 ? { soil: 'snow', deep: natural * wide } : null; // wheels have worn thin snow off the road
   let soil = 'packed', deep = Math.min(LOOSE, natural);
   for (const [from, to, kind, m] of STRETCHES[t.id] || []) { const k = between(p.s, from, to, 6); if (k > 0.5 || kind === 'snow' && k > 0.1) { soil = kind; deep = kind === 'ice' ? 0 : deep + (Math.min(m, natural) - deep) * k; } }
+  if (on?.bank > 0.04) { soil = 'snow'; deep = Math.max(deep, on.bank); }
   if (on?.drift > 0.04) { soil = 'snow'; deep = Math.max(deep, on.drift + LOOSE); }
   deep += (natural - deep) * wide;
   return { soil: deep > 0.09 && soil !== 'snow' ? 'snow' : soil, deep };
@@ -146,7 +152,7 @@ export const EAST_SIGNS = [
   { trail: 'wagon', s: 1184, text: ['DEEP RUTS', '8 INCHES. STRADDLE THEM'] }, { trail: 'wagon', s: 1232, text: ['CEDAR CREEK, RIGHT', 'RATED 6. LOCKERS'] }, { trail: 'wagon', s: 1552, text: ['ROCK GARDEN', 'STONES TO 9 INCHES'] },
   { trail: 'creek', s: 12, text: ['CEDAR CREEK  RATED 6', 'ONE WAY DOWN. LOCKERS'] }, { trail: 'creek', s: 82, text: ['ROOT LEDGES', '10 AND 12 INCHES DOWN'] }, { trail: 'creek', s: 188, text: ['STREAM BED', 'WET ROCK: HALF THE GRIP'] }, { trail: 'creek', s: 308, text: ['LEDGE', '13 INCHES DOWN'] },
   { trail: 'creek', s: 424, text: ['LOG JAM', '14 INCHES'] }, { trail: 'creek', s: 460, text: ['LEDGE', '16 INCHES DOWN'] }, { trail: 'creek', s: 598, text: ['THE SPILLWAY', '18 INCHES DOWN'] }, { trail: 'creek', s: 850, text: ['WAY OUT', 'RUTS AND ROOTS'] },
-  { trail: 'snowline', s: 14, text: ['SNOWLINE  RATED 4', '12 PSI. SNOW FROM HERE UP'] }, { trail: 'snowline', s: 436, text: ['ICY CORNER', 'NO BRAKES, NO GAS'] }, { trail: 'snowline', s: 706, text: ['SNOWDRIFT', '16 INCHES'] }, { trail: 'snowline', s: 1026, text: ['SNOWDRIFTS', '20 INCHES. TAKE A RUN'] },
+  { trail: 'snowline', s: 14, text: ['SNOWLINE  RATED 4', '12 PSI. SNOW FROM HERE UP'] }, { trail: 'snowline', s: 508, text: ['ICE', 'NO BRAKES, NO GAS'] }, { trail: 'snowline', s: 706, text: ['SNOWDRIFT', '16 INCHES'] }, { trail: 'snowline', s: 1026, text: ['SNOWDRIFTS', '20 INCHES. TAKE A RUN'] },
   { trail: 'snowline', s: 1184, text: ['NOT PLOWED', '16 INCHES. KEEP MOVING'] }, { trail: 'snowline', s: 1540, text: ['THE PASS', '510 FEET ABOVE CAMP'] },
-  { trail: 'down', s: 12, text: ['BACKSIDE  RATED 5', '240 FEET DOWN, TO 25%'] }, { trail: 'down', s: 316, text: ['ICE', 'SLOW DOWN BEFORE IT'] }, { trail: 'down', s: 680, text: ['WASHOUT', '14 INCHES'] },
+  { trail: 'down', s: 12, text: ['BACKSIDE  RATED 5', '240 FEET DOWN, TO 25%'] }, { trail: 'down', s: 192, text: ['ICE', 'SLOW DOWN BEFORE IT'] }, { trail: 'down', s: 680, text: ['WASHOUT', '14 INCHES'] },
 ];
