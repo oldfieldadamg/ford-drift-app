@@ -30,7 +30,7 @@ varying float vSoil; uniform vec4 uEarths[11]; // colour of the soils when turne
 vec3 hollowNormal; vec4 topLook;
 float hollowKind() { // what the ground is here, before anything else is worked out
  vec2 at = (vPlace.xz - uTopAt.xy) * uTopAt.z;
- topLook = textureLod(uTopLook, at, 0.0);
+ topLook = textureLod(uTopLook, at, 0.0); vTrail = textureLod(uTopShape, at, 0.0).a;
  float k = floor(texelFetch(uTopLook, ivec2(at * vec2(textureSize(uTopLook, 0))), 0).a * 255.0 + 0.5);
  if (k < 0.5 || !shaped(vPlace.xz)) discard;
  return k;

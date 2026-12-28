@@ -5,6 +5,8 @@ import { AREA, DEEP, GRIP, HIGH, inLab, LONG, ROAD, ROWS, stripAt, WIDE } from '
 import { clamp } from '../../physics/util.js';
 import { board } from './proving-ground.js';
 import { FIELD } from '../../physics/east.js';
+import { waymarks } from './waymarks.js';
+import { trailMark } from '../trail-marks.js';
 import { buildRidge, floorOf, FROM, trailOf, whiten } from './ridge.js';
 import { sandstone } from './rock-trail.js';
 
@@ -16,7 +18,7 @@ const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), times = (c, k) => 
 const screen = text => [1, 3, 5].map(i => parseInt(text.slice(i, i + 2), 16) / 255);
 const inCamp = (x, z, over = 0) => Math.hypot((x - CAMP[0]) / (CAMP[2] + over), (z - CAMP[1]) / (CAMP[3] + over));
 
-/** For measured.js: { colour, m } of the ground. high: its height in game units. flat: 1 on the level, 0 on a wall. */
+/** For measured.js: { colour, m, trail } of the ground. high: its height in game units. flat: 1 on the level, 0 on a wall. */
 export function parkLook(park, px, pz, high, flat) {
   const x = px / METRE, z = pz / METRE, red = ease((park.grows('red', x, z) - 0.5 + 0.12 * noise(x / 3, z / 3, 12)) * 5 + 0.5), bare = park.bare(x, z), p = park.near(x, z), on = park.lies(p), dune = ease((park.grows('sand', x, z) - 0.5 + 0.1 * noise(x / 4, z / 4, 23)) * 4 + 0.5);
   let colour = mix(mix(GRASS, DRY, clamp(0.45 + 0.4 * noise(x / 24, z / 24, 13) + 0.25 * noise(x / 5, z / 5, 14), 0, 1)), FLOOR, 0.75 * ease(park.grows('trees', x, z) * 1.5 - 0.2));
@@ -44,9 +46,10 @@ export function parkLook(park, px, pz, high, flat) {
     if (at) colour = mix(colour, at.strip.id === 'rock' ? sandstone(px, pz, high, flat) : at.strip.id === 'wetRock' ? times(sandstone(px, pz, high, flat), 0.5) : times(at.strip.id === 'deepbog' ? mix([0.29, 0.21, 0.135], SOUP, ease((HIGH - 0.17 - high / METRE) / 0.2)) : LAB[at.strip.id] || BED, 1 + 0.06 * noise(x / 2.5, z / 2.5, 22)), ease(at.in / 0.8 + 0.2));
     return { colour, m: 11 };
   }
+  const trail = p.trail && p.d < p.trail.half + 3.4 && bare < 0.5 && dune < 0.3 && camp > 1 && !(on?.bed > 0.5 || on?.rock > 0.5) ? { id: p.trail.id, s: p.s, mark: trailMark(p.y, p.trail.half) } : undefined;
   const under = park.level - high / METRE;
   if (under > -0.6 && z > 632 && x < 440 && x > 100) { colour = mix(colour, SHORE, ease((under + 0.5) / 0.4)); if (under > 0) colour = mix(colour, BED, ease(under / 0.1)); }
-  return { colour, m: 11 };
+  return { colour, m: 11, trail };
 }
 
 /** What grows at a point (game units), for render/grass.js. chance: 0 to 1, always the same at the same point. */
@@ -95,6 +98,7 @@ export function buildPark(X) {
   plants(X, { ground, far, dry });
   buildRidge(X, { boards, far: (x, z) => { const { trail, d } = park.near(x, z); return trail ? d - trail.half : 99; }, trunk: (x, z, way, r) => { X.trees.push({ x: x * METRE, y: ground(x * METRE, z * METRE) - 1, z: z * METRE, set: 'cascades', kind: 'oldfir', tall: 34 * METRE, turn: r * 40, tint: [1.12, 1.12, 1.06, 0], bush: false }); X.trunks.push([x * METRE, z * METRE, r * METRE]); } });
   camp(X, boards);
+  boards.push(...waymarks(X, SIGNS, (x, z) => { x /= METRE; z /= METRE; return far(x, z) > 0.9 && dry(x, z) && inCamp(x, z) > 1.1; }));
   rec.off--;
   X.boards = boards;
 }

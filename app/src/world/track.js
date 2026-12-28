@@ -50,13 +50,13 @@ export function createTrack({ key, track, pad, zones, world, lush = true, phone 
     woods, height, group, land, crowd: world.crowd,
     /** night: 0 to 1, for the light towers. sky: from skyFor(). env: the reflections. */
     light(night, sky, env) { lamps.set(night); canopy.sun(sky); camp.light(sky); parked.setEnv(env); },
-    /** state: sim.state. dt: seconds since the last picture. */
-    update(state, dt = 0) {
+    /** state: sim.state. dt: seconds since the last picture. view: { eye, target } of the camera. */
+    update(state, dt = 0, view) {
       land.update(state);
       objects.update(state);
       people.update(state);
-      trees.update(state);
-      firs.update(state);
+      trees.update(state, view);
+      firs.update(state, view);
       grass.update(state);
       canopy.update(state, shaded);
       camp.update(state, dt);

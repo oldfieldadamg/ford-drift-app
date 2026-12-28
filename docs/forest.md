@@ -64,3 +64,13 @@ What cost the most there: the real trees near the car. Their leaves lie over eac
 | a picture | 281 ms | 223 ms |
 | slowest place | 316 ms | 240 ms |
 | the forest's part of it | 112 ms | 55 ms |
+
+## Trunks, and trees that keep their detail (Dec 28, 2026)
+
+Adam in Timber Ridge: "Tree detail draw distance is a bit short and a lot of disappearing trunks", then in Endless Trail: "Same invisible trunk issue [...] causing wrecks as well".
+
+- **Why trunks were missing:** wood has no place on the picture of the leaves, so its points said 0, 0. There the picture is empty, and the shader cut every trunk and branch out as if it were a hole between leaves. That was so for all real shapes since the first grown trees; the flat pictures further away do show trunks, so a trunk vanished as one came close, and the tree still stopped the truck. Wood now skips the picture (`vLeaf` is -1) and has the colour of its bark (`bark` in the files, `bunch` in `render/trees.js`) with furrows from the 512 picture. `woods.test.js` checks it for every set.
+- **Two sets on one track shared one number** for how far real shapes reach (`trees` and `cascades` in the park and on the Endless Trail). The last one won, so trees of the other set could be neither shape nor picture. Each set has its own numbers now.
+- **Further:** in the woods of the park real shapes reached 22 to 33 m, now 50 to 65 m at eye level ahead. The camera only asks for trees ahead of it or within 13 m of the car (`ROUND`, `SIDEWAYS` in `tree-shader.js`), and beyond the nearest 18 (14 on a phone) a tree has a third of its bunches of leaves, each 1.6 times as wide (`SPLIT`, `simpler()`). The bunches grow and shrink with distance, so nothing jumps. No download: the simple shapes are made from the full ones when a track starts. Only `trees` and `cascades` do this; the other sets keep `MOST`.
+- **Beside the camera** wood is there from 1.4 m on, leaves from 6 m (it was 9 m for both, so trunks dissolved). Between camera and car a trunk gives way only where it hides the car.
+- **Cost** on the software renderer with a phone's settings, seven places in the park, against 6.5 before: 2% less to 6% more time in the woods, about a quarter less on the Meadow Loop. Not measured on a phone.

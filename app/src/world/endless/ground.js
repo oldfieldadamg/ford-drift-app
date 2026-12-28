@@ -10,7 +10,7 @@ const SPLIT = 1.5, SLOTS = 420, WORK = 2.5; // a tile this many times its size a
 const PROPS = 110, ROOM = 5400; // cells with things on them that are kept, and points for each
 const BESIDE = 24, MIRROR_SEEN = 2600, MIRROR_SMALL = 900, SMALL_SEEN = 2600; // as in land.js
 
-/** height(x, z): of what is drawn, in metres. look(x, z, high, flat): its colour. fine(x, z, reach): are the smallest tiles worth it there? props: { cell: metres, fill(i, j): { position, normal, tint } or undefined }. at: [x, z], metres, where the truck stands. */
+/** height(x, z): of what is drawn, in metres. look(x, z, high, flat): its colour, with .mark where a trail is (trail-marks.js). fine(x, z, reach): are the smallest tiles worth it there? props: { cell: metres, fill(i, j): { position, normal, tint } or undefined }. at: [x, z], metres, where the truck stands. */
 export function createGround({ height, look, fine, props }, materials, at) {
   const all = SLOTS * POINTS + PROPS * ROOM, position = new Float32Array(all * 3), normal = new Int8Array(all * 4), tint = new Uint8Array(all * 4), index = new Uint32Array(SLOTS * CORNERS + PROPS * ROOM);
   for (let s = 0, k = 0; s < SLOTS; s++) {
@@ -41,10 +41,10 @@ export function createGround({ height, look, fine, props }, materials, at) {
     let low = Infinity, high = -Infinity;
     for (let b = 0; b < W; b++) for (let a = 0; a < W; a++) heights[b * W + a] = height(x0 + (a - 1) * step, z0 + (b - 1) * step);
     for (let b = 0; b < SIDE; b++) for (let a = 0; a < SIDE; a++) {
-      const q = (b + 1) * W + a + 1, h = heights[q], sx = (heights[q - 1] - heights[q + 1]) / step / 2, sz = (heights[q - W] - heights[q + W]) / step / 2, l = 1 / Math.sqrt(sx * sx + sz * sz + 1), p = from + b * SIDE + a, x = x0 + a * step, z = z0 + b * step, c = look(x, z, h, l);
+      const q = (b + 1) * W + a + 1, h = heights[q], sx = (heights[q - 1] - heights[q + 1]) / step / 2, sz = (heights[q - W] - heights[q + W]) / step / 2, l = 1 / Math.sqrt(sx * sx + sz * sz + 1), p = from + b * SIDE + a, x = x0 + a * step, z = z0 + b * step, c = look(x, z, h, l), mark = c.mark || 0;
       low = Math.min(low, h); high = Math.max(high, h);
       position[p * 3] = x * METRE; position[p * 3 + 1] = h * METRE + UP; position[p * 3 + 2] = z * METRE;
-      normal[p * 4] = sx * l * 127; normal[p * 4 + 1] = l * 127; normal[p * 4 + 2] = sz * l * 127; normal[p * 4 + 3] = 0;
+      normal[p * 4] = sx * l * 127; normal[p * 4 + 1] = l * 127; normal[p * 4 + 2] = sz * l * 127; normal[p * 4 + 3] = mark;
       for (let k = 0; k < 3; k++) tint[p * 4 + k] = Math.max(0, Math.min(255, Math.round(c[k] * 255))); tint[p * 4 + 3] = 11;
     }
     for (let e = 0; e < EDGE; e++) { const a = from + rim(e), p = from + SIDE * SIDE + e; for (let k = 0; k < 3; k++) position[p * 3 + k] = position[a * 3 + k]; position[p * 3 + 1] -= 0.4 * step * METRE; for (let k = 0; k < 4; k++) { normal[p * 4 + k] = normal[a * 4 + k]; tint[p * 4 + k] = tint[a * 4 + k]; } }

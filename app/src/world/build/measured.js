@@ -6,6 +6,7 @@ import { fineAt, inLab, levelled, nearLab, ruttedAt, stripAt } from '../../physi
 import { clamp } from '../../physics/util.js';
 import { CLOSE, ROUGH } from './chunks.js';
 import { parkLook } from './door.js';
+import { trailMark } from '../trail-marks.js';
 import { soaked, surfaceLook } from './proving-ground.js';
 import { shoreLook } from './river.js';
 import { stoneLook } from './rock-trail.js';
@@ -81,21 +82,22 @@ export function buildMeasured(X) {
     const i = Math.round((x - fromX) / U), j = Math.round((z - fromZ) / U), known = T.park && Math.abs(X_(i) - x) + Math.abs(Z_(j) - z) < 0.01; // on a corner: the heights around it are mostly known already
     const k = known ? key(i, j) : `${x},${z},${asphalt}`; let v = looks.get(k); if (v) return v;
     const r = clamp(step / 2, 1, 32), w = known ? r * U : Math.min(Math.max(step, 1) * U, 400) / 2, dx = known ? high(i + r, j) - high(i - r, j) : height(x + w, z) - height(x - w, z), dz = known ? high(i, j + r) - high(i, j - r) : height(x, z + w) - height(x, z - w), l = Math.hypot(dx, 2 * w, dz), n = [-dx / l, 2 * w / l, -dz / l];
-    let colour, m = asphalt ? 12 : 11;
-    if (T.park) ({ colour, m } = parkLook(T.park, x, z, known ? high(i, j) : height(x, z), n[1]));
+    let colour, m = asphalt ? 12 : 11, trail;
+    if (T.park) ({ colour, m, trail } = parkLook(T.park, x, z, known ? high(i, j) : height(x, z), n[1]));
     else if (T.rocks) ({ colour, m } = stoneLook(E, x, z, height(x, z), n[1]));
     else if (T.water?.river) ({ colour, m } = shoreLook(E, x, z, asphalt, trackLine));
     else if (asphalt && T.course) ({ colour, m } = surfaceLook(E, x, z, trackLine(x, z)));
     else if (asphalt) { const d = trackLine(x, z); colour = E.asphalt.map(c => c * (1.13 - 0.3 * Math.exp(-((d / 26) ** 2)))); } // darker where everybody drives
     else { const { forest, bare } = cover(x, z), steep = clamp((0.84 - n[1]) / 0.2, 0, 1); colour = mix(mix(mix(E.ground, floor, forest), soil, bare), rock, steep * 0.8); }
     if (T.water?.still && !T.park) colour = soaked(colour, height(x, z) / 10.17 - T.water.level, x, z);
-    looks.set(k, v = { n, colour, m });
+    looks.set(k, v = { n, colour, m, trail });
     return v;
   };
   const line = X.sim && T.pts, trackLine = (x, z) => { let d = Infinity; for (let q = 0; q < line.length; q += 2) d = Math.min(d, (line[q][0] - x) ** 2 + (line[q][1] - z) ** 2); return Math.sqrt(d); };
-  const point = (p, asphalt, step) => { const v = look(p[0], p[1], asphalt, step); main.v([p[0], p.h + UP, p[1]], v.n, v.colour, v.m); };
+  const point = (p, v, mark) => main.v([p[0], p.h + UP, p[1]], v.n, v.colour, v.m, mark);
+  const same = (a, b) => a.trail && b.trail && a.trail.id === b.trail.id && Math.abs(a.trail.s - b.trail.s) < 9; // on the same piece of a trail
   const P = (x, z, h, e) => Object.assign([x, z], { h, e });
-  const tri = (a, b, c, asphalt, step) => { if (Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) < 1e-3) return; point(a, asphalt, step); point(b, asphalt, step); point(c, asphalt, step); };
+  const tri = (a, b, c, asphalt, step) => { if (Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) < 1e-3) return; const [u, v, w] = [a, b, c].map(p => look(p[0], p[1], asphalt, step)), on = same(u, v) && same(v, w) && same(u, w); point(a, u, on ? u.trail.mark : 0); point(b, v, on ? v.trail.mark : 0); point(c, w, on ? w.trail.mark : 0); };
   const cut = (a, b, c, step) => { // a triangle on the edge of the asphalt, cut along it
     const list = [a, b, c], on = list.filter(p => p.e < 0).length;
     if (on === 0 || on === 3) { tri(a, b, c, on === 3, step); return; }

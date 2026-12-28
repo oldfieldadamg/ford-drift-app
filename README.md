@@ -48,6 +48,8 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 ### v6.5: Endless Dunes and Endless Trail
 
 - **Endless Dunes and Endless Trail.** Ground made ahead of the truck, new for every run, for the Bronco and the Raptor R; distance, average speed, flips and airtime count (`docs/endless.md`).
+- **Tree trunks.** Trees near the car had no trunk on any track with grown trees, but still stopped it. They are drawn now, and trees in the off-road park keep their detail about twice as far (`docs/forest.md`).
+- **Trails.** Clear edges, two worn wheel tracks and brown mile signs, in the off-road park and on the Endless Trail (`docs/offroad-park.md`).
 - Online boards start fresh.
 
 ### v6.4: Nissan Silvia S13, new tires, truck accessories, and Timber Ridge

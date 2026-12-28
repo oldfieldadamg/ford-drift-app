@@ -109,7 +109,7 @@ export function createTrail(seed, wide) {
       return [u, v, Math.cos(way - a) < 0 ? way + Math.PI : way];
     },
     fill(i, j) {
-      const trees = [], solid = [], rocks = [], logs = [], posts = [], x0 = i * CELL, z0 = j * CELL, first = near(x0 + CELL / 2, z0 + CELL / 2), WAYSIDE = first.d < 70;
+      const trees = [], solid = [], rocks = [], logs = [], posts = [], signs = [], x0 = i * CELL, z0 = j * CELL, first = near(x0 + CELL / 2, z0 + CELL / 2), WAYSIDE = first.d < 70;
       const put = (set, kind, x, z, tall, tint, grey, bush, k) => trees.push({ set, x: x * METRE, y: height(x, z) * METRE - (bush ? 0.07 * tall * METRE : 0.5), z: z * METRE, kind, tall: tall * METRE, turn: luck(i, j, k + 5) * 6.283, tint: [...tint.map(v => v * (0.86 + 0.3 * luck(i, j, k + 7))), grey], bush, rank: luck(i, j, k + 6) });
       const SIDE = 9, GAP = CELL / SIDE;
       for (let a = 0; a < SIDE; a++) for (let b = 0; b < SIDE; b++) { // trees
@@ -146,8 +146,9 @@ export function createTrail(seed, wide) {
           for (const l of o.bars || []) if (mine(beside(o.s + l.s, l.mid))) logs.push({ ...l, points: Array.from({ length: l.root ? 6 : 2 }, (_, k, m = l.root ? 5 : 1) => { const y = l.mid + (k / m - 0.5) * l.long; return beside(o.s + (l.root ? l.s + (y - l.mid) * l.turn + l.wavy * bumps(y * 1.3, l.s, 88) : l.s + (y - l.mid) * l.turn), y); }), white: o.land === 'snow' });
         }
         for (let k = Math.ceil(from / 24); k * 24 < to; k++) { const at = beside(k * 24, (k % 2 ? 1 : -1) * (HALF + 0.55)); if (mine(at)) posts.push({ x: at[0], z: at[1], a: at[2] }); }
+        for (let q = Math.max(1, Math.ceil((from - longAt(START)) / 402.3)); q * 402.3 + longAt(START) < to; q++) { const at = beside(longAt(START) + q * 402.3, HALF + 1.1); if (mine(at)) signs.push({ x: at[0], z: at[1], a: at[2], quarters: q }); } // a mile sign every quarter of a mile
       }
-      return { trees, solid, rocks, logs, posts };
+      return { trees, solid, rocks, logs, posts, signs };
     },
   };
 }

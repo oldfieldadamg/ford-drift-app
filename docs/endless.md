@@ -14,7 +14,7 @@ Every height, soil, tree, rock and log is a formula of the place and of one whol
 | `physics/endless-kit.js` | chance and soft bumps from the seed |
 | `physics/trip.js` | what is counted |
 | `world/endless/ground.js` | the picture: square tiles of 8 to 512 m, small near the truck |
-| `world/endless/look.js` | colours, grass, logs, stones and posts |
+| `world/endless/look.js` | colours, grass, logs, stones, posts and the mile signs (every quarter of a mile, letters of small squares, `world/build/waymarks.js`). `mark` on a colour is the place across the trail, for its edges and wheel tracks (`world/trail-marks.js`) |
 | `world/endless/index.js` | trees, grass and shade that go along |
 
 Both are loaded when opened; `physics/endless-door.js` and `world/endless-door.js` stand in for them. A script that starts one calls `openEndless()` first (`test/load.js` does).

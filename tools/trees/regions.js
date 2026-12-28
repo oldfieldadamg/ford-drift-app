@@ -151,12 +151,12 @@ export const REGIONS = {
       leaves({ seed: 226, leaf: 'egg', long: 0.1, many: 360, tone: [[0.12, 0.2, 0.08], [0.4, 0.5, 0.2]] }), // huckleberry
     ],
     kinds: [
-      { id: 'douglasfir', twig: 0, bark: [0.3, 0.27, 0.235], make: s => conifer(s, { seed: 231, foot: 0.3, wide: 0.13, form: h => (1 - h) ** 0.66 * (0.7 + 0.3 * Math.min(1, h * 4)), whorls: 30, each: 6, rise: 0.12, droop: 0.4, slim: 0.42, ragged: 0.4, trunk: 0.015 }) },
-      { id: 'hemlock', twig: 1, bark: [0.32, 0.295, 0.27], make: s => conifer(s, { seed: 233, foot: 0.12, wide: 0.15, whorls: 31, each: 6, rise: 0.08, droop: 0.55, slim: 0.42, ragged: 0.3, bend: 1 }) },
+      { id: 'douglasfir', twig: 0, bark: [0.3, 0.27, 0.235], make: s => conifer(s, { seed: 231, foot: 0.3, wide: 0.13, form: h => (1 - h) ** 0.66 * (0.7 + 0.3 * Math.min(1, h * 4)), whorls: 30, each: 6, rise: 0.12, droop: 0.4, slim: 0.42, ragged: 0.4, trunk: 0.0125 }) },
+      { id: 'hemlock', twig: 1, bark: [0.32, 0.295, 0.27], make: s => conifer(s, { seed: 233, foot: 0.21, wide: 0.15, form: h => (1 - h) ** 0.8 * (0.72 + 0.28 * Math.min(1, h * 6)), whorls: 31, each: 6, rise: 0.08, droop: 0.55, slim: 0.42, ragged: 0.3, bend: 0.8, trunk: 0.013 }) },
       { id: 'ponderosa', twig: 2, bark: [0.44, 0.33, 0.255], make: s => crown(s, { seed: 235, foot: 0.36, wide: 0.17, masses: 13, big: 0.46, flat: 0.7, form: h => 1.02 - h * 0.6, bunch: 0.105, many: 190, trunk: 0.016, fork: 0.42 }) },
       { id: 'youngfir', twig: 0, bark: [0.34, 0.31, 0.275], make: s => conifer(s, { seed: 237, foot: 0.03, wide: 0.27, whorls: 17, each: 7, rise: 0.25, droop: 0.3, slim: 0.36 }) },
       { id: 'vinemaple', twig: 3, bark: GREY, make: s => crown(s, { seed: 239, foot: 0.1, wide: 0.66, masses: 9, big: 0.46, flat: 0.6, form: dome, bunch: 0.24, many: 90, trunk: 0.016, fork: 0.1, stems: 4 }) },
-      { id: 'oldfir', twig: 0, bark: [0.29, 0.262, 0.23], make: s => conifer(s, { seed: 241, foot: 0.42, wide: 0.14, form: h => (1 - h) ** 0.5 * (0.6 + 0.4 * Math.min(1, h * 3)), whorls: 26, each: 6, rise: 0.05, droop: 0.45, slim: 0.44, ragged: 0.5, trunk: 0.019 }) },
+      { id: 'oldfir', twig: 0, bark: [0.29, 0.262, 0.23], make: s => conifer(s, { seed: 241, foot: 0.42, wide: 0.14, form: h => (1 - h) ** 0.5 * (0.6 + 0.4 * Math.min(1, h * 3)), whorls: 26, each: 6, rise: 0.05, droop: 0.45, slim: 0.44, ragged: 0.5, trunk: 0.0165 }) },
       { id: 'fern', ...bush(4, 243, { wide: 0.95, foot: 0, bunch: 0.5, flat: 0.6, trunk: 0 }) },
       { id: 'huckleberry', ...bush(5, 245, { wide: 0.75, foot: 0.08 }) },
     ],
