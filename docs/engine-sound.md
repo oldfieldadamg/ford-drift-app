@@ -72,10 +72,35 @@ The recordings have wind, tires and their microphones in them, so closer would m
 
 ## The 911 Turbo S and the BMW 525i
 
-Both are built from published dimensions, like the GT40, but **not compared with recordings yet**: that needs clips from the internet, and Adam has not said yes to loading them. `node tools/drive-sound.mjs` and `app/test/simulated.test.js` check that they run, how loud they are and that the right notes are there, not that they sound like the real cars.
+Both are built from published dimensions, like the GT40. On Dec 28 they were compared with eight recordings from [Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:Sounds_of_automobiles), all CC BY 3.0, measured in the browser with Adam's OK; nothing of them is in the game or in this repo.
 
-- 911 Turbo S (992): 3,745 cc, 102 x 76.4 mm, 8.7 to 1, firing order 1-6-2-4-3-5, two turbos of three cylinders each. Lengths of the pipes and size of the mufflers are estimates.
+- 911 Turbo S (992): 3,745 cc, 102 x 76.4 mm, 8.7 to 1, firing order 1-6-2-4-3-5, two turbos of three cylinders each. Porsche gives no lengths of the pipes and no size of the mufflers: ours are fitted to the recordings.
 - BMW 525i (E34, M50B25): 2,494 cc, 84 x 75 mm, 10 to 1, firing order 1-5-3-6-2-4, one pipe behind each three cylinders that meet in the muffler. The car in the photos is a US 1990 one with the older engine of 12 valves (M20B25, same size and stroke); ours has the 24 valves of the model's year outside the US. Lengths of the pipes are estimates.
+
+| Recording (YouTube id, uploader) | Used for |
+|---|---|
+| 911 Turbo of the 992 series with a Kline exhaust (8tknvHMRiLQ, Kline Innovation) | outside, 4,650 to 6,250 rpm |
+| 911 Turbo of the 991 series (4lUxNn0D9Nw, FiExhaust) | fast idle, 1,370 rpm |
+| 911 GT2 RS (NPElshjsic4, CTF Cars) | idle, 790 rpm, and 5,700 rpm |
+| 911 Turbo, by the sound filmed from inside (BbTQIazxGaQ, Adam Coats) | from the seat, 1,950 to 6,350 rpm |
+| BMW M Coupé, a straight six too (XwL8KdiaN1I, Team HQ Autosport Racing) | idle, 1,010 to 1,290 rpm |
+| BMW E30, engine not named (KIcw74dVbcY, Pieter Van Nevel) | looked at, not used: it may be a four |
+| BMW E46 (lIaGAT4slbs, BMW 324TD), BMW 730i E38 (Sf45y8sJEWs) | not used: probably a diesel, and a V8 |
+
+Mean difference of the 911 in dB, in ten bands from 38 to 6,000 Hz, and in the strength of its notes (multiples of half the crank speed):
+
+| | Bands before | now | Notes before | now |
+|---|---|---|---|---|
+| Outside, on the gas, 4,650 to 6,250 rpm | 7.9 | 5.0 | 7.7 | 5.1 |
+| Outside, idle and fast idle | 4.2 | 4.4 | 9.3 | 8.7 |
+| From the seat, 1,950 to 6,350 rpm | 10.8 | 7.9 | 6.5 | 6.8 |
+
+It was one clean note, the firing beat, where the real ones are fuller between 260 and 950 Hz. What changed: longer ways to the turbos and pipes, larger muffler, less crossing between the two banks, a little more engine noise, and a cabin that lets more mid tones in (`cars.h`). What is left:
+
+- At idle the real ones have strong uneven notes (4.5, 7.5 and 10.5 times the crank speed), as if one bank were heard alone, probably because the microphone stood at one tailpipe. Ours is heard from the middle.
+- From the seat ours is still darker by about 10 dB above 1 kHz. A cabin as bright as the recording would let through far more than was measured on closed cars; its windows may have been open. The value is about half way, our own choice.
+- No recording is a stock Turbo S of the 992 series, and the Kline exhaust is louder and freer than Porsche's.
+- BMW, idle: firing beat and its double lie within 4 dB of the M Coupé's, and so do the two lowest bands, which carry nearly all of the sound. Above 170 Hz ours is 0 to 6 dB off its passage at 1,010 rpm but 13 to 18 dB brighter than the one at 1,090, so the clip itself varies more than we differ. Nothing was changed. On the gas there was no recording of a straight six to compare with, and none from its seat.
 
 ## When the loops play instead
 
@@ -98,5 +123,5 @@ Loudness: `AS_LOUD` makes it as loud as the loops on average over the cars, abou
 
 ## Known
 
-- Only the 5.0 (5.1 dB off on average; the loops 8.5) and the GT40's were compared with real recordings; the 911 Turbo S and the BMW 525i were not. Nobody but Adam has listened to the engines, and he heard them on the sample page, not in the game.
+- Compared with real recordings: the 5.0 (5.1 dB off on average; the loops 8.5), the GT40's, the 911 Turbo S's and, only at idle, the BMW 525i's. Nobody but Adam has listened to the engines, and he heard them on the sample page, not in the game.
 - In Time Attack on the skid pad, at full gas in a straight line, the automatic gearbox of the RB22, the GTD and the Cartoon Sports Car jumps between two gears many times a second (100 to 160 changes in 16 seconds, in a test that holds the car in place). The sound ignores it; the gearbox is not changed.
