@@ -108,11 +108,11 @@ export function createGauges(canvas = () => document.createElement('canvas')) {
   const clean = (c, draw, now) => { c.save(); draw(c, now); c.restore(); };
   return {
     mesh,
-    /** next: a face from gauge-faces.js, or nothing for the round dials. */
+    /** next: a face from gauge-faces.js or live-dials.js, or nothing for the round dials. size: of its canvas. */
     face(next = ROUND) {
       if (look === next) return;
       look = next;
-      for (const c of [picture, still]) Object.assign(c, look === ROUND ? { width: SIZE * 2, height: SIZE } : { width: WIDE, height: HIGH });
+      for (const c of [picture, still]) Object.assign(c, look === ROUND ? { width: SIZE * 2, height: SIZE } : { width: look.size?.[0] || WIDE, height: look.size?.[1] || HIGH });
       map.dispose(); // the size of a picture on the graphics card cannot change
       drawn = shown = undefined;
     },

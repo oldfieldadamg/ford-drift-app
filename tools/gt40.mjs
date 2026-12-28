@@ -11,7 +11,7 @@ import { readPieces, shells } from './glb-pieces.mjs';
 import { cabin } from './gt40/cabin.mjs';
 import { engine } from './gt40/engine.mjs';
 import { grilles, lamps } from './gt40/fittings.mjs';
-import { mirrored, pruned, welded } from './gt40/kit.mjs';
+import { mirrored, parted, pruned, welded } from './gt40/kit.mjs';
 import { livery } from './gt40/livery.mjs';
 import { PLACES, drawPicture } from './gt40/picture.mjs';
 import { brake, rimOf, tyre } from './gt40/wheels.mjs';
@@ -33,6 +33,15 @@ function fewer(p, share, far = 0.004, held = undefined, flags = []) {
 
 const file = readPieces(process.argv[2]).map(p => ({ node: p.node, pos: p.pos.map(metres), nor: p.nor, idx: p.idx }));
 const from = (n, look) => { const p = file.find(q => q.node === `Object_${n}`); return { ...p, mat: look[0], col: look[1], shown: look[2] }; };
+/** Triangles that run the wrong way round, against the directions of their points, would count as the back of the panel. */
+function turned(p) {
+  const idx = p.idx.slice();
+  for (let k = 0; k < idx.length; k += 3) {
+    const [a, b, c] = [0, 1, 2].map(j => p.pos[idx[k + j]]), e = b.map((v, j) => v - a[j]), f = c.map((v, j) => v - a[j]), n = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]];
+    if ([0, 1, 2].reduce((s, j) => s + n.reduce((t, v, i) => t + v * p.nor[idx[k + j]][i], 0), 0) < 0) [idx[k], idx[k + 1]] = [idx[k + 1], idx[k]];
+  }
+  return { ...p, idx };
+}
 /** The loose parts of a piece, the largest first, each with the box around it. */
 function loose(p) {
   const s = shells({ pos: p.pos, idx: p.idx }), lists = new Map();
@@ -42,18 +51,19 @@ function loose(p) {
 
 // Many directions in the file's nose, doors and mirrors are wrong, dark patches in the paint: `welded` works them out from the shape.
 /** The livery cut into a panel, and the many small triangles of the cuts taken away again where the panel is flat. */
-const dressed = p => livery(p).map(q => fewer(q, 0.5, 0.0003, undefined, ['LockBorder']));
+const dressed = p => livery(p).map(q => turned(fewer(q, 0.5, 0.0003, undefined, ['LockBorder'])));
 const LACQUER = [PAINT, [1, 1, 1]], SEAM = [PLAIN, [0.02, 0.02, 0.022]], FRAME = [PLAIN, [0.035, 0.035, 0.038]], SHUT = [PLAIN, [0.03, 0.03, 0.032]], CHROME = [METAL, [0.8, 0.81, 0.82]], MIRROR = [METAL, [0.8, 0.8, 0.82]], CASE = [PLAIN, [0.045, 0.045, 0.048]], BLACK = [METAL, [0.05, 0.05, 0.053]], PANE = [GLASS, [0.08, 0.09, 0.1]];
 const left = p => (p.low[0] + p.high[0]) / 2 > 0;
 
 /** Every part that opens, with what moves with it, and the rest under `body`. */
 const car = { body: [], door_l: [], door_r: [], nose: [], tail: [] }, side = p => (left(p) ? 'door_l' : 'door_r');
 // Paint. The roof's middle with the frames of the windscreen has 18,000 triangles for very little; the others keep every point, their bows are soft.
-car.body.push(...dressed(fewer(from(4, LACQUER), 0.34, 0.0015)));
-for (const p of loose(welded(from(24, LACQUER)))) if (p.idx.length > 300) (p.high[1] > 0.5 ? car[side(p)] : car.body).push(...dressed(p));
-const [clip, hatch, ...flaps] = loose(welded(from(39, LACQUER)));
+const jambs = p => { const [inner, outer] = parted(p, ([x, y, z], [a, b, c]) => y > 0.72 && z > -0.5 && (b < -0.45 || a * Math.sign(x) < -0.45)); return [{ ...inner, mat: SHUT[0], col: SHUT[1] }, ...dressed(outer)]; }; // what faces into the cabin is black
+car.body.push(...jambs(fewer(welded(turned(from(4, LACQUER))), 0.34, 0.0015)));
+for (const p of loose(welded(turned(from(24, LACQUER))))) if (p.idx.length > 300) (p.high[1] > 0.5 ? car[side(p)] : car.body).push(...jambs(p));
+const [clip, hatch, ...flaps] = loose(welded(turned(from(39, LACQUER))));
 car.nose.push(...dressed(clip), ...dressed(fewer(hatch, 0.5, 0.001)), ...flaps.map(p => ({ ...p, mat: PLAIN, col: SHUT[1] })));
-car.tail.push(...dressed(from(7, LACQUER)));
+car.tail.push(...dressed(turned(from(7, LACQUER))));
 // Seams
 for (const p of loose(from(5, SEAM))) car.body.push(fewer(p, 0.16, 0.002));
 car.tail.push(fewer(from(8, SEAM), 0.7)); car.body.push(fewer(from(25, SEAM), 0.5)); car.nose.push(fewer(welded(from(40, SEAM)), 0.6, 0.002));
@@ -66,7 +76,7 @@ function pane(p) {
 const panes = loose(from(31, PANE)), rear = p => p.low[2] < -0.6, front = p => p.high[2] > 0.5, sides = panes.filter(p => !front(p) && !rear(p)), thin = p => pane(fewer(p, 0.09, 0.0012));
 const outer = [panes.find(front), panes.find(rear), sides.find(left), sides.find(p => !left(p))];
 car.body.push(thin(outer[0])); car.tail.push(thin(outer[1])); car.door_l.push(thin(outer[2])); car.door_r.push(thin(outer[3]));
-for (const p of loose(from(32, FRAME))) (front(p) ? car.body : rear(p) ? car.tail : car[side(p)]).push(fewer(p, front(p) ? 0.075 : 0.11, 0.0025));
+for (const p of loose(from(32, FRAME))) (front(p) ? car.body : rear(p) ? car.tail : car[side(p)]).push(fewer(p, front(p) ? 0.075 : rear(p) ? 0.15 : 0.11, 0.0025));
 car.body.push(fewer(welded(from(30, SEAM)), 0.3));
 // Mirrors, handles, buttons, wiper, fuel caps
 for (const p of loose(welded(from(22, CASE)))) car[side(p)].push(fewer(p, 0.85));
@@ -79,7 +89,6 @@ for (const p of loose(from(41, PANE))) car.nose.push(pane(p));
 car.body.push(fewer(loose(from(34, SHUT))[0], 0.24, 0.012));
 for (const [name, list] of [...lamps(), ...grilles(), ...cabin(), ...engine()].map(([n, p]) => [n, p])) car[name].push(...[list].flat());
 
-if (process.env.RAY) { const [ax, bx, axis] = process.env.RAY.split(',').map(Number), [i, j, k] = [[0, 2, 1], [2, 1, 0], [0, 1, 2]][axis]; for (const [n, list] of Object.entries(car)) for (const p of list) for (let t = 0; t < p.idx.length; t += 3) { const [A, B, C] = [0, 1, 2].map(e => p.pos[p.idx[t + e]]), area = (P, Q, R) => (Q[i] - P[i]) * (R[j] - P[j]) - (Q[j] - P[j]) * (R[i] - P[i]), X = []; X[i] = ax; X[j] = bx; const w = area(A, B, C), u = area(X, B, C) / w, v = area(A, X, C) / w; if (u >= 0 && v >= 0 && u + v <= 1) console.log(n, p.node, 'mat', p.mat, 'at', (A[k] * u + B[k] * v + C[k] * (1 - u - v)).toFixed(4), 'n', p.nor[p.idx[t]].map(q => q.toFixed(2)).join(' ')); } }
 const all = Object.values(car).flat(), points = all.flatMap(p => p.pos), reach = j => [points.reduce((m, q) => Math.min(m, q[j]), 9), points.reduce((m, q) => Math.max(m, q[j]), -9)];
 const [back, nose] = reach(2), [, top] = reach(1), MIDDLE = (back + nose) / 2, place = ([x, y, z]) => [(z - MIDDLE) * K, y * K, -x * K];
 const painted = all.filter(p => p.mat === PAINT || p.mat === 12).flatMap(p => p.pos), dims = { len: (nose - back) * K, wid: painted.reduce((m, q) => Math.max(m, Math.abs(q[0])), 0) * 2 * K, h: top * K };

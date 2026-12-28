@@ -2,7 +2,7 @@
 // Also drawn onto the car's picture by tools/gt40/picture.mjs. Only the rev counter shows what the driving model knows; the others follow the engine's revs and time as a warm engine's would.
 import { around, line, ring, shape, tick, words } from './gauge-paint.js';
 
-export const SIZE = [800, 320]; // the rev counter on the left, the five small ones in two rows beside it
+export const SIZE = [800, 320], size = SIZE, top = 8; // the rev counter on the left, the five small ones in two rows beside it
 const WHITE = '#eceae2', RED = '#e8341c', BLACK = '#0b0c0d', DIM = '#b9b7ae', TAU = Math.PI * 2;
 /** Degrees from straight up at each number: these scales have no even steps. */
 const at = (table, v) => { let i = 1; while (i < table.length - 1 && v > table[i][0]) i++; const [a, b] = [table[i - 1], table[i]]; return a[1] + (b[1] - a[1]) * Math.max(-0.02, Math.min(1.03, (v - a[0]) / (b[0] - a[0]))); };

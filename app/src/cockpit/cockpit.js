@@ -19,6 +19,7 @@ import { createGauges, discs, reading, screen } from './gauges.js';
 import { findInterior } from './interior.js';
 import { centreScreen } from './interiors/centre-screen.js';
 import { interiorOf, planOf } from './interiors/index.js';
+import { liveDials } from './live-dials.js';
 import { ownMirrors } from './own-mirrors.js';
 import { mirrorsOf, seatFor, sideOf } from './seat.js';
 import { cockpitShapes, dialShapes, v32Torus } from './shapes.js';
@@ -74,7 +75,8 @@ export function createCockpit(scene, canvas) {
   }
   function own(model, inside, id) {
     now.drawn = materialsFor(model, kinds);
-    const at = screenPlace(id), places = !at && gaugePlaces(id, model, inside);
+    const live = liveDials(id, model, inside.eye), at = !live && screenPlace(id), places = !live && !at && gaugePlaces(id, model, inside), mine = now;
+    live?.face().then(face => { if (now === mine) hangGauges(face, live.geometry); }).catch(e => console.info('No working dials', e));
     if (at) hangGauges(faceOf(id), screen(at)); else if (places) hangGauges(undefined, discs(places));
     const part = model.meta.parts.find(p => p.name === 'body'), kind = new Uint8Array(model.buffer, part.mat, part.v), idx = new Uint32Array(model.buffer, part.idx, part.t * 3);
     const isGlass = i => kind[idx[i * 3]] === GLASS, { wheel } = inside, turns = i => !!wheel?.tris.has(i);
@@ -206,11 +208,11 @@ export function createCockpit(scene, canvas) {
       now = { model, q, own: !!inside, open: q.open, eye: inside ? inside.eye : [q.ex, q.ey, q.ez], anchor: inside ? inside.anchor : q.anchor };
       if (made) { now.drawn = materialsFor(model, kinds); drawn(model, made, car.id); } else if (inside) own(model, inside, car.id); else general(q, shapes, car.id);
       if (!q.open) hangDice(shapes);
-      if (looks) kinds.dress({ ...looks, body: model.meta.parts.find(p => p.name === 'body'), size: model.meta.dims });
+      if (looks) kinds.dress({ ...looks, body: model.meta.parts.find(p => p.name === 'body'), size: model.meta.dims, lined: model.meta.lined });
       return now;
     },
     /** Paint and stripes: { paint, finish, look }. */
-    dress(next) { looks = next; if (now) kinds.dress({ ...looks, body: now.model.meta.parts.find(p => p.name === 'body'), size: now.model.meta.dims }); },
+    dress(next) { looks = next; if (now) kinds.dress({ ...looks, body: now.model.meta.parts.find(p => p.name === 'body'), size: now.model.meta.dims, lined: now.model.meta.lined }); },
     light(sky, env) { surfaces.light(sky, 0); kinds.setEnv(env); },
     /** For moveCamera: eye, target and up. higher: the player's own height, in inches. */
     look: (cam, seen, cgHeight, dt, higher = 0) => driverView(cam, seen, [now.eye[0], now.eye[1] + higher * INCH, now.eye[2]], cabinMatrix(seen, cgHeight, frame.matrix), dt),
