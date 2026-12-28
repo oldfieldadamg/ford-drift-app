@@ -1,1 +1,0 @@
-var e=new URL(`trees-cascades-Dsh2lqoD.webp`,import.meta.url).href;export{e as default};
