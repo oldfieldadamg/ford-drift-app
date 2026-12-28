@@ -2,11 +2,11 @@
 
 Overwrite this file at the end of each session. One page at most: what is in flight, not history.
 
-**Updated:** Dec 28, 2026. **6.2 is live, 6.3 is on `/test/`** and waits for Adam's own go-ahead ("ship what you have now" was for 6.2). Adam wants to try each version once it is live, from one list, instead of many test pages.
+**Updated:** Dec 28, 2026. **6.3 is released**, after Adam's "Release" (1:18 PM ET; for 6.3 only). Adam wants to try each version once it is live, from one list, instead of many test pages.
 
 ## Now
 
-- **6.3, on trial on `/test/`**, branch `claude/project-thread-ddwlg6`: slow shots before and after a run (`docs/race-start-and-finish.md`), the GT40's cabin made again (`docs/gt40.md`), the RedCow livery (`docs/car-look.md`), nine fixes for controls and menus on every device ("Touch pedals" to "Size of the menus" in `CLAUDE.md`). Start download 3.042 of 3.05 MB. Number, What's New and changelog are in; a release is a pull request of that branch into `main`. The Nissan Silvia can join if it is ready in time.
+- **6.3** on top of 6.2: slow shots before and after a run (`docs/race-start-and-finish.md`), the GT40's cabin made again (`docs/gt40.md`), the RedCow livery (`docs/car-look.md`), nine fixes for controls and menus on every device ("Touch pedals" to "Size of the menus" in `CLAUDE.md`). Start download 3.042 of 3.05 MB. Not in it, ready for the next version: the Nissan Silvia S13 (`claude/project-thread-0g45w6`) and new tires (`claude/project-thread-7a5fns`).
 - Adam said yes on Dec 28 to the nine device fixes in this version; tried on simulated devices only. Race start and finish: Adam picked the idea, not judged yet.
 - 6.2 on top of 6.1: parts shop, setup page and tuner shop with a lift (`docs/parts.md`, `docs/tuner-shop.md`), the new look of the cars (`docs/car-look.md`), real dirt grip (`docs/soft-ground.md`), buttons beside a held pedal (`input/second-finger.js`), the F1 car's livery, and four cars: GT40, Shelby GT500, 911 Turbo S, BMW 525i (`docs/gt40.md`, `docs/gt500.md`, `docs/porsche-turbo.md`, `docs/bmw-525i.md`), with parts of their own.
 - It starts the online season `v6.2` empty, and sets lap and stage times and ghosts on dirt aside once (`core/new-grip.js`, `save.before62`).
