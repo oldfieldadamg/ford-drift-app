@@ -6,6 +6,7 @@ import { setFor } from '../world/grown.js';
 import { loadSavedCar } from './saved-cars.js';
 import { joinSolid } from './join-solid.js';
 import { loadVenue } from './venue-files.js';
+import { openGround } from '../physics/park-door.js';
 import { openMountain, openPark } from '../world/build/door.js';
 
 const colliderFiles = import.meta.glob('../../data/colliders/*.json', { import: 'default' });
@@ -96,8 +97,8 @@ export async function loadTrack(track, own) {
   const need = filesFor(track), file = name => trackFiles[`../../data/tracks/${name}.json`]();
   const [solid, touge, survey, venue] = await Promise.all([
     colliderFiles[`../../data/colliders/${track}.json`](),
-    need.touge && file(`touge-${need.touge}`), need.survey && file(`survey-${track}`), loadVenue(track, bytes), need.growth && loadGrowth(bytes, need.growth),
-    track === 'park' ? import('../world/build/park.js').then(openPark) : need.touge && loadMountain(),
+    need.touge && file(`touge-${need.touge}`), need.survey && file(`survey-${track}`), loadVenue(track, bytes), need.growth && loadGrowth(bytes, need.growth), need.also && loadGrowth(bytes, need.also),
+    track === 'park' ? Promise.all([import('../world/build/park.js').then(openPark), import('../physics/park.js').then(openGround)]) : need.touge && loadMountain(),
   ]);
   return { colliders: { [track]: venue ? joinSolid(solid, venue) : solid }, tracks: { ...(survey && { real: { [track]: survey } }), ...(touge && { touge }) } };
 }

@@ -11,7 +11,7 @@ import { V26_SKY, V26_TOD } from '../physics/weather.js';
 export const CARS = {
   mustang: 'Mustang Dark Horse SC', ford_mustang_gtd_2025: 'Mustang GTD', ford_shelby_gt500_2020: 'Mustang Shelby GT500', ford_mustang_mach1_2021: 'Mustang Mach 1', ford_gt_2017: 'Ford GT', ford_gt40_1968: 'Ford GT40',
   f150_raptor_r: 'F-150 Raptor R', ford_bronco_4dr_2022: 'Bronco 4-Door', chevrolet_corvette_c8: 'Corvette C8 Stingray', porsche_911_gt3rs_992_2023: 'Porsche 911 GT3 RS', porsche_911_turbo_s_2021: 'Porsche 911 Turbo S',
-  toyota_ae86_trueno: 'Toyota AE86 Trueno', bmw_525i_e34_1990: 'BMW 525i (E34)', redbull_rb22_2026: 'Red Bull RB22 (F1)', cartoon_sports_car_orig: 'Cartoon Sports Car',
+  toyota_ae86_trueno: 'Toyota AE86 Trueno', bmw_525i_e34_1990: 'BMW 525i (E34)', nissan_silvia_s13_1992: 'Nissan Silvia (S13)', redbull_rb22_2026: 'Red Bull RB22 (F1)', cartoon_sports_car_orig: 'Cartoon Sports Car',
 };
 const BUILT_IN = {
   skid: 'Skid Pad Practice', motorlandsp: 'MotorLand SP', fair: 'Fairlane Sweepers', depot: 'Dearborn Depot', ridge: 'Ridge Run',
@@ -35,8 +35,8 @@ const MOUNTAIN = { haruna: 'haruna', irohadown: 'iroha', irohaup: 'iroha' };
 export const TRACKS = { ...BUILT_IN, ...PARK, ...REAL, ...SURVEYED, ...TOUGE };
 
 const TREELESS = ['skid', 'depot', 'rocktrail'];
-/** Which data files a track needs: { touge: mountain or undefined, survey: bool, growth: set of core/growth.js }. */
-export const filesFor = track => ({ touge: MOUNTAIN[track], survey: track in SURVEYED || track in PARK || CIRCUITS.includes(track), growth: MOUNTAIN[track] || track in SURVEYED ? 'woods' : TREELESS.includes(track) ? undefined : REGION[track] || (DIRT.includes(track) ? 'trees' : 'michigan') });
+/** Which data files a track needs: { touge: mountain or undefined, survey: bool, growth: set of core/growth.js, also: a second one }. */
+export const filesFor = track => ({ also: track in PARK && 'cascades', touge: MOUNTAIN[track], survey: track in SURVEYED || track in PARK || CIRCUITS.includes(track), growth: MOUNTAIN[track] || track in SURVEYED ? 'woods' : TREELESS.includes(track) ? undefined : REGION[track] || (DIRT.includes(track) ? 'trees' : 'michigan') });
 
 /** Race types: tandem is Drift behind a lead car. */
 export const MODES = { drift: 'Drift', tandem: 'Tandem drift', ta: 'Time attack', race: 'Race', drag: 'Drag run' };

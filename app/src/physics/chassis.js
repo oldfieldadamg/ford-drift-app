@@ -7,6 +7,8 @@ import { v48Soft } from './cars.js';
 import { GRIP, skidpad } from './grip.js';
 import { isFree, kitOf, NONE, within } from './parts.js';
 import { SQUAT } from './squat.js';
+import { AS_SOLD } from './tyre-kinds.js';
+import { SENSE } from './tyre-size.js';
 import { v46Geo } from './tyres-sim.js';
 import { clamp } from './util.js';
 
@@ -14,7 +16,7 @@ import { clamp } from './util.js';
 // So a car leans as at the pull of its test: at its limit it stands on its wheels as the real one does at the real limit, and springs, bars and weight do what they do there.
 const asTested = a => a / GRIP;
 export const CHASSIS = {
-  sense: 0.2,             // grip per newton falls with the load to this power: 13% less at twice the load
+  sense: SENSE,             // grip per newton falls with the load to this power: 13% less at twice the load
   arms: 0.2,              // share of the lean that goes through the suspension arms at once, without moving the body
   above: 0.05,            // the front carries this much more of the lean than of the weight
   damp: 0.35,             // of critical damping
@@ -34,6 +36,7 @@ const SETUP = {
   porsche_911_turbo_s_2021: { hz: [1.75, 1.95], roll: 1.5, psi: [33, 38], camber: [-1, -1.6], diff: 'electronic' },
   toyota_ae86_trueno: { hz: [1.3, 1.4], roll: 3.3, psi: [26, 26], camber: [0, 0], beam: true, diff: 'clutch' },
   bmw_525i_e34_1990: { hz: [1.15, 1.35], roll: 3.8, psi: [29, 33], camber: [-0.2, -1.6], diff: 'open' },
+  nissan_silvia_s13_1992: { hz: [1.35, 1.5], roll: 3.3, psi: [29, 29], camber: [-0.7, -1], diff: 'viscous' }, // estimates, but for the differential of the K's
   cartoon_sports_car_orig: { hz: [1.4, 1.5], roll: 1.6, psi: [33, 38], camber: [-0.8, -1.4], diff: 'clutch' },
   f150_raptor_r: { hz: [1.2, 1.35], roll: 5, psi: [38, 38], camber: [0, 0], beam: true, diff: 'open' },
   ford_bronco_4dr_2022: { hz: [1.3, 1.45], roll: 5.5, psi: [39, 39], camber: [0, 0], beam: true, diff: 'open', locker: true },
@@ -46,6 +49,7 @@ const CLASS = { // the player's own cars
 export const DIFFS = {
   open: { name: 'Open', power: 0.06, coast: 0.06, preload: 0 }, // only its friction
   torsen: { name: 'Torsen', power: 0.4, coast: 0.4, preload: 10 },
+  viscous: { name: 'Viscous', power: 0.06, coast: 0.06, preload: 90 }, // discs in thick oil: they pass on what the difference in speed shears off, not a share of the drive. One figure for a wheel that begins to spin: estimate
   clutch: { name: 'Clutch type', power: 0.4, coast: 0.3, preload: 40 },
   electronic: { name: 'Electronic', power: 0.45, coast: 0.3, preload: 20 },
   race: { name: 'Race', power: 0.55, coast: 0.4, preload: 75 },
@@ -179,14 +183,15 @@ function pair({ wheel, air, camber, tips }, i, move, all, tilt) {
 /** Springs, bars, tyre pressures and differential of the car in this run, with the player's tune. */
 export function chassisOf(sim, c, car, g) {
   const { P } = sim, now = c.chassis, front = g.b / g.L, m = clamp(+P.mass || 1500, 500, 4500);
-  if (now && now.car === car && now.m === m && now.front === front && now.h === g.h && now.soft === P.softD && now.drive === P.drive && now.kit === P.kit && now.gm === c.gm && now.track === c.track && SETUP_KEYS.every(k => now.tune[k] === P[k])) return now;
+  if (now && now.car === car && now.m === m && now.front === front && now.h === g.h && now.soft === P.softD && now.drive === P.drive && now.kit === P.kit && now.size === P.size && now.gm === c.gm && now.track === c.track && SETUP_KEYS.every(k => now.tune[k] === P[k])) return now;
   const s = factory(sim, car, P.drive), set = setOf(car), soft = clamp(+P.softD || 0, -1, 1), place = placeOf(sim, c), was = { soft: soft + v48Soft(car) }, t = setupOf(sim, car, { ...P, ...was }, P.drive, place, P.kit), usual = setupOf(sim, car, was, P.drive, place, NONE);
+  const { wide } = P.size || AS_SOLD; // a wider tyre carries the same load as a usual one carries less: that much further it is from its limit
   const diff = { power: t.lockP, coast: t.lockC, preload: t.preload }, air = [t.psiF / set.psi[0], t.psiR / set.psi[1]];
   const made = {
-    car, m, g, front, h: g.h, soft: P.softD, drive: P.drive, kit: P.kit, gm: c.gm, track: c.track, tune: Object.fromEntries(SETUP_KEYS.map(k => [k, P[k]])), wheel: s.wheel, cost: s.cost, air, camber: turned([t.camF, t.camR]), tips: tipsOf(set), inert: CHASSIS.body * m * g.tw ** 2,
+    car, m, g, front, h: g.h, soft: P.softD, drive: P.drive, kit: P.kit, size: P.size, gm: c.gm, track: c.track, tune: Object.fromEntries(SETUP_KEYS.map(k => [k, P[k]])), wheel: s.wheel.map((N, i) => N * wide[i]), holds: wide.map(w => w ** CHASSIS.sense), cost: s.cost, air, camber: turned([t.camF, t.camR]), tips: tipsOf(set), inert: CHASSIS.body * m * g.tw ** 2,
     diff: [P.drive === 'fwd' ? diff : frontFor(car, place), diff].map(d => ({ ...d, preload: d.preload / (WR * V4PU) })), // N at the treads
     spring: [t.sprF, t.sprR].map(k => k * LBIN * s.tw ** 2 / 2), bar: [t.arbF, t.arbR].map(k => k * LBFT * DEG),
-    along: air.map((r, i) => (1 + AIR.along[0] * (r - 1) + AIR.along[1] * (r - 1) ** 2) * edge([t.camF, t.camR][i]) / edge(set.camber[i])), firm: air.map(r => 1 + AIR.firm * clamp(r - 1, -AIR.upTo, AIR.upTo)), rolls: front * air[0] ** AIR.rolls + (1 - front) * air[1] ** AIR.rolls,
+    along: air.map((r, i) => (1 + AIR.along[0] * (r - 1) + AIR.along[1] * (r - 1) ** 2) * edge([t.camF, t.camR][i]) / edge(set.camber[i])), firm: air.map(r => 1 + AIR.firm * clamp(r - 1, -AIR.upTo, AIR.upTo)), rolls: (front * air[0] ** AIR.rolls + (1 - front) * air[1] ** AIR.rolls) * (P.kit?.rolls || 1),
   };
   const critical = 2 * Math.sqrt(firmness(s) * made.inert), shocks = [t.dmpF, t.dmpR]; // the shocks stay the same when springs and bars change
   made.damp = shocks.map((d, i) => d * critical * s.spring[i] / (s.spring[0] + s.spring[1]));

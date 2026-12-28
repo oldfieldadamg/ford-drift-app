@@ -6,7 +6,9 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 
 ## Now
 
-- **6.3** on top of 6.2: slow shots before and after a run (`docs/race-start-and-finish.md`), the GT40's cabin made again (`docs/gt40.md`), the RedCow livery (`docs/car-look.md`), nine fixes for controls and menus on every device ("Touch pedals" to "Size of the menus" in `CLAUDE.md`). Start download 3.042 of 3.05 MB. Not in it, ready for the next version: the Nissan Silvia S13 (`claude/project-thread-0g45w6`) and new tires (`claude/project-thread-7a5fns`).
+- **6.4, on trial on `/test/`**, branch `claude/project-thread-ddwlg6`: the Nissan Silvia S13 (`docs/silvia-s13.md`; nobody has listened to its engine yet, and from the seat it is duller in the high notes than the recording; no wing on the trunk) and new tires and sizes (`docs/tyres.md`, `docs/wheel-sizes.md`). Number, What's New and changelog are in; a release is a pull request of that branch into `main`, after Adam's own go-ahead. Off-road accessories (`claude/project-thread-r77o26`, `/test-accessories/`) may join.
+- **Timber Ridge** (Adam, Dec 28: "Expand the off-road park with some technical wooded overlanding trails, and a snow area"), branch `claude/project-thread-958t53`, on top of 6.4, source only: four trails, Snow Lab, snow physics (`docs/offroad-park.md`, `docs/snow.md`). Both simulated trucks finish every trail. Adam has seen pictures, not driven it. Not measured on a phone; on the software renderer a picture of the old trails takes up to 9% longer. Next to do there: angular loose rocks in the creek, more undergrowth.
+- **6.3** on top of 6.2: slow shots before and after a run (`docs/race-start-and-finish.md`), the GT40's cabin made again (`docs/gt40.md`), the RedCow livery (`docs/car-look.md`), nine fixes for controls and menus on every device ("Touch pedals" to "Size of the menus" in `CLAUDE.md`). Start download 3.042 of 3.05 MB.
 - Adam said yes on Dec 28 to the nine device fixes in this version; tried on simulated devices only. Race start and finish: Adam picked the idea, not judged yet.
 - 6.2 on top of 6.1: parts shop, setup page and tuner shop with a lift (`docs/parts.md`, `docs/tuner-shop.md`), the new look of the cars (`docs/car-look.md`), real dirt grip (`docs/soft-ground.md`), buttons beside a held pedal (`input/second-finger.js`), the F1 car's livery, and four cars: GT40, Shelby GT500, 911 Turbo S, BMW 525i (`docs/gt40.md`, `docs/gt500.md`, `docs/porsche-turbo.md`, `docs/bmw-525i.md`), with parts of their own.
 - It starts the online season `v6.2` empty, and sets lap and stage times and ghosts on dirt aside once (`core/new-grip.js`, `save.before62`).
@@ -17,6 +19,8 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - Japan's mapping agency (GSI) has not said whether a public game from its heights needs approval. Adam released Minami knowing that. If the agency asks, take the track out. Keep its credit in HELP and README.
 - Going back to v4.8 takes one command and a push: "Releasing" in `CLAUDE.md`.
 - `/test/` is put together on the branch `claude/project-thread-ddwlg6`: merge `main` first, `npm run build:test`, and only `test/` goes to `main`.
+
+- **Tires** (Adam, Dec 28: real sizes are a priority, "find another tire or two and a mud terrain off road tire"), in 6.4: a mud-terrain for trucks, treads of their own for the RE-71RS and A055 of the SHOP, and a size that changes gears, grip and weight (`docs/tyres.md`, `docs/wheel-sizes.md`). Adam has not seen it. Times of cars on other sizes than their own change.
 
 ## Not judged yet: the shop, new in 6.2
 
@@ -32,7 +36,7 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - **Start screen** of 6.0 with On-road and Off-road and the camera shots behind it: not judged by Adam yet.
 - Pinned by Adam: Haruna's surroundings from pictures or OpenStreetMap.
 - **Driver aids**: opponents still use the simple limit; no figures from a phone.
-- **Wheels**: Adam may supply rim models (what a file must be like: `docs/wheel-sizes.md`). Assumed: rim widths of the GTD, sizes of the RB22.
+- **Wheels**: Adam may supply rim models (what a file must be like: `docs/wheel-sizes.md`). Assumed: rim widths of the GTD and the RB22.
 - **Left from Astra's review**: the tyre formula wants the outside diameter, not the rim (`tyre-pressure.js`), which moves the ramp travel; rut drag for each wheel; rolling resistance in Drift.
 - **Photo textures**: a picture takes 25 to 50% longer on the software renderer. On Adam's iPhone 17 Pro, Dec 25: 60 pictures a second, LOW about 40; Adam pinned it ("40 is fine for now"). No loose rocks at Hell's Gate yet. `drive-next.mjs` takes about half as long again.
 - **Tipping**: only where the crawling model drives (park, rock trail, river). Trees and rocks still do not trip a truck.

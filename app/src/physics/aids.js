@@ -6,7 +6,7 @@ import { clamp } from './util.js';
 /** Cars from before such systems. They have none, in no race type, and the player cannot add one (Adam, Dec 25). */
 const WITHOUT = ['toyota_ae86_trueno', 'ford_gt40_1968'];
 /** Cars that left the factory with ABS only: the other two start at 0, and the player can turn them on. */
-const ONLY_ABS = ['bmw_525i_e34_1990'];
+const ONLY_ABS = ['bmw_525i_e34_1990', 'nissan_silvia_s13_1992'];
 export const hasAids = car => !WITHOUT.includes(car?.id);
 
 /** The best slip of a tyre (10%, see ROAD.spx) times this is what traction control lets the driven wheels spin: 10% at 10, 40% at 1. Real switches go from 5 to 20%, and BMW's ten steps further. */

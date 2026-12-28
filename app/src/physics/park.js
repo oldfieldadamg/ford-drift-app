@@ -1,27 +1,31 @@
-// The off-road park: a mountain, a lake and a base camp, and trails between them. The Meadow Loop is easy and goes all the way round; Red Fins climbs over real sandstone fins from Moab. South of the camp lie Silver Sands, real dunes from Michigan, and Hell's Gate (south.js).
+// The off-road park: a mountain, a lake and a base camp, and trails between them. The Meadow Loop is easy and goes all the way round; Red Fins climbs over real sandstone fins from Moab. South of the camp lie Silver Sands, real dunes from Michigan, and Hell's Gate (south.js); in the east a wooded mountain with snow on top (east.js).
 // The ground comes from app/data/tracks/survey-park.json (tools/park/make.py). Here are the trails with what lies on them: ledges, rocks, holes and mud are formulas, and the tyres and the picture both read them here.
 // Lengths in this file are metres: x to the right and z down the map, s along a trail and y to the right of its middle. Where the sizes come from: docs/offroad-park.md.
 import { chance, noise } from './rock-trail.js';
 import { AREA, BOG, DEEP, GRIP, inLab, labGround, labHeight, nearLab, overWater, POOLS, ROAD, STRIPS, stripAt } from './surface-lab.js';
+import { EAST, EAST_SIGNS, EAST_STARTS, EAST_STONY, eastLies, fieldGround, laneAt, LOG_GRIP, snowOn } from './east.js';
 import { SOUTH, SOUTH_LIES, SOUTH_SIGNS, veeAt } from './south.js';
+import { ICE } from './snow.js';
 import { surveyElev } from './survey.js';
 import { clamp } from './util.js';
 
-const METRE = 10.17, SIZE = [1300, 1420], STEP = 0.5, CELL = 2, NEAR = 14; // STEP: between two points of a trail. CELL: squares of the map that says which trail is near, up to NEAR
+const METRE = 10.17, SIZE = [2100, 1420], STEP = 0.5, CELL = 2, NEAR = 14; // STEP: between two points of a trail. CELL: squares of the map that says which trail is near, up to NEAR
 const ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, between = (s, a, b, over = 3) => ease((s - a) / over) * ease((b - s) / over);
 const SUGAR = 0.5; // m: how deep dune sand is loose
+const SNOW = { snow: 0.28, packed: 0.28, ice: ICE }; // for whatever asks for one number; soil.js works it out from the tires
 const { dirt: DRY, rock: SANDSTONE, bog: SLICK } = GRIP;
 
 /** The trails. closed: a round. lap: the track's own. squares: of the ground there, for measured.js: [largest, smallest, how far the ground may be from it], in 25 cm and game units. half: of the width. starts: places where a run may begin, [s, name]; without them its beginning. rated: 1 to 10, as Moab's Red Rock 4-Wheelers rate theirs, by the highest step on the line most drivers take. */
 export const TRAILS = [
   { id: 'meadow', name: 'Meadow Loop', rated: 2, half: 4.6, colour: '#58a6ff', closed: true, lap: true, squares: [4, 2, 0.36], starts: [], hint: 'High range is fine' },
   { id: 'fins', name: 'Red Fins', rated: 5, half: 4, colour: '#ff6a4d', squares: [4, 1, 0.28], hint: 'Low range (L or LOW), locked rear (K or LOCK)' },
-  ...SOUTH,
+  ...SOUTH, ...EAST,
 ];
 /** Where a run may begin, for the menu and the pause panel: { id, name, trail, s } or { id, name, at: [x, z, heading] }. A new trail comes in by itself. */
 export const STARTS = [
   { id: 'camp', name: 'Base Camp', trail: 'meadow', s: 3 }, { id: 'lab', name: 'Surface Lab', at: [ROAD.x, ROAD.from + 6, Math.PI / 2] }, { id: 'bog', name: 'Mud Tests', at: [BOG[0] - 9, BOG[1], 0] }, { id: 'deepbog', name: 'Deep Bog', at: [BOG[0] - 9, DEEP - 8.5, 0] },
   ...TRAILS.flatMap(({ id, name, starts = [[4, name]] }) => starts.map(([s, called], k) => ({ id: k ? `${id}${k + 1}` : id, name: called, trail: id, s }))),
+  ...EAST_STARTS,
 ];
 /** Ledges of Red Fins: { at, high, back: over this length the ground comes back to its own height, down: a drop instead of a climb, by: this side of the trail has a ramp }. */
 export const LEDGES = [
@@ -32,7 +36,7 @@ export const LEDGES = [
 /** A bowl in the rock beside the trail, for who wants it: long and wide are half its size. */
 export const TUB = { s: 764, y: -5.4, long: 6, wide: 3.7, deep: 1.1 };
 /** Where stones lie: [from, to, how many, the highest]. */
-const STONY = { meadow: [[923, 983, 60, 0.16], [1943, 2023, 90, 0.18], [2738, 2803, 60, 0.13]], fins: [[286, 309, 26, 0.34], [484, 501, 20, 0.36], [964, 990, 26, 0.3]] };
+const STONY = { meadow: [[923, 983, 60, 0.16], [1943, 2023, 90, 0.18], [2738, 2803, 60, 0.13]], fins: [[286, 309, 26, 0.34], [484, 501, 20, 0.36], [964, 990, 26, 0.3]], ...EAST_STONY };
 export const MUD = [2497, 2525]; // on the Meadow Loop
 const ROLLERS = [[1198, 1283], [2818, 2893]]; // long waves in the road, 9 m apart
 /** Boards: { trail, s, text }. They stand on the right for who comes along. */
@@ -41,7 +45,7 @@ export const SIGNS = [
   { trail: 'meadow', s: 2480, text: ['MUD HOLLOW', 'KEEP MOVING'] }, { trail: 'meadow', s: 2804, text: ['ROLLERS', 'EASY ON THE GAS'] }, { trail: 'meadow', s: 3078, text: ['LAKE FORD', '14 INCHES'] },
   { trail: 'fins', s: 150, text: ['FIRST FIN', '42% UP'] }, { trail: 'fins', s: 203, text: ['THE STAIRCASE', '12, 12 AND 15 INCHES'] }, { trail: 'fins', s: 284, text: ['ROCK GARDEN', 'PICK A LINE'] }, { trail: 'fins', s: 398, text: ['LEDGE', '18 INCHES'] },
   { trail: 'fins', s: 505, text: ['SECOND FIN', '40% UP, STAY IN THE MIDDLE'] }, { trail: 'fins', s: 726, text: ['THE BIG STEP', '30 INCHES. WAY AROUND ON THE LEFT'] }, { trail: 'fins', s: 752, text: ['THE BATHTUB', 'ON THE LEFT, IF YOU DARE'] }, { trail: 'fins', s: 858, text: ['WAY DOWN', '18 INCH DROP, THEN 43%'] },
-  ...SOUTH_SIGNS,
+  ...SOUTH_SIGNS, ...EAST_SIGNS,
 ];
 
 function stonesOf(id) {
@@ -66,7 +70,7 @@ function stoneAt(near, s, y) {
   }
   return { top, rock, id };
 }
-/** What lies on each trail at s, y: { h: metres above the ground of the file, rock, id, mud, face: on the front of a ledge }. */
+/** What lies on each trail at s, y: { h: metres above the ground of the file, rock, id, mud, face: on the front of a ledge, log: the part of h that is wood and drawn by itself }. */
 const LIES = {
   meadow(near, s, y) {
     let h = 0.03 * noise(s * 0.4, y * 0.5, 1) + 0.01 * noise(s * 1.7, y * 1.7, 2);
@@ -89,7 +93,7 @@ const LIES = {
     const stone = stoneAt(near, s, y);
     return { h: h + stone.top, rock: stone.rock, id: stone.id, mud: 0, face };
   },
-  ...SOUTH_LIES,
+  ...SOUTH_LIES, ...eastLies(stoneAt),
 };
 
 function pathOf(flat, closed) {
@@ -132,10 +136,10 @@ function createPark(file) {
     const { trail: t, s, y, d } = p;
     if (!t || d > t.half + 7) return null;
     const w = (1 - ease((d - t.half - 1.5) / 5)) * (t.closed ? 1 : between(s, 6, t.length - 6, 10)), on = t.lies(t.near, s, y);
-    return { ...on, h: on.h * w, mud: on.mud * (1 - ease((d - t.half + 0.6) / 1.4)) };
+    return { ...on, h: on.h * w, log: (on.log || 0) * w, mud: on.mud * (1 - ease((d - t.half + 0.6) / 1.4)) };
   }
-  const cover = Object.fromEntries(['red', 'stone', 'trees', 'sand'].map(k => { const text = atob(file.cover[k]); return [k, Uint8Array.from(text, q => q.charCodeAt(0))]; }));
-  /** 0 to 1: red (the ground of Red Fins and Hell's Gate), stone (bare rock), trees or sand (of the dunes) at a point. */
+  const cover = Object.fromEntries(['red', 'stone', 'trees', 'sand', 'snow'].map(k => { const text = atob(file.cover[k]); return [k, Uint8Array.from(text, q => q.charCodeAt(0))]; }));
+  /** 0 to 1: red (the ground of Red Fins and Hell's Gate), stone (bare rock), trees, sand (of the dunes) or snow (1: a metre deep) at a point. */
   function grows(kind, x, z) {
     const { x0, z0, G, nx: w, nz: h } = file.cover, d = cover[kind], fx = clamp((x - x0) / G, 0, w - 1.001), fz = clamp((z - z0) / G, 0, h - 1.001), i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, k = j * w + i;
     return ((d[k] * (1 - u) + d[k + 1] * u) * (1 - v) + (d[k + w] * (1 - u) + d[k + w + 1] * u) * v) / 15;
@@ -143,12 +147,25 @@ function createPark(file) {
   const bare = (x, z) => ease((grows('stone', x, z) - 0.42 + 0.1 * noise(x / 1.7, z / 1.7, 11)) * 6); // the edge between rock and earth is ragged
   const units = g => (Array.isArray(g) ? g.map(units) : { ...g, x0: g.x0 * METRE, z0: g.z0 * METRE, G: g.G * METRE, base: g.base * METRE, step: g.step * METRE });
   const base = surveyElev({ survey: Object.fromEntries(Object.entries(file.survey).map(([k, g]) => [k, units(g)])) }).f;
-  const plain = (x, y) => {
-    const p = near(x / METRE, y / METRE), vee = p.trail?.id === 'gate' && veeAt(file.vees, p.s, p.y), h = base(x, y) + (lies(p)?.h || 0) * METRE;
+  const plain = (x, y, drawn) => {
+    const p = near(x / METRE, y / METRE), vee = p.trail?.id === 'gate' && veeAt(file.vees, p.s, p.y), on = lies(p), h = base(x, y) + ((on?.h || 0) - (drawn && on?.log || 0)) * METRE;
     return vee ? h + (vee.level * METRE - base(x, y)) * vee.share : h;
   }, start = base(ROAD.x * METRE, ROAD.from * METRE) / METRE;
-  const height = (x, y) => (nearLab(x / METRE, y / METRE) ? labHeight(x / METRE, y / METRE, plain(x, y) / METRE, start) * METRE : plain(x, y));
-  const LAKE = { from: 636, to: 836, left: 118, right: 422 }, level = file.level, over = (x, z) => ((x < LAKE.left || x > LAKE.right || z < LAKE.from || z > LAKE.to) && !overWater(x, z) ? -1 : level - height(x * METRE, z * METRE) / METRE), depth = (x, z) => Math.max(0, over(x, z));
+  /** Snow at a point: { soil, deep: metres of it that are loose } or null. p, on: near() and lies() there. */
+  const snow = (x, z, p = near(x, z), on = lies(p)) => fieldGround(x, z) || snowOn(p, on, grows('snow', x, z));
+  const heightOf = drawn => (x, y) => (nearLab(x / METRE, y / METRE) ? labHeight(x / METRE, y / METRE, plain(x, y, drawn) / METRE, start) * METRE : plain(x, y, drawn)), height = heightOf(false);
+  const LAKE = { from: 636, to: 836, left: 118, right: 422 }, level = file.level;
+  /** The pools of Cedar Creek, each with its own level. */
+  const creek = trails.find(t => t.id === 'creek'), pools = file.pools.map(([a, b, level]) => {
+    const at = creek.pts.filter((_, i) => creek.long[i] > a - 8 && creek.long[i] < b + 2), [x, z] = [0, 1].map(i => at.map(p => p[i])), left = Math.min(...x) - 4, right = Math.max(...x) + 4;
+    return { s: [a - 8, b + 1], level, from: Math.min(...z) - 4, to: Math.max(...z) + 4, across: () => [left, right], left, right, pieces: Math.round((right - left) / 0.5), gap: 0.5 };
+  });
+  const poolAt = (x, z) => pools.find(q => x > q.left && x < q.right && z > q.from && z < q.to), inPool = (q, p) => p.trail?.id === 'creek' && p.d < 4 && p.s > q.s[0] && p.s < q.s[1];
+  const over = (x, z) => {
+    const pool = poolAt(x, z);
+    if (pool) return inPool(pool, near(x, z)) ? pool.level - height(x * METRE, z * METRE) / METRE : -1;
+    return (x < LAKE.left || x > LAKE.right || z < LAKE.from || z > LAKE.to) && !overWater(x, z) ? -1 : level - height(x * METRE, z * METRE) / METRE;
+  }, depth = (x, z) => Math.max(0, over(x, z));
   /** A point beside a trail on the map in game units, and the heading there. */
   const placeAt = (id, s, y = 0) => {
     const t = trails.find(q => q.id === id), k = clamp(Math.round(s / t.long[1]), 0, t.pts.length - 1);
@@ -158,7 +175,8 @@ function createPark(file) {
   };
   return {
     trails, near, lies, grows, bare, height, placeAt, level, depth,
-    water: { level, depth, over, current: () => [0, 0], still: true, from: LAKE.from, to: LAKE.to, across: () => [LAKE.left, LAKE.right], pieces: 100, also: POOLS },
+    snow, lane: laneAt, drawn: heightOf(true), pools,
+    water: { level, depth, over, levelAt: (x, z) => poolAt(x, z)?.level ?? level, current: () => [0, 0], still: true, from: LAKE.from, to: LAKE.to, across: () => [LAKE.left, LAKE.right], pieces: 100, also: [...POOLS, ...pools] },
     /** The strip of the Surface Lab at a point of the map, or undefined. */
     strip: (x, y) => stripAt(x / METRE, y / METRE)?.strip, strips: STRIPS,
     /** How far a point is from the edge of a trail in game units, minus on it. */
@@ -171,10 +189,14 @@ function createPark(file) {
       if (dune > 0.5) return { soil: 'sand', deep: SUGAR * ease((dune - 0.5) * 3), grip: GRIP.sugar };
       const p = near(mx, mz), on = lies(p);
       if (on?.mud > 0.5) return { soil: 'bog', deep: 0.25 * on.mud, grip: SLICK };
+      if (on?.wood > 0.5) return { soil: 'loam', deep: 0, grip: LOG_GRIP, wood: true };
+      const white = snow(mx, mz, p, on);
+      if (white) return { ...white, grip: SNOW[white.soil] };
+      if (on?.bed > 0.5) return { soil: 'red', deep: 0, grip: GRIP.wetRock }; // the wet stones of Cedar Creek
       if (on?.rock > 0.4 || bare(mx, mz) > 0.5) return { soil: 'red', deep: 0, grip: SANDSTONE };
       if (depth(mx, mz) > 0) return { soil: 'loam', deep: 0, grip: DRY };
       if (grows('red', mx, mz) > 0.5) return { soil: 'red', deep: 0.05, grip: DRY }; // sand and earth washed down between the fins
-      return { soil: 'loam', deep: p.trail && p.d < p.trail.half ? 0.02 : 0.035, grip: DRY };
+      return { soil: 'loam', deep: p.trail && p.d < p.trail.half ? on?.rutted > 0.5 ? 0.06 : 0.02 : 0.035, grip: DRY };
     },
     /** Where a run begins: [x, y, heading] in game units. id: of STARTS; the camp if there is no such place. */
     startAt(id) { const { trail, s, at } = STARTS.find(p => p.id === id) || STARTS[0]; return trail ? placeAt(trail, s) : [at[0] * METRE, at[1] * METRE, at[2]]; },
@@ -194,11 +216,11 @@ export function offroadPark(file) {
   const line = t => t.pts.filter((_, i) => i % 16 === 0 || !t.closed && i === t.pts.length - 1).map(p => p.map(v => v * METRE));
   return {
     name: 'Red Fins Trail Park', stars: 2, width: 2 * meadow.half * METRE, theme: 'park', surf: 'dirt', ww: SIZE[0] * METRE, wh: SIZE[1] * METRE, practice: true, crawl: true, tags: ['off'],
-    desc: 'An off-road park to roam in, for trucks with a low range. The Meadow Loop goes 2 miles around the mountain, through forest, mud and a ford. Red Fins climbs over real sandstone fins from Moab, with ledges up to 30 inches. South of the camp lie Silver Sands, real sand dunes from Michigan with climbs, whoops and jumps, and the steep rock gullies of the real Hell\'s Gate. Colored posts show the way.',
+    desc: 'An off-road park to roam in, for trucks with a low range. The Meadow Loop goes 2 miles around the mountain, through forest, mud and a ford. Red Fins climbs over real sandstone fins from Moab, with ledges up to 30 inches. South of the camp lie Silver Sands, real sand dunes from Michigan with climbs, whoops and jumps, and the steep rock gullies of the real Hell\'s Gate. In the east a wagon road winds through the woods over logs, roots and mud, Cedar Creek drops down a stream bed full of boulders, and Snowline climbs into the snow. Colored posts show the way.',
     ctrl: line(meadow), branches: others.map(line), park,
     elev: { f: park.height, raw: park.height, x0: 0, z0: 0, G: 16, nx: 0, nz: 0 }, feat: none,
     ground: park.ground, water: park.water,
-    survey: { exact: park.edge, drawn: park.height, edge: { x0: 0, z0: 0, G: cell, nx: SIZE[0] * 4, nz: SIZE[1] * 4 } },
+    survey: { exact: park.edge, drawn: park.drawn, edge: { x0: 0, z0: 0, G: cell, nx: SIZE[0] * 4, nz: SIZE[1] * 4 } },
     course: true,
     venue: { green: none, white: none, kerbs: none, walls: none, stands: none, buildings: none, open: none },
   };

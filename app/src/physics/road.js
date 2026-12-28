@@ -12,6 +12,7 @@ import { squatPress, squatStep } from './squat.js';
 import { pressOf } from './survey.js';
 import { V41, v42SteerK, v45Lock } from './tyres.js';
 import { v46Align, v46Drive, v46Geo } from './tyres-sim.js';
+import { TURNS } from './tyre-kinds.js';
 import { clamp, lerp } from './util.js';
 import { v26Grip } from './weather.js';
 
@@ -75,7 +76,7 @@ export function roadStep(sim, c, inp, vf, vl, gS, dt, X) {
   const hand = !!inp.hand && vf > 2, slipping = hasEngine(sim, c) && c.eng != null && !inp.clutch, apart = slipping || (inp.clutch && hasEngine(sim, c));
   X.vx = vf * V4PU;
   const open = inp.brake > 0.5 && !(inp.throttle > 0); // a hard stop opens the clutch: a driver's foot, a double clutch and a converter's lock-up all do. The wheels then lock and catch themselves without the engine
-  const engine = c.v4p && hasEngine(sim, c) ? Math.min(engineMass(c), 0.3 * m) : 0.03 * m, own = K.wheel * m, turning = apart || open ? 0 : engine;
+  const engine = c.v4p && hasEngine(sim, c) ? Math.min(engineMass(c), 0.3 * m) : 0.03 * m, own = K.wheel * m + (P.size?.kg || 0) * TURNS / 4, turning = apart || open ? 0 : engine;
   let Fd = v46Drive(sim, c, inp, driven(), dt, X, m);
   { const air = 0.5 * V4P_RHO * cda * X.vx ** 2 + V4P_CRR * m * G; if (Fd > air && !apart) Fd = air + (Fd - air) * (m + 4 * own + engine) / (1.06 * m) * clamp(driven() / Math.max(X.vx, K.v0), 1, 1 + K.spx); } // the published times leave 6% for turning parts; here they are counted one by one. They also have the slip of a gripping tyre in them
   if (inp.brake > 0 && X.vx > 0.5 && Fd > 0 && !(inp.throttle > 0)) Fd = 0;

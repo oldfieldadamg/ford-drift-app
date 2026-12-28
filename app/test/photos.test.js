@@ -41,8 +41,8 @@ test('surfaces of single regions: colour above slopes, each in the place of one 
 });
 
 test('README.md names every photo that is used', () => {
-  const read = f => fs.readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8'), used = [...read('tools/photos.py').matchAll(/dict\(name='\w+',(?: place='\w+',)? id='(\w+)'/g)].map(m => m[1]), credits = read('README.md');
-  assert.equal(used.length, LAYERS.length + Object.keys(OWN).length);
+  const read = f => fs.readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8'), used = [...read('tools/photos.py').matchAll(/dict\(name='\w+',(?: place='\w+',)? id='(\w+)'/g)].map(m => m[1]).filter(id => id !== 'own'), credits = read('README.md');
+  assert.equal(used.length, LAYERS.length + Object.keys(OWN).length - 1); // the snow is our own
   for (const id of used) assert.ok(credits.includes(`polyhaven.com/a/${id})`), id);
 });
 
