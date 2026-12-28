@@ -1,7 +1,6 @@
 // The adventure trailer as a shape: box, kitchen and fridge over the wheels, nose box, frame, coupler, rear bumper with the spare, rack and tent. Built from its measures (layout() in physics/trailer.js), so it stands level behind every truck, on that truck's wheels.
 // Our own design of the kind that Turtleback and others build; which photos it follows: docs/trailer.md. Millimetres: x forwards from its axle, y up from the ground, z to the right. No three.js here.
 import { createShape, bent, LIGHT, METAL } from './build.js';
-import { tent } from './trail.js';
 
 const PAINT = 1, TAIL = 3; // as in render/materials.js
 const WHITE = [255, 255, 255], CHECK = [66, 68, 71], BRASS = [150, 118, 52], BOTTLE = [205, 207, 206], PLASTIC = [22, 22, 24], BLUE = [28, 52, 104];
@@ -193,21 +192,21 @@ function lamp(s, [x, y, z]) {
   const edge = oval(0, 7), mid = oval(-8, 12); s.sheet([edge, mid, mid.map(() => [x - 14, y, z])], { color: [190, 22, 18], kind: TAIL });
 }
 
-/** Rack, tent, and what is tied to its sides. */
+const RACK = 118; // mm: from its roof to the bars of the rack
+/** Where tent and awning are bolted on, as MOUNTS has it for a truck: the ones of the shop (camp.js), which open where one makes camp. */
+export const roofOf = o => { const y = o.top + 14 + RACK, w = o.box + 6; return { carrier: { on: 'roof', from: 200 - 1102, to: 200 + 1090, y: y - 30, high: 0, half: o.box }, awning: [o.back - 60, y - 24, w + 96], back: { line: [[0, o.tail]] } }; };
+/** Rack, and what is tied to its left side. */
 function roof(s, o) {
-  const { back, front, top, box: half } = o, x0 = back + 30, x1 = front - 20, high = 118, y = top + 14 + high, w = half + 6;
+  const { back, front, top, box: half } = o, x0 = back + 30, x1 = front - 20, y = top + 14 + RACK, w = half + 6;
   s.box(back + 10, front - 8, top - 2, top + 14, -half + 4, half - 4, { edge: 4 });
   s.both(() => {
     s.tube(bent([[x0, top + 10, w], [x0 + 90, y, w], [x1 - 90, y, w], [x1, top + 10, w]], 40), 19, { seg: 10 });
     for (const t of [0.24, 0.5, 0.76]) s.box(mix(x0, x1, t) - 18, mix(x0, x1, t) + 18, top + 8, y, w - 8, w + 8, { edge: 3 });
   });
   for (const t of [0.07, 0.3, 0.53, 0.76, 0.93]) { const x = mix(x0, x1, t); s.box(x - 30, x + 30, y - 6, y + 22, -w - 10, w + 10, { edge: 4 }); }
-  tent(s, { carrier: { on: 'trailer', from: 200 - 1090, to: 200 + 1090, y: y - 30, high: 0, half } });
-  // a road shower on the right, an awning in its bag on the left
-  s.round([back + 60, y - 34, w + 80], [1, 0, 0], [[0, 0], [52, 0], [55, 6], [55, 1420], [0, 1420]], { seg: 16, color: 'dark' });
-  for (const [x, d] of [[back + 1480, 1], [back + 60, -1]]) s.round([x, y - 34, w + 80], [d, 0, 0], [[60, -30], [60, 14], [52, 20], [0, 22]], { seg: 16, color: 'steel' });
-  s.tube([[back - 60, y - 24, -w - 86], [front + 380, y - 24, -w - 86]], 66, { seg: 14, wide: 0.9, square: 4, color: PLASTIC });
-  s.box(back - 64, back - 58, y - 84, y + 36, -w - 140, -w - 32, { edge: 2, color: 'dark' });
+  // a road shower on the left, clear of the tent's ladder
+  s.round([back + 200, y - 34, -w - 80], [1, 0, 0], [[0, 0], [52, 0], [55, 6], [55, 1420], [0, 1420]], { seg: 16, color: 'dark' });
+  for (const [x, d] of [[back + 1620, 1], [back + 200, -1]]) s.round([x, y - 34, -w - 80], [d, 0, 0], [[60, -30], [60, 14], [52, 20], [0, 22]], { seg: 16, color: 'steel' });
   for (const x of [back + 260, back + 900, back + 1500]) s.both(() => s.box(x - 20, x + 20, y - 104, y - 84, w - 4, w + 96, { edge: 3 }));
 }
 

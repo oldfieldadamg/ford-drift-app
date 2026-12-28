@@ -40,12 +40,13 @@ Time attack on dirt, Endless Dunes and Endless Trail. It stays at camp in Drift,
 
 ## Own estimates
 
-How its weight is shared out (`LOAD`), 0.23 m of travel, 1.5 Hz, the brake's torque, `cda` 0.5, stiffness of the ball, the unsprung 140 kg. The Raptor R's own tow rating is not checked. The tent rides folded; nothing opens. Wind on the truck does not shield the trailer.
+How its weight is shared out (`LOAD`), 0.23 m of travel, 1.5 Hz, the brake's torque, `cda` 0.5, stiffness of the ball, the unsprung 140 kg. The Raptor R's own tow rating is not checked. Doors and the kitchen do not open. Wind on the truck does not shield the trailer.
 
 ## Picture
 
-- 16,900 triangles, the size of its parts from photos of the real one ([front, side and rear](https://expeditionportal.com/featured-overland-trailer-turtleback-trailers-expedition-series/), [review](https://expeditionportal.com/turtleback-trailers-a-comprehensive-review/)). It wears the truck's color and stripes, wheels, tires and mud. Its lamps brake with the truck's, and the glow on the road at night lies behind the trailer.
+- 19,000 triangles, the size of its parts from photos of the real one ([front, side and rear](https://expeditionportal.com/featured-overland-trailer-turtleback-trailers-expedition-series/), [review](https://expeditionportal.com/turtleback-trailers-a-comprehensive-review/)). It wears the truck's color and stripes, wheels, tires and mud. Its lamps brake with the truck's, and the glow on the road at night lies behind the trailer.
 - Cameras behind the truck stand 45 units further back (`TOWED` in `camera.js`), the shots before and after a run have two of their own behind it (`PAST` in `bookend-views.js`), and the picture after the run shows it (`tow` in `replay/recording.js`).
+- MAKE CAMP (J) opens its tent and awning while it stands, with the shapes of `camp.js`; `roofOf()` says where they are bolted on.
 - In the SHOP it stands behind the truck while its part is looked at and the lift is down.
 - Costs about 0.25 ms a step here in Node, only while it is towed. Not measured on a phone.
 

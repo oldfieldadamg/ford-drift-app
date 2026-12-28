@@ -36,6 +36,7 @@ export function createTowing(load = () => import('./trailer.js')) {
       show(scene, here);
       if (here) made.update(made.park(pose), false);
     },
+    unfold(amount) { made?.unfold(amount); },
     leave() { made?.group?.removeFromParent(); },
   };
 }

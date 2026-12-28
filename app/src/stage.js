@@ -43,7 +43,7 @@ export function createStage(canvas, scenery) {
   let begin; // called with the first picture
   let drawn = 0, mirrored = () => {}; // pictures since the light has changed
   const afterFirst = new Promise(done => { begin = () => setTimeout(done, 600); });
-  let rope, car, shown, feet = feetOf(), track, hills, river, lamps = 0, place, photographed, wet = false, inside = false, gone = 0; // gone: units driven, for the streaks of speed
+  let rope, car, camped = 0, shown, feet = feetOf(), track, hills, river, lamps = 0, place, photographed, wet = false, inside = false, gone = 0; // gone: units driven, for the streaks of speed
   renderer.early = (gl, camera, width, height) => { hollows.prepare(gl, camera); cover.prepare(gl, camera, renderer.scene.children.filter(o => o.isGroup && o !== track.group && o !== river?.group), !inside && smoke.count > 0, width, height); };
   canvas.addEventListener('webglcontextlost', surfaces.photos.lost);
   renderer.scene.add(marks.mesh, leaves.mesh, hollows.mesh, ...earth.meshes, smoke.mesh, life.mesh, guide.mesh);
@@ -109,6 +109,8 @@ export function createStage(canvas, scenery) {
       if (next === room) return;
       room = next;
       towing.leave();
+      car?.unfold(room ? 0 : camped);
+      towing.unfold(room ? 0 : camped);
       renderer.enter(room && { scene: room.scene, prepare: camera => room.prepare(camera, shown.meta.dims, car) });
       if (car) (room || renderer).scene.add(car.group);
       shine(room || outside);
@@ -129,6 +131,7 @@ export function createStage(canvas, scenery) {
       car.dress(looks);
       towing.dress(shown, sim, looks);
     },
+    unfold(amount) { camped = amount; if (!room) { car?.unfold(amount); towing.unfold(amount); } }, // tent and awning, 0 to 1
     /** For createCar(): what is seen through the windows of a car that is empty in its model. */
     insideOf(model, id) { const inside = id && insideOf({ id, ...model.meta.dims }); return inside && { ...inside, material: surfaces.shape }; },
     /** The camera, one frame on. seen: the pose with the size of the car. view: { camera, zoom, time, driver }, see moveCamera. */

@@ -5,8 +5,8 @@ import { CRAWLERS, shod } from '../physics/crawler.js';
 import { layout } from '../physics/trailer.js';
 import { AS_SOLD } from '../physics/tyre-kinds.js';
 import { wrapPi } from '../physics/util.js';
-import { armOf, shapeOfTrailer, spareAt } from './accessories/trailer.js';
-import { UNIT } from './accessories/index.js';
+import { armOf, roofOf, shapeOfTrailer, spareAt } from './accessories/trailer.js';
+import { UNIT, UNFOLDS } from './accessories/index.js';
 import { createCar } from './car.js';
 import { DRAWN, onRoad } from './contact.js';
 import { carMaterials } from './materials.js';
@@ -31,7 +31,7 @@ export function trailerModel(truck, o) {
   const parts = [part('body', shapeOfTrailer(o), [MIDDLE * METRE, METRE, 0], 0.0006), wheel(0, 'wheel0'), wheel(1, 'wheel1'), wheel(1, 'wheel2'), ...[-1, 1].map((side, i) => part(`cal${i}`, armOf(o, side), [0, 0, 0], 0.001))];
   const own = i => ({ ...ends[from[i]], x: 0.001, front: 1 }), size = { len: (o.reach - o.tail) * UNIT, wid: 2 * o.out * UNIT, h: (o.top + 330) * UNIT }; // x: just in front, so that it gets the front tyres' size
   const file = packParts(parts);
-  return { id: truck.id, fit: { ...TYRES[truck.id], spare: undefined }, buffer: file.buffer, meta: { dims: size, towed: true, parts: file.parts, wheels: [own(0), own(1), { ...own(1), x: spare.x * UNIT, z: spare.z * UNIT, spare: spare.y * UNIT }] } };
+  return { id: truck.id, mounts: roofOf(o), fit: { ...TYRES[truck.id], spare: undefined }, buffer: file.buffer, meta: { dims: size, towed: true, parts: file.parts, wheels: [own(0), own(1), { ...own(1), x: spare.x * UNIT, z: spare.z * UNIT, spare: spare.y * UNIT }] } };
 }
 
 /** light: { env, glare, sky, lamps }, what falls on it, from towing.js. */
@@ -50,7 +50,7 @@ export function createTrailer(light) {
         key = now; o = layout(on, truck.id);
         car = createCar(trailerModel(truck, o), kinds);
       }
-      car.dress({ ...looks, extras: [], ride: 0, builtin: false, clearGlass: false });
+      car.dress({ ...looks, extras: UNFOLDS, ride: 0, builtin: false, clearGlass: false });
       return fresh;
     },
     /** After each step. t: the trailer's body, from createCrawler(), or nothing. Its pose goes into the truck's, as tow. */
@@ -66,6 +66,8 @@ export function createTrailer(light) {
       contact.settle(to, state, track, car.feet, land, dt);
       pose.tow = crawling(t, to);
     },
+    /** Its tent and awning, 0 folded to 1 open. */
+    unfold(amount) { car?.unfold(amount); },
     get tail() { return (o.ballAt - o.reach + o.tail - 140) * UNIT; }, // 140: its spare
     /** Behind a truck that stands on a floor. pose: the truck's. */
     park(pose) {

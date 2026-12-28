@@ -92,7 +92,7 @@ async function start() {
   };
   for (const kind of ['mark', 'rut', 'clod']) events[kind] = d => { ground[kind](d); replay.mark(kind, d); };
   const controller = createController({ phone: isPhone(window), running: () => !paused && sim?.mode === 'play', pause: () => pause(true), relay: () => controls(), opts: () => sim.save.opts, hud, wake: sounds.wake });
-  const crawling = createCrawling(document.querySelector('canvas'), { get sim() { return sim; }, get camera() { return camera; }, get pad() { return controller.on; }, get look() { return pad.look(); }, touch, hud }, () => !paused);
+  const crawling = createCrawling(document.querySelector('canvas'), { get sim() { return sim; }, get camera() { return camera; }, get pad() { return controller.on; }, get look() { return pad.look(); }, stage, touch, hud }, () => !paused);
   const seating = createSeating(document.querySelector('canvas'), { get sim() { return sim; }, get camera() { return camera; }, get waits() { return live?.open; }, touch, hud, cockpit() { while (!camera.cockpit) press.camera(); }, changed() { unsaved = true; if (paused) draw(1, 0, performance.now() / 1000); }, redraw: () => live.redraw() }, () => !paused || live.open);
   const opts = () => (noTilt ? { ...sim.save.opts, steerMode: 'stick' } : sim.save.opts);
   const thumbs = () => wantsTouch(sim.save.opts, window) && !controller.desk, tilting = () => touch.on && opts().steerMode === 'tilt';
@@ -153,7 +153,7 @@ async function start() {
   }
   /** The phone controls and the readouts around them, after a start or a change of settings. */
   function controls() {
-    touch.build({ show: thumbs() && !controller.aside, opts: opts(), mode: sim.state.gm, clutch: !sim.state.v48off, manual: sim.manual, low: sim.hasLow, winch: sim.hasWinch });
+    touch.build({ show: thumbs() && !controller.aside, opts: opts(), mode: sim.state.gm, clutch: !sim.state.v48off, manual: sim.manual, low: sim.hasLow, winch: sim.hasWinch, camp: sim.hasCamp });
     hud.start({ red: sim.redline, opts: sim.save.opts, touch: thumbs(), track: sim.track });
   }
   function pause(on) {
@@ -163,7 +163,7 @@ async function start() {
     controller.driving(!on);
     if (!on) { panel.hide(); checkTilt(); return; }
     loading.done();
-    panel.show({ title: 'Paused', names: ['resume', 'restart', ...(sim.track.park ? ['elsewhere'] : []), 'reset', 'camera', 'radio', ...(tilting() ? ['centre'] : []), 'tune', ...(camera.cockpit ? ['seat'] : []), 'report', ...(run.draft ? ['builder'] : [])], leave: run.draft ? [] : ['finish', 'settings', 'menu'], labels: { camera: `CAMERA: ${camera.name}` } });
+    panel.show({ title: 'Paused', names: ['resume', 'restart', ...(sim.track.park ? ['elsewhere'] : []), 'reset', ...(sim.hasCamp ? ['camp'] : []), 'camera', 'radio', ...(tilting() ? ['centre'] : []), 'tune', ...(camera.cockpit ? ['seat'] : []), 'report', ...(run.draft ? ['builder'] : [])], leave: run.draft ? [] : ['finish', 'settings', 'menu'], labels: { camera: `CAMERA: ${camera.name}`, ...(crawling.camping.on && { camp: 'PACK UP' }) } });
   }
   function results({ done }) {
     paused = true;
@@ -356,7 +356,7 @@ async function start() {
     radio: sounds.keys.radio,
     up: () => sim.shift(1),
     down: () => sim.shift(-1),
-    range: () => sim.range(), locker: () => sim.locker(), pressure: () => sim.hasLow && sim.pressure(), winch: () => sim.hasWinch && sim.winch(),
+    range: () => sim.range(), locker: () => sim.locker(), pressure: () => sim.hasLow && sim.pressure(), winch: () => (sim.hasWinch ? sim.winch() : press.camp()), camp() { if (paused) pause(false); crawling.camping.toggle(); },
   };
 
   sim = newSim({ ...file.data, opts: soundDefaults(firstDefaults(file.data?.opts, isPhone(window))) }, files);

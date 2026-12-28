@@ -7,7 +7,8 @@ import { find } from '../src/physics/catalog.js';
 import { openShelves } from '../src/physics/parts.js';
 import { SIZE, layout, tow, trailerFor } from '../src/physics/trailer.js';
 import { MOUNTS } from '../src/physics/truck-mounts.js';
-import { armOf, shapeOfTrailer, spareAt } from '../src/render/accessories/trailer.js';
+import { UNFOLDS, shapeOf } from '../src/render/accessories/index.js';
+import { armOf, roofOf, shapeOfTrailer, spareAt } from '../src/render/accessories/trailer.js';
 import { CAMERAS, moveCamera } from '../src/render/camera.js';
 import { data } from './load.js';
 
@@ -120,8 +121,10 @@ test('its shape fits every truck: level on the hitch, wheels free, nothing below
     assert.ok(o.box < o.track - o.wide / 2, 'the box stands between them');
     assert.ok(o.ballAt < (MOUNTS[id].back.spare?.[0] ?? 0), 'the ball is behind the spare wheel');
     assert.ok(spareAt(o).y - o.R > o.floor - 10, 'its spare hangs above the bumper');
-    const all = (s.index.length + armOf(o, 1).index.length * 2) / 3;
-    assert.ok(all < 17000 && s.positions.every(Number.isFinite), `${all} triangles`);
+    const roof = [0, 1].map(open => shapeOf(roofOf(o), UNFOLDS, open)), all = (s.index.length + armOf(o, 1).index.length * 2 + roof[0].index.length) / 3;
+    const highest = roof.map(r => Math.max(...r.positions.filter((_, k) => k % 3 === 1))), lowest = Math.min(...roof[1].positions.filter((_, k) => k % 3 === 1));
+    assert.ok(highest[0] < 2300 && highest[1] > highest[0] + 700 && Math.abs(lowest) < 40, `${highest} ${lowest}: the tent opens upwards, its ladder and the awning's legs stand on the ground`);
+    assert.ok(all < 20000 && s.positions.every(Number.isFinite), `${all} triangles`);
   }
 });
 
@@ -134,8 +137,10 @@ test('every camera behind the truck stands further back with it', () => {
 });
 
 test('mud from its own wheels and the truck’s lands on it, and on the truck alone what its own wheels throw', () => {
-  const { c, go } = drive('ford_bronco_4dr_2022', 'river');
+  const { sim, c, go } = drive('ford_bronco_4dr_2022', 'river');
+
   go(6, { throttle: 0.6 });
+  assert.ok(sim.hasCamp, 'its tent and awning open');
   const { grime } = c.tow.dirt, mean = part => { let sum = 0; for (let i = 0; i < 32 * 128; i++) sum += Math.max(grime.data[(part * 32 * 128 + i) * 4], grime.data[(part * 32 * 128 + i) * 4 + 1]); return sum / 32 / 128; };
   assert.ok(grime.any && c.grime.any && grime !== c.grime);
   assert.ok(mean(0) > 1 && mean(3) > 1, `${mean(0)} ${mean(3)}`);
