@@ -1,6 +1,6 @@
 // The cabins that come as models of their own, at full detail and with fine materials (core/cabin-files.js): from their file to meshes for cockpit.js.
-// Parts: cabin (what stands still), steer (turns, around meta.wheel), gauges (gets the picture of the working ones), mirror_rear, mirror_l and mirror_r (get those of the mirrors).
-import { BufferAttribute, BufferGeometry, Mesh, MeshBasicMaterial } from 'three';
+// Parts: cabin (what stands still), steer (turns, around meta.wheel), gauges (gets the picture of the working ones), mirror_rear, mirror_l and mirror_r (get those of the mirrors). A race car's (meta.race, render/race-cloth.js) also lens (glass over the dials), shade and shade_steer (coarse copies that throw its shadows).
+import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, MeshBasicMaterial } from 'three';
 import { closeParts, partGeometry, place } from '../render/car-mesh.js';
 import { materialsFor } from '../render/car-pictures.js';
 import { CLOTH_FROM } from '../core/cloth-kinds.js';
@@ -11,31 +11,42 @@ import { mirrorFrom } from './own-mirrors.js';
 function loose({ buffer }, part) {
   const pos = new Int16Array(buffer, part.pos, part.v * 3), g = new BufferGeometry();
   g.setAttribute('position', new BufferAttribute(Float32Array.from(pos, (v, i) => v * part.sc + part.c[i % 3]), 3));
-  g.setAttribute('uv', new BufferAttribute(new Uint16Array(buffer, part.uv, part.v * 2), 2, true));
+  if (Number.isInteger(part.uv)) g.setAttribute('uv', new BufferAttribute(new Uint16Array(buffer, part.uv, part.v * 2), 2, true));
   g.setIndex(new BufferAttribute(new Uint32Array(buffer, part.idx, part.t * 3), 1));
   return g;
+}
+
+const NOTHING = new MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: DoubleSide });
+/** Something that is only there for its shadow, which is drawn with the same camera as the cabin: outside that pass it has no triangles. */
+function caster(cabin, part) {
+  const m = new Mesh(loose(cabin, part), NOTHING), all = part.t * 3;
+  m.castShadow = true; m.frustumCulled = false;
+  m.onBeforeShadow = () => m.geometry.setDrawRange(0, all);
+  m.onAfterShadow = () => m.geometry.setDrawRange(0, 0);
+  m.geometry.setDrawRange(0, 0);
+  return m;
 }
 
 /** kinds: the cockpit's materials. files: core/cabin-files.js; without it no car has one (tests). */
 export function createCabins(kinds, { hasCabin = () => false, loadCabin } = {}) {
   const files = new Map(); // id: the loaded file, or undefined while it is on its way
-  let cloth, screen;
+  let cloth, race, screen;
+  const fine = ({ meta }) => (meta.race ? race ? undefined : import('../render/race-cloth.js').then(m => m.raceMaterials(kinds[PLAIN])).then(m => { race = m; }) : cloth ? undefined : import('../render/cloth.js').then(m => m.clothMaterial(kinds[PLAIN])).then(m => { cloth = m; }));
   return {
     has: hasCabin,
     /** The file of this car's cabin if it is here. Asks for it if not. */
     get(id) {
       if (!files.has(id)) {
         files.set(id, undefined);
-        const fine = cloth ? undefined : import('../render/cloth.js').then(m => m.clothMaterial(kinds[PLAIN])).then(m => { cloth = m; }).catch(e => console.info(e));
-        Promise.all([loadCabin(id), fine]).then(([cabin]) => files.set(id, cabin)).catch(e => { console.info(e); setTimeout(() => files.delete(id), 5000); }); // without a connection the general cockpit stays, and it is asked for again
+        loadCabin(id).then(async cabin => { await Promise.resolve(fine(cabin)).catch(e => console.info(e)); files.set(id, cabin); }).catch(e => { console.info(e); setTimeout(() => files.delete(id), 5000); }); // without a connection the general cockpit stays, and it is asked for again
       }
       return files.get(id);
     },
-    /** { still, wheel, glass, gauges, mirrors: { list, geometry }, dispose() }. windows: the material of the glass. */
+    /** { still, wheel, glass, gauges, mirrors: { list, geometry }, dispose() }, for a race car also lens, casters: [what stands, what turns] and into(matrix): where the cabin is, before each picture. windows: the material of the glass. */
     build(cabin, windows) {
       const { meta, buffer } = cabin, of = name => meta.parts.find(p => p.name === name), pictures = materialsFor(cabin, kinds);
-      if (cabin.picture) screen ||= new MeshBasicMaterial({ color: 0xd8d8d8 });
-      const own = k => (k === CLOTH_FROM ? cloth || kinds[PLAIN] : k === GLASS ? windows : k === PICTURE && cabin.picture ? Object.assign(screen, { map: pictures.of(PICTURE).map }) : pictures.of(k));
+      if (cabin.picture && !meta.race) screen ||= new MeshBasicMaterial({ color: 0xd8d8d8 });
+      const own = k => (k === CLOTH_FROM ? (meta.race ? race?.fine : cloth) || kinds[PLAIN] : k === GLASS ? windows : k === PICTURE && cabin.picture && !meta.race ? Object.assign(screen, { map: pictures.of(PICTURE).map }) : pictures.of(k));
       const made = {}, mesh = (part, keep) => {
         const { geometry, materials } = partGeometry(buffer, part, keep), m = place(new Mesh(geometry, materials.map(own)), part);
         made[part.name] ||= geometry;
@@ -55,7 +66,13 @@ export function createCabins(kinds, { hasCabin = () => false, loadCabin } = {}) 
         list.push(m.view);
         geometry[name] = m.geometry;
       }
-      return { still, wheel, glass, gauges: loose(cabin, of('gauges')), mirrors: list.length ? { list, geometry } : undefined, dispose: () => pictures.dispose() };
+      const more = {};
+      if (meta.race && race) {
+        race.open.set(meta.open);
+        Object.assign(more, { lens: Object.assign(mesh(of('lens')), { material: race.lens, renderOrder: 1 }), casters: ['shade', 'shade_steer'].map(n => caster(cabin, of(n))), into: race.open.into });
+        still.receiveShadow = wheel.receiveShadow = true;
+      }
+      return { still, wheel, glass, ...more, gauges: loose(cabin, of('gauges')), mirrors: list.length ? { list, geometry } : undefined, dispose: () => pictures.dispose() };
     },
   };
 }

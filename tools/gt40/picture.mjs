@@ -8,18 +8,24 @@ const SPOTS = {
   dials: [0, 1024, 800, 320], switches: [0, 1360, 1024, 176], cover: [0, 1552, 1024, 192], exit: [1536, 800, 128, 128], tape: [1664, 800, 384, 64], start: [1664, 864, 192, 64], wood: [1536, 928, 256, 256], leather: [1792, 928, 256, 256],
   rail: [1024, 1296, 1024, 48], core: [1024, 1360, 512, 512], white: [1600, 1300, 40, 40],
 };
+/** Those of the detailed cabin (cockpit.mjs): the labels on its switches, and what is seen of the outside from the seat. */
+const NEAR_SIZE = 1024, NEAR = {
+  six: [0, 0, 512, 512], gulf: [512, 0, 256, 256], mesh: [768, 0, 256, 256], exit: [512, 256, 256, 256], extinguisher: [768, 256, 176, 256], white: [960, 480, 24, 24],
+  ...Object.fromEntries([['lights', 47], ['wiper', 41], ['fan', 30], ['turn', 36], ['fog', 30], ['wash', 36], ['horn', 36], ['start', 40], ['ign', 26]].map(([k, w], i) => [k, [(i % 3) * 320, 528 + Math.floor(i / 3) * 80, Math.round(w / 9.8 * 64), 64]])),
+};
 /** The same as shares of the picture, half a dot inside. */
-export const PLACES = Object.fromEntries(Object.entries(SPOTS).map(([k, [x, y, w, h]]) => [k, [(x + 0.5) / SIZE, (y + 0.5) / SIZE, (w - 1) / SIZE, (h - 1) / SIZE]]));
+const shares = (spots, size) => Object.fromEntries(Object.entries(spots).map(([k, [x, y, w, h]]) => [k, [(x + 0.5) / size, (y + 0.5) / size, (w - 1) / size, (h - 1) / size]]));
+export const PLACES = shares(SPOTS, SIZE), NEAR_PLACES = shares(NEAR, NEAR_SIZE);
 
 const code = f => fs.readFileSync(new URL(`../../app/src/cockpit/${f}`, import.meta.url), 'utf8').replace(/^import .*$/gm, '').replace(/^export /gm, '');
 
-/** page: of a browser. type and quality: for canvas.toDataURL. Returns the bytes of the picture. */
-export async function drawPicture(page, type = 'image/webp', quality = 0.92) {
+/** page: of a browser. type and quality: for canvas.toDataURL. near: the picture of the detailed cabin. Returns the bytes of the picture. */
+export async function drawPicture(page, type = 'image/webp', quality = 0.92, near = false) {
   const data = await page.evaluate(({ SIZE, SPOTS, paint, dials, type, quality }) => {
     const canvas = Object.assign(document.createElement('canvas'), { width: SIZE, height: SIZE }), c = canvas.getContext('2d'), TAU = Math.PI * 2;
     let seed = 7;
     const chance = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    const into = (name, draw) => { const [x, y, w, h] = SPOTS[name]; c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.translate(x, y); draw(w, h); c.restore(); };
+    const into = (name, draw) => { if (!SPOTS[name]) return; const [x, y, w, h] = SPOTS[name]; c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.translate(x, y); draw(w, h); c.restore(); };
     const fill = (colour, x, y, w, h) => { c.fillStyle = colour; c.fillRect(x, y, w, h); };
     const text = (s, x, y, size, colour, { font = 'Liberation Sans', weight = 700, wide = 1, align = 'center' } = {}) => { c.save(); c.translate(x, y); c.scale(wide, 1); c.font = `${weight} ${size}px '${font}'`; c.fillStyle = colour; c.textAlign = align; c.textBaseline = 'middle'; c.fillText(s, 0, 0); c.restore(); };
     /** Fine grain, so that a surface is not one flat colour. */
@@ -102,7 +108,23 @@ export async function drawPicture(page, type = 'image/webp', quality = 0.92) {
     into('leather', (w, h) => { fill('#1b1b1d', 0, 0, w, h); grain(w, h, 5200, 2.1, 'rgba(255,255,255,0.045)', 'rgba(0,0,0,0.16)'); });
     into('rail', (w, h) => fill('#d8dad8', 0, 0, w, h));
     into('core', (w, h) => { fill('#0d0e0f', 0, 0, w, h); for (let y = 0; y < h; y += 16) fill('#2a2c2e', 0, y, w, 5); for (let x = 0; x < w; x += 6) fill('rgba(70,74,78,0.35)', x, 0, 2, h); });
+    for (const [name, words, colour, light] of [['lights', 'LIGHTS'], ['wiper', 'WIPER'], ['fan', 'FAN'], ['turn', 'TURN'], ['fog', 'FOG'], ['wash', 'WASH', '#1d1f21'], ['horn', 'HORN', '#1d1f21'], ['start', 'START', '#1d1f21'], ['ign', 'IGN', '#b9bcb6', '#f4f5f1']]) into(name, (w, h) => { // letters pressed into tape: pale where it is stretched, with a light and a dark side
+      const g = c.createLinearGradient(0, 0, 0, h), base = colour || '#4a524c';
+      fill(base, 0, 0, w, h);
+      for (const [t, k] of [[0, 'rgba(255,255,255,0.3)'], [0.1, 'rgba(255,255,255,0.04)'], [0.86, 'rgba(0,0,0,0.03)'], [1, 'rgba(0,0,0,0.4)']]) g.addColorStop(t, k);
+      fill(g, 0, 0, w, h);
+      const step = Math.min(h * 0.72, (w - h * 0.35) / words.length), x0 = w / 2 - step * (words.length - 1) / 2;
+      [...words].forEach((l, i) => { for (const [d, k] of [[2.2, 'rgba(0,0,0,0.45)'], [-1.6, 'rgba(255,255,255,0.35)'], [0, light || '#d9ddd7']]) text(l, x0 + i * step + d * 0.7, h * 0.53 + d + (chance() - 0.5), h * 0.66, k, { font: 'Liberation Mono' }); });
+      grain(w, h, 160, 1.3, 'rgba(255,255,255,0.12)', 'rgba(0,0,0,0.18)');
+    });
+    into('extinguisher', (w, h) => { // the card on the box of the fire system: our own words
+      fill('#e9e6df', 0, 0, w, h); fill('#b3261a', 0, 0, w, h * 0.2); text('FIRE', w / 2, h * 0.105, h * 0.14, '#f5f2ec');
+      text('SYSTEM', w / 2, h * 0.3, h * 0.1, '#1b1c1e');
+      for (let i = 0; i < 6; i++) fill('#4b4d50', w * 0.12, h * (0.42 + i * 0.055), w * (0.5 + 0.26 * chance()), h * 0.016);
+      text('ARMED', w * 0.36, h * 0.85, h * 0.075, '#1b1c1e'); c.fillStyle = '#c0261a'; c.beginPath(); c.arc(w * 0.76, h * 0.85, h * 0.05, 0, TAU); c.fill();
+      grain(w, h, 500, 1.2, 'rgba(255,255,255,0.2)', 'rgba(60,40,20,0.12)');
+    });
     return canvas.toDataURL(type, quality).split(',')[1];
-  }, { SIZE, SPOTS, paint: code('gauge-paint.js'), dials: code('gt40-dials.js'), type, quality });
+  }, { SIZE: near ? NEAR_SIZE : SIZE, SPOTS: near ? NEAR : SPOTS, paint: code('gauge-paint.js'), dials: code('gt40-dials.js'), type, quality });
   return Buffer.from(data, 'base64');
 }

@@ -5,6 +5,7 @@ import { button, el } from './dom.js';
 import { drivePage, driveView, trackName } from './drive.js';
 import { garagePage, garageView, shopPage } from './garage-door.js';
 import { createHome } from './home.js';
+import { padHints } from './pad-hints.js';
 import { helpPage, settingsPage } from './settings-door.js';
 import { boardsPage, communityPage } from '../online/doors.js';
 import { bestsPage } from './bests-page.js';
@@ -33,8 +34,9 @@ export function createMenu(root, game) {
   start.dataset.first = '';
   start.dataset.do = 'go';
   resume.dataset.do = 'resume';
+  const hints = padHints({ ok: 'Select', back: 'Back', pages: 'Pages', go: 'Drive' });
   area.append(name);
-  root.append(home.box, area, el('div.side', {}, el('header', {}, el('h1', {}, el('small', {}, `FAN MADE · V${VERSION.toUpperCase()}`), 'Drift App'), credits), el('nav', { 'aria-label': 'Pages' }, tabs), el('div.sides', { role: 'group', 'aria-label': 'Where to drive' }, sides), facts, page, el('footer', {}, what, el('div.buttons', {}, act, resume, start))));
+  root.append(home.box, area, el('div.side', {}, el('header', {}, el('h1', {}, el('small', {}, `FAN MADE · V${VERSION.toUpperCase()}`), 'Drift App'), credits), el('nav', { 'aria-label': 'Pages' }, tabs), el('div.sides', { role: 'group', 'aria-label': 'Where to drive' }, sides), facts, page, el('footer', {}, what, el('div.buttons', {}, act, resume, start)), hints.box));
 
   function bar() {
     const side = sideOf(game.choice.track, game.sim.tracks.good);
@@ -119,6 +121,8 @@ export function createMenu(root, game) {
     /** Esc or B: back to the page before, into the run, if there is one, or to the start screen. */
     leave() { if (INSIDE[at]) show(INSIDE[at]); else if (game.canResume) game.resume(); else if (at !== 'home') { show('home'); home.focus(); } },
     focusStart() { if (at === 'home') home.focus(); else start.focus({ preventScroll: true }); },
+    /** START on a gamepad: drives on if a run waits, or begins one. The car on the bench of the Workshop cannot be driven yet. */
+    go() { if (at === 'home') home.go(); else if (!own()) (resume.hidden ? start : resume).click(); },
     /** While a car is loading. */
     set busy(on) { busy = on; root.classList.toggle('busy', on); bar(); },
   };

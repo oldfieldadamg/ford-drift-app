@@ -39,7 +39,7 @@ const still = () => { game.stage.drawIn = game.stage.draw = () => {}; };
 async function sizes({ newPage, origin, check, shots }) {
   await Promise.all(Object.entries(SIZES).map(async ([name, [width, height]]) => {
     const { page, problems } = await newPage(width, height, name === 'desktop' ? {} : { hasTouch: true, isMobile: true });
-    await page.addInitScript(() => localStorage.setItem('ford_racing_drift_next', JSON.stringify({ seenVer: '6.2', credits: 123456, looks: {}, presets: { mustang: [{ n: 'Custom (Sport / Track 1)', t: {}, ty: 'sport' }] }, best: { 'mustang|fair': 1234567 }, bestT: { 'mustang|haruna': 312.4 } })));
+    await page.addInitScript(() => localStorage.setItem('ford_racing_drift_next', JSON.stringify({ seenVer: '6.3', credits: 123456, looks: {}, presets: { mustang: [{ n: 'Custom (Sport / Track 1)', t: {}, ty: 'sport' }] }, best: { 'mustang|fair': 1234567 }, bestT: { 'mustang|haruna': 312.4 } })));
     await page.goto(`${origin()}#test`);
     await inMenu(page);
     await page.waitForFunction(() => !document.querySelector('dialog[open]'));
@@ -180,7 +180,7 @@ async function visit({ newPage, origin, check }) {
   await driving(page);
   const back = await page.evaluate(() => [game.sim.state.track, game.sim.state.cd > 0 || game.sim.state.sp >= 0, game.sim.save.opts.camDr].join());
   check('live tuning, then settings and back into the same run', drawer && back === 'fair,true,1' && Math.abs(x - await page.evaluate(() => game.sim.state.x)) < 200, back);
-  await page.keyboard.press('KeyR'); // zones are off now, so the track is built again
+  await page.keyboard.press('KeyR', { delay: 700 }); // zones are off now, so the track is built again
   await page.waitForFunction(() => !game.paused && game.sim.state.zones.length === 0, null, WAIT);
   await page.keyboard.press('Escape');
   await page.click('[data-do="menu"]');
@@ -250,7 +250,7 @@ async function byPad({ newPage, origin, check }) {
 /** The start screen: both sides, one press to drive, the two cars filmed in turns, and what is picked stays as it was. */
 async function front({ newPage, origin, check }) {
   const { page, problems } = await newPage(844, 390, { hasTouch: true, isMobile: true });
-  await page.addInitScript(() => localStorage.setItem('ford_racing_drift_next', JSON.stringify({ seenVer: '6.2', car: 'ford_gt_2017', track: 'depot', gm: { mode: 'drift' }, sides: { off: { car: 'f150_raptor_r', track: 'offroad', mode: 'race' } } })));
+  await page.addInitScript(() => localStorage.setItem('ford_racing_drift_next', JSON.stringify({ seenVer: '6.3', car: 'ford_gt_2017', track: 'depot', gm: { mode: 'drift' }, sides: { off: { car: 'f150_raptor_r', track: 'offroad', mode: 'race' } } })));
   await page.goto(`${origin()}#test`);
   await inMenu(page, false);
   const words = await page.evaluate(() => [...document.querySelectorAll('.start section p:not(.about) span')].map(e => e.textContent).join('|')), key = () => page.evaluate(() => document.activeElement.dataset.key);

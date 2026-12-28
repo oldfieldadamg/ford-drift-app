@@ -15,13 +15,14 @@ export function byThumb(input) {
   box.className = 'slide';
   box.append(input);
   let held;
-  const set = moved => { const was = input.value; input.value = pulled(held, moved, box.clientWidth); if (input.value !== was) input.oninput(); };
+  const grown = () => box.getBoundingClientRect().width / box.clientWidth || 1; // the menu is larger on a large screen, see scale.js
+  const set = moved => { const was = input.value; input.value = pulled(held, moved / grown(), box.clientWidth); if (input.value !== was) input.oninput(); };
   const pull = e => { held.at = e.clientX; held.on = true; box.setPointerCapture(e.pointerId); };
   box.addEventListener('pointerdown', e => {
     if (e.target === input || held || input.disabled || e.button) return;
     held = { id: e.pointerId, x: e.clientX, y: e.clientY, was: input.value, value: +input.value, min: +input.min, max: +input.max, step: +input.step || 1 };
     if (e.pointerType !== 'mouse') return;
-    held.value = held.min + (e.clientX - box.getBoundingClientRect().left - KNOB / 2) / Math.max(1, box.clientWidth - KNOB) * (held.max - held.min); // a mouse beside a touch screen: the knob comes to it, as usual
+    held.value = held.min + ((e.clientX - box.getBoundingClientRect().left) / grown() - KNOB / 2) / Math.max(1, box.clientWidth - KNOB) * (held.max - held.min); // a mouse beside a touch screen: the knob comes to it, as usual
     pull(e);
     input.focus({ preventScroll: true }); // the arrow keys go on from here
     set(0);

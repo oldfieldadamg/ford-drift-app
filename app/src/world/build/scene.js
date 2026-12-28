@@ -15,13 +15,12 @@ import { buildProvingGround } from './proving-ground.js';
 import { buildRiver } from './river.js';
 import { buildRockTrail } from './rock-trail.js';
 import { createPeople } from './people.js';
-import { buildPark } from './park.js';
+import { buildPark, v30Env, v30Ground, v30Post } from './door.js';
 import { buildNature } from './nature.js';
 import { buildPadScene } from './pads.js';
 import { buildRoads } from './road.js';
 import { v26Scene, v27Scene, v29Crowds, v30Gallery } from './roadside.js';
 import { buildStands } from './stands.js';
-import { v30Env, v30Ground, v30Post } from './touge.js';
 import { addUrban } from './urban.js';
 import { paintVenue, placesVenue, plantVenue, wallVenue } from './venue.js';
 

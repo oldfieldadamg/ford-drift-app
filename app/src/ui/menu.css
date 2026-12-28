@@ -56,7 +56,7 @@
 .page select, .page input[type=search], .page textarea, .ask input { width: 100%; min-width: 0; min-height: 44px; padding: 4px 10px; border: 1px solid #41598c; border-radius: 8px; background: #14213f; font-size: 16px; } /* 16px: iPhones zoom in on anything smaller */
 .page select { padding-right: 6px; }
 .page textarea { font: 13px/1.4 ui-monospace, monospace; }
-.page input[type=range] { display: block; width: 100%; height: 44px; margin: -4px 0 -8px; accent-color: #4aa3ff; background: none; touch-action: pan-y; cursor: pointer; }
+.page input[type=range] { display: block; width: 100%; height: 44px; margin: -4px 0 -7px; accent-color: #4aa3ff; background: none; touch-action: pan-y; cursor: pointer; }
 .slide { display: block; min-width: 0; touch-action: pan-y; cursor: pointer; } /* see slide.js */
 @media (any-pointer: coarse) { .slide input { pointer-events: none; } }
 .check { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
@@ -80,7 +80,7 @@
 .page .asks input[type=range] { margin-top: 0; }
 .field.asks:has(.check) { display: grid; grid-template-columns: auto 1fr; align-items: center; }
 .field.asks:has(.check) p { grid-column: 1 / -1; }
-.page .why { flex: none; display: grid; place-items: center; width: 44px; margin: -9px 0 0; padding: 0; border: 0; background: none; color: #cfe0ff; }
+.page .why { flex: none; display: grid; place-items: center; width: 44px; margin: -8px 0 0; padding: 0; border: 0; background: none; color: #cfe0ff; }
 .page .why::before { content: '?'; width: 24px; border: 1px solid #41598c; border-radius: 50%; background: #14213f; font-size: 13px; line-height: 24px; letter-spacing: 0; }
 .page .why[aria-expanded=true]::before { background: #1c62c9; border-color: #8fbcff; }
 
@@ -208,6 +208,17 @@ body:has(#live:not([hidden])) .songcard { display: none; }
 .ask strong { display: block; margin-bottom: 10px; font-size: 18px; }
 .ask p { color: #cfdcf3; line-height: 1.45; }
 .ask .buttons { justify-content: flex-end; margin-top: 14px; }
+.pick-list { width: min(360px, var(--free)); }
+.pick-list .list { display: grid; gap: 4px; }
+.pick-list .list button { min-width: 0; text-align: start; letter-spacing: 0; }
+.pick-list .list button[aria-pressed=true] { background: #1c62c9; border-color: #8fbcff; }
+.pick-list small { margin-top: 8px; font-weight: 800; color: #8fbcff; }
+/* What the buttons of a gamepad do here, only while one is used. */
+.padhints { display: none; }
+.padded .padhints { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; margin: 0; font-size: 13px; color: #cfdcf3; }
+.padhints span[hidden] { display: none; }
+.padhints b { margin-right: 6px; padding: 1px 7px; border: 1px solid #8fa9d8; border-radius: 9px; color: #fff; font-size: 12px; }
+.padded #menu.strip .padhints { display: none; }
 .news { width: min(560px, var(--free)); }
 .news ul { margin: 0; padding: 0; list-style: none; }
 .news li { margin: 10px 0; line-height: 1.4; color: #cfdcf3; }
@@ -215,8 +226,16 @@ body:has(#live:not([hidden])) .songcard { display: none; }
 :is(#menu, #live, .ask, #shade) :focus-visible, .padded :is(#menu, .ask, #shade) :focus { outline: 3px solid #ffc83d; outline-offset: 1px; }
 .page:focus-visible { outline: none; }
 
+/* Larger on a large screen: everything is laid out for a smaller one and then drawn --ui times as big (scale.js). */
+.larger { --free: calc((100% - 24px) / var(--ui)); --high: calc((100% - 24px) / var(--ui)); }
+.larger :is(#menu, #shade) { inset: 0 auto auto 0; width: calc(100% / var(--ui)); height: calc(100% / var(--ui)); scale: var(--ui); transform-origin: 0 0; }
+.larger .ask { scale: var(--ui); }
+.larger #live { height: calc(100% / var(--ui)); bottom: auto; scale: var(--ui); transform-origin: 100% 0; }
+.larger #live.viewing { right: auto; width: calc(100% / var(--ui)); height: auto; transform-origin: 0 0; }
+@media (orientation: portrait) { .larger #live:not(.viewing) { inset: auto auto 0 0; width: calc(100% / var(--ui)); height: calc(60% / var(--ui)); transform-origin: 0 100%; } }
+
 @media (min-width: 1000px) { .page select { font-size: 14px; } }
-@media (min-width: 1100px) { #menu { grid-template-columns: 620px minmax(0, 1fr); } }
+@media (min-width: 1100px) { #menu { grid-template-columns: min(620px, 58%) minmax(0, 1fr); } }
 @media (max-height: 520px) and (orientation: landscape) {
   #menu .side { padding-top: 6px; gap: 4px; padding-bottom: 0; }
   #menu header { min-height: 26px; }
@@ -227,13 +246,23 @@ body:has(#live:not([hidden])) .songcard { display: none; }
   #menu footer button { flex: 1; min-width: 0; padding: 6px 8px; white-space: normal; line-height: 1.15; }
   #menu .carname { display: none; }
   #menu .view { margin-bottom: 118px; }
-  .track .map svg { height: 60px; }
+  .track .map svg { height: 50px; }
+  .track .pick { gap: 2px; padding-block: 6px; }
   #menu .side { position: relative; }
   #menu .sides { position: absolute; top: max(2px, env(safe-area-inset-top)); right: 104px; }
   #menu header ~ .sides button { padding: 0 9px; }
   #menu .side:has(.page.drive) header { min-height: 46px; }
   #menu .side:has(.page.drive) h1 small { display: none; }
-  .page.drive .tiles { margin-top: 8px; }
+  /* The tracks come before the search, and whole: car, track and mode are low. */
+  .page.drive { display: flex; flex-direction: column; }
+  .page.drive > * { flex: none; }
+  .page.drive > :is(.types, .tiles) { order: -2; }
+  .page.drive > :is(.tracks, .tracks + .note) { order: -1; }
+  .page.drive .tiles { margin-top: 6px; }
+  .page.drive .tracks { padding-top: 6px; }
+  .page.drive .tiles button { min-height: 50px; padding: 2px 8px 1px; gap: 0; }
+  .page.drive .tiles small { line-height: 1.05; }
+  .page.drive .tiles b { font-size: 12px; line-height: 1.12; -webkit-line-clamp: 2; }
 }
 @media (orientation: portrait) {
   #menu { grid-template: minmax(0, 30%) minmax(0, 1fr) / minmax(0, 1fr); }
