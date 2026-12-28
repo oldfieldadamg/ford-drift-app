@@ -1,0 +1,1 @@
+var e=new URL(`ford_shelby_gt500_2020-BMnxb9Me.bin`,import.meta.url).href;export{e as default};
