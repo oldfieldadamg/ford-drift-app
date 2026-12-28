@@ -9,6 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { MeshoptSimplifier } from 'three/addons/libs/meshopt_simplifier.module.js';
 import { withPoints } from '../app/src/core/lighter.js';
+import { redcow } from './redcow/redcow.mjs';
 import { writeCar } from './write-car.mjs';
 
 const ID = 'redbull_rb22_2026', PLAIN = 0, PAINT = 1, TAIL = 3, METAL = 10, PICTURE = 11, LIVERY = 12, LOGO = 13; // as in render/materials.js and livery.js
@@ -47,21 +48,24 @@ const RULES = {
 };
 const nameOf = m => gltf.materials[m].name.replace(/\.\d+$/, ''), imageOf = m => gltf.textures[gltf.materials[m].pbrMetallicRoughness.baseColorTexture?.index]?.source;
 
-/** The car's picture, and the pictures of the file as 512 x 512 colours for the points: { webp, points: { [material]: bytes } }. */
+const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'rb22-')), file = i => String(i).padStart(2, '0'), pictureOf = name => `${file(imageOf(gltf.materials.findIndex((_, m) => nameOf(m) === name)))}.png`;
+/** Joins the pictures into the car's, as webp. other: names of files that take the place of others. */
+function joined(list, other = {}) {
+  fs.writeFileSync(path.join(folder, 'places.json'), JSON.stringify({ size: [WIDE, HIGH], list: list.map(p => ({ ...p, file: other[p.file] || p.file })) }));
+  execFileSync('python3', ['-I', new URL('rb22-picture.py', import.meta.url).pathname, folder, path.join(folder, 'car.webp'), path.join(folder, 'places.json')], { stdio: 'inherit' });
+  return fs.readFileSync(path.join(folder, 'car.webp'));
+}
+/** The car's picture, what it is made of, and the pictures of the file as 512 x 512 colours for the points: { webp, list, points: { [material]: bytes } }. */
 function pictures() {
-  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'rb22-')), file = i => String(i).padStart(2, '0'), list = [];
+  const list = [];
   gltf.images.forEach((im, i) => { const v = gltf.bufferViews[im.bufferView]; fs.writeFileSync(path.join(folder, `${file(i)}.png`), bin.subarray(v.byteOffset || 0, (v.byteOffset || 0) + v.byteLength)); });
   gltf.materials.forEach((_, m) => {
     const r = RULES[nameOf(m)], from = { file: `${file(imageOf(m))}.png` };
     if (r?.at) list.push({ ...from, kind: r.as, at: r.at });
     for (const [a, b, ...at] of r?.strips || []) list.push({ ...from, kind: 'plain', rows: [a, b], at });
   });
-  fs.writeFileSync(path.join(folder, 'places.json'), JSON.stringify({ size: [WIDE, HIGH], list }));
-  execFileSync('python3', ['-I', new URL('rb22-picture.py', import.meta.url).pathname, folder, path.join(folder, 'car.webp'), path.join(folder, 'places.json')], { stdio: 'inherit' });
-  const points = Object.fromEntries(gltf.materials.flatMap((_, m) => (imageOf(m) === undefined ? [] : [[nameOf(m), fs.readFileSync(path.join(folder, `${file(imageOf(m))}.rgba`))]])));
-  const webp = fs.readFileSync(path.join(folder, 'car.webp'));
-  fs.rmSync(folder, { recursive: true });
-  return { webp, points };
+  const webp = joined(list), points = Object.fromEntries(gltf.materials.flatMap((_, m) => (imageOf(m) === undefined ? [] : [[nameOf(m), fs.readFileSync(path.join(folder, `${file(imageOf(m))}.rgba`))]])));
+  return { webp, list, points };
 }
 
 function numbers(index) {
@@ -180,9 +184,15 @@ function plain(p) {
 }
 
 await MeshoptSimplifier.ready;
-const { points, webp } = pictures(), list = pieces(points), whole = {};
+const { points, webp, list: places } = pictures(), list = pieces(points), whole = {};
 for (const p of list) whole[p.name] = (whole[p.name] || 0) + p.idx.length;
 for (const p of list) p.share = p.idx.length / whole[p.name];
 const parts = [part('body', list.filter(p => p.wheel < 0), [0, 6.7, 0]), ...wheels.map((w, i) => part(`wheel${i}`, list.filter(p => p.wheel === i), [w.x, w.y, w.z]))];
 for (const p of parts) for (const j of [0, 1, 2]) { let a = 99, b = -99; for (let i = j; i < p.pos.length; i += 3) { const v = p.pos[i] * p.sc + p.c[j]; a = Math.min(a, v); b = Math.max(b, v); } console.log(p.name, 'xyz'[j], a.toFixed(2), b.toFixed(2)); }
 writeCar(ID, { dims, wheels, parts, picture: webp, livery: true, plain, near: 12000 });
+
+// The second livery is another picture for the same model.
+const [X, Y, W, H] = RULES.redbull_paint.at, files = { body: pictureOf('redbull_paint'), logos: pictureOf('redbull_decals'), wheel: pictureOf('sw_decals') };
+await redcow({ folder, files, pieces: list.filter(p => p.name === 'redbull_paint'), square: ([u, v]) => [(u * WIDE - X) / W, (v * HIGH - Y) / H] });
+fs.writeFileSync(new URL(`../app/data/models/${ID}.redcow.webp`, import.meta.url), joined(places, Object.fromEntries(Object.values(files).map(f => [f, f.replace('.png', '-redcow.png')]))));
+if (process.argv.includes('--keep')) console.log(folder); else fs.rmSync(folder, { recursive: true });

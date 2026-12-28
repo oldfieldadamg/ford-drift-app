@@ -1,9 +1,9 @@
 // The cars to choose from, the game's and the player's own, and the one that stands on the screen.
 import { loadCar } from './core/load.js';
 
-/** shipped: { [id]: settings } of the game's cars. saved: from listSavedCars(). */
-export function createCars(stage, shipped, { cars: own, kept, broken }) {
-  const all = { ...shipped, ...own }, load = id => loadCar(id, Object.hasOwn(own, id));
+/** shipped: { [id]: settings } of the game's cars. saved: from listSavedCars(). livery(id): the one it wears, if it has several. */
+export function createCars(stage, shipped, { cars: own, kept, broken }, livery) {
+  const all = { ...shipped, ...own }, load = id => loadCar(id, Object.hasOwn(own, id), livery(id));
   let shown; // { id, model }
   return {
     all, own, kept, broken, load,

@@ -40,23 +40,24 @@ export async function bytes(url, tell = heard) {
   return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 }
 
-/** The picture of a car as an ImageBitmap. Without it the car can still be drawn, in plain colours. */
-async function picture(id) {
+/** The picture of a car as an ImageBitmap. Without it the car can still be drawn, in plain colours. livery: see LIVERIES in car-data.js. */
+async function picture(id, livery = 'original') {
+  const file = name => modelPictures[`../../data/models/${name}.webp`];
   try {
-    const r = await fetch(await modelPictures[`../../data/models/${id}.webp`]());
+    const r = await fetch(await (file(`${id}.${livery}`) || file(id))());
     if (!r.ok) throw new Error(`${r.status} loading the picture of ${id}`);
     return await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none' });
   } catch (e) { console.info(e); return undefined; }
 }
 
-/** { settings, model: { meta, buffer, picture } } of a car that comes with the game, or of one the player made (saved: also a changed copy of one of the game's). The Mustang's settings are built in. */
-export async function loadCar(id, saved = !Object.hasOwn(CARS, id)) {
+/** { settings, model: { meta, buffer, picture, livery, pictureIn(livery) } } of a car that comes with the game, or of one the player made (saved: also a changed copy of one of the game's). The Mustang's settings are built in. livery: the one it wears. */
+export async function loadCar(id, saved = !Object.hasOwn(CARS, id), livery = 'original') {
   if (saved) { await furnish(id); return loadSavedCar(id); }
   const file = name => `../../data/${name}`;
   const [settings, meta, buffer] = await Promise.all([
     carFiles[file(`cars/${id}.json`)]?.(), modelFiles[file(`models/${id}.json`)](), modelBins[file(`models/${id}.bin`)]().then(bytes), furnish(id),
   ]);
-  return { settings, model: { id, meta, buffer, picture: meta.picture && await picture(id), ...(meta.livery && await import('../render/livery.js')) } };
+  return { settings, model: { id, meta, buffer, picture: meta.picture && await picture(id, livery), ...(meta.livery && { livery, pictureIn: name => picture(id, name), ...await import('../render/livery.js') }) } };
 }
 
 /** How closed in each point of a car of the game is (tools/car-shade.mjs), as bytes, or nothing for a car that has none. */

@@ -149,6 +149,7 @@ export function createCar(model, kinds, inside, shade) {
     dress(looks) {
       const { look, ride = 0, paint, finish, builtin = false, id = model.id, clearGlass = false } = looks, forged = REAL_WHEELS.includes(look.wStyle);
       worn = looks;
+      drawn.wear(look.livery);
       if (forged && !volk) import('./wheels/volk.js').then(m => { volk = m; if (worn === looks) this.dress(looks); }).catch(e => console.info('No wheels', e)); // until then the car keeps its own wheels
       kinds.dress({ paint, finish, look, size: meta.dims, body: parts.body, room: inside?.room });
       clear = clearGlass && (!builtin || !!inside);
