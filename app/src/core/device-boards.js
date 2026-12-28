@@ -34,7 +34,7 @@ function keep(save, key, entry) {
  */
 export function keepResult({ state: c, track, save, done, driver, drive, order, now = Date.now() }) {
   const open = !!track.open, race = c.gm === 'race';
-  if (c.test || (!race && (c.gm !== 'ta' || (open && !done)))) return undefined;
+  if (c.test || track.endless || (!race && (c.gm !== 'ta' || (open && !done)))) return undefined;
   const base = { car: c.car.name, cid: c.car.id, dr: drive }, late = { d: now, n: driver || 'Driver' };
   let key = `${race ? 'race' : 'ta'}|${c.track}|${open ? 'stage' : c.laps || 'free'}`, entry;
   if (race) { if (done && c.fin != null) entry = { ...base, t: c.fin, pos: order.findIndex(e => e.me) + 1, of: order.length, diff: save.gm?.diff || 'med', ...late }; }

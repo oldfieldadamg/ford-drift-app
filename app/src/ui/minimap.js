@@ -76,14 +76,14 @@ export function createMinimap(canvas) {
     /** track: sim.track. small: on a phone. */
     start(track, { mode: wish, small }) {
       T = track;
-      canvas.hidden = !T || T.pad || T.dragStrip || wish === 'off';
+      canvas.hidden = !T || T.pad || T.endless && !T.endless.way || T.dragStrip || wish === 'off';
       if (canvas.hidden) { mode = 'off'; return; }
       lines = linesOf(T);
       const A = T.area, all = [...lines.flat(), ...(A ? [[A.x0, A.z0], [A.x1, A.z1]] : [])], pad = T.width * 0.8, [xs, ys] = [0, 1].map(j => all.reduce(([a, b], p) => [Math.min(a, p[j]), Math.max(b, p[j])], [Infinity, -Infinity]));
       const size = Math.max(xs[1] - xs[0], ys[1] - ys[0]) + pad * 2;
       x0 = (xs[0] + xs[1] - size) / 2;
       y0 = (ys[0] + ys[1] - size) / 2;
-      mode = mapMode(wish);
+      mode = T.endless ? 'follow' : mapMode(wish); // the whole of a trail without an end cannot be shown
       if (mode !== 'follow') paint(size);
       dots = Math.min(2, window.devicePixelRatio || 1);
       px = Math.round((small ? 84 : 176) * dots);
@@ -120,7 +120,8 @@ export function createMinimap(canvas) {
         g.translate(-x, -y);
       } else { g.scale(k, k); g.translate(-x0, -y0); }
       const u = 1 / k; // one pixel of the map in game units
-      if (mode === 'follow') {
+      if (T.endless) roads(g, [T.endless.way(x, y, reach * 1.7)], [['rgba(0,0,0,.5)', 3.5 * dots * u + 5 * u], ['#ffffff', 3.5 * dots * u]]);
+      else if (mode === 'follow') {
         const near = lines.flatMap(line => { // only the parts that can be seen
           const parts = [];
           let part;
