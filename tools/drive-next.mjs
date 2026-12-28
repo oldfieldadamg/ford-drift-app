@@ -233,6 +233,14 @@ for (const low of [false, true]) { // without and with a truck's low range
   const free = await page.evaluate(() => game.touch.read());
   check('a drive with two thumbs', moved && pulled.hand && pulled.throttle > 0.9 && !free.hand && !free.throttle, 'over 30 mph, handbrake, all let go');
 
+  // A thumb stays on the brake, another finger taps: phones make no click of it.
+  const bar = await page.locator('.tbar').boundingBox(), brakeAt = [bar.x + bar.width / 2, bar.y + bar.height - 12, 1], view = () => page.evaluate(() => [game.sim.save.opts.camDr, game.paused, game.touch.read().brake > 0.5]);
+  const tap = async name => { const b = await page.locator(`[data-do="${name}"]:visible`).first().boundingBox(), at = [b.x + b.width / 2, b.y + b.height / 2, 2]; await touch('touchStart', [brakeAt, at]); await touch('touchEnd', [at]); return view(); };
+  await touch('touchStart', [brakeAt]);
+  const [first] = await view(), [second, , braked] = await tap('camera'), [third] = await tap('camera'), [, waits] = await tap('pause'), [, still] = waits ? await tap('resume') : [];
+  await touch('touchEnd', []);
+  check('the camera button and others work while a thumb brakes', first !== second && second !== third && braked && waits && !still, `${first}, ${second}, ${third}; ${braked ? 'braking on' : 'the brake let go'}; ${waits ? 'paused' : 'no pause'}, ${still ? 'no way back' : 'back in the run'}`);
+
   // Turned over. Some phones report it before the page has its new shape, so here only the shape changes and nothing is reported.
   const shapes = await page.evaluate(async () => {
     const c = document.querySelector('canvas'), rest = () => new Promise(done => setTimeout(done, 400)), off = [];
@@ -292,6 +300,7 @@ async function oneThumb() {
   await page.goto(origin() + '?track=skid#test');
   await page.waitForSelector('#shade [data-do="start"]', { timeout: 60000 });
   await page.tap('#shade [data-do="start"]');
+  await page.waitForFunction(() => document.fullscreenElement, null, { timeout: 10000 }).then(() => page.evaluate(() => document.exitFullscreen()), () => {});
   await page.waitForFunction(() => !game.paused);
   await page.evaluate(() => { window.requestAnimationFrame = () => 0; });
   const wire = await page.context().newCDPSession(page), send = (type, points) => wire.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y]) => ({ x, y, id: 1 })) });

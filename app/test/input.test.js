@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { STILL, mergeInput, stagingInput } from '../src/input/input.js';
 import { createGamepad, stickSteer } from '../src/input/gamepad.js';
+import { secondFinger } from '../src/input/second-finger.js';
 import { barShape, pedalAt, pedalLayout, stickAt } from '../src/input/pedals.js';
 import { createTilt, gravityOf, readGravity, tiltSteer } from '../src/input/tilt.js';
 import { firstDefaults, wantsTouch } from '../src/core/device.js';
@@ -200,4 +201,27 @@ test('phone defaults are given once, and a choice made in v4.8 stays', () => {
   assert.deepEqual([firstDefaults({}, true).camDr, firstDefaults({}, false).camDr, firstDefaults({ vtc2: 1, camDr: 2 }, true).camDr], [4, 0, 2]); // Close Chase in Drift, on phones, unless another one was picked
   const page = { navigator: { maxTouchPoints: 0 } };
   assert.deepEqual([wantsTouch({}, page), wantsTouch({ touchMode: 'on' }, page), wantsTouch({ touchMode: 'off' }, { navigator: { maxTouchPoints: 5 } })], [false, true, false]);
+});
+
+test('a second finger presses buttons, a finger that is alone leaves that to the browser', () => {
+  const on = {}, page = { document: { addEventListener(type, f) { on[type] = f; } } }, bar = { closest: () => null };
+  let clicks = 0, stopped = 0;
+  const camera = { closest: () => camera, click() { clicks++; } };
+  const at = (identifier, target, x = 100) => ({ identifier, target, clientX: x, clientY: 20 }), fire = (type, touches, ...changedTouches) => on[type]({ touches, changedTouches, cancelable: true, preventDefault() { stopped++; } });
+  secondFinger(page);
+  const brake = at(1, bar), finger = at(2, camera);
+  fire('touchstart', [finger], finger);
+  fire('touchend', [], finger);
+  assert.deepEqual([clicks, stopped], [0, 0]);
+  fire('touchstart', [brake], brake);
+  fire('touchstart', [brake, finger], finger);
+  fire('touchend', [brake], finger);
+  assert.deepEqual([clicks, stopped], [1, 1]);
+  fire('touchstart', [brake, finger], finger); // slides off the button
+  fire('touchend', [brake], at(2, camera, 180));
+  fire('touchstart', [brake, finger], finger); // the phone takes the finger away, for a gesture of its own
+  fire('touchcancel', [brake], finger);
+  fire('touchend', [brake], finger);
+  fire('touchend', [], brake);
+  assert.equal(clicks, 1);
 });

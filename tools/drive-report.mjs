@@ -61,8 +61,9 @@ async function later(tools) {
   await inMenu(page);
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
   for (let i = 0; i < 100 && !server.get(`reports/${code}`); i++) await page.waitForTimeout(100);
+  const forgotten = await page.waitForFunction(() => !localStorage.getItem('frd_next_report'), null, { timeout: 10000 }).then(() => true, () => false); // the game needs the answer first
   const r = server.get(`reports/${code}`), [w, h, light] = r ? await measure(page, r.pic) : [];
-  check('from HELP, with a screenshot of the player\u2019s, without a connection: it waits and goes out later', typed === 'Half a thought' && r?.text === typed && w === 1100 && h === 550 && light > 250 && !await page.evaluate(() => localStorage.getItem('frd_next_report')), `${w} x ${h}`);
+  check('from HELP, with a screenshot of the player\u2019s, without a connection: it waits and goes out later', typed === 'Half a thought' && r?.text === typed && w === 1100 && h === 550 && light > 250 && forgotten, `${w} x ${h}`);
   server.fail(403);
   await page.click(press('page-help'));
   await page.click(press('help-report'));

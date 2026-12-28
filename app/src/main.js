@@ -13,6 +13,7 @@ import { listSavedCars } from './core/saved-cars.js';
 import { VERSION } from './core/version.js';
 import { mergeInput, stagingInput } from './input/input.js';
 import { createTilt } from './input/tilt.js';
+import { secondFinger } from './input/second-finger.js';
 import { createTouch } from './input/touch.js';
 import { createSim } from './physics/sim.js';
 import { pickOf, placeFor, remember, sideOf, typeName } from './core/sides.js';
@@ -365,6 +366,7 @@ async function start() {
     advance(dt, mergeInput(keys.read(), pad.read(), staging ? stagingInput(now) : now));
   });
   blockZoom(window, () => touch.on && !paused);
+  secondFinger(window);
   const screen = document.querySelector('canvas'), isUpright = () => screen.clientHeight > screen.clientWidth; let upright = isUpright();
   new ResizeObserver(() => { // not on every change: a phone's address bar must not take the thumbs off the pedals
     if (upright !== (upright = isUpright()) && touch.on && !menu.open) controls();
