@@ -8,6 +8,7 @@ const V4P_BRK={
  f150_raptor_r:{b70:190,est:true,src:'Estimate: 70-0 in about 190 ft (no published test found; typical for a 6,000 lb truck on all-terrain tyres).'},
  toyota_ae86_trueno:{b60:140,est:true,src:'Estimate: 60-0 in about 140 ft (1980s tyres and brakes).'},
  redbull_rb22_2026:{b60:55,est:true,src:'Estimate: 60-0 in about 55 ft (F1 cars brake at 4-5 g at high speed, much less at low speed).'},
+ ford_shelby_gt500_2020:{b60:94,src:'MotorTrend test with the Carbon Fiber Track Pack: 60-0 in 94 ft (100 ft without it).'},
  ford_mustang_mach1_2021:{b60:94,src:'60-0 in 94 ft (28.7 m, fastestlaps.com list).'},
  porsche_911_gt3rs_992_2023:{b70:133,src:'Car and Driver test: 70-0 in 133 ft.'},
  ford_bronco_4dr_2022:{b60:149,src:'Consumer Reports dry test: 60-0 in 149 ft.'}

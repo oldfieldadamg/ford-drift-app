@@ -3,7 +3,7 @@ import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { CARS } from '../app/src/core/choose.js';
 
-const OWN = ['ford_mustang_gtd_2025', 'ford_mustang_mach1_2021', 'ford_gt_2017', 'ford_bronco_4dr_2022', 'porsche_911_gt3rs_992_2023', 'cartoon_sports_car_orig', 'toyota_ae86_trueno'];
+const OWN = ['ford_mustang_gtd_2025', 'ford_mustang_mach1_2021', 'ford_gt_2017', 'ford_bronco_4dr_2022', 'porsche_911_gt3rs_992_2023', 'cartoon_sports_car_orig', 'toyota_ae86_trueno', 'ford_shelby_gt500_2020'];
 const DRAWN = ['mustang', 'f150_raptor_r']; // cockpit/interiors/
 const SCREENS = ['mustang', 'f150_raptor_r', 'toyota_ae86_trueno', ...OWN.filter(id => id.startsWith('ford_'))]; // with a screen like the real car's
 const MOST = { draws: 270, triangles: 520000 }; // more draws than from outside (a wide view, the cabin, a mirror), but fewer triangles, as the car's body is not drawn
@@ -28,7 +28,7 @@ export async function cockpitChecks({ newPage, origin, check, shots }) {
       if (m.own !== OWN.includes(id) || m.open !== (id === 'redbull_rb22_2026') || m.screen !== SCREENS.includes(id) || m.drawn !== DRAWN.includes(id)) wrong.push(id);
       if (shots) { await page.evaluate(() => { document.querySelector('#shade').hidden = true; }); await page.screenshot({ path: path.join(shots, `cockpit-${id}.png`) }); }
     }
-    check('eleven cockpits, seven of them the cars\u2019 own, seven with the real car\u2019s screen', !wrong.length && !problems.length, wrong.join() || problems[0] || 'as listed');
+    check('twelve cockpits, eight of them the cars\u2019 own, seven with the real car\u2019s screen', !wrong.length && !problems.length, wrong.join() || problems[0] || 'as listed');
     const round = async () => { await see('ford_gt_2017'); await see('toyota_ae86_trueno'); await see('f150_raptor_r'); await see('mustang'); return see('chevrolet_corvette_c8'); }, before = await round(); // two with their own, one of them with mirrors and a picture, two drawn ones and a plain one
     for (let i = 0; i < 3; i++) await round();
     const after = await see('chevrolet_corvette_c8'), memory = [before, after].map(m => `${m.geometries} geometries, ${m.textures} textures`);

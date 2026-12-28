@@ -23,6 +23,7 @@ export const CHASSIS = {
 // hz: how fast the car bobs on its front and rear springs. roll: degrees it leans for each g. psi: tyre pressure on the door, front and rear. camber: degrees, front and rear; less than 0: the wheels lean in at the top. beam: the rear wheels sit on one stiff axle, which does not lean with the body. diff: between the driven wheels; with all-wheel drive that is the one behind, and the one in front is open.
 const SETUP = {
   mustang: { hz: [1.6, 1.75], roll: 1.8, psi: [33, 33], camber: [-1.2, -1.1], diff: 'torsen' },
+  ford_shelby_gt500_2020: { hz: [1.4, 1.65], roll: 1.9, psi: [33, 33], camber: [-1.2, -1.2], diff: 'torsen' }, // springs of 251 and 914 lb/in (Ford)
   ford_mustang_mach1_2021: { hz: [1.5, 1.65], roll: 2.2, psi: [33, 33], camber: [-1, -1.5], diff: 'torsen' },
   ford_mustang_gtd_2025: { hz: [2, 2.2], roll: 1.2, psi: [33, 33], camber: [-1.8, -1.6], diff: 'electronic' },
   ford_gt_2017: { hz: [1.8, 1.9], roll: 1, psi: [30, 30], camber: [-1.2, -1.4], diff: 'electronic' },

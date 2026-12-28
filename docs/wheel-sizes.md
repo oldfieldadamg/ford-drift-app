@@ -28,6 +28,7 @@ What the cars wear (all other figures of the real cars: `docs/vehicle-specs.md`)
 |---|---|---|---|
 | Dark Horse SC | 305/30R20 on 11 | same | Ford, technical specifications 2026 |
 | Mach 1 | 255/40R19 on 9.5 | 275/40R19 on 10 | auto123.com, Ford Performance (M-1007K-MACH1S) |
+| Shelby GT500 | 305/30R20 on 11 | 315/30R20 on 11.5 | Ford's eSourcebook, encycarpedia.com |
 | Mustang GTD | 325/30R20 on 11.5 | 345/30R20 on 12 | tyres published, **rim widths not found**: the usual ones for these tyres |
 | Ford GT | 245/35R20 on 8.5 | 325/30R20 on 11.5 | Ford, technical specifications 2017 |
 | Corvette C8 | 245/35R19 on 8.5 | 305/30R20 on 11 | tirewheelguide.com |

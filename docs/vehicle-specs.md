@@ -124,6 +124,52 @@ Sources: <https://www.fromtheroad.ford.com/content/dam/fordmediasite/us/en/libra
 
 Sources: <https://specs2.auto123.com/en/specs/ford/mustang/ford-mustang-2021-mach-1-fastback-418907>; <https://www.cars.com/research/ford-mustang-2021/specs/418522>; <https://www.steeda.com/2021-mustang-mach-1-specs>; <https://Performanceparts.ford.com/part/M-1007K-MACH1S>; <https://americanmuscle.com/ford-performance-mustang-mach-1-5-spoke-dark-tarnished-4-wheel-kit-19x95-10-m-1007k-mach1s.html>. Tests: Car and Driver instrumented test, 2021 Mach 1 six-speed manual (0-60 4.3 s, 1/4 mile 12.6 s @ 115 mph, 3,844 lb). Top speed 166 mph is Ford's figure for the manual (the 10-speed auto is limited to 160). No 0-100 mph figure published in that test. 60-0 in 94 ft (28.7 m, fastestlaps.com list).
 
+## Ford Mustang Shelby GT500 (2020, Carbon Fiber Track Pack)
+
+Supercharged 5.2 L V8. In the game: `ford_shelby_gt500_2020`.
+
+| | Real car | Game | |
+|---|---|---|---|
+| Length | 4831 mm (190.2 in) | 4828 mm (190.1 in) | matches |
+| Width without mirrors | 1946 mm (76.6 in) | 1975 mm (77.8 in) | matches |
+| Height | 1379 mm (54.3 in) | 1381 mm (54.4 in) | matches |
+| Wheelbase | 2720 mm (107.1 in) | 2747 mm (108.2 in) | matches |
+| Track, front | 1618 mm (63.7 in) | 1643 mm (64.7 in) | matches |
+| Track, back | 1633 mm (64.3 in) | 1619 mm (63.8 in) | matches |
+| Weight, ready to drive | 1892 kg (4,171 lb) | 1892 kg (4,171 lb) | matches |
+| Weight on the front wheels | 56 % | 56 % | matches |
+| Power | 760 hp | 760 hp | matches |
+| at | 7300 rpm |  | not used by the game |
+| Torque | 625 lb-ft |  | not used by the game |
+| at | 5000 rpm |  | not used by the game |
+| Redline | 7500 rpm | 7500 rpm | matches |
+| Driven wheels | rwd | rwd | matches |
+| Gears | 7 | 7 | matches |
+| Speed in each gear at the redline | 51, 78, 111, 145, 185, 234, 284 | 51, 78, 111, 145, 185, 234, 284 | matches |
+| Final drive | 3.73 |  | not used by the game |
+| Tire, front | 305/30R20 | 305/30R20 | matches |
+| Tire, back | 315/30R20 | 315/30R20 | matches |
+| Rim, front | 20x11 in | 20x11 in | matches |
+| Rim, back | 20x11.5 in | 20x11.5 in | matches |
+| Offset, front |  | 32 mm | no published figure found |
+| Offset, back |  | 48 mm | no published figure found |
+| Lug nuts | 5 | 5 | matches |
+| Bolt circle | 114.3 mm | 114.3 mm | matches |
+| Brake disc, front | 420 mm |  | not used by the game |
+| Brake disc, back | 370 mm |  | not used by the game |
+
+| Test | Published | Game |
+|---|---|---|
+| 0 to 60 mph | 3.6 s | 3.61 s |
+| 0 to 100 mph | 7.1 s | 7.17 s |
+| Quarter mile | 11.4 s | 11.41 s |
+| Speed at its end | 132 mph | 129.6 mph |
+| Top speed | 180 mph | 180 mph |
+| 60 to 0 mph | 94 ft | 94 ft |
+| Sideways grip | 1.13 g | 1.13 g |
+
+Sources: <https://specs2.auto123.com/en/specs/ford/mustang/ford-mustang-2021-shelby-gt500-fastback-419465>; <https://autos.yahoo.com/tested-2020-ford-mustang-shelby-210000943.html> (Car and Driver); <https://www.mustang6g.com/downloads/2020-Shelby-GT500-Esourcebook.pdf> (Ford); <https://www.encycarpedia.com/us/ford/20-mustang-shelby-gt500-coupe>; <https://www.steeda.com/steeda-2020-shelby-gt500-build> (weighed: 56% on the front wheels); <https://www.mustang6g.com/forums/threads/2020-gt500-instrumented-test-by-motortrend.134285/> (MotorTrend). Tests: Car and Driver instrumented test, 2020 Shelby GT500 with the Carbon Fiber Track Pack (0-60 3.6 s, 0-100 mph 7.1 s, 1/4 mile 11.4 s @ 132 mph, 4,171 lb). Shifts in as little as 80 ms and the 180 mph limiter are Ford's figures. MotorTrend test with the Carbon Fiber Track Pack: 60-0 in 94 ft (100 ft without it).
+
 ## Ford Mustang GTD (2025)
 
 Supercharged 5.2 L V8. In the game: `ford_mustang_gtd_2025`.

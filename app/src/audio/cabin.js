@@ -10,6 +10,7 @@ import { clamp } from '../physics/util.js';
 const CABINS = {
   mustang: { at70: 72, full: 87, wall: 22 },
   ford_mustang_gtd_2025: { at70: 78, full: 92, wall: 19 }, // no rear seats, hard mounts, tyres like a race car's
+  ford_shelby_gt500_2020: { at70: 74, full: 89, wall: 21 }, // a Dark Horse on wider, stickier tires
   ford_mustang_mach1_2021: { at70: 72, full: 86, wall: 22 },
   ford_gt_2017: { at70: 78, full: 91, wall: 19 },
   f150_raptor_r: { at70: 69, full: 84, wall: 22 }, // an F-150 on 37 inch all-terrain tyres

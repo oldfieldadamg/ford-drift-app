@@ -18,6 +18,7 @@ export const MOTORS = {
 export const SIMULATED = {
   mustang: { motor: 'predator', idle: 750, red: 7500 },
   ford_mustang_gtd_2025: { motor: 'predator', idle: 750, red: 7500 },
+  ford_shelby_gt500_2020: { motor: 'predator', idle: 750, red: 7500 },
   ford_mustang_mach1_2021: { motor: 'coyote', idle: 700, red: 7500 },
   ford_gt_2017: { motor: 'ecoboost', idle: 850, red: 7000 },
   f150_raptor_r: { motor: 'predator', idle: 700, red: 7000, cabin: 9, seat: 0.8 },

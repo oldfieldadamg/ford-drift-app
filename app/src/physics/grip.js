@@ -9,6 +9,7 @@ export const GRIP = 1.25;
 export const TESTED = {
   mustang: { g: 1.11, cla: 0.5 },                    // Dark Horse SC: MotorTrend. Downforce: estimate
   ford_mustang_gtd_2025: { g: 1.17, cla: 2.24 },     // Car and Driver; 422 kg at 200 km/h (fastestlaps.com)
+  ford_shelby_gt500_2020: { g: 1.13, cla: 0.62 },  // Car and Driver, with the Carbon Fiber Track Pack; 550 lb at 180 mph (Ford)
   ford_mustang_mach1_2021: { g: 1.06, cla: 0.3 },    // Car and Driver, with the Handling Package. Downforce: estimate
   porsche_911_gt3rs_992_2023: { g: 1.18, cla: 2.17 }, // fastestlaps.com; 409 kg at 200 km/h
   chevrolet_corvette_c8: { g: 1.03, cla: 0.4 },      // Z51: Car and Driver. Downforce: estimate

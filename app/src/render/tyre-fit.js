@@ -5,6 +5,7 @@ export const TYRES = {
   ford_bronco_4dr_2022: { kind: 'dirt', rim: [0.5, 0.5], half: 1.62, axle: true, spare: { x: -22.47, y: 11.42, z: 0, r: 4.56, rim: 2.62, half: 1.6, bead: 1.35, inner: -20.75 } },
   f150_raptor_r: { kind: 'dirt', rim: [0.53, 0.53] },
   mustang: { kind: 'road', rim: [0.77, 0.755] },
+  ford_shelby_gt500_2020: { kind: 'road', rim: [0.81, 0.81] },
   ford_mustang_mach1_2021: { kind: 'road', rim: [0.76, 0.76] },
   ford_mustang_gtd_2025: { kind: 'road', rim: [0.785, 0.785] },
   ford_gt_2017: { kind: 'road', rim: [0.835, 0.83] },

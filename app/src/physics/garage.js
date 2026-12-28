@@ -25,7 +25,7 @@ export const upCost = level => Math.round(150 * Math.pow(level + 1, 1.8) / 10) *
 const GEARBOX = {
   mustang: '7-speed dual-clutch', chevrolet_corvette_c8: '8-speed dual-clutch', ford_gt_2017: '7-speed dual-clutch', f150_raptor_r: '10-speed automatic',
   toyota_ae86_trueno: '5-speed manual', redbull_rb22_2026: '8-speed sequential', porsche_911_gt3rs_992_2023: '7-speed PDK (dual-clutch)', ford_mustang_gtd_2025: '8-speed dual-clutch',
-  ford_mustang_mach1_2021: '6-speed manual', ford_bronco_4dr_2022: '10-speed automatic',
+  ford_shelby_gt500_2020: '7-speed dual-clutch', ford_mustang_mach1_2021: '6-speed manual', ford_bronco_4dr_2022: '10-speed automatic',
 };
 const isObject = v => !!v && typeof v === 'object' && !Array.isArray(v);
 
