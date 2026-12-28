@@ -1,9 +1,9 @@
-// The GARAGE page in four parts: cars, paint with stripes, upgrades and wheels. The rules are in physics/garage.js.
+// The GARAGE page in three parts: cars, paint with stripes, and wheels. Parts that change how a car drives are in shop.js. The rules are in physics/garage.js.
 // On a phone it is only a strip of pictures along the bottom edge, so that the car fills the screen (.strip in garage.css, STRIP in menu.js).
 import cards from '../../data/car-cards.webp';
 import { CARS } from '../core/choose.js';
 import { REAL_WHEELS, STRIPES, WFINS, WSTYLES } from '../physics/car-data.js';
-import { MAX_LEVEL, STRIPE_COLS } from '../physics/garage.js';
+import { STRIPE_COLS } from '../physics/garage.js';
 import { changed, fits, limits, onRim, rimName, sizeName, tall } from '../physics/tyre-size.js';
 import { boltsOf, choices, dressed, listed } from '../physics/wheel-catalog.js';
 import { mounting, offsets, shapeOf } from '../physics/wheel-offset.js';
@@ -12,8 +12,7 @@ import { listCars } from './garage-door.js';
 import './garage.css';
 
 const FILTERS = [['all', 'All cars'], ['fav', '\u2605 Favourites'], ['recent', 'Last driven'], ['game', 'Cars of the game'], ['own', 'My own cars']];
-const price = n => `\u2605 ${n.toLocaleString('en-US')}`;
-const PARTS = { cars: 'Cars', paint: 'Paint', upgrades: 'Upgrades', wheels: 'Wheels' };
+const PARTS = { cars: 'Cars', paint: 'Paint', wheels: 'Wheels' };
 const MADE_BY = { te37: 'RAYS', te37v: 'RAYS', te37g: 'RAYS', watanabe: 'RS Watanabe', rpf1: 'Enkei', bbsrs: 'BBS', meister: 'Work' };
 
 const drawing = (box, inside) => { const e = el('span.drawing', { 'aria-hidden': 'true' }); e.innerHTML = `<svg viewBox="${box}">${inside}</svg>`; return e; };
@@ -56,7 +55,6 @@ export function garagePage(game, redraw, view) {
   };
   fill();
 
-  const buy = (label, cost, key, action, about) => button(cost == null ? label : `BUY ${price(cost)}`, { key, disabled: cost == null || garage.credits < cost, 'aria-label': cost == null ? `${about}: ${label}` : `Buy ${about} for ${cost} credits`, onclick: () => { if (action()) game.dressed(); redraw(); } });
   const size = (label, key, value, min, max, step, show, patch) => slider({ label, key, value, min, max, step, show, oninput: v => wear(patch(v)), onchange: redraw });
 
   const cars = () => [
@@ -74,11 +72,6 @@ export function garagePage(game, redraw, view) {
       look.stripe !== 'none' && el('div.field', {}, el('div.top', {}, el('b', {}, 'Stripe colour')), el('div.paint', {}, swatches({ list: STRIPE_COLS, value: look.sCol, key: 'stripe', onpick: sCol => wear({ sCol }, true) }), colour('Any stripe colour', look.sCol, sCol => wear({ sCol }), 'stripe-own'))),
       look.stripe !== 'none' && size('Stripe width', 'sW', look.sW, 0.5, 1.8, 0.05, v => `${Math.round(v * 100)}%`, sW => ({ sW })),
       look.stripe !== 'none' && check({ label: 'Pinstripe', key: 'pin', value: look.pin, onchange: pin => wear({ pin }, true) })),
-  ];
-  const upgrades = () => [
-    el('p.note', {}, 'Earn credits by driving. Upgrades count for every car. TAKE OFF drives without one; it stays yours.'),
-    el('div.rows.wide', {}, garage.upgrades().map(u => el(u.level && !u.on ? 'div.field.up.off' : 'div.field.up', {}, el('div', {}, el('b', {}, u.name), ` ${u.level}/${MAX_LEVEL}${u.level && !u.on ? ' \u00b7 taken off' : ''}`, el('div.pips', { 'aria-hidden': 'true' }, Array.from({ length: MAX_LEVEL }, (_, i) => el(i < u.level ? 'i.on' : 'i'))), el('p', {}, u.desc), u.level > 0 && u.on && u.idle && el('p.warn', {}, u.idle)), el('div.acts', {}, buy('MAXED', u.cost, `up-${u.k}`, () => garage.buy(u.k), u.name),
-        u.level > 0 && button(u.on ? 'TAKE OFF' : 'FIT', { key: `fit-${u.k}`, 'aria-label': `${u.on ? 'Take off' : 'Fit'} ${u.name}`, onclick: () => { garage.fit(u.k, !u.on); game.dressed(); redraw(); } }))))),
   ];
   const wheels = () => {
     const { now: sizes, stock } = garage.wheelSizes(), axle = view.axle === 'back' ? 'back' : 'front', other = axle === 'front' ? 'back' : 'front', at = sizes[axle], style = look.wStyle, made = REAL_WHEELS.includes(style);
@@ -120,6 +113,6 @@ export function garagePage(game, redraw, view) {
           button('STOCK SIZE', { key: 'stock-size', title: `Front ${written(stock.front)}. Rear ${written(stock.back)}.`, onclick: () => { put(null); redraw(); } }))),
     ];
   };
-  const chosen = { cars, paint, upgrades, wheels }[view.part] || cars;
+  const chosen = { cars, paint, wheels }[view.part] || cars;
   return [parts('Garage', PARTS, view.part, id => { view.part = id; redraw(true); }), el('div.lane', {}, chosen())];
 }

@@ -9,7 +9,7 @@
 #menu .side { grid-area: 1 / 1; box-sizing: border-box; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 14px 16px 12px; padding-left: max(16px, env(safe-area-inset-left)); padding-bottom: max(12px, env(safe-area-inset-bottom)); background: linear-gradient(90deg, rgba(6,12,28,.94) 88%, rgba(6,12,28,.72)); }
 #menu .view { grid-area: 1 / 2; position: relative; min-width: 0; touch-action: none; cursor: grab; }
 #menu .view:active { cursor: grabbing; }
-#menu .carname { position: absolute; left: 0; right: 0; top: max(16px, env(safe-area-inset-top)); text-align: center; font-size: 22px; font-weight: 900; font-style: italic; text-shadow: 0 2px 12px #000; pointer-events: none; }
+#menu .carname { position: absolute; left: 60px; right: 60px; text-wrap: balance; top: max(16px, env(safe-area-inset-top)); text-align: center; font-size: 22px; line-height: 1.15; font-weight: 900; font-style: italic; text-shadow: 0 0 3px #000, 0 0 8px #000, 0 2px 14px #000; pointer-events: none; }
 #menu header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 #menu h1 { margin: 0; font-size: 26px; font-style: italic; font-weight: 900; line-height: 1.05; }
 #menu h1 small { display: block; font-size: 11px; font-style: normal; font-weight: 700; letter-spacing: .16em; color: #4aa3ff; }
@@ -41,12 +41,6 @@
 .field .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .field .values { display: flex; align-items: center; gap: 4px; min-height: 28px; font-weight: 700; font-variant-numeric: tabular-nums; color: #ffc83d; white-space: nowrap; }
 .field .values .icon { margin: -8px 0; }
-.field.up { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; }
-.field.up .acts { display: grid; gap: 6px; }
-.field.up.off .pips { opacity: .4; }
-.pips { display: flex; gap: 4px; margin: 4px 0; }
-.pips i { width: 22px; height: 5px; border-radius: 3px; background: #24365c; }
-.pips .on { background: #ffc83d; }
 .box { margin: 8px 0; padding: 10px 12px; border: 1px solid rgba(110,150,225,.32); border-radius: 10px; background: rgba(20,33,63,.6); }
 .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 .box .buttons { margin-top: 8px; }
@@ -63,6 +57,8 @@
 .page select { padding-right: 6px; }
 .page textarea { font: 13px/1.4 ui-monospace, monospace; }
 .page input[type=range] { display: block; width: 100%; height: 44px; margin: -4px 0 -8px; accent-color: #4aa3ff; background: none; touch-action: pan-y; cursor: pointer; }
+.slide { display: block; min-width: 0; touch-action: pan-y; cursor: pointer; } /* see slide.js */
+@media (any-pointer: coarse) { .slide input { pointer-events: none; } }
 .check { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
 .check input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: #4aa3ff; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -169,19 +165,22 @@
 #live header span { font-size: 13px; color: #a9bad8; }
 #live nav { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(44px, auto); border-bottom: 1px solid var(--line); }
 #live nav button { min-width: 0; padding: 0 2px; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; color: #a9bad8; letter-spacing: 0; }
+@media (max-width: 700px) and (orientation: landscape), (max-width: 340px) { #live nav button { font-size: 12px; } #live .tested { gap: 0; } #live .cells { letter-spacing: -.03em; } #live .cells b { font-size: 12px; } }
 #live nav button[aria-current=true] { color: #fff; border-color: #4aa3ff; }
 #live footer button { width: 100%; min-height: 50px; background: #1c62c9; border-color: #8fbcff; font-size: 16px; }
 #live .rows { grid-template-columns: minmax(0, 1fr); }
 /* What the test drive says, at the bottom of the tuning page however far it is scrolled. */
 .tested { position: sticky; bottom: -16px; z-index: 1; margin: 8px 0 -16px; padding: 4px 0; border-top: 1px solid var(--line, rgba(110,150,225,.32)); background: #0a1328; }
-.tested .cells { display: grid; grid-template-columns: repeat(5, auto) 34px; justify-content: space-between; align-items: center; text-align: center; }
+.tested { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 8px; }
+.tested > p { grid-column: 1 / -1; }
+.tested .cells { display: grid; grid-template-columns: repeat(var(--n), auto); justify-content: space-between; align-items: center; text-align: center; }
 .tested .cells > div { transition: opacity .15s; }
 .tested.busy .cells > div { opacity: .6; }
 .tested .cells > div { display: grid; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tested .cells span { font-size: 11px; font-weight: 700; color: #a9bad8; }
 .tested .cells b { font-size: 13px; }
 .tested .cells small { font-size: 11px; color: #ffc83d; }
-.tested .why { margin: 0 -8px 0 0; justify-self: end; }
+.tested .keys { display: flex; align-items: center; }
 .tested p { margin: 4px 0; font-size: 12.5px; }
 @media (orientation: portrait) { #live { inset: auto 0 0; width: auto; height: 60%; border-radius: 16px 16px 0 0; } @keyframes tray { from { transform: translateY(100%); } } }
 #live:not(.viewing) [data-key=live-back], #live.viewing :is(header, nav) { display: none; }
@@ -253,7 +252,7 @@ body:has(#live:not([hidden])) .songcard { display: none; }
 }
 @media (max-width: 740px) and (orientation: landscape) { .page .tiles button { padding: 6px 8px; } .tiles b { font-size: 13px; -webkit-line-clamp: 3; } #menu nav button { padding: 0 6px; font-size: 12px; letter-spacing: 0; } }
 @media (max-width: 460px) {
-  #menu nav button { padding: 0 6px; font-size: 12px; letter-spacing: 0; }
+  #menu nav button { min-width: 44px; padding: 0 6px; font-size: 12px; letter-spacing: 0; }
   #menu footer button { min-width: 88px; }
   .page .tiles button { padding: 6px 8px; }
   .tiles b { font-size: 13px; -webkit-line-clamp: 3; }
@@ -294,5 +293,11 @@ body:has(#live:not([hidden])) .songcard { display: none; }
   .start section { padding: 10px 14px; }
   .start h2 { font-size: 26px; }
   .start section p:not(.about) { margin: 4px 0 6px; }
-  #menu .start nav button { flex: 1 1 0; }
+  #menu .start nav button { flex: 1 1 0; min-width: auto; }
 }
+/* The lift in the tuner shop: in a corner of the part of the screen where the car is. The upper one, because a song's card comes in the lower one; on a phone the figures are up there. */
+#menu .lift { position: absolute; right: max(12px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top)); width: 44px; height: 44px; margin: 0; padding: 7px; border: 0; background: none; }
+#menu.strip .lift { top: auto; bottom: 8px; }
+#menu .lift[hidden] { display: none; }
+#menu .lift svg { display: block; width: 100%; fill: none; stroke: #dbe7ff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1px 2px #000); }
+#menu .lift:is(.up, :hover) svg { stroke: #8fbcff; }

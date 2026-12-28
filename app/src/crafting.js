@@ -9,7 +9,7 @@ import { createArrow } from './render/arrow.js';
 import { ask } from './ui/ask.js';
 import { el } from './ui/dom.js';
 
-const TUNES = ['tuneBy', 'tuneTag', 'myTune'], EVERYTHING = [...TUNES, 'colorBy', 'lookBy', 'driveBy', 'perfCls', 'presets'];
+const TUNES = ['tuneBy', 'tuneTag', 'myTune', 'edits'], EVERYTHING = [...TUNES, 'parts', 'free', 'colorBy', 'lookBy', 'driveBy', 'perfCls', 'presets'];
 const LONG = 60000; // characters: a longer share code is too much for most chat apps
 const START = 'Open a 3D model to make a car of it, or change one of your cars.';
 const breathe = () => new Promise(done => requestAnimationFrame(() => setTimeout(done)));

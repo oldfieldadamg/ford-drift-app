@@ -45,6 +45,17 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 
 ## Changelog
 
+### v6.2: Four new cars, a parts shop and real grip on dirt
+
+- **Four new cars.** Ford GT40 (1968, Gulf), Mustang Shelby GT500, Porsche 911 Turbo S and BMW 525i (E34), with cabins, working gauges, gears, performance and parts of the real ones and simulated engines (`docs/gt40.md`, `docs/gt500.md`, `docs/porsche-turbo.md`, `docs/bmw-525i.md`). The F1 car has its livery as a sharp picture.
+- **Parts shop.** SHOP has real parts for each car, with source or what is estimated, and shows what each does before you fit it (`docs/parts.md`). Old upgrades in levels are paid back in credits.
+- **Setup.** TUNING is SETUP: five simple settings, or every slider that the fitted parts open, with a silent test drive before and after. Free build opens them all and stays off the online boards.
+- **Tuner shop.** The car stands in a workshop on GARAGE, SHOP, SETUP and the Workshop, with a lift that raises it (`docs/tuner-shop.md`).
+- **Cars in a new light.** Reflections of the real track, shade in the gaps, lamps with lenses, glossier windows, straighter panel gaps (`docs/car-look.md`).
+- **Brake and tap.** On phones every button works while another finger holds a pedal or steers.
+- **Real grip on dirt.** 0.68 in high range too, for opponents as well, plus the push of earth that piles up in front of a tire sliding sideways (`docs/soft-ground.md`). Lap and stage times on dirt start again; the old ones stay in the save, unused.
+- Online boards start fresh.
+
 ### v6.1: Real circuits, regional scenery and real wheels
 
 - The 12 real circuits and the Dearborn handling course are built from map, laser and tree-height data: real length, climbs, banking, width, woods, buildings, stands and gravel. Spa climbs 102 m, and the road crosses itself on a bridge at Suzuka. How exact they are: `docs/real-circuits.md`.

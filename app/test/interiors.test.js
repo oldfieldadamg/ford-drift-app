@@ -6,14 +6,15 @@ import { gunzipSync } from 'node:zlib';
 import { Scene } from 'three';
 import { createCockpit } from '../src/cockpit/cockpit.js';
 import { screen } from '../src/cockpit/gauges.js';
-import { HIGH, WIDE } from '../src/cockpit/gauge-faces.js';
-import { interiorOf, planOf } from '../src/cockpit/interiors/index.js';
+import { HIGH, WIDE } from '../src/cockpit/gauge-places.js';
+import { furnish, interiorOf, planOf } from '../src/cockpit/interiors/index.js';
 import { trianglesOf } from '../src/cockpit/interior.js';
 import { seatFor } from '../src/cockpit/seat.js';
 import { LOOK_DEF } from '../src/physics/car-data.js';
 import { carFromPkg } from '../src/physics/cars.js';
 import { data } from './load.js';
 
+await furnish('f150_raptor_r'); // as when the game loads the car
 const MUSTANG = { id: 'mustang', name: 'Mustang', builtin: true, len: 52, wid: 22, h: 14 };
 const carOf = id => (id === 'mustang' ? MUSTANG : carFromPkg(data.cars[id]));
 const model = id => { const b = gunzipSync(fs.readFileSync(new URL(`../data/models/${id}.bin`, import.meta.url))); return { meta: data.models[id], buffer: b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }; };
@@ -50,10 +51,11 @@ for (const id of ['mustang', 'f150_raptor_r'].filter(planOf)) test(`${id}: the d
   for (const m of made.mirrors) for (const [r, u] of [[0, 0], [-0.4, -0.4], [0.4, 0.4]]) assert.ok(!blocked(all, eye, [m.p[0] + m.R[0] * r * m.w, m.p[1] + u * m.h, m.p[2] + m.R[2] * r * m.w]), `mirror ${m.id} at ${r}, ${u}`);
 });
 
-test('a drawn interior takes the place of the plain cockpit, unless the setting asks for the plain one', () => {
+test('a drawn interior takes the place of the plain cockpit, unless the setting asks for the plain one', async () => {
   const paper = () => ({ getContext: () => new Proxy({}, { get: () => () => ({ addColorStop() {} }), set: () => true }) }), cockpit = createCockpit(new Scene(), paper), id = 'f150_raptor_r', car = carOf(id), truck = model(id);
   cockpit.dress({ look: LOOK_DEF, paint: '#1a4f9c' });
   const now = cockpit.use(car, truck);
+  await now.soon;
   assert.ok(now.centre && now.gauges && now.mirrors.length === 3 && !now.own);
   assert.deepEqual(now.eye, [planOf(id).seat.ex, planOf(id).seat.ey, planOf(id).seat.ez]);
   assert.ok(!cockpit.use(car, truck, true).centre);

@@ -114,12 +114,12 @@ test('wheels from the garage stand where the model\'s own were, outer side out',
   assert.ok(!tipped.children.some(c => c.isInstancedMesh), 'back to the stock wheels');
 });
 
-test('every car has a body, paint, tail lamps and four wheels, within its share of the budget', async () => {
+test('every car has a body, paint, tail lamps, windows (but the F1 car) and four wheels, within its share of the budget', async () => {
   const { partGeometry } = await import('../src/render/car-mesh.js');
   assert.deepEqual(Object.keys(data.models).sort(), Object.keys(CARS).sort());
   for (const id of Object.keys(CARS)) {
     const { meta, buffer } = model(id), body = meta.parts.find(p => p.name === 'body'), { geometry, materials } = partGeometry(buffer, body);
-    assert.ok(materials.includes(1) && materials.includes(3) && materials.includes(4), `${id}: materials ${materials}`);
+    assert.ok(materials.includes(1) && materials.includes(3) && (materials.includes(4) || id === 'redbull_rb22_2026'), `${id}: materials ${materials}`);
     assert.equal(geometry.groups.reduce((n, g) => n + g.count, 0), body.t * 3);
     assert.equal(meta.wheels.length, 4, id);
     const total = meta.parts.reduce((n, p) => n + p.t, 0);

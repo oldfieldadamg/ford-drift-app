@@ -1,0 +1,81 @@
+/* The SHOP and SETUP. Beside the car they are pages like the others; with .list (phones, see menu.js) they are a list below the car, and what is told about the car stands above it. */
+.shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); gap: 8px; }
+.page .part { display: grid; align-content: space-between; justify-items: start; gap: 2px; min-height: 76px; padding: 8px 12px; text-align: start; letter-spacing: 0; line-height: 1.25; }
+.part b { font-size: 14px; }
+.part small { font-weight: 600; color: #cfe0ff; }
+.part span { font-size: 13px; color: #ffc83d; }
+.page .part[aria-pressed=true] span { color: #ffe9a3; }
+.page .part.on span { color: #8ff0a8; }
+.shopped { margin-top: 12px; padding-top: 4px; border-top: 1px solid rgba(110,150,225,.32); }
+.page .shopped h2 { margin: 8px 0 2px; font-size: 18px; font-style: italic; letter-spacing: 0; color: #fff; }
+.figures { display: grid; gap: 2px 24px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); margin: 8px 0; font-variant-numeric: tabular-nums; }
+.figures > div { display: grid; grid-template-columns: 1fr auto 64px; align-items: baseline; gap: 8px; }
+.figures span { font-size: 12px; font-weight: 700; color: #a9bad8; }
+.figures small { font-size: 12px; font-weight: 700; color: #ffc83d; }
+.figures .good { color: #8ff0a8; }
+.figures .bad { color: #ffb070; }
+.shopped .from { font-size: 12px; }
+
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; grid-column: 1 / -1; }
+.pair h3 { grid-column: 1 / -1; margin: 8px 0 0; font-size: 13px; color: #8fbcff; }
+#live .pair { grid-template-columns: minmax(0, 1fr); }
+.stepped { display: flex; align-items: start; gap: 8px; }
+.stepped .icon { flex: none; font-size: 22px; }
+.page .stepped input[type=range] { height: 44px; margin: 0; }
+.stepped .slide { flex: 1; }
+.ends { flex: 1; min-width: 0; display: grid; grid-template-columns: auto auto; }
+.ends .slide { grid-column: 1 / -1; }
+.ends small { font-size: 11px; line-height: 12px; letter-spacing: -.02em; white-space: nowrap; color: #a9bad8; }
+.ends small:last-child { text-align: end; }
+.locked { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 10px; }
+.locked .top b { color: #a9bad8; }
+.locked span { grid-column: 1; font-size: 12.5px; color: #a9bad8; }
+.locked button { grid-area: 1 / 2 / 3 / 3; }
+.page .hold { min-height: 44px; padding: 0 8px; font-size: 11px; letter-spacing: 0; touch-action: none; user-select: none; -webkit-user-select: none; }
+.tested .cells { touch-action: none; user-select: none; -webkit-user-select: none; }
+#live .tested { grid-template-columns: minmax(0, 1fr) 40px; }
+#live .hold { display: none; } /* no room beside five figures: holding them does the same */
+.tested .why { margin: 0 -4px 0 0; }
+.held .cells b { color: #ffe08a; }
+
+#menu.strip .lane .part { min-height: 78px; padding: 6px 10px; border-color: transparent; background: rgba(20,33,63,.62); }
+#menu.strip .lane .part[aria-pressed=true] { border: 2px solid #fff; background: rgba(28,98,201,.6); }
+#menu.strip .lane .part b { font-size: 13px; line-height: 1.15; }
+#menu.strip .lane .part small { line-height: 1.15; }
+#menu.strip .told { width: min(290px, 100%); margin: 0; padding: 0; border: 0; background: none; }
+#menu.strip .told p { margin: 2px 0; font-size: 12px; line-height: 1.3; color: #e6eeff; }
+#menu.strip .told .warn { color: #ffc59a; }
+#menu.strip .told h2 { margin: 0; font-size: 19px; font-style: italic; font-weight: 900; line-height: 1.1; }
+#menu.strip .told .figures { grid-template-columns: minmax(0, 1fr); gap: 1px; margin: 4px 0; }
+#menu.strip .told .figures b { font-size: 13px; }
+#menu.strip .told .figures span { color: #dbe7ff; }
+/* Behind the figures it gets darker, so that they can be read over white lines. */
+#menu.strip .side:has(.told)::before { content: ''; position: absolute; inset: 0 auto 0 0; width: min(420px, 100%); background: linear-gradient(90deg, rgba(6,12,28,.78), rgba(6,12,28,.6) 60%, transparent); }
+#menu.strip .tested { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px 0; pointer-events: none; }
+#menu.strip .tested .cells { grid-template-columns: minmax(0, 1fr); text-align: start; }
+#menu.strip .tested .cells > div { grid-template-columns: 1fr auto 64px; align-items: baseline; gap: 8px; }
+#menu.strip .tested .cells :is(span, small) { font-size: 12px; font-weight: 700; color: #dbe7ff; }
+#menu.strip .tested .cells small { color: #ffc83d; }
+#menu.strip .hold { pointer-events: auto; justify-self: start; min-height: 44px; padding: 0 12px; border: 1px solid #41598c; border-radius: 10px; background: rgba(20,33,63,.7); font-size: 12px; font-weight: 800; }
+#menu.strip .tested .why { pointer-events: auto; margin: 0; width: 44px; height: 44px; border: 0; background: none; }
+#menu.strip .tested .why::before { content: '?'; display: block; width: 24px; margin: auto; border: 1px solid #41598c; border-radius: 50%; background: #14213f; font-size: 13px; line-height: 24px; }
+#menu.strip .tested p { padding: 6px 8px; border-radius: 8px; background: rgba(6,12,28,.85); }
+#menu.strip footer .main { font-size: 14px; }
+#menu.strip .lane .pair h3 { margin: 0; line-height: 1.1; text-shadow: 0 1px 3px #000; }
+#menu.strip .lane .locked { padding: 8px 10px; border-radius: 10px; background: rgba(20,33,63,.62); }
+#menu.strip .lane .locked :is(b, span) { color: #dbe7ff; }
+.asis { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; margin-bottom: 8px; font-size: 12.5px; color: #dbe7ff; }
+#menu.strip .page > .note { display: none; }
+#menu.strip .page:is(.shop, .tuning) .parts { grid-template-columns: repeat(var(--n), auto); justify-content: space-between; }
+.page.shop .parts { grid-template-columns: repeat(var(--n), auto); }
+.page:is(.shop, .tuning) .parts button { min-width: 44px; }
+@media (max-width: 380px) { #menu.strip .lane .pair { gap: 0 12px; } #menu.strip .lane .pair .values { gap: 0; font-size: 12px; letter-spacing: -.02em; } #menu.strip .page.shop .parts button { font-size: 12px; } #menu.strip .page.tuning .parts { gap: 1px; } #menu.strip .page.tuning .parts button { padding: 4px 0; font-size: 11.5px; } #menu.strip .told h2 { max-width: calc(100vw - 135px); } }
+@media (orientation: portrait) { #menu.strip .side:has(.told)::before { inset: 0 0 auto; width: auto; height: 270px; background: linear-gradient(rgba(6,12,28,.8), rgba(6,12,28,.55) 65%, transparent); } }
+#menu nav button:focus-visible { outline-offset: -3px; }
+/* A phone held sideways, with the bars of its browser: less height, so the figures of a part stand side by side. */
+@media (max-height: 420px) and (orientation: landscape) {
+  #menu.strip .shopped .figures { grid-template-columns: 1fr 1fr; gap: 1px 12px; }
+  #menu.strip .shopped .figures > div { grid-template-columns: 1fr auto 46px; gap: 5px; }
+  #menu.strip .shopped p { line-height: 1.2; }
+  #menu.strip .shopped:has(.warn) .from { display: none; }
+}

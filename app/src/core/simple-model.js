@@ -6,10 +6,10 @@ const NEAR = { body: 9000, wheel: 450 }, FAR = { body: 1700, wheel: 60 };
 const PEEP = 0.4;
 const isWheel = p => /^wheel\d$/.test(p.name);
 
-/** model: { meta, buffer }. simplifier: three's MeshoptSimplifier, ready. Returns the same form, with parts named body, wheel0... and far. */
-export function simpleModel({ meta, buffer }, simplifier) {
+/** model: { meta, buffer }. simplifier: three's MeshoptSimplifier, ready. body: triangles of the near body, for a car with more to it than a closed one. Returns the same form, with parts named body, wheel0... and far. */
+export function simpleModel({ meta, buffer }, simplifier, body = NEAR.body) {
   const parts = meta.parts.filter(p => p.name === 'body' || isWheel(p)).map(p => outside(readPart(buffer, p)));
-  const near = parts.map(p => fewer(p, isWheel(p) ? NEAR.wheel : NEAR.body, simplifier));
+  const near = parts.map(p => fewer(p, isWheel(p) ? NEAR.wheel : body, simplifier));
   const packed = packParts([...near, far(parts.map(p => fewer(p, isWheel(p) ? FAR.wheel : FAR.body, simplifier)), meta.wheels)]);
   return { meta: { dims: meta.dims, wheels: meta.wheels, parts: packed.parts }, buffer: packed.buffer };
 }
@@ -17,7 +17,7 @@ export function simpleModel({ meta, buffer }, simplifier) {
 /** Without the triangles nobody can see from outside, such as the seats: looks at the part from 26 sides and keeps what is in front.
  * A triangle that only peeps out at an edge, such as the lining under a panel, goes too: it would come through once there are fewer triangles. */
 function outside(whole) {
-  const part = { ...whole, idx: once(whole) }, { pos, idx } = part, size = 300, seen = new Uint8Array(idx.length / 3), depth = new Float32Array(size * size), front = new Int32Array(size * size), covers = new Uint32Array(idx.length / 3), wins = new Uint32Array(idx.length / 3), n = pos.length / 3;
+  const part = { ...whole, idx: once(whole) }, { pos, idx } = part, size = 300, seen = new Uint8Array(idx.length / 3), tried = new Uint8Array(idx.length / 3), depth = new Float32Array(size * size), front = new Int32Array(size * size), covers = new Uint32Array(idx.length / 3), wins = new Uint32Array(idx.length / 3), n = pos.length / 3;
   let most = 1;
   for (const v of pos) most = Math.max(most, Math.abs(v));
   const k = size / 2 / (most * 1.75), px = new Float32Array(n), py = new Float32Array(n), pz = new Float32Array(n);
@@ -48,7 +48,12 @@ function outside(whole) {
       }
     }
     for (const t of front) if (t >= 0) wins[t]++;
-    for (let t = 0; t < seen.length; t++) if (wins[t] > covers[t] * PEEP) seen[t] = 1;
+    for (let t = 0; t < seen.length; t++) { if (wins[t] > covers[t] * PEEP) seen[t] = 1; if (covers[t]) tried[t] = 1; }
+  }
+  for (let turn = 0; turn < 3; turn++) { // too small to be met by any point of the picture: they go with their neighbours, or a dense patch would become a hole
+    const shown = new Set();
+    for (let t = 0; t < seen.length; t++) if (seen[t]) for (let j = 0; j < 3; j++) shown.add(idx[t * 3 + j]);
+    for (let t = 0; t < seen.length; t++) if (!tried[t] && [0, 1, 2].some(j => shown.has(idx[t * 3 + j]))) seen[t] = 1;
   }
   return { ...part, idx: part.idx.filter((_, i) => seen[Math.floor(i / 3)]) };
 }

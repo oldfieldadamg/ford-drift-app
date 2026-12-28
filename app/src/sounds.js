@@ -3,7 +3,7 @@ import { createMusic } from './audio/music.js';
 import { loadOwnSong, saveOwnSong } from './audio/own-song.js';
 import { createRadio, listSongs, musicFolder } from './audio/radio.js';
 import { createSound } from './audio/sound.js';
-import { createRadioPanel, createSongCard } from './ui/radio.js';
+import { createSongCard, radioDoor } from './ui/radio.js';
 
 /**
  * sim(): the sim in use. place(): menu, play, pause or over. shipped: the songs the build found in music/.
@@ -28,7 +28,7 @@ export function createSounds({ page = window, sim, place, shipped, hud, changed,
     if (key !== 'music') panel.redraw(); // not while the volume is being moved
   }
   card = createSongCard(music, radio);
-  panel = createRadioPanel({ music, radio, file, opts, set, onOpen: () => { music.trial = true; }, onClose: () => { music.trial = false; redraw(); } });
+  panel = radioDoor({ music, radio, file, opts, set, onOpen: () => { music.trial = true; }, onClose: () => { music.trial = false; redraw(); } });
 
   function wake() { // a browser allows sound only from a tap or a key
     if (!sim()) return;

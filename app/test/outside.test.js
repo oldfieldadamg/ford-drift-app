@@ -4,11 +4,17 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { insideOf } from '../src/cockpit/interiors/outside.js';
+import { furnish } from '../src/cockpit/interiors/index.js';
 import { trianglesOf } from '../src/cockpit/interior.js';
-import { smoothGlass } from '../src/core/smooth-glass.js';
+import { readPart } from '../src/core/model.js';
+import { patchHole } from '../src/core/patch-holes.js';
+import { outerGlass, smoothGlass } from '../src/core/smooth-glass.js';
+import { smoothPanels } from '../src/core/smooth-panels.js';
 import { carFromPkg } from '../src/physics/cars.js';
+import { rayTree } from '../../tools/ray-tree.mjs';
 import { data } from './load.js';
 
+await furnish('f150_raptor_r'); // as when the game loads the car
 const MUSTANG = { id: 'mustang', name: 'Mustang', builtin: true, len: 52, wid: 22, h: 14 }, IDS = ['f150_raptor_r', 'mustang', 'chevrolet_corvette_c8'];
 const carOf = id => (id === 'mustang' ? MUSTANG : carFromPkg(data.cars[id]));
 const model = id => { const b = gunzipSync(fs.readFileSync(new URL(`../data/models/${id}.bin`, import.meta.url))); return { meta: data.models[id], buffer: b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }; };
@@ -50,4 +56,58 @@ test('window glass gets even directions, its edges stay, and paint is left alone
   assert.deepEqual(of(4).map(Math.abs), [127, 0, 0]);
   assert.deepEqual(of(8), [50, 50, 50]);
   assert.equal(part.nor[0], 50, 'the part itself is not changed');
+});
+
+test('the panes of every car face out as a whole, also the last side windows of a long one', () => {
+  for (const id of ['f150_raptor_r', 'ford_bronco_4dr_2022', 'ford_mustang_mach1_2021', 'porsche_911_gt3rs_992_2023', 'ford_mustang_gtd_2025']) {
+    const { meta, buffer } = model(id), { pos, nor, mat } = readPart(buffer, meta.parts.find(p => p.name === 'body')), side = [0, 0];
+    for (let i = 0; i < mat.length; i++) if (mat[i] === 4 && Math.abs(nor[i * 3 + 2]) > 100) side[nor[i * 3 + 2] * pos[i * 3 + 2] > 0 ? 1 : 0]++;
+    assert.ok(side[1] > 100 && side[0] < side[1] * 0.04, `${id}: ${side[0]} of ${side[0] + side[1]} points of the side windows face in`);
+  }
+});
+
+test('of a pane with two sides only the outer one stays, also where both are in the same place or cut differently', () => {
+  // Two panes, left (z = -10) and right (z = 10). The right one's sides lie in the same place, cut along the other diagonal; the left one's are 0.3 apart.
+  const square = z => [-5, 5, z, 5, 5, z, 5, 15, z, -5, 15, z], pos = [...square(10), ...square(10), ...square(-10), ...square(-9.7)];
+  const idx = [0, 1, 2, 0, 2, 3, 4, 7, 5, 5, 7, 6, 8, 10, 9, 8, 11, 10, 12, 13, 14, 12, 14, 15], n = pos.length / 3;
+  const part = { pos: Float32Array.from(pos), idx: Uint32Array.from(idx), mat: new Uint8Array(n).fill(4), nor: new Int8Array(n * 3), col: new Uint8Array(n * 3), sc: 1, c: [0, 0, 0] };
+  const of = p => [...p.idx].map(i => p.pos[i * 3 + 2]), left = outerGlass(part, rayTree);
+  assert.deepEqual(of(left), [10, 10, 10, 10, 10, 10, -10, -10, -10, -10, -10, -10]);
+  const paint = { ...part, mat: new Uint8Array(n).fill(1) };
+  assert.equal(outerGlass(paint, rayTree), paint, 'paint is left alone');
+});
+
+test('zigzag panel edges become straight, corners and the surface itself stay', () => {
+  // A flat sheet of 20 x 4 squares whose long upper edge goes up and down by 0.1.
+  const W = 20, H = 4, pos = [], idx = [], at = (x, z) => x * (H + 1) + z;
+  for (let x = 0; x <= W; x++) for (let z = 0; z <= H; z++) pos.push(x * 1000, 0, z * 1000 + (z === H && x % W ? (x % 2 ? 100 : -100) : 0));
+  for (let x = 0; x < W; x++) for (let z = 0; z < H; z++) idx.push(at(x, z), at(x, z + 1), at(x + 1, z), at(x + 1, z), at(x, z + 1), at(x + 1, z + 1));
+  const n = pos.length / 3, part = { pos: Int16Array.from(pos), idx: Uint32Array.from(idx), mat: new Uint8Array(n).fill(1), nor: Int8Array.from({ length: n * 3 }, (_, i) => [40, 110, 30][i % 3]), sc: 0.001 };
+  const { pos: out, nor } = smoothPanels(part), z = i => out[i * 3 + 2];
+  for (let x = 5; x < W - 4; x++) assert.ok(Math.abs(z(at(x, H)) - H * 1000) < 25, `${x}: ${z(at(x, H))}`);
+  for (const [x, zz] of [[0, 0], [W, 0], [0, H], [W, H]]) assert.deepEqual([...out.slice(at(x, zz) * 3, at(x, zz) * 3 + 3)], pos.slice(at(x, zz) * 3, at(x, zz) * 3 + 3), 'a corner');
+  assert.equal(z(at(10, 2)), 2000, 'inside nothing moves');
+  assert.deepEqual([...nor.slice(at(10, 2) * 3, at(10, 2) * 3 + 3)], [0, 127, 0], 'flat again');
+  assert.equal(part.pos[at(1, H) * 3 + 2], 4100, 'the part itself is not changed');
+});
+
+test('a hole in the skin gets a sheet just below it, facing out, and an open edge does not', () => {
+  // A flat lid of 10 x 10 squares at height 10 without the four in the middle, and one missing at its edge.
+  const at = (x, z) => x * 11 + z, pos = [], idx = [], missing = (x, z) => ([4, 5].includes(x) && [4, 5].includes(z)) || (x === 2 && z === 9);
+  for (let x = 0; x <= 10; x++) for (let z = 0; z <= 10; z++) pos.push(x * 100, 1000, z * 100);
+  for (let x = 0; x < 10; x++) for (let z = 0; z < 10; z++) if (!missing(x, z)) idx.push(at(x, z), at(x, z + 1), at(x + 1, z), at(x + 1, z), at(x, z + 1), at(x + 1, z + 1));
+  const n = pos.length / 3, part = { pos: Int16Array.from(pos), idx: Uint32Array.from(idx), mat: new Uint8Array(n).fill(1), nor: new Int8Array(n * 3), col: new Uint8Array(n * 3), sc: 0.01, c: [0, 0, 0] };
+  const hole = { axis: 1, way: 1, low: [0, 0], high: [10, 10], level: 9, mat: 1, col: [1, 2, 3] }, out = patchHole(part, hole);
+  const sheet = [...out.idx.slice(idx.length)], p = i => [0, 1, 2].map(j => out.pos[i * 3 + j] * out.sc);
+  assert.ok(sheet.length > 0 && sheet.length % 3 === 0);
+  let area = 0;
+  for (let k = 0; k < sheet.length; k += 3) {
+    const [a, b, c] = sheet.slice(k, k + 3).map(p), up = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]);
+    assert.ok(up > 0, 'its front is above');
+    area += up / 2;
+    for (const [x, y, z] of [a, b, c]) assert.ok(y < 10 && y > 9.95 && x >= 3.79 && x <= 6.21 && z >= 3.79 && z <= 6.21, `${x},${y},${z}`);
+  }
+  assert.ok(area >= 4, `covers the whole hole: ${area}`);
+  assert.deepEqual([...out.col.slice(-3)], [1, 2, 3]);
+  assert.equal(patchHole(part, { ...hole, low: [0, 0], high: [3.8, 3.8] }), Object(part), 'nothing to close there');
 });

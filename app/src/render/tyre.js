@@ -115,12 +115,12 @@ float near = pow(max(-dot(way, press.xy), 0.0), 7.0) * side.x;
 #ifdef USE_TANGENT
 vec3 objectTangent = vec3(tangent.xyz);
 #endif`;
-const PLACE = 'vec3 transformed = vec3(way * (far - give.x * side.x) + vec2(pull.y * near, 0.0), position.z + side.y * give.y + pull.x * near);\ntreadAt = uv; around = normalize(normalMatrix * mat3(instanceMatrix) * vec3(along, 0.0)); fast = vec2(pull.w, clamp((dot(transformed, press.xyz) + size.x - press.w) / size.x * 3.0, 0.0, 1.0));';
+const PLACE = 'vec3 transformed = vec3(way * (far - give.x * side.x) + vec2(pull.y * near, 0.0), position.z + side.y * give.y + pull.x * near);\ntreadAt = uv; around = normalize(normalMatrix * mat3(instanceMatrix) * vec3(along, 0.0)); fast = vec2(pull.w, clamp((dot(transformed, press.xyz) + size.x - press.w) / size.x * 3.0, 0.0, 1.0) * (1.0 - smoothstep(0.1, 0.9, -dot(way, press.xy)) * (position.z > 0.0 ? 0.5 : 0.85)));'; // fast.y: dark at the ground, and at the top, in the arch
 const LOOK = `
 float side = abs(treadAt.x * 4.0 - 2.0) - 1.0, outer = treadAt.x > 0.5 ? 1.0 : -1.0;
 vec4 wall = mix(vec4(0.502, 0.502, 0.502, 0.6), texture2D(wallMap, vec2(-outer * treadAt.y * wallTurns, side)), smoothstep(0.02, 0.08, side) * (1.0 - fast.x)); // see tyre-wall.js
 vec4 tread = mix(texture2D(treadSharp, treadAt), texture2D(treadFlat, vec2(treadAt.x, 0.5)), fast.x);
-diffuseColor.rgb *= wall.b * 2.0 * tread.b * tread.a * (0.45 + 0.55 * fast.y); // dark in the grooves, and where the tyre meets the ground
+diffuseColor.rgb *= wall.b * 2.0 * tread.b * tread.a * (0.45 + 0.55 * fast.y); // dark in the grooves, where the tyre meets the ground, and in the arch
 if (!gl_FrontFacing) diffuseColor.rgb *= 0.15;`;
 const GROOVES = `#include <normal_fragment_maps>
 { vec3 t = normalize(around - normal * dot(around, normal)), m = cross(normal, t) * (gl_FrontFacing ? 1.0 : -1.0); vec2 s = (tread.rg - 0.502 + outer * vec2(wall.r - 0.502, 0.502 - wall.g)) * 3.2;
@@ -133,7 +133,7 @@ const PLAIN_WALL = new DataTexture(new Uint8Array([128, 128, 128, 153]), 1, 1);
 PLAIN_WALL.needsUpdate = true;
 /** kind: dirt or road. env: reflection texture. grime: from grime.js, if mud and dust stick to it. Its userData.write(picture, times around the tyre) puts letters on the sidewall. */
 export function tyreMaterial(kind, env, grime) {
-  const m = new MeshStandardMaterial({ color: 0x33363e, roughness: 0.82, envMap: env, envMapIntensity: 0.5, side: DoubleSide }), { sharp, flat } = treadOf(kind), wallMap = { value: PLAIN_WALL }, wallTurns = { value: 1 };
+  const m = new MeshStandardMaterial({ color: 0x26282d, roughness: 0.82, envMap: env, envMapIntensity: 0.4, side: DoubleSide }), { sharp, flat } = treadOf(kind), wallMap = { value: PLAIN_WALL }, wallTurns = { value: 1 };
   m.userData.write = (map, turns) => { wallMap.value = map; wallTurns.value = turns; };
   m.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, { treadSharp: { value: sharp }, treadFlat: { value: flat }, wallMap, wallTurns });

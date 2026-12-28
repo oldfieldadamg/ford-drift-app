@@ -1,8 +1,9 @@
 // Drive modes: the presets each car comes with, and the player's own tune kept beside them.
 import { CAR, PARAM_DEFS, TYRES } from './car-data.js';
 import { setupTune } from './chassis.js';
-import { curCar, lookOf, refreshParams, setLook, setTune, tuneOf, v47Base, v47BbIdeal, v48HasOffMode, v48NoKit, v48Soft } from './cars.js';
+import { curCar, lookOf, refreshParams, setLook, setTune, tuneOf, v27DriveOfDefault, v47Base, v47BbIdeal, v48HasOffMode, v48NoKit, v48Soft } from './cars.js';
 import { persist, toast } from './events.js';
+import { isFree, isOpen, modeUnder } from './parts.js';
 import { v26Ensure } from './settings.js';
 import { v48OffTrack } from './track.js';
 import { clamp } from './util.js';
@@ -28,7 +29,7 @@ function v26Starter(car){ // the drive modes a car comes with: Off-road for truc
 }
 export function v26ApplyPreset(sim,car,p){ // v38Use() is the way in: it also keeps the player's own tune
  const t={};for(const k in p.t){const d=PARAM_DEFS.find(x=>x.k===k);if(d&&isFinite(+p.t[k]))t[k]=clamp(+p.t[k],d.min,d.max);}
- Object.assign(t,setupTune(p.t));setTune(sim,car.id,t);if(p.ty&&TYRES[p.ty])setLook(sim,car,{tyre:p.ty});
+ Object.assign(t,setupTune(p.t));setTune(sim,car.id,t);const ty=sim.as48||isFree(sim,car)?p.ty:modeUnder(sim,car).ty;if(ty&&TYRES[ty])setLook(sim,car,{tyre:ty});
  refreshParams(sim);persist(sim);
  if(sim.mode!=='menu'){toast(sim,'PRESET: '+p.n.toUpperCase(),'#4aa3ff');if(sim.G)sim.G.v48off=v48OffCtx(sim,sim.G);}
 }
@@ -42,11 +43,18 @@ export function v38Find(sim,car,key){
 export function v38Use(sim,car,key,force){ // make the car's tune match the choice; your own tune is kept aside and comes back with "My tune"
  key=v48Key(car,key);v38State(sim);const cur=sim.save.tuneTag[car.id]||'mine';
  if(!force&&cur===key)return;
- if(key==='mine'){if(cur==='mine')return;const m=sim.save.myTune[car.id];v26ApplyPreset(sim,car,{n:'My tune',t:m?m.t:{},ty:m?m.ty:'sport'});sim.save.tuneTag[car.id]='mine';persist(sim);return;}
+ if(key==='mine'){if(cur==='mine')return;keepEdits(sim,car,cur);const m=sim.save.myTune[car.id];sim.save.tuneTag[car.id]='mine';v26ApplyPreset(sim,car,{n:'My tune',t:m?m.t:{},ty:m?m.ty:'sport'});return;}
  const p=v38Find(sim,car,key);if(!p)return;
  if(cur==='mine')sim.save.myTune[car.id]={t:Object.assign({},tuneOf(sim,car.id)),ty:lookOf(sim,car).tyre||'sport'};
- v26ApplyPreset(sim,car,p);sim.save.tuneTag[car.id]=key;persist(sim);
+ else keepEdits(sim,car,cur);
+ const own=!sim.as48&&(sim.save.edits||{})[car.id],e=own&&own[key];sim.save.tuneTag[car.id]=key;
+ v26ApplyPreset(sim,car,e?{...p,t:{...p.t,...e.t},ty:e.ty||p.ty}:p);
 }
+/** What the player set on top of a drive mode or an own tune stays with it, until it is reverted. */
+function keepEdits(sim,car,key){
+ if(sim.as48)return;const p=v38Find(sim,car,key);if(!p)return;
+ const t=Object.fromEntries(Object.entries(tuneOf(sim,car.id)).filter(([k,v])=>v!==p.t[k])),ty=lookOf(sim,car).tyre,all=((sim.save.edits||={})[car.id]||={});
+ if(Object.keys(t).length||(p.ty&&ty!==p.ty))all[key]={t,ty};else delete all[key];}
 export function v38Mode(sim){ // which drive-mode choice counts: the race type, or the ground: the off-road park, dirt tracks
  const m=(sim.save.gm&&sim.save.gm.mode)||'drift';return m==='drag'||!v48OffTrack(sim,sim.save.track)?m:['offroad','dirttest','proving','rocktrail','river','park'].includes(sim.save.track)?'offroad':'dirt';
 }
@@ -75,13 +83,23 @@ export function v51Migrate(sim){ // v5.1: each race type leads again, Dirt is fo
  s.gmTuneV=51;persist(sim);}
 export function v53Migrate(sim){const s=sim.save;if(s.gmTuneV>=53)return; // v5.3: the list "Start on" is gone, so what was picked there could not be changed any more
  s.gmTune={...V38_DEF};s.gmTuneV=53;persist(sim);}
+/** The SHOP came: upgrades for every car are paid back, and a car keeps all of its sliders (Free build) if the player had moved one that a part opens now. */
+export function shopMigrate(sim){const s=sim.save;if(s.shop&&!s.up)return;
+ for(const n of Object.values(s.up||{}))for(let l=0;l<Math.min(5,Math.floor(+n)||0);l++)s.credits=(Math.floor(+s.credits)||0)+Math.round(15*Math.pow(l+1,1.8))*10; // what each level cost
+ delete s.up;delete s.upOff;if(s.shop){persist(sim);return;} // progress from v4.8 can come later
+ for(const car of Object.values(sim.CARS)){
+  const under=modeUnder(sim,car),stock={...CAR.base,...car.base},shut=t=>Object.keys(t||{}).filter(k=>!isOpen(sim,car,k)),off=(a,b)=>!(Math.abs(a-b)<=Math.abs(b)*1e-4+1e-9);
+  const moved=(t,b)=>shut(t).some(k=>off(t[k],b[k]??stock[k])),own=[...(s.presets?.[car.id]||[]),s.myTune?.[car.id]].filter(Boolean),starters=[{t:{}},...v26Starter(car)];
+  const tag=s.tuneTag?.[car.id]||'mine',ty=lookOf(sim,car).tyre;
+  if(moved(tuneOf(sim,car.id),under.t)||(tag[0]==='s'&&under.ty&&ty!==under.ty)||own.some(p=>starters.every(q=>moved(p.t,q.t)))||(s.driveBy?.[car.id]&&s.driveBy[car.id]!==v27DriveOfDefault(car)&&!(s.driveBy[car.id]==='rwd'&&v48HasOffMode(car))))(s.free||={})[car.id]=1;}
+ s.shop=1;persist(sim);}
 export function v48OffCtx(sim,c){const car=(c&&c.car)||curCar(sim),tag=(sim.save.tuneTag||{})[car.id];return v48OffTrack(sim,c&&c.track?c.track:sim.save.track)||tag==='s:Off-road'||tag==='s:Dirt';}
 export function v48Key(car,key){ // the nearest drive mode this car has
  if(key[0]!=='s')return key;
  if(v48NoKit(car))return key==='s:Stock'?key:'s:Sport / Track';
  return key==='s:Rally'||(key==='s:Off-road'&&!v48HasOffMode(car))?'s:Dirt':key;}
 export function v48WithPreset(sim,car,key,fn){ // run fn with the car temporarily on a drive mode (the player's own tune is put back after)
- const id=car.id,t0=JSON.parse(JSON.stringify(tuneOf(sim,id)||{})),lk=sim.save.lookBy&&sim.save.lookBy[id]?JSON.parse(JSON.stringify(sim.save.lookBy[id])):undefined;
- try{const p=v38Find(sim,car,v48Key(car,key));if(p){const t={};for(const k in p.t){const d=PARAM_DEFS.find(x=>x.k===k);if(d&&isFinite(+p.t[k]))t[k]=clamp(+p.t[k],d.min,d.max);}
+ const id=car.id,tag0=(sim.save.tuneTag||{})[id],t0=JSON.parse(JSON.stringify(tuneOf(sim,id)||{})),lk=sim.save.lookBy&&sim.save.lookBy[id]?JSON.parse(JSON.stringify(sim.save.lookBy[id])):undefined;
+ try{const p=v38Find(sim,car,v48Key(car,key));if(p){if(sim.save.tuneTag)sim.save.tuneTag[id]=v48Key(car,key);const t={};for(const k in p.t){const d=PARAM_DEFS.find(x=>x.k===k);if(d&&isFinite(+p.t[k]))t[k]=clamp(+p.t[k],d.min,d.max);}
   Object.assign(t,setupTune(p.t));setTune(sim,id,t);if(p.ty&&TYRES[p.ty])setLook(sim,car,{tyre:p.ty});}return fn();}
- finally{setTune(sim,id,t0);if(lk===undefined){if(sim.save.lookBy)delete sim.save.lookBy[id];}else sim.save.lookBy[id]=lk;}}
+ finally{setTune(sim,id,t0);if(sim.save.tuneTag){if(tag0)sim.save.tuneTag[id]=tag0;else delete sim.save.tuneTag[id];}if(lk===undefined){if(sim.save.lookBy)delete sim.save.lookBy[id];}else sim.save.lookBy[id]=lk;}}

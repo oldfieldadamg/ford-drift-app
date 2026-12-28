@@ -26,7 +26,7 @@ export function startSession(sim){
   if(!sim.save.v40d[car.id]){sim.save.v40d[car.id]=1;if(sim.save.tuneTag[car.id]==='s:Drift')v38Use(sim,car,'s:Drift',true);persist(sim);}
   v38Use(sim,car,v51Next(sim,car));}catch(e){logError(sim,e);}
  const T=prepTrack(sim,sim.save.track);buildScene(sim,sim.save.track);refreshParams(sim);
- const c=sim.G=newRun(sim,T);sim.cam.yaw=c.a;
+ const c=sim.G=newRun(sim,T);c.free=!!sim.save.free?.[car.id];sim.cam.yaw=c.a;
  sim.mode='play';v26Start(sim,c,T);v27Start(sim,c,T);v28Start(sim,c,T);
  try{if(c.gm==='drift'&&v39On(sim)&&v39Ok(c.track)&&!T.open){v39Spawn(sim,c,T);v26Sub(sim,'Tandem: follow the lead car','#9fd0ff',3);}}catch(e){logError(sim,e);}
  if(c.gm==='drift'&&!c.stage&&!c.test&&sim.save.opts.time===0)c.unl=true;

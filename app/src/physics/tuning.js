@@ -4,6 +4,7 @@ import { CAR, PARAM_DEFS, TYRES } from './car-data.js';
 import { DIFFS, diffOf, placeOf, setupDefs, setupOf, SETUP_KEYS, setupTune } from './chassis.js';
 import { curCar, lookOf, setTune, tuneOf, v27DriveOf, v47Base, v48Allowed } from './cars.js';
 import { gearboxOf, retuned, unused } from './garage.js';
+import { isFree, isOpen, kitOf, partsFor, trial, tuneIn } from './parts.js';
 import { V38_DEF, v26ApplyPreset, v38Find, v38Mode, v38Presets, v38State, v38Use, v48Key, v51Default, v51Next, v51Pick } from './presets.js';
 import { v26Ensure } from './settings.js';
 import { clamp } from './util.js';
@@ -26,13 +27,16 @@ export function createTuning(sim) {
   const car = () => curCar(sim), tag = () => { v38State(sim); return sim.save.tuneTag[car().id] || 'mine'; };
   const stock = () => { v47Base(car()); return { ...CAR.base, ...car().base }; };
   const own = () => { v26Ensure(sim); const p = sim.save.presets; return Array.isArray(p[car().id]) ? p[car().id] : (p[car().id] = []); };
+  const counts = (tune, key) => tuneIn(sim, car(), tune, key); // without what the car has no part for
   /** What "revert" goes back to: the drive mode in use, or the car as it came. */
   function reference() {
     const t = tag(), preset = t === 'mine' ? null : v38Find(sim, car(), t);
-    return { name: preset ? preset.n : 'Stock', preset, values: { ...stock(), ...preset?.t } };
+    return { name: preset ? preset.n : 'Stock', preset, values: { ...stock(), ...counts(preset?.t || {}, t) } };
   }
-  const values = () => ({ ...stock(), ...tuneOf(sim, car().id) });
+  const values = () => ({ ...stock(), ...counts() });
   const setup = tune => setupOf(sim, car(), tune, v27DriveOf(sim, car())); // springs, bars, pressures and differential
+  /** A slider within the limits of the part that opens it. */
+  const narrow = d => { const r = d && !isFree(sim, car()) && kitOf(sim, car()).range[d.k]; return r ? { ...d, min: r[0], max: r[1] } : d; };
   const label = (k, p) => (k[0] === 'u' ? `${p.n} (custom)` : p.n);
 
   return {
@@ -40,7 +44,7 @@ export function createTuning(sim) {
     sliders() {
       const { list, where, aids, setup: road } = unused(sim), base = values(), was = reference().values, now = { ...base, ...setup(base) }, ref = { ...was, ...setup(was) };
       const here = { awdF: () => v27DriveOf(sim, car()) === 'awd', stability: () => !aids && hasAids(car()), soft: () => !road }; // each spring and bar has a slider of its own, but for v4.8's older tyres in Drift
-      return [...PARAM_DEFS.filter(d => !here[d.k] || here[d.k]()), ...(road ? setupDefs(sim, car(), v27DriveOf(sim, car())) : [])].map(def => {
+      return [...PARAM_DEFS.filter(d => !here[d.k] || here[d.k]()).map(narrow), ...(road ? setupDefs(sim, car(), v27DriveOf(sim, car())) : [])].filter(d => isOpen(sim, car(), d.k)).map(def => {
         const value = clamp(+now[def.k], def.min, def.max), back = +ref[def.k];
         return { def, value, text: paramText(def, value), back, backText: paramText(def, back), changed: differs(value, back), idle: list.includes(def.k) ? `Changes nothing in ${where}.` : '' };
       });
@@ -51,16 +55,26 @@ export function createTuning(sim) {
       return aidList(sim, car())?.map(a => ({ ...a, idle: aids ? '' : `Changes nothing in ${where}.` })) || null;
     },
     setAid(k, v) { setAid(sim, car(), k, v); retuned(sim); },
-    /** For the silent test drive (test-drive.js): the tune as it is now, or was: what "revert" goes back to. { car: its id, key: the same for the same car and tune, on: 'road', 'dirt' or 'drift', start: starts the drive it is given, testDrive(), which is loaded with the page }. Null where the set-up counts for nothing. */
-    test(was) {
+    /** The parts that open more settings than there are now: [{ id, n: name, have, opens: [slider] }]. Of parts that open the same, the first one. */
+    shut() {
+      const { setup: road } = unused(sim), seen = new Set(), own = sim.save.parts?.[car().id] || {}, list = [];
+      for (const [id, p] of Object.entries(partsFor(car()))) {
+        const opens = (p.opens || []).filter(k => !seen.has(k) && !isOpen(sim, car(), k) && (road || !SETUP_KEYS.includes(k)));
+        if (opens.length) list.push({ id, n: p.n, have: own[id] !== undefined, opens });
+        opens.forEach(k => seen.add(k));
+      }
+      return list;
+    },
+    /** For the silent test drive (test-drive.js): the tune as it is now, or was: what "revert" goes back to. parts: with these instead of those on the car. { car: its id, key: the same for the same car and tune, on: 'road', 'dirt' or 'drift', start: starts the drive it is given, testDrive(), which is loaded with the page }. Null where the set-up counts for nothing. */
+    test(was, parts) {
       if (!unused(sim).setup) return null;
-      const c = car(), { drift, dirt } = placeOf(sim), on = drift ? 'drift' : dirt ? 'dirt' : 'road', tune = was ? { ...reference().preset?.t } : { ...tuneOf(sim, c.id) }, { save } = sim;
-      return { car: c.id, on, key: JSON.stringify([c.id, on, dirt, save.opts.csHelp, tune, aidLevels(sim, c), lookOf(sim, c).tyre, v27DriveOf(sim, c), save.up, save.upOff, save.gm?.mode]), start: drive => drive(sim, tune) };
+      const c = car(), { drift, dirt } = placeOf(sim), on = drift ? 'drift' : dirt ? 'dirt' : 'road', tune = was ? { ...reference().preset?.t } : { ...tuneOf(sim, c.id) }, { save } = sim, fits = parts || save.parts?.[c.id] || {};
+      return { car: c.id, on, key: JSON.stringify([c.id, on, dirt, save.opts.csHelp, tune, aidLevels(sim, c), lookOf(sim, c).tyre, v27DriveOf(sim, c), Object.keys(fits).filter(k => fits[k]).sort(), isFree(sim, c), save.gm?.mode]), start: drive => drive(trial(sim, c, { tune, parts: fits })) };
     },
     get reference() { return reference().name; },
     set(k, v) {
-      const d = DEFS[k] || (SETUP_KEYS.includes(k) && setupDefs(sim, car(), v27DriveOf(sim, car())).find(s => s.k === k));
-      if (!d || !Number.isFinite(+v)) return;
+      const d = narrow(DEFS[k]) || (SETUP_KEYS.includes(k) && setupDefs(sim, car(), v27DriveOf(sim, car())).find(s => s.k === k));
+      if (!d || !Number.isFinite(+v) || !isOpen(sim, car(), k)) return;
       tuneOf(sim, car().id)[k] = clamp(+v, d.min, d.max);
       retuned(sim);
     },
@@ -71,14 +85,14 @@ export function createTuning(sim) {
       retuned(sim);
     },
     /** The differential in use, where it can be set: { value: a name from DIFFS or '', kinds: { name: text } }, or null. */
-    get diff() { return unused(sim).setup ? { value: diffOf(setup(values())), kinds: Object.fromEntries(Object.entries(DIFFS).map(([k, d]) => [k, d.name])) } : null; },
+    get diff() { return unused(sim).setup && isFree(sim, car()) ? { value: diffOf(setup(values())), kinds: Object.fromEntries(Object.entries(DIFFS).map(([k, d]) => [k, d.name])) } : null; },
     setDiff(kind) {
       const d = Object.hasOwn(DIFFS, kind) && DIFFS[kind];
       if (!d) return;
       Object.assign(tuneOf(sim, car().id), { lockP: d.power, lockC: d.coast, preload: d.preload });
       retuned(sim);
     },
-    revertAll() { setTune(sim, car().id, { ...reference().preset?.t }); retuned(sim); },
+    revertAll() { delete sim.save.edits?.[car().id]?.[tag()]; setTune(sim, car().id, { ...reference().preset?.t }); retuned(sim); },
 
     /** Drive modes the car comes with, then the player's own: [{ key, name, about, own, on }] */
     presets() {
@@ -88,10 +102,13 @@ export function createTuning(sim) {
     /** The drive modes this car may use, for the next run: [{ key, name, about, own, on, isDefault }]. isDefault: the race type starts on it. */
     driveModes() {
       const c = car(), now = v51Next(sim, c), first = v51Default(sim, c), all = this.presets().filter(p => p.key !== 's:Stock' || p.key === first || p.key === now);
-      return [...all, { key: 'mine', name: 'My sliders', about: 'The sliders under TUNING, as you last left them without a drive mode.', own: true }].map(({ key, name, about, own }) => ({ key, name, about, own, on: key === now, isDefault: key === first }));
+      const mine = isFree(sim, c) || now === 'mine' || !!Object.keys(sim.save.myTune[c.id]?.t || {}).length;
+      return [...all, mine && { key: 'mine', name: 'My sliders', about: 'The sliders under TUNING, as you last left them without a drive mode.', own: true }].filter(Boolean).map(({ key, name, about, own }) => ({ key, name, about, own, on: key === now, isDefault: key === first }));
     },
     /** Chooses one for the next run. It counts until the car, the track or the race type changes. */
     pickMode(key) { if (this.driveModes().some(m => m.key === key)) { v51Pick(sim, car(), key); v38Use(sim, car(), key); retuned(sim); } },
+    /** Puts the car on the drive mode of the next run, so that what is set here is what drives then. */
+    ready() { if (sim.mode === 'play') return; const key = v51Next(sim, car()); if (key !== tag()) { v38Use(sim, car(), key); retuned(sim); } },
     get mine() { return tag() === 'mine'; },
     /** Puts the car on a drive mode or an own tune, for the next run too. The sliders as they were come back with 'mine'. */
     use(key) { v38Use(sim, car(), key, true); v51Pick(sim, car(), tag()); retuned(sim); },
@@ -107,7 +124,7 @@ export function createTuning(sim) {
       const n = tidy(name), list = own(), at = list.findIndex(q => same(q.n, n));
       if (!n) return 'Give the tune a name.';
       if (at < 0 && list.length >= MOST) return `Up to ${MOST} custom tunes per car. Delete one first.`;
-      const tune = { n: at < 0 ? n : list[at].n, t: { ...tuneOf(sim, car().id) }, ty: lookOf(sim, car()).tyre || 'sport' };
+      const tune = { n: at < 0 ? n : list[at].n, t: { ...tuneOf(sim, car().id) }, ty: lookOf(sim, car()).tyre || 'sport', from: tag()[0] === 'u' ? v38Find(sim, car(), tag())?.from : tag() };
       if (at < 0) list.push(tune); else list[at] = tune;
       tag();
       sim.save.tuneTag[car().id] = `u:${tune.n}`;
@@ -162,7 +179,7 @@ export function createTuning(sim) {
       if (['offroad', 'dirt'].includes(id) && !v48Allowed(c)) return { race, facts: [], no: 'This car can\u2019t go off-road.' };
       const preset = want === 'mine' ? null : v38Find(sim, c, want), stays = now === want || (want !== 'mine' && !preset), kept = sim.save.myTune[c.id];
       const tune = stays ? tuneOf(sim, c.id) : preset ? preset.t : kept?.t || {}, tyre = stays ? lookOf(sim, c).tyre : preset ? preset.ty || lookOf(sim, c).tyre : kept?.ty || 'sport';
-      const all = { ...stock(), ...tune }, using = stays ? (now === 'mine' ? null : v38Find(sim, c, now)) : preset, full = using && { ...stock(), ...using.t }, [set, was] = [all, full || all].map(setup);
+      const all = { ...stock(), ...counts(tune, want) }, using = stays ? (now === 'mine' ? null : v38Find(sim, c, now)) : preset, full = using && { ...stock(), ...counts(using.t, want) }, [set, was] = [all, full || all].map(setup);
       const edited = !!stays && !!full && (PARAM_DEFS.some(d => differs(+all[d.k], +full[d.k])) || SETUP_KEYS.some(k => differs(set[k], was[k])) || (!!using.ty && using.ty !== tyre));
       const ride = Math.round(+all.ride || 0), steady = +all.stability;
       return {

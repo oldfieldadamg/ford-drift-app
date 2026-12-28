@@ -43,10 +43,20 @@ test('no save, a broken save and blocked storage all start a game', () => {
   for (const s of [storage(), storage({ [LIVE_KEY]: '[]' }), blocked, undefined]) play(s);
 });
 
+test('6.2 starts the times on dirt again, once, also on own dirt tracks, and leaves the others', () => {
+  const custom = { mine: { opts: { surf: 'dirt' } }, road: { opts: {} } }, from = { from48: 1, grip53: 1, custom };
+  const s = storage({ [SAVE_KEY]: JSON.stringify({ ...from, laps: { 'a|spa': { t: 50 }, 'a|dirttest': { t: 40 }, 'a|mine': { t: 30 } }, bestT: { 'a|offroad': 80 }, ta: { 'a|road|3': 160 }, lb: { 'lap|offroad|': [{ t: 80 }], 'lap|spa|': [{ t: 50 }] } }) });
+  const { data, write } = openSave(s);
+  assert.deepEqual([data.laps, data.bestT, data.ta, data.lb], [{ 'a|spa': { t: 50 } }, undefined, { 'a|road|3': 160 }, { 'lap|spa|': [{ t: 50 }] }]);
+  assert.deepEqual(data.before62, { laps: { 'a|dirttest': { t: 40 }, 'a|mine': { t: 30 } }, bestT: { 'a|offroad': 80 }, lb: { 'lap|offroad|': [{ t: 80 }] } });
+  write({ ...data, bestT: { 'a|offroad': 95 } });
+  assert.equal(openSave(s).data.bestT['a|offroad'], 95);
+});
+
 test('5.3 starts lap and stage times again, once, and keeps the old ones aside', () => {
   const times = { laps: { 'a|b': { t: 50 } }, bestT: { 'a|c': 80 }, ta: { 'a|b|3': 160 }, lb: { 'lap|b|': [{ t: 50 }] } }, kept = { credits: 7, best: { 'a|b': 900 }, drag: { 'a|1320': 10.8 }, raceWins: 2 };
   const s = storage({ [SAVE_KEY]: JSON.stringify({ ...times, ...kept, from48: 1 }) }), file = openSave(s), { data } = file;
-  assert.deepEqual(data, { ...kept, from48: 1, grip53: 1, before53: times });
+  assert.deepEqual(data, { ...kept, from48: 1, grip53: 1, dirt62: 1, before53: times });
   file.write({ ...data, laps: { 'a|b': { t: 70 } } });
   const again = openSave(s).data;
   assert.deepEqual([again.laps, again.before53], [{ 'a|b': { t: 70 } }, times]);

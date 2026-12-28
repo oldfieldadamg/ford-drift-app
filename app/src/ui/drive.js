@@ -157,14 +157,14 @@ export function drivePage(game, redraw, view) {
       el('button.pick', { key: `pick-${id}`, 'aria-pressed': id === garage.car.id, onclick: () => game.pickCar(id) }, el('b', {}, name), el('span', {}, line))))),
     side === 'off' && el('p.note', {}, type === 'trail' ? 'Trails need a low range.' : 'Off-road is for trucks and SUVs.'),
     el('p.about', {}, garage.car.desc),
-    el('div.buttons', {}, button('PAINT, UPGRADES AND WHEELS', { key: 'to-garage', onclick: () => game.show('garage') })),
+    el('div.buttons', {}, button('PAINT AND WHEELS', { key: 'to-garage', onclick: () => game.show('garage') }), button('PARTS', { key: 'to-shop', onclick: () => game.show('shop') })),
   ];
   const modePicker = () => [
     el('p.note', {}, `How the car is set up. ${typeName(now)} starts on the one marked \u201cusual\u201d.`),
     el('div.modes', { role: 'group', 'aria-label': 'Drive mode' }, modes.map(m => el('button', { key: `drive-${m.key}`, 'aria-pressed': m.on, onclick: () => { tuning.pickMode(m.key); game.changed(); game.dressed(); redraw(); } },
       el('b', {}, m.name, m.isDefault && el('i', {}, 'USUAL'), (m.own || m.key === 'mine') && el('i', {}, 'CUSTOM')), el('small', {}, m.about || (m.key === 'mine' ? 'The sliders as you last left them.' : ''))))),
     run.no ? el('p.warn', {}, run.no) : el('p.note', {}, run.facts.join(' \u00b7 ')),
-    el('div.buttons', {}, button('CHANGE THE SLIDERS OR SAVE YOUR OWN', { key: 'to-tuning', onclick: () => game.show('tuning') })),
+    el('div.buttons', {}, button('SET IT UP OR SAVE YOUR OWN', { key: 'to-tuning', onclick: () => game.show('tuning') })),
   ];
   const tile = (id, label, name) => el('button', { key: `show-${id}`, 'aria-pressed': view.pick === id, onclick: () => { view.pick = id; redraw(); } }, el('small', {}, label), el('b', {}, name));
 
@@ -187,5 +187,5 @@ function performance(garage) {
   const p = garage.performance();
   return el('div.box.perf', {}, el('b', {}, `${p.name}: ${p.real ? 'real-world figures' : 'estimated'}`), el('p', {}, p.source),
     el('table', {}, el('tr', {}, ['', p.real ? 'Published' : 'Class', 'In game'].map(t => el('th', {}, t))), p.rows.map(r => el('tr', {}, r.map(t => el('td', {}, t))))),
-    p.brakes && el('p', {}, `Braking: ${p.brakes}`), el('p', {}, `${p.about}. With your tuning and upgrades the car is quicker or slower than this.`));
+    p.brakes && el('p', {}, `Braking: ${p.brakes}`), el('p', {}, `${p.about}. With your parts and set-up the car is quicker or slower than this.`));
 }

@@ -7,10 +7,11 @@ import { curCar, v48Road } from './cars.js';
 import { V4PU } from './drivetrain.js';
 import { shakeView, toast } from './events.js';
 import { v26Land, v26TakeOff } from './score.js';
-import { soilStep } from './soil.js';
+import { soilStep, softAt } from './soil.js';
 import { ONE_G, jumpG, terrainAt } from './terrain.js';
 import { clamp, lerp } from './util.js';
 
+const BESIDE = 2.8; // units from the middle of a tyre to the ground beside it that it has not pressed
 const METRE = 10.17, AXLE = 0.32; // AXLE: of the car's length, from its middle to each axle
 const UP = 0.15, FLYING = 0.3; // a wheel this far off the ground has left it; with all wheels this far the car is in the air
 const SPIN = 0.85; // how hard the body is to tip forwards: 1 if its weight sat over the axles
@@ -148,7 +149,9 @@ function soften(sim, c, T, dt, ca, sa, at, firm, { mass, front: share, turn, loc
   const nose = Math.tan(c.gp || 0), tilt = Math.tan(c.gr || 0);
   return soilStep(sim, c, T, dt, at.map(([x, y], i) => {
     const w = c.wheels?.[i], a = front(i) ? lock || 0 : 0, cx = ca * Math.cos(a) - sa * Math.sin(a), cy = sa * Math.cos(a) + ca * Math.sin(a), vx = (c.vx - c.av * (sa * x + ca * y)) * V4PU, vy = (c.vy + c.av * (ca * x - sa * y)) * V4PU;
-    return { x: c.x + ca * x - sa * y, y: c.y + sa * x + ca * y, on: firm[i], load: (w ? w.load : 1) * mass * 9.81 / 1000 * (front(i) ? share : 1 - share) / 2, turn: turn ? turn[i] : vx * cx + vy * cy, vx, vy, cx, cy, touches: !c.air && (!w || w.gap <= UP) };
+    return { x: c.x + ca * x - sa * y, y: c.y + sa * x + ca * y, on: firm[i], load: (w ? w.load : 1) * mass * 9.81 / 1000 * (front(i) ? share : 1 - share) / 2, turn: turn ? turn[i] : vx * cx + vy * cy, vx, vy, cx, cy, touches: !c.air && (!w || w.gap <= UP), push: c.w46?.shoves?.[i] || 0,
+      falls: way => way * ((ca * nose - sa * tilt) * cy - (sa * nose + ca * tilt) * cx), // to that side, 1 is right
+      beside(way) { const out = way * BESIDE, own = c.soil.wheels[i]; return Math.max(0, own.deep - softAt(c, this.x - cy * out, this.y + cx * out) / METRE); } }; // how deep it stands under the ground there
   }), [ca * nose - sa * tilt, sa * nose + ca * tilt]);
 }
 /** Pressing ruts slows the car down, and a wheel in a hole has to climb out of it. */

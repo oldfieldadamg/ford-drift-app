@@ -20,7 +20,7 @@ export const boardTracks = Object.fromEntries(Object.entries(TRACKS).filter(([id
  * Returns [{ board, v, car, x: a few words more, title }], often one, or none when the run does not count.
  */
 export function boardsOf({ state: c, track: T, done, diff }) {
-  if (c.test || T.custom || T.practice || !Object.hasOwn(TRACKS, c.track)) return [];
+  if (c.test || c.free || T.custom || T.practice || !Object.hasOwn(TRACKS, c.track)) return [];
   const id = safe(c.track), car = c.car.name, one = (board, v, title, x) => [{ board, v, car, title, ...(x && { x }) }];
   if (c.gm === 'drag') {
     const d = c.dg, far = d?.ft >= 1320;

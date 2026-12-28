@@ -24,7 +24,7 @@ The tops and feet of the hills are round (radius 8 m at 60%), because the game d
 - **Brake on the way down.** On dirt steeper than 15%, the press of the brake pedal that stopped the car also holds it. Reverse needs a new press. Before, the car stopped and then climbed back up backwards.
 - **Picture.** A wheel that hangs in the air is drawn hanging, not on the ground.
 
-Not physical: dirt grip is about 1 g (`DIRT_GRIP` in `grip.js`), real dry earth about 0.68. A real truck needs most of its grip on the 60% hill; here it has plenty left. `Grip on dirt` at 0.7 (Settings, Developer) is about real.
+Dirt has its real grip, 0.68 (`friction.js`), in high range too since Dec 27. The 60% hill takes nearly all of it, up and down, as it does in a real truck.
 
 ## Sources
 

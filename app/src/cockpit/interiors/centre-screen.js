@@ -1,12 +1,13 @@
-// The big screen in the middle of the dash: one still picture, drawn once. No logos and no real maps.
-import { BufferAttribute, BufferGeometry, CanvasTexture, Mesh, MeshBasicMaterial, SRGBColorSpace } from 'three';
+// The big screen in the middle of the dash: one still picture, drawn once. No logos and no real maps. Loaded when somebody sits in such a car (centre.js).
 
-const W = 768, H = 432;
+import { H, W } from './centre.js';
+
 const text = (c, words, x, y, size, colour, align = 'left', weight = 600) => { c.font = `${weight} ${size}px system-ui, sans-serif`; c.fillStyle = colour; c.textAlign = align; c.textBaseline = 'middle'; c.fillText(words, x, y); };
 const card = (c, x, y, w, h, colour) => { c.fillStyle = colour; c.beginPath(); c.moveTo(x + 14, y); c.arcTo(x + w, y, x + w, y + h, 14); c.arcTo(x + w, y + h, x, y + h, 14); c.arcTo(x, y + h, x, y, 14); c.arcTo(x, y, x + w, y, 14); c.fill(); };
 const way = (c, points, wide, colour) => { c.strokeStyle = colour; c.lineWidth = wide; c.lineCap = c.lineJoin = 'round'; c.beginPath(); points.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.stroke(); };
 
-const SCREENS = {
+/** (c): draws the screen of a car on a canvas of 768 x 432. */
+export const SCREENS = {
   /** A map on the left, the radio and the off-road page on the right. */
   f150_raptor_r(c) {
     c.fillStyle = '#0b0d11'; c.fillRect(0, 0, W, H);
@@ -58,17 +59,3 @@ const SCREENS = {
     ['68\u00b0', 'A/C', 'Fan 2', 'Auto', '68\u00b0'].forEach((n, i) => text(c, n, 78 + i * 153, 402, i % 4 ? 20 : 26, i % 4 ? '#aab2bf' : '#fff', 'center'));
   },
 };
-
-/** centre: { frame: from kit.js, w, h }. canvas: () => a canvas element. */
-export function centreScreen(id, { frame, w, h }, canvas = () => document.createElement('canvas')) {
-  const paper = canvas(), g = new BufferGeometry();
-  Object.assign(paper, { width: W, height: H });
-  SCREENS[id](paper.getContext('2d'));
-  g.setAttribute('position', new BufferAttribute(Float32Array.from([[-1, -1], [1, -1], [1, 1], [-1, 1]].flatMap(([a, b]) => frame.at(a * w / 2, b * h / 2, 0.01))), 3));
-  g.setAttribute('uv', new BufferAttribute(Float32Array.from([0, 0, 1, 0, 1, 1, 0, 1]), 2));
-  g.setIndex([0, 1, 2, 0, 2, 3]);
-  const map = Object.assign(new CanvasTexture(paper), { colorSpace: SRGBColorSpace, anisotropy: 4 }), mesh = new Mesh(g, new MeshBasicMaterial({ map, color: 0xd8d8d8 }));
-  mesh.frustumCulled = false;
-  mesh.userData.dispose = () => { map.dispose(); mesh.material.dispose(); };
-  return mesh;
-}

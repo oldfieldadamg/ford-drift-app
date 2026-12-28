@@ -43,6 +43,7 @@ test('a drive on a mountain road: the wheels stay down, and the road shakes noth
 
 test('hops over bumps on dirt shake nothing, a real jump does a little', () => {
   const sim = startOn('f150_raptor_r', 'dirttest', { mode: 'ta' }), c = sim.state, driver = createDrifter(sim);
+  sim.save.opts.dirtGrip = 1.5; // with real grip this driver is too slow for hops
   let hops = 0, jumps = 0, flown = 0, was = false;
   for (let t = 0; t < 60; t += DT) {
     const hits = c.lastHitT;

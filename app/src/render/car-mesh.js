@@ -1,7 +1,8 @@
 // Turns the packed car files in app/data/models/ into three.js geometry. The layout is described in core/model.js.
 import { BufferAttribute, BufferGeometry } from 'three';
 import { readPart } from '../core/model.js';
-import { LINEAR } from './materials.js';
+import { CLOTH_FROM } from '../core/cloth-kinds.js';
+import { LINEAR, PAINT } from './materials.js';
 
 /** One part as indexed geometry with the packed number types kept: one group per material. Place it with place(). keep(triangle): only some of it. */
 export function partGeometry(buffer, part, keep) {
@@ -11,7 +12,7 @@ export function partGeometry(buffer, part, keep) {
   const lists = new Map();
   for (let i = 0; i < t; i++) {
     if (keep && !keep(i)) continue;
-    const m = kind[source[i * 3]];
+    const m = Math.min(kind[source[i * 3]], CLOTH_FROM); // fine surfaces are one material, see cloth.js
     if (!lists.has(m)) lists.set(m, []);
     lists.get(m).push(i);
   }
@@ -27,8 +28,16 @@ export function partGeometry(buffer, part, keep) {
   geometry.setAttribute('normal', new BufferAttribute(new Int8Array(buffer, part.nor, v * 3), 3, true));
   geometry.setAttribute('color', new BufferAttribute(Uint16Array.from(new Uint8Array(buffer, part.col, v * 3), c => LINEAR[c]), 3, true));
   if (Number.isInteger(part.uv)) geometry.setAttribute('uv', new BufferAttribute(new Uint16Array(buffer, part.uv, v * 2), 2, true));
+  if (lists.has(CLOTH_FROM)) geometry.setAttribute('kind', new BufferAttribute(kind, 1));
   geometry.setIndex(new BufferAttribute(index, 1));
   return { geometry, materials };
+}
+
+/** Gives the parts the shade in their gaps, once it has been loaded. geometries: { [part's name]: from partGeometry() }, light: a byte for each point of all parts, see tools/car-shade.mjs. */
+export function closeParts(geometries, parts, light) {
+  if (light.length !== parts.reduce((n, p) => n + p.v, 0)) return; // of another version of the model
+  let at = 0;
+  for (const { name, v } of parts) { geometries[name]?.setAttribute('shut', new BufferAttribute(light.subarray(at, at + v).map(b => 255 - b), 1)); at += v; }
 }
 
 /** The packed positions are whole numbers; the mesh's own scale and position make them game units. */
@@ -63,7 +72,8 @@ function solid(parts, move = () => [0, 0, 0]) {
   for (const p of parts) {
     const by = move(p);
     p.pos.forEach((v, i) => { position[from * 3 + i] = v * p.sc + p.c[i % 3] + by[i % 3]; });
-    p.col.forEach((v, i) => { color[from * 3 + i] = LINEAR[v]; });
+    const open = i => (p.light ? 0.12 + 0.88 * Math.min(1, (p.light[i] >> 3) / 28) : 1); // the shade in gaps and arches, see tools/car-shade.mjs
+    p.col.forEach((v, i) => { const k = i / 3 | 0; color[from * 3 + i] = (p.mat[k] === PAINT ? 65535 : LINEAR[v]) * open(k); }); // paint has the colour of the car, here is only its shade
     normal.set(p.nor, from * 3);
     kind.set(p.mat, from);
     for (const i of p.idx) index.push(from + i);
@@ -78,11 +88,12 @@ function solid(parts, move = () => [0, 0, 0]) {
   return g;
 }
 
+const lit = (buffer, p) => ({ ...readPart(buffer, p), light: Number.isInteger(p.shade) && new Uint8Array(buffer, p.shade, p.v) });
 /** A small copy (core/simple-model.js) as geometry: { body, wheel0..., far }. */
-export const smallGeometry = ({ meta, buffer }) => Object.fromEntries(meta.parts.map(p => [p.name, solid([readPart(buffer, p)])]));
+export const smallGeometry = ({ meta, buffer }) => Object.fromEntries(meta.parts.map(p => [p.name, solid([lit(buffer, p)])]));
 
 /** Its body and wheels in one piece. */
-export const mergedGeometry = ({ meta, buffer }) => solid(meta.parts.filter(p => p.name !== 'far').map(p => readPart(buffer, p)), p => {
+export const mergedGeometry = ({ meta, buffer }) => solid(meta.parts.filter(p => p.name !== 'far').map(p => lit(buffer, p)), p => {
   const w = p.name === 'body' ? undefined : meta.wheels[+p.name.slice(5)];
   return w ? [w.x, w.y, w.z] : [0, 0, 0];
 });

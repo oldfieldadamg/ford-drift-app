@@ -1,11 +1,27 @@
-// Since 5.3 the tyres have a limit outside Drift, so lap and stage times from before cannot be beaten. They start again, once.
+import { isDirt } from './choose.js';
+
+// Twice the grip changed so much that lap and stage times from before cannot be beaten, so they start again, once: with 5.3 outside Drift, and with 6.2 on dirt, which has its real grip since.
 const TIMES = ['laps', 'bestT', 'ta', 'lb']; // laps, stages, time attacks, and the boards of this device. Drift scores, drag times and wins stay
 
-/** Returns the save with its times put aside in save.before53, where nothing reads them but nothing is lost. */
+/** Returns the save with these times put aside in save.before53 and save.before62, where nothing reads them but nothing is lost. */
 export function restartTimes(save) {
-  if (!save || save.grip53) return save;
-  const out = { ...save, grip53: 1 }, before = {};
-  for (const k of TIMES) if (out[k] && Object.keys(out[k]).length) { before[k] = out[k]; delete out[k]; }
-  if (Object.keys(before).length) out.before53 = before;
+  if (!save) return save;
+  const out = { ...save };
+  if (!out.grip53) { out.grip53 = 1; aside(out, 'before53', () => true); }
+  if (!out.dirt62) { out.dirt62 = 1; aside(out, 'before62', key => dirtKey(key, out.custom)); }
   return out;
+}
+
+/** key: 'car|track', 'car|track|laps', or 'lap|track|' on the boards of this device. own: the player's tracks. */
+export const dirtKey = (key, own) => isDirt(key.split('|')[1] || '', own || {});
+
+function aside(save, name, old) {
+  const before = {};
+  for (const k of TIMES) {
+    const all = Object.entries(save[k] || {}), gone = all.filter(([key]) => old(key)), left = all.filter(([key]) => !old(key));
+    if (!gone.length) continue;
+    before[k] = Object.fromEntries(gone);
+    if (left.length) save[k] = Object.fromEntries(left); else delete save[k];
+  }
+  if (Object.keys(before).length) save[name] = before;
 }

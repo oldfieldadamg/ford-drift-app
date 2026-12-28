@@ -82,7 +82,8 @@ async function visit({ newPage, origin, check, shots }) {
 
   // The player's own file, kept beside v4.8's.
   await page.evaluate(() => new Promise(done => { const r = indexedDB.open('frd_music', 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onsuccess = () => { const t = r.result.transaction('f', 'readwrite'); t.objectStore('f').put({ name: 'old.mp3', blob: new Blob(['x']) }, 'track'); t.oncomplete = () => { r.result.close(); done(); }; }; }));
-  await page.evaluate(() => { game.toMenu('settings'); document.querySelector('[data-key="tab-sound"]').click(); });
+  await page.evaluate(() => game.toMenu('settings'));
+  await page.click('[data-key="tab-sound"]');
   const folder = new URL('../music/lobby/', import.meta.url);
   await page.setInputFiles('#menu input[type=file]', { name: 'My tune.mp3', mimeType: 'audio/mpeg', buffer: fs.readFileSync(new URL(encodeURI(fs.readdirSync(folder)[0]), folder)) });
   await until(page, () => game.sounds.file.name === 'My tune');
@@ -96,7 +97,7 @@ async function visit({ newPage, origin, check, shots }) {
 
 /** The simulated engine of every car, the driver's seat, the way back to the loops: by the setting, on a slow device, and without the file. */
 async function engines({ newPage, origin, check }) {
-  const { page, problems } = await newPage(320, 180), cars = ['mustang', 'ford_mustang_gtd_2025', 'ford_mustang_mach1_2021', 'ford_gt_2017', 'f150_raptor_r', 'ford_bronco_4dr_2022', 'chevrolet_corvette_c8', 'porsche_911_gt3rs_992_2023', 'toyota_ae86_trueno', 'redbull_rb22_2026', 'cartoon_sports_car_orig'];
+  const { page, problems } = await newPage(320, 180), cars = ['mustang', 'ford_mustang_gtd_2025', 'ford_mustang_mach1_2021', 'ford_gt_2017', 'f150_raptor_r', 'ford_bronco_4dr_2022', 'chevrolet_corvette_c8', 'porsche_911_gt3rs_992_2023', 'toyota_ae86_trueno', 'redbull_rb22_2026', 'cartoon_sports_car_orig', 'ford_shelby_gt500_2020', 'ford_gt40_1968', 'porsche_911_turbo_s_2021', 'bmw_525i_e34_1990'];
   await page.addInitScript(() => localStorage.setItem('ford_racing_drift_next', JSON.stringify({ opts: { musicOn: false, menuMusic: false, ambience: false } })));
   await page.goto(`${origin()}?track=skid#test`);
   await until(page, () => window.game?.sim?.state);

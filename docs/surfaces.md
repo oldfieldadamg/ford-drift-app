@@ -57,7 +57,7 @@ On loose ground braking is better than the grip alone, because the wheels plough
 
 ## Where these figures count
 
-In the park, on the rock trail and at River Crossing, in both ranges: there `crawler.js` drives. Everywhere else dirt has about 1 g in high range (setting "Grip on dirt"), and 0.68 in low range. The wheels' own mass was missing across the struts until Dec 24, so that brakes and corners were 16% stronger than the grip; now they match (test in `crawler.test.js`).
+In the park, on the rock trail and at River Crossing, in both ranges: there `crawler.js` drives. Everywhere else dirt has 0.68, in high and low range (setting "Grip on dirt" for high range). The wheels' own mass was missing across the struts until Dec 24, so that brakes and corners were 16% stronger than the grip; now they match (test in `crawler.test.js`).
 
 ## Not in it
 
