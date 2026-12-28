@@ -16,6 +16,7 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - Japan's mapping agency (GSI) has not said whether a public game from its heights needs approval. Adam released Minami knowing that. If the agency asks, take the track out. Keep its credit in HELP and README.
 - Going back to v4.8 takes one command and a push: "Releasing" in `CLAUDE.md`.
 - `/test/` is put together on the branch `claude/project-thread-ddwlg6`: merge `main` first, `npm run build:test`, and only `test/` goes to `main`.
+- **Race start and finish** (`docs/race-start-and-finish.md`), on `/test-start/` since Dec 28 from `claude/project-thread-gmzo87`, on top of 6.2, source only: slow shots with the track's name before a run, the last seconds in slow motion with the result after it. Adam picked it from ideas taken from Gran Turismo and has not judged it yet. For after 6.2. A calm garage and softer menus were the other two ideas.
 
 ## Not judged yet: the shop, new in 6.2
 
