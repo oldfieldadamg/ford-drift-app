@@ -64,9 +64,10 @@ Most wrapped: `startSession` (11 layers), `step` (10), `refreshMenu` (6), `effPa
     npm test                           # driving model against the recordings, scenery against the colliders, garage and tuning against v4.8's menu, loop, save, camera, controls, HUD, sound, radio, drift bot, drag times; about a minute
     npm run build                      # app/ into next/ and index.html; commit both with the change
     npm run build:test                 # a test version into test/, with its own save (a copy of the live one) and no online boards; Adam tries it at /ford-drift-app/test/. Only test/ goes to main
-    node tools/drive-next.mjs          # drives the game in a browser and checks the budgets: skid pad, own cars, phone, gamepad, races, menu, sound, cockpit, 12 cars, 25 tracks, about 12 min
+    node tools/drive-next.mjs          # drives the game in a browser and checks the budgets: skid pad, own cars, phone, gamepad, races, menu, sound, cockpit, 15 cars, 29 tracks, about 12 min
     node tools/drive-next.mjs bench    # only the 5 benchmark cars and 6 benchmark tracks, 1 min; the standard check during work
     node tools/drive-next.mjs start    # only the size of the start download, draws and a first drive, 20 s
+    node tools/drive-next.mjs garage   # only own and broken cars in the garage, 20 s
     node tools/drive-next.mjs phone    # only the phone and gamepad checks, 35 s; run after any change to the HUD or controls
     node tools/drive-next.mjs thumb    # only one thumb with the phone upright: gas, handbrake and clutch, 10 s; part of phone
     node tools/drive-next.mjs seat     # only zoom and height of the cockpit camera, by finger, slider and mouse, 40 s; part of phone
