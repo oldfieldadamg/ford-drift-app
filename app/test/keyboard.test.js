@@ -6,6 +6,7 @@ function setup() {
   const page = new EventTarget(), did = [];
   const keys = createKeyboard(page, name => did.push(name));
   const send = (type, code, more) => { const e = Object.assign(new Event(type, { cancelable: true }), { code, ...more }); page.dispatchEvent(e); return e; };
+  send.page = page;
   return { keys, did, send };
 }
 
@@ -55,6 +56,17 @@ test('R restarts only when it is held, so that a slip beside E and F does not th
   send('blur');
   t.mock.timers.tick(1000);
   assert.equal(did.length, 2, 'another window is in front');
+});
+
+test('R held long enough restarts also on a slow device, where a picture takes so long that letting go is heard before the clock', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { did, send } = setup(), at = (type, when) => { const e = Object.defineProperty(new Event(type), 'timeStamp', { value: when }); return Object.assign(e, { code: 'KeyR' }); };
+  send.page.dispatchEvent(at('keydown', 1000));
+  send.page.dispatchEvent(at('keyup', 1700));
+  send.page.dispatchEvent(at('keydown', 3000));
+  send.page.dispatchEvent(at('keyup', 3100));
+  t.mock.timers.tick(1000);
+  assert.deepEqual(did, ['restart', 'restarthint']);
 });
 
 test('typing in the menu does not drive, and Escape still works', () => {

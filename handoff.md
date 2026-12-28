@@ -2,21 +2,21 @@
 
 Overwrite this file at the end of each session. One page at most: what is in flight, not history.
 
-**Updated:** Dec 28, 2026. **6.2 is released**, after Adam's "ship what you have now". Adam wants to try each version once it is live, from one list, instead of many test pages.
+**Updated:** Dec 28, 2026. **6.2 is live, 6.3 is on `/test/`** and waits for Adam's own go-ahead ("ship what you have now" was for 6.2). Adam wants to try each version once it is live, from one list, instead of many test pages.
 
 ## Now
 
+- **6.3, on trial on `/test/`**, branch `claude/project-thread-ddwlg6`: slow shots before and after a run (`docs/race-start-and-finish.md`), the GT40's cabin made again (`docs/gt40.md`), the RedCow livery (`docs/car-look.md`), nine fixes for controls and menus on every device ("Touch pedals" to "Size of the menus" in `CLAUDE.md`). Start download 3.042 of 3.05 MB. Number, What's New and changelog are in; a release is a pull request of that branch into `main`. The Nissan Silvia can join if it is ready in time.
+- Adam said yes on Dec 28 to the nine device fixes in this version; tried on simulated devices only. Race start and finish: Adam picked the idea, not judged yet.
 - 6.2 on top of 6.1: parts shop, setup page and tuner shop with a lift (`docs/parts.md`, `docs/tuner-shop.md`), the new look of the cars (`docs/car-look.md`), real dirt grip (`docs/soft-ground.md`), buttons beside a held pedal (`input/second-finger.js`), the F1 car's livery, and four cars: GT40, Shelby GT500, 911 Turbo S, BMW 525i (`docs/gt40.md`, `docs/gt500.md`, `docs/porsche-turbo.md`, `docs/bmw-525i.md`), with parts of their own.
 - It starts the online season `v6.2` empty, and sets lap and stage times and ghosts on dirt aside once (`core/new-grip.js`, `save.before62`).
-- **Next to join: the nine device fixes** of `claude/project-thread-k3y380` (source only, on `/test-controls/`), when Adam has judged them. The start download is nearly full in both: something has to load later.
 - The 911 Turbo S engine is corrected with recordings (`docs/engine-sound.md`); Adam has not heard it yet. The BMW on the gas is not compared. Doors, hoods and trunks of the new cars are kept as `panels` and do not open yet.
 - 6.1 on top of 6.0: the 12 real circuits and the Dearborn handling course from map and height data (`docs/real-circuits.md`), scenery, trees and surfaces of each region (`docs/own-scenery.md`, `docs/trees.md`), grown trees with shade, glow and sun rays (`docs/forest.md`), wet roads that mirror (`docs/wet-roads.md`), sense of speed (`docs/speed.md`), a sharp picture from fewer pixels, on by default on phones (`docs/rebuilt-picture.md`), wheels of real makers and real tires (`docs/wheels.md`, `docs/tyres.md`), real gears and specs (`docs/vehicle-specs.md`).
-- Start download 3.046 of 3.05 MB: the drawings of the tracks (`data/track-drawings.json`) and the workshop's tools (`workshop/tools.js`) are loaded when they are first needed.
+- Loaded when first needed: the drawings of the tracks (`data/track-drawings.json`) and the workshop's tools (`workshop/tools.js`), and the look of the park and the mountain roads (`world/build/door.js`).
 - The tighter database rules (`firebase/firestore.rules`) are live in Firebase since Dec 26 and the same as the file here; they accept boards of 5.9 to 9.99.
 - Japan's mapping agency (GSI) has not said whether a public game from its heights needs approval. Adam released Minami knowing that. If the agency asks, take the track out. Keep its credit in HELP and README.
 - Going back to v4.8 takes one command and a push: "Releasing" in `CLAUDE.md`.
 - `/test/` is put together on the branch `claude/project-thread-ddwlg6`: merge `main` first, `npm run build:test`, and only `test/` goes to `main`.
-- **Race start and finish** (`docs/race-start-and-finish.md`), on `/test-start/` since Dec 28 from `claude/project-thread-gmzo87`, on top of 6.2, source only: slow shots with the track's name before a run, the last seconds in slow motion with the result after it. Adam picked it from ideas taken from Gran Turismo and has not judged it yet. For after 6.2. A calm garage and softer menus were the other two ideas.
 
 - **Tires** (Adam, Dec 28: real sizes are a priority, "find another tire or two and a mud terrain off road tire"), on `claude/project-thread-7a5fns`, source only, on top of the 6.3 candidate: a mud-terrain for trucks, treads of their own for the RE-71RS and A055 of the SHOP, and a size that changes gears, grip and weight (`docs/tyres.md`, `docs/wheel-sizes.md`). Adam has not seen it. It moves times of cars on other sizes than their own, so it belongs with a release that starts fresh boards.
 
@@ -26,10 +26,6 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - **Tuner shop** (`docs/tuner-shop.md`): the car stands in it on GARAGE, SHOP, SETUP and the Workshop. Adam, Dec 27: likes the figures before you fit a part, "we really need a tuner shop environment for that like the other games". Adam's first look, Dec 27: "a step in the right direction"; the truck seemed to float, no lift was to be seen, and settings were hit while swiping sideways. All three are changed; not judged again yet. v4.8's Workshop could raise the car on a lift, ours only has them standing there. Offered next: a camera that moves to the part, a dyno sheet, pictures of the parts.
 - **Lift under the car** (Adam: "Yeah let's give it a try"): `shop/lift.js`; up by itself for Suspension and Drivetrain in the SHOP, elsewhere with the button at the car. Adam, Dec 27: "Make sure lift is appropriate animated, and doesn't go as high", so it now stops when the wheels are 0.3 m off the floor and the camera never looks under the car. First look on the iPhone, Dec 27, 9:10 PM: paint black, grey blocks in the floor, lift up without the car. Causes found and fixed (`docs/tuner-shop.md`); two later pictures from the phone (10:12 and 10:14 PM) show no black paint and no blocks, Adam: "appears to be more gone".
 - To judge: prices (a fifth of the dollars, in credits), whether Simple is enough, and whether locked sliders are welcome.
-
-## On trial on `/test-controls/` since Dec 28, from `claude/project-thread-k3y380` (6.2 plus the open fixes of the device review; not in the live game)
-
-- Adam picked "All nine" on Dec 27: a turned phone waits for the first touch, the song card never lies over the car, more room for tracks sideways, touch controls make room for keys and mouse, a mark for drag steering, handbrake beside the pedals, hold R to restart, lists and START by gamepad and keys, menus that grow with the screen (setting "Size of the menus"). How: "Touch pedals" to "Size of the menus" in `CLAUDE.md`. Meant for the release after 6.2. Tried on simulated devices only.
 
 ## Next
 
