@@ -2,25 +2,12 @@
 // One material and one draw for all of them: each point says which pattern it has (kind) and where in it it is (uv).
 import { DataArrayTexture, LinearFilter, LinearMipmapLinearFilter, RGBAFormat, RepeatWrapping, UnsignedByteType, Vector4 } from 'three';
 import { CLOTHS, CLOTH_FROM, TILES } from '../core/cloth-kinds.js';
+import { slopes } from './cloth-slopes.js';
 import file from '../../data/cloth/cloth.webp?url';
 
 const SIZE = 512, COUNT = Object.keys(CLOTHS).length;
 /** By order: how steep the slopes are (height of the pattern in its own pixels), how rough the surface is, how much light its hairs catch at a flat angle, and how much of the pattern's own brightness is used. */
 const FEEL = { leather: [1.5, 0.5, 0, 1], holes: [3.6, 0.55, 0, 1], seam: [7, 0.62, 0.1, 1], rug: [4.5, 0.97, 0.5, 1], suede: [1.5, 0.95, 0.75, 1], mesh: [5, 0.42, 0, 1], carbon: [2.6, 0.24, 0, 1], belt: [3, 0.62, 0.12, 1] };
-
-/** Heights to slopes: red and green the direction of the surface, blue its brightness. grey: a pixel a byte, height on the left, brightness on the right. */
-export function slopes(grey, size = SIZE, count = COUNT) {
-  const out = new Uint8Array(size * size * count * 4), steep = Object.values(FEEL);
-  for (let n = 0; n < count; n++) for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    const from = n * size, row = (from + y) * size * 2, at = ((from + y) * size + x) * 4, h = (dx, dy) => grey[(from + (y + dy + size) % size) * size * 2 + (x + dx + size) % size] / 255;
-    const u = (h(-1, 0) - h(1, 0)) * steep[n][0], v = (h(0, -1) - h(0, 1)) * steep[n][0], l = Math.hypot(u, v, 1);
-    out[at] = Math.round((u / l * 0.5 + 0.5) * 255);
-    out[at + 1] = Math.round((v / l * 0.5 + 0.5) * 255);
-    out[at + 2] = grey[row + size + x];
-    out[at + 3] = 255;
-  }
-  return out;
-}
 
 async function load() {
   const r = await fetch(file);
@@ -30,7 +17,7 @@ async function load() {
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   ctx.drawImage(picture, 0, 0);
   const grey = ctx.getImageData(0, 0, picture.width, picture.height).data.filter((_, i) => i % 4 === 0);
-  return Object.assign(new DataArrayTexture(slopes(grey), SIZE, SIZE, COUNT), { format: RGBAFormat, type: UnsignedByteType, wrapS: RepeatWrapping, wrapT: RepeatWrapping, magFilter: LinearFilter, minFilter: LinearMipmapLinearFilter, generateMipmaps: true, anisotropy: 8, needsUpdate: true });
+  return Object.assign(new DataArrayTexture(slopes(grey, Object.values(FEEL).map(f => f[0]), SIZE), SIZE, SIZE, COUNT), { format: RGBAFormat, type: UnsignedByteType, wrapS: RepeatWrapping, wrapT: RepeatWrapping, magFilter: LinearFilter, minFilter: LinearMipmapLinearFilter, generateMipmaps: true, anisotropy: 8, needsUpdate: true });
 }
 let pictures;
 

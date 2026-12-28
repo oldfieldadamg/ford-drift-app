@@ -19,6 +19,8 @@ Since Dec 24, 2026 every car of the game has a simulated engine. Adam: "Roll it 
 | Ford GT40 | 4.9 V8 (302) with four Webers and crossover pipes, no mufflers | 7000 |
 | Corvette | 6.2 V8 (LT2) | 6500 |
 | 911 GT3 RS | 4.0 flat six | 9000 |
+| 911 Turbo S | 3.7 flat six, two turbos | 7200 |
+| BMW 525i | 2.5 straight six | 6500 |
 | Cartoon Sports Car | the same flat six: Adam sees it as a small 911 | 7000 |
 | AE86 | 1.6 with throttle bodies | 7600 |
 | RB22 | 1.6 V6 turbo of the 2026 rules | 12000 |

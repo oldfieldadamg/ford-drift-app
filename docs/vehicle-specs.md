@@ -10,6 +10,7 @@ Written by `node tools/vehicle-specs.mjs --write`; do not edit it by hand. The r
 |---|---|---|---|---|
 | Ford Mustang Dark Horse SC (2026) | Height | 1364 mm (53.7 in) | 1295 mm (51.0 in) | the 3D model is like that; only the picture |
 | Ford Mustang Dark Horse SC (2026) | Track, front | 1626 mm (64.0 in) | 1572 mm (61.9 in) | the 3D model is like that; only the picture |
+| Porsche 911 Turbo S (992, 2021) | Lug nuts | 1 | 5 | the real car has one centre nut; bought wheels get the 5 x 130 of other 911s |
 | Ford GT (2017) | Height | 1109 mm (43.7 in) | 992 mm (39.0 in) | the 3D model is like that; only the picture |
 | Ford GT40 Mk I, Gulf (1968, chassis P/1075) | Lug nuts | 1 | 5 | the real car has one center nut with three ears, as its own wheels here; bought wheels need a pattern, so they get Ford's 5 x 114.3 |
 | Chevrolet Corvette C8 Stingray Z51 (2020) | Height | 1234 mm (48.6 in) | 1153 mm (45.4 in) | the 3D model is like that; only the picture |
@@ -124,6 +125,52 @@ Sources: <https://www.fromtheroad.ford.com/content/dam/fordmediasite/us/en/libra
 | Sideways grip | 1.06 g | 1.06 g |
 
 Sources: <https://specs2.auto123.com/en/specs/ford/mustang/ford-mustang-2021-mach-1-fastback-418907>; <https://www.cars.com/research/ford-mustang-2021/specs/418522>; <https://www.steeda.com/2021-mustang-mach-1-specs>; <https://Performanceparts.ford.com/part/M-1007K-MACH1S>; <https://americanmuscle.com/ford-performance-mustang-mach-1-5-spoke-dark-tarnished-4-wheel-kit-19x95-10-m-1007k-mach1s.html>. Tests: Car and Driver instrumented test, 2021 Mach 1 six-speed manual (0-60 4.3 s, 1/4 mile 12.6 s @ 115 mph, 3,844 lb). Top speed 166 mph is Ford's figure for the manual (the 10-speed auto is limited to 160). No 0-100 mph figure published in that test. 60-0 in 94 ft (28.7 m, fastestlaps.com list).
+
+## Porsche 911 Turbo S (992, 2021)
+
+3.7 L flat-six, two turbos. In the game: `porsche_911_turbo_s_2021`.
+
+| | Real car | Game | |
+|---|---|---|---|
+| Length | 4535 mm (178.5 in) | 4533 mm (178.5 in) | matches |
+| Width without mirrors | 1900 mm (74.8 in) | 1900 mm (74.8 in) | matches |
+| Height | 1303 mm (51.3 in) | 1310 mm (51.6 in) | matches |
+| Wheelbase | 2450 mm (96.5 in) | 2451 mm (96.5 in) | matches |
+| Track, front | 1583 mm (62.3 in) | 1557 mm (61.3 in) | matches |
+| Track, back | 1600 mm (63.0 in) | 1569 mm (61.8 in) | matches |
+| Weight, ready to drive | 1649 kg (3,635 lb) | 1649 kg (3,635 lb) | matches |
+| Weight on the front wheels | 39 % | 39 % | matches |
+| Power | 640 hp | 640 hp | matches |
+| at | 6750 rpm |  | not used by the game |
+| Torque | 590 lb-ft |  | not used by the game |
+| at | 2500 rpm |  | not used by the game |
+| Redline | 7200 rpm | 7200 rpm | matches |
+| Driven wheels | awd | awd | matches |
+| Gears | 8 | 8 | matches |
+| Speed in each gear at the redline | 40, 62, 91, 125, 166, 208, 257, 321 | 40, 62, 91, 125, 166, 208, 257, 321 | matches |
+| Final drive | 3.02 |  | not used by the game |
+| Tire, front | 255/35R20 | 255/35R20 | matches |
+| Tire, back | 315/30R21 | 315/30R21 | matches |
+| Rim, front | 20x9 in | 20x9 in | matches |
+| Rim, back | 21x11.5 in | 21x11.5 in | matches |
+| Offset, front | 41 mm | 41 mm | matches |
+| Offset, back | 67 mm | 67 mm | matches |
+| Lug nuts | 1 | 5 | differs: the real car has one centre nut; bought wheels get the 5 x 130 of other 911s |
+| Bolt circle |  | 130 mm | no published figure found |
+| Brake disc, front | 420x40 mm |  | not used by the game |
+| Brake disc, back | 390x32 mm |  | not used by the game |
+
+| Test | Published | Game |
+|---|---|---|
+| 0 to 60 mph | 2.2 s | 2.21 s |
+| 0 to 100 mph | 5.3 s | 5.42 s |
+| Quarter mile | 10.1 s | 10.09 s |
+| Speed at its end | 137 mph | 134.4 mph |
+| Top speed | 205 mph | 205 mph |
+| 70 to 0 mph | 139 ft | 139 ft |
+| Sideways grip | 1.1 g | 1.1 g |
+
+Sources: <https://download.newsroom.porsche.com/dam/jcr:8b531ae3-48f0-4d00-bfb9-c29f2676959b/Copy%20of%20U.S.%20Technical%20Specifications%202021%20911%20Turbo%20S%20Coupe%20and%20Cabriolet.pdf> (Porsche); <https://autos.yahoo.com/2021-porsche-911-turbo-reminds-220100321.html> (Car and Driver); <https://www.autobild.de/artikel/-porsche-911-turbo-s-im-test-28633611.html> (weighed: 39% of the car before the hybrid on the front wheels); <https://www.eurospares.co.uk> (offsets of the wheels). Tests: Car and Driver test (2021): 0-60 2.2 s, 0-100 mph 5.3 s, 1/4 mile 10.1 s @ 137 mph. 640 hp, 3,636 lb, 205 mph (Porsche). Car and Driver test: 70-0 in 139 ft.
 
 ## Ford Mustang Shelby GT500 (2020, Carbon Fiber Track Pack)
 
@@ -392,6 +439,49 @@ Sources: <https://www.corvsport.com/2020-corvette-specifications/>; <https://tir
 | Sideways grip | 1.18 g | 1.18 g |
 
 Sources: Porsche newsroom, technical data of the 911 GT3 RS (992), PDF. Tests: Tested figures via fastestlaps.com (0-60 2.7 s, 0-100 km/h 3.0 s, 0-100 mph 6.6 s, 1/4 mile 10.9 s @ 127 mph). Porsche claims 0-60 3.0 s, 0-100 mph 6.9 s, 184 mph, 3,197 lb. Car and Driver test: 70-0 in 133 ft.
+
+## BMW 525i (E34, 24 valves, from 1990)
+
+2.5 L straight six (M50B25). In the game: `bmw_525i_e34_1990`.
+
+| | Real car | Game | |
+|---|---|---|---|
+| Length | 4720 mm (185.8 in) | 4674 mm (184.0 in) | matches |
+| Width without mirrors | 1751 mm (68.9 in) | 1751 mm (68.9 in) | matches |
+| Height | 1412 mm (55.6 in) | 1393 mm (54.8 in) | matches |
+| Wheelbase | 2761 mm (108.7 in) | 2760 mm (108.7 in) | matches |
+| Track, front | 1470 mm (57.9 in) | 1470 mm (57.9 in) | matches |
+| Track, back | 1495 mm (58.9 in) | 1498 mm (59.0 in) | matches |
+| Weight, ready to drive | 1480 kg (3,263 lb) | 1480 kg (3,263 lb) | matches |
+| Weight on the front wheels |  | 51 % | no published figure found |
+| Power | 189 hp | 189 hp | matches |
+| at | 5900 rpm |  | not used by the game |
+| Torque | 181 lb-ft |  | not used by the game |
+| Redline | 6500 rpm | 6500 rpm | matches |
+| Driven wheels | rwd | rwd | matches |
+| Gears | 5 | 5 | matches |
+| Speed in each gear at the redline | 35, 59, 89, 119, 148 | 35, 59, 89, 119, 148 | matches |
+| Final drive | 3.23 |  | not used by the game |
+| Tire, front | 205/65R15 | 205/65R15 | matches |
+| Tire, back | 205/65R15 | 205/65R15 | matches |
+| Rim, front | 15x7 in | 15x7 in | matches |
+| Rim, back | 15x7 in | 15x7 in | matches |
+| Offset, front | 20 mm | 20 mm | matches |
+| Offset, back | 20 mm | 20 mm | matches |
+| Lug nuts | 5 | 5 | matches |
+| Bolt circle | 120 mm | 120 mm | matches |
+| Brake disc, front | 302x22 mm |  | not used by the game |
+| Brake disc, back | 300x10 mm |  | not used by the game |
+
+| Test | Published | Game |
+|---|---|---|
+| 0 to 60 mph | 8.3 s | 8.29 s |
+| Quarter mile | 16.3 s | 16.3 s |
+| Top speed | 143 mph | 143 mph |
+| 70 to 0 mph | 182 ft | 182 ft |
+| Sideways grip | 0.8 g | 0.8 g |
+
+Sources: <https://www.auto-data.net/en/bmw-5-series-e34-525i-24v-192hp-9672>; <https://zeperfs.com/en/fiche2532-bmw-525-i.htm> (torque, 245 Nm); <https://www.unixnerd.co.uk/e34.html> (final drive, discs, fuel tank); <https://www.autopower.se/forum/topic.asp?id=196753> (gears, from Bentley's repair manual); <https://www.bimmerworld.com/Wheels-Tires/Wheels/BMW-Style-7-15x7-ET20-Wheel-36111182129.html> (size and offset of the wheels). Tests: BMW: 192 PS, 1,480 kg, 143 mph, 0-62 mph 8.6 s. Estimate: 70-0 in about 182 ft (302 mm vented front discs, ABS, 205 mm tires of 1990). No published test found.
 
 ## Toyota AE86 Sprinter Trueno (1985)
 

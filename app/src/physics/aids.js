@@ -5,6 +5,8 @@ import { clamp } from './util.js';
 
 /** Cars from before such systems. They have none, in no race type, and the player cannot add one (Adam, Dec 25). */
 const WITHOUT = ['toyota_ae86_trueno', 'ford_gt40_1968'];
+/** Cars that left the factory with ABS only: the other two start at 0, and the player can turn them on. */
+const ONLY_ABS = ['bmw_525i_e34_1990'];
 export const hasAids = car => !WITHOUT.includes(car?.id);
 
 /** The best slip of a tyre (10%, see ROAD.spx) times this is what traction control lets the driven wheels spin: 10% at 10, 40% at 1. Real switches go from 5 to 20%, and BMW's ten steps further. */
@@ -18,7 +20,7 @@ export const AID_DEFS = [
   { k: 'tcs', label: 'Traction control', desc: 'Holds back the engine when the driven wheels spin. From 7 up a launch is quickest; lower lets them spin more, to turn the car with the gas. 0 = off: ease the gas on yourself.' },
   { k: 'esc', label: 'Stability control', desc: 'Brakes single wheels and eases the gas when the car slides or runs wide. Higher steps in earlier and harder; lower lets the car slide more before it helps. 0 = off' },
 ];
-const usual = { abs: () => 1, tcs: () => 10, esc: usualEsc };
+const usual = { abs: () => 1, tcs: car => (ONLY_ABS.includes(car?.id) ? 0 : 10), esc: car => (ONLY_ABS.includes(car?.id) ? 0 : usualEsc(car)) };
 
 /** What a car is set to: { abs: 0 or 1, tcs, esc: 0 to 10 }, or null for a car without. */
 export function aidLevels(sim, car) {

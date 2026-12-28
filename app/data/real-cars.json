@@ -1,6 +1,7 @@
 {
  "sources": {
   "b5": "https://www.auto-data.net/en/bmw-5-series-e34-525i-24v-192hp-9672",
+  "b5z": "https://zeperfs.com/en/fiche2532-bmw-525-i.htm (torque, 245 Nm)",
   "b5u": "https://www.unixnerd.co.uk/e34.html (final drive, discs, fuel tank)",
   "b5g": "https://www.autopower.se/forum/topic.asp?id=196753 (gears, from Bentley's repair manual)",
   "b5w": "https://www.bimmerworld.com/Wheels-Tires/Wheels/BMW-Style-7-15x7-ET20-Wheel-36111182129.html (size and offset of the wheels)",
@@ -116,8 +117,8 @@
   "bmw_525i_e34_1990": {
    "name": "BMW 525i (E34, 24 valves, from 1990)",
    "engine": "2.5 L straight six (M50B25)",
-   "from": ["b5", "b5u", "b5g", "b5w"],
-   "real": { "length": 4720, "width": 1751, "height": 1412, "wheelbase": 2761, "trackFront": 1470, "trackBack": 1495, "mass": 1480, "redline": 6500, "power": 189, "powerAt": 5900, "torque": 181, "torqueAt": 4700, "gears": [4.2, 2.49, 1.66, 1.24, 1], "final": 3.23, "drive": "rwd", "tireFront": "205/65R15", "tireBack": "205/65R15", "rimFront": "15x7", "rimBack": "15x7", "offsetFront": 20, "offsetBack": 20, "lugs": 5, "boltCircle": 120, "discFront": "302x22", "discBack": "300x10" }
+   "from": ["b5", "b5z", "b5u", "b5g", "b5w"],
+   "real": { "length": 4720, "width": 1751, "height": 1412, "wheelbase": 2761, "trackFront": 1470, "trackBack": 1495, "mass": 1480, "redline": 6500, "power": 189, "powerAt": 5900, "torque": 181, "gears": [4.2, 2.49, 1.66, 1.24, 1], "final": 3.23, "drive": "rwd", "tireFront": "205/65R15", "tireBack": "205/65R15", "rimFront": "15x7", "rimBack": "15x7", "offsetFront": 20, "offsetBack": 20, "lugs": 5, "boltCircle": 120, "discFront": "302x22", "discBack": "300x10" }
   },
   "toyota_ae86_trueno": {
    "name": "Toyota AE86 Sprinter Trueno (1985)",

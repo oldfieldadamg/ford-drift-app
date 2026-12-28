@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { readouts } from '../src/ui/readouts.js';
 import { squeal } from '../src/audio/revs.js';
 import { V4PU } from '../src/physics/drivetrain.js';
-import { hasAids, slipAt } from '../src/physics/aids.js';
+import { aidLevels, hasAids, slipAt } from '../src/physics/aids.js';
 import { cleanSave } from '../src/core/clean-save.js';
 import { curve } from '../src/physics/road.js';
 import { createSim } from '../src/physics/sim.js';
@@ -13,7 +13,7 @@ import { darkness } from '../src/render/rubber.js';
 import { createFlex } from '../src/render/flex.js';
 import { readPose } from '../src/render/pose.js';
 
-const DT = 1 / 120, MPH = 0.22, FT = V4PU / 0.3048, OLD = 'toyota_ae86_trueno', EVERY = ['mustang', ...Object.keys(data.cars)], ALL = EVERY.filter(c => hasAids({ id: c })), STRONG = ['mustang', 'ford_mustang_gtd_2025', 'ford_gt_2017'];
+const DT = 1 / 120, MPH = 0.22, FT = V4PU / 0.3048, OLD = 'toyota_ae86_trueno', EVERY = ['mustang', ...Object.keys(data.cars)], ALL = EVERY.filter(c => aidLevels({ save: {} }, { id: c })?.esc) /* all three from the factory; the BMW has ABS only */, STRONG = ['mustang', 'ford_mustang_gtd_2025', 'ford_gt_2017'];
 
 /** A car on an endless road. input: (seconds, state) => pedals and steering. see: called after each step; false ends the run. */
 function drive(car, { mph = 0, seconds = 8, opts = {}, aids, sky = 'clear', slide = 0, turning = 0, mode = 'ta', as48 = false, driven, input, see }) {
@@ -175,7 +175,7 @@ test('an old car has no aids: no lamps, no controls, and whatever the save says 
   sim.tuning.setAid('tcs', 5);
   assert.equal(sim.save.aidBy, undefined);
   assert.match(sim.tuning.next().facts.join(), /stability control off/); // in Drift
-  const lock = Math.min(...EVERY.filter(c => !ALL.includes(c)).map(c => stop(c).locked));
+  const lock = Math.min(...EVERY.filter(c => !hasAids({ id: c })).map(c => stop(c).locked));
   assert.ok(lock > 0.3, `full brakes lock its wheels: ${lock} s`);
   let far = 0;
   drive(OLD, { mph: 50, seconds: 4, input: () => ({ steer: 0.6, throttle: 1 }), see(c) { far = Math.max(far, slideOf(c)); } });
