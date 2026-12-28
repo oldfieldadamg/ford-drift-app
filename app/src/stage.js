@@ -27,6 +27,7 @@ import { createWater } from './render/water.js';
 import { createFlex } from './render/flex.js';
 import { createRubber } from './render/rubber.js';
 import { createStance, feetOf } from './render/stance.js';
+import { createTowing } from './render/towing.js';
 import { loadPhotos } from './world/photos.js';
 import { createSurfaces } from './world/surface.js';
 import { themeOf } from './core/venue-files.js';
@@ -38,7 +39,7 @@ import { mirrorCar } from './world/wet.js';
 /** scenery: from loadScenery(). */
 export function createStage(canvas, scenery) {
   const renderer = createRenderer(canvas), rain = createRain(canvas), surfaces = createSurfaces(), materials = trackMaterials(surfaces, scenery);
-  const cover = createCover(), leaves = createLeaves(), marks = createMarks(), earth = createEarth(surfaces.ruts, cover), smoke = createSmoke(cover), kinds = carMaterials(null, true), life = createLife(surfaces.shape), cockpit = createCockpit(renderer.cabin, undefined, cabinFiles), stance = createStance(), contact = createContact(), flex = createFlex(), rubber = createRubber(marks.add), guide = createGuideLine(), dust = createBlowingDust(), hollows = createHollows(surfaces, SOIL_LOOKS, soilShown);
+  const cover = createCover(), leaves = createLeaves(), marks = createMarks(), earth = createEarth(surfaces.ruts, cover), smoke = createSmoke(cover), kinds = carMaterials(null, true), life = createLife(surfaces.shape), cockpit = createCockpit(renderer.cabin, undefined, cabinFiles), stance = createStance(), contact = createContact(), flex = createFlex(), rubber = createRubber(marks.add), guide = createGuideLine(), towing = createTowing(kinds), towed = createContact(), dust = createBlowingDust(), hollows = createHollows(surfaces, SOIL_LOOKS, soilShown);
   let begin; // called with the first picture
   let drawn = 0, mirrored = () => {}; // pictures since the light has changed
   const afterFirst = new Promise(done => { begin = () => setTimeout(done, 600); });
@@ -58,7 +59,7 @@ export function createStage(canvas, scenery) {
     ground: { mark: d => marks.add(d, (x, y, z) => track.land.under(x, y, z + DRAWN)), rut: earth.rut, clod: earth.clod, clear() { marks.clear(); rubber.clear(); earth.clear(); }, get count() { return { ...earth.count, net: hollows.count }; } }, // what the tyres leave behind
     get hills() { return hills; }, // for the camera
     spot: () => renderer.spot(tall), // for what the HUD shows at the car
-    get car() { return car; }, get cockpit() { return cockpit.now; }, life, // for the checks
+    get car() { return car; }, get trailer() { return towing.now; }, get cockpit() { return cockpit.now; }, life, // for the checks
     get land() { return track.land; }, get crowd() { return track.crowd; }, // [[x, y]] where people stand
     /** key: track id. Returns the reflections, which the other cars need too. */
     setTrack(sim, key, weather, zones, world) {
@@ -105,6 +106,7 @@ export function createStage(canvas, scenery) {
     stand(next) {
       if (next === room) return;
       room = next;
+      towing.leave();
       renderer.enter(room && { scene: room.scene, prepare: camera => room.prepare(camera, shown.meta.dims, car) });
       if (car) (room || renderer).scene.add(car.group);
       shine(room || outside);
@@ -113,6 +115,7 @@ export function createStage(canvas, scenery) {
     drawIn(sim, pose, view) {
       car.update(pose, { lock: sim.lock, hand: false, boosting: false, braking: false, cgHeight: 5, inside: false, open: false });
       kinds.grime.update(false, car.inner, car.wheels, 0);
+      towing.park(pose, room.scene, room.lift.high > 0);
       surfaces.lamps(0, pose, sim.state.car.len, shown.meta.dims, false);
       renderer.draw(view, [0, 0, 0]);
     },
@@ -120,7 +123,9 @@ export function createStage(canvas, scenery) {
     dress(sim, { id, look, paint, ride, builtin, tread, extras } = sim.car) {
       const finish = WFINS[look.wFin]?.[1];
       cockpit.dress({ look, paint, finish });
-      car.dress({ id, look, paint, ride, builtin, finish, tread, extras, clearGlass: sim.save.opts.clearGlass !== false });
+      const looks = { id, look, paint, ride, builtin, finish, tread, extras, clearGlass: sim.save.opts.clearGlass !== false };
+      car.dress(looks);
+      towing.dress(shown, sim, looks);
     },
     /** For createCar(): what is seen through the windows of a car that is empty in its model. */
     insideOf(model, id) { const inside = id && insideOf({ id, ...model.meta.dims }); return inside && { ...inside, material: surfaces.shape }; },
@@ -134,6 +139,7 @@ export function createStage(canvas, scenery) {
     settle(sim, pose, dt) {
       stance.settle(pose, sim.state, sim.track, feet, dt ?? 1);
       contact.settle(pose, sim.state, sim.track, car?.feet, track?.land, dt);
+      towing.settle(pose, sim.state, sim.track, towed, track?.land, dt);
       if (dt) rubber.lay(pose, sim.state, sim.track, shown?.meta.wheels, car?.tyres);
       return flex.settle(sim, pose, car?.tyres, dt);
     },
@@ -145,6 +151,7 @@ export function createStage(canvas, scenery) {
       inside = !!view.inside;
       car.update(pose, { lock: sim.lock, hand: state.hand, boosting: !still && state.boosting, braking: !still && (state.braking || state.cd > 0), cgHeight: middle(state), inside, open: inside && cockpit.now.open });
       kinds.grime.update(opts.dirt !== false && !still && state.grime, car.inner, car.wheels, dt);
+      towing.draw(pose, renderer.scene);
       cover.follow(car);
       mirrorCar(car.group.userData.movers[0].matrix);
       track.update(state, dt);

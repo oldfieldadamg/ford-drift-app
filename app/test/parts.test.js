@@ -36,6 +36,7 @@ test('every part changes something on the car it is made for', () => {
   for (const car of CARS) {
     const sim = make({}, { car }), was = JSON.stringify([sim.garage.sprint(), drive(sim)]), open = keys(sim).join();
     for (const p of sim.garage.parts()) {
+      if (p.acc === 'trailer') continue; // it rolls behind the truck: trailer.test.js
       const now = JSON.stringify([sim.garage.sprint(sim.garage.with(p.id)), drive(sim, sim.garage.with(p.id))]);
       if (now !== was) continue;
       sim.garage.buy(p.id);

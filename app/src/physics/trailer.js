@@ -7,8 +7,8 @@ import { MOUNTS } from './truck-mounts.js';
 
 const M = 1000, UNIT = 10.168, G = 9.81; // UNIT: game units in a metre
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-/** Sizes that are the same behind every truck, mm. Overall 130 inches, side boxes 45, nose box 48 x 32: a Turtleback Expedition; the rest is measured in its photos. ball: from the truck's back to the ball, more where a spare wheel hangs over it. up: how far the wheels can rise. */
-export const SIZE = { ball: 250, reach: 2440, back: -620, front: 1030, nose: 1843, high: 870, side: 1143, long: 610, up: 130 };
+/** Sizes that are the same behind every truck, mm. Overall 130 inches, side boxes 45, nose box 48 x 32: a Turtleback Expedition; the rest is measured in its photos. ball: from the truck's back to the ball, more where a spare wheel hangs over it. tail: its rear bumper. up: how far the wheels can rise. */
+export const SIZE = { ball: 250, reach: 2440, tail: -870, back: -620, front: 1030, nose: 1843, high: 870, side: 1143, long: 610, up: 130 };
 /** What it weighs and where: [kg, x, height above its floor, long, high, wide]. Empty 840 kg (1,850 lb), as published; how that is shared out is our estimate. Below the line: what it carries. */
 const LOAD = {
   frame: [170, 600, -50, 3000, 80, 1000], box: [190, 200, 430, 1650, 870, 1200], nose: [45, 1430, 250, 813, 500, 1220], sides: [70, -50, 560, 1143, 460, 1700], kitchen: [90, 300, 350, 900, 500, 1000], batteries: [30, 1400, 150, 300, 200, 600], spare: [65, -750, 500, 300, 850, 850], rack: [40, 200, 950, 1650, 150, 1200],
@@ -16,11 +16,13 @@ const LOAD = {
 };
 const WHEELS = 140; // kg: both wheels with hubs, brakes and half of the arms
 
+/** How far back the ball is on this truck, mm. m: from truck-mounts.js. */
+export const ballAt = m => Math.min(m.back.line[0][1] - SIZE.ball, m.back.spare ? m.back.spare[0] - 130 : 0);
 /** Its measures behind this truck, mm. truck: from crawler.js, on the tyres it wears. */
 export function layout(truck, id) {
   const m = MOUNTS[id], up = (truck.lifted || 0) * M, hitch = m.back.hitch + up, floor = hitch + 75, R = truck.wheels.radius / UNIT * M, track = truck.wheels.side / UNIT * M, wide = truck.tyre.width * M;
   const shelf = Math.max(floor + 330, 2 * R + SIZE.up); // lower edge of the side boxes: a wheel that rises stays under them
-  return { ...SIZE, hitch, floor, R, track, wide, tyre: truck.tyre, box: track - wide / 2 - 90, out: track + wide / 2 - 50, shelf, top: Math.max(floor + SIZE.high, shelf + 460), ballAt: Math.min(m.back.line[0][1] - SIZE.ball, m.back.spare ? m.back.spare[0] - 130 : 0) };
+  return { ...SIZE, hitch, floor, R, track, wide, tyre: truck.tyre, box: track - wide / 2 - 90, out: track + wide / 2 - 50, shelf, top: Math.max(floor + SIZE.high, shelf + 460), ballAt: ballAt(m) };
 }
 
 /** The trailer as crawler.js wants it. */
@@ -30,8 +32,8 @@ export function trailerFor(truck, id) {
   const turns = (a, b, p, q) => items.reduce((sum, i) => sum + i[0] * ((a(i) ** 2 + b(i) ** 2) + (i[p] ** 2 + i[q] ** 2) / 12), 0) / M ** 2, x = i => i[1] - X, y = i => i[2] - Y, none = () => 0;
   const inertia = [turns(y, none, 4, 5) + WHEELS * (o.track / M) ** 2, turns(x, y, 3, 4), turns(x, none, 3, 5) + WHEELS * (o.track / M) ** 2];
   const at = (px, pz, py) => [px / M, -pz / M, py / M], both = (px, pz, py) => [at(px, pz, py), at(px, -pz, py)];
-  const under = [...both(o.back, 450, o.floor - 76), ...both(o.front, 450, o.floor - 76), at(200, 0, o.floor - 76), at(o.nose + 200, 0, o.floor - 76), at(0, 0, o.floor - 160)];
-  const points = [...under, at(SIZE.reach - 60, 0, o.hitch - 60), ...both(o.back, o.box, o.top), ...both(o.front, o.box, o.top), ...both(o.nose, SIZE.long, o.floor + 380), ...both(o.nose, SIZE.long, o.floor), ...both(o.back, o.out, o.shelf), ...both(o.back + SIZE.side, o.out, o.shelf), ...both(o.back, o.out, o.top), ...both(o.back + SIZE.side, o.out, o.top), ...both(o.back + 100, 560, o.top + 330), ...both(o.front + 200, 560, o.top + 330)];
+  const under = [...both(o.tail, 450, o.floor - 110), ...both(o.front, 450, o.floor - 76), at(200, 0, o.floor - 76), at(o.nose + 200, 0, o.floor - 76), at(0, 0, o.floor - 160)];
+  const points = [...under, ...both(o.tail, o.out, o.floor - 110), at(SIZE.reach - 60, 0, o.hitch - 60), ...both(o.back, o.box, o.top), ...both(o.front, o.box, o.top), ...both(o.nose, SIZE.long, o.floor + 380), ...both(o.nose, SIZE.long, o.floor), ...both(o.back, o.out, o.shelf), ...both(o.back + SIZE.side, o.out, o.shelf), ...both(o.back, o.out, o.top), ...both(o.back + SIZE.side, o.out, o.top), ...both(o.back + 100, 560, o.top + 330), ...both(o.front + 200, 560, o.top + 330)];
   return {
     towed: true, layout: o, mass, cg: Y / M, front: X / SIZE.reach, inertia, inboard: 1, unsprung: WHEELS / mass, rolls: truck.rolls,
     hz: 1.5, travel: [0, 0.23], bar: [0, 0], brake: 1400, cda: 0.5, tyre: truck.tyre, points, under: under.length, hull: [o.back / M, o.nose / M, 2 * o.box / M, (o.floor - 40) / M],

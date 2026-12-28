@@ -163,6 +163,17 @@ export function carMaterials(env, dirty = false) {
       all[name].map = options.map;
       return all[name];
     },
+    /** The same paint, stripes too, for what is towed. body: { c, sc } of that, with its middle where the stripes count from. */
+    beside(body) {
+      if (!all.beside) {
+        const none = { value: new Vector4() }, onCarFrom = { value: new Vector4() };
+        specials.push(all.beside = lit(MeshPhysicalMaterial, { ...gloss, envMap: mirrored }, 'car-stripes', shader => { painted(shader); Object.assign(shader.uniforms, { onCarFrom, room: none, wing: none }); }));
+        all.beside.color.copy(paint.color);
+        all.beside.userData.from = onCarFrom.value;
+      }
+      all.beside.userData.from.set(...body.c, body.sc);
+      return all.beside;
+    },
     /** paint and finish: '#rrggbb', finish for the wheel style. look: from lookOf(). size: { len, wid, h }. body: the part's { c, sc }, to know where on the car a point is. room, lined: see PAINTED. */
     dress({ paint: hex, finish, look, size, body, room, lined }) {
       const { stripe, stripeColor, pinColor, carSize, onCarFrom } = uniforms, wide = Math.max(size.wid, 6);

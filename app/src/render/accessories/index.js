@@ -1,12 +1,14 @@
 // The off-road accessories on a truck, as one piece of geometry. Loaded with the first truck that has some. Each is worked out from truck-mounts.js, so another truck only needs a line there.
 import { BufferAttribute, BufferGeometry } from 'three';
+import { ballAt } from '../../physics/trailer.js';
 import { MOUNTS } from '../../physics/truck-mounts.js';
 import { PAINT } from '../materials.js';
 import { front, rear, winch } from './bumpers.js';
 import { createShape } from './build.js';
+import { ballMount } from './trailer.js';
 import { bar, boards, rack, skids, sliders, snorkel, tent } from './trail.js';
 
-const SHAPES = { front, winch, back: rear, sliders, skids, snorkel, rack, bar, tent, boards };
+const SHAPES = { front, winch, back: rear, sliders, skids, snorkel, rack, bar, tent, boards, trailer: (s, m) => ballMount(s, m, ballAt(m)) };
 export const UNIT = 0.010168; // game units in a millimetre
 /** What comes off the truck for them: triangles of the model's body that lie in such a box, mm: [x from, to, y from, to, z to the side from, to, painted ones too]. Its painted panels stay. */
 const OFF = {

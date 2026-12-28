@@ -296,11 +296,23 @@ function feel(sim, c, T, s, low, dt) {
   low.scraped = Math.max(0, low.scraped - dt);
   if (s.knock > 0.25 && !low.scraped) { low.scraped = 0.3; engBurst(sim, 140 + sim.env.random() * 90, 0.9, 0.16, Math.min(0.9, s.knock * 0.5)); shakeView(sim, (s.knock - 1) * 0.2); }
   s.knock = 0;
+  if (c.tow) towed(sim, c, low, dt);
   const lost = !!s.truck.lockers[low.lockers] && Math.abs(s.speed()) < 0.2 && s.hubs.some(h => h.slip > 1.5); // a wheel turns in the air and the truck does not move
   low.lost = lost ? low.lost + dt : 0;
   if (low.lost > 2.5 && low.lost - dt <= 2.5) v26Sub(sim, 'A wheel spins in the air: lock the differentials (K, or LOCK)', '#ffc83d', 4);
   low.tipped = s.Z[2] < 0.45 && c.sp < 15 ? low.tipped + dt : 0;
   if (low.tipped > 0.8 && low.tipped - dt <= 0.8) v26Sub(sim, 'On its side: RECOVER puts it back on its wheels', '#ff8a3d', 4);
+}
+
+/** The trailer: its own knocks on rock, metal on metal where it folds against the truck, and on its side. */
+function towed(sim, c, low, dt) {
+  const { tow } = c, { link } = tow, fold = Math.max(0, link.knock - 0.15) * 1.5, bump = Math.max(tow.knock * 0.8, fold);
+  if (bump > 0.25 && !low.scraped) { low.scraped = 0.3; engBurst(sim, 110 + sim.env.random() * 70, 0.8, 0.18, Math.min(0.8, bump * 0.45)); }
+  if (link.knock > 0.05 && !(low.folded > 0)) { low.folded = 8; v26Sub(sim, 'Jackknifed: pull forward to straighten the trailer', '#ffc83d', 3.5); }
+  low.folded = Math.max(0, (low.folded || 0) - dt);
+  tow.knock = link.knock = 0;
+  low.over = tow.Z[2] < 0.45 && c.sp < 15 && low.tipped <= 0 ? (low.over || 0) + dt : 0;
+  if (low.over > 0.8 && low.over - dt <= 0.8) v26Sub(sim, 'The trailer is on its side: RECOVER puts it back on its wheels', '#ff8a3d', 4);
 }
 
 /** Gears by hand: 1 up, -1 down. */
