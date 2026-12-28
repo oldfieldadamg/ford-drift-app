@@ -38,6 +38,7 @@ import { createSeating } from './seating.js';
 import { createCars } from './players-cars.js';
 import { createSounds } from './sounds.js';
 import { createStage } from './stage.js';
+import { createBookends } from './bookends.js';
 import { createStarting } from './starting.js';
 import { ask } from './ui/ask.js';
 import { trackName } from './ui/drive.js';
@@ -73,9 +74,14 @@ async function start() {
   const lent = { car: file.data?.car, track: file.data?.track, wx: file.data?.wx, gm: { mode: file.data?.gm?.mode, tandem: file.data?.gm?.tandem } }; // the page address may change these, but not in the save
   let sim, run, camera, sharp, drawn = '', free = direct, picking = 0; // run: the choice that is being driven.
   let before, after, unsaved = false, warned = false, behind = false, paused = true, ended, noTilt = false, tiltCheck, gone = false;
-  const sounds = createSounds({ sim: () => sim, place: () => (menu.open ? 'menu' : replay.open ? 'play' : sim.mode === 'over' ? 'over' : paused ? 'pause' : 'play'), shipped: songFiles, hud, changed: () => { unsaved = true; }, redraw: () => { if (menu.open) menu.redraw(); } });
+  const sounds = createSounds({ sim: () => sim, place: () => (menu.open ? 'menu' : replay.open || bookends.now === 'before' ? 'play' : sim.mode === 'over' ? 'over' : paused ? 'pause' : 'play'), shipped: songFiles, hud, changed: () => { unsaved = true; }, redraw: () => { if (menu.open) menu.redraw(); } });
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches; // the player's device asks for less motion
   const replay = createReplay({ stage, rivals, sound: sounds.sound, panel, calm });
+  const bookends = createBookends({
+    get sim() { return sim; }, get run() { return run; }, stage, rivals, get sounds() { return sounds; }, replay, panel, screen: document.querySelector('canvas'), does,
+    pose() { blendPose(before, after, 1, pose); rivals.update(1, pose); return pose; }, wait() { paused = true; controller.driving(false); },
+    go(way) { pause(false); if (way === 'tune') press.tune(); },
+  }, calm);
   const events = {
     toast: hud.toast, note: hud.note, sound: sounds.burst, hit(d) { sounds.hit(d); controller.hit(pad, d); },
     save() { unsaved = true; },
@@ -97,10 +103,11 @@ async function start() {
   /** Loads a car and a track and starts a run. If anything fails, everything is still as it was. */
   async function open(want, files) {
     paused = true;
+    bookends.close();
     panel.show({ title: 'Loading' }); // under the loading screen; it holds back the keys
     await loading.show(want.draft ? 'Test drive' : trackName(want.track, sim), `${CARS[want.car] || own[want.car]?.name || 'Your car'} · ${typeName(want)}`);
     onBytes(share => loading.step(0.1 + share * 0.5));
-    const [data, model] = await Promise.all([files || loadFor(want, sim.save), cars.shown?.id === want.car ? cars.shown : cars.load(want.car).then(c => ({ id: want.car, model: c.model }))]);
+    const [data, model] = await Promise.all([files || loadFor(want, sim.save), cars.shown?.id === want.car ? cars.shown : cars.load(want.car).then(c => ({ id: want.car, model: c.model })), !want.draft && !free && bookends.load()]);
     await loading.step(0.65, 'Building the track');
     if (want.draft) building.borrow();
     const save = { ...sim.save, wx: { ...want.weather }, gm: { ...sim.save.gm, tandem: want.mode === 'tandem' } };
@@ -114,8 +121,11 @@ async function start() {
     light(stage.setTrack(sim, want.track, want.weather, sim.state.gm === 'drift' && save.opts.zones !== false, data.world));
     renderer.warm();
     begin();
+    if (!want.draft && !free) bookends.before();
   }
   function begin() {
+    bookends.close(); // RETRY from the result
+    setTimeout(bookends.load, 4000); // for its end; not part of the start download
     sim.cam.pull = 1;
     crawling.begin();
     stage.dress(sim);
@@ -160,12 +170,13 @@ async function start() {
     live.toggle(false);
     touch.release();
     if (run.draft) { building.over({ done }); return; }
-    const { title, rows, ghost } = endRun(sim.state, sim.track, sim.save, done);
+    const { title, rows, ghost, short } = endRun(sim.state, sim.track, sim.save, done);
     if (ghost) ghosts.store(ghost.key, ghost.ghost);
     panel.show({ title, facts: rows, names: ['retry', ...(replay.ready ? ['replay'] : []), ...(afterThis() ? ['next'] : []), 'garage', ...(online.hasBoards(run.track) ? ['boards'] : []), 'report', 'menu'] });
     unsaved = true;
     flush(); // first of all, whatever comes next
     online.finished({ done, counts: run.counts });
+    bookends.after(short, [...(afterThis() ? ['next'] : []), 'retry', 'more']);
     unsaved = true;
     flush();
   }
@@ -173,6 +184,7 @@ async function start() {
   /** The menu, over the car where it stands. A run that is not over waits there. */
   function toMenu(page) {
     replay.close(); // a shared link can come in the middle of one
+    bookends.close();
     paused = true;
     ended = undefined;
     touch.release();
@@ -356,7 +368,7 @@ async function start() {
     toMenu('home');
   }
 
-  const { keys, pad } = createNavigation({ replay, menu, menuBox: at('menu'), builder: building.builder, builderBox: at('builder'), panel, panelBox: at('shade'), live, liveBox: at('live'), does, truck: () => sim.hasLow, curve: () => sim.save.opts.padCurve ?? 1.3, onUse: controller.used, onLost: controller.lost, always: { mute: sounds.keys.mute, music: sounds.keys.music, song: sounds.keys.song } });
+  const { keys, pad } = createNavigation({ replay, bookends, menu, menuBox: at('menu'), builder: building.builder, builderBox: at('builder'), panel, panelBox: at('shade'), live, liveBox: at('live'), does, truck: () => sim.hasLow, curve: () => sim.save.opts.padCurve ?? 1.3, onUse: controller.used, onLost: controller.lost, always: { mute: sounds.keys.mute, music: sounds.keys.music, song: sounds.keys.song } });
   function advance(dt, input) {
     [before, after] = [after, before];
     sim.step(dt, input);
@@ -388,7 +400,7 @@ async function start() {
     rivals.update(blend, pose);
     hud.update(state, { track: sim.track, save, maxSpeed: params.maxSpeed, shot: params.kit.shot, others: rivals, view: sim.cam.yaw, engine: sounds.sound.revs.share, dials: camera.cockpit && !stage.cockpit?.own, aids: sim.aids }, dt);
     const seen = Object.assign({ len: state.car.len, h: state.car.h, maxSpeed: params.maxSpeed, boosting: state.boosting }, pose);
-    const view = stage.look(sim, seen, { camera, zoom: save.opts.zoom, time, around: crawling.frame(dt), driver: seating.now }, dt);
+    const view = bookends.view(stage.look(sim, seen, { camera, zoom: save.opts.zoom, time, around: crawling.frame(dt), driver: seating.now }, dt), pose, dt);
     view.roll = tilt.horizon(tilting() && !camera.top, opts(), dt);
     view.ride = !calm;
     stage.draw(sim, pose, view, dt, sounds.sound);
@@ -410,7 +422,7 @@ async function start() {
     rate.show(!menu.open && !replay.open && !building.builder.open);
     pad.poll(); // also while paused, for the START button
     if (replay.open) { replay.frame(Math.min(seconds, 0.05)); flush(); return; }
-    if (menu.open || paused) sounds.sound.rest(seconds); else sounds.sound.frame(sim.state, camera.cockpit);
+    if (menu.open || (paused && bookends.now !== 'before')) sounds.sound.rest(seconds); else sounds.sound.frame(sim.state, camera.cockpit);
     if (building.builder.open) { building.builder.frame(); loading.done(); flush(); return; }
     if (menu.open) {
       waited += seconds;
@@ -418,6 +430,7 @@ async function start() {
       flush();
       return;
     }
+    if (bookends.now) { bookends.frame(Math.min(seconds, 0.1)); loading.done(); flush(); return; }
     if (paused) return;
     draw(loop.advance(seconds), Math.min(seconds, 0.05), now / 1000);
     if (!(sim.state.cd > 2)) renderer.setRatio(sharp.frame(seconds), sharp.most); // the first second is always slow
@@ -431,7 +444,7 @@ async function start() {
     const { createTestHooks } = await import('./test-hooks.js');
     window.game = createTestHooks({
       get sim() { return sim; }, get paused() { return paused; }, get choice() { return choice; }, get camera() { return camera; }, set camera(c) { camera = c; }, get sharp() { return sharp; }, get shown() { return cars.shown; },
-      renderer, touch, hud, rivals, stage, crawling, seating, filming, shopping, replay, sounds, menu, builder: building.builder, workshop: crafting, online, pause, finish: press.finish, advance, draw, drawMenu, toMenu,
+      renderer, touch, hud, rivals, stage, bookends, crawling, seating, filming, shopping, replay, sounds, menu, builder: building.builder, workshop: crafting, online, pause, finish: press.finish, advance, draw, drawMenu, toMenu,
       open(want) { free = true; return open(want); },
       stand() { before = stage.settle(sim, readPose(sim.state)); after = { ...before }; return after; },
     });

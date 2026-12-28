@@ -55,8 +55,8 @@ test('smoke, tyre marks and knocked over things come back, also after going back
   assert.equal(sim.state.props.filter(p => p.tilt > 1).length, end, 'the run itself is untouched');
 });
 
-test('only Drift is remembered, waiting is left out, and a long run keeps its last five minutes', () => {
-  assert.equal(drive('depot', 8, { mode: 'ta' }).rec.seconds, 0);
+test('only Drift is for the drone, waiting is left out, and a long run keeps its last five minutes', () => {
+  assert.equal(drive('depot', 8, { mode: 'ta' }).rec.whole, false);
   const rec = createRecording(), state = { gm: 'drift', cones: [], props: [{ x: 0, y: 0 }], parts: [], sp: 300, gas: 1, cd: 0, on: true };
   const go = (seconds, more) => { for (let k = 0; k < seconds * 120; k++) { Object.assign(state, more); state.props[0].x += 0.001; rec.add({ x: 0, y: 0, a: 0, sp: 300 }, state); } };
   go(3, { cd: 1 });

@@ -47,6 +47,7 @@ export const SETTINGS = [
   { tab: 'view', key: 'shade', or: true, label: 'Shade of the trees' },
   { tab: 'view', key: 'puddles', or: true, label: 'Reflections on wet roads' },
   { tab: 'view', key: 'glow', or: true, label: 'Glow and sun rays' },
+  { tab: 'view', key: 'shots', or: true, label: 'Camera shots before and after a run' },
   { tab: 'view', key: 'rush', or: true, label: 'Sense of speed' },
   { tab: 'view', key: 'photos', or: true, label: 'Photo textures' },
   { tab: 'view', key: 'dirt', or: true, label: 'Mud and dust on your car' },
