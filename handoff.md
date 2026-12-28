@@ -18,6 +18,8 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - `/test/` is put together on the branch `claude/project-thread-ddwlg6`: merge `main` first, `npm run build:test`, and only `test/` goes to `main`.
 - **Race start and finish** (`docs/race-start-and-finish.md`), on `/test-start/` since Dec 28 from `claude/project-thread-gmzo87`, on top of 6.2, source only: slow shots with the track's name before a run, the last seconds in slow motion with the result after it. Adam picked it from ideas taken from Gran Turismo and has not judged it yet. For after 6.2. A calm garage and softer menus were the other two ideas.
 
+- **Tires** (Adam, Dec 28: real sizes are a priority, "find another tire or two and a mud terrain off road tire"), on `claude/project-thread-7a5fns`, source only, on top of the 6.3 candidate: a mud-terrain for trucks, treads of their own for the RE-71RS and A055 of the SHOP, and a size that changes gears, grip and weight (`docs/tyres.md`, `docs/wheel-sizes.md`). Adam has not seen it. It moves times of cars on other sizes than their own, so it belongs with a release that starts fresh boards.
+
 ## Not judged yet: the shop, new in 6.2
 
 - **SHOP and SETUP** (`docs/parts.md`; Adam picked "Shop and setup" on Dec 27): real parts for each car with their figures shown before you fit them, five simple settings, all sliders opened by parts, Free build off the online boards. Upgrades in levels are gone and paid back. 
@@ -36,7 +38,7 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - **Start screen** of 6.0 with On-road and Off-road and the camera shots behind it: not judged by Adam yet.
 - Pinned by Adam: Haruna's surroundings from pictures or OpenStreetMap.
 - **Driver aids**: opponents still use the simple limit; no figures from a phone.
-- **Wheels**: Adam may supply rim models (what a file must be like: `docs/wheel-sizes.md`). Assumed: rim widths of the GTD, sizes of the RB22.
+- **Wheels**: Adam may supply rim models (what a file must be like: `docs/wheel-sizes.md`). Assumed: rim widths of the GTD and the RB22.
 - **Left from Astra's review**: the tyre formula wants the outside diameter, not the rim (`tyre-pressure.js`), which moves the ramp travel; rut drag for each wheel; rolling resistance in Drift.
 - **Photo textures**: a picture takes 25 to 50% longer on the software renderer. On Adam's iPhone 17 Pro, Dec 25: 60 pictures a second, LOW about 40; Adam pinned it ("40 is fine for now"). No loose rocks at Hell's Gate yet. `drive-next.mjs` takes about half as long again.
 - **Tipping**: only where the crawling model drives (park, rock trail, river). Trees and rocks still do not trip a truck.

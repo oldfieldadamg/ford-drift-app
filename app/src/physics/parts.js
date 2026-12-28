@@ -28,9 +28,9 @@ const BUILT = {
   get redbull_rb22_2026() { return [...SETUP_KEYS, 'ride', 'bbias']; }, // read later: the modules of the physics import each other
 };
 /** Nothing fitted. */
-export const NONE = Object.freeze({ hp: 0, kg: 0, nose: 0, final: 1, grip: 1, air: 1, spr: [1, 1], arb: [1, 1], ride: 0, shot: 0, opens: [], range: {}, arbs: null });
+export const NONE = Object.freeze({ hp: 0, kg: 0, nose: 0, final: 1, grip: 1, air: 1, loose: 1, rolls: 1, tread: '', spr: [1, 1], arb: [1, 1], ride: 0, shot: 0, opens: [], range: {}, arbs: null });
 
-/** Everything that is fitted, in one: hp and kg more, nose: how much of those kg is in front, final: final drive against the car's own, grip of the tyres, air: downforce, stiffness of springs and bars front and rear, ride in mm, shot: hp of nitrous, opens: settings, range: their limits, arbs: how far the bars can be set, against the car's own, diff: a name from DIFFS. */
+/** Everything that is fitted, in one: hp and kg more, nose: how much of those kg is in front, final: final drive against the car's own, grip of the tyres, loose: the same on dirt, rolls: their rolling resistance, tread: which tyre it is, from KINDS (tyre-kinds.js), air: downforce, stiffness of springs and bars front and rear, ride in mm, shot: hp of nitrous, opens: settings, range: their limits, arbs: how far the bars can be set, against the car's own, diff: a name from DIFFS. */
 export function kitOf(sim, car) {
   const own = !sim.as48 && sim.save.parts?.[car.id];
   if (!own) return NONE;
@@ -40,11 +40,12 @@ export function kitOf(sim, car) {
     if (!p) continue;
     for (const k of ['hp', 'kg', 'ride', 'shot']) kit[k] += p[k] || 0;
     if (p.more) kit.hp += p.more * v4pInfo(sim, car).sp.hp;
-    for (const k of ['final', 'grip', 'air']) kit[k] *= p[k] || 1;
+    for (const k of ['final', 'grip', 'air', 'loose', 'rolls']) kit[k] *= p[k] || 1;
     for (const k of ['spr', 'arb']) if (p[k]) kit[k] = kit[k].map((v, i) => v * p[k][i]);
     kit.nose += (p.kg || 0) * (p.nose ?? 0.5);
     kit.arbs = p.arbs || kit.arbs;
     kit.diff = p.diff || kit.diff;
+    kit.tread = p.tread || kit.tread;
     kit.opens.push(...(p.opens || []));
     Object.assign(kit.range, p.range);
   }

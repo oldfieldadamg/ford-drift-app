@@ -103,7 +103,7 @@ export function garagePage(game, redraw, view) {
     };
     return [
       pictures('Style of the wheels', 'wStyle', { ...WSTYLES, stock: 'Stock' }, style, rim, pick),
-      el('p.note', {}, `Front ${written(sizes.front, offset.front)}. Rear ${written(sizes.back, offset.back)}. The size changes the look and the height of the body, not the driving.`),
+      el('p.note', {}, `Front ${written(sizes.front, offset.front)}. Rear ${written(sizes.back, offset.back)}. Taller tyres make the gears longer, wider ones grip a little more, larger wheels weigh more.`),
       el('div.rows', {},
         style !== 'stock' && el('div.field', {}, el('div.top', {}, el('b', {}, 'Finish')), swatches({ list: Object.values(WFINS).map(([name, hex]) => [name, hex || garage.paint, hex ? '' : 'background-image:linear-gradient(135deg,transparent 45%,#fff 46%,#fff 54%,transparent 55%)']), value: WFINS[look.wFin][1], key: 'finish', onpick: (hex, name) => wear({ wFin: Object.keys(WFINS).find(k => WFINS[k][0] === name) }, true) })),
         choice({ label: 'Change the size of', key: 'axle', options: { front: 'Front wheels', back: 'Rear wheels' }, value: axle, onchange: v => { view.axle = v; redraw(); } }),

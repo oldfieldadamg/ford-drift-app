@@ -8,12 +8,43 @@ Adam, Dec 24: "If we do tire pressure we should try an implement a soft tire mod
 | `physics/crawler.js` (`inflate`) | the trucks' tyres in the driving: softer spokes, softer rubber, more rolling resistance |
 | `physics/soil.js` (`firmer`) | how much less they sink |
 | `physics/low-range.js` | the control, and air going in and out (`breathe`) |
-| `render/tread.js` | both tread patterns, worked out as pictures at the start |
+| `physics/tyre-kinds.js` | the five tyres in the driving: depth, how open, and which one a car wears |
+| `render/treads-more.js` | the three treads of the SHOP, loaded when a car wears one |
+| `render/tread.js` | the two tread patterns that cars come with, worked out as pictures at the start |
 | `render/tyre.js` | shape, and the bending, done by the graphics card |
 | `render/tyre-wall.js` | what stands on the sidewall: name, size, small print, fine ribs, wear; loaded after the first pictures, for the player's car only |
 | `render/tyre-fit.js` | where the tyre of each car model is, and how large its rim is |
 | `physics/tyre-size.js` | sizes as written on a tyre, `docs/wheel-sizes.md` |
 | `render/flex.js` | how far each tyre gives, for the picture |
+
+## Five tyres
+
+Trucks come with the all-terrain and cars with the sports tyre. The SHOP has three more, each drawn after photos of the real tread and with our own name on the sidewall (Adam, Dec 28: "find another tire or two and a mud terrain off road tire").
+
+| Tyre | After | Tread | Drawn openness | On it |
+|---|---|---|---|---|
+| All-terrain | BFGoodrich KO3 | 12 mm | 21% | Dearborn All-Terrain |
+| **Mud-terrain** | BFGoodrich Mud-Terrain T/A KM3 | 14.3 mm (18/32 in) | 37% | Dearborn Mud-Terrain |
+| Sports | Falken Azenis RT615K+ | 6.5 mm | 18% | Dearborn RS-R |
+| **Sticky road** | Bridgestone Potenza RE-71RS | 5.6 mm (7/32 in) | 13% | Dearborn RS-X |
+| **Track day** | Yokohama ADVAN A055 | 3.2 mm (4/32 in) | 4% | Dearborn Track |
+
+Depths and weights: tiresize.com, yokohamatire.com. The grip of the two road tyres was in the SHOP before (`docs/parts.md`); now one also sees them.
+
+What the mud-terrain does against the all-terrain:
+
+| Where | Ours | Measured |
+|---|---|---|
+| Mud, pull | x 1.34 | x 1.34 ([Tyre Reviews](https://www.tyrereviews.com), all-terrain against mud-terrain on one truck) |
+| Dirt | x 0.93 | 0.945 (the same, lap time squared), 0.914 (Tire Rack, 0 to 30 mph on dirt: 98.8 ft against the KO3's 90.3) |
+| Dry road | x 0.975 | 0.975 (Tyre Reviews, lap time squared) |
+| Rolling resistance | x 1.12 | 11.5 against 10.3 kg/t (the same) |
+| Rock, sand, gravel | the same | gravel 61.12 and 60.92 s: no difference |
+| Weight of four | Raptor R +46 lb, Bronco -17 lb | tiresize.com, in each truck's size |
+
+Why it pulls in mud: a deeper and more open tread is a larger paddle, and its grooves are 19 mm wide instead of 7.7, so mud holds on to less rubber and flies out at 71% of the speed (`holds`). That explains 17% at a walking pace. The rest, 1.15, is set so that the whole meets the test (`bites`). In the Medium Bog of the Surface Lab a Bronco and a Raptor R are about 10% quicker with it. In the middle rut of the Deep Bog a Bronco gets stuck on either; a Raptor R in high range comes through on the mud-terrain only.
+
+`node --test app/test/tyre-kinds.test.js app/test/tyres.test.js` compares all of this. A new tyre: a line in `KINDS`, a tread in `treads-more.js`, a name in `tyre-wall.js`, `tread` on its part in `catalog.js`.
 
 ## Two halves
 
