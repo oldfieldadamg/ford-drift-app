@@ -1,5 +1,5 @@
 // How much light from all around reaches each point of a car: dark in gaps, arches, grilles, under bumpers and inside. Worked out once here, with rays, and drawn by app/src/render/materials.js and others.js.
-//   node tools/car-shade.mjs [id ...]      all cars take about three minutes
+//   node tools/car-shade.mjs [id ...]      all cars take about three minutes; --cabin: only the cabins that are files of their own
 // Writes app/data/models-shade/<id>.shade (gzipped): one byte for each point of each part, in the order of the model's file. After a car's model has changed, run it again.
 // The small copies for the other cars in a race (models-small/) get theirs at the end of their own file, where `shade` in their parts says.
 // Upper five bits: the side the point faces, 0 (closed in) to 31 (open). Lower three: its other side, 0 to 7, because imported models are not careful about which side is the front.
@@ -82,13 +82,14 @@ function lightOf({ meta, buffer }) {
 
 /** A cabin that is a file of its own (app/data/cabins/): all its parts stand in one another's light. */
 function cabin(id) {
-  const model = read('cabins', id), parts = model.meta.parts.map(p => readPart(model.buffer, p)), all = rayTree(corners(parts)), even = v => { const f = x => 0.16 + 0.84 * x ** 0.75; return Math.round(f((v >> 3) / 31) * 31) << 3 | Math.round(f((v & 7) / 7) * 7); }, bytes = Buffer.concat(parts.map(p => Buffer.from(lightOn(p, all).map(even)))); // light also comes back from seats and lining
+  const model = read('cabins', id), parts = model.meta.parts.map(p => readPart(model.buffer, p)), hidden = p => /^(shade|lens)/.test(p.name), all = rayTree(corners(parts.filter(p => !hidden(p)))), even = v => { const f = x => 0.16 + 0.84 * x ** 0.75; return Math.round(f((v >> 3) / 31) * 31) << 3 | Math.round(f((v & 7) / 7) * 7); }, bytes = Buffer.concat(parts.map(p => (hidden(p) ? Buffer.alloc(p.mat.length, 255) : Buffer.from(lightOn(p, all).map(even))))); // light also comes back from seats and lining
   fs.writeFileSync(at(`cabins/${id}.shade`), zlib.gzipSync(bytes, { level: 9 }));
   console.log(`${id}, cabin: ${bytes.length} points`);
 }
 
-function shade(id) {
+function shade({ id, onlyCabin }) {
   if (fs.existsSync(at(`cabins/${id}.json`))) cabin(id);
+  if (onlyCabin) return;
   const model = read('models', id), all = lightOf(model), bytes = Buffer.concat(all), file = at(`models-shade/${id}.shade`);
   fs.mkdirSync(at('models-shade/'), { recursive: true });
   fs.writeFileSync(file, zlib.gzipSync(bytes, { level: 9 }));
@@ -103,7 +104,7 @@ function shade(id) {
 }
 
 if (isMainThread) {
-  const only = process.argv.slice(2), ids = fs.readdirSync(at('models/')).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5)).filter(id => !only.length || only.includes(id));
-  const next = () => { const id = ids.shift(); if (id) new Worker(fileURLToPath(import.meta.url), { workerData: id }).on('exit', next); };
+  const only = process.argv.slice(2).filter(a => a !== '--cabin'), ids = fs.readdirSync(at('models/')).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5)).filter(id => !only.length || only.includes(id));
+  const next = () => { const id = ids.shift(); if (id) new Worker(fileURLToPath(import.meta.url), { workerData: { id, onlyCabin: process.argv.includes('--cabin') } }).on('exit', next); };
   for (let i = 0; i < Math.min(4, os.cpus().length); i++) next();
 } else shade(workerData);

@@ -3,6 +3,7 @@ import { SIDES, pickOf, typeName } from '../core/sides.js';
 import { VERSION } from '../core/version.js';
 import { button, el } from './dom.js';
 import { trackName } from './drive.js';
+import { padHints } from './pad-hints.js';
 
 const ABOUT = { on: 'Drift, circuits, mountain roads, drag', off: 'Trails, dunes, rocks, mud and water' };
 
@@ -15,7 +16,7 @@ export function createHome(game, pages) {
     return el(`section.${side}`, { 'aria-label': name }, el('h2', {}, name), el('p.about', {}, ABOUT[side]), what, el('div.buttons', {}, open, start));
   });
   const box = el('div.start', {}, fade, el('header', {}, el('h1', {}, el('small', {}, `FAN MADE \u00b7 V${VERSION.toUpperCase()}`), 'Drift App'), credits), area, el('div.panels', {}, panels),
-    el('nav', { 'aria-label': 'Pages' }, Object.entries(pages).slice(1).map(([id, name]) => el('button', { key: `home-${id}`, onclick: () => game.show(id) }, name))));
+    el('nav', { 'aria-label': 'Pages' }, Object.entries(pages).slice(1).map(([id, name]) => el('button', { key: `home-${id}`, onclick: () => game.show(id) }, name))), padHints({ ok: 'Select', pages: 'Pages', go: 'Drive' }).box);
   return {
     box,
     /** The free part of the screen, where the car is filmed. */
@@ -32,6 +33,8 @@ export function createHome(game, pages) {
         start.disabled = open.disabled = busy;
       }
     },
+    /** START on a gamepad: the side where the focus is, or the one that was driven last. */
+    go() { (Object.values(made).find(m => m.start.closest('section').contains(document.activeElement)) || made[box.closest('.off') ? 'off' : 'on']).start.click(); },
     /** On START of the side that was driven last. */
     focus() { made[box.closest('.off') ? 'off' : 'on'].start.focus({ preventScroll: true }); },
   };

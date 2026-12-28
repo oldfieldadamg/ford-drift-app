@@ -6,6 +6,7 @@ import { setFor } from '../world/grown.js';
 import { loadSavedCar } from './saved-cars.js';
 import { joinSolid } from './join-solid.js';
 import { loadVenue } from './venue-files.js';
+import { openMountain, openPark } from '../world/build/door.js';
 
 const colliderFiles = import.meta.glob('../../data/colliders/*.json', { import: 'default' });
 const carFiles = import.meta.glob('../../data/cars/*.json', { import: 'default' });
@@ -40,23 +41,24 @@ export async function bytes(url, tell = heard) {
   return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 }
 
-/** The picture of a car as an ImageBitmap. Without it the car can still be drawn, in plain colours. */
-async function picture(id) {
+/** The picture of a car as an ImageBitmap. Without it the car can still be drawn, in plain colours. livery: see LIVERIES in car-data.js. */
+async function picture(id, livery = 'original') {
+  const file = name => modelPictures[`../../data/models/${name}.webp`];
   try {
-    const r = await fetch(await modelPictures[`../../data/models/${id}.webp`]());
+    const r = await fetch(await (file(`${id}.${livery}`) || file(id))());
     if (!r.ok) throw new Error(`${r.status} loading the picture of ${id}`);
     return await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none' });
   } catch (e) { console.info(e); return undefined; }
 }
 
-/** { settings, model: { meta, buffer, picture } } of a car that comes with the game, or of one the player made (saved: also a changed copy of one of the game's). The Mustang's settings are built in. */
-export async function loadCar(id, saved = !Object.hasOwn(CARS, id)) {
+/** { settings, model: { meta, buffer, picture, livery, pictureIn(livery) } } of a car that comes with the game, or of one the player made (saved: also a changed copy of one of the game's). The Mustang's settings are built in. livery: the one it wears. */
+export async function loadCar(id, saved = !Object.hasOwn(CARS, id), livery = 'original') {
   if (saved) { await furnish(id); return loadSavedCar(id); }
   const file = name => `../../data/${name}`;
   const [settings, meta, buffer] = await Promise.all([
     carFiles[file(`cars/${id}.json`)]?.(), modelFiles[file(`models/${id}.json`)](), modelBins[file(`models/${id}.bin`)]().then(bytes), furnish(id),
   ]);
-  return { settings, model: { id, meta, buffer, picture: meta.picture && await picture(id), ...(meta.livery && await import('../render/livery.js')) } };
+  return { settings, model: { id, meta, buffer, picture: meta.picture && await picture(id, livery), ...(meta.livery && { livery, pictureIn: name => picture(id, name), ...await import('../render/livery.js') }) } };
 }
 
 /** How closed in each point of a car of the game is (tools/car-shade.mjs), as bytes, or nothing for a car that has none. */
@@ -82,11 +84,12 @@ export function loadSmall(id, model) {
   return job;
 }
 
+const loadMountain = () => import('../world/build/mountain.js').then(openMountain);
 /** The part of createSim's options that depends on the track: { colliders, tracks }. For a track that the player drew (own: { spec, zones }) also its scenery, { world }. */
 export async function loadTrack(track, own) {
   if (own?.spec) {
     const set = own.lush && setFor(own.spec.theme || 'fair');
-    if (set) await loadGrowth(bytes, set);
+    await Promise.all([set && loadGrowth(bytes, set), own.spec.theme === 'touge' && loadMountain()]);
     const { world, colliders } = (await import('../world/solid.js')).buildOwn(track, own.spec, own.zones, own.lush);
     return { colliders: { [track]: colliders }, tracks: {}, world };
   }
@@ -94,6 +97,7 @@ export async function loadTrack(track, own) {
   const [solid, touge, survey, venue] = await Promise.all([
     colliderFiles[`../../data/colliders/${track}.json`](),
     need.touge && file(`touge-${need.touge}`), need.survey && file(`survey-${track}`), loadVenue(track, bytes), need.growth && loadGrowth(bytes, need.growth),
+    track === 'park' ? import('../world/build/park.js').then(openPark) : need.touge && loadMountain(),
   ]);
   return { colliders: { [track]: venue ? joinSolid(solid, venue) : solid }, tracks: { ...(survey && { real: { [track]: survey } }), ...(touge && { touge }) } };
 }

@@ -75,7 +75,7 @@ async function visit({ newPage, origin, check, shots }) {
   await page.keyboard.press('KeyN');
   const next = (await now(page)).song;
   await page.keyboard.press('Escape');
-  await page.keyboard.press('KeyR');
+  await page.keyboard.press('KeyR', { delay: 700 });
   await page.waitForTimeout(300);
   if (shots) await page.screenshot({ path: path.join(shots, 'song-card.png') });
   check('M is silence, N the next song', muted < 1e-3 && next !== song, `${song}, then ${next}`);

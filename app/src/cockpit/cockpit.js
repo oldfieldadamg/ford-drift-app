@@ -19,7 +19,6 @@ import { createGauges, discs, reading, screen } from './gauges.js';
 import { findInterior } from './interior.js';
 import { centreScreen } from './interiors/centre.js';
 import { interiorOf, planOf } from './interiors/index.js';
-import { liveDials } from './live-dials.js';
 import { ownMirrors } from './own-mirrors.js';
 import { mirrorsOf, seatFor, sideOf } from './seat.js';
 import { cockpitShapes, dialShapes, v32Torus } from './shapes.js';
@@ -73,16 +72,16 @@ export function createCockpit(scene, canvas, files) {
     gauges.mesh.geometry = geometry;
     frame.add(gauges.mesh);
   }
-  /** Dials whose drawing code comes a moment later: that of a real car's screen or of the model's own faces. now.soon: when they hang. */
-  function hangLater(job, geometry) {
+  /** The dials of a real car, whose drawing code comes a moment later. now.soon: when they hang. */
+  function hangFace(id, geometry) {
     const mine = now;
-    now.soon = job.then(face => { if (now === mine) hangGauges(face, geometry); }).catch(e => { mine.soon = undefined; console.info('No working dials', e); });
+    now.soon = import('./gauge-faces.js').then(m => m.faceOf(id)).then(face => { if (now === mine) hangGauges(face, geometry); }).catch(e => { mine.soon = undefined; console.info('No working dials', e); });
   }
-  const hangFace = (id, geometry) => hangLater(import('./gauge-faces.js').then(m => m.faceOf(id)), geometry), hangScreen = (id, place) => hangFace(id, screen(place));
+  const hangScreen = (id, place) => hangFace(id, screen(place));
   function own(model, inside, id) {
     now.drawn = materialsFor(model, kinds);
-    const live = liveDials(id, model, inside.eye), at = !live && screenPlace(id), places = !live && !at && gaugePlaces(id, model, inside);
-    if (live) hangLater(live.face(), live.geometry); else if (at) hangScreen(id, at); else if (places) hangGauges(undefined, discs(places));
+    const at = screenPlace(id), places = !at && gaugePlaces(id, model, inside);
+    if (at) hangScreen(id, at); else if (places) hangGauges(undefined, discs(places));
     const part = model.meta.parts.find(p => p.name === 'body'), kind = new Uint8Array(model.buffer, part.mat, part.v), idx = new Uint32Array(model.buffer, part.idx, part.t * 3);
     const isGlass = i => kind[idx[i * 3]] === GLASS, { wheel } = inside, turns = i => !!wheel?.tris.has(i);
     frame.add(packed(model, part, i => !isGlass(i) && !turns(i)));
@@ -142,6 +141,7 @@ export function createCockpit(scene, canvas, files) {
     now.wheel = new Group();
     now.wheel.matrixAutoUpdate = false;
     now.wheel.add(wheel);
+    if (made.casters) { const [still, turning] = made.casters; turning.position.set(0, 0, 0); now.wheel.add(turning); frame.add(made.lens, still); }
     now.steer = by => now.wheel.matrix.makeRotationAxis(axis, by * now.q.lock).setPosition(...cabin.meta.wheel.at);
     frame.add(made.still, made.glass, now.wheel);
   }
@@ -241,15 +241,16 @@ export function createCockpit(scene, canvas, files) {
       const e = cabinMatrix(readPose(state, pose), cgHeight, stepAt).elements;
       dice.step(dt, state, [e[0], e[1], e[2]], [e[8], e[9], e[10]], shake);
     },
-    /** Sets everything for one picture. engine: { rpm, red }. Returns what the renderer has to do: { mirror, far }. */
+    /** Sets everything for one picture. engine: { rpm, red }. Returns what the renderer has to do: { mirror, far, shaded: the middle of a cabin that has shadows of its own }. */
     draw(state, seen, view, { engine, mirrors, aspect }, dt) {
       time += dt;
       now.steer?.(seen.vsteer);
+      now.drawn?.into?.(frame.matrix);
       if (now.dice) swing();
       now.gauges?.show(reading(engine, state.sp * MPH, gearOf(state), now.top), dt);
       if (!now.gauges && !now.own && !now.soon) read(state, engine);
       if (!mirrors) for (const m of now.mirrors || []) m.glass.visible = false;
-      return { far: now.own ? 2000 : 400, mirror: mirrors && now.mirrors ? mirror(view, aspect) : undefined };
+      return { far: now.own ? 2000 : 400, shaded: now.drawn?.casters && new Vector3(2.2, 6.6, 0).applyMatrix4(frame.matrix).toArray(), mirror: mirrors && now.mirrors ? mirror(view, aspect) : undefined };
     },
     get now() { return now; }, // for the checks
   };

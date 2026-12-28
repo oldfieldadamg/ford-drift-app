@@ -40,6 +40,8 @@ The file in `cars/` only has one colour per point, so its logos were smears. `to
 
 The tyres' lettering and the wheel covers use `PICTURE`, as on the AE86. Rivals and ghosts have a small copy without logos, the bodywork in their own colour. In that copy, triangles too small to be met by a point of the picture that decides what is visible now go with their neighbours (`simple-model.js`); before, dense patches became holes. That counts for every car the next time it is exported.
 
+A car can have several liveries: `LIVERIES` in `physics/car-data.js` names them, the garage shows them under Paint, and `look.livery` keeps the player's. Each one more is only another picture for the same model, `<id>.<livery>.webp`, as large as the first and loaded when it is chosen (`wear()` in `render/car-pictures.js`); model, paint and shade stay the same. The F1 car's second one, RedCow Racing, has cows for the bulls and RedCow for the team's name, and leaves the other sponsors alone. `tools/redcow/` makes it in the same run of `tools/rb22.mjs`: `art.mjs` draws cows, lettering and can, `redcow.mjs` says where they go (the cow on the engine cover is laid on from the side, because it runs over several panels), `redcow.py` takes the bulls out and lays the new art on.
+
 After a change: `node tools/car-shade.mjs redbull_rb22_2026`, `node --test app/test/livery.test.js app/test/car-shade.test.js`, then look at it from close by, in navy and in a light paint.
 
 ## What is still behind CarX

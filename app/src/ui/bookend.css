@@ -1,0 +1,40 @@
+/* Before a run and after it (ui/bookend-card.js). Thin type on the picture, no boxes; colour only for a record. */
+#bookend { position: fixed; inset: 0; z-index: 16; box-sizing: border-box; display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); gap: 14px; font-weight: 300; text-shadow: 0 0 14px rgba(0,0,0,.55), 0 1px 3px rgba(0,0,0,.6);
+  padding: max(28px, calc(env(safe-area-inset-top) + 14px)) max(24px, env(safe-area-inset-right)) max(24px, calc(env(safe-area-inset-bottom) + 10px)) max(24px, env(safe-area-inset-left)); background: linear-gradient(rgba(4,7,14,.5), transparent 34%, transparent 58%, rgba(4,7,14,.72)); }
+#bookend[hidden] { display: none; }
+#bookend.before { cursor: pointer; }
+.veil { position: fixed; inset: 0; z-index: 14; background: #04070e; opacity: 0; pointer-events: none; }
+#bookend small { display: block; font-size: 13px; font-weight: 400; letter-spacing: .16em; text-transform: uppercase; }
+#bookend strong { display: block; margin: 6px 0 8px; font-size: clamp(34px, 5.2vw, 64px); font-weight: 200; line-height: 1.08; text-wrap: balance; }
+#bookend p { margin: 0; font-size: 15px; line-height: 1.55; }
+#bookend .outline { height: clamp(70px, 15vh, 130px); margin-top: 14px; }
+#bookend .outline svg { height: 100%; overflow: visible; filter: drop-shadow(0 0 5px rgba(0,0,0,.5)); }
+#bookend .outline path { fill: none; stroke: #fff; stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+#bookend.after strong { margin: 2px 0 4px; font-size: clamp(64px, 11vw, 132px); line-height: 1; font-variant-numeric: tabular-nums; }
+#bookend.after strong.long { font-size: clamp(40px, 7vw, 84px); }
+#bookend.after strong i { margin-left: .06em; font-size: .4em; font-style: normal; font-weight: 300; vertical-align: .95em; }
+#bookend dl { margin: 0 0 20px; max-width: 460px; font-size: 16px; }
+#bookend dl div { display: flex; justify-content: space-between; gap: 20px; padding: 4px 0; }
+#bookend dt { color: #dfe5ef; }
+#bookend dd { margin: 0; font-weight: 400; font-variant-numeric: tabular-nums; text-align: end; }
+#bookend em { margin-inline-end: 10px; font-style: normal; color: #ffd15c; }
+#bookend .buttons { display: flex; gap: 12px; max-width: 460px; }
+#bookend button { flex: 1 1 auto; min-height: 48px; padding: 6px 20px; border: 1px solid rgba(255,255,255,.85); border-radius: 26px; background: rgba(4,7,14,.3); color: #fff; font: inherit; font-size: 16px; font-weight: 400; text-shadow: none; white-space: nowrap; cursor: pointer; touch-action: manipulation; }
+#bookend button.main { flex-grow: 2.4; background: #f4f5f7; border-color: #f4f5f7; color: #10141c; }
+#bookend button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.bookended :is(#hud, #touch) { display: none; }
+#bookend :is(.top > *, dl div, .buttons) { animation: bookend-in .7s both cubic-bezier(.2,.7,.2,1); }
+#bookend .top > :nth-child(2) { animation-delay: .1s; } #bookend .top > :nth-child(n+3), #bookend dl div:nth-child(1) { animation-delay: .22s; }
+#bookend dl div:nth-child(2) { animation-delay: .32s; } #bookend dl div:nth-child(3), #bookend .buttons { animation-delay: .42s; }
+@keyframes bookend-in { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { #bookend * { animation: none !important; } }
+@media (orientation: landscape) { /* the words on the left, the car beside them */
+  #bookend { grid-template: auto minmax(0, 1fr) auto / minmax(250px, 36%) minmax(0, 1fr); column-gap: 24px; background: linear-gradient(90deg, rgba(4,7,14,.62), rgba(4,7,14,.3) 34%, transparent 56%), linear-gradient(transparent 70%, rgba(4,7,14,.4)); }
+  #bookend .top { grid-area: 1 / 1; } #bookend .seen { grid-area: 1 / 2 / 4 / 3; } #bookend .foot { grid-area: 3 / 1; }
+}
+@media (max-height: 520px) {
+  #bookend { gap: 6px; padding-top: max(16px, env(safe-area-inset-top)); padding-bottom: max(14px, env(safe-area-inset-bottom)); }
+  #bookend strong { margin: 3px 0; font-size: 30px; } #bookend p { font-size: 14px; line-height: 1.4; } #bookend .outline { height: 64px; margin-top: 8px; }
+  #bookend.after strong { font-size: 68px; } #bookend.after strong.long { font-size: 44px; } #bookend dl { margin-bottom: 10px; font-size: 14px; } #bookend dl div { padding: 2px 0; }
+  #bookend button { min-height: 44px; padding: 4px 14px; font-size: 15px; } #bookend .buttons { gap: 8px; }
+}
