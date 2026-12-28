@@ -75,7 +75,7 @@ async function firstResults(tools) {
   await page.waitForSelector('.page.boards .board .me', WAIT);
   const names = await page.evaluate(() => [document.querySelector('[data-key="o-track"]').value, document.querySelector('[data-key="o-board"]').value, document.querySelectorAll('#menu .board tr').length].join());
   await page.focus(press('o-season'));
-  await page.keyboard.press('ArrowRight');
+  for (const key of ['Enter', 'ArrowDown', 'Enter']) await page.keyboard.press(key); // the season before, from the list
   const old = await page.waitForFunction(() => /Old hand/.test(document.querySelector('#menu .board')?.textContent), null, WAIT).then(() => page.evaluate(() => document.activeElement.dataset.key));
   await page.selectOption(press('o-track'), 'drag');
   await page.waitForFunction(() => /No results here yet/.test(document.querySelector('#menu div.boards').textContent), null, WAIT);
