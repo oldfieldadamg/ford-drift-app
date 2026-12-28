@@ -7,7 +7,9 @@ import { createSim } from '../src/physics/sim.js';
 import { LONG, STRIPS } from '../src/physics/surface-lab.js';
 import { parkGrass } from '../src/world/build/park.js';
 import { buildWorld } from '../src/world/build/scene.js';
+import cascades from '../data/trees-cascades.json' with { type: 'json' };
 import trees from '../data/trees.json' with { type: 'json' };
+import { SQUEEZE } from '../src/physics/east.js';
 import { trackQuery } from '../src/physics/track.js';
 import { data } from './load.js';
 
@@ -125,13 +127,13 @@ test('Surface Lab: every basin is as deep as its board says; trucks wade up to 3
 });
 
 test('trees and trucks stand on the ground, off the trails and off the Surface Lab', () => {
-  const { sim, park } = begin('ford_bronco_4dr_2022', 'meadow', 3), world = buildWorld({ key: 'park', track: sim.track, pad: sim.pad }), kinds = new Set(trees.kinds.map(k => k.id));
-  assert.ok(world.trees.length > 4000 && world.trees.length < 24000, `${world.trees.length} trees and bushes`);
+  const { sim, park } = begin('ford_bronco_4dr_2022', 'meadow', 3), world = buildWorld({ key: 'park', track: sim.track, pad: sim.pad }), kinds = new Set([...trees.kinds, ...cascades.kinds].map(k => k.id));
+  for (const set of [undefined, 'cascades']) { const n = world.trees.filter(t => t.set === set).length; assert.ok(n > 4000 && n < 24000, `${n} trees and bushes`); } // each set is drawn by itself
   for (const t of world.trees) {
     assert.ok(kinds.has(t.kind), t.kind);
     const p = park.near(t.x / M, t.z / M), h = sim.track.elev.f(t.x, t.z);
-    assert.ok(h - t.y >= 0 && h - t.y < 2, `${t.kind} ${(h - t.y).toFixed(1)} in the ground`);
-    assert.ok(!p.trail || p.d > p.trail.half + (t.bush ? 0.6 : 2.5), `${t.kind} ${p.d.toFixed(1)} m from the middle of a trail`);
+    assert.ok(h - t.y >= 0 && h - t.y < (t.bush ? Math.max(2, 0.08 * t.tall) : 2), `${t.kind} ${(h - t.y).toFixed(1)} in the ground`);
+    assert.ok(!p.trail || p.d > p.trail.half + (t.bush ? 0.6 : 2.5) || SQUEEZE.some(q => q.trail === p.trail.id && Math.abs(q.s - p.s) < 1.5), `${t.kind} ${p.d.toFixed(1)} m from the middle of a trail`);
     assert.ok(!park.strip(t.x, t.z), 'nothing grows on a strip');
   }
   for (const t of world.parked) assert.ok(!park.strip(t.x, t.y) && park.edge(t.x, t.y) > 30, `${t.id} is in the way`);

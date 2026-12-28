@@ -3,9 +3,12 @@
 import fs from 'node:fs';
 import { createState } from '../app/src/physics/state.js';
 import { prepTrack } from '../app/src/physics/track.js';
+import * as surveyed from '../app/src/world/build/surveyed.js';
+import { openSurveyed } from '../app/src/world/build/door.js';
 import { buildWorld } from '../app/src/world/build/scene.js';
 import { solidOf } from '../app/src/world/solid.js';
 
+openSurveyed(surveyed);
 const sim = createState({ save: undefined, colliders: {}, real: {}, touge: { areas: {}, tracks: {} }, random: () => 0.5, now: () => 0, input: () => ({}), ghost: () => null, emit() {} });
 for (const key of ['dirttest', 'proving', 'rocktrail', 'river']) {
   const solid = solidOf(buildWorld({ key, track: prepTrack(sim, key), pad: sim.SKID, zones: true }));

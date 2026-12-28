@@ -62,8 +62,9 @@ class Pieces extends Mesh {
   }
 }
 
-/** chunks: from buildWorld. materials: { land, holes }: the same look, holes for what can be seen through. mountain: hillsides between the camera and the car turn to mesh. */
-export function createLand(chunks, materials, mountain) {
+/** chunks: from buildWorld. materials: { land, holes }: the same look, holes for what can be seen through. mountain: hillsides between the camera and the car turn to mesh. small: up to here the ground has its small squares. */
+export function createLand(chunks, materials, mountain, small) {
+  const fine = small || GROUND_NEAR;
   const { position, normal, tint, index, blocks } = joinPoints(chunks), four = new InterleavedBuffer(normal, 4);
   const geometry = new BufferGeometry().setAttribute('position', new BufferAttribute(position, 3)).setAttribute('normal', new InterleavedBufferAttribute(four, 3, 0, true))
     .setAttribute('phase', new InterleavedBufferAttribute(four, 1, 3, true)).setAttribute('tint', new BufferAttribute(tint, 4)).setIndex(new BufferAttribute(index, 1));
@@ -78,7 +79,7 @@ export function createLand(chunks, materials, mountain) {
     Object.assign(b, {
       flat: [low.x, low.z, high.x, high.z],
       sphere: new Sphere(center, Math.sqrt(far) + 20), trees, shown: true, // 20: trees sway
-      range: name.startsWith(CLOSE) ? [-Infinity, GROUND_NEAR] : name.startsWith(ROUGH) ? [GROUND_NEAR, Infinity] : trees ? [-Infinity, FOREST_NEAR] : name.startsWith(FAR_TREES) ? [FOREST_NEAR, Infinity] : small ? [-Infinity, SMALL_SEEN] : [-Infinity, Infinity],
+      range: name.startsWith(CLOSE) ? [-Infinity, fine] : name.startsWith(ROUGH) ? [fine, Infinity] : trees ? [-Infinity, FOREST_NEAR] : name.startsWith(FAR_TREES) ? [FOREST_NEAR, Infinity] : small ? [-Infinity, SMALL_SEEN] : [-Infinity, Infinity],
       mirror: name === FAR ? Infinity : trees || name.startsWith(ROUGH) ? -Infinity : small ? MIRROR_SMALL : MIRROR_SEEN,
     });
   }

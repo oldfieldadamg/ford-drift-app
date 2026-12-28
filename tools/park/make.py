@@ -4,12 +4,13 @@
 
 moab-fins-1m.npy: 620 x 470 m of 1 m laser heights around Hell's Revenge, Moab, metres, north up. U.S. Geological Survey, 3D Elevation Program, public domain:
 UT_FEMA_FS_FlamingGorge_2020_B20 on prd-tnm.s3.amazonaws.com, top left corner at 627525 E, 4271784 N (UTM 12 N). A copy lies in the project's files, offroad-park/tools-data/.
-Red Fins is that ground, turned by 90 degrees; everything around it is made here. The south, with the dunes and Hell's Gate, comes from south.py and is joined on below. Units: metres, x to the right, z down the map, heights above the plain.
+Red Fins is that ground, turned by 90 degrees; everything around it is made here. The south, with the dunes and Hell's Gate, comes from south.py and is joined on below, the wooded mountain in the east from east.py. Units: metres, x to the right, z down the map, heights above the plain.
 Where a trail runs its bed is levelled as far as it has to be (MOST, LEAN). Ledges, rocks and holes are not in here: they are formulas in app/src/physics/park.js.
 """
 import base64, json, sys
 from pathlib import Path
 import numpy as np
+import east
 from south import FROM, extend
 from scipy.interpolate import splev, splprep
 from scipy.ndimage import distance_transform_edt, gaussian_filter, gaussian_filter1d, map_coordinates
@@ -131,14 +132,20 @@ def slide(P):
 FIN = slide(FIN)
 
 
-def bed(P, wide, over, soft, loop=False, keep=False, dip=None, steep=MOST, leave=0):
+def bed(P, wide, over, soft, loop=False, keep=False, dip=None, steep=MOST, leave=0, most=.12, tilt=.05):
     """Levels the ground along a way. keep: only where it is steeper or leans more than it may, the rest stays as it is. leave: 1 where nothing may be touched."""
     global ground, gauss
     gauss = gaussian_filter(ground, 1.2)
     h = at(ground, P)
     b = gaussian_filter1d(h, soft, mode='wrap' if loop else 'nearest')
     if dip is not None: b = dip(b)
-    most = steep if keep else .12
+    if keep: most = steep
+    if tilt < .05:                                # a long climb: first in steps of 16 m, or it takes for ever
+        q = np.arange(0, len(b), 16); a = b[q].copy()
+        for _ in range(20000):
+            e = np.clip(np.diff(a), -most * 15, most * 15) - np.diff(a)
+            a[1:] += e * .49; a[:-1] -= e * .49
+        b = b + np.interp(np.arange(len(b)), q, a - b[q])
     for _ in range(6000):
         g = np.diff(np.r_[b, b[0]] if loop else b)
         e = np.clip(g, -most, most) - g
@@ -157,7 +164,7 @@ def bed(P, wide, over, soft, loop=False, keep=False, dip=None, steep=MOST, leave
         w = need[k] * (1 - ease((d - wide) / over))
         b = h * (1 - need) + b * need
     else:
-        lean = np.clip(gaussian_filter1d(c, 12, mode='wrap' if loop else 'nearest') * .3, -.05, .05)
+        lean = np.clip(gaussian_filter1d(c, 12, mode='wrap' if loop else 'nearest') * .3, -tilt, tilt)
         w = 1 - ease((d - wide) / over)
     ground = ground * (1 - w) + (b[k] + lean[k] * np.clip(y, -wide - over, wide + over)) * w
     b = at(ground, P)
@@ -264,6 +271,55 @@ rng = np.random.default_rng(12)
 wood = low(wood) * (1 - k) + k * (.1 + .8 * ease((Z_ - 1150) / 120 + .3 * noise(60, 3)) + .5 * ease((X - 1130) / 90 + .3 * noise(50, 3)) + .25 * noise(40, 3))
 wood *= (1 - ease(new_red * 3)) * (1 - ease(sand * 3))
 
+# ---- the east: Timber Ridge
+timber = east.extend(ground, OUT, Path(sys.argv[1]).parent)
+ground, W = timber['ground'], W + east.WIDER
+SHAPE = ground.shape
+Z_, X = np.mgrid[-OUT:H + OUT + 1, -OUT:W + OUT + 1].astype(float)
+wide_ = lambda a: np.hstack([a, np.repeat(a[:, -1:], east.WIDER, 1)])
+red, bare, wood, sand, lake = [wide_(a) for a in (red, bare, wood, sand, lake)]
+rng = np.random.default_rng(22)
+x0, z0, x1, z1 = east.LAB
+pad = ease(1 - (np.hypot(np.maximum(np.maximum(x0 - X, X - x1), 0), np.maximum(np.maximum(z0 - Z_, Z_ - z1), 0)) - 2) / 16)
+ground = ground * (1 - pad) + east.LEDGE * pad
+bed(TIMBER := way(east.ROAD), 4, 10, 20)
+bed(WAGON := way(east.WAGON, loop=True), 2.6, 5, 5, loop=True, keep=True, steep=.24)
+CREEK = way(east.CREEK)
+for _ in range(120):                              # down in the ravine it looks for the lowest line, which is where the water runs
+    s, t = np.arange(len(CREEK)), np.gradient(CREEK, axis=0)
+    t /= np.hypot(*t.T)[:, None]
+    n = np.c_[-t[:, 1], t[:, 0]]
+    w = inside(s, 150, 830, 20)
+    soft = gauss
+    CREEK = CREEK + n * (np.clip((at(soft, CREEK - 3 * n) - at(soft, CREEK + 3 * n)) * .5, -.6, .6) * w)[:, None]
+    CREEK = np.c_[gaussian_filter1d(CREEK[:, 0], 3, mode='nearest'), gaussian_filter1d(CREEK[:, 1], 3, mode='nearest')]
+CREEK = even(CREEK)
+bed(CREEK, 2.4, 4, 2.5, keep=True, steep=.3)
+# Pools, where the creek falls least: the ground is let down to a level bed there, and what flows out of it stands as high as its lower end
+floor = gaussian_filter1d(at(ground, CREEK), 1.5)
+POOLS, falls = [], floor[:-8] - floor[8:]
+for a in np.argsort(np.where(falls < 0, 9, falls)):
+    if 230 < a < 800 and all(abs(a - q[0]) > 110 for q in POOLS) and len(POOLS) < 4: POOLS.append((int(a), int(a) + 8, round(float(floor[a + 8]) - .03, 2)))
+POOLS.sort()
+d, y, k = beside(CREEK)
+for (a, b, level), deep in zip(POOLS, (.3, .4, .5, .35)):
+    q = np.arange(len(CREEK))
+    share = ease((q - a + 6) / 7) * ease((b + 1 - q) / 3)
+    ground = np.minimum(ground, ground + ((level - deep) - ground) * share[k] * ease((4.6 - d) / 2.4))
+    print('pool', a, b, level, deep, 'drop in', (floor[a - 6] - level + deep).round(2))
+bed(SNOW := way(east.SNOW), 4.4, 9, 22, most=.135, tilt=.02)    # with a third of the grip of a road, a road over snow has to be flatter
+bed(DOWN := way(east.DOWN), 4.4, 9, 18, most=.165, tilt=.02)
+smooth = gaussian_filter(ground, 1.5)
+slope = np.hypot(*np.gradient(smooth))
+k = timber['share']
+crag = ease((slope - .66) / .2)
+glade = np.exp(-((X - 1555) / 105) ** 4 - ((Z_ - 390) / 190) ** 4)     # the open slope above the woods
+crown = ease((ground - 128 + 7 * noise(30, 3)) / 26)                   # and near the top the trees end
+new = (.94 + .12 * noise(28, 3)) * (1 - .95 * glade) * (1 - .96 * crown) * (1 - ease(pad * 2.5)) * (1 - .8 * crag)
+wood = wood * (1 - k) + np.clip(new, 0, 1) * k
+bare = np.maximum(bare * (1 - k), crag * k)
+snow = np.clip(ease((ground - 58 + 5 * noise(45, 3)) / 74) * (1.02 + .1 * noise(16, 3)), 0, 1) * (1 - .85 * crag) * ease(k * 3)     # how deep it lies: 1 is a metre
+
 # ---- beyond the park: hills that fade into the plain
 far_X, far_Z = np.meshgrid(np.arange(-1200, W + 1201, 25.), np.arange(-1200, H + 1201, 25.))
 i = np.clip(far_Z + OUT, 0, SHAPE[0] - 1).astype(int); j = np.clip(far_X + OUT, 0, SHAPE[1] - 1).astype(int)
@@ -272,14 +328,28 @@ edge = gaussian_filter(ground, 14)
 n = gaussian_filter(rng.standard_normal(far_X.shape), 5); n /= n.std()
 far = edge[i, j] * (1 - ease(away / 700)) + 14 * n * ease(away / 300) * (1 - ease((away - 600) / 500))
 # keep what lies beside the park low enough to look over
-def grid(h, x0, z0, G, step=.01):
+def grid(h, x0, z0, G, step=.01, steps=False):
     d = np.round(h / step).astype('<i2')
+    if steps:                                     # smaller: from one point to the next, a byte each; the first of a row from the one above
+        d = d.astype(int)
+        e, base = np.zeros_like(d), int(d[0, 0])
+        for i in range(1, len(d)): e[i, 0] = np.clip(d[i, 0] - base - e[:i, 0].sum(), -127, 127)
+        at_ = base + np.cumsum(e[:, 0])
+        for j in range(1, d.shape[1]): e[:, j] = np.clip(d[:, j] - at_, -127, 127); at_ = at_ + e[:, j]     # what is too steep for a byte goes on in the next point
+        return {'x0': x0, 'z0': z0, 'G': G, 'nx': h.shape[1], 'nz': h.shape[0], 'base': base * step, 'step': step, 'steps': 1, 'd': base64.b64encode(e.astype('i1').tobytes()).decode()}
     return {'x0': x0, 'z0': z0, 'G': G, 'nx': h.shape[1], 'nz': h.shape[0], 'base': 0, 'step': step, 'd': base64.b64encode(d.tobytes()).decode()}
 
 
-def part(x0, z0, x1, z1, G, step=.01):
+def part(x0, z0, x1, z1, G, step=.01, near=None):
+    """near: beyond 26 m from these ways the ground is kept a little softer and in steps of 8 cm, which halves the file."""
     soft = gaussian_filter(ground, .45 * G) if G > 1 else ground
-    return grid(soft[int(z0) + OUT:int(z1) + OUT + 1:G, int(x0) + OUT:int(x1) + OUT + 1:G], int(x0), int(z0), G, step)
+    if near is not None:
+        m = np.ones(SHAPE, bool)
+        for P in near: m[np.round(P[:, 1] + OUT).astype(int), np.round(P[:, 0] + OUT).astype(int)] = False
+        k = ease((distance_transform_edt(m) - 26) / 20)
+        soft = soft * (1 - k) + gaussian_filter(ground, 3.5) * k
+        soft = np.where(k == 1, np.round(soft / .08) * .08, soft)
+    return grid(soft[int(z0) + OUT:int(z1) + OUT + 1:G, int(x0) + OUT:int(x1) + OUT + 1:G], int(x0), int(z0), G, step, near is not None)
 
 
 # what lies on it, every 4 m, 0 to 15 each: red (the rock and sand of Red Fins and Hell's Gate), stone (bare rock, red or grey), trees, sand (of the dunes)
@@ -291,9 +361,10 @@ lo, hi = FIN.min(0) - 14, FIN.max(0) + 14
 data = {
     'level': LEVEL, 'ford': int(ford),
     'survey': {'fine': part(lo[0], lo[1], hi[0], hi[1], 1), 'wide': part(-OUT, -OUT, W + OUT, H + OUT, 3), 'far': grid(far, -1200, -1200, 25, .02),
-               'also': [part(-10, 836, 700, 1420, 2, .02), part(690, 846, 1126, 1166, 1)]},
-    'cover': {'x0': -OUT, 'z0': -OUT, 'G': 4, 'nx': len(range(0, SHAPE[1], 4)), 'nz': len(range(0, SHAPE[0], 4)), 'red': cover(red), 'stone': cover(bare), 'trees': cover(wood), 'sand': cover(sand)},
+               'also': [part(-10, 836, 700, 1420, 2, .02), part(690, 846, 1126, 1166, 1), part(1262, 0, W, H, 2, .042, (TIMBER, WAGON, CREEK, SNOW, DOWN)), part(1290, 1070, 1950, 1390, 1, .02, (CREEK,))]},
+    'cover': {'x0': -OUT, 'z0': -OUT, 'G': 4, 'nx': len(range(0, SHAPE[1], 4)), 'nz': len(range(0, SHAPE[0], 4)), 'red': cover(red), 'stone': cover(bare), 'trees': cover(wood), 'sand': cover(sand), 'snow': cover(snow)},
     'meadow': np.round(MEADOW[:-1:2] * 100).astype(int).ravel().tolist(), 'fins': flat(FIN), 'south': flat(ROAD), 'dunes': flat(DUNES[:-1]), 'jumps': flat(JUMPS), 'back': flat(BACK), 'gate': flat(GATE[:-1]), 'vees': VEES,
+    'timber': flat(TIMBER), 'wagon': flat(WAGON[:-1]), 'creek': flat(CREEK), 'pools': POOLS, 'snowline': flat(SNOW), 'down': flat(DOWN),
 }
 to = Path(__file__).resolve().parents[2] / 'app/data/tracks/survey-park.json'
 to.write_text(json.dumps(data, separators=(',', ':')) + '\n')
@@ -308,7 +379,7 @@ if len(sys.argv) > 2:
     rgb = np.where((sand > .5)[..., None], l[..., None] * [1.2, 1.1, .8], rgb)
     rgb[:len(lake)][(ground[:len(lake)] < LEVEL) & (lake > .02)] = [.2, .4, .6]
     im = Image.fromarray((np.clip(rgb, 0, 1) * 255).astype('u1')); D = ImageDraw.Draw(im)
-    for P, c in ((MEADOW, 'white'), (FIN, 'red'), (ROAD, 'white'), (DUNES, 'blue'), (JUMPS, 'black'), (BACK, 'black'), (GATE, 'cyan')):
+    for P, c in ((MEADOW, 'white'), (FIN, 'red'), (ROAD, 'white'), (DUNES, 'blue'), (JUMPS, 'black'), (BACK, 'black'), (GATE, 'cyan'), (TIMBER, 'white'), (WAGON, 'blue'), (CREEK, 'cyan'), (SNOW, 'magenta'), (DOWN, 'red')):
         D.line([(x + OUT, z + OUT) for x, z in P], fill=c, width=2)
         for q in range(0, len(P), 200): D.text((P[q][0] + OUT + 4, P[q][1] + OUT), str(q), fill='yellow')
     im.save(sys.argv[2])

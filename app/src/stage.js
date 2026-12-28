@@ -41,7 +41,7 @@ export function createStage(canvas, scenery) {
   let begin; // called with the first picture
   let drawn = 0, mirrored = () => {}; // pictures since the light has changed
   const afterFirst = new Promise(done => { begin = () => setTimeout(done, 600); });
-  let car, shown, feet = feetOf(), track, hills, river, lamps = 0, place, photographed, wet = false, inside = false, gone = 0; // gone: units driven, for the streaks of speed
+  let rope, car, shown, feet = feetOf(), track, hills, river, lamps = 0, place, photographed, wet = false, inside = false, gone = 0; // gone: units driven, for the streaks of speed
   renderer.early = (gl, camera, width, height) => { hollows.prepare(gl, camera); cover.prepare(gl, camera, renderer.scene.children.filter(o => o.isGroup && o !== track.group && o !== river?.group), !inside && smoke.count > 0, width, height); };
   canvas.addEventListener('webglcontextlost', surfaces.photos.lost);
   renderer.scene.add(marks.mesh, leaves.mesh, hollows.mesh, ...earth.meshes, smoke.mesh, life.mesh, guide.mesh);
@@ -75,7 +75,7 @@ export function createStage(canvas, scenery) {
     /** Other weather or another time of day over the same track. Returns the reflections too. */
     setLight(sim, weather) {
       const theme = themeOf(place, sim.track.theme), sky = skyFor(theme, weather), env = renderer.setSky(sky);
-      photographed = theme.photos;
+      photographed = theme.photos; surfaces.photos.snowFrom.value = theme.snowFrom || 1e9;
       drawn = 0;
       cockpit.light(sky, env);
       wet = weather.sky === 'rain';
@@ -115,11 +115,11 @@ export function createStage(canvas, scenery) {
       surfaces.lamps(0, pose, sim.state.car.len, shown.meta.dims, false);
       renderer.draw(view, [0, 0, 0]);
     },
-    /** Paint, stripes, wheels and ride height: of the car in use, or of one in the Workshop. */
-    dress(sim, { id, look, paint, ride, builtin } = sim.car) {
+    /** Paint, stripes, wheels, tyres and ride height: of the car in use, or of one in the Workshop. */
+    dress(sim, { id, look, paint, ride, builtin, tread, extras } = sim.car) {
       const finish = WFINS[look.wFin]?.[1];
       cockpit.dress({ look, paint, finish });
-      car.dress({ id, look, paint, ride, builtin, finish, clearGlass: sim.save.opts.clearGlass !== false });
+      car.dress({ id, look, paint, ride, builtin, finish, tread, extras, clearGlass: sim.save.opts.clearGlass !== false });
     },
     /** For createCar(): what is seen through the windows of a car that is empty in its model. */
     insideOf(model, id) { const inside = id && insideOf({ id, ...model.meta.dims }); return inside && { ...inside, material: surfaces.shape }; },
@@ -162,7 +162,9 @@ export function createStage(canvas, scenery) {
       hollows.follow(state.soil?.map, pose, (x, y) => terrainAt(sim.track, x, y, state.gi).h);
       life.update(state, pose, dt, !still && opts.ambience !== false);
       surfaces.move(dt, still ? 0 : sound.mood, still ? 0 : state.sp);
-      surfaces.lamps(lamps, pose, state.car.len, shown?.meta.dims, !still && (state.braking || state.cd > 0));
+      surfaces.lamps(lamps, pose, state.car.len, shown?.meta.dims, !still && (state.braking || state.cd > 0), sim.params.kit?.on.includes('bar'));
+      if (state.rope && !rope) { rope = {}; import('./render/accessories/rope.js').then(m => { rope = m.createRope(kinds); renderer.scene.add(rope.group); }).catch(e => { rope = undefined; console.info('No rope', e); }); }
+      rope?.update?.(state.rope, state.car.id, car.inner);
       surfaces.detail(opts.detail !== false);
       const wanted = opts.detail !== false && opts.photos !== false;
       if (wanted) loadPhotos(surfaces.photos, photographed);

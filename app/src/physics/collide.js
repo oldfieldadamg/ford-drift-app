@@ -14,7 +14,7 @@ export function v27ColFinish(sim,T,R){
  for(const [n,b] of R.b.entries()){const [x,z,hx,hz,ry]=b;if(hx>600||hz>600)continue;const o={t:1,x,z,hx,hz,c:Math.cos(ry),s:Math.sin(ry),concrete:concrete.has(n)},r=Math.hypot(hx,hz);
   if(Math.min(hx,hz)<60&&onRoad(x,z,sim.as48?2:-2))continue;L.push(o);add(o,r);} // rails in tight hairpins are straight, so their middle is right at the edge of the road: v4.8 let cars through
  for(const c of R.c){const [x,z,r]=c;if(onRoad(x,z,2))continue;const o={t:0,x,z,r};L.push(o);add(o,r);}
- for(const [x,z,r] of R.trunks||[]){const o={t:0,x,z,r};L.push(o);add(o,r);} // trees beside mountain roads
+ for(const [x,z,r] of R.trunks||[]){const o={t:0,x,z,r,tree:true};L.push(o);add(o,r);} // trees beside mountain roads
  T.colL=L;T.colG=G;T.colC=C;
 }
 export function v27Contact(o,px,py,r){ // -> [nx,ny,pen] pushing the point out of the collider, or null

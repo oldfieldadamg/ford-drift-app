@@ -17,6 +17,9 @@ The Surface Lab of the off-road park has a strip of each, 60 x 12 m, on level gr
 | Medium Bog | 0.25 of the clay under it | 10 to 34 cm | no figure; see `docs/mud.md` | |
 | Deep Bog | 0.25, by the clay under it | 40 cm to 1.5 m | no figure; see `docs/mud.md` | |
 | Water, 12 in | 0.60 less a quarter | none | wet rolled gravel 0.3 to 0.5 [2] | `docs/water.md` |
+| Packed snow | 0.27 to 0.28 | 4 cm | 0.2 [1]; see `docs/snow.md` | |
+| Fresh snow, 8 to 32 in | 0.32 at 38 psi, 0.39 at 12 psi | 20 to 80 cm | see `docs/snow.md` | grows with depth, see there |
+| Ice | 0.09 | none | 0.1 [1] | |
 | For comparison | | | dry asphalt 0.8 to 0.9, packed snow 0.2, ice 0.1 [1] | |
 
 Sources: [1] Wong, *Theory of Ground Vehicles*, and Bosch, as listed at [hpwizard.com](https://hpwizard.com/tire-friction-coefficient.html). [2] [engineeringtoolbox.com](https://www.engineeringtoolbox.com/amp/tractive-effort-d_1783.html). [3] arXiv 2501.12561. [4] [Wikipedia, Slickrock Trail](https://en.wikipedia.org/wiki/Slickrock_Trail). [5] [unsealed4x4.com.au](https://unsealed4x4.com.au/the-science-of-sand-driving-in-your-4wd/). [6] Mason and others, 2018, Mississippi State University. [7] [U.S. Army Waterways Experiment Station](https://apps.dtic.mil/sti/pdfs/AD0632245.pdf), a 4x4 jeep.

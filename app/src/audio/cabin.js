@@ -19,6 +19,7 @@ const CABINS = {
   chevrolet_corvette_c8: { at70: 74, full: 87, wall: 20 },
   porsche_911_gt3rs_992_2023: { at70: 79, full: 93, wall: 19 },
   porsche_911_turbo_s_2021: { at70: 74, full: 91, wall: 22 }, // full gas measured by Car and Driver; quieter at a steady speed than a GT3: more damping, turbos in the exhaust
+  nissan_silvia_s13_1992: { at70: 73, full: 84, wall: 20 }, // estimate: a light coupe of its time, between the BMW and the AE86
   bmw_525i_e34_1990: { at70: 69, full: 78, wall: 23 }, // estimate: a quiet sedan of its time, about 4 dB above today's
   cartoon_sports_car_orig: { at70: 74, full: 88, wall: 20 }, // a small 911 for the road
   toyota_ae86_trueno: { at70: 77, full: 91, wall: 17 }, // thin glass, mats taken out
@@ -38,6 +39,9 @@ const GROUNDS = {
   firm: { roll: -2, stones: 0, soft: 0, hz: 520 },
   sand: { roll: -5, stones: 0, soft: 2, hz: 480 },
   mud: { roll: -5, stones: 0, soft: 5, hz: 300 },
+  snow: { roll: -9, stones: 0, soft: 3, hz: 380 }, // the three of physics/snow.js, by ear: loose snow swallows the tires' noise and crunches low
+  packed: { roll: -6, stones: 0, soft: 1, hz: 850 },
+  ice: { roll: -4, stones: 0 },
 };
 const WATER = { roll: -10, stones: 0, soft: 14, hz: 600 };
 const NAMES = new Map();

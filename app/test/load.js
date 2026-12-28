@@ -2,12 +2,17 @@
 import fs from 'node:fs';
 import { replay as replayWith } from './replay.js';
 import * as park from '../src/world/build/park.js';
+import * as ground from '../src/physics/park.js';
+import { openGround } from '../src/physics/park-door.js';
 import * as mountain from '../src/world/build/mountain.js';
-import { openMountain, openPark } from '../src/world/build/door.js';
+import * as surveyed from '../src/world/build/surveyed.js';
+import { openMountain, openPark, openSurveyed } from '../src/world/build/door.js';
 
-// in the game they are loaded with the ground of the park and of the mountain roads
+// in the game they are loaded with the ground of the park, of the mountain roads and of measured tracks
 openPark(park);
+openGround(ground);
 openMountain(mountain);
+openSurveyed(surveyed);
 
 const dir = new URL('../', import.meta.url);
 const json = f => JSON.parse(fs.readFileSync(new URL(f, dir), 'utf8'));

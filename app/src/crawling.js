@@ -11,10 +11,10 @@ export function createCrawling(area, get, running) {
     explain() { if (get.camera.around) get.hud.note({ text: get.pad ? 'Right stick: look around the truck' : get.touch.on ? 'Drag to look around, pinch to zoom' : 'Drag with the mouse to look around, scroll to zoom', secs: 4 }); },
     /** Once per picture. Returns where the camera looks from. */
     frame(dt) {
-      const { sim, touch } = get, { low, crawl } = sim.state;
+      const { sim, touch } = get, { low, crawl, rope } = sim.state;
       touch.look(!!get.camera.around);
       if (get.camera.around) around.stick(get.look, dt);
-      if (low) touch.light({ range: [low.range === 'low', low.range === 'low' ? 'LOW \u2713' : 'LOW'], locker: [!!crawl && low.lockers > 0, crawl && ['LOCK', 'REAR', 'BOTH'][low.lockers] || 'LOCK'], pressure: [low.air > 0, `${Math.round(low.psi)} PSI`] });
+      if (low) touch.light({ range: [low.range === 'low', low.range === 'low' ? 'LOW \u2713' : 'LOW'], locker: [!!crawl && low.lockers > 0, crawl && ['LOCK', 'REAR', 'BOTH'][low.lockers] || 'LOCK'], pressure: [low.air > 0, `${Math.round(low.psi)} PSI`], winch: [!!rope, rope ? 'STOP' : 'WINCH'] });
       return around.at;
     },
   };

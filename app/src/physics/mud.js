@@ -61,14 +61,14 @@ export function pulls(soil, { r, b, lug, hollow }, to, load, up, give, packed, t
   return (b * long * (s + (Math.min(s, STICKS) - s) * packed) + carried * Math.tan(soil.phi / 57.3) + Math.min((load - carried) * (base.open + (base.full - base.open) * packed), foot * (base.holds ?? Infinity)) + paddle) / Math.max(load, 0.5);
 }
 
-/** The thickest layer that still clings to a tread that runs this fast, metres: anything thicker is too heavy for how hard mud sticks, and is thrown off. turn: m/s. */
-export const clings = (r, turn) => (STICKS * 1000 * r) / (1800 * Math.max(turn * turn, 0.01));
+/** The thickest layer that still clings to a tread that runs this fast, metres: anything thicker is too heavy for how hard mud sticks, and is thrown off. turn: m/s. holds: how much rubber the mud in a groove has to stick to, against the all-terrain tyre (tyre-kinds.js): wide grooves let go sooner. */
+export const clings = (r, turn, holds = 1) => (STICKS * holds * 1000 * r) / (1800 * Math.max(turn * turn, 0.01));
 const LETS_GO = 4, OUTSIDE = 0.7; // shares of what is too thick that fly off in one turn; share of a turn that the tread is out of the mud
 /** How much mud is still on a tread that comes round again, metres: it fills up in the ground, and throws off what it cannot hold on the way round. */
-export const enters = (r, lug, turn) => { const full = lug + COAT, most = Math.min(full, clings(r, turn)); return most + (full - most) * Math.exp(-LETS_GO * OUTSIDE); };
+export const enters = (r, lug, turn, holds) => { const full = lug + COAT, most = Math.min(full, clings(r, turn, holds)); return most + (full - most) * Math.exp(-LETS_GO * OUTSIDE); };
 /** One step of the mud on a tread. h: how thick it is, lug: depth of the tread. in mud it fills up within a turn of the wheel. Returns { h, flung: m of thickness that flew off in this step }. */
-export function pack(h, lug, r, turn, inMud, dt) {
-  const v = Math.abs(turn), full = lug + COAT, most = clings(r, v), round = v * dt / (2 * Math.PI * r);
+export function pack(h, lug, r, turn, inMud, dt, holds) {
+  const v = Math.abs(turn), full = lug + COAT, most = clings(r, v, holds), round = v * dt / (2 * Math.PI * r);
   if (inMud) h += (full - h) * Math.min(1, round * 1.5);
   const flung = h > most ? (h - most) * Math.min(1, round * LETS_GO) : 0; // it lets go within a quarter of a turn
   h -= flung;

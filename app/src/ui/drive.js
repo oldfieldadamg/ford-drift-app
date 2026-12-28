@@ -5,7 +5,7 @@ import { TYPES, listedFor, sideOf, typeName, typeOf, withType } from '../core/si
 import { lapTime, stageTime } from '../core/format.js';
 import { ownCards } from '../core/track-card.js';
 import { DIFFS } from '../modes/race.js';
-import { STARTS } from '../physics/park.js';
+import { PLACES } from '../physics/park-door.js';
 import { V4P_DIST } from '../physics/track-data.js';
 import { v27GM } from '../physics/settings.js';
 import { V26_SKY, V26_TOD } from '../physics/weather.js';
@@ -99,7 +99,7 @@ export function drivePage(game, redraw, view) {
     })],
     tandem: () => [],
     ta: () => (now.track === 'park' ? [
-      choice({ label: 'Start at', key: 'park-start', options: STARTS.map(p => [p.id, p.name]), value: save.parkStart || 'camp', onchange: v => { save.parkStart = v; game.changed(); redraw(); } }),
+      choice({ label: 'Start at', key: 'park-start', options: PLACES.map(p => [p.id, p.name]), value: save.parkStart || 'camp', onchange: v => { save.parkStart = v; game.changed(); redraw(); } }),
       el('p.note', {}, 'Free roam: drive where you like. Trails and laps are timed by themselves. START ELSEWHERE in the pause menu takes you to another place.'),
     ] : cards[now.track].open ? [el('p.note', {}, 'This road is driven once, from start to finish.')] : [option('Laps', 'taLaps', [[1, '1 lap'], [3, '3 laps'], [5, '5 laps'], [10, '10 laps'], [0, 'Free laps']])]),
     race: () => [

@@ -11,6 +11,7 @@ import { shoreLook } from './river.js';
 import { stoneLook } from './rock-trail.js';
 
 const PARK = [[60, 4, 1, 0.23], [160, 16, 4, 2], [600, 32, 8, 5], [1500, 64, 8, 6], [4000, 64, 16, 10], [Infinity, 256, 64, 30]]; // [up to this far from a trail, the largest square there, the smallest, how far the ground may be from it]
+const WOODS = [[60, 8, 2, 0.6], [160, 16, 4, 4], [600, 32, 8, 9], [1500, 64, 16, 12], [4000, 64, 32, 16], [Infinity, 256, 64, 30]], WOODS_FROM = 12835; // the same east of here, in the woods of Timber Ridge, where trees hide much of the ground
 const ROUGH_CELLS = 8; // the smallest squares of the park's ground when it is far away: 2 m
 const TOP = 14; // the whole square is 2 ** TOP cells wide, about 15 km
 const UP = 0.3; // as high above the measured ground as the asphalt of the other tracks
@@ -35,18 +36,28 @@ export function buildMeasured(X) {
   const X_ = i => fromX + i * U, Z_ = j => fromZ + j * U, key = (i, j) => i * 32768 + j, heights = new Map();
   let leaves = [], corners = new Set(), least = 1; // least: the smallest square, in cells
   const high = (i, j) => { const k = key(i, j); let h = heights.get(k); if (h === undefined) heights.set(k, h = height(X_(i), Z_(j))); return h; };
-  const road = [T.pts, ...(T.br || []).map(b => b.pts)].flatMap(l => l.filter((_, i) => i % 6 === 0)), away = (x, z) => { let d = Infinity; for (const p of road) d = Math.min(d, (p[0] - x) ** 2 + (p[1] - z) ** 2); return Math.sqrt(d); };
+  const road = [T.pts, ...(T.br || []).map(b => b.pts)].flatMap(l => l.filter((_, i) => i % 6 === 0)), SIDE = 320, candidates = new Map();
+  const nearOnes = (x, z) => { // the points of the road that can be the nearest one somewhere in this square of the map: millions of questions, a few points each
+    const i = Math.floor(x / SIDE), j = Math.floor(z / SIDE), k = i * 65536 + j; let own = candidates.get(k); if (own) return own;
+    const u = (i + 0.5) * SIDE, v = (j + 0.5) * SIDE, far = road.map(p => Math.sqrt((p[0] - u) ** 2 + (p[1] - v) ** 2)), least = far.reduce((a, b) => Math.min(a, b)) + SIDE * 1.42;
+    candidates.set(k, own = road.filter((_, q) => far[q] <= least)); return own;
+  };
+  const away = (x, z) => { let d = Infinity; for (const p of nearOnes(x, z)) { const a = p[0] - x, b = p[1] - z, e = a * a + b * b; if (e < d) d = e; } return Math.sqrt(d); };
   const split = (i, j, s) => {
     if (s <= least) return false;
     if (s > 256) return true;
     const h = s / 2, x = X_(i + h), z = Z_(j + h), reach = s * U * 0.71, d = Math.max(0, away(x, z) - reach);
     if (T.park) { // no edge to cut along: trails fade into the ground. Squares of 1 m on them, down to 25 cm where a ledge or a stone wants it
       if (nearLab(x / 10.17, z / 10.17) && inLab(x / 10.17, z / 10.17) > 0) return s > (ruttedAt(x / 10.17, z / 10.17, reach / 10.17) ? 1 : fineAt(x / 10.17, z / 10.17, reach / 10.17) ? 4 : levelled(x / 10.17, z / 10.17) === 1 && !stripAt(x / 10.17, z / 10.17) ? 16 : 8); // the level ground between the strips is flat
-      let [, most, least, miss] = PARK.find(([to]) => d < to);
+      const woods = x > WOODS_FROM;
+      if (woods && least === ROUGH_CELLS && s <= ROUGH_CELLS * 2) return false; // seen from afar
+      let [, most, small, miss] = (woods ? WOODS : PARK).find(([to]) => d < to);
       const own = d < 60 && T.park.near(x / 10.17, z / 10.17).trail?.squares;
-      if (own) [most, least, miss] = [own[1] > 1 && d > 32 ? Math.max(8, own[0]) : own[0], own[1], own[2]];
-      else if (d < 600 && T.park.grows('sand', x / 10.17, z / 10.17) > 0.5) { most = Math.max(most, d < 160 ? 16 : 32); least = Math.max(least, 8); miss = Math.max(miss, d < 160 ? 1.2 : 4); }
-      return s > most || s > least && bent(i, j, s, miss);
+      if (own?.[3] < d) [most, small, miss] = [8, 4, 0.6]; // so far from the road the small squares are not worth it
+      else if (own) [most, small, miss] = [own[1] > 1 && d > 32 ? Math.max(8, own[0]) : own[0], own[1], own[2]];
+      else if (d < 600 && T.park.grows('sand', x / 10.17, z / 10.17) > 0.5) { most = Math.max(most, d < 160 ? 16 : 32); small = Math.max(small, 8); miss = Math.max(miss, d < 160 ? 1.2 : 4); }
+      if (least === ROUGH_CELLS) { most = Math.max(most, 16); miss = Math.max(miss * 2, 3); } // more than 130 m away
+      return s > most || s > small && bent(i, j, s, miss);
     }
     if (d > 6000 && s <= 32 || d > 25000 && s <= 128) return false;
     const e = d < 400 ? edgeAt(T, x, z) : Infinity;

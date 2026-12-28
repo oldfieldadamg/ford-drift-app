@@ -88,4 +88,4 @@ async function noStart({ check, newPage, origin }) {
 }
 
 /** tools: { newPage, origin, check, shots } from drive-next.mjs. */
-export const reportChecks = tools => Promise.all([fromRun, later, noStart].map(f => f(tools).catch(e => tools.check(`report, ${f.name}`, false, e.message.split('\n').slice(0, 3).join(' ')))));
+export const reportChecks = tools => Promise.all([fromRun, later, noStart].map(f => f(tools).catch(e => tools.check(`report, ${f.name}`, false, e.stack.split('\n').filter((l, i) => !i || l.includes('drive-report')).join(' ')))));

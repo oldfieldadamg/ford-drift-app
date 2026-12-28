@@ -4,7 +4,7 @@
 const FADE = 0.82;
 
 export const TREE_HEAD = `
-varying vec2 vLeaf; varying vec3 vPaint; varying float vGrey, vNearness, vHigh;
+varying vec2 vLeaf; varying vec3 vPaint; varying float vGrey, vNearness, vHigh, vLaid; // vLaid: snow on it, 1 much
 uniform vec2 uTreesTo; // trees and bushes are real shapes up to here
 #ifdef NEAR
 attribute vec4 leaf; // where on the picture, shade, wood
@@ -24,7 +24,7 @@ vFlash = 0.0;
 #ifdef NEAR
  vec4 mine = getBatchingColor(getIndirectIndex(gl_DrawID)); // three takes the colour from here too
  vec3 foot = batchingMatrix[3].xyz; float tall = length(batchingMatrix[1].xyz), low = step(0.25, fract(mine.a * 2.0)), up = position.y;
- vLeaf = leaf.xy; vPaint = leaf.w > 0.5 ? vec3(leaf.z) : mine.rgb * leaf.z; vGrey = leaf.w > 0.5 ? 0.0 : floor(mine.a * 2.0) * 0.5;
+ vLeaf = leaf.xy; vPaint = leaf.w > 0.5 ? vec3(leaf.z) : mine.rgb * leaf.z; vGrey = leaf.w > 0.5 ? 0.0 : floor(mine.a * 2.0) * 0.5; vLaid = vGrey > 1.25 ? (vGrey - 1.0) * smoothstep(0.3, 0.75, leaf.z) * (leaf.w > 0.5 ? 0.35 : 1.0) : 0.0;
  vEgg = vec2(throughCrown((position - vec3(0.0, crown.x, 0.0)) * crown.zyz, uSunWay * mat3(batchingMatrix) / tall * crown.zyz)); vToSun = vec3(0.0);
 #else
  vec3 foot = spot.xyz; float tall = spot.w, low = bush.x, up = position.y;
@@ -32,7 +32,7 @@ vFlash = 0.0;
  float wide = tall * cell.w;
  transformed = foot + vec3(to.y * position.x * wide, up * tall, -to.x * position.x * wide);
  vLeaf = vec2(mix(cell.x, cell.y, position.x + 0.5), cell.z + (1.0 - position.y) * 0.375 * bush.y);
- vPaint = paint.rgb; vGrey = paint.a;
+ vPaint = paint.rgb; vGrey = paint.a; vLaid = vGrey > 1.25 ? vGrey - 1.0 : 0.0;
 #ifndef GRASS
  vEgg = vec2(position.x * cell.w / egg.z, (up - egg.x) / egg.y); vToSun = vec3(dot(uSunWay, vec3(to.y, 0.0, -to.x)) / egg.z, uSunWay.y / egg.y, dot(uSunWay, vec3(to.x, 0.0, to.y)) / egg.z);
 #endif
@@ -83,7 +83,7 @@ kind = 5.0;
   vec2 t = vLeaf * 1024.0, dx = dFdx(t), dy = dFdy(t); float level = clamp(0.5 * log2(max(dot(dx, dx), dot(dy, dy))), 0.0, 4.0);
   vec4 seen = textureLod(uTrees, vLeaf, level);
   if (seen.a * (1.0 + level * 0.3) < 0.45) discard; // small pictures are thinner: give back what they lost
-  base = mix(seen.rgb, vec3(dot(seen.rgb, vec3(0.3, 0.55, 0.15))), vGrey) * vPaint;
+  base = mix(seen.rgb, vec3(dot(seen.rgb, vec3(0.3, 0.55, 0.15))), vGrey > 1.25 ? 0.0 : vGrey) * vPaint;
 #if !defined(NEAR) && !defined(GRASS)
   through = throughCrown(vec3(vEgg.xy, sqrt(max(1.0 - dot(vEgg.xy, vEgg.xy), 0.0)) * 0.9), vToSun);
 #endif
@@ -91,6 +91,16 @@ kind = 5.0;
 #ifdef NEAR
  through = vEgg.x;
 #endif
+ if (vLaid > 0.0) {
+  float light = dot(base, vec3(0.3, 0.55, 0.15));
+#ifdef NEAR
+  float lies = vLaid;
+  if (vLeaf.x >= 0.0) lies *= smoothstep(0.42, 0.86, textureLod(uTrees, vLeaf + vec2(0.0, 0.004), 4.0).a + 0.5 * (textureLod(uGrain, vPlace.xz / 40.0, 0.0).r - 0.5)); // it lies along the middle of a bough, and the tips of the needles look out
+#else
+  float lies = vLaid * smoothstep(0.1, 0.3, light) * smoothstep(-0.02, 0.03, base.g - base.r); // not on the trunk
+#endif
+  base = mix(base, vec3(0.76, 0.8, 0.86) * (0.66 + 0.8 * light), clamp(lies, 0.0, 0.92));
+ }
  diffuseColor.rgb = pow(clamp(base, 0.0, 1.0), vec3(2.2)) * (1.0 - 0.15 * uWet);
 }
 `;

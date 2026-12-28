@@ -5,9 +5,12 @@ import { createSim } from '../src/physics/sim.js';
 import { CRAWLERS } from '../src/physics/crawler.js';
 import { SOILS, pressing, sinks, tyreOf } from '../src/physics/soil.js';
 import { STRIPS } from '../src/physics/surface-lab.js';
+import { KINDS } from '../src/physics/tyre-kinds.js';
 import { PRESSURES, firmer, gives, rolls, stiffness } from '../src/physics/tyre-pressure.js';
 import { createFlex } from '../src/render/flex.js';
 import { readPose } from '../src/render/pose.js';
+import { hasTread, heights, patternOf } from '../src/render/tread.js';
+import '../src/render/treads-more.js';
 import { TYRES } from '../src/render/tyre-fit.js';
 import { outline, tyreGeometry } from '../src/render/tyre.js';
 import { data } from './load.js';
@@ -62,7 +65,9 @@ test('with less air a truck is quicker through sugar sand and sinks less, and on
 });
 
 test('every tyre has a round shoulder, is widest in the middle of its sidewall and has a whole surface', () => {
-  for (const [kind, size] of [['dirt', { r: 4.56, rim: 2.28, half: 1.6, bead: 1.35 }], ['road', { r: 3.5, rim: 2.7, half: 1.4, bead: 1.3 }]]) {
+  const [truck, sports] = [{ r: 4.56, rim: 2.28, half: 1.6, bead: 1.35 }, { r: 3.5, rim: 2.7, half: 1.4, bead: 1.3 }];
+  assert.deepEqual(Object.keys(KINDS).filter(kind => !hasTread(kind)), [], 'a tyre without a tread');
+  for (const [kind, size] of [['dirt', truck], ['mud', truck], ['road', sports], ['re71rs', sports], ['a055', sports]]) {
     const { list, long } = outline(kind, size), widest = list.reduce((a, b) => (b.z > a.z ? b : a));
     assert.ok(widest.d > 1.3 && widest.d < 1.6 && long > size.r - size.rim - 0.3);
     const g = tyreGeometry(kind, size), { position, normal, side } = g.attributes, seen = new Map();
@@ -74,6 +79,11 @@ test('every tyre has a round shoulder, is widest in the middle of its sidewall a
     assert.ok(g.index.count / 3 < 6500, `${kind}: ${g.index.count / 3} triangles`);
   }
   assert.ok(!TYRES.redbull_rb22_2026);
+});
+
+test('each new tread is as open against the old one as the driving takes it to be', () => {
+  const groove = kind => { const h = heights(patternOf(kind)); let sum = 0, n = 0; for (let i = 0; i < h.length; i++) if (Math.abs(i % 1024 - 511.5) < 230) { sum += 1 - h[i]; n++; } return sum / n; }; // the tread is the middle half of the picture
+  for (const [kind, old] of [['mud', 'dirt'], ['re71rs', 'road'], ['a055', 'road']]) near(groove(kind) / groove(old), KINDS[kind].hollow / KINDS[old].hollow, 0.05, kind);
 });
 
 test('a tyre that only rolls throws hardly any dirt, however little air is in it', () => {

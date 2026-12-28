@@ -8,10 +8,12 @@ import { GLASS, PAINT } from './materials.js';
 import { REAL_WHEELS } from '../physics/car-data.js';
 import { mounted, sidewall } from '../physics/tyre-size.js';
 import { toGeometry } from '../world/objects.js';
+import { hasTread } from './tread.js';
 import { createTyres } from './tyre.js';
 import { SLICKS, TYRES, tyreIn, withoutSpare } from './tyre-fit.js';
 import { wheelGeometry, wheelLayout } from './wheels.js';
 
+let bolted; // render/accessories/, loaded with the first truck that has something fitted
 let volk; // render/wheels/volk.js, loaded with the first car that wears one of its wheels
 const WHEEL = 3.74; // the wheel radius the physics turns spin with
 const ROLL_AT = 3; // height the body rolls and pitches around
@@ -40,7 +42,9 @@ export function createCar(model, kinds, inside, shade) {
   };
   const casts = (geometry, parent) => { const m = new Mesh(geometry, caster); m.castShadow = true; m.layers.enable(COVER); parent.add(m); used.push(geometry); return m; };
 
-  const fit = TYRES[model.id], bodyShape = shape(parts.body, fit?.spare && withoutSpare(model, fit.spare)), shell = place(new Mesh(bodyShape.geometry), parts.body);
+  const fit = TYRES[model.id], stays = fit?.spare && withoutSpare(model, fit.spare);
+  let bodyShape = shape(parts.body, stays);
+  const shell = place(new Mesh(bodyShape.geometry), parts.body);
   shell.receiveShadow = true;
   shell.renderOrder = 1.5; // clear windows go over tyre marks and under smoke
   inner.add(shell);
@@ -49,15 +53,44 @@ export function createCar(model, kinds, inside, shade) {
   inner.add(open);
   used.push(open.geometry);
 
+  let extras, extraKey = ''; // bumpers, rack and so on: one mesh in the scale of the body, whose own parts come off for them
+  /** on: names from physics/accessories.js. */
+  function bolt(id, on) {
+    const key = on.length ? `${id} ${on}` : '';
+    if (key === extraKey) return;
+    extraKey = key;
+    if (extras) { inner.remove(extras); extras.geometry.dispose(); extras = undefined; }
+    const off = key && bolted.without(model, id, on), old = [bodyShape.geometry, solid.geometry, open.geometry], shut = bodyShape.geometry.getAttribute('shut');
+    bodyShape = shape(parts.body, stays && off ? t => stays(t) && off(t) : off || stays);
+    if (shut) bodyShape.geometry.setAttribute('shut', shut);
+    shell.geometry = bodyShape.geometry;
+    solid.geometry = shadowGeometry(bodyShape, parts.body, 1, GLASS);
+    open.geometry = shadowGeometry(bodyShape, parts.body, 0.6, GLASS);
+    used.push(solid.geometry, open.geometry);
+    for (const g of old) { g.dispose(); used.splice(used.indexOf(g), 1); }
+    if (!key) return;
+    const { geometry, materials } = bolted.accessories(id, on, parts.body);
+    extras = place(new Mesh(geometry, materials.map(k => kinds[k])), parts.body);
+    extras.castShadow = extras.receiveShadow = true;
+    extras.layers.enable(COVER);
+    inner.add(extras);
+  }
+
   let spare; // on the back door: the same tyre, with nothing to carry
-  if (fit?.spare) {
-    const { x, y, z, r, half } = fit.spare;
-    spare = createTyres(fit.kind, fit.spare, kinds.tyre(fit.kind), [0]);
+  function addSpare(kind) {
+    const { x, y, z } = fit.spare;
+    if (spare) { inner.remove(spare.mesh); spare.dispose(); }
+    spare = createTyres(kind, fit.spare, kinds.tyre(kind), [0]);
+    spare.kind = kind;
     spare.set(0, move.makeRotationY(-Math.PI / 2).setPosition(x, y, z), false, way.set(0, 1, 0), 0, { side: 0, fore: 0 }, 0.2, 0);
     spare.done();
     inner.add(spare.mesh);
+  }
+  if (fit?.spare) {
+    const { x, y, z, r, half } = fit.spare;
+    addSpare(fit.kind);
     casts(new CylinderGeometry(r, r, 2 * half, 24).rotateZ(Math.PI / 2).translate(x, y, z), inner);
-    used.push(spare);
+    used.push({ dispose: () => spare.dispose() });
   }
 
   const cabin = new Group(), steering = new Group();
@@ -91,9 +124,11 @@ export function createCar(model, kinds, inside, shade) {
     tyres = [];
     unwritten = [];
   }
+  /** Which tyre it wears: one from the SHOP, once that is loaded, or what it comes with. */
+  const tread = () => (hasTread(worn.tread) ? worn.tread : fit?.kind || 'road');
   /** The game's own tyres, one set for each size there is on the car. */
   function addTyres(sizes) {
-    const kind = fit?.kind || 'road', key = s => Object.values(s).map(v => v.toFixed(2)).join();
+    const kind = tread(), key = s => Object.values(s).map(v => v.toFixed(2)).join();
     for (const k of new Set(sizes.map(key))) {
       const first = sizes.findIndex(s => key(s) === k), { size } = layout.w[first], unit = layout.sizes.unit[wheels[first].x > 0 ? 'front' : 'back'];
       const on = sizes.flatMap((s, i) => (key(s) === k ? [i] : [])), rubber = kinds.tyre(kind, kinds.grime && `-${tyres.length}`), t = createTyres(kind, sizes[on[0]], rubber, on);
@@ -145,12 +180,16 @@ export function createCar(model, kinds, inside, shade) {
     },
     /** Where its tyres are: [{ x, z, r, wide, of: number in the physics }]. */
     get feet() { return wheels.map((w, i) => ({ x: w.x, z: w.z + w.middle + w.out, r: layout?.w[i].r || w.r, wide: w.wide, of: w.of })); },
-    /** look: from lookOf(). ride: height setting in millimetres. paint, finish: '#rrggbb'. builtin: the Mustang. id: the car, for its wheel sizes. clearGlass: see-through windows, if there is something to see. */
+    /** look: from lookOf(). ride: height setting in millimetres. paint, finish: '#rrggbb'. builtin: the Mustang. id: the car, for its wheel sizes. clearGlass: see-through windows, if there is something to see. tread: a tyre from the SHOP, from KINDS in physics/tyre-kinds.js. extras: names of the accessories that are bolted on. */
     dress(looks) {
-      const { look, ride = 0, paint, finish, builtin = false, id = model.id, clearGlass = false } = looks, forged = REAL_WHEELS.includes(look.wStyle);
+      const { look, ride = 0, paint, finish, builtin = false, id = model.id, clearGlass = false, extras: on = [] } = looks, forged = REAL_WHEELS.includes(look.wStyle);
       worn = looks;
       drawn.wear(look.livery);
       if (forged && !volk) import('./wheels/volk.js').then(m => { volk = m; if (worn === looks) this.dress(looks); }).catch(e => console.info('No wheels', e)); // until then the car keeps its own wheels
+      if (looks.tread && !hasTread(looks.tread)) import('./treads-more.js').then(() => { if (worn === looks) this.dress(looks); }).catch(e => console.info('No such tyres', e)); // until then it keeps its own
+      if (spare && spare.kind !== tread()) addSpare(tread());
+      if (on.length && !bolted) import('./accessories/index.js').then(m => { bolted = m; if (worn === looks) this.dress(looks); }).catch(e => console.info('No accessories', e));
+      else bolt(id, on);
       kinds.dress({ paint, finish, look, size: meta.dims, body: parts.body, room: inside?.room, lined: meta.lined });
       clear = clearGlass && (!builtin || !!inside);
       if (clear) solid.layers.disable(COVER); else solid.layers.enable(COVER);
@@ -243,6 +282,7 @@ export function createCar(model, kinds, inside, shade) {
     dispose() {
       worn = undefined;
       strip();
+      extras?.geometry.dispose();
       for (const thing of used) thing.dispose();
       drawn.dispose(true);
     },

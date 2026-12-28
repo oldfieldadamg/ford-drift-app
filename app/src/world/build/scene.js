@@ -9,20 +9,15 @@ import { FAR, FAR_TREES, SMALL, TREES, createChunks } from './chunks.js';
 import { addTrackDetail } from './detail.js';
 import { buildDirtPad } from './dirt-pad.js';
 import { buildFeatures, buildGround } from './features.js';
-import { buildMeasured } from './measured.js';
 import { MeshB } from './mesh.js';
-import { buildProvingGround } from './proving-ground.js';
-import { buildRiver } from './river.js';
-import { buildRockTrail } from './rock-trail.js';
 import { createPeople } from './people.js';
-import { buildPark, v30Env, v30Ground, v30Post } from './door.js';
+import { buildMeasured, buildPark, buildProvingGround, buildRiver, buildRockTrail, paintVenue, placesVenue, plantVenue, v30Env, v30Ground, v30Post, wallVenue } from './door.js';
 import { buildNature } from './nature.js';
 import { buildPadScene } from './pads.js';
 import { buildRoads } from './road.js';
 import { v26Scene, v27Scene, v29Crowds, v30Gallery } from './roadside.js';
 import { buildStands } from './stands.js';
 import { addUrban } from './urban.js';
-import { paintVenue, placesVenue, plantVenue, wallVenue } from './venue.js';
 
 /**
  * key    track id, track: sim.track after a start, pad: sim.pad
@@ -77,7 +72,7 @@ export function buildWorld({ key, track: T, pad, zones = false, woods = false, g
   buildMeasured(X);flushWide();
   paintVenue(X);if(zones)v26Scene(X);wallVenue(X);chunks.add(main.a,lift,m=>m===METAL?SMALL:'');main.a.length=0;
   if(T.course){ // the proving ground, the rock trail and the park: things on uneven ground, then what stands in the plain
-   X.flat=new MeshB();(T.park?buildPark:T.rocks?buildRockTrail:T.water?.river?buildRiver:buildProvingGround)(X);flush();chunks.add(X.flat.a,null);buildNature(X);flush();if(gaps)plantGroves(X,gaps);
+   X.flat=new MeshB();X.small=new MeshB();(T.park?buildPark:T.rocks?buildRockTrail:T.water?.river?buildRiver:buildProvingGround)(X);flush();chunks.add(X.flat.a,null);chunks.add(X.small.a,null,()=>SMALL);buildNature(X);flush();if(gaps)plantGroves(X,gaps);
    return {...done(),boards:X.boards,trees:X.trees,camp:X.camp,parked:X.parked};
   }
   const taken=placesVenue(X);flushWide();

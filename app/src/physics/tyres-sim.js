@@ -80,7 +80,7 @@ export function v46Drive(sim,c,inp,w,dt,X,m){
   if(sim.as48&&!vtcManual(sim,c)&&((c.v4pS.g<g0&&inp.throttle>0.5)||(c.v4pS.g>g0&&w-X.vx>3&&X.vx<c.v4pM.vr[g0]*(E.vk||1)*0.8))){c.v4pS.g=g0;c.v4pS.sh=0;}
   const M=c.v4pM,mm=M.kg*(E.m||1),v=Math.max(0,w),a=(r-Math.max(0,wu))*V4PU/Math.max(dt,1e-4);
   const R=(inp.brake>0&&wu>5)?0:0.5*V4P_RHO*M.cda*(E.air||1)*v*v+V4P_CRR*mm*V4P_G*(v>0.05?1:0); // v4pTick took drag off: put it back, the body pays it below
-  return (a*mm*V4P_INERT+R)*(m/mm);}
+  return (a*(mm*V4P_INERT+(E.spins||0))+R)*(m/mm);}
  if(inp.throttle>0){const pw=sim.P.power*(X.boosting?sim.P.boostMul:1);return m*V4PU*pw*inp.throttle*clamp(1-wu/X.mx,0,1);}
  return 0;
 }

@@ -45,6 +45,15 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 
 ## Changelog
 
+### v6.4: Nissan Silvia S13, new tires, truck accessories, and Timber Ridge
+
+- **Nissan Silvia S13.** The K's of 1992 with cabin, dials, gears, performance, engine sound and parts of the real one (`docs/silvia-s13.md`).
+- **New tires.** A mud-terrain for the trucks in the SHOP, treads and sidewalls of their own for the RE-71RS and A055 (`docs/tyres.md`).
+- **Off-road accessories.** Ten parts for the Bronco and the Raptor R, each one shape that follows the truck, with a winch that works (`docs/accessories.md`).
+- **Timber Ridge.** The off-road park grows by 800 m to the east: the Wagon Road through the woods with logs, roots, mud and two trees to squeeze between, Cedar Creek down a stream bed of boulders, Snowline up to a pass, Backside down again, and a Snow Lab with ice, packed snow and 8 to 32 inches of fresh snow. The ground is laser-measured around the Naches Trail in Washington (U.S. Geological Survey, public domain), snow follows tests of the U.S. Army's Cold Regions lab (`docs/offroad-park.md`, `docs/snow.md`).
+- **Tire sizes count.** Height, width and weight of a size change gears, grip and acceleration; cars on their own size drive as before (`docs/wheel-sizes.md`).
+- Online boards start fresh.
+
 ### v6.3: Slow shots before and after a run, and better controls on every device
 
 - **Race start and finish.** Slow shots of the car and the track before a run, its last seconds in slow motion with the result after it (`docs/race-start-and-finish.md`). Settings, View turns them off.

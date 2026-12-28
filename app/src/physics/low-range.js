@@ -1,6 +1,6 @@
 // Low range: the switch between the two models of a truck. In high range it drives as before (step.js, jumps.js, tyres-sim.js); in low range, and always on a rock trail (T.rocks) and at the river (T.crawl), crawler.js drives it.
 // A transfer case only goes into low when the truck hardly moves, so the models change places while it stands. This file also has the driver's feet: soft gas, a hold on hills, and reverse on a new press of the brake.
-import { CRAWLERS, createCrawler } from './crawler.js';
+import { CRAWLERS, createCrawler, shod } from './crawler.js';
 import { v27Collide } from './collide.js';
 import { v4pState } from './drivetrain.js';
 import { engBurst, shakeView, toast, v26Sub } from './events.js';
@@ -10,13 +10,16 @@ import { FEAT, V48_LIQ, terrainAt, v48LiqStep } from './terrain.js';
 import { ageParticles, clock, readInput, stageProgress } from './step.js';
 import { trackQuery } from './track.js';
 import { trailStep } from './trails.js';
+import { NONE, gear } from './parts.js';
+import { AS_SOLD } from './tyre-kinds.js';
 import { CHANGES, PRESSURES } from './tyre-pressure.js';
 import { DIRT, ROCK } from './friction.js';
 import { v45Lock } from './tyres.js';
 import { scrape } from './scrape.js';
 import { belly, front } from './mud.js';
+import { bellyOn, frontOn } from './snow.js';
 import { bodyMarks } from './body-marks.js';
-import { SOILS, groundAt, numberOf, softAt, soilStep } from './soil.js';
+import { POWDER, SOILS, groundAt, numberOf, softAt, soilStep } from './soil.js';
 import { enter, wade } from './wading.js';
 import { clamp, wrapPi } from './util.js';
 import { v26WxGrip } from './weather.js';
@@ -83,21 +86,23 @@ function soften(sim, c, T, s, dt) {
   bodyMarks(c.car.id, s, c.soil.map, hard, (px, py) => groundAt(sim, T, px, py, terrainAt(T, px, py, c.gi)), numberOf, c.soil.scatter);
   hubs.forEach((h, i) => { const own = c.soil.wheels[i]; h.wall = own.wall; h.held = own.held; h.mud = own.pull !== undefined; h.falls = h.mud ? own.falls * own.stands : 0; h.leans = h.mud ? own.leans * own.stands : 0; h.drift[0] = h.drift[1] = 0; });
   s.bed = T.ground ? bedOf(c, s, T.ground) : null;
-  if (T.rocks) hubs.forEach((h, i) => { h.grip = c.soil.wheels[i].ground.deep ? DIRT / ROCK : 1; });
-  else if (T.ground) hubs.forEach((h, i) => { h.grip = h.dry = (c.soil.wheels[i].pull ?? c.soil.wheels[i].ground.grip) / DIRT; });
+  const tread = sim.P.kit?.loose || 1; // on earth. On rock, sand and gravel no difference between treads was measured
+  if (T.rocks) hubs.forEach((h, i) => { h.grip = c.soil.wheels[i].ground.deep ? DIRT / ROCK * tread : 1; });
+  else if (T.ground) hubs.forEach((h, i) => { h.grip = h.dry = (c.soil.wheels[i].pull ?? (c.soil.wheels[i].grips || c.soil.wheels[i].ground.grip) * (isEarth(c.soil.wheels[i].ground.soil) && c.soil.wheels[i].ground.deep ? tread : 1)) / DIRT; });
 }
-const PLACES = 9, ENDS = 15, BUMPER = 0.25, FIRST = [3, 4, 5]; // places under the truck in crawler.js that lie on the mud, and which of them are its front edge; the bumpers come after them, up to ENDS, m2 each
-/** Deep runny mud under a truck: it carries the skid plates only as far as it is strong, clings to them, and the front edge pushes it along. */
+const isEarth = soil => soil === SOILS.loam || soil === SOILS.red;
+const NOTHING = { up: 0, drag: 0 }, PLACES = 9, ENDS = 15, BUMPER = 0.25, FIRST = [3, 4, 5]; // places under the truck in crawler.js that lie on the mud, and which of them are its front edge; the bumpers come after them, up to ENDS, m2 each
+/** Deep runny mud or snow under a truck: it carries the skid plates only as far as it is strong, clings to them, and the front edge pushes it along. */
 function bedOf(c, s, at) {
-  const { wheels } = c.soil, wet = wheels.filter(w => w.ground.soil.wet && w.ground.deep > 0.05);
+  const { wheels } = c.soil, wet = wheels.filter(w => (w.ground.soil.wet || w.ground.soil.snow) && w.ground.deep > 0.05);
   if (wet.length < 3) return null;
   const { soil } = wet[0].ground, { truck } = s, wide = truck.width * 0.8, each = 1000 * wide * (truck.wheels.front - truck.wheels.back) / METRE / PLACES, v = Math.max(0, s.speed());
   const under = Array.from({ length: ENDS }, (_, i) => { const p = s.points[i], [x, y] = [0, 1].map(k => s.X[k] * p[0] + s.Y[k] * p[1] + s.Z[k] * p[2]); return at((s.x + x) * METRE, -(s.y + y) * METRE).deep; }); // down to solid ground: a ridge between two ruts can hold the truck up
   return (deep, i) => {
     if (i >= ENDS) return null;
-    const { up, drag } = belly(soil, Math.min(deep, under[i]));
+    const all = under[i], { up, drag } = soil.snow ? all > 0.02 ? bellyOn(Math.min(deep, all), all, soil.fresh) : NOTHING : belly(soil, Math.min(deep, all));
     if (i >= PLACES) return { under: under[i], up: up * 1000 * BUMPER, drag: drag * 1000 * BUMPER };
-    return { under: under[i], up: up * each, drag: drag * each + (FIRST.includes(i) ? front(soil, deep, v) * 1000 * wide / 3 * deep : 0) };
+    return { under: under[i], up: up * each, drag: drag * each + (FIRST.includes(i) ? (soil.snow ? all > 0.02 ? frontOn(Math.min(deep, all), all, soil.fresh) : 0 : front(soil, deep, v) * deep) * 1000 * wide / 3 : 0) };
   };
 }
 
@@ -153,8 +158,8 @@ export function tryRange(sim, c, T) {
   return true;
 }
 
-function take(c, T) {
-  const s = c.crawl = createCrawler(CRAWLERS[c.car.id], METRE, groundOf(c, T), hardOf(T, () => c.gi)), { low } = c, r = s.truck.wheels.radius;
+function take(sim, c, T) {
+  const { P } = sim, s = c.crawl = createCrawler(gear.equipped(shod(CRAWLERS[c.car.id], P.size || AS_SOLD, P.kit || NONE), c.car.id, P.kit), METRE, groundOf(c, T), hardOf(T, () => c.gi)), { low } = c, r = s.truck.wheels.radius;
   s.place(c.x / METRE, -c.y / METRE, -c.a, clamp((c.vx * Math.cos(c.a) + c.vy * Math.sin(c.a)) * V4PU, -SLOW, SLOW));
   s.range = low.range;
   s.inflate(low.psi);
@@ -166,6 +171,7 @@ function take(c, T) {
 }
 /** Back to the model of high range: it finds its own height and starts with its springs at rest. */
 function leave(c) {
+  c.rope = null;
   c.spin = c.spinR = c.crawl.hubs[0].angle * c.crawl.truck.wheels.radius / 3.74;
   Object.assign(c, { crawl: null, z: null, vz: 0, wheels: null, w46: null, w46air: false, pvf: 0, v4pspin: false, v4px: null });
   if (c.v4pS) c.v4pS = v4pState();
@@ -184,7 +190,8 @@ function feet(low, s, inp, dt) {
   low.still = Math.abs(v) < 0.1 && !(go > 0) && !(stop > 0) ? low.still + dt : 0;
   low.gas += clamp(go - low.gas, -6 * dt, (crawl ? 1.2 : 2.5) * dt);
   low.brake += clamp(stop - low.brake, -8 * dt, (crawl ? 3 : 5) * dt);
-  if (low.brake > FIRM && Math.abs(v) < 0.1 || s.Z[2] < 0.35 && !(go > 0)) low.hold = true; // as a truck's Auto Hold does. On its side the driver stands on the brake too
+  if (s.rope && !(stop > 0)) low.hold = false; // the winch holds the truck
+  else if (low.brake > FIRM && Math.abs(v) < 0.1 || s.Z[2] < 0.35 && !(go > 0)) low.hold = true; // as a truck's Auto Hold does. On its side the driver stands on the brake too
   if (low.hold && low.gas > 0.02 && !(stop > 0)) { // it lets go as soon as the engine carries the truck, so that it does not roll back
     const way = s.back ? -1 : 1;
     if (way * s.drive >= s.truck.mass * 9.81 * s.X[2] * way * s.truck.wheels.radius / METRE || low.gas > 0.9) low.hold = false;
@@ -194,7 +201,7 @@ function feet(low, s, inp, dt) {
 
 /** One step of a run with crawler.js, in place of drive() and what goes with it. */
 export function crawlStep(sim, c, T, dt) {
-  if (!c.crawl) take(c, T);
+  if (!c.crawl) take(sim, c, T);
   const s = c.crawl, { low } = c, { truck, hubs } = s, inp = readInput(sim), wait = c.cd > 0;
   c.gas = inp.throttle;
   if (clock(sim, c, inp, dt)) return;
@@ -205,7 +212,8 @@ export function crawlStep(sim, c, T, dt) {
   const pedals = feet(low, s, inp, dt);
   const want = inp.steer - c.steer, v = s.speed(), base = (truck.wheels.front - truck.wheels.back) / METRE;
   c.steer += clamp(want, -3.5 * dt, 3.5 * dt);
-  s.grip = (T.rocks ? ROCK : DIRT) * v26WxGrip(sim, c, on, true) * (c.liq ? V48_LIQ[c.liq].grip : 1);
+  const tread = sim.P.kit?.loose || 1;
+  s.grip = (T.rocks ? ROCK : T.ground ? DIRT : DIRT * tread) * v26WxGrip(sim, c, on, true) * (c.liq ? V48_LIQ[c.liq].grip : 1);
   const lock = truck.lock * Math.PI / 180, useful = Math.min(lock, Math.atan(base * s.grip * 9.81 / Math.max(v * v, 0.1)) + PAST);
   const angle = c.steer * (sim.save.opts.sss === false ? lock : useful + (lock - useful) * Math.abs(c.steer)); // full steering is full lock at every speed, as in a real truck; half of it stays near what the tyres can use
   s.manual = sim.save.opts.gears === 'manual';
@@ -217,6 +225,7 @@ export function crawlStep(sim, c, T, dt) {
   show(c, T, s, angle / v45Lock(sim));
   soften(sim, c, T, s, dt);
   if (T.water) wade(sim, c, T, s, dt);
+  if (c.rope) gear.winchStep(sim, c);
   const was = [c.x, c.y, c.vx, c.vy, c.av], edge = 60;
   for (const [k, u, most] of [['x', 'vx', T.ww - edge], ['y', 'vy', T.wh - edge]]) if (c[k] < edge || c[k] > most) { c[k] = clamp(c[k], edge, most); c[u] = 0; }
   if (c.cones.length) conesStep(sim, c, dt);
@@ -249,12 +258,12 @@ function show(c, T, s, steer) {
 
 /** What the driver feels, hears and sees of it: dust from spinning wheels, steel on rock, a truck on its side. */
 function feel(sim, c, T, s, low, dt) {
-  const some = () => sim.env.random() - 0.5, dust = T.rocks || c.soil?.wheels[0].ground.soil === SOILS.red ? [0.72, 0.52, 0.38] : [0.62, 0.52, 0.36], ca = Math.cos(c.a), sa = Math.sin(c.a), { wheels } = s.truck;
+  const some = () => sim.env.random() - 0.5, snow = c.soil?.wheels[0].ground.soil.snow, dust = snow ? POWDER : T.rocks || c.soil?.wheels[0].ground.soil === SOILS.red ? [0.72, 0.52, 0.38] : [0.62, 0.52, 0.36], ca = Math.cos(c.a), sa = Math.sin(c.a), { wheels } = s.truck;
   s.hubs.forEach((h, i) => {
     if (h.load < 300 || h.slip < 1.2 || s.water?.wheels[i] > 0.05 || c.parts.length > 300 || sim.env.random() > dt * 30 * Math.min(1, h.slip / 5)) return;
     const f = i < 2 ? wheels.front : wheels.back, l = (i % 2 ? -1 : 1) * wheels.side;
     if (c.soil?.wheels[i].ground.soil.sticky) { c.parts.push({ x: c.x + ca * f - sa * l, y: c.y + sa * f + ca * l, h: c.z + 3 + c.gp * f, vx: c.vx * 0.5 - ca * h.slip * 5 + some() * 16, vy: c.vy * 0.5 - sa * h.slip * 5 + some() * 16, vh: 8 + Math.min(20, h.slip * 3) * sim.env.random(), l: 0, m: 0.25 + sim.env.random() * 0.3, r: 2 + sim.env.random() * 3, c: SOILS.mud.tint, a: 0.7 }); return; } // mud does not raise dust, but a brown spray
-    c.parts.push({ x: c.x + ca * f - sa * l, y: c.y + sa * f + ca * l, h: c.z + 1 + c.gp * f, vx: c.vx * 0.2 - ca * h.slip * 3 + some() * 12, vy: c.vy * 0.2 - sa * h.slip * 3 + some() * 12, vh: 5 + sim.env.random() * 8, l: 0, m: 0.5 + sim.env.random() * 0.6, r: 3 + sim.env.random() * 4, c: dust, a: 0.8 });
+    c.parts.push({ x: c.x + ca * f - sa * l, y: c.y + sa * f + ca * l, h: c.z + 1 + c.gp * f, vx: c.vx * 0.2 - ca * h.slip * 3 + some() * 12, vy: c.vy * 0.2 - sa * h.slip * 3 + some() * 12, vh: 5 + sim.env.random() * 8, l: 0, m: 0.5 + sim.env.random() * 0.6, r: 3 + sim.env.random() * 4, c: dust, a: snow ? 0.4 : 0.8 });
   });
   scrape(sim, c, T, s, dt);
   low.scraped = Math.max(0, low.scraped - dt);
