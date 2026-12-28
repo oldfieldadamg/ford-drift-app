@@ -33,7 +33,7 @@ export function createShopping(m, calm, load = () => import('./shop/room.js').th
         if (!calm) m.screen.animate([{ opacity: 0.1 }, { opacity: 1 }], { duration: 350, easing: 'ease-out' });
       }
       if (here) {
-        const up = room.lift.step(dt, m.stage.car, m.sim, pose, m.part, calm);
+        const up = room.lift.step(dt, m.stage.car, m.sim, pose, m.part);
         m.button.show(room.lift.up);
         m.stage.drawIn(m.sim, pose, m.showroom.view(pose, size, { width: m.screen.clientWidth, height: m.screen.clientHeight }, dt, { ...ROOM, up }));
       }

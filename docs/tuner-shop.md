@@ -43,7 +43,7 @@ Sources: bendpak.com, SP-7XLF flyer 5175993 and LR-60P 5175728; tiresupplynetwor
 - Then the body goes up alone while the springs let the wheels hang, by the travel that `jumps.js` has for this car (`droop` in `springsOf()`), and the tyres get round again. Only then the wheels leave the floor.
 - It stops when the wheels just clear the floor (`LIFT.clear`), and the camera's eye never goes below the car's sills: most models are empty underneath, and higher up one saw that (Adam, Dec 27: "doesn't go as high").
 - The shade on the floor gets lighter the higher the car is: `body` in `room.js` has the height of sills, roof and tyres.
-- For players who asked their device for less movement the car is up at once.
+- It always rides, also when the device is set to reduce motion: a car that jumps up looked broken on Adam's iPhone (Dec 28), and one thing that moves slowly in a picture that stands still is not what that setting is about.
 
 After a change: `node --test app/test/lift.test.js`, `node tools/drive-next.mjs menu --only=visit`.
 

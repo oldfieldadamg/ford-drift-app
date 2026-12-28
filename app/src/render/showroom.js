@@ -6,9 +6,9 @@ const SPIN = 0.12, REST = 4, FOV = 34, RAD = Math.PI / 180; // radians per secon
 /**
  * area: the element where the car is to be seen; dragging there turns it, a wheel or two fingers bring it closer.
  * With .strip around it (the garage on a phone) the car fills the area as far as it can.
- * still: true for players who asked their device for less movement.
+ * still(): the player has switched moving cameras off in the menus.
  */
-export function createShowroom(area, still = false) {
+export function createShowroom(area, still = () => false) {
   let turn = 0.65, up = 0.2, near = 1, idle = REST, pinch = 0;
   const held = new Map(), spread = () => { const [a, b] = [...held.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
   area.addEventListener('pointerdown', e => { held.set(e.pointerId, [e.clientX, e.clientY]); area.setPointerCapture?.(e.pointerId); if (held.size === 2) pinch = spread(); });
@@ -27,7 +27,7 @@ export function createShowroom(area, still = false) {
     view(pose, size, screen, dt, room) {
       idle += dt;
       const high = room?.up || 0;
-      if (!still && idle > REST && !held.size) turn += SPIN * dt;
+      if (!still() && idle > REST && !held.size) turn += SPIN * dt;
       const box = area.getBoundingClientRect(), full = !!area.closest('.strip'), len = size.len || 52, h = size.h || 14;
       const long = full ? Math.abs(Math.sin(turn)) * len + Math.abs(Math.cos(turn)) * len * 0.45 : len; // as wide as it is seen, so from the front it comes closer
       const perPixel = Math.max(long * (full ? 1 : 1.12) / Math.max(60, box.width), h * (full ? 1.7 : 2.1) / Math.max(60, box.height)); // the whole car fits into the area
