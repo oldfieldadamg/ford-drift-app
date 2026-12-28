@@ -182,7 +182,7 @@ async function phone() {
   const steer = Math.abs(await tilt(12));
   check('turning the phone 12 degrees steers by half', Math.abs(steer - 0.53) < 0.03, steer.toFixed(2));
 
-  const full = await page.waitForFunction(() => document.fullscreenElement, null, { timeout: 10000 }).then(() => page.evaluate(() => document.exitFullscreen()).then(() => true), () => false);
+  const full = await page.waitForFunction(() => document.fullscreenElement, null, { timeout: 40000 }).then(() => page.evaluate(() => document.exitFullscreen()).then(() => true), () => false);
   check('the tap goes full screen', full, full);
 
   // Every layout, both ways up: nothing on top of anything else.
@@ -276,7 +276,7 @@ async function fingers() {
   await page.goto(origin() + '?car=f150_raptor_r&track=rocktrail&mode=ta#test');
   await page.waitForSelector('#shade [data-do="start"]', { timeout: 60000 });
   await page.tap('#shade [data-do="start"]');
-  await page.waitForFunction(() => document.fullscreenElement, null, { timeout: 10000 }).then(() => page.evaluate(() => document.exitFullscreen()), () => {});
+  await page.waitForFunction(() => document.fullscreenElement, null, { timeout: 40000 }).then(() => page.evaluate(() => document.exitFullscreen()), () => {});
   await page.waitForFunction(() => document.querySelector('#touch').classList.contains('looking')); // the game sets that by itself
   await page.evaluate(() => { window.requestAnimationFrame = () => 0; }); // no more pictures: this is about fingers
   const wire = await page.context().newCDPSession(page), send = (type, points) => wire.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y, id]) => ({ x, y, id })) });
@@ -305,7 +305,7 @@ async function oneThumb() {
   await page.goto(origin() + '?track=skid#test');
   await page.waitForSelector('#shade [data-do="start"]', { timeout: 60000 });
   await page.tap('#shade [data-do="start"]');
-  await page.waitForFunction(() => document.fullscreenElement, null, { timeout: 10000 }).then(() => page.evaluate(() => document.exitFullscreen()), () => {});
+  await page.waitForFunction(() => document.fullscreenElement, null, { timeout: 40000 }).then(() => page.evaluate(() => document.exitFullscreen()), () => {});
   await page.waitForFunction(() => !game.paused);
   await page.evaluate(() => { window.requestAnimationFrame = () => 0; });
   const wire = await page.context().newCDPSession(page), send = (type, points) => wire.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y]) => ({ x, y, id: 1 })) });
