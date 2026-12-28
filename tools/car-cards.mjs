@@ -32,6 +32,9 @@ const data = await page.evaluate(async ([ids, W, H, quality]) => {
     const car = scene.children.filter(o => o.isGroup && o.rotation.order === 'YZX').sort((p, q) => size(q) - size(p))[0]; // see car.js; the drone and rivals have fewer parts
     for (const o of scene.children) if (!o.isLight && !o.target) o.visible = o === car;
     scene.fog.density = 0;
+    const shaded = () => { let is = false; car.traverse(o => { is ||= !!o.geometry?.attributes.shut; }); return is; };
+    for (let k = 0; k < 50 && !shaded(); k++) await new Promise(done => setTimeout(done, 100)); // the shade in its gaps comes a moment later
+    renderer.glow = false; // it would spread the white behind the car over the car
     const a = state.a + 0.95, far = 330, up = 0.16, at = [state.x, (state.z || 0) + h * 0.47, state.y], fov = 2 * Math.atan(Math.max(len * 0.98, h * 3.1, 48) * H / W / 2 / far) * 180 / Math.PI * 1.05;
     const eye = [at[0] + Math.cos(a) * far, at[1] + Math.sin(up) * far, at[2] + Math.sin(a) * far], Colour = scene.fog.color.constructor;
     const shot = c => { scene.background = new Colour(c); renderer.draw({ eye, target: at, fov, near: 100 }, at); pen.drawImage(document.querySelector('canvas'), 0, 0, W * 2, H * 2); return pen.getImageData(0, 0, W * 2, H * 2); };

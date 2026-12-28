@@ -11,7 +11,7 @@ import { MeshoptSimplifier } from 'three/addons/libs/meshopt_simplifier.module.j
 import { withPoints } from '../app/src/core/lighter.js';
 import { writeCar } from './write-car.mjs';
 
-const ID = 'redbull_rb22_2026', PLAIN = 0, PAINT = 1, TAIL = 3, METAL = 10, PICTURE = 11, LIVERY = 12, LOGO = 13; // as in render/materials.js and livery.js
+const ID = 'redbull_rb22_2026', PLAIN = 0, PAINT = 1, TAIL = 3, METAL = 10, PICTURE = 11, LIVERY = 13, LOGO = 14; // as in render/materials.js and livery.js
 const data = fs.readFileSync(process.argv[2]), head = data.readUInt32LE(12), gltf = JSON.parse(data.subarray(20, 20 + head)), bin = data.subarray(28 + head);
 const { dims, wheels } = JSON.parse(fs.readFileSync(new URL(`../app/data/models/${ID}.json`, import.meta.url), 'utf8'));
 

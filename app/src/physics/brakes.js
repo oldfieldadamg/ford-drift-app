@@ -5,11 +5,15 @@ const V4P_BRK={
  mustang:{b60:94,src:'Mustang Dark Horse: 60-0 in 94 ft (Edmunds; Car and Driver measured 70-0 in 142 ft, a softer stop). The SC\'s own figures are not published yet.'},
  chevrolet_corvette_c8:{b70:154,src:'Car and Driver test: 70-0 in 154 ft.'},
  ford_gt_2017:{b60:95,src:'MotorTrend test: 60-0 in 95 ft.'},
+ ford_gt40_1968:{b60:112,est:true,src:'Estimate: 60-0 in about 112 ft (vented Girling discs, race tires of 1968, no ABS). No published test found.'},
  f150_raptor_r:{b70:190,est:true,src:'Estimate: 70-0 in about 190 ft (no published test found; typical for a 6,000 lb truck on all-terrain tyres).'},
  toyota_ae86_trueno:{b60:140,est:true,src:'Estimate: 60-0 in about 140 ft (1980s tyres and brakes).'},
+ bmw_525i_e34_1990:{b70:182,est:true,src:'Estimate: 70-0 in about 182 ft (302 mm vented front discs, ABS, 205 mm tires of 1990). No published test found.'},
  redbull_rb22_2026:{b60:55,est:true,src:'Estimate: 60-0 in about 55 ft (F1 cars brake at 4-5 g at high speed, much less at low speed).'},
+ ford_shelby_gt500_2020:{b60:94,src:'MotorTrend test with the Carbon Fiber Track Pack: 60-0 in 94 ft (100 ft without it).'},
  ford_mustang_mach1_2021:{b60:94,src:'60-0 in 94 ft (28.7 m, fastestlaps.com list).'},
  porsche_911_gt3rs_992_2023:{b70:133,src:'Car and Driver test: 70-0 in 133 ft.'},
+ porsche_911_turbo_s_2021:{b70:139,src:'Car and Driver test: 70-0 in 139 ft.'},
  ford_bronco_4dr_2022:{b60:149,src:'Consumer Reports dry test: 60-0 in 149 ft.'}
 };
 const TESTED_SINCE={ // tests that came out or were found after v4.8; its recordings keep the old figures

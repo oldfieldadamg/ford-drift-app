@@ -1,8 +1,8 @@
 // Pictures on a car model, for what colours alone cannot show: badges, lamps, dashes. One picture a car (an atlas), at app/data/models/<id>.webp.
 // A model has them if its meta says picture: true and parts have uv (see core/model.js). Points of material PICTURE then show the picture instead of
-// their own colour. That colour is the picture's average there: small copies, the Workshop and a picture that did not load use it.
+// their own colour, and points of COAT their own colour times the picture. A point's colour is the picture's average there: small copies, the Workshop and a picture that did not load use it.
 import { SRGBColorSpace, Texture } from 'three';
-import { PICTURE, PLAIN } from './materials.js';
+import { COAT, PICTURE, PLAIN } from './materials.js';
 
 const known = new WeakMap(); // model: its texture. The car and the cockpit share it
 
@@ -16,16 +16,14 @@ function textureOf(model) {
  * Returns { of(number), dispose() }. dispose(true) also frees the picture; it is sent again if the model is used once more.
  */
 export function materialsFor(model, kinds) {
-  let own;
-  const plain = kinds[PLAIN], shown = () => {
-    if (own) return own;
-    own = plain.clone();
-    Object.assign(own, { map: textureOf(model), vertexColors: false, alphaTest: 0.5, onBeforeCompile: plain.onBeforeCompile, customProgramCacheKey: plain.customProgramCacheKey });
-    Object.defineProperty(own, 'envMap', { get: () => plain.envMap }); // the sky can change while the car is there
-    return own;
+  const own = {}, plain = kinds[PLAIN], looks = { [PICTURE]: [plain, { vertexColors: false, alphaTest: 0.5 }], [COAT]: [kinds[COAT], {}] }, shown = k => {
+    if (own[k]) return own[k];
+    const [like, more] = looks[k], m = own[k] = Object.assign(like.clone(), { map: textureOf(model), ...more, onBeforeCompile: like.onBeforeCompile, customProgramCacheKey: like.customProgramCacheKey });
+    Object.defineProperty(m, 'envMap', { get: () => like.envMap }); // the sky can change while the car is there
+    return m;
   };
   return {
-    of: k => (model.picture && (k === PICTURE ? shown() : model.liveryOf?.(k, kinds, textureOf(model)))) || kinds[k] || plain,
-    dispose(all) { own?.dispose(); own = undefined; if (all) known.get(model)?.dispose(); },
+    of: k => (model.picture && (looks[k]?.[0] ? shown(k) : model.liveryOf?.(k, kinds, textureOf(model)))) || kinds[k] || plain,
+    dispose(all) { for (const k in own) { own[k].dispose(); delete own[k]; } if (all) known.get(model)?.dispose(); },
   };
 }

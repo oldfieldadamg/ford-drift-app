@@ -24,12 +24,16 @@ export const CHASSIS = {
 // hz: how fast the car bobs on its front and rear springs. roll: degrees it leans for each g. psi: tyre pressure on the door, front and rear. camber: degrees, front and rear; less than 0: the wheels lean in at the top. beam: the rear wheels sit on one stiff axle, which does not lean with the body. diff: between the driven wheels; with all-wheel drive that is the one behind, and the one in front is open.
 const SETUP = {
   mustang: { hz: [1.6, 1.75], roll: 1.8, psi: [33, 33], camber: [-1.2, -1.1], diff: 'torsen' },
+  ford_shelby_gt500_2020: { hz: [1.4, 1.65], roll: 1.9, psi: [33, 33], camber: [-1.2, -1.2], diff: 'torsen' }, // springs of 251 and 914 lb/in (Ford)
   ford_mustang_mach1_2021: { hz: [1.5, 1.65], roll: 2.2, psi: [33, 33], camber: [-1, -1.5], diff: 'torsen' },
   ford_mustang_gtd_2025: { hz: [2, 2.2], roll: 1.2, psi: [33, 33], camber: [-1.8, -1.6], diff: 'electronic' },
   ford_gt_2017: { hz: [1.8, 1.9], roll: 1, psi: [30, 30], camber: [-1.2, -1.4], diff: 'electronic' },
+  ford_gt40_1968: { hz: [1.9, 2], roll: 1.2, psi: [27, 30], camber: [-0.8, -0.8], diff: 'clutch' },
   chevrolet_corvette_c8: { hz: [1.5, 1.6], roll: 1.8, psi: [30, 30], camber: [-1, -1], diff: 'electronic' },
   porsche_911_gt3rs_992_2023: { hz: [2.1, 2.3], roll: 1.2, psi: [33, 38], camber: [-1.5, -1.5], diff: 'electronic' },
+  porsche_911_turbo_s_2021: { hz: [1.75, 1.95], roll: 1.5, psi: [33, 38], camber: [-1, -1.6], diff: 'electronic' },
   toyota_ae86_trueno: { hz: [1.3, 1.4], roll: 3.3, psi: [26, 26], camber: [0, 0], beam: true, diff: 'clutch' },
+  bmw_525i_e34_1990: { hz: [1.15, 1.35], roll: 3.8, psi: [29, 33], camber: [-0.2, -1.6], diff: 'open' },
   cartoon_sports_car_orig: { hz: [1.4, 1.5], roll: 1.6, psi: [33, 38], camber: [-0.8, -1.4], diff: 'clutch' },
   f150_raptor_r: { hz: [1.2, 1.35], roll: 5, psi: [38, 38], camber: [0, 0], beam: true, diff: 'open' },
   ford_bronco_4dr_2022: { hz: [1.3, 1.45], roll: 5.5, psi: [39, 39], camber: [0, 0], beam: true, diff: 'open', locker: true },

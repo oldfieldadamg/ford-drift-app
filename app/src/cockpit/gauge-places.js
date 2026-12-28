@@ -1,7 +1,12 @@
 // Where the working gauges go in a car's own interior. Measured on the models, in units of the car: x forward, y up, z right.
 // A car that is not in the list, such as one from the Workshop, gets them on the dash above the steering wheel's hub.
-import { HIGH, WIDE } from './gauge-faces.js';
 import { GLASS, ray, trianglesOf } from './interior.js';
+
+export const WIDE = 768, HIGH = 288; // the real screens have 1920 x 720 dots, the same shape
+/** Cars whose cabin is a model of its own, with the glass of its gauges in it: see cabin-model.js. */
+const CABINS = ['porsche_911_turbo_s_2021', 'bmw_525i_e34_1990'];
+/** Whether gauge-faces.js draws the real screen of a car. That file is only loaded for one of them. */
+export const hasScreen = id => id === 'mustang' || id === 'f150_raptor_r' || CABINS.includes(id) || Object.hasOwn(SCREENS, id);
 
 /** The screens of the cars in gauge-faces.js: at: its middle, w: its width, lean and turn: see screen() in gauges.js. */
 const SCREENS = {
@@ -9,6 +14,7 @@ const SCREENS = {
   ford_gt_2017: { at: [6.4, 7.68, -2.87], w: 2.5, lean: 0.25 },
   ford_mustang_gtd_2025: { at: [4.15, 8.9, -3.63], w: 3.2, lean: 0.05 },
   ford_mustang_mach1_2021: { at: [4.6, 9.08, -3.66], w: 3.1, lean: 0.2 },
+  ford_shelby_gt500_2020: { at: [4.82, 9.15, -3.7], w: 2.95, lean: 0.2 },
   toyota_ae86_trueno: { at: [5.89, 8.63, 3.98], w: 3.06, lean: 0.15 },
 };
 /** On the standard dash: a tablet in front of the panel where the plain dials would be, high enough for the steering wheel. q: from seatFor(). */

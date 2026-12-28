@@ -80,7 +80,15 @@ function lightOf({ meta, buffer }) {
   return parts.map(p => (p.name === 'body' ? lightOn(p, car, meta.dims) : p.name === 'far' ? lightOn(p, rayTree(corners([p])), meta.dims) : lightOn(p, rayTree(corners([p]))))); // a wheel turns, so only what turns with it counts
 }
 
+/** A cabin that is a file of its own (app/data/cabins/): all its parts stand in one another's light. */
+function cabin(id) {
+  const model = read('cabins', id), parts = model.meta.parts.map(p => readPart(model.buffer, p)), all = rayTree(corners(parts)), even = v => { const f = x => 0.16 + 0.84 * x ** 0.75; return Math.round(f((v >> 3) / 31) * 31) << 3 | Math.round(f((v & 7) / 7) * 7); }, bytes = Buffer.concat(parts.map(p => Buffer.from(lightOn(p, all).map(even)))); // light also comes back from seats and lining
+  fs.writeFileSync(at(`cabins/${id}.shade`), zlib.gzipSync(bytes, { level: 9 }));
+  console.log(`${id}, cabin: ${bytes.length} points`);
+}
+
 function shade(id) {
+  if (fs.existsSync(at(`cabins/${id}.json`))) cabin(id);
   const model = read('models', id), all = lightOf(model), bytes = Buffer.concat(all), file = at(`models-shade/${id}.shade`);
   fs.mkdirSync(at('models-shade/'), { recursive: true });
   fs.writeFileSync(file, zlib.gzipSync(bytes, { level: 9 }));

@@ -3,7 +3,7 @@
 // Points of material LOGO lie on top of it, a hair in front of the panels, and alpha is how much of the logo there is. tools/rb22-picture.py makes both.
 import { MeshPhysicalMaterial } from 'three';
 
-export const LIVERY = 12, LOGO = 13;
+export const LIVERY = 13, LOGO = 14; // after the numbers in materials.js
 
 const BODYWORK = `{
   vec4 printed = texture2D(map, vMapUv);

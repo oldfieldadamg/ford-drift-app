@@ -11,20 +11,27 @@ export const MOTORS = {
   predator: { name: '5.2 V8, supercharged', at: 3, settings: [0.0038358280737805645, 0.004522302302799339, 0.17365564755991175, 0.005245430363542329], even: [0.624, 0.661] },
   ecoboost: { name: '3.5 V6, two turbos', at: 5, settings: [0.003920529903515379, 0.009453739775229904, 0.18483279500754915, 0.006592218537251363], even: [0.724, 0.519] },
   f1: { name: '1.6 V6 turbo of 2026', at: 6, settings: [0.0011660696467052083, 0.006465447728668851, 0.024550056261297915, 0.014539707867585043], even: [0.495, 0.902] },
+  gt40: { name: '4.9 V8 with crossover pipes', at: 9, settings: [0.000355782264990022, 0.0008519761756412323, 0.24863395179839368, 0.029], even: [0.519, 0.309] }, // idle air by hand: with its racing cam it would hardly be heard standing still
   lt2: { name: '6.2 V8', at: 8, settings: [0.0030214288289768317, 0.0029392010544481892, 0.28507389689489276, 0.005518427353752477], even: [0.668, 0.596] },
+  turbos: { name: '3.7 flat six, two turbos', at: 10, settings: [0.0024811031892657616, 0.010014841390999804, 0.22673936652587445, 0.005993755621388555], even: [0.725, 0.539] },
+  m50: { name: '2.5 straight six', at: 11, settings: [0.005128025232123195, 0.004761532272338691, 0.3463058900419138, 0.005181492396125233], even: [0.754, 0.576] },
 };
 
 /** By the car's id. red: as in physics/drivetrain.js. cabin: a truck with a car's engine has a cabin of its own, by its number in cabinOf() of cars.h; seat: makes that one as loud as the others. The Bronco's 2.7 V6 is smaller than the 3.5, but of the same kind. The Cartoon Sports Car is a small 911, so it has a flat six (Adam, Dec 26, 2026). */
 export const SIMULATED = {
   mustang: { motor: 'predator', idle: 750, red: 7500 },
   ford_mustang_gtd_2025: { motor: 'predator', idle: 750, red: 7500 },
+  ford_shelby_gt500_2020: { motor: 'predator', idle: 750, red: 7500 },
   ford_mustang_mach1_2021: { motor: 'coyote', idle: 700, red: 7500 },
   ford_gt_2017: { motor: 'ecoboost', idle: 850, red: 7000 },
-  f150_raptor_r: { motor: 'predator', idle: 700, red: 7000, cabin: 9, seat: 0.8 },
-  ford_bronco_4dr_2022: { motor: 'ecoboost', idle: 700, red: 5800, cabin: 10, seat: 0.54 },
+  ford_gt40_1968: { motor: 'gt40', idle: 900, red: 7000 },
+  f150_raptor_r: { motor: 'predator', idle: 700, red: 7000, cabin: 90, seat: 0.8 },
+  ford_bronco_4dr_2022: { motor: 'ecoboost', idle: 700, red: 5800, cabin: 91, seat: 0.54 },
   chevrolet_corvette_c8: { motor: 'lt2', idle: 650, red: 6500 },
   porsche_911_gt3rs_992_2023: { motor: 'flat6', idle: 900, red: 9000 },
+  porsche_911_turbo_s_2021: { motor: 'turbos', idle: 700, red: 7200 },
   toyota_ae86_trueno: { motor: 'itb', idle: 850, red: 7600 },
+  bmw_525i_e34_1990: { motor: 'm50', idle: 700, red: 6500 },
   redbull_rb22_2026: { motor: 'f1', idle: 4000, red: 12000 },
   cartoon_sports_car_orig: { motor: 'flat6', idle: 800, red: 7000 },
 };
