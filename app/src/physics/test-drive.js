@@ -38,7 +38,7 @@ const hold = (c, mph) => clamp((mph - c.sp * MPH) * 0.4 + 0.25, 0, 1), slide = c
 /** The parts of the test, each some 20 ms of work on a computer, so that a phone can do them one by one. Each adds its results to out. */
 const PARTS = [
   (sim, out, on) => { // a steady bend, steered as far as the tyres hold the most: on asphalt the last tenth turns the front ones past that (road.js)
-    const fast = FAST[on], full = on === 'dirt' ? 1 : 0.9;
+    const fast = FAST[on], full = on === 'dirt' ? 0.3 : 0.9; // on dirt more than that has all four tyres sliding, and then nothing on the car changes how hard it corners
     let n = 0, g = 0, spun = false;
     const c = go(newCar(sim, fast), 4, (t, s) => ({ steer: Math.min(full, t * 2), throttle: hold(s, fast) }), (t, s) => { if (t >= 2.5) { n++; g += Math.abs(s.w46.ay) / 9.81; } return !(spun = slide(s) > SPUN[on]); });
     out.side = spun ? 0 : g / n;
