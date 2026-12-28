@@ -14,6 +14,8 @@ const V4P_SPEC={
   src:'Car and Driver test: 0-60 2.8 s, 1/4 mile 11.2 s @ 122 mph. 495 hp, 3,649 lb, 194 mph (Chevrolet).'},
  ford_gt_2017:{n:'Ford GT (2017)',hp:647,kg:1474,drive:'rwd',front:42,gears:7,v1:52,rpm:7000,gr:[52,73.1,98.3,124.2,155.5,190.7,232.1],shift:0.06,t60:3.0,q:10.8,trap:134,vmax:216,
   src:'Car and Driver test: 0-60 3.0 s, 1/4 mile 10.8 s @ 134 mph (MotorTrend: also 3.0 and 10.8 s). 647 hp, 3,250 lb, 216 mph (Ford).'},
+ ford_gt40_1968:{n:'Ford GT40 Mk I Gulf (1968)',hp:425,kg:1150,drive:'rwd',front:43,gears:5,v1:66,rpm:7000,gr:[66,96,122,147,182],shift:0.22,t60:4.4,t100:8.0,vmax:200,
+  src:'425 hp at 6,000 rpm, 1,075 kg dry, 0-100 mph in about 8.0 s (supercars.net); 1,150 kg with some fuel. 0-60 in 4.4 s is an estimate: a Mk III for the road with 306 hp did 5.1 s and 12.7 s to 100 mph (Car and Driver).'},
  f150_raptor_r:{n:'Ford F-150 Raptor R (2024)',hp:700,kg:2757,drive:'awd',front:56,gears:10,v1:40,rpm:7000,gr:[40,62.9,87.5,106.2,123.6,147.3,187.8,219.9,272.6,295.3],shift:0.14,t60:3.6,q:12.0,trap:112,vmax:114,lim:true,cda:1.3,
   src:'Car and Driver test of the 2023 truck: 0-60 3.6 s, 1/4 mile 12.0 s @ 112 mph, 114 mph limiter. 700 hp, 6,077 lb.'},
  toyota_ae86_trueno:{n:'Toyota AE86 Sprinter Trueno GT-Apex',hp:118,kg:970,drive:'rwd',front:53,gears:5,v1:33.4,rpm:7600,gr:[33.4,59.2,86.5,119.8,139.1],shift:0.35,t60:8.2,q:16.0,vmax:124,
@@ -26,7 +28,7 @@ const V4P_GEAR={
  ford_mustang_gtd_2025:{rpm:7500},ford_mustang_mach1_2021:{rpm:7500},ford_shelby_gt500_2020:{rpm:7500},ford_bronco_4dr_2022:{rpm:5800,gr:[28.8,45.3,63,76.5,89,106.1,135.3,158.4,196.3,212.7]},cartoon_sports_car_orig:{rpm:7000}
 };
 /** What v4.8 had wrong, from the makers' data sheets (docs/vehicle-specs.md): gear ratios, final drive and height of the driven tyre in mm. A rolling tyre is 3% lower than a standing one is tall (305/30R20: 27.2 in, 764 turns a mile). Its recordings keep the old speeds. */
-const RATIOS={mustang:[3.73,691,[3.14,2.05,1.43,1.1,0.86,0.68,0.56]],ford_mustang_mach1_2021:[3.73,703,[3.25,2.23,1.61,1.24,1,0.63]],ford_shelby_gt500_2020:[3.73,697,[3.14,2.05,1.43,1.1,0.86,0.68,0.56]],ford_gt_2017:[3.667,703,[3.397,2.186,1.626,1.285,1.029,0.839,0.634]],chevrolet_corvette_c8:[5.17,691,[2.91,1.76,1.22,0.88,0.65,0.51,0.4,0.33]]};
+const RATIOS={mustang:[3.73,691,[3.14,2.05,1.43,1.1,0.86,0.68,0.56]],ford_mustang_mach1_2021:[3.73,703,[3.25,2.23,1.61,1.24,1,0.63]],ford_shelby_gt500_2020:[3.73,697,[3.14,2.05,1.43,1.1,0.86,0.68,0.56]],ford_gt_2017:[3.667,703,[3.397,2.186,1.626,1.285,1.029,0.839,0.634]],ford_gt40_1968:[3.44,692,[2.23,1.53,1.21,1,0.81]],chevrolet_corvette_c8:[5.17,691,[2.91,1.76,1.22,0.88,0.65,0.51,0.4,0.33]]};
 const NEWER={f150_raptor_r:720}; // hp of the 2024 truck. Its tests are those of the 700 hp truck of 2023, so the fit is that one's, and the 20 hp come on top
 function v4pTrue(id,sp){if(NEWER[id])return {...sp,hp:NEWER[id],tested:sp.hp};const r=RATIOS[id];if(!r)return sp;const [final,d,gears]=r,gr=gears.map(g=>sp.rpm/60*Math.PI*d*0.97/1000/(g*final)/V4P_MPH);return {...sp,gr,gears:gr.length,v1:gr[0]};}
 export const V4P_TPL={

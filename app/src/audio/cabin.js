@@ -13,6 +13,7 @@ const CABINS = {
   ford_shelby_gt500_2020: { at70: 74, full: 89, wall: 21 }, // a Dark Horse on wider, stickier tires
   ford_mustang_mach1_2021: { at70: 72, full: 86, wall: 22 },
   ford_gt_2017: { at70: 78, full: 91, wall: 19 },
+  ford_gt40_1968: { at70: 88, full: 104, wall: 9 }, // a bare race car: thin glass fibre, the engine behind one sheet of metal
   f150_raptor_r: { at70: 69, full: 84, wall: 22 }, // an F-150 on 37 inch all-terrain tyres
   ford_bronco_4dr_2022: { at70: 73, full: 80, wall: 17 },
   chevrolet_corvette_c8: { at70: 74, full: 87, wall: 20 },

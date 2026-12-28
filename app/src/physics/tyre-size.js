@@ -17,6 +17,7 @@ export const STOCK = {
   ford_mustang_mach1_2021: { unit: 10.01, front: [255, 40, 19, 9.5], back: [275, 40, 19, 10] },
   ford_mustang_gtd_2025: { unit: 9.84, front: [325, 30, 20, 11.5], back: [345, 30, 20, 12] },
   ford_gt_2017: { unit: 10.8, front: [245, 35, 20, 8.5], back: [325, 30, 20, 11.5] },
+  ford_gt40_1968: { unit: 10.17, front: [265, 50, 15, 8.5], back: [345, 45, 15, 11] }, // today's sizes closest to the 10.30 and 13.50 x 15 of 1968
   chevrolet_corvette_c8: { unit: 10.84, front: [245, 35, 19, 8.5], back: [305, 30, 20, 11] },
   porsche_911_gt3rs_992_2023: { unit: 10, front: [275, 35, 20, 10], back: [335, 30, 21, 13] },
   toyota_ae86_trueno: { unit: 10.85, front: [195, 60, 14, 7], back: [195, 60, 14, 7] },

@@ -16,6 +16,9 @@
   "g5o": "https://www.mustang6g.com/forums/threads/2020-gt500-instrumented-test-by-motortrend.134285/ (MotorTrend)",
   "gt": "https://media.ford.com/content/dam/fordmedia/Europe/documents/en/2017_GT_Tech_Specs_EU.pdf",
   "gtw": "https://tirewheelguide.com/sizes/ford/gt/2017/",
+  "g40": "https://www.supercars.net/blog/1968-ford-gt40-mark-gulf-oil",
+  "g40r": "https://rmsothebys.com/auctions/mo12/lots/r176-1968-ford-gt40-gulfmirage-lightweight-racing-car",
+  "g40u": "https://www.ultimatecarpage.com/chassis/1078/Ford-GT40-GT40P-1075.html",
   "c8": "https://www.corvsport.com/2020-corvette-specifications/",
   "c8w": "https://tirewheelguide.com/sizes/chevrolet/corvette/2020/",
   "c8g": "https://www.corvetteforum.com/forums/c8-general-discussion/4751175-gear-ratio.html",
@@ -66,6 +69,12 @@
    "known": {
     "height": "the 3D model is like that; only the picture"
    }
+  },
+  "ford_gt40_1968": {
+   "name": "Ford GT40 Mk I, Gulf (1968, chassis P/1075)",
+   "engine": "4.9 L V8, four Weber carburetors",
+   "from": ["g40", "g40r", "g40u"],
+   "real": { "length": 4178, "width": 1778, "height": 1028, "wheelbase": 2413, "trackFront": 1461, "trackBack": 1486, "dry": 1075, "power": 425, "powerAt": 6000, "torque": 395, "gears": [2.23, 1.53, 1.21, 1, 0.81], "final": 3.44, "drive": "rwd", "rimFront": "15x8.5", "rimBack": "15x11", "lugs": 1 }
   },
   "chevrolet_corvette_c8": {
    "name": "Chevrolet Corvette C8 Stingray Z51 (2020)",

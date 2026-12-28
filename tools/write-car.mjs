@@ -8,9 +8,9 @@ import { simpleModel } from '../app/src/core/simple-model.js';
 
 const at = f => new URL('../app/data/' + f, import.meta.url);
 
-/** parts: as from readPart() in app/src/core/model.js. picture: bytes of a .webp file. MeshoptSimplifier has to be ready. Returns the sizes in MB. */
-export function writeCar(id, { dims, wheels, parts, picture }) {
-  const { parts: table, buffer } = packParts(parts), full = { meta: { dims, wheels, ...(picture && { picture: true }), parts: table }, buffer };
+/** parts: as from readPart() in app/src/core/model.js. picture: bytes of a .webp file. panels: the parts that open, for damage later: [{ name, from, to (triangles of the body), hinge: two points on the axis, open: radians }]. lined: its panels all face outwards, so their backs are dark. MeshoptSimplifier has to be ready. Returns the sizes in MB. */
+export function writeCar(id, { dims, wheels, parts, picture, panels, lined }) {
+  const { parts: table, buffer } = packParts(parts), full = { meta: { dims, wheels, ...(picture && { picture: true }), ...(panels && { panels }), ...(lined && { lined }), parts: table }, buffer };
   const write = (folder, model) => {
     fs.mkdirSync(at(folder + '/'), { recursive: true });
     const zip = gzipSync(new Uint8Array(model.buffer), { level: 9 });
