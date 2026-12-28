@@ -27,12 +27,12 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - **Photo textures**: a picture takes 25 to 50% longer on the software renderer. On Adam's iPhone 17 Pro, Dec 25: 60 pictures a second, LOW about 40; Adam pinned it ("40 is fine for now"). No loose rocks at Hell's Gate yet. `drive-next.mjs` takes about half as long again.
 - **Tipping**: only where the crawling model drives (park, rock trail, river). Trees and rocks still do not trip a truck.
 - Dunes: our own choices, not judged by Adam, are the piece of the dunes, the third whoops, sizes of the jumps and names.
-- **Off-road park**, if Adam wants more: Granite Gully, a shelf road, Timber Run, Anvil Canyon, a gravel pit. Open: real grip in high range. Picture time in the park rose 17% in the middle on the software renderer; not measured on a phone.
+- **Off-road park**, if Adam wants more: Granite Gully, a shelf road, Timber Run, Anvil Canyon, a gravel pit.  Picture time in the park rose 17% in the middle on the software renderer; not measured on a phone.
 - **Tyres**, pinned by Adam, Dec 24: the same tyres for opponents, tandem car and ghosts; how soft ground and tyre squish work together; counter-steer help and speed-sensitive steering as "driver aids", perhaps in TUNING, with good defaults off-road. An outside review by another AI (Astra) is done, see above. Adam wants to talk about how limits such as the 3 MB start download were set.
 - **Simulated engine sounds** (`docs/engine-sound.md`), new in 5.7. Adam on the sample page: "a definite improvement"; not heard in the game yet. Ask how it runs on the phone: the cost was never measured there. Settings, Sound, Engine sound goes back to the earlier sounds.
 - **Sound in the driver's seat**, on branch `claude/project-thread-6cdglw`, on `/test/` (`docs/engine-sound.md`). Adam, Dec 26: cartoon car great, trucks fine, Dark Horse "still sounds like the old sound inside". Its engine mounts drowned the exhaust; changed (the GTD too), Adam has not heard it yet. The Mach 1 has the same trait and is unchanged. Adam will listen to the wind later.
 - Not judged by Adam yet: the water in the Proving Ground's crossing. Water in own tracks and on the other dirt tracks is still the old flat splash.
-- Low range has the real dirt grip, 0.68; high range has about 1 g. Adam is asked which one to use.
+- **Real dirt grip**, on branch `claude/project-thread-q0xcm7`, not on `/test/` yet: high range has 0.68 too, for opponents and the racing line as well, plus the push of earth that piles up in front of a tyre sliding sideways ("The same earth in high range" in `docs/soft-ground.md`). Trucks turn about 45% wider at the same speed and lap Badlands 13 s slower. Adam has not driven it; in 5.3 they found that trucks with this grip did not turn enough. Lap times on dirt no longer compare with old ones. What's New: "Real grip on dirt: trucks slide wider, brake longer, and dig in when they slide sideways off the road."
 - The cockpit view: Adam said "not right atm in some cars". Ask which zoom and height they end up with; they could become the usual ones.
 - Opponents leave no ruts yet. Two limits in `jumps.test.js` are a little wider for the soft ground (0.09 s, 32).
 - Counter-steer help only steers now, with the same numbers for every car and truck, and never touches the gas (Adam, Dec 27). So at full gas on dirt trucks slide at about 24 degrees with opposite lock again, instead of 9 with the wheels in the corner; Adam has not driven it yet. ABS, traction and stability control still do nothing on dirt.
@@ -40,7 +40,6 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - Soft ground and water have no measured frame rate on a phone. Adam on the soft ground: "It works fine". Settings > View turns the holes off.
 - `drive-all.mjs proving` reports jumps up to 16 m high (full gas over the 60% hill) and RECOVER that does not help on it (road cars in Drift need a run-up there). Both are as they should be.
 - The car files Adam added on Dec 22 appear to come from commercial games and are not used.
-- Dirt grip is about 1 g, more than real dirt (0.6 to 0.7). Adam left it for now; `Grip on dirt` under Developer changes it.
 - Whoops are 12 inches high; the Dirt Test Track also has 8-inch ones to compare. Adam has not picked.
 - Pinned by Adam for a future version: opponents on the player's full physics (up to seven more cars to calculate, so check phones).
 - Achievements: Adam said hold on Dec 22, so do not remind.

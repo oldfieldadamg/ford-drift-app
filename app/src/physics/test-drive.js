@@ -26,7 +26,7 @@ function go({ sim, c, drift, dirt }, secs, input, see) {
     const inp = { steer: 0, throttle: 0, brake: 0, hand: false, boost: false, ...input(t, c) }, ca = Math.cos(c.a), sa = Math.sin(c.a);
     c.steer += clamp((inp.steer - c.steer), -12 * DT, 12 * DT);
     const along = c.vx * ca + c.vy * sa, across = -c.vx * sa + c.vy * ca, X = { ...flat, mx: P.maxSpeed, dirt, ofr: dirt ? P.dirtK : 0 };
-    const [vf, vl] = drift || dirt ? v46Step(sim, c, inp, along, across, gS, DT, { ...X, loose: drift ? null : looseGround(sim, c, gS, Math.hypot(along, across)) }) : roadStep(sim, c, inp, along, across, gS, DT, X);
+    const [vf, vl] = drift || dirt ? v46Step(sim, c, inp, along, across, gS, DT, { ...X, loose: drift ? null : looseGround(sim, c, gS) }) : roadStep(sim, c, inp, along, across, gS, DT, X);
     c.vx = vf * ca - vl * sa; c.vy = vf * sa + vl * ca; c.a += c.av * DT; c.sp = Math.hypot(vf, vl);
     if (dirt) jumpStep(sim, c, T, DT, { len: c.car.len || 48, wid: c.car.wid || 22 }, ca, sa, vf, 0, { ax: c.w46.ax, ay: c.w46.ay, h: g.h, mass: clamp(+P.mass || 1500, 500, 4500), front: g.b / g.L, turn: c.w46.each, lock: c.d46 }); // the load on each wheel
     if (see?.(t, c) === false) break;

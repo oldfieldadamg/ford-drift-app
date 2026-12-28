@@ -159,7 +159,7 @@ export function drive(sim,c,T,dt){
  g=Math.max(g,0.4);
  const tm=v40On(sim,c,vf),held=!sim.as48&&!tm&&!s46&&!air&&c.gm!=='drag'?hold(sim,c,vf0,vf,vl,gS,dt,T.survey?pressMean(c):1,T.survey&&!c.air?-ONE_G*Math.sin(c.gr||0):0):null;if(held)vf=held.vf; // 5.3: outside Drift the tyres have a limit
  if(!road)c.aids=null;
- if(s46){const X={on,off,dirt,ofr,boosting,mx,press:true},r46=road?roadStep(sim,c,inp,vf,vl,gS,dt,X):v46Step(sim,c,inp,vf,vl,gS,dt,{...X,loose:loose?looseGround(sim,c,gS,Math.hypot(vf,vl)):null});vf=r46[0];vl=r46[1];}
+ if(s46){const X={on,off,dirt,ofr,boosting,mx,press:true},r46=road?roadStep(sim,c,inp,vf,vl,gS,dt,X):v46Step(sim,c,inp,vf,vl,gS,dt,{...X,loose:loose?looseGround(sim,c,gS):null});vf=r46[0];vl=r46[1];}
  else if(!air){if(tm)vl=v40Tyres(sim,c,inp,vf,vl,gS,dt);else if(held){const k=inp.hand||off||dirt?g:g/gS*Math.max(gS,HOLD.stiff);vl-=clamp(vl*(1-Math.exp(-k*dt)),-held.most*dt,held.most*dt);c.tg=null;}else{vl*=Math.exp(-g*dt);c.tg=null;}}
  c.vx=vf*ca-vl*sa;c.vy=vf*sa+vl*ca;
  const sp2=Math.hypot(vf,vl),dir=vf<-30?-1:1;
