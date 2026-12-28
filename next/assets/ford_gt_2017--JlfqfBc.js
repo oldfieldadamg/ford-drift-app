@@ -1,1 +1,0 @@
-var e=new URL(`ford_gt_2017-CoOyRS-0.bin`,import.meta.url).href;export{e as default};

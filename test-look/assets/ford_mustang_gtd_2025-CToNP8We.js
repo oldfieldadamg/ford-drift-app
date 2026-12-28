@@ -1,0 +1,1 @@
+var e=new URL(`ford_mustang_gtd_2025-DnCDTG50.bin`,import.meta.url).href;export{e as default};

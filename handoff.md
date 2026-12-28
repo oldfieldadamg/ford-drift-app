@@ -9,7 +9,7 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - 6.1 on top of 6.0: the 12 real circuits and the Dearborn handling course from map and height data (`docs/real-circuits.md`), scenery, trees and surfaces of each region (`docs/own-scenery.md`, `docs/trees.md`), grown trees with shade, glow and sun rays (`docs/forest.md`), wet roads that mirror (`docs/wet-roads.md`), sense of speed (`docs/speed.md`), a sharp picture from fewer pixels, on by default on phones (`docs/rebuilt-picture.md`), wheels of real makers and real tires (`docs/wheels.md`, `docs/tyres.md`), real gears and specs (`docs/vehicle-specs.md`).
 - It starts the online season `v6.1` empty. Lap times on the device stay, but the real circuits are other roads now, so old times and ghosts there do not compare.
 - Start download 3.030 of 3.05 MB: the drawings of the tracks (`data/track-drawings.json`) and the workshop's tools (`workshop/tools.js`) are loaded when they are first needed.
-- The tighter database rules (`firebase/firestore.rules`) still have to be published by hand in the Firebase console; the game works with the old ones too.
+- The tighter database rules (`firebase/firestore.rules`) are live in Firebase since Dec 26 and the same as the file here; they accept boards of 5.9 to 9.99.
 - Japan's mapping agency (GSI) has not said whether a public game from its heights needs approval. Adam released Minami knowing that. If the agency asks, take the track out. Keep its credit in HELP and README.
 - Going back to v4.8 takes one command and a push: "Releasing" in `CLAUDE.md`.
 - On trial, not in 6.1: the parts shop at `/test-shop/` (branch `claude/project-thread-ddwlg6`).

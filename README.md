@@ -51,6 +51,7 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 - **Setup.** TUNING is SETUP: five simple settings, or every slider that the fitted parts open, with a silent test drive before and after. Free build opens them all and stays off the online boards.
 - **Tuner shop.** The car stands in a workshop on GARAGE, SHOP, SETUP and the Workshop, with a lift that raises it (`docs/tuner-shop.md`).
 - **Cars in a new light.** Reflections of the real track, shade in the gaps, lamps with lenses, glossier windows, straighter panel gaps (`docs/car-look.md`).
+- **Brake and tap.** On phones every button works while another finger holds a pedal or steers.
 - **Real grip on dirt.** 0.68 in high range too, for opponents as well, plus the push of earth that piles up in front of a tire sliding sideways (`docs/soft-ground.md`). Lap and stage times on dirt start again; the old ones stay in the save, unused.
 - Online boards start fresh.
 
