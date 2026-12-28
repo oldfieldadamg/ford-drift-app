@@ -5,7 +5,7 @@ import { elevAt } from '../../physics/terrain.js';
 import { fineAt, inLab, levelled, nearLab, ruttedAt, stripAt } from '../../physics/surface-lab.js';
 import { clamp } from '../../physics/util.js';
 import { CLOSE, ROUGH } from './chunks.js';
-import { parkLook } from './park.js';
+import { parkLook } from './door.js';
 import { soaked, surfaceLook } from './proving-ground.js';
 import { shoreLook } from './river.js';
 import { stoneLook } from './rock-trail.js';

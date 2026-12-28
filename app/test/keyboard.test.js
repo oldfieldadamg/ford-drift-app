@@ -29,11 +29,32 @@ test('all keys are let go when the window loses focus', () => {
 
 test('one press is one action, and browser shortcuts are left alone', () => {
   const { did, send } = setup();
-  for (const c of ['Escape', 'KeyR', 'KeyF', 'KeyC', 'KeyE', 'KeyX']) send('keydown', c);
+  for (const c of ['Escape', 'KeyF', 'KeyC', 'KeyE', 'KeyX']) send('keydown', c);
   send('keydown', 'KeyC', { repeat: true });
-  send('keydown', 'KeyR', { ctrlKey: true });
-  assert.deepEqual(did, ['pause', 'restart', 'reset', 'camera', 'up', 'down']);
+  send('keydown', 'KeyF', { ctrlKey: true });
+  assert.deepEqual(did, ['pause', 'reset', 'camera', 'up', 'down']);
   assert.ok(send('keydown', 'Space').defaultPrevented, 'the page must not scroll');
+});
+
+test('R restarts only when it is held, so that a slip beside E and F does not throw a run away', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { did, send } = setup();
+  send('keydown', 'KeyR');
+  t.mock.timers.tick(200);
+  send('keyup', 'KeyR');
+  t.mock.timers.tick(1000);
+  assert.deepEqual(did, ['restarthint']);
+  send('keydown', 'KeyR');
+  t.mock.timers.tick(499);
+  assert.equal(did.length, 1);
+  t.mock.timers.tick(1);
+  send('keydown', 'KeyR', { repeat: true });
+  send('keyup', 'KeyR');
+  assert.deepEqual(did, ['restarthint', 'restart']);
+  send('keydown', 'KeyR');
+  send('blur');
+  t.mock.timers.tick(1000);
+  assert.equal(did.length, 2, 'another window is in front');
 });
 
 test('typing in the menu does not drive, and Escape still works', () => {

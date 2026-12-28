@@ -45,6 +45,15 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 
 ## Changelog
 
+### v6.3: Slow shots before and after a run, and better controls on every device
+
+- **Race start and finish.** Slow shots of the car and the track before a run, its last seconds in slow motion with the result after it (`docs/race-start-and-finish.md`). Settings, View turns them off.
+- **GT40 cabin.** Made again after 14 photos of real ones, with fine surfaces, shadows inside and windows that mirror (`docs/gt40.md`).
+- **RedCow Racing.** A second livery for the F1 car (`docs/car-look.md`).
+- **Controls on every device.** A turned phone waits for the first touch; handbrake and clutch stand beside the pedals with drag and arrow steering, and a mark shows where a drag began; touch controls make room for keys, a mouse or a controller; R has to be held to restart; lists and START work by controller and keys; the song card stays clear of the car; more room for tracks on a phone held sideways; menus grow with the screen (setting "Size of the menus").
+- The look of the mountain roads and of the off-road park is loaded with those tracks, which keeps the start download under its limit.
+- Online boards start fresh.
+
 ### v6.2: Four new cars, a parts shop and real grip on dirt
 
 - **Four new cars.** Ford GT40 (1968, Gulf), Mustang Shelby GT500, Porsche 911 Turbo S and BMW 525i (E34), with cabins, working gauges, gears, performance and parts of the real ones and simulated engines (`docs/gt40.md`, `docs/gt500.md`, `docs/porsche-turbo.md`, `docs/bmw-525i.md`). The F1 car has its livery as a sharp picture.

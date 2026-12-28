@@ -10,7 +10,7 @@ export const TABS = { drive: 'Driving', controls: 'Controls', view: 'View', soun
 
 /**
  * key: the name in save.opts, as in v4.8. or: the value when nothing is saved. choices: [[value, text]]; min, max, step, show: a slider; neither: a tick box.
- * now: what a change needs at once. 'controls' lays out the phone controls again, 'numbers' works out the car again, 'track' draws the track again at the next start, 'sound' is heard.
+ * now: what a change needs at once. 'controls' lays out the phone controls again, 'numbers' works out the car again, 'track' draws the track again at the next start, 'sound' is heard, 'menus' draws the menus larger.
  */
 export const SETTINGS = [
   { tab: 'drive', key: 'time', or: 90, label: 'Session length', choices: [[60, '60 seconds'], [90, '90 seconds'], [180, '3 minutes'], [0, 'Unlimited (practice)']] },
@@ -25,7 +25,7 @@ export const SETTINGS = [
   { tab: 'controls', key: 'gears', or: 'auto', label: 'Gears', choices: [['auto', 'Automatic (default)'], ['manual', 'Manual: sequential + / \u2212']], now: 'controls' },
   { tab: 'controls', key: 'padCurve', or: 1.3, label: 'Controller steering', min: 1, max: 2.5, step: 0.1, show: curve },
   { tab: 'controls', key: 'rumble', or: true, label: 'Controller vibration' },
-  { tab: 'controls', key: 'touchMode', or: 'auto', label: 'On-screen touch controls', choices: [['auto', 'Auto (phones and tablets)'], ['on', 'Always show'], ['off', 'Off']], now: 'controls' },
+  { tab: 'controls', key: 'touchMode', or: 'auto', label: 'On-screen touch controls', choices: [['auto', 'When you use them (default)'], ['on', 'Always show'], ['off', 'Off']], now: 'controls' },
   { tab: 'controls', key: 'steerMode', or: 'stick', label: 'Touch steering', choices: [['tilt', 'Tilt the phone'], ['stick', 'Drag your thumb'], ['buttons', 'Arrow buttons']], now: 'controls' },
   { tab: 'controls', key: 'tiltSens', or: 1, label: 'Tilt sensitivity', min: 0.5, max: 2, step: 0.05, show: times },
   { tab: 'controls', key: 'tiltInv', or: false, label: 'Invert tilt steering' },
@@ -41,7 +41,7 @@ export const SETTINGS = [
   { tab: 'view', key: 'camGr', or: 4, label: 'Camera in the other race types', choices: cameras, now: 'camera' },
   { tab: 'view', key: 'zoom', or: 1, label: 'Camera zoom', min: 0.6, max: 1.6, step: 0.05, show: times },
   { tab: 'view', key: 'mirrors', or: true, label: 'Cockpit mirrors' },
-  { tab: 'view', key: 'cockpitIn', or: 'own', label: 'Cockpit interior', choices: [['own', 'The car\u2019s own, if it has one (default)'], ['generic', 'Always the general cockpit']] },
+  { tab: 'view', key: 'cockpitIn', or: 'own', label: 'Cockpit interior', choices: [['own', 'The car\u2019s own, if any (default)'], ['generic', 'Always the general cockpit']] },
   { tab: 'view', key: 'detail', or: true, label: 'Detailed surfaces' },
   { tab: 'view', key: 'lush', or: true, label: 'Full forest', now: 'track' },
   { tab: 'view', key: 'shade', or: true, label: 'Shade of the trees' },
@@ -56,6 +56,7 @@ export const SETTINGS = [
   { tab: 'view', key: 'rebuild', or: false, label: 'Sharp picture from fewer pixels' },
   { tab: 'view', key: 'hudStyle', or: 'clean', label: 'Phone screen layout', choices: [['clean', 'Clean: small readouts (default)'], ['top', 'Top: speed at the top'], ['min', 'Minimal: no rev counter or map'], ['classic', 'Classic: the old layout']], now: 'controls' },
   { tab: 'view', key: 'hudSize', or: 1, label: 'Size of the readouts', min: 0.8, max: 1.3, step: 0.05, show: percent, now: 'controls' },
+  { tab: 'view', key: 'menuSize', or: 1, label: 'Size of the menus', min: 1, max: 1.5, step: 0.05, show: percent, now: 'menus' },
   { tab: 'view', key: 'minimap', or: 'auto', label: 'Minimap', choices: [['auto', 'Close up, zooms (default)'], ['north', 'Whole track, north up'], ['rotate', 'Whole track, heading up'], ['off', 'Off']], now: 'controls' },
   { tab: 'view', key: 'meters', or: true, label: 'Tyre load meters', now: 'controls' },
   { tab: 'view', key: 'help', or: true, label: 'Show the keys at the start of a run', now: 'controls' },
@@ -70,7 +71,7 @@ export const SETTINGS = [
   { tab: 'sound', key: 'musicOn', or: true, label: 'Music', now: 'sound' },
   { tab: 'sound', key: 'menuMusic', or: false, label: 'Music in the menu', now: 'sound' },
   { tab: 'sound', key: 'musicSrc', or: 'radio', label: 'Music source', choices: [['radio', 'Radio (default)'], ['synth', 'Built-in eurobeat'], ['file', 'My own music file']], now: 'sound' },
-  { tab: 'sound', key: 'radioStation', or: 'auto', label: 'Radio station', choices: [['auto', 'Auto: follows the race type (default)'], ['drift', 'Drift FM (eurobeat)'], ['offroad', 'Backroad Country'], ['race', 'Night Drive FM (jazz-rock, funk)'], ['lobby', 'Lobby Lounge (smooth jazz)'], ['all', 'All songs']], now: 'sound' },
+  { tab: 'sound', key: 'radioStation', or: 'auto', label: 'Radio station', choices: [['auto', 'Fits the race type (default)'], ['drift', 'Drift FM (eurobeat)'], ['offroad', 'Backroad Country'], ['race', 'Night Drive FM (jazz-rock, funk)'], ['lobby', 'Lobby Lounge (smooth jazz)'], ['all', 'All songs']], now: 'sound' },
   { tab: 'sound', key: 'radioShuffle', or: true, label: 'Shuffle the radio', now: 'sound' },
   { tab: 'sound', key: 'musicTrack', or: 'auto', label: 'Built-in song', choices: [['auto', 'All, one after another'], ...SONGS.map((s, i) => [String(i), s.name])], now: 'sound' },
 

@@ -25,6 +25,10 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - **Lift under the car** (Adam: "Yeah let's give it a try"): `shop/lift.js`; up by itself for Suspension and Drivetrain in the SHOP, elsewhere with the button at the car. Adam, Dec 27: "Make sure lift is appropriate animated, and doesn't go as high", so it now stops when the wheels are 0.3 m off the floor and the camera never looks under the car. First look on the iPhone, Dec 27, 9:10 PM: paint black, grey blocks in the floor, lift up without the car. Causes found and fixed (`docs/tuner-shop.md`); two later pictures from the phone (10:12 and 10:14 PM) show no black paint and no blocks, Adam: "appears to be more gone".
 - To judge: prices (a fifth of the dollars, in credits), whether Simple is enough, and whether locked sliders are welcome.
 
+## On trial on `/test-controls/` since Dec 28, from `claude/project-thread-k3y380` (6.2 plus the open fixes of the device review; not in the live game)
+
+- Adam picked "All nine" on Dec 27: a turned phone waits for the first touch, the song card never lies over the car, more room for tracks sideways, touch controls make room for keys and mouse, a mark for drag steering, handbrake beside the pedals, hold R to restart, lists and START by gamepad and keys, menus that grow with the screen (setting "Size of the menus"). How: "Touch pedals" to "Size of the menus" in `CLAUDE.md`. Meant for the release after 6.2. Tried on simulated devices only.
+
 ## Next
 
 - **Track scenery**, Adam on Dec 27: "Better, we can pick up further refinement later". Ideas: bridges over the track, painted run-off, full paddocks; Haruna and Irohazaka are 1.7% too small and Haruna is 9.8 m wide instead of 7. Frame rate of the rebuilt circuits on a phone is not known.

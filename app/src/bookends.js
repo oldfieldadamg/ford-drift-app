@@ -23,7 +23,7 @@ export function createBookends(m, calm) {
     press: name => shots.press(name),
     /** One of the keys of a run. */
     key(name) {
-      if (shots.now === 'before') { if (name === 'pause') shots.press('start'); if (name === 'tune') shots.press('tune'); } else if (name === 'pause') shots.press('more'); else if (name === 'restart') shots.press('retry');
+      if (shots.now === 'before') { if (name === 'pause') shots.press('start'); if (name === 'tune') shots.press('tune'); } else if (name === 'pause') shots.press('more'); else if (['restart', 'restarthint'].includes(name)) shots.press('retry'); // a tap is enough: there is no run to lose
     },
     close: () => shots?.close(),
   };
