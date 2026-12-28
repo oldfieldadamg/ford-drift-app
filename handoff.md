@@ -2,7 +2,7 @@
 
 Overwrite this file at the end of each session. One page at most: what is in flight, not history.
 
-**Updated:** Dec 28, 2026. **6.3 is released**, after Adam's "Release" (1:18 PM ET; for 6.3 only). Adam wants to try each version once it is live, from one list, instead of many test pages.
+**Updated:** Dec 28, 2026. **6.4 is released**, after Adam's "Yes" (3:19 PM ET; for 6.4 only). Adam wants to try each version once it is live, from one list, instead of many test pages.
 
 ## Now
 
