@@ -57,7 +57,7 @@ test('Ebisu Minami: the same walls and trunks with grown trees, and none on the 
 });
 
 test('every track with trees loads the files of its country', () => {
-  for (const key of Object.keys(TRACKS)) { const T = start(key), set = T.park ? 'trees' : key === 'rocktrail' ? undefined : setFor(T.theme, key); assert.equal(filesFor(key).growth, set, key); }
+  for (const key of Object.keys(TRACKS)) { const T = start(key), set = T.park || T.endless ? 'trees' : key === 'rocktrail' ? undefined : setFor(T.theme, key); assert.equal(filesFor(key).growth, set, key); }
   assert.ok(!hasGroves('city') && !hasGroves('touge'));
 });
 

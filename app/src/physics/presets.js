@@ -2,6 +2,7 @@
 import { CAR, PARAM_DEFS, TYRES } from './car-data.js';
 import { setupTune } from './chassis.js';
 import { curCar, lookOf, refreshParams, setLook, setTune, tuneOf, v27DriveOfDefault, v47Base, v47BbIdeal, v48HasOffMode, v48NoKit, v48Soft } from './cars.js';
+import { isEndless } from './endless-door.js';
 import { persist, toast } from './events.js';
 import { isFree, isOpen, modeUnder } from './parts.js';
 import { v26Ensure } from './settings.js';
@@ -56,7 +57,7 @@ function keepEdits(sim,car,key){
  const t=Object.fromEntries(Object.entries(tuneOf(sim,car.id)).filter(([k,v])=>v!==p.t[k])),ty=lookOf(sim,car).tyre,all=((sim.save.edits||={})[car.id]||={});
  if(Object.keys(t).length||(p.ty&&ty!==p.ty))all[key]={t,ty};else delete all[key];}
 export function v38Mode(sim){ // which drive-mode choice counts: the race type, or the ground: the off-road park, dirt tracks
- const m=(sim.save.gm&&sim.save.gm.mode)||'drift';return m==='drag'||!v48OffTrack(sim,sim.save.track)?m:['offroad','dirttest','proving','rocktrail','river','park'].includes(sim.save.track)?'offroad':'dirt';
+ const m=(sim.save.gm&&sim.save.gm.mode)||'drift';return m==='drag'||!v48OffTrack(sim,sim.save.track)?m:isEndless(sim.save.track)||['offroad','dirttest','proving','rocktrail','river','park'].includes(sim.save.track)?'offroad':'dirt';
 }
 /** The drive mode the race type (or the ground) starts this car on. */
 export function v51Default(sim,car){v38State(sim);const id=v38Mode(sim);return v48Key(car,sim.save.gmTune[id]||V38_DEF[id]||'mine');}

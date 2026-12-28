@@ -2,6 +2,7 @@
 import { v39Ok } from '../modes/tandem.js';
 import { v48HasOffMode } from '../physics/cars.js';
 import { CRAWLERS } from '../physics/crawler.js';
+import { ENDLESS, isEndless } from '../physics/endless-door.js';
 import { genTrack } from '../physics/track-gen.js';
 import { surfaceOf } from '../physics/own-tracks.js';
 import { REGION } from '../world/region.js';
@@ -19,7 +20,7 @@ const BUILT_IN = {
   proving: 'Truck Proving Ground', rocktrail: 'Sandstone Trail', river: 'River Crossing',
 };
 /** Trails, only for trucks with a low range. */
-export const ONLY_LOW = ['rocktrail', 'river', 'park'];
+export const ONLY_LOW = ['rocktrail', 'river', 'park', ...Object.keys(ENDLESS)];
 const DIRT = ['offroad', 'dirttest', 'proving', ...ONLY_LOW];
 /** Dirt tracks are for trucks and SUVs only. own: { id: sketch } of the tracks the player drew. */
 export const isDirt = (track, own = {}) => (Object.hasOwn(own, track) ? surfaceOf(own[track]) === 'dirt' : DIRT.includes(track));
@@ -32,11 +33,11 @@ const CIRCUITS = [...Object.keys(REAL), 'ddc']; // built from map and height dat
 const TOUGE = { haruna: 'Mt. Haruna', irohadown: 'Irohazaka downhill', irohaup: 'Irohazaka uphill' };
 const MOUNTAIN = { haruna: 'haruna', irohadown: 'iroha', irohaup: 'iroha' };
 /** { [track id]: short name } */
-export const TRACKS = { ...BUILT_IN, ...PARK, ...REAL, ...SURVEYED, ...TOUGE };
+export const TRACKS = { ...BUILT_IN, ...PARK, ...ENDLESS, ...REAL, ...SURVEYED, ...TOUGE };
 
 const TREELESS = ['skid', 'depot', 'rocktrail'];
 /** Which data files a track needs: { touge: mountain or undefined, survey: bool, growth: set of core/growth.js, also: a second one }. */
-export const filesFor = track => ({ also: track in PARK && 'cascades', touge: MOUNTAIN[track], survey: track in SURVEYED || track in PARK || CIRCUITS.includes(track), growth: MOUNTAIN[track] || track in SURVEYED ? 'woods' : TREELESS.includes(track) ? undefined : REGION[track] || (DIRT.includes(track) ? 'trees' : 'michigan') });
+export const filesFor = track => ({ also: (track in PARK || track === 'endlesstrail') && 'cascades', touge: MOUNTAIN[track], survey: track in SURVEYED || track in PARK || CIRCUITS.includes(track), growth: MOUNTAIN[track] || track in SURVEYED ? 'woods' : TREELESS.includes(track) ? undefined : REGION[track] || (DIRT.includes(track) ? 'trees' : 'michigan') });
 
 /** Race types: tandem is Drift behind a lead car. */
 export const MODES = { drift: 'Drift', tandem: 'Tandem drift', ta: 'Time attack', race: 'Race', drag: 'Drag run' };
@@ -52,7 +53,8 @@ export function modesFor(track, own = {}) {
 
 /** The track after this one that has the same race type, on the same side (road, dirt or trail), or undefined: there is one Drag Strip. allowed(track): may the car go there? */
 export function trackAfter(track, mode, own = {}, allowed = () => true) {
-  const trail = ONLY_LOW.includes(track), dirt = isDirt(track, own), list = Object.keys({ ...TRACKS, ...own }).filter(t => modesFor(t, own).includes(mode) && isDirt(t, own) === dirt && ONLY_LOW.includes(t) === trail), at = list.indexOf(track);
+  if (isEndless(track)) return Object.keys(ENDLESS).find(t => t !== track && allowed(t));
+  const trail = ONLY_LOW.includes(track), dirt = isDirt(track, own), list = Object.keys({ ...TRACKS, ...own }).filter(t => modesFor(t, own).includes(mode) && isDirt(t, own) === dirt && ONLY_LOW.includes(t) === trail && !isEndless(t)), at = list.indexOf(track);
   return [...list.slice(at + 1), ...list.slice(0, Math.max(0, at))].find(allowed);
 }
 

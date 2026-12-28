@@ -42,7 +42,7 @@ export function joinPoints(chunks) {
 }
 
 /** Draws the listed pieces of its geometry in one call, the way three.js draws a BatchedMesh, but without a place for each piece: the points already are where they belong. */
-class Pieces extends Mesh {
+export class Pieces extends Mesh {
   isBatchedMesh = true;
   _matricesTexture = null;
   _indirectTexture = null;

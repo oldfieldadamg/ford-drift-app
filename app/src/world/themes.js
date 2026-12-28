@@ -19,6 +19,10 @@ export const THEMES={
   ground:[.5,.43,.28],runoff:[.56,.46,.32],asphalt:[.55,.43,.3],mtn:[[.56,.42,.32],[.72,.58,.46]],snow:false,dirt:true},
  park:{skyTop:[.16,.38,.78],skyHor:[.8,.86,.9],sun:[-.52,.55,.42],sunCol:[1.62,1.42,1.12],ambSky:[.44,.5,.61],ambGnd:[.26,.24,.17],fog:[.8,.83,.84],fogDen:.00006,
   ground:[.36,.42,.21],runoff:[.42,.41,.38],asphalt:[.5,.4,.28],mtn:[[.5,.56,.6],[.52,.6,.68]],snow:false,dirt:true,photos:['snow'],snowFrom:12835},
+ endlessdunes:{skyTop:[.2,.42,.78],skyHor:[.86,.86,.82],sun:[.45,.39,.8],sunCol:[1.6,1.4,1.08],ambSky:[.46,.51,.6],ambGnd:[.36,.31,.22],fog:[.86,.83,.75],fogDen:.00012,
+  ground:[.86,.76,.59],runoff:[.8,.7,.52],asphalt:[.7,.6,.45],mtn:[[.7,.62,.5],[.78,.7,.58]],snow:false,dirt:true},
+ endlesstrail:{skyTop:[.16,.38,.78],skyHor:[.8,.86,.9],sun:[-.5,.56,.44],sunCol:[1.62,1.42,1.12],ambSky:[.44,.5,.61],ambGnd:[.27,.24,.18],fog:[.8,.83,.84],fogDen:.00012,
+  ground:[.36,.38,.22],runoff:[.42,.41,.38],asphalt:[.5,.4,.28],mtn:[[.5,.56,.6],[.52,.6,.68]],snow:false,dirt:true,photos:['snow'],snowFrom:1},
  canyon:{skyTop:[.16,.36,.74],skyHor:[.82,.84,.86],sun:[-.52,.58,-.42],sunCol:[1.66,1.44,1.12],ambSky:[.44,.49,.6],ambGnd:[.36,.24,.17],fog:[.84,.77,.7],fogDen:.00007,
   ground:[.7,.53,.4],runoff:[.7,.47,.32],asphalt:[.72,.46,.31],mtn:[[.62,.36,.26],[.7,.5,.42]],snow:false,dirt:true}
 };

@@ -8,7 +8,7 @@ import { createSim } from '../src/physics/sim.js';
 import { SHOTS, filmed } from '../src/render/gimbal.js';
 import { data } from './load.js';
 
-const OFF = ['offroad', 'dirttest', 'proving', 'rocktrail', 'river', 'park'], TRUCKS = ['f150_raptor_r', 'ford_bronco_4dr_2022'];
+const OFF = ['offroad', 'dirttest', 'proving', 'rocktrail', 'river', 'park', 'endlessdunes', 'endlesstrail'], TRUCKS = ['f150_raptor_r', 'ford_bronco_4dr_2022'];
 const dirt = { raw: [[0, 0], [600, 0], [600, 400], [0, 400]], opts: { surf: 'dirt' } }, newSim = (save = {}, over = {}) => createSim({ save, ...data, ...over });
 
 test('only trucks and SUVs drive on dirt, and every car on the road', () => {

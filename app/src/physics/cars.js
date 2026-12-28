@@ -3,6 +3,7 @@ import { hasAids } from './aids.js';
 import { CAR, LIVERIES, LOOK_DEF, PARAM_DEFS, STRIPES, TYRES, VKINDS, WFINS, WSTYLES } from './car-data.js';
 import { CRAWLERS } from './crawler.js';
 import { v4pInfo } from './drivetrain.js';
+import { isEndless } from './endless-door.js';
 import { kitOf, tuneIn } from './parts.js';
 import { v48OffTrack } from './track.js';
 import { sizeOn } from './tyre-kinds.js';
@@ -94,7 +95,7 @@ export function v48Allowed(car){return !!car&&!v48NoKit(car);} // on dirt: every
 /** May this car drive this track? 'yes', 'never' (a formula car on dirt), 'trucks' (dirt tracks are for trucks and SUVs only; in v4.8, `as48`, every car could go there) or 'low' (a rock trail or the river: only with a low range, see crawler.js). Also for a track whose file is not loaded yet, such as the off-road park. */
 export function mayDrive(sim,car,id){
  if(v48OffTrack(sim,id)&&!v48Allowed(car))return 'never';
- const T=sim.TRACK_DEFS[id];if((T?T.rocks||T.crawl:id==='park')&&!Object.hasOwn(CRAWLERS,(car||{}).id))return 'low';
+ const T=sim.TRACK_DEFS[id];if((T?T.rocks||T.crawl:id==='park'||isEndless(id))&&!Object.hasOwn(CRAWLERS,(car||{}).id))return 'low';
  return T&&(T.trucksOnly||!sim.as48&&!sim.anyCar&&v48OffTrack(sim,id))&&!v48HasOffMode(car)?'trucks':'yes';}
 /** The level of an upgrade of v4.8, for its recordings. The game has parts instead (parts.js). */
 export function upLevel(sim,k){const {up,upOff}=sim.save;return !sim.as48||upOff&&upOff[k]?0:(up&&up[k])||0;}
