@@ -3,14 +3,17 @@
 // The built-in Mustang comes out of the live game, the others from cars/. The format is described in app/src/core/model.js.
 // The small copies for the other cars in a race go to app/data/models-small/.
 // Dense models lose triangles that nobody can see: see app/src/core/lighter.js.
-// Not the AE86: that one in cars/ is only for v4.8 and the recordings, the game's own comes from tools/ae86.mjs.
+// Not the AE86 and the F1 car: those in cars/ are only for v4.8 and the recordings, the game's own come from tools/ae86.mjs and tools/rb22.mjs.
 // The cars' settings in app/data/cars/ come from tools/golden.mjs.
 import fs from 'node:fs';
 import { MeshoptSimplifier } from 'three/addons/libs/meshopt_simplifier.module.js';
 import { carFileModel, readCarFile } from '../app/src/core/car-file.js';
-import { LIMITS, lighter } from '../app/src/core/lighter.js';
+import { LIMITS, lighter, withPoints } from '../app/src/core/lighter.js';
 import { markTail, readPart } from '../app/src/core/model.js';
-import { smoothGlass } from '../app/src/core/smooth-glass.js';
+import { outerGlass, smoothGlass } from '../app/src/core/smooth-glass.js';
+import { patchHole } from '../app/src/core/patch-holes.js';
+import { smoothPanels } from '../app/src/core/smooth-panels.js';
+import { rayTree } from './ray-tree.mjs';
 import { writeCar } from './write-car.mjs';
 
 const at = f => new URL('../' + f, import.meta.url), exact = b => b.buffer.slice(b.byteOffset, b.byteOffset + b.length);
@@ -32,9 +35,26 @@ function carFile(name) {
 
 const simplify = part => lighter(part, LIMITS[part.name] || LIMITS.other, MeshoptSimplifier);
 
-const UNEVEN = ['f150_raptor_r']; // its windscreen has torn reflections without it
+const UNEVEN = ['f150_raptor_r', 'ford_bronco_4dr_2022', 'ford_mustang_mach1_2021', 'porsche_911_gt3rs_992_2023', 'ford_mustang_gtd_2025']; // their windows have torn reflections without it
+const ROUGH = ['ford_mustang_mach1_2021', 'porsche_911_gt3rs_992_2023', 'ford_mustang_gtd_2025'], panels = (id, p) => (ROUGH.includes(id) && p.name === 'body' ? smoothPanels(p) : p); // zigzag gaps
+// Where the Dark Horse's model lacks triangles: the trunk lid under the wing, the lower edge of the rear panel, and between its lamps.
+const PAINT = 1, HOLES = { mustang: [
+  { axis: 1, way: 1, low: [-24.4, -9], high: [-20.6, 9], level: 10.15, skin: m => m === PAINT, mat: PAINT, col: [20, 40, 110] },
+  { axis: 0, way: -1, low: [6.4, -8.4], high: [8.4, 8.4], level: 20, mat: PAINT, col: [20, 40, 110] },
+  ...[-9.4, 4.8].map(z => ({ axis: 0, way: -1, low: [8.4, z], high: [10, z + 4.6], level: 18, mat: 0, col: [12, 12, 13] })),
+] };
+const whole = (id, part) => (part.name === 'body' ? (HOLES[id] || []).reduce(patchHole, part) : part);
+
+// Stickers that lost their picture and are only a red smear: low and high corner of each (the second is mirrored to the other side). There is paint behind them.
+const SMEARS = { f150_raptor_r: [[[-11.1, 10.8, -1.7], [-11, 12.3, 1.7]], [[-26.8, 13.3, 10.15], [-17, 15.1, 11.5]]] }, PLAIN = 0;
+function clean(id, part) {
+  const { pos, idx, mat, sc, c } = part, boxes = part.name === 'body' && SMEARS[id];
+  if (!boxes) return part;
+  const place = i => [0, 1, 2].map(j => pos[i * 3 + j] * sc + c[j]), smear = k => boxes.findIndex(([low, high]) => [0, 1, 2].every(j => { const [x, y, z] = place(idx[k + j]), at = [x, y, low[2] > 0 ? Math.abs(z) : z]; return at.every((v, q) => v >= low[q] && v <= high[q]); })) >= 0;
+  return withPoints(part, idx.filter((_, k) => mat[idx[k]] !== PLAIN || !smear(k - k % 3)));
+}
 await MeshoptSimplifier.ready;
-const only = process.argv.slice(2), cars = [['mustang', mustang()], ...fs.readdirSync(at('cars/')).filter(f => f.endsWith('.drcar.json') && !f.startsWith('Toyota_AE86')).map(carFile)];
+const only = process.argv.slice(2), cars = [['mustang', mustang()], ...fs.readdirSync(at('cars/')).filter(f => f.endsWith('.drcar.json') && !/^(Toyota_AE86|Red_Bull_RB22)/.test(f)).map(carFile)];
 for (const [id, { dims, wheels, parts }] of cars.filter(([id]) => !only.length || only.includes(id))) {
-  writeCar(id, { dims, wheels, parts: parts.map(simplify).map(p => (UNEVEN.includes(id) ? smoothGlass(p) : p)) });
+  writeCar(id, { dims, wheels, parts: parts.map(p => (UNEVEN.includes(id) ? smoothGlass(simplify(outerGlass(panels(id, clean(id, p)), rayTree))) : simplify(whole(id, p)))) });
 }

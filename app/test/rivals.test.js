@@ -57,6 +57,14 @@ test('only the fastest ghost is kept, and ghosts from before 5.3 are not used', 
   assert.doesNotThrow(() => openGhosts({ getItem() { throw new Error(); }, setItem() { throw new Error(); } }).store('x', { t: 1, d: [] }));
 });
 
+test('ghosts on dirt from before 6.2 are not used, those on asphalt are', () => {
+  const kept = { 'frd_next_g53|a|spa': '{"t":50,"d":[1]}', 'frd_next_g53|a|offroad': '{"t":50,"d":[1]}' };
+  const g = openGhosts({ getItem: k => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; }, removeItem: k => delete kept[k] }, key => key.endsWith('offroad'));
+  assert.deepEqual([g.load('a|spa').t, g.load('a|offroad')], [50, null]);
+  g.store('a|offroad', { t: 60, d: [2] });
+  assert.equal(g.load('a|offroad').t, 60);
+});
+
 test('clearing the ghosts leaves v4.8\'s alone', () => {
   const kept = { 'frd_g|a|b': '{"t":50,"d":[1]}', 'frd_next_g|a|b': '{"t":45,"d":[2]}', 'frd_next_g53|a|b': '{"t":60,"d":[2]}', other: '1' };
   const storage = new Proxy(kept, { get: (t, k) => ({ getItem: n => t[n] ?? null, setItem: (n, v) => { t[n] = v; }, removeItem: n => delete t[n] })[k] ?? t[k] });

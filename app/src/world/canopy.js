@@ -5,6 +5,7 @@ const SIDE = 192, GAP = 14, CELL = 24; // squares along a side, their size in un
 const STEPS = [26, 62, 110, 175, 260, 380, 560]; // how far towards the sun it looks, in units
 const soft = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 
+export const CANOPY_WIDE = SIDE * GAP; // units until the picture of the shade repeats
 /** For all materials that lie in the forest: the same objects for every one of them. */
 export const CANOPY = { uCanopy: { value: null }, uWoods: { value: 0 }, uShaded: { value: 0 }, uBeyond: { value: 0.45 }, uSunWay: { value: new Vector3(0, 1, 0) } };
 /** For the cars: how much of the sun reaches the player's, 0 to 1. */

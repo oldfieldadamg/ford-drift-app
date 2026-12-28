@@ -175,7 +175,7 @@ ${PHOTO_LOOK}
   else if (is(11.0)) { wetness = uWet * 0.3 * puddle; base *= 1.0 - 0.15 * uWet - 0.12 * wetness; }
   else base *= 1.0 - 0.12 * uWet;
  }
- diffuseColor.rgb = pow(base, vec3(2.2));
+ diffuseColor.rgb = pow(max(base, 0.0), vec3(2.2));
 #endif
 `;
 const ROUGH = `
@@ -199,7 +199,7 @@ if (uLamp > 0.0) {
 }
 if (is(4.0) || is(10.0) || max(wetness, goo) > 0.0) {
  vec3 eye = normalize(vPlace - cameraPosition), n = inverseTransformDirection(normal, viewMatrix), r = reflect(eye, n);
- float edge = pow(1.0 - max(dot(n, -eye), 0.0), 4.0);
+ float edge = pow(1.0 - clamp(dot(n, -eye), 0.0, 1.0), 4.0);
  vec3 seen = mix(uGroundLight, uSkyLight * 1.6, clamp(r.y * 0.6 + 0.5, 0.0, 1.0));
  if (is(4.0)) outgoingLight += seen * (0.25 + 0.7 * edge);
  else if (is(10.0)) outgoingLight += seen * (0.35 * diffuseColor.rgb + 0.1);

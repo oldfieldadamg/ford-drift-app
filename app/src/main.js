@@ -5,6 +5,7 @@ import { soundDefaults } from './audio/music.js';
 import { firstDefaults, isIOS, isPhone, wantsTouch } from './core/device.js';
 import { blockZoom, goFull, wantsHomeScreenTip } from './core/fullscreen.js';
 import { openGhosts } from './core/ghosts.js';
+import { dirtKey } from './core/new-grip.js';
 import { loadCar, onBytes, loadFor, loadSettings, loadTrack } from './core/load.js';
 import { createLoop } from './core/loop.js';
 import { endRun } from './core/results.js';
@@ -13,7 +14,9 @@ import { listSavedCars } from './core/saved-cars.js';
 import { VERSION } from './core/version.js';
 import { mergeInput, stagingInput } from './input/input.js';
 import { createTilt } from './input/tilt.js';
+import { secondFinger } from './input/second-finger.js';
 import { createTouch } from './input/touch.js';
+import { fillShelves } from './physics/parts.js';
 import { createSim } from './physics/sim.js';
 import { pickOf, placeFor, remember, sideOf, typeName } from './core/sides.js';
 import { cameraKey, nextCamera, savedCamera } from './render/camera.js';
@@ -29,6 +32,8 @@ import { createController } from './controller.js';
 import { createCrafting } from './crafting.js';
 import { createCrawling } from './crawling.js';
 import { createFilming } from './filming.js';
+import { createShopping } from './shopping.js';
+import { liftButton } from './ui/lift-button.js';
 import { createSeating } from './seating.js';
 import { createCars } from './players-cars.js';
 import { createSounds } from './sounds.js';
@@ -43,7 +48,7 @@ import { createMenu } from './ui/menu.js';
 import { createFrameRate } from './ui/frame-rate.js';
 import { createNavigation } from './ui/navigate.js';
 import { createPanel } from './ui/panel.js';
-import { whatsNew } from './ui/settings.js';
+import { whatsNew } from './ui/whats-new.js';
 import { loadScenery } from './world/scenery.js';
 const at = id => document.getElementById(id);
 const hud = createHud(document.body);
@@ -58,10 +63,10 @@ function browserStorage() { try { return window.localStorage; } catch { return u
 
 async function start() {
   loading.take();
-  const ghosts = openGhosts(browserStorage()), file = openSave(browserStorage(), ghosts.clear), saved = await listSavedCars(Object.keys(CARS)), own = saved.cars;
+  const ghosts = openGhosts(browserStorage(), key => dirtKey(key, file.data?.custom)), file = openSave(browserStorage(), ghosts.clear), saved = await listSavedCars(Object.keys(CARS)), own = saved.cars;
   const choice = choose(location.search, file.data, own), direct = namesRun(location.search); // direct: straight into the run that the page address names
   onBytes(share => loading.step(0.5 + share * 0.35, 'Loading the car'));
-  const [scenery, files, shipped, firstCar] = await Promise.all([loadScenery(), direct ? loadFor(choice, file.data).catch(e => { console.info(e); choice.track = 'skid'; choice.mode = 'drift'; return loadTrack('skid'); }) : loadTrack(PARKED), loadSettings(), loadCar(choice.car, Object.hasOwn(own, choice.car)).catch(e => { if (choice.car === 'mustang') throw e; console.info(e); })]);
+  const [scenery, files, shipped, firstCar] = await Promise.all([loadScenery(), direct ? loadFor(choice, file.data).catch(e => { console.info(e); choice.track = 'skid'; choice.mode = 'drift'; return loadTrack('skid'); }) : loadTrack(PARKED), loadSettings(), loadCar(choice.car, Object.hasOwn(own, choice.car)).catch(e => { if (choice.car === 'mustang') throw e; console.info(e); }), fillShelves(file.data)]);
   await loading.step(0.88, 'Building the garage');
   const stage = createStage(document.querySelector('canvas'), scenery), cars = createCars(stage, shipped, saved), { renderer, ground } = stage, rivals = createRivals(renderer.scene, own, renderer.warm, stage.insideOf);
   const tilt = createTilt(window, isIOS(window)), touch = createTouch(at('touch'), tilt, does), rate = createFrameRate(at('fps'), () => sim.save.opts.fps, new URLSearchParams(location.search).has('fps'));
@@ -87,6 +92,7 @@ async function start() {
   const newSim = (save, data) => createSim({ save, ...data, cars: cars.all, ghost: ghosts.load, onEvent: (type, d) => events[type]?.(d) });
   const trackLook = o => `${o.zones !== false} ${o.props !== false}`; // settings that change what is built
   const light = env => rivals.setEnv(env);
+  stage.onMirror = light;
 
   /** Loads a car and a track and starts a run. If anything fails, everything is still as it was. */
   async function open(want, files) {
@@ -192,7 +198,7 @@ async function start() {
   }
 
   const game = {
-    get sim() { return sim; }, choice, build: () => building.builder.show(), edit: id => building.builder.show({ id }), sounds, report: reporting.open, get own() { return Object.keys(own); }, broken: cars.broken, get workshop() { return crafting; }, get online() { return online; }, show: page => menu.show(page),
+    get sim() { return sim; }, choice, build: () => building.builder.show(), edit: id => building.builder.show({ id }), sounds, report: reporting.open, get own() { return Object.keys(own); }, broken: cars.broken, get workshop() { return crafting; }, get online() { return online; }, show: page => menu.show(page), shop: part => menu.shop(part),
     get canResume() { return !!run && !sim.state.over && (!sim.state.from || sim.state.from === (sim.save.parkStart || 'camp')) && ['car', 'track', 'mode'].every(k => run[k] === choice[k]) && ['sky', 'tod'].every(k => run.weather[k] === choice.weather[k]) && sim.garage.allowed(run.track) === 'yes'; },
     pick(change) {
       const sun = change.mode && (change.weather || choice.weather) === choice.weather && weatherFor(choice, change.mode);
@@ -365,6 +371,7 @@ async function start() {
     advance(dt, mergeInput(keys.read(), pad.read(), staging ? stagingInput(now) : now));
   });
   blockZoom(window, () => touch.on && !paused);
+  secondFinger(window);
   const screen = document.querySelector('canvas'), isUpright = () => screen.clientHeight > screen.clientWidth; let upright = isUpright();
   new ResizeObserver(() => { // not on every change: a phone's address bar must not take the thumbs off the pedals
     if (upright !== (upright = isUpright()) && touch.on && !menu.open) controls();
@@ -373,11 +380,13 @@ async function start() {
 
   const pose = {}, showroom = createShowroom(menu.area, calm);
   const filming = createFilming({ get sim() { return sim; }, stage, cars, choice, light, get home() { return menu.home; } }, calm);
+  const shopping = createShopping({ get sim() { return sim; }, stage, showroom, get page() { return menu.page; }, get part() { return menu.part; }, button: liftButton(menu.area), screen }, calm);
   function draw(blend, dt, time) {
+    shopping.leave();
     const { state, params, save } = sim;
     blendPose(before, after, blend, pose);
     rivals.update(blend, pose);
-    hud.update(state, { track: sim.track, save, maxSpeed: params.maxSpeed, others: rivals, view: sim.cam.yaw, engine: sounds.sound.revs.share, dials: camera.cockpit && !stage.cockpit?.own, aids: sim.aids }, dt);
+    hud.update(state, { track: sim.track, save, maxSpeed: params.maxSpeed, shot: params.kit.shot, others: rivals, view: sim.cam.yaw, engine: sounds.sound.revs.share, dials: camera.cockpit && !stage.cockpit?.own, aids: sim.aids }, dt);
     const seen = Object.assign({ len: state.car.len, h: state.car.h, maxSpeed: params.maxSpeed, boosting: state.boosting }, pose);
     const view = stage.look(sim, seen, { camera, zoom: save.opts.zoom, time, around: crawling.frame(dt), driver: seating.now }, dt);
     view.roll = tilt.horizon(tilting() && !camera.top, opts(), dt);
@@ -387,6 +396,7 @@ async function start() {
     loading.done();
   }
   function drawMenu(dt) {
+    if (shopping.draw(crafting.size || sim.garage.car, dt)) { loading.done(); return; }
     const standing = stage.settle(sim, readPose(sim.state)), size = { width: screen.clientWidth, height: screen.clientHeight }, view = filming.view(standing, size, dt) || showroom.view(standing, crafting.size || sim.garage.car, size, dt);
     if (stage.hills) view.eye[1] = Math.max(view.eye[1], stage.hills.height(view.eye[0], view.eye[2]) + 12);
     stage.draw(sim, standing, view, dt);
@@ -421,7 +431,7 @@ async function start() {
     const { createTestHooks } = await import('./test-hooks.js');
     window.game = createTestHooks({
       get sim() { return sim; }, get paused() { return paused; }, get choice() { return choice; }, get camera() { return camera; }, set camera(c) { camera = c; }, get sharp() { return sharp; }, get shown() { return cars.shown; },
-      renderer, touch, hud, rivals, stage, crawling, seating, filming, replay, sounds, menu, builder: building.builder, workshop: crafting, online, pause, finish: press.finish, advance, draw, drawMenu, toMenu,
+      renderer, touch, hud, rivals, stage, crawling, seating, filming, shopping, replay, sounds, menu, builder: building.builder, workshop: crafting, online, pause, finish: press.finish, advance, draw, drawMenu, toMenu,
       open(want) { free = true; return open(want); },
       stand() { before = stage.settle(sim, readPose(sim.state)); after = { ...before }; return after; },
     });

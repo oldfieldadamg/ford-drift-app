@@ -1,6 +1,8 @@
 // Four wheels on their own springs: what each one carries, how the body leans, what hills do and how a car slides on dirt.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { DIRT } from '../src/physics/friction.js';
+import { dirtGrip } from '../src/physics/grip.js';
 import { createSim } from '../src/physics/sim.js';
 import { data } from './load.js';
 
@@ -19,7 +21,7 @@ function onDirt({ car = TRUCK, mph = 0, height = () => 0, mode = 'ta', tune = {}
     sim.step(DT, input);
     each(c, k * DT);
   } };
-  return { c, drive, off: () => c.y - at, mph: () => Math.hypot(c.vx, c.vy) * 0.22 };
+  return { c, T, drive, off: () => c.y - at, mph: () => Math.hypot(c.vx, c.vy) * 0.22 };
 }
 const bumps = (high, apart) => x => high / 2 * (1 - Math.cos(2 * Math.PI * x / apart));
 const mean = (list, of) => list.reduce((sum, v) => sum + of(v), 0) / list.length;
@@ -115,7 +117,7 @@ test('full steering and full gas make a donut, from a standstill and from a slow
     const { c, drive } = onDirt({ car, mph });
     let turned = 0;
     drive(8, { steer: 1, throttle: 1 }, (s, t, dt) => { turned += Math.abs(s.av) * DT; });
-    assert.ok(turned * 57.3 > 500, `${car} from ${mph} mph: ${(turned * 57.3).toFixed(0)} degrees in 8 s`);
+    assert.ok(turned * 57.3 > 450, `${car} from ${mph} mph: ${(turned * 57.3).toFixed(0)} degrees in 8 s`);
     assert.ok(Math.hypot(c.vx, c.vy) * 0.22 < 20, `${car}: ${(Math.hypot(c.vx, c.vy) * 0.22).toFixed(0)} mph`);
   }
 });
@@ -129,7 +131,7 @@ test('on dirt the settings for steering and grip count', () => {
     if (t > 0.3 && t < 0.5) wheels = Math.max(wheels, s.d46 * 57.3);
   }, 45); return { way: way * 57.3, wheels, slide }; };
   const usual = turn({}), full = turn({ sss: false }), loose = turn({ dirtGrip: 0.6 }), helped = turn({}, 1), own = turn({ csHelp: 0 }, 1);
-  assert.ok(usual.way > 45, `turned ${usual.way.toFixed(0)} degrees in 2 s`);
+  assert.ok(usual.way > 30, `turned ${usual.way.toFixed(0)} degrees in 2 s`);
   assert.ok(full.wheels > usual.wheels + 3, `front wheels ${full.wheels.toFixed(0)} and ${usual.wheels.toFixed(0)} degrees`);
   assert.ok(loose.way < usual.way * 0.75, `${loose.way.toFixed(0)} with less grip`);
   assert.ok(own.slide > helped.slide + 5, `slides ${own.slide.toFixed(0)} degrees without help and ${helped.slide.toFixed(0)} with it`);
@@ -142,7 +144,7 @@ test('bumps cost grip, because the wheels leave the ground', () => {
     last = way;
   }, 60); return turned / n / DT * 60 / 0.22 / G; };
   const flat = grip(() => 0), rough = grip(bumps(3, 60));
-  assert.ok(flat > 0.85 && flat < 1.1, `${flat.toFixed(2)} g on flat dirt`);
+  assert.ok(flat > 0.56 && flat < 0.74, `${flat.toFixed(2)} g on flat dirt`);
   assert.ok(rough < flat * 0.93, `${rough.toFixed(2)} g on bumps`);
 });
 
@@ -165,4 +167,51 @@ test('in Drift a truck has no more grip than dirt gives', () => {
     last = way;
   });
   assert.ok(mean(most, v => v) < 1.6, `${mean(most, v => v).toFixed(2)} g`);
+});
+
+test('dirt holds a truck with the real 0.68, under the brakes and on the gas', () => {
+  for (const car of [TRUCK, 'ford_bronco_4dr_2022']) {
+    const { drive, mph } = onDirt({ car, mph: 60 });
+    drive(1, { brake: 1 });
+    const from = mph();
+    drive(1, { brake: 1 });
+    const stops = (from - mph()) / 0.22 / G;
+    assert.ok(stops > 0.6 && stops < 0.75, `${car} brakes with ${stops.toFixed(2)} g`);
+    const go = onDirt({ car, mph: 3 });
+    go.drive(1.5, { throttle: 1 });
+    assert.ok(go.mph() / 0.22 / G / 1.5 < 0.75, `${car} pulls away with ${(go.mph() / 0.22 / G / 1.5).toFixed(2)} g`);
+    const sim = createSim({ ...data, save: { opts: {} } });
+    sim.choose({ car, track: 'offroad', mode: 'ta' });
+    sim.start({ car, track: 'offroad', mode: 'ta' });
+    const mu = x => dirtGrip(sim, sim.state.car, { ...sim.params, grip: sim.params.grip * x }, sim.params.grip * x * 0.92);
+    assert.ok(Math.abs(mu(1) - DIRT) < 0.03, `${car}: ${mu(1).toFixed(2)} with grip ${sim.params.grip}`);
+    assert.ok(mu(2) < DIRT * 1.3 && mu(0.25) > DIRT * 0.6, 'sticky or hard rubber changes little on loose ground');
+  }
+});
+
+/** Thrown exactly sideways, without gas: how hard the earth in front of the tyres pushes, as a share of the weight, every 1/120 s. */
+function broadside(mph, loose, of = c => c.w46.shoves.reduce((a, b) => a + b)) {
+  const { c, T, drive } = onDirt({}), sum = [];
+  T.loose = () => loose;
+  Object.assign(c, { vx: 0, vy: mph / 0.22 });
+  drive(0.5, {}, s => { sum.push(of(s)); s.a = s.av = 0; });
+  return sum;
+}
+test('earth piles up in front of tyres that slide sideways: with speed and depth it pushes more than in proportion, and it takes time to build up', () => {
+  const most = (mph, loose) => Math.max(...broadside(mph, loose));
+  const road = [20, 40].map(v => most(v, 0.015)), field = [20, 40].map(v => most(v, 0.25));
+  assert.ok(road[1] < 0.25, `a packed road has little to pile up: ${road[1].toFixed(2)} g at 40 mph`);
+  assert.ok(road[1] > road[0] * 2.5 && field[1] > field[0] * 2.5, `twice the speed: ${road.concat(field).map(v => v.toFixed(2))}`);
+  assert.ok(field[0] > road[0] * 2 && field[1] > 0.3 && field[1] < 1, `beside the road: ${field.map(v => v.toFixed(2))}`);
+  const push = broadside(40, 0.25, c => c.w46.shoves[0]), peak = push.indexOf(Math.max(...push)); // the front tyre that goes ahead: it digs in and its wave grows. The one behind it soon runs in its furrow
+  assert.ok(peak * DT > 0.15 && push[peak] > push[2] * 1.35, `from ${push[2].toFixed(2)} to ${push[peak].toFixed(2)} g after ${(peak * DT).toFixed(2)} s`);
+});
+test('in a corner on the road the piled up earth is only a little help, and on asphalt and in the recordings there is none', () => {
+  const { c, drive } = onDirt({ mph: 45 });
+  let most = 0;
+  drive(3, { steer: 1, throttle: 0.4 }, s => { most = Math.max(most, s.w46.shoves.reduce((a, b) => a + b)); });
+  assert.ok(most > 0 && most < 0.1, `${most.toFixed(3)} g`);
+  const old = onDirt({ mph: 45, as48: true });
+  old.drive(0.5, { steer: 1, throttle: 0.4 });
+  assert.ok(!old.c.w46?.shoves?.some(v => v), 'v4.8');
 });

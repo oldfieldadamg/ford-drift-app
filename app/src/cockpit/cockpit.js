@@ -17,7 +17,7 @@ import { HIGH, WIDE, faceOf } from './gauge-faces.js';
 import { gaugePlaces, screenPlace } from './gauge-places.js';
 import { createGauges, discs, reading, screen } from './gauges.js';
 import { findInterior } from './interior.js';
-import { centreScreen } from './interiors/centre-screen.js';
+import { centreScreen } from './interiors/centre.js';
 import { interiorOf, planOf } from './interiors/index.js';
 import { ownMirrors } from './own-mirrors.js';
 import { mirrorsOf, seatFor, sideOf } from './seat.js';

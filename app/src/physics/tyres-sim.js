@@ -5,7 +5,7 @@ import { CAR, WR } from './car-data.js';
 import { bite, hasEngine, holdGear, wheelSpeed } from './clutch.js';
 import { curCar, v40W } from './cars.js';
 import { V4PU, V4P_CRR, V4P_G, V4P_INERT, V4P_RHO, v4pDrive } from './drivetrain.js';
-import { donut, driftOnDirt, loadsOf } from './dirt.js';
+import { donut, driftOnDirt, loadsOf, shoved } from './dirt.js';
 import { vtcManual } from './gearbox.js';
 import { squatLoad, squatPress, squatStep } from './squat.js';
 import { pressOf } from './survey.js';
@@ -93,6 +93,7 @@ export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
  let S=c.w46;
  if(!S){S=c.w46={w:[vf*V4PU,vf*V4PU],half:[0,0],each:null,pull:0,ax:0,ay:0};} // w: speed of the treads in front and behind, m/s, half: by how much the right wheel is quicker and the left one slower
  if(c.w46air){S.half=[0,0];S.w[0]=S.w[1]=Math.max(S.w[1],vf*V4PU);c.w46air=false;}
+ const earth=X.loose&&!c.air&&c.soil?c.soil.wheels:null;S.shoves=[0,0,0,0]; // what soft ground does to a tyre that slides sideways; shoves: share of the car's weight
  const hand=!!inp.hand&&vf>2;
  // forces held for the whole frame: engine, brakes
  X.vx=vf*V4PU;let Fd=v46Drive(sim,c,inp,S.w[dsp[1]>0?1:0],dt,X,m);
@@ -146,6 +147,7 @@ export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
    let fx=0,fy=0;if(s>1e-6){ // direction: by normalised slip while gripping, by the real slide velocity once sliding (like friction on a sliding block)
     const rr=Math.hypot(rx,vy)||1,tb=clamp(s-1,0,1);let dx=sx/s*(1-tb)+rx/rr*tb,dy=sy/s*(1-tb)+vy/rr*tb;const dd=Math.hypot(dx,dy)||1;
     fx=Fm*dx/dd*kx*along;fy=-Fm*dy/dd*(sits?each/cost[ax2]*pressFor(ch,i,N[i],1)*camberFor(ch,i,N[i],1,S.lean.p,sy>0?-1:1):1);}
+   if(earth){const f=shoved(earth[i],vy);fy+=f;c.w46.shoves[i]=Math.abs(f)/m/G0;}
    Fw[ax2]+=fx;apartF[ax2]+=way*fx;Kw[ax2]+=2*mui*kx*along*N[i]/(K.spx*D);vxA[ax2]+=vx/2;sAx[ax2]=Math.max(sAx[ax2],s);
    let gx=fx,gy=fy;if(ax2===0){gx=fx*cd-fy*sd;gy=fx*sd+fy*cd;}
    Fx+=gx;Fy+=gy;Mz+=PX[i]*gy-PY[i]*gx;load[i]+=N[i]/n;slip[i]+=s/n;
@@ -159,7 +161,7 @@ export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
    wv+=h*(Fdr-Fw[a2])/(mi+h*Kw[a2]);
    const B=(a2===0?Bt*K.bias:Bt*(1-K.bias))+(a2===1&&hand?K.hb*mu*rhb*Nr:0);
    if(B>0){const d=h*B/(mi+h*Kw[a2]*0.25);if(wv>0)wv=Math.max(0,wv-d);else wv=Math.min(0,wv+d);
-    if(!(a2===1&&hand)&&vxA[a2]>1)wv=Math.max(wv,vxA[a2]*(1-K.spx*0.9));} // ABS holds the tyres near peak slip
+    if(!(a2===1&&hand)&&vxA[a2]>1)wv=Math.max(wv,vxA[a2]-(X.loose?Math.max(vxA[a2],K.v0):vxA[a2])*K.spx*0.9);} // ABS holds the tyres near peak slip. On dirt also when slow, where slip is counted from v0: else the brakes let go down a 60% hill
    S.w[a2]=wv;
    if(ch){ // right and left against each other: the tyres pull them apart, the differential holds them together. The brakes hold both
     const own=m*K.wI0/2+h*Kw[a2]/2,d=ch.diff[a2],share=Fe>0?d.power:d.coast,locks=dsp[a2]>0?(share>=1?Infinity:h*(d.preload+share*Math.abs(Fdr))/2/own):0;

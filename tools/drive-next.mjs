@@ -41,12 +41,12 @@ const BENCH = ['mustang', 'ford_mustang_gtd_2025', 'porsche_911_gt3rs_992_2023',
 const root = fileURLToPath(new URL('..', import.meta.url)), args = process.argv.slice(2), shots = args.find(a => a.startsWith('--shots='))?.slice(8), named = args.filter(a => !a.startsWith('--')).flatMap(a => (a === 'bench' ? BENCH : [a]));
 const MOUNTAINS = ['haruna', 'irohadown', 'irohaup'];
 const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg' };
-let bytes = 0, later = 0; // later: the photo textures, the letters of the readouts and those on the tyres, which arrive after the first picture
+let bytes = 0, later = 0; // later: the photo textures, the letters of the readouts and those on the tyres, and the shade in the car's gaps, which arrive after the first picture
 const server = http.createServer((q, r) => {
   const file = path.join(root, path.normalize(decodeURIComponent(new URL(q.url, 'http://x').pathname)).replace(/\/$/, '/index.html'));
   if (!(['next', 'music'].some(d => file.startsWith(path.join(root, d) + path.sep)) || ['index.html', 'Ford_Racing_Drift_App_v4.8.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'].some(f => file === path.join(root, f))) || !fs.existsSync(file)) { r.writeHead(404).end(); return; }
   const body = fs.readFileSync(file);
-  if (/(photos|reliefs)-[^/]*\.webp$|hud-[^/]*\.woff2$|(tyre-wall|strokes)-[^/]*\.js$/.test(file)) later += body.length; else bytes += body.length;
+  if (/(photos|reliefs)-[^/]*\.webp$|hud-[^/]*\.woff2$|\.shade$|(tyre-wall|strokes)-[^/]*\.js$/.test(file)) later += body.length; else bytes += body.length;
   r.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' }).end(body);
 }).listen(0, '127.0.0.1');
 await new Promise(done => server.once('listening', done));
@@ -233,6 +233,14 @@ for (const low of [false, true]) { // without and with a truck's low range
   const free = await page.evaluate(() => game.touch.read());
   check('a drive with two thumbs', moved && pulled.hand && pulled.throttle > 0.9 && !free.hand && !free.throttle, 'over 30 mph, handbrake, all let go');
 
+  // A thumb stays on the brake, another finger taps: phones make no click of it.
+  const bar = await page.locator('.tbar').boundingBox(), brakeAt = [bar.x + bar.width / 2, bar.y + bar.height - 12, 1], view = () => page.evaluate(() => [game.sim.save.opts.camDr, game.paused, game.touch.read().brake > 0.5]);
+  const tap = async name => { const b = await page.locator(`[data-do="${name}"]:visible`).first().boundingBox(), at = [b.x + b.width / 2, b.y + b.height / 2, 2]; await touch('touchStart', [brakeAt, at]); await touch('touchEnd', [at]); return view(); };
+  await touch('touchStart', [brakeAt]);
+  const [first] = await view(), [second, , braked] = await tap('camera'), [third] = await tap('camera'), [, waits] = await tap('pause'), [, still] = waits ? await tap('resume') : [];
+  await touch('touchEnd', []);
+  check('the camera button and others work while a thumb brakes', first !== second && second !== third && braked && waits && !still, `${first}, ${second}, ${third}; ${braked ? 'braking on' : 'the brake let go'}; ${waits ? 'paused' : 'no pause'}, ${still ? 'no way back' : 'back in the run'}`);
+
   // Turned over. Some phones report it before the page has its new shape, so here only the shape changes and nothing is reported.
   const shapes = await page.evaluate(async () => {
     const c = document.querySelector('canvas'), rest = () => new Promise(done => setTimeout(done, 400)), off = [];
@@ -292,6 +300,7 @@ async function oneThumb() {
   await page.goto(origin() + '?track=skid#test');
   await page.waitForSelector('#shade [data-do="start"]', { timeout: 60000 });
   await page.tap('#shade [data-do="start"]');
+  await page.waitForFunction(() => document.fullscreenElement, null, { timeout: 10000 }).then(() => page.evaluate(() => document.exitFullscreen()), () => {});
   await page.waitForFunction(() => !game.paused);
   await page.evaluate(() => { window.requestAnimationFrame = () => 0; });
   const wire = await page.context().newCDPSession(page), send = (type, points) => wire.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y]) => ({ x, y, id: 1 })) });
@@ -434,6 +443,7 @@ async function drive(track, car, mode, gm) {
 
 try {
   if (!named.length) { await skidPad(); await Promise.all([garage(), phone(), gamepadOnPhone()]); await fingers(); await oneThumb(); await seat({ newPage, origin, check }, shots); await Promise.all([gamepad(), races()]); await menuChecks({ newPage, origin, check, shots }); await builderChecks({ newPage, origin, check, shots }); await soundChecks({ newPage, origin, check, shots }); await workshopChecks({ newPage, origin, check, shots }); await onlineChecks({ newPage, origin, check, shots }); }
+  if (named.includes('start')) await skidPad();
   if (named.includes('menu')) await menuChecks({ newPage, origin, check, shots });
   if (named.includes('builder')) await builderChecks({ newPage, origin, check, shots });
   if (!named.length || named.includes('cockpit')) await cockpitChecks({ newPage, origin, check, shots });
@@ -450,7 +460,7 @@ try {
   if (named.includes('thumb')) await oneThumb();
   if (named.includes('phone')) { await Promise.all([phone(), gamepad(), gamepadOnPhone()]); await fingers(); await oneThumb(); await seat({ newPage, origin, check }, shots); }
   if (named.includes('seat')) await seat({ newPage, origin, check }, shots);
-  const names = named.length ? named.filter(n => !['screens', 'launch', 'replay', 'phone', 'modes', 'cockpit', 'menu', 'sound', 'builder', 'workshop', 'online', 'report', 'saves', 'seat', 'thumb', 'rebuilt'].includes(n)) : [...Object.keys(CARS), ...Object.keys(TRACKS)], queue = names.map(n => (Object.hasOwn(CARS, n) ? ['skid', n] : [n]));
+  const names = named.length ? named.filter(n => !['start', 'screens', 'launch', 'replay', 'phone', 'modes', 'cockpit', 'menu', 'sound', 'builder', 'workshop', 'online', 'report', 'saves', 'seat', 'thumb', 'rebuilt'].includes(n)) : [...Object.keys(CARS), ...Object.keys(TRACKS)], queue = names.map(n => (Object.hasOwn(CARS, n) ? ['skid', n] : [n]));
   const field = { bots: 7, botCars: 'mixed', grid: 'back' };
   if (!named.length || named.includes('modes')) { // seven other cars, a drag race, tandem; the last three are the closest to the limits
     for (const t of ['suzuka', 'nurb', 'offroad', ...MOUNTAINS]) queue.push([t, undefined, 'race', field]);

@@ -4,7 +4,7 @@ import { v4pBrakeU } from '../physics/brakes.js';
 import { WR } from '../physics/car-data.js';
 import { curCar, effParams, v48HasOffMode, v48NoKit } from '../physics/cars.js';
 import { v27HitFx, v27Pair, v27Static } from '../physics/collide.js';
-import { V4PU, v4pBotAcc, v4pEnv, v4pModelOf, v4pState } from '../physics/drivetrain.js';
+import { V4PU, V4P_G, v4pBotAcc, v4pEnv, v4pModelOf, v4pState } from '../physics/drivetrain.js';
 import { logError, toast, v26Sub } from '../physics/events.js';
 import { v48WithPreset } from '../physics/presets.js';
 import { v34Check, v34Roll } from '../physics/rollover.js';
@@ -37,8 +37,9 @@ function speeds(sim,T,car,Pb,skill,top,sF=1){ // how fast an opponent may be at 
  const brk=v4pBrakeU(sim,null,car,273,0.8,0,sF),k=skill*skill;
  if(sim.as48)return v27Prof(T,330*Math.pow(Pb.grip*sF/7.2,BOT_GE)*k,top,brk);
  const gS=Pb.grip*sF*v26Grip(sim,{},true,T.surf==='dirt');
+ const loose=T.surf==='dirt'?dirtGrip(sim,car,Pb,gS)*V4P_G/V4PU:0; // on dirt the ground says how hard a tyre holds, sideways and in braking
  return lineSpeeds(T,{ // 0.94: so that Hard laps like a careful player
-  side:v=>(T.surf==='dirt'?dirtGrip(sim):1)*latLimit(car,Pb,gS,v*V4PU)/V4PU*k*0.94,brake:brk,top});
+  side:v=>(loose||latLimit(car,Pb,gS,v*V4PU)/V4PU)*k*0.94,brake:loose?Math.min(brk,loose*0.94):brk,top});
 }
 export function v27Start(sim,c,T){
  v26Ensure(sim);const gm=v27GM(sim);
@@ -107,7 +108,7 @@ function v27BotStep(sim,c,T,b,dt,cars){
  if(b.fin!=null&&c.fin==null)tg=Math.min(tg,P.maxSpeed*0.75);
  b.brk=vf>tg+8;
  const bk=vf<tg&&!c.v4p?1:0;
- if(vf<tg){if(c.v4p)vf=v4pBotAcc(sim,c,b,vf,dt);else vf+=P.power*b.pw*dt*clamp(1-vf/P.maxSpeed,0,1);}else vf-=Math.min(vf-tg,v4pBrakeU(sim,null,b.car,vf,0.9,0)*dt);
+ if(vf<tg){if(c.v4p)vf=Math.min(v4pBotAcc(sim,c,b,vf,dt),vf+(b.holds||1e9)*dt);else vf+=P.power*b.pw*dt*clamp(1-vf/P.maxSpeed,0,1);}else vf-=Math.min(vf-tg,Math.min(v4pBrakeU(sim,null,b.car,vf,0.9,0),b.holds||1e9)*dt);
  vf-=vf*P.drag*dt*bk;vf-=Math.sign(vf)*Math.min(Math.abs(vf),30*dt*bk);if(Math.abs(off)>hw+14)vf-=vf*1.2*dt;vl*=Math.exp(-7*dt);
  const ca2=Math.cos(b.a),sa2=Math.sin(b.a);b.vx=vf*ca2-vl*sa2;b.vy=vf*sa2+vl*ca2;b.x+=b.vx*dt;b.y+=b.vy*dt;b.spin+=vf*dt/WR;
  // recover if stuck or far off the road
@@ -156,6 +157,7 @@ function v48DirtBots(sim,c,T,gm){ // off-road tracks: bots in cars that may go t
     const vmax=Pb.maxSpeed*mxF*(0.9+0.1*b.skill);
     b.P=Object.assign({},Pb,{power:Pb.power*sF});b.sF=sF;
     b.prof=speeds(sim,T,car,Pb,b.skill,vmax,sF);
-    b.v4pM=v4pModelOf(sim,car);b.v4pS=v4pState();b.v4pE=v4pEnv(sim,car,c);b.v4pE.mu*=sF;});
+    b.v4pM=v4pModelOf(sim,car);b.v4pS=v4pState();b.v4pE=v4pEnv(sim,car,c);b.v4pE.mu*=sF;
+    if(dirt&&!sim.as48)b.holds=dirtGrip(sim,car,Pb,Pb.grip*sF*v26Grip(sim,{},true,true))*V4P_G/V4PU;});
   }}catch(e){logError(sim,e);}
 }

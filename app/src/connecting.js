@@ -63,7 +63,7 @@ export function createConnecting(m) {
     finished({ done, counts }) {
       const { state, track } = m.sim, runs = counts && server ? boardsOf({ state, track, done, diff: v27GM({ save: save() }).diff }) : [], best = here(done);
       online.look(state.track, runs[0]?.board);
-      if (!runs.length) { if (best) m.panel.add('', best); return; }
+      if (!runs.length) { const why = state.free && counts && server ? 'A free build, so this one stays off the online boards.' : ''; if (best || why) m.panel.add(why, best || ''); return; }
       const { said, boards } = afterRun(runs, online, PREVIEW);
       if (best) boards.append(best);
       m.panel.add(said, boards);

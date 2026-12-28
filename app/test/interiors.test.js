@@ -7,13 +7,14 @@ import { Scene } from 'three';
 import { createCockpit } from '../src/cockpit/cockpit.js';
 import { screen } from '../src/cockpit/gauges.js';
 import { HIGH, WIDE } from '../src/cockpit/gauge-faces.js';
-import { interiorOf, planOf } from '../src/cockpit/interiors/index.js';
+import { furnish, interiorOf, planOf } from '../src/cockpit/interiors/index.js';
 import { trianglesOf } from '../src/cockpit/interior.js';
 import { seatFor } from '../src/cockpit/seat.js';
 import { LOOK_DEF } from '../src/physics/car-data.js';
 import { carFromPkg } from '../src/physics/cars.js';
 import { data } from './load.js';
 
+await furnish('f150_raptor_r'); // as when the game loads the car
 const MUSTANG = { id: 'mustang', name: 'Mustang', builtin: true, len: 52, wid: 22, h: 14 };
 const carOf = id => (id === 'mustang' ? MUSTANG : carFromPkg(data.cars[id]));
 const model = id => { const b = gunzipSync(fs.readFileSync(new URL(`../data/models/${id}.bin`, import.meta.url))); return { meta: data.models[id], buffer: b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }; };

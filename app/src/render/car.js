@@ -1,7 +1,7 @@
 // The car on screen: body, wheels and calipers, moved by a pose from pose.js.
 import { CylinderGeometry, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Vector3 } from 'three';
 import { createFlames } from './flames.js';
-import { partGeometry, place, shadowGeometry } from './car-mesh.js';
+import { closeParts, partGeometry, place, shadowGeometry } from './car-mesh.js';
 import { materialsFor } from './car-pictures.js';
 import { COVER, hullOf } from './cover.js';
 import { GLASS, PAINT } from './materials.js';
@@ -18,8 +18,8 @@ const ROLL_AT = 3; // height the body rolls and pitches around
 const move = new Matrix4(), at = new Matrix4(), TURNED = new Matrix4().makeRotationY(Math.PI), MIRRORED = new Matrix4().makeScale(1, 1, -1), way = new Vector3();
 const clampSpin = turn => Math.min(1, Math.max(0, (turn - 12) / 28)); // rad/s: from here the eye sees less and less of the tread
 
-/** model: { id, meta, buffer, picture } from load.js; without an id it keeps its own tyres. kinds: from carMaterials(). inside: what is seen through the windows, from insideOf(), with the material for it. Returns { group, dress(looks), update(pose, state), dispose() }. */
-export function createCar(model, kinds, inside) {
+/** model: { id, meta, buffer, picture } from load.js; without an id it keeps its own tyres. kinds: from carMaterials(). inside: what is seen through the windows, from insideOf(), with the material for it. shade: () => promise of the bytes from loadShade(). Returns { group, dress(looks), update(pose, state), dispose() }. */
+export function createCar(model, kinds, inside, shade) {
   const { meta, buffer } = model, drawn = materialsFor(model, kinds);
   const group = new Group(), tipped = new Group(), body = new Group(), inner = new Group(), used = [];
   group.rotation.order = 'YZX'; // heading, then slope along and across the car
@@ -32,7 +32,7 @@ export function createCar(model, kinds, inside) {
   const caster = new MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: DoubleSide });
   used.push(caster);
   const parts = Object.fromEntries(meta.parts.map(p => [p.name, p]));
-  const shape = (p, keep) => { const s = partGeometry(buffer, p, keep); used.push(s.geometry); return s; };
+  const drawnParts = {}, shape = (p, keep) => { const s = partGeometry(buffer, p, keep); used.push(s.geometry); drawnParts[p.name] = s.geometry; return s; };
   const mesh = (p, keep) => {
     const s = shape(p, keep), m = place(new Mesh(s.geometry, s.materials.map(k => (k === PAINT ? kinds.trim : drawn.of(k)))), p);
     m.receiveShadow = true;
@@ -76,7 +76,7 @@ export function createCar(model, kinds, inside) {
     if (parts[`cal${i}`]) caliper.add(mesh(parts[`cal${i}`])); // calipers steer but do not spin
     hub.add(turning, caliper);
     tipped.add(hub);
-    return { hub, turning, caliper, hidden, tyre, middle: tyre?.middle || 0, out: 0, front: !!w.front, x: w.x, z: w.z, of: (w.front ? 0 : 2) + (w.z > 0 ? 0 : 1) }; // of: its number in the physics
+    return { hub, turning, caliper, hidden, tyre, middle: tyre?.middle || 0, out: 0, r: w.r, wide: w.width || w.r * 0.7, front: !!w.front, x: w.x, z: w.z, of: (w.front ? 0 : 2) + (w.z > 0 ? 0 : 1) }; // of: its number in the physics
   });
 
   const flames = createFlames(meta.dims.len);
@@ -131,17 +131,20 @@ export function createCar(model, kinds, inside) {
     styled.push(m);
   }
 
+  shade?.().then(light => { if (light) closeParts(drawnParts, meta.parts, light); }).catch(e => console.info('No shade in the gaps', e));
+
   const hull = hullOf(buffer, parts.body, meta);
   group.userData.movers = [{ matrix: inner.matrixWorld, from: new Vector3(hull.x0 - 1, 0.6, -hull.half - 3), to: new Vector3(hull.x1 + 1, Math.max(...hull.top) + 3, hull.half + 3) }]; // for render/rebuild.js
 
   return {
-    group, inner, wheels, hull,
+    group, inner, wheels, hull, shell,
+    get ride() { return layout?.ride || 0; }, // how much higher or lower than usual the body sits
     /** Sizes of its tyres in metres, by the wheel's number in the physics: [{ width, side, rim }]. None if it has tyres of its own, which stay stiff. */
     get tyres() {
       if (tyres.length) return [0, 1, 2, 3].map(k => { const { size } = layout.w[wheels.findIndex(w => w.of === k)]; return { width: mounted(size) / 1000, side: sidewall(size) / 1000, rim: size[2] * 0.0254 }; });
     },
-    /** Where its tyres are: [{ x, z, of: number in the physics }]. */
-    get feet() { return wheels.map(w => ({ x: w.x, z: w.z + w.middle + w.out, of: w.of })); },
+    /** Where its tyres are: [{ x, z, r, wide, of: number in the physics }]. */
+    get feet() { return wheels.map((w, i) => ({ x: w.x, z: w.z + w.middle + w.out, r: layout?.w[i].r || w.r, wide: w.wide, of: w.of })); },
     /** look: from lookOf(). ride: height setting in millimetres. paint, finish: '#rrggbb'. builtin: the Mustang. id: the car, for its wheel sizes. clearGlass: see-through windows, if there is something to see. */
     dress(looks) {
       const { look, ride = 0, paint, finish, builtin = false, id = model.id, clearGlass = false } = looks, forged = REAL_WHEELS.includes(look.wStyle);

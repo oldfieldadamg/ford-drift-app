@@ -55,7 +55,7 @@ export const HELP = {
   bCurve: 'Above 1, the first part of the slide brakes gently and the end brakes hard.',
   meters: 'Four tyres from above. A tyre is drawn larger the more load it carries. It fills with the share of its grip in use: yellow near the limit, red when it has no more to give. Dashed: the wheel is off the ground.',
   tyreSim: 'Tyres start cold, warm up as you slide and lose grip when they overheat or wear. The best range is about 75 to 100 \u00b0C. Resets every run. Applies to your next run.',
-  dirtGrip: 'Outside Drift. Higher = tighter turns. 1 corners a truck with about 1 g; real dirt is about 0.6.',
+  dirtGrip: 'Outside Drift. Higher = tighter turns. 1 is real dry dirt: a truck corners with about 0.68 g.',
   airG: 'For jumps and the suspension. 1 is real; higher = shorter, heavier jumps.',
   jLand: 'How much a hard landing shakes and slows the car.',
 };

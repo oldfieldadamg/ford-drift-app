@@ -1,4 +1,5 @@
 // Fetches data files. Each track and car is its own download.
+import { furnish } from '../cockpit/interiors/index.js';
 import { CARS, filesFor } from './choose.js';
 import { loadGrowth } from './growth.js';
 import { setFor } from '../world/grown.js';
@@ -11,6 +12,7 @@ const carFiles = import.meta.glob('../../data/cars/*.json', { import: 'default' 
 const modelFiles = import.meta.glob('../../data/models/*.json', { import: 'default' });
 const modelBins = import.meta.glob('../../data/models/*.bin', { import: 'default', query: '?url' });
 const modelPictures = import.meta.glob('../../data/models/*.webp', { import: 'default', query: '?url' });
+const modelShades = import.meta.glob('../../data/models-shade/*.shade', { import: 'default', query: '?url' });
 const smallFiles = import.meta.glob('../../data/models-small/*.json', { import: 'default' });
 const smallBins = import.meta.glob('../../data/models-small/*.bin', { import: 'default', query: '?url' });
 const trackFiles = import.meta.glob('../../data/tracks/*.json', { import: 'default' });
@@ -43,18 +45,24 @@ async function picture(id) {
   try {
     const r = await fetch(await modelPictures[`../../data/models/${id}.webp`]());
     if (!r.ok) throw new Error(`${r.status} loading the picture of ${id}`);
-    return await createImageBitmap(await r.blob());
+    return await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none' });
   } catch (e) { console.info(e); return undefined; }
 }
 
 /** { settings, model: { meta, buffer, picture } } of a car that comes with the game, or of one the player made (saved: also a changed copy of one of the game's). The Mustang's settings are built in. */
 export async function loadCar(id, saved = !Object.hasOwn(CARS, id)) {
-  if (saved) return loadSavedCar(id);
+  if (saved) { await furnish(id); return loadSavedCar(id); }
   const file = name => `../../data/${name}`;
   const [settings, meta, buffer] = await Promise.all([
-    carFiles[file(`cars/${id}.json`)]?.(), modelFiles[file(`models/${id}.json`)](), modelBins[file(`models/${id}.bin`)]().then(bytes),
+    carFiles[file(`cars/${id}.json`)]?.(), modelFiles[file(`models/${id}.json`)](), modelBins[file(`models/${id}.bin`)]().then(bytes), furnish(id),
   ]);
-  return { settings, model: { id, meta, buffer, picture: meta.picture && await picture(id) } };
+  return { settings, model: { id, meta, buffer, picture: meta.picture && await picture(id), ...(meta.livery && await import('../render/livery.js')) } };
+}
+
+/** How closed in each point of a car of the game is (tools/car-shade.mjs), as bytes, or nothing for a car that has none. */
+export async function loadShade(id) {
+  const file = modelShades[`../../data/models-shade/${id}.shade`];
+  return file && new Uint8Array(await bytes(await file(), null));
 }
 
 /** The settings of all cars that come with the game, for createSim: { [id]: settings }. The Mustang's are built in. */

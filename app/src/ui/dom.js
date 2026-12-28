@@ -1,4 +1,5 @@
 // Small helpers that make the menu's elements. key: a name that stays the same when a page is drawn again, so that the focus can stay where it is.
+import { byThumb } from './slide.js';
 
 /** el('button.main', { onclick, key: 'start' }, 'START'): anything in children that is null, undefined or false is left out. */
 export function el(what, props = {}, ...children) {
@@ -47,7 +48,7 @@ export function slider({ label, help, key, min, max, step, value, show, oninput,
   i.setAttribute('aria-valuetext', show(value));
   i.oninput = () => { text.textContent = show(+i.value); i.setAttribute('aria-valuetext', show(+i.value)); oninput?.(+i.value); };
   i.onchange = () => onchange?.(+i.value);
-  return row(label, el('span.values', {}, extra, text), help, i);
+  return row(label, el('span.values', {}, extra, text), help, byThumb(i));
 }
 
 export function check({ label, help, key, value, onchange }) {

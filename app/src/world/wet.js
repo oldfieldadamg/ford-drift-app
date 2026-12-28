@@ -34,7 +34,7 @@ vec3 mirrored(vec3 shown, vec3 up) {
  float dist = length(vPlace - cameraPosition), flat1 = smoothstep(0.9, 0.97, up.y), water = pool * flat1;
  if (water > 0.01 && dist < 420.0) { vec2 tilt = rings(vPlace.xz / 7.0, 0.0) + rings(vPlace.zx / 5.0 + 0.37, 4.0); up = normalize(up + vec3(tilt.x, 0.0, tilt.y) * 0.14 * (1.0 - smoothstep(150.0, 420.0, dist))); }
  vec3 r = reflect(eye, up); r.y = max(r.y, 0.01);
- float facing = pow(1.0 - max(dot(up, -eye), 0.0), 3.5), damp = min(wetness, 1.0) * flat1 * (0.1 + 0.7 * facing), hit = 0.0, near = 0.0; // water has 5 in place of 3.5, but the road is seen from so high that little would be left
+ float facing = pow(1.0 - clamp(dot(up, -eye), 0.0, 1.0), 3.5), damp = min(wetness, 1.0) * flat1 * (0.1 + 0.7 * facing), hit = 0.0, near = 0.0; // water has 5 in place of 3.5, but the road is seen from so high that little would be left
  { // the player's car, a box with soft edges
   vec2 ahead = normalize(uLampTo.xz), aside = vec2(-ahead.y, ahead.x), off = vPlace.xz - uLampAt.xz, p = vec2(dot(off, ahead) + uBody.x, dot(off, aside)), way = vec2(dot(r.xz, ahead), dot(r.xz, aside)); way += vec2(lessThan(abs(way), vec2(1e-4))) * 1e-3;
   vec2 a = (-uBody - p) / way, b = (uBody - p) / way; near = max(max(min(a.x, b.x), min(a.y, b.y)), 0.0); float end = min(max(a.x, b.x), max(a.y, b.y));
