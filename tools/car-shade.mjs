@@ -1,5 +1,5 @@
 // How much light from all around reaches each point of a car: dark in gaps, arches, grilles, under bumpers and inside. Worked out once here, with rays, and drawn by app/src/render/materials.js and others.js.
-//   node tools/car-shade.mjs [id ...]      all cars take about two minutes
+//   node tools/car-shade.mjs [id ...]      all cars take about three minutes
 // Writes app/data/models-shade/<id>.shade (gzipped): one byte for each point of each part, in the order of the model's file. After a car's model has changed, run it again.
 // The small copies for the other cars in a race (models-small/) get theirs at the end of their own file, where `shade` in their parts says.
 // Upper five bits: the side the point faces, 0 (closed in) to 31 (open). Lower three: its other side, 0 to 7, because imported models are not careful about which side is the front.
@@ -12,6 +12,7 @@ import { readPart } from '../app/src/core/model.js';
 import { rayTree } from './ray-tree.mjs';
 
 const RAYS = 128, REACH = 20, OFF = 0.04, GLASS = 4; // directions; how far something still takes light away, in game units (9 cm each); how far in front of the surface a ray starts
+const LARGE = 0.1, INTO = 1.2, SHUT = 0.05; // which triangles count as large (8 cm²), how far into them to look, and what is so dark that something lies on it
 const SIDES = Array.from({ length: RAYS }, (_, k) => { const y = 1 - 2 * (k + 0.5) / RAYS, r = Math.sqrt(1 - y * y), a = k * 2.399963; return [r * Math.cos(a), y, r * Math.sin(a)]; }); // evenly around
 const at = f => new URL(`../app/data/${f}`, import.meta.url);
 
@@ -28,17 +29,17 @@ function corners(parts, move = () => [0, 0, 0]) {
   return Float32Array.from(out);
 }
 
-/** Light on every point of a part, both sides in one byte. ground: { len, wid }, the shaded road under the car; without it the part is on its own. */
+/**
+ * Light on every point of a part, both sides in one byte. ground: { len, wid }, the shaded road under the car; without it the part is on its own.
+ * Between the corners of a triangle the light changes evenly. So on a large one a corner that lies under a badge or a wing's foot would darken half a panel:
+ * there it counts how light it is a little way into the triangle, and where something lies on it does not count at all: nobody sees that.
+ */
 function lightOn(part, tree, ground) {
-  const { pos, nor, idx, sc, c } = part, used = new Uint8Array(part.mat.length), out = new Uint8Array(part.mat.length).fill(255);
-  for (const i of idx) used[i] = 1;
-  for (let i = 0; i < out.length; i++) {
-    if (!used[i]) continue;
-    const [x, y, z] = [0, 1, 2].map(j => pos[i * 3 + j] * sc + c[j]);
+  const { pos, nor, idx, sc, c } = part, n = part.mat.length, out = new Uint8Array(n).fill(255), sum = new Float32Array(n * 2), weight = new Float32Array(n), at = i => [0, 1, 2].map(j => pos[i * 3 + j] * sc + c[j]);
+  const light = ([x, y, z], i) => {
     let [nx, ny, nz] = [nor[i * 3], nor[i * 3 + 1], nor[i * 3 + 2]];
-    const l = Math.hypot(nx, ny, nz) || 1;
+    const l = Math.hypot(nx, ny, nz) || 1, open = [0, 0], all = [0, 0];
     nx /= l; ny /= l; nz /= l;
-    const open = [0, 0], all = [0, 0];
     for (const [dx, dy, dz] of SIDES) {
       const dot = dx * nx + dy * ny + dz * nz, side = dot > 0 ? 0 : 1, w = Math.abs(dot), s = dot > 0 ? OFF : -OFF;
       if (w < 0.02) continue;
@@ -48,7 +49,22 @@ function lightOn(part, tree, ground) {
       open[side] += w * Math.min(1, far / REACH);
       all[side] += w;
     }
-    out[i] = Math.round(open[0] / all[0] * 31) << 3 | Math.round(open[1] / all[1] * 7);
+    return [open[0] / all[0], open[1] / all[1]];
+  };
+  const count = (i, [a, b], size) => { if (a < SHUT) size *= 1e-4; sum[i * 2] += a * size; sum[i * 2 + 1] += b * size; weight[i] += size; };
+  const small = new Float32Array(n); // the area of the small triangles around each point
+  for (let k = 0; k < idx.length; k += 3) {
+    const v = [idx[k], idx[k + 1], idx[k + 2]], p = v.map(at), edge = (a, b) => Math.hypot(...p[a].map((x, j) => x - p[b][j])), [e, f, g] = [edge(0, 1), edge(1, 2), edge(2, 0)], h = (e + f + g) / 2;
+    const size = Math.sqrt(Math.max(0, h * (h - e) * (h - f) * (h - g))) + 1e-6, mid = [0, 1, 2].map(j => (p[0][j] + p[1][j] + p[2][j]) / 3);
+    v.forEach((i, j) => {
+      const way = Math.hypot(...mid.map((x, q) => x - p[j][q]));
+      if (size < LARGE) small[i] += size;
+      else count(i, light(p[j].map((x, q) => x + (mid[q] - x) * Math.min(0.4, INTO / way)), i), size);
+    });
+  }
+  for (let i = 0; i < n; i++) {
+    if (small[i]) count(i, light(at(i), i), small[i]);
+    if (weight[i]) out[i] = Math.round(sum[i * 2] / weight[i] * 31) << 3 | Math.round(sum[i * 2 + 1] / weight[i] * 7);
   }
   return out;
 }

@@ -7,6 +7,7 @@ import { insideOf } from '../src/cockpit/interiors/outside.js';
 import { furnish } from '../src/cockpit/interiors/index.js';
 import { trianglesOf } from '../src/cockpit/interior.js';
 import { readPart } from '../src/core/model.js';
+import { patchHole } from '../src/core/patch-holes.js';
 import { outerGlass, smoothGlass } from '../src/core/smooth-glass.js';
 import { smoothPanels } from '../src/core/smooth-panels.js';
 import { carFromPkg } from '../src/physics/cars.js';
@@ -88,4 +89,25 @@ test('zigzag panel edges become straight, corners and the surface itself stay', 
   assert.equal(z(at(10, 2)), 2000, 'inside nothing moves');
   assert.deepEqual([...nor.slice(at(10, 2) * 3, at(10, 2) * 3 + 3)], [0, 127, 0], 'flat again');
   assert.equal(part.pos[at(1, H) * 3 + 2], 4100, 'the part itself is not changed');
+});
+
+test('a hole in the skin gets a sheet just below it, facing out, and an open edge does not', () => {
+  // A flat lid of 10 x 10 squares at height 10 without the four in the middle, and one missing at its edge.
+  const at = (x, z) => x * 11 + z, pos = [], idx = [], missing = (x, z) => ([4, 5].includes(x) && [4, 5].includes(z)) || (x === 2 && z === 9);
+  for (let x = 0; x <= 10; x++) for (let z = 0; z <= 10; z++) pos.push(x * 100, 1000, z * 100);
+  for (let x = 0; x < 10; x++) for (let z = 0; z < 10; z++) if (!missing(x, z)) idx.push(at(x, z), at(x, z + 1), at(x + 1, z), at(x + 1, z), at(x, z + 1), at(x + 1, z + 1));
+  const n = pos.length / 3, part = { pos: Int16Array.from(pos), idx: Uint32Array.from(idx), mat: new Uint8Array(n).fill(1), nor: new Int8Array(n * 3), col: new Uint8Array(n * 3), sc: 0.01, c: [0, 0, 0] };
+  const hole = { axis: 1, way: 1, low: [0, 0], high: [10, 10], level: 9, mat: 1, col: [1, 2, 3] }, out = patchHole(part, hole);
+  const sheet = [...out.idx.slice(idx.length)], p = i => [0, 1, 2].map(j => out.pos[i * 3 + j] * out.sc);
+  assert.ok(sheet.length > 0 && sheet.length % 3 === 0);
+  let area = 0;
+  for (let k = 0; k < sheet.length; k += 3) {
+    const [a, b, c] = sheet.slice(k, k + 3).map(p), up = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]);
+    assert.ok(up > 0, 'its front is above');
+    area += up / 2;
+    for (const [x, y, z] of [a, b, c]) assert.ok(y < 10 && y > 9.95 && x >= 3.79 && x <= 6.21 && z >= 3.79 && z <= 6.21, `${x},${y},${z}`);
+  }
+  assert.ok(area >= 4, `covers the whole hole: ${area}`);
+  assert.deepEqual([...out.col.slice(-3)], [1, 2, 3]);
+  assert.equal(patchHole(part, { ...hole, low: [0, 0], high: [3.8, 3.8] }), Object(part), 'nothing to close there');
 });
