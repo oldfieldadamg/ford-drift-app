@@ -1,4 +1,6 @@
-// Moves through a menu with the arrow keys or a gamepad: always to the nearest control in that direction.
+// Moves through a menu with the arrow keys or a gamepad: always to the nearest control in that direction. Left and right move a slider, but pass by a list: Enter or A opens that.
+import { pickList } from './pick-list.js';
+
 const CONTROLS = 'button, select, input, textarea, a[href], summary';
 const TYPED = ['text', 'search'];
 
@@ -22,18 +24,19 @@ export function nearest(from, list, dir) {
 
 function nudge(e, dir) {
   const by = dir === 'right' ? 1 : -1;
-  if (e.tagName === 'SELECT') {
-    let i = e.selectedIndex + by;
-    while (e.options[i]?.disabled) i += by;
-    if (!e.options[i]) return;
-    e.selectedIndex = i;
-  } else {
-    const before = e.value;
-    if (by > 0) e.stepUp(); else e.stepDown();
-    if (e.value === before) return;
-    e.dispatchEvent(new Event('input', { bubbles: true }));
-  }
+  const before = e.value;
+  if (by > 0) e.stepUp(); else e.stepDown();
+  if (e.value === before) return;
+  e.dispatchEvent(new Event('input', { bubbles: true }));
   e.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+/** From a slider left and right lead nowhere. So where sliders stand in two columns, up and down take them one after another, or the second column could not be reached. */
+function neighbour(at, dir) {
+  const rows = at.type === 'range' && (dir === 'up' || dir === 'down') && at.closest('.rows');
+  if (!rows || getComputedStyle(rows).gridTemplateColumns.split(' ').length < 2) return undefined;
+  const all = [...rows.querySelectorAll('input, select')].filter(seen);
+  return all[all.indexOf(at) + (dir === 'down' ? 1 : -1)];
 }
 
 /** root(): the open menu or panel, or nothing. Listens to the arrow keys before the car does. */
@@ -43,7 +46,9 @@ export function createFocus(page, root) {
     const box = top(), at = document.activeElement;
     if (!box) return;
     if (!box.contains(at)) { (box.querySelector('[data-first]') || [...box.querySelectorAll(CONTROLS)].find(seen))?.focus(); return; }
-    if ((dir === 'left' || dir === 'right') && (at.tagName === 'SELECT' || at.type === 'range')) { nudge(at, dir); return; }
+    if ((dir === 'left' || dir === 'right') && at.type === 'range') { nudge(at, dir); return; }
+    const next = neighbour(at, dir);
+    if (next) { next.focus({ preventScroll: true }); next.scrollIntoView({ block: 'nearest', inline: 'nearest' }); return; }
     const area = at.closest('.page'), all = [...box.querySelectorAll(CONTROLS)].filter(e => e !== at && seen(e)), from = at.getBoundingClientRect();
     const clip = box.querySelector('.page')?.getBoundingClientRect(), inView = e => { if (!clip || !e.closest('.page')) return true; const r = e.getBoundingClientRect(); return r.bottom > clip.top && r.top < clip.bottom; };
     for (const list of area ? [all.filter(e => area.contains(e)), all.filter(e => !area.contains(e))] : [all.filter(inView)]) {
@@ -53,6 +58,8 @@ export function createFocus(page, root) {
     if (dir === 'down') box.querySelector('[data-first]')?.focus(); // the end of the page: START may be beside it
   }
   page.addEventListener('keydown', e => {
+    if (e.code === 'Enter' && e.repeat && top()) { e.preventDefault(); return; } // held a little too long: not also the first line of what has just opened
+    if ((e.code === 'Enter' || e.code === 'Space') && e.target.tagName === 'SELECT' && top()) { e.preventDefault(); e.stopImmediatePropagation(); pickList(e.target); return; }
     const dir = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }[e.code], at = e.target;
     if (!dir || !top() || e.ctrlKey || e.metaKey || e.altKey) return;
     if (at.tagName === 'TEXTAREA' || (TYPED.includes(at.type) && (dir === 'left' || dir === 'right'))) return; // moves the text cursor
@@ -66,7 +73,7 @@ export function createFocus(page, root) {
     press() {
       const box = top(), at = document.activeElement;
       if (!box?.contains(at) || !at.matches(CONTROLS)) return false;
-      if (at.tagName === 'SELECT') nudge(at, 'right'); else at.click();
+      if (at.tagName === 'SELECT') pickList(at); else at.click();
       return true;
     },
     /** The gamepad's right stick, once per frame: -1 up, 1 down. */

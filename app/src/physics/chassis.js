@@ -7,6 +7,8 @@ import { v48Soft } from './cars.js';
 import { GRIP, skidpad } from './grip.js';
 import { isFree, kitOf, NONE, within } from './parts.js';
 import { SQUAT } from './squat.js';
+import { AS_SOLD } from './tyre-kinds.js';
+import { SENSE } from './tyre-size.js';
 import { v46Geo } from './tyres-sim.js';
 import { clamp } from './util.js';
 
@@ -14,7 +16,7 @@ import { clamp } from './util.js';
 // So a car leans as at the pull of its test: at its limit it stands on its wheels as the real one does at the real limit, and springs, bars and weight do what they do there.
 const asTested = a => a / GRIP;
 export const CHASSIS = {
-  sense: 0.2,             // grip per newton falls with the load to this power: 13% less at twice the load
+  sense: SENSE,             // grip per newton falls with the load to this power: 13% less at twice the load
   arms: 0.2,              // share of the lean that goes through the suspension arms at once, without moving the body
   above: 0.05,            // the front carries this much more of the lean than of the weight
   damp: 0.35,             // of critical damping
@@ -179,14 +181,15 @@ function pair({ wheel, air, camber, tips }, i, move, all, tilt) {
 /** Springs, bars, tyre pressures and differential of the car in this run, with the player's tune. */
 export function chassisOf(sim, c, car, g) {
   const { P } = sim, now = c.chassis, front = g.b / g.L, m = clamp(+P.mass || 1500, 500, 4500);
-  if (now && now.car === car && now.m === m && now.front === front && now.h === g.h && now.soft === P.softD && now.drive === P.drive && now.kit === P.kit && now.gm === c.gm && now.track === c.track && SETUP_KEYS.every(k => now.tune[k] === P[k])) return now;
+  if (now && now.car === car && now.m === m && now.front === front && now.h === g.h && now.soft === P.softD && now.drive === P.drive && now.kit === P.kit && now.size === P.size && now.gm === c.gm && now.track === c.track && SETUP_KEYS.every(k => now.tune[k] === P[k])) return now;
   const s = factory(sim, car, P.drive), set = setOf(car), soft = clamp(+P.softD || 0, -1, 1), place = placeOf(sim, c), was = { soft: soft + v48Soft(car) }, t = setupOf(sim, car, { ...P, ...was }, P.drive, place, P.kit), usual = setupOf(sim, car, was, P.drive, place, NONE);
+  const { wide } = P.size || AS_SOLD; // a wider tyre carries the same load as a usual one carries less: that much further it is from its limit
   const diff = { power: t.lockP, coast: t.lockC, preload: t.preload }, air = [t.psiF / set.psi[0], t.psiR / set.psi[1]];
   const made = {
-    car, m, g, front, h: g.h, soft: P.softD, drive: P.drive, kit: P.kit, gm: c.gm, track: c.track, tune: Object.fromEntries(SETUP_KEYS.map(k => [k, P[k]])), wheel: s.wheel, cost: s.cost, air, camber: turned([t.camF, t.camR]), tips: tipsOf(set), inert: CHASSIS.body * m * g.tw ** 2,
+    car, m, g, front, h: g.h, soft: P.softD, drive: P.drive, kit: P.kit, size: P.size, gm: c.gm, track: c.track, tune: Object.fromEntries(SETUP_KEYS.map(k => [k, P[k]])), wheel: s.wheel.map((N, i) => N * wide[i]), holds: wide.map(w => w ** CHASSIS.sense), cost: s.cost, air, camber: turned([t.camF, t.camR]), tips: tipsOf(set), inert: CHASSIS.body * m * g.tw ** 2,
     diff: [P.drive === 'fwd' ? diff : frontFor(car, place), diff].map(d => ({ ...d, preload: d.preload / (WR * V4PU) })), // N at the treads
     spring: [t.sprF, t.sprR].map(k => k * LBIN * s.tw ** 2 / 2), bar: [t.arbF, t.arbR].map(k => k * LBFT * DEG),
-    along: air.map((r, i) => (1 + AIR.along[0] * (r - 1) + AIR.along[1] * (r - 1) ** 2) * edge([t.camF, t.camR][i]) / edge(set.camber[i])), firm: air.map(r => 1 + AIR.firm * clamp(r - 1, -AIR.upTo, AIR.upTo)), rolls: front * air[0] ** AIR.rolls + (1 - front) * air[1] ** AIR.rolls,
+    along: air.map((r, i) => (1 + AIR.along[0] * (r - 1) + AIR.along[1] * (r - 1) ** 2) * edge([t.camF, t.camR][i]) / edge(set.camber[i])), firm: air.map(r => 1 + AIR.firm * clamp(r - 1, -AIR.upTo, AIR.upTo)), rolls: (front * air[0] ** AIR.rolls + (1 - front) * air[1] ** AIR.rolls) * (P.kit?.rolls || 1),
   };
   const critical = 2 * Math.sqrt(firmness(s) * made.inert), shocks = [t.dmpF, t.dmpR]; // the shocks stay the same when springs and bars change
   made.damp = shocks.map((d, i) => d * critical * s.spring[i] / (s.spring[0] + s.spring[1]));

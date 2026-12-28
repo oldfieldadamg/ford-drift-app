@@ -16,14 +16,14 @@ export const pressesDown = (p, fresh = FRESH) => (p > LOW && p < HIGH ? share(LO
 export const sinksIn = (deep, p, fresh = FRESH) => deep * pressesDown(p, fresh);
 
 const DEEP = 0.08; // m of new sinkage from which the grip of loose snow counts in full
-/** The most a tire pulls or brakes, as a share of its load. kind: 'loose', 'packed' or 'ice'. fresh: metres of snow that the wheel presses down for the first time here; in a rut that is packed already the grip is that of packed snow. */
-export function pullsOn(kind, p, fresh = 0, tyre = 'dirt') {
-  const own = onSnow(tyre);
+/** The most a tire pulls or brakes, as a share of its load. kind: 'loose', 'packed' or 'ice'. fresh: metres of snow that the wheel presses down for the first time here; in a rut that is packed already the grip is that of packed snow. id: of the tire (tyre-kinds.js). tyre: { lug, hollow }, its tread. */
+export function pullsOn(kind, p, fresh = 0, id = 'dirt', tyre) {
+  const own = onSnow(id);
   if (kind === 'ice') return ICE * own.ice;
   const packed = 0.321 * p ** -0.03 * own.packed;
   if (kind === 'packed') return packed;
   const k = clamp(fresh / DEEP, 0, 1);
-  return packed + (0.851 * p ** -0.177 * digsIn(own) - packed) * k;
+  return packed + (0.851 * p ** -0.177 * (tyre ? digsIn(tyre) : 1) - packed) * k;
 }
 export const ICE = 0.093; // bare ice: the all-terrain tire stopped from 20 km/h in 17 to 18 m, so 5.56^2 / 2 / 9.81 / 17
 

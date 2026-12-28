@@ -33,12 +33,15 @@ export function createLiveTuning(root, game, run) {
     root.hidden = !on;
     if (on) { group = at; redraw(true); return; }
     document.activeElement?.blur(); // the arrow keys drive again
-    if (!run.waits()) return;
+    if (run.waits()) hold();
+  }
+  /** The run stands still until a thumb is on the phone controls. Without them it goes on at once. */
+  function hold() {
     const thumbs = run.thumbs();
     if (!thumbs) { run.go(); return; }
     asked = true;
     run.hud.note({ text: 'Touch the controls to drive on.', secs: 3600 }); // nobody has their thumbs on the pedals yet
     thumbs.addEventListener('pointerdown', () => { answered(); if (root.hidden && run.waits()) run.go(); }, { capture: true, once: true }); // before the pedal under the thumb hears of it
   }
-  return { toggle, redraw: () => { if (!root.hidden) redraw(); }, get open() { return !root.hidden; } };
+  return { toggle, hold, redraw: () => { if (!root.hidden) redraw(); }, get open() { return !root.hidden; } };
 }

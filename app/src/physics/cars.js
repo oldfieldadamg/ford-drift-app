@@ -1,10 +1,11 @@
 // Cars, their looks and tunes, and what a tune means in physics numbers: effParams().
 import { hasAids } from './aids.js';
-import { CAR, LOOK_DEF, PARAM_DEFS, STRIPES, TYRES, VKINDS, WFINS, WSTYLES } from './car-data.js';
+import { CAR, LIVERIES, LOOK_DEF, PARAM_DEFS, STRIPES, TYRES, VKINDS, WFINS, WSTYLES } from './car-data.js';
 import { CRAWLERS } from './crawler.js';
 import { v4pInfo } from './drivetrain.js';
 import { kitOf, tuneIn } from './parts.js';
 import { v48OffTrack } from './track.js';
+import { sizeOn } from './tyre-kinds.js';
 import { cleanFit, cleanOffsets } from './tyre-size.js';
 import { clamp } from './util.js';
 
@@ -17,6 +18,7 @@ export function sanitizeLook(o){
  if(isFinite(+o.wWid)&&o.wWid!=null)r.wWid=clamp(+o.wWid,0.7,1.6);if(TYRES[o.tyre])r.tyre=o.tyre;
  const fit=cleanFit(o.fit);if(fit)r.fit=fit;
  const et=cleanOffsets(o.et);if(et)r.et=et;
+ if(Object.values(LIVERIES).some(l=>Object.hasOwn(l,o.livery)))r.livery=o.livery;
  return r;
 }
 export function lookOf(sim,car){car=car||curCar(sim);return Object.assign({},LOOK_DEF,sanitizeLook(car.look),sanitizeLook((sim.save.lookBy||{})[car.id]));}
@@ -30,7 +32,7 @@ export function effParams(sim,car){
  const b=Object.assign({},CAR.base,car.base||{},tuneIn(sim,car)),L=k=>upLevel(sim,k),kit=kitOf(sim,car);
  // weight & balance (the stock Mustang values are neutral, so it drives exactly as before)
  PARAM_DEFS.forEach(d=>{const v=+b[d.k];b[d.k]=isFinite(v)?clamp(v,d.min,d.max):CAR.base[d.k];});
- if(kit.kg){const m=b.mass+kit.kg;b.front=clamp((b.mass*b.front+100*kit.nose)/m,30,70);b.mass=m;}
+ const size=b.size=sizeOn(sim,car),more=kit.kg+size.kg;if(more){const m=b.mass+more;b.front=clamp((b.mass*b.front+100*(kit.nose+size.nose))/m,30,70);b.mass=m;}
  b.ride+=kit.ride;b.kit=kit;b.air=kit.air;
  const vk=VKINDS[car.kind]||VKINDS.car;b.bodyK=vk.k;b.bodyZ=vk.z;
  const mR=1900/clamp(+b.mass||1900,300,6000),fb=((+b.front||53)-53)/10;

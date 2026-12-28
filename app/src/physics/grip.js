@@ -38,7 +38,7 @@ const testedGrip = car => clamp(1.2 * (+car.base?.grip || 2.1), 1.4, 14) * 1.15 
 const TREAD = 0.92; // share of its grip that a car with a good off-road ability (dirtK = 1) keeps on dirt in v4.8's surface numbers: the case that has the real figure
 const RUBBER = 0.47, SOFTER = 0.3; // P.grip against testedGrip() of a truck in its Off-road mode. Loose ground gives way before the rubber does, so stickier tyres help little there: our own choice
 /** The grip number on dirt outside low range, for the player, opponents and the racing line. gS: P.grip times what the surface and the weather leave of it. The setting is in Settings > Developer. */
-export const dirtGrip = (sim, car, P, gS) => DIRT * clamp(+sim.save.opts.dirtGrip || 1, 0.4, 2) * (Math.max(gS / P.grip, 0.05) / TREAD) ** 0.75 * clamp(P.grip / testedGrip(car) / RUBBER, 0.35, 2) ** SOFTER;
+export const dirtGrip = (sim, car, P, gS) => DIRT * (P.kit?.loose || 1) * clamp(+sim.save.opts.dirtGrip || 1, 0.4, 2) * (Math.max(gS / P.grip, 0.05) / TREAD) ** 0.75 * clamp(P.grip / testedGrip(car) / RUBBER, 0.35, 2) ** SOFTER;
 
 /**
  * The most sideways acceleration, in m/s2, at v m/s. Braking shares it: (sideways / limit)2 + (braking / limit)2 is at most 1.

@@ -46,6 +46,14 @@ export function createRivals(scene, own = {}, warm = () => {}, insideOf = () => 
     try { const model = await small(id, garage); if (ghostCar === id) { others.setGhost(model); warm(); } } catch (e) { console.info('No ghost', e); }
   }
 
+  /** poses: where to draw each of the others, at: the player's pose. */
+  function draw(now, at) {
+    const { state, lock } = sim, list = listOf(state);
+    if (single && list.length) single.car.update(now[0], { lock, hand: false, boosting: false, braking: braking(list[0], state), cgHeight: 5 });
+    else others.update(list.map((o, i) => !o.gone && now[i] && ({ id: o.car.id, pose: now[i], colour: o.col, braking: braking(o, state), cgHeight: o._g34?.h || 5 })).filter(Boolean), at, lock, sim.track.elev ? 2 : 3); // see the budgets in docs/rewrite-plan.md
+    shade.update(now.map((pose, i) => ({ pose, dims: single ? single.model.meta.dims : dims[list[i].car.id] })), at);
+  }
+
   return {
     /** Loads what this run needs. car: { id, model }. Quick when nothing has changed since the last run. */
     async prepare(run, car) {
@@ -89,11 +97,8 @@ export function createRivals(scene, own = {}, warm = () => {}, insideOf = () => 
     },
     /** blend: how far between the last two steps. at: the player's pose. */
     update(blend, at) {
-      const { state, lock } = sim, list = listOf(state);
       poses.forEach(p => blendPose(p.before, p.after, blend, p.now));
-      if (single && list.length) single.car.update(poses[0].now, { lock, hand: false, boosting: false, braking: braking(list[0], state), cgHeight: 5 });
-      else others.update(list.map((o, i) => !o.gone && ({ id: o.car.id, pose: poses[i].now, colour: o.col, braking: braking(o, state), cgHeight: o._g34?.h || 5 })).filter(Boolean), at, lock, sim.track.elev ? 2 : 3); // see the budgets in docs/rewrite-plan.md
-      shade.update(poses.map((p, i) => ({ pose: p.now, dims: single ? single.model.meta.dims : dims[list[i].car.id] })), at);
+      draw(poses.map(p => p.now), at);
       ghostShown = null;
       if (ghost) {
         const { before: a, after: b } = ghost, near = Math.hypot(b.x - a.x, b.y - a.y) < 60 ? blend : 1, mix = k => a[k] + (b[k] - a[k]) * near;
@@ -102,6 +107,10 @@ export function createRivals(scene, own = {}, warm = () => {}, insideOf = () => 
       }
       others.showGhost(ghostShown, at);
     },
+    /** Where the others are, for the recording and the camera. */
+    get poses() { return poses.map(p => p.after); },
+    /** The others as they were in a recording. */
+    show(then, at) { draw(then, at); others.showGhost(null, at); },
     /** The car in front in tandem, for the recording: { pose, braking }. */
     get lead() { const { state } = sim; return state.v39 && poses[0] ? { pose: poses[0].after, braking: !!state.v39.b.brk } : undefined; },
     /** In a replay. lead: as it was then. at: the player's pose. */

@@ -1,7 +1,7 @@
-// The tyres: a round shape with a bulging sidewall, made to each car's real size, which gives way on the ground. Two kinds, dirt and road; their tread is in tread.js, the figures in docs/tyres.md.
+// The tyres: a round shape with a bulging sidewall, made to each car's real size, which gives way on the ground. Two forms, dirt and road; the treads they come with are in tread.js, the figures in docs/tyres.md.
 // The bending is done by the graphics card: every tyre only gets how far the ground pushes it in, from which side, and how far the tread is pulled aside.
 import { BufferAttribute, BufferGeometry, DataTexture, DoubleSide, InstancedBufferAttribute, InstancedMesh, MeshStandardMaterial } from 'three';
-import { DIRT, ROAD, crossing, treadOf } from './tread.js';
+import { crossing, patternOf, treadOf } from './tread.js';
 
 // The outline from the middle of the tread (d = 0) over its edge (1) to the rim (2): [d, share of half the width, share of the sidewall's height below the top]. The middle of the sidewall is the widest place.
 const OUTLINE = {
@@ -19,7 +19,7 @@ const between = (list, x) => { let i = 1; while (i < list.length - 1 && x > list
  * own and usual: half the tyre's width and half the rim's on the rim that the tyre is measured on. On another rim the tread stays as it is, and the sidewall keeps its length: a wide rim pulls it flat, a narrow one makes it bulge.
  */
 export function outline(kind, { r, rim, half, bead, own = half, usual = bead }) {
-  const list = OUTLINE[kind].map(([d, z, down]) => ({ d, z: (z ?? USUAL) * own + (usual - USUAL * own) * Math.max(0, (d - WIDEST) / (2 - WIDEST)) ** 1.5, r: r - down * (r - rim) }));
+  const list = OUTLINE[patternOf(kind).form].map(([d, z, down]) => ({ d, z: (z ?? USUAL) * own + (usual - USUAL * own) * Math.max(0, (d - WIDEST) / (2 - WIDEST)) ** 1.5, r: r - down * (r - rim) }));
   const edge = list.findIndex(p => p.d > 1), side = list.slice(edge), length = l => l.reduce((sum, p, i) => (i ? sum + Math.hypot(p.z - l[i - 1].z, p.r - l[i - 1].r) : 0), 0), long = length(side);
   if (Math.abs(bead - usual) > 1e-6) {
     const [a, b] = [side[0], side.at(-1)], line = (p, q) => { const z = q.z - p.z, down = q.r - p.r, l = Math.hypot(z, down); return [z / l, down / l, l]; };
@@ -39,7 +39,7 @@ export function outline(kind, { r, rim, half, bead, own = half, usual = bead }) 
 
 /** size: { r, rim, half, bead, own, usual } in game units, see outline(). The axle is Z, the outer side +Z. */
 export function tyreGeometry(kind, size) {
-  const { list, edge } = outline(kind, size), pattern = kind === 'dirt' ? DIRT : ROAD, { period, half: wide, middle, lugs } = pattern;
+  const { list, edge } = outline(kind, size), pattern = patternOf(kind), { period, half: wide, middle, lugs } = pattern;
   const times = Math.max(8, Math.round(2 * Math.PI * size.r / (period / wide * edge.z))), turn = 2 * Math.PI / times; // the pattern keeps its proportions on every width
   const place = [], normal = [], uv = [], side = [], index = [], deep = pattern.mm * MM * 0.9, tall = edge.r - size.rim;
   // One ring of points. where: list of [place around in periods, how deep it is cut]
@@ -131,7 +131,7 @@ s *= 1.0 - 0.85 * grimeMud; // the grooves are full
 
 const PLAIN_WALL = new DataTexture(new Uint8Array([128, 128, 128, 153]), 1, 1);
 PLAIN_WALL.needsUpdate = true;
-/** kind: dirt or road. env: reflection texture. grime: from grime.js, if mud and dust stick to it. Its userData.write(picture, times around the tyre) puts letters on the sidewall. */
+/** kind: a tread of tread.js. env: reflection texture. grime: from grime.js, if mud and dust stick to it. Its userData.write(picture, times around the tyre) puts letters on the sidewall. */
 export function tyreMaterial(kind, env, grime) {
   const m = new MeshStandardMaterial({ color: 0x26282d, roughness: 0.82, envMap: env, envMapIntensity: 0.4, side: DoubleSide }), { sharp, flat } = treadOf(kind), wallMap = { value: PLAIN_WALL }, wallTurns = { value: 1 };
   m.userData.write = (map, turns) => { wallMap.value = map; wallTurns.value = turns; };

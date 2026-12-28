@@ -1,5 +1,6 @@
 // The screens behind the wheel of the Fords and the AE86, drawn to look like the real ones. Each was drawn by hand from photos of the real car; the sources are in docs/gauges.md.
 // Fuel, temperatures and tyre pressures are part of the picture and do not move: the game has no such numbers.
+import * as gt40 from './gt40-dials.js';
 import { HIGH, WIDE } from './gauge-places.js';
 import { around, blend, box, glow, lever, line, ring, shape, square, tick, words } from './gauge-paint.js';
 import { bmw } from './gauge-bmw.js';
@@ -373,5 +374,5 @@ const trueno = (() => {
 })();
 
 /** By the car's id. top: the highest thousand on its rev counter. back(ctx, now) draws what stays, front(ctx, now) what moves; size: width and height of its picture, if not WIDE and HIGH; now comes from reading(). */
-export const FACES = { mustang: darkHorse, ford_mustang_gtd_2025: gtd, ford_mustang_mach1_2021: mach1, ford_shelby_gt500_2020: mach1, ford_gt_2017: gt, ford_bronco_4dr_2022: bronco, f150_raptor_r: raptor, toyota_ae86_trueno: trueno, porsche_911_turbo_s_2021: turboS, bmw_525i_e34_1990: bmw };
+export const FACES = { mustang: darkHorse, ford_mustang_gtd_2025: gtd, ford_mustang_mach1_2021: mach1, ford_shelby_gt500_2020: mach1, ford_gt_2017: gt, ford_bronco_4dr_2022: bronco, f150_raptor_r: raptor, toyota_ae86_trueno: trueno, porsche_911_turbo_s_2021: turboS, bmw_525i_e34_1990: bmw, ford_gt40_1968: gt40 };
 export const faceOf = id => (Object.hasOwn(FACES, id) ? FACES[id] : undefined);

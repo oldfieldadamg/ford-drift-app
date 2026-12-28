@@ -1,6 +1,6 @@
 // Low range: the switch between the two models of a truck. In high range it drives as before (step.js, jumps.js, tyres-sim.js); in low range, and always on a rock trail (T.rocks) and at the river (T.crawl), crawler.js drives it.
 // A transfer case only goes into low when the truck hardly moves, so the models change places while it stands. This file also has the driver's feet: soft gas, a hold on hills, and reverse on a new press of the brake.
-import { CRAWLERS, createCrawler } from './crawler.js';
+import { CRAWLERS, createCrawler, shod } from './crawler.js';
 import { v27Collide } from './collide.js';
 import { v4pState } from './drivetrain.js';
 import { engBurst, shakeView, toast, v26Sub } from './events.js';
@@ -10,6 +10,8 @@ import { FEAT, V48_LIQ, terrainAt, v48LiqStep } from './terrain.js';
 import { ageParticles, clock, readInput, stageProgress } from './step.js';
 import { trackQuery } from './track.js';
 import { trailStep } from './trails.js';
+import { NONE } from './parts.js';
+import { AS_SOLD } from './tyre-kinds.js';
 import { CHANGES, PRESSURES } from './tyre-pressure.js';
 import { DIRT, ROCK } from './friction.js';
 import { v45Lock } from './tyres.js';
@@ -84,10 +86,12 @@ function soften(sim, c, T, s, dt) {
   bodyMarks(c.car.id, s, c.soil.map, hard, (px, py) => groundAt(sim, T, px, py, terrainAt(T, px, py, c.gi)), numberOf, c.soil.scatter);
   hubs.forEach((h, i) => { const own = c.soil.wheels[i]; h.wall = own.wall; h.held = own.held; h.mud = own.pull !== undefined; h.falls = h.mud ? own.falls * own.stands : 0; h.leans = h.mud ? own.leans * own.stands : 0; h.drift[0] = h.drift[1] = 0; });
   s.bed = T.ground ? bedOf(c, s, T.ground) : null;
-  if (T.rocks) hubs.forEach((h, i) => { h.grip = c.soil.wheels[i].ground.deep ? DIRT / ROCK : 1; });
-  else if (T.ground) hubs.forEach((h, i) => { h.grip = h.dry = (c.soil.wheels[i].pull ?? (c.soil.wheels[i].grips || c.soil.wheels[i].ground.grip)) / DIRT; });
+  const tread = sim.P.kit?.loose || 1; // on earth. On rock, sand and gravel no difference between treads was measured
+  if (T.rocks) hubs.forEach((h, i) => { h.grip = c.soil.wheels[i].ground.deep ? DIRT / ROCK * tread : 1; });
+  else if (T.ground) hubs.forEach((h, i) => { h.grip = h.dry = (c.soil.wheels[i].pull ?? (c.soil.wheels[i].grips || c.soil.wheels[i].ground.grip) * (isEarth(c.soil.wheels[i].ground.soil) && c.soil.wheels[i].ground.deep ? tread : 1)) / DIRT; });
 }
-const NONE = { up: 0, drag: 0 }, PLACES = 9, ENDS = 15, BUMPER = 0.25, FIRST = [3, 4, 5]; // places under the truck in crawler.js that lie on the mud, and which of them are its front edge; the bumpers come after them, up to ENDS, m2 each
+const isEarth = soil => soil === SOILS.loam || soil === SOILS.red;
+const NOTHING = { up: 0, drag: 0 }, PLACES = 9, ENDS = 15, BUMPER = 0.25, FIRST = [3, 4, 5]; // places under the truck in crawler.js that lie on the mud, and which of them are its front edge; the bumpers come after them, up to ENDS, m2 each
 /** Deep runny mud or snow under a truck: it carries the skid plates only as far as it is strong, clings to them, and the front edge pushes it along. */
 function bedOf(c, s, at) {
   const { wheels } = c.soil, wet = wheels.filter(w => (w.ground.soil.wet || w.ground.soil.snow) && w.ground.deep > 0.05);
@@ -96,7 +100,7 @@ function bedOf(c, s, at) {
   const under = Array.from({ length: ENDS }, (_, i) => { const p = s.points[i], [x, y] = [0, 1].map(k => s.X[k] * p[0] + s.Y[k] * p[1] + s.Z[k] * p[2]); return at((s.x + x) * METRE, -(s.y + y) * METRE).deep; }); // down to solid ground: a ridge between two ruts can hold the truck up
   return (deep, i) => {
     if (i >= ENDS) return null;
-    const all = under[i], { up, drag } = soil.snow ? all > 0.02 ? bellyOn(Math.min(deep, all), all, soil.fresh) : NONE : belly(soil, Math.min(deep, all));
+    const all = under[i], { up, drag } = soil.snow ? all > 0.02 ? bellyOn(Math.min(deep, all), all, soil.fresh) : NOTHING : belly(soil, Math.min(deep, all));
     if (i >= PLACES) return { under: under[i], up: up * 1000 * BUMPER, drag: drag * 1000 * BUMPER };
     return { under: under[i], up: up * each, drag: drag * each + (FIRST.includes(i) ? (soil.snow ? all > 0.02 ? frontOn(Math.min(deep, all), all, soil.fresh) : 0 : front(soil, deep, v) * deep) * 1000 * wide / 3 : 0) };
   };
@@ -154,8 +158,8 @@ export function tryRange(sim, c, T) {
   return true;
 }
 
-function take(c, T) {
-  const s = c.crawl = createCrawler(CRAWLERS[c.car.id], METRE, groundOf(c, T), hardOf(T, () => c.gi)), { low } = c, r = s.truck.wheels.radius;
+function take(sim, c, T) {
+  const { P } = sim, s = c.crawl = createCrawler(shod(CRAWLERS[c.car.id], P.size || AS_SOLD, P.kit || NONE), METRE, groundOf(c, T), hardOf(T, () => c.gi)), { low } = c, r = s.truck.wheels.radius;
   s.place(c.x / METRE, -c.y / METRE, -c.a, clamp((c.vx * Math.cos(c.a) + c.vy * Math.sin(c.a)) * V4PU, -SLOW, SLOW));
   s.range = low.range;
   s.inflate(low.psi);
@@ -195,7 +199,7 @@ function feet(low, s, inp, dt) {
 
 /** One step of a run with crawler.js, in place of drive() and what goes with it. */
 export function crawlStep(sim, c, T, dt) {
-  if (!c.crawl) take(c, T);
+  if (!c.crawl) take(sim, c, T);
   const s = c.crawl, { low } = c, { truck, hubs } = s, inp = readInput(sim), wait = c.cd > 0;
   c.gas = inp.throttle;
   if (clock(sim, c, inp, dt)) return;
@@ -206,7 +210,8 @@ export function crawlStep(sim, c, T, dt) {
   const pedals = feet(low, s, inp, dt);
   const want = inp.steer - c.steer, v = s.speed(), base = (truck.wheels.front - truck.wheels.back) / METRE;
   c.steer += clamp(want, -3.5 * dt, 3.5 * dt);
-  s.grip = (T.rocks ? ROCK : DIRT) * v26WxGrip(sim, c, on, true) * (c.liq ? V48_LIQ[c.liq].grip : 1);
+  const tread = sim.P.kit?.loose || 1;
+  s.grip = (T.rocks ? ROCK : T.ground ? DIRT : DIRT * tread) * v26WxGrip(sim, c, on, true) * (c.liq ? V48_LIQ[c.liq].grip : 1);
   const lock = truck.lock * Math.PI / 180, useful = Math.min(lock, Math.atan(base * s.grip * 9.81 / Math.max(v * v, 0.1)) + PAST);
   const angle = c.steer * (sim.save.opts.sss === false ? lock : useful + (lock - useful) * Math.abs(c.steer)); // full steering is full lock at every speed, as in a real truck; half of it stays near what the tyres can use
   s.manual = sim.save.opts.gears === 'manual';

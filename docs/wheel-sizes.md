@@ -39,12 +39,36 @@ What the cars wear (all other figures of the real cars: `docs/vehicle-specs.md`)
 | AE86 | 195/60R14 on 7 | same | **our choice**: the factory had 185/60R14 on 5.5; the model wears wide aftermarket wheels, and 7 in with this tyre is what owners fit (club4ag wheel guide) |
 | Raptor R | 37x12.50R17 on 8.5 | same | Ford, technical specifications 2024; counted as 315/80R17 |
 | Bronco | 315/70R17 on 8.5 | same | the Sasquatch package: Ford Performance (M-1007-DC17A) |
-| RB22 | 280/45R18 on 11 | 375/35R18 on 13.5 | from memory, not checked |
+| RB22 | 280/45R18 on 11 | 375/35R18 on 13.5 | widths: [Pirelli](https://www.pirelli.com), 2026 rules: 25 mm narrower in front and 30 mm in the back than the 305 and 405 of 2025. Rim widths from memory |
 | Cartoon car | 265/50R17 on 9 | same | our choice |
 
 `unit` turns millimetres into game units for each model, because the models are not all to one scale.
 
-**The driving does not change with the size.** All cars have one wheel radius there (3.74 units); real ones would shift the gearing and every published 0 to 60 time.
+## What the size does to the driving (Dec 28)
+
+Only the difference from the size a car came with counts (`sizeOn()` in `physics/tyre-kinds.js`), so a car as it comes keeps its published figures. Off for `as48`.
+
+| What | How | Where |
+|---|---|---|
+| Taller tyres | every gear is longer by the ratio of the diameters: force at the road = engine torque x gear / radius | `v4pEnv` in `drivetrain.js` |
+| Wider tyres | grip x (width / own width) ^ 0.2; an axle that alone gets wider only moves the balance | `SENSE` in `tyre-size.js`, `chassis.js`, `drivetrain.js` |
+| Weight of four wheels | each 100 kg/m2 x width x height, plus 0.06 kg x rim diameter x rim width (inches) | `heft()` in `tyre-size.js` |
+| The same weight, turning | counts 0.7 times more when the car speeds up or slows down. Our estimate: most of it sits near the edge | `TURNS` in `tyre-kinds.js`, `road.js` |
+| Trucks in low range | a taller tyre lifts body, bumpers and belly by half the difference | `shod()` in `crawler.js` |
+
+Measured against: [Car and Driver's test](https://www.priuschat.com/goto/post?id=1576142) of five wheel sizes on one Golf.
+
+| Size | Weight | Grip | 0 to 60 | 70 to 0 |
+|---|---|---|---|---|
+| 195/65R15 on 6 | 40 lb | 0.83 g | 7.6 s | 130 ft |
+| 205/55R16 on 7.5 | 46 lb | 0.85 g | 7.7 s | 133 ft |
+| 225/45R17 on 8 | 48 lb | 0.85 g | 7.8 s | 128 ft |
+| 225/40R18 on 8 | 51 lb | 0.89 g | 7.9 s | 126 ft |
+| 235/35R19 on 8.5 | 54 lb | 0.88 g | 7.9 s | 126 ft |
+
+From 195 to 235 the real car gained 6%, ours gains 4%. All five of our weights are within 1.6 lb. A shorter tyre can also make a car quicker to 60 mph, or a taller one, when it saves a shift.
+
+Opponents, the tandem lead car and ghosts keep the size they came with. After a change: `node --test app/test/tyre-kinds.test.js app/test/vehicle-specs.test.js app/test/chassis.test.js`.
 
 ## Rim and tyre
 

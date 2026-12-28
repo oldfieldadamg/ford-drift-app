@@ -1,4 +1,5 @@
 // The south of the off-road park: both trucks get over the dunes, the jumps and through Hell's Gate the way real ones do, sizes are what the boards say, and a run can begin at every place of the list.
+import { FIELD } from '../src/physics/east.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { STARTS, TRAILS } from '../src/physics/park.js';
@@ -92,6 +93,7 @@ test('a run begins at every place of the list, on the ground and standing still,
     const { sim, c, park } = begin(TRUCKS[1], id), x = c.x, y = c.y;
     for (let k = 0; k < 5 / DT; k++) sim.step(DT, IDLE);
     if (trail) assert.equal(park.near(c.x / M, c.y / M).trail.id, trail, name);
+    else if (id === 'snowlab') assert.ok(c.x / M < FIELD[0] && c.x / M > FIELD[0] - 4, name);
     else assert.ok(park.ground(c.x, c.y).soil === 'loam' && Math.abs(c.x / M - (id.includes('bog') ? 749 : 917)) < 3, name);
     assert.ok(Math.hypot(c.x - x, c.y - y) / M < 1.5, `${name}: it rolls ${(Math.hypot(c.x - x, c.y - y) / M).toFixed(1)} m`);
     assert.ok(Math.abs(c.gp) < 0.2 && Math.abs(c.gr) < 0.2, `${name}: level enough to start`);

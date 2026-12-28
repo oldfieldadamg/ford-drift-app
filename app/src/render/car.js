@@ -8,6 +8,7 @@ import { GLASS, PAINT } from './materials.js';
 import { REAL_WHEELS } from '../physics/car-data.js';
 import { mounted, sidewall } from '../physics/tyre-size.js';
 import { toGeometry } from '../world/objects.js';
+import { hasTread } from './tread.js';
 import { createTyres } from './tyre.js';
 import { SLICKS, TYRES, tyreIn, withoutSpare } from './tyre-fit.js';
 import { wheelGeometry, wheelLayout } from './wheels.js';
@@ -50,14 +51,20 @@ export function createCar(model, kinds, inside, shade) {
   used.push(open.geometry);
 
   let spare; // on the back door: the same tyre, with nothing to carry
-  if (fit?.spare) {
-    const { x, y, z, r, half } = fit.spare;
-    spare = createTyres(fit.kind, fit.spare, kinds.tyre(fit.kind), [0]);
+  function addSpare(kind) {
+    const { x, y, z } = fit.spare;
+    if (spare) { inner.remove(spare.mesh); spare.dispose(); }
+    spare = createTyres(kind, fit.spare, kinds.tyre(kind), [0]);
+    spare.kind = kind;
     spare.set(0, move.makeRotationY(-Math.PI / 2).setPosition(x, y, z), false, way.set(0, 1, 0), 0, { side: 0, fore: 0 }, 0.2, 0);
     spare.done();
     inner.add(spare.mesh);
+  }
+  if (fit?.spare) {
+    const { x, y, z, r, half } = fit.spare;
+    addSpare(fit.kind);
     casts(new CylinderGeometry(r, r, 2 * half, 24).rotateZ(Math.PI / 2).translate(x, y, z), inner);
-    used.push(spare);
+    used.push({ dispose: () => spare.dispose() });
   }
 
   const cabin = new Group(), steering = new Group();
@@ -91,9 +98,11 @@ export function createCar(model, kinds, inside, shade) {
     tyres = [];
     unwritten = [];
   }
+  /** Which tyre it wears: one from the SHOP, once that is loaded, or what it comes with. */
+  const tread = () => (hasTread(worn.tread) ? worn.tread : fit?.kind || 'road');
   /** The game's own tyres, one set for each size there is on the car. */
   function addTyres(sizes) {
-    const kind = fit?.kind || 'road', key = s => Object.values(s).map(v => v.toFixed(2)).join();
+    const kind = tread(), key = s => Object.values(s).map(v => v.toFixed(2)).join();
     for (const k of new Set(sizes.map(key))) {
       const first = sizes.findIndex(s => key(s) === k), { size } = layout.w[first], unit = layout.sizes.unit[wheels[first].x > 0 ? 'front' : 'back'];
       const on = sizes.flatMap((s, i) => (key(s) === k ? [i] : [])), rubber = kinds.tyre(kind, kinds.grime && `-${tyres.length}`), t = createTyres(kind, sizes[on[0]], rubber, on);
@@ -145,11 +154,14 @@ export function createCar(model, kinds, inside, shade) {
     },
     /** Where its tyres are: [{ x, z, r, wide, of: number in the physics }]. */
     get feet() { return wheels.map((w, i) => ({ x: w.x, z: w.z + w.middle + w.out, r: layout?.w[i].r || w.r, wide: w.wide, of: w.of })); },
-    /** look: from lookOf(). ride: height setting in millimetres. paint, finish: '#rrggbb'. builtin: the Mustang. id: the car, for its wheel sizes. clearGlass: see-through windows, if there is something to see. */
+    /** look: from lookOf(). ride: height setting in millimetres. paint, finish: '#rrggbb'. builtin: the Mustang. id: the car, for its wheel sizes. clearGlass: see-through windows, if there is something to see. tread: a tyre from the SHOP, from KINDS in physics/tyre-kinds.js. */
     dress(looks) {
       const { look, ride = 0, paint, finish, builtin = false, id = model.id, clearGlass = false } = looks, forged = REAL_WHEELS.includes(look.wStyle);
       worn = looks;
+      drawn.wear(look.livery);
       if (forged && !volk) import('./wheels/volk.js').then(m => { volk = m; if (worn === looks) this.dress(looks); }).catch(e => console.info('No wheels', e)); // until then the car keeps its own wheels
+      if (looks.tread && !hasTread(looks.tread)) import('./treads-more.js').then(() => { if (worn === looks) this.dress(looks); }).catch(e => console.info('No such tyres', e)); // until then it keeps its own
+      if (spare && spare.kind !== tread()) addSpare(tread());
       kinds.dress({ paint, finish, look, size: meta.dims, body: parts.body, room: inside?.room, lined: meta.lined });
       clear = clearGlass && (!builtin || !!inside);
       if (clear) solid.layers.disable(COVER); else solid.layers.enable(COVER);

@@ -6,10 +6,10 @@ import { clamp } from './util.js';
 const ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, between = (s, a, b, over = 3) => ease((s - a) / over) * ease((b - s) / over);
 export const EAST = [
   { id: 'timber', name: 'Timber Road', rated: 1, half: 4, colour: '#e8e4d8', squares: [8, 4, 0.6], starts: [], hint: 'To the woods and the snow' },
-  { id: 'wagon', name: 'Wagon Road', rated: 4, half: 2.4, colour: '#ffb02e', closed: true, squares: [4, 1, 0.3], starts: [[8, 'Wagon Road'], [1010, 'Stump Squeeze']], hint: 'Low range (L or LOW), 20 PSI (I, RB or PSI), slowly over logs and roots' },
-  { id: 'creek', name: 'Cedar Creek', rated: 6, half: 2.4, colour: '#3ddc97', squares: [4, 1, 0.24], starts: [[5, 'Cedar Creek'], [505, 'Cedar Creek Boulders']], hint: 'Low range (L or LOW), lockers (K or LOCK), pick a line between the boulders' },
-  { id: 'snowline', name: 'Snowline', rated: 4, half: 3.3, colour: '#8fd3ff', squares: [8, 2, 0.4], starts: [[6, 'Snowline'], [1190, 'Deep Snow']], hint: '4 wheels, 12 PSI (I, RB or PSI), gentle feet: packed snow has a third of the grip of a road' },
-  { id: 'down', name: 'Backside', rated: 5, half: 3, colour: '#d8b4ff', squares: [8, 2, 0.4], hint: 'Steep and white: low range, first gear, hardly any brake' },
+  { id: 'wagon', name: 'Wagon Road', rated: 4, half: 2.4, colour: '#ffb02e', closed: true, squares: [4, 1, 0.3, 12], starts: [[8, 'Wagon Road'], [1052, 'Stump Squeeze']], hint: 'Low range (L or LOW), 20 PSI (I, RB or PSI), slowly over logs and roots' },
+  { id: 'creek', name: 'Cedar Creek', rated: 6, half: 2.4, colour: '#3ddc97', squares: [4, 1, 0.24, 12], starts: [[5, 'Cedar Creek'], [505, 'Cedar Creek Boulders']], hint: 'Low range (L or LOW), lockers (K or LOCK), pick a line between the boulders' },
+  { id: 'snowline', name: 'Snowline', rated: 4, half: 3.3, colour: '#8fd3ff', squares: [8, 2, 0.4, 14], starts: [[6, 'Snowline'], [1190, 'Deep Snow']], hint: '4 wheels, 12 PSI (I, RB or PSI), gentle feet: packed snow has a third of the grip of a road' },
+  { id: 'down', name: 'Backside', rated: 5, half: 3, colour: '#d8b4ff', squares: [8, 2, 0.4, 14], hint: 'Steep and white: low range, first gear, hardly any brake' },
 ];
 
 /** Logs across a trail: s, r: radius, sunk: how much of it is in the ground, long, mid: its middle beside the trail's, turn: rise of s for each metre to the right. */

@@ -1,8 +1,10 @@
 // Tyre and rim sizes as they are written on a real tyre: 245/45R17 on a 17 x 8 inch rim. What each number does, which rims a tyre fits, and what every car comes with.
-// Sources and what is our own choice: docs/tyres.md. Only for the picture and for how far a tyre gives; the driving has one wheel radius for all cars.
+// Sources and what is our own choice: docs/tyres.md. The driving counts what differs from the car's own size: see sizeOn() in tyre-kinds.js.
 import { clamp } from './util.js';
 
 const INCH = 25.4;
+/** Grip per newton falls with the load on a tyre to this power, against the load it was made for: 13% less at twice the load. And that load goes with its width. Car and Driver tried five sizes on one Golf: from 195 to 235 mm it cornered 6% harder, this says 4%. See docs/wheel-sizes.md. */
+export const SENSE = 0.2;
 /** A size: [section width in mm, height of the sidewall in % of it, rim diameter in inches, rim width in inches]. From, to and step of each. */
 export const RANGE = [[125, 405, 5], [20, 85, 5], [12, 24, 1], [4, 15, 0.5]];
 const WIDTH = 0, RATIO = 1, RIM = 2, WIDE = 3;
@@ -32,6 +34,8 @@ export const STOCK = {
 const near = (v, [from, to, step]) => clamp(from + Math.round((v - from) / step) * step, from, to);
 /** Overall diameter, mm. */
 export const tall = ([w, ratio, d]) => d * INCH + 2 * w * ratio / 100;
+/** Weight of a tyre on its rim, kg. Our own fit to what Car and Driver weighed on the Golf: 40 lb for a 195/65R15 on 6 inches to 54 for a 235/35R19 on 8.5. The tyres' half of it also gives the 66 lb of a 37x12.50R17. Light sports tyres and forged rims weigh less, so only differences are used. */
+export const heft = size => 100 * size[WIDTH] / 1000 * tall(size) / 1000 + 0.06 * size[RIM] * size[WIDE];
 export const sidewall = ([w, ratio]) => w * ratio / 100;
 /** The rim a tyre's width is measured on, inches: a share of the width that grows as the sidewall gets lower. It agrees with Michelin's data book. */
 export function measuring([w, ratio]) { return near((ratio >= 80 ? 0.7 : ratio >= 60 ? 0.75 : ratio >= 50 ? 0.8 : ratio >= 45 ? 0.85 : 0.9) * w / INCH, RANGE[WIDE]); }

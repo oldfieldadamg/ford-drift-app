@@ -15,9 +15,10 @@ test('a pedal on the left sends it elsewhere, and not onto the road', () => {
   assert.ok(clear(s, taken));
   assert.ok(s.x > 500 || s.y < 100, JSON.stringify(s));
 });
-test('it uses the road only when nothing else is free, and gives up on a full screen', () => {
-  const sides = [box(0, 0, 290, 400), box(510, 0, 800, 400)], s = freeSpot(card, area, [...sides, box(290, 0, 510, 150)], near);
-  assert.ok(s && clear(s, sides));
+test('it never stands on the road, where the car is, and gives up when nothing else is free', () => {
+  const sides = [box(0, 0, 290, 400), box(510, 0, 800, 400)];
+  assert.ok(clear(freeSpot(card, area, sides, near), sides));
+  assert.equal(freeSpot(card, area, [...sides, box(290, 0, 510, 150)], near), undefined);
   assert.equal(freeSpot(card, area, [box(0, 0, 800, 400)], near), undefined);
 });
 test('it stays where it is while that is free', () => {

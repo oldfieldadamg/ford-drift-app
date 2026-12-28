@@ -18,6 +18,7 @@ Adam, Dec 27, 2026, picked "Shop and setup": real parts for each car, each with 
 - **Free build** (SETUP, Mode) opens every slider, with any tyres and driven wheels. `state.free` marks such a run, also if it was only on for part of it, and `boardsOf()` keeps it off the online boards.
 - Prices are the US price in dollars / 50, rounded to ten: a fifth in credits. What has no published price says so in the SHOP ("Estimated: price").
 - v4.8 to 6.0 had upgrades in five levels. `shopMigrate()` in `presets.js` pays back what they cost, and a car whose power, weight or grip sliders were moved starts in Free build, so that it drives as before.
+- Tyres also change how the car looks (`tread` of a part, `docs/tyres.md`). The mud-terrain, for trucks, has numbers for loose ground as well: `loose` (grip on dirt) and `rolls` (rolling resistance).
 - Tyres, aero and nitrous do nothing in Drift, where the drive mode brings its own tyres; the SHOP says so on the part.
 
 ## Sources

@@ -58,8 +58,8 @@ export function createTouch(root, tilt, onPress) {
   const cameras = [], camera = e => cameras.some(takes => takes(e));
   const nothing = () => ({ left: 0, right: 0, stick: 0, gas: 0, brake: 0, hand: 0, clutch: 0 });
 
-  /** Buttons that thumbs can slide between. Returns { lend }: a thumb from the pedal bar may press them too. */
-  function buttons(zone, keys) {
+  /** Buttons that thumbs can slide between. Returns { lend }: a thumb from the pedals may press them too. hands: such buttons beside these; meanwhile the pedal stays pressed. */
+  function buttons(zone, keys, hands) {
     const at = new Map(), all = keys.map(key => { const b = make(`tb ${key}`, zone, icon(key)); b.setAttribute('aria-label', NAMES[key]); return Object.assign(b, { key }); });
     const nearest = ({ clientX: x, clientY: y }) => {
       let best = null, least = Infinity;
@@ -70,16 +70,20 @@ export function createTouch(root, tilt, onPress) {
       return best;
     };
     const show = () => { const down = new Set(at.values()); for (const b of all) { held[b.key] = +down.has(b.key); b.classList.toggle('on', down.has(b.key)); } };
-    const put = e => { at.set(e.pointerId, nearest(e)); show(); };
-    letGo.push(follow(zone, { down: put, move: put, up: id => { at.delete(id); show(); } }, true, e => camera(e)));
+    const put = e => {
+      const key = nearest(e);
+      if (hands?.lend(!key && e)) return;
+      at.set(e.pointerId, key);
+      show();
+    };
+    letGo.push(follow(zone, { down: put, move: put, up: id => { hands?.lend(); at.delete(id); show(); } }, true, e => camera(e)));
     return { lend(e) { const key = e && nearest(e); if (key) at.set('bar', key); else at.delete('bar'); show(); return !!key; } };
   }
 
-  /** A floating stick: thumb down anywhere, then left and right. */
+  /** Drag to steer: thumb down anywhere, then left and right. A faint track at the bottom says where; while the thumb steers it stands above it and shows how far. */
   function stick(zone, size) {
-    const base = make('tstick', zone, '<i></i>'), knob = base.firstChild, reach = 62 * size;
+    const base = make('tstick', zone, '<i></i>'), knob = base.firstChild, reach = 62 * size, ABOVE = 64; // a thumb hides what is under it
     let from = 0;
-    base.hidden = true;
     const move = e => {
       const dx = clamp(e.clientX - from, -reach, reach);
       knob.style.translate = `${dx}px 0`;
@@ -89,13 +93,13 @@ export function createTouch(root, tilt, onPress) {
       down(e) {
         const r = zone.getBoundingClientRect();
         from = e.clientX;
-        base.style.left = `${e.clientX - r.left}px`;
-        base.style.top = `${e.clientY - r.top}px`;
-        base.hidden = false;
+        base.style.left = `${clamp(e.clientX - r.left, reach + 14, Math.max(reach + 14, r.width - reach - 14))}px`;
+        base.style.top = `${Math.max(14, e.clientY - r.top - ABOVE)}px`;
+        base.classList.add('on');
         move(e);
       },
       move,
-      up() { held.stick = 0; base.hidden = true; },
+      up() { held.stick = 0; base.classList.remove('on'); base.style.left = base.style.top = knob.style.translate = ''; },
     }, false, e => camera(e)));
   }
 
@@ -153,8 +157,9 @@ export function createTouch(root, tilt, onPress) {
         else { make('thint', zone, 'DRAG<br>TO STEER'); stick(zone, size); }
       }
       const hands = buttons(make('tzone hands', root), ['hand', ...(clutch ? ['clutch'] : [])]);
-      if (pedals === 'buttons') buttons(make('tzone pedals', root), ['gas', 'brake']);
-      else bar(make('tzone pedals', root), one ? 'both' : 'gas', one ? hands : null);
+      const lent = one || steerMode !== 'tilt' ? hands : null; // a thumb that steers can't pull the handbrake, so then it stands beside the pedals
+      if (pedals === 'buttons') buttons(make('tzone pedals', root), ['gas', 'brake'], lent);
+      else bar(make('tzone pedals', root), one ? 'both' : 'gas', lent);
       if (pedals === 'two') bar(make('tzone left-foot', root), 'brake');
       if (manual) press(make('gears', root), [['up', '+', 'Gear up'], ['down', '&minus;', 'Gear down']], 'pointerdown');
       const small = ['pause', 'camera', ...(steerMode === 'tilt' ? ['centre'] : []), 'reset'];

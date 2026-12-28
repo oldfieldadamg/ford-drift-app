@@ -5,7 +5,7 @@ import { elevAt } from '../../physics/terrain.js';
 import { fineAt, inLab, levelled, nearLab, ruttedAt, stripAt } from '../../physics/surface-lab.js';
 import { clamp } from '../../physics/util.js';
 import { CLOSE, ROUGH } from './chunks.js';
-import { parkLook } from './park.js';
+import { parkLook } from './door.js';
 import { soaked, surfaceLook } from './proving-ground.js';
 import { shoreLook } from './river.js';
 import { stoneLook } from './rock-trail.js';
@@ -35,7 +35,13 @@ export function buildMeasured(X) {
   const X_ = i => fromX + i * U, Z_ = j => fromZ + j * U, key = (i, j) => i * 32768 + j, heights = new Map();
   let leaves = [], corners = new Set(), least = 1; // least: the smallest square, in cells
   const high = (i, j) => { const k = key(i, j); let h = heights.get(k); if (h === undefined) heights.set(k, h = height(X_(i), Z_(j))); return h; };
-  const road = [T.pts, ...(T.br || []).map(b => b.pts)].flatMap(l => l.filter((_, i) => i % 6 === 0)), away = (x, z) => { let d = Infinity; for (const p of road) d = Math.min(d, (p[0] - x) ** 2 + (p[1] - z) ** 2); return Math.sqrt(d); };
+  const road = [T.pts, ...(T.br || []).map(b => b.pts)].flatMap(l => l.filter((_, i) => i % 6 === 0)), SIDE = 320, candidates = new Map();
+  const nearOnes = (x, z) => { // the points of the road that can be the nearest one somewhere in this square of the map: millions of questions, a few points each
+    const i = Math.floor(x / SIDE), j = Math.floor(z / SIDE), k = i * 65536 + j; let own = candidates.get(k); if (own) return own;
+    const u = (i + 0.5) * SIDE, v = (j + 0.5) * SIDE, far = road.map(p => Math.sqrt((p[0] - u) ** 2 + (p[1] - v) ** 2)), least = far.reduce((a, b) => Math.min(a, b)) + SIDE * 1.42;
+    candidates.set(k, own = road.filter((_, q) => far[q] <= least)); return own;
+  };
+  const away = (x, z) => { let d = Infinity; for (const p of nearOnes(x, z)) { const a = p[0] - x, b = p[1] - z, e = a * a + b * b; if (e < d) d = e; } return Math.sqrt(d); };
   const split = (i, j, s) => {
     if (s <= least) return false;
     if (s > 256) return true;
@@ -44,7 +50,8 @@ export function buildMeasured(X) {
       if (nearLab(x / 10.17, z / 10.17) && inLab(x / 10.17, z / 10.17) > 0) return s > (ruttedAt(x / 10.17, z / 10.17, reach / 10.17) ? 1 : fineAt(x / 10.17, z / 10.17, reach / 10.17) ? 4 : levelled(x / 10.17, z / 10.17) === 1 && !stripAt(x / 10.17, z / 10.17) ? 16 : 8); // the level ground between the strips is flat
       let [, most, least, miss] = PARK.find(([to]) => d < to);
       const own = d < 60 && T.park.near(x / 10.17, z / 10.17).trail?.squares;
-      if (own) [most, least, miss] = [own[1] > 1 && d > 32 ? Math.max(8, own[0]) : own[0], own[1], own[2]];
+      if (own?.[3] < d) [most, least, miss] = [8, 4, 0.6]; // so far from the road the small squares are not worth it
+      else if (own) [most, least, miss] = [own[1] > 1 && d > 32 ? Math.max(8, own[0]) : own[0], own[1], own[2]];
       else if (d < 600 && T.park.grows('sand', x / 10.17, z / 10.17) > 0.5) { most = Math.max(most, d < 160 ? 16 : 32); least = Math.max(least, 8); miss = Math.max(miss, d < 160 ? 1.2 : 4); }
       return s > most || s > least && bent(i, j, s, miss);
     }

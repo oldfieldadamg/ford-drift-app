@@ -2,7 +2,7 @@
 // On a phone it is only a strip of pictures along the bottom edge, so that the car fills the screen (.strip in garage.css, STRIP in menu.js).
 import cards from '../../data/car-cards.webp';
 import { CARS } from '../core/choose.js';
-import { REAL_WHEELS, STRIPES, WFINS, WSTYLES } from '../physics/car-data.js';
+import { LIVERIES, REAL_WHEELS, STRIPES, WFINS, WSTYLES } from '../physics/car-data.js';
 import { STRIPE_COLS } from '../physics/garage.js';
 import { changed, fits, limits, onRim, rimName, sizeName, tall } from '../physics/tyre-size.js';
 import { boltsOf, choices, dressed, listed } from '../physics/wheel-catalog.js';
@@ -25,6 +25,9 @@ function portrait(id, paint) {
 /** Stripes, seen from above. */
 const ACROSS = { none: '', lemans: 'M2 14h84M2 20h84', centre: 'M2 17h84', offset: 'M2 11h84', side: 'M10 4h64M10 30h64', full: 'M2 14h84M2 20h84M10 4h64M10 30h64', bee: 'M72 3v28' };
 const striped = (id, paint, colour) => drawing('0 0 88 34', `<rect x="2" y="2" width="84" height="30" rx="9" fill="${paint}" stroke="#dbe7ff"/><path d="${ACROSS[id] || ''}" stroke="${colour}" stroke-width="${id === 'centre' ? 6 : 3}"/><path d="M56 6q8 11 0 22M24 7q-5 10 0 20" fill="none" stroke="#10141c" stroke-width="5"/>`);
+/** Liveries: the sun, and what charges in front of it. */
+const COAT = { original: '', redcow: '<g fill="#f4f4f4"><circle cx="30" cy="15" r="3.4"/><circle cx="42" cy="21" r="3"/></g><path fill="#f4a9a4" d="M29 24h9v5h-9z"/>' };
+const liveried = id => drawing('0 0 88 34', `<rect x="2" y="2" width="84" height="30" rx="9" fill="#0b1238" stroke="#dbe7ff"/><circle cx="58" cy="17" r="11" fill="#e5a800"/><path fill="#e61a22" stroke="#f4f4f4" d="M12 27l10-8q-1-9 9-9 12 1 20-2 8 1 10 9l4 5-6 3-6-4-3 5-8-1-2-2-10 1-9 5-7 1z"/>${COAT[id] || ''}`);
 /** Wheels, from the side. */
 const spokes = (n, wide, from = 3, to = 13.5) => Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2 - Math.PI / 2, [x, y] = [Math.cos(a), Math.sin(a)]; return `<path stroke-width="${wide}" d="M${(18 + x * from).toFixed(1)} ${(18 + y * from).toFixed(1)}L${(18 + x * to).toFixed(1)} ${(18 + y * to).toFixed(1)}"/>`; }).join('');
 /** Spokes that fork towards the rim. open: angle to each side. */
@@ -64,6 +67,7 @@ export function garagePage(game, redraw, view) {
     el('div.box', {}, el('p', {}, garage.car.desc), garage.figures().map(([text, share]) => el('div.figure', {}, el('span', {}, text), el('i', {}, el('b', { style: `width:${Math.round(share * 100)}%` })))), el('div.buttons', {}, button('\u25b6 HEAR THE ENGINE', { key: 'engine', onclick: () => game.sounds.preview() }), game.own.includes(now) && button('CHANGE IT IN THE WORKSHOP', { key: 'craft', onclick: () => { game.show('workshop'); game.workshop.edit(now); } }), button('CAR WORKSHOP', { key: 'workshop', title: 'Make cars from 3D models, import and share them', onclick: () => game.show('workshop') }))),
   ];
   const paint = () => [
+    ...(LIVERIES[now] ? [el('h2', {}, 'Livery'), pictures('Livery', 'livery', LIVERIES[now], look.livery || 'original', liveried, livery => wear({ livery }, true))] : []),
     el('h2', {}, 'Paint'),
     el('div.paint', {}, swatches({ list: garage.paints(), value: garage.paint, key: 'paint', onpick: hex => { garage.setPaint(hex); game.dressed(); redraw(); } }), colour('Any colour', garage.paint, hex => { garage.setPaint(hex); game.dressed(); }, 'paint-own')),
     el('h2', {}, 'Stripes'),
@@ -99,7 +103,7 @@ export function garagePage(game, redraw, view) {
     };
     return [
       pictures('Style of the wheels', 'wStyle', { ...WSTYLES, stock: 'Stock' }, style, rim, pick),
-      el('p.note', {}, `Front ${written(sizes.front, offset.front)}. Rear ${written(sizes.back, offset.back)}. The size changes the look and the height of the body, not the driving.`),
+      el('p.note', {}, `Front ${written(sizes.front, offset.front)}. Rear ${written(sizes.back, offset.back)}. Taller tyres make the gears longer, wider ones grip a little more, larger wheels weigh more.`),
       el('div.rows', {},
         style !== 'stock' && el('div.field', {}, el('div.top', {}, el('b', {}, 'Finish')), swatches({ list: Object.values(WFINS).map(([name, hex]) => [name, hex || garage.paint, hex ? '' : 'background-image:linear-gradient(135deg,transparent 45%,#fff 46%,#fff 54%,transparent 55%)']), value: WFINS[look.wFin][1], key: 'finish', onpick: (hex, name) => wear({ wFin: Object.keys(WFINS).find(k => WFINS[k][0] === name) }, true) })),
         choice({ label: 'Change the size of', key: 'axle', options: { front: 'Front wheels', back: 'Rear wheels' }, value: axle, onchange: v => { view.axle = v; redraw(); } }),

@@ -1,6 +1,7 @@
 // The parts of the SHOP, for each car. Loaded with the shop, or at the start when the save has parts. Where every figure comes from, and which are estimates: docs/parts.md.
 // n: name. g: group. slot: of parts that share one, only one is on the car. usd: US price; est: what is not published but our own estimate, in words. d: what it is.
 // hp: more at the crank. kg: more or less, nose: how much of that is in front. final: final drive against the car's own. grip: of the tyres, against those of its road test. air: downforce.
+// tread: which tyre of KINDS it is (tyre-kinds.js). loose: its grip on dirt, rolls: its rolling resistance, both against the usual tyre.
 // spr, arb: springs and roll bars against the car's own, [front, rear]. arbs: how far the bars can be set. ride: mm. shot: hp of nitrous. diff: a name from DIFFS (chassis.js).
 // opens: the settings it gives, range: how far they go.
 import { v48NoKit } from './cars.js';
@@ -23,8 +24,10 @@ const mustang = {
   plates: { n: 'Camber plates and arms', g: 'body', usd: 690, est: 'price of the rear arms', opens: CAMBER, range: { camF: [-2.8, -0.3], camR: [-2.8, 0] }, d: 'Steeda plates, \u22120.3 to \u22122.8\u00b0 in front, and arms behind. Opens camber.', src: 'Steeda 555-8174' },
 };
 const shaft = { n: 'Light driveshaft', g: 'weight', usd: 900, est: 'price', kg: -4.3, d: 'One piece of aluminium for the two of steel: 9 to 10 lb less.', src: 'Steeda' };
-const A055 = (more, than) => ({ n: 'Yokohama ADVAN A055', g: 'tyres', slot: 'tyres', usd: 1900, est: 'price', grip: 1 + more / 100, d: `Track-day tyres, ${more}% more grip than its ${than}. Only on asphalt outside Drift, where the drive mode brings its own.`, src: 'Tire Rack track test 2025' });
-const RE71 = (more, than, est) => ({ n: 'Bridgestone RE-71RS', g: 'tyres', slot: 'tyres', usd: 1300, est: est || 'price', grip: 1 + more / 100, d: `Sticky road tyres, ${more}% more grip than its ${than}. Only on asphalt outside Drift, where the drive mode brings its own.`, src: 'Tire Rack track tests 2024 and 2025' });
+const A055 = (more, than) => ({ n: 'Yokohama ADVAN A055', g: 'tyres', slot: 'tyres', tread: 'a055', usd: 1900, est: 'price', grip: 1 + more / 100, d: `Track-day tyres, ${more}% more grip than its ${than}. Only on asphalt outside Drift, where the drive mode brings its own.`, src: 'Tire Rack track test 2025' });
+const RE71 = (more, than, est) => ({ n: 'Bridgestone RE-71RS', g: 'tyres', slot: 'tyres', tread: 're71rs', usd: 1300, est: est || 'price', grip: 1 + more / 100, d: `Sticky road tyres, ${more}% more grip than its ${than}. Only on asphalt outside Drift, where the drive mode brings its own.`, src: 'Tire Rack track tests 2024 and 2025' });
+// Mud-terrain tyres in the size the truck has. kg: four of them against four all-terrains. Against an all-terrain: on asphalt the lap of a test took 1.3% longer, on dirt 2.9%, and pulling away on dirt took 9% more way
+const KM3 = (kg, usd, more) => ({ n: 'BFGoodrich Mud-Terrain', g: 'tyres', slot: 'tyres', tread: 'mud', usd, est: 'price', kg, grip: 0.975, loose: 0.93, rolls: 1.12, d: `T/A KM3, tread 18/32 inch deep. Digs through mud and cleans itself, but holds 7% less on hard dirt and 2.5% less on asphalt. ${more}`, src: 'Tyre Reviews, Tire Rack, tiresize.com' });
 
 const ANY_BARS = { n: 'Adjustable roll bars', g: 'body', usd: 520, arb: [1.5, 1.5], arbs: [[1.5, 2.5], [1.5, 2.5]], opens: BARS, d: 'Front and rear 50 to 150% stiffer. Opens both bars.', src: 'BMR' };
 
@@ -137,12 +140,14 @@ const CARS = {
     whipple: { n: 'Whipple supercharger', g: 'engine', slot: 'engine', usd: 9500, est: 'price', hp: 180, d: 'With 3.0 litres, as on Ford Performance\u2019s own truck: over 900 hp.', src: 'Ford Performance' },
     whipple38: { n: 'Whipple, 3.8 litres', g: 'engine', slot: 'engine', usd: 20000, est: 'price', hp: 323, d: 'The 1,043 hp of Hennessey\u2019s VelociRaptoR 1000.', src: 'Hennessey' },
     nitrous: nitrous(),
+    mud: KM3(20.7, 2000, 'Four weigh 46 lb more.'),
     lift: { n: 'Lift springs', g: 'body', usd: 798, est: 'stiffness: as the truck\u2019s own', ride: 51, d: 'Eibach: 2.5 inches higher in front, 1.5 behind.', src: 'Eibach' },
     bias, battery, seats,
   },
   ford_bronco_4dr_2022: {
     calib: { n: 'Ford Performance tune', g: 'engine', usd: 850, hp: 25, d: '355 hp for 330, on premium fuel. With Ford\u2019s warranty.', src: 'Ford Performance M-9603-B27' },
     nitrous: nitrous(),
+    mud: KM3(-7.6, 1700, 'Four weigh 17 lb less.'),
     lift: { n: 'Lift springs', g: 'body', slot: 'springs', usd: 490, est: 'height and stiffness', ride: 45, d: 'Eibach Pro-Lift.', src: 'Eibach' },
     coilovers: { n: 'Coilovers', g: 'body', slot: 'springs', usd: 5026, est: 'stiffness: as the truck\u2019s own', ride: 54, opens: SPRINGS, range: { ride: [-20, 15] }, d: 'Icon stage 3, 2 to 3 inches higher in front. Opens springs, shocks and ride height.', src: 'Icon' },
     links: { n: 'Quick-release bar links', g: 'body', usd: 180, est: 'price', arbs: [[0, 1], [1, 1]], opens: ['arbF'], d: 'Take the front roll bar off for rough ground, as the Badlands does with a button. Opens the front bar.', src: 'Ford, for the Badlands' },
@@ -163,7 +168,7 @@ const ANY = {
   plates: { n: 'Camber plates and arms', g: 'body', usd: 690, est: like, opens: CAMBER, range: { camF: [-3, 0], camR: [-3, 0] }, d: 'Opens camber.', src: 'Steeda' },
   re71rs: RE71(5, 'usual ones', like), bias, battery, seats,
 };
-const TRUCK = { blower: ANY.blower, exhaust: ANY.exhaust, nitrous: nitrous(), coilovers: { ...ANY.coilovers, spr: undefined, ride: 50 }, bias, battery, seats };
+const TRUCK = { blower: ANY.blower, exhaust: ANY.exhaust, mud: { ...KM3(0, 1600, 'Weighs the same.'), est: 'price and weight' }, nitrous: nitrous(), coilovers: { ...ANY.coilovers, spr: undefined, ride: 50 }, bias, battery, seats };
 
 const made = new Map();
 /** The parts for a car: { id: part }, each with its price in credits: a fifth of the dollars. */

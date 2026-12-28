@@ -5,6 +5,8 @@ import test from 'node:test';
 import zlib from 'node:zlib';
 import { Texture } from 'three';
 import { readPart } from '../src/core/model.js';
+import { LIVERIES } from '../src/physics/car-data.js';
+import { sanitizeLook } from '../src/physics/cars.js';
 import { materialsFor } from '../src/render/car-pictures.js';
 import { LIVERY, LOGO, liveryOf } from '../src/render/livery.js';
 import { PAINT, PICTURE, PLAIN, carMaterials } from '../src/render/materials.js';
@@ -39,4 +41,38 @@ test('livery and logos are lacquered, follow the paint and need the picture', ()
   kinds.setEnv(env);
   assert.equal(livery.envMap, env);
   assert.equal(materialsFor({ ...model, picture: undefined }, kinds).of(LIVERY), kinds[PLAIN], 'without its picture the points have plain colours');
+});
+
+/** Width and height of a WebP file with lossy pictures (VP8X or VP8). */
+const sizeOf = file => {
+  const b = fs.readFileSync(file);
+  return b.toString('latin1', 12, 16) === 'VP8X' ? [b.readUIntLE(24, 3) + 1, b.readUIntLE(27, 3) + 1] : [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
+};
+
+test('every livery has its own picture, as large as the first one, and is remembered with the look', () => {
+  for (const [id, names] of Object.entries(LIVERIES)) {
+    assert.equal(Object.keys(names)[0], 'original');
+    for (const livery of Object.keys(names)) {
+      const file = at(`models/${id}${livery === 'original' ? '' : `.${livery}`}.webp`);
+      assert.ok(fs.statSync(file).size < 1.2e6, livery);
+      assert.deepEqual(sizeOf(file), [4096, 2048], livery);
+      assert.equal(sanitizeLook({ livery }).livery, livery);
+    }
+  }
+  assert.equal(sanitizeLook({ livery: 'constructor' }).livery, undefined);
+  assert.equal(sanitizeLook({ livery: 7 }).livery, undefined);
+});
+
+test('another livery takes the place of the first, and the last one chosen stays', async () => {
+  const wait = {}, model = { ...read('models'), picture: { width: 4, height: 2, name: 'original', close() {} }, livery: 'original', liveryOf, pictureIn: name => new Promise(done => { wait[name] = () => done({ width: 4, height: 2, name, close() {} }); }) };
+  const drawn = materialsFor(model, carMaterials(new Texture(), true)), map = drawn.of(LIVERY).map, now = () => map.image.name;
+  const back = drawn.wear('redcow');
+  drawn.wear('original');
+  wait.redcow(); wait.original?.();
+  await back;
+  assert.equal(now(), 'original', 'a picture that comes late is not put on');
+  const on = drawn.wear('redcow');
+  wait.redcow();
+  await on;
+  assert.equal(now(), 'redcow');
 });

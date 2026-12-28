@@ -131,6 +131,7 @@ function plants(X, { ground, far, dry }) {
   for (const [gap, from, to] of [[6, 0, 60], [8, 60, 180], [12, 180, 380], [18, 380, 900]]) for (let a = -260; a < W + 260; a += gap) for (let b = -260; b < H + 260; b += gap) { // the forest: pines and spruces, groves of aspens, now and then a dead one
     const x = a + (rnd() - 0.5) * gap * 0.95, z = b + (rnd() - 0.5) * gap * 0.95, k = rnd(), which = rnd(), size = rnd(), d = away(x, z), grows = park.grows('trees', x, z);
     if (d < from || d >= to || k > grows * 0.95 - 0.06 || !free(x, z, 2.6)) continue;
+    if (x > FROM && rnd() < 0.42) continue; // big trees stand further apart
     if (x > FROM + 40 || x < W + 260 && x > FROM && size > 0.5) { // Timber Ridge: tall firs and hemlocks, with snow on them higher up
       const snow = park.grows('snow', x, z), heavy = snow > 0.42 ? 2 : snow > 0.16 ? 1.5 : 0;
       const kind = which < 0.4 ? 'douglasfir' : which < 0.62 ? 'hemlock' : which < 0.74 ? 'oldfir' : which < 0.84 ? (snow > 0.3 ? 'hemlock' : 'ponderosa') : 'youngfir';
@@ -171,7 +172,12 @@ function plants(X, { ground, far, dry }) {
 /** How far a point is from the nearest trail, in metres, quickly and to about 5 m. */
 function createAway(park) {
   const points = park.trails.flatMap(t => t.pts.filter((_, i) => i % 24 === 0));
-  return (x, z) => { let d = Infinity; for (const p of points) d = Math.min(d, (p[0] - x) ** 2 + (p[1] - z) ** 2); return Math.sqrt(d); };
+  const SIDE = 60, squares = new Map(); // for each square of the map the points that can be the nearest one there
+  return (x, z) => {
+    const i = Math.floor(x / SIDE), j = Math.floor(z / SIDE), k = i * 4096 + j; let own = squares.get(k);
+    if (!own) { const far = points.map(p => Math.hypot(p[0] - (i + 0.5) * SIDE, p[1] - (j + 0.5) * SIDE)), most = Math.min(...far) + SIDE * 1.42; squares.set(k, own = points.filter((_, q) => far[q] <= most)); }
+    let d = Infinity; for (const p of own) { const a = p[0] - x, b = p[1] - z; d = Math.min(d, a * a + b * b); } return Math.sqrt(d);
+  };
 }
 
 /** The base camp beside the Meadow Loop: a gate, a signpost, canopies, tents, tables, a fire and people. */

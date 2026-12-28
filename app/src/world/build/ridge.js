@@ -63,7 +63,7 @@ export function buildRidge(X, { boards, far, trunk }) {
   spots(150, 30000, (x, z) => { const d = far(x, z); return woods(x, z) && d > 1.2 && d < 30 && park.depth(x, z) === 0; }, (x, z) => { const r = 0.2 + rnd() * 0.35, h = drawn(x, z), tall = 0.4 + rnd() * 0.6; tube(flat, [[x, h - 0.4, z], [x + 0.02, h + tall, z]], r * 1.15, r, BARK, { sides: 8 }); disc(flat, x + 0.02, h + tall, z, r, park.grows('snow', x, z) > 0.2 ? SOFT : CUT); }); // stumps
   const creek = park.trails.find(t => t.id === 'creek');
   for (let k = 0; k < 900; k++) { // stones along the creek, from fists to boulders, beside the way of the wheels
-    const s = rnd() * (creek.pts.length - 2) * creek.long[1], y = (rnd() < 0.5 ? -1 : 1) * (2.3 + rnd() * rnd() * 4.5), [x, z] = place('creek', s, y), r = 0.09 + rnd() ** 4 * 0.75;
+    const s = rnd() * (creek.length - 2), y = (rnd() < 0.5 ? -1 : 1) * (2.3 + rnd() * rnd() * 4.5), [x, z] = place('creek', s, y), r = 0.09 + rnd() ** 4 * 0.75;
     if (r > 0.3 && Math.abs(y) < 3) continue;
     flat.blob(x * METRE, (drawn(x, z) + r * 0.15) * METRE, z * METRE, r * 1.25 * METRE, r * 0.75 * METRE, r * METRE, r > 0.25 ? 7 : 5, mix([0.43, 0.42, 0.4], [0.27, 0.27, 0.27], rnd()), 9, rnd);
   }

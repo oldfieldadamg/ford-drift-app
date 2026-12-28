@@ -2,12 +2,13 @@
 // Our own names; how it is laid out follows photos of a sports tyre and of an all-terrain tyre, see docs/tyres.md. Loaded after the car is shown.
 import { ClampToEdgeWrapping, DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping } from 'three';
 import { sizeName, tall } from '../physics/tyre-size.js';
+import { patternOf } from './tread.js';
 import { word } from './wheels/strokes.js';
 
 const LONG = 2048, HIGH = 256, HALVES = 2; // the picture goes from the shoulder (top) to the rim, and twice around the tyre
 const RAISED = 0.9, STEP = 1.6; // mm: height of the letters; the steepest slope that the picture can hold, as in tread.js
 const KEEP = 4; // sizes kept, while somebody tries them out
-const NAME = { road: ['DEARBORN', 'RS-R'], dirt: ['DEARBORN', 'ALL-TERRAIN'] };
+const NAME = { road: ['DEARBORN', 'RS-R'], dirt: ['DEARBORN', 'ALL-TERRAIN'], mud: ['DEARBORN', 'MUD-TERRAIN'], re71rs: ['DEARBORN', 'RS-X'], a055: ['DEARBORN', 'TRACK'] };
 const PRINT = ['TUBELESS  STEEL BELTED RADIAL', 'TREAD 2 STEEL + 2 POLYESTER + 1 NYLON  SIDEWALL 2 POLYESTER'];
 
 /** Heights as shades of grey: 128 is the plain sidewall, 255 the top of the letters. mm: length and height of the piece shown. */
@@ -29,14 +30,14 @@ function draw(g, kind, name, [long, high]) {
   g.fillRect(0, 0, LONG, HIGH);
   // fine ribs in a band behind the small print, like on the real ones
   const band = (from, to, top, low, step) => { g.fillStyle = 'rgb(168,168,168)'; for (let mm = from * long; mm < to * long; mm += step) g.fillRect(mm * x, top * HIGH, step * 0.45 * x, (low - top) * HIGH); };
-  const big = high * (kind === 'dirt' ? 0.2 : 0.3), broad = kind === 'dirt' ? 1.25 : 1.35;
-  const end = 0.03 + write(NAME[kind][0], 0.03, 0.46, big, big * 0.2, { stretch: broad, gap: 2.1 });
-  const second = end + 0.025 + write(NAME[kind][1], end + 0.025, 0.5, big * 0.55, big * 0.1, { stretch: 1.2, gap: 1.9 });
-  band(second + 0.02, 0.985, 0.2, 0.33, 2.4);
-  write(name, second + 0.03, 0.5, 11 * s, 1.9 * s, { stretch: 0.95, slant: 0, gap: 1.8 });
-  write(PRINT[0], second + 0.03, 0.66, 4.4 * s, 0.8, { slant: 0, gap: 2 });
-  write(PRINT[1], 0.05, 0.75, 3.6 * s, 0.7, { slant: 0, gap: 2, shade: 220 });
-  write('OUTSIDE', 0.88, 0.76, 5 * s, 1, { slant: 0, gap: 2 });
+  const { bites } = patternOf(kind), big = high * (bites ? 0.2 : 0.3), broad = bites ? 1.25 : 1.35, low = bites ? bites.ends[1] - 1.28 : 0; // low: how far everything moves towards the rim, to be clear of the shoulder blocks
+  const end = 0.03 + write(NAME[kind][0], 0.03, 0.46 + low, big, big * 0.2, { stretch: broad, gap: 2.1 });
+  const second = end + 0.025 + write(NAME[kind][1], end + 0.025, 0.5 + low, big * 0.55, big * 0.1, { stretch: 1.2, gap: 1.9 });
+  band(second + 0.02, 0.985, 0.2 + low, 0.33 + low, 2.4);
+  write(name, second + 0.03, 0.5 + low, 11 * s, 1.9 * s, { stretch: 0.95, slant: 0, gap: 1.8 });
+  write(PRINT[0], second + 0.03, 0.66 + low / 2, 4.4 * s, 0.8, { slant: 0, gap: 2 });
+  write(PRINT[1], 0.05, 0.75 + low / 2, 3.6 * s, 0.7, { slant: 0, gap: 2, shade: 220 });
+  write('OUTSIDE', 0.88, 0.76 + low / 2, 5 * s, 1, { slant: 0, gap: 2 });
 }
 
 const mix = (a, b, t) => a + (b - a) * t, step = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -62,7 +63,7 @@ export function wallPicture(shades, [long, high]) {
 }
 
 const made = new Map();
-/** { map, turns }: the picture for a tyre of this size and how often it goes around. kind: road or dirt. size: as in tyre-size.js. high: length of the sidewall from shoulder to rim, mm. */
+/** { map, turns }: the picture for a tyre of this size and how often it goes around. kind: a tread of tread.js. size: as in tyre-size.js. high: length of the sidewall from shoulder to rim, mm. */
 export function wallOf(kind, size, high) {
   const name = sizeName(size), key = `${kind} ${name} ${Math.round(high)}`;
   if (!made.has(key)) {

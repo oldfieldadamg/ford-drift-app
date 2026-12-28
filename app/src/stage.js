@@ -115,11 +115,11 @@ export function createStage(canvas, scenery) {
       surfaces.lamps(0, pose, sim.state.car.len, shown.meta.dims, false);
       renderer.draw(view, [0, 0, 0]);
     },
-    /** Paint, stripes, wheels and ride height: of the car in use, or of one in the Workshop. */
-    dress(sim, { id, look, paint, ride, builtin } = sim.car) {
+    /** Paint, stripes, wheels, tyres and ride height: of the car in use, or of one in the Workshop. */
+    dress(sim, { id, look, paint, ride, builtin, tread } = sim.car) {
       const finish = WFINS[look.wFin]?.[1];
       cockpit.dress({ look, paint, finish });
-      car.dress({ id, look, paint, ride, builtin, finish, clearGlass: sim.save.opts.clearGlass !== false });
+      car.dress({ id, look, paint, ride, builtin, finish, tread, clearGlass: sim.save.opts.clearGlass !== false });
     },
     /** For createCar(): what is seen through the windows of a car that is empty in its model. */
     insideOf(model, id) { const inside = id && insideOf({ id, ...model.meta.dims }); return inside && { ...inside, material: surfaces.shape }; },
@@ -138,7 +138,7 @@ export function createStage(canvas, scenery) {
     },
     /** After each step of the physics. */
     step(dt, sim) { if (inside) cockpit.step(dt, sim.state, middle(sim.state), sim.cam.shake); },
-    /** pose: from pose.js. view: from look(). sound: revs and the mood of the crowd; without it the car is only being looked at, in the menu. */
+    /** pose: from pose.js. view: from look(), plain: without the racing line. sound: revs and the mood of the crowd; without it the car is only being looked at, in the menu. */
     draw(sim, pose, view, dt, sound) {
       const { state } = sim, still = !sound, { opts } = sim.save;
       inside = !!view.inside;
@@ -152,7 +152,7 @@ export function createStage(canvas, scenery) {
       renderer.rebuild = !!opts.rebuild;
       renderer.ride = view.ride && !still && opts.rush !== false ? { vx: pose.vx, vz: pose.vy, ground: pose.z, beside: sim.track.width / 2 + 35, gone: (gone += pose.sp * dt || 0) } : null;
       renderer.mirror = wet && opts.puddles !== false && opts.detail !== false;
-      guide.update(sim, still || sim.track.course ? 'off' : opts.line || 'full');
+      guide.update(sim, still || view.plain || sim.track.course ? 'off' : opts.line || 'full');
       const dry = !still && !wet && !sim.as48 && (sim.track.surf === 'dirt' || !!sim.track.rocks);
       smoke.update(state.parts, dust.update(sim, dt, dry && opts.ambience !== false));
       earth.update(clockOf(state));

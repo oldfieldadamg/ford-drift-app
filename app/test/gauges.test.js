@@ -64,6 +64,7 @@ function pen() {
 }
 
 const FIGURES = ['ford_gt_2017', 'toyota_ae86_trueno', 'bmw_525i_e34_1990']; // theirs are lines, not words, and the BMW has hands and shows no gear
+const HANDS = ['ford_gt40_1968']; // no speedometer, and hundreds on its rev counter
 test('the list of cars with a screen of their own fits the drawings', () => {
   for (const id of ['mustang', ...Object.keys(data.cars)]) assert.equal(hasScreen(id), !!faceOf(id), id);
 });
@@ -75,8 +76,8 @@ for (const [id, face] of Object.entries(FACES)) test(`${id}: its screen shows sp
     face.back(ctx, now);
     face.front(ctx, now);
     assert.deepEqual(bad, [], `${red} ${rpm}`);
-    if (!FIGURES.includes(id)) assert.ok(said.includes(String(mph)) && said.includes(gear), 'speed and gear'); 
-    if (id !== 'ford_gt_2017' && id !== 'ford_bronco_4dr_2022') assert.ok(said.includes(String(now.max)), 'the end of the scale');
+    if (!FIGURES.includes(id) && !HANDS.includes(id)) assert.ok(said.includes(String(mph)) && said.includes(gear), 'speed and gear'); 
+    if (id !== 'ford_gt_2017' && id !== 'ford_bronco_4dr_2022') assert.ok(said.includes(HANDS.includes(id) ? String(now.max * 10) : String(now.max)), 'the end of the scale');
   }
 });
 
