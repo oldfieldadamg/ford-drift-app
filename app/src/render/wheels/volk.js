@@ -9,7 +9,7 @@ import { PRINTS, makeWheel } from './makers.js';
 export { mounting, offsets, shapeOf };
 const IRON = [0.17, 0.17, 0.18], NUT = [0.2, 0.2, 0.22], POLISHED = [0.42, 0.43, 0.45], RUBBER = [0.03, 0.03, 0.03], RED = [0.42, 0.02, 0.02], HAT = [0.1, 0.1, 0.11];
 /** Cars whose model has calipers on the body, which stay when the wheels go. */
-export const CALIPERS = ['ford_mustang_mach1_2021', 'ford_gt_2017', 'ford_gt40_1968', 'chevrolet_corvette_c8', 'cartoon_sports_car_orig', 'f150_raptor_r', 'ford_shelby_gt500_2020', 'porsche_911_turbo_s_2021', 'bmw_525i_e34_1990'];
+export const CALIPERS = ['ford_mustang_mach1_2021', 'ford_gt_2017', 'ford_gt40_1968', 'chevrolet_corvette_c8', 'cartoon_sports_car_orig', 'f150_raptor_r', 'ford_shelby_gt500_2020', 'porsche_911_turbo_s_2021', 'bmw_525i_e34_1990', 'nissan_silvia_s13_1992'];
 
 /** How much of the sky the paint sees, worked out simply: less down the barrel, in the drillings and on what faces sideways or back. */
 function shade({ R, edge }) {
