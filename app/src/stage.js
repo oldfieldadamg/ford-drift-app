@@ -59,7 +59,8 @@ export function createStage(canvas, scenery) {
     ground: { mark: d => marks.add(d, (x, y, z) => track.land.under(x, y, z + DRAWN)), rut: earth.rut, clod: earth.clod, clear() { marks.clear(); rubber.clear(); earth.clear(); }, get count() { return { ...earth.count, net: hollows.count }; } }, // what the tyres leave behind
     get hills() { return hills; }, // for the camera
     spot: () => renderer.spot(tall), // for what the HUD shows at the car
-    get car() { return car; }, get trailer() { return towing.now; }, get cockpit() { return cockpit.now; }, life, // for the checks
+    get car() { return car; }, get trailer() { return towing.now; }, get tail() { return towing.tail; }, get shownLen() { return shown.meta.dims.len; }, // tail: x of the trailer's back in the truck's model
+    get cockpit() { return cockpit.now; }, life, // for the checks
     get land() { return track.land; }, get crowd() { return track.crowd; }, // [[x, y]] where people stand
     /** key: track id. Returns the reflections, which the other cars need too. */
     setTrack(sim, key, weather, zones, world) {
@@ -111,11 +112,11 @@ export function createStage(canvas, scenery) {
       if (car) (room || renderer).scene.add(car.group);
       shine(room || outside);
     },
-    /** The car in that room. view: { eye, target, fov, aside, near }. */
-    drawIn(sim, pose, view) {
+    /** The car in that room. view: { eye, target, fov, aside, near }. both: with the trailer behind it. */
+    drawIn(sim, pose, view, both) {
       car.update(pose, { lock: sim.lock, hand: false, boosting: false, braking: false, cgHeight: 5, inside: false, open: false });
       kinds.grime.update(false, car.inner, car.wheels, 0);
-      towing.park(pose, room.scene, room.lift.high > 0);
+      towing.park(both && pose, room.scene);
       surfaces.lamps(0, pose, sim.state.car.len, shown.meta.dims, false);
       renderer.draw(view, [0, 0, 0]);
     },

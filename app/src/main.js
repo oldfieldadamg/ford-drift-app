@@ -401,7 +401,7 @@ async function start() {
 
   const pose = {}, showroom = createShowroom(menu.area, calm);
   const filming = createFilming({ get sim() { return sim; }, stage, cars, choice, light, get home() { return menu.home; } }, calm);
-  const shopping = createShopping({ get sim() { return sim; }, stage, showroom, get page() { return menu.page; }, get part() { return menu.part; }, button: liftButton(menu.area), screen }, calm);
+  const shopping = createShopping({ get sim() { return sim; }, stage, showroom, get page() { return menu.page; }, get part() { return menu.part; }, get item() { return menu.item; }, button: liftButton(menu.area), screen }, calm);
   function draw(blend, dt, time) {
     shopping.leave();
     const { state, params, save } = sim;

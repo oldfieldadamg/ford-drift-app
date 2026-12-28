@@ -16,7 +16,6 @@ import { readPose } from './pose.js';
 
 const METRE = 1000 * UNIT, MIDDLE = 0.8; // MIDDLE: m in front of the axle, from where stripes count
 const GIVE = 0.2; // units that the tyres of a parked trailer give way
-const APART = 0.5; // m it stands further back while its truck is on the lift
 
 /** A shape as a part of a car file. c, sc: middle and scale. */
 function part(name, { positions, normals, colors, index, groups }, c, sc) {
@@ -65,10 +64,11 @@ export function createTrailer(kinds) {
       contact.settle(to, state, track, car.feet, land, dt);
       pose.tow = crawling(t, to);
     },
-    /** Behind a truck that stands on a floor. pose: the truck's. ball: x of the truck's ball in its model. up: the lift is up. */
-    park(pose, up) {
+    get tail() { return (o.ballAt - o.reach + o.tail - 140) * UNIT; }, // 140: its spare
+    /** Behind a truck that stands on a floor. pose: the truck's. */
+    park(pose) {
       const to = two[0];
-      onRoad(restFlex(readPose({ x: pose.x + (o.ballAt - o.reach) * UNIT - (up ? APART * METRE : 0), crawl: true, hub0: -GIVE, hub1: -GIVE }, to), GIVE));
+      onRoad(restFlex(readPose({ x: pose.x + (o.ballAt - o.reach) * UNIT, crawl: true, hub0: -GIVE, hub1: -GIVE }, to), GIVE));
       return to;
     },
     update(pose) { car.update(pose, { lock: 0, hand: false, boosting: false, braking: false, cgHeight: 5, inside: false, open: false }); },

@@ -23,11 +23,14 @@ export function createTowing(kinds, load = () => import('./trailer.js')) {
       show(scene, !!pose.tow);
       if (pose.tow) made.update(pose.tow);
     },
-    /** On the floor of the shop. up: the truck is on its lift. */
-    park(pose, scene, up) {
+    /** x of its back in the truck's model, 0 without one. */
+    get tail() { return made && last ? made.tail : 0; },
+    /** On the floor of the shop. pose: the truck's, or nothing: the truck stands alone. */
+    park(pose, scene) {
       if (!made) return;
-      show(scene, !!last);
-      if (last) made.update(made.park(pose, up));
+      const here = !!last && !!pose;
+      show(scene, here);
+      if (here) made.update(made.park(pose));
     },
     leave() { made?.group?.removeFromParent(); },
   };
