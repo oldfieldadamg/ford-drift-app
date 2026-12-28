@@ -127,6 +127,7 @@ export function soilStep(sim, c, T, dt, wheels, slopes = [0, 0], mud = false) {
   S.map.follow(c.x, c.y);
   S.map.ooze(dt, STANDS * UNIT, (deep, t) => closes(SOILS.bog, deep / UNIT, t));
   const deep = wheels.map((w, i) => {
+    const was = hold;
     const own = S.wheels[i] ||= { x: w.x, y: w.y, load: w.load, deep: 0, long: 0, owed: 0, dust: 0, far: Infinity };
     let dx = w.x - own.x, dy = w.y - own.y, far = Math.hypot(dx, dy);
     if (far > 60) { dx = dy = far = 0; own.last = undefined; own.far = Infinity; } // it was put somewhere else
@@ -169,9 +170,10 @@ export function soilStep(sim, c, T, dt, wheels, slopes = [0, 0], mud = false) {
       rut(sim, own, w, i, far, v, slopes);
       throwUp(sim, c, S, own, w, soil, thrown, along, across, slopes, dt, tyre);
     } else if (own.last) { emitRut(sim, { i, end: true }); own.last = undefined; }
+    own.costs = hold - was;
     return on.deep * UNIT;
   });
-  dirty(sim, c, S, wheels, tyre, dt);
+  dirty(sim, c, S, wheels.length > 4 ? wheels.slice(0, 4) : wheels, tyre, dt); // a trailer has two more, which do not reach the truck
   return { deep, hold, climb };
 }
 

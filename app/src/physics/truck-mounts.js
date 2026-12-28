@@ -5,7 +5,7 @@
  * axles: [front, back]. width: of the body without mirrors.
  * front: line: the lower edge of the painted nose from above, [[z, x], ...] from the middle outwards. top: height of that edge. tip: [z, x] where the bumper ends, in front of the wheel arch. low: lowest edge of the truck's own bumper. grille: how high the top of the grille is. rails: z of the frame.
  *   hoop: with a tube around the grille, as ARB builds them; without it the bumper is a flat one of folded plate, as they are made for the Raptor. bay: half the width of the flat middle, behind which the winch sits. guard: [x, y] where the truck's own plate under the nose begins.
- * back: the same line at the back. drop: how far the middle is cut down, for a spare wheel. hitch: height of the tow hitch.
+ * back: the same line at the back. drop: how far the middle is cut down, for a spare wheel. spare: that wheel: [its rearmost x, half its width, its lowest and highest edge], for what is towed close behind it. hitch: height of the tow hitch.
  * sill: where the body ends between the wheels: from, to: x. y: its lower edge. z: its side. frame: [z, y] of the frame, where sliders are welded on.
  * belly: the lowest line under engine, gearbox and transfer case, [[x, y], ...] from the front, for a plate half as wide as `wide`.
  * roof: line: [[x, y], ...] from the back. half: half its flat width. screen: [x, y] of the edge above the windscreen.
@@ -16,7 +16,7 @@ export const MOUNTS = {
   ford_bronco_4dr_2022: {
     axles: [1610, -1331], width: 1930,
     front: { line: [[0, 2320], [200, 2317], [400, 2307], [600, 2268], [700, 2231], [800, 2198], [850, 2134]], top: 800, tip: [925, 2030], low: 527, grille: 1175, rails: 420, hoop: true, bay: 500, guard: [2221, 513] },
-    back: { line: [[0, -2098], [400, -2090], [600, -2018], [700, -1989], [800, -1936], [850, -1830]], top: 796, tip: [930, -1850], low: 540, drop: 120, hitch: 545, rails: 480 },
+    back: { line: [[0, -2098], [400, -2090], [600, -2018], [700, -1989], [800, -1936], [850, -1830]], top: 796, tip: [930, -1850], low: 540, drop: 120, spare: [-2365, 430, 620, 1580], hitch: 545, rails: 480 },
     sill: { from: -790, to: 1040, y: 508, z: 850, frame: [560, 470] },
     belly: { line: [[2200, 500], [1960, 372], [1250, 366], [650, 372], [-50, 430]], wide: 760 },
     roof: { line: [[-1900, 1900], [-1300, 1928], [-500, 1912], [300, 1903], [600, 1870]], half: 600, screen: [575, 1880] },

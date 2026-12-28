@@ -8,6 +8,7 @@
 import { equipped, seat, stands } from './accessories.js';
 import { v48NoKit } from './cars.js';
 import { v4pAutoCls } from './drivetrain.js';
+import { beside, tow } from './trailer.js';
 import { askWinch, winchStep } from './winch.js';
 
 export const GROUPS = { engine: 'Engine', drive: 'Drivetrain', body: 'Suspension', tyres: 'Tyres', brakes: 'Brakes', weight: 'Weight', trail: 'Off-road' };
@@ -46,6 +47,7 @@ const onTrucks = own => {
     rack: { n: 'Rack', acc: 'rack' },
     lightbar: { n: '50-inch light bar', acc: 'bar', usd: 1500, est: 'price, and 3 lb of brackets', kg: 9.8, says: '39,430 lumens', d: 'Baja Designs OnX6+, above the windscreen. Lights the ground far ahead in the dark and at dusk.', src: 'Baja Designs' },
     tent: { n: 'Rooftop tent', acc: 'tent', needs: 'rack', usd: 3395, kg: 61.2, d: 'Roofnest Falcon, 135 lb in a shell of 85 by 50 by 6.5 inches. All of it high up: the truck leans and tips sooner.', src: 'Roofnest' },
+    trailer: { n: 'Adventure trailer', acc: 'trailer', usd: 26995, est: 'how its weight is shared out', kg: 0, says: 'Towed on trails', d: 'Box, kitchen, 42 gallons of water, a spare and a tent on its rack, 2,570 lb with gear, 300 of them on the hitch. On your truck\u2019s wheels and tires, with brakes of its own. It rides along on trails, in the endless modes and in time attack, and stays at camp in drifts and races. It pushes from behind downhill, cuts the corners and folds up in reverse.', src: 'Turtleback Expedition' },
     boards: { n: 'Traction boards', acc: 'boards', needs: 'rack', usd: 330, est: 'price', kg: 6.8, d: 'A pair of MAXTRAX MKII, 45 inches long. Here they only ride along, on the rack or beside the tent.', src: 'MAXTRAX' },
   };
   return Object.fromEntries(Object.entries(all).map(([id, p]) => [id, { g: 'trail', ...p, ...own[id] }]));
@@ -227,4 +229,4 @@ export function find(car) {
   return made.get(list);
 }
 /** What only trucks with accessories need, for gear in parts.js. */
-find.gear = { equipped, stands, askWinch, winchStep };
+find.gear = { equipped, stands, askWinch, winchStep, tow, beside };

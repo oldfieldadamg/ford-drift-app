@@ -13,6 +13,7 @@ const SITS = {
   rack: m => [(m.carrier.from + m.carrier.to) / 2, m.carrier.y + m.carrier.high - (m.carrier.on === 'bed' ? 60 : 0)],
   bar: m => [m.roof.screen[0], m.roof.screen[1] + 70],
   tent: m => [(m.carrier.from + m.carrier.to) / 2, m.carrier.y + m.carrier.high + 130],
+  trailer: () => [0, 0], // it stands on its own wheels: what it does to the truck goes through the ball, see trailer.js
   boards: m => [(m.carrier.from + m.carrier.to) / 2, m.carrier.y + (m.carrier.on === 'bed' ? 175 : m.carrier.high + 90)],
 };
 /** Wind: the area it shows to the front, m2, times a drag figure of about 1 for flat boxes. Our own estimates from the sizes. */

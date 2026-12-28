@@ -59,12 +59,12 @@ const SHIFT = 0.25; // seconds, with half the torque
 
 /** truck: one of CRAWLERS. metre: game units in a metre. ground(x, y, dx, dy): height, with ruts that have gone along by dx, dy. firm(x, y): the same without ruts, for which way the ground pushes a bumper or a roof: the edge of its own small dent is no wall. */
 export function createCrawler(truck, metre, ground, firm = ground) {
-  const wheelbase = (truck.wheels.front - truck.wheels.back) / metre, half = truck.wheels.side / metre, R = truck.wheels.radius / metre, m = truck.mass, grab = brakeTorque(truck);
+  const towed = !!truck.towed, wheelbase = (truck.wheels.front - truck.wheels.back) / metre, half = truck.wheels.side / metre, R = truck.wheels.radius / metre, m = truck.mass, grab = towed ? null : brakeTorque(truck);
   const a = wheelbase * (1 - truck.front), b = wheelbase * truck.front, origin = truck.wheels.back / metre + b; // origin: how far the centre of gravity is in front of the model's own middle
-  const at = [[a, -half], [a, half], [-b, -half], [-b, half]], ms = m * (1 - UNSPRUNG), mw = m * UNSPRUNG / 4, L = wheelbase + truck.bumpers.front[0] + truck.bumpers.back[0], W = truck.width, H = truck.tall;
-  const Ix = m * (W * W + H * H) / 12, Iy = m * (L * L + H * H) / 12 * 0.9, Iz = m * (L * L + W * W) / 12 * 0.9;
-  const w0 = KM * truck.hz, ks = at.map((_, i) => ms * (i < 2 ? b : a) / wheelbase / 2 * w0 * w0), cs = ks.map(k => 2 * DAMP * k / w0), sag = G / w0 / w0, hang = truck.cg - R;
-  const up_ = at.map((_, i) => truck.travel[i >> 1] * UP), down = at.map((_, i) => truck.travel[i >> 1] * (1 - UP));
+  const at = towed ? [[-b, -half], [-b, half]] : [[a, -half], [a, half], [-b, -half], [-b, half]], axle = towed ? [1, 1] : [0, 0, 1, 1], unsprung = truck.unsprung || UNSPRUNG, inboard = truck.inboard || INBOARD, ms = m * (1 - unsprung), mw = m * unsprung / at.length, rims = at.length * mw, each = towed ? m * (1 - truck.front) / 2 : m / 4, L = towed ? 0 : wheelbase + truck.bumpers.front[0] + truck.bumpers.back[0], W = truck.width, H = truck.tall;
+  const [Ix, Iy, Iz] = truck.inertia || [m * (W * W + H * H) / 12, m * (L * L + H * H) / 12 * 0.9, m * (L * L + W * W) / 12 * 0.9];
+  const w0 = KM * truck.hz, ks = at.map((_, i) => ms * (axle[i] ? a : b) / wheelbase / 2 * w0 * w0), cs = ks.map(k => 2 * DAMP * k / w0), sag = G / w0 / w0, hang = truck.cg - R;
+  const up_ = at.map((_, i) => truck.travel[axle[i]] * UP), down = at.map((_, i) => truck.travel[axle[i]] * (1 - UP));
   const Iw = mw * R * R * 0.6, sinF = [], cosF = [];
   for (let i = 0; i < RAYS; i++) { const f = -ARC + 2 * ARC * i / (RAYS - 1); sinF.push(Math.sin(f)); cosF.push(Math.cos(f)); }
   const squeezed = c => c * (1 + Math.max(0, c - 0.09) * 25); // the rim comes nearer
@@ -72,32 +72,37 @@ export function createCrawler(truck, metre, ground, firm = ground) {
   /** Air in all four tyres. The spokes together carry the truck as far down as such a tyre gives under a quarter of its weight. */
   function inflate(to) {
     psi = to;
-    const K = stiffness(truck.tyre, to), load = m * G / 4, give = load / K;
+    const K = stiffness(truck.tyre, to), load = each * G, give = load / K;
     spoke = load / cosF.reduce((sum, c) => sum + squeezed(Math.max(0, R - (R - give) / c)) * c, 0);
-    kb = STRETCH * Math.sqrt(K / stiffness(truck.tyre, PRESSURES[0])); cb = 2 * Math.sqrt(kb * m / 4) * 0.35;
+    kb = STRETCH * Math.sqrt(K / stiffness(truck.tyre, PRESSURES[0])); cb = 2 * Math.sqrt(kb * each) * 0.35;
     rolling = ROLLS * rolls(to) * (truck.rolls || 1);
   }
   inflate(PRESSURES[0]);
 
   // What can touch the ground: [forward, left, up from the centre of gravity]
-  const low = truck.clear - truck.cg, sill = half * 0.84, roof = (truck.roof || truck.tall) - truck.cg, { front: nose, back: tail } = truck.bumpers, points = [];
+  const low = truck.clear - truck.cg, sill = half * 0.84, roof = (truck.roof || truck.tall) - truck.cg, points = [];
+  let bottom;
+  if (towed) { for (const [f, l, u] of truck.points) points.push([f - origin, l, u - truck.cg]); bottom = truck.under; } else {
+  const { front: nose, back: tail } = truck.bumpers;
   for (const x of [0, a * 0.5, -b * 0.5]) points.push([x, 0, low], [x, sill, low + 0.12], [x, -sill, low + 0.12]);
   for (const y of [-0.7, 0, 0.7]) points.push([a + nose[0], y, nose[1] - truck.cg], [-b - tail[0], y, tail[1] - truck.cg]);
-  const bottom = points.length;
+  bottom = points.length;
   for (const x of [a * 0.35, -b * 0.8]) for (const s of [-1, 1]) points.push([x, s * W * 0.42, roof], [x * 1.4, s * W / 2, roof * 0.35]);
-  if (truck.rails) { const [long, out, up, mid] = truck.rails; for (const x of [mid - origin - long * 0.9, mid - origin, mid - origin + long * 0.9]) points.push([x, out, up - truck.cg], [x, -out, up - truck.cg]); } // sliders: they take the rock instead of the sill
+  if (truck.rails) { const [long, out, up, mid] = truck.rails; for (const x of [mid - origin - long * 0.9, mid - origin, mid - origin + long * 0.9]) points.push([x, out, up - truck.cg], [x, -out, up - truck.cg]); }
+  } // sliders: they take the rock instead of the sill
   const steel = points.length; // all of these, and then the tyres:
   for (const [x, y] of at) points.push([x, y + Math.sign(y) * 0.13, -hang]); // the outside of each wheel, for a truck on its side: spokes only feel what is under them
 
   const hubs = at.map(() => ({ u: 0, du: 0, turn: 0, angle: 0, sx: 0, sy: 0, load: 0, slip: 0, push: 0, grip: 1, way: [0, 0, 1], give: 0, aside: 0, ahead: 0, wall: null, ploughs: 0, drift: [0, 0], held: 0, mud: false, falls: 0, leans: 0 })); // drift: m that it slid sideways since the ruts were pressed last, with its furrow under it. wall: from wallOf() in plough.js. ploughs: N that it pushes with, to the left. mud: it stands in soft mud, which is no wall in front of it, but holds it back: held, N
   const s = {
     truck, hubs, points, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0, q: [1, 0, 0, 0], origin,
-    rpm: IDLE, gear: 0, shifting: 0, range: 'low', back: false, manual: false, lockers: { front: false, back: false }, free: false, grip: 0.85, soft: 0, steer: 0, brake: 0, load: 0, drive: 0, water: null, bed: null, most: truck.gears.length - 1, // most: the highest gear it may use now, counted from 0
+    rpm: IDLE, gear: 0, shifting: 0, range: 'low', back: false, manual: false, lockers: { front: false, back: false }, free: false, grip: 0.85, soft: 0, steer: 0, brake: 0, load: 0, drive: 0, water: null, bed: null, most: towed ? 0 : truck.gears.length - 1, // most: the highest gear it may use now, counted from 0
     // load: share of its full torque that the engine makes. drive: N m that all wheels get from it together
     // bed(deep, point): soft mud under the truck: { up, drag } N, the most that it carries and what holds the bottom there, and under: how deep the mud is, m, down to where it is solid. null on firm ground
     // water: from createWade in water.js, where there is some.
     // soft: N that it takes to press ruts, for all wheels. grip of a wheel (hubs): a share of the truck's, where the ground under it is different
     rope: null, // of the winch, from winch.js
+    ball: null, // what pulls at the tow ball or at the coupler: from hitch() in trailer.js
     touch: 0, knock: 0, // how hard the body presses on the ground, N, and the fastest hit since it was last read, m/s
     rub: { power: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, under: false }, // where steel grates over the ground hardest since it was last read: W, the place, how it slides there, m/s, and whether that is the bottom of the truck
     X: [1, 0, 0], Y: [0, 1, 0], Z: [0, 0, 1],
@@ -109,13 +114,13 @@ export function createCrawler(truck, metre, ground, firm = ground) {
     Z[0] = 2 * (x * z + w * y); Z[1] = 2 * (y * z - w * x); Z[2] = 1 - 2 * (x * x + y * y);
   }
 
+  s.turnTo = (X, Y, Z) => { s.q = quaternion(X, Y, Z); axes(); };
   /** Puts the truck on the ground, standing or rolling. x, y: of the model's middle. yaw: to the left. speed: m/s forwards. */
-  s.place = (x, y, yaw, speed = 0) => {
+  if (!towed) s.place = (x, y, yaw, speed = 0) => {
     const c = Math.cos(yaw), n = Math.sin(yaw), h = at.map(([f, l]) => { const g = f + origin; return ground(x + c * g - n * l, y + n * g + c * l); });
     const up = (h[0] + h[1] - h[2] - h[3]) / 2 / wheelbase, left = (h[1] + h[3] - h[0] - h[2]) / 4 / half, base = (h[0] + h[1] + h[2] + h[3]) / 4 + up * (a - b) / -2;
     const X = unit([c, n, up]), side = unit([-n, c, left]), Z = unit(cross(X, side)), Y = cross(Z, X);
-    s.q = quaternion(X, Y, Z);
-    axes();
+    s.turnTo(X, Y, Z);
     s.x = x + c * origin + Z[0] * truck.cg; s.y = y + n * origin + Z[1] * truck.cg; s.z = base + truck.cg * Z[2];
     [s.vx, s.vy, s.vz] = X.map(v => v * speed);
     s.wx = s.wy = s.wz = 0;
@@ -135,13 +140,13 @@ export function createCrawler(truck, metre, ground, firm = ground) {
     s.shifting = SHIFT;
   }
 
-  const tq = [0, 0, 0, 0], dif = [0, 0], hit = new Float64Array(points.length);
+  const tq = at.map(() => 0), dif = [0, 0], hit = new Float64Array(points.length);
   let Fx, Fy, Fz, Mx, My, Mz;
   const push = (fx, fy, fz, rx, ry, rz) => { Fx += fx; Fy += fy; Fz += fz; Mx += ry * fz - rz * fy; My += rz * fx - rx * fz; Mz += rx * fy - ry * fx; };
 
   /** Force of spring, shock and end stops at place i. At the back they stand closer together than the wheels, on one stiff axle. */
   function coil(i) {
-    const h = hubs[i], o = hubs[i ^ 1], k = i < 2 ? 1 : (1 + INBOARD) / 2, u = h.u * k + o.u * (1 - k), du = h.du * k + o.du * (1 - k);
+    const h = hubs[i], o = hubs[i ^ 1], k = axle[i] ? (1 + inboard) / 2 : 1, u = h.u * k + o.u * (1 - k), du = h.du * k + o.du * (1 - k);
     let f = ks[i] * Math.max(0, u + sag) + cs[i] * du;
     if (u > up_[i]) f += STOP * ks[i] * (u - up_[i]) + cs[i] * 2 * Math.max(0, du);
     if (u < -down[i]) f += STOP * ks[i] * (u + down[i]) + cs[i] * 2 * Math.min(0, du);
@@ -155,21 +160,25 @@ export function createCrawler(truck, metre, ground, firm = ground) {
     Fx = 0; Fy = 0; Fz = -ms * G; Mx = My = Mz = 0;
 
     // Engine, converter, gears
-    const mean = (hubs[0].turn + hubs[1].turn + hubs[2].turn + hubs[3].turn) / 4, r = ratio(), turbine = mean * r * 60 / KM, K = STALL / Math.sqrt(truck.torque * 0.62);
+    let mean = 0, r = 0, drive = 0;
+    if (!towed) {
+    mean = (hubs[0].turn + hubs[1].turn + hubs[2].turn + hubs[3].turn) / 4; r = ratio();
+    const turbine = mean * r * 60 / KM, K = STALL / Math.sqrt(truck.torque * 0.62);
     choose(gas, turbine);
     if (s.shifting > 0) s.shifting -= dt;
     const cut = s.rpm > truck.redline ? 0 : s.shifting > 0 ? 0.5 : 1, fuel = (s.load = charge(opening(gas, s.range), s.rpm, truck.redline)) * truck.torque * Math.min(1, 0.55 + 0.45 * s.rpm / 3000) * cut + (s.rpm < IDLE + 50 ? (IDLE + 50 - s.rpm) * 1.2 : 0), drag = 15 + SHUT * (1 - s.load) + s.rpm * 0.008;
     const slip = turbine / Math.max(s.rpm, 1), pump = slip < 0.95 ? (s.rpm / K) ** 2 * Math.min(1, (1 - Math.max(slip, -1)) * 3.2) : 0, more = slip < 0.85 ? 2 - 1.177 * Math.max(0, slip) : 1; // the converter doubles the torque of a truck that stands
     const hold = slip > 1 ? -Math.min(140, (turbine - s.rpm) * 0.5) : 0; // the wheels turn the engine: it brakes
     s.rpm = Math.max(300, s.rpm + (fuel - drag - pump - hold) / ENGINE * dt * 60 / KM);
-    const drive = s.drive = (pump * more + hold) * r * LOSS;
+    drive = s.drive = (pump * more + hold) * r * LOSS;
+    }
 
     // Steering: the inner wheel turns more, so that both roll around the same point
     const t = Math.tan(steer), left = Math.atan(t / (1 - t * half / wheelbase)), right = Math.atan(t / (1 + t * half / wheelbase));
     const e = 0.9; let gx0 = ground(x - e, y) - ground(x + e, y), gy0 = ground(x, y - e) - ground(x, y + e), gz0 = 2 * e; const gl = Math.hypot(gx0, gy0, gz0); gx0 /= gl; gy0 /= gl; gz0 /= gl; // the lie of the ground under the truck
     const square = Z[0] * gx0 + Z[1] * gy0 + Z[2] * gz0, upright = clamp((square - 0.5) * 4, 0, 1); // 1 up to 41 degrees from square to the ground. Further over, the ground pushes a tyre away from it, not along its spokes: they lie flat when the truck is on its side
-    for (let i = 0; i < 4; i++) {
-      const h = hubs[i], st = i === 0 ? right : i === 1 ? left : 0, cs_ = Math.cos(st), sn = Math.sin(st);
+    for (let i = 0; i < hubs.length; i++) {
+      const h = hubs[i], st = towed ? 0 : i === 0 ? right : i === 1 ? left : 0, cs_ = Math.cos(st), sn = Math.sin(st);
       const fx = X[0] * cs_ + Y[0] * sn, fy = X[1] * cs_ + Y[1] * sn, fz = X[2] * cs_ + Y[2] * sn, f = at[i][0], l = at[i][1], d = h.u - hang;
       const ax = X[0] * f + Y[0] * l + Z[0] * d, ay = X[1] * f + Y[1] * l + Z[1] * d, az = X[2] * f + Y[2] * l + Z[2] * d, hx = x + ax, hy = y + ay, hz = z + az;
       let nx = 0, ny = 0, nz = 0, cx = 0, cy = 0, cz = 0, sum = 0, bx = Z[0], by = Z[1], bz = Z[2], lean = 1, deep = false; // b: the way the spokes push
@@ -210,7 +219,7 @@ export function createCrawler(truck, metre, ground, firm = ground) {
           const k = most / asks, held = Math.hypot(h.sx, h.sy) * kb; along *= k; across *= k;
           if (held > most) { h.sx *= most / held; h.sy *= most / held; }
         }
-        tq[i] = -along * arm - clamp(h.turn * 20, -1, 1) * (rolling * N + s.soft / 4) * arm;
+        tq[i] = -along * arm - clamp(h.turn * 20, -1, 1) * (rolling * N + s.soft / hubs.length) * arm;
         h.load = N; h.slip = Math.hypot(sx, sy);
         if (h.mud) { h.drift[0] += ux * dt; h.drift[1] += uy * dt; } else { h.drift[0] -= lx * sy * dt; h.drift[1] -= ly * sy * dt; }
         // For the picture: which way the ground pushes the tyre and how far, and how far it is pulled to the left and forwards
@@ -227,7 +236,7 @@ export function createCrawler(truck, metre, ground, firm = ground) {
         const ox = cx - hx, oy = cy - hy, oz = cz - hz; Mx += (oy * Z[2] - oz * Z[1]) * strut; My += (oz * Z[0] - ox * Z[2]) * strut; Mz += (ox * Z[1] - oy * Z[0]) * strut;
         h.push = strut; // along it: moves the hub
       } else h.sx = h.sy = 0;
-      const spring = coil(i) * (i < 2 ? 1 : (1 + INBOARD) / 2) + (i < 2 ? 0 : coil(i ^ 1) * (1 - INBOARD) / 2) + (i < 2 && s.free ? 0 : truck.bar[i >> 1]) * ks[i] * (h.u - hubs[i ^ 1].u) / 2;
+      const spring = coil(i) * (axle[i] ? (1 + inboard) / 2 : 1) + (axle[i] ? coil(i ^ 1) * (1 - inboard) / 2 : 0) + (!axle[i] && s.free ? 0 : truck.bar[axle[i]]) * ks[i] * (h.u - hubs[i ^ 1].u) / 2;
       push(Z[0] * spring, Z[1] * spring, Z[2] * spring, ax, ay, az);
       h.push = (h.push - spring) / mw - G * Z[2];
     }
@@ -247,18 +256,23 @@ export function createCrawler(truck, metre, ground, firm = ground) {
     }
     const v = Math.hypot(vx, vy, vz), wind = 0.5 * AIR * truck.cda * v; Fx -= wind * vx; Fy -= wind * vy; Fz -= wind * vz;
     if (s.rope) { const [f, u] = truck.winch, p = f + a, h = u - truck.cg; s.rope.pull(s, x + X[0] * p + Z[0] * h, y + X[1] * p + Z[1] * h, z + X[2] * p + Z[2] * h, push, dt); }
-    if (s.water) { s.water.press(s, push); for (let i = 0; i < 4; i++) tq[i] += s.water.churn[i]; }
+    if (s.ball) s.ball(push);
+    if (s.water) { s.water.press(s, push); for (let i = 0; i < hubs.length; i++) tq[i] += s.water.churn[i]; }
 
     // Wheels: the transfer case turns both axles alike. Left and right may differ, unless the axle is locked
+    const lift = (Fx * Z[0] + Fy * Z[1] + Fz * Z[2]) / ms;
+    if (towed) for (let i = 0; i < 2; i++) dif[i] = less(hubs[i].turn + tq[i] / Iw * dt, brake * truck.brake / Iw * dt); // each wheel by itself, with a brake of its own
+    else {
     const all = 4 * Iw + TURBINE * r * r, bar = brake > 0 ? pressure(brake) : 0, front = grab[0] * bar, back = grab[1] * bar;
     let com = mean + (drive + tq[0] + tq[1] + tq[2] + tq[3]) / all * dt;
     dif[0] = s.lockers.front ? 0 : (hubs[0].turn - hubs[1].turn) / 2 + (tq[0] - tq[1]) / 2 / Iw * dt;
     dif[1] = s.lockers.back ? 0 : (hubs[2].turn - hubs[3].turn) / 2 + (tq[2] - tq[3]) / 2 / Iw * dt;
     if (bar > 0) { com = less(com, 2 * (front + back) / all * dt); dif[0] = less(dif[0], front / Iw * dt); dif[1] = less(dif[1], back / Iw * dt); }
-    const lift = (Fx * Z[0] + Fy * Z[1] + Fz * Z[2]) / ms;
-    for (let i = 0; i < 4; i++) {
+    drive = com;
+    }
+    for (let i = 0; i < hubs.length; i++) {
       const h = hubs[i];
-      h.turn = com + (i % 2 ? -1 : 1) * dif[i >> 1];
+      h.turn = towed ? dif[i] : drive + (i % 2 ? -1 : 1) * dif[i >> 1];
       h.angle += h.turn * dt;
       h.u += (h.du + h.push * dt) * dt;
       h.du = clamp(h.du + (h.push - lift) * dt, -6, 6); // seen from the body, which moves too
@@ -266,7 +280,7 @@ export function createCrawler(truck, metre, ground, firm = ground) {
 
     // The body
     // Along the struts only the body moves; across them it takes the wheels and axles along, with their mass and their weight
-    const up = (Fx * Z[0] + Fy * Z[1] + Fz * Z[2]) / ms, side = 4 * mw * G * Z[2], ax = (Fx + side * Z[0] - up * ms * Z[0]) / m, ay = (Fy + side * Z[1] - up * ms * Z[1]) / m, az = (Fz + side * Z[2] - 4 * mw * G - up * ms * Z[2]) / m;
+    const up = (Fx * Z[0] + Fy * Z[1] + Fz * Z[2]) / ms, side = rims * G * Z[2], ax = (Fx + side * Z[0] - up * ms * Z[0]) / m, ay = (Fy + side * Z[1] - up * ms * Z[1]) / m, az = (Fz + side * Z[2] - rims * G - up * ms * Z[2]) / m;
     s.vx += (up * Z[0] + ax) * dt; s.vy += (up * Z[1] + ay) * dt; s.vz += (up * Z[2] + az) * dt;
     s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
     let p = wx * X[0] + wy * X[1] + wz * X[2], q = wx * Y[0] + wy * Y[1] + wz * Y[2], o = wx * Z[0] + wy * Z[1] + wz * Z[2];
