@@ -22,7 +22,7 @@ export function introOf({ sim, run, type, name, place }) {
   return {
     place: place || type, name,
     facts: [
-      [place && type, laps && !sim.track.open && `${laps} lap${laps > 1 ? 's' : ''}`, V26_TOD[tod], sky !== 'clear' && V26_SKY[sky]],
+      [place && type, laps && !sim.track.open && !sim.track.endless && `${laps} lap${laps > 1 ? 's' : ''}`, V26_TOD[tod], sky !== 'clear' && V26_SKY[sky]],
       [c.car.name, c.gm === 'race' && c.bots.length && `Starting ${ordinal(ahead + 1)}`],
     ].map(line => line.filter(Boolean).join(' \u00b7 ')),
   };

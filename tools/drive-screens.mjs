@@ -214,10 +214,10 @@ async function one(tools, name) {
   const start = async (mode, track, gm = {}, car) => {
     await page.evaluate(() => { if (!game.menu.open) game.toMenu('drive'); });
     if (car) { await show('garage'); await page.waitForSelector(press('part-cars')); await go('part-cars'); await go(`car-${car}`); await page.waitForFunction(id => game.sim.garage.car.id === id, car, WAIT); }
-    const off = ['offroad', 'dirttest', 'proving', 'rocktrail', 'river', 'park'].includes(track), trail = ['rocktrail', 'river', 'park'].includes(track);
+    const off = ['offroad', 'dirttest', 'proving', 'rocktrail', 'river', 'park', 'endlessdunes', 'endlesstrail'].includes(track), endless = track?.startsWith('endless'), trail = ['rocktrail', 'river', 'park'].includes(track);
     await page.evaluate(s => { game.menu.show('drive'); document.querySelector(`[data-key="side-${s}"]`).click(); }, off ? 'off' : 'on');
     await page.waitForFunction(() => !document.querySelector('#menu.busy'), null, WAIT);
-    await page.evaluate(([m, t, g]) => { game.menu.show('drive'); Object.assign(game.sim.save.gm ||= {}, g); document.querySelector(`[data-key="mode-${m}"]`).click(); if (t) document.querySelector(`[data-key="track-${t}"]`).click(); document.querySelector('[data-key="start"]').click(); }, [trail ? 'trail' : mode, track, gm]);
+    await page.evaluate(([m, t, g]) => { game.menu.show('drive'); Object.assign(game.sim.save.gm ||= {}, g); document.querySelector(`[data-key="mode-${m}"]`).click(); if (t) document.querySelector(`[data-key="track-${t}"]`).click(); document.querySelector('[data-key="start"]').click(); }, [trail ? 'trail' : endless ? 'endless' : mode, track, gm]);
     await driving(page);
   };
   const say = (toast, note, color) => page.evaluate(([t, x, c]) => { const a = document.querySelector('#toast'), b = document.querySelector('#note'); a.textContent = t; a.classList.remove('big'); a.classList.toggle('show', !!t); /* as in a run: the drift zone makes room for it, also when an earlier note goes */ a.style.cssText = `color:${c};animation:none;opacity:1`; b.textContent = x; b.classList.add('show'); b.style.cssText = `color:${c};transition:none`; game.settle?.(); }, [toast, note, color || '#fff']);
@@ -271,6 +271,7 @@ async function one(tools, name) {
     await page.evaluate(() => { game.sim.state.trail = { ...game.sim.state.trail, strip: 'water' }; game.drawOnce(0.01); }); await see('run off-road park, on a strip of the Surface Lab');
     await page.evaluate(() => { game.sim.state.trail = { id: 'dunes', share: 1, t: 754.3, gates: [] }; game.drawOnce(0.01); }); await see('run off-road park, on the dunes');
     await page.evaluate(() => game.pause(true)); await see('paused in the off-road park', '#shade');
+    for (const id of ['endlessdunes', 'endlesstrail']) { await start('ta', id, {}, 'f150_raptor_r'); await page.evaluate(() => { const { trip } = game.sim.state; if (trip) Object.assign(trip, { far: 20500, t: 1995, flips: 12, air: 114.2 }); game.drawOnce(0.01); }); await readouts(`run ${id}, the longest text`); }
     await go('[data-do="elsewhere"]'); await see('start elsewhere', '#shade');
     await page.evaluate(() => game.toMenu('drive')); await see('drive page of the off-road park'); await start('ta', 'park', {}, 'ford_bronco_4dr_2022'); await page.evaluate(() => game.pause(true));
   };

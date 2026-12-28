@@ -108,7 +108,7 @@ function bedOf(c, s, at) {
 
 /** At the start of a run. */
 export function lowStart(sim, c, T) {
-  if (hasLow(sim, c, T)) c.low = { range: T.rocks ? 'low' : 'high', ask: false, lockers: 0, gas: 0, brake: 0, hold: true, still: 0, pressed: 0, psi: PRESSURES[0], air: 0 };
+  if (hasLow(sim, c, T)) c.low = { range: T.rocks ? 'low' : 'high', ask: false, lockers: 0, gas: 0, brake: 0, hold: true, still: 0, pressed: 0, psi: PRESSURES[T.air || 0], air: T.air || 0 };
 }
 /** Does crawler.js drive the truck now? */
 export const crawls = (c, T) => !!c.low && (c.low.range === 'low' || !!T.rocks || !!T.crawl);
@@ -231,6 +231,7 @@ export function crawlStep(sim, c, T, dt) {
   if (c.cones.length) conesStep(sim, c, dt);
   v48LiqStep(sim, c, T, dt);
   if (T.park) trailStep(sim, c, T, dt);
+  if (T.endless) T.endless.step(sim, c, T, dt);
   v27Collide(sim, c, T, dt); // walls and things push the truck on the map
   s.x += (c.x - was[0]) / METRE; s.y -= (c.y - was[1]) / METRE; s.vx += (c.vx - was[2]) * V4PU; s.vy -= (c.vy - was[3]) * V4PU; s.wz -= c.av - was[4];
   c.sp = Math.hypot(s.vx, s.vy, s.vz) * METRE;

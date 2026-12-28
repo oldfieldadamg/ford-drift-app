@@ -4,6 +4,8 @@ import { replay as replayWith } from './replay.js';
 import * as park from '../src/world/build/park.js';
 import * as ground from '../src/physics/park.js';
 import { openGround } from '../src/physics/park-door.js';
+import * as endless from '../src/physics/endless.js';
+import { openEndless } from '../src/physics/endless-door.js';
 import * as mountain from '../src/world/build/mountain.js';
 import * as surveyed from '../src/world/build/surveyed.js';
 import { openMountain, openPark, openSurveyed } from '../src/world/build/door.js';
@@ -11,6 +13,7 @@ import { openMountain, openPark, openSurveyed } from '../src/world/build/door.js
 // in the game they are loaded with the ground of the park, of the mountain roads and of measured tracks
 openPark(park);
 openGround(ground);
+openEndless(endless);
 openMountain(mountain);
 openSurveyed(surveyed);
 
@@ -20,7 +23,7 @@ const folder = f => Object.fromEntries(fs.readdirSync(new URL(f, dir)).filter(n 
 
 function allTracks() { // each mountain and each measured track is its own file
   const rest = folder('data/tracks/'), measured = k => k.startsWith('survey-'), parts = Object.keys(rest).filter(k => !measured(k)).map(k => rest[k]);
-  return { real: Object.fromEntries(Object.keys(rest).filter(measured).map(k => [k.slice(7), rest[k]])), touge: { areas: Object.assign({}, ...parts.map(p => p.areas)), tracks: Object.assign({}, ...parts.map(p => p.tracks)) } };
+  return { real: { endlessdunes: { seed: 7 }, endlesstrail: { seed: 7 }, ...Object.fromEntries(Object.keys(rest).filter(measured).map(k => [k.slice(7), rest[k]])) }, touge: { areas: Object.assign({}, ...parts.map(p => p.areas)), tracks: Object.assign({}, ...parts.map(p => p.tracks)) } };
 }
 
 export const recordings = folder('test/golden/');

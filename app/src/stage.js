@@ -30,6 +30,7 @@ import { createStance, feetOf } from './render/stance.js';
 import { loadPhotos } from './world/photos.js';
 import { createSurfaces } from './world/surface.js';
 import { themeOf } from './core/venue-files.js';
+import { createEndless } from './world/endless-door.js';
 import { createTrack, trackMaterials } from './world/track.js';
 import { lampPower, skyFor } from './world/weather.js';
 import { mirrorCar } from './world/wet.js';
@@ -65,7 +66,7 @@ export function createStage(canvas, scenery) {
       if (river) { renderer.scene.remove(river.group); river.dispose(); river = undefined; }
       const T = sim.track;
       place = key;
-      track = createTrack({ key, track: T, pad: sim.pad, zones, world, lush: sim.save.opts.lush !== false, phone: isPhone(window) }, materials);
+      track = T.endless ? createEndless({ track: T, phone: isPhone(window) }, materials) : createTrack({ key, track: T, pad: sim.pad, zones, world, lush: sim.save.opts.lush !== false, phone: isPhone(window) }, materials);
       renderer.scene.add(track.group);
       if (T.water) renderer.scene.add((river = createWater(T.water, cover)).group);
       hollows.ground(track.land);

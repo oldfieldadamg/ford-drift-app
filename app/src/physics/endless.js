@@ -1,0 +1,59 @@
+// Ground without an end for the crawling trucks: the Endless Dunes and the Endless Trail. Every height, soil, tree and rock is a formula of the place and of one number, the seed, so nothing has to be stored and new ground comes ahead of the truck for as long as it drives.
+// Loaded with one of the two (core/load.js, park-door.js). The picture: world/endless/. The run: trip.js. Sizes and sources: docs/endless.md.
+// Lengths are metres: x to the right, z down the map, both runs begin towards +x. The functions for the game (height, ground, edge, back) take its units.
+import { createDunes } from './endless-dunes.js';
+import { createTrail } from './endless-trail.js';
+import { CELL, METRE } from './endless-kit.js';
+import { tripStep } from './trip.js';
+
+export { CELL, METRE };
+export const WIDE = 40000; // metres from edge to edge
+const HIT = 150, KEEP = 700; // units: squares of the map in which collide.js looks for things to hit; how many of them, and of the cells with trees and rocks, are kept
+
+/** A store that forgets the oldest. */
+function kept(most, make) {
+  const all = new Map();
+  return (key, ...how) => {
+    let v = all.get(key);
+    if (v === undefined) { if (all.size >= most) all.delete(all.keys().next().value); all.set(key, v = make(...how)); }
+    return v;
+  };
+}
+
+/** What stands in each cell of the map, and what of it a truck can hit, as collide.js wants it. */
+function things(land) {
+  const at = kept(KEEP, (i, j) => land.fill(i, j)), cell = (i, j) => at(i * 65536 + j, i, j), SIDE = CELL * METRE;
+  const hits = kept(KEEP, (a, b) => {
+    const x0 = a * HIT, z0 = b * HIT, list = [], over = 40; // over: nothing that can be hit is thicker
+    for (let i = Math.floor((x0 - over) / SIDE); i <= Math.floor((x0 + HIT + over) / SIDE); i++) for (let j = Math.floor((z0 - over) / SIDE); j <= Math.floor((z0 + HIT + over) / SIDE); j++) {
+      for (const { x, z, r } of cell(i, j).solid) if (x + r > x0 && x - r < x0 + HIT && z + r > z0 && z - r < z0 + HIT) list.push({ t: 0, x, z, r });
+    }
+    return list;
+  });
+  return { cell, grid: { get: key => { const k = key.indexOf(','); return hits(key, +key.slice(0, k), +key.slice(k + 1)); } } };
+}
+
+const ABOUT = {
+  endlessdunes: { name: 'Endless Dunes', air: 2, stars: 2, theme: 'endlessdunes', desc: 'Sugar sand as far as you drive, new each time you start from the menu. Climb the long side of a dune, fly off its crest, or thread the gaps between them. Whoops wait on the flats, and the dunes grow the further out you go. Counts distance, average speed, flips and airtime.' },
+  endlesstrail: { name: 'Endless Trail', stars: 2, theme: 'endlesstrail', desc: 'One trail that never ends, new each time you start from the menu: through deep woods, over red rock, across high desert and into the snow. Ledges, logs, mud, rock gardens and side slopes come closer together the further you get. Counts distance, average speed and flips.' },
+};
+
+/** A track for the game. id: endlessdunes or endlesstrail. seed: a whole number; the same one makes the same ground. */
+export function endlessTrack(id, seed) {
+  const land = (id === 'endlessdunes' ? createDunes : createTrail)(seed, WIDE), { cell, grid } = things(land), none = [], units = f => (x, y) => f(x / METRE, y / METRE) * METRE;
+  const height = units(land.height), [x, z] = land.start.map(v => v * METRE), size = WIDE * METRE;
+  return {
+    ...ABOUT[id], width: 2 * land.half * METRE, surf: 'dirt', ww: size, wh: size, practice: true, crawl: true, tags: ['off'], course: true,
+    ctrl: [0, 1, 2, 3, 4, 5].map(k => [x + k * 60, z]), branches: none, feat: none, // a line for whatever asks for one
+    elev: { f: height, raw: height, x0: 0, z0: 0, G: 16, nx: 0, nz: 0 },
+    ground: (px, py) => land.ground(px / METRE, py / METRE),
+    survey: { exact: units(land.edge), drawn: units(land.drawn || land.height), edge: { x0: 0, z0: 0, G: METRE / 4, nx: WIDE * 4, nz: WIDE * 4 } },
+    colG: grid, colL: none, colC: HIT,
+    endless: {
+      ...land, id, seed, cell, cellWide: CELL, step: tripStep,
+      startAt: () => [x, z, land.start[2]],
+      /** Where RECOVER puts a truck: [x, y, heading]. */
+      back(px, py, a) { const [bx, bz, way] = land.back(px / METRE, py / METRE, a); return [bx * METRE, bz * METRE, way]; },
+    },
+  };
+}

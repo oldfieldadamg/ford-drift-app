@@ -19,7 +19,7 @@ const presets = (a, b) => [...[a].flat(), ...[b].flat().filter(p => ![a].flat().
 /** How two values of the same key are joined, for tables of records and so on. */
 export const HOW = {
   credits: higher, raceWins: higher, up: (a, b) => join(a, b, higher), stats: (a, b) => join(a, b, higher), best: (a, b) => join(a, b, higher),
-  bestT: (a, b) => join(a, b, lower), ta: (a, b) => join(a, b, lower), drag: (a, b) => join(a, b, lower), lb: (a, b) => join(a, b, board), laps: (a, b) => join(a, b, quicker), presets: (a, b) => join(a, b, presets),
+  trips: (a, b) => join(a, b, (p, q) => join(p, q, higher)), bestT: (a, b) => join(a, b, lower), ta: (a, b) => join(a, b, lower), drag: (a, b) => join(a, b, lower), lb: (a, b) => join(a, b, board), laps: (a, b) => join(a, b, quicker), presets: (a, b) => join(a, b, presets),
 };
 const FILL = ['custom', 'rally', 'fav', 'myTune', 'lookBy', 'colorBy', 'tuneBy', 'tuneTag', 'driveBy', 'perfCls']; // this game's own choice stays where both have one
 

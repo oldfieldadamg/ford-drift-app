@@ -23,27 +23,20 @@ export function readTrees({ meta, buffer }) {
   });
 }
 
-const NONE = { meshes: [], update() {}, dispose() {} };
+const NONE = { meshes: [], update() {}, replant() {}, dispose() {} };
 /** surfaces: from createSurfaces(). growth: from core/growth.js. One for the page; place() for each track. */
 export function createTrees(surfaces, growth) {
   const uTreesTo = { value: { x: REACH, y: REACH * BUSHES } };
   const known = {}; // for each set of files its shapes and materials
   return {
-    /** list: from buildWorld().trees: { x, y, z, kind, tall, turn, tint: [r, g, b, grey 0 to 1], bush }. set: whose kinds these are, see core/growth.js. phone: fewer real shapes. The park, where they stand far apart, does not ask for it. */
-    place(list, set = 'trees', phone = false) {
+    /** list: from buildWorld().trees: { x, y, z, kind, tall, turn, tint: [r, g, b, grey 0 to 1], bush }. set: whose kinds these are, see core/growth.js. phone: fewer real shapes. The park, where they stand far apart, does not ask for it. room: how many there may be after replant(). */
+    place(list, set = 'trees', phone = false, room = 0) {
       const files = growth(set), most = Math.min(MOST[set] || MOST.others, phone ? MOST.phone : Infinity);
-      if (!list?.length || !files) return NONE;
+      if (!list?.length && !room || !files) return NONE;
       const { kinds } = files.meta;
       const { shapes, near, far } = known[set] ||= { shapes: readTrees(files), near: surfaces.trees(files.texture, uTreesTo, 'NEAR'), far: surfaces.trees(files.texture, uTreesTo) };
-      const pictures = new InstancedBufferGeometry(), n = list.length, spot = new Float32Array(n * 4), cell = new Float32Array(n * 4), paint = new Float32Array(n * 4), bush = new Float32Array(n * 2), egg = new Float32Array(n * 3), ids = kinds.map(k => k.id);
-      const of = list.map(t => ids.indexOf(t.kind));
-      list.forEach((t, i) => {
-        const k = of[i], { wide, high, share } = kinds[k], left = k % 4 / 4, flip = Math.sin(t.turn) < 0;
-        spot.set([t.x, t.y, t.z, t.tall * high], i * 4); // the picture is a little higher than the tree
-        cell.set([left + (flip ? 0.249 : 0.001), left + (flip ? 0.001 : 0.249), 0.25 + (k >> 2) * 0.375 + 0.375 * (1 - share), wide * 2 / high], i * 4);
-        paint.set(t.tint, i * 4); bush.set([t.bush ? 1 : 0, share], i * 2);
-        const e = shapes[k].egg; egg.set([e.mid / high, e.half / high, e.wide / high], i * 3);
-      });
+      const pictures = new InstancedBufferGeometry(), n = Math.max(room, list.length), spot = new Float32Array(n * 4), cell = new Float32Array(n * 4), paint = new Float32Array(n * 4), bush = new Float32Array(n * 2), egg = new Float32Array(n * 3), ids = kinds.map(k => k.id);
+      let of, blocks, squares;
       pictures.setAttribute('position', new BufferAttribute(new Float32Array([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0]), 3)).setAttribute('normal', new BufferAttribute(new Float32Array(12).fill(0.577), 3)).setIndex([0, 1, 2, 0, 2, 3]);
       // What the graphics card gets: the nearest squares of the map first, because they hide much of what comes after, and no bushes far away.
       const parts = Object.entries({ spot, cell, paint, bush, egg }).map(([name, all]) => { const size = all.length / n, a = new InstancedBufferAttribute(new Float32Array(n * size), size).setUsage(DynamicDrawUsage); pictures.setAttribute(name, a); return { all, size, a }; });
@@ -53,9 +46,21 @@ export function createTrees(surfaces, growth) {
       away.matrixAutoUpdate = false; close.sortObjects = false; close.perObjectFrustumCulled = true;
       const placed = shapes.map(({ geometry }) => close.addGeometry(geometry)), m = new Matrix4(), c = new Vector4();
       for (let i = 0; i < most; i++) { close.addInstance(placed[0]); close.setVisibleAt(i, false); close.setColorAt(i, new Color()); }
-      const blocks = new Map(), SIDE = 600, key = (x, z) => Math.floor(x / SIDE) * 4096 + Math.floor(z / SIDE); // so that not every tree has to be asked
-      list.forEach((t, i) => { const k = key(t.x, t.z); blocks.has(k) ? blocks.get(k).push(i) : blocks.set(k, [i]); });
-      const squares = [...blocks].map(([k, own]) => ({ x: (Math.floor(k / 4096) + 0.5) * SIDE, z: (k % 4096 + 0.5) * SIDE, own: own.sort((a, b) => !!list[a].bush - !!list[b].bush), trees: own.filter(i => !list[i].bush).length }));
+      const SIDE = 600, key = (x, z) => Math.floor(x / SIDE) * 4096 + Math.floor(z / SIDE); // so that not every tree has to be asked
+      function plant() {
+        of = list.map(t => ids.indexOf(t.kind));
+        list.forEach((t, i) => {
+          const k = of[i], { wide, high, share } = kinds[k], left = k % 4 / 4, flip = Math.sin(t.turn) < 0;
+          spot.set([t.x, t.y, t.z, t.tall * high], i * 4); // the picture is a little higher than the tree
+          cell.set([left + (flip ? 0.249 : 0.001), left + (flip ? 0.001 : 0.249), 0.25 + (k >> 2) * 0.375 + 0.375 * (1 - share), wide * 2 / high], i * 4);
+          paint.set(t.tint, i * 4); bush.set([t.bush ? 1 : 0, share], i * 2);
+          const e = shapes[k].egg; egg.set([e.mid / high, e.half / high, e.wide / high], i * 3);
+        });
+        blocks = new Map();
+        list.forEach((t, i) => { const k = key(t.x, t.z); blocks.has(k) ? blocks.get(k).push(i) : blocks.set(k, [i]); });
+        squares = [...blocks].map(([k, own]) => ({ x: (Math.floor(k / 4096) + 0.5) * SIDE, z: (k % 4096 + 0.5) * SIDE, own: own.sort((a, b) => !!list[a].bush - !!list[b].bush), trees: own.filter(i => !list[i].bush).length }));
+      }
+      plant();
       let seen, sorted;
       function order(x, y) {
         if (sorted && Math.hypot(sorted[0] - x, sorted[1] - y) < AGAIN) return;
@@ -69,6 +74,8 @@ export function createTrees(surfaces, growth) {
       }
       return {
         meshes: [away, close], count: n,
+        /** Other trees in their place, at most as many as there is room for. */
+        replant(next) { list = next.length > n ? next.slice(0, n) : next; seen = sorted = undefined; plant(); },
         /** state: sim.state. */
         update({ x, y }) {
           order(x, y);
