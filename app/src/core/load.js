@@ -12,6 +12,7 @@ const carFiles = import.meta.glob('../../data/cars/*.json', { import: 'default' 
 const modelFiles = import.meta.glob('../../data/models/*.json', { import: 'default' });
 const modelBins = import.meta.glob('../../data/models/*.bin', { import: 'default', query: '?url' });
 const modelPictures = import.meta.glob('../../data/models/*.webp', { import: 'default', query: '?url' });
+const modelShades = import.meta.glob('../../data/models-shade/*.shade', { import: 'default', query: '?url' });
 const smallFiles = import.meta.glob('../../data/models-small/*.json', { import: 'default' });
 const smallBins = import.meta.glob('../../data/models-small/*.bin', { import: 'default', query: '?url' });
 const trackFiles = import.meta.glob('../../data/tracks/*.json', { import: 'default' });
@@ -56,6 +57,12 @@ export async function loadCar(id, saved = !Object.hasOwn(CARS, id)) {
     carFiles[file(`cars/${id}.json`)]?.(), modelFiles[file(`models/${id}.json`)](), modelBins[file(`models/${id}.bin`)]().then(bytes), furnish(id),
   ]);
   return { settings, model: { id, meta, buffer, picture: meta.picture && await picture(id) } };
+}
+
+/** How closed in each point of a car of the game is (tools/car-shade.mjs), as bytes, or nothing for a car that has none. */
+export async function loadShade(id) {
+  const file = modelShades[`../../data/models-shade/${id}.shade`];
+  return file && new Uint8Array(await bytes(await file(), null));
 }
 
 /** The settings of all cars that come with the game, for createSim: { [id]: settings }. The Mustang's are built in. */

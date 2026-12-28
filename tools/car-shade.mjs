@@ -1,0 +1,85 @@
+// How much light from all around reaches each point of a car: dark in gaps, arches, grilles, under bumpers and inside. Worked out once here, with rays, and drawn by app/src/render/materials.js and others.js.
+//   node tools/car-shade.mjs [id ...]      all cars take about two minutes
+// Writes app/data/models-shade/<id>.shade (gzipped): one byte for each point of each part, in the order of the model's file. After a car's model has changed, run it again.
+// The small copies for the other cars in a race (models-small/) get theirs at the end of their own file, where `shade` in their parts says.
+// Upper five bits: the side the point faces, 0 (closed in) to 31 (open). Lower three: its other side, 0 to 7, because imported models are not careful about which side is the front.
+import fs from 'node:fs';
+import zlib from 'node:zlib';
+import os from 'node:os';
+import { fileURLToPath } from 'node:url';
+import { Worker, isMainThread, workerData } from 'node:worker_threads';
+import { readPart } from '../app/src/core/model.js';
+import { rayTree } from './ray-tree.mjs';
+
+const RAYS = 128, REACH = 20, OFF = 0.04, GLASS = 4; // directions; how far something still takes light away, in game units (9 cm each); how far in front of the surface a ray starts
+const SIDES = Array.from({ length: RAYS }, (_, k) => { const y = 1 - 2 * (k + 0.5) / RAYS, r = Math.sqrt(1 - y * y), a = k * 2.399963; return [r * Math.cos(a), y, r * Math.sin(a)]; }); // evenly around
+const at = f => new URL(`../app/data/${f}`, import.meta.url);
+
+/** Triangles of parts as one list of corners. Windows let light in. */
+function corners(parts, move = () => [0, 0, 0]) {
+  const out = [];
+  for (const p of parts) {
+    const by = move(p);
+    for (let k = 0; k < p.idx.length; k += 3) {
+      if (p.mat[p.idx[k]] === GLASS) continue;
+      for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) out.push(p.pos[p.idx[k + j] * 3 + i] * p.sc + p.c[i] + by[i]);
+    }
+  }
+  return Float32Array.from(out);
+}
+
+/** Light on every point of a part, both sides in one byte. ground: { len, wid }, the shaded road under the car; without it the part is on its own. */
+function lightOn(part, tree, ground) {
+  const { pos, nor, idx, sc, c } = part, used = new Uint8Array(part.mat.length), out = new Uint8Array(part.mat.length).fill(255);
+  for (const i of idx) used[i] = 1;
+  for (let i = 0; i < out.length; i++) {
+    if (!used[i]) continue;
+    const [x, y, z] = [0, 1, 2].map(j => pos[i * 3 + j] * sc + c[j]);
+    let [nx, ny, nz] = [nor[i * 3], nor[i * 3 + 1], nor[i * 3 + 2]];
+    const l = Math.hypot(nx, ny, nz) || 1;
+    nx /= l; ny /= l; nz /= l;
+    const open = [0, 0], all = [0, 0];
+    for (const [dx, dy, dz] of SIDES) {
+      const dot = dx * nx + dy * ny + dz * nz, side = dot > 0 ? 0 : 1, w = Math.abs(dot), s = dot > 0 ? OFF : -OFF;
+      if (w < 0.02) continue;
+      const ox = x + nx * s, oy = y + ny * s, oz = z + nz * s;
+      let far = tree.hit(ox, oy, oz, dx, dy, dz, REACH);
+      if (ground && dy < 0) { const t = Math.max(0, -oy / dy); if (t < far && Math.abs(ox + dx * t) < ground.len / 2 && Math.abs(oz + dz * t) < ground.wid / 2) far = t; }
+      open[side] += w * Math.min(1, far / REACH);
+      all[side] += w;
+    }
+    out[i] = Math.round(open[0] / all[0] * 31) << 3 | Math.round(open[1] / all[1] * 7);
+  }
+  return out;
+}
+
+const read = (folder, id) => {
+  const meta = JSON.parse(fs.readFileSync(at(`${folder}/${id}.json`), 'utf8')), raw = zlib.gunzipSync(fs.readFileSync(at(`${folder}/${id}.bin`)));
+  return { meta, buffer: raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length) };
+};
+/** The light on each part of a car, in their order. */
+function lightOf({ meta, buffer }) {
+  const parts = meta.parts.map(p => readPart(buffer, p)), one = parts.filter(p => p.name !== 'far'); // far: all of a small copy in one piece
+  const car = rayTree(corners(one, p => { const w = p.name === 'body' ? null : meta.wheels[+p.name.at(-1)]; return w ? [w.x, w.y, w.z] : [0, 0, 0]; }));
+  return parts.map(p => (p.name === 'body' ? lightOn(p, car, meta.dims) : p.name === 'far' ? lightOn(p, rayTree(corners([p])), meta.dims) : lightOn(p, rayTree(corners([p]))))); // a wheel turns, so only what turns with it counts
+}
+
+function shade(id) {
+  const model = read('models', id), all = lightOf(model), bytes = Buffer.concat(all), file = at(`models-shade/${id}.shade`);
+  fs.mkdirSync(at('models-shade/'), { recursive: true });
+  fs.writeFileSync(file, zlib.gzipSync(bytes, { level: 9 }));
+  const seen = [...all[model.meta.parts.findIndex(p => p.name === 'body')]].map(v => v >> 3), share = f => Math.round(seen.filter(f).length / seen.length * 100);
+  console.log(`${id}: ${bytes.length} points, ${(fs.statSync(file).size / 1000).toFixed(0)} KB, body ${share(v => v < 10)}% dark, ${share(v => v > 24)}% open`);
+  const small = read('models-small', id), light = lightOf(small);
+  let end = small.meta.parts[0].shade ?? small.buffer.byteLength; // from the run before
+  const packed = Buffer.concat([Buffer.from(small.buffer, 0, end), ...light]);
+  small.meta.parts.forEach((p, i) => { p.shade = end; end += light[i].length; });
+  fs.writeFileSync(at(`models-small/${id}.bin`), zlib.gzipSync(packed, { level: 9 }));
+  fs.writeFileSync(at(`models-small/${id}.json`), JSON.stringify(small.meta) + '\n');
+}
+
+if (isMainThread) {
+  const only = process.argv.slice(2), ids = fs.readdirSync(at('models/')).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5)).filter(id => !only.length || only.includes(id));
+  const next = () => { const id = ids.shift(); if (id) new Worker(fileURLToPath(import.meta.url), { workerData: id }).on('exit', next); };
+  for (let i = 0; i < Math.min(4, os.cpus().length); i++) next();
+} else shade(workerData);

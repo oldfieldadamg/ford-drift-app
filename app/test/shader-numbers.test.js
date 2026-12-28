@@ -6,6 +6,8 @@ import test from 'node:test';
 const SRC = new URL('../src/', import.meta.url);
 /** What cannot be negative although its own words do not say so. */
 const KNOWN = {
+  'render/materials.js': ['bright', 'pow(bright, 2.2) + through'], // at least 0.001; a power and what comes through
+  'render/probe.js': ['(c + 0.055) / 1.055'], // at least 0.0005
   'render/renderer.js': ['s', 'd.y'], // the greater of a product and 0; only above the horizon
   'render/water.js': ['1.0 - up', 'r.y'], // up ends at 1; an absolute value
   'shop/room.js': ['paint.rgb'], // of a corner, not in between

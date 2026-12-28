@@ -1,0 +1,1 @@
+var e=new URL(`chevrolet_corvette_c8-1Pl9m1ns.shade`,import.meta.url).href;export{e as default};

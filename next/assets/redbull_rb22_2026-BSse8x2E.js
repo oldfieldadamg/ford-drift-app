@@ -1,0 +1,1 @@
+var e=new URL(`redbull_rb22_2026-CJ_8QXoQ.shade`,import.meta.url).href;export{e as default};
