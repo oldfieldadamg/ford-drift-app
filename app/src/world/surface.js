@@ -200,7 +200,7 @@ if (uLamp > 0.0) {
   ray = vPlace - uLampAt; ray.y -= 15.0; d = length(ray); ray /= max(d, 0.01);
   float wide = dot(ray.xz, uLampTo.xz) / max(length(ray.xz) * length(uLampTo.xz), 0.001);
   beam = (0.55 * smoothstep(0.62, 0.97, wide) + 0.45 * smoothstep(0.95, 0.995, wide)) * smoothstep(-0.6, -0.08, ray.y) * (1.0 - smoothstep(0.1, 0.3, ray.y));
-  outgoingLight += diffuseColor.rgb * vec3(0.95, 0.98, 1.0) * beam / (1.0 + pow(d / 1500.0, 2.0)) * (0.35 + 0.65 * max(dot(up, -ray), 0.0)) * uLamp * uBar * (0.5 + 2.8 * smoothstep(80.0, 1000.0, d));
+  outgoingLight += diffuseColor.rgb * vec3(0.95, 0.98, 1.0) * beam / (1.0 + d * d / 2.25e6) * (0.35 + 0.65 * max(dot(up, -ray), 0.0)) * uLamp * uBar * (0.5 + 2.8 * smoothstep(80.0, 1000.0, d));
  }
 }
 if (is(4.0) || is(10.0) || max(wetness, goo) > 0.0) {
