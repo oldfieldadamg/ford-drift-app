@@ -15,7 +15,7 @@ Adam, Dec 27, 2026: "911 turbo s yes", "Replicate the gauges of each perfectly",
 
 ## A cabin at full detail
 
-The limit of 120,000 triangles is for a car seen from outside, where a race has eight. From the driver's seat only your own cabin is drawn, so it is a file of its own (`app/data/cabins/`, 100,000 triangles here), fetched after the first picture. Until it is there the usual cockpit shows. `core/cabin-files.js` fetches it, `cockpit/cabin-model.js` makes meshes of it. Only what can be seen from the driver's head is in it, so a camera elsewhere in the cabin would see holes.
+The limit of 120,000 triangles is for a car seen from outside, where a race has eight. From the driver's seat only your own cabin is drawn, so it is a file of its own (`app/data/cabins/`, 88,000 triangles here: a race on Haruna from the seat is the heaviest picture, just below its limit of 520,000), fetched after the first picture. Until it is there the usual cockpit shows. `core/cabin-files.js` fetches it, `cockpit/cabin-model.js` makes meshes of it. Only what can be seen from the driver's head is in it, so a camera elsewhere in the cabin would see holes.
 
 Fine surfaces (`render/cloth.js`, `tools/cloth.py`): leather, punched leather, seams, carpet, suede, speaker mesh, carbon and belts are eight patterns worked out from formulas, no photos. Each point of a cabin says which one it has and where in it it lies. Material numbers: `core/cloth-kinds.js`.
 

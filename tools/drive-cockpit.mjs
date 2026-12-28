@@ -132,6 +132,7 @@ export async function cockpitChecks({ newPage, origin, check, shots }) {
 
   async function budget(track, mode, car) {
     const { page, problems } = await open(`?track=${track}&mode=${mode}${car ? `&car=${car}` : ''}`, 844, 390, { gm: { bots: 7, botCars: 'mixed', grid: 'back' } });
+    if (DETAILED.includes(car)) await page.waitForFunction(() => { game.look(0); game.drawOnce(); return game.stage.cockpit?.own; }, null, { timeout: 60000 }).catch(() => {});
     const most = await page.evaluate(() => { const all = Array.from({ length: 24 }, (_, i) => game.look(i / 24)); return { draws: Math.max(...all.map(v => v.draws)), triangles: Math.max(...all.map(v => v.triangles)) }; });
     check(`cockpit on ${track}, ${mode}${car ? `, ${car}` : ''}`, !problems.length && most.draws < MOST.draws && most.triangles < MOST.triangles, problems[0] || `up to ${say(most)}, mirrors included`);
     await page.close();
@@ -159,6 +160,8 @@ export async function cockpitChecks({ newPage, origin, check, shots }) {
     await page.close();
   }
 
-  const jobs = [everyCar, driving, gauges, choosing, alive, () => budget('haruna', 'ta'), () => budget('irohadown', 'race'), () => budget('suzuka', 'race'), () => budget('haruna', 'race', 'toyota_ae86_trueno'), () => budget('haruna', 'race', 'f150_raptor_r'), () => budget('irohaup', 'ta', 'porsche_911_gt3rs_992_2023')];
+  const BUDGETS = [['haruna', 'ta'], ['irohadown', 'race'], ['suzuka', 'race'], ['haruna', 'race', 'toyota_ae86_trueno'], ['haruna', 'race', 'f150_raptor_r'], ...DETAILED.map(car => ['haruna', 'race', car]), ['irohaup', 'ta', 'porsche_911_gt3rs_992_2023']];
+  const parts = process.argv.includes('--only=budget') ? [] : [everyCar, driving, gauges, choosing, alive]; // --only=budget: draws and triangles only, 1 min
+  const jobs = [...parts, ...BUDGETS.map(b => () => budget(...b))];
   await Promise.all(Array.from({ length: 4 }, async () => { while (jobs.length) { const job = jobs.shift(); await job().catch(e => check('cockpit', false, e.message)); } }));
 }

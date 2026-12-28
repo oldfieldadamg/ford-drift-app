@@ -70,6 +70,13 @@ Then 14 figures that nobody publishes (pipe and trumpet lengths, levels, how muc
 
 The recordings have wind, tires and their microphones in them, so closer would mean nothing. "Before" is the same engine with estimates. Published and used: 101.6 x 76.2 mm, rod 5.155 in, firing order 1-5-4-2-6-3-7-8, pipes of about 36 x 1 5/8 in ([GT40s.com](https://www.gt40s.com/threads/primary-pipe-length-formula.12418), [Burns Stainless](https://burnsstainless.com/blogs/articles-1/bundle-of-snakes-180-degree-headers-1)). Its idle air is set by hand, seven times what the simulation found: otherwise it would be 10 dB quieter than the other cars standing still.
 
+## The 911 Turbo S and the BMW 525i
+
+Both are built from published dimensions, like the GT40, but **not compared with recordings yet**: that needs clips from the internet, and Adam has not said yes to loading them. `node tools/drive-sound.mjs` and `app/test/simulated.test.js` check that they run, how loud they are and that the right notes are there, not that they sound like the real cars.
+
+- 911 Turbo S (992): 3,745 cc, 102 x 76.4 mm, 8.7 to 1, firing order 1-6-2-4-3-5, two turbos of three cylinders each. Lengths of the pipes and size of the mufflers are estimates.
+- BMW 525i (E34, M50B25): 2,494 cc, 84 x 75 mm, 10 to 1, firing order 1-5-3-6-2-4, one pipe behind each three cylinders that meet in the muffler. The car in the photos is a US 1990 one with the older engine of 12 valves (M20B25, same size and stroke); ours has the 24 valves of the model's year outside the US. Lengths of the pipes are estimates.
+
 ## When the loops play instead
 
 - Settings, Sound, Engine sound: "Light: the earlier sounds" (`opts.motor` = `loops`), also during a run.
@@ -91,5 +98,5 @@ Loudness: `AS_LOUD` makes it as loud as the loops on average over the cars, abou
 
 ## Known
 
-- Only the 5.0 (5.1 dB off on average; the loops 8.5) and the GT40's were compared with real recordings. Nobody but Adam has listened to the engines, and he heard them on the sample page, not in the game.
+- Only the 5.0 (5.1 dB off on average; the loops 8.5) and the GT40's were compared with real recordings; the 911 Turbo S and the BMW 525i were not. Nobody but Adam has listened to the engines, and he heard them on the sample page, not in the game.
 - In Time Attack on the skid pad, at full gas in a straight line, the automatic gearbox of the RB22, the GTD and the Cartoon Sports Car jumps between two gears many times a second (100 to 160 changes in 16 seconds, in a test that holds the car in place). The sound ignores it; the gearbox is not changed.

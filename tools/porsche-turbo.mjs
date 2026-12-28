@@ -180,8 +180,8 @@ const lit = bits.filter(b => (b.part === 'body' || b.part === 'steer') && b.name
   if (b.name === 'mirror') return { ...b, part: Math.abs(box(b.pos).mid[2]) < 0.5 ? 'mirror_rear' : box(b.pos).mid[2] < 0 ? 'mirror_l' : 'mirror_r' };
   return b;
 });
-const NEAR = [[/^body|^window|trans_covers/, 0.35], [/mirror|monitors/, 1], [/logo/, 0.5], [/black_metal|screw/, 0.3], [/rug/, 0.5], [/^leather/, 0.8], [/plast_leather|leath/, 0.75], [/^plastic_|glossy/, 0.55]];
-const near = [...seenOnly(lit, v => HEADS.forEach(h => v.around(h, 1500))).map(b => thin(b, first(NEAR, b.node) ?? 0.7, { error: 0.0006, hold: b.mat === PAINT })), dial()].map(b => shown(b, PLACES.cabin));
+const NEAR = [[/^body|^window|trans_covers/, 0.35], [/mirror|monitors/, 1], [/logo/, 0.5], [/black_metal|screw/, 0.3], [/rug/, 0.35], [/^leather/, 0.65], [/plast_leather|leath/, 0.6], [/^plastic_|glossy/, 0.55]];
+const near = [...seenOnly(lit, v => HEADS.forEach(h => v.around(h, 1500))).map(b => thin(b, first(NEAR, b.node) ?? 0.7, { error: 0.0009, hold: b.mat === PAINT })), dial()].map(b => shown(b, PLACES.cabin));
 tell('cabin', near);
 const middleOf = list => box(Float32Array.from(list.flatMap(b => Array.from(b.pos)))).mid, rim = near.filter(b => b.part === 'steer' && /leather|leath/.test(b.node)), HUB = middleOf(rim), TILT = 12.9 * Math.PI / 180;
 const cabin = ['cabin', 'steer', 'gauges', 'mirror_rear', 'mirror_l', 'mirror_r'].map(name => { const list = near.filter(b => (name === 'cabin' ? b.part === 'body' : b.part === name)).map(b => ({ ...b, panel: undefined })); return { ...assemble(name, list, place, place(...(name === 'steer' ? HUB : [-1.9, 0.6, 0]))).part, c: place(...(name === 'steer' ? HUB : [-1.9, 0.6, 0])) }; });
