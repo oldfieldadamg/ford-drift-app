@@ -171,10 +171,13 @@ async function phone() {
   await page.waitForSelector('#shade [data-do="start"]', { timeout: 60000 });
   check('a phone waits for a tap', await page.evaluate(() => game.paused && game.sim.state.t === game.sim.save.opts.time), 'START button');
   check('a phone starts with tilt steering', await page.evaluate(() => game.sim.save.opts.steerMode) === 'tilt', 'yes');
+  // A real sensor sends all the time, and the game goes over to the stick if nothing comes for a while after the start.
+  await page.evaluate(() => { window.sensor = setInterval(() => { const e = new Event('devicemotion'), side = screen.orientation?.angle; Object.defineProperty(e, 'accelerationIncludingGravity', { value: { x: side ? 9.81 : 0, y: side ? 0 : 9.81, z: 0 } }); dispatchEvent(e); }, 50); });
   await page.tap('#shade [data-do="start"]');
   // Turn the phone 12 degrees clockwise: half lock to the right.
   const tilt = deg => page.evaluate(d => { const turn = (screen.orientation?.angle || 0) * Math.PI / 180 + d * Math.PI / 180, e = new Event('devicemotion'); Object.defineProperty(e, 'accelerationIncludingGravity', { value: { x: -9.81 * Math.sin(turn) * (screen.orientation?.angle ? -1 : 1), y: 9.81 * Math.cos(turn), z: 0 } }); dispatchEvent(e); return game.touch.read().steer; }, deg);
   await tilt(0);
+  await page.evaluate(() => clearInterval(sensor));
   const steer = Math.abs(await tilt(12));
   check('turning the phone 12 degrees steers by half', Math.abs(steer - 0.53) < 0.03, steer.toFixed(2));
 
