@@ -1,20 +1,21 @@
 // The two halves of the game: on-road for every car, off-road for trucks and SUVs. The start screen and the DRIVE page ask for one first, and each remembers what was picked there.
+import { isEndless } from '../physics/endless-door.js';
 import { MODES, ONLY_LOW, isDirt, modesFor, withMode } from './choose.js';
 
 /** { side: its name } */
 export const SIDES = { on: 'On-road', off: 'Off-road' };
 /** The race types of each side. A trail is driven like a time attack without laps, but it is not one: it has a name of its own. */
-export const TYPES = { on: MODES, off: { trail: 'Trails', ta: MODES.ta, drift: MODES.drift, race: MODES.race } };
+export const TYPES = { on: MODES, off: { trail: 'Trails', endless: 'Endless', ta: MODES.ta, drift: MODES.drift, race: MODES.race } };
 const FIRST = { on: { car: 'mustang', track: 'fair' }, off: { car: 'ford_bronco_4dr_2022', track: 'park' } };
 
 export const sideOf = (track, own) => (isDirt(track, own) ? 'off' : 'on');
 /** What the player calls the race type of a choice: { track, mode }. */
-export const typeOf = ({ track, mode }) => (ONLY_LOW.includes(track) ? 'trail' : mode);
+export const typeOf = ({ track, mode }) => (isEndless(track) ? 'endless' : ONLY_LOW.includes(track) ? 'trail' : mode);
 export const typeName = choice => TYPES.off[typeOf(choice)] || MODES[choice.mode];
 /** Does this track stand in the list of that race type? */
-export const listedFor = (track, type, side, own) => sideOf(track, own) === side && (type === 'trail' ? ONLY_LOW.includes(track) : !ONLY_LOW.includes(track) && modesFor(track, own).includes(type));
+export const listedFor = (track, type, side, own) => sideOf(track, own) === side && (type === 'endless' ? isEndless(track) : type === 'trail' ? ONLY_LOW.includes(track) && !isEndless(track) : !ONLY_LOW.includes(track) && modesFor(track, own).includes(type));
 /** The same choice with another race type of its side, see withMode(). */
-export const withType = (choice, type, recent = [], own) => (type === 'trail' ? { ...choice, mode: 'ta', track: [choice.track, ...recent, 'park'].find(t => ONLY_LOW.includes(t)) } : withMode(choice, type, recent, own));
+export const withType = (choice, type, recent = [], own) => (type === 'endless' ? { ...choice, mode: 'ta', track: [choice.track, ...recent, 'endlessdunes'].find(isEndless) } : type === 'trail' ? { ...choice, mode: 'ta', track: [choice.track, ...recent, 'park'].find(t => ONLY_LOW.includes(t) && !isEndless(t)) } : withMode(choice, type, recent, own));
 
 /** What START on this side drives: { car, track, mode }. Now, what was picked there last, or what suits it. sim: from createSim(). choice: what is picked now. */
 export function pickOf(sim, choice, side) {

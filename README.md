@@ -45,6 +45,11 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 
 ## Changelog
 
+### v6.5: Endless Dunes and Endless Trail
+
+- **Endless Dunes and Endless Trail.** Ground made ahead of the truck, new for every run, for the Bronco and the Raptor R; distance, average speed, flips and airtime count (`docs/endless.md`).
+- Online boards start fresh.
+
 ### v6.4: Nissan Silvia S13, new tires, truck accessories, and Timber Ridge
 
 - **Nissan Silvia S13.** The K's of 1992 with cabin, dials, gears, performance, engine sound and parts of the real one (`docs/silvia-s13.md`).
