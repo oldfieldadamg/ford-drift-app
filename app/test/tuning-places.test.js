@@ -53,7 +53,7 @@ const strip = (want, tune = {}) => {
 };
 
 test('the strip in Drift: every rear-drive car slides and goes over to the other side', () => {
-  for (const car of ['mustang', ...Object.keys(data.cars)].filter(id => ![TRUCK, BRONCO, 'redbull_rb22_2026'].includes(id))) {
+  for (const car of ['mustang', ...Object.keys(data.cars)].filter(id => ![TRUCK, BRONCO, 'redbull_rb22_2026', 'porsche_911_turbo_s_2021' /* all four wheels pull */].includes(id))) {
     const out = strip({ car, track: 'depot', mode: 'drift' });
     assert.ok(out.goes > 0.2 && out.goes < 1.5 && out.angle > 25 && out.angle < 65 && out.kept > 15 && out.kept < 60 && out.swing > 0.5 && out.swing < 3, `${car}: ${JSON.stringify(out)}`);
   }

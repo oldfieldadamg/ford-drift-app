@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { angleOf, createGauges, discs, reading, screen } from '../src/cockpit/gauges.js';
 import { FACES, faceOf } from '../src/cockpit/gauge-faces.js';
-import { gaugePlaces, screenPlace } from '../src/cockpit/gauge-places.js';
+import { gaugePlaces, hasScreen, screenPlace } from '../src/cockpit/gauge-places.js';
 import { findInterior } from '../src/cockpit/interior.js';
 import { ownMirrors } from '../src/cockpit/own-mirrors.js';
 import { seatFor, sideOf } from '../src/cockpit/seat.js';
@@ -16,7 +16,7 @@ import { materialsFor } from '../src/render/car-pictures.js';
 import { GLASS, PICTURE, PLAIN, carMaterials } from '../src/render/materials.js';
 import { data } from './load.js';
 
-const OWN = ['ford_mustang_gtd_2025', 'ford_mustang_mach1_2021', 'ford_gt_2017', 'ford_bronco_4dr_2022', 'porsche_911_gt3rs_992_2023', 'cartoon_sports_car_orig', 'toyota_ae86_trueno'];
+const OWN = ['ford_mustang_gtd_2025', 'ford_mustang_mach1_2021', 'ford_gt_2017', 'ford_bronco_4dr_2022', 'porsche_911_gt3rs_992_2023', 'cartoon_sports_car_orig', 'toyota_ae86_trueno', 'ford_shelby_gt500_2020']; // the 911 Turbo S and the BMW have a cabin of their own: detailed-cabins.test.js
 const model = id => { const b = gunzipSync(fs.readFileSync(new URL(`../data/models/${id}.bin`, import.meta.url))); return { meta: data.models[id], buffer: b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) }; };
 
 test('the dials show revs, speed and gear', () => {
@@ -63,7 +63,11 @@ function pen() {
   return { ctx, said, bad };
 }
 
-const FIGURES = ['ford_gt_2017', 'toyota_ae86_trueno']; // theirs are lines, not words
+const FIGURES = ['ford_gt_2017', 'toyota_ae86_trueno', 'bmw_525i_e34_1990']; // theirs are lines, not words, and the BMW has hands and shows no gear
+test('the list of cars with a screen of their own fits the drawings', () => {
+  for (const id of ['mustang', ...Object.keys(data.cars)]) assert.equal(hasScreen(id), !!faceOf(id), id);
+});
+
 for (const [id, face] of Object.entries(FACES)) test(`${id}: its screen shows speed, gear and revs at any speed and with any engine`, () => {
   assert.ok(data.cars[id] || id === 'mustang', 'a car of the game');
   for (const red of [5800, 7000, 7500, 9000, 12000]) for (const [rpm, mph, gear] of [[0, 0, 'N'], [3210, 47, '3'], [red, 199, '10'], [red * 1.2, 1234, 'R']]) {

@@ -13,11 +13,14 @@ Since Dec 24, 2026 every car of the game has a simulated engine. Adam: "Roll it 
 
 | Car | Engine | Redline |
 |---|---|---|
-| Dark Horse SC, GTD, Raptor R | 5.2 V8, supercharged | 7500, 7500, 7000 |
+| Dark Horse SC, GTD, Shelby GT500, Raptor R | 5.2 V8, supercharged | 7500, 7500, 7500, 7000 |
 | Mach 1 | 5.0 V8 | 7500 |
 | Ford GT, Bronco | 3.5 EcoBoost V6 (the Bronco's 2.7 is of the same kind, not built) | 7000, 5800 |
+| Ford GT40 | 4.9 V8 (302) with four Webers and crossover pipes, no mufflers | 7000 |
 | Corvette | 6.2 V8 (LT2) | 6500 |
 | 911 GT3 RS | 4.0 flat six | 9000 |
+| 911 Turbo S | 3.7 flat six, two turbos | 7200 |
+| BMW 525i | 2.5 straight six | 6500 |
 | Cartoon Sports Car | the same flat six: Adam sees it as a small 911 | 7000 |
 | AE86 | 1.6 with throttle bodies | 7600 |
 | RB22 | 1.6 V6 turbo of the 2026 rules | 12000 |
@@ -28,7 +31,7 @@ The redlines are the ones of `physics/drivetrain.js`. Sound and rev counters use
 
 Checked on Dec 26, 2026, after Adam asked whether the sound inside is right for every vehicle. Up to 5.8 only the engine knew about the cabin; the Raptor R had the Dark Horse's and the Bronco the Ford GT's, with the engine behind the seats.
 
-- Engine: `cabin.h` in `tools/engine-sound/`. The cabin goes with the engine, except for a vehicle with `cabin` in `SIMULATED` (the two trucks: 9 and 10 in `cabinOf()` of `cars.h`). `seat` there makes it as loud as the others.
+- Engine: `cabin.h` in `tools/engine-sound/`. The cabin goes with the engine, except for a vehicle with `cabin` in `SIMULATED` (the two trucks: 90 and 91 in `cabinOf()` of `cars.h`). `seat` there makes it as loud as the others.
 - Dark Horse and GTD, changed on Dec 26 (ET) because Adam still heard "the old sound" in the Dark Horse although the simulation was playing. The engine mounts (`shake`) carry only the firing beat, one pure note, and at full strength it covered the exhaust: at 4500 rpm and full gas it was 79% of the sound in the seat against 17% outside, and 90% in the old loops. Now the mounts have a quarter, the pipes 1.3 times (reviewers call the car [very](https://www.theautopian.com/the-795-hp-ford-mustang-dark-horse-sc-is-the-diabolical-reincarnation-of-the-shelby-gt500-but-it-wasnt-the-power-that-surprised-me/) [loud](https://motor1.com/reviews/809912/ford-mustang-dark-horse-sc-review/)), and the intake tube borrowed from the Mustang GT is gone: 34%. How strong the mounts are is our own choice; no measurement was found. The Mach 1 still has 89%, the Raptor R 86%.
 - Sounds from outside (squeal, hits, splashes, knocks, crowd, the loops of own cars): one filter, `wall` dB off the treble in `audio/cabin.js`. Measured on a car with closed windows: 24 dB at 500 Hz, 38 at 1 kHz, 44 at 2 kHz (Acoustics 2012 Fremantle, paper 52). The engine gets about 25 dB back in the seat, because a player turns it up, so 17 to 22 dB are left. Squeal is made twice as loud before that, since the tyres are nearer: our own choice.
 - Only in the seat: wind, tyre rumble, chips against the floor, and the rush of sand, mud and water (`cabinNoise()` says how loud, `audio/surround.js` plays them, all from one buffer of noise).
@@ -46,6 +49,58 @@ Checked on Dec 26, 2026, after Adam asked whether the sound inside is right for 
 The simulation turns a quiet engine up, as a recorder does (10 dB become 4.5). The noises go through the same (`RECORDER`), or an idling engine would drown the wind at 70 mph; then 3 dB less, for the taste. The setting "Tyre and road volume" is for all of them.
 
 Not there yet: from outside there is still no sound of wind, road, gravel or mud, only squeal, hits and splashes. Nobody has listened to the new noises; levels and tone were measured.
+
+## The GT40, compared with real ones
+
+Adam asked for a check against reference clips, inside and out. Four videos were played without sound in a browser while an analyser wrote down levels (ten bands, and the peaks that belong to the engine's orders); nothing of them was saved or is in the repo:
+
+- inside: [qualifying at Spa](https://www.youtube.com/watch?v=adh-d1ZpWeY) (Robbert Alblas), 60 to 81 s, and [another car at Spa](https://www.youtube.com/watch?v=xkFGspFjVuI) (CarToni), 71 to 85 s;
+- outside: [a Gulf GT40 Mk I, start and revs](https://www.youtube.com/watch?v=v_hEzlMYVqY) (NM2255), idle at 28 to 32 s, and [start, revs and passes](https://www.youtube.com/watch?v=KgvlC1kTNiw) (JoshGT).
+
+What they show: from the seat the strongest note is order 2.5 (the revs times 2.5: 264 Hz at 6,340 rpm), then the firing beat, order 4, then 1, 1.5, 3, 3.5 and 5.5. The exhaust can't make those, because the crossover pipes feed each collector every 180 degrees. Two rows of trumpets, one for each bank, do, if they are heard apart (`apart` in `cars.h`). Treble is only some 5 dB weaker than outside: there is hardly a cabin.
+
+Then 14 figures that nobody publishes (pipe and trumpet lengths, levels, how much the cabin lets through) were searched for within plausible limits, 240 tries:
+
+| Mean difference | Before | Now |
+|---|---|---|
+| Inside, bands, full gas, 5,200 to 6,200 rpm | 11.5 dB | about 2 dB |
+| Inside, engine orders | 8.5 dB | about 3.5 dB |
+| Outside, bands, full gas, 3,800 to 6,000 rpm | 3.7 dB | about 3 dB |
+| Outside, idle | 3.2 dB | about 2.5 dB |
+
+The recordings have wind, tires and their microphones in them, so closer would mean nothing. "Before" is the same engine with estimates. Published and used: 101.6 x 76.2 mm, rod 5.155 in, firing order 1-5-4-2-6-3-7-8, pipes of about 36 x 1 5/8 in ([GT40s.com](https://www.gt40s.com/threads/primary-pipe-length-formula.12418), [Burns Stainless](https://burnsstainless.com/blogs/articles-1/bundle-of-snakes-180-degree-headers-1)). Its idle air is set by hand, seven times what the simulation found: otherwise it would be 10 dB quieter than the other cars standing still.
+
+## The 911 Turbo S and the BMW 525i
+
+Both are built from published dimensions, like the GT40. On Dec 28 they were compared with eight recordings from [Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:Sounds_of_automobiles), all CC BY 3.0, measured in the browser with Adam's OK; nothing of them is in the game or in this repo.
+
+- 911 Turbo S (992): 3,745 cc, 102 x 76.4 mm, 8.7 to 1, firing order 1-6-2-4-3-5, two turbos of three cylinders each. Porsche gives no lengths of the pipes and no size of the mufflers: ours are fitted to the recordings.
+- BMW 525i (E34, M50B25): 2,494 cc, 84 x 75 mm, 10 to 1, firing order 1-5-3-6-2-4, one pipe behind each three cylinders that meet in the muffler. The car in the photos is a US 1990 one with the older engine of 12 valves (M20B25, same size and stroke); ours has the 24 valves of the model's year outside the US. Lengths of the pipes are estimates.
+
+| Recording (YouTube id, uploader) | Used for |
+|---|---|
+| 911 Turbo of the 992 series with a Kline exhaust (8tknvHMRiLQ, Kline Innovation) | outside, 4,650 to 6,250 rpm |
+| 911 Turbo of the 991 series (4lUxNn0D9Nw, FiExhaust) | fast idle, 1,370 rpm |
+| 911 GT2 RS (NPElshjsic4, CTF Cars) | idle, 790 rpm, and 5,700 rpm |
+| 911 Turbo, by the sound filmed from inside (BbTQIazxGaQ, Adam Coats) | from the seat, 1,950 to 6,350 rpm |
+| BMW M Coupé, a straight six too (XwL8KdiaN1I, Team HQ Autosport Racing) | idle, 1,010 to 1,290 rpm |
+| BMW E30, engine not named (KIcw74dVbcY, Pieter Van Nevel) | looked at, not used: it may be a four |
+| BMW E46 (lIaGAT4slbs, BMW 324TD), BMW 730i E38 (Sf45y8sJEWs) | not used: probably a diesel, and a V8 |
+
+Mean difference of the 911 in dB, in ten bands from 38 to 6,000 Hz, and in the strength of its notes (multiples of half the crank speed):
+
+| | Bands before | now | Notes before | now |
+|---|---|---|---|---|
+| Outside, on the gas, 4,650 to 6,250 rpm | 7.9 | 5.0 | 7.7 | 5.1 |
+| Outside, idle and fast idle | 4.2 | 4.4 | 9.3 | 8.7 |
+| From the seat, 1,950 to 6,350 rpm | 10.8 | 7.9 | 6.5 | 6.8 |
+
+It was one clean note, the firing beat, where the real ones are fuller between 260 and 950 Hz. What changed: longer ways to the turbos and pipes, larger muffler, less crossing between the two banks, a little more engine noise, and a cabin that lets more mid tones in (`cars.h`). What is left:
+
+- At idle the real ones have strong uneven notes (4.5, 7.5 and 10.5 times the crank speed), as if one bank were heard alone, probably because the microphone stood at one tailpipe. Ours is heard from the middle.
+- From the seat ours is still darker by about 10 dB above 1 kHz. A cabin as bright as the recording would let through far more than was measured on closed cars; its windows may have been open. The value is about half way, our own choice.
+- No recording is a stock Turbo S of the 992 series, and the Kline exhaust is louder and freer than Porsche's.
+- BMW, idle: firing beat and its double lie within 4 dB of the M Coupé's, and so do the two lowest bands, which carry nearly all of the sound. Above 170 Hz ours is 0 to 6 dB off its passage at 1,010 rpm but 13 to 18 dB brighter than the one at 1,090, so the clip itself varies more than we differ. Nothing was changed. On the gas there was no recording of a straight six to compare with, and none from its seat.
 
 ## When the loops play instead
 
@@ -68,5 +123,5 @@ Loudness: `AS_LOUD` makes it as loud as the loops on average over the cars, abou
 
 ## Known
 
-- Only the 5.0 was compared with a real recording (5.1 dB off on average; the loops 8.5). Nobody but Adam has listened to the engines, and he heard them on the sample page, not in the game.
+- Compared with real recordings: the 5.0 (5.1 dB off on average; the loops 8.5), the GT40's, the 911 Turbo S's and, only at idle, the BMW 525i's. Nobody but Adam has listened to the engines, and he heard them on the sample page, not in the game.
 - In Time Attack on the skid pad, at full gas in a straight line, the automatic gearbox of the RB22, the GTD and the Cartoon Sports Car jumps between two gears many times a second (100 to 160 changes in 16 seconds, in a test that holds the car in place). The sound ignores it; the gearbox is not changed.

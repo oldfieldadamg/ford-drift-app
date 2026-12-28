@@ -10,6 +10,7 @@
 // "online": only the online boards, driver names and community tracks, against a made-up server.
 // "report": only the bug report button, against the made-up server.
 // "saves": only two tabs, full or blocked storage, damaged saves and results without a connection.
+// "download": only the skid pad and the size of the start download.
 // "cockpit": only the view from the driver's seat and the moving scenery.
 // "replay": only the drone replay after a Drift run.
 // "screens": every menu, popup, readout and result at 16 screen sizes, for cut-off text, overlaps, pale text and small buttons (see drive-screens.mjs).
@@ -145,7 +146,7 @@ async function garage() {
   await page.evaluate(() => { document.querySelector('dialog[open]')?.close(); game.menu.show('garage'); });
   await page.waitForSelector('.car b');
   const cars = await page.locator('.car b').allTextContents(), using = () => page.evaluate(() => game.sim.car.id), pick = id => page.evaluate(k => document.querySelector(`[data-key="car-${k}"]`).click(), id);
-  check('own cars are in the garage', cars.length === 13 && cars.includes('My car'), cars.slice(11).join(', '));
+  check('own cars are in the garage', cars.length === Object.keys(CARS).length + 2 && cars.includes('My car'), cars.slice(Object.keys(CARS).length).join(', '));
   await pick('mine');
   await page.waitForFunction(() => game.sim.car.id === 'mine', null, { timeout: 20000 }).catch(() => {});
   await page.waitForFunction(() => !document.querySelector('#menu.busy'));
@@ -171,10 +172,13 @@ async function phone() {
   await page.waitForSelector('#shade [data-do="start"]', { timeout: 60000 });
   check('a phone waits for a tap', await page.evaluate(() => game.paused && game.sim.state.t === game.sim.save.opts.time), 'START button');
   check('a phone starts with tilt steering', await page.evaluate(() => game.sim.save.opts.steerMode) === 'tilt', 'yes');
+  // A real sensor sends all the time, and the game goes over to the stick if nothing comes for a while after the start.
+  await page.evaluate(() => { window.sensor = setInterval(() => { const e = new Event('devicemotion'), side = screen.orientation?.angle; Object.defineProperty(e, 'accelerationIncludingGravity', { value: { x: side ? 9.81 : 0, y: side ? 0 : 9.81, z: 0 } }); dispatchEvent(e); }, 50); });
   await page.tap('#shade [data-do="start"]');
   // Turn the phone 12 degrees clockwise: half lock to the right.
   const tilt = deg => page.evaluate(d => { const turn = (screen.orientation?.angle || 0) * Math.PI / 180 + d * Math.PI / 180, e = new Event('devicemotion'); Object.defineProperty(e, 'accelerationIncludingGravity', { value: { x: -9.81 * Math.sin(turn) * (screen.orientation?.angle ? -1 : 1), y: 9.81 * Math.cos(turn), z: 0 } }); dispatchEvent(e); return game.touch.read().steer; }, deg);
   await tilt(0);
+  await page.evaluate(() => clearInterval(sensor));
   const steer = Math.abs(await tilt(12));
   check('turning the phone 12 degrees steers by half', Math.abs(steer - 0.53) < 0.03, steer.toFixed(2));
 
@@ -446,6 +450,7 @@ try {
   if (!named.length) { await skidPad(); await Promise.all([garage(), phone(), gamepadOnPhone()]); await fingers(); await oneThumb(); await seat({ newPage, origin, check }, shots); await Promise.all([gamepad(), races()]); await menuChecks({ newPage, origin, check, shots }); await builderChecks({ newPage, origin, check, shots }); await soundChecks({ newPage, origin, check, shots }); await workshopChecks({ newPage, origin, check, shots }); await onlineChecks({ newPage, origin, check, shots }); }
   if (named.includes('start')) await skidPad();
   if (!named.length || named.includes('devices')) await deviceChecks({ newPage, origin, check });
+  if (named.includes('garage')) await garage();
   if (named.includes('menu')) await menuChecks({ newPage, origin, check, shots });
   if (named.includes('builder')) await builderChecks({ newPage, origin, check, shots });
   if (!named.length || named.includes('cockpit')) await cockpitChecks({ newPage, origin, check, shots });
@@ -462,7 +467,7 @@ try {
   if (named.includes('thumb')) await oneThumb();
   if (named.includes('phone')) { await Promise.all([phone(), gamepad(), gamepadOnPhone()]); await fingers(); await oneThumb(); await seat({ newPage, origin, check }, shots); }
   if (named.includes('seat')) await seat({ newPage, origin, check }, shots);
-  const names = named.length ? named.filter(n => !['start', 'devices', 'screens', 'launch', 'replay', 'phone', 'modes', 'cockpit', 'menu', 'sound', 'builder', 'workshop', 'online', 'report', 'saves', 'seat', 'thumb', 'rebuilt'].includes(n)) : [...Object.keys(CARS), ...Object.keys(TRACKS)], queue = names.map(n => (Object.hasOwn(CARS, n) ? ['skid', n] : [n]));
+  const names = named.length ? named.filter(n => !['start', 'garage', 'devices', 'screens', 'launch', 'replay', 'phone', 'modes', 'cockpit', 'menu', 'sound', 'builder', 'workshop', 'online', 'report', 'saves', 'seat', 'thumb', 'rebuilt'].includes(n)) : [...Object.keys(CARS), ...Object.keys(TRACKS)], queue = names.map(n => (Object.hasOwn(CARS, n) ? ['skid', n] : [n]));
   const field = { bots: 7, botCars: 'mixed', grid: 'back' };
   if (!named.length || named.includes('modes')) { // seven other cars, a drag race, tandem; the last three are the closest to the limits
     for (const t of ['suzuka', 'nurb', 'offroad', ...MOUNTAINS]) queue.push([t, undefined, 'race', field]);

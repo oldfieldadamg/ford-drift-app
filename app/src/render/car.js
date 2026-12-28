@@ -44,7 +44,7 @@ export function createCar(model, kinds, inside, shade) {
   shell.receiveShadow = true;
   shell.renderOrder = 1.5; // clear windows go over tyre marks and under smoke
   inner.add(shell);
-  const solid = place(casts(shadowGeometry(bodyShape, parts.body), inner), parts.body), open = place(new Mesh(shadowGeometry(bodyShape, parts.body, 0.6, GLASS), caster), parts.body); // open: what hides the dust behind the car, if one can see through the windows
+  const solid = place(casts(shadowGeometry(bodyShape, parts.body, 1, GLASS), inner), parts.body), open = place(new Mesh(shadowGeometry(bodyShape, parts.body, 0.6, GLASS), caster), parts.body); // open: what hides the dust behind the car, if one can see through the windows
   open.layers.set(COVER);
   inner.add(open);
   used.push(open.geometry);
@@ -150,7 +150,7 @@ export function createCar(model, kinds, inside, shade) {
       const { look, ride = 0, paint, finish, builtin = false, id = model.id, clearGlass = false } = looks, forged = REAL_WHEELS.includes(look.wStyle);
       worn = looks;
       if (forged && !volk) import('./wheels/volk.js').then(m => { volk = m; if (worn === looks) this.dress(looks); }).catch(e => console.info('No wheels', e)); // until then the car keeps its own wheels
-      kinds.dress({ paint, finish, look, size: meta.dims, body: parts.body, room: inside?.room });
+      kinds.dress({ paint, finish, look, size: meta.dims, body: parts.body, room: inside?.room, lined: meta.lined });
       clear = clearGlass && (!builtin || !!inside);
       if (clear) solid.layers.disable(COVER); else solid.layers.enable(COVER);
       open.visible = clear;

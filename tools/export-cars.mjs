@@ -3,7 +3,7 @@
 // The built-in Mustang comes out of the live game, the others from cars/. The format is described in app/src/core/model.js.
 // The small copies for the other cars in a race go to app/data/models-small/.
 // Dense models lose triangles that nobody can see: see app/src/core/lighter.js.
-// Not the AE86: that one in cars/ is only for v4.8 and the recordings, the game's own comes from tools/ae86.mjs.
+// Not the AE86 and the F1 car: those in cars/ are only for v4.8 and the recordings, the game's own come from tools/ae86.mjs and tools/rb22.mjs.
 // The cars' settings in app/data/cars/ come from tools/golden.mjs.
 import fs from 'node:fs';
 import { MeshoptSimplifier } from 'three/addons/libs/meshopt_simplifier.module.js';
@@ -54,7 +54,7 @@ function clean(id, part) {
   return withPoints(part, idx.filter((_, k) => mat[idx[k]] !== PLAIN || !smear(k - k % 3)));
 }
 await MeshoptSimplifier.ready;
-const only = process.argv.slice(2), cars = [['mustang', mustang()], ...fs.readdirSync(at('cars/')).filter(f => f.endsWith('.drcar.json') && !f.startsWith('Toyota_AE86')).map(carFile)];
+const only = process.argv.slice(2), cars = [['mustang', mustang()], ...fs.readdirSync(at('cars/')).filter(f => f.endsWith('.drcar.json') && !/^(Toyota_AE86|Red_Bull_RB22)/.test(f)).map(carFile)];
 for (const [id, { dims, wheels, parts }] of cars.filter(([id]) => !only.length || only.includes(id))) {
   writeCar(id, { dims, wheels, parts: parts.map(p => (UNEVEN.includes(id) ? smoothGlass(simplify(outerGlass(panels(id, clean(id, p)), rayTree))) : simplify(whole(id, p)))) });
 }

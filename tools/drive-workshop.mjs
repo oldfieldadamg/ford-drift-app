@@ -220,7 +220,7 @@ async function fits(tools) {
   [[16, 16], [22050, 24], [44100, 28], [8000, 40]].forEach(([v, at]) => silence.writeUInt32LE(v, at));
   [[1, 20], [1, 22], [2, 32], [16, 34]].forEach(([v, at]) => silence.writeUInt16LE(v, at));
   silence.write('data', 36);
-  await Promise.all(Object.entries(SIZES).map(async ([name, size]) => {
+  const left = Object.entries(SIZES), one = async ([name, size]) => {
     const { page, problems } = await open(tools, size, NEXT, name === 'desktop' ? {} : phone), bad = [];
     await store(page, [car]);
     await page.goto('about:blank');
@@ -246,7 +246,8 @@ async function fits(tools) {
     if (seen < 100) bad.push(`the car has only ${Math.round(seen)} px`);
     tools.check(`the Workshop fits: ${name}`, !bad.length && !problems.length, bad.length ? `${bad.length} faults, such as ${[...new Set(bad)].slice(0, 4).join(' | ')}` : problems[0] || 'with and without a car');
     await page.close();
-  }));
+  };
+  await Promise.all([1, 2].map(async () => { while (left.length) await one(left.shift()); })); // two at once: each draws the tuner shop, and five of them run out of time
 }
 
 /** tools: { newPage, origin, check, shots } from drive-next.mjs. --only=fromModel runs one of them. */

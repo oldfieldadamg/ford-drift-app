@@ -4,7 +4,7 @@ import { CANOPY, CANOPY_WIDE, CAR_SUN, throughCanopy } from '../world/canopy.js'
 import { createGrime } from './grime.js';
 import { tyreMaterial } from './tyre.js';
 
-export const PLAIN = 0, PAINT = 1, LIGHT = 2, TAIL = 3, GLASS = 4, METAL = 10, PICTURE = 11; // PICTURE: see car-pictures.js
+export const PLAIN = 0, PAINT = 1, LIGHT = 2, TAIL = 3, GLASS = 4, METAL = 10, PICTURE = 11, COAT = 12; // PICTURE: see car-pictures.js. COAT: lacquer over colours of the model's own, such as a livery, and over its picture
 /** Colours in the car files are screen values; the graphics card wants light: 0-255 to 0-65535. */
 export const LINEAR = Uint16Array.from({ length: 256 }, (_, i) => Math.round((i / 255) ** 2.2 * 65535));
 
@@ -27,12 +27,15 @@ vec2 stripes() {
   if (s == 6 && onCar.y > H * 0.22) { float a = L * 0.29; m.x = band(onCar.x, a, a + W * 1.3); m.y = pins(onCar.x, a, a + W * 1.3); }
   return clamp(m, 0.0, 1.0);
 }`;
-// room: the space inside a car that is empty in its model (back x, front x, lowest y, half the width). wing: the door mirrors, which are not in it (back x, front x, from y, from z). There the inner side of the body is lined, not painted.
+// LINED: a model whose panels all face outwards (lined in its .json), so every back is dark.
+const LINED = [1, 0, 0, 0];
+// room: the space inside a car that is empty in its model (back x, front x, lowest y, half the width; or LINED). wing: the door mirrors, which are not in it (back x, front x, from y, from z). There the inner side of the body is lined, not painted.
 const PAINTED = `#include <color_fragment>
 if (room.w > 0.0 && onCar.x > room.x && onCar.x < room.y && onCar.y > room.z && abs(onCar.z) < room.w && !(onCar.x > wing.x && onCar.x < wing.y && onCar.y > wing.z && abs(onCar.z) > wing.w)) {
   vec3 away = vec3((onCar.x - 0.5 * (room.x + room.y)) * 0.3, onCar.y - room.z - 7.0, onCar.z);
   lining = step(dot(gl_FrontFacing ? facing : -facing, normalize(away)), -0.15);
 }
+if (room.x > room.y && !gl_FrontFacing) lining = 1.0;
 diffuseColor.rgb = max(mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))), diffuseColor.rgb, 1.12), 0.0); diffuseColor.rgb *= 0.88 - 0.24 * max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)); // deep under the lacquer. No paint throws back all light: real white 65 to 80%, so in the sun it keeps its shape
 if (stripe.x > 0.5) { vec2 m = stripes(); diffuseColor.rgb = mix(diffuseColor.rgb, stripeColor, m.x); if (stripe.w > 0.5) diffuseColor.rgb = mix(diffuseColor.rgb, pinColor, m.y * (1.0 - m.x)); }
 if (lining > 0.5) diffuseColor.rgb = vec3(0.012);`;
@@ -115,12 +118,12 @@ export function carMaterials(env, dirty = false) {
   const matt = '\n#ifdef USE_CLEARCOAT\nclearcoatRadiance *= 1.0 - lining; radiance *= 1.0 - lining;\n#endif';
   const gloss = { roughness: 0.42, specularIntensity: 0.25, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 0.45 };
   const uniforms = { stripe: { value: new Vector4() }, stripeColor: { value: new Color() }, pinColor: { value: new Vector3() }, carSize: { value: new Vector3(52, 22, 14) }, onCarFrom: { value: new Vector4(0, 0, 0, 1) }, room: { value: new Vector4(0, 0, 0, 0) }, wing: { value: new Vector4(0, 0, 0, 0) } };
-  const paint = lit(MeshPhysicalMaterial, gloss, 'car-stripes', shader => {
+  const painted = shader => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nuniform vec4 onCarFrom; varying vec3 onCar, facing;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nonCar = position * onCarFrom.w + onCarFrom.xyz; facing = normal;');
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>${STRIPES}`).replace('#include <color_fragment>', PAINTED).replace(LACQUER, LACQUER + matt);
-  });
+  }, paint = lit(MeshPhysicalMaterial, gloss, 'car-stripes', painted), specials = [];
   const dark = { color: new Color(0.004, 0.006, 0.01), roughness: 0.05, ...PANES };
   // Lamps: coloured plastic with fine ribs and a shine of its own. color is how bright they are, the points have their colour.
   const lamp = name => lit(MeshStandardMaterial, { vertexColors: true, roughness: 0.12, envMapIntensity: 0.9 }, name, shader => {
@@ -135,6 +138,7 @@ export function carMaterials(env, dirty = false) {
     [TAIL]: tail,
     [GLASS]: lit(MeshPhysicalMaterial, dark, 'car-dark-window', shader => { shader.fragmentShader = shader.fragmentShader.replace(LACQUER, `#include <lights_fragment_maps>\nif (uIndoors < 0.5) { ${SPARKLE} } radiance *= passing(geometryViewDir, normal);`).replace(CLOSE, ''); }),
     [METAL]: lit(MeshPhysicalMaterial, { vertexColors: true, roughness: 0.32, metalness: 0.5, ior: 2, envMapIntensity: 1.4 }, 'car'),
+    [COAT]: lit(MeshPhysicalMaterial, { ...gloss, vertexColors: true }, 'car-coat', shader => { shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nfloat lining = 0.0;').replace('#include <color_fragment>', '#include <color_fragment>\nif (!gl_FrontFacing) { lining = 1.0; diffuseColor.rgb = vec3(0.012); }').replace(LACQUER, LACQUER + matt); }),
     trim: lit(MeshPhysicalMaterial, gloss, 'car'),
     rim: lit(MeshPhysicalMaterial, gloss, 'car'),
     clear: lit(MeshPhysicalMaterial, { ...dark, transparent: true, premultipliedAlpha: true, depthWrite: false, forceSinglePass: true }, 'car-window', shader => {
@@ -150,10 +154,19 @@ export function carMaterials(env, dirty = false) {
     tyre: (kind, set = '') => (all[`tyre-${kind}${set}`] ||= tyreMaterial(kind, mirrored, grime)),
     /** A material that only some wheels need, made when they do. */
     other: (name, options) => (all[name] ||= lit(MeshStandardMaterial, { ...options, envMap: mirrored }, name)),
-    /** paint and finish: '#rrggbb', finish for the wheel style. look: from lookOf(). size: { len, wid, h }. body: the part's { c, sc }, to know where on the car a point is. room: see PAINTED. */
-    dress({ paint: hex, finish, look, size, body, room }) {
+    /** Lacquer over a picture, made when a car needs it. print: shader text that puts the picture on, see livery.js. */
+    special(name, Type, options, print) {
+      if (!all[name]) {
+        specials.push(all[name] = lit(Type, { ...gloss, ...options, envMap: mirrored }, `car-${name}`, shader => { painted(shader); shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', print); }));
+        all[name].color.copy(paint.color);
+      }
+      all[name].map = options.map;
+      return all[name];
+    },
+    /** paint and finish: '#rrggbb', finish for the wheel style. look: from lookOf(). size: { len, wid, h }. body: the part's { c, sc }, to know where on the car a point is. room, lined: see PAINTED. */
+    dress({ paint: hex, finish, look, size, body, room, lined }) {
       const { stripe, stripeColor, pinColor, carSize, onCarFrom } = uniforms, wide = Math.max(size.wid, 6);
-      for (const m of [paint, all.trim]) m.color.set(hex);
+      for (const m of [paint, all.trim, ...specials]) m.color.set(hex);
       all.rim.color.set(finish || hex);
       stripe.value.set(STRIPE[look.stripe] || 0, wide * 0.12 * look.sW, wide * 0.045 * look.sW, look.pin ? 1 : 0);
       stripeColor.value.set(look.sCol);
@@ -161,7 +174,7 @@ export function carMaterials(env, dirty = false) {
       pinColor.value.set(dim(pin.x), dim(pin.y), dim(pin.z));
       carSize.value.set(size.len, wide, size.h);
       onCarFrom.value.set(...body.c, body.sc);
-      uniforms.room.value.set(...(room?.space || [0, 0, 0, 0]));
+      uniforms.room.value.set(...(lined ? LINED : room?.space || [0, 0, 0, 0]));
       uniforms.wing.value.set(...(room?.wing || [0, 0, 0, 0]));
     },
     dispose() { for (const m of Object.values(all)) m.dispose(); },

@@ -38,6 +38,12 @@ Adam, Dec 27, 2026, picked "Shop and setup": real parts for each car, each with 
 | Corvette C8 | ProCharger | 5 psi +170 hp, 7.5 psi +230, from $14,998: procharger.com. Its weight: estimate |
 | Corvette C8 | The rest | Akrapovič +4.6 hp, -33.8 lb, $11,794: ffperformance.co. aFe bars, front +50 to 103%, rear +100 to 160%: engmotorsport.com. KW V3 $4,899, stiffness as a Z06 (+39%, from a forum). Z06 carbon wheels -41 lb |
 | 911 GT3 RS | Manthey kit | Springs +30% and +15%, more than 1,000 kg of downforce at 285 km/h for 860: newsroom.porsche.com 37927. Weissach: wheels -8 kg, bar -6 kg. Akrapovič +19.3 hp, -3.8 kg |
+| Shelby GT500 | Pulley and E85, Whipple | 674 to 828 hp at the wheels: fordmuscle.com, as above. Whipple Gen 6 3.8 l, up to 1,035 hp at 16 psi on 93 octane, $9,100: ffperformance.co; whether at the crank is not said, taken so. Stock front springs 251 lb/in (Ford). Roll bars and exhaust: as on a Mustang GT |
+| GT40 | Boss 363 | 507 hp, $12,250: performanceparts.ford.com, M-6007-Z2363FT, for the 425 hp of 1968 (ultimatecarpage.com). Springs, bars and final drive: our own estimates |
+| 911 Turbo S | Tune, exhaust | COBB stage 1, 618 to 693 hp at the wheels on 93 octane: cobbtuning.com. Akrapovič Slip-On Race +22.3 hp, -7.8 kg, $5,324: ffperformance.co |
+| 911 Turbo S | Springs, weight | KW height-adjustable, 5 to 20 mm lower in front, 10 to 30 behind, $1,855: autotecknic.com. Lightweight package -30 kg (66 lb): motor1.com. How stiff the springs are is not published |
+| BMW 525i | Engine | Chip "20 hp or more", pulleys "up to 11 hp" (makers' claims, taken as 20 together): ecstuning.com. M5 3.8, 341 hp: unixnerd.co.uk/e34models.html; its extra weight: estimate |
+| BMW 525i | Chassis | H&R with Bilstein, about 40% stiffer, 1.3 inches lower in front and 0.75 behind, $1,103; BC Racing BR, 7 and 6 kg/mm, $1,195: turnermotorsport.com. Limited-slip differential with two discs, $1,988: bimmerworld.com |
 | AE86 | Engines | 20-valve "blacktop" 165 PS, 4A-GZE 145 to 170 PS: Wikipedia, "Toyota A engine" |
 | AE86 | Chassis | Stock springs 1.9 and 2.2 kg/mm, panel weights: aeu86.org. BC Racing BR 6 and 4.5 kg/mm, $1,195: springrates.com. Final drives 4.3, 4.556, 4.778: club4ag.com. Whiteline bars 24 and 18 mm for 22 and 16 (stiffness goes with the fourth power of the diameter) |
 | Raptor R | Tune, pulley | 532 hp at the wheels, 622 with a tune, 653 with a 2.7 inch pulley: Palm Beach Dyno, offroadxtreme.com |

@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GRIP, latLimit } from '../src/physics/grip.js';
+import { hasAids } from '../src/physics/aids.js';
 import { createSim } from '../src/physics/sim.js';
 import { data, seeded } from './load.js';
 
@@ -44,7 +45,7 @@ test('the limits are the published figures and a quarter', () => {
 test('braking and cornering share the grip, and brakes alone keep their distance', () => {
   for (const car of CARS) {
     const both = hold(car, 80, { steer: 1, brake: 1 }), brakes = hold(car, 80, { brake: 1 }), old = hold(car, 80, { brake: 1 }, { as48: true });
-    if (car === 'toyota_ae86_trueno') { // it has no ABS: full brakes lock its wheels, so it stops later and hardly turns
+    if (!hasAids({ id: car })) { // no ABS: full brakes lock the wheels, so it stops later and hardly turns
       assert.ok(brakes.long / old.long > 0.75 && brakes.long / old.long < 0.9 && both.side < both.limit * 0.4, `${car}: brakes ${brakes.long}, before ${old.long}, sideways ${both.side} of ${both.limit}`);
       continue;
     }
