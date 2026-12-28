@@ -132,3 +132,12 @@ test('every camera behind the truck stands further back with it', () => {
     assert.ok(withIt[0] < without[0] - 20, `${camera.name}: ${without[0].toFixed(0)}, ${withIt[0].toFixed(0)}`);
   }
 });
+
+test('mud from its own wheels and the truck’s lands on it, and on the truck alone what its own wheels throw', () => {
+  const { c, go } = drive('ford_bronco_4dr_2022', 'river');
+  go(6, { throttle: 0.6 });
+  const { grime } = c.tow.dirt, mean = part => { let sum = 0; for (let i = 0; i < 32 * 128; i++) sum += Math.max(grime.data[(part * 32 * 128 + i) * 4], grime.data[(part * 32 * 128 + i) * 4 + 1]); return sum / 32 / 128; };
+  assert.ok(grime.any && c.grime.any && grime !== c.grime);
+  assert.ok(mean(0) > 1 && mean(3) > 1, `${mean(0)} ${mean(3)}`);
+  assert.ok(Math.abs(c.tow.dirt.x - c.x) < 90 && Math.hypot(c.tow.dirt.x - c.x, c.tow.dirt.y - c.y) > 40, 'its map lies on the trailer');
+});

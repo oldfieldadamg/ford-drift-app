@@ -3,6 +3,8 @@
 // Millimetres and kilograms here: x forwards from its axle, y up from the ground, z to the right. Figures, sources and estimates: docs/trailer.md.
 import { v27Contact } from './collide.js';
 import { createCrawler } from './crawler.js';
+import { dirty } from './grime.js';
+import { tyreOf } from './soil.js';
 import { MOUNTS } from './truck-mounts.js';
 
 const M = 1000, UNIT = 10.168, G = 9.81; // UNIT: game units in a metre
@@ -127,6 +129,16 @@ export function beside(T, t, dt) {
       if (hit) t.walls.push({ n: [hit[0], -hit[1]], deep: Math.min(hit[2] / UNIT, 0.5), dt, r: [at[0] - hit[0] * wide, at[1] + hit[1] * wide, at[2]] });
     }
   }
+}
+
+/** Mud and dust on it, worked out as on the truck: off its own two wheels and off the truck's back ones in front of it. under: the wheels in soilStep(), the truck's four first. */
+export function dirt(sim, c, t, under, dt) {
+  const { layout: o } = t.truck, middle = (SIZE.back + SIZE.nose) / 2 / M * UNIT, d = t.dirt ||= { middle, car: { len: (SIZE.nose - SIZE.back) / M * UNIT, wid: 2 * o.out / M * UNIT, towed: { tall: o.top / M } }, crawl: t }, [x, y] = t.middle();
+  d.a = -Math.atan2(t.X[1], t.X[0]);
+  Object.assign(d, { x: x * UNIT + middle * Math.cos(d.a), y: -y * UNIT + middle * Math.sin(d.a), vx: t.vx * UNIT, vy: -t.vy * UNIT, av: 0 });
+  if (t.water) { const [r, l] = t.water.wheels; d.water = { wade: { wheels: [r, l, r, l] } }; }
+  const pick = list => [list[4], list[5], list[2], list[3]];
+  dirty(sim, d, { wheels: pick(c.soil.wheels) }, pick(under), tyreOf(sim.P), dt);
 }
 
 const ASIDE = [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9]; // radians

@@ -8,7 +8,7 @@
 import { equipped, seat, stands } from './accessories.js';
 import { v48NoKit } from './cars.js';
 import { v4pAutoCls } from './drivetrain.js';
-import { beside, tow } from './trailer.js';
+import { beside, dirt, tow } from './trailer.js';
 import { askWinch, winchStep } from './winch.js';
 
 export const GROUPS = { engine: 'Engine', drive: 'Drivetrain', body: 'Suspension', tyres: 'Tyres', brakes: 'Brakes', weight: 'Weight', trail: 'Off-road' };
@@ -229,4 +229,4 @@ export function find(car) {
   return made.get(list);
 }
 /** What only trucks with accessories need, for gear in parts.js. */
-find.gear = { equipped, stands, askWinch, winchStep, tow, beside };
+find.gear = { equipped, stands, askWinch, winchStep, tow, beside, dirt };

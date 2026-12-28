@@ -9,7 +9,7 @@ import { armOf, shapeOfTrailer, spareAt } from './accessories/trailer.js';
 import { UNIT } from './accessories/index.js';
 import { createCar } from './car.js';
 import { DRAWN, onRoad } from './contact.js';
-import { PAINT } from './materials.js';
+import { carMaterials } from './materials.js';
 import { TYRES } from './tyre-fit.js';
 import { crawling, restFlex } from './flex.js';
 import { readPose } from './pose.js';
@@ -34,11 +34,13 @@ export function trailerModel(truck, o) {
   return { id: truck.id, fit: { ...TYRES[truck.id], spare: undefined }, buffer: file.buffer, meta: { dims: size, towed: true, parts: file.parts, wheels: [own(0), own(1), { ...own(1), x: spare.x * UNIT, z: spare.z * UNIT, spare: spare.y * UNIT }] } };
 }
 
-/** kinds: the truck's materials, from carMaterials(). */
-export function createTrailer(kinds) {
-  const shared = Object.create(kinds, { dress: { value() {} }, setBrake: { value() {} }, [PAINT]: { value: kinds.beside({ c: [0, METRE, 0], sc: 0.0006 }) } }), two = [{}, {}], state = {};
+/** light: { env, glare, sky, lamps }, what falls on it, from towing.js. */
+export function createTrailer(light) {
+  const kinds = carMaterials(null, true), two = [{}, {}], state = {}; // the same shaders as the truck's, with its own place and dirt
   let car, key, o, turn = 0, was;
   return {
+    /** What falls on it has changed. */
+    shine() { const { env, glare, sky, lamps, indoors } = light; kinds.setEnv(env, glare, indoors); kinds.setLamps(lamps || 0); if (sky) kinds.grime.light(sky); },
     get group() { return car?.group; }, get car() { return car; },
     /** For this truck, as it stands. sim: with the truck's parts and tyres. looks: what car.js's dress() got for the truck. Says whether there is a new one, to be put into the scene. */
     dress(truck, sim, looks) {
@@ -46,7 +48,7 @@ export function createTrailer(kinds) {
       if (fresh) {
         this.dispose();
         key = now; o = layout(on, truck.id);
-        car = createCar(trailerModel(truck, o), shared);
+        car = createCar(trailerModel(truck, o), kinds);
       }
       car.dress({ ...looks, extras: [], ride: 0, builtin: false, clearGlass: false });
       return fresh;
@@ -71,7 +73,13 @@ export function createTrailer(kinds) {
       onRoad(restFlex(readPose({ x: pose.x + (o.ballAt - o.reach) * UNIT, crawl: true, hub0: -GIVE, hub1: -GIVE }, to), GIVE));
       return to;
     },
-    update(pose) { car.update(pose, { lock: 0, hand: false, boosting: false, braking: false, cgHeight: 5, inside: false, open: false }); },
+    /** t: as in settle(), or nothing where it only stands. dirt: is it to be seen? */
+    update(pose, braking, t, dirt, dt = 0) {
+      car.update(pose, { lock: 0, hand: false, boosting: false, braking, cgHeight: 5, inside: false, open: false });
+      kinds.grime.update(dirt && t?.dirt?.grime, car.inner, car.wheels.slice(0, 2), dt, t?.dirt?.middle); // not its spare
+    },
+    /** For the ground around it: { x, y, a: where its rear bumper is, len, wid }. */
+    behind(pose) { const back = o.tail * UNIT; return { x: pose.x + back * Math.cos(pose.a), y: pose.y + back * Math.sin(pose.a), a: pose.a, len: (o.front - o.tail) * UNIT, wid: 2 * o.box * UNIT }; },
     dispose() { if (car) { car.group.removeFromParent(); car.dispose(); car = null; } },
   };
 }

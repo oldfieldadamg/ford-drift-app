@@ -116,7 +116,7 @@ function under(s, o) {
     s.box(front - 60, front, y - 34, y + 34, 430, 620, { edge: 3 });
     // springs and shocks between frame and arm
     const [cx, cz] = [-20, half - 150], up = floor - 40, low = R - 128, turns = 6;
-    s.tube(Array.from({ length: turns * 9 + 1 }, (_, k) => { const a = k / 9 * 2 * PI; return [cx + cos(a) * 58, mix(low, up, k / turns / 9), cz + sin(a) * 58]; }), 9, { seg: 5, color: BLUE });
+    s.tube(Array.from({ length: turns * 8 + 1 }, (_, k) => { const a = k / 8 * 2 * PI; return [cx + cos(a) * 58, mix(low, up, k / turns / 8), cz + sin(a) * 58]; }), 9, { seg: 4, color: BLUE });
     s.tube([[cx, up - 6, cz], [cx, up + 20, cz]], 74, { seg: 12 });
     s.tube([[-165, R - 160, cz - 95], [-150, floor - 30, cz - 125]], 17, { seg: 10, kind: METAL, color: 'steel' });
     s.tube([[-160, mix(R - 160, floor - 30, 0.42), cz - 107], [-150, floor - 30, cz - 125]], 33, { seg: 10 });

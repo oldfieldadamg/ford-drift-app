@@ -20,6 +20,10 @@ const LEAVE = [ // up behind the tail: from here it is not far to the player's c
   { eye: [[-1.1, 0.5, -0.1], [-1.3, 0.9, 0]], at: [[0, 0.45, 0], [0.2, 0.5, 0]], wide: 52, tall: 30 },
   { eye: [[-1.25, 1.1, -0.1], [-1.6, 1.9, 0]], at: [[0, 0.45, 0], [0.2, 0.5, 0]], wide: 52, tall: 30 },
 ];
+const PAST = [ // the same with a trailer: from behind it
+  { eye: [[-2.3, 0.8, -1.2], [-2.7, 1.7, -0.7]], at: [[-0.5, 0.45, 0], [-0.3, 0.5, 0]], wide: 62, tall: 34 },
+  { eye: [[-2.6, 1.7, -0.3], [-2.9, 2.2, 0]], at: [[-0.4, 0.45, 0], [-0.3, 0.5, 0]], wide: 62, tall: 34 },
+];
 /** After a run: beside the car as it drives. */
 const AFTER = [[SHOTS[0], SHOTS[3], SIDE], [SIDE, SHOTS[4]], [SHOTS[2], ...LEAVE]];
 
@@ -39,7 +43,7 @@ export function clear({ eye, target }, air, others = []) {
 }
 
 /** The first shot of a list that is free all the way, or undefined. at(share): { pose, others } then. */
-const pick = (list, at, look, air, all) => list.find(shot => [0, 0.25, 0.5, 0.75, 1].every(k => { const { pose, others } = at(k); return clear(look(shot, k, pose), air, all ? [] : others); }));
+const pick = (list, at, look, air, all) => list.find(shot => [0, 0.25, 0.5, 0.75, 1].every(k => { const { pose, others } = at(k); return clear(look(shot, k, pose), air, all ? [] : pose.tow ? [...others, pose.tow] : others); }));
 
 /**
  * The shots before a run: [{ shot, pose }]. pose: the player's car, others: the other cars. look(shot, share, pose): from framed().
@@ -52,13 +56,13 @@ export function shotsBefore({ pose, others, look, air }) {
   const add = (list, p, all) => { const shot = pick(list, still(p), look, air, all); if (shot) out.push({ shot, pose: p }); return !!shot; };
   if (!others.length || !add([...GRID.map(side), ...GRID], { ...first, a: pose.a }, true)) add(both(AWAY), pose);
   add(both([SIDE, SHOTS[0], SHOTS[3]]), pose);
-  add(both(LEAVE), pose);
+  add(both(pose.tow ? [...PAST, ...LEAVE] : LEAVE), pose);
   return out;
 }
 
 /** The shots after a run, one for each part of it. at(part, share): { pose, others } in the film. The last way out is high behind the car. */
 export function shotsAfter({ parts, at, look, air }) {
-  return Array.from({ length: parts }, (_, i) => pick(both(AFTER[i % AFTER.length]), k => at(i, k), look, air) || LEAVE[1]);
+  return Array.from({ length: parts }, (_, i) => { const tow = at(i, 0).pose.tow, list = AFTER[i % AFTER.length]; return pick(both(tow && i % AFTER.length === 2 ? PAST : list), k => at(i, k), look, air) || (tow ? PAST : LEAVE)[1]; });
 }
 
 const ease = t => t * t * t * (t * (6 * t - 15) + 10), mix = (a, b, t) => a + (b - a) * t;

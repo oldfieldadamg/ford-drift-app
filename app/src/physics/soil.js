@@ -173,7 +173,7 @@ export function soilStep(sim, c, T, dt, wheels, slopes = [0, 0], mud = false) {
     own.costs = hold - was;
     return on.deep * UNIT;
   });
-  dirty(sim, c, S, wheels.length > 4 ? wheels.slice(0, 4) : wheels, tyre, dt); // a trailer has two more, which do not reach the truck
+  dirty(sim, c, S, wheels.length > 4 ? wheels.slice(0, 4) : wheels, tyre, dt); // the two of a trailer do not reach the truck, see trailer.js
   return { deep, hold, climb };
 }
 
