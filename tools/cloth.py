@@ -62,7 +62,7 @@ def flat(v):
 
 def make_leather():
     h = leather()
-    return unit(h), 0.80 + 0.12 * unit(h) + 0.015 * noise(40, 5)
+    return unit(h), 0.80 + 0.12 * unit(h - smooth(h, 9)) + 0.003 * noise(40, 5)  # without large spots: on light leather they looked like dirt
 
 
 def make_holes():
@@ -117,7 +117,7 @@ def make_suede():
     f = np.fft.fftfreq(N)
     streak = np.real(np.fft.ifft2(np.fft.fft2(np.random.default_rng(42).standard_normal((N, N))) * np.exp(-2 * (np.pi) ** 2 * ((f[:, None] * 3.2) ** 2 + (f[None, :] * 0.9) ** 2))))
     h = 0.6 * fine + 0.8 * streak / streak.std()
-    return unit(h, 0.1, 99.9), np.clip(0.80 + 0.045 * streak / streak.std() + 0.03 * noise(30, 43), 0, 1)
+    return unit(h, 0.1, 99.9), np.clip(0.80 + 0.045 * streak / streak.std() + 0.01 * noise(30, 43), 0, 1)
 
 
 def make_mesh():

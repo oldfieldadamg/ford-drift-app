@@ -14,6 +14,7 @@ export const TYRES = {
   porsche_911_gt3rs_992_2023: { kind: 'road', rim: [0.8, 0.79] },
   porsche_911_turbo_s_2021: { kind: 'road', rim: [0.812, 0.812] },
   toyota_ae86_trueno: { kind: 'road', rim: [0.735, 0.735] },
+  bmw_525i_e34_1990: { kind: 'road', rim: [0.64, 0.64] },
   cartoon_sports_car_orig: { kind: 'road', rim: [0.675, 0.675] },
 };
 export const SLICKS = ['redbull_rb22_2026'];

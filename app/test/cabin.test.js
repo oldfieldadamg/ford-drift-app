@@ -41,7 +41,7 @@ test('wind and road: nothing at rest, wind takes over at speed, and full gas dro
     assert.ok(slow.roll > slow.wind && fast.wind > fast.roll, id);
     const cruise = at(id, 70), hard = at(id, 70, {}, 0.8, 1);
     assert.ok(hard.wind < cruise.wind && Math.hypot(cruise.wind, cruise.roll) < 0.5, id);
-    assert.ok(Math.hypot(...['wind', 'roll'].map(k => at(id, [RAPTOR, BRONCO].includes(id) ? 115 : 220, {}, 1, 1)[k])) < 1.6, `${id} at top speed`);
+    assert.ok(Math.hypot(...['wind', 'roll'].map(k => at(id, [RAPTOR, BRONCO].includes(id) ? 115 : id === 'bmw_525i_e34_1990' ? 143 : 220, {}, 1, 1)[k])) < 1.6, `${id} at top speed`);
   }
   const noise = id => { const n = at(id, 70, {}, 0.9, 1); return db(Math.hypot(n.wind, n.roll)); };
   assert.ok(noise(BRONCO) > noise(RAPTOR) + 3, 'the Bronco is the loudest at 70 mph against its engine');
