@@ -10,17 +10,17 @@ const CHROME = [METAL, [0.82, 0.83, 0.84]], BRUSHED = [METAL, [0.62, 0.63, 0.63]
 const RED = [PLAIN, [0.72, 0.09, 0.05]], AMBER = [PLAIN, [0.9, 0.36, 0.05]], BLUE = [PLAIN, [0.05, 0.1, 0.42]], YELLOW = [PLAIN, [0.85, 0.6, 0.12]], BELT = [PLAIN, [0.055, 0.055, 0.058]], DRIVERS = [PLAIN, [0.03, 0.14, 0.5]];
 const show = (name, col = [1, 1, 1]) => [PICTURE, col, name];
 const NYLON = show('seat', [0.03, 0.03, 0.033]), LEATHER = show('leather', [0.02, 0.02, 0.022]), WOOD = show('wood', [0.35, 0.18, 0.07]), ALU = show('alu', [0.6, 0.62, 0.6]), OLIVE = show('switches', [0.09, 0.11, 0.09]);
-const both = list => list.flatMap(p => [p, mirrored(p)]), soft = t => { const v = Math.min(1, Math.max(0, t)); return v * v * (3 - 2 * v); };
-const along = (from, to, n) => Array.from({ length: n + 1 }, (_, i) => from + (to - from) * i / n);
+export const both = list => list.flatMap(p => [p, mirrored(p)]), soft = t => { const v = Math.min(1, Math.max(0, t)); return v * v * (3 - 2 * v); };
+export const along = (from, to, n) => Array.from({ length: n + 1 }, (_, i) => from + (to - from) * i / n);
 /** The same surface of a stand's own plane: [x, y, z] in it. */
-const on = (m, q) => new Vector3(...q).applyMatrix4(m).toArray();
+export const on = (m, q) => new Vector3(...q).applyMatrix4(m).toArray();
 /** Away from the edge of a picture, where its neighbour would show through from far off. */
 const clear = v => 0.06 + 0.88 * v;
 /** A flat band through points. way: across it. */
 const band = (node, look, points, half, way = [1, 0, 0]) => sheet(node, look, points.map(q => [-1, 1].map(s => q.map((v, j) => v + way[j] * half * s))));
 
 // ---- Tub: floor, sills with the fuel tanks, bulkheads
-const FLOOR = 0.15, SILL = 0.384, BACK = -0.54, FRONT = 1;
+export const FLOOR = 0.15, SILL = 0.384, BACK = -0.54, FRONT = 1;
 function tub() {
   const across = [[0.47, FLOOR], [0.47, 0.35], [0.476, 0.372], [0.492, SILL], [0.64, SILL + 0.002], [0.8, SILL - 0.004], [0.815, 0.36]];
   const sill = sheet('sill', SATIN, along(BACK, 0.72, 5).map(z => across.map(([x, y]) => [x, y, z])), { crease: { cols: [1, 3] } });
@@ -41,10 +41,11 @@ function tub() {
 }
 
 // ---- Seats
-const SEAT = [[0.215, 0.165], [0.2, 0.235], [0.17, 0.268], [0.1, 0.243], [0.02, 0.216], [-0.06, 0.2], [-0.13, 0.198], [-0.19, 0.212], [-0.245, 0.25], [-0.295, 0.318], [-0.345, 0.4], [-0.395, 0.49], [-0.445, 0.58], [-0.49, 0.665], [-0.525, 0.74]]; // z and y along its middle
-const reach = SEAT.reduce((l, q, i) => [...l, i ? l[i - 1] + Math.hypot(q[0] - SEAT[i - 1][0], q[1] - SEAT[i - 1][1]) : 0], []);
+export const SEAT = [[0.215, 0.165], [0.2, 0.235], [0.17, 0.268], [0.1, 0.243], [0.02, 0.216], [-0.06, 0.2], [-0.13, 0.198], [-0.19, 0.212], [-0.245, 0.25], [-0.295, 0.318], [-0.345, 0.4], [-0.395, 0.49], [-0.445, 0.58], [-0.49, 0.665], [-0.525, 0.74]]; // z and y along its middle
+export const reach = SEAT.reduce((l, q, i) => [...l, i ? l[i - 1] + Math.hypot(q[0] - SEAT[i - 1][0], q[1] - SEAT[i - 1][1]) : 0], []);
 /** A point on the seat: s metres from its front edge, u across, h above the cloth. */
-function lying(s, u, h) {
+export function lying(s, u, h) {
+  s = Math.min(s, reach.at(-1));
   let i = reach.findIndex(v => v >= s); i = i < 1 ? 1 : i;
   const [a, b] = [SEAT[i - 1], SEAT[i]], t = (s - reach[i - 1]) / (reach[i] - reach[i - 1]), l = Math.hypot(b[0] - a[0], b[1] - a[1]), up = [(b[1] - a[1]) / l, -(b[0] - a[0]) / l];
   return [u, a[1] + (b[1] - a[1]) * t + up[1] * h, a[0] + (b[0] - a[0]) * t + up[0] * h];
@@ -69,10 +70,10 @@ function seat(x0, straps) {
 }
 
 // ---- Dash
-const base = x => 0.862 - 0.415 * (Math.abs(x) / 0.79) ** 2.4, lip = x => 0.445 - 0.045 * soft((Math.abs(x) - 0.5) / 0.28);
+export const base = x => 0.862 - 0.415 * (Math.abs(x) / 0.79) ** 2.4, lip = x => 0.445 - 0.045 * soft((Math.abs(x) - 0.5) / 0.28);
 /** How far the panel with the dials lies behind the edge above it. */
-const sunk = x => 0.006 + 0.024 * soft((0.262 - x) / 0.05) * soft((x + 0.53) / 0.05);
-const face = (x, y) => lip(x) + sunk(x) + (0.72 - y) * 0.09;
+export const sunk = x => 0.006 + 0.024 * soft((0.262 - x) / 0.05) * soft((x + 0.53) / 0.05);
+export const face = (x, y) => lip(x) + sunk(x) + (0.72 - y) * 0.09;
 function dash() {
   const xs = [-0.775, -0.74, -0.68, -0.6, -0.55, -0.53, -0.51, -0.49, -0.47, -0.4, -0.3, -0.2, -0.1, 0, 0.1, 0.2, 0.215, 0.23, 0.245, 0.262, 0.32, 0.4, 0.5, 0.6, 0.68, 0.74, 0.775];
   const skin = xs.map(x => {

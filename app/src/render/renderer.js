@@ -6,6 +6,7 @@ import { createProbe } from './probe.js';
 import { createRush } from './rush.js';
 import { WET } from '../world/wet.js';
 
+const ROOM = 9.5; // the same for the driver's cabin
 const SHADOW = 90; // half the width of the square around the car that has shadows
 const screen = c => new Color().setRGB(...c, SRGBColorSpace);
 
@@ -67,7 +68,10 @@ export function createRenderer(canvas) {
   let dome, mirror, real, before = false;
   // The driver's cabin has a scene of its own, drawn over the first one with the same light.
   const cabin = new Scene(), cabinSun = new DirectionalLight(0xffffff, sun.intensity), cabinSky = new HemisphereLight(0xffffff, 0xffffff, around.intensity), behind = new PerspectiveCamera(20, 1, 5, 9000), count = { draws: 0, triangles: 0 };
-  cabin.add(cabinSun, cabinSky);
+  cabin.add(cabinSun, cabinSun.target, cabinSky);
+  cabinSun.shadow.mapSize.set(1024, 1024); // only used in a cabin that has something to throw shadows with (inside.shaded): 2 mm a point
+  Object.assign(cabinSun.shadow.camera, { left: -ROOM, right: ROOM, top: ROOM, bottom: -ROOM, near: 1, far: 60 });
+  Object.assign(cabinSun.shadow, { bias: -0.0006, normalBias: 0.035, radius: 1.5 });
   function render(what, from) {
     gl.render(what, from);
     count.draws += gl.info.render.calls;
@@ -201,7 +205,11 @@ export function createRenderer(canvas) {
       camera.near = 0.3;
       camera.far = inside.far;
       camera.updateProjectionMatrix();
+      const { shaded } = inside; // the middle of the cabin in the world
+      cabinSun.castShadow = !!shaded;
+      if (shaded) { cabinSun.target.position.set(...shaded); cabinSun.position.copy(cabinSun.target.position).addScaledVector(toSun, 30); } else { cabinSun.target.position.set(0, 0, 0); cabinSun.position.copy(toSun); }
       gl.autoClear = gl.shadowMap.autoUpdate = false;
+      gl.shadowMap.needsUpdate = !!shaded;
       gl.clearDepth();
       render(cabin, camera);
       gl.autoClear = gl.shadowMap.autoUpdate = true;

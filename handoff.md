@@ -2,7 +2,7 @@
 
 Overwrite this file at the end of each session. One page at most: what is in flight, not history.
 
-**Updated:** Dec 27, 2026. 6.1 is the current version (Adam: "Push this as it is", and for the wheels "roll it in").
+**Updated:** Dec 28, 2026. 6.1 is the current version (Adam: "Push this as it is", and for the wheels "roll it in").
 
 ## Now
 
@@ -15,7 +15,7 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - On trial, not in 6.1: the parts shop at `/test-shop/` (branch `claude/project-thread-ddwlg6`).
 - On trial, not in 6.1: how the cars look (`docs/car-look.md`), at `/test-look/` (branch `claude/project-thread-lxtmr7`, source only). Before its release: `node tools/car-cards.mjs`, because the garage's small pictures still show the old look. It meets the parts shop's branch in `car.js`, `materials.js`, `renderer.js` and `stage.js`.
 - On trial, not in 6.1: the Shelby GT500 (`docs/gt500.md`), at `/test-shelby/` (branch `claude/project-thread-y7chbl`, on top of the new car look, source only). Before its release: `node tools/car-cards.mjs`, What's New and README; planned for 6.3 with the other cars picked from Sketchfab.
-- On trial, not in 6.1: the Ford GT40 (`docs/gt40.md`), at `/test-gtforty/` (same branch as the GT500), planned for 6.3. New for every car there: sun through the windows. `firing.wasm` has the GT40's engine as number 9; the trucks' cabins are 90 and 91.
+- On trial, not in 6.1: the Ford GT40 (`docs/gt40.md`), at `/test-gtforty/` (same branch as the GT500), planned for 6.3. New for every car there: sun through the windows. `firing.wasm` has the GT40's engine as number 9; the trucks' cabins are 90 and 91. Its cabin was made again after 14 photos (own file, own surfaces, shadows inside); `/test-cars/` still has the first one until this branch is merged there.
 - On trial, not in 6.1: the Porsche 911 Turbo S (`docs/porsche-turbo.md`) and the BMW 525i (`docs/bmw-525i.md`), with the GT40 and GT500, at `/test-cars/` (branch `claude/project-thread-4knvq6`, source only, has the GT40's branch in it), planned for 6.3. `firing.wasm` there has all engines, 10 and 11 are theirs. Garage pictures are new for all 15 cars. Before a release: What's New, README. Open: their engines are not compared with recordings (Adam is asked), doors, hood and trunk are kept as `panels` but do not open yet, nothing is measured on a phone.
 - `/test/` is put together on the branch `claude/project-thread-fi2ryi`: start it from `main` now, `npm run build:test`, and only `test/` goes to `main`.
 

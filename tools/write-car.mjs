@@ -24,12 +24,12 @@ export function writeCar(id, { dims, wheels, parts, picture, panels, lined }) {
   console.log(`${id}: ${count.toLocaleString()} triangles, ${lamps} in tail lamps, ${size} MB${picture ? ` and a picture of ${(picture.length / 1e6).toFixed(2)} MB` : ''}, small copy ${little} MB`);
 }
 
-/** The inside of a car at full detail, for app/src/cockpit/cabin-model.js: app/data/cabins/<id>.*. eye, anchor (where the dice hang), wheel: { at, axis }. */
-export function writeCabin(id, { eye, anchor, wheel, parts, picture }) {
+/** The inside of a car at full detail, for app/src/cockpit/cabin-model.js: app/data/cabins/<id>.*. eye, anchor (where the dice hang), wheel: { at, axis }. more: whatever else its .json holds (race, open). */
+export function writeCabin(id, { eye, anchor, wheel, parts, picture, more }) {
   const { parts: table, buffer } = packParts(parts), zip = gzipSync(new Uint8Array(buffer), { level: 9 }), round = list => list.map(v => +v.toFixed(4));
   fs.mkdirSync(at('cabins/'), { recursive: true });
   fs.writeFileSync(at(`cabins/${id}.bin`), zip);
-  fs.writeFileSync(at(`cabins/${id}.json`), JSON.stringify({ eye: round(eye), anchor: round(anchor), wheel: { at: round(wheel.at), axis: round(wheel.axis) }, ...(picture && { picture: true }), parts: table }) + '\n');
+  fs.writeFileSync(at(`cabins/${id}.json`), JSON.stringify({ eye: round(eye), anchor: round(anchor), wheel: { at: round(wheel.at), axis: round(wheel.axis) }, ...(picture && { picture: true }), ...more, parts: table }) + '\n');
   if (picture) fs.writeFileSync(at(`cabins/${id}.webp`), picture);
   console.log(`${id}, cabin: ${parts.reduce((n, p) => n + p.idx.length / 3, 0).toLocaleString()} triangles, ${(zip.length / 1e6).toFixed(2)} MB${picture ? ` and a picture of ${(picture.length / 1e6).toFixed(2)} MB` : ''}`);
 }
