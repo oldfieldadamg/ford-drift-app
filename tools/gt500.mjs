@@ -90,9 +90,9 @@ function steer({ c: [x, y], n }) {
 const KEEP = [
   [/Body_carpaint/, 0.67], [/Bumper.*_carpaint/, 0.62], [/Trunk_carpaint/, 0.4], [/Fender|Hood_carpaint/, 0.8], [/Door.*_carpaint/, 0.75],
   [/Bumper.*glossblack/, 0.4], [/Hood_glossblack/, 0.35], [/Wing/, 0.4], [/Body_glossblack/, 0.5], [/Mirror\.[LR]_gloss/, 0.6], [/Wipers/, 0.4], [/Taillight\./, 0.6],
-  [/ExhaustTip/, 0.3], [/Exhaust|Fueltank|Diff/, 0.25], [/Subframe|Hub|arm|Swaybar|Tierod|Halfshaft|Shock|Radiator/, 0.25], [/Spring/, 0.2],
-  [/Dash/, 0.4], [/Steer_/, 0.42], [/Seats/, 0.35], [/Seat/, 0.5], [/Sunvisor/, 0.3], [/Badge/, 0.55], [/Body_leather/, 0.45], [/Gauges/, 0.4], [/Stalk/, 0.5],
-  [/WheelBrake/, 0.2], [/Wheel.*_glossblack_/, 0.7], [/Wheel.*_lambert1_/, 0.3],
+  [/ExhaustTip/, 0.3], [/Exhaust|Fueltank|Diff/, 0.12], [/Subframe|Hub|arm|Swaybar|Tierod|Halfshaft|Shock|Radiator/, 0.12], [/Spring/, 0.12],
+  [/Dash/, 0.36], [/Steer_/, 0.42], [/Seats/, 0.35], [/Seat/, 0.4], [/Sunvisor/, 0.3], [/Badge/, 0.55], [/Body_leather/, 0.45], [/Gauges/, 0.4], [/Stalk/, 0.5],
+  [/WheelBrake/, 0.2], [/Wheel.*_glossblack_/, 0.58], [/Wheel.*_lambert1_/, 0.3],
 ];
 const ROUGH = /Exhaust\.|Subframe|Hub|arm|Swaybar|Tierod|Halfshaft|Shock|Spring|Diff/; // under the car: only their outline counts
 const first = (list, name) => list.find(([re]) => re.test(name))?.[1];
