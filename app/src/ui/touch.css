@@ -111,6 +111,7 @@
   #touch.pedals-buttons:not(.steer-tilt) :is(.hand, .clutch) { height: max(44px, 48px * var(--ts)); border-radius: 24px; }
 }
 @media (max-height: 420px) and (orientation: landscape) { /* on a low screen the arrows and pedals need the place beside the car */
+  #touch.pedals-buttons:not(.steer-tilt) .hands { bottom: calc(18px + 116px * var(--ts)); }
   .hud-top #touch .ttop { gap: 4px; left: 50%; right: auto; top: 52px; translate: -50% 0; }
   .steer-buttons.pedals-two .steering { inset-inline-start: 0; bottom: min(50%, 190px * var(--ts)); padding-bottom: 6px; } /* beside the brake they would lie on the car */
   .steer-buttons.pedals-two :is(.left, .right) { width: calc(76px * var(--ts)); height: calc(80px * var(--ts)); }
@@ -149,7 +150,9 @@
   #touch:not(.pedals-two) { --hands-at: 14px; }
   .clutch { width: calc(94px * var(--ts) * var(--hands)); }
   #touch.steer-tilt.pedals-two .gears button { width: calc(48px * var(--ts)); }
+  #touch.pedals-buttons:not(.steer-tilt) .gears { gap: 6px; } #touch.pedals-buttons:not(.steer-tilt) .gears button { min-width: 52px; padding: 0; }
 }
 @media (max-height: 600px) and (orientation: portrait) {
   .hud-classic #touch .ttop { top: 104px; gap: 4px; }
+  #touch.steer-buttons:not(.pedals-buttons) .gears { inset-inline: 14px auto; bottom: calc(28px + 96px * var(--ts)); } /* above the arrows, out of the messages' way */
 }

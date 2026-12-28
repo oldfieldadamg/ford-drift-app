@@ -11,7 +11,7 @@ export const HELP = {
   gears: 'Manual: shift with the + and \u2212 buttons on a phone, E and X on a keyboard, or Y and B on a gamepad. The Drag Strip has its own choice.',
   padCurve: 'Above 1, the first part of the stick steers only a little, for finer control. Controllers work by cable or Bluetooth, on phones too: press any button to wake one up.',
   rumble: 'You feel crashes, if the browser and the controller can do it.',
-  touchMode: 'Auto: on phones and tablets. They make room while you drive with keys, a mouse or a controller, and come back when you touch the screen. \u201cAlways show\u201d previews the phone layout on a computer (use the mouse).',
+  touchMode: 'On phones and tablets. They make room while you drive with keys, a mouse or a controller, and come back when you touch the screen. \u201cAlways show\u201d previews the phone layout on a computer (use the mouse).',
   steerMode: 'Tilt needs permission for the motion sensor on iPhone. It is asked for when you start a run.',
   tiltSens: 'Higher = less tilt for full lock.',
   tiltInv: 'Use this if tilting left steers right on your phone.',

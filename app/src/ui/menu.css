@@ -56,7 +56,7 @@
 .page select, .page input[type=search], .page textarea, .ask input { width: 100%; min-width: 0; min-height: 44px; padding: 4px 10px; border: 1px solid #41598c; border-radius: 8px; background: #14213f; font-size: 16px; } /* 16px: iPhones zoom in on anything smaller */
 .page select { padding-right: 6px; }
 .page textarea { font: 13px/1.4 ui-monospace, monospace; }
-.page input[type=range] { display: block; width: 100%; height: 44px; margin: -4px 0 -8px; accent-color: #4aa3ff; background: none; touch-action: pan-y; cursor: pointer; }
+.page input[type=range] { display: block; width: 100%; height: 44px; margin: -4px 0 -7px; accent-color: #4aa3ff; background: none; touch-action: pan-y; cursor: pointer; }
 .slide { display: block; min-width: 0; touch-action: pan-y; cursor: pointer; } /* see slide.js */
 @media (any-pointer: coarse) { .slide input { pointer-events: none; } }
 .check { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
@@ -80,7 +80,7 @@
 .page .asks input[type=range] { margin-top: 0; }
 .field.asks:has(.check) { display: grid; grid-template-columns: auto 1fr; align-items: center; }
 .field.asks:has(.check) p { grid-column: 1 / -1; }
-.page .why { flex: none; display: grid; place-items: center; width: 44px; margin: -9px 0 0; padding: 0; border: 0; background: none; color: #cfe0ff; }
+.page .why { flex: none; display: grid; place-items: center; width: 44px; margin: -8px 0 0; padding: 0; border: 0; background: none; color: #cfe0ff; }
 .page .why::before { content: '?'; width: 24px; border: 1px solid #41598c; border-radius: 50%; background: #14213f; font-size: 13px; line-height: 24px; letter-spacing: 0; }
 .page .why[aria-expanded=true]::before { background: #1c62c9; border-color: #8fbcff; }
 
@@ -324,8 +324,8 @@ body:has(#live:not([hidden])) .songcard { display: none; }
   .start section p:not(.about) { margin: 4px 0 6px; }
   #menu .start nav button { flex: 1 1 0; min-width: auto; }
 }
-/* The lift in the tuner shop: in a corner of the part of the screen where the car is. The upper one, because a song's card comes in the lower one; on a phone the figures are up there. */
-#menu .lift { position: absolute; right: max(12px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top)); width: 44px; height: 44px; margin: 0; padding: 7px; border: 0; background: none; }
+/* The lift in the tuner shop: in a corner of the part of the screen where the car is. The upper one, below the car's name, because a song's card comes in the lower one; on a phone the figures are up there. */
+#menu .lift { position: absolute; right: max(12px, env(safe-area-inset-right)); top: calc(max(16px, env(safe-area-inset-top)) + 30px); width: 44px; height: 44px; margin: 0; padding: 7px; border: 0; background: none; }
 #menu.strip .lift { top: auto; bottom: 8px; }
 #menu .lift[hidden] { display: none; }
 #menu .lift svg { display: block; width: 100%; fill: none; stroke: #dbe7ff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1px 2px #000); }

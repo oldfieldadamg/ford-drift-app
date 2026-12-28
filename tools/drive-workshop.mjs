@@ -196,7 +196,9 @@ async function byKeys(tools) {
   await page.keyboard.press('Enter');
   await page.waitForSelector(press('w-copy'));
   const to = async key => { for (let i = 0; i < 60; i++) { if (await page.evaluate(k => document.activeElement?.dataset.key === k, key)) return true; await page.keyboard.press('ArrowDown'); } return false; };
-  const found = [await to('w-from'), await page.keyboard.press('ArrowRight').then(() => to('w-copy'))];
+  const found = [await to('w-from')];
+  for (const key of ['Enter', 'ArrowDown', 'Enter']) await page.keyboard.press(key); // another car from the list
+  found.push(await to('w-copy'));
   await page.keyboard.press('Enter');
   await says(page, 'copy of a car');
   found.push(await to('w-power'));

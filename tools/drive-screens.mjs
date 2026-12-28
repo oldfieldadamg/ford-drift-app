@@ -86,12 +86,13 @@ function look([top, right, bottom, left]) {
   }
   if (playing && !['shade', 'live'].includes(root?.id)) for (const e of document.querySelectorAll('#touch .tb, #touch .tbar, .hp, #hMap')) if (seen(e) && !e.matches('button')) controls.push({ e, r: e.getBoundingClientRect(), what: nameOf(e) });
   const sticky = e => e.closest(STICKY) || null, layer = e => e.closest('#live, #shade, #builder, dialog, .songcard, #menu, #replay') || document.body;
+  const grown = +getComputedStyle(document.documentElement).getPropertyValue('--ui') || 1; // menus on a large screen are drawn larger (ui/scale.js), and so are the small overlaps a slider is allowed
   const clash = (a, b) => {
     if ([[a, b], [b, a]].some(([x, y]) => x.e.closest('.star') && y.e.matches('.pick') && x.e.closest('.star').parentElement === y.e.parentElement)) return; // a star stands on its card
     if (a.e.contains(b.e) || b.e.contains(a.e) || sticky(a.e) !== sticky(b.e) || layer(a.e) !== layer(b.e) && (layer(a.e).id === 'live' || layer(b.e).id === 'live')) return;
     if ([[a, b], [b, a]].some(([x, y]) => x.e.matches('#toast, #note') && y.e.closest('.tb.left, .tb.right'))) return; // a message may cross the arrows for a moment
     const m = meet(a.r, b.r);
-    if (m.right - m.left > 2 && m.bottom - m.top > 3) out.add(`${a.what} on ${b.what}`);
+    if (m.right - m.left > 2 * grown && m.bottom - m.top > 3 * grown) out.add(`${a.what} on ${b.what}`);
   };
   texts.forEach((a, i) => { for (const b of texts.slice(i + 1)) clash(a, b); for (const b of controls) clash(a, b); });
   controls.forEach((a, i) => { for (const b of controls.slice(i + 1)) clash(a, b); });
