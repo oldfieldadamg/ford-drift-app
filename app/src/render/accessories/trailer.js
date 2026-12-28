@@ -115,12 +115,13 @@ function under(s, o) {
     beam(s, [[tail + 60, y - 12, 440], [back + 20, y - 12, 440]], 48);
     s.box(front - 60, front, y - 34, y + 34, 430, 620, { edge: 3 });
     // springs and shocks between frame and arm
-    const [cx, cz] = [-20, half - 150], up = floor - 60, low = R - 60, turns = 5;
+    const [cx, cz] = [-20, half - 150], up = floor - 40, low = R - 128, turns = 6;
     s.tube(Array.from({ length: turns * 9 + 1 }, (_, k) => { const a = k / 9 * 2 * PI; return [cx + cos(a) * 58, mix(low, up, k / turns / 9), cz + sin(a) * 58]; }), 9, { seg: 5, color: BLUE });
     s.tube([[cx, up - 6, cz], [cx, up + 20, cz]], 74, { seg: 12 });
-    s.tube([[-150, R - 40, cz + 10], [-120, floor - 40, cz - 10]], 26, { seg: 10, kind: METAL, color: 'steel' });
-    s.tube([[-150, R - 40, cz + 10], [-138, mix(R - 40, floor - 40, 0.45), cz + 2]], 33, { seg: 10 });
-    s.box(-190, 60, floor - 78, floor - 30, half - 230, half - 20, { edge: 4 });
+    s.tube([[-165, R - 160, cz - 95], [-150, floor - 30, cz - 125]], 17, { seg: 10, kind: METAL, color: 'steel' });
+    s.tube([[-160, mix(R - 160, floor - 30, 0.42), cz - 107], [-150, floor - 30, cz - 125]], 33, { seg: 10 });
+    s.tube([[-190, mix(R - 160, floor - 30, 0.35), cz - 60], [-190, floor - 90, cz - 70]], 24, { seg: 10, kind: METAL, color: 'steel' }); // its reservoir
+    s.box(-190, 60, floor - 78, floor - 30, half - 300, half - 20, { edge: 4 });
     s.box(430, 560, floor - 175, floor - 70, 300, 420, { edge: 6 }); // where the arms turn
   });
   for (const x of [back + 60, 495, front - 20]) beam(s, [[x, y, -440], [x, y, 440]], 37);
@@ -168,8 +169,8 @@ function rear(s, o) {
   s.both(() => {
     lamp(s, [tail - 1, (y0 + y1) / 2 + 4, out - 170]);
     // gas bottles on the bumper, beside the box
-    const bx = tail + 118, bz = out - 128, r = 112, h = 330;
-    s.round([bx, y1, bz], [0, 1, 0], [[84, 0], [84, 26], [r - 8, 40], [r, 66], [r, h - 92], [r - 14, h - 54], [r - 48, h - 26], [40, h - 18], [40, h], [0, h]], { seg: 16, color: BOTTLE });
+    const bx = tail + 118, bz = out - 128, r = 138, h = 335;
+    s.round([bx, y1, bz], [0, 1, 0], [[104, 0], [104, 26], [r - 8, 40], [r, 66], [r, h - 92], [r - 14, h - 54], [r - 60, h - 26], [40, h - 18], [40, h], [0, h]], { seg: 16, color: BOTTLE });
     s.round([bx, y1 + h - 34, bz], [0, 1, 0], [[72, 0], [76, 4], [76, 88], [70, 90], [68, 4]], { seg: 14, color: BOTTLE });
     s.round([bx, y1 + h, bz], [0, 1, 0], [[18, 0], [18, 34], [26, 36], [26, 52], [0, 54]], { seg: 8, color: BRASS, kind: METAL });
     s.tube(ring([bx, y1 + 190, bz], r + 4), 6, { seg: 5, ends: false });
@@ -219,9 +220,9 @@ export function armOf(o, side) {
   const s = createShape(), inner = -(o.wide / 2 + 60), z = v => side * v, to = [495, o.floor - 120 - o.R], reachIn = -(o.track - 360); // to: where it turns on the frame
   s.round([0, 0, z(inner + 90)], [0, 0, -side], [[0, 0], [150, 0], [155, 8], [155, 62], [120, 78], [60, 84], [60, 130], [0, 130]], { seg: 20 });
   beam(s, [[0, -10, z(inner + 10)], [to[0], to[1], z(reachIn)]], 54);
-  beam(s, [[0, -10, z(inner - 40)], [-30, -14, z(-(o.track - o.box + 170))]], 57);
-  s.box(-90, 70, -76, -52, ...[z(inner - 10), z(-(o.track - o.box + 240))].sort((a, b) => a - b), { edge: 4 });
-  beam(s, [[-30, -14, z(-(o.track - o.box + 150))], [to[0], to[1], z(reachIn - 40)]], 43);
+  beam(s, [[0, -10, z(inner - 40)], [-20, -90, z(-(o.track - o.box + 60))], [-60, -150, z(-(o.track - o.box + 330))]], 57);
+  s.box(-90, 70, -152, -128, ...[z(inner - 10), z(-(o.track - o.box + 240))].sort((a, b) => a - b), { edge: 4 });
+  beam(s, [[-60, -150, z(-(o.track - o.box + 260))], [to[0], to[1], z(reachIn - 40)]], 43);
   return s.done();
 }
 
