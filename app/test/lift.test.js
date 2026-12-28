@@ -1,0 +1,56 @@
+// The lift in the tuner shop: it takes the car by its sills, the wheels hang down before they leave the floor, and it goes up for parts that sit under the car.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { BoxGeometry, Matrix4 } from 'three';
+import { createLift, LIFT } from '../src/shop/lift.js';
+
+const METRE = 10.17, DT = 1 / 60;
+/** A box on four wheels, its floor so many units above the ground. */
+const box = (floor, x = [13, -13], ride = 0) => ({ shell: { geometry: new BoxGeometry(46, 8, 20), matrix: new Matrix4().makeTranslation(0, floor + 4, 0) }, wheels: x.flatMap(v => [{ x: v }, { x: v }]), ride });
+const sim = bodyK => ({ params: { bodyK, ride: 0, softD: 0 } });
+
+/** Rides until it stands still. Returns what happened on the way: [{ t, high, off, give }]. */
+function ride(lift, car, part, { bodyK = 1, calm = false } = {}) {
+  const pose = {}, way = [];
+  for (let t = 0; t < 10; t += DT) {
+    const high = lift.step(DT, car, sim(bodyK), pose, part, calm);
+    way.push({ t, high, off: lift.off, give: pose.give0, x: pose.x, rise: pose.rise, lift: pose.lift0 });
+    if (!lift.moving && t > 0.1) break;
+  }
+  return way;
+}
+
+test('the sills go up first, then the wheels hang, then they leave the floor', () => {
+  for (const [floor, bodyK] of [[2.5, 1], [6, 2.7]]) {
+    const lift = createLift(METRE), way = ride(lift, box(floor), 'body', { bodyK }), end = way.at(-1);
+    assert.equal(way[0].high, 0);
+    for (let i = 1; i < way.length; i++) assert.ok(way[i].high >= way[i - 1].high && way[i].off >= way[i - 1].off && way[i].high - way[i - 1].high < 0.7 * METRE * DT, 'steadily, without a jerk');
+    const hangs = way.filter(w => w.high > 0.01 && w.off < 1e-9);
+    assert.ok(hangs.length > 5 && hangs.at(-1).give < hangs[0].give, 'the tyres round out while the springs let go');
+    assert.ok(end.high - end.off > 0.07 * METRE && end.high - end.off < 0.2 * METRE, `${end.high - end.off}`);
+    assert.equal(end.give, 0);
+    assert.ok(Math.abs(end.high - (LIFT.rise * METRE - (floor + 0.1 - 0.05 * METRE))) < 0.1 * METRE, `${end.high}`); // the platforms at the top, the blocks between them and the sills
+    assert.ok(end.t > 3 && end.t < 5, `${end.t} s`);
+  }
+});
+
+test('it goes up for parts under the car, and the button has the last word until another kind is opened', () => {
+  const lift = createLift(METRE), car = box(3);
+  const up = part => ride(lift, car, part).at(-1).high > 10;
+  assert.deepEqual([undefined, 'engine', 'body', 'drive', 'brakes'].map(up), [false, false, true, true, false]);
+  lift.up = true;
+  assert.equal(up('brakes'), true);
+  assert.equal(up('tyres'), false);
+  assert.equal(up('body'), true);
+  lift.up = false;
+  assert.equal(up('body'), false);
+  assert.equal(ride(lift, car, 'body').at(-1).off, 0);
+});
+
+test('the car stands with the middle of its wheels over the lift, lowered ones too, and without a ride for those who asked for less movement', () => {
+  const lift = createLift(METRE), way = ride(lift, box(2, [22, -18], -0.5), 'body', { calm: true });
+  assert.equal(way[0].x, -2);
+  assert.ok(way[0].high > 10);
+  assert.ok(Math.abs(way[0].rise - way[0].high - 0.3) < 1e-9 && Math.abs(way[0].lift - way[0].off - 0.3) < 1e-9);
+  assert.equal(ride(lift, { ...box(2), wheels: [] }, 'body').at(-1).x, 0); // a model without wheels
+});

@@ -15,11 +15,11 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - On trial, not in 6.1: the parts shop at `/test-shop/` (branch `claude/project-thread-ddwlg6`).
 - `/test/` is put together on the branch `claude/project-thread-fi2ryi`: start it from `main` now, `npm run build:test`, and only `test/` goes to `main`.
 
-## On trial on `/test-shop/` since Dec 27, from `claude/project-thread-ddwlg6` (6.0 with the wheels above; not in the live game)
+## On trial on `/test-shop/` since Dec 27, from `claude/project-thread-ddwlg6` (on top of 6.1; not in the live game)
 
 - **SHOP and SETUP** (`docs/parts.md`; Adam picked "Shop and setup" on Dec 27): real parts for each car with their figures shown before you fit them, five simple settings, all sliders opened by parts, Free build off the online boards. Upgrades in levels are gone and paid back. Do not release without Adam's word.
 - **Tuner shop** (`docs/tuner-shop.md`): the car stands in it on GARAGE, SHOP, SETUP and the Workshop. Adam, Dec 27: likes the figures before you fit a part, "we really need a tuner shop environment for that like the other games". Adam's first look, Dec 27: "a step in the right direction"; the truck seemed to float, no lift was to be seen, and settings were hit while swiping sideways. All three are changed; not judged again yet. v4.8's Workshop could raise the car on a lift, ours only has them standing there. Offered next: a camera that moves to the part, a dyno sheet, pictures of the parts.
-- Before the next build of `/test-shop/`: merge `main` (6.1, c93ddd2) into the branch. Start download there is 3.033 MB, track drawings moved to `app/data/track-drawings.json`, and `src/crafting.js` loads the Workshop's functions from `workshop/tools.js`.
+- 6.1 is merged in (Dec 27). **Lift under the car** (Adam: "Yeah let's give it a try"): `shop/lift.js`; up by itself for Suspension and Drivetrain in the SHOP, elsewhere with the button at the car. Not judged by Adam yet, not tried on a real phone.
 - To judge: prices (a fifth of the dollars, in credits), whether Simple is enough, and whether locked sliders are welcome.
 - What's New, five lines: ["Tuner shop", "Your car stands in a workshop while you pick, build and set it up."], ["Parts shop", "Real parts for each car, from pulleys and coilovers to tires, each with what it does to the car before you fit it. Your old upgrades are paid back in credits."], ["Set the car up", "TUNING is SETUP now. Five simple settings, or every slider that your parts open, with a before-and-after test drive."], ["Free build", "Opens every slider without parts, as before. Those runs stay off the online boards."], ["Garage", "Cars, paint and wheels."]
 

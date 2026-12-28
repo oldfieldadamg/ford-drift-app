@@ -24,13 +24,13 @@ test('nothing stands where the camera goes', () => {
 });
 
 test('from every side and on every screen the camera stays between the walls and sees the whole car', () => {
-  for (const [w, h, left] of [[1440, 900, 640], [390, 500, 0], [844, 390, 400], [320, 250, 0]]) for (const size of [{ len: 32, h: 13 }, { len: 60, h: 22 }]) {
+  for (const [w, h, left] of [[1440, 900, 640], [390, 500, 0], [844, 390, 400], [320, 250, 0]]) for (const size of [{ len: 32, h: 13 }, { len: 60, h: 22 }]) for (const up of [0, 6, 16]) { // up: on the lift
     const a = area(w, h, left), show = createShowroom(a, true);
     a.setPointerCapture = () => {};
     a.on.pointerdown({ pointerId: 1, clientX: 0, clientY: 0 });
     for (let i = 0; i < 40; i++) {
       a.on.pointermove({ pointerId: 1, clientX: i * 17, clientY: (i % 5) * 90 - 90 });
-      const v = show.view({ x: 0, y: 0, z: 0, a: 0 }, size, { width: w, height: h }, 0.02, ROOM), [x, y, z] = v.eye;
+      const v = show.view({ x: 0, y: 0, z: 0, a: 0 }, size, { width: w, height: h }, 0.02, { ...ROOM, up }), [x, y, z] = v.eye;
       assert.ok(Math.hypot(x, z) <= ROOM.reach + 1e-6 && y >= ROOM.low && y <= ROOM.top && Math.hypot(x, z) > size.len / 2, `${v.eye}`);
       assert.ok(v.fov >= 12 && v.fov <= 100);
       const far = Math.hypot(x - v.target[0], y - v.target[1], z - v.target[2]), seen = (far - size.len * 0.3) * Math.tan(v.fov / 360 * Math.PI) * 2 * (w - left) / h;
@@ -40,7 +40,7 @@ test('from every side and on every screen the camera stays between the walls and
 });
 
 test('the car goes into the shop with its pages and comes back out', async () => {
-  const stood = [], m = { page: 'drive', screen: { clientWidth: 800, clientHeight: 600, animate() {}, addEventListener() {} }, showroom: { view: () => ({}) }, stage: { renderer: { gl: {} }, stand: r => stood.push(r), drawIn() {} } }, s = createShopping(m, true, async () => 'room');
+  const lift = { up: false, step() { return 0; } }, room = { lift }, button = { shown: [], show(up) { this.shown.push(up); } }, stood = [], m = { page: 'drive', button, screen: { clientWidth: 800, clientHeight: 600, animate() {}, addEventListener() {} }, showroom: { view: () => ({}) }, stage: { renderer: { gl: {} }, stand: r => stood.push(r), drawIn() {} } }, s = createShopping(m, true, async () => room);
   assert.equal(s.draw({}, 0.02), false);
   m.page = 'shop';
   assert.equal(s.draw({}, 0.02), false); // still loading: the car stays on its track
@@ -53,5 +53,8 @@ test('the car goes into the shop with its pages and comes back out', async () =>
   assert.equal(s.draw({}, 0.02), true);
   m.page = 'drive';
   assert.equal(s.draw({}, 0.02), false);
-  assert.deepEqual(stood, ['room', undefined, 'room', undefined]);
+  assert.deepEqual(stood, [room, undefined, room, undefined]);
+  assert.deepEqual(button.shown, [false, false, undefined, false, undefined]); // the lift's button is only there with the shop
+  button.press();
+  assert.equal(lift.up, true);
 });

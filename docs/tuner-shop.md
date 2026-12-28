@@ -6,18 +6,40 @@ GARAGE, SHOP, SETUP and the Workshop show the car in a tuner shop; DRIVE, the st
 |---|---|
 | The room, its signs and its light | `tools/shop.py` (Blender), writes `app/data/shop.bin`, `shop.json`, `shop-light.webp`, `shop-signs.webp` |
 | Drawing it, reflections, the car's light | `app/src/shop/room.js` |
+| The lift under the car | `app/src/shop/lift.js`, its button `app/src/ui/lift-button.js` |
 | Which pages stand in it, coming and going | `app/src/shopping.js` |
 | Where the camera may go | `ROOM` in `shopping.js`, `view(…, room)` in `render/showroom.js` |
 
 ## How it is made
 
-- Three lifts, in the corners before the doors and at the front right, so that one is seen behind the car from most sides.
+- Three more lifts stand around, in the corners before the doors and at the front right, so that one is seen behind the car from most sides.
 - One shape, one draw. Metres in the file, 10.17 units to a metre in the game. The car stands at 0, 0 and looks along +X.
-- The light is worked out beforehand by Cycles: large faces have it on one picture, small ones in their corners. Nothing in the room moves, so no lamp costs anything in the game.
+- The light is worked out beforehand by Cycles: large faces have it on one picture, small ones in their corners. Only the lift under the car moves, which is lit like the car, so no lamp costs anything in the game.
 - The floor mirrors two things: a cube picture of the room, taken once when it is loaded, and the car, drawn upside down into a small picture (640 points at most) for each frame.
 - The paint mirrors the same room. `glare` lets it show the lamps brighter than the sky outside.
 - The car's shade on the floor is a formula: how much of the light from above the body (length, width, height) and each tyre still let through (`beside()` in `room.js`). Darkest is the floor where a tyre stands on it. Without that the car seems to float (Adam, Dec 27), also with a reflection in the right place. `car.feet` has the tyres.
 - It is loaded when the first of its pages is opened. Until then, or without a connection, the car stays on its track.
+
+## The lift under the car
+
+A double scissor lift, set into the floor: while it is down nothing stands before the car. SHOP raises the car by itself for Suspension and Drivetrain, because those parts sit under it; the button in the corner beside the car does it on every page in the shop, and has the last word until another kind of parts is opened. SETUP leaves the car on the floor, because there one wants to see its ride height.
+
+| | Here | Real one |
+|---|---|---|
+| Rise of the platforms | 1.79 m (70.5 in) | the same: BendPak SP-7XLF, flush mount |
+| Width of a platform, overall width | 0.59 m, 2.1 m (hole in the floor) | 0.554 m, 2.07 to 2.22 m |
+| Length of a platform | 1.45 m | 1.59 m; shorter here so that it fits between the wheels of every car of the game |
+| Time to go up | about 4 s | 45 s |
+
+Source: bendpak.com, SP-7XLF flyer 5175993. Depth of the hole (32 cm), length of the arms and the ram are our own choice.
+
+- The blocks meet the lowest faces of the car's model above them (`under()`), so every car is held where its own sills are.
+- Then the body goes up alone while the springs let the wheels hang, by the travel that `jumps.js` has for this car (`droop` in `springsOf()`), and the tyres get round again. Only then the wheels leave the floor.
+- The camera's eye stays at its height, so one sees the car from below; it may go lower while the car is up.
+- The shade on the floor gets lighter the higher the car is: `body` in `room.js` has the height of sills, roof and tyres.
+- For players who asked their device for less movement the car is up at once.
+
+After a change: `node --test app/test/lift.test.js`, `node tools/drive-next.mjs menu --only=visit`.
 
 ## Changing it
 

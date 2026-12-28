@@ -31,6 +31,7 @@ import { createCrafting } from './crafting.js';
 import { createCrawling } from './crawling.js';
 import { createFilming } from './filming.js';
 import { createShopping } from './shopping.js';
+import { liftButton } from './ui/lift-button.js';
 import { createSeating } from './seating.js';
 import { createCars } from './players-cars.js';
 import { createSounds } from './sounds.js';
@@ -375,7 +376,7 @@ async function start() {
 
   const pose = {}, showroom = createShowroom(menu.area, calm);
   const filming = createFilming({ get sim() { return sim; }, stage, cars, choice, light, get home() { return menu.home; } }, calm);
-  const shopping = createShopping({ get sim() { return sim; }, stage, showroom, get page() { return menu.page; }, screen }, calm);
+  const shopping = createShopping({ get sim() { return sim; }, stage, showroom, get page() { return menu.page; }, get part() { return menu.part; }, button: liftButton(menu.area), screen }, calm);
   function draw(blend, dt, time) {
     shopping.leave();
     const { state, params, save } = sim;

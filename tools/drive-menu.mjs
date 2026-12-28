@@ -129,8 +129,21 @@ async function visit({ newPage, origin, check }) {
   await page.waitForFunction(() => game.shopping.here, null, WAIT);
   await page.waitForTimeout(300);
   const inside = await page.evaluate(() => { const { draws, triangles } = game.renderer.info; return { draws, triangles }; });
+  const wheel = high => page.waitForFunction(h => (game.stage.car.wheels[0].hub.position.y > 12) === h, high, WAIT).then(() => true, () => false), rides = []; // how high a wheel is
+  await page.click(press('page-shop'));
+  await page.click(press('part-body'));
+  rides.push(await wheel(true));
+  await page.click(press('lift'));
+  rides.push(await wheel(false));
+  await page.click(press('part-brakes'));
+  await page.click(press('lift'));
+  rides.push(await wheel(true));
+  await page.click(press('part-engine'));
+  rides.push(await wheel(false));
+  check('the lift goes up for the suspension, and up and down with its button', rides.every(Boolean), rides.join());
   await page.click(press('page-drive'));
   await page.waitForFunction(() => !game.shopping.here, null, WAIT);
+  check('no lift outside the shop', await page.locator(press('lift')).isHidden());
   check('GARAGE and SHOP stand in the tuner shop, DRIVE on the track', inside.draws < 60 && inside.triangles < 245000, `${inside.draws} draws, ${inside.triangles} triangles in the shop`);
   check('a road car goes back on the road', await page.evaluate(() => [game.choice.track, document.querySelector('[data-key="side-on"]').getAttribute('aria-pressed')].join()) === 'depot,true', await page.evaluate(() => game.choice.track));
   await page.click(press('mode-drift'));

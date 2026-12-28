@@ -295,3 +295,9 @@ body:has(#live:not([hidden])) .songcard { display: none; }
   .start section p:not(.about) { margin: 4px 0 6px; }
   #menu .start nav button { flex: 1 1 0; min-width: auto; }
 }
+/* The lift in the tuner shop: in a corner of the part of the screen where the car is. The upper one, because a song's card comes in the lower one; on a phone the figures are up there. */
+#menu .lift { position: absolute; right: max(12px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top)); width: 44px; height: 44px; margin: 0; padding: 7px; border: 0; background: none; }
+#menu.strip .lift { top: auto; bottom: 8px; }
+#menu .lift[hidden] { display: none; }
+#menu .lift svg { display: block; width: 100%; fill: none; stroke: #dbe7ff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1px 2px #000); }
+#menu .lift:is(.up, :hover) svg { stroke: #8fbcff; }
