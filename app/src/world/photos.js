@@ -15,10 +15,10 @@ const perUnit = metres => metres.map(m => 1 / (m * 10.17));
 
 /** For the uniforms of surface.js: starts as one middle grey point, which changes nothing. share goes from 0 to 1 once the photos are there. */
 export function createPhotos() {
-  const grey = () => stack(new Uint8Array(4).fill(128), 1, 1), photo = { value: grey() }, share = { value: 0 }, tiles = { value: perUnit(LAYERS.map(l => l.metres)) }; // tiles: how often each photo fits into a unit
+  const grey = () => stack(new Uint8Array(4).fill(128), 1, 1), photo = { value: grey() }, share = { value: 0 }, tiles = { value: perUnit(LAYERS.map(l => l.metres)) }, snowFrom = { value: 1e9 }; // tiles: how often each photo fits into a unit. snowFrom: east of here lies snow, in units
   let ready = false, on = true;
   return {
-    photo, share, tiles,
+    photo, share, tiles, snowFrom,
     /** pixels, metres: from photo-files.js. */
     fill({ pixels, metres }) {
       photo.value.dispose();

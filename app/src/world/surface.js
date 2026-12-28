@@ -245,9 +245,9 @@ export function createSurfaces({ cabin } = {}) {
   const uniforms = {
     uSkyLight: { value: new Vector3() }, uGroundLight: { value: new Vector3() }, uWet: { value: 0 },
     uBar: { value: 0 }, uLamp: { value: 0 }, uLampAt: { value: new Vector3() }, uLampTo: { value: new Vector3(1, 0, 0) },
-    uCar: { value: new Vector3() }, uSeeCar: { value: 0 }, uTime: { value: 0 }, uMood: { value: 0 }, uPace: { value: 0 }, uGrain: { value: grain() }, uNight: { value: 0 }, uDetail: { value: 1 }, uPhoto: photos.photo, uPhotos: photos.share, uTile: photos.tiles, uBrake: { value: 0 }, uBody: { value: new Vector2(26, 11) }, ...CANOPY, ...WET, ...(cabin && { uWoods: { value: 0 }, uMirror: { value: 0 } }),
+    uCar: { value: new Vector3() }, uSeeCar: { value: 0 }, uTime: { value: 0 }, uMood: { value: 0 }, uPace: { value: 0 }, uGrain: { value: grain() }, uNight: { value: 0 }, uDetail: { value: 1 }, uPhoto: photos.photo, uPhotos: photos.share, uTile: photos.tiles, uSnowFrom: photos.snowFrom, uBrake: { value: 0 }, uBody: { value: new Vector2(26, 11) }, ...CANOPY, ...WET, ...(cabin && { uWoods: { value: 0 }, uMirror: { value: 0 } }),
   };
-  const hollow = { uSoft: { value: null }, uTopShape: { value: null }, uTopLook: { value: null }, uSoftAt: { value: new Vector3() }, uTopAt: { value: new Vector3() }, uTopPlane: { value: new Vector3() }, uEarths: { value: Array.from({ length: 8 }, () => new Vector4()) } };
+  const hollow = { uSoft: { value: null }, uTopShape: { value: null }, uTopLook: { value: null }, uSoftAt: { value: new Vector3() }, uTopAt: { value: new Vector3() }, uTopPlane: { value: new Vector3() }, uEarths: { value: Array.from({ length: 11 }, () => new Vector4()) } };
   const make = (map, people, still, ruts, soft) => { // still: 'LAND' and maybe 'SOLID', for land.js. soft: 'ground' that can have holes, or the 'net' in them
     const m = new MeshStandardMaterial({ map: map || null, side: DoubleSide, shadowSide: DoubleSide, roughness: 0.85 });
     m.onBeforeCompile = shader => {
@@ -310,7 +310,7 @@ vPlace = (modelMatrix * place).xyz;`);
       shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPlace; varying float vFlash; uniform float uTime; uniform vec3 uCar, uSunWay;' + CROWN + TREE_HEAD)
         .replace('#include <color_vertex>', '').replace('#include <begin_vertex>', TREE_MOVE)
         .replace('#include <fog_vertex>', `#include <fog_vertex>\n${near ? 'vPlace = (batchingMatrix * vec4(transformed, 1.0)).xyz;' : 'vPlace = transformed;'}`);
-      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\n#define USE_MAP\n' + HEAD + '#undef USE_MAP\nvarying vec2 vLeaf; varying vec3 vPaint; varying float vGrey, vNearness, vHigh; varying vec2 vEgg; varying vec3 vToSun; uniform sampler2D uTrees; float sunny, through = 1.0;' + CROWN)
+      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\n#define USE_MAP\n' + HEAD + '#undef USE_MAP\nvarying vec2 vLeaf; varying vec3 vPaint; varying float vGrey, vNearness, vHigh, vLaid; varying vec2 vEgg; varying vec3 vToSun; uniform sampler2D uTrees; float sunny, through = 1.0;' + CROWN)
         .replace('#include <color_fragment>', TREE_LOOK)
         .replace('#include <normal_fragment_begin>', TREE_NORMAL).replace('#include <opaque_fragment>', TREE_GLOW + LIGHT.replace('#ifndef USE_MAP', '#if 0') + '#include <opaque_fragment>');
       shader.fragmentShader = shader.fragmentShader.replace('#include <fog_fragment>', HAZE);

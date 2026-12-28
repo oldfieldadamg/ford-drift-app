@@ -3,7 +3,7 @@
 import { BatchedMesh, BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Matrix4, Mesh, Vector4 } from 'three';
 import { eggOf } from '../world/crown.js';
 
-const REACH = 480, BUSHES = 0.5, MOST = { trees: 42, woods: 56, others: 48, phone: 26 }; // units up to which trees are real shapes, the share of it for bushes, and how many at most: where they stand closer, they reach less far. phone: the leaves of the nearest trees are most of the work there
+const REACH = 480, BUSHES = 0.5, MOST = { trees: 42, woods: 56, cascades: 30, others: 48, phone: 26 }; // units up to which trees are real shapes, the share of it for bushes, and how many at most: where they stand closer, they reach less far. phone: the leaves of the nearest trees are most of the work there
 const SEEN = 1700, AGAIN = 300; // bushes are drawn up to here; after how many units the pictures are put in order again
 const MOVED = 12; // the car has to go this far before that is looked at again
 

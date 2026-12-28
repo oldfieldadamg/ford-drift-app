@@ -27,7 +27,7 @@ float sunThrough(vec3 place, float high, bool single) {
 /** For the light of three.js in a fragment shader: the sun times what comes through. */
 export const throughCanopy = (shader, chunk, factor) => { shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_begin>', chunk.replace(/getDirectionalLightInfo\(.*\);/, call => `${call}\ndirectLight.color *= ${factor};`)); };
 
-const NARROW = new Set(['cedar', 'young', 'pine', 'spruce', 'aspen', 'snag', 'sugi', 'darkspruce', 'larch', 'birch', 'bamboo', 'loblolly', 'youngpine', 'tuliptree', 'sweetgum', 'eucalyptus', 'scotspine', 'whitepine', 'bluespruce']);
+const NARROW = new Set(['cedar', 'young', 'pine', 'spruce', 'aspen', 'snag', 'sugi', 'darkspruce', 'larch', 'birch', 'bamboo', 'loblolly', 'youngpine', 'tuliptree', 'sweetgum', 'eucalyptus', 'scotspine', 'whitepine', 'bluespruce', 'douglasfir', 'hemlock', 'ponderosa', 'youngfir', 'oldfir']);
 const NONE = { sun() {}, update() { CAR_SUN.value = 1; CANOPY.uWoods.value = CANOPY.uShaded.value = 0; }, dispose() {} };
 /** T: sim.track, trees: from buildWorld(), height: (x, y) => units. woods: on a mountain road, where the forest goes on for ever, with ivy, fallen leaves and haze; otherwise single trees and groves. */
 export function createCanopy(T, trees, height, woods = true) {

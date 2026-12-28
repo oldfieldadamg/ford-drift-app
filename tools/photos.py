@@ -40,6 +40,7 @@ OWN = [
   dict(name='pebbles', place='gravel', id='floor_pebbles_01', hue=0.6, colour=1.1, slope=1.2, even=0.9),
   dict(name='chips', place='gravel', id='gravel_floor', hue=0.6, colour=1.1, slope=1.2, even=0.9),
   dict(name='cast', place='concrete', id='concrete_wall_008', hue=0.6, colour=1.2, slope=1, even=0.8),
+  dict(name='snow', place='plaster', id='own'),
   dict(name='sheets', place='steel', id='box_profile_metal_sheet', hue=0, colour=1, slope=1, even=0.9),
 ]
 AGENT = {'User-Agent': 'game-texture-build/1.0'}
@@ -63,9 +64,19 @@ def ripples(many):  # their shade and slopes; long crooked waves that run out he
     down, right = [(np.roll(high, -1, i) - np.roll(high, 1, i)) / 2 for i in (0, 1)]
     return 1 + 0.07 * high[..., None], np.stack([-right, down], -1) * 1.5
 
+def drifts():  # snow: smooth, with soft waves from the wind and a fine grain; worked out here, because every photo has footprints or twigs in it that would repeat
+    noise = lambda seed, wide, along=1: (lambda a: a / np.abs(a).max())(np.fft.irfft2(np.fft.rfft2(np.random.default_rng(seed).normal(size=(SIDE, SIDE))) * np.exp(-2 * (np.pi * wide) ** 2 * ((np.fft.rfftfreq(SIDE)[None] * along) ** 2 + np.fft.fftfreq(SIDE)[:, None] ** 2)), s=(SIDE, SIDE)))
+    high = 9 * noise(11, 40, 2.5) + 2.2 * noise(12, 11, 2) + 0.7 * noise(13, 3) + 0.22 * noise(14, 0.8)
+    down, right = [(np.roll(high, -1, i) - np.roll(high, 1, i)) / 2 for i in (0, 1)]
+    share = 1 + 0.02 * noise(12, 11, 2)[..., None] + 0.035 * noise(14, 0.8)[..., None] + np.zeros(3)
+    slopes = np.full((SIDE, SIDE, 3), 128, np.uint8)
+    slopes[..., :2] = np.clip(np.stack([-right, -down], -1) * 1.1 * 127 + 128, 0, 255).astype(np.uint8)
+    return np.clip(share / share.mean() * 127.5 + 0.5, 0, 255).astype(np.uint8), slopes, 4
+
 def square(file): return np.asarray(Image.open(file).convert('RGB').resize((SIDE, SIDE), Image.LANCZOS), np.float32) / 255
 
 def make(p, folder):  # colours, slopes and how wide it is drawn
+    if p['id'] == 'own': return drifts()
     info = json.loads(load(f"https://api.polyhaven.com/info/{p['id']}", folder / f"{p['id']}.info.json").read_text())
     files = json.loads(load(f"https://api.polyhaven.com/files/{p['id']}", folder / f"{p['id']}.files.json").read_text())
     photo = square(load(files['Diffuse']['1k']['jpg']['url'], folder / f"{p['id']}_diff.jpg"))

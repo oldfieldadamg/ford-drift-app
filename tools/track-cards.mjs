@@ -6,9 +6,13 @@ import { fileURLToPath } from 'node:url';
 import { TRACKS, filesFor } from '../app/src/core/choose.js';
 import { drawing, fit, line } from '../app/src/core/track-card.js';
 import { skidCones, padSet } from '../app/src/physics/pad.js';
+import * as ground from '../app/src/physics/park.js';
+import { openGround } from '../app/src/physics/park-door.js';
 import { createState } from '../app/src/physics/state.js';
 import { ML_LAYOUTS, ML_ROUTES, PAD_LAYOUTS } from '../app/src/physics/track-data.js';
 import { prepTrack, v43Tags } from '../app/src/physics/track.js';
+
+openGround(ground);
 
 const FACTS = 'track-cards.json', DRAWINGS = 'track-drawings.json', DRAWN = ['road', 'more', 'pad', 'cones', 'width', 'start', 'end'];
 const fileOf = name => fileURLToPath(new URL(`../app/data/${name}`, import.meta.url)), json = name => JSON.parse(fs.readFileSync(new URL(`../app/data/tracks/${name}.json`, import.meta.url), 'utf8'));

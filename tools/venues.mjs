@@ -5,13 +5,20 @@ import fs from 'node:fs';
 import { onTrail, placeAt } from '../app/src/physics/rock-trail.js';
 import { joinSolid } from '../app/src/core/join-solid.js';
 import { inPolygon, laneEdge, pairs } from '../app/src/physics/circuit.js';
+import * as ground from '../app/src/physics/park.js';
+import { openGround } from '../app/src/physics/park-door.js';
 import { createState } from '../app/src/physics/state.js';
 import { elevAt } from '../app/src/physics/terrain.js';
 import { edgeAt } from '../app/src/physics/survey.js';
 import { prepTrack, trackQuery } from '../app/src/physics/track.js';
 import { mulberry } from '../app/src/physics/util.js';
 import * as countryside from '../app/src/world/build/countryside.js';
+import { openSurveyed } from '../app/src/world/build/door.js';
 import { buildWorld } from '../app/src/world/build/scene.js';
+import * as surveyed from '../app/src/world/build/surveyed.js';
+
+openGround(ground);
+openSurveyed(surveyed);
 
 const METRE = 10.17, START_SPOT = 8, // metres along the Sandstone Trail
   file = name => new URL(`../app/data/${name}`, import.meta.url), json = name => JSON.parse(fs.readFileSync(file(name)));

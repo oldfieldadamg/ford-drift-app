@@ -39,6 +39,9 @@ const GROUNDS = {
   firm: { roll: -2, stones: 0, soft: 0, hz: 520 },
   sand: { roll: -5, stones: 0, soft: 2, hz: 480 },
   mud: { roll: -5, stones: 0, soft: 5, hz: 300 },
+  snow: { roll: -9, stones: 0, soft: 3, hz: 380 }, // the three of physics/snow.js, by ear: loose snow swallows the tires' noise and crunches low
+  packed: { roll: -6, stones: 0, soft: 1, hz: 850 },
+  ice: { roll: -4, stones: 0 },
 };
 const WATER = { roll: -10, stones: 0, soft: 14, hz: 600 };
 const NAMES = new Map();

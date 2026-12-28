@@ -3,6 +3,8 @@
 import fs from 'node:fs';
 import { createState } from '../../app/src/physics/state.js';
 import { prepTrack } from '../../app/src/physics/track.js';
+import * as ground from '../../app/src/physics/park.js';
+import { openGround } from '../../app/src/physics/park-door.js';
 import * as park from '../../app/src/world/build/park.js';
 import * as surveyed from '../../app/src/world/build/surveyed.js';
 import { openPark, openSurveyed } from '../../app/src/world/build/door.js';
@@ -11,6 +13,7 @@ import { solidOf } from '../../app/src/world/solid.js';
 
 openPark(park);
 openSurveyed(surveyed);
+openGround(ground);
 const data = new URL('../../app/data/', import.meta.url);
 for (const file of fs.readdirSync(new URL('tracks/', data)).filter(n => n.startsWith('survey-'))) {
   const key = file.slice(7, -5), real = { [key]: JSON.parse(fs.readFileSync(new URL(`tracks/${file}`, data), 'utf8')) };

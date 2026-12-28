@@ -8,7 +8,7 @@ import { dirtTest } from './dirt-test.js';
 import { provingGround } from './proving.js';
 import { rockTrail } from './rock-trail.js';
 import { riverCrossing } from './river.js';
-import { offroadPark } from './park.js';
+import { offroadPark } from './park-door.js';
 import { badlandsHM } from './terrain.js';
 import { ML_ROUTES, OFFROAD_SKETCH, PAD_LAYOUTS, SKID_BASE, builtInTracks } from './track-data.js';
 import { addOwn } from './own-tracks.js';

@@ -4,8 +4,13 @@ import { clamp } from './util.js';
 
 const numbers = (text, Type) => { const s = atob(text), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new Type(u.buffer); };
 
-/** A grid from the file: { x0, z0, G: size of a cell, nx, nz, d }. height = base + step * d. */
-export function readGrid({ d, base = 0, step = 1, ...grid }) {
+/** A grid from the file: { x0, z0, G: size of a cell, nx, nz, d }. height = base + step * d. steps: d only says how much higher each point is than the one before it, and the first of a row than the one above. */
+export function readGrid({ d, base = 0, step = 1, steps, ...grid }) {
+  if (steps) {
+    const by = numbers(d, Int8Array), h = new Float32Array(by.length), { nx } = grid;
+    for (let i = 0, all = 0, first = 0; i < h.length; i++) { all = i % nx ? all + by[i] : first += by[i]; h[i] = base + step * all; }
+    return { ...grid, h };
+  }
   const from = numbers(d, Int16Array), h = new Float32Array(from.length);
   for (let i = 0; i < h.length; i++) h[i] = base + step * from[i];
   return { ...grid, h };
