@@ -1,0 +1,1 @@
+var e=new URL(`trees-japan-CFKd8lbN.bin`,import.meta.url).href;export{e as default};
