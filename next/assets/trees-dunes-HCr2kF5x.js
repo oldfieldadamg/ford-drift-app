@@ -1,0 +1,1 @@
+var e=new URL(`trees-dunes-GWPfCLxq.bin`,import.meta.url).href;export{e as default};

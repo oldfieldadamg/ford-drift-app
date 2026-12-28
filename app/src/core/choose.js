@@ -4,6 +4,7 @@ import { v48HasOffMode } from '../physics/cars.js';
 import { CRAWLERS } from '../physics/crawler.js';
 import { genTrack } from '../physics/track-gen.js';
 import { surfaceOf } from '../physics/own-tracks.js';
+import { REGION } from '../world/region.js';
 import { V26_SKY, V26_TOD } from '../physics/weather.js';
 
 /** { [car id]: name } of the cars that come with the game. The ids are the live game's, so tunes and colours in the save fit. */
@@ -27,13 +28,15 @@ const REAL = {
   ebisukita: 'Ebisu Kita', ebisunishi: 'Ebisu Nishi', tsukuba: 'Tsukuba', laguna: 'Laguna Seca', roadatlanta: 'Road Atlanta', lydden: 'Lydden Hill',
 };
 const SURVEYED = { ebisuminami: 'Ebisu Minami' }, PARK = { park: 'Red Fins Trail Park' }; // measured from the air: each has a file of its own, data/tracks/survey-<id>.json
+const CIRCUITS = [...Object.keys(REAL), 'ddc']; // built from map and height data by tools/circuits/, also in survey-<id>.json. v4.8's flat ones are in test/live/circuits.json, for its recordings
 const TOUGE = { haruna: 'Mt. Haruna', irohadown: 'Irohazaka downhill', irohaup: 'Irohazaka uphill' };
 const MOUNTAIN = { haruna: 'haruna', irohadown: 'iroha', irohaup: 'iroha' };
 /** { [track id]: short name } */
 export const TRACKS = { ...BUILT_IN, ...PARK, ...REAL, ...SURVEYED, ...TOUGE };
 
-/** Which data files a track needs: { real: bool, touge: mountain or undefined, survey: bool }. */
-export const filesFor = track => ({ real: track in REAL, touge: MOUNTAIN[track], survey: track in SURVEYED || track in PARK });
+const TREELESS = ['skid', 'depot', 'rocktrail'];
+/** Which data files a track needs: { touge: mountain or undefined, survey: bool, growth: set of core/growth.js }. */
+export const filesFor = track => ({ touge: MOUNTAIN[track], survey: track in SURVEYED || track in PARK || CIRCUITS.includes(track), growth: MOUNTAIN[track] || track in SURVEYED ? 'woods' : TREELESS.includes(track) ? undefined : REGION[track] || (DIRT.includes(track) ? 'trees' : 'michigan') });
 
 /** Race types: tandem is Drift behind a lead car. */
 export const MODES = { drift: 'Drift', tandem: 'Tandem drift', ta: 'Time attack', race: 'Race', drag: 'Drag run' };

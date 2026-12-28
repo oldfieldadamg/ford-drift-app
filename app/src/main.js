@@ -71,7 +71,8 @@ async function start() {
   let sim, run, camera, sharp, drawn = '', free = direct, picking = 0; // run: the choice that is being driven.
   let before, after, unsaved = false, warned = false, behind = false, paused = true, ended, noTilt = false, tiltCheck, gone = false;
   const sounds = createSounds({ sim: () => sim, place: () => (menu.open ? 'menu' : replay.open ? 'play' : sim.mode === 'over' ? 'over' : paused ? 'pause' : 'play'), shipped: songFiles, hud, changed: () => { unsaved = true; }, redraw: () => { if (menu.open) menu.redraw(); } });
-  const replay = createReplay({ stage, rivals, sound: sounds.sound, panel, calm: window.matchMedia('(prefers-reduced-motion: reduce)').matches });
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches; // the player's device asks for less motion
+  const replay = createReplay({ stage, rivals, sound: sounds.sound, panel, calm });
   const events = {
     toast: hud.toast, note: hud.note, sound: sounds.burst, hit(d) { sounds.hit(d); controller.hit(pad, d); },
     save() { unsaved = true; },
@@ -305,7 +306,7 @@ async function start() {
     sim.start({ car: run.car, track: run.track, mode: run.mode === 'tandem' ? 'drift' : run.mode });
     begin();
   }
-  function setSharpness() { sharp = createSharpness(mostSharp(window.devicePixelRatio, sim.save.opts.res)); renderer.setRatio(sharp.ratio); }
+  function setSharpness() { sharp = createSharpness(mostSharp(window.devicePixelRatio, sim.save.opts.res)); renderer.setRatio(sharp.ratio, sharp.most); }
 
   press = {
     ...press, ...createStarting(panel, { get sim() { return sim; } }, () => restart(), () => { unsaved = true; }),
@@ -372,7 +373,7 @@ async function start() {
   }).observe(screen);
   document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!paused && sim.mode === 'play') pause(true); replay.pause(); unsaved ||= behind; flush(); } }); // phones may close the page without another word
 
-  const pose = {}, calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches, showroom = createShowroom(menu.area, calm);
+  const pose = {}, showroom = createShowroom(menu.area, calm);
   const filming = createFilming({ get sim() { return sim; }, stage, cars, choice, light, get home() { return menu.home; } }, calm);
   const shopping = createShopping({ get sim() { return sim; }, stage, showroom, get page() { return menu.page; }, screen }, calm);
   function draw(blend, dt, time) {
@@ -384,6 +385,7 @@ async function start() {
     const seen = Object.assign({ len: state.car.len, h: state.car.h, maxSpeed: params.maxSpeed, boosting: state.boosting }, pose);
     const view = stage.look(sim, seen, { camera, zoom: save.opts.zoom, time, around: crawling.frame(dt), driver: seating.now }, dt);
     view.roll = tilt.horizon(tilting() && !camera.top, opts(), dt);
+    view.ride = !calm;
     stage.draw(sim, pose, view, dt, sounds.sound);
     hud.follow(stage.spot(), dt);
     loading.done();
@@ -413,7 +415,7 @@ async function start() {
     }
     if (paused) return;
     draw(loop.advance(seconds), Math.min(seconds, 0.05), now / 1000);
-    if (!(sim.state.cd > 2)) renderer.setRatio(sharp.frame(seconds)); // the first second is always slow
+    if (!(sim.state.cd > 2)) renderer.setRatio(sharp.frame(seconds), sharp.most); // the first second is always slow
     rate.frame(seconds, sharp, renderer.info, !(sim.state.cd > 2));
     if (ended) { const d = ended; ended = undefined; results(d); return; }
     flush();

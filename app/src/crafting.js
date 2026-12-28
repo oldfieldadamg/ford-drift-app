@@ -8,14 +8,15 @@ import { sanitizeLook } from './physics/cars.js';
 import { createArrow } from './render/arrow.js';
 import { ask } from './ui/ask.js';
 import { el } from './ui/dom.js';
-import { DETAIL } from './workshop/build.js';
-import { carFileName, draftOfFile, draftOfGame, draftOfModel, finish, lookOfDraft, modelOf, rebuild, tooHeavy } from './workshop/draft.js';
-import { readFiles, readText } from './workshop/import.js';
 
 const TUNES = ['tuneBy', 'tuneTag', 'myTune', 'edits'], EVERYTHING = [...TUNES, 'parts', 'free', 'colorBy', 'lookBy', 'driveBy', 'perfCls', 'presets'];
 const LONG = 60000; // characters: a longer share code is too much for most chat apps
 const START = 'Open a 3D model to make a car of it, or change one of your cars.';
 const breathe = () => new Promise(done => requestAnimationFrame(() => setTimeout(done)));
+let shop; // workshop/tools.js. There is no car on the bench before it is loaded
+async function open() {
+  try { shop ||= await import('./workshop/tools.js'); } catch (e) { console.info(e); throw new Error('The workshop could not be loaded. Check your connection and try again.'); }
+}
 let simplifier;
 const ready = async () => { simplifier ||= (await import('three/addons/libs/meshopt_simplifier.module.js')).MeshoptSimplifier; await simplifier.ready; return simplifier; };
 
@@ -27,7 +28,7 @@ export function createCrafting(m) {
 
   /** What stands on the screen: the car on the bench while the page is open, or else the car in use. */
   function present() {
-    if (up && draft) { stage.setCar(modelOf(draft), { extra: arrow.before(draft.file.dims) }); stage.dress(m.sim, lookOfDraft(draft)); onBench = true; } else if (onBench && cars.shown) { cars.stand(); stage.dress(m.sim); onBench = false; }
+    if (up && draft) { stage.setCar(shop.modelOf(draft), { extra: arrow.before(draft.file.dims) }); stage.dress(m.sim, shop.lookOfDraft(draft)); onBench = true; } else if (onBench && cars.shown) { cars.stand(); stage.dress(m.sim); onBench = false; }
   }
   /** One piece of work at a time, with "busy" on the screen. */
   async function job(text, work) {
@@ -36,7 +37,7 @@ export function createCrafting(m) {
     say(text);
     m.menu.redraw();
     await breathe();
-    try { await work(); } catch (e) { console.info(e); say(e.message, true); }
+    try { await open(); await work(); } catch (e) { console.info(e); say(e.message, true); }
     working = m.menu.busy = false;
     m.menu.redraw();
   }
@@ -68,11 +69,11 @@ export function createCrafting(m) {
     m.changed();
   }
   const save = go => draft && job('Saving', async () => {
-    const file = finish(draft), text = name(draft);
+    const file = shop.finish(draft), text = name(draft);
     await keep(file);
     draft.file.created = file.created;
     draft.fresh = draft.changed = false;
-    await use(file.uid, modelOf(draft));
+    await use(file.uid, shop.modelOf(draft));
     say(`\u201c${text}\u201d is saved and picked.`);
   }).then(() => { if (go && !note.bad) m.start(); });
 
@@ -85,9 +86,9 @@ export function createCrafting(m) {
     const bad = [];
     let last, lighter = 0, made = 0, added = 0;
     for (const f of list) try {
-      const d = draftOfFile(f);
-      if (tooHeavy(d)) { d.set.detail = DETAIL[0][0]; rebuild(d, await ready()); lighter++; }
-      await keep(finish(d));
+      const d = shop.draftOfFile(f);
+      if (shop.tooHeavy(d)) { d.set.detail = shop.DETAIL[0][0]; shop.rebuild(d, await ready()); lighter++; }
+      await keep(shop.finish(d));
       last ||= d;
       made++;
       await breathe();
@@ -96,7 +97,7 @@ export function createCrafting(m) {
     if (added) m.changed();
     const n = made + added;
     if (last && draft?.file.uid === last.file.uid) draft = null;
-    if (last) await use(last.file.uid, modelOf(last)); else if (added) await use(choice.car);
+    if (last) await use(last.file.uid, shop.modelOf(last)); else if (added) await use(choice.car);
     const what = !many && last ? `\u201c${last.file.name}\u201d${last.file.author ? ` by ${last.file.author}` : ''} is in your garage and picked.` : n > 0 ? `${n} imported${last ? `, and \u201c${last.file.name}\u201d is picked` : ''}.${added ? ' Tracks are on the DRIVE page.' : ''}` : 'Nothing was imported.';
     say([what, lighter && 'A very heavy model was made lighter.', bad.length && `This did not work: ${bad.join(', ')}.`, skipped.length && many && `${skipped.length} other files were left out.`].filter(Boolean).join(' '), bad.length > 0);
   }
@@ -104,28 +105,28 @@ export function createCrafting(m) {
     const code = findCode(text);
     if (!up) m.menu.show('workshop');
     if (/^FRD1:T:/i.test(code)) { m.openTrack(code); return; }
-    await job('Reading the car', async () => { await take(await readText(text, code)); pasted = ''; });
+    await job('Reading the car', async () => { await take(await shop.readText(text, code)); pasted = ''; });
   }
   async function importFiles(list) {
     const files = [...list];
     if (!files.length) return;
     if (!up) m.menu.show('workshop');
     await job(`Reading ${files[0].name}`, async () => {
-      const found = await readFiles(files);
+      const found = await shop.readFiles(files);
       if (!found.model) { await take(found); return; }
       if (!await mayGo()) { say(''); return; }
-      const d = draftOfModel(found.model.name, found.model.src, String(m.sim.save.driver || '').slice(0, 40));
-      rebuild(d, await ready());
+      const d = shop.draftOfModel(found.model.name, found.model.src, String(m.sim.save.driver || '').slice(0, 40));
+      shop.rebuild(d, await ready());
       bench(d, true);
       say('The orange arrow must point away from the nose. If it does not, change \u201cFront\u201d and \u201cTop\u201d. Then set weight and power, and save.');
     });
   }
   async function fileOf(id) {
-    const file = id ? await loadCarFile(id) : finish(draft);
+    const file = id ? await loadCarFile(id) : shop.finish(draft);
     if (!file) throw new Error('That car is no longer stored in this browser.');
     return file;
   }
-  const asFile = file => new File([JSON.stringify(file)], carFileName(file.name), { type: 'application/json' });
+  const asFile = file => new File([JSON.stringify(file)], shop.carFileName(file.name), { type: 'application/json' });
 
   let hovering = false;
   const dropped = e => e.dataTransfer?.types?.includes('Files') && m.menu.open && !document.querySelector('dialog[open], #builder:not([hidden])');
@@ -147,11 +148,11 @@ export function createCrafting(m) {
     /** The page opens or closes. The car on the bench stays there. */
     show(on) { if (up === on) return; up = on; if (on && !draft) say(START); present(); },
     /** After a change that is only seen (paint), only written down (words), or needs the model again. */
-    touch() { draft.changed = true; m.menu.bar(); }, dress() { this.touch(); stage.dress(m.sim, lookOfDraft(draft)); }, repaint() { this.touch(); present(); },
+    touch() { draft.changed = true; m.menu.bar(); }, dress() { this.touch(); stage.dress(m.sim, shop.lookOfDraft(draft)); }, repaint() { this.touch(); present(); },
     set: change => job('Building the car', async () => {
       const before = { ...draft.set };
       Object.assign(draft.set, change);
-      try { rebuild(draft, await ready()); } catch (e) { draft.set = before; throw e; }
+      try { shop.rebuild(draft, await ready()); } catch (e) { draft.set = before; throw e; }
       draft.changed = true;
       present();
       say('Done. Check that the arrow points away from the nose.');
@@ -161,7 +162,7 @@ export function createCrafting(m) {
     async edit(id) {
       if (draft?.file.uid === id) { present(); return; }
       if (await mayGo()) await job('Opening the car', async () => {
-        const d = draftOfFile(await fileOf(id));
+        const d = shop.draftOfFile(await fileOf(id));
         d.file.look = { ...d.file.look, ...sanitizeLook(m.sim.save.lookBy?.[id]) };
         bench(d);
         say(cars.kept.has(id) ? `This is \u201c${name(d)}\u201d. SAVE changes the car in your garage.` : `This is \u201c${name(d)}\u201d from v4.8. What you save here is a copy: v4.8 keeps its own.`);
@@ -169,7 +170,7 @@ export function createCrafting(m) {
     },
     async copy(id) {
       if (await mayGo()) await job('Copying the car', async () => {
-        bench(draftOfGame(await cars.load(id), m.sim.garage.published(id)), true);
+        bench(shop.draftOfGame(await cars.load(id), m.sim.garage.published(id)), true);
         say('A copy of a car of the game. The maker of the 3D model stays named in it.');
       });
     },
@@ -181,7 +182,7 @@ export function createCrafting(m) {
       say(`Exported as ${file.name}. It opens in this game and in v4.8.`);
     }),
     async share(id) {
-      try { const file = asFile(await fileOf(id)); await navigator.share({ files: [file], title: file.name }); say('Shared.'); } catch (e) { say(e.name === 'AbortError' ? 'Not shared.' : 'This device cannot share the file. Export it instead.', e.name !== 'AbortError'); }
+      try { await open(); const file = asFile(await fileOf(id)); await navigator.share({ files: [file], title: file.name }); say('Shared.'); } catch (e) { say(e.name === 'AbortError' ? 'Not shared.' : 'This device cannot share the file. Export it instead.', e.name !== 'AbortError'); }
       m.menu.redraw();
     },
     code: id => job('Making the code', async () => {

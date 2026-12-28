@@ -37,14 +37,14 @@ export function buildRockTrail(X) {
     }
   }
   const spot = () => { const x = -300 + rnd() * (T.ww + 600), z = -300 + rnd() * (T.wh + 600); return [x, z, onTrail(x, z).d]; };
-  for (let k = 0, placed = 0; placed < 210 && k < 2500; k++) { // sage and juniper
+  if (!X.dressed) for (let k = 0, placed = 0; placed < 210 && k < 2500; k++) { // sage and juniper
     const [x, z, d] = spot(), tall = rnd() < 0.3, r = tall ? 9 + rnd() * 9 : 3 + rnd() * 4, g = 0.8 + rnd() * 0.4;
     if (d < 9 || d < 24 && rnd() < 0.55) continue;
     placed++;
     const colour = GREEN.map(v => v * g * (tall ? 0.8 : 1.25)), h = elevAt(T, x, z);
     if (tall) { X.flat.cyl(x, h - 2, z, 1.4, r * 0.7, 5, WOOD, 0); X.flat.blob(x, h + r * 1.05, z, r * 0.8, r * 0.85, r * 0.8, 7, colour, 0, rnd); } else X.flat.blob(x, h + r * 0.35, z, r, r * 0.55, r, 6, colour, 0, rnd);
   }
-  for (let k = 0, placed = 0; placed < 120 && k < 1500; k++) {
+  if (!X.dressed) for (let k = 0, placed = 0; placed < 120 && k < 1500; k++) {
     const [x, z, d] = spot(), r = 4 + rnd() * rnd() * 26;
     if (d < 12 || d < 20 && r > 12) continue;
     placed++;

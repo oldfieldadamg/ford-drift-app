@@ -1,4 +1,4 @@
-// Writes app/data/colliders/<track>.json: what a car can hit on the tracks that were measured from the air.
+// Writes app/data/colliders/<track>.json: what a car can hit on the tracks that were measured from the air. The real circuits have tools/circuits/solid.mjs.
 //   node tools/survey/solid.mjs   after ebisu-minami.py or a change to world/build/venue.js; then node tools/track-cards.mjs
 import fs from 'node:fs';
 import { createState } from '../../app/src/physics/state.js';
@@ -9,6 +9,7 @@ import { solidOf } from '../../app/src/world/solid.js';
 const data = new URL('../../app/data/', import.meta.url);
 for (const file of fs.readdirSync(new URL('tracks/', data)).filter(n => n.startsWith('survey-'))) {
   const key = file.slice(7, -5), real = { [key]: JSON.parse(fs.readFileSync(new URL(`tracks/${file}`, data), 'utf8')) };
+  if (real[key].circuit) continue;
   const sim = createState({ save: undefined, colliders: {}, real, touge: { areas: {}, tracks: {} }, random: () => 0.5, now: () => 0, input: () => ({}), ghost: () => null, emit() {} });
   const world = buildWorld({ key, track: prepTrack(sim, key), pad: sim.SKID, zones: true }), solid = solidOf(world);
   fs.writeFileSync(new URL(`colliders/${key}.json`, data), `${JSON.stringify(solid)}\n`);

@@ -16,6 +16,7 @@ export function buildNature(X){
    main.cyl(x,0,z,1.8,hgt*0.32,6,[.28,.18,.1],0);
    if(pine){for(let l=0;l<3;l++){const r=(hgt*0.28)*(1-l*0.22),yy=hgt*0.22+l*hgt*0.24;main.cone(x,yy,z,r,hgt*0.36,9,gc,0);}}
    else{main.blob(x,hgt*0.55,z,hgt*0.3,hgt*0.28,hgt*0.3,9,gc,0,rnd,true);}
+   if(X.groves){main.a.length=ta0;X.planted.push([x,z,hgt,g]);continue;} // grown ones stand there, groves.js
    animTag(main,ta0,2,(x*0.013+z*0.007)%6.28);
   }
   if(pine)for(let k=0,placed=0;placed<Math.round(70*areaK)&&k<2000*areaK;k++){
@@ -42,7 +43,7 @@ export function buildNature(X){
    const cs=capBeg(X);main.cyl(p[0],0,p[1],1.2,70,6,[.35,.36,.4],10);main.box(p[0],72,p[1],14,3,5,[.2,.2,.24],0);main.box(p[0],70.2,p[1],12,0.8,4,[1,.96,.8],2);capEnd(X,cs,p[0],p[1],'flood',0);}
  }
  // mountains (real terrain replaces them on the touge)
- if(!T.dem){const layers=[{R:7000*mk,A:1000,col:E.mtn[1]}].concat(E.dirt&&!T.park?[{R:4300*mk,A:480,col:E.mtn[0]}]:[]);
+ if(!T.dem){const layers=[{R:7000*mk,A:1000*(E.peaks??1),col:E.mtn[1]}].concat(E.dirt&&!T.park?[{R:4300*mk,A:480,col:E.mtn[0]}]:[]);
   layers.forEach((L,li)=>{
    const SEG=96,ph=rnd()*6;
    const hAt=th=>L.A*(0.35+0.35*Math.abs(Math.sin(th*3+ph))+0.2*Math.abs(Math.sin(th*7+ph*2))+0.1*Math.sin(th*17+ph*3)*0.5+0.1);

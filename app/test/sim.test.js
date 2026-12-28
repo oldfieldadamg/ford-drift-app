@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import http from 'node:http';
 import { chromium } from 'playwright';
-import { data, recordings, replay, spread } from './load.js';
+import { data48, recordings, replay, spread } from './load.js';
 
 /** Numbers may differ by 0.000001, or by a rounding step where the recording has fewer decimals. Everything else must be the same. */
 function same(got, want, what, slack = 1e-6) {
@@ -46,7 +46,7 @@ test('races match the live game', async t => {
     await page.goto(`http://127.0.0.1:${server.address().port}/`);
     for (const name of names.filter(isRace)) {
       await t.test(name, async () => {
-        const rec = recordings[name], { colliders, cars, tracks } = data;
+        const rec = recordings[name], { colliders, cars, tracks } = data48;
         const files = { colliders: { [rec.track]: colliders[rec.track] }, cars: Object.fromEntries(rec.cars.map(id => [id, cars[id]])), tracks };
         matches(name, await page.evaluate(async ([r, d]) => {
           const { sim, ...run } = (await import('/app/test/replay.js')).replay(r, d);

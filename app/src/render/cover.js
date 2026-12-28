@@ -69,10 +69,10 @@ export function createCover() {
       uniforms.hullArches.value = hull.arches;
     },
     /** Before each picture. cars: groups in the scene, for the small picture. wanted: there is something in the air, and the eye is not in the car. */
-    prepare(gl, camera, cars, wanted) {
+    prepare(gl, camera, cars, wanted, width = gl.domElement.width, height = gl.domElement.height) {
       uniforms.cover.value.set(0, 0, 1, 1);
       if (!wanted && target) return; // the first one is made anyway, so that its shader is ready
-      const { width, height } = gl.domElement, small = Math.min(1, WIDEST / Math.max(width, height)), w = Math.max(1, Math.round(width * small)), h = Math.max(1, Math.round(height * small));
+      const small = Math.min(1, WIDEST / Math.max(width, height)), w = Math.max(1, Math.round(width * small)), h = Math.max(1, Math.round(height * small));
       if (!target) {
         target = new WebGLRenderTarget(w, h, { magFilter: NearestFilter, minFilter: NearestFilter, depthTexture: new DepthTexture(w, h, UnsignedIntType) });
         uniforms.coverMap.value = target.depthTexture;

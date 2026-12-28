@@ -1,6 +1,6 @@
 // The other cars in a race, from small copies of the models and in one draw together: near ones in some detail, the rest in one piece each.
 import { DRAWN } from './contact.js';
-import { BatchedMesh, Color, DoubleSide, Group, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, SRGBColorSpace, Vector4 } from 'three';
+import { BatchedMesh, Color, DoubleSide, Group, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, SRGBColorSpace, Vector3, Vector4 } from 'three';
 import { COVER } from './cover.js';
 import { mergedGeometry, smallGeometry } from './car-mesh.js';
 import { GLASS, LIGHT, METAL, PAINT, TAIL } from './materials.js';
@@ -43,7 +43,7 @@ export function createOthers() {
   body.add(inner);
   inner.position.y = -ROLL_AT;
   tipped.matrixAutoUpdate = false;
-  let batch, shadows, shadowOf, shapes, wheelsOf, ghost;
+  let batch, shadows, shadowOf, shapes, wheelsOf, ghost, boxes, spots;
 
   function place(pose, cgHeight) {
     car.position.set(pose.x, pose.z + pose.rise, pose.y);
@@ -57,6 +57,7 @@ export function createOthers() {
   function clear() {
     for (const b of [batch, shadows]) if (b) { group.remove(b); b.dispose(); }
     batch = shadows = undefined;
+    group.userData.movers = [];
   }
   return {
     group,
@@ -79,6 +80,8 @@ export function createOthers() {
       shadows.layers.enable(COVER);
       shadowOf = Object.fromEntries(all.map(([id, g]) => [id, shadows.addGeometry(g.far)]));
       shapes = Object.fromEntries(all.map(([id, g]) => [id, Object.fromEntries(Object.entries(g).map(([name, geometry]) => [name, batch.addGeometry(geometry)]))]));
+      boxes = Object.fromEntries(all.map(([id, g]) => { g.far.computeBoundingBox(); const { min, max } = g.far.boundingBox; return [id, { from: new Vector3(min.x - 1, 0.6, min.z - 1), to: max.clone().addScalar(1) }]; }));
+      spots = Array.from({ length: count }, () => ({ matrix: new Matrix4() }));
       wheelsOf = Object.fromEntries(ids.map(id => [id, models[id].meta.wheels]));
       for (const g of list) g.dispose();
       for (let i = 0; i < count * 5; i++) { batch.addInstance(0); batch.setVisibleAt(i, false); batch.setColorAt(i, tint.set(1, 1, 1, 1)); }
@@ -88,6 +91,7 @@ export function createOthers() {
     update(list, at, lock, most) {
       if (!batch) return;
       const far = o => Math.hypot(o.pose.x - at.x, o.pose.y - at.y), close = list.map(o => [far(o), o]).sort((a, b) => a[0] - b[0]).slice(0, most).filter(([d]) => d < DETAIL).map(([, o]) => o);
+      group.userData.movers = []; // the cars that are seen, for render/rebuild.js
       for (let i = 0; i < batch.instanceCount / 5; i++) {
         const o = list[i], shape = o && shapes[o.id], n = i * 5, seen = !!shape && far(o) < SEEN, detail = seen && close.includes(o);
         batch.setVisibleAt(n, seen);
@@ -97,6 +101,8 @@ export function createOthers() {
         place(o.pose, o.cgHeight);
         batch.setGeometryIdAt(n, detail ? shape.body : shape.far);
         batch.setMatrixAt(n, inner.matrixWorld);
+        spots[i].matrix.copy(inner.matrixWorld);
+        group.userData.movers.push(Object.assign(spots[i], boxes[o.id]));
         shadows.setGeometryIdAt(i, shadowOf[o.id]);
         shadows.setMatrixAt(i, inner.matrixWorld);
         paint.setRGB(...o.colour, SRGBColorSpace);

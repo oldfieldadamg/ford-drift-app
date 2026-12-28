@@ -30,14 +30,14 @@ const MODELS = {
   },
 };
 
-/** 12-number vertices as three.js geometry; picture: keep the uv instead of colour and material. phase is 1 on flag cloth. */
+/** 12-number vertices as three.js geometry; picture: keep the uv instead of colour and material. phase is 1 on flag cloth. A material from 100 to 101: cloth, and how far it is from its pole. */
 export function toGeometry(a, picture) {
-  const n = a.length / 12, position = new Float32Array(n * 3), normal = new Float32Array(n * 3), rest = picture ? new Float32Array(n * 2) : new Uint8Array(n * 4), phase = new Uint8Array(n);
+  const n = a.length / 12, position = new Float32Array(n * 3), normal = new Float32Array(n * 3), rest = picture ? new Float32Array(n * 2) : new Uint8Array(n * 4), phase = new (picture ? Float32Array : Uint8Array)(n);
   for (let i = 0; i < n; i++) {
     const v = a.slice(i * 12, i * 12 + 12);
     position.set(v.slice(0, 3), i * 3);
     normal.set(v.slice(3, 6), i * 3);
-    phase[i] = v[11] >= 60 ? 1 : 0;
+    phase[i] = v[11] >= 100 ? v[11] - 99 : v[11] >= 60 ? 1 : 0;
     if (picture) rest.set(v.slice(9, 11), i * 2);
     else rest.set([v[6] * 255, v[7] * 255, v[8] * 255, v[11]], i * 4);
   }
@@ -62,7 +62,7 @@ export function placeObject(out, thing, ground, extraTurn = 0) {
   return extraTurn ? out.multiply(turn.makeRotationY(extraTurn)) : out;
 }
 
-/** world: from buildWorld. materials: { shape, fr, dh, glh }. height(x, y): ground. */
+/** world: from buildWorld. materials: { shape, fr, dh, glh, cloth }. height(x, y): ground. */
 export function createObjects(world, materials, height) {
   const shapes = { ...world.shapes };
   for (const [name, build] of Object.entries(MODELS)) { const m = new MeshB(); build(m); shapes[name] = { vertices: m.a, texture: '' }; }
@@ -70,8 +70,8 @@ export function createObjects(world, materials, height) {
   for (const o of world.objects) for (const p of o.parts) uses[p] = (uses[p] || 0) + 1;
 
   const meshes = {}, ids = {};
-  for (const texture of ['', 'fr', 'dh', 'glh']) {
-    const mine = Object.entries(shapes).filter(([, s]) => s.texture === texture);
+  for (const texture of ['', 'fr', 'dh', 'glh', 'cloth']) {
+    const mine = Object.entries(shapes).filter(([k, s]) => s.texture === texture && (!texture || uses[k]));
     if (!mine.length) continue;
     const count = mine.reduce((n, [k]) => n + (uses[k] || 0), texture ? 0 : SPARE);
     const mesh = meshes[texture] = new BatchedMesh(count, mine.reduce((n, [, s]) => n + s.vertices.length / 12, 0), 0, materials[texture || 'shape']);

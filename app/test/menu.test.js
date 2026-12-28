@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import news from '../data/whats-new.json' with { type: 'json' };
 import cards from '../data/track-cards.json' with { type: 'json' };
+import drawings from '../data/track-drawings.json' with { type: 'json' };
+import { line } from '../src/core/track-card.js';
 import { TRACKS, choose, weatherFor } from '../src/core/choose.js';
 import { VERSION } from '../src/core/version.js';
 import { nearest } from '../src/ui/focus.js';
@@ -38,8 +40,14 @@ test('a setting shows what is saved, and nonsense shows the default', () => {
 
 test('every track has a card, and this version has news', () => {
   assert.deepEqual(Object.keys(cards).sort(), Object.keys(TRACKS).sort());
-  for (const [id, c] of Object.entries(cards)) assert.ok(c.name && c.desc && (c.layouts || c.road), id);
+  assert.deepEqual(Object.keys(drawings), Object.keys(cards));
+  for (const [id, c] of Object.entries(cards)) assert.ok(c.name && c.desc && (c.layouts ? Object.keys(c.layouts).every(k => drawings[id].layouts[k].pad) : drawings[id].road), id);
   assert.ok(news[VERSION].length);
+});
+
+test('the drawing of a track goes through its points, written as short steps', () => {
+  const points = [[10, 11.34], [10.5, 11.3], [230, 0.04], [0.2, 148.8], [-3, 149]], path = line(points, p => p.map(v => Math.round(v * 10) / 10), true);
+  assert.equal(path, 'M10 11.3l.5 0 219.5-11.3-229.8 148.8-3.2 .2Z');
 });
 
 test('live tuning: every slider is in one group, and no group is empty', () => {

@@ -43,15 +43,15 @@ test('a driver who brakes only on red gets round without leaving the road', () =
 });
 
 test('red starts earlier the faster you go, and in the rain', () => {
-  const dry = startOn(GT3, 'laguna'), wet = startOn(GT3, 'laguna', { sky: 'rain' }), reds = [70, 90, 110].map(mph => shown(dry, 500, mph).red);
+  const dry = startOn(GT3, 'laguna'), wet = startOn(GT3, 'laguna', { sky: 'rain' }), reds = [70, 90, 110].map(mph => shown(dry, 313, mph).red);
   assert.ok(reds[0] > reds[1] + 5 && reds[1] > reds[2] + 5 && reds[2] < 90, reds.join(', '));
-  assert.ok(shown(wet, 500, 90).red < reds[1] - 5);
+  assert.ok(shown(wet, 313, 90).red < reds[1] - 5);
 });
 
 test('green on a straight, pink when it is too late, and nothing against the direction, in Drift or on a pad', () => {
   const sim = startOn(GT3, 'laguna');
-  assert.equal(shown(sim, 500, 60).zone[0], GO);
-  assert.equal(shown(sim, 640, 150).zone[0], LATE);
+  assert.equal(shown(sim, 313, 60).zone[0], GO);
+  assert.equal(shown(sim, 453, 150).zone[0], LATE);
   sim.state.a += Math.PI;
   assert.equal(sim.guide.ahead(3200), null);
   assert.equal(startOn('mustang', 'depot', { mode: 'drift' }).guide.ahead(3200), null);
@@ -59,7 +59,7 @@ test('green on a straight, pink when it is too late, and nothing against the dir
 });
 
 test('the zones follow a tune made during the run', () => {
-  const sim = startOn('mustang', 'laguna'), before = shown(sim, 500, 90).red;
+  const sim = startOn('mustang', 'laguna'), before = shown(sim, 313, 90).red;
   sim.params.grip *= 0.5;
-  assert.ok(shown(sim, 500, 90).red < before - 5);
+  assert.ok(shown(sim, 313, 90).red < before - 5);
 });

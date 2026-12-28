@@ -7,18 +7,19 @@ const json = f => JSON.parse(fs.readFileSync(new URL(f, dir), 'utf8'));
 const folder = f => Object.fromEntries(fs.readdirSync(new URL(f, dir)).filter(n => n.endsWith('.json')).map(n => [n.slice(0, -5), json(f + n)]));
 
 function allTracks() { // each mountain and each measured track is its own file
-  const { real, ...rest } = folder('data/tracks/'), measured = k => k.startsWith('survey-'), parts = Object.keys(rest).filter(k => !measured(k)).map(k => rest[k]);
-  return { real: { ...real, ...Object.fromEntries(Object.keys(rest).filter(measured).map(k => [k.slice(7), rest[k]])) }, touge: { areas: Object.assign({}, ...parts.map(p => p.areas)), tracks: Object.assign({}, ...parts.map(p => p.tracks)) } };
+  const rest = folder('data/tracks/'), measured = k => k.startsWith('survey-'), parts = Object.keys(rest).filter(k => !measured(k)).map(k => rest[k]);
+  return { real: Object.fromEntries(Object.keys(rest).filter(measured).map(k => [k.slice(7), rest[k]])), touge: { areas: Object.assign({}, ...parts.map(p => p.areas)), tracks: Object.assign({}, ...parts.map(p => p.tracks)) } };
 }
 
 export const recordings = folder('test/golden/');
 export const live = folder('test/live/');
 // anyPart: these tests are about the physics, so every slider is open. What the SHOP opens is in parts.test.js.
 export const data = { anyPart: true, colliders: folder('data/colliders/'), cars: folder('data/cars/'), tracks: allTracks(), models: folder('data/models/') };
+export const data48 = { ...data, colliders: { ...data.colliders, ...live['circuits-solid'] }, tracks: { ...data.tracks, real: live.circuits } }; // the recordings drove on v4.8's flat circuits
 
 export { seeded } from './replay.js';
 export const inputsOf = rec => rec.inputs || recordings[rec.inputsFrom].inputs;
-export const replay = (rec, options) => replayWith(rec, data, { inputs: inputsOf(rec), ...options });
+export const replay = (rec, options) => replayWith(rec, data48, { inputs: inputsOf(rec), ...options });
 
 // Largest distance between two runs, in game units (10 units = 1 m).
 export const spread = (a, b) => Math.max(...a.map((s, i) => Math.hypot(s.x - b[i].x, s.y - b[i].y)));
