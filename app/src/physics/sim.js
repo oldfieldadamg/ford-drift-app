@@ -106,6 +106,7 @@ export function createSim({ save, colliders = {}, tracks = {}, cars = {}, drafts
     pressure: () => nextPressure(sim), // lets air out of the tyres, or pumps them up again
     winch: () => gear.askWinch(sim), // hooks it on, or lets go
     get hasLow() { return hasLow(sim); }, // a truck with a low range, where it can use it
+    get hasCamp() { return !!sim.G?.low && ['tent', 'awning'].some(k => sim.P.kit?.on.includes(k)); }, // something to unfold while the truck stands
     get hasWinch() { return !!sim.G?.low && !!sim.P.kit?.on.includes('winch'); },
     reset: () => v35Reset(sim), // back onto the track
     finish() { if (sim.mode === 'play') finishSession(sim); }, // ends the run early and banks the chain

@@ -10,7 +10,7 @@ import { v48NoKit } from './cars.js';
 import { v4pAutoCls } from './drivetrain.js';
 import { askWinch, winchStep } from './winch.js';
 
-export const GROUPS = { engine: 'Engine', drive: 'Drivetrain', body: 'Suspension', tyres: 'Tyres', brakes: 'Brakes', weight: 'Weight', trail: 'Off-road' };
+export const GROUPS = { engine: 'Engine', drive: 'Drivetrain', body: 'Chassis', tyres: 'Tyres', brakes: 'Brakes', weight: 'Weight', trail: 'Trail', camp: 'Camp' };
 const SPRINGS = ['sprF', 'sprR', 'dmpF', 'dmpR', 'ride'], BARS = ['arbF', 'arbR'], CAMBER = ['camF', 'camR'], LOCK = ['lockP', 'lockC', 'preload'];
 
 // Parts that several cars share.
@@ -43,12 +43,19 @@ const onTrucks = own => {
     sliders: { n: 'Rock sliders', acc: 'sliders', est: 'weight' },
     skids: { n: 'Skid plates', acc: 'skids' },
     snorkel: { n: 'Snorkel', acc: 'snorkel', kg: 5, says: 'Air from roof height' },
-    rack: { n: 'Rack', acc: 'rack' },
-    lightbar: { n: '50-inch light bar', acc: 'bar', usd: 1500, est: 'price, and 3 lb of brackets', kg: 9.8, says: '39,430 lumens', d: 'Baja Designs OnX6+, above the windscreen. Lights the ground far ahead in the dark and at dusk.', src: 'Baja Designs' },
-    tent: { n: 'Rooftop tent', acc: 'tent', needs: 'rack', usd: 3395, kg: 61.2, d: 'Roofnest Falcon, 135 lb in a shell of 85 by 50 by 6.5 inches. All of it high up: the truck leans and tips sooner.', src: 'Roofnest' },
-    boards: { n: 'Traction boards', acc: 'boards', needs: 'rack', usd: 330, est: 'price', kg: 6.8, d: 'A pair of MAXTRAX MKII, 45 inches long. Here they only ride along, on the rack or beside the tent.', src: 'MAXTRAX' },
+    lightbar: { n: '50-inch light bar', acc: 'bar', usd: 1500, est: 'price, and 3 lb of brackets', kg: 9.8, says: '39,430 lumens', d: 'Baja Designs OnX6+, above the windshield. Lights the ground far ahead in the dark and at dusk.', src: 'Baja Designs' },
+    pods: { n: 'Windshield lamps', acc: 'pods', usd: 382, est: 'weight', kg: 1.6, says: '2 x 3,200 lumens', d: 'Two Baja Designs Squadron Sport on brackets at the foot of the windshield. In this game they are for the look: the light bar is the one that lights the trail.', src: 'Baja Designs' },
+    flag: { n: 'Dune flag', acc: 'flag', usd: 40, est: 'price and weight', kg: 0.5, says: '10 ft above the ground', d: 'An orange flag on a whip, so that others see you behind a crest. The dunes of Silver Lake let no truck in without one.', src: 'Silver Lake Sand Dunes' },
+    rack: { n: 'Rack', acc: 'rack', g: 'camp' },
+    tent: { n: 'Rooftop tent', acc: 'tent', g: 'camp', needs: 'rack', usd: 3395, kg: 61.2, d: 'Roofnest Falcon, 135 lb in a shell of 85 by 50 by 6.5 inches. All of it high up: the truck leans and tips sooner. Off-road it opens while you stand: MAKE CAMP in the pause menu, or J.', src: 'Roofnest' },
+    awning: { n: '270\u00b0 awning', acc: 'awning', g: 'camp', needs: 'rack', usd: 1800, kg: 18.5, d: 'Alu-Cab Shadow Awn with arms of 2 m: 66 square feet of shade beside and behind the truck. Off-road it opens while you stand: MAKE CAMP in the pause menu, or J.', src: 'Alu-Cab, OK4WD' },
+    boxes: { n: 'Two storage boxes', acc: 'boxes', g: 'camp', usd: 140, est: '20 lb of things in each', kg: 25.4, d: 'Front Runner Wolf Pack Pro, 20 inches long, strapped down side by side.', src: 'Front Runner' },
+    cans: { n: 'Fuel and water', acc: 'cans', g: 'camp', needs: 'rack', usd: 300, est: 'price and weight of plate and mounts', kg: 21, d: 'Two RotopaX of 2 gallons, 17 by 13.5 by 3 inches: red for gas, blue for water, both full.', src: 'RotopaX, REI' },
+    boards: { n: 'Traction boards', acc: 'boards', g: 'camp', needs: 'rack', usd: 330, est: 'price', kg: 6.8, d: 'A pair of MAXTRAX MKII, 45 inches long. Here they only ride along, on the rack or beside the tent.', src: 'MAXTRAX' },
+    jack: { n: 'Farm jack', acc: 'jack', g: 'camp', usd: 234, est: 'price and weight of the mount', kg: 16, d: 'Hi-Lift, 48 inches, 28 lb of cast steel. Here it only rides along.', src: 'Hi-Lift, RealTruck' },
+    shovel: { n: 'Shovel', acc: 'shovel', g: 'camp', needs: 'rack', usd: 190, est: 'weight, and price of the clamps', kg: 2.7, d: '40 inches with a D grip, like Krazy Beaver\u2019s, in two clamps on the rack.', src: 'Krazy Beaver' },
   };
-  return Object.fromEntries(Object.entries(all).map(([id, p]) => [id, { g: 'trail', ...p, ...own[id] }]));
+  return Object.fromEntries(Object.keys({ ...all, ...own }).map(id => [id, { g: 'trail', ...all[id], ...own[id] }]));
 };
 
 const CARS = {
@@ -181,8 +188,8 @@ const CARS = {
       rearbar: { usd: 1899, est: 'weight of the bumper that comes off, 70 lb', kg: 14, d: 'ADD Bomber, 101 lb of steel and aluminium. It ends higher above the ground.', src: 'Addictive Desert Designs' },
       sliders: { usd: 1400, est: 'price, and 65 lb of running boards that come off', kg: 65.8, d: 'As White Knuckle builds them: a 2 x 3 inch tube along the sill, a round one outside it, about 105 lb a side.', src: 'White Knuckle' },
       skids: { usd: 960, kg: 39.9, d: 'RCI, 10 gauge steel under engine and gearbox: 88 lb, as low as weight can be.', src: 'RCI' },
-      snorkel: { usd: 697, est: 'weight, and that the Mishimoto for the Raptor of 2017 to 2020 fits', d: 'The engine breathes at roof height and not at the wing. Engines do not drown in this game, so here it is for the look.', src: 'Mishimoto' },
-      rack: { n: 'Bed rack', usd: 1999, kg: 34.1, d: 'Front Runner Slimline II on posts over the bed, 62 by 53 inches, 75 lb. Carries the tent and the boards.', src: 'Front Runner' },
+      snorkel: { usd: 697, est: 'weight, and that the Mishimoto for the Raptor of 2017 to 2020 fits', d: 'On the left, where a Raptor\u2019s air box is. The engine breathes at roof height and not at the wing. Engines do not drown in this game, so here it is for the look.', src: 'Mishimoto' },
+      rack: { n: 'Bed rack', usd: 2999, est: 'weight and height', kg: 60, d: 'After ADD\u2019s Lander: a bent tube on each side, plates with long holes for whatever you bolt on, and four bars across, just below the roof. Carries tent, awning, cans and boards.', src: 'Addictive Desert Designs' },
     }),
   },
   ford_bronco_4dr_2022: {
@@ -200,7 +207,9 @@ const CARS = {
       sliders: { usd: 1061, kg: 48, d: 'As LOD builds them: a 2 inch tube along the sill and a 1 3/4 inch one outside it that takes the rock, about 53 lb a side.', src: 'LOD Offroad' },
       skids: { usd: 1100, kg: 51.7, d: 'RCI, 3/16 inch steel from the nose to the transfer case: 114 lb, as low as weight can be.', src: 'RCI' },
       snorkel: { usd: 578, est: 'weight', d: 'Mishimoto Borne. The engine breathes at roof height and not at the wing. Engines do not drown in this game, so here it is for the look.', src: 'Mishimoto' },
-      rack: { n: 'Roof rack', usd: 2199, kg: 43.3, d: 'Front Runner Slimline II, 54 by 101 inches, 95 lb, 4 inches above the roof. Carries the tent and the boards.', src: 'Front Runner' },
+      rack: { n: 'Roof rack', usd: 2199, kg: 43.3, d: 'Front Runner Slimline II, 54 by 101 inches, 95 lb, 4 inches above the roof. Carries tent, awning, cans and boards.', src: 'Front Runner' },
+      cans: { slot: 'window', d: 'Two RotopaX of 2 gallons, 17 by 13.5 by 3 inches, on a plate over the left back window: red for gas, blue for water, both full. The ladder goes in the same place.' },
+      ladder: { n: 'Side ladder', acc: 'ladder', g: 'camp', slot: 'window', needs: 'rack', usd: 299, kg: 3.4, d: 'Front Runner\u2019s three steps beside the left back window, up to the rack. The cans go in the same place.', src: 'Front Runner' },
     }),
   },
 };

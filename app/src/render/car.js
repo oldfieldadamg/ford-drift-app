@@ -53,13 +53,12 @@ export function createCar(model, kinds, inside, shade) {
   inner.add(open);
   used.push(open.geometry);
 
-  let extras, extraKey = ''; // bumpers, rack and so on: one mesh in the scale of the body, whose own parts come off for them
+  let extras, camp, unfolded = 0, holds = ['', []], extraKey = ''; // bumpers, rack and so on: one mesh in the scale of the body, whose own parts come off for them
   /** on: names from physics/accessories.js. */
   function bolt(id, on) {
     const key = on.length ? `${id} ${on}` : '';
     if (key === extraKey) return;
     extraKey = key;
-    if (extras) { inner.remove(extras); extras.geometry.dispose(); extras = undefined; }
     const off = key && bolted.without(model, id, on), old = [bodyShape.geometry, solid.geometry, open.geometry], shut = bodyShape.geometry.getAttribute('shut');
     bodyShape = shape(parts.body, stays && off ? t => stays(t) && off(t) : off || stays);
     if (shut) bodyShape.geometry.setAttribute('shut', shut);
@@ -68,12 +67,27 @@ export function createCar(model, kinds, inside, shade) {
     open.geometry = shadowGeometry(bodyShape, parts.body, 0.6, GLASS);
     used.push(solid.geometry, open.geometry);
     for (const g of old) { g.dispose(); used.splice(used.indexOf(g), 1); }
-    if (!key) return;
-    const { geometry, materials } = bolted.accessories(id, on, parts.body);
-    extras = place(new Mesh(geometry, materials.map(k => kinds[k])), parts.body);
-    extras.castShadow = extras.receiveShadow = true;
-    extras.layers.enable(COVER);
-    inner.add(extras);
+    holds = [id, on];
+    extras = carry(extras, !!key, 0, unfolded > 0 ? k => !bolted.UNFOLDS.includes(k) : undefined);
+    if (unfolded) unfold(unfolded, true);
+  }
+  /** The accessories as one mesh in place of the one before. */
+  function carry(before, some, amount, draws) {
+    if (before) { inner.remove(before); before.geometry.dispose(); }
+    if (!some) return undefined;
+    const { geometry, materials } = bolted.accessories(...holds, parts.body, amount, draws), m = place(new Mesh(geometry, materials.map(k => kinds[k])), parts.body);
+    m.castShadow = m.receiveShadow = true;
+    m.layers.enable(COVER);
+    inner.add(m);
+    return m;
+  }
+  /** Tent and awning, 0 folded to 1 open: a mesh of their own while they are not folded. */
+  function unfold(amount, again) {
+    if (!bolted || !extras && !camp || amount === unfolded && !again) return;
+    const turned = !again && !unfolded !== !amount, some = holds[1].some(k => bolted.UNFOLDS.includes(k));
+    unfolded = amount;
+    if (turned) extras = carry(extras, holds[1].length > 0, 0, amount ? k => !bolted.UNFOLDS.includes(k) : undefined);
+    camp = carry(camp, amount > 0 && some, amount, k => bolted.UNFOLDS.includes(k));
   }
 
   let spare; // on the back door: the same tyre, with nothing to carry
@@ -225,6 +239,7 @@ export function createCar(model, kinds, inside, shade) {
       if (rubber) fitted();
       else for (const k of new Set(all.map(share))) addStyled('tyre', k, all.filter(i => share(i) === k), i => layout.w[i].r, i => layout.w[i].hw);
     },
+    unfold: amount => unfold(amount),
     /** state: { lock: front wheel angle at full steering, hand, braking, boosting, cgHeight, inside: seen from the driver's seat, open: a car with open wheels, whose driver sees them } */
     update(pose, state) {
       if (unwritten.length && ++pictures > 2) for (const write of unwritten.splice(0)) write(); // the sidewalls' letters hold up no first picture

@@ -57,7 +57,7 @@ Adam, Dec 27, 2026, picked "Shop and setup": real parts for each car, each with 
 
 **Our own estimates**, also marked in the SHOP: most fitted prices; nitrous (100 hp shot, 10 lb bottle, 12 kg); the brake bias valve; everything under "estimate" above.
 
-Bumpers, winch, racks and the rest of the group Off-road: `docs/accessories.md`.
+Bumpers, winch, racks and the rest of the groups Trail and Camp: `docs/accessories.md`.
 
 ## After a change
 
