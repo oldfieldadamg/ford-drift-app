@@ -32,11 +32,11 @@ export function createEndless({ track, phone = false }, materials) {
     woods: false, height: formula, group, land: ground, crowd: [],
     light(night, sky) { canopy.sun(sky); },
     /** state: sim.state. */
-    update(state) {
+    update(state, dt, view) {
       const x = state.x / METRE, z = state.y / METRE, i = Math.floor(x / C), j = Math.floor(z / C);
       if (Math.hypot((here[0] + 0.5) * C - x, (here[1] + 0.5) * C - z) > C * 0.95) { here = [i, j]; const lists = around(x, z); for (const [set, s] of sets) s.replant(lists[set]); canopy.replant(lists.all, state.x, state.y); }
       else if (state.sp > 5) ahead(x, z);
-      ground.update(state); for (const [, s] of sets) s.update(state);
+      ground.update(state); for (const [, s] of sets) s.update(state, view);
       grass.update(state); canopy.update(state, shaded);
     },
     detail(on, shade) { shaded = on && shade; grassy = on; for (const m of grass.meshes) m.visible = on; },

@@ -48,6 +48,29 @@ test('trail: every kind of country comes, the grades and bends can be driven, no
     assert.ok(t.obstacles.around(s0 + 10).length === 0 || t.obstacles.at(s0 + 10) === undefined || !t.obstacles.at(s0 + 10), 'nothing in the first metres');
   }
 });
+test('whatever stops a truck stands there to be seen, and there is a mile sign every quarter of a mile', () => {
+  for (const seed of SEEDS) {
+    const t = landOf('endlesstrail', seed), C = t.cellWide, s0 = t.near(...t.start).s, fill = propsOf(t), cells = new Map(), signs = [];
+    for (let s = 0; s < 3000; s += C / 3) { const [x, z] = t.place(s0 + s), i = Math.floor(x / C), j = Math.floor(z / C); for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) cells.set(`${i + a},${j + b}`, [i + a, j + b]); }
+    for (const [i, j] of cells.values()) {
+      const { solid, trees, rocks, signs: own } = t.cell(i, j); signs.push(...own);
+      for (const o of solid) assert.ok(trees.some(q => Math.hypot(q.x - o.x, q.z - o.z) < 1) || rocks.some(q => Math.hypot(q.x * M - o.x, q.z * M - o.z) < 1), `seed ${seed}: nothing to see at ${o.x}, ${o.z}`);
+      assert.ok((fill(i, j)?.position.length || 0) / 3 < 5400, 'more things than ground.js has room for');
+    }
+    assert.deepEqual(signs.map(q => q.quarters).sort((a, b) => a - b).slice(0, 7), [1, 2, 3, 4, 5, 6, 7]);
+    for (const q of signs) { const p = t.near(q.x, q.z); assert.ok(p.d > t.half && p.d < t.half + 2 && Math.abs(p.s - s0 - q.quarters * 402.3) < 3); }
+  }
+});
+test('the ground knows where the trail runs: 64 in its middle, more to the right', () => {
+  const t = landOf('endlesstrail', 5), look = lookOf(t), s0 = t.near(...t.start).s; let marked = 0;
+  for (let s = 20; s < 1500; s += 37) {
+    const [x, z, a] = t.place(s0 + s), at = y => { const u = x - Math.sin(a) * y, v = z + Math.cos(a) * y; return look(u, v, t.height(u, v), 1).mark; }, [left, middle, right] = [-1.5, 0, 1.5].map(at);
+    if (!left || !middle || !right) continue; // sand or rock
+    marked++; assert.ok(Math.abs(middle - 64) < 2 && left < 52 && right > 76, `${left} ${middle} ${right}`);
+    assert.equal(at(t.half + 6), undefined);
+  }
+  assert.ok(marked > 25, `${marked} of 40 places`);
+});
 test('only the trucks with a low range drive here', () => {
   const { sim } = begin(BRONCO, 'endlesstrail', 1);
   assert.deepEqual([BRONCO, RAPTOR, 'ford_mustang_gtd_2025'].map(car => sim.garage.allowed('endlesstrail', car)), ['yes', 'yes', 'low']);

@@ -2,12 +2,20 @@
 // Both read data/trees.webp: twigs in the top row, whole trees below (tools/trees/page.js). NEAR marks the real shapes.
 /** Where the pictures start to take over, as a share of how far the real shapes reach. */
 const FADE = 0.82;
+/** Which trees the camera asks for: those up to this far from the car (units), and further away those ahead of it, up to this cosine of the angle. Used by render/trees.js as well. */
+export const ROUND = 130, SIDEWAYS = Math.cos(80 / 57.3);
+const AHEAD = Math.cos(72 / 57.3), GROWS = 1.6; // here they are real shapes for certain; how much the bunches grow where only a third is left
 
 export const TREE_HEAD = `
-varying vec2 vLeaf; varying vec3 vPaint; varying float vGrey, vNearness, vHigh, vLaid; // vLaid: snow on it, 1 much
+varying vec2 vLeaf; varying float vWood; varying vec3 vPaint; varying float vGrey, vNearness, vHigh, vLaid; // vLaid: snow on it, 1 much
+#ifndef GRASS
+uniform vec4 uTreesSee; // the camera on the map and where it looks; 0, 0: every side counts the same
+#endif
 uniform vec2 uTreesTo; // trees and bushes are real shapes up to here
 #ifdef NEAR
 attribute vec4 leaf; // where on the picture, shade, wood
+attribute vec4 bunch; // the middle of its bunch of leaves, 1 if it grows with distance and 2 if it shrinks; of wood its colour, 0
+uniform float uTreesFull; // up to here a tree has all its bunches
 attribute vec3 crown; // the egg of leaves, crown.js: its middle, 1 / half its height, 1 / its radius
 #else
 attribute vec3 egg; // middle, half the height and radius of the crown, as shares of the height
@@ -16,6 +24,9 @@ attribute vec2 bush; // 1 for bushes and grass; how much of the cell the picture
 #endif
 varying vec2 vEgg; varying vec3 vToSun; // real shapes: how much sun comes through the crown. Pictures: place in the egg; towards the sun
 float reached(float far, float low) { float to = low > 0.5 ? uTreesTo.y : uTreesTo.x; return smoothstep(to * ${FADE}, to, far); } // 0: real shape, 1: picture
+#ifndef GRASS
+float behind(vec2 foot, float far) { vec2 to = foot - uTreesSee.xy; return dot(uTreesSee.zw, uTreesSee.zw) < 0.5 ? 0.0 : (1.0 - smoothstep(${SIDEWAYS.toFixed(4)}, ${AHEAD.toFixed(4)}, dot(to, uTreesSee.zw) / max(length(to), 0.01))) * smoothstep(${(ROUND * 0.8).toFixed(1)}, ${ROUND.toFixed(1)}, far); }
+#endif
 `;
 
 export const TREE_MOVE = `#include <begin_vertex>
@@ -24,7 +35,7 @@ vFlash = 0.0;
 #ifdef NEAR
  vec4 mine = getBatchingColor(getIndirectIndex(gl_DrawID)); // three takes the colour from here too
  vec3 foot = batchingMatrix[3].xyz; float tall = length(batchingMatrix[1].xyz), low = step(0.25, fract(mine.a * 2.0)), up = position.y;
- vLeaf = leaf.xy; vPaint = leaf.w > 0.5 ? vec3(leaf.z) : mine.rgb * leaf.z; vGrey = leaf.w > 0.5 ? 0.0 : floor(mine.a * 2.0) * 0.5; vLaid = vGrey > 1.25 ? (vGrey - 1.0) * smoothstep(0.3, 0.75, leaf.z) * (leaf.w > 0.5 ? 0.35 : 1.0) : 0.0;
+ vWood = leaf.w; vLeaf = leaf.w > 0.5 ? vec2(-1.0) : leaf.xy; vPaint = leaf.w > 0.5 ? bunch.rgb * leaf.z : mine.rgb * leaf.z; vGrey = leaf.w > 0.5 ? 0.0 : floor(mine.a * 2.0) * 0.5; vLaid = vGrey > 1.25 ? (vGrey - 1.0) * smoothstep(0.3, 0.75, leaf.z) * (leaf.w > 0.5 ? 0.35 : 1.0) : 0.0;
  vEgg = vec2(throughCrown((position - vec3(0.0, crown.x, 0.0)) * crown.zyz, uSunWay * mat3(batchingMatrix) / tall * crown.zyz)); vToSun = vec3(0.0);
 #else
  vec3 foot = spot.xyz; float tall = spot.w, low = bush.x, up = position.y;
@@ -44,7 +55,10 @@ vFlash = 0.0;
  up *= 1.0 - smoothstep(uTreesTo.x * 0.7, uTreesTo.x, length(uCar.xz - foot.xz)); transformed.y = foot.y + up * tall;
  vNormal = normalize(normalMatrix * vec3(to.x * 0.3, 1.0, to.y * 0.3)); // lit as the ground
 #else
- vNearness = reached(length(uCar.xz - foot.xz), low);
+ float far = length(uCar.xz - foot.xz); vNearness = max(reached(far, low), behind(foot.xz, far));
+#ifdef NEAR
+ if (bunch.w > 0.5) { float left = smoothstep(uTreesFull * 0.6, uTreesFull * 0.97, low > 0.5 ? far * 2.0 : far); transformed = bunch.xyz + (transformed - bunch.xyz) * (bunch.w > 1.5 ? 1.0 - left : mix(1.0, ${GROWS}, left)); }
+#endif
 #endif
  vHigh = low > 0.5 ? 0.15 : up * 0.85;
  float sway = up * up * tall * (low > 0.5 ? 0.03 : 0.011), turn = foot.x * 0.013 + foot.z * 0.007, gust = uTime * 1.3 + turn;
@@ -60,20 +74,26 @@ vFlash = 0.0;
 export const TREE_LOOK = `
 kind = 5.0;
 {
- float dist = length(cameraPosition - vPlace);
+ float dist = length(cameraPosition - vPlace), wide = 24.0; // a trunk only gives way where it would hide the car itself, or a crown would hang in the air without it
 #ifdef NEAR
+ bool wood = vWood > 0.5; if (wood) wide = 9.0;
  if (vNearness > 0.0 && dots() < vNearness) discard;
 #else
  if (vNearness < 1.0 && dots() >= vNearness) discard;
 #endif
  if (uSeeCar > 0.5) { // nothing stands between the camera and the car
   vec3 to = uCar - cameraPosition; float far = length(to); to /= far; float along = dot(vPlace - cameraPosition, to); vec3 off = vPlace - cameraPosition - to * along;
-  if (along > 0.0 && along < far - 22.0 && length(off) < 24.0 && off.y > -7.0 && dots() < 0.82) discard;
+  if (along > 0.0 && along < far - 22.0 && length(off) < wide && off.y > -7.0 && dots() < 0.82) discard;
  }
 #ifdef GRASS
  if (dist < 30.0 && dots() > smoothstep(8.0, 30.0, dist)) discard;
 #else
- if (dist < 95.0 && dots() > smoothstep(30.0, 95.0, dist)) discard;
+#ifdef NEAR
+ float from = wood ? 5.0 : 18.0, to = wood ? 14.0 : 62.0;
+#else
+ float from = 30.0, to = 95.0;
+#endif
+ if (dist < to && dots() > smoothstep(from, to, dist)) discard;
 #endif
  vec3 base = vPaint;
 #ifdef NEAR
@@ -89,6 +109,7 @@ kind = 5.0;
 #endif
  }
 #ifdef NEAR
+ else base *= 0.62 + 0.76 * textureLod(uGrain, vec2((abs(dFdx(vPlace.x)) > abs(dFdx(vPlace.z)) ? vPlace.x : vPlace.z) / 26.0, vPlace.y / 150.0), max(0.0, log2(dist / 40.0))).g; // furrows along the trunk
  through = vEgg.x;
 #endif
  if (vLaid > 0.0) {

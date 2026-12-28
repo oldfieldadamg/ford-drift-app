@@ -156,7 +156,7 @@ export function createStage(canvas, scenery) {
       towing.draw(pose, renderer.scene, state, !still && state.braking, opts.dirt !== false && !still, dt);
       cover.follow(car);
       mirrorCar(car.group.userData.movers[0].matrix);
-      track.update(state, dt);
+      track.update(state, dt, view);
       leaves.update(track.woods && opts.ambience !== false, state, track.height, dt);
       renderer.glow = opts.glow !== false && opts.detail !== false;
       renderer.rebuild = !!opts.rebuild;

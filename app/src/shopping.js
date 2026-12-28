@@ -33,7 +33,7 @@ export function createShopping(m, calm, load = () => import('./shop/room.js').th
         if (!calm) m.screen.animate([{ opacity: 0.1 }, { opacity: 1 }], { duration: 350, easing: 'ease-out' });
       }
       if (here) {
-        const up = room.lift.step(dt, m.stage.car, m.sim, pose, m.part, calm);
+        const up = room.lift.step(dt, m.stage.car, m.sim, pose, m.part);
         m.button.show(room.lift.up);
         const tail = m.item === 'trailer' && !up ? m.stage.tail : 0; // both stand in the middle of the shop, so that the camera goes round them; for the lift the truck is alone
         let at = pose, long = size;

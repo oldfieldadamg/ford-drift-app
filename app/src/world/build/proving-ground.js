@@ -51,10 +51,10 @@ export function buildProvingGround(X) {
 }
 
 /** A board on two posts for who comes along this way. text: [title, line below]. size: 1 is 3.3 m wide. Returns it for X.boards. */
-export function board(X, x, z, way, text, size = 1) {
+export function board(X, x, z, way, text, size = 1, colour = [0.3, 0.31, 0.33]) {
   const turn = -way, c = Math.cos(turn), s = Math.sin(turn), y = elevAt(X.T, x, z), wide = 17 * size, low = y + 11 * size, high = y + 24 * size;
   const at = (along, across, h) => [x + along * c + across * s, h, z - along * s + across * c];
   for (const e of [-1, 1]) { const p = at(0.8, e * (wide - 3), 0); X.main.cyl(p[0], 0, p[2], 0.8 * size, 24 * size, 6, [0.45, 0.46, 0.48], 10); }
-  X.flat.box(x + c * 0.5, (low + high) / 2, z - s * 0.5, 0.8, high - low, 2 * wide, [0.3, 0.31, 0.33], 0, turn);
+  X.flat.box(x + c * 0.5, (low + high) / 2, z - s * 0.5, 0.8, high - low, 2 * wide, colour, 0, turn);
   return { text, corners: [at(0, -wide, low), at(0, wide, low), at(0, wide, high), at(0, -wide, high)], normal: [-c, 0, s] };
 }

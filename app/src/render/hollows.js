@@ -38,11 +38,11 @@ export function createHollows(surfaces, colours, soilOf) {
   let half, copy, soft, target, from, land, last, ready, corner = null, rects = [], shown = false, able, all = 0;
   const top = new ShaderMaterial({
     glslVersion: GLSL3, side: DoubleSide, uniforms: { uTopAt: u.uTopAt, uTopPlane: u.uTopPlane },
-    vertexShader: `in vec4 tint; uniform vec3 uTopAt, uTopPlane; out float vOver; out vec3 vUp; out vec4 vLook;
-void main() { vec2 at = position.xz - uTopAt.xy; vOver = position.y - uTopPlane.x - dot(uTopPlane.yz, at); vUp = normal; vLook = tint; gl_Position = vec4(at * uTopAt.z * 2.0 - 1.0, clamp(-vOver / 3000.0, -1.0, 1.0), 1.0); }`,
-    fragmentShader: `in float vOver; in vec3 vUp; in vec4 vLook; layout(location = 0) out vec4 shape; layout(location = 1) out vec4 look;
+    vertexShader: `in vec4 tint; in float phase; uniform vec3 uTopAt, uTopPlane; out float vOver; out vec3 vUp; out vec4 vLook; out float vMark;
+void main() { vec2 at = position.xz - uTopAt.xy; vOver = position.y - uTopPlane.x - dot(uTopPlane.yz, at); vUp = normal; vLook = tint; vMark = phase * 127.0; gl_Position = vec4(at * uTopAt.z * 2.0 - 1.0, clamp(-vOver / 3000.0, -1.0, 1.0), 1.0); }`,
+    fragmentShader: `in float vOver; in vec3 vUp; in vec4 vLook; in float vMark; layout(location = 0) out vec4 shape; layout(location = 1) out vec4 look;
 bool is(float k) { return abs(vLook.w - k) < 0.5; }
-void main() { if (!(is(8.0) || is(9.0) || is(11.0) || is(12.0))) discard; vec3 n = normalize(vUp); if (n.y < 0.0) n = -n; shape = vec4(vOver, n.x, n.z, 1.0); look = vec4(vLook.rgb, floor(vLook.w + 0.5)) / 255.0; }`,
+void main() { if (!(is(8.0) || is(9.0) || is(11.0) || is(12.0))) discard; vec3 n = normalize(vUp); if (n.y < 0.0) n = -n; shape = vec4(vOver, n.x, n.z, vMark); look = vec4(vLook.rgb, floor(vLook.w + 0.5)) / 255.0; }`,
   }), above = new Scene();
   const frustum = new Frustum(), view = new Matrix4(), ball = new Sphere(new Vector3(), WIDE), box = new Box2(), to = new Vector2();
 

@@ -2,7 +2,7 @@
 import { clockOf } from './physics/scrape.js';
 import { V26_SKY, V26_TOD } from './physics/weather.js';
 import { typeName } from './core/sides.js';
-import { SHOT, SHOTS } from './render/gimbal.js';
+import { ROUNDS, SHOT } from './render/gimbal.js';
 import { framed, glide, shotsAfter, shotsBefore, swing } from './render/bookend-views.js';
 import { createPlayback } from './replay/recording.js';
 import { obstacles } from './replay/obstacles.js';
@@ -33,7 +33,7 @@ export function introOf({ sim, run, type, name, place }) {
  */
 export function createShots(m, calm) {
   const card = createCard(document.body, name => press(name));
-  let now, shots, shot, time, last, gliding, film, end, size;
+  let now, shots, shot, time, last, gliding, film, end;
 
   const screen = () => ({ width: m.screen.clientWidth, height: m.screen.clientHeight });
   const dims = () => { const { len, h } = m.sim.state.car; return { len: len || 52, h: h || 14 }; };
@@ -72,9 +72,8 @@ export function createShots(m, calm) {
     end = clockOf(m.sim.state);
     m.panel.aside(true); // the table stays behind More
     card.after({ ...result, name: trackName(m.run.track, m.sim) }, names);
-    film = seen.seconds > 1.2 && !calm ? { ...seen, from, long: seen.seconds - from, play: createPlayback(seen) } : undefined;
+    film = seen.seconds > 1.2 ? { ...seen, from, long: seen.seconds - from, play: createPlayback(seen) } : undefined;
     shot = time = 0;
-    size = undefined;
     if (film) shots = shotsAfter({ parts: PARTS, at: (part, share) => { const { pose, others } = at((part + share) / PARTS); return { pose: { ...pose, a: heading((part + share) / PARTS) }, others }; }, look, air: air() });
   }
   const at = share => film.play.show(film.from + share * film.long);
@@ -89,15 +88,12 @@ export function createShots(m, calm) {
 
   function afterFrame(dt) {
     m.sounds.sound.rest(dt);
-    if (!film) { // a car that stands, or a player who wants no motion
-      const { width, height } = screen(), same = `${width} ${height}`;
-      if (calm && size === same) return;
-      size = same;
+    if (!film) { // a car that stands
       time += dt;
       if (time > SHOT) { time = 0; shot++; }
       const pose = m.pose();
-      if (!calm) dark(SHOT);
-      m.stage.draw(m.sim, pose, above(framed(SHOTS[shot % SHOTS.length], calm ? 0.5 : time / SHOT, pose, dims(), card.free(), screen())), dt, m.sounds.sound);
+      dark(SHOT);
+      m.stage.draw(m.sim, pose, above(framed(ROUNDS[shot % ROUNDS.length], time / SHOT, pose, dims(), card.free(), screen())), dt, m.sounds.sound);
       return;
     }
     const long = film.long / PARTS / SLOW;
@@ -137,7 +133,7 @@ export function createShots(m, calm) {
     view(to, pose, dt) {
       if (!gliding) return undefined;
       const { from } = gliding;
-      gliding.dark ??= !!(to.inside || to.up || swing(from, to, pose) > TOO_FAR);
+      gliding.dark ??= !!(calm || to.inside || to.up || swing(from, to, pose) > TOO_FAR);
       gliding.at += dt / (gliding.dark ? DARK * 1.6 : GLIDE);
       if (gliding.at >= 1) { gliding = undefined; card.dark(0); return undefined; }
       if (gliding.dark) { card.dark(1 - gliding.at); return undefined; }

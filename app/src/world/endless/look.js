@@ -3,6 +3,8 @@ import { MeshB } from '../build/mesh.js';
 import { createChunks } from '../build/chunks.js';
 import { BARK, CUT, floorOf, GREY, tube } from '../build/ridge.js';
 import { sandstone } from '../build/rock-trail.js';
+import { mileSign } from '../build/waymarks.js';
+import { trailMark } from '../trail-marks.js';
 import { clamp, mulberry } from '../../physics/util.js';
 
 const METRE = 10.17, UP = 0.3;
@@ -44,6 +46,7 @@ const looks = {
       const own = soil === 'ice' ? mix(ICE, PACKED, clamp(0.25 + 0.5 * bumps(x / 2.2, z / 2.2, 112), 0, 0.7)) : soil === 'packed' ? mix(PACKED, TREAD, wheel * 0.75) : mix(PACKED, SOFT, ease(deep / 0.15));
       colour = mix(colour, times(own, 1 + 0.02 * bumps(x / 9, z / 9, 113)), lies * (1 - 0.85 * (on?.rock || 0)));
     }
+    if (!p.far && p.d < land.half + 3.4 && bare < 0.5 && !(on?.rock > 0.5 || on?.sand > 0.5)) colour.mark = trailMark(p.y, land.half);
     return colour;
   },
 };
@@ -66,13 +69,14 @@ export const grassOf = land => (px, pz, chance) => {
 export function propsOf(land) {
   const drawn = land.drawn || land.height;
   return (i, j) => {
-    const { logs, posts, rocks } = land.cell(i, j), mesh = new MeshB();
+    const { logs, posts, rocks, signs = [] } = land.cell(i, j), mesh = new MeshB();
     for (const l of logs) {
       const pts = l.points.map(([x, z], k) => [x, drawn(x, z) + UP / METRE + l.r - l.sunk - (l.root && (k === 0 || k === l.points.length - 1) ? l.r * 1.4 : 0), z]), old = land.luck(Math.round(l.points[0][0] * 9), Math.round(l.points[0][1] * 9), 118);
       if (!l.root) { const [[x0, , z0], [x1, , z1]] = pts, at = k => { const x = x0 + (x1 - x0) * k, z = z0 + (z1 - z0) * k; return drawn(x, z); }, a = at(0.36), b = at(0.64); pts.forEach((p, k) => { p[1] = (k ? b + (b - a) * 0.36 / 0.28 : a - (b - a) * 0.36 / 0.28) + UP / METRE + l.r - l.sunk; }); } // a log does not bend: straight through its height where the wheels cross it
       tube(mesh, pts, l.r * (l.root ? 0.9 : 1), l.r * (l.root ? 0.65 : 0.92), mix(BARK, GREY, old * (l.root ? 0.3 : 0.8)), l.root ? { sides: 5 } : { sides: 9, cap: CUT, top: l.white ? SNOWY : undefined });
     }
     for (const { x, z, a } of posts) { const px = x * METRE, pz = z * METRE, h = drawn(x, z) * METRE; mesh.box(px, h + 5, pz, 1.1, 14, 1.1, WOOD, 0, -a); mesh.box(px, h + 10.4, pz, 1.4, 3, 1.4, MARK, 0, -a); }
+    for (const s of signs) mileSign(mesh, METRE, s, drawn(s.x, s.z));
     for (const { x, z, r, tall, red, white, k } of [...rocks].sort((a, b) => b.r - a.r)) {
       const rnd = mulberry(k * 7919 + i * 31 + j), R = r * METRE, h = drawn(x, z) * METRE, shade = 0.85 + 0.3 * rnd(), colour = red ? mix([0.63, 0.41, 0.3], [0.79, 0.61, 0.48], rnd() * 0.6) : times(ANDESITE, white ? 0.8 : shade);
       if (r > 0.3) { mesh.blob(x * METRE, h + tall * METRE * 0.35, z * METRE, R * 1.1, tall * METRE, R, 7, colour, 9, rnd); continue; }
