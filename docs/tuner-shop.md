@@ -32,16 +32,16 @@ A double scissor lift, set into the floor: while it is down nothing stands befor
 
 | | Here | Real one |
 |---|---|---|
-| Rise of the platforms | 1.79 m (70.5 in) | the same: BendPak SP-7XLF, flush mount |
+| Rise of the platforms | until the wheels are 0.3 m off the floor, 0.5 to 0.9 m for the cars of the game | up to 1.79 m (70.5 in): BendPak SP-7XLF, flush mount; low-rise lifts for wheels and brakes stop at 0.61 to 0.64 m (24 and 25 in): P-9000LT, LR-60P |
 | Width of a platform, overall width | 0.59 m, 2.1 m (hole in the floor) | 0.554 m, 2.07 to 2.22 m |
 | Length of a platform | 1.45 m | 1.59 m; shorter here so that it fits between the wheels of every car of the game |
-| Time to go up | about 4 s | 45 s |
+| Time to go up | 2 to 4 s | 45 to 55 s |
 
-Source: bendpak.com, SP-7XLF flyer 5175993. Depth of the hole (32 cm), length of the arms and the ram are our own choice.
+Sources: bendpak.com, SP-7XLF flyer 5175993 and LR-60P 5175728; tiresupplynetwork.com, P-9000LT 5175133. Depth of the hole (32 cm), length of the arms and the ram are our own choice.
 
 - The blocks meet the lowest faces of the car's model above them (`under()`), so every car is held where its own sills are.
 - Then the body goes up alone while the springs let the wheels hang, by the travel that `jumps.js` has for this car (`droop` in `springsOf()`), and the tyres get round again. Only then the wheels leave the floor.
-- The camera's eye stays at its height, so one sees the car from below; it may go lower while the car is up.
+- It stops when the wheels just clear the floor (`LIFT.clear`), and the camera's eye never goes below the car's sills: most models are empty underneath, and higher up one saw that (Adam, Dec 27: "doesn't go as high").
 - The shade on the floor gets lighter the higher the car is: `body` in `room.js` has the height of sills, roof and tyres.
 - For players who asked their device for less movement the car is up at once.
 

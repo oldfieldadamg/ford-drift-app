@@ -129,7 +129,7 @@ async function visit({ newPage, origin, check }) {
   await page.waitForFunction(() => game.shopping.here, null, WAIT);
   await page.waitForTimeout(300);
   const inside = await page.evaluate(() => { const { draws, triangles } = game.renderer.info; return { draws, triangles }; });
-  const wheel = high => page.waitForFunction(h => (game.stage.car.wheels[0].hub.position.y > 12) === h, high, WAIT).then(() => true, () => false), rides = []; // how high a wheel is
+  const wheel = high => page.waitForFunction(h => (game.stage.car.wheels[0].hub.position.y > 6) === h, high, WAIT).then(() => true, () => false), rides = []; // how high a wheel is
   await page.click(press('page-shop'));
   await page.click(press('part-body'));
   rides.push(await wheel(true));

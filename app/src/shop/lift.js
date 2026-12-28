@@ -6,13 +6,13 @@ import { clamp } from '../physics/util.js';
 import { DRAWN, onRoad } from '../render/contact.js';
 import { restFlex } from '../render/flex.js';
 
-/** Metres. pit: half length, half width, how far its middle is from the car's, depth. */
-export const LIFT = { rise: 1.79, pit: [0.74, 0.295, 0.757, 0.32] };
+/** Metres. rise: as far as it could go. clear: it stops when the wheels are this far off the floor, enough to work on them; higher up one would only see that most models have nothing underneath. pit: half length, half width, how far its middle is from the car's, depth. */
+export const LIFT = { rise: 1.79, clear: 0.3, pit: [0.74, 0.295, 0.757, 0.32] };
 const [LONG, WIDE, OFF, DEEP] = LIFT.pit;
 const ARM = 1.3, FOOT = -0.27, HEAD = -0.1, FIX = -0.63; // length of a scissor's arm between its pivots; their height above the floor below, and under the platform's top above; where the pivots that stay in place are
 const PAD = [0.5, 0.05]; // rubber blocks: how far before and behind the middle, and how high at least
 const GIVE = 0.2; // units that the tyres of a standing car give way
-const PACE = 0.55, SOFT = 0.35; // metres a second, about ten times a real one; seconds in which it stops gently
+const PACE = 0.32, SOFT = 0.35; // metres a second, about eight times a real one; seconds in which it stops gently
 const PARTS = ['body', 'drive']; // kinds of parts in the SHOP that sit under the car: it goes up for them by itself
 
 /** Lowest points of a car's body over the platforms and over each block, in its own units, and the middle between its axles. */
@@ -97,17 +97,17 @@ export function createLift(metre, env) {
     step(dt, car, sim, pose, part, calm) {
       if (part !== kind) { kind = part; chosen = undefined; }
       if (car !== seen) { seen = car; body = under(car, metre); }
-      const goal = this.up ? LIFT.rise : 0, left = goal - top;
-      speed = Math.abs(left) < 0.002 || calm ? 0 : clamp(left / SOFT, speed - PACE * 2 * dt, speed + PACE * 2 * dt);
-      speed = clamp(speed, -PACE, PACE);
-      top = speed ? clamp(top + speed * dt, 0, LIFT.rise) : goal;
-
       // First the blocks meet the sills, then the springs let the wheels hang, and then they leave the floor.
       const rest = car.ride + DRAWN - GIVE, at = [...body.blocks.map(y => (y + rest) / metre - PAD[1]), (body.low + rest) / metre - 0.01];
       sill = Math.max(0, Math.min(...at));
+      const { droop } = springsOf(sim.params, false), goal = this.up ? Math.min(LIFT.rise, sill + droop / metre + LIFT.clear) : 0, left = goal - top;
+      if (Math.abs(left) < 0.002 || calm) { speed = 0; top = goal; }
+      else {
+        speed = clamp(clamp(left / SOFT, speed - PACE * 2 * dt, speed + PACE * 2 * dt), -PACE, PACE);
+        top = clamp(top + speed * dt, 0, LIFT.rise);
+      }
       const out = Math.min(1, 2 * top / Math.max(0.05, sill)); // the blocks come up on their stems before they touch
       tall = body.blocks.map(y => PAD[1] + (clamp((y + rest) / metre - sill, PAD[1], 0.4) - PAD[1]) * out);
-      const { droop } = springsOf(sim.params, false);
       high = Math.max(0, top - sill) * metre;
       const hung = Math.min(1, high / droop);
       off = Math.max(0, high - droop);

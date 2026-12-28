@@ -31,7 +31,7 @@ test('from every side and on every screen the camera stays between the walls and
     for (let i = 0; i < 40; i++) {
       a.on.pointermove({ pointerId: 1, clientX: i * 17, clientY: (i % 5) * 90 - 90 });
       const v = show.view({ x: 0, y: 0, z: 0, a: 0 }, size, { width: w, height: h }, 0.02, { ...ROOM, up }), [x, y, z] = v.eye;
-      assert.ok(Math.hypot(x, z) <= ROOM.reach + 1e-6 && y >= ROOM.low && y <= ROOM.top && Math.hypot(x, z) > size.len / 2, `${v.eye}`);
+      assert.ok(Math.hypot(x, z) <= ROOM.reach + 1e-6 && y >= ROOM.low && (up < 6 || y >= v.target[1] - 1e-6) && y <= ROOM.top && Math.hypot(x, z) > size.len / 2, `${v.eye}`);
       assert.ok(v.fov >= 12 && v.fov <= 100);
       const far = Math.hypot(x - v.target[0], y - v.target[1], z - v.target[2]), seen = (far - size.len * 0.3) * Math.tan(v.fov / 360 * Math.PI) * 2 * (w - left) / h;
       if (v.fov < 100) assert.ok(seen > size.len, `${w} x ${h}: ${seen}`);
