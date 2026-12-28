@@ -20,10 +20,16 @@ The windows, measured on their own (Dec 27, software renderer): Dearborn Depot 1
 
 After a change to a car's model: `node tools/car-shade.mjs <id>`, then `node --test app/test/car-shade.test.js`. `tools/export-cars.mjs` and `tools/ae86.mjs` write the models without it.
 
+Repairs when the cars are exported (`tools/export-cars.mjs`, nothing of it runs in the game):
+
+- `ROUGH`, `core/smooth-panels.js` (Mach 1, GT3 RS, GTD): the open edges of the panels are straightened (Taubin's smoothing, which does not shrink them), at most 1.4 cm a point; corners stay. The directions of paint and trims are worked out again, so dents of light beside the gaps are gone.
+- `UNEVEN`, `core/smooth-glass.js`: the panes of these five cars have two sides, often in the very same place, and mirrored everything twice; only the outer one stays. Where a pane shares points with its narrow edge, the pane's direction counts; before, its rim mirrored the sky as a ragged bright line.
+- `SMEARS` (Raptor R): stickers without their picture, a red smear on each side of the bed and one inside it, are left out.
+
 Our own choices, not measured: how much brighter clouds and the sky around the sun are in glass than blue sky (`SPARKLE`), the tint of the windows (40% of the light comes through both panes), how strong the shade is, how much more the lacquer mirrors bright things, size of the ribs.
 
 ## What is still behind CarX
 
-- Shapes: the Mach 1, GT3 RS and GTD have wavy edges at doors and bonnet, which come with their models.
+- Shapes: the triangles of the Mach 1, GT3 RS and GTD were thinned out roughly before we got the models. The gaps are straighter now, but not as even as on a finely made model; a better one would replace the repair.
 - Small things: number plates of the Fords are blank, no stickers, no wear, no engine behind the grille.
 - Number of cars: 11, and new ones need models that we may publish.

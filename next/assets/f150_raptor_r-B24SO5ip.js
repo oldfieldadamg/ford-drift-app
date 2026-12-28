@@ -1,0 +1,1 @@
+var e=new URL(`f150_raptor_r-DGD4Tb35.shade`,import.meta.url).href;export{e as default};
