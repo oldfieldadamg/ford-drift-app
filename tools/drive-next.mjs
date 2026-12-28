@@ -279,7 +279,7 @@ async function fingers() {
   const now = () => page.evaluate(() => ({ ...game.around(), ...game.touch.read() })), begin = () => page.evaluate(() => game.around({ turn: 3, up: 0.3, near: 1 })), bad = [];
   let tries = 0;
   for (const [way, size] of Object.entries(PHONES)) for (const swap of [false, true]) for (const footTwo of [false, true]) for (const steerMode of ['stick', 'buttons']) {
-    if (page.viewportSize().width !== size.width) { await page.setViewportSize(size); await page.waitForTimeout(600); } // the game lays the controls out again
+    if (page.viewportSize().width !== size.width) { await page.setViewportSize(size); await page.waitForTimeout(600); await page.evaluate(() => { if (game.paused) game.pause(false); }); } // the game lays the controls out again, and waits for a thumb
     const bar = await page.evaluate(o => { Object.assign(game.sim.save.opts, o, { pedals: 'slider', hudStyle: 'clean' }); game.layout('ta'); game.touch.look(true); return document.querySelector('.pedals .tbar').getBoundingClientRect().toJSON(); }, { swap, footTwo, steerMode }), inward = swap ? 1 : -1, edge = swap ? bar.x + bar.width : bar.x, y = bar.y + 30, onBar = [edge - inward * 20, y, 1], beside = [edge + inward * 45, y + 20, 2];
     const fault = what => bad.push(`${what} (${way}, ${swap ? 'left' : 'right'}-handed, ${footTwo ? 'two pedals' : 'one pedal'}, ${steerMode})`);
     const go = async (what, from, to, fits) => { await begin(); const was = await now(); for (const points of from) await send('touchStart', points); await send('touchMove', to); const is = await now(); await send('touchEnd', []); const after = await now(); tries++; if (!fits(is, was) || after.throttle || after.brake) fault(what); };

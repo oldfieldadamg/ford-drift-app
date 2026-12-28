@@ -253,15 +253,16 @@ body:has(#live:not([hidden])) .songcard { display: none; }
   #menu header ~ .sides button { padding: 0 9px; }
   #menu .side:has(.page.drive) header { min-height: 46px; }
   #menu .side:has(.page.drive) h1 small { display: none; }
-  /* The tracks come before the search, and whole: car, track and mode are one line high. */
+  /* The tracks come before the search, and whole: car, track and mode are low. */
   .page.drive { display: flex; flex-direction: column; }
   .page.drive > * { flex: none; }
   .page.drive > :is(.types, .tiles) { order: -2; }
   .page.drive > :is(.tracks, .tracks + .note) { order: -1; }
   .page.drive .tiles { margin-top: 6px; }
   .page.drive .tracks { padding-top: 6px; }
-  .page .tiles button { min-height: 44px; padding: 2px 8px; }
-  .page .tiles b { -webkit-line-clamp: 1; }
+  .page.drive .tiles button { min-height: 50px; padding: 2px 8px 1px; gap: 0; }
+  .page.drive .tiles small { line-height: 1.05; }
+  .page.drive .tiles b { font-size: 12px; line-height: 1.12; -webkit-line-clamp: 2; }
 }
 @media (orientation: portrait) {
   #menu { grid-template: minmax(0, 30%) minmax(0, 1fr) / minmax(0, 1fr); }
