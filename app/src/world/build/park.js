@@ -9,7 +9,7 @@ import { buildRidge, floorOf, FROM, trailOf, whiten } from './ridge.js';
 import { sandstone } from './rock-trail.js';
 
 const METRE = 10.17, CAMP = [560, 706, 74, 40]; // CAMP: middle and half its size, metres
-const GRASS = [0.33, 0.42, 0.18], DRY = [0.55, 0.52, 0.28], FLOOR = [0.27, 0.26, 0.15], EARTH = [0.5, 0.39, 0.26], SAND = [0.74, 0.55, 0.4], GRANITE = [0.6, 0.585, 0.56], DARK = [0.42, 0.41, 0.39];
+const GRASS = [0.33, 0.42, 0.18], DRY = [0.55, 0.52, 0.28], FLOOR = [0.27, 0.26, 0.15], EARTH = [0.5, 0.39, 0.26], SAND = [0.74, 0.55, 0.4], GRANITE = [0.6, 0.585, 0.56], DARK = [0.42, 0.41, 0.39], BASALT = [0.41, 0.4, 0.385], ANDESITE = [0.435, 0.42, 0.4]; // the Cascades are dark volcanic rock; anything lighter counts as snow there, see photo-shader.js
 const MUD = [0.2, 0.14, 0.09], SLOP = [0.15, 0.1, 0.063], SOUP = [0.12, 0.08, 0.05], SHORE = [0.36, 0.3, 0.2], BED = [0.4, 0.37, 0.28], GRAVEL = [0.6, 0.55, 0.46], WOOD = [0.4, 0.28, 0.17], WHITE = [0.93, 0.92, 0.88], DUNE = [0.86, 0.76, 0.59], SAGE = [0.42, 0.47, 0.34], JUNIPER = [0.27, 0.32, 0.18];
 const LAB = { dirt: [0.45, 0.33, 0.21], gravel: [0.58, 0.56, 0.53], firm: [0.76, 0.63, 0.45], sugar: [0.9, 0.83, 0.7], mud: MUD, bog: SLOP, shallow: MUD }, PAD = [0.52, 0.45, 0.35]; // the strips of the Surface Lab, and the ground between them
 const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), times = (c, k) => c.map(v => v * k), ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -23,7 +23,7 @@ export function parkLook(park, px, pz, high, flat) {
   const east = ease((x - FROM - 20) / 90); // Timber Ridge
   if (east) colour = mix(colour, floorOf(x, z, park.grows('trees', x, z)), east);
   colour = mix(colour, times(SAND, 1 + 0.07 * noise(x / 4, z / 4, 15)), red);
-  if (bare) colour = mix(colour, mix(mix(GRANITE, DARK, clamp(0.35 + 0.45 * noise(x / 6, z / 6, 16) + 0.3 * noise(x / 1.6, z / 1.6, 17) + (0.8 - flat), 0, 1)), sandstone(px, pz, high, flat), red), bare);
+  if (bare) colour = mix(colour, mix(mix(x > FROM ? BASALT : GRANITE, x > FROM ? times(DARK, 0.72) : DARK, clamp(0.35 + 0.45 * noise(x / 6, z / 6, 16) + 0.3 * noise(x / 1.6, z / 1.6, 17) + (0.8 - flat), 0, 1)), sandstone(px, pz, high, flat), red), bare);
   if (dune) colour = mix(colour, times(DUNE, 1 + 0.05 * noise(x / 30, z / 30, 24) + 0.03 * noise(x / 3, z / 3, 25)), dune);
   const camp = inCamp(x, z);
   if (camp < 1.15) colour = mix(colour, GRAVEL, ease((1.05 - camp) * 6 + 0.3 * noise(x / 3, z / 3, 18)) * 0.85);
@@ -33,7 +33,7 @@ export function parkLook(park, px, pz, high, flat) {
     colour = east > 0.5 ? trailOf(colour, p, on, way) : mix(colour, times(earth, 1 - 0.17 * wheel), way * (1 - bare));
     if (bare) colour = times(colour, 1 - (0.22 + 0.36 * (on?.worn || 0) * (0.7 + 0.3 * noise(p.s / 1.5, p.y * 2, 26))) * wheel * bare * way); // rubber, where the wheels go; black on the walls of Hell's Gate
   }
-  if (on?.rock) colour = mix(colour, mix(red > 0.5 ? times(SAND, 0.75) : GRANITE, DARK, 0.7 - 0.6 * on.id), on.rock * 0.9);
+  if (on?.rock) colour = mix(colour, mix(red > 0.5 ? times(SAND, 0.75) : x > FROM ? ANDESITE : GRANITE, x > FROM ? times(DARK, 0.72) : DARK, 0.7 - 0.6 * on.id), on.rock * 0.9);
   if (on?.face && p.d < p.trail.half + 3) colour = mix(colour, east ? [0.25, 0.18, 0.12] : [0.36, 0.22, 0.16], on.face * (on.worn ? 0.95 : 0.75));
   if (on?.mud) colour = mix(colour, SLOP, on.mud);
   if (east && !(on?.mud > 0.5)) colour = whiten(colour, park, x, z, p, on);
@@ -62,7 +62,7 @@ export function parkGrass(park) {
     const wood = park.grows('trees', x, z), patch = noise(x / 7, z / 7, 51);
     if (chance > 0.95 - 0.6 * wood + 0.25 * patch) return;
     if (chance < 0.05 && wood < 0.4 && off > 0.4 && noise(x / 16, z / 16, 52) > 0) return { kind: 2, high: 5, tint: ONE };
-    if (x > FROM && wood > 0.3) return chance < 0.42 ? { kind: 1, high: (4 + 3 * patch) * low, tint: [0.3, 0.42, 0.22] } : undefined; // between the big trees
+    if (x > FROM && wood > 0.3) return chance < 0.7 ? { kind: 1, high: (4.5 + 3.5 * patch + 3 * chance) * low, tint: chance < 0.25 ? [0.34, 0.4, 0.2] : [0.24, 0.37, 0.17] } : undefined; // between the big trees
     const { colour } = parkLook(park, px, pz, park.height(px, pz), 1);
     return chance < 0.12 + 0.12 * patch ? { kind: 1, high: 6.5 * low, tint: mix(times(colour, 1.35), STRAW, 0.35) } : { kind: 0, high: (3.6 + 2.2 * patch) * low, tint: times(colour, 1.32) };
   };
@@ -161,7 +161,7 @@ function plants(X, { ground, far, dry }) {
   });
   spots(1800, 60000, (x, z) => { const d = far(x, z); return d > 0.2 && d < 25 && dry(x, z) && inCamp(x, z, 2) > 1 && rnd() < 0.15 + red(x, z) + stone(x, z); }, (mx, mz) => { // small stones beside the trails
     const x = mx * METRE, z = mz * METRE, r = 0.7 + rnd() * rnd() * 2.6, h = ground(x, z) + r * 0.25, turn = rnd() * 6.283, c = times(red(mx, mz) > 0.5 ? [0.72, 0.5, 0.38] : GRANITE, 0.75 + rnd() * 0.45), ring = [0, 1, 2, 3].map(q => { const a = turn + q * 1.571, w = r * (0.7 + rnd() * 0.6); return [x + Math.cos(a) * w, h - r * 0.4, z + Math.sin(a) * w]; }), top = [x + (rnd() - 0.5) * r * 0.6, h + r * (0.4 + rnd() * 0.4), z + (rnd() - 0.5) * r * 0.6];
-    for (let q = 0; q < 4; q++) flat.tri(ring[(q + 1) % 4], ring[q], top, times(c, 0.9 + 0.2 * (q % 2)), 9);
+    for (let q = 0; q < 4; q++) X.small.tri(ring[(q + 1) % 4], ring[q], top, times(c, 0.9 + 0.2 * (q % 2)), 9);
   });
   for (let k = 0; k < 260; k++) { // reeds around the lake
     const a = rnd() * 6.283, from = [262, 748];

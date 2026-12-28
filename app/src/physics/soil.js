@@ -27,7 +27,9 @@ export const SOILS = {
 SOILS.firm = { kc: 102, kf: 5301, n: 0.79, flat: 1, phi: 31, holds: 1.3, dense: 1600, wall: 0.8, dusty: 0.5, stony: 0.02, lump: 0.7, print: 0.8, tint: [0.8, 0.7, 0.52], clod: [0.7, 0.58, 0.4], rut: [0.69, 0.57, 0.4] }; // firm sand ("LETE sand")
 SOILS.gravel = { ...SOILS.loam, holds: 0, dense: 1700, wall: 0.7, dusty: 0.6, stony: 0.9, stone: [0.55, 0.52, 0.47], lump: 0.8, print: 0, tint: [0.7, 0.67, 0.6], clod: [0.5, 0.47, 0.42], rut: [0.5, 0.46, 0.4] }; // no measured numbers found: loam's, but it is only loose a few centimetres down
 SOILS.red = { ...SOILS.loam, stony: 0.25, stone: [0.62, 0.44, 0.34], tint: [0.7, 0.48, 0.34], clod: [0.42, 0.25, 0.16], rut: [0.45, 0.28, 0.19] }; // the same between red rocks
-const WHITE = { flat: 0, wall: 3, stony: 0, tint: [0.93, 0.95, 0.98], clod: [0.95, 0.97, 1], rut: [0.86, 0.9, 0.96] };
+/** Flying snow, darker than snow in the sun: a cloud of it shades itself, and white puffs on top of each other glowed like lamps. */
+export const POWDER = [0.76, 0.8, 0.86];
+const WHITE = { flat: 0, wall: 3, stony: 0, tint: POWDER, clod: [0.95, 0.97, 1], rut: [0.74, 0.78, 0.84] };
 SOILS.snow = { ...WHITE, snow: 'loose', fresh: FRESH, kc: 4.37, kf: 196.72, n: 1.6, phi: 20, holds: 1.03, dense: FRESH, dusty: 1, lump: 1.2, print: 1 }; // see snow.js; kc to holds are Wong's snow, for what pushes from the side
 SOILS.packed = { ...WHITE, snow: 'packed', fresh: 350, kc: 10, kf: 3000, n: 1, phi: 25, holds: 3, dense: HARD, dusty: 0.35, lump: 0.6, print: 0.9 }; // a few centimetres of loose snow on a road that is packed hard; its numbers from kc on are our own guess
 SOILS.ice = { ...WHITE, snow: 'ice', fresh: 900, kc: 10, kf: 9000, n: 1, phi: 30, holds: 0, dense: 900, dusty: 0.05, lump: 0.4, print: 0 };
@@ -232,6 +234,6 @@ function throwUp(sim, c, S, own, w, soil, thrown, along, across, slopes, dt, tyr
   own.dust = Math.min(own.dust + thrown * soil.dusty * 4000 * dt, 3);
   for (; own.dust >= 1; own.dust--) if (c.parts.length < 400) {
     const v = spins ? -Math.min(w.turn, 14) * 0.35 : 0, big = 0.8 + 0.5 * rnd();
-    c.parts.push({ x: w.x + (rnd() - 0.5) * 5, y: w.y + (rnd() - 0.5) * 5, h: low + 3, vx: (w.vx * 0.3 + w.cx * v) / V4PU + (rnd() - 0.5) * 30, vy: (w.vy * 0.3 + w.cy * v) / V4PU + (rnd() - 0.5) * 30, vh: 6 + rnd() * 12, l: 0, m: (0.7 + rnd() * 0.8) * big, r: (4 + rnd() * 5) * big, c: soil.tint, a: 0.8 });
+    c.parts.push({ x: w.x + (rnd() - 0.5) * 5, y: w.y + (rnd() - 0.5) * 5, h: low + 3, vx: (w.vx * 0.3 + w.cx * v) / V4PU + (rnd() - 0.5) * 30, vy: (w.vy * 0.3 + w.cy * v) / V4PU + (rnd() - 0.5) * 30, vh: 6 + rnd() * 12, l: 0, m: (0.7 + rnd() * 0.8) * big, r: (4 + rnd() * 5) * big, c: soil.tint, a: soil.snow ? 0.4 : 0.8 });
   }
 }

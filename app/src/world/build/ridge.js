@@ -49,7 +49,10 @@ export function buildRidge(X, { boards, far, trunk }) {
     const n = l.root ? 7 : 5, white = park.grows('snow', ...place(id, l.s, 0)) > 0.3;
     const pts = Array.from({ length: n }, (_, k) => { const y = l.mid + l.long * (k / (n - 1) - 0.5), [x, z] = place(id, alongOf(l, y), y), end = l.root ? Math.min(k, n - 1 - k) : 9; return [x, drawn(x, z) + l.r - l.sunk - (end === 0 ? l.r * 1.4 : 0), z]; });
     if (l.root) tube(flat, pts, l.r * 0.9, l.r * 0.65, mix(BARK, GREY, 0.3 * chance(Math.round(l.s * 10), 5)), { sides: 6 });
-    else tube(flat, pts, l.r, l.r * 0.92, mix(BARK, GREY, chance(Math.round(l.s * 10), 6) * 0.8), { sides: 10, cap: CUT, top: white ? SOFT : undefined });
+    else { // a log does not bend: straight through its height where the wheels cross it, its ends in the banks or in the air
+      const h = [-1, 1].map(y => drawn(...place(id, alongOf(l, y), y).slice(0, 2)) + l.r - l.sunk); pts.forEach((p, k) => { const y = l.mid + l.long * (k / (n - 1) - 0.5); p[1] = h[0] + (h[1] - h[0]) * (y + 1) / 2; });
+      tube(flat, pts, l.r, l.r * 0.92, mix(BARK, GREY, chance(Math.round(l.s * 10), 6) * 0.8), { sides: 10, cap: CUT, top: white ? SOFT : undefined });
+    }
   }
   for (const { trail, s, room, r } of SQUEEZE) for (const side of [-1, 1]) trunk(...place(trail, s + side * 0.4, side * (room / 2 + r)), r);
 
@@ -63,8 +66,13 @@ export function buildRidge(X, { boards, far, trunk }) {
   spots(150, 30000, (x, z) => { const d = far(x, z); return woods(x, z) && d > 1.2 && d < 30 && park.depth(x, z) === 0; }, (x, z) => { const r = 0.2 + rnd() * 0.35, h = drawn(x, z), tall = 0.4 + rnd() * 0.6; tube(flat, [[x, h - 0.4, z], [x + 0.02, h + tall, z]], r * 1.15, r, BARK, { sides: 8 }); disc(flat, x + 0.02, h + tall, z, r, park.grows('snow', x, z) > 0.2 ? SOFT : CUT); }); // stumps
   const creek = park.trails.find(t => t.id === 'creek');
   for (let k = 0; k < 900; k++) { // stones along the creek, from fists to boulders, beside the way of the wheels
-    const s = rnd() * (creek.length - 2), y = (rnd() < 0.5 ? -1 : 1) * (2.3 + rnd() * rnd() * 4.5), [x, z] = place('creek', s, y), r = 0.09 + rnd() ** 4 * 0.75;
+    const s = rnd() * (creek.length - 2), y = (rnd() < 0.5 ? -1 : 1) * (2.3 + rnd() * rnd() * 4.5), [x, z] = place('creek', s, y), r = 0.09 + rnd() ** 3 * 0.8;
     if (r > 0.3 && Math.abs(y) < 3) continue;
+    if (r < 0.2) { // four triangles do for a fist
+      const w = r * METRE, h = drawn(x, z) * METRE, turn = rnd() * 6.283, c = times([0.31, 0.3, 0.285], 0.7 + rnd() * 0.5), ring = [0, 1, 2, 3].map(q => { const a = turn + q * 1.571, l = w * (0.9 + rnd() * 0.7); return [x * METRE + Math.cos(a) * l, h - w * 0.3, z * METRE + Math.sin(a) * l]; }), top = [x * METRE + (rnd() - 0.5) * w, h + w * 0.45, z * METRE + (rnd() - 0.5) * w];
+      for (let q = 0; q < 4; q++) X.small.tri(ring[(q + 1) % 4], ring[q], top, times(c, 0.9 + 0.2 * (q % 2)), 9);
+      continue;
+    }
     flat.blob(x * METRE, (drawn(x, z) + r * 0.15) * METRE, z * METRE, r * 1.25 * METRE, r * 0.75 * METRE, r * METRE, r > 0.25 ? 7 : 5, mix([0.43, 0.42, 0.4], [0.27, 0.27, 0.27], rnd()), 9, rnd);
   }
   trailhead(X, boards, drawn, place);

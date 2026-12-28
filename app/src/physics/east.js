@@ -95,7 +95,7 @@ export const eastLies = stoneAt => Object.fromEntries([['timber', 0.03], ['wagon
 const THIN = 0.3, LOOSE = 0.05; // m of loose snow on the packed road
 /** Stretches that are different: from, to, soil, how deep. */
 const STRETCHES = {
-  snowline: [[526, 576, 'ice', 0], [1196, 1390, 'snow', 0.4], [1560, 1640, 'snow', 0.25]],
+  snowline: [[542, 578, 'ice', 0], [1196, 1390, 'snow', 0.4], [1560, 1640, 'snow', 0.25]],
   down: [[60, 150, 'snow', 0.35], [214, 262, 'ice', 0], [520, 640, 'snow', 0.3]],
 };
 /** Drifts that the wind laid across the road: s, how high, half as long, loose all the way down. */
@@ -152,7 +152,7 @@ export const EAST_SIGNS = [
   { trail: 'wagon', s: 1184, text: ['DEEP RUTS', '8 INCHES. STRADDLE THEM'] }, { trail: 'wagon', s: 1232, text: ['CEDAR CREEK, RIGHT', 'RATED 6. LOCKERS'] }, { trail: 'wagon', s: 1552, text: ['ROCK GARDEN', 'STONES TO 9 INCHES'] },
   { trail: 'creek', s: 12, text: ['CEDAR CREEK  RATED 6', 'ONE WAY DOWN. LOCKERS'] }, { trail: 'creek', s: 82, text: ['ROOT LEDGES', '10 AND 12 INCHES DOWN'] }, { trail: 'creek', s: 188, text: ['STREAM BED', 'WET ROCK: HALF THE GRIP'] }, { trail: 'creek', s: 308, text: ['LEDGE', '13 INCHES DOWN'] },
   { trail: 'creek', s: 424, text: ['LOG JAM', '14 INCHES'] }, { trail: 'creek', s: 460, text: ['LEDGE', '16 INCHES DOWN'] }, { trail: 'creek', s: 598, text: ['THE SPILLWAY', '18 INCHES DOWN'] }, { trail: 'creek', s: 850, text: ['WAY OUT', 'RUTS AND ROOTS'] },
-  { trail: 'snowline', s: 14, text: ['SNOWLINE  RATED 4', '12 PSI. SNOW FROM HERE UP'] }, { trail: 'snowline', s: 508, text: ['ICE', 'NO BRAKES, NO GAS'] }, { trail: 'snowline', s: 706, text: ['SNOWDRIFT', '16 INCHES'] }, { trail: 'snowline', s: 1026, text: ['SNOWDRIFTS', '20 INCHES. TAKE A RUN'] },
-  { trail: 'snowline', s: 1184, text: ['NOT PLOWED', '16 INCHES. KEEP MOVING'] }, { trail: 'snowline', s: 1540, text: ['THE PASS', '510 FEET ABOVE CAMP'] },
-  { trail: 'down', s: 12, text: ['BACKSIDE  RATED 5', '240 FEET DOWN, TO 25%'] }, { trail: 'down', s: 192, text: ['ICE', 'SLOW DOWN BEFORE IT'] }, { trail: 'down', s: 680, text: ['WASHOUT', '14 INCHES'] },
+  { trail: 'snowline', s: 14, text: ['SNOWLINE  RATED 4', '12 PSI. SNOW FROM HERE UP'] }, { trail: 'snowline', s: 522, text: ['ICE', 'NO BRAKES, NO GAS'] }, { trail: 'snowline', s: 706, text: ['SNOWDRIFT', '16 INCHES'] }, { trail: 'snowline', s: 1026, text: ['SNOWDRIFTS', '20 INCHES. TAKE A RUN'] },
+  { trail: 'snowline', s: 1184, text: ['NOT PLOWED', '16 INCHES. KEEP MOVING'] }, { trail: 'snowline', s: 1540, text: ['THE PASS', '480 FEET ABOVE CAMP'] },
+  { trail: 'down', s: 12, text: ['BACKSIDE  RATED 5', '240 FEET DOWN, TO 18%'] }, { trail: 'down', s: 192, text: ['ICE', 'SLOW DOWN BEFORE IT'] }, { trail: 'down', s: 680, text: ['WASHOUT', '14 INCHES'] },
 ];

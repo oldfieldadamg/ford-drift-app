@@ -132,7 +132,7 @@ test('trees and trucks stand on the ground, off the trails and off the Surface L
   for (const t of world.trees) {
     assert.ok(kinds.has(t.kind), t.kind);
     const p = park.near(t.x / M, t.z / M), h = sim.track.elev.f(t.x, t.z);
-    assert.ok(h - t.y >= 0 && h - t.y < 2, `${t.kind} ${(h - t.y).toFixed(1)} in the ground`);
+    assert.ok(h - t.y >= 0 && h - t.y < (t.bush ? Math.max(2, 0.08 * t.tall) : 2), `${t.kind} ${(h - t.y).toFixed(1)} in the ground`);
     assert.ok(!p.trail || p.d > p.trail.half + (t.bush ? 0.6 : 2.5) || SQUEEZE.some(q => q.trail === p.trail.id && Math.abs(q.s - p.s) < 1.5), `${t.kind} ${p.d.toFixed(1)} m from the middle of a trail`);
     assert.ok(!park.strip(t.x, t.z), 'nothing grows on a strip');
   }

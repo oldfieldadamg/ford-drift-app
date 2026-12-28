@@ -19,7 +19,7 @@ import { scrape } from './scrape.js';
 import { belly, front } from './mud.js';
 import { bellyOn, frontOn } from './snow.js';
 import { bodyMarks } from './body-marks.js';
-import { SOILS, groundAt, numberOf, softAt, soilStep } from './soil.js';
+import { POWDER, SOILS, groundAt, numberOf, softAt, soilStep } from './soil.js';
 import { enter, wade } from './wading.js';
 import { clamp, wrapPi } from './util.js';
 import { v26WxGrip } from './weather.js';
@@ -255,12 +255,12 @@ function show(c, T, s, steer) {
 
 /** What the driver feels, hears and sees of it: dust from spinning wheels, steel on rock, a truck on its side. */
 function feel(sim, c, T, s, low, dt) {
-  const some = () => sim.env.random() - 0.5, snow = c.soil?.wheels[0].ground.soil.snow, dust = snow ? [0.94, 0.96, 0.99] : T.rocks || c.soil?.wheels[0].ground.soil === SOILS.red ? [0.72, 0.52, 0.38] : [0.62, 0.52, 0.36], ca = Math.cos(c.a), sa = Math.sin(c.a), { wheels } = s.truck;
+  const some = () => sim.env.random() - 0.5, snow = c.soil?.wheels[0].ground.soil.snow, dust = snow ? POWDER : T.rocks || c.soil?.wheels[0].ground.soil === SOILS.red ? [0.72, 0.52, 0.38] : [0.62, 0.52, 0.36], ca = Math.cos(c.a), sa = Math.sin(c.a), { wheels } = s.truck;
   s.hubs.forEach((h, i) => {
     if (h.load < 300 || h.slip < 1.2 || s.water?.wheels[i] > 0.05 || c.parts.length > 300 || sim.env.random() > dt * 30 * Math.min(1, h.slip / 5)) return;
     const f = i < 2 ? wheels.front : wheels.back, l = (i % 2 ? -1 : 1) * wheels.side;
     if (c.soil?.wheels[i].ground.soil.sticky) { c.parts.push({ x: c.x + ca * f - sa * l, y: c.y + sa * f + ca * l, h: c.z + 3 + c.gp * f, vx: c.vx * 0.5 - ca * h.slip * 5 + some() * 16, vy: c.vy * 0.5 - sa * h.slip * 5 + some() * 16, vh: 8 + Math.min(20, h.slip * 3) * sim.env.random(), l: 0, m: 0.25 + sim.env.random() * 0.3, r: 2 + sim.env.random() * 3, c: SOILS.mud.tint, a: 0.7 }); return; } // mud does not raise dust, but a brown spray
-    c.parts.push({ x: c.x + ca * f - sa * l, y: c.y + sa * f + ca * l, h: c.z + 1 + c.gp * f, vx: c.vx * 0.2 - ca * h.slip * 3 + some() * 12, vy: c.vy * 0.2 - sa * h.slip * 3 + some() * 12, vh: 5 + sim.env.random() * 8, l: 0, m: 0.5 + sim.env.random() * 0.6, r: 3 + sim.env.random() * 4, c: dust, a: 0.8 });
+    c.parts.push({ x: c.x + ca * f - sa * l, y: c.y + sa * f + ca * l, h: c.z + 1 + c.gp * f, vx: c.vx * 0.2 - ca * h.slip * 3 + some() * 12, vy: c.vy * 0.2 - sa * h.slip * 3 + some() * 12, vh: 5 + sim.env.random() * 8, l: 0, m: 0.5 + sim.env.random() * 0.6, r: 3 + sim.env.random() * 4, c: dust, a: snow ? 0.4 : 0.8 });
   });
   scrape(sim, c, T, s, dt);
   low.scraped = Math.max(0, low.scraped - dt);

@@ -36,7 +36,7 @@ export function createTrack({ key, track, pad, zones, world, lush = true, phone 
     group.add(m);
     return m;
   };
-  const hills = track.theme === 'touge' || !!track.survey, { chunks, ...rest } = world, land = createLand(chunks, materials, hills && !track.park);
+  const hills = track.theme === 'touge' || !!track.survey, { chunks, ...rest } = world, land = createLand(chunks, materials, hills && !track.park, track.park && 1300);
   if (world.arch.length) add(toGeometry(world.arch, true), materials.arch);
   const height = track.elev ? (x, y) => elevAt(track, x, y) : () => 0;
   if (track.elev) for (const m of group.children) if (m.material === materials.arch) lift(m.geometry, height);

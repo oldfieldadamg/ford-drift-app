@@ -3,6 +3,7 @@ import { FIELD } from '../src/physics/east.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { STARTS, TRAILS } from '../src/physics/park.js';
+import { PLACES } from '../src/physics/park-door.js';
 import { createSim } from '../src/physics/sim.js';
 import { JUMPS, WHOOPS } from '../src/physics/south.js';
 import { CAMERAS, moveCamera } from '../src/render/camera.js';
@@ -88,6 +89,7 @@ test('whoops and jumps are as high as their boards say, and all of it is sugar s
 
 test('a run begins at every place of the list, on the ground and standing still, and at the camp if a save names another', () => {
   assert.equal(new Set(STARTS.map(p => p.id)).size, STARTS.length);
+  assert.deepEqual(PLACES, STARTS.map(({ id, name }) => ({ id, name })), 'the menu has the same list');
   for (const t of TRAILS) assert.ok(t.starts?.length === 0 || STARTS.some(p => p.trail === t.id), `${t.name} is missing`);
   for (const { id, trail, name } of [...STARTS, { id: 'nowhere', trail: 'meadow', name: 'nowhere' }]) {
     const { sim, c, park } = begin(TRUCKS[1], id), x = c.x, y = c.y;
