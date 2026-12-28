@@ -12,6 +12,7 @@ import { trackQuery } from './track.js';
 import { trailStep } from './trails.js';
 import { CHANGES, PRESSURES } from './tyre-pressure.js';
 import { DIRT, ROCK } from './friction.js';
+import { gear } from './parts.js';
 import { v45Lock } from './tyres.js';
 import { scrape } from './scrape.js';
 import { belly, front } from './mud.js';
@@ -153,8 +154,8 @@ export function tryRange(sim, c, T) {
   return true;
 }
 
-function take(c, T) {
-  const s = c.crawl = createCrawler(CRAWLERS[c.car.id], METRE, groundOf(c, T), hardOf(T, () => c.gi)), { low } = c, r = s.truck.wheels.radius;
+function take(sim, c, T) {
+  const s = c.crawl = createCrawler(gear.equipped(CRAWLERS[c.car.id], c.car.id, sim.P.kit), METRE, groundOf(c, T), hardOf(T, () => c.gi)), { low } = c, r = s.truck.wheels.radius;
   s.place(c.x / METRE, -c.y / METRE, -c.a, clamp((c.vx * Math.cos(c.a) + c.vy * Math.sin(c.a)) * V4PU, -SLOW, SLOW));
   s.range = low.range;
   s.inflate(low.psi);
@@ -166,6 +167,7 @@ function take(c, T) {
 }
 /** Back to the model of high range: it finds its own height and starts with its springs at rest. */
 function leave(c) {
+  c.rope = null;
   c.spin = c.spinR = c.crawl.hubs[0].angle * c.crawl.truck.wheels.radius / 3.74;
   Object.assign(c, { crawl: null, z: null, vz: 0, wheels: null, w46: null, w46air: false, pvf: 0, v4pspin: false, v4px: null });
   if (c.v4pS) c.v4pS = v4pState();
@@ -184,7 +186,8 @@ function feet(low, s, inp, dt) {
   low.still = Math.abs(v) < 0.1 && !(go > 0) && !(stop > 0) ? low.still + dt : 0;
   low.gas += clamp(go - low.gas, -6 * dt, (crawl ? 1.2 : 2.5) * dt);
   low.brake += clamp(stop - low.brake, -8 * dt, (crawl ? 3 : 5) * dt);
-  if (low.brake > FIRM && Math.abs(v) < 0.1 || s.Z[2] < 0.35 && !(go > 0)) low.hold = true; // as a truck's Auto Hold does. On its side the driver stands on the brake too
+  if (s.rope && !(stop > 0)) low.hold = false; // the winch holds the truck
+  else if (low.brake > FIRM && Math.abs(v) < 0.1 || s.Z[2] < 0.35 && !(go > 0)) low.hold = true; // as a truck's Auto Hold does. On its side the driver stands on the brake too
   if (low.hold && low.gas > 0.02 && !(stop > 0)) { // it lets go as soon as the engine carries the truck, so that it does not roll back
     const way = s.back ? -1 : 1;
     if (way * s.drive >= s.truck.mass * 9.81 * s.X[2] * way * s.truck.wheels.radius / METRE || low.gas > 0.9) low.hold = false;
@@ -194,7 +197,7 @@ function feet(low, s, inp, dt) {
 
 /** One step of a run with crawler.js, in place of drive() and what goes with it. */
 export function crawlStep(sim, c, T, dt) {
-  if (!c.crawl) take(c, T);
+  if (!c.crawl) take(sim, c, T);
   const s = c.crawl, { low } = c, { truck, hubs } = s, inp = readInput(sim), wait = c.cd > 0;
   c.gas = inp.throttle;
   if (clock(sim, c, inp, dt)) return;
@@ -217,6 +220,7 @@ export function crawlStep(sim, c, T, dt) {
   show(c, T, s, angle / v45Lock(sim));
   soften(sim, c, T, s, dt);
   if (T.water) wade(sim, c, T, s, dt);
+  if (c.rope) gear.winchStep(sim, c);
   const was = [c.x, c.y, c.vx, c.vy, c.av], edge = 60;
   for (const [k, u, most] of [['x', 'vx', T.ww - edge], ['y', 'vy', T.wh - edge]]) if (c[k] < edge || c[k] > most) { c[k] = clamp(c[k], edge, most); c[u] = 0; }
   if (c.cones.length) conesStep(sim, c, dt);

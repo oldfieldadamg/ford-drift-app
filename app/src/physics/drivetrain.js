@@ -134,7 +134,7 @@ export function v4pEnv(sim,car,c){ // live scales from your tuning, upgrades and
  const I=kit.hp?v4pInfo(sim,car):null,more=I?1+kit.hp/I.sp.hp:1; // power of the parts
  const e={p:clamp((+raw.power||1)/(+st.power||1),0.1,5)*(1+0.08*L('engine'))*more,m:clamp(((+raw.mass||1)+kit.kg)/(+st.mass||1),0.3,3),fd:kit.final,
   vk:clamp((+raw.maxSpeed||1)/(+st.maxSpeed||1),0.3,3)*(1+0.04*L('engine'))*(ty.vs||1)*(I&&!I.real?Math.cbrt(more):1)/kit.final,mu:tg*(1+0.06*L('tires')),muCap:dt?V42_DCAP*(1+0.06*L('tires')):0,drive:v27DriveOf(sim,car),bk:clamp((+raw.brake||1)/(+st.brake||1),0.3,1.1),
-  air:sim.as48?1:clamp((+raw.drag||0.18)/(+st.drag||0.18),0.1,5)}; // 5.3: the drag slider is the car's drag area, as a share of the tested car's
+  air:sim.as48?1:clamp((+raw.drag||0.18)/(+st.drag||0.18),0.1,5)*(kit.wind?1+kit.wind/v4pModelOf(sim,car).cda:1)}; // 5.3: the drag slider is the car's drag area, as a share of the tested car's
  const loose=v48OffTrack(sim,c&&c.track?c.track:sim.save.track);
  if(c&&!sim.as48&&!loose&&['ta','race','drag'].includes(c.gm)){ // on asphalt a launch is the tested one, a touch quicker, whatever tires the drive mode brings: the drag strip always did it so. Upgrades and the car's own tune still count
   const M=v4pModelOf(sim,car);e.go=QUICK*(HOOKS[car.id]||1)/Math.max(1,tg);e.p*=QUICK*(PUSH[car.id]||1)*(M.late??=v4pLate(M));e.mu*=kit.grip;}

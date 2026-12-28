@@ -8,6 +8,7 @@ import { v4pShift, vtcManual } from './gearbox.js';
 import { askRange, hasLow, nextLocker, nextPressure, shiftLow } from './low-range.js';
 import { shopMigrate, v48OffCtx, v51Drop } from './presets.js';
 import { aidsOf } from './road.js';
+import { gear, kitOf } from './parts.js';
 import { finishSession, parkCar, startSession, v35Reset } from './session.js';
 import { createOwnTracks } from './own-tracks.js';
 import { v27GM } from './settings.js';
@@ -103,7 +104,9 @@ export function createSim({ save, colliders = {}, tracks = {}, cars = {}, drafts
     range: () => askRange(sim), // low or high, as soon as the truck is slow enough
     locker: () => nextLocker(sim), // the next setting of the differential lockers
     pressure: () => nextPressure(sim), // lets air out of the tyres, or pumps them up again
+    winch: () => gear.askWinch(sim), // hooks it on, or lets go
     get hasLow() { return hasLow(sim); }, // a truck with a low range, where it can use it
+    get hasWinch() { return !!sim.G?.low && !!sim.P.kit?.on.includes('winch'); },
     reset: () => v35Reset(sim), // back onto the track
     finish() { if (sim.mode === 'play') finishSession(sim); }, // ends the run early and banks the chain
     get state() { return sim.G; },
@@ -111,7 +114,7 @@ export function createSim({ save, colliders = {}, tracks = {}, cars = {}, drafts
     /** How a car looks: colour, look from the garage, ride height in millimetres. c: a car of a bot, for example. */
     dressOf(c) {
       const own = tuneOf(sim, c.id)?.ride, ride = Number.isFinite(+own) ? +own : +(c.base?.ride ?? CAR.base.ride);
-      return { id: c.id, builtin: !!c.builtin, look: lookOf(sim, c), paint: colorOf(sim, c), ride: clamp(ride || 0, -40, 100) };
+      return { id: c.id, builtin: !!c.builtin, look: lookOf(sim, c), paint: colorOf(sim, c), ride: clamp(ride || 0, -40, 100), extras: kitOf(sim, c).on };
     },
     get params() { return sim.P; },
     get lock() { return v45Lock(sim); }, // front wheel angle at full steering

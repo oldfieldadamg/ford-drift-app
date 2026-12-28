@@ -17,7 +17,7 @@ const STRIPS = ['garage', 'shop', 'tuning'];
 const INSIDE = { workshop: 'garage', boards: 'drive', community: 'drive', bests: 'drive' }; // pages without a tab of their own, and the page they belong to
 
 /**
- * root: #menu in index.html. game: { sim, choice, own, broken, canResume, pick(change), pickCar(id), changed(), dressed(), set(key, value, now), show(page), shop(part), take(side, now), start(), resume(), build(), edit(id), clearGhosts(), resetAll(), workshop, online, report() }. workshop: from crafting.js, online: from connecting.js.
+ * root: #menu in index.html. game: { sim, choice, own, broken, canResume, pick(change), pickCar(id), changed(), dressed(extras), set(key, value, now), show(page), shop(part), take(side, now), start(), resume(), build(), edit(id), clearGhosts(), resetAll(), workshop, online, report() }. workshop: from crafting.js, online: from connecting.js.
  * area is the free part of the screen, where the car is seen; on the start screen (`home`), home.area.
  */
 export function createMenu(root, game) {
@@ -85,8 +85,10 @@ export function createMenu(root, game) {
     else if (its) lane.scrollLeft = its.offsetLeft - (lane.clientWidth - its.offsetWidth) / 2;
     if (focus) (root.querySelector(`[data-key="${CSS.escape(focus)}"]`) || (INSIDE[at] && page.querySelector('button')))?.focus({ preventScroll: true }); // the Workshop has other controls once a car is on the bench
   }
+  const undress = () => { if (views.shop.tried) { views.shop.tried = ''; game.dressed(); } }; // what was only tried on in the SHOP
   function show(id = at) {
     const fresh = at !== id || root.hidden, before = root.hidden ? '' : at;
+    if (id !== 'shop') undress();
     if (id === 'home') { at = id; game.workshop.show(false); root.hidden = false; redraw(); return; }
     at = Object.hasOwn(PAGES, id) || Object.hasOwn(INSIDE, id) ? id : 'drive';
     const tab = INSIDE[at] || at;
@@ -113,7 +115,7 @@ export function createMenu(root, game) {
     get home() { return !root.hidden && at === 'home' ? home : undefined; },
     get page() { return root.hidden ? '' : at; },
     get part() { return at === 'shop' ? views.shop.group : undefined; },
-    hide() { game.workshop.show(false); at = at === 'home' ? 'drive' : INSIDE[at] || at; root.hidden = true; },
+    hide() { undress(); game.workshop.show(false); at = at === 'home' ? 'drive' : INSIDE[at] || at; root.hidden = true; },
     /** 1: the next page, -1: the one before. */
     turn(by) { if (at === 'home') { show('drive'); return; } const ids = Object.keys(PAGES); show(ids[(ids.indexOf(INSIDE[at] || at) + by + ids.length) % ids.length]); },
     /** Esc or B: back to the page before, into the run, if there is one, or to the start screen. */

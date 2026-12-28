@@ -18,6 +18,7 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
  * Not published: height of the centre of gravity (cg), hz (how fast the body bobs, soft as trucks are), cda.
  * tyre: 315/70R17 and 37x12.50R17, metres: width, height of the sidewall, rim.
  * roof: of the game's model, where that is higher than the real truck, so that it does not lie deeper in the ground than it is drawn.
+ * rails, winch: of what is fitted, see accessories.js: sliders [half their length, how far out, height, their middle], and where the rope comes out [in front of the axle, height].
  * wheels: where the game's model has them, in game units from its origin, so that the tyres touch what is drawn: Bronco 2.94 m between the axles (really 2.95), Raptor R 3.92 (really 3.69).
  */
 export const CRAWLERS = {
@@ -28,7 +29,7 @@ export const CRAWLERS = {
   },
   f150_raptor_r: {
     mass: 2757, front: 0.56, cg: 0.85, torque: 868, redline: 7000, low: 2.64, axle: 4.1, gears: [4.69, 2.98, 2.14, 1.76, 1.52, 1.27, 1, 0.85, 0.69, 0.63], reverse: 4.86,
-    clear: 0.333, travel: [0.33, 0.358], bar: [1.2, 0.25], hz: 1.3, lockers: ['back'], brakes: [[0.35, 0.051, 2], [0.336, 0.054, 1]], cda: 1.5, lock: 33, width: 2.2, tall: 2, roof: 2.1, bumpers: { front: [0.95, 0.6], back: [1.18, 0.55] }, tyre: { width: 0.3175, side: 0.254, rim: 0.4318 },
+    clear: 0.333, travel: [0.33, 0.358], bar: [1.2, 0.25], hz: 1.3, lockers: ['back'], brakes: [[0.35, 0.051, 2], [0.336, 0.054, 1]], cda: 1.5, lock: 33, width: 2.2, tall: 2, roof: 2.1, bumpers: { front: [1, 0.585], back: [1.35, 0.59] }, tyre: { width: 0.3175, side: 0.254, rim: 0.4318 },
     wheels: { front: 21.69, back: -18.18, side: 10.12, radius: 4.72 },
   },
 };
@@ -75,6 +76,7 @@ export function createCrawler(truck, metre, ground, firm = ground) {
   for (const y of [-0.7, 0, 0.7]) points.push([a + nose[0], y, nose[1] - truck.cg], [-b - tail[0], y, tail[1] - truck.cg]);
   const bottom = points.length;
   for (const x of [a * 0.35, -b * 0.8]) for (const s of [-1, 1]) points.push([x, s * W * 0.42, roof], [x * 1.4, s * W / 2, roof * 0.35]);
+  if (truck.rails) { const [long, out, up, mid] = truck.rails; for (const x of [mid - origin - long * 0.9, mid - origin, mid - origin + long * 0.9]) points.push([x, out, up - truck.cg], [x, -out, up - truck.cg]); } // sliders: they take the rock instead of the sill
   const steel = points.length; // all of these, and then the tyres:
   for (const [x, y] of at) points.push([x, y + Math.sign(y) * 0.13, -hang]); // the outside of each wheel, for a truck on its side: spokes only feel what is under them
 
@@ -86,6 +88,7 @@ export function createCrawler(truck, metre, ground, firm = ground) {
     // bed(deep, point): soft mud under the truck: { up, drag } N, the most that it carries and what holds the bottom there, and under: how deep the mud is, m, down to where it is solid. null on firm ground
     // water: from createWade in water.js, where there is some.
     // soft: N that it takes to press ruts, for all wheels. grip of a wheel (hubs): a share of the truck's, where the ground under it is different
+    rope: null, // of the winch, from winch.js
     touch: 0, knock: 0, // how hard the body presses on the ground, N, and the fastest hit since it was last read, m/s
     rub: { power: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, under: false }, // where steel grates over the ground hardest since it was last read: W, the place, how it slides there, m/s, and whether that is the bottom of the truck
     X: [1, 0, 0], Y: [0, 1, 0], Z: [0, 0, 1],
@@ -234,6 +237,7 @@ export function createCrawler(truck, metre, ground, firm = ground) {
       if (i < steel && !bed && power > s.rub.power) Object.assign(s.rub, { power, x: qx, y: qy, z: z + rz + deep, vx: sx, vy: sy, vz: sz, under: i < bottom && s.Z[2] > 0.5 });
     }
     const v = Math.hypot(vx, vy, vz), wind = 0.5 * AIR * truck.cda * v; Fx -= wind * vx; Fy -= wind * vy; Fz -= wind * vz;
+    if (s.rope) { const [f, u] = truck.winch, p = f + a, h = u - truck.cg; s.rope.pull(s, x + X[0] * p + Z[0] * h, y + X[1] * p + Z[1] * h, z + X[2] * p + Z[2] * h, push, dt); }
     if (s.water) { s.water.press(s, push); for (let i = 0; i < 4; i++) tq[i] += s.water.churn[i]; }
 
     // Wheels: the transfer case turns both axles alike. Left and right may differ, unless the axle is locked
