@@ -45,8 +45,9 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 
 ## Changelog
 
-### v6.2: Parts shop, a new look for the cars and real grip on dirt
+### v6.2: Four new cars, a parts shop and real grip on dirt
 
+- **Four new cars.** Ford GT40 (1968, Gulf), Mustang Shelby GT500, Porsche 911 Turbo S and BMW 525i (E34), with cabins, working gauges, gears, performance and parts of the real ones and simulated engines (`docs/gt40.md`, `docs/gt500.md`, `docs/porsche-turbo.md`, `docs/bmw-525i.md`). The F1 car has its livery as a sharp picture.
 - **Parts shop.** SHOP has real parts for each car, with source or what is estimated, and shows what each does before you fit it (`docs/parts.md`). Old upgrades in levels are paid back in credits.
 - **Setup.** TUNING is SETUP: five simple settings, or every slider that the fitted parts open, with a silent test drive before and after. Free build opens them all and stays off the online boards.
 - **Tuner shop.** The car stands in a workshop on GARAGE, SHOP, SETUP and the Workshop, with a lift that raises it (`docs/tuner-shop.md`).

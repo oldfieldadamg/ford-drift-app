@@ -26,6 +26,8 @@ const shaft = { n: 'Light driveshaft', g: 'weight', usd: 900, est: 'price', kg: 
 const A055 = (more, than) => ({ n: 'Yokohama ADVAN A055', g: 'tyres', slot: 'tyres', usd: 1900, est: 'price', grip: 1 + more / 100, d: `Track-day tyres, ${more}% more grip than its ${than}. Only on asphalt outside Drift, where the drive mode brings its own.`, src: 'Tire Rack track test 2025' });
 const RE71 = (more, than, est) => ({ n: 'Bridgestone RE-71RS', g: 'tyres', slot: 'tyres', usd: 1300, est: est || 'price', grip: 1 + more / 100, d: `Sticky road tyres, ${more}% more grip than its ${than}. Only on asphalt outside Drift, where the drive mode brings its own.`, src: 'Tire Rack track tests 2024 and 2025' });
 
+const ANY_BARS = { n: 'Adjustable roll bars', g: 'body', usd: 520, arb: [1.5, 1.5], arbs: [[1.5, 2.5], [1.5, 2.5]], opens: BARS, d: 'Front and rear 50 to 150% stiffer. Opens both bars.', src: 'BMR' };
+
 const CARS = {
   mustang: {
     pulley: { n: 'Smaller pulley and E85', g: 'engine', usd: 2500, est: 'price, and that this engine gains what a GT500\u2019s does', hp: 181, d: 'Turns the supercharger faster, with larger injectors and a tune. A GT500 with the same 5.2 litre engine went from 674 to 828 hp at the wheels.', src: 'Ford Muscle' },
@@ -46,6 +48,44 @@ const CARS = {
     nitrous: nitrous(), a055: A055(2, 'Cup 2 R'), bias,
     carbon: { n: 'Bare carbon body', g: 'weight', usd: 40000, est: 'price', kg: -5.9, d: 'Clear coat over the carbon, as on the Liquid Carbon: 13 lb of paint less.', src: 'Ford' },
     battery,
+  },
+  ford_shelby_gt500_2020: {
+    pulley: { n: 'Smaller pulley and E85', g: 'engine', slot: 'engine', usd: 2500, est: 'price', hp: 174, d: 'Turns the supercharger faster, with larger injectors and a tune: 828 hp at the wheels for 674, measured on this car.', src: 'Ford Muscle' },
+    whipple: { n: 'Whipple, 3.8 litres', g: 'engine', slot: 'engine', usd: 9100, est: 'weight', hp: 275, kg: 10, nose: 1, d: 'For the 2.65 litres the car has. Up to 1,035 hp on 93 octane, with the engine and exhaust left alone.', src: 'Whipple WK-2550' },
+    exhaust: { n: 'Cat-back exhaust', g: 'engine', usd: 1500, est: 'price, and that it does here what it does on a Mustang GT', hp: 15, kg: -3.2, nose: 0.1, d: 'A Borla gave a Mustang GT 13 hp more at the wheels.', src: 'MotoIQ' },
+    nitrous: nitrous(), lsd: mustang.lsd, gears: mustang.gears,
+    coilovers: { ...mustang.coilovers, slot: undefined, spr: [514 / 251, 1], est: 'rear springs: as the car\u2019s own', d: '\u00d6hlins Road & Track, 514 lb/in in front for 251. Opens springs, shocks and ride height.' },
+    bars: { ...mustang.bars, est: 'that they differ from its own bars as from a Mustang GT\u2019s' }, plates: mustang.plates,
+    a055: A055(6, 'Cup 2'), bias, battery,
+  },
+  ford_gt40_1968: {
+    boss: { n: 'Boss 363 engine', g: 'engine', usd: 12250, hp: 82, d: 'Ford Performance\u2019s small block of today, with 6.0 litres and 507 hp, for the race engine of 1968.', src: 'Ford Performance M-6007-Z2363FT' },
+    final: { n: 'Shorter final drive', g: 'drive', usd: 1500, est: 'price and ratio', final: 1.1, d: 'For tracks without a Mulsanne straight: each gear pushes 10% harder and ends sooner.', src: 'our own estimate' },
+    coilovers: { n: 'Stiffer springs', g: 'body', usd: 1800, est: 'price and stiffness', spr: [1.25, 1.25], ride: -10, opens: SPRINGS, range: { ride: [-15, 20] }, d: 'Coil springs over shocks that can be set. Opens springs, shocks and ride height.', src: 'our own estimate' },
+    bars: { n: 'Adjustable roll bars', g: 'body', usd: 900, est: 'price and stiffness', arb: [1.2, 1.2], arbs: [[0.8, 2], [0.8, 2]], opens: BARS, d: 'With several holes for the links. Opens both bars.', src: 'our own estimate' },
+    battery: { ...battery, est: 'that it saves here what it does on a Mustang' },
+  },
+  porsche_911_turbo_s_2021: {
+    tune: { n: 'Stage 1 tune', g: 'engine', usd: 2000, est: 'price', hp: 78, d: 'COBB measured 693 hp at the wheels for 618, on 93 octane.', src: 'COBB' },
+    exhaust: { n: 'Titanium exhaust', g: 'engine', usd: 5324, hp: 22, kg: -7.8, nose: 0, d: 'Akrapovi\u010d Slip-On Race: 22 hp more and 17 lb less behind the engine.', src: 'Akrapovi\u010d, FFP' },
+    nitrous: nitrous(),
+    springs: { n: 'Height-adjustable springs', g: 'body', usd: 1855, est: 'stiffness: as the car\u2019s own', ride: -12, opens: ['ride'], range: { ride: [-12, 5] }, d: 'KW, 5 to 20 mm lower in front and 10 to 30 behind, with the car\u2019s own shocks. Opens ride height.', src: 'KW' },
+    bars: { ...ANY_BARS, est: 'price and stiffness' },
+    re71rs: RE71(5, 'P Zero', 'price, and the 5%: measured against a Pilot Sport 4S'), a055: { ...A055(6, 'P Zero'), est: 'price, and the 6%: measured against a Cup 2' }, bias,
+    light: { n: 'Lightweight package', g: 'weight', usd: 10000, est: 'price', kg: -30, nose: 0.35, d: 'Porsche\u2019s own: bucket seats, no rear seats, thinner glass, less sound deadening and a lighter exhaust: 30 kg less.', src: 'Porsche' },
+  },
+  bmw_525i_e34_1990: {
+    chip: { n: 'Chip and pulleys', g: 'engine', slot: 'engine', usd: 600, est: 'price; the maker claims up to 31 hp, taken as 20', hp: 20, d: 'A Conforti chip, and smaller pulleys for alternator and water pump.', src: 'Turner Motorsport' },
+    m5: { n: 'M5 engine, 3.8 litres', g: 'engine', slot: 'engine', usd: 15000, est: 'price and weight', hp: 151, kg: 45, nose: 1, d: 'The straight six of the E34 M5 with six throttles: 340 hp for 189.', src: 'BMW, by unixnerd.co.uk' },
+    exhaust: { n: 'Cat-back exhaust', g: 'engine', usd: 900, est: 'price, and that it does here what it does on a Mustang', hp: 5, kg: -3.2, nose: 0.1, d: '3% more power.', src: 'MotoIQ' },
+    nitrous: nitrous(50),
+    lsd: { n: 'Limited-slip differential', g: 'drive', usd: 1988, est: 'how it locks', diff: 'race', opens: LOCK, d: 'Two discs, for the open one the car has. Opens lock on and off the gas, and preload.', src: 'Diffsonline, BimmerWorld' },
+    final: { n: '4.10 final drive', g: 'drive', usd: 500, est: 'price', final: 4.1 / 3.23, d: 'For the 3.23 the car has: each gear pushes 27% harder and ends sooner.', src: 'our own estimate' },
+    springs: { n: 'Sport springs and shocks', g: 'body', slot: 'springs', usd: 1100, spr: [1.4, 1.4], ride: -26, d: 'H&R springs, 40% stiffer, with Bilstein shocks. 33 mm lower in front and 19 behind.', src: 'Turner Motorsport' },
+    coilovers: { n: 'Coilovers', g: 'body', slot: 'springs', usd: 1195, est: 'stiffness of the car\u2019s own springs', spr: [3.4, 1.3], ride: -50, opens: SPRINGS, range: { ride: [-25, 15] }, d: 'BC Racing BR, 7 and 6 kg/mm. Opens springs, shocks and ride height.', src: 'BC Racing, Turner Motorsport' },
+    bars: { ...ANY_BARS, est: 'price and stiffness' },
+    plates: { n: 'Camber plates and arms', g: 'body', usd: 690, est: 'price and range', opens: CAMBER, range: { camF: [-3.5, 0], camR: [-3, -0.5] }, d: 'Opens camber.', src: 'our own estimate' },
+    re71rs: RE71(10, 'ordinary ones', 'price and the 10%: 5.4 of them are measured, against a sports tyre'), bias, battery, seats,
   },
   ford_gt_2017: {
     calib: { n: '2020 engine update', g: 'engine', slot: 'engine', usd: 5000, est: 'price', hp: 13, d: 'The 660 hp of the later cars: stronger ignition and larger intercoolers.', src: 'Ford' },
@@ -119,7 +159,7 @@ const ANY = {
   lsd: { n: 'Clutch-type differential', g: 'drive', usd: 1650, est: like, diff: 'race', opens: LOCK, d: 'Opens lock on and off the gas, and preload.', src: 'OS Giken' },
   final: { n: 'Shorter final drive', g: 'drive', usd: 500, est: like, final: 1.1, d: 'Each gear pushes 10% harder and ends sooner.', src: 'Ford Performance' },
   coilovers: { n: 'Coilovers', g: 'body', usd: 2500, est: like, spr: [1.39, 1.39], ride: -20, opens: SPRINGS, range: { ride: [-20, 20] }, d: 'Opens springs, shocks and ride height.', src: 'KW' },
-  bars: { n: 'Adjustable roll bars', g: 'body', usd: 520, est: like, arb: [1.5, 1.5], arbs: [[1.5, 2.5], [1.5, 2.5]], opens: BARS, d: 'Front and rear 50 to 150% stiffer. Opens both bars.', src: 'BMR' },
+  bars: { ...ANY_BARS, est: like },
   plates: { n: 'Camber plates and arms', g: 'body', usd: 690, est: like, opens: CAMBER, range: { camF: [-3, 0], camR: [-3, 0] }, d: 'Opens camber.', src: 'Steeda' },
   re71rs: RE71(5, 'usual ones', like), bias, battery, seats,
 };

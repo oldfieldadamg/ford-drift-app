@@ -1,0 +1,1 @@
+var e=new URL(`redbull_rb22_2026-4kyRewlR.bin`,import.meta.url).href;export{e as default};
