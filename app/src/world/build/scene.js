@@ -15,7 +15,7 @@ import { buildProvingGround } from './proving-ground.js';
 import { buildRiver } from './river.js';
 import { buildRockTrail } from './rock-trail.js';
 import { createPeople } from './people.js';
-import { buildPark } from './park.js';
+import { buildPark } from './park-door.js';
 import { buildNature } from './nature.js';
 import { buildPadScene } from './pads.js';
 import { buildRoads } from './road.js';

@@ -3,9 +3,12 @@
 import fs from 'node:fs';
 import { createState } from '../../app/src/physics/state.js';
 import { prepTrack } from '../../app/src/physics/track.js';
+import * as park from '../../app/src/world/build/park.js';
+import { openPark } from '../../app/src/world/build/park-door.js';
 import { buildWorld } from '../../app/src/world/build/scene.js';
 import { solidOf } from '../../app/src/world/solid.js';
 
+openPark(park);
 const data = new URL('../../app/data/', import.meta.url);
 for (const file of fs.readdirSync(new URL('tracks/', data)).filter(n => n.startsWith('survey-'))) {
   const key = file.slice(7, -5), real = { [key]: JSON.parse(fs.readFileSync(new URL(`tracks/${file}`, data), 'utf8')) };

@@ -1,6 +1,10 @@
 // Test helpers: read the recordings and build a copy of the driving model from the data files.
 import fs from 'node:fs';
 import { replay as replayWith } from './replay.js';
+import * as park from '../src/world/build/park.js';
+import { openPark } from '../src/world/build/park-door.js';
+
+openPark(park); // in the game it is loaded with the ground of the park
 
 const dir = new URL('../', import.meta.url);
 const json = f => JSON.parse(fs.readFileSync(new URL(f, dir), 'utf8'));

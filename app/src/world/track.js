@@ -1,7 +1,7 @@
 // A track on screen: scenery in blocks, the banner over the start, and the objects that can be knocked over.
 import { Group, Mesh } from 'three';
 import { elevAt } from '../physics/terrain.js';
-import { parkGrass } from './build/park.js';
+import { parkGrass } from './build/park-door.js';
 import { buildWorld } from './build/scene.js';
 import { underwood } from './build/woods.js';
 import { meadow } from './build/groves.js';
