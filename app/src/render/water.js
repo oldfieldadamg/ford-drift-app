@@ -16,7 +16,7 @@ uniform sampler2D waves; uniform vec4 area; uniform float waving; varying vec3 p
 void main() {
  vec3 p = position; water = stream; on = vec2(-1.0);
 #ifdef FINE
- p.xz += area.xy; on = position.xz / area.z; vec4 w = texture2D(waves, on); p.y += w.r * 10.17; water = vec3(w.b, 0.0, 0.0);
+ p.xz += area.xy; on = position.xz / area.z; vec4 w = texture2D(waves, on); p.y += w.r * 10.17 + area.w; water = vec3(w.b, 0.0, 0.0);
 #endif
  place = p;
  vec4 mvPosition = viewMatrix * vec4(p, 1.0);
@@ -85,7 +85,7 @@ export function createWater(water, cover = createCover()) {
   const uniforms = { ...UniformsUtils.clone(UniformsLib.fog), waves: { value: waves }, small: { value: small }, smallArea: { value: new Vector4(0, 0, RINGS * RING * METRE, 0) }, grainMap: { value: grain() }, area: { value: new Vector4(0, 0, CELLS * CELL * METRE, 0) }, waving: { value: 0 }, time: { value: 0 }, cell: { value: 1 / CELLS }, night: { value: 0 },
     top: { value: new Color() }, horizon: { value: new Color() }, sun: { value: new Vector3(0, 1, 0) }, sunCol: { value: new Vector3() }, sky: { value: new Vector3() }, truck: { value: new Vector4(0, 0, 1, 0) }, half2: { value: new Vector2(26, 11) }, ...cover.uniforms };
   const material = fine => new ShaderMaterial({ transparent: true, depthWrite: false, fog: true, side: 2, uniforms, defines: fine ? { FINE: '' } : {}, vertexShader: VERTEX, fragmentShader: FRAGMENT });
-  const y = water.level * METRE + UP, add = (position, stream, index, m) => {
+  const heightOf = part => (part.level ?? water.level) * METRE + UP, y = heightOf(water), add = (position, stream, index, m) => {
     const mesh = new Mesh(new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(position), 3)).setAttribute('stream', new BufferAttribute(new Float32Array(stream), 3)).setIndex(index), m);
     mesh.frustumCulled = false;
     mesh.renderOrder = 0.5; // over ruts, under tyre marks and smoke
@@ -94,11 +94,11 @@ export function createWater(water, cover = createCover()) {
   };
   const grid = (rows, wide) => { const out = []; for (let j = 0; j < rows; j++) for (let i = 0; i < wide; i++) { const a = j * (wide + 1) + i, b = a + wide + 1; out.push(a, b, a + 1, a + 1, b, b + 1); } return out; };
   const deep = water.over || water.depth; // over: less than 0 on land, so that a coarse strip ends where the water does
-  for (const part of [water, ...(water.also || [])]) { // also: more water at the same height
-   const position = [], stream = [], rows = Math.round((part.to - part.from) / ROWS), pieces = part.pieces || ACROSS;
+  for (const part of [water, ...(water.also || [])]) { // also: more water, at the same height if it has no level of its own
+   const position = [], stream = [], rows = Math.round((part.to - part.from) / (part.gap || ROWS)), pieces = part.pieces || ACROSS;
    for (let j = 0; j <= rows; j++) {
     const z = part.from + (part.to - part.from) * j / rows, [a, b] = part.across(z);
-    for (let i = 0; i <= pieces; i++) { const x = a + (b - a) * i / pieces; position.push(x * METRE, y, z * METRE); stream.push(deep(x, z), ...water.current(x, z)); }
+    for (let i = 0; i <= pieces; i++) { const x = a + (b - a) * i / pieces; position.push(x * METRE, heightOf(part), z * METRE); stream.push(deep(x, z), ...water.current(x, z)); }
    }
    add(position, stream, grid(rows, pieces), material(false));
   }
@@ -121,7 +121,7 @@ export function createWater(water, cover = createCover()) {
       near.visible = !!w?.live;
       uniforms.waving.value = near.visible ? 1 : 0;
       if (!near.visible) return;
-      uniforms.area.value.set(w.x0 * METRE, w.z0 * METRE, CELLS * CELL * METRE, 0);
+      uniforms.area.value.set(w.x0 * METRE, w.z0 * METRE, CELLS * CELL * METRE, ((c.water.level ?? water.level) - water.level) * METRE); // the last: how much higher this water stands than the first
       uniforms.truck.value.set(pose.x, pose.y, Math.cos(pose.a), Math.sin(pose.a));
       uniforms.half2.value.set((size?.len || 52) / 2, (size?.wid || 22) / 2);
       const r = c.water.ripples;

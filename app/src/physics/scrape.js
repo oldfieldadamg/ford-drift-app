@@ -40,7 +40,8 @@ export function scrape(sim, c, T, s, dt) {
   if (!(power > 0)) return;
   rub.power = 0;
   const x = rub.x * METRE, y = -rub.y * METRE, on = terrainAt(T, x, y, c.gi);
-  if (groundAt(sim, T, x, y, on).deep > 0 || on.ty === 'water' || T.water?.depth(rub.x, -rub.y) > 0 || !T.rocks && !T.park && T.course && obstacleAt(x, y)?.on.kind !== 'rocks') return; // nor on the logs of the proving ground
+  const under = groundAt(sim, T, x, y, on);
+  if (under.deep > 0 || under.wood || on.ty === 'water' || T.water?.depth(rub.x, -rub.y) > 0 || !T.rocks && !T.park && T.course && obstacleAt(x, y)?.on.kind !== 'rocks') return; // nor on the logs of the proving ground
   S.chips = Math.min(12, S.chips + power / 500 * dt + (knock > 0.5 ? knock * 4 : 0));
   if (rub.under && Math.hypot(rub.vx, rub.vy, rub.vz) > SPARKS) S.sparks = Math.min(12, S.sparks + Math.min(power / JOULE, MOST) * dt);
   throwOff(sim, c, T, { x, y, h: rub.z * METRE, up: 0.4 }, [rub.vx, -rub.vy]);

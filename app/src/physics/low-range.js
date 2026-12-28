@@ -15,6 +15,7 @@ import { DIRT, ROCK } from './friction.js';
 import { v45Lock } from './tyres.js';
 import { scrape } from './scrape.js';
 import { belly, front } from './mud.js';
+import { bellyOn, frontOn } from './snow.js';
 import { bodyMarks } from './body-marks.js';
 import { SOILS, groundAt, numberOf, softAt, soilStep } from './soil.js';
 import { enter, wade } from './wading.js';
@@ -84,20 +85,20 @@ function soften(sim, c, T, s, dt) {
   hubs.forEach((h, i) => { const own = c.soil.wheels[i]; h.wall = own.wall; h.held = own.held; h.mud = own.pull !== undefined; h.falls = h.mud ? own.falls * own.stands : 0; h.leans = h.mud ? own.leans * own.stands : 0; h.drift[0] = h.drift[1] = 0; });
   s.bed = T.ground ? bedOf(c, s, T.ground) : null;
   if (T.rocks) hubs.forEach((h, i) => { h.grip = c.soil.wheels[i].ground.deep ? DIRT / ROCK : 1; });
-  else if (T.ground) hubs.forEach((h, i) => { h.grip = h.dry = (c.soil.wheels[i].pull ?? c.soil.wheels[i].ground.grip) / DIRT; });
+  else if (T.ground) hubs.forEach((h, i) => { h.grip = h.dry = (c.soil.wheels[i].pull ?? (c.soil.wheels[i].grips || c.soil.wheels[i].ground.grip)) / DIRT; });
 }
-const PLACES = 9, ENDS = 15, BUMPER = 0.25, FIRST = [3, 4, 5]; // places under the truck in crawler.js that lie on the mud, and which of them are its front edge; the bumpers come after them, up to ENDS, m2 each
-/** Deep runny mud under a truck: it carries the skid plates only as far as it is strong, clings to them, and the front edge pushes it along. */
+const NONE = { up: 0, drag: 0 }, PLACES = 9, ENDS = 15, BUMPER = 0.25, FIRST = [3, 4, 5]; // places under the truck in crawler.js that lie on the mud, and which of them are its front edge; the bumpers come after them, up to ENDS, m2 each
+/** Deep runny mud or snow under a truck: it carries the skid plates only as far as it is strong, clings to them, and the front edge pushes it along. */
 function bedOf(c, s, at) {
-  const { wheels } = c.soil, wet = wheels.filter(w => w.ground.soil.wet && w.ground.deep > 0.05);
+  const { wheels } = c.soil, wet = wheels.filter(w => (w.ground.soil.wet || w.ground.soil.snow) && w.ground.deep > 0.05);
   if (wet.length < 3) return null;
   const { soil } = wet[0].ground, { truck } = s, wide = truck.width * 0.8, each = 1000 * wide * (truck.wheels.front - truck.wheels.back) / METRE / PLACES, v = Math.max(0, s.speed());
   const under = Array.from({ length: ENDS }, (_, i) => { const p = s.points[i], [x, y] = [0, 1].map(k => s.X[k] * p[0] + s.Y[k] * p[1] + s.Z[k] * p[2]); return at((s.x + x) * METRE, -(s.y + y) * METRE).deep; }); // down to solid ground: a ridge between two ruts can hold the truck up
   return (deep, i) => {
     if (i >= ENDS) return null;
-    const { up, drag } = belly(soil, Math.min(deep, under[i]));
+    const all = under[i], { up, drag } = soil.snow ? all > 0.02 ? bellyOn(Math.min(deep, all), all, soil.fresh) : NONE : belly(soil, Math.min(deep, all));
     if (i >= PLACES) return { under: under[i], up: up * 1000 * BUMPER, drag: drag * 1000 * BUMPER };
-    return { under: under[i], up: up * each, drag: drag * each + (FIRST.includes(i) ? front(soil, deep, v) * 1000 * wide / 3 * deep : 0) };
+    return { under: under[i], up: up * each, drag: drag * each + (FIRST.includes(i) ? (soil.snow ? all > 0.02 ? frontOn(Math.min(deep, all), all, soil.fresh) : 0 : front(soil, deep, v) * deep) * 1000 * wide / 3 : 0) };
   };
 }
 
@@ -249,7 +250,7 @@ function show(c, T, s, steer) {
 
 /** What the driver feels, hears and sees of it: dust from spinning wheels, steel on rock, a truck on its side. */
 function feel(sim, c, T, s, low, dt) {
-  const some = () => sim.env.random() - 0.5, dust = T.rocks || c.soil?.wheels[0].ground.soil === SOILS.red ? [0.72, 0.52, 0.38] : [0.62, 0.52, 0.36], ca = Math.cos(c.a), sa = Math.sin(c.a), { wheels } = s.truck;
+  const some = () => sim.env.random() - 0.5, snow = c.soil?.wheels[0].ground.soil.snow, dust = snow ? [0.94, 0.96, 0.99] : T.rocks || c.soil?.wheels[0].ground.soil === SOILS.red ? [0.72, 0.52, 0.38] : [0.62, 0.52, 0.36], ca = Math.cos(c.a), sa = Math.sin(c.a), { wheels } = s.truck;
   s.hubs.forEach((h, i) => {
     if (h.load < 300 || h.slip < 1.2 || s.water?.wheels[i] > 0.05 || c.parts.length > 300 || sim.env.random() > dt * 30 * Math.min(1, h.slip / 5)) return;
     const f = i < 2 ? wheels.front : wheels.back, l = (i % 2 ? -1 : 1) * wheels.side;

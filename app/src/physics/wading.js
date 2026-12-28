@@ -58,7 +58,8 @@ export function wadeHigh(sim, c, T, dt, tread, lock) {
 export function wade(sim, c, T, s, dt) {
   const { water } = c, { waves, ripples } = water, w = s.water, { X, Y, Z, hubs, truck } = s, { wheels } = truck, flat = Math.hypot(X[0], X[1]) || 1, cos = X[0] / flat, sin = -X[1] / flat, px = s.x, pz = -s.y;
   const near = T.water.depth(px, pz) > 0 || [-3, 3].some(d => T.water.depth(px + d * cos, pz + d * sin) > 0), some = () => sim.env.random() - 0.5;
-  w.level = near ? T.water.level : -Infinity;
+  const level = T.water.levelAt?.(px, pz) ?? T.water.level;
+  w.level = near ? level : -Infinity; water.level = level;
   const [cx, cz] = T.water.current(px, pz);
   w.fx = cx; w.fy = -cz;
   waves.follow(px, pz);
@@ -71,7 +72,7 @@ export function wade(sim, c, T, s, dt) {
   const deep = Math.max(...at.map(o => o.deep)), load = hubs.reduce((sum, h) => sum + h.load, 0), weight = truck.mass * 9.81;
   const body = Math.max(clamp(1.6 - 2 * load / weight, 0, 1), clamp((v - 2.2) / 3, 0, 1)); // slowly the water finds its way under and around the body, and only the wheels leave a wake. Afloat, or fast, the whole truck does
   water.whole += clamp(body - water.whole, -dt, dt);
-  waves.step(dt, near ? { x: px, z: pz, cos, sin, wade: w, bottom: s.z + Z[2] * w.floor - T.water.level, whole: water.whole, wet: deep > 0 } : null);
+  waves.step(dt, near ? { x: px, z: pz, cos, sin, wade: w, bottom: s.z + Z[2] * w.floor - level, whole: water.whole, wet: deep > 0 } : null);
   ripples.step(dt, at, R, sim.env.random);
   s.most = near && load < 0.3 * weight ? AFLOAT : truck.gears.length - 1;
   if (s.gear > s.most && !s.back) { s.gear = s.most; s.shifting = 0.25; }
@@ -93,7 +94,7 @@ export function wade(sim, c, T, s, dt) {
 
 /** Drops and mist from the wheels. */
 function splash(sim, c, T, wheels, { v, cos, sin, s, some }, dt) {
-  const level = T.water.level * METRE, random = sim.env.random;
+  const level = c.water.level * METRE, random = sim.env.random;
   const beside = o => { const l = (o.z * METRE - c.y) * cos - (o.x * METRE - c.x) * sin, out = Math.max(0, (c.car.wid || 22) / 2 - l * o.side); return [-sin * o.side * out, cos * o.side * out]; }; // from the middle of the wheel to the side of the truck: under the truck the water has nowhere to go
   for (const o of wheels) {
     if (o.deep < 0.03) continue;
