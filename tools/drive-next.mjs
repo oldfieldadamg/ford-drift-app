@@ -22,6 +22,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { V39_TRACKS } from '../app/src/modes/tandem.js';
 import { builderChecks } from './drive-builder.mjs';
+import { deviceChecks } from './drive-devices.mjs';
 import { cockpitChecks } from './drive-cockpit.mjs';
 import { launchChecks } from './drive-launch.mjs';
 import { inMenu, menuChecks } from './drive-menu.mjs';
@@ -444,6 +445,7 @@ async function drive(track, car, mode, gm) {
 try {
   if (!named.length) { await skidPad(); await Promise.all([garage(), phone(), gamepadOnPhone()]); await fingers(); await oneThumb(); await seat({ newPage, origin, check }, shots); await Promise.all([gamepad(), races()]); await menuChecks({ newPage, origin, check, shots }); await builderChecks({ newPage, origin, check, shots }); await soundChecks({ newPage, origin, check, shots }); await workshopChecks({ newPage, origin, check, shots }); await onlineChecks({ newPage, origin, check, shots }); }
   if (named.includes('start')) await skidPad();
+  if (!named.length || named.includes('devices')) await deviceChecks({ newPage, origin, check });
   if (named.includes('menu')) await menuChecks({ newPage, origin, check, shots });
   if (named.includes('builder')) await builderChecks({ newPage, origin, check, shots });
   if (!named.length || named.includes('cockpit')) await cockpitChecks({ newPage, origin, check, shots });
@@ -460,7 +462,7 @@ try {
   if (named.includes('thumb')) await oneThumb();
   if (named.includes('phone')) { await Promise.all([phone(), gamepad(), gamepadOnPhone()]); await fingers(); await oneThumb(); await seat({ newPage, origin, check }, shots); }
   if (named.includes('seat')) await seat({ newPage, origin, check }, shots);
-  const names = named.length ? named.filter(n => !['start', 'screens', 'launch', 'replay', 'phone', 'modes', 'cockpit', 'menu', 'sound', 'builder', 'workshop', 'online', 'report', 'saves', 'seat', 'thumb', 'rebuilt'].includes(n)) : [...Object.keys(CARS), ...Object.keys(TRACKS)], queue = names.map(n => (Object.hasOwn(CARS, n) ? ['skid', n] : [n]));
+  const names = named.length ? named.filter(n => !['start', 'devices', 'screens', 'launch', 'replay', 'phone', 'modes', 'cockpit', 'menu', 'sound', 'builder', 'workshop', 'online', 'report', 'saves', 'seat', 'thumb', 'rebuilt'].includes(n)) : [...Object.keys(CARS), ...Object.keys(TRACKS)], queue = names.map(n => (Object.hasOwn(CARS, n) ? ['skid', n] : [n]));
   const field = { bots: 7, botCars: 'mixed', grid: 'back' };
   if (!named.length || named.includes('modes')) { // seven other cars, a drag race, tandem; the last three are the closest to the limits
     for (const t of ['suzuka', 'nurb', 'offroad', ...MOUNTAINS]) queue.push([t, undefined, 'race', field]);

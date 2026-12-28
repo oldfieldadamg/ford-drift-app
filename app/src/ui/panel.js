@@ -1,4 +1,6 @@
 // The panel over a run: loading, tap to start, paused, results and errors.
+import { padHints } from './pad-hints.js';
+
 const BUTTONS = {
   start: 'START', resume: 'RESUME', retry: 'RETRY', next: 'NEXT TRACK', restart: 'RESTART', reset: 'RECOVER CAR', elsewhere: 'START ELSEWHERE', camera: 'CAMERA', radio: 'RADIO', centre: 'RECENTRE TILT', tune: 'LIVE TUNING', seat: 'ADJUST COCKPIT VIEW', settings: 'SETTINGS',
   finish: 'FINISH & BANK', garage: 'CHANGE CAR', menu: 'MENU', boards: 'ONLINE BOARD', replay: 'DRONE REPLAY', builder: 'BACK TO THE BUILDER', report: 'REPORT A BUG',
@@ -7,6 +9,8 @@ const BUTTONS = {
 /** root: #shade in index.html. onPress(name) gets the name of a button above. */
 export function createPanel(root, onPress) {
   const [title, detail, rows, more, buttons, below] = ['title', 'detail', 'rows', 'more', 'buttons', 'below'].map(n => root.querySelector(`[data-panel="${n}"]`));
+  const hints = padHints({ ok: 'Select' });
+  below.after(hints.box);
   let main;
   return {
     get open() { return !root.hidden; },
@@ -40,6 +44,7 @@ export function createPanel(root, onPress) {
       if (leave.length) buttons.replaceChildren(make(names[0], 0), group('THIS RUN', names.slice(1)), group('LEAVE THE RUN', leave));
       else buttons.replaceChildren(...names.map(make));
       main = names[0];
+      hints.say({ ok: main && 'Select', go: main === 'resume' && 'Drive on' });
       root.scrollTop = 0;
       buttons.firstChild?.focus({ preventScroll: true });
     },

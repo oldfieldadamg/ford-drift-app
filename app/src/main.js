@@ -48,6 +48,7 @@ import { createMenu } from './ui/menu.js';
 import { createFrameRate } from './ui/frame-rate.js';
 import { createNavigation } from './ui/navigate.js';
 import { createPanel } from './ui/panel.js';
+import { createScale } from './ui/scale.js';
 import { whatsNew } from './ui/whats-new.js';
 import { loadScenery } from './world/scenery.js';
 const at = id => document.getElementById(id);
@@ -84,11 +85,11 @@ async function start() {
     error: d => console.error(d.error),
   };
   for (const kind of ['mark', 'rut', 'clod']) events[kind] = d => { ground[kind](d); replay.mark(kind, d); };
-  const controller = createController({ running: () => !paused && sim?.mode === 'play', pause: () => pause(true), relay: () => controls(), opts: () => sim.save.opts, hud, wake: sounds.wake });
+  const controller = createController({ phone: isPhone(window), running: () => !paused && sim?.mode === 'play', pause: () => pause(true), relay: () => controls(), opts: () => sim.save.opts, hud, wake: sounds.wake });
   const crawling = createCrawling(document.querySelector('canvas'), { get sim() { return sim; }, get camera() { return camera; }, get pad() { return controller.on; }, get look() { return pad.look(); }, touch, hud }, () => !paused);
   const seating = createSeating(document.querySelector('canvas'), { get sim() { return sim; }, get camera() { return camera; }, get waits() { return live?.open; }, touch, hud, cockpit() { while (!camera.cockpit) press.camera(); }, changed() { unsaved = true; if (paused) draw(1, 0, performance.now() / 1000); }, redraw: () => live.redraw() }, () => !paused || live.open);
   const opts = () => (noTilt ? { ...sim.save.opts, steerMode: 'stick' } : sim.save.opts);
-  const thumbs = () => wantsTouch(sim.save.opts, window), tilting = () => touch.on && opts().steerMode === 'tilt';
+  const thumbs = () => wantsTouch(sim.save.opts, window) && !controller.desk, tilting = () => touch.on && opts().steerMode === 'tilt';
   const newSim = (save, data) => createSim({ save, ...data, cars: cars.all, ghost: ghosts.load, onEvent: (type, d) => events[type]?.(d) });
   const trackLook = o => `${o.zones !== false} ${o.props !== false}`; // settings that change what is built
   const light = env => rivals.setEnv(env);
@@ -142,7 +143,7 @@ async function start() {
   }
   /** The phone controls and the readouts around them, after a start or a change of settings. */
   function controls() {
-    touch.build({ show: thumbs() && !controller.on, opts: opts(), mode: sim.state.gm, clutch: !sim.state.v48off, manual: sim.manual, low: sim.hasLow });
+    touch.build({ show: thumbs() && !controller.aside, opts: opts(), mode: sim.state.gm, clutch: !sim.state.v48off, manual: sim.manual, low: sim.hasLow });
     hud.start({ red: sim.redline, opts: sim.save.opts, touch: thumbs(), track: sim.track });
   }
   function pause(on) {
@@ -246,6 +247,7 @@ async function start() {
       sim.save.opts[key] = value;
       unsaved = true;
       if (now === 'numbers') sim.choose({});
+      if (now === 'menus') fitMenus();
       if (now === 'sharpness') setSharpness();
       if (now === 'sound') sounds.set(key, value);
       if (key === 'steerMode') { noTilt = false; tilt.centre(); }
@@ -321,6 +323,7 @@ async function start() {
     replay() { replay.show(sim); },
     next() { tapped(); open({ ...run, track: afterThis() }).catch(failed); },
     restart() { if (panel.open && !panel.main) return; restart(); }, // not while loading
+    restarthint() { if (!panel.open) hud.toast({ text: 'HOLD R TO RESTART' }); },
     reset() { sim.reset(); if (paused && panel.main === 'resume') pause(false); },
     finish() { sim.finish(); if (ended) { const d = ended; ended = undefined; results(d); } },
     centre() { tilt.centre(); hud.toast({ text: 'TILT CENTRED' }); if (paused) pause(false); },
@@ -346,6 +349,7 @@ async function start() {
 
   sim = newSim({ ...file.data, opts: soundDefaults(firstDefaults(file.data?.opts, isPhone(window))) }, files);
   setSharpness();
+  const fitMenus = createScale(() => sim.save.opts.menuSize || 1);
   if (!firstCar) choice.car = 'mustang';
   await cars.show(choice.car, firstCar).catch(e => { console.info(e); choice.car = 'mustang'; return cars.show('mustang'); }); // a broken car of the player's own
   if (direct) {
@@ -374,7 +378,12 @@ async function start() {
   secondFinger(window);
   const screen = document.querySelector('canvas'), isUpright = () => screen.clientHeight > screen.clientWidth; let upright = isUpright();
   new ResizeObserver(() => { // not on every change: a phone's address bar must not take the thumbs off the pedals
-    if (upright !== (upright = isUpright()) && touch.on && !menu.open) controls();
+    if (upright === (upright = isUpright()) || !touch.on || menu.open) return;
+    const driving = !paused && sim.mode === 'play';
+    if (driving) { paused = true; controller.driving(false); } // the thumbs are off the controls while a phone is turned
+    controls();
+    if (driving) live.hold();
+    if (paused && !loading.open) draw(1, 0, performance.now() / 1000);
   }).observe(screen);
   document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!paused && sim.mode === 'play') pause(true); replay.pause(); unsaved ||= behind; flush(); } }); // phones may close the page without another word
 

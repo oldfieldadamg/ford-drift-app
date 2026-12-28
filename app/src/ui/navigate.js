@@ -2,8 +2,9 @@
 import { createGamepad } from '../input/gamepad.js';
 import { createKeyboard } from '../input/keyboard.js';
 import { createFocus } from './focus.js';
+import { namePad } from './pad-hints.js';
 
-const WITH_PANEL = ['pause', 'restart', 'camera']; // these also work while the pause panel is open
+const WITH_PANEL = ['pause', 'restart', 'restarthint', 'camera']; // these also work while the pause panel is open
 export const asking = () => !!document.querySelector('dialog[open]');
 
 /** menuBox, builderBox, panelBox, liveBox: their elements. replay: the drone replay, which covers everything else. live: the tuning during a run. builder: the Track Builder's page, which lies over the menu. does(name): what a key does during a run. always: { name: action } for the keys that work everywhere. truck, curve, onUse, onLost: see createGamepad(). */
@@ -17,14 +18,16 @@ export function createNavigation({ replay, menu, menuBox, builder, builderBox, p
   const onPad = { // in the menu, a panel or a question
     ok() { if (!focus.press()) focus.move('down'); },
     back() { if (!focus.cancel()) fromKeys('pause'); },
+    go() { if (menu.open && !builder.open && !panel.open && !replay.open && !asking()) menu.go(); else fromKeys('pause'); }, // START: drives, from every page
     before() { if (menu.open && !builder.open && !asking()) menu.turn(-1); }, after() { if (menu.open && !builder.open && !asking()) menu.turn(1); },
   };
   const keys = createKeyboard(window, fromKeys), pad = createGamepad(navigator, fromKeys, {
-    inMenu: () => replay.open || menu.open || panel.open || live.open || asking(), truck, curve, onUse, onLost, onScroll: focus.scroll,
+    inMenu: () => replay.open || menu.open || panel.open || live.open || asking(), truck, curve, onUse(id) { namePad(id); onUse(); }, onLost, onScroll: focus.scroll,
     onMenu(name) {
       document.body.classList.add('padded'); // shows where the focus is
       if (onPad[name]) onPad[name](); else focus.move(name);
     },
   });
+  for (const type of ['pointerdown', 'keydown']) window.addEventListener(type, e => { if (e.isTrusted) document.body.classList.remove('padded'); }, true); // the names of its buttons go when it is put down
   return { keys, pad };
 }

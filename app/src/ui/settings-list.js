@@ -10,7 +10,7 @@ export const TABS = { drive: 'Driving', controls: 'Controls', view: 'View', soun
 
 /**
  * key: the name in save.opts, as in v4.8. or: the value when nothing is saved. choices: [[value, text]]; min, max, step, show: a slider; neither: a tick box.
- * now: what a change needs at once. 'controls' lays out the phone controls again, 'numbers' works out the car again, 'track' draws the track again at the next start, 'sound' is heard.
+ * now: what a change needs at once. 'controls' lays out the phone controls again, 'numbers' works out the car again, 'track' draws the track again at the next start, 'sound' is heard, 'menus' draws the menus larger.
  */
 export const SETTINGS = [
   { tab: 'drive', key: 'time', or: 90, label: 'Session length', choices: [[60, '60 seconds'], [90, '90 seconds'], [180, '3 minutes'], [0, 'Unlimited (practice)']] },
@@ -25,7 +25,7 @@ export const SETTINGS = [
   { tab: 'controls', key: 'gears', or: 'auto', label: 'Gears', choices: [['auto', 'Automatic (default)'], ['manual', 'Manual: sequential + / \u2212']], now: 'controls' },
   { tab: 'controls', key: 'padCurve', or: 1.3, label: 'Controller steering', min: 1, max: 2.5, step: 0.1, show: curve },
   { tab: 'controls', key: 'rumble', or: true, label: 'Controller vibration' },
-  { tab: 'controls', key: 'touchMode', or: 'auto', label: 'On-screen touch controls', choices: [['auto', 'Auto (phones and tablets)'], ['on', 'Always show'], ['off', 'Off']], now: 'controls' },
+  { tab: 'controls', key: 'touchMode', or: 'auto', label: 'On-screen touch controls', choices: [['auto', 'Auto: when you use them (default)'], ['on', 'Always show'], ['off', 'Off']], now: 'controls' },
   { tab: 'controls', key: 'steerMode', or: 'stick', label: 'Touch steering', choices: [['tilt', 'Tilt the phone'], ['stick', 'Drag your thumb'], ['buttons', 'Arrow buttons']], now: 'controls' },
   { tab: 'controls', key: 'tiltSens', or: 1, label: 'Tilt sensitivity', min: 0.5, max: 2, step: 0.05, show: times },
   { tab: 'controls', key: 'tiltInv', or: false, label: 'Invert tilt steering' },
@@ -55,6 +55,7 @@ export const SETTINGS = [
   { tab: 'view', key: 'rebuild', or: false, label: 'Sharp picture from fewer pixels' },
   { tab: 'view', key: 'hudStyle', or: 'clean', label: 'Phone screen layout', choices: [['clean', 'Clean: small readouts (default)'], ['top', 'Top: speed at the top'], ['min', 'Minimal: no rev counter or map'], ['classic', 'Classic: the old layout']], now: 'controls' },
   { tab: 'view', key: 'hudSize', or: 1, label: 'Size of the readouts', min: 0.8, max: 1.3, step: 0.05, show: percent, now: 'controls' },
+  { tab: 'view', key: 'menuSize', or: 1, label: 'Size of the menus', min: 1, max: 1.5, step: 0.05, show: percent, now: 'menus' },
   { tab: 'view', key: 'minimap', or: 'auto', label: 'Minimap', choices: [['auto', 'Close up, zooms (default)'], ['north', 'Whole track, north up'], ['rotate', 'Whole track, heading up'], ['off', 'Off']], now: 'controls' },
   { tab: 'view', key: 'meters', or: true, label: 'Tyre load meters', now: 'controls' },
   { tab: 'view', key: 'help', or: true, label: 'Show the keys at the start of a run', now: 'controls' },
