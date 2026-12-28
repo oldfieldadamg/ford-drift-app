@@ -33,6 +33,15 @@ export const CRAWLERS = {
   },
 };
 
+/** The truck on the tyres it has now. size: from sizeOn() in tyre-kinds.js, kit: from kitOf() in parts.js. Taller tyres lift all of it and make every gear longer. One radius counts, the mean of both axles. */
+export function shod(truck, size, kit) {
+  const [f, w, d] = [size.tall, size.wide, size.rim].map(([front, back]) => (front + back) / 2), { tyre, wheels, bumpers } = truck;
+  if (f === 1 && w === 1 && d === 1 && kit.rolls === 1) return truck;
+  const whole = tyre.rim / 2 + tyre.side, up = whole * (f - 1), high = ([x, z]) => [x, z + up];
+  const rim = tyre.rim * d, side = whole * f - rim / 2;
+  return { ...truck, rolls: kit.rolls, clear: truck.clear + up, cg: truck.cg + up, tall: truck.tall + up, roof: truck.roof && truck.roof + up, bumpers: { front: high(bumpers.front), back: high(bumpers.back) }, tyre: { width: tyre.width * w, side, rim }, wheels: { ...wheels, radius: wheels.radius * f } };
+}
+
 const RAYS = 13, ARC = 1.45; // spokes that feel the ground, from -83 to 83 degrees around straight down
 const STRETCH = 350e3; // N/m along the ground, at the pressure on the label. It goes with the root of the stiffness: the tread belt does its part without air
 const FLAT = 0.2, MOST = 12e4; // metres a tyre gives at the most, and N it carries at the most: about five times the whole truck
@@ -65,7 +74,7 @@ export function createCrawler(truck, metre, ground, firm = ground) {
     const K = stiffness(truck.tyre, to), load = m * G / 4, give = load / K;
     spoke = load / cosF.reduce((sum, c) => sum + squeezed(Math.max(0, R - (R - give) / c)) * c, 0);
     kb = STRETCH * Math.sqrt(K / stiffness(truck.tyre, PRESSURES[0])); cb = 2 * Math.sqrt(kb * m / 4) * 0.35;
-    rolling = ROLLS * rolls(to);
+    rolling = ROLLS * rolls(to) * (truck.rolls || 1);
   }
   inflate(PRESSURES[0]);
 

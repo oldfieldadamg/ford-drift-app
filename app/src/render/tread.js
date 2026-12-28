@@ -1,14 +1,15 @@
-// The tread patterns of the two tyres of the game, as one picture each that repeats around the tyre. Worked out when the first car is shown, so nothing is downloaded.
-// Drawn by hand after two real tyres, without their names: an all-terrain tyre (BFGoodrich KO3) and a sports tyre (Falken Azenis RT615K+). See docs/tyres.md.
+// The tread patterns of the two tyres that cars come with, as one picture each that repeats around the tyre. Worked out when the first car is shown, so nothing is downloaded.
+// Drawn by hand after two real tyres, without their names: an all-terrain tyre (BFGoodrich KO3) and a sports tyre (Falken Azenis RT615K+). Those of the SHOP: treads-more.js. See docs/tyres.md.
 import { ClampToEdgeWrapping, DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping } from 'three';
 
 /**
  * A groove is a line of [x, y, width] in the pattern's own units: x across the tyre, y around it. The width of a point counts until the next one that names one. deep: share of the tread's depth.
  * Across, `middle` is the middle of the tread and `half` the way from there to the edge of the shoulder: d = (x - middle) / half is -1 to 1 on the tread and goes on to 2, the rim, down the sidewall.
  * period: where the pattern starts again. mm: depth of the tread. lugs: grooves between the shoulder blocks, which are also cut into the shape of the tyre.
+ * form: outline and sidewall, dirt or road. bites: the shoulder blocks go down the sidewall to these d, in turn, and stand mm high there.
  */
-export const DIRT = {
-  middle: 640, half: 595, period: 610, mm: 12,
+const DIRT = {
+  middle: 640, half: 595, period: 610, mm: 12, form: 'dirt', bites: { ends: [1.3, 1.42], high: 7 },
   lugs: {
     left: [[[320, 690, 30], [250, 655, 34], [165, 607, 42], [95, 562, 56], [-40, 525, 66], [-205, 505, 70]], [[320, 1035, 30], [240, 1000, 34], [165, 962, 42], [95, 917, 56], [-40, 880, 66], [-205, 862, 70]]],
     right: [[[968, 530, 30], [1050, 560, 34], [1120, 612, 42], [1200, 682, 56], [1330, 722, 66], [1485, 742, 70]], [[968, 858, 30], [1090, 885, 34], [1160, 945, 42], [1200, 987, 56], [1330, 1027, 66], [1485, 1047, 70]]],
@@ -38,8 +39,8 @@ export const DIRT = {
   ],
 };
 
-export const ROAD = {
-  middle: 650, half: 640, period: 770, mm: 6.5,
+const ROAD = {
+  middle: 650, half: 640, period: 770, mm: 6.5, form: 'road',
   grooves: [
     [1, [[311, 460, 50], [326, 640], [300, 765], [300, 1000], [311, 1230]]],
     [1, [[650, 465, 54], [550, 800], [650, 1235]]],
@@ -56,6 +57,12 @@ export const ROAD = {
   ],
 };
 
+const patterns = { dirt: DIRT, road: ROAD };
+/** More kinds: { name: pattern }. */
+export const addTreads = more => Object.assign(patterns, more);
+export const hasTread = kind => Object.hasOwn(patterns, kind);
+export const patternOf = kind => patterns[kind];
+
 const WIDE = 1024, TALL = 256;
 const smooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -71,7 +78,7 @@ export function crossing(line, x) {
 }
 
 /** Heights of the pattern, 0 the bottom of the tread, 1 its top: WIDE across (from rim to rim), TALL around. */
-function heights(pattern) {
+export function heights(pattern) {
   const { middle, half, period, lugs } = pattern, out = new Float32Array(WIDE * TALL).fill(1), perX = 4 * half / WIDE, perY = period / TALL, wall = lugs ? 7 : 5;
   const cut = (deep, line) => {
     const p = widths(line);
@@ -94,22 +101,22 @@ function heights(pattern) {
 }
 
 /** The sidewall, by d: rings that stand up from it, mm. lug: which of the two lugs of a period, 0 or 1. */
-function side(dirt, d, lug) {
+function side(bites, d, lug) {
   const rib = (at, wide, high) => high * (1 - smooth(wide * 0.5, wide, Math.abs(d - at)));
-  if (!dirt) return rib(1.1, 0.02, 0.6) + rib(1.17, 0.01, 0.4) + rib(1.24, 0.01, 0.4) + rib(1.6, 0.012, 0.4) + rib(1.87, 0.05, 2.2);
-  const end = lug ? 1.42 : 1.3; // the shoulder blocks reach down the sidewall, one further than the next
-  return 7 * (1 - smooth(end - 0.02, end + 0.02, d)) + rib(1.5, 0.016, 0.8) + rib(1.9, 0.045, 2);
+  if (!bites) return rib(1.1, 0.02, 0.6) + rib(1.17, 0.01, 0.4) + rib(1.24, 0.01, 0.4) + rib(1.6, 0.012, 0.4) + rib(1.87, 0.05, 2.2);
+  const end = bites.ends[lug]; // the shoulder blocks reach down the sidewall, one further than the next
+  return bites.high * (1 - smooth(end - 0.02, end + 0.02, d)) + rib(1.5, 0.016, 0.8) + rib(1.9, 0.045, 2);
 }
 
 /** The picture: how steep it is across and around, how light the rubber is, how open (0: deep in a groove). flat: the same, evened out around the tyre, which is what a fast wheel looks like. */
 function paint(pattern) {
-  const { half, period, mm, lugs } = pattern, dirt = !!lugs, h = heights(pattern), size = WIDE * TALL, high = new Float32Array(size), data = new Uint8Array(size * 4), flat = new Uint8Array(WIDE * 4);
+  const { half, period, mm, lugs, bites } = pattern, dirt = !!lugs, stand = bites?.high, h = heights(pattern), size = WIDE * TALL, high = new Float32Array(size), data = new Uint8Array(size * 4), flat = new Uint8Array(WIDE * 4);
   const scale = (dirt ? 138 : 128) / half, stepX = 4 * half / WIDE * scale, stepY = period / TALL * scale; // mm in a texel, on a tyre of ordinary width
   for (let row = 0; row < TALL; row++) for (let col = 0; col < WIDE; col++) {
     const d = (col + 0.5) / WIDE * 4 - 2, a = Math.abs(d), i = row * WIDE + col, y = (row + 0.5) / TALL * period;
     let lug = 0;
     if (dirt && a > 0.9) { const [one, two] = (d < 0 ? lugs.left : lugs.right).map(l => crossing(l, d * half + pattern.middle)[0]); lug = ((y - one) % period + period) % period < ((two - one) % period + period) % period ? 0 : 1; }
-    high[i] = a < 1 ? h[i] * mm : a < 1.45 && dirt ? (h[i] * 7 + side(dirt, a, lug) - 7) * smooth(1.6, 1, a) + (1 - smooth(1.6, 1, a)) * side(dirt, a, lug) + mm - 7 : side(dirt, a, lug) + h[i] * mm;
+    high[i] = a < 1 ? h[i] * mm : dirt && a < bites.ends[1] + 0.03 ? (h[i] * stand + side(bites, a, lug) - stand) * smooth(1.6, 1, a) + (1 - smooth(1.6, 1, a)) * side(bites, a, lug) + mm - stand : side(bites, a, lug) + h[i] * mm;
   }
   const slope = v => Math.round((Math.min(1, Math.max(-1, v / 1.6)) * 0.5 + 0.5) * 255);
   for (let row = 0; row < TALL; row++) for (let col = 0; col < WIDE; col++) {
@@ -138,6 +145,6 @@ function texture(data, tall) {
 const made = {};
 /** { sharp, flat }: textures of a tyre's pattern, made once. */
 export function treadOf(kind) {
-  if (!made[kind]) { const { data, flat } = paint(kind === 'dirt' ? DIRT : ROAD); made[kind] = { sharp: texture(data, TALL), flat: texture(flat, 1) }; }
+  if (!made[kind]) { const { data, flat } = paint(patterns[kind]); made[kind] = { sharp: texture(data, TALL), flat: texture(flat, 1) }; }
   return made[kind];
 }

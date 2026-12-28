@@ -2,6 +2,7 @@
 import { createGuide } from './braking-zones.js';
 import { CAR } from './car-data.js';
 import { carFromPkg, colorOf, curCar, lookOf, refreshParams, tuneOf, v47Base } from './cars.js';
+import { kitOf } from './parts.js';
 import { v4pModelOf } from './drivetrain.js';
 import { createGarage, refit } from './garage.js';
 import { v4pShift, vtcManual } from './gearbox.js';
@@ -111,7 +112,7 @@ export function createSim({ save, colliders = {}, tracks = {}, cars = {}, drafts
     /** How a car looks: colour, look from the garage, ride height in millimetres. c: a car of a bot, for example. */
     dressOf(c) {
       const own = tuneOf(sim, c.id)?.ride, ride = Number.isFinite(+own) ? +own : +(c.base?.ride ?? CAR.base.ride);
-      return { id: c.id, builtin: !!c.builtin, look: lookOf(sim, c), paint: colorOf(sim, c), ride: clamp(ride || 0, -40, 100) };
+      return { id: c.id, builtin: !!c.builtin, look: lookOf(sim, c), paint: colorOf(sim, c), ride: clamp(ride || 0, -40, 100), tread: kitOf(sim, c).tread };
     },
     get params() { return sim.P; },
     get lock() { return v45Lock(sim); }, // front wheel angle at full steering

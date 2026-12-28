@@ -30,7 +30,7 @@ const read = (t, v) => { const k = clamp(v / STEP, 0, t.length - 1.001), i = Mat
 export function carLimits(sim, c, T) {
   const car = c.car || curCar(sim), { P } = sim, dirt = T.surf === 'dirt', loose = dirt ? lerp(0.62, 0.92, P.dirtK) : 1, gS = P.grip * loose * v26Grip(sim, c, true, dirt);
   const turns = v => P.steerRate * v42SteerK(sim, { ...c, vx: v, vy: 0 }) * clamp(v / 200, 0, 1) * (1 - 0.45 * clamp(v / P.maxSpeed, 0, 1)); // full steering, as in step.js: slow cars run out of lock, not of grip
-  const ch = !dirt && roadOn(sim, c) ? chassisOf(sim, c, car, v46Geo(sim, c)) : null, fit = ch ? ch.fit : 1, stops = ch ? 0.7 * ch.along[0] + 0.3 * ch.along[1] : 1; // what the player's weight, springs, bars and tyre pressures make of the tyres
+  const ch = !dirt && roadOn(sim, c) ? chassisOf(sim, c, car, v46Geo(sim, c)) : null, fit = ch ? ch.fit : 1, stops = ch ? 0.7 * ch.along[0] * ch.holds[0] + 0.3 * ch.along[1] * ch.holds[1] : 1; // what the player's weight, springs, bars and tyre pressures make of the tyres
   const gain = [], M = v4pModelOf(sim, car);
   let top = P.maxSpeed;
   if (c.v4p) { // full gas from a standstill, through the gears

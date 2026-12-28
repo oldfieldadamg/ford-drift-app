@@ -115,11 +115,11 @@ export function createStage(canvas, scenery) {
       surfaces.lamps(0, pose, sim.state.car.len, shown.meta.dims, false);
       renderer.draw(view, [0, 0, 0]);
     },
-    /** Paint, stripes, wheels and ride height: of the car in use, or of one in the Workshop. */
-    dress(sim, { id, look, paint, ride, builtin } = sim.car) {
+    /** Paint, stripes, wheels, tyres and ride height: of the car in use, or of one in the Workshop. */
+    dress(sim, { id, look, paint, ride, builtin, tread } = sim.car) {
       const finish = WFINS[look.wFin]?.[1];
       cockpit.dress({ look, paint, finish });
-      car.dress({ id, look, paint, ride, builtin, finish, clearGlass: sim.save.opts.clearGlass !== false });
+      car.dress({ id, look, paint, ride, builtin, finish, tread, clearGlass: sim.save.opts.clearGlass !== false });
     },
     /** For createCar(): what is seen through the windows of a car that is empty in its model. */
     insideOf(model, id) { const inside = id && insideOf({ id, ...model.meta.dims }); return inside && { ...inside, material: surfaces.shape }; },

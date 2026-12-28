@@ -34,6 +34,7 @@ function brief(p) {
   if (p.more) return `+${Math.round(p.more * 100)}% power`;
   if (p.hp) return signed(p.hp, 'hp');
   if (p.final) return `Gears ${Math.round((p.final - 1) * 100)}% shorter`;
+  if (p.tread === 'mud') return 'More pull in mud';
   if (p.grip) return `+${Math.round((p.grip - 1) * 100)}% grip`;
   if (p.air) return `+${Math.round((p.air - 1) * 100)}% downforce`;
   if (p.kg) return signed(Math.round(p.kg * LB), 'lb');
