@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { insideOf } from '../src/cockpit/interiors/outside.js';
 import { trianglesOf } from '../src/cockpit/interior.js';
+import { readPart } from '../src/core/model.js';
 import { smoothGlass } from '../src/core/smooth-glass.js';
 import { carFromPkg } from '../src/physics/cars.js';
 import { data } from './load.js';
@@ -50,4 +51,12 @@ test('window glass gets even directions, its edges stay, and paint is left alone
   assert.deepEqual(of(4).map(Math.abs), [127, 0, 0]);
   assert.deepEqual(of(8), [50, 50, 50]);
   assert.equal(part.nor[0], 50, 'the part itself is not changed');
+});
+
+test('the panes of every car face out as a whole, also the last side windows of a long one', () => {
+  for (const id of ['f150_raptor_r', 'ford_bronco_4dr_2022', 'ford_mustang_mach1_2021', 'porsche_911_gt3rs_992_2023', 'ford_mustang_gtd_2025']) {
+    const { meta, buffer } = model(id), { pos, nor, mat } = readPart(buffer, meta.parts.find(p => p.name === 'body')), side = [0, 0];
+    for (let i = 0; i < mat.length; i++) if (mat[i] === 4 && Math.abs(nor[i * 3 + 2]) > 100) side[nor[i * 3 + 2] * pos[i * 3 + 2] > 0 ? 1 : 0]++;
+    assert.ok(side[1] > 100 && side[0] < side[1] * 0.04, `${id}: ${side[0]} of ${side[0] + side[1]} points of the side windows face in`);
+  }
 });

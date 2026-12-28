@@ -1,0 +1,29 @@
+# How the cars look
+
+From the comparison with CarX Drift Racing 3 (Adam, Dec 27, 2026: "Detailed models, lighting, smoothness, variety and style"). Our models have as many triangles as a phone game's; what was missing was light.
+
+| What | Where | How |
+|---|---|---|
+| Shade in gaps, arches, grilles, under bumpers, inside | `tools/car-shade.mjs`, `tools/ray-tree.mjs`, `data/models-shade/`, `CLOSE` in `render/materials.js` | Ambient occlusion: from each point of a car 128 rays go out in all directions, and those that meet the car or the road under it within 1.8 m take light away. Worked out once, one byte a point, both sides. Windows let light in. Loaded after the first picture. |
+| The same for opponents | end of the files in `data/models-small/`, `solid()` in `render/car-mesh.js` | Goes into the colours of the points, so it costs nothing to draw. |
+| Reflections of the real track | `render/probe.js`, `lookAround()` in `renderer.js` | A reflection probe: with the third picture of a run the surroundings are drawn once in six directions, 256 pixels each (128 on a small canvas), without cars. Not renewed on the way. It is read from the canvas, which holds no invalid numbers: one of those would be spread over the whole car by the blur. |
+| Paint | `PAINTED`, `LACQUER` in `render/materials.js` | White paint throws back at most 64% of the light (real white paint: 65 to 80%), so it keeps its shape in the sun. |
+| Windows | `PANE`, `GLAZED`, `SPARKLE` in `render/materials.js`, `core/smooth-glass.js` | What a pane mirrors is added to what is seen through it. Until then it was blended by how clear the glass is, so from the front only 22% of the reflection was left. Both faces together mirror 8% from the front and nearly all at a flat angle (Fresnel). A pane seen from inside mirrors the dark cabin, so only the near side shows the sky. |
+| Trees passing over glass and paint | `passing()` in `render/materials.js` | The picture of the surroundings is taken once, so trees overhead would stand still. The mirrored ray looks up the shade of the forest (`world/canopy.js`) where it meets the crowns, 8 m up. Only where there are trees. |
+| Lamps | `LENS` in `render/materials.js` | Coloured plastic with ribs of 3 cm. Headlights are off by day (`lampPower()`). |
+| Tyres | `tyre.js` | Darker rubber, and dark where they stand in the arch. |
+| Light | `depot` in `world/themes.js`, golden in `world/weather.js` | "Clear" over Dearborn Depot is a blue sky, not a grey one; low sun is yellow with a blue sky above, not pink and purple. |
+
+Cost on the software renderer, two runs each: Suzuka race 237 and 230 ms a picture before, 231 and 233 after; Dearborn Depot 174 and 170 before, 171 and 182 after. Not measured on a phone. The start download grew by 6 KB, and 14 to 70 KB a car come after the first picture.
+
+The windows, measured on their own (Dec 27, software renderer): Dearborn Depot 173 and 173 ms a picture before, 173 and 169 after, Haruna 277 and 278.
+
+After a change to a car's model: `node tools/car-shade.mjs <id>`, then `node --test app/test/car-shade.test.js`. `tools/export-cars.mjs` and `tools/ae86.mjs` write the models without it.
+
+Our own choices, not measured: how much brighter clouds and the sky around the sun are in glass than blue sky (`SPARKLE`), the tint of the windows (40% of the light comes through both panes), how strong the shade is, how much more the lacquer mirrors bright things, size of the ribs.
+
+## What is still behind CarX
+
+- Shapes: the Mach 1, GT3 RS and GTD have wavy edges at doors and bonnet, which come with their models.
+- Small things: number plates of the Fords are blank, no stickers, no wear, no engine behind the grille.
+- Number of cars: 11, and new ones need models that we may publish.

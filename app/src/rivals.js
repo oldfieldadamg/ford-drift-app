@@ -1,7 +1,7 @@
 // Everybody else on the road: bots, the car in the other lane of the Drag Strip, the lead car in tandem, and the ghost.
 // A single rival is drawn like the player's car. A field of them comes from small copies (render/others.js).
 import { Group } from 'three';
-import { loadCar, loadSmall } from './core/load.js';
+import { loadCar, loadShade, loadSmall } from './core/load.js';
 import { ghostPose } from './modes/ghost.js';
 import { WFINS } from './physics/car-data.js';
 import { createCar } from './render/car.js';
@@ -58,7 +58,7 @@ export function createRivals(scene, own = {}, warm = () => {}, insideOf = () => 
           if (mine !== turn) return;
           dropSingle();
           const kinds = carMaterials(env);
-          single = { id, model, kinds, car: createCar(model, kinds, insideOf(model, Object.hasOwn(own, id) ? undefined : id)) };
+          single = { id, model, kinds, car: createCar(model, kinds, insideOf(model, Object.hasOwn(own, id) ? undefined : id), Object.hasOwn(own, id) ? undefined : () => loadShade(id)) };
           scene.add(single.car.group);
         }
         const { look, ride, builtin } = run.dressOf(list[0].car);
