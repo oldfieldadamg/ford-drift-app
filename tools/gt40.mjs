@@ -1,4 +1,4 @@
-// Makes the Ford GT40 for the game: app/data/models/ford_gt40_1968.* and the small copy.
+// Makes the Ford GT40 for the game: app/data/models/ford_gt40_1968.* and the small copy, and its cabin at full detail, app/data/cabins/ford_gt40_1968.*.
 //   node tools/gt40.mjs ford_gt40.glb && node tools/car-shade.mjs ford_gt40_1968
 // The file (31.9 MB) is not in the repo. "Ford GT40" by PapaX007, CC BY 4.0: https://sketchfab.com/3d-models/ford-gt40-58ceb34b4b3f466cbee2acc0c1779497
 // Taken from it: the body, its windows, seams, lamps' housings, mirrors and wiper. Cabin, engine, wheels, grilles, lamps and livery are ours (tools/gt40/), after photos of the Gulf cars (docs/gt40.md).
@@ -9,6 +9,7 @@ import { MeshoptSimplifier } from 'three/addons/libs/meshopt_simplifier.module.j
 import { withPoints } from '../app/src/core/lighter.js';
 import { readPieces, shells } from './glb-pieces.mjs';
 import { cabin } from './gt40/cabin.mjs';
+import { cabinFile } from './gt40/cabin-file.mjs';
 import { engine } from './gt40/engine.mjs';
 import { grilles, lamps } from './gt40/fittings.mjs';
 import { mirrored, parted, pruned, welded } from './gt40/kit.mjs';
@@ -87,7 +88,9 @@ for (const p of loose(from(38, SHUT))) car.nose.push(p);
 for (const p of loose(from(41, PANE))) car.nose.push(pane(p));
 // The tub under it all, with the wheel arches
 car.body.push(fewer(loose(from(34, SHUT))[0], 0.24, 0.012));
-for (const [name, list] of [...lamps(), ...grilles(), ...cabin(), ...engine()].map(([n, p]) => [n, p])) car[name].push(...[list].flat());
+for (const [name, list] of [...lamps(), ...grilles()]) car[name].push(...[list].flat());
+const around = Object.fromEntries(Object.entries(car).map(([name, list]) => [name, [...list]])); // for the detailed cabin, which has everything inside itself
+for (const [name, list] of [...cabin(), ...engine()]) car[name].push(...[list].flat());
 
 const all = Object.values(car).flat(), points = all.flatMap(p => p.pos), reach = j => [points.reduce((m, q) => Math.min(m, q[j]), 9), points.reduce((m, q) => Math.max(m, q[j]), -9)];
 const [back, nose] = reach(2), [, top] = reach(1), MIDDLE = (back + nose) / 2, place = ([x, y, z]) => [(z - MIDDLE) * K, y * K, -x * K];
@@ -132,11 +135,12 @@ const parts = [
 if (process.argv.includes('--tell')) {
   for (const [name, list] of Object.entries(car)) { const by = {}; for (const p of list) by[p.node] = (by[p.node] || 0) + p.idx.length / 3; console.log(name, Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(', ')); }
 }
-const browser = await chromium.launch(), picture = await drawPicture(await browser.newPage());
+const browser = await chromium.launch(), page = await browser.newPage(), picture = await drawPicture(page), labels = await drawPicture(page, 'image/webp', 0.92, true);
 await browser.close();
 for (const p of parts) console.log(`  ${p.name}: ${p.idx.length / 3} triangles`);
 if (parts[0].idx.length / 3 !== count) throw new Error('triangles were lost on the way: the panels no longer fit');
 writeCar(ID, { dims, wheels, parts, picture, panels, lined: true });
 const settings = new URL(`../app/data/cars/${ID}.json`, import.meta.url); // the driving counts with the same size and wheels
 if (fs.existsSync(settings)) fs.writeFileSync(settings, JSON.stringify({ ...JSON.parse(fs.readFileSync(settings, 'utf8')), dims, mesh: { wheels } }) + '\n');
+await cabinFile(ID, around, { centre: MIDDLE, K, picture: labels });
 console.log(dims, wheels[0], wheels[2], `middle at ${MIDDLE.toFixed(4)} m`);

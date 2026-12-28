@@ -10,7 +10,7 @@ export const heading = (music, radio) => ({ radio: STATIONS[radio.station]?.name
 /** Slides in for six seconds with every new song. */
 export function createSongCard(music, radio) {
   const card = el('div.songcard', { 'aria-live': 'polite' });
-  let shown = '', timer, waiting, spot;
+  let shown = '', timer, waiting, spot, tries = 0;
   /** In a drag run the card would cover the hint under the tree, which stands there until the launch. */
   const staging = () => !!document.querySelector('#hTree [data-hud=hint]')?.getClientRects().length;
   /** Off the controls and readouts of a phone, wherever the player has them. False: there is no room. Elsewhere radio.css says where it is. */
@@ -30,18 +30,20 @@ export function createSongCard(music, radio) {
   document.body.append(card);
   return {
     place,
-    show() {
+    /** again: it is looking for room once more. After ten seconds without any the song goes unnamed: better than over the car. */
+    show(again = false) {
       clearTimeout(waiting);
+      if (!again) tries = 0;
       const now = music.about, title = now?.title, key = title && `${heading(music, radio)} ${title}`;
       if (!music.wanted || !key) return;
-      const again = () => { waiting = setTimeout(() => this.show(), 400); };
-      if (staging()) { again(); return; }
+      const later = () => { waiting = setTimeout(() => this.show(true), 400); };
+      if (staging()) { later(); return; }
       card.replaceChildren(cover(now.art), el('div', {}, el('small', {}, heading(music, radio), el('i', {}, ' \u00b7 NOW PLAYING')), el('b', {}, title), el('span', {}, line(now))));
       if (key === shown && card.classList.contains('on')) return; // only its cover came later
       hide();
       spot = undefined;
       card.classList.remove('slim');
-      if (!place()) { again(); return; }
+      if (!place()) { if (document.getElementById('touch').clientWidth) tries++; if (tries < 25) later(); return; }
       shown = key;
       void card.offsetWidth; // starts again
       card.classList.add('on');

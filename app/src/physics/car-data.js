@@ -37,5 +37,7 @@ export const WSTYLES={stock:'Stock (model wheels)',te37:'Volk Racing TE37',te37v
 /** Wheels of real makers, worked out for every size by render/wheels/makers.js. */
 export const REAL_WHEELS=['te37','te37v','te37g','watanabe','rpf1','bbsrs','meister'];
 export const WFINS={silver:['Silver','#c4c8cf'],chrome:['Chrome','#eef0f4'],gun:['Gunmetal','#4b5058'],black:['Gloss black','#141518'],bronze:['Bronze','#8a6430'],volk:['Volk bronze','#665646'],gold:['Gold','#c9a243'],white:['White','#eeeeee'],paint:['Body colour',null]};
+/** Cars whose bodywork is a picture, and the pictures there are for them: 'original' is app/data/models/<car>.webp, any other <car>.<name>.webp. */
+export const LIVERIES={redbull_rb22_2026:{original:'Red Bull Racing',redcow:'RedCow Racing'}};
 export const LOOK_DEF={stripe:'none',sCol:'#f4f4f4',sW:1,pin:false,wStyle:'stock',wFin:'silver',rim:null,side:null,wWid:1,fit:null,et:null,tyre:'sport'};
 export const WR=3.74;

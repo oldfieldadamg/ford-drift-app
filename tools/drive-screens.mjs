@@ -86,12 +86,13 @@ function look([top, right, bottom, left]) {
   }
   if (playing && !['shade', 'live'].includes(root?.id)) for (const e of document.querySelectorAll('#touch .tb, #touch .tbar, .hp, #hMap')) if (seen(e) && !e.matches('button')) controls.push({ e, r: e.getBoundingClientRect(), what: nameOf(e) });
   const sticky = e => e.closest(STICKY) || null, layer = e => e.closest('#live, #shade, #builder, dialog, .songcard, #menu, #replay') || document.body;
+  const grown = +getComputedStyle(document.documentElement).getPropertyValue('--ui') || 1; // menus on a large screen are drawn larger (ui/scale.js), and so are the small overlaps a slider is allowed
   const clash = (a, b) => {
     if ([[a, b], [b, a]].some(([x, y]) => x.e.closest('.star') && y.e.matches('.pick') && x.e.closest('.star').parentElement === y.e.parentElement)) return; // a star stands on its card
     if (a.e.contains(b.e) || b.e.contains(a.e) || sticky(a.e) !== sticky(b.e) || layer(a.e) !== layer(b.e) && (layer(a.e).id === 'live' || layer(b.e).id === 'live')) return;
     if ([[a, b], [b, a]].some(([x, y]) => x.e.matches('#toast, #note') && y.e.closest('.tb.left, .tb.right'))) return; // a message may cross the arrows for a moment
     const m = meet(a.r, b.r);
-    if (m.right - m.left > 2 && m.bottom - m.top > 3) out.add(`${a.what} on ${b.what}`);
+    if (m.right - m.left > 2 * grown && m.bottom - m.top > 3 * grown) out.add(`${a.what} on ${b.what}`);
   };
   texts.forEach((a, i) => { for (const b of texts.slice(i + 1)) clash(a, b); for (const b of controls) clash(a, b); });
   controls.forEach((a, i) => { for (const b of controls.slice(i + 1)) clash(a, b); });
@@ -224,7 +225,7 @@ async function one(tools, name) {
   /** The readouts with everything that can stand in them. */
   const LONG = ['CHAIN LOST - OFF TRACK', 'A  ·  angle 38/40  speed 25/30  line 28/30  +12,345'], DRAG = ['', '10.812 s @ 131.8 mph'];
   const readouts = async what => { await see(what); await say(...(/drag/.test(what) ? DRAG : LONG)); await see(`${what} with messages`); await quiet(); await card(true); await see(`${what} with a new song`); await card(false); };
-  const card = on => page.evaluate(o => { const c = document.querySelector('.songcard'); c.classList.remove('slim'); if (!o) { c.classList.remove('on'); c.style.cssText = ''; return; } c.innerHTML = '<div class="cover none"></div><div><small>BACKROAD COUNTRY<i> · NOW PLAYING</i></small><b>Acid Jazz Groove</b><span>alex-morgan</span></div>'; c.style.transition = 'none'; c.classList.toggle('on', game.sounds.card.place()); if (!c.classList.contains('on')) (window.noRoom ||= []).push([...document.body.classList, document.querySelector('#touch').className].join(' ')); }, on);
+  const card = on => page.evaluate(o => { const c = document.querySelector('.songcard'); c.classList.remove('slim'); if (!o) { c.classList.remove('on'); c.style.cssText = ''; return; } c.innerHTML = '<div class="cover none"></div><div><small>BACKROAD COUNTRY<i> · NOW PLAYING</i></small><b>Acid Jazz Groove</b><span>alex-morgan</span></div>'; c.style.transition = 'none'; c.classList.toggle('on', game.sounds.card.place()); }, on);
   const over = change => page.evaluate(c => { const s = game.sim.state; s.cd = 0; Object.assign(s, c); game.pause(false); }, change).then(() => page.waitForSelector('[data-do="retry"]', WAIT));
   const runs = async () => {
     await start('drift', 'fair');
@@ -297,8 +298,6 @@ async function one(tools, name) {
   };
   const all = { menus, others, builder, runs, races, layouts }, only = process.argv.find(a => a.startsWith('--part='))?.slice(7);
   for (const [what, f] of Object.entries(all)) if (!only || only.split(',').includes(what)) await part(what, f);
-  const noRoom = await page.evaluate(() => window.noRoom || []);
-  if (noRoom.length) found['the card with a new song finds no room'] = noRoom;
   const list = Object.entries(found), bad = problems.filter(t => !/ERR_FAILED|ERR_BLOCKED|status of [45]|^[45]\d\d /.test(t));
   tools.check(`${n} screens fit: ${name}`, !list.length && !bad.length, list.length ? `${list.length} faults, such as ${list.slice(0, 3).map(([f]) => f).join(' | ')}` : bad[0] || 'nothing cut off, covered, too small or too pale');
   if (list.length && process.argv.includes('--all')) console.log(list.map(([f, at]) => `    ${f}  [${at.length > 3 ? `${at.length}x: ` : ''}${at.slice(0, 3).join(', ')}]`).join('\n'));

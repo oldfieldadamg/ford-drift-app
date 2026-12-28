@@ -63,8 +63,8 @@ test('gamepad in a menu: A, B and the pages, and a held direction repeats', () =
   for (const i of [0, 1, 5, 9]) pad.buttons[i].pressed = true;
   g.poll();
   g.poll();
-  assert.deepEqual(did.splice(0), ['ok', 'back', 'after']);
-  assert.deepEqual(drove, ['pause']);
+  assert.deepEqual(did.splice(0), ['ok', 'back', 'after', 'go']);
+  assert.deepEqual(drove, []);
   pad.buttons[13].pressed = true;
   for (; time < 0.65; time += 0.05) g.poll();
   assert.deepEqual(did.splice(0), ['down', 'down', 'down']);

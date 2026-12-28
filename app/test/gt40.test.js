@@ -1,10 +1,10 @@
-// The Ford GT40: parts that open, its own dials, and a sound with the notes of the real one.
+// The Ford GT40: parts that open, its dials, and a sound with the notes of the real one.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { simulated } from '../src/audio/simulated.js';
-import { liveDials } from '../src/cockpit/live-dials.js';
+import { faceOf } from '../src/cockpit/gauge-faces.js';
 import { data } from './load.js';
 
 const ID = 'ford_gt40_1968', meta = data.models[ID], bin = gunzipSync(fs.readFileSync(new URL(`../data/models/${ID}.bin`, import.meta.url))), buffer = bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength);
@@ -20,13 +20,8 @@ test('doors, nose and tail are pieces of their own in the body, each at its plac
   assert.ok(nose.low[0] > 4 && tail.high[0] < 0.5, 'nose in front, tail behind');
 });
 
-test('the live dials lie on the model\u2019s own faces, in front of the driver', async () => {
-  const dials = liveDials(ID, { meta, buffer }, [-1, 8.6, 3.8]), at = dials.geometry.getAttribute('position'), uv = dials.geometry.getAttribute('uv');
-  assert.ok(at.count > 60 && at.count === uv.count);
-  for (let i = 0; i < at.count; i++) { assert.ok(at.getX(i) > 1 && at.getX(i) < 8 && at.getY(i) > 5 && at.getY(i) < 8.5); assert.ok(uv.getX(i) >= 0 && uv.getX(i) <= 1 && uv.getY(i) >= 0 && uv.getY(i) <= 1); }
-  const face = await dials.face();
-  assert.equal(face.top, 8, 'eight thousand on the dial');
-  assert.equal(liveDials('mustang', { meta, buffer }, [0, 0, 0]), undefined);
+test('its dials show the real revs, eight thousand at most', () => {
+  assert.equal(faceOf(ID).top, 8);
 });
 
 test('from the seat its uneven notes stand beside the firing beat, as in recordings of real ones', () => {

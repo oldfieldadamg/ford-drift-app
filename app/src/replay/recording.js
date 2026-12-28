@@ -5,6 +5,7 @@ import { clamp, wrapPi } from '../physics/util.js';
 export const RATE = 30; // pictures kept per second; the player blends between them
 const EVERY = 4; // steps of the physics (core/loop.js) per picture
 const KEEP = 300 * RATE, DROP = 30 * RATE; // of a longer run the last five minutes stay
+const SHORT = 10 * RATE, LESS = 2 * RATE; // outside Drift only the end, for the picture behind the results (src/bookend-shots.js)
 export const JUMP = 60; // further than a car goes between two pictures: it was put back on the road
 
 const NUMBERS = ['slip', 'gear', 'gas', 'steer', 'wr', 'tg', 'v4px', 'revs', 'snapT'], FLAGS = ['rolling', 'hand', 'braking', 'boosting', 'on', 'drifting', 'v4p']; // for the sound, the lights and the crowd
@@ -29,9 +30,9 @@ export function createRecording() {
       puffs.push({ t: now() - p.l, ...pick(p, PUFF), x: p.x - p.vx * p.l, y: p.y - p.vy * p.l, h: p.h - p.vh * p.l, c: p.c });
     }
   }
-  function drop() { // the oldest half minute. Things stay where they were knocked by then
-    dropped += DROP;
-    frames.splice(0, DROP);
+  function drop(some) { // the oldest pictures. Things stay where they were knocked by then
+    dropped += some;
+    frames.splice(0, some);
     const from = dropped / RATE;
     for (const m of moves) if (m.t < from) things[m.i] = m.to;
     moves = moves.filter(m => m.t >= from);
@@ -42,9 +43,8 @@ export function createRecording() {
     clear,
     /** What the tyres leave behind, an event from sim.js. kind: mark, rut or clod. The ends of ruts that only go along with the wheels are left out. */
     mark(kind, d) { if (run && (kind !== 'rut' || d.keep || d.end)) marks.push({ t: now(), kind, d }); },
-    /** After every step of a run. pose: the player's car as it is drawn. lead: { pose, braking } of the car in front in tandem. */
-    add(pose, state, clutch, lead) {
-      if (state.gm !== 'drift') return;
+    /** After every step of a run. pose: the player's car as it is drawn. lead: { pose, braking } of the car in front in tandem. others: the poses of all other cars. */
+    add(pose, state, clutch, lead, others = []) {
       run = state;
       if (++sub < EVERY) return;
       sub = 0;
@@ -57,10 +57,14 @@ export function createRecording() {
       const before = frames.at(-1);
       if (before) f.a = before.a + wrapPi(f.a - before.a); // never jumps by a whole turn
       if (lead) f.lead = { ...pick(lead.pose, FIELDS), rolling: lead.pose.rolling, braking: lead.braking };
+      if (others.length) f.others = others.map(o => ({ ...pick(o, FIELDS), rolling: o.rolling }));
       look(state);
       frames.push(f);
-      if (frames.length > KEEP) drop();
+      const drift = state.gm === 'drift';
+      if (frames.length > (drift ? KEEP : SHORT)) drop(drift ? DROP : LESS);
     },
+    /** A run to look at from the drone. */
+    get whole() { return run?.gm === 'drift'; },
     get seconds() { return Math.max(0, frames.length - 1) / RATE; },
     /** Everything a player needs. Times count from the first picture. */
     get film() {
@@ -82,7 +86,7 @@ export function between(frames, seconds) {
 export function createPlayback(film, { onMark = () => {}, onStart = () => {} } = {}) {
   const { frames, state: run } = film, cones = run.cones.length, live = run.cones.concat(run.props || []), things = live.map(t => ({ ...t }));
   // Whatever is not recorded comes from the run itself, as it was at the end.
-  const state = Object.assign(Object.create(run), { cones: things.slice(0, cones), props: things.slice(cones), parts: [], filming: true, cd: 0, ghost: null, soil: { t: 0 } }), pose = {}, lead = {}, pool = [];
+  const state = Object.assign(Object.create(run), { cones: things.slice(0, cones), props: things.slice(cones), parts: [], filming: true, cd: 0, ghost: null, soil: { t: 0 } }), pose = {}, lead = {}, others = [], pool = [];
   let time = -1, nextMark = 0, nextMove = 0, firstPuff = 0;
   function rewind() {
     nextMark = nextMove = firstPuff = 0;
@@ -103,7 +107,7 @@ export function createPlayback(film, { onMark = () => {}, onStart = () => {} } =
   }
   return {
     state, pose,
-    /** Moves to this moment. Returns { pose, state, lead: the car in front or undefined }. */
+    /** Moves to this moment. Returns { pose, state, lead: the car in front or undefined, others: the poses of all other cars }. */
     show(seconds) {
       const t = clamp(seconds, 0, film.seconds);
       if (t < time || time < 0) rewind();
@@ -118,7 +122,9 @@ export function createPlayback(film, { onMark = () => {}, onStart = () => {} } =
       while (nextMove < film.moves.length && film.moves[nextMove].t <= t) { const m = film.moves[nextMove++]; Object.assign(things[m.i], m.to); }
       smoke(t);
       if (b.lead) { const from = a.lead && Math.hypot(b.lead.x - a.lead.x, b.lead.y - a.lead.y) < JUMP ? a.lead : b.lead; poseBetween(from, b.lead, k, lead); }
-      return { pose, state, clutch: b.clutch, lead: b.lead && { pose: lead, braking: b.lead.braking } };
+      others.length = b.others?.length || 0;
+      b.others?.forEach((to, n) => { const from = a.others?.[n]; others[n] = poseBetween(from && Math.hypot(to.x - from.x, to.y - from.y) < JUMP ? from : to, to, k, others[n] || {}); });
+      return { pose, state, others, clutch: b.clutch, lead: b.lead && { pose: lead, braking: b.lead.braking } };
     },
   };
 }

@@ -1,6 +1,6 @@
 // Cars, their looks and tunes, and what a tune means in physics numbers: effParams().
 import { hasAids } from './aids.js';
-import { CAR, LOOK_DEF, PARAM_DEFS, STRIPES, TYRES, VKINDS, WFINS, WSTYLES } from './car-data.js';
+import { CAR, LIVERIES, LOOK_DEF, PARAM_DEFS, STRIPES, TYRES, VKINDS, WFINS, WSTYLES } from './car-data.js';
 import { CRAWLERS } from './crawler.js';
 import { v4pInfo } from './drivetrain.js';
 import { kitOf, tuneIn } from './parts.js';
@@ -17,6 +17,7 @@ export function sanitizeLook(o){
  if(isFinite(+o.wWid)&&o.wWid!=null)r.wWid=clamp(+o.wWid,0.7,1.6);if(TYRES[o.tyre])r.tyre=o.tyre;
  const fit=cleanFit(o.fit);if(fit)r.fit=fit;
  const et=cleanOffsets(o.et);if(et)r.et=et;
+ if(Object.values(LIVERIES).some(l=>Object.hasOwn(l,o.livery)))r.livery=o.livery;
  return r;
 }
 export function lookOf(sim,car){car=car||curCar(sim);return Object.assign({},LOOK_DEF,sanitizeLook(car.look),sanitizeLook((sim.save.lookBy||{})[car.id]));}

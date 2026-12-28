@@ -5,7 +5,7 @@ import { MeshB } from '../src/world/build/mesh.js';
 import { createSim } from '../src/physics/sim.js';
 import { elevAt } from '../src/physics/terrain.js';
 import { createCarShade } from '../src/render/car-shade.js';
-import { v30Ground } from '../src/world/build/touge.js';
+import { v30Ground } from '../src/world/build/mountain.js';
 import { lampPools } from '../src/world/lamp-light.js';
 import { data, seeded } from './load.js';
 

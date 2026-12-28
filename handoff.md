@@ -2,17 +2,18 @@
 
 Overwrite this file at the end of each session. One page at most: what is in flight, not history.
 
-**Updated:** Dec 28, 2026. **6.2 is released**, after Adam's "ship what you have now". Adam wants to try each version once it is live, from one list, instead of many test pages.
+**Updated:** Dec 28, 2026. **6.3 is released**, after Adam's "Release" (1:18 PM ET; for 6.3 only). Adam wants to try each version once it is live, from one list, instead of many test pages.
 
 ## Now
 
+- **6.3** on top of 6.2: slow shots before and after a run (`docs/race-start-and-finish.md`), the GT40's cabin made again (`docs/gt40.md`), the RedCow livery (`docs/car-look.md`), nine fixes for controls and menus on every device ("Touch pedals" to "Size of the menus" in `CLAUDE.md`). Start download 3.042 of 3.05 MB. Not in it, ready for the next version: the Nissan Silvia S13 (`claude/project-thread-0g45w6`) and new tires (`claude/project-thread-7a5fns`).
+- Adam said yes on Dec 28 to the nine device fixes in this version; tried on simulated devices only. Race start and finish: Adam picked the idea, not judged yet.
 - 6.2 on top of 6.1: parts shop, setup page and tuner shop with a lift (`docs/parts.md`, `docs/tuner-shop.md`), the new look of the cars (`docs/car-look.md`), real dirt grip (`docs/soft-ground.md`), buttons beside a held pedal (`input/second-finger.js`), the F1 car's livery, and four cars: GT40, Shelby GT500, 911 Turbo S, BMW 525i (`docs/gt40.md`, `docs/gt500.md`, `docs/porsche-turbo.md`, `docs/bmw-525i.md`), with parts of their own.
 - It starts the online season `v6.2` empty, and sets lap and stage times and ghosts on dirt aside once (`core/new-grip.js`, `save.before62`).
-- **Next to join: the nine device fixes** of `claude/project-thread-k3y380` (source only, on `/test-controls/`), when Adam has judged them. The start download is nearly full in both: something has to load later.
 - The 911 Turbo S engine is corrected with recordings (`docs/engine-sound.md`); Adam has not heard it yet. The BMW on the gas is not compared. Doors, hoods and trunks of the new cars are kept as `panels` and do not open yet.
-- **Off-road accessories** (`docs/accessories.md`), on trial at `/test-accessories/` from `claude/project-thread-r77o26`, on top of 6.2, source only: ten parts for the Bronco and the Raptor R, with a working winch. Adam has not judged them yet.
+- **Off-road accessories** (`docs/accessories.md`), on trial at `/test-accessories/` from `claude/project-thread-r77o26`, on top of 6.3, source only: ten parts for the Bronco and the Raptor R, with a working winch. Adam has not judged them yet.
 - 6.1 on top of 6.0: the 12 real circuits and the Dearborn handling course from map and height data (`docs/real-circuits.md`), scenery, trees and surfaces of each region (`docs/own-scenery.md`, `docs/trees.md`), grown trees with shade, glow and sun rays (`docs/forest.md`), wet roads that mirror (`docs/wet-roads.md`), sense of speed (`docs/speed.md`), a sharp picture from fewer pixels, on by default on phones (`docs/rebuilt-picture.md`), wheels of real makers and real tires (`docs/wheels.md`, `docs/tyres.md`), real gears and specs (`docs/vehicle-specs.md`).
-- Start download 3.046 of 3.05 MB: the drawings of the tracks (`data/track-drawings.json`) and the workshop's tools (`workshop/tools.js`) are loaded when they are first needed.
+- Loaded when first needed: the drawings of the tracks (`data/track-drawings.json`) and the workshop's tools (`workshop/tools.js`), and the look of the park and the mountain roads (`world/build/door.js`).
 - The tighter database rules (`firebase/firestore.rules`) are live in Firebase since Dec 26 and the same as the file here; they accept boards of 5.9 to 9.99.
 - Japan's mapping agency (GSI) has not said whether a public game from its heights needs approval. Adam released Minami knowing that. If the agency asks, take the track out. Keep its credit in HELP and README.
 - Going back to v4.8 takes one command and a push: "Releasing" in `CLAUDE.md`.

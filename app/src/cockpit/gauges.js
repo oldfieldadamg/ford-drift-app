@@ -108,7 +108,7 @@ export function createGauges(canvas = () => document.createElement('canvas')) {
   const clean = (c, draw, now) => { c.save(); draw(c, now); c.restore(); };
   return {
     mesh,
-    /** next: a face from gauge-faces.js or live-dials.js, or nothing for the round dials. size: of its canvas. */
+    /** next: a face from gauge-faces.js, or nothing for the round dials. size: of its canvas. */
     face(next = ROUND) {
       if (look === next) return;
       look = next;

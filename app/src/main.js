@@ -38,6 +38,7 @@ import { createSeating } from './seating.js';
 import { createCars } from './players-cars.js';
 import { createSounds } from './sounds.js';
 import { createStage } from './stage.js';
+import { createBookends } from './bookends.js';
 import { createStarting } from './starting.js';
 import { ask } from './ui/ask.js';
 import { trackName } from './ui/drive.js';
@@ -48,6 +49,7 @@ import { createMenu } from './ui/menu.js';
 import { createFrameRate } from './ui/frame-rate.js';
 import { createNavigation } from './ui/navigate.js';
 import { createPanel } from './ui/panel.js';
+import { createScale } from './ui/scale.js';
 import { whatsNew } from './ui/whats-new.js';
 import { loadScenery } from './world/scenery.js';
 const at = id => document.getElementById(id);
@@ -66,16 +68,21 @@ async function start() {
   const ghosts = openGhosts(browserStorage(), key => dirtKey(key, file.data?.custom)), file = openSave(browserStorage(), ghosts.clear), saved = await listSavedCars(Object.keys(CARS)), own = saved.cars;
   const choice = choose(location.search, file.data, own), direct = namesRun(location.search); // direct: straight into the run that the page address names
   onBytes(share => loading.step(0.5 + share * 0.35, 'Loading the car'));
-  const [scenery, files, shipped, firstCar] = await Promise.all([loadScenery(), direct ? loadFor(choice, file.data).catch(e => { console.info(e); choice.track = 'skid'; choice.mode = 'drift'; return loadTrack('skid'); }) : loadTrack(PARKED), loadSettings(), loadCar(choice.car, Object.hasOwn(own, choice.car)).catch(e => { if (choice.car === 'mustang') throw e; console.info(e); }), fillShelves(file.data)]);
+  const [scenery, files, shipped, firstCar] = await Promise.all([loadScenery(), direct ? loadFor(choice, file.data).catch(e => { console.info(e); choice.track = 'skid'; choice.mode = 'drift'; return loadTrack('skid'); }) : loadTrack(PARKED), loadSettings(), loadCar(choice.car, Object.hasOwn(own, choice.car), file.data?.lookBy?.[choice.car]?.livery).catch(e => { if (choice.car === 'mustang') throw e; console.info(e); }), fillShelves(file.data)]);
   await loading.step(0.88, 'Building the garage');
-  const stage = createStage(document.querySelector('canvas'), scenery), cars = createCars(stage, shipped, saved), { renderer, ground } = stage, rivals = createRivals(renderer.scene, own, renderer.warm, stage.insideOf);
+  const stage = createStage(document.querySelector('canvas'), scenery), cars = createCars(stage, shipped, saved, id => sim.save.lookBy?.[id]?.livery), { renderer, ground } = stage, rivals = createRivals(renderer.scene, own, renderer.warm, stage.insideOf);
   const tilt = createTilt(window, isIOS(window)), touch = createTouch(at('touch'), tilt, does), rate = createFrameRate(at('fps'), () => sim.save.opts.fps, new URLSearchParams(location.search).has('fps'));
   const lent = { car: file.data?.car, track: file.data?.track, wx: file.data?.wx, gm: { mode: file.data?.gm?.mode, tandem: file.data?.gm?.tandem } }; // the page address may change these, but not in the save
   let sim, run, camera, sharp, drawn = '', free = direct, picking = 0; // run: the choice that is being driven.
   let before, after, unsaved = false, warned = false, behind = false, paused = true, ended, noTilt = false, tiltCheck, gone = false;
-  const sounds = createSounds({ sim: () => sim, place: () => (menu.open ? 'menu' : replay.open ? 'play' : sim.mode === 'over' ? 'over' : paused ? 'pause' : 'play'), shipped: songFiles, hud, changed: () => { unsaved = true; }, redraw: () => { if (menu.open) menu.redraw(); } });
+  const sounds = createSounds({ sim: () => sim, place: () => (menu.open ? 'menu' : replay.open || bookends.now === 'before' ? 'play' : sim.mode === 'over' ? 'over' : paused ? 'pause' : 'play'), shipped: songFiles, hud, changed: () => { unsaved = true; }, redraw: () => { if (menu.open) menu.redraw(); } });
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches; // the player's device asks for less motion
   const replay = createReplay({ stage, rivals, sound: sounds.sound, panel, calm });
+  const bookends = createBookends({
+    get sim() { return sim; }, get run() { return run; }, stage, rivals, get sounds() { return sounds; }, replay, panel, screen: document.querySelector('canvas'), does,
+    pose() { blendPose(before, after, 1, pose); rivals.update(1, pose); return pose; }, wait() { paused = true; controller.driving(false); },
+    go(way) { pause(false); if (way === 'tune') press.tune(); },
+  }, calm);
   const events = {
     toast: hud.toast, note: hud.note, sound: sounds.burst, hit(d) { sounds.hit(d); controller.hit(pad, d); },
     save() { unsaved = true; },
@@ -84,11 +91,11 @@ async function start() {
     error: d => console.error(d.error),
   };
   for (const kind of ['mark', 'rut', 'clod']) events[kind] = d => { ground[kind](d); replay.mark(kind, d); };
-  const controller = createController({ running: () => !paused && sim?.mode === 'play', pause: () => pause(true), relay: () => controls(), opts: () => sim.save.opts, hud, wake: sounds.wake });
+  const controller = createController({ phone: isPhone(window), running: () => !paused && sim?.mode === 'play', pause: () => pause(true), relay: () => controls(), opts: () => sim.save.opts, hud, wake: sounds.wake });
   const crawling = createCrawling(document.querySelector('canvas'), { get sim() { return sim; }, get camera() { return camera; }, get pad() { return controller.on; }, get look() { return pad.look(); }, touch, hud }, () => !paused);
   const seating = createSeating(document.querySelector('canvas'), { get sim() { return sim; }, get camera() { return camera; }, get waits() { return live?.open; }, touch, hud, cockpit() { while (!camera.cockpit) press.camera(); }, changed() { unsaved = true; if (paused) draw(1, 0, performance.now() / 1000); }, redraw: () => live.redraw() }, () => !paused || live.open);
   const opts = () => (noTilt ? { ...sim.save.opts, steerMode: 'stick' } : sim.save.opts);
-  const thumbs = () => wantsTouch(sim.save.opts, window), tilting = () => touch.on && opts().steerMode === 'tilt';
+  const thumbs = () => wantsTouch(sim.save.opts, window) && !controller.desk, tilting = () => touch.on && opts().steerMode === 'tilt';
   const newSim = (save, data) => createSim({ save, ...data, cars: cars.all, ghost: ghosts.load, onEvent: (type, d) => events[type]?.(d) });
   const trackLook = o => `${o.zones !== false} ${o.props !== false}`; // settings that change what is built
   const light = env => rivals.setEnv(env);
@@ -97,10 +104,11 @@ async function start() {
   /** Loads a car and a track and starts a run. If anything fails, everything is still as it was. */
   async function open(want, files) {
     paused = true;
+    bookends.close();
     panel.show({ title: 'Loading' }); // under the loading screen; it holds back the keys
     await loading.show(want.draft ? 'Test drive' : trackName(want.track, sim), `${CARS[want.car] || own[want.car]?.name || 'Your car'} · ${typeName(want)}`);
     onBytes(share => loading.step(0.1 + share * 0.5));
-    const [data, model] = await Promise.all([files || loadFor(want, sim.save), cars.shown?.id === want.car ? cars.shown : cars.load(want.car).then(c => ({ id: want.car, model: c.model }))]);
+    const [data, model] = await Promise.all([files || loadFor(want, sim.save), cars.shown?.id === want.car ? cars.shown : cars.load(want.car).then(c => ({ id: want.car, model: c.model })), !want.draft && !free && bookends.load()]);
     await loading.step(0.65, 'Building the track');
     if (want.draft) building.borrow();
     const save = { ...sim.save, wx: { ...want.weather }, gm: { ...sim.save.gm, tandem: want.mode === 'tandem' } };
@@ -114,8 +122,11 @@ async function start() {
     light(stage.setTrack(sim, want.track, want.weather, sim.state.gm === 'drift' && save.opts.zones !== false, data.world));
     renderer.warm();
     begin();
+    if (!want.draft && !free) bookends.before();
   }
   function begin() {
+    bookends.close(); // RETRY from the result
+    setTimeout(bookends.load, 4000); // for its end; not part of the start download
     sim.cam.pull = 1;
     crawling.begin();
     stage.dress(sim);
@@ -142,7 +153,7 @@ async function start() {
   }
   /** The phone controls and the readouts around them, after a start or a change of settings. */
   function controls() {
-    touch.build({ show: thumbs() && !controller.on, opts: opts(), mode: sim.state.gm, clutch: !sim.state.v48off, manual: sim.manual, low: sim.hasLow, winch: sim.hasWinch });
+    touch.build({ show: thumbs() && !controller.aside, opts: opts(), mode: sim.state.gm, clutch: !sim.state.v48off, manual: sim.manual, low: sim.hasLow, winch: sim.hasWinch });
     hud.start({ red: sim.redline, opts: sim.save.opts, touch: thumbs(), track: sim.track });
   }
   function pause(on) {
@@ -160,12 +171,13 @@ async function start() {
     live.toggle(false);
     touch.release();
     if (run.draft) { building.over({ done }); return; }
-    const { title, rows, ghost } = endRun(sim.state, sim.track, sim.save, done);
+    const { title, rows, ghost, short } = endRun(sim.state, sim.track, sim.save, done);
     if (ghost) ghosts.store(ghost.key, ghost.ghost);
     panel.show({ title, facts: rows, names: ['retry', ...(replay.ready ? ['replay'] : []), ...(afterThis() ? ['next'] : []), 'garage', ...(online.hasBoards(run.track) ? ['boards'] : []), 'report', 'menu'] });
     unsaved = true;
     flush(); // first of all, whatever comes next
     online.finished({ done, counts: run.counts });
+    bookends.after(short, [...(afterThis() ? ['next'] : []), 'retry', 'more']);
     unsaved = true;
     flush();
   }
@@ -173,6 +185,7 @@ async function start() {
   /** The menu, over the car where it stands. A run that is not over waits there. */
   function toMenu(page) {
     replay.close(); // a shared link can come in the middle of one
+    bookends.close();
     paused = true;
     ended = undefined;
     touch.release();
@@ -246,6 +259,7 @@ async function start() {
       sim.save.opts[key] = value;
       unsaved = true;
       if (now === 'numbers') sim.choose({});
+      if (now === 'menus') fitMenus();
       if (now === 'sharpness') setSharpness();
       if (now === 'sound') sounds.set(key, value);
       if (key === 'steerMode') { noTilt = false; tilt.centre(); }
@@ -321,6 +335,7 @@ async function start() {
     replay() { replay.show(sim); },
     next() { tapped(); open({ ...run, track: afterThis() }).catch(failed); },
     restart() { if (panel.open && !panel.main) return; restart(); }, // not while loading
+    restarthint() { if (!panel.open) hud.toast({ text: 'HOLD R TO RESTART' }); },
     reset() { sim.reset(); if (paused && panel.main === 'resume') pause(false); },
     finish() { sim.finish(); if (ended) { const d = ended; ended = undefined; results(d); } },
     centre() { tilt.centre(); hud.toast({ text: 'TILT CENTRED' }); if (paused) pause(false); },
@@ -346,6 +361,7 @@ async function start() {
 
   sim = newSim({ ...file.data, opts: soundDefaults(firstDefaults(file.data?.opts, isPhone(window))) }, files);
   setSharpness();
+  const fitMenus = createScale(() => sim.save.opts.menuSize || 1);
   if (!firstCar) choice.car = 'mustang';
   await cars.show(choice.car, firstCar).catch(e => { console.info(e); choice.car = 'mustang'; return cars.show('mustang'); }); // a broken car of the player's own
   if (direct) {
@@ -356,7 +372,7 @@ async function start() {
     toMenu('home');
   }
 
-  const { keys, pad } = createNavigation({ replay, menu, menuBox: at('menu'), builder: building.builder, builderBox: at('builder'), panel, panelBox: at('shade'), live, liveBox: at('live'), does, truck: () => sim.hasLow, curve: () => sim.save.opts.padCurve ?? 1.3, onUse: controller.used, onLost: controller.lost, always: { mute: sounds.keys.mute, music: sounds.keys.music, song: sounds.keys.song } });
+  const { keys, pad } = createNavigation({ replay, bookends, menu, menuBox: at('menu'), builder: building.builder, builderBox: at('builder'), panel, panelBox: at('shade'), live, liveBox: at('live'), does, truck: () => sim.hasLow, curve: () => sim.save.opts.padCurve ?? 1.3, onUse: controller.used, onLost: controller.lost, always: { mute: sounds.keys.mute, music: sounds.keys.music, song: sounds.keys.song } });
   function advance(dt, input) {
     [before, after] = [after, before];
     sim.step(dt, input);
@@ -374,7 +390,12 @@ async function start() {
   secondFinger(window);
   const screen = document.querySelector('canvas'), isUpright = () => screen.clientHeight > screen.clientWidth; let upright = isUpright();
   new ResizeObserver(() => { // not on every change: a phone's address bar must not take the thumbs off the pedals
-    if (upright !== (upright = isUpright()) && touch.on && !menu.open) controls();
+    if (upright === (upright = isUpright()) || !touch.on || menu.open) return;
+    const driving = !paused && sim.mode === 'play';
+    if (driving) { paused = true; controller.driving(false); } // the thumbs are off the controls while a phone is turned
+    controls();
+    if (driving) live.hold();
+    if (paused && !loading.open && !bookends.now) draw(1, 0, performance.now() / 1000);
   }).observe(screen);
   document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!paused && sim.mode === 'play') pause(true); replay.pause(); unsaved ||= behind; flush(); } }); // phones may close the page without another word
 
@@ -388,7 +409,7 @@ async function start() {
     rivals.update(blend, pose);
     hud.update(state, { track: sim.track, save, maxSpeed: params.maxSpeed, shot: params.kit.shot, others: rivals, view: sim.cam.yaw, engine: sounds.sound.revs.share, dials: camera.cockpit && !stage.cockpit?.own, aids: sim.aids }, dt);
     const seen = Object.assign({ len: state.car.len, h: state.car.h, maxSpeed: params.maxSpeed, boosting: state.boosting }, pose);
-    const view = stage.look(sim, seen, { camera, zoom: save.opts.zoom, time, around: crawling.frame(dt), driver: seating.now }, dt);
+    const view = bookends.view(stage.look(sim, seen, { camera, zoom: save.opts.zoom, time, around: crawling.frame(dt), driver: seating.now }, dt), pose, dt);
     view.roll = tilt.horizon(tilting() && !camera.top, opts(), dt);
     view.ride = !calm;
     stage.draw(sim, pose, view, dt, sounds.sound);
@@ -410,7 +431,7 @@ async function start() {
     rate.show(!menu.open && !replay.open && !building.builder.open);
     pad.poll(); // also while paused, for the START button
     if (replay.open) { replay.frame(Math.min(seconds, 0.05)); flush(); return; }
-    if (menu.open || paused) sounds.sound.rest(seconds); else sounds.sound.frame(sim.state, camera.cockpit);
+    if (menu.open || (paused && bookends.now !== 'before')) sounds.sound.rest(seconds); else sounds.sound.frame(sim.state, camera.cockpit);
     if (building.builder.open) { building.builder.frame(); loading.done(); flush(); return; }
     if (menu.open) {
       waited += seconds;
@@ -418,6 +439,7 @@ async function start() {
       flush();
       return;
     }
+    if (bookends.now) { bookends.frame(Math.min(seconds, 0.1)); loading.done(); flush(); return; }
     if (paused) return;
     draw(loop.advance(seconds), Math.min(seconds, 0.05), now / 1000);
     if (!(sim.state.cd > 2)) renderer.setRatio(sharp.frame(seconds), sharp.most); // the first second is always slow
@@ -431,7 +453,7 @@ async function start() {
     const { createTestHooks } = await import('./test-hooks.js');
     window.game = createTestHooks({
       get sim() { return sim; }, get paused() { return paused; }, get choice() { return choice; }, get camera() { return camera; }, set camera(c) { camera = c; }, get sharp() { return sharp; }, get shown() { return cars.shown; },
-      renderer, touch, hud, rivals, stage, crawling, seating, filming, shopping, replay, sounds, menu, builder: building.builder, workshop: crafting, online, pause, finish: press.finish, advance, draw, drawMenu, toMenu,
+      renderer, touch, hud, rivals, stage, bookends, crawling, seating, filming, shopping, replay, sounds, menu, builder: building.builder, workshop: crafting, online, pause, finish: press.finish, advance, draw, drawMenu, toMenu,
       open(want) { free = true; return open(want); },
       stand() { before = stage.settle(sim, readPose(sim.state)); after = { ...before }; return after; },
     });

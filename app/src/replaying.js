@@ -39,8 +39,10 @@ export function createReplay({ page = document, stage, rivals, sound, panel, cal
     begin() { recording.clear(); },
     mark: (kind, d) => recording.mark(kind, d),
     /** After every step of a run. pose: the car as it is drawn. */
-    step(now, pose) { recording.add(pose, now.state, now.clutch, rivals.lead); },
-    get ready() { return recording.seconds >= LEAST; },
+    step(now, pose) { recording.add(pose, now.state, now.clutch, rivals.lead, rivals.lead ? [] : rivals.poses); },
+    get ready() { return recording.whole && recording.seconds >= LEAST; },
+    /** What is remembered, in every race type: see recording.js. */
+    get last() { return recording.film; },
     async show(now) {
       if (!this.ready) return;
       const before = now.state;
