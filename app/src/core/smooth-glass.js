@@ -12,7 +12,8 @@ export function smoothGlass(part, sharp = 0.7) {
     const [a, b, c] = [0, 1, 2].map(j => idx[i + j] * 3), e = [0, 1, 2].map(j => pos[b + j] - pos[a + j]), f = [0, 1, 2].map(j => pos[c + j] - pos[a + j]);
     const n = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]], size = Math.hypot(...n); // twice the area, so a sliver counts little
     if (!size) continue;
-    if (n.reduce((sum, v, j) => sum + v * (pos[a + j] - (low[j] + high[j]) / 2), 0) < 0) n.forEach((v, j) => { n[j] = -v; });
+    // Out is where a round shape as long, high and wide as all the windows would face there: seen from the middle alone, the last side windows of a long car seem to face in.
+    if (n.reduce((sum, v, j) => sum + v * (pos[a + j] - (low[j] + high[j]) / 2) / (high[j] - low[j] || 1) ** 2, 0) < 0) n.forEach((v, j) => { n[j] = -v; });
     const face = { n, unit: n.map(v => v / size) };
     faces.push([i, face]);
     for (const p of [a, b, c]) { const key = `${pos[p]},${pos[p + 1]},${pos[p + 2]}`; if (!at.has(key)) at.set(key, []); at.get(key).push(face); }

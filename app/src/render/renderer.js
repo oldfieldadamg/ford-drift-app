@@ -24,7 +24,7 @@ function skyDome(sky, sun, mirrored = false) {
       grain: { value: grain() }, cover: { value: cover }, light: { value: light }, shade: { value: shade }, night: { value: mirrored ? 0 : night }, skyline: { value: mirrored ? 1 : 0 } },
     vertexShader: 'varying vec3 dir; void main() { dir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position.z = gl_Position.w; }', // behind everything
     fragmentShader: `uniform vec3 top, horizon, haze, sun, glow, light, shade; uniform float cover, night, skyline; uniform sampler2D grain; varying vec3 dir;
-void main() { vec3 d = normalize(dir); float s = max(dot(d, sun), 0.0);
+void main() { vec3 d = normalize(dir); float s = max(dot(d, sun), 0.001);
 vec3 c = d.y < 0.0 ? haze : mix(horizon, top, pow(d.y, 0.45));
 c = mix(haze, c, smoothstep(0.0, 0.06, d.y));
 c += glow * (pow(s, 40.0) * 0.18 + pow(s, 6.0) * 0.05 + pow(s, 1200.0) * 3.0);

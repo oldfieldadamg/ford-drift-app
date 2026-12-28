@@ -3,7 +3,7 @@ import { DRAWN } from './contact.js';
 import { BatchedMesh, Color, DoubleSide, Group, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, SRGBColorSpace, Vector3, Vector4 } from 'three';
 import { COVER } from './cover.js';
 import { mergedGeometry, smallGeometry } from './car-mesh.js';
-import { GLASS, LIGHT, METAL, PAINT, TAIL } from './materials.js';
+import { GLASS, LIGHT, METAL, PAINT, SPARKLE, TAIL } from './materials.js';
 
 const DETAIL = 500, SEEN = 7000, SHADED = 130; // up to which distance cars have detail, and from where on they are not drawn. Closer than SHADED they are in the square with shadows
 const ROLL_AT = 3, WHEEL = 3.74;
@@ -24,8 +24,10 @@ if (madeOf == ${TAIL}) vColor.rgb *= own.a > 1.5 ? 3.0 : 0.17;`);
     shader.uniforms.ghostPaint = { value: GHOST };
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nflat varying int madeOf;')
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nif (dot(normal, vViewPosition) < 0.0) normal = -normal;')
-      .replace('#include <roughnessmap_fragment>', `float roughnessFactor = madeOf == ${PAINT} ? 0.28 : madeOf == ${GLASS} ? 0.08 : madeOf == ${METAL} ? 0.32 : 0.65;`)
+      .replace('#include <roughnessmap_fragment>', `float roughnessFactor = madeOf == ${PAINT} ? 0.28 : madeOf == ${GLASS} ? 0.05 : madeOf == ${METAL} ? 0.32 : 0.65;`)
       .replace('#include <metalnessmap_fragment>', `float metalnessFactor = madeOf == ${METAL} ? 0.5 : 0.0;`)
+      .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\nif (madeOf == ${GLASS}) material.specularColorBlended = vec3(0.08);`) // both faces of a pane, as in materials.js
+      .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>\n#ifdef USE_ENVMAP\nif (madeOf == ${GLASS}) { radiance /= envMapIntensity; ${SPARKLE} }\n#endif`)
       .replace('#include <emissivemap_fragment>', `if (madeOf == ${LIGHT} || madeOf == ${TAIL}) { totalEmissiveRadiance += diffuseColor.rgb; diffuseColor.rgb = vec3(0.0); }`);
   };
   m.customProgramCacheKey = () => name;

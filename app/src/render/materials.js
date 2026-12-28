@@ -1,6 +1,6 @@
 // Material numbers in the car models, as three.js materials.
 import { Color, DoubleSide, MeshPhysicalMaterial, MeshStandardMaterial, Vector3, Vector4, ShaderChunk } from 'three';
-import { CAR_SUN, throughCanopy } from '../world/canopy.js';
+import { CANOPY, CANOPY_WIDE, CAR_SUN, throughCanopy } from '../world/canopy.js';
 import { createGrime } from './grime.js';
 import { tyreMaterial } from './tyre.js';
 
@@ -44,7 +44,7 @@ const SUNLIT = `#if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
 #endif
 #include <shadowmap_vertex>`;
 // Clouds and the sun's side of the sky are much brighter than the screen can show, blue sky and houses are not: so the lacquer mirrors with more contrast.
-const LACQUER = '#include <lights_fragment_maps>\n#ifdef USE_CLEARCOAT\nclearcoatRadiance = min(clearcoatRadiance * (0.3 + 2.4 * clearcoatRadiance), 1.1);\n#endif';
+const LACQUER = '#include <lights_fragment_maps>\n#ifdef USE_CLEARCOAT\nclearcoatRadiance = min(clearcoatRadiance * (0.3 + 2.4 * clearcoatRadiance), 1.1) * passing(geometryViewDir, normal);\n#endif';
 // How closed in a point is, from tools/car-shade.mjs: less light from all around, and hardly any mirrored. shut: 255 is closed on both sides, 0 open, also for whatever has no such numbers.
 const SHUT = '#include <common>\nattribute float shut; varying vec2 vShut;', SHUT_AT = '#include <begin_vertex>\nvShut = vec2(floor(shut / 8.0) / 31.0, mod(shut, 8.0) / 7.0);';
 const CLOSED = '#include <common>\nvarying vec2 vShut;';
@@ -61,8 +61,33 @@ const CLOSE = `#include <aomap_fragment>
   clearcoatSpecularIndirect *= mirrors; clearcoatSpecularDirect *= mirrors;
 #endif
 }`;
-// Clear windows: almost see-through from the front, more of a mirror at an angle.
-const CLEAR = 'diffuseColor.a = 0.22 + 0.55 * pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 4.0);\n#ifdef DIRTY\ndiffuseColor.a = mix(diffuseColor.a, 1.0, max(grimeMud, 0.6 * grimeDust));\n#endif\n#include <opaque_fragment>';
+// Windows. Both faces of a pane mirror 4% each from the front and nearly everything at a flat angle (Fresnel; n = 1.79 stands for the two together).
+const PANES = { ior: 1.79, envMapIntensity: 1 };
+/** Beside a white car in the sun a blue sky is only a fifth as bright, a cloud as bright and the sky around the sun much more. The game's own sky, made for the screen, has them close together: in glass this pulls them apart again. */
+export const SPARKLE = 'radiance *= 0.06 + 1.5 * pow(max(dot(radiance, vec3(0.3, 0.6, 0.1)), 0.001), 2.6);';
+// Trees go by over glass and lacquer: that picture is taken once, so what is mirrored from above looks up the shade of the forest (canopy.js) where the mirrored ray meets the crowns, 8 m up.
+const PASSING_HEAD = `
+uniform sampler2D uCanopy; uniform float uShaded; uniform vec3 uSunWay;
+float passing(vec3 toEye, vec3 n) {
+  if (uShaded < 0.5) return 1.0;
+  vec3 way = inverseTransformDirection(reflect(-toEye, n), viewMatrix), at = cameraPosition + inverseTransformDirection(-vViewPosition, viewMatrix) * length(vViewPosition);
+  vec2 crown = at.xz + (way.xz / max(way.y, 0.2) - uSunWay.xz / max(uSunWay.y, 0.42)) * 90.0;
+  return 1.0 - 0.75 * smoothstep(0.1, 0.35, way.y) * smoothstep(0.1, 0.8, texture2D(uCanopy, crown * TILE).r);
+}`.replace('TILE', (1 / CANOPY_WIDE).toFixed(8));
+// No shade of the gaps on glass: a large pane has points only along its edge, and would be dark from there far into its middle.
+// Clear ones, drawn in one go (three.js would draw the triangles that are wound the other way first, with their directions turned round: the Bronco's panes were a patchwork): what a pane mirrors is added to what is seen through it, never thinned out by how clear it is, so they are not blended like other see-through things (GLAZED).
+// From inside, a pane mirrors the dark cabin and not the sky, so the windows on the far side leave out what they would add, and the near one has the tint of both: then it does not matter which is drawn first.
+const PANE = `#include <lights_fragment_maps>
+vec3 outside = vec3((onCar.x + 0.04 * carSize.x) * 0.3, onCar.y - 0.45 * carSize.z, onCar.z);
+float inFront = smoothstep(-0.15, 0.15, dot(normalize(vNormal), normalize(vViewPosition)) * sign(dot(facing, outside)));
+${SPARKLE} radiance *= inFront * passing(geometryViewDir, normal);`;
+const GLAZED = `{
+  float through = mix(1.0, 0.4, inFront), bright = max(dot(gl_FragColor.rgb, vec3(0.3, 0.6, 0.1)), 0.001); // some phones make an invalid number of a power of nothing
+#ifdef DIRTY
+  through *= 1.0 - max(grimeMud, 0.6 * grimeDust);
+#endif
+  gl_FragColor.a = 1.0 - clamp(pow(pow(bright, 2.2) + through, 1.0 / 2.2) - bright, 0.0, 1.0); // added as light, though the picture holds screen values
+}`;
 
 const LENS = `{
   vec2 rib = vec2(onCar.z, onCar.y) / 0.34, wide = fwidth(rib), off = abs(fract(rib) - 0.5) * 2.0; float near = 1.0 - smoothstep(0.35, 0.9, max(wide.x, wide.y));
@@ -81,7 +106,7 @@ export function carMaterials(env, dirty = false) {
   const lit = (Type, options, name, change) => {
     const m = new Type({ ...shared, ...options });
     if (grime) m.defines = { ...m.defines, DIRTY: '' };
-    m.onBeforeCompile = shader => { shader.vertexShader = shader.vertexShader.replace('#include <shadowmap_vertex>', SUNLIT).replace('#include <common>', SHUT).replace('#include <begin_vertex>', SHUT_AT); shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', SEEN).replace('#include <lights_fragment_maps>', LACQUER).replace('#include <common>', `${CLOSED}\nuniform float uCarSun;`).replace('#include <aomap_fragment>', CLOSE); shader.uniforms.uCarSun = CAR_SUN; throughCanopy(shader, ShaderChunk.lights_fragment_begin, 'uCarSun'); change?.(shader); if (grime) grime.into(shader); };
+    m.onBeforeCompile = shader => { shader.vertexShader = shader.vertexShader.replace('#include <shadowmap_vertex>', SUNLIT).replace('#include <common>', SHUT).replace('#include <begin_vertex>', SHUT_AT); shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', SEEN).replace('#include <lights_fragment_maps>', LACQUER).replace('#include <common>', `${CLOSED}\nuniform float uCarSun;`).replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>${PASSING_HEAD}`).replace('#include <aomap_fragment>', CLOSE); Object.assign(shader.uniforms, { uCarSun: CAR_SUN, uCanopy: CANOPY.uCanopy, uShaded: CANOPY.uShaded, uSunWay: CANOPY.uSunWay }); throughCanopy(shader, ShaderChunk.lights_fragment_begin, 'uCarSun'); change?.(shader); if (grime) grime.into(shader); };
     m.customProgramCacheKey = () => named(name);
     return m;
   };
@@ -94,7 +119,7 @@ export function carMaterials(env, dirty = false) {
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nonCar = position * onCarFrom.w + onCarFrom.xyz; facing = normal;');
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>${STRIPES}`).replace('#include <color_fragment>', PAINTED).replace(LACQUER, LACQUER + matt);
   });
-  const dark = { color: new Color(0.004, 0.006, 0.01), roughness: 0.05, envMapIntensity: 1 };
+  const dark = { color: new Color(0.004, 0.006, 0.01), roughness: 0.05, ...PANES };
   // Lamps: coloured plastic with fine ribs and a shine of its own. color is how bright they are, the points have their colour.
   const lamp = name => lit(MeshStandardMaterial, { vertexColors: true, roughness: 0.12, envMapIntensity: 0.9 }, name, shader => {
     shader.uniforms.onCarFrom = uniforms.onCarFrom;
@@ -106,12 +131,14 @@ export function carMaterials(env, dirty = false) {
     [PAINT]: paint,
     [LIGHT]: lamp('car-light'),
     [TAIL]: tail,
-    [GLASS]: lit(MeshPhysicalMaterial, dark, 'car'),
+    [GLASS]: lit(MeshPhysicalMaterial, dark, 'car-dark-window', shader => { shader.fragmentShader = shader.fragmentShader.replace(LACQUER, `#include <lights_fragment_maps>\n${SPARKLE} radiance *= passing(geometryViewDir, normal);`).replace(CLOSE, ''); }),
     [METAL]: lit(MeshPhysicalMaterial, { vertexColors: true, roughness: 0.32, metalness: 0.5, ior: 2, envMapIntensity: 1.4 }, 'car'),
     trim: lit(MeshPhysicalMaterial, gloss, 'car'),
     rim: lit(MeshPhysicalMaterial, gloss, 'car'),
-    clear: lit(MeshPhysicalMaterial, { ...dark, ior: 2.3, envMapIntensity: 1.5, transparent: true, depthWrite: false }, 'car-window', shader => {
-      shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', CLEAR);
+    clear: lit(MeshPhysicalMaterial, { ...dark, transparent: true, premultipliedAlpha: true, depthWrite: false, forceSinglePass: true }, 'car-window', shader => {
+      Object.assign(shader.uniforms, { onCarFrom: uniforms.onCarFrom, carSize: uniforms.carSize });
+      shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nuniform vec4 onCarFrom; varying vec3 onCar, facing;').replace('#include <begin_vertex>', '#include <begin_vertex>\nonCar = position * onCarFrom.w + onCarFrom.xyz; facing = normal;');
+      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 carSize; varying vec3 onCar, facing;').replace(LACQUER, PANE).replace(CLOSE, '').replace('#include <premultiplied_alpha_fragment>', GLAZED);
     }),
   };
   let mirrored = env;
