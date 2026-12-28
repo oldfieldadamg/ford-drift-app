@@ -93,7 +93,7 @@ export async function loadTrack(track, own) {
   const need = filesFor(track), file = name => trackFiles[`../../data/tracks/${name}.json`]();
   const [solid, touge, survey, venue] = await Promise.all([
     colliderFiles[`../../data/colliders/${track}.json`](),
-    need.touge && file(`touge-${need.touge}`), need.survey && file(`survey-${track}`), loadVenue(track, bytes), need.growth && loadGrowth(bytes, need.growth),
+    need.touge && file(`touge-${need.touge}`), need.survey && file(`survey-${track}`), loadVenue(track, bytes), need.growth && loadGrowth(bytes, need.growth), need.also && loadGrowth(bytes, need.also),
   ]);
   return { colliders: { [track]: venue ? joinSolid(solid, venue) : solid }, tracks: { ...(survey && { real: { [track]: survey } }), ...(touge && { touge }) } };
 }

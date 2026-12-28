@@ -1,5 +1,5 @@
 // Snow under a truck: how far a tire sinks in, how much it pulls, what the snow holds back, and what happens when the truck's belly sits on it. Only numbers in and out; soil.js and low-range.js call this for the soils that have "snow".
-// The formulas are fits to tests with army trucks by the U.S. Army's Cold Regions lab (Blaisdell, Richmond, Shoop and others, CRREL Report 90-13, apps.dtic.mil ADA232866). Sources, checks and what is our own choice: docs/snow.md.
+// The formulas are fits to tests with army trucks by the U.S. Army's Cold Regions lab (CRREL Report 90-13, apps.dtic.mil ADA232866). Sources, checks and what is our own choice: docs/snow.md.
 // Metres, seconds, kN and kPa, unless a name says something else. fresh: kg/m3, how dense the snow lies there untouched.
 import { clamp } from './util.js';
 import { digsIn, onSnow } from './tyre-snow.js';

@@ -75,7 +75,7 @@ export function createStage(canvas, scenery) {
     /** Other weather or another time of day over the same track. Returns the reflections too. */
     setLight(sim, weather) {
       const theme = themeOf(place, sim.track.theme), sky = skyFor(theme, weather), env = renderer.setSky(sky);
-      photographed = theme.photos;
+      photographed = theme.photos; surfaces.photos.snowFrom.value = theme.snowFrom || 1e9;
       drawn = 0;
       cockpit.light(sky, env);
       wet = weather.sky === 'rain';
