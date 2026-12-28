@@ -25,7 +25,7 @@ export function materialsFor(model, kinds) {
     return own;
   };
   return {
-    of: k => (k === PICTURE && model.picture ? shown() : kinds[k] || plain),
+    of: k => (model.picture && (k === PICTURE ? shown() : model.liveryOf?.(k, kinds, textureOf(model)))) || kinds[k] || plain,
     dispose(all) { own?.dispose(); own = undefined; if (all) known.get(model)?.dispose(); },
   };
 }

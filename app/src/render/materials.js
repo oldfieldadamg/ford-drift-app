@@ -115,12 +115,12 @@ export function carMaterials(env, dirty = false) {
   const matt = '\n#ifdef USE_CLEARCOAT\nclearcoatRadiance *= 1.0 - lining; radiance *= 1.0 - lining;\n#endif';
   const gloss = { roughness: 0.42, specularIntensity: 0.25, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 0.45 };
   const uniforms = { stripe: { value: new Vector4() }, stripeColor: { value: new Color() }, pinColor: { value: new Vector3() }, carSize: { value: new Vector3(52, 22, 14) }, onCarFrom: { value: new Vector4(0, 0, 0, 1) }, room: { value: new Vector4(0, 0, 0, 0) }, wing: { value: new Vector4(0, 0, 0, 0) } };
-  const paint = lit(MeshPhysicalMaterial, gloss, 'car-stripes', shader => {
+  const painted = shader => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nuniform vec4 onCarFrom; varying vec3 onCar, facing;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nonCar = position * onCarFrom.w + onCarFrom.xyz; facing = normal;');
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>${STRIPES}`).replace('#include <color_fragment>', PAINTED).replace(LACQUER, LACQUER + matt);
-  });
+  }, paint = lit(MeshPhysicalMaterial, gloss, 'car-stripes', painted), specials = [];
   const dark = { color: new Color(0.004, 0.006, 0.01), roughness: 0.05, ...PANES };
   // Lamps: coloured plastic with fine ribs and a shine of its own. color is how bright they are, the points have their colour.
   const lamp = name => lit(MeshStandardMaterial, { vertexColors: true, roughness: 0.12, envMapIntensity: 0.9 }, name, shader => {
@@ -150,10 +150,19 @@ export function carMaterials(env, dirty = false) {
     tyre: (kind, set = '') => (all[`tyre-${kind}${set}`] ||= tyreMaterial(kind, mirrored, grime)),
     /** A material that only some wheels need, made when they do. */
     other: (name, options) => (all[name] ||= lit(MeshStandardMaterial, { ...options, envMap: mirrored }, name)),
+    /** Lacquer over a picture, made when a car needs it. print: shader text that puts the picture on, see livery.js. */
+    special(name, Type, options, print) {
+      if (!all[name]) {
+        specials.push(all[name] = lit(Type, { ...gloss, ...options, envMap: mirrored }, `car-${name}`, shader => { painted(shader); shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', print); }));
+        all[name].color.copy(paint.color);
+      }
+      all[name].map = options.map;
+      return all[name];
+    },
     /** paint and finish: '#rrggbb', finish for the wheel style. look: from lookOf(). size: { len, wid, h }. body: the part's { c, sc }, to know where on the car a point is. room: see PAINTED. */
     dress({ paint: hex, finish, look, size, body, room }) {
       const { stripe, stripeColor, pinColor, carSize, onCarFrom } = uniforms, wide = Math.max(size.wid, 6);
-      for (const m of [paint, all.trim]) m.color.set(hex);
+      for (const m of [paint, all.trim, ...specials]) m.color.set(hex);
       all.rim.color.set(finish || hex);
       stripe.value.set(STRIPE[look.stripe] || 0, wide * 0.12 * look.sW, wide * 0.045 * look.sW, look.pin ? 1 : 0);
       stripeColor.value.set(look.sCol);
