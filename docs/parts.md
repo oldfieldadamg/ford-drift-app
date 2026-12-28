@@ -57,6 +57,8 @@ Adam, Dec 27, 2026, picked "Shop and setup": real parts for each car, each with 
 
 **Our own estimates**, also marked in the SHOP: most fitted prices; nitrous (100 hp shot, 10 lb bottle, 12 kg); the brake bias valve; everything under "estimate" above.
 
+Bumpers, winch, racks and the rest of the group Off-road: `docs/accessories.md`.
+
 ## After a change
 
 `node --test app/test/parts.test.js app/test/garage.test.js app/test/tuning-effects.test.js app/test/chassis.test.js`, then `node tools/drive-next.mjs menu`. A new car needs a list in `CARS` in `catalog.js`; without one it gets the general parts (`ANY`, trucks `TRUCK`). A new part needs a source in `src`, or what is estimated in `est`.

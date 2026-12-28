@@ -6,7 +6,7 @@ import { setFor } from '../world/grown.js';
 import { loadSavedCar } from './saved-cars.js';
 import { joinSolid } from './join-solid.js';
 import { loadVenue } from './venue-files.js';
-import { openMountain, openPark } from '../world/build/door.js';
+import { openMountain, openPark, openSurveyed } from '../world/build/door.js';
 
 const colliderFiles = import.meta.glob('../../data/colliders/*.json', { import: 'default' });
 const carFiles = import.meta.glob('../../data/cars/*.json', { import: 'default' });
@@ -98,6 +98,7 @@ export async function loadTrack(track, own) {
     colliderFiles[`../../data/colliders/${track}.json`](),
     need.touge && file(`touge-${need.touge}`), need.survey && file(`survey-${track}`), loadVenue(track, bytes), need.growth && loadGrowth(bytes, need.growth),
     track === 'park' ? import('../world/build/park.js').then(openPark) : need.touge && loadMountain(),
+    need.surveyed && import('../world/build/surveyed.js').then(openSurveyed),
   ]);
   return { colliders: { [track]: venue ? joinSolid(solid, venue) : solid }, tracks: { ...(survey && { real: { [track]: survey } }), ...(touge && { touge }) } };
 }

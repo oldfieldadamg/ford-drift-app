@@ -3,10 +3,12 @@ import { CAR, TYRES } from './car-data.js';
 import { colorOf, curCar, effParams, lookOf, mayDrive, refreshParams, setLook, v27DriveOf, v27DriveOfDefault, v48HasOffMode, v48NoKit } from './cars.js';
 import { v4pStop } from './brakes.js';
 import { placeOf } from './chassis.js';
+import { CRAWLERS, shod } from './crawler.js';
 import { V42_DCAP, V4P_TPL, v4pAutoCls, v4pEnv, v4pInfo, v4pModelOf, v4pRun } from './drivetrain.js';
 import { persist } from './events.js';
-import { fitted, isFree, kitOf, modeUnder, partsFor, trial, tuneIn } from './parts.js';
+import { against, fitted, gear, isFree, kitOf, modeUnder, partsFor, trial, tuneIn } from './parts.js';
 import { v26Ensure } from './settings.js';
+import { sizeOn } from './tyre-kinds.js';
 import { sizesOf } from './tyre-size.js';
 import { clamp } from './util.js';
 
@@ -109,16 +111,16 @@ export function createGarage(sim) {
       retuned(sim);
     },
 
-    /** The parts of the shop for this car: [{ id, n: name, g: group, price, have, on, off: names of the parts that come off when it goes on, idle: why it changes nothing where the car drives next, or '', ... }], see catalog.js. */
+    /** The parts of the shop for this car: [{ id, n: name, g: group, price, have, on, off: names of the parts that come off when it goes on, lacks: the name of what it is bolted to, if that is not there yet, with: names of what is bolted to it, idle: why it changes nothing where the car drives next, or '', ... }], see catalog.js. */
     parts() {
       const all = partsFor(cur()), own = save().parts?.[cur().id] || {}, { drift, dirt } = placeOf(sim);
       const idle = p => (p.diff && (drift || dirt) ? `${drift ? 'In Drift the differential' : 'On dirt this one'} is locked anyway, until you set it under SETUP.` : p.grip && (drift || (dirt && !p.loose)) ? `Changes nothing ${drift ? 'in Drift' : 'on dirt'}, where the drive mode brings its own tyres.` : (p.shot && drift) || (p.air && (drift || dirt)) ? `Changes nothing ${drift ? 'in Drift' : 'on dirt'}.` : '');
-      return Object.entries(all).map(([id, p]) => ({ ...p, id, idle: idle(p), have: own[id] !== undefined, on: !!own[id], off: Object.keys(own).filter(k => own[k] && k !== id && p.slot && all[k]?.slot === p.slot).map(k => all[k].n) }));
+      return Object.entries(all).map(([id, p]) => ({ ...p, id, idle: idle(p), have: own[id] !== undefined, on: !!own[id], off: Object.keys(own).filter(k => own[k] && against(all, id, k)).map(k => all[k].n), lacks: p.needs && own[p.needs] === undefined ? all[p.needs].n : '', with: Object.keys(own).filter(k => own[k] && all[k]?.needs === id).map(k => all[k].n) }));
     },
     /** Buys a part and puts it on. Says whether it worked. */
     buy(id) {
       const p = this.parts().find(x => x.id === id);
-      if (!p || p.have || !pay(p.price)) return false;
+      if (!p || p.have || p.lacks || !pay(p.price)) return false;
       this.fit(id, true, true);
       return true;
     },
@@ -157,6 +159,10 @@ export function createGarage(sim) {
       const { t60, q, trap } = v4pRun(M, 40, e);
       return { hp, kg: M.kg * e.m, t60, q, trap };
     },
+    /** Names of the accessories that these parts are, for the picture. */
+    wears: parts => kitOf(trial(sim, cur(), { parts }), cur()).on,
+    /** How a truck stands over the ground with these parts, or with those on it now: { in, out, over: angles in degrees, cg: m }. Nothing for a car without a low range. */
+    stands(parts) { const c = cur(), truck = Object.hasOwn(CRAWLERS, c.id) && CRAWLERS[c.id], kit = kitOf(trial(sim, c, { parts }), c); return truck && gear.stands ? gear.stands(shod(truck, sizeOn(sim, c), kit), c.id, kit) : null; },
     /** May the car in use, or the one with this id, drive this track? See mayDrive in cars.js. */
     allowed(track, id) { return !id || sim.CARS[id] ? mayDrive(sim, id ? sim.CARS[id] : cur(), track) : 'never'; },
 

@@ -153,7 +153,7 @@ async function start() {
   }
   /** The phone controls and the readouts around them, after a start or a change of settings. */
   function controls() {
-    touch.build({ show: thumbs() && !controller.aside, opts: opts(), mode: sim.state.gm, clutch: !sim.state.v48off, manual: sim.manual, low: sim.hasLow });
+    touch.build({ show: thumbs() && !controller.aside, opts: opts(), mode: sim.state.gm, clutch: !sim.state.v48off, manual: sim.manual, low: sim.hasLow, winch: sim.hasWinch });
     hud.start({ red: sim.redline, opts: sim.save.opts, touch: thumbs(), track: sim.track });
   }
   function pause(on) {
@@ -254,7 +254,7 @@ async function start() {
       if (car !== choice.car) await game.pickCar(car); else menu.redraw();
     },
     changed() { unsaved = true; },
-    dressed() { stage.dress(sim); },
+    dressed(extras) { stage.dress(sim, extras && { ...sim.car, extras }); }, // extras: accessories that are only being looked at
     set(key, value, now) {
       sim.save.opts[key] = value;
       unsaved = true;
@@ -356,7 +356,7 @@ async function start() {
     radio: sounds.keys.radio,
     up: () => sim.shift(1),
     down: () => sim.shift(-1),
-    range: () => sim.range(), locker: () => sim.locker(), pressure: () => sim.hasLow && sim.pressure(),
+    range: () => sim.range(), locker: () => sim.locker(), pressure: () => sim.hasLow && sim.pressure(), winch: () => sim.hasWinch && sim.winch(),
   };
 
   sim = newSim({ ...file.data, opts: soundDefaults(firstDefaults(file.data?.opts, isPhone(window))) }, files);
