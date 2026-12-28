@@ -7,7 +7,7 @@ import file from '../../data/cloth/cloth.webp?url';
 
 const SIZE = 512, COUNT = Object.keys(CLOTHS).length;
 /** By order: how steep the slopes are (height of the pattern in its own pixels), how rough the surface is, how much light its hairs catch at a flat angle, and how much of the pattern's own brightness is used. */
-const FEEL = { leather: [1.5, 0.5, 0, 1], holes: [3.6, 0.55, 0, 1], seam: [7, 0.62, 0.1, 1], rug: [4.5, 0.97, 0.5, 1], suede: [1.5, 0.95, 0.75, 1], mesh: [5, 0.42, 0, 1], carbon: [2.6, 0.24, 0, 1], belt: [3, 0.62, 0.12, 1] };
+const FEEL = { leather: [1.5, 0.5, 0, 1], holes: [3.6, 0.55, 0, 1], seam: [7, 0.62, 0.1, 1], rug: [4.5, 0.97, 0.5, 1], suede: [1.5, 0.95, 0.75, 1], mesh: [5, 0.42, 0, 1], carbon: [2.6, 0.24, 0, 1], belt: [3, 0.62, 0.12, 1], tweed: [4, 0.92, 0.3, 1] };
 
 async function load() {
   const r = await fetch(file);

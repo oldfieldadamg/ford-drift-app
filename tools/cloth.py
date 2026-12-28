@@ -157,8 +157,25 @@ def make_belt():
     return unit(h, 0, 100), 0.70 + 0.28 * unit(h)
 
 
-sheet = np.zeros((N * 8, N * 2), np.uint8)
-for i, make in enumerate((make_leather, make_holes, make_seam, make_rug, make_suede, make_mesh, make_carbon, make_belt)):
+def make_tweed():
+    """Seat cloth of the Nissan Silvia S13: a coarse weave of light and dark threads in small checks, 26 across, in rows that are a little uneven."""
+    k = 26
+    r = np.random.default_rng(81)
+    x, y = X * k + 0.10 * noise(26, 82), Y * k + 0.08 * noise(26, 83)
+    i, j = np.floor(x).astype(int) % k, np.floor(y).astype(int) % k
+    u, v = x % 1 - 0.5, y % 1 - 0.5
+    lump = np.sqrt(np.clip(1 - (np.abs(u) * 2.05) ** 2, 0, 1)) * np.sqrt(np.clip(1 - (np.abs(v) * 2.3) ** 2, 0, 1))
+    own = r.random((k, k))
+    light = np.where((i + j) % 2 == 0, 1.0, 0.45) * (0.72 + 0.28 * own[j, i]) * np.where(own[(j * 7) % k, i] > 0.86, 0.5, 1)  # some threads are dark
+    twist = 0.5 + 0.5 * np.sin((u + np.where((i + j) % 2 == 0, 1, -1) * v) * 5 * np.pi)
+    hair = noise(0.8, 84)
+    h = lump * (0.8 + 0.12 * twist) + 0.05 * hair
+    return unit(h), np.clip(0.30 + 0.66 * light * lump ** 1.6 + 0.05 * twist * lump + 0.03 * hair, 0, 1)
+
+
+KINDS = (make_leather, make_holes, make_seam, make_rug, make_suede, make_mesh, make_carbon, make_belt, make_tweed)
+sheet = np.zeros((N * len(KINDS), N * 2), np.uint8)
+for i, make in enumerate(KINDS):
     height, bright = make()
     sheet[i * N:(i + 1) * N, :N] = np.round(np.clip(height, 0, 1) * 255)
     sheet[i * N:(i + 1) * N, N:] = np.round(np.clip(bright, 0, 1) * 255)

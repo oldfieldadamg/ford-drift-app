@@ -4,7 +4,7 @@ import { GLASS, ray, trianglesOf } from './interior.js';
 
 export const WIDE = 768, HIGH = 288; // the real screens have 1920 x 720 dots, the same shape
 /** Cars whose cabin is a model of its own, with the glass of its gauges in it: see cabin-model.js. */
-const CABINS = ['porsche_911_turbo_s_2021', 'bmw_525i_e34_1990'];
+const CABINS = ['porsche_911_turbo_s_2021', 'bmw_525i_e34_1990', 'nissan_silvia_s13_1992'];
 /** Whether gauge-faces.js draws the real screen of a car. That file is only loaded for one of them. */
 export const hasScreen = id => id === 'mustang' || id === 'f150_raptor_r' || CABINS.includes(id) || Object.hasOwn(SCREENS, id);
 

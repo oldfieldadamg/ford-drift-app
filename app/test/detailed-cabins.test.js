@@ -1,4 +1,4 @@
-// The cabins that are files of their own (911 Turbo S, BMW 525i): their parts, their fine materials, and that doors and lids are pieces of the body.
+// The cabins that are files of their own (911 Turbo S, BMW 525i, Silvia S13): their parts, their fine materials, and that doors and lids are pieces of the body.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -13,7 +13,7 @@ import { data } from './load.js';
 
 const at = p => new URL(`../data/${p}`, import.meta.url), open = p => { const b = gunzipSync(fs.readFileSync(at(p))); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); };
 const IDS = fs.readdirSync(at('cabins/')).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5));
-const PANELS = { porsche_911_turbo_s_2021: ['door_l', 'door_r', 'hood', 'trunk'], bmw_525i_e34_1990: ['door_l', 'door_r', 'door_rl', 'door_rr', 'hood', 'trunk'] };
+const PANELS = { porsche_911_turbo_s_2021: ['door_l', 'door_r', 'hood', 'trunk'], bmw_525i_e34_1990: ['door_l', 'door_r', 'door_rl', 'door_rr', 'hood', 'trunk'], nissan_silvia_s13_1992: ['door_l', 'door_r', 'hood', 'trunk'] };
 
 test('the cars with such a cabin', () => {
   assert.deepEqual(IDS.sort(), Object.keys(PANELS).sort());
