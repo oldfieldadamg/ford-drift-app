@@ -86,6 +86,7 @@ Drift and dirt use the four tyres of `tyres-sim.js`. Until now its two rear whee
 
 | Part | How | Source |
 |---|---|---|
+| Viscous differential (Silvia K's) | `viscous`: a small share of the drive (6%) and a steady 90 Nm | a real one passes on what the difference in speed shears off in its oil; one figure for a wheel that begins to spin is our own estimate |
 | Differential in Drift | welded until the player changes it | how drift cars are built, and how 5.9 drove |
 | Trucks and SUVs on dirt | rear locked until the player opens it | Ford's modes for mud and ruts, sand and rock crawling lock it by themselves, Baja leaves it open ([CJ Pony Parts](https://www.cjponyparts.com/resources/bronco-goat-modes-explained)) |
 | Cars on dirt | the one they have on the road | |

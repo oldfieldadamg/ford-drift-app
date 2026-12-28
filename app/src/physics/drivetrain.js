@@ -23,15 +23,17 @@ const V4P_SPEC={
   src:'120 PS, 970 kg, 1/4 mile 16.0 s, 124 mph (fastestlaps.com). 0-60 8.2 s is an estimate. The UK Corolla GT with the same engine did 8.6 s and 16.4 s (Autocar, 1984), probably without the 1-foot rollout, which is worth 0.3 to 0.4 s here.'},
  bmw_525i_e34_1990:{n:'BMW 525i (E34, 1990)',hp:189,kg:1480,drive:'rwd',front:51,gears:5,v1:35.6,rpm:6500,shift:0.35,t60:8.3,q:16.3,vmax:143,
   src:'BMW: 192 PS at 5,900 rpm, 1,480 kg, 143 mph, 0-62 mph 8.6 s. 0-60 8.3 s and the 1/4 mile of 16.3 s are worked out from that.'},
+ nissan_silvia_s13_1992:{n:"Nissan Silvia S13 K's (1992)",hp:202,kg:1170,drive:'rwd',front:53,gears:5,v1:40.6,rpm:7500,shift:0.35,t60:6.3,q:14.8,vmax:143,
+  src:'205 PS at 6,000 rpm, 275 Nm at 4,000 rpm, 1,170 kg (auto-data.net); 0-60 mph 6.3 s, 143 mph (encycarpedia.com). The 1/4 mile of 14.8 s is worked out from that. Cars for Japan stop at 180 km/h, this one does not.'},
  redbull_rb22_2026:{n:'Red Bull RB22 (2026 F1)',hp:1000,kg:768,drive:'rwd',front:45,gears:8,v1:62,rpm:12000,shift:0.03,df:4.5,t60:2.5,pts:[[124.3,4.9]],vmax:215,
   src:'2026 F1 rules: about 1,000 hp (ICE + electric), 768 kg with driver. Times are typical F1 figures (0-100 km/h about 2.6 s, 0-200 km/h about 4.9 s), estimated.'}
 };
-const V4P_GEAR={bmw_525i_e34_1990:{rpm:6500},
+const V4P_GEAR={bmw_525i_e34_1990:{rpm:6500},nissan_silvia_s13_1992:{rpm:7500},
  porsche_911_gt3rs_992_2023:{rpm:9000,gr:[46,72.5,100.3,128.7,155.4,179.7,205.4]},
  ford_mustang_gtd_2025:{rpm:7500},ford_mustang_mach1_2021:{rpm:7500},ford_shelby_gt500_2020:{rpm:7500},porsche_911_turbo_s_2021:{rpm:7200},ford_bronco_4dr_2022:{rpm:5800,gr:[28.8,45.3,63,76.5,89,106.1,135.3,158.4,196.3,212.7]},cartoon_sports_car_orig:{rpm:7000}
 };
 /** What v4.8 had wrong, from the makers' data sheets (docs/vehicle-specs.md): gear ratios, final drive and height of the driven tyre in mm. A rolling tyre is 3% lower than a standing one is tall (305/30R20: 27.2 in, 764 turns a mile). Its recordings keep the old speeds. */
-const RATIOS={bmw_525i_e34_1990:[3.23,648,[4.2,2.49,1.66,1.24,1]],porsche_911_turbo_s_2021:[3.02,722,[4.89,3.17,2.15,1.56,1.18,0.94,0.76,0.61]],mustang:[3.73,691,[3.14,2.05,1.43,1.1,0.86,0.68,0.56]],ford_mustang_mach1_2021:[3.73,703,[3.25,2.23,1.61,1.24,1,0.63]],ford_shelby_gt500_2020:[3.73,697,[3.14,2.05,1.43,1.1,0.86,0.68,0.56]],ford_gt_2017:[3.667,703,[3.397,2.186,1.626,1.285,1.029,0.839,0.634]],ford_gt40_1968:[3.44,692,[2.23,1.53,1.21,1,0.81]],chevrolet_corvette_c8:[5.17,691,[2.91,1.76,1.22,0.88,0.65,0.51,0.4,0.33]]};
+const RATIOS={nissan_silvia_s13_1992:[4.083,627,[3.321,1.902,1.308,1,0.759]],bmw_525i_e34_1990:[3.23,648,[4.2,2.49,1.66,1.24,1]],porsche_911_turbo_s_2021:[3.02,722,[4.89,3.17,2.15,1.56,1.18,0.94,0.76,0.61]],mustang:[3.73,691,[3.14,2.05,1.43,1.1,0.86,0.68,0.56]],ford_mustang_mach1_2021:[3.73,703,[3.25,2.23,1.61,1.24,1,0.63]],ford_shelby_gt500_2020:[3.73,697,[3.14,2.05,1.43,1.1,0.86,0.68,0.56]],ford_gt_2017:[3.667,703,[3.397,2.186,1.626,1.285,1.029,0.839,0.634]],ford_gt40_1968:[3.44,692,[2.23,1.53,1.21,1,0.81]],chevrolet_corvette_c8:[5.17,691,[2.91,1.76,1.22,0.88,0.65,0.51,0.4,0.33]]};
 const NEWER={f150_raptor_r:720}; // hp of the 2024 truck. Its tests are those of the 700 hp truck of 2023, so the fit is that one's, and the 20 hp come on top
 function v4pTrue(id,sp){if(NEWER[id])return {...sp,hp:NEWER[id],tested:sp.hp};const r=RATIOS[id];if(!r)return sp;const [final,d,gears]=r,gr=gears.map(g=>sp.rpm/60*Math.PI*d*0.97/1000/(g*final)/V4P_MPH);return {...sp,gr,gears:gr.length,v1:gr[0]};}
 export const V4P_TPL={
@@ -121,7 +123,7 @@ export function v4pModelOf(sim,car){
 export const V42_DCAP=1.2;
 function v42DriftTyres(sim,car,c){const t=lookOf(sim,car).tyre;return t==='drift'||(!!c&&c.gm==='drift'&&(sim.save.opts.acc||'auto')!=='all');}
 export const QUICK=1.02; // Adam, Dec 25: like the tested times, but "a squeak faster perhaps". With 2% more push and grip most cars are about 0.1 s quicker to 60 mph than their test
-const HOOKS={toyota_ae86_trueno:1.75,ford_gt40_1968:1.16,bmw_525i_e34_1990:1.42},PUSH={toyota_ae86_trueno:0.72,ford_gt40_1968:0.9,bmw_525i_e34_1990:0.78}; // launch grip and push of cars without traction control: the AE86's, the GT40's and the BMW's
+const HOOKS={toyota_ae86_trueno:1.75,ford_gt40_1968:1.16,bmw_525i_e34_1990:1.42,nissan_silvia_s13_1992:1.5},PUSH={toyota_ae86_trueno:0.72,ford_gt40_1968:0.9,bmw_525i_e34_1990:0.78,nissan_silvia_s13_1992:0.8}; // launch grip and push of cars without traction control: the AE86's, the GT40's and the BMW's
  // The AE86 has no traction control, so its grip has to be real: that of its stops. The fit had blamed the tyres for its slow launch and let all 118 hp reach the road; now 73% do, which also stands for the driver's weight, and the times are the same
  // The GT40 too: the grip of its stops instead of the fitted 0.94 g, and 90% of the power. Floored it spins its wheels and is a little slower than its figures, with a good foot a little quicker
  // The BMW likewise: the grip of its stops (0.89 g instead of 0.63), and 78% of the power

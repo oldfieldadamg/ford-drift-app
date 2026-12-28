@@ -19,6 +19,7 @@ export const TESTED = {
   ford_gt40_1968: { g: 1.15, cla: 0.15 },            // estimate: race tires of 1968, hardly any downforce
   toyota_ae86_trueno: { g: 0.85, cla: 0 },           // estimate
   bmw_525i_e34_1990: { g: 0.8, cla: 0 },               // estimate: sedans on 205 mm tires of its time
+  nissan_silvia_s13_1992: { g: 0.84, cla: 0 },          // Motor Trend, July 1991: the 240SX, its sister with another engine
   f150_raptor_r: { g: 0.7, cla: 0 },                 // estimate
   ford_bronco_4dr_2022: { g: 0.7, cla: 0 },          // estimate
   cartoon_sports_car_orig: { g: 1, cla: 0 },         // estimate

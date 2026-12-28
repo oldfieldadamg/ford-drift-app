@@ -1,5 +1,11 @@
 {
  "sources": {
+  "s13": "https://auto-data.net/en/nissan-silvia-s13-2.0t-205hp-320",
+  "s13p": "https://www.encycarpedia.com/us/nissan/91-silvia-ks-coupe",
+  "s13g": "https://thrashgaragenz.com/blogs/news/nissan-s-r-z-chassis-diff-transmission-ratio-guide",
+  "s13b": "https://en.wikibooks.org/wiki/Nissan_240SX_Performance_Modification/Brakes",
+  "s13w": "https://cobby.jp/180sx-wheel.html",
+  "s13t": "https://forums.nicoclub.com/car-and-driver-or-similar-magazine-tests-of-stock-240sx-t65369.html",
   "b5": "https://www.auto-data.net/en/bmw-5-series-e34-525i-24v-192hp-9672",
   "b5z": "https://zeperfs.com/en/fiche2532-bmw-525-i.htm (torque, 245 Nm)",
   "b5u": "https://www.unixnerd.co.uk/e34.html (final drive, discs, fuel tank)",
@@ -112,6 +118,37 @@
    "real": { "length": 4572, "width": 1900, "height": 1322, "wheelbase": 2457, "trackFront": 1630, "trackBack": 1582, "mass": 1450, "power": 518, "powerAt": 8500, "torque": 343, "torqueAt": 6300, "redline": 9000, "gears": [3.75, 2.38, 1.72, 1.34, 1.11, 0.96, 0.84], "final": 4.27, "drive": "rwd", "tireFront": "275/35R20", "tireBack": "335/30R21", "rimFront": "20x10", "rimBack": "21x13", "offsetFront": 45, "offsetBack": 31, "lugs": 1, "discFront": "408x36", "discBack": "380x30" },
    "known": {
     "lugs": "the real car has one centre nut; bought wheels get the 5 x 130 of other 911s"
+   }
+  },
+  "nissan_silvia_s13_1992": {
+   "name": "Nissan Silvia S13 K's (1991 to 1993)",
+   "engine": "2.0 L four, turbo (SR20DET)",
+   "from": ["s13", "s13p", "s13g", "s13b", "s13w", "s13t"],
+   "real": {
+    "length": 4470,
+    "width": 1690,
+    "height": 1290,
+    "wheelbase": 2475,
+    "trackFront": 1465,
+    "trackBack": 1460,
+    "mass": 1170,
+    "redline": 7500,
+    "power": 202,
+    "powerAt": 6000,
+    "torque": 203,
+    "gears": [3.321, 1.902, 1.308, 1, 0.759],
+    "final": 4.083,
+    "drive": "rwd",
+    "tireFront": "205/60R15",
+    "tireBack": "205/60R15",
+    "rimFront": "15x6",
+    "rimBack": "15x6",
+    "offsetFront": 45,
+    "offsetBack": 45,
+    "lugs": 4,
+    "boltCircle": 114.3,
+    "discFront": "257x22",
+    "discBack": "258x9"
    }
   },
   "bmw_525i_e34_1990": {

@@ -21,6 +21,7 @@ Since Dec 24, 2026 every car of the game has a simulated engine. Adam: "Roll it 
 | 911 GT3 RS | 4.0 flat six | 9000 |
 | 911 Turbo S | 3.7 flat six, two turbos | 7200 |
 | BMW 525i | 2.5 straight six | 6500 |
+| Silvia S13 K's | 2.0 four, one turbo (SR20DET) | 7500 |
 | Cartoon Sports Car | the same flat six: Adam sees it as a small 911 | 7000 |
 | AE86 | 1.6 with throttle bodies | 7600 |
 | RB22 | 1.6 V6 turbo of the 2026 rules | 12000 |
@@ -102,6 +103,22 @@ It was one clean note, the firing beat, where the real ones are fuller between 2
 - No recording is a stock Turbo S of the 992 series, and the Kline exhaust is louder and freer than Porsche's.
 - BMW, idle: firing beat and its double lie within 4 dB of the M Coupé's, and so do the two lowest bands, which carry nearly all of the sound. Above 170 Hz ours is 0 to 6 dB off its passage at 1,010 rpm but 13 to 18 dB brighter than the one at 1,090, so the clip itself varies more than we differ. Nothing was changed. On the gas there was no recording of a straight six to compare with, and none from its seat.
 
+## The Silvia S13 (SR20DET)
+
+Number 12 in `cars.h`: 1,998 cc, 86 x 86 mm, rod 136.3 mm, 8.5 to 1, firing order 1-3-4-2, a T25G at 7 psi ([Wikipedia](https://en.wikipedia.org/wiki/Nissan_SR20DET), [NICOclub](https://forums.nicoclub.com/rwd-sr-faq-version-2-0-t306956.html)). Valve timing, pipes and muffler are estimates.
+
+Compared on Dec 28 with two videos, played without sound in a browser while an analyser wrote down levels; nothing of them was saved. Mean difference in ten bands from 38 to 6,000 Hz:
+
+| Recording (YouTube id) | Used for | Difference |
+|---|---|---|
+| [Silvia K's with a Veilside exhaust](https://www.youtube.com/watch?v=UVja8N5aVwQ) | outside: idle, 2,990 and 3,870 rpm | 6.4 dB |
+| [180SX, modified, from the driver's seat](https://www.youtube.com/watch?v=TF5Jc9XOBPA) | from the seat: 2,990 to 5,700 rpm on the gas | 9.1 dB |
+
+- From the seat at 2,990 rpm the notes fit: twice, four and six times the crank speed stand at 0, -6 and -9 dB, in the recordings at 0, -8 to -10 and -8 to -10. At 3,500 to 3,900 ours is one cleaner note than the real one.
+- From the seat ours is darker above 1.3 kHz by 9 to 19 dB. The recordings have wind and tires in them, which the game adds by itself (`cabin.js`).
+- Six other sizes of pipes, manifold and cabin were tried; none came closer on both, so the estimates stayed.
+- No recording is of a stock exhaust. Nobody has judged it by ear.
+
 ## When the loops play instead
 
 - Settings, Sound, Engine sound: "Light: the earlier sounds" (`opts.motor` = `loops`), also during a run.
@@ -123,5 +140,5 @@ Loudness: `AS_LOUD` makes it as loud as the loops on average over the cars, abou
 
 ## Known
 
-- Compared with real recordings: the 5.0 (5.1 dB off on average; the loops 8.5), the GT40's, the 911 Turbo S's and, only at idle, the BMW 525i's. Nobody but Adam has listened to the engines, and he heard them on the sample page, not in the game.
+- Compared with real recordings: the 5.0 (5.1 dB off on average; the loops 8.5), the GT40's, the 911 Turbo S's the Silvia's and, only at idle, the BMW 525i's. Nobody but Adam has listened to the engines, and he heard them on the sample page, not in the game.
 - In Time Attack on the skid pad, at full gas in a straight line, the automatic gearbox of the RB22, the GTD and the Cartoon Sports Car jumps between two gears many times a second (100 to 160 changes in 16 seconds, in a test that holds the car in place). The sound ignores it; the gearbox is not changed.
