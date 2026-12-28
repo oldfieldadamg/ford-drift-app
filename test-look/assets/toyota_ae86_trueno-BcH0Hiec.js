@@ -1,0 +1,1 @@
+var e=new URL(`toyota_ae86_trueno-DjCkLrcp.shade`,import.meta.url).href;export{e as default};
