@@ -96,7 +96,7 @@ async function visit({ newPage, origin, check, shots }) {
 
 /** The simulated engine of every car, the driver's seat, the way back to the loops: by the setting, on a slow device, and without the file. */
 async function engines({ newPage, origin, check }) {
-  const { page, problems } = await newPage(320, 180), cars = ['mustang', 'ford_mustang_gtd_2025', 'ford_mustang_mach1_2021', 'ford_gt_2017', 'f150_raptor_r', 'ford_bronco_4dr_2022', 'chevrolet_corvette_c8', 'porsche_911_gt3rs_992_2023', 'toyota_ae86_trueno', 'redbull_rb22_2026', 'cartoon_sports_car_orig', 'ford_shelby_gt500_2020'];
+  const { page, problems } = await newPage(320, 180), cars = ['mustang', 'ford_mustang_gtd_2025', 'ford_mustang_mach1_2021', 'ford_gt_2017', 'f150_raptor_r', 'ford_bronco_4dr_2022', 'chevrolet_corvette_c8', 'porsche_911_gt3rs_992_2023', 'toyota_ae86_trueno', 'redbull_rb22_2026', 'cartoon_sports_car_orig', 'ford_shelby_gt500_2020', 'ford_gt40_1968'];
   await page.addInitScript(() => localStorage.setItem('ford_racing_drift_next', JSON.stringify({ opts: { musicOn: false, menuMusic: false, ambience: false } })));
   await page.goto(`${origin()}?track=skid#test`);
   await until(page, () => window.game?.sim?.state);

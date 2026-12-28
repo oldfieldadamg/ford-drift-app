@@ -11,6 +11,7 @@ export const MOTORS = {
   predator: { name: '5.2 V8, supercharged', at: 3, settings: [0.0038358280737805645, 0.004522302302799339, 0.17365564755991175, 0.005245430363542329], even: [0.624, 0.661] },
   ecoboost: { name: '3.5 V6, two turbos', at: 5, settings: [0.003920529903515379, 0.009453739775229904, 0.18483279500754915, 0.006592218537251363], even: [0.724, 0.519] },
   f1: { name: '1.6 V6 turbo of 2026', at: 6, settings: [0.0011660696467052083, 0.006465447728668851, 0.024550056261297915, 0.014539707867585043], even: [0.495, 0.902] },
+  gt40: { name: '4.9 V8 with crossover pipes', at: 9, settings: [0.000355782264990022, 0.0008519761756412323, 0.24863395179839368, 0.029], even: [0.519, 0.309] }, // idle air by hand: with its racing cam it would hardly be heard standing still
   lt2: { name: '6.2 V8', at: 8, settings: [0.0030214288289768317, 0.0029392010544481892, 0.28507389689489276, 0.005518427353752477], even: [0.668, 0.596] },
 };
 
@@ -21,9 +22,9 @@ export const SIMULATED = {
   ford_shelby_gt500_2020: { motor: 'predator', idle: 750, red: 7500 },
   ford_mustang_mach1_2021: { motor: 'coyote', idle: 700, red: 7500 },
   ford_gt_2017: { motor: 'ecoboost', idle: 850, red: 7000 },
-  ford_gt40_1968: { motor: 'coyote', idle: 900, red: 7000 },
-  f150_raptor_r: { motor: 'predator', idle: 700, red: 7000, cabin: 9, seat: 0.8 },
-  ford_bronco_4dr_2022: { motor: 'ecoboost', idle: 700, red: 5800, cabin: 10, seat: 0.54 },
+  ford_gt40_1968: { motor: 'gt40', idle: 900, red: 7000 },
+  f150_raptor_r: { motor: 'predator', idle: 700, red: 7000, cabin: 90, seat: 0.8 },
+  ford_bronco_4dr_2022: { motor: 'ecoboost', idle: 700, red: 5800, cabin: 91, seat: 0.54 },
   chevrolet_corvette_c8: { motor: 'lt2', idle: 650, red: 6500 },
   porsche_911_gt3rs_992_2023: { motor: 'flat6', idle: 900, red: 9000 },
   toyota_ae86_trueno: { motor: 'itb', idle: 850, red: 7600 },

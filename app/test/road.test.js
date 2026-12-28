@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { readouts } from '../src/ui/readouts.js';
 import { squeal } from '../src/audio/revs.js';
 import { V4PU } from '../src/physics/drivetrain.js';
-import { slipAt } from '../src/physics/aids.js';
+import { hasAids, slipAt } from '../src/physics/aids.js';
 import { cleanSave } from '../src/core/clean-save.js';
 import { curve } from '../src/physics/road.js';
 import { createSim } from '../src/physics/sim.js';
@@ -13,7 +13,7 @@ import { darkness } from '../src/render/rubber.js';
 import { createFlex } from '../src/render/flex.js';
 import { readPose } from '../src/render/pose.js';
 
-const DT = 1 / 120, MPH = 0.22, FT = V4PU / 0.3048, OLD = 'toyota_ae86_trueno', ALL = ['mustang', ...Object.keys(data.cars)].filter(c => c !== OLD), STRONG = ['mustang', 'ford_mustang_gtd_2025', 'ford_gt_2017'];
+const DT = 1 / 120, MPH = 0.22, FT = V4PU / 0.3048, OLD = 'toyota_ae86_trueno', EVERY = ['mustang', ...Object.keys(data.cars)], ALL = EVERY.filter(c => hasAids({ id: c })), STRONG = ['mustang', 'ford_mustang_gtd_2025', 'ford_gt_2017'];
 
 /** A car on an endless road. input: (seconds, state) => pedals and steering. see: called after each step; false ends the run. */
 function drive(car, { mph = 0, seconds = 8, opts = {}, aids, sky = 'clear', slide = 0, turning = 0, mode = 'ta', as48 = false, driven, input, see }) {
@@ -90,7 +90,7 @@ test('numbers stay sane with every pedal, on grass and from any slide', () => {
   const rnd = seeded(9);
   for (let k = 0; k < 40; k++) {
     let hold = {};
-    const c = drive([...ALL, OLD][k % (ALL.length + 1)], { mph: rnd() * 180, seconds: 4, slide: (rnd() - 0.5) * 6, turning: (rnd() - 0.5) * 6, aids: { abs: k % 2, tcs: k % 11, esc: (k * 7) % 11 }, opts: { csHelp: rnd() }, input: t => { if (rnd() < 0.02 || !t) hold = { steer: rnd() * 2 - 1, throttle: rnd() > 0.5 ? rnd() : 0, brake: rnd() > 0.6 ? rnd() : 0, hand: rnd() > 0.85 }; return hold; }, see(s) { assert.ok(Number.isFinite(s.vx + s.vy + s.av + s.a + s.wr + s.wf) && Math.abs(s.av) < 15 && s.w46.w.every(w => Math.abs(w) < 250), JSON.stringify([s.vx, s.vy, s.av, s.w46.w])); } });
+    const c = drive(EVERY[k % EVERY.length], { mph: rnd() * 180, seconds: 4, slide: (rnd() - 0.5) * 6, turning: (rnd() - 0.5) * 6, aids: { abs: k % 2, tcs: k % 11, esc: (k * 7) % 11 }, opts: { csHelp: rnd() }, input: t => { if (rnd() < 0.02 || !t) hold = { steer: rnd() * 2 - 1, throttle: rnd() > 0.5 ? rnd() : 0, brake: rnd() > 0.6 ? rnd() : 0, hand: rnd() > 0.85 }; return hold; }, see(s) { assert.ok(Number.isFinite(s.vx + s.vy + s.av + s.a + s.wr + s.wf) && Math.abs(s.av) < 15 && s.w46.w.every(w => Math.abs(w) < 250), JSON.stringify([s.vx, s.vy, s.av, s.w46.w])); } });
     assert.ok(Math.hypot(c.vx, c.vy) * MPH < 250);
   }
 });
@@ -123,7 +123,7 @@ function turnIn(car, mph, steer, { gas, aids, sky, driven } = {}) {
 }
 
 test('a car follows the thumb into a bend without delay and without swinging past it', () => {
-  for (const car of [...ALL, OLD]) {
+  for (const car of EVERY) {
     const half = turnIn(car, 60, 0.4), all = turnIn(car, 60, 1);
     assert.ok(half.late < 0.46 && half.past < 1.1, `${car}, some steering: there after ${half.late} s, at most ${half.past} times`);
     assert.ok(all.late < 0.51, `${car}, all of it: there after ${all.late} s`);
@@ -141,17 +141,18 @@ test('stability control leaves a driver alone who only turns, in every car, dry 
 });
 
 test('the last tenth of the steering turns the wheels past the grip: they can be seen to push, the car turns almost as much, and stability control says so', () => {
-  for (const car of [...ALL, OLD]) for (const mph of [60, 80]) {
-    const limit = turnIn(car, mph, 0.9, { gas: 1 }), all = turnIn(car, mph, 1, { gas: 1 }), off = turnIn(car, mph, 1, { gas: 1, aids: { esc: 0 } }), where = `${car} at ${mph} mph`;
+  for (const car of EVERY) for (const mph of [60, 80]) {
+    const gas = ALL.includes(car) ? 1 : undefined; // floored in a bend the GT40 spins, as 425 hp without any aid should
+    const limit = turnIn(car, mph, 0.9, { gas }), all = turnIn(car, mph, 1, { gas }), off = turnIn(car, mph, 1, { gas, aids: { esc: 0 } }), where = `${car} at ${mph} mph`;
     assert.ok(all.wheels > limit.wheels + 4 && all.wheels < 20, `${where}: wheels at ${limit.wheels} and ${all.wheels} degrees`);
     assert.ok(all.turned > limit.turned * 0.95, `${where}: turns ${limit.turned} and ${all.turned} degrees`);
     assert.ok(all.mph > off.mph * 0.93 && all.turned > off.turned * 0.97, `${where}: ${all.mph} mph and ${all.turned} degrees with ESC, ${off.mph} and ${off.turned} without`);
-    if (car !== OLD) assert.ok(all.esc > 1, `${where}: the lamp is on for ${all.esc} s`);
+    if (ALL.includes(car)) assert.ok(all.esc > 1, `${where}: the lamp is on for ${all.esc} s`);
   }
 });
 
 test('a phone turned like a wheel is followed sooner than a key, and no hand would have to be faster than real ones', () => {
-  for (const car of [...ALL, OLD]) {
+  for (const car of EVERY) {
     const late = [false, true].map(hands => { let when; drive(car, { mph: 60, seconds: 1.5, input: t => ({ steer: Math.min(1, Math.max(0, (t - 0.3) / 0.2)), hands }), see(c, t) { if (c.w46.turn > 0.5) { when = t; return false; } } }); return when; });
     assert.ok(late[1] < late[0] - 0.015, `${car}: ${late}`);
     let last = [], most = 0;
@@ -174,7 +175,7 @@ test('an old car has no aids: no lamps, no controls, and whatever the save says 
   sim.tuning.setAid('tcs', 5);
   assert.equal(sim.save.aidBy, undefined);
   assert.match(sim.tuning.next().facts.join(), /stability control off/); // in Drift
-  const lock = stop(OLD).locked;
+  const lock = Math.min(...EVERY.filter(c => !ALL.includes(c)).map(c => stop(c).locked));
   assert.ok(lock > 0.3, `full brakes lock its wheels: ${lock} s`);
   let far = 0;
   drive(OLD, { mph: 50, seconds: 4, input: () => ({ steer: 0.6, throttle: 1 }), see(c) { far = Math.max(far, slideOf(c)); } });

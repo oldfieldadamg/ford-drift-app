@@ -74,7 +74,10 @@
    "name": "Ford GT40 Mk I, Gulf (1968, chassis P/1075)",
    "engine": "4.9 L V8, four Weber carburetors",
    "from": ["g40", "g40r", "g40u"],
-   "real": { "length": 4178, "width": 1778, "height": 1028, "wheelbase": 2413, "trackFront": 1461, "trackBack": 1486, "dry": 1075, "power": 425, "powerAt": 6000, "torque": 395, "gears": [2.23, 1.53, 1.21, 1, 0.81], "final": 3.44, "drive": "rwd", "rimFront": "15x8.5", "rimBack": "15x11", "lugs": 1 }
+   "real": { "length": 4178, "width": 1778, "height": 1028, "wheelbase": 2413, "trackFront": 1461, "trackBack": 1486, "dry": 1075, "power": 425, "powerAt": 6000, "torque": 395, "gears": [2.23, 1.53, 1.21, 1, 0.81], "final": 3.44, "drive": "rwd", "rimFront": "15x8.5", "rimBack": "15x11", "lugs": 1 },
+   "known": {
+    "lugs": "the real car has one center nut with three ears, as its own wheels here; bought wheels need a pattern, so they get Ford's 5 x 114.3"
+   }
   },
   "chevrolet_corvette_c8": {
    "name": "Chevrolet Corvette C8 Stingray Z51 (2020)",

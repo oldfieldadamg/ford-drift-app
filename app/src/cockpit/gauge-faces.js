@@ -1,8 +1,8 @@
 // The screens behind the wheel of the Fords and the AE86, drawn to look like the real ones. Each was drawn by hand from photos of the real car; the sources are in docs/gauges.md.
 // Fuel, temperatures and tyre pressures are part of the picture and do not move: the game has no such numbers.
+import { HIGH, WIDE } from './gauge-places.js';
 import { around, blend, box, glow, lever, line, ring, shape, square, tick, words } from './gauge-paint.js';
 
-export const WIDE = 768, HIGH = 288; // the real screens have 1920 x 720 dots, the same shape
 const WHITE = '#f4f6f8', GREY = '#aab1bb', HOT = '#ff4a22';
 
 const cover = (ctx, fill) => { ctx.fillStyle = fill; ctx.fillRect(0, 0, WIDE, HIGH); };

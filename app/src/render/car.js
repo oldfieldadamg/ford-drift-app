@@ -44,7 +44,7 @@ export function createCar(model, kinds, inside, shade) {
   shell.receiveShadow = true;
   shell.renderOrder = 1.5; // clear windows go over tyre marks and under smoke
   inner.add(shell);
-  const solid = place(casts(shadowGeometry(bodyShape, parts.body), inner), parts.body), open = place(new Mesh(shadowGeometry(bodyShape, parts.body, 0.6, GLASS), caster), parts.body); // open: what hides the dust behind the car, if one can see through the windows
+  const solid = place(casts(shadowGeometry(bodyShape, parts.body, 1, GLASS), inner), parts.body), open = place(new Mesh(shadowGeometry(bodyShape, parts.body, 0.6, GLASS), caster), parts.body); // open: what hides the dust behind the car, if one can see through the windows
   open.layers.set(COVER);
   inner.add(open);
   used.push(open.geometry);

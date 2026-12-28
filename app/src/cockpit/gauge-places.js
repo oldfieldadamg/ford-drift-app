@@ -1,7 +1,10 @@
 // Where the working gauges go in a car's own interior. Measured on the models, in units of the car: x forward, y up, z right.
 // A car that is not in the list, such as one from the Workshop, gets them on the dash above the steering wheel's hub.
-import { HIGH, WIDE } from './gauge-faces.js';
 import { GLASS, ray, trianglesOf } from './interior.js';
+
+export const WIDE = 768, HIGH = 288; // the real screens have 1920 x 720 dots, the same shape
+/** Whether gauge-faces.js draws the real screen of a car. That file is only loaded for one of them. */
+export const hasScreen = id => id === 'mustang' || id === 'f150_raptor_r' || Object.hasOwn(SCREENS, id);
 
 /** The screens of the cars in gauge-faces.js: at: its middle, w: its width, lean and turn: see screen() in gauges.js. */
 const SCREENS = {

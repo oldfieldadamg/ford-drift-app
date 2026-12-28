@@ -118,8 +118,9 @@ export function v4pModelOf(sim,car){
 export const V42_DCAP=1.2;
 function v42DriftTyres(sim,car,c){const t=lookOf(sim,car).tyre;return t==='drift'||(!!c&&c.gm==='drift'&&(sim.save.opts.acc||'auto')!=='all');}
 export const QUICK=1.02; // Adam, Dec 25: like the tested times, but "a squeak faster perhaps". With 2% more push and grip most cars are about 0.1 s quicker to 60 mph than their test
-const HOOKS={toyota_ae86_trueno:1.75},PUSH={toyota_ae86_trueno:0.72}; // launch grip and push of a car whose test they would miss without: the AE86's
+const HOOKS={toyota_ae86_trueno:1.75,ford_gt40_1968:1.16},PUSH={toyota_ae86_trueno:0.72,ford_gt40_1968:0.9}; // launch grip and push of cars without traction control: the AE86's and the GT40's
  // The AE86 has no traction control, so its grip has to be real: that of its stops. The fit had blamed the tyres for its slow launch and let all 118 hp reach the road; now 73% do, which also stands for the driver's weight, and the times are the same
+ // The GT40 too: the grip of its stops instead of the fitted 0.94 g, and 90% of the power. Floored it spins its wheels and is a little slower than its figures, with a good foot a little quicker
 function v4pLate(M){ // where power sets the pace, the quarter mile and 0-60 of a test do not always agree in this simple model: 0-60 leads
  const goal=M.info.real&&M.sp.t60;return goal?clamp(v4pRun(M,25).t60/goal,1,1.1):1;}
 export function v4pEnv(sim,car,c){ // live scales from your tuning, upgrades and tyres (the fit is for the car as tested)

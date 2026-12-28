@@ -11,6 +11,7 @@ Written by `node tools/vehicle-specs.mjs --write`; do not edit it by hand. The r
 | Ford Mustang Dark Horse SC (2026) | Height | 1364 mm (53.7 in) | 1295 mm (51.0 in) | the 3D model is like that; only the picture |
 | Ford Mustang Dark Horse SC (2026) | Track, front | 1626 mm (64.0 in) | 1572 mm (61.9 in) | the 3D model is like that; only the picture |
 | Ford GT (2017) | Height | 1109 mm (43.7 in) | 992 mm (39.0 in) | the 3D model is like that; only the picture |
+| Ford GT40 Mk I, Gulf (1968, chassis P/1075) | Lug nuts | 1 | 5 | the real car has one center nut with three ears, as its own wheels here; bought wheels need a pattern, so they get Ford's 5 x 114.3 |
 | Chevrolet Corvette C8 Stingray Z51 (2020) | Height | 1234 mm (48.6 in) | 1153 mm (45.4 in) | the 3D model is like that; only the picture |
 | Chevrolet Corvette C8 Stingray Z51 (2020) | Track, back | 1586 mm (62.4 in) | 1629 mm (64.1 in) | the 3D model is like that; only the picture |
 | Porsche 911 GT3 RS (992, 2023) | Lug nuts | 1 | 5 | the real car has one centre nut; bought wheels get the 5 x 130 of other 911s |
@@ -257,6 +258,48 @@ Twin-turbo 3.5 L V6. In the game: `ford_gt_2017`.
 | Sideways grip | 1.11 g | 1.11 g |
 
 Sources: <https://media.ford.com/content/dam/fordmedia/Europe/documents/en/2017_GT_Tech_Specs_EU.pdf>; <https://tirewheelguide.com/sizes/ford/gt/2017/>. Tests: Car and Driver test: 0-60 3.0 s, 1/4 mile 10.8 s @ 134 mph (MotorTrend: also 3.0 and 10.8 s). 647 hp, 3,250 lb, 216 mph (Ford). MotorTrend test: 60-0 in 95 ft.
+
+## Ford GT40 Mk I, Gulf (1968, chassis P/1075)
+
+4.9 L V8, four Weber carburetors. In the game: `ford_gt40_1968`.
+
+| | Real car | Game | |
+|---|---|---|---|
+| Length | 4178 mm (164.5 in) | 4144 mm (163.1 in) | matches |
+| Width without mirrors | 1778 mm (70.0 in) | 1918 mm (75.5 in) | matches |
+| Height | 1028 mm (40.5 in) | 1027 mm (40.4 in) | matches |
+| Wheelbase | 2413 mm (95.0 in) | 2412 mm (95.0 in) | matches |
+| Track, front | 1461 mm (57.5 in) | 1461 mm (57.5 in) | matches |
+| Track, back | 1486 mm (58.5 in) | 1486 mm (58.5 in) | matches |
+| Weight, ready to drive |  | 1150 kg (2,535 lb) | no published figure found |
+| Weight, dry | 1075 kg (2,370 lb) |  | not used by the game |
+| Weight on the front wheels |  | 43 % | no published figure found |
+| Power | 425 hp | 425 hp | matches |
+| at | 6000 rpm |  | not used by the game |
+| Torque | 395 lb-ft |  | not used by the game |
+| Redline |  | 7000 rpm | no published figure found |
+| Driven wheels | rwd | rwd | matches |
+| Gears | 5 | 5 | matches |
+| Speed in each gear at the redline | 72, 104, 132, 160, 197 | 72, 105, 132, 160, 198 | matches |
+| Final drive | 3.44 |  | not used by the game |
+| Tire, front |  | 265/50R15 | no published figure found |
+| Tire, back |  | 345/45R15 | no published figure found |
+| Rim, front | 15x8.5 in | 15x8.5 in | matches |
+| Rim, back | 15x11 in | 15x11 in | matches |
+| Offset, front |  | 0 mm | no published figure found |
+| Offset, back |  | 0 mm | no published figure found |
+| Lug nuts | 1 | 5 | differs: the real car has one center nut with three ears, as its own wheels here; bought wheels need a pattern, so they get Ford's 5 x 114.3 |
+| Bolt circle |  | 114.3 mm | no published figure found |
+
+| Test | Published | Game |
+|---|---|---|
+| 0 to 60 mph | 4.4 s | 4.4 s |
+| 0 to 100 mph | 8 s | 8 s |
+| Top speed | 200 mph | 197.5 mph |
+| 60 to 0 mph | 112 ft | 112 ft |
+| Sideways grip | 1.15 g | 1.15 g |
+
+Sources: <https://www.supercars.net/blog/1968-ford-gt40-mark-gulf-oil>; <https://rmsothebys.com/auctions/mo12/lots/r176-1968-ford-gt40-gulfmirage-lightweight-racing-car>; <https://www.ultimatecarpage.com/chassis/1078/Ford-GT40-GT40P-1075.html>. Tests: 425 hp at 6,000 rpm, 1,075 kg dry, 0-100 mph in about 8.0 s (supercars.net); 1,150 kg with some fuel. 0-60 in 4.4 s is an estimate: a Mk III for the road with 306 hp did 5.1 s and 12.7 s to 100 mph (Car and Driver). Estimate: 60-0 in about 112 ft (vented Girling discs, race tires of 1968, no ABS). No published test found.
 
 ## Chevrolet Corvette C8 Stingray Z51 (2020)
 

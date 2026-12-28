@@ -69,6 +69,15 @@ static std::vector<EngineSpec> cars() {
     g.exhaust = {{0.12, 0.066, 9000, 0.98}, {0.14, 0.132, 6000, 0.97, CAT * 0.14 / 0.12}, {0.55, 0.066, 7000, 0.97}, {0.50, 0.112, 800, 0.95}, {0.35, 0.066, 8000, 0.97}}; // short: the engine sits behind the seats, one muffler for both sides (estimate)
     g.crossAfter = 3; g.crossMix = 0.25; g.steep = 0.95; g.crackle = 0.2; g.runnerLen = 0.30; g.plenum = 16; g.inLevel = 0.28; g.mechLevel = 0.09; // 0.30: runner and port
     list.push_back(g);
+    EngineSpec o; o.name = "Ford GT40"; // 302 of the 1968 Gulf cars: 101.6 x 76.2 mm, rod 5.155 in, 1-5-4-2-6-3-7-8, four Weber 48 IDA, no muffler and no catalyst. Compression, valve timing and trumpets: estimates for a race engine of the time
+    // The pipes of the two middle cylinders of each bank cross over, so each collector gets a pulse every 180 degrees and the burble of other V8s is gone. All about 36 in long and 1 5/8 in wide (gt40s.com, burnsstainless.com)
+    o.cyl = layout(even(8), {0, 1}, {0.88, 0.87, 0.92, 0.98, 0.89, 0.97, 0.93, 0.90});
+    o.litres = 4.942; o.boreStroke = 1.333; o.compression = 11; o.rodRatio = 1.718; o.idle = 900; o.redline = 7000; o.inertia = 0.18;
+    o.breath = 1.1; o.evo = 110; o.evc = 394; o.ivo = 328; o.ivc = 612; o.burnVar = 0.045; o.headerDia = 0.041;
+    o.exhaust = {{0.14, 0.060, 11000, 0.985}, {0.42, 0.075, 12000, 0.99}}; // collector and tail pipe, a pair of its own for each four
+    // These and its cabin were searched for within plausible limits until they were nearest to four recordings of real GT40s, measured in bands and engine orders (docs/engine-sound.md): 23.4 before, 8.9 after.
+    o.steep = 0.93; o.exNoise = 0.5; o.crackle = 0.4; o.plateDia = 0.048; o.runnerLen = 0.21; o.hornLen = 0.10; o.apart = 0.10; o.inLevel = 1.23; o.mechLevel = 0.28; // cam with solid lifters
+    list.push_back(o);
     return list;
 }
 // Guesses, relative to the measured car: an old light car and a stripped one let more through, the 911's engine is behind the seats.
@@ -85,8 +94,9 @@ static CabinSpec cabinOf(int car) {
     if (car == 5) { c.leak = 1.5; c.bare = 0.4; c.bay = 1.7; c.exhaust = 1.2; c.shake = 1.2; c.length = 1.70; c.width = 1.40; } // engine right behind the seats
     if (car == 6) { c.open = true; }
     if (car == 8) { c.leak = 1.25; c.bay = 1.5; c.exhaust = 1.15; c.shake = 1.1; c.length = 1.75; c.width = 1.45; } // engine behind a window at the driver's back
+    if (car == 9) { c.leak = 12; c.bare = 0.4; c.bay = 0.6; c.exhaust = 3.1; c.shake = 0.22; c.length = 1.45; c.width = 1.40; c.head = 0.55; } // GT40: a race car without mats, plastic windows with vents, carburetors a hand's breadth behind the driver's head. Matched to two laps of Spa filmed from inside: hardly quieter than outside
     // The two trucks borrow an engine from a car, but not its cabin. Engine in front, behind a full bulkhead, pipes far behind the seats.
-    if (car == 9) { c.exhaust = 0.8; c.length = 2.70; c.width = 1.69; c.head = 0.38; } // F-150 Raptor R, four doors: shoulder room 66.7 in (Ford); length up to the rear window from the two leg rooms, estimated
-    if (car == 10) { c.leak = 1.6; c.exhaust = 0.8; c.length = 2.90; c.width = 1.45; c.head = 0.36; } // Bronco, four doors: removable hard top and frameless windows let more through (80 dBA at full gas, 73 at 70 mph, Car and Driver); open to the tailgate, length estimated
+    if (car == 90) { c.exhaust = 0.8; c.length = 2.70; c.width = 1.69; c.head = 0.38; } // F-150 Raptor R, four doors: shoulder room 66.7 in (Ford); length up to the rear window from the two leg rooms, estimated
+    if (car == 91) { c.leak = 1.6; c.exhaust = 0.8; c.length = 2.90; c.width = 1.45; c.head = 0.36; } // Bronco, four doors: removable hard top and frameless windows let more through (80 dBA at full gas, 73 at 70 mph, Car and Driver); open to the tailgate, length estimated
     return c;
 }
