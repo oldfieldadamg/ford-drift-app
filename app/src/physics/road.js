@@ -3,7 +3,7 @@
 // Figures, sources and what is our own choice: docs/driver-aids.md. SI units inside. Wheels: 0 front right, 1 front left, 2 back right, 3 back left.
 import { aidLevels, slipAt } from './aids.js';
 import { v4pBrakeU } from './brakes.js';
-import { curCar, upLevel } from './cars.js';
+import { curCar } from './cars.js';
 import { camberFor, chassisOf, gripFor, leanStep, pressFor } from './chassis.js';
 import { bite, engineMass, hasEngine } from './clutch.js';
 import { V4PU, V4P_CRR, V4P_G as G, V4P_RHO, v4pWd } from './drivetrain.js';
@@ -48,7 +48,7 @@ const slipFor = q => (q <= 1 ? 1 - Math.sqrt(1 - q) : 1 + (q - 1)); // the slip 
 /** What the systems of this car are set to: { abs, tcs, esc: levels, strong: how hard stability control answers, 1 as a road car's }. Null for a car without them. */
 export function aidsOf(sim, car = sim.G?.car || curCar(sim)) {
   const all = aidLevels(sim, car);
-  return all && { ...all, strong: Math.min(2, all.esc / 5 * (1 + 0.12 * upLevel(sim, 'susp'))) };
+  return all && { ...all, strong: Math.min(2, all.esc / 5) };
 }
 const NONE = { abs: 0, tcs: 0, esc: 0, strong: 0 };
 export const roadOn = (sim, c) => !sim.as48 && (c.gm === 'ta' || c.gm === 'race' || c.gm === 'drag');
@@ -70,7 +70,7 @@ export function roadStep(sim, c, inp, vf, vl, gS, dt, X) {
   if (c.w46air) { S.w.fill(vf * V4PU); c.w46air = false; }
   if (c.v4pB?.car !== car) v4pBrakeU(sim, c, car, vf, 0, 0); // looks the car's figures up
   const sf = X.off ? lerp(V41.offG, 0.9, X.ofr) : 1, wet = v26Grip(sim, c, !X.off, false), mu = gripOf(sim, c, gS, sf * wet, g);
-  const press = X.press ? pressOf(c) : null, lift = downforceArea(car) * 0.5 * V4P_RHO, cda = c.v4pB.M.cda * (c.v4pB.E.air || 1), full = mu.stop * (m * G + lift * (vf * V4PU) ** 2); // newtons that stop the car as hard as the tyres allow
+  const press = X.press ? pressOf(c) : null, lift = downforceArea(car) * (P.air || 1) * 0.5 * V4P_RHO, cda = c.v4pB.M.cda * (c.v4pB.E.air || 1), full = mu.stop * (m * G + lift * (vf * V4PU) ** 2); // newtons that stop the car as hard as the tyres allow
   const split = P.drive === 'fwd' ? [1, 0] : P.drive === 'awd' ? [clamp(+P.awdF || 0.4, 0.1, 0.9), 1 - clamp(+P.awdF || 0.4, 0.1, 0.9)] : [0, 1], driven = () => S.w[0] * split[0] / 2 + S.w[1] * split[0] / 2 + S.w[2] * split[1] / 2 + S.w[3] * split[1] / 2;
   const hand = !!inp.hand && vf > 2, slipping = hasEngine(sim, c) && c.eng != null && !inp.clutch, apart = slipping || (inp.clutch && hasEngine(sim, c));
   X.vx = vf * V4PU;

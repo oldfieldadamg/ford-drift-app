@@ -2,7 +2,7 @@
 import { v4pBrakeU } from './brakes.js';
 import { curCar } from './cars.js';
 import { chassisOf, SETUP_KEYS } from './chassis.js';
-import { V4PU, v4pEnv, v4pModelOf, v4pState, v4pTick } from './drivetrain.js';
+import { V4PU, V4P_G, v4pEnv, v4pModelOf, v4pState, v4pTick } from './drivetrain.js';
 import { dirtGrip, latLimit } from './grip.js';
 import { lineGround, lineShape } from './racing-line.js';
 import { aidsOf, roadOn } from './road.js';
@@ -44,11 +44,12 @@ export function carLimits(sim, c, T) {
     top = S.v / V4PU + STEP;
   }
   const mean = i => { const l = gain[Math.min(i, gain.length - 1)]; return l ? Math.max(0, l.reduce((a, b) => a + b, 0) / l.length) : 0; };
+  const most = dirt ? dirtGrip(sim, car, P, gS) * V4P_G / V4PU : Infinity; // loose ground holds a tyre as hard in every direction
   return {
     top,
-    side: table(top, v => Math.min((dirt ? dirtGrip(sim) : 1) * fit * latLimit(car, P, gS, v * V4PU) / V4PU, Math.max(10, turns(v) * v))),
-    brake: table(top, v => v4pBrakeU(sim, null, car, v, 1, 0, loose * (dirt ? 1 : v26Grip(sim, c, true, false))) * (P.bbk || 1) * stops * (dirt ? 1 : aidsOf(sim, car)?.abs ? ABS : LOCKED)),
-    gas: table(top, v => (c.v4p ? mean(Math.floor(v / STEP)) : P.power * clamp(1 - v / P.maxSpeed, 0, 1))),
+    side: table(top, v => Math.min(dirt ? most : fit * latLimit(car, P, gS, v * V4PU) / V4PU, Math.max(10, turns(v) * v))),
+    brake: table(top, v => Math.min(most, v4pBrakeU(sim, null, car, v, 1, 0, loose * (dirt ? 1 : v26Grip(sim, c, true, false))) * (P.bbk || 1) * stops * (dirt ? 1 : aidsOf(sim, car)?.abs ? ABS : LOCKED))),
+    gas: table(top, v => Math.min(most, c.v4p ? mean(Math.floor(v / STEP)) : P.power * clamp(1 - v / P.maxSpeed, 0, 1))),
   };
 }
 
@@ -78,7 +79,7 @@ export function createGuide(sim) {
   let track, line, key, can, safe, here = 0;
   function refresh(c, T) {
     const { P } = sim, grip = v26Grip(sim, c, true, T.surf === 'dirt');
-    const now = [c.car?.id, P.grip, P.maxSpeed, P.mass, P.power, P.brake, P.drag, P.front, P.cgh, P.softD, P.bbk, P.dirtK, P.steerRate, P.drive, dirtGrip(sim), aidsOf(sim, c.car)?.abs, sim.save.opts.sss, ...SETUP_KEYS.map(k => P[k]), c.v48off, c.v4p, Math.round(grip * 25)].join(); // tuned in the run, or warmer tyres
+    const now = [c.car?.id, P.grip, P.maxSpeed, P.mass, P.power, P.brake, P.drag, P.front, P.cgh, P.softD, P.bbk, P.dirtK, P.steerRate, P.drive, sim.save.opts.dirtGrip, aidsOf(sim, c.car)?.abs, sim.save.opts.sss, ...SETUP_KEYS.map(k => P[k]), c.v48off, c.v4p, Math.round(grip * 25)].join(); // tuned in the run, or warmer tyres
     if (track === T && now === key) return;
     if (track !== T) { track = T; line = lineShape(T); here = -1; }
     key = now;

@@ -1,1 +1,0 @@
-var e=new URL(`ford_bronco_4dr_2022-D57B4vO2.shade`,import.meta.url).href;export{e as default};

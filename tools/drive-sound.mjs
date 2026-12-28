@@ -82,7 +82,8 @@ async function visit({ newPage, origin, check, shots }) {
 
   // The player's own file, kept beside v4.8's.
   await page.evaluate(() => new Promise(done => { const r = indexedDB.open('frd_music', 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onsuccess = () => { const t = r.result.transaction('f', 'readwrite'); t.objectStore('f').put({ name: 'old.mp3', blob: new Blob(['x']) }, 'track'); t.oncomplete = () => { r.result.close(); done(); }; }; }));
-  await page.evaluate(() => { game.toMenu('settings'); document.querySelector('[data-key="tab-sound"]').click(); });
+  await page.evaluate(() => game.toMenu('settings'));
+  await page.click('[data-key="tab-sound"]');
   const folder = new URL('../music/lobby/', import.meta.url);
   await page.setInputFiles('#menu input[type=file]', { name: 'My tune.mp3', mimeType: 'audio/mpeg', buffer: fs.readFileSync(new URL(encodeURI(fs.readdirSync(folder)[0]), folder)) });
   await until(page, () => game.sounds.file.name === 'My tune');

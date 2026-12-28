@@ -17,7 +17,7 @@ import { createDigits } from './digits.js';
 import { HIGH, WIDE, gaugePlaces, hasScreen, screenPlace } from './gauge-places.js';
 import { createGauges, discs, reading, screen } from './gauges.js';
 import { findInterior } from './interior.js';
-import { centreScreen } from './interiors/centre-screen.js';
+import { centreScreen } from './interiors/centre.js';
 import { interiorOf, planOf } from './interiors/index.js';
 import { liveDials } from './live-dials.js';
 import { ownMirrors } from './own-mirrors.js';

@@ -2,23 +2,28 @@
 
 Overwrite this file at the end of each session. One page at most: what is in flight, not history.
 
-**Updated:** Dec 27, 2026. 6.1 is the current version (Adam: "Push this as it is", and for the wheels "roll it in").
+**Updated:** Dec 28, 2026. **6.2 is released**, after Adam's "ship what you have now". Adam wants to try each version once it is live, from one list, instead of many test pages.
 
 ## Now
 
+- 6.2 on top of 6.1: parts shop, setup page and tuner shop with a lift (`docs/parts.md`, `docs/tuner-shop.md`), the new look of the cars (`docs/car-look.md`), real dirt grip (`docs/soft-ground.md`), buttons beside a held pedal (`input/second-finger.js`), the F1 car's livery, and four cars: GT40, Shelby GT500, 911 Turbo S, BMW 525i (`docs/gt40.md`, `docs/gt500.md`, `docs/porsche-turbo.md`, `docs/bmw-525i.md`), with parts of their own.
+- It starts the online season `v6.2` empty, and sets lap and stage times and ghosts on dirt aside once (`core/new-grip.js`, `save.before62`).
+- **Next to join: the nine device fixes** of `claude/project-thread-k3y380` (source only, on `/test-controls/`), when Adam has judged them. The start download is nearly full in both: something has to load later.
+- The 911 Turbo S engine is corrected with recordings (`docs/engine-sound.md`); Adam has not heard it yet. The BMW on the gas is not compared. Doors, hoods and trunks of the new cars are kept as `panels` and do not open yet.
 - 6.1 on top of 6.0: the 12 real circuits and the Dearborn handling course from map and height data (`docs/real-circuits.md`), scenery, trees and surfaces of each region (`docs/own-scenery.md`, `docs/trees.md`), grown trees with shade, glow and sun rays (`docs/forest.md`), wet roads that mirror (`docs/wet-roads.md`), sense of speed (`docs/speed.md`), a sharp picture from fewer pixels, on by default on phones (`docs/rebuilt-picture.md`), wheels of real makers and real tires (`docs/wheels.md`, `docs/tyres.md`), real gears and specs (`docs/vehicle-specs.md`).
-- It starts the online season `v6.1` empty. Lap times on the device stay, but the real circuits are other roads now, so old times and ghosts there do not compare.
-- Start download 3.030 of 3.05 MB: the drawings of the tracks (`data/track-drawings.json`) and the workshop's tools (`workshop/tools.js`) are loaded when they are first needed.
-- The tighter database rules (`firebase/firestore.rules`) still have to be published by hand in the Firebase console; the game works with the old ones too.
+- Start download 3.046 of 3.05 MB: the drawings of the tracks (`data/track-drawings.json`) and the workshop's tools (`workshop/tools.js`) are loaded when they are first needed.
+- The tighter database rules (`firebase/firestore.rules`) are live in Firebase since Dec 26 and the same as the file here; they accept boards of 5.9 to 9.99.
 - Japan's mapping agency (GSI) has not said whether a public game from its heights needs approval. Adam released Minami knowing that. If the agency asks, take the track out. Keep its credit in HELP and README.
 - Going back to v4.8 takes one command and a push: "Releasing" in `CLAUDE.md`.
-- On trial, not in 6.1: the parts shop at `/test-shop/` (branch `claude/project-thread-ddwlg6`).
-- On trial, not in 6.1: how the cars look (`docs/car-look.md`), at `/test-look/` (branch `claude/project-thread-lxtmr7`, source only). Before its release: `node tools/car-cards.mjs`, because the garage's small pictures still show the old look. It meets the parts shop's branch in `car.js`, `materials.js`, `renderer.js` and `stage.js`.
-- On trial, not in 6.1: the Shelby GT500 (`docs/gt500.md`), at `/test-shelby/` (branch `claude/project-thread-y7chbl`, on top of the new car look, source only). Before its release: `node tools/car-cards.mjs`, What's New and README; planned for 6.3 with the other cars picked from Sketchfab.
-- On trial, not in 6.1: the Ford GT40 (`docs/gt40.md`), at `/test-gtforty/` (same branch as the GT500), planned for 6.3. New for every car there: sun through the windows. `firing.wasm` has the GT40's engine as number 9; the trucks' cabins are 90 and 91.
-- On trial, not in 6.1: the Porsche 911 Turbo S (`docs/porsche-turbo.md`) and the BMW 525i (`docs/bmw-525i.md`), with the GT40 and GT500, at `/test-cars/` (branch `claude/project-thread-4knvq6`, source only, has the GT40's branch in it), planned for 6.3. `firing.wasm` there has all engines, 10 and 11 are theirs. Garage pictures are new for all 15 cars. Before a release: What's New, README. Open: nobody has judged their engines by ear (compared with recordings on Dec 28 and the 911's corrected, `docs/engine-sound.md`), doors, hood and trunk are kept as `panels` but do not open yet, nothing is measured on a phone.
-- On trial, not in 6.1: the Nissan Silvia S13 (`docs/silvia-s13.md`) on top of the four cars before it, at `/test-silvia/` (branch `claude/project-thread-0g45w6`, source only), planned for 6.3. `firing.wasm` has its engine as number 12. New for every car: a viscous differential to pick. Before a release: What's New, README. Open: nobody has judged its sound by ear, no wing on the trunk, not measured on a phone.
-- `/test/` is put together on the branch `claude/project-thread-fi2ryi`: start it from `main` now, `npm run build:test`, and only `test/` goes to `main`.
+- On trial, not in 6.2: the Nissan Silvia S13 (`docs/silvia-s13.md`), at `/test-silvia/` (branch `claude/project-thread-0g45w6`, source only), planned for 6.3. `firing.wasm` has its engine as number 12. New for every car: a viscous differential to pick. Before a release: What's New, README. Open: nobody has judged its sound by ear, no wing on the trunk, not measured on a phone.
+- `/test/` is put together on the branch `claude/project-thread-ddwlg6`: merge `main` first, `npm run build:test`, and only `test/` goes to `main`.
+
+## Not judged yet: the shop, new in 6.2
+
+- **SHOP and SETUP** (`docs/parts.md`; Adam picked "Shop and setup" on Dec 27): real parts for each car with their figures shown before you fit them, five simple settings, all sliders opened by parts, Free build off the online boards. Upgrades in levels are gone and paid back. 
+- **Tuner shop** (`docs/tuner-shop.md`): the car stands in it on GARAGE, SHOP, SETUP and the Workshop. Adam, Dec 27: likes the figures before you fit a part, "we really need a tuner shop environment for that like the other games". Adam's first look, Dec 27: "a step in the right direction"; the truck seemed to float, no lift was to be seen, and settings were hit while swiping sideways. All three are changed; not judged again yet. v4.8's Workshop could raise the car on a lift, ours only has them standing there. Offered next: a camera that moves to the part, a dyno sheet, pictures of the parts.
+- **Lift under the car** (Adam: "Yeah let's give it a try"): `shop/lift.js`; up by itself for Suspension and Drivetrain in the SHOP, elsewhere with the button at the car. Adam, Dec 27: "Make sure lift is appropriate animated, and doesn't go as high", so it now stops when the wheels are 0.3 m off the floor and the camera never looks under the car. First look on the iPhone, Dec 27, 9:10 PM: paint black, grey blocks in the floor, lift up without the car. Causes found and fixed (`docs/tuner-shop.md`); two later pictures from the phone (10:12 and 10:14 PM) show no black paint and no blocks, Adam: "appears to be more gone".
+- To judge: prices (a fifth of the dollars, in credits), whether Simple is enough, and whether locked sliders are welcome.
 
 ## Next
 
@@ -32,12 +37,12 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - **Photo textures**: a picture takes 25 to 50% longer on the software renderer. On Adam's iPhone 17 Pro, Dec 25: 60 pictures a second, LOW about 40; Adam pinned it ("40 is fine for now"). No loose rocks at Hell's Gate yet. `drive-next.mjs` takes about half as long again.
 - **Tipping**: only where the crawling model drives (park, rock trail, river). Trees and rocks still do not trip a truck.
 - Dunes: our own choices, not judged by Adam, are the piece of the dunes, the third whoops, sizes of the jumps and names.
-- **Off-road park**, if Adam wants more: Granite Gully, a shelf road, Timber Run, Anvil Canyon, a gravel pit. Open: real grip in high range. Picture time in the park rose 17% in the middle on the software renderer; not measured on a phone.
+- **Off-road park**, if Adam wants more: Granite Gully, a shelf road, Timber Run, Anvil Canyon, a gravel pit.  Picture time in the park rose 17% in the middle on the software renderer; not measured on a phone.
 - **Tyres**, pinned by Adam, Dec 24: the same tyres for opponents, tandem car and ghosts; how soft ground and tyre squish work together; counter-steer help and speed-sensitive steering as "driver aids", perhaps in TUNING, with good defaults off-road. An outside review by another AI (Astra) is done, see above. Adam wants to talk about how limits such as the 3 MB start download were set.
 - **Simulated engine sounds** (`docs/engine-sound.md`), new in 5.7. Adam on the sample page: "a definite improvement"; not heard in the game yet. Ask how it runs on the phone: the cost was never measured there. Settings, Sound, Engine sound goes back to the earlier sounds.
 - **Sound in the driver's seat**, on branch `claude/project-thread-6cdglw`, on `/test/` (`docs/engine-sound.md`). Adam, Dec 26: cartoon car great, trucks fine, Dark Horse "still sounds like the old sound inside". Its engine mounts drowned the exhaust; changed (the GTD too), Adam has not heard it yet. The Mach 1 has the same trait and is unchanged. Adam will listen to the wind later.
 - Not judged by Adam yet: the water in the Proving Ground's crossing. Water in own tracks and on the other dirt tracks is still the old flat splash.
-- Low range has the real dirt grip, 0.68; high range has about 1 g. Adam is asked which one to use.
+- **Real dirt grip**, new in 6.2: high range has 0.68 too, for opponents and the racing line as well, plus the push of earth that piles up in front of a tyre sliding sideways ("The same earth in high range" in `docs/soft-ground.md`). Trucks turn about 45% wider at the same speed and lap Badlands 13 s slower. Adam has not driven it; in 5.3 they found that trucks with this grip did not turn enough. Lap times on dirt no longer compare with old ones.
 - The cockpit view: Adam said "not right atm in some cars". Ask which zoom and height they end up with; they could become the usual ones.
 - Opponents leave no ruts yet. Two limits in `jumps.test.js` are a little wider for the soft ground (0.09 s, 32).
 - Counter-steer help only steers now, with the same numbers for every car and truck, and never touches the gas (Adam, Dec 27). So at full gas on dirt trucks slide at about 24 degrees with opposite lock again, instead of 9 with the wheels in the corner; Adam has not driven it yet. ABS, traction and stability control still do nothing on dirt.
@@ -45,7 +50,6 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - Soft ground and water have no measured frame rate on a phone. Adam on the soft ground: "It works fine". Settings > View turns the holes off.
 - `drive-all.mjs proving` reports jumps up to 16 m high (full gas over the 60% hill) and RECOVER that does not help on it (road cars in Drift need a run-up there). Both are as they should be.
 - The car files Adam added on Dec 22 appear to come from commercial games and are not used.
-- Dirt grip is about 1 g, more than real dirt (0.6 to 0.7). Adam left it for now; `Grip on dirt` under Developer changes it.
 - Whoops are 12 inches high; the Dirt Test Track also has 8-inch ones to compare. Adam has not picked.
 - Pinned by Adam for a future version: opponents on the player's full physics (up to seven more cars to calculate, so check phones).
 - Achievements: Adam said hold on Dec 22, so do not remind.

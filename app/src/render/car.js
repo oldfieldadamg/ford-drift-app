@@ -76,7 +76,7 @@ export function createCar(model, kinds, inside, shade) {
     if (parts[`cal${i}`]) caliper.add(mesh(parts[`cal${i}`])); // calipers steer but do not spin
     hub.add(turning, caliper);
     tipped.add(hub);
-    return { hub, turning, caliper, hidden, tyre, middle: tyre?.middle || 0, out: 0, front: !!w.front, x: w.x, z: w.z, of: (w.front ? 0 : 2) + (w.z > 0 ? 0 : 1) }; // of: its number in the physics
+    return { hub, turning, caliper, hidden, tyre, middle: tyre?.middle || 0, out: 0, r: w.r, wide: w.width || w.r * 0.7, front: !!w.front, x: w.x, z: w.z, of: (w.front ? 0 : 2) + (w.z > 0 ? 0 : 1) }; // of: its number in the physics
   });
 
   const flames = createFlames(meta.dims.len);
@@ -137,13 +137,14 @@ export function createCar(model, kinds, inside, shade) {
   group.userData.movers = [{ matrix: inner.matrixWorld, from: new Vector3(hull.x0 - 1, 0.6, -hull.half - 3), to: new Vector3(hull.x1 + 1, Math.max(...hull.top) + 3, hull.half + 3) }]; // for render/rebuild.js
 
   return {
-    group, inner, wheels, hull,
+    group, inner, wheels, hull, shell,
+    get ride() { return layout?.ride || 0; }, // how much higher or lower than usual the body sits
     /** Sizes of its tyres in metres, by the wheel's number in the physics: [{ width, side, rim }]. None if it has tyres of its own, which stay stiff. */
     get tyres() {
       if (tyres.length) return [0, 1, 2, 3].map(k => { const { size } = layout.w[wheels.findIndex(w => w.of === k)]; return { width: mounted(size) / 1000, side: sidewall(size) / 1000, rim: size[2] * 0.0254 }; });
     },
-    /** Where its tyres are: [{ x, z, of: number in the physics }]. */
-    get feet() { return wheels.map(w => ({ x: w.x, z: w.z + w.middle + w.out, of: w.of })); },
+    /** Where its tyres are: [{ x, z, r, wide, of: number in the physics }]. */
+    get feet() { return wheels.map((w, i) => ({ x: w.x, z: w.z + w.middle + w.out, r: layout?.w[i].r || w.r, wide: w.wide, of: w.of })); },
     /** look: from lookOf(). ride: height setting in millimetres. paint, finish: '#rrggbb'. builtin: the Mustang. id: the car, for its wheel sizes. clearGlass: see-through windows, if there is something to see. */
     dress(looks) {
       const { look, ride = 0, paint, finish, builtin = false, id = model.id, clearGlass = false } = looks, forged = REAL_WHEELS.includes(look.wStyle);

@@ -31,8 +31,19 @@ The shade (`tools/car-shade.mjs`) changes evenly between the corners of a triang
 
 Our own choices, not measured: how much brighter clouds and the sky around the sun are in glass than blue sky (`SPARKLE`), the tint of the windows (40% of the light comes through both panes), how strong the shade is, how much more the lacquer mirrors bright things, size of the ribs.
 
+## The F1 car's livery
+
+The file in `cars/` only has one colour per point, so its logos were smears. `tools/rb22.mjs` now makes the car from the original upload (Sketchfab, link in the tool; 31 MB, not in the repo), and `tools/rb22-picture.py` puts the pictures in it into one of 4096 x 2048 (1 MB to load, about 43 MB on the graphics card, only while this car is the player's). `render/livery.js`, loaded with this car only, draws it with two materials under the same lacquer as other paint:
+
+- `LIVERY`, the bodywork: what is printed there (bulls, yellow, bare carbon), and everywhere else the player's own paint with the dark pattern of the original in it.
+- `LOGO`: sponsors and numbers, their own surfaces 1 mm in front of the panels, blended by how much of the logo there is.
+
+The tyres' lettering and the wheel covers use `PICTURE`, as on the AE86. Rivals and ghosts have a small copy without logos, the bodywork in their own colour. In that copy, triangles too small to be met by a point of the picture that decides what is visible now go with their neighbours (`simple-model.js`); before, dense patches became holes. That counts for every car the next time it is exported.
+
+After a change: `node tools/car-shade.mjs redbull_rb22_2026`, `node --test app/test/livery.test.js app/test/car-shade.test.js`, then look at it from close by, in navy and in a light paint.
+
 ## What is still behind CarX
 
 - Shapes: the triangles of the Mach 1, GT3 RS and GTD were thinned out roughly before we got the models. The gaps are straighter now, but not as even as on a finely made model; a better one would replace the repair.
-- Small things: number plates of the Fords are blank, no stickers, no wear, no engine behind the grille.
+- Small things: number plates of the Fords are blank, no stickers except on the F1 car, no wear, no engine behind the grille.
 - Number of cars: 11, and new ones need models that we may publish.

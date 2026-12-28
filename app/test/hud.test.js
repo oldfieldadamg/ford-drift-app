@@ -43,7 +43,7 @@ test('every other kind of run has its own readouts', () => {
 });
 
 test('boost shows only with nitrous fitted and outside Drift', () => {
-  assert.deepEqual([hasBoost({ gm: 'ta' }, { up: { turbo: 1 } }), hasBoost({ gm: 'drift' }, { up: { turbo: 1 } }), hasBoost({ gm: 'ta' }, {}), hasBoost({ gm: 'ta', crawl: {} }, { up: { turbo: 1 } })], [true, false, false, false]);
+  assert.deepEqual([hasBoost({ gm: 'ta' }, 100), hasBoost({ gm: 'drift' }, 100), hasBoost({ gm: 'ta' }, 0), hasBoost({ gm: 'ta', crawl: {} }, 100)], [true, false, false, false]);
 });
 
 test('the tach: scale past the redline, idle when stopped, follows the engine', () => {

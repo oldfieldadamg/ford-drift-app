@@ -7,7 +7,7 @@ import { SIZES, driving, faults, inMenu, press } from './drive-menu.mjs';
 
 const WAIT = { timeout: 60000 }, root = fileURLToPath(new URL('..', import.meta.url));
 const phone = { hasTouch: true, isMobile: true, userAgent: 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 Chrome/140.0 Mobile Safari/537.36' };
-const NEXT = JSON.stringify({ seenVer: '6.1', opts: { a2hs: 1 } });
+const NEXT = JSON.stringify({ seenVer: '6.2', opts: { a2hs: 1 } });
 const said = page => page.textContent('#menu .said');
 const says = (page, what) => page.waitForFunction(t => !document.querySelector('#menu.busy') && new RegExp(t).test(document.querySelector('#menu .said')?.textContent), what, WAIT).catch(async () => { throw new Error(`It should say ${what}, and says: ${await said(page)}`); });
 const picture = (page, shots, name) => shots && page.screenshot({ path: path.join(shots, `workshop-${name}.png`) });
@@ -159,7 +159,7 @@ async function fromLive(tools) {
   await page.click(press('resume'));
   await says(page, 'is saved');
   await picture(page, shots, 'editing');
-  const [next, live, tune] = [await stored(page, 'ford_racing_drift_next'), JSON.stringify(await stored(page, 'ford_racing_drift')), await page.evaluate(() => [game.sim.tuning.sliders().find(s => s.def.k === 'mass').value, game.sim.save.tuneBy.mine?.power].join())];
+  const [next, live, tune] = [await stored(page, 'ford_racing_drift_next'), JSON.stringify(await stored(page, 'ford_racing_drift')), await page.evaluate(() => [Math.round(game.sim.params.mass), game.sim.save.tuneBy.mine?.power].join())];
   check('a car from v4.8 is changed as a copy', next.length === 1 && next[0].name === 'My better car' && next[0].bin === car.bin && next[0].look.stripe === 'lemans' && stripes === 'lemans' && live === old && tune === '900,', `${next.map(c => c.name).join()}, ${tune}`);
   await page.click(press('w-close'));
   await page.click(press('w-del-mine'));
@@ -218,7 +218,7 @@ async function fits(tools) {
   [[16, 16], [22050, 24], [44100, 28], [8000, 40]].forEach(([v, at]) => silence.writeUInt32LE(v, at));
   [[1, 20], [1, 22], [2, 32], [16, 34]].forEach(([v, at]) => silence.writeUInt16LE(v, at));
   silence.write('data', 36);
-  await Promise.all(Object.entries(SIZES).map(async ([name, size]) => {
+  const left = Object.entries(SIZES), one = async ([name, size]) => {
     const { page, problems } = await open(tools, size, NEXT, name === 'desktop' ? {} : phone), bad = [];
     await store(page, [car]);
     await page.goto('about:blank');
@@ -244,7 +244,8 @@ async function fits(tools) {
     if (seen < 100) bad.push(`the car has only ${Math.round(seen)} px`);
     tools.check(`the Workshop fits: ${name}`, !bad.length && !problems.length, bad.length ? `${bad.length} faults, such as ${[...new Set(bad)].slice(0, 4).join(' | ')}` : problems[0] || 'with and without a car');
     await page.close();
-  }));
+  };
+  await Promise.all([1, 2].map(async () => { while (left.length) await one(left.shift()); })); // two at once: each draws the tuner shop, and five of them run out of time
 }
 
 /** tools: { newPage, origin, check, shots } from drive-next.mjs. --only=fromModel runs one of them. */

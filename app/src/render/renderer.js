@@ -64,7 +64,7 @@ export function createRenderer(canvas) {
   sun.shadow.radius = 2;
   scene.add(sun, sun.target, around);
   const probe = createProbe(gl);
-  let dome, mirror, real, before = false;
+  let dome, mirror, real, before = false, room; // room: a scene of its own in place of the track, see shop/room.js
   // The driver's cabin has a scene of its own, drawn over the first one with the same light.
   const cabin = new Scene(), cabinSun = new DirectionalLight(0xffffff, sun.intensity), cabinSky = new HemisphereLight(0xffffff, 0xffffff, around.intensity), behind = new PerspectiveCamera(20, 1, 5, 9000), count = { draws: 0, triangles: 0 };
   cabin.add(cabinSun, cabinSky);
@@ -159,7 +159,9 @@ export function createRenderer(canvas) {
     ride: null, // how the camera travels, for the streaks of speed: see aim() in rush.js
     rebuild: false, // draw fewer pixels and gather a sharp picture from the last ones
     early: null, // (gl, camera, width, height of the picture): called before each picture, for what makes pictures of its own
-    scene, cabin, setSky, lookAround,
+    gl, scene, cabin, setSky, lookAround,
+    /** next: a room that everything is drawn in from now on, with its own light, or nothing for the track. */
+    enter(next) { room = next; },
     get aspect() { return camera.aspect; },
     /** Pixels drawn per screen pixel, and the most this screen gets. */
     setRatio(v, all = v) { ratio = v; most = all; }, // from the next picture on
@@ -180,6 +182,7 @@ export function createRenderer(canvas) {
       camera.far = 30000;
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld();
+      if (room) { room.prepare(camera); render(room.scene, camera); return; }
       const small = rebuild && picture.rebuild && Math.max(LEAST, SHARE * ratio / most), size = small || 1;
       picture.early?.(gl, camera, Math.round(gl.domElement.width * size), Math.round(gl.domElement.height * size));
       if (inside?.mirror && before) reflect(inside.mirror, inside.thin);

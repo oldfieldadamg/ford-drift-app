@@ -1,8 +1,9 @@
 // Engine, gears and launch fitted to published acceleration figures.
 import { v4pBrakeData, v4pBrakeFit } from './brakes.js';
 import { CAR, TYRES } from './car-data.js';
-import { V48, curCar, lookOf, tuneOf, upLevel, v27DriveOf, v27DriveOfDefault, v48Road } from './cars.js';
+import { V48, curCar, lookOf, upLevel, v27DriveOf, v27DriveOfDefault, v48Road } from './cars.js';
 import { vtcManual } from './gearbox.js';
+import { kitOf, tuneIn } from './parts.js';
 import { v48OffTrack } from './track.js';
 import { clamp, lerp } from './util.js';
 
@@ -64,7 +65,7 @@ export function v4pTick(M,S,thr,dt,e){
  let F=0;S.lim=false;S.spin=false;
  let shk=1;if(S.sh>0){S.sh-=dt;shk=M.tc>1?0.5:0;} // a torque-converter auto keeps pulling through its shifts; a manual or DCT cuts drive
  if(thr>0&&!e.cut&&shk>0){
-  if(x>=1||(M.lim&&v>=M.lim*vk)){S.lim=true;S.x=Math.min(S.x,1.01);} // rev limiter / governor
+  if(x>=1||(M.lim&&v>=M.lim*vk*(e.fd||1))){S.lim=true;S.x=Math.min(S.x,1.01);} // rev limiter / governor
   else{const xe=Math.max(x,S.g===0?V4P_XL:0.2);F=thr*M.kp*M.hp*745.7*pK*v4pShape(xe,M.turbo)/(xe*vr); // wheel force through the gearbox (clutch slips at launch)
    if(S.g===0&&M.tc>1&&x<V4P_XL)F*=1+(M.tc-1)*(1-x/V4P_XL); // torque converter multiplies torque while it slips
    const Fmax=((e.muCap?Math.min(M.mu*(e.mu||1),e.muCap):M.mu*(e.mu||1)*(e.go||1))*V4P_G*m+M.df*0.5*V4P_RHO*v*v)*v4pWd(M,e);
@@ -129,15 +130,16 @@ const HOOKS={toyota_ae86_trueno:1.75,ford_gt40_1968:1.16,bmw_525i_e34_1990:1.42,
 function v4pLate(M){ // where power sets the pace, the quarter mile and 0-60 of a test do not always agree in this simple model: 0-60 leads
  const goal=M.info.real&&M.sp.t60;return goal?clamp(v4pRun(M,25).t60/goal,1,1.1):1;}
 export function v4pEnv(sim,car,c){ // live scales from your tuning, upgrades and tyres (the fit is for the car as tested)
- const raw=Object.assign({},CAR.base,car.base||{},tuneOf(sim,car.id)||{}),st=Object.assign({},CAR.base,car.base||{}),L=k=>upLevel(sim,k);
+ const raw=Object.assign({},CAR.base,car.base||{},tuneIn(sim,car)),kit=kitOf(sim,car),st=Object.assign({},CAR.base,car.base||{}),L=k=>upLevel(sim,k);
  const ty=TYRES[lookOf(sim,car).tyre]||TYRES.sport,ty0=TYRES[(car.look&&car.look.tyre)||'sport']||TYRES.sport,drag=!!(c&&c.gm==='drag');
  const dt=v42DriftTyres(sim,car,c),tg=drag||ty===TYRES.drift?1:ty.g/ty0.g; // v4.2: drift tyres (Drift mode or the Drift compound) spin up and launch slower than the tested car
- const e={p:clamp((+raw.power||1)/(+st.power||1),0.1,5)*(1+0.08*L('engine')),m:clamp((+raw.mass||1)/(+st.mass||1),0.3,3),
-  vk:clamp((+raw.maxSpeed||1)/(+st.maxSpeed||1),0.3,3)*(1+0.04*L('engine'))*(ty.vs||1),mu:tg*(1+0.06*L('tires')),muCap:dt?V42_DCAP*(1+0.06*L('tires')):0,drive:v27DriveOf(sim,car),bk:clamp((+raw.brake||1)/(+st.brake||1),0.3,1.1),
+ const I=kit.hp?v4pInfo(sim,car):null,more=I?1+kit.hp/I.sp.hp:1; // power of the parts
+ const e={p:clamp((+raw.power||1)/(+st.power||1),0.1,5)*(1+0.08*L('engine'))*more,m:clamp(((+raw.mass||1)+kit.kg)/(+st.mass||1),0.3,3),fd:kit.final,
+  vk:clamp((+raw.maxSpeed||1)/(+st.maxSpeed||1),0.3,3)*(1+0.04*L('engine'))*(ty.vs||1)*(I&&!I.real?Math.cbrt(more):1)/kit.final,mu:tg*(1+0.06*L('tires')),muCap:dt?V42_DCAP*(1+0.06*L('tires')):0,drive:v27DriveOf(sim,car),bk:clamp((+raw.brake||1)/(+st.brake||1),0.3,1.1),
   air:sim.as48?1:clamp((+raw.drag||0.18)/(+st.drag||0.18),0.1,5)}; // 5.3: the drag slider is the car's drag area, as a share of the tested car's
  const loose=v48OffTrack(sim,c&&c.track?c.track:sim.save.track);
  if(c&&!sim.as48&&!loose&&['ta','race','drag'].includes(c.gm)){ // on asphalt a launch is the tested one, a touch quicker, whatever tires the drive mode brings: the drag strip always did it so. Upgrades and the car's own tune still count
-  const M=v4pModelOf(sim,car);e.go=QUICK*(HOOKS[car.id]||1)/Math.max(1,tg);e.p*=QUICK*(PUSH[car.id]||1)*(M.late??=v4pLate(M));}
+  const M=v4pModelOf(sim,car);e.go=QUICK*(HOOKS[car.id]||1)/Math.max(1,tg);e.p*=QUICK*(PUSH[car.id]||1)*(M.late??=v4pLate(M));e.mu*=kit.grip;}
  if(loose){e.mu*=V48.offG;if(v48Road(car)){e.mu*=0.8;e.p*=0.8;e.vk*=0.9;}}
  return e;}
 export function v4pReal(sim,c){if(!c)return false;if(c.gm==='drag')return true;const o=sim.save.opts.acc||'auto';if(o==='arcade')return false;return c.gm==='ta'||c.gm==='race'||c.gm==='drift';}

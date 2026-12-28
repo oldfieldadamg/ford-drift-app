@@ -46,7 +46,7 @@ kc in kN/m^(n+1), kf in kN/m^(n+2), phi in degrees. The costs are for the first 
 
 ## A tyre that slides sideways: slide or tip
 
-Adam, Dec 25: a real Bronco sliding sideways that fast "likely would have dug in and flipped", the sand should pile up "like a bow wake" as the sideways force rises, and the roof should leave marks. This is in the crawling model only, which also drives in high range in the off-road park, on the rock trail and at the river.
+Adam, Dec 25: a real Bronco sliding sideways that fast "likely would have dug in and flipped", the sand should pile up "like a bow wake" as the sideways force rises, and the roof should leave marks. The whole of it is in the crawling model, which also drives in high range in the off-road park, on the rock trail and at the river. The push and the wave are in the ordinary high range too, see below.
 
 On hard ground a sliding tyre pulls no harder than its grip, 0.68 on dirt and 0.95 on slickrock. The Bronco goes over at about 1.2 g and the Raptor R at 1.3, so there they slide, as real ones do. In soft ground a tyre stands in a furrow and pushes earth along with its side. The push for each tyre (`wallOf`), with d the depth of its lowest point under the ground beside it, w the width of the ground there and v the speed sideways:
 
@@ -128,11 +128,40 @@ Now a small picture of how far away the cars are (`render/cover.js`) hides what 
 - How far a wave of earth goes along with a tyre (0.3 to 1.2 m), that it stands at 31 degrees, and how far a sliding body shoves earth (6 to 36 cm in a step).
 - The wind blows at 4.9 to 8.1 m/s. No figure for the wind that lifts this kind of dust has been checked.
 
+## The same earth in high range
+
+Adam, Dec 27: "Roll in the real friction, account for some adder as dirt piles up from plowing or sliding but it's likely nonlinear with time and speed". So on dirt outside Drift a tyre holds with
+
+    F = 0.68 x N (0.65 once it slides) + W,   W = still(d, heap) + fast(d) x v^2
+
+N is the load on the wheel, W the push of the earth from "slide or tip" above (`wallOf`), v the speed sideways, d how deep the tyre stands under the ground beside it. W is not a number that was tuned: it is the formula of the crawling model with the same soil. It works against the slide at each wheel (`shoved` in `dirt.js`). It is not in proportion to speed or time:
+
+- **Speed**: v squared, because the earth has to be got moving.
+- **Time**: a truck that slides leans on its outer tyres, they sink deeper, and the wave in front of them grows until as much slips around its ends as comes on. Thrown sideways at 40 mph beside the road, the front outer tyre goes from 4 to 7 cm deep and its wave from 4 to 13 cm within 0.35 s; its push grows by half. The tyre behind it soon runs in its furrow and has nothing to push.
+- **Ground**: a road has 1.5 cm of loose earth, the field beside it up to 25 cm.
+
+The Raptor R thrown exactly sideways, no gas. Slowing in g over the first half second; in brackets the most that W has in it, from an eighth of a second on:
+
+| mph | Road, 1.5 cm loose | 5 cm loose | Beside the road, 25 cm |
+|---|---|---|---|
+| 15 | 0.70 (0.03) | 0.84 (0.10) | 0.86 (0.10) |
+| 30 | 0.73 (0.08) | 1.01 (0.35) | 1.06 (0.35) |
+| 45 | 0.79 (0.11) | 1.27 (0.51) | 1.46 (0.69) |
+| 60 | 0.88 (0.19) | 1.69 (0.89) | 2.21 (1.41) |
+
+That is less than the 1.62 g on average of cars that slid into soil before they tripped [6], up to about 45 mph; at 60 mph beside the road it is more, because a real tyre would ride up on the earth or the truck would tip.
+
+In an ordinary corner on the road a tyre slides sideways at a few mph only, and W stays below 0.1 g. The racing line and the opponents count on 0.68 alone.
+
+What came with it: brakes and gas of opponents, and the red zones of the racing line, stop at the same 0.68. The brakes no longer let go below 5 mph, which made a truck creep down a 60% hill. Below 34 mph (was 30) full steering and full gas are a donut. Stickier rubber helps little on loose ground (`SOFTER` in `grip.js`, our own choice). A simulated driver takes 73 to 78 s for a lap of Badlands instead of 59 to 66.
+
+**Drift on dirt keeps its grip of up to 1.2.** Its tyres have other made-up numbers, and with 0.68 the Raptor R cannot hold a drift with the gas.
+
 ## Not in it
 
-- Grip does not change with the soil. Dirt still has about 1 g (`Grip on dirt`), so trucks climb out of holes and through sand more easily than real ones.
+- In high range, grip does not change with the soil: 0.68 everywhere on dirt.
 - Mud pits of the other dirt tracks keep the drag they had (`v48LiqStep` in `terrain.js`), so pressing a rut there costs nothing extra. In the park mud has a model of its own: `docs/mud.md`.
-- Tipping in soft ground, the wave and the marks of the body are missing where the crawling model does not drive: high range on Badlands, the Dirt Test Track, the Truck Proving Ground and own tracks.
+- Tipping in soft ground and the marks of the body are missing where the crawling model does not drive: high range on Badlands, the Dirt Test Track, the Truck Proving Ground and own tracks. The push of the earth is there, but a truck that slides sideways off the road at 45 mph or more, where a real one may go over, only slows down hard.
 - Trees and rocks that a truck slides into only slow it down; they do not trip it.
 - Opponents, the lead car and ghosts leave no ruts and do not feel the player's.
 

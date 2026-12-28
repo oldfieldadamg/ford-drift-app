@@ -1,5 +1,5 @@
 // What trips a truck in soft ground: a tyre that slides sideways ploughs, and the earth it shoves along pushes back, on its side and low down. On hard ground a sliding tyre never pulls harder than its grip,
-// too little to tip a truck; in deep sand it does from a bit over 20 mph on. The same earth is the wave of sand that is seen in front of the tyres. Only for crawler.js.
+// too little to tip a truck; in deep sand it does from a bit over 20 mph on. The same earth is the wave of sand that is seen in front of the tyres. For crawler.js, and for the tyres of high range on dirt (shoved() in dirt.js).
 // Formulas, sources and what is our own choice: docs/soft-ground.md. Lengths in metres, forces in N, unless a name says units.
 import { clamp } from './util.js';
 

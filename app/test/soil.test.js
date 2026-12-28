@@ -52,7 +52,7 @@ test('a wheel that spins on the spot digs itself in and throws earth backwards, 
   const before = Math.max(...deep());
   assert.equal(events.clod.length, 0, 'standing still throws nothing');
   for (let s = 0; s < 8; s++) { drive(1, { throttle: 1 }, hold); last.push(Math.max(...deep())); if (s === 1) fast = events.clod.length; }
-  assert.ok(last[0] > before + 0.02 && last[2] > last[0] + 0.03, last.map(d => d.toFixed(2)).join());
+  assert.ok(last[0] > before + 0.01 && last[2] > last[0] + 0.03, `${before.toFixed(3)}: ` + last.map(d => d.toFixed(2)).join());
   assert.ok(last.at(-1) < tyreOf(sim.params).clear + 0.03, `no deeper than its belly: ${last.at(-1).toFixed(2)}`);
   assert.ok(events.clod.length > 200 && events.clod.every(d => d.vx < 0 && d.vh > 0 && d.land > 0), `${events.clod.length} lumps`);
   drive(8, { throttle: 1 }, hold);

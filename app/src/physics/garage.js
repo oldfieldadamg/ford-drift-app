@@ -1,10 +1,11 @@
-// What the garage shows and changes: figures, paint, looks, tyres and upgrades. No screen here.
-import { TYRES } from './car-data.js';
-import { colorOf, curCar, effParams, lookOf, mayDrive, refreshParams, setLook, upLevel, v27DriveOf, v27DriveOfDefault, v48HasOffMode, v48NoKit } from './cars.js';
+// What the garage shows and changes: figures, paint, looks, tyres and parts. No screen here.
+import { CAR, TYRES } from './car-data.js';
+import { colorOf, curCar, effParams, lookOf, mayDrive, refreshParams, setLook, v27DriveOf, v27DriveOfDefault, v48HasOffMode, v48NoKit } from './cars.js';
 import { v4pStop } from './brakes.js';
 import { placeOf } from './chassis.js';
 import { V42_DCAP, V4P_TPL, v4pAutoCls, v4pEnv, v4pInfo, v4pModelOf, v4pRun } from './drivetrain.js';
 import { persist } from './events.js';
+import { fitted, isFree, kitOf, modeUnder, partsFor, trial, tuneIn } from './parts.js';
 import { v26Ensure } from './settings.js';
 import { sizesOf } from './tyre-size.js';
 import { clamp } from './util.js';
@@ -12,16 +13,6 @@ import { clamp } from './util.js';
 export const COLORS = [['Race Red', '#b3090b'], ['Oxford White', '#f1f1f1'], ['Shadow Black', '#17181a'], ['Grabber Blue', '#1d8fe0'], ['Yellow Splash', '#f2cc00'], ['Code Orange', '#ff6a13'], ['Carbonized Gray', '#6b7078'], ['Eruption Green', '#6fbf1d']];
 export const STRIPE_COLS = [['White', '#f4f4f4'], ['Black', '#141416'], ['Silver', '#a9adb3'], ['Gunmetal', '#4a4e55'], ['Race Red', '#c10d10'], ['Grabber Blue', '#1d8fe0'], ['Ford Blue', '#0a2a8a'], ['Gold', '#c8a23a'], ['Orange', '#ff6a13'], ['Yellow', '#f2cc00']];
 export const DRIVES = { rwd: 'RWD (rear-wheel drive)', fwd: 'FWD (front-wheel drive)', awd: 'AWD (all-wheel drive)' };
-const UPGRADES = [
-  { k: 'engine', name: 'Supercharger Package', desc: '+8% power and +4% top speed per level' },
-  { k: 'tires', name: 'Performance Tyres', desc: '+6% grip per level (more control)' },
-  { k: 'susp', name: 'MagneRide Dampers', desc: '+12% stability, +5% response per level' },
-  { k: 'steer', name: 'Steering Rack', desc: '+5% steering rate per level' },
-  { k: 'turbo', name: 'Nitrous Boost', desc: 'Level 1 unlocks a nitrous boost (Shift) in time attack, race and drag. More levels: stronger, faster recharge. Not used in Drift mode' },
-  { k: 'kit', name: 'Drift Kit', desc: '+10% drift score per level' },
-];
-export const MAX_LEVEL = 5;
-export const upCost = level => Math.round(150 * Math.pow(level + 1, 1.8) / 10) * 10;
 const GEARBOX = {
   mustang: '7-speed dual-clutch', chevrolet_corvette_c8: '8-speed dual-clutch', ford_gt_2017: '7-speed dual-clutch', ford_gt40_1968: '5-speed manual', f150_raptor_r: '10-speed automatic',
   toyota_ae86_trueno: '5-speed manual', bmw_525i_e34_1990: '5-speed manual', nissan_silvia_s13_1992: '5-speed manual', redbull_rb22_2026: '8-speed sequential', porsche_911_gt3rs_992_2023: '7-speed PDK (dual-clutch)', porsche_911_turbo_s_2021: '8-speed PDK (dual-clutch)', ford_mustang_gtd_2025: '8-speed dual-clutch',
@@ -43,11 +34,12 @@ export function retuned(sim) {
   refit(sim);
   persist(sim);
 }
-/** Brings the run that is going on up to date with the tune and the upgrades: its engine and brakes keep numbers of their own. */
+/** Brings the run that is going on up to date with the tune and the parts: its engine and brakes keep numbers of their own. */
 export function refit(sim) {
   refreshParams(sim);
   const c = sim.G;
   if (!c || c.car !== curCar(sim)) return;
+  c.free ||= !!sim.save.free?.[c.car.id];
   if (c.v4p && c.v4pE) c.v4pE = v4pEnv(sim, c.car, c);
   if (c.v4pB) c.v4pB.E = v4pEnv(sim, c.car, c);
 }
@@ -84,9 +76,9 @@ export function createGarage(sim) {
     get car() { const { id, name, desc = '', author = '', len, h } = cur(); return { id, name, desc, author, len, h }; },
     /** The car itself, for its sound. */
     get raw() { return cur(); },
-    /** The car's figures with its tune and upgrades: [[text, share of the bar]]. */
+    /** The car's figures with its tune and parts: [[text, share of the bar]]. */
     figures() {
-      const b = effParams(sim), bars = [[`Power ${Math.round(b.power * 1.25)} hp`, b.power / 800], [`Top speed ${Math.round(b.maxSpeed * 0.22)} mph`, b.maxSpeed / 1000], [`Grip ${(b.grip / 1.4).toFixed(1)}/10`, b.grip / 14], ['Agility', b.steerRate / 4], ['Off-road', b.offroad]];
+      const c = cur(), b = effParams(sim), stock = +c.base?.power || CAR.base.power, hp = v4pInfo(sim, c).sp.hp * (+tuneIn(sim, c).power || stock) / stock + b.kit.hp, bars = [[`Power ${Math.round(hp)} hp`, hp / 1000], [`Top speed ${Math.round(b.maxSpeed * 0.22)} mph`, b.maxSpeed / 1000], [`Grip ${(b.grip / 1.4).toFixed(1)}/10`, b.grip / 14], ['Agility', b.steerRate / 4], ['Off-road', b.offroad]];
       return bars.map(([text, share]) => [text, clamp(share, 0, 1)]);
     },
 
@@ -117,26 +109,53 @@ export function createGarage(sim) {
       retuned(sim);
     },
 
-    /** on: it counts now. false when there is none yet, or when the player has taken it off. idle: why it changes nothing in the race type picked, or ''. */
-    upgrades() {
-      const { list, where } = unused(sim), drift = (sim.save.gm?.mode || 'drift') === 'drift';
-      const idle = { steer: list.includes('steerRate'), susp: list.includes('yawResp') && !(sim.P.stability > 0), turbo: drift, kit: !drift };
-      return UPGRADES.map(u => { const level = clamp(Math.floor(+part('up')[u.k] || 0), 0, MAX_LEVEL); return { ...u, level, on: upLevel(sim, u.k) > 0, cost: level < MAX_LEVEL ? upCost(level) : null, idle: idle[u.k] ? `Changes nothing in ${where} with this tune.` : '' }; });
+    /** The parts of the shop for this car: [{ id, n: name, g: group, price, have, on, off: names of the parts that come off when it goes on, idle: why it changes nothing where the car drives next, or '', ... }], see catalog.js. */
+    parts() {
+      const all = partsFor(cur()), own = save().parts?.[cur().id] || {}, { drift, dirt } = placeOf(sim);
+      const idle = p => (p.diff && (drift || dirt) ? `${drift ? 'In Drift the differential' : 'On dirt this one'} is locked anyway, until you set it under SETUP.` : p.grip && (drift || dirt) ? `Changes nothing ${drift ? 'in Drift' : 'on dirt'}, where the drive mode brings its own tyres.` : (p.shot && drift) || (p.air && (drift || dirt)) ? `Changes nothing ${drift ? 'in Drift' : 'on dirt'}.` : '');
+      return Object.entries(all).map(([id, p]) => ({ ...p, id, idle: idle(p), have: own[id] !== undefined, on: !!own[id], off: Object.keys(own).filter(k => own[k] && k !== id && p.slot && all[k]?.slot === p.slot).map(k => all[k].n) }));
     },
-    /** Buys one level. Says whether it worked: never without the credits, never past the last level. */
-    buy(k) {
-      const u = this.upgrades().find(x => x.k === k);
-      if (!u || u.cost == null || !pay(u.cost)) return false;
-      part('up')[k] = u.level + 1;
-      delete part('upOff')[k];
-      retuned(sim);
+    /** Buys a part and puts it on. Says whether it worked. */
+    buy(id) {
+      const p = this.parts().find(x => x.id === id);
+      if (!p || p.have || !pay(p.price)) return false;
+      this.fit(id, true, true);
       return true;
     },
-    /** Takes an upgrade off the cars, or puts it back. Its levels stay bought. */
-    fit(k, on) {
-      if (!this.upgrades().some(u => u.k === k && u.level)) return;
-      if (on) delete part('upOff')[k]; else part('upOff')[k] = 1;
+    /** Puts a part on or takes it off. It stays the player's. */
+    fit(id, on, bought) {
+      const own = part('parts')[cur().id] || {};
+      if (!bought && own[id] === undefined) return;
+      part('parts')[cur().id] = fitted(own, partsFor(cur()), id, on);
       retuned(sim);
+    },
+    /** What would be on the car with this part, or without it. Without an id: what is on it now. */
+    with(id, on = true) { return id === undefined ? { ...save().parts?.[cur().id] } : fitted(save().parts?.[cur().id], partsFor(cur()), id, on); },
+    /** Free build: every slider is open without parts, and runs stay off the online boards. */
+    get free() { return isFree(sim); },
+    setFree(on) {
+      const { id } = cur();
+      if (on) part('free')[id] = 1;
+      else {
+        delete part('free')[id];
+        setLook(sim, cur(), { tyre: modeUnder(sim, cur()).ty || 'sport' });
+        if (!Object.hasOwn(this.drives, save().driveBy?.[id])) delete part('driveBy')[id];
+      }
+      retuned(sim);
+    },
+    /** Which wheels may be driven here: { id: name }. All in Free build, two or four in a truck. */
+    get drives() {
+      const own = v27DriveOfDefault(cur()), may = isFree(sim) ? Object.keys(DRIVES) : own === 'awd' && v48HasOffMode(cur()) ? ['rwd', 'awd'] : [];
+      return Object.fromEntries(may.map(k => [k, DRIVES[k]]));
+    },
+    /** What the car does with these parts, or with those on it now, like a road test: { hp, kg, t60, q: s, trap: mph }. With nitrous the bottle is open. Some 20 ms. */
+    sprint(parts) {
+      const c = cur(), own = trial(sim, c, { parts }), M = v4pModelOf(sim, c), stock = +c.base?.power || CAR.base.power;
+      own.save.lookBy = { ...save().lookBy, [c.id]: { ...save().lookBy?.[c.id], tyre: 'sport' } }; // on asphalt, whatever tyres the drive mode brings
+      const e = v4pEnv(own, c, { gm: 'drag', track: 'drag' }), kit = kitOf(own, c), hp = M.sp.hp * (+tuneIn(own, c).power || stock) / stock + kit.hp;
+      if (kit.shot) e.p *= 1 + kit.shot / hp;
+      const { t60, q, trap } = v4pRun(M, 40, e);
+      return { hp, kg: M.kg * e.m, t60, q, trap };
     },
     /** May the car in use, or the one with this id, drive this track? See mayDrive in cars.js. */
     allowed(track, id) { return !id || sim.CARS[id] ? mayDrive(sim, id ? sim.CARS[id] : cur(), track) : 'never'; },

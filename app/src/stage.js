@@ -45,7 +45,9 @@ export function createStage(canvas, scenery) {
   renderer.early = (gl, camera, width, height) => { hollows.prepare(gl, camera); cover.prepare(gl, camera, renderer.scene.children.filter(o => o.isGroup && o !== track.group && o !== river?.group), !inside && smoke.count > 0, width, height); };
   canvas.addEventListener('webglcontextlost', surfaces.photos.lost);
   renderer.scene.add(marks.mesh, leaves.mesh, hollows.mesh, ...earth.meshes, smoke.mesh, life.mesh, guide.mesh);
-  let tall; // height of the car
+  let tall, room, outside; // tall: height of the car. room: the shop, while the car stands in it. outside: { sky, env, wet } of the track
+  /** The light on the car. */
+  function shine({ sky, env, wet, glare }) { kinds.setEnv(env, glare, !!room); surfaces.light(sky, wet ? 1 : 0); kinds.grime.light(sky); }
   const middle = state => state._g34?.h || 5; // height of the centre of gravity
   return {
     renderer,
@@ -55,7 +57,7 @@ export function createStage(canvas, scenery) {
     ground: { mark: d => marks.add(d, (x, y, z) => track.land.under(x, y, z + DRAWN)), rut: earth.rut, clod: earth.clod, clear() { marks.clear(); rubber.clear(); earth.clear(); }, get count() { return { ...earth.count, net: hollows.count }; } }, // what the tyres leave behind
     get hills() { return hills; }, // for the camera
     spot: () => renderer.spot(tall), // for what the HUD shows at the car
-    get cockpit() { return cockpit.now; }, life, // for the checks
+    get car() { return car; }, get cockpit() { return cockpit.now; }, life, // for the checks
     get land() { return track.land; }, get crowd() { return track.crowd; }, // [[x, y]] where people stand
     /** key: track id. Returns the reflections, which the other cars need too. */
     setTrack(sim, key, weather, zones, world) {
@@ -74,15 +76,14 @@ export function createStage(canvas, scenery) {
     setLight(sim, weather) {
       const theme = themeOf(place, sim.track.theme), sky = skyFor(theme, weather), env = renderer.setSky(sky);
       photographed = theme.photos;
-      kinds.setEnv(env);
       drawn = 0;
       cockpit.light(sky, env);
       wet = weather.sky === 'rain';
-      surfaces.light(sky, wet ? 1 : 0);
+      outside = { sky, env, wet };
+      if (!room) shine(outside);
       smoke.light(sky);
       earth.light(sky);
       leaves.light(sky);
-      kinds.grime.light(sky);
       river?.light(sky);
       lamps = lampPower(weather);
       kinds.setLamps(lamps);
@@ -94,10 +95,25 @@ export function createStage(canvas, scenery) {
       const made = createCar(model, kinds, this.insideOf(model, id), id && (() => afterFirst.then(() => loadShade(id))));
       if (extra) made.group.add(extra);
       if (id) afterFirst.then(() => cockpit.prepare(id));
-      if (car) { renderer.scene.remove(car.group); car.dispose(); }
-      renderer.scene.add((car = made).group);
+      if (car) { car.group.removeFromParent(); car.dispose(); }
+      (room || renderer).scene.add((car = made).group);
       shown = model;
       feet = feetOf(model.meta.wheels, model.meta.dims.len, model.meta.dims.wid);
+    },
+    /** Puts the car into a room, from shop/room.js, or with nothing back onto its track. */
+    stand(next) {
+      if (next === room) return;
+      room = next;
+      renderer.enter(room && { scene: room.scene, prepare: camera => room.prepare(camera, shown.meta.dims, car) });
+      if (car) (room || renderer).scene.add(car.group);
+      shine(room || outside);
+    },
+    /** The car in that room. view: { eye, target, fov, aside, near }. */
+    drawIn(sim, pose, view) {
+      car.update(pose, { lock: sim.lock, hand: false, boosting: false, braking: false, cgHeight: 5, inside: false, open: false });
+      kinds.grime.update(false, car.inner, car.wheels, 0);
+      surfaces.lamps(0, pose, sim.state.car.len, shown.meta.dims, false);
+      renderer.draw(view, [0, 0, 0]);
     },
     /** Paint, stripes, wheels and ride height: of the car in use, or of one in the Workshop. */
     dress(sim, { id, look, paint, ride, builtin } = sim.car) {
@@ -157,7 +173,7 @@ export function createStage(canvas, scenery) {
       begin();
       if (++drawn === 3 && opts.detail !== false) { // the shadows are there, and the player still waits for the start
         const env = renderer.lookAround([pose.x, pose.z, pose.y], renderer.scene.children.filter(o => o.isGroup && o !== track.group && o !== river?.group || o === smoke.mesh || o === marks.mesh));
-        if (env) { kinds.setEnv(env); mirrored(env); }
+        if (env) { outside.env = env; kinds.setEnv(env); mirrored(env); }
       }
       renderer.draw(view, [pose.x, pose.z, pose.y], inside && { ...cockpit.draw(state, pose, view, { engine: { rpm: sound.revs.rpm, red: sound.revs.engine.red }, mirrors: opts.mirrors !== false, aspect: renderer.aspect }, dt), thin: on => { track.thin(on); hollows.thin(on); guide.hide(on); } });
     },

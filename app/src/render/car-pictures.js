@@ -23,7 +23,7 @@ export function materialsFor(model, kinds) {
     return m;
   };
   return {
-    of: k => (looks[k]?.[0] && model.picture ? shown(k) : kinds[k] || plain),
+    of: k => (model.picture && (looks[k]?.[0] ? shown(k) : model.liveryOf?.(k, kinds, textureOf(model)))) || kinds[k] || plain,
     dispose(all) { for (const k in own) { own[k].dispose(); delete own[k]; } if (all) known.get(model)?.dispose(); },
   };
 }

@@ -89,8 +89,8 @@ export function incline(state, track, dt) {
   };
 }
 
-/** Boost is nitrous from the garage, and never in Drift or while the crawling model drives a truck. */
-export const hasBoost = (state, save) => !!state.gm && state.gm !== 'drift' && !state.crawl && (save.up?.turbo || 0) > 0 && !save.upOff?.turbo;
+/** Boost is nitrous from the shop, and never in Drift or while the crawling model drives a truck. */
+export const hasBoost = (state, shot) => !!state.gm && state.gm !== 'drift' && !state.crawl && shot > 0;
 
 /** The scale of the rev counter for an engine with this redline: { max, marks }, in revs per minute. */
 export function tachScale(redline) {

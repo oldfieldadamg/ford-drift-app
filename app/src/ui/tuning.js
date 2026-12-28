@@ -1,7 +1,10 @@
-// The TUNING page, also beside the road during a run (T). The rules are in physics/tuning.js. It is loaded when it is opened (tuning-door.js).
+// The SETUP page, also beside the road during a run (T): five simple settings, or every slider that the parts on the car open. The rules are in physics/tuning.js and simple.js. It is loaded when it is opened (tuning-door.js).
+// On a phone it is a strip along the bottom edge in the menu (.strip in shop.css), and what the test drive says stands beside the car (.told in menu.js).
 import { TYRES } from '../physics/car-data.js';
 import { SETUP_KEYS } from '../physics/chassis.js';
-import { DRIVES } from '../physics/garage.js';
+import { find } from '../physics/catalog.js';
+import { openShelves } from '../physics/parts.js';
+import { simple, STEPS } from '../physics/simple.js';
 import { paramText } from '../physics/tuning.js';
 import { ask } from './ask.js';
 import { aidText } from '../physics/aids.js';
@@ -9,12 +12,19 @@ import { button, check, choice, el, onTap, parts, slider } from './dom.js';
 import { SETUP_HELP } from './setup-help.js';
 import { readout } from './test-drive.js';
 import { groupOf, groupsOf, IN } from './tuning-door.js';
+import './garage.css';
+import './shop.css';
 
+openShelves(find);
+
+const PAIRS = { psi: 'Tyre pressure', cam: 'Camber', spr: 'Springs', arb: 'Roll bars', dmp: 'Shocks' }; // sliders for front and rear that stand side by side
+const OTHERS = { ride: 'Ride height', lockP: 'Differential lock', lockC: 'Differential lock', preload: 'Preload', bbias: 'Brake bias' };
 const share = v => `${v >= 1 ? '+' : ''}${Math.round((v - 1) * 100)}%`;
 
 /** group: a name from GROUPS, the part to show. menu: true for the page in the menu, which also says what it is about and can share a tune. */
 function tuningPart(game, redraw, group, menu) {
   const { garage, tuning } = game.sim, tyre = TYRES[garage.tyre] || TYRES.sport, drive = garage.drive, presets = tuning.presets(), every = tuning.sliders(), at = s => { const i = (IN[group] || []).indexOf(s.def.k); return i < 0 ? 99 : i; }, sliders = every.filter(s => groupOf(s.def.k) === group).sort((a, b) => at(a) - at(b));
+  const paired = k => PAIRS[k.slice(0, -1)] && every.some(s => s.def.k === k.slice(0, -1) + (k.endsWith('F') ? 'R' : 'F'));
   const again = () => { game.dressed(); redraw(); };
   const chip = p => el('span.chipbox', {}, el('button.chip', { key: `tune-${p.key}`, title: p.about, 'aria-pressed': p.on, onclick: () => { tuning.use(p.key); again(); } }, p.name),
     p.own && el('button.icon', { key: `rename-${p.key}`, 'aria-label': `Rename ${p.name}`, title: 'Rename', onclick: () => rename(p) }, '\u270E'),
@@ -38,14 +48,27 @@ function tuningPart(game, redraw, group, menu) {
     redraw();
   }
 
+  /** A slider with a button at each end, for one step. */
+  function stepped(what) {
+    const line = slider(what), thumb = line.querySelector('.slide'), i = thumb.firstChild, by = n => () => { const v = +i.value; if (n > 0) i.stepUp(); else i.stepDown(); if (+i.value !== v) { i.oninput(); i.onchange(); } };
+    const less = el('button.icon', { key: `less-${what.key}`, 'aria-label': `${what.label}: less`, onclick: by(-1) }, '\u2212'), more = el('button.icon', { key: `more-${what.key}`, 'aria-label': `${what.label}: more`, onclick: by(1) }, '+');
+    if (what.says) line.querySelector('b').textContent = what.says;
+    const box = el('div.stepped');
+    thumb.replaceWith(box);
+    box.append(less, what.ends ? el('div.ends', {}, thumb, el('small', {}, what.ends[0]), el('small', {}, what.ends[1])) : thumb, more);
+    return line;
+  }
+  /** What the car has no part for. */
+  const locked = (name, part) => el('div.field.locked', {}, el('div.top', {}, el('b', {}, name)), el('span', {}, part.have ? `Needs ${part.n}, which you have taken off.` : `Needs ${part.n}.`), menu && button('SHOP', { key: `shop-${part.id}`, 'aria-label': `${part.n} in the shop`, onclick: () => game.shop(part.id) }));
+
   const all = [];
   const refresh = () => all.forEach(f => f());
   const rows = sliders.map(({ def, value, back, backText, changed, idle }) => {
     const f = def.f || 1, step = def.dstep || def.step, near = v => Math.round(v * f / step) * step;
     const undo = el('button.icon', { key: `revert-${def.k}`, title: `Back to ${tuning.reference} (${backText})`, 'aria-label': `${def.label}: back to ${backText}`, hidden: !changed, onclick: () => { tuning.revert(def.k); again(); } }, '\u21BA');
     all.push(() => { undo.hidden = !tuning.sliders().find(s => s.def.k === def.k)?.changed; });
-    const line = slider({
-      label: def.label, help: idle ? [el('b.warn', {}, idle), ` ${def.desc}`] : def.desc || SETUP_HELP[def.k], key: `p-${def.k}`, min: near(def.min), max: near(def.max), step, value: value * f, extra: undo, show: v => paramText(def, v / f),
+    const line = stepped({
+      label: def.label, says: paired(def.k) ? (def.k.endsWith('F') ? 'Front' : 'Rear') : undefined, help: idle ? [el('b.warn', {}, idle), ` ${def.desc}`] : def.desc || SETUP_HELP[def.k], key: `p-${def.k}`, min: near(def.min), max: near(def.max), step, value: value * f, extra: undo, show: v => paramText(def, v / f),
       oninput: v => { tuning.set(def.k, v / f); if (def.k === 'ride') game.dressed(); refresh(); }, onchange: () => redraw(),
     });
     return SETUP_KEYS.includes(def.k) ? onTap(line, def.label) : line;
@@ -59,30 +82,51 @@ function tuningPart(game, redraw, group, menu) {
       const undo = el('button.icon', { key: `aid-back-${k}`, title: `Back to ${aidText(k, usual)}`, 'aria-label': `${label}: back to ${aidText(k, usual)}`, hidden: !changed, onclick: () => set(usual) }, '\u21BA');
       return onTap(slider({ label, help, key: `aid-${k}`, min: 0, max: 10, step: 1, value, extra: undo, show: v => aidText(k, v), oninput: v => { tuning.setAid(k, v); undo.hidden = !tuning.aids().find(a => a.k === k).changed; }, onchange: () => redraw() }), label);
     });
-    return [el('p.note', {}, idle ? [el('b.warn', {}, 'ABS, traction and stability control work outside Drift, on asphalt. '), 'Each car keeps its own.'] : 'Each car keeps its own, in every drive mode.'), el('div.rows', {}, idle ? [...here, ...rows] : here)];
+    return [el('div.lane', {}, el('p.note', {}, idle ? [el('b.warn', {}, 'ABS, traction and stability control work outside Drift, on asphalt. '), 'Each car keeps its own.'] : 'Each car keeps its own, in every drive mode.'), el('div.rows', {}, idle ? [...here, ...rows] : here))];
   }
 
   const text = el('textarea', { key: 'tune-text', rows: 4, spellcheck: false, 'aria-label': 'Tune as text', placeholder: 'EXPORT puts the tune here as text. Paste one and press IMPORT to use it.' });
   if (group === 'aids') return aidsPart();
-  if (group === 'power' && tuning.diff) {
-    const { value, kinds } = tuning.diff, first = sliders.findIndex(s => s.def.k === 'lockP');
-    rows.splice(first, 0, onTap(choice({ label: 'Differential', key: 'diff', options: { ...(!value && { '': 'My own setting' }), ...kinds }, value, help: 'How the two driven wheels are tied together. Each kind sets the three sliders below it.', onchange: k => { tuning.setDiff(k); again(); } }), 'Differential'));
+  if (group === 'simple') {
+    const list = simple(tuning).sort((a, b) => !!a.needs - !!b.needs), five = list.map(({ id, name, low, high, help, value, needs, set }) => (needs ? locked(name, needs) : onTap(stepped({ label: name, help, key: `simple-${id}`, min: -STEPS, max: STEPS, step: 1, value, ends: [low, high], show: v => (v > 0 ? `+${v}` : v < 0 ? `\u2212${-v}` : '0'), oninput: v => { set(v); if (id === 'height') game.dressed(); }, onchange: () => redraw() }), name)));
+    return [
+      el('div.lane', {}, menu && list.length > 0 && list.every(s => s.needs) && el('div.field.asis', {}, el('span', {}, 'This car is as it came. Parts open its settings, and Free build opens them all, but stays off the online boards.'), button('FREE BUILD', { key: 'go-free', onclick: () => { garage.setFree(true); again(); } })), el('div.rows', {}, five.length ? five : el('p.note', {}, 'There is nothing simple to set on this car.')),
+        el('div.buttons', {}, button(`\u21BA BACK TO ${tuning.reference.toUpperCase()}`, { key: 'revert-simple', disabled: !every.some(s => s.changed), onclick: () => { tuning.revertAll(); again(); } }))),
+      readout(tuning, 'body'),
+    ].filter(Boolean);
   }
-  if (group !== 'mode') return [el('div.rows', {}, rows), group !== 'aids' && readout(tuning, group)].filter(Boolean);
+  let kinds;
+  if (group === 'power' && tuning.diff) {
+    const { value, kinds: list } = tuning.diff;
+    kinds = onTap(choice({ label: 'Differential', key: 'diff', options: { ...(!value && { '': 'My own setting' }), ...list }, value, help: 'How the two driven wheels are tied together. Each kind sets the three sliders below it.', onchange: k => { tuning.setDiff(k); again(); } }), 'Differential');
+  }
+  if (group !== 'mode') {
+    const boxes = [];
+    sliders.forEach(({ def }, i) => {
+      const k = def.k.slice(0, -1), name = paired(def.k) && PAIRS[k];
+      if (!name) boxes.push(rows[i]); else if (def.k.endsWith('F')) boxes.push(el('div.pair', { role: 'group', 'aria-label': name }, el('h3', {}, name), rows[i], rows[sliders.findIndex(s => s.def.k === `${k}R`)]));
+    });
+    if (group === 'power' && kinds) boxes.unshift(kinds);
+    const shut = tuning.shut().filter(p => p.opens.some(k => groupOf(k) === group)).map(p => locked([...new Set(p.opens.filter(k => groupOf(k) === group).map(k => PAIRS[k.slice(0, -1)] || OTHERS[k]))].join(', '), p));
+    return [el('div.lane', {}, el('div.rows', {}, boxes, shut, !boxes.length && !shut.length && el('p.note', {}, 'There is nothing to set here on this car.'))), readout(tuning, group)].filter(Boolean);
+  }
+  const free = garage.free, drives = garage.drives, mine = tuning.mine || tuning.driveModes().some(m => m.key === 'mine');
   return [
-    menu && el('p.note', {}, `Everything here is about the ${garage.car.name}. Upgrades are added on top. Changes are kept by themselves.`),
-    el('h2', {}, 'Drive modes'),
-    el('div.chips', {}, presets.filter(p => !p.own).map(chip)),
-    el('h2', {}, 'My tunes'),
-    el('div.chips', {}, el('button.chip', { key: 'tune-mine', 'aria-pressed': tuning.mine, title: 'The sliders as you last left them without a drive mode', onclick: () => { tuning.use('mine'); again(); } }, 'My sliders'), presets.filter(p => p.own).map(chip), el('button.chip.add', { key: 'tune-save', onclick: keep }, '+ SAVE AS CUSTOM')),
-    el('h2', {}, 'Set-up'),
-    el('div.rows', {},
-      choice({ label: 'Tyres', key: 'tyre', options: Object.fromEntries(Object.entries(TYRES).map(([k, t]) => [k, t.n])), value: garage.tyre, help: `${tyre.d} Grip ${share(tyre.g)}, dirt ${tyre.off >= 0 ? '+' : ''}${Math.round(tyre.off * 100)}.`, onchange: k => { garage.setTyre(k); again(); } }),
-      choice({ label: 'Driven wheels', key: 'drivetrain', options: { '': `The car\u2019s own (${drive.own.toUpperCase()})`, ...DRIVES }, value: drive.chosen, help: 'RWD: the throttle steers the car and holds drifts. AWD: launches well and digs out of slides. FWD: grips and pulls straight; slide it with the handbrake and by lifting off.', onchange: k => { garage.setDrive(k); again(); } }),
-      el('div.field', {}, button(`\u21BA REVERT ALL TO ${tuning.reference.toUpperCase()}`, { key: 'revert-all', disabled: !every.some(s => s.changed), onclick: () => { tuning.revertAll(); again(); } }), el('p', {}, '\u21BA beside a slider reverts just that one.')),
-    ),
-    menu && el('h2', {}, 'Share'),
-    menu && el('div.box', {}, text, el('div.buttons', {}, button('EXPORT', { key: 'export', onclick: () => { text.value = tuning.toText(); text.select(); } }), button('IMPORT', { key: 'import', onclick: () => { if (tuning.fromText(text.value)) again(); else wrong('That text is not a tune.'); } }))),
+    menu && el('p.note', {}, `Everything here is about the ${garage.car.name}. Changes are kept by themselves, for each drive mode.`),
+    el('div.lane', {},
+      el('h2', {}, 'Drive modes'),
+      el('div.chips', {}, presets.filter(p => !p.own).map(chip)),
+      el('h2', {}, 'My tunes'),
+      el('div.chips', {}, mine && el('button.chip', { key: 'tune-mine', 'aria-pressed': tuning.mine, title: 'The sliders as you last left them without a drive mode', onclick: () => { tuning.use('mine'); again(); } }, 'My sliders'), presets.filter(p => p.own).map(chip), el('button.chip.add', { key: 'tune-save', onclick: keep }, '+ SAVE AS CUSTOM')),
+      el('h2', {}, 'Set-up'),
+      el('div.rows', {},
+        el('div.field', {}, button(`\u21BA REVERT ALL TO ${tuning.reference.toUpperCase()}`, { key: 'revert-all', disabled: !every.some(s => s.changed), onclick: () => { tuning.revertAll(); again(); } }), el('p', {}, '\u21BA beside a slider reverts just that one.')),
+        check({ label: 'Free build', key: 'free', value: free, help: 'Opens every slider on this car without parts: power, weight, grip, any tyres and driven wheels. Runs in a free build stay off the online boards.', onchange: on => { garage.setFree(on); again(); } }),
+        free && choice({ label: 'Tyres', key: 'tyre', options: Object.fromEntries(Object.entries(TYRES).map(([k, t]) => [k, t.n])), value: garage.tyre, help: `${tyre.d} Grip ${share(tyre.g)}, dirt ${tyre.off >= 0 ? '+' : ''}${Math.round(tyre.off * 100)}.`, onchange: k => { garage.setTyre(k); again(); } }),
+        Object.keys(drives).length > 0 && choice({ label: 'Driven wheels', key: 'drivetrain', options: { '': `The car\u2019s own (${drive.own.toUpperCase()})`, ...drives }, value: drive.chosen, help: 'RWD: the throttle steers the car and holds drifts. AWD: launches well and digs out of slides. FWD: grips and pulls straight; slide it with the handbrake and by lifting off.', onchange: k => { garage.setDrive(k); again(); } }),
+      ),
+      menu && el('h2', {}, 'Share'),
+      menu && el('div.box', {}, text, el('div.buttons', {}, button('EXPORT', { key: 'export', onclick: () => { text.value = tuning.toText(); text.select(); } }), button('IMPORT', { key: 'import', onclick: () => { if (tuning.fromText(text.value)) again(); else wrong('That text is not a tune.'); } })))),
   ].filter(Boolean);
 }
 
@@ -90,6 +134,6 @@ function tuningPart(game, redraw, group, menu) {
 export function tuningPage(game, redraw, live, view) {
   if (live) return tuningPart(game, redraw, live, false);
   const groups = groupsOf(game);
-  if (!groups[view.part]) view.part = 'mode';
+  if (!groups[view.part]) view.part = 'simple';
   return [parts('What to tune', groups, view.part, id => { view.part = id; redraw(true); }), ...tuningPart(game, redraw, view.part, true)];
 }

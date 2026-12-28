@@ -93,10 +93,10 @@ test('the trail has the last seconds, also with broken numbers', () => {
 });
 
 test('the facts say what was driven, without the driver, and always fit', () => {
-  const sim = createSim({ ...data, save: { driver: 'Ann Lee', nameOk: 'secret', up: { engine: 2 }, tuneBy: { ford_gt_2017: { grip: 1.1 } }, car: 'ford_gt_2017' } });
+  const sim = createSim({ ...data, save: { driver: 'Ann Lee', nameOk: 'secret', parts: { ford_gt_2017: { mk2eng: 1 } }, tuneBy: { ford_gt_2017: { grip: 1.1 } }, car: 'ford_gt_2017' } });
   sim.start({ car: 'ford_gt_2017', track: 'fair', mode: 'ta' });
   const before = JSON.stringify(sim.save), facts = runFacts(sim, { car: 'ford_gt_2017', track: 'fair', mode: 'ta', weather: { sky: 'rain' } }), text = pack(facts);
-  assert.deepEqual([facts.where, facts.run.track, facts.run.mode, facts.run.weather.sky, facts.car.id, facts.car.upgrades.engine, facts.car.tune.grip], ['play', 'fair', 'ta', 'rain', 'ford_gt_2017', 2, sim.save.tuneBy.ford_gt_2017.grip]);
+  assert.deepEqual([facts.where, facts.run.track, facts.run.mode, facts.run.weather.sky, facts.car.id, facts.car.parts.mk2eng, facts.car.tune.grip], ['play', 'fair', 'ta', 'rain', 'ford_gt_2017', 1, sim.save.tuneBy.ford_gt_2017.grip]);
   assert.equal(JSON.stringify(sim.save), before, 'looking changes nothing');
   assert.ok(!/Ann Lee|secret/.test(text));
   const long = pack({ version: '5.5', ownTrack: 'x'.repeat(90000), settings: { a: 1 } });

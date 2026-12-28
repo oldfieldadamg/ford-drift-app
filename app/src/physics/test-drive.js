@@ -1,6 +1,6 @@
 // A silent test drive for the tuning page: what the set-up of a car does in a bend, out of it, off the gas and on the brakes. The same driving models as in a run, on an endless flat road or on flat, firm earth, in dry weather, without anything of the player's run.
 import { balance, chassisOf, placeOf } from './chassis.js';
-import { curCar, effParams, setTune, tuneOf } from './cars.js';
+import { curCar, effParams } from './cars.js';
 import { V4PU, v4pEnv, v4pModelOf, v4pReal, v4pState } from './drivetrain.js';
 import { looseGround } from './dirt.js';
 import { skidpad } from './grip.js';
@@ -26,7 +26,7 @@ function go({ sim, c, drift, dirt }, secs, input, see) {
     const inp = { steer: 0, throttle: 0, brake: 0, hand: false, boost: false, ...input(t, c) }, ca = Math.cos(c.a), sa = Math.sin(c.a);
     c.steer += clamp((inp.steer - c.steer), -12 * DT, 12 * DT);
     const along = c.vx * ca + c.vy * sa, across = -c.vx * sa + c.vy * ca, X = { ...flat, mx: P.maxSpeed, dirt, ofr: dirt ? P.dirtK : 0 };
-    const [vf, vl] = drift || dirt ? v46Step(sim, c, inp, along, across, gS, DT, { ...X, loose: drift ? null : looseGround(sim, c, gS, Math.hypot(along, across)) }) : roadStep(sim, c, inp, along, across, gS, DT, X);
+    const [vf, vl] = drift || dirt ? v46Step(sim, c, inp, along, across, gS, DT, { ...X, loose: drift ? null : looseGround(sim, c, gS) }) : roadStep(sim, c, inp, along, across, gS, DT, X);
     c.vx = vf * ca - vl * sa; c.vy = vf * sa + vl * ca; c.a += c.av * DT; c.sp = Math.hypot(vf, vl);
     if (dirt) jumpStep(sim, c, T, DT, { len: c.car.len || 48, wid: c.car.wid || 22 }, ca, sa, vf, 0, { ax: c.w46.ax, ay: c.w46.ay, h: g.h, mass: clamp(+P.mass || 1500, 500, 4500), front: g.b / g.L, turn: c.w46.each, lock: c.d46 }); // the load on each wheel
     if (see?.(t, c) === false) break;
@@ -38,7 +38,7 @@ const hold = (c, mph) => clamp((mph - c.sp * MPH) * 0.4 + 0.25, 0, 1), slide = c
 /** The parts of the test, each some 20 ms of work on a computer, so that a phone can do them one by one. Each adds its results to out. */
 const PARTS = [
   (sim, out, on) => { // a steady bend, steered as far as the tyres hold the most: on asphalt the last tenth turns the front ones past that (road.js)
-    const fast = FAST[on], full = on === 'dirt' ? 1 : 0.9;
+    const fast = FAST[on], full = on === 'dirt' ? 0.3 : 0.9; // on dirt more than that has all four tyres sliding, and then nothing on the car changes how hard it corners
     let n = 0, g = 0, spun = false;
     const c = go(newCar(sim, fast), 4, (t, s) => ({ steer: Math.min(full, t * 2), throttle: hold(s, fast) }), (t, s) => { if (t >= 2.5) { n++; g += Math.abs(s.w46.ay) / 9.81; } return !(spun = slide(s) > SPUN[on]); });
     out.side = spun ? 0 : g / n;
@@ -88,15 +88,11 @@ const DRIFTS = [
 ];
 
 /**
- * Drives all parts for the car in use with this tune where it drives now (placeOf in chassis.js), one for each call of the returned function, which gives the results when done, and until then undefined.
+ * Drives all parts for the car in use, sim: from trial() in parts.js, where it drives now (placeOf in chassis.js), one for each call of the returned function, which gives the results when done, and until then undefined.
  * Outside Drift { side: g, or 0 for a spin, spare: how much more grip the rear end has than the front one, %, not on dirt, exit: mph or 0 for a spin, lift: %, stop: feet, turn: % }.
  * In Drift { goes: s until it slides, angle: degrees, kept: mph after 4 s, swing: s, 0 if it never gets there }.
  */
-export function testDrive(sim, tune) {
-  const car = curCar(sim), kept = tuneOf(sim, car.id), { drift, dirt } = placeOf(sim);
-  let P;
-  setTune(sim, car.id, tune);
-  try { P = effParams(sim, car); } finally { setTune(sim, car.id, kept); }
-  const own = { ...sim, P }, out = {}, todo = drift ? [...DRIFTS] : [...PARTS];
+export function testDrive(sim) {
+  const { drift, dirt } = placeOf(sim), own = { ...sim, P: effParams(sim, curCar(sim)) }, out = {}, todo = drift ? [...DRIFTS] : [...PARTS];
   return () => { todo.shift()?.(own, out, dirt ? 'dirt' : 'road'); return todo.length ? undefined : out; };
 }
