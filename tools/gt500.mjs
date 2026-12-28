@@ -88,7 +88,7 @@ function steer({ c: [x, y], n }) {
 
 /** Triangles kept of all in a node, where that is not all of them. */
 const KEEP = [
-  [/Body_carpaint/, 0.7], [/Bumper.*_carpaint/, 0.62], [/Trunk_carpaint/, 0.4], [/Fender|Hood_carpaint/, 0.8], [/Door.*_carpaint/, 0.75],
+  [/Body_carpaint/, 0.67], [/Bumper.*_carpaint/, 0.62], [/Trunk_carpaint/, 0.4], [/Fender|Hood_carpaint/, 0.8], [/Door.*_carpaint/, 0.75],
   [/Bumper.*glossblack/, 0.4], [/Hood_glossblack/, 0.35], [/Wing/, 0.4], [/Body_glossblack/, 0.5], [/Mirror\.[LR]_gloss/, 0.6], [/Wipers/, 0.4], [/Taillight\./, 0.6],
   [/ExhaustTip/, 0.3], [/Exhaust|Fueltank|Diff/, 0.25], [/Subframe|Hub|arm|Swaybar|Tierod|Halfshaft|Shock|Radiator/, 0.25], [/Spring/, 0.2],
   [/Dash/, 0.4], [/Steer_/, 0.42], [/Seats/, 0.35], [/Seat/, 0.5], [/Sunvisor/, 0.3], [/Badge/, 0.55], [/Body_leather/, 0.45], [/Gauges/, 0.4], [/Stalk/, 0.5],
@@ -120,12 +120,15 @@ function split(p) {
   });
 }
 
+/** The fenders at the back keep every point: their bow is soft, and in low sun each missing one shows. */
+const held = p => (/Body_carpaint/.test(p.node) ? Uint8Array.from(p.pos, ([x, y, z]) => +(Math.abs(x) > 0.66 && y > 0.45 && y < 1.12 && z < 2.1)) : null);
+
 /** Fewer triangles, without moving a surface by more than a few millimetres. */
 function fewer(p) {
   const share = first(KEEP, p.node) ?? 1, count = p.idx.length / 3;
   if (share === 1 || count < 60 || p.shown || p.mat === GLASS || p.mat === TAIL || p.mat === LIGHT) return p.idx;
   const flat = Float32Array.from(p.pos.flat());
-  const [less, error] = ROUGH.test(p.node) ? MeshoptSimplifier.simplifySloppy(p.idx, flat, 3, null, Math.round(count * share) * 3, 0.05) : MeshoptSimplifier.simplifyWithAttributes(p.idx, flat, 3, Float32Array.from(p.nor.flat()), 3, [1, 1, 1], null, Math.round(count * share) * 3, /WheelBrake|Subframe|Hub|arm|Swaybar|Tierod|Halfshaft|Shock|Spring|Diff|Exhaust\.|Fueltank/.test(p.node) ? 0.05 : /_lambert1_/.test(p.node) ? 0.04 : /Wheel|ExhaustTip|Badge|Sunvisor|Seats|Body_leather/.test(p.node) ? 0.02 : 0.008, p.alone ? [] : ['LockBorder']);
+  const [less, error] = ROUGH.test(p.node) ? MeshoptSimplifier.simplifySloppy(p.idx, flat, 3, null, Math.round(count * share) * 3, 0.05) : MeshoptSimplifier.simplifyWithAttributes(p.idx, flat, 3, Float32Array.from(p.nor.flat()), 3, [1, 1, 1], held(p), Math.round(count * share) * 3, /WheelBrake|Subframe|Hub|arm|Swaybar|Tierod|Halfshaft|Shock|Spring|Diff|Exhaust\.|Fueltank/.test(p.node) ? 0.05 : /_lambert1_/.test(p.node) ? 0.04 : /Wheel|ExhaustTip|Badge|Sunvisor|Seats|Body_leather/.test(p.node) ? 0.02 : 0.008, p.alone ? [] : ['LockBorder']);
   if (process.argv.includes('--tell')) console.log(`  ${p.node}: ${count} to ${less.length / 3}, moved by up to ${(error * 100).toFixed(2)}%`);
   return less;
 }
