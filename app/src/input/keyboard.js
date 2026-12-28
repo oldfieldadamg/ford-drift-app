@@ -19,10 +19,14 @@ export function createKeyboard(page, onPress) {
     down.add(e.code);
     if (PRESS[e.code]) onPress(PRESS[e.code]);
     const long = LONG[e.code];
-    if (long) waits.set(e.code, setTimeout(() => { waits.delete(e.code); onPress(long); }, HOLD));
+    if (long) waits.set(e.code, { since: e.timeStamp, timer: setTimeout(() => { waits.delete(e.code); onPress(long); }, HOLD) });
   });
-  const drop = code => { clearTimeout(waits.get(code)); return waits.delete(code); };
-  page.addEventListener('keyup', e => { down.delete(e.code); if (drop(e.code)) onPress(`${LONG[e.code]}hint`); });
+  const drop = code => { const wait = waits.get(code); clearTimeout(wait?.timer); waits.delete(code); return wait; };
+  page.addEventListener('keyup', e => { // where a picture takes long, this can come before the timer although the key was held long enough
+    down.delete(e.code);
+    const wait = drop(e.code);
+    if (wait) onPress(e.timeStamp - wait.since >= HOLD ? LONG[e.code] : `${LONG[e.code]}hint`);
+  });
   page.addEventListener('blur', () => { down.clear(); for (const code of [...waits.keys()]) drop(code); });
   return {
     read: () => ({

@@ -69,6 +69,14 @@ export async function bookendChecks({ newPage, origin, check, shots }) {
     await page.tap('[data-bookend="next"]');
     await page.waitForFunction(() => game.bookends.now === 'before' && game.sim.state.track !== 'laguna', null, WAIT);
     check('the next track begins with its own shots', true, (await now()).text);
+    await page.evaluate(() => document.fullscreenElement && document.exitFullscreen()); // a full screen has no other size
+    await page.waitForTimeout(500);
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.waitForTimeout(600);
+    const turned = await now(), cut = await tidy();
+    await page.touchscreen.tap(400, 100);
+    await driving();
+    check('a phone turned during the shots goes on with them, and a tap starts the run', turned.now === 'before' && turned.card && turned.paused && !cut.length && await page.evaluate(() => !!document.querySelector('.tbar')?.offsetWidth), cut.join(' | ') || turned.text);
     check('no errors on the phone', !problems.length, problems[0] || 'none');
     await page.close();
   };

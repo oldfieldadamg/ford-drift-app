@@ -395,7 +395,7 @@ async function start() {
     if (driving) { paused = true; controller.driving(false); } // the thumbs are off the controls while a phone is turned
     controls();
     if (driving) live.hold();
-    if (paused && !loading.open) draw(1, 0, performance.now() / 1000);
+    if (paused && !loading.open && !bookends.now) draw(1, 0, performance.now() / 1000);
   }).observe(screen);
   document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!paused && sim.mode === 'play') pause(true); replay.pause(); unsaved ||= behind; flush(); } }); // phones may close the page without another word
 
