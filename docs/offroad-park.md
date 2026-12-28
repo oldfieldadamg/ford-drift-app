@@ -1,12 +1,14 @@
 # Red Fins Trail Park
 
-Track `park`, for trucks with a low range (Bronco, Raptor R). One map of 1,300 x 1,420 m to roam in: a base camp, a mountain, a lake, sand dunes, a sandstone canyon, and trails that start from each other. No clock, no online boards. Lap times of the loop and the time over Red Fins are taken by themselves.
+Track `park`, for trucks with a low range (Bronco, Raptor R). One map of 2,100 x 1,420 m to roam in: a base camp, a mountain, a lake, sand dunes, a sandstone canyon, a wooded ridge with snow on top, and trails that start from each other. No clock, no online boards. Lap times of the loop and the time over Red Fins are taken by themselves.
 
 | File | What |
 |---|---|
 | `tools/park/make.py` | makes the ground: mountain, lake, camp, Red Fins from laser heights, the beds of the trails, and where rock, red earth and trees are. Writes `app/data/tracks/survey-park.json` |
 | `app/src/physics/park.js` | the trails, and what lies on them as formulas: ledges, stones, mud, rollers, the bathtub. Height, soil and grip of every point (`T.park`, `T.ground`) |
 | `tools/park/south.py`, `app/src/physics/south.js` | the same two things for everything south of the camp: South Road, Silver Sands, Jump Line, the narrow fin and Hell's Gate |
+| `tools/park/east.py`, `app/src/physics/east.js`, `world/build/ridge.js` | the same for Timber Ridge in the east: ground, trails and obstacles, and their look. Snow: `docs/snow.md` |
+| `app/src/physics/park-door.js` | the park's physics are loaded with the park. A script that starts it calls `openGround()` first, as `test/load.js` does |
 | `app/src/starting.js`, `STARTS` in `park.js` | places where a run may begin: in the menu (`save.parkStart`) and under START ELSEWHERE in the pause panel. A new trail comes in by itself; `starts` in `TRAILS` gives it more places or none |
 | `app/src/physics/trails.js` | messages on the way in, and times |
 | `app/src/world/build/park.js` | colours, trees, posts, boards, the camp |
@@ -26,8 +28,16 @@ Track `park`, for trucks with a low range (Bronco, Raptor R). One map of 1,300 x
 | Way Back Up (pale posts) | 2 | 0.16 miles | 32 m | 16% | a ramp of sand up the south face of the far dune, which is about 60% steep; it comes out on Silver Sands |
 | Jump Line (orange posts) | 3 | 0.35 miles | 8 m | 25% on the ramps | tabletops of 2.5, 4, 5.5 and 7 ft in sugar sand |
 | Hell's Gate (purple posts) | 7 | 0.6 miles | 50 m | 55% down, 49% up | a fin 49 ft up and 13 ft wide, then down one V-shaped gully and up the other, with a wheel on each wall |
+| Timber Road (white posts) | 1 | 0.25 miles | - | 3% | the way from the Meadow Loop to the ridge's trailhead |
+| Wagon Road (amber posts, a loop) | 4 | 1.1 miles | 67 m | 23% | logs of 6 to 10 in, root stairs of 7, 9 and 8 in, a road of 34 logs over wet ground, mud holes of 10 and 12 in, a washout of 16 in, off camber, two trees 108 in apart, ruts of 8 in, rocks |
+| Cedar Creek (green posts, down) | 6 | 0.7 miles | 84 m down | 31% | root ledges of 10 and 12 in, a stream bed of wet rock with boulders, ledges of 13, 16 and 18 in, a log jam of 14 in, ruts and roots on the way out |
+| Snowline (ice blue posts) | 4 | 1.1 miles | 97 m | 14% | packed snow, 36 m of ice, 16 in of unplowed snow, the pass 480 ft above the camp |
+| Backside (violet posts, down) | 5 | 0.6 miles | 75 m down | 16%, 18% for 30 ft | ice, drifts of 12 to 14 in, a washout of 14 in, then mud where the snow ends |
+| Snow Lab | - | - | - | level | six lanes: ice, packed snow, 8, 16, 24 and 32 in |
 
 Simulated drivers: at 12 psi both trucks get round Silver Sands at 22 mph in high range and over the Jump Line at 40 mph (0.6 to 1.0 s in the air); at 38 psi neither gets up the second climb from its foot, and the Raptor R not even with a run-up. Hell's Gate goes at 3 to 6 mph in low range with the rear locked: clean within 6 inches of the middle of the climb, a foot off the body scrapes along the wall or the truck tips, and two feet off the truck lies on it, stuck, or tips over. The ramp goes at 12 psi and 20 psi. All in `app/test/south.test.js`.
+
+Timber Ridge: both trucks finish every trail with the all-terrain tire: Wagon Road at 7 mph (low range, 20 psi), Cedar Creek at 5 mph (low, lockers, 20 psi), Snowline at 10 mph (high, 12 psi), Backside at 7 mph (low, 12 psi). The ice on Snowline lies where the road is almost level: on its 13% part the Bronco stopped and slid into the ditch below 12 mph.
 
 The rating follows Moab's Red Rock 4-Wheelers by the height of the step most drivers take: 3 is 12 in, 4 is 18, 5 is 24, 6 is 36 (Jeep Safari Magazine 2026). The 30 in step has a ramp on its left.
 
@@ -47,6 +57,14 @@ The rating follows Moab's Red Rock 4-Wheelers by the height of the step most dri
 
 Our own choice: size of the map, where things are, all ledges and stones, how many trees.
 
+## Timber Ridge: where it comes from
+
+- Ground: 1 m laser heights of the U.S. Geological Survey (3D Elevation Program, public domain: WA_KingCounty_2021_B21 and WA_EasternCascades_2019_B19) around the Naches Trail and Meadow Creek in Washington, a wagon road of 1853 over the Cascades and a 4x4 trail today. Only the edge towards the older park and the beds of the trails are changed (`tools/park/east.py`). Trails follow our own lines, not the real one.
+- Obstacles are of the kinds that descriptions of the Naches Trail (onX Offroad) and the Dutch John Trail in the Uwharries name: roots, stumps, tight trees, creek rocks, mud, washouts. Trail width and grades: U.S. Forest Service, FSH 2309.18, chapter 20. Their sizes are our own choice.
+- A log lies straight through its height where the wheels cross it. Friction of wheels on logs (`LOG_GRIP` 0.5) is an estimate.
+- Rock there is dark volcanic rock. A light gray on the ground east of `FROM` is drawn as snow (`photo-shader.js`), so keep other colours there darker than 0.42.
+- Beside real photos: `offroad-park/timber-ridge/` in the project's files. Still different: real creek rocks are more angular and lie loose, ours are bumps of the ground; there is much more undergrowth.
+
 ## What grows
 
 Trees and bushes come from [EZ-Tree](https://github.com/dgreenheck/ez-tree) (Daniel Greenheck, MIT licence), grown once by `tools/trees.mjs` into `app/data/trees.*` (0.4 MB, only fetched for the park). EZ-Tree itself is not in the game: it is 4 MB, and one of its trees has about 20,000 triangles.
@@ -54,6 +72,8 @@ Trees and bushes come from [EZ-Tree](https://github.com/dgreenheck/ez-tree) (Dan
 - Up to 47 m from the truck trees are real shapes, 600 to 900 triangles each and at most 42 of them, in one draw. Further away each is a picture of the same tree that turns to the camera, two triangles, all in one more draw. In between one goes over into the other dot by dot.
 - `plants()` in `world/build/park.js` says what stands where: pines and spruces, groves of aspens, scrub oak at the edge of the forest, junipers and sage between the fins. Those within 14 m of a trail stop a truck.
 - Grass, bunch grass and flowers are small pictures in a square of 66 m around the truck. `parkGrass()` says what grows at a point; the colour is that of the ground there.
+- Timber Ridge has a second set, `cascades` (`node tools/trees.mjs own cascades`): Douglas fir, western hemlock, ponderosa pine, young and old firs, vine maple, sword fern, huckleberry. Snow lies along the boughs where `heavy` says so (`tree-shader.js`). At most 30 of them are real shapes at a time (`MOST` in `render/trees.js`).
+- What nobody drives over goes into `X.small`, which is not drawn further than 340 m away: the park is at 506,000 of 520,000 triangles.
 - A new kind: a line in `TREES` in `tools/trees/page.js` (the picture has room for eight), run the tool, use its id in `plants()`.
 
 ## Another trail
@@ -63,7 +83,7 @@ Trees and bushes come from [EZ-Tree](https://github.com/dgreenheck/ez-tree) (Dan
 3. `starts` in `TRAILS`, if one start at its beginning is not enough. Boards at a junction stand in `buildPark()` in `world/build/park.js`.
 4. The checks named in `CLAUDE.md`.
 
-The measured heights are not in the repo: `offroad-park/tools-data/` in the project's files has `moab-fins-1m.npy`, `silver-lake-1m.npy`, `hells-gate-1m.npy` and `entry-fin-1m.npy`.
+The measured heights are not in the repo: `offroad-park/tools-data/` in the project's files has `moab-fins-1m.npy`, `silver-lake-1m.npy`, `hells-gate-1m.npy`, `entry-fin-1m.npy` and `naches-1m.npy`.
 
 ## Not in it yet
 

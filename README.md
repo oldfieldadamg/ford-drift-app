@@ -51,6 +51,7 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 - **New tires.** A mud-terrain for the trucks in the SHOP, treads and sidewalls of their own for the RE-71RS and A055 (`docs/tyres.md`).
 - **Tire sizes count.** Height, width and weight of a size change gears, grip and acceleration; cars on their own size drive as before (`docs/wheel-sizes.md`).
 - Online boards start fresh.
+- **Timber Ridge.** The off-road park grows by 800 m to the east: the Wagon Road through the woods with logs, roots, mud and two trees to squeeze between, Cedar Creek down a stream bed of boulders, Snowline up to a pass, Backside down again, and a Snow Lab with ice, packed snow and 8 to 32 inches of fresh snow. The ground is laser-measured around the Naches Trail in Washington (U.S. Geological Survey, public domain), snow follows tests of the U.S. Army's Cold Regions lab (`docs/offroad-park.md`, `docs/snow.md`).
 
 ### v6.3: Slow shots before and after a run, and better controls on every device
 

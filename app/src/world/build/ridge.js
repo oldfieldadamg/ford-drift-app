@@ -61,9 +61,9 @@ export function buildRidge(X, { boards, far, trunk }) {
     const long = 4 + rnd() * 9, r = 0.16 + rnd() * 0.24, a = rnd() * 6.283, ends = [-1, -0.4, 0.2, 1].map(k => [x + Math.cos(a) * long / 2 * k, z + Math.sin(a) * long / 2 * k]);
     if (ends.some(([u, v]) => far(u, v) < 1.6 || park.depth(u, v) > 0)) return;
     const h = ends.map(([u, v]) => drawn(u, v)), line = k => Math.max(h[0] + (h[3] - h[0]) * k, h[1] * 0.5 + h[2] * 0.5 - 0.1), deep = park.grows('snow', x, z);
-    tube(flat, ends.map(([u, v], i) => [u, Math.max(h[i] - 0.1, line(i / 3) - 0.3) + r * 0.6, v]), r, r * 0.6, rnd() < 0.5 ? BARK : GREY, { sides: 7, cap: CUT, top: deep > 0.25 ? SOFT : rnd() < 0.6 ? MOSS : undefined });
+    tube(X.small, ends.map(([u, v], i) => [u, Math.max(h[i] - 0.1, line(i / 3) - 0.3) + r * 0.6, v]), r, r * 0.6, rnd() < 0.5 ? BARK : GREY, { sides: 7, cap: CUT, top: deep > 0.25 ? SOFT : rnd() < 0.6 ? MOSS : undefined });
   });
-  spots(150, 30000, (x, z) => { const d = far(x, z); return woods(x, z) && d > 1.2 && d < 30 && park.depth(x, z) === 0; }, (x, z) => { const r = 0.2 + rnd() * 0.35, h = drawn(x, z), tall = 0.4 + rnd() * 0.6; tube(flat, [[x, h - 0.4, z], [x + 0.02, h + tall, z]], r * 1.15, r, BARK, { sides: 8 }); disc(flat, x + 0.02, h + tall, z, r, park.grows('snow', x, z) > 0.2 ? SOFT : CUT); }); // stumps
+  spots(150, 30000, (x, z) => { const d = far(x, z); return woods(x, z) && d > 1.2 && d < 30 && park.depth(x, z) === 0; }, (x, z) => { const r = 0.2 + rnd() * 0.35, h = drawn(x, z), tall = 0.4 + rnd() * 0.6; tube(X.small, [[x, h - 0.4, z], [x + 0.02, h + tall, z]], r * 1.15, r, BARK, { sides: 8 }); disc(X.small, x + 0.02, h + tall, z, r, park.grows('snow', x, z) > 0.2 ? SOFT : CUT); }); // stumps
   const creek = park.trails.find(t => t.id === 'creek');
   for (let k = 0; k < 900; k++) { // stones along the creek, from fists to boulders, beside the way of the wheels
     const s = rnd() * (creek.length - 2), y = (rnd() < 0.5 ? -1 : 1) * (2.3 + rnd() * rnd() * 4.5), [x, z] = place('creek', s, y), r = 0.09 + rnd() ** 3 * 0.8;
@@ -73,7 +73,7 @@ export function buildRidge(X, { boards, far, trunk }) {
       for (let q = 0; q < 4; q++) X.small.tri(ring[(q + 1) % 4], ring[q], top, times(c, 0.9 + 0.2 * (q % 2)), 9);
       continue;
     }
-    flat.blob(x * METRE, (drawn(x, z) + r * 0.15) * METRE, z * METRE, r * 1.25 * METRE, r * 0.75 * METRE, r * METRE, r > 0.25 ? 7 : 5, mix([0.43, 0.42, 0.4], [0.27, 0.27, 0.27], rnd()), 9, rnd);
+    X.small.blob(x * METRE, (drawn(x, z) + r * 0.15) * METRE, z * METRE, r * 1.25 * METRE, r * 0.75 * METRE, r * METRE, r > 0.25 ? 7 : 5, mix([0.43, 0.42, 0.4], [0.27, 0.27, 0.27], rnd()), 9, rnd);
   }
   trailhead(X, boards, drawn, place);
   snowLab(X, boards, drawn);
@@ -112,8 +112,8 @@ function snowLab(X, boards, drawn) {
   const { flat, T } = X, [x0, z0, x1, z1] = FIELD, put = (x, z, way, text, size) => boards.push(board(X, x * METRE, z * METRE, way, text, size));
   for (const { name, sign, x, z, long, wide, deep } of LANES) {
     for (const [end, way] of [[x - 1, 0], [x + long + 1, Math.PI]]) put(end, z - wide / 2 - 0.9, way, [name.toUpperCase(), sign], 0.55);
-    for (const side of [-1, 1]) for (let k = 0; k <= long; k += 7) { const a = x + k, b = z + side * (wide / 2 + 0.25), h = drawn(a, b); flat.box(a * METRE, (h + 0.55) * METRE, b * METRE, 0.45, 13, 0.45, ORANGE, 0); flat.box(a * METRE, (h + 1.12) * METRE, b * METRE, 0.5, 1.2, 0.5, [0.95, 0.95, 0.95], 0); }
-    if (deep > 0.1) for (const k of [0.35, 0.65]) { const a = x + long * k, b = z + wide / 2 - 0.35, h = drawn(a, b); for (let q = 0; q < Math.ceil(deep / 0.1524) + 4; q++) flat.box(a * METRE, (h - deep + (q + 0.5) * 0.1524) * METRE, b * METRE, 1.1, 1.55, 1.1, q % 2 ? [0.95, 0.95, 0.93] : [0.8, 0.16, 0.12], 0); }
+    for (const side of [-1, 1]) for (let k = 0; k <= long; k += 7) { const a = x + k, b = z + side * (wide / 2 + 0.25), h = drawn(a, b); X.small.box(a * METRE, (h + 0.55) * METRE, b * METRE, 0.45, 13, 0.45, ORANGE, 0); X.small.box(a * METRE, (h + 1.12) * METRE, b * METRE, 0.5, 1.2, 0.5, [0.95, 0.95, 0.95], 0); }
+    if (deep > 0.1) for (const k of [0.35, 0.65]) { const a = x + long * k, b = z + wide / 2 - 0.35, h = drawn(a, b); for (let q = 0; q < Math.ceil(deep / 0.1524) + 4; q++) X.small.box(a * METRE, (h - deep + (q + 0.5) * 0.1524) * METRE, b * METRE, 1.1, 1.55, 1.1, q % 2 ? [0.95, 0.95, 0.93] : [0.8, 0.16, 0.12], 0); }
   }
   put(x0 - 5, z0 + 26, 0, ['SNOW LAB', '6 KINDS OF SNOW, SIDE BY SIDE'], 0.8);
   cabin(X, x0 - 9, z1 + 7, -0.25, drawn(x0 - 9, z1 + 7) - 0.15, 0.45);
