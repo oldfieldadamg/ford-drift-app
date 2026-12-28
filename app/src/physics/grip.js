@@ -15,6 +15,7 @@ export const TESTED = {
   porsche_911_turbo_s_2021: { g: 1.1, cla: 0.33 }, // Car and Driver; at most 170 kg of downforce (Porsche), taken as at top speed
   chevrolet_corvette_c8: { g: 1.03, cla: 0.4 },      // Z51: Car and Driver. Downforce: estimate
   ford_gt_2017: { g: 1.11, cla: 1 },                 // fastestlaps.com. Downforce: estimate
+  ford_gt40_1968: { g: 1.15, cla: 0.15 },            // estimate: race tires of 1968, hardly any downforce
   toyota_ae86_trueno: { g: 0.85, cla: 0 },           // estimate
   f150_raptor_r: { g: 0.7, cla: 0 },                 // estimate
   ford_bronco_4dr_2022: { g: 0.7, cla: 0 },          // estimate

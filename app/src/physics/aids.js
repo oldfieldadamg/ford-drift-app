@@ -4,7 +4,7 @@ import { CAR } from './car-data.js';
 import { clamp } from './util.js';
 
 /** Cars from before such systems. They have none, in no race type, and the player cannot add one (Adam, Dec 25). */
-const WITHOUT = ['toyota_ae86_trueno'];
+const WITHOUT = ['toyota_ae86_trueno', 'ford_gt40_1968'];
 export const hasAids = car => !WITHOUT.includes(car?.id);
 
 /** The best slip of a tyre (10%, see ROAD.spx) times this is what traction control lets the driven wheels spin: 10% at 10, 40% at 1. Real switches go from 5 to 20%, and BMW's ten steps further. */

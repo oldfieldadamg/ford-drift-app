@@ -5,6 +5,7 @@ const V4P_BRK={
  mustang:{b60:94,src:'Mustang Dark Horse: 60-0 in 94 ft (Edmunds; Car and Driver measured 70-0 in 142 ft, a softer stop). The SC\'s own figures are not published yet.'},
  chevrolet_corvette_c8:{b70:154,src:'Car and Driver test: 70-0 in 154 ft.'},
  ford_gt_2017:{b60:95,src:'MotorTrend test: 60-0 in 95 ft.'},
+ ford_gt40_1968:{b60:112,est:true,src:'Estimate: 60-0 in about 112 ft (vented Girling discs, race tires of 1968, no ABS). No published test found.'},
  f150_raptor_r:{b70:190,est:true,src:'Estimate: 70-0 in about 190 ft (no published test found; typical for a 6,000 lb truck on all-terrain tyres).'},
  toyota_ae86_trueno:{b60:140,est:true,src:'Estimate: 60-0 in about 140 ft (1980s tyres and brakes).'},
  redbull_rb22_2026:{b60:55,est:true,src:'Estimate: 60-0 in about 55 ft (F1 cars brake at 4-5 g at high speed, much less at low speed).'},

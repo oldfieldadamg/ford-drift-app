@@ -32,7 +32,7 @@ function chassis(ctx, x, y, colour) {
 }
 
 export const turboS = {
-  top: 8, wide: WIDE, high: HIGH,
+  top: 8, size: [WIDE, HIGH],
   back(ctx, now) {
     ctx.fillStyle = '#020203';
     ctx.fillRect(0, 0, WIDE, HIGH);

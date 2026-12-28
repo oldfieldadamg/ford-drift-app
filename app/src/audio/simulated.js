@@ -21,6 +21,7 @@ export const SIMULATED = {
   ford_shelby_gt500_2020: { motor: 'predator', idle: 750, red: 7500 },
   ford_mustang_mach1_2021: { motor: 'coyote', idle: 700, red: 7500 },
   ford_gt_2017: { motor: 'ecoboost', idle: 850, red: 7000 },
+  ford_gt40_1968: { motor: 'coyote', idle: 900, red: 7000 },
   f150_raptor_r: { motor: 'predator', idle: 700, red: 7000, cabin: 9, seat: 0.8 },
   ford_bronco_4dr_2022: { motor: 'ecoboost', idle: 700, red: 5800, cabin: 10, seat: 0.54 },
   chevrolet_corvette_c8: { motor: 'lt2', idle: 650, red: 6500 },

@@ -27,6 +27,7 @@ const SETUP = {
   ford_mustang_mach1_2021: { hz: [1.5, 1.65], roll: 2.2, psi: [33, 33], camber: [-1, -1.5], diff: 'torsen' },
   ford_mustang_gtd_2025: { hz: [2, 2.2], roll: 1.2, psi: [33, 33], camber: [-1.8, -1.6], diff: 'electronic' },
   ford_gt_2017: { hz: [1.8, 1.9], roll: 1, psi: [30, 30], camber: [-1.2, -1.4], diff: 'electronic' },
+  ford_gt40_1968: { hz: [1.9, 2], roll: 1.2, psi: [27, 30], camber: [-0.8, -0.8], diff: 'clutch' },
   chevrolet_corvette_c8: { hz: [1.5, 1.6], roll: 1.8, psi: [30, 30], camber: [-1, -1], diff: 'electronic' },
   porsche_911_gt3rs_992_2023: { hz: [2.1, 2.3], roll: 1.2, psi: [33, 38], camber: [-1.5, -1.5], diff: 'electronic' },
   porsche_911_turbo_s_2021: { hz: [1.75, 1.95], roll: 1.5, psi: [33, 38], camber: [-1, -1.6], diff: 'electronic' },

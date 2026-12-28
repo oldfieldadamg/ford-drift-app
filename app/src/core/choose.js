@@ -9,7 +9,7 @@ import { V26_SKY, V26_TOD } from '../physics/weather.js';
 
 /** { [car id]: name } of the cars that come with the game. The ids are the live game's, so tunes and colours in the save fit. */
 export const CARS = {
-  mustang: 'Mustang Dark Horse SC', ford_mustang_gtd_2025: 'Mustang GTD', ford_shelby_gt500_2020: 'Mustang Shelby GT500', ford_mustang_mach1_2021: 'Mustang Mach 1', ford_gt_2017: 'Ford GT',
+  mustang: 'Mustang Dark Horse SC', ford_mustang_gtd_2025: 'Mustang GTD', ford_shelby_gt500_2020: 'Mustang Shelby GT500', ford_mustang_mach1_2021: 'Mustang Mach 1', ford_gt_2017: 'Ford GT', ford_gt40_1968: 'Ford GT40',
   f150_raptor_r: 'F-150 Raptor R', ford_bronco_4dr_2022: 'Bronco 4-Door', chevrolet_corvette_c8: 'Corvette C8 Stingray', porsche_911_gt3rs_992_2023: 'Porsche 911 GT3 RS', porsche_911_turbo_s_2021: 'Porsche 911 Turbo S',
   toyota_ae86_trueno: 'Toyota AE86 Trueno', redbull_rb22_2026: 'Red Bull RB22 (F1)', cartoon_sports_car_orig: 'Cartoon Sports Car',
 };

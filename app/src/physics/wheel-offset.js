@@ -53,7 +53,7 @@ export function offsets(d, j, style = 'te37') {
 
 /** How the wheels of a car are bolted on: et: offset of its own wheels, front and back, mm; lugs: nuts; pcd: the circle they are on, mm. Sources and guesses: docs/vehicle-specs.md. */
 export const HUBS = {
-  mustang: { et: [26, 43] }, ford_mustang_mach1_2021: { et: [40, 52] }, ford_mustang_gtd_2025: { et: [30, 50] }, ford_shelby_gt500_2020: { et: [32, 48] }, ford_gt_2017: { et: [45, 40] },
+  mustang: { et: [26, 43] }, ford_mustang_mach1_2021: { et: [40, 52] }, ford_mustang_gtd_2025: { et: [30, 50] }, ford_shelby_gt500_2020: { et: [32, 48] }, ford_gt_2017: { et: [45, 40] }, ford_gt40_1968: { et: [0, 0] },
   chevrolet_corvette_c8: { et: [52, 64], pcd: 120 }, porsche_911_gt3rs_992_2023: { et: [45, 31], pcd: 130 }, porsche_911_turbo_s_2021: { et: [41, 67], pcd: 130 }, toyota_ae86_trueno: { et: [18, 18], lugs: 4 },
   cartoon_sports_car_orig: { et: [22, 22], pcd: 130 }, f150_raptor_r: { et: [30, 30], lugs: 6, pcd: 135 }, ford_bronco_4dr_2022: { et: [30, 30], lugs: 6, pcd: 139.7 }, redbull_rb22_2026: { et: [30, 30] },
 };
