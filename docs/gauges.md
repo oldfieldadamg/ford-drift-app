@@ -1,12 +1,13 @@
 # The Fords' and the AE86's gauges
 
-`app/src/cockpit/gauge-faces.js` draws the screen behind the wheel of seven Fords by hand, after photos of the real ones (looked at Dec 23, 2026). No photo, font or logo is copied into this repo; links only. Only revs, speed and gear are live. Fuel, temperatures, pressures, mileage and trip figures are part of the picture.
+(Loaded when the first of these cars is seen from its seat; `hasScreen()` in `gauge-places.js` lists them.) `app/src/cockpit/gauge-faces.js` draws the screen behind the wheel of seven Fords by hand, after photos of the real ones (looked at Dec 23, 2026). No photo, font or logo is copied into this repo; links only. Only revs, speed and gear are live. Fuel, temperatures, pressures, mileage and trip figures are part of the picture.
 
 | Car | What is drawn | Photo |
 |---|---|---|
 | Mustang Dark Horse | 2024 Mustang, Track screen | [CJ Pony Parts](https://www.cjponyparts.com/media/images/resource-center/articles/body/5_s650-mustang-digital-dash-overview-drive-modes-track-drag.jpg) |
 | Mustang GTD | Track screen, press picture | [Carscoops](https://www.carscoops.com/wp-content/uploads/2024/06/Mustang-GTD_Performance-cluster_01.jpg) |
 | Mustang Mach 1 | 2018 to 2023 Mustang, Sport screen | [CJ Pony Parts](https://www.cjponyparts.com/media/images/resource-center/articles/body/mustang-lcd-cluster-display-2.jpg) |
+| Ford GT40 | six round dials, drawn on the model's own faces: rev counter, water, oil pressure, oil temperature, fuel, amperes | `docs/gt40.md` |
 | Shelby GT500 | the Mach 1's screen, redline at 7,500 | as above |
 | Ford GT | Sport screen, press picture | [Carscoops](https://www.carscoops.com/wp-content/uploads/2017/01/a3b40032-ford-gt-instrumet-panel-detailed-1.jpg) |
 | Bronco | needle for the speed beside the 8-inch screen | [Bronco6G](https://cdn.bronco6g.com/attachments/25/25813-10dfc4b2d7f1189cb82ff059b6a904d1.webp) |

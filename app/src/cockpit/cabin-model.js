@@ -1,7 +1,6 @@
 // The cabins that come as models of their own, at full detail and with fine materials (core/cabin-files.js): from their file to meshes for cockpit.js.
 // Parts: cabin (what stands still), steer (turns, around meta.wheel), gauges (gets the picture of the working ones), mirror_rear, mirror_l and mirror_r (get those of the mirrors).
 import { BufferAttribute, BufferGeometry, Mesh, MeshBasicMaterial } from 'three';
-import { hasCabin, loadCabin } from '../core/cabin-files.js';
 import { closeParts, partGeometry, place } from '../render/car-mesh.js';
 import { materialsFor } from '../render/car-pictures.js';
 import { CLOTH_FROM } from '../core/cloth-kinds.js';
@@ -17,8 +16,8 @@ function loose({ buffer }, part) {
   return g;
 }
 
-/** kinds: the cockpit's materials. */
-export function createCabins(kinds) {
+/** kinds: the cockpit's materials. files: core/cabin-files.js; without it no car has one (tests). */
+export function createCabins(kinds, { hasCabin = () => false, loadCabin } = {}) {
   const files = new Map(); // id: the loaded file, or undefined while it is on its way
   let cloth, screen;
   return {

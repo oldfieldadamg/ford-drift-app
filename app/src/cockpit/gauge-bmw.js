@@ -6,7 +6,7 @@ const WIDE = 1280, HIGH = 648, LEFT = 40, TOP = 120, S = WIDE / 960; // the pane
 const WHITE = '#e9ebe8', DIM = '#b9bcba', RED = '#e8451f', FACE = '#0d0e0f', PLATE = '#17181a', AMBER = '#ff8b2e', DARK = '#08090a';
 const narrow = { weight: 700, squeeze: 0.76 }, small = { weight: 700, squeeze: 0.82 };
 const SPEED = [355, 361], REVS = [681, 361], R = 141;
-const speedAt = mph => Math.max(-137, Math.min(131, -149 + mph * 1.865)), revsAt = k => -110 + k * 31.45; // measured: 80 mph stands straight up, 20 mph are 37 degrees
+const speedAt = mph => Math.max(-137, Math.min(131, -149 + mph * 1.865)), revsAt = (k, max = 7) => -110 + k * 31.45 * 7 / max; // measured: 80 mph stands straight up, 20 mph are 37 degrees
 
 const disc = (ctx, [x, y], r, colour = FACE) => { ctx.fillStyle = colour; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ring(ctx, x, y, r - 1, r + 0.6, 0, 360, '#050506'); };
 const pane = (ctx, x, y, w, h, r = 4) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fillStyle = DARK; ctx.fill(); ctx.strokeStyle = '#26282a'; ctx.lineWidth = 1.2; ctx.stroke(); };
@@ -54,9 +54,9 @@ export const bmw = {
     words(ctx, 'km/h', 357, 432, 9, WHITE, small); words(ctx, 'MPH', 358, 453, 15, WHITE, small); words(ctx, 'ELECTRONIC', 358, 467, 8.6, WHITE, { weight: 700, squeeze: 0.95 });
     // Engine speed, and under it how far a gallon goes.
     disc(ctx, REVS, R + 3);
-    ring(ctx, ...REVS, 120, 137, revsAt(now.red / 1000 - 0.2), revsAt(now.max) - 1, RED);
-    for (let i = 0; i <= now.max * 2; i++) tick(ctx, ...REVS, revsAt(i / 2), i % 2 ? 122 : 116, R - 2, WHITE, i % 2 ? 1.6 : 4.2);
-    for (let v = 0; v <= now.max; v++) words(ctx, String(v), ...around(...REVS, revsAt(v), 105), 25, WHITE, narrow);
+    ring(ctx, ...REVS, 120, 137, revsAt(now.red / 1000 - 0.2, now.max), revsAt(now.max, now.max) - 1, RED);
+    for (let i = 0; i <= now.max * 2; i++) tick(ctx, ...REVS, revsAt(i / 2, now.max), i % 2 ? 122 : 116, R - 2, WHITE, i % 2 ? 1.6 : 4.2);
+    for (let v = 0; v <= now.max; v++) words(ctx, String(v), ...around(...REVS, revsAt(v, now.max), 105), 25, WHITE, narrow);
     words(ctx, '1/min', 680, 296, 12.5, WHITE, small); words(ctx, 'x 1000', 680, 310, 12.5, WHITE, small);
     line(ctx, [[562, 439], [578, 446], [606, 428], ...Array.from({ length: 13 }, (_, i) => around(...REVS, 222 - i * 7, 86)), [754, 424], [782, 442], [799, 436]], '#54585b', 1.6);
     for (const a of [-139, -133.5]) tick(ctx, ...REVS, a, 113, R - 2, WHITE, 9);
@@ -81,7 +81,7 @@ export const bmw = {
   },
   front(ctx, now) {
     ctx.save(); ctx.scale(S, HIGH / 486); ctx.translate(-LEFT, -TOP);
-    hand(ctx, SPEED, speedAt(now.mph), 122, 34, 4, 23); hand(ctx, REVS, revsAt(now.rpm * now.max), 124, 36, 4, 23);
+    hand(ctx, SPEED, speedAt(now.mph), 122, 34, 4, 23); hand(ctx, REVS, revsAt(now.rpm * now.max, now.max), 124, 36, 4, 23);
     ctx.restore();
   },
 };

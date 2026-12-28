@@ -15,6 +15,7 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - On trial, not in 6.1: the parts shop at `/test-shop/` (branch `claude/project-thread-ddwlg6`).
 - On trial, not in 6.1: how the cars look (`docs/car-look.md`), at `/test-look/` (branch `claude/project-thread-lxtmr7`, source only). Before its release: `node tools/car-cards.mjs`, because the garage's small pictures still show the old look. It meets the parts shop's branch in `car.js`, `materials.js`, `renderer.js` and `stage.js`.
 - On trial, not in 6.1: the Shelby GT500 (`docs/gt500.md`), at `/test-shelby/` (branch `claude/project-thread-y7chbl`, on top of the new car look, source only). Before its release: `node tools/car-cards.mjs`, What's New and README; planned for 6.3 with the other cars picked from Sketchfab.
+- On trial, not in 6.1: the Ford GT40 (`docs/gt40.md`), at `/test-gtforty/` (same branch as the GT500), planned for 6.3. New for every car there: sun through the windows. `firing.wasm` has the GT40's engine as number 9; the trucks' cabins are 90 and 91.
 - `/test/` is put together on the branch `claude/project-thread-fi2ryi`: start it from `main` now, `npm run build:test`, and only `test/` goes to `main`.
 
 ## Next

@@ -2,7 +2,7 @@
 // any other gets two round dials: a rev counter with the gear and a speedometer with the speed. Where they go is in gauge-places.js.
 import { BufferAttribute, BufferGeometry, CanvasTexture, DoubleSide, Mesh, MeshBasicMaterial, SRGBColorSpace } from 'three';
 import { clamp } from '../physics/util.js';
-import { HIGH, WIDE } from './gauge-faces.js';
+import { HIGH, WIDE } from './gauge-places.js';
 
 const SIZE = 256, MID = SIZE / 2, FROM = -2.36, TO = 2.36, FASTEST = 220; // angles from straight up, clockwise, as on the plain cockpit's dials
 const WHITE = '#f2f3f5', HOT = '#ff3b2a', NEEDLE = '#ff5a1c';

@@ -14,8 +14,7 @@ import { createSurfaces } from '../world/surface.js';
 import { createCabins } from './cabin-model.js';
 import { createDice } from './dice.js';
 import { createDigits } from './digits.js';
-import { HIGH, WIDE, faceOf } from './gauge-faces.js';
-import { gaugePlaces, screenPlace } from './gauge-places.js';
+import { HIGH, WIDE, gaugePlaces, hasScreen, screenPlace } from './gauge-places.js';
 import { createGauges, discs, reading, screen } from './gauges.js';
 import { findInterior } from './interior.js';
 import { centreScreen } from './interiors/centre-screen.js';
@@ -43,9 +42,9 @@ export function driverView(cam, pose, eye, cabin, dt) {
   return { eye: out(eye), target: out([eye[0] + 100 * Math.cos(head), eye[1] - 6, eye[2] + 100 * Math.sin(head)]), up: [e[4], e[5], e[6]] };
 }
 
-/** scene: the renderer's cabin scene, which has light of its own. canvas: () => a canvas to draw dials on, if not the page's. */
-export function createCockpit(scene, canvas) {
-  const surfaces = createSurfaces({ cabin: true }), kinds = carMaterials(null), cabins = createCabins(kinds), dice = createDice(), digits = createDigits(), pose = {}, stepAt = new Matrix4();
+/** scene: the renderer's cabin scene, which has light of its own. canvas: () => a canvas to draw dials on, if not the page's. files: see createCabins(). */
+export function createCockpit(scene, canvas, files) {
+  const surfaces = createSurfaces({ cabin: true }), kinds = carMaterials(null), cabins = createCabins(kinds, files), dice = createDice(), digits = createDigits(), pose = {}, stepAt = new Matrix4();
   Object.assign(kinds.trim, { clearcoat: 0.25, envMapIntensity: 0.3 }); // the bonnet of the plain cockpit is one flat piece: a full reflection would hide its colour
   const windows = new MeshBasicMaterial({ color: 0x05070a, transparent: true, opacity: 0.16, depthWrite: false, side: DoubleSide }), twice = Object.assign(windows.clone(), { opacity: 0.05 }); // twice: for models that have every window twice
   const frame = new Group(), targets = {}, found = new WeakMap(); // found: the interior of a model, or null
@@ -74,11 +73,16 @@ export function createCockpit(scene, canvas) {
     gauges.mesh.geometry = geometry;
     frame.add(gauges.mesh);
   }
+  /** Dials whose drawing code comes a moment later: that of a real car's screen or of the model's own faces. now.soon: when they hang. */
+  function hangLater(job, geometry) {
+    const mine = now;
+    now.soon = job.then(face => { if (now === mine) hangGauges(face, geometry); }).catch(e => { mine.soon = undefined; console.info('No working dials', e); });
+  }
+  const hangFace = (id, geometry) => hangLater(import('./gauge-faces.js').then(m => m.faceOf(id)), geometry), hangScreen = (id, place) => hangFace(id, screen(place));
   function own(model, inside, id) {
     now.drawn = materialsFor(model, kinds);
-    const live = liveDials(id, model, inside.eye), at = !live && screenPlace(id), places = !live && !at && gaugePlaces(id, model, inside), mine = now;
-    live?.face().then(face => { if (now === mine) hangGauges(face, live.geometry); }).catch(e => console.info('No working dials', e));
-    if (at) hangGauges(faceOf(id), screen(at)); else if (places) hangGauges(undefined, discs(places));
+    const live = liveDials(id, model, inside.eye), at = !live && screenPlace(id), places = !live && !at && gaugePlaces(id, model, inside);
+    if (live) hangLater(live.face(), live.geometry); else if (at) hangScreen(id, at); else if (places) hangGauges(undefined, discs(places));
     const part = model.meta.parts.find(p => p.name === 'body'), kind = new Uint8Array(model.buffer, part.mat, part.v), idx = new Uint32Array(model.buffer, part.idx, part.t * 3);
     const isGlass = i => kind[idx[i * 3]] === GLASS, { wheel } = inside, turns = i => !!wheel?.tris.has(i);
     frame.add(packed(model, part, i => !isGlass(i) && !turns(i)));
@@ -125,7 +129,7 @@ export function createCockpit(scene, canvas) {
     now.wheel.matrixAutoUpdate = false;
     now.steer = by => now.wheel.matrix.makeTranslation(...q.wheel).multiply(turn.makeRotationZ(q.tilt)).multiply(turn.makeRotationX(by * q.lock));
     now.centre = centreScreen(id, made.centre, canvas);
-    hangGauges(faceOf(id), screen({ ...made.gauges, h: made.gauges.w * HIGH / WIDE }));
+    hangScreen(id, { ...made.gauges, h: made.gauges.w * HIGH / WIDE });
     hangMirrors(made.mirrors, made.glass);
     frame.add(packed(model, part, made.shell.outside), solid(made.shell.lining), solid(made.cab), now.wheel, now.centre, glass);
   }
@@ -133,7 +137,7 @@ export function createCockpit(scene, canvas) {
   function detailed(cabin, id) {
     const { wheel, ...made } = cabins.build(cabin, twice), axis = new Vector3(...cabin.meta.wheel.axis).normalize();
     now.drawn = made;
-    hangGauges(faceOf(id), made.gauges);
+    hangFace(id, made.gauges);
     if (made.mirrors) hangMirrors(made.mirrors.list, made.mirrors.geometry);
     now.wheel = new Group();
     now.wheel.matrixAutoUpdate = false;
@@ -142,7 +146,7 @@ export function createCockpit(scene, canvas) {
     frame.add(made.still, made.glass, now.wheel);
   }
   function general(q, shapes, id) {
-    if (!q.open && faceOf(id)) hangGauges(faceOf(id), screen(screenPlace(id, q))); // a real car's screen in the standard dash
+    if (!q.open && hasScreen(id)) hangScreen(id, screenPlace(id, q)); // a real car's screen in the standard dash
     now.wheel = solid(shapes.wheel);
     now.wheel.matrixAutoUpdate = false;
     now.steer = by => now.wheel.matrix.makeTranslation(...q.wheel).multiply(turn.makeRotationZ(q.tilt)).multiply(turn.makeRotationX(by * q.lock));
@@ -243,7 +247,7 @@ export function createCockpit(scene, canvas) {
       now.steer?.(seen.vsteer);
       if (now.dice) swing();
       now.gauges?.show(reading(engine, state.sp * MPH, gearOf(state), now.top), dt);
-      if (!now.gauges && !now.own) read(state, engine);
+      if (!now.gauges && !now.own && !now.soon) read(state, engine);
       if (!mirrors) for (const m of now.mirrors || []) m.glass.visible = false;
       return { far: now.own ? 2000 : 400, mirror: mirrors && now.mirrors ? mirror(view, aspect) : undefined };
     },

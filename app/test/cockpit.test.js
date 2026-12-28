@@ -72,11 +72,12 @@ test('a hit shakes the driver a quarter as much', () => {
   assert.ok(view.inside);
 });
 
-test('the cockpit is built once for each car, turns its wheel, and draws one mirror a frame', () => {
+test('the cockpit is built once for each car, turns its wheel, and draws one mirror a frame', async () => {
   const paper = () => ({ getContext: () => new Proxy({}, { get: () => () => ({ addColorStop() {} }), set: () => true }) }), scene = new Scene(), cockpit = createCockpit(scene, paper), engine = { rpm: 3000, red: 7000 }, mustang = model('mustang'), state = { sp: 100, gear: 2, slip: 0 }, pose = readPose({ x: 0, y: 0, vsteer: 0.5 });
   cockpit.dress({ look: LOOK_DEF, paint: '#b3090b' });
   const first = cockpit.use(MUSTANG, mustang);
   assert.equal(cockpit.use(MUSTANG, mustang), first);
+  await first.soon;
   assert.ok(!first.own && first.mirrors.length === 3 && first.gauges, 'a Ford has its own screen, also in the standard dash');
   const draw = mirrors => { const cam = {}, v = moveCamera(cam, { ...pose, maxSpeed: 1 }, { camera: CAMERAS.find(c => c.cockpit), seat: (c, p, dt) => cockpit.look(c, p, 5, dt) }, 0.01); return cockpit.draw(state, pose, v, { engine, mirrors, aspect: 16 / 9 }, 0.01); };
   assert.ok(!cockpit.use(carOf('chevrolet_corvette_c8'), model('chevrolet_corvette_c8')).gauges, 'any other car has the dials');
@@ -88,6 +89,7 @@ test('the cockpit is built once for each car, turns its wheel, and draws one mir
   assert.equal(draw(false).mirror, undefined);
   assert.ok(again.mirrors.every(m => !m.glass.visible));
   const gt = model('ford_gt_2017'), own = cockpit.use(carOf('ford_gt_2017'), gt);
+  await own.soon;
   assert.ok(own.own && own.wheel.children.length === 2, 'its own wheel, with the missing rim');
   assert.equal(draw(true).mirror, undefined);
   assert.match(own.gauges.shown, /\|22\|/, '100 is 22 mph on its dial');

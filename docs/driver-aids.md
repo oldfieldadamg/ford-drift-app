@@ -19,7 +19,7 @@ Also new: a limited-slip differential (since corrected, see `suspension.md`), a 
 - TUNING > Aids, in the menu and in the tuning tray of a run: ABS on or off, traction control and stability control from 0 (off) to 10. Asked for by Adam on Dec 25: "ABS on/off is fine, TCS should be variable, and ESC should be too. And all those tunings should be in one place." Code: `physics/aids.js`. Each car keeps its own (`save.aidBy`), in every drive mode and tune. The tab has room for counter-steer help and speed-sensitive steering, which Adam once called driver aids.
 - Traction control: the level is the wheelspin it allows, from 10% (level 10, the best slip of the tyre) to 40% (level 1), in equal ratios. Real switches: Racelogic's goes 5, 10, 15, 20% ([manual](https://racelogic.support/02VBOX_Motorsport/Traction_Control/Traction_Control_-_User_Guide/07_-_TC_Switch_%2F%2F_Adjuster)); BMW's M Traction Control has ten steps, "the higher it is, the less rear wheel-slip", and 0 is off ([BMW](https://www.bmw-m.com/en/topics/magazine-article-pool/bmw-m3-m4-m-traction-control.html)), without figures. 40% is our choice.
 - Stability control: the level is how hard it answers and how early. 5 is what Adam drove in the Mustang. Mid-engined cars and the GTD start at up to 8, as before.
-- Old cars have none (`WITHOUT` in `aids.js`: the AE86): no tab, no lamps, full brakes lock the wheels. The braking zones count on longer stops for a car without ABS (`LOCKED`).
+- Old cars have none (`WITHOUT` in `aids.js`: the AE86 and the GT40): no tab, no lamps, full brakes lock the wheels. The braking zones count on longer stops for a car without ABS (`LOCKED`).
 - In Drift and on dirt the tab has "Stability in slides" instead, the slider `stability` of the tune.
 - On the screen: three warning lights under the rev counter (`#hAids` in `app/index.html` and `ui/hud.css`), dim when ready, flashing yellow while they work, lit with OFF below when switched off. Yellow and the skidding car follow the US standard (49 CFR 571.101, Table 1). It has only the letters for ABS on cars, and nothing for traction control: that symbol is ours. In a real car the ABS light means a fault; here it flashes while ABS works. On a phone the start lights of the Drag Strip take their place.
 
@@ -100,6 +100,8 @@ Seconds, traction control on, both with the clock started after 1 foot of rollou
 | Cartoon Sports Car | none | a made-up car | 3.23, 11.07 | 3.27 |
 
 The AE86 has no traction control, so its tyres need their real grip. The fit to its times had given them 0.71 g for pulling away, against 1.16 g for braking, and had let all of the engine's 118 hp reach the road; without traction control it then spun its wheels up to 60 mph and needed 9.8 s. Now it has the grip of its stops and 73% of the power (losses, and the driver's weight), for the same times.
+
+The GT40 the same way: the fit gave 0.94 g for pulling away against 1.09 g for braking, now it has the grip of its stops and 90% of the power. Floored on the drag strip it spins its wheels and takes 4.7 s to 60 mph; with a foot that keeps the tires at their best it takes 3.8 s, and 7.5 s to 100 mph. Its figures, 4.4 (estimate) and 8.0 (published), lie between.
 
 The Mach 1 has 3% more launch grip on top (`HOOKS`): its shift to third falls just before 60 mph here.
 

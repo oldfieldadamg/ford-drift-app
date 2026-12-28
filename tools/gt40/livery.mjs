@@ -2,7 +2,7 @@
 // Light blue is the car's own paint, which the player can change; what is laid on it here has a colour of its own (COAT in render/materials.js) and lies under the same lacquer.
 import { cut, finer, parted } from './kit.mjs';
 
-const COAT = 12, ORANGE = [0.94, 0.36, 0.09], BLACK = [0.035, 0.035, 0.04], WHITE = [1, 1, 1];
+const COAT = 12, ORANGE = [0.96, 0.45, 0.01], BLACK = [0.035, 0.035, 0.04], WHITE = [1, 1, 1];
 const HALF = 0.135, PIN = 0.01; // half the stripe's width and its thin black border, m
 const between = (table, v) => { if (v <= table[0][0]) return table[0][1]; for (let i = 1; i < table.length; i++) if (v <= table[i][0]) { const [a, b] = [table[i - 1], table[i]]; return a[1] + (b[1] - a[1]) * (v - a[0]) / (b[0] - a[0]); } return table.at(-1)[1]; };
 /** Where the orange of the nose begins: beside the middle at z, further out below the headlamps at y. */

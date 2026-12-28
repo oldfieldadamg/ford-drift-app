@@ -28,7 +28,7 @@ swap("rad += nz * flow * 0.022 * spec.exNoise;", "const double u = 0.76 * flow /
 swap("        double pj = 0, fIn = 0;", "        double pj = 0, fIn = 0, blow = 0;                             // blow: mean speed in the tail pipe, m/s")
 swap("bk.n1.set(3200); bk.n2.set(260);", "bk.n1.set(900); bk.n2.set(60);")
 # A throttle of its own for every cylinder: valve, runner, plate, short trumpet, open air. The plate is a narrow place whose pressure drop grows with the square of the flow (no plenum in between).
-swap("    double ductLen = 0.45;\n", "    double ductLen = 0.45;\n    double plateDia = 0, hornLen = 0.1;          // a throttle per cylinder: bore and length from plate to mouth, metres. 0: one throttle and a plenum\n")
+swap("    double ductLen = 0.45;\n", "    double ductLen = 0.45;\n    double plateDia = 0, hornLen = 0.1;          // a throttle per cylinder: bore and length from plate to mouth, metres. 0: one throttle and a plenum\n    double apart = 0;                            // V8 with a row of trumpets for each bank: how much farther the far row is from the driver, metres\n")
 swap("        Pipe   runner;\n", "        Pipe   runner, horn;\n        OnePole mouth, rush;                               // open end of the trumpet; turbulence behind the plate\n        Delay  bay; double near = 1, way = 0;              // from this trumpet to the listener: nearer ones are louder and earlier\n")
 swap("            const double Sr = 0.28 * pistonA * spec.breath;\n", """            const double Sr = spec.plateDia > 0 ? PI * spec.plateDia * spec.plateDia / 4 : 0.28 * pistonA * spec.breath;
             if (spec.plateDia > 0) {
@@ -37,6 +37,10 @@ swap("            const double Sr = 0.28 * pistonA * spec.breath;\n", """       
                 // Trumpets stand 9 cm apart in the order 1 2 3 4 but breathe 1 3 4 2. Under a bonnet each has its own way out, so they don't add up to one smooth tone.
                 const int place = std::array<int, 4>{{0, 2, 3, 1}}[i % 4];
                 c.bay.init(0.01 * SR); c.near = 1.3 - 0.2 * place; c.way = place * 0.09 / 343 * SR;
+                if (spec.apart > 0) { // V8 that fires 1-5-4-2-6-3-7-8 (1 to 4 right, 5 to 8 left, from the front). Under a flat lid each row breathes out to its own side, and the driver sits on one: heard apart, the two banks bring back the uneven beat
+                    const int row = std::array<int, 8>{{0, 1, 0, 0, 1, 0, 1, 1}}[i % 8], at = std::array<int, 8>{{0, 0, 3, 1, 1, 2, 2, 3}}[i % 8];
+                    c.near = row ? 0.15 : 1.85; c.way = (at * 0.11 + row * spec.apart) / 343 * SR;
+                }
             }
 """)
 swap("        const double plen = pPlenum - PATM;\n        const double inF", "        if (spec.plateDia > 0) { ownThrottle(c, Up); return; }\n        const double plen = pPlenum - PATM;\n        const double inF")
