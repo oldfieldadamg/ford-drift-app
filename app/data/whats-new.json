@@ -1,4 +1,12 @@
 {
+ "6.2": [
+  ["Tuner shop", "Your car stands in a workshop while you pick, build and set it up, and a lift raises it off the floor."],
+  ["Parts shop", "Real parts for each car, from pulleys and coilovers to tires, each with what it does to the car before you fit it. Your old upgrades are paid back in credits."],
+  ["Set the car up", "TUNING is SETUP now. Five simple settings, or every slider that your parts open, with a before-and-after test drive."],
+  ["Free build", "Opens every slider without parts, as before. Those runs stay off the online boards."],
+  ["Cars in a new light", "Paint and windows mirror the track around the car, gaps and wheel arches are darker, lamps have real lenses and panel gaps are straighter."],
+  ["Real grip on dirt", "Trucks slide wider, brake longer, and dig in when they slide sideways off the road. Lap and stage times on dirt start again, and online boards start fresh."]
+ ],
  "6.1": [
   ["Real circuits", "All 12 real circuits and the Dearborn handling course are rebuilt from map and height data. Spa climbs 102 meters, and Laguna Seca drops into the Corkscrew. They drive differently, so times from before no longer compare."],
   ["Scenery of each region", "Trees, grandstands, banners, gravel and grass fit the place: nobori flags in Japan, dunes at Zandvoort, dry hills at Laguna Seca."],
