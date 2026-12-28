@@ -32,7 +32,7 @@ function carFile(name) {
 
 const simplify = part => lighter(part, LIMITS[part.name] || LIMITS.other, MeshoptSimplifier);
 
-const UNEVEN = ['f150_raptor_r']; // its windscreen has torn reflections without it
+const UNEVEN = ['f150_raptor_r', 'ford_mustang_mach1_2021', 'porsche_911_gt3rs_992_2023', 'ford_mustang_gtd_2025']; // their windows have torn reflections without it
 await MeshoptSimplifier.ready;
 const only = process.argv.slice(2), cars = [['mustang', mustang()], ...fs.readdirSync(at('cars/')).filter(f => f.endsWith('.drcar.json') && !f.startsWith('Toyota_AE86')).map(carFile)];
 for (const [id, { dims, wheels, parts }] of cars.filter(([id]) => !only.length || only.includes(id))) {

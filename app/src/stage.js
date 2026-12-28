@@ -8,6 +8,7 @@ import { createBlowingDust } from './render/blowing-dust.js';
 import { createCockpit } from './cockpit/cockpit.js';
 import { insideOf } from './cockpit/interiors/outside.js';
 import { isPhone } from './core/device.js';
+import { loadShade } from './core/load.js';
 import { moveCamera } from './render/camera.js';
 import { createCar } from './render/car.js';
 import { DRAWN, createContact } from './render/contact.js';
@@ -36,6 +37,9 @@ import { mirrorCar } from './world/wet.js';
 export function createStage(canvas, scenery) {
   const renderer = createRenderer(canvas), rain = createRain(canvas), surfaces = createSurfaces(), materials = trackMaterials(surfaces, scenery);
   const cover = createCover(), leaves = createLeaves(), marks = createMarks(), earth = createEarth(surfaces.ruts, cover), smoke = createSmoke(cover), kinds = carMaterials(null, true), life = createLife(surfaces.shape), cockpit = createCockpit(renderer.cabin), stance = createStance(), contact = createContact(), flex = createFlex(), rubber = createRubber(marks.add), guide = createGuideLine(), dust = createBlowingDust(), hollows = createHollows(surfaces, SOIL_LOOKS, soilShown);
+  let begin; // called with the first picture
+  let drawn = 0, mirrored = () => {}; // pictures since the light has changed
+  const afterFirst = new Promise(done => { begin = () => setTimeout(done, 600); });
   let car, shown, feet = feetOf(), track, hills, river, lamps = 0, place, photographed, wet = false, inside = false, gone = 0; // gone: units driven, for the streaks of speed
   renderer.early = (gl, camera, width, height) => { hollows.prepare(gl, camera); cover.prepare(gl, camera, renderer.scene.children.filter(o => o.isGroup && o !== track.group && o !== river?.group), !inside && smoke.count > 0, width, height); };
   canvas.addEventListener('webglcontextlost', surfaces.photos.lost);
@@ -44,6 +48,8 @@ export function createStage(canvas, scenery) {
   const middle = state => state._g34?.h || 5; // height of the centre of gravity
   return {
     renderer,
+    /** f(reflections): called when the cars can mirror the real surroundings. */
+    set onMirror(f) { mirrored = f; },
     photos: surfaces.photos,
     ground: { mark: d => marks.add(d, (x, y, z) => track.land.under(x, y, z + DRAWN)), rut: earth.rut, clod: earth.clod, clear() { marks.clear(); rubber.clear(); earth.clear(); }, get count() { return { ...earth.count, net: hollows.count }; } }, // what the tyres leave behind
     get hills() { return hills; }, // for the camera
@@ -68,6 +74,7 @@ export function createStage(canvas, scenery) {
       const theme = themeOf(place, sim.track.theme), sky = skyFor(theme, weather), env = renderer.setSky(sky);
       photographed = theme.photos;
       kinds.setEnv(env);
+      drawn = 0;
       cockpit.light(sky, env);
       wet = weather.sky === 'rain';
       surfaces.light(sky, wet ? 1 : 0);
@@ -77,12 +84,13 @@ export function createStage(canvas, scenery) {
       kinds.grime.light(sky);
       river?.light(sky);
       lamps = lampPower(weather);
+      kinds.setLamps(lamps);
       track.light({ night: 0.75, dusk: 0.5 }[weather.tod] || 0, sky, env);
       return env;
     },
     /** model: from loadCar(). If it is broken, this throws and the car before stays. extra: something that stands beside the car. id: of a car of the game, which may have an interior of its own. */
     setCar(model, { extra, id } = {}) {
-      const made = createCar(model, kinds, this.insideOf(model, id));
+      const made = createCar(model, kinds, this.insideOf(model, id), id && (() => afterFirst.then(() => loadShade(id))));
       if (extra) made.group.add(extra);
       if (car) { renderer.scene.remove(car.group); car.dispose(); }
       renderer.scene.add((car = made).group);
@@ -144,6 +152,11 @@ export function createStage(canvas, scenery) {
       track.detail(opts.detail !== false, opts.shade !== false);
       surfaces.see((sim.track.theme === 'touge' || !!sim.track.survey && !sim.track.rocks) && !inside, pose); // on the rock trail the camera comes closer instead
       rain.draw(wet, { speed: still ? 0 : Math.min(1.2, state.sp / 500), steer: Math.max(-1, Math.min(1, state.steer || 0)) }, dt);
+      begin();
+      if (++drawn === 3 && opts.detail !== false) { // the shadows are there, and the player still waits for the start
+        const env = renderer.lookAround([pose.x, pose.z, pose.y], renderer.scene.children.filter(o => o.isGroup && o !== track.group && o !== river?.group || o === smoke.mesh || o === marks.mesh));
+        if (env) { kinds.setEnv(env); mirrored(env); }
+      }
       renderer.draw(view, [pose.x, pose.z, pose.y], inside && { ...cockpit.draw(state, pose, view, { engine: { rpm: sound.revs.rpm, red: sound.revs.engine.red }, mirrors: opts.mirrors !== false, aspect: renderer.aspect }, dt), thin: on => { track.thin(on); hollows.thin(on); guide.hide(on); } });
     },
   };

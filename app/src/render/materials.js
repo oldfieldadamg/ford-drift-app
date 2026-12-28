@@ -1,5 +1,5 @@
 // Material numbers in the car models, as three.js materials.
-import { Color, DoubleSide, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, Vector3, Vector4, ShaderChunk } from 'three';
+import { Color, DoubleSide, MeshPhysicalMaterial, MeshStandardMaterial, Vector3, Vector4, ShaderChunk } from 'three';
 import { CAR_SUN, throughCanopy } from '../world/canopy.js';
 import { createGrime } from './grime.js';
 import { tyreMaterial } from './tyre.js';
@@ -33,7 +33,7 @@ if (room.w > 0.0 && onCar.x > room.x && onCar.x < room.y && onCar.y > room.z && 
   vec3 away = vec3((onCar.x - 0.5 * (room.x + room.y)) * 0.3, onCar.y - room.z - 7.0, onCar.z);
   lining = step(dot(gl_FrontFacing ? facing : -facing, normalize(away)), -0.15);
 }
-diffuseColor.rgb = max(mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))), diffuseColor.rgb, 1.12), 0.0) * 0.88; // deep under the lacquer
+diffuseColor.rgb = max(mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))), diffuseColor.rgb, 1.12), 0.0); diffuseColor.rgb *= 0.88 - 0.24 * max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)); // deep under the lacquer. No paint throws back all light: real white 65 to 80%, so in the sun it keeps its shape
 if (stripe.x > 0.5) { vec2 m = stripes(); diffuseColor.rgb = mix(diffuseColor.rgb, stripeColor, m.x); if (stripe.w > 0.5) diffuseColor.rgb = mix(diffuseColor.rgb, pinColor, m.y * (1.0 - m.x)); }
 if (lining > 0.5) diffuseColor.rgb = vec3(0.012);`;
 // Imported models are not careful about which side of a panel is the front, so light the side you see.
@@ -44,9 +44,36 @@ const SUNLIT = `#if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
 #endif
 #include <shadowmap_vertex>`;
 // Clouds and the sun's side of the sky are much brighter than the screen can show, blue sky and houses are not: so the lacquer mirrors with more contrast.
-const LACQUER = '#include <lights_fragment_maps>\n#ifdef USE_CLEARCOAT\nclearcoatRadiance = min(clearcoatRadiance * (0.1 + 1.7 * clearcoatRadiance), 0.6);\n#endif';
+const LACQUER = '#include <lights_fragment_maps>\n#ifdef USE_CLEARCOAT\nclearcoatRadiance = min(clearcoatRadiance * (0.3 + 2.4 * clearcoatRadiance), 1.1);\n#endif';
+// How closed in a point is, from tools/car-shade.mjs: less light from all around, and hardly any mirrored. shut: 255 is closed on both sides, 0 open, also for whatever has no such numbers.
+const SHUT = '#include <common>\nattribute float shut; varying vec2 vShut;', SHUT_AT = '#include <begin_vertex>\nvShut = vec2(floor(shut / 8.0) / 31.0, mod(shut, 8.0) / 7.0);';
+const CLOSED = '#include <common>\nvarying vec2 vShut;';
+const CLOSE = `#include <aomap_fragment>
+{
+  float side = dot(normalize(vNormal), normalize(vViewPosition)); // which side is seen; at the edge of a round shape both are nearly the front
+  float open = clamp(1.06 - 1.1 * mix(vShut.y, vShut.x, smoothstep(-0.4, -0.15, side)), 0.0, 1.0);
+  vec3 back = material.diffuseColor * 0.6; // light that a bright surface throws back into its own corner
+  reflectedLight.indirectDiffuse *= open * (1.0 + back * (1.0 - open));
+  reflectedLight.directDiffuse *= min(1.0, 0.25 + 1.6 * open);
+  float mirrors = smoothstep(0.25, 0.95, open);
+  reflectedLight.indirectSpecular *= mirrors; reflectedLight.directSpecular *= mirrors;
+#ifdef USE_CLEARCOAT
+  clearcoatSpecularIndirect *= mirrors; clearcoatSpecularDirect *= mirrors;
+#endif
+}`;
 // Clear windows: almost see-through from the front, more of a mirror at an angle.
 const CLEAR = 'diffuseColor.a = 0.22 + 0.55 * pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 4.0);\n#ifdef DIRTY\ndiffuseColor.a = mix(diffuseColor.a, 1.0, max(grimeMud, 0.6 * grimeDust));\n#endif\n#include <opaque_fragment>';
+
+const LENS = `{
+  vec2 rib = vec2(onCar.z, onCar.y) / 0.34, wide = fwidth(rib), off = abs(fract(rib) - 0.5) * 2.0; float near = 1.0 - smoothstep(0.35, 0.9, max(wide.x, wide.y));
+  float shape = mix(0.72, (0.4 + 0.6 * (1.0 - off.x * off.x)) * (0.72 + 0.28 * (1.0 - off.y * off.y)), near); // each rib is bright in its middle, and from far away they are one surface
+  float bare = 1.0;
+#ifdef DIRTY
+  if (uGrimeOn > 0.5) bare -= max(grimeMud, 0.9 * grimeDust);
+#endif
+  totalEmissiveRadiance += vColor.rgb * diffuse.r * 1.35 * shape * bare;
+  diffuseColor.rgb = mix(diffuseColor.rgb, vColor.rgb * (0.12 + 0.3 * shape), bare);
+}`;
 
 /** dirty: for the car that gets mud and dust on it, see grime.js. env: reflection texture. Returns { [material number]: material, trim, rim, clear, and setters }. trim is wheel paint, which has no stripes. */
 export function carMaterials(env, dirty = false) {
@@ -54,7 +81,7 @@ export function carMaterials(env, dirty = false) {
   const lit = (Type, options, name, change) => {
     const m = new Type({ ...shared, ...options });
     if (grime) m.defines = { ...m.defines, DIRTY: '' };
-    m.onBeforeCompile = shader => { shader.vertexShader = shader.vertexShader.replace('#include <shadowmap_vertex>', SUNLIT); shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', SEEN).replace('#include <lights_fragment_maps>', LACQUER).replace('#include <common>', '#include <common>\nuniform float uCarSun;'); shader.uniforms.uCarSun = CAR_SUN; throughCanopy(shader, ShaderChunk.lights_fragment_begin, 'uCarSun'); change?.(shader); if (grime) grime.into(shader); };
+    m.onBeforeCompile = shader => { shader.vertexShader = shader.vertexShader.replace('#include <shadowmap_vertex>', SUNLIT).replace('#include <common>', SHUT).replace('#include <begin_vertex>', SHUT_AT); shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', SEEN).replace('#include <lights_fragment_maps>', LACQUER).replace('#include <common>', `${CLOSED}\nuniform float uCarSun;`).replace('#include <aomap_fragment>', CLOSE); shader.uniforms.uCarSun = CAR_SUN; throughCanopy(shader, ShaderChunk.lights_fragment_begin, 'uCarSun'); change?.(shader); if (grime) grime.into(shader); };
     m.customProgramCacheKey = () => named(name);
     return m;
   };
@@ -68,11 +95,16 @@ export function carMaterials(env, dirty = false) {
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>${STRIPES}`).replace('#include <color_fragment>', PAINTED).replace(LACQUER, LACQUER + matt);
   });
   const dark = { color: new Color(0.004, 0.006, 0.01), roughness: 0.05, envMapIntensity: 1 };
-  const lamp = () => { const m = new MeshBasicMaterial({ vertexColors: true, side: DoubleSide }); if (grime) { m.onBeforeCompile = shader => grime.into(shader, false); m.customProgramCacheKey = () => 'car-lamp, dirty'; } return m; }, tail = lamp();
+  // Lamps: coloured plastic with fine ribs and a shine of its own. color is how bright they are, the points have their colour.
+  const lamp = name => lit(MeshStandardMaterial, { vertexColors: true, roughness: 0.12, envMapIntensity: 0.9 }, name, shader => {
+    shader.uniforms.onCarFrom = uniforms.onCarFrom;
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nuniform vec4 onCarFrom; varying vec3 onCar;').replace('#include <begin_vertex>', '#include <begin_vertex>\nonCar = position * onCarFrom.w + onCarFrom.xyz;');
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 onCar;').replace('#include <emissivemap_fragment>', LENS);
+  }), tail = lamp('car-tail');
   const all = {
-    [PLAIN]: lit(MeshStandardMaterial, { vertexColors: true, roughness: 0.6, envMapIntensity: 0.45 }, 'car'),
+    [PLAIN]: lit(MeshStandardMaterial, { vertexColors: true, roughness: 0.55, envMapIntensity: 0.6 }, 'car'),
     [PAINT]: paint,
-    [LIGHT]: lamp(),
+    [LIGHT]: lamp('car-light'),
     [TAIL]: tail,
     [GLASS]: lit(MeshPhysicalMaterial, dark, 'car'),
     [METAL]: lit(MeshPhysicalMaterial, { vertexColors: true, roughness: 0.32, metalness: 0.5, ior: 2, envMapIntensity: 1.4 }, 'car'),
@@ -104,7 +136,9 @@ export function carMaterials(env, dirty = false) {
       uniforms.wing.value.set(...(room?.wing || [0, 0, 0, 0]));
     },
     dispose() { for (const m of Object.values(all)) m.dispose(); },
+    /** power: of the headlights, see lampPower() in world/weather.js. By day they are off, but their glass is white. */
+    setLamps: power => all[LIGHT].color.setScalar(0.12 + 0.88 * power),
     setBrake: on => tail.color.setScalar(dim(on ? 1.65 : 0.45)),
-    setEnv(map) { mirrored = map; for (const m of Object.values(all)) if ('envMap' in m && !m.isMeshBasicMaterial) m.envMap = map; },
+    setEnv(map) { mirrored = map; for (const m of Object.values(all)) if ('envMap' in m) m.envMap = map; },
   };
 }

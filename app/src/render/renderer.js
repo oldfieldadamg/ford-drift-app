@@ -2,6 +2,7 @@
 import { BackSide, Color, CustomToneMapping, DirectionalLight, FogExp2, HemisphereLight, Mesh, OneFactor, OneMinusSrcAlphaFactor, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Scene, ShaderChunk, ShaderMaterial, SphereGeometry, SRGBColorSpace, Vector3, WebGLRenderer } from 'three';
 import { grain } from '../world/grain.js';
 import { createGlow } from './glow.js';
+import { createProbe } from './probe.js';
 import { createRush } from './rush.js';
 import { WET } from '../world/wet.js';
 
@@ -62,7 +63,8 @@ export function createRenderer(canvas) {
   sun.shadow.normalBias = 0.6;
   sun.shadow.radius = 2;
   scene.add(sun, sun.target, around);
-  let dome, mirror, before = false;
+  const probe = createProbe(gl);
+  let dome, mirror, real, before = false;
   // The driver's cabin has a scene of its own, drawn over the first one with the same light.
   const cabin = new Scene(), cabinSun = new DirectionalLight(0xffffff, sun.intensity), cabinSky = new HemisphereLight(0xffffff, 0xffffff, around.intensity), behind = new PerspectiveCamera(20, 1, 5, 9000), count = { draws: 0, triangles: 0 };
   cabin.add(cabinSun, cabinSky);
@@ -113,11 +115,23 @@ export function createRenderer(canvas) {
     copy.scale.setScalar(0.01);
     small.add(copy);
     mirror?.dispose();
+    real?.dispose();
+    real = undefined;
     mirror = maker.fromScene(small, 0, 0.1, 200);
     maker.dispose();
     copy.geometry.dispose();
     copy.material.dispose();
     return mirror.texture;
+  }
+
+  /** The same from the real surroundings of a place, for when the first picture of a track has been drawn: see probe.js. Nothing if that is not possible. */
+  function lookAround(at, without) {
+    const wet = WET.uMirror.value;
+    WET.uMirror.value = 0;
+    const made = probe.look(scene, at, without, place => dome.position.copy(place));
+    WET.uMirror.value = wet;
+    if (made) { real?.dispose(); real = made; }
+    return made?.texture;
   }
 
   /** Makes the picture the size and shape of its place on the page. Phones report a turn before the page has its new shape, so every picture checks. */
@@ -145,7 +159,7 @@ export function createRenderer(canvas) {
     ride: null, // how the camera travels, for the streaks of speed: see aim() in rush.js
     rebuild: false, // draw fewer pixels and gather a sharp picture from the last ones
     early: null, // (gl, camera, width, height of the picture): called before each picture, for what makes pictures of its own
-    scene, cabin, setSky,
+    scene, cabin, setSky, lookAround,
     get aspect() { return camera.aspect; },
     /** Pixels drawn per screen pixel, and the most this screen gets. */
     setRatio(v, all = v) { ratio = v; most = all; }, // from the next picture on

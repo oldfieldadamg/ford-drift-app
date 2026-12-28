@@ -87,6 +87,7 @@ async function start() {
   const newSim = (save, data) => createSim({ save, ...data, cars: cars.all, ghost: ghosts.load, onEvent: (type, d) => events[type]?.(d) });
   const trackLook = o => `${o.zones !== false} ${o.props !== false}`; // settings that change what is built
   const light = env => rivals.setEnv(env);
+  stage.onMirror = light;
 
   /** Loads a car and a track and starts a run. If anything fails, everything is still as it was. */
   async function open(want, files) {

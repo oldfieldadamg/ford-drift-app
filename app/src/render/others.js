@@ -19,7 +19,7 @@ vec4 own = vec4(ghostPaint, 1.0);
 own = getBatchingColor(getIndirectIndex(gl_DrawID));
 #endif
 madeOf = int(kind + 0.5);
-vColor = vec4(madeOf == ${PAINT} ? own.rgb : madeOf == ${GLASS} ? vec3(0.004, 0.006, 0.01) : color, 1.0);
+vColor = vec4(madeOf == ${PAINT} ? own.rgb * color : madeOf == ${GLASS} ? vec3(0.004, 0.006, 0.01) : color, 1.0);
 if (madeOf == ${TAIL}) vColor.rgb *= own.a > 1.5 ? 3.0 : 0.17;`);
     shader.uniforms.ghostPaint = { value: GHOST };
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nflat varying int madeOf;')
