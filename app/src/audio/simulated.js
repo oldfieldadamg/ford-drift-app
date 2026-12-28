@@ -25,6 +25,7 @@ export const SIMULATED = {
   ford_bronco_4dr_2022: { motor: 'ecoboost', idle: 700, red: 5800, cabin: 10, seat: 0.54 },
   chevrolet_corvette_c8: { motor: 'lt2', idle: 650, red: 6500 },
   porsche_911_gt3rs_992_2023: { motor: 'flat6', idle: 900, red: 9000 },
+  porsche_911_turbo_s_2021: { motor: 'flat6', idle: 700, red: 7200 },
   toyota_ae86_trueno: { motor: 'itb', idle: 850, red: 7600 },
   redbull_rb22_2026: { motor: 'f1', idle: 4000, red: 12000 },
   cartoon_sports_car_orig: { motor: 'flat6', idle: 800, red: 7000 },

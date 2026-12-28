@@ -12,6 +12,7 @@ export const TESTED = {
   ford_shelby_gt500_2020: { g: 1.13, cla: 0.62 },  // Car and Driver, with the Carbon Fiber Track Pack; 550 lb at 180 mph (Ford)
   ford_mustang_mach1_2021: { g: 1.06, cla: 0.3 },    // Car and Driver, with the Handling Package. Downforce: estimate
   porsche_911_gt3rs_992_2023: { g: 1.18, cla: 2.17 }, // fastestlaps.com; 409 kg at 200 km/h
+  porsche_911_turbo_s_2021: { g: 1.1, cla: 0.33 }, // Car and Driver; at most 170 kg of downforce (Porsche), taken as at top speed
   chevrolet_corvette_c8: { g: 1.03, cla: 0.4 },      // Z51: Car and Driver. Downforce: estimate
   ford_gt_2017: { g: 1.11, cla: 1 },                 // fastestlaps.com. Downforce: estimate
   toyota_ae86_trueno: { g: 0.85, cla: 0 },           // estimate

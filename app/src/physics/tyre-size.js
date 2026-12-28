@@ -19,6 +19,7 @@ export const STOCK = {
   ford_gt_2017: { unit: 10.8, front: [245, 35, 20, 8.5], back: [325, 30, 20, 11.5] },
   chevrolet_corvette_c8: { unit: 10.84, front: [245, 35, 19, 8.5], back: [305, 30, 20, 11] },
   porsche_911_gt3rs_992_2023: { unit: 10, front: [275, 35, 20, 10], back: [335, 30, 21, 13] },
+  porsche_911_turbo_s_2021: { unit: 10.17, front: [255, 35, 20, 9], back: [315, 30, 21, 11.5] },
   toyota_ae86_trueno: { unit: 10.85, front: [195, 60, 14, 7], back: [195, 60, 14, 7] },
   cartoon_sports_car_orig: { unit: 10.37, front: [265, 50, 17, 9], back: [265, 50, 17, 9] },
   f150_raptor_r: { unit: 10.1, front: [315, 80, 17, 8.5], back: [315, 80, 17, 8.5], name: '37x12.50R17' },

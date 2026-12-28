@@ -92,6 +92,7 @@ export function createStage(canvas, scenery) {
     setCar(model, { extra, id } = {}) {
       const made = createCar(model, kinds, this.insideOf(model, id), id && (() => afterFirst.then(() => loadShade(id))));
       if (extra) made.group.add(extra);
+      if (id) afterFirst.then(() => cockpit.prepare(id));
       if (car) { renderer.scene.remove(car.group); car.dispose(); }
       renderer.scene.add((car = made).group);
       shown = model;

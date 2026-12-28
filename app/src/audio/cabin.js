@@ -17,6 +17,7 @@ const CABINS = {
   ford_bronco_4dr_2022: { at70: 73, full: 80, wall: 17 },
   chevrolet_corvette_c8: { at70: 74, full: 87, wall: 20 },
   porsche_911_gt3rs_992_2023: { at70: 79, full: 93, wall: 19 },
+  porsche_911_turbo_s_2021: { at70: 74, full: 91, wall: 22 }, // full gas measured by Car and Driver; quieter at a steady speed than a GT3: more damping, turbos in the exhaust
   cartoon_sports_car_orig: { at70: 74, full: 88, wall: 20 }, // a small 911 for the road
   toyota_ae86_trueno: { at70: 77, full: 91, wall: 17 }, // thin glass, mats taken out
   redbull_rb22_2026: { at70: 90, full: 105, wall: 6, open: true }, // no cabin at all: helmet and ear plugs

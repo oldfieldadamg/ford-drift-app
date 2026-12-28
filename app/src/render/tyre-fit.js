@@ -11,6 +11,7 @@ export const TYRES = {
   ford_gt_2017: { kind: 'road', rim: [0.835, 0.83] },
   chevrolet_corvette_c8: { kind: 'road', rim: [0.825, 0.825] },
   porsche_911_gt3rs_992_2023: { kind: 'road', rim: [0.8, 0.79] },
+  porsche_911_turbo_s_2021: { kind: 'road', rim: [0.812, 0.812] },
   toyota_ae86_trueno: { kind: 'road', rim: [0.735, 0.735] },
   cartoon_sports_car_orig: { kind: 'road', rim: [0.675, 0.675] },
 };

@@ -1,6 +1,7 @@
 // Turns the packed car files in app/data/models/ into three.js geometry. The layout is described in core/model.js.
 import { BufferAttribute, BufferGeometry } from 'three';
 import { readPart } from '../core/model.js';
+import { CLOTH_FROM } from '../core/cloth-kinds.js';
 import { LINEAR, PAINT } from './materials.js';
 
 /** One part as indexed geometry with the packed number types kept: one group per material. Place it with place(). keep(triangle): only some of it. */
@@ -11,7 +12,7 @@ export function partGeometry(buffer, part, keep) {
   const lists = new Map();
   for (let i = 0; i < t; i++) {
     if (keep && !keep(i)) continue;
-    const m = kind[source[i * 3]];
+    const m = Math.min(kind[source[i * 3]], CLOTH_FROM); // fine surfaces are one material, see cloth.js
     if (!lists.has(m)) lists.set(m, []);
     lists.get(m).push(i);
   }
@@ -27,6 +28,7 @@ export function partGeometry(buffer, part, keep) {
   geometry.setAttribute('normal', new BufferAttribute(new Int8Array(buffer, part.nor, v * 3), 3, true));
   geometry.setAttribute('color', new BufferAttribute(Uint16Array.from(new Uint8Array(buffer, part.col, v * 3), c => LINEAR[c]), 3, true));
   if (Number.isInteger(part.uv)) geometry.setAttribute('uv', new BufferAttribute(new Uint16Array(buffer, part.uv, v * 2), 2, true));
+  if (lists.has(CLOTH_FROM)) geometry.setAttribute('kind', new BufferAttribute(kind, 1));
   geometry.setIndex(new BufferAttribute(index, 1));
   return { geometry, materials };
 }

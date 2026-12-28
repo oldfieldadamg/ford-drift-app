@@ -11,6 +11,7 @@ const V4P_BRK={
  ford_shelby_gt500_2020:{b60:94,src:'MotorTrend test with the Carbon Fiber Track Pack: 60-0 in 94 ft (100 ft without it).'},
  ford_mustang_mach1_2021:{b60:94,src:'60-0 in 94 ft (28.7 m, fastestlaps.com list).'},
  porsche_911_gt3rs_992_2023:{b70:133,src:'Car and Driver test: 70-0 in 133 ft.'},
+ porsche_911_turbo_s_2021:{b70:139,src:'Car and Driver test: 70-0 in 139 ft.'},
  ford_bronco_4dr_2022:{b60:149,src:'Consumer Reports dry test: 60-0 in 149 ft.'}
 };
 const TESTED_SINCE={ // tests that came out or were found after v4.8; its recordings keep the old figures

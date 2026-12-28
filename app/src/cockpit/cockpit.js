@@ -11,6 +11,7 @@ import { gearOf } from '../ui/readouts.js';
 import { MeshB } from '../world/build/mesh.js';
 import { toGeometry } from '../world/objects.js';
 import { createSurfaces } from '../world/surface.js';
+import { createCabins } from './cabin-model.js';
 import { createDice } from './dice.js';
 import { createDigits } from './digits.js';
 import { HIGH, WIDE, faceOf } from './gauge-faces.js';
@@ -43,7 +44,7 @@ export function driverView(cam, pose, eye, cabin, dt) {
 
 /** scene: the renderer's cabin scene, which has light of its own. canvas: () => a canvas to draw dials on, if not the page's. */
 export function createCockpit(scene, canvas) {
-  const surfaces = createSurfaces({ cabin: true }), kinds = carMaterials(null), dice = createDice(), digits = createDigits(), pose = {}, stepAt = new Matrix4();
+  const surfaces = createSurfaces({ cabin: true }), kinds = carMaterials(null), cabins = createCabins(kinds), dice = createDice(), digits = createDigits(), pose = {}, stepAt = new Matrix4();
   Object.assign(kinds.trim, { clearcoat: 0.25, envMapIntensity: 0.3 }); // the bonnet of the plain cockpit is one flat piece: a full reflection would hide its colour
   const windows = new MeshBasicMaterial({ color: 0x05070a, transparent: true, opacity: 0.16, depthWrite: false, side: DoubleSide }), twice = Object.assign(windows.clone(), { opacity: 0.05 }); // twice: for models that have every window twice
   const frame = new Group(), targets = {}, found = new WeakMap(); // found: the interior of a model, or null
@@ -126,6 +127,18 @@ export function createCockpit(scene, canvas) {
     hangMirrors(made.mirrors, made.glass);
     frame.add(packed(model, part, made.shell.outside), solid(made.shell.lining), solid(made.cab), now.wheel, now.centre, glass);
   }
+  /** A cabin that is a model of its own: see cabin-model.js. */
+  function detailed(cabin, id) {
+    const { wheel, ...made } = cabins.build(cabin, twice), axis = new Vector3(...cabin.meta.wheel.axis).normalize();
+    now.drawn = made;
+    hangGauges(faceOf(id), made.gauges);
+    if (made.mirrors) hangMirrors(made.mirrors.list, made.mirrors.geometry);
+    now.wheel = new Group();
+    now.wheel.matrixAutoUpdate = false;
+    now.wheel.add(wheel);
+    now.steer = by => now.wheel.matrix.makeRotationAxis(axis, by * now.q.lock).setPosition(...cabin.meta.wheel.at);
+    frame.add(made.still, made.glass, now.wheel);
+  }
   function general(q, shapes, id) {
     if (!q.open && faceOf(id)) hangGauges(faceOf(id), screen(screenPlace(id, q))); // a real car's screen in the standard dash
     now.wheel = solid(shapes.wheel);
@@ -196,19 +209,22 @@ export function createCockpit(scene, canvas) {
   return {
     /** The seat of this car. car: sim.state.car, model: what is on the screen. general: never the car's own interior. Built when it is first needed. */
     use(car, model, onlyGeneral) {
-      const next = [car.id, car.name, car.kind, car.len, car.wid, car.h, sideOf(car), !!onlyGeneral].join('|');
+      const large = !onlyGeneral && model.id && cabins.has(model.id), cabin = large && cabins.get(model.id); // until its cabin has come, a car that has one shows the general cockpit
+      const next = [!!cabin, car.id, car.name, car.kind, car.len, car.wid, car.h, sideOf(car), !!onlyGeneral].join('|');
       if (now?.model === model && key === next) return now;
       clear();
       key = next;
-      const seat = seatFor(car), shapes = cockpitShapes(seat), plan = !onlyGeneral && planOf(car.id), made = plan && interiorOf(plan, model, seat), q = made?.q || seat;
-      if (!q.open && !onlyGeneral && !made && !found.has(model)) found.set(model, findInterior(model, q, sideOf(car) === 'right') || null);
-      const inside = !q.open && !onlyGeneral && !made && found.get(model);
+      const seat = seatFor(car), shapes = cockpitShapes(seat), plan = !onlyGeneral && !large && planOf(car.id), made = plan && interiorOf(plan, model, seat), q = made?.q || seat;
+      if (!q.open && !onlyGeneral && !large && !made && !found.has(model)) found.set(model, findInterior(model, q, sideOf(car) === 'right') || null);
+      const inside = cabin ? cabin.meta : !q.open && !onlyGeneral && !large && !made && found.get(model);
       now = { model, q, own: !!inside, open: q.open, eye: inside ? inside.eye : [q.ex, q.ey, q.ez], anchor: inside ? inside.anchor : q.anchor };
-      if (made) { now.drawn = materialsFor(model, kinds); drawn(model, made, car.id); } else if (inside) own(model, inside, car.id); else general(q, shapes, car.id);
-      if (!q.open) hangDice(shapes);
+      if (cabin) detailed(cabin, model.id); else if (made) { now.drawn = materialsFor(model, kinds); drawn(model, made, car.id); } else if (inside) own(model, inside, car.id); else general(q, shapes, car.id);
+      if (!q.open && !cabin) hangDice(shapes); // they would hide a real car's screens
       if (looks) kinds.dress({ ...looks, body: model.meta.parts.find(p => p.name === 'body'), size: model.meta.dims });
       return now;
     },
+    /** Fetches the cabin of this car, if it has one of its own, before it is needed. */
+    prepare(id) { if (cabins.has(id)) cabins.get(id); },
     /** Paint and stripes: { paint, finish, look }. */
     dress(next) { looks = next; if (now) kinds.dress({ ...looks, body: now.model.meta.parts.find(p => p.name === 'body'), size: now.model.meta.dims }); },
     light(sky, env) { surfaces.light(sky, 0); kinds.setEnv(env); },

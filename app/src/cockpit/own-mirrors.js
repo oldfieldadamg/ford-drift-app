@@ -18,6 +18,17 @@ const MIRRORS = {
 };
 const LOOK = { rear: { dir: [-1, -0.02, 0], fov: 15, wide: 512 }, l: { dir: [-1, 0, -0.28], fov: 22, wide: 256 }, r: { dir: [-1, 0, 0.28], fov: 22, wide: 256 } };
 
+/** One mirror on the glass that points (three for each triangle) say. Returns { geometry, view: as from mirrorsOf() in seat.js }. */
+export function mirrorFrom(name, points, eye) {
+  const low = [0, 1, 2].map(j => Math.min(...points.map(p => p[j]))), high = [0, 1, 2].map(j => Math.max(...points.map(p => p[j]))), size = high.map((v, j) => v - low[j]);
+  const look = LOOK[name], w = Math.hypot(size[0], size[2]), h = size[1], g = new BufferGeometry();
+  const back = points.flatMap(([x, y, z]) => { const d = [eye[0] - x, eye[1] - y, eye[2] - z], l = Math.hypot(...d) / 0.03; return [x + d[0] / l, y + d[1] / l, z + d[2] / l]; }); // a little towards the driver
+  g.setAttribute('position', new BufferAttribute(Float32Array.from(back), 3));
+  g.setAttribute('uv', new BufferAttribute(Float32Array.from(points.flatMap(p => [1 - (p[2] - low[2]) / size[2], (p[1] - low[1]) / h])), 2)); // the wrong way round, as in a mirror
+  const p = low.map((v, j) => (v + high[j]) / 2);
+  return { geometry: g, view: { id: name, p, w, h, dir: look.dir, fov: look.fov, res: [look.wide, Math.round(look.wide * h / w / 2) * 2], cam: name === 'rear' ? [eye[0], eye[1] + 0.6, 0] : [p[0], p[1], p[2] + Math.sign(p[2]) * 0.4] } };
+}
+
 /** Like mirrorsIn() in interiors/, with a geometry for each: { list, geometry: { [id]: … } }, or undefined. eye: the driver's. */
 export function ownMirrors(id, model, eye) {
   if (!Object.hasOwn(MIRRORS, id)) return undefined;
@@ -30,13 +41,9 @@ export function ownMirrors(id, model, eye) {
       if (p.every(q => q.every((v, j) => v > from[j] && v < to[j]))) points.push(...p);
     }
     if (!points.length) continue;
-    const low = [0, 1, 2].map(j => Math.min(...points.map(p => p[j]))), high = [0, 1, 2].map(j => Math.max(...points.map(p => p[j]))), size = high.map((v, j) => v - low[j]);
-    const look = LOOK[name], w = Math.hypot(size[0], size[2]), h = size[1], g = geometry[name] = new BufferGeometry();
-    const back = points.flatMap(([x, y, z]) => { const d = [eye[0] - x, eye[1] - y, eye[2] - z], l = Math.hypot(...d) / 0.03; return [x + d[0] / l, y + d[1] / l, z + d[2] / l]; }); // a little towards the driver
-    g.setAttribute('position', new BufferAttribute(Float32Array.from(back), 3));
-    g.setAttribute('uv', new BufferAttribute(Float32Array.from(points.flatMap(p => [1 - (p[2] - low[2]) / size[2], (p[1] - low[1]) / h])), 2)); // the wrong way round, as in a mirror
-    const p = low.map((v, j) => (v + high[j]) / 2);
-    list.push({ id: name, p, w, h, dir: look.dir, fov: look.fov, res: [look.wide, Math.round(look.wide * h / w / 2) * 2], cam: name === 'rear' ? [eye[0], eye[1] + 0.6, 0] : [p[0], p[1], p[2] + Math.sign(p[2]) * 0.4] });
+    const m = mirrorFrom(name, points, eye);
+    geometry[name] = m.geometry;
+    list.push(m.view);
   }
   return { list, geometry };
 }

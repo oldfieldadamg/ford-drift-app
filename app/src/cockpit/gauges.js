@@ -1,6 +1,6 @@
 // Working gauges behind the wheel, drawn into one small picture. A car in gauge-faces.js gets a screen that looks like the real one;
 // any other gets two round dials: a rev counter with the gear and a speedometer with the speed. Where they go is in gauge-places.js.
-import { BufferAttribute, BufferGeometry, CanvasTexture, Mesh, MeshBasicMaterial, SRGBColorSpace } from 'three';
+import { BufferAttribute, BufferGeometry, CanvasTexture, DoubleSide, Mesh, MeshBasicMaterial, SRGBColorSpace } from 'three';
 import { clamp } from '../physics/util.js';
 import { HIGH, WIDE } from './gauge-faces.js';
 
@@ -102,7 +102,7 @@ const ROUND = {
 /** canvas: () => a new canvas element. One for the whole game: put mesh into the car and take it out again; geometry comes from discs() or screen(). */
 export function createGauges(canvas = () => document.createElement('canvas')) {
   const picture = canvas(), still = canvas(), ctx = picture.getContext('2d'), under = still.getContext('2d');
-  const map = Object.assign(new CanvasTexture(picture), { colorSpace: SRGBColorSpace, anisotropy: 4 }), mesh = new Mesh(new BufferGeometry(), new MeshBasicMaterial({ map }));
+  const map = Object.assign(new CanvasTexture(picture), { colorSpace: SRGBColorSpace, anisotropy: 4 }), mesh = new Mesh(new BufferGeometry(), new MeshBasicMaterial({ map, side: DoubleSide }));
   mesh.frustumCulled = false;
   let look, drawn, shown, wait = 0;
   const clean = (c, draw, now) => { c.save(); draw(c, now); c.restore(); };
@@ -112,7 +112,7 @@ export function createGauges(canvas = () => document.createElement('canvas')) {
     face(next = ROUND) {
       if (look === next) return;
       look = next;
-      for (const c of [picture, still]) Object.assign(c, look === ROUND ? { width: SIZE * 2, height: SIZE } : { width: WIDE, height: HIGH });
+      for (const c of [picture, still]) Object.assign(c, look === ROUND ? { width: SIZE * 2, height: SIZE } : { width: look.wide || WIDE, height: look.high || HIGH });
       map.dispose(); // the size of a picture on the graphics card cannot change
       drawn = shown = undefined;
     },

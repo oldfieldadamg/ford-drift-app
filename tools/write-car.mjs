@@ -9,8 +9,8 @@ import { simpleModel } from '../app/src/core/simple-model.js';
 const at = f => new URL('../app/data/' + f, import.meta.url);
 
 /** parts: as from readPart() in app/src/core/model.js. picture: bytes of a .webp file. MeshoptSimplifier has to be ready. Returns the sizes in MB. */
-export function writeCar(id, { dims, wheels, parts, picture }) {
-  const { parts: table, buffer } = packParts(parts), full = { meta: { dims, wheels, ...(picture && { picture: true }), parts: table }, buffer };
+export function writeCar(id, { dims, wheels, parts, picture, panels }) {
+  const { parts: table, buffer } = packParts(parts), full = { meta: { dims, wheels, ...(picture && { picture: true }), ...(panels && { panels }), parts: table }, buffer };
   const write = (folder, model) => {
     fs.mkdirSync(at(folder + '/'), { recursive: true });
     const zip = gzipSync(new Uint8Array(model.buffer), { level: 9 });
@@ -22,4 +22,14 @@ export function writeCar(id, { dims, wheels, parts, picture }) {
   const size = write('models', full), little = write('models-small', simpleModel(full, MeshoptSimplifier)), count = parts.reduce((n, p) => n + p.idx.length / 3, 0);
   const lamps = parts.reduce((n, p) => n + p.idx.reduce((m, i) => m + (p.mat[i] === 3), 0) / 3, 0);
   console.log(`${id}: ${count.toLocaleString()} triangles, ${lamps} in tail lamps, ${size} MB${picture ? ` and a picture of ${(picture.length / 1e6).toFixed(2)} MB` : ''}, small copy ${little} MB`);
+}
+
+/** The inside of a car at full detail, for app/src/cockpit/cabin-model.js: app/data/cabins/<id>.*. eye, anchor (where the dice hang), wheel: { at, axis }. */
+export function writeCabin(id, { eye, anchor, wheel, parts, picture }) {
+  const { parts: table, buffer } = packParts(parts), zip = gzipSync(new Uint8Array(buffer), { level: 9 }), round = list => list.map(v => +v.toFixed(4));
+  fs.mkdirSync(at('cabins/'), { recursive: true });
+  fs.writeFileSync(at(`cabins/${id}.bin`), zip);
+  fs.writeFileSync(at(`cabins/${id}.json`), JSON.stringify({ eye: round(eye), anchor: round(anchor), wheel: { at: round(wheel.at), axis: round(wheel.axis) }, ...(picture && { picture: true }), parts: table }) + '\n');
+  if (picture) fs.writeFileSync(at(`cabins/${id}.webp`), picture);
+  console.log(`${id}, cabin: ${parts.reduce((n, p) => n + p.idx.length / 3, 0).toLocaleString()} triangles, ${(zip.length / 1e6).toFixed(2)} MB${picture ? ` and a picture of ${(picture.length / 1e6).toFixed(2)} MB` : ''}`);
 }
