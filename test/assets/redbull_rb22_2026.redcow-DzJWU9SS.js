@@ -1,0 +1,1 @@
+var e=new URL(`redbull_rb22_2026.redcow-BlgfYNT1.webp`,import.meta.url).href;export{e as default};

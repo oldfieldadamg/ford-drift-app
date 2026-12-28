@@ -440,6 +440,49 @@ Sources: <https://www.corvsport.com/2020-corvette-specifications/>; <https://tir
 
 Sources: Porsche newsroom, technical data of the 911 GT3 RS (992), PDF. Tests: Tested figures via fastestlaps.com (0-60 2.7 s, 0-100 km/h 3.0 s, 0-100 mph 6.6 s, 1/4 mile 10.9 s @ 127 mph). Porsche claims 0-60 3.0 s, 0-100 mph 6.9 s, 184 mph, 3,197 lb. Car and Driver test: 70-0 in 133 ft.
 
+## Nissan Silvia S13 K's (1991 to 1993)
+
+2.0 L four, turbo (SR20DET). In the game: `nissan_silvia_s13_1992`.
+
+| | Real car | Game | |
+|---|---|---|---|
+| Length | 4470 mm (176.0 in) | 4466 mm (175.8 in) | matches |
+| Width without mirrors | 1690 mm (66.5 in) | 1690 mm (66.5 in) | matches |
+| Height | 1290 mm (50.8 in) | 1277 mm (50.3 in) | matches |
+| Wheelbase | 2475 mm (97.4 in) | 2474 mm (97.4 in) | matches |
+| Track, front | 1465 mm (57.7 in) | 1463 mm (57.6 in) | matches |
+| Track, back | 1460 mm (57.5 in) | 1463 mm (57.6 in) | matches |
+| Weight, ready to drive | 1170 kg (2,579 lb) | 1170 kg (2,579 lb) | matches |
+| Weight on the front wheels |  | 53 % | no published figure found |
+| Power | 202 hp | 202 hp | matches |
+| at | 6000 rpm |  | not used by the game |
+| Torque | 203 lb-ft |  | not used by the game |
+| Redline | 7500 rpm | 7500 rpm | matches |
+| Driven wheels | rwd | rwd | matches |
+| Gears | 5 | 5 | matches |
+| Speed in each gear at the redline | 39, 69, 100, 131, 172 | 39, 69, 100, 131, 172 | matches |
+| Final drive | 4.08 |  | not used by the game |
+| Tire, front | 205/60R15 | 205/60R15 | matches |
+| Tire, back | 205/60R15 | 205/60R15 | matches |
+| Rim, front | 15x6 in | 15x6 in | matches |
+| Rim, back | 15x6 in | 15x6 in | matches |
+| Offset, front | 45 mm | 45 mm | matches |
+| Offset, back | 45 mm | 45 mm | matches |
+| Lug nuts | 4 | 4 | matches |
+| Bolt circle | 114.3 mm | 114.3 mm | matches |
+| Brake disc, front | 257x22 mm |  | not used by the game |
+| Brake disc, back | 258x9 mm |  | not used by the game |
+
+| Test | Published | Game |
+|---|---|---|
+| 0 to 60 mph | 6.3 s | 6.3 s |
+| Quarter mile | 14.8 s | 14.8 s |
+| Top speed | 143 mph | 143 mph |
+| 60 to 0 mph | 143 ft | 143 ft |
+| Sideways grip | 0.84 g | 0.84 g |
+
+Sources: <https://auto-data.net/en/nissan-silvia-s13-2.0t-205hp-320>; <https://www.encycarpedia.com/us/nissan/91-silvia-ks-coupe>; <https://thrashgaragenz.com/blogs/news/nissan-s-r-z-chassis-diff-transmission-ratio-guide>; <https://en.wikibooks.org/wiki/Nissan_240SX_Performance_Modification/Brakes>; <https://cobby.jp/180sx-wheel.html>; <https://forums.nicoclub.com/car-and-driver-or-similar-magazine-tests-of-stock-240sx-t65369.html>. Tests: 205 PS, 1,170 kg (auto-data.net); 0-60 mph 6.3 s, 143 mph (encycarpedia.com). The 240SX, the same car with another engine, on 195/60R15: 60-0 in 143 ft (Motor Trend, July 1991). No published test of the Silvia found.
+
 ## BMW 525i (E34, 24 valves, from 1990)
 
 2.5 L straight six (M50B25). In the game: `bmw_525i_e34_1990`.

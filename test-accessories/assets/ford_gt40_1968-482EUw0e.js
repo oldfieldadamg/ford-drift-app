@@ -1,0 +1,1 @@
+var e=new URL(`ford_gt40_1968-Dk_lIv3n.bin`,import.meta.url).href;export{e as default};

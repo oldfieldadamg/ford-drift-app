@@ -45,6 +45,8 @@ Adam, Dec 27, 2026, picked "Shop and setup": real parts for each car, each with 
 | 911 Turbo S | Springs, weight | KW height-adjustable, 5 to 20 mm lower in front, 10 to 30 behind, $1,855: autotecknic.com. Lightweight package -30 kg (66 lb): motor1.com. How stiff the springs are is not published |
 | BMW 525i | Engine | Chip "20 hp or more", pulleys "up to 11 hp" (makers' claims, taken as 20 together): ecstuning.com. M5 3.8, 341 hp: unixnerd.co.uk/e34models.html; its extra weight: estimate |
 | BMW 525i | Chassis | H&R with Bilstein, about 40% stiffer, 1.3 inches lower in front and 0.75 behind, $1,103; BC Racing BR, 7 and 6 kg/mm, $1,195: turnermotorsport.com. Limited-slip differential with two discs, $1,988: bimmerworld.com |
+| Silvia S13 | Engine | Exhaust +5.1 and downpipe +16.4 hp at the wheels, on an S15: dsportmag.com, "Uncorking the Silvia's SR20DET"; 24 at the crank is worked out. S15 250 PS. GT2871R "280 to 475 hp": garrettmotion.com; 350 is our choice |
+| Silvia S13 | Chassis | BC Racing BR, 8 and 6 kg/mm, $1,195: conceptzperformance.com, with the lever of the rear springs estimated. Nismo GT LSD Pro 2-way, $1,805: same shop. Whiteline 27 and 22 mm, $638: realstreetperformance.com. Final drives 4.363 and 4.636: thrashgaragenz.com |
 | AE86 | Engines | 20-valve "blacktop" 165 PS, 4A-GZE 145 to 170 PS: Wikipedia, "Toyota A engine" |
 | AE86 | Chassis | Stock springs 1.9 and 2.2 kg/mm, panel weights: aeu86.org. BC Racing BR 6 and 4.5 kg/mm, $1,195: springrates.com. Final drives 4.3, 4.556, 4.778: club4ag.com. Whiteline bars 24 and 18 mm for 22 and 16 (stiffness goes with the fourth power of the diameter) |
 | Raptor R | Tune, pulley | 532 hp at the wheels, 622 with a tune, 653 with a 2.7 inch pulley: Palm Beach Dyno, offroadxtreme.com |

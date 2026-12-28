@@ -36,6 +36,7 @@ const SETUP = {
   porsche_911_turbo_s_2021: { hz: [1.75, 1.95], roll: 1.5, psi: [33, 38], camber: [-1, -1.6], diff: 'electronic' },
   toyota_ae86_trueno: { hz: [1.3, 1.4], roll: 3.3, psi: [26, 26], camber: [0, 0], beam: true, diff: 'clutch' },
   bmw_525i_e34_1990: { hz: [1.15, 1.35], roll: 3.8, psi: [29, 33], camber: [-0.2, -1.6], diff: 'open' },
+  nissan_silvia_s13_1992: { hz: [1.35, 1.5], roll: 3.3, psi: [29, 29], camber: [-0.7, -1], diff: 'viscous' }, // estimates, but for the differential of the K's
   cartoon_sports_car_orig: { hz: [1.4, 1.5], roll: 1.6, psi: [33, 38], camber: [-0.8, -1.4], diff: 'clutch' },
   f150_raptor_r: { hz: [1.2, 1.35], roll: 5, psi: [38, 38], camber: [0, 0], beam: true, diff: 'open' },
   ford_bronco_4dr_2022: { hz: [1.3, 1.45], roll: 5.5, psi: [39, 39], camber: [0, 0], beam: true, diff: 'open', locker: true },
@@ -48,6 +49,7 @@ const CLASS = { // the player's own cars
 export const DIFFS = {
   open: { name: 'Open', power: 0.06, coast: 0.06, preload: 0 }, // only its friction
   torsen: { name: 'Torsen', power: 0.4, coast: 0.4, preload: 10 },
+  viscous: { name: 'Viscous', power: 0.06, coast: 0.06, preload: 90 }, // discs in thick oil: they pass on what the difference in speed shears off, not a share of the drive. One figure for a wheel that begins to spin: estimate
   clutch: { name: 'Clutch type', power: 0.4, coast: 0.3, preload: 40 },
   electronic: { name: 'Electronic', power: 0.45, coast: 0.3, preload: 20 },
   race: { name: 'Race', power: 0.55, coast: 0.4, preload: 75 },

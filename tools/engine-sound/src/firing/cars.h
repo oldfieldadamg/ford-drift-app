@@ -95,6 +95,14 @@ static std::vector<EngineSpec> cars() {
     b.exhaust = {{0.70, 0.045, 8000, 0.98}, {0.12, 0.105, 6000, 0.97, CAT}, {0.90, 0.050, 7000, 0.97}, {0.45, 0.100, 900, 0.95}, {1.0, 0.050, 7000, 0.97}, {0.50, 0.130, 1300, 0.92}, {0.25, 0.050, 8000, 0.97}};
     b.crossAfter = 1; b.crossMix = 0.9; b.steep = 0.95; b.crackle = 0.08; b.runnerLen = 0.40; b.plenum = 4; b.inLevel = 0.25; b.mechLevel = 0.09;
     list.push_back(b);
+    EngineSpec s; s.name = "Silvia K's"; // SR20DET of 1991: 86 x 86 mm, rod 136.3, 8.5:1, 1-3-4-2, a T25G at 7 psi, 205 PS at 6000 (Wikipedia, nicoclub.com). Red line 7500: the dial of the car in our photos. Everything through one turbine, a front pipe, a catalyst, a long pipe and two mufflers
+    s.cyl = layout(even(4), {0}, {0.20, 0.23, 0.22, 0.25}); // short cast manifold
+    s.litres = 1.998; s.boreStroke = 1; s.compression = 8.5; s.rodRatio = 1.585; s.idle = 850; s.redline = 7500; s.inertia = 0.14;
+    s.evo = 128; s.evc = 372; s.ivo = 348; s.ivc = 588; s.burnVar = 0.035; s.headerDia = 0.036;
+    s.exhaust = {{0.55, 0.055, 6000, 0.95, TURBINE}, {0.12, 0.110, 6000, 0.97, CAT}, {1.0, 0.054, 7000, 0.97}, {0.38, 0.095, 900, 0.95}, {1.0, 0.054, 7000, 0.97}, {0.48, 0.130, 1500, 0.92}, {0.25, 0.054, 8000, 0.97}};
+    s.steep = 0.95; s.crackle = 0.12; s.runnerLen = 0.30; s.plenum = 3; s.inLevel = 0.25; s.mechLevel = 0.13; // rocker arms: known for its ticking
+    s.blown = Blown::Turbo; s.boostBar = 0.5; s.spool = 0.55; s.shaftHz = 2400; s.whistle = 1; s.bov = Valve::BlowOff; s.bovLevel = 0.12; // its valve blows back into the intake, so it is quiet
+    list.push_back(s);
     return list;
 }
 // Guesses, relative to the measured car: an old light car and a stripped one let more through, the 911's engine is behind the seats.
@@ -114,6 +122,7 @@ static CabinSpec cabinOf(int car) {
     if (car == 9) { c.leak = 12; c.bare = 0.4; c.bay = 0.6; c.exhaust = 3.1; c.shake = 0.22; c.length = 1.45; c.width = 1.40; c.head = 0.55; } // GT40: a race car without mats, plastic windows with vents, carburetors a hand's breadth behind the driver's head. Matched to two laps of Spa filmed from inside: hardly quieter than outside
     if (car == 10) { c.leak = 1.8; c.bay = 2.2; c.exhaust = 1.0; c.length = 1.95; c.width = 1.42; } // 911 Turbo S: about half way from a closed saloon to a recording from the seat, whose windows may have been open
     if (car == 11) { c.length = 2.45; c.width = 1.42; } // 525i: a quiet saloon, all behind a full bulkhead
+    if (car == 12) { c.leak = 1.2; c.bay = 1.1; c.length = 2.30; c.width = 1.38; } // Silvia: a light coupe of its time, engine in front (inside 1,430 mm wide, 1,650 mm long up to the bench: 221616.com)
     // The two trucks borrow an engine from a car, but not its cabin. Engine in front, behind a full bulkhead, pipes far behind the seats.
     if (car == 90) { c.exhaust = 0.8; c.length = 2.70; c.width = 1.69; c.head = 0.38; } // F-150 Raptor R, four doors: shoulder room 66.7 in (Ford); length up to the rear window from the two leg rooms, estimated
     if (car == 91) { c.leak = 1.6; c.exhaust = 0.8; c.length = 2.90; c.width = 1.45; c.head = 0.36; } // Bronco, four doors: removable hard top and frameless windows let more through (80 dBA at full gas, 73 at 70 mph, Car and Driver); open to the tailgate, length estimated

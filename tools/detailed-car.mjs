@@ -6,7 +6,7 @@ import { withPoints } from '../app/src/core/lighter.js';
 import { shellsOf } from './glb-full.mjs';
 import { viewer } from './seen.mjs';
 
-export const PLAIN = 0, PAINT = 1, LIGHT = 2, TAIL = 3, GLASS = 4, METAL = 10, PICTURE = 11, CLOTH = CLOTHS; // CLOTH.leather and so on, see app/src/core/cloth-kinds.js
+export const PLAIN = 0, PAINT = 1, LIGHT = 2, TAIL = 3, GLASS = 4, METAL = 10, PICTURE = 11, COAT = 12, CLOTH = CLOTHS; // CLOTH.leather and so on, see app/src/core/cloth-kinds.js
 /** Game units in a metre: a speed of 1 is 0.22 mph. */
 export const K = 0.22 ** -1 / 0.44704;
 export const ready = MeshoptSimplifier.ready;
@@ -70,8 +70,7 @@ export function moved(bit, f, g) {
 export function thin(bit, share, { error = 0.002, hold = false, rough = false } = {}) {
   const count = bit.idx.length / 3;
   if (share >= 1 || count < 12) return bit;
-  const target = Math.max(2, Math.round(count * share)) * 3, { size } = box(bit.pos), scale = Math.max(...size) || 1;
-  const w = weld(bit);
+  const w = weld(bit), target = Math.min(Math.max(2, Math.round(count * share)) * 3, w.idx.length), { size } = box(bit.pos), scale = Math.max(...size) || 1;
   if (rough) return only(w, MeshoptSimplifier.simplifySloppy(w.idx, w.pos, 3, null, target, error / scale)[0]);
   return only(w, MeshoptSimplifier.simplifyWithAttributes(w.idx, w.pos, 3, w.nor, 3, [0.6, 0.6, 0.6], null, target, error / scale, hold ? ['LockBorder'] : [])[0]);
 }

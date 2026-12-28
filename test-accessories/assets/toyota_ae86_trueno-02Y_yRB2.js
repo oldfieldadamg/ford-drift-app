@@ -1,0 +1,1 @@
+var e=new URL(`toyota_ae86_trueno-B2Wzeci5.webp`,import.meta.url).href;export{e as default};

@@ -32,6 +32,7 @@ What the cars wear (all other figures of the real cars: `docs/vehicle-specs.md`)
 | Shelby GT500 | 305/30R20 on 11 | 315/30R20 on 11.5 | Ford's eSourcebook, encycarpedia.com |
 | 911 Turbo S | 255/35R20 on 9 | 315/30R21 on 11.5 | Porsche, technical specifications 2021 |
 | BMW 525i (E34) | 205/65R15 on 7 | same | bimmerworld.com (Style 7, the wheel of the model), auto-data.net |
+| Nissan Silvia S13 | 205/60R15 on 6 | same | cobby.jp, offset 45 |
 | Mustang GTD | 325/30R20 on 11.5 | 345/30R20 on 12 | tyres published, **rim widths not found**: the usual ones for these tyres |
 | Ford GT | 245/35R20 on 8.5 | 325/30R20 on 11.5 | Ford, technical specifications 2017 |
 | Corvette C8 | 245/35R19 on 8.5 | 305/30R20 on 11 | tirewheelguide.com |
