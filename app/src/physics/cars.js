@@ -34,6 +34,7 @@ export function effParams(sim,car){
  // weight & balance (the stock Mustang values are neutral, so it drives exactly as before)
  PARAM_DEFS.forEach(d=>{const v=+b[d.k];b[d.k]=isFinite(v)?clamp(v,d.min,d.max):CAR.base[d.k];});
  const size=b.size=sizeOn(sim,car),more=kit.kg+size.kg;if(more){const m=b.mass+more;b.front=clamp((b.mass*b.front+100*(kit.nose+size.nose))/m,30,70);b.mass=m;}
+ if(kit.known)b.cgh+=(kit.tall-kit.known*b.cgh)/b.mass; // a tent on the roof lifts the centre of gravity, plates under the floor lower it
  b.ride+=kit.ride;b.kit=kit;b.air=kit.air;
  const vk=VKINDS[car.kind]||VKINDS.car;b.bodyK=vk.k;b.bodyZ=vk.z;
  const mR=1900/clamp(+b.mass||1900,300,6000),fb=((+b.front||53)-53)/10;

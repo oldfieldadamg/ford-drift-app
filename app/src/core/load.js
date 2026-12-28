@@ -8,7 +8,7 @@ import { joinSolid } from './join-solid.js';
 import { loadVenue } from './venue-files.js';
 import { openGround } from '../physics/park-door.js';
 import { isEndless, openEndless } from '../physics/endless-door.js';
-import { openMountain, openPark } from '../world/build/door.js';
+import { openMountain, openPark, openSurveyed } from '../world/build/door.js';
 import { openEndlessLook } from '../world/endless-door.js';
 
 const colliderFiles = import.meta.glob('../../data/colliders/*.json', { import: 'default' });
@@ -109,6 +109,7 @@ export async function loadTrack(track, own) {
     colliderFiles[`../../data/colliders/${track}.json`](),
     need.touge && file(`touge-${need.touge}`), need.survey && file(`survey-${track}`), loadVenue(track, bytes), need.growth && loadGrowth(bytes, need.growth), need.also && loadGrowth(bytes, need.also),
     track === 'park' ? Promise.all([import('../world/build/park.js').then(openPark), import('../physics/park.js').then(openGround)]) : need.touge && loadMountain(),
+    need.surveyed && import('../world/build/surveyed.js').then(openSurveyed),
   ]);
   return { colliders: { [track]: venue ? joinSolid(solid, venue) : solid }, tracks: { ...(survey && { real: { [track]: survey } }), ...(touge && { touge }) } };
 }

@@ -7,8 +7,10 @@ import { v38Find } from './presets.js';
 import { clamp } from './util.js';
 
 let shelf = () => ({}); // car => { part id: part }
+/** What accessories do to a truck, as long as nobody has any: nothing. From accessories.js and winch.js, which come with the list of parts. */
+export const gear = { equipped: truck => truck };
 /** find: from catalog.js. */
-export const openShelves = find => { shelf = find; };
+export const openShelves = find => { shelf = find; Object.assign(gear, find.gear); };
 export const partsFor = car => shelf(car);
 /** At the start: the list of parts is only loaded if a car has some. */
 export async function fillShelves(save) {
@@ -28,13 +30,13 @@ const BUILT = {
   get redbull_rb22_2026() { return [...SETUP_KEYS, 'ride', 'bbias']; }, // read later: the modules of the physics import each other
 };
 /** Nothing fitted. */
-export const NONE = Object.freeze({ hp: 0, kg: 0, nose: 0, final: 1, grip: 1, air: 1, loose: 1, rolls: 1, tread: '', spr: [1, 1], arb: [1, 1], ride: 0, shot: 0, opens: [], range: {}, arbs: null });
+export const NONE = Object.freeze({ hp: 0, kg: 0, nose: 0, final: 1, grip: 1, air: 1, loose: 1, rolls: 1, tread: '', spr: [1, 1], arb: [1, 1], ride: 0, shot: 0, opens: [], range: {}, arbs: null, tall: 0, known: 0, wind: 0, on: [] });
 
-/** Everything that is fitted, in one: hp and kg more, nose: how much of those kg is in front, final: final drive against the car's own, grip of the tyres, loose: the same on dirt, rolls: their rolling resistance, tread: which tyre it is, from KINDS (tyre-kinds.js), air: downforce, stiffness of springs and bars front and rear, ride in mm, shot: hp of nitrous, opens: settings, range: their limits, arbs: how far the bars can be set, against the car's own, diff: a name from DIFFS. */
+/** Everything that is fitted, in one: hp and kg more, nose: how much of those kg is in front, final: final drive against the car's own, grip of the tyres, loose: the same on dirt, rolls: their rolling resistance, tread: which tyre it is, from KINDS (tyre-kinds.js), air: downforce, stiffness of springs and bars front and rear, ride in mm, shot: hp of nitrous, opens: settings, range: their limits, arbs: how far the bars can be set, against the car's own, diff: a name from DIFFS. on: accessories (acc), known: kg of theirs, tall: those times their height, wind: m2 more against the air. */
 export function kitOf(sim, car) {
   const own = !sim.as48 && sim.save.parts?.[car.id];
   if (!own) return NONE;
-  const all = shelf(car), kit = { ...NONE, spr: [1, 1], arb: [1, 1], opens: [], range: {} };
+  const all = shelf(car), kit = { ...NONE, spr: [1, 1], arb: [1, 1], opens: [], range: {}, on: [] };
   for (const [id, on] of Object.entries(own)) {
     const p = on && Object.hasOwn(all, id) && all[id];
     if (!p) continue;
@@ -43,6 +45,7 @@ export function kitOf(sim, car) {
     for (const k of ['final', 'grip', 'air', 'loose', 'rolls']) kit[k] *= p[k] || 1;
     for (const k of ['spr', 'arb']) if (p[k]) kit[k] = kit[k].map((v, i) => v * p[k][i]);
     kit.nose += (p.kg || 0) * (p.nose ?? 0.5);
+    if (p.acc) { kit.on.push(p.acc); kit.known += p.kg; kit.tall += p.kg * p.tall; kit.wind += p.wind; }
     kit.arbs = p.arbs || kit.arbs;
     kit.diff = p.diff || kit.diff;
     kit.tread = p.tread || kit.tread;
@@ -73,11 +76,15 @@ export function within(kit, k, v, bar) {
   return r ? clamp(v, ...r) : v;
 }
 
-/** Puts a part on, and what cannot be on the car beside it comes off. on: false takes it off. */
+/** Can these two not be on a car together? */
+export const against = (all, a, b) => a !== b && !!all[a] && !!all[b] && (!!all[a].slot && all[a].slot === all[b].slot || !!all[a].clash?.includes(b) || !!all[b].clash?.includes(a));
+/** Puts a part on, and what cannot be on the car beside it comes off. What it is bolted to goes on with it. on: false takes it off, with what is bolted to it. */
 export function fitted(parts, all, id, on = true) {
-  const now = { ...parts }, slot = all[id].slot;
-  if (on && slot) for (const other of Object.keys(now)) if (all[other]?.slot === slot) now[other] = 0;
+  let now = { ...parts };
+  if (on && all[id].needs) now = fitted(now, all, all[id].needs);
   now[id] = on ? 1 : 0;
+  if (on) for (const other of Object.keys(now)) if (against(all, id, other)) now[other] = 0;
+  for (const other of Object.keys(now)) if (all[other]?.needs && !now[all[other].needs]) now[other] = 0;
   return now;
 }
 /** sim with other parts or another tune on a car, for looking at them: nothing of the player's changes. tune: as in tuneIn. */

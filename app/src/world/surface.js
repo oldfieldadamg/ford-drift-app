@@ -18,7 +18,7 @@ varying vec4 vTint;
 #endif
 varying float vFlash;
 uniform vec3 uSkyLight, uGroundLight, uLampAt, uLampTo, uCar;
-uniform float uWet, uLamp, uSeeCar, uNight, uDetail, uBrake, uTime, uMirror;
+uniform float uWet, uBar, uLamp, uSeeCar, uNight, uDetail, uBrake, uTime, uMirror;
 uniform vec2 uBody;
 uniform sampler2D uGrain;
 float kind, laid = 0.0, wetness, glow, goo;
@@ -196,6 +196,12 @@ if (uLamp > 0.0) {
  float beam = smoothstep(0.8, 0.95, c) + 0.25 * smoothstep(0.35, 0.8, c) * step(d, 260.0);
  vec3 up = inverseTransformDirection(normal, viewMatrix);
  outgoingLight += diffuseColor.rgb * vec3(1.0, 0.93, 0.8) * beam / (1.0 + pow(d / 650.0, 2.0)) * (0.35 + 0.65 * max(dot(up, -ray), 0.0)) * uLamp * (1.3 + 1.6 * smoothstep(20.0, 260.0, d));
+ if (uBar > 0.0) { // a light bar on the roof: wide, flat, and with five times the light of high beams straight ahead, so half as bright only 2.3 times as far away
+  ray = vPlace - uLampAt; ray.y -= 15.0; d = length(ray); ray /= max(d, 0.01);
+  float wide = dot(ray.xz, uLampTo.xz) / max(length(ray.xz) * length(uLampTo.xz), 0.001);
+  beam = (0.55 * smoothstep(0.62, 0.97, wide) + 0.45 * smoothstep(0.95, 0.995, wide)) * smoothstep(-0.6, -0.08, ray.y) * (1.0 - smoothstep(0.1, 0.3, ray.y));
+  outgoingLight += diffuseColor.rgb * vec3(0.95, 0.98, 1.0) * beam / (1.0 + d * d / 2.25e6) * (0.35 + 0.65 * max(dot(up, -ray), 0.0)) * uLamp * uBar * (0.5 + 2.8 * smoothstep(80.0, 1000.0, d));
+ }
 }
 if (is(4.0) || is(10.0) || max(wetness, goo) > 0.0) {
  vec3 eye = normalize(vPlace - cameraPosition), n = inverseTransformDirection(normal, viewMatrix), r = reflect(eye, n);
@@ -238,7 +244,7 @@ export function createSurfaces({ cabin } = {}) {
   const photos = createPhotos();
   const uniforms = {
     uSkyLight: { value: new Vector3() }, uGroundLight: { value: new Vector3() }, uWet: { value: 0 },
-    uLamp: { value: 0 }, uLampAt: { value: new Vector3() }, uLampTo: { value: new Vector3(1, 0, 0) },
+    uBar: { value: 0 }, uLamp: { value: 0 }, uLampAt: { value: new Vector3() }, uLampTo: { value: new Vector3(1, 0, 0) },
     uCar: { value: new Vector3() }, uSeeCar: { value: 0 }, uTime: { value: 0 }, uMood: { value: 0 }, uPace: { value: 0 }, uGrain: { value: grain() }, uNight: { value: 0 }, uDetail: { value: 1 }, uPhoto: photos.photo, uPhotos: photos.share, uTile: photos.tiles, uSnowFrom: photos.snowFrom, uBrake: { value: 0 }, uBody: { value: new Vector2(26, 11) }, ...CANOPY, ...WET, ...(cabin && { uWoods: { value: 0 }, uMirror: { value: 0 } }),
   };
   const hollow = { uSoft: { value: null }, uTopShape: { value: null }, uTopLook: { value: null }, uSoftAt: { value: new Vector3() }, uTopAt: { value: new Vector3() }, uTopPlane: { value: new Vector3() }, uEarths: { value: Array.from({ length: 11 }, () => new Vector4()) } };
@@ -326,8 +332,9 @@ vPlace = (modelMatrix * place).xyz;`);
     /** For spectators: { uMotion, uWho }, see render/spectators.js. */
     people: textures => make(null, textures),
     light(sky, wet) { uniforms.uSkyLight.value.set(...sky.ambSky); uniforms.uGroundLight.value.set(...sky.ambGnd); uniforms.uWet.value = wet; uniforms.uNight.value = Math.min(1, Math.max(0, 1.64 - 4 * sky.ambSky[1])); },
-    /** power 0 to 1, from the car's nose. size: { len, wid } of the car. */
-    lamps(power, pose, length, size, braking) {
+    /** power 0 to 1, from the car's nose. size: { len, wid } of the car. bar: with a light bar on the roof. */
+    lamps(power, pose, length, size, braking, bar) {
+      uniforms.uBar.value = bar ? 1 : 0;
       uniforms.uBody.value.set(length / 2, (size?.wid || 22) / 2);
       uniforms.uBrake.value = braking ? 0.8 : 0.25;
       uniforms.uLamp.value = power;

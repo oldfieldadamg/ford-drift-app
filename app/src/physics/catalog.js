@@ -3,11 +3,14 @@
 // hp: more at the crank. kg: more or less, nose: how much of that is in front. final: final drive against the car's own. grip: of the tyres, against those of its road test. air: downforce.
 // tread: which tyre of KINDS it is (tyre-kinds.js). loose: its grip on dirt, rolls: its rolling resistance, both against the usual tyre.
 // spr, arb: springs and roll bars against the car's own, [front, rear]. arbs: how far the bars can be set. ride: mm. shot: hp of nitrous. diff: a name from DIFFS (chassis.js).
+// acc: an off-road accessory (accessories.js, render/accessories/): where its weight sits, how it stands in the wind and what it touches follow from its shape on that truck. needs: the part that it is bolted to. clash: parts that cannot be on beside it. says: what its card says.
 // opens: the settings it gives, range: how far they go.
+import { equipped, seat, stands } from './accessories.js';
 import { v48NoKit } from './cars.js';
 import { v4pAutoCls } from './drivetrain.js';
+import { askWinch, winchStep } from './winch.js';
 
-export const GROUPS = { engine: 'Engine', drive: 'Drivetrain', body: 'Suspension', tyres: 'Tyres', brakes: 'Brakes', weight: 'Weight' };
+export const GROUPS = { engine: 'Engine', drive: 'Drivetrain', body: 'Suspension', tyres: 'Tyres', brakes: 'Brakes', weight: 'Weight', trail: 'Off-road' };
 const SPRINGS = ['sprF', 'sprR', 'dmpF', 'dmpR', 'ride'], BARS = ['arbF', 'arbR'], CAMBER = ['camF', 'camR'], LOCK = ['lockP', 'lockC', 'preload'];
 
 // Parts that several cars share.
@@ -30,6 +33,23 @@ const RE71 = (more, than, est) => ({ n: 'Bridgestone RE-71RS', g: 'tyres', slot:
 const KM3 = (kg, usd, more) => ({ n: 'BFGoodrich Mud-Terrain', g: 'tyres', slot: 'tyres', tread: 'mud', usd, est: 'price', kg, grip: 0.975, loose: 0.93, rolls: 1.12, d: `T/A KM3, tread 18/32 inch deep. Digs through mud and cleans itself, but holds 7% less on hard dirt and 2.5% less on asphalt. ${more}`, src: 'Tyre Reviews, Tire Rack, tiresize.com' });
 
 const ANY_BARS = { n: 'Adjustable roll bars', g: 'body', usd: 520, arb: [1.5, 1.5], arbs: [[1.5, 2.5], [1.5, 2.5]], opens: BARS, d: 'Front and rear 50 to 150% stiffer. Opens both bars.', src: 'BMR' };
+
+// Bolted onto both trucks. first: what is the truck's own, by part.
+const onTrucks = own => {
+  const all = {
+    winchbar: { n: 'Steel winch bumper', acc: 'front', est: 'weight of the bumper that comes off, 80 lb' },
+    winch: { n: 'Winch, 10,000 lb', acc: 'winch', needs: 'winchbar', usd: 2142, kg: 37.6, says: 'Pulls 10,000 lb', d: 'WARN ZEON 10-S with 100 ft of rope. In low range H, X on the gamepad or WINCH on the phone hooks it to a tree or a ground anchor. Strong, and slow: 10 to 40 feet a minute.', src: 'WARN 92815' },
+    rearbar: { n: 'Steel rear bumper', acc: 'back' },
+    sliders: { n: 'Rock sliders', acc: 'sliders', est: 'weight' },
+    skids: { n: 'Skid plates', acc: 'skids' },
+    snorkel: { n: 'Snorkel', acc: 'snorkel', kg: 5, says: 'Air from roof height' },
+    rack: { n: 'Rack', acc: 'rack' },
+    lightbar: { n: '50-inch light bar', acc: 'bar', usd: 1500, est: 'price, and 3 lb of brackets', kg: 9.8, says: '39,430 lumens', d: 'Baja Designs OnX6+, above the windscreen. Lights the ground far ahead in the dark and at dusk.', src: 'Baja Designs' },
+    tent: { n: 'Rooftop tent', acc: 'tent', needs: 'rack', usd: 3395, kg: 61.2, d: 'Roofnest Falcon, 135 lb in a shell of 85 by 50 by 6.5 inches. All of it high up: the truck leans and tips sooner.', src: 'Roofnest' },
+    boards: { n: 'Traction boards', acc: 'boards', needs: 'rack', usd: 330, est: 'price', kg: 6.8, d: 'A pair of MAXTRAX MKII, 45 inches long. Here they only ride along, on the rack or beside the tent.', src: 'MAXTRAX' },
+  };
+  return Object.fromEntries(Object.entries(all).map(([id, p]) => [id, { g: 'trail', ...p, ...own[id] }]));
+};
 
 const CARS = {
   mustang: {
@@ -156,6 +176,14 @@ const CARS = {
     mud: KM3(20.7, 2000, 'Four weigh 46 lb more.'),
     lift: { n: 'Lift springs', g: 'body', usd: 798, est: 'stiffness: as the truck\u2019s own', ride: 51, d: 'Eibach: 2.5 inches higher in front, 1.5 behind.', src: 'Eibach' },
     bias, battery, seats,
+    ...onTrucks({
+      winchbar: { usd: 2495, kg: 31.8, d: 'Bodyguard Freedom: folded plate, about 150 lb, with a grille for the air and lamps in the wings. Higher and shorter than the truck\u2019s own.', src: 'Bodyguard' },
+      rearbar: { usd: 1899, est: 'weight of the bumper that comes off, 70 lb', kg: 14, d: 'ADD Bomber, 101 lb of steel and aluminium. It ends higher above the ground.', src: 'Addictive Desert Designs' },
+      sliders: { usd: 1400, est: 'price, and 65 lb of running boards that come off', kg: 65.8, d: 'As White Knuckle builds them: a 2 x 3 inch tube along the sill, a round one outside it, about 105 lb a side.', src: 'White Knuckle' },
+      skids: { usd: 960, kg: 39.9, d: 'RCI, 10 gauge steel under engine and gearbox: 88 lb, as low as weight can be.', src: 'RCI' },
+      snorkel: { usd: 697, est: 'weight, and that the Mishimoto for the Raptor of 2017 to 2020 fits', d: 'The engine breathes at roof height and not at the wing. Engines do not drown in this game, so here it is for the look.', src: 'Mishimoto' },
+      rack: { n: 'Bed rack', usd: 1999, kg: 34.1, d: 'Front Runner Slimline II on posts over the bed, 62 by 53 inches, 75 lb. Carries the tent and the boards.', src: 'Front Runner' },
+    }),
   },
   ford_bronco_4dr_2022: {
     calib: { n: 'Ford Performance tune', g: 'engine', usd: 850, hp: 25, d: '355 hp for 330, on premium fuel. With Ford\u2019s warranty.', src: 'Ford Performance M-9603-B27' },
@@ -164,8 +192,16 @@ const CARS = {
     lift: { n: 'Lift springs', g: 'body', slot: 'springs', usd: 490, est: 'height and stiffness', ride: 45, d: 'Eibach Pro-Lift.', src: 'Eibach' },
     coilovers: { n: 'Coilovers', g: 'body', slot: 'springs', usd: 5026, est: 'stiffness: as the truck\u2019s own', ride: 54, opens: SPRINGS, range: { ride: [-20, 15] }, d: 'Icon stage 3, 2 to 3 inches higher in front. Opens springs, shocks and ride height.', src: 'Icon' },
     links: { n: 'Quick-release bar links', g: 'body', usd: 180, est: 'price', arbs: [[0, 1], [1, 1]], opens: ['arbF'], d: 'Take the front roll bar off for rough ground, as the Badlands does with a button. Opens the front bar.', src: 'Ford, for the Badlands' },
-    bumper: { n: 'Steel bumper and skids off', g: 'weight', usd: 100, est: 'price', kg: -63.5, nose: 0.7, d: '80 lb of bumper, 60 of steel under the truck.', src: 'Ford' },
+    bumper: { n: 'Steel bumper and skids off', g: 'weight', clash: ['winchbar', 'skids'], usd: 100, est: 'price', kg: -63.5, nose: 0.7, d: '80 lb of bumper, 60 of steel under the truck.', src: 'Ford' },
     bias, battery, seats,
+    ...onTrucks({
+      winchbar: { usd: 1850, kg: 41.7, d: 'ARB Summit, 172 lb, with a hoop around the grille and room for a winch. Its lower edge climbs towards the wheels.', src: 'ARB 3480010B' },
+      rearbar: { usd: 1300, est: 'weight of the bumper that comes off, 45 lb', kg: 49.9, d: 'ARB, 155 lb, lower in the middle for the spare wheel. It ends higher above the ground.', src: 'ARB 5680010B' },
+      sliders: { usd: 1061, kg: 48, d: 'As LOD builds them: a 2 inch tube along the sill and a 1 3/4 inch one outside it that takes the rock, about 53 lb a side.', src: 'LOD Offroad' },
+      skids: { usd: 1100, kg: 51.7, d: 'RCI, 3/16 inch steel from the nose to the transfer case: 114 lb, as low as weight can be.', src: 'RCI' },
+      snorkel: { usd: 578, est: 'weight', d: 'Mishimoto Borne. The engine breathes at roof height and not at the wing. Engines do not drown in this game, so here it is for the look.', src: 'Mishimoto' },
+      rack: { n: 'Roof rack', usd: 2199, kg: 43.3, d: 'Front Runner Slimline II, 54 by 101 inches, 95 lb, 4 inches above the roof. Carries the tent and the boards.', src: 'Front Runner' },
+    }),
   },
 };
 // Cars that the players made, and the cartoon car: the same kinds of parts, with what they do on the cars above.
@@ -187,6 +223,8 @@ const made = new Map();
 /** The parts for a car: { id: part }, each with its price in credits: a fifth of the dollars. */
 export function find(car) {
   const list = CARS[car.id] || (v48NoKit(car) ? {} : v4pAutoCls(car) === 'truck' ? TRUCK : ANY);
-  if (!made.has(list)) made.set(list, Object.fromEntries(Object.entries(list).map(([id, p]) => [id, { ...p, price: Math.max(20, Math.round(p.usd / 50) * 10) }])));
+  if (!made.has(list)) made.set(list, Object.fromEntries(Object.entries(list).map(([id, p]) => [id, { ...p, ...(p.acc && seat(car, p)), price: Math.max(20, Math.round(p.usd / 50) * 10) }])));
   return made.get(list);
 }
+/** What only trucks with accessories need, for gear in parts.js. */
+find.gear = { equipped, stands, askWinch, winchStep };

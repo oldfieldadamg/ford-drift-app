@@ -9,20 +9,15 @@ import { FAR, FAR_TREES, SMALL, TREES, createChunks } from './chunks.js';
 import { addTrackDetail } from './detail.js';
 import { buildDirtPad } from './dirt-pad.js';
 import { buildFeatures, buildGround } from './features.js';
-import { buildMeasured } from './measured.js';
 import { MeshB } from './mesh.js';
-import { buildProvingGround } from './proving-ground.js';
-import { buildRiver } from './river.js';
-import { buildRockTrail } from './rock-trail.js';
 import { createPeople } from './people.js';
-import { buildPark, v30Env, v30Ground, v30Post } from './door.js';
+import { buildMeasured, buildPark, buildProvingGround, buildRiver, buildRockTrail, paintVenue, placesVenue, plantVenue, v30Env, v30Ground, v30Post, wallVenue } from './door.js';
 import { buildNature } from './nature.js';
 import { buildPadScene } from './pads.js';
 import { buildRoads } from './road.js';
 import { v26Scene, v27Scene, v29Crowds, v30Gallery } from './roadside.js';
 import { buildStands } from './stands.js';
 import { addUrban } from './urban.js';
-import { paintVenue, placesVenue, plantVenue, wallVenue } from './venue.js';
 
 /**
  * key    track id, track: sim.track after a start, pad: sim.pad

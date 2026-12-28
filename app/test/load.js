@@ -7,13 +7,15 @@ import { openGround } from '../src/physics/park-door.js';
 import * as endless from '../src/physics/endless.js';
 import { openEndless } from '../src/physics/endless-door.js';
 import * as mountain from '../src/world/build/mountain.js';
-import { openMountain, openPark } from '../src/world/build/door.js';
+import * as surveyed from '../src/world/build/surveyed.js';
+import { openMountain, openPark, openSurveyed } from '../src/world/build/door.js';
 
-// in the game they are loaded with the ground of the park and of the mountain roads
+// in the game they are loaded with the ground of the park, of the mountain roads and of measured tracks
 openPark(park);
 openGround(ground);
 openEndless(endless);
 openMountain(mountain);
+openSurveyed(surveyed);
 
 const dir = new URL('../', import.meta.url);
 const json = f => JSON.parse(fs.readFileSync(new URL(f, dir), 'utf8'));

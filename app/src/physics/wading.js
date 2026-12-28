@@ -2,6 +2,7 @@
 import { engBurst, v26Sub } from './events.js';
 import { clamp } from './util.js';
 import { CRAWLERS } from './crawler.js';
+import { gear } from './parts.js';
 import { createRipples, createWade, createWaves } from './water.js';
 
 const V4PU = 0.22 * 0.44704, METRE = 1 / V4PU; // as in low-range.js
@@ -20,7 +21,7 @@ export function enter(c, T, s) {
 
 /** A truck or car of the other model (jumps.js) as water.js wants it: the crawler's numbers where there are some, or worked out from its size. */
 function stand(sim, c) {
-  const { len = 48, wid = 22 } = c.car || {}, truck = CRAWLERS[c.car?.id] || { mass: clamp(+sim.P.mass || 1500, 500, 4500), front: 0.55, cg: 0.75, clear: 0.24, width: wid / METRE, gears: [1], bumpers: { front: [0.8, 0.5], back: [0.8, 0.5] }, wheels: { front: len * AXLE, back: -len * AXLE, side: wid * 0.39, radius: 3.74 } };
+  const { len = 48, wid = 22 } = c.car || {}, truck = CRAWLERS[c.car?.id] ? gear.equipped(CRAWLERS[c.car.id], c.car.id, sim.P.kit) : { mass: clamp(+sim.P.mass || 1500, 500, 4500), front: 0.55, cg: 0.75, clear: 0.24, width: wid / METRE, gears: [1], bumpers: { front: [0.8, 0.5], back: [0.8, 0.5] }, wheels: { front: len * AXLE, back: -len * AXLE, side: wid * 0.39, radius: 3.74 } };
   const base = (truck.wheels.front - truck.wheels.back) / METRE, [L, W] = [base + truck.bumpers.front[0] + truck.bumpers.back[0], truck.width];
   return { truck, origin: truck.wheels.back / METRE + base * truck.front, hubs: [0, 1, 2, 3].map(() => ({ u: 0, turn: 0, load: 0, grip: 1 })), X: [1, 0, 0], Y: [0, 1, 0], Z: [0, 0, 1], turns: truck.mass * (L * L + W * W) / 12 * 0.9, half: [len * AXLE / METRE, wid * 0.39 / METRE], speed() { return this.vx * this.X[0] + this.vy * this.X[1] + this.vz * this.X[2]; } };
 }
