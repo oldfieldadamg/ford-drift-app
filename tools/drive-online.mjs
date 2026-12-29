@@ -14,7 +14,7 @@ const picture = (page, shots, name) => shots && page.screenshot({ path: path.joi
 
 /** A server with other players on it. */
 export function filled() {
-  const s = createServer({ season: 'v6.6' });
+  const s = createServer({ season: 'v6.7' });
   s.put('names/rival', { uid: 'rival', name: 'Rival' });
   for (let i = 0; i < 12; i++) s.put(`seasons/v6.7/boards/drift~fair~90/scores/p${i}`, { name: i ? `Driver number ${i}` : EVIL, car: i % 2 ? 'Porsche 911 GT3 RS' : EVIL, v: 1000 * (i + 1), x: 'best chain 1,234', at: 1.7e12 });
   s.put('seasons/v6.6/boards/drift~fair~90/scores/old', { name: 'Old hand', car: 'Ford GT', v: 77777, at: 1.7e12 });
