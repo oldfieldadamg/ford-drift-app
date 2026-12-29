@@ -23,8 +23,8 @@ function inPark(park) {
 function onTrail(land) {
   return (x, z) => { const c = land.country(x, z); return { deer: c.forest + 0.35 * c.desert + 0.2 * c.rock + 0.5 * c.snow, coat: c.forest > 0.5 ? 'white' : 'mule', squirrel: c.forest + 0.3 * c.snow, hawk: 1, thick: c.forest }; };
 }
-const PLACES = { // tracks without a map of what grows: the same everywhere, only squirrels need trees close by
-  offroad: { deer: 0.5, coat: 'mule', squirrel: 0.6 }, dirttest: { deer: 0.3, coat: 'white', squirrel: 0.4 }, proving: { deer: 0.3, coat: 'mule', squirrel: 0.4 },
+const PLACES = { // tracks without a map of what grows: the same everywhere, only squirrels need trees close by. None where a few pines stand far from the track in dry, open country
+  offroad: { deer: 0.5, coat: 'mule', squirrel: 0 }, dirttest: { deer: 0.3, coat: 'white', squirrel: 0 }, proving: { deer: 0.3, coat: 'mule', squirrel: 0 },
   rocktrail: { deer: 0.2, coat: 'mule', squirrel: 0 }, river: { deer: 0.8, coat: 'white', squirrel: 0.7 }, endlessdunes: { deer: 0, coat: 'white', squirrel: 0 },
 }, OWN = { deer: 0.5, coat: 'white', squirrel: 0.6 };
 

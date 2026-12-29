@@ -6,9 +6,9 @@ const RUN = 6.2, CLIMB = 2.3, HEARS = 34, FLEES = 11; // m/s, m/s, metres
 const soft = (v, want, dt, slow) => v + (want - v) * (1 - Math.exp(-dt / slow));
 const toward = (v, want, by) => (v < want ? Math.min(want, v + by) : Math.max(want, v - by));
 
-/** home: the tree it lives by, from hab.trees(). */
-export function createSquirrel(ctx, home) {
-  const { hab, rnd } = ctx, between = (a, b) => a + (b - a) * rnd(), a0 = rnd() * 6.283, r0 = home.thick + between(1.2, 3.5), p0 = [home.x + Math.cos(a0) * r0, home.z + Math.sin(a0) * r0];
+/** home: the tree it lives by, from hab.trees(). spot: [x, z] where it sits and eats, such as across the trail from it. */
+export function createSquirrel(ctx, home, spot) {
+  const { hab, rnd } = ctx, between = (a, b) => a + (b - a) * rnd(), a0 = rnd() * 6.283, r0 = home.thick + between(1.2, 3.5), p0 = spot || [home.x + Math.cos(a0) * r0, home.z + Math.sin(a0) * r0];
   let time = 0;
   const s = {
     kind: 'squirrel', size: between(0.92, 1.08), x: p0[0], z: p0[1], y: hab.ground(...p0), a: rnd() * 6.283, v: 0, act: 'nose', until: between(0.5, 2), tree: home, bold: between(0.75, 1.35),
@@ -16,6 +16,7 @@ export function createSquirrel(ctx, home) {
     up: 0, round: 0, on: 0, facing: 1, // on the trunk: height, angle, how far it has turned onto it, and 1 head up or -1 head down
     heading: 0, calm: 0,
   };
+  if (spot) Object.assign(s, { act: 'eat', clip: 'alert', until: 90 });
   const act = (name, secs, clip) => { s.act = name; s.until = time + secs; if (clip && clip !== s.clip) { s.before = s.clip; s.was = s.phase; s.fade = 0; s.clip = clip; if (clip !== 'bound' && clip !== 'climb') s.phase = clip === 'alert' ? 0.1 : rnd(); } };
 
   function idle() { // a hop or two, then something else: they hardly ever go on for longer
@@ -31,11 +32,11 @@ export function createSquirrel(ctx, home) {
   }
   /** The tree to run to: close, not past the truck, thick enough. */
   function refuge() {
-    const { truck } = ctx, all = hab.trees(s.x, s.z, 26).filter(t => t.climb);
+    const { truck } = ctx, all = hab.trees(s.x, s.z, 26).filter(t => t.climb), side = (x, z) => (x - truck.x) * truck.vz - (z - truck.z) * truck.vx, there = Math.hypot(s.x - truck.x, s.z - truck.z) / Math.max(1, truck.speed); // seconds until the truck is there
     let best, least = Infinity;
     for (const t of all) {
       const d = Math.hypot(t.x - s.x, t.z - s.z), other = Math.hypot(t.x - truck.x, t.z - truck.z), ux = (t.x - s.x) / (d || 1), uz = (t.z - s.z) / (d || 1), k = clamp((truck.x - s.x) * ux + (truck.z - s.z) * uz, 0, d), pass = Math.hypot(s.x + ux * k - truck.x, s.z + uz * k - truck.z);
-      const score = d + (other < 5 ? 40 : 0) + (pass < 4 ? 40 : 0) + Math.max(0, d - other) * 1.5 + (t === s.tree ? -2 : 0);
+      const score = d + (other < 5 ? 40 : 0) + (pass < 4 ? 40 : 0) + (truck.speed > 2 && side(s.x, s.z) * side(t.x, t.z) < 0 && there < d / RUN + 0.5 ? 40 : 0) + Math.max(0, d - other) * 1.5 + (t === home ? (spot ? -9 : -2) : t === s.tree ? -2 : 0);
       if (score < least) { least = score; best = t; }
     }
     return best;

@@ -12,7 +12,7 @@ import { poseSquirrel } from './squirrel.js';
 import { createWildlife } from './wild.js';
 
 const pictures = import.meta.glob('../../data/wildlife/*.webp', { import: 'default', query: '?url', eager: true });
-const NEAR = { deer: 30, squirrel: 9, sitter: 9, hawk: 45, perched: 30 }, SHADE = 40; // metres up to which each has its full shape; and throws a shadow
+const NEAR = { deer: 30, squirrel: 9, sitter: 9, hawk: 45, perched: 30 }, SHADE = 40, ROOM = 450000, FULL = 505000; // metres up to which each has its full shape; and throws a shadow; triangles of everything else in the picture from which on there is no room for that, and none for new animals
 const secsOf = rig => Object.fromEntries(Object.entries(rig.clips).map(([k, c]) => [k, c.secs]));
 
 /** surfaces: from createSurfaces(). */
@@ -27,7 +27,7 @@ export async function createWild(surfaces) {
   const rigs = Object.fromEntries(Object.entries(about).map(([k, a]) => [k, createRig(a, data)])), poses = Object.fromEntries(Object.entries(rigs).map(([k, r]) => [k, [r.pose(), r.pose()]]));
   const shapes = { deer: shapesOf(about.deer, data, [[0], [1], [0, 2], [1, 2], [0, 3], [1, 3]]), ...Object.fromEntries(['hawk', 'perched', 'squirrel', 'sitter'].map(k => [k, shapesOf(about[k], data, [[0], [1]])])) };
   const place = new Matrix4(), turn = new Matrix4(), idle = {}, used = new Map();
-  let group, wild, off;
+  let group, wild, off, own = 0, tight = false;
 
   function figure(d, kind, look) {
     let f = used.get(d);
@@ -44,9 +44,10 @@ export async function createWild(surfaces) {
 
   function show(d, eye) {
     const far = Math.hypot(d.x - eye.x, d.z - eye.z), kind = d.kind === 'squirrel' && d.sits ? 'sitter' : d.kind === 'hawk' && d.perched ? 'perched' : d.kind;
-    const f = figure(d, kind, d.kind === 'deer' ? `deer-${d.coat}` : d.kind === 'hawk' ? 'hawk' : d.sits ? 'squirrel-sits' : 'squirrel-runs'), [p, q] = poses[kind], rig = rigs[kind], less = far > NEAR[kind] ? 1 : 0;
+    const f = figure(d, kind, d.kind === 'deer' ? `deer-${d.coat}` : d.kind === 'hawk' ? 'hawk' : d.sits ? 'squirrel-sits' : 'squirrel-runs'), [p, q] = poses[kind], rig = rigs[kind], less = tight || far > NEAR[kind] ? 1 : 0;
     f.mesh.geometry = shapes[kind][(d.buck ? (d.coat === 'mule' ? 4 : 2) : 0) + less];
-    f.mesh.castShadow = far < SHADE;
+    f.mesh.castShadow = !tight && far < SHADE;
+    if (f.mesh.visible) own += f.mesh.geometry.index.count / 3 * (f.mesh.castShadow ? 2 : 1);
     place.makeTranslation(d.x * METRE, d.y * METRE, d.z * METRE);
     if (d.kind === 'squirrel' && d.on) { // on the trunk: its feet to the bark, its head up or down
       place.setPosition(d.x * METRE, (hab.ground(d.tree.x, d.tree.z) + d.up + 0.05) * METRE, d.z * METRE);
@@ -80,13 +81,15 @@ export async function createWild(surfaces) {
       group = new Group(); group.matrixAutoUpdate = false; track.group.add(group);
     },
     stop() { for (const [d, f] of [...used]) give(d, f); group?.removeFromParent(); group = wild = undefined; },
-    /** pose: of the truck. view: of the camera, { eye, target }. weather: { sky, tod }. on: the setting. */
-    update(pose, view, weather, dt, on) {
+    /** pose: of the truck. view: of the camera, { eye, target }. weather: { sky, tod }. on: the setting. drawn: triangles of the picture before. */
+    update(pose, view, weather, dt, on, drawn = 0) {
       if (!wild) return;
+      const others = drawn - own; own = 0; // where the rest of the picture is already heavy, only simple shapes without shadows, and nobody new
+      tight = others > (tight ? ROOM - 15000 : ROOM);
       if (!on) { if (!off) { wild.clear(); for (const [d, f] of [...used]) give(d, f); } off = true; return; }
       off = false;
       const [ex, ey, ez] = view.eye, [tx, , tz] = view.target, l = Math.hypot(tx - ex, tz - ez) || 1, eye = { x: ex / METRE, y: ey / METRE, z: ez / METRE, dx: (tx - ex) / l, dz: (tz - ez) / l };
-      wild.light = { night: weather.tod === 'night', rain: weather.sky === 'rain' };
+      wild.light = { night: weather.tod === 'night', rain: weather.sky === 'rain', full: others > FULL };
       let left = Math.min(dt, 0.1);
       do { const by = Math.min(left, 1 / 30); wild.step(by, { x: pose.x / METRE, y: pose.z / METRE, z: pose.y / METRE, a: pose.a, vx: pose.vx / METRE, vz: pose.vy / METRE }, eye, dt > 0); left -= by; } while (left > 1e-4);
       const all = new Set(wild.all);

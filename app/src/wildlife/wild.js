@@ -8,7 +8,7 @@ const EVERY = { deer: 65, squirrel: 26, hawk: 80 }, MOST = { deer: 1, squirrel: 
 const SEEN = { deer: 175, squirrel: 48, hawk: 260 }; // further away than this they are a few points on the screen, so they may begin in plain sight
 const FORGET = { deer: [300, 130], squirrel: [100, 55], hawk: [560, 300] }; // gone from here on; and from here on while the camera looks elsewhere
 
-/** hab: from createHabitat. rnd: random numbers. secs: { deer, squirrel }: how long each movement takes. light: { night, rain }. */
+/** hab: from createHabitat. rnd: random numbers. secs: { deer, squirrel }: how long each movement takes. light: { night, rain, full }, full: no room for more in the picture. */
 export function createWildlife(hab, rnd, secs = {}) {
   const truck = { x: 0, y: 0, z: 0, a: 0, vx: 0, vz: 0, speed: 0 }, ctx = { hab, truck, rnd, secs: secs.deer }, small = { hab, truck, rnd, secs: secs.squirrel }, between = (a, b) => a + (b - a) * rnd();
   const wait = { deer: between(5, 24), squirrel: between(1, 8), hawk: between(2, 30) }, groups = [];
@@ -27,6 +27,17 @@ export function createWildlife(hab, rnd, secs = {}) {
   /** A place some way ahead: where the truck goes, or if it stands anywhere around it. */
   function ahead(from, to, wide) { const a = truck.speed > 1.5 ? Math.atan2(truck.vz, truck.vx) + (rnd() + rnd() - 1) * wide : rnd() * 6.283, r = between(from, to); return [truck.x + Math.cos(a) * r, truck.z + Math.sin(a) * r]; }
 
+  /** A place for a squirrel on the trail or just beyond it, seen from its tree: then it has to dash home in front of the truck. */
+  function across(t) {
+    for (let k = 0, h = rnd() * 6.283; k < 16; k++, h += Math.PI / 8) {
+      let on = 0;
+      for (let r = 3; r < 15; r += 0.7) {
+        const x = t.x + Math.cos(h) * r, z = t.z + Math.sin(h) * r, road = hab.road(x, z);
+        if (road < -0.4) on++;
+        if (on && road > (on < 3 ? 0 : -0.8)) { if (hab.good(x, z, 0.6) && !hab.wet(x, z) && !hab.hit(x, z, 0.3) && !seen(x, z, 0.3, SEEN.squirrel)) return [x, z]; break; }
+      }
+    }
+  }
   const MAKE = {
     deer() {
       for (let k = 0; k < 10; k++) {
@@ -36,16 +47,16 @@ export function createWildlife(hab, rnd, secs = {}) {
         return createHerd(ctx, { x, z, heads: 1 + Math.floor(rnd() * rnd() * 4.4), coat: at.coat, plan });
       }
     },
-    squirrel() {
+    squirrel() { // on a tree that somebody on the trail can see it on; Infinity: a track without one
       if (light.night || light.rain && rnd() < 0.7) return null;
       for (let k = 0; k < 5; k++) {
         const [x, z] = ahead(24, 72, 0.7), at = hab.inside(x, z) && hab.live(x, z);
         if (!at || rnd() > at.squirrel) continue;
-        const near = hab.trees(x, z, 14).filter(t => t.climb && hab.road(t.x, t.z) < 13 && !hab.wet(t.x, t.z));
+        const near = hab.trees(x, z, 14).filter(t => t.climb && !(hab.road(t.x, t.z) > 13 && hab.road(t.x, t.z) < Infinity) && !hab.wet(t.x, t.z));
         if (!near.length) continue;
         const t = near[Math.floor(rnd() * near.length)];
         if (seen(t.x, t.z, 0.3, SEEN.squirrel) || groups.some(g => g.kind === 'squirrel' && g.tree === t)) continue;
-        return createSquirrel(small, t);
+        return createSquirrel(small, t, rnd() < 0.6 ? across(t) : undefined);
       }
     },
     hawk() {
@@ -66,7 +77,7 @@ export function createWildlife(hab, rnd, secs = {}) {
     get all() { return groups.flatMap(alone); },
     set light(l) { light = l; },
     /** For tests and pictures: puts one somewhere. */
-    add(kind, how) { const g = kind === 'deer' ? createHerd(ctx, how) : kind === 'hawk' ? createHawk(ctx, how) : createSquirrel(small, how); groups.push(g); return g; },
+    add(kind, how, spot) { const g = kind === 'deer' ? createHerd(ctx, how) : kind === 'hawk' ? createHawk(ctx, how) : createSquirrel(small, how, spot); groups.push(g); return g; },
     clear() { groups.length = 0; },
     make: kind => MAKE[kind](), seen,
     /** at: { x, y, z, a, vx, vz } of the truck. */
@@ -78,7 +89,7 @@ export function createWildlife(hab, rnd, secs = {}) {
         const g = groups[i], far = Math.min(...alone(g).map(d => Math.hypot(d.x - truck.x, d.z - truck.z))), [most, less] = FORGET[g.kind];
         if (far > most || far > less && alone(g).every(d => !seen(d.x, d.z, g.kind === 'hawk' ? d.y - hab.high(d.x, d.z) : 1.4, most))) groups.splice(i, 1);
       }
-      if (coming) for (const kind of ['deer', 'squirrel', 'hawk']) {
+      if (coming && !light.full) for (const kind of ['deer', 'squirrel', 'hawk']) {
         if ((wait[kind] -= dt * (0.35 + 0.65 * going)) > 0 || groups.filter(g => g.kind === kind).length >= MOST[kind]) continue;
         const g = MAKE[kind]();
         if (g) { groups.push(g); wait[kind] = EVERY[kind] * between(0.6, 1.5); } else wait[kind] = g === null ? 20 : between(1.2, 2.5); // null: not at this hour

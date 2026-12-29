@@ -131,3 +131,14 @@ for (const key of TRACKS) test(`${key}: the right animals, on the ground, none i
   if (key === 'endlessdunes') assert.equal(count.deer, 0);
   assert.ok(count.hawk > 0 && count.deer < 12);
 });
+
+test('a squirrel beyond the trail runs home in front of the truck, and only when there is time', () => {
+  let over = 0, least = 99;
+  for (let seed = 1; seed < 40; seed++) {
+    const speed = 5 + (seed % 5) * 3, hab = meadow({ trees: [[300, 506], [303, 493]] }), wild = createWildlife(hab, seeded(seed), secs); wild.step(0.02, still(200, 500), away, false);
+    const tree = hab.trees(300, 506, 1)[0], q = wild.add('squirrel', tree, [300, 497]);
+    for (let k = 0, x = 200; x < 330; k++) { x += speed / 30; wild.step(1 / 30, { x, y: 0, z: 500, a: 0, vx: speed, vz: 0 }, away, false); if (Math.abs(q.z - 500) < 1) least = Math.min(least, Math.abs(q.x - x)); }
+    over += q.z > 503;
+  }
+  assert.ok(over > 12 && over < 39, `${over} of 39 ran across`); assert.ok(least > 2.5, `${least} m from the middle of the truck`);
+});

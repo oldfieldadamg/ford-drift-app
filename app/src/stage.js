@@ -182,7 +182,7 @@ export function createStage(canvas, scenery) {
       const deep = opts.deepRuts !== false && (sim.track.surf === 'dirt' || !!sim.track.rocks);
       if (deep !== track.land.soft) track.land.soften(deep);
       hollows.follow(state.soil?.map, pose, (x, y) => terrainAt(sim.track, x, y, state.gi).h);
-      wild.update(pose, view, weatherNow, dt, !still && opts.ambience !== false);
+      wild.update(pose, view, weatherNow, dt, !still && opts.ambience !== false, renderer.info.triangles);
       life.update(state, pose, dt, !still && opts.ambience !== false, wild.here);
       surfaces.move(dt, still ? 0 : sound.mood, still ? 0 : state.sp);
       surfaces.lamps(lamps, pose, state.car.len, shown?.meta.dims, !still && (state.braking || state.cd > 0), sim.params.kit?.on.includes('bar'), towing.behind(pose));
