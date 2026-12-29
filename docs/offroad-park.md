@@ -97,3 +97,10 @@ Adam after driving Wagon Road: "Edges of trails should be a little more well def
 - These tracks are only drawn, up to 9 cm deep in the light. What trucks dig themselves (`physics/soil.js`) and the deep ruts of `east.js` are real as before.
 - `world/build/waymarks.js`: a brown sign with name and mile every quarter of a mile of each trail, readable from both sides, 28 m or more from the yellow boards. They stop nobody.
 - `node --test app/test/park.test.js` checks both.
+
+## How much there is to draw
+
+The limit is 520,000 triangles. The heaviest case is a Bronco with every accessory and the trailer. In 6.6 it was brought from about 590,000 to 518,000 at the heaviest places (jumps, Creek, both bogs):
+
+- The ground has three grades: small squares up to 100 m, squares of 2 m and more up to 300 m, and 4 m and more beyond that (`DISTANT` in `world/build/measured.js`, up to half a metre off, less than two pixels there). All copies of one piece change over at the same distance (`place` in `world/land.js`), so exactly one is drawn (`test/ground-levels.test.js`). This saves about 70,000, also for a truck as it comes.
+- Shadow shapes of cars get no triangles in the picture itself (`casts` in `render/car.js`): about 10,000 less for every car. Accessories have a simple shadow shape of their own.

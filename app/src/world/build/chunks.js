@@ -5,6 +5,7 @@ export const FAR = 'far'; // pieces too big for a block: the horizon, the plain 
 export const TREES = 'trees ', FAR_TREES = 'far trees '; // start of the names of forest blocks
 export const STEP = 20; // a tree's material number says how high above the ground a point is: 40 is the ground, 41 is one step up
 export const CLOSE = 'close ', ROUGH = 'rough '; // the same ground twice, for a block that has small squares: as it is, and with large ones for when it is far away
+export const DISTANT = 'distant '; // the park has it a third time, in even larger squares, for beyond 300 m
 export const SMALL = 'small '; // blocks of guard rails and posts, too thin to see from afar
 
 class Bytes {

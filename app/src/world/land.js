@@ -1,9 +1,10 @@
 // The scenery of a track: one set of points in blocks. Each picture draws only the blocks it can see, the near ones first, in two draws for all of them.
 import { BufferAttribute, BufferGeometry, Frustum, InterleavedBuffer, InterleavedBufferAttribute, Matrix4, Mesh, Sphere, Vector3 } from 'three';
-import { CLOSE, FAR, FAR_TREES, ROUGH, SMALL, TREES } from './build/chunks.js';
+import { CLOSE, DISTANT, FAR, FAR_TREES, ROUGH, SMALL, TREES } from './build/chunks.js';
 
 const FOREST_NEAR = 1100; // forest blocks closer than this are drawn in full
 const GROUND_NEAR = 2000; // up to here the ground has its small squares, about 200 m
+const DISTANT_FROM = 3000; // from here on the park's ground has its largest squares, about 300 m
 const SMALL_SEEN = 3500; // guard rails and posts are drawn up to here
 const MIRROR_SEEN = 2600, MIRROR_SMALL = 900; // a mirror shows this far, with simple trees, and rails only near the car
 const CELL = 24, CELLS = 600, GROUND = [7, 8, 9, 11, 12, 15, 16]; // for under(): squares of the map, how many are kept, and the materials one can drive on
@@ -68,6 +69,7 @@ export function createLand(chunks, materials, mountain, small) {
   const { position, normal, tint, index, blocks } = joinPoints(chunks), four = new InterleavedBuffer(normal, 4);
   const geometry = new BufferGeometry().setAttribute('position', new BufferAttribute(position, 3)).setAttribute('normal', new InterleavedBufferAttribute(four, 3, 0, true))
     .setAttribute('phase', new InterleavedBufferAttribute(four, 1, 3, true)).setAttribute('tint', new BufferAttribute(tint, 4)).setIndex(new BufferAttribute(index, 1));
+  const distant = blocks.some(b => b.name.startsWith(DISTANT));
   const low = new Vector3(), high = new Vector3(), point = new Vector3();
   for (const b of blocks) {
     low.setScalar(Infinity); high.setScalar(-Infinity);
@@ -79,10 +81,13 @@ export function createLand(chunks, materials, mountain, small) {
     Object.assign(b, {
       flat: [low.x, low.z, high.x, high.z],
       sphere: new Sphere(center, Math.sqrt(far) + 20), trees, shown: true, // 20: trees sway
-      range: name.startsWith(CLOSE) ? [-Infinity, fine] : name.startsWith(ROUGH) ? [fine, Infinity] : trees ? [-Infinity, FOREST_NEAR] : name.startsWith(FAR_TREES) ? [FOREST_NEAR, Infinity] : small ? [-Infinity, SMALL_SEEN] : [-Infinity, Infinity],
-      mirror: name === FAR ? Infinity : trees || name.startsWith(ROUGH) ? -Infinity : small ? MIRROR_SMALL : MIRROR_SEEN,
+      range: name.startsWith(CLOSE) ? [-Infinity, fine] : name.startsWith(ROUGH) ? [fine, distant ? DISTANT_FROM : Infinity] : name.startsWith(DISTANT) ? [DISTANT_FROM, Infinity] : trees ? [-Infinity, FOREST_NEAR] : name.startsWith(FAR_TREES) ? [FOREST_NEAR, Infinity] : small ? [-Infinity, SMALL_SEEN] : [-Infinity, Infinity],
+      mirror: name === FAR ? Infinity : trees || name.startsWith(ROUGH) || name.startsWith(DISTANT) ? -Infinity : small ? MIRROR_SMALL : MIRROR_SEEN,
     });
   }
+  // The copies of a piece of ground change over at the same distance, also where their middles are not quite the same: else both or neither would be drawn there
+  const close = new Map(blocks.filter(b => b.name.startsWith(CLOSE)).map(b => [b.name.slice(CLOSE.length), b.sphere]));
+  for (const b of blocks) { const copy = [ROUGH, DISTANT].find(k => b.name.startsWith(k)); b.place = copy && close.get(b.name.slice(copy.length)) || b.sphere; }
   geometry.boundingSphere = new Sphere(new Vector3(), Infinity);
   // After the car and the objects, which hide some of it. What has holes comes last: the graphics card cannot sort it out as early.
   const land = new Pieces(geometry, materials.land, blocks.length, 2), holes = new Pieces(geometry, materials.holes, blocks.length, 2.1);
@@ -114,7 +119,7 @@ export function createLand(chunks, materials, mountain, small) {
   function trianglesIn(a, c) {
     const x0 = a * CELL, z0 = c * CELL, x1 = x0 + CELL, z1 = z0 + CELL, list = [];
     for (const b of blocks) {
-      if (b.trees || b.name.startsWith(ROUGH) || b.name.startsWith(FAR_TREES) || b.name.startsWith(SMALL) || b.flat[0] > x1 || b.flat[2] < x0 || b.flat[1] > z1 || b.flat[3] < z0) continue;
+      if (b.trees || b.name.startsWith(ROUGH) || b.name.startsWith(DISTANT) || b.name.startsWith(FAR_TREES) || b.name.startsWith(SMALL) || b.flat[0] > x1 || b.flat[2] < x0 || b.flat[1] > z1 || b.flat[3] < z0) continue;
       for (let i = b.start; i < b.start + b.count; i += 3) {
         const p = index[i] * 3, q = index[i + 1] * 3, r = index[i + 2] * 3;
         if (Math.min(position[p], position[q], position[r]) > x1 || Math.max(position[p], position[q], position[r]) < x0 || Math.min(position[p + 2], position[q + 2], position[r + 2]) > z1 || Math.max(position[p + 2], position[q + 2], position[r + 2]) < z0) continue;
@@ -131,7 +136,7 @@ export function createLand(chunks, materials, mountain, small) {
     above(material, x, y, wide) {
       plan ||= new Pieces(geometry, material, blocks.length, 0);
       plan._multiDrawCount = 0;
-      for (const b of blocks) { const { center: c, radius: r } = b.sphere; if (!b.trees && !b.name.startsWith(ROUGH) && !b.name.startsWith(FAR_TREES) && !b.name.startsWith(SMALL) && c.x + r > x && c.x - r < x + wide && c.z + r > y && c.z - r < y + wide) plan.add(b); }
+      for (const b of blocks) { const { center: c, radius: r } = b.sphere; if (!b.trees && !b.name.startsWith(ROUGH) && !b.name.startsWith(DISTANT) && !b.name.startsWith(FAR_TREES) && !b.name.startsWith(SMALL) && c.x + r > x && c.x - r < x + wide && c.z + r > y && c.z - r < y + wide) plan.add(b); }
       return plan;
     },
     /** Height of the ground as it is drawn at a place of the map, or nothing if there is none near y. Where things lie on top of each other, such as paint on the road, the highest counts. */
@@ -159,7 +164,7 @@ export function createLand(chunks, materials, mountain, small) {
     update({ x, y, z }) {
       car.set(x, (z || 0) + 12, y);
       for (let i = 0; i < blocks.length; i++) {
-        const { sphere: { center, radius }, range } = blocks[i], dx = x - center.x, dy = y - center.z, d = away[i] = Math.sqrt(dx * dx + dy * dy) - radius;
+        const { place: { center, radius }, range } = blocks[i], dx = x - center.x, dy = y - center.z, d = away[i] = Math.sqrt(dx * dx + dy * dy) - radius;
         blocks[i].shown = d > range[0] && d <= range[1];
       }
     },

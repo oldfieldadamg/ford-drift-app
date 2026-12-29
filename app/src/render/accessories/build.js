@@ -54,7 +54,7 @@ export function createShape() {
     sheet(rows, look) { const s = new Skin(); s.sheet(rows); add(s, look); },
     quad(a, b, c, d, look) { shape.sheet([[a, b], [d, c]], look); },
     /** A tube along a path. wide, deep: its section is not round but this much wider or deeper than r. flat: a square one. */
-    tube(path, r, { seg = 12, ends = true, wide = 1, up = [0, 1, 0], square = 0, grow = () => 1, ...look } = {}) {
+    tube(path, r, { seg = 10, ends = true, wide = 1, up = [0, 1, 0], square = 0, grow = () => 1, ...look } = {}) {
       const s = new Skin(), n = path.length, rows = [];
       let u = null;
       const ring = Array.from({ length: seg + 1 }, (_, k) => { const a = k / seg * 2 * PI + PI / seg, c = cos(a), d = sin(a), f = square ? 1 / max(Math.abs(c) ** square + Math.abs(d) ** square, 1e-6) ** (1 / square) : 1; return [c * f * r * wide, d * f * r]; });
@@ -71,7 +71,7 @@ export function createShape() {
     /**
      * A hose or duct that changes its shape on the way: stations [x, y, z, half as wide, half as thick, how square (2: round, 6: a box with soft edges)], smooth between them. out: the way its thickness points.
      */
-    loft(stations, { seg = 24, steps = 6, ends = true, out = [0, 0, 1], ...look } = {}) {
+    loft(stations, { seg = 20, steps = 5, ends = true, out = [0, 0, 1], ...look } = {}) {
       const rows = [], path = [], last = stations.length - 1, s = new Skin();
       for (let k = 0; k <= last * steps; k++) {
         const i = min(last - 1, Math.floor(k / steps)), t = k / steps - i, [a, b, c, d] = [stations[max(0, i - 1)], stations[i], stations[i + 1], stations[min(last, i + 2)]];
@@ -102,7 +102,7 @@ export function createShape() {
     },
     /** A box with its edges taken off. */
     box(x0, x1, y0, y1, z0, z1, { edge = 3, turn, ...look } = {}) {
-      if (edge <= 3) return shape.brick([[x0, y0], [x1, y0], [x1, y1], [x0, y1]].flatMap(([x, y]) => [z0, z1].map(z => (turn || (p => p))([x, y, z]))), look); // nobody sees edges that small: 12 triangles instead of 60
+      if (edge <= 4) return shape.brick([[x0, y0], [x1, y0], [x1, y1], [x0, y1]].flatMap(([x, y]) => [z0, z1].map(z => (turn || (p => p))([x, y, z]))), look); // nobody sees edges that small: 12 triangles instead of 60
       const e = min(edge, (x1 - x0) / 3, (y1 - y0) / 3, (z1 - z0) / 3), s = new Skin(), at = turn || (p => p), size = [[x0, x1], [y0, y1], [z0, z1]];
       const point = (i, j) => { // around x: eight corners of the section; along x: four rings
         const inset = j === 0 || j === 3 ? e : 0, x = [x0, x0 + e, x1 - e, x1][j], [a, b, c, d] = [size[1][0] + inset, size[1][1] - inset, size[2][0] + inset, size[2][1] - inset], q = [[a, c + e], [a, d - e], [a + e, d], [b - e, d], [b, d - e], [b, c + e], [b - e, c], [a + e, c]][i % 8];
@@ -113,7 +113,7 @@ export function createShape() {
       add(s, look);
     },
     /** Turned on a lathe: section [[radius, along], ...] around an axis from at. */
-    round(at, axis, section, { seg = 16, ...look } = {}) {
+    round(at, axis, section, { seg = 14, ...look } = {}) {
       const t = unit(axis), u = unit(cross(t, Math.abs(t[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0])), v = cross(t, u), s = new Skin();
       s.sheet(Array.from({ length: seg + 1 }, (_, k) => { const a = k / seg * 2 * PI; return section.map(([r, h]) => plus(plus(plus(at, u, cos(a) * r), v, sin(a) * r), t, h)); }));
       add(s, look);
