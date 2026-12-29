@@ -2,3 +2,4 @@
 export { createDressing } from '../render/dressing.js';
 export * as countryside from './build/countryside.js';
 export { regional } from './regional.js';
+export { createSignals } from '../render/signals.js';

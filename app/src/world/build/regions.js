@@ -16,6 +16,7 @@ export const GROVES = {
   dunes: { kinds: [['windpine', 0.3, 4, 8], ['hawthorn', 0.24, 2.5, 4.5], ['poplar', 0.14, 6, 10], ['oak', 0.12, 4, 7], ['birch', 0.1, 6, 9], ['blackpine', 0.1, 7, 11]], bushes: [['buckthorn', 0.62, 1.3, 3.4], ['rose', 0.2, 0.9, 1.7], ['hawthorn', 0.18, 1.8, 3.6]], thick: 0.6, scrub: 3.4, low: 0.88, wash: [1.75, 1.45, 0.95], straw: 0.75 },
   monterey: { kinds: [['liveoak', 0.62, 6, 10], ['uprightoak', 0.24, 8, 12], ['cypress', 0.05, 9, 14], ['montereypine', 0.05, 13, 20], ['eucalyptus', 0.04, 18, 27]], bushes: [['coyotebrush', 0.65, 0.9, 2], ['sage', 0.35, 0.6, 1.2]], thick: 0.5, scrub: 0.7, low: 0.12, straw: 1 },
   georgia: { kinds: [['loblolly', 0.36, 22, 31], ['youngpine', 0.18, 9, 17], ['tuliptree', 0.13, 21, 29], ['sweetgum', 0.15, 15, 23], ['whiteoak', 0.14, 14, 21], ['myrtle', 0.04, 4, 6]], bushes: [['sumac', 0.55, 1.2, 2.8], ['kudzu', 0.25, 1, 2], ['myrtle', 0.2, 2, 4]], thick: 0.82, scrub: 1, straw: 0.4 },
+  royaloak: { kinds: [['maple', 0.52, 7, 15], ['redoak', 0.2, 11, 18], ['crabapple', 0.12, 4, 6], ['bluespruce', 0.08, 7, 13], ['birch', 0.08, 7, 12]], bushes: [['yew', 0.6, 0.8, 1.5], ['dogwood', 0.4, 1, 2]], thick: 0.2, scrub: 0, straw: 0.12 },
   dearborn: { kinds: [['maple', 0.4, 9, 16], ['redoak', 0.24, 11, 18], ['whitepine', 0.12, 10, 17], ['bluespruce', 0.12, 8, 14], ['crabapple', 0.07, 4, 6], ['birch', 0.05, 8, 13]], bushes: [['dogwood', 0.7, 1.2, 2.6], ['yew', 0.3, 0.8, 1.6]], thick: 0.3, scrub: 0.4, straw: 0.15 },
 };
 
@@ -33,5 +34,6 @@ export const LOOK = {
   dunes: { light: 'ddc', peaks: 0.06, fogDen: 5e-5, ground: [0.43, 0.4, 0.2], runoff: [0.41, 0.43, 0.21], asphalt: [0.42, 0.44, 0.48], trap: [0.66, 0.59, 0.46], kerbs: RED, photos: ['smooth', 'meadow', 'chips', 'cast', 'sheets'] },
   monterey: { light: DAY, peaks: 0.6, fogDen: 5e-5, ground: [0.65, 0.58, 0.4], runoff: [0.69, 0.63, 0.47], asphalt: [0.5, 0.49, 0.48], trap: [0.76, 0.68, 0.52], kerbs: BLUE, photos: ['worn', 'dry', 'chips', 'cast', 'sheets'] },
   georgia: { light: DAY, peaks: 0.12, fogDen: 7e-5, ground: [0.33, 0.42, 0.18], runoff: [0.37, 0.45, 0.2], asphalt: [0.49, 0.48, 0.46], trap: [0.6, 0.4, 0.27], kerbs: RED, photos: ['worn', 'lawn', 'chips', 'cast', 'sheets'] },
+  royaloak: { light: 'ddc', peaks: 0, fogDen: 6e-5, ground: [0.31, 0.42, 0.19], runoff: [0.33, 0.45, 0.2], asphalt: [0.42, 0.42, 0.42], trap: [0.55, 0.52, 0.46], kerbs: RED, photos: ['worn', 'lawn', 'chips', 'cast', 'sheets'] },
   dearborn: { light: 'ddc', peaks: 0, fogDen: 6e-5, ground: [0.32, 0.43, 0.19], runoff: [0.33, 0.45, 0.2], asphalt: [0.46, 0.46, 0.46], trap: [0.55, 0.52, 0.46], kerbs: RED, photos: ['race', 'lawn', 'chips', 'cast', 'sheets'] },
 };

@@ -253,7 +253,7 @@ async function byPad({ newPage, origin, check }) {
   const tab = await page.getAttribute('nav [aria-current=page]', 'data-key');
   await page.evaluate(() => game.menu.show('drive'));
   await page.evaluate(() => document.querySelector('[data-key="mode-drift"]').focus());
-  const types = ['mode-drift', 'mode-race', 'mode-ta', 'mode-practice'];
+  const types = ['mode-drift', 'mode-race', 'mode-ta', 'mode-cruise', 'mode-practice'];
   await tap(RIGHT);
   await tap(RIGHT);
   await tap(A);

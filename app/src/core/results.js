@@ -10,11 +10,14 @@ const PRIZE = [1500, 1000, 700, 450, 300, 250, 200, 150], HARDER = { easy: 0.7, 
 const count = v => Math.floor(v).toLocaleString('en-US');
 const hundredths = t => Math.round(t * 100) / 100;
 
+/** Miles driven on a real street, at its real scale. c: sim.state. */
+export const cruised = c => c.odo / 10.17 / 1609.344;
+
 /** state: sim.state after a "finish" event, done: from that event, save: sim.save, which gets the new records. Returns { title, rows: [[name, value]] }, short: { head: [text, small letters behind it], said, facts: [[name, value, praise]] } for the picture after a run (ui/bookend-card.js), and a finished stage's run as { key, ghost }. */
 export function endRun(state, track, save, done) {
   const c = state, key = `${c.car?.id || 'mustang'}|${c.track}`;
   for (const k of ['best', 'bestT', 'ta']) if (!save[k] || typeof save[k] !== 'object') save[k] = {};
-  const rows = [], kind = c.gm === 'race' ? race : c.gm === 'drag' ? drag : track.endless ? endless : c.gm === 'ta' ? (track.open ? stage : laps) : c.noScore ? other : c.stage ? driftStage : drift;
+  const rows = [], kind = c.gm === 'race' ? race : c.gm === 'drag' ? drag : track.endless ? endless : track.cruise ? cruise : c.gm === 'ta' ? (track.open ? stage : laps) : c.noScore ? other : c.stage ? driftStage : drift;
   const { title, earned, ghost, short } = kind();
   save.credits = (+save.credits || 0) + earned;
   if (kind === drift || kind === driftStage) extras();
@@ -52,6 +55,11 @@ export function endRun(state, track, save, done) {
     rows.push(['Top speed', mph(now.top)], ['Time', stageTime(now.time)]);
     const praise = k => fresh[k] && 'New record';
     return { title: fresh.far ? 'NEW DISTANCE RECORD!' : 'RUN COMPLETE', earned: Math.round(now.miles * 100), short: { head: [now.miles.toFixed(2), 'mi'], said: fresh.far ? 'Farthest yet' : 'Distance', facts: [['Average speed', mph(now.average), praise('avg')], ['Flips', plain(now.flips), praise('flips')], flies && ['Airtime', s(now.air), praise('air')]] } };
+  }
+  function cruise() {
+    const miles = cruised(c), average = miles / Math.max(c.rt, 1) * 3600;
+    rows.push(['Distance', `${miles.toFixed(2)} mi`], ['Time', stageTime(c.rt)], ['Average speed', `${average.toFixed(0)} mph`]);
+    return { title: 'END OF THE CRUISE', earned: Math.round(miles * 100), short: { head: [miles.toFixed(2), 'mi'], said: 'Cruised', facts: [['Time', stageTime(c.rt)], ['Average speed', `${average.toFixed(0)} mph`]] } };
   }
   function drift() {
     const best = c.score > (save.best[key] || 0);
