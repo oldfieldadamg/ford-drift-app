@@ -43,7 +43,7 @@ export const HELP = {
   motor: 'The game works out every stroke of the engine, and it sounds different from the driver\u2019s seat. If the sound crackles or your phone runs slowly, pick Light. On a device that cannot keep up, the game changes to Light by itself until you start it again. Your own cars keep the sound from the Workshop.',
   skid: 'Squealing tyres and, from the driver\u2019s seat, road, wind, loose ground and water.',
   mute: 'The same as pressing M.',
-  ambience: 'People beside the track, who get louder when you drift past, a TV helicopter (a camera drone in Drift), birds, and dust in the wind on dirt.',
+  ambience: 'People beside the track, who get louder when you drift past, a TV helicopter (a camera drone in Drift), birds, and off-road deer, squirrels, hawks and dust in the wind.',
   musicOn: 'The same as pressing B during a run. N plays the next song.',
   musicSrc: 'The built-in songs are made live by the game. They also play when the radio cannot be reached.',
   radioShuffle: 'Off: songs play in the order of their file names.',
