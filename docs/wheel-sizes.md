@@ -37,6 +37,7 @@ What the cars wear (all other figures of the real cars: `docs/vehicle-specs.md`)
 | Ford GT | 245/35R20 on 8.5 | 325/30R20 on 11.5 | Ford, technical specifications 2017 |
 | Corvette C8 | 245/35R19 on 8.5 | 305/30R20 on 11 | tirewheelguide.com |
 | 911 GT3 RS | 275/35R20 on 10 | 335/30R21 on 13 | apexwheels.com, teile.com |
+| AE86 BEAMS coupe | 195/60R14 on 8 | same | Adam's model: RS Watanabe 14 x 8, offset -3. An inch wider than the tire's maker allows (5.5 to 7) |
 | AE86 | 195/60R14 on 7 | same | **our choice**: the factory had 185/60R14 on 5.5; the model wears wide aftermarket wheels, and 7 in with this tyre is what owners fit (club4ag wheel guide) |
 | Raptor R | 37x12.50R17 on 8.5 | same | Ford, technical specifications 2024; counted as 315/80R17 |
 | Bronco | 315/70R17 on 8.5 | same | the Sasquatch package: Ford Performance (M-1007-DC17A) |

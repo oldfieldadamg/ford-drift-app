@@ -40,7 +40,7 @@ const trim = ({ c, metal }) => (metal > 0.5 ? { mat: METAL, col: tint(c.map(v =>
 // ---- The outside.
 const LOOKS = {
   'Paint White': { mat: PAINT, col: col(1) }, 'Paint Black': { mat: COAT, col: col(0.045) }, Glass: { mat: GLASS, col: col(0.1) }, 'Glass Rear': { mat: GLASS, col: col(0.1) }, 'Lens Clear': { mat: GLASS, col: col(0.1) }, 'Headlight Bulb': { mat: LIGHT, col: [1, 0.97, 0.9] },
-  'Lens Red': { mat: TAIL, col: [0.72, 0.03, 0.03] }, 'Lens Red Smoke': { mat: TAIL, col: [0.5, 0.03, 0.04] }, 'Interior Plastic': { mat: PLAIN, col: col(0.13) }, 'Interior Plastic Lower': { mat: PLAIN, col: col(0.17) }, 'Floor Mats': { mat: PLAIN, col: col(0.25) }, 'Seat Cloth Dark': { mat: PLAIN, col: col(0.16) }, 'Seat Cloth Light': { mat: PLAIN, col: col(0.27, 0.265, 0.25) }, Carpet: { mat: PLAIN, col: col(0.18) },
+  'Lens Red': { mat: TAIL, col: [0.72, 0.03, 0.03] }, 'Lens Red Smoke': { mat: TAIL, col: [0.5, 0.03, 0.04] }, 'Interior Plastic': { mat: PLAIN, col: col(0.13) }, 'Interior Plastic Lower': { mat: PLAIN, col: col(0.17) }, 'Floor Mats': { mat: PLAIN, col: col(0.25, 0.24, 0.222) }, 'Seat Cloth Dark': { mat: PLAIN, col: col(0.16) }, 'Seat Cloth Light': { mat: PLAIN, col: col(0.27, 0.265, 0.25) }, Carpet: { mat: PLAIN, col: col(0.18) },
 };
 const PLATE = { from: 'back', low: [-2.16, 0.62, -0.16], high: [-2.05, 0.794, 0.16], at: [8, 0, 504, 274], kinds: /^Trim$/ }, picture0 = { size: [512, 280], views: { plate: PLATE }, kindOf: m => m, scale: 1 };
 const has = (p, name) => p.chain.includes(name);
@@ -64,7 +64,7 @@ const around = v => {
   for (const [x, y] of [[2.0, 1.5], [-2.4, 1.6]]) for (const z of [-0.5, 0.5]) v.sees([x, y, z], [-0.2, 0.7, 0], 60, 1100);
 };
 /** By node: the share of its triangles that stays, and how far a surface may move, in metres. */
-const KEEP = [[/Defroster/, 0.2, 0.004], [/Housing|Muffler|Wiper|Recess|Side Marker/, 0.4, 0.0012], [/Shell|^F[LR] Door$/, 0.75, 0.0002], [/Underbody|Crossmember|Steering Rack|Shaft|Axle|Coil|Exhaust Center|Catalytic|Link|Bar|Strut|Knuckle|Tank|Absorber|Arm|Rod|Undertray|Transmission/, 0.15, 0.012], [/Fender$|^Hood$|Lid$|Lid Rear|Quarter|Stripe|Black Paint|Rail$/, 1, 0], [/Glass|Tail Light|Turn|Fog|Headlight|Spoiler|Lip|Skirt|Plate/, 0.65, 0.0005], [/TRUENO|Decal/, 1, 0], [/Defroster|Trim$|Grille|Vent|Intake|Mirror|Bumper/, 0.55, 0.0006], [/./, 0.4, 0.0015]];
+const KEEP = [[/Defroster/, 0.2, 0.004], [/Housing|Muffler|Wiper|Recess|Side Marker/, 0.4, 0.0012], [/Shell|^F[LR] Door$/, 0.75, 0.0002], [/Underbody|Crossmember|Steering Rack|Shaft|Axle|Coil|Exhaust Center|Catalytic|Link|Bar|Strut|Knuckle|Tank|Absorber|Arm|Rod|Undertray|Transmission/, 0.12, 0.015], [/Rear Body Panel|Fender$|^Hood$|Lid$|Lid Rear|Quarter|Stripe|Black Paint|Rail$/, 1, 0], [/Glass|Tail Light|Turn|Fog|Headlight|Spoiler|Lip|Skirt|Plate/, 0.65, 0.0005], [/TRUENO|Decal/, 1, 0], [/Defroster|Trim$|Grille|Vent|Intake|Mirror|Bumper/, 0.55, 0.0006], [/./, 0.4, 0.0015]];
 const slim = b => { if (b.inner) return thin(b, 0.2, { error: 0.012 }); const [, share, error] = KEEP.find(([re]) => re.test(b.node)); return thin(b, share, { error, hold: b.mat === PAINT || b.mat === COAT || !!b.panel }); };
 const skin = b => b.mat === PAINT && !/Inner|Jamb|Flange|Hinges|Sill/.test(b.node), pop = b => /^pop/.test(b.panel || '');
 const FINE = /Gauges|Screws|Snaps|Crank|Wiring|Buckle|Lighter|Ignition|Pedal|Stalk|Radio|Controls|Clock/;
@@ -96,7 +96,7 @@ if (fs.existsSync(settings)) fs.writeFileSync(settings, JSON.stringify({ ...JSON
 
 // ---- The cabin: only what can be seen from the driver's seat, 6 inches up or down, with fine surfaces.
 const EYE = turn(0.366, 1.07, -0.27), HEADS = [-0.152, -0.076, 0, 0.076, 0.152].map(up => [EYE[0], EYE[1] + up, EYE[2]]);
-const VINYL = { mat: CLOTH.leather, col: col(0.15) }, LOWER = { mat: CLOTH.leather, col: col(0.185) }, HARD = { mat: PLAIN, col: col(0.13) }, RUG = { mat: CLOTH.rug, col: col(0.2) }, WOVEN = { mat: CLOTH.tweed, col: col(0.2, 0.2, 0.205) }, ROOF = { mat: CLOTH.suede, col: col(0.56, 0.555, 0.54) }, SMOOTH = /Vents|Pods|Clock|Crank|Handle|Shifter|Lighter|Ignition|Stalk|Radio|Cluster/;
+const VINYL = { mat: CLOTH.leather, col: col(0.15) }, LOWER = { mat: CLOTH.leather, col: col(0.152) }, HARD = { mat: PLAIN, col: col(0.16) }, RUG = { mat: CLOTH.rug, col: col(0.18, 0.174, 0.165) }, WOVEN = { mat: CLOTH.tweed, col: col(0.52, 0.52, 0.53) }, ROOF = { mat: CLOTH.suede, col: col(0.56, 0.54, 0.505) }, SMOOTH = /Vents|Pods|Clock|Crank|Handle|Shifter|Lighter|Ignition|Stalk|Radio|Cluster/;
 const own = { mats: 'Floor Mats', dark: 'Seat Cloth Dark', light: 'Seat Cloth Light' }, sheet = m => Object.keys(own).find(k => own[k] === m);
 /** One of our drawings laid on a face the driver looks at: its place from left to right and from top to bottom. */
 const facing = (b, name) => { const { low, high } = box(b.pos), [x, y, w, h] = AT[name]; return { ...b, shown: name, uv: Float32Array.from({ length: b.pos.length / 3 * 2 }, (_, i) => { const k = i >> 1; return i % 2 ? (y + (high[1] - b.pos[k * 3 + 1]) / (high[1] - low[1]) * h) / SIZE[1] : (x + (b.pos[k * 3 + 2] - low[2]) / (high[2] - low[2]) * w) / SIZE[0]; }) }; };
@@ -152,6 +152,8 @@ const rimOf = byTint(pieces.find(p => p.node === 'Steering Wheel'), TINTS, ({ c 
 const dial = pieces.find(p => p.node === 'Gauges'), marks = byTint(dial, TINTS, ({ c }) => (c[0] === 231 || c[0] === 225 ? {} : null))[0], back = plane(marks), DIAL = { y: [0.8055, 0.9015], z: [-0.5095, -0.2265] }, dialX = y => back.mid[0] + (y - back.mid[1]) * back.slope + 0.0008;
 console.log('wheel', HUB.map(v => v.toFixed(3)).join(), 'leans', (LEAN * 180 / Math.PI).toFixed(1), 'gauges', back, box(dial.pos).low, box(dial.pos).high);
 cabinBits.push({ node: 'dials', mat: PICTURE, col: col(0.02), shown: 'gauges', part: 'gauges', pos: Float32Array.of(dialX(DIAL.y[0]), DIAL.y[0], DIAL.z[0], dialX(DIAL.y[0]), DIAL.y[0], DIAL.z[1], dialX(DIAL.y[1]), DIAL.y[1], DIAL.z[1], dialX(DIAL.y[1]), DIAL.y[1], DIAL.z[0]), nor: Float32Array.from({ length: 12 }, (_, i) => (i % 3 ? 0 : -1)), uv: Float32Array.of(0, 0, 1, 0, 1, 1, 0, 1), idx: Uint32Array.of(0, 1, 2, 0, 2, 3) });
+// The outer vent of the passenger is open to the back in the file, and the bright road showed through it: a dark wall behind it.
+{ const x = 0.602, y = [0.805, 0.905], z = [0.48, 0.64]; cabinBits.push({ node: 'behind the vent', mat: PLAIN, col: col(0.02), part: 'cabin', pos: Float32Array.of(x, y[0], z[0], x, y[0], z[1], x, y[1], z[1], x, y[1], z[0]), nor: Float32Array.from({ length: 12 }, (_, i) => (i % 3 ? 0 : -1)), uv: new Float32Array(8), idx: Uint32Array.of(0, 1, 2, 0, 2, 3) }); }
 tell('cabin', cabinBits);
 const cabin = ['cabin', 'steer', 'gauges', 'mirror_rear', 'mirror_l', 'mirror_r'].map(name => { const bits = cabinBits.filter(b => b.part === name).map(b => ({ ...b, panel: undefined })), c = place(...(name === 'steer' ? HUB : [0.4, 0.7, 0])); if (!bits.length) throw new Error(`nothing for ${name}`); return { ...assemble(name, bits, place, c).part, c }; });
 console.log(cabin.map(p => `${p.name} ${p.idx.length / 3}`).join(', '), 'total', count(cabin));

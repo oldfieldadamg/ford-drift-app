@@ -40,6 +40,9 @@ test('a narrow tyre is pulled onto a wide rim, as far as people do that', () => 
   assert.equal(rimName([0, 0, 18, 9.5], 38), '18 x 9.5J +38');
 });
 
+/** Adam's coupe has 14 x 8 Watanabes in 195/60R14: the rim is 6 mm wider than the tyre on each side, in the file too, and an inch wider than the tyre's maker allows (5.5 to 7), as such cars often are. */
+const STRETCHED = ['toyota_ae86_trueno_coupe_beams'];
+
 test('every car of the game stands on its tyres, and each rim ends where its tyre does', () => {
   for (const id of Object.keys(STOCK)) {
     const wheels = wheelsOf(id), { w, ride } = wheelLayout(wheels, look(), { id }), sizes = sizesOf(id, wheels, look());
@@ -48,10 +51,10 @@ test('every car of the game stands on its tyres, and each rim ends where its tyr
       assert.equal(at.y, at.r, `${name} touches the ground`);
       near(at.r / wheels[i].r, 1, 0.06, `${name}: size of the model's wheel`);
       assert.ok(at.lip > at.rim && at.lip < at.r * 0.92, `${name}: the tyre ends behind the edge of the rim`);
-      assert.ok(at.out > at.bead && at.out < at.hw * 1.03, `${name}: rim ${at.out}, tyre ${at.hw}`);
+      assert.ok(at.out > at.bead && at.out < at.hw * (STRETCHED.includes(id) ? 1.06 : 1.03), `${name}: rim ${at.out}, tyre ${at.hw}`);
     });
     assert.ok(Math.abs(ride) < 0.35, `${id} rides ${ride} higher`);
-    if (id !== 'redbull_rb22_2026') for (const size of [sizes.stock.front, sizes.stock.back]) { const [least, most] = fits(size); assert.ok(size[3] >= least && size[3] <= most, `${id}: ${size}, made for ${least} to ${most}`); } // racing tyres have rules of their own
+    if (id !== 'redbull_rb22_2026' && !STRETCHED.includes(id)) for (const size of [sizes.stock.front, sizes.stock.back]) { const [least, most] = fits(size); assert.ok(size[3] >= least && size[3] <= most, `${id}: ${size}, made for ${least} to ${most}`); } // racing tyres have rules of their own
   }
 });
 

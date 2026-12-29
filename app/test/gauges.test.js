@@ -63,7 +63,7 @@ function pen() {
   return { ctx, said, bad };
 }
 
-const FIGURES = ['ford_gt_2017', 'toyota_ae86_trueno', 'bmw_525i_e34_1990', 'nissan_silvia_s13_1992']; // theirs are lines, not words, and the BMW and the Nissan have hands and show no gear
+const FIGURES = ['ford_gt_2017', 'toyota_ae86_trueno', 'bmw_525i_e34_1990', 'nissan_silvia_s13_1992', 'toyota_ae86_trueno_coupe_beams']; // theirs are lines, not words, and the BMW, the Nissan and the AE86 BEAMS have hands and show no gear
 const HANDS = ['ford_gt40_1968']; // no speedometer, and hundreds on its rev counter
 test('the list of cars with a screen of their own fits the drawings', () => {
   for (const id of ['mustang', ...Object.keys(data.cars)]) assert.equal(hasScreen(id), !!faceOf(id), id);
