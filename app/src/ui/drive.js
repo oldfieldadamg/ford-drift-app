@@ -20,7 +20,7 @@ const ABOUT = {
   trail: 'Slow going over rock, sand and water, in low range. Your time is kept by itself.',
   practice: 'No clock and no opponents. Every lap is still timed, and pausing lets you finish when you are done.',
   slides: 'No clock and no opponents. Your drift score still counts: pause and finish when you are done.',
-  cruise: 'A real street, with nothing to win: no clock, no laps, no finish. Drive 45 and the lights stay green for you, in both directions. Running a red one costs nothing yet.',
+  cruise: 'A real street, with nothing to win: no clock, no laps, no finish. Drive 45 and the lights stay green for you, in both directions. The other cars stop at the red ones. Running one still costs you nothing.',
   alone: 'You, the course and the clock. Your best time comes back as a ghost.',
   endless: 'New ground for as long as you drive, different in every run. It counts how far you get, your average speed, flips and, in the dunes, airtime.',
   ta: 'Set the fastest laps you can. Your best run is kept per car and track, and comes back as a ghost.',

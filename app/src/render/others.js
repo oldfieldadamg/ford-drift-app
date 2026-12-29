@@ -5,7 +5,7 @@ import { COVER } from './cover.js';
 import { mergedGeometry, smallGeometry } from './car-mesh.js';
 import { GLASS, LIGHT, METAL, PAINT, SPARKLE, TAIL } from './materials.js';
 
-const DETAIL = 500, SEEN = 7000, SHADED = 130; // up to which distance cars have detail, and from where on they are not drawn. Closer than SHADED they are in the square with shadows
+const DETAIL = 500, SEEN = 7000, SHADED = 130, TINY = 1800; // up to which distance cars have detail, and from where on they are not drawn. Beyond TINY the cars of a town's traffic are only a few pixels, in a simpler shape still. Closer than SHADED they are in the square with shadows
 const ROLL_AT = 3, WHEEL = 3.74;
 const GHOST = new Color().setRGB(0.62, 0.92, 1, SRGBColorSpace);
 
@@ -101,7 +101,7 @@ export function createOthers() {
         for (let k = 0; k < 4; k++) batch.setVisibleAt(n + 1 + k, detail && shape[`wheel${k}`] != null);
         if (!seen) continue;
         place(o.pose, o.cgHeight);
-        batch.setGeometryIdAt(n, detail ? shape.body : shape.far);
+        batch.setGeometryIdAt(n, detail ? shape.body : far(o) > TINY ? shape.tiny ?? shape.far : shape.far);
         batch.setMatrixAt(n, inner.matrixWorld);
         spots[i].matrix.copy(inner.matrixWorld);
         group.userData.movers.push(Object.assign(spots[i], boxes[o.id]));

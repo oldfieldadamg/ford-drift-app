@@ -69,7 +69,7 @@ function newRun(sim,T){ // the state of one run: the live game's G
   roll:0,pitch:0,rollV:0,pitchV:0,heave:0,heaveV:0,z:null,vz:0,gh:0,gi:4,air:false,airT:0,maxAir:0,gp:0,gr:0,fh:0,pvf:0,spin:0,spinR:0,hand:false,car:curCar(sim)};
  if(T.pad)Object.assign(c,padSpawn(sim,T));
  if(T.park){c.from=sim.save.parkStart||'camp';[c.x,c.y,c.a]=T.park.startAt(c.from);c.gi=c.prog=trackQuery(sim,T,c.x,c.y).mi;}
- if(T.cruise){const q=T.nrm[4],o=T.width/8;c.x+=q[0]*o;c.y+=q[1]*o;} // in a lane, not on the line between two
+ if(T.cruise){const q=T.nrm[4],o=T.width/8;c.x+=q[0]*o;c.y+=q[1]*o;c.signalT=0;} // in a lane, not on the line between two
  if(T.endless)[c.x,c.y,c.a]=T.endless.startAt();
  return c;
 }

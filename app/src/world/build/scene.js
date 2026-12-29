@@ -42,7 +42,7 @@ import { addUrban } from './urban.js';
  *   city     which of the solid things are the city's that `country` leaves out, woods: [[x, y, r]] the trees it brings; both for tools/venues.mjs
  *   crowd    [[x, y]] where there are people, for the sound; people: each of them, see people.js
  */
-export function buildWorld({ key, track: T, pad, zones = false, woods = false, groves = false, dressed = false, countryside, block = T.dem ? 2000 : T.survey ? 900 : 1300 }) {
+export function buildWorld({ key, track: T, pad, zones = false, woods = false, groves = false, dressed = false, countryside, block = T.dem ? 2000 : T.circuit ? 960 : T.survey ? 900 : 1300 }) {
  const place=dressed&&dressed.country,look=place&&countryside.LOOK[place],E=look?{...THEMES[T.theme],...look}:THEMES[T.theme],n=T.pts.length,hw=T.width/2,rnd=mulberry(key.length*9973+n);
  const areaK=clamp(T.ww*T.wh/(3600*2600),1,4),mk=Math.max(1,Math.hypot(T.ww,T.wh)/2/4300);
  const rec={b:[],c:[],concrete:[],off:0},main=new MeshB(rec),mFR=new MeshB(),mDH=new MeshB(),mArch=new MeshB(),mGLH=new MeshB(),mLow=new MeshB();

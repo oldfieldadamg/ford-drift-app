@@ -1,11 +1,12 @@
 // Fetches data files. Each track and car is its own download.
 import { furnish } from '../cockpit/interiors/index.js';
-import { CARS, filesFor } from './choose.js';
+import { CARS, CRUISES, filesFor } from './choose.js';
 import { loadGrowth } from './growth.js';
 import { setFor } from '../world/grown.js';
 import { loadSavedCar } from './saved-cars.js';
 import { joinSolid } from './join-solid.js';
 import { loadVenue } from './venue-files.js';
+import { openTraffic } from '../modes/traffic-door.js';
 import { openGround } from '../physics/park-door.js';
 import { isEndless, openEndless } from '../physics/endless-door.js';
 import { openMountain, openPark, openSurveyed } from '../world/build/door.js';
@@ -97,12 +98,14 @@ export async function loadSettings() {
 }
 
 const small = new Map();
+let trafficFile = () => undefined; // of the cars that only drive in a town, core/traffic-files.js
+const meetTown = () => Promise.all([import('./traffic-files.js'), import('../modes/traffic.js')]).then(([files, traffic]) => { ({ trafficFile } = files); openTraffic(traffic); });
 /** The small copy of a car, see simple-model.js. model: the full one of a car the player made; it is simplified here. */
 export function loadSmall(id, model) {
   if (!model && small.has(id)) return small.get(id);
-  const file = `../../data/models-small/${id}`;
+  const file = `../../data/models-small/${id}`, [meta, bin] = trafficFile(id) || [smallFiles[`${file}.json`], smallBins[`${file}.bin`]];
   const job = model ? Promise.all([import('three/addons/libs/meshopt_simplifier.module.js'), import('./simple-model.js')]).then(([{ MeshoptSimplifier: s }, { simpleModel }]) => s.ready.then(() => simpleModel(model, s)))
-    : Promise.all([smallFiles[`${file}.json`](), smallBins[`${file}.bin`]().then(bytes)]).then(([meta, buffer]) => ({ meta, buffer }));
+    : Promise.all([meta(), bin().then(bytes)]).then(([meta, buffer]) => ({ meta, buffer }));
   if (!model) { small.set(id, job); job.catch(() => small.delete(id)); }
   return job;
 }
@@ -129,6 +132,7 @@ export async function loadTrack(track, own) {
     colliderFiles[`../../data/colliders/${track}.json`](),
     need.touge && file(`touge-${need.touge}`), need.survey && file(`survey-${track}`), loadVenue(track, bytes), need.growth && loadGrowth(bytes, need.growth), need.also && loadGrowth(bytes, need.also),
     track === 'park' ? Promise.all([import('../world/build/park.js').then(openPark), import('../physics/park.js').then(openGround)]) : need.touge && loadMountain(),
+    Object.hasOwn(CRUISES, track) && meetTown(),
     need.surveyed && import('../world/build/surveyed.js').then(openSurveyed),
   ]);
   return { colliders: { [track]: venue ? joinSolid(solid, venue) : solid }, tracks: { ...(survey && { real: { [track]: survey } }), ...(touge && { touge }) } };

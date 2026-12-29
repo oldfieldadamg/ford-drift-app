@@ -97,6 +97,7 @@ export function drawPosts(X, way) {
     if (!wide || crossed.some(([a, b]) => s > a - 4 * M && s < b)) continue;
     const x = p[0] + inner[0] * wide / 2, z = p[1] + inner[1] * wide / 2, yaw = -Math.atan2(q[1], q[0]);
     if (streets(x, z, 100) < 12) continue;
+    X.lamps.push([x, z]);
     const c = capBeg(X), top = 11 * M; main.lathe([[2.4, 0], [2.4, 4], [1.3, 5], [0.8, top], [0, top]], 6, STEEL, METAL, x, 0, z);
     main.box(x, top - 2, z, 1, 1, 5 * M, STEEL, METAL, yaw);
     for (const k of [-1, 1]) main.box(x + inner[0] * k * 2.6 * M, top - 1.6, z + inner[1] * k * 2.6 * M, 2.4, 1.6, 7, [0.95, 0.9, 0.78], 2, yaw);
@@ -157,4 +158,4 @@ export function buildTown(X) {
   drawMarks(X, way); drawPosts(X, way); drawSignals(X);
 }
 /** What the functions above collect. */
-export function openTown(X) { X.boards = []; X.signals = []; X.poles = []; X.shops = 0; X.streets = laneEdge(X.T); }
+export function openTown(X) { X.boards = []; X.signals = []; X.poles = []; X.lamps = []; X.shops = 0; X.streets = laneEdge(X.T); }

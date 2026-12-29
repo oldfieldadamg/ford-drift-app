@@ -7,6 +7,7 @@ import { createSim } from '../src/physics/sim.js';
 import { laneEdge } from '../src/physics/circuit.js';
 import { CYCLE, GREEN, SIDE_GREEN, lampAt, offsets } from '../src/physics/signals.js';
 import { roadQuery, trackQuery } from '../src/physics/track.js';
+import { CLOSE, ROUGH } from '../src/world/build/chunks.js';
 import * as countryside from '../src/world/build/countryside.js';
 import { buildWorld } from '../src/world/build/scene.js';
 import { solidOf } from '../src/world/solid.js';
@@ -89,4 +90,19 @@ test('Cruise is a game type of its own with only this street', () => {
   for (const type of ['drift', 'race', 'ta', 'practice']) { assert.ok(!listedFor('woodward', type, 'on')); assert.equal(typeOf(withType(now, type, ['woodward', 'fair'])), type); }
   assert.equal(withTrack(now, 'spa').track, 'spa');
   assert.equal(tidy({ car: 'mustang', track: 'woodward', mode: 'drift', practice: false }).mode, 'ta');
+});
+
+test('where the ground changes from small to large squares nothing is missing: each piece of it ends at the edge of its block', () => {
+  const size = 960;
+  let seen = 0;
+  for (const [name, { position: p }] of Object.entries(world.chunks)) {
+    if (!name.startsWith(CLOSE) && !name.startsWith(ROUGH)) continue;
+    const [a, b] = name.split(' ').at(-1).split(',').map(Number);
+    for (let i = 0; i < p.length; i += 9) { // the squares have their corners every 20 units; the strips beside the road do not
+      if (![0, 2, 3, 5, 6, 8].every(k => p[i + k] % 10 === 0)) continue;
+      seen++;
+      for (const k of [0, 3, 6]) assert.ok(p[i + k] >= a * size && p[i + k] <= (a + 1) * size && p[i + k + 2] >= b * size && p[i + k + 2] <= (b + 1) * size, `${name}: ${p[i + k]}, ${p[i + k + 2]}`);
+    }
+  }
+  assert.ok(seen > 1e4);
 });
