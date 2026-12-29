@@ -226,9 +226,9 @@ async function start() {
     },
     async pickCar(id) {
       const mine = ++picking;
-      menu.busy = true;
+      menu.busy = id;
       try {
-        const loaded = cars.shown.id === id ? cars.shown : await cars.load(id);
+        const loaded = cars.shown.id === id ? cars.shown : await cars.pick(id);
         if (mine !== picking) return;
         await cars.show(id, loaded);
         choice.car = id;
@@ -239,10 +239,11 @@ async function start() {
         stage.dress(sim);
         unsaved = true;
       } catch (e) {
+        if (mine !== picking) return; // another car was tapped, which stopped this one
         console.info(e);
-        if (mine === picking) ask({ title: 'That car could not be loaded', detail: Object.hasOwn(own, id) ? e.message : NOT_HERE, cancel: '' });
+        ask({ title: 'That car could not be loaded', detail: Object.hasOwn(own, id) ? e.message : NOT_HERE, cancel: '' });
       }
-      if (mine === picking) { menu.busy = false; menu.redraw(); }
+      if (mine === picking) { menu.busy = ''; menu.redraw(); }
     },
     /** What was picked last on this side, 'on' or 'off' the road. now: drive it at once. */
     async take(side, now) {
@@ -253,6 +254,7 @@ async function start() {
       if (now) { await game.start(); if (menu.open && cars.shown.id !== car && before !== car) await game.pickCar(before); return; }
       if (car !== choice.car) await game.pickCar(car); else menu.redraw();
     },
+    ahead: ids => cars.ahead(ids),
     changed() { unsaved = true; },
     dressed(extras) { stage.dress(sim, extras && { ...sim.car, extras }); }, // extras: accessories that are only being looked at
     set(key, value, now) {

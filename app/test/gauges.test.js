@@ -12,7 +12,7 @@ import { seatFor, sideOf } from '../src/cockpit/seat.js';
 import { packParts } from '../src/core/model.js';
 import { carFromPkg } from '../src/physics/cars.js';
 import { createCar } from '../src/render/car.js';
-import { materialsFor } from '../src/render/car-pictures.js';
+import { materialsFor, rehearsal } from '../src/render/car-pictures.js';
 import { GLASS, PICTURE, PLAIN, carMaterials } from '../src/render/materials.js';
 import { data } from './load.js';
 
@@ -105,7 +105,18 @@ test('a model with a picture: its points find their place in it, other models ar
   assert.ok(shell.material[0].map && !shell.material[0].vertexColors);
   kinds.setEnv('sky');
   assert.equal(shell.material[0].envMap, 'sky', 'it mirrors the sky of now');
+  const used = shell.material[0];
+  let thrown = false;
+  used.addEventListener('dispose', () => { thrown = true; });
   car.dispose();
+  assert.notEqual(used.map.image, withOne.picture, 'the picture is let go');
+  const next = { ...withOne, picture: { width: 2, height: 2 } }, again = materialsFor(next, kinds).of(PICTURE);
+  assert.ok(again === used && !thrown, 'the next car gets the same material, so that its shader is not made again');
+  assert.equal(again.map.image, next.picture);
+  assert.equal(again.envMap, 'sky');
+  const { group, done } = rehearsal(undefined, kinds), [first] = group.children;
+  assert.ok(first.material !== used && first.material.map, 'a car that comes while another stands there has its own');
+  done();
 
   const without = materialsFor(pack(square), kinds);
   assert.equal(without.of(PICTURE), kinds[PLAIN], 'no picture: its own colours');
