@@ -6,6 +6,7 @@ import { placeOf } from './chassis.js';
 import { CRAWLERS, shod } from './crawler.js';
 import { V42_DCAP, V4P_TPL, v4pAutoCls, v4pEnv, v4pInfo, v4pModelOf, v4pRun } from './drivetrain.js';
 import { persist } from './events.js';
+import { hook } from './low-range.js';
 import { against, fitted, gear, isFree, kitOf, modeUnder, partsFor, trial, tuneIn } from './parts.js';
 import { v26Ensure } from './settings.js';
 import { sizeOn } from './tyre-kinds.js';
@@ -44,6 +45,7 @@ export function refit(sim) {
   c.free ||= !!sim.save.free?.[c.car.id];
   if (c.v4p && c.v4pE) c.v4pE = v4pEnv(sim, c.car, c);
   if (c.v4pB) c.v4pB.E = v4pEnv(sim, c.car, c);
+  if (c.low) hook(sim, c, sim.TRACK_DEFS[c.track]);
 }
 /** What the car does not use where it drives now, or would drive next: [slider], and where that is, in words. aids: ABS, traction and stability control work there. setup: springs, bars, tyre pressures and differential do. */
 export function unused(sim) {

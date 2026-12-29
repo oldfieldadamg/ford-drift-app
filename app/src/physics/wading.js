@@ -12,7 +12,8 @@ const AFLOAT = 2; // third gear: with nothing to hold the wheels an automatic wo
 const SPRAY = [0.86, 0.9, 0.92], INCH = 0.0254;
 
 /** The truck s gets its water, and the run its waves. */
-export function enter(c, T, s) {
+export function enter(c, T, s, tow) {
+  if (tow) { tow.water = createWade(tow.truck, METRE); return; }
   s.water = createWade(s.truck, METRE);
   const waves = c.water?.waves || createWaves(T.water);
   c.water ||= { waves, ripples: createRipples(waves), whole: 0, deepest: 0, dry: 0, hiss: 0, in: false };
@@ -56,13 +57,18 @@ export function wadeHigh(sim, c, T, dt, tread, lock) {
 }
 
 /** After each step of the crawler. */
-export function wade(sim, c, T, s, dt) {
+export function wade(sim, c, T, s, dt, tow) {
   const { water } = c, { waves, ripples } = water, w = s.water, { X, Y, Z, hubs, truck } = s, { wheels } = truck, flat = Math.hypot(X[0], X[1]) || 1, cos = X[0] / flat, sin = -X[1] / flat, px = s.x, pz = -s.y;
   const near = T.water.depth(px, pz) > 0 || [-3, 3].some(d => T.water.depth(px + d * cos, pz + d * sin) > 0), some = () => sim.env.random() - 0.5;
   const level = T.water.levelAt?.(px, pz) ?? T.water.level;
   w.level = near ? level : -Infinity; water.level = level;
   const [cx, cz] = T.water.current(px, pz);
   w.fx = cx; w.fy = -cz;
+  if (tow) {
+    const [ax, az] = T.water.current(tow.x, -tow.y), its = tow.water;
+    its.level = [0, 2.5, -1].some(d => T.water.depth(tow.x + d * tow.X[0], -tow.y - d * tow.X[1]) > 0) ? T.water.levelAt?.(tow.x, -tow.y) ?? T.water.level : -Infinity; its.fx = ax; its.fy = -az;
+    tow.hubs.forEach((h, i) => { h.grip = (h.dry ?? 1) * (its.wheels[i] > 0.05 ? SLICK : 1); });
+  }
   waves.follow(px, pz);
   ripples.follow(px, pz);
   const R = wheels.radius / METRE, v = Math.hypot(s.vx - w.fx, s.vy - w.fy), at = hubs.map((h, i) => {

@@ -12,7 +12,7 @@ export const ROLLS = 0.06; // a rolling wheel throws loose earth as if it slippe
 const SPLASHES = 120, SHARE = 6; // one of so many gobs is followed to the body, and leaves its dirt there
 
 const make = c => {
-  const truck = CRAWLERS[c.car?.id], { len = 48, wid = 22 } = c.car || {};
+  const truck = CRAWLERS[c.car?.id] || c.car?.towed, { len = 48, wid = 22 } = c.car || {}; // towed: a trailer, see trailer.js
   return { data: new Uint8Array(ACROSS * ACROSS * 4), size: [len, truck ? (truck.roof || truck.tall) * UNIT : 13, wid], mud: [0.32, 0.23, 0.145], dust: [0.62, 0.52, 0.36], since: 0, fresh: true, any: false, random: mulberry(11), wheels: [0, 1, 2, 3].map(() => ({ mud: 0, dust: 0, wet: 0, tread: 0 })), owes: [0, 0, 0, 0], crumbs: [0, 0, 0, 0], splashes: [0, 0, 0, 0] };
 };
 /** Place in the map of a point on a part. u: 0 at the back (or left) to 1, v: 0 below (or left, on the roof) to 1. */
@@ -35,7 +35,7 @@ export function splat(g, part, u, v, r, much, what = 0) {
 const towards = (a, b, k) => { for (let i = 0; i < 3; i++) a[i] += (b[i] - a[i]) * k; };
 
 /** The car's outside, in metres: panels stand this far from its middle (tyres and flares stick out past the doors), sills this high, bonnet and glass above it. */
-const bodyOf = (c, g) => { const [len, high, wid] = g.size.map(v => v / UNIT), truck = !!CRAWLERS[c.car?.id]; return { len, high, end: len / 2, side: wid / 2 * (truck ? 0.9 : 0.94), sill: at => (truck ? 0.42 + 0.35 * clamp((Math.abs(at) / len - 0.36) / 0.12, 0, 1) : 0.17), // a truck's bumpers hang higher, so that it can drive up a bank
+const bodyOf = (c, g) => { const [len, high, wid] = g.size.map(v => v / UNIT), truck = !!CRAWLERS[c.car?.id] || !!c.car?.towed; return { len, high, end: len / 2, side: wid / 2 * (truck ? 0.9 : 0.94), sill: at => (truck ? 0.42 + 0.35 * clamp((Math.abs(at) / len - 0.36) / 0.12, 0, 1) : 0.17), // a truck's bumpers hang higher, so that it can drive up a bank
      bonnet: high * 0.6, glass: len * 0.17 }; };
 const NEAR = 0.12, CATCHES = 0.35, WAKE = 0.35; // metres beside a panel where it catches droplets, how many of them, and how many of those behind the car the air carries back onto it: our own choice
 

@@ -59,7 +59,7 @@ if (grimeMud > 0.0) {
 export function createGrime() {
   const picture = Object.assign(new DataTexture(new Uint8Array(ACROSS * ACROSS * 4), ACROSS, ACROSS, RGBAFormat, UnsignedByteType), { magFilter: LinearFilter, minFilter: LinearFilter, generateMipmaps: false });
   const uniforms = {
-    uGrimeFrame: { value: new Matrix4() }, uGrimeHubs: { value: FEW.map(() => new Vector4()) }, uGrimeTreads: { value: FEW.map(() => new Vector2()) }, uGrimeOn: { value: 0 },
+    uGrimeFrame: { value: new Matrix4() }, uGrimeHubs: { value: FEW.map(() => new Vector4(1e6, 1e6, 0, 0)) }, uGrimeTreads: { value: FEW.map(() => new Vector2()) }, uGrimeOn: { value: 0 },
     uGrimeMap: { value: picture }, uGrimeGrain: { value: null }, uGrimeSize: { value: new Vector3(1, 1, 1) }, uGrimeMud: { value: new Vector3() }, uGrimeDust: { value: new Vector3() }, uGrimeLight: { value: new Vector3(1, 1, 1) },
   };
   let from, since = 0;
@@ -81,17 +81,18 @@ export function createGrime() {
         .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n#ifdef USE_ENVMAP\n{ float matt = mix(1.0, min(1.0, 0.45 / envMapIntensity), grimeHides); irradiance *= matt; radiance *= matt; }\n#endif') // glass mirrors the sky much more than paint, mud on it does not
         .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= 1.0 - grimeHides;\n#endif\nmaterial.specularColorBlended = mix(material.specularColorBlended, vec3(0.03), grimeHides); material.specularF90 = mix(material.specularF90, 0.3, grimeHides);');
     },
-    /** Once per picture. grime: c.grime from physics/grime.js, or nothing for a clean car. inner: what the body hangs in. wheels: [{ x, z, of }] of the car. sky: { ambSky, sunCol }. */
-    update(grime, inner, wheels, dt) {
+    /** Once per picture. grime: c.grime from physics/grime.js, or nothing for a clean car. inner: what the body hangs in. wheels: [{ x, z, of }] of the car. middle: how far in front of the body's own middle that of the map is. */
+    update(grime, inner, wheels, dt, middle = 0) {
       uniforms.uGrimeOn.value = grime?.any ? 1 : 0;
       since += dt;
       if (!grime?.any) return;
       inner.updateWorldMatrix(true, false);
       uniforms.uGrimeFrame.value.copy(inner.matrixWorld).invert();
+      uniforms.uGrimeFrame.value.elements[12] -= middle;
       uniforms.uGrimeGrain.value ||= grain();
       uniforms.uGrimeSize.value.set(...grime.size);
       for (const [to, rgb] of [[uniforms.uGrimeMud, grime.mud], [uniforms.uGrimeDust, grime.dust]]) to.value.set(...rgb.map(v => v ** 2.2));
-      for (const w of wheels) { const g = grime.wheels[w.of]; uniforms.uGrimeHubs.value[w.of].set(w.x, w.z, g.mud, g.dust); uniforms.uGrimeTreads.value[w.of].set(g.tread, g.wet); }
+      for (const w of wheels) { const g = grime.wheels[w.of]; uniforms.uGrimeHubs.value[w.of].set(w.x - middle, w.z, g.mud, g.dust); uniforms.uGrimeTreads.value[w.of].set(g.tread, g.wet); }
       if (from === grime && !(grime.fresh && since > EVERY)) return;
       picture.image.data = grime.data;
       picture.needsUpdate = true;

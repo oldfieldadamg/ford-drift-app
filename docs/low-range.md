@@ -33,6 +33,8 @@ The Bronco lets go of its front anti-roll bar by itself in low range below 20 mp
 | Way of the pedal to force | a curve that is flat at first and steep from half way on | measured on a car: [World Electric Vehicle Journal 17(2):109](https://www.mdpi.com/2032-6653/17/2/109), equation 1 |
 | Force to pressure | 7.8 bar at 29 N, 132 bar at 390 N, straight between | [test car, Politecnico di Torino](https://webthesis.biblio.polito.it/7051/1/tesi.pdf) |
 | Throttle plate | lets through a fixed flow of air at each opening, so the torque falls as the engine turns faster and every place of the pedal has its own speed | physics of a throttle plate |
+| Most power | 246 and 537 kW, 330 and 720 hp (`power`), behind the engine's own friction. Since Dec 28; before, its torque held up to the redline | Ford |
+| ABS | only in high range, from 4 mph: pressure down when the wheels lag 18% behind, up again below 10% | our own choice |
 | Pumping loss | 20 N m with the plate shut | 1 bar x 2.7 litres / 4 pi |
 | Low range pedal map | soft for most of the way, steep at the end | the shape: Land Rover's patent [RE46828](https://patents.justia.com/patent/RE46828), and Ford's "soft" throttle in Rock Crawl. No maker publishes numbers: `SOFT` is our choice |
 

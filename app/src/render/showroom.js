@@ -34,7 +34,7 @@ export function createShowroom(area, still = () => false) {
       const half = perPixel * screen.height / 2, a = pose.a + turn, target = [pose.x, pose.z + h * 0.42 + high, pose.y];
       const aside = [box.left + box.width / 2 - screen.width / 2, box.top + box.height / 2 - screen.height / 2];
       if (room) { // no further than the walls allow: a wider lens then shows the whole car. On the lift the car goes up and the eye stays, but never looks under it, where most models are empty
-        const dist = clamp(half / Math.tan(FOV / 2 * RAD) + len * 0.3, len * 0.9, room.reach), y = clamp(target[1] - high + Math.sin(up) * dist, Math.max(room.low, Math.min(target[1], room.low + 3 * high)), room.top), out = Math.sqrt(dist ** 2 - (y - target[1]) ** 2);
+        const dist = clamp(half / Math.tan(FOV / 2 * RAD) + len * 0.3, Math.min(len * 0.9, room.reach), room.reach), y = clamp(target[1] - high + Math.sin(up) * dist, Math.max(room.low, Math.min(target[1], room.low + 3 * high)), room.top), out = Math.sqrt(dist ** 2 - (y - target[1]) ** 2);
         return { eye: [target[0] + Math.cos(a) * out, y, target[2] + Math.sin(a) * out], target, fov: clamp(2 * Math.atan(half / (dist - len * 0.3) / near) / RAD, 12, 100), near: 2, aside };
       }
       const dist = clamp(half / Math.tan(FOV / 2 * RAD) + len * 0.3, len * 0.9, 1200) / near;

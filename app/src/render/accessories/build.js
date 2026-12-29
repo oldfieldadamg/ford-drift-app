@@ -3,7 +3,7 @@ import { Skin } from '../wheels/kit.js';
 
 export const PLAIN = 0, LIGHT = 2, METAL = 10; // as in render/materials.js
 /** Colours as on the screen, 0 to 255. */
-export const COLORS = { coat: [30, 31, 33], dark: [13, 13, 14], alu: [168, 170, 174], steel: [112, 114, 118], rope: [104, 108, 112], red: [150, 24, 20], lens: [232, 236, 240], amber: [240, 150, 40], orange: [214, 86, 22], cloth: [62, 64, 62], shell: [40, 41, 43] };
+export const COLORS = { coat: [30, 31, 33], dark: [13, 13, 14], alu: [168, 170, 174], steel: [112, 114, 118], rope: [104, 108, 112], red: [150, 24, 20], lens: [232, 236, 240], amber: [240, 150, 40], orange: [214, 86, 22], cloth: [62, 64, 62], shell: [40, 41, 43], bag: [36, 37, 38], fuel: [172, 26, 20], water: [28, 88, 172], canvas: [128, 120, 98], shade: [92, 94, 84], flag: [255, 92, 10], wood: [158, 116, 70] };
 const { hypot, cos, sin, min, max, PI } = Math;
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], plus = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = a => { const l = hypot(...a) || 1; return a.map(v => v / l); }, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -46,6 +46,8 @@ export function createShape() {
   };
   const shape = {
     add,
+    /** Everything in draw(), written for the right, on this side: 1 or -1. */
+    only(side, draw) { sides = [side]; try { draw(); } finally { sides = [1]; } },
     /** Everything in draw() on the right, and mirrored on the left. */
     both(draw) { sides = [1, -1]; try { draw(); } finally { sides = [1]; } },
     /** rows of points as a sheet of steel. */
@@ -65,6 +67,38 @@ export function createShape() {
       s.sheet(rows, { fix: (m, i, j) => { const [a, b] = [rows[i][j], path[i]]; return square ? m : sub(a, b); } });
       if (ends) for (const [row, p] of [[rows[0], path[0]], [rows.at(-1), path.at(-1)]]) s.sheet([row, row.map(() => p)]);
       add(s, look);
+    },
+    /**
+     * A hose or duct that changes its shape on the way: stations [x, y, z, half as wide, half as thick, how square (2: round, 6: a box with soft edges)], smooth between them. out: the way its thickness points.
+     */
+    loft(stations, { seg = 24, steps = 6, ends = true, out = [0, 0, 1], ...look } = {}) {
+      const rows = [], path = [], last = stations.length - 1, s = new Skin();
+      for (let k = 0; k <= last * steps; k++) {
+        const i = min(last - 1, Math.floor(k / steps)), t = k / steps - i, [a, b, c, d] = [stations[max(0, i - 1)], stations[i], stations[i + 1], stations[min(last, i + 2)]];
+        path.push(b.map((_, j) => 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t ** 3)));
+      }
+      path.forEach((p, k) => {
+        const t = unit(sub(path[min(path.length - 1, k + 1)], path[max(0, k - 1)])), v = unit(plus(out, t, -dot(out, t))), u = cross(v, t), [w, d, q] = p.slice(3);
+        rows.push(Array.from({ length: seg + 1 }, (_, i) => { const a = (i + 0.5) / seg * 2 * PI, c = cos(a), e = sin(a), f = 1 / (Math.abs(c) ** q + Math.abs(e) ** q) ** (1 / q); return plus(plus(p, u, -c * f * w), v, e * f * d); }));
+      });
+      s.sheet(rows);
+      if (ends) for (const [row, p, turn] of [[rows[0], path[0], true], [rows.at(-1), path.at(-1), false]]) { const mid = p.slice(0, 3); s.sheet(turn ? [row.map(() => mid), row] : [row, row.map(() => mid)]); }
+      add(s, look);
+      return rows;
+    },
+    /** Cloth: a sheet that is seen from both sides, as all sheets are here. under: another colour below, a little lower. */
+    cloth(rows, { under, ...look } = {}) { shape.sheet(rows, look); if (under) shape.sheet(rows.map(r => r.map(([x, y, z]) => [x, y - 5, z])), { ...look, color: under }); },
+    /** Six flat faces between eight corners: around one side after the other, each time its back and its front. */
+    brick(c, look) {
+      const s = new Skin(), face = (a, b, d, e) => s.sheet([[c[a], c[e]], [c[b], c[d]]]);
+      face(1, 3, 5, 7); face(2, 0, 6, 4); for (const [a, b] of [[0, 2], [2, 4], [4, 6], [6, 0]]) face(a, b, b + 1, a + 1);
+      add(s, look);
+    },
+    /** A plate a0 to a1, b0 to b1 with rows and columns of long holes, each open: [high, wide] mm at most. at(a, b, w): where a point of it is. */
+    slotted(a0, a1, b0, b1, thick, rows, cols, at, { open: [high, wide] = [1e4, 1e4], ...look } = {}) {
+      const all = b1 - b0, hole = min(high, all / (rows * 2 + 1)), h = (all - rows * hole) / (rows + 1), w = (a1 - a0) / cols, web = max(min(26, w * 0.22), w - wide), d = thick / 2, box = (p, q, r, t) => shape.brick([[p, r], [q, r], [q, t], [p, t]].flatMap(([a, b]) => [at(a, b, -d), at(a, b, d)]), look);
+      for (let r = 0; r <= rows; r++) box(a0, a1, b0 + (h + hole) * r, b0 + (h + hole) * r + h);
+      for (let r = 0; r < rows; r++) for (let c = 0; c <= cols; c++) { const m = a0 + c * w; box(max(a0, m - web / 2), min(a1, m + web / 2), b0 + (h + hole) * r + h - 2, b0 + (h + hole) * (r + 1) + 2); }
     },
     /** A box with its edges taken off. */
     box(x0, x1, y0, y1, z0, z1, { edge = 3, turn, ...look } = {}) {

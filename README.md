@@ -45,6 +45,13 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 
 ## Changelog
 
+### v6.6: Adventure trailer and more for the trucks
+
+- **Adventure trailer.** A square-drop camper that the Bronco and the Raptor R really tow, with weight, ball joint, springs and brakes of the real one (`docs/trailer.md`).
+- **Truck accessories.** Snorkels and racks made again beside photos; awning, boxes, cans, jack, shovel, ladder, lamps and flag came on top (`docs/accessories.md`). MAKE CAMP unfolds tent and awning.
+- **Low range.** The engine gives its published power at high revs, no more, and there is ABS in high range where the crawling model drives (`docs/low-range.md`).
+- Online boards start fresh.
+
 ### v6.5: Endless Dunes and Endless Trail
 
 - **Endless Dunes and Endless Trail.** Ground made ahead of the truck, new for every run, for the Bronco and the Raptor R; distance, average speed, flips and airtime count (`docs/endless.md`).

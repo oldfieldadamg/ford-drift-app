@@ -44,5 +44,6 @@ export function blendPose(a, b, t, out = {}) {
   out.rolling = b.rolling;
   out.own = !!a.own && !!b.own;
   out.each = !!a.each && !!b.each;
+  out.tow = a.tow && b.tow ? blendPose(a.tow, b.tow, t, out.tow || {}) : b.tow || null; // the trailer's, from trailer.js
   return out;
 }

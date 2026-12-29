@@ -2,7 +2,7 @@
 import { BufferAttribute, BufferGeometry, DynamicDrawUsage, InstancedBufferGeometry, InstancedInterleavedBuffer, InterleavedBuffer, InterleavedBufferAttribute, Mesh, ShaderMaterial, UniformsLib, UniformsUtils, Vector3 } from 'three';
 import { HULL, createCover } from './cover.js';
 
-const RUTS = 5000, WHEELS = 4, LUMPS = 2400; // the oldest go first
+const RUTS = 5000, WHEELS = 6, LUMPS = 2400; // the oldest go first. WHEELS: with those of a trailer
 const POINT = 18, CORNERS = 4, ABOVE = 0.9, BEHIND = 5; // numbers per corner; as high above the ground as tyre marks; units
 const FLAT = [0, 0];
 const clear = attribute => { attribute.clearUpdateRanges(); attribute.needsUpdate = false; };

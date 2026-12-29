@@ -21,7 +21,7 @@ varying float vTrail;
 varying float vFlash;
 uniform vec3 uSkyLight, uGroundLight, uLampAt, uLampTo, uCar;
 uniform float uWet, uBar, uLamp, uSeeCar, uNight, uDetail, uBrake, uTime, uMirror;
-uniform vec2 uBody;
+uniform vec2 uBody, uTowed; uniform vec4 uTail;
 uniform sampler2D uGrain;
 float kind, laid = 0.0, wetness, glow, goo;
 bool is(float k) { return abs(kind - k) < 0.5; }
@@ -222,12 +222,14 @@ if (is(4.0) || is(10.0) || max(wetness, goo) > 0.0) {
 outgoingLight += vFlash;
 #ifndef USE_MAP
 vec3 from = vPlace - uLampAt;
-if (dot(from, from) < 14400.0) { // Around the player's car: hardly any light gets under it, and its tail lamps shine on the road.
+if (dot(from, from) < 28900.0) { // Around the player's car: hardly any light gets under it, and its tail lamps shine on the road.
  vec2 here = vec2(dot(from.xz, uLampTo.xz) + uBody.x, dot(from.xz, vec2(-uLampTo.z, uLampTo.x)));
  float level = 1.0 - smoothstep(2.0, 14.0, abs(from.y + 6.0));
  if (level > 0.0) {
   outgoingLight *= 1.0 - 0.72 * level * (1.0 - smoothstep(-3.0, 7.0, length(max(abs(here) - uBody * vec2(0.9, 0.82), 0.0)) - 1.0));
-  vec2 back = (here + vec2(uBody.x + 4.0, 0.0)) / vec2(26.0, 17.0);
+  vec2 tail = vPlace.xz - uTail.xy; tail = vec2(dot(tail, uTail.zw), dot(tail, vec2(-uTail.w, uTail.z))); // from the rear bumper: of the trailer, where there is one
+  if (uTowed.x > 0.0) outgoingLight *= 1.0 - 0.72 * level * (1.0 - smoothstep(-3.0, 7.0, length(max(abs(tail - vec2(uTowed.x, 0.0)) - uTowed * vec2(0.9, 0.82), 0.0)) - 1.0));
+  vec2 back = (tail + vec2(4.0, 0.0)) / vec2(26.0, 17.0);
   outgoingLight += (diffuseColor.rgb + 0.05 * wetness) * vec3(1.0, 0.05, 0.03) * uLamp * uBrake * level * exp(-dot(back, back));
  }
 }
@@ -253,7 +255,7 @@ export function createSurfaces({ cabin } = {}) {
   const uniforms = {
     uSkyLight: { value: new Vector3() }, uGroundLight: { value: new Vector3() }, uWet: { value: 0 },
     uBar: { value: 0 }, uLamp: { value: 0 }, uLampAt: { value: new Vector3() }, uLampTo: { value: new Vector3(1, 0, 0) },
-    uCar: { value: new Vector3() }, uSeeCar: { value: 0 }, uTime: { value: 0 }, uMood: { value: 0 }, uPace: { value: 0 }, uGrain: { value: grain() }, uNight: { value: 0 }, uDetail: { value: 1 }, uPhoto: photos.photo, uPhotos: photos.share, uTile: photos.tiles, uSnowFrom: photos.snowFrom, uBrake: { value: 0 }, uBody: { value: new Vector2(26, 11) }, ...CANOPY, ...WET, ...(cabin && { uWoods: { value: 0 }, uMirror: { value: 0 } }),
+    uCar: { value: new Vector3() }, uSeeCar: { value: 0 }, uTime: { value: 0 }, uMood: { value: 0 }, uPace: { value: 0 }, uGrain: { value: grain() }, uNight: { value: 0 }, uDetail: { value: 1 }, uPhoto: photos.photo, uPhotos: photos.share, uTile: photos.tiles, uSnowFrom: photos.snowFrom, uBrake: { value: 0 }, uBody: { value: new Vector2(26, 11) }, uTowed: { value: new Vector2() }, uTail: { value: new Vector4(0, 0, 1, 0) }, ...CANOPY, ...WET, ...(cabin && { uWoods: { value: 0 }, uMirror: { value: 0 } }),
   };
   const hollow = { uSoft: { value: null }, uTopShape: { value: null }, uTopLook: { value: null }, uSoftAt: { value: new Vector3() }, uTopAt: { value: new Vector3() }, uTopPlane: { value: new Vector3() }, uEarths: { value: Array.from({ length: 11 }, () => new Vector4()) } };
   const make = (map, people, still, ruts, soft) => { // still: 'LAND' and maybe 'SOLID', for land.js. soft: 'ground' that can have holes, or the 'net' in them
@@ -340,8 +342,8 @@ vPlace = (modelMatrix * place).xyz;`);
     /** For spectators: { uMotion, uWho }, see render/spectators.js. */
     people: textures => make(null, textures),
     light(sky, wet) { uniforms.uSkyLight.value.set(...sky.ambSky); uniforms.uGroundLight.value.set(...sky.ambGnd); uniforms.uWet.value = wet; uniforms.uNight.value = Math.min(1, Math.max(0, 1.64 - 4 * sky.ambSky[1])); },
-    /** power 0 to 1, from the car's nose. size: { len, wid } of the car. bar: with a light bar on the roof. */
-    lamps(power, pose, length, size, braking, bar) {
+    /** power 0 to 1, from the car's nose. size: { len, wid } of the car. bar: with a light bar on the roof. tow: a trailer behind it, { x, y, a, len, wid } from its rear bumper. */
+    lamps(power, pose, length, size, braking, bar, tow) {
       uniforms.uBar.value = bar ? 1 : 0;
       uniforms.uBody.value.set(length / 2, (size?.wid || 22) / 2);
       uniforms.uBrake.value = braking ? 0.8 : 0.25;
@@ -349,6 +351,8 @@ vPlace = (modelMatrix * place).xyz;`);
       const cos = Math.cos(pose.a), sin = Math.sin(pose.a);
       uniforms.uLampAt.value.set(pose.x + cos * length / 2, pose.z + 6, pose.y + sin * length / 2);
       uniforms.uLampTo.value.set(cos, -0.07, sin).normalize();
+      uniforms.uTowed.value.set((tow?.len || 0) / 2, (tow?.wid || 0) / 2);
+      if (tow) uniforms.uTail.value.set(tow.x, tow.y, Math.cos(tow.a), Math.sin(tow.a)); else uniforms.uTail.value.set(pose.x - cos * length / 2, pose.y - sin * length / 2, cos, sin);
     },
     /** on: patterns on roads, ground, walls and trees. Off: plain colours, for slow phones. */
     detail(on) { uniforms.uDetail.value = on ? 1 : 0; },

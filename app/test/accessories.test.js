@@ -1,6 +1,9 @@
 // Off-road accessories: weight where it sits, bumpers that touch where they are drawn, a winch as strong and slow as its maker says, and a shop that knows what is bolted to what.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { gunzipSync } from 'node:zlib';
+import { createCamping } from '../src/camping.js';
 import { angles, equipped } from '../src/physics/accessories.js';
 import { find } from '../src/physics/catalog.js';
 import { CRAWLERS, createCrawler } from '../src/physics/crawler.js';
@@ -8,11 +11,11 @@ import { kitOf, openShelves } from '../src/physics/parts.js';
 import { createSim } from '../src/physics/sim.js';
 import { backBumper, frontBumper, MOUNTS } from '../src/physics/truck-mounts.js';
 import { createRope, fairlead, layer, windsIn } from '../src/physics/winch.js';
-import { shapeOf } from '../src/render/accessories/index.js';
+import { shapeOf, UNIT } from '../src/render/accessories/index.js';
 import { data } from './load.js';
 
 openShelves(find);
-const M = 10.168, [BRONCO, RAPTOR] = Object.keys(CRAWLERS), LB = 4.44822, ALL = ['winchbar', 'winch', 'rearbar', 'sliders', 'skids', 'snorkel', 'rack', 'lightbar', 'tent', 'boards'];
+const M = 10.168, [BRONCO, RAPTOR] = Object.keys(CRAWLERS), LB = 4.44822, ALL = ['winchbar', 'winch', 'rearbar', 'sliders', 'skids', 'snorkel', 'rack', 'lightbar', 'tent', 'boards', 'pods', 'awning', 'boxes', 'cans', 'jack', 'shovel', 'flag'];
 const make = (car, parts = [], want = {}) => {
   const sim = createSim({ ...data, anyPart: false, random: () => 0.5, save: { credits: 1e6, shop: 1, parts: { [car]: Object.fromEntries(parts.map(p => [p, 1])) } }, onEvent: (type, d) => { if (type === 'error') throw d.error; } });
   sim.choose({ car, track: 'park', mode: 'ta', ...want });
@@ -111,4 +114,71 @@ test('the shop knows what is bolted to what', () => {
   const flat = g.stands(g.with('tent', false)), tall = g.stands(g.with('tent'));
   assert.ok(tall.cg > flat.cg && tall.lean < flat.lean && tall.approach === flat.approach);
   assert.deepEqual(sim.car.extras, ['front', 'winch']);
+});
+
+/** The body of a truck as triangles in mm, without its parts for the inside. */
+function bodyOf(id) {
+  const folder = new URL('../data/models/', import.meta.url), meta = JSON.parse(readFileSync(new URL(`${id}.json`, folder))), file = readFileSync(new URL(`${id}.bin`, folder)), raw = file[0] === 0x1f ? gunzipSync(file) : file, buffer = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length);
+  const part = meta.parts.find(p => p.name === 'body'), pos = new Int16Array(buffer, part.pos, part.v * 3), index = new Uint32Array(buffer, part.idx, part.t * 3), at = k => [0, 1, 2].map(j => (pos[k * 3 + j] * part.sc + part.c[j]) / UNIT);
+  return Array.from({ length: part.t }, (_, t) => [0, 1, 2].map(n => at(index[t * 3 + n])));
+}
+/** Where a line across the truck at x, y goes through its body, on this side. */
+function through(body, side, x, y) {
+  const all = [];
+  for (const [a, b, c] of body) {
+    const d = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]);
+    if (Math.abs(d) < 1e-9) continue;
+    const p = ((b[1] - c[1]) * (x - c[0]) + (c[0] - b[0]) * (y - c[1])) / d, q = ((c[1] - a[1]) * (x - c[0]) + (a[0] - c[0]) * (y - c[1])) / d;
+    if (p >= 0 && q >= 0 && p + q <= 1) all.push(side * (p * a[2] + q * b[2] + (1 - p - q) * c[2]));
+  }
+  return all;
+}
+test('a snorkel lies against the body all the way up, on the side of the air box', () => {
+  for (const id of [BRONCO, RAPTOR]) {
+    const { side, duct } = MOUNTS[id].intake, body = bodyOf(id);
+    const near = duct.map(([x, y, z, wide, deep]) => [0, 0.5].flatMap(k => through(body, side, x - wide * k, y)).some(v => z - deep - v < 25 && z + deep - v > 15));
+    assert.ok(near.filter(Boolean).length >= 6 && near[1] && near[2] && near[6] && near[7], `${id}: ${near}`); // between wing and pillar, and beside the roof, there is only air
+    assert.ok(Math.sign(shapeOf(id, ['snorkel']).positions[2]) === side);
+  }
+});
+
+test('every part is a sound shape, not too heavy to draw, and none is inside another', () => {
+  for (const id of [BRONCO, RAPTOR]) {
+    const shelf = find({ id }), names = [...ALL, ...(shelf.ladder ? ['ladder'] : [])].map(k => shelf[k].acc), size = {};
+    let all = 0;
+    for (const k of names) {
+      const { positions: p, normals: n, index } = shapeOf(id, ['rack', 'tent', 'boxes', k], 0, one => one === k);
+      assert.ok(p.length && [...p, ...n].every(Number.isFinite), `${id} ${k}`);
+      all += index.length / 3;
+      size[k] = [0, 1, 2].map(j => p.filter((_, i) => i % 3 === j)).map(l => [l.reduce((a, b) => Math.min(a, b)), l.reduce((a, b) => Math.max(a, b))]);
+    }
+    assert.ok(all < 56000, `${id}: ${all} triangles`);
+    const clear = (a, b) => assert.ok([0, 1, 2].some(j => size[a][j][1] <= size[b][j][0] + 4 || size[b][j][1] <= size[a][j][0] + 4), `${id}: ${a} is inside ${b} ${JSON.stringify([size[a], size[b]])}`);
+    for (const [a, b] of [['tent', 'boxes'], ['tent', 'awning'], ['tent', 'boards'], ['tent', 'cans'], ['awning', 'boxes'], ['awning', 'boards'], ['awning', 'shovel'], ['shovel', 'cans'], ['shovel', 'boards'], ['cans', 'boards'], ['jack', 'tent'], ['jack', 'cans'], ['flag', 'bar'], ['snorkel', 'boxes']]) clear(a, b);
+  }
+  const g = make(BRONCO).garage; const on = id => g.parts().find(p => p.id === id).on;
+  for (const id of ['rack', 'cans']) g.buy(id);
+  assert.ok(on('rack') && on('cans'));
+  g.buy('ladder');
+  assert.ok(on('ladder') && !on('cans'), 'both belong beside the back window');
+});
+
+test('camp: only with something to unfold and standing still; its poles and ladder reach the ground', () => {
+  for (const id of [BRONCO, RAPTOR]) {
+    const low = k => { const { positions: p } = shapeOf(id, ['rack', 'tent', 'awning'], 1, one => one === k); return p.reduce((a, v, i) => (i % 3 === 1 ? Math.min(a, v) : a), 1e9); };
+    for (const k of ['tent', 'awning']) assert.ok(Math.abs(low(k)) < 40, `${id} ${k} ${low(k)}`);
+  }
+  const ready = (car, parts) => { const sim = make(car, parts); sim.start({ car, track: 'park', mode: 'ta' }); return sim; };
+  assert.ok(!ready(BRONCO, ['rack']).hasCamp && ready(RAPTOR, ['rack', 'awning']).hasCamp && ready(BRONCO, ['rack', 'tent']).hasCamp);
+  const seen = [], sim = { hasCamp: true, state: { vx: 100, vy: 0 } }, camp = createCamping({ sim, stage: { unfold: a => seen.push(a) }, hud: { note: () => seen.push('stop first') } });
+  camp.toggle();
+  assert.deepEqual([camp.on, seen.pop()], [false, 'stop first']);
+  sim.state.vx = 0; camp.toggle(); camp.frame(0.5);
+  assert.ok(camp.open > 0.1 && camp.open < 0.3, 'it unfolds, it does not jump');
+  for (let i = 0; i < 40; i++) camp.frame(0.1);
+  assert.equal(camp.open, 1);
+  sim.state.vx = 60; camp.frame(0.1);
+  assert.ok(!camp.on && camp.open < 1, 'driving off packs it up');
+  for (let i = 0; i < 20; i++) camp.frame(0.1);
+  assert.deepEqual([camp.open, seen.at(-1)], [0, 0]);
 });

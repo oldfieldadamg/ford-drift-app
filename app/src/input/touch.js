@@ -50,7 +50,7 @@ function follow(zone, { down, move, up }, many, camera) {
 }
 
 /**
- * root: an empty element over the whole screen. tilt: from tilt.js. onPress(name): pause, camera, centre, reset, up or down (gears), range, locker, pressure or winch.
+ * root: an empty element over the whole screen. tilt: from tilt.js. onPress(name): pause, camera, centre, reset, up or down (gears), range, locker, pressure, winch or camp.
  * Call build() when a run starts, or when the settings or the size of the screen change.
  */
 export function createTouch(root, tilt, onPress) {
@@ -134,8 +134,8 @@ export function createTouch(root, tilt, onPress) {
   return {
     get on() { return on; },
     release,
-    /** show: phone controls are wanted. mode: drift, ta, race or drag. clutch: this car can use it here. manual: gears are changed by hand. low: a truck with a low range. winch: it has one. */
-    build({ show, opts: o, mode, clutch = true, manual = false, low = false, winch = false }) {
+    /** show: phone controls are wanted. mode: drift, ta, race or drag. clutch: this car can use it here. manual: gears are changed by hand. low: a truck with a low range. winch: it has one. camp: it has a tent or an awning. */
+    build({ show, opts: o, mode, clutch = true, manual = false, low = false, winch = false, camp = false }) {
       release();
       letGo = [];
       lit = {};
@@ -165,7 +165,7 @@ export function createTouch(root, tilt, onPress) {
       const small = ['pause', 'camera', ...(steerMode === 'tilt' ? ['centre'] : []), 'reset'];
       const top = make('ttop', root);
       press(top, small.map(k => [k, `${icon(k)}<span>${NAMES[k]}</span>`, NAMES[k]]), 'click');
-      if (low) press(make('ranges', top), [['range', 'LOW', 'Low range'], ['locker', 'LOCK', 'Lock the differentials'], ['pressure', '38 PSI', 'Air in the tires'], ...(winch ? [['winch', 'WINCH', 'Winch']] : [])], 'click');
+      if (low) press(make('ranges', top), [['range', 'LOW', 'Low range'], ['locker', 'LOCK', 'Lock the differentials'], ['pressure', '38 PSI', 'Air in the tires'], ...(winch ? [['winch', 'WINCH', 'Winch']] : camp ? [['camp', 'CAMP', 'Make camp']] : [])], 'click');
 
       function press(box, list, type) {
         for (const [name, html, label] of list) {
