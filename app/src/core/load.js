@@ -5,7 +5,7 @@ import { loadGrowth } from './growth.js';
 import { setFor } from '../world/grown.js';
 import { loadSavedCar } from './saved-cars.js';
 import { joinSolid } from './join-solid.js';
-import { loadVenue } from './venue-files.js';
+import { loadScenery, loadVenue } from './venue-files.js';
 import { openGround } from '../physics/park-door.js';
 import { isEndless, openEndless } from '../physics/endless-door.js';
 import { openMountain, openPark, openSurveyed } from '../world/build/door.js';
@@ -91,7 +91,7 @@ const loadMountain = () => import('../world/build/mountain.js').then(openMountai
 /** New ground for every run from the menu, but the Rockies stay (roam: save.roam). ?seed= in the address brings the same again. */
 async function loadEndless(track, roam) {
   const need = filesFor(track), asked = +new URLSearchParams(location.search).get('seed'), stay = track === 'endlessrockies' && roam?.seed && (!asked || asked === roam.seed), seed = stay ? roam.seed : asked || 1 + Math.floor(Math.random() * 1e6);
-  await Promise.all([import('../physics/endless.js').then(openEndless), import('../world/endless/index.js').then(openEndlessLook), loadGrowth(bytes, need.growth), need.also && loadGrowth(bytes, need.also)]);
+  await Promise.all([import('../physics/endless.js').then(openEndless), import('../world/endless/index.js').then(openEndlessLook), loadGrowth(bytes, need.growth), need.also && loadGrowth(bytes, need.also), need.scenery && loadScenery(need.scenery, bytes)]);
   return { colliders: { [track]: {} }, tracks: { real: { [track]: { seed, ...(stay && { at: roam.at }) } } } };
 }
 

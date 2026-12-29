@@ -65,7 +65,7 @@ export function createRenderer(canvas) {
   sun.shadow.radius = 2;
   scene.add(sun, sun.target, around);
   const probe = createProbe(gl);
-  let dome, mirror, real, before = false, room; // room: a scene of its own in place of the track, see shop/room.js
+  let farthest = 30000, dome, mirror, real, before = false, room; // room: a scene of its own in place of the track, see shop/room.js
   // The driver's cabin has a scene of its own, drawn over the first one with the same light.
   const cabin = new Scene(), cabinSun = new DirectionalLight(0xffffff, sun.intensity), cabinSky = new HemisphereLight(0xffffff, 0xffffff, around.intensity), behind = new PerspectiveCamera(20, 1, 5, 9000), count = { draws: 0, triangles: 0 };
   cabin.add(cabinSun, cabinSun.target, cabinSky);
@@ -100,7 +100,7 @@ export function createRenderer(canvas) {
   function setSky(sky) {
     toSun.set(...sky.sun).normalize();
     scene.fog.color.copy(screen(sky.fog));
-    scene.fog.density = sky.fogDen;
+    scene.fog.density = sky.fogDen; farthest = sky.far || 30000;
     glow.sky(sky);
     sun.color.setRGB(...sky.sunCol);
     around.color.setRGB(...sky.ambSky);
@@ -183,7 +183,7 @@ export function createRenderer(canvas) {
       const [w, h] = [canvas.clientWidth || 1, canvas.clientHeight || 1];
       if (view.aside) camera.setViewOffset(w, h, -view.aside[0], -view.aside[1], w, h); else camera.clearViewOffset(); // the menu covers part of the picture
       camera.near = inside ? 5 : view.near || 12;
-      camera.far = 30000;
+      camera.far = farthest;
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld();
       if (room) { room.prepare(camera); render(room.scene, camera); return; }

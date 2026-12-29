@@ -1,6 +1,7 @@
 // The Endless Rockies: mountains to roam without a finish, with trails that branch off at junctions and wait to be found. The bare mountains: endless-rockies-land.js. The trails: endless-network.js. What is found and kept: roam.js. How it is joined to the game: endless.js.
 // Metres. Numbers and where they come from: docs/endless.md.
 import { CELL, createChance, ease, METRE } from './endless-kit.js';
+import { sitesOf } from './endless-mines.js';
 import { createNetwork, HALF, NET } from './endless-network.js';
 import { createMountains, elevation, TREELINE } from './endless-rockies-land.js';
 import { GRIP } from './surface-lab.js';
@@ -17,7 +18,7 @@ export function createRockies(seed, wide, at) {
   function zone(x, z, h, steep) {
     const line = TREELINE + 55 * bumps(x / 210, z / 210, 401) + 18 * bumps(x / 40, z / 40, 402), alpine = ease((h - line + 45) / 90), low = 1 - ease((h - ASPENS - 120 * bumps(x / 300, z / 300, 403)) / 140);
     const open = ease((bumps(x / 150, z / 150, 404) + 0.4 * bumps(x / 45, z / 45, 405) - 0.12) * 3) * (1 - ease((steep - 0.35) * 4)), rock = ease((steep - 0.72 + 0.16 * bumps(x / 14, z / 14, 406)) * 5);
-    const wood = (1 - alpine) * (1 - open) * (1 - rock), snow = ease((h - TREELINE - 40) / 160) * ease((bumps(x / 90, z / 55, 407) + 0.35 * bumps(x / 22, z / 22, 408) - 0.42) * 7) * (1 - ease((steep - 0.75) * 5));
+    const wood = (1 - alpine) * (1 - open) * (1 - rock), snow = ease((h - TREELINE - 20) / 160) * ease((bumps(x / 90, z / 55, 407) + 0.35 * bumps(x / 22, z / 22, 408) - 0.3) * 7) * (1 - ease((steep - 0.75) * 5));
     return { wood, aspen: low * ease((bumps(x / 125, z / 125, 409) + 0.25) * 4), meadow: open * (1 - alpine), alpine, talus: Math.max(rock, alpine * ease((bumps(x / 60, z / 60, 410) - 0.15) * 4) * 0.9), snow };
   }
 
@@ -34,7 +35,7 @@ export function createRockies(seed, wide, at) {
     const { near, LO, HI, dl, dh } = around(x, z, wait), p = near[0];
     if (!p) return bare(x, z) + rough(x, z);
     const on = 1 - ease((p.d - HALF) / 1.5); let h = 0;
-    if (on < 1) { const own = bare(x, z) + rough(x, z) * ease((p.d - HALF) / 6); h = (LO <= HI ? clamp(own, LO, HI) : (LO * dh + HI * dl) / (dl + dh || 1)) * (1 - on); }
+    if (on < 1) { const own = bare(x, z) + rough(x, z) * ease((p.d - HALF) / 6); h = (LO <= HI ? clamp(own, LO, HI) : (LO * (dh + 0.4) + HI * (dl + 0.4)) / (dl + dh + 0.8)) * (1 - on); }
     const k = shoulder(p.d);
     if (on > 0 || k > 0) {
       const { h: way, alone } = road(near); h += (way + 0.03 * (bumps(x / 2.2, z / 2.2, 80) + 0.35 * bumps(x / 0.7, z / 0.7, 81))) * on;
@@ -57,12 +58,13 @@ export function createRockies(seed, wide, at) {
   }
   const start = from(at ? net.node(...at) : home());
   let stuck = null, left = [0, 0];
+  const sites = t => t.sites ||= sitesOf(t, { net, natural: bare, ground: (x, z) => heightOf(x, z, false, true), luck, treeline: TREELINE });
   /** Everything a cell of the map has to do with trails: which points of theirs lie in it. */
   const inCell = (i, j) => ([x, z]) => Math.floor(x / CELL) === i && Math.floor(z / CELL) === j;
 
   return {
     roam: true, start, startFrom: at => from(net.node(...at)), half: HALF, hint: 'Follow any trail. Signs at the junctions say where they go', height: (x, z) => heightOf(x, z, true, true), drawn: (x, z) => heightOf(x, z, false, true), far: (x, z) => heightOf(x, z, false, false),
-    near, zone, bumps, luck, lies, place, net, treeline: TREELINE, elevation, slopeAt, nearest,
+    near, zone, sites, bumps, luck, lies, place, net, treeline: TREELINE, elevation, slopeAt, nearest,
     /** For what is the same on all endless ground: how much woods and snow. */
     country(x, z) { const h = bare(x, z), q = zone(x, z, h, slopeAt(x, z)); return { forest: Math.max(q.wood, q.meadow), rock: q.alpine, desert: 0, snow: q.snow }; },
     ahead: (x, z, far, ms) => net.ahead(x, z, far, ms),
@@ -80,10 +82,7 @@ export function createRockies(seed, wide, at) {
     /** For the map: the trails around a place, all in game units: [{ trail, line }]. */
     ways(x, y, reach) {
       const u = x / METRE, v = y / METRE, r = reach / METRE, out = [];
-      for (const t of net.trails.values()) {
-        if (!t) continue;
-        t.box ||= [Math.min(...t.x), Math.max(...t.x), Math.min(...t.z), Math.max(...t.z)];
-        if (t.box[0] > u + r || t.box[1] < u - r || t.box[2] > v + r || t.box[3] < v - r) continue;
+      for (const t of net.close(u, v, r)) {
         out.push({ trail: t, line: t.line ||= Array.from({ length: Math.ceil(t.n / 2) + 1 }, (_, k) => { const i = Math.min(t.n - 1, k * 2); return [t.x[i] * METRE, t.z[i] * METRE]; }) });
       }
       return out;
@@ -106,51 +105,55 @@ export function createRockies(seed, wide, at) {
       lines.sort((p, q) => q.length - p.length); return [lines[0], lines.slice(1).filter(l => l.length > 4)];
     },
     fill(i, j) {
-      const trees = [], solid = [], rocks = [], logs = [], signs = [], marks = [], x0 = i * CELL, z0 = j * CELL, mid = nearest(x0 + CELL / 2, z0 + CELL / 2), WAYSIDE = mid.d < 72, SIDE = 9, GAP = CELL / SIDE;
-      const put = (set, kind, x, z, tall, tint, bush, k, y = heightOf(x, z, true, true)) => trees.push({ set, x: x * METRE, y: y * METRE - (bush ? 0.07 * tall * METRE : 0.5), z: z * METRE, kind, tall: tall * METRE, turn: luck(i, j, k + 5) * 6.283, tint: [...tint.map(v => v * (0.86 + 0.3 * luck(i, j, k + 7))), 0], bush, rank: luck(i, j, k + 6) });
+      const trees = [], solid = [], rocks = [], logs = [], signs = [], x0 = i * CELL, z0 = j * CELL, cx = x0 + CELL / 2, cz = z0 + CELL / 2, mid = nearest(cx, cz), WAYSIDE = mid.d < 72, SIDE = 9, GAP = CELL / SIDE;
+      const clear = [], inside = inCell(i, j); // old mines and cabins
+      for (const t of net.close(cx, cz, 260)) if (t.end === 'mine' ? Math.hypot(t.b.x - cx, t.b.z - cz) < 280 : net.close(cx, cz, 70).includes(t)) { const own = sites(t); for (const c of own.clear) if (Math.hypot(c[0] - cx, c[1] - cz) < c[2] + CELL) clear.push(c); for (const { x, z, r } of own.solid) if (inside([x, z])) solid.push({ x: x * METRE, z: z * METRE, r: r * METRE }); }
+      const cleared = (x, z) => clear.some(([u, v, r]) => Math.hypot(u - x, v - z) < r);
+      const put = (kind, x, z, tall, tint, bush, k, y = heightOf(x, z, true, true)) => trees.push({ x: x * METRE, y: y * METRE - (bush ? 0.07 * tall * METRE : 0.5), z: z * METRE, kind, tall: tall * METRE, turn: luck(i, j, k + 5) * 6.283, tint: [...tint.map(v => v * (0.86 + 0.3 * luck(i, j, k + 7))), 0], bush, rank: luck(i, j, k + 6) });
       for (let a = 0; a < SIDE; a++) for (let b = 0; b < SIDE; b++) { // trees
         const k = 1000 + (a * SIDE + b) * 10, x = x0 + (a + 0.05 + 0.9 * luck(i, j, k)) * GAP, z = z0 + (b + 0.05 + 0.9 * luck(i, j, k + 1)) * GAP, h = bare(x, z); if (h > TREELINE + 110) continue;
         const pick = luck(i, j, k + 2), which = luck(i, j, k + 3), size = luck(i, j, k + 4), q = zone(x, z, h, slopeAt(x, z)); if (pick > 0.62 * q.wood * (0.8 + 0.5 * bumps(x / 38, z / 38, 84)) + 0.02 * q.meadow) continue;
         if (nearest(x, z).d < HALF + 1.6 + size * 0.8) continue;
-        const high = clamp(1 - ease((h - TREELINE + 170) / 190) * 0.75, 0.25, 1); let r = 3.2; // near the treeline they stay small, bent by the wind
-        if (which > 0.97) put('trees', 'snag', x, z, (7 + size * 9) * high, [1, 1, 1], false, k);
-        else if (q.aspen > 0.5 && which < 0.86) { const gold = ease((bumps(x / 52, z / 52, 413) + 0.35) * 5); put('trees', 'aspen', x, z, 9 + size * 8, [0.95 + 0.85 * gold, 1.05 + 0.2 * gold, 0.8 - 0.45 * gold], false, k); r = 2.4; } // a whole grove is one plant, and turns gold on the same day
-        else if (which < 0.3) put('cascades', 'youngfir', x, z, (3 + size * 7) * high, [1.02, 1.08, 1.12], false, k);
-        else put('trees', which < 0.42 && h < ASPENS ? 'pine' : 'spruce', x, z, (11 + size * 14) * high, [0.86, 0.95, 0.98], false, k);
+        if (cleared(x, z)) continue;
+        const line = ease((h - TREELINE + 150) / 170), high = 1 - 0.72 * line; let r = 3.2; // near the last trees they stay small, and the wind bends them to the ground
+        if (line > 0.55 && which < 0.7) { put('krummholz', x, z, 0.9 + size * 1.5, [1, 1, 1], true, k); continue; }
+        if (q.aspen > 0.5 && which < 0.9) { const green = ease((bumps(x / 52, z / 52, 413) - 0.15) * 5), young = which > 0.72; put(young ? 'youngaspen' : 'aspen', x, z, young ? 2.5 + size * 4 : 10 + size * 8, [1.32 - 0.5 * green, 1.24 - 0.12 * green, 1.05 - 0.2 * green], false, k); r = young ? 1.6 : 2.4; } // a whole grove is one plant, and turns gold on the same day
+        else if (which < 0.24) { put('youngspruce', x, z, (2 + size * 5) * high, [1, 1, 1], false, k); r = 2.2; }
+        else put(which < 0.24 + 0.5 * ease((h - 250) / 300) ? 'subalpinefir' : 'engelmann', x, z, (13 + size * 14) * high, [0.95, 1, 1], false, k);
         solid.push({ x: x * METRE, z: z * METRE, r });
       }
       if (WAYSIDE) for (let q = 0; q < 40; q++) { // bushes
         const k = 3000 + q * 10, x = x0 + luck(i, j, k) * CELL, z = z0 + luck(i, j, k + 1) * CELL, d = nearest(x, z).d; if (d < HALF + 0.6 || d > 40) continue;
         const h = bare(x, z), c = zone(x, z, h, slopeAt(x, z)), which = luck(i, j, k + 2), size = luck(i, j, k + 3); if (c.talus > 0.5) continue;
-        if (c.alpine > 0.5) { if (which < 0.35) put('cascades', 'huckleberry', x, z, 0.3 + size * 0.35, [1.5, 0.75, 0.5], true, k); } // willow and huckleberry, red in autumn
-        else if (c.wood > 0.4) { if (which < 0.3) put('cascades', 'fern', x, z, 0.4 + size * 0.5, [1.25, 1.1, 0.7], true, k); else if (which < 0.75) put('cascades', 'huckleberry', x, z, 0.5 + size * 0.7, which < 0.55 ? [1.4, 0.8, 0.55] : [1, 1.05, 0.9], true, k); }
-        else if (which < 0.45) put('trees', which < 0.25 ? 'sage' : 'shrub', x, z, 0.4 + size * 0.6, [1.25, 1.15, 0.85], true, k);
+        if (cleared(x, z)) continue;
+        if (c.alpine > 0.5) { if (which < 0.45) put('willow', x, z, 0.35 + size * 0.5, [1.35, 1, 0.6], true, k); } // low willows, yellow in September
+        else if (c.wood > 0.4) { if (which < 0.45) put('youngspruce', x, z, 0.5 + size * 1.2, [1, 1, 1], true, k); else if (which < 0.6) put('cinquefoil', x, z, 0.4 + size * 0.4, [1, 1, 1], true, k); }
+        else if (which < 0.65) put(which < 0.33 ? 'cinquefoil' : 'willow', x, z, which < 0.33 ? 0.5 + size * 0.5 : 0.9 + size * 1.4, which < 0.33 ? [1, 1, 1] : [1.15, 1, 0.75], true, k);
       }
       for (let q = 0; q < (WAYSIDE ? 22 : 7); q++) { // rocks. The big ones stop a truck
         const k = 5000 + q * 10, x = x0 + luck(i, j, k) * CELL, z = z0 + luck(i, j, k + 1) * CELL, d = nearest(x, z).d, h = bare(x, z), c = zone(x, z, h, slopeAt(x, z)), size = luck(i, j, k + 2);
         if (luck(i, j, k + 3) > 0.25 + 0.75 * Math.max(c.talus, c.alpine * 0.6)) continue;
-        const r = (d < 45 ? 0.14 : 0.6) + size ** 4 * (c.talus > 0.5 ? 2.2 : 1.6); if (d < HALF + 0.7 + r) continue;
+        const r = (d < 45 ? 0.14 : 0.6) + size ** 4 * (c.talus > 0.5 ? 2.2 : 1.6); if (d < HALF + 0.7 + r || cleared(x, z)) continue;
         rocks.push({ x, z, r, tall: r * (0.6 + 0.45 * luck(i, j, k + 4)), turn: luck(i, j, k + 5) * 6.283, dark: c.wood > 0.4 ? 1 : 0, warm: h > TREELINE - 100 ? ease(bumps(x / 170, z / 170, 414) * 3) : 0, k });
         if (r > 0.5) solid.push({ x: x * METRE, z: z * METRE, r: r * 0.8 * METRE });
       }
-      const mine = inCell(i, j), seen = new Set();
+      const seen = new Set();
       for (const { trail: t } of mid.far ? [] : net.around(x0 + CELL / 2, z0 + CELL / 2).near) {
         const beside = (s, y) => { const [x, z, a] = place(t, s); return [x - Math.sin(a) * y, z + Math.cos(a) * y, a]; };
         for (let s = 0; s < t.long; s += 8) {
           const [px, pz] = place(t, s); if (px < x0 - 20 || px > x0 + CELL + 20 || pz < z0 - 20 || pz > z0 + CELL + 20) continue;
           for (const o of t.obstacles.around(s)) {
             if (seen.has(o)) continue; seen.add(o);
-            for (const l of o.bars || []) if (mine(beside(o.s + l.s, l.mid))) logs.push({ ...l, points: Array.from({ length: l.root ? 6 : 2 }, (_, k, m = l.root ? 5 : 1) => { const y = l.mid + (k / m - 0.5) * l.long; return beside(o.s + (l.root ? l.s + (y - l.mid) * l.turn + l.wavy * bumps(y * 1.3, l.s, 88) : l.s + (y - l.mid) * l.turn), y); }) });
+            for (const l of o.bars || []) if (inside(beside(o.s + l.s, l.mid))) logs.push({ ...l, points: Array.from({ length: l.root ? 6 : 2 }, (_, k, m = l.root ? 5 : 1) => { const y = l.mid + (k / m - 0.5) * l.long; return beside(o.s + (l.root ? l.s + (y - l.mid) * l.turn + l.wavy * bumps(y * 1.3, l.s, 88) : l.s + (y - l.mid) * l.turn), y); }) });
           }
         }
         // signs with the trail's name where it leaves a junction, and the height above the sea on a pass and at a place to look out from
-        const sign = (s, y, lines, turned) => { const [x, z, a] = beside(s, y); if (mine([x, z])) { signs.push({ x, z, a: turned ? a + Math.PI : a, lines }); solid.push({ x: x * METRE, z: z * METRE, r: 2 }); } }, about = `RATED ${t.rated}  ${(t.long / 1609.344).toFixed(1)} MI`;
-        sign(17, HALF + 1.2, [t.name.toUpperCase(), about]);
-        if (!t.end) sign(t.long - 17, -HALF - 1.2, [t.name.toUpperCase(), about], true);
-        const top = t.end ? t.long - 3 : t.top * t.step; if (t.kind === 'pass' && top > 60 && top < t.long - 60 || t.kind === 'view') sign(top, HALF + 1.4, [t.name.toUpperCase(), `ELEV ${Math.round(elevation(place(t, top)[3])).toLocaleString('en-US')} FT`]);
-        if (t.end) { const e = beside(t.long - 2, 0); if (mine(e)) marks.push({ x: e[0], z: e[1], a: e[2], kind: t.end, k: t.key }); }
+        const sign = (s, y, lines, turned) => { const [x, z, a] = beside(s, y); if (inside([x, z])) { signs.push({ x, z, a: turned ? a + Math.PI : a, lines }); solid.push({ x: x * METRE, z: z * METRE, r: 2 }); } }, about = `RATED ${t.rated}  ${(t.long / 1609.344).toFixed(1)} MI`;
+        sign(22, HALF + 1.6, [t.name.toUpperCase(), about]);
+        if (!t.end) sign(t.long - 22, -HALF - 1.6, [t.name.toUpperCase(), about], true);
+        const top = t.end ? t.long - 3 : t.top * t.step; if (t.kind === 'pass' && top > 60 && top < t.long - 60 || t.end === 'view') sign(top, HALF + 1.4, [t.name.toUpperCase(), `ELEV ${Math.round(elevation(place(t, top)[3])).toLocaleString('en-US')} FT`]);
       }
-      return { trees, solid, rocks, logs, posts: [], signs, marks };
+      return { trees, solid, rocks, logs, posts: [], signs };
     },
   };
 }

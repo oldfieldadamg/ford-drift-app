@@ -6,7 +6,7 @@ import { eggOf } from '../world/crown.js';
 import { ROUND, SIDEWAYS } from '../world/tree-shader.js';
 
 const REACH = 480, BUSHES = 0.5, MOST = { woods: 56, others: 48, phone: 26 }; // units up to which trees are real shapes, the share of it for bushes, and how many at most: where they stand closer, they reach less far. phone: the leaves of the nearest trees are most of the work there
-const SPLIT = { trees: { full: 18, simple: 42, phone: [14, 38] }, cascades: { full: 18, simple: 50, phone: [14, 44] } }, WIDE_REACH = 590; // the park and the Endless Trail: how many have every leaf and how many a third, and up to where
+const SPLIT = { trees: { full: 18, simple: 42, phone: [14, 38] }, cascades: { full: 18, simple: 50, phone: [14, 44] }, rockies: { full: 20, simple: 56, phone: [16, 48] } }, WIDE_REACH = 590; // the park and the Endless Trail: how many have every leaf and how many a third, and up to where
 const TURNED = Math.cos(8 / 57.3); // the camera may turn this far before the choice is made again
 const SEEN = 1700, AGAIN = 300; // bushes are drawn up to here; after how many units the pictures are put in order again
 const MOVED = 12; // the car has to go this far before that is looked at again

@@ -1,26 +1,24 @@
 // What a run in the Endless Rockies finds: a trail is on the map once the truck has driven a little of it, and finished once every part of it was driven, in any order and on any day. Kept in save.roam with the seed, so that the mountains stay as they are until the player asks for others.
 import { persist, toast, v26Sub } from './events.js';
 import { KINDS } from './endless-network.js';
-import { tripStep } from './trip.js';
+import { isFinished, PARTS, tripStep } from './trip.js';
 
-const METRE = 10.17, PARTS = 16, ALL = 2 ** PARTS - 1, NEW = 45, SAME = 14; // metres on a trail until it is found, and until the truck counts as driving on it
+const METRE = 10.17, NEW = 45, SAME = 14; // metres on a trail until it is found, and until the truck counts as driving on it
 const MOST = 600; // trails that are remembered
 
-/** save.roam of these mountains: { seed, at: [i, j] the junction passed last, found: { number of a trail: which of its 16 parts were driven, a bit each } }. */
-export function roamOf(save, seed) {
-  if (save.roam?.seed !== seed) save.roam = { seed, found: {} };
+/** What was found in these mountains, save.roam: { seed, at: [i, j] the junction passed last, found: { number of a trail: which of its 16 parts were driven, a bit each } }. */
+export function roamOf({ save, G }, seed) {
+  if (!save.roam) save.roam = { seed, found: {} };
+  if (save.roam.seed !== seed) return G.roamed ||= { seed, found: {} }; // others are kept: these came with ?seed= in the address, and count for this run only
   save.roam.found ||= {};
   return save.roam;
 }
-export const isFinished = parts => parts === ALL;
-/** { found, finished } in these mountains. */
-export const countOf = roam => { const all = Object.values(roam?.found || {}); return { found: all.length, finished: all.filter(isFinished).length }; };
 
 export function roamStep(sim, c, T, dt) {
   tripStep(sim, c, T, dt);
   const now = c.roam ||= { trail: null, next: null, on: 0, fresh: 0, finished: 0, earned: 0, high: 0 }, trip = c.trip, x = c.x / METRE, z = c.y / METRE;
   if (!trip?.on) return;
-  const moved = Math.min(1, c.sp / METRE * dt), roam = roamOf(sim.save, T.endless.seed), p = T.endless.near(x, z), here = !p.far && p.d < T.endless.half + 2 && p.s > 12 && p.s < p.trail.long - 12;
+  const moved = Math.min(1, c.sp / METRE * dt), roam = roamOf(sim, T.endless.seed), p = T.endless.near(x, z), here = !p.far && p.d < T.endless.half + 2 && p.s > 12 && p.s < p.trail.long - 12;
   now.high = (c.z ?? 0) / METRE;
   if (!here) {
     if (p.far || p.d > 12) { now.on = 0; now.next = null; if (p.far || p.d > 25) now.trail = null; }

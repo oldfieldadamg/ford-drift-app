@@ -2,32 +2,42 @@
 import { Group } from 'three';
 import { createCanopy } from '../canopy.js';
 import { createGround } from './ground.js';
-import { grassOf, lookOf, propsOf } from './look.js';
+import { bareOf, grassOf, lookOf, propsOf } from './look.js';
+import { createMines } from './mines.js';
 
-const METRE = 10.17, NEAR = 240, FAR = 430, ROOM = { trees: 5000, cascades: 9000 }; // metres: up to NEAR every tree and bush stands, up to FAR a third of the trees; and how many there can be of each set
+const METRE = 10.17, NEAR = 240, ROOM = { endlessrockies: { rockies: 9000 }, others: { trees: 5000, cascades: 9000 } }; // metres: up to NEAR every tree and bush stands, up to FAR (below) a third of the trees; and how many there can be of each set
+const VISTA = { top: 7, reach: 3900, slots: 460, hem: level => (level > 4 ? 18 : 0) }, FIRST = 1000, NEXT = 4600, WORK = 2; // the Rockies: larger tiles, and seen from further; metres up to which their trails are there from the start, and up to which they are laid while one drives, ms in each picture
 const WINDOW = 9000; // units: the square of trees that throw shade
 
-/** track: sim.track, materials: from trackMaterials(). phone: fewer trees with every leaf. */
-export function createEndless({ track, phone = false }, materials) {
+/** track: sim.track, materials: from trackMaterials(). scenery: of the Rockies, from core/venue-files.js. phone: fewer trees with every leaf. */
+export function createEndless({ track, phone = false, scenery }, materials) {
   const [x0, y0] = track.endless.startAt(), at = { x: x0, y: y0 };
-  const land = track.endless, C = land.cellWide, group = new Group(), formula = track.elev.f;
-  const ground = createGround({ height: land.drawn || land.height, look: lookOf(land), fine: (x, z, reach) => { if (!land.near) return false; return land.near(x, z).d < reach + 4; }, props: { cell: C, fill: propsOf(land) } }, materials, [at.x / METRE, at.y / METRE]);
+  const land = track.endless, C = land.cellWide, FAR = land.roam ? 560 : 430, group = new Group(), formula = track.elev.f;
+  if (land.roam) while (land.ahead(at.x / METRE, at.y / METRE, FIRST, 1000));
+  const ground = createGround({ ...(land.roam && VISTA), height: bareOf(land), look: lookOf(land), fine: (x, z, reach) => { if (!land.near) return false; return land.near(x, z).d < reach + 4; }, props: { cell: C, fill: propsOf(land) } }, materials, [at.x / METRE, at.y / METRE]);
   const height = (x, z) => ground.high(x, z) ?? formula(x, z);
-  /** The trees around a place, { trees, cascades, all }. */
+  const room = ROOM[land.id] || ROOM.others, usual = Object.keys(room)[0], mines = land.roam && createMines(land, scenery, materials.shape); let laid = land.roam && land.net.changed.count;
+  /** The trees around a place, { [set]: list, all }. */
   function around(x, z) {
-    const lists = { trees: [], cascades: [], all: [] };
+    const lists = { ...Object.fromEntries(Object.keys(room).map(k => [k, []])), all: [] };
     for (let i = Math.max(0, Math.floor((x - FAR) / C)); i <= Math.floor((x + FAR) / C); i++) for (let j = Math.max(0, Math.floor((z - FAR) / C)); j <= Math.floor((z + FAR) / C); j++) {
       const d = Math.hypot((i + 0.5) * C - x, (j + 0.5) * C - z); if (d > FAR) continue;
-      for (const t of land.cell(i, j).trees) if (d < NEAR || !t.bush && t.rank < 0.36) { lists[t.set || 'trees'].push(t); lists.all.push(t); }
+      for (const t of land.cell(i, j).trees) if (d < NEAR || !t.bush && t.rank < 0.36) { lists[t.set || usual].push(t); lists.all.push(t); }
     }
     return lists;
   }
   let here = [Math.floor(at.x / METRE / C), Math.floor(at.y / METRE / C)], shaded = true, grassy = true, next = 0;
-  const first = around(at.x / METRE, at.y / METRE), sets = Object.keys(ROOM).map(set => [set, materials.trees.place(first[set], set, phone, ROOM[set])]), grass = materials.grass.place(grassOf(land), formula);
+  const first = around(at.x / METRE, at.y / METRE), sets = Object.keys(room).map(set => [set, materials.trees.place(first[set], set, phone, room[set])]), grass = materials.grass.place(grassOf(land), formula);
   const canopy = createCanopy(track, [], height, false, WINDOW); canopy.replant(first.all, at.x, at.y);
-  group.add(...ground.meshes, ...sets.flatMap(([, s]) => s.meshes), ...grass.meshes);
+  group.add(...ground.meshes, ...sets.flatMap(([, s]) => s.meshes), ...grass.meshes, ...(mines ? mines.meshes : []));
   /** Works out one cell that will be needed soon, so that the change to the next square has little left to do. */
   function ahead(x, z) { const a = next++ * 0.61803 * 6.28319, i = Math.floor((x + Math.cos(a) * (FAR + C * 0.8)) / C), j = Math.floor((z + Math.sin(a) * (FAR + C * 0.8)) / C); if (i >= 0 && j >= 0) land.cell(i, j); }
+  /** More trails further away. The ground that is there already is made again where they run. */
+  function lay(x, z) {
+    land.ahead(x, z, NEXT, WORK); const { changed } = land.net;
+    for (; laid < changed.count; laid++) { const t = changed[laid]; for (let k = 0; k < t.n - 1; k += 24) { const xs = t.x.subarray(k, k + 25), zs = t.z.subarray(k, k + 25); ground.redo([Math.min(...xs) - 20, Math.max(...xs) + 20, Math.min(...zs) - 20, Math.max(...zs) + 20]); } }
+    mines.update(x, z);
+  }
   return {
     woods: false, height: formula, group, land: ground, crowd: [],
     light(night, sky) { canopy.sun(sky); },
@@ -36,11 +46,12 @@ export function createEndless({ track, phone = false }, materials) {
       const x = state.x / METRE, z = state.y / METRE, i = Math.floor(x / C), j = Math.floor(z / C);
       if (Math.hypot((here[0] + 0.5) * C - x, (here[1] + 0.5) * C - z) > C * 0.95) { here = [i, j]; const lists = around(x, z); for (const [set, s] of sets) s.replant(lists[set]); canopy.replant(lists.all, state.x, state.y); }
       else if (state.sp > 5) ahead(x, z);
+      if (land.roam) lay(x, z);
       ground.update(state); for (const [, s] of sets) s.update(state, view);
       grass.update(state); canopy.update(state, shaded);
     },
     detail(on, shade) { shaded = on && shade; grassy = on; for (const m of grass.meshes) m.visible = on; },
     thin(on) { ground.thin(on); for (const m of grass.meshes) m.visible = grassy && !on; },
-    dispose() { ground.dispose(); for (const [, s] of sets) s.dispose(); grass.dispose(); canopy.dispose(); },
+    dispose() { ground.dispose(); for (const [, s] of sets) s.dispose(); grass.dispose(); canopy.dispose(); if (mines) mines.dispose(); },
   };
 }

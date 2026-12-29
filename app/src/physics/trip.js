@@ -9,6 +9,11 @@ const OFF = 14; // metres beside the trail from which on it is no longer the tra
 /** What the readouts and the results say of it: { miles, average: mph, flips, air: s or undefined where flying does not count }. */
 export const tripOf = ({ trip }, { endless }) => { const t = trip || newTrip(); return { miles: inMiles(t.far), average: inMph(averageOf(t)), top: inMph(t.top), flips: t.flips, time: t.t, ...(endless.flies && { air: t.air + (t.flight >= HOP ? t.flight : 0), longest: t.longest }) }; };
 
+/** In the Rockies (roam.js): a trail has 16 parts, a bit each. */
+export const PARTS = 16, isFinished = parts => parts === 2 ** PARTS - 1;
+/** roam: what was found there. Returns { found, finished }: how many trails. */
+export const countOf = roam => { const all = Object.values(roam?.found || {}); return { found: all.length, finished: all.filter(isFinished).length }; };
+
 const newTrip = () => ({ on: false, far: 0, t: 0, top: 0, flips: 0, air: 0, longest: 0, flight: 0, ready: true, at: null, best: null, miles: 0 });
 /** Metres a second, over everything since the truck first moved, stops too. */
 export const averageOf = trip => (trip.t > 0 ? trip.far / trip.t : 0);
