@@ -44,7 +44,7 @@ export function createEndless({ track, phone = false, scenery }, materials) {
   }
   return {
     /** How dark it is around the camera, 0 to 1: in a cave. */
-    get dark() { return caves ? caves.dark : 0; }, get tint() { return caves.tint; },
+    get dark() { return caves ? caves.dark : 0; }, get tint() { return caves ? caves.tint : undefined; },
     woods: false, height: inside ? (x, z) => inside(x / METRE, z / METRE) ?? formula(x, z) : formula, group, land: ground, crowd: [],
     light(night, sky) { canopy.sun(sky); if (caves) caves.light(sky); },
     /** state: sim.state. */
