@@ -102,6 +102,7 @@ export function createShape() {
     },
     /** A box with its edges taken off. */
     box(x0, x1, y0, y1, z0, z1, { edge = 3, turn, ...look } = {}) {
+      if (edge <= 3) return shape.brick([[x0, y0], [x1, y0], [x1, y1], [x0, y1]].flatMap(([x, y]) => [z0, z1].map(z => (turn || (p => p))([x, y, z]))), look); // nobody sees edges that small: 12 triangles instead of 60
       const e = min(edge, (x1 - x0) / 3, (y1 - y0) / 3, (z1 - z0) / 3), s = new Skin(), at = turn || (p => p), size = [[x0, x1], [y0, y1], [z0, z1]];
       const point = (i, j) => { // around x: eight corners of the section; along x: four rings
         const inset = j === 0 || j === 3 ? e : 0, x = [x0, x0 + e, x1 - e, x1][j], [a, b, c, d] = [size[1][0] + inset, size[1][1] - inset, size[2][0] + inset, size[2][1] - inset], q = [[a, c + e], [a, d - e], [a + e, d], [b - e, d], [b, d - e], [b, c + e], [b - e, c], [a + e, c]][i % 8];

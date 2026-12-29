@@ -40,7 +40,17 @@ export function createCar(model, kinds, inside, shade) {
     m.receiveShadow = true;
     return m;
   };
-  const casts = (geometry, parent) => { const m = new Mesh(geometry, caster); m.castShadow = true; m.layers.enable(COVER); parent.add(m); used.push(geometry); return m; };
+  /** Only for shadow and cover: three.js would also send it to the picture, without a color. There it gets no triangles. */
+  const casts = (geometry, parent) => {
+    const m = new Mesh(geometry, caster);
+    m.castShadow = true;
+    m.layers.enable(COVER);
+    m.onBeforeRender = (_, __, camera) => { if (camera.layers.isEnabled(0)) m.geometry.setDrawRange(0, 0); };
+    m.onAfterRender = () => m.geometry.setDrawRange(0, Infinity);
+    parent.add(m);
+    used.push(geometry);
+    return m;
+  };
 
   const fit = model.fit || TYRES[model.id], stays = fit?.spare && withoutSpare(model, fit.spare);
   let bodyShape = shape(parts.body, stays);
@@ -73,11 +83,11 @@ export function createCar(model, kinds, inside, shade) {
   }
   /** The accessories as one mesh in place of the one before. */
   function carry(before, some, amount, draws) {
-    if (before) { inner.remove(before); before.geometry.dispose(); }
+    if (before) { inner.remove(before); before.geometry.dispose(); const [{ geometry }] = before.children; geometry.dispose(); used.splice(used.indexOf(geometry), 1); }
     if (!some) return undefined;
     const { geometry, materials } = bolted.accessories(...holds, parts.body, amount, draws), m = place(new Mesh(geometry, materials.map(k => kinds[k])), parts.body);
-    m.castShadow = m.receiveShadow = true;
-    m.layers.enable(COVER);
+    m.receiveShadow = true;
+    casts(shadowGeometry({ geometry, materials }, parts.body, 0.3), m); // 3 cm coarse: a quarter of the triangles
     inner.add(m);
     return m;
   }
