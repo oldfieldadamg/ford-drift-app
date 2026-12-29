@@ -36,7 +36,9 @@ export function createBend(car, film) {
   const row = (r, M, px, py, pz, x0, y0, z0, extra) => { let o = r * 12; for (let a = 0; a < 3; a++) { const [q, s, t] = [M[a * 3], M[a * 3 + 1], M[a * 3 + 2]]; data[o] = q; data[o + 1] = s; data[o + 2] = t; data[o + 3] = [px, py, pz][a] - q * x0 - s * y0 - t * z0; o += 4; } void extra; };
   const strain = new DataTexture(new Float32Array(WIDE * Math.ceil(rows / WIDE) * 4), WIDE, Math.ceil(rows / WIDE), RGBAFormat, FloatType); strain.minFilter = strain.magFilter = NearestFilter; uniforms.uStrain = { value: strain };
   const worst = new Float32Array(n); // the most a point has been bent up to the time shown: found once for each picture of the film
+  const [low, right, top1] = ['engine0L', 'engine0R', 'engine1L'].map(q => film.names.indexOf(q)), block = p => frame(way(p, right, low), way(p, low, top1)); // the engine only turns
   const matrixAt = (i, p) => {
+    if (group[i] === 'engine') { bent[i] = 0; return times(block(p), transpose(block(rest))); }
     F.fill(0); const o = i * 3;
     for (let k = i * NEAR; k < (i + 1) * NEAR; k++) { const j = near[k] * 3; if (j < 0) break; const w = weigh[k], a = p[j] - p[o], b = p[j + 1] - p[o + 1], c = p[j + 2] - p[o + 2], x = w * (rest[j] - rest[o]), y = w * (rest[j + 1] - rest[o + 1]), z = w * (rest[j + 2] - rest[o + 2]); F[0] += a * x; F[1] += a * y; F[2] += a * z; F[3] += b * x; F[4] += b * y; F[5] += b * z; F[6] += c * x; F[7] += c * y; F[8] += c * z; }
     const B = i * 9, M = [0, 0, 0, 0, 0, 0, 0, 0, 0];

@@ -5,6 +5,10 @@ import { createSoft } from './soft.js';
 export const TYRE = { r: 0.2935, half: 0.095, k: 190e3, c: 1400 };
 const CURB = 985, PEOPLE = 156; // two dummies of 78 kg in front, as in NHTSA's tests
 
+/** How fast shaking dies out: rate a second, and at most, m/s2. Ours: sheet that is folded, glued and rubs. */
+const CALM = { frame: [60, 30], panel: [200, 300], hinge: [40, 20] };
+/** Forces around the engine, N a beam: rubber mounts, those of the gearbox, the crushed stack of radiator and fan in front of it, the firewall behind it. */
+const HOLD = { mount: 4e3, box: 4e3, stack: 200e3, wall: 100e3 };
 const pick = (list, d) => list.findIndex(v => d < v);
 
 export function buildCoupe(car, { seed = 1 } = {}) {
@@ -43,7 +47,7 @@ export function buildCoupe(car, { seed = 1 } = {}) {
     if (p === 'pane' || q === 'pane') { soft.beam(i, j, { crush: 6e3, pull: 8e3, tear: 0.03, glass: soft.names[p === 'pane' ? i : j] }); continue; }
     if (/^(pillar|roof)$/.test(p) !== /^(pillar|roof)$/.test(q) && Math.min(a[1], b[1]) < 0.7) continue; // through the open door
     let kN = Math.min(STRONG[p], STRONG[q]) * 0.55 + Math.max(STRONG[p], STRONG[q]) * 0.1;
-    if (p === q && p === 'rail' && Math.abs(a[0] - b[0]) < 0.05) kN = [36, 70, 140, 190, 200][Math.min(+soft.names[i][4], +soft.names[j][4])]; // the front rails: soft at the tip, hard at the cabin
+    if (p === q && p === 'rail' && Math.abs(a[0] - b[0]) < 0.05) kN = [43, 84, 168, 228, 240][Math.min(+soft.names[i][4], +soft.names[j][4])]; // the front rails: soft at the tip, hard at the cabin
     if (p === q && p === 'cage' && a[1] < 0.4 && b[1] < 0.4 && a[0] * b[0] > 0) kN = 150; // sills
     if (/cage|floor/.test(p) && /cage|floor/.test(q) && Math.abs(a[0] - b[0]) > 0.6 * d) kN *= 0.3; // across, a floor is only a sheet with a few ribs
     soft.beam(i, j, { crush: kN * 1e3 * vary(0.12), pull: kN * 1.15e3, tear: 0.32, give: 0.012 });
@@ -54,15 +58,15 @@ export function buildCoupe(car, { seed = 1 } = {}) {
   for (const s of ['L', 'R']) { tube(['apron4', 'hinge', 'sill0', 'sill1', 'sill2', 'sill3', 'arch', 'railR1'].map(n => n + s), 110); tube(['rail5', 'floor0', 'floor1', 'floor2', 'floor3', 'railR0', 'railR1'].map(n => n + s), 80); for (const [a, b] of [['apron4', 'sill1'], ['hinge', 'sill1'], ['hinge', 'floor1'], ['pillarBlow', 'sill1'], ['pillarBlow', 'sill0']]) soft.beam(by(a + s), by(b + s), { crush: 90e3, tear: 0.32 }); }
   tube(['cowl', 'tunnel0', 'tunnel1', 'tunnel2', 'tunnel3', 'tunnel4', 'tank'], 80);
 
-  // ---- Engine and gearbox: one stiff lump of 3S-GE and J160, on rubber mounts.
+  // ---- Engine and gearbox: one solid piece of 3S-GE and J160, on rubber mounts. It never bends; it breaks its mounts and is pushed back.
   const lump = [];
-  for (const [x, z, y, m] of [[0.17, 1.47, 0.24, 15], [0.17, 1.47, 0.66, 15], [0.17, 0.97, 0.24, 17], [0.17, 0.97, 0.68, 17], [0.06, 0.32, 0.30, 12], [0.06, 0.32, 0.43, 10]]) lump.push(...both('engine', `engine${lump.length / 2}`, x, y, z, m, 'engine'));
-  lump.forEach((i, k) => lump.slice(k + 1).forEach(j => soft.beam(i, j, { crush: 400e3, give: 0.004, stiff: true })));
+  for (const [x, z, y, m] of [[0.17, 1.51, 0.24, 15], [0.17, 1.51, 0.66, 15], [0.17, 0.97, 0.24, 17], [0.17, 0.97, 0.68, 17], [0.06, 0.32, 0.30, 12], [0.06, 0.32, 0.43, 10]]) lump.push(...both('engine', `engine${lump.length / 2}`, x, y, z, m, 'engine'));
+  soft.solid(lump);
   for (const s of ['L', 'R']) {
-    for (const [e, to] of [['engine0', 'rail2'], ['engine0', 'rail3'], ['engine2', 'rail3'], ['engine2', 'rail4'], ['engine0', 'cross'], ['engine2', 'cross']]) soft.beam(by(e + s), by(to === 'cross' ? to : to + s), { crush: 16e3, pull: 16e3, tear: 0.5 });
+    for (const [e, to] of [['engine0', 'rail2'], ['engine0', 'rail3'], ['engine2', 'rail3'], ['engine2', 'rail4'], ['engine0', 'cross'], ['engine2', 'cross']]) soft.beam(by(e + s), by(to === 'cross' ? to : to + s), { crush: HOLD.mount, pull: HOLD.mount, tear: 1.4 });
     for (const [e, to] of [['engine1', 'apron1'], ['engine1', 'apron2'], ['engine3', 'apron2'], ['engine3', 'apron3']]) soft.beam(by(e + s), by(to + s), { crush: 40e3, gap: 0.6 }); // sideways it meets the inner wings
-    for (const to of ['tunnel1', 'floor0' + s, 'tunnel0']) soft.beam(by('engine4' + s), by(to), { crush: 14e3, pull: 14e3, tear: 0.5 });
-    for (const [e, to, gap] of [['engine2', 'tunnel0', 0.5], ['engine3', 'cowl', 0.6], ['engine3', 'dash' + s, 0.6], ['engine2', 'rail5' + s, 0.6], ['engine0', 'supportLow', 0.35], ['engine1', 'support', 0.42], ['engine1', 'radiator', 0.4], ['engine0', 'radiator', 0.45], ['engine1', 'wellF' + s, 0.45]]) soft.beam(by(e + s), by(to), { crush: 60e3, gap });
+    for (const to of ['tunnel1', 'floor0' + s, 'tunnel0']) soft.beam(by('engine4' + s), by(to), { crush: HOLD.box, pull: HOLD.box, tear: 1.4 });
+    for (const [e, to, gap] of [['engine2', 'tunnel0', 0.5], ['engine3', 'cowl', 0.6], ['engine3', 'dash' + s, 0.6], ['engine2', 'rail5' + s, 0.6], ['engine0', 'supportLow', 0.35], ['engine1', 'support', 0.42], ['engine1', 'radiator', 0.4], ['engine0', 'radiator', 0.45], ['engine1', 'wellF' + s, 0.45]]) soft.beam(by(e + s), by(to), { crush: /support|radiator|well/.test(to) ? HOLD.stack : HOLD.wall, gap });
   }
 
   // ---- Wheels: two points on each axle, on arms, a spring and a damper. The rear wheels are joined, as on the real live axle.
@@ -139,6 +143,11 @@ export function buildCoupe(car, { seed = 1 } = {}) {
   const trunk = panel('trunk', [...grid([-0.55, -0.2, 0.2, 0.55], [-1.60, -1.80, -1.98], (x, z) => [x, 0.9, z])], 1, 1, [0, -0.06, 0], 11, 2600, { reach: 0.46 });
   join(['trunk.00', 'trunk.30', "trunk.00'", "trunk.30'"], [by('deckL'), by('deckR'), by('shelf')], 6000, { tag: 'trunkHinge', tear: 0.4 }); join(["trunk.12'", "trunk.22'"], [by('panelR')], 9000, { count: 1, tag: 'trunkLatch', tear: 0.3 });
   lean(trunk.inner, 2500, 0.32, 0.85);
+
+  // Shaking dies out: in the frame, in each panel, and of a panel that swings on its hinges.
+  const joints = new Map(); for (let q = 0; q < soft.beams; q++) { const [i, j] = soft.ends(q), [g, h] = [group[i], group[j]]; if (g !== h && (g === 'shell' || h === 'shell')) { const k = g === 'shell' ? h : g; if (!joints.has(k)) joints.set(k, []); if (!soft.spec(q).gap) joints.get(k).push(q); } }
+  soft.calm([...Array(shell).keys()], ...CALM.frame);
+  for (const g of skin.keys()) if (joints.has(g) && g !== 'engine' && !/^(wheel|hub|axle)/.test(g)) soft.calm(group.flatMap((q, i) => (q === g ? [i] : [])), ...CALM.panel, { rate: CALM.hinge[0], cap: CALM.hinge[1], beams: joints.get(g) });
 
   // The rest of the weight sits low in the cabin: wiring, carpets, dash, and the two dummies on their seats.
   let sum = 0; const all = soft.ready().mass; for (const m of all) sum += m;

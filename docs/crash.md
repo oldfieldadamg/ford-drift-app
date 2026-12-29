@@ -27,15 +27,24 @@ For a beam of length L, at rest L0, between points of mass m1 and m2:
 - Contact: a push that grows with the depth plus friction (Coulomb). When things part, the push fades out by 1.2 m/s, because a wall gives nothing back.
 - Honeycomb (cart and soft barrier): pressure x area until crushed, as in the rule: 45 and 245 psi on the cart, 50 and 250 psi (0.342 and 1.711 MPa) on the barrier.
 
+## Solid engine, calm panels
+
+Adam, Dec 29, on the first version: "Crash stuff looks pretty good, lots of panel wiggling from the hood and other stuff. The engine should be pushed back and treated as a solid object that doesn't deform however."
+
+- **Engine and gearbox** (`solid()` in `soft.js`) are one rigid piece, 172 kg: the forces on its 12 points are added up to one push and one turning force, V += F/M dt and w = I^-1 L, and all points move with it. So it cannot bend, in the picture either (`block()` in `bend.js`). Its mounts are weak (4 kN a beam) and give way, the crushed radiator pushes it back against the firewall: 9 in in the wall test. Radiator and heater hoses belong to the body and fold.
+- **Shaking** (`calm()` in `soft.js`): damping in a beam hardly touches slow swinging, because it grows with the frequency. So every millisecond each point of a panel is slowed toward the way its panel moves as a whole (speed and turning that hold the same momentum), and a whole panel toward the frame while a hinge or bolt still holds: friction of bent hinges, seals and folded seams. `CALM` has the rates; they are ours, no measurement was found. They are capped (30 g in a panel, 2 g at a hinge), so a crash still folds what it folded before: the wall test crushed 0.71 m without and 0.70 m with it.
+- How far the hood swings around its own mean over 40 ms, wall test: 7.3 mm before, 0.3 mm now from 0.34 s on; doors and trunk alike, about a tenth or less.
+- Friction of sheet metal on concrete is 0.55 (was 0.45, where chance decided whether the flip went all the way round).
+
 ## Beside real tests
 
 | | Real | Here |
 |---|---|---|
 | 35 mph into a wall, most crush | 28, 31, 37 in: three subcompacts [1] | 28 in |
-| Crush that stays | about 19 in, Hyundai Excel 1989, 2,560 lb, 34.2 mph [2] (worked out from its lengths) | 25 in: **too much** |
-| Load on the cabin | 35 g, pulse 97 ms, Toyota Van 1984, 3,600 lb [3] | 32 g, about 130 ms |
-| Bounce off the wall | 11 to 19%, Astro vans [4] | 17% |
-| K-rail, small car, 62 mph, 25 degrees | roll 7, pitch 10 degrees, on a fixed New Jersey barrier [5] | roll 17, pitch 8 degrees, on loose pieces |
+| Crush that stays | about 19 in, Hyundai Excel 1989, 2,560 lb, 34.2 mph [2] (worked out from its lengths) | 26 in: **too much** |
+| Load on the cabin | 35 g, pulse 97 ms, Toyota Van 1984, 3,600 lb [3] | 28 g, about 110 ms |
+| Bounce off the wall | 11 to 19%, Astro vans [4] | 15% |
+| K-rail, small car, 62 mph, 25 degrees | roll 7, pitch 10 degrees, on a fixed New Jersey barrier [5] | roll 14, pitch 6 degrees, on loose pieces |
 | Thrown off the cart at 30 mph | about 1 1/4 rolls, Nissan pickup 1988 [6] (scan hard to read) | one full roll, back on its wheels |
 
 No test of a Corolla of 1984 to 1987 was found; NHTSA has no rating for it. So side, pole, rear, offset and small overlap have nothing to be compared with, only the look of such tests.

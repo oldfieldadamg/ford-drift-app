@@ -34,3 +34,17 @@ test('the flip goes over at least once, and the door stays on in the side test',
   assert.ok(roof > 0 && sill > 0 && turned, 'it never came back onto its wheels');
   const torn = film('side').torn.filter(q => /doorHinge/.test(q.joint || '')).length; assert.ok(torn < 5, `${torn} of the door's 10 hinge beams tore`);
 });
+
+test('the engine never bends, and the wall pushes it back', () => {
+  for (const id of ['wall', 'krail', 'flip']) {
+    const f = film(id), e = f.group.flatMap((g, i) => (g === 'engine' ? [i] : [])), far = (p, i, j) => Math.hypot(...[0, 1, 2].map(a => p[i * 3 + a] - p[j * 3 + a]));
+    for (const p of [f.frames[60], f.frames.at(-1)]) for (const i of e) assert.ok(Math.abs(far(p, e[0], i) - far(f.rest, e[0], i)) < 1e-4, `${id}: the engine bends`);
+  }
+  const f = film('wall'), gap = p => p[f.names.indexOf('engine2L') * 3 + 2] - p[f.names.indexOf('floor2L') * 3 + 2]; assert.ok(gap(f.rest) - gap(f.frames.at(-1)) > 0.12, 'it stayed where it was');
+});
+
+test('panels come to rest after the crash', () => {
+  const f = film('wall'), sill = f.names.indexOf('sill2L') * 3, from = f.times.findIndex(t => t > 0.4), to = f.times.findIndex(t => t > 0.8), hood = f.names.flatMap((n, i) => (/^hood/.test(n) ? [i * 3] : []));
+  const high = hood.map(i => f.frames.slice(from, to).map((p, k, all) => (k && k < all.length - 1 ? Math.abs(p[i + 1] - p[sill + 1] - (all[k - 1][i + 1] - all[k - 1][sill + 1] + all[k + 1][i + 1] - all[k + 1][sill + 1]) / 2) : 0)).reduce((a, b) => Math.max(a, b), 0));
+  assert.ok(Math.max(...high) < 0.002, `the hood still shakes by ${Math.max(...high)} m from one picture to the next`);
+});

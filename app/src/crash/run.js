@@ -69,6 +69,7 @@ function wheelsOnRoad({ hubs }, body, brake, now) {
   });
 }
 
+const SCRAPE = 0.55; // friction of sheet metal on concrete; at 0.45 it is chance whether the flip goes all the way round
 const RING = 14, BACK = 1.2; // m/s: what lies between two hard things is crushed for good, so it gives little speed back
 /** Drives the test. id: of TESTS, mph: speed. onShare(0 to 1) tells how far it is. Returns the film. */
 export function crash(car, id, { mph = TESTS[id].mph, seed = 1, long } = {}) {
@@ -89,7 +90,7 @@ export function crash(car, id, { mph = TESTS[id].mph, seed = 1, long } = {}) {
     const kk = hit.k || Math.min(spring, mass * RATE * RATE * 0.22), rx = o ? px - o.at[0] : 0, rz = o ? pz - o.at[2] : 0, ox = o ? o.v[0] + o.w * rz : 0, oz = o ? o.v[2] - o.w * rx : 0; hit.k = 0;
     const ux = vx - ox, uy = vy, uz = vz - oz, vn = ux * hit.nx + uy * hit.ny + uz * hit.nz, damp = 0.5 * Math.sqrt(kk * mass);
     const N = Math.min(hit.most, vn < 0 ? kk * hit.depth - damp * vn : kk * hit.depth * Math.max(0, 1 - vn / BACK)); if (N <= 0) return 0;
-    const tx = ux - vn * hit.nx, ty = uy - vn * hit.ny, tz = uz - vn * hit.nz, slip = Math.sqrt(tx * tx + ty * ty + tz * tz), T = slip > 1e-5 ? Math.min((o ? o.mu : 0.45) * N * Math.min(1, slip / 0.2), mass * slip * RATE * 0.2) / slip : 0;
+    const tx = ux - vn * hit.nx, ty = uy - vn * hit.ny, tz = uz - vn * hit.nz, slip = Math.sqrt(tx * tx + ty * ty + tz * tz), T = slip > 1e-5 ? Math.min((o ? o.mu : SCRAPE) * N * Math.min(1, slip / 0.2), mass * slip * RATE * 0.2) / slip : 0;
     fx = N * hit.nx - T * tx; fy = N * hit.ny - T * ty; fz = N * hit.nz - T * tz;
     if (o && o.mass < Infinity) o.push(px, pz, -fx, -fy, -fz);
     return N;

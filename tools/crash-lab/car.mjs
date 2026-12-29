@@ -27,7 +27,8 @@ function groupOf(p) {
   const hub = WHEELS.findIndex(k => new RegExp(`^${k} (Brake Caliper|Brake Rotor|Brake Dust Shield|Hub|Steering Knuckle|Lower Control Arm|Lower Link|Coil Spring)$`).test(n) || n === `${k} Strut`);
   if (hub >= 0) return `hub${hub}`;
   if (has(p, 'Rear Axle Housing')) return 'axle';
-  if (has(p, 'Engine Parts') || /^(Exhaust Front Pipe|Engine Undertray)$/.test(n)) return 'engine';
+  if (/^(Radiator Hoses|Heater Hoses|Speedometer Cable)$/.test(n)) return 'shell'; // soft: they fold with what they are plugged into
+  if (has(p, 'Engine Parts') || n === 'Exhaust Front Pipe') return 'engine';
   for (const [name, g] of [['FL Door', 'doorL'], ['FR Door', 'doorR'], ['Hood', 'hood'], ['Trunk Lid', 'trunk'], ['FL Fender', 'fenderL'], ['FR Fender', 'fenderR'], ['Front Bumper', 'bumperF']]) if (has(p, name)) return g;
   if (/^FL (Fender|Side Marker)/.test(n)) return 'fenderL';
   if (/^FR (Fender|Side Marker)/.test(n)) return 'fenderR';
