@@ -2,7 +2,7 @@
 
 (Until December 2026: Ford Racing Drift App. A fan-made game, not connected with Ford or any other car maker.)
 
-A drift and racing game that runs in your browser, built with three.js (current version: v6.7).
+A drift and racing game that runs in your browser, built with three.js (current version: v6.8).
 
 **Play now:** https://oldfieldadamg.github.io/ford-drift-app/. It works on desktop and on phones (touch controls are built in). The version before the rebuild is [still playable](https://oldfieldadamg.github.io/ford-drift-app/Ford_Racing_Drift_App_v4.8.html); that one is a single file you can also download and open from your computer.
 
@@ -46,6 +46,15 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 | `cars/index.json` | Optional car list, only used when the game is hosted somewhere other than GitHub Pages. |
 
 ## Changelog
+
+### v6.8: Rockies, wildlife and lamps
+
+- **Endless Rockies.** Mountains to roam without a finish: trails that part at junctions, mines, passes, lookouts, and caves and tunnels to drive through (`docs/endless.md`).
+- **Rocky Mountains in the off-road park.** Four trails on the laser heights of Black Bear Pass above Telluride, with creeks, waterfalls, spruce and aspen (`docs/offroad-park.md`).
+- **Wildlife off-road.** Deer, squirrels and red-tailed hawks, each where it lives, in the background and out of the way of every vehicle (`docs/wildlife.md`).
+- **Lamps.** Daytime, head, tail, brake, marker and reverse lamps of all 17 cars as on the real ones (`docs/lamps.md`); the AE86 BEAMS coupe's headlights shine down to their lower edge.
+- **Scenery further ahead.** Off-road, trees, rocks and logs are drawn further where the camera looks and fade in.
+- Online boards start fresh.
 
 ### v6.7: On-road and off-road
 
