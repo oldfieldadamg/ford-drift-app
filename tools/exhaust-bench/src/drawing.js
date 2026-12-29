@@ -7,7 +7,7 @@ const mean = l => l.reduce((a, b) => a + b, 0) / l.length, f = v => v.toFixed(1)
 export function draw({ sheet, own, wide, chosen, physical }) {
   const n = own[0], home = physical || own.slice(22, 22 + n), goes = sheet.slice(22, 22 + n), rows = Math.max(...goes) + 1, sides = Math.max(...home) + 1, pairs = sheet[2], high = 150, middle = high / 2 - 4;
   const block = Math.min(70, wide * 0.17), left = 4 + block, primary = mean(sheet.slice(14, 14 + n)), second = pairs ? sheet[3] : 0, total = primary + second + sheet.pipes.reduce((t, p) => t + p.len, 0), px = (wide - left - 10) / total;
-  const row = b => middle + (rows === 1 ? 0 : (b ? 1 : -1) * 32), thick = d => Math.max(4, d * 135), mark = id => (id === chosen ? ' class="on"' : ''), out = [], x1 = left + primary * px, x2 = x1 + second * px;
+  const row = b => middle + (rows === 1 ? 0 : (b ? 1 : -1) * 32), thick = d => Math.max(4, d * 175), mark = id => (id === chosen ? ' class="on"' : ''), out = [], x1 = left + primary * px, x2 = x1 + second * px;
   const seen = {}, place = i => { const side = home[i], k = (seen[side] ??= 0, seen[side]++), each = home.filter(b => b === side).length, at = sides === 1 && n === 4 ? FOUR[i] : k; return sides === 1 ? [left, middle + (at - (each - 1) / 2) * 13] : [left - (each - 1 - at) * block / each * 0.85, middle + (side ? 1 : -1) * 27]; };
   const curve = (x, y, to, end) => `M${f(x)} ${f(y)}C${f(x + (to - x) * 0.55)} ${f(y)} ${f(to - (to - x) * 0.45)} ${f(end)} ${f(to)} ${f(end)}`;
   out.push(`<rect class="block" x="4" y="${middle - 27}" width="${f(block)}" height="54" rx="5"/><text class="name" x="${f(4 + block / 2)}" y="${middle + 4}">${n === 8 ? 'V8' : n === 6 ? '6 cyl' : '4 cyl'}</text>`);

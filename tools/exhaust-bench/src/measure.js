@@ -1,6 +1,7 @@
 // What an exhaust does to the sound, as numbers: the engine runs unheard at full gas, and its sound is split into bands. In a worker on the page (measuring.js), and in Node for the tests and tables.
 const RATE = 48000, N = 8192, none = () => 8;
 export const BANDS = Array.from({ length: 25 }, (_, i) => 31.5 * 2 ** (i / 3)); // thirds of an octave, 31.5 Hz to 8 kHz
+const BASS = 8; // bands up to 160 Hz
 export const SHARES = [0.35, 0.5, 0.65, 0.8, 0.92]; // of the redline
 
 export function engine(module, { engine: at, settings, cabin }, mic = 0) {
@@ -49,11 +50,11 @@ export function listen(w, rpm, gas = 1, settle = 0.35) {
 }
 
 /**
- * At full gas over the whole range of revs: { bands: dB in each band, loud: dB, tone: Hz, the middle of the pitches as the ear takes them }.
- * loud is what comes out of the game, whose recorder evens out loud and quiet: 10 dB become 4.5. real undoes that.
+ * At full gas over the whole range of revs: { bands: dB in each band, loud: dB, bass: dB below 180 Hz, tone: Hz, the middle of the pitches as the ear takes them }.
+ * loud is what comes out of the game, whose recorder evens out loud and quiet: 10 dB become 4.5. REAL undoes that.
  */
 export function measure(w, red) {
   const all = SHARES.map(s => listen(w, s * red)), sum = key => all.reduce((t, x) => t + x[key], 0) / all.length;
-  return { bands: BANDS.map((_, b) => db(all.reduce((t, x) => t + x.bands[b], 0) / all.length)), loud: db(sum('loud')), tone: Math.exp(all.reduce((t, x) => t + x.deep / x.loud, 0) / all.length) };
+  return { bands: BANDS.map((_, b) => db(all.reduce((t, x) => t + x.bands[b], 0) / all.length)), loud: db(sum('loud')), bass: db(all.reduce((t, x) => t + x.bands.slice(0, BASS).reduce((a, b) => a + b, 0), 0) / all.length), tone: Math.exp(all.reduce((t, x) => t + x.deep / x.loud, 0) / all.length) };
 }
 export const REAL = 1 / 0.45;

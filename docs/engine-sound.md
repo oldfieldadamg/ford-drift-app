@@ -150,6 +150,10 @@ Compared on Dec 29 with ["AE86 3sge Beams with ITB's"](https://www.youtube.com/w
 - By itself, until the next run and after the second time for the rest of the visit, if the browser cannot run it, the file does not load, or the simulation takes more than 70% of the time six half seconds in a row (three up to 5.8, for the whole visit at once). The last case shows a message. Picking "Simulated engine" again tries again.
 - Players' own cars, always: they have the engine from the Workshop.
 
+## Other exhausts
+
+Every engine can wear other headers, pipes and mufflers since Dec 29: `docs/exhaust-bench.md`.
+
 ## Cost
 
 Measured on a cloud computer, never on a phone. Milliseconds of processor time per second of sound, in Chromium: loops 11, simulation 90 (RB22) to 127 (Dark Horse). It runs on the sound thread, not on the one that draws. Opponents make no sound, so a race costs the same: 7 to 12% live, alone and with seven opponents.

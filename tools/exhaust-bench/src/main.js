@@ -13,7 +13,7 @@ import { REAL } from './measure.js';
 import { createRide } from './ride.js';
 
 const packages = import.meta.glob('../../../app/data/cars/*.json', { import: 'default', eager: true });
-const at = id => document.getElementById(id), KEY = 'frd_exhaust_bench', GT40 = [0, 1, 0, 0, 1, 0, 1, 1], SLOTS = { own: 'Car\u2019s own', a: 'Setup A', b: 'Setup B', c: 'Setup C' };
+const at = id => document.getElementById(id), KEY = 'frd_exhaust_bench', HOME = { gt40: [0, 1, 0, 0, 1, 0, 1, 1], m50: [0, 0, 0, 0, 0, 0] }, SLOTS = { own: 'Car\u2019s own', a: 'Setup A', b: 'Setup B', c: 'Setup C' };
 const el = (tag, props = {}, ...inside) => { const e = Object.assign(document.createElement(tag), props); e.append(...inside); return e; };
 const stored = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
 
@@ -27,6 +27,7 @@ const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } ca
 const say = text => { at('said').textContent = text; };
 const sound = createSound(() => opts, window, () => say('This device is too busy for the simulated engine, so the exhaust can\u2019t be heard. Close other apps, then pick the car again.'));
 const ride = createRide(sound, opts), chart = createChart(at('chart'), at('table'));
+// HOME: where the cylinders stand, if that isn't what their pipes say
 let motor, want, stock, own, slot = 'a', part = 'header', hearing, asked = 0;
 
 // The worker that measures
@@ -49,8 +50,8 @@ async function compare() {
   const other = await figures(fit(motor, stock, now));
   if (mine !== asked || car !== save.car) return;
   chart.show({ own: base, mine: other, name: SLOTS[slot] });
-  const loud = Math.round((other.loud - base.loud) * REAL), tone = Math.round((other.tone / base.tone - 1) * 100);
-  at('result').textContent = `Against the car\u2019s own: ${loud ? `${Math.abs(loud)} dB ${loud > 0 ? 'louder' : 'quieter'}` : 'as loud'}, ${Math.abs(tone) < 2 ? 'the same pitch' : `${Math.abs(tone)}% ${tone < 0 ? 'deeper' : 'brighter'}`}.`;
+  const loud = Math.round((other.loud - base.loud) * REAL), tone = Math.round((other.tone / base.tone - 1) * 100), bass = Math.round(other.bass - base.bass + (other.loud - base.loud) * (REAL - 1));
+  at('result').textContent = `Against the car\u2019s own: ${[loud ? `${Math.abs(loud)}\u00a0dB\u00a0${loud > 0 ? 'louder' : 'quieter'}` : 'as loud', Math.abs(tone) < 2 ? 'same\u00a0tone' : `tone\u00a0${Math.abs(tone)}%\u00a0${tone < 0 ? 'deeper' : 'brighter'}`, Math.abs(bass - loud) > 2 && `bass\u00a0${bass > 0 ? '+' : '\u2212'}${Math.abs(bass)}\u00a0dB`].filter(Boolean).join(', ')}.`;
 }
 /** After a change: the sound follows a little later, so that a moving slider doesn't restart the pipes all the time. */
 function changed() {
@@ -61,7 +62,7 @@ function changed() {
 function picture() {
   if (!stock) return;
   const sheet = fit(motor, stock, parts());
-  at('drawing').innerHTML = draw({ sheet, own: stock, wide: Math.max(280, at('drawing').clientWidth), chosen: part, physical: motor === 'gt40' ? GT40 : undefined });
+  at('drawing').innerHTML = draw({ sheet, own: stock, wide: Math.max(280, at('drawing').clientWidth), chosen: part, physical: HOME[motor] });
 }
 at('drawing').addEventListener('click', e => { const id = e.target.closest('[data-part]')?.dataset.part; if (id && id !== 'turbo') { part = id; card(); picture(); } });
 
@@ -131,7 +132,7 @@ function deck() {
     box.replaceChildren(make('share', 'Revs', 0.1, v => `${Math.round(Math.max(want?.idle || 0, v * (want?.red || 0)) / 10) * 10} rpm`), make('load', 'Gas', 0, v => `${Math.round(v * 100)}%`));
     return;
   }
-  const gas = el('div', { id: 'gas', role: 'slider', tabIndex: 0 }, el('i'), el('span', { textContent: 'Gas: press, slide right for more' })), play = el('button', { type: 'button', id: 'play' });
+  const gas = el('div', { id: 'gas', role: 'slider', tabIndex: 0 }, el('i'), el('span', { textContent: matchMedia('(pointer: fine)').matches ? 'Gas: press here, more to the right, or hold \u2191' : 'Gas: press, slide right for more' })), play = el('button', { type: 'button', id: 'play' });
   const push = e => { const r = gas.getBoundingClientRect(); ride.gas = Math.min(1, Math.max(0.05, (e.clientX - r.left) / r.width * 1.15)); };
   gas.setAttribute('aria-label', 'Gas'); gas.setAttribute('aria-valuemin', 0); gas.setAttribute('aria-valuemax', 100);
   gas.onpointerdown = e => { gas.setPointerCapture(e.pointerId); push(e); };

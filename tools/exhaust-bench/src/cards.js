@@ -13,8 +13,8 @@ const UNITS = {
 const slider = (key, name, unit, own) => { const [to, back, step, text] = UNITS[unit], [low, high] = LIMITS[key]; return { key, name, own, to, back, step, text, min: Math.ceil(to(low) / step) * step, max: Math.floor(to(high) / step) * step }; };
 
 const HEADERS = {
-  equal: ['Equal length', 'All pipes the same length into one collector: even pulses, a clean note.'], pairs: ['4-2-1', 'Pipes join two by two, then once more. The second join throws back a part of each pulse.'],
-  dual: ['4 into 2', 'Two pipes to the back, each with a muffler of its own.'], crossed: ['180\u00b0 crossover', 'Pipes cross to the other side, so each collector gets even pulses. The V8 burble goes, and a race car\u2019s howl comes.'],
+  equal: ['Equal length', 'All pipes the same length into one collector: even pulses, a clean note.'], pairs: ['4-2-1', 'Pipes join two by two, then once more. Uneven pairs put a low beat under the note.'],
+  dual: ['4 into 2', 'Two pipes to the back, each with a muffler of its own. Uneven pairs sound deepest, a bit like a motorcycle.'], crossed: ['180\u00b0 crossover', 'Pipes cross to the other side, so each collector gets even pulses. The V8 burble goes, and a race car\u2019s howl comes.'],
   banks: ['Each side its own', 'No pipes cross, as on a street V8: the uneven burble comes back.'], single: ['6 into 1', 'All six pipes into one collector.'],
 };
 
@@ -24,7 +24,7 @@ export function cards(motor, own, parts) {
   const kinds = headersFor(motor).map(h => [h, h === 'stock' ? 'Car\u2019s own' : h === 'equal' && motor !== 'm50' && !['flat6', 'ecoboost', 'turbos', 'f1'].includes(motor) ? '4-1 equal' : HEADERS[h][0]]);
   list.push({
     id: 'header', name: has.turbo ? 'Manifold' : 'Header', about: header === 'stock' ? 'The first pipes behind the engine. Longer ones lower their ring; unequal ones make the beat uneven.' : HEADERS[header][1],
-    choices: [{ key: 'header', list: kinds }, four && { key: 'pairs', name: 'Which cylinders join', list: [['even', motor === 'itb' || motor === 'sr20' || motor === 'beams' ? '1+4, 2+3: even' : 'Far apart: even'], ['uneven', motor === 'itb' || motor === 'sr20' || motor === 'beams' ? '1+2, 3+4: uneven, deeper' : 'Close together: uneven']] }].filter(Boolean),
+    choices: [{ key: 'header', list: kinds }, four && { key: 'pairs', name: 'Which cylinders join', list: [['even', motor === 'itb' || motor === 'sr20' || motor === 'beams' ? '1+4, 2+3: even' : 'Far apart: even'], ['uneven', motor === 'itb' || motor === 'sr20' || motor === 'beams' ? '1+2, 3+4: uneven' : 'Close together: uneven']] }].filter(Boolean),
     sliders: [slider('primary', 'Length of the first pipes', 'length', own.primary), slider('bore', 'Diameter of the first pipes', 'width', own.bore), header === 'pairs' && slider('second', 'Length of the second pipes', 'length', own.second), slider('spread', 'Difference in length', 'length', header === 'stock' ? own.spread : 0)].filter(Boolean),
   });
   if (has.cat) list.push({ id: 'cat', name: 'Catalyst', about: 'Its narrow channels soften every pulse. Without it, everything gets louder and sharper.', choices: [{ key: 'cat', list: [['stock', 'Car\u2019s own'], ['sport', 'High-flow'], ['none', 'None']] }], sliders: [] });
@@ -36,11 +36,11 @@ export function cards(motor, own, parts) {
     sliders: parts.res === 'none' || (!parts.res && !has.resonator) ? [] : [slider('resLen', 'Length', 'length', own.resLen), slider('resDia', 'Diameter', 'width', own.resDia)],
   });
   list.push({
-    id: 'muf', name: 'Muffler', about: { packed: 'A pipe with holes and packing around it: loud, clean, a little less rasp.', chambers: 'Empty rooms that throw the pulses back: takes the edge off and leaves the low notes.', quiet: 'The gas goes to and fro three times, as in a family car: the quietest.', none: 'Just pipe.' }[parts.muf] || 'The big box at the back. A larger one is quieter and deeper.',
+    id: 'muf', name: 'Muffler', about: { packed: 'A pipe with holes and packing around it: loud, clean, a little less rasp.', chambers: 'Empty rooms that throw the pulses back: takes the edge off and leaves the low notes.', quiet: 'The gas goes to and fro three times, as in a family car: the quietest.', none: 'Just pipe.' }[parts.muf] || 'The big box at the back. A larger one is quieter and takes out more of the middle.',
     choices: [{ key: 'muf', list: [has.muffler ? ['stock', 'Car\u2019s own'] : ['stock', 'None'], has.muffler && ['none', 'None'], ['packed', 'Straight-through'], ['chambers', 'Chambered'], ['quiet', 'Three-pass']].filter(Boolean) }],
     sliders: parts.muf === 'none' || (!parts.muf && !has.muffler) ? [] : [slider('mufLen', 'Length', 'length', own.mufLen), slider('mufDia', 'Diameter', 'width', own.mufDia)],
   });
-  list.push({ id: 'tail', name: 'Tailpipe', about: 'The last piece. A wider tip lets bass out later and hisses less.', choices: [], sliders: [slider('tail', 'Length', 'length', own.tail), slider('tip', 'Diameter of the tip', 'width', own.tip)] });
+  list.push({ id: 'tail', name: 'Tailpipe', about: 'The last piece. A wider tip takes the edge off, so the tone gets deeper.', choices: [], sliders: [slider('tail', 'Length', 'length', own.tail), slider('tip', 'Diameter of the tip', 'width', own.tip)] });
   list.push({
     id: 'side', name: 'J-pipe', about: 'A closed pipe on the side that swallows one note and its odd multiples. Against drone: hold the revs where it drones, then move this until it goes.',
     choices: [{ key: 'side', list: [['stock', 'None'], [120, 'Fitted']] }], sliders: parts.side ? [slider('side', 'Note it swallows', 'note', 120)] : [],
