@@ -1,0 +1,1 @@
+var e=new URL(`honda_crv_1999-DRm-3xLk.bin`,import.meta.url).href;export{e as default};
