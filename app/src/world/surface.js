@@ -249,6 +249,20 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, haze, hazy);
 #endif
 `;
 
+// Caves, see world/endless/caves.js. The hole in a hillside: what of it lies inside the arch of a mouth is left out. at: foot of the arch, in: [way into the mountain, half width, height].
+const MOUTH_CUT = `
+ for (int i = 0; i < 2; i++) {
+  vec4 to = uMouthIn[i]; if (to.z <= 0.0) continue;
+  vec2 off = vPlace.xz - uMouthAt[i].xz; float deep = dot(off, to.xy), aside = abs(dot(off, vec2(-to.y, to.x))) / to.z, up = (vPlace.y - uMouthAt[i].y) / to.w;
+  if (deep > -6.0 && deep < 250.0 && aside < 1.0 && up < 1.0 && up * to.w > (deep > 2.0 ? -5.0 : 15.0) && pow(aside, 3.3333) + pow(max(up, 0.0), 2.6667) < 1.0) discard;
+ }
+`;
+// Inside, daylight only comes in through the mouths (vDen.x), and crystals and lamps light the rock around them (vDen.yzw). uDeep: how used to the dark the eye is.
+const CAVE_LIGHT = `
+float faces = inverseTransformDirection(normal, viewMatrix).y;
+outgoingLight = outgoingLight * vDen.x + diffuseColor.rgb * (vDen.yzw * 2.6 * (0.8 + 0.2 * faces) + uSkyLight * vDen.x * uDeep * 0.8 + mix(0.0, 1.0, uDeep) * vec3(0.05, 0.054, 0.066) * (0.75 + 0.25 * faces));
+`;
+
 /** One set for the page. shape() and picture(texture) make materials; light(sky), lamps(...) and see(...) change them all. cabin: for the inside of the car, which has places of its own and no forest around it. */
 export function createSurfaces({ cabin } = {}) {
   const photos = createPhotos();
@@ -258,6 +272,7 @@ export function createSurfaces({ cabin } = {}) {
     uCar: { value: new Vector3() }, uSeeCar: { value: 0 }, uTime: { value: 0 }, uMood: { value: 0 }, uPace: { value: 0 }, uGrain: { value: grain() }, uNight: { value: 0 }, uDetail: { value: 1 }, uPhoto: photos.photo, uPhotos: photos.share, uTile: photos.tiles, uSnowFrom: photos.snowFrom, uBrake: { value: 0 }, uBody: { value: new Vector2(26, 11) }, uTowed: { value: new Vector2() }, uTail: { value: new Vector4(0, 0, 1, 0) }, ...CANOPY, ...WET, ...(cabin && { uWoods: { value: 0 }, uMirror: { value: 0 } }),
   };
   const hollow = { uSoft: { value: null }, uTopShape: { value: null }, uTopLook: { value: null }, uSoftAt: { value: new Vector3() }, uTopAt: { value: new Vector3() }, uTopPlane: { value: new Vector3() }, uEarths: { value: Array.from({ length: 11 }, () => new Vector4()) } };
+  const mouths = { uMouthAt: { value: [new Vector4(), new Vector4()] }, uMouthIn: { value: [new Vector4(), new Vector4()] } }, deep = { value: 0 };
   const make = (map, people, still, ruts, soft) => { // still: 'LAND' and maybe 'SOLID', for land.js. soft: 'ground' that can have holes, or the 'net' in them
     const m = new MeshStandardMaterial({ map: map || null, side: DoubleSide, shadowSide: DoubleSide, roughness: 0.85 });
     m.onBeforeCompile = shader => {
@@ -296,6 +311,18 @@ vPlace = (modelMatrix * place).xyz;`);
       };
       Object.assign(m, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
       m.defines.SOLID = '';
+    }
+    if (still?.includes('MOUTHS')) {
+      const before = m.onBeforeCompile;
+      m.onBeforeCompile = shader => { before(shader); Object.assign(shader.uniforms, mouths); shader.fragmentShader = shader.fragmentShader.replace('uniform sampler2D uGrain;', 'uniform sampler2D uGrain; uniform vec4 uMouthAt[2], uMouthIn[2];').replace('float dist = length(cameraPosition', MOUTH_CUT + 'float dist = length(cameraPosition'); };
+    }
+    if (still?.includes('CAVE')) {
+      const before = m.onBeforeCompile;
+      m.onBeforeCompile = shader => {
+        before(shader); shader.uniforms.uDeep = deep;
+        shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 den; varying vec4 vDen; varying float vOver;').replace('vPlace = (', 'vDen = den; vOver = phase;\nvPlace = (');
+        shader.fragmentShader = shader.fragmentShader.replace('uniform sampler2D uGrain;', 'uniform sampler2D uGrain; varying vec4 vDen; varying float vOver; uniform float uDeep;').replace('float dist = length(cameraPosition', 'if (vOver < 0.0) discard;\nfloat dist = length(cameraPosition').replace('outgoingLight *= 1.0 - 0.16 * deepShade;', CAVE_LIGHT).replace('vec3 haze = fogColor;', 'hazy *= vDen.x; vec3 haze = fogColor;');
+      };
     }
     if (soft === 'net') {
       const before = m.onBeforeCompile;
@@ -337,6 +364,8 @@ vPlace = (modelMatrix * place).xyz;`);
     land: make(null, null, ['LAND', 'SOLID']), holes: make(null, null, ['LAND']),
     softLand: make(null, null, ['LAND', 'SOLID'], false, 'ground'), softHoles: make(null, null, ['LAND'], false, 'ground'), // the same for dirt tracks
     ruts: make(null, null, null, true), // for render/earth.js
+    /** For the Endless Rockies: the inside of its caves, and a hillside with holes where they begin. */
+    get caves() { return this.dug ||= { cave: make(null, null, ['LAND', 'CAVE']), hill: make(null, null, ['LAND', 'MOUTHS'], false, 'ground'), mouths, deep }; },
     net: make(null, null, null, false, 'net'), hollow, // for render/hollows.js
     picture: texture => make(texture),
     /** For spectators: { uMotion, uWho }, see render/spectators.js. */

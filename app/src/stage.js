@@ -52,6 +52,14 @@ export function createStage(canvas, scenery) {
   let tall, room, outside; // tall: height of the car. room: the shop, while the car stands in it. outside: { sky, env, wet } of the track
   /** The light on the car. */
   function shine({ sky, env, wet, glare }) { kinds.setEnv(env, glare, !!room); surfaces.light(sky, wet ? 1 : 0); kinds.grime.light(sky); towing.shine({ env, glare, sky, indoors: !!room }); }
+  let gloom = 0; // how dark the cave around the truck is
+  function dim(dark, tint = [0, 0, 0]) {
+    if (!dark && !gloom) return;
+    const { sky } = outside, less = { ...sky, ambSky: sky.ambSky.map((v, i) => v * (1 - dark) + dark * (0.07 + 0.4 * tint[i])), sunCol: sky.sunCol.map(v => v * (1 - dark)) };
+    renderer.dim(dark, tint); gloom = dark; smoke.light(less); earth.light(less);
+    const power = Math.max(lamps, dark); kinds.setLamps(power); towing.shine({ lamps: power });
+    for (const o of renderer.scene.children) if (o.isGroup && o !== track.group) o.traverse(({ material: m }) => { if (m?.envMap) m.envMapIntensity = (m.userData.mirrors ??= m.envMapIntensity) * (1 - 0.95 * dark); });
+  }
   const middle = state => state._g34?.h || 5; // height of the centre of gravity
   return {
     renderer,
@@ -74,7 +82,7 @@ export function createStage(canvas, scenery) {
       renderer.scene.add(track.group);
       if (T.water) renderer.scene.add((river = createWater(T.water, cover)).group);
       hollows.ground(track.land);
-      hills = T.elev && { height: (x, y) => elevAt(T, x, y), wall: (x, h, y) => v30WallHit(T, x, h, y) };
+      hills = T.elev && { height: (x, y) => elevAt(T, x, y), wall: (x, h, y) => v30WallHit(T, x, h, y), cave: T.endless && ((x, y) => T.endless.under?.room(x, y, T.endless.METRE)) };
       return this.setLight(sim, weather);
     },
     /** Other weather or another time of day over the same track. Returns the reflections too. */
@@ -168,6 +176,7 @@ export function createStage(canvas, scenery) {
       cover.follow(car);
       mirrorCar(car.group.userData.movers[0].matrix);
       track.update(state, dt, view);
+      dim(track.dark || 0, track.tint);
       leaves.update(track.woods && opts.ambience !== false, state, track.height, dt);
       renderer.glow = opts.glow !== false && opts.detail !== false;
       renderer.rebuild = !!opts.rebuild;
@@ -183,7 +192,7 @@ export function createStage(canvas, scenery) {
       hollows.follow(state.soil?.map, pose, (x, y) => terrainAt(sim.track, x, y, state.gi).h);
       life.update(state, pose, dt, !still && opts.ambience !== false);
       surfaces.move(dt, still ? 0 : sound.mood, still ? 0 : state.sp);
-      surfaces.lamps(lamps, pose, state.car.len, shown?.meta.dims, !still && (state.braking || state.cd > 0), sim.params.kit?.on.includes('bar'), towing.behind(pose));
+      surfaces.lamps(Math.max(lamps, gloom), pose, state.car.len, shown?.meta.dims, !still && (state.braking || state.cd > 0), sim.params.kit?.on.includes('bar'), towing.behind(pose));
       if (state.rope && !rope) { rope = {}; import('./render/accessories/rope.js').then(m => { rope = m.createRope(kinds); renderer.scene.add(rope.group); }).catch(e => { rope = undefined; console.info('No rope', e); }); }
       rope?.update?.(state.rope, state.car.id, car.inner);
       surfaces.detail(opts.detail !== false);

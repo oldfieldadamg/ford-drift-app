@@ -1,6 +1,7 @@
 // The Endless Dunes and the Endless Trail on screen: ground, trees, grass and shade that go along with the truck. The same functions as createTrack() in world/track.js, for stage.js. Loaded with one of the two (core/load.js).
 import { Group } from 'three';
 import { createCanopy } from '../canopy.js';
+import { createCaves } from './caves.js';
 import { createGround } from './ground.js';
 import { bareOf, grassOf, lookOf, propsOf } from './look.js';
 import { createMines } from './mines.js';
@@ -10,13 +11,14 @@ const VISTA = { top: 7, reach: 3900, slots: 460, hem: level => (level > 4 ? 18 :
 const WINDOW = 9000; // units: the square of trees that throw shade
 
 /** track: sim.track, materials: from trackMaterials(). scenery: of the Rockies, from core/venue-files.js. phone: fewer trees with every leaf. */
+export const caveFloor = land => (x, z) => { const h = land.under && land.floor(land.under, x, z, false); return h && h * METRE + 0.3; }; // where the floor of the cave around the truck is drawn (UP in caves.js)
 export function createEndless({ track, phone = false, scenery }, materials) {
   const [x0, y0] = track.endless.startAt(), at = { x: x0, y: y0 };
-  const land = track.endless, C = land.cellWide, FAR = land.roam ? 560 : 430, group = new Group(), formula = track.elev.f;
+  const land = track.endless, C = land.cellWide, FAR = land.roam ? 560 : 430, group = new Group(), formula = land.outside, inside = land.roam && caveFloor(land); // outside: without the caves
   if (land.roam) while (land.ahead(at.x / METRE, at.y / METRE, FIRST, 1000));
-  const ground = createGround({ ...(land.roam && VISTA), height: bareOf(land), look: lookOf(land), fine: (x, z, reach) => { if (!land.near) return false; return land.near(x, z).d < reach + 4; }, props: { cell: C, fill: propsOf(land) } }, materials, [at.x / METRE, at.y / METRE]);
+  const ground = createGround({ ...(land.roam && VISTA), hill: land.roam && materials.caves.hill, ...(land.roam && { cave: inside }), height: bareOf(land), look: lookOf(land), fine: (x, z, reach) => { if (!land.near) return false; return (land.nearest || land.near)(x, z).d < reach + 4; }, props: { cell: C, fill: propsOf(land) } }, materials, [at.x / METRE, at.y / METRE]);
   const height = (x, z) => ground.high(x, z) ?? formula(x, z);
-  const room = ROOM[land.id] || ROOM.others, usual = Object.keys(room)[0], mines = land.roam && createMines(land, scenery, materials.shape); let laid = land.roam && land.net.changed.count;
+  const room = ROOM[land.id] || ROOM.others, usual = Object.keys(room)[0], mines = land.roam && createMines(land, scenery, materials.shape), caves = land.roam && createCaves(land, materials); let laid = land.roam && land.net.changed.count;
   /** The trees around a place, { [set]: list, all }. */
   function around(x, z) {
     const lists = { ...Object.fromEntries(Object.keys(room).map(k => [k, []])), all: [] };
@@ -30,6 +32,8 @@ export function createEndless({ track, phone = false, scenery }, materials) {
   const first = around(at.x / METRE, at.y / METRE), sets = Object.keys(room).map(set => [set, materials.trees.place(first[set], set, phone, room[set])]), grass = materials.grass.place(grassOf(land), formula);
   const canopy = createCanopy(track, [], height, false, WINDOW); canopy.replant(first.all, at.x, at.y);
   group.add(...ground.meshes, ...sets.flatMap(([, s]) => s.meshes), ...grass.meshes, ...(mines ? mines.meshes : []));
+  if (caves) caves.into(group);
+  const outside = group.children.filter(m => !caves || ground.meshes.includes(m) || mines.meshes.includes(m) || sets.some(([, s]) => s.meshes.includes(m)) || grass.meshes.includes(m)); // what is not seen from deep inside a cave
   /** Works out one cell that will be needed soon, so that the change to the next square has little left to do. */
   function ahead(x, z) { const a = next++ * 0.61803 * 6.28319, i = Math.floor((x + Math.cos(a) * (FAR + C * 0.8)) / C), j = Math.floor((z + Math.sin(a) * (FAR + C * 0.8)) / C); if (i >= 0 && j >= 0) land.cell(i, j); }
   /** More trails further away. The ground that is there already is made again where they run. */
@@ -39,19 +43,22 @@ export function createEndless({ track, phone = false, scenery }, materials) {
     mines.update(x, z);
   }
   return {
-    woods: false, height: formula, group, land: ground, crowd: [],
-    light(night, sky) { canopy.sun(sky); },
+    /** How dark it is around the camera, 0 to 1: in a cave. */
+    get dark() { return caves ? caves.dark : 0; }, get tint() { return caves.tint; },
+    woods: false, height: inside ? (x, z) => inside(x / METRE, z / METRE) ?? formula(x, z) : formula, group, land: ground, crowd: [],
+    light(night, sky) { canopy.sun(sky); if (caves) caves.light(sky); },
     /** state: sim.state. */
     update(state, dt, view) {
       const x = state.x / METRE, z = state.y / METRE, i = Math.floor(x / C), j = Math.floor(z / C);
       if (Math.hypot((here[0] + 0.5) * C - x, (here[1] + 0.5) * C - z) > C * 0.95) { here = [i, j]; const lists = around(x, z); for (const [set, s] of sets) s.replant(lists[set]); canopy.replant(lists.all, state.x, state.y); }
       else if (state.sp > 5) ahead(x, z);
       if (land.roam) lay(x, z);
+      if (caves) { caves.update(x, z, view?.eye ? view.eye.map(v => v / METRE) : [x, 0, z]); ground.mouths = caves.mouths; const gone = caves.dark > 0.98; for (const m of outside) if (m.userData.inCave !== gone) { m.userData.inCave = gone; m.visible = !gone && (grassy || !grass.meshes.includes(m)); } }
       ground.update(state); for (const [, s] of sets) s.update(state, view);
       grass.update(state); canopy.update(state, shaded);
     },
-    detail(on, shade) { shaded = on && shade; grassy = on; for (const m of grass.meshes) m.visible = on; },
-    thin(on) { ground.thin(on); for (const m of grass.meshes) m.visible = grassy && !on; },
-    dispose() { ground.dispose(); for (const [, s] of sets) s.dispose(); grass.dispose(); canopy.dispose(); if (mines) mines.dispose(); },
+    detail(on, shade) { shaded = on && shade; grassy = on; for (const m of grass.meshes) m.visible = on && !m.userData.inCave; },
+    thin(on) { ground.thin(on); for (const m of grass.meshes) m.visible = grassy && !on && !m.userData.inCave; },
+    dispose() { ground.dispose(); for (const [, s] of sets) s.dispose(); grass.dispose(); canopy.dispose(); if (mines) mines.dispose(); if (caves) caves.dispose(); },
   };
 }

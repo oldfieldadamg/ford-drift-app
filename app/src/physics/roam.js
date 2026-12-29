@@ -4,6 +4,7 @@ import { KINDS } from './endless-network.js';
 import { isFinished, PARTS, tripStep } from './trip.js';
 
 const METRE = 10.17, NEW = 45, SAME = 14; // metres on a trail until it is found, and until the truck counts as driving on it
+const CAVE = 150; // credits on top for all of a trail that goes underground
 const MOST = 600; // trails that are remembered
 
 /** What was found in these mountains, save.roam: { seed, at: [i, j] the junction passed last, found: { number of a trail: which of its 16 parts were driven, a bit each } }. */
@@ -16,8 +17,11 @@ export function roamOf({ save, G }, seed) {
 
 export function roamStep(sim, c, T, dt) {
   tripStep(sim, c, T, dt);
+  T.endless.go(c.x / METRE, c.y / METRE, c.gh / METRE);
   const now = c.roam ||= { trail: null, next: null, on: 0, fresh: 0, finished: 0, earned: 0, high: 0 }, trip = c.trip, x = c.x / METRE, z = c.y / METRE;
   if (!trip?.on) return;
+  const cave = T.endless.under, deep = cave ? cave.depth(cave.at(x, z).s) : 0;
+  if (!deep) now.cave = null; else if (deep > 4 && now.cave !== cave) { now.cave = cave; v26Sub(sim, `${cave.style === 'mine' ? 'An old mine tunnel' : 'A cave'}, ${Math.round((cave.back - cave.s0) / 0.3048 / 10) * 10} ft ${cave.end ? 'deep' : 'to the other side'}`, '#cfe3ff', 4); }
   const moved = Math.min(1, c.sp / METRE * dt), roam = roamOf(sim, T.endless.seed), p = T.endless.near(x, z), here = !p.far && p.d < T.endless.half + 2 && p.s > 12 && p.s < p.trail.long - 12;
   now.high = (c.z ?? 0) / METRE;
   if (!here) {
@@ -26,8 +30,9 @@ export function roamStep(sim, c, T, dt) {
     return;
   }
   const { trail } = p;
-  if (now.next !== trail) { now.next = trail; now.on = 0; }
+  if (now.next !== trail) { now.next = trail; now.on = 0; now.parts = 0; }
   const was = now.on; now.on += moved;
+  const part = 1 << Math.min(PARTS - 1, Math.floor(p.s / trail.long * PARTS)); if (c.sp >= 5) now.parts |= part; // also those before it counts as found
   const known = Object.hasOwn(roam.found, trail.key);
   if (was < SAME && now.on >= SAME && now.trail !== trail) {
     now.trail = trail;
@@ -40,12 +45,12 @@ export function roamStep(sim, c, T, dt) {
     roam.found[trail.key] = 0; now.fresh++; now.earned += 20 * trail.rated;
     toast(sim, trail.name.toUpperCase(), '#ffc83d', true); v26Sub(sim, `New trail: ${KINDS[trail.kind].toLowerCase()}, rated ${trail.rated} of 8, ${(trail.long / 1609.344).toFixed(1)} miles`, '#cfe3ff', 5); persist(sim);
   }
-  const part = 1 << Math.min(PARTS - 1, Math.floor(p.s / trail.long * PARTS)), parts = roam.found[trail.key];
-  if (parts & part || c.sp < 5) return;
-  roam.found[trail.key] = parts | part;
-  if (!isFinished(parts | part)) return;
-  now.finished++; now.earned += 60 * trail.rated;
+  const parts = roam.found[trail.key], all = parts | now.parts;
+  if (parts === all) return;
+  roam.found[trail.key] = all;
+  if (!isFinished(all) || isFinished(parts)) return;
+  now.finished++; now.earned += 60 * trail.rated + (trail.cave ? CAVE : 0);
   toast(sim, `${trail.name.toUpperCase()} FINISHED`, '#7fe08a', true);
-  if (trail.end) v26Sub(sim, trail.end === 'mine' ? 'The old mine at its end' : `The lookout, ${Math.round(T.endless.elevation(p.h)).toLocaleString('en-US')} ft above the sea`, '#7fe08a', 5);
+  if (trail.end) v26Sub(sim, trail.end === 'mine' ? 'The old mine at its end' : trail.end === 'cave' ? 'The crystal hall at its end' : `The lookout, ${Math.round(T.endless.elevation(p.h)).toLocaleString('en-US')} ft above the sea`, '#7fe08a', 5);
   persist(sim);
 }

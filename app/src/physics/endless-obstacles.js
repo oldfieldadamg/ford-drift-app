@@ -93,6 +93,7 @@ export function createObstacles({ luck, bumps }, countryAt, from, { kinds: byLan
   function grow(to) {
     while (next < to) {
       const n = all.length, q = k => luck(n, k, 60), g = hard ? hard() : clamp((next - from) / FULL, 0, 1), land = countryAt(next), kinds = byLand[land];
+      if (!kinds.length) { next += 6; continue; } // nothing lies there
       let k = 0, kind = kinds[0];
       do kind = kinds[Math.floor(luck(n, k++, 61) * kinds.length)]; while ((kind === last || kind === before) && k < 12);
       const o = { kind, land, n, s: next, ...MAKE[kind](q, g * (0.7 + 0.3 * q(0)), land) };

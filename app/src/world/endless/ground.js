@@ -10,8 +10,8 @@ const SPLIT = 1.5, MANY = 420, WORK = 2.5; // a tile this many times its size aw
 const PROPS = 110, ROOM = 5400; // cells with things on them that are kept, and points for each
 const BESIDE = 24, MIRROR_SEEN = 2600, MIRROR_SMALL = 900, SMALL_SEEN = 2600; // as in land.js
 
-/** height(x, z, level): of what is drawn, in metres, on a tile of that level (0: the smallest). look(x, z, high, flat, level): its colour, with .mark where a trail is (trail-marks.js). fine(x, z, reach): are the smallest tiles worth it there? props: { cell: metres, fill(i, j): { position, normal, tint } or undefined }. top, reach, slots: in place of TOP, REACH and MANY. hem(level): metres that the skirt of such a tile hangs down at least. split(level): in place of SPLIT. at: [x, z], metres, where the truck stands. */
-export function createGround({ height, look, fine, props, top: TOP = 6, reach: REACH = 1550, slots: SLOTS = MANY, hem = () => 0, split = () => SPLIT }, materials, at) {
+/** height(x, z, level): of what is drawn, in metres, on a tile of that level (0: the smallest). look(x, z, high, flat, level): its colour, with .mark where a trail is (trail-marks.js). fine(x, z, reach): are the smallest tiles worth it there? props: { cell: metres, fill(i, j): { position, normal, tint } or undefined }. top, reach, slots: in place of TOP, REACH and MANY. hem(level): metres that the skirt of such a tile hangs down at least. split(level): in place of SPLIT. at: [x, z], metres, where the truck stands. hill: the material for tiles with the mouth of a cave in them, see caves.js. */
+export function createGround({ height, look, fine, props, top: TOP = 6, reach: REACH = 1550, slots: SLOTS = MANY, hem = () => 0, split = () => SPLIT, hill, cave = () => undefined }, materials, at) {
   const all = SLOTS * POINTS + PROPS * ROOM, position = new Float32Array(all * 3), normal = new Int8Array(all * 4), tint = new Uint8Array(all * 4), index = new Uint32Array(SLOTS * CORNERS + PROPS * ROOM);
   for (let s = 0, k = 0; s < SLOTS; s++) {
     const from = s * POINTS, id = (i, j) => from + j * SIDE + i;
@@ -95,15 +95,16 @@ export function createGround({ height, look, fine, props, top: TOP = 6, reach: R
   // ---- drawing, as in land.js: what lies between the camera and the car can be seen through
   const land = new Pieces(geometry, materials.land, 400, 2), holes = new Pieces(geometry, materials.holes, 400, 2.1), frustum = new Frustum(), view = new Matrix4(), eye = new Vector3(), way = new Vector3(), point = new Vector3(), truck = new Vector3(), seen = [];
   const between = ({ center, radius }) => { const along = way.lengthSq() ? Math.max(0, Math.min(1, point.copy(center).sub(eye).dot(way) / way.lengthSq())) : 0; return point.copy(way).multiplyScalar(along).add(eye).distanceTo(center) < radius + BESIDE; };
-  let thin = false, plan;
+  const dug = hill && new Pieces(geometry, hill, 60, 2.05), open = ({ center: c, radius }) => mouths.some(m => Math.hypot(c.x - m.x * METRE, c.y - m.h * METRE, c.z - m.z * METRE) < radius + 130);
+  let thin = false, plan, mouths = [];
   land.onBeforeRender = (_, __, camera) => {
     frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth);
     eye.setFromMatrixPosition(camera.matrixWorld); way.copy(truck).sub(eye);
-    seen.length = land._multiDrawCount = holes._multiDrawCount = 0;
+    seen.length = land._multiDrawCount = holes._multiDrawCount = 0; if (dug) dug._multiDrawCount = 0;
     const take = b => { b.near = b.sphere.center.distanceTo(eye) - b.sphere.radius; if (!(thin && b.near > (b.small ? MIRROR_SMALL : MIRROR_SEEN)) && frustum.intersectsSphere(b.sphere)) seen.push(b); };
     shown.forEach(take); for (const c of cells.values()) if (c.count) take(c);
     seen.sort((a, b) => a.near - b.near);
-    for (const b of seen) (between(b.sphere) ? holes : land).add(b);
+    for (const b of seen) (dug && mouths.length && dug._multiDrawCount < 60 && !b.small && open(b.sphere) ? dug : between(b.sphere) ? holes : land).add(b);
   };
 
   /** ms: time for new tiles. Returns whether something is still to do. */
@@ -118,14 +119,16 @@ export function createGround({ height, look, fine, props, top: TOP = 6, reach: R
   move(...at); while (work(1000));
 
   return {
-    meshes: [land, holes], blocks: [], soft: false, work, tiles, cells,
+    /** The holes of caves that are open now: their mouths, from physics/endless-caves.js. */
+    set mouths(list) { mouths = list; },
+    meshes: dug ? [land, holes, dug] : [land, holes], blocks: [], soft: false, work, tiles, cells,
     soften(on) { this.soft = !!on; land.material = on ? materials.softLand : materials.land; holes.material = on ? materials.softHoles : materials.holes; },
     above(material, x, y, wide) {
       plan ||= new Pieces(geometry, material, SLOTS, 0); plan._multiDrawCount = 0;
       for (const b of shown) { const { center: c, radius: r } = b.sphere; if (c.x + r > x && c.x - r < x + wide && c.z + r > y && c.z - r < y + wide) plan.add(b); }
       return plan;
     },
-    under(x, z, y, down = 2.6, up = 1.4) { const h = this.high(x, z, 2); return h > y - down && h < y + up ? h : undefined; },
+    under(x, z, y, down = 2.6, up = 1.4) { const h = cave(x / METRE, z / METRE) ?? this.high(x, z, 2); return h > y - down && h < y + up ? h : undefined; },
     /** Height of the picture at a place of the map, from the smallest tile that is there. most: the largest level that is good enough. */
     high(x, z, most = TOP) {
       const mx = x / METRE, mz = z / METRE;

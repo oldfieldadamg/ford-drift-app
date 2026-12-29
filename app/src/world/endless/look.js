@@ -60,7 +60,7 @@ const looks = {
     let c = mix(mix(MEADOW, STRAW, 0.5 + 0.5 * bumps(x / 24, z / 24, 434)), floorOf(x, z, 0.85), q.wood * (1 - 0.6 * q.aspen));
     c = mix(c, mix(TUNDRA, RUSSET, 0.5 + 0.5 * bumps(x / 19, z / 19, 435)), q.alpine);
     c = mix(c, stone, Math.max(q.talus, ease((wall - 0.62 + 0.12 * bumps(x / 3, z / 3, 436)) * 5) * (high > land.treeline - 200 ? 1 : 0.55)));
-    if (wall > 0.5 && off < 40 && high <= land.treeline - 200) c = mix(c, mix(BANK, stone, ['shelf', 'pass', 'mine'].includes(p.trail.kind) ? 0.85 : 0.3 + 0.3 * bumps(x / 9, z / 9, 437)), 0.9 * ease((wall - 0.5) * 5)); // where the road was dug out of the slope
+    if (wall > 0.5 && off < 40 && high <= land.treeline - 200) c = mix(c, mix(BANK, stone, ['shelf', 'pass', 'mine', 'cave', 'tunnel'].includes(p.trail.kind) ? 0.85 : 0.3 + 0.3 * bumps(x / 9, z / 9, 437)), 0.9 * ease((wall - 0.5) * 5)); // where the road was dug out of the slope
     const on = off < land.half + 6 && p.trail.obstacles.lies(p.s, p.y), way = ease((land.half + 0.4 * bumps(p?.s / 3, p?.y / 2, 107) - off) / (level > 2 ? 5 : 1.5) + (level > 2 ? 0.7 : 0)), wheel = off < 4 ? Math.exp(-(((Math.abs(p.y) - 0.86) / 0.36) ** 2)) : 0;
     c = mix(c, SOFT, q.snow * (1 - way));
     if (way > 0) c = mix(c, times(mix(EARTH, mix(GRAVEL, IRON, 0.4 * warm), Math.max(ease((high - land.treeline + 220) / 160), p.trail?.kind === 'shelf' || p.trail?.kind === 'mine' ? 0.8 : 0)), (1 - 0.15 * wheel) * (1 + 0.1 * bumps(p.s / 2, p.y, 108))), way);
@@ -89,9 +89,9 @@ const TUFT = [0.75, 0.78, 0.48], DRY = [0.86, 0.74, 0.47], ONE = [1, 1, 1];
 export const grassOf = land => (px, pz, chance) => {
   const x = px / METRE, z = pz / METRE, { bumps } = land;
   if (!land.country) { const p = land.parts(x, z); return p.big < 1.4 && p.small < 0.7 && p.whoops < 0.02 && chance < 0.55 * bumps(x / 16, z / 16, 115) + 0.35 * bumps(x / 55, z / 55, 116) - 0.12 ? { kind: 1, high: 7, tint: TUFT } : undefined; }
-  const p = land.near(x, z), off = p.d - land.half; if (off < -0.1) return undefined;
+  const p = (land.nearest || land.near)(x, z), off = p.d - land.half; if (off < -0.1 || p.trail?.cave && p.d < 14 && p.trail.cave.mouths.some(m => Math.hypot(x - m.x - 4 * Math.cos(m.way), z - m.z - 4 * Math.sin(m.way)) < 5.5)) return undefined; // nor in the air of a cave's mouth
   if (land.zone) {
-    const h = land.height(x, z), q = land.zone(x, z, h, land.slopeAt(x, z)), low = clamp(0.35 + off * 0.35, 0.35, 1), many = 0.3 * bumps(x / 9, z / 9, 117); if (q.talus > 0.45 || q.snow > 0.3) return undefined;
+    const h = land.open(x, z), q = land.zone(x, z, h, land.slopeAt(x, z)), low = clamp(0.35 + off * 0.35, 0.35, 1), many = 0.3 * bumps(x / 9, z / 9, 117); if (q.talus > 0.45 || q.snow > 0.3) return undefined;
     if (q.alpine > 0.5) return chance < 0.3 + many ? { kind: 1, high: (1.6 + 1.6 * chance) * low, tint: chance < 0.12 ? [0.75, 0.5, 0.32] : [0.72, 0.68, 0.4] } : undefined;
     if (q.meadow > 0.5 || q.aspen > 0.5) return chance < 0.6 + many ? chance < 0.02 ? { kind: 2, high: 4.5, tint: ONE } : { kind: chance < 0.35 ? 1 : 0, high: (3.6 + 4 * chance) * low, tint: chance < 0.3 ? [0.8, 0.68, 0.36] : [0.5, 0.5, 0.24] } : undefined;
     return chance < 0.22 + many ? { kind: chance < 0.15 ? 1 : 0, high: (3 + 3 * chance) * low, tint: [0.36, 0.42, 0.22] } : undefined;

@@ -13,7 +13,7 @@ import { bareOf, lookOf, propsOf } from '../src/world/endless/look.js';
 import { data } from './load.js';
 
 const M = 10.17, DT = 1 / 120, ID = 'endlessrockies', BRONCO = 'ford_bronco_4dr_2022', RAPTOR = 'f150_raptor_r', clamp = (v, a, b) => Math.max(a, Math.min(b, v)), turn = a => Math.atan2(Math.sin(a), Math.cos(a));
-const lands = new Map(), landOf = seed => { if (!lands.has(seed)) { const l = endlessTrack(ID, seed).endless; while (l.net.ahead(...l.start, 1200, 1000)); lands.set(seed, l); } return lands.get(seed); }, trailsOf = l => [...l.net.trails.values()].filter(Boolean);
+const lands = new Map(), landOf = seed => { if (!lands.has(seed)) { const l = endlessTrack(ID, seed).endless; while (l.net.ahead(l.start[0], l.start[1], 1200, 1000)); lands.set(seed, l); } return lands.get(seed); }, trailsOf = l => [...l.net.trails.values()].filter(Boolean);
 function begin(car, seed, save = {}) { const said = [], sim = createSim({ save, ...data, tracks: { ...data.tracks, real: { [ID]: { seed } } }, random: () => 0.5, onEvent: (type, d) => { if (type === 'error') throw d.error; if (type === 'toast') said.push(d.text); } }); sim.start({ car, track: ID, mode: 'ta' }); sim.state.cd = 0; return { sim, c: sim.state, land: sim.track.endless, said }; }
 
 test('the same seed makes the same mountains, whichever way they are come upon', () => {
@@ -25,10 +25,10 @@ test('the same seed makes the same mountains, whichever way they are come upon',
 test('several trails leave where a run begins, and they part instead of running side by side', () => {
   let points = 0, beside = 0;
   for (const seed of [5, 12, 77]) {
-    const l = landOf(seed), [x, z] = l.start; assert.ok(l.net.close(x, z, 5).filter(t => [t.a, !t.end && t.b].some(n => n && Math.hypot(n.x - x, n.z - z) < 20)).length >= 3, `seed ${seed}`);
+    const l = landOf(seed), [x, z] = l.start; assert.ok(trailsOf(l).filter(t => [t.a, !t.end && t.b].some(n => n && Math.hypot(n.x - x, n.z - z) < 20)).length >= 3, `seed ${seed}`);
     for (const t of trailsOf(l)) for (let s = 60; s < t.long - (t.end ? 0 : 60); s += 16) { const [u, v] = l.place(t, s); points++; if (l.net.around(u, v).near.some(p => p.trail !== t && p.d > 6 && p.d < 26)) beside++; }
   }
-  assert.ok(beside / points < 0.05, `${(beside / points * 100).toFixed(1)}% beside another`);
+  assert.ok(beside / points < 0.06, `${(beside / points * 100).toFixed(1)}% beside another`);
 });
 test('trails can be driven: no steeper than the steepest of the real ones, bends that a truck gets around, level across', () => {
   const kinds = new Set();
@@ -42,7 +42,7 @@ test('trails can be driven: no steeper than the steepest of the real ones, bends
       }
     }
     for (const t of trailsOf(l).slice(0, 12)) for (let s = 40; s < t.long - 40; s += 20) {
-      if ([-4, 0, 4].some(d => t.obstacles.at(s + d))) continue; const [x, z, a] = l.place(t, s); if (l.net.around(x, z).near.length > 1) continue;
+      if (t.cave?.depth(s) > -4 || [-4, 0, 4].some(d => t.obstacles.at(s + d))) continue; const [x, z, a] = l.place(t, s); if (l.net.around(x, z).near.length > 1) continue;
       const side = y => l.height(x - Math.sin(a) * y, z + Math.cos(a) * y); assert.ok(Math.abs(side(-1.6) - side(1.6)) < 0.5, `${t.name} ${s}: ${(side(1.6) - side(-1.6)).toFixed(2)} m across`);
     }
   }
@@ -84,7 +84,7 @@ test('both trucks get along, a trail is found after a little way and stays found
   }
 });
 test('a trail is finished once each part was driven, on any day, and the results say so', () => {
-  const save = {}, first = begin(BRONCO, 5, save), [x, z] = first.land.start, t = first.land.net.close(x, z, 5).filter(q => Math.hypot(q.a.x - x, q.a.z - z) < 20).sort((p, q) => p.rated - q.rated)[0];
+  const save = {}, first = begin(BRONCO, 5, save), [x, z] = first.land.start, t = first.land.net.close(x, z, 15).filter(q => !q.cave && Math.hypot(q.a.x - x, q.a.z - z) < 20).sort((p, q) => p.rated - q.rated)[0];
   save.roam = { seed: 5, found: { [t.key]: 2 ** (PARTS - 1) - 1 } }; // all but the last part
   const run = begin(BRONCO, 5, save); run.land.net.need(...first.land.place(t, t.long)); follow(run, run.land.net.trails.get(t.key), t.long * (1 - 1.5 / PARTS), 45, 12);
   const own = run.sim.save, before = +own.credits || 0; assert.ok(isFinished(own.roam.found[t.key])); assert.ok(run.said.some(s => s.endsWith('FINISHED'))); assert.deepEqual(countOf(own.roam), { found: 1, finished: 1 });

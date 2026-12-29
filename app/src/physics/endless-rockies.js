@@ -44,12 +44,20 @@ export function createRockies(seed, wide, at) {
     return h;
   }
   const FAR = { far: true, d: 99, s: 0, y: 0, k: 0 }, nearest = (x, z, wait) => around(x, z, wait).near[0] || { ...FAR, x, z };
-  const lies = p => (p.trail && shoulder(p.d) > 0 && road(around(spotX, spotZ).near).alone > 0.5 ? p.trail.obstacles.lies(p.s, p.y) : null); let spotX = 0, spotZ = 0;
-  const near = (x, z) => { spotX = x; spotZ = z; return nearest(x, z); };
+  const lies = p => (p.cave ? shoulder(Math.abs(p.y)) > 0 ? p.trail.obstacles.lies(p.s, p.y) : null : p.trail && shoulder(p.d) > 0 && road(around(spotX, spotZ).near).alone > 0.5 ? p.trail.obstacles.lies(p.s, p.y) : null); let spotX = 0, spotZ = 0;
+  const near = (x, z) => { spotX = x; spotZ = z; return under && below(x, z) || nearest(x, z); };
+
+  // ---- under the mountain (endless-caves.js). What is drawn of the mountain never asks here: it keeps its shape
+  let under = null; // the cave whose road the truck is on, from just before its mouth on
+  /** The road in the cave at a place, as from around(), or nothing if the place is out in the open. d: as if the road were as wide as the cave. */
+  function below(x, z) { const p = under.at(x, z), deep = under.depth(p.s); if (deep <= 0) return null; const y = Math.abs(p.y); return { ...p, trail: under.trail, deep, d: Math.max(0, y - Math.max(0, under.half(p.s) - HALF)), cave: under }; }
+  function floorOf(p, x, z, wood) { const on = under.trail.obstacles.lies(p.s, p.y); return p.h + 0.03 * (bumps(x / 2.2, z / 2.2, 80) + 0.35 * bumps(x / 0.7, z / 0.7, 81)) + under.floor(p.s, p.y, x, z) + (on.h - (wood ? 0 : on.log)) * shoulder(Math.abs(p.y)); }
+  const floor = (cave, x, z, wood) => { const was = under; under = cave; const p = below(x, z), h = p && floorOf(p, x, z, wood); under = was; return h ?? undefined; };
+  const height = (x, z) => { const p = under && below(x, z); return p ? floorOf(p, x, z, true) : heightOf(x, z, true, true); };
 
   // ---- where a run begins: at a junction low in a valley with several ways to go
   const exits = (i, j) => net.wanted(net.node(i, j).x, net.node(i, j).z, 10).filter(q => q.p.a === net.node(i, j) || q.p.b === net.node(i, j)).length;
-  const home = () => { const c = Math.round(MIDDLE / NET); let best, most = -Infinity; for (let i = c - 2; i <= c + 2; i++) for (let j = c - 2; j <= c + 2; j++) { const n = net.node(i, j), v = Math.min(4, exits(i, j)) * 90 - n.h; if (v > most) { most = v; best = n; } } return best; };
+  const home = () => { const c = Math.round(MIDDLE / NET); let best, most = -Infinity; for (let i = c - 2; i <= c + 2; i++) for (let j = c - 2; j <= c + 2; j++) { const n = net.node(i, j), ways = Math.min(4, exits(i, j)), v = ways * 90 - n.h + (ways > 2 && net.leads(i, j) === 'cave' ? 170 : 0); if (v > most) { most = v; best = n; } } return best; };
   /** Facing the easiest way out of a junction. */
   function from({ x, z }) {
     net.need(x, z); let best; for (const t of net.trails.values()) if (t) for (const end of [0, 1]) { const n = end ? t.b : t.a; if (Math.hypot(n.x - x, n.z - z) < 1 && !(end && t.end) && (!best || t.rated < best.t.rated)) best = { t, end }; }
@@ -63,17 +71,29 @@ export function createRockies(seed, wide, at) {
   const inCell = (i, j) => ([x, z]) => Math.floor(x / CELL) === i && Math.floor(z / CELL) === j;
 
   return {
-    roam: true, start, startFrom: at => from(net.node(...at)), half: HALF, hint: 'Follow any trail. Signs at the junctions say where they go', height: (x, z) => heightOf(x, z, true, true), drawn: (x, z) => heightOf(x, z, false, true), far: (x, z) => heightOf(x, z, false, false),
+    roam: true, start, startFrom(at) { under = null; return from(net.node(...at)); }, half: HALF, hint: 'Follow any trail. Signs at the junctions say where they go', height, open: (x, z) => heightOf(x, z, true, true), drawn: (x, z) => heightOf(x, z, false, true), far: (x, z) => heightOf(x, z, false, false),
+    /** The cave the truck is in or about to enter, or null. */
+    get under() { return under; },
+    /** Says where the truck is now, so that it goes into the mountain and not over it. h: how high its wheels stand. */
+    go(x, z, h) {
+      if (under?.holds(x, z, h, true)) return;
+      under = null; for (const t of net.close(x, z, 30)) if (t.cave?.holds(x, z, h, false)) under = t.cave;
+    },
+    /** Height of a cave's floor, undefined out in the open. */
+    floor,
+    /** The caves that are known and come within far metres of a place. */
+    caves: (x, z, far) => net.close(x, z, far).filter(({ cave: c }) => c && c.box[0] - far < x && c.box[1] + far > x && c.box[2] - far < z && c.box[3] + far > z).map(t => t.cave),
     near, zone, sites, bumps, luck, lies, place, net, treeline: TREELINE, elevation, slopeAt, nearest,
     /** For what is the same on all endless ground: how much woods and snow. */
     country(x, z) { const h = bare(x, z), q = zone(x, z, h, slopeAt(x, z)); return { forest: Math.max(q.wood, q.meadow), rock: q.alpine, desert: 0, snow: q.snow }; },
     ahead: (x, z, far, ms) => net.ahead(x, z, far, ms),
     edge: (x, z) => near(x, z).d - HALF,
     ground(x, z) {
-      const p = near(x, z), on = shoulder(p.d) > 0.5 ? lies(p) : null, h = bare(x, z);
+      const p = near(x, z), on = shoulder(p.cave ? Math.abs(p.y) : p.d) > 0.5 ? lies(p) : null, h = bare(x, z);
       if (on?.mud > 0.5) return { soil: 'bog', deep: 0.25 * on.mud, grip: GRIP.bog };
       if (on?.wood) return { soil: 'loam', deep: 0, grip: LOG, wood: true };
       if (on?.rock > 0.4) return { soil: 'gravel', deep: 0, grip: GRIP.rock };
+      const cave = p.trail?.cave, deep = cave && p.d < 6 ? cave.depth(p.s) : -9; if (deep > -4 && (p.cave || deep <= 0)) return { soil: 'gravel', deep: 0, grip: cave.style === 'mine' || deep < 7 ? GRIP.gravel : 0.72 }; // packed rubble, or bare damp limestone. No ruts from 4 m before the mouth on: their picture is laid over the ground as it is seen from above, which is the mountain there
       if (p.d < HALF + 0.5) return h > TREELINE - 60 || p.trail.kind === 'shelf' ? { soil: 'gravel', deep: 0.02, grip: GRIP.gravel } : { soil: 'loam', deep: on?.worn > 0.5 ? 0.06 : 0.02, grip: GRIP.dirt };
       const q = zone(x, z, h, slopeAt(x, z));
       if (q.snow > 0.5) return { soil: 'snow', deep: 0.22, grip: 0.28 };
@@ -107,6 +127,7 @@ export function createRockies(seed, wide, at) {
     fill(i, j) {
       const trees = [], solid = [], rocks = [], logs = [], signs = [], x0 = i * CELL, z0 = j * CELL, cx = x0 + CELL / 2, cz = z0 + CELL / 2, mid = nearest(cx, cz), WAYSIDE = mid.d < 72, SIDE = 9, GAP = CELL / SIDE;
       const clear = [], inside = inCell(i, j); // old mines and cabins
+      for (const t of net.close(cx, cz, 60)) if (t.cave) for (const m of t.cave.mouths) clear.push([m.x, m.z, 5], [m.x + Math.cos(m.way) * 5, m.z + Math.sin(m.way) * 5, 7.5], [m.x + Math.cos(m.way) * 12, m.z + Math.sin(m.way) * 12, 5]); // nothing hangs into a mouth
       for (const t of net.close(cx, cz, 260)) if (t.end === 'mine' ? Math.hypot(t.b.x - cx, t.b.z - cz) < 280 : net.close(cx, cz, 70).includes(t)) { const own = sites(t); for (const c of own.clear) if (Math.hypot(c[0] - cx, c[1] - cz) < c[2] + CELL) clear.push(c); for (const { x, z, r } of own.solid) if (inside([x, z])) solid.push({ x: x * METRE, z: z * METRE, r: r * METRE }); }
       const cleared = (x, z) => clear.some(([u, v, r]) => Math.hypot(u - x, v - z) < r);
       const put = (kind, x, z, tall, tint, bush, k, y = heightOf(x, z, true, true)) => trees.push({ x: x * METRE, y: y * METRE - (bush ? 0.07 * tall * METRE : 0.5), z: z * METRE, kind, tall: tall * METRE, turn: luck(i, j, k + 5) * 6.283, tint: [...tint.map(v => v * (0.86 + 0.3 * luck(i, j, k + 7))), 0], bush, rank: luck(i, j, k + 6) });

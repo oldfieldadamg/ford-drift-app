@@ -1,6 +1,7 @@
 // The trails of the Endless Rockies. Junctions lie on a wide, uneven net over the map, and between two of them a trail is laid the way a road builder would do it: the cheapest way over the mountain, where climbing costs more the steeper it gets, so that it winds along the slopes and turns back on itself where they are too steep.
 // Each is worked out when the truck comes near and is always the same for the same seed. What lies on them: endless-obstacles.js.
 // Metres; s along a trail, y to the right of its middle.
+import { boreInto, boreThrough, COVER, createCave, FACE, STRAIGHT } from './endless-caves.js';
 import { ease } from './endless-kit.js';
 import { createObstacles } from './endless-obstacles.js';
 import { clamp } from './util.js';
@@ -83,10 +84,10 @@ function rounded(way) {
   return even(Array.from(line.x, (v, i) => [v, line.z[i]]));
 }
 
-/** How high a trail lies at each of its points: the ground there without its bumps, never steeper than MOST, and at both ends as high as the junction. */
+/** How high a trail lies at each of its points: the ground there without its bumps, never steeper than MOST, and at both ends as high as the junction. under(k): its height where it runs under the mountain. */
 const MOST = 0.27, PAD = 16; // metres around a junction that are level
-function graded({ x, z, n, step }, natural, ha, hb) {
-  const raw = Float64Array.from(x, (v, i) => natural(v, z[i])), soft = new Float64Array(n), up = new Float64Array(n), low = new Float64Array(n), R = 6;
+function graded({ x, z, n, step }, natural, ha, hb, under = () => undefined) {
+  const raw = Float64Array.from(x, (v, i) => under(i) ?? natural(v, z[i])), soft = new Float64Array(n), up = new Float64Array(n), low = new Float64Array(n), R = 6;
   for (let i = 0; i < n; i++) { let sum = 0, w = 0; for (let k = Math.max(0, i - R); k <= Math.min(n - 1, i + R); k++) { const q = R + 1 - Math.abs(k - i); sum += raw[k] * q; w += q; } soft[i] = sum / w; }
   const flat = Math.ceil(PAD / step); for (let i = 0; i <= flat && i < n; i++) { soft[i] = ha; soft[n - 1 - i] = hb; }
   const by = Math.max(MOST * step, 1.05 * Math.abs(ha - hb) / Math.max(1, n - 1 - 2 * flat));
@@ -100,13 +101,14 @@ function graded({ x, z, n, step }, natural, ha, hb) {
 }
 
 const FIRST = ['Silver Queen', 'Ptarmigan', 'Columbine', 'Galena', 'Elkhorn', 'Lost Mule', 'Thunder', 'Copper King', 'Marmot', 'Paintbrush', 'Sourdough', 'Lantern', 'Bristlecone', 'Snowshoe', 'Red Cloud', 'Broken Axle', 'Gold Pan', 'Wild Iris', 'Stovepipe', 'Bear Paw', 'Powder House', 'Whistler', 'Tin Roof', 'Raven', 'Pack Rat', 'Bighorn', 'Mule Shoe', 'Last Dime', 'Aspen Bell', 'Rusty Nail', 'Windy', 'Blue Grouse', 'Prospect', 'Larkspur', 'Iron Kettle', 'Lone Fir', 'Coyote', 'Whiskey', 'Quartz', 'Hail Mary', 'Pine Marten', 'Dynamite', 'Homesteader', 'Shooting Star', 'Ore Bucket', 'Beaver Tail', 'Grubstake', 'Cloudburst', 'Lost Boot', 'Yellow Pine', 'Nine Lives', 'Porcupine', 'Moonshine', 'Granite', 'Old Glory', 'Jackrabbit', 'Lucky Strike', 'Badger', 'Cold Spring'];
-const LAST = { pass: ['Pass', 'Divide', 'Pass'], shelf: ['Shelf', 'Steps', 'Grade'], timber: ['Jeep Trail', 'Run', 'Cutoff'], creek: ['Gulch', 'Creek', 'Basin'], mine: ['Mine Road'], view: ['Overlook', 'Point', 'Lookout'] };
+const LAST = { pass: ['Pass', 'Divide', 'Pass'], shelf: ['Shelf', 'Steps', 'Grade'], timber: ['Jeep Trail', 'Run', 'Cutoff'], creek: ['Gulch', 'Creek', 'Basin'], mine: ['Mine Road'], view: ['Overlook', 'Point', 'Lookout'], cave: ['Cavern', 'Grotto', 'Cave'], tunnel: ['Tunnel'] };
 /** What lies on each kind of trail (endless-obstacles.js). */
 const ON = {
   pass: ['ledges', 'garden', 'stones', 'lean', 'stones', 'moguls'], shelf: ['ledges', 'steps', 'stones', 'ledges', 'garden'], timber: ['roots', 'logs', 'steps', 'garden', 'mud', 'ditch', 'ledges'],
-  creek: ['mud', 'ditch', 'roots', 'ruts', 'corduroy', 'stones'], mine: ['ruts', 'stones', 'ditch', 'steps'], view: ['stones', 'ledges', 'ruts', 'lean'],
+  creek: ['mud', 'ditch', 'roots', 'ruts', 'corduroy', 'stones'], mine: ['ruts', 'stones', 'ditch', 'steps'], view: ['stones', 'ledges', 'ruts', 'lean'], cave: ['stones', 'steps', 'garden', 'roots', 'ditch'], tunnel: ['ledges', 'stones', 'steps', 'garden', 'ruts', 'ditch'],
+  under: ['stones', 'steps', 'stones', 'ledges'], mouth: [],
 };
-export const KINDS = { pass: 'High pass', shelf: 'Shelf road', timber: 'Timber trail', creek: 'Valley trail', mine: 'Mine road', view: 'Overlook' };
+export const KINDS = { pass: 'High pass', shelf: 'Shelf road', timber: 'Timber trail', creek: 'Valley trail', mine: 'Mine road', view: 'Overlook', cave: 'Crystal cave', tunnel: 'Tunnel trail' };
 
 /** chance: from createChance(seed). natural(x, z): the mountain. tree: height from which on none grow. wide: of the map. */
 export function createNetwork({ luck, bumps }, natural, tree, wide) {
@@ -143,27 +145,44 @@ export function createNetwork({ luck, bumps }, natural, tree, wide) {
     if (!inside(i, j)) return undefined;
     if (which < 2) return inside(i + !which, j + which) && luck(i, j, 310 + which) < 0.8 ? { a: node(i, j), b: node(i + !which, j + which) } : undefined;
     if (luck(i, j, 312) > 0.72) return undefined;
-    const a = node(i, j), mine = luck(i, j, 313) < 0.5, others = [[plan(i, j, 0), 'b'], [plan(i, j, 1), 'b'], [plan(i - 1, j, 0), 'a'], [plan(i, j - 1, 1), 'a']].filter(([p]) => p).map(([p, k]) => Math.atan2(p[k].z - a.z, p[k].x - a.x)); let b, best = -Infinity; // to a mine on a mountainside, or as high up as there is a level place to look out from
+    const a = node(i, j), kind = luck(i, j, 313), mine = kind < 0.68, others = [[plan(i, j, 0), 'b'], [plan(i, j, 1), 'b'], [plan(i - 1, j, 0), 'a'], [plan(i, j - 1, 1), 'a']].filter(([p]) => p).map(([p, k]) => Math.atan2(p[k].z - a.z, p[k].x - a.x)); let b, best = -Infinity, cave; // into a mountain, to a mine on a mountainside, or as high up as there is a level place to look out from
     for (let k = 0; k < 26; k++) { const w = luck(i, j, 320 + k) * 6.28319, r = 230 + 300 * luck(i, j, 350 + k), x = a.x + Math.cos(w) * r, z = a.z + Math.sin(w) * r, h = natural(x, z), s = slope(x, z, 12), free = Math.min(1, ...others.map(o => apart(o, w))), v = (mine ? -Math.abs(s - 0.42) * 100 + (h - a.h) * 0.1 : h - a.h - 160 * Math.max(0, s - 0.12)) - 150 * (1 - free); if (v > best) { best = v; b = { x, z, h }; } }
+    if (kind < 0.42) for (let k = 0, most = 0; k < 40; k++) { const w = luck(i, j, 380 + k) * 6.28319, r = 170 + 340 * luck(i, j, 430 + k), v = 1 - Math.min(1, ...others.map(o => apart(o, w))), at = v < 0.3 && boreInto(a.x + Math.cos(w) * r, a.z + Math.sin(w) * r, natural, q => luck(i, j, 480 + q)); if (at && at.steep - 0.02 * Math.abs(at.t0 - 14) - v > most - 1) { most = at.steep - 0.02 * Math.abs(at.t0 - 14) - v + 1; cave = at; } }
+    if (cave) return { a, b: cave, end: 'cave', cave };
     if (!mine) b.h += 1.8; // filled up, not dug in: nothing stands in the view
     return { a, b, end: mine ? 'mine' : 'view' };
   }
   const middle = ({ a, b }) => [(a.x + b.x) / 2, (a.z + b.z) / 2];
 
-  function* build(key, i, j, which, { a, b, end }) {
-    const way = yield* findWay([a.x, a.z], [b.x, b.z], heightAt, sides(key, a, b)), line = rounded(way), n = line.n, h = graded(line, natural, a.h, b.h); yield;
+  /** The line of a trail that runs under the mountain, or nothing if that does not work out there. */
+  function dig(way, a, b, end, { i, j, points, hall, cover, levels: [ha, hb] = [] }, pick) {
+    const line = rounded(end ? [...way, ...points] : [...way.slice(0, i + 1), ...points, ...way.slice(j)]), { x, z, n, step } = line;
+    const closest = ([u, v]) => { let k = 0, least = Infinity; for (let q = 0; q < n; q++) { const d = Math.hypot(x[q] - u, z[q] - v); if (d < least) { least = d; k = q; } } return k; }, k0 = closest(points[0]), k1 = end ? n - 1 : closest(points.at(-1)); if (k1 - k0 < 50 / step) return undefined;
+    const from = end ? closest(way.at(-1)) : closest(way[i]), to = end ? n - 1 : closest(way[j]), h = graded(line, natural, a.h, b.h, end ? k => (k >= from ? b.h : undefined) : k => (k >= from && k <= to ? ha + (hb - ha) * (k - from) / (to - from) : undefined));
+    const cave = createCave({ key: 0, ...line, h }, { s0: k0 * step, s1: k1 * step, end: !!end, style: end || pick(3) < 0.35 ? 'natural' : 'mine', hall: end ? { ...hall, s: line.long - hall.from } : (k1 - k0) * step > 84 && cover > 19 ? { s: (k0 + k1) / 2 * step, half: 8.5 + 2.5 * pick(4), high: 8 + 2 * pick(5), reach: 15 + 5 * pick(6) } : null }, { bumps, luck });
+    for (const m of cave.mouths) for (const t of [-3, 5, 10]) { const [u, v] = cave.place(m.s + m.on * t); if (Math.abs((v - m.z) * Math.cos(m.way) - (u - m.x) * Math.sin(m.way)) > 0.35) return undefined; } // it has to go straight in
+    for (let k = k0; k <= k1; k++) { const deep = cave.depth(k * step); if (natural(x[k], z[k]) - h[k] < (deep < 6 ? COVER - 1.5 : cave.high(k * step) + 2)) return undefined; }
+    return { line, h, cave };
+  }
+
+  function* build(key, i, j, which, { a, b, end, cave: into }) {
+    const way = yield* findWay([a.x, a.z], [b.x, b.z], heightAt, sides(key, a, b)), pick = q => luck(i, j, 500 + 10 * which + q), hole = into || !end && pick(0) < 0.75 && boreThrough(way, natural, pick); yield;
+    const dug = hole && dig(way, a, b, end, hole, pick), line = dug ? dug.line : rounded(way), n = line.n, h = dug ? dug.h : graded(line, natural, a.h, b.h), under = k => !!dug && k > dug.cave.k0 && (dug.cave.end || k < dug.cave.k1); if (end === 'cave' && !dug) end = 'view'; yield;
+    if (end && Math.abs(b.h - a.h) > 0.29 * (line.long - 2 * PAD)) { trails.set(key, null); return undefined; } // too steep, with no room for bends
     let high = 0, aside = 0, steep = 0, top = 0; const grades = [];
-    for (let k = 1; k < n - 1; k++) { const { x, z } = line, tx = x[k + 1] - x[k - 1], tz = z[k + 1] - z[k - 1], l = Math.hypot(tx, tz), across = Math.abs(natural(x[k] - tz / l * 9, z[k] + tx / l * 9) - natural(x[k] + tz / l * 9, z[k] - tx / l * 9)) / 18; aside += across > 0.42; high += h[k] > tree; grades.push(Math.abs(h[k + 1] - h[k - 1]) / l); if (h[k] > h[top]) top = k; }
+    for (let k = 1; k < n - 1; k++) { if (under(k)) continue; const { x, z } = line, tx = x[k + 1] - x[k - 1], tz = z[k + 1] - z[k - 1], l = Math.hypot(tx, tz), across = Math.abs(natural(x[k] - tz / l * 9, z[k] + tx / l * 9) - natural(x[k] + tz / l * 9, z[k] - tx / l * 9)) / 18; aside += across > 0.42; high += h[k] > tree; grades.push(Math.abs(h[k + 1] - h[k - 1]) / l); if (h[k] > h[top]) top = k; }
     grades.sort((p, q) => p - q); steep = grades[Math.floor(grades.length * 0.9)]; high /= n; aside /= n;
-    const kind = end || (high > 0.3 ? 'pass' : aside > 0.3 ? 'shelf' : steep < 0.13 && luck(i, j, 330 + which) < 0.6 ? 'creek' : 'timber');
-    const rated = clamp(Math.round(1.2 + 9 * steep + 3.5 * aside + (kind === 'timber' ? 1.5 : 0) + 3.4 * (luck(i, j, 334 + which) - 0.25)), 2, 8), hard = (rated - 2) / 6, own = i * 977 + j * 3491 + which * 131;
+    const kind = end || (dug ? 'tunnel' : high > 0.3 ? 'pass' : aside > 0.3 ? 'shelf' : steep < 0.13 && luck(i, j, 330 + which) < 0.6 ? 'creek' : 'timber');
+    const rated = clamp(Math.round(1.2 + 9 * steep + 3.5 * aside + (kind === 'timber' || kind === 'cave' ? 1.5 : 0) + 3.4 * (luck(i, j, 334 + which) - 0.25)), 2, 8), hard = (rated - 2) / 6, own = i * 977 + j * 3491 + which * 131;
     const names = LAST[kind], name = `${FIRST[(i * 7 + j * 17 + which * 23 + Math.floor(luck(0, 0, 340) * 59)) % FIRST.length]} ${names[Math.floor(luck(i, j, 341 + which) * names.length)]}`;
     const trail = { key, name, kind, rated, a, b, end, ...line, h, top, first: 26, last: line.long - (end ? 30 : 26) };
+    if (dug) trail.cave = createCave(trail, dug.cave, { bumps, luck });
+    const { cave } = trail, landAt = s => { if (!cave) return kind; const deep = cave.depth(s); return deep < -9 ? kind : deep < 16 || cave.open(s) > 0 || cave.end && s > cave.hall.s ? 'mouth' : 'under'; };
     trail.box = [Math.min(...line.x), Math.max(...line.x), Math.min(...line.z), Math.max(...line.z)];
-    trail.obstacles = createObstacles({ luck: (p, q, r) => luck(p + own, q, r), bumps }, () => kind, trail.first, { kinds: ON, hard: () => hard, until: trail.last, gap: 95 - 62 * hard });
+    trail.obstacles = createObstacles({ luck: (p, q, r) => luck(p + own, q, r), bumps }, landAt, trail.first, { kinds: ON, hard: () => hard, until: trail.last, gap: 95 - 62 * hard });
     // which squares of the map it touches, and with which of its points
     const last = new Map();
-    for (let k = 0; k < n; k++) for (let p = Math.floor((line.x[k] - REACH) / SQUARE); p <= Math.floor((line.x[k] + REACH) / SQUARE); p++) for (let q = Math.floor((line.z[k] - REACH) / SQUARE); q <= Math.floor((line.z[k] + REACH) / SQUARE); q++) {
+    for (let k = 0; k < n; k++) if (!under(k)) for (let p = Math.floor((line.x[k] - REACH) / SQUARE); p <= Math.floor((line.x[k] + REACH) / SQUARE); p++) for (let q = Math.floor((line.z[k] - REACH) / SQUARE); q <= Math.floor((line.z[k] + REACH) / SQUARE); q++) {
       if (Math.hypot(Math.max(p * SQUARE - line.x[k], 0, line.x[k] - (p + 1) * SQUARE), Math.max(q * SQUARE - line.z[k], 0, line.z[k] - (q + 1) * SQUARE)) > REACH) continue;
       const s = p * 65536 + q, run = last.get(s); if (run && run.to === k - 1) { run.to = k; continue; }
       const fresh = { trail, from: k, to: k }; last.set(s, fresh); const list = squares.get(s); if (list) list.push(fresh); else squares.set(s, [fresh]);
@@ -210,15 +229,16 @@ export function createNetwork({ luck, bumps }, natural, tree, wide) {
     if (wait) need(x, z);
     const runs = squares.get(Math.floor(x / SQUARE) * 65536 + Math.floor(z / SQUARE)); let LO = -Infinity, HI = Infinity, dl = 1e9, dh = 1e9; best.clear();
     if (runs) for (const { trail, from, to } of runs) {
-      const { x: X, z: Z, h, step, n } = trail; let b = best.get(trail);
+      const { x: X, z: Z, h, step, n, cave } = trail; let b = best.get(trail);
       for (let k = from; k <= to; k++) {
         const ax = x - X[k], az = z - Z[k]; let d = Math.sqrt(ax * ax + az * az), t = 0, r = h[k];
         if (d > REACH) continue;
-        if (k < n - 1) { const vx = X[k + 1] - X[k], vz = Z[k + 1] - Z[k]; t = clamp((ax * vx + az * vz) / (vx * vx + vz * vz), 0, 1); const ex = ax - vx * t, ez = az - vz * t; d = Math.sqrt(ex * ex + ez * ez); r += (h[k + 1] - r) * t; }
-        if (k === 0 && t === 0 || k === n - 1) d = Math.max(0, d - (k && trail.end ? YARD[trail.end] : ROOM));
+        const mouth = cave && (k === cave.k0 ? 1 : k === cave.k1 ? -1 : 0);
+        if (k < n - 1 && mouth !== 1) { const vx = X[k + 1] - X[k], vz = Z[k + 1] - Z[k]; t = clamp((ax * vx + az * vz) / (vx * vx + vz * vz), 0, 1); const ex = ax - vx * t, ez = az - vz * t; d = Math.sqrt(ex * ex + ez * ez); r += (h[k + 1] - r) * t; }
+        if (k === 0 && t === 0 || k === n - 1 && !cave?.end) d = Math.max(0, d - (k && trail.end ? YARD[trail.end] : ROOM));
         if (!b) best.set(trail, b = { d: Infinity, k: 0, t: 0 });
         if (d < b.d) { b.d = d; b.k = k; b.t = t; }
-        const off = Math.max(0, d - HALF - 0.5), ends = d > 40 ? 90 * ease((d - 40) / 30) : 0, lo = r - off * FILL - ends, hi = r + off * CUT + ends;
+        const off = Math.max(0, d - HALF - 0.5), ends = d > 40 ? 90 * ease((d - 40) / 30) : 0, lo = r - off * FILL - ends, hi = r + off * (mouth && off ? CUT + (FACE - CUT) * ease(1.4 * (ax * (X[k + mouth] - X[k]) + az * (Z[k + mouth] - Z[k])) / Math.hypot(ax, az) / step) : CUT) + ends;
         if (lo > LO) { LO = lo; dl = off; } if (hi < HI) { HI = hi; dh = off; }
       }
     }
@@ -231,5 +251,7 @@ export function createNetwork({ luck, bumps }, natural, tree, wide) {
     const p = Math.max(0, k - 1), m = Math.min(trail.n - 1, k + 2);
     return [x[k] + (x[k + 1] - x[k]) * t, z[k] + (z[k + 1] - z[k]) * t, Math.atan2(z[m] - z[p], x[m] - x[p]), h[k] + (h[k + 1] - h[k]) * t];
   }
-  return { around, place, ahead, node, need, ready, close, changed, trails, wanted, slope };
+  /** What the dead end at a junction leads to: 'cave', 'mine', 'view' or nothing. */
+  const leads = (i, j) => plan(i, j, 2)?.end;
+  return { around, place, ahead, node, leads, need, ready, close, changed, trails, wanted, slope };
 }

@@ -35,26 +35,40 @@ function things(land) {
   return { cell, grid: { get: key => { const k = key.indexOf(','); return hits(key, +key.slice(0, k), +key.slice(k + 1)); } } };
 }
 
+/** What stops a truck in the Rockies: in a cave its walls, and nothing of what stands on the mountain above it. */
+function wallsOf(land, grid) {
+  const of = new WeakMap(), none = [];
+  return {
+    get(key) {
+      const { under } = land; if (!under) return grid.get(key);
+      let own = of.get(under);
+      if (!own) { of.set(under, own = new Map()); for (const o of under.solid.map(({ x, z, r }) => ({ t: 0, x: x * METRE, z: z * METRE, r: r * METRE }))) for (let i = Math.floor((o.x - o.r) / HIT); i <= Math.floor((o.x + o.r) / HIT); i++) for (let j = Math.floor((o.z - o.r) / HIT); j <= Math.floor((o.z + o.r) / HIT); j++) { const k = `${i},${j}`; if (!own.has(k)) own.set(k, []); own.get(k).push(o); } }
+      const inside = own.get(key), beside = (grid.get(key) || none).filter(o => { const p = under.at(o.x / METRE, o.z / METRE); return under.depth(p.s) < -1 || Math.abs(p.y) > 16; });
+      return inside ? inside.concat(beside) : beside;
+    },
+  };
+}
+
 const ABOUT = {
   endlessdunes: { name: 'Endless Dunes', air: 2, stars: 2, theme: 'endlessdunes', desc: 'Sugar sand as far as you drive, new each time you start from the menu. Climb the long side of a dune, fly off its crest, or thread the gaps between them. Whoops wait on the flats, and the dunes grow the further out you go. Counts distance, average speed, flips and airtime.' },
   endlesstrail: { name: 'Endless Trail', stars: 2, theme: 'endlesstrail', desc: 'One trail that never ends, new each time you start from the menu: through deep woods, over red rock, across high desert and into the snow. Ledges, logs, mud, rock gardens and side slopes come closer together the further you get. Counts distance, average speed and flips.' },
-  endlessrockies: { name: 'Endless Rockies', stars: 3, theme: 'endlessrockies', desc: 'High mountains to roam as you like. Trails branch off at every junction: shelf roads, passes above the trees, old mine roads, lookouts. A sign gives the name, the rating and the miles of each. Drive one to put it on your map, and drive all of it to finish it. The mountains and what you have found stay until you ask for new ones.' },
+  endlessrockies: { name: 'Endless Rockies', stars: 3, theme: 'endlessrockies', desc: 'High mountains to roam as you like. Trails branch off at every junction: shelf roads, passes above the trees, old mine roads, lookouts, tunnels and caves with crystal halls. A sign gives the name, the rating and the miles of each. Drive one to put it on your map, and drive all of it to finish it. The mountains and what you have found stay until you ask for new ones.' },
 };
 
 const MAKE = { endlessdunes: createDunes, endlesstrail: createTrail, endlessrockies: createRockies };
 /** A track for the game. id: of ABOUT. seed: a whole number; the same one makes the same ground. at: the junction where a run in the Rockies goes on. */
 export function endlessTrack(id, seed, at) {
   const land = MAKE[id](seed, WIDE, at), { cell, grid } = things(land), none = [], units = f => (x, y) => f(x / METRE, y / METRE) * METRE;
-  const height = units(land.height), [x, z] = land.start.map(v => v * METRE), size = WIDE * METRE;
+  const height = units(land.height), open = land.open ? units(land.open) : height, walls = land.roam && wallsOf(land, grid), [x, z] = land.start.map(v => v * METRE), size = WIDE * METRE;
   return {
     ...ABOUT[id], width: 2 * land.half * METRE, surf: 'dirt', ww: size, wh: size, practice: true, crawl: true, tags: ['off'], course: true,
     ctrl: [0, 1, 2, 3, 4, 5].map(k => [x + k * 60, z]), branches: none, feat: none, // a line for whatever asks for one
     elev: { f: height, raw: height, x0: 0, z0: 0, G: 16, nx: 0, nz: 0 },
     ground: (px, py) => land.ground(px / METRE, py / METRE),
     survey: { exact: units(land.edge), drawn: units(land.drawn || land.height), edge: { x0: 0, z0: 0, G: METRE / 4, nx: WIDE * 4, nz: WIDE * 4 } },
-    colG: grid, colL: none, colC: HIT,
+    colG: walls || grid, colL: none, colC: HIT,
     endless: {
-      ...land, id, seed, cell, cellWide: CELL, step: land.roam ? roamStep : tripStep,
+      ...land, get under() { return land.under || null; }, outside: open, id, seed, cell, cellWide: CELL, METRE, step: land.roam ? roamStep : tripStep,
       /** at: a junction of the Rockies to go on from. */
       startAt(at) { if (!at || !land.startFrom) return [x, z, land.start[2]]; const [u, v, way] = land.startFrom(at); return [u * METRE, v * METRE, way]; },
       /** Where RECOVER puts a truck: [x, y, heading]. */
