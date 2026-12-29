@@ -20,7 +20,9 @@ To film them again after a new look of car or track, with a build in `<site>`:
     node tools/hero/film.mjs <site> <frames> on tall 0      # shots 0 and 1, for on and off, tall and wide: 8 films, 2 to 4 min each here
     sh tools/hero/encode.sh <frames> on tall                # joins shots 0 and 1, needs ffmpeg
 
-`tools/hero/shots.mjs` has cars, places and camera moves, `boulders.mjs` the rock under the Raptor R, `scout.mjs` takes stills of possible places.
+`tools/hero/shots.mjs` has cars, places and camera moves, `boulders.mjs` the rock under the Raptor R, `scout.mjs` takes stills of possible places and prints the load on each wheel (`hubs`: right front, left front, right rear, left rear, in N).
+
+The Raptor R has its right front wheel up on a rock and the other three on the ground (Adam, Dec 29: a wheel in the air "looks incompetent"). The rock is 0.4 m high; at 0.68 m the right rear wheel carried nothing and hung. No loose rock stands where it hides a tyre from the camera.
 
 ## Game types
 
