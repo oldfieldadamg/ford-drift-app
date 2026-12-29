@@ -76,7 +76,7 @@ test('the braking zones follow the brakes and the settings', () => {
 test('after RECOVER the car stands still until the driver does something', () => {
   for (const want of [{ mode: 'drift' }, { mode: 'drift', track: 'skid' }, { mode: 'ta' }, { mode: 'ta', track: 'offroad' }, { mode: 'ta', track: 'offroad', car: TRUCK }]) {
     const sim = started(want);
-    drive(sim, 5, t => ({ throttle: 1, steer: want.mode === 'drift' && t > 2 ? 0.6 : 0 }));
+    drive(sim, 5, t => ({ throttle: 1, steer: want.mode === 'drift' && t > 3 ? 0.6 : 0 })); // in the slide, but not yet at the barrier
     assert.ok(sim.state.sp * MPH > 15, `${JSON.stringify(want)}: only ${(sim.state.sp * MPH).toFixed(0)} mph`);
     sim.reset();
     const { x, y } = sim.state;

@@ -9,8 +9,8 @@ const REAR = ['mustang', ...Object.values(data.cars).filter(p => (p.drive || 'rw
 const slip = c => Math.abs(Math.atan2(c.vy * Math.cos(c.a) - c.vx * Math.sin(c.a), c.vx * Math.cos(c.a) + c.vy * Math.sin(c.a))) * DEG;
 
 /** Drives for some seconds. input: time => pedals and steering. see: called after every step. */
-function drive({ car = 'mustang', mode = 'drift', track = 'skid', mph = 0, seconds, as48 = false, input, see = () => {} }) {
-  const sim = createSim({ ...data, anyCar: true, as48, save: { padLayout: 'open', opts: { time: 0 } }, random: seeded(7), onEvent(type, d) { if (type === 'error') throw d.error; } });
+function drive({ car = 'mustang', mode = 'drift', track = 'skid', mph = 0, seconds, as48 = false, help, input, see = () => {} }) {
+  const sim = createSim({ ...data, anyCar: true, as48, save: { padLayout: 'open', opts: { time: 0, ...(help != null && { csHelp: help }) } }, random: seeded(7), onEvent(type, d) { if (type === 'error') throw d.error; } });
   sim.start({ car, track, mode });
   const c = sim.state;
   Object.assign(c, { cd: 0, vx: mph / MPH * Math.cos(c.a), vy: mph / MPH * Math.sin(c.a) });
@@ -47,6 +47,20 @@ for (const car of REAR) {
     assert.ok(little.turned > 5 && little.turned < 22, `5% turned it ${little.turned} degrees`);
     assert.ok(more.turned > 1.5 * little.turned && full.turned > more.turned, `turned ${little.turned}, ${more.turned} and ${full.turned} degrees`);
     assert.ok(full.wheels > 60 && full.turned > 45, `full steering: wheels ${full.wheels}, turned ${full.turned}`);
+  });
+}
+
+for (const car of REAR) {
+  test(`${car}: the counter-steer help does not make a gentle turn at 20 to 30 mph much sharper`, () => {
+    const turned = (mph, help) => { // degrees in a second and a half of 10% steering at a steady speed
+      let from;
+      const c = drive({ car, mph, help, seconds: 2, input: (t, s) => ({ throttle: Math.max(0, Math.min(1, 0.15 + (mph - s.sp * MPH) * 0.15)), steer: t < 0.5 ? 0 : 0.1 }), see(s) { from ??= s.a; } });
+      return (c.a - from) * DEG;
+    };
+    for (const mph of [20, 30]) {
+      const by = turned(mph, 0.9) / turned(mph, 0);
+      assert.ok(by > 0.9 && by < 1.8, `at ${mph} mph it turned ${by} times as far as without help`); // once 2 times at 20 mph, and more at 30
+    }
   });
 }
 
