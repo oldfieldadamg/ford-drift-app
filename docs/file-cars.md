@@ -23,7 +23,7 @@ The files are not in the repo. Whose they are stands in `credit` of `app/data/ca
 - `tools/pictured-car.mjs` is shared: it reads a file, sorts its pieces by material and by the colour they have in the file's picture (`looks`), leaves out what nobody can see, thins out the rest and writes the car (`makeCar`) and its cabin (`makeCabin`). To use a better file later: a new script with new `looks`, the rest stays.
 - **Size, wheels and mounts are those of the first copies** (`app/data/cars/<id>.json`): 9.838, 9.986 and 10.44 units in a metre. So the driving, the off-road accessories (`physics/truck-mounts.js`) and the marks of a rolled truck (`physics/body-marks.js`) stay right. The shapes are the same, only finer.
 - Grilles, lamps, badges and stripes are drawn from the file as seen from front, back, above or the side (`views`), all in one picture for each car. The Mustangs' badges are only relief in their files; `carved()` cuts them out.
-- Cabins: buttons with their signs and seams keep the file's own picture and relief (`RELIEF`, material 13: colour in the upper half of the picture, directions in the lower). Leather, suede, carbon, carpet are those of `core/cloth-kinds.js`.
+- Cabins: buttons with their signs and seams keep the file's own picture and relief (`RELIEF`, material 15: colour in the upper half of the picture, directions in the lower). Leather, suede, carbon, carpet are those of `core/cloth-kinds.js`.
 - Doors, hoods and lids are pieces of their own (`panels` in the model's .json), for damage later; the Mach 1's file has its trunk lid in one piece with the body.
 - Calipers do not turn with the wheels (`cal0` to `cal3`), and the Bronco's rear axle hangs between its wheels (`axle`, `render/axle.js`).
 

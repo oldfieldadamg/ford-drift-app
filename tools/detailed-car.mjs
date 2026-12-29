@@ -6,7 +6,7 @@ import { withPoints } from '../app/src/core/lighter.js';
 import { shellsOf } from './glb-full.mjs';
 import { viewer } from './seen.mjs';
 
-export const PLAIN = 0, PAINT = 1, LIGHT = 2, TAIL = 3, GLASS = 4, METAL = 10, PICTURE = 11, COAT = 12, RELIEF = 13, CLOTH = CLOTHS; // CLOTH.leather and so on, see app/src/core/cloth-kinds.js
+export const PLAIN = 0, PAINT = 1, LIGHT = 2, TAIL = 3, GLASS = 4, METAL = 10, PICTURE = 11, COAT = 12, RELIEF = 15, CLOTH = CLOTHS; // CLOTH.leather and so on, see app/src/core/cloth-kinds.js
 /** Game units in a metre: a speed of 1 is 0.22 mph. */
 export const K = 0.22 ** -1 / 0.44704;
 export const ready = MeshoptSimplifier.ready;
