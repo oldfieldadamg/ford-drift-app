@@ -4,7 +4,7 @@ import { CANOPY, CANOPY_WIDE, CAR_SUN, throughCanopy } from '../world/canopy.js'
 import { createGrime } from './grime.js';
 import { tyreMaterial } from './tyre.js';
 
-export const PLAIN = 0, PAINT = 1, LIGHT = 2, TAIL = 3, GLASS = 4, METAL = 10, PICTURE = 11, COAT = 12; // PICTURE: see car-pictures.js. COAT: lacquer over colours of the model's own, such as a livery, and over its picture
+export const PLAIN = 0, PAINT = 1, LIGHT = 2, TAIL = 3, GLASS = 4, METAL = 10, PICTURE = 11, COAT = 12, RELIEF = 13; // PICTURE: see car-pictures.js. RELIEF: its picture with the relief below it, only in cabins. COAT: lacquer over colours of the model's own, such as a livery, and over its picture
 /** Colours in the car files are screen values; the graphics card wants light: 0-255 to 0-65535. */
 export const LINEAR = Uint16Array.from({ length: 256 }, (_, i) => Math.round((i / 255) ** 2.2 * 65535));
 

@@ -22,7 +22,7 @@ After a change to a car's model: `node tools/car-shade.mjs <id>`, then `node --t
 
 Repairs when the cars are exported (`tools/export-cars.mjs`, nothing of it runs in the game):
 
-- `ROUGH`, `core/smooth-panels.js` (Mach 1, GT3 RS, GTD): the open edges of the panels are straightened (Taubin's smoothing, which does not shrink them), at most 1.4 cm a point; corners stay. The directions of paint and trims are worked out again, so dents of light beside the gaps are gone.
+- `ROUGH`, `core/smooth-panels.js` (GT3 RS; also the Mach 1 and the GTD until they were made again from their files, `docs/file-cars.md`): the open edges of the panels are straightened (Taubin's smoothing, which does not shrink them), at most 1.4 cm a point; corners stay. The directions of paint and trims are worked out again, so dents of light beside the gaps are gone.
 - `UNEVEN`, `core/smooth-glass.js`: the panes of these five cars have two sides, often in the very same place, and mirrored everything twice; only the outer one stays. Where a pane shares points with its narrow edge, the pane's direction counts; before, its rim mirrored the sky as a ragged bright line.
 - `HOLES`, `core/patch-holes.js` (Dark Horse): the model lacks triangles in the trunk lid under the wing, along the lower edge of the rear panel and between the tail lamps, also in v4.8. A sheet just below the skin closes them.
 - `SMEARS` (Raptor R): stickers without their picture, a red smear on each side of the bed and one inside it, are left out.
@@ -46,6 +46,6 @@ After a change: `node tools/car-shade.mjs redbull_rb22_2026`, `node --test app/t
 
 ## What is still behind CarX
 
-- Shapes: the triangles of the Mach 1, GT3 RS and GTD were thinned out roughly before we got the models. The gaps are straighter now, but not as even as on a finely made model; a better one would replace the repair.
+- Shapes: the triangles of the GT3 RS were thinned out roughly before we got the model (the Mach 1 and the GTD, too, but these are made from their files now). The gaps are straighter now, but not as even as on a finely made model; a better one would replace the repair.
 - Small things: number plates of the Fords are blank, no stickers except on the F1 car, no wear, no engine behind the grille.
 - Number of cars: 11, and new ones need models that we may publish.

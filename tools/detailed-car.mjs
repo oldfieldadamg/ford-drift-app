@@ -6,7 +6,7 @@ import { withPoints } from '../app/src/core/lighter.js';
 import { shellsOf } from './glb-full.mjs';
 import { viewer } from './seen.mjs';
 
-export const PLAIN = 0, PAINT = 1, LIGHT = 2, TAIL = 3, GLASS = 4, METAL = 10, PICTURE = 11, COAT = 12, CLOTH = CLOTHS; // CLOTH.leather and so on, see app/src/core/cloth-kinds.js
+export const PLAIN = 0, PAINT = 1, LIGHT = 2, TAIL = 3, GLASS = 4, METAL = 10, PICTURE = 11, COAT = 12, RELIEF = 13, CLOTH = CLOTHS; // CLOTH.leather and so on, see app/src/core/cloth-kinds.js
 /** Game units in a metre: a speed of 1 is 0.22 mph. */
 export const K = 0.22 ** -1 / 0.44704;
 export const ready = MeshoptSimplifier.ready;
@@ -145,6 +145,21 @@ export function roundTyre(bit, share = 0.805) {
     });
   }
   return { node: bit.node, mat: PLAIN, col: [0.05, 0.05, 0.053], pos: Float32Array.from(pos), nor: Float32Array.from(nor), idx: Uint32Array.from(idx) };
+}
+
+/** How many metres of the real thing one repeat of a pattern covers. */
+const REPEAT = { [CLOTH.leather]: 0.108, [CLOTH.holes]: 0.08, [CLOTH.rug]: 0.08, [CLOTH.suede]: 0.09, [CLOTH.mesh]: 0.05, [CLOTH.carbon]: 0.026, [CLOTH.belt]: 0.044, [CLOTH.tweed]: 0.036 };
+/** The pattern of a fine surface laid on from the nearest of three sides. */
+export function clothed(b) {
+  const wide = REPEAT[b.mat];
+  if (!wide) return [b];
+  const sides = [[], [], []], p = i => [b.pos[i * 3], b.pos[i * 3 + 1], b.pos[i * 3 + 2]];
+  for (let t = 0; t < b.idx.length; t += 3) { const [q, r, s] = [0, 1, 2].map(j => p(b.idx[t + j])), e = r.map((v, j) => v - q[j]), f = s.map((v, j) => v - q[j]), n = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]].map(Math.abs); sides[n.indexOf(Math.max(...n))].push(b.idx[t], b.idx[t + 1], b.idx[t + 2]); }
+  return sides.flatMap((idx, a) => {
+    if (!idx.length) return [];
+    const c = only(b, idx), [u, v] = [[2, 1], [0, 2], [0, 1]][a], { low } = box(c.pos), from = k => Math.floor(low[k] / wide);
+    return [{ ...c, tiles: true, uv: Float32Array.from({ length: c.pos.length / 3 * 2 }, (_, i) => { const k = i % 2 ? v : u; return (c.pos[(i >> 1) * 3 + k] / wide - from(k)) / TILES; }) }];
+  });
 }
 
 /** Pictures of the file as { width, height, data }, read by a browser. */
