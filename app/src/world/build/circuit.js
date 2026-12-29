@@ -268,7 +268,7 @@ function woodsOf({ trees: g }) {
 /** In a town: would the crown of a tree stand in a wall, a sign, a traffic light or a street lamp, or a low one over the road? r: its radius, d: from the trunk to the road. */
 function inTheWay(X, x, z, r, d) {
   const near = (px, pz, more) => Math.hypot(px - x, pz - z) < r + more;
-  return d < r || X.poles.some(p => near(p[0], p[1], 32)) || X.signals.some(l => near(l[0], l[2], 4)) || X.boards.some(({ corners: [a, b] }) => near((a[0] + b[0]) / 2, (a[2] + b[2]) / 2, Math.hypot(a[0] - b[0], a[2] - b[2]) / 2)) || X.lamps.some(p => near(p[0], p[1], 26)) || X.walls(x, z, r * 0.85);
+  return d < r || X.poles.some(p => near(p[0], p[1], 32)) || X.signals.some(l => near(l[0], l[2], 4)) || X.boards.some(({ corners: [a, b] }) => near((a[0] + b[0]) / 2, (a[2] + b[2]) / 2, Math.hypot(a[0] - b[0], a[2] - b[2]) / 2)) || X.lamps.some(p => near(p[0], p[1], 26)) || X.inWall(x, z, r * 0.85);
 }
 
 const MOST = 20000;
@@ -341,7 +341,7 @@ export function buildCircuit(X) {
   for (const b of rec.b) { const c = Math.cos(b[4]), s = Math.sin(b[4]); for (let u = -b[2]; u <= b[2]; u += 14) for (let v = -b[3]; v <= b[3]; v += 14) mark(b[0] + u * c + v * s, b[1] - u * s + v * c); }
   for (const [, , flat] of X.map.buildings) { const p = pairs(flat), xs = p.map(q => q[0]), zs = p.map(q => q[1]); for (let x = Math.min(...xs); x < Math.max(...xs); x += 20) for (let z = Math.min(...zs); z < Math.max(...zs); z += 20) if (inPolygon(p, x, z)) mark(x, z); }
   const clear = (x, z) => [-9, 9].every(u => [-9, 9].every(v => !spots.has(`${Math.floor((x + u) / 24)},${Math.floor((z + v) / 24)}`)));
-  X.walls = (x, z, r) => [0, 1, 2, 3, 4, 5, 6, 7].some(k => spots.has(`${Math.floor((x + r * Math.cos(k * Math.PI / 4)) / 24)},${Math.floor((z + r * Math.sin(k * Math.PI / 4)) / 24)}`));
+  X.inWall = (x, z, r) => [0, 1, 2, 3, 4, 5, 6, 7].some(k => spots.has(`${Math.floor((x + r * Math.cos(k * Math.PI / 4)) / 24)},${Math.floor((z + r * Math.sin(k * Math.PI / 4)) / 24)}`));
   X.free = (x, z, room = 0) => roadQuery(null, T, x, z, 400).d > X.hw + 12 + room && clear(x, z) && lane(x, z, 90) > 4 + room * 0.4 && land.at(x, z) === 0;
   plant(X, wood, X.free); X.flushWide();
   rec.off--;
