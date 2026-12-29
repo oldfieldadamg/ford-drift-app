@@ -19,13 +19,13 @@ const BEHIND = 0.6; // back wheels run in the wake of the front ones
 /** truck: one of CRAWLERS. metre: game units in a metre. */
 export function createWade(truck, metre) {
   const wheelbase = (truck.wheels.front - truck.wheels.back) / metre, a = wheelbase * (1 - truck.front), b = wheelbase * truck.front, half = truck.wheels.side / metre, R = truck.wheels.radius / metre;
-  const from = -b - truck.bumpers.back[0], long = wheelbase + truck.bumpers.front[0] + truck.bumpers.back[0], wide = truck.width * 0.92, under = truck.clear - truck.cg, floor = under + FLOOR, dl = long / LONG, dw = wide / WIDE, boxes = [];
+  const { towed, hull } = truck, origin = truck.wheels.back / metre + b, from = towed ? hull[0] - origin : -b - truck.bumpers.back[0], long = towed ? hull[1] - hull[0] : wheelbase + truck.bumpers.front[0] + truck.bumpers.back[0], wide = truck.width * 0.92, under = truck.clear - truck.cg, floor = under + FLOOR, dl = long / LONG, dw = wide / WIDE, boxes = [];
   for (let i = 0; i < LONG; i++) for (let j = 0; j < WIDE; j++) for (let k = -1; k < LAYERS; k++) {
     const high = k < 0 ? FLOOR : TALL / LAYERS, solid = k < 0 ? FRAME : 1;
     boxes.push({ x: from + (i + 0.5) * dl, y: (j - 1) * dw, z: k < 0 ? under + FLOOR / 2 : floor + (k + 0.5) * high, high, lifts: RHO * G * dl * dw * high * (k < 0 ? OPEN : TIGHT),
       front: i === LONG - 1 ? dw * high * solid : 0, back: i === 0 ? dw * high * solid : 0, left: j === 2 ? dl * high * solid : 0, right: j === 0 ? dl * high * solid : 0, flat: k === 0 ? dl * dw : 0 });
   }
-  const at = [[a, -half], [a, half], [-b, -half], [-b, half]], hang = truck.cg - R;
+  const at = towed ? [[-b, -half], [-b, half]] : [[a, -half], [a, half], [-b, -half], [-b, half]], hang = truck.cg - R;
   const w = {
     /** Set by who knows the place: the surface, and the current as the crawler counts, y to the left. */
     level: -Infinity, fx: 0, fy: 0,
@@ -51,13 +51,13 @@ export function createWade(truck, metre) {
         w.lift += lift; w.dragX += dx; w.dragY += dy;
         push(dx + Z[0] * fr, dy + Z[1] * fr, X[2] * fa + Y[2] * fo + Z[2] * fr + lift, rx, ry, rz);
       }
-      for (let i = 0; i < 4; i++) {
+      for (let i = 0; i < at.length; i++) {
         const [f, l] = at[i], d = s.hubs[i].u - hang, rx = X[0] * f + Y[0] * l + Z[0] * d, ry = X[1] * f + Y[1] * l + Z[1] * d, rz = X[2] * f + Y[2] * l + Z[2] * d, deep = clamp(w.level - s.z - rz + R, 0, 2 * R);
         w.wheels[i] = deep;
         if (!deep) continue;
-        const q = deep / (2 * R), part = q * q * (3 - 2 * q), turn = i < 2 ? s.steer : 0, ct = Math.cos(turn), st = Math.sin(turn), hx = X[0] * ct + Y[0] * st, hy = X[1] * ct + Y[1] * st, gx = Y[0] * ct - X[0] * st, gy = Y[1] * ct - X[1] * st, vx = s.vx + s.wy * rz - s.wz * ry - w.fx, vy = s.vy + s.wz * rx - s.wx * rz - w.fy, along = vx * hx + vy * hy, over = vx * gx + vy * gy, rim = s.hubs[i].turn * R, back = clamp(rim - along, -FROTH, FROTH);
+        const q = deep / (2 * R), part = q * q * (3 - 2 * q), turn = !towed && i < 2 ? s.steer : 0, ct = Math.cos(turn), st = Math.sin(turn), hx = X[0] * ct + Y[0] * st, hy = X[1] * ct + Y[1] * st, gx = Y[0] * ct - X[0] * st, gy = Y[1] * ct - X[1] * st, vx = s.vx + s.wy * rz - s.wz * ry - w.fx, vy = s.vy + s.wz * rx - s.wx * rz - w.fy, along = vx * hx + vy * hy, over = vx * gx + vy * gy, rim = s.hubs[i].turn * R, back = clamp(rim - along, -FROTH, FROTH);
         w.churn[i] = -0.5 * RHO * CHURN * part * Math.abs(rim) * rim * R;
-        const fa = 0.5 * RHO * PADDLE * part * Math.abs(back) * back - 0.5 * RHO * TYRE * WIDTH * deep * ((i > 1) === (along > 0) ? BEHIND : 1) * Math.abs(along) * along, fo = -0.5 * RHO * SIDE * Math.PI * R * R * part * Math.abs(over) * over, lift = RHO * G * Math.PI * R * R * WIDTH * RIM * part;
+        const fa = 0.5 * RHO * PADDLE * part * Math.abs(back) * back - 0.5 * RHO * TYRE * WIDTH * deep * ((towed || i > 1) === (along > 0) ? BEHIND : 1) * Math.abs(along) * along, fo = -0.5 * RHO * SIDE * Math.PI * R * R * part * Math.abs(over) * over, lift = RHO * G * Math.PI * R * R * WIDTH * RIM * part;
         w.lift += lift;
         push(hx * fa + gx * fo, hy * fa + gy * fo, lift, rx, ry, rz);
       }

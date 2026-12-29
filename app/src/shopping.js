@@ -5,7 +5,7 @@ const PAGES = ['garage', 'shop', 'tuning', 'workshop'];
 /** Where the camera may go in the shop, see view() in showroom.js. */
 export const ROOM = { reach: 73, low: 3, top: 37 };
 
-/** m, from main.js: { sim, stage, showroom, page, part, button, screen }; page: the page of the menu that is open, part: the kind of parts that is open in the SHOP, button: from ui/lift-button.js, screen: the canvas. calm: for players who asked their device for less movement. */
+/** m, from main.js: { sim, stage, showroom, page, part, button, screen }; page: the page of the menu that is open, part: the kind of parts that is open in the SHOP, item: the part that is looked at, button: from ui/lift-button.js, screen: the canvas. calm: for players who asked their device for less movement. */
 export function createShopping(m, calm, load = () => import('./shop/room.js').then(r => r.loadRoom(m.stage.renderer.gl))) {
   let room, asked = false, here = false;
   const pose = readPose({}); // level; the lift says how high
@@ -35,7 +35,10 @@ export function createShopping(m, calm, load = () => import('./shop/room.js').th
       if (here) {
         const up = room.lift.step(dt, m.stage.car, m.sim, pose, m.part);
         m.button.show(room.lift.up);
-        m.stage.drawIn(m.sim, pose, m.showroom.view(pose, size, { width: m.screen.clientWidth, height: m.screen.clientHeight }, dt, { ...ROOM, up }));
+        const tail = m.item === 'trailer' && !up ? m.stage.tail : 0; // both stand in the middle of the shop, so that the camera goes round them; for the lift the truck is alone
+        let at = pose, long = size;
+        if (tail) { const nose = m.stage.shownLen / 2; at = { x: 0, y: 0, z: 0, a: 0 }; pose.x = -(nose + tail) / 2; long = { len: nose - tail, h: size.h }; }
+        m.stage.drawIn(m.sim, pose, m.showroom.view(at, long, { width: m.screen.clientWidth, height: m.screen.clientHeight }, dt, { ...ROOM, up }), !!tail);
       }
       return here;
     },

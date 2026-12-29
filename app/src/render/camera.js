@@ -13,6 +13,7 @@ export const CAMERAS = [
   { id: 4, name: 'CLOSE CHASE', dist: 58, h: 22, look: 38, fov: 64, pull: 0.03, close: true },
   { id: 5, name: 'PAN-AROUND', dist: 118, fov: 46, around: true }, // only for trucks with a low range, where they can use it
 ];
+const TOWED = 45;
 const DEFAULTS = { camDr: 0, camGr: 4, camCr: 5 };
 /** Drift, rock trails and the other modes each remember their own camera; the first and the last under the live game's names. */
 export const cameraKey = (mode, rocks) => (rocks ? 'camCr' : mode === 'drift' ? 'camDr' : 'camGr');
@@ -27,7 +28,7 @@ export function nextCamera(camera, low) { const all = CAMERAS.filter(c => low ||
 /**
  * Moves the camera one frame on.
  * cam   { yaw, shake, fov, fast }: kept between frames. The physics sets yaw on a reset and shake on a hit
- * car   pose from pose.js, plus len and h (car size), maxSpeed and boosting
+ * car   pose from pose.js, plus len and h (car size), maxSpeed and boosting. With tow, a trailer, the camera stands further back and higher, so that both fit
  * view  { camera: one of CAMERAS, zoom, time (seconds), random, hills, upright: the picture is higher than wide }
  * around { turn, up, near }: where PAN-AROUND looks from. From around.js
  * driver { zoom, up }: how the player set up COCKPIT in this car. From driver-view.js
@@ -56,8 +57,9 @@ export function moveCamera(cam, car, view, dt) {
     return { eye, target: [car.x + car.vx * 0.15, under, car.y + car.vy * 0.15], up: [0, 0, -1], fov: cam.fov / RAD };
   }
 
+  const back = car.tow ? TOWED : 0; // how far behind the truck's middle the trailer's is
   if (camera.around) { // it turns with the truck but does not lean with it, so that slopes look like slopes
-    const { turn, up, near } = view.around || FROM, dist = camera.dist / zoom / near, a = cam.yaw + turn, h = car.h || 18, target = [car.x, car.z + h * 0.42, car.y];
+    const { turn, up, near } = view.around || FROM, dist = (camera.dist + back * 1.2) / zoom / near, a = cam.yaw + turn, h = car.h || 18, half = back / 2, target = [car.x - Math.cos(car.a) * half, car.z + h * 0.42, car.y - Math.sin(car.a) * half];
     const eye = [target[0] + Math.cos(a) * Math.cos(up) * dist, target[1] + Math.sin(up) * dist, target[2] + Math.sin(a) * Math.cos(up) * dist];
     if (view.hills) pullIn(cam, car, eye, target[1], view.hills, dt, 2, 7);
     shake(cam, eye, car, time, random, dt, 0.25);
@@ -66,8 +68,8 @@ export function moveCamera(cam, car, view, dt) {
 
   const cos = Math.cos(cam.yaw), sin = Math.sin(cam.yaw), roof = close ? car.h || 14 : 0;
   const side = close && view.upright ? Math.abs(Math.sin(car.a - cam.yaw)) : 0; // upright the picture is narrow: further back the more the car shows its side
-  const dist = (camera.dist + cam.fast * camera.pull) * (1 + side * 1.6) / zoom;
-  const height = (close ? Math.max(camera.h, roof * 1.45) : camera.h) / Math.sqrt(zoom); // close: just above the roof
+  const dist = (camera.dist + back * (close ? 1.15 : 0.7) + cam.fast * camera.pull) * (1 + side * 1.6) / zoom;
+  const height = (close ? Math.max(camera.h, roof * 1.45) + back * 0.35 : camera.h) / Math.sqrt(zoom); // close: just above the roof
   const ground = car.gh + (car.z - car.gh) * FOLLOW;
   const eye = [car.x - cos * dist, height + ground, car.y - sin * dist];
   const target = [car.x + cos * camera.look, (close ? Math.max(7, roof * 0.75) : 7) + ground, car.y + sin * camera.look];

@@ -116,7 +116,7 @@ export function createMenu(root, game) {
     /** The start screen, while it is shown. */
     get home() { return !root.hidden && at === 'home' ? home : undefined; },
     get page() { return root.hidden ? '' : at; },
-    get part() { return at === 'shop' ? views.shop.group : undefined; },
+    get part() { return at === 'shop' ? views.shop.group : undefined; }, get item() { return at === 'shop' ? views.shop.at : undefined; },
     hide() { undress(); game.workshop.show(false); at = at === 'home' ? 'drive' : INSIDE[at] || at; root.hidden = true; },
     /** 1: the next page, -1: the one before. */
     turn(by) { if (at === 'home') { show('drive'); return; } const ids = Object.keys(PAGES); show(ids[(ids.indexOf(INSIDE[at] || at) + by + ids.length) % ids.length]); },

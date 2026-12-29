@@ -4,7 +4,7 @@ import path from 'node:path';
 import { CARS } from '../app/src/core/choose.js';
 
 const OWN = ['ford_mustang_gtd_2025', 'ford_mustang_mach1_2021', 'ford_gt_2017', 'ford_bronco_4dr_2022', 'porsche_911_gt3rs_992_2023', 'cartoon_sports_car_orig', 'toyota_ae86_trueno', 'ford_shelby_gt500_2020', 'ford_gt40_1968', 'porsche_911_turbo_s_2021', 'bmw_525i_e34_1990', 'nissan_silvia_s13_1992'];
-const DETAILED = ['porsche_911_turbo_s_2021', 'bmw_525i_e34_1990', 'ford_gt40_1968', 'nissan_silvia_s13_1992']; // the cabin is a file of its own and comes a moment later
+const DETAILED = ['porsche_911_turbo_s_2021', 'bmw_525i_e34_1990', 'ford_gt40_1968', 'nissan_silvia_s13_1992', 'ford_mustang_gtd_2025', 'ford_mustang_mach1_2021', 'ford_bronco_4dr_2022']; // the cabin is a file of its own and comes a moment later
 const DRAWN = ['mustang', 'f150_raptor_r']; // cockpit/interiors/
 const SCREENS = ['mustang', 'f150_raptor_r', 'toyota_ae86_trueno', ...OWN.filter(id => id.startsWith('ford_') && id !== 'ford_gt40_1968')]; // with a screen like the real car's
 const MOST = { draws: 270, triangles: 520000 }; // more draws than from outside (a wide view, the cabin, a mirror), but fewer triangles, as the car's body is not drawn; seven other cars on a mountain road may take as many as from outside, 540,000 (drive-next.mjs)
@@ -161,7 +161,7 @@ export async function cockpitChecks({ newPage, origin, check, shots }) {
   }
 
   const BUDGETS = [['haruna', 'ta'], ['irohadown', 'race'], ['suzuka', 'race'], ['haruna', 'race', 'toyota_ae86_trueno'], ['haruna', 'race', 'f150_raptor_r'], ...DETAILED.map(car => ['haruna', 'race', car]), ['irohaup', 'ta', 'porsche_911_gt3rs_992_2023']];
-  const parts = process.argv.includes('--only=budget') ? [] : [everyCar, driving, gauges, choosing, alive]; // --only=budget: draws and triangles only, 1 min
-  const jobs = [...parts, ...BUDGETS.map(b => () => budget(...b))];
+  const one = process.argv.find(a => a.startsWith('--car='))?.slice(6), parts = one || process.argv.includes('--only=budget') ? [] : [everyCar, driving, gauges, choosing, alive]; // --only=budget: draws and triangles only, 1 min; --car=id: only this car's, for a slow computer, where four races at once run out of time
+  const jobs = [...parts, ...BUDGETS.filter(b => !one || b[2] === one).map(b => () => budget(...b))];
   await Promise.all(Array.from({ length: 4 }, async () => { while (jobs.length) { const job = jobs.shift(); await job().catch(e => check('cockpit', false, e.message)); } }));
 }

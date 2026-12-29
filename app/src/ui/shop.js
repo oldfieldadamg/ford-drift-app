@@ -28,7 +28,7 @@ const STANDS = [
 /** What counts for each group: rows of the road test, then of the test drive (outside Drift and in it). */
 const COUNTS = {
   engine: ['hp', 'kg', 't60', 'q'], drive: ['t60', 'q', 'exit', 'lift', 'angle', 'kept'], body: ['side', 'spare', 'lift', 'turn', 'goes', 'angle', 'kept', 'swing'],
-  tyres: ['t60', 'side', 'stop', 'exit'], brakes: ['kg', 'q', 'stop', 'angle'], weight: ['kg', 't60', 'q', 'side', 'kept'], trail: ['kg'],
+  tyres: ['t60', 'side', 'stop', 'exit'], brakes: ['kg', 'q', 'stop', 'angle'], weight: ['kg', 't60', 'q', 'side', 'kept'], trail: ['kg'], camp: ['kg'],
 };
 const SETTING = { sprF: 'springs', dmpF: 'shocks', ride: 'height', arbF: 'roll bars', camF: 'camber', lockP: 'lock', bbias: 'brake bias' };
 const opens = p => (p.opens || []).map(k => SETTING[k]).filter(Boolean);

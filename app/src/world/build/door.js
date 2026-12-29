@@ -12,3 +12,4 @@ export const parkLook = (park, x, z, high, flat) => look.parkLook(park, x, z, hi
 export const v30Ground = X => hills.v30Ground(X), v30Env = X => hills.v30Env(X), v30Post = X => hills.v30Post(X);
 export const buildMeasured = X => ground.buildMeasured(X), buildProvingGround = X => ground.buildProvingGround(X), buildRiver = X => ground.buildRiver(X), buildRockTrail = X => ground.buildRockTrail(X);
 export const paintVenue = X => ground.paintVenue(X), wallVenue = X => ground.wallVenue(X), placesVenue = X => ground.placesVenue(X), plantVenue = (X, taken) => ground.plantVenue(X, taken);
+export const createWater = (water, cover) => ground.createWater(water, cover); // only those tracks have water that is drawn by itself

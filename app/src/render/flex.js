@@ -42,7 +42,7 @@ export function createFlex() {
 }
 
 /** crawler.js knows where each tyre is pushed in, and how it stretches. */
-function crawling(s, pose) {
+export function crawling(s, pose) {
   s.hubs.forEach((h, i) => {
     const on = h.load > 0 && h.way, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
     pose[`give${i}`] = on ? h.give * METRE : 0;
