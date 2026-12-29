@@ -103,6 +103,7 @@ Most wrapped: `startSession` (11 layers), `step` (10), `refreshMenu` (6), `effPa
     node tools/silvia.mjs <file>.json  # the Nissan Silvia S13, from its author's own .blend by tools/silvia/from-blend.py (not in the repo; docs/silvia-s13.md) with our cabin (tools/silvia/), 25 s; then car-shade.mjs for it and for <id>-cabin
     node tools/beams-coupe.mjs <file>.glb # the AE86 BEAMS coupe, outside and cabin from Adam's own file (11 MB, not in the repo; docs/ae86-beams.md), 26 s; then car-shade.mjs for it, 2 min
     node tools/gtd.mjs <file>.glb      # the Mustang GTD, tools/mach1.mjs the Mach 1, tools/bronco.mjs the Bronco: outside and cabin from Adam's uploads (not in the repo; docs/file-cars.md), 25 to 40 s; then car-shade.mjs for <id> and <id>-cabin, 2 min
+    python3 tools/squeeze.py <id> ...  # packs the files of these cars again, 8% smaller, the same content (pip install zopfli), 5 s a car; last, after the car's script and car-shade.mjs. The Mustang's are in the start download
     python3 tools/cloth.py             # leather, carpet, seams, carbon of the detailed cabins, from formulas into app/data/cloth/, 5 s
     python3 tools/cloth-race.py        # nylon, satin paint, worn leather, brushed metal, walnut, webbing of the GT40's cabin, from formulas into app/data/cloth/race.webp, 2 s
     python3 tools/spectators.py        # the spectators and their movements, made in Blender (pip install bpy) into app/data/spectators.*, 3 s

@@ -8,6 +8,7 @@ Made by Adam with Claude in Blender (`1987_toyota_ae86_trueno_coupe_beams.glb`, 
 
     node tools/beams-coupe.mjs <file>.glb                      # 26 s; --tell: what each piece costs
     node tools/car-shade.mjs toyota_ae86_trueno_coupe_beams    # body and cabin, 1 min 45 s, after every run of the one before
+    python3 tools/squeeze.py toyota_ae86_trueno_coupe_beams    # packs the files tighter, 5 s
 
 119,930 triangles outside (limit 120,000), 45,600 in the cabin. The file's own small pictures give the colours; the number plate, floor mats, seat cloth, heater, radio and clock stay pictures (`tools/beams/prints.mjs`).
 

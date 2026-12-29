@@ -4,7 +4,7 @@
 // A pipe: length m, diameter m, Hz above which its walls or filling swallow the sound, share that passes, resistance.
 constexpr double CAT = 1800 * 2.1 * 0.12 / 2; // Pa s/m at each end: 1800 per m measured cold (KTH, diva2:456766), hot gas is about 2.1 times as thick, 0.12 m long
 constexpr double TURBINE = 400; // Pa s/m at each end: a guess, takes about 9 dB off the pulses and holds back about 1 bar at full flow
-static std::vector<EngineSpec> cars() {
+__attribute__((minsize, noinline)) static std::vector<EngineSpec> cars() { // small code, because it runs once and is part of the start download: 14 KB less, the same sound to the last digit
     std::vector<EngineSpec> list = {};
     EngineSpec m; m.name = "Mustang GT"; // 5.0 Coyote: 92.2 x 92.7 mm, rod 150.7, 11:1, 1-5-4-8-6-3-7-2 (Ford, Gen 2 Coyote Technical Reference)
     m.cyl = layout(even(8), {0, 1, 0, 1, 1, 0, 1, 0}, {0.38, 0.41, 0.48, 0.52, 0.45, 0.42, 0.58, 0.39}); // factory manifolds, their collector included
