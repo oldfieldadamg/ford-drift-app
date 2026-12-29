@@ -34,7 +34,7 @@ How exact: the drawn road lies 0.4 cm off the laser heights along the middle and
 - Thin things (bars of the doors, shutters, wires) are in `X.near`, tire walls and rails in the layer `SMALL`: both are only drawn up to 344 m from the car. A script that takes pictures from elsewhere must move the car there first (`game.sim.state.x`, `y`, then `game.drawOnce()`).
 - Tire walls have 2,800 piles; `stacks()` draws only what can be seen of each, 38 triangles.
 
-Most drawn: 423,000 triangles in Drift, 472,000 in a race, 512,000 of 520,000 in Tandem with the AE86. With heavier cars Tandem goes to about 540,000.
+Most drawn: 423,000 triangles in Drift, 472,000 in a race, 512,000 of 520,000 in Tandem with the AE86. Tandem goes above that with cars that have more to draw: 547,000 with the Mustang GTD, 558,000 with the Mustang.
 
 After a change: `node tools/circuits/solid.mjs m1concourse`, `node tools/venues.mjs m1concourse`, `node tools/track-cards.mjs`, `node --test app/test/concourse.test.js app/test/circuits.test.js app/test/venues.test.js app/test/world.test.js`, `node tools/drive-next.mjs m1concourse`.
 

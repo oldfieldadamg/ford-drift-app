@@ -41,3 +41,12 @@ test('the garages stand level, with floors no deeper than 2 m in the slope', () 
   const garages = site.buildings.filter(q => ['row', 'gable', 'tall'].includes(q[1])); assert.equal(garages.length, 18);
   for (const [name, , , , flat] of garages) { const h = pairs(flat).map(p => elevAt(T, ...p) / M); assert.ok(Math.max(...h) - Math.min(...h) < 2.6, `${name}: ${(Math.max(...h) - Math.min(...h)).toFixed(1)} m`); }
 });
+
+test('the ground of the Arena is drawn where the tyres feel it', () => {
+  const rim = pairs(site.arena), far = [];
+  for (const [name, { position: p, tint }] of Object.entries(world.chunks)) if (!name.startsWith('rough') && !name.startsWith('small')) for (let i = 0; i < p.length / 3; i += 3) {
+    if (tint[i * 4 + 3] !== 12) continue;
+    const m = [0, 1, 2].map(k => (p[i * 3 + k] + p[i * 3 + 3 + k] + p[i * 3 + 6 + k]) / 3); if (inPolygon(rim, m[0], m[2])) far.push(Math.abs(m[1] - elevAt(T, m[0], m[2])) / M);
+  }
+  far.sort((a, b) => a - b); assert.ok(far.length > 1000); assert.ok(far[Math.floor(far.length * 0.95)] < 0.08, `${far[Math.floor(far.length * 0.95)].toFixed(3)} m`); assert.ok(far.at(-1) < 0.25, `${far.at(-1).toFixed(2)} m`);
+});
