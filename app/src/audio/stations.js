@@ -1,7 +1,7 @@
 // The radio's rules: which station fits, which songs it has and in what order. No browser here.
 export const STATIONS = {
   drift: { name: 'DRIFT FM', about: 'Eurobeat' }, offroad: { name: 'BACKROAD COUNTRY', about: 'Country' }, race: { name: 'NIGHT DRIVE FM', about: 'Jazz-rock and funk driving music' },
-  lobby: { name: 'LOBBY LOUNGE', about: 'Smooth jazz for the menus' }, all: { name: 'DRIFT APP RADIO', about: 'Every song' },
+  lobby: { name: 'LOBBY LOUNGE', about: 'Smooth jazz for the menus' }, all: { name: 'CAR GAME RADIO', about: 'Every song' },
 };
 export const isSong = file => /\.(mp3|m4a|aac|ogg|oga|opus|wav|flac|webm)$/i.test(file);
 
