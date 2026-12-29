@@ -5,6 +5,7 @@ import { WR } from '../physics/car-data.js';
 import { curCar, effParams, v48HasOffMode, v48NoKit } from '../physics/cars.js';
 import { v27HitFx, v27Pair, v27Static } from '../physics/collide.js';
 import { V4PU, V4P_G, v4pBotAcc, v4pEnv, v4pModelOf, v4pState } from '../physics/drivetrain.js';
+import { CRAWLERS } from '../physics/crawler.js';
 import { logError, toast, v26Sub } from '../physics/events.js';
 import { v48WithPreset } from '../physics/presets.js';
 import { v34Check, v34Roll } from '../physics/rollover.js';
@@ -48,7 +49,7 @@ export function v27Start(sim,c,T){
  if(c.noScore){c.zones=[];c.za=null;c.unl=true;c.t=T.open?0:c.t;}
  if(c.gm==='ta'&&T.park){c.laps=0;toast(sim,'FREE ROAM','#4aa3ff',true);v26Sub(sim,(sim.save.parkStart||'camp')==='camp'?"Dunes and Hell's Gate: next right. Red Fins: 1/4 mile, left":'More places to start: pause, START ELSEWHERE','#cfe3ff',5);}
  else if(c.gm==='ta'&&T.endless){c.laps=0;toast(sim,T.name.toUpperCase(),'#4aa3ff',true);v26Sub(sim,T.endless.hint,'#cfe3ff',4);}
- else if(c.gm==='ta'){c.laps=T.open?1:(+gm.taLaps||0);toast(sim,'TIME ATTACK','#4aa3ff',true);v26Sub(sim,T.open?'Stage time trial':(c.laps?c.laps+' laps, fastest total time':'Free laps: chase your best lap')+(c.ghost?'  ·  ghost on':''),'#cfe3ff',3);}
+ else if(c.gm==='ta'){c.laps=T.open?1:sim.practice?0:(+gm.taLaps||0);toast(sim,sim.practice?'PRACTICE':sim.as48?'TIME ATTACK':'TIME TRIAL','#4aa3ff',true);v26Sub(sim,T.open?'Stage time trial':(c.laps?c.laps+' laps, fastest total time':'Free laps: no clock, but every lap is timed')+(c.ghost?'  ·  ghost on':''),'#cfe3ff',3);}
  if(c.gm==='race'){c.laps=T.open?1:clamp(+gm.rLaps||3,1,20);c.ghost=null;v27Grid(sim,c,T,gm);toast(sim,'RACE','#4aa3ff',true);v26Sub(sim,(T.open?'Stage race':c.laps+' lap'+(c.laps>1?'s':''))+'  ·  '+(c.bots.length+1)+' cars  ·  '+DIFFS[gm.diff][0],'#cfe3ff',3);}
 }
 function v27Grid(sim,c,T,gm){
@@ -57,7 +58,7 @@ function v27Grid(sim,c,T,gm){
  const slot=k=>{const r=Math.floor(k/2),col=k%2,back=T.open?-(rows-1-r)*80-col*36:44+r*80+col*36;
   const i=v27Idx(T,Math.round(4-back/spc)),p=T.pts[i],t=T.tan[i],nn=T.nrm[i],lat=(col?-1:1)*hw*0.36;
   return {x:p[0]+nn[0]*lat,y:p[1]+nn[1]*lat,a:Math.atan2(t[1],t[0]),i};};
- const pool=gm.botCars==='mixed'?Object.values(sim.CARS).filter(k=>(k.builtin||k.pkg)&&(sim.as48||!v48OffTrack(sim,c.track)||v48HasOffMode(k))):[c.car||curCar(sim)];
+ const pool=gm.botCars==='mixed'?Object.values(sim.CARS).filter(k=>(k.builtin||k.pkg)&&(sim.as48||(v48OffTrack(sim,c.track)?v48HasOffMode(k):!Object.hasOwn(CRAWLERS,k.id)))):[c.car||curCar(sim)];
  const sk=DIFFS[gm.diff]?DIFFS[gm.diff][1]:0.92,rnd=mulberry((Math.floor(sim.env.random()*65536))+7);
  let b=0;
  for(let k=0;k<N;k++){const s=slot(k);

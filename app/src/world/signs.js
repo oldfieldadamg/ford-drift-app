@@ -1,5 +1,6 @@
 // The pictures on flags, billboards, roadside signs and the banner over the start.
 import { CanvasTexture, LinearMipmapLinearFilter, SRGBColorSpace } from 'three';
+import { NAME } from '../core/version.js';
 import billboard from '../../data/images/dark-horse.jpg?url';
 import flag from '../../data/images/ford-racing.jpg?url';
 import roadside from '../../data/images/go-like-hell.jpg?url';
@@ -29,7 +30,7 @@ function banner(logo) {
   g.fillStyle = shade; g.fillRect(0, 0, 1024, 256);
   g.drawImage(logo, 10, 0, w, 256);
   g.textBaseline = 'middle';
-  g.fillStyle = '#fff'; g.font = 'italic 900 74px "Segoe UI",Arial,sans-serif'; g.fillText('DRIFT APP', w + 40, 92);
+  g.fillStyle = '#fff'; g.font = 'italic 900 74px "Segoe UI",Arial,sans-serif'; g.fillText(NAME.toUpperCase(), w + 40, 92, 990 - w - 40);
   g.fillStyle = '#bcd7ff'; g.font = '700 34px "Segoe UI",Arial,sans-serif'; g.fillText('MUSTANG DARK HORSE SC', w + 44, 172);
   return c;
 }

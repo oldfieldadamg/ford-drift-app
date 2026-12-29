@@ -1,20 +1,20 @@
-#shade { position: fixed; inset: 0; z-index: 20; overflow: auto; display: grid; padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); background: rgba(6,12,28,.72); touch-action: pan-y; }
+#shade { position: fixed; inset: 0; z-index: 20; overflow: auto; display: grid; padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); background: rgb(var(--ink)/.72); touch-action: pan-y; }
 #shade[hidden], #shade [hidden] { display: none; }
 .panel { place-self: center; box-sizing: border-box; min-width: 0; width: min(560px, 100%); display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; text-align: center; }
 .panel strong { font-size: 28px; }
 .panel [data-panel=detail]:empty, .panel [data-panel=rows]:empty, .panel [data-panel=buttons]:empty { display: none; }
 .panel [data-panel=rows] { text-align: start; font-variant-numeric: tabular-nums; }
-.panel [data-panel=rows] div { display: flex; justify-content: space-between; gap: 30px; padding: 5px 0; border-bottom: 1px solid #24365c; font-size: 14px; }
+.panel [data-panel=rows] div { display: flex; justify-content: space-between; gap: 30px; padding: 5px 0; border-bottom: 1px solid var(--rule); font-size: 14px; }
 .panel [data-panel=rows] b { color: #ffc83d; text-align: end; } /* wraps: the real-world figures of the Drag Strip are longer than a phone is wide */
 .panel [data-panel=buttons] { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.panel button { min-height: 44px; padding: 6px; border: 1px solid #41598c; border-radius: 10px; background: #14213f; color: #fff; font: inherit; font-size: 13px; font-weight: 800; letter-spacing: .06em; cursor: pointer; touch-action: manipulation; }
-.panel button.main { grid-column: 1 / -1; min-height: 52px; background: #1c62c9; border-color: #8fbcff; font-size: 17px; }
+.panel button { min-height: 44px; padding: 6px; border: 1px solid var(--edge); border-radius: 10px; background: var(--ctl); color: #fff; font: inherit; font-size: 13px; font-weight: 800; letter-spacing: .06em; cursor: pointer; touch-action: manipulation; }
+.panel button.main { grid-column: 1 / -1; min-height: 52px; background: var(--a); border-color: var(--al); font-size: 17px; }
 .panel .group { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 8px; }
-.panel .group + .group { margin-top: 4px; padding-top: 6px; border-top: 1px solid #24365c; }
+.panel .group + .group { margin-top: 4px; padding-top: 6px; border-top: 1px solid var(--rule); }
 @media (max-width: 420px) { .panel .group button:last-child:nth-child(even) { grid-column: 1 / -1; } }
-.panel h3 { grid-column: 1 / -1; margin: 4px 0 0; font-size: 12px; font-weight: 800; letter-spacing: .08em; color: #8fbcff; text-align: start; }
+.panel h3 { grid-column: 1 / -1; margin: 4px 0 0; font-size: 12px; font-weight: 800; letter-spacing: .08em; color: var(--al); text-align: start; }
 #fps { position: fixed; left: 0; top: 0; z-index: 7; padding: 1px 8px; border-radius: 6px; background: rgba(0,0,0,.7); font: 700 12px/1.6 ui-monospace, Menlo, Consolas, monospace; white-space: pre; pointer-events: none; }
 #fps:empty { display: none; }
-.touchui #shade { background: rgba(6,12,28,.9); }
+.touchui #shade { background: rgb(var(--ink)/.9); }
 @media (max-height: 500px) { .panel { width: min(760px, 100%); gap: 8px; } .panel strong { font-size: 20px; } .panel button.main { min-height: 46px; } .panel [data-panel=buttons] { grid-template-columns: repeat(5, 1fr); } .panel button { font-size: 12px; letter-spacing: 0; } }
 @media (max-width: 420px) { .panel [data-panel=buttons] { grid-template-columns: repeat(2, 1fr); } }

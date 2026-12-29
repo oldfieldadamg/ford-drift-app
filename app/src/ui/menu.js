@@ -1,6 +1,6 @@
 // The menu: the start screen (home.js), pages beside the car, and a bar with START that is always on screen. What the buttons do is in main.js.
 import { SIDES, sideOf, typeName } from '../core/sides.js';
-import { VERSION } from '../core/version.js';
+import { NAME } from '../core/version.js';
 import { button, el } from './dom.js';
 import { drivePage, driveView, trackName } from './drive.js';
 import { garagePage, garageView, shopPage } from './garage-door.js';
@@ -21,35 +21,37 @@ const INSIDE = { workshop: 'garage', boards: 'drive', community: 'drive', bests:
  * root: #menu in index.html. game: { sim, choice, own, broken, canResume, pick(change), pickCar(id), changed(), dressed(extras), set(key, value, now), show(page), shop(part), take(side, now), start(), resume(), build(), edit(id), clearGhosts(), resetAll(), workshop, online, report() }. workshop: from crafting.js, online: from connecting.js.
  * area is the free part of the screen, where the car is seen; on the start screen (`home`), home.area.
  */
-export function createMenu(root, game) {
+export function createMenu(root, game, still) {
   const views = { drive: driveView(), garage: garageView(), shop: {}, tuning: tuningView(), workshop: workshopView(), bests: {} }, make = { drive: drivePage, garage: garagePage, shop: shopPage, tuning: (g, again, view) => tuningPage(g, again, undefined, view), settings: settingsPage, help: helpPage, workshop: workshopPage, boards: boardsPage, community: communityPage, bests: bestsPage };
-  let at = 'home', busy = false;
+  let at = 'home', busy = false, ready = false, drawn; // ready: the first picture is there
   const small = window.matchMedia(STRIP), facts = el('div.facts');
   const area = el('div.view', { title: 'Drag to turn the car' }), name = el('div.carname', { 'aria-live': 'polite' }), credits = el('div.credits'), page = el('div.page', { tabIndex: -1 }), what = el('div.what');
   const resume = button('RESUME', { key: 'resume', onclick: () => (own() ? own().other[1]() : game.resume()) }), start = button('START', { key: 'start', onclick: () => (own() ? own().main[1]() : game.start()) }, 'main');
   const act = button('', { key: 'act', hidden: true, onclick: () => views[at].act?.run() }, 'main'); // what a page wants to have beside START: views[page].act = { text, run, off: true if it cannot be pressed }
   const own = () => at === 'workshop' && game.workshop.bar; // the car on the bench has buttons of its own
   const tabs = Object.entries(PAGES).map(([id, text]) => el('button', { key: `page-${id}`, onclick: () => show(id) }, text));
-  const sides = Object.entries(SIDES).map(([id, text]) => el(`button.${id}`, { key: `side-${id}`, onclick: () => { views.drive = driveView(); game.take(id); } }, text)), home = createHome(game, PAGES);
+  const half = el('b'), back = el('button.half', { key: 'home', title: 'On-road or off-road', onclick: () => { show('home'); home.focus(); } }, half, el('small', {}, NAME)), home = createHome(game, still);
   start.dataset.first = '';
   start.dataset.do = 'go';
   resume.dataset.do = 'resume';
   const hints = padHints({ ok: 'Select', back: 'Back', pages: 'Pages', go: 'Drive' });
   area.append(name);
-  root.append(home.box, area, el('div.side', {}, el('header', {}, el('h1', {}, el('small', {}, `FAN MADE · V${VERSION.toUpperCase()}`), 'Drift App'), credits), el('nav', { 'aria-label': 'Pages' }, tabs), el('div.sides', { role: 'group', 'aria-label': 'Where to drive' }, sides), facts, page, el('footer', {}, what, el('div.buttons', {}, act, resume, start)), hints.box));
+  root.append(home.box, area, el('div.side', {}, el('header', {}, el('h1', {}, back), credits), el('nav', { 'aria-label': 'Pages' }, tabs), facts, page, el('footer', {}, what, el('div.buttons', {}, act, resume, start)), hints.box));
 
   function bar() {
     const side = sideOf(game.choice.track, game.sim.tracks.good);
-    root.classList.toggle('off', side === 'off');
+    document.documentElement.classList.toggle('off', side === 'off'); // earth tones, theme.css
     if (at === 'home') { home.draw(busy); return; }
-    sides.forEach((b, i) => { b.setAttribute('aria-pressed', String(Object.keys(SIDES)[i] === side)); b.disabled = busy; });
+    half.textContent = SIDES[side];
+    back.setAttribute('aria-label', `${SIDES[side]}. Back to the start screen`);
+    back.disabled = busy;
     const { garage } = game.sim, { choice } = game, allowed = busy ? 'yes' : garage.allowed(choice.track), chosen = game.sim.tuning.driveModes().find(m => m.on && !m.isDefault);
     credits.textContent = `\u2605 ${garage.credits.toLocaleString('en-US')}`;
     credits.setAttribute('aria-label', `${garage.credits} credits`);
     name.textContent = busy ? 'Loading' : garage.car.name;
     const told = page.querySelector('.told'); // what a page has to say about the car
     if (root.classList.contains('strip')) facts.replaceChildren(...(told ? [told] : [el('b', {}, name.textContent), el('span', {}, garage.cars().find(c => c.id === garage.car.id)?.line), ...garage.figures().map(([text, share]) => el('div.figure', {}, el('span', {}, text), el('i', {}, el('b', { style: `width:${Math.round(share * 100)}%` }))))]));
-    what.replaceChildren(el('b', {}, garage.car.name), el('span', {}, allowed === 'yes' ? [trackName(choice.track, game.sim), typeName(choice), chosen?.name].filter(Boolean).join(' · ') : allowed === 'trucks' ? 'Dirt is for trucks and SUVs' : allowed === 'low' ? 'The trail needs a Bronco or a Raptor R' : 'This car can\u2019t go off-road'));
+    what.replaceChildren(el('b', {}, garage.car.name), el('span', {}, allowed === 'yes' ? [trackName(choice.track, game.sim), typeName(choice, game.sim.tracks.good), chosen?.name].filter(Boolean).join(' · ') : allowed === 'trucks' ? 'Dirt is for trucks and SUVs' : allowed === 'low' ? 'The trail needs a Bronco or a Raptor R' : 'This car can\u2019t go off-road'));
     what.classList.toggle('warn', allowed !== 'yes');
     start.textContent = allowed !== 'yes' ? 'PICK A CAR' : game.canResume ? 'NEW RUN' : 'START';
     start.disabled = resume.disabled = busy;
@@ -70,7 +72,10 @@ export function createMenu(root, game) {
   /** Draws the page again. The focus and the place in the page stay, unless `fresh`. */
   function redraw(fresh = false) {
     root.classList.toggle('home', at === 'home');
+    home.playing = at === 'home' && !root.hidden && ready;
     if (at === 'home') { bar(); return; }
+    const now = sideOf(game.choice.track, game.sim.tracks.good);
+    if (now !== drawn) { drawn = now; views.drive = driveView(); } // the other half has other tracks: no search from here
     const focus = root.contains(document.activeElement) && document.activeElement.dataset.key, y = page.scrollTop, row0 = page.querySelector('.tracks'), x = row0?.scrollLeft, places = [...page.querySelectorAll('.lane, .lane .pictures')].map(e => [e.scrollLeft, e.scrollTop]);
     page.className = `page ${at}`;
     const strip = STRIPS.includes(at) && small.matches;
@@ -117,7 +122,9 @@ export function createMenu(root, game) {
     get home() { return !root.hidden && at === 'home' ? home : undefined; },
     get page() { return root.hidden ? '' : at; },
     get part() { return at === 'shop' ? views.shop.group : undefined; }, get item() { return at === 'shop' ? views.shop.at : undefined; },
-    hide() { undress(); game.workshop.show(false); at = at === 'home' ? 'drive' : INSIDE[at] || at; root.hidden = true; },
+    hide() { undress(); game.workshop.show(false); at = at === 'home' ? 'drive' : INSIDE[at] || at; root.hidden = true; home.playing = false; },
+    /** The first picture is there: what is not needed for it may be downloaded now. */
+    ready() { if (ready) return; ready = true; home.playing = at === 'home' && !root.hidden; },
     /** 1: the next page, -1: the one before. */
     turn(by) { if (at === 'home') { show('drive'); return; } const ids = Object.keys(PAGES); show(ids[(ids.indexOf(INSIDE[at] || at) + by + ids.length) % ids.length]); },
     /** Esc or B: back to the page before, into the run, if there is one, or to the start screen. */

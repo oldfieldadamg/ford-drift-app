@@ -6,8 +6,8 @@ const laps = n => `${n} ${n === 1 ? 'lap' : 'laps'}`;
 
 /** The boards of a track, in v4.8's order: { key: name }. */
 export function deviceBoards(track, open) {
-  if (open) return { [`ta|${track}|stage`]: 'Time attack (stage)', [`race|${track}|stage`]: 'Race (stage)' };
-  return Object.fromEntries([[`lap|${track}|`, 'Best single laps'], ...LAPS.ta.map(n => [`ta|${track}|${n}`, `Time attack: ${laps(n)}`]), ...LAPS.race.map(n => [`race|${track}|${n}`, `Race: ${laps(n)}`])]);
+  if (open) return { [`ta|${track}|stage`]: 'Time trial (stage)', [`race|${track}|stage`]: 'Race (stage)' };
+  return Object.fromEntries([[`lap|${track}|`, 'Best single laps'], ...LAPS.ta.map(n => [`ta|${track}|${n}`, `Time trial: ${laps(n)}`]), ...LAPS.race.map(n => [`race|${track}|${n}`, `Race: ${laps(n)}`])]);
 }
 
 /** The board that fits the race options in the save (gm: from v27GM). */
@@ -29,7 +29,7 @@ function keep(save, key, entry) {
 }
 
 /**
- * Puts a finished time attack or race on its boards. state: sim.state, done: from the "finish" event, driver: a name, drive: 'rwd', 'fwd' or 'awd', order: v27Order in a race.
+ * Puts a finished time trial or race on its boards. state: sim.state, done: from the "finish" event, driver: a name, drive: 'rwd', 'fwd' or 'awd', order: v27Order in a race.
  * Returns { key, title, entry (undefined without a time), kept }, or undefined for other kinds of run.
  */
 export function keepResult({ state: c, track, save, done, driver, drive, order, now = Date.now() }) {
@@ -48,7 +48,7 @@ export function keepResult({ state: c, track, save, done, driver, drive, order, 
     if (!c.laps) key = `lap|${c.track}|`;
     else if (done && L.n >= c.laps) entry = { ...base, t: L.laps.reduce((a, b) => a + b, 0), best: L.sbest, ...late };
   }
-  const kept = !!entry && keep(save, key, entry), kind = race ? 'Race' : 'Time attack';
+  const kept = !!entry && keep(save, key, entry), kind = race ? 'Race' : 'Time trial';
   return { key, title: key.startsWith('lap') ? 'Best single laps' : `${kind} · ${open ? 'stage' : laps(c.laps)}`, entry, kept };
 }
 

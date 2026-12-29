@@ -32,7 +32,7 @@ const testVersion = id => ({
   name: 'test version',
   enforce: 'pre',
   transform: (code, file) => (file.includes('/app/src/') && /\.js$/.test(file) ? { code: ownNames(id).reduce((c, [from, to]) => c.replaceAll(from, to), code), map: null } : undefined),
-  transformIndexHtml: { order: 'pre', handler: html => html.replace('content="Drift App"', 'content="Drift TEST"').replace('<title>', `<script>try{const l=localStorage,s=l.getItem('ford_racing_drift_next');if(s&&!l.getItem('ford_racing_drift_${id}'))l.setItem('ford_racing_drift_${id}',s)}catch{}</script>\n<title>TEST `) },
+  transformIndexHtml: { order: 'pre', handler: html => html.replace('content="Car Game"', 'content="Car TEST"').replace('<title>', `<script>try{const l=localStorage,s=l.getItem('ford_racing_drift_next');if(s&&!l.getItem('ford_racing_drift_${id}'))l.setItem('ford_racing_drift_${id}',s)}catch{}</script>\n<title>TEST `) },
 });
 
 const testOf = mode => (mode === 'test-version' ? 'test' : /^test-[a-z]+$/.test(mode) ? mode : undefined); // the folder, and what its names in the browser's storage end in

@@ -1,7 +1,6 @@
 // The GARAGE page in three parts: cars, paint with stripes, and wheels. Parts that change how a car drives are in shop.js. The rules are in physics/garage.js.
 // On a phone it is only a strip of pictures along the bottom edge, so that the car fills the screen (.strip in garage.css, STRIP in menu.js).
-import cards from '../../data/car-cards.webp';
-import { CARS } from '../core/choose.js';
+import { sideOf } from '../core/sides.js';
 import { LIVERIES, REAL_WHEELS, STRIPES, WFINS, WSTYLES } from '../physics/car-data.js';
 import { STRIPE_COLS } from '../physics/garage.js';
 import { changed, fits, limits, onRim, rimName, sizeName, tall } from '../physics/tyre-size.js';
@@ -9,6 +8,7 @@ import { boltsOf, choices, dressed, listed } from '../physics/wheel-catalog.js';
 import { mounting, offsets, shapeOf } from '../physics/wheel-offset.js';
 import { button, check, choice, el, parts, search, slider, swatches } from './dom.js';
 import { listCars } from './garage-door.js';
+import { portrait } from './portrait.js';
 import './garage.css';
 
 const FILTERS = [['all', 'All cars'], ['fav', '\u2605 Favourites'], ['recent', 'Last driven'], ['game', 'Cars of the game'], ['own', 'My own cars']];
@@ -17,10 +17,8 @@ const MADE_BY = { te37: 'RAYS', te37v: 'RAYS', te37g: 'RAYS', watanabe: 'RS Wata
 
 const drawing = (box, inside) => { const e = el('span.drawing', { 'aria-hidden': 'true' }); e.innerHTML = `<svg viewBox="${box}">${inside}</svg>`; return e; };
 /** A small picture of a car of the game, or the outline of a car in the paint of one the player made. */
-function portrait(id, paint) {
-  const at = Object.keys(CARS).indexOf(id);
-  if (at >= 0) return el('span.portrait', { 'aria-hidden': 'true', style: `background:url("${cards}") 0 ${at / (Object.keys(CARS).length - 1) * 100}%/100% auto` });
-  return drawing('0 0 90 40', `<path fill="${/^#[0-9a-f]{6}$/i.test(paint) ? paint : '#8fbcff'}" stroke="#dbe7ff" d="M4 29q-1-9 9-11l13-2q11-9 25-9 13 0 22 10 11 1 13 7v6l-3 1H7z"/><g fill="#10141c" stroke="#dbe7ff" stroke-width="2"><circle cx="21" cy="30" r="6.5"/><circle cx="70" cy="30" r="6.5"/></g>`);
+function picture(id, paint) {
+  return portrait(id) || drawing('0 0 90 40', `<path fill="${/^#[0-9a-f]{6}$/i.test(paint) ? paint : '#8fbcff'}" stroke="#dbe7ff" d="M4 29q-1-9 9-11l13-2q11-9 25-9 13 0 22 10 11 1 13 7v6l-3 1H7z"/><g fill="#10141c" stroke="#dbe7ff" stroke-width="2"><circle cx="21" cy="30" r="6.5"/><circle cx="70" cy="30" r="6.5"/></g>`);
 }
 /** Stripes, seen from above. */
 const ACROSS = { none: '', lemans: 'M2 14h84M2 20h84', centre: 'M2 17h84', offset: 'M2 11h84', side: 'M10 4h64M10 30h64', full: 'M2 14h84M2 20h84M10 4h64M10 30h64', bee: 'M72 3v28' };
@@ -42,17 +40,17 @@ const rim = id => drawing('0 0 36 36', `<g fill="none" stroke="currentColor"><ci
 const pictures = (label, key, options, value, draw, pick) => el('div.pictures', { role: 'group', 'aria-label': label }, Object.entries(options).map(([id, name]) => el('button', { key: `${key}-${id}`, 'aria-pressed': id === value, onclick: () => pick(id) }, draw(id), el('span', {}, name))));
 
 export function garagePage(game, redraw, view) {
-  const { garage, save } = game.sim, { look } = garage, now = garage.car.id;
+  const { garage, save } = game.sim, { look } = garage, now = garage.car.id, side = sideOf(game.choice.track, game.sim.tracks.good);
   const wear = (patch, again) => { garage.setLook(patch); game.dressed(); if (again) redraw(); };
   const colour = (label, value, oninput, key) => el('label.own', { title: label }, el('input', { type: 'color', value, key, 'aria-label': label, oninput: e => oninput(e.target.value), onchange: () => redraw() }));
 
   const list = el('div.cars', { role: 'group', 'aria-label': 'Cars' }), none = el('p.note', {});
   const fill = () => {
-    const cars = listCars({ garage, view, own: game.own });
+    const cars = listCars({ garage, view, own: game.own, side });
     none.textContent = cars.length ? '' : 'No car fits. Clear the search or pick \u201cAll cars\u201d.';
     list.replaceChildren(...cars.map(c => {
       const fav = garage.isFavourite('c', c.id);
-      return el('div.car', {}, el('button.pick', { key: `car-${c.id}`, 'aria-pressed': c.id === now, title: c.author && `Model by ${c.author}`, onclick: () => game.pickCar(c.id) }, portrait(c.id, c.id === now ? garage.paint : save.colorBy?.[c.id]), el('b', {}, c.name), el('small', {}, c.line)),
+      return el('div.car', {}, el('button.pick', { key: `car-${c.id}`, 'aria-pressed': c.id === now, title: c.author && `Model by ${c.author}`, onclick: () => game.pickCar(c.id) }, picture(c.id, c.id === now ? garage.paint : save.colorBy?.[c.id]), el('b', {}, c.name), el('small', {}, c.line)),
         el('button.star', { key: `favcar-${c.id}`, 'aria-label': `Favourite: ${c.name}`, 'aria-pressed': fav, onclick: () => { garage.toggleFavourite('c', c.id); redraw(); } }, fav ? '\u2605' : '\u2606'));
     }));
   };
@@ -63,7 +61,7 @@ export function garagePage(game, redraw, view) {
   const cars = () => [
     el('div.tools', {}, search('Search cars', 'car-q', view.q, v => { view.q = v; fill(); }),
       el('select', { key: 'car-filter', 'aria-label': 'Show', onchange: e => { view.filter = e.target.value; fill(); } }, FILTERS.map(([v, t]) => el('option', { value: v, selected: v === view.filter }, t)))),
-    list, none, game.broken.length > 0 && el('p.warn', {}, `Could not be read from v4.8: ${game.broken.join(', ')}.`),
+    list, none, el('p.note.other', {}, side === 'off' ? 'Road cars are in the on-road half of the game.' : 'Trucks and SUVs are in the off-road half of the game.'), game.broken.length > 0 && el('p.warn', {}, `Could not be read from v4.8: ${game.broken.join(', ')}.`),
     el('div.box', {}, el('p', {}, garage.car.desc), garage.figures().map(([text, share]) => el('div.figure', {}, el('span', {}, text), el('i', {}, el('b', { style: `width:${Math.round(share * 100)}%` })))), el('div.buttons', {}, button('\u25b6 HEAR THE ENGINE', { key: 'engine', onclick: () => game.sounds.preview() }), game.own.includes(now) && button('CHANGE IT IN THE WORKSHOP', { key: 'craft', onclick: () => { game.show('workshop'); game.workshop.edit(now); } }), button('CAR WORKSHOP', { key: 'workshop', title: 'Make cars from 3D models, import and share them', onclick: () => game.show('workshop') }))),
   ];
   const paint = () => [

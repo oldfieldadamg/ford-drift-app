@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { isDirt, modesFor, trackAfter, TRACKS } from '../src/core/choose.js';
+import { modesFor, TRACKS } from '../src/core/choose.js';
+import { listedFor, trackAfter } from '../src/core/sides.js';
 import { openGhosts } from '../src/core/ghosts.js';
 import { readPart } from '../src/core/model.js';
 import { ghostPose } from '../src/modes/ghost.js';
@@ -84,10 +85,10 @@ test('a rival stands on the road, and its heading never jumps by a turn', () => 
 test('race types per track, and the next track with the same one', () => {
   assert.deepEqual([modesFor('drag'), modesFor('skid'), modesFor('offroad')[0]], [['drag'], ['drift', 'ta'], 'ta']);
   assert.ok(modesFor('depot').includes('tandem') && !modesFor('spa').includes('tandem'));
-  assert.equal(trackAfter('drag', 'drag'), undefined);
+  assert.equal(trackAfter({ track: 'drag', mode: 'drag' }), undefined);
   for (const mode of ['drift', 'race', 'tandem']) {
-    const all = Object.keys(TRACKS).filter(t => modesFor(t).includes(mode) && !isDirt(t)), seen = new Set(); // a dirt track comes after a dirt track, see sides.test.js
-    for (let t = all[0]; !seen.has(t); t = trackAfter(t, mode)) { seen.add(t); assert.ok(all.includes(t)); }
+    const all = Object.keys(TRACKS).filter(t => modesFor(t).includes(mode) && listedFor(t, mode === 'race' ? 'race' : 'drift', 'on')), seen = new Set(); // a dirt track comes after a dirt track, see sides.test.js
+    for (let t = all[0]; !seen.has(t); t = trackAfter({ track: t, mode })) { seen.add(t); assert.ok(all.includes(t)); }
     assert.equal(seen.size, all.length);
   }
 });

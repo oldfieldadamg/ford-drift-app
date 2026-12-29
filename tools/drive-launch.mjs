@@ -18,7 +18,7 @@ export async function launchChecks({ newPage, origin, check }) {
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => JSON.parse(localStorage.getItem('ford_racing_drift_next')).from48, null, { timeout: 20000 });
   const s = await saved(page), head = await page.evaluate(async () => [document.title, !document.querySelector('[name=robots]'), (await fetch(document.querySelector('[rel=manifest]').href)).ok, (await fetch(document.querySelector('[rel=apple-touch-icon]').href)).ok].join());
-  check('main page: the new game, with What\u2019s New, icon and manifest', news.includes(NEWS[VERSION][0][0]) && head === 'Ford Racing Drift App,true,true,true', head);
+  check('main page: the new game, with What\u2019s New, icon and manifest', news.includes(NEWS[VERSION][0][0]) && head === 'It\u2019s a Car Game,true,true,true', head);
   check('newer progress from v4.8 is in the save, own settings stay', s.credits === 7000 && s.best['mustang|depot'] === 8000 && s.best['mustang|fair'] === 10 && s.opts.zoom === 1.25, JSON.stringify([s.credits, s.best, s.opts.zoom]));
 
   await page.click(press('page-help'));
