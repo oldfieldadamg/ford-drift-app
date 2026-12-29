@@ -3,7 +3,7 @@
 // The built-in Mustang comes out of the live game, the others from cars/. The format is described in app/src/core/model.js.
 // The small copies for the other cars in a race go to app/data/models-small/.
 // Dense models lose triangles that nobody can see: see app/src/core/lighter.js.
-// Not the AE86 and the F1 car: those in cars/ are only for v4.8 and the recordings, the game's own come from tools/ae86.mjs and tools/rb22.mjs.
+// Not the AE86, the F1 car, the GTD, the Mach 1 and the Bronco: those in cars/ are only for v4.8 and the recordings, the game's own come from tools/ae86.mjs, rb22.mjs, gtd.mjs, mach1.mjs and bronco.mjs.
 // The cars' settings in app/data/cars/ come from tools/golden.mjs.
 import fs from 'node:fs';
 import { MeshoptSimplifier } from 'three/addons/libs/meshopt_simplifier.module.js';
@@ -14,6 +14,7 @@ import { outerGlass, smoothGlass } from '../app/src/core/smooth-glass.js';
 import { patchHole } from '../app/src/core/patch-holes.js';
 import { smoothPanels } from '../app/src/core/smooth-panels.js';
 import { rayTree } from './ray-tree.mjs';
+import { standing } from './standing.mjs';
 import { writeCar } from './write-car.mjs';
 
 const at = f => new URL('../' + f, import.meta.url), exact = b => b.buffer.slice(b.byteOffset, b.byteOffset + b.length);
@@ -30,13 +31,15 @@ function mustang() {
 
 function carFile(name) {
   const file = JSON.parse(fs.readFileSync(at('cars/' + name), 'utf8')), car = readCarFile(file), { meta, buffer } = carFileModel(car, exact(Buffer.from(file.bin, 'base64')));
-  return [car.settings.uid, { ...meta, parts: meta.parts.map(p => readPart(buffer, p)) }];
+  // The file's own name for the material of each triangle, where the game's part still has the same triangles.
+  const raw = exact(Buffer.from(file.bin, 'base64')), names = part => { const p = readPart(raw, file.mesh.parts.find(q => q.name === part.name)); return p.idx.length === part.idx.length ? Array.from({ length: p.idx.length / 3 }, (_, t) => file.mesh.mats[p.mat[p.idx[t * 3]]]?.name || '') : undefined; };
+  return [car.settings.uid, { ...meta, parts: standing(meta.parts.map(p => readPart(buffer, p)), names) }];
 }
 
 const simplify = part => lighter(part, LIMITS[part.name] || LIMITS.other, MeshoptSimplifier);
 
-const UNEVEN = ['f150_raptor_r', 'ford_bronco_4dr_2022', 'ford_mustang_mach1_2021', 'porsche_911_gt3rs_992_2023', 'ford_mustang_gtd_2025']; // their windows have torn reflections without it
-const ROUGH = ['ford_mustang_mach1_2021', 'porsche_911_gt3rs_992_2023', 'ford_mustang_gtd_2025'], panels = (id, p) => (ROUGH.includes(id) && p.name === 'body' ? smoothPanels(p) : p); // zigzag gaps
+const UNEVEN = ['f150_raptor_r', 'porsche_911_gt3rs_992_2023']; // their windows have torn reflections without it
+const ROUGH = ['porsche_911_gt3rs_992_2023'], panels = (id, p) => (ROUGH.includes(id) && p.name === 'body' ? smoothPanels(p) : p); // zigzag gaps
 // Where the Dark Horse's model lacks triangles: the trunk lid under the wing, the lower edge of the rear panel, and between its lamps.
 const PAINT = 1, HOLES = { mustang: [
   { axis: 1, way: 1, low: [-24.4, -9], high: [-20.6, 9], level: 10.15, skin: m => m === PAINT, mat: PAINT, col: [20, 40, 110] },
@@ -54,7 +57,7 @@ function clean(id, part) {
   return withPoints(part, idx.filter((_, k) => mat[idx[k]] !== PLAIN || !smear(k - k % 3)));
 }
 await MeshoptSimplifier.ready;
-const only = process.argv.slice(2), cars = [['mustang', mustang()], ...fs.readdirSync(at('cars/')).filter(f => f.endsWith('.drcar.json') && !/^(Toyota_AE86|Red_Bull_RB22)/.test(f)).map(carFile)];
+const only = process.argv.slice(2), cars = [['mustang', mustang()], ...fs.readdirSync(at('cars/')).filter(f => f.endsWith('.drcar.json') && !/^(Toyota_AE86|Red_Bull_RB22|Ford_Mustang_GTD|Ford_Mustang_Mach_1|Ford_Bronco)/.test(f)).map(carFile)];
 for (const [id, { dims, wheels, parts }] of cars.filter(([id]) => !only.length || only.includes(id))) {
   writeCar(id, { dims, wheels, parts: parts.map(p => (UNEVEN.includes(id) ? smoothGlass(simplify(outerGlass(panels(id, clean(id, p)), rayTree))) : simplify(whole(id, p)))) });
 }

@@ -11,6 +11,7 @@ import { toGeometry } from '../world/objects.js';
 import { hasTread } from './tread.js';
 import { createTyres } from './tyre.js';
 import { SLICKS, TYRES, tyreIn, withoutSpare } from './tyre-fit.js';
+import { createAxle } from './axle.js';
 import { wheelGeometry, wheelLayout } from './wheels.js';
 
 let bolted; // render/accessories/, loaded with the first truck that has something fitted
@@ -136,6 +137,9 @@ export function createCar(model, kinds, inside, shade) {
     return { hub, turning, caliper, hidden, tyre, middle: tyre?.middle || 0, out: 0, r: w.r, wide: w.width || w.r * 0.7, front: !!w.front, x: w.x, z: w.z, spare: w.spare, of: w.spare ? undefined : (w.front ? 0 : 2) + (w.z > 0 ? 0 : 1) }; // of: its number in the physics. spare: the height it hangs at, flat against the trailer's back
   });
 
+  const beam = parts.axle && createAxle(mesh(parts.axle), wheels.filter(w => w.x < 0), meta.wheels.find(w => w.x < 0).y);
+  if (beam) tipped.add(beam.group);
+
   const flames = createFlames(meta.dims.len);
   inner.add(flames.mesh);
   used.push(flames);
@@ -232,7 +236,7 @@ export function createCar(model, kinds, inside, shade) {
         w.turning.scale.set(s, s, ws);
         w.turning.position.z = 0;
         if (tyre && soft) { // the model's rim is made as large as the size says, and its edge comes to where the tyre sits
-          const round = lip / tyre.rim, wide = fit.axle ? 1 : Math.min(1.25, Math.max(0.7, out / tyre.out));
+          const round = lip / tyre.rim, wide = Math.min(1.25, Math.max(0.7, out / tyre.out));
           w.turning.scale.set(round, round, wide);
           w.turning.position.z = middle * (1 - wide) + (w.z < 0 ? -1 : 1) * (out - tyre.out * wide);
         }
@@ -278,6 +282,7 @@ export function createCar(model, kinds, inside, shade) {
         if (w.front) w.hub.rotation.y = -pose.vsteer * state.lock;
         w.turning.rotation.z = pose.own ? -pose[`turn${w.of}`] : -(pose.each ? pose[`turn${w.of}`] : w.front || !state.hand ? pose.spin : pose.spinR) * (WHEEL / layout.w[i].r);
       });
+      beam?.update(wheelsSeen);
       const hubAt = w => at.makeTranslation(0, 0, w.middle + w.out).premultiply(w.hub.matrix); // some models have a hub further in than the wheel
       for (const m of styled) {
         m.userData.on.forEach((i, n) => {

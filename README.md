@@ -49,6 +49,7 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 
 - **Adventure trailer.** A square-drop camper that the Bronco and the Raptor R really tow, with weight, ball joint, springs and brakes of the real one (`docs/trailer.md`).
 - **Truck accessories.** Snorkels and racks made again beside photos; awning, boxes, cans, jack, shovel, ladder, lamps and flag came on top (`docs/accessories.md`). MAKE CAMP unfolds tent and awning.
+- **Mustang GTD, Mach 1 and Bronco.** Made again from their files with far more detail outside and full cabins; size, wheels and driving stay the same (`docs/file-cars.md`).
 - **Low range.** The engine gives its published power at high revs, no more, and there is ABS in high range where the crawling model drives (`docs/low-range.md`).
 - **Drift.** Counter-steer help no longer adds to the player's own steering in gentle turns between 10 and 40 mph.
 - Online boards start fresh.
