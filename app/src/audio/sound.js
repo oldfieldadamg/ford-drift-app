@@ -17,7 +17,7 @@ export function createSound(opts, page = window, onSlow = () => {}) {
   const clips = {}, crowd = createCrowd(), shifting = createShifts();
   const revs = createRevs({ burst, clip, has: name => !!clips[name] });
   const synths = new Map(); // finished loops of the built-in engines
-  let ctx, master, run, noise, node, around, voices, motor, wanted, own, places = [], test, open = false, starter = false, level, car, spark = false, pedal = 0, tooSlow = false, falls = 0;
+  let ctx, master, run, noise, node, around, voices, motor, wanted, own, places = [], test, open = false, starter = false, level, car, spark = false, pedal = 0, tooSlow = false, falls = 0, hung;
 
   function build() {
     const Context = page.AudioContext || page.webkitAudioContext;
@@ -79,7 +79,7 @@ export function createSound(opts, page = window, onSlow = () => {}) {
     if (want.sim) {
       const broken = e => { console.info('The engine simulation does not run here', e); if (want === wanted) loopsInstead(); };
       try {
-        const { simulate } = await import('./simulate.js'), made = await simulate(ctx, want.sim, node.motor, { onSlow() { loopsInstead(); onSlow(); }, onEnd: broken });
+        const { simulate } = await import('./simulate.js'), made = await simulate(ctx, hung ? { ...want.sim, exhaust: hung } : want.sim, node.motor, { onSlow() { loopsInstead(); onSlow(); }, onEnd: broken });
         if (want !== wanted) { made.end(); return; }
         mute();
         motor = made;
@@ -216,6 +216,8 @@ export function createSound(opts, page = window, onSlow = () => {}) {
       pick();
       revs.start();
     },
+    /** Hangs other exhaust parts on the simulated engine, now and for the next cars: for the exhaust bench. */
+    exhaust(parts) { hung = parts; motor?.exhaust(parts ?? wanted.sim.exhaust); },
     /** places: [[x, y]] where people stand on this track. */
     set crowds(list) { places = list || []; },
     hit(impact) { if (impact >= 70) crowd.hit(); },

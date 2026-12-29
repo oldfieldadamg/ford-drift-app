@@ -19,7 +19,7 @@ export const MOTORS = {
   beams: { name: '2.0 four with throttle bodies', at: 13, settings: [0.0032180783393944788, 0.0007963570747631996, 0.2728143214210678, 0.0035416722953774313], even: [0.481, 0.327] },
 };
 
-/** By the car's id. red: as in physics/drivetrain.js. cabin: a truck with a car's engine has a cabin of its own, by its number in cabinOf() of cars.h; seat: makes that one as loud as the others. The Bronco's 2.7 V6 is smaller than the 3.5, but of the same kind. The Cartoon Sports Car is a small 911, so it has a flat six (Adam, Dec 26, 2026). */
+/** By the car's id. red: as in physics/drivetrain.js. cabin: a truck with a car's engine has a cabin of its own, by its number in cabinOf() of cars.h; seat: makes that one as loud as the others. exhaust: other parts than the engine's own, as the exhaust bench (tools/exhaust-bench/) gives them. The Bronco's 2.7 V6 is smaller than the 3.5, but of the same kind. The Cartoon Sports Car is a small 911, so it has a flat six (Adam, Dec 26, 2026). */
 export const SIMULATED = {
   mustang: { motor: 'predator', idle: 750, red: 7500 },
   ford_mustang_gtd_2025: { motor: 'predator', idle: 750, red: 7500 },
@@ -43,8 +43,8 @@ export const SIMULATED = {
 /** The simulated engine of a car, or undefined: a player's own car, or one that brings sounds of its own, keeps what its file says. sound: from readSound(). */
 export function simulated(id, sound) {
   if (!Object.hasOwn(SIMULATED, id) || sound.type !== 'synth' || sound.fx) return undefined;
-  const { motor, idle, red, cabin, seat } = SIMULATED[id], { at, settings, even } = MOTORS[motor];
-  return { idle, red, engine: at, cabin, settings, levels: [even[0], seat ?? even[1]].map(v => v * AS_LOUD) };
+  const { motor, idle, red, cabin, seat, exhaust } = SIMULATED[id], { at, settings, even } = MOTORS[motor];
+  return { motor, idle, red, engine: at, cabin, exhaust, settings, levels: [even[0], seat ?? even[1]].map(v => v * AS_LOUD) };
 }
 
 const HELD = 0.5; // seconds

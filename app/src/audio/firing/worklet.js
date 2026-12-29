@@ -13,16 +13,21 @@ registerProcessor('engine-firing', class extends AudioWorkletProcessor {
     wasm.begin(sampleRate, engine, ...settings);
     if (cabin) wasm.cabin(cabin);
     Object.assign(this, { wasm, levels, alive: true, on: false, inside: 0, wanted: 0, gain: 0, warm: WARM * sampleRate, busy: 0, heard: 0 });
-    this.port.onmessage = ({ data }) => { Object.assign(this, data); }; // { on, wanted, alive }
+    this.port.onmessage = ({ data }) => { Object.assign(this, data); }; // { on, wanted, alive, sheet: another exhaust, from exhaust.js }
+    this.port.postMessage({ stock: Array.from(this.paper()) });
   }
 
+  /** The exhaust as it is now, as numbers: see glue.cpp. */
+  paper() { return new Float64Array(this.wasm.memory.buffer, this.wasm.exhaust(), 80); }
+
   process(_, [out], { rpm, gas, cut }) {
-    const n = out[0].length, change = this.inside !== this.wanted, goal = this.on && this.warm <= 0 && !change ? this.levels[this.inside] : 0;
+    const n = out[0].length, change = this.inside !== this.wanted || !!this.sheet, goal = this.on && this.warm <= 0 && !change ? this.levels[this.inside] : 0;
     if (this.warm <= 0 && this.gain === 0 && goal === 0) { // nothing to be heard: costs nothing
       if (!change || !this.alive) return this.alive;
       this.inside = this.wanted;
       this.wasm.mic(this.inside ? 3 : 0);
       this.warm = 0.03 * sampleRate; // its filters have not run for a while
+      if (this.sheet) { this.paper().set(this.sheet); this.wasm.refit(); this.sheet = undefined; this.warm = 0.08 * sampleRate; } // the new pipes have to fill with sound
     }
     const from = Date.now(), at = this.wasm.render(n, rpm[0], gas[0], cut[0] > 0.5 ? 1 : 0), pcm = new Float32Array(this.wasm.memory.buffer, at, 2 * n);
     const step = Math.max(...this.levels) / (FADE * sampleRate), right = out[1];

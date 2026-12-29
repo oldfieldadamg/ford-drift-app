@@ -77,4 +77,53 @@ swap("(1 - std::exp(-t * 220)) * 0.95;", "(1 - std::exp(-t * 220)) * 0.95 * spec
 swap("phBlower += omega / (2 * PI) * 2.15 * 6 * (1 + 0.004 * wob) * DT;", "belt += 2 * PI * 25 * DT * (shake - belt); air += 2 * PI * 30 * DT * (pPlenum - air);\n            phBlower += omega / (2 * PI) * spec.blowerOrder * (1 + 0.004 * wob + 0.012 * belt) * DT;")
 swap("    double wob = 0;\n", "    double wob = 0, belt = 0, air = PATM;\n")
 swap("(std::sin(p) + 0.55 * std::sin(2 * p + 0.7) + 0.32 * std::sin(3 * p + 1.9) + 0.15 * std::sin(4 * p)) * lvl * 0.13 * spec.whistle;", "(std::sin(p) + 0.25 * std::sin(2 * p + 0.7) + 0.08 * std::sin(3 * p + 1.9)) * lvl * clampd(1 + 6 * (pPlenum - air) / PATM, 0.2, 2) * 0.13 * spec.whistle + whLp.lp(rng.bi()) * lvl * 0.05 * spec.whistle;")
+# Another exhaust on the same engine (exhaust parts, app/src/audio/exhaust.js): 4 into 2 into 1 headers, a pipe that is closed at its end and hangs on the side (J-pipe), and refit(), which hangs a new exhaust on the running engine. An engine without them sounds as before to the last digit.
+swap("    double steep = 1.0;                          // exhaust rasp\n", "    int    pairs = 0; double pairLen = 0.4, pairDia = 0.048; // 4 into 2 into 1: 1 joins the cylinders that fire farthest apart, 2 those that fire close together, which makes the beat uneven\n    int    sideAfter = -1; double sideLen = 1, sideDia = 0.05;   // a closed pipe on the side after this exhaust section: swallows the note whose wave is four times as long\n    double steep = 1.0;                          // exhaust rasp\n")
+swap("        std::vector<int>  heads;\n        OnePole tip,", "        std::vector<int>  heads;\n        struct Pair { Pipe pipe; int a, b; double pj; };\n        std::vector<Pair> pairs;                                      // empty: all headers go straight into the collector\n        Pipe side;\n        OnePole tip,")
+swap("        CylSpec s{};\n", "        CylSpec s{}; double slack = 1;                     // slack: how far this header is off its length\n")
+swap("headers[h].pipe.init(c.s.headerLen * (1 + 0.004 * rng.bi()),", "headers[h].pipe.init(c.s.headerLen * (c.slack = 1 + 0.004 * rng.bi()),")
+swap("p.arrive(gasSpeed);\n\n        double torque", "p.arrive(gasSpeed);\n        for (auto& b : banks) { for (auto& p : b.pairs) p.pipe.arrive(gasSpeed); if (spec.sideAfter >= 0) b.side.arrive(gasSpeed); }\n\n        double torque")
+swap("            for (int h : b.heads) { num +=", "            if (!b.pairs.empty()) {\n                for (auto& p : b.pairs) {\n                    Header &x = headers[p.a], &y = headers[p.b];\n                    p.pj = 2 * (p.pipe.Y * p.pipe.outB + x.pipe.Y * x.pipe.outF + y.pipe.Y * y.pipe.outF) / (p.pipe.Y + x.pipe.Y + y.pipe.Y);\n                    num += p.pipe.Y * p.pipe.outF; den += p.pipe.Y;\n                }\n            } else for (int h : b.heads) { num +=")
+swap("""            Header& H = headers[h];
+            H.pipe.send(H.pipe.outB + H.pipe.Z * H.U, b.pj - H.pipe.outF);""", """            Header& H = headers[h];
+            double pj = b.pj;
+            for (auto& p : b.pairs) if (h == p.a || h == p.b) pj = p.pj;
+            H.pipe.send(H.pipe.outB + H.pipe.Z * H.U, pj - H.pipe.outF);""")
+swap("        for (auto& b : banks) b.fIn = b.pj - b.pipes[0].outB;\n", "        for (auto& b : banks) { for (auto& p : b.pairs) p.pipe.send(p.pj - p.pipe.outB, b.pj - p.pipe.outF); b.fIn = b.pj - b.pipes[0].outB; }\n")
+swap("                    b.pj = 2 * (p.Y * p.outF + q.Y * q.outB) / (p.Y + q.Y);\n", "                    b.pj = static_cast<int>(k) == spec.sideAfter ? 2 * (p.Y * p.outF + q.Y * q.outB + b.side.Y * b.side.outB) / (p.Y + q.Y + b.side.Y) : 2 * (p.Y * p.outF + q.Y * q.outB) / (p.Y + q.Y);\n")
+swap("                    const double nextIn = after - q.outB;\n", "                    if (static_cast<int>(k) == spec.sideAfter && R <= 0) b.side.send(pj - b.side.outB, b.side.outF);\n                    const double nextIn = after - q.outB;\n")
+swap("    // Run on a virtual dyno for a moment and set each microphone", """public:
+    void refit() { // the same sizes as in build(), after spec has changed
+        const double cEx = 575, rhoEx = 0.40, Sh = PI * spec.headerDia * spec.headerDia / 4;
+        int nb = 0;
+        for (auto& c : spec.cyl) nb = std::max(nb, c.bank + 1);
+        banks.clear(); banks.resize(nb);
+        for (size_t h = 0; h < headers.size(); ++h) {
+            Cylinder& c = cyls[h]; c.s = spec.cyl[h]; c.Ux = 0; // every car of the game has a header for each cylinder
+            headers[h] = Header(); headers[h].bank = c.s.bank;
+            headers[h].pipe.init(c.s.headerLen * c.slack, Sh, cEx * 1.06, rhoEx, 14000, 0.985, spec.steep);
+            banks[c.s.bank].heads.push_back(static_cast<int>(h));
+        }
+        for (int b = 0; b < nb; ++b) {
+            Bank& bk = banks[b];
+            for (auto& p : spec.exhaust) {
+                bk.pipes.emplace_back();
+                bk.pipes.back().init(p.len * (1 + 0.035 * b / std::max(1, nb)), PI * p.dia * p.dia / 4, cEx * 0.95, rhoEx, p.lossHz, p.gain, spec.steep);
+                bk.pipes.back().R = p.resist / bk.pipes.back().S;
+            }
+            if (spec.pairs && bk.heads.size() == 4) for (int i = 0; i < 2; ++i) {
+                bk.pairs.emplace_back();
+                auto& p = bk.pairs.back(); p.a = bk.heads[i]; p.b = bk.heads[spec.pairs == 2 ? 3 - i : i + 2]; p.pj = 0;
+                p.pipe.init(spec.pairLen * (1 + 0.006 * i), PI * spec.pairDia * spec.pairDia / 4, cEx, rhoEx, 10000, 0.985, spec.steep);
+            }
+            if (spec.sideAfter >= 0) bk.side.init(spec.sideLen, PI * spec.sideDia * spec.sideDia / 4, cEx * 0.95, rhoEx, 7000, 0.96, 0);
+            bk.tip.set(clampd(0.18 * cEx / (spec.exhaust.back().dia / 2), 800, 9000));
+            bk.n1.set(900); bk.n2.set(60); bk.air.set(spec.airHz);
+            const double pan = nb == 1 ? 0 : (2.0 * b / (nb - 1) - 1) * 0.55;
+            bk.panL = std::cos((pan + 1) * PI / 4); bk.panR = std::sin((pan + 1) * PI / 4);
+        }
+    }
+private:
+
+    // Run on a virtual dyno for a moment and set each microphone""")
 open(p, "w").write(s)
