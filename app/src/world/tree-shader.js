@@ -57,8 +57,9 @@ vFlash = 0.0;
  vNormal = normalize(normalMatrix * vec3(to.x * 0.3, 1.0, to.y * 0.3)); // lit as the ground
 #else
  float far = length(uCar.xz - foot.xz); vNearness = max(reached(far, low), behind(foot.xz, far));
-#ifndef NEAR // far away it comes dot by dot, each at a distance of its own, and so does what the camera turns to too quickly
- vNearness = min(vNearness, (1.0 - smoothstep(bush.z * 0.82, bush.z, far)) * clamp((uTreesNow - bush.w) * 1.4, 0.0, 1.0));
+#ifndef NEAR // far away it grows from its foot, each at a distance of its own: half a tree of dots shows against the sky. What the camera turns to too quickly comes dot by dot
+ transformed = foot + (transformed - foot) * clamp((1.0 - far / bush.z) * 4.0, 0.0, 1.0);
+ vNearness = min(vNearness, clamp((uTreesNow - bush.w) * 1.4, 0.0, 1.0));
 #endif
 #ifdef NEAR
  if (bunch.w > 0.5) { float left = clamp(((low > 0.5 ? far * 2.0 : far) / uTreesFull - 0.35) / 0.62, 0.0, 1.0); transformed = bunch.xyz + (transformed - bunch.xyz) * (bunch.w > 1.5 ? 1.0 - left : mix(1.0, ${GROWS}, left)); }
