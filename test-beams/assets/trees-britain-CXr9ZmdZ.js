@@ -1,0 +1,1 @@
+var e=new URL(`trees-britain-BPtm-LC6.bin`,import.meta.url).href;export{e as default};
