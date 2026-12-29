@@ -127,6 +127,13 @@ async function garage() {
     return [first[1], last].map(m => `${m.geometries} geometries, ${m.textures} textures`);
   });
   check('ten changes of car leave nothing behind', memory[0] === memory[1], memory.join(' then '));
+  const shaders = await page.evaluate(async () => { // a phone takes a long time to make them, and the page stands still meanwhile
+    const go = car => game.open({ car, track: 'skid', mode: 'drift', weather: { sky: 'clear', tod: 'day' } }).then(() => { game.pause(true); game.look(0.1); return Math.max(...game.renderer.gl.info.programs.filter(p => /Standard|Physical/.test(p.type)).map(p => p.id)); });
+    const cars = ['ford_mustang_gtd_2025', 'ford_gt_2017', 'ford_shelby_gt500_2020'], made = [];
+    for (const c of [...cars, ...cars]) made.push(await go(c));
+    return made;
+  });
+  check('cars seen before need no new shaders', shaders[2] === shaders[5], `the newest is number ${shaders[2]}, then ${shaders[5]}`);
 
   const file = JSON.parse(fs.readFileSync(path.join(root, 'cars/Cartoon_Sports_Car.drcar.json'), 'utf8'));
   await page.evaluate(car => new Promise((done, fail) => { // as the live game stores them

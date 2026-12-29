@@ -47,6 +47,7 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 
 ### v6.7: On-road and off-road
 
+- **Garage.** Cars come up quicker: shaders are kept from car to car, model and picture are fetched together, and the next two cars of the list ahead.
 - Online boards start fresh.
 
 ### v6.6: Adventure trailer and more for the trucks

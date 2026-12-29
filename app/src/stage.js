@@ -12,6 +12,7 @@ import { isPhone } from './core/device.js';
 import { loadShade } from './core/load.js';
 import { moveCamera } from './render/camera.js';
 import { createCar } from './render/car.js';
+import { rehearsal } from './render/car-pictures.js';
 import { DRAWN, createContact } from './render/contact.js';
 import { createCover } from './render/cover.js';
 import { createEarth } from './render/earth.js';
@@ -98,11 +99,16 @@ export function createStage(canvas, scenery) {
     setCar(model, { extra, id } = {}) {
       const made = createCar(model, kinds, this.insideOf(model, id), id && (() => afterFirst.then(() => loadShade(id))));
       if (extra) made.group.add(extra);
-      if (id) afterFirst.then(() => cockpit.prepare(id));
+      if (id) afterFirst.then(() => setTimeout(() => { if (car === made) cockpit.prepare(id); }, room ? 4000 : 0)); // in the shop, where cars are looked through one after the other, its cabin does not hold up the next car
       if (car) { car.group.removeFromParent(); car.dispose(); }
       (room || renderer).scene.add((car = made).group);
       shown = model;
       feet = feetOf(model.meta.wheels, model.meta.dims.len, model.meta.dims.wid);
+    },
+    /** Resolves when the shaders are there that this car needs beyond those of any other, so that showing it does not stop the page. */
+    async ready(model) {
+      const { group, done } = rehearsal(model, kinds);
+      try { await renderer.prepare(group); } finally { done(); }
     },
     /** Puts the car into a room, from shop/room.js, or with nothing back onto its track. */
     stand(next) {
@@ -114,6 +120,7 @@ export function createStage(canvas, scenery) {
       renderer.enter(room && { scene: room.scene, prepare: camera => room.prepare(camera, shown.meta.dims, car) });
       if (car) (room || renderer).scene.add(car.group);
       shine(room || outside);
+      if (room) setTimeout(() => { if (room) this.ready().catch(e => console.info(e)); }, 800); // the light is another one here: for the cars that will be looked at
     },
     /** The car in that room. view: { eye, target, fov, aside, near }. both: with the trailer behind it. */
     drawIn(sim, pose, view, both) {
