@@ -37,14 +37,61 @@ function drive(car, track, mode = 'ta') {
   return { sim, c: sim.state, said, go(seconds, input = {}) { for (let i = 0; i < seconds / DT; i++) sim.step(DT, { steer: 0, throttle: 0, brake: 0, ...input }); } };
 }
 
-test('it weighs what is published, with 9 to 15% of it on the ball, and no more than the Bronco may carry there', () => {
+test('it weighs what is published, as little of it on the ball as was weighed on the real one, and no more than the Bronco may carry there', () => {
   for (const id of TRUCKS) {
-    const t = trailerFor(CRAWLERS[id], id), tongue = t.front * t.mass * LB;
+    const t = trailerFor(CRAWLERS[id], id), tongue = t.front * t.mass * LB, bare = tongue - 90 * 700 / SIZE.reach * LB; // bare: without its 90 kg of gear, as rv.com weighed it: 150 lb
     assert.ok(t.mass * LB > 2500 && t.mass * LB < 3500, `${t.mass} kg: loaded, below the 3,500 lb of its axle and of the Bronco's hitch`);
-    assert.ok(t.front > 0.09 && t.front < 0.15, `${id}: ${t.front}`);
-    assert.ok(tongue < 350, `${tongue.toFixed(0)} lb on the ball`);
+    assert.ok(Math.abs(bare - 150) < 15, `${id}: ${bare.toFixed(0)} lb on the ball without gear`);
+    assert.ok(tongue > 170 && tongue < 230, `${tongue.toFixed(0)} lb on the ball with it, 350 allowed`);
   }
   assert.ok(Math.abs((SIZE.reach - SIZE.tail) / 25.4 - 130) < 1.5, 'as long as the real one');
+});
+
+/** A truck alone, as in rig(). */
+function alone(id, v = 0, grip = 0.68) {
+  const s = createCrawler(CRAWLERS[id], M, () => 0);
+  s.place(0, 0, 0, v); s.range = 'high'; s.grip = grip;
+  return { s, run(seconds, gas = 0, brake = 0, steer = 0) { for (let i = 0; i < seconds * 960; i++) s.step(1 / 960, gas, brake, steer); } };
+}
+const axles = s => [s.hubs[0].load + s.hubs[1].load, s.hubs[2].load + s.hubs[3].load], sunk = (s, i) => (s.hubs[i].u + s.hubs[i + 1].u) / 2 * 1000;
+
+test('its weight on the ball moves the truck’s axle loads and springs as a lever does', () => {
+  for (const id of TRUCKS) {
+    const r = rig(id), b = alone(id), { s, t } = r, truck = CRAWLERS[id], long = (truck.wheels.front - truck.wheels.back) / M;
+    r.run(6); b.run(6);
+    const [f0, b0] = axles(b.s), [f1, b1] = axles(s), over = -(t.link.ours[0] + long * truck.front), { down } = t.link; // over: from the back axle to the ball
+    assert.ok(Math.abs(down / (t.truck.front * t.truck.mass * 9.81) - 1) < 0.12, `${id}: ${down.toFixed(0)} N`);
+    assert.ok(Math.abs(b1 - b0 - down * (1 + over / long)) < 150, `${id}: back ${(b1 - b0).toFixed(0)} N more, by hand ${(down * (1 + over / long)).toFixed(0)}`);
+    assert.ok(Math.abs(f0 - f1 - down * over / long) < 150, `${id}: front ${(f0 - f1).toFixed(0)} N less, by hand ${(down * over / long).toFixed(0)}`);
+    const sag = sunk(s, 2) - sunk(b.s, 2);
+    assert.ok(sag > 10 && sag < 25, `${id}: the back sinks ${sag.toFixed(0)} mm`); // Bronco: 1,150 N on two springs of about 38 N/mm, 225 to 250 lb/in on the real one
+  }
+});
+
+test('with it the truck speeds up, stops and pulls as the weights say', () => {
+  for (const id of TRUCKS) {
+    const until = r => { let n = 0; while (r.s.speed() < 22.35 && n < 200) { r.run(0.1, 1); n++; } return n / 10; }, bare = alone(id), towing = rig(id), m = CRAWLERS[id].mass, all = m + towing.t.truck.mass;
+    bare.run(1); towing.run(1);
+    const slower = until(towing) / until(bare);
+    assert.ok(slower > all / m * 0.93 && slower < all / m * 1.12, `${id}: to 50 mph ${slower.toFixed(2)} times as long, ${(all / m).toFixed(2)} times as heavy`);
+    for (const r of [alone(id, 22.35), rig(id, () => 0, { v: 22.35 })]) { // from 50 mph
+      r.s.gear = 6; r.s.rpm = 2500; r.run(0.3);
+      const v = r.s.speed(), { x } = r.s, ideal = v * v / 2 / 0.68 / 9.81;
+      let n = 0, turning = 0;
+      while (r.s.speed() > 0.1 && n < 6000) { r.run(1 / 960, 0, 1); n++; if (r.s.speed() > 5 && r.s.hubs[0].turn * CRAWLERS[id].wheels.radius / M > r.s.speed() * 0.5) turning++; }
+      assert.ok(Math.abs((r.s.x - x) / ideal - 1) < 0.06, `${id}: ${(r.s.x - x).toFixed(1)} m, by hand ${ideal.toFixed(1)}`);
+      assert.ok(turning > n * 0.6, `${id}: ABS keeps the wheels turning, ${turning} of ${n}`);
+    }
+  }
+});
+
+test('the engine gives no more than its published power', () => {
+  for (const id of TRUCKS) {
+    const r = alone(id); let sum = 0, n = 0;
+    r.run(3, 1);
+    for (; n < 6 * 960; n++) { r.run(1 / 960, 1); sum += r.s.drive * r.s.hubs[0].turn; } // on average: at a gear change the engine gives back what it stored in its flywheel
+    assert.ok(sum / n < CRAWLERS[id].power && sum / n > CRAWLERS[id].power * 0.65, `${id}: ${(sum / n / 1000).toFixed(0)} kW at the wheels of ${CRAWLERS[id].power / 1000}`);
+  }
 });
 
 test('the ball holds: standing, pulling, braking, over whoops and off a ledge', () => {
@@ -88,6 +135,9 @@ test('it sways out at 60 mph, and lies down on a slope before the truck does', (
     const slope = deg => { const q = rig(id, (x, y) => y * Math.tan(deg * Math.PI / 180), { grip: 2 }); q.run(3, 0, 1); return [q.t.Z[2], q.s.Z[2]].map(z => z > Math.cos((deg + 20) * Math.PI / 180)); };
     assert.deepEqual(slope(30), [true, true], `${id}: stands at 30 degrees, as the real one did`);
     assert.equal(slope(42)[0], false, `${id}: not at 42`);
+    const q = rig(id, (x, y) => y * Math.tan(Math.PI / 6), { grip: 2 }); q.run(3, 0, 1);
+    const light = Math.min(...q.t.hubs.map(h => h.load)) / Math.max(...q.t.hubs.map(h => h.load));
+    assert.ok(light < 0.3, `${id}: at 30 degrees its upper wheel carries ${(light * 100).toFixed(0)}% of the lower one's load: testers could push the real one's off the ground`);
   }
 });
 

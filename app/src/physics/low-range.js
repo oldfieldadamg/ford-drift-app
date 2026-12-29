@@ -246,7 +246,9 @@ export function crawlStep(sim, c, T, dt) {
   const n = Math.max(1, Math.round(dt * RATE));
   const { tow } = c;
   if (tow) { tow.grip = s.grip; gear.beside(T, tow, dt / n); }
-  for (let i = 0; i < n; i++) { s.step(dt / n, pedals.gas, pedals.brake, -angle); if (tow) tow.step(dt / n, 0, pedals.brake, 0); }
+  const holds = tow && !(tow.rest > 0) ? pedals.brake : 0; // just hitched its wheels are free for a second, so that the truck sinks under its weight: locked ones would prop it up
+  if (tow && tow.rest > 0) tow.rest -= dt;
+  for (let i = 0; i < n; i++) { s.step(dt / n, pedals.gas, pedals.brake, -angle); if (tow) tow.step(dt / n, 0, holds, 0); }
   c.gas = pedals.gas && s.load; // for the sound: how hard the engine works, in reverse too
 
   show(c, T, s, angle / v45Lock(sim));

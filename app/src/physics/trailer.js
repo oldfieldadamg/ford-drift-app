@@ -11,10 +11,10 @@ const M = 1000, UNIT = 10.168, G = 9.81; // UNIT: game units in a metre
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 /** Sizes that are the same behind every truck, mm. Overall 130 inches, side boxes 45, nose box 48 x 32: a Turtleback Expedition; the rest is measured in its photos. ball: from the truck's back to the ball, more where a spare wheel hangs over it. tail: its rear bumper. up: how far the wheels can rise. */
 export const SIZE = { ball: 250, reach: 2440, tail: -870, back: -620, front: 1030, nose: 1843, high: 870, side: 1143, long: 610, up: 130 };
-/** What it weighs and where: [kg, x, height above its floor, long, high, wide]. Empty 840 kg (1,850 lb), as published; how that is shared out is our estimate. Below the line: what it carries. */
+/** What it weighs and where: [kg, x, height above its floor, long, high, wide]. Empty 840 kg (1,850 lb), as published; how that is shared out is our estimate, with kitchen and water tank in the back half of the box, as they really are. So without its gear 150 lb rest on the ball, as weighed. Below the line: what it carries. */
 const LOAD = {
-  frame: [170, 600, -50, 3000, 80, 1000], box: [190, 200, 430, 1650, 870, 1200], nose: [45, 1430, 250, 813, 500, 1220], sides: [70, -50, 560, 1143, 460, 1700], kitchen: [90, 300, 350, 900, 500, 1000], batteries: [30, 1400, 150, 300, 200, 600], spare: [65, -750, 500, 300, 850, 850], rack: [40, 200, 950, 1650, 150, 1200],
-  tent: [64, 200, 1150, 2150, 165, 1270], water: [159, 250, 120, 900, 200, 900], propane: [12, -550, 100, 300, 400, 1500], gear: [90, 700, 300, 1000, 500, 1000],
+  frame: [170, 600, -50, 3000, 80, 1000], box: [190, 200, 430, 1650, 870, 1200], nose: [45, 1430, 250, 813, 500, 1220], sides: [70, -50, 560, 1143, 460, 1700], kitchen: [90, -200, 350, 800, 500, 600], batteries: [30, 1400, 150, 300, 200, 600], spare: [65, -750, 500, 300, 850, 850], rack: [40, 200, 950, 1650, 150, 1200],
+  tent: [64, 200, 1150, 2150, 165, 1270], water: [159, -200, 270, 700, 500, 450], propane: [12, -550, 100, 300, 400, 1500], gear: [90, 700, 300, 1000, 500, 1000],
 };
 const WHEELS = 140; // kg: both wheels with hubs, brakes and half of the arms
 
@@ -155,5 +155,6 @@ export function tow(s, id, ground, firm, T) {
   }
   park(s, t, ground, way + yaw);
   t.walls.length = 0;
+  t.rest = 1;
   return t;
 }

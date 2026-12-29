@@ -23,8 +23,8 @@ Time attack on dirt, Endless Dunes and Endless Trail. It stays at camp in Drift,
 | Length | [130 in](https://library.rvusa.com/brochure/2020-Turtleback-Trailers-Expedition.pdf) | 130 in, coupler to rear bumper |
 | Empty | 1,850 lb (same brochure); [1,550 lb](https://www.rv.com/archive/tiny-trailers-turtleback-expedition-off-road-trailer/) in an older test | 1,850 lb |
 | Loaded | axle rated 3,500 lb | 2,570 lb: tent, 42 gal of water, 11 lb of propane, 200 lb of gear |
-| On the ball | about 150 lb empty (rv.com); 10 to 15% of the weight is the usual advice. [Bronco: 350 lb at most, 3,500 lb towed](https://www.vdm.ford.com/content/dam/brand_ford/en_us/brand/towing/pdf/2022-Ford-Bronco-Towing-Guide.pdf) | 305 lb loaded, 12% |
-| Brakes | 10-inch electric, with the truck's brakes | 1,400 N m a wheel at full pedal |
+| On the ball | [about 150 lb](https://www.rv.com/archive/tiny-trailers-turtleback-expedition-off-road-trailer/), weighed with water, gas, tent and awning on board, 2,470 lb in all. Most allowed: [Bronco 350 lb, 3,500 lb towed](https://www.vdm.ford.com/content/dam/brand_ford/en_us/brand/towing/pdf/2022-Ford-Bronco-Towing-Guide.pdf); Raptor R [8,700 lb towed](https://www.fromtheroad.ford.com/content/dam/fordmediasite/us/en/library/2024/specs/2024-Ford-Raptor-and-Raptor-R-Tech-Specs.pdf) | 143 lb without gear, 200 lb (8%) with 200 lb of gear in front |
+| Brakes | 10-inch electric; ["they would not manually lock off-road"](https://expeditionportal.com/home-on-the-range-the-overland-journal-trailer-test/) | 1,400 N m a wheel at full pedal: 87% of what holds on dirt, so they do not lock either |
 | Suspension | independent trailing arms, coils | independent, 1.5 Hz, 0.23 m of travel |
 | Price | [$26,995](https://www.turtlebacktrailers.com/trailer-comparison) | the same; 5,400 credits |
 
@@ -34,13 +34,30 @@ Time attack on dirt, Endless Dunes and Endless Trail. It stays at camp in Drift,
 - Ball: a stiff spring and damper (1.5e6 N/m) between ball and coupler, in the same step as both bodies (960 a second). The gap stays below 10 mm in driving, 50 mm while it is jackknifed on rocks. The same force acts on both bodies the other way round.
 - Jackknife: where the nose of the trailer meets the truck's bumper, a second stiff contact holds it. So it folds in reverse, pushes the truck on a descent, and cuts corners: its wheels run inside the truck's by about `R - sqrt(R^2 - L^2)`, 2.44 m being its `L`.
 - Snaking follows from the same bodies. [Bath University's tests](https://researchportal.bath.ac.uk/en/publications/an-experimental-investigation-of-car-trailer-high-speed-stability/) found that inertia around the vertical, weight on the nose and the place of the axle decide it, all three are in the model.
-- Side slopes: in the [Overland Journal's test](https://expeditionportal.com/home-on-the-range-the-overland-journal-trailer-test/) the real one stood on 30 degrees, with the upper tire about to lift. Ours does too, see `test/trailer.test.js`.
+- Side slopes: in the [Overland Journal's test](https://expeditionportal.com/home-on-the-range-the-overland-journal-trailer-test/) the real one stood on 30 degrees, where its upper tire could be pushed off the ground. Ours stands there too, with 13% (Bronco) and 21% (Raptor R, wider track) of the load on its upper wheel, and tips from about 33 and 36 degrees.
 - Ruts, mud and water: its two wheels are numbers 4 and 5 in `soil.js`, run in the truck's tracks and cost pull. In water it has a hull of its own.
 - Dirt: `dirt()` runs `grime.js` for the trailer with four wheels: its own and the truck's back ones in front of it.
 
+## What it does to the truck
+
+Checked on Dec 28 after Adam's "Ensure the physics are correct in terms of weight and etc". Flat dry dirt, grip 0.68, high range. "By hand" is worked out without the model.
+
+| | Bronco alone | with it | Raptor R alone | with it | By hand |
+|---|---|---|---|---|---|
+| Front axle, lb | 2,681 | 2,590 | 3,352 | 3,266 | lever around the back axle: within 35 lb |
+| Back axle, lb | 2,418 | 2,699 | 2,725 | 3,004 | the same |
+| Back sinks, front rises | | 0.75 in, 0.2 in | | 0.7 in, 0.2 in | load / two springs of 216 (Bronco) and 253 lb/in; the Bronco's real ones are put at [225](https://www.bronco6g.com/forum/threads/bronco-coilover-spring-specs.68398/post-1943063) to [250 lb/in](https://bronco6g.com/forum/threads/the-ultimate-travel-guide-bronco-suspension-data-compilation.109821/post-2472187) by owners |
+| 0 to 50 mph, s | 4.5 | 7.1 | 3.5 | 5.1 | time grows with the weight: 1.50 and 1.42 times |
+| 50 mph to 0, ft | 122 | 122 | 122 | 123 | v^2 / (2 x 0.68 g) = 123 |
+| Steepest dirt climbed, low range, locked | 69% | 44% | 67% | 45% | 0.68 x weight on the truck's wheels / whole weight: 47 and 49%, less rolling resistance |
+
+- Weight with both: 7,670 lb behind the Bronco, below the 8,480 lb and more that Ford allows for truck and trailer together.
+- Braking hardly gets longer because the trailer brakes itself. On asphalt grip (0.9) the Bronco alone stops from 60 mph in 134 ft; Edmunds measured [135 ft](https://www.edmunds.com/car-news/track-tested-the-2021-ford-bronco-v6-is-satisfyingly-quick.html) with a two-door. In the game a stop with the trailer comes out about 3% shorter than without, because high range without it uses another driving model (`tyres-sim.js`), which does not count the earth that the tires press down.
+- Changed that day: kitchen and water tank went to the back half of the box, where rv.com describes them (before, 305 lb on the ball); the engine in `crawler.js` gives no more than its published 330 and 720 hp (before, its peak torque up to the redline); ABS in high range (`s.abs`); a trailer that was just hitched rolls free for a second (`rest`), so that the truck sinks under it.
+
 ## Own estimates
 
-How its weight is shared out (`LOAD`), 0.23 m of travel, 1.5 Hz, the brake's torque, `cda` 0.5, stiffness of the ball, the unsprung 140 kg. The Raptor R's own tow rating is not checked. Doors and the kitchen do not open. Wind on the truck does not shield the trailer.
+How its weight is shared out (`LOAD`; the sum on the ball fits the real one), height of its center of gravity (3.0 ft behind the Bronco, 3.2 behind the Raptor R; follows from `LOAD`), 0.23 m of travel, 1.5 Hz, the brake's torque, which works at once and not after the moment real magnets need, `cda` 0.5, stiffness of the ball, the unsprung 140 kg, the Raptor R's springs. Doors and the kitchen do not open. Wind on the truck does not shield the trailer.
 
 ## Picture
 

@@ -11,7 +11,7 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
 /**
  * Published figures: Ford's specifications of the 2022 Bronco 4-door Badlands on 35-inch tyres and of the 2024 Raptor R.
- * mass, front: share of the weight on the front axle. torque: N m. low, axle, gears, reverse: ratios. clear: lowest point in metres. travel: of the wheels in all, front and back.
+ * mass, front: share of the weight on the front axle. torque: N m. power: W, 330 and 720 hp. low, axle, gears, reverse: ratios. clear: lowest point in metres. travel: of the wheels in all, front and back.
  * loose: the front anti-roll bar can be let go (free below), as the Badlands does. bar: stiffness of the anti-roll bars, as a share of the springs, see INBOARD.
  * lockers: axles that have one. front/back: from the axle to the bumper, and how high the bumper is, which gives Ford's approach and departure angles.
  * brakes, front and back: diameter of the discs and of the calipers' pistons, and how many pistons press.
@@ -23,12 +23,12 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
  */
 export const CRAWLERS = {
   ford_bronco_4dr_2022: {
-    mass: 2313, front: 0.53, cg: 0.8, torque: 563, redline: 5800, low: 3.06, axle: 4.7, gears: [4.714, 2.997, 2.149, 1.769, 1.521, 1.275, 1, 0.853, 0.689, 0.636], reverse: 4.885,
+    mass: 2313, front: 0.53, cg: 0.8, torque: 563, power: 246e3, redline: 5800, low: 3.06, axle: 4.7, gears: [4.714, 2.997, 2.149, 1.769, 1.521, 1.275, 1, 0.853, 0.689, 0.636], reverse: 4.885,
     clear: 0.292, travel: [0.222, 0.259], bar: [1.4, 0.25], loose: true, hz: 1.35, lockers: ['back', 'front'], brakes: [[0.311, 0.051, 2], [0.308, 0.054, 1]], cda: 1.35, lock: 35, width: 1.94, tall: 1.9, bumpers: { front: [0.72, 0.52], back: [0.78, 0.5] }, tyre: { width: 0.315, side: 0.2205, rim: 0.4318 },
     wheels: { front: 16.37, back: -13.53, side: 8.64, radius: 4.557 },
   },
   f150_raptor_r: {
-    mass: 2757, front: 0.56, cg: 0.85, torque: 868, redline: 7000, low: 2.64, axle: 4.1, gears: [4.69, 2.98, 2.14, 1.76, 1.52, 1.27, 1, 0.85, 0.69, 0.63], reverse: 4.86,
+    mass: 2757, front: 0.56, cg: 0.85, torque: 868, power: 537e3, redline: 7000, low: 2.64, axle: 4.1, gears: [4.69, 2.98, 2.14, 1.76, 1.52, 1.27, 1, 0.85, 0.69, 0.63], reverse: 4.86,
     clear: 0.333, travel: [0.33, 0.358], bar: [1.2, 0.25], hz: 1.3, lockers: ['back'], brakes: [[0.35, 0.051, 2], [0.336, 0.054, 1]], cda: 1.5, lock: 33, width: 2.2, tall: 2, roof: 2.1, bumpers: { front: [1, 0.585], back: [1.35, 0.59] }, tyre: { width: 0.3175, side: 0.254, rim: 0.4318 },
     wheels: { front: 21.69, back: -18.18, side: 10.12, radius: 4.72 },
   },
@@ -96,7 +96,7 @@ export function createCrawler(truck, metre, ground, firm = ground) {
   const hubs = at.map(() => ({ u: 0, du: 0, turn: 0, angle: 0, sx: 0, sy: 0, load: 0, slip: 0, push: 0, grip: 1, way: [0, 0, 1], give: 0, aside: 0, ahead: 0, wall: null, ploughs: 0, drift: [0, 0], held: 0, mud: false, falls: 0, leans: 0 })); // drift: m that it slid sideways since the ruts were pressed last, with its furrow under it. wall: from wallOf() in plough.js. ploughs: N that it pushes with, to the left. mud: it stands in soft mud, which is no wall in front of it, but holds it back: held, N
   const s = {
     truck, hubs, points, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0, q: [1, 0, 0, 0], origin,
-    rpm: IDLE, gear: 0, shifting: 0, range: 'low', back: false, manual: false, lockers: { front: false, back: false }, free: false, grip: 0.85, soft: 0, steer: 0, brake: 0, load: 0, drive: 0, water: null, bed: null, most: towed ? 0 : truck.gears.length - 1, // most: the highest gear it may use now, counted from 0
+    rpm: IDLE, gear: 0, shifting: 0, range: 'low', back: false, manual: false, lockers: { front: false, back: false }, free: false, grip: 0.85, soft: 0, steer: 0, brake: 0, abs: 1, load: 0, drive: 0, water: null, bed: null, most: towed ? 0 : truck.gears.length - 1, // most: the highest gear it may use now, counted from 0
     // load: share of its full torque that the engine makes. drive: N m that all wheels get from it together
     // bed(deep, point): soft mud under the truck: { up, drag } N, the most that it carries and what holds the bottom there, and under: how deep the mud is, m, down to where it is solid. null on firm ground
     // water: from createWade in water.js, where there is some.
@@ -166,7 +166,9 @@ export function createCrawler(truck, metre, ground, firm = ground) {
       const turbine = mean * r * 60 / KM, K = STALL / Math.sqrt(truck.torque * 0.62);
       choose(gas, turbine);
       if (s.shifting > 0) s.shifting -= dt;
-      const cut = s.rpm > truck.redline ? 0 : s.shifting > 0 ? 0.5 : 1, fuel = (s.load = charge(opening(gas, s.range), s.rpm, truck.redline)) * truck.torque * Math.min(1, 0.55 + 0.45 * s.rpm / 3000) * cut + (s.rpm < IDLE + 50 ? (IDLE + 50 - s.rpm) * 1.2 : 0), drag = 15 + SHUT * (1 - s.load) + s.rpm * 0.008;
+      const cut = s.rpm > truck.redline ? 0 : s.shifting > 0 ? 0.5 : 1, rubs = 15 + s.rpm * 0.008;
+      const most = truck.power / Math.max(s.rpm, 300) * 60 / KM + rubs; // no more than its published power leaves the engine
+      const fuel = Math.min(most, (s.load = charge(opening(gas, s.range), s.rpm, truck.redline)) * truck.torque * Math.min(1, 0.55 + 0.45 * s.rpm / 3000)) * cut + (s.rpm < IDLE + 50 ? (IDLE + 50 - s.rpm) * 1.2 : 0), drag = rubs + SHUT * (1 - s.load);
       const slip = turbine / Math.max(s.rpm, 1), pump = slip < 0.95 ? (s.rpm / K) ** 2 * Math.min(1, (1 - Math.max(slip, -1)) * 3.2) : 0, more = slip < 0.85 ? 2 - 1.177 * Math.max(0, slip) : 1; // the converter doubles the torque of a truck that stands
       const hold = slip > 1 ? -Math.min(140, (turbine - s.rpm) * 0.5) : 0; // the wheels turn the engine: it brakes
       s.rpm = Math.max(300, s.rpm + (fuel - drag - pump - hold) / ENGINE * dt * 60 / KM);
@@ -263,7 +265,9 @@ export function createCrawler(truck, metre, ground, firm = ground) {
     const lift = (Fx * Z[0] + Fy * Z[1] + Fz * Z[2]) / ms;
     if (towed) for (let i = 0; i < 2; i++) dif[i] = less(hubs[i].turn + tq[i] / Iw * dt, brake * truck.brake / Iw * dt); // each wheel by itself, with a brake of its own
     else {
-      const all = 4 * Iw + TURBINE * r * r, bar = brake > 0 ? pressure(brake) : 0, front = grab[0] * bar, back = grab[1] * bar;
+      const fast = vx * X[0] + vy * X[1] + vz * X[2], slips = 1 - mean * R / fast; // ABS, in high range from 4 mph: the pressure goes down while the wheels lag behind and comes back when they have caught up. All four at once, since the transfer case joins the axles
+      s.abs = s.range === 'high' && brake > 0 && Math.abs(fast) > 1.8 ? clamp(s.abs + (slips > 0.18 ? -9 : slips < 0.1 ? 3 : 0) * dt, 0.05, 1) : 1;
+      const all = 4 * Iw + TURBINE * r * r, bar = brake > 0 ? pressure(brake) * s.abs : 0, front = grab[0] * bar, back = grab[1] * bar;
       let com = mean + (drive + tq[0] + tq[1] + tq[2] + tq[3]) / all * dt;
       dif[0] = s.lockers.front ? 0 : (hubs[0].turn - hubs[1].turn) / 2 + (tq[0] - tq[1]) / 2 / Iw * dt;
       dif[1] = s.lockers.back ? 0 : (hubs[2].turn - hubs[3].turn) / 2 + (tq[2] - tq[3]) / 2 / Iw * dt;
