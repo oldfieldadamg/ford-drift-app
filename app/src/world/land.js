@@ -1,10 +1,11 @@
 // The scenery of a track: one set of points in blocks. Each picture draws only the blocks it can see, the near ones first, in two draws for all of them.
 import { BufferAttribute, BufferGeometry, Frustum, InterleavedBuffer, InterleavedBufferAttribute, Matrix4, Mesh, Sphere, Vector3 } from 'three';
-import { CLOSE, DISTANT, FAR, FAR_TREES, ROUGH, SMALL, TREES } from './build/chunks.js';
+import { CLOSE, DISTANT, FAR, FAR_TREES, HORIZON, ROUGH, SMALL, TREES } from './build/chunks.js';
 
 const FOREST_NEAR = 1100; // forest blocks closer than this are drawn in full
 const GROUND_NEAR = 2000; // up to here the ground has its small squares, about 200 m
 const DISTANT_FROM = 3000; // from here on the park's ground has its largest squares, about 300 m
+const HORIZON_FROM = 9000; // and from here on squares of 16 m, about 900 m
 const SMALL_SEEN = 3500; // guard rails and posts are drawn up to here
 const MIRROR_SEEN = 2600, MIRROR_SMALL = 900; // a mirror shows this far, with simple trees, and rails only near the car
 const CELL = 24, CELLS = 600, GROUND = [7, 8, 9, 11, 12, 15, 16]; // for under(): squares of the map, how many are kept, and the materials one can drive on
@@ -81,13 +82,13 @@ export function createLand(chunks, materials, mountain, small) {
     Object.assign(b, {
       flat: [low.x, low.z, high.x, high.z],
       sphere: new Sphere(center, Math.sqrt(far) + 20), trees, shown: true, // 20: trees sway
-      range: name.startsWith(CLOSE) ? [-Infinity, fine] : name.startsWith(ROUGH) ? [fine, distant ? DISTANT_FROM : Infinity] : name.startsWith(DISTANT) ? [DISTANT_FROM, Infinity] : trees ? [-Infinity, FOREST_NEAR] : name.startsWith(FAR_TREES) ? [FOREST_NEAR, Infinity] : small ? [-Infinity, SMALL_SEEN] : [-Infinity, Infinity],
-      mirror: name === FAR ? Infinity : trees || name.startsWith(ROUGH) || name.startsWith(DISTANT) ? -Infinity : small ? MIRROR_SMALL : MIRROR_SEEN,
+      range: name.startsWith(CLOSE) ? [-Infinity, fine] : name.startsWith(ROUGH) ? [fine, distant ? DISTANT_FROM : Infinity] : name.startsWith(DISTANT) ? [DISTANT_FROM, HORIZON_FROM] : name.startsWith(HORIZON) ? [HORIZON_FROM, Infinity] : trees ? [-Infinity, FOREST_NEAR] : name.startsWith(FAR_TREES) ? [FOREST_NEAR, Infinity] : small ? [-Infinity, SMALL_SEEN] : [-Infinity, Infinity],
+      mirror: name === FAR ? Infinity : trees || name.startsWith(ROUGH) || name.startsWith(DISTANT) || name.startsWith(HORIZON) ? -Infinity : small ? MIRROR_SMALL : MIRROR_SEEN,
     });
   }
   // The copies of a piece of ground change over at the same distance, also where their middles are not quite the same: else both or neither would be drawn there
   const close = new Map(blocks.filter(b => b.name.startsWith(CLOSE)).map(b => [b.name.slice(CLOSE.length), b.sphere]));
-  for (const b of blocks) { const copy = [ROUGH, DISTANT].find(k => b.name.startsWith(k)); b.place = copy && close.get(b.name.slice(copy.length)) || b.sphere; }
+  for (const b of blocks) { const copy = [ROUGH, DISTANT, HORIZON].find(k => b.name.startsWith(k)); b.place = copy && close.get(b.name.slice(copy.length)) || b.sphere; }
   geometry.boundingSphere = new Sphere(new Vector3(), Infinity);
   // After the car and the objects, which hide some of it. What has holes comes last: the graphics card cannot sort it out as early.
   const land = new Pieces(geometry, materials.land, blocks.length, 2), holes = new Pieces(geometry, materials.holes, blocks.length, 2.1);

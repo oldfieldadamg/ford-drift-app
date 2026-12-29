@@ -91,7 +91,7 @@ const loadMountain = () => import('../world/build/mountain.js').then(openMountai
 /** New ground for every run from the menu. ?seed= in the address brings the same again. */
 async function loadEndless(track) {
   const need = filesFor(track), seed = +new URLSearchParams(location.search).get('seed') || 1 + Math.floor(Math.random() * 1e6);
-  await Promise.all([import('../physics/endless.js').then(openEndless), import('../world/endless/index.js').then(openEndlessLook), loadGrowth(bytes, need.growth), need.also && loadGrowth(bytes, need.also)]);
+  await Promise.all([import('../physics/endless.js').then(openEndless), import('../world/endless/index.js').then(openEndlessLook), loadGrowth(bytes, need.growth), ...need.also.map(set => loadGrowth(bytes, set))]);
   return { colliders: { [track]: {} }, tracks: { real: { [track]: { seed } } } };
 }
 
@@ -107,7 +107,7 @@ export async function loadTrack(track, own) {
   const need = filesFor(track), file = name => trackFiles[`../../data/tracks/${name}.json`]();
   const [solid, touge, survey, venue] = await Promise.all([
     colliderFiles[`../../data/colliders/${track}.json`](),
-    need.touge && file(`touge-${need.touge}`), need.survey && file(`survey-${track}`), loadVenue(track, bytes), need.growth && loadGrowth(bytes, need.growth), need.also && loadGrowth(bytes, need.also),
+    need.touge && file(`touge-${need.touge}`), need.survey && file(`survey-${track}`), loadVenue(track, bytes), need.growth && loadGrowth(bytes, need.growth), ...need.also.map(set => loadGrowth(bytes, set)),
     track === 'park' ? Promise.all([import('../world/build/park.js').then(openPark), import('../physics/park.js').then(openGround)]) : need.touge && loadMountain(),
     need.surveyed && import('../world/build/surveyed.js').then(openSurveyed),
   ]);

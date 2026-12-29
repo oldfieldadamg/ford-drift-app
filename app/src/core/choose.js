@@ -36,8 +36,8 @@ const MOUNTAIN = { haruna: 'haruna', irohadown: 'iroha', irohaup: 'iroha' };
 export const TRACKS = { ...BUILT_IN, ...PARK, ...ENDLESS, ...REAL, ...SURVEYED, ...TOUGE };
 
 const TREELESS = ['skid', 'depot', 'rocktrail'];
-/** Which files a track needs: { touge: mountain or undefined, survey: bool, surveyed: bool, what draws measured ground, growth: set of core/growth.js, also: a second one }. */
-export const filesFor = track => ({ also: (track in PARK || track === 'endlesstrail') && 'cascades', touge: MOUNTAIN[track], survey: track in SURVEYED || track in PARK || CIRCUITS.includes(track), surveyed: track in SURVEYED || track === 'proving' || ONLY_LOW.includes(track), growth: MOUNTAIN[track] || track in SURVEYED ? 'woods' : TREELESS.includes(track) ? undefined : REGION[track] || (DIRT.includes(track) ? 'trees' : 'michigan') });
+/** Which files a track needs: { touge: mountain or undefined, survey: bool, surveyed: bool, what draws measured ground, growth: set of core/growth.js, also: more of them }. */
+export const filesFor = track => ({ also: track in PARK ? ['cascades', 'rockies'] : track === 'endlesstrail' ? ['cascades'] : [], touge: MOUNTAIN[track], survey: track in SURVEYED || track in PARK || CIRCUITS.includes(track), surveyed: track in SURVEYED || track === 'proving' || ONLY_LOW.includes(track), growth: MOUNTAIN[track] || track in SURVEYED ? 'woods' : TREELESS.includes(track) ? undefined : REGION[track] || (DIRT.includes(track) ? 'trees' : 'michigan') });
 
 /** Race types: tandem is Drift behind a lead car. */
 export const MODES = { drift: 'Drift', tandem: 'Tandem drift', ta: 'Time attack', race: 'Race', drag: 'Drag run' };

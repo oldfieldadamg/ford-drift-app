@@ -6,7 +6,8 @@ import { eggOf } from '../world/crown.js';
 import { ROUND, SIDEWAYS } from '../world/tree-shader.js';
 
 const REACH = 480, BUSHES = 0.5, MOST = { woods: 56, others: 48, phone: 26 }; // units up to which trees are real shapes, the share of it for bushes, and how many at most: where they stand closer, they reach less far. phone: the leaves of the nearest trees are most of the work there
-const SPLIT = { trees: { full: 18, simple: 42, phone: [14, 38] }, cascades: { full: 18, simple: 50, phone: [14, 44] } }, WIDE_REACH = 590; // the park and the Endless Trail: how many have every leaf and how many a third, and up to where
+const SPLIT = { trees: { full: 18, simple: 42, phone: [14, 38] }, cascades: { full: 18, simple: 50, phone: [14, 44] }, rockies: { full: 18, simple: 50, phone: [14, 44] } }, WIDE_REACH = 590; // the park and the Endless Trail: how many have every leaf and how many a third, and up to where
+const SIGHT = { trees: 17000, cascades: 17000, rockies: 14000 }; // the park is so large that trees beyond this are a few pixels high: the ground below them has the colour of a forest
 const TURNED = Math.cos(8 / 57.3); // the camera may turn this far before the choice is made again
 const SEEN = 1700, AGAIN = 300; // bushes are drawn up to here; after how many units the pictures are put in order again
 const MOVED = 12; // the car has to go this far before that is looked at again
@@ -88,8 +89,8 @@ export function createTrees(surfaces, growth) {
         for (const s of squares) s.far = Math.hypot(s.x - x, s.z - y);
         squares.sort((a, b) => a.far - b.far);
         let at = 0;
-        for (const s of squares) { const many = set !== 'woods' && list.length < 9000 || s.far < SEEN + SIDE * 0.7 + AGAIN ? s.own.length : s.trees; for (let q = 0; q < many; q++, at++) { const i = s.own[q]; for (const { all, size, a } of parts) for (let v = 0; v < size; v++) a.array[at * size + v] = all[i * size + v]; } }
-        pictures.instanceCount = at;
+        for (const s of squares) { if (s.far > (SIGHT[set] || Infinity)) break; const many = set !== 'woods' && list.length < 9000 || s.far < SEEN + SIDE * 0.7 + AGAIN ? s.own.length : s.trees; for (let q = 0; q < many; q++, at++) { const i = s.own[q]; for (const { all, size, a } of parts) for (let v = 0; v < size; v++) a.array[at * size + v] = all[i * size + v]; } }
+        pictures.instanceCount = at; away.visible = at > 0;
         for (const { size, a } of parts) { a.clearUpdateRanges(); a.addUpdateRange(0, at * size); a.needsUpdate = true; }
       }
       return {

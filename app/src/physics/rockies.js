@@ -11,7 +11,7 @@ export const ROCKIES = [
   { id: 'veil', name: 'Bridal Veil Road', rated: 3, half: 2.9, colour: '#5fd0c5', squares: [8, 2, 0.5, 13], starts: [[6, 'Bridal Veil Road'], [2730, 'Bridal Veil Hairpins']], hint: '4 wheels. The hairpins are tight: swing wide, or back up once' },
   { id: 'steps', name: 'Black Bear Pass', rated: 7, half: 1.9, colour: '#ff4fa3', squares: [4, 1, 0.3, 12], starts: [[10, 'Black Bear Pass'], [470, 'The Steps']], hint: 'Low range (L or LOW), first gear, hardly any brake. The drop is on your right' },
   { id: 'falls', name: 'Falls Trail', rated: 6, half: 2.3, colour: '#7fb2ff', squares: [4, 1, 0.3, 12], hint: 'Low range (L or LOW), lockers (K or LOCK), 20 PSI (I, RB or PSI). Pick a line between the boulders' },
-];
+].map(t => ({ ...t, rocky: true }));
 /** Steps of rock across the way: { s, high, back: over this length the ground comes back, down: a drop }. */
 export const STAIRS = {
   steps: [{ s: 546, high: 0.3, back: 7, down: true }, { s: 557, high: 0.38, back: 8, down: true }, { s: 569, high: 0.3, back: 8, down: true }, { s: 690, high: 0.46, back: 12, down: true }, { s: 706, high: 0.3, back: 9, down: true }, { s: 1062, high: 0.3, back: 9, down: true }, { s: 1440, high: 0.25, back: 8, down: true }],
