@@ -132,7 +132,12 @@ export function createMenu(root, game, still) {
     focusStart() { if (at === 'home') home.focus(); else start.focus({ preventScroll: true }); },
     /** START on a gamepad: drives on if a run waits, or begins one. The car on the bench of the Workshop cannot be driven yet. */
     go() { if (at === 'home') home.go(); else if (!own()) (resume.hidden ? start : resume).click(); },
-    /** While a car is loading. */
-    set busy(on) { busy = on; root.classList.toggle('busy', on); bar(); },
+    /** While a car is loading: its id, if it was picked in a list, or true. */
+    set busy(id) {
+      busy = !!id;
+      root.classList.toggle('busy', busy);
+      for (const b of page.querySelectorAll('[data-key^="car-"]')) b.toggleAttribute('data-coming', b.dataset.key === `car-${id}`);
+      bar();
+    },
   };
 }

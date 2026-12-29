@@ -47,6 +47,7 @@ export function garagePage(game, redraw, view) {
   const list = el('div.cars', { role: 'group', 'aria-label': 'Cars' }), none = el('p.note', {});
   const fill = () => {
     const cars = listCars({ garage, view, own: game.own, side });
+    game.ahead(cars.slice(cars.findIndex(c => c.id === now) + 1).slice(0, 2).map(c => c.id)); // most players look at one after the other
     none.textContent = cars.length ? '' : 'No car fits. Clear the search or pick \u201cAll cars\u201d.';
     list.replaceChildren(...cars.map(c => {
       const fav = garage.isFavourite('c', c.id);

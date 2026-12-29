@@ -53,6 +53,8 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 - **Two halves.** The start screen is cut in two: a Ford GT on a race track and a Raptor R with its accessories on a boulder. Tap one to see it in color, again to go in. Each half has its own cars, tracks and pages in its own colors.
 - **Fewer game types.** On-road: Drift, Race, Time trial, Practice. Off-road: Race, Free roam, Practice. The Drag Strip is a track in Race, a tandem lead car is an opponent in Drift, and Practice has no clock.
 - **Calmer pages.** Lighter type, thinner frames, pictures of the cars on DRIVE.
+- **AE86 BEAMS coupe.** A new car: 1987 Trueno coupe, 2.0 L 3S-GE with throttle bodies, six-speed (`docs/ae86-beams.md`).
+- **Garage.** Cars come up quicker: shaders are kept from car to car, model and picture are fetched together, and the next two cars of the list ahead.
 - Online boards start fresh.
 
 ### v6.6: Adventure trailer and more for the trucks

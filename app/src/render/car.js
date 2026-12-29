@@ -4,7 +4,7 @@ import { createFlames } from './flames.js';
 import { closeParts, partGeometry, place, shadowGeometry } from './car-mesh.js';
 import { materialsFor } from './car-pictures.js';
 import { COVER, hullOf } from './cover.js';
-import { GLASS, PAINT } from './materials.js';
+import { GLASS, LIGHT, PAINT } from './materials.js';
 import { REAL_WHEELS } from '../physics/car-data.js';
 import { mounted, sidewall } from '../physics/tyre-size.js';
 import { toGeometry } from '../world/objects.js';
@@ -19,6 +19,7 @@ let volk; // render/wheels/volk.js, loaded with the first car that wears one of 
 const WHEEL = 3.74; // the wheel radius the physics turns spin with
 const ROLL_AT = 3; // height the body rolls and pitches around
 const move = new Matrix4(), at = new Matrix4(), TURNED = new Matrix4().makeRotationY(Math.PI), MIRRORED = new Matrix4().makeScale(1, 1, -1), way = new Vector3();
+const caster = new MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: DoubleSide }); // one for all cars, never disposed: its shader would be made again for the next car
 const clampSpin = turn => Math.min(1, Math.max(0, (turn - 12) / 28)); // rad/s: from here the eye sees less and less of the tread
 
 /** model: { id, meta, buffer, picture } from load.js; without an id it keeps its own tyres. fit: in place of its line in TYRES, for the trailer (trailer.js), as mounts are in place of its places for accessories, and whose meta.towed says that its body stands as high as it is drawn. kinds: from carMaterials(). inside: what is seen through the windows, from insideOf(), with the material for it. shade: () => promise of the bytes from loadShade(). Returns { group, dress(looks), update(pose, state), dispose() }. */
@@ -32,8 +33,6 @@ export function createCar(model, kinds, inside, shade) {
   body.add(inner);
   inner.position.y = -ROLL_AT;
 
-  const caster = new MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: DoubleSide });
-  used.push(caster);
   const parts = Object.fromEntries(meta.parts.map(p => [p.name, p]));
   const drawnParts = {}, shape = (p, keep) => { const s = partGeometry(buffer, p, keep); used.push(s.geometry); drawnParts[p.name] = s.geometry; return s; };
   const mesh = (p, keep) => {
@@ -53,8 +52,9 @@ export function createCar(model, kinds, inside, shade) {
     return m;
   };
 
-  const fit = model.fit || TYRES[model.id], stays = fit?.spare && withoutSpare(model, fit.spare);
-  let bodyShape = shape(parts.body, stays);
+  const lids = meta.panels?.filter(p => p.name.startsWith('pop_')) || [], inLids = t => lids.some(p => t >= p.from && t < p.to); // headlights that pop up
+  const fit = model.fit || TYRES[model.id], stays = lids.length ? t => !inLids(t) : fit?.spare && withoutSpare(model, fit.spare);
+  let bodyShape = shape(parts.body, stays), risen = 0;
   const shell = place(new Mesh(bodyShape.geometry), parts.body);
   shell.receiveShadow = true;
   shell.renderOrder = 1.5; // clear windows go over tyre marks and under smoke
@@ -63,6 +63,20 @@ export function createCar(model, kinds, inside, shade) {
   open.layers.set(COVER);
   inner.add(open);
   used.push(open.geometry);
+
+  const popUps = lids.length && new Group();
+  let lit; // their geometry
+  if (popUps) { // both turn on one axle, so they are one mesh, with the points of the body
+    const { geometry, materials } = partGeometry(buffer, parts.body, inLids), m = place(new Mesh(geometry, materials.map(k => drawn.of(k))), parts.body), [[x, y]] = lids[0].hinge;
+    for (const k in geometry.attributes) geometry.setAttribute(k, bodyShape.geometry.getAttribute(k));
+    m.receiveShadow = m.castShadow = true;
+    popUps.position.set(x, y, 0);
+    m.position.sub(popUps.position);
+    popUps.add(m);
+    inner.add(popUps);
+    used.push(geometry);
+    lit = geometry;
+  }
 
   let extras, camp, unfolded = 0, holds = ['', []], extraKey = ''; // bumpers, rack and so on: one mesh in the scale of the body, whose own parts come off for them
   /** on: names from physics/accessories.js. */
@@ -194,7 +208,7 @@ export function createCar(model, kinds, inside, shade) {
     styled.push(m);
   }
 
-  shade?.().then(light => { if (light) closeParts(drawnParts, meta.parts, light); }).catch(e => console.info('No shade in the gaps', e));
+  shade?.().then(light => { if (!light) return; closeParts(drawnParts, meta.parts, light); lit?.setAttribute('shut', bodyShape.geometry.getAttribute('shut')); }).catch(e => console.info('No shade in the gaps', e));
 
   const hull = hullOf(buffer, parts.body, meta);
   group.userData.movers = [{ matrix: inner.matrixWorld, from: new Vector3(hull.x0 - 1, 0.6, -hull.half - 3), to: new Vector3(hull.x1 + 1, Math.max(...hull.top) + 3, hull.half + 3) }]; // for render/rebuild.js
@@ -268,6 +282,11 @@ export function createCar(model, kinds, inside, shade) {
       }
       const wheelsSeen = !state.inside || state.open; // the shadows stay
       shell.visible = !state.inside;
+      if (popUps) {
+        risen += Math.min(0.05, Math.max(-0.05, (kinds[LIGHT].color.r > 0.3) - risen)); // a third of a second
+        popUps.rotation.z = -lids[0].open * risen;
+        popUps.visible = !state.inside;
+      }
       if (spare) spare.mesh.visible = !state.inside;
       cabin.visible = clear && !state.inside;
       if (inside) steering.matrix.makeTranslation(...inside.at).multiply(move.makeRotationZ(inside.tilt)).multiply(move.makeRotationX(pose.vsteer * inside.lock));

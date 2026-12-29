@@ -1,5 +1,9 @@
 {
  "sources": {
+  "be": "https://www.goo-net-exchange.com/catalog/TOYOTA__ALTEZZA/1009948/ (Altezza RS200: engine, gears)",
+  "bee": "https://projectjdm.org/blog/engine-3s-ge-beams-deep-dive (red line, valve timing)",
+  "bec": "https://www.aeu86.org/?p=142 (AE86 coupe: body, weight, discs)",
+  "bew": "https://www.ae86drivingclub.com.au/forums/archive/index.php/t-8614.html (weights of AE86s with this engine)",
   "s13": "https://auto-data.net/en/nissan-silvia-s13-2.0t-205hp-320",
   "s13p": "https://www.encycarpedia.com/us/nissan/91-silvia-ks-coupe",
   "s13g": "https://thrashgaragenz.com/blogs/news/nissan-s-r-z-chassis-diff-transmission-ratio-guide",
@@ -119,6 +123,13 @@
    "known": {
     "lugs": "the real car has one centre nut; bought wheels get the 5 x 130 of other 911s"
    }
+  },
+  "toyota_ae86_trueno_coupe_beams": {
+   "name": "Toyota AE86 Trueno Coupe (1987) with the Altezza's engine and gearbox",
+   "engine": "2.0 L four (3S-GE BEAMS, dual VVT-i), throttle bodies",
+   "from": ["be", "bee", "bec", "bew"],
+   "note": "A car that was rebuilt, so there is no maker's sheet: body and wheels are those of Adam's model, engine and gears the Altezza RS200's, the 4.3 final drive is the AE86's (Adam). Weight and times are estimates.",
+   "real": { "length": 4217, "width": 1644, "height": 1338, "wheelbase": 2400, "trackFront": 1415, "trackBack": 1406, "mass": 985, "front": 54, "redline": 7700, "power": 207, "powerAt": 7600, "torque": 159, "torqueAt": 6400, "gears": [3.874, 2.175, 1.484, 1.223, 1, 0.869], "final": 4.3, "drive": "rwd", "tireFront": "195/60R14", "tireBack": "195/60R14", "rimFront": "14x8", "rimBack": "14x8", "offsetFront": -3, "offsetBack": -3, "lugs": 4, "boltCircle": 114.3, "discFront": "234x18", "discBack": "231x9" }
   },
   "nissan_silvia_s13_1992": {
    "name": "Nissan Silvia S13 K's (1991 to 1993)",

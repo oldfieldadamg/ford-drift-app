@@ -22,6 +22,7 @@ const CABINS = {
   nissan_silvia_s13_1992: { at70: 73, full: 84, wall: 20 }, // estimate: a light coupe of its time, between the BMW and the AE86
   bmw_525i_e34_1990: { at70: 69, full: 78, wall: 23 }, // estimate: a quiet sedan of its time, about 4 dB above today's
   cartoon_sports_car_orig: { at70: 74, full: 88, wall: 20 }, // a small 911 for the road
+  toyota_ae86_trueno_coupe_beams: { at70: 78, full: 94, wall: 17 }, // estimate: the hatch with half a litre more and open trumpets
   toyota_ae86_trueno: { at70: 77, full: 91, wall: 17 }, // thin glass, mats taken out
   redbull_rb22_2026: { at70: 90, full: 105, wall: 6, open: true }, // no cabin at all: helmet and ear plugs
 };

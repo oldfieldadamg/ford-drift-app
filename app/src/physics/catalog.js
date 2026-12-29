@@ -60,6 +60,21 @@ const onTrucks = own => {
   return Object.fromEntries(Object.keys({ ...all, ...own }).map(id => [id, { g: 'trail', ...all[id], ...own[id] }]));
 };
 
+// Both AE86s: the floor, axles and suspension are the same.
+const AE86 = {
+  lsd: { n: '2-way differential', g: 'drive', usd: 1000, est: 'price', diff: 'race', opens: LOCK, d: 'Clutch type, locks on and off the gas. Opens both, and preload.', src: 'Cusco, Kaaz' },
+  final46: { n: '4.56 final drive', g: 'drive', slot: 'final', usd: 400, est: 'price', final: 4.556 / 4.3, d: 'For the 4.3 the car has: each gear ends 6% sooner and pushes 6% harder.', src: 'club4ag' },
+  final48: { n: '4.78 final drive', g: 'drive', slot: 'final', usd: 400, est: 'price', final: 4.778 / 4.3, d: 'For the 4.3 the car has: 11% shorter.', src: 'club4ag' },
+  springs: { n: 'TRD springs', g: 'body', slot: 'springs', usd: 350, est: 'price', spr: [27.4 / 9.81 / 1.9, 26.5 / 9.81 / 2.2], ride: -25, d: '2.8 and 2.7 kg/mm, for 1.9 and 2.2. An inch lower.', src: 'aeu86.org' },
+  coilovers: { n: 'Coilovers', g: 'body', slot: 'springs', usd: 1195, spr: [6 / 1.9, 4.5 / 2.2], ride: -40, opens: SPRINGS, range: { ride: [-35, 15] }, d: 'BC Racing BR, 6 and 4.5 kg/mm. Opens springs, shocks and ride height.', src: 'BC Racing' },
+  bars: { n: 'Adjustable roll bars', g: 'body', usd: 620, arb: [(24 / 22) ** 4, (18 / 16) ** 4], arbs: [[(24 / 22) ** 4, 1.75], [(18 / 16) ** 4, 2]], est: 'how far they can be set', opens: BARS, d: 'Whiteline, 24 and 18 mm for the 22 and 16 the car has. Opens both bars.', src: 'Whiteline, club4ag' },
+  plates: { n: 'Camber plates', g: 'body', usd: 300, est: 'price', opens: ['camF'], range: { camF: [-4, 0] }, d: 'Opens camber in front. The rear axle is one beam.', src: 'our own estimate' },
+  re71rs: RE71(10, 'ordinary ones', 'price and the 10%: 5.4 of them are measured, against a sports tyre'), bias,
+  empty: { n: 'Spare and underseal out', g: 'weight', usd: 50, est: 'price', kg: -37.3, nose: 0.2, d: '17 kg of spare wheel and 20 of sound deadening.', src: 'aeu86.org' },
+  doors: { n: 'Fibreglass doors', g: 'weight', usd: 1200, est: 'price', kg: -31.4, d: '5.5 kg each for 21.', src: 'aeu86.org' },
+  battery: { ...battery, usd: 300, est: 'price and weight', kg: -9 },
+};
+
 const CARS = {
   mustang: {
     pulley: { n: 'Smaller pulley and E85', g: 'engine', usd: 2500, est: 'price, and that this engine gains what a GT500\u2019s does', hp: 181, d: 'Turns the supercharger faster, with larger injectors and a tune. A GT500 with the same 5.2 litre engine went from 674 to 828 hp at the wheels.', src: 'Ford Muscle' },
@@ -162,19 +177,15 @@ const CARS = {
   toyota_ae86_trueno: {
     blacktop: { n: '20-valve 4A-GE', g: 'engine', slot: 'engine', usd: 3500, est: 'price', hp: 45, d: 'The \u201cblacktop\u201d of the AE111 with four throttles: 165 PS for 120.', src: 'Toyota, by Wikipedia' },
     gze: { n: 'Supercharged 4A-GZE', g: 'engine', slot: 'engine', usd: 4500, est: 'price and weight', hp: 50, kg: 25, nose: 1, d: 'The engine of the MR2 and the AE101: 170 PS.', src: 'Toyota, by Wikipedia' },
-    nitrous: nitrous(50),
-    lsd: { n: '2-way differential', g: 'drive', usd: 1000, est: 'price', diff: 'race', opens: LOCK, d: 'Clutch type, locks on and off the gas. Opens both, and preload.', src: 'Cusco, Kaaz' },
-    final46: { n: '4.56 final drive', g: 'drive', slot: 'final', usd: 400, est: 'price', final: 4.556 / 4.3, d: 'For the 4.3 the car has: each gear ends 6% sooner and pushes 6% harder.', src: 'club4ag' },
-    final48: { n: '4.78 final drive', g: 'drive', slot: 'final', usd: 400, est: 'price', final: 4.778 / 4.3, d: 'For the 4.3 the car has: 11% shorter.', src: 'club4ag' },
-    springs: { n: 'TRD springs', g: 'body', slot: 'springs', usd: 350, est: 'price', spr: [27.4 / 9.81 / 1.9, 26.5 / 9.81 / 2.2], ride: -25, d: '2.8 and 2.7 kg/mm, for 1.9 and 2.2. An inch lower.', src: 'aeu86.org' },
-    coilovers: { n: 'Coilovers', g: 'body', slot: 'springs', usd: 1195, spr: [6 / 1.9, 4.5 / 2.2], ride: -40, opens: SPRINGS, range: { ride: [-35, 15] }, d: 'BC Racing BR, 6 and 4.5 kg/mm. Opens springs, shocks and ride height.', src: 'BC Racing' },
-    bars: { n: 'Adjustable roll bars', g: 'body', usd: 620, arb: [(24 / 22) ** 4, (18 / 16) ** 4], arbs: [[(24 / 22) ** 4, 1.75], [(18 / 16) ** 4, 2]], est: 'how far they can be set', opens: BARS, d: 'Whiteline, 24 and 18 mm for the 22 and 16 the car has. Opens both bars.', src: 'Whiteline, club4ag' },
-    plates: { n: 'Camber plates', g: 'body', usd: 300, est: 'price', opens: ['camF'], range: { camF: [-4, 0] }, d: 'Opens camber in front. The rear axle is one beam.', src: 'our own estimate' },
-    re71rs: RE71(10, 'ordinary ones', 'price and the 10%: 5.4 of them are measured, against a sports tyre'), bias,
-    empty: { n: 'Spare and underseal out', g: 'weight', usd: 50, est: 'price', kg: -37.3, nose: 0.2, d: '17 kg of spare wheel and 20 of sound deadening.', src: 'aeu86.org' },
+    nitrous: nitrous(50), ...AE86,
     panels: { n: 'Fibreglass panels', g: 'weight', usd: 1500, est: 'price', kg: -36.5, nose: 0.48, d: 'Bonnet, hatch and both bumpers.', src: 'aeu86.org' },
-    doors: { n: 'Fibreglass doors', g: 'weight', usd: 1200, est: 'price', kg: -31.4, d: '5.5 kg each for 21.', src: 'aeu86.org' },
-    battery: { ...battery, usd: 300, est: 'price and weight', kg: -9 },
+  },
+  toyota_ae86_trueno_coupe_beams: {
+    cams: { n: 'TODA street cams', g: 'engine', slot: 'engine', usd: 923, est: 'what they gain: TODA gives no figure', hp: 14, d: 'Open 268 and 264 degrees for 248 and 236, lift 12 and 11 mm. Idles on the car\u2019s own computer.', src: 'TODA, by Battle Garage' },
+    race: { n: 'Race cams, header, ECU', g: 'engine', slot: 'engine', usd: 5500, est: 'price', hp: 43, d: 'As on Motegi Racing\u2019s AE86 with this engine: 52 mm throttles, a 4-into-1 header and its own computer, about 250 hp at 8,000 rpm.', src: 'MotoIQ' },
+    turbo: { n: 'Garrett turbo, 17 psi', g: 'engine', slot: 'engine', usd: 14000, est: 'price and weight', hp: 222, kg: 30, nose: 1, d: 'As on an Australian AE86 with this engine: TRD internals, the car\u2019s own head and cams, 320 kW.', src: 'HP Academy' },
+    nitrous: nitrous(50), ...AE86,
+    panels: { n: 'Fibreglass panels', g: 'weight', usd: 1500, est: 'price, and that the trunk lid saves what the hatch does', kg: -36.5, nose: 0.48, d: 'Bonnet, trunk lid and both bumpers.', src: 'aeu86.org' }, seats,
   },
   f150_raptor_r: {
     tune: { n: 'Engine tune', g: 'engine', slot: 'engine', usd: 1500, est: 'price', hp: 122, d: '622 hp at the wheels for 532.', src: 'Palm Beach Dyno' },
