@@ -65,6 +65,19 @@ export function shotsAfter({ parts, at, look, air }) {
   return Array.from({ length: parts }, (_, i) => { const tow = at(i, 0).pose.tow, list = AFTER[i % AFTER.length]; return pick(both(tow && i % AFTER.length === 2 ? PAST : list), k => at(i, k), look, air) || (tow ? PAST : LEAVE)[1]; });
 }
 
+/**
+ * Where the car points at a moment of the film, without the quick turns of a slide: the camera would swing about with them. frames: from recording.js, at: which picture, also between two.
+ * In slow motion a recorded picture lasts five pictures of the screen, so whole ones would move the camera in steps.
+ */
+export function steady(frames, at) {
+  const most = frames.length - 1, i = Math.floor(clamp(at, 0, most)), mean = i => {
+    let sum = 0, n = 0;
+    for (let k = Math.max(0, i - 24); k <= Math.min(most, i + 24); k++) { sum += frames[k].a; n++; }
+    return sum / n;
+  };
+  return i === most ? mean(i) : mean(i) + (mean(i + 1) - mean(i)) * (clamp(at, 0, most) - i);
+}
+
 const ease = t => t * t * t * (t * (6 * t - 15) + 10), mix = (a, b, t) => a + (b - a) * t;
 const round = ({ eye }, { x, y }) => ({ turn: Math.atan2(eye[2] - y, eye[0] - x), far: Math.hypot(eye[0] - x, eye[2] - y) });
 /** How far the camera would have to go round the car, in degrees. */
