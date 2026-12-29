@@ -9,8 +9,9 @@ export const JOBS = {
   BACK: 45, // in reverse
   DUAL: 46, // the Raptor's: white by day, amber with the lights
   RAIN: 47, // of the F1 car: with the lights and in the rain, blinks while the car slows down
+  LID: 48, POD: 49, // only in small copies: pop-up headlights as they stand while the lights are on, the painted lid and the dark housing. No lamps, they only come and go like one
 };
-export const FIRST = 40, COUNT = 8;
+export const FIRST = 40, COUNT = 10;
 export const isLamps = name => name.startsWith('lamps');
 
 /** How bright each job shines, in the order of JOBS. power: lampPower() in world/weather.js, braking, back: in reverse, blink: is the F1 car's light in its bright half. */
@@ -24,5 +25,6 @@ export function lampLevels({ power = 0, braking = false, back = false, blink = t
   out[5] = back ? 1.3 : 0;
   out[6] = on ? 1 : 3;
   out[7] = braking ? (blink ? 3 : 0) : on ? 1.2 : 0;
+  out[8] = out[9] = on ? 1 : 0;
   return out;
 }

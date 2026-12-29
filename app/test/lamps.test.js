@@ -10,7 +10,7 @@ import { CARS } from '../../tools/lamps/cars.mjs';
 
 const at = f => new URL('../data/' + f, import.meta.url), raw = (folder, id) => { const b = gunzipSync(fs.readFileSync(at(`${folder}/${id}.bin`))); return { meta: JSON.parse(fs.readFileSync(at(`${folder}/${id}.json`))), buffer: b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) }; };
 const ids = fs.readdirSync(at('models/')).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5));
-const { BEAM, TAIL, STOP, DAY, MARK, BACK, DUAL, RAIN } = JOBS, names = Object.fromEntries(Object.entries(JOBS).map(([k, v]) => [v, k]));
+const { BEAM, TAIL, STOP, DAY, MARK, BACK, DUAL, RAIN, LID, POD } = JOBS, names = Object.fromEntries(Object.entries(JOBS).map(([k, v]) => [v, k]));
 /** Its triangles that shine: [{ job, x, y, z, colour }]. */
 function lamps(id, folder = 'models', which = p => isLamps(p.name)) {
   const { meta, buffer } = raw(folder, id);
@@ -22,7 +22,7 @@ test('what shines when', () => {
   const day = {}, night = { power: 1 }, on = (state, ...jobs) => assert.deepEqual(Object.entries(JOBS).filter(([, j]) => glow(state, j) > 0).map(([k]) => k), jobs);
   on(day, 'DAY', 'DUAL');
   on({ braking: true }, 'TAIL', 'STOP', 'DAY', 'DUAL', 'RAIN');
-  on(night, 'BEAM', 'TAIL', 'DAY', 'MARK', 'DUAL', 'RAIN');
+  on(night, 'BEAM', 'TAIL', 'DAY', 'MARK', 'DUAL', 'RAIN', 'LID', 'POD');
   on({ back: true }, 'DAY', 'BACK', 'DUAL');
   assert.ok(glow({ power: 1, braking: true }, TAIL) >= 5 * glow(night, TAIL), 'braking stands out at night');
   assert.equal(glow({ power: 1, braking: true }, MARK), glow(night, MARK), 'markers do not brighten');
@@ -49,7 +49,7 @@ test('every car has the lamps of the real one', () => {
     assert.ok(!r || r > 150 && g < 60 && b < 60, `${id}: third brake light ${r} ${g} ${b}`);
     for (const folder of ['near', 'far']) { // a rival shows all of them, too
       const less = lamps(id, 'models-small', p => p.name === (folder === 'near' ? 'lamps' : 'lampsfar'));
-      if (folder === 'near') assert.equal(jobsOf(less), want[id], `${id}, small copy`); else assert.ok(less.length > 10 && less.length <= 200, `${id}: ${less.length}`);
+      if (folder === 'near') assert.equal(jobsOf(less.filter(l => l.job !== LID && l.job !== POD)), want[id], `${id}, small copy`); else assert.ok(less.length > 10 && less.length <= 200, `${id}: ${less.length}`);
     }
   }
 });
@@ -85,6 +85,13 @@ test('the model: lamps are one piece with their jobs, those of pop-up headlights
   assert.ok([...geometry.getAttribute('kind').array].every(k => k === BEAM));
   assert.deepEqual([part('lamps').c, part('lamps').sc], [part('body').c, part('body').sc], 'in the scale of the body, so that the dirt on it fits');
   assert.ok(!lamps('toyota_ae86_trueno_coupe_beams', 'models', p => p.name === 'lamps').some(l => l.job === BEAM));
+  // The glass is bent, so shut its points face the ground in slightly different directions. Raised, each must face ahead: that is the way they stand out from the glass.
+  const { hinge: [[x, y]], open } = meta.panels.find(p => p.name === 'pop_l'), [s, c] = [Math.sin(-open), Math.cos(-open)], { nor } = readPart(buffer, part('lamps_pop'));
+  for (let i = 0; i < nor.length; i += 3) assert.ok(nor[i] * c - nor[i + 1] * s >= 0, `point ${i / 3} lies behind the glass`);
+  // An opponent's stand up with the lights: lamps, housing and painted lid above the hood, and nothing of it is drawn by day.
+  const up = lamps('toyota_ae86_trueno_coupe_beams', 'models-small').filter(l => [BEAM, LID, POD].includes(l.job)), top = job => up.filter(l => l.job === job).reduce((m, l) => Math.max(m, l.y), 0);
+  assert.ok(top(LID) > y + 0.8 && top(POD) > y + 0.8 && top(BEAM) > y && up.every(l => l.x > x - 1), [top(LID), top(POD), top(BEAM), y].join());
+  assert.equal(glow({}, LID) + glow({}, POD), 0);
   const small = raw('models-small', 'mustang'), made = smallGeometry(small);
   assert.ok(!Object.keys(made).some(isLamps), 'in a small copy they are part of the body');
   assert.ok([...made.body.getAttribute('kind').array].some(k => k >= FIRST) && ![...made.body.getAttribute('kind').array].some(k => k === 2 || k === 3));

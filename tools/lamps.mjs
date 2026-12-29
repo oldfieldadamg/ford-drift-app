@@ -11,7 +11,7 @@ import { readPart } from '../app/src/core/model.js';
 import { fewer } from '../app/src/core/simple-model.js';
 import { CARS, HUES } from './lamps/cars.mjs';
 
-const at = f => new URL('../app/data/' + f, import.meta.url), GLASS = 4;
+const at = f => new URL('../app/data/' + f, import.meta.url), PAINT = 1, GLASS = 4;
 const OFF = 0.03; // how far in front of its lens a lamp is, game units: 3 mm
 const MOST = 1200, NEAR = 700, FAR = 160; // triangles of all lamps: of the model, and of the two shapes of its small copy
 
@@ -79,15 +79,15 @@ function outline({ disc, bar, poly }) {
 /** The lamps of a body as [{ job, rule, corners: [[x, y, z] x 3], normals, colour, lid }]. */
 function shining(id, { meta, buffer }) {
   const body = readPart(buffer, meta.parts.find(p => p.name === 'body')), { pos, nor, col, mat, idx, c, sc } = body, { pick = [], draw = [] } = CARS[id], out = [];
-  const lids = (meta.panels || []).filter(p => p.name.startsWith('pop_')), P = i => [0, 1, 2].map(k => pos[i * 3 + k] * sc + c[k]);
+  const lids = (meta.panels || []).filter(p => p.name.startsWith('pop_')), lidOf = t => lids.find(p => t >= p.from && t < p.to), P = i => [0, 1, 2].map(k => pos[i * 3 + k] * sc + c[k]);
   for (let k = 0; k < idx.length; k += 3) {
     const m = mat[idx[k]], corners = [0, 1, 2].map(j => P(idx[k + j])), [x, y, z] = [0, 1, 2].map(a => (corners[0][a] + corners[1][a] + corners[2][a]) / 3), rgb = [0, 1, 2].map(a => (col[idx[k] * 3 + a] + col[idx[k + 1] * 3 + a] + col[idx[k + 2] * 3 + a]) / 3);
     const within = (v, range) => !range || v >= range[0] && v <= range[1];
     const rule = pick.findIndex(r => (r.of || [2, 3]).includes(m) && within(x, r.x) && within(y, r.y) && within(Math.abs(z), r.z) && (!r.hue || HUES[r.hue](...rgb)) && (!r.where || r.where(x, y, Math.abs(z))));
     if (rule < 0 || !pick[rule].job) continue;
-    const normals = [0, 1, 2].map(j => { const n = [0, 1, 2].map(a => nor[idx[k + j] * 3 + a] / 127), s = (Math.abs(n[0]) > 0.2 ? n[0] * x : n[2] * z) < 0 ? -1 : 1; // some panels of the models look inwards
+    const normals = [0, 1, 2].map(j => { const n = [0, 1, 2].map(a => nor[idx[k + j] * 3 + a] / 127), lid = lidOf(k / 3), s = lid ? Math.sign(n[0] * Math.cos(-lid.open) - n[1] * Math.sin(-lid.open)) || 1 : (Math.abs(n[0]) > 0.2 ? n[0] * x : n[2] * z) < 0 ? -1 : 1; // some panels of the models look inwards; a lens on a lid looks ahead once that is raised
       return n.map(v => v * s); });
-    out.push({ job: pick[rule].job, rule: `pick ${rule}`, corners: corners.map((q, j) => q.map((v, a) => v + normals[j][a] * OFF)), normals, colour: pick[rule].paint, lid: lids.some(p => k / 3 >= p.from && k / 3 < p.to) });
+    out.push({ job: pick[rule].job, rule: `pick ${rule}`, corners: corners.map((q, j) => q.map((v, a) => v + normals[j][a] * OFF)), normals, colour: pick[rule].paint, lid: lidOf(k / 3) });
   }
   const seen = {};
   draw.forEach((r, n) => {
@@ -136,6 +136,27 @@ function surfaced(part, small, how) {
   return { ...part, pos: out };
 }
 
+/** Triangles of a lid as it stands while the lights are on. */
+const raised = list => list.map(t => {
+  const [[x, y]] = t.lid.hinge, [s, c] = [Math.sin(-t.lid.open), Math.cos(-t.lid.open)], turn = ([p, q, z]) => [p * c - q * s, p * s + q * c, z];
+  return { ...t, corners: t.corners.map(([p, q, z]) => { const [a, b, w] = turn([p - x, q - y, z]); return [a + x, b + y, w]; }), normals: t.normals.map(turn) };
+});
+/** The pop-up headlights of a small copy, which is all one piece: they stand there raised while the lights are on, over the shut ones. */
+function podOf(id, { meta, buffer }) {
+  const { pos, nor, mat, idx, c, sc } = readPart(buffer, meta.parts.find(p => p.name === 'body')), out = [];
+  for (const lid of (meta.panels || []).filter(p => p.name.startsWith('pop_'))) for (let t = lid.from; t < lid.to; t++) {
+    const at = [0, 1, 2].map(j => idx[t * 3 + j]), job = { [PAINT]: JOBS.LID, 0: JOBS.POD, 12: JOBS.POD }[mat[at[0]]];
+    if (job) out.push({ job, lid, colour: job === JOBS.LID ? [255, 255, 255] : [31, 31, 33], corners: at.map(i => [0, 1, 2].map(a => pos[i * 3 + a] * sc + c[a])), normals: at.map(i => [0, 1, 2].map(a => nor[i * 3 + a] / 127)) });
+  }
+  return raised(out);
+}
+/** Two parts in the same scale as one. */
+function joined(a, b) {
+  const all = k => { const list = new a[k].constructor(a[k].length + b[k].length); list.set(a[k]); list.set(b[k], a[k].length); return list; }, idx = all('idx');
+  for (let i = a.idx.length; i < idx.length; i++) idx[i] += a.mat.length;
+  return { ...a, idx, pos: all('pos'), nor: all('nor'), col: all('col'), mat: all('mat') };
+}
+
 /** Gives one car its lamps. */
 export async function addLamps(id, list = false) {
   await MeshoptSimplifier.ready;
@@ -146,8 +167,12 @@ export async function addLamps(id, list = false) {
     for (const [name, ts] of Object.entries(rules)) { const range = a => { const v = ts.flatMap(t => t.corners.map(q => (a === 2 ? Math.abs(q[2]) : q[a]))); return `${Math.min(...v).toFixed(1)}..${Math.max(...v).toFixed(1)}`; }; console.log(`  ${name}: ${ts.length} at x ${range(0)}, y ${range(1)}, z ${range(2)}`); }
   }
   write('models', id, full, [lighterLamps('lamps', body, lit.filter(t => !t.lid), MOST), lighterLamps('lamps_pop', body, lit.filter(t => t.lid), MOST)]);
-  const small = read('models-small', id), of = name => readPart(small.buffer, small.meta.parts.find(p => p.name === name)), about = n => lighterLamps('lamps', body, lit, n);
-  const near = surfaced(about(NEAR), of('body'), 0.04), far = surfaced({ ...about(FAR), name: 'lampsfar' }, of('far'), 0.12);
+  const small = read('models-small', id), of = name => readPart(small.buffer, small.meta.parts.find(p => p.name === name)), pods = podOf(id, full), lifted = raised(lit.filter(t => t.lid));
+  const made = (name, n, shape, how) => {
+    const share = Math.round(n * 0.4), fixed = surfaced({ ...lighterLamps('lamps', body, lit.filter(t => !t.lid), pods.length ? n - share : n), name }, of(shape), how);
+    return pods.length ? joined(joined(fixed, lighterLamps('lamps', body, lifted, Math.round(share / 5))), lighterLamps('lamps', body, pods, share)) : fixed;
+  };
+  const near = made('lamps', NEAR, 'body', 0.04), far = made('lampsfar', FAR, 'far', 0.12);
   write('models-small', id, small, [near, far]);
   console.log(`${id}: ${read('models', id, true)} triangles shine (of ${lit.length} found), ${near.idx.length / 3} and ${far.idx.length / 3} in the small copy`);
 }

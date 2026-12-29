@@ -21,6 +21,10 @@ Adam, Dec 29: "Double check light patterns on all vehicles for running lights an
 | DUAL | white by day, amber with the lights (the C of the Raptor R) |
 | RAIN | F1 car: with the lights, blinks while the car slows down |
 
+LID and POD are no lamps: in the small copies they are the painted lid and the dark housing of pop-up headlights as they stand when raised, and come and go with the lights.
+
+A lens on a lid faces the ground while it is shut, so `tools/lamps.mjs` works out its front in the raised position. Without that, part of the light lay behind the glass (Adam, Dec 29: "funny clipping or issues with the headlight lower section"). While a lid is shut, `render/car.js` does not draw its lens: it showed as a white strip above the bumper.
+
 Which lamp of which car has which job, and its light: `tools/lamps/cars.mjs`. `node tools/lamps.mjs [id]` puts them into the files (6 s for all cars, `--list` shows what each line finds); `tools/car-shade.mjs` calls it by itself. Then `python3 tools/squeeze.py <id>`. Pictures: `node tools/lamp-shots.mjs <folder> --next=test-lamps <id>`. A car takes at most 1,200 triangles for its lamps, a small copy 700, its simple shape 160.
 
 A new car needs an entry in `cars.mjs`. `app/test/lamps.test.js` fails without one.

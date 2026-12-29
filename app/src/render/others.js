@@ -2,7 +2,7 @@
 import { DRAWN } from './contact.js';
 import { BatchedMesh, Color, DoubleSide, Group, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, SRGBColorSpace, Vector3, Vector4 } from 'three';
 import { COVER } from './cover.js';
-import { COUNT, FIRST, lampLevels } from '../core/lamp-jobs.js';
+import { COUNT, FIRST, JOBS, lampLevels } from '../core/lamp-jobs.js';
 import { mergedGeometry, smallGeometry } from './car-mesh.js';
 import { blinking, GLASS, LIGHT, METAL, PAINT, SPARKLE, TAIL } from './materials.js';
 
@@ -23,7 +23,9 @@ madeOf = int(kind + 0.5);
 vColor = vec4(madeOf == ${PAINT} ? own.rgb * color : madeOf == ${GLASS} ? vec3(0.004, 0.006, 0.01) : color, 1.0);
 if (madeOf == ${TAIL}) vColor.rgb *= own.a > 1.5 ? 3.0 : 0.17;
 float shine = 1.0;
-if (madeOf >= ${FIRST}) { shine = own.a > 1.5 ? uBraking[madeOf - ${FIRST}] : uRolling[madeOf - ${FIRST}]; vColor.rgb *= shine; } // see core/lamp-jobs.js`)
+if (madeOf >= ${FIRST}) { shine = own.a > 1.5 ? uBraking[madeOf - ${FIRST}] : uRolling[madeOf - ${FIRST}]; vColor.rgb *= shine; } // see core/lamp-jobs.js
+if (madeOf == ${JOBS.LID}) { madeOf = ${PAINT}; vColor.rgb *= own.rgb; }
+if (madeOf == ${JOBS.POD}) madeOf = 0;`)
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nif (shine < 0.01) transformed = vec3(0.0);');
     Object.assign(shader.uniforms, { ghostPaint: { value: GHOST }, ...lamps });
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nflat varying int madeOf;')

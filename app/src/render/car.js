@@ -4,7 +4,7 @@ import { createFlames } from './flames.js';
 import { closeParts, partGeometry, place, shadowGeometry } from './car-mesh.js';
 import { materialsFor } from './car-pictures.js';
 import { COVER, hullOf } from './cover.js';
-import { GLASS, PAINT } from './materials.js';
+import { GLASS, LIGHT, METAL, PAINT } from './materials.js';
 import { REAL_WHEELS } from '../physics/car-data.js';
 import { mounted, sidewall } from '../physics/tyre-size.js';
 import { toGeometry } from '../world/objects.js';
@@ -65,7 +65,7 @@ export function createCar(model, kinds, inside, shade) {
   used.push(open.geometry);
 
   const popUps = lids.length && new Group();
-  let lit; // their geometry
+  let lit, lens; // their geometry, and their lenses: { show(whether) }
   /** What shines, just in front of its lens: see core/lamp-jobs.js. */
   const shining = (name, keep) => {
     if (!parts[name]) return undefined;
@@ -82,6 +82,8 @@ export function createCar(model, kinds, inside, shade) {
     popUps.position.set(x, y, 0);
     m.position.sub(popUps.position);
     popUps.add(m);
+    const up = m.material, shut = up.map((k, i) => (materials[i] === LIGHT || materials[i] === METAL ? new MeshBasicMaterial({ visible: false }) : k)); // shut, the lens faces the ground and would show as a white strip above the bumper
+    lens = { show: on => { m.material = on ? up : shut; } };
     const beams = shining('lamps_pop');
     if (beams) { beams.position.sub(popUps.position); popUps.add(beams); used.push(beams.geometry); }
     inner.add(popUps);
@@ -298,6 +300,7 @@ export function createCar(model, kinds, inside, shade) {
       if (popUps) {
         risen += Math.min(0.05, Math.max(-0.05, kinds.lit - risen)); // a third of a second
         popUps.rotation.z = -lids[0].open * risen;
+        lens.show(risen > 0);
         popUps.visible = !state.inside;
       }
       if (spare) spare.mesh.visible = !state.inside;
