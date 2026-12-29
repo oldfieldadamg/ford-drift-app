@@ -60,7 +60,7 @@ export function buildWorld({ key, track: T, pad, zones = false, woods = false, g
  const METAL=10,layer=TG?m=>m===METAL?SMALL:'':undefined;
  const gaps=groves&&hasGroves(T.theme)&&createGaps();
  const flush=()=>{gaps&&gaps.note(main.a);chunks.add(main.a,lift,layer);main.a.length=0;};
- const flushWide=layer=>{chunks.add(main.a,null,layer);main.a.length=0;};
+ const flushWide=(layer,snap)=>{chunks.add(main.a,null,layer,snap);main.a.length=0;};
  // each forest tree twice: as it is, and with few triangles for when it is far away
  const flushTrees=()=>{chunks.add(main.a,null,()=>TREES);chunks.add(mLow.a,null,()=>FAR_TREES);main.a.length=mLow.a.length=0;};
  const X={chunks,dressed,look,grove:place&&countryside.GROVES[place],T,TG,E,sim,pad,zones,rec,main,mFR,mDH,mArch,mGLH,mLow,rnd,at,yawOf,facing,onRoad,farFromTrack,clearRect,hw,n,areaK,mk,dirt,asp,block,flushWide,flushTrees,

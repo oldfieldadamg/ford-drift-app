@@ -1,6 +1,6 @@
 // The scenery of a track: one set of points in blocks. Each picture draws only the blocks it can see, the near ones first, in two draws for all of them.
 import { BufferAttribute, BufferGeometry, Frustum, InterleavedBuffer, InterleavedBufferAttribute, Matrix4, Mesh, Sphere, Vector3 } from 'three';
-import { CLOSE, DISTANT, FAR, FAR_TREES, HORIZON, ROUGH, SMALL, TREES } from './build/chunks.js';
+import { CLOSE, DISTANT, FAR, FAR_TREES, HORIZON, PLAIN, ROUGH, SMALL, TREES } from './build/chunks.js';
 
 const FOREST_NEAR = 1100; // forest blocks closer than this are drawn in full
 const GROUND_NEAR = 2000; // up to here the ground has its small squares, about 200 m
@@ -82,7 +82,7 @@ export function createLand(chunks, materials, mountain, small) {
     Object.assign(b, {
       flat: [low.x, low.z, high.x, high.z],
       sphere: new Sphere(center, Math.sqrt(far) + 20), trees, shown: true, // 20: trees sway
-      range: name.startsWith(CLOSE) ? [-Infinity, fine] : name.startsWith(ROUGH) ? [fine, distant ? DISTANT_FROM : Infinity] : name.startsWith(DISTANT) ? [DISTANT_FROM, HORIZON_FROM] : name.startsWith(HORIZON) ? [HORIZON_FROM, Infinity] : trees ? [-Infinity, FOREST_NEAR] : name.startsWith(FAR_TREES) ? [FOREST_NEAR, Infinity] : small ? [-Infinity, SMALL_SEEN] : distant && name !== FAR && !name.startsWith('holes') ? [-Infinity, HORIZON_FROM] : [-Infinity, Infinity], // logs, posts and tents are less than a pixel wide out there
+      range: name.startsWith(CLOSE) ? [-Infinity, fine] : name.startsWith(ROUGH) ? [fine, distant ? DISTANT_FROM : Infinity] : name.startsWith(DISTANT) ? [DISTANT_FROM, HORIZON_FROM] : name.startsWith(HORIZON) ? [HORIZON_FROM, Infinity] : trees ? [-Infinity, FOREST_NEAR] : name.startsWith(FAR_TREES) ? [FOREST_NEAR, Infinity] : small ? [-Infinity, SMALL_SEEN] : distant && name !== FAR && !name.startsWith(PLAIN) ? [-Infinity, HORIZON_FROM] : [-Infinity, Infinity], // logs, posts and tents are less than a pixel wide out there
       mirror: name === FAR ? Infinity : trees || name.startsWith(ROUGH) || name.startsWith(DISTANT) || name.startsWith(HORIZON) ? -Infinity : small ? MIRROR_SMALL : MIRROR_SEEN,
     });
   }

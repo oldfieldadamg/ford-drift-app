@@ -4,7 +4,7 @@ import { edgeAt } from '../../physics/survey.js';
 import { elevAt } from '../../physics/terrain.js';
 import { fineAt, inLab, levelled, nearLab, ruttedAt, stripAt } from '../../physics/surface-lab.js';
 import { clamp } from '../../physics/util.js';
-import { CLOSE, DISTANT, HORIZON, ROUGH } from './chunks.js';
+import { CLOSE, DISTANT, HORIZON, PLAIN, ROUGH } from './chunks.js';
 import { parkLook } from './door.js';
 import { trailMark } from '../trail-marks.js';
 import { soaked, surfaceLook } from './proving-ground.js';
@@ -129,12 +129,13 @@ export function buildMeasured(X) {
   X.measured = { leaves: leaves.length };
   if (!T.park) return;
   const fine = new Set(), blockOf = (x, z) => `${Math.floor(x / X.block)},${Math.floor(z / X.block)}`; // blocks with small squares get a second, rough ground, to be seen from afar
-  for (const [i, j, s] of leaves) if (s < 256) for (const a of [0, s]) for (const b of [0, s]) fine.add(blockOf(X_(i + a), Z_(j + b)));
-  X.flushWide((_, x, z) => (fine.has(blockOf(x, z)) ? CLOSE : ''));
+  const WHOLE = 256 * U, snap = (x, z) => [fromX + (Math.floor((x - fromX) / WHOLE) + 0.5) * WHOLE, fromZ + (Math.floor((z - fromZ) / WHOLE) + 0.5) * WHOLE]; // the largest square and all that is in its place belong to one block, in every grade: else there are holes where one grade ends and the next begins
+  for (const [i, j, s] of leaves) if (s < 256) fine.add(blockOf(...snap(X_(i + s / 2), Z_(j + s / 2))));
+  X.flushWide((_, x, z) => (fine.has(blockOf(x, z)) ? CLOSE : PLAIN), snap);
   for (const [cells, name] of [[ROUGH_CELLS, ROUGH], [DISTANT_CELLS, DISTANT], [HORIZON_CELLS, HORIZON]]) {
     leaves = []; corners = new Set(); least = cells;
     visit(0, 0, 2 ** top);
     draw();
-    X.flushWide((_, x, z) => (fine.has(blockOf(x, z)) ? name : null));
+    X.flushWide((_, x, z) => (fine.has(blockOf(x, z)) ? name : null), snap);
   }
 }
