@@ -275,6 +275,7 @@ body:has(#live:not([hidden])) .songcard { display: none; }
   #menu .side { grid-area: 2 / 1; padding: 10px 12px; padding-bottom: max(12px, env(safe-area-inset-bottom)); background: var(--flair) 0 0 / cover, linear-gradient(rgb(var(--ink)/.95), rgb(var(--ink)/.95)); }
   #menu .carname { font-size: 18px; }
 }
+@media (orientation: portrait) and (max-height: 700px) { #menu { grid-template-rows: minmax(0, 23%) minmax(0, 1fr); } } /* a phone's browser with its bars: a whole track card has to fit below the tabs */
 /* The name of a track goes above its drawing where the lower half of the cards is below the edge. */
 @media (max-height: 760px) { .track .pick b { order: -1; overflow-wrap: anywhere; } .track .pick:has(.map) b { padding-right: 32px; font-size: 13px; } }
 @media (max-width: 740px) and (orientation: landscape) { .page .tiles button { padding: 6px 8px; } .tiles b { font-size: 13px; -webkit-line-clamp: 3; } #menu nav button { padding: 0 6px; font-size: 12px; letter-spacing: 0; } }
