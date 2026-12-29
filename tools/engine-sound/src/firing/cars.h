@@ -105,11 +105,11 @@ __attribute__((minsize, noinline)) static std::vector<EngineSpec> cars() { // sm
     list.push_back(s);
     EngineSpec e; e.name = "AE86 BEAMS"; // 3S-GE of the Altezza, "blacktop": 86 x 86 mm, 11.5:1, 1-3-4-2, 7700 rpm, valves open 248 and 236 degrees (projectjdm.org). Rod 138 mm: the 3S-GTE's, taken to be the same
     // Its pipes are Adam's model's: tubular header, front pipe, one catalyst, 1.4 m of pipe under the car, a single muffler behind the axle, a wide tip. Lengths, levels and cabin were then searched for around those sizes
-    // until they were nearest to a recording of a real AE86 with this engine and throttle bodies (docs/engine-sound.md): 5.6 dB off before, 3.8 after.
+    // until the engine bay microphone was nearest to a recording of a real AE86 with this engine and throttle bodies (docs/engine-sound.md): 5.6 dB off before, 3.8 after. The muffler lets less treble through than that search gave (1350 Hz, before 2500): Adam wanted the tone slightly deeper.
     e.cyl = layout(even(4), {0}, {0.650, 0.662, 0.654, 0.660}); // equal lengths
     e.litres = 1.998; e.boreStroke = 1; e.compression = 11.5; e.rodRatio = 1.605; e.idle = 900; e.redline = 7700; e.inertia = 0.12;
     e.breath = 1.15; e.evo = 130; e.evc = 366; e.ivo = 340; e.ivc = 588; e.burnVar = 0.03; e.headerDia = 0.041;
-    e.exhaust = {{0.56, 0.057, 9000, 0.98}, {0.12, 0.100, 6000, 0.97, CAT}, {1.42, 0.057, 8000, 0.975}, {0.40, 0.110, 2500, 0.94}, {0.20, 0.076, 10000, 0.98}};
+    e.exhaust = {{0.56, 0.057, 9000, 0.98}, {0.12, 0.100, 6000, 0.97, CAT}, {1.42, 0.057, 8000, 0.975}, {0.40, 0.110, 1350, 0.94}, {0.20, 0.076, 10000, 0.98}};
     e.steep = 1.12; e.crackle = 0.2; e.mechLevel = 0.22;
     e.plateDia = 0.045; e.runnerLen = 0.24; e.hornLen = 0.135; e.inLevel = 1.2; // a throttle and a trumpet for each cylinder, 45 mm as on real ones (cyriousgarageworks.com). Outside the trumpets are as loud as the pipe at full gas; off the gas they are shut
     list.push_back(e);
