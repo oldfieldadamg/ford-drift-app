@@ -8,7 +8,8 @@ import { createSim } from '../src/physics/sim.js';
 import { elevAt } from '../src/physics/terrain.js';
 import { trackQuery } from '../src/physics/track.js';
 import { CANOPY, CAR_SUN, createCanopy } from '../src/world/canopy.js';
-import { createTrees } from '../src/render/trees.js';
+import { createTrees, readTrees } from '../src/render/trees.js';
+import { TREE_MOVE } from '../src/world/tree-shader.js';
 import { buildWorld } from '../src/world/build/scene.js';
 import { underwood } from '../src/world/build/woods.js';
 
@@ -62,5 +63,27 @@ test('a phone gets fewer trees with every leaf', () => {
   const buffer = Uint8Array.from(fs.readFileSync(new URL('../data/woods.bin', import.meta.url))).buffer, trees = createTrees({ trees: () => ({}) }, () => ({ meta: woods, buffer }));
   const list = Array.from({ length: 200 }, (_, i) => ({ x: (i % 20) * 30, y: 0, z: Math.floor(i / 20) * 30, kind: 'cedar', tall: 100, turn: 0, tint: [1, 1, 1, 0] }));
   const real = (set, phone) => { const t = trees.place(list, set, phone), [, close] = t.meshes; t.update({ x: 300, y: 150 }); return Array.from({ length: close.instanceCount }, (_, i) => close.getVisibleAt(i)).filter(Boolean).length; };
-  assert.deepEqual([real('woods', false), real('woods', true), real('trees', true)], [56, 26, 26]);
+  assert.deepEqual([real('woods', false), real('woods', true), real('trees', true)], [56, 26, 52]); // in the park 14 of them whole and the others with a third of the leaves
+});
+
+const grown = set => { const meta = JSON.parse(fs.readFileSync(new URL(`../data/${set}.json`, import.meta.url))), { buffer } = Uint8Array.from(fs.readFileSync(new URL(`../data/${set}.bin`, import.meta.url))); return { meta, buffer }; };
+test('trees nearby have a trunk: wood has its own colour and never goes through the picture of the leaves', () => {
+  for (const file of fs.readdirSync(new URL('../data/', import.meta.url)).filter(f => /^(trees|woods).*\.bin$/.test(f))) {
+    const files = grown(file.slice(0, -4));
+    readTrees(files).forEach(({ geometry }, k) => {
+      const leaf = geometry.getAttribute('leaf'), bunch = geometry.getAttribute('bunch'), { id, bark } = files.meta.kinds[k]; let wood = 0;
+      for (let i = 0; i < leaf.count; i++) if (leaf.getW(i) > 0.5) { wood++; assert.ok(bunch.getW(i) === 0 && [bunch.getX(i), bunch.getY(i), bunch.getZ(i)].every((v, q) => Math.abs(v - bark[q]) < 1e-6), `${file} ${id}`); }
+      assert.ok(wood > 20 || files.meta.kinds[k].bush || wood === 0, `${file} ${id}: ${wood} points of wood`);
+    });
+  }
+  assert.match(TREE_MOVE, /vLeaf = leaf\.w > 0\.5 \? vec2\(-1\.0\)/); // the test for holes only asks where vLeaf.x >= 0
+});
+test('two sets of trees on one track each know how far their real shapes reach, and trees behind the camera stay pictures', () => {
+  const own = {}, trees = createTrees({ trees: (_, uniforms, what) => { if (what === 'NEAR') own[uniforms.uTreesTo && Object.keys(own).length ? 'cascades' : 'trees'] = uniforms; return {}; } }, set => grown(set === 'trees' ? 'trees' : `trees-${set}`)), crowd = (kind, gap) => Array.from({ length: 900 }, (_, i) => ({ x: (i % 30 - 15) * gap, y: 0, z: (Math.floor(i / 30) - 15) * gap, kind, tall: 100, turn: 0, tint: [1, 1, 1, 0] }));
+  const thin = trees.place(crowd('pine', 160), 'trees'), thick = trees.place(crowd('douglasfir', 40), 'cascades'), at = { x: 0, y: 0 }, view = { eye: [0, 40, 0], target: [100, 20, 0] };
+  for (const t of [thin, thick]) t.update(at, view);
+  const reach = { trees: own.trees.uTreesTo.value.x, cascades: own.cascades.uTreesTo.value.x };
+  assert.ok(reach.trees > reach.cascades + 50, JSON.stringify(reach));
+  thick.update(at); const round = own.cascades.uTreesTo.value.x;
+  assert.ok(reach.cascades > round * 1.25, `${reach.cascades} ahead, ${round} all around`);
 });

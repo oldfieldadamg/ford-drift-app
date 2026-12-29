@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Matrix4, Vector3 } from 'three';
+import { isEndless } from '../src/physics/endless-door.js';
 import { data } from './load.js';
 import { createSim } from '../src/physics/sim.js';
 import { TRACKS, choose, filesFor, namesRun, withMode } from '../src/core/choose.js';
@@ -41,8 +42,9 @@ test('another race type keeps the track if it can, else takes the last one drive
 });
 
 test('every track in the list has its data files', () => {
-  assert.deepEqual(Object.keys(TRACKS).sort(), Object.keys(data.colliders).sort());
-  for (const t of Object.keys(TRACKS)) {
+  const files = Object.keys(TRACKS).filter(t => !isEndless(t)); // the ground of the others is made while driving
+  assert.deepEqual(files.sort(), Object.keys(data.colliders).sort());
+  for (const t of files) {
     const { touge, survey } = filesFor(t);
     assert.equal(survey, t in data.tracks.real, t);
     assert.ok(!survey || data.tracks.real[t].survey, t);

@@ -56,17 +56,25 @@ export async function loadSigns() {
 const ROW = 128, ROWS = 32; // pixels for each board, 512 wide; so many below each other, then a new column: 8192 pixels are the most that every graphics card can take
 /** The boards of the proving ground: one picture with all their texts, and the vertices that show it. boards: from buildWorld. */
 export function drawBoards(boards) {
-  const texts = [...new Map(boards.map(b => [b.text.join('|'), b.text])).values()], columns = Math.ceil(texts.length / ROWS), rows = Math.min(ROWS, texts.length), [c, g] = canvas(512 * columns, ROW * rows), vertices = []; // boards that say the same share a row
+  const all = [...new Map(boards.map(b => [b.text.join('|'), b.text])).values()], large = all.filter(t => t[2] !== 'brown'), brown = all.filter(t => t[2] === 'brown'), n = large.length + Math.ceil(brown.length / 2), columns = Math.ceil(n / ROWS), rows = Math.min(ROWS, n), [c, g] = canvas(512 * columns, ROW * rows), vertices = [], places = new Map(); // boards that say the same share a row
+  const place = (t, i, of) => { const k = Math.floor(i / of), at = { x: 512 * Math.floor(k / ROWS) + i % of * 256, y: k % ROWS * ROW, w: 512 / of }; places.set(t.join('|'), at); return at; };
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  texts.forEach(([title, line], i) => {
-    const k = i % ROWS, x = 512 * Math.floor(i / ROWS);
+  brown.forEach((t, i) => { // trail markers are small: two in a row
+    const { x, y } = place(t, large.length * 2 + i, 2);
+    g.fillStyle = '#5b3a20'; g.fillRect(x, y, 256, ROW);
+    g.strokeStyle = g.fillStyle = '#f3e6c0'; g.lineWidth = 4; g.strokeRect(x + 7, y + 7, 242, ROW - 14);
+    g.font = '800 40px "Segoe UI",Arial,sans-serif'; g.fillText(t[0], x + 128, y + 44, 222);
+    g.font = '700 34px "Segoe UI",Arial,sans-serif'; g.fillText(t[1], x + 128, y + 90, 222);
+  });
+  large.forEach((t, i) => {
+    const [title, line] = t, { x, y } = place(t, i, 1), k = y / ROW;
     g.fillStyle = '#f4b41a'; g.fillRect(x, k * ROW, 512, ROW);
     g.strokeStyle = g.fillStyle = '#17191c'; g.lineWidth = 6; g.strokeRect(x + 9, k * ROW + 9, 494, ROW - 18);
     g.font = '900 52px "Segoe UI",Arial,sans-serif'; g.fillText(title, x + 256, k * ROW + 48, 470);
     g.font = '700 32px "Segoe UI",Arial,sans-serif'; g.fillText(line, x + 256, k * ROW + 95, 470);
   });
   boards.forEach(({ text, corners, normal }) => {
-    const k = texts.findIndex(t => t.join('|') === text.join('|')), row = k % ROWS, left = Math.floor(k / ROWS) / columns, right = left + 1 / columns, top = 1 - row / rows, bottom = 1 - (row + 1) / rows, uv = [[left, bottom], [right, bottom], [right, top], [left, top]];
+    const { x, y, w } = places.get(text.join('|')), left = x / 512 / columns, right = left + w / 512 / columns, top = 1 - y / ROW / rows, bottom = top - 1 / rows, uv = [[left, bottom], [right, bottom], [right, top], [left, top]];
     for (const i of [0, 1, 2, 0, 2, 3]) vertices.push(...corners[i], ...normal, 1, 1, 1, ...uv[i], 5);
   });
   return { texture: texture(c), vertices };

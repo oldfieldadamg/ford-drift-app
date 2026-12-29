@@ -42,13 +42,13 @@ export function createChunks(size, wide = size) {
           const px = a[q], pz = a[q + 2];
           p.data[p.length++] = px; p.data[p.length++] = T ? a[q + 1] + elevAt(T, px, pz) : a[q + 1]; p.data[p.length++] = pz;
           const kind = a[q + 11], tree = kind >= 40 && kind < 60, moves = kind >= 20 && kind < 60;
-          n.data[n.length++] = a[q + 3] * 127; n.data[n.length++] = a[q + 4] * 127; n.data[n.length++] = a[q + 5] * 127; n.data[n.length++] = moves ? a[q + 9] / (tree ? 6.28 : 1) * 127 : 0;
+          n.data[n.length++] = a[q + 3] * 127; n.data[n.length++] = a[q + 4] * 127; n.data[n.length++] = a[q + 5] * 127; n.data[n.length++] = moves ? a[q + 9] / (tree ? 6.28 : 1) * 127 : kind === 11 && a[q + 9] > 1 ? a[q + 9] : 0; // of the ground: where on a trail it is, trail-marks.js; 1 is only the corner of a square
           for (let k = 6; k < 9; k++) c.data[c.length++] = Math.max(0, Math.min(255, Math.round(a[q + k] * 255)));
           c.data[c.length++] = tree ? 40 + Math.max(0, Math.min(19, Math.round((a[q + 1] - a[q + 10]) / STEP))) : kind;
         }
       }
     },
-    /** { [key]: { position: Float32Array, normal: Int8Array (x, y, z, phase of what moves: 0 to 127), tint: Uint8Array (red, green, blue, material) } } */
+    /** { [key]: { position: Float32Array, normal: Int8Array (x, y, z, phase of what moves, or place across a trail: 0 to 127), tint: Uint8Array (red, green, blue, material) } } */
     done: () => Object.fromEntries([...blocks].map(([k, b]) => [k, { position: b.position.done(), normal: b.normal.done(), tint: b.tint.done() }])),
   };
 }

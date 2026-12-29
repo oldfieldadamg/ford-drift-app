@@ -35,6 +35,21 @@ for (const car of REAR) {
   });
 }
 
+for (const car of REAR) {
+  test(`${car}: off the line, floored, a little steering turns the car a little, and full steering still throws it round`, () => {
+    const pull = steer => { // degrees turned after two seconds, and how far the front wheels went
+      let from, wheels = 0;
+      const c = drive({ car, seconds: 2, input: () => ({ throttle: 1, steer }), see(s) { from ??= s.a; wheels = Math.max(wheels, Math.abs(s.d46) * DEG); } });
+      return { turned: (c.a - from) * DEG, wheels };
+    };
+    const [little, more, full] = [0.05, 0.2, 1].map(pull); // 0.05 is about one degree of tilt on a phone
+    assert.ok(little.wheels < 5 && more.wheels < 16, `wheels at ${little.wheels} and ${more.wheels} degrees`); // the counter-steer help once made 18 and 49 of them
+    assert.ok(little.turned > 5 && little.turned < 22, `5% turned it ${little.turned} degrees`);
+    assert.ok(more.turned > 1.5 * little.turned && full.turned > more.turned, `turned ${little.turned}, ${more.turned} and ${full.turned} degrees`);
+    assert.ok(full.wheels > 60 && full.turned > 45, `full steering: wheels ${full.wheels}, turned ${full.turned}`);
+  });
+}
+
 test('v4.8 smoked on the spot there', () => {
   const c = drive({ mph: 40, seconds: 5, as48: true, input: flick({ throttle: 1 }) });
   assert.ok(slip(c) > 40 && c.sp * MPH < 40);

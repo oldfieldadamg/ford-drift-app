@@ -15,7 +15,7 @@ export function createGrass(surfaces, growth) {
     place(grows, height, set = 'trees') {
       const files = growth(set);
       if (!grows || !files) return NONE;
-      const material = materials[set] ||= surfaces.trees(files.texture, uTreesTo, 'GRASS');
+      const material = materials[set] ||= surfaces.trees(files.texture, { uTreesTo }, 'GRASS');
       const n = SIDE * SIDE, g = new InstancedBufferGeometry(), made = (size, v) => new InstancedBufferAttribute(new Float32Array(n * size).fill(v), size).setUsage(DynamicDrawUsage), spot = made(4, 0), cell = made(4, 0), paint = made(4, 0), bush = made(2, 1);
       g.setAttribute('position', new BufferAttribute(new Float32Array([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0]), 3)).setAttribute('normal', new BufferAttribute(new Float32Array(12).fill(0.577), 3)).setIndex([0, 1, 2, 0, 2, 3]);
       Object.entries({ spot, cell, paint, bush }).forEach(([name, a]) => g.setAttribute(name, a));

@@ -46,7 +46,7 @@ export function v35Reset(sim){
  let i=trackQuery(sim,T,c.x,c.y).mi;const n=T.pts.length;
  if(c.stage&&c.prog!=null)i=Math.max(i,Math.min(n-8,c.prog)); // never sends a stage backwards
  i=T.open?clamp(i,2,n-8):i;const p=T.pts[i],t=T.tan[i];
- [c.x,c.y,c.a]=T.park?T.park.back(c.x,c.y,c.a):[p[0],p[1],Math.atan2(t[1],t[0])];c.vx=c.vy=0;c.av=0;c.steer=c.vsteer=0;c.ro=null;c.roCool=1;
+ const own=T.park||T.endless;[c.x,c.y,c.a]=own?own.back(c.x,c.y,c.a):[p[0],p[1],Math.atan2(t[1],t[0])];c.vx=c.vy=0;c.av=0;c.steer=c.vsteer=0;c.ro=null;c.roCool=1;
  c.z=null;c.vz=0;c.bodyZ=c.bodyP=c.bodyR=0;c.wheels=null;c.air=false;c.gi=i;c.crawl=null;c.gp=c.gr=0;c.roll=c.pitch=c.heave=0;c.rollV=c.pitchV=c.heaveV=0;c.sq=null;c.lean=0;c.pl=c.pr=null;sim.cam.yaw=c.a;
  if(c.dg)c.y=c.dg.y0; // its own lane
  stopped(c);
@@ -68,5 +68,6 @@ function newRun(sim,T){ // the state of one run: the live game's G
   roll:0,pitch:0,rollV:0,pitchV:0,heave:0,heaveV:0,z:null,vz:0,gh:0,gi:4,air:false,airT:0,maxAir:0,gp:0,gr:0,fh:0,pvf:0,spin:0,spinR:0,hand:false,car:curCar(sim)};
  if(T.pad)Object.assign(c,padSpawn(sim,T));
  if(T.park){c.from=sim.save.parkStart||'camp';[c.x,c.y,c.a]=T.park.startAt(c.from);c.gi=c.prog=trackQuery(sim,T,c.x,c.y).mi;}
+ if(T.endless)[c.x,c.y,c.a]=T.endless.startAt();
  return c;
 }

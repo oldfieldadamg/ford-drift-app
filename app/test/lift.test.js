@@ -11,10 +11,10 @@ const box = (floor, x = [13, -13], ride = 0) => ({ shell: place(new Mesh(new Box
 const sim = bodyK => ({ params: { bodyK, ride: 0, softD: 0 } });
 
 /** Rides until it stands still. Returns what happened on the way: [{ t, high, off, give }]. */
-function ride(lift, car, part, { bodyK = 1, calm = false } = {}) {
+function ride(lift, car, part, { bodyK = 1 } = {}) {
   const pose = {}, way = [];
   for (let t = 0; t < 10; t += DT) {
-    const high = lift.step(DT, car, sim(bodyK), pose, part, calm);
+    const high = lift.step(DT, car, sim(bodyK), pose, part);
     way.push({ t, high, off: lift.off, give: pose.give0, x: pose.x, rise: pose.rise, lift: pose.lift0 });
     if (!lift.moving && t > 0.1) break;
   }
@@ -37,10 +37,10 @@ assert.ok(Math.abs(end.off - LIFT.clear * METRE) < 0.05, `the wheels just clear 
 
 test('up and down take the same steady way, without a jump when it is called back halfway', () => {
   const lift = createLift(METRE), car = box(3), pose = {}, way = [];
-  for (const [part, steps] of [['body', 70], ['engine', 400], ['body', 400]]) for (let i = 0; i < steps; i++) { lift.step(DT, car, sim(1), pose, part, false); way.push(lift.high); }
+  for (const [part, steps] of [['body', 70], ['engine', 400], ['body', 400]]) for (let i = 0; i < steps; i++) { lift.step(DT, car, sim(1), pose, part); way.push(lift.high); }
   for (let i = 2; i < way.length; i++) assert.ok(Math.abs(way[i] - way[i - 1]) < 0.4 * METRE * DT && (i % 5 || Math.abs(way[i] - 2 * way[i - 1] + way[i - 2]) < 0.4), `step ${i}`);
   lift.up = false;
-  lift.step(0, car, sim(1), pose, 'body', false);
+  lift.step(0, car, sim(1), pose, 'body');
   assert.equal(lift.high, way.at(-1)); // a picture without time moves nothing
   assert.equal(way[469], 0);
   assert.ok(way[869] > 3);
@@ -59,10 +59,10 @@ test('it goes up for parts under the car, and the button has the last word until
   assert.equal(ride(lift, car, 'body').at(-1).off, 0);
 });
 
-test('the car stands with the middle of its wheels over the lift, lowered ones too, and without a ride for those who asked for less movement', () => {
-  const lift = createLift(METRE), way = ride(lift, box(2, [22, -18], -0.5), 'body', { calm: true });
+test('the car stands with the middle of its wheels over the lift, lowered ones too', () => {
+  const lift = createLift(METRE), way = ride(lift, box(2, [22, -18], -0.5), 'body'), end = way.at(-1);
   assert.equal(way[0].x, -2);
-  assert.ok(Math.abs(way[0].off - LIFT.clear * METRE) < 1e-9);
-  assert.ok(Math.abs(way[0].rise - way[0].high - 0.3) < 1e-9 && Math.abs(way[0].lift - way[0].off - 0.3) < 1e-9);
+  assert.ok(Math.abs(end.off - LIFT.clear * METRE) < 0.05);
+  assert.ok(Math.abs(end.rise - end.high - 0.3) < 1e-9 && Math.abs(end.lift - end.off - 0.3) < 1e-9);
   assert.equal(ride(lift, { ...box(2), wheels: [] }, 'body').at(-1).x, 0); // a model without wheels
 });

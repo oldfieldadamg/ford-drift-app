@@ -9,12 +9,14 @@ import { createPhotos } from './photos.js';
 import { WET, WET_HEAD, WET_LOOK } from './wet.js';
 import { PHOTO_HEAD, PHOTO_LOOK, PHOTO_NORMAL } from './photo-shader.js';
 import { PERSON, PERSON_MOVES } from './person-shader.js';
+import { TRAIL_LOOK } from './trail-marks.js';
 import { TREE_GLOW, TREE_HEAD, TREE_LOOK, TREE_MOVE, TREE_NORMAL } from './tree-shader.js';
 
 const HEAD = `
 varying vec3 vPlace;
 #ifndef USE_MAP
 varying vec4 vTint;
+varying float vTrail;
 #endif
 varying float vFlash;
 uniform vec3 uSkyLight, uGroundLight, uLampAt, uLampTo, uCar;
@@ -33,12 +35,12 @@ const MOVE = `#include <begin_vertex>
 vFlash = 0.0;
 #ifdef PEOPLE
  transformed = personAt;
- vTint = vec4(personColour * 255.0, 0.0);
+ vTint = vec4(personColour * 255.0, 0.0); vTrail = 0.0;
  vFlash = personFlash;
 #elif defined(USE_MAP)
  if (phase > 0.5) { float out1 = phase > 1.0 ? phase - 1.0 : uv.x; transformed += normal * sin(uTime * 6.0 - out1 * 9.0 + position.y * 0.05) * 2.6 * out1; } // phase: 1, or for a flag whose picture is part of a bigger one 1 to 2, how far from its pole
 #else
- vTint = tint;
+ vTint = tint; vTrail = abs(tint.w - 11.0) < 0.5 ? phase * 127.0 : 0.0;
  if (tint.w > 39.5 && tint.w < 59.5) {
   float turn = phase * 6.28, by = (tint.w - 40.0) * ${STEP.toFixed(1)} * 0.011;
   transformed.x += by * sin(uTime * 1.3 + turn) * (1.0 + 0.5 * sin(uTime * 0.37 + turn));
@@ -113,7 +115,13 @@ ${extra}
   if (!is(14.0) && (tree || is(8.0) || uPhotos < 1.0 || is(9.0) || uWet > 0.0)) fine = texture2D(uGrain, at / (tree ? 90.0 : is(12.0) ? 34.0 : gravel ? 27.0 : is(11.0) ? 72.0 : is(9.0) ? 900.0 : 60.0), -0.5);
   if (!tree && !is(9.0) && !is(14.0)) wide = texture2D(uGrain, wall ? at * vec2(0.012, 0.0016) : mat2(0.8, 0.6, -0.6, 0.8) * at / 830.0);
  }
+#ifndef USE_MAP
+${TRAIL_LOOK}
+#endif
 ${PHOTO_LOOK}
+#ifndef USE_MAP
+ bumps += trailBumps;
+#endif
  glow = 0.0;
  if (!drawn) {
   if (is(14.0)) kind = 4.0;
@@ -253,7 +261,7 @@ export function createSurfaces({ cabin } = {}) {
     m.onBeforeCompile = shader => {
       Object.assign(shader.uniforms, uniforms, people, ruts && { uSoftAt: hollow.uSoftAt }, soft && hollow);
       shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vPlace; varying float vFlash; uniform float uTime, uMood, uPace; uniform vec3 uCar;\n#ifndef USE_MAP\nvarying vec4 vTint;\n#endif\n#ifdef PEOPLE\n' + PERSON + '\n#else\nattribute float phase;\n#ifndef USE_MAP\nattribute vec4 tint;\n#endif\n#endif')
+        .replace('#include <common>', '#include <common>\nvarying vec3 vPlace; varying float vFlash; uniform float uTime, uMood, uPace; uniform vec3 uCar;\n#ifndef USE_MAP\nvarying vec4 vTint; varying float vTrail;\n#endif\n#ifdef PEOPLE\n' + PERSON + '\n#else\nattribute float phase;\n#ifndef USE_MAP\nattribute vec4 tint;\n#endif\n#endif')
         .replace('#include <beginnormal_vertex>', PERSON_MOVES)
         .replace('#include <begin_vertex>', MOVE)
         .replace('#include <fog_vertex>', `#include <fog_vertex>
@@ -292,7 +300,7 @@ vPlace = (modelMatrix * place).xyz;`);
       m.onBeforeCompile = shader => {
         before(shader);
         shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 spot; varying float vSoil;' + HOLLOW_HEAD).replace('vFlash = 0.0;', 'vFlash = 0.0;' + HOLLOW_MOVE);
-        shader.fragmentShader = shader.fragmentShader.replace('floor((vTint.w + 0.5) / 20.0)', '0.0').replace('kind = vTint.w - group * 20.0;', 'kind = hollowKind();').replace('vTint.rgb / 255.0', 'topLook.rgb')
+        shader.fragmentShader = shader.fragmentShader.replace('floor((vTint.w + 0.5) / 20.0)', '0.0').replace('kind = vTint.w - group * 20.0;', 'kind = hollowKind();').replace('vTint.rgb / 255.0', 'topLook.rgb').replace('varying float vTrail;', 'float vTrail;')
           .replace('vec3 nonPerturbedNormal = normal;', 'normal = normalize((viewMatrix * vec4(hollowNormal, 0.0)).xyz);\nvec3 nonPerturbedNormal = normal;');
       };
       m.defines.SOLID = '';
@@ -302,15 +310,15 @@ vPlace = (modelMatrix * place).xyz;`);
     m.customProgramCacheKey = () => (ruts ? 'ruts' : soft || 'surface');
     return m;
   };
-  /** For render/trees.js and grass.js. what: NEAR for the real shapes, GRASS, or nothing for the pictures of trees. */
-  function trees(texture, uTreesTo, what) {
+  /** For render/trees.js and grass.js. own: their uniforms, see TREE_HEAD. what: NEAR for the real shapes, GRASS, or nothing for the pictures of trees. */
+  function trees(texture, own, what) {
     const m = new MeshLambertMaterial({ side: DoubleSide }), near = what === 'NEAR'; // leaves lie over each other many times and each layer is worked out, so without the mirror light of the other surfaces
     m.onBeforeCompile = shader => {
-      Object.assign(shader.uniforms, uniforms, { uTrees: { value: texture }, uTreesTo });
+      Object.assign(shader.uniforms, uniforms, { uTrees: { value: texture }, ...own });
       shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPlace; varying float vFlash; uniform float uTime; uniform vec3 uCar, uSunWay;' + CROWN + TREE_HEAD)
         .replace('#include <color_vertex>', '').replace('#include <begin_vertex>', TREE_MOVE)
         .replace('#include <fog_vertex>', `#include <fog_vertex>\n${near ? 'vPlace = (batchingMatrix * vec4(transformed, 1.0)).xyz;' : 'vPlace = transformed;'}`);
-      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\n#define USE_MAP\n' + HEAD + '#undef USE_MAP\nvarying vec2 vLeaf; varying vec3 vPaint; varying float vGrey, vNearness, vHigh, vLaid; varying vec2 vEgg; varying vec3 vToSun; uniform sampler2D uTrees; float sunny, through = 1.0;' + CROWN)
+      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\n#define USE_MAP\n' + HEAD + '#undef USE_MAP\nvarying vec2 vLeaf; varying float vWood; varying vec3 vPaint; varying float vGrey, vNearness, vHigh, vLaid; varying vec2 vEgg; varying vec3 vToSun; uniform sampler2D uTrees; float sunny, through = 1.0;' + CROWN)
         .replace('#include <color_fragment>', TREE_LOOK)
         .replace('#include <normal_fragment_begin>', TREE_NORMAL).replace('#include <opaque_fragment>', TREE_GLOW + LIGHT.replace('#ifndef USE_MAP', '#if 0') + '#include <opaque_fragment>');
       shader.fragmentShader = shader.fragmentShader.replace('#include <fog_fragment>', HAZE);

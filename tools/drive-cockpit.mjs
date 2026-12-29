@@ -7,7 +7,7 @@ const OWN = ['ford_mustang_gtd_2025', 'ford_mustang_mach1_2021', 'ford_gt_2017',
 const DETAILED = ['porsche_911_turbo_s_2021', 'bmw_525i_e34_1990', 'ford_gt40_1968', 'nissan_silvia_s13_1992', 'ford_mustang_gtd_2025', 'ford_mustang_mach1_2021', 'ford_bronco_4dr_2022']; // the cabin is a file of its own and comes a moment later
 const DRAWN = ['mustang', 'f150_raptor_r']; // cockpit/interiors/
 const SCREENS = ['mustang', 'f150_raptor_r', 'toyota_ae86_trueno', ...OWN.filter(id => id.startsWith('ford_') && id !== 'ford_gt40_1968')]; // with a screen like the real car's
-const MOST = { draws: 270, triangles: 520000 }; // more draws than from outside (a wide view, the cabin, a mirror), but fewer triangles, as the car's body is not drawn
+const MOST = { draws: 270, triangles: 520000 }; // more draws than from outside (a wide view, the cabin, a mirror), but fewer triangles, as the car's body is not drawn; seven other cars on a mountain road may take as many as from outside, 540,000 (drive-next.mjs)
 
 export async function cockpitChecks({ newPage, origin, check, shots }) {
   if (shots) mkdirSync(shots, { recursive: true });
@@ -132,9 +132,9 @@ export async function cockpitChecks({ newPage, origin, check, shots }) {
 
   async function budget(track, mode, car) {
     const { page, problems } = await open(`?track=${track}&mode=${mode}${car ? `&car=${car}` : ''}`, 844, 390, { gm: { bots: 7, botCars: 'mixed', grid: 'back' } });
-    if (DETAILED.includes(car)) await page.waitForFunction(() => { game.look(0); game.drawOnce(); return game.stage.cockpit?.own; }, null, { timeout: 60000 }).catch(() => {});
+    const whole = !DETAILED.includes(car) || await page.waitForFunction(() => { game.look(0); game.drawOnce(); return game.stage.cockpit?.own; }, null, { timeout: 90000 }).then(() => true, () => false); // without its cabin the car would seem 100,000 triangles lighter
     const most = await page.evaluate(() => { const all = Array.from({ length: 24 }, (_, i) => game.look(i / 24)); return { draws: Math.max(...all.map(v => v.draws)), triangles: Math.max(...all.map(v => v.triangles)) }; });
-    check(`cockpit on ${track}, ${mode}${car ? `, ${car}` : ''}`, !problems.length && most.draws < MOST.draws && most.triangles < MOST.triangles, problems[0] || `up to ${say(most)}, mirrors included`);
+    check(`cockpit on ${track}, ${mode}${car ? `, ${car}` : ''}`, !problems.length && whole && most.draws < MOST.draws && most.triangles < (mode === 'race' && track === 'haruna' ? 540000 : MOST.triangles), problems[0] || `${whole ? '' : 'THE CABIN NEVER CAME, '}up to ${say(most)}, mirrors included`);
     await page.close();
   }
 
