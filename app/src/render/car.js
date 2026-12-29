@@ -19,6 +19,7 @@ let volk; // render/wheels/volk.js, loaded with the first car that wears one of 
 const WHEEL = 3.74; // the wheel radius the physics turns spin with
 const ROLL_AT = 3; // height the body rolls and pitches around
 const move = new Matrix4(), at = new Matrix4(), TURNED = new Matrix4().makeRotationY(Math.PI), MIRRORED = new Matrix4().makeScale(1, 1, -1), way = new Vector3();
+const caster = new MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: DoubleSide }); // one for all cars, never disposed: its shader would be made again for the next car
 const clampSpin = turn => Math.min(1, Math.max(0, (turn - 12) / 28)); // rad/s: from here the eye sees less and less of the tread
 
 /** model: { id, meta, buffer, picture } from load.js; without an id it keeps its own tyres. fit: in place of its line in TYRES, for the trailer (trailer.js), as mounts are in place of its places for accessories, and whose meta.towed says that its body stands as high as it is drawn. kinds: from carMaterials(). inside: what is seen through the windows, from insideOf(), with the material for it. shade: () => promise of the bytes from loadShade(). Returns { group, dress(looks), update(pose, state), dispose() }. */
@@ -32,8 +33,6 @@ export function createCar(model, kinds, inside, shade) {
   body.add(inner);
   inner.position.y = -ROLL_AT;
 
-  const caster = new MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: DoubleSide });
-  used.push(caster);
   const parts = Object.fromEntries(meta.parts.map(p => [p.name, p]));
   const drawnParts = {}, shape = (p, keep) => { const s = partGeometry(buffer, p, keep); used.push(s.geometry); drawnParts[p.name] = s.geometry; return s; };
   const mesh = (p, keep) => {
