@@ -109,6 +109,11 @@ test('the 15 cars: whole, light, and as large as what they hit with', () => {
     for (const w of meta.wheels) assert.ok(Math.abs(w.y - w.r) < 0.2, `${id}: a wheel that does not stand on the ground`);
   }
   assert.ok(all < 2.6e6, `${all}`);
+  // those of the garage that join the traffic have simple shapes of their own as well
+  for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.json') && !CARS[f.slice(0, -5)])) {
+    const { parts } = JSON.parse(fs.readFileSync(new URL(f, dir))), size = n => parts.find(p => p.name === n).t;
+    assert.ok(size('body') < 7600 && size('far') < 4000 && size('tiny') < 1100 && BODIES[f.slice(0, -5)], f);
+  }
 });
 
 test('no tree stands in a sign, a traffic light, a lamp or a wall', () => {

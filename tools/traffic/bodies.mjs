@@ -6,7 +6,8 @@ import { readPart } from '../../app/src/core/model.js';
 import { CARS } from './cars.mjs';
 
 const root = new URL('../../app/', import.meta.url), read = f => fs.readFileSync(new URL(f, root)), real = JSON.parse(read('data/real-cars.json')).cars, one = v => +v.toFixed(1);
-const list = ['traffic', 'models-small'].flatMap(dir => fs.readdirSync(new URL(`data/${dir}/`, root)).filter(f => f.endsWith('.json')).map(f => [dir, f.slice(0, -5)]));
+const ids = dir => fs.readdirSync(new URL(`data/${dir}/`, root)).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5)), driving = ids('traffic');
+const list = [...driving.filter(id => CARS[id]).map(id => ['traffic', id]), ...ids('models-small').map(id => [driving.includes(id) ? 'traffic' : 'models-small', id])]; // the everyday cars first: modes/traffic.js counts on it
 const lines = list.map(([dir, id]) => {
   const { dims, parts } = JSON.parse(read(`data/${dir}/${id}.json`)), raw = read(`data/${dir}/${id}.bin`), file = Uint8Array.from(raw[0] === 0x1f && raw[1] === 0x8b ? gunzipSync(raw) : raw), far = parts.find(p => p.name === 'far') || parts.find(p => p.name === 'body');
   const { pos: whole, c, sc } = readPart(file.buffer, far), pos = Array.from(whole, (v, i) => v * sc + c[i % 3]);

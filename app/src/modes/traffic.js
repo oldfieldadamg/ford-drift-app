@@ -12,7 +12,7 @@ import { clamp, hex3, mulberry, wrapPi } from '../physics/util.js';
 import { BODIES } from './traffic-bodies.js';
 
 const M = 10.17, G = 99.6, MPH = 1 / 0.22, LANES = 4;
-export const MANY = 24;
+export const MANY = 22;
 const EVERYDAY = Object.keys(BODIES).slice(0, 15), OURS = ['mustang', 'ford_mustang_mach1_2021', 'f150_raptor_r', 'ford_bronco_4dr_2022', 'chevrolet_corvette_c8', 'bmw_525i_e34_1990'];
 /** What people buy: white, black, grey and silver are three of four cars; the rest are blue, red, beige and green. */
 const PAINTS = ['#e9e9e6', '#e9e9e6', '#e4e2da', '#17181a', '#17181a', '#1d1f24', '#6d7176', '#565a5f', '#7f8488', '#b4b8bb', '#b4b8bb', '#a9adb0', '#1f3a68', '#2d5486', '#8c1a1c', '#6d1518', '#a99c82', '#27433a'];

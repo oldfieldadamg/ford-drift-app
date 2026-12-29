@@ -12,10 +12,11 @@ import { GLASS, K, LIGHT, METAL, PAINT, PLAIN, TAIL, assemble, moved, only } fro
 import { readGlb } from '../glb-full.mjs';
 import { CARS } from './cars.mjs';
 import { less } from './less.mjs';
+import { disc, tyre } from './round.mjs';
 
 const DENSE = 45000, KINDS = { paint: PAINT, metal: METAL, glass: GLASS, plain: PLAIN, light: LIGHT, tail: TAIL }, MOST = { body: 6500, wheel: 480, farBody: 2000, tinyBody: 450 }, MM = K / 1000;
 const TURN = { '+z': (x, y, z) => [z, y, -x], '-z': (x, y, z) => [-z, y, x], '+x': (x, y, z) => [x, y, z] };
-const srgb = v => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055), BLACK = [0.05, 0.05, 0.053];
+const srgb = v => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055);
 const range = (list, f) => { let a = 1e9, b = -1e9; for (const q of list) { const v = f(q); if (v < a) a = v; if (v > b) b = v; } return { low: a, high: b, mid: (a + b) / 2, size: b - a }; };
 
 /** What a piece of the file is in the game: { mat, col }, or nothing to leave it out. x: where it is, 1 is the front end, -1 the rear. */
@@ -24,18 +25,6 @@ function lookOf(piece, car, materials, x) {
   const m = materials.find(q => q.name === piece.material) || {}, { baseColorFactor: c = [0.12, 0.12, 0.12, 1] } = m.pbrMetallicRoughness || {};
   if (m.alphaMode === 'BLEND' && c[3] < 0.05) return undefined;
   return m.alphaMode === 'BLEND' ? { mat: GLASS, col: [0, 0, 0] } : { mat: PLAIN, col: c.slice(0, 3).map(srgb) };
-}
-
-/** A plain tyre: two walls and a tread. r, rim: its radii, half: half its width. */
-function tyre(r, rim, half, ROUND = 22) {
-  const across = [[-0.8, rim], [-1, (rim + r) / 2], [-0.78, r], [0.78, r], [1, (rim + r) / 2], [0.8, rim]], pos = [], nor = [], idx = [];
-  for (let i = 0; i <= ROUND; i++) across.forEach(([u, d], k) => {
-    const a = i / ROUND * 2 * Math.PI, side = k < 2 ? -1 : k > 3 ? 1 : 0, n = side ? [0, 0, side] : [Math.sin(a) * 0.9, Math.cos(a) * 0.9, u * 0.5], at = i * across.length + k;
-    pos.push(d * Math.sin(a), d * Math.cos(a), u * half);
-    nor.push(...n);
-    if (i && k) { const m = at - across.length; idx.push(m - 1, at, m, m - 1, at - 1, at); }
-  });
-  return { mat: PLAIN, col: BLACK, pos: Float32Array.from(pos), nor: Float32Array.from(nor), idx: Uint32Array.from(idx) };
 }
 
 /** A plain alloy wheel, for files that only have a picture of theirs. n: how many spokes, side: where its face looks. */
@@ -53,12 +42,6 @@ function spoked(n, r, half, side) {
   return [back, face].map(b => ({ ...b, pos: Float32Array.from(b.pos), nor: Float32Array.from(b.nor), idx: Uint32Array.from(b.idx) }));
 }
 
-/** The face of a wheel from far away. */
-function disc(r, half, side) {
-  const n = 12, pos = [0, 0, side * half * 0.6], idx = [];
-  for (let i = 0; i < n; i++) { const a = i / n * 2 * Math.PI; pos.push(r * Math.sin(a), r * Math.cos(a), side * half * 0.75); idx.push(0, i + 1, (i + 1) % n + 1); }
-  return { mat: METAL, col: [0.4, 0.41, 0.43], pos: Float32Array.from(pos), nor: Float32Array.from(pos, (_, i) => (i % 3 === 2 ? side : 0)), idx: Uint32Array.from(idx) };
-}
 
 /** What can be seen of a part from outside. Very dense files first get fewer triangles: those too small for the picture that finds them would leave holes. */
 const seen = part => outside(part.idx.length / 3 > DENSE ? less(part, DENSE).part : part);

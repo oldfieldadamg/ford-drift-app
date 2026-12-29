@@ -5,7 +5,7 @@ import { COVER } from './cover.js';
 import { mergedGeometry, smallGeometry } from './car-mesh.js';
 import { GLASS, LIGHT, METAL, PAINT, SPARKLE, TAIL } from './materials.js';
 
-const DETAIL = 500, SEEN = 7000, SHADED = 130, TINY = 1800, FEW = 5, ASIDE = 220; // up to which distance cars have detail, and from where on they are not drawn. Beyond TINY the cars of a town's traffic are only a few pixels, in a simpler shape still; in a jam, where they hide each other, that counts for all but the nearest FEW beyond ASIDE. Closer than SHADED they are in the square with shadows
+const DETAIL = 500, SEEN = 7000, SHADED = 130, TINY = 1800, FEW = 4, ASIDE = 220; // up to which distance cars have detail, and from where on they are not drawn. Beyond TINY the cars of a town's traffic are only a few pixels, in a simpler shape still; in a jam, where they hide each other, that counts for all but the nearest FEW beyond ASIDE. Closer than SHADED they are in the square with shadows
 const ROLL_AT = 3, WHEEL = 3.74;
 const GHOST = new Color().setRGB(0.62, 0.92, 1, SRGBColorSpace);
 

@@ -31,7 +31,7 @@ Four lanes each way and 45 mph are on the map. The tall two-armed lamps in the m
 
 ## Traffic
 
-24 cars around the player, on the four lanes of the loop: the 15 everyday cars below and two of our own (Dark Horse, Mach 1, Raptor R, Bronco, Corvette C8, BMW 525i). `modes/traffic.js` drives them, `modes/traffic-door.js` stands in for it until a street with traffic is opened. They are `c.bots`, drawn by `render/others.js` like race opponents.
+22 cars around the player, on the four lanes of the loop: the 15 everyday cars below and two of our own (Dark Horse, Mach 1, Raptor R, Bronco, Corvette C8, BMW 525i). `modes/traffic.js` drives them, `modes/traffic-door.js` stands in for it until a street with traffic is opened. They are `c.bots`, drawn by `render/others.js` like race opponents.
 
 - **Following**: the Intelligent Driver Model (Treiber, Hennecke and Helbing, Physical Review E 62, 2000), 1.3 s and 2.2 m behind the next car, up to 0.16 g away from a light, 0.22 g gentle braking, 0.8 g at most.
 - **Lights**: who can still stop with 0.42 g on yellow stops, and waits for green.
@@ -47,11 +47,14 @@ Our own choices: how many, colors (three of four white, black, gray or silver), 
 From Sketchfab, all CC BY 4.0, picked by Adam on Dec 29; makers and links are in `README.md` and HELP. `tools/traffic/cars.mjs` has their real sizes and weights and says what each material of the file is, `make.mjs` writes `app/data/traffic/<id>.bin` and `.json`: 6,500 triangles of body and four wheels, `far` with about 2,000 to 4,700, `tiny` with about 700 to 2,300 from 175 m on and in a jam. No cabins, dark windows. The Toyota badges are left out, as the Corolla's maker asks. The original files are in the project's folder (`new-assets/woodward-traffic/`), not in the repo.
 
     node --max-old-space-size=8000 tools/traffic/make.mjs <folder with the .glb files> [id ...]   # 5 to 60 s a car
+    node --max-old-space-size=6000 tools/traffic/ours.mjs [id ...]     # our own six cars, after a change to one of their models, 10 s a car
     node tools/traffic/bodies.mjs            # their sizes and weights into modes/traffic-bodies.js; --check compares
+
+Our own six have files there too: the simple shapes in `models-small/`, which races use from 50 m on, look torn, and the Bronco has no windows in them.
 
 After a change: `node --test app/test/traffic.test.js` (nobody runs a red light, no two cars overlap, a hit keeps momentum and never adds energy, nobody ends up in a wall).
 
-Cost: the start download grows by the stand-in only; the street brings the cars. The heaviest case is a jam: all 24 cars within 150 m ahead, 517,000 of 520,000 triangles (`node tools/drive-next.mjs woodward`). So only the nearest two have detail and turning wheels, the next three and whoever is closer than 22 m the `far` shape, the rest `tiny`, and all shadows come from `tiny` (`render/others.js`). About 0.1 ms more for a step of the driving model on the cloud machine.
+Cost: the start download grows by the stand-in only; the street brings the cars. The heaviest case is a jam: all 22 cars within 150 m ahead, up to 518,000 of 520,000 triangles (`node tools/drive-next.mjs woodward`). So only the nearest two have detail and turning wheels, the next two and whoever is closer than 22 m the `far` shape, the rest `tiny`, and all shadows come from `tiny` (`render/others.js`). About 0.1 ms more for a step of the driving model on the cloud machine.
 
 ## How it is built
 

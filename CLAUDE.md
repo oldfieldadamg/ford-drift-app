@@ -115,7 +115,7 @@ Most wrapped: `startSession` (11 layers), `step` (10), `refreshMenu` (6), `effPa
     node tools/trees.mjs <folder>      # trees, bushes and grass of the off-road park, grown with EZ-Tree (its first lines say where to get it) into app/data/trees.*, 10 s; with "woods" behind it those of the mountain roads, into woods.*
     python3 tools/scenery/make.py [set] # our own scenery models, made in Blender (pip install bpy) into app/data/scenery/, 10 s; tools/scenery/cloths.py draws their flags and signs
     node tools/trees.mjs own <region>  # our own trees of a region (japan, britain, ardennes, dunes, california, georgia, michigan) into app/data/trees-<region>.*, 9 s, no downloads
-    node tools/traffic/make.mjs <folder> [id] # the everyday cars of the traffic, from their makers' files (not in the repo; docs/woodward.md), 5 to 60 s a car; then tools/traffic/bodies.mjs
+    node tools/traffic/make.mjs <folder> [id] # the everyday cars of the traffic, from their makers' files (not in the repo; docs/woodward.md), 5 to 60 s a car; tools/traffic/ours.mjs for our own six; then tools/traffic/bodies.mjs
     node tools/venues.mjs [track]      # places them beside the tracks: app/data/venues/, 15 s
     node tools/track-cards.mjs         # drawings, tags and lengths of the tracks for the menu; --check compares
     node tools/car-cards.mjs          # small pictures of the cars for the garage, drawn by the built game, 25 s; after a new car or a change to how one looks
