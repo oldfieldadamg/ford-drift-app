@@ -18,7 +18,8 @@ const until = (page, f, arg) => page.waitForFunction(f, arg, WAIT).then(() => tr
 const started = page => until(page, () => !game.menu.open && !game.paused && game.sounds.sound.state.ready);
 
 export async function soundChecks({ newPage, origin, check, shots }) {
-  await Promise.all([visit, stations, staging, broken].map(f => f({ newPage, origin, check, shots })));
+  await visit({ newPage, origin, check, shots }); // alone: beside three other pages this software renderer is too slow to fetch a song in 15 s
+  await Promise.all([stations, staging, broken].map(f => f({ newPage, origin, check, shots })));
   await background({ newPage, origin, check });
   await engines({ newPage, origin, check }); // alone: the simulation needs a free processor
 }
