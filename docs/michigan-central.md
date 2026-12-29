@@ -25,6 +25,7 @@ How exact: heights to about 10 cm, curbs to about 0.3 m, the way of the cars to 
 - No sponsors, no names. The graffiti are blocks of colour.
 - More than the measured trees: 26 by hand after the films (`TREES` in `shapes.py`), the belt on the railway bank, and twice as many trees in the town, which the films show greener than one tree for each square of the heights.
 - The sun is the game's. In reality the front looks north and is mostly in the shade, so it is darker on nearly every photo.
+- The narrow strip between a curb and higher ground beside the station takes the height of what is behind it: a square of 1 m there also holds the edge of the wall, which made a false ridge 30 cm high.
 - A car stops 1 m before the high walls: the heights, 1 m apart, already rise there, and a car that got so far was thrown 20 m up.
 
 ## How it works
@@ -36,6 +37,8 @@ How exact: heights to about 10 cm, curbs to about 0.3 m, the way of the cars to 
 - Parked cars: `render/parked.js`, from `data/traffic/`, loaded with the track (`meetCars` in `core/load.js`).
 
 After a change to the shapes: `python3 tools/central/make.py` in the folder that `fetch.py` filled, 11 s. After any change: `node tools/circuits/solid.mjs mcentral`, `node tools/venues.mjs mcentral`, `node tools/track-cards.mjs`, `node --test app/test/central.test.js app/test/venues.test.js app/test/world.test.js`, `node tools/drift-bot.mjs mcentral`.
+
+A driver for films and tests that stays on the asphalt for whole laps: `createDrifter` in `test/drifter.js` with a pace of 0.6, a slip angle of 24 degrees and a look ahead of 45 units instead of 80. As it is (36 degrees), it cuts the corners over the curbs.
 
 ## Left out
 

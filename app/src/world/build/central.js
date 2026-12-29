@@ -81,7 +81,7 @@ function drawWalls(X, C) {
     let n = [(bz - az) / s, 0, -(bx - ax) / s]; const m = [(ax + bx) / 2, (az + bz) / 2]; if (elevAt(T, m[0] + n[0] * 20, m[1] + n[2] * 20) > elevAt(T, m[0] - n[0] * 20, m[1] - n[2] * 20)) n = n.map(v => -v);
     const c = tint([0.56, 0.53, 0.47], 0.85 + 0.25 * hash(ax, az, 5)), up = 3.5, back = p => [p[0] - n[0] * 5, p[1], p[2] - n[2] * 5], A = [ax, a1 + up, az], B = [bx, b1 + up, bz];
     main.quad([ax, a0 - 6, az], [bx, b0 - 6, bz], B, A, c, CONCRETE, n); main.quad(A, B, back(B), back(A), tint(c, 1.1), CONCRETE, [0, 1, 0]); main.quad([...back(A)], [...back(B)], [back(B)[0], b1 - 4, back(B)[2]], [back(A)[0], a1 - 4, back(A)[2]], c, CONCRETE, n.map(v => -v));
-    rec.concrete.push(rec.b.length); rec.b.push([m[0] + n[0] * 3.5, m[1] + n[2] * 3.5, s / 2 + 0.5, 7.5, -Math.atan2(bz - az, bx - ax)]); // a car stops 1 m before the wall: there the heights, 1 m apart, begin to rise, and a car would be thrown up
+    rec.concrete.push(rec.b.length); rec.b.push([m[0] + n[0] * 4.1, m[1] + n[2] * 4.1, s / 2 + 0.5, 6.9, -Math.atan2(bz - az, bx - ax)]); // a car stops 1 m before the wall: there the heights, 1 m apart, begin to rise, and a car would be thrown up
     // tags, no words: blocks of colour with a dark outline
     const tall = Math.min(a1 - a0, b1 - b0); if (tall < 16 || rnd() < 0.35) continue;
     for (let u = 4 + rnd() * 10; u < s - 14; u += 14 + rnd() * 26) {

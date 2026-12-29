@@ -44,6 +44,7 @@ road=spread(inner(~isLand,.9),1.1); low=spread(inner(isLand&~isHigh,.6)&~steep,.
 hard=contains_xy(unary_union([blocks['station'],blocks['south'],blocks['bank']]),ux,uz)
 CURB=.12 # 12 cm; nothing beside the road lies lower
 dRoad,ij=distance_transform_edt(isLand,return_indices=True); dRoad=dRoad*Q; lift=road[tuple(ij)]+CURB; k=np.clip(1-dRoad/3,0,1); low=np.maximum(low,lift*1) if False else np.where(dRoad<3,np.maximum(low,low*(1-k)+lift*k),low); top=np.where((dRoad<3)&(top-lift<.6),np.maximum(top,top*(1-k)+lift*k),top)
+nearHigh=distance_transform_edt(~isHigh)*Q<4; low=np.where(nearHigh,np.minimum(low,np.maximum(top,lift)),low) # the narrow strip in front of high ground is never above it
 ground=np.where(isLand,np.where(isHigh,top,low),road)
 sample=lambda f,x,z:map_coordinates(f,[(247-back(x,z)[1])/Q,(back(x,z)[0]+190)/Q],order=1,mode='nearest')
 z0=float(road.min())//1; up=lambda h:(h-z0)*M
@@ -104,7 +105,7 @@ def steps(g,lo,hi,least,STEP=STEP):
 curbs=sum([steps(p.exterior,road,ground_,.3) for p in polys(land) for ground_ in(np.where(isHigh,top,low),)],[])
 walls=sum([steps(p.exterior.difference(land.boundary.buffer(2)).difference(CORE.exterior.buffer(1)),low,top,6) for p in polys(high)],[])
 for p in polys(high): # a plain face all along the high ground, 3 cm behind its edge: walls only stand where it is high enough, and elsewhere there was a slit to see the sky through
-    for l in steps(p.buffer(-.3).exterior,low,top,-30,FINE): curbs.append([v-(6 if i%4==2 else 0) for i,v in enumerate(l)])
+    for l in steps(p.buffer(-.3).exterior,np.minimum(low,top),np.maximum(low,top),-30,FINE): curbs.append([v-(6 if i%4==2 else 0) for i,v in enumerate(l)])
 print('curbs',len(curbs),'walls',[(len(w)//4,round((max(w[3::4])-min(w[2::4]))/M,1)) for w in walls])
 # --- the grids of the driving model
 def pack(h,x,z,G,step,steps=False):
