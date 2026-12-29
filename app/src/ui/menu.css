@@ -250,7 +250,7 @@ body:has(#live:not([hidden])) .songcard { display: none; }
   #menu .side { padding-top: 6px; gap: 4px; padding-bottom: 0; }
   #menu header { min-height: 26px; }
   #menu h1 { font-size: 20px; }
-  #menu .half { min-height: 44px; margin: -6px 0 -6px -6px; }
+  #menu .half { min-height: 44px; margin: -6px 0; }
   #menu .half b { display: inline; margin-right: 10px; }
   #menu .half small { display: inline; letter-spacing: .04em; }
   #menu .credits { font-size: 14px; }
