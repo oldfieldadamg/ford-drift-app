@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { data, seeded } from './load.js';
-import { MODES, TRACKS, modesFor } from '../src/core/choose.js';
+import { TRACKS, modesFor } from '../src/core/choose.js';
 import { endRun } from '../src/core/results.js';
 import { createSim } from '../src/physics/sim.js';
 import { clear, framed, glide, shotsBefore, swing } from '../src/render/bookend-views.js';
@@ -21,7 +21,7 @@ const start = (track, mode, gm = {}) => {
 const screens = [[390, 844, { left: 24, top: 300, width: 342, height: 400 }], [1280, 720, { left: 480, top: 28, width: 776, height: 660 }]];
 
 test('before a run there are free shots on every track, in every race type', () => {
-  for (const track of Object.keys(TRACKS)) for (const mode of modesFor(track).filter(m => MODES[m] && m !== 'tandem')) {
+  for (const track of Object.keys(TRACKS)) for (const mode of modesFor(track).filter(m => m !== 'tandem')) {
     const { sim, poses } = start(track, mode), pose = readPose(sim.state), others = poses(), { len = 52, h = 14 } = sim.state.car, air = obstacles(sim.track, sim.state.props);
     if (!pose.z) pose.z = pose.gh;
     for (const [width, height, box] of screens) {

@@ -22,7 +22,8 @@ const PREVIEW = VERSION === NUMBER ? '' : `These are test boards. They are empti
 /** m, from main.js: { sim, choice, storage, makeRoom(), panel, menu, changed(), keepTrack(id, spec), driveTrack(id) }. */
 export function createConnecting(m) {
   const server = serverFor(location, m.storage), save = () => m.sim.save, isStage = id => !!cards[id]?.open;
-  const usual = track => boardFor(track, isStage(track), save().opts.time, v27GM({ save: structuredClone({ gm: save().gm }) }));
+  const picked = () => { const gm = v27GM({ save: structuredClone({ gm: save().gm }) }); return gm.practice ? { ...gm, taLaps: 0 } : gm; }; // practice has no last lap
+  const usual = track => boardFor(track, isStage(track), save().opts.time, picked());
   const view = { track: 'fair', board: '', season: SEASON, key: '' }, shared = { q: '', filter: 'all', said: '', list: undefined, error: '' };
   const store = server && createStore({ server, fetch: (...a) => fetch(...a), storage: m.storage, makeRoom: m.makeRoom }), common = { store, save, changed: m.changed };
   const names = server && createNames(common), scores = server && createScores({ store, names, season: SEASON }), unsent = server && createUnsent({ storage: m.storage, season: SEASON, scores });

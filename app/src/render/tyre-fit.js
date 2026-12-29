@@ -15,6 +15,7 @@ export const TYRES = {
   porsche_911_turbo_s_2021: { kind: 'road', rim: [0.812, 0.812] },
   toyota_ae86_trueno: { kind: 'road', rim: [0.735, 0.735] },
   bmw_525i_e34_1990: { kind: 'road', rim: [0.64, 0.64] },
+  toyota_ae86_trueno_coupe_beams: { kind: 'road', rim: [0.64, 0.64] },
   nissan_silvia_s13_1992: { kind: 'road', rim: [0.66, 0.66] },
   cartoon_sports_car_orig: { kind: 'road', rim: [0.675, 0.675] },
 };

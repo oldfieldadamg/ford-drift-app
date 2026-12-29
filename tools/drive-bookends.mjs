@@ -11,7 +11,6 @@ export async function bookendChecks({ newPage, origin, check, shots }) {
     const start = (track, mode) => page.evaluate(([t, m]) => {
       Object.assign(game.sim.save.gm ||= {}, { bots: 3, rLaps: 3 });
       game.menu.show('drive');
-      document.querySelector('[data-key="side-on"]').click();
       document.querySelector(`[data-key="mode-${m}"]`).click();
       document.querySelector(`[data-key="track-${t}"]`).click();
       game.bookends.off = false;

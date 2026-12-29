@@ -9,6 +9,7 @@ const V4P_BRK={
  f150_raptor_r:{b70:190,est:true,src:'Estimate: 70-0 in about 190 ft (no published test found; typical for a 6,000 lb truck on all-terrain tyres).'},
  toyota_ae86_trueno:{b60:140,est:true,src:'Estimate: 60-0 in about 140 ft (1980s tyres and brakes).'},
  bmw_525i_e34_1990:{b70:182,est:true,src:'Estimate: 70-0 in about 182 ft (302 mm vented front discs, ABS, 205 mm tires of 1990). No published test found.'},
+ toyota_ae86_trueno_coupe_beams:{b60:140,est:true,src:'Estimate: as the AE86 hatch, on the same tyres and discs: 60-0 in about 140 ft.'},
  nissan_silvia_s13_1992:{b60:143,est:true,src:'The 240SX, the same car with another engine, on 195/60R15: 60-0 in 143 ft (Motor Trend, July 1991). No published test of the Silvia found.'},
  redbull_rb22_2026:{b60:55,est:true,src:'Estimate: 60-0 in about 55 ft (F1 cars brake at 4-5 g at high speed, much less at low speed).'},
  ford_shelby_gt500_2020:{b60:94,src:'MotorTrend test with the Carbon Fiber Track Pack: 60-0 in 94 ft (100 ft without it).'},

@@ -33,10 +33,10 @@ export function boardsOf({ state: c, track: T, done, diff }) {
     return one(`race~${id}~${how}`, ms(c.fin), `Race · ${T.name} · ${T.open ? 'stage' : laps(how)}`, `P${order.findIndex(e => e.me) + 1}/${order.length} ${DIFFS[diff]?.[0] || diff}`);
   }
   if (c.gm === 'ta') {
-    if (T.open) return done ? one(`ta~${id}~stage`, ms(c.t), `Time attack · ${T.name} · stage`) : [];
+    if (T.open) return done ? one(`ta~${id}~stage`, ms(c.t), `Time trial · ${T.name} · stage`) : [];
     const L = c.lap || { laps: [] }, best = L.sbest;
     return [
-      ...(c.laps && done && L.n >= c.laps ? one(`ta~${id}~${c.laps}`, ms(L.laps.reduce((a, b) => a + b, 0)), `Time attack · ${T.name} · ${laps(c.laps)}`, best && `best lap ${lapTime(best)}`) : []),
+      ...(c.laps && done && L.n >= c.laps ? one(`ta~${id}~${c.laps}`, ms(L.laps.reduce((a, b) => a + b, 0)), `Time trial · ${T.name} · ${laps(c.laps)}`, best && `best lap ${lapTime(best)}`) : []),
       ...(best ? one(`lap~${id}`, ms(best), `Best lap · ${T.name}`) : []),
     ];
   }
@@ -54,11 +54,11 @@ export function boardsOf({ state: c, track: T, done, diff }) {
 export function boardsFor(track, open, secs) {
   if (track === 'drag') return { 'drag~1320': '1/4 mile', 'drag~660': '1/8 mile' };
   const id = safe(track);
-  if (open) return { [`drift~${id}~stage`]: 'Drift score', [`ta~${id}~stage`]: 'Time attack', [`race~${id}~stage`]: 'Race' };
+  if (open) return { [`drift~${id}~stage`]: 'Drift score', [`ta~${id}~stage`]: 'Time trial', [`race~${id}~stage`]: 'Race' };
   const times = [...new Set([...TIMES, secs].filter(Boolean))].sort((a, b) => a - b);
   return Object.fromEntries([
     ...times.map(t => [`drift~${id}~${t}`, `Drift score: ${span(t)}`]), [`lap~${id}`, 'Best single lap'],
-    ...LAPS.ta.map(n => [`ta~${id}~${n}`, `Time attack: ${laps(n)}`]), ...LAPS.race.map(n => [`race~${id}~${n}`, `Race: ${laps(n)}`]),
+    ...LAPS.ta.map(n => [`ta~${id}~${n}`, `Time trial: ${laps(n)}`]), ...LAPS.race.map(n => [`race~${id}~${n}`, `Race: ${laps(n)}`]),
   ]);
 }
 /** The board that the player's next run would go on. gm: save.gm. */

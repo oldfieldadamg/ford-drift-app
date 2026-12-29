@@ -15,8 +15,8 @@ export function bestTable(save, key, mine) {
 }
 
 export function bestsPage(game, redraw, view) {
-  const { sim, choice: { track, mode } } = game, { save } = sim, open = isRoad(track, sim), boards = deviceBoards(track, open);
-  if (view.of !== `${mode} ${track}`) Object.assign(view, { of: `${mode} ${track}`, key: usualBoard(track, open, { ...v27GM({ save: structuredClone({ gm: save.gm }) }), mode }) });
+  const { sim, choice: { track, mode, practice } } = game, { save } = sim, open = isRoad(track, sim), boards = deviceBoards(track, open);
+  if (view.of !== `${mode} ${track}`) Object.assign(view, { of: `${mode} ${track}`, key: usualBoard(track, open, { ...v27GM({ save: structuredClone({ gm: save.gm }) }), mode, ...(practice && { taLaps: 0 }) }) });
   if (!Object.hasOwn(boards, view.key)) [view.key] = Object.keys(boards);
   const { key } = view, size = k => deviceBoard(save, k).length;
   return [

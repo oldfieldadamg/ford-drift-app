@@ -1,7 +1,7 @@
 // The loading screen, #boot in index.html. It is there before any script runs, and its movement is plain CSS, so it goes on while the page is busy.
 const TIPS = [
   'Lift off the gas to tighten a slide, add gas to widen it.', 'The handbrake starts a slide. The gas keeps it going.', 'Look where you want to go and steer into the slide.',
-  'Link one drift into the next: the multiplier only drops when you straighten up for too long.', 'Every race type starts on its own drive mode. Pick another under MODE.', 'A gamepad works too. Press any button on it.',
+  'Link one drift into the next: the multiplier only drops when you straighten up for too long.', 'Every game type starts on its own drive mode. Pick another under DRIVE MODE.', 'A gamepad works too. Press any button on it.',
 ];
 
 const nextFrame = () => new Promise(done => requestAnimationFrame(() => setTimeout(done))); // the screen has changed before the busy part begins

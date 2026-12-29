@@ -27,7 +27,7 @@ const refusal = (f, words) => assert.rejects(f, e => { assert.match(e.message, w
 
 test('a run belongs on the same boards as in v4.8', () => {
   const sim = createSim(data);
-  for (const [name, { c, done, secs, gm }] of Object.entries(RUNS)) assert.deepEqual(boardsOf({ state: { ...c, secs }, track: sim.tracks.road(c.track), done, diff: gm?.diff || 'med' }), boards[name], name);
+  for (const [name, { c, done, secs, gm }] of Object.entries(RUNS)) assert.deepEqual(boardsOf({ state: { ...c, secs }, track: sim.tracks.road(c.track), done, diff: gm?.diff || 'med' }), boards[name].map(b => ({ ...b, title: b.title.replace('Time attack', 'Time trial') })), name); // called so since 6.7
   assert.deepEqual(NEXT.map(([t, gm, secs]) => boardFor(t, !!sim.tracks.def(t).open, secs, gm)), next);
   assert.deepEqual(VALUES.map(v => result(...v)), values);
   const own = createSim({ ...data, save: { custom: { c1: specs.owncircuit } } });

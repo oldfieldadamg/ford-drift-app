@@ -37,7 +37,7 @@ export function readouts(state, track, switches) {
       out.mode = strip ? { label: 'SURFACE LAB', big: strip.name.toUpperCase(), small: `Grip ${strip.grip.toFixed(2)}` } : { label: 'FREE ROAM', big: trail.name.toUpperCase(), small: trail.lap ? `Rated ${trail.rated} · Best ${best}` : `Rated ${trail.rated} · ${Math.round(clamp(now.share, 0, 1) * 100)}% · ${stageTime(now.t)}` };
     } else {
       if (L) Object.assign(out, { clock: lapTime(L.t), laps: `${L.last != null ? `LAST ${lapTime(L.last)}\n` : ''}${c.laps > 1 ? `TOTAL ${stageTime(c.rt)}` : ''}` });
-      out.mode = { label: 'TIME ATTACK', big: L ? `LAP ${c.laps ? `${Math.min(L.n + 1, c.laps)}/${c.laps}` : L.n + 1}` : stageTime(c.t), small: L ? `Best ${best}` : c.ghost ? `Record ${stageTime(c.ghost.t)}` : 'No record yet' };
+      out.mode = { label: c.practice ? 'PRACTICE' : 'TIME TRIAL', big: L ? `LAP ${c.laps ? `${Math.min(L.n + 1, c.laps)}/${c.laps}` : L.n + 1}` : stageTime(c.t), small: L ? `Best ${best}` : c.ghost ? `Record ${stageTime(c.ghost.t)}` : 'No record yet' };
     }
   } else {
     out.score = { total: Math.floor(c.score).toLocaleString('en-US'), chain: c.chain > 0 ? `+${Math.floor(c.chain).toLocaleString('en-US')}` : '', mult: c.chain > 0 ? `x${c.mult}` : '', grace: c.drifting ? 1 : clamp(c.grace, 0, 1) };

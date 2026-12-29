@@ -1,26 +1,26 @@
 /* The Track Builder, over the menu: the drawing with its tools, and the controls beside or below it. Shapes of buttons and fields come from ui/menu.css. */
-#builder { position: fixed; inset: 0; z-index: 11; box-sizing: border-box; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1.35fr) minmax(320px, 1fr); gap: 14px; padding: 12px 16px; padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right)); padding-bottom: max(12px, env(safe-area-inset-bottom)); background: #060c1c; color-scheme: dark; --line: rgba(110,150,225,.32); touch-action: manipulation; }
+#builder { position: fixed; inset: 0; z-index: 11; box-sizing: border-box; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1.35fr) minmax(320px, 1fr); gap: 14px; padding: 12px 16px; padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right)); padding-bottom: max(12px, env(safe-area-inset-bottom)); background: var(--deep); color-scheme: dark; --line: rgb(var(--rim)/.32); touch-action: manipulation; }
 #builder[hidden], #builder [hidden] { display: none !important; }
 body:has(#builder:not([hidden])) #menu { visibility: hidden; } /* also takes it out of the Tab order */
 body:has(#builder:not([hidden])) .songcard { display: none; } /* it would cover SAVE on a phone */
 #builder :is(button, select, input, textarea) { box-sizing: border-box; font: inherit; color: #fff; }
 #builder .work, #builder .beside { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
 #builder :is(.bar, .brush) { display: flex; flex-wrap: wrap; gap: 6px; }
-#builder :is(.bar, .brush, header) button { min-height: 44px; padding: 4px 12px; border: 1px solid #41598c; border-radius: 10px; background: #14213f; font-size: 13px; font-weight: 800; letter-spacing: .04em; white-space: nowrap; cursor: pointer; touch-action: manipulation; }
-#builder header button.main { background: #1c62c9; border-color: #8fbcff; }
+#builder :is(.bar, .brush, header) button { min-height: 44px; padding: 4px 12px; border: 1px solid var(--edge); border-radius: 10px; background: var(--ctl); font-size: 13px; font-weight: 800; letter-spacing: .04em; white-space: nowrap; cursor: pointer; touch-action: manipulation; }
+#builder header button.main { background: var(--a); border-color: var(--al); }
 #builder button:disabled { opacity: .45; cursor: default; }
-#builder .brush button[aria-pressed=true] { background: #1c62c9; border-color: #8fbcff; }
-#builder .bar select { flex: 1 1 130px; min-width: 0; min-height: 44px; padding: 4px 8px; border: 1px solid #41598c; border-radius: 10px; background: #14213f; font-size: 16px; }
+#builder .brush button[aria-pressed=true] { background: var(--a); border-color: var(--al); }
+#builder .bar select { flex: 1 1 130px; min-width: 0; min-height: 44px; padding: 4px 8px; border: 1px solid var(--edge); border-radius: 10px; background: var(--ctl); font-size: 16px; }
 #builder .brush { align-items: center; }
-#builder .brush label { flex: 1 1 130px; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: #a9bad8; }
-#builder .brush input { flex: 1; width: 60px; min-width: 0; height: 44px; margin: 0; accent-color: #4aa3ff; touch-action: pan-y; }
+#builder .brush label { flex: 1 1 130px; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--soft); }
+#builder .brush input { flex: 1; width: 60px; min-width: 0; height: 44px; margin: 0; accent-color: var(--lit); touch-action: pan-y; }
 #builder .brush output { min-width: 90px; font-size: 13px; font-weight: 700; color: #ffc83d; font-variant-numeric: tabular-nums; }
 #builder .paper { flex: 1; min-height: 0; position: relative; }
 #builder canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; touch-action: none; cursor: crosshair; }
-#builder .hint { margin: 0; min-height: 2.7em; font-size: 14px; line-height: 1.35; color: #dbe7ff; }
+#builder .hint { margin: 0; min-height: 2.7em; font-size: 14px; line-height: 1.35; color: var(--pale); }
 #builder header { display: flex; align-items: center; gap: 8px; }
-#builder h1 { flex: 1; min-width: 0; margin: 0; overflow: hidden; font-size: 20px; font-style: italic; font-weight: 900; text-overflow: ellipsis; white-space: nowrap; }
-#builder .page input[type=text] { width: 100%; min-height: 44px; padding: 4px 10px; border: 1px solid #41598c; border-radius: 8px; background: #14213f; font-size: 16px; }
+#builder h1 { flex: 1; min-width: 0; margin: 0; overflow: hidden; font-size: 21px; font-weight: 300; text-overflow: ellipsis; white-space: nowrap; }
+#builder .page input[type=text] { width: 100%; min-height: 44px; padding: 4px 10px; border: 1px solid var(--edge); border-radius: 8px; background: var(--ctl); font-size: 16px; }
 #builder .result { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 12px; align-items: center; margin: 8px 0; }
 #builder .result > :only-child { grid-column: 1 / -1; }
 #builder .result svg { display: block; width: 100%; }
@@ -28,7 +28,7 @@ body:has(#builder:not([hidden])) .songcard { display: none; } /* it would cover 
 #builder .page textarea { margin-bottom: 8px; resize: vertical; }
 #builder .field:has([data-key=b-theme]) { grid-column: 1 / -1; } /* the longest words */
 .ask.map .tools button { min-width: 44px; }
-.owntrack { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 8px 0; border-bottom: 1px solid #24365c; }
+.owntrack { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 8px 0; border-bottom: 1px solid var(--rule); }
 .owntrack > :first-child { min-width: 0; overflow-wrap: anywhere; }
 .owntrack + .buttons { margin-top: 12px; }
 .page .owntrack button { padding: 6px 10px; }
@@ -38,7 +38,7 @@ body:has(#builder:not([hidden])) .songcard { display: none; } /* it would cover 
 .ask.map[open] { display: flex; flex-direction: column; gap: 8px; }
 .ask.map .tools { margin: 0; }
 .ask.map .tools input { flex: 3 1 160px; }
-.ask.map select { flex: 1 1 110px; width: auto; min-height: 44px; padding: 4px 8px; border: 1px solid #41598c; border-radius: 8px; background: #14213f; color: #fff; font-size: 16px; }
+.ask.map select { flex: 1 1 110px; width: auto; min-height: 44px; padding: 4px 8px; border: 1px solid var(--edge); border-radius: 8px; background: var(--ctl); color: #fff; font-size: 16px; }
 .ask.map .sheet { flex: 1; min-height: 0; position: relative; overflow: hidden; border-radius: 8px; }
 .ask.map .sheet canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
 .ask.map .credit { position: absolute; right: 0; bottom: 0; padding: 1px 6px; background: rgba(255,255,255,.8); color: #222; font-size: 11px; pointer-events: none; }

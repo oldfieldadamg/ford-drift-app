@@ -1,5 +1,5 @@
 // Sky, light, shadow and the final picture.
-import { BackSide, Color, CustomToneMapping, DirectionalLight, FogExp2, HemisphereLight, Mesh, OneFactor, OneMinusSrcAlphaFactor, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Scene, ShaderChunk, ShaderMaterial, SphereGeometry, SRGBColorSpace, Vector3, WebGLRenderer } from 'three';
+import { BackSide, Color, CustomToneMapping, DirectionalLight, FogExp2, HemisphereLight, Mesh, OneFactor, OneMinusSrcAlphaFactor, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Scene, ShaderChunk, ShaderMaterial, SphereGeometry, SRGBColorSpace, Vector3, WebGLRenderer, WebGLRenderTarget } from 'three';
 import { grain } from '../world/grain.js';
 import { createGlow } from './glow.js';
 import { createProbe } from './probe.js';
@@ -64,7 +64,7 @@ export function createRenderer(canvas) {
   sun.shadow.normalBias = 0.6;
   sun.shadow.radius = 2;
   scene.add(sun, sun.target, around);
-  const probe = createProbe(gl);
+  const probe = createProbe(gl), between = new WebGLRenderTarget(1, 1), beside = gl.extensions.has('KHR_parallel_shader_compile'); // beside: the browser says when a shader is ready, without stopping for it
   let farthest = 30000, dome, mirror, real, before = false, room; // room: a scene of its own in place of the track, see shop/room.js
   // The driver's cabin has a scene of its own, drawn over the first one with the same light.
   const cabin = new Scene(), cabinSun = new DirectionalLight(0xffffff, sun.intensity), cabinSky = new HemisphereLight(0xffffff, 0xffffff, around.intensity), behind = new PerspectiveCamera(20, 1, 5, 9000), count = { draws: 0, triangles: 0 };
@@ -226,6 +226,16 @@ export function createRenderer(canvas) {
     },
     /** Prepares the shaders of everything in the scene, also of what is hidden (a ghost, flames), so that its first appearance does not hold up a run. */
     warm() { gl.compile(scene, camera); },
+    /** The shaders of something that will be seen soon, made while the pictures go on. For the screen, and for pictures in between, such as what the floor of the shop mirrors. */
+    async prepare(group) {
+      if (!group.children.length) return;
+      for (const target of [null, between]) {
+        gl.setRenderTarget(target);
+        const made = beside ? gl.compileAsync(group, camera, room ? room.scene : scene) : gl.compile(group, camera, room ? room.scene : scene); // asks for all of them at once
+        gl.setRenderTarget(null);
+        await (beside ? made : new Promise(done => setTimeout(done, 50)));
+      }
+    },
     get info() { return { ...count, share: rebuild && picture.rebuild && Math.max(LEAST, SHARE * ratio / most) ** 2, geometries: gl.info.memory.geometries, textures: gl.info.memory.textures }; },
   };
   fit();

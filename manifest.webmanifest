@@ -1,6 +1,6 @@
 {
-  "name": "Ford Racing Drift App",
-  "short_name": "Drift App",
+  "name": "It’s a Car Game",
+  "short_name": "Car Game",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
