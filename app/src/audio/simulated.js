@@ -16,6 +16,7 @@ export const MOTORS = {
   turbos: { name: '3.7 flat six, two turbos', at: 10, settings: [0.005705178811849063, 0.009527929920851963, 0.2311296019686074, 0.005844129461723967], even: [0.648, 0.408] },
   m50: { name: '2.5 straight six', at: 11, settings: [0.005128025232123195, 0.004761532272338691, 0.3463058900419138, 0.005181492396125233], even: [0.754, 0.576] },
   sr20: { name: '2.0 four, one turbo', at: 12, settings: [0.01891445725759005, 0.002792555599774721, 0.370350505543287, 0.0065804615779504845], even: [0.7, 0.52] },
+  beams: { name: '2.0 four with throttle bodies', at: 13, settings: [0.003463979083641651, 0.0007966413254874468, 0.2727727467212602, 0.0035285755961282825], even: [0.503, 0.327] },
 };
 
 /** By the car's id. red: as in physics/drivetrain.js. cabin: a truck with a car's engine has a cabin of its own, by its number in cabinOf() of cars.h; seat: makes that one as loud as the others. The Bronco's 2.7 V6 is smaller than the 3.5, but of the same kind. The Cartoon Sports Car is a small 911, so it has a flat six (Adam, Dec 26, 2026). */
@@ -32,6 +33,7 @@ export const SIMULATED = {
   porsche_911_gt3rs_992_2023: { motor: 'flat6', idle: 900, red: 9000 },
   porsche_911_turbo_s_2021: { motor: 'turbos', idle: 700, red: 7200 },
   toyota_ae86_trueno: { motor: 'itb', idle: 850, red: 7600 },
+  toyota_ae86_trueno_coupe_beams: { motor: 'beams', idle: 900, red: 7700 },
   bmw_525i_e34_1990: { motor: 'm50', idle: 700, red: 6500 },
   nissan_silvia_s13_1992: { motor: 'sr20', idle: 850, red: 7500 },
   redbull_rb22_2026: { motor: 'f1', idle: 4000, red: 12000 },

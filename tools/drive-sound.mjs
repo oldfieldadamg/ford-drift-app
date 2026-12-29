@@ -18,7 +18,9 @@ const until = (page, f, arg) => page.waitForFunction(f, arg, WAIT).then(() => tr
 const started = page => until(page, () => !game.menu.open && !game.paused && game.sounds.sound.state.ready);
 
 export async function soundChecks({ newPage, origin, check, shots }) {
-  await Promise.all([visit, stations, staging, broken].map(f => f({ newPage, origin, check, shots })));
+  await visit({ newPage, origin, check, shots }); // alone: beside three other pages this software renderer is too slow to fetch a song in 15 s
+  await Promise.all([stations, staging, broken].map(f => f({ newPage, origin, check, shots })));
+  await background({ newPage, origin, check });
   await engines({ newPage, origin, check }); // alone: the simulation needs a free processor
 }
 
@@ -30,7 +32,7 @@ async function visit({ newPage, origin, check, shots }) {
   const before = await now(page);
   await page.click('[data-key="page-garage"]');
   const lounge = await until(page, () => game.sounds.radio.audio.currentTime > 0.3), menu = await now(page);
-  check('sound starts with the first tap, with the lounge in the menu', !before.context && lounge && menu.context === 'running' && menu.station === 'lobby', `${menu.title} on ${menu.station}`);
+  check('sound starts with the first tap, with the lounge in the menu', !before.context && lounge && menu.context === 'running' && menu.station === 'lobby', `${menu.title} on ${menu.station}${lounge ? '' : ', never heard'}, ${before.context || 'no sound'} before, ${menu.context} after`);
   if (shots) await page.screenshot({ path: path.join(shots, 'song-card-menu.png') });
   await page.evaluate(() => { game.sounds.set('menuMusic', false); });
   await page.waitForTimeout(1800);
@@ -97,7 +99,7 @@ async function visit({ newPage, origin, check, shots }) {
 
 /** The simulated engine of every car, the driver's seat, the way back to the loops: by the setting, on a slow device, and without the file. */
 async function engines({ newPage, origin, check }) {
-  const { page, problems } = await newPage(320, 180), cars = ['mustang', 'ford_mustang_gtd_2025', 'ford_mustang_mach1_2021', 'ford_gt_2017', 'f150_raptor_r', 'ford_bronco_4dr_2022', 'chevrolet_corvette_c8', 'porsche_911_gt3rs_992_2023', 'toyota_ae86_trueno', 'redbull_rb22_2026', 'cartoon_sports_car_orig', 'ford_shelby_gt500_2020', 'ford_gt40_1968', 'porsche_911_turbo_s_2021', 'bmw_525i_e34_1990', 'nissan_silvia_s13_1992'];
+  const { page, problems } = await newPage(320, 180), cars = ['mustang', 'ford_mustang_gtd_2025', 'ford_mustang_mach1_2021', 'ford_gt_2017', 'f150_raptor_r', 'ford_bronco_4dr_2022', 'chevrolet_corvette_c8', 'porsche_911_gt3rs_992_2023', 'toyota_ae86_trueno', 'redbull_rb22_2026', 'cartoon_sports_car_orig', 'ford_shelby_gt500_2020', 'ford_gt40_1968', 'porsche_911_turbo_s_2021', 'bmw_525i_e34_1990', 'nissan_silvia_s13_1992', 'toyota_ae86_trueno_coupe_beams'];
   await page.addInitScript(() => localStorage.setItem('ford_racing_drift_next', JSON.stringify({ opts: { musicOn: false, menuMusic: false, ambience: false } })));
   await page.goto(`${origin()}?track=skid#test`);
   await until(page, () => window.game?.sim?.state);
@@ -180,6 +182,41 @@ async function staging({ newPage, origin, check }) {
   await page.keyboard.down('KeyW'); // off the line, too early or not
   const after = await page.waitForFunction(() => !document.querySelector('[data-hud=hint]').getClientRects().length && document.querySelector('.songcard').classList.contains('on'), null, { timeout: 40000 }).then(() => true, () => false);
   check('the song card waits for the launch in a drag run', waits && after && !problems.length, problems[0] || `${waits ? 'waits' : 'covers the hint'}, then ${after ? 'shown' : 'never shown'}`);
+  await page.close();
+}
+
+/** The app in the background and back, with a sound that misbehaves as on iPhones: "running", but its clock stands still (app/test/awake.test.js has the other cases). */
+async function background({ newPage, origin, check }) {
+  const { page, problems } = await newPage(320, 180);
+  await page.addInitScript(() => {
+    let hidden = false;
+    Object.defineProperty(document, 'hidden', { get: () => hidden });
+    window.away = on => { hidden = on; document.dispatchEvent(new Event('visibilitychange')); };
+    const clock = Object.getOwnPropertyDescriptor(BaseAudioContext.prototype, 'currentTime').get;
+    window.frozen = 0; // so many times waking it does not help
+    window.dead = undefined; // this one never wakes
+    let at, resumed = 0;
+    const real = AudioContext.prototype.resume;
+    AudioContext.prototype.resume = function () { if (++resumed > window.frozen) at = undefined; return real.call(this); };
+    window.freeze = times => { resumed = 0; window.frozen = times; at = clock.call(game.sounds.sound.ctx); };
+    Object.defineProperty(BaseAudioContext.prototype, 'currentTime', { get() { return this === window.dead ? 1 : at ?? clock.call(this); } });
+  });
+  await page.goto(`${origin()}#test`);
+  await inMenu(page);
+  await page.keyboard.press('ShiftLeft');
+  const plays = () => until(page, () => { const { radio, sound } = game.sounds, t = radio.audio.currentTime, ok = sound.ctx.state === 'running' && !radio.audio.paused && window.last !== undefined && t > window.last; window.last = t; return ok; });
+  const start = await plays(), { song } = await now(page);
+  await page.evaluate(() => away(true));
+  await page.waitForTimeout(600);
+  const silent = await now(page);
+  await page.evaluate(() => { freeze(2); away(false); });
+  const thawed = await until(page, () => game.sounds.sound.ctx.currentTime > 1 && window.frozen && (window.frozen = 0, true)) && await plays(), again = await now(page), loud = await loudest(page);
+  check('sound and song stop in the background and go on afterwards', start && !silent.playing && silent.context === 'suspended' && thawed && again.song === song && loud > 0.005, `${silent.context}, then ${again.context} at ${loud.toFixed(3)}`);
+  await page.evaluate(() => { window.dead = game.sounds.sound.ctx; window.ear = undefined; });
+  await page.waitForTimeout(8500);
+  await page.keyboard.press('ShiftLeft');
+  const other = await page.evaluate(() => game.sounds.sound.ctx !== window.dead) && await plays(), renewed = await loudest(page), same = (await now(page)).song === song;
+  check('when nothing wakes the sound, a tap makes it new and the song goes on', other && same && renewed > 0.005 && !problems.length, problems[0] || renewed.toFixed(3));
   await page.close();
 }
 

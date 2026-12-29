@@ -1,0 +1,62 @@
+/* The start screen, see home.js. --cut is where the two halves meet, as a share of the screen; everything that moves with it is only shifted or clipped, never laid out again. */
+@property --cut { syntax: '<number>'; inherits: true; initial-value: .62; }
+.start { grid-area: 1 / 1 / -1 / -1; position: relative; min-height: 0; overflow: hidden; background: #dfe8f5; --lean: 14px; --top: max(14px, env(safe-area-inset-top)); --left: max(22px, env(safe-area-inset-left)); --right: max(16px, env(safe-area-inset-right)); --base: max(24px, env(safe-area-inset-bottom)); transition: --cut .8s cubic-bezier(.25,.8,.2,1); }
+.start[data-side=off] { --cut: .38; }
+.halves { position: absolute; inset: 0; container-type: size; }
+.halves section { position: absolute; inset: 0; background: rgb(var(--ink)); }
+.halves .on { clip-path: polygon(0 0, 100% 0, 100% calc(var(--cut) * 100% - var(--lean)), 0 calc(var(--cut) * 100% + var(--lean))); }
+.halves .off { clip-path: polygon(0 calc(var(--cut) * 100% + var(--lean) + 2px), 100% calc(var(--cut) * 100% - var(--lean) + 2px), 100% 100%, 0 100%); }
+.film { position: absolute; left: 0; top: 0; width: 100%; height: calc(62cqh + 2 * var(--lean)); overflow: hidden; background: linear-gradient(rgb(var(--hot)/.5), rgb(var(--ink)) 80%); transition: filter .7s; }
+.halves .on .film { transform: translateY(calc(var(--cut) * 50cqh - 50%)); }
+.halves .off .film { transform: translateY(calc((1 + var(--cut)) * 50cqh - 50%)); }
+.halves section:has([aria-pressed=false]) .film { filter: grayscale(1) brightness(.6); }
+.film > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .6s; }
+/* Low upright screens cut off sky, not ground, so that the words stay below the truck's wheels. */
+.halves .off .film > * { object-position: 50% 95%; }
+.film.there img, .film.moves video { opacity: 1; }
+.film img { animation: pan 22s ease-in-out infinite alternate; }
+.film.moves img, .still .film img { animation: none; }
+@keyframes pan { from { transform: scale(1.14) translateX(-4.5%); } to { transform: scale(1.14) translateX(4.5%); } }
+#menu .halves button { position: absolute; inset: 0 0 auto; height: calc(var(--cut) * 100cqh - var(--lean)); display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; margin: 0; padding: 0 var(--right) 22px var(--left); border: 0; border-radius: 0; background: none; font: 400 14px/1.4 system-ui, sans-serif; text-align: start; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+#menu .halves .off button { inset: auto 0 0; height: calc((1 - var(--cut)) * 100cqh - var(--lean)); padding-bottom: var(--base); }
+/* The dark behind the words belongs to the half, not to its button, so that it follows the slanted cut. */
+.halves section::after { content: ''; position: absolute; inset: 0 0 auto; height: calc(var(--cut) * 100cqh + var(--lean)); background: linear-gradient(transparent 38%, rgb(var(--ink)/.3) 62%, rgb(var(--ink)/.86)); pointer-events: none; }
+.halves .off::after { inset: auto 0 0; height: calc((1 - var(--cut)) * 100cqh + var(--lean)); }
+.halves button { z-index: 1; }
+.halves button > * { transition: opacity .35s, max-height .6s, margin .6s; }
+.halves b { font-size: clamp(42px, 5.4cqw + 24px, 92px); font-weight: 250; line-height: 1; letter-spacing: -.03em; transform-origin: 0 100%; transition: transform .7s cubic-bezier(.25,.8,.2,1); text-shadow: 0 1px 18px rgb(var(--ink)/.55); }
+.halves button > span { max-height: 60px; overflow: hidden; }
+.halves .about { margin-top: 8px; font-size: 15px; }
+.halves .go { display: flex; align-items: center; gap: 12px; box-sizing: border-box; min-height: 48px; margin-top: 16px; padding: 0 24px; border: 1px solid var(--al); border-radius: 4px; background: rgb(var(--hot)/.86); font-weight: 600; letter-spacing: .06em; }
+.halves .go::after { content: ''; width: 7px; height: 7px; border: solid; border-width: 1.5px 1.5px 0 0; rotate: 45deg; }
+.halves [aria-pressed=false] b { transform: scale(.68); }
+.halves [aria-pressed=false] > span { opacity: 0; max-height: 0; min-height: 0; margin: 0; padding-block: 0; border-width: 0; }
+#menu .start header { position: absolute; inset: 0 0 auto; align-items: flex-start; padding: var(--top) var(--right) 40px var(--left); background: linear-gradient(rgb(6 12 28/.62), transparent); pointer-events: none; }
+.start header > * { pointer-events: auto; }
+#menu .start h1 { font-size: 17px; font-style: normal; font-weight: 600; letter-spacing: .01em; line-height: 1.3; }
+#menu .start h1 small { color: #dbe7ff; font-weight: 500; letter-spacing: .1em; }
+#menu .start nav { gap: 0; border: 0; margin: -4px -8px 0 0; }
+#menu .start nav button { flex: none; width: 46px; min-height: 46px; padding: 11px; border: 0; }
+.start nav svg { display: block; width: 24px; height: 24px; fill: none; stroke: #fff; stroke-width: 1.5; stroke-linecap: round; filter: drop-shadow(0 1px 2px #000); }
+.start .padhints { position: absolute; right: var(--right); bottom: 12px; text-shadow: 0 1px 3px #000; }
+#menu .halves button:focus-visible, .padded #menu .halves button:focus { outline: none; }
+.halves button:focus-visible .go, .padded .halves button:focus .go { outline: 1.5px solid #fff; outline-offset: 3px; }
+@media (min-width: 700px) { .start { --left: max(40px, env(safe-area-inset-left)); --lean: 26px; } #menu .halves button { padding-bottom: 38px; } }
+/* A phone held sideways has no height to share, so the halves stand beside each other. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .start { --left: max(22px, env(safe-area-inset-left)); --lean: 22px; --base: max(18px, env(safe-area-inset-bottom)); }
+  .halves .on { clip-path: polygon(0 0, calc(var(--cut) * 100% + var(--lean)) 0, calc(var(--cut) * 100% - var(--lean)) 100%, 0 100%); }
+  .halves .off { clip-path: polygon(calc(var(--cut) * 100% + var(--lean) + 2px) 0, 100% 0, 100% 100%, calc(var(--cut) * 100% - var(--lean) + 2px) 100%); }
+  .film { width: calc(62cqw + 2 * var(--lean)); height: 100%; }
+  .halves .on .film { transform: translateX(calc(var(--cut) * 50cqw - 50%)); }
+  .halves .off .film { transform: translateX(calc((1 + var(--cut)) * 50cqw - 50%)); }
+  .halves section::after, .halves .off::after { inset: 0; height: auto; }
+  #menu .halves button { inset: 0 auto 0 0; width: calc(var(--cut) * 100cqw - var(--lean)); height: auto; padding-bottom: var(--base); padding-right: 8px; }
+  #menu .halves .off button { inset: 0 0 0 auto; width: calc((1 - var(--cut)) * 100cqw - var(--lean)); height: auto; padding-left: 26px; padding-right: var(--right); }
+  #menu .start nav { margin-right: 0; }
+  .halves b { font-size: 46px; }
+  .halves .about { margin-top: 4px; }
+  .halves .go { min-height: 44px; margin-top: 10px; }
+}
+/* The card of a song keeps clear of both cars. */
+body:has(#menu.home:not([hidden])) .songcard { top: calc(max(14px, env(safe-area-inset-top)) + 52px); bottom: auto; }

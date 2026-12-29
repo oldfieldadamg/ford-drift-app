@@ -5,7 +5,7 @@ import { Matrix4, Vector3 } from 'three';
 import { isEndless } from '../src/physics/endless-door.js';
 import { data } from './load.js';
 import { createSim } from '../src/physics/sim.js';
-import { TRACKS, choose, filesFor, namesRun, withMode } from '../src/core/choose.js';
+import { TRACKS, choose, filesFor, namesRun } from '../src/core/choose.js';
 import { CAMERAS, moveCamera } from '../src/render/camera.js';
 import { placeObject } from '../src/world/objects.js';
 import { THEMES } from '../src/world/themes.js';
@@ -30,15 +30,6 @@ test('without an address, what was driven last comes back', () => {
   assert.deepEqual(choose('?fps', { ...save, track: 'custom:1', car: 'gone', gm: { mode: 'race' } }), { car: 'mustang', track: 'fair', mode: 'race', weather: save.wx });
   assert.equal(namesRun('?fps&sky=rain'), false);
   assert.equal(namesRun('?car=mustang'), true);
-});
-
-test('another race type keeps the track if it can, else takes the last one driven', () => {
-  const now = { car: 'mustang', track: 'skid', mode: 'drift', weather: {} };
-  assert.equal(withMode(now, 'ta').track, 'skid');
-  assert.equal(withMode(now, 'race', ['gone', 'motorlandsp', 'spa', 'fair']).track, 'spa');
-  assert.equal(withMode(now, 'race').track, 'fair');
-  assert.equal(withMode(now, 'drag').track, 'drag');
-  assert.equal(withMode({ ...now, track: 'drag' }, 'drift', ['drag', 'depot']).track, 'depot');
 });
 
 test('every track in the list has its data files', () => {

@@ -1,4 +1,5 @@
 // The Track Builder's page: the drawing with its tools, and the controls beside it (side.js). The rules are in sketch.js.
+import './builder.css';
 import { ask } from '../ui/ask.js';
 import { button, el } from '../ui/dom.js';
 import { drawSketch } from './draw.js';

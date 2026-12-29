@@ -9,7 +9,7 @@ const put = (state, track, save, done = true, more) => keepResult({ state, track
 
 test('a time attack goes on the board of its laps, its best lap on the board of single laps', () => {
   const save = {}, r = put(ta(3, [61, 60, 62]), loop, save);
-  assert.deepEqual([r.key, r.title, r.kept], ['ta|t|3', 'Time attack · 3 laps', true]);
+  assert.deepEqual([r.key, r.title, r.kept], ['ta|t|3', 'Time trial · 3 laps', true]);
   assert.deepEqual(save.lb, { 'lap|t|': [{ car: 'Mustang', cid: 'm', dr: 'rwd', t: 60, d: 1, n: 'Ann' }], 'ta|t|3': [{ car: 'Mustang', cid: 'm', dr: 'rwd', t: 183, best: 60, d: 1, n: 'Ann' }] });
   assert.equal(put(ta(3, [59]), loop, save, false).entry, undefined, 'given up: only the lap counts');
   assert.deepEqual([deviceBoard(save, 'lap|t|').map(e => e.t), deviceBoard(save, 'ta|t|3').length], [[59, 60], 1]);

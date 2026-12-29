@@ -31,8 +31,8 @@ Written by `node tools/vehicle-specs.mjs --write`; do not edit it by hand. The r
 | Ford F-150 Raptor R (2024) | Track, back | 1877 mm (73.9 in) | 2005 mm (78.9 in) | drawn 7% too large |
 | Ford Bronco Wildtrak 4-door, Sasquatch (2022) | Length | 4813 mm (189.5 in) | 4607 mm (181.4 in) | the 3D model is like that; only the picture |
 | Ford Bronco Wildtrak 4-door, Sasquatch (2022) | Wheelbase | 2949 mm (116.1 in) | 2864 mm (112.8 in) | the 3D model is like that; only the picture |
-| Ford Bronco Wildtrak 4-door, Sasquatch (2022) | Track, front | 1699 mm (66.9 in) | 1661 mm (65.4 in) | the 3D model is like that; only the picture |
-| Ford Bronco Wildtrak 4-door, Sasquatch (2022) | Track, back | 1699 mm (66.9 in) | 1656 mm (65.2 in) | the 3D model is like that; only the picture |
+| Ford Bronco Wildtrak 4-door, Sasquatch (2022) | Track, front | 1699 mm (66.9 in) | 1655 mm (65.2 in) | the 3D model is like that; only the picture |
+| Ford Bronco Wildtrak 4-door, Sasquatch (2022) | Track, back | 1699 mm (66.9 in) | 1650 mm (65.0 in) | the 3D model is like that; only the picture |
 | Ford Bronco Wildtrak 4-door, Sasquatch (2022) | Weight, ready to drive | 2158 kg (4,758 lb) | 2255 kg (4,971 lb) | the truck that Car and Driver weighed, with the Sasquatch parts |
 
 ## Ford Mustang Dark Horse SC (2026)
@@ -93,7 +93,7 @@ Sources: <https://www.fromtheroad.ford.com/content/dam/fordmediasite/us/en/libra
 | Height | 1382 mm (54.4 in) | 1409 mm (55.5 in) | matches |
 | Wheelbase | 2720 mm (107.1 in) | 2688 mm (105.8 in) | matches |
 | Track, front | 1582 mm (62.3 in) | 1600 mm (63.0 in) | matches |
-| Track, back | 1648 mm (64.9 in) | 1626 mm (64.0 in) | matches |
+| Track, back | 1648 mm (64.9 in) | 1627 mm (64.1 in) | matches |
 | Weight, ready to drive | 1754 kg (3,867 lb) | 1744 kg (3,845 lb) | matches |
 | Weight on the front wheels |  | 53 % | no published figure found |
 | Power | 480 hp | 480 hp | matches |
@@ -228,8 +228,8 @@ Supercharged 5.2 L V8. In the game: `ford_mustang_gtd_2025`.
 | Width without mirrors | 2075 mm (81.7 in) | 2084 mm (82.1 in) | matches |
 | Height | 1410 mm (55.5 in) | 1375 mm (54.1 in) | matches |
 | Wheelbase | 2720 mm (107.1 in) | 2717 mm (107.0 in) | matches |
-| Track, front | 1725 mm (67.9 in) | 1703 mm (67.1 in) | matches |
-| Track, back | 1735 mm (68.3 in) | 1712 mm (67.4 in) | matches |
+| Track, front | 1725 mm (67.9 in) | 1708 mm (67.2 in) | matches |
+| Track, back | 1735 mm (68.3 in) | 1707 mm (67.2 in) | matches |
 | Weight, ready to drive | 1969 kg (4,341 lb) | 1998 kg (4,405 lb) | matches |
 | Weight on the front wheels |  | 50 % | no published figure found |
 | Power | 815 hp | 815 hp | matches |
@@ -440,6 +440,50 @@ Sources: <https://www.corvsport.com/2020-corvette-specifications/>; <https://tir
 
 Sources: Porsche newsroom, technical data of the 911 GT3 RS (992), PDF. Tests: Tested figures via fastestlaps.com (0-60 2.7 s, 0-100 km/h 3.0 s, 0-100 mph 6.6 s, 1/4 mile 10.9 s @ 127 mph). Porsche claims 0-60 3.0 s, 0-100 mph 6.9 s, 184 mph, 3,197 lb. Car and Driver test: 70-0 in 133 ft.
 
+## Toyota AE86 Trueno Coupe (1987) with the Altezza's engine and gearbox
+
+2.0 L four (3S-GE BEAMS, dual VVT-i), throttle bodies. In the game: `toyota_ae86_trueno_coupe_beams`. A car that was rebuilt, so there is no maker's sheet: body and wheels are those of Adam's model, engine and gears the Altezza RS200's, the 4.3 final drive is the AE86's (Adam). Weight and times are estimates.
+
+| | Real car | Game | |
+|---|---|---|---|
+| Length | 4217 mm (166.0 in) | 4216 mm (166.0 in) | matches |
+| Width without mirrors | 1644 mm (64.7 in) | 1644 mm (64.7 in) | matches |
+| Height | 1338 mm (52.7 in) | 1338 mm (52.7 in) | matches |
+| Wheelbase | 2400 mm (94.5 in) | 2400 mm (94.5 in) | matches |
+| Track, front | 1415 mm (55.7 in) | 1415 mm (55.7 in) | matches |
+| Track, back | 1406 mm (55.4 in) | 1406 mm (55.3 in) | matches |
+| Weight, ready to drive | 985 kg (2,172 lb) | 985 kg (2,172 lb) | matches |
+| Weight on the front wheels | 54 % | 54 % | matches |
+| Power | 207 hp | 207 hp | matches |
+| at | 7600 rpm |  | not used by the game |
+| Torque | 159 lb-ft |  | not used by the game |
+| at | 6400 rpm |  | not used by the game |
+| Redline | 7700 rpm | 7700 rpm | matches |
+| Driven wheels | rwd | rwd | matches |
+| Gears | 6 | 6 | matches |
+| Speed in each gear at the redline | 31, 55, 81, 98, 120, 138 | 31, 55, 81, 98, 120, 138 | matches |
+| Final drive | 4.3 |  | not used by the game |
+| Tire, front | 195/60R14 | 195/60R14 | matches |
+| Tire, back | 195/60R14 | 195/60R14 | matches |
+| Rim, front | 14x8 in | 14x8 in | matches |
+| Rim, back | 14x8 in | 14x8 in | matches |
+| Offset, front | -3 mm | -3 mm | matches |
+| Offset, back | -3 mm | -3 mm | matches |
+| Lug nuts | 4 | 4 | matches |
+| Bolt circle | 114.3 mm | 114.3 mm | matches |
+| Brake disc, front | 234x18 mm |  | not used by the game |
+| Brake disc, back | 231x9 mm |  | not used by the game |
+
+| Test | Published | Game |
+|---|---|---|
+| 0 to 60 mph | 5.7 s | 5.7 s |
+| Quarter mile | 14.2 s | 14.21 s |
+| Top speed | 138 mph | 138 mph |
+| 60 to 0 mph | 140 ft | 140 ft |
+| Sideways grip | 0.85 g | 0.85 g |
+
+Sources: <https://www.goo-net-exchange.com/catalog/TOYOTA__ALTEZZA/1009948/> (Altezza RS200: engine, gears); <https://projectjdm.org/blog/engine-3s-ge-beams-deep-dive> (red line, valve timing); <https://www.aeu86.org/?p=142> (AE86 coupe: body, weight, discs); <https://www.ae86drivingclub.com.au/forums/archive/index.php/t-8614.html> (weights of AE86s with this engine). Tests: 210 PS (goo-net-exchange.com); weight and times are estimates. Estimate: as the AE86 hatch, on the same tyres and discs: 60-0 in about 140 ft.
+
 ## Nissan Silvia S13 K's (1991 to 1993)
 
 2.0 L four, turbo (SR20DET). In the game: `nissan_silvia_s13_1992`.
@@ -626,8 +670,8 @@ Twin-turbo 2.7 L V6. In the game: `ford_bronco_4dr_2022`.
 | Width without mirrors | 2014 mm (79.3 in) | 2095 mm (82.5 in) | matches |
 | Height | 1913 mm (75.3 in) | 1885 mm (74.2 in) | matches |
 | Wheelbase | 2949 mm (116.1 in) | 2864 mm (112.8 in) | differs: the 3D model is like that; only the picture |
-| Track, front | 1699 mm (66.9 in) | 1661 mm (65.4 in) | differs: the 3D model is like that; only the picture |
-| Track, back | 1699 mm (66.9 in) | 1656 mm (65.2 in) | differs: the 3D model is like that; only the picture |
+| Track, front | 1699 mm (66.9 in) | 1655 mm (65.2 in) | differs: the 3D model is like that; only the picture |
+| Track, back | 1699 mm (66.9 in) | 1650 mm (65.0 in) | differs: the 3D model is like that; only the picture |
 | Weight, ready to drive | 2158 kg (4,758 lb) | 2255 kg (4,971 lb) | differs: the truck that Car and Driver weighed, with the Sasquatch parts |
 | Weight on the front wheels | 56 % | 56 % | matches |
 | Power | 330 hp | 330 hp | matches |

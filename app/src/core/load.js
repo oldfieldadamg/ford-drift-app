@@ -14,8 +14,8 @@ import { openEndlessLook } from '../world/endless-door.js';
 const colliderFiles = import.meta.glob('../../data/colliders/*.json', { import: 'default' });
 const carFiles = import.meta.glob('../../data/cars/*.json', { import: 'default' });
 const modelFiles = import.meta.glob('../../data/models/*.json', { import: 'default' });
-const modelBins = import.meta.glob('../../data/models/*.bin', { import: 'default', query: '?url' });
-const modelPictures = import.meta.glob('../../data/models/*.webp', { import: 'default', query: '?url' });
+const modelBins = import.meta.glob('../../data/models/*.bin', { import: 'default', query: '?url', eager: true }); // addresses that are known from the start: asking for each first would be one more way to the server and back
+const modelPictures = import.meta.glob('../../data/models/*.webp', { import: 'default', query: '?url', eager: true });
 const modelShades = import.meta.glob('../../data/models-shade/*.shade', { import: 'default', query: '?url' });
 const smallFiles = import.meta.glob('../../data/models-small/*.json', { import: 'default' });
 const smallBins = import.meta.glob('../../data/models-small/*.bin', { import: 'default', query: '?url' });
@@ -35,33 +35,53 @@ async function body(r, tell) {
   return all.buffer;
 }
 
-/** A file as an ArrayBuffer. tell: see onBytes. */
-export async function bytes(url, tell = heard) {
-  const r = await fetch(url);
+const early = new Map(); // address: a file that was fetched ahead, as a Blob
+/** fetch(), or what has been fetched ahead. */
+function get(url, signal) {
+  const there = early.get(url);
+  early.delete(url);
+  return there ? new Response(there) : fetch(url, { signal });
+}
+
+/** A file as an ArrayBuffer. tell: see onBytes. signal: stops it. */
+export async function bytes(url, tell = heard, signal) {
+  const r = await get(url, signal);
   if (!r.ok) throw new Error(`${r.status} loading ${url}`);
   const data = await body(r, tell), head = new Uint8Array(data, 0, 2);
   if (head[0] !== 0x1f || head[1] !== 0x8b) return data; // the server already unpacked it
   return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 }
 
-/** The picture of a car as an ImageBitmap. Without it the car can still be drawn, in plain colours. livery: see LIVERIES in car-data.js. */
-async function picture(id, livery = 'original') {
-  const file = name => modelPictures[`../../data/models/${name}.webp`];
+const pictureAt = (id, livery) => [`${id}.${livery}`, id].map(name => modelPictures[`../../data/models/${name}.webp`]).find(Boolean), modelAt = id => modelBins[`../../data/models/${id}.bin`];
+/** The picture of a car as an ImageBitmap, if it has one. Without it the car can still be drawn, in plain colours. livery: see LIVERIES in car-data.js. */
+async function picture(id, livery = 'original', signal) {
+  const url = pictureAt(id, livery);
+  if (!url) return undefined;
   try {
-    const r = await fetch(await (file(`${id}.${livery}`) || file(id))());
+    const r = await get(url, signal);
     if (!r.ok) throw new Error(`${r.status} loading the picture of ${id}`);
     return await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none' });
-  } catch (e) { console.info(e); return undefined; }
+  } catch (e) { if (!signal?.aborted) console.info(e); return undefined; }
 }
 
-/** { settings, model: { meta, buffer, picture, livery, pictureIn(livery) } } of a car that comes with the game, or of one the player made (saved: also a changed copy of one of the game's). The Mustang's settings are built in. livery: the one it wears. */
-export async function loadCar(id, saved = !Object.hasOwn(CARS, id), livery = 'original') {
+/** { settings, model: { meta, buffer, picture, livery, pictureIn(livery) } } of a car that comes with the game, or of one the player made (saved: also a changed copy of one of the game's). The Mustang's settings are built in. livery: the one it wears. signal: stops the download, when another car has been picked. */
+export async function loadCar(id, saved = !Object.hasOwn(CARS, id), livery = 'original', signal) {
   if (saved) { await furnish(id); return loadSavedCar(id); }
   const file = name => `../../data/${name}`;
-  const [settings, meta, buffer] = await Promise.all([
-    carFiles[file(`cars/${id}.json`)]?.(), modelFiles[file(`models/${id}.json`)](), modelBins[file(`models/${id}.bin`)]().then(bytes), furnish(id),
+  const [settings, meta, buffer, shown] = await Promise.all([ // all at once: each wait for the server is short, one after the other they add up
+    carFiles[file(`cars/${id}.json`)]?.(), modelFiles[file(`models/${id}.json`)](), bytes(modelAt(id), heard, signal), picture(id, livery, signal), furnish(id),
   ]);
-  return { settings, model: { id, meta, buffer, picture: meta.picture && await picture(id, livery), ...(meta.livery && { livery, pictureIn: name => picture(id, name), ...await import('../render/livery.js') }) } };
+  return { settings, model: { id, meta, buffer, picture: shown, ...(meta.livery && { livery, pictureIn: name => picture(id, name), ...await import('../render/livery.js') }) } };
+}
+
+/** Fetches the large files of a car before it is picked. Those of the last two such cars wait, packed as they come. */
+export async function fetchAhead(id, livery, signal) {
+  await Promise.all([modelAt(id), pictureAt(id, livery)].map(async url => {
+    if (!url || early.has(url)) return;
+    const r = await fetch(url, { signal });
+    if (r.ok) early.set(url, await r.blob());
+  }));
+  for (const old of [...early.keys()].slice(0, -4)) early.delete(old);
 }
 
 /** How closed in each point of a car of the game is (tools/car-shade.mjs), as bytes, or nothing for a car that has none. */

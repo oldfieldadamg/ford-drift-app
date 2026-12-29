@@ -7,9 +7,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Drift App">
+<meta name="apple-mobile-web-app-title" content="Car Game">
 <meta name="theme-color" content="#0a1226">
-<title>Ford Racing Drift App</title>
+<title>It’s a Car Game</title>
 <style>
 html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:manipulation;background:#0a1226;color:#fff;font-family:system-ui,sans-serif;-webkit-text-size-adjust:100%}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
@@ -30,19 +30,19 @@ a{color:#8fbcff}
 @keyframes creep{from{transform:scaleX(.02)}}
 @media (prefers-reduced-motion:reduce){#boot .tyre{animation-duration:4s}}
 </style>
+<link rel="stylesheet" href="./src/ui/theme.css">
 <link rel="stylesheet" href="./src/ui/hud.css">
 <link rel="stylesheet" href="./src/ui/touch.css">
 <link rel="stylesheet" href="./src/ui/panel.css">
 <link rel="stylesheet" href="./src/ui/menu.css">
+<link rel="stylesheet" href="./src/ui/home.css">
 <link rel="stylesheet" href="./src/ui/radio.css">
 <link rel="stylesheet" href="./src/ui/replay.css">
-<link rel="stylesheet" href="./src/builder/builder.css">
-<link rel="stylesheet" href="./src/workshop/workshop.css">
 <link rel="stylesheet" href="./src/online/online.css">
 <link rel="stylesheet" href="./src/report/report.css">
 </head>
 <body>
-<div id="boot" role="status"><div><div class="tyre" aria-hidden="true"></div><small>FAN MADE</small><strong data-boot="title">Drift App</strong><div class="track"><b data-boot="bar"></b></div><p data-boot="what">Loading the game</p><p class="tip" data-boot="tip"></p><p data-boot="note"></p></div></div>
+<div id="boot" role="status"><div><div class="tyre" aria-hidden="true"></div><small>FAN MADE</small><strong data-boot="title">It’s a Car Game</strong><div class="track"><b data-boot="bar"></b></div><p data-boot="what">Loading the game</p><p class="tip" data-boot="tip"></p><p data-boot="note"></p></div></div>
 <script>
 // Until the game's own script is there (src/ui/loading.js): say so when the download is slow or fails.
 (function(){

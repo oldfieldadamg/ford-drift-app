@@ -5,7 +5,7 @@ import { SETTINGS } from '../ui/settings-list.js';
 import { clamp } from '../physics/util.js';
 
 const isObject = v => !!v && typeof v === 'object' && !Array.isArray(v), isNumber = v => typeof v === 'number' && Number.isFinite(v);
-const word = v => (typeof v === 'string' ? v : undefined), hex = v => (/^#[0-9a-f]{6}$/i.test(v) ? v : undefined);
+const yes = v => (typeof v === 'boolean' ? v : undefined), word = v => (typeof v === 'string' ? v : undefined), hex = v => (/^#[0-9a-f]{6}$/i.test(v) ? v : undefined);
 const count = v => (isNumber(v) && v >= 0 ? v : undefined), time = v => (isNumber(v) && v > 0 ? v : undefined), whole = most => v => (Number.isInteger(v) && v >= 0 && v <= most ? v : undefined);
 /** Each of these takes a value and returns it repaired, or undefined when there is nothing to save. */
 const listOf = f => v => (Array.isArray(v) ? v.map(f).filter(x => x !== undefined) : undefined);
@@ -27,9 +27,9 @@ const KEYS = {
   colorBy: tableOf(hex), lookBy: tableOf(v => (isObject(v) ? v : undefined)), driveBy: tableOf(word), perfCls: tableOf(word), aidBy: tableOf(tune), tuneTag: tableOf(word), gmTune: tableOf(word),
   myTune: tableOf(fields({ t: v => tune(v) || {}, ty: word })), presets: tableOf(listOf(needs(['n'], v => isObject(v) && { ...v, n: word(v.n) || undefined, t: tune(v.t) || {} }))), gmPick: needs(['key', 'for'], fields({ key: word, for: word })),
   recentT: listOf(word), recentC: listOf(word), wx: fields({ sky: word, tod: word }),
-  gm: fields({ mode: word, diff: v => (Object.hasOwn(DIFFS, v) ? v : undefined), taLaps: whole(100), rLaps: whole(100), bots: whole(20), grid: word, botCars: word, dDist: word, dGear: word, dTree: word, dOpp: word }),
+  gm: fields({ mode: word, practice: yes, diff: v => (Object.hasOwn(DIFFS, v) ? v : undefined), taLaps: whole(100), rLaps: whole(100), bots: whole(20), grid: word, botCars: word, dDist: word, dGear: word, dTree: word, dOpp: word }),
   seatBy: tableOf(fields({ zoom: v => (isNumber(v) ? clamp(v, ...ZOOM) : undefined), up: v => (isNumber(v) ? clamp(v, ...UP) : undefined) })),
-  sides: fields({ on: fields({ car: word, track: word, mode: word }), off: fields({ car: word, track: word, mode: word }) }),
+  sides: fields({ on: fields({ car: word, track: word, mode: word, practice: yes }), off: fields({ car: word, track: word, mode: word, practice: yes }) }),
   opts: fields({ ...settings, time: whole(36000), timePrev: whole(36000), camCr: whole(5), setTab: word }),
 };
 

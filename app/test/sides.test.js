@@ -1,8 +1,8 @@
-// On-road and off-road: which cars go where, what each side remembers, and the shots behind the start screen.
+// On-road and off-road: which cars, tracks and game types belong where, what each side remembers, and the slow shots before a run.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CARS, TRACKS, choose, isDirt, modesFor, trackAfter } from '../src/core/choose.js';
-import { TYPES, listedFor, pickOf, placeFor, remember, sideOf, typeName, withType } from '../src/core/sides.js';
+import { CARS, TRACKS, choose, isDirt, modesFor } from '../src/core/choose.js';
+import { TYPES, carFits, listedFor, newTypes, opening, pickOf, placeFor, remember, sideOf, tidy, trackAfter, typeName, typeOf, withTrack, withType } from '../src/core/sides.js';
 import { cleanSave } from '../src/core/clean-save.js';
 import { createSim } from '../src/physics/sim.js';
 import { ROUNDS, SHOT, SHOTS, filmed } from '../src/render/gimbal.js';
@@ -31,46 +31,104 @@ test('opponents off-road are trucks and SUVs too', () => {
   assert.ok(sim.state.bots.every(b => TRUCKS.includes(b.car.id)), sim.state.bots.map(b => b.car.id).join());
 });
 
-test('every track is on one side, under at least one race type', () => {
+test('opponents on the road are road cars', () => {
+  const sim = newSim({ gm: { botCars: 'mixed', bots: 7 } });
+  for (let i = 0; i < 6; i++) { sim.start({ car: 'mustang', track: 'fair', mode: 'race' }); assert.ok(sim.state.bots.every(b => !TRUCKS.includes(b.car.id)), sim.state.bots.map(b => b.car.id).join()); }
+});
+
+test('each half has its few game types, and every track is in at least one of them', () => {
+  assert.deepEqual(Object.values(TYPES.on), ['Drift', 'Race', 'Time trial', 'Practice']);
+  assert.deepEqual(Object.values(TYPES.off), ['Race', 'Free roam', 'Practice']);
+  const list = (type, side) => Object.keys(TRACKS).filter(t => listedFor(t, type, side));
+  assert.deepEqual(list('race', 'off'), ['offroad']);
+  assert.deepEqual(list('roam', 'off').sort(), ['endlessdunes', 'endlesstrail', 'park', 'river', 'rocktrail']);
+  assert.deepEqual(list('practice', 'off').sort(), ['dirttest', 'offroad', 'proving']);
+  assert.ok(list('race', 'on').includes('drag') && !list('ta', 'on').includes('drag') && !list('drift', 'on').includes('skid') && !list('practice', 'on').includes('haruna'));
+  assert.ok(['skid', 'motorlandsp', 'ddc', 'suzuka'].every(t => list('practice', 'on').includes(t)));
   for (const t of Object.keys(TRACKS)) {
     const side = sideOf(t), types = Object.keys(TYPES[side]).filter(x => listedFor(t, x, side));
     assert.ok(types.length, t);
     for (const x of Object.keys(TYPES[side === 'on' ? 'off' : 'on'])) assert.ok(!listedFor(t, x, side === 'on' ? 'off' : 'on'));
-    assert.equal(types.includes('trail'), ['rocktrail', 'river', 'park'].includes(t));
-    const next = trackAfter(t, modesFor(t)[0]);
-    if (next) assert.equal(sideOf(next), side, `${t} then ${next}`);
+    for (const type of types) { // whatever is picked on it, the choice stays there and can be driven
+      const now = withType({ car: 'x', track: t, mode: modesFor(t)[0] }, type), next = trackAfter(now);
+      assert.deepEqual([now.track, typeOf(now)], [t, type]);
+      assert.ok(modesFor(t).includes(now.mode), `${t} ${type}: ${now.mode}`);
+      assert.deepEqual(tidy(now), now);
+      if (next) assert.ok(listedFor(next, type, side), `${t} then ${next}`);
+    }
   }
   assert.equal(listedFor('gone', 'drift', 'on'), false);
-  assert.equal(typeName({ track: 'park', mode: 'ta' }), 'Trails');
-  assert.equal(typeName({ track: 'offroad', mode: 'ta' }), 'Time attack');
+  assert.deepEqual([{ track: 'park', mode: 'ta' }, { track: 'offroad', mode: 'ta' }, { track: 'drag', mode: 'drag' }, { track: 'fair', mode: 'tandem' }, { track: 'fair', mode: 'ta', practice: true }].map(c => typeName(c)), ['Free roam', 'Against the clock', 'Drag race', 'Tandem drift', 'Practice']);
 });
 
-test('another race type stays on its side', () => {
-  const now = { car: TRUCKS[1], track: 'park', mode: 'ta' };
+test('another game type stays on its side, and keeps the track if it can', () => {
+  const now = { car: TRUCKS[1], track: 'park', mode: 'ta', practice: false };
   assert.deepEqual(withType(now, 'race', ['suzuka', 'fair']), { ...now, track: 'offroad', mode: 'race' });
-  assert.equal(sideOf(withType(now, 'ta', ['suzuka']).track), 'off');
-  assert.deepEqual(withType({ ...now, track: 'offroad', mode: 'race' }, 'trail', ['suzuka', 'river']), { ...now, track: 'river' });
+  assert.deepEqual(withType(now, 'practice', ['suzuka']), { ...now, track: 'dirttest', practice: true });
+  assert.deepEqual(withType({ ...now, track: 'offroad', mode: 'race' }, 'roam', ['suzuka', 'river']), { ...now, track: 'river' });
+  const road = { car: 'mustang', track: 'skid', mode: 'drift', practice: true };
+  assert.deepEqual(withType(road, 'race', ['gone', 'motorlandsp', 'drag', 'spa', 'fair']), { ...road, track: 'spa', mode: 'race', practice: false });
+  assert.deepEqual(withType({ ...road, track: 'drag', mode: 'drag', practice: false }, 'drift', ['drag', 'depot']), { ...road, track: 'depot', practice: false });
+  assert.equal(withType({ ...road, track: 'depot', mode: 'tandem', practice: false }, 'practice').mode, 'drift');
+});
+
+test('another track keeps the game type and what was picked in it', () => {
+  const race = { car: 'mustang', track: 'fair', mode: 'race', practice: false };
+  assert.deepEqual(withTrack(race, 'drag'), { ...race, track: 'drag', mode: 'drag' });
+  assert.deepEqual(withTrack({ ...race, track: 'drag', mode: 'drag' }, 'spa'), { ...race, track: 'spa' });
+  assert.deepEqual(withTrack({ ...race, mode: 'tandem' }, 'spa').mode, 'drift', 'no lead car there');
+  assert.deepEqual(withTrack({ ...race, mode: 'ta', practice: true }, 'suzuka'), { ...race, track: 'suzuka', mode: 'ta', practice: true });
+});
+
+test('practice has no clock and no last lap', () => {
+  const sim = newSim({ opts: { time: 90 }, gm: { taLaps: 3 } });
+  sim.start({ car: 'mustang', track: 'fair', mode: 'drift', practice: true });
+  assert.deepEqual([sim.state.unl, sim.state.secs, sim.save.opts.time], [true, 0, 90]);
+  sim.start({ car: 'mustang', track: 'fair', mode: 'ta', practice: true });
+  assert.equal(sim.state.laps, 0);
+  sim.start({ car: 'mustang', track: 'fair', mode: 'ta' });
+  assert.equal(sim.state.laps, 3);
+});
+
+test('cars: trucks off-road, all others on the road', () => {
+  const { garage } = newSim();
+  for (const car of Object.keys(CARS)) assert.deepEqual([carFits(garage, car, 'on'), carFits(garage, car, 'off')], [!TRUCKS.includes(car), TRUCKS.includes(car)], car);
 });
 
 test('each side comes back with what was picked there last', () => {
-  const sim = newSim(), road = { car: 'porsche_911_gt3rs_992_2023', track: 'suzuka', mode: 'race' };
+  const sim = newSim(), road = { car: 'porsche_911_gt3rs_992_2023', track: 'suzuka', mode: 'race', practice: false }, first = { car: 'ford_bronco_4dr_2022', track: 'park', mode: 'ta', practice: false };
   assert.deepEqual(pickOf(sim, road, 'on'), road);
-  assert.deepEqual(pickOf(sim, road, 'off'), { car: 'ford_bronco_4dr_2022', track: 'park', mode: 'ta' });
+  assert.deepEqual(pickOf(sim, road, 'off'), first);
   remember(sim, road);
-  const truck = { car: 'f150_raptor_r', track: 'offroad', mode: 'race' };
+  const truck = { car: 'f150_raptor_r', track: 'offroad', mode: 'race', practice: false };
   assert.deepEqual(pickOf(sim, truck, 'on'), road);
   remember(sim, truck);
   assert.deepEqual(pickOf(sim, road, 'off'), truck);
   sim.save.sides = { on: { car: 'gone', track: 'offroad', mode: 'x' }, off: { car: 'mustang', track: 'gone', mode: 3 } };
-  assert.deepEqual(pickOf(sim, truck, 'on'), { car: 'f150_raptor_r', track: 'fair', mode: 'drift' }, 'trucks may drive on the road');
-  assert.deepEqual(pickOf(sim, road, 'off'), { car: 'ford_bronco_4dr_2022', track: 'park', mode: 'ta' });
-  assert.deepEqual(cleanSave({ sides: { on: { car: 3, track: 'fair' }, off: 7 } }), { sides: { on: { track: 'fair' } } });
+  assert.deepEqual(pickOf(sim, truck, 'on'), { car: 'mustang', track: 'fair', mode: 'drift', practice: false }, 'no truck on the road');
+  assert.deepEqual(pickOf(sim, road, 'off'), first);
+  sim.save.sides = { off: { car: 'f150_raptor_r', track: 'offroad', mode: 'drift' } }; // from before 6.7
+  assert.deepEqual(pickOf(sim, road, 'off'), { car: 'f150_raptor_r', track: 'offroad', mode: 'drift', practice: true });
+  assert.deepEqual(cleanSave({ sides: { on: { car: 3, track: 'fair', practice: 'x' }, off: 7 }, gm: { practice: 1 } }), { sides: { on: { track: 'fair' } }, gm: {} });
+});
+
+test('a save from before 6.7 opens with a car, a track and a game type of one side', () => {
+  const at = save => { const s = structuredClone(save); newTypes(s); const { car, track, mode, practice } = opening('', s, {}); return [car, track, mode, practice, s.opts?.time, s.gm?.taLaps]; };
+  assert.deepEqual(at({ car: 'mustang', track: 'fair', gm: { mode: 'drift' }, opts: { time: 0, timePrev: 180 } }), ['mustang', 'fair', 'drift', true, 180, undefined]);
+  assert.deepEqual(at({ car: 'mustang', track: 'suzuka', gm: { mode: 'ta', taLaps: 0 }, opts: { time: 90 } }), ['mustang', 'suzuka', 'ta', true, 90, 3]);
+  assert.deepEqual(at({ car: 'mustang', track: 'suzuka', gm: { mode: 'ta', taLaps: 5 }, opts: { time: 60 } }), ['mustang', 'suzuka', 'ta', false, 60, 5]);
+  assert.deepEqual(at({ car: 'f150_raptor_r', track: 'spa', gm: { mode: 'race' }, recentC: ['f150_raptor_r', 'ford_gt_2017'] }).slice(0, 4), ['ford_gt_2017', 'spa', 'race', false]);
+  assert.deepEqual(at({ car: 'f150_raptor_r', track: 'proving', gm: { mode: 'ta' } }).slice(0, 4), ['f150_raptor_r', 'proving', 'ta', true]);
+  assert.deepEqual(at({ car: 'mustang', track: 'depot', gm: { mode: 'drift', tandem: true } }).slice(0, 4), ['mustang', 'depot', 'tandem', false]);
+  assert.deepEqual(at({}).slice(0, 4), ['mustang', 'fair', 'drift', false]);
+  const { car, practice } = opening('?car=f150_raptor_r&track=fair', {}, {});
+  assert.deepEqual([car, practice], ['f150_raptor_r', false], 'an address may still ask for a truck on the road');
 });
 
 test('a car that may not stay goes back on the road', () => {
   const sim = newSim();
   remember(sim, { car: 'mustang', track: 'depot', mode: 'tandem' });
-  assert.deepEqual(placeFor(sim, { car: TRUCKS[0], track: 'offroad', mode: 'race' }, 'ford_gt_2017'), { track: 'depot', mode: 'tandem' });
+  assert.deepEqual(placeFor(sim, { car: TRUCKS[0], track: 'offroad', mode: 'race' }, 'ford_gt_2017'), { track: 'depot', mode: 'tandem', practice: false });
 });
 
 test('own dirt tracks are for trucks and SUVs as well', () => {
@@ -91,7 +149,7 @@ test('an address or an old save never puts a road car on dirt', () => {
   assert.equal(choose('?track=park&car=own1', {}, suv).car, 'ford_bronco_4dr_2022');
 });
 
-test('the shots behind the start screen keep the car in the free part of the screen, from above the ground', () => {
+test('the slow shots before a run keep the car in the free part of the screen, from above the ground', () => {
   const pose = { x: 100, y: -40, z: 5, a: 0.7 }, size = { len: 48, h: 14 };
   for (const [w, h, box] of [[1280, 720, { left: 22, top: 60, width: 1236, height: 380 }], [393, 852, { left: 12, top: 60, width: 369, height: 360 }]]) for (const shot of [...ROUNDS, ...SHOTS]) {
     let last;
@@ -105,7 +163,7 @@ test('the shots behind the start screen keep the car in the free part of the scr
   }
 });
 
-test('the shots behind the start screen move enough to be seen on a phone, and calmly', () => {
+test('those shots move enough to be seen on a phone, and calmly', () => {
   const pose = { x: 0, y: 0, z: 0, a: 0 }, size = { len: 52, h: 14 }, screen = { width: 393, height: 852 }, box = { left: 12, top: 60, width: 369, height: 360 };
   const turn = (shot, k) => { const { eye } = filmed(shot, k, pose, size, box, screen); return Math.atan2(eye[2], eye[0]) * 180 / Math.PI; };
   for (const shot of ROUNDS) for (let t = 0.5; t < SHOT - 1; t++) {

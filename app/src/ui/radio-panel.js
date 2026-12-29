@@ -9,7 +9,7 @@ export function createRadioPanel({ music, radio, file, opts, set, onOpen, onClos
   let box;
   function draw() {
     const now = music.about, from = music.source, o = opts(), setting = key => SETTINGS.find(s => s.key === key), focus = box.contains(document.activeElement) && document.activeElement.dataset.key, y = box.querySelector('.songs')?.scrollTop || 0;
-    const stations = [['auto', 'Auto: follows the race type'], ...setting('radioStation').choices.slice(1), ['synth', 'Built-in eurobeat (no files)'], ...(file.name ? [['file', `Your music: ${file.name}`]] : [])];
+    const stations = [['auto', 'Auto: follows the game type'], ...setting('radioStation').choices.slice(1), ['synth', 'Built-in eurobeat (no files)'], ...(file.name ? [['file', `Your music: ${file.name}`]] : [])];
     box.replaceChildren(...[
       el('strong', {}, 'Radio'),
       el('div.nowplaying', {}, cover(now?.art), el('div', {}, el('small', {}, from === 'radio' ? `${heading(music, radio)} \u00b7 ${STATIONS[radio.station].about}` : heading(music, radio)), el('b', {}, now?.title || '\u2014'), el('span', {}, now ? line(now) : ''))),

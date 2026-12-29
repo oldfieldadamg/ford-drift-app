@@ -1,7 +1,7 @@
 /* The page for bug reports. It is a .ask, see ui/menu.css. */
 .report { width: min(560px, var(--free)); }
-.report textarea { display: block; width: 100%; min-height: 96px; padding: 8px 10px; border: 1px solid #41598c; border-radius: 8px; background: #14213f; font-size: 16px; line-height: 1.4; resize: vertical; } /* 16px: iPhones zoom in on anything smaller */
-.report textarea::placeholder { color: #a9bad8; opacity: 1; }
+.report textarea { display: block; width: 100%; min-height: 96px; padding: 8px 10px; border: 1px solid var(--edge); border-radius: 8px; background: var(--ctl); font-size: 16px; line-height: 1.4; resize: vertical; } /* 16px: iPhones zoom in on anything smaller */
+.report textarea::placeholder { color: var(--soft); opacity: 1; }
 .report .warn { margin: 6px 0; color: #ffb070; }
 .report .warn:empty, .report .note:empty { display: none; }
 .report .note { margin: 8px 0; font-size: 13px; }

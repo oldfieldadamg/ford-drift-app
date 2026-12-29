@@ -36,6 +36,8 @@ Fourth round (Adam: also the EcoBoost V6, the RB22, the GT3's 5.4 race V8, the D
 
 GT40 (Dec 28): number 9 in `cars.h`, matched to four recordings, see `docs/engine-sound.md`. The trucks' cabins are 90 and 91 since then. `pip install ziglang` 0.17.1 and commit e135537 give the same file byte for byte.
 
+AE86 BEAMS (Dec 29): number 13, its engine bay microphone (`mic` 1) matched to one recording of such a car, then made slightly deeper by its muffler, see `docs/engine-sound.md`. `mic` 3 is the game's driver's seat, 0 is outside.
+
 To build the simulation: clone Meenic/firing-order into `$EXT` and `pip install --target /tmp/zig ziglang`; run `bash build.sh; bash build-firing.sh; node settings.mjs; bash build.sh`.
 
 To build the rest: clone engine-sim and rawcommit-dev/engine-sound-synth into `$EXT` (default `/tmp/ext`), here `mkdir work; cp -r <repo>/app work/; ln -s $EXT/engine-sound-synth/js work/synth; npm i esbuild`, then `bash build.sh`. The recording is named in `src/page.html`; `render.mjs` and `measure.py` expect its pieces in `wav/` (times in `src/drive.js`, `PULLS`). The page goes to `/test-sound/` on main.

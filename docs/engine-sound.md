@@ -24,6 +24,7 @@ Since Dec 24, 2026 every car of the game has a simulated engine. Adam: "Roll it 
 | Silvia S13 K's | 2.0 four, one turbo (SR20DET) | 7500 |
 | Cartoon Sports Car | the same flat six: Adam sees it as a small 911 | 7000 |
 | AE86 | 1.6 with throttle bodies | 7600 |
+| AE86 BEAMS coupe | 2.0 four with throttle bodies (3S-GE) | 7700 |
 | RB22 | 1.6 V6 turbo of the 2026 rules | 12000 |
 
 The redlines are the ones of `physics/drivetrain.js`. Sound and rev counters used the loops' before (7500 for the Raptor R, 6900 for the RB22).
@@ -119,6 +120,30 @@ Compared on Dec 28 with two videos, played without sound in a browser while an a
 - Six other sizes of pipes, manifold and cabin were tried; none came closer on both, so the estimates stayed.
 - No recording is of a stock exhaust. Nobody has judged it by ear.
 
+## The AE86 BEAMS coupe (3S-GE)
+
+Number 13 in `cars.h`. Adam, Dec 29: "It's a 2.0L 3SGE beams blacktop dual vvti, so ir needs the appropriate sound from the simulator + ITB noise layered". Published: 1,998 cc, 86 x 86 mm, 11.5 to 1, 7,700 rpm, valves open 248 and 236 degrees ([projectjdm](https://projectjdm.org/blog/engine-3s-ge-beams-deep-dive)), 45 mm throttles on such cars ([Cyrious Garageworks](https://www.cyriousgarageworks.com/swapped-beams-3sge-ae86/2/)). The rod is the 3S-GTE's 138 mm, taken to be the same. Pipes: from Adam's model.
+
+The throttle bodies are simulated, not laid over it as a recording: a throttle and an open trumpet for each cylinder, whose noise comes from the same valves and pistons as the exhaust's. They go quiet when the foot comes off, as real ones do.
+
+Compared on Dec 29 with ["AE86 3sge Beams with ITB's"](https://www.youtube.com/watch?v=x4nMKegOitA) (The Trueno Drive), played without sound in a browser while an analyser wrote down levels; nothing of it was saved. Five pulls on the gas between 3,660 and 6,200 rpm, mean difference in nine bands, ours at the simulation's engine bay microphone (`mic` 1):
+
+| | 3,660 | 4,050 | 4,050 | 5,010 | 5,520 rpm | Mean |
+|---|---|---|---|---|---|---|
+| first estimates | 8.8 | 6.0 | 6.5 | 2.1 | 4.7 | 5.6 dB |
+| as it is now | 7.2 | 3.5 | 4.4 | 1.5 | 2.5 | 3.8 dB |
+
+- Sizes of pipes, trumpets and cabin were searched for within plausible limits. The nearest had the trumpets about 4 dB quieter (3.5 dB off); they were made louder again, because Adam wants to hear them.
+- The recording is from inside a car with little trim; there was none from outside, and none of idle. The game's driver's seat (`mic` 3) was not part of the comparison, as first written here: it is about 12 dB off the recording, because a closed, trimmed cabin takes away most of the treble.
+- Adam, Dec 29, after driving it: "Beams car sounds fine though it's tone needs to be just slightly deeper". The muffler now takes away more treble (`lossHz` 1350 instead of 2500; the other road cars' last mufflers have 800 to 2200). At a given engine speed the note itself cannot change, only what lies above it. Centre of the sound outside, weighted as the ear hears it, before and after:
+
+| | idle | 1,800 to 2,650 | to 3,500 | to 4,350 | to 5,200 | to 6,050 | to 6,900 | to 7,750 rpm |
+|---|---|---|---|---|---|---|---|---|
+| before | 339 | 377 | 492 | 515 | 761 | 807 | 719 | 818 Hz |
+| now | 253 | 326 | 439 | 457 | 664 | 689 | 689 | 720 Hz |
+
+- That is 11% lower on average on the gas; the lows below 250 Hz stay, 2 to 4 kHz lose 2.5 dB. In the seat it was at 215 Hz already and stays there. Longer trumpets, header or pipes only move the resonances: some engine speeds get deeper, others brighter.
+
 ## When the loops play instead
 
 - Settings, Sound, Engine sound: "Light: the earlier sounds" (`opts.motor` = `loops`), also during a run.
@@ -140,5 +165,5 @@ Loudness: `AS_LOUD` makes it as loud as the loops on average over the cars, abou
 
 ## Known
 
-- Compared with real recordings: the 5.0 (5.1 dB off on average; the loops 8.5), the GT40's, the 911 Turbo S's the Silvia's and, only at idle, the BMW 525i's. Nobody but Adam has listened to the engines, and he heard them on the sample page, not in the game.
+- Compared with real recordings: the 5.0 (5.1 dB off on average; the loops 8.5), the GT40's, the 911 Turbo S's, the Silvia's, the AE86 BEAMS coupe's and, only at idle, the BMW 525i's. Nobody but Adam has listened to the engines, and he heard them on the sample page, not in the game.
 - In Time Attack on the skid pad, at full gas in a straight line, the automatic gearbox of the RB22, the GTD and the Cartoon Sports Car jumps between two gears many times a second (100 to 160 changes in 16 seconds, in a test that holds the car in place). The sound ignores it; the gearbox is not changed.

@@ -1,7 +1,7 @@
 """Makes the tuner shop behind GARAGE, SHOP and SETUP in Blender, with its light worked out beforehand (Cycles: real bounced light and shade).
 
     pip install bpy pillow                         # Blender 5.3 without its window, 430 MB
-    python3 tools/shop.py [--quick] [--blend=f]    # writes app/data/shop.bin, .json, shop-light.webp and shop-signs.webp, about 8 minutes; --quick in one, with grain
+    python3 tools/shop.py [--quick] [--blend=f]    # writes app/data/shop.bin, .json, shop-light.webp and shop-signs.webp, about 8 minutes; --quick in one, with grain; --signs only the signs, 1 s
 
 Lengths are metres, X is ahead of the car, Y to its left, Z up; the car stands in the middle, on Z = 0. Everything is made here: no models, pictures or names of other makers.
 Each face has a colour, a kind (KINDS) and either a place on the picture of signs or none. How it is drawn: app/src/shop/room.js.
@@ -37,6 +37,7 @@ def srgb(h):  # '#rrggbb' to light
 # ---------------------------------------------------------------- the signs, all on one picture
 SHEET = (2048, 1024)
 SIGN = {}
+NAME = 'IT’S A CAR GAME'  # core/version.js
 
 
 def signs():
@@ -78,7 +79,7 @@ def signs():
             d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=c)
         for a in range(6):
             d.line([(cx, cy), (cx + 40 * math.cos(a * 1.047 + x), cy + 40 * math.sin(a * 1.047 + x))], fill='#c4ccd8', width=11)
-    words(d, (90, 330), 'DRIFT APP', font(222), '#f3f6fb', 'lm')
+    words(d, (90, 330), NAME, font(136), '#f3f6fb', 'lm')
     words(d, (98, 520), 'TUNING & SETUP', font(104), '#2f83ff', 'lm')
     words(d, (100, 640), 'DEARBORN, MICHIGAN', font(54, 'Inter-Bold'), '#8f9bb0', 'lm')
     done()
@@ -144,12 +145,12 @@ def signs():
 
     # the name again, in glowing tubes
     im, d, done = put('neon', 0, 800, 1280, 224, '#000000')
-    f = font(300)
+    f = font(226)
     glow = Image.new('RGB', im.size, '#000000')
-    words(ImageDraw.Draw(glow), (1280, 218), 'DRIFT APP', f, '#0a3cff', stroke_width=16, stroke_fill='#1450ff')
+    words(ImageDraw.Draw(glow), (1280, 218), NAME, f, '#0a3cff', stroke_width=16, stroke_fill='#1450ff')
     im.paste(glow.filter(ImageFilter.GaussianBlur(20)).point(lambda v: int(v * 0.5)))
-    words(d, (1280, 218), 'DRIFT APP', f, '#000000', stroke_width=9, stroke_fill='#9fd0ff')
-    words(d, (1280, 218), 'DRIFT APP', f, '#000814', stroke_width=0)
+    words(d, (1280, 218), NAME, f, '#000000', stroke_width=9, stroke_fill='#9fd0ff')
+    words(d, (1280, 218), NAME, f, '#000814', stroke_width=0)
     done()
 
     im, d, done = put('screen', 1280, 0, 384, 240, '#0a1222')  # a power sheet, new against old
@@ -204,11 +205,11 @@ def signs():
     words(d, (180, 52), 'JACK STANDS FIRST.', font(50, 'Inter-Bold'), '#15181d', 'lm')
     words(d, (180, 112), 'THEN GO UNDER IT.', font(50, 'Inter-Bold'), '#15181d', 'lm')
     done()
-    for i, (back, name) in enumerate([('#1d5fd0', 'DRIFT APP'), ('#c81f1a', 'SIDEWAYS')]):  # tall cloth banners
+    for i, (back, name) in enumerate([('#1d5fd0', NAME), ('#c81f1a', 'SIDEWAYS')]):  # tall cloth banners
         im, d, done = put(f'banner{i}', 1280 + 160 * i, 512, 160, 512, back)
         d.polygon([(0, 1024), (0, 830), (320, 640), (320, 1024)], fill='#15181d')
         side = Image.new('L', (900, 240), 0)
-        ImageDraw.Draw(side).text((450, 120), name, font=font(150), fill=255, anchor='mm')
+        ImageDraw.Draw(side).text((450, 120), name, font=font(150 if len(name) < 10 else 98), fill=255, anchor='mm')
         im.paste('#ffffff', (40, 60), side.rotate(90, expand=True))
         done()
     for i, (back, name) in enumerate([('#b98d5a', 'COILOVERS'), ('#b98d5a', 'BRAKE PADS'), ('#1f2329', 'CLUTCH KIT'), ('#e9edf2', 'PULLEY')]):
@@ -936,6 +937,8 @@ def main():
     file = '/tmp/shop-signs.png'
     sheet.save(file)
     sheet.save(os.path.join(DATA, 'shop-signs.webp'), quality=80, method=6)
+    if '--signs' in sys.argv:  # only other words on them: room and light stay
+        return
     shop()
     places = spread()
     px, own = [v * OPEN for v in bake(file, places, quick, blend)]
