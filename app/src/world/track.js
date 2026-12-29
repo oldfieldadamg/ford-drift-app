@@ -40,9 +40,9 @@ export function createTrack({ key, track, pad, zones, world, lush = true, phone 
   if (world.arch.length) add(toGeometry(world.arch, true), materials.arch);
   const height = track.elev ? (x, y) => elevAt(track, x, y) : () => 0;
   if (track.elev) for (const m of group.children) if (m.material === materials.arch) lift(m.geometry, height);
-  const boards = world.boards && drawBoards(world.boards), painted = boards && materials.picture(boards.texture);
+  const files = venueOf(key), boards = world.boards && drawBoards(world.boards, files?.kit.PAINTERS), painted = boards && materials.picture(boards.texture);
   if (boards) add(toGeometry(boards.vertices, true), painted);
-  const files = venueOf(key), cloth = files && materials.picture(files.texture), dressing = files?.venue.things.length ? files.kit.createDressing(files, { shape: materials.shape, cloth }) : null;
+  const cloth = files && materials.picture(files.texture), dressing = files?.venue.things.length ? files.kit.createDressing(files, { shape: materials.shape, cloth }) : null;
   const objects = createObjects(files ? files.kit.regional(rest, files) : rest, { ...materials, cloth }, height), people = materials.people.place(world.people, hills), ridge = track.park && world.trees.filter(t => t.set), trees = materials.trees.place(ridge ? world.trees.filter(t => !t.set) : world.trees, set, phone && !track.park), firs = materials.trees.place(ridge, 'cascades', phone), grass = materials.grass.place(growing(track, pad, world, key), height, set), canopy = createCanopy(track, world.trees, height, woods), camp = createCampLife(world.camp), parked = createParked(world.parked);
   const lamps = createLampLight(world.objects, track.pts, track.elev && height, materials.beam);
   const lights = world.signals && files.kit.createSignals(world.signals, track.circuit.signals, track.len / 10.17);

@@ -1,6 +1,6 @@
 // Shape building for scenery, copied from the live game's MeshB. A vertex is 12 numbers: position, normal, colour, uv, material.
 // Materials: 0 plain, 1 wall with windows, 2 lamp, 3 ribbed steel, 4 glass, 5 picture, 6 flat colour, 7 concrete, 8 paint on the road, 9 rock, 10 metal, 11 ground, 12 asphalt, 14 a building's strip of windows.
-// 15 gravel and 16 grass whatever their colour, 17 ribbed steel without rust.
+// 15 gravel and 16 grass whatever their colour, 17 ribbed steel without rust, 18 shop windows: as 14, but dark, since what they mirror is the street and not the sky.
 // Plus 40 for a tree, 60 for flag cloth: things that can move.
 import { putRock } from './rock.js';
 function normalOf(a,b,c){

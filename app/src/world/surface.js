@@ -88,7 +88,7 @@ wetness = goo = 0.0;
 #else
  float group = floor((vTint.w + 0.5) / 20.0); // 2 tree, 3 flag
  kind = vTint.w - group * 20.0;
- if (kind > 14.5) { laid = kind; kind = kind > 16.5 ? 3.0 : 11.0; } // 15 gravel, 16 grass, 17 sheet metal without rust
+ if (kind > 14.5) { laid = kind; kind = kind > 17.5 ? 14.0 : kind > 16.5 ? 3.0 : 11.0; } // 15 gravel, 16 grass, 17 sheet metal without rust, 18 shop windows
 ${before}
  float dist = length(cameraPosition - vPlace);
 #ifndef SOLID // pictures of what never has holes are quicker without any "discard"
@@ -166,7 +166,7 @@ ${PHOTO_LOOK}
    glow = open * step(0.62, hash(floor(room)));
   }
  } else if (is(14.0)) { // a strip of windows
-  float bar = wall ? lines(at.x / 9.0, 0.07) : 0.0;
+  float bar = wall ? lines(at.x / (laid > 17.5 ? 17.0 : 9.0), laid > 17.5 ? 0.03 : 0.07) : 0.0;
   glow = (1.0 - bar) * step(0.6, hash(floor(vec2(at.x / 18.0, at.y / 14.0))));
   if (bar < 0.5) kind = 4.0; else base = vec3(0.3);
  }
@@ -215,7 +215,7 @@ if (is(4.0) || is(10.0) || max(wetness, goo) > 0.0) {
  vec3 eye = normalize(vPlace - cameraPosition), n = inverseTransformDirection(normal, viewMatrix), r = reflect(eye, n);
  float edge = pow(1.0 - clamp(dot(n, -eye), 0.0, 1.0), 4.0);
  vec3 seen = mix(uGroundLight, uSkyLight * 1.6, clamp(r.y * 0.6 + 0.5, 0.0, 1.0));
- if (is(4.0)) outgoingLight += seen * (0.25 + 0.7 * edge);
+ if (is(4.0)) outgoingLight += seen * (laid > 17.5 ? 0.12 + 0.2 * edge : 0.25 + 0.7 * edge);
  else if (is(10.0)) outgoingLight += seen * (0.35 * diffuseColor.rgb + 0.1);
  outgoingLight += uSkyLight * wetness * (0.03 + 0.2 * edge) * (1.0 - uMirror) + seen * goo * (0.02 + 0.3 * edge);
 }

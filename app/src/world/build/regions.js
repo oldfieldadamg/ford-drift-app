@@ -34,6 +34,6 @@ export const LOOK = {
   dunes: { light: 'ddc', peaks: 0.06, fogDen: 5e-5, ground: [0.43, 0.4, 0.2], runoff: [0.41, 0.43, 0.21], asphalt: [0.42, 0.44, 0.48], trap: [0.66, 0.59, 0.46], kerbs: RED, photos: ['smooth', 'meadow', 'chips', 'cast', 'sheets'] },
   monterey: { light: DAY, peaks: 0.6, fogDen: 5e-5, ground: [0.65, 0.58, 0.4], runoff: [0.69, 0.63, 0.47], asphalt: [0.5, 0.49, 0.48], trap: [0.76, 0.68, 0.52], kerbs: BLUE, photos: ['worn', 'dry', 'chips', 'cast', 'sheets'] },
   georgia: { light: DAY, peaks: 0.12, fogDen: 7e-5, ground: [0.33, 0.42, 0.18], runoff: [0.37, 0.45, 0.2], asphalt: [0.49, 0.48, 0.46], trap: [0.6, 0.4, 0.27], kerbs: RED, photos: ['worn', 'lawn', 'chips', 'cast', 'sheets'] },
-  royaloak: { light: 'ddc', peaks: 0, fogDen: 6e-5, ground: [0.31, 0.42, 0.19], runoff: [0.33, 0.45, 0.2], asphalt: [0.42, 0.42, 0.42], trap: [0.55, 0.52, 0.46], kerbs: RED, photos: ['worn', 'lawn', 'chips', 'cast', 'sheets'] },
+  royaloak: { light: 'ddc', peaks: 0, fogDen: 6e-5, ground: [0.31, 0.42, 0.19], runoff: [0.35, 0.46, 0.21], asphalt: [0.53, 0.53, 0.51], trap: [0.55, 0.52, 0.46], kerbs: RED, photos: ['worn', 'lawn', 'chips', 'cast', 'sheets'] },
   dearborn: { light: 'ddc', peaks: 0, fogDen: 6e-5, ground: [0.32, 0.43, 0.19], runoff: [0.33, 0.45, 0.2], asphalt: [0.46, 0.46, 0.46], trap: [0.55, 0.52, 0.46], kerbs: RED, photos: ['race', 'lawn', 'chips', 'cast', 'sheets'] },
 };

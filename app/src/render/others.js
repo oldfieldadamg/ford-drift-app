@@ -89,10 +89,10 @@ export function createOthers() {
       for (let i = 0; i < count * 5; i++) { batch.addInstance(0); batch.setVisibleAt(i, false); batch.setColorAt(i, tint.set(1, 1, 1, 1)); }
       for (let i = 0; i < count; i++) shadows.addInstance(0);
     },
-    /** list: [{ id, pose, colour: [r, g, b] as on screen, braking, cgHeight }]. at: the player's pose. lock: front wheel angle at full steering. most: how many cars may have detail. */
-    update(list, at, lock, most) {
+    /** list: [{ id, pose, colour: [r, g, b] as on screen, braking, cgHeight }]. at: the player's pose. lock: front wheel angle at full steering. most: how many cars may have detail, few: how many the next simpler shape. */
+    update(list, at, lock, most, few = FEW) {
       if (!batch) return;
-      const far = o => Math.hypot(o.pose.x - at.x, o.pose.y - at.y), near = list.map(o => [far(o), o]).sort((a, b) => a[0] - b[0]), simple = Math.min(TINY, Math.max(ASIDE, near[FEW]?.[0] ?? TINY)), close = near.slice(0, most).filter(([d]) => d < DETAIL).map(([, o]) => o);
+      const far = o => Math.hypot(o.pose.x - at.x, o.pose.y - at.y), near = list.map(o => [far(o), o]).sort((a, b) => a[0] - b[0]), simple = Math.min(TINY, Math.max(ASIDE, near[few]?.[0] ?? TINY)), close = near.slice(0, most).filter(([d]) => d < DETAIL).map(([, o]) => o);
       group.userData.movers = []; // the cars that are seen, for render/rebuild.js
       for (let i = 0; i < batch.instanceCount / 5; i++) {
         const o = list[i], shape = o && shapes[o.id], n = i * 5, seen = !!shape && far(o) < SEEN, detail = seen && close.includes(o);
