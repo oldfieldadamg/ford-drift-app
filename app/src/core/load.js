@@ -5,7 +5,7 @@ import { loadGrowth } from './growth.js';
 import { setFor } from '../world/grown.js';
 import { loadSavedCar } from './saved-cars.js';
 import { joinSolid } from './join-solid.js';
-import { loadVenue } from './venue-files.js';
+import { loadScenery, loadVenue } from './venue-files.js';
 import { openGround } from '../physics/park-door.js';
 import { isEndless, openEndless } from '../physics/endless-door.js';
 import { openMountain, openPark, openSurveyed } from '../world/build/door.js';
@@ -108,26 +108,26 @@ export function loadSmall(id, model) {
 }
 
 const loadMountain = () => import('../world/build/mountain.js').then(openMountain);
-/** New ground for every run from the menu. ?seed= in the address brings the same again. */
-async function loadEndless(track) {
-  const need = filesFor(track), seed = +new URLSearchParams(location.search).get('seed') || 1 + Math.floor(Math.random() * 1e6);
-  await Promise.all([import('../physics/endless.js').then(openEndless), import('../world/endless/index.js').then(openEndlessLook), loadGrowth(bytes, need.growth), need.also && loadGrowth(bytes, need.also)]);
-  return { colliders: { [track]: {} }, tracks: { real: { [track]: { seed } } } };
+/** New ground for every run from the menu, but the Rockies stay (roam: save.roam). ?seed= in the address brings the same again. */
+async function loadEndless(track, roam) {
+  const need = filesFor(track), asked = +new URLSearchParams(location.search).get('seed'), stay = track === 'endlessrockies' && roam?.seed && (!asked || asked === roam.seed), seed = stay ? roam.seed : asked || 1 + Math.floor(Math.random() * 1e6);
+  await Promise.all([import('../physics/endless.js').then(openEndless), import('../world/endless/index.js').then(openEndlessLook), loadGrowth(bytes, need.growth), ...need.also.map(set => loadGrowth(bytes, set)), need.scenery && loadScenery(need.scenery, bytes)]);
+  return { colliders: { [track]: {} }, tracks: { real: { [track]: { seed, ...(stay && { at: roam.at }) } } } };
 }
 
 /** The part of createSim's options that depends on the track: { colliders, tracks }. For a track that the player drew (own: { spec, zones }) also its scenery, { world }. */
-export async function loadTrack(track, own) {
+export async function loadTrack(track, own, roam) {
   if (own?.spec) {
     const set = own.lush && setFor(own.spec.theme || 'fair');
     await Promise.all([set && loadGrowth(bytes, set), own.spec.theme === 'touge' && loadMountain()]);
     const { world, colliders } = (await import('../world/solid.js')).buildOwn(track, own.spec, own.zones, own.lush);
     return { colliders: { [track]: colliders }, tracks: {}, world };
   }
-  if (isEndless(track)) return loadEndless(track);
+  if (isEndless(track)) return loadEndless(track, roam);
   const need = filesFor(track), file = name => trackFiles[`../../data/tracks/${name}.json`]();
   const [solid, touge, survey, venue] = await Promise.all([
     colliderFiles[`../../data/colliders/${track}.json`](),
-    need.touge && file(`touge-${need.touge}`), need.survey && file(`survey-${track}`), loadVenue(track, bytes), need.growth && loadGrowth(bytes, need.growth), need.also && loadGrowth(bytes, need.also),
+    need.touge && file(`touge-${need.touge}`), need.survey && file(`survey-${track}`), loadVenue(track, bytes), need.growth && loadGrowth(bytes, need.growth), ...need.also.map(set => loadGrowth(bytes, set)),
     track === 'park' ? Promise.all([import('../world/build/park.js').then(openPark), import('../physics/park.js').then(openGround)]) : need.touge && loadMountain(),
     need.surveyed && import('../world/build/surveyed.js').then(openSurveyed),
   ]);
@@ -137,5 +137,5 @@ export async function loadTrack(track, own) {
 /** The same for a run. want: { track, mode, draft }; draft: the sketch of a test drive. save: with the player's tracks. */
 export function loadFor({ track, mode, draft }, save) {
   const spec = draft || (Object.hasOwn(save?.custom || {}, track) && save.custom[track]);
-  return loadTrack(track, spec && { spec, zones: ['drift', 'tandem'].includes(mode) && save.opts?.zones !== false, lush: save.opts?.lush !== false });
+  return loadTrack(track, spec && { spec, zones: ['drift', 'tandem'].includes(mode) && save.opts?.zones !== false, lush: save.opts?.lush !== false }, save?.roam);
 }

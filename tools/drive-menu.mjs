@@ -18,7 +18,7 @@ export async function half(page, side) {
   await page.evaluate(s => { game.menu.show('home'); document.querySelector(`[data-key="open-${s}"]`).click(); }, side);
   await page.waitForFunction(s => !document.querySelector('#menu.busy') && document.documentElement.classList.contains('off') === (s === 'off'), side, WAIT);
 }
-const OFF = ['offroad', 'dirttest', 'proving', 'rocktrail', 'river', 'park', 'endlessdunes', 'endlesstrail'];
+const OFF = ['offroad', 'dirttest', 'proving', 'rocktrail', 'river', 'park', 'endlessdunes', 'endlesstrail', 'endlessrockies'];
 /** Picks a run as a player does: half, game type, track, options. mode is that of the driving model. */
 export async function runOn(page, mode, track, practice) {
   const off = OFF.includes(track), type = practice || ['dirttest', 'proving', 'skid', 'motorlandsp'].includes(track) ? 'practice' : off ? (track === 'offroad' ? 'race' : 'roam') : { tandem: 'drift', drag: 'race' }[mode] || mode;

@@ -65,7 +65,7 @@ export function createRenderer(canvas) {
   sun.shadow.radius = 2;
   scene.add(sun, sun.target, around);
   const probe = createProbe(gl), between = new WebGLRenderTarget(1, 1), beside = gl.extensions.has('KHR_parallel_shader_compile'); // beside: the browser says when a shader is ready, without stopping for it
-  let dome, mirror, real, before = false, room; // room: a scene of its own in place of the track, see shop/room.js
+  let open, farthest = 30000, dome, mirror, real, before = false, room; // room: a scene of its own in place of the track, see shop/room.js
   // The driver's cabin has a scene of its own, drawn over the first one with the same light.
   const cabin = new Scene(), cabinSun = new DirectionalLight(0xffffff, sun.intensity), cabinSky = new HemisphereLight(0xffffff, 0xffffff, around.intensity), behind = new PerspectiveCamera(20, 1, 5, 9000), count = { draws: 0, triangles: 0 };
   cabin.add(cabinSun, cabinSun.target, cabinSky);
@@ -100,11 +100,12 @@ export function createRenderer(canvas) {
   function setSky(sky) {
     toSun.set(...sky.sun).normalize();
     scene.fog.color.copy(screen(sky.fog));
-    scene.fog.density = sky.fogDen;
+    scene.fog.density = sky.fogDen; farthest = sky.far || 30000;
     glow.sky(sky);
     sun.color.setRGB(...sky.sunCol);
     around.color.setRGB(...sky.ambSky);
     around.groundColor.setRGB(...sky.ambGnd);
+    open = { fog: scene.fog.color.clone(), around: around.color.clone(), ground: around.groundColor.clone() };
     cabinSun.position.copy(toSun);
     cabinSun.color.copy(sun.color);
     cabinSky.color.copy(around.color);
@@ -140,6 +141,13 @@ export function createRenderer(canvas) {
 
   /** Makes the picture the size and shape of its place on the page. Phones report a turn before the page has its new shape, so every picture checks. */
   let fitted = '', last;
+  /** In a cave. dark: 0 to 1, how little of the light outside gets there. tint: [r, g, b], light of crystals and lamps there. */
+  function dim(dark, tint) {
+    const day = 1 - dark; sun.intensity = cabinSun.intensity = Math.PI * 0.8 * day;
+    scene.fog.color.copy(open.fog).multiplyScalar(day);
+    for (const [own, other, more] of [[around.color, open.around, 1], [around.groundColor, open.ground, 0.6]]) { own.copy(other).multiplyScalar(day); const [r, g, b] = tint.map(v => dark * more * (0.085 + 0.5 * v)); own.r += r; own.g += g; own.b += b; }
+    cabinSky.color.copy(around.color); cabinSky.groundColor.copy(around.groundColor);
+  }
   function fit() {
     const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1, sharp = rebuild && picture.rebuild ? most : ratio, now = `${w} ${h} ${sharp}`;
     if (now === fitted) return false;
@@ -163,7 +171,7 @@ export function createRenderer(canvas) {
     ride: null, // how the camera travels, for the streaks of speed: see aim() in rush.js
     rebuild: false, // draw fewer pixels and gather a sharp picture from the last ones
     early: null, // (gl, camera, width, height of the picture): called before each picture, for what makes pictures of its own
-    gl, scene, cabin, setSky, lookAround,
+    gl, scene, cabin, setSky, lookAround, dim,
     /** next: a room that everything is drawn in from now on, with its own light, or nothing for the track. */
     enter(next) { room = next; },
     get aspect() { return camera.aspect; },
@@ -183,7 +191,7 @@ export function createRenderer(canvas) {
       const [w, h] = [canvas.clientWidth || 1, canvas.clientHeight || 1];
       if (view.aside) camera.setViewOffset(w, h, -view.aside[0], -view.aside[1], w, h); else camera.clearViewOffset(); // the menu covers part of the picture
       camera.near = inside ? 5 : view.near || 12;
-      camera.far = 30000;
+      camera.far = farthest;
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld();
       if (room) { room.prepare(camera); render(room.scene, camera); return; }
