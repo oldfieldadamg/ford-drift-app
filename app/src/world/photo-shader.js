@@ -66,7 +66,7 @@ export const PHOTO_LOOK = `
    shown = photo(layer, at * down, px * down, py * down, 0.0, along, vec3(0.0, -1.0, 0.0), near);
   } else if (is(11.0)) {
    float snow = 0.0;
-   if (vPlace.x > uSnowFrom && base.r - base.b < 0.14) { // colours between earth and snow become patches with an edge: snow melts in patches, it does not fade
+   if (vPlace.x > uSnowFrom && base.r - base.b < 0.14 && dot(vTint.rgb, vec3(0.3, 0.55, 0.15)) > 105.0) { // vTint: pale tracks in dark gravel are none; colours between earth and snow become patches with an edge: snow melts in patches, it does not fade
     float light = dot(base, vec3(0.3, 0.55, 0.15)), lies = clamp((light - 0.42) / 0.2, 0.0, 1.0);
     if (lies > 0.0 && lies < 1.0 && dist < 900.0) { lies = smoothstep(0.36, 0.6, lies + 0.9 * (textureGrad(uGrain, at / 31.0, px / 31.0, py / 31.0).b - 0.5) + 0.5 * (wide.r - 0.5)); base = mix(base * min(1.0, 0.36 / light), vec3(0.6, 0.625, 0.665), lies); light = mix(0.36, 0.62, lies); }
     snow = smoothstep(0.52, 0.62, light);
