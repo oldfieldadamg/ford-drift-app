@@ -98,7 +98,7 @@ async function start() {
   const thumbs = () => wantsTouch(sim.save.opts, window) && !controller.desk, tilting = () => touch.on && opts().steerMode === 'tilt';
   const newSim = (save, data) => createSim({ save, ...data, cars: cars.all, ghost: ghosts.load, onEvent: (type, d) => events[type]?.(d) });
   const trackLook = o => `${o.zones !== false} ${o.props !== false}`; // settings that change what is built
-  const light = env => rivals.setEnv(env);
+  const light = env => rivals.setEnv(env, stage.lamps);
   stage.onMirror = light;
 
   /** Loads a car and a track and starts a run. If anything fails, everything is still as it was. */

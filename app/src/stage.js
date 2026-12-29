@@ -63,6 +63,7 @@ export function createStage(canvas, scenery) {
   const middle = state => state._g34?.h || 5; // height of the centre of gravity
   return {
     renderer,
+    get lamps() { return lamps; }, // how bright the headlights are
     /** f(reflections): called when the cars can mirror the real surroundings. */
     set onMirror(f) { mirrored = f; },
     photos: surfaces.photos,
@@ -170,7 +171,7 @@ export function createStage(canvas, scenery) {
     draw(sim, pose, view, dt, sound) {
       const { state } = sim, still = !sound, { opts } = sim.save;
       inside = !!view.inside;
-      car.update(pose, { lock: sim.lock, hand: state.hand, boosting: !still && state.boosting, braking: !still && (state.braking || state.cd > 0), cgHeight: middle(state), inside, open: inside && cockpit.now.open });
+      car.update(pose, { lock: sim.lock, hand: state.hand, boosting: !still && state.boosting, braking: !still && (state.braking || state.cd > 0), back: !still && (state.crawl ? state.crawl.back : state.gear === 0), cgHeight: middle(state), inside, open: inside && cockpit.now.open });
       kinds.grime.update(opts.dirt !== false && !still && state.grime, car.inner, car.wheels, dt);
       towing.draw(pose, renderer.scene, state, !still && state.braking, opts.dirt !== false && !still, dt);
       cover.follow(car);

@@ -29,10 +29,10 @@ export function shapeOf(id, on, open = 0, draws = () => true) {
 }
 
 /** For partGeometry(): may this triangle of the body stay? undefined if all may. */
-export function without(model, id, on) {
+export function without(model, id, on, name = 'body') {
   const boxes = on.flatMap(k => OFF[id]?.[k] || []).map(b => b.map(v => (v === true ? v : v * UNIT)));
   if (!boxes.length) return undefined;
-  const part = model.meta.parts.find(p => p.name === 'body'), pos = new Int16Array(model.buffer, part.pos, part.v * 3), index = new Uint32Array(model.buffer, part.idx, part.t * 3), kind = new Uint8Array(model.buffer, part.mat, part.v);
+  const part = model.meta.parts.find(p => p.name === name), pos = new Int16Array(model.buffer, part.pos, part.v * 3), index = new Uint32Array(model.buffer, part.idx, part.t * 3), kind = new Uint8Array(model.buffer, part.mat, part.v);
   const at = (k, axis) => pos[k * 3 + axis] * part.sc + part.c[axis];
   return t => {
     const panel = kind[index[t * 3]] === PAINT;

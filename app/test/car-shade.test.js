@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
 import { gunzipSync } from 'node:zlib';
+import { isLamps } from '../src/core/lamp-jobs.js';
 import { closeParts, partGeometry, smallGeometry } from '../src/render/car-mesh.js';
 import { rayTree } from '../../tools/ray-tree.mjs';
 
@@ -12,7 +13,7 @@ const cars = fs.readdirSync(at('models/')).filter(f => f.endsWith('.json')).map(
 test('every car has shade for each of its points, and the outside of its body is light', () => {
   for (const id of cars) {
     const meta = json(`models/${id}.json`), light = bin(`models-shade/${id}.shade`), body = meta.parts.findIndex(p => p.name === 'body');
-    assert.equal(light.length, meta.parts.reduce((n, p) => n + p.v, 0), `${id}: run node tools/car-shade.mjs ${id}`);
+    assert.equal(light.length, meta.parts.filter(p => !isLamps(p.name)).reduce((n, p) => n + p.v, 0), `${id}: run node tools/car-shade.mjs ${id}`);
     const from = meta.parts.slice(0, body).reduce((n, p) => n + p.v, 0), own = light.subarray(from, from + meta.parts[body].v), share = f => own.filter(f).length / own.length;
     assert.ok(share(v => v >> 3 > 24) > 0.05 && share(v => v >> 3 < 10) > 0.05, id);
   }
@@ -20,7 +21,7 @@ test('every car has shade for each of its points, and the outside of its body is
 
 test('the points of a part get their own shade, and a file of another version is left out', () => {
   const id = 'toyota_ae86_trueno', meta = json(`models/${id}.json`), light = bin(`models-shade/${id}.shade`), { buffer } = bin(`models/${id}.bin`).slice();
-  const last = meta.parts.at(-1), { geometry } = partGeometry(buffer, last), before = meta.parts.slice(0, -1).reduce((n, p) => n + p.v, 0);
+  const own = meta.parts.filter(p => !isLamps(p.name)), last = own.at(-1), { geometry } = partGeometry(buffer, last), before = own.slice(0, -1).reduce((n, p) => n + p.v, 0);
   closeParts({ [last.name]: geometry }, meta.parts, light.subarray(1));
   assert.equal(geometry.getAttribute('shut'), undefined);
   closeParts({ [last.name]: geometry }, meta.parts, light);
@@ -32,9 +33,9 @@ test('the points of a part get their own shade, and a file of another version is
 test('small copies carry their shade in their colours', () => {
   for (const id of cars) {
     const meta = json(`models-small/${id}.json`), { buffer } = bin(`models-small/${id}.bin`).slice();
-    for (const p of meta.parts) assert.ok(p.shade >= p.idx + p.t * 12 && p.shade + p.v <= buffer.byteLength, `${id}: run node tools/car-shade.mjs ${id}`);
+    for (const p of meta.parts.filter(q => !isLamps(q.name))) assert.ok(p.shade >= p.idx + p.t * 12 && p.shade + p.v <= buffer.byteLength, `${id}: run node tools/car-shade.mjs ${id}`);
     const lit = smallGeometry({ meta, buffer }).body.getAttribute('color').array, plain = smallGeometry({ meta: { ...meta, parts: meta.parts.map(({ shade, ...p }) => p) }, buffer }).body.getAttribute('color').array;
-    assert.ok(lit.every((v, i) => v <= plain[i]) && lit.some((v, i) => v < plain[i] / 2), id);
+    assert.ok(lit.length === plain.length && lit.every((v, i) => v <= plain[i]) && lit.some((v, i) => v < plain[i] / 2), id);
   }
 });
 

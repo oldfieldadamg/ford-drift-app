@@ -137,5 +137,5 @@ test('the AE86 has working mirrors in its own housings, clear windows and wheels
   assert.ok(m.meta.picture && fs.existsSync(new URL(`../data/models/${id}.webp`, import.meta.url)), 'its picture is there');
   const kinds = new Set(new Uint8Array(m.buffer, m.meta.parts[0].mat, m.meta.parts[0].v));
   for (const k of [GLASS, PICTURE, 2, 3]) assert.ok(kinds.has(k), `material ${k}: windows, picture, headlights, tail lamps`);
-  assert.deepEqual(m.meta.parts.map(p => p.name), ['body', 'wheel0', 'wheel1', 'wheel2', 'wheel3']);
+  assert.deepEqual(m.meta.parts.map(p => p.name), ['body', 'wheel0', 'wheel1', 'wheel2', 'wheel3', 'lamps']);
 });
