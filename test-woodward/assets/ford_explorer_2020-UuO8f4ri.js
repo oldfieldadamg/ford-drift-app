@@ -1,0 +1,1 @@
+var e=new URL(`ford_explorer_2020-DCHyHbIC.bin`,import.meta.url).href;export{e as default};
