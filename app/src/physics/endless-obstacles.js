@@ -86,20 +86,21 @@ function shape(o, u, y, on, bumps) {
 /** Where the middle of a log or root is at y, metres from the start of its obstacle. */
 export const alongOf = (l, y, bumps) => l.s + (y - l.mid) * l.turn + (l.wavy ? l.wavy * bumps(y * 1.3, l.s, 88) : 0);
 
-/** countryAt(s): the kind of country there. from: where the run begins. */
-export function createObstacles({ luck, bumps }, countryAt, from) {
+/** countryAt(s): the kind of country there. from: where the run begins. For the trails of the Endless Rockies, which end: kinds in place of COUNTRY, hard: 0 to 1, until: where nothing lies any more, gap: metres from one to the next. */
+export function createObstacles({ luck, bumps }, countryAt, from, { kinds: byLand = COUNTRY, hard, until = Infinity, gap } = {}) {
   const all = [], near = new Map(), SQUARE = 16; // near: for every 16 m of the trail what reaches there
-  let next = from + FIRST, before = '', last = '';
+  let next = from + (gap ? gap * 0.4 * luck(0, 9, 60) : FIRST), before = '', last = '';
   function grow(to) {
     while (next < to) {
-      const n = all.length, q = k => luck(n, k, 60), g = clamp((next - from) / FULL, 0, 1), land = countryAt(next), kinds = COUNTRY[land];
+      const n = all.length, q = k => luck(n, k, 60), g = hard ? hard() : clamp((next - from) / FULL, 0, 1), land = countryAt(next), kinds = byLand[land];
       let k = 0, kind = kinds[0];
       do kind = kinds[Math.floor(luck(n, k++, 61) * kinds.length)]; while ((kind === last || kind === before) && k < 12);
       const o = { kind, land, n, s: next, ...MAKE[kind](q, g * (0.7 + 0.3 * q(0)), land) };
+      if (next + o.long > until) { next = Infinity; return; }
       if (countryAt(next + o.long) !== land) { next += 12; continue; } // not across a border
       before = last; last = kind; all.push(o);
       for (let i = Math.floor((o.s - 3) / SQUARE); i <= Math.floor((o.s + o.long + 3) / SQUARE); i++) near.set(i, [...(near.get(i) || []), o]);
-      next += o.long + mix(46, 16, g) * (0.7 + 0.6 * q(5));
+      next += o.long + (gap || mix(46, 16, g)) * (0.7 + 0.6 * q(5));
     }
   }
   const NONE = [], around = s => { if (s < from) return NONE; if (s + 200 > next) grow(s + 600); return near.get(Math.floor(s / SQUARE)) || NONE; };

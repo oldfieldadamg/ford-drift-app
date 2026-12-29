@@ -21,7 +21,7 @@ export function tripStep(sim, c, T, dt) {
   if (!s || c.cd > 0) return;
   if (!trip.on) { if (v < 0.5) return; trip.on = true; }
   trip.t += dt; trip.top = Math.max(trip.top, back ? 0 : v);
-  if (T.endless.near) { // along the trail, so that a circle does not count, and only what was driven
+  if (T.endless.near && !T.endless.roam) { // along the trail, so that a circle does not count, and only what was driven
     const p = T.endless.near(x, z);
     if (!p.far && p.d < OFF) { trip.best ??= p.s; if (p.s > trip.best) { if (!back) trip.far += Math.min(p.s - trip.best, moved * 1.5); trip.best = p.s; } }
     if (!trip.told && c.low?.air < 2 && T.endless.country(x + 15, z).snow > 0.5) { trip.told = true; v26Sub(sim, 'Snow ahead: 12 PSI pulls better (I, RB or PSI)', '#cfe3ff', 4); }
