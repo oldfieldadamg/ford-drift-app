@@ -3,8 +3,8 @@ import { clockOf } from './physics/scrape.js';
 import { V26_SKY, V26_TOD } from './physics/weather.js';
 import { typeName } from './core/sides.js';
 import { ROUNDS, SHOT } from './render/gimbal.js';
-import { framed, glide, shotsAfter, shotsBefore, swing } from './render/bookend-views.js';
-import { createPlayback } from './replay/recording.js';
+import { framed, glide, shotsAfter, shotsBefore, steady, swing } from './render/bookend-views.js';
+import { RATE, createPlayback } from './replay/recording.js';
 import { obstacles } from './replay/obstacles.js';
 import { createCard } from './ui/bookend-card.js';
 import { trackName } from './ui/drive.js';
@@ -77,13 +77,7 @@ export function createShots(m, calm) {
     if (film) shots = shotsAfter({ parts: PARTS, at: (part, share) => { const { pose, others } = at((part + share) / PARTS); return { pose: { ...pose, a: heading((part + share) / PARTS) }, others }; }, look, air: air() });
   }
   const at = share => film.play.show(film.from + share * film.long);
-  /** Where the car points, without the quick turns of a slide: the camera would swing about with them. */
-  function heading(share) {
-    const { frames } = film, i = Math.round((film.from + share * film.long) / film.seconds * (frames.length - 1));
-    let sum = 0, n = 0;
-    for (let k = Math.max(0, i - 24); k <= Math.min(frames.length - 1, i + 24); k++) { sum += frames[k].a; n++; }
-    return sum / n;
-  }
+  const heading = share => steady(film.frames, (film.from + share * film.long) * RATE);
   function dark(long) { card.dark(time < DARK * 0.4 && shot > 0 ? 1 : Math.max(0, Math.min(1, (time - long + DARK) / DARK))); }
 
   function afterFrame(dt) {
