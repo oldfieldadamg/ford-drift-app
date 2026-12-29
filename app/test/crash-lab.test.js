@@ -48,3 +48,22 @@ test('panels come to rest after the crash', () => {
   const high = hood.map(i => f.frames.slice(from, to).map((p, k, all) => (k && k < all.length - 1 ? Math.abs(p[i + 1] - p[sill + 1] - (all[k - 1][i + 1] - all[k - 1][sill + 1] + all[k + 1][i + 1] - all[k + 1][sill + 1]) / 2) : 0)).reduce((a, b) => Math.max(a, b), 0));
   assert.ok(Math.max(...high) < 0.002, `the hood still shakes by ${Math.max(...high)} m from one picture to the next`);
 });
+
+test('engine and strut towers stay under the hood', async () => {
+  const { createBend } = await import('../src/crash/bend.js'), group = i => car.parts[car.part[i]].group, tris = []; for (let q = 0; q < car.idx.length; q += 3) if (group(car.idx[q]) === 'hood') tris.push([0, 1, 2].map(k => car.idx[q + k]));
+  const under = []; for (let i = 0; i < car.count; i += 3) { const [x, y, z] = [0, 1, 2].map(a => car.pos[i * 3 + a]); if (y > 0.6 && z > 0.8 && z < 1.6 && Math.abs(x) < 0.55 && /engine|shell/.test(group(i))) under.push(i); }
+  for (const [id, limit] of [['wall', 12], ['offset', 40]]) { // corners that may still be seen through the hood, of thousands; before there were up to 2,700 on the engine alone
+    const f = film(id), b = createBend(car, f), D = b.uniforms.uBend.value.image.data, P = new Map();
+    const at = i => { let v = P.get(i); if (v) return v; v = [0, 0, 0]; for (let k = 0; k < 4; k++) { const w = b.share[i * 4 + k] / 255, o = b.at[i * 4 + k] * 12; if (w) for (let a = 0; a < 3; a++) v[a] += w * (D[o + a * 4] * car.pos[i * 3] + D[o + a * 4 + 1] * car.pos[i * 3 + 1] + D[o + a * 4 + 2] * car.pos[i * 3 + 2] + D[o + a * 4 + 3]); } P.set(i, v); return v; };
+    for (const t of [0.07, 0.3, 0.6]) {
+      P.clear(); b.show(t); const S = 0.04, cells = new Map(); let seen = 0;
+      for (const q of tris) { const c = q.map(at), [x0, x1, z0, z1] = [[0, Math.min], [0, Math.max], [2, Math.min], [2, Math.max]].map(([a, m]) => Math.floor(m(...c.map(v => v[a])) / S)); for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) { const k = `${x} ${z}`; if (!cells.has(k)) cells.set(k, []); cells.get(k).push(c); } }
+      for (const i of under) {
+        const v = at(i); let over = false, below = false;
+        for (const [p, q, r] of cells.get(`${Math.floor(v[0] / S)} ${Math.floor(v[2] / S)}`) || []) { const d = (q[0] - p[0]) * (r[2] - p[2]) - (r[0] - p[0]) * (q[2] - p[2]); if (Math.abs(d) < 1e-10) continue; const m = ((v[0] - p[0]) * (r[2] - p[2]) - (r[0] - p[0]) * (v[2] - p[2])) / d, n = ((q[0] - p[0]) * (v[2] - p[2]) - (v[0] - p[0]) * (q[2] - p[2])) / d; if (m < 0 || n < 0 || m + n > 1) continue; const h = p[1] + m * (q[1] - p[1]) + n * (r[1] - p[1]) - v[1]; if (h >= 0) over = true; else if (h > -0.35) below = true; }
+        if (below && !over) seen++;
+      }
+      assert.ok(seen <= limit, `${id}, ${t} s: ${seen} corners come through the hood`);
+    }
+  }
+});

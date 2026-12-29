@@ -2,6 +2,7 @@
 import { GLASS, LACQUER, TRIM } from './car-file.js';
 import { TYRE, buildCoupe } from './coupe.js';
 import { MPH, TESTS } from './tests.js';
+import { createLid } from './lid.js';
 import { RATE } from './soft.js';
 
 const G = 9.81, FINE = 0.001, COARSE = 0.004;
@@ -20,9 +21,9 @@ export function shares(at, near, x, y, z) {
 
 /** Places on the skin that can touch things: about one for every 9 cm, each hung on the points of its panel. */
 function feelers(car, built, body) {
-  const groups = new Map(), cells = new Set(), idx = [], share = [], area = [], AREA = 0.0075, N = 6;
+  const groups = new Map(), cells = new Set(), idx = [], share = [], area = [], on = [], AREA = 0.0075, N = 6;
   built.group.forEach((g, i) => { if (!groups.has(g)) groups.set(g, []); groups.get(g).push(i); });
-  const put = (g, x, y, z) => { const near = groups.get(g).map(i => [Math.hypot(body.x[i * 3] - x, body.x[i * 3 + 1] - y, body.x[i * 3 + 2] - z), i]).sort((a, b) => a[0] - b[0]).slice(0, N).map(p => p[1]); idx.push(...near); share.push(...shares(body.x, near, x, y, z)); area.push(AREA); };
+  const put = (g, x, y, z) => { const near = groups.get(g).map(i => [Math.hypot(body.x[i * 3] - x, body.x[i * 3 + 1] - y, body.x[i * 3 + 2] - z), i]).sort((a, b) => a[0] - b[0]).slice(0, N).map(p => p[1]); idx.push(...near); share.push(...shares(body.x, near, x, y, z)); area.push(AREA); on.push(g); };
   for (let i = 0; i < car.count; i++) {
     const p = car.parts[car.part[i]], g = p.group, k = car.kind[i]; if (!/^(door|fender|hood|trunk|bumper|shell|engine)/.test(g) || (p.bit && k !== GLASS) || !(k === LACQUER || k === TRIM || k === GLASS || g === 'engine')) continue;
     const [x, y, z] = [car.pos[i * 3], car.pos[i * 3 + 1], car.pos[i * 3 + 2]];
@@ -34,7 +35,31 @@ function feelers(car, built, body) {
   const n = area.length, W = Float64Array.from(share), I = Int32Array.from(idx, i => i * 3), eff = new Float64Array(n), used = new Float64Array(body.n);
   for (let p = 0; p < n; p++) for (let k = 0; k < N; k++) used[I[p * N + k] / 3] += Math.abs(W[p * N + k]);
   for (let p = 0; p < n; p++) { let s = 0; for (let k = 0; k < N; k++) s += W[p * N + k] ** 2 * body.w[I[p * N + k] / 3] * Math.max(1, used[I[p * N + k] / 3]); eff[p] = 1 / s; }
-  return { n, N, I, W, eff, area: Float64Array.from(area) };
+  return { on, n, N, I, W, eff, area: Float64Array.from(area) };
+}
+
+const SQUASH = 0.07; // m: how far the tread gives before the rim carries
+/** Wheels against the doors, sills and quarter panels: a tyre that is pushed back or torn off slides along them instead of through them. Returns what adds the forces of one step. */
+function wheelsOnBody({ hubs }, body, touch) {
+  const { x, v, f, w } = body, { I, W, N, eff } = touch, list = [], spot = q => { let a = 0, b = 0, c = 0; for (let k = q * N; k < q * N + N; k++) { const p = I[k], h = W[k]; a += h * x[p]; b += h * x[p + 1]; c += h * x[p + 2]; } return [a, b, c]; }, near = hubs.map(() => []); let step = 0;
+  touch.on.forEach((g, q) => { if (/^(door|shell)/.test(g)) list.push(q); });
+  return () => {
+    const look = step++ % 10 === 0;
+    hubs.forEach((h, u) => {
+      const i = h.inner * 3, o = h.outer * 3, cx = (x[i] + x[o]) / 2, cy = (x[i + 1] + x[o + 1]) / 2, cz = (x[i + 2] + x[o + 2]) / 2;
+      if (look) near[u] = list.filter(q => { const [a, b, c] = spot(q); return (a - cx) ** 2 + (b - cy) ** 2 + (c - cz) ** 2 < 0.16; });
+      if (!near[u].length) return;
+      let ax = x[o] - x[i], ay = x[o + 1] - x[i + 1], az = x[o + 2] - x[i + 2]; const l = Math.sqrt(ax * ax + ay * ay + az * az); ax /= l; ay /= l; az /= l;
+      for (const q of near[u]) {
+        const [a, b, c] = spot(q), dx = a - cx, dy = b - cy, dz = c - cz, e = dx * ax + dy * ay + dz * az, rx = dx - e * ax, ry = dy - e * ay, rz = dz - e * az, r = Math.sqrt(rx * rx + ry * ry + rz * rz), side = TYRE.half - Math.abs(e), rim = TYRE.r - r; if (side <= 0 || rim <= 0) continue;
+        const flat = side < rim, s = flat ? Math.sign(e) : 1 / (r || 1), nx = flat ? s * ax : s * rx, ny = flat ? s * ay : s * ry, nz = flat ? s * az : s * rz, out = Math.max(0, Math.min(1, 0.5 + e / l)); // out: share of the outer point of the axle
+        let vx = -(v[i] * (1 - out) + v[o] * out), vy = -(v[i + 1] * (1 - out) + v[o + 1] * out), vz = -(v[i + 2] * (1 - out) + v[o + 2] * out); for (let k = q * N; k < q * N + N; k++) { const p = I[k], h2 = W[k]; vx += h2 * v[p]; vy += h2 * v[p + 1]; vz += h2 * v[p + 2]; }
+        const mass = 1 / (1 / eff[q] + w[h.inner] + w[h.outer]), k = Math.min(3e5, mass * RATE * RATE * 0.1), speed = vx * nx + vy * ny + vz * nz, depth = flat ? side : rim < SQUASH ? rim * 0.1 : rim - SQUASH * 0.9, F = speed < 0 ? k * depth - 0.5 * Math.sqrt(k * mass) * speed : k * depth * Math.max(0, 1 - speed / BACK); if (!(F > 0)) continue;
+        for (let k2 = q * N; k2 < q * N + N; k2++) { const p = I[k2], g = W[k2] * F; f[p] += g * nx; f[p + 1] += g * ny; f[p + 2] += g * nz; }
+        for (const [p, g] of [[i, (1 - out) * F], [o, out * F]]) { f[p] -= g * nx; f[p + 1] -= g * ny; f[p + 2] -= g * nz; }
+      }
+    });
+  };
 }
 
 /** Lets the car settle on its springs, once. */
@@ -75,7 +100,7 @@ const RING = 14, BACK = 1.2; // m/s: what lies between two hard things is crushe
 export function crash(car, id, { mph = TESTS[id].mph, seed = 1, long } = {}) {
   const built = buildCoupe(car, { seed }), body = built.soft.ready(), { hubs, by } = built;
   settle(built, body);
-  const rest = Float32Array.from(body.x), touch = feelers(car, built, body), set = TESTS[id].make(mph * MPH), { x, v, f, w, n } = body, { obstacles } = set;
+  const rest = Float32Array.from(body.x), touch = feelers(car, built, body), lid = createLid(car, built, body), rub = wheelsOnBody(built, body, touch), set = TESTS[id].make(mph * MPH), { x, v, f, w, n } = body, { obstacles } = set;
   if (set.put) for (let i = 0; i < n; i++) { const [a, b] = set.put(x[i * 3], x[i * 3 + 1]); x[i * 3] = a; x[i * 3 + 1] = b; }
   for (let i = 0; i < n; i++) for (let a = 0; a < 3; a++) v[i * 3 + a] = set.v[a];
   const end = long ?? TESTS[id].long, hit = { depth: 0, nx: 0, ny: 0, nz: 0, most: 0, k: 0 }, dt = 1 / RATE, shell = built.shell;
@@ -158,6 +183,7 @@ export function crash(car, id, { mph = TESTS[id].mph, seed = 1, long } = {}) {
         if (F > 400 && (s & 15) === 0) scrape.push({ t, x: px, y: py, z: pz, v: [vx, vy, vz], N: F, n: [hit.nx, hit.ny, hit.nz], on: ob.shape.kind, tyre: true });
       } }
     });
+    lid.press(); rub();
     if (set.each) set.each(t);
     body.move();
     for (const q of body.tears) { const sp = body.spec[q]; film.torn.push({ t, a: body.A[q] / 3, b: body.B[q] / 3, joint: sp.joint, glass: sp.glass }); }

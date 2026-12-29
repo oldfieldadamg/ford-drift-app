@@ -36,6 +36,17 @@ Adam, Dec 29, on the first version: "Crash stuff looks pretty good, lots of pane
 - How far the hood swings around its own mean over 40 ms, wall test: 7.3 mm before, 0.3 mm now from 0.34 s on; doors and trunk alike, about a tenth or less.
 - Friction of sheet metal on concrete is 0.55 (was 0.45, where chance decided whether the flip went all the way round).
 
+## Hood on engine
+
+Adam, Dec 29: "engine is clipping through hood on crashes, try to mitigate any clipping". Beams only join points and know nothing of the surface between them, so parts could pass through each other. Up to 5 in of the engine came through the hood in the wall test, 13 in the offset test. Now:
+
+- **Hood on what is under it** (`lid.js`): the highest places of engine, strut towers and radiator (one every 6 cm, 9 cm on the body) against the 40 triangles of the hood. Seen along the car's own up, whatever is higher than the hood, less 3 cm of room, pushes: F = k d, square to the triangle, shared out by where it touches, the opposite force into the engine. With damping, and little speed given back.
+- **Hood on windshield** (`glass()` there): it slides up the glass.
+- **Wheels on doors and sills** (`wheelsOnBody()` in `run.js`): a wheel is a disc 23 in across; the skin is pushed out of it the shorter way, to the side or along the tread, which gives 7 cm before the rim carries. In the small overlap test the torn front wheel used to swing through the door.
+- Cabin mirror, washer bottle and breather stay where they are: loose, they flew through glass and hood.
+- The front rails are softer at the tip (34 and 66 kN, were 43 and 84), because the wheels now carry load into the sills: otherwise the wall test crushed only 26 in.
+- What is left: for about 20 ms at the hardest moment a few corners (under 1 in) still show; torn fenders, bumpers and the front structure still pass through each other. The test "engine and strut towers stay under the hood" counts what comes through.
+
 ## Beside real tests
 
 | | Real | Here |
@@ -44,7 +55,7 @@ Adam, Dec 29, on the first version: "Crash stuff looks pretty good, lots of pane
 | Crush that stays | about 19 in, Hyundai Excel 1989, 2,560 lb, 34.2 mph [2] (worked out from its lengths) | 26 in: **too much** |
 | Load on the cabin | 35 g, pulse 97 ms, Toyota Van 1984, 3,600 lb [3] | 28 g, about 110 ms |
 | Bounce off the wall | 11 to 19%, Astro vans [4] | 15% |
-| K-rail, small car, 62 mph, 25 degrees | roll 7, pitch 10 degrees, on a fixed New Jersey barrier [5] | roll 14, pitch 6 degrees, on loose pieces |
+| K-rail, small car, 62 mph, 25 degrees | roll 7, pitch 10 degrees, on a fixed New Jersey barrier [5] | roll 18, pitch 7 degrees, on loose pieces |
 | Thrown off the cart at 30 mph | about 1 1/4 rolls, Nissan pickup 1988 [6] (scan hard to read) | one full roll, back on its wheels |
 
 No test of a Corolla of 1984 to 1987 was found; NHTSA has no rating for it. So side, pole, rear, offset and small overlap have nothing to be compared with, only the look of such tests.

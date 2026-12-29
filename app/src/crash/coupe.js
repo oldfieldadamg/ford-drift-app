@@ -47,7 +47,7 @@ export function buildCoupe(car, { seed = 1 } = {}) {
     if (p === 'pane' || q === 'pane') { soft.beam(i, j, { crush: 6e3, pull: 8e3, tear: 0.03, glass: soft.names[p === 'pane' ? i : j] }); continue; }
     if (/^(pillar|roof)$/.test(p) !== /^(pillar|roof)$/.test(q) && Math.min(a[1], b[1]) < 0.7) continue; // through the open door
     let kN = Math.min(STRONG[p], STRONG[q]) * 0.55 + Math.max(STRONG[p], STRONG[q]) * 0.1;
-    if (p === q && p === 'rail' && Math.abs(a[0] - b[0]) < 0.05) kN = [43, 84, 168, 228, 240][Math.min(+soft.names[i][4], +soft.names[j][4])]; // the front rails: soft at the tip, hard at the cabin
+    if (p === q && p === 'rail' && Math.abs(a[0] - b[0]) < 0.05) kN = [34, 66, 168, 228, 240][Math.min(+soft.names[i][4], +soft.names[j][4])]; // the front rails: soft at the tip, hard at the cabin
     if (p === q && p === 'cage' && a[1] < 0.4 && b[1] < 0.4 && a[0] * b[0] > 0) kN = 150; // sills
     if (/cage|floor/.test(p) && /cage|floor/.test(q) && Math.abs(a[0] - b[0]) > 0.6 * d) kN *= 0.3; // across, a floor is only a sheet with a few ribs
     soft.beam(i, j, { crush: kN * 1e3 * vary(0.12), pull: kN * 1.15e3, tear: 0.32, give: 0.012 });
