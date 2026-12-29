@@ -116,7 +116,8 @@ export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
  // steering: input sets the angle on top of what the front axle's slide needs (counter-steer help)
  const lock=v45Lock(sim),spd=Math.hypot(vf,vl)*V4PU,al=X.loose?K.help*v46Align(sim)/VSIM.help:v46Align(sim);
  const hold=X.loose&&sim.save.opts.sss===false?lock:K.dHi*Math.PI/180,turn=X.loose?c.steer/v42SteerK(sim,c):c.steer; // on dirt: all of the 35 degrees when slow, and at speed too with Speed-sensitive steering off
- const dIn=Math.min(lock,hold+(lock-hold)*clamp((12-spd)/9,0,1));
+ const slow=clamp((12-spd)/9,0,1),dIn=Math.min(lock,hold+(lock-hold)*slow);
+ const eye=X.loose||!now?g.a:lerp(g.a,-g.b,slow); // where the counter-steer help looks for a slide: at the front axle, when slow at the rear one. A slow car that only rolls round a bend moves at the front axle just as its wheels point, so the help followed the player's own steering and made it up to 10 times as large
  const cdA=c.v4pM?c.v4pM.cda*(c.v4pE?.air||1):0;
  let bPrev=Math.atan2(vl,Math.max(vf,1)),u=vf*V4PU,w=vl*V4PU,av=c.av||0,th=0,ax=S.ax,ay=S.ay,grab=0,slR=0,slF=0,dl=0;
  const n=Math.max(1,Math.min(24,Math.ceil(dt/K.sub))),h=dt/n,lagK=Math.min(1,h/K.lagT);
@@ -126,7 +127,7 @@ export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
  for(let k=0;k<n;k++){
   const ct=Math.cos(th),st=Math.sin(th),bf=u*ct+w*st,bl=-u*st+w*ct;
   // steering angle
-  const fv=bf>0.5?Math.atan2(bl+av*g.a,bf):0;
+  const fv=bf>0.5?Math.atan2(bl+av*eye,bf):0;
   const bs=bf>0.5?Math.abs(Math.atan2(bl,bf)):0,grow=X.loose&&bf>3?-(av-ay/bf)*Math.sign(bl)*57.3*K.look:0,back=X.loose?hands*clamp((bs*57.3+grow-K.from)/K.band,0,1):0,ik=X.loose?1-back:1-(1-K.inSl)*clamp((bs*57.3-10)/30,0,1)*al; // on dirt the help steers against a growing slide, as a driver does
   dl=clamp((X.loose?al+(K.most-al)*back:al)*clamp(fv,-lock,lock)*clamp((bf-0.5)/3,0,1)+turn*dIn*ik,-lock,lock);
   const cd=Math.cos(dl),sd=Math.sin(dl);

@@ -74,6 +74,7 @@ body:not(.touchui) #hud { --side: max(0px, 50vw - 100vh); } /* on a very wide sc
 #toast.big ~ #note { top: calc(22% + 112px); } /* below the count to the start */
 #note.show { opacity: 1; }
 #hud:has(#note.show) #hTree span { visibility: hidden; } /* one thing to read at a time */
+@media (max-width: 1000px) { #hud:has(#note.show) #hHelp { visibility: hidden; } } /* a long message reaches it in a small window */
 .touchui #hud:has(#note.show):has(#hTree:not([hidden])) #toast:not(.big) { visibility: hidden; }
 
 #hMap { position: absolute; left: 14px; top: 104px; width: 176px; height: 176px; }

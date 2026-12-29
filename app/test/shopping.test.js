@@ -25,7 +25,7 @@ test('nothing stands where the camera goes', () => {
 
 test('from every side and on every screen the camera stays between the walls and sees the whole car', () => {
   for (const [w, h, left] of [[1440, 900, 640], [390, 500, 0], [844, 390, 400], [320, 250, 0]]) for (const size of [{ len: 32, h: 13 }, { len: 60, h: 22 }]) for (const up of [0, 6, 16]) { // up: on the lift
-    const a = area(w, h, left), show = createShowroom(a, true);
+    const a = area(w, h, left), show = createShowroom(a, () => true);
     a.setPointerCapture = () => {};
     a.on.pointerdown({ pointerId: 1, clientX: 0, clientY: 0 });
     for (let i = 0; i < 40; i++) {

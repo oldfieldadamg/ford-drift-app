@@ -69,7 +69,7 @@ Our own choice: size of the map, where things are, all ledges and stones, how ma
 
 Trees and bushes come from [EZ-Tree](https://github.com/dgreenheck/ez-tree) (Daniel Greenheck, MIT licence), grown once by `tools/trees.mjs` into `app/data/trees.*` (0.4 MB, only fetched for the park). EZ-Tree itself is not in the game: it is 4 MB, and one of its trees has about 20,000 triangles.
 
-- Up to 47 m from the truck trees are real shapes, 600 to 900 triangles each and at most 42 of them, in one draw. Further away each is a picture of the same tree that turns to the camera, two triangles, all in one more draw. In between one goes over into the other dot by dot.
+- Trees near the truck and ahead of the camera are real shapes, 600 to 900 triangles each, at most 18 with every leaf and 42 to 50 with a third of them, in one draw for each set (14 and 38 to 44 on a phone), up to 58 m away. Further away each is a picture of the same tree that turns to the camera, two triangles, all in one more draw. In between one goes over into the other dot by dot.
 - `plants()` in `world/build/park.js` says what stands where: pines and spruces, groves of aspens, scrub oak at the edge of the forest, junipers and sage between the fins. Those within 14 m of a trail stop a truck.
 - Grass, bunch grass and flowers are small pictures in a square of 66 m around the truck. `parkGrass()` says what grows at a point; the colour is that of the ground there.
 - Timber Ridge has a second set, `cascades` (`node tools/trees.mjs own cascades`): Douglas fir, western hemlock, ponderosa pine, young and old firs, vine maple, sword fern, huckleberry. Snow lies along the boughs where `heavy` says so (`tree-shader.js`). At most 30 of them are real shapes at a time (`MOST` in `render/trees.js`).
@@ -88,3 +88,12 @@ The measured heights are not in the repo: `offroad-park/tools-data/` in the proj
 ## Not in it yet
 
 The other trails of the proposal, events, a winch, other trucks that drive, a fence at the edge of the map (the truck just stops there).
+
+## What makes a trail look like one (Dec 28, 2026)
+
+Adam after driving Wagon Road: "Edges of trails should be a little more well defined with some gentle ruts going through them indicating they're trails. The occasional trail marker sign is good too".
+
+- `world/trail-marks.js`: each point of the ground carries how far it is from the middle of its trail (one byte that was free, `phase`). From that the shader works out for each pixel a ragged edge, packed earth inside it, greener ground just outside, two shallow wheel tracks 1.72 m apart and a low ridge between them. On snow the tracks are pressed and there is no earth; on bare rock, sand dunes, stream beds and in the Surface Lab there is nothing. The net over ruts (`render/hollows.js`) reads the same byte. No triangles, no draws.
+- These tracks are only drawn, up to 9 cm deep in the light. What trucks dig themselves (`physics/soil.js`) and the deep ruts of `east.js` are real as before.
+- `world/build/waymarks.js`: a brown sign with name and mile every quarter of a mile of each trail, readable from both sides, 28 m or more from the yellow boards. They stop nobody.
+- `node --test app/test/park.test.js` checks both.

@@ -2,11 +2,11 @@
 
 The idea comes from Gran Turismo 7: the game takes its time around a race, not in it. Thin type on the picture, no boxes, colour only for a record. The readouts while driving are unchanged.
 
-**Before a run** that starts from the menu or with Next track: two or three slow shots, 2.9 s each. A race begins with the grid, everything else with the car and the road ahead; then the side of the car; then up behind its tail. The card has the place, the track's name, laps, time of day, car, place on the grid and the outline of the track. A tap, Start, Enter, W or the gas arrow goes on; so does the end of the last shot. During the countdown the camera glides to the player's own camera in 1.5 s. From the cockpit or top camera, or when the way round the car is longer than 80 degrees, the picture goes dark for a moment instead. Setup opens the live tuning; the countdown starts after it.
+**Before a run** that starts from the menu or with Next track: two or three slow shots, 2.9 s each. A race begins with the grid, everything else with the car and the road ahead; then the side of the car; then up behind its tail. The card has the place, the track's name, laps, time of day, car, place on the grid and the outline of the track. A tap, Start, Enter, W or the gas arrow goes on; so does the end of the last shot. During the countdown the camera glides to the player's own camera in 1.5 s. From the cockpit or top camera, or when the way round the car is longer than 80 degrees, the picture goes dark for a moment instead, and always on a device that is set to reduce motion. Setup opens the live tuning; the countdown starts after it.
 
-No shots: with RETRY and RESTART, test drives of the Track Builder, runs of a page address, and on devices that ask for less motion.
+No shots: with RETRY and RESTART, test drives of the Track Builder and runs of a page address.
 
-**After a run** the last 6 s come again at 0.4 of their speed, in three shots that go round and round, behind the result and up to three figures. Next track, Again and More; More (or Escape) opens the full table as before, with boards, drone replay, car, bug report and menu. A run in which nothing moved is shown with the shots of the start screen. With less motion asked for, one still picture.
+**After a run** the last 6 s come again at 0.4 of their speed, in three shots that go round and round, behind the result and up to three figures. Next track, Again and More; More (or Escape) opens the full table as before, with boards, drone replay, car, bug report and menu. A run in which nothing moved is shown with the shots of the start screen.
 
 Off: Settings, View, "Camera shots before and after a run" (`save.opts.shots`).
 

@@ -1,6 +1,7 @@
 // A track ready to drive on: centre line, nearest-point queries, what can be hit.
 import { circuitEdge } from './circuit.js';
 import { v27ColFinish } from './collide.js';
+import { isEndless } from './endless-door.js';
 import { padDist, padLay, padSet, skidCones } from './pad.js';
 import { v27GM } from './settings.js';
 import { prepElev, sanitizeHM, trackFeatures } from './terrain.js';
@@ -44,6 +45,7 @@ export function prepTrack(sim,key){
 }
 /** Distance to the nearest road (d) and to the main one (md), and its nearest point (mi). limit: for who only wants to know what is nearer than this; the answer may then be Infinity. */
 export function trackQuery(sim,T,x,y,limit=Infinity){
+ if(T.endless){const d=Math.max(0,T.width/2+T.survey.exact(x,y));return {d,md:d,mi:0};}
  const q=roadQuery(sim,T,x,y,limit),A=T.area;
  if(T.survey){const e=edgeAt(T,x,y),hw=T.width/2;return {...q,d:e<Infinity?Math.max(0,hw+e):Math.max(q.d,hw+130)};} // measured tracks: the asphalt is as wide as it is
  if(!A)return q;
@@ -83,7 +85,7 @@ export function trackCum(T){ // cumulative arc length at each sample of the main
 }
 export function v27Spc(T){const n=T.pts.length;return T.len/(T.open?n-1:n);}
 export function v27Idx(T,i){const n=T.pts.length;return T.open?clamp(i,0,n-1):((i%n)+n)%n;}
-export function v43Tags(sim,id){const T=sim.TRACK_DEFS[id];if(!T)return id==='park'?['off']:[]; // its file is only loaded when it is driven
+export function v43Tags(sim,id){const T=sim.TRACK_DEFS[id];if(!T)return id==='park'||isEndless(id)?['off']:[]; // its file is only loaded when it is driven
  if(T.tags)return [].concat(T.tags);if(V43_BY[id])return V43_BY[id].split(' ');
  if(T.surf==='dirt')return ['off'];if(T.theme==='touge')return ['race','drift'];if(T.pad)return ['drift'];
  if(T.real)return ['race'];return ['race','drift'];}

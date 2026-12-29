@@ -2,6 +2,7 @@
 import { clamp } from '../physics/util.js';
 import { V26_SKY, V26_TOD } from '../physics/weather.js';
 import { v27Order } from '../modes/race.js';
+import { tripOf } from '../physics/trip.js';
 import { v27GM } from '../physics/settings.js';
 import { lapTime, stageTime } from './format.js';
 
@@ -13,7 +14,7 @@ const hundredths = t => Math.round(t * 100) / 100;
 export function endRun(state, track, save, done) {
   const c = state, key = `${c.car?.id || 'mustang'}|${c.track}`;
   for (const k of ['best', 'bestT', 'ta']) if (!save[k] || typeof save[k] !== 'object') save[k] = {};
-  const rows = [], kind = c.gm === 'race' ? race : c.gm === 'drag' ? drag : c.gm === 'ta' ? (track.open ? stage : laps) : c.noScore ? other : c.stage ? driftStage : drift;
+  const rows = [], kind = c.gm === 'race' ? race : c.gm === 'drag' ? drag : track.endless ? endless : c.gm === 'ta' ? (track.open ? stage : laps) : c.noScore ? other : c.stage ? driftStage : drift;
   const { title, earned, ghost, short } = kind();
   save.credits = (+save.credits || 0) + earned;
   if (kind === drift || kind === driftStage) extras();
@@ -40,6 +41,17 @@ export function endRun(state, track, save, done) {
     rows.push(['Lap record', c.lbest ? lapTime(c.lbest.t) : '-']);
     const short = { head: [full ? lapTime(total) : L.sbest ? lapTime(L.sbest) : 'No time'], said: full ? of : L.sbest ? 'Best lap' : 'Session over', facts: [full && L.sbest && ['Best lap', lapTime(L.sbest), newLap() && 'New record'], c.laps ? save.ta[id] && [`Record (${of})`, lapTime(save.ta[id]), record && before && 'New'] : ['Laps', String(L.n)], !full && c.lbest && ['Lap record', lapTime(c.lbest.t), newLap() && 'New']] };
     return { short, title: !full ? 'SESSION OVER' : record && before ? 'NEW TIME ATTACK RECORD!' : 'TIME ATTACK COMPLETE', earned: L.n * 60 };
+  }
+  function endless() {
+    if (!save.trips || typeof save.trips !== 'object') save.trips = {};
+    const now = tripOf(c, track), best = save.trips[key] ||= {}, fresh = {}, flies = now.air !== undefined, long = now.miles >= 1; // an average counts from a mile on
+    for (const [k, v] of Object.entries({ far: now.miles, avg: long ? now.average : 0, flips: now.flips, ...(flies && { air: now.air, longest: now.longest }) })) if (v > (best[k] || 0)) { fresh[k] = !!best[k]; best[k] = hundredths(v); }
+    const row = (name, k, text, unit) => rows.push([name, `${text}${fresh[k] ? '  ★' : best[k] && !(k in fresh) ? `  (best ${unit(best[k])})` : ''}`]), miles = v => `${v.toFixed(2)} mi`, mph = v => `${v.toFixed(1)} mph`, s = v => `${v.toFixed(1)} s`, plain = v => String(v);
+    row('Distance', 'far', miles(now.miles), miles); row('Average speed', 'avg', mph(now.average), mph); row('Flips', 'flips', plain(now.flips), plain);
+    if (flies) { row('Airtime', 'air', s(now.air), s); row('Longest jump', 'longest', s(now.longest), s); }
+    rows.push(['Top speed', mph(now.top)], ['Time', stageTime(now.time)]);
+    const praise = k => fresh[k] && 'New record';
+    return { title: fresh.far ? 'NEW DISTANCE RECORD!' : 'RUN COMPLETE', earned: Math.round(now.miles * 100), short: { head: [now.miles.toFixed(2), 'mi'], said: fresh.far ? 'Farthest yet' : 'Distance', facts: [['Average speed', mph(now.average), praise('avg')], ['Flips', plain(now.flips), praise('flips')], flies && ['Airtime', s(now.air), praise('air')]] } };
   }
   function drift() {
     const best = c.score > (save.best[key] || 0);

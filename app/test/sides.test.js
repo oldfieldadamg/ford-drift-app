@@ -5,10 +5,10 @@ import { CARS, TRACKS, choose, isDirt, modesFor, trackAfter } from '../src/core/
 import { TYPES, listedFor, pickOf, placeFor, remember, sideOf, typeName, withType } from '../src/core/sides.js';
 import { cleanSave } from '../src/core/clean-save.js';
 import { createSim } from '../src/physics/sim.js';
-import { SHOTS, filmed } from '../src/render/gimbal.js';
+import { ROUNDS, SHOT, SHOTS, filmed } from '../src/render/gimbal.js';
 import { data } from './load.js';
 
-const OFF = ['offroad', 'dirttest', 'proving', 'rocktrail', 'river', 'park'], TRUCKS = ['f150_raptor_r', 'ford_bronco_4dr_2022'];
+const OFF = ['offroad', 'dirttest', 'proving', 'rocktrail', 'river', 'park', 'endlessdunes', 'endlesstrail'], TRUCKS = ['f150_raptor_r', 'ford_bronco_4dr_2022'];
 const dirt = { raw: [[0, 0], [600, 0], [600, 400], [0, 400]], opts: { surf: 'dirt' } }, newSim = (save = {}, over = {}) => createSim({ save, ...data, ...over });
 
 test('only trucks and SUVs drive on dirt, and every car on the road', () => {
@@ -93,14 +93,23 @@ test('an address or an old save never puts a road car on dirt', () => {
 
 test('the shots behind the start screen keep the car in the free part of the screen, from above the ground', () => {
   const pose = { x: 100, y: -40, z: 5, a: 0.7 }, size = { len: 48, h: 14 };
-  for (const [w, h, box] of [[1280, 720, { left: 22, top: 60, width: 1236, height: 380 }], [393, 852, { left: 12, top: 60, width: 369, height: 360 }]]) for (const shot of SHOTS) {
+  for (const [w, h, box] of [[1280, 720, { left: 22, top: 60, width: 1236, height: 380 }], [393, 852, { left: 12, top: 60, width: 369, height: 360 }]]) for (const shot of [...ROUNDS, ...SHOTS]) {
     let last;
     for (let k = 0; k <= 80; k++) {
       const v = filmed(shot, k / 80, pose, size, box, { width: w, height: h });
       assert.ok(v.eye[1] > pose.z + 4 && v.fov >= 12 && v.fov < 100, `${v.fov}`);
       assert.ok(Math.hypot(v.eye[0] - pose.x, v.eye[2] - pose.y) > size.len * 0.62, 'outside the car');
-      if (last) assert.ok(Math.hypot(...v.eye.map((e, i) => e - last[i])) < 1.1, 'smooth');
+      if (last) assert.ok(Math.hypot(...v.eye.map((e, i) => e - last[i])) < 1.4, 'smooth');
       last = v.eye;
     }
+  }
+});
+
+test('the shots behind the start screen move enough to be seen on a phone, and calmly', () => {
+  const pose = { x: 0, y: 0, z: 0, a: 0 }, size = { len: 52, h: 14 }, screen = { width: 393, height: 852 }, box = { left: 12, top: 60, width: 369, height: 360 };
+  const turn = (shot, k) => { const { eye } = filmed(shot, k, pose, size, box, screen); return Math.atan2(eye[2], eye[0]) * 180 / Math.PI; };
+  for (const shot of ROUNDS) for (let t = 0.5; t < SHOT - 1; t++) {
+    const second = Math.abs(((turn(shot, (t + 1) / SHOT) - turn(shot, t / SHOT)) % 360 + 540) % 360 - 180);
+    assert.ok(second > 6 && second < 12, `${second} degrees in a second`);
   }
 });

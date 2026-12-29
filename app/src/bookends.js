@@ -1,5 +1,5 @@
 // Before a run a few slow shots of the car and the grid, after it the last seconds again, slowly, with the result. This stands in for src/bookend-shots.js, which has all of it and is loaded with the first run.
-/** m: what the shots need of the game, see createShots(). calm: for players who asked their device for less movement nothing moves by itself. */
+/** m: what the shots need of the game, see createShots(). calm: the player's device asks for less movement, so the camera fades to the player's own instead of gliding there. */
 export function createBookends(m, calm) {
   let shots, off = false;
   const wanted = () => !off && m.sim.save.opts.shots !== false;
@@ -15,7 +15,7 @@ export function createBookends(m, calm) {
     /** 'before' or 'after' a run while the shots are on the screen, otherwise nothing. */
     get now() { return shots?.now; }, get box() { return shots?.box; }, get film() { return shots?.film; }, to: (n, share) => shots.to(n, share),
     /** Before a run. Does nothing where there is no room for a camera. */
-    before: () => { if (!calm && wanted()) shots?.before(); },
+    before: () => { if (wanted()) shots?.before(); },
     /** After a run. result: title and short from endRun(). names: which buttons. */
     after: (result, names) => { if (wanted()) shots?.after(result, names); },
     frame: dt => shots.frame(dt),

@@ -29,18 +29,20 @@ export const throughCanopy = (shader, chunk, factor) => { shader.fragmentShader 
 
 const NARROW = new Set(['cedar', 'young', 'pine', 'spruce', 'aspen', 'snag', 'sugi', 'darkspruce', 'larch', 'birch', 'bamboo', 'loblolly', 'youngpine', 'tuliptree', 'sweetgum', 'eucalyptus', 'scotspine', 'whitepine', 'bluespruce', 'douglasfir', 'hemlock', 'ponderosa', 'youngfir', 'oldfir']);
 const NONE = { sun() {}, update() { CAR_SUN.value = 1; CANOPY.uWoods.value = CANOPY.uShaded.value = 0; }, dispose() {} };
-/** T: sim.track, trees: from buildWorld(), height: (x, y) => units. woods: on a mountain road, where the forest goes on for ever, with ivy, fallen leaves and haze; otherwise single trees and groves. */
-export function createCanopy(T, trees, height, woods = true) {
-  if (!trees?.length) return NONE;
-  const wide = Math.ceil(T.ww / CELL), deep = Math.ceil(T.wh / CELL), crowns = new Uint8Array(wide * deep); // in steps of 2 units above the ground
-  for (const t of trees) {
+/** T: sim.track, trees: from buildWorld(), height: (x, y) => units. window: where the ground has no end, the width in units of the square around the car whose trees count, which replant() moves along. woods: on a mountain road, where the forest goes on for ever, with ivy, fallen leaves and haze; otherwise single trees and groves. */
+export function createCanopy(T, trees, height, woods = true, window = 0) {
+  if (!trees?.length && !window) return NONE;
+  const wide = Math.ceil((window || T.ww) / CELL), deep = Math.ceil((window || T.wh) / CELL), crowns = new Uint8Array(wide * deep); // in steps of 2 units above the ground
+  let left = 0, top = 0; // the first square
+  const plant = list => { for (const t of list) {
     if (t.bush) continue;
-    const r = t.tall * (NARROW.has(t.kind) ? 0.17 : 0.33), n = Math.ceil(r / CELL), ci = Math.floor(t.x / CELL), cj = Math.floor(t.z / CELL);
+    const r = t.tall * (NARROW.has(t.kind) ? 0.17 : 0.33), n = Math.ceil(r / CELL), ci = Math.floor(t.x / CELL) - left, cj = Math.floor(t.z / CELL) - top;
     for (let j = cj - n; j <= cj + n; j++) for (let i = ci - n; i <= ci + n; i++) {
-      const d = Math.hypot((i + 0.5) * CELL - t.x, (j + 0.5) * CELL - t.z) / (r + CELL * 0.4);
+      const d = Math.hypot((i + left + 0.5) * CELL - t.x, (j + top + 0.5) * CELL - t.z) / (r + CELL * 0.4);
       if (d < 1 && i >= 0 && j >= 0 && i < wide && j < deep) { const at = j * wide + i; crowns[at] = Math.max(crowns[at], Math.min(255, t.tall * (1 - 0.6 * d * d) / 2)); }
     }
-  }
+  } };
+  plant(trees);
   const pixels = new Uint8Array(SIDE * SIDE), who = new Int32Array(SIDE * SIDE * 2).fill(1 << 30), picture = new DataTexture(pixels, SIDE, SIDE, RedFormat);
   Object.assign(picture, { wrapS: RepeatWrapping, wrapT: RepeatWrapping, magFilter: LinearFilter, minFilter: LinearFilter, unpackAlignment: 1 });
   let dx = 0, dz = 0, slope = 1, ci, cj, sunny = 1;
@@ -48,7 +50,7 @@ export function createCanopy(T, trees, height, woods = true) {
     const from = height(x, z);
     let light = 1;
     for (const d of STEPS) {
-      const px = x + dx * d, pz = z + dz * d, ray = from + slope * d, ground = height(px, pz), i = Math.floor(px / CELL), j = Math.floor(pz / CELL);
+      const px = x + dx * d, pz = z + dz * d, ray = from + slope * d, ground = height(px, pz), i = Math.floor(px / CELL) - left, j = Math.floor(pz / CELL) - top;
       light *= 1 - soft(0, 30, ground - ray);
       const crown = i >= 0 && j >= 0 && i < wide && j < deep ? crowns[j * wide + i] * 2 : 0;
       if (crown) light *= 1 - 0.62 * soft(-12, 40, ground + crown - ray) * soft(0.12, 0.4, (ray - ground) / crown);
@@ -69,6 +71,8 @@ export function createCanopy(T, trees, height, woods = true) {
     picture.needsUpdate = true;
   }
   return {
+    /** Other trees, around x, z. */
+    replant(list, x, z) { left = Math.floor((x - window / 2) / CELL); top = Math.floor((z - window / 2) / CELL); crowns.fill(0); plant(list); },
     /** sky: from skyFor(). */
     sun({ sun: [x, y, z] }) {
       const l = Math.hypot(x, z) || 1;

@@ -17,6 +17,7 @@ export function createBlowingDust(random = mulberry(23)) {
     if (x < 0 || y < 0 || x > T.ww || y > T.wh) return;
     const { soil, deep } = groundAt(sim, T, x, y, on), [red, green] = THEMES[T.theme].ground;
     if (!(deep > 0.01) || !soil.dusty) return;
+    if (T.endless) { const { forest = 0, snow = 0 } = T.endless.country?.(x / METRE, y / METRE) || {}; return forest + snow < 0.4 ? soil : undefined; }
     if (T.park) return T.park.edge(x, y) < 0 || ['red', 'sand'].some(k => T.park.grows(k, x / METRE, y / METRE) > 0.5) ? soil : undefined;
     return red > green || trackQuery(sim, T, x, y).d < T.width / 2 ? soil : undefined;
   }

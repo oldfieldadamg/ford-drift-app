@@ -91,17 +91,17 @@ export function createLift(metre, env) {
     set up(on) { chosen = on; },
     get moving() { return speed !== 0; },
     /**
-     * One picture on. car: from render/car.js. pose: gets where the lift holds it. part: the kind of parts that is looked at in the SHOP. calm: without a ride.
+     * One picture on. car: from render/car.js. pose: gets where the lift holds it. part: the kind of parts that is looked at in the SHOP.
      * Returns high.
      */
-    step(dt, car, sim, pose, part, calm) {
+    step(dt, car, sim, pose, part) {
       if (part !== kind) { kind = part; chosen = undefined; }
       if (car !== seen) { seen = car; body = under(car, metre); }
       // First the blocks meet the sills, then the springs let the wheels hang, and then they leave the floor.
       const rest = car.ride + DRAWN - GIVE, at = [...body.blocks.map(y => (y + rest) / metre - PAD[1]), (body.low + rest) / metre - 0.01];
       sill = Math.max(0, Math.min(...at));
       const { droop } = springsOf(sim.params, false), goal = this.up ? Math.min(LIFT.rise, sill + droop / metre + LIFT.clear) : 0, left = goal - top;
-      if (Math.abs(left) < 0.002 || calm) { speed = 0; top = goal; }
+      if (Math.abs(left) < 0.002) { speed = 0; top = goal; }
       else {
         speed = clamp(clamp(left / SOFT, speed - PACE * 2 * dt, speed + PACE * 2 * dt), -PACE, PACE);
         top = clamp(top + speed * dt, 0, LIFT.rise);

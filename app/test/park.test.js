@@ -2,10 +2,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { CRAWLERS } from '../src/physics/crawler.js';
-import { LEDGES, MUD, TUB } from '../src/physics/park.js';
+import { LEDGES, MUD, SIGNS, TUB } from '../src/physics/park.js';
 import { createSim } from '../src/physics/sim.js';
 import { LONG, STRIPS } from '../src/physics/surface-lab.js';
-import { parkGrass } from '../src/world/build/park.js';
+import { parkGrass, parkLook } from '../src/world/build/park.js';
+import { MeshB } from '../src/world/build/mesh.js';
+import { miles, waymarks } from '../src/world/build/waymarks.js';
+import { trailMark } from '../src/world/trail-marks.js';
 import { buildWorld } from '../src/world/build/scene.js';
 import cascades from '../data/trees-cascades.json' with { type: 'json' };
 import trees from '../data/trees.json' with { type: 'json' };
@@ -126,6 +129,15 @@ test('Surface Lab: every basin is as deep as its board says; trucks wade up to 3
   }
 });
 
+test('trail markers: every trail that is long enough has them, they stand beside it, and the ground knows its trails', () => {
+  const { sim, park } = begin('ford_bronco_4dr_2022', 'meadow', 3), marks = waymarks({ T: sim.track, main: new MeshB(), flat: new MeshB() }, SIGNS, () => true), M = 10.17;
+  for (const t of park.trails) assert.equal(marks.some(m => m.text[0] === t.name.toUpperCase()), t.length - 60 > 402.3, t.name);
+  for (const { corners, text } of marks) { const p = park.near((corners[0][0] + corners[1][0]) / 2 / M, (corners[0][2] + corners[1][2]) / 2 / M); assert.ok(p.d > p.trail.half + 0.4, `${text}: ${p.d - p.trail.half} m beside ${p.trail.name}`); }
+  assert.deepEqual([1, 2, 4, 5, 7].map(miles), ['1/4', '1/2', '1', '1 1/4', '1 3/4']);
+  const at = (id, s, y) => { const [x, z] = park.placeAt(id, s, y); return parkLook(park, x, z, park.height(x, z), 1).trail; };
+  for (const [id, s] of [['wagon', 284], ['wagon', 890], ['meadow', 400], ['timber', 200], ['snowline', 380]]) { assert.ok(Math.abs(at(id, s, 0).mark - 64) < 2); assert.ok(at(id, s, 1).mark > 73 && at(id, s, -1).mark < 55, id); assert.equal(at(id, s, 20), undefined); }
+  const edge = half => trailMark(half, half); assert.equal(edge(2.4), edge(4.6)); // the edge has one number, however wide the trail is
+});
 test('trees and trucks stand on the ground, off the trails and off the Surface Lab', () => {
   const { sim, park } = begin('ford_bronco_4dr_2022', 'meadow', 3), world = buildWorld({ key: 'park', track: sim.track, pad: sim.pad }), kinds = new Set([...trees.kinds, ...cascades.kinds].map(k => k.id));
   for (const set of [undefined, 'cascades']) { const n = world.trees.filter(t => t.set === set).length; assert.ok(n > 4000 && n < 24000, `${n} trees and bushes`); } // each set is drawn by itself

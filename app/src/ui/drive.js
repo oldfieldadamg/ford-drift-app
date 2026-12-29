@@ -16,6 +16,7 @@ const ABOUT = {
   drift: 'Chain drifts, build the multiplier, bank points. Leaving the track drops your chain.',
   tandem: 'A lead car like yours drifts the track for you to chase. Stay close while you both slide for x1.5 points. Fall far behind and it waits at the start line.',
   trail: 'Slow going over rock, sand and water, in low range. Your time is kept by itself.',
+  endless: 'New ground for as long as you drive, different in every run. It counts how far you get, your average speed, flips and, in the dunes, airtime.',
   ta: 'Set the fastest laps you can. Your best run is kept per car and track, and comes back as a ghost.',
   race: 'First across the line after the final lap wins. Trading paint costs time.',
   drag: 'Two lanes, start lights and a timing slip. Hold BRAKE and GAS while the ambers count down, and let go of the brake on green.',
@@ -77,6 +78,7 @@ export const isRoad = (id, sim) => !!cardOf(id, sim).open;
 
 function records(id, save) {
   const key = `${save.car}|${id}`, out = [];
+  if (save.trips?.[key]?.far) out.push(`Farthest ${save.trips[key].far.toFixed(2)} mi`);
   if (save.bestT?.[key]) out.push(`Best time ${stageTime(save.bestT[key])}`);
   if (+save.laps?.[key]?.t) out.push(`Best lap ${lapTime(save.laps[key].t)}`);
   if (save.best?.[key]) out.push(`Best score ${save.best[key].toLocaleString('en-US')}`);
@@ -101,7 +103,7 @@ export function drivePage(game, redraw, view) {
     ta: () => (now.track === 'park' ? [
       choice({ label: 'Start at', key: 'park-start', options: PLACES.map(p => [p.id, p.name]), value: save.parkStart || 'camp', onchange: v => { save.parkStart = v; game.changed(); redraw(); } }),
       el('p.note', {}, 'Free roam: drive where you like. Trails and laps are timed by themselves. START ELSEWHERE in the pause menu takes you to another place.'),
-    ] : cards[now.track].open ? [el('p.note', {}, 'This road is driven once, from start to finish.')] : [option('Laps', 'taLaps', [[1, '1 lap'], [3, '3 laps'], [5, '5 laps'], [10, '10 laps'], [0, 'Free laps']])]),
+    ] : type === 'endless' ? [el('p.note', {}, 'There is no finish. Pause and finish when you have had enough; RESTART begins again on the same ground.')] : cards[now.track].open ? [el('p.note', {}, 'This road is driven once, from start to finish.')] : [option('Laps', 'taLaps', [[1, '1 lap'], [3, '3 laps'], [5, '5 laps'], [10, '10 laps'], [0, 'Free laps']])]),
     race: () => [
       !cards[now.track].open && option('Laps', 'rLaps', [1, 2, 3, 5, 8, 10].map(n => [n, String(n)])), option('Opponents', 'bots', NUMBERS(7)),
       option('Difficulty', 'diff', Object.entries(DIFFS).map(([k, d]) => [k, d[0]])), option('Start from', 'grid', { back: 'Back of the grid', middle: 'Middle', front: 'Pole position', random: 'Random' }),
@@ -137,7 +139,7 @@ export function drivePage(game, redraw, view) {
   const c = cards[now.track], L = c.layouts?.[layoutOf(now.track, save)];
   const length = c.metres && (c.metres >= 1000 ? `${(c.metres / 1000).toFixed(2)} km` : `${c.metres} m`);
   const boards = el('div.buttons', {}, game.online.hasBoards(now.track) && button('ONLINE BOARD', { key: 'boards', onclick: () => { game.online.look(); game.show('boards'); } }),
-    now.mode !== 'drag' && !c.layouts && button('BEST TIMES HERE', { key: 'bests', title: 'The best laps and races on this device', onclick: () => game.show('bests') }));
+    now.mode !== 'drag' && type !== 'endless' && !c.layouts && button('BEST TIMES HERE', { key: 'bests', title: 'The best laps and races on this device', onclick: () => game.show('bests') }));
   const trackPicker = () => (now.mode === 'drag' ? [el('p.note', {}, 'Drag runs use the Drag Strip, so there is no track to pick.'), boards] : [
     few ? null : el('div.tools.find', {}, search('Search tracks', 'track-q', view.q, v => { view.q = v; fill(); }),
       el('select', { key: 'track-filter', 'aria-label': 'Show', onchange: e => { view.filter = e.target.value; fill(); } }, FILTERS.map(([v, t]) => el('option', { value: v, selected: v === view.filter }, t)))),
@@ -155,7 +157,7 @@ export function drivePage(game, redraw, view) {
   const carPicker = () => [
     el('div.tracks.cars-row', { role: 'group', 'aria-label': 'Cars' }, listCars({ garage, view: { q: '', filter: 'all' }, own: game.own }).filter(c => side === 'on' || garage.allowed(now.track, c.id) === 'yes').map(({ id, name, line }) => el('div.track', {},
       el('button.pick', { key: `pick-${id}`, 'aria-pressed': id === garage.car.id, onclick: () => game.pickCar(id) }, el('b', {}, name), el('span', {}, line))))),
-    side === 'off' && el('p.note', {}, type === 'trail' ? 'Trails need a low range.' : 'Off-road is for trucks and SUVs.'),
+    side === 'off' && el('p.note', {}, type === 'trail' || type === 'endless' ? 'Trails need a low range.' : 'Off-road is for trucks and SUVs.'),
     el('p.about', {}, garage.car.desc),
     el('div.buttons', {}, button('PAINT AND WHEELS', { key: 'to-garage', onclick: () => game.show('garage') }), button('PARTS', { key: 'to-shop', onclick: () => game.show('shop') })),
   ];

@@ -7,7 +7,8 @@ import { board } from './proving-ground.js';
 const METRE = 10.17, UP = 0.3; // UP: as high above the measured ground as measured.js draws it
 export const FROM = 1262; // m: here the east begins
 const SOFT = [0.75, 0.775, 0.815], PACKED = [0.71, 0.74, 0.785], ICE = [0.56, 0.66, 0.74], TREAD = [0.63, 0.645, 0.665], NEEDLES = [0.29, 0.22, 0.15], MOSS = [0.24, 0.33, 0.13], DORMANT = [0.39, 0.345, 0.235], LOAM = [0.35, 0.265, 0.185], WET = [0.2, 0.185, 0.165], COBBLE = [0.37, 0.36, 0.34], RUT = [0.24, 0.175, 0.12];
-const BARK = [0.36, 0.27, 0.2], GREY = [0.47, 0.44, 0.4], CUT = [0.72, 0.56, 0.37], ORANGE = [0.95, 0.42, 0.08], WOOD = [0.4, 0.28, 0.17];
+export const BARK = [0.36, 0.27, 0.2], GREY = [0.47, 0.44, 0.4], CUT = [0.72, 0.56, 0.37];
+const ORANGE = [0.95, 0.42, 0.08], WOOD = [0.4, 0.28, 0.17];
 const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), times = (c, k) => c.map(v => v * k), ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 
 /** Colour of the ground without its rock, trail and snow. */
@@ -32,7 +33,7 @@ export function whiten(colour, park, x, z, p, on) {
 }
 
 /** A round stick through these points, metres. r: at both ends. cap: colour of its cut ends. */
-function tube(mesh, pts, r0, r1, colour, { sides = 8, cap, m = 9, top } = {}) {
+export function tube(mesh, pts, r0, r1, colour, { sides = 8, cap, m = 9, top } = {}) {
   const rings = pts.map((p, i) => {
     const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], t = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...t) || 1, u = t.map(v => v / l), flat = Math.hypot(u[0], u[2]) || 1, side = [-u[2] / flat, 0, u[0] / flat], up = [side[1] * u[2] - side[2] * u[1], side[2] * u[0] - side[0] * u[2], side[0] * u[1] - side[1] * u[0]], sign = up[1] < 0 ? -1 : 1, r = r0 + (r1 - r0) * i / (pts.length - 1);
     return Array.from({ length: sides }, (_, k) => { const w = k / sides * 6.28319, n = side.map((v, q) => v * Math.cos(w) + sign * up[q] * Math.sin(w)); return { p: p.map((v, q) => (v + n[q] * r) * METRE), n, c: top && n[1] > 0.45 ? top : times(colour, 0.9 + 0.2 * chance(k * 7 + i, 91)) }; });
