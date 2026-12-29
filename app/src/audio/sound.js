@@ -1,6 +1,7 @@
 // The speaker: engine, tyres, hits and crowd. What they should sound like is worked out in revs.js; this file only plays it.
 // The engine is a simulation (simulate.js) or v4.8's loops: for players' own cars, by the setting `motor`, and on devices that cannot keep up.
 import { SOILS } from '../physics/soil.js';
+import { createAwake } from './awake.js';
 import { cabinNoise } from './cabin.js';
 import { ENGINES, engineOf, readSound, rpmPoints } from './engines.js';
 import { engineLoop, seamless } from './loops.js';
@@ -29,7 +30,7 @@ export function createSound(opts, page = window, onSlow = () => {}) {
     noise.getChannelData(0).forEach((_, i, d) => { d[i] = Math.random() * 2 - 1; });
     const hiss = to => { const s = ctx.createBufferSource(); s.buffer = noise; s.loop = true; s.connect(to); s.start(); };
     master = gain(0, ctx.destination);
-    run = gain(0, master); // everything that belongs to a run: silent while it waits
+    run = gain(open ? 1 : 0, master); // everything that belongs to a run: silent while it waits
     around = createSurround(ctx, noise, run);
     const { air } = around; // what sounds outside is dulled on its way into the car; the simulated engine has a cabin of its own
     const bus = gain(0, air), tone = filter('lowpass', 4000, 0.5, bus), skid = gain(0, around.tyres), whine = gain(0, bus), whineFilter = filter('bandpass', 300, 6, whine), turbo = gain(0, bus);
@@ -42,6 +43,15 @@ export function createSound(opts, page = window, onSlow = () => {}) {
     if (wanted) voice(wanted);
   }
 
+  const awake = createAwake({ context: () => ctx, hidden: () => page.document.hidden, renew });
+  /** A new AudioContext in place of one that does not come back. sounds.js joins the music to it. */
+  function renew() {
+    const old = ctx;
+    mute();
+    level = undefined;
+    build();
+    old.close().catch(() => {});
+  }
   const buffer = channels => { const b = ctx.createBuffer(channels.length, channels[0].length, ctx.sampleRate); channels.forEach((c, i) => b.getChannelData(i).set(c)); return b; };
   /** The loops of a built-in engine, one at a time so that no frame waits for all of them. */
   function synth(preset) {
@@ -186,11 +196,13 @@ export function createSound(opts, page = window, onSlow = () => {}) {
     unlock() {
       try {
         if (!ctx) build();
-        if (ctx && ctx.state !== 'running' && !page.document.hidden) return ctx.resume().catch(() => {});
+        awake.tap();
       } catch (e) { console.info('No sound', e); }
-      return undefined;
     },
-    hide(hidden) { if (ctx) (hidden ? ctx.suspend() : ctx.resume()).catch(() => {}); },
+    /** The page is seen no longer, or again. */
+    hide(hidden) { if (hidden) awake.hide(); else awake.show(); },
+    /** All the time while the page is seen. */
+    tick() { this.level(); awake.tick(); },
     /** Volume and mute, whenever they may have changed. */
     level() { const v = opts().mute ? 0 : Math.min(1, volume('vol', 0.6)); if (ctx && v !== level) { level = v; glide(master.gain, v, 0.02); } },
     /** The setting of the engine sound was changed. */
