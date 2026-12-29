@@ -55,7 +55,7 @@ const onTrucks = own => {
     boards: { n: 'Traction boards', acc: 'boards', g: 'camp', needs: 'rack', usd: 330, est: 'price', kg: 6.8, d: 'A pair of MAXTRAX MKII, 45 inches long. Here they only ride along, on the rack or beside the tent.', src: 'MAXTRAX' },
     jack: { n: 'Farm jack', acc: 'jack', g: 'camp', usd: 234, est: 'price and weight of the mount', kg: 16, d: 'Hi-Lift, 48 inches, 28 lb of cast steel. Here it only rides along.', src: 'Hi-Lift, RealTruck' },
     shovel: { n: 'Shovel', acc: 'shovel', g: 'camp', needs: 'rack', usd: 190, est: 'weight, and price of the clamps', kg: 2.7, d: '40 inches with a D grip, like Krazy Beaver\u2019s, in two clamps on the rack.', src: 'Krazy Beaver' },
-    trailer: { n: 'Adventure trailer', acc: 'trailer', g: 'camp', usd: 26995, est: 'how its weight is shared out', kg: 0, says: 'Towed on trails', d: 'Kitchen, water, tent, awning: 2,570 lb on your truck\u2019s wheels, with brakes. Comes along on trails, in practice and against the clock, not to drifts and races. Pushes downhill, folds in reverse. MAKE CAMP opens it.', src: 'Turtleback Expedition' },
+    trailer: { n: 'Adventure trailer', acc: 'trailer', g: 'camp', usd: 26995, est: 'how its weight is shared out', kg: 0, says: 'Towed on trails', d: 'Kitchen, water, tent, awning: 2,570 lb on your truck\u2019s wheels, with brakes. Comes along on trails and against the clock, not to drifts and races. Pushes downhill, folds in reverse. MAKE CAMP opens it.', src: 'Turtleback Expedition' },
   };
   return Object.fromEntries(Object.keys({ ...all, ...own }).map(id => [id, { g: 'trail', ...all[id], ...own[id] }]));
 };
