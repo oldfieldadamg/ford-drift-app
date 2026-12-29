@@ -35,8 +35,8 @@ For a beam of length L, at rest L0, between points of mass m1 and m2:
 | Crush that stays | about 19 in, Hyundai Excel 1989, 2,560 lb, 34.2 mph [2] (worked out from its lengths) | 25 in: **too much** |
 | Load on the cabin | 35 g, pulse 97 ms, Toyota Van 1984, 3,600 lb [3] | 32 g, about 130 ms |
 | Bounce off the wall | 11 to 19%, Astro vans [4] | 17% |
-| K-rail, small car, 62 mph, 25 degrees | roll 7, pitch 10 degrees, on a fixed New Jersey barrier [5] | roll 18, pitch 6 degrees, on loose pieces |
-| Thrown off the cart at 30 mph | about 1 1/4 rolls, Nissan pickup 1988 [6] (scan hard to read) | 1 1/2 rolls |
+| K-rail, small car, 62 mph, 25 degrees | roll 7, pitch 10 degrees, on a fixed New Jersey barrier [5] | roll 17, pitch 8 degrees, on loose pieces |
+| Thrown off the cart at 30 mph | about 1 1/4 rolls, Nissan pickup 1988 [6] (scan hard to read) | one full roll, back on its wheels |
 
 No test of a Corolla of 1984 to 1987 was found; NHTSA has no rating for it. So side, pole, rear, offset and small overlap have nothing to be compared with, only the look of such tests.
 

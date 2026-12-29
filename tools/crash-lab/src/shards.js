@@ -1,5 +1,5 @@
 // Shards, chips and dust of a crash. Every piece knows its whole way from the start (app/src/crash/debris.js), so the graphics card finds its place for any moment, forward or backward.
-import { AdditiveBlending, BoxGeometry, BufferAttribute, Group, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, MeshStandardMaterial, NormalBlending, PlaneGeometry, ShaderMaterial } from 'three';
+import { BoxGeometry, BufferAttribute, Group, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, MeshStandardMaterial, NormalBlending, PlaneGeometry, ShaderMaterial } from 'three';
 
 const time = { value: 0 };
 const WAY = `
@@ -18,9 +18,9 @@ export function createShards(renderer) {
   const solid = clear => { const m = new MeshStandardMaterial({ color: 0xffffff, roughness: clear ? 0.08 : 0.6, metalness: 0, transparent: clear, opacity: clear ? 0.62 : 1, envMapIntensity: clear ? 2.4 : 1, depthWrite: true });
     m.onBeforeCompile = s => { s.uniforms.uTime = time; s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${WAY}`).replace('#include <beginnormal_vertex>', `${PLACE}\nvec3 objectNormal = N1; vTint = aTint;`).replace('#include <begin_vertex>', 'vec3 transformed = at + P;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vTint;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= vTint;'); }; return m; };
   const looks = [solid(false), solid(true)];
-  const dust = new ShaderMaterial({ transparent: true, depthWrite: false, blending: NormalBlending, uniforms: { uTime: time }, vertexShader: `uniform float uTime; attribute vec4 aAt, aGo; attribute vec2 aLook; varying vec2 vP; varying float vA, vShade; void main() { float t = uTime - aAt.w; vP = position.xy * 2.0; float slow = (1.0 - exp(-t * 3.0)) / 3.0, size = aLook.x * (1.0 + 5.0 * (1.0 - exp(-t * 2.2))); vA = t < 0.0 ? 0.0 : 0.34 * smoothstep(0.0, 0.03, t) * exp(-t * 1.5); vShade = aLook.y; vec4 p = viewMatrix * vec4(aAt.xyz + aGo.xyz * slow + vec3(0.0, 0.12 * t, 0.0), 1.0); p.xy += position.xy * size * step(0.0, t); gl_Position = projectionMatrix * p; }`,
+  const dust = new ShaderMaterial({ transparent: true, depthWrite: false, blending: NormalBlending, uniforms: { uTime: time }, vertexShader: `uniform float uTime; attribute vec4 aAt, aGo; attribute vec2 aLook; varying vec2 vP; varying float vA, vShade; void main() { float t = uTime - aAt.w; vP = position.xy * 2.0; float slow = (1.0 - exp(-t * 3.0)) / 3.0, size = aLook.x * (1.0 + 5.0 * (1.0 - exp(-t * 2.2))); vA = t < 0.0 ? 0.0 : 0.17 * smoothstep(0.0, 0.03, t) * exp(-t * 2.2); vShade = aLook.y; vec4 p = viewMatrix * vec4(aAt.xyz + aGo.xyz * slow + vec3(0.0, 0.12 * t, 0.0), 1.0); p.xy += position.xy * size * step(0.0, t); gl_Position = projectionMatrix * p; }`,
     fragmentShader: 'varying vec2 vP; varying float vA, vShade; void main() { float d = dot(vP, vP); if (d > 1.0) discard; gl_FragColor = vec4(vec3(vShade), vA * (1.0 - d) * (1.0 - d));\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' });
-  void AdditiveBlending; void renderer;
+  void renderer;
   return { group, set time(t) { time.value = t; },
     fill({ shards, puffs }) {
       for (const m of old) { group.remove(m); m.geometry.dispose(); } old = [];
