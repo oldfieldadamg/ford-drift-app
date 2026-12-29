@@ -1,6 +1,7 @@
 {
  "6.7": [
   ["It's a Car Game", "The game has a new name for now, and a new way in: choose on-road or off-road, and each side has its own cars, tracks and events."],
+  ["Fewer game types", "Drift, Race, Time trial and Practice on-road; Race, Free roam and Practice off-road. The Drag Strip is in Race, tandem is an opponent in Drift, and Practice has no clock."],
   ["AE86 BEAMS coupe", "A 1987 Trueno coupe with a 2.0 L 3S-GE, throttle bodies, a six-speed gearbox and pop-up headlights."],
   ["Quicker garage", "Cars come up quicker in the garage, and the next ones in the list are fetched while you look."],
   ["Sound after a break", "Music and engine come back when you leave the app and return, and the lobby starts with another song each time."]
