@@ -12,15 +12,19 @@ export const TRUNK = { pine: 0.0165, spruce: 0.017, aspen: 0.0087, douglasfir: 0
 const TIP = [-0.144, 1, -0.249];
 const step = (v, a, b) => clamp((v - a) / (b - a), 0, 1);
 
+/** The Rocky Mountains of the San Juans, each 0 to 1. Mule deer up to the last trees and in the meadows, few on the tundra, none on loose rock. No squirrels: the gray one does not live that high, the pine squirrel there would need a model of its own. */
+const rockies = (wood, meadow, talus, snow) => ({ deer: (1 - step(talus, 0.2, 0.6)) * (1 - 0.7 * snow) * Math.max(0.6 * wood, meadow, 0.2), coat: 'mule', squirrel: 0, hawk: 1, thick: wood });
 /** Which part of the park a place is in, and who lives there. */
 function inPark(park) {
   return (x, z) => {
     const woods = park.grows('trees', x, z), red = park.grows('red', x, z), sand = park.grows('sand', x, z), stone = park.grows('stone', x, z), open = 1 - step(Math.max(sand, stone), 0.3, 0.6);
     const lab = park.strip?.(x * METRE, z * METRE) ? 0 : 1;
+    if (park.rockies(x, z) > 0.5) return rockies(woods, open * (1 - step(woods, 0.1, 0.4)), Math.max(stone, park.grows('talus', x, z)), park.grows('snow', x, z));
     return { deer: lab * open * (red > 0.4 ? 0.25 : 0.25 + 0.75 * step(woods, 0.1, 0.5)), coat: red > 0.3 || x > 1500 ? 'mule' : 'white', squirrel: lab * open * step(woods, 0.35, 0.6) * (1 - step(red, 0.2, 0.5)), hawk: 1, thick: woods };
   };
 }
 function onTrail(land) {
+  if (land.zone) return (x, z) => { const q = land.zone(x, z, land.drawn(x, z), land.slopeAt(x, z)); return rockies(q.wood, q.meadow, q.talus, q.snow); };
   return (x, z) => { const c = land.country(x, z); return { deer: c.forest + 0.35 * c.desert + 0.2 * c.rock + 0.5 * c.snow, coat: c.forest > 0.5 ? 'white' : 'mule', squirrel: c.forest + 0.3 * c.snow, hawk: 1, thick: c.forest }; };
 }
 const PLACES = { // tracks without a map of what grows: the same everywhere, only squirrels need trees close by. None where a few pines stand far from the track in dry, open country
@@ -76,6 +80,7 @@ export function createHabitat(T, key, trees = [], ground = () => undefined) {
     },
     /** Places where a hawk could sit: [x, height, z]. */
     perches(x, z, reach) {
+      if (land?.zone) return []; // no dead trees and no posts there, and looking would make cells of the map before their time
       const out = hab.trees(x, z, reach).filter(t => t.kind === 'snag').map(t => { const c = Math.cos(t.turn), s = Math.sin(t.turn); return [t.x + (TIP[0] * c + TIP[2] * s) * t.tall, t.y + TIP[1] * t.tall, t.z + (TIP[2] * c - TIP[0] * s) * t.tall]; });
       if (land) for (let i = Math.floor((x - reach) / C); i <= Math.floor((x + reach) / C); i++) for (let j = Math.floor((z - reach) / C); j <= Math.floor((z + reach) / C); j++) if (i >= 0 && j >= 0) for (const p of land.cell(i, j).posts || []) if (Math.hypot(p.x - x, p.z - z) < reach) out.push([p.x, formula(p.x, p.z) + 12.1 / METRE, p.z]);
       return out;

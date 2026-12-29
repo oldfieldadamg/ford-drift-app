@@ -183,7 +183,7 @@ function createPark(file) {
     return [(x + c * along - n * y) * METRE, (z + n * along + c * y) * METRE, Math.atan2(n, c)];
   };
   return {
-    trails, near, lies, grows, bare, height, placeAt, level, depth,
+    trails, near, lies, grows, rockies: high, bare, height, placeAt, level, depth,
     snow, high, creeks: file.rockies.creeks, lane: laneAt, drawn: heightOf(true), pools,
     water: { level, depth, over, levelAt: (x, z) => poolAt(x, z)?.level ?? level, current: () => [0, 0], still: true, from: LAKE.from, to: LAKE.to, across: () => [LAKE.left, LAKE.right], pieces: 100, also: [...POOLS, ...pools] },
     /** The strip of the Surface Lab at a point of the map, or undefined. */

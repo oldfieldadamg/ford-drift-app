@@ -25,6 +25,7 @@ After a change: `node --test app/test/wildlife.test.js` (20 s), then `node tools
 | Red rock, desert, dry hills | mule deer: grayer, white rump, thin tail with a black tip | no | yes |
 | Dunes | no | no | yes |
 | Snow | mule deer, half as many | few | yes |
+| Rocky Mountains (Endless Rockies, the east of the park) | mule deer: meadows and woods, few on the tundra and snow, none on loose rock | no: the gray squirrel does not live that high; the pine squirrel (*Tamiasciurus fremonti*) that does would need a model of its own | yes, only circling: there are no dead trees or posts to sit on |
 
 White-tails like forest edges, brushy fields and young woods ([ESF](https://www.esf.edu/aec/adks/mammals/wtd.htm)); mule deer sagebrush, prairie and badlands ([North Dakota Game and Fish](https://gf.nd.gov/wildlife/id/ungulates/mule-deer)); red-tailed hawks watch from poles and circle over open land ([All About Birds](https://allaboutbirds.org/guide/red-tailed_hawk)).
 

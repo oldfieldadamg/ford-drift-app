@@ -112,7 +112,7 @@ test('no bone of any movement stretches or gives no number', () => {
   }
 });
 
-const TRACKS = ['park', 'endlesstrail', 'endlessdunes', 'offroad', 'proving', 'rocktrail', 'river', 'dirttest'];
+const TRACKS = ['park', 'endlesstrail', 'endlessdunes', 'endlessrockies', 'offroad', 'proving', 'rocktrail', 'river', 'dirttest'];
 for (const key of TRACKS) test(`${key}: the right animals, on the ground, none in plain sight when they come`, () => {
   const sim = createSim(data); sim.start({ car: 'ford_bronco_4dr_2022', track: key, mode: 'ta' });
   const T = sim.track, world = T.endless ? { trees: [] } : buildWorld({ key, track: T, pad: sim.pad, ...grownIn(T.theme, true, key) }), hab = createHabitat(T, key, world.trees), wild = createWildlife(hab, seeded(4), secs), M = 10.17;
@@ -127,8 +127,12 @@ for (const key of TRACKS) test(`${key}: the right animals, on the ground, none i
   }
   console.log(`# ${key}: in 7 minutes ${JSON.stringify(count)}`);
   assert.equal(seen, 0);
-  if (['rocktrail', 'endlessdunes'].includes(key)) assert.equal(count.squirrel, 0); else if (['park', 'endlesstrail'].includes(key)) assert.ok(count.squirrel > 1 && count.deer > 0, JSON.stringify(count));
+  if (['rocktrail', 'endlessdunes', 'endlessrockies'].includes(key)) { assert.equal(count.squirrel, 0); if (key === 'endlessrockies') assert.ok(count.deer > 0, 'mule deer'); } else if (['park', 'endlesstrail'].includes(key)) assert.ok(count.squirrel > 1 && count.deer > 0, JSON.stringify(count));
   if (key === 'endlessdunes') assert.equal(count.deer, 0);
+  if (key === 'park') { // the Rockies in its east
+    const all = []; for (let u = 2150; u < hab.wide - 20; u += 40) for (let v = 20; v < hab.deep - 20; v += 40) all.push({ ...hab.live(u, v), talus: T.park.grows('talus', u, v) });
+    assert.ok(all.length > 300 && all.every(a => a.coat === 'mule' && a.squirrel === 0 && a.deer >= 0 && a.deer <= 1)); assert.ok(all.some(a => a.deer > 0.5)); assert.ok(all.filter(a => a.talus > 0.7).every(a => a.deer < 0.05));
+  }
   assert.ok(count.hawk > 0 && count.deer < 6 && count.squirrel < 9, 'they are the background of a drive');
 });
 
