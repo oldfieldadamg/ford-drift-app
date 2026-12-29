@@ -24,6 +24,7 @@ export function createMusic({ opts, place, radio, file, onSong }) {
   const source = () => { const s = opts().musicSrc; return s === 'file' && file.name ? 'file' : s === 'synth' || s === 'file' || !radio.works ? 'synth' : 'radio'; };
   function restart(song = only() ?? at.song) { at = songStart(song); next = ctx ? ctx.currentTime + 0.1 : 0; }
 
+  const ownFile = () => { if (file.audio.paused) file.audio.play().catch(() => {}); };
   function tick() {
     if (!ctx || ctx.state !== 'running') return;
     const on = wanted(), from = source(), loud = on ? Math.min(1, Math.max(0, +(opts().music ?? 0.6))) * 0.6 * (['pause', 'over'].includes(place()) ? 0.45 : 1) : 0;
@@ -35,7 +36,7 @@ export function createMusic({ opts, place, radio, file, onSong }) {
       if (now === 'file') onSong();
     }
     radio.tick(now === 'radio');
-    if (now === 'file') { if (file.audio.paused) file.audio.play().catch(() => {}); } else if (!file.audio.paused) file.audio.pause();
+    if (now === 'file') ownFile(); else if (!file.audio.paused) file.audio.pause();
     if (now !== 'synth') return;
     if (next < ctx.currentTime - 0.25) next = ctx.currentTime + 0.05; // the page was asleep
     while (next < ctx.currentTime + AHEAD) {
@@ -47,8 +48,9 @@ export function createMusic({ opts, place, radio, file, onSong }) {
   return {
     tick,
     connect(context, out) {
-      if (ctx) return;
+      if (ctx === context) return;
       ctx = context;
+      volume = undefined;
       gain = ctx.createGain();
       gain.gain.value = 0;
       gain.connect(out);
@@ -56,6 +58,8 @@ export function createMusic({ opts, place, radio, file, onSong }) {
       for (const audio of [radio.audio, file.audio]) ctx.createMediaElementSource(audio).connect(gain);
       tick();
     },
+    /** From a tap or a key: an iPhone may let a song go on only then, and tick() is too late for that. */
+    touch() { const now = wanted() ? source() : undefined; if (now === 'radio') radio.tick(true); else if (now === 'file') ownFile(); },
     get wanted() { return wanted(); },
     /** While the radio panel is open in the menu, it can be heard there. */
     set trial(on) { trial = on; tick(); },

@@ -35,8 +35,19 @@ export function songsOf(station, songs) {
   return enough ? own : mix;
 }
 
-/** Hands out songs: every one once, then again in a new order. Songs marked `bad` are left out. */
-export function createQueue(random = Math.random) {
+/** The songs that were played last, the latest at the end. store: { read(), write(text) }, so that the next visit knows them too. */
+export function createHeard(store) {
+  let files = [];
+  try { files = JSON.parse(store.read()).filter(f => typeof f === 'string'); } catch { /* the first visit, or no storage */ }
+  return {
+    add(file) { files = [...files.filter(f => f !== file), file].slice(-60); try { store.write(JSON.stringify(files)); } catch { /* no room */ } },
+    /** Of these songs, those that were heard, the latest at the end. */
+    of: songs => files.map(f => songs.find(s => s.file === f)).filter(Boolean),
+  };
+}
+
+/** Hands out songs: every one once, then again in a new order. It starts with one that was not among the last heard. Songs marked `bad` are left out. */
+export function createQueue(random = Math.random, heard = createHeard()) {
   let list = [], waiting = [];
   return {
     /** Forgets the order, for example when shuffle changes. */
@@ -49,7 +60,9 @@ export function createQueue(random = Math.random) {
       if (!waiting.length) {
         waiting = [...good];
         if (shuffle) for (let i = waiting.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [waiting[i], waiting[j]] = [waiting[j], waiting[i]]; }
-        else if (now) { const i = waiting.indexOf(now) + 1; waiting = waiting.slice(i).concat(waiting.slice(0, i)); }
+        const last = heard.of(good);
+        if (shuffle) { const late = last.slice(-Math.floor(good.length / 2)); if (late.length < good.length) waiting = [...waiting.filter(s => !late.includes(s)), ...waiting.filter(s => late.includes(s))]; }
+        else { const i = waiting.indexOf(good.includes(now) ? now : last.at(-1)) + 1; waiting = waiting.slice(i).concat(waiting.slice(0, i)); }
         if (waiting.length > 1 && waiting[0] === now) waiting.push(waiting.shift()); // not the same song twice in a row
       }
       return waiting.shift();

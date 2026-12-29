@@ -3,20 +3,22 @@ import { createMusic } from './audio/music.js';
 import { loadOwnSong, saveOwnSong } from './audio/own-song.js';
 import { createRadio, listSongs, musicFolder } from './audio/radio.js';
 import { createSound } from './audio/sound.js';
+import { songList } from './audio/stations.js';
 import { createSongCard, radioDoor } from './ui/radio.js';
 
 /**
- * sim(): the sim in use. place(): menu, play, pause or over. shipped: the songs the build found in music/.
+ * sim(): the sim in use. place(): menu, play, pause or over. shipped: { all, here }, the songs the build found in music/. here: only in a test version, those that the website does not have yet; they lie beside its page.
  * hud: for short messages. changed(): the save has to be written. redraw(): the menu shows a setting that changed.
  */
 export function createSounds({ page = window, sim, place, shipped, hud, changed, redraw }) {
   const opts = () => sim()?.save.opts || {}, element = () => Object.assign(new page.Audio(), { preload: 'auto' });
   const file = { audio: Object.assign(element(), { loop: true }), name: '' }, folder = musicFolder(page.location);
   const run = () => { const s = sim(); return s?.state && place() !== 'menu' ? { mode: s.state.gm, dirt: s.track.surf === 'dirt' || s.state.track === 'offroad' } : undefined; };
-  let card, panel;
+  const store = { read: () => page.localStorage.getItem('frd_next_heard'), write: text => page.localStorage.setItem('frd_next_heard', text) }, { document, navigator } = page;
+  let card, panel, joined;
   const sound = createSound(opts, page, () => hud.note({ text: 'Your device is busy, so the engine sound is now the light one.', secs: 5 }));
   const onSong = () => { card.show(); panel.redraw(); };
-  const radio = createRadio({ audio: element(), folder, opts, where: run, onSong });
+  const radio = createRadio({ audio: element(), folder, here: shipped.here, store, opts, where: run, onSong });
   const music = createMusic({ opts, place, radio, file, onSong });
   function set(key, value) {
     opts()[key] = value;
@@ -32,15 +34,30 @@ export function createSounds({ page = window, sim, place, shipped, hud, changed,
 
   function wake() { // a browser allows sound only from a tap or a key
     if (!sim()) return;
+    if (folder && !radio.songs.length) radio.songs = songList(shipped.all); // or the built-in eurobeat would start until GitHub has answered
     sound.unlock();
-    if (sound.ctx) { sound.level(); music.connect(sound.ctx, sound.master); }
+    if (!sound.ctx) return;
+    sound.level();
+    if (joined && joined !== sound.ctx) { // a new one, because the old one did not come back: an <audio> element belongs to its first for ever
+      radio.audio = element();
+      file.audio.pause();
+      file.audio = Object.assign(element(), { loop: true }, file.audio.src && { src: file.audio.src });
+    }
+    joined = sound.ctx;
+    music.connect(sound.ctx, sound.master);
+    music.touch();
+  }
+  /** With its silent switch on, an iPhone mutes the engine unless a song plays. While music is wanted, the whole game counts as music; without music, songs of other apps go on beside it. */
+  function session() {
+    const type = music.wanted && !opts().mute ? 'playback' : 'auto';
+    if (navigator?.audioSession && navigator.audioSession.type !== type) navigator.audioSession.type = type;
   }
   for (const type of ['pointerup', 'click', 'keydown', 'touchend']) page.addEventListener(type, wake, { capture: true, passive: true });
-  setInterval(() => { sound.level(); music.tick(); }, 30);
-  page.document.addEventListener('visibilitychange', () => { sound.hide(page.document.hidden); if (page.document.hidden) for (const a of [radio.audio, file.audio]) a.pause(); });
-  const find = () => listSongs(folder, shipped).then(songs => { radio.songs = songs; });
+  setInterval(() => { if (document.hidden || !sound.ctx) return; session(); sound.tick(); music.tick(); }, 30); // never while hidden: it would start the song again that was just paused
+  document.addEventListener('visibilitychange', () => { sound.hide(document.hidden); if (document.hidden) for (const a of [radio.audio, file.audio]) a.pause(); else radio.forgive(); });
+  const find = () => listSongs(shipped.here.length ? {} : folder, shipped.all).then(songs => { radio.songs = songs; });
   const ready = Promise.all([folder && find(), readFile()]);
-  page.addEventListener('online', () => { for (const s of radio.songs) delete s.bad; }); // they may only have been out of reach
+  page.addEventListener('online', () => radio.forgive());
 
   async function readFile() {
     const own = await loadOwnSong();
