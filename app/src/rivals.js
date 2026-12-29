@@ -50,7 +50,7 @@ export function createRivals(scene, own = {}, warm = () => {}, insideOf = () => 
   function draw(now, at) {
     const { state, lock } = sim, list = listOf(state);
     if (single && list.length) single.car.update(now[0], { lock, hand: false, boosting: false, braking: braking(list[0], state), cgHeight: 5 });
-    else others.update(list.map((o, i) => !o.gone && now[i] && ({ id: o.car.id, pose: now[i], colour: o.col, braking: braking(o, state), cgHeight: o._g34?.h || 5 })).filter(Boolean), at, lock, sim.track.elev ? 2 : 3); // see the budgets in docs/rewrite-plan.md
+    else others.update(list.map((o, i) => !o.gone && now[i] && ({ id: o.car.id, pose: now[i], colour: o.col, braking: braking(o, state), cgHeight: o._g34?.h || 5 })).filter(Boolean), at, lock, sim.track.elev || sim.track.cruise ? 2 : 3); // see the budgets in docs/rewrite-plan.md
     shade.update(now.map((pose, i) => ({ pose, dims: single ? single.model.meta.dims : dims[list[i].car.id] })), at);
   }
 

@@ -486,7 +486,7 @@ try {
     queue.push(['drag', undefined, 'drag', { dOpp: 'toyota_ae86_trueno' }]);
   }
   if (!named.length) queue.push(...MOUNTAINS.map(t => [t, 'toyota_ae86_trueno'])); // the heaviest car on the heaviest tracks
-  await Promise.all(Array.from({ length: 4 }, async () => { while (queue.length) { const run = queue.shift(); await drive(...run).catch(e => check(run.slice(0, 3).join(' '), false, e.message)); } }));
+  await Promise.all(Array.from({ length: +args.find(a => a.startsWith('--jobs='))?.slice(7) || 4 }, async () => { while (queue.length) { const run = queue.shift(); await drive(...run).catch(e => check(run.slice(0, 3).join(' '), false, e.message)); } }));
   check('the live database was never asked', !real.length, real[0] || 'no request');
 } finally {
   await browser.close();

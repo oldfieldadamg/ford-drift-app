@@ -51,7 +51,7 @@ From Sketchfab, all CC BY 4.0, picked by Adam on Dec 29; makers and links are in
 
 After a change: `node --test app/test/traffic.test.js` (nobody runs a red light, no two cars overlap, a hit keeps momentum and never adds energy, nobody ends up in a wall).
 
-Cost: the start download grows by the stand-in only; the street brings the cars. The heaviest case is a jam: all 24 cars within 150 m ahead, 517,000 of 520,000 triangles (`node tools/drive-next.mjs woodward`). So only the nearest three have detail and wheels, the next two and whoever is closer than 22 m the `far` shape, the rest `tiny`, and all shadows come from `tiny` (`render/others.js`). About 0.1 ms more for a step of the driving model on the cloud machine.
+Cost: the start download grows by the stand-in only; the street brings the cars. The heaviest case is a jam: all 24 cars within 150 m ahead, 517,000 of 520,000 triangles (`node tools/drive-next.mjs woodward`). So only the nearest two have detail and turning wheels, the next three and whoever is closer than 22 m the `far` shape, the rest `tiny`, and all shadows come from `tiny` (`render/others.js`). About 0.1 ms more for a step of the driving model on the cloud machine.
 
 ## How it is built
 
