@@ -161,7 +161,7 @@ export async function cockpitChecks({ newPage, origin, check, shots }) {
   }
 
   const BUDGETS = [['haruna', 'ta'], ['irohadown', 'race'], ['suzuka', 'race'], ['haruna', 'race', 'toyota_ae86_trueno'], ['haruna', 'race', 'f150_raptor_r'], ...DETAILED.map(car => ['haruna', 'race', car]), ['irohaup', 'ta', 'porsche_911_gt3rs_992_2023']];
-  const parts = process.argv.includes('--only=budget') ? [] : [everyCar, driving, gauges, choosing, alive]; // --only=budget: draws and triangles only, 1 min
-  const jobs = [...parts, ...BUDGETS.map(b => () => budget(...b))];
+  const one = process.argv.find(a => a.startsWith('--car='))?.slice(6), parts = one || process.argv.includes('--only=budget') ? [] : [everyCar, driving, gauges, choosing, alive]; // --only=budget: draws and triangles only, 1 min; --car=id: only this car's, for a slow computer, where four races at once run out of time
+  const jobs = [...parts, ...BUDGETS.filter(b => !one || b[2] === one).map(b => () => budget(...b))];
   await Promise.all(Array.from({ length: 4 }, async () => { while (jobs.length) { const job = jobs.shift(); await job().catch(e => check('cockpit', false, e.message)); } }));
 }

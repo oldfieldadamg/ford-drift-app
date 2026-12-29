@@ -75,7 +75,7 @@ Most wrapped: `startSession` (11 layers), `step` (10), `refreshMenu` (6), `effPa
     node tools/drive-next.mjs devices  # only what the player drives with: a turned phone, a laptop with a touchscreen, drag steering with the handbrake, lists and START by gamepad and keys, menus on a large screen, 40 s; --only=turned,laptop,menus
     node tools/drive-next.mjs menu     # only the menu on five screen sizes, by mouse, keys and gamepad, 3 min; run after any change to a page
     node tools/drive-next.mjs modes    # only races, tandem and the Drag Strip, 2 min
-    node tools/drive-next.mjs cockpit  # only the driver's seat, mirrors and moving scenery, 2 min
+    node tools/drive-next.mjs cockpit  # only the driver's seat, mirrors and moving scenery, 2 min; --car=<id> measures one car in a race, for when "THE CABIN NEVER CAME" on a slow computer
     node tools/drive-next.mjs replay   # only the drone replay, 1 min
     node tools/drive-next.mjs bookends # only the shots before and after a run, 2 min
     node tools/drive-next.mjs sound    # only sound, music and radio, 1 min
