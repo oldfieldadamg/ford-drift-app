@@ -269,7 +269,7 @@ export function createSurfaces({ cabin } = {}) {
   const uniforms = {
     uSkyLight: { value: new Vector3() }, uGroundLight: { value: new Vector3() }, uWet: { value: 0 },
     uBar: { value: 0 }, uLamp: { value: 0 }, uLampAt: { value: new Vector3() }, uLampTo: { value: new Vector3(1, 0, 0) },
-    uCar: { value: new Vector3() }, uSeeCar: { value: 0 }, uTime: { value: 0 }, uMood: { value: 0 }, uPace: { value: 0 }, uGrain: { value: grain() }, uNight: { value: 0 }, uDetail: { value: 1 }, uPhoto: photos.photo, uPhotos: photos.share, uTile: photos.tiles, uSnowFrom: photos.snowFrom, uBrake: { value: 0 }, uBody: { value: new Vector2(26, 11) }, uTowed: { value: new Vector2() }, uTail: { value: new Vector4(0, 0, 1, 0) }, ...CANOPY, ...WET, ...(cabin && { uWoods: { value: 0 }, uMirror: { value: 0 } }),
+    uCar: { value: new Vector3() }, uSeeCar: { value: 0 }, uTime: { value: 0 }, uMood: { value: 0 }, uPace: { value: 0 }, uGrain: { value: grain() }, uNight: { value: 0 }, uDetail: { value: 1 }, uPhoto: photos.photo, uPhotos: photos.share, uTile: photos.tiles, uSnowFrom: photos.snowFrom, uSnowTo: photos.snowTo, uBrake: { value: 0 }, uBody: { value: new Vector2(26, 11) }, uTowed: { value: new Vector2() }, uTail: { value: new Vector4(0, 0, 1, 0) }, ...CANOPY, ...WET, ...(cabin && { uWoods: { value: 0 }, uMirror: { value: 0 } }),
   };
   const hollow = { uSoft: { value: null }, uTopShape: { value: null }, uTopLook: { value: null }, uSoftAt: { value: new Vector3() }, uTopAt: { value: new Vector3() }, uTopPlane: { value: new Vector3() }, uEarths: { value: Array.from({ length: 11 }, () => new Vector4()) } };
   const mouths = { uMouthAt: { value: [new Vector4(), new Vector4()] }, uMouthIn: { value: [new Vector4(), new Vector4()] } }, deep = { value: 0 };

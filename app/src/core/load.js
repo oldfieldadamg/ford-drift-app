@@ -111,7 +111,7 @@ const loadMountain = () => import('../world/build/mountain.js').then(openMountai
 /** New ground for every run from the menu, but the Rockies stay (roam: save.roam). ?seed= in the address brings the same again. */
 async function loadEndless(track, roam) {
   const need = filesFor(track), asked = +new URLSearchParams(location.search).get('seed'), stay = track === 'endlessrockies' && roam?.seed && (!asked || asked === roam.seed), seed = stay ? roam.seed : asked || 1 + Math.floor(Math.random() * 1e6);
-  await Promise.all([import('../physics/endless.js').then(openEndless), import('../world/endless/index.js').then(openEndlessLook), loadGrowth(bytes, need.growth), need.also && loadGrowth(bytes, need.also), need.scenery && loadScenery(need.scenery, bytes)]);
+  await Promise.all([import('../physics/endless.js').then(openEndless), import('../world/endless/index.js').then(openEndlessLook), loadGrowth(bytes, need.growth), ...need.also.map(set => loadGrowth(bytes, set)), need.scenery && loadScenery(need.scenery, bytes)]);
   return { colliders: { [track]: {} }, tracks: { real: { [track]: { seed, ...(stay && { at: roam.at }) } } } };
 }
 
@@ -127,7 +127,7 @@ export async function loadTrack(track, own, roam) {
   const need = filesFor(track), file = name => trackFiles[`../../data/tracks/${name}.json`]();
   const [solid, touge, survey, venue] = await Promise.all([
     colliderFiles[`../../data/colliders/${track}.json`](),
-    need.touge && file(`touge-${need.touge}`), need.survey && file(`survey-${track}`), loadVenue(track, bytes), need.growth && loadGrowth(bytes, need.growth), need.also && loadGrowth(bytes, need.also),
+    need.touge && file(`touge-${need.touge}`), need.survey && file(`survey-${track}`), loadVenue(track, bytes), need.growth && loadGrowth(bytes, need.growth), ...need.also.map(set => loadGrowth(bytes, set)),
     track === 'park' ? Promise.all([import('../world/build/park.js').then(openPark), import('../physics/park.js').then(openGround)]) : need.touge && loadMountain(),
     need.surveyed && import('../world/build/surveyed.js').then(openSurveyed),
   ]);

@@ -19,7 +19,7 @@ for (const file of fs.readdirSync(new URL('tracks/', data)).filter(n => n.starts
   const key = file.slice(7, -5), real = { [key]: JSON.parse(fs.readFileSync(new URL(`tracks/${file}`, data), 'utf8')) };
   if (real[key].circuit) continue;
   const sim = createState({ save: undefined, colliders: {}, real, touge: { areas: {}, tracks: {} }, random: () => 0.5, now: () => 0, input: () => ({}), ghost: () => null, emit() {} });
-  const world = buildWorld({ key, track: prepTrack(sim, key), pad: sim.SKID, zones: true }), solid = solidOf(world);
+  const world = buildWorld({ key, track: prepTrack(sim, key), pad: sim.SKID, zones: true, dressed: key === 'park' && JSON.parse(fs.readFileSync(new URL('venues/park.json', data), 'utf8')) }) /* the trees leave room for the mine buildings */, solid = solidOf(world);
   fs.writeFileSync(new URL(`colliders/${key}.json`, data), `${JSON.stringify(solid)}\n`);
   const size = {};
   for (const [name, c] of Object.entries(world.chunks)) { const kind = name.replace(/ ?[-\d,]+$/, '') || 'ground'; size[kind] = (size[kind] || 0) + c.position.length / 9; }

@@ -88,7 +88,7 @@ export function createStage(canvas, scenery) {
     /** Other weather or another time of day over the same track. Returns the reflections too. */
     setLight(sim, weather) {
       const theme = themeOf(place, sim.track.theme), sky = skyFor(theme, weather), env = renderer.setSky(sky);
-      photographed = theme.photos; surfaces.photos.snowFrom.value = theme.snowFrom || 1e9;
+      photographed = theme.photos; surfaces.photos.snowFrom.value = theme.snowFrom || 1e9; surfaces.photos.snowTo.value = theme.snowTo || 1e9;
       drawn = 0;
       cockpit.light(sky, env);
       wet = weather.sky === 'rain';
@@ -190,7 +190,7 @@ export function createStage(canvas, scenery) {
       const deep = opts.deepRuts !== false && (sim.track.surf === 'dirt' || !!sim.track.rocks);
       if (deep !== track.land.soft) track.land.soften(deep);
       hollows.follow(state.soil?.map, pose, (x, y) => terrainAt(sim.track, x, y, state.gi).h);
-      life.update(state, pose, dt, !still && opts.ambience !== false);
+      life.update(state, pose, dt, !still && opts.ambience !== false, hills?.height);
       surfaces.move(dt, still ? 0 : sound.mood, still ? 0 : state.sp);
       surfaces.lamps(Math.max(lamps, gloom), pose, state.car.len, shown?.meta.dims, !still && (state.braking || state.cd > 0), sim.params.kit?.on.includes('bar'), towing.behind(pose));
       if (state.rope && !rope) { rope = {}; import('./render/accessories/rope.js').then(m => { rope = m.createRope(kinds); renderer.scene.add(rope.group); }).catch(e => { rope = undefined; console.info('No rope', e); }); }

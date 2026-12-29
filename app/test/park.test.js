@@ -11,6 +11,7 @@ import { miles, waymarks } from '../src/world/build/waymarks.js';
 import { trailMark } from '../src/world/trail-marks.js';
 import { buildWorld } from '../src/world/build/scene.js';
 import cascades from '../data/trees-cascades.json' with { type: 'json' };
+import rockies from '../data/trees-rockies.json' with { type: 'json' };
 import trees from '../data/trees.json' with { type: 'json' };
 import { SQUEEZE } from '../src/physics/east.js';
 import { trackQuery } from '../src/physics/track.js';
@@ -139,8 +140,8 @@ test('trail markers: every trail that is long enough has them, they stand beside
   const edge = half => trailMark(half, half); assert.equal(edge(2.4), edge(4.6)); // the edge has one number, however wide the trail is
 });
 test('trees and trucks stand on the ground, off the trails and off the Surface Lab', () => {
-  const { sim, park } = begin('ford_bronco_4dr_2022', 'meadow', 3), world = buildWorld({ key: 'park', track: sim.track, pad: sim.pad }), kinds = new Set([...trees.kinds, ...cascades.kinds].map(k => k.id));
-  for (const set of [undefined, 'cascades']) { const n = world.trees.filter(t => t.set === set).length; assert.ok(n > 4000 && n < 24000, `${n} trees and bushes`); } // each set is drawn by itself
+  const { sim, park } = begin('ford_bronco_4dr_2022', 'meadow', 3), world = buildWorld({ key: 'park', track: sim.track, pad: sim.pad }), kinds = new Set([...trees.kinds, ...cascades.kinds, ...rockies.kinds].map(k => k.id));
+  for (const set of [undefined, 'cascades', 'rockies']) { const n = world.trees.filter(t => t.set === set).length; assert.ok(n > 4000 && n < 24000, `${n} trees and bushes`); } // each set is drawn by itself
   for (const t of world.trees) {
     assert.ok(kinds.has(t.kind), t.kind);
     const p = park.near(t.x / M, t.z / M), h = sim.track.elev.f(t.x, t.z);
