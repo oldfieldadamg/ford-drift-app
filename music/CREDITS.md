@@ -1,6 +1,24 @@
-# Credits: songs from Pixabay Music
+# Credits: songs on the radio
 
-All tracks are from Pixabay Music under the Pixabay Content License (https://pixabay.com/service/license-summary/): free to use in the game, no credit required. Credits kept here anyway.
+## music/lobby: smooth jazz by Kevin MacLeod
+
+**Music by Kevin MacLeod ([incompetech.com](https://incompetech.com)), licensed under [Creative Commons: By Attribution 4.0](https://creativecommons.org/licenses/by/4.0/).** This license requires the credit: keep it here and in the tags of the files. Changed for the game: loudness (all lobby songs are about equally loud) and bit rate.
+
+| Title | Length | Source |
+|---|---|---|
+| Smooth Lovin | 4:19 | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Smooth%20Lovin.mp3 |
+| Bossa Antigua | 4:43 | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Bossa%20Antigua.mp3 |
+| Lobby Time | 3:13 | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Lobby%20Time.mp3 |
+| Cool Vibes | 3:38 | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Cool%20Vibes.mp3 |
+| Airport Lounge | 5:08 | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Airport%20Lounge.mp3 |
+| Backbay Lounge | 4:27 | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Backbay%20Lounge.mp3 |
+| Jazz Brunch | 5:23 | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Jazz%20Brunch.mp3 |
+| Apero Hour | 4:43 | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Apero%20Hour.mp3 |
+| Backed Vibes (clean) | 3:48 | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Backed%20Vibes%20Clean.mp3 |
+
+## Songs from Pixabay Music
+
+All tracks below are from Pixabay Music under the Pixabay Content License (https://pixabay.com/service/license-summary/): free to use in the game, no credit required. Credits kept here anyway.
 
 'Content ID' = the artist registered the track with YouTube Content ID. Using it in the game is fine, but a gameplay video posted to YouTube may get a claim that the uploader has to clear on Pixabay.
 
@@ -17,12 +35,12 @@ All tracks are from Pixabay Music under the Pixabay Content License (https://pix
 | Jazz Funk Groove Instrumental | ArtManzh | 4:48 | yes | https://pixabay.com/music/smooth-jazz-jazz-funk-groove-instrumental-222618/ |
 | City Pop | SolvikMusic | 3:00 | yes | https://pixabay.com/music/synth-pop-city-pop-627077/ |
 | Left to Right | AudioCoffee | 1:52 | yes | https://pixabay.com/music/funk-left-to-right-139368/ |
+| Acid Jazz Groove | alex-morgan | 2:59 | yes | https://pixabay.com/music/cafe-acid-jazz-groove-517096/ |
 
-## music/lobby (menu music, needs a v4.8 code change)
+## music/lobby (menu music; made quieter for the game)
 
 | Title | Artist | Length | Content ID | Page |
 |---|---|---|---|---|
-| Acid Jazz Groove | alex-morgan | 2:59 | yes | https://pixabay.com/music/cafe-acid-jazz-groove-517096/ |
 | Kickn Back | u_ws28pxievn | 3:11 | no | https://pixabay.com/music/modern-jazz-kickn-back-176243/ |
 | Jazz Fusion Smooth Coffee Shop | alex-morgan | 3:08 | yes | https://pixabay.com/music/electronic-jazz-fusion-smooth-coffee-shop-560066/ |
 
