@@ -9,7 +9,7 @@ import { hasBoost, incline, lowRange, readouts, revs } from './readouts.js';
 const LAYOUTS = ['clean', 'top', 'min', 'classic'];
 const HEAT = { cold: '#7fb7ff', good: '#7fe08a', hot: '#ff6b4a' };
 const CONTROLS = '#touch :is(.tb, .tbar, button)', OTHERS = '#hud > .hp:not(#hSlip, #hChain, #hTyres), #hMap, #hTree'; // what the readouts beside the car keep away from
-const CHAIN = /^(BANKED|CHAIN LOST|CLUTCH KICK)/, KNOWN = ['DRIFT SCORE', 'RACE', 'TIME ATTACK', 'TIME']; // news that stands beside the car, and labels that say nothing new
+const CHAIN = /^(BANKED|CHAIN LOST|CLUTCH KICK)/, KNOWN = ['DRIFT SCORE', 'RACE', 'TIME TRIAL', 'PRACTICE', 'TIME']; // news that stands beside the car, and labels that say nothing new
 export const layoutOf = opts => (LAYOUTS.includes(opts.hudStyle) ? opts.hudStyle : 'clean');
 
 export function createHud(root) {

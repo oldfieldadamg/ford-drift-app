@@ -10,7 +10,7 @@ import { v26Ensure } from './settings.js';
 import { clamp } from './util.js';
 
 /** Race types, plus the two kinds of loose ground: each has its own drive mode. */
-export const TUNE_FOR = { drift: 'Drift', offroad: 'Off-road park', dirt: 'Dirt tracks', ta: 'Time attack', race: 'Race', drag: 'Drag strip' };
+export const TUNE_FOR = { drift: 'Drift', offroad: 'Off-road park', dirt: 'Dirt tracks', ta: 'Time trial', race: 'Race', drag: 'Drag strip' };
 const NAMES = { drift: 'Drift', offroad: 'Off-road', dirt: 'Dirt', ta: 'Sport / Track', race: 'Sport / Track', drag: 'Drag' };
 const MOST = 8, LONGEST = 24, DEFS = Object.fromEntries(PARAM_DEFS.map(d => [d.k, d]));
 const tidy = name => String(name || '').trim().slice(0, LONGEST), same = (a, b) => a.toLowerCase() === b.toLowerCase();

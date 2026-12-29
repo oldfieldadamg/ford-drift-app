@@ -1,0 +1,6 @@
+/* The colours of the menus, panels and questions: blue on-road, earth off-road (.off on the page, from menu.js). Triplets are for rgb(var(--ink)/.8). */
+:root, .start .on { --ink: 6 12 28; --fill: 20 33 63; --hot: 28 98 201; --rim: 110 150 225; --a: #1c62c9; --al: #8fbcff; --ad: #1b3566; --lit: #4aa3ff; --ctl: #14213f; --edge: #41598c; --rule: #24365c; --deep: #0b1630; --soft: #a9bad8; --pale: #d3e2ff; --line: rgb(var(--rim)/.32); }
+:root.off, .start .off { --ink: 24 16 10; --fill: 58 42 28; --hot: 158 74 28; --rim: 222 178 122; --a: #9c4a1a; --al: #f2bd7f; --ad: #54351c; --lit: #e39a45; --ctl: #35271a; --edge: #86684a; --rule: #4b3827; --deep: #20160e; --soft: #d2bfa6; --pale: #f4e6d2; --line: rgb(var(--rim)/.3); }
+/* Behind the pages: outlines of circuits, or the height lines of a map (tools/flair.py). Fetched when a page is first seen. */
+#menu { --flair: url(../../data/flair/on.svg); }
+.off #menu { --flair: url(../../data/flair/off.svg); }

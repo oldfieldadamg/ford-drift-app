@@ -54,7 +54,7 @@ export function unused(sim) {
   const list = tyres ? ['oversteer', 'steerRate', 'yawResp'] : []; // there the tyres and the weight decide how the car turns
   if (tyres && drift && P.drive === 'awd') list.push('awdF');
   if (tyres && drift && dirt) list.push('grip');
-  return { list, aids: !drift && (!dirt || mode === 'drag'), setup: tyres || (!dirt && !drift), where: `${drift ? 'Drift' : 'this race type'}${dirt ? ' on dirt' : ''}` };
+  return { list, aids: !drift && (!dirt || mode === 'drag'), setup: tyres || (!dirt && !drift), where: `${drift ? 'Drift' : 'this game type'}${dirt ? ' on dirt' : ''}` };
 }
 
 /** sim: from createState(). Everything is about the car in use unless a car id is given. */
