@@ -155,7 +155,8 @@ async function garage() {
   await page.evaluate(() => { document.querySelector('dialog[open]')?.close(); game.menu.show('garage'); });
   await page.waitForSelector('.car b');
   const cars = await page.locator('.car b').allTextContents(), using = () => page.evaluate(() => game.sim.car.id), pick = id => page.evaluate(k => document.querySelector(`[data-key="car-${k}"]`).click(), id);
-  check('own cars are in the garage', cars.length === Object.keys(CARS).length + 2 && cars.includes('My car'), cars.slice(Object.keys(CARS).length).join(', '));
+  const road = await page.evaluate(ids => ids.filter(id => document.querySelector(`[data-key="car-${id}"]`)), Object.keys(CARS));
+  check('own cars are in the garage of the half where they can drive', road.length === Object.keys(CARS).length - 2 && cars.length === road.length + 2 && cars.includes('My car'), `${road.length} road cars, ${cars.slice(road.length).join(', ')}`);
   await pick('mine');
   await page.waitForFunction(() => game.sim.car.id === 'mine', null, { timeout: 20000 }).catch(() => {});
   await page.waitForFunction(() => !document.querySelector('#menu.busy'));

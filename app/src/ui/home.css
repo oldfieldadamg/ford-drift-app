@@ -51,6 +51,7 @@
   .halves section::after, .halves .off::after { inset: 0; height: auto; }
   #menu .halves button { inset: 0 auto 0 0; width: calc(var(--cut) * 100cqw - var(--lean)); height: auto; padding-bottom: var(--base); padding-right: 8px; }
   #menu .halves .off button { inset: 0 0 0 auto; width: calc((1 - var(--cut)) * 100cqw - var(--lean)); height: auto; padding-left: 26px; padding-right: var(--right); }
+  #menu .start nav { margin-right: 0; }
   .halves b { font-size: 46px; }
   .halves .about { margin-top: 4px; }
   .halves .go { min-height: 44px; margin-top: 10px; }

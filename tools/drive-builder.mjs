@@ -111,7 +111,7 @@ async function byMouse({ newPage, origin, check, shots }) {
   await page.click(press('b-back'));
   await page.waitForTimeout(300);
   const left = await saved();
-  check('deleting the picked track leaves a menu that works', !left.custom[id] && left.track === 'fair' && await page.textContent(press('start')) === 'START' && await page.evaluate(() => localStorage.getItem('ford_racing_drift_v2')) === live, left.track);
+  check('deleting the picked track leaves a menu that works, in the same half', !left.custom[id] && left.track === 'offroad' && await page.textContent(press('start')) === 'START' && await page.evaluate(() => localStorage.getItem('ford_racing_drift_v2')) === live, left.track);
   check('no errors in the Track Builder', !problems.length, problems.slice(0, 2).join(' | ') || 'none');
   await page.close();
   await shared(link, { newPage, check });

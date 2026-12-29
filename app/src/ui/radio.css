@@ -41,6 +41,7 @@ body.touchui .songcard b { font-size: 13px; }
 .songs small { flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--soft); }
 .songs [aria-pressed=true] small { color: #fff; }
 @media (orientation: portrait) { .inmenu .songcard { bottom: calc(70% + 10px); } }
+@media (orientation: portrait) and (max-height: 700px) { .inmenu .songcard { bottom: calc(77% + 8px); } }
 @media (max-height: 520px) and (orientation: landscape) { .inmenu .songcard { bottom: auto; top: 12px; max-width: calc(42vw - 24px - max(12px, env(safe-area-inset-right))); } .songs { max-height: none; } }
 @media (max-width: 620px) and (orientation: landscape) { body:not(.touchui):has(#note.show) .songcard { visibility: hidden; } } /* no room beside a message */
 body:not(.touchui):has(#hTree:not([hidden])):has(#note.show) .songcard { visibility: hidden; } /* a drag run: the message goes first */
