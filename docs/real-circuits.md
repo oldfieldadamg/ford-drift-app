@@ -32,6 +32,7 @@ Kinds of trees: `docs/trees.md`. Pieces such as flags, marshal posts and lorries
 | Red Bull Ring | 4,307 | 4,318 | 63.3 | 63.5 |
 | Laguna Seca | 3,598 | 3,602 | 54.9 | |
 | Road Atlanta | 4,084 | 4,088 | 37.5 | |
+| M1 Concourse (new, `docs/m1-concourse.md`) | - | 2,289 | 7.0 | |
 | Tsukuba | 2,093 | 2,045 | 5.2 | |
 | Lydden Hill | 1,459 | "1 mile" | 30.8 | |
 | Ebisu Kita / Nishi | 944 / 1,916 | | 30.5 / 38.3 | |

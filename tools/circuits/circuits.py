@@ -12,16 +12,17 @@ from dem import heights
 from overlay import rings
 M=10.17; EDGE=1600; OUT=__file__.rsplit('/tools/',1)[0]+'/app/data/tracks/'
 JP=('suzuka','tsukuba','ebisu')
-W={'woodward':14.6,'ddc':9,'suzuka':12,'spa':10,'nurb':12,'brands':9.5,'zandvoort':10,'rbring':12,'ebisukita':9,'ebisunishi':10,'tsukuba':11,'laguna':12.5,'roadatlanta':12,'lydden':10}
-LIDAR={'laguna':'USGS 3DEP lidar','roadatlanta':'USGS 3DEP lidar','ddc':'USGS 3DEP lidar','woodward':'USGS 3DEP lidar','rbring':'BEV Austria, ALS-DTM (CC BY 4.0)','zandvoort':'AHN Netherlands (CC0)','nurb':'GeoBasis-DE / LVermGeoRP 2026, dl-de/by-2-0, www.lvermgeo.rlp.de, processed','spa':'Service public de Wallonie (SPW), Relief de la Wallonie, MNT 2021-2022 (CC BY 4.0), processed','suzuka':'GSI Tiles of the Geospatial Information Authority of Japan, processed','brands':'Environment Agency lidar in AWS Terrain Tiles','lydden':'Environment Agency lidar in AWS Terrain Tiles'}
+W={'m1concourse':9,'woodward':14.6,'ddc':9,'suzuka':12,'spa':10,'nurb':12,'brands':9.5,'zandvoort':10,'rbring':12,'ebisukita':9,'ebisunishi':10,'tsukuba':11,'laguna':12.5,'roadatlanta':12,'lydden':10}
+LIDAR={'laguna':'USGS 3DEP lidar','roadatlanta':'USGS 3DEP lidar','ddc':'USGS 3DEP lidar','woodward':'USGS 3DEP lidar','m1concourse':'USGS 3DEP lidar (Oakland County, spring 2017)','rbring':'BEV Austria, ALS-DTM (CC BY 4.0)','zandvoort':'AHN Netherlands (CC0)','nurb':'GeoBasis-DE / LVermGeoRP 2026, dl-de/by-2-0, www.lvermgeo.rlp.de, processed','spa':'Service public de Wallonie (SPW), Relief de la Wallonie, MNT 2021-2022 (CC BY 4.0), processed','suzuka':'GSI Tiles of the Geospatial Information Authority of Japan, processed','brands':'Environment Agency lidar in AWS Terrain Tiles','lydden':'Environment Agency lidar in AWS Terrain Tiles'}
 for k_ in('tsukuba','ebisukita','ebisunishi'): LIDAR[k_]=LIDAR['suzuka']
 TOWN=('woodward',) # public roads: streets meet the road, no rails, nothing far from it
 def about(t,L,high):
     if t in TOWN: return dict(name='Woodward Avenue',desc=f'The home of the Dream Cruise, real size: Woodward from 13 to 14 Mile in Royal Oak, four lanes each way with a grass median. Up one side, around the turnaround and back down the other, {L/1609.34:.1f} miles in all. No clock and no finish.',stars=1,theme='ddc',real='US',rural=True,cruise=True,practice=True,tags=[],src=f'Roads and surroundings: OpenStreetMap contributors (ODbL). Heights of buildings: Overture Maps Foundation (ODbL). Heights of the ground: {LIDAR[t]}. Trees: Meta and WRI canopy height (CC BY 4.0).')
-    if t=='ddc': o=dict(name='DDC Handling Track',stars=3,theme='ddc',real='US'); say="Ford's own steering and handling course in Dearborn, as it really is: long sweepers, a tight infield and almost no slope."
+    if t=='m1concourse': o=dict(name='M1 Concourse',stars=3,theme='ddc',real='US'); say='Champion Motor Speedway on Woodward Avenue in Pontiac: two long straights between rows of private garages, a tight hairpin and a big loop around the skid pad.'
+    elif t=='ddc': o=dict(name='DDC Handling Track',stars=3,theme='ddc',real='US'); say="Ford's own steering and handling course in Dearborn, as it really is: long sweepers, a tight infield and almost no slope."
     else: o=json.load(open(__file__.rsplit('/tools/',1)[0]+'/app/test/live/circuits.json'))[t]; say=o['desc'].split('(+ kerbs). ')[1]
     r=dict(name=o['name'],desc=f"Real circuit, real size: {L/1000:.2f} km lap, about {W[t]:g} m wide, {high:.0f} m from its lowest to its highest point. {say}",stars=o['stars'],theme=o['theme'],real=o['real'],rural=True,src=f'Course and surroundings: OpenStreetMap contributors (ODbL). Heights: {LIDAR[t]}. Trees: Meta and WRI canopy height (CC BY 4.0).')
-    if t in('ddc','ebisunishi','lydden'): r['tags']=['race','drift']
+    if t in('ddc','ebisunishi','lydden','m1concourse'): r['tags']=['race','drift']
     if t=='ebisukita': r['tags']=['drift']
     return r
 def fill(a):
@@ -129,6 +130,8 @@ def things(t,site,w,hw,U,h,ground,org):
             if kind!='water': g=g.difference(wl.buffer(hw-.5))
             for p in polys(g):
                 if p.area>12: land.append([kind,[r5(p.exterior.coords[:-1])]+[r5(q.coords[:-1]) for q in p.interiors if Polygon(q).area>12]])
+    own=None
+    if t=='m1concourse': import m1_site; own=m1_site.beside(d,Nn,w,rings); land=[l for l in land if not own['old'](Polygon(np.array(l[1][0]).reshape(-1,2)/M+org).buffer(0))]; land+=[['paved',[r5(p.exterior.coords[:-1])]+[r5(q.coords[:-1]) for q in p.interiors]] for p in polys(own['paved'].difference(wl.buffer(hw-.5)).simplify(.2)) if p.area>12]
     V['land']=land
     # for tools/venues.mjs: where people camp and park, and the big wheel
     pl={'camp':[],'park':[],'wheel':[]}
@@ -141,6 +144,7 @@ def things(t,site,w,hw,U,h,ground,org):
     import os,fcntl
     with open(PL,'a+') as fp: fcntl.flock(fp,2); fp.seek(0); old=fp.read(); old=json.loads(old) if old else {}; old[t]=pl; fp.seek(0); fp.truncate(); fp.write(json.dumps(old,separators=(',',':'))+'\n')
     ways=[(e.get('tags',{}),LineString([Nn[q] for q in e['nodes'] if q in Nn])) for e in d if e['type']=='way' and sum(q in Nn for q in e['nodes'])>1]
+    if own: ways=own['ways'](ways)
     lanes=[]; inner=wl.buffer(hw-1.2); drawn=[]
     for tg,l in ways:
         hwy=tg.get('highway')
@@ -153,7 +157,7 @@ def things(t,site,w,hw,U,h,ground,org):
             half=min(9,int(tg['lanes'])*1.75) if tg.get('lanes','').isdigit() and 'link' not in hwy else 2.6 if tg.get('service')=='parking_aisle' else LINK[hwy]; g=l.difference(wl.buffer(hw-.6)); reach=FAR
         elif town and hwy=='footway' and tg.get('footway')=='sidewalk' and l.distance(wl)<60: half=.8; g=l.difference(wl.buffer(hw+.9)); reach=60
         elif hwy in ROADS:
-            half=float(tg['width'])/2 if tg.get('width','').replace('.','').isdigit() else ROADS[hwy]; g=l.difference(wl.buffer(hw+half+1)); reach=600
+            half=int(tg['lanes'])*1.75 if own and 'lanes' in tg else float(tg['width'])/2 if tg.get('width','').replace('.','').isdigit() else ROADS[hwy]; g=l.difference(wl.buffer(hw+half+1)); reach=600
         else: continue
         if g.distance(wl)>reach or half>9: continue
         paved=tg.get('surface','asphalt') in('asphalt','paved','concrete')
@@ -161,6 +165,7 @@ def things(t,site,w,hw,U,h,ground,org):
             if q.length<8 or wl.buffer(hw+.5).contains(q): continue
             q=q.simplify(.25 if race else .5); lanes.append([1 if race else 3 if hwy=='footway' else 0 if paved and hwy!='track' else 2,int(round(half*M)),r5(q.coords)])
             if hwy!='footway': drawn.append(q.buffer(half))
+    if own: V['site']=own['site'](r5); clearU=unary_union(drawn); drawn.append(own['paved'])
     V['lanes']=lanes; laneU=unary_union(drawn) if drawn else Point(0,0).buffer(.1)
     B=[];st=[];foot=[]
     def tall(tg,area):
@@ -178,11 +183,13 @@ def things(t,site,w,hw,U,h,ground,org):
             if p.area<12: continue
             if p.intersects(wl.buffer(hw+.5)): continue # over the road: a bridge
             foot.append(p)
+            if own and own['mine'](p): continue
             if seat and dist<220: st+=stand(p,w,tr,tg,r5)
             else: B.append([round(tall(tg,p.area)*10),{'roof':1,'garage':2,'garages':2,'industrial':3,'warehouse':3}.get(tg.get('building'),0),r5(p.exterior.coords[:-1])])
+    if own: foot+=own['more']
     V['buildings']=B; V['stands']=st; footU=unary_union(foot) if foot else Point(0,0).buffer(.1)
     BAR={'wall':0,'retaining_wall':0,'jersey_barrier':0,'guard_rail':1,'fence':2,'tyres':3,'yes':0,'hedge':4}; walls=[]; have=[]
-    clear=unary_union([wl.buffer(hw+1.2),laneU.buffer(-.6) if not laneU.is_empty else laneU]) if drawn else wl.buffer(hw+1.2)
+    clear=unary_union([wl.buffer(hw+1.2),clearU.buffer(-.6) if own else laneU.buffer(-.6) if not laneU.is_empty else laneU]) if drawn else wl.buffer(hw+1.2)
     for tg,l in ways:
         b=BAR.get(tg.get('barrier'))
         if b is None or l.distance(wl)>(110 if b!=2 else 60): continue

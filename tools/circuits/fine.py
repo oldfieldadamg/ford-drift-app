@@ -23,6 +23,7 @@ FILES={'laguna':('EPSG:26910',[U+f'CA_AZ_FEMA_R9_Lidar_2017_D18/TIFF/USGS_1M_10_
  'roadatlanta':('EPSG:26917',[U+f'GA_Statewide_2018_B18_DRRA/TIFF/USGS_1M_17_x{a}y{b}_GA_Statewide_2018_B18_DRRA.tif' for a in(23,24) for b in(378,379)]),
  'ddc':('EPSG:26917',[U+f'MI_WayneCo_2017/TIFF/USGS_one_meter_x31y{b}_MI_WayneCo_2017.tif' for b in(468,469)]),
  'woodward':('EPSG:26917',[U+f'MI_31Co_Oakland_2016/TIFF/USGS_one_meter_x{a}y{b}_MI_31Co_Oakland_2016.tif' for a in(31,32) for b in(471,472)]),
+ 'm1':('EPSG:26917',[U+'MI_31Co_Oakland_2016/TIFF/USGS_one_meter_x31y473_MI_31Co_Oakland_2016.tif']),
  'rbring':('EPSG:3035',['/vsicurl/https://data.bev.gv.at/download/ALS/DTM/20250915/ALS_DTM_CRS3035RES50000mN2650000E4650000.tif']),
  'nurb':('EPSG:25832',[]),'zandvoort':('EPSG:28992',[])}
 def run(site):
