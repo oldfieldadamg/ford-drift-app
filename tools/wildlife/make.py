@@ -1,5 +1,5 @@
 """The animals of the off-road tracks: app/data/wildlife.json, .bin and a picture for each coat. python3 tools/wildlife/make.py <folder>
-<folder> holds the four original files (docs/wildlife.md says where they come from): doe.glb, hawk-flying.glb, hawk-perched.glb, squirrel.glb. pip install numpy scikit-image scipy meshoptimizer pillow."""
+<folder> holds the four original files (docs/wildlife.md says where they come from): doe.glb, hawk-flying.glb, hawk-perched.glb, squirrel.glb. pip install numpy scikit-image scipy meshoptimizer pillow bpy."""
 import gzip, json, os, sys
 import numpy as np
 import meshoptimizer
@@ -10,7 +10,7 @@ import squirrel
 from glb import Glb, matrix_quat, rigid
 
 HERE = sys.argv[1]
-OUT = os.environ.get('OUT') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../app/data/wildlife')  # OUT and ONLY=runner,sitter: a quick trial elsewhere
+OUT = os.environ.get('OUT') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../app/data/wildlife')  # OUT and ONLY=one_squirrel: a quick trial elsewhere
 FRONT = np.array([[0, 0, 1], [0, 1, 0], [-1, 0, 0]], float)  # these files look along +z; the game's models along +x, with their right at +z
 os.makedirs(OUT, exist_ok=True)
 blob, meta = bytearray(), {}
@@ -229,36 +229,24 @@ def hawk():
 
 
 # ---------------------------------------------------------------- the squirrel
-def runner():
-    v, f = squirrel.shape()
-    f = simpler(v, f, .16, .02)
-    used = np.unique(f); v = v[used]; f = np.searchsorted(used, f)
+def one_squirrel():
+    """A found model that only sits, made into one that can move: squirrel.py."""
+    g = Glb(f'{HERE}/squirrel.glb')
+    node = next(i for i, x in enumerate(g.nodes) if 'mesh' in x)
+    v, n, uv, _, _, f, _ = parts(g, [node])
+    v, f, uv, w = squirrel.cut(v, uv, outwards(v, n, f))
+    sheet, uv = squirrel.paint(g.picture(0), v, f, uv, w)
+    sheet.resize((512, 576), Image.LANCZOS).save(f'{OUT}/squirrel.webp', quality=84, method=6)
     n = smooth_directions(v, f)
-    if (n * (v - v.mean(0)))[:, 1].sum() < 0:
-        f = f[:, ::-1]; n = -n
-    # Two sides, each seen from its own, next to each other in one picture: x along the animal, y up
-    S = 512
-    lo, hi = np.array([-36, -.5]), np.array([15, 15.5])
-    side = (n[f].sum(1)[:, 2] >= 0).astype(int)
-    keys, back = np.unique(np.column_stack([f.ravel(), np.repeat(side, 3)]), axis=0, return_inverse=True)
-    v, n, right = v[keys[:, 0]], n[keys[:, 0]], keys[:, 1]
-    f = back.reshape(-1, 3)
-    uv = np.column_stack([(v[:, 0] - lo[0]) / (hi[0] - lo[0]), (1 - (v[:, 1] - lo[1]) / (hi[1] - lo[1])) * .5 + right * .5])
-    # The coat is painted from the full shape, seen from both sides
-    fine, faces = squirrel.shape(.2)
-    fn = smooth_directions(fine, faces)
-    if (fn * (fine - fine.mean(0)))[:, 1].sum() < 0:
-        fn = -fn
-    paint = squirrel.coat(fine, fn)
-    sheet = np.zeros((S, S, 3))
-    gx, gy = np.meshgrid((np.arange(S) + .5) / S, (np.arange(S // 2) + .5) / (S // 2))
-    spots = np.column_stack([gx.ravel() * (hi[0] - lo[0]) + lo[0], (1 - gy.ravel()) * (hi[1] - lo[1]) + lo[1]])
-    for k, way in enumerate((-1, 1)):
-        m = fn[:, 2] * way > -.05
-        near, at = cKDTree(np.column_stack([fine[m][:, :2], -.02 * way * fine[m][:, 2]])).query(np.column_stack([spots, np.full(len(spots), -.12)]), 3)
-        sheet[k * S // 2:(k + 1) * S // 2] = (paint[m][at] * (1 / (near + .02))[..., None]).sum(1).reshape(S // 2, S, 3) / (1 / (near + .02)).sum(1).reshape(S // 2, S, 1)
-    Image.fromarray((np.clip(sheet, 0, 1) * 255).astype(np.uint8)).save(f'{OUT}/squirrel-runs.webp', quality=84, method=6)
-    joints, weights = squirrel.weights(v)
+    if (n * (v - v.mean(0))).sum() < 0:
+        n = -n
+    # Corners that share a point and a place in the picture are one point of ours
+    _, first, back = np.unique(np.round(np.column_stack([f.ravel(), uv.reshape(-1, 2) * 8192])), axis=0, return_index=True, return_inverse=True)
+    at = f.ravel()[first]; f = back.ravel().reshape(-1, 3)
+    v, n, w, uv = (v[at] - [0, squirrel.LOW, 0]) * squirrel.K / 100, n[at], w[at], uv.reshape(-1, 2)[first]
+    f = simpler(v, f, .15, .03)
+    used = np.unique(f); v, n, w, uv = v[used], n[used], w[used], uv[used]; f = np.searchsorted(used, f)
+    best = np.argsort(-w, 1)[:, :4]; got = np.take_along_axis(w, best, 1); got[got < .02] = 0
     bones = [(b, None if p is None else squirrel.NAMES.index(p), np.array(at) / 100) for b, (p, at) in squirrel.BONES.items()]
     clips = {}
     for name, (how, count, secs, metres) in squirrel.CLIPS.items():
@@ -271,48 +259,10 @@ def runner():
             flip = (turns[k] * turns[k - 1]).sum(-1) < 0
             turns[k][flip] *= -1
         clips[name] = (moves, turns, secs, metres)
-    write('squirrel', v / 100, n, uv, joints, weights, [f, simpler(v, f, .35, .06)], bones, clips)
+    write('squirrel', v, n, uv, best, got, [f, simpler(v, f, .28, .08)], bones, clips)
 
 
-def sitter():
-    """The squirrel that sits and eats: a found model without a skeleton, which gets a small one here."""
-    g = Glb(f'{HERE}/squirrel.glb')
-    node = next(i for i, x in enumerate(g.nodes) if 'mesh' in x)
-    v, n, uv, _, _, f, _ = parts(g, [node])
-    if v[:, 0].max() < v[:, 2].max() and abs(v[:, 0]).max() < .6:
-        raise SystemExit('the squirrel looks another way')
-    keys, back = np.unique(np.round(np.column_stack([v, uv]), 5), axis=0, return_index=True)[1], None
-    f = simpler(v, outwards(v, n, f), .115, .05)
-    used = np.unique(f); v, n, uv = v[used], n[used], uv[used]; f = np.searchsorted(used, f)
-    print('sitter', v.min(0), v.max(0))
-    x, y, z = v.T
-    ease = lambda t: np.clip(t, 0, 1) ** 2 * (3 - 2 * np.clip(t, 0, 1))
-    # in the units of the file: nose at x = 0.95, ground at y = -0.79
-    joints_at = {'base': (None, (-.15, -.5, 0)), 'chest': (0, (.05, -.25, 0)), 'head': (1, (.45, .08, 0)), 'arms': (1, (.42, -.3, 0)), 'tail1': (0, (-.45, -.35, 0)), 'tail2': (4, (-.75, .15, 0)), 'tail3': (5, (-.45, .6, 0))}
-    tail = ease((-x - .28 + .55 * np.clip(y - .15, 0, 1)) / .12) * (x < .2)
-    tail = np.where((y > .2) & (x < .1 + .45 * np.clip(y - .3, 0, .3)), 1, tail)
-    head = ease((x - .42 + .35 * (y + .05)) / .16) * (y > -.16) * (1 - tail)
-    arms = ease((x - .40) / .12) * (y <= -.16) * (y > -.45) * (1 - tail)
-    chest = ease((y + .45) / .35) * (1 - tail)
-    t3, t2 = ease((y - .42) / .25) * tail, ease((y + .1) / .3) * tail
-    w = np.column_stack([1 - np.maximum(chest, tail), chest * (1 - np.maximum(head, arms)), head, arms, tail - np.maximum(t2, t3), np.maximum(t2, t3) - t3, t3]).clip(0)
-    best = np.argsort(-w, 1)[:, :4]; got = np.take_along_axis(w, best, 1)
-    size = .165
-    low = y.min()
-    bones = [(b, p, (np.array(at) - [0, low, 0]) * size) for b, (p, at) in joints_at.items()]
-    turn, clips, N = squirrel.about, {}, 48
-    turns = []
-    for k in range(N):
-        t = k / N
-        nib = np.sin(2 * np.pi * t * 14) * (1 if t < .62 else 0)
-        flick = np.exp(-((t - .8) / .03) ** 2) + np.exp(-((t - .87) / .03) ** 2)
-        m = [np.eye(3), turn('z', .012 * np.sin(2 * np.pi * t * 4)), turn('z', .02 * nib + (.0 if t < .62 else .07)), turn('z', .035 * np.sin(2 * np.pi * t * 14 + 1) * (t < .62)), turn('z', .02 * np.sin(2 * np.pi * t)), turn('z', -.10 * flick), turn('z', -.20 * flick)]
-        turns.append(matrix_quat(np.array(m)))
-    g.picture(0).convert('RGB').resize((512, 512), Image.LANCZOS).save(f'{OUT}/squirrel-sits.webp', quality=82, method=6)
-    write('sitter', (v - [0, low, 0]) * size, n, uv, best, got, [f, simpler(v, f, .35, .08)], bones, {'eat': ([(0, 0, 0)] * N, np.array(turns), 6, 0)})
-
-
-for what in (deer, hawk, runner, sitter):
+for what in (deer, hawk, one_squirrel):
     if not os.environ.get('ONLY') or what.__name__ in os.environ['ONLY']:
         what()
 data = gzip.compress(bytes(blob), 9, mtime=0)

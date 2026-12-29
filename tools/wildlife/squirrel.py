@@ -1,116 +1,152 @@
-"""Our own running squirrel: its shape from rounded cones that melt into each other, its skeleton, its coat and how it moves. Used by make.py.
+"""The squirrel: one shape for everything it does. It comes from a found model that only sits (docs/wildlife.md); here its tail is cut free from its back, it gets a skeleton, and its movements are worked out. Used by make.py.
 
-Centimetres, x forward, y up, z to the right. Sizes of an adult western gray squirrel (about 28 cm without the tail; the tail as long again).
-How it runs: the half-bound of squirrels, in which the hind feet push off together and the front feet land one after the other
-(Hildebrand 1977, "Analysis of asymmetrical gaits"). The numbers of each movement are our own, set by eye against films."""
+Centimetres, x forward, y up, z to its right. How it runs: the half-bound of squirrels, in which the hind feet push off together and the front feet land one after the other
+(Hildebrand 1977, "Analysis of asymmetrical gaits"). The numbers of each movement are our own, set by eye against films. Needs Blender's module: pip install bpy."""
 import numpy as np
-from skimage.measure import marching_cubes
+from PIL import Image, ImageFilter
 
 SIDES = {'L': -1, 'R': 1}
-# bone: (parent, where its joint is)
-BONES = {'hips': (None, (-5.0, 7.4, 0)), 'spine': ('hips', (-2.0, 7.7, 0)), 'chest': ('spine', (2.5, 7.5, 0)), 'neck': ('chest', (6.4, 7.6, 0)), 'head': ('neck', (9.0, 9.0, 0)),
-         'tail1': ('hips', (-8.2, 7.6, 0)), 'tail2': ('tail1', (-13, 8.4, 0)), 'tail3': ('tail2', (-18, 9.2, 0)), 'tail4': ('tail3', (-23, 9.8, 0)), 'tail5': ('tail4', (-28, 10, 0))}
+K, LOW = 16.5, -.788  # the file's units to cm, and where its ground is
+# bone: (parent, where its joint is in the file's units, sitting)
+JOINTS = {'hips': (None, (-.20, -.42, 0)), 'spine': ('hips', (-.12, -.16, 0)), 'chest': ('spine', (.10, .0, 0)), 'neck': ('chest', (.36, .07, 0)), 'head': ('neck', (.53, .10, 0)),
+          'tail1': ('hips', (-.30, -.60, 0)), 'tail2': ('tail1', (-.52, -.44, 0)), 'tail3': ('tail2', (-.66, -.15, 0)), 'tail4': ('tail3', (-.70, .16, 0)), 'tail5': ('tail4', (-.58, .42, 0)), 'tail6': ('tail5', (-.32, .53, 0))}
+ENDS = {'head': (.92, -.04, 0), 'tail6': (.12, .56, 0)}
 for s, z in SIDES.items():
-    BONES.update({f'arm{s}': ('chest', (5.4, 6.4, 1.7 * z)), f'fore{s}': (f'arm{s}', (3.9, 3.7, 2.1 * z)), f'hand{s}': (f'fore{s}', (5.0, 1.1, 2.0 * z)),
-                  f'thigh{s}': ('hips', (-5.2, 6.6, 1.9 * z)), f'shin{s}': (f'thigh{s}', (-1.9, 4.3, 3.0 * z)), f'foot{s}': (f'shin{s}', (-6.3, 1.9, 2.8 * z))})
+    JOINTS.update({f'arm{s}': ('chest', (.30, -.10, .20 * z)), f'fore{s}': (f'arm{s}', (.37, -.32, .20 * z)), f'hand{s}': (f'fore{s}', (.65, -.27, .13 * z)),
+                   f'thigh{s}': ('hips', (-.10, -.36, .20 * z)), f'shin{s}': (f'thigh{s}', (.21, -.42, .28 * z)), f'foot{s}': (f'shin{s}', (-.08, -.735, .24 * z))})
+    ENDS.update({f'hand{s}': (.86, -.31, .07 * z), f'foot{s}': (.36, -.77, .32 * z)})
+BONES = {b: (p, (x * K, (y - LOW) * K, z * K)) for b, (p, (x, y, z)) in JOINTS.items()}
 NAMES = list(BONES)
-# (bone, from, to, thick there, thick here, how flat upwards, how flat sideways)
-CONES = [('hips', (-6.0, 7.1, 0), (-2.4, 7.7, 0), 3.8, 4.0, 1, .92), ('spine', (-2.4, 7.5, 0), (2.4, 7.5, 0), 3.7, 3.4, 1, .92), ('chest', (2.4, 7.3, 0), (6.2, 7.5, 0), 3.4, 2.9, 1, .9),
-         ('neck', (6.0, 7.8, 0), (9.0, 9.4, 0), 2.7, 2.3, 1, 1), ('head', (9.4, 9.9, 0), (11.2, 9.6, 0), 2.65, 2.2, 1, .94), ('head', (11.4, 9.2, 0), (13.3, 8.4, 0), 1.75, .8, 1, .95),
-         ('tail1', (-8.0, 7.6, 0), (-13, 8.4, 0), 1.3, 3.0, .75, 1.15), ('tail2', (-13, 8.4, 0), (-18, 9.2, 0), 3.0, 3.7, .86, 1.2), ('tail3', (-18, 9.2, 0), (-23, 9.8, 0), 3.7, 3.9, .88, 1.2), ('tail4', (-23, 9.8, 0), (-28, 10, 0), 3.9, 3.3, .86, 1.2), ('tail5', (-28, 10, 0), (-32, 10, 0), 3.3, 1.3, .8, 1.15)]
-for s, z in SIDES.items():
-    CONES += [('head', (9.5, 11.9, 1.5 * z), (9.3, 14.3, 2.1 * z), 1.0, .55, 1, .5), (f'arm{s}', (5.4, 6.2, 1.7 * z), (3.9, 3.7, 2.1 * z), 1.5, .95, 1, 1), (f'fore{s}', (3.9, 3.7, 2.1 * z), (5.0, 1.2, 2.0 * z), .85, .55, 1, 1), (f'hand{s}', (5.0, 1.0, 2.0 * z), (6.8, .45, 2.0 * z), .55, .36, 1, 1),
-              (f'thigh{s}', (-5.0, 6.2, 1.9 * z), (-2.1, 4.6, 2.8 * z), 3.4, 2.1, 1, .78), (f'shin{s}', (-1.9, 4.3, 3.0 * z), (-6.2, 2.0, 2.8 * z), 1.3, .7, 1, 1), (f'foot{s}', (-6.2, 1.7, 2.8 * z), (-1.4, .45, 3.0 * z), .66, .44, 1, 1)]
+# Between tail and back, seen from the side: here the two have grown together in the file
+GAP = np.array([(-.10, .27), (-.17, .20), (-.25, .105), (-.325, .01), (-.375, -.09), (-.402, -.2), (-.395, -.3), (-.372, -.38)])
 
 
-def far(p, cone):
-    _, a, b, ra, rb, up, side = cone
-    a, b, flat = np.array(a), np.array(b), np.array([1, up, side])
-    ab = b - a
-    t = np.clip(((p - a) @ ab) / (ab @ ab), 0, 1)
-    d = np.linalg.norm((p - a - t[..., None] * ab) / flat, axis=-1) - (ra + (rb - ra) * t)
-    return d * min(up, side, 1)
+# ---------------------------------------------------------------- its shape
+def along(points, n):
+    t = np.r_[0, np.cumsum(np.linalg.norm(np.diff(points, axis=0), axis=1))]
+    at = np.linspace(0, t[-1], n)
+    return np.column_stack([np.interp(at, t, points[:, 0]), np.interp(at, t, points[:, 1])])
 
 
-def melted(p, k=.55):
-    d = np.stack([far(p, c) for c in CONES])
-    return -k * np.log(np.exp(-np.clip(d, -40, 40) / k).sum(0))
+def cut(v, uv, f):
+    """The tail freed from the back with a thin curved blade. Returns points, triangles, the place in the picture of each corner (-1 on the cut) and how much each bone moves each point."""
+    import bpy, bmesh  # in this order
+    to = lambda p: (p[0], -p[2], p[1])  # Blender's axes
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    here = bpy.context.scene.collection
+
+    def add(name, points, faces, places):
+        m = bpy.data.meshes.new(name)
+        m.from_pydata([to(p) for p in points], [], faces)
+        m.uv_layers.new(name='uv').data.foreach_set('uv', np.broadcast_to(places, (len(m.loops), 2)).astype('f').ravel())
+        b = bmesh.new(); b.from_mesh(m); bmesh.ops.triangulate(b, faces=b.faces); bmesh.ops.recalc_face_normals(b, faces=b.faces); b.to_mesh(m); b.free()
+        o = bpy.data.objects.new(name, m); here.objects.link(o)
+        return o
+
+    _, first, back = np.unique(np.round(v, 5), axis=0, return_index=True, return_inverse=True)
+    whole = add('squirrel', v[first], back.ravel()[f].tolist(), uv[f].reshape(-1, 2))
+    p = along(GAP, 28)
+    d = np.gradient(p, axis=0); d /= np.linalg.norm(d, axis=1, keepdims=True)
+    side = np.column_stack([-d[:, 1], d[:, 0]]) * np.r_[np.full(27, .012), .004][:, None]
+    ring = np.vstack([p + side, (p - side)[::-1]]); n = len(ring); deep = np.linspace(-.6, .6, 25)
+    faces = [(k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i) for k in range(24) for i in range(n)] + [tuple(range(n))[::-1], tuple(range(24 * n, 25 * n))]
+    blade = add('blade', [(x, y, z) for z in deep for x, y in ring], faces, (-1, -1))
+    how = whole.modifiers.new('cut', 'BOOLEAN'); how.operation, how.object, how.solver = 'DIFFERENCE', blade, 'EXACT'
+    m = bpy.data.meshes.new_from_object(whole.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    b = bmesh.new(); b.from_mesh(m); bmesh.ops.triangulate(b, faces=b.faces); bmesh.ops.remove_doubles(b, verts=b.verts, dist=1e-5)
+    todo, parts = set(b.verts), []
+    while todo:  # crumbs of the cut are left out
+        part = [todo.pop()]
+        for x in part:
+            for e in x.link_edges:
+                y = e.other_vert(x)
+                if y in todo:
+                    todo.remove(y); part.append(y)
+        parts.append(part)
+    parts.sort(key=len)
+    bmesh.ops.delete(b, geom=[x for q in parts[:-1] for x in q], context='VERTS')
+    b.to_mesh(m); b.free()
+    o = bpy.data.objects.new('cut', m); here.objects.link(o)
+
+    # The skeleton, and Blender's "bone heat": how much each bone moves each point
+    rig = bpy.data.armatures.new('rig'); r = bpy.data.objects.new('rig', rig); here.objects.link(r)
+    bpy.context.view_layer.objects.active = r; bpy.ops.object.mode_set(mode='EDIT')
+    chain = dict(zip(['hips', 'spine', 'chest', 'neck'], ['spine', 'chest', 'neck', 'head']))
+    for name, (_, at) in JOINTS.items():
+        e = rig.edit_bones.new(name); kid = chain.get(name) or next((k for k, (up, _) in JOINTS.items() if up == name), None)
+        e.head, e.tail = to(at), to(JOINTS[kid][1] if kid else ENDS[name])
+    bpy.ops.object.mode_set(mode='OBJECT'); o.select_set(True); r.select_set(True)
+    bpy.ops.object.parent_set(type='ARMATURE_AUTO')
+    weights = np.zeros((len(m.vertices), len(NAMES))); bone = {g.index: NAMES.index(g.name) for g in o.vertex_groups}
+    for i, x in enumerate(m.vertices):
+        for g in x.groups:
+            weights[i, bone[g.group]] = g.weight
+    assert weights.sum(1).min() > 0, 'Blender found no weights: move the end of the blade (GAP) a little'
+    at = np.empty(len(m.vertices) * 3, 'f'); m.vertices.foreach_get('co', at); at = at.reshape(-1, 3)
+    corner = np.empty(len(m.loops), 'i'); m.loops.foreach_get('vertex_index', corner)
+    place = np.empty(len(m.loops) * 2, 'f'); m.uv_layers['uv'].data.foreach_get('uv', place)
+    v, f, uv, w = np.column_stack([at[:, 0], at[:, 2], -at[:, 1]]).astype(float), corner.reshape(-1, 3), place.reshape(-1, 3, 2).astype(float), weights / weights.sum(1, keepdims=True)
+    # The two sides of the cut are flat: they are rounded, as tail and back are
+    line = along(GAP, 60); d = np.gradient(line, axis=0); d /= np.linalg.norm(d, axis=1, keepdims=True); out = np.column_stack([-d[:, 1], d[:, 0]])  # out: from the back to the tail or the other way round
+    flat = np.ones(len(v), bool); flat[f[uv[:, :, 0] > -.5]] = False
+    edge = np.zeros(len(v), bool); edge[f[(uv[:, :, 0] < -.5).any(1)]] = True; edge &= ~flat
+    tail = w[:, [NAMES.index(b) for b in NAMES if b.startswith('tail')]].sum(1) > .5
+    if np.dot(out[30], v[tail][:, :2].mean(0) - v[~tail][:, :2].mean(0)) < 0:
+        out = -out
+    k = ((v[:, None, :2] - line) ** 2).sum(-1).argmin(1)
+    for part, high in ((tail, -.085), (~tail, .03)):
+        for i in np.flatnonzero(flat & part):
+            rim = v[edge & part]; far = np.linalg.norm(rim - v[i], axis=1).min()
+            v[i, :2] += out[k[i]] * high * smooth(0, .16, far) * smooth(0, 14, 59 - k[i])
+    return v, f, uv, w
 
 
-def noise(p, f, seed):
-    """Soft bumps from -1 to 1."""
-    r = np.random.default_rng(seed)
-    out = np.zeros(p.shape[:-1])
-    for _ in range(5):
-        w = r.normal(size=3)
-        out += np.sin(p @ (w / np.linalg.norm(w) * f * r.uniform(.7, 1.4)) + r.uniform(0, 6.3))
-    return out / 5
+def smooth(a, b, x):
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
 
 
-def shape(step=.42):
-    lo, hi = np.array([-37, -.6, -7]), np.array([15.5, 16, 7])
-    axes = [np.arange(a, b, step) for a, b in zip(lo, hi)]
-    grid = np.stack(np.meshgrid(*axes, indexing='ij'), -1)
-    d = melted(grid)
-    fluff = np.clip((-9 - grid[..., 0]) / 5, 0, 1)
-    d = d + fluff * .5 * noise(grid * np.array([.45, 1, 1]), 2.6, 3)  # tufts along the tail
-    v, f, _, _ = marching_cubes(d, 0)
-    return v * step + lo, f[:, ::-1]
-
-
-def weights(v):
-    """For each point four bones and how much each counts."""
-    d = np.full((len(v), len(NAMES)), 1e3)
-    for c in CONES:
-        k = NAMES.index(c[0])
-        d[:, k] = np.minimum(d[:, k], far(v, c))
-    w = np.exp(-(d - d.min(1, keepdims=True)) / .55)
-    best = np.argsort(-w, 1)[:, :4]
-    got = np.take_along_axis(w, best, 1)
-    got[got < .03] = 0
-    return best, got / got.sum(1, keepdims=True)
-
-
-def mix(a, b, t):
-    t = np.clip(t, 0, 1)[..., None]
-    return np.asarray(a) * (1 - t) + np.asarray(b) * t
-
-
-def coat(v, n):
-    """The colour of each point, sRGB 0 to 1. n: directions. The colours are those of the sitting squirrel's picture, place by place, so that one can stand in for the other."""
-    hairs = noise(v * np.array([.35, 2.2, 1.4]), 9, 9) * .5 + noise(v * np.array([.5, 3, 2]), 17, 5) * .5  # fine, along the body
-    clouds = noise(v, 1.1, 4)
-    x, y, z = v.T
-    put = lambda under, over, how: mix(under, over, how)
-    body = mix((.45, .42, .405), (.73, .70, .68), .55 + 1.1 * hairs + .3 * clouds)                        # gray sides
-    body = put(body, (.60, .47, .37), np.clip((n[:, 1] - .35) * 1.5, 0, 1) * (.62 + .3 * clouds))         # browner along the spine
-    for at, wide in (((4.2, 7.0), 2.0),):                                                                  # rust behind the shoulder
-        body = put(body, (.72, .45, .26), np.clip(1.5 * np.exp(-(((x - at[0]) / wide) ** 2 + ((y - at[1] - .3 * (x - at[0])) / wide / .7) ** 2)) - .35 + .35 * hairs + .25 * clouds, 0, 1) * np.clip(np.abs(z) / 1.5 - .4, 0, 1) * .85)
-        body = put(body, (.50, .455, .44), np.clip((6.2 - y) / 3, 0, 1) * np.clip((1.5 - x) / 2, 0, 1) * np.clip(np.abs(z) - 1.6, 0, 1) * (.5 + .4 * hairs))  # darker on the haunch
-    body = put(body, (.93, .915, .895), np.clip((-n[:, 1] - .10) * 2.4, 0, 1) * np.clip((3.0 - np.abs(z)) / .8, 0, 1))
-    body = put(body, (.93, .915, .895), np.clip((x - 6.5) / 1.5, 0, 1) * np.clip((n[:, 0] * .7 - n[:, 1] * .7 - .15) * 2.5, 0, 1) * np.clip((9.2 - y) / .8, 0, 1))  # throat and chest
-    legs = np.clip((3.0 - y) / 1.8, 0, 1)
-    body = put(body, mix((.55, .42, .31), (.72, .55, .40), .5 + .8 * hairs), legs * .9)
-    # The tail: brown above, a pale band along its side, rust below
-    along = np.clip((-8 - x) / 20, 0, 1); high = (y - (7.6 + 2.4 * along)) / (.9 + 2.3 * np.clip(along * 4, 0, 1))
-    tail = mix((.36, .26, .19), (.62, .48, .37), .5 + 1.0 * hairs + .45 * clouds)
-    tail = put(tail, mix((.52, .36, .23), (.72, .51, .33), .5 + 1.0 * hairs), np.clip(-high * 2.2 + .1, 0, 1))
-    tail = put(tail, (.86, .77, .68), np.exp(-((high - .12 - .25 * clouds) / .26) ** 2) * (.55 + .6 * hairs + .1))
-    body = put(body, tail, np.clip((-8.3 - x) / 1.6, 0, 1))
-    # The head: gray crown, rust around the eye and on the nose, pale cheeks
-    face = np.clip((x - 9.2) / 1.6, 0, 1) * np.clip((y - 8.0) / .8, 0, 1)
-    body = put(body, mix((.66, .47, .32), (.80, .60, .42), .5 + .8 * hairs), face * .8 * np.clip((11.9 - y) / .8, 0, 1))
-    body = put(body, (.62, .55, .50), np.clip((n[:, 1] - .45) * 4, 0, 1) * np.clip((x - 7.5) / 1, 0, 1) * np.clip((12.6 - x) / 1, 0, 1) * .9)
-    for side in (-1, 1):
-        d = np.linalg.norm((v - np.array([11.1, 10.3, 2.1 * side])) * np.array([.86, 1.1, .7]), axis=1)
-        body = put(body, (.95, .87, .74), np.clip((1.04 - d) / .25, 0, 1) * .85)
-        body = put(body, (.025, .02, .018), np.clip((.74 - d) / .12, 0, 1))
-        glint = np.linalg.norm(v - np.array([11.3, 10.72, 2.0 * side]), axis=1)
-        body = put(body, (.85, .85, .85), np.clip((.24 - glint) / .1, 0, 1))
-    ear = np.clip((y - 12.0) / .7, 0, 1) * (x > 7)
-    body = put(body, mix((.62, .43, .29), (.78, .56, .38), .5 + .8 * hairs), ear * .9)
-    body = put(body, (.30, .20, .17), np.clip((x - 13.75) / .25, 0, 1) * np.clip((y - 8.0) / .3, 0, 1))
-    return np.clip(body, 0, 1)
+def paint(picture, v, f, uv, w):
+    """The file's picture, with fur where the shadow between back and tail was painted, and a strip below it for the two sides of the cut. Returns the picture and the corners' places in it."""
+    S = picture.size[0]; low = S // 8
+    old = np.asarray(picture.convert('RGB')).astype(float) / 255
+    soft = np.asarray(picture.convert('RGB').filter(ImageFilter.GaussianBlur(S / 90))).astype(float) / 255
+    tail = w[:, [NAMES.index(b) for b in NAMES if b.startswith('tail')]].sum(1)
+    edge = along(GAP, 60)
+    new, is_cut = old.copy(), (uv[:, :, 0] < -.5).any(1)
+    much = np.zeros((S, S))
+    for t, q in zip(f[~is_cut], uv[~is_cut] * S):  # where on the animal is each spot of the picture?
+        if tail[t].mean() > .5 or v[t][:, 0].min() > .2:
+            continue
+        x0, y0 = np.floor(q.min(0)).astype(int) - 1; x1, y1 = np.ceil(q.max(0)).astype(int) + 1
+        x0, y0, x1, y1 = max(0, x0), max(0, y0), min(S - 1, x1), min(S - 1, y1)
+        gx, gy = np.meshgrid(np.arange(x0, x1 + 1) + .5, np.arange(y0, y1 + 1) + .5)
+        a = (q[1, 0] - q[0, 0]) * (q[2, 1] - q[0, 1]) - (q[2, 0] - q[0, 0]) * (q[1, 1] - q[0, 1])
+        if abs(a) < 1e-9:
+            continue
+        b1 = ((gx - q[0, 0]) * (q[2, 1] - q[0, 1]) - (q[2, 0] - q[0, 0]) * (gy - q[0, 1])) / a; b2 = ((q[1, 0] - q[0, 0]) * (gy - q[0, 1]) - (gx - q[0, 0]) * (q[1, 1] - q[0, 1])) / a
+        near = 1.5 / np.sqrt(abs(a)); ok = (b1 > -near) & (b2 > -near) & (b1 + b2 < 1 + near)
+        p = (1 - b1 - b2)[..., None] * v[t[0]] + b1[..., None] * v[t[1]] + b2[..., None] * v[t[2]]
+        d = np.sqrt(((p[..., None, :2] - edge) ** 2).sum(-1)).min(-1)
+        k = (1 - smooth(.12, .40, d)) * smooth(-.68, -.5, p[..., 1])
+        part = much[y0:y1 + 1, x0:x1 + 1]; part[ok] = np.maximum(part[ok], k[ok])
+    hair = np.clip(old / np.maximum(soft, .02), .86, 1.16)
+    gray = np.array([.655, .615, .595]) * hair
+    new += (np.where(old.mean(-1, keepdims=True) < gray.mean(-1, keepdims=True) + .06, gray, gray) - old) * much[..., None]
+    fur = lambda x0, y0, x1, y1, colour: (lambda c: np.clip(c / np.asarray(Image.fromarray((c * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(14))).clip(5) * 255, .75, 1.3) * colour)(np.asarray(picture.convert('RGB').crop([int(k * S) for k in (x0, y0, x1, y1)]).resize((S // 2, low), Image.LANCZOS)).astype(float) / 255)
+    # Seen from above the tail is brown in the middle, darker beside it and silver along its rim, in fine hairs that run outwards and back
+    n = S // 2; out_, back = np.abs((np.arange(n) + .5) / n - .5)[None] * 1.1 / .27, np.arange(low)[:, None] / low
+    grain = np.random.default_rng(7).random((24, 160)); hairs = grain[((back * 9 + out_ * 2.2) * 3).astype(int) % 24, (out_ * 38 + back * 60).astype(int) % 160]
+    rim = smooth(.62, 1.0, out_ + .22 * (hairs - .5)); dark = np.exp(-((out_ - .55) / .22) ** 2)
+    tuft = (np.array([.47, .35, .26]) * (1 - .3 * dark[..., None]) * (1 - rim[..., None]) + np.array([.70, .65, .60]) * rim[..., None]) * (.86 + .28 * hairs[..., None])
+    strip = np.hstack([fur(.745, .75, .855, .90, np.array([.655, .615, .595])), tuft + np.zeros((low, n, 3))])
+    sheet = np.clip(np.vstack([new, strip]), 0, 1); high = S + low
+    out = uv * [1, S / high]
+    t = np.linalg.norm(np.diff(edge, axis=0), axis=1).sum()
+    for i in np.flatnonzero(is_cut):
+        p = v[f[i]]; k = ((p[:, None, :2] - edge) ** 2).sum(-1).argmin(1) / 59
+        out[i] = np.column_stack([(.01 + .48 * np.clip(p[:, 2] / 1.1 + .5, 0, 1)) + .5 * (tail[f[i]].mean() > .5), (S + low * (.04 + .92 * k)) / high])
+    return Image.fromarray((sheet * 255).astype(np.uint8)), out
 
 
 # ---------------------------------------------------------------- how it moves
@@ -120,112 +156,170 @@ def about(axis, a):
 
 
 REST = {b: np.array(at, float) for b, (_, at) in BONES.items()}
+TRUNK, TAIL = ['hips', 'spine', 'chest', 'neck', 'head'], [f'tail{k + 1}' for k in range(6)]
+slope = lambda a, b: np.arctan2(*(REST[b] - REST[a])[1::-1])
 
 
 def reach(root, bend, end, target, forward):
-    """Angles of a leg of two bones, seen from the side, whose end comes to the target. forward: the way the joint points, 1 or -1. Returns how far each bone turns from rest (radians about z), in the world."""
+    """Slopes of a leg of two bones, seen from the side, whose end comes to the target. forward: the way the joint points, 1 or -1."""
     a, b = np.linalg.norm((bend - root)[:2]), np.linalg.norm((end - bend)[:2])
     to = target[:2] - root[:2]
-    far_ = np.clip(np.linalg.norm(to), abs(a - b) + .05, a + b - .02)
-    way, open_ = np.arctan2(to[1], to[0]), np.arccos(np.clip((a * a + far_ * far_ - b * b) / (2 * a * far_), -1, 1))
-    first = way + forward * open_
+    far = np.clip(np.linalg.norm(to), abs(a - b) + .05, a + b - .02)
+    way, wide = np.arctan2(to[1], to[0]), np.arccos(np.clip((a * a + far * far - b * b) / (2 * a * far), -1, 1))
+    first = way + forward * wide
     knee = np.array([np.cos(first), np.sin(first)]) * a
-    second = np.arctan2(*(np.array([np.cos(way), np.sin(way)]) * far_ - knee)[::-1])
-    return first, second
+    return first, np.arctan2(*(np.array([np.cos(way), np.sin(way)]) * far - knee)[::-1])
 
 
-def solve(turns, lift, feet, toes, across=0):
-    """turns: { bone: matrix, relative to its parent }. lift: how far the hips are from their place at rest. feet: { bone: place of the wrist or ankle }. toes: { bone: its slope in the world, radians }.
+def posed(trunk, tail, lift=(0, 0), feet=None, hands=None, toes=0, palms=0, look=0, legs=()):
+    """Seen from the side: trunk and tail, how far each of their bones is turned from its place when sitting, in the world, degrees (over 0: its front rises). lift: of the hips, cm.
+    feet, hands: where heels and wrists are, { side: (x, y) } or one place for both; None: sitting on its heels; the arms as they hang. toes, palms: how far feet and hands are turned. look: the head to its left, radians. legs: { first bone of a leg: turns of its three bones, each relative to the one before } for legs in the air.
     Returns (place of the hips, { bone: matrix relative to its parent })."""
+    turn = dict(zip(TRUNK + TAIL, np.radians([*trunk, *tail])))
+    each = lambda x, s: x[s] if isinstance(x, dict) else x
     world, place = {}, {}
-    out = {b: np.eye(3) for b in NAMES}
-    out.update(turns)
     for b in NAMES:
-        parent = BONES[b][0]
-        if parent is None:
-            world[b], place[b] = out[b], REST[b] + np.asarray(lift, float)
-            continue
-        place[b] = place[parent] + world[parent] @ (REST[b] - REST[parent])
-        if b[:-1] in ('arm', 'thigh') and feet:
-            s = b[-1]
-            low, end = ('fore', 'hand') if b[:-1] == 'arm' else ('shin', 'foot')
-            one, two = reach(REST[b], REST[low + s], REST[end + s], feet[end + s] - place[b] + REST[b], -1 if low == 'fore' else 1)
-            rest1, rest2 = np.arctan2(*(REST[low + s] - REST[b])[1::-1]), np.arctan2(*(REST[end + s] - REST[low + s])[1::-1])
-            world[b], world[low + s] = about('z', one - rest1), about('z', two - rest2)
-            out[b], out[low + s] = world[parent].T @ world[b], world[b].T @ world[low + s]
-            world[end + s] = about('z', toes.get(end + s, 0))
-            out[end + s] = world[low + s].T @ world[end + s]
-            continue
+        up, s = BONES[b][0], b[-1]
+        place[b] = REST[b] + [*lift, 0] if up is None else place[up] + world[up] @ (REST[b] - REST[up])
         if b in world:
             continue
-        world[b] = world[parent] @ out[b]
-    return place['hips'], out
+        if b in turn:
+            world[b] = about('z', turn[b])
+            continue
+        front = b.startswith('arm')
+        low, end = (f'fore{s}', f'hand{s}') if front else (f'shin{s}', f'foot{s}')
+        if b in legs:
+            one, two, three = legs[b]
+            world[b] = world[up] @ about('z', one); world[low] = world[b] @ about('z', two); world[end] = world[low] @ about('z', three)
+            continue
+        goal = each(hands if front else feet, s)
+        if goal is None and front:
+            world[b] = world[low] = world[end] = world[up]
+            continue
+        goal = REST[end] if goal is None else np.array([*goal, 0.])
+        one, two = reach(place[b], place[b] + REST[low] - REST[b], place[b] + REST[end] - REST[b], goal, -1 if front else 1)
+        world[b], world[low], world[end] = about('z', one - slope(b, low)), about('z', two - slope(low, end)), about('z', each(palms if front else toes, s))
+    if look:
+        world['neck'], world['head'] = about('y', look * .4) @ world['neck'], about('y', look) @ world['head']
+    return place['hips'], {b: world[b] if BONES[b][0] is None else world[BONES[b][0]].T @ world[b] for b in NAMES}
 
 
-def ease(t):
-    t = np.clip(t, 0, 1)
-    return t * t * (3 - 2 * t)
+TAU = 2 * np.pi
+ease = lambda t: smooth(0, 1, t)
+bump = lambda t, at, wide: np.exp(-((t - at) / wide) ** 2)
+pulse = lambda t, a, b, c, d: smooth(a, b, t) * (1 - smooth(c, d, t))  # 0, up from a to b, down again from c to d
 
 
-def path(p, down, share, reach_, back, high):
-    """A foot over one stride: on the ground from phase down for a share of it, gliding from reach_ to back with the ground; through the air for the rest. Returns x, y, on the ground."""
+def path(p, down, share, first, last):
+    """A foot over one stride: on the ground from phase down for a share of it, from first to last with the ground, then in the air. Returns its place, how far through its time on the ground, and how far through the air (one of the two is None)."""
     q = (p - down) % 1
-    if q < share:
-        return reach_ + (back - reach_) * q / share, 0, 1
-    u = (q - share) / (1 - share)
-    return back + (reach_ - back) * ease(u), high * np.sin(np.pi * u) ** 1.3, 0
+    return (first + (last - first) * q / share, q / share, None) if q <= share else (None, None, (q - share) / (1 - share))
 
 
-def bound(p, speed=1.0, climb=0):
-    """The half-bound, phase p. The stride is 62 cm on the ground, so 11 strides a second would be 7 m/s."""
-    c = lambda k, at: np.cos(2 * np.pi * (k * p - at))
-    bend = .42 * c(1, .02) * speed          # over 0: rounded back, hind feet under the chest
-    up = (1.5 + 1.7 * c(1, .36) + .3 * c(2, .1)) * speed * (1 - .8 * climb) - 1.0 * climb
-    pitch = .16 * np.sin(2 * np.pi * (p - .30)) * speed
-    turns = {'hips': about('z', pitch + bend * .75), 'spine': about('z', -bend * .8), 'chest': about('z', -bend * .75), 'neck': about('z', bend * .35 - pitch * .6 + .06), 'head': about('z', bend * .35 - pitch * .4 - .1)}
-    for k in range(5):                      # the tail follows, later the further back
-        turns[f'tail{k + 1}'] = about('z', (.17 if k == 0 else .1) * np.sin(2 * np.pi * (p - .12 - .11 * k)) * speed + (-.10 if k == 0 else .03) - bend * (.55 if k == 0 else 0))
-    feet, toes = {}, {}
+SOLE = np.array([5.4, -.45])  # from the heel to the ball of the foot
+
+
+def on_ball(x, y, a):
+    """Where the heel is when the ball of the foot is at x, y (over the ground) and the foot is turned by a."""
+    c, s = np.cos(a), np.sin(a)
+    return x - c * SOLE[0] + s * SOLE[1], .42 + y - s * SOLE[0] - c * SOLE[1]
+
+
+def on_palm(x, a, y=0):
+    """Where the wrist is when the hand, turned by a, touches the ground there."""
+    return x, 2.0 + y + 3.3 * max(0, np.sin(-a))
+
+
+HIND, FORE = (.33, 10.0, -10.4), (.16, 15.0, 5.1)   # share of the stride on the ground, where they come down and leave, cm: as far as the ground moves in that time
+
+
+def bound(p, much=1.0, climb=0, air=True):
+    """The half-bound, phase p: the hind feet push off together, the front feet land one after the other. The stride is 62 cm on the ground, so 10 strides a second are 6.2 m/s."""
+    c = lambda at: np.cos(TAU * (p - at))
+    g = c(.02) * much                               # 1: rounded, the hind feet beside the hands. -1: stretched out
+    pitch = 9 * c(.30) * much                        # up when it takes off, down when it lands
+    trunk = np.array([-24 + 11 * g, -36 - 3 * g, -44 - 14 * g, -30 - 4 * g, -14 - 2 * g]) + pitch * np.array([1, 1, 1, .7, .35])
+    tail = np.array([42, 68, 84, 122, 156, 166]) - 9 * climb + much * np.array([6, 9, 12, 14, 16, 18]) * np.sin(TAU * (p - .10 - .09 * np.arange(6)))
+    short = much if climb else 1
+    feet, toes, hands, palms, legs = {}, {}, {}, {}, {}
     for s, z in SIDES.items():
-        x, y, on = path(p, .0 + .02 * (z > 0), .27, 5.5, -11.5, 4.2 * speed)
-        feet[f'foot{s}'], toes[f'foot{s}'] = np.array([x - 3.5, 1.9 + y + (1 - on) * .3 + (.9 * ease((-5 - x) / 5) if on else 0), 0]), (-.75 * ease((-4 - x) / 6) if on else -.95 * np.sin(np.pi * min(1, ((p - .29) % 1) / .73)) * .8)
-        x, y, on = path(p, .50 + .07 * (z > 0), .22, 12.5, -.5, 2.6 * speed)
-        feet[f'hand{s}'], toes[f'hand{s}'] = np.array([x, 1.1 + y, 0]), (0 if on else -.7 * np.sin(np.pi * ((p - .72) % 1) / .78 if ((p - .72) % 1) < .78 else 0))
-    return solve(turns, (0, up, 0), feet, toes)
+        for part, down, (share, first, last), bend, late in ((f'thigh{s}', .97 + .02 * (z > 0), HIND, (34, -96, 42), 1.5), (f'arm{s}', .50 + .07 * (z > 0), FORE, (20, 10, -50), .7)):
+            x, on, u = path(p, down, share, first * short, last * short)
+            if on is None:
+                if air:  # from how it left the ground to how it will land, folded on the way
+                    a, b = (LEG(bound(at % 1, much, climb, False)[1], part) for at in (down + share, down))
+                    legs[part] = a + (b - a) * ease(u) + np.radians(bend) * (1 - .45 * climb) * np.sin(np.pi * u ** late) ** 1.3
+                    continue
+                x, on = (last, 1) if u < .5 else (first, 0)
+                x *= short
+            if part[0] == 't':
+                toes[s] = -1.2 * ease((on - .3) / .7); feet[s] = on_ball(x + 1.5, 0, toes[s])
+            else:
+                palms[s] = -.15 - .95 * ease((on - .45) / .55); hands[s] = on_palm(x + .8 + 2.1 * climb, palms[s])
+    for s in SIDES:
+        feet.setdefault(s, (0, 0)); hands.setdefault(s, (10, 1)); toes.setdefault(s, 0); palms.setdefault(s, 0)
+    return posed(trunk, tail, (0, (1.9 + 1.7 * c(.38) * much) * (1 - .75 * climb) - .4 * climb), feet, hands, toes, palms, legs=legs)
 
 
-def stood(t, alert=0.0):
-    """On all fours. alert: head up, stiff."""
-    b = np.sin(2 * np.pi * t * 2)
-    turns = {'hips': about('z', .10 * alert), 'spine': about('z', .06 + .10 * alert + .012 * b), 'chest': about('z', .04 + .1 * alert), 'neck': about('z', .12 + .35 * alert), 'head': about('z', -.12 - .42 * alert)}
-    flick = [np.sin(2 * np.pi * (t * 3 - .13 * k)) * np.exp(-((t - .35) / .16) ** 2) for k in range(5)]
-    curl = (.75, .55, .05, -.55, -.75)
-    for k in range(5):
-        turns[f'tail{k + 1}'] = about('z', -curl[k] + .35 * flick[k])
-    feet = {f'foot{s}': REST[f'foot{s}'] * 1.0 for s in SIDES} | {f'hand{s}': REST[f'hand{s}'] * 1.0 for s in SIDES}
-    return solve(turns, (0, .15 * b * .3 - .3, 0), feet, {})
+def LEG(m, first):
+    """How the three bones of a leg are turned, radians."""
+    s = first[-1]
+    return np.array([np.arctan2(m[b][1, 0], m[b][0, 0]) for b in ((first, f'shin{s}', f'foot{s}') if first[0] == 't' else (first, f'fore{s}', f'hand{s}'))])
+
+
+FLAT = -.12
+FOUR = {'L': on_palm(9.6, FLAT), 'R': on_palm(11.0, FLAT)}         # where its hands are when it stands
+SAT = np.zeros(6)
+
+
+def eating(t):
+    """Sitting up with something in its hands: it nibbles, then holds still, chews and looks, and the tail jerks."""
+    rest = pulse(t, .60, .65, .93, .985)
+    nib = np.sin(TAU * t * 20) * (1 - rest)
+    chew = np.sin(TAU * t * 26) * pulse(t, .64, .67, .80, .84)
+    breath = np.sin(TAU * t * 8)
+    jerk = bump(t, .74, .012) + .8 * bump(t, .775, .012) + .7 * bump(t, .90, .012)
+    trunk = np.array([0, 1, 2, -3, -11]) + rest * np.array([2, 4, 5, 7, 12]) + breath * np.array([0, .5, .7, 0, 0]) + np.array([0, 0, 0, .6, 1.6]) * nib + np.array([0, 0, 0, 0, .8]) * chew
+    tail = SAT + np.array([0, 1, 2, 3, 4, 5]) * np.sin(TAU * t) + jerk * np.array([0, -4, -9, -16, -24, -30])
+    hands = (10.9 - 1.0 * rest + .10 * nib, 10.0 - 1.6 * rest + .18 * np.sin(TAU * t * 20 + 1) * (1 - rest))
+    return posed(trunk, tail, (0, 0), None, hands, 0, .45 - .25 * rest + .06 * nib, look=.35 * pulse(t, .66, .68, .76, .78) - .3 * pulse(t, .82, .84, .90, .92))
+
+
+def watching(t):
+    """It has heard something: upright and stiff, hands at its chest, the head in small quick turns."""
+    breath = np.sin(TAU * t * 5)
+    jerk = bump(t, .30, .02) + .8 * bump(t, .38, .02) + bump(t, .78, .02)
+    trunk = np.array([8, 14, 19, 14, 4]) + breath * np.array([0, .6, .9, 0, 0])
+    return posed(trunk, SAT + np.array([0, 3, 5, 6, 8, 8]) + jerk * np.array([0, -5, -10, -18, -26, -32]), (0, .15), None, (8.6, 9.6 + .06 * breath), 0, -.75, look=.32 * pulse(t, .12, .15, .46, .49) - .22 * pulse(t, .62, .65, .86, .89))
+
+
+def standing(t, alert=0.0):
+    """On all fours. alert: the head high, stiff, the tail over its back."""
+    breath = np.sin(TAU * t * 4)
+    jerk = alert * (bump(t, .34, .025) + .8 * bump(t, .43, .025))
+    trunk = np.array([-28, -33, -30, -12, -6]) + alert * np.array([3, 5, 9, 16, 5]) + breath * np.array([0, .4, .5, 0, 0])
+    tail = np.array([20, 14, 6, -8, -34, -58]) * (1 - .55 * alert) + 3 * np.sin(TAU * (t - .08 * np.arange(6))) + jerk * np.array([0, -6, -12, -20, -28, -34])
+    return posed(trunk, tail, (0, .5), None, FOUR, 0, FLAT, look=.28 * alert * (pulse(t, .5, .54, .74, .78)))
 
 
 def nosing(t):
-    """Searching the ground: the head low, small steps of the head."""
-    n = np.sin(2 * np.pi * t * 3)
-    turns = {'hips': about('z', -.10), 'spine': about('z', -.06), 'chest': about('z', -.16), 'neck': about('z', -.38 + .06 * n), 'head': about('z', -.28 + .1 * np.sin(2 * np.pi * (t * 3 + .2))) @ about('y', .25 * np.sin(2 * np.pi * t))}
-    for k, a in enumerate((.55, .45, 0, -.4, -.5)):
-        turns[f'tail{k + 1}'] = about('z', -a + .05 * np.sin(2 * np.pi * (t - .1 * k)))
-    feet = {f'foot{s}': REST[f'foot{s}'] * 1.0 for s in SIDES} | {f'hand{s}': REST[f'hand{s}'] * 1.0 for s in SIDES}
-    return solve(turns, (0, -.4, 0), feet, {})
+    """Searching the ground: the head low, small quick moves of it, one hand digging."""
+    n = np.sin(TAU * t * 6) * (1 - pulse(t, .55, .6, .95, 1))
+    dig = np.sin(TAU * t * 9) * pulse(t, .58, .62, .90, .95)
+    trunk = np.array([-31, -40, -46, -44, -36]) + np.array([0, 0, 0, 2.5, 4]) * n
+    hands = {'L': (FOUR['L'][0] + .9 * dig, FOUR['L'][1] + .5 * abs(dig)), 'R': (FOUR['R'][0] - .9 * dig, FOUR['L'][1] + .5 * abs(dig))}
+    return posed(trunk, np.array([24, 24, 18, 4, -20, -40]) + 4 * np.sin(TAU * (t - .1 * np.arange(6))), (0, .8), None, hands, 0, FLAT, look=.35 * np.sin(TAU * t))
 
 
-def cling(t):
+def clinging(t):
     """On a trunk, pressed to it, the tail jerking. The trunk is the ground here."""
-    turns = {'hips': about('z', 0), 'spine': about('z', .05), 'chest': about('z', .06), 'neck': about('z', .42 + .03 * np.sin(2 * np.pi * t * 2)), 'head': about('z', .1)}
-    jerk = np.exp(-((t - .3) / .07) ** 2) + .8 * np.exp(-((t - .52) / .07) ** 2)
-    for k in range(5):
-        turns[f'tail{k + 1}'] = about('z', (-.25 if k == 0 else .05) - .28 * jerk * (1 - .1 * k))
-    feet = {f'foot{s}': REST[f'foot{s}'] + np.array([-1.5, 0, 0]) for s in SIDES} | {f'hand{s}': REST[f'hand{s}'] + np.array([3 + z, 0, 0]) for s, z in SIDES.items()}
-    return solve(turns, (0, -2.4, 0), feet, {f'foot{s}': -.1 for s in SIDES})
+    jerk = bump(t, .30, .035) + .8 * bump(t, .42, .035)
+    trunk = np.array([-27, -36, -38, -20, -6]) + np.sin(TAU * t * 4) * np.array([0, .5, .6, 0, 0])
+    feet = {'L': on_ball(4.0, 0, -.25), 'R': on_ball(2.6, 0, -.25)}
+    return posed(trunk, np.array([40, 60, 72, 108, 140, 150]) + jerk * np.array([-4, -12, -20, -30, -40, -46]), (-.5, -1.2), feet, {'L': (13.0, 1.2), 'R': (14.6, 1.2)}, -.25, -.2, look=.25 * np.sin(TAU * t))
 
 
 CLIPS = {  # name: (what, pictures, seconds, metres it goes in that time)
-    'bound': (bound, 20, .1, .62), 'climb': (lambda p: bound(p, .62, 1), 16, .16, .34), 'stand': (lambda t: stood(t, 0), 24, 2.4, 0), 'alert': (lambda t: stood(t, 1), 24, 1.6, 0), 'nose': (nosing, 24, 1.5, 0), 'cling': (cling, 24, 1.8, 0),
+    'bound': (bound, 24, .1, .62), 'climb': (lambda p: bound(p, .6, 1), 20, .16, .34), 'eat': (eating, 144, 6, 0), 'watch': (watching, 60, 3, 0),
+    'stand': (standing, 24, 2.4, 0), 'alert': (lambda t: standing(t, 1), 48, 2.4, 0), 'nose': (nosing, 60, 2.6, 0), 'cling': (clinging, 40, 2, 0),
 }

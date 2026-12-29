@@ -2,7 +2,7 @@
 // No screen here. What real deer do, with the sources of the distances and speeds: docs/wildlife.md. Metres, seconds, radians.
 import { clamp, wrapPi } from '../physics/util.js';
 
-const NEAR = 16, PER_SPEED = 1.7, FAR = 80; // from how far away they run: at least this, more for each m/s that the truck comes closer, at most this
+const NEAR = 22, PER_SPEED = 2.2, FAR = 90; // from how far away they run: at least this, more for each m/s that the truck comes closer, at most this
 const GAITS = [['slow', 0.99, 1.15], ['walk', 1.41, 2.4], ['trot', 6.6, 8], ['run', 10.6, 12.6], ['sprint', 14.1, 99]]; // movement, its speed in the file, up to which speed it is used
 const STILL = new Set(['graze', 'stand', 'look', 'lie']);
 const toward = (v, want, by) => (v < want ? Math.min(want, v + by) : Math.max(want, v - by));
@@ -128,8 +128,9 @@ export function createHerd(ctx, { x, z, heads = 3, coat = 'white', plan = 'graze
     const hit = d.act !== 'lie' && hab.hit(d.x, d.z, 0.42);
     if (hit) { d.x += hit[0] * hit[2]; d.z += hit[1] * hit[2]; }
     for (const o of all) if (o !== d) { const dx = d.x - o.x, dz = d.z - o.z, r = Math.hypot(dx, dz); if (r < 1.3 && r > 0.01) { const by = (1.3 - r) * Math.min(1, 4 * dt); d.x += dx / r * by; d.z += dz / r * by; } }
-    if (dist < 4.4 && d.act !== 'lie') { // it always gets out of the way
-      const c = Math.cos(truck.a), s = Math.sin(truck.a), side = Math.sign((d.z - truck.z) * c - (d.x - truck.x) * s) || 1, by = (4.4 - dist) * Math.min(1, 9 * dt);
+    if (d.act !== 'lie') for (const car of ctx.cars) { // it always gets out of the way, of every vehicle
+      const far = Math.hypot(d.x - car.x, d.z - car.z); if (far >= 4.4) continue;
+      const c = Math.cos(car.a), s = Math.sin(car.a), side = Math.sign((d.z - car.z) * c - (d.x - car.x) * s) || 1, by = (4.4 - far) * Math.min(1, 9 * dt);
       d.x += -s * side * by; d.z += c * side * by;
       if (d.act === 'flee') { d.heading = Math.atan2(c * side, -s * side); d.next = time + 0.5; }
     }

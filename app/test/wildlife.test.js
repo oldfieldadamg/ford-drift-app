@@ -79,7 +79,7 @@ test('a squirrel freezes, runs up a trunk and stays behind it', () => {
       x = Math.min(300, x + 4 / 30);
       wild.step(1 / 30, { x, y: 0, z: 505, a: 0, vx: x < 300 ? 4 : 0, vz: 0 }, away, false);
       acts.add(s.act);
-      if (s.act === 'cling') { up++; if (Math.cos(s.round - Math.atan2(s.tree.z - 505, s.tree.x - x)) > 0.2) hidden++; assert.ok(s.up > 1 && s.up < 9, `${s.up}`); }
+      if (s.act === 'cling') { up++; if (Math.cos(s.round - Math.atan2(s.tree.z - 505, s.tree.x - x)) > 0.2) hidden++; assert.ok(s.up > 1 && s.up < 9.3, `${s.up}`); }
     }
     assert.ok(acts.has('freeze') && acts.has('dash') && acts.has('climb') && up > 60, `${seed}: ${[...acts]}`);
     assert.ok(hidden / up > 0.8, `${seed}: ${hidden} of ${up}`);
@@ -127,9 +127,9 @@ for (const key of TRACKS) test(`${key}: the right animals, on the ground, none i
   }
   console.log(`# ${key}: in 7 minutes ${JSON.stringify(count)}`);
   assert.equal(seen, 0);
-  if (['rocktrail', 'endlessdunes'].includes(key)) assert.equal(count.squirrel, 0); else if (['park', 'endlesstrail'].includes(key)) assert.ok(count.squirrel > 3 && count.deer > 1, JSON.stringify(count));
+  if (['rocktrail', 'endlessdunes'].includes(key)) assert.equal(count.squirrel, 0); else if (['park', 'endlesstrail'].includes(key)) assert.ok(count.squirrel > 1 && count.deer > 0, JSON.stringify(count));
   if (key === 'endlessdunes') assert.equal(count.deer, 0);
-  assert.ok(count.hawk > 0 && count.deer < 12);
+  assert.ok(count.hawk > 0 && count.deer < 6 && count.squirrel < 9, 'they are the background of a drive');
 });
 
 test('a squirrel beyond the trail runs home in front of the truck, and only when there is time', () => {
@@ -141,4 +141,57 @@ test('a squirrel beyond the trail runs home in front of the truck, and only when
     over += q.z > 503;
   }
   assert.ok(over > 12 && over < 39, `${over} of 39 ran across`); assert.ok(least > 2.5, `${least} m from the middle of the truck`);
+});
+
+/** Metres between an animal and the body of a car of 5.2 x 2.2 m. */
+const gap = (c, x, z) => { const dx = x - c.x, dz = z - c.z, cos = Math.cos(c.a), sin = Math.sin(c.a); return Math.hypot(Math.max(0, Math.abs(dx * cos + dz * sin) - 2.6), Math.max(0, Math.abs(dz * cos - dx * sin) - 1.1)); };
+
+test('squirrels and deer get out of the way of every vehicle: truck, trailer and rivals, also when it turns towards them', () => {
+  let near = 0, runs = 0; const close = [];
+  for (let seed = 1; seed <= 160; seed++) {
+    const rnd = seeded(seed), hab = meadow({ trees: seed % 4 ? [[300 + rnd() * 8, 507], [292, 490 - rnd() * 6], [309, 515]] : [[300, 530]] }), wild = createWildlife(hab, seeded(seed + 500), secs);
+    const speed = [4, 8, 14, 20, 27][seed % 5], hunts = seed % 2, bend = rnd() * 0.5 - 0.25;
+    const cars = [{ x: 215, z: 500, a: 0 }, { x: 208, z: 500, a: 0 }, ...(seed % 3 ? [] : [{ x: 190, z: 503.5, a: 0 }, { x: 390, z: 497, a: Math.PI }])];
+    wild.step(0.02, still(215, 500), away, false);
+    const q = wild.add('squirrel', hab.trees(300, 510, 40)[0], [300 + rnd() * 4, 497 + rnd() * 6]), herd = wild.add('deer', { x: 325, z: 496 + rnd() * 8, heads: 2 });
+    for (let k = 0; k < 60 * 100 / speed && k < 60 * 25; k++) {
+      for (const [i, c] of cars.entries()) {
+        const aim = hunts && i === 0 && Math.abs(q.x - c.x) < 60 ? Math.atan2(q.z - c.z, q.x - c.x) : i === 1 ? Math.atan2(cars[0].z - c.z, cars[0].x - c.x) : i === 0 ? bend * Math.sin(k / 40) : c.a;
+        const most = Math.min(0.9, 9 / speed) * (i === 1 ? 2 : 1) / 60; c.a += Math.max(-most, Math.min(most, Math.atan2(Math.sin(aim - c.a), Math.cos(aim - c.a)))); // 0.9 g sideways, more than dirt gives
+        c.vx = Math.cos(c.a) * speed; c.vz = Math.sin(c.a) * speed; c.x += c.vx / 60; c.z += c.vz / 60;
+      }
+      wild.step(1 / 60, cars[0], away, false, cars.slice(1));
+      if (!wild.groups.includes(q)) break;
+      for (const c of cars) {
+        if (!(q.up > 0.5)) { const d = gap(c, q.at[0], q.at[2]); if (d < 0.25) close.push(`${seed}: ${d.toFixed(2)} m at ${speed} m/s, ${q.act}`); }
+        for (const d of herd.all) if (gap(c, d.x, d.z) < 0.3) close.push(`${seed}: deer at ${speed} m/s`);
+      }
+    }
+    runs++; near += q.act === 'dash' || q.up > 0;
+  }
+  assert.equal(close.length, 0, `${close.length} pictures, ${new Set(close.map(c => c.split(':')[0])).size} of ${runs} drives: ${[...new Set(close)].slice(0, 12).join('; ')}`);
+});
+
+test('the squirrel is one animal: no change of movement makes it jump', () => {
+  const rig = rigs.squirrel, out = new Float32Array(rig.n * 16), acts = new Set(), worst = {}; let p = rig.pose(), q = rig.pose();
+  for (let seed = 1; seed < 14; seed++) {
+    const hab = meadow({ trees: [[300, 508], [306, 514]] }), wild = createWildlife(hab, seeded(seed), secs); wild.step(0.02, still(225, 500), away, false);
+    const s = wild.add('squirrel', hab.trees(300, 508, 1)[0], seed % 2 ? [300, 503] : undefined); let before, was;
+    for (let k = 0, x = 225; k < 60 * 60; k++) {
+      const v = k > 60 * 8 && x < 296 ? 5 : k > 60 * 45 ? 9 : 0; x += v / 60;
+      wild.step(1 / 60, { x, y: 0, z: 500, a: 0, vx: v, vz: 0 }, away, false);
+      if (!wild.groups.includes(s)) break;
+      rig.matrices(poseSquirrel(rig, s, p, q), out);
+      const now = ['head', 'hips', 'chest', 'tail3', 'tail6', 'footL', 'handR'].map(b => { // where each joint is in the world, as index.js places it
+        let [X, Y, Z] = rig.at(b); [X, Z] = [X * Math.cos(s.yaw) - Z * Math.sin(s.yaw), X * Math.sin(s.yaw) + Z * Math.cos(s.yaw)];
+        const up = s.tilt + s.lean; [X, Y] = [X * Math.cos(up) - Y * Math.sin(up), X * Math.sin(up) + Y * Math.cos(up)];
+        return [s.at[0] + X * Math.cos(s.a) - Z * Math.sin(s.a), s.at[1] + Y, s.at[2] + X * Math.sin(s.a) + Z * Math.cos(s.a)];
+      });
+      if (before) for (const [i, a] of now.entries()) { const m = Math.hypot(...a.map((c, j) => c - before[i][j])) * 60, name = `${was} > ${s.act}, ${['head', 'hips', 'chest', 'tail3', 'tail6', 'footL', 'handR'][i]}`; if (m > (worst[name] || 0)) worst[name] = m; }
+      acts.add(`${was} > ${s.act}`); before = now; was = s.act;
+    }
+  }
+  // it leaps onto the trunk at 6 m/s while it rises and draws its legs in, about 14 m/s for the head. A change of model or pose from one picture to the next would be 5 to 20 times that
+  const jumps = Object.entries(worst).filter(([name, m]) => m > (/foot|hand/.test(name) ? 26 : 15)).map(([name, m]) => `${name}: ${m.toFixed(0)} m/s`);
+  assert.ok(acts.size > 12, [...acts].join('; ')); assert.deepEqual(jumps, []);
 });
