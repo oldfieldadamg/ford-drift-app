@@ -120,7 +120,7 @@ export function createLand(chunks, materials, mountain, small) {
   function trianglesIn(a, c) {
     const x0 = a * CELL, z0 = c * CELL, x1 = x0 + CELL, z1 = z0 + CELL, list = [];
     for (const b of blocks) {
-      if (b.trees || b.name.startsWith(ROUGH) || b.name.startsWith(DISTANT) || b.name.startsWith(FAR_TREES) || b.name.startsWith(SMALL) || b.flat[0] > x1 || b.flat[2] < x0 || b.flat[1] > z1 || b.flat[3] < z0) continue;
+      if (b.trees || b.name.startsWith(ROUGH) || b.name.startsWith(DISTANT) || b.name.startsWith(HORIZON) || b.name.startsWith(FAR_TREES) || b.name.startsWith(SMALL) || b.flat[0] > x1 || b.flat[2] < x0 || b.flat[1] > z1 || b.flat[3] < z0) continue;
       for (let i = b.start; i < b.start + b.count; i += 3) {
         const p = index[i] * 3, q = index[i + 1] * 3, r = index[i + 2] * 3;
         if (Math.min(position[p], position[q], position[r]) > x1 || Math.max(position[p], position[q], position[r]) < x0 || Math.min(position[p + 2], position[q + 2], position[r + 2]) > z1 || Math.max(position[p + 2], position[q + 2], position[r + 2]) < z0) continue;
@@ -137,7 +137,7 @@ export function createLand(chunks, materials, mountain, small) {
     above(material, x, y, wide) {
       plan ||= new Pieces(geometry, material, blocks.length, 0);
       plan._multiDrawCount = 0;
-      for (const b of blocks) { const { center: c, radius: r } = b.sphere; if (!b.trees && !b.name.startsWith(ROUGH) && !b.name.startsWith(DISTANT) && !b.name.startsWith(FAR_TREES) && !b.name.startsWith(SMALL) && c.x + r > x && c.x - r < x + wide && c.z + r > y && c.z - r < y + wide) plan.add(b); }
+      for (const b of blocks) { const { center: c, radius: r } = b.sphere; if (!b.trees && !b.name.startsWith(ROUGH) && !b.name.startsWith(DISTANT) && !b.name.startsWith(HORIZON) && !b.name.startsWith(FAR_TREES) && !b.name.startsWith(SMALL) && c.x + r > x && c.x - r < x + wide && c.z + r > y && c.z - r < y + wide) plan.add(b); }
       return plan;
     },
     /** Height of the ground as it is drawn at a place of the map, or nothing if there is none near y. Where things lie on top of each other, such as paint on the road, the highest counts. */

@@ -80,12 +80,12 @@ export const PHOTO_LOOK = `
    shown *= mix(vec3(1.0), soil.x > 3.5 && soil.x < 4.5 ? patches(${at.sandstone}, vPlace.xz, dFdx(vPlace.xz), dFdy(vPlace.xz), 7.0) : patches(${at.field}, vPlace.xz, dFdx(vPlace.xz), dFdy(vPlace.xz), 0.6), mix(patchy(soil.x), patchy(soil.y), soil.z));
    if (snow > 0.0) shown = mix(shown, close ? photo(${at.plaster}, at, px, py, 0.0, east, south, near) : vec3(1.0), snow);
    if (vPlace.x > uSnowTo) { // the walls of the Rocky Mountains: old lava and ash in layers, with cracks down through them
-    float cliff = smoothstep(0.86, 0.62, abs(up.y)) * (1.0 - snow), across = (vPlace.x + 0.8 * vPlace.z) * 0.7; vec3 dx = dFdx(vPlace), dy = dFdy(vPlace); vec2 ax = vec2((dx.x + 0.8 * dx.z) * 0.7, dx.y), ay = vec2((dy.x + 0.8 * dy.z) * 0.7, dy.y), spot = vec2(across, vPlace.y);
+    float cliff = smoothstep(0.76, 0.6, abs(up.y)) * (1.0 - snow), across = (vPlace.x + 0.8 * vPlace.z) * 0.7; vec3 dx = dFdx(vPlace), dy = dFdy(vPlace); vec2 ax = vec2((dx.x + 0.8 * dx.z) * 0.7, dx.y), ay = vec2((dy.x + 0.8 * dy.z) * 0.7, dy.y), spot = vec2(across, vPlace.y);
     if (cliff > 0.0) {
      vec2 wideBand = vec2(1.0 / 5200.0, 1.0 / 900.0), thinBand = vec2(1.0 / 760.0, 1.0 / 240.0), crack = vec2(1.0 / 330.0, 1.0 / 2100.0);
      float a = textureGrad(uGrain, spot * wideBand, ax * wideBand, ay * wideBand).b, b = textureGrad(uGrain, spot * thinBand + 0.31, ax * thinBand, ay * thinBand).r, c = textureGrad(uGrain, spot * crack + 0.67, ax * crack, ay * crack).r;
-     float tone = 1.0 + 1.1 * (a - 0.5) + 0.7 * (b - 0.5); tone *= 1.0 - 0.3 * smoothstep(0.5, 0.78, c);
-     shown *= mix(vec3(1.0), clamp(tone, 0.55, 1.4) * mix(vec3(0.94, 0.98, 1.06), vec3(1.07, 1.0, 0.9), smoothstep(0.35, 0.65, a)), cliff);
+     float tone = 1.0 + 1.1 * (a - 0.5) + 0.7 * (b - 0.5); tone *= 1.0 - 0.42 * smoothstep(0.5, 0.74, c);
+     shown *= mix(vec3(1.0), clamp(tone, 0.55, 1.4) * mix(vec3(0.8, 0.82, 0.92), vec3(1.0, 0.94, 0.9), smoothstep(0.35, 0.65, a)), cliff);
     }
    }
    slick = soil.x > 6.5 ? 1.0 - soil.z : soil.y > 6.5 ? soil.z : 0.0;

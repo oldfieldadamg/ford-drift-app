@@ -188,6 +188,7 @@ line = 1 - ease((sea - 3440 + 45 * noise(60, 3)) / 110)                         
 wood = (.62 + .5 * noise(55, 4)) * line * (1 - ease((slope - .75) / .25)) * (1 - .8 * talus * ease(.5 + 1.2 * noise(40, 3)))
 wood = np.clip(wood, 0, 1) * share
 snow = ease((sea - 3420) / 120) * ease((noise(26, 3) + 1.4 * (gaussian_filter(ground, 12) - gaussian_filter(ground, 4)) / 1.2 - 1.15) / .35) * (1 - crag) * .8     # what is left of it in July: in hollows
+scree = talus * ease((noise(26, 4) + 2.2 * gaussian_filter(crag, 11) + 1.1 * ease((sea - 3420) / 260) - .55) / .5)       # most slopes of that steepness are green in the photos: bare rubble lies below the cliffs, in chutes and up high
 
 # ---- the mountains around it, every 25 m, and the hills beyond the older part as they were
 peaks = np.load(FOLDER / 'black-bear-far.npy').astype(float); peaks = np.where(peaks < 0, np.nan, peaks)
@@ -222,7 +223,7 @@ flat = lambda P: np.round(P[::2] * 100).astype(int).ravel().tolist()
 data = {
     'far': {'x0': -1200, 'z0': -1700, 'G': 25, 'nx': far.shape[1], 'nz': far.shape[0], 'base': 0, 'step': .05, 'd': base64.b64encode(low2.tobytes()).decode()},
     'also': [part(X0, -OUT, W + OUT, H + OUT, 3, .1), part(2300, 30, 3150, 1300, 2, .05, (CANYON, VEIL, STEPS, FALLS)), part(3060, 870, 4090, 1300, 1, .04, (VEIL, STEPS))],
-    'cover': {'x0': X0, 'z0': -OUT, 'G': 4, 'nx': len(range(0, SHAPE[1], 4)), 'nz': len(range(0, SHAPE[0], 4)), 'stone': cover(crag), 'talus': cover(talus), 'trees': cover(wood), 'snow': cover(snow), 'share': cover(share)},
+    'cover': {'x0': X0, 'z0': -OUT, 'G': 4, 'nx': len(range(0, SHAPE[1], 4)), 'nz': len(range(0, SHAPE[0], 4)), 'stone': cover(crag), 'talus': cover(scree), 'trees': cover(wood), 'snow': cover(snow), 'share': cover(share)},
     'canyon': flat(CANYON), 'veil': flat(VEIL), 'steps': flat(STEPS), 'falls': flat(FALLS), 'creeks': [flat(even(P)) for P in (BRIDAL, INGRAM)],
 }
 park['rockies'] = data; to = HERE / 'app/data/tracks/survey-park.json'; to.write_text(json.dumps(park, separators=(',', ':')) + '\n')
@@ -231,7 +232,7 @@ if len(sys.argv) > 2:
     from PIL import Image, ImageDraw
     gz, gx = np.gradient(ground); l = np.clip(.5 + (gx + gz) * .35 / np.sqrt(1 + gx ** 2 + gz ** 2), 0, 1.2)
     c = np.stack([.45 + 0 * l, .55 + 0 * l, .3 + 0 * l], -1)
-    for m, col in ((talus, (.62, .57, .54)), (wood, (.13, .3, .13)), (snow, (1, 1, 1)), (crag, (.6, .42, .38))): c = c * (1 - m[..., None]) + np.array(col) * m[..., None]
+    for m, col in ((scree, (.62, .57, .54)), (wood, (.13, .3, .13)), (snow, (1, 1, 1)), (crag, (.6, .42, .38))): c = c * (1 - m[..., None]) + np.array(col) * m[..., None]
     im = Image.fromarray((np.clip(c * (l + .45)[..., None], 0, 1) * 255).astype('u1')); D = ImageDraw.Draw(im)
     for P, col in ((CANYON, 'yellow'), (VEIL, 'orange'), (STEPS, 'red'), (FALLS, 'magenta'), (BRIDAL, 'blue'), (INGRAM, 'blue')):
         D.line([(x - X0, z + OUT) for x, z in P], fill=col, width=2)

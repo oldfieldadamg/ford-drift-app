@@ -4,8 +4,8 @@ import { ROCKIES, ROCKIES_FROM } from '../../physics/rockies.js';
 import { clamp } from '../../physics/util.js';
 
 const METRE = 10.17;
-const TUNDRA = [0.35, 0.41, 0.2], STRAW = [0.53, 0.475, 0.28], RUST = [0.47, 0.36, 0.22], NEEDLES = [0.27, 0.245, 0.15], MOSS = [0.23, 0.29, 0.13];
-const VOLCANIC = [0.435, 0.4, 0.365], DUSK = [0.3, 0.275, 0.26], TAN = [0.55, 0.47, 0.385], REDBED = [0.55, 0.36, 0.265], OCHRE = [0.58, 0.44, 0.3], TALUS = [0.485, 0.45, 0.405], STREAK = [0.22, 0.205, 0.195];
+const TUNDRA = [0.33, 0.425, 0.18], STRAW = [0.53, 0.475, 0.28], RUST = [0.47, 0.36, 0.22], NEEDLES = [0.25, 0.25, 0.14], MOSS = [0.25, 0.34, 0.125];
+const VOLCANIC = [0.41, 0.385, 0.375], DUSK = [0.29, 0.27, 0.27], TAN = [0.52, 0.46, 0.4], REDBED = [0.55, 0.36, 0.265], OCHRE = [0.58, 0.44, 0.3], TALUS = [0.485, 0.45, 0.405], STREAK = [0.22, 0.205, 0.195];
 const ROAD = { canyon: [0.55, 0.485, 0.4], veil: [0.55, 0.475, 0.385], steps: [0.445, 0.405, 0.365], falls: [0.45, 0.38, 0.3] }, WET = [0.215, 0.2, 0.18], COBBLE = [0.42, 0.4, 0.37];
 const GOLD = [1.18, 1.02, 0.72], GREEN = [0.8, 1, 0.72], FIR = [1.04, 1.06, 1.04];
 const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), times = (c, k) => c.map(v => v * k), ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -16,7 +16,7 @@ function strata(x, z, h, steep) {
   const t = h + 7 * noise(x / 130, z / 130, 111) + 1.2 * noise(x / 17, z / 17, 112), band = noise(t / 9, 3.7, 113) + 0.55 * noise(t / 2.6, 9.1, 114), low = ease((190 - h + 40 * noise(x / 160, z / 160, 115)) / 60), rust = ease((noise(x / 95, h / 30, 116) + 0.3 * noise(x / 21, z / 21, 117) - 0.3) * 2.2);
   let c = band > 0 ? mix(VOLCANIC, TAN, clamp(band * 1.1, 0, 0.85)) : mix(VOLCANIC, DUSK, clamp(-band * 1.2, 0, 0.8));
   c = mix(c, OCHRE, rust * 0.55); c = mix(c, times(REDBED, 1 + 0.2 * band), low * 0.85);
-  return mix(c, mix(VOLCANIC, TAN, 0.3 + 0.3 * rust), 0.6 * steep * (1 - low)); // on the walls the squares of the ground are too large for the layers: photo-shader.js draws them there
+  return mix(c, mix(VOLCANIC, TAN, 0.15 + 0.3 * rust), 0.75 * steep * (1 - low)); // on the walls the squares of the ground are too large for the layers: photo-shader.js draws them there
 }
 
 /** Where the creeks run: how far a point is from the nearest one, in metres, up to 16. */
@@ -34,10 +34,10 @@ export function besideCreek(park, x, z) {
 
 /** For parkLook(): the colour of the ground at x, z (metres). h: its height, metres. flat: 1 on the level, 0 on a wall. p, on: near() and lies() of park.js there. */
 export function rockyLook(park, x, z, h, flat, p, on) {
-  const steep = clamp((0.86 - flat) / 0.3, 0, 1), wood = park.grows('trees', x, z), stone = Math.max(park.bare(x, z), ease((0.74 - flat) * 7)), talus = ease((park.grows('talus', x, z) - 0.42 + 0.2 * noise(x / 4, z / 4, 119)) * 4 + 0.5), high = ease((h - 560) / 220);
+  const steep = clamp((0.86 - flat) / 0.3, 0, 1), wood = park.grows('trees', x, z), ledge = ease((flat - 0.66) * 7) * ease((noise(x / 19, z / 19, 131) + 0.5 * noise(x / 6, z / 6, 132) + 0.25) * 2.2) * ease((760 - h) / 200), stone = Math.max(park.bare(x, z), ease((0.74 - flat) * 7)) * (1 - 0.8 * ledge), talus = ease((park.grows('talus', x, z) - 0.42 + 0.2 * noise(x / 4, z / 4, 119)) * 4 + 0.5), high = ease((h - 560) / 220);
   let c = mix(TUNDRA, STRAW, clamp(0.3 + 0.25 * high + 0.5 * noise(x / 33, z / 33, 120) + 0.25 * noise(x / 6, z / 6, 121), 0, 1));
   c = mix(c, RUST, clamp(high * 0.5 * (0.4 + noise(x / 14, z / 14, 122)), 0, 0.6)); // alpine avens and blueberry turn red in the fall
-  c = mix(c, mix(NEEDLES, MOSS, clamp(0.4 + 0.7 * noise(x / 5, z / 5, 123), 0, 1)), 0.85 * ease(wood * 1.6 - 0.25));
+  c = mix(c, mix(NEEDLES, MOSS, clamp(0.62 + 0.7 * noise(x / 5, z / 5, 123), 0, 1)), 0.85 * ease(wood * 1.6 - 0.25));
   c = mix(c, times(mix(TALUS, strata(x, z, h, 0), 0.4), 1 + 0.12 * noise(x / 2, z / 2, 124)), talus);
   c = mix(c, strata(x, z, h, steep), stone);
   const creek = besideCreek(park, x, z);
@@ -58,19 +58,19 @@ export function rockyGrass(park, x, z, chance, off) {
   if (park.grows('talus', x, z) > 0.35 || besideCreek(park, x, z) < 3.2 || chance > 0.8 - 0.55 * wood + 0.35 * patch) return;
   if (chance < 0.09 && wood < 0.4 && off > 0.5 && noise(x / 13, z / 13, 52) > -0.1) return { kind: 2, high: 4.2, tint: [1, 1, 1] };
   const c = mix(TUNDRA, STRAW, clamp(0.4 + 0.5 * noise(x / 33, z / 33, 120), 0, 1));
-  return chance < 0.3 ? { kind: 1, high: (4.4 + 2 * patch) * low, tint: times(mix(c, STRAW, 0.35), 1.05) } : { kind: 0, high: (3 + 2 * patch) * low, tint: times(c, 1.2) };
+  return chance < 0.3 ? { kind: 1, high: (4.4 + 2 * patch) * low, tint: times(mix(c, STRAW, 0.15), 1.15 - 0.55 * wood) } : { kind: 0, high: (3 + 2 * patch) * low, tint: times(c, 1.05 - 0.45 * wood) };
 }
 
 /** Trees and stones, and X.streams for render/streams.js. away: metres to the next trail, roughly; far: from its edge. */
 export function buildRockies(X, { away, far }) {
   const { T, rnd } = X, { park } = T, [W, H] = [T.ww / METRE, T.wh / METRE], ground = (x, z) => park.height(x * METRE, z * METRE), drawn = (x, z) => T.survey.drawn(x * METRE, z * METRE) + 0.3;
-  const put = (kind, x, z, tall, tint, bush = false) => { const k = 0.86 + rnd() * 0.3; X.trees.push({ x: x * METRE, y: ground(x, z) - (bush ? 0.08 * tall * METRE : 0.5), z: z * METRE, set: 'rockies', kind, tall: tall * METRE, turn: rnd() * 6.283, tint: [...times(tint, k), 0], bush }); };
+  const put = (kind, x, z, tall, tint, bush = false) => { const k = 0.86 + rnd() * 0.3; X.trees.push({ x: x * METRE, y: ground(x, z) - (bush ? Math.min(1.9, 0.08 * tall * METRE) : 0.5), z: z * METRE, set: 'rockies', kind, tall: tall * METRE, turn: rnd() * 6.283, tint: [...times(tint, k), 0], bush }); };
   const clear = X.dressed?.clear || [], free = (x, z, least) => far(x, z) > least && besideCreek(park, x, z) > 3.5 && !clear.some(([a, b, r]) => (a - x) ** 2 + (b - z) ** 2 < r * r), level = (x, z) => { const h = ground(x, z); return 1 / Math.hypot(1, (ground(x + 1.5, z) - h) / 1.5 / METRE, (ground(x, z + 1.5) - h) / 1.5 / METRE); };
   for (const [gap, from, to] of [[5.4, 0, 60], [7.5, 60, 160], [11, 160, 360], [17, 360, 1200]]) for (let a = ROCKIES_FROM; a < W + 200; a += gap) for (let b = -200; b < H + 200; b += gap) {
     const x = a + (rnd() - 0.5) * gap * 0.95, z = b + (rnd() - 0.5) * gap * 0.95, k = rnd(), which = rnd(), size = rnd();
     if (park.high(x, z) < 0.5) continue;
     const grows = park.grows('trees', x, z); if (k > grows * 1.05 - 0.05) continue;
-    const d = away(x, z); if (d < from || d >= to || !free(x, z, 1.9)) continue;
+    const d = away(x, z); if (d < from || d >= to || !free(x, z, 2.5)) continue;
     const h = ground(x, z) / METRE, top = ease((h - 560) / 170), up = level(x, z); if (up < 0.62) continue; // nothing holds on to a cliff
     const grove = noise(x / 60, z / 60, 141) + 0.3 * noise(x / 15, z / 15, 142) > 0.02 + 0.9 * ease((h - 230) / 260), hold = d < 14;
     if (which < 0.05 * (1 + top) || h > 700) { put('krummholz', x, z, 0.8 + size * 1.4, FIR, true); continue; }
@@ -93,7 +93,7 @@ function stones(X, { far, drawn, level, away }) {
     if (off < 0.35 || park.high(a, b) < 0.5) continue;
     const talus = park.grows('talus', a, b), up = level(a, b); if (up < 0.62 || talus < 0.25 && size < 0.62) continue;
     const r = off > 1.2 && size > 0.93 - 0.12 * talus ? 0.45 + rnd() * rnd() * 1.1 : 0.1 + rnd() * 0.16; if (off < r * 1.5) continue;
-    const c = times(strata(a, b, drawn(a, b) / METRE, 0), 0.75 + rnd() * 0.4);
+    const c = times(strata(a, b, drawn(a, b) / METRE, 0), 0.62 + rnd() * 0.36);
     if (r > 0.3) { rock(a, b, r, c, r > 0.8 ? 7 : 5); if (r > 0.6) X.rec.c.push([a * METRE, b * METRE, r * 0.95 * METRE].map(v => Math.round(v * 10) / 10)); continue; }
     const w = r * METRE, h = drawn(a, b), turn = rnd() * 6.283, ring = [0, 1, 2, 3].map(q => { const v = turn + q * 1.571, l = w * (0.9 + rnd() * 0.7); return [a * METRE + Math.cos(v) * l, h - w * 0.35, b * METRE + Math.sin(v) * l]; }), top = [a * METRE + (rnd() - 0.5) * w, h + w * 0.6, b * METRE + (rnd() - 0.5) * w];
     for (let q = 0; q < 4; q++) X.small.tri(ring[(q + 1) % 4], ring[q], top, times(c, 0.9 + 0.2 * (q % 2)), 9);

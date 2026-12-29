@@ -29,10 +29,10 @@ void main() {
   gl_FragColor = vec4(uLight, 0.2 * a * smoothstep(0.0, 0.2, vAge) * (1.0 - vAge));
  } else {
   float steep = vPart.z, x = vPart.y * vPart.w, run = uTime * mix(1.2, 9.0, steep * steep);
-  float a = texture2D(uGrain, vec2(x / 5.0, (vPart.x - run) / mix(6.0, 46.0, steep))).r, b = texture2D(uGrain, vec2(x / 2.1 + 0.37, (vPart.x - run * 1.25) / mix(2.6, 21.0, steep))).g;
+  float a = texture2D(uGrain, vec2(x / mix(2.4, 5.0, steep), (vPart.x - run) / mix(17.0, 46.0, steep))).r, b = texture2D(uGrain, vec2(x / mix(1.2, 2.1, steep) + 0.37, (vPart.x - run * 1.25) / mix(7.0, 21.0, steep))).g;
   float veil = 0.55 * a + 0.45 * b, side = 1.0 - smoothstep(0.55 - 0.25 * steep, 1.0, abs(vPart.y) + 0.5 * (b - 0.5));
   float foam = smoothstep(mix(0.66, 0.2, smoothstep(0.1, 0.8, steep)), mix(0.8, 0.62, steep), veil);
-  vec3 deep = uSky * vec3(0.2, 0.27, 0.28);
+  vec3 deep = uSky * vec3(0.13, 0.19, 0.17);
   gl_FragColor = vec4(mix(deep, uLight, foam), side * mix(0.8, 0.3 + 0.65 * foam, smoothstep(0.75, 1.0, steep)));
  }
  #include <tonemapping_fragment>

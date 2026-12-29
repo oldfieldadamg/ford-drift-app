@@ -7,10 +7,10 @@ const ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, between =
 export const ROCKIES_FROM = 2100; // here they begin
 export const SEA = 2656; // height above the sea of what is 0 in the park, for the boards
 export const ROCKIES = [
-  { id: 'canyon', name: 'Valley Road', rated: 1, half: 4, colour: '#f2d16b', squares: [8, 4, 0.6], hint: 'To the high country' },
-  { id: 'veil', name: 'Bridal Veil Road', rated: 3, half: 2.9, colour: '#5fd0c5', squares: [8, 2, 0.5, 13], starts: [[6, 'Bridal Veil Road'], [2730, 'Bridal Veil Hairpins']], hint: '4 wheels. The hairpins are tight: swing wide, or back up once' },
-  { id: 'steps', name: 'Black Bear Pass', rated: 7, half: 1.9, colour: '#ff4fa3', squares: [4, 1, 0.3, 12], starts: [[10, 'Black Bear Pass'], [470, 'The Steps']], hint: 'Low range (L or LOW), first gear, hardly any brake. The drop is on your right' },
-  { id: 'falls', name: 'Falls Trail', rated: 6, half: 2.3, colour: '#7fb2ff', squares: [4, 1, 0.3, 12], hint: 'Low range (L or LOW), lockers (K or LOCK), 20 PSI (I, RB or PSI). Pick a line between the boulders' },
+  { id: 'canyon', name: 'Valley Road', rated: 1, half: 4, colour: '#f2d16b', squares: [8, 4, 0.6], starts: [[60, 'Valley Road']], hint: 'To the high country' },
+  { id: 'veil', name: 'Bridal Veil Road', rated: 3, half: 2.9, colour: '#5fd0c5', squares: [8, 2, 0.5, 13], starts: [[6, 'Bridal Veil Road'], [2714, 'Bridal Veil Hairpins']], hint: '4 wheels. The hairpins are tight: swing wide, or back up once' },
+  { id: 'steps', name: 'Black Bear Pass', rated: 7, half: 1.9, colour: '#ff4fa3', squares: [4, 1, 0.3, 12], starts: [[6, 'Black Bear Pass'], [510, 'The Steps']], hint: 'Low range (L or LOW), first gear, hardly any brake. The drop is on your right' },
+  { id: 'falls', name: 'Falls Trail', rated: 6, half: 2.3, colour: '#7fb2ff', squares: [4, 1, 0.3, 12], starts: [[8, 'Falls Trail']], hint: 'Low range (L or LOW), lockers (K or LOCK), 20 PSI (I, RB or PSI). Pick a line between the boulders' },
 ].map(t => ({ ...t, rocky: true }));
 /** Steps of rock across the way: { s, high, back: over this length the ground comes back, down: a drop }. */
 export const STAIRS = {
