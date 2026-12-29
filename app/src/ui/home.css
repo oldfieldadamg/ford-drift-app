@@ -11,6 +11,8 @@
 .halves .off .film { transform: translateY(calc((1 + var(--cut)) * 50cqh - 50%)); }
 .halves section:has([aria-pressed=false]) .film { filter: grayscale(1) brightness(.6); }
 .film > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .6s; }
+/* Low upright screens cut off sky, not ground, so that the words stay below the truck's wheels. */
+.halves .off .film > * { object-position: 50% 95%; }
 .film.there img, .film.moves video { opacity: 1; }
 .film img { animation: pan 22s ease-in-out infinite alternate; }
 .film.moves img, .still .film img { animation: none; }
