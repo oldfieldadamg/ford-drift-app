@@ -54,6 +54,8 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 - **Wildlife off-road.** Deer, squirrels and red-tailed hawks, each where it lives, in the background and out of the way of every vehicle (`docs/wildlife.md`).
 - **Lamps.** Daytime, head, tail, brake, marker and reverse lamps of all 17 cars as on the real ones (`docs/lamps.md`); the AE86 BEAMS coupe's headlights shine down to their lower edge.
 - **Scenery further ahead.** Off-road, trees, rocks and logs are drawn further where the camera looks and fade in.
+- **Parked trucks in the off-road park.** They can be seen again: since 5.9 they were solid but invisible. The Snow Lab's truck and cabin stand on level ground.
+- **Parked trucks in the off-road park.** They can be seen again: since 5.9 they were solid but invisible. The Snow Lab's truck and cabin stand on level ground.
 - Online boards start fresh.
 
 ### v6.7: On-road and off-road

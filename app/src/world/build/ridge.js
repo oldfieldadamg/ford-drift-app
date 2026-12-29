@@ -118,6 +118,6 @@ function snowLab(X, boards, drawn) {
     if (deep > 0.1) for (const k of [0.35, 0.65]) { const a = x + long * k, b = z + wide / 2 - 0.35, h = drawn(a, b); for (let q = 0; q < Math.ceil(deep / 0.1524) + 4; q++) X.small.box(a * METRE, (h - deep + (q + 0.5) * 0.1524) * METRE, b * METRE, 1.1, 1.55, 1.1, q % 2 ? [0.95, 0.95, 0.93] : [0.8, 0.16, 0.12], 0); }
   }
   put(x0 - 5, z0 + 26, 0, ['SNOW LAB', '6 KINDS OF SNOW, SIDE BY SIDE'], 0.8);
-  cabin(X, x0 - 9, z1 + 7, -0.25, drawn(x0 - 9, z1 + 7) - 0.15, 0.45);
-  X.guests.push({ id: 'ford_bronco_4dr_2022', x: (x0 - 1) * METRE, y: (z1 + 8) * METRE, a: -1.2, colour: [0.86, 0.42, 0.1], steer: 0 });
+  cabin(X, x0 - 4, z0 + 1, -0.25, drawn(x0 - 4, z0 + 1) - 0.15, 0.45);
+  X.guests.push({ id: 'ford_bronco_4dr_2022', x: (x0 - 1) * METRE, y: (z1 - 12) * METRE, a: -1.2, colour: [0.86, 0.42, 0.1], steer: 0 });
 }
