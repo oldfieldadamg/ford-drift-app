@@ -55,7 +55,7 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 - **Calmer pages.** Lighter type, thinner frames, pictures of the cars on DRIVE.
 - **AE86 BEAMS coupe.** A new car: 1987 Trueno coupe, 2.0 L 3S-GE with throttle bodies, six-speed (`docs/ae86-beams.md`).
 - **Garage.** Cars come up quicker: shaders are kept from car to car, model and picture are fetched together, and the next two cars of the list ahead.
-- **Sound.** Music and engine come back after the app was in the background or a call came in; the lobby starts with a song that was not among the last ones.
+- **Sound.** Music and engine come back after the app was in the background or a call came in; the lobby has nine new smooth jazz songs by Kevin MacLeod (CC BY 4.0, `music/CREDITS.md`) and starts with one that was not among the last ones.
 - Online boards start fresh.
 
 ### v6.6: Adventure trailer and more for the trucks
