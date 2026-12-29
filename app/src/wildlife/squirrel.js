@@ -102,7 +102,7 @@ export function createSquirrel(ctx, home, spot) {
         s.on = 0; s.off = Math.max(0, (s.off || 0) - dt * 6);
         s.stretch = soft(s.stretch, s.act === 'dash' ? 1 : clamp(s.v / 5, 0.32, 0.8), dt, 0.05);
         const wants = s.act === 'eat';
-        s.rear = toward(s.rear, wants ? 1 : 0, dt * 6); s.sits = s.rear > 0.55;
+        s.rear = toward(s.rear, wants ? 1 : 0, dt * (s.act === 'dash' ? 8 : 4)); s.sits = s.rear > 0.55;
       } else {
         s.on = Math.min(1, s.on + dt * 9); s.stretch = 1; s.sits = false; s.rear = 0;
         const move = s.act === 'climb' ? 1 : s.act === 'down' ? -0.55 : 0;
@@ -125,11 +125,14 @@ export function createSquirrel(ctx, home, spot) {
   });
 }
 
+// Sitting up: how far each bone has turned when the sitting shape takes over, so that body, head and tail are where that one has them.
+const RISING = Object.entries({ hips: 0.85, thighL: -0.85, thighR: -0.85, spine: -0.1, neck: -0.5, head: -0.75, armL: 0.5, armR: 0.5, tail1: -1, tail2: -0.1, tail3: -0.5, tail4: -1.6, tail5: -1.5 });
+
 /** The skeleton of the one that runs. p, q: two poses to work with. */
 export function poseSquirrel(rig, s, p, q) {
   rig.sample(p, s.clip, s.phase);
   if (s.clip === 'bound' && s.stretch < 1) { rig.sample(q, 'stand', 0); rig.blend(p, q, 0.55 * (1 - s.stretch)); }
   if (s.fade < 1 && s.before) { rig.sample(q, s.before, s.was); rig.blend(p, q, 1 - s.fade); }
-  if (s.rear > 0) { rig.bend(p, 'hips', 'z', 0.85 * s.rear); for (const f of ['thighL', 'thighR']) rig.bend(p, f, 'z', -0.85 * s.rear); rig.bend(p, 'neck', 'z', -0.45 * s.rear); }
+  if (s.rear > 0) for (const [bone, by] of RISING) rig.bend(p, bone, 'z', by * s.rear);
   return p;
 }

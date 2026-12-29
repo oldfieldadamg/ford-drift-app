@@ -15,12 +15,12 @@ for s, z in SIDES.items():
                   f'thigh{s}': ('hips', (-5.2, 6.6, 1.9 * z)), f'shin{s}': (f'thigh{s}', (-1.9, 4.3, 3.0 * z)), f'foot{s}': (f'shin{s}', (-6.3, 1.9, 2.8 * z))})
 NAMES = list(BONES)
 # (bone, from, to, thick there, thick here, how flat upwards, how flat sideways)
-CONES = [('hips', (-6.2, 7.0, 0), (-2.4, 7.6, 0), 3.4, 3.7, 1, .9), ('spine', (-2.4, 7.4, 0), (2.4, 7.3, 0), 3.4, 3.0, 1, .9), ('chest', (2.4, 7.2, 0), (6.2, 7.2, 0), 3.0, 2.5, 1, .88),
-         ('neck', (6.2, 7.5, 0), (9.2, 9.0, 0), 2.2, 1.75, 1, 1), ('head', (9.3, 9.4, 0), (11.5, 9.2, 0), 2.15, 1.7, 1, .92), ('head', (11.5, 8.9, 0), (13.6, 8.1, 0), 1.45, .62, 1, 1),
-         ('tail1', (-8.0, 7.6, 0), (-13, 8.4, 0), 1.0, 2.0, .7, 1.15), ('tail2', (-13, 8.4, 0), (-18, 9.2, 0), 2.0, 2.6, .62, 1.25), ('tail3', (-18, 9.2, 0), (-23, 9.8, 0), 2.6, 2.8, .6, 1.3), ('tail4', (-23, 9.8, 0), (-28, 10, 0), 2.8, 2.3, .6, 1.3), ('tail5', (-28, 10, 0), (-33, 10, 0), 2.3, .5, .6, 1.2)]
+CONES = [('hips', (-6.0, 7.1, 0), (-2.4, 7.7, 0), 3.8, 4.0, 1, .92), ('spine', (-2.4, 7.5, 0), (2.4, 7.5, 0), 3.7, 3.4, 1, .92), ('chest', (2.4, 7.3, 0), (6.2, 7.5, 0), 3.4, 2.9, 1, .9),
+         ('neck', (6.0, 7.8, 0), (9.0, 9.4, 0), 2.7, 2.3, 1, 1), ('head', (9.4, 9.9, 0), (11.2, 9.6, 0), 2.65, 2.2, 1, .94), ('head', (11.4, 9.2, 0), (13.3, 8.4, 0), 1.75, .8, 1, .95),
+         ('tail1', (-8.0, 7.6, 0), (-13, 8.4, 0), 1.3, 3.0, .75, 1.15), ('tail2', (-13, 8.4, 0), (-18, 9.2, 0), 3.0, 3.7, .86, 1.2), ('tail3', (-18, 9.2, 0), (-23, 9.8, 0), 3.7, 3.9, .88, 1.2), ('tail4', (-23, 9.8, 0), (-28, 10, 0), 3.9, 3.3, .86, 1.2), ('tail5', (-28, 10, 0), (-32, 10, 0), 3.3, 1.3, .8, 1.15)]
 for s, z in SIDES.items():
-    CONES += [('head', (9.0, 10.8, 1.25 * z), (8.3, 13.2, 1.8 * z), .85, .28, 1, .7), (f'arm{s}', (5.4, 6.2, 1.7 * z), (3.9, 3.7, 2.1 * z), 1.2, .8, 1, 1), (f'fore{s}', (3.9, 3.7, 2.1 * z), (5.0, 1.2, 2.0 * z), .75, .5, 1, 1), (f'hand{s}', (5.0, 1.0, 2.0 * z), (6.8, .45, 2.0 * z), .5, .34, 1, 1),
-              (f'thigh{s}', (-5.0, 6.2, 1.9 * z), (-2.1, 4.6, 2.8 * z), 3.0, 1.8, 1, .75), (f'shin{s}', (-1.9, 4.3, 3.0 * z), (-6.2, 2.0, 2.8 * z), 1.2, .65, 1, 1), (f'foot{s}', (-6.2, 1.7, 2.8 * z), (-1.4, .45, 3.0 * z), .62, .42, 1, 1)]
+    CONES += [('head', (9.5, 11.9, 1.5 * z), (9.3, 14.3, 2.1 * z), 1.0, .55, 1, .5), (f'arm{s}', (5.4, 6.2, 1.7 * z), (3.9, 3.7, 2.1 * z), 1.5, .95, 1, 1), (f'fore{s}', (3.9, 3.7, 2.1 * z), (5.0, 1.2, 2.0 * z), .85, .55, 1, 1), (f'hand{s}', (5.0, 1.0, 2.0 * z), (6.8, .45, 2.0 * z), .55, .36, 1, 1),
+              (f'thigh{s}', (-5.0, 6.2, 1.9 * z), (-2.1, 4.6, 2.8 * z), 3.4, 2.1, 1, .78), (f'shin{s}', (-1.9, 4.3, 3.0 * z), (-6.2, 2.0, 2.8 * z), 1.3, .7, 1, 1), (f'foot{s}', (-6.2, 1.7, 2.8 * z), (-1.4, .45, 3.0 * z), .66, .44, 1, 1)]
 
 
 def far(p, cone):
@@ -48,7 +48,7 @@ def noise(p, f, seed):
 
 
 def shape(step=.42):
-    lo, hi = np.array([-36, -.6, -6.5]), np.array([15, 15, 6.5])
+    lo, hi = np.array([-37, -.6, -7]), np.array([15.5, 16, 7])
     axes = [np.arange(a, b, step) for a, b in zip(lo, hi)]
     grid = np.stack(np.meshgrid(*axes, indexing='ij'), -1)
     d = melted(grid)
@@ -77,28 +77,39 @@ def mix(a, b, t):
 
 
 def coat(v, n):
-    """The colour of each point, sRGB 0 to 1. n: directions."""
-    hairs = noise(v * np.array([.5, 1.6, 1.6]), 5.5, 9) * .5 + noise(v * np.array([.6, 2, 2]), 11, 5) * .5
-    back = mix((.29, .26, .23), (.63, .59, .54), .5 + 1.0 * hairs)
-    back = mix(back, (.45, .33, .23), np.clip((n[:, 1] - .45) * 1.6, 0, 1) * .5)  # browner along the spine
-    down = -n[:, 1]
-    body = mix(back, (.90, .885, .86), np.clip((down - .12) * 2.6, 0, 1) * np.clip((2.5 - np.abs(v[:, 2])) / .7, 0, 1))  # not on the outside of the legs
-    body = mix(body, (.60, .45, .30), np.exp(-((down - .06) / .16) ** 2) * .45)  # the brown line along the side
+    """The colour of each point, sRGB 0 to 1. n: directions. The colours are those of the sitting squirrel's picture, place by place, so that one can stand in for the other."""
+    hairs = noise(v * np.array([.35, 2.2, 1.4]), 9, 9) * .5 + noise(v * np.array([.5, 3, 2]), 17, 5) * .5  # fine, along the body
+    clouds = noise(v, 1.1, 4)
     x, y, z = v.T
-    tail = np.clip((-9.5 - x) / 2, 0, 1)
-    rim = np.clip((np.abs(z) - 2.2) / 1.4, 0, 1)
-    body = mix(body, mix(mix((.22, .16, .12), (.56, .45, .35), .5 + 1.1 * hairs), (.78, .73, .67), rim * .5), tail)
-    legs = np.clip((3.6 - y) / 2.2, 0, 1) * (1 - tail)
-    body = mix(body, (.50, .39, .30), legs * .7)
-    head = np.clip((x - 8.8) / 1.5, 0, 1)
-    body = mix(body, (.66, .46, .30), np.clip((x - 9.6) / 1.5, 0, 1) * np.clip((9.9 - y) / .8, 0, 1) * np.clip((y - 7.5) / .5, 0, 1) * .8)
+    put = lambda under, over, how: mix(under, over, how)
+    body = mix((.45, .42, .405), (.73, .70, .68), .55 + 1.1 * hairs + .3 * clouds)                        # gray sides
+    body = put(body, (.60, .47, .37), np.clip((n[:, 1] - .35) * 1.5, 0, 1) * (.62 + .3 * clouds))         # browner along the spine
+    for at, wide in (((4.2, 7.0), 2.0),):                                                                  # rust behind the shoulder
+        body = put(body, (.72, .45, .26), np.clip(1.5 * np.exp(-(((x - at[0]) / wide) ** 2 + ((y - at[1] - .3 * (x - at[0])) / wide / .7) ** 2)) - .35 + .35 * hairs + .25 * clouds, 0, 1) * np.clip(np.abs(z) / 1.5 - .4, 0, 1) * .85)
+        body = put(body, (.50, .455, .44), np.clip((6.2 - y) / 3, 0, 1) * np.clip((1.5 - x) / 2, 0, 1) * np.clip(np.abs(z) - 1.6, 0, 1) * (.5 + .4 * hairs))  # darker on the haunch
+    body = put(body, (.93, .915, .895), np.clip((-n[:, 1] - .10) * 2.4, 0, 1) * np.clip((3.0 - np.abs(z)) / .8, 0, 1))
+    body = put(body, (.93, .915, .895), np.clip((x - 6.5) / 1.5, 0, 1) * np.clip((n[:, 0] * .7 - n[:, 1] * .7 - .15) * 2.5, 0, 1) * np.clip((9.2 - y) / .8, 0, 1))  # throat and chest
+    legs = np.clip((3.0 - y) / 1.8, 0, 1)
+    body = put(body, mix((.55, .42, .31), (.72, .55, .40), .5 + .8 * hairs), legs * .9)
+    # The tail: brown above, a pale band along its side, rust below
+    along = np.clip((-8 - x) / 20, 0, 1); high = (y - (7.6 + 2.4 * along)) / (.9 + 2.3 * np.clip(along * 4, 0, 1))
+    tail = mix((.36, .26, .19), (.62, .48, .37), .5 + 1.0 * hairs + .45 * clouds)
+    tail = put(tail, mix((.52, .36, .23), (.72, .51, .33), .5 + 1.0 * hairs), np.clip(-high * 2.2 + .1, 0, 1))
+    tail = put(tail, (.86, .77, .68), np.exp(-((high - .12 - .25 * clouds) / .26) ** 2) * (.55 + .6 * hairs + .1))
+    body = put(body, tail, np.clip((-8.3 - x) / 1.6, 0, 1))
+    # The head: gray crown, rust around the eye and on the nose, pale cheeks
+    face = np.clip((x - 9.2) / 1.6, 0, 1) * np.clip((y - 8.0) / .8, 0, 1)
+    body = put(body, mix((.66, .47, .32), (.80, .60, .42), .5 + .8 * hairs), face * .8 * np.clip((11.9 - y) / .8, 0, 1))
+    body = put(body, (.62, .55, .50), np.clip((n[:, 1] - .45) * 4, 0, 1) * np.clip((x - 7.5) / 1, 0, 1) * np.clip((12.6 - x) / 1, 0, 1) * .9)
     for side in (-1, 1):
-        d = np.linalg.norm(v - np.array([11.1, 9.8, 1.5 * side]), axis=1)
-        body = mix(body, (.93, .88, .80), np.clip((.92 - d) / .3, 0, 1) * .6)
-        body = mix(body, (.03, .025, .02), np.clip((.66 - d) / .12, 0, 1))
-        ear = np.clip((y - 11) / .8, 0, 1)
-        body = mix(body, (.47, .36, .27), ear * .75)
-    body = mix(body, (.25, .19, .17), np.clip((x - 13.75) / .25, 0, 1))
+        d = np.linalg.norm((v - np.array([11.1, 10.3, 2.1 * side])) * np.array([.86, 1.1, .7]), axis=1)
+        body = put(body, (.95, .87, .74), np.clip((1.04 - d) / .25, 0, 1) * .85)
+        body = put(body, (.025, .02, .018), np.clip((.74 - d) / .12, 0, 1))
+        glint = np.linalg.norm(v - np.array([11.3, 10.72, 2.0 * side]), axis=1)
+        body = put(body, (.85, .85, .85), np.clip((.24 - glint) / .1, 0, 1))
+    ear = np.clip((y - 12.0) / .7, 0, 1) * (x > 7)
+    body = put(body, mix((.62, .43, .29), (.78, .56, .38), .5 + .8 * hairs), ear * .9)
+    body = put(body, (.30, .20, .17), np.clip((x - 13.75) / .25, 0, 1) * np.clip((y - 8.0) / .3, 0, 1))
     return np.clip(body, 0, 1)
 
 

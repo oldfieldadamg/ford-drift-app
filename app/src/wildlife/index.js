@@ -64,7 +64,7 @@ export async function createWild(surfaces) {
     place.scale({ x: METRE * d.size, y: METRE * d.size, z: METRE * d.size });
     if (kind === 'deer') poseDeer(rig, d, p, q);
     else if (kind === 'squirrel') poseSquirrel(rig, d, p, q);
-    else if (kind === 'sitter') { rig.sample(p, 'eat', d.eat); rig.bend(p, 'base', 'z', -0.5 * (1 - d.rear) / 0.45); } else if (kind === 'hawk') poseHawk(rig, d, p, q); else posePerched(rig, d, p);
+    else if (kind === 'sitter') { rig.sample(p, 'eat', d.eat); rig.bend(p, 'base', 'z', -0.2 * (1 - d.rear) / 0.45); } else if (kind === 'hawk') poseHawk(rig, d, p, q); else posePerched(rig, d, p);
     f.show(p); f.put(place);
   }
 

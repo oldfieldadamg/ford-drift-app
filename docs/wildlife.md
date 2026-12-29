@@ -55,7 +55,7 @@ All need their credit (`README.md`, HELP).
 - Deer: [Realistic Animated Doe](https://sketchfab.com/3d-models/realistic-animated-doe-3d-model-b6172618aa304473a4cf7b9246c0a218) by WildMesh 3D (William Eduardo Aleixo), CC BY 4.0. We made the mule deer's coat, the antlers, the raised tail and the triangles for far away. Its movements have names such as `Food_Eating_01_Wolf`, as if some came from another set. That proves nothing, but if its author's right to them is ever questioned, this is the file to replace.
 - Hawk: [Red-tailed Hawk in Flight](https://sketchfab.com/3d-models/4abcab5af9044a939fb5a55bff9e5000) and [Red-tailed Hawk](https://sketchfab.com/3d-models/a2c4f40d906249fb8be7ea2b041d7699) by Oregon State University Ecampus, CC BY 4.0. Movements are ours.
 - Sitting squirrel: [Eastern gray squirrel](https://sketchfab.com/3d-models/eastern-gray-squirrel-111eaa6a9868485bb2ae71a9b409fbb8) by Fayer Wildlife 3D, CC BY 4.0. Movements are ours.
-- Running and climbing squirrel: our own, from formulas in `tools/wildlife/squirrel.py`.
+- Running and climbing squirrel: our own, from formulas in `tools/wildlife/squirrel.py`. Its colours are taken from the sitting one's picture, place by place, and `RISING` in `squirrel.js` brings body and tail into the sitting one's pose where the two change over.
 
 The four files as downloaded (`doe.glb`, `hawk-flying.glb`, `hawk-perched.glb`, `squirrel.glb`) are not in the repo; they are in the project files, `wildlife/originals/`.
 

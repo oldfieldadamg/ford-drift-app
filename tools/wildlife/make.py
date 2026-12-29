@@ -10,7 +10,7 @@ import squirrel
 from glb import Glb, matrix_quat, rigid
 
 HERE = sys.argv[1]
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../app/data/wildlife')
+OUT = os.environ.get('OUT') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../app/data/wildlife')  # OUT and ONLY=runner,sitter: a quick trial elsewhere
 FRONT = np.array([[0, 0, 1], [0, 1, 0], [-1, 0, 0]], float)  # these files look along +z; the game's models along +x, with their right at +z
 os.makedirs(OUT, exist_ok=True)
 blob, meta = bytearray(), {}
@@ -238,7 +238,7 @@ def runner():
         f = f[:, ::-1]; n = -n
     # Two sides, each seen from its own, next to each other in one picture: x along the animal, y up
     S = 512
-    lo, hi = np.array([-35, -.5]), np.array([15, 14.5])
+    lo, hi = np.array([-36, -.5]), np.array([15, 15.5])
     side = (n[f].sum(1)[:, 2] >= 0).astype(int)
     keys, back = np.unique(np.column_stack([f.ravel(), np.repeat(side, 3)]), axis=0, return_inverse=True)
     v, n, right = v[keys[:, 0]], n[keys[:, 0]], keys[:, 1]
@@ -312,7 +312,9 @@ def sitter():
     write('sitter', (v - [0, low, 0]) * size, n, uv, best, got, [f, simpler(v, f, .35, .08)], bones, {'eat': ([(0, 0, 0)] * N, np.array(turns), 6, 0)})
 
 
-deer(); hawk(); runner(); sitter()
+for what in (deer, hawk, runner, sitter):
+    if not os.environ.get('ONLY') or what.__name__ in os.environ['ONLY']:
+        what()
 data = gzip.compress(bytes(blob), 9, mtime=0)
 open(f'{OUT}/wildlife.bin', 'wb').write(data)
 json.dump(meta, open(f'{OUT}/wildlife.json', 'w'), separators=(',', ':'))
