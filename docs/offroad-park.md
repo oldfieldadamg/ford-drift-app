@@ -76,6 +76,21 @@ Trees and bushes come from [EZ-Tree](https://github.com/dgreenheck/ez-tree) (Dan
 - What nobody drives over goes into `X.small`, which is not drawn further than 340 m away: the park is at 506,000 of 520,000 triangles.
 - A new kind: a line in `TREES` in `tools/trees/page.js` (the picture has room for eight), run the tool, use its id in `plants()`.
 
+## Real roads of the San Juan Mountains, Colorado (Dec 29, 2026)
+
+Worked out from 1 m laser heights (U.S. Geological Survey, 3D Elevation Program, public domain: CO_SanLuisJuanMiguel_2020_D20) along the lines of OpenStreetMap, which were moved up to 9 m sideways onto the bench of the road. Width: as far as the ground leans less than 30% across the road, in steps of 0.5 m, so ditches that are drivable count. Fall: how much lower the ground is 30 m to the side.
+
+| Road | Length | Heights above the sea | Mean grade | Steepest 100 m | 100 ft | 10 m | Width: middle, narrowest and widest tenth | Fall 30 m aside: middle, most |
+|---|---|---|---|---|---|---|---|---|
+| Canyon road, Telluride to the first bend | 605 m | 2,740 to 2,757 m | 3% | 7% | 11% | 15% | 15.5 m, 12, 18 | 7 m, 10 |
+| Bridal Veil Road, to the power house, 8 hairpins | 3,741 m | 2,758 to 3,145 m | 10% | 13% | 19% | 29% | 5.5 m, 4.5, 8.5 | 14 m, 21 |
+| Black Bear Pass, The Steps, 6 hairpins | 1,939 m | 3,146 to 3,484 m | 17% | 29% | 33% | 39% | 3.0 m, 2.0, 5.5 | 18 m, 63 |
+| Black Bear Road, Ingram Basin, lowest kilometre | 1,070 m | 3,491 to 3,673 m | 17% | 23% | 26% | 30% | 4.0 m, 2.5, 18 | 9 m, 19 |
+| Tomboy Road (Imogene), up to Tomboy | 1,769 m | 3,357 to 3,541 m | 10% | 15% | 18% | 21% | 5.0 m, 3.0, 18 | 10 m, 21 |
+| Imogene Pass Road above Tomboy, lowest 675 m | 675 m | 3,542 to 3,660 m | 18% | 23% | 28% | 32% | 9.5 m, 4.0, 18 | 6 m, 12 |
+
+What drivers write: Black Bear Pass is rated 6 of 10, with ledges up to 3 ft, off camber, a solid ledge on The Steps and one way downhill ([onX](https://www.onxmaps.com/offroad/trails/us/colorado/black-bear-pass)); drops of 1,000 ft beside it, loose shale, tight bends, 12,840 ft at the top ([trailsoffroad.com](https://www.trailsoffroad.com/trails/2651)); the first ledges are off camber on loose shale, a second set of small ones follows on a narrow loose stretch, some hairpins need a three-point turn and two cars cannot pass ([Carl's Jeeping](https://carlsjeeping.blogspot.com/2017/11/black-bear-pass.html)). Imogene: 6 of 10, a full road wide, snow of 12 to 18 in left in summer (onX).
+
 ## Another trail
 
 1. In `make.py`: its control points (`way(...)`), a `bed(...)` with its width, and a line in `data`. Run it as its first lines say, with a picture, and look at the printed grades: both trucks climb 80% on rock and 60% on earth, and a sheer 30 in step, not 36.
