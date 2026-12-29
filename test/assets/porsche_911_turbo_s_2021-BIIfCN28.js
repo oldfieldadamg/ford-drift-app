@@ -1,0 +1,1 @@
+var e=new URL(`porsche_911_turbo_s_2021-3wNxWFqK.bin`,import.meta.url).href;export{e as default};

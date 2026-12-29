@@ -6,7 +6,7 @@ The idea comes from Gran Turismo 7: the game takes its time around a race, not i
 
 No shots: with RETRY and RESTART, test drives of the Track Builder and runs of a page address.
 
-**After a run** the last 6 s come again at 0.4 of their speed, in three shots that go round and round, behind the result and up to three figures. Next track, Again and More; More (or Escape) opens the full table as before, with boards, drone replay, car, bug report and menu. A run in which nothing moved is shown with the shots of the start screen.
+**After a run** the last 6 s come again at 0.4 of their speed, in three shots that go round and round, behind the result and up to three figures. Next track, Again and More; More (or Escape) opens the full table as before, with boards, drone replay, car, bug report and menu. The recording has 30 pictures a second, so at this speed one lasts five pictures of the screen: whatever follows the car has to be worked out between two of them (`steady()` in `bookend-views.js` for the camera), or it moves in steps 12 times a second. A run in which nothing moved is shown with the shots of the start screen.
 
 Off: Settings, View, "Camera shots before and after a run" (`save.opts.shots`).
 
@@ -23,4 +23,4 @@ Off: Settings, View, "Camera shots before and after a run" (`save.opts.shots`).
 
 A shot is only used if the camera is above the ground, not in a wall, building or car, and sees the car the whole time (`clear()`, with the drone's `obstacles()`). Where one is not free the next in the list is tried.
 
-After a change: `node --test app/test/bookends.test.js app/test/replay-film.test.js`, `node tools/drive-next.mjs bookends`. All other browser checks have the shots off (`test-hooks.js`), so they still see the table at once.
+After a change: `node --test app/test/bookends.test.js app/test/slow-motion.test.js app/test/replay-film.test.js`, `node tools/drive-next.mjs bookends`. All other browser checks have the shots off (`test-hooks.js`), so they still see the table at once.

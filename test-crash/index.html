@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex">
+<title>Crash lab</title>
+  <script type="module" crossorigin src="./assets/index-CWEBPBBM.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-D1Nt1CYC.css">
+</head>
+<body>
+<canvas id="picture"></canvas>
+<header><h1>Crash lab</h1><p id="about"></p><button id="more">How it works</button></header>
+<section id="data" hidden>
+  <canvas id="chart"></canvas>
+  <dl><div><dt>Peak</dt><dd id="peak"></dd></div><div><dt>Change of speed</dt><dd id="change"></dd></div><div><dt id="crushName">Crushed</dt><dd id="crush"></dd></div></dl>
+  <p id="real"></p>
+</section>
+<p id="clock" hidden></p>
+<div id="wait"><b>Loading the car</b><i></i></div>
+<footer>
+  <div class="film" id="film" hidden>
+    <button id="play" aria-label="Play"></button>
+    <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Time in the film">
+    <div class="chips" id="rates" role="group" aria-label="Playing speed"></div>
+  </div>
+  <div class="chips" id="views" role="group" aria-label="Camera"></div>
+  <div class="chips tests" id="tests" role="group" aria-label="Test"></div>
+  <div class="go"><label for="mph">Speed <output id="mphIs"></output></label><input id="mph" type="range" min="5" max="70" step="1"><button id="run">Crash</button></div>
+</footer>
+<dialog id="info" aria-labelledby="infoName">
+  <button id="shut">Close</button>
+  <h2 id="infoName">How it works</h2>
+  <p>The car is about 400 weights joined by 2,700 beams. A beam springs back until its load passes what the metal can carry. Then it folds for good, and pulled too far it tears. Forces are worked out 4,000 times a second. The panels you see are bent by the nearest weights.</p>
+  <h3>Checked against real tests</h3>
+  <ul>
+    <li>At 35 mph into a wall, <a href="https://rosap.ntl.bts.gov/view/dot/29989/dot_29989_DS1.pdf">three small cars tested for NHTSA</a> crushed by 28, 31 and 37 inches at the most. This one does 28.</li>
+    <li>Our car stays bent a little too much: a <a href="https://nrd-static.nhtsa.dot.gov/reports/vehdb/v00000/v01300/v01373R001.pdf">1989 Hyundai Excel</a> was about 19 inches shorter after the test, this one is 25.</li>
+    <li>Vans in a study of crash tests bounced back with <a href="https://jsheld.com/uploads/Restitution-Modeling-for-Crush-Analysis-Theory-and-Validation.pdf">11 to 19% of their speed</a>. This car does 17%.</li>
+  </ul>
+  <h3>Estimated</h3>
+  <p>No crash test of this Corolla was found, so the strength of its frame, doors and roof is fitted, not measured. There are no dummies on the seats, only their weight. This is a trial, not a safety rating, and has nothing to do with NHTSA, IIHS or Toyota.</p>
+  <h3>Glass</h3>
+  <p>The windshield is two panes with a film between them, so it cracks and stays. The other windows are tempered and burst into small cubes.</p>
+  <h3>Car</h3>
+  <p>Parts of the model are adapted from <a href="https://sketchfab.com/3d-models/toyota-ae86-black-limited-kouki-80854ba302034431b517f523db328129">Toyota AE86 Black Limited Kouki</a> by Martin Trafas, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
+</dialog>
+</body>
+</html>
