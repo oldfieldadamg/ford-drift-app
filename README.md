@@ -45,6 +45,10 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 
 ## Changelog
 
+### v6.7: On-road and off-road
+
+- Online boards start fresh.
+
 ### v6.6: Adventure trailer and more for the trucks
 
 - **Adventure trailer.** A square-drop camper that the Bronco and the Raptor R really tow, with weight, ball joint, springs and brakes of the real one (`docs/trailer.md`).
