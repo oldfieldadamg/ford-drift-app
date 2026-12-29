@@ -79,16 +79,17 @@ def mix(a, b, t):
 def coat(v, n):
     """The colour of each point, sRGB 0 to 1. n: directions."""
     hairs = noise(v * np.array([.5, 1.6, 1.6]), 5.5, 9) * .5 + noise(v * np.array([.6, 2, 2]), 11, 5) * .5
-    back = mix((.46, .43, .40), (.68, .655, .62), .5 + .6 * hairs)
+    back = mix((.29, .26, .23), (.63, .59, .54), .5 + 1.0 * hairs)
+    back = mix(back, (.45, .33, .23), np.clip((n[:, 1] - .45) * 1.6, 0, 1) * .5)  # browner along the spine
     down = -n[:, 1]
     body = mix(back, (.90, .885, .86), np.clip((down - .12) * 2.6, 0, 1) * np.clip((2.5 - np.abs(v[:, 2])) / .7, 0, 1))  # not on the outside of the legs
     body = mix(body, (.60, .45, .30), np.exp(-((down - .06) / .16) ** 2) * .45)  # the brown line along the side
     x, y, z = v.T
     tail = np.clip((-9.5 - x) / 2, 0, 1)
     rim = np.clip((np.abs(z) - 2.2) / 1.4, 0, 1)
-    body = mix(body, mix(mix((.36, .25, .17), (.66, .52, .39), .5 + .8 * hairs), (.80, .73, .64), rim * .45), tail)
+    body = mix(body, mix(mix((.22, .16, .12), (.56, .45, .35), .5 + 1.1 * hairs), (.78, .73, .67), rim * .5), tail)
     legs = np.clip((3.6 - y) / 2.2, 0, 1) * (1 - tail)
-    body = mix(body, (.62, .47, .34), legs * .75)
+    body = mix(body, (.50, .39, .30), legs * .7)
     head = np.clip((x - 8.8) / 1.5, 0, 1)
     body = mix(body, (.66, .46, .30), np.clip((x - 9.6) / 1.5, 0, 1) * np.clip((9.9 - y) / .8, 0, 1) * np.clip((y - 7.5) / .5, 0, 1) * .8)
     for side in (-1, 1):
@@ -96,7 +97,7 @@ def coat(v, n):
         body = mix(body, (.93, .88, .80), np.clip((.92 - d) / .3, 0, 1) * .6)
         body = mix(body, (.03, .025, .02), np.clip((.66 - d) / .12, 0, 1))
         ear = np.clip((y - 11) / .8, 0, 1)
-        body = mix(body, (.62, .42, .28), ear * .75)
+        body = mix(body, (.47, .36, .27), ear * .75)
     body = mix(body, (.25, .19, .17), np.clip((x - 13.75) / .25, 0, 1))
     return np.clip(body, 0, 1)
 
