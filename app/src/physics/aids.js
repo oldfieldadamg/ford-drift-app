@@ -4,7 +4,7 @@ import { CAR } from './car-data.js';
 import { clamp } from './util.js';
 
 /** Cars from before such systems. They have none, in no race type, and the player cannot add one (Adam, Dec 25). */
-const WITHOUT = ['toyota_ae86_trueno', 'ford_gt40_1968'];
+const WITHOUT = ['toyota_ae86_trueno', 'toyota_ae86_trueno_coupe_beams', 'ford_gt40_1968'];
 /** Cars that left the factory with ABS only: the other two start at 0, and the player can turn them on. */
 const ONLY_ABS = ['bmw_525i_e34_1990', 'nissan_silvia_s13_1992'];
 export const hasAids = car => !WITHOUT.includes(car?.id);

@@ -1,4 +1,4 @@
-// The cabins that are files of their own (911 Turbo S, BMW 525i, GT40, Silvia S13, GTD, Mach 1, Bronco): their parts, their fine materials, and that doors and lids are pieces of the body.
+// The cabins that are files of their own (911 Turbo S, BMW 525i, GT40, Silvia S13, GTD, Mach 1, Bronco, AE86 BEAMS): their parts, their fine materials, and that doors and lids are pieces of the body.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -13,7 +13,7 @@ import { data } from './load.js';
 
 const at = p => new URL(`../data/${p}`, import.meta.url), open = p => { const b = gunzipSync(fs.readFileSync(at(p))); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); };
 const IDS = fs.readdirSync(at('cabins/')).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5));
-const PANELS = { ford_mustang_gtd_2025: ['door_l', 'door_r', 'hood', 'trunk'], ford_mustang_mach1_2021: ['door_l', 'door_r', 'hood'], ford_bronco_4dr_2022: ['door_l', 'door_r', 'door_rl', 'door_rr', 'hood', 'trunk'], porsche_911_turbo_s_2021: ['door_l', 'door_r', 'hood', 'trunk'], bmw_525i_e34_1990: ['door_l', 'door_r', 'door_rl', 'door_rr', 'hood', 'trunk'], ford_gt40_1968: ['door_l', 'door_r', 'nose', 'tail'], nissan_silvia_s13_1992: ['door_l', 'door_r', 'hood', 'trunk'] };
+const PANELS = { ford_mustang_gtd_2025: ['door_l', 'door_r', 'hood', 'trunk'], ford_mustang_mach1_2021: ['door_l', 'door_r', 'hood'], ford_bronco_4dr_2022: ['door_l', 'door_r', 'door_rl', 'door_rr', 'hood', 'trunk'], porsche_911_turbo_s_2021: ['door_l', 'door_r', 'hood', 'trunk'], bmw_525i_e34_1990: ['door_l', 'door_r', 'door_rl', 'door_rr', 'hood', 'trunk'], ford_gt40_1968: ['door_l', 'door_r', 'nose', 'tail'], nissan_silvia_s13_1992: ['door_l', 'door_r', 'hood', 'trunk'], toyota_ae86_trueno_coupe_beams: ['door_l', 'door_r', 'hood', 'pop_l', 'pop_r', 'trunk'] };
 /** Their dials stand in a row across the dash. */
 const ACROSS = ['ford_gt40_1968'];
 
