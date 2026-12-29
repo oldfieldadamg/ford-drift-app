@@ -2,40 +2,45 @@
 import { DRAWN } from './contact.js';
 import { BatchedMesh, Color, DoubleSide, Group, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, SRGBColorSpace, Vector3, Vector4 } from 'three';
 import { COVER } from './cover.js';
+import { COUNT, FIRST, lampLevels } from '../core/lamp-jobs.js';
 import { mergedGeometry, smallGeometry } from './car-mesh.js';
-import { GLASS, LIGHT, METAL, PAINT, SPARKLE, TAIL } from './materials.js';
+import { blinking, GLASS, LIGHT, METAL, PAINT, SPARKLE, TAIL } from './materials.js';
 
 const DETAIL = 500, SEEN = 7000, SHADED = 130; // up to which distance cars have detail, and from where on they are not drawn. Closer than SHADED they are in the square with shadows
 const ROLL_AT = 3, WHEEL = 3.74;
 const GHOST = new Color().setRGB(0.62, 0.92, 1, SRGBColorSpace);
 
 /** One material for a whole car. The points say what they are made of (kind); colour.a over 1 means the brakes are on. */
-function wholeCar(options, name) {
+function wholeCar(options, name, lamps) {
   const m = new MeshStandardMaterial({ vertexColors: true, side: DoubleSide, envMapIntensity: 0.6, ...options });
   m.onBeforeCompile = shader => {
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute float kind; flat varying int madeOf; uniform vec3 ghostPaint;').replace('#include <color_vertex>', `
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\nattribute float kind; flat varying int madeOf; uniform vec3 ghostPaint; uniform float uRolling[${COUNT}], uBraking[${COUNT}];`).replace('#include <color_vertex>', `
 vec4 own = vec4(ghostPaint, 1.0);
 #ifdef USE_BATCHING_COLOR
 own = getBatchingColor(getIndirectIndex(gl_DrawID));
 #endif
 madeOf = int(kind + 0.5);
 vColor = vec4(madeOf == ${PAINT} ? own.rgb * color : madeOf == ${GLASS} ? vec3(0.004, 0.006, 0.01) : color, 1.0);
-if (madeOf == ${TAIL}) vColor.rgb *= own.a > 1.5 ? 3.0 : 0.17;`);
-    shader.uniforms.ghostPaint = { value: GHOST };
+if (madeOf == ${TAIL}) vColor.rgb *= own.a > 1.5 ? 3.0 : 0.17;
+float shine = 1.0;
+if (madeOf >= ${FIRST}) { shine = own.a > 1.5 ? uBraking[madeOf - ${FIRST}] : uRolling[madeOf - ${FIRST}]; vColor.rgb *= shine; } // see core/lamp-jobs.js`)
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nif (shine < 0.01) transformed = vec3(0.0);');
+    Object.assign(shader.uniforms, { ghostPaint: { value: GHOST }, ...lamps });
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nflat varying int madeOf;')
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nif (dot(normal, vViewPosition) < 0.0) normal = -normal;')
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor = madeOf == ${PAINT} ? 0.28 : madeOf == ${GLASS} ? 0.05 : madeOf == ${METAL} ? 0.32 : 0.65;`)
       .replace('#include <metalnessmap_fragment>', `float metalnessFactor = madeOf == ${METAL} ? 0.5 : 0.0;`)
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\nif (madeOf == ${GLASS}) material.specularColorBlended = vec3(0.08);`) // both faces of a pane, as in materials.js
       .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>\n#ifdef USE_ENVMAP\nif (madeOf == ${GLASS}) { radiance /= envMapIntensity; ${SPARKLE} }\n#endif`)
-      .replace('#include <emissivemap_fragment>', `if (madeOf == ${LIGHT} || madeOf == ${TAIL}) { totalEmissiveRadiance += diffuseColor.rgb; diffuseColor.rgb = vec3(0.0); }`);
+      .replace('#include <emissivemap_fragment>', `if (madeOf == ${LIGHT} || madeOf == ${TAIL} || madeOf >= ${FIRST}) { totalEmissiveRadiance += diffuseColor.rgb; diffuseColor.rgb = vec3(0.0); }`);
   };
   m.customProgramCacheKey = () => name;
   return m;
 }
 
 export function createOthers() {
-  const group = new Group(), material = wholeCar({}, 'other-cars'), caster = new MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: DoubleSide }), glassy = wholeCar({ transparent: true, opacity: 0.42 }, 'ghost');
+  const lamps = { uRolling: { value: new Float32Array(COUNT) }, uBraking: { value: new Float32Array(COUNT) } };
+  const group = new Group(), material = wholeCar({}, 'other-cars', lamps), caster = new MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: DoubleSide }), glassy = wholeCar({ transparent: true, opacity: 0.42 }, 'ghost', lamps);
   // One set of joints, put in place for one car after the other: car > tipped (rolled over) > body, and the wheels.
   const car = new Group(), tipped = new Group(), body = new Group(), inner = new Group(), hub = new Group(), tint = new Vector4(), paint = new Color(), turned = new Matrix4();
   car.rotation.order = 'YZX';
@@ -45,6 +50,8 @@ export function createOthers() {
   body.add(inner);
   inner.position.y = -ROLL_AT;
   tipped.matrixAutoUpdate = false;
+  let lit; // power of the lamps
+  const shine = () => { if (lit === undefined) return; lampLevels({ power: lit }, lamps.uRolling.value); lampLevels({ power: lit, braking: true, blink: blinking() }, lamps.uBraking.value); };
   let batch, shadows, shadowOf, shapes, wheelsOf, ghost, boxes, spots;
 
   function place(pose, cgHeight) {
@@ -92,6 +99,7 @@ export function createOthers() {
     /** list: [{ id, pose, colour: [r, g, b] as on screen, braking, cgHeight }]. at: the player's pose. lock: front wheel angle at full steering. most: how many cars may have detail. */
     update(list, at, lock, most) {
       if (!batch) return;
+      shine();
       const far = o => Math.hypot(o.pose.x - at.x, o.pose.y - at.y), close = list.map(o => [far(o), o]).sort((a, b) => a[0] - b[0]).slice(0, most).filter(([d]) => d < DETAIL).map(([, o]) => o);
       group.userData.movers = []; // the cars that are seen, for render/rebuild.js
       for (let i = 0; i < batch.instanceCount / 5; i++) {
@@ -139,5 +147,7 @@ export function createOthers() {
       ghost.rotation.set(pose.gr || 0, -pose.a, pose.gp || 0);
     },
     setEnv(map) { material.envMap = glassy.envMap = map; },
+    /** power: as for the player's car, or nothing for cars that nobody sits in: all their lamps are off. */
+    setLamps(power) { lit = power; shine(); },
   };
 }

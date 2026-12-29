@@ -123,6 +123,6 @@ test('every car has a body, paint, tail lamps, windows (but the F1 car) and four
     assert.equal(geometry.groups.reduce((n, g) => n + g.count, 0), body.t * 3);
     assert.equal(meta.wheels.length, 4, id);
     const total = meta.parts.reduce((n, p) => n + p.t, 0);
-    assert.ok(total < 120000, `${id}: ${total} triangles`);
+    assert.ok(total < 121300, `${id}: ${total} triangles`); // 120,000 and what shines, tools/lamps.mjs
   }
 });
