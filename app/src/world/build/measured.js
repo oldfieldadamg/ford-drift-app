@@ -129,7 +129,7 @@ export function buildMeasured(X) {
   X.measured = { leaves: leaves.length };
   if (!T.park) return;
   const fine = new Set(), blockOf = (x, z) => `${Math.floor(x / X.block)},${Math.floor(z / X.block)}`; // blocks with small squares get a second, rough ground, to be seen from afar
-  for (const [i, j, s] of leaves) if (s < ROUGH_CELLS || s < 256 && X_(i) > HIGH_FROM) for (const a of [0, s]) for (const b of [0, s]) fine.add(blockOf(X_(i + a), Z_(j + b)));
+  for (const [i, j, s] of leaves) if (s < 256) for (const a of [0, s]) for (const b of [0, s]) fine.add(blockOf(X_(i + a), Z_(j + b)));
   X.flushWide((_, x, z) => (fine.has(blockOf(x, z)) ? CLOSE : ''));
   for (const [cells, name] of [[ROUGH_CELLS, ROUGH], [DISTANT_CELLS, DISTANT], [HORIZON_CELLS, HORIZON]]) {
     leaves = []; corners = new Set(); least = cells;
