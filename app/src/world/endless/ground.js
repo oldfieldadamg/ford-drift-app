@@ -8,10 +8,11 @@ const N = 32, SIDE = N + 1, EDGE = 4 * N, POINTS = SIDE * SIDE + EDGE, CORNERS =
 const SMALLEST = 8; // metres: the smallest tile. top: how many times larger the largest is (2 to this power, at most 7). reach: how far the ground goes, where the haze has swallowed it
 const SPLIT = 1.5, MANY = 420, WORK = 2.5; // a tile this many times its size away is good enough; how many are kept; ms for new ones in each picture
 const PROPS = 110, ROOM = 5400; // cells with things on them that are kept, and points for each
-const BESIDE = 24, MIRROR_SEEN = 2600, MIRROR_SMALL = 900, SMALL_SEEN = 2600; // as in land.js
+const BESIDE = 24, MIRROR_SEEN = 2600, MIRROR_SMALL = 900; // as in land.js
+const FARTHEST = 400, ASIDE = 160, SECTOR = Math.cos(78 / 57.3), TURNED = Math.cos(10 / 57.3); // metres: logs, rocks and posts are there up to FARTHEST where the camera looks (the Rockies ask for less: they have the most to draw), up to this angle to either side, and up to ASIDE all around
 
 /** height(x, z, level): of what is drawn, in metres, on a tile of that level (0: the smallest). look(x, z, high, flat, level): its colour, with .mark where a trail is (trail-marks.js). fine(x, z, reach): are the smallest tiles worth it there? props: { cell: metres, fill(i, j): { position, normal, tint } or undefined }. top, reach, slots: in place of TOP, REACH and MANY. hem(level): metres that the skirt of such a tile hangs down at least. split(level): in place of SPLIT. at: [x, z], metres, where the truck stands. hill: the material for tiles with the mouth of a cave in them, see caves.js. */
-export function createGround({ height, look, fine, props, top: TOP = 6, reach: REACH = 1550, slots: SLOTS = MANY, hem = () => 0, split = () => SPLIT, hill, cave = () => undefined }, materials, at) {
+export function createGround({ height, look, fine, props, top: TOP = 6, reach: REACH = 1550, slots: SLOTS = MANY, hem = () => 0, split = () => SPLIT, hill, cave = () => undefined, ahead: AHEAD = FARTHEST }, materials, at) {
   const all = SLOTS * POINTS + PROPS * ROOM, position = new Float32Array(all * 3), normal = new Int8Array(all * 4), tint = new Uint8Array(all * 4), index = new Uint32Array(SLOTS * CORNERS + PROPS * ROOM);
   for (let s = 0, k = 0; s < SLOTS; s++) {
     const from = s * POINTS, id = (i, j) => from + j * SIDE + i;
@@ -72,18 +73,30 @@ export function createGround({ height, look, fine, props, top: TOP = 6, reach: R
   }
 
   // ---- what stands on it
-  const cells = new Map(), empty = Array.from({ length: PROPS }, (_, k) => PROPS - 1 - k), SEEN = SMALL_SEEN / METRE;
+  const cells = new Map(), empty = Array.from({ length: PROPS }, (_, k) => PROPS - 1 - k); let facing = [0, 0];
   let missing = [];
   const awayFrom = (i, j) => Math.hypot(Math.max(i * props.cell - car[0], 0, car[0] - (i + 1) * props.cell), Math.max(j * props.cell - car[1], 0, car[1] - (j + 1) * props.cell));
+  /** Is this cell one that the camera can see? Without a camera every side counts the same. */
+  function wants(i, j) {
+    const d = awayFrom(i, j); if (d > AHEAD) return false; if (d < ASIDE || !facing[0] && !facing[1]) return true;
+    const C = props.cell, dx = (i + 0.5) * C - car[0] + facing[0] * C, dz = (j + 0.5) * C - car[1] + facing[1] * C; return dx * facing[0] + dz * facing[1] > SECTOR * Math.hypot(dx, dz);
+  }
+  const forget = (key, c) => { cells.delete(key); if (c.slot !== undefined) empty.push(c.slot); };
+  /** Room for a cell that is needed: from one that nobody sees now, the furthest first, or else from a wanted one that is further away. */
+  function clear(i, j) {
+    let worst = awayFrom(i, j), found; for (const [key, c] of cells) if (c.slot !== undefined) { const d = awayFrom(c.i, c.j) + (wants(c.i, c.j) ? 0 : 1e4); if (d > worst) { worst = d; found = [key, c]; } }
+    if (found) forget(...found); return !!found;
+  }
   function around() {
     const C = props.cell; missing = [];
-    for (const [key, c] of cells) if (awayFrom(c.i, c.j) > SEEN + C) { cells.delete(key); if (c.slot !== undefined) empty.push(c.slot); }
-    for (let i = Math.floor((car[0] - SEEN) / C); i <= Math.floor((car[0] + SEEN) / C); i++) for (let j = Math.floor((car[1] - SEEN) / C); j <= Math.floor((car[1] + SEEN) / C); j++) if (i >= 0 && j >= 0 && !cells.has(i * 65536 + j) && awayFrom(i, j) < SEEN) missing.push([i, j]);
+    for (const [key, c] of cells) if (awayFrom(c.i, c.j) > AHEAD + C) forget(key, c);
+    for (let i = Math.floor((car[0] - AHEAD) / C); i <= Math.floor((car[0] + AHEAD) / C); i++) for (let j = Math.floor((car[1] - AHEAD) / C); j <= Math.floor((car[1] + AHEAD) / C); j++) if (i >= 0 && j >= 0 && !cells.has(i * 65536 + j) && wants(i, j)) missing.push([i, j]);
     missing.sort((a, b) => awayFrom(...a) - awayFrom(...b));
   }
   function stand([i, j]) {
     const made = props.fill(i, j), c = { i, j, count: 0 };
-    if (made?.position.length && empty.length) {
+    if (made?.position.length) {
+      if (!empty.length && !clear(i, j)) return; // comes when the truck has moved on
       const n = Math.min(ROOM, made.position.length / 3), s = c.slot = empty.pop(), from = SLOTS * POINTS + s * ROOM;
       position.set(made.position.subarray(0, n * 3), from * 3); normal.set(made.normal.subarray(0, n * 4), from * 4); tint.set(made.tint.subarray(0, n * 4), from * 4); wrote(from, n);
       const low = new Vector3(Infinity, Infinity, Infinity), high = low.clone().negate(), p = new Vector3(); for (let k = 0; k < n; k++) { p.fromArray(position, (from + k) * 3); low.min(p); high.max(p); }
@@ -143,10 +156,13 @@ export function createGround({ height, look, fine, props, top: TOP = 6, reach: R
     /** The ground has changed inside a box [x0, x1, z0, z1], in metres: its tiles are made again, one after the other. */
     redo([x0, x1, z0, z1]) { for (const t of tiles.values()) { const size = sizeOf(t.level); if (t.x0 < x1 && t.x0 + size > x0 && t.z0 < z1 && t.z0 + size > z0) t.stale = true; } select(); },
     get drawn() { return land._multiDrawCount + holes._multiDrawCount; },
-    /** state: sim.state. */
-    update({ x, y, z }) {
+    /** Units up to which things stand on the ground: at the end of that they rise out of it, see uRise in surface.js. */
+    rise: AHEAD * METRE,
+    /** state: sim.state. view: { eye, target } of the camera. */
+    update({ x, y, z }, view) {
       truck.set(x, (z || 0) + 12, y);
       const mx = x / METRE, mz = y / METRE, far = Math.hypot(mx - car[0], mz - car[1]);
+      if (view?.eye) { const dx = view.target[0] - view.eye[0], dz = view.target[2] - view.eye[2], l = Math.hypot(dx, dz); if (l > 0.01 && (dx * facing[0] + dz * facing[1]) / l < TURNED) { facing = [dx / l, dz / l]; if (far <= 2) around(); } }
       if (far > 2) move(mx, mz);
       if (far > 60) for (let k = 0; k < 40 && work(50); k++); // put somewhere else: all of it at once
       else work(WORK);

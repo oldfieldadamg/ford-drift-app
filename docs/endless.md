@@ -94,6 +94,23 @@ Own choices, not judged by Adam: how many there are, sizes, colours of the cryst
 
 **Measured:** 0.5 to 0.8 s for the 40 trails around a start, at most 10 ms at a time while driving; driving model 0.3 ms a step. 400,000 to 450,000 triangles, up to 515,000 with every accessory and the trailer at a cave's mouth, 170,000 to 260,000 inside (limit 520,000), about 40 draws. Not measured on a phone. Simulated Bronco and Raptor R, about 40 drives of 3 to 6 minutes on 25 seeds: 8 to 12 mph; where they got stuck they were turning around at a dead end or off the trail.
 
+## Drawn further where the camera looks (Dec 29, 2026)
+
+Adam, Dec 29: "Can we work out a draw algorithm that draws farther in the direction the camera is pointing? I can still see a lot of stuff come into existence in the off road". Before, everything reached equally far on all sides, and stood there from one picture to the next. Now, on the endless grounds and in the off-road park (`render/trees.js` also on the mountain roads):
+
+| What | Before | Now |
+|---|---|---|
+| Trees, endless grounds | 240 m on all sides, a third of them up to 430 m (Rockies 560 m), at once | 620 to 900 m ahead of the camera, 330 m elsewhere; the further, the fewer, and each comes dot by dot (`FAR`, `SECTOR`, `seenTo()` in `world/endless/index.js`) |
+| Trees, park | all that there are, but the change to a picture jumped | the same distance, only ahead of the camera beyond 260 m (`ROUND_ABOUT` in `render/trees.js`) |
+| Real shape and picture of a tree | the last 18% of the distance, and that distance jumped for all trees whenever the nearest ones changed | the last 25%, evenly, and that distance moves at most 11 m a second (`FLOWS`) |
+| Bushes | up to one distance | each up to its own, 130 to 260 m (`LOW_SEEN`) |
+| Grass | a ring of 32 m | up to 90 m ahead of the camera, each tuft up to a distance of its own (`render/grass.js`) |
+| Logs, rocks, posts, signs of the endless grounds | 256 m on all sides, at once | 400 m ahead (Rockies 290 m, which have the most to draw), 160 m all around, and they rise out of the ground over the last fifth (`FARTHEST` in `ground.js`, `uRise` in `world/surface.js`) |
+
+What the camera no longer looks at pays for what is further ahead, so there are about as many triangles as before. When the camera turns, what comes into the picture fades in within 0.7 seconds (`born`, `uTreesNow` in `world/tree-shader.js`).
+
+`node tools/pop-in.mjs` measures it: it drives eleven lines half a metre at a time and draws the same picture with the scenery from before and after each step. Largest patch that changes at once, in pixels of 480 x 270, before and after, 60 steps each: forest 176 and 16, snow 2,032 and 32, rock 80 and 16, dunes 48 and 0, Rockies 144 and 0, park at 0.7 1,408 and 64, Timber Ridge 3,824 and 544. What is left at Timber Ridge are leaves of a tree right beside the trail that grow by a pixel.
+
 ## What is counted (`trip.js`)
 
 - The clock starts when the truck first moves. **Average speed** is distance over time, stops included.

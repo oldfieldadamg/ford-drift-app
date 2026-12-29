@@ -1,7 +1,7 @@
 // How the trees of the off-road park are drawn (render/trees.js): real shapes near the car, one upright picture each further away. Between the two one goes over into the other dot by dot.
 // Both read data/trees.webp: twigs in the top row, whole trees below (tools/trees/page.js). NEAR marks the real shapes.
 /** Where the pictures start to take over, as a share of how far the real shapes reach. */
-const FADE = 0.82;
+const FADE = 0.75;
 /** Which trees the camera asks for: those up to this far from the car (units), and further away those ahead of it, up to this cosine of the angle. Used by render/trees.js as well. */
 export const ROUND = 130, SIDEWAYS = Math.cos(80 / 57.3);
 const AHEAD = Math.cos(72 / 57.3), GROWS = 1.6; // here they are real shapes for certain; how much the bunches grow where only a third is left
@@ -12,6 +12,7 @@ varying vec2 vLeaf; varying float vWood; varying vec3 vPaint; varying float vGre
 uniform vec4 uTreesSee; // the camera on the map and where it looks; 0, 0: every side counts the same
 #endif
 uniform vec2 uTreesTo; // trees and bushes are real shapes up to here
+uniform float uTreesNow; // seconds
 #ifdef NEAR
 attribute vec4 leaf; // where on the picture, shade, wood
 attribute vec4 bunch; // the middle of its bunch of leaves, 1 if it grows with distance and 2 if it shrinks; of wood its colour, 0
@@ -20,10 +21,10 @@ attribute vec3 crown; // the egg of leaves, crown.js: its middle, 1 / half its h
 #else
 attribute vec3 egg; // middle, half the height and radius of the crown, as shares of the height
 attribute vec4 spot, cell, paint; // x, y, z, height; left, right, top edge of what it shows, width / height; colour, how grey
-attribute vec2 bush; // 1 for bushes and grass; how much of the cell the picture takes, from below
+attribute vec4 bush; // 1 for bushes and grass; how much of the cell the picture takes, from below; units up to which it is seen; when it came, in seconds
 #endif
 varying vec2 vEgg; varying vec3 vToSun; // real shapes: how much sun comes through the crown. Pictures: place in the egg; towards the sun
-float reached(float far, float low) { float to = low > 0.5 ? uTreesTo.y : uTreesTo.x; return smoothstep(to * ${FADE}, to, far); } // 0: real shape, 1: picture
+float reached(float far, float low) { float to = low > 0.5 ? uTreesTo.y : uTreesTo.x; return clamp((far / to - ${FADE}) / ${1 - FADE}, 0.0, 1.0); } // evenly, so that nothing changes faster in the middle. 0: real shape, 1: picture
 #ifndef GRASS
 float behind(vec2 foot, float far) { vec2 to = foot - uTreesSee.xy; return dot(uTreesSee.zw, uTreesSee.zw) < 0.5 ? 0.0 : (1.0 - smoothstep(${SIDEWAYS.toFixed(4)}, ${AHEAD.toFixed(4)}, dot(to, uTreesSee.zw) / max(length(to), 0.01))) * smoothstep(${(ROUND * 0.8).toFixed(1)}, ${ROUND.toFixed(1)}, far); }
 #endif
@@ -52,12 +53,15 @@ vFlash = 0.0;
 #endif
 #ifdef GRASS // grows out of the ground where the car comes near
  vNearness = 1.0;
- up *= 1.0 - smoothstep(uTreesTo.x * 0.7, uTreesTo.x, length(uCar.xz - foot.xz)); transformed.y = foot.y + up * tall;
+ up *= (1.0 - smoothstep(bush.z * 0.7, bush.z, length(cameraPosition.xz - foot.xz))) * clamp((uTreesNow - bush.w) * 2.0, 0.0, 1.0); transformed.y = foot.y + up * tall;
  vNormal = normalize(normalMatrix * vec3(to.x * 0.3, 1.0, to.y * 0.3)); // lit as the ground
 #else
  float far = length(uCar.xz - foot.xz); vNearness = max(reached(far, low), behind(foot.xz, far));
+#ifndef NEAR // far away it comes dot by dot, each at a distance of its own, and so does what the camera turns to too quickly
+ vNearness = min(vNearness, (1.0 - smoothstep(bush.z * 0.82, bush.z, far)) * clamp((uTreesNow - bush.w) * 1.4, 0.0, 1.0));
+#endif
 #ifdef NEAR
- if (bunch.w > 0.5) { float left = smoothstep(uTreesFull * 0.6, uTreesFull * 0.97, low > 0.5 ? far * 2.0 : far); transformed = bunch.xyz + (transformed - bunch.xyz) * (bunch.w > 1.5 ? 1.0 - left : mix(1.0, ${GROWS}, left)); }
+ if (bunch.w > 0.5) { float left = clamp(((low > 0.5 ? far * 2.0 : far) / uTreesFull - 0.35) / 0.62, 0.0, 1.0); transformed = bunch.xyz + (transformed - bunch.xyz) * (bunch.w > 1.5 ? 1.0 - left : mix(1.0, ${GROWS}, left)); }
 #endif
 #endif
  vHigh = low > 0.5 ? 0.15 : up * 0.85;
@@ -68,6 +72,13 @@ vFlash = 0.0;
  transformed.xz += (vec3(by.x, 0.0, by.y) * mat3(batchingMatrix)).xz / (tall * tall); // into the tree's own turn and size
 #else
  transformed.xz += by;
+#endif
+#ifndef GRASS // nothing of it is drawn: no work for its pixels
+#ifdef NEAR
+ if (vNearness >= 1.0) transformed = vec3(0.0);
+#else
+ if (vNearness <= 0.0) transformed = foot;
+#endif
 #endif
 }`;
 

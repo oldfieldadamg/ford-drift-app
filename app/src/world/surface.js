@@ -41,6 +41,9 @@ vFlash = 0.0;
  if (phase > 0.5) { float out1 = phase > 1.0 ? phase - 1.0 : uv.x; transformed += normal * sin(uTime * 6.0 - out1 * 9.0 + position.y * 0.05) * 2.6 * out1; } // phase: 1, or for a flag whose picture is part of a bigger one 1 to 2, how far from its pole
 #else
  vTint = tint; vTrail = abs(tint.w - 11.0) < 0.5 ? phase * 127.0 : 0.0;
+#if defined(LAND) && !defined(CAVE)
+ if (uRise > 0.0 && abs(tint.w - 11.0) > 0.5) transformed.y -= 45.0 * smoothstep(uRise * 0.8, uRise, length(position.xz - uCar.xz)); // endless ground: rocks and logs far away come up out of it as the truck gets closer
+#endif
  if (tint.w > 39.5 && tint.w < 59.5) {
   float turn = phase * 6.28, by = (tint.w - 40.0) * ${STEP.toFixed(1)} * 0.011;
   transformed.x += by * sin(uTime * 1.3 + turn) * (1.0 + 0.5 * sin(uTime * 0.37 + turn));
@@ -269,7 +272,7 @@ export function createSurfaces({ cabin } = {}) {
   const uniforms = {
     uSkyLight: { value: new Vector3() }, uGroundLight: { value: new Vector3() }, uWet: { value: 0 },
     uBar: { value: 0 }, uLamp: { value: 0 }, uLampAt: { value: new Vector3() }, uLampTo: { value: new Vector3(1, 0, 0) },
-    uCar: { value: new Vector3() }, uSeeCar: { value: 0 }, uTime: { value: 0 }, uMood: { value: 0 }, uPace: { value: 0 }, uGrain: { value: grain() }, uNight: { value: 0 }, uDetail: { value: 1 }, uPhoto: photos.photo, uPhotos: photos.share, uTile: photos.tiles, uSnowFrom: photos.snowFrom, uSnowTo: photos.snowTo, uBrake: { value: 0 }, uBody: { value: new Vector2(26, 11) }, uTowed: { value: new Vector2() }, uTail: { value: new Vector4(0, 0, 1, 0) }, ...CANOPY, ...WET, ...(cabin && { uWoods: { value: 0 }, uMirror: { value: 0 } }),
+    uCar: { value: new Vector3() }, uSeeCar: { value: 0 }, uTime: { value: 0 }, uMood: { value: 0 }, uPace: { value: 0 }, uRise: { value: 0 }, uGrain: { value: grain() }, uNight: { value: 0 }, uDetail: { value: 1 }, uPhoto: photos.photo, uPhotos: photos.share, uTile: photos.tiles, uSnowFrom: photos.snowFrom, uSnowTo: photos.snowTo, uBrake: { value: 0 }, uBody: { value: new Vector2(26, 11) }, uTowed: { value: new Vector2() }, uTail: { value: new Vector4(0, 0, 1, 0) }, ...CANOPY, ...WET, ...(cabin && { uWoods: { value: 0 }, uMirror: { value: 0 } }),
   };
   const hollow = { uSoft: { value: null }, uTopShape: { value: null }, uTopLook: { value: null }, uSoftAt: { value: new Vector3() }, uTopAt: { value: new Vector3() }, uTopPlane: { value: new Vector3() }, uEarths: { value: Array.from({ length: 11 }, () => new Vector4()) } };
   const mouths = { uMouthAt: { value: [new Vector4(), new Vector4()] }, uMouthIn: { value: [new Vector4(), new Vector4()] } }, deep = { value: 0 };
@@ -278,7 +281,7 @@ export function createSurfaces({ cabin } = {}) {
     m.onBeforeCompile = shader => {
       Object.assign(shader.uniforms, uniforms, people, ruts && { uSoftAt: hollow.uSoftAt }, soft && hollow);
       shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vPlace; varying float vFlash; uniform float uTime, uMood, uPace; uniform vec3 uCar;\n#ifndef USE_MAP\nvarying vec4 vTint; varying float vTrail;\n#endif\n#ifdef PEOPLE\n' + PERSON + '\n#else\nattribute float phase;\n#ifndef USE_MAP\nattribute vec4 tint;\n#endif\n#endif')
+        .replace('#include <common>', '#include <common>\nvarying vec3 vPlace; varying float vFlash; uniform float uTime, uMood, uPace, uRise; uniform vec3 uCar;\n#ifndef USE_MAP\nvarying vec4 vTint; varying float vTrail;\n#endif\n#ifdef PEOPLE\n' + PERSON + '\n#else\nattribute float phase;\n#ifndef USE_MAP\nattribute vec4 tint;\n#endif\n#endif')
         .replace('#include <beginnormal_vertex>', PERSON_MOVES)
         .replace('#include <begin_vertex>', MOVE)
         .replace('#include <fog_vertex>', `#include <fog_vertex>
@@ -366,6 +369,7 @@ vPlace = (modelMatrix * place).xyz;`);
     ruts: make(null, null, null, true), // for render/earth.js
     /** For the Endless Rockies: the inside of its caves, and a hillside with holes where they begin. */
     get caves() { return this.dug ||= { cave: make(null, null, ['LAND', 'CAVE']), hill: make(null, null, ['LAND', 'MOUTHS'], false, 'ground'), mouths, deep }; },
+    rise: uniforms.uRise,
     net: make(null, null, null, false, 'net'), hollow, // for render/hollows.js
     picture: texture => make(texture),
     /** For spectators: { uMotion, uWho }, see render/spectators.js. */

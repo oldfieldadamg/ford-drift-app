@@ -71,7 +71,7 @@ export function createStage(canvas, scenery) {
     spot: () => renderer.spot(tall), // for what the HUD shows at the car
     get car() { return car; }, get trailer() { return towing.now; }, get tail() { return towing.tail; }, get shownLen() { return shown.meta.dims.len; }, // tail: x of the trailer's back in the truck's model
     get cockpit() { return cockpit.now; }, life, // for the checks
-    get land() { return track.land; }, get crowd() { return track.crowd; }, // [[x, y]] where people stand
+    get track() { return track; }, get land() { return track.land; }, get crowd() { return track.crowd; }, // [[x, y]] where people stand
     /** key: track id. Returns the reflections, which the other cars need too. */
     setTrack(sim, key, weather, zones, world) {
       if (track) { renderer.scene.remove(track.group); track.dispose(); }

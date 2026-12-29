@@ -21,7 +21,7 @@ import { drawBoards } from './signs.js';
 
 /** What every track shares; made once per page. scenery: from loadScenery(), surfaces: from createSurfaces(). */
 export function trackMaterials(surfaces, { signs, people }) {
-  return { picture: surfaces.picture, shape: surfaces.shape, land: surfaces.land, holes: surfaces.holes, softLand: surfaces.softLand, softHoles: surfaces.softHoles, get caves() { return surfaces.caves; }, beam: surfaces.beam, people: createSpectators(surfaces, people), trees: createTrees(surfaces, growth), grass: createGrass(surfaces, growth), ...Object.fromEntries(Object.entries(signs).map(([k, t]) => [k, surfaces.picture(t)])) };
+  return { picture: surfaces.picture, shape: surfaces.shape, land: surfaces.land, holes: surfaces.holes, rise: surfaces.rise, softLand: surfaces.softLand, softHoles: surfaces.softHoles, get caves() { return surfaces.caves; }, beam: surfaces.beam, people: createSpectators(surfaces, people), trees: createTrees(surfaces, growth), grass: createGrass(surfaces, growth), ...Object.fromEntries(Object.entries(signs).map(([k, t]) => [k, surfaces.picture(t)])) };
 }
 
 /** phone: fewer trees with every leaf. key: track id, track: sim.track, pad: sim.pad, zones: draw the drift zones. world: from buildWorld, if it is there already. */
@@ -57,9 +57,9 @@ export function createTrack({ key, track, pad, zones, world, lush = true, phone 
       land.update(state);
       objects.update(state);
       people.update(state);
-      for (const w of forests) w.update(state, view);
+      for (const w of forests) w.update(state, view, dt);
       streams.update(state, dt);
-      grass.update(state);
+      grass.update(state, view, dt);
       canopy.update(state, shaded);
       camp.update(state, dt);
       parked.update(state);
