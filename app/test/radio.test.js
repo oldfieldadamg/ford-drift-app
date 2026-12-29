@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { fetchTag, readOldTag, readTag } from '../src/audio/id3.js';
 import { createMusic, soundDefaults } from '../src/audio/music.js';
 import { createRadio, listSongs, musicFolder } from '../src/audio/radio.js';
-import { songList } from '../src/audio/stations.js';
+import { createHeard, createQueue, songList } from '../src/audio/stations.js';
 
 class Player extends EventTarget {
   paused = true; ended = false; currentTime = 0; src = '';
@@ -24,8 +24,8 @@ const frame = (id, body) => bytes(id, [0, 0, 0, body.length, 0, 0], [...body]);
 
 test('the music folder is beside the game, before and after the switch', () => {
   const live = 'https://oldfieldadamg.github.io/ford-drift-app/';
-  for (const page of [live, `${live}next/`, `${live}next/index.html?car=x`]) assert.deepEqual(at(page), { base: `${live}music/`, api: 'https://api.github.com/repos/oldfieldadamg/ford-drift-app/git/trees/HEAD:music?recursive=1' });
-  assert.deepEqual(at('http://localhost:8765/next/'), { base: 'http://localhost:8765/music/', api: undefined });
+  for (const page of [live, `${live}next/`, `${live}next/index.html?car=x`]) assert.deepEqual(at(page), { base: `${live}music/`, here: `${page.replace(/index.*/, '')}music/`, api: 'https://api.github.com/repos/oldfieldadamg/ford-drift-app/git/trees/HEAD:music?recursive=1' });
+  assert.deepEqual(at('http://localhost:8765/next/'), { base: 'http://localhost:8765/music/', here: 'http://localhost:8765/next/music/', api: undefined });
   assert.equal(at('file:///x/next/index.html'), undefined);
 });
 
@@ -128,4 +128,64 @@ test('names and covers come out of the MP3 tags', async () => {
   assert.equal((await fetchTag('a.mp3', answer(200, old))).title, 'Song');
   assert.equal((await fetchTag('a.mp3', answer(206, file))).artist, 'Ab');
   assert.deepEqual(await fetchTag('a.mp3', async () => { throw new Error('offline'); }), {});
+});
+
+test('each visit starts with another song, also without shuffle', () => {
+  const songs = songList(['a', 'b', 'c', 'd', 'e', 'f'].map(f => `lobby/${f}.mp3`)), notes = {}, store = { read: () => notes.text, write: t => { notes.text = t; } };
+  const visit = (n, o) => { const heard = createHeard(store), q = createQueue(Math.random, heard); let now; return Array.from({ length: n }, () => { now = q.next(songs, { ...o, now }); heard.add(now.file); return now.title; }); };
+  let last = [];
+  for (let i = 0; i < 200; i++) { const [first, second] = visit(2); assert.ok(!last.includes(first), `${first} after ${last}`); last = [first, second]; }
+  assert.ok(new Set(Array.from({ length: 200 }, () => visit(1)[0])).size === 6);
+  const [first] = visit(1, { shuffle: false }), [next] = visit(1, { shuffle: false });
+  assert.equal('abcdef'.indexOf(next), ('abcdef'.indexOf(first) + 1) % 6);
+  assert.equal(createQueue(Math.random, createHeard({ read() { throw new Error('blocked'); }, write() { throw new Error('blocked'); } })).next(songs.slice(0, 1)).title, 'a');
+});
+
+test('a song that says it plays but stands still is loaded again where it was, less and less often', () => {
+  const audio = new Player(), loads = [], time = { now: 0 };
+  Object.defineProperty(audio, 'src', { set(v) { loads.push(time.now); this.file = v; }, get() { return this.file || ''; } });
+  const radio = createRadio({ audio, folder: at('http://x/next/'), opts: () => ({}), where: () => undefined, onSong() {}, get: none, clock: () => time.now });
+  radio.songs = songList(FILES);
+  const run = (secs, plays) => { for (let i = 0; i < secs * 10; i++) { time.now += 100; if (plays) audio.currentTime += 0.1; radio.tick(true); } };
+  run(60, true);
+  assert.equal(loads.length, 1);
+  const { currentTime } = audio;
+  run(10, false);
+  assert.equal(loads.length, 2);
+  audio.currentTime = 0;
+  audio.dispatchEvent(new Event('loadedmetadata'));
+  assert.equal(audio.currentTime, currentTime);
+  audio.currentTime = 0; // the new download does not start either: it gets more time
+  run(30, false);
+  assert.equal(loads.length, 2);
+  run(200, false);
+  assert.ok(loads.length > 2 && loads.length <= 5, `${loads.length} downloads`);
+  radio.tick(false);
+  time.now += 1e6; // half an hour in the background is no standstill
+  audio.dispatchEvent(new Event('loadedmetadata'));
+  assert.equal(audio.currentTime, currentTime);
+  const before = loads.length;
+  run(5, true);
+  assert.equal(loads.length, before);
+});
+
+test('songs that failed in the background are tried again; a second list and a new player keep the song', () => {
+  const { radio, audio } = radioFor({}, FILES.slice(0, 2));
+  radio.tick(true);
+  audio.dispatchEvent(new Event('error'));
+  audio.dispatchEvent(new Event('error'));
+  assert.equal(radio.works, false);
+  radio.forgive();
+  radio.tick(true);
+  assert.equal(audio.paused, false);
+  const { title } = radio.now;
+  audio.currentTime = 12;
+  radio.songs = songList(FILES);
+  assert.deepEqual([radio.now.title, audio.currentTime, radio.list.filter(s => s.on).length], [title, 12, 1]);
+  const other = new Player();
+  radio.audio = other;
+  other.dispatchEvent(new Event('loadedmetadata'));
+  assert.deepEqual([radio.audio === other, audio.paused, other.paused, other.currentTime, other.src === audio.src], [true, true, false, 12, true]);
+  audio.dispatchEvent(new Event('ended'));
+  assert.equal(radio.now.title, title);
 });

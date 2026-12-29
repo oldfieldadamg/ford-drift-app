@@ -13,7 +13,6 @@ export const TABS = { drive: 'Driving', controls: 'Controls', view: 'View', soun
  * now: what a change needs at once. 'controls' lays out the phone controls again, 'numbers' works out the car again, 'track' draws the track again at the next start, 'sound' is heard, 'menus' draws the menus larger.
  */
 export const SETTINGS = [
-  { tab: 'drive', key: 'time', or: 90, label: 'Session length', choices: [[60, '60 seconds'], [90, '90 seconds'], [180, '3 minutes'], [0, 'Unlimited (practice)']] },
   { tab: 'drive', key: 'roll', or: 'on', label: 'Rollovers', choices: [['on', 'On (default)'], ['more', 'More often'], ['off', 'Off']] },
   { tab: 'drive', key: 'csHelp', or: 0.9, label: 'Counter-steer help', min: 0, max: 1, step: 0.05, show: percent },
   { tab: 'drive', key: 'sss', or: true, label: 'Speed-sensitive steering' },
@@ -38,7 +37,7 @@ export const SETTINGS = [
   { tab: 'controls', key: 'fs', or: true, label: 'Full screen on phones' },
 
   { tab: 'view', key: 'camDr', or: 0, label: 'Camera in Drift', choices: cameras, now: 'camera' },
-  { tab: 'view', key: 'camGr', or: 4, label: 'Camera in the other race types', choices: cameras, now: 'camera' },
+  { tab: 'view', key: 'camGr', or: 4, label: 'Camera in the other game types', choices: cameras, now: 'camera' },
   { tab: 'view', key: 'zoom', or: 1, label: 'Camera zoom', min: 0.6, max: 1.6, step: 0.05, show: times },
   { tab: 'view', key: 'mirrors', or: true, label: 'Cockpit mirrors' },
   { tab: 'view', key: 'cockpitIn', or: 'own', label: 'Cockpit interior', choices: [['own', 'The car\u2019s own, if any (default)'], ['generic', 'Always the general cockpit']] },
@@ -72,7 +71,7 @@ export const SETTINGS = [
   { tab: 'sound', key: 'musicOn', or: true, label: 'Music', now: 'sound' },
   { tab: 'sound', key: 'menuMusic', or: false, label: 'Music in the menu', now: 'sound' },
   { tab: 'sound', key: 'musicSrc', or: 'radio', label: 'Music source', choices: [['radio', 'Radio (default)'], ['synth', 'Built-in eurobeat'], ['file', 'My own music file']], now: 'sound' },
-  { tab: 'sound', key: 'radioStation', or: 'auto', label: 'Radio station', choices: [['auto', 'Fits the race type (default)'], ['drift', 'Drift FM (eurobeat)'], ['offroad', 'Backroad Country'], ['race', 'Night Drive FM (jazz-rock, funk)'], ['lobby', 'Lobby Lounge (smooth jazz)'], ['all', 'All songs']], now: 'sound' },
+  { tab: 'sound', key: 'radioStation', or: 'auto', label: 'Radio station', choices: [['auto', 'Fits the game type (default)'], ['drift', 'Drift FM (eurobeat)'], ['offroad', 'Backroad Country'], ['race', 'Night Drive FM (jazz-rock, funk)'], ['lobby', 'Lobby Lounge (smooth jazz)'], ['all', 'All songs']], now: 'sound' },
   { tab: 'sound', key: 'radioShuffle', or: true, label: 'Shuffle the radio', now: 'sound' },
   { tab: 'sound', key: 'musicTrack', or: 'auto', label: 'Built-in song', choices: [['auto', 'All, one after another'], ...SONGS.map((s, i) => [String(i), s.name])], now: 'sound' },
 
@@ -95,7 +94,7 @@ export const SETTINGS = [
 /** The settings that RESET JUMP PHYSICS puts back. */
 export const JUMPS = ['airG', 'jLand'];
 /** What v4.8 remembers by itself: how the menu was left, and defaults it has already given. cam and camV were replaced by camDr and camGr. clearGlass never had a switch. */
-export const REMEMBERED = ['setTab', 'tgrid', 'timePrev', 'a2hs', 'cam', 'camV', 'map35', 'v37', 'vtc2', 'v510', 'v511', 'clearGlass', 'radioAuto', 'lobbyAuto'];
+export const REMEMBERED = ['time', 'setTab', 'tgrid', 'timePrev', 'a2hs', 'cam', 'camV', 'map35', 'v37', 'vtc2', 'v510', 'v511', 'clearGlass', 'radioAuto', 'lobbyAuto'];
 
 export const valueOf = (opts, s) => {
   const v = opts[s.key] ?? s.or;

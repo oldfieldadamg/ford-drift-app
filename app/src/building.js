@@ -1,7 +1,7 @@
 // The Track Builder in the game: saving a track, driving one, test drives and shared links. The page itself is in builder/, and is only downloaded when it is opened for the first time.
 import { findCode } from './builder/share.js';
-import { isDirt, modesFor, withMode } from './core/choose.js';
-import { pickOf } from './core/sides.js';
+import { isDirt } from './core/choose.js';
+import { carFits, pickOf, withTrack } from './core/sides.js';
 import { stageTime } from './core/format.js';
 import { TEST } from './physics/own-tracks.js';
 
@@ -19,8 +19,8 @@ export function createBuilding(root, m) {
     m.sim.choose(m.choice);
     if (m.cars.shown.id !== m.choice.car) m.pickCar(m.choice.car); // a truck has driven it
   }
-  /** Dirt is for trucks and SUVs: the one that was picked last, if the car in use is none. */
-  const carFor = dirt => (dirt && m.sim.garage.allowed('offroad', m.choice.car) !== 'yes' ? pickOf(m.sim, m.choice, 'off').car : m.choice.car);
+  /** Dirt is for trucks and SUVs, the road for all others: the one that was picked last on that side, if the car in use does not belong there. */
+  const carFor = (dirt, side = dirt ? 'off' : 'on') => (carFits(m.sim.garage, m.choice.car, side) ? m.choice.car : pickOf(m.sim, { car: '', track: '' }, side).car);
   /** A track that is being changed must not be under the car any more. */
   async function keep(id, spec) {
     if (m.sim.state?.track === id) await m.toPad();
@@ -32,9 +32,9 @@ export function createBuilding(root, m) {
   }
   async function drive(id) {
     if (builder.open) builder.leave();
-    const own = m.sim.tracks.good, modes = modesFor(id, own), car = carFor(isDirt(id, own));
+    const own = m.sim.tracks.good, car = carFor(isDirt(id, own));
     if (car !== m.choice.car) await m.pickCar(car);
-    m.pick({ track: id, mode: modes.includes(m.choice.mode) ? m.choice.mode : modes[0] });
+    m.pick(withTrack({ ...m.choice }, id, own));
     m.start();
   }
   const game = {
@@ -43,8 +43,9 @@ export function createBuilding(root, m) {
     keep, drive,
     async remove(id) {
       if (m.sim.state?.track === id) await m.toPad();
+      const now = m.choice.track === id && withTrack({ ...m.choice }, isDirt(id, m.sim.tracks.good) ? 'offroad' : 'fair', m.sim.tracks.good);
       m.sim.tracks.remove(id);
-      if (m.choice.track === id) m.pick(withMode({ ...m.choice, track: 'fair' }, m.choice.mode));
+      if (now) m.pick(now);
       m.changed();
     },
     async test(spec) {
@@ -74,7 +75,7 @@ export function createBuilding(root, m) {
       const { car, track, gm } = m.sim.save;
       m.lent.car ??= car;
       m.lent.track ??= track;
-      m.lent.gm ??= { mode: gm?.mode, tandem: gm?.tandem };
+      m.lent.gm ??= { mode: gm?.mode, tandem: gm?.tandem, practice: gm?.practice };
     },
     /** A stage was driven to its end, or the player ended the test drive. */
     over({ done }) {

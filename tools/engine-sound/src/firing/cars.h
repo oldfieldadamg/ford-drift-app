@@ -4,7 +4,7 @@
 // A pipe: length m, diameter m, Hz above which its walls or filling swallow the sound, share that passes, resistance.
 constexpr double CAT = 1800 * 2.1 * 0.12 / 2; // Pa s/m at each end: 1800 per m measured cold (KTH, diva2:456766), hot gas is about 2.1 times as thick, 0.12 m long
 constexpr double TURBINE = 400; // Pa s/m at each end: a guess, takes about 9 dB off the pulses and holds back about 1 bar at full flow
-static std::vector<EngineSpec> cars() {
+__attribute__((minsize, noinline)) static std::vector<EngineSpec> cars() { // small code, because it runs once and is part of the start download: 14 KB less, the same sound to the last digit
     std::vector<EngineSpec> list = {};
     EngineSpec m; m.name = "Mustang GT"; // 5.0 Coyote: 92.2 x 92.7 mm, rod 150.7, 11:1, 1-5-4-8-6-3-7-2 (Ford, Gen 2 Coyote Technical Reference)
     m.cyl = layout(even(8), {0, 1, 0, 1, 1, 0, 1, 0}, {0.38, 0.41, 0.48, 0.52, 0.45, 0.42, 0.58, 0.39}); // factory manifolds, their collector included
@@ -103,6 +103,16 @@ static std::vector<EngineSpec> cars() {
     s.steep = 0.95; s.crackle = 0.12; s.runnerLen = 0.30; s.plenum = 3; s.inLevel = 0.25; s.mechLevel = 0.13; // rocker arms: known for its ticking
     s.blown = Blown::Turbo; s.boostBar = 0.5; s.spool = 0.55; s.shaftHz = 2400; s.whistle = 1; s.bov = Valve::BlowOff; s.bovLevel = 0.12; // its valve blows back into the intake, so it is quiet
     list.push_back(s);
+    EngineSpec e; e.name = "AE86 BEAMS"; // 3S-GE of the Altezza, "blacktop": 86 x 86 mm, 11.5:1, 1-3-4-2, 7700 rpm, valves open 248 and 236 degrees (projectjdm.org). Rod 138 mm: the 3S-GTE's, taken to be the same
+    // Its pipes are Adam's model's: tubular header, front pipe, one catalyst, 1.4 m of pipe under the car, a single muffler behind the axle, a wide tip. Lengths, levels and cabin were then searched for around those sizes
+    // until they were nearest to a recording of a real AE86 with this engine and throttle bodies (docs/engine-sound.md): 5.6 dB off before, 3.8 after.
+    e.cyl = layout(even(4), {0}, {0.650, 0.662, 0.654, 0.660}); // equal lengths
+    e.litres = 1.998; e.boreStroke = 1; e.compression = 11.5; e.rodRatio = 1.605; e.idle = 900; e.redline = 7700; e.inertia = 0.12;
+    e.breath = 1.15; e.evo = 130; e.evc = 366; e.ivo = 340; e.ivc = 588; e.burnVar = 0.03; e.headerDia = 0.041;
+    e.exhaust = {{0.56, 0.057, 9000, 0.98}, {0.12, 0.100, 6000, 0.97, CAT}, {1.42, 0.057, 8000, 0.975}, {0.40, 0.110, 2500, 0.94}, {0.20, 0.076, 10000, 0.98}};
+    e.steep = 1.12; e.crackle = 0.2; e.mechLevel = 0.22;
+    e.plateDia = 0.045; e.runnerLen = 0.24; e.hornLen = 0.135; e.inLevel = 1.2; // a throttle and a trumpet for each cylinder, 45 mm as on real ones (cyriousgarageworks.com). Outside the trumpets are as loud as the pipe at full gas; off the gas they are shut
+    list.push_back(e);
     return list;
 }
 // Guesses, relative to the measured car: an old light car and a stripped one let more through, the 911's engine is behind the seats.
@@ -123,6 +133,7 @@ static CabinSpec cabinOf(int car) {
     if (car == 10) { c.leak = 1.8; c.bay = 2.2; c.exhaust = 1.0; c.length = 1.95; c.width = 1.42; } // 911 Turbo S: about half way from a closed saloon to a recording from the seat, whose windows may have been open
     if (car == 11) { c.length = 2.45; c.width = 1.42; } // 525i: a quiet saloon, all behind a full bulkhead
     if (car == 12) { c.leak = 1.2; c.bay = 1.1; c.length = 2.30; c.width = 1.38; } // Silvia: a light coupe of its time, engine in front (inside 1,430 mm wide, 1,650 mm long up to the bench: 221616.com)
+    if (car == 13) { c.leak = 1.3; c.bay = 0.7; c.bare = 0.2; c.length = 2.30; c.width = 1.30; } // AE86 with the BEAMS engine: the hatch's thin glass, but mats and rear seats are in
     // The two trucks borrow an engine from a car, but not its cabin. Engine in front, behind a full bulkhead, pipes far behind the seats.
     if (car == 90) { c.exhaust = 0.8; c.length = 2.70; c.width = 1.69; c.head = 0.38; } // F-150 Raptor R, four doors: shoulder room 66.7 in (Ford); length up to the rear window from the two leg rooms, estimated
     if (car == 91) { c.leak = 1.6; c.exhaust = 0.8; c.length = 2.90; c.width = 1.45; c.head = 0.36; } // Bronco, four doors: removable hard top and frameless windows let more through (80 dBA at full gas, 73 at 70 mph, Car and Driver); open to the tailgate, length estimated

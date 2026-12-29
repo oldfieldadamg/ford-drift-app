@@ -7,7 +7,7 @@ export function createTestHooks(app) {
   app.bookends.off = true; // the checks drive at once; those of the shots turn it on
   return {
     get sim() { return app.sim; }, get paused() { return app.paused; }, get choice() { return app.choice; }, get shown() { return app.shown; }, get sharp() { return app.sharp; }, set camera(id) { app.camera = CAMERAS.find(c => c.id === id); },
-    renderer, touch, stage: app.stage, replay: app.replay, bookends: app.bookends, filming: app.filming, shopping: app.shopping, sounds: app.sounds, menu: app.menu, builder: app.builder, workshop: app.workshop, online: app.online, pause: app.pause, finish: app.finish, open: app.open, toMenu: app.toMenu, drawMenu: app.drawMenu,
+    renderer, touch, stage: app.stage, replay: app.replay, bookends: app.bookends, shopping: app.shopping, sounds: app.sounds, menu: app.menu, builder: app.builder, workshop: app.workshop, online: app.online, pause: app.pause, finish: app.finish, open: app.open, toMenu: app.toMenu, drawMenu: app.drawMenu,
     /** Where PAN-AROUND looks from: { turn, up, near }. Returns it, changed or not. */
     get camping() { return app.crawling.camping; },
     around(at) { return Object.assign(app.crawling.at, at); },
@@ -28,6 +28,8 @@ export function createTestHooks(app) {
       hud.follow(app.stage.spot());
     },
     drawOnce: (dt = 0) => app.draw(1, dt, 0),
+    /** One picture from anywhere, for tools/hero. view: as renderer.draw() takes it. */
+    stand: app.stand, drawAt(view, dt = 0) { app.stage.draw(app.sim, app.stand(), view, dt, app.sounds.sound); },
     step: app.advance, // (dt, input): one step without a picture
     /** Drives this many seconds without drawing, then draws one picture. driver(sim) gives the input. */
     async advance(seconds, driver) {

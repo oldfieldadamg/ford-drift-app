@@ -44,6 +44,8 @@ To remove a song, delete its file.
 
 ## Good to know
 
+- Songs in `lobby/` are calm and about equally loud, -16 to -17 LUFS. A louder one jumps out: measure it with
+  `ffmpeg -i song.mp3 -af ebur128 -f null -`.
 - Songs stream as they play: players don't download the whole folder up front.
 - GitHub rejects single files over 100 MB, and a GitHub Pages site should stay under 1 GB in total.
 - This repository is public, so anything uploaded here can be downloaded by anyone. Only add music
@@ -57,4 +59,5 @@ To remove a song, delete its file.
 |---|---|
 | `drift/ZTMusic - *.mp3` (4 songs) | Royalty-free, supplied by Adam |
 | `offroad/Ikoliks_aj, Tatamusic, The Mountain` (3 songs) | Royalty-free, supplied by Adam |
-| `race/*.mp3` (9), `lobby/*.mp3` (3), `drift/ZTMusic - Live on!`, `drift/ZTMusic - Monochrome Velocity`, `drift/kissan4 - Arcade Drift`, `offroad/Echobrainz, JonasBlakewood, LiteSaturation` | [Pixabay Content License](https://pixabay.com/service/license-summary/), from Pixabay Music. Credits with links: [CREDITS.md](CREDITS.md) |
+| `lobby/Kevin MacLeod - *.mp3` (9) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), Kevin MacLeod (incompetech.com). The credit is required: [CREDITS.md](CREDITS.md) |
+| `race/*.mp3` (10), `lobby/alex-morgan, u_ws28pxievn` (2), `drift/ZTMusic - Live on!`, `drift/ZTMusic - Monochrome Velocity`, `drift/kissan4 - Arcade Drift`, `offroad/Echobrainz, JonasBlakewood, LiteSaturation` | [Pixabay Content License](https://pixabay.com/service/license-summary/), from Pixabay Music. Credits with links: [CREDITS.md](CREDITS.md) |

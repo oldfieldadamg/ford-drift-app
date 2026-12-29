@@ -7,7 +7,7 @@ export async function whatsNew() {
   const news = await import('../../data/whats-new.json').then(m => m.default, e => console.info(e));
   if (!news) return;
   await new Promise(done => {
-    const box = el('dialog.ask.news', { 'aria-label': 'What\u2019s new' }, el('strong', {}, `What\u2019s new in ${VERSION}`), el('ul', {}, news[VERSION].map(([title, text]) => el('li', {}, el('b', {}, title), text))), el('div.buttons', {}, button('LET\u2019S DRIFT', { onclick: () => box.close() }, 'main')));
+    const box = el('dialog.ask.news', { 'aria-label': 'What\u2019s new' }, el('strong', {}, `What\u2019s new in ${VERSION}`), el('ul', {}, news[VERSION].map(([title, text]) => el('li', {}, el('b', {}, title), text))), el('div.buttons', {}, button('LET\u2019S DRIVE', { onclick: () => box.close() }, 'main')));
     box.onclose = () => { box.remove(); done(); };
     document.body.append(box);
     box.showModal();

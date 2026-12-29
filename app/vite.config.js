@@ -1,12 +1,24 @@
 import { defineConfig } from 'vite';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 // The songs in music/ at the time of the build, for when GitHub cannot be asked. See src/audio/radio.js.
-const songs = {
-  name: 'songs',
-  resolveId: id => (id === 'virtual:songs' ? '\0songs' : undefined),
-  load: id => (id === '\0songs' ? `export default ${JSON.stringify(fs.readdirSync(new URL('../music/', import.meta.url), { recursive: true }).map(f => f.replaceAll('\\', '/')).sort())}` : undefined),
+// A test version plays the website's songs too, and brings those along that are new or changed since main (here), in a music folder of its own.
+const music = new URL('../music/', import.meta.url), allSongs = () => fs.readdirSync(music, { recursive: true }).map(f => f.replaceAll('\\', '/')).filter(f => /\.\w+$/.test(f)).sort();
+function newSongs() {
+  const git = (...args) => execFileSync('git', args, { cwd: new URL('..', import.meta.url), encoding: 'utf8' });
+  const online = new Map(git('ls-tree', '-rz', 'origin/main', 'music/').split('\0').map(l => l.split('\t')).map(([about, file]) => [file, about.split(' ')[2]]));
+  return allSongs().filter(f => /\.mp3$/.test(f) && online.get(`music/${f}`) !== git('hash-object', `music/${f}`).trim());
+}
+const songs = test => {
+  const here = test ? newSongs() : [];
+  return {
+    name: 'songs',
+    resolveId: id => (id === 'virtual:songs' ? '\0songs' : undefined),
+    load: id => (id === '\0songs' ? `export default ${JSON.stringify({ all: allSongs(), here })}` : undefined),
+    generateBundle() { for (const f of here) this.emitFile({ type: 'asset', fileName: `music/${f}`, source: fs.readFileSync(new URL(encodeURI(f), music)) }); },
+  };
 };
 
 // The game is the website's main page: index.html beside next/ is the built page with its files in next/. Never edit it by hand.
@@ -32,7 +44,7 @@ const testVersion = id => ({
   name: 'test version',
   enforce: 'pre',
   transform: (code, file) => (file.includes('/app/src/') && /\.js$/.test(file) ? { code: ownNames(id).reduce((c, [from, to]) => c.replaceAll(from, to), code), map: null } : undefined),
-  transformIndexHtml: { order: 'pre', handler: html => html.replace('content="Drift App"', 'content="Drift TEST"').replace('<title>', `<script>try{const l=localStorage,s=l.getItem('ford_racing_drift_next');if(s&&!l.getItem('ford_racing_drift_${id}'))l.setItem('ford_racing_drift_${id}',s)}catch{}</script>\n<title>TEST `) },
+  transformIndexHtml: { order: 'pre', handler: html => html.replace('content="Car Game"', 'content="Car TEST"').replace('<title>', `<script>try{const l=localStorage,s=l.getItem('ford_racing_drift_next');if(s&&!l.getItem('ford_racing_drift_${id}'))l.setItem('ford_racing_drift_${id}',s)}catch{}</script>\n<title>TEST `) },
 });
 
 const testOf = mode => (mode === 'test-version' ? 'test' : /^test-[a-z]+$/.test(mode) ? mode : undefined); // the folder, and what its names in the browser's storage end in
@@ -40,6 +52,6 @@ const testOf = mode => (mode === 'test-version' ? 'test' : /^test-[a-z]+$/.test(
 export default defineConfig(({ mode }) => ({
   root: fileURLToPath(new URL('.', import.meta.url)),
   base: './',
-  plugins: testOf(mode) ? [songs, shaders, testVersion(testOf(mode).replace('-', '_'))] : [songs, shaders, mainPage],
+  plugins: testOf(mode) ? [songs(true), shaders, testVersion(testOf(mode).replace('-', '_'))] : [songs(false), shaders, mainPage],
   build: { outDir: `../${testOf(mode) || 'next'}`, emptyOutDir: true },
 }));

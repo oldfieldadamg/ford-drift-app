@@ -74,20 +74,23 @@ export function createSim({ save, colliders = {}, tracks = {}, cars = {}, drafts
       refit(sim);
     },
     /** The menu's choice. Everything is optional. */
-    choose({ car, track, mode, weather }) {
+    choose({ car, track, mode, practice, weather }) {
       const { save } = sim;
       if (car && sim.CARS[car]) save.car = car;
       if (track) save.track = track;
       if (mode) Object.assign(v27GM(sim), { mode: mode === 'tandem' ? 'drift' : mode, tandem: mode === 'tandem' });
+      if (practice !== undefined) v27GM(sim).practice = !!practice;
       if (weather) save.wx = { ...weather };
       v51Drop(sim);
       refreshParams(sim);
     },
-    start({ car, track, mode }) {
+    /** practice: without a clock and without a last lap. */
+    start({ car, track, mode, practice = false }) {
       if (!sim.CARS[car]) throw new Error(`Unknown car: ${car}`);
       if (!sim.TRACK_DEFS[track]) throw new Error(`Unknown track: ${track}`);
       const before = sim.G;
       input = NO_INPUT;
+      sim.practice = practice;
       sim.mode = 'menu';
       Object.assign(sim.save, { car, track });
       v27GM(sim).mode = mode;

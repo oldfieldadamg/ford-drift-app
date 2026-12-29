@@ -33,7 +33,7 @@ test('a save from v4.8 gives the same numbers, tunes and words for every car', (
     const shown = 'grip' in spare({ grip: 1 }, want.save) ? 3 : 2;
     if (!want.save.up) assert.deepEqual(garage.figures().slice(1, shown).map(f => f[0]), want.figures.slice(1, shown), want.name); // the first is the real power now
     if (want.save.car === 'redbull_rb22_2026' && want.save.track !== 'offroad' && /Drift|Drag/.test(want.next)) continue; // the F1 car only has Sport / Track now
-    const n = tuning.next(), live = renamed(want.next).replace('this car', 'This car'), facts = n.facts.filter(f => !/ESC|no driver aids/.test(f)), said = ['Time attack', 'Race', 'Drag strip'].includes(n.race) ? live.replace(/ · stability control [\d.a-z]+/, '') : live; // on asphalt outside Drift the driver aids stand there now
+    const n = tuning.next(), live = renamed(want.next).replace('this car', 'This car').replace('Time attack', 'Time trial'), facts = n.facts.filter(f => !/ESC|no driver aids/.test(f)), said = ['Time trial', 'Race', 'Drag strip'].includes(n.race) ? live.replace(/ · stability control [\d.a-z]+/, '') : live; // on asphalt outside Drift the driver aids stand there now
     if (n.no) assert.ok(live.endsWith(n.no), `${want.name}: ${n.no}`);
     else assert.equal(`${n.race} runs on ${n.name}${n.edited ? ' (edited)' : ''}: ${facts.join(' · ')}`, said, want.name);
     if (want.perf) {

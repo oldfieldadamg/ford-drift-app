@@ -12,7 +12,7 @@ import { V26_SKY, V26_TOD } from '../physics/weather.js';
 export const CARS = {
   mustang: 'Mustang Dark Horse SC', ford_mustang_gtd_2025: 'Mustang GTD', ford_shelby_gt500_2020: 'Mustang Shelby GT500', ford_mustang_mach1_2021: 'Mustang Mach 1', ford_gt_2017: 'Ford GT', ford_gt40_1968: 'Ford GT40',
   f150_raptor_r: 'F-150 Raptor R', ford_bronco_4dr_2022: 'Bronco 4-Door', chevrolet_corvette_c8: 'Corvette C8 Stingray', porsche_911_gt3rs_992_2023: 'Porsche 911 GT3 RS', porsche_911_turbo_s_2021: 'Porsche 911 Turbo S',
-  toyota_ae86_trueno: 'Toyota AE86 Trueno', bmw_525i_e34_1990: 'BMW 525i (E34)', nissan_silvia_s13_1992: 'Nissan Silvia (S13)', redbull_rb22_2026: 'Red Bull RB22 (F1)', cartoon_sports_car_orig: 'Cartoon Sports Car',
+  toyota_ae86_trueno: 'Toyota AE86 Trueno', toyota_ae86_trueno_coupe_beams: 'Toyota AE86 BEAMS Coupe', bmw_525i_e34_1990: 'BMW 525i (E34)', nissan_silvia_s13_1992: 'Nissan Silvia (S13)', redbull_rb22_2026: 'Red Bull RB22 (F1)', cartoon_sports_car_orig: 'Cartoon Sports Car',
 };
 const BUILT_IN = {
   skid: 'Skid Pad Practice', motorlandsp: 'MotorLand SP', fair: 'Fairlane Sweepers', depot: 'Dearborn Depot', ridge: 'Ridge Run',
@@ -39,8 +39,7 @@ const TREELESS = ['skid', 'depot', 'rocktrail'];
 /** Which files a track needs: { touge: mountain or undefined, survey: bool, surveyed: bool, what draws measured ground, growth: set of core/growth.js, also: a second one }. */
 export const filesFor = track => ({ also: (track in PARK || track === 'endlesstrail') && 'cascades', touge: MOUNTAIN[track], survey: track in SURVEYED || track in PARK || CIRCUITS.includes(track), surveyed: track in SURVEYED || track === 'proving' || ONLY_LOW.includes(track), growth: MOUNTAIN[track] || track in SURVEYED ? 'woods' : TREELESS.includes(track) ? undefined : REGION[track] || (DIRT.includes(track) ? 'trees' : 'michigan') });
 
-/** Race types: tandem is Drift behind a lead car. */
-export const MODES = { drift: 'Drift', tandem: 'Tandem drift', ta: 'Time attack', race: 'Race', drag: 'Drag run' };
+/** The race types of the physics: tandem is Drift behind a lead car, ta drives against the clock. What the player picks from is in sides.js. */
 /** Which of them a track has. The first one is what it starts with. own: { id: sketch } of the tracks the player drew. */
 export function modesFor(track, own = {}) {
   if (!(track in TRACKS)) return !Object.hasOwn(own, track) ? [] : surfaceOf(own[track]) === 'dirt' ? ['ta', 'drift', 'race'] : ['drift', 'ta', 'race'];
@@ -51,23 +50,10 @@ export function modesFor(track, own = {}) {
   return ['drift', 'ta', ...(['skid', 'motorlandsp'].includes(track) ? [] : ['race']), ...(v39Ok(track) ? ['tandem'] : [])];
 }
 
-/** The track after this one that has the same race type, on the same side (road, dirt or trail), or undefined: there is one Drag Strip. allowed(track): may the car go there? */
-export function trackAfter(track, mode, own = {}, allowed = () => true) {
-  if (isEndless(track)) return Object.keys(ENDLESS).find(t => t !== track && allowed(t));
-  const trail = ONLY_LOW.includes(track), dirt = isDirt(track, own), list = Object.keys({ ...TRACKS, ...own }).filter(t => modesFor(t, own).includes(mode) && isDirt(t, own) === dirt && ONLY_LOW.includes(t) === trail && !isEndless(t)), at = list.indexOf(track);
-  return [...list.slice(at + 1), ...list.slice(0, Math.max(0, at))].find(allowed);
-}
-
 /** Low sun suits a race best. In the other race types the day begins at noon. */
 export const usualTime = mode => (mode === 'race' ? 'golden' : 'day');
 /** The weather for another race type. A time of day that the player chose stays. */
 export const weatherFor = ({ mode, weather }, next) => (weather.tod === usualTime(mode) && usualTime(next) !== weather.tod ? { ...weather, tod: usualTime(next) } : weather);
-
-/** The same choice with another race type. If its track does not have that type: the last one driven that does, or the first; a dirt track stays a dirt track. recent: track ids, newest first. */
-export function withMode(choice, mode, recent = [], own = {}) {
-  const dirt = isDirt(choice.track, own), fits = t => modesFor(t, own).includes(mode) && isDirt(t, own) === dirt && !ONLY_LOW.includes(t);
-  return { ...choice, mode, track: [choice.track, ...recent].find(fits) || Object.keys(TRACKS).find(fits) };
-}
 
 /** Does the page address name a run? Then it starts without the menu. */
 export const namesRun = search => { const q = new URLSearchParams(search); return ['car', 'track', 'mode'].some(k => q.has(k)); };

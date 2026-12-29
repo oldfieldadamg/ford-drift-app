@@ -34,7 +34,7 @@ export function createReporting({ storage }) {
       open = true;
       const fields = { ver: `${VERSION}${TEST ? ' test' : ''}`, facts: facts(), trail: JSON.stringify(trail.data) }; // as things are now, not when the player has finished writing
       const send = post && (({ text, pic }) => post.send({ text, ...fields, ...(pic && { pic }) }));
-      try { await reportForm({ pic: picture(), other: fromFile, send, whole: ({ text }) => `Bug report, Drift App ${fields.ver}\n\n${text}\n\n${fields.facts}\n\n${fields.trail}` }); } finally { open = false; }
+      try { await reportForm({ pic: picture(), other: fromFile, send, whole: ({ text }) => `Bug report, It\u2019s a Car Game ${fields.ver}\n\n${text}\n\n${fields.facts}\n\n${fields.trail}` }); } finally { open = false; }
     },
   };
   return reporting;

@@ -44,13 +44,13 @@ import { CARS, TRACKS } from '../app/src/core/choose.js';
 const BENCH = ['mustang', 'ford_mustang_gtd_2025', 'porsche_911_gt3rs_992_2023', 'f150_raptor_r', 'toyota_ae86_trueno', 'skid', 'depot', 'suzuka', 'haruna', 'offroad', 'drag'];
 const root = fileURLToPath(new URL('..', import.meta.url)), args = process.argv.slice(2), shots = args.find(a => a.startsWith('--shots='))?.slice(8), named = args.filter(a => !a.startsWith('--')).flatMap(a => (a === 'bench' ? BENCH : [a]));
 const MOUNTAINS = ['haruna', 'irohadown', 'irohaup'];
-const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg' };
-let bytes = 0, later = 0; // later: the photo textures, the letters of the readouts and those on the tyres, and the shade in the car's gaps, which arrive after the first picture
+const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.svg': 'image/svg+xml', '.mp4': 'video/mp4' };
+let bytes = 0, later = 0; // later: the films of the start screen, the photo textures, the letters of the readouts and those on the tyres, and the shade in the car's gaps, which arrive after the first picture
 const server = http.createServer((q, r) => {
   const file = path.join(root, path.normalize(decodeURIComponent(new URL(q.url, 'http://x').pathname)).replace(/\/$/, '/index.html'));
   if (!(['next', 'music'].some(d => file.startsWith(path.join(root, d) + path.sep)) || ['index.html', 'Ford_Racing_Drift_App_v4.8.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'].some(f => file === path.join(root, f))) || !fs.existsSync(file)) { r.writeHead(404).end(); return; }
   const body = fs.readFileSync(file);
-  if (/(photos|reliefs)-[^/]*\.webp$|hud-[^/]*\.woff2$|\.shade$|(tyre-wall|strokes)-[^/]*\.js$/.test(file)) later += body.length; else bytes += body.length;
+  if (/(photos|reliefs)-[^/]*\.webp$|hud-[^/]*\.woff2$|\.shade$|(on|off)-(tall|wide)-[^/]*\.(mp4|webp)$|(tyre-wall|strokes)-[^/]*\.js$/.test(file)) later += body.length; else bytes += body.length;
   r.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' }).end(body);
 }).listen(0, '127.0.0.1');
 await new Promise(done => server.once('listening', done));
@@ -127,6 +127,13 @@ async function garage() {
     return [first[1], last].map(m => `${m.geometries} geometries, ${m.textures} textures`);
   });
   check('ten changes of car leave nothing behind', memory[0] === memory[1], memory.join(' then '));
+  const shaders = await page.evaluate(async () => { // a phone takes a long time to make them, and the page stands still meanwhile
+    const go = car => game.open({ car, track: 'skid', mode: 'drift', weather: { sky: 'clear', tod: 'day' } }).then(() => { game.pause(true); game.look(0.1); return Math.max(...game.renderer.gl.info.programs.filter(p => /Standard|Physical/.test(p.type)).map(p => p.id)); });
+    const cars = ['ford_mustang_gtd_2025', 'ford_gt_2017', 'ford_shelby_gt500_2020'], made = [];
+    for (const c of [...cars, ...cars]) made.push(await go(c));
+    return made;
+  });
+  check('cars seen before need no new shaders', shaders[2] === shaders[5], `the newest is number ${shaders[2]}, then ${shaders[5]}`);
 
   const file = JSON.parse(fs.readFileSync(path.join(root, 'cars/Cartoon_Sports_Car.drcar.json'), 'utf8'));
   await page.evaluate(car => new Promise((done, fail) => { // as the live game stores them
@@ -148,7 +155,8 @@ async function garage() {
   await page.evaluate(() => { document.querySelector('dialog[open]')?.close(); game.menu.show('garage'); });
   await page.waitForSelector('.car b');
   const cars = await page.locator('.car b').allTextContents(), using = () => page.evaluate(() => game.sim.car.id), pick = id => page.evaluate(k => document.querySelector(`[data-key="car-${k}"]`).click(), id);
-  check('own cars are in the garage', cars.length === Object.keys(CARS).length + 2 && cars.includes('My car'), cars.slice(Object.keys(CARS).length).join(', '));
+  const road = await page.evaluate(ids => ids.filter(id => document.querySelector(`[data-key="car-${id}"]`)), Object.keys(CARS));
+  check('own cars are in the garage of the half where they can drive', road.length === Object.keys(CARS).length - 2 && cars.length === road.length + 2 && cars.includes('My car'), `${road.length} road cars, ${cars.slice(road.length).join(', ')}`);
   await pick('mine');
   await page.waitForFunction(() => game.sim.car.id === 'mine', null, { timeout: 20000 }).catch(() => {});
   await page.waitForFunction(() => !document.querySelector('#menu.busy'));

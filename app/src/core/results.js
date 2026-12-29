@@ -40,7 +40,7 @@ export function endRun(state, track, save, done) {
     L.laps.forEach((t, i) => rows.push([`Lap ${i + 1}`, lapTime(t) + (t === L.sbest ? '  ★' : '')]));
     rows.push(['Lap record', c.lbest ? lapTime(c.lbest.t) : '-']);
     const short = { head: [full ? lapTime(total) : L.sbest ? lapTime(L.sbest) : 'No time'], said: full ? of : L.sbest ? 'Best lap' : 'Session over', facts: [full && L.sbest && ['Best lap', lapTime(L.sbest), newLap() && 'New record'], c.laps ? save.ta[id] && [`Record (${of})`, lapTime(save.ta[id]), record && before && 'New'] : ['Laps', String(L.n)], !full && c.lbest && ['Lap record', lapTime(c.lbest.t), newLap() && 'New']] };
-    return { short, title: !full ? 'SESSION OVER' : record && before ? 'NEW TIME ATTACK RECORD!' : 'TIME ATTACK COMPLETE', earned: L.n * 60 };
+    return { short, title: !full ? 'SESSION OVER' : record && before ? 'NEW TIME TRIAL RECORD!' : 'TIME TRIAL COMPLETE', earned: L.n * 60 };
   }
   function endless() {
     if (!save.trips || typeof save.trips !== 'object') save.trips = {};
