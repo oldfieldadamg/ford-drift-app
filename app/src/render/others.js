@@ -5,7 +5,7 @@ import { COVER } from './cover.js';
 import { mergedGeometry, smallGeometry } from './car-mesh.js';
 import { GLASS, LIGHT, METAL, PAINT, SPARKLE, TAIL } from './materials.js';
 
-const DETAIL = 500, SEEN = 7000, SHADED = 130; // up to which distance cars have detail, and from where on they are not drawn. Closer than SHADED they are in the square with shadows
+const DETAIL = 500, SEEN = 7000, SHADED = 130, TINY = 1800, FEW = 4, ASIDE = 220; // up to which distance cars have detail, and from where on they are not drawn. Beyond TINY the cars of a town's traffic are only a few pixels, in a simpler shape still; in a jam, where they hide each other, that counts for all but the nearest FEW beyond ASIDE. Closer than SHADED they are in the square with shadows
 const ROLL_AT = 3, WHEEL = 3.74;
 const GHOST = new Color().setRGB(0.62, 0.92, 1, SRGBColorSpace);
 
@@ -77,10 +77,10 @@ export function createOthers() {
         return b;
       };
       batch = make(count * 5, list, material);
-      shadows = make(count, all.map(([, g]) => g.far), caster); // the simple shape casts the shadow
+      shadows = make(count, all.map(([, g]) => g.tiny || g.far), caster); // the simplest shape casts the shadow, on the road and on the player's car
       shadows.castShadow = true;
       shadows.layers.enable(COVER);
-      shadowOf = Object.fromEntries(all.map(([id, g]) => [id, shadows.addGeometry(g.far)]));
+      shadowOf = Object.fromEntries(all.map(([id, g]) => [id, shadows.addGeometry(g.tiny || g.far)]));
       shapes = Object.fromEntries(all.map(([id, g]) => [id, Object.fromEntries(Object.entries(g).map(([name, geometry]) => [name, batch.addGeometry(geometry)]))]));
       boxes = Object.fromEntries(all.map(([id, g]) => { g.far.computeBoundingBox(); const { min, max } = g.far.boundingBox; return [id, { from: new Vector3(min.x - 1, 0.6, min.z - 1), to: max.clone().addScalar(1) }]; }));
       spots = Array.from({ length: count }, () => ({ matrix: new Matrix4() }));
@@ -92,7 +92,7 @@ export function createOthers() {
     /** list: [{ id, pose, colour: [r, g, b] as on screen, braking, cgHeight }]. at: the player's pose. lock: front wheel angle at full steering. most: how many cars may have detail. */
     update(list, at, lock, most) {
       if (!batch) return;
-      const far = o => Math.hypot(o.pose.x - at.x, o.pose.y - at.y), close = list.map(o => [far(o), o]).sort((a, b) => a[0] - b[0]).slice(0, most).filter(([d]) => d < DETAIL).map(([, o]) => o);
+      const far = o => Math.hypot(o.pose.x - at.x, o.pose.y - at.y), near = list.map(o => [far(o), o]).sort((a, b) => a[0] - b[0]), simple = Math.min(TINY, Math.max(ASIDE, near[FEW]?.[0] ?? TINY)), close = near.slice(0, most).filter(([d]) => d < DETAIL).map(([, o]) => o);
       group.userData.movers = []; // the cars that are seen, for render/rebuild.js
       for (let i = 0; i < batch.instanceCount / 5; i++) {
         const o = list[i], shape = o && shapes[o.id], n = i * 5, seen = !!shape && far(o) < SEEN, detail = seen && close.includes(o);
@@ -101,7 +101,7 @@ export function createOthers() {
         for (let k = 0; k < 4; k++) batch.setVisibleAt(n + 1 + k, detail && shape[`wheel${k}`] != null);
         if (!seen) continue;
         place(o.pose, o.cgHeight);
-        batch.setGeometryIdAt(n, detail ? shape.body : shape.far);
+        batch.setGeometryIdAt(n, detail ? shape.body : far(o) > simple ? shape.tiny ?? shape.far : shape.far);
         batch.setMatrixAt(n, inner.matrixWorld);
         spots[i].matrix.copy(inner.matrixWorld);
         group.userData.movers.push(Object.assign(spots[i], boxes[o.id]));

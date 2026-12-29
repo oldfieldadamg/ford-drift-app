@@ -23,10 +23,10 @@ function v26Rec(c,t){ // 10 samples a second: x, y, heading, height
 export function v26Start(sim,c,T){
  v26Ensure(sim);
  c.test=c.track==='__test';c.tt=0;c.rec=[];c.recN=0;
- c.lap=(!T.open&&!T.pad&&!T.endless)?{on:false,n:0,t:0,seen:0,ps:-1,sp:[],last:null,sbest:null,laps:[]}:null;
- c.zones=(!T.pad&&!T.endless&&sim.save.opts.zones!==false)?v26Zones(T):[];c.za=null;c.zres=[];
+ c.lap=(!T.open&&!T.pad&&!T.endless&&!T.cruise)?{on:false,n:0,t:0,seen:0,ps:-1,sp:[],last:null,sbest:null,laps:[]}:null;
+ c.zones=(!T.pad&&!T.endless&&!T.cruise&&sim.save.opts.zones!==false)?v26Zones(T):[];c.za=null;c.zres=[];
  c.trk={n:0,combo:0,bestCombo:0,lastLand:-9,names:{}};c.tk=null;
- const key=v26Key(c);c.ghost=(sim.save.opts.ghost!==false&&!c.test&&!T.pad&&!T.endless)?v26GhostLoad(sim,key):null;
+ const key=v26Key(c);c.ghost=(sim.save.opts.ghost!==false&&!c.test&&!T.pad&&!T.endless&&!T.cruise)?v26GhostLoad(sim,key):null;
  c.lbest=(sim.save.laps[key]||null);
  if(sim.save.opts.tyreSim){const tl=lookOf(sim,c.car||curCar(sim)).tyre||'sport',d=V26_TY[tl]||V26_TY.sport,amb=sim.save.wx.sky==='rain'?14:(sim.save.wx.tod==='night'?16:24);c.ty={T:amb+22,W:0,h:d[0],w:d[1],lo:d[2],hi:d[3],amb,tl};}else c.ty=null;
  if(c.test){c.unl=true;toast(sim,'TEST DRIVE','#4aa3ff',true);v26Sub(sim,'Esc (or pause) returns to the builder. Nothing is saved.','#9cc4ff',4);}

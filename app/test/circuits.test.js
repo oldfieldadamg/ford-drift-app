@@ -11,7 +11,7 @@ const METRE = 10.17, sim = createSim(data), start = (track, mode = 'ta') => { si
 const LAPS = { // published length of the lap in m, and how much it climbs where the organisers say so
   suzuka: [5807, 40.4], spa: [7004, 102.2], nurb: [5148], brands: [3916], zandvoort: [4259], rbring: [4318, 63.5], laguna: [3602], roadatlanta: [4088], tsukuba: [2045],
 };
-const circuits = Object.keys(data.tracks.real).filter(k => data.tracks.real[k].circuit);
+const circuits = Object.keys(data.tracks.real).filter(k => data.tracks.real[k].circuit && !data.tracks.real[k].cruise); // the street has woodward.test.js
 const heights = T => T.pts.map((p, i) => terrainAt(T, ...p, i).h / METRE);
 
 test('all thirteen are there, as long and as hilly as in reality', () => {

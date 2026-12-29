@@ -93,7 +93,7 @@ const lit = (buffer, p) => ({ ...readPart(buffer, p), light: Number.isInteger(p.
 export const smallGeometry = ({ meta, buffer }) => Object.fromEntries(meta.parts.map(p => [p.name, solid([lit(buffer, p)])]));
 
 /** Its body and wheels in one piece. */
-export const mergedGeometry = ({ meta, buffer }) => solid(meta.parts.filter(p => p.name !== 'far').map(p => lit(buffer, p)), p => {
+export const mergedGeometry = ({ meta, buffer }) => solid(meta.parts.filter(p => p.name !== 'far' && p.name !== 'tiny').map(p => lit(buffer, p)), p => {
   const w = p.name === 'body' ? undefined : meta.wheels[+p.name.slice(5)];
   return w ? [w.x, w.y, w.z] : [0, 0, 0];
 });

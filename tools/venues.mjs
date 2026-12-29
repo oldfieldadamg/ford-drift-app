@@ -153,7 +153,7 @@ function mapped(key, plan) {
   }
   start.some(i => behind('circuit/screen', i + 40, 1, 90, 420) || behind('circuit/screen', i + 40, -1, 90, 420));
   // lorries, tents and stalls: in the paddock, on the asphalt around the pits
-  const land = T.circuit.map, lane = laneEdge(T, 1), rows = [];
+  const land = T.circuit.map, lane = laneEdge(T, [1]), rows = [];
   for (let i = -70; i <= 110; i += 7) for (const side of [-1, 1]) for (let o = 250; o < 1500; o += 45) { const [x, y, t] = at(i, 0, side * (hw + o)); if (land.off(4, x, y) < -40 && lane(x, y) > 60) rows.push([x, y, Math.atan2(-t[1], t[0]), o]); }
   rows.sort((a, b) => a[3] - b[3]);
   const paddock = ['circuit/lorry', 'circuit/lorry-dark', 'circuit/lorry', 'circuit/canopy-white', 'circuit/lorry-dark', 'circuit/canopy-red', 'circuit/canopy-blue', ...R.stalls];

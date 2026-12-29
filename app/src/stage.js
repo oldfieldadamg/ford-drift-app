@@ -172,7 +172,7 @@ export function createStage(canvas, scenery) {
       renderer.rebuild = !!opts.rebuild;
       renderer.ride = view.ride && !still && opts.rush !== false ? { vx: pose.vx, vz: pose.vy, ground: pose.z, beside: sim.track.width / 2 + 35, gone: (gone += pose.sp * dt || 0) } : null;
       renderer.mirror = wet && opts.puddles !== false && opts.detail !== false;
-      guide.update(sim, still || view.plain || sim.track.course ? 'off' : opts.line || 'full');
+      guide.update(sim, still || view.plain || sim.track.course || sim.track.cruise ? 'off' : opts.line || 'full');
       const dry = !still && !wet && !sim.as48 && (sim.track.surf === 'dirt' || !!sim.track.rocks);
       smoke.update(state.parts, dust.update(sim, dt, dry && opts.ambience !== false));
       earth.update(clockOf(state));
@@ -180,7 +180,7 @@ export function createStage(canvas, scenery) {
       const deep = opts.deepRuts !== false && (sim.track.surf === 'dirt' || !!sim.track.rocks);
       if (deep !== track.land.soft) track.land.soften(deep);
       hollows.follow(state.soil?.map, pose, (x, y) => terrainAt(sim.track, x, y, state.gi).h);
-      life.update(state, pose, dt, !still && opts.ambience !== false);
+      life.update(state, pose, dt, !still && opts.ambience !== false, sim.track.cruise);
       surfaces.move(dt, still ? 0 : sound.mood, still ? 0 : state.sp);
       surfaces.lamps(lamps, pose, state.car.len, shown?.meta.dims, !still && (state.braking || state.cd > 0), sim.params.kit?.on.includes('bar'), towing.behind(pose));
       if (state.rope && !rope) { rope = {}; import('./render/accessories/rope.js').then(m => { rope = m.createRope(kinds); renderer.scene.add(rope.group); }).catch(e => { rope = undefined; console.info('No rope', e); }); }

@@ -12,10 +12,12 @@ from dem import heights
 from overlay import rings
 M=10.17; EDGE=1600; OUT=__file__.rsplit('/tools/',1)[0]+'/app/data/tracks/'
 JP=('suzuka','tsukuba','ebisu')
-W={'ddc':9,'suzuka':12,'spa':10,'nurb':12,'brands':9.5,'zandvoort':10,'rbring':12,'ebisukita':9,'ebisunishi':10,'tsukuba':11,'laguna':12.5,'roadatlanta':12,'lydden':10}
-LIDAR={'laguna':'USGS 3DEP lidar','roadatlanta':'USGS 3DEP lidar','ddc':'USGS 3DEP lidar','rbring':'BEV Austria, ALS-DTM (CC BY 4.0)','zandvoort':'AHN Netherlands (CC0)','nurb':'GeoBasis-DE / LVermGeoRP 2026, dl-de/by-2-0, www.lvermgeo.rlp.de, processed','spa':'Service public de Wallonie (SPW), Relief de la Wallonie, MNT 2021-2022 (CC BY 4.0), processed','suzuka':'GSI Tiles of the Geospatial Information Authority of Japan, processed','brands':'Environment Agency lidar in AWS Terrain Tiles','lydden':'Environment Agency lidar in AWS Terrain Tiles'}
+W={'woodward':14.6,'ddc':9,'suzuka':12,'spa':10,'nurb':12,'brands':9.5,'zandvoort':10,'rbring':12,'ebisukita':9,'ebisunishi':10,'tsukuba':11,'laguna':12.5,'roadatlanta':12,'lydden':10}
+LIDAR={'laguna':'USGS 3DEP lidar','roadatlanta':'USGS 3DEP lidar','ddc':'USGS 3DEP lidar','woodward':'USGS 3DEP lidar','rbring':'BEV Austria, ALS-DTM (CC BY 4.0)','zandvoort':'AHN Netherlands (CC0)','nurb':'GeoBasis-DE / LVermGeoRP 2026, dl-de/by-2-0, www.lvermgeo.rlp.de, processed','spa':'Service public de Wallonie (SPW), Relief de la Wallonie, MNT 2021-2022 (CC BY 4.0), processed','suzuka':'GSI Tiles of the Geospatial Information Authority of Japan, processed','brands':'Environment Agency lidar in AWS Terrain Tiles','lydden':'Environment Agency lidar in AWS Terrain Tiles'}
 for k_ in('tsukuba','ebisukita','ebisunishi'): LIDAR[k_]=LIDAR['suzuka']
+TOWN=('woodward',) # public roads: streets meet the road, no rails, nothing far from it
 def about(t,L,high):
+    if t in TOWN: return dict(name='Woodward Avenue',desc=f'The home of the Dream Cruise, real size: Woodward from 13 to 14 Mile in Royal Oak, four lanes each way with a grass median. Up one side, around the turnaround and back down the other, {L/1609.34:.1f} miles in all. No clock and no finish.',stars=1,theme='ddc',real='US',rural=True,cruise=True,practice=True,tags=[],src=f'Roads and surroundings: OpenStreetMap contributors (ODbL). Heights of buildings: Overture Maps Foundation (ODbL). Heights of the ground: {LIDAR[t]}. Trees: Meta and WRI canopy height (CC BY 4.0).')
     if t=='ddc': o=dict(name='DDC Handling Track',stars=3,theme='ddc',real='US'); say="Ford's own steering and handling course in Dearborn, as it really is: long sweepers, a tight infield and almost no slope."
     else: o=json.load(open(__file__.rsplit('/tools/',1)[0]+'/app/test/live/circuits.json'))[t]; say=o['desc'].split('(+ kerbs). ')[1]
     r=dict(name=o['name'],desc=f"Real circuit, real size: {L/1000:.2f} km lap, about {W[t]:g} m wide, {high:.0f} m from its lowest to its highest point. {say}",stars=o['stars'],theme=o['theme'],real=o['real'],rural=True,src=f'Course and surroundings: OpenStreetMap contributors (ODbL). Heights: {LIDAR[t]}. Trees: Meta and WRI canopy height (CC BY 4.0).')
@@ -37,7 +39,7 @@ def centre(t):
     if np.hypot(*(p[0]-p[-1]))>.5: p=np.vstack([p,p[:1]]); s=np.r_[s,s[-1]+np.hypot(*(p[-1]-p[-2]))]
     n=int(s[-1]); u=np.linspace(0,s[-1],n,endpoint=False); q=np.c_[np.interp(u,s,p[:,0]),np.interp(u,s,p[:,1])]; g=lambda a:gaussian_filter1d(a,8,axis=0,mode='wrap'); r=g(q)
     for _ in range(2): r=r+g(q-r)
-    a=real(t)[0]; return np.roll(r,-int(np.hypot(*(r-a).T).argmin())-START.get(t,0),0)
+    a=real(t)[0] if t in OLD else p[0]; return np.roll(r,-int(np.hypot(*(r-a).T).argmin())-START.get(t,0),0)
 def frame(w): T=np.roll(w,-1,0)-np.roll(w,1,0); T/=np.hypot(*T.T)[:,None]; return T,np.c_[-T[:,1],T[:,0]]
 def road(t,site,w,f):
     """height and slope to the right (+ = N) of the road for every metre"""
@@ -109,14 +111,16 @@ def make(t):
     print(f"{t}: lap {L:.0f} m, {np.ptp(h):.1f} m high, camber {np.quantile(c,.02)*100:.1f} to {np.quantile(c,.98)*100:.1f}%, grade {np.gradient(h).min()*100:.1f} to {np.gradient(h).max()*100:.1f}%, off the laser on the line {np.std(e)*100:.1f} cm (max {np.abs(e).max()*100:.0f}), near its edges {np.std(rim)*100:.1f} (max {np.abs(rim).max()*100:.0f}), tightest dip/crest {1/ac.max():.0f}/{-1/ac.min():.0f} m; {os.path.getsize(p)/1e3:.0f} kB, packed {len(gzip.compress(open(p,'rb').read()))/1e3:.0f}; "+', '.join(f'{k} {len(v) if not isinstance(v,dict) else ""}' for k,v in V.items()),flush=True)
 KINDS=[('gravel',lambda t:t.get('natural') in('sand','shingle') or t.get('surface') in('gravel','pebblestone','sand') and t.get('area')=='yes'),('paved',lambda t:t.get('amenity')=='parking' or t.get('highway') in('service','raceway','pedestrian') and t.get('area')=='yes'),('water',lambda t:t.get('natural')=='water' or t.get('landuse') in('basin','reservoir'))]
 ROADS=dict(motorway=10,motorway_link=4,trunk=5,primary=4,secondary=3.6,tertiary=3.2,unclassified=2.8,residential=2.7,service=2.2,track=1.5)
+LINK=dict(ROADS,primary_link=3,secondary_link=3,tertiary_link=2.7)
 def things(t,site,w,hw,U,h,ground,org):
+    town=t in TOWN; FAR=340 if town else 1e9
     d,Nn,_=load(site); wl=LineString(np.vstack([w,w[:1]])); tr=cKDTree(w); r5=lambda q:[int(round(v)) for v in U(np.array(q)).ravel()]
     street=wl.buffer(hw+.3); V={}; near=prep(wl.buffer(700))
     land=[]
     for name,test in KINDS:
         for tg,g in rings(d,Nn,test):
             dist=g.distance(wl)
-            if dist>700: continue
+            if dist>min(700,FAR): continue
             kind=name
             if name=='gravel' and (g.area>12000 and dist>4 or dist>70): kind='sand'
             if name=='paved' and tg.get('surface') in('grass','gravel','unpaved','dirt','ground','fine_gravel','compacted'): kind='dirt' if tg['surface']!='grass' else None
@@ -145,6 +149,9 @@ def things(t,site,w,hw,U,h,ground,org):
         if race:
             pit='pit' in (tg.get('name','')+tg.get('raceway','')+tg.get('service','')).lower() or any(k in tg.get('name','') for k in('Boxen','Pit')); half=float(tg['width'])/2 if tg.get('width','').replace('.','').isdigit() else (5 if pit else min(hw,5)); g=l.difference(inner)
             reach=500
+        elif town and hwy in LINK:
+            half=min(9,int(tg['lanes'])*1.75) if tg.get('lanes','').isdigit() and 'link' not in hwy else 2.6 if tg.get('service')=='parking_aisle' else LINK[hwy]; g=l.difference(wl.buffer(hw-.6)); reach=FAR
+        elif town and hwy=='footway' and tg.get('footway')=='sidewalk' and l.distance(wl)<60: half=.8; g=l.difference(wl.buffer(hw+.9)); reach=60
         elif hwy in ROADS:
             half=float(tg['width'])/2 if tg.get('width','').replace('.','').isdigit() else ROADS[hwy]; g=l.difference(wl.buffer(hw+half+1)); reach=600
         else: continue
@@ -152,8 +159,8 @@ def things(t,site,w,hw,U,h,ground,org):
         paved=tg.get('surface','asphalt') in('asphalt','paved','concrete')
         for q in lines(g):
             if q.length<8 or wl.buffer(hw+.5).contains(q): continue
-            q=q.simplify(.25 if race else .5); lanes.append([1 if race else 0 if paved and hwy!='track' else 2,int(round(half*M)),r5(q.coords)])
-            drawn.append(q.buffer(half))
+            q=q.simplify(.25 if race else .5); lanes.append([1 if race else 3 if hwy=='footway' else 0 if paved and hwy!='track' else 2,int(round(half*M)),r5(q.coords)])
+            if hwy!='footway': drawn.append(q.buffer(half))
     V['lanes']=lanes; laneU=unary_union(drawn) if drawn else Point(0,0).buffer(.1)
     B=[];st=[];foot=[]
     def tall(tg,area):
@@ -165,7 +172,7 @@ def things(t,site,w,hw,U,h,ground,org):
         b=tg.get('building'); return {'roof':4.5,'garage':3.2,'garages':4,'shed':2.8,'house':6.5,'hotel':16,'hospital':8,'church':12,'greenhouse':3.5}.get(b,3.4 if area<60 else 4.5 if area<250 else 6.5 if area<1200 else 9)
     for tg,g in rings(d,Nn,lambda t:'building' in t or t.get('leisure')=='bleachers'):
         dist=g.distance(wl)
-        if dist>650 or g.area<12: continue
+        if dist>min(650,FAR) or g.area<12: continue
         seat=tg.get('building')=='grandstand' or tg.get('leisure')=='bleachers'
         for p in polys(g.simplify(.4)):
             if p.area<12: continue
@@ -183,8 +190,9 @@ def things(t,site,w,hw,U,h,ground,org):
             if q.length>2.5: q=q.simplify(.25); walls.append([b,r5(q.coords)]); have.append(q)
     can=np.load(f'cov/{site}-canopy.npz'); C=can['h']; bx=can['b']; la,lo,kx,ky=geo(site); R=6378137.; mxy=lambda x,y:((np.radians(lo+x/kx))*R,np.log(np.tan(np.pi/4+np.radians(la-y/ky)/2))*R)
     def canopy(x,y): e,n_=mxy(x,y); return map_coordinates(C,[(bx[3]-n_)/(bx[3]-bx[1])*C.shape[0]-.5,(e-bx[0])/(bx[2]-bx[0])*C.shape[1]-.5],order=0,mode='constant')
-    if t!='ddc': walls+=rails(w,hw,wl,have+[p.exterior for p in foot],land,canopy,clear,r5,org)
+    if t!='ddc' and not town: walls+=rails(w,hw,wl,have+[p.exterior for p in foot],land,canopy,clear,r5,org)
     V['walls']=walls
+    if town: from lights import lights; V['signals']=lights(t,d,Nn,w,wl,hw,laneU,U)
     # woods: how high the trees are, in squares of 10 m; +10: closed
     G=100; m=9000; size=np.ceil(np.ptp(w,axis=0)*M+2*EDGE); nx,nz=int((size[0]+2*m)/G),int((size[1]+2*m)/G); keep=unary_union([footU.buffer(3),laneU.buffer(1),wl.buffer(hw+4)]); a=np.zeros((nz,nx)); s=np.zeros((nz,nx)); K=5
     for q in range(K):
