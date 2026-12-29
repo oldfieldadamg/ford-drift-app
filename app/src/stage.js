@@ -31,11 +31,13 @@ import { createTowing } from './render/towing.js';
 import { createWater } from './world/build/door.js';
 import { loadPhotos } from './world/photos.js';
 import { createSurfaces } from './world/surface.js';
-import { themeOf } from './core/venue-files.js';
+import { filesFor } from './core/choose.js';
+import { sceneryOf, themeOf } from './core/venue-files.js';
 import { createEndless } from './world/endless-door.js';
 import { createTrack, trackMaterials } from './world/track.js';
 import { lampPower, skyFor } from './world/weather.js';
 import { mirrorCar } from './world/wet.js';
+import { createWildDoor } from './wildlife/door.js';
 
 /** scenery: from loadScenery(). */
 export function createStage(canvas, scenery) {
@@ -43,17 +45,26 @@ export function createStage(canvas, scenery) {
   const cover = createCover(), leaves = createLeaves(), marks = createMarks(), earth = createEarth(surfaces.ruts, cover), smoke = createSmoke(cover), kinds = carMaterials(null, true), life = createLife(surfaces.shape), cockpit = createCockpit(renderer.cabin, undefined, cabinFiles), stance = createStance(), contact = createContact(), flex = createFlex(), rubber = createRubber(marks.add), guide = createGuideLine(), towing = createTowing(), towed = createContact(), dust = createBlowingDust(), hollows = createHollows(surfaces, SOIL_LOOKS, soilShown);
   let begin; // called with the first picture
   let drawn = 0, mirrored = () => {}; // pictures since the light has changed
-  const afterFirst = new Promise(done => { begin = () => setTimeout(done, 600); });
-  let rope, car, camped = 0, shown, feet = feetOf(), track, hills, river, lamps = 0, place, photographed, wet = false, inside = false, gone = 0; // gone: units driven, for the streaks of speed
+  const afterFirst = new Promise(done => { begin = () => setTimeout(done, 600); }), wild = createWildDoor(surfaces, afterFirst);
+  let rope, car, camped = 0, shown, feet = feetOf(), track, hills, river, lamps = 0, place, photographed, weatherNow = {}, wet = false, inside = false, gone = 0; // gone: units driven, for the streaks of speed
   renderer.early = (gl, camera, width, height) => { hollows.prepare(gl, camera); cover.prepare(gl, camera, renderer.scene.children.filter(o => o.isGroup && o !== track.group && o !== river?.group), !inside && smoke.count > 0, width, height); };
   canvas.addEventListener('webglcontextlost', surfaces.photos.lost);
   renderer.scene.add(marks.mesh, leaves.mesh, hollows.mesh, ...earth.meshes, smoke.mesh, life.mesh, guide.mesh);
   let tall, room, outside; // tall: height of the car. room: the shop, while the car stands in it. outside: { sky, env, wet } of the track
   /** The light on the car. */
   function shine({ sky, env, wet, glare }) { kinds.setEnv(env, glare, !!room); surfaces.light(sky, wet ? 1 : 0); kinds.grime.light(sky); towing.shine({ env, glare, sky, indoors: !!room }); }
+  let gloom = 0; // how dark the cave around the truck is
+  function dim(dark, tint = [0, 0, 0]) {
+    if (!dark && !gloom) return;
+    const { sky } = outside, less = { ...sky, ambSky: sky.ambSky.map((v, i) => v * (1 - dark) + dark * (0.07 + 0.4 * tint[i])), sunCol: sky.sunCol.map(v => v * (1 - dark)) };
+    renderer.dim(dark, tint); gloom = dark; smoke.light(less); earth.light(less);
+    const power = Math.max(lamps, dark); kinds.setLamps(power); towing.shine({ lamps: power });
+    for (const o of renderer.scene.children) if (o.isGroup && o !== track.group) o.traverse(({ material: m }) => { if (m?.envMap) m.envMapIntensity = (m.userData.mirrors ??= m.envMapIntensity) * (1 - 0.95 * dark); });
+  }
   const middle = state => state._g34?.h || 5; // height of the centre of gravity
   return {
     renderer,
+    get lamps() { return lamps; }, // how bright the headlights are
     /** f(reflections): called when the cars can mirror the real surroundings. */
     set onMirror(f) { mirrored = f; },
     photos: surfaces.photos,
@@ -61,26 +72,27 @@ export function createStage(canvas, scenery) {
     get hills() { return hills; }, // for the camera
     spot: () => renderer.spot(tall), // for what the HUD shows at the car
     get car() { return car; }, get trailer() { return towing.now; }, get tail() { return towing.tail; }, get shownLen() { return shown.meta.dims.len; }, // tail: x of the trailer's back in the truck's model
-    get cockpit() { return cockpit.now; }, life, // for the checks
-    get land() { return track.land; }, get crowd() { return track.crowd; }, // [[x, y]] where people stand
+    get cockpit() { return cockpit.now; }, life, wild, // for the checks
+    get track() { return track; }, get land() { return track.land; }, get crowd() { return track.crowd; }, // [[x, y]] where people stand
     /** key: track id. Returns the reflections, which the other cars need too. */
     setTrack(sim, key, weather, zones, world) {
       if (track) { renderer.scene.remove(track.group); track.dispose(); }
       if (river) { renderer.scene.remove(river.group); river.dispose(); river = undefined; }
       const T = sim.track;
       place = key;
-      track = T.endless ? createEndless({ track: T, phone: isPhone(window) }, materials) : createTrack({ key, track: T, pad: sim.pad, zones, world, lush: sim.save.opts.lush !== false, phone: isPhone(window) }, materials);
+      track = T.endless ? createEndless({ track: T, phone: isPhone(window), scenery: sceneryOf(filesFor(key).scenery) }, materials) : createTrack({ key, track: T, pad: sim.pad, zones, world, lush: sim.save.opts.lush !== false, phone: isPhone(window) }, materials);
       renderer.scene.add(track.group);
+      wild.enter(track, T, key, sim.save.custom);
       if (T.water) renderer.scene.add((river = createWater(T.water, cover)).group);
       hollows.ground(track.land);
-      hills = T.elev && { height: (x, y) => elevAt(T, x, y), wall: (x, h, y) => v30WallHit(T, x, h, y) };
+      hills = T.elev && { height: (x, y) => elevAt(T, x, y), wall: (x, h, y) => v30WallHit(T, x, h, y), cave: T.endless && ((x, y) => T.endless.under?.room(x, y, T.endless.METRE)) };
       return this.setLight(sim, weather);
     },
     /** Other weather or another time of day over the same track. Returns the reflections too. */
     setLight(sim, weather) {
       const theme = themeOf(place, sim.track.theme), sky = skyFor(theme, weather), env = renderer.setSky(sky);
-      photographed = theme.photos; surfaces.photos.snowFrom.value = theme.snowFrom || 1e9;
-      drawn = 0;
+      photographed = theme.photos; surfaces.photos.snowFrom.value = theme.snowFrom || 1e9; surfaces.photos.snowTo.value = theme.snowTo || 1e9;
+      drawn = 0; weatherNow = weather;
       cockpit.light(sky, env);
       wet = weather.sky === 'rain';
       outside = { sky, env, wet };
@@ -161,12 +173,13 @@ export function createStage(canvas, scenery) {
     draw(sim, pose, view, dt, sound) {
       const { state } = sim, still = !sound, { opts } = sim.save;
       inside = !!view.inside;
-      car.update(pose, { lock: sim.lock, hand: state.hand, boosting: !still && state.boosting, braking: !still && (state.braking || state.cd > 0), cgHeight: middle(state), inside, open: inside && cockpit.now.open });
+      car.update(pose, { lock: sim.lock, hand: state.hand, boosting: !still && state.boosting, braking: !still && (state.braking || state.cd > 0), back: !still && (state.crawl ? state.crawl.back : state.gear === 0), cgHeight: middle(state), inside, open: inside && cockpit.now.open });
       kinds.grime.update(opts.dirt !== false && !still && state.grime, car.inner, car.wheels, dt);
       towing.draw(pose, renderer.scene, state, !still && state.braking, opts.dirt !== false && !still, dt);
       cover.follow(car);
       mirrorCar(car.group.userData.movers[0].matrix);
       track.update(state, dt, view);
+      dim(track.dark || 0, track.tint);
       leaves.update(track.woods && opts.ambience !== false, state, track.height, dt);
       renderer.glow = opts.glow !== false && opts.detail !== false;
       renderer.rebuild = !!opts.rebuild;
@@ -180,9 +193,10 @@ export function createStage(canvas, scenery) {
       const deep = opts.deepRuts !== false && (sim.track.surf === 'dirt' || !!sim.track.rocks);
       if (deep !== track.land.soft) track.land.soften(deep);
       hollows.follow(state.soil?.map, pose, (x, y) => terrainAt(sim.track, x, y, state.gi).h);
-      life.update(state, pose, dt, !still && opts.ambience !== false);
+      wild.update(pose, view, weatherNow, dt, !still && opts.ambience !== false, renderer.info.triangles, (state.dg?.opp ? [state.dg.opp] : state.bots || []).filter(b => !b.gone));
+      life.update(state, pose, dt, !still && opts.ambience !== false, hills?.height, wild.here);
       surfaces.move(dt, still ? 0 : sound.mood, still ? 0 : state.sp);
-      surfaces.lamps(lamps, pose, state.car.len, shown?.meta.dims, !still && (state.braking || state.cd > 0), sim.params.kit?.on.includes('bar'), towing.behind(pose));
+      surfaces.lamps(Math.max(lamps, gloom), pose, state.car.len, shown?.meta.dims, !still && (state.braking || state.cd > 0), sim.params.kit?.on.includes('bar'), towing.behind(pose));
       if (state.rope && !rope) { rope = {}; import('./render/accessories/rope.js').then(m => { rope = m.createRope(kinds); renderer.scene.add(rope.group); }).catch(e => { rope = undefined; console.info('No rope', e); }); }
       rope?.update?.(state.rope, state.car.id, car.inner);
       surfaces.detail(opts.detail !== false);

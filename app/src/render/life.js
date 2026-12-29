@@ -54,12 +54,14 @@ export function createLife(material) {
   const flyer = (x0, y0, z0, x1, y1, z1) => ({ matrix: new Matrix4(), from: new Vector3(x0, y0, z0), to: new Vector3(x1, y1, z1) }), flies = { heli: flyer(-24, -6, -18, 18, 9, 18), drone: flyer(-3.6, -1.6, -3.6, 3.6, 1.4, 3.6) }; // for render/rebuild.js: a box around each
   let time = 0, run, heli, cam, middle;
 
-  function fly(c, dt) { // orbits ahead of the car, banking into the turn
+  function fly(c, dt, ground) { // orbits ahead of the car, banking into the turn
     const x = c.x + Math.cos(time * 0.12) * 1000, y = c.y + Math.sin(time * 0.12) * 1000, by = heli ? 1 - 0.98 ** (dt * 60) : 1;
     heli ||= { x, y };
     heli.x += (x - heli.x) * by;
     heli.y += (y - heli.y) * by;
-    base.makeTranslation(heli.x, (c.gh || 0) + 80 + Math.sin(time * 0.3) * 10, heli.y).multiply(turn.makeRotationY(-Math.atan2(c.y - heli.y, c.x - heli.x)));
+    const above = Math.max(c.gh || 0, ground ? ground(heli.x, heli.y) + 60 : -Infinity); // over a slope it stays clear of the mountain
+    heli.h = heli.h === undefined ? above : heli.h + (above - heli.h) * Math.min(1, dt * 1.5);
+    base.makeTranslation(heli.x, heli.h + 80 + Math.sin(time * 0.3) * 10, heli.y).multiply(turn.makeRotationY(-Math.atan2(c.y - heli.y, c.x - heli.x)));
     base.multiply(turn.makeRotationX(0.12)).multiply(turn.makeRotationZ(-0.12)).multiply(turn.makeScale(3.5, 3.5, 3.5));
     mesh.setMatrixAt(helicopter[0], base);
     flies.heli.matrix.copy(base);
@@ -82,32 +84,35 @@ export function createLife(material) {
     flies.drone.matrix.copy(base);
     ARMS.forEach(([ax, az], i) => mesh.setMatrixAt(drone[i + 1], out.copy(base).multiply(turn.makeRotationY(time * (i % 2 ? -60 : 60) + i).setPosition(ax, 0.5, az))));
   }
-  function flock(c, dt) { // two loose flocks around a point that follows the car slowly
+  function flock(c, dt, ground) { // two loose flocks around a point that follows the car slowly
     middle ||= [c.x, c.y];
     const by = 1 - 0.998 ** (dt * 60);
     middle[0] += (c.x - middle[0]) * by;
     middle[1] += (c.y - middle[1]) * by;
     for (const b of birds) {
       const a = time * 0.08 * b.speed + b.phase * 0.15 + (b.high ? 3 : 0), far = (b.high ? 900 : 1300) + b.out, flap = 0.25 + 0.95 * Math.abs(Math.sin(time * 9 * b.speed + b.phase));
-      out.makeTranslation(middle[0] + Math.cos(a) * far + Math.sin(time * 0.4 + b.phase) * 30, (c.gh || 0) + 260 + b.up + (b.high ? 60 : 0) + Math.sin(time * 0.7 + b.phase) * 12, middle[1] + Math.sin(a) * far);
+      const x = middle[0] + Math.cos(a) * far + Math.sin(time * 0.4 + b.phase) * 30, y = middle[1] + Math.sin(a) * far, above = Math.max(c.gh || 0, ground ? ground(x, y) - 80 : -Infinity);
+      b.h = b.h === undefined ? above : b.h + (above - b.h) * Math.min(1, dt);
+      out.makeTranslation(x, b.h + 260 + b.up + (b.high ? 60 : 0) + Math.sin(time * 0.7 + b.phase) * 12, y);
       mesh.setMatrixAt(b.id, out.multiply(turn.makeRotationY(-(a + Math.PI / 2))).multiply(turn.makeScale(3, 3, 3 * flap)));
     }
   }
   return {
     mesh,
     get drone() { return cam; }, get helicopter() { return heli; }, // for the tests
-    /** state: sim.state, a new one for each run, or that of a replay. pose: where the car is drawn. on: false hides everything. */
-    update(state, pose, dt, on) {
+    /** state: sim.state, a new one for each run, or that of a replay. pose: where the car is drawn. on: false hides everything. ground(x, y): height of the ground, on tracks with hills. hawks: the birds of wildlife/ are there instead of these. */
+    update(state, pose, dt, on, ground, hawks = false) {
       mesh.visible = on;
       if (!on) return;
-      if (run !== state) { run = state; heli = cam = middle = undefined; }
+      if (run !== state) { run = state; heli = cam = middle = undefined; for (const b of birds) b.h = undefined; }
       time += dt;
       const drift = !state.gm || state.gm === 'drift';
       for (const id of helicopter) mesh.setVisibleAt(id, !drift);
       for (const id of drone) mesh.setVisibleAt(id, drift && !state.filming); // in a replay the picture comes from the drone
-      if (drift) film(pose, dt); else fly(pose, dt);
+      if (drift) film(pose, dt); else fly(pose, dt, ground);
       mesh.userData.movers = drift && state.filming ? [] : [drift ? flies.drone : flies.heli];
-      flock(pose, dt);
+      if (birds.off !== hawks) { birds.off = hawks; for (const b of birds) mesh.setVisibleAt(b.id, !hawks); }
+      if (!hawks) flock(pose, dt, ground);
     },
   };
 }

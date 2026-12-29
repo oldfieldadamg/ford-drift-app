@@ -4,7 +4,7 @@ import { createFlames } from './flames.js';
 import { closeParts, partGeometry, place, shadowGeometry } from './car-mesh.js';
 import { materialsFor } from './car-pictures.js';
 import { COVER, hullOf } from './cover.js';
-import { GLASS, LIGHT, PAINT } from './materials.js';
+import { GLASS, LIGHT, METAL, PAINT } from './materials.js';
 import { REAL_WHEELS } from '../physics/car-data.js';
 import { mounted, sidewall } from '../physics/tyre-size.js';
 import { toGeometry } from '../world/objects.js';
@@ -65,7 +65,16 @@ export function createCar(model, kinds, inside, shade) {
   used.push(open.geometry);
 
   const popUps = lids.length && new Group();
-  let lit; // their geometry
+  let lit, lens; // their geometry, and their lenses: { show(whether) }
+  /** What shines, just in front of its lens: see core/lamp-jobs.js. */
+  const shining = (name, keep) => {
+    if (!parts[name]) return undefined;
+    const { geometry } = partGeometry(buffer, parts[name], keep), m = place(new Mesh(geometry, kinds.lamps), parts[name]);
+    m.renderOrder = 1; // before the windows
+    return m;
+  };
+  let lamps = shining('lamps');
+  if (lamps) { inner.add(lamps); used.push({ dispose: () => lamps.geometry.dispose() }); }
   if (popUps) { // both turn on one axle, so they are one mesh, with the points of the body
     const { geometry, materials } = partGeometry(buffer, parts.body, inLids), m = place(new Mesh(geometry, materials.map(k => drawn.of(k))), parts.body), [[x, y]] = lids[0].hinge;
     for (const k in geometry.attributes) geometry.setAttribute(k, bodyShape.geometry.getAttribute(k));
@@ -73,6 +82,10 @@ export function createCar(model, kinds, inside, shade) {
     popUps.position.set(x, y, 0);
     m.position.sub(popUps.position);
     popUps.add(m);
+    const up = m.material, shut = up.map((k, i) => (materials[i] === LIGHT || materials[i] === METAL ? new MeshBasicMaterial({ visible: false }) : k)); // shut, the lens faces the ground and would show as a white strip above the bumper
+    lens = { show: on => { m.material = on ? up : shut; } };
+    const beams = shining('lamps_pop');
+    if (beams) { beams.position.sub(popUps.position); popUps.add(beams); used.push(beams.geometry); }
     inner.add(popUps);
     used.push(geometry);
     lit = geometry;
@@ -92,6 +105,7 @@ export function createCar(model, kinds, inside, shade) {
     open.geometry = shadowGeometry(bodyShape, parts.body, 0.6, GLASS);
     used.push(solid.geometry, open.geometry);
     for (const g of old) { g.dispose(); used.splice(used.indexOf(g), 1); }
+    if (lamps) { lamps.geometry.dispose(); lamps.geometry = partGeometry(buffer, parts.lamps, key ? bolted.without(model, id, on, 'lamps') : undefined).geometry; }
     holds = [id, on];
     extras = carry(extras, !!key, 0, unfolded > 0 ? k => !bolted.UNFOLDS.includes(k) : undefined);
     if (unfolded) unfold(unfolded, true);
@@ -270,7 +284,7 @@ export function createCar(model, kinds, inside, shade) {
       else for (const k of new Set(all.map(share))) addStyled('tyre', k, all.filter(i => share(i) === k), i => layout.w[i].r, i => layout.w[i].hw);
     },
     unfold: amount => unfold(amount),
-    /** state: { lock: front wheel angle at full steering, hand, braking, boosting, cgHeight, inside: seen from the driver's seat, open: a car with open wheels, whose driver sees them } */
+    /** state: { lock: front wheel angle at full steering, hand, braking, back: in reverse, boosting, cgHeight, inside: seen from the driver's seat, open: a car with open wheels, whose driver sees them } */
     update(pose, state) {
       if (unwritten.length && ++pictures > 2) for (const write of unwritten.splice(0)) write(); // the sidewalls' letters hold up no first picture
       group.position.set(pose.x, pose.z, pose.y);
@@ -282,9 +296,11 @@ export function createCar(model, kinds, inside, shade) {
       }
       const wheelsSeen = !state.inside || state.open; // the shadows stay
       shell.visible = !state.inside;
+      if (lamps) lamps.visible = !state.inside;
       if (popUps) {
-        risen += Math.min(0.05, Math.max(-0.05, (kinds[LIGHT].color.r > 0.3) - risen)); // a third of a second
+        risen += Math.min(0.05, Math.max(-0.05, kinds.lit - risen)); // a third of a second
         popUps.rotation.z = -lids[0].open * risen;
+        lens.show(risen > 0);
         popUps.visible = !state.inside;
       }
       if (spare) spare.mesh.visible = !state.inside;
@@ -329,7 +345,7 @@ export function createCar(model, kinds, inside, shade) {
         t.done();
       }
       flames.update(state.boosting && !state.inside);
-      kinds.setBrake(state.braking);
+      kinds.setBrake(state.braking, state.back);
     },
     dispose() {
       worn = undefined;

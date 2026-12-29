@@ -367,6 +367,7 @@ data = {
     'timber': flat(TIMBER), 'wagon': flat(WAGON[:-1]), 'creek': flat(CREEK), 'pools': POOLS, 'snowline': flat(SNOW), 'down': flat(DOWN),
 }
 to = Path(__file__).resolve().parents[2] / 'app/data/tracks/survey-park.json'
+if to.exists(): data |= {k: v for k, v in json.loads(to.read_text()).items() if k == 'rockies'}      # made by rockies.py, which has to run again if the east edge has changed
 to.write_text(json.dumps(data, separators=(',', ':')) + '\n')
 print(to.name, round(to.stat().st_size / 1e3), 'KB, highest', ground.max().round(), 'lowest', ground.min().round(1))
 if len(sys.argv) > 2:

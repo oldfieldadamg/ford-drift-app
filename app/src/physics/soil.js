@@ -130,7 +130,7 @@ export function soilStep(sim, c, T, dt, wheels, slopes = [0, 0], mud = false) {
     const was = hold;
     const own = S.wheels[i] ||= { x: w.x, y: w.y, load: w.load, deep: 0, long: 0, owed: 0, dust: 0, far: Infinity };
     let dx = w.x - own.x, dy = w.y - own.y, far = Math.hypot(dx, dy);
-    if (far > 60) { dx = dy = far = 0; own.last = undefined; own.far = Infinity; } // it was put somewhere else
+    if (far > 60) { dx = dy = far = 0; if (own.last) emitRut(sim, { i, end: true }); own.last = undefined; own.far = Infinity; } // it was put somewhere else: its rut ends, or a strip would reach from there to here
     own.far += far;
     const under = (on, by) => { const x = (w.cx * on + w.cy * by) * UNIT, y = (w.cy * on - w.cx * by) * UNIT; return (groundAt(sim, T, w.x + x, w.y + y, w.on).deep - groundAt(sim, T, w.x - x, w.y - y, w.on).deep) / 2 / (on + by); };
     if (!(own.far < 2)) { own.ground = groundAt(sim, T, w.x, w.y, w.on); own.far = 0; if (mud && own.ground.soil.sticky) { own.falls = under(AHEAD, 0); own.leans = own.ground.base ? under(0, ASIDE) : 0; } }
