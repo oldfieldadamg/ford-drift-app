@@ -7,7 +7,7 @@ import { MeshB } from '../build/mesh.js';
 
 const METRE = 10.17, UP = 0.3, NEAR = 330, GONE = 460, WORK = 1.5; // metres to the truck at which a cave is made and thrown away; ms for that in each picture
 const ROCK = 9, SHINES = 2, WOODEN = 0, STEEL = 10; // materials of world/build/mesh.js
-const AROUND = 40, FLOOR = 18, INWARDS = 9, DARK = 15; // points around the arch and across the floor; metres in which daylight falls to a quarter; metres from a mouth to where the eye is used to the dark
+const AROUND = 40, FLOOR = 15, INWARDS = 9, DARK = 15, SEEN = 34, FULL = 12; // points around the arch and across the floor; metres in which daylight falls to a quarter; metres from a mouth to where the eye is used to the dark; how far in single stones are drawn from outside, and how far in the truck is when all are
 const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), times = (c, k) => c.map(v => v * k), ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const LIMESTONE = [0.5, 0.43, 0.35], PALE = [0.62, 0.56, 0.46], CLAY = [0.36, 0.29, 0.22], GRANITE = [0.35, 0.33, 0.32], RUST = [0.45, 0.28, 0.17], RUBBLE = [0.36, 0.32, 0.28], TIMBER = [0.36, 0.26, 0.17], OLD = [0.42, 0.37, 0.31], RAIL = [0.3, 0.2, 0.15];
 const GEMS = [[0.25, 0.75, 1], [0.7, 0.35, 1], [0.2, 1, 0.62], [1, 0.5, 0.2], [1, 0.32, 0.62]], FLAME = [1, 0.62, 0.26];
@@ -25,7 +25,7 @@ function* shape(cave, land) {
   yield;
 
   // ---- the tube: rings along the way, each once around over the roof and back across the floor
-  const at = []; { const far = end ? hall.s : s1 + 1; for (let s = s0 - 1; s < far; s += cave.depth(s) < 9 ? 0.4 : 0.75) at.push(s); if (end) for (let k = 0; k <= 26; k++) at.push(hall.s + (back - hall.s) * Math.sin(k / 26 * 1.5708)); else at.push(far); }
+  const at = []; { const far = end ? hall.s : s1 + 1; for (let s = s0 - 1; s < far; s += cave.depth(s) < 9 ? 0.4 : 0.92) at.push(s); if (end) for (let k = 0; k <= 26; k++) at.push(hall.s + (back - hall.s) * Math.sin(k / 26 * 1.5708)); else at.push(far); }
   const RING = AROUND + FLOOR, n = at.length * RING, P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3), over = new Float32Array(n), day = new Float32Array(at.length);
   const amount = mine ? 0.3 : 0.62;
   for (let i = 0; i < at.length; i++) {
@@ -53,7 +53,9 @@ function* shape(cave, land) {
     const a = Math.min(i + 1, at.length - 1) * RING + k, b = Math.max(i - 1, 0) * RING + k, c = i * RING + (k + 1) % RING, d = i * RING + (k + RING - 1) % RING, u = [0, 1, 2].map(q => P[a * 3 + q] - P[b * 3 + q]), v = [0, 1, 2].map(q => P[c * 3 + q] - P[d * 3 + q]);
     let q = [v[1] * u[2] - v[2] * u[1], v[2] * u[0] - v[0] * u[2], v[0] * u[1] - v[1] * u[0]]; const l = Math.hypot(...q) || 1; N.set(q.map(w => w / l), (i * RING + k) * 3);
   }
-  const index = []; for (let i = 0; i < at.length - 1; i++) for (let k = 0; k < RING; k++) { const a = i * RING + k, b = i * RING + (k + 1) % RING, c = a + RING, d = b + RING; index.push(a, b, c, b, d, c); }
+  const index = [], rough = []; // all of the tube, and with half the rings far in
+  const strip = (list, i, j) => { for (let k = 0; k < RING; k++) { const a = i * RING + k, b = i * RING + (k + 1) % RING, c = j * RING + k, d = j * RING + (k + 1) % RING; list.push(a, b, c, b, d, c); } };
+  for (let i = 0; i < at.length - 1; i++) strip(index, i, i + 1); for (let i = 0; i < at.length - 1;) { const j = Math.min(at.length - 1, i + (cave.depth(at[i]) > 12 ? 2 : 1)); strip(rough, i, j); i = j; }
   yield;
 
   // ---- what stands and hangs in it
@@ -122,10 +124,13 @@ function* shape(cave, land) {
   }
 
   // ---- all of it in one
-  const more = mesh.a.length / 12, all = n + more, out = { position: new Float32Array(all * 3), normal: new Int8Array(all * 3), tint: new Uint8Array(all * 4), phase: new Int8Array(all), den: new Uint8Array(all * 4), index: new Uint32Array(index.length + more), glow }; out.index.set(index); for (let i = 0; i < more; i++) out.index[index.length + i] = n + i;
+  const more = mesh.a.length / 12, all = n + more, out = { position: new Float32Array(all * 3), normal: new Int8Array(all * 3), tint: new Uint8Array(all * 4), phase: new Int8Array(all), den: new Uint8Array(all * 4), index: null, glow }, deep = new Float32Array(more / 3);
   const shine = (i, x, y, z, light) => { const g = glow(x, y, z); out.den[i * 4] = light * 255; for (let k = 0; k < 3; k++) out.den[i * 4 + 1 + k] = Math.min(255, g[k] * 160); };
   for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) { out.position[i * 3 + k] = P[i * 3 + k] * M + (k === 1 ? UP : 0); out.normal[i * 3 + k] = N[i * 3 + k] * 127; out.tint[i * 4 + k] = clamp(C[i * 3 + k], 0, 1) * 255; } out.tint[i * 4 + 3] = ROCK; out.phase[i] = over[i] * 127; shine(i, P[i * 3], P[i * 3 + 1], P[i * 3 + 2], day[Math.floor(i / RING)]); if (i % 1500 === 1499) yield; }
-  for (let i = 0; i < more; i++) { const v = i * 12, j = n + i, p = [0, 1, 2].map(k => mesh.a[v + k]), x = p[0] / M, z = p[2] / M; for (let k = 0; k < 3; k++) { out.position[j * 3 + k] = p[k]; out.normal[j * 3 + k] = clamp(mesh.a[v + 3 + k], -1, 1) * 127; out.tint[j * 4 + k] = clamp(mesh.a[v + 6 + k], 0, 1) * 255; } out.tint[j * 4 + 3] = mesh.a[v + 11]; out.phase[j] = 127; shine(j, x, p[1] / M, z, daylight(cave.at(x, z).s)); if (i % 1500 === 1499) yield; }
+  for (let i = 0; i < more; i++) { const v = i * 12, j = n + i, p = [0, 1, 2].map(k => mesh.a[v + k]), x = p[0] / M, z = p[2] / M; for (let k = 0; k < 3; k++) { out.position[j * 3 + k] = p[k]; out.normal[j * 3 + k] = clamp(mesh.a[v + 3 + k], -1, 1) * 127; out.tint[j * 4 + k] = clamp(mesh.a[v + 6 + k], 0, 1) * 255; } out.tint[j * 4 + 3] = mesh.a[v + 11]; out.phase[j] = 127; const { s } = cave.at(x, z); shine(j, x, p[1] / M, z, daylight(s)); if (i % 3 === 0) deep[i / 3] = mesh.a[v + 11] === SHINES ? 0 : cave.depth(s); if (i % 1500 === 1499) yield; }
+  // two lists: what is seen from outside, without stone and timber far in, while there is a mountain to draw as well, and then everything
+  const own = (list, all) => { for (let k = 0; k < deep.length; k++) if (all || deep[k] <= SEEN) list.push(n + k * 3, n + k * 3 + 1, n + k * 3 + 2); }; own(rough); own(index, true);
+  out.near = rough.length; out.index = new Uint32Array(rough.length + index.length); out.index.set(rough); out.index.set(index, rough.length);
   return out;
 }
 
@@ -134,7 +139,7 @@ export function createCaves(land, materials) {
   const { cave: material, mouths: holes, deep } = materials.caves, made = new Map(), jobs = [], light = new MeshBasicMaterial({ color: new Color(1, 1, 1), side: FrontSide, transparent: true, opacity: 0, fog: false, depthWrite: true });
   const first = new Mesh(new BufferGeometry(), material); first.visible = false;
   let group, dark = 0; const tint = [0, 0, 0];
-  function finish(cave, { position, normal, tint, phase, den, index, glow }) {
+  function finish(cave, { position, normal, tint, phase, den, index, glow, near }) {
     const g = new BufferGeometry().setAttribute('position', new BufferAttribute(position, 3)).setAttribute('normal', new BufferAttribute(normal, 3, true)).setAttribute('tint', new BufferAttribute(tint, 4)).setAttribute('phase', new BufferAttribute(phase, 1, true)).setAttribute('den', new BufferAttribute(den, 4, true)).setIndex(new BufferAttribute(index, 1)); g.computeBoundingSphere();
     const mesh = new Mesh(g, material); mesh.matrixAutoUpdate = false; mesh.renderOrder = 1.9; group.add(mesh);
     const cards = cave.mouths.map(m => { // the way out, seen from inside
@@ -142,7 +147,7 @@ export function createCaves(land, materials) {
       const at = []; for (let k = 1; k <= 24; k++) at.push(0, ...(m.on > 0 ? [k + 1, k] : [k, k + 1])); at.push(0, ...(m.on > 0 ? [1, 25] : [25, 1]));
       const card = new Mesh(new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(pts), 3)).setIndex(at), light); card.matrixAutoUpdate = false; card.renderOrder = 2.5; card.visible = false; group.add(card); return card;
     });
-    made.set(cave, { mesh, cards, glow });
+    made.set(cave, { mesh, cards, glow, near });
   }
   const drop = cave => { const o = made.get(cave); made.delete(cave); for (const m of [o.mesh, ...o.cards]) { m.removeFromParent(); m.geometry.dispose(); } };
   return {
@@ -166,7 +171,8 @@ export function createCaves(land, materials) {
       // light: only when truck and eye are both inside
       const depth = under ? Math.min(under.depth(under.at(x, z).s) + 3, under.depth(under.at(eye[0], eye[2]).s) + 5) : 0; dark = ease((depth - 3) / DARK); deep.value = dark; light.opacity = ease((dark - 0.5) * 2.4);
       if (dark > 0 && made.has(under)) made.get(under).glow(x, under.at(x, z).h + 1.6, z).forEach((v, k) => { tint[k] = v; });
-      for (const [cave, { mesh, cards }] of made) { mesh.visible = dark < 0.98 || cave === under; for (const c of cards) c.visible = dark > 0.5 && cave === under; }
+      const within = under ? under.depth(under.at(x, z).s) : 0;
+      for (const [cave, { mesh, cards, near: least }] of made) { mesh.visible = dark < 0.98 || cave === under; if (cave === under && within > FULL) mesh.geometry.setDrawRange(least, Infinity); else mesh.geometry.setDrawRange(0, least); for (const c of cards) c.visible = dark > 0.5 && cave === under; }
     },
     mouths: [],
     dispose() { for (const cave of [...made.keys()]) drop(cave); light.dispose(); first.geometry.dispose(); },

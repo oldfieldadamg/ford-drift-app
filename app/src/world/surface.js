@@ -254,7 +254,7 @@ const MOUTH_CUT = `
  for (int i = 0; i < 2; i++) {
   vec4 to = uMouthIn[i]; if (to.z <= 0.0) continue;
   vec2 off = vPlace.xz - uMouthAt[i].xz; float deep = dot(off, to.xy), aside = abs(dot(off, vec2(-to.y, to.x))) / to.z, up = (vPlace.y - uMouthAt[i].y) / to.w;
-  if (deep > -6.0 && deep < 250.0 && aside < 1.0 && up < 1.0 && up * to.w > (deep > 2.0 ? -5.0 : 15.0) && pow(aside, 3.3333) + pow(max(up, 0.0), 2.6667) < 1.0) discard;
+  if (deep > -6.0 && deep < 250.0 && aside < 1.0 && up < 1.0 && up * to.w > (deep > 2.0 ? -5.0 : 15.0) && pow(max(aside, 0.0), 3.3333) + pow(max(up, 0.0), 2.6667) < 1.0) discard;
  }
 `;
 // Inside, daylight only comes in through the mouths (vDen.x), and crystals and lamps light the rock around them (vDen.yzw). uDeep: how used to the dark the eye is.

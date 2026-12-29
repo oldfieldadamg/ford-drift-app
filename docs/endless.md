@@ -70,6 +70,19 @@ Sources: trailsoffroad.com (2651 Black Bear Pass, 1872 Holy Cross City), onxmaps
 
 **Finding trails** (`roam.js`, `save.roam`): a trail is found after 45 m on it and finished once all of its 16 parts were driven, in any order and on any day. The map shows trails not found yet dashed, found ones white, finished ones green. 20 credits times the rating for finding, 60 for finishing, 100 a mile. The mountains stay until the player asks for NEW MOUNTAINS (DRIVE page), and the next run begins at the junction passed last. A `?seed=` in the address counts for that run only.
 
+**Caves and tunnels** (Adam picked "Caves in the Rockies" on Dec 29). Two kinds: a **tunnel** on the way between two junctions, natural or dug by miners, and a **crystal cave**, a dead end with a hall. About one trail in six has one, 90 to 215 m long; in five of six mountains tried the first is 200 to 470 m from the start.
+
+- *Where* (`endless-caves.js`): `boreThrough()` looks along a finished way for two points that see each other through 12 m of rock or more, `boreInto()` for a mountainside to dig into. `dig()` in `endless-network.js` puts the tube into the trail's line and refuses it where the roof would come out of the slope or the way in is bent. A cave is a rock tube along the trail (`half(s)`, `high(s)`), with halls, crystals, dripstone and columns (`things`), and walls that stop a truck (`solid`).
+- *Two heights at one place.* The mountain keeps its own (`land.open`, `T.endless.outside`: for the picture of the ground, trees, grass). `T.endless.under` is the cave the truck is in. Only while it is set do `height()` and `ground()` mean the cave's floor. `go(x, z, h)`, called in each step from `roam.js`, sets it at a mouth by place and height, so a truck on top of the mountain stays there.
+- *Picture* (`world/endless/caves.js`): one mesh a cave, made bit by bit within 330 m, with the daylight and the light of crystals and lamps worked out for each point (`den`). `MOUTH_CUT` in `surface.js` cuts the hole into the hillside. From outside only the first 34 m of stones and half the rings are drawn; deep inside nothing outside is drawn and the way out is a bright card.
+- *Light:* `dark` goes from 0 to 1 over 15 m, by truck and camera. `dim()` in `stage.js` and `renderer.js` turns down sun, sky, haze and reflections, adds the colour of the crystals nearby, and turns the lamps on.
+- *Camera:* `room()` of the cave, through `hills.cave` in `camera.js`: closer and lower, and kept off walls and roof. TOP-DOWN becomes the close chase camera in there.
+- *Counts:* 150 credits on top for finishing a trail that goes underground.
+- *Trap:* no ruts from 4 m before a mouth on (`ground()` gives depth 0). The net of the soft ground takes its height from a picture seen from above, which is the mountain there, and stood up as spikes.
+- After a change: `node --test app/test/endless-caves.test.js app/test/endless-rockies.test.js`, then look at a mouth from outside and inside.
+
+Own choices, not judged by Adam: how many there are, sizes, colours of the crystals, lanterns that still burn, the credits. Crystals that glow are fantasy, the rest follows real show caves and mine adits only by eye.
+
 **What the trees and mines are:** the sets `rockies` of `tools/trees/` and `tools/scenery/mines.py`, shared with the park. Mines are drawn in one draw (`world/endless/mines.js`).
 
 **The far view** reaches 3.9 km (`VISTA` in `world/endless/index.js`). Trees stand up to 560 m; beyond that the woods are part of the ground, raised and coloured (`bareOf`, `canopy` in `look.js`).
@@ -79,7 +92,7 @@ Sources: trailsoffroad.com (2651 Black Bear Pass, 1872 Holy Cross City), onxmaps
 - Never go through `net.trails` while asking for heights: each new place makes its trails, which are added to the same list, and that never ends. Copy it first.
 - `height()` makes missing trails at once (10 to 60 ms). The picture uses `ready()` and waits.
 
-**Measured:** 0.5 to 0.8 s for the 40 trails around a start, at most 10 ms at a time while driving; driving model 0.3 ms a step. 400,000 to 450,000 triangles, 492,000 with every accessory and the trailer (limit 520,000), about 40 draws. Not measured on a phone. Simulated Bronco and Raptor R, about 40 drives of 3 to 6 minutes on 25 seeds: 8 to 12 mph; where they got stuck they were turning around at a dead end or off the trail.
+**Measured:** 0.5 to 0.8 s for the 40 trails around a start, at most 10 ms at a time while driving; driving model 0.3 ms a step. 400,000 to 450,000 triangles, up to 515,000 with every accessory and the trailer at a cave's mouth, 170,000 to 260,000 inside (limit 520,000), about 40 draws. Not measured on a phone. Simulated Bronco and Raptor R, about 40 drives of 3 to 6 minutes on 25 seeds: 8 to 12 mph; where they got stuck they were turning around at a dead end or off the trail.
 
 ## What is counted (`trip.js`)
 
@@ -93,4 +106,4 @@ Sources: trailsoffroad.com (2651 Black Bear Pass, 1872 Holy Cross City), onxmaps
 
 Trail, 4 minutes at 14 mph between obstacles, four seeds, up to 6 km out: 8 to 11.5 mph on average, never stuck. Dunes, 150 s: 30 mph on average with 1 to 4 s of airtime by the easy way; straight at the crests at 50 mph 42 to 44 mph, 20 to 22 s of airtime, longest flight 1.8 s, one flip in two runs.
 
-After a change: `node --test app/test/endless.test.js app/test/endless-rockies.test.js`, `node tools/track-cards.mjs`, `node tools/drive-next.mjs endlessdunes endlesstrail endlessrockies`.
+After a change: `node --test app/test/endless.test.js app/test/endless-rockies.test.js app/test/endless-caves.test.js`, `node tools/track-cards.mjs`, `node tools/drive-next.mjs endlessdunes endlesstrail endlessrockies`.
