@@ -96,8 +96,8 @@ export function createLife(material) {
   return {
     mesh,
     get drone() { return cam; }, get helicopter() { return heli; }, // for the tests
-    /** state: sim.state, a new one for each run, or that of a replay. pose: where the car is drawn. on: false hides everything. */
-    update(state, pose, dt, on) {
+    /** state: sim.state, a new one for each run, or that of a replay. pose: where the car is drawn. on: false hides everything. hawks: the birds of wildlife/ are there instead of these. */
+    update(state, pose, dt, on, hawks = false) {
       mesh.visible = on;
       if (!on) return;
       if (run !== state) { run = state; heli = cam = middle = undefined; }
@@ -107,7 +107,8 @@ export function createLife(material) {
       for (const id of drone) mesh.setVisibleAt(id, drift && !state.filming); // in a replay the picture comes from the drone
       if (drift) film(pose, dt); else fly(pose, dt);
       mesh.userData.movers = drift && state.filming ? [] : [drift ? flies.drone : flies.heli];
-      flock(pose, dt);
+      if (birds.off !== hawks) { birds.off = hawks; for (const b of birds) mesh.setVisibleAt(b.id, !hawks); }
+      if (!hawks) flock(pose, dt);
     },
   };
 }
