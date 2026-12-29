@@ -6,7 +6,7 @@ import { bareOf, grassOf, lookOf, propsOf } from './look.js';
 import { createMines } from './mines.js';
 
 const METRE = 10.17, NEAR = 240, ROOM = { endlessrockies: { rockies: 9000 }, others: { trees: 5000, cascades: 9000 } }; // metres: up to NEAR every tree and bush stands, up to FAR (below) a third of the trees; and how many there can be of each set
-const VISTA = { top: 7, reach: 3900, slots: 460, hem: level => (level > 4 ? 18 : 0) }, FIRST = 1000, NEXT = 4600, WORK = 2; // the Rockies: larger tiles, and seen from further; metres up to which their trails are there from the start, and up to which they are laid while one drives, ms in each picture
+const VISTA = { top: 7, reach: 3900, slots: 460, hem: level => (level > 4 ? 18 : 0), split: level => [1.5, 1.5, 1.3, 1.1, 1.1, 1.35, 1.1, 1.1][level] }, FIRST = 1000, NEXT = 4600, WORK = 2; // the Rockies: larger tiles, and seen from further; metres up to which their trails are there from the start, and up to which they are laid while one drives, ms in each picture
 const WINDOW = 9000; // units: the square of trees that throw shade
 
 /** track: sim.track, materials: from trackMaterials(). scenery: of the Rockies, from core/venue-files.js. phone: fewer trees with every leaf. */

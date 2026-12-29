@@ -145,6 +145,7 @@ export function createNetwork({ luck, bumps }, natural, tree, wide) {
     if (luck(i, j, 312) > 0.72) return undefined;
     const a = node(i, j), mine = luck(i, j, 313) < 0.5, others = [[plan(i, j, 0), 'b'], [plan(i, j, 1), 'b'], [plan(i - 1, j, 0), 'a'], [plan(i, j - 1, 1), 'a']].filter(([p]) => p).map(([p, k]) => Math.atan2(p[k].z - a.z, p[k].x - a.x)); let b, best = -Infinity; // to a mine on a mountainside, or as high up as there is a level place to look out from
     for (let k = 0; k < 26; k++) { const w = luck(i, j, 320 + k) * 6.28319, r = 230 + 300 * luck(i, j, 350 + k), x = a.x + Math.cos(w) * r, z = a.z + Math.sin(w) * r, h = natural(x, z), s = slope(x, z, 12), free = Math.min(1, ...others.map(o => apart(o, w))), v = (mine ? -Math.abs(s - 0.42) * 100 + (h - a.h) * 0.1 : h - a.h - 160 * Math.max(0, s - 0.12)) - 150 * (1 - free); if (v > best) { best = v; b = { x, z, h }; } }
+    if (!mine) b.h += 1.8; // filled up, not dug in: nothing stands in the view
     return { a, b, end: mine ? 'mine' : 'view' };
   }
   const middle = ({ a, b }) => [(a.x + b.x) / 2, (a.z + b.z) / 2];

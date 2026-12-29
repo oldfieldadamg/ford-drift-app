@@ -10,8 +10,8 @@ const SPLIT = 1.5, MANY = 420, WORK = 2.5; // a tile this many times its size aw
 const PROPS = 110, ROOM = 5400; // cells with things on them that are kept, and points for each
 const BESIDE = 24, MIRROR_SEEN = 2600, MIRROR_SMALL = 900, SMALL_SEEN = 2600; // as in land.js
 
-/** height(x, z, level): of what is drawn, in metres, on a tile of that level (0: the smallest). look(x, z, high, flat, level): its colour, with .mark where a trail is (trail-marks.js). fine(x, z, reach): are the smallest tiles worth it there? props: { cell: metres, fill(i, j): { position, normal, tint } or undefined }. top, reach, slots: in place of TOP, REACH and MANY. hem(level): metres that the skirt of such a tile hangs down at least. at: [x, z], metres, where the truck stands. */
-export function createGround({ height, look, fine, props, top: TOP = 6, reach: REACH = 1550, slots: SLOTS = MANY, hem = () => 0 }, materials, at) {
+/** height(x, z, level): of what is drawn, in metres, on a tile of that level (0: the smallest). look(x, z, high, flat, level): its colour, with .mark where a trail is (trail-marks.js). fine(x, z, reach): are the smallest tiles worth it there? props: { cell: metres, fill(i, j): { position, normal, tint } or undefined }. top, reach, slots: in place of TOP, REACH and MANY. hem(level): metres that the skirt of such a tile hangs down at least. split(level): in place of SPLIT. at: [x, z], metres, where the truck stands. */
+export function createGround({ height, look, fine, props, top: TOP = 6, reach: REACH = 1550, slots: SLOTS = MANY, hem = () => 0, split = () => SPLIT }, materials, at) {
   const all = SLOTS * POINTS + PROPS * ROOM, position = new Float32Array(all * 3), normal = new Int8Array(all * 4), tint = new Uint8Array(all * 4), index = new Uint32Array(SLOTS * CORNERS + PROPS * ROOM);
   for (let s = 0, k = 0; s < SLOTS; s++) {
     const from = s * POINTS, id = (i, j) => from + j * SIDE + i;
@@ -56,7 +56,7 @@ export function createGround({ height, look, fine, props, top: TOP = 6, reach: R
   function choose(level, i, j) {
     const tile = tiles.get(keyOf(level, i, j)), size = sizeOf(level), far = away(level, i, j);
     if (tile) tile.used = turn;
-    if (level && far < size * SPLIT && (level > 1 || fine((i + 0.5) * size, (j + 0.5) * size, size * 0.71))) {
+    if (level && far < size * split(level) && (level > 1 || fine((i + 0.5) * size, (j + 0.5) * size, size * 0.71))) {
       const four = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([a, b]) => [level - 1, i * 2 + a, j * 2 + b]), missing = four.filter(q => !tiles.has(keyOf(...q)));
       four.forEach(q => { const t = tiles.get(keyOf(...q)); if (t) t.used = turn; });
       if (!missing.length) { four.forEach(q => choose(...q)); return; }
