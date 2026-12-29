@@ -150,6 +150,7 @@ export function carMaterials(env, dirty = false) {
   let mirrored = env;
   return {
     ...all, grime,
+    waiting: {}, // { [material number]: [materials] } of cars with a picture that are gone, see car-pictures.js
     /** The rubber of the game's own tyres, made when a car needs it. kind: a tread of tread.js. set: tyres with letters of their own. */
     tyre: (kind, set = '') => (all[`tyre-${kind}${set}`] ||= tyreMaterial(kind, mirrored, grime)),
     /** A material that only some wheels need, made when they do. */
@@ -177,7 +178,7 @@ export function carMaterials(env, dirty = false) {
       uniforms.room.value.set(...(lined ? LINED : room?.space || [0, 0, 0, 0]));
       uniforms.wing.value.set(...(room?.wing || [0, 0, 0, 0]));
     },
-    dispose() { for (const m of Object.values(all)) m.dispose(); },
+    dispose() { for (const m of [...Object.values(all), ...Object.values(this.waiting).flat()]) m.dispose(); },
     /** power: of the headlights, see lampPower() in world/weather.js. By day they are off, but their glass is white. */
     setLamps: power => all[LIGHT].color.setScalar(0.12 + 0.88 * power),
     setBrake: on => tail.color.setScalar(dim(on ? 1.65 : 0.45)),

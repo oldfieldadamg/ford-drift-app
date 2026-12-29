@@ -1,5 +1,4 @@
 /* The garage. Beside the car it is a page like the others; with .strip (phones, see STRIP in menu.js) the cars are a row of pictures along the bottom edge that moves sideways, and the car has the rest of the screen. What can be set is a list (.list, below). */
-.portrait { display: block; flex: none; width: 76px; aspect-ratio: 288 / 128; }
 .page .car .pick { grid-template-columns: 76px minmax(0, 1fr); column-gap: 10px; }
 .car .pick > :first-child { grid-row: 1 / 3; align-self: center; }
 .car .pick b { align-self: end; }
@@ -12,26 +11,26 @@
 #menu.strip { grid-template: minmax(0, 1fr) / minmax(0, 1fr); --left: max(12px, env(safe-area-inset-left)); --right: max(12px, env(safe-area-inset-right)); --base: max(8px, env(safe-area-inset-bottom)); --lane: 92px; }
 #menu.strip :is(.carname, h1, header) { display: none; }
 body:has(#menu.strip:not([hidden])) .songcard { display: none; }
-#menu.strip .side { grid-area: 1 / 1; z-index: 1; position: relative; display: block; padding: 0; pointer-events: none; background: linear-gradient(rgba(6,12,28,.55), transparent 90px, transparent calc(100% - 240px), rgba(6,12,28,.8) calc(100% - 110px)); }
+#menu.strip .side { grid-area: 1 / 1; z-index: 1; position: relative; display: block; padding: 0; pointer-events: none; background: linear-gradient(rgb(var(--ink)/.55), transparent 90px, transparent calc(100% - 240px), rgb(var(--ink)/.8) calc(100% - 110px)); }
 .strip .side > * { position: absolute; }
 .strip :is(nav, footer .buttons, .parts, .lane) { pointer-events: auto; }
 #menu.strip nav { inset: env(safe-area-inset-top) var(--right) auto var(--left); border: 0; }
-#menu.strip nav button { flex: 0 0 auto; min-width: 46px; color: #e6eeff; text-shadow: 0 1px 3px #000; }
+#menu.strip nav button { flex: 0 0 auto; min-width: 46px; color: var(--pale); text-shadow: 0 1px 3px #000; }
 .strip .facts { left: var(--left); top: calc(env(safe-area-inset-top) + 50px); display: grid; gap: 1px; max-width: 76%; text-shadow: 0 1px 3px #000, 0 0 8px rgba(0,0,0,.6); }
-.strip .facts > b { font-size: 20px; font-style: italic; font-weight: 900; line-height: 1.1; }
+.strip .facts > b { font-size: 21px; font-weight: 300; line-height: 1.1; }
 .strip .facts > span { font-size: 13px; }
 .strip .facts .figure { display: none; }
 #menu.strip .page { inset: auto 0 calc(var(--base) + var(--foot)); padding: 0; overflow: visible; }
 #menu.strip .parts { position: static; margin: 0 var(--right) 4px var(--left); padding: 0; border: 0; background: none; }
-#menu.strip .parts button { border-width: 0 0 3px; border-radius: 0; background: none; color: #e6eeff; text-shadow: 0 1px 3px #000; }
-#menu.strip .parts button[aria-pressed=true] { border-color: #4aa3ff; color: #fff; }
+#menu.strip .parts button { border-width: 0 0 3px; border-radius: 0; background: none; color: var(--pale); text-shadow: 0 1px 3px #000; }
+#menu.strip .parts button[aria-pressed=true] { border-color: var(--lit); color: #fff; }
 .strip .lane { display: flex; align-items: center; gap: 14px; height: var(--lane); padding: 0 var(--right) 0 var(--left); overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none; touch-action: pan-x; }
 .strip .lane > * { flex: none; margin: 0; }
 .strip .lane > h2 { display: none; }
 .strip .lane .cars { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; }
 /* Tiles are only pictures on the dark edge; what is picked has a line around it. */
-#menu.strip .lane :is(.car .pick, .pictures button) { border-color: transparent; background: rgba(20,33,63,.45); }
-#menu.strip .lane :is(.car .pick, .pictures button)[aria-pressed=true] { border: 2px solid #fff; background: rgba(28,98,201,.55); }
+#menu.strip .lane :is(.car .pick, .pictures button) { border-color: transparent; background: rgb(var(--fill)/.45); }
+#menu.strip .lane :is(.car .pick, .pictures button)[aria-pressed=true] { border: 2px solid #fff; background: rgb(var(--hot)/.55); }
 .strip .car { flex: 0 0 142px; }
 #menu.strip .car .pick { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; height: 86px; padding: 2px 8px; }
 #menu.strip .car .pick b { align-self: auto; font-size: 12px; line-height: 1.15; }
@@ -41,14 +40,14 @@ body:has(#menu.strip:not([hidden])) .songcard { display: none; }
 .strip .lane .tools { order: 1; display: grid; width: 190px; gap: 0; }
 .strip .lane .tools > * { min-height: 44px; }
 .strip .lane .box { order: 2; display: grid; grid-auto-flow: column; align-items: center; gap: 14px; padding: 0; border: 0; background: none; }
-.strip .lane .box p { width: 230px; font-size: 12px; line-height: 1.3; color: #dbe7ff; }
+.strip .lane .box p { width: 230px; font-size: 12px; line-height: 1.3; color: var(--pale); }
 .strip .box .figure { display: none; }
 .strip .lane .buttons { flex-wrap: nowrap; margin: 0; }
 .strip .lane .buttons button { max-width: 150px; line-height: 1.15; }
 #menu.strip footer { padding: 0; background: none; }
 .strip .what b { display: none; }
 #menu.strip .what:not(.warn) { display: none; }
-.strip .what.warn { padding: 4px 8px; border-radius: 8px; background: rgba(6,12,28,.8); }
+.strip .what.warn { padding: 4px 8px; border-radius: 8px; background: rgb(var(--ink)/.8); }
 /* Buying needs the credits, nothing else does. */
 #menu.strip .side:has(.page.shop) header { display: block; top: calc(env(safe-area-inset-top) + 50px); right: var(--right); min-height: 0; text-shadow: 0 1px 3px #000; }
 
@@ -60,7 +59,7 @@ body:has(#menu.strip:not([hidden])) .songcard { display: none; }
   #menu.strip footer button { min-height: 44px; white-space: nowrap; }
   #menu.strip .what { position: absolute; right: 0; bottom: 52px; width: max-content; }
   .strip .facts .figure { display: block; margin-top: 5px; font-size: 12px; }
-  .strip .facts .figure i { display: block; width: 130px; height: 3px; margin-top: 1px; background: rgba(6,12,28,.6); }
+  .strip .facts .figure i { display: block; width: 130px; height: 3px; margin-top: 1px; background: rgb(var(--ink)/.6); }
 }
 @media (max-height: 350px) and (orientation: landscape) { .strip .facts .figure { display: none; } }
 @media (orientation: portrait) {
@@ -73,12 +72,12 @@ body:has(#menu.strip:not([hidden])) .songcard { display: none; }
 }
 
 /* Settings on a phone: below each other in a list of their own, under the car, or beside it on a phone held sideways. A swipe up or down moves the list, never a setting (slide.js); only pictures move sideways. */
-#menu.strip.list { --lane: 37vh; --lane: 37dvh; --panel: rgba(6,12,28,.78); }
-#menu.strip.list .side { background: linear-gradient(rgba(6,12,28,.55), transparent 90px); }
+#menu.strip.list { --lane: 37vh; --lane: 37dvh; --panel: rgb(var(--ink)/.78); }
+#menu.strip.list .side { background: linear-gradient(rgb(var(--ink)/.55), transparent 90px); }
 .list .lane { display: block; box-sizing: border-box; overflow: hidden auto; overscroll-behavior: contain; touch-action: pan-y; padding-block: 2px 14px; mask-image: linear-gradient(#000 calc(100% - 18px), transparent); }
 .strip.list .lane > h2 { display: block; margin: 12px 0 2px; }
 .strip.list .lane > h2:first-child { margin-top: 2px; }
-.list .lane .note { font-size: 12px; line-height: 1.35; color: #dbe7ff; }
+.list .lane .note { font-size: 12px; line-height: 1.35; color: var(--pale); }
 .list .lane .pictures { flex-wrap: nowrap; overflow: auto hidden; scrollbar-width: none; touch-action: pan-x pan-y; margin: 4px calc(-1 * var(--right)) 4px calc(-1 * var(--left)); padding: 0 var(--right) 0 var(--left); }
 .list .lane .pictures button { flex: none; }
 .list .lane .rows { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
@@ -130,4 +129,4 @@ body:has(#menu.strip:not([hidden])) .songcard { display: none; }
   .list .lane .field:has(.ends) .top { display: flex; }
 }
 /* The figures of the test drive are narrow: it only gets dark behind them, and the car stays bright. */
-#menu.strip.list .side:has(.told.tested)::before { inset: 0 auto auto 0; width: 330px; height: 240px; background: radial-gradient(ellipse at top left, rgba(6,12,28,.86), rgba(6,12,28,.62) 50%, transparent 72%); }
+#menu.strip.list .side:has(.told.tested)::before { inset: 0 auto auto 0; width: 330px; height: 240px; background: radial-gradient(ellipse at top left, rgb(var(--ink)/.86), rgb(var(--ink)/.62) 50%, transparent 72%); }

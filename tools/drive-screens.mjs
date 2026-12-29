@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { filled, open, said } from './drive-online.mjs';
-import { driving, press } from './drive-menu.mjs';
+import { driving, half, press, runOn } from './drive-menu.mjs';
 
 const WAIT = { timeout: 60000 };
 const { tracks } = JSON.parse(fs.readFileSync(new URL('../app/test/live/tracks.json', import.meta.url), 'utf8'));
@@ -63,7 +63,7 @@ function look([top, right, bottom, left]) {
       for (const line of range.getClientRects()) if (line.width > 1) texts.push({ e, r: shown(e, line), what });
     }
     for (const e of base.querySelectorAll('button, select, input, textarea, a, summary')) {
-      if (!seen(e)) continue;
+      if (!seen(e) || e.matches('.halves button')) continue; // half the start screen each, from edge to edge
       const box = /checkbox|radio/.test(e.type) ? e.closest('label') : e, r = box.getBoundingClientRect(), part = shown(box, r), what = nameOf(e);
       if (r.height < 43.5) out.add(`${what} is ${Math.round(r.height)} px high`);
       if (r.width < 43.5) out.add(`${what} is ${Math.round(r.width)} px wide`);
@@ -150,14 +150,15 @@ async function one(tools, name) {
   const menus = async () => {
     const quiet = car => page.waitForFunction(c => !document.querySelector('#menu.busy') && (game.choice.car === 'ford_bronco_4dr_2022') === c, car, WAIT);
     await show('home'); await page.waitForTimeout(300); await see('start screen'); await show('drive');
-    await go('side-off'); await quiet(true);
-    for (const m of ['trail', 'ta', 'drift', 'race']) { await go(`mode-${m}`); await see(`off-road ${m}`, true); }
+    await half(page, 'off'); await quiet(true);
+    for (const m of ['race', 'roam', 'practice']) { await go(`mode-${m}`); await see(`off-road ${m}`, true); }
     for (const p of ['car', 'mode', 'track']) { await go(`show-${p}`); await see(`off-road pick ${p}`, true); }
-    await go('side-on'); await quiet(false);
-    for (const m of ['drift', 'tandem', 'ta', 'race', 'drag']) { await go(`mode-${m}`); await see(`drive ${m}`, true); }
+    await half(page, 'on'); await quiet(false);
+    for (const m of ['drift', 'race', 'ta', 'practice']) { await go(`mode-${m}`); await see(`drive ${m}`, true); }
+    await go('mode-race'); await go('track-drag'); await see('drive drag strip', true);
     await go('mode-drift');
     for (const p of ['car', 'mode', 'track']) { await go(`show-${p}`); await see(`pick ${p}`, true); }
-    await go('track-skid'); await see('pick skid pad', true);
+    await go('mode-practice'); await go('track-skid'); await see('pick skid pad', true); await go('mode-drift');
     await go('track-c9'); await see('pick own track', true);
     await go('track-grid'); await see('all tracks', true); await go('track-grid');
     await page.evaluate(() => { game.sim.save.track = 'fair'; });
@@ -213,11 +214,9 @@ async function one(tools, name) {
   };
   const start = async (mode, track, gm = {}, car) => {
     await page.evaluate(() => { if (!game.menu.open) game.toMenu('drive'); });
-    if (car) { await show('garage'); await page.waitForSelector(press('part-cars')); await go('part-cars'); await go(`car-${car}`); await page.waitForFunction(id => game.sim.garage.car.id === id, car, WAIT); }
-    const off = ['offroad', 'dirttest', 'proving', 'rocktrail', 'river', 'park', 'endlessdunes', 'endlesstrail'].includes(track), endless = track?.startsWith('endless'), trail = ['rocktrail', 'river', 'park'].includes(track);
-    await page.evaluate(s => { game.menu.show('drive'); document.querySelector(`[data-key="side-${s}"]`).click(); }, off ? 'off' : 'on');
-    await page.waitForFunction(() => !document.querySelector('#menu.busy'), null, WAIT);
-    await page.evaluate(([m, t, g]) => { game.menu.show('drive'); Object.assign(game.sim.save.gm ||= {}, g); document.querySelector(`[data-key="mode-${m}"]`).click(); if (t) document.querySelector(`[data-key="track-${t}"]`).click(); document.querySelector('[data-key="start"]').click(); }, [trail ? 'trail' : endless ? 'endless' : mode, track, gm]);
+    await runOn(page, mode, track || 'drag');
+    if (car) { await show('garage'); await page.waitForSelector(press('part-cars')); await go('part-cars'); await go(`car-${car}`); await page.waitForFunction(id => game.sim.garage.car.id === id && !document.querySelector('#menu.busy'), car, WAIT); await show('drive'); }
+    await page.evaluate(g => { Object.assign(game.sim.save.gm ||= {}, g); document.querySelector('[data-key="start"]').click(); }, gm);
     await driving(page);
   };
   const say = (toast, note, color) => page.evaluate(([t, x, c]) => { const a = document.querySelector('#toast'), b = document.querySelector('#note'); a.textContent = t; a.classList.remove('big'); a.classList.toggle('show', !!t); /* as in a run: the drift zone makes room for it, also when an earlier note goes */ a.style.cssText = `color:${c};animation:none;opacity:1`; b.textContent = x; b.classList.add('show'); b.style.cssText = `color:${c};transition:none`; game.settle?.(); }, [toast, note, color || '#fff']);

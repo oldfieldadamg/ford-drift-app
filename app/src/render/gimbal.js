@@ -1,4 +1,4 @@
-// The camera shots behind the start screen: slow and steady, as from a gimbal walked round the car. No three.js here.
+// The slow camera shots around a run: steady, as from a gimbal walked round the car. No three.js here.
 import { clamp } from '../physics/util.js';
 
 const RAD = Math.PI / 180;
@@ -17,7 +17,7 @@ export const SHOTS = [
   { eye: [[-0.62, 1.9, 1.0], [0.3, 1.5, 1.14]], at: [[-0.02, 0.35, 0], [0.04, 0.4, 0]], wide: 50, tall: 28 }, // round it, from above
 ];
 /**
- * Longer ones, for the start screen: about 70 degrees round the car in each. Nine degrees a second is calm; two and a half looked like a picture that stands still on a phone (Adam, Dec 28).
+ * Longer ones, behind the result: about 70 degrees round the car in each. Nine degrees a second is calm; two and a half looked like a picture that stands still on a phone (Adam, Dec 28).
  * round: instead of eye, [degrees round the car from its nose to its right, how far from its middle in car lengths, up in car heights].
  */
 export const ROUNDS = [

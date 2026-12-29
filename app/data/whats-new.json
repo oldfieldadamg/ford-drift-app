@@ -1,4 +1,11 @@
 {
+ "6.7": [
+  ["It's a Car Game", "The game has a new name for now, and a new way in: choose on-road or off-road, and each side has its own cars, tracks and events."],
+  ["Fewer game types", "Drift, Race, Time trial and Practice on-road; Race, Free roam and Practice off-road. The Drag Strip is in Race, tandem is an opponent in Drift, and Practice has no clock."],
+  ["AE86 BEAMS coupe", "A 1987 Trueno coupe with a 2.0 L 3S-GE, throttle bodies, a six-speed gearbox and pop-up headlights."],
+  ["Quicker garage", "Cars come up quicker in the garage, and the next ones in the list are fetched while you look."],
+  ["Sound after a break", "Music and engine come back when you leave the app and return. The lobby has nine new smooth jazz songs and starts with another one each time."]
+ ],
  "6.6": [
   ["Adventure trailer", "A square-drop camper for the Bronco and the Raptor R, in the SHOP under Camp. It has its real weight, brakes and ball joint: it cuts corners, folds when you back up, pushes on the way down and snakes when you are too fast. Online boards start fresh."],
   ["GTD, Mach 1 and Bronco", "All three made again in far more detail, inside and out: real grilles, badges and lamps, and full cabins behind the wheel."],

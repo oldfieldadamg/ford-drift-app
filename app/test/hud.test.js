@@ -34,7 +34,7 @@ test('every other kind of run has its own readouts', () => {
   const pad = run({ track: 'skid', mode: 'drift' }, 4).read();
   assert.deepEqual([pad.clockLabel, pad.clock, pad.laps], ['CONES HIT', '0', '']);
   const ta = run({ track: 'fair', mode: 'ta' }, 5).read();
-  assert.deepEqual([ta.score, ta.angle, ta.mode.label, ta.mode.big, ta.mode.small], [null, null, 'TIME ATTACK', 'LAP 1/3', 'Best -']);
+  assert.deepEqual([ta.score, ta.angle, ta.mode.label, ta.mode.big, ta.mode.small], [null, null, 'TIME TRIAL', 'LAP 1/3', 'Best -']);
   assert.match(ta.clock, /^0:0\d\.\d\d$/);
   const stage = run({ track: 'haruna', mode: 'drift' }, 6).read();
   assert.match(stage.clockLabel, /^STAGE \d+%$/);
@@ -70,9 +70,9 @@ test('time attack and stages keep their records, and giving up keeps none', () =
   const save = { credits: 0, wx: { sky: 'rain', tod: 'night' } }, car = { id: 'x' };
   const laps = { gm: 'ta', noScore: true, track: 't', car, laps: 2, lbest: { t: 60 }, lap: { n: 2, laps: [61, 60], sbest: 60 } };
   const r = endRun(laps, {}, save, true);
-  assert.equal(r.title, 'TIME ATTACK COMPLETE');
+  assert.equal(r.title, 'TIME TRIAL COMPLETE');
   assert.deepEqual([save.ta['x|t|2'], save.credits, Object.fromEntries(r.rows)['Lap 2'], Object.fromEntries(r.rows).Conditions], [121, 120, '1:00.00  ★', 'Rain · Night']);
-  assert.equal(endRun({ ...laps, lap: { n: 2, laps: [60, 60], sbest: 60 } }, {}, save, true).title, 'NEW TIME ATTACK RECORD!');
+  assert.equal(endRun({ ...laps, lap: { n: 2, laps: [60, 60], sbest: 60 } }, {}, save, true).title, 'NEW TIME TRIAL RECORD!');
   const stage = { gm: 'ta', noScore: true, stage: true, track: 's', car, t: 90 };
   assert.equal(endRun(stage, { open: true, len: 4000 }, save, false).title, 'STAGE ABANDONED');
   assert.equal(save.bestT['x|s'], undefined);

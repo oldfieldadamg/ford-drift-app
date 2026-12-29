@@ -4,6 +4,7 @@ import * as gt40 from './gt40-dials.js';
 import { HIGH, WIDE } from './gauge-places.js';
 import { around, blend, box, glow, lever, line, ring, shape, square, tick, words } from './gauge-paint.js';
 import { bmw } from './gauge-bmw.js';
+import { beams } from './gauge-beams.js';
 import { silvia } from './gauge-silvia.js';
 import { turboS } from './gauge-porsche.js';
 
@@ -375,5 +376,5 @@ const trueno = (() => {
 })();
 
 /** By the car's id. top: the highest thousand on its rev counter. back(ctx, now) draws what stays, front(ctx, now) what moves; size: width and height of its picture, if not WIDE and HIGH; now comes from reading(). */
-export const FACES = { mustang: darkHorse, ford_mustang_gtd_2025: gtd, ford_mustang_mach1_2021: mach1, ford_shelby_gt500_2020: mach1, ford_gt_2017: gt, ford_bronco_4dr_2022: bronco, f150_raptor_r: raptor, toyota_ae86_trueno: trueno, porsche_911_turbo_s_2021: turboS, bmw_525i_e34_1990: bmw, ford_gt40_1968: gt40, nissan_silvia_s13_1992: silvia };
+export const FACES = { mustang: darkHorse, ford_mustang_gtd_2025: gtd, ford_mustang_mach1_2021: mach1, ford_shelby_gt500_2020: mach1, ford_gt_2017: gt, ford_bronco_4dr_2022: bronco, f150_raptor_r: raptor, toyota_ae86_trueno: trueno, porsche_911_turbo_s_2021: turboS, bmw_525i_e34_1990: bmw, ford_gt40_1968: gt40, nissan_silvia_s13_1992: silvia, toyota_ae86_trueno_coupe_beams: beams };
 export const faceOf = id => (Object.hasOwn(FACES, id) ? FACES[id] : undefined);

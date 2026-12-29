@@ -1,6 +1,8 @@
-# Ford Racing Drift App
+# It's a Car Game
 
-A drift and racing game that runs in your browser, built with three.js (current version: v6.0).
+(Until December 2026: Ford Racing Drift App. A fan-made game, not connected with Ford or any other car maker.)
+
+A drift and racing game that runs in your browser, built with three.js (current version: v6.7).
 
 **Play now:** https://oldfieldadamg.github.io/ford-drift-app/. It works on desktop and on phones (touch controls are built in). The version before the rebuild is [still playable](https://oldfieldadamg.github.io/ford-drift-app/Ford_Racing_Drift_App_v4.8.html); that one is a single file you can also download and open from your computer.
 
@@ -44,6 +46,17 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 | `cars/index.json` | Optional car list, only used when the game is hosted somewhere other than GitHub Pages. |
 
 ## Changelog
+
+### v6.7: On-road and off-road
+
+- **It's a Car Game.** The game has a new name for now. Address, saves, car files and shared tracks stay as they are.
+- **Two halves.** The start screen is cut in two: a Ford GT on a race track and a Raptor R with its accessories on a boulder. Tap one to see it in color, again to go in. Each half has its own cars, tracks and pages in its own colors.
+- **Fewer game types.** On-road: Drift, Race, Time trial, Practice. Off-road: Race, Free roam, Practice. The Drag Strip is a track in Race, a tandem lead car is an opponent in Drift, and Practice has no clock.
+- **Calmer pages.** Lighter type, thinner frames, pictures of the cars on DRIVE.
+- **AE86 BEAMS coupe.** A new car: 1987 Trueno coupe, 2.0 L 3S-GE with throttle bodies, six-speed (`docs/ae86-beams.md`).
+- **Garage.** Cars come up quicker: shaders are kept from car to car, model and picture are fetched together, and the next two cars of the list ahead.
+- **Sound.** Music and engine come back after the app was in the background or a call came in; the lobby has nine new smooth jazz songs by Kevin MacLeod (CC BY 4.0, `music/CREDITS.md`) and starts with one that was not among the last ones.
+- Online boards start fresh.
 
 ### v6.6: Adventure trailer and more for the trucks
 
