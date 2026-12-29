@@ -23,5 +23,11 @@ export const PLACES = [
   ['snowline', 'Snowline'],
   ['snowline2', 'Deep Snow'],
   ['down', 'Backside'],
+  ['canyon', 'Valley Road'],
+  ['veil', 'Bridal Veil Road'],
+  ['veil2', 'Bridal Veil Hairpins'],
+  ['steps', 'Black Bear Pass'],
+  ['steps2', 'The Steps'],
+  ['falls', 'Falls Trail'],
   ['snowlab', 'Snow Lab'],
 ].map(([id, name]) => ({ id, name }));
