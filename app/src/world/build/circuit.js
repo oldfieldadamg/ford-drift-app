@@ -6,6 +6,7 @@ import { elevAt, terrainAt } from '../../physics/terrain.js';
 import { roadQuery } from '../../physics/track.js';
 import { clamp, mulberry } from '../../physics/util.js';
 import { capBeg, capEnd } from './capture.js';
+import { buildCentral, coreOf } from './central.js';
 import { CLOSE, FAR, ROUGH, SMALL } from './chunks.js';
 import { METRE as PERSON } from './people.js';
 import { buildRoads } from './road.js';
@@ -36,7 +37,11 @@ function buildLand(X, land, lane, woods) {
   const high = (i, j) => { const k = key(i, j); const known = heights[+rough]; let h = known.get(k); if (h === undefined) known.set(k, h = low(X_(i), Z_(j))); return h; };
   const plain = new Map(), flat = (i, j) => { const k = key(i, j); let h = plain.get(k); if (h === undefined) plain.set(k, h = elevAt(T, X_(i), Z_(j))); return h; };
   const bent = (i, j, s, miss) => { const h = s / 2, a = flat(i, j), b = flat(i + s, j), c = flat(i, j + s), f = flat(i + s, j + s); return Math.abs(flat(i + h, j + h) - (a + b + c + f) / 4) > miss || Math.abs(flat(i + h, j) - (a + b) / 2) > miss || Math.abs(flat(i, j + h) - (a + c) / 2) > miss || Math.abs(flat(i + s, j + h) - (b + f) / 2) > miss || Math.abs(flat(i + h, j + s) - (c + f) / 2) > miss; };
-  const visit = (i, j, s) => {
+  const core = coreOf(T), visit = (i, j, s) => {
+    if (core && X_(i) < core[2] && X_(i + s) > core[0] && Z_(j) < core[3] && Z_(j + s) > core[1]) { // central.js draws this rectangle
+      if (X_(i) >= core[0] && X_(i + s) <= core[2] && Z_(j) >= core[1] && Z_(j + s) <= core[3]) return;
+      const q = s / 2; visit(i, j, q); visit(i + q, j, q); visit(i, j + q, q); visit(i + q, j + q, q); return;
+    }
     const h = s / 2, x = X_(i + h), z = Z_(j + h), reach = s * U * 0.71, m = away(x, z), d = m - reach;
     if (m + reach < (rough ? -40 : -26)) return; // under the road
     let more = s > 256;
@@ -276,7 +281,7 @@ const MOST = 20000;
 function plant(X, wood, free) {
   const { T, hw, main, grove } = X, spots = [], away = (x, z) => roadQuery(null, T, x, z, Infinity).d - hw;
   wood.each((x, z, tall, dense, G) => {
-    const d = away(x + G / 2, z + G / 2), n = dense ? (d < 350 ? 2.6 : d < 900 ? 1.7 : d < 2200 ? 0.9 : d < 4500 ? 0.4 : 0.22) : d < 2200 ? 0.9 : 0.35;
+    const d = away(x + G / 2, z + G / 2), n = (T.circuit.core ? 1.9 : 1) * (dense ? (d < 350 ? 2.6 : d < 900 ? 1.7 : d < 2200 ? 0.9 : d < 4500 ? 0.4 : 0.22) : d < 2200 ? 0.9 : 0.35); // the films of Michigan Central show about twice as many as one tree for each square of the tree heights
     for (let k = 0; k < n; k++) if (hash(x, z, 100 + k) < n - k) spots.push([Math.round(x + G * hash(x, z, 110 + k)), Math.round(z + G * hash(x, z, 120 + k)), tall * (0.72 + 0.34 * hash(x, z, 130 + k)), d]);
   });
   const thin = Math.min(1, MOST / Math.max(1, spots.length)), own = spots.filter(([x, z, , d]) => (d < 400 || hash(x, z, 140) < thin) && free(x, z, d < 60 ? 14 : 8));
@@ -331,10 +336,12 @@ export function buildCircuit(X) {
   const { T, main, rec, chunks } = X, land = T.circuit.map, lane = laneEdge(T), wood = woodsOf(T.circuit), lift = layer => { tilt(T, main.a); chunks.add(main.a, T, layer); main.a.length = 0; };
   rec.off++; X.map = keepOff(X); bridge(X);
   buildLand(X, land, lane, wood.woods);
-  const road = T.cruise ? drawStreet : drawRoad;
-  road(X); lift(() => CLOSE); road(X, 4); lift(() => ROUGH);
-  if (T.cruise) openTown(X); else buildRoads(X);
-  drawLanes(X, lanesOf(T)); if (T.cruise) buildTown(X); else { drawBoards(X); v26Scene(X); } lift();
+  if (T.circuit.core) { X.triangles = triangles; buildCentral(X, X.flushWide); drawLanes(X, lanesOf(T)); lift(); v26Scene(X); X.onGround(main.a); X.flushWide(); } else {
+    const road = T.cruise ? drawStreet : drawRoad;
+    road(X); lift(() => CLOSE); road(X, 4); lift(() => ROUGH);
+    if (T.cruise) openTown(X); else buildRoads(X);
+    drawLanes(X, lanesOf(T)); if (T.cruise) buildTown(X); else { drawBoards(X); v26Scene(X); } lift();
+  }
   drawWalls(X); lift(() => SMALL);
   drawBridge(X); drawBuildings(X); drawStands(X); drawWater(X); X.flushWide();
   const spots = new Set(), mark = (x, z) => spots.add(`${Math.floor(x / 24)},${Math.floor(z / 24)}`);

@@ -1,4 +1,5 @@
 // What lies where at a real circuit: T.circuit, made by tools/circuits/ from OpenStreetMap. Used by the tyres and by the picture alike (world/build/circuit.js).
+import { mapEdge } from './survey.js';
 import { roadQuery } from './track.js';
 import { clamp } from './util.js';
 
@@ -44,7 +45,9 @@ export function laneEdge(T, only) {
 
 /** How far a point is from asphalt that racing cars may use: the track, the pit lane, other racing roads and paved areas, and in a town (T.cruise) every street. For T.survey.exact. */
 export function circuitEdge(T) {
-  const lane = laneEdge(T, T.cruise ? [0, 1, 3] : [1]), land = T.circuit.map = landOf(T), hw = T.width / 2;
+  const lane = laneEdge(T, T.cruise || T.circuit.core ? [0, 1, 3] : [1]), land = T.circuit.map = landOf(T), hw = T.width / 2;
+  const { core } = T.circuit; // Michigan Central: every curb around the course is on the map of the edges, around it are streets
+  if (core) return (x, z) => (x > core.x && z > core.z && x < core.x + core.w && z < core.z + core.h ? mapEdge(T, x, z) : Math.min(lane(x, z, 430), land.off(4, x, z)));
   return (x, z) => { const d = roadQuery(null, T, x, z, Infinity).d - hw; return d < 0 ? d : Math.min(d, lane(x, z, Math.min(d, 300) + 130), land.off(4, x, z)); };
 }
 

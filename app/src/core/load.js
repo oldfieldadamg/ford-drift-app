@@ -99,6 +99,7 @@ export async function loadSettings() {
 
 const small = new Map();
 let trafficFile = () => undefined; // of the cars that only drive in a town, core/traffic-files.js
+const meetCars = () => import('./traffic-files.js').then(files => { ({ trafficFile } = files); }); // where some of them are parked
 const meetTown = () => Promise.all([import('./traffic-files.js'), import('../modes/traffic.js')]).then(([files, traffic]) => { ({ trafficFile } = files); openTraffic(traffic); });
 /** The small copy of a car, see simple-model.js. model: the full one of a car the player made; it is simplified here. */
 export function loadSmall(id, model) {
@@ -132,7 +133,7 @@ export async function loadTrack(track, own) {
     colliderFiles[`../../data/colliders/${track}.json`](),
     need.touge && file(`touge-${need.touge}`), need.survey && file(`survey-${track}`), loadVenue(track, bytes), need.growth && loadGrowth(bytes, need.growth), need.also && loadGrowth(bytes, need.also),
     track === 'park' ? Promise.all([import('../world/build/park.js').then(openPark), import('../physics/park.js').then(openGround)]) : need.touge && loadMountain(),
-    Object.hasOwn(CRUISES, track) && meetTown(),
+    Object.hasOwn(CRUISES, track) ? meetTown() : track === 'mcentral' && meetCars(),
     need.surveyed && import('../world/build/surveyed.js').then(openSurveyed),
   ]);
   return { colliders: { [track]: venue ? joinSolid(solid, venue) : solid }, tracks: { ...(survey && { real: { [track]: survey } }), ...(touge && { touge }) } };

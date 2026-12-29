@@ -88,7 +88,7 @@ wetness = goo = 0.0;
 #else
  float group = floor((vTint.w + 0.5) / 20.0); // 2 tree, 3 flag
  kind = vTint.w - group * 20.0;
- if (kind > 14.5) { laid = kind; kind = kind > 16.5 ? 3.0 : 11.0; } // 15 gravel, 16 grass, 17 sheet metal without rust
+ if (kind > 14.5) { laid = kind; kind = kind > 17.5 ? 1.0 : kind > 16.5 ? 3.0 : 11.0; } // 15 gravel, 16 grass, 17 sheet metal without rust, 18 brick or plaster without windows
 ${before}
  float dist = length(cameraPosition - vPlace);
 #ifndef SOLID // pictures of what never has holes are quicker without any "discard"
@@ -159,7 +159,7 @@ ${PHOTO_LOOK}
  } else if (is(9.0)) base *= pictured ? shown : vec3(0.72 + 0.56 * fine.r);
  else if (is(1.0)) { // plaster or brick, with windows
   base *= pictured ? shown * (0.9 + 0.2 * wide.r) : vec3(0.84 + 0.2 * wide.r + 0.12 * fine.g);
-  if (wall) {
+  if (wall && laid < 17.5) {
    vec2 room = vec2(at.x / 15.0, at.y / 13.0), pane = fract(room), soft = fwidth(room); vec2 in2 = smoothstep(vec2(0.24, 0.26), vec2(0.24, 0.26) + soft, pane) * (1.0 - smoothstep(vec2(0.76, 0.8) - soft, vec2(0.76, 0.8), pane));
    float open = in2.x * in2.y; if (max(soft.x, soft.y) > 0.6) open = 0.28;
    base = mix(base * (1.0 - 0.18 * lines(at.y / 3.0, 0.07)), vec3(0.12, 0.15, 0.19), open);

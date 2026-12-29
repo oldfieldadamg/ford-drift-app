@@ -4,7 +4,7 @@ import test from 'node:test';
 import { gunzipSync } from 'node:zlib';
 import { joinSolid, staying } from '../src/core/join-solid.js';
 import { onTrail } from '../src/physics/rock-trail.js';
-import { trackQuery } from '../src/physics/track.js';
+import { roadQuery, trackQuery } from '../src/physics/track.js';
 import { readSet } from '../src/render/dressing.js';
 import * as countryside from '../src/world/build/countryside.js';
 import { buildWorld } from '../src/world/build/scene.js';
@@ -28,7 +28,7 @@ test('every model can be read, and its simple shape is simpler', () => {
 });
 
 test('each track has the pieces, flags and signs of its region', () => {
-  const region = { jp: ['suzuka', 'tsukuba', 'ebisukita', 'ebisunishi', 'ebisuminami'], gb: ['brands', 'lydden'], eu: ['spa', 'zandvoort', 'nurb', 'rbring'], us: ['laguna', 'roadatlanta', 'fair', 'depot', 'ridge', 'ddc', 'woodward'], desert: ['rocktrail'] };
+  const region = { jp: ['suzuka', 'tsukuba', 'ebisukita', 'ebisunishi', 'ebisuminami'], gb: ['brands', 'lydden'], eu: ['spa', 'zandvoort', 'nurb', 'rbring'], us: ['laguna', 'roadatlanta', 'fair', 'depot', 'ridge', 'ddc', 'woodward', 'mcentral'], desert: ['rocktrail'] };
   assert.deepEqual(Object.keys(venues).sort(), Object.values(region).flat().sort());
   for (const [r, tracks] of Object.entries(region)) for (const t of tracks) {
     const v = venues[t], used = new Set(v.things.map(q => v.names[q[0]]));
@@ -43,7 +43,7 @@ test('nothing stands on or close to a road, and what can be hit is what is drawn
     const rocks = key === 'rocktrail', mode = rocks ? 'drift' : 'ta';
     sim.start({ car: rocks ? 'ford_bronco_4dr_2022' : 'mustang', track: key, mode });
     const T = sim.track, hw = T.width / 2, minami = key === 'ebisuminami', gate = v.names.indexOf('desert/ranch');
-    const edge = (x, y) => (rocks ? (onTrail(x, y).d - 3.9) * 10.17 : trackQuery(sim, T, x, y).d - hw), least = rocks ? 0 : minami ? 10 : T.circuit ? 40 : 60; // on the real circuits the walls stand where they really are
+    const edge = (x, y) => (rocks ? (onTrail(x, y).d - 3.9) * 10.17 : T.circuit?.core ? roadQuery(null, T, x, y, 900).d - hw : trackQuery(sim, T, x, y).d - hw), least = rocks ? 0 : minami ? 10 : T.circuit ? 40 : 60; // on the real circuits the walls stand where they really are
     for (const [x, y, hx, hy, a] of v.b) for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0]]) { const u = i * hx, w = j * hy, d = edge(x + u * Math.cos(a) + w * Math.sin(a), y - u * Math.sin(a) + w * Math.cos(a)); assert.ok(d > least, `${key}: a box ${d.toFixed()} from the road at ${x} ${y}`); }
     for (const [x, y, r] of v.c) assert.ok(edge(x, y) - r > (rocks ? -3 : least), `${key}: something round ${(edge(x, y) - r).toFixed()} from the road at ${x} ${y}`);
     for (const [n, x, y] of v.things) if (n !== gate) assert.ok(edge(x, y) > (rocks ? 0 : least), `${key}: ${v.names[n]} at ${x} ${y}`);

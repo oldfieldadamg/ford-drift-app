@@ -14,6 +14,7 @@ import { prepTrack, trackQuery } from '../app/src/physics/track.js';
 import { mulberry } from '../app/src/physics/util.js';
 import * as countryside from '../app/src/world/build/countryside.js';
 import { openSurveyed } from '../app/src/world/build/door.js';
+import { PIECES } from '../app/src/world/build/event.js';
 import { buildWorld } from '../app/src/world/build/scene.js';
 import * as surveyed from '../app/src/world/build/surveyed.js';
 
@@ -46,7 +47,7 @@ export const TRACKS = {
   brands: only('gb', { country: 'kent' }), lydden: only('gb', { country: 'kent', big: ['gb/marquee', 'gb/bus'] }),
   spa: only('eu', { country: 'ardennes', far: WAFFLES, flags: ['be', 'de'], stalls: ['eu/frites', 'eu/waffles', 'circuit/loos'] }), zandvoort: only('eu', { country: 'dunes', far: WAFFLES, flags: ['nl', 'orange'], big: ['eu/concrete', 'eu/pagodas', 'circuit/screen'], stalls: ['eu/frites', 'eu/waffles', 'circuit/loos'] }),
   nurb: only('eu', { country: 'eifel', flags: ['de', 'de'] }), rbring: only('eu', { country: 'styria', flags: ['at', 'de'], big: ['eu/alp', 'eu/pagodas', 'circuit/screen'] }),
-  laguna: only('us', { country: 'monterey' }), roadatlanta: only('us', { country: 'georgia' }), fair: only('us', { step: 0.7 }), depot: only('us', { step: 0.7 }), ridge: only('us', { step: 0.7 }), ddc: only('us', { country: 'dearborn', bare: true }),
+  laguna: only('us', { country: 'monterey' }), roadatlanta: only('us', { country: 'georgia' }), fair: only('us', { step: 0.7 }), depot: only('us', { step: 0.7 }), ridge: only('us', { step: 0.7 }), ddc: only('us', { country: 'dearborn', bare: true }), mcentral: only('us', { country: 'corktown', central: true }),
   ebisuminami: { region: 'jp', minami: true }, rocktrail: { region: 'desert', desert: true },
 };
 
@@ -211,11 +212,19 @@ function desert() {
   return Y;
 }
 
+/** Michigan Central: the pits of the drift event on the two park roads, by hand after the drone films. The list is in world/build/event.js, with the cars, trailers and people between them. */
+function central() {
+  const Y = yard('mcentral', 'corktown'), [ox, oz] = Y.T.circuit.core.origin, at = (e, n) => [ox + (e - 0.29) * METRE, oz - (n + 0.57) * METRE];
+  for (const [what, e, n, a] of PIECES) if (!put(what, ...at(e, n), a)) console.log(`  mcentral: no room for ${what} at ${e.toFixed(0)}, ${n.toFixed(0)}`);
+  function put(what, x, y, a) { return Y.put(what, x, y, a, { room: -1e9, slope: 2, sink: 0.04 }); }
+  return Y;
+}
+
 const asked = process.argv.slice(2);
 fs.mkdirSync(file('venues'), { recursive: true });
 for (const [key, plan] of Object.entries(TRACKS)) {
   if (asked.length && !asked.includes(key)) continue;
-  const { venue } = plan.desert ? desert() : plan.minami ? minami() : sim.TRACK_DEFS[key].circuit ? mapped(key, plan) : circuit(key, plan), sets = [...new Set(venue.names.map(n => n.split('/')[0]))], out = { region: plan.region, sets: plan.region === 'desert' ? ['desert'] : [...new Set([...sets, plan.region])], ...(Array.isArray(plan.flags) && { flags: { eu1: plan.flags[0], eu2: plan.flags[1] } }), ...venue };
+  const { venue } = plan.desert ? desert() : plan.minami ? minami() : plan.central ? central() : sim.TRACK_DEFS[key].circuit ? mapped(key, plan) : circuit(key, plan), sets = [...new Set(venue.names.map(n => n.split('/')[0]))], out = { region: plan.region, sets: plan.region === 'desert' ? ['desert'] : [...new Set([...sets, plan.region])], ...(Array.isArray(plan.flags) && { flags: { eu1: plan.flags[0], eu2: plan.flags[1] } }), ...venue };
   fs.writeFileSync(file(`venues/${key}.json`), `${JSON.stringify(out)}\n`);
   const count = {}; for (const [k] of venue.things) count[venue.names[k]] = (count[venue.names[k]] || 0) + 1;
   console.log(`${key}: ${venue.things.length} pieces, ${venue.b.length} boxes and ${venue.c.length} round things to hit`);
