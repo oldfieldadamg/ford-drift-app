@@ -64,10 +64,10 @@ function buildLand(X, land, lane, woods) {
   const rock = [0.42, 0.39, 0.34], floor = mix(E.ground, [0.12, 0.17, 0.08], 0.62), COLOURS = [null, [0.74, 0.66, 0.49], [0.47, 0.4, 0.3], E.trap, E.asphalt.map(v => v * 1.12)];
   const looks = new Map(), look = (x, z, kind) => {
     const k = `${x},${z},${kind}`; let v = looks.get(k); if (v) return v;
-    const w = clamp(away(x, z) / 16, 12, 400), dx = elevAt(T, x + w, z) - elevAt(T, x - w, z), dz = elevAt(T, x, z + w) - elevAt(T, x, z - w), l = Math.hypot(dx, 2 * w, dz), n = [-dx / l, 2 * w / l, -dz / l];
+    const far = away(x, z, 7000), w = clamp(far / 16, 12, 400), dx = elevAt(T, x + w, z) - elevAt(T, x - w, z), dz = elevAt(T, x, z + w) - elevAt(T, x, z - w), l = Math.hypot(dx, 2 * w, dz), n = [-dx / l, 2 * w / l, -dz / l];
     let colour = kind === 4 && X.pave ? X.pave(x, z) : COLOURS[kind]; if (!kind && X.lawn?.(x, z)) colour = [0.24, 0.42, 0.13];
     if (!colour) {
-      const d = away(x, z), mown = clamp(1 - (d - 40) / 160, 0, 1), p = patches(x / 260, z / 260, 71);
+      const d = far, mown = clamp(1 - (d - 40) / 160, 0, 1), p = patches(x / 260, z / 260, 71);
       colour = mix(mix(mix(E.ground, E.runoff, mown), floor, woods(x, z) * (1 - mown * 0.8)), rock, clamp((0.8 - n[1]) / 0.2, 0, 1) * 0.7).map(c => c * (0.93 + 0.14 * p));
     }
     looks.set(k, v = { n, colour, m: kind === 4 ? 12 : kind === 3 ? 15 : kind ? 11 : 16 });
@@ -292,16 +292,29 @@ function woodsOf({ trees: g }) {
 
 /** In a town: would the crown of a tree stand in a wall, a sign, a traffic light or a street lamp, or a low one over the road? r: its radius, d: from the trunk to the road. */
 function inTheWay(X, x, z, r, d) {
-  const near = (px, pz, more) => Math.hypot(px - x, pz - z) < r + more;
-  return d < r || X.poles.some(p => near(p[0], p[1], 32)) || X.signals.some(l => near(l[0], l[2], 4)) || X.boards.some(({ corners: [a, b] }) => near((a[0] + b[0]) / 2, (a[2] + b[2]) / 2, Math.hypot(a[0] - b[0], a[2] - b[2]) / 2)) || X.lamps.some(p => near(p[0], p[1], 26)) || X.inWall(x, z, r * 0.85);
+  return d < r || X.inWall(x, z, r * 0.85) || standing(X)(x, z, r);
+}
+const CROWN = 200; // units: no crown is wider
+/** Everything of the town that stands there, by squares: f(x, z, r) says whether some of it is within r. */
+function standing(X) {
+  if (X.standing) return X.standing;
+  const S = 200, cells = new Map(), add = (x, z, more) => { const w = CROWN + more; for (let i = Math.floor((x - w) / S); i <= (x + w) / S; i++) for (let j = Math.floor((z - w) / S); j <= (z + w) / S; j++) { const k = i * 8192 + j, l = cells.get(k); if (l) l.push([x, z, more]); else cells.set(k, [[x, z, more]]); } };
+  for (const p of X.poles) add(p[0], p[1], 32); for (const l of X.signals) add(l[0], l[2], 4); for (const p of X.lamps) add(p[0], p[1], 26);
+  for (const { corners: [a, b] } of X.boards) add((a[0] + b[0]) / 2, (a[2] + b[2]) / 2, Math.hypot(a[0] - b[0], a[2] - b[2]) / 2);
+  return X.standing = (x, z, r) => { const l = cells.get(Math.floor(x / S) * 8192 + Math.floor(z / S)); if (l) for (const [px, pz, more] of l) if (Math.hypot(px - x, pz - z) < r + more) return true; return false; };
 }
 
 const MOST = 20000;
 /** Trees where the measured tree heights show them, of the kinds of the region and as tall. */
 function plant(X, wood, free) {
-  const { T, hw, main, grove } = X, spots = [], away = (x, z) => roadQuery(null, T, x, z, Infinity).d - hw;
+  const { T, hw, main, grove } = X, spots = [], away = (x, z) => roadQuery(null, T, x, z, Infinity).d - hw, wide = new Map(), WIDE = 800;
+  /** The same for a whole wood, much quicker: far from the road it only has to be on the right side of 3000 and 4500, which the distance of the nearest of a few places says. */
+  const about = (x, z) => {
+    const i = Math.round(x / WIDE), j = Math.round(z / WIDE), key = `${i},${j}`, off = Math.hypot(x - i * WIDE, z - j * WIDE); if (!wide.has(key)) wide.set(key, away(i * WIDE, j * WIDE));
+    const d = wide.get(key); return d - off > 4500 || d - off > 3000 && d + off < 4500 ? d : away(x, z);
+  };
   wood.each((x, z, tall, dense, G) => {
-    const d = away(x + G / 2, z + G / 2), n = (T.circuit.core ? 1.9 : 1) * (dense ? (d < 350 ? 2.6 : d < 900 ? 1.7 : d < 2200 ? 0.9 : d < 4500 ? 0.4 : 0.22) : d < 2200 ? 0.9 : 0.35); // the films of Michigan Central show about twice as many as one tree for each square of the tree heights
+    const d = about(x + G / 2, z + G / 2), n = (T.circuit.core ? 1.9 : 1) * (dense ? (d < 350 ? 2.6 : d < 900 ? 1.7 : d < 2200 ? 0.9 : d < 4500 ? 0.4 : 0.22) : d < 2200 ? 0.9 : 0.35); // the films of Michigan Central show about twice as many as one tree for each square of the tree heights
     for (let k = 0; k < n; k++) if (hash(x, z, 100 + k) < n - k) spots.push([Math.round(x + G * hash(x, z, 110 + k)), Math.round(z + G * hash(x, z, 120 + k)), tall * (0.72 + 0.34 * hash(x, z, 130 + k)), d]);
   });
   const thin = Math.min(1, MOST / Math.max(1, spots.length)), own = spots.filter(([x, z, , d]) => (d < 400 || hash(x, z, 140) < thin) && free(x, z, d < 60 ? 14 : 8));
