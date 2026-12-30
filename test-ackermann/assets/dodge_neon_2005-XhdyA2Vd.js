@@ -1,0 +1,1 @@
+var e=new URL(`dodge_neon_2005-YWF5N0A5.bin`,import.meta.url).href;export{e as default};
