@@ -1,6 +1,6 @@
 // From the driver's seat the car itself covers most of the picture: on a phone held upright, roof, doors and dash take two thirds of it. What lies behind them need not be worked out.
 // So the cabin is drawn twice. First as a plain white shape into a small picture of its own, which says where nothing can be seen through; there the landscape gets a wall right in front of the camera, and the
-// graphics card leaves out everything behind it. Later comes the cabin itself, over the top. The shape is made a little smaller than the cabin, so that no edge can show. Numbers: docs/smoothness.md.
+// graphics card leaves out everything behind it. Later comes the cabin itself, over the top. The shape is made a little smaller than the cabin, so that no edge can show. Numbers: docs/rebuilt-picture.md.
 import { BackSide, BufferAttribute, BufferGeometry, Color, DoubleSide, FrontSide, LinearFilter, Mesh, MeshBasicMaterial, NoBlending, OrthographicCamera, Scene, ShaderMaterial, Vector2, WebGLRenderTarget } from 'three';
 
 const SHARE = 0.5; // points of the shape for each point of the screen, across
@@ -22,7 +22,7 @@ void main() { float all = 1.0; for (int y = -1; y <= 1; y++) for (int x = -1; x 
 /** The wall: nothing is nearer to the camera than it. */
 const WALL = 'uniform sampler2D hidden; varying vec2 at; void main() { if (texture2D(hidden, at).r < 0.999) discard; gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); }';
 
-/** gl: the WebGLRenderer. render(scene, camera): draws and counts. */
+/** gl: the WebGLRenderer. render(scene, camera): draws the shape and counts it. */
 export function createHidden(gl, render) {
   const vertex = z => `varying vec2 at; void main() { at = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, ${z}, 1.0); }`;
   const shrink = new ShaderMaterial({ vertexShader: vertex('0.0'), fragmentShader: SHRINK, uniforms: { from: { value: null }, step1: { value: new Vector2() } }, depthTest: false, depthWrite: false, toneMapped: false, blending: NoBlending });

@@ -55,7 +55,7 @@ function createSheet(count) {
 export async function phoneTest(app) {
   const go = await ask({
     title: 'Phone test', ok: 'START',
-    detail: `The game drives ${SCENES.length} heavy scenes by itself, about a minute and a half, and measures how smoothly this device draws them. Then it sends the numbers, small pictures of the scenes, your settings and the kind of device and browser. Not your name. Lay the phone down and wait.`,
+    detail: `The game drives ${SCENES.length} heavy scenes by itself, about two minutes, and measures how smoothly this device draws them. Then it sends the numbers, small pictures of the scenes, your settings and the kind of device and browser. Not your name. Lay the phone down and wait.`,
   });
   if (!go) return;
   const found = [], paper = createSheet(SCENES.length), sign = el('div.phonetest', { role: 'status' });

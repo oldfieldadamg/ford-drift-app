@@ -83,7 +83,7 @@ export function createRenderer(canvas) {
   const probe = createProbe(gl), between = new WebGLRenderTarget(1, 1), beside = gl.extensions.has('KHR_parallel_shader_compile'); // beside: the browser says when a shader is ready, without stopping for it
   let open, farthest = 30000, dome, mirror, real, before = false, room, clouds, skyNow, sinceDrawn = 0; // clouds: from clouds.js, once they are wanted. room: a scene of its own in place of the track, see shop/room.js
   // The driver's cabin has a scene of its own, drawn over the first one with the same light.
-  const cabin = new Scene(), cabinSun = new DirectionalLight(0xffffff, sun.intensity), cabinSky = new HemisphereLight(0xffffff, 0xffffff, around.intensity), behind = new PerspectiveCamera(20, 1, 5, 9000), count = { draws: 0, triangles: 0 };
+  const cabin = new Scene(), cabinSun = new DirectionalLight(0xffffff, sun.intensity), cabinSky = new HemisphereLight(0xffffff, 0xffffff, around.intensity), behind = new PerspectiveCamera(20, 1, 5, 9000), count = { draws: 0, triangles: 0, shape: 0 }; // shape: triangles that only say what the cabin hides, without light or pictures
   cabin.add(cabinSun, cabinSun.target, cabinSky);
   cabinSun.shadow.mapSize.set(1024, 1024); // only used in a cabin that has something to throw shadows with (inside.shaded): 2 mm a point
   Object.assign(cabinSun.shadow.camera, { left: -ROOM, right: ROOM, top: ROOM, bottom: -ROOM, near: 1, far: 60 });
@@ -93,7 +93,7 @@ export function createRenderer(canvas) {
     count.draws += gl.info.render.calls;
     count.triangles += gl.info.render.triangles;
   }
-  const hidden = createHidden(gl, render), rush = createRush(hidden.uniform), glow = createGlow(gl, toSun, rush);
+  const hidden = createHidden(gl, (what, from) => { gl.render(what, from); count.shape = gl.info.render.triangles; }), rush = createRush(hidden.uniform), glow = createGlow(gl, toSun, rush);
   scene.add(hidden.wall);
   /** What a mirror of the car shows, into its texture. The shadows are those of the picture before. */
   function reflect({ target, eye, look, up, fov }, thin) {
@@ -222,7 +222,7 @@ export function createRenderer(canvas) {
       last = [view, focus, inside];
       if (picture.rebuild) load(); else if (rebuild) rebuild.dispose();
       fit();
-      count.draws = count.triangles = 0;
+      count.draws = count.triangles = count.shape = 0;
       camera.position.set(...view.eye);
       camera.up.set(...(view.up || [0, 1, 0]));
       camera.lookAt(...view.target);
