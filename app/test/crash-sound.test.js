@@ -56,6 +56,17 @@ test('beside real crash tests: it fades as in a hall, not at once', () => {
   for (const [t, low, high] of [[0.2, -12, -3], [0.4, -17, -7], [0.7, -22, -11], [1, -26, -14], [1.4, -31, -17]]) { const d = level(m, t, t + 0.1) - top; assert.ok(d > low && d < high, `${d.toFixed(1)} dB after ${t} s, real ones ${low} to ${high}`); }
 });
 
+test('no two folds sound alike: one and the same noise again and again would be heard as a note, not as metal', () => {
+  // twelve blows of the same kind and strength, 0.3 s apart: the first 6 ms of each beside those of every other
+  const events = Array.from({ length: 12 }, (_, i) => ({ t: 0.1 + i * 0.3, what: 'frame', E: 1e-3, x: 0, z: 0, size: 0 })), m = mix({ long: 4, speed: 0, events, boom: new Float32Array(2), slide: new Float32Array(2), step: 0.005, open: Infinity }), n = Math.round(0.006 * SR), cut = events.map(e => { const i = Math.round((e.t - m.from) * SR); return m.sound[0].slice(i, i + n); });
+  const like = (a, b) => { let ab = 0, aa = 0, bb = 0; for (let i = 0; i < n; i++) { ab += a[i] * b[i]; aa += a[i] ** 2; bb += b[i] ** 2; } return Math.abs(ab) / Math.sqrt(aa * bb); }; let most = 0; for (let i = 0; i < 12; i++) for (let j = 0; j < i; j++) most = Math.max(most, like(cut[i], cut[j])); assert.ok(most < 0.93, `two are alike by ${most.toFixed(3)}`);
+});
+
+test('beside real crash tests: the deep tones are gone sooner than the middle ones', () => {
+  // from 0.06 to 0.1 s after the first touch until 0.42 to 0.58 s: 15 dB less at 125 to 340 Hz, 9 dB less at 620 to 1,460 Hz, in five films of the IIHS and DEKRA
+  const m = wall(), a = left(m, 0.03, 0.1), b = left(m, 0.42, 0.58), low = (a[125] - b[125] + a[250] - b[250]) / 2, mid = (a[500] - b[500] + a[1000] - b[1000]) / 2; assert.ok(low - mid > 2 && low - mid < 10, `deep ${low.toFixed(1)}, middle ${mid.toFixed(1)} dB less`);
+});
+
 test('the hall fades each octave as a measured factory hall does', () => {
   const both = hall(), loud = (f, a, b) => both.reduce((s, h) => s + octaves(h, a, b, SR)[f] / 2, 0); for (const [f, long] of Object.entries(ECHO)) { const T = 60 * 1 / (loud(f, 0.3, 0.7) - loud(f, 1.3, 1.7)); assert.ok(Math.abs(T / long - 1) < (+f === 8000 ? 0.4 : 0.25), `${f} Hz: ${T.toFixed(2)} s, not ${long}`); }
 });

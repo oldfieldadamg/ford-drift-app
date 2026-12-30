@@ -223,22 +223,32 @@ Beside films of real tests, measured from their sound track, dB beside the loude
 | [IIHS, Tesla Cybertruck, offset](https://www.youtube.com/watch?v=3Or1b9ZZ0E4) | -9 | -4 | 0 | 0 | 0 | -2 | -4 | -10 |
 | [IIHS, Kia Seltos, offset](https://www.youtube.com/watch?v=eyUawnNDKFg) | -8 | -5 | 0 | -2 | -2 | -2 | -6 | -11 |
 | [IIHS, from the side](https://www.youtube.com/watch?v=crHanEl-MkQ) | -24 | -15 | 0 | -2 | -10 | -7 | -8 | -13 |
-| Ours, AE86, wall | -4 | -1 | -5 | 0 | 0 | -4 | -9 | -13 |
-| Ours, Mustang, small overlap | -6 | 0 | -4 | -1 | -3 | -5 | -8 | -11 |
-| Ours, Ford GT, offset | -4 | -2 | -4 | 0 | 0 | -2 | -6 | -8 |
-| Ours, Raptor R, offset | -7 | 0 | -4 | 0 | -1 | -3 | -8 | -10 |
+| Ours, AE86, wall | -4 | -1 | -6 | 0 | -3 | -6 | -9 | -14 |
+| Ours, Mustang, small overlap | -3 | 0 | -5 | -1 | -2 | -5 | -7 | -12 |
+| Ours, Ford GT, offset | -7 | -3 | -6 | 0 | -1 | -3 | -6 | -10 |
+| Ours, Raptor R, offset | -2 | -4 | -6 | 0 | -1 | -4 | -6 | -10 |
 
 How it fades, dB below the loudest moment:
 
 | After | 0.2 s | 0.4 s | 0.7 s | 1 s | 1.35 s |
 |---|---|---|---|---|---|
 | Cybertruck, Seltos, side test | -6 to -13 | -12 to -19 | -17 to -21 | -21 to -27 | -23 to -24 |
-| Ours, front tests | -5 to -8 | -8 to -10 | -10 to -14 | -14 to -19 | -21 to -25 |
+| Ours, front tests | -7 to -10 | -9 to -11 | -8 to -17 | -15 to -22 | -22 to -29 |
 | Before Dec 30, 2026, AE86, wall | -19 | silence | -21, glass | -26, glass | -33, glass |
 
-Own choices, none of them measured: how energy is shared between the places of the car, the largest snap (a tenth of what its panel takes), energies of breaking windows and lamps, how much of a plate's deep tones are heard (fitted to the table above), the cabin (0.07 to 0.12 s of echo, metal dulled above 700 Hz until a window is gone), a camera that turns itself down when it gets loud and is overloaded by the airbag, and slow motion: every sound comes later by the film's rate but is only deeper by rate^0.3, because a recording slowed to a thirtieth is a rumble below hearing. Loudness is not the real one: a crash of 145 dB hurts.
+Own choices, none of them measured: how energy is shared between the places of the car, the largest snap (a tenth of what its panel takes), energies of breaking windows and lamps, how much of a plate's deep tones are heard (fitted to the table above), how much of each tone the hall gives back (`gives()` in `hall.js`: 0.15 of the deep ones, 0.4 from 735 Hz up, fitted to the films), the cabin (0.07 to 0.12 s of echo, metal dulled by half above 700 Hz until a window is gone), a camera that turns itself down when it gets loud and is overloaded by the airbag, and slow motion: every sound comes later by the film's rate but is only deeper by rate^0.45, because a recording slowed to a thirtieth is a rumble below hearing. Loudness is not the real one: a crash of 145 dB hurts.
 
-Not done: creaking and dripping after the crash, the engine (test cars are towed with it off), sound from where the camera stands. Nobody has compared it by ear with a real crash yet; the comparison is by numbers. After a change: `node --test app/test/crash-sound.test.js` (15 s).
+**The recognizer.** Octaves and fading can be right and the sound still wrong: the first version fitted both tables, yet [YAMNet](https://github.com/tensorflow/models/tree/master/research/audioset/yamnet), a network of Google's that knows 521 kinds of sound from the clips of AudioSet, heard music in it. In the crash of seven moments of the films above it hears explosion, fireworks, gunshot, artillery, burst, thump, whoosh and arrow. Added up, those and "smash" and "breaking", 1 s from 0.1 s before the hit:
+
+| | Like the films | Music |
+|---|---|---|
+| Real films, seven crashes | 0.5 to 2.0 | 0.01 to 0.03 |
+| First version, all 32 of our crashes | 0.26 on average | 0.11 on average, up to 0.5 |
+| Now, all 32 | 0.2 to 2.0, 0.81 on average | 0.02 on average, up to 0.08 |
+
+The cause was not in either table: metal had three noises for each strength, and the same noise thousands of times within 0.1 s adds up to a note. Now each blow is up to half an octave higher or lower (`VARY` in `mix.js`), as every fold is a plate of another size. The films also showed that the deep tones fade sooner (15 dB in 0.5 s at 125 to 340 Hz, 9 dB at 620 to 1,460 Hz). "Smash, crash" itself it hears neither in the films nor in ours. Weakest are the Raptor R at the K-rail, the Ford GT from behind and the AE86 from the side. It is no ear, but it does not know what we wanted.
+
+Not done: creaking and dripping after the crash, the engine (test cars are towed with it off), sound from where the camera stands. Nobody has compared it by ear with a real crash yet. After a change: `node --test app/test/crash-sound.test.js` (15 s).
 
 ## How other games do it
 
