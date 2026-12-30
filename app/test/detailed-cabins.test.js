@@ -77,3 +77,21 @@ test('the fine surfaces of a race car: flat ones have no slopes, brightness and 
   assert.equal(out.length, 8 * 8 * 4);
   assert.ok(out.every((v, i) => v === [128, 128, 100, 100][i % 4]));
 });
+
+test('the Silvia\u2019s steering wheel is even on both sides and whole all around, also where the driver only looks once it is turned', () => {
+  const meta = JSON.parse(fs.readFileSync(at('cabins/nissan_silvia_s13_1992.json'))), buffer = open('cabins/nissan_silvia_s13_1992.bin'), p = meta.parts.find(q => q.name === 'steer'), METRE = 1 / 0.22 / 0.44704, [ax, ay] = meta.wheel.axis;
+  const pos = new Int16Array(buffer, p.pos, p.v * 3), idx = new Uint32Array(buffer, p.idx, p.t * 3);
+  const spot = i => { const [x, y, z] = [0, 1, 2].map(j => pos[i * 3 + j] * p.sc / METRE * 1000); return [z, ay < 0 ? -ay * x + ax * y : ay * x - ax * y, x * ax + y * ay]; }; // millimetres in the wheel's plane: across, up, out of it
+  const all = Array.from({ length: p.v }, (_, i) => spot(i)), pad = all.filter(([x, y]) => Math.hypot(x, y) < 140), side = s => Math.max(...pad.filter(([, y]) => Math.abs(y) < 40).map(([x]) => x * s));
+  assert.ok(Math.abs(side(1) - side(-1)) < 2, `left ${side(-1)}, right ${side(1)}`);
+  const far = Math.max(...all.map(([x, y]) => Math.hypot(x, y))); assert.ok(far > 186 && far < 194, `${far} mm`);
+  const seen = Array.from({ length: 24 }, () => ({ out: 0, in: 0 }));
+  for (let t = 0; t < idx.length; t += 3) {
+    const [a, b, c] = [0, 1, 2].map(j => all[idx[t + j]]), e = b.map((v, j) => v - a[j]), f = c.map((v, j) => v - a[j]), m = a.map((v, j) => (v + b[j] + c[j]) / 3), r = Math.hypot(m[0], m[1]);
+    if (r < 158) continue;
+    const n = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2]], away = Math.abs(n[0] * m[0] + n[1] * m[1]) / r / 2;
+    seen[Math.floor((Math.atan2(m[1], m[0]) / (2 * Math.PI) + 1) * 24) % 24][r > 175 ? 'out' : 'in'] += away;
+  }
+  const outs = seen.map(s => s.out); assert.ok(Math.min(...outs) > Math.max(...outs) * 0.6, `the outside of the rim: ${outs.map(Math.round)}`);
+  const free = seen.filter((_, i) => [3, 4, 5, 6, 7, 8].includes(i) || [15, 16, 19, 20].includes(i)).map(s => s.in); assert.ok(Math.min(...free) > Math.max(...free) * 0.5, `its inside: ${seen.map(s => Math.round(s.in))}`);
+});
