@@ -1,0 +1,121 @@
+// The other car of a tandem run (modes/partner.js, lead.js, chase.js): it leaves like a real car, drives without stutter, and as the chase car stays at the player's door without touching. docs/tandem.md.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { data } from './load.js';
+import { seeded, tandemRun } from './tandem-run.js';
+import { air, behind } from '../src/modes/chase.js';
+import { reach } from '../src/modes/drift-car.js';
+import { V39_TRACKS } from '../src/modes/tandem.js';
+import { createSim } from '../src/physics/sim.js';
+
+const DT = 1 / 60, M = 10.17;
+const start = (track, chased, car = 'mustang') => {
+  let now = 0;
+  const sim = createSim({ ...data, random: seeded(7), now: () => now * 1000, save: { opts: { time: 0 }, gm: { tandem: true, chased } }, onEvent: (what, d) => { if (what === 'error') throw d.error; } });
+  sim.start({ car, track, mode: 'drift' });
+  return { sim, c: sim.state, tv: sim.state.v39, step(secs, input = {}) { for (let t = 0; t < secs; t += DT) { sim.step(DT, input); now += DT; } } };
+};
+
+test('the lead car starts from a standstill as the same car does with a player in it', () => {
+  // v4.8's lead was at 40 mph half a second after GO. The Mustang's rear tires allow about 0.7 g: 40 mph takes 2.6 s, and a driver has to react first.
+  const { bot, you } = tandemRun({ track: 'tsukuba', driver: 'drifter', secs: 8 });
+  assert.ok(bot[20] > 1.4 && bot[20] < 2.4, `20 mph after ${bot[20]?.toFixed(2)} s`);
+  assert.ok(bot[40] > 2.8 && bot[40] < 4, `40 mph after ${bot[40]?.toFixed(2)} s`);
+  for (const mph of [30, 40, 50, 60]) assert.ok(Math.abs(bot[mph] - you[mph]) < 0.5, `${mph} mph: lead ${bot[mph]?.toFixed(2)} s, player ${you[mph]?.toFixed(2)} s`);
+});
+
+test('a car with less power starts slower', () => {
+  const slow = tandemRun({ track: 'tsukuba', car: 'toyota_ae86_trueno', secs: 9 }).bot, quick = tandemRun({ track: 'tsukuba', secs: 9 }).bot;
+  assert.ok(slow[60] > quick[60] + 1, `AE86 ${slow[60]?.toFixed(1)} s, Mustang ${quick[60]?.toFixed(1)} s to 60 mph`);
+});
+
+test('both cars stand on the line of the course, about 8 m from bumper to bumper', () => {
+  for (const [k, track] of V39_TRACKS.entries()) {
+    const chased = k % 2 === 1;
+    const { c, tv, step } = start(track, chased);
+    step(0.5);
+    const far = Math.hypot(c.x - tv.b.x, c.y - tv.b.y) / M;
+    assert.ok(far > 10 && far < 14, `${track}: ${far.toFixed(1)} m between their middles`);
+    assert.equal(tv.b.s > tv.me.s, !chased, `${track}: who is in front`);
+    assert.ok(Math.abs(tv.b.v) < 0.1 && Math.abs(c.sp || 0) < 5, `${track}: they stand until GO`);
+  }
+});
+
+test('the lead car drives every course without stutter and within the grip of its tires', () => {
+  for (const track of V39_TRACKS) {
+    const r = tandemRun({ track, driver: 'tail', secs: 14 });
+    assert.ok(r.flips < 45, `${track}: ${r.flips.toFixed(0)} changes between gas and brake a minute (v4.8's had 583 to 1,730)`);
+    assert.ok(r.lamps < 50, `${track}: brake lights ${r.lamps.toFixed(0)} times a minute`);
+    assert.ok(r.most < 2.4, `${track}: ${r.most.toFixed(2)} g`);
+  }
+});
+
+test('the lead car waits for a player who does not come, and goes on when they do', () => {
+  const { c, tv, step } = start('ddc', false);
+  step(40);
+  assert.equal(tv.b.state, 'wait');
+  assert.ok(tv.b.v < 5, `stands, ${(tv.b.v * 0.22).toFixed(0)} mph`);
+  const p = tv.line, s = tv.b.s - 30 * M, i = Math.floor(((s % p.len) + p.len) % p.len / p.len * p.n);
+  Object.assign(c, { x: p.x[i], y: p.y[i] });
+  step(3);
+  assert.equal(tv.b.state, 'go');
+  assert.ok(tv.b.v > 60, `drives off, ${(tv.b.v * 0.22).toFixed(0)} mph`);
+});
+
+test('the chase car stays at the door of a player who drives cleanly, and does not touch', () => {
+  let near = 0;
+  for (const track of V39_TRACKS) {
+    const r = tandemRun({ track, chased: true, secs: 20 });
+    assert.deepEqual(r.touches.map(h => `${h.t.toFixed(1)} s, ${h.mph.toFixed(0)} mph`), [], track);
+    assert.ok(r.near > 0.3, `${track}: within 3 m only ${(r.near * 100).toFixed(0)}% of the time`);
+    near += r.near / V39_TRACKS.length;
+  }
+  assert.ok(near > 0.55, `within 3 m ${(near * 100).toFixed(0)}% of the time over all maps`);
+});
+
+test('it copies the angle of the player and changes direction with them', () => {
+  const off = [];
+  tandemRun({ track: 'ddc', chased: true, secs: 22, each: sim => { const { b, me, air: gap } = sim.state.v39; if (Math.abs(me.beta) > 0.3 && gap < 4 * M) off.push(Math.abs(b.beta - me.beta) * 57.3); } });
+  off.sort((p, q) => p - q);
+  assert.ok(off.length > 300, 'they slide side by side');
+  assert.ok(off[off.length >> 1] < 12, `median difference ${off[off.length >> 1].toFixed(0)} degrees`);
+});
+
+test('unforeseen braking does not end in the player\'s door', () => {
+  for (const track of ['mctoday', 'depot']) {
+    const r = tandemRun({ track, chased: true, driver: 'brakes', secs: 25 });
+    assert.ok(r.touches.every(h => h.mph < 8), `${track}: ${r.touches.map(h => h.mph.toFixed(0))} mph`);
+  }
+});
+
+test('a player who only stands still is not pushed, and RECOVER lines both cars up again', () => {
+  for (const chased of [true, false]) {
+    const { sim, c, tv, step } = start('ddc', chased);
+    step(6);
+    if (chased) assert.ok(tv.b.v < 5 && tv.air > 3 * M, `waits ${(tv.air / M).toFixed(1)} m behind`);
+    step(8, { throttle: 0.7 });
+    sim.reset();
+    step(1);
+    const far = Math.abs(tv.gap) / M;
+    assert.ok(far > 11 && far < 15, `${far.toFixed(1)} m between them after RECOVER`);
+    assert.equal(tv.gap > 0, !chased);
+    assert.ok(tv.b.v < 5, 'and it waits for the player to drive off');
+    step(4, { throttle: 1 });
+    assert.ok(tv.b.v > 60, 'then goes with them');
+    assert.ok(Math.hypot(c.vx, c.vy) > 60);
+  }
+});
+
+test('air between two cars: a car\'s width side by side, its length nose to tail, more while they stand across', () => {
+  const b = { car: { len: 45, wid: 18 } };
+  assert.ok(Math.abs(air(b, 0, 28, 0, 0) - 10) < 0.01);
+  assert.ok(Math.abs(behind(b, 0, 0, 0, 0) - (0.66 * 45 + 18)) < 0.01, 'nose to tail');
+  assert.equal(behind(b, 60, 0, 0, 0), 0, 'nothing in the way beside them');
+  assert.ok(behind(b, 10, 0.6, 0.6, 5) < behind(b, 0, 0, 0, 5), 'both at the same angle and a little beside: it may come closer');
+});
+
+test('what a sliding car can do: all of the rear grip is used, along or across', () => {
+  const { b } = start('fair', false).tv, idle = reach(b, 1, 0.6, 1), full = reach(b, 1, 0.6, idle.most * 0.99);
+  assert.ok(idle.most > 70 && idle.most < 115, `most across ${idle.most.toFixed(0)} units/s2 with a grip of 1 (99.6 is 1 g)`);
+  assert.ok(idle.up > full.up + 20, 'who corners at the limit has little left to speed up');
+});
