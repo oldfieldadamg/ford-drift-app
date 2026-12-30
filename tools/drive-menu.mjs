@@ -118,7 +118,7 @@ async function sizes({ newPage, origin, check, shots }) {
 
 /** A player with a v4.8 save: look, buy, tune, drive, come back, go on. */
 async function visit({ newPage, origin, check }) {
-  const { page, problems } = await newPage(960, 540), live = JSON.stringify({ credits: 6000, car: 'ford_gt_2017', track: 'depot', gm: { mode: 'ta' }, wx: { sky: 'clear', tod: 'dusk' }, opts: { v37: 1 }, laps: { x: 1 } });
+  const { page, problems } = await newPage(960, 540), live = JSON.stringify({ credits: 6000, car: 'ford_gt_2017', track: 'depot', home: 'motorland', gm: { mode: 'ta' }, wx: { sky: 'clear', tod: 'dusk' }, opts: { v37: 1 }, laps: { x: 1 } });
   const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('ford_racing_drift_next')));
   await page.addInitScript(v => { if (location.protocol === 'http:' && !localStorage.getItem('ford_racing_drift_v2')) localStorage.setItem('ford_racing_drift_v2', v); }, live);
   await page.goto(`${origin()}#test`);

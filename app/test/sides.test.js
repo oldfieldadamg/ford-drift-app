@@ -132,6 +132,7 @@ test('whoever drifts finds MotorLand picked, once', () => {
   assert.deepEqual(after({ track: 'park', gm: { mode: 'ta' }, sides: { on: { track: 'fair', mode: 'tandem' } } }), ['park', 'motorland', 'motorland'], 'also on the half that is not open now');
   for (const [track, mode, practice] of [['suzuka', 'race'], ['skid', 'drift'], ['depot', 'drift', true], ['dirttest', 'drift'], ['mine', 'drift']]) assert.equal(after({ track, gm: { mode, practice }, custom: { mine: dirt } })[0], track, track);
   assert.deepEqual(after({ track: 'depot', gm: { mode: 'drift' }, home: 'motorland' }), ['depot', undefined, 'motorland'], 'only once');
+  assert.deepEqual(after({ track: 'mine', gm: { mode: 'drift' }, custom: { mine: { name: 'Mine' } } }), ['mine', undefined, 'motorland'], 'whoever drives a track of their own stays there');
   assert.deepEqual(after({}), [undefined, undefined, 'motorland']);
   assert.equal(withType({ car: 'mustang', track: 'woodward', mode: 'ta' }, 'drift').track, 'motorland');
 });

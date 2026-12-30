@@ -16,6 +16,7 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 ## Waits for Adam's word, not in 7.0
 
 - Side changes in Drift and the real turning resistance (`claude/project-thread-877kah` from 69712e37 on): stay out until Adam has driven them.
+- MotorLand SP (`claude/project-thread-xffilb`, source only, with `j9wfap`, `ow8w11` and `877kah` merged in): the real course, Drift's default track from there on, with its judged run and the new tandem drivers (`docs/motorland.md`, `docs/tandem.md`). On trial on `/test-motorland/`. The rule for its shortest lap in `firebase/firestore.rules` is not published. The branch also keeps the lap times of a new player's first visit, which the live game puts aside at the second (`FRESH` in `core/new-grip.js`).
 - Tandem (`j9wfap`), drift zones with Irwindale (`ow8w11`), the third round of the Dark Horse SC (`hfadhh`), smoke and skid marks (`iddwa8`), driver (`stypd4`), damage while driving (`hxqnjt`). Each branch has its own notes in `docs/`.
 - 21 old test pages were removed from `main` on Dec 30 (459d238e); their last state is in bb005386.
 - Not run yet for 7.0: `cockpit`, `replay`, `report`, `workshop`, `builder`, `screens`, and every car and track one by one. They are due before a release.

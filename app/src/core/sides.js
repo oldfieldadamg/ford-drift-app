@@ -103,7 +103,7 @@ export function newTypes(save) {
 export function newHome(save) {
   if (!save || save.home === HOME) return;
   save.home = HOME;
-  const own = save.custom || {}, drifts = (track, mode, practice) => !!track && typeOf({ track, mode, practice }, own) === 'drift', on = save.sides?.on;
+  const own = save.custom || {}, drifts = (track, mode, practice) => !!track && !own[track] && typeOf({ track, mode, practice }, own) === 'drift', on = save.sides?.on;
   if (drifts(save.track, save.gm?.mode, save.gm?.practice)) save.track = HOME;
   if (on && drifts(on.track, on.mode, on.practice)) save.sides = { ...save.sides, on: { ...on, track: HOME } };
 }
