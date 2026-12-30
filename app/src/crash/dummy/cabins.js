@@ -63,8 +63,10 @@ export const CABINS = {
 /** Where the wheel stands once its column is set for the dummy. */
 export const wheelAt = ({ at, axis, set = [0, 0] }) => [at[0], at[1] - axis[2] * set[0] + axis[1] * set[1], at[2] + axis[1] * set[0] + axis[2] * set[1]];
 
+/** How far the headrest stands above and ahead of where the model has it, m: its posts run along the backrest. */
+export const pulledUp = ({ seat: { back: [a, b] }, raised = 0 }) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [raised * (b[1] - a[1]) / l, raised * (b[0] - a[0]) / l]; };
 /** The seat's lines, the hip's place and the buckle (it hangs on the seat) once the seat is set for the dummy. */
-export const seatAt = ({ seat, hip, belt, slid = [0, 0], raised = 0 }) => { const go = ([z, y]) => [z + slid[1], y - slid[0]]; return { wide: seat.wide, pan: seat.pan.map(go), back: seat.back.map(go), head: seat.head.map(([z, y]) => go([z, y + raised])), hip: [hip[0] - slid[0], hip[1] + slid[1]], buckle: [belt.buckle[0], belt.buckle[1] - slid[0], belt.buckle[2] + slid[1]] }; };
+export const seatAt = ({ seat, hip, belt, slid = [0, 0], raised = 0 }) => { const go = ([z, y]) => [z + slid[1], y - slid[0]]; return { wide: seat.wide, pan: seat.pan.map(go), back: seat.back.map(go), head: seat.head.map(([z, y]) => { const [up, on] = pulledUp({ seat, raised }); return go([z + on, y + up]); }), hip: [hip[0] - slid[0], hip[1] + slid[1]], buckle: [belt.buckle[0], belt.buckle[1] - slid[0], belt.buckle[2] + slid[1]] }; };
 
 /** How the dummy sits there: what createFigure wants to know. */
 export function seating(cab) {

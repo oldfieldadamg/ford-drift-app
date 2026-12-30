@@ -1,6 +1,6 @@
 // Gets a car of the lab ready for its driver: the seat is set lower and the wheel pulled out as the dummy needs it (app/src/crash/dummy/cabins.js), and a car without seats gets some.
 import { CLOTH, METAL, RUBBER, TRIM } from '../../../app/src/crash/car-file.js';
-import { seatAt, wheelAt } from '../../../app/src/crash/dummy/cabins.js';
+import { seatAt, wheelAt, pulledUp } from '../../../app/src/crash/dummy/cabins.js';
 
 /** What each corner is held by: the body, the driver's seat, or the steering column. */
 export const BODY = 0, SEAT = 1, COLUMN = 2;
@@ -34,8 +34,8 @@ export function fitOut(raw, cab, extra) {
     const fits = [box.seat, box.wheel].map(() => new Uint8Array(n).fill(1)); for (let i = 0; i < n; i++) { const r = find(i); [box.seat, box.wheel].forEach(([lo, hi], k) => { if (fits[k][r]) for (let a = 0; a < 3; a++) if (pos[i * 3 + a] < lo[a] || pos[i * 3 + a] > hi[a]) { fits[k][r] = 0; break; } }); }
     for (let i = 0; i < n; i++) { const r = find(i); held[i] = fits[0][r] ? SEAT : fits[1][r] ? COLUMN : BODY; }
     if (cab.raised) { // the headrest; its posts stay in the backrest
-      const from = cab.seat.head[0][1] - 0.04, low = new Float32Array(n).fill(9), high = new Float32Array(n).fill(-9), y = i => raw.pos[i * 3 + 1]; for (let i = 0; i < n; i++) if (held[i] === SEAT) { const r = find(i); low[r] = Math.min(low[r], y(i)); high[r] = Math.max(high[r], y(i)); }
-      for (let i = 0; i < n; i++) if (held[i] === SEAT) { const r = find(i); if (low[r] > from && (high[r] - low[r] > 0.08 || y(i) > (low[r] + high[r]) / 2)) pos[i * 3 + 1] += cab.raised; }
+      const [up1, on] = pulledUp(cab), from = cab.seat.head[0][1] - 0.04, low = new Float32Array(n).fill(9), high = new Float32Array(n).fill(-9), y = i => raw.pos[i * 3 + 1]; for (let i = 0; i < n; i++) if (held[i] === SEAT) { const r = find(i); low[r] = Math.min(low[r], y(i)); high[r] = Math.max(high[r], y(i)); }
+      for (let i = 0; i < n; i++) if (held[i] === SEAT) { const r = find(i); if (low[r] > from && (high[r] - low[r] > 0.08 || y(i) > (low[r] + high[r]) / 2)) { pos[i * 3 + 1] += up1; pos[i * 3 + 2] += on; } }
     }
     const slid = [0, -cab.slid[0], cab.slid[1]]; for (let i = 0; i < n; i++) if (held[i]) { const by = held[i] === SEAT ? slid : pulled; for (let a = 0; a < 3; a++) pos[i * 3 + a] += by[a]; }
   }
