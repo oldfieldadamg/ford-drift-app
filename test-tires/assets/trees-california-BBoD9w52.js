@@ -1,0 +1,1 @@
+var e=new URL(`trees-california-vec_fpS9.webp`,import.meta.url).href;export{e as default};
