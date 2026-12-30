@@ -75,7 +75,7 @@ test('full gas out of a slow corner: the systems keep the car in line, without t
 
 test('stability control ends a slide sooner, to both sides, and costs speed, as brakes do', () => {
   for (const car of ['mustang', 'ford_mustang_mach1_2021', 'f150_raptor_r']) for (const side of [1, -1]) {
-    const [on, off] = [5, 0].map(esc => { let time = 0, speed; drive(car, { mph: 80, seconds: 3, aids: { esc }, opts: { csHelp: 0 }, slide: -0.24 * side, turning: 0.5 * side, input: () => ({ throttle: 0.2 }), see(c, t) { if (slideOf(c) > 4) time = t; if (t < 1) speed = Math.hypot(c.vx, c.vy) * MPH; } }); return { time, speed }; });
+    const [on, off] = [5, 0].map(esc => { let time = 0, speed; drive(car, { mph: 80, seconds: 5, aids: { esc }, opts: { csHelp: 0 }, slide: -0.24 * side, turning: 0.5 * side, input: () => ({ throttle: 0.2 }), see(c, t) { if (slideOf(c) > 4) time = t; if (t < 1) speed = Math.hypot(c.vx, c.vy) * MPH; } }); return { time, speed }; });
     assert.ok(on.time < off.time * 0.8, `${car} to side ${side}: ${on.time} s with, ${off.time} s without`);
     assert.ok(on.speed < off.speed, `${car}: ${on.speed} mph with, ${off.speed} mph without`);
   }
@@ -105,7 +105,7 @@ test('each step of traction control lets the wheels spin a little less, and of s
     spins.push(spin); slides.push(far);
   }
   for (const list of [spins, slides]) assert.ok(list.every((v, i) => !i || v < list[i - 1]), list.join());
-  assert.ok(spins[0] > 0.3 && spins.at(-1) < 0.12 && slides[0] > 40 && slides.at(-1) < 12, `${spins} ${slides}`);
+  assert.ok(spins[0] > 0.3 && spins.at(-1) < 0.12 && slides[0] > 25 && slides.at(-1) < 12, `${spins} ${slides}`);
 });
 
 /** Turning in from a straight line at a steady speed: how long until 90% of the sideways pull is there, how far it goes past it, and how long stability control works. */

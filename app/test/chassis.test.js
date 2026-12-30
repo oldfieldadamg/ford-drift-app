@@ -11,8 +11,8 @@ import { data, seeded } from './load.js';
 
 const DT = 1 / 120, MPH = 0.22, ALL = ['mustang', ...Object.keys(data.cars)];
 /** A car on an endless road, without driver aids unless asked for. tune: sliders. */
-function drive(car, { mph, seconds, tune = {}, driven, aids = { abs: 1, tcs: 0, esc: 0 }, input, see }) {
-  const sim = createSim({ ...data, save: { opts: { time: 0, csHelp: 0 }, aidBy: { [car]: aids }, driveBy: driven && { [car]: driven }, wx: { sky: 'clear', tod: 'day' } }, random: seeded(5), onEvent(type, d) { if (type === 'error') throw d.error; } });
+function drive(car, { mph, seconds, tune = {}, help = 0, driven, aids = { abs: 1, tcs: 0, esc: 0 }, input, see }) {
+  const sim = createSim({ ...data, save: { opts: { time: 0, csHelp: help }, aidBy: { [car]: aids }, driveBy: driven && { [car]: driven }, wx: { sky: 'clear', tod: 'day' } }, random: seeded(5), onEvent(type, d) { if (type === 'error') throw d.error; } });
   sim.choose({ car, track: 'fair', mode: 'ta' });
   sim.start({ car, track: 'fair', mode: 'ta' });
   for (const k in tune) sim.tuning.set(k, tune[k]); // after the start, which puts the drive mode on
@@ -59,6 +59,21 @@ test('more weight in front makes the nose run wide, more behind makes the tail l
   for (const car of ['mustang', 'ford_mustang_gtd_2025', 'chevrolet_corvette_c8', 'porsche_911_gt3rs_992_2023', 'toyota_ae86_trueno']) { // at 80% of the limit: closer to it a light car without any help goes round
     const usual = data.cars[car]?.base.front ?? 53, [less, more] = [-5, 5].map(d => bend(car, { steer: 0.7, tune: { front: usual + d } }));
     assert.ok(more.tail < less.tail * 0.99, `${car}: tail against nose ${less.tail} with less in front, ${more.tail} with more`);
+  }
+});
+
+test('the rear tyres hold what their width and load give them, and the nose of every car still lets go first', () => {
+  const rear = Object.fromEntries(ALL.map(car => [car, drive(car, { mph: 40, seconds: 0.1, input: () => ({}) }).c.chassis.rear]));
+  for (const car of ALL) assert.ok(rear[car] >= CHASSIS.settled && rear[car] < 1.13, `${car}: ${rear[car]}`); // 1.13 to 1.17 on every car up to 7.0
+  assert.ok(rear.ford_bronco_4dr_2022 > rear.nissan_silvia_s13_1992 && rear.nissan_silvia_s13_1992 > rear.chevrolet_corvette_c8, JSON.stringify(rear)); // least behind on a car with its engine there
+});
+
+test('a phone tilted all the way does not spin a car without stability control: the counter-steer help eases the steering when the tail slides', () => {
+  for (const car of ['bmw_525i_e34_1990', 'ford_gt40_1968', 'toyota_ae86_trueno']) {
+    const far = help => { let most = 0; drive(car, { mph: 70, seconds: 3, help, input: () => ({ steer: 1 }), see(c) { const b = Math.atan2(c.vy, c.vx) - c.a; most = Math.max(most, Math.abs(Math.atan2(Math.sin(b), Math.cos(b))) * 57.3); return most < 60; } }); return most; };
+    const helped = far(0.9), alone = far(0);
+    assert.ok(helped > 5 && helped < 15, `${car}: ${helped} degrees`); // a four-wheel drift
+    if (car !== 'toyota_ae86_trueno') assert.ok(alone > 30, `${car} without help: ${alone} degrees`); // as on a road. The AE86 only goes round with the gas on
   }
 });
 
