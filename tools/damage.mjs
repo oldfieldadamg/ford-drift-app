@@ -7,7 +7,7 @@ import { make } from './crash-lab/cars.mjs';
 import { CUTS } from './crash-lab/cuts.mjs';
 
 /** How much longer the edges of the triangles may be than in the crash lab: they are bent on the processor here. */
-const GRAIN = { mustang: 1.5, ford_gt_2017: 1.5, f150_raptor_r: 2 };
+const GRAIN = { mustang: 2.2, ford_gt_2017: 2.2, f150_raptor_r: 2.9 };
 
 for (const id of process.argv[2] ? process.argv.slice(2) : Object.keys(GRAIN)) {
   const zip = fs.readFileSync(new URL(`../app/data/models-shade/${id}.shade`, import.meta.url));
