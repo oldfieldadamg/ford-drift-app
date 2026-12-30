@@ -6,7 +6,7 @@ import { createCarShade } from './car-shade.js';
 
 /** list: from buildWorld().parked: [{ id, x, y, z, a, steer: -1 to 1, colour: [r, g, b] }], in game units. */
 export function createParked(list) {
-  if (!list?.length) return { meshes: [], update() {}, setEnv() {}, dispose() {} };
+  if (!list?.length) return { meshes: [], update() {}, move() {}, setEnv() {}, dispose() {} };
   const others = createOthers(), shade = createCarShade(), ids = [...new Set(list.map(p => p.id))];
   let cars, gone = false;
   Promise.all(ids.map(id => loadSmall(id))).then(models => {
@@ -18,6 +18,8 @@ export function createParked(list) {
     meshes: [others.group, shade.mesh],
     /** at: { x, y } of the player. */
     update(at) { if (cars) { others.update(cars, at, 0.5, 2); shade.update(cars, at); } },
+    /** One of them was shoved: number in the list, place and turn away from how it stood. */
+    move(n, x, y, z, turned) { if (cars) cars[n].pose = standing({ ...list[n], x, y, z, a: list[n].a - turned }); },
     setEnv(map) { others.setEnv(map); },
     dispose() { gone = true; others.build({}, 0); shade.dispose(); },
   };

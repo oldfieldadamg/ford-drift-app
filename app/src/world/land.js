@@ -9,6 +9,7 @@ const HORIZON_FROM = 9000; // and from here on squares of 16 m, about 900 m
 const SMALL_SEEN = 3500; // guard rails and posts are drawn up to here
 const MIRROR_SEEN = 2600, MIRROR_SMALL = 900; // a mirror shows this far, with simple trees, and rails only near the car
 const CELL = 24, CELLS = 600, GROUND = [7, 8, 9, 11, 12, 15, 16]; // for under(): squares of the map, how many are kept, and the materials one can drive on
+const EDGE = 0.4, BELOW = [11, 12, 15, 16], GROUND_COPIES = [ROUGH, DISTANT, HORIZON]; // for take(): units, and what is ground whatever lies on it
 const BESIDE = 24; // the see-through hole around the car in surface.js is this wide
 
 /** Points that are the same in everything are stored once. chunks: from buildWorld. Returns { position, normal, tint, index, blocks: [{ name, start, count }] }. */
@@ -115,6 +116,7 @@ export function createLand(chunks, materials, mountain, small) {
       (b.trees || mountain && b.name !== FAR && between(b.sphere) ? holes : land).add(b);
     }
   };
+  const gone = [], order = geometry.getIndex(), changed = (from, count) => { order.addUpdateRange(from, count); order.needsUpdate = true; }; // corners of triangles that were taken out, see take()
   let plan, cells = new Map(), cell, cellAt; // cell: the one asked for last
   /** Triangles of the ground that touch one square of the map, as places in the index. */
   function trianglesIn(a, c) {
@@ -159,6 +161,26 @@ export function createLand(chunks, materials, mountain, small) {
       }
       return best;
     },
+    /** Takes a thing out of the scenery that has come loose: every triangle that lies wholly within a box of the map { x, y, yaw, hx, hz, h } on ground of this height. Returns its points, 11 numbers each: place, direction, colour, material, phase. trees: also simple trees. */
+    take({ x, y, yaw, hx, hz, h }, ground, trees) {
+      const c = Math.cos(yaw), s = Math.sin(yaw), reach = Math.hypot(hx, hz) + EDGE, out = [], inside = p => { const dx = position[p] - x, dz = position[p + 2] - y; return Math.abs(dx * c - dz * s) < hx + EDGE && Math.abs(dx * s + dz * c) < hz + EDGE && position[p + 1] > ground - 16 && position[p + 1] < ground + h + 2.5; };
+      for (const b of blocks) {
+        if (b.flat[0] > x + reach || b.flat[2] < x - reach || b.flat[1] > y + reach || b.flat[3] < y - reach || GROUND_COPIES.some(k => b.name.startsWith(k)) || !trees && (b.trees || b.name.startsWith(FAR_TREES))) continue;
+        const copy = b.name.startsWith(FAR_TREES); let first = -1;
+        for (let i = b.start; i < b.start + b.count; i += 3) {
+          const p = index[i], q = index[i + 1], r = index[i + 2];
+          const mine = p !== q && !BELOW.includes(tint[p * 4 + 3] % 20) && inside(p * 3) && inside(q * 3) && inside(r * 3) && !(Math.abs(normal[p * 4 + 1]) > 120 && Math.max(position[p * 3 + 1], position[q * 3 + 1], position[r * 3 + 1]) < ground + 0.6); // no paint on the road
+          if (!mine) { if (first >= 0) changed(first, i - first); first = -1; continue; }
+          if (first < 0) first = i;
+          if (!copy) for (const v of [p, q, r]) out.push(position[v * 3], position[v * 3 + 1], position[v * 3 + 2], normal[v * 4] / 127, normal[v * 4 + 1] / 127, normal[v * 4 + 2] / 127, tint[v * 4], tint[v * 4 + 1], tint[v * 4 + 2], tint[v * 4 + 3], normal[v * 4 + 3] / 127);
+          gone.push(i, p, q, r); index[i + 1] = index[i + 2] = p;
+        }
+        if (first >= 0) changed(first, b.start + b.count - first);
+      }
+      return out;
+    },
+    /** Everything that was taken stands again. */
+    putBack() { for (let k = 0; k < gone.length; k += 4) { const i = gone[k]; index.set([gone[k + 1], gone[k + 2], gone[k + 3]], i); changed(i, 3); } gone.length = 0; },
     /** Number of blocks in the last picture. */
     get drawn() { return land._multiDrawCount + holes._multiDrawCount; },
     /** state: sim.state. */

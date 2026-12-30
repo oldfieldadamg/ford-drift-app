@@ -29,6 +29,7 @@ for (const [key, want] of Object.entries(data.colliders)) test(`${key}: everythi
   assert.deepEqual(world.objects.map(o => o.kind), want.props.map(p => p.kind));
   near(world.objects.map(o => [o.x, o.y, o.yaw]), want.props.map(p => [p.x, p.y, p.yaw]), 'objects');
   near(world.objects.map(o => [o.hx, o.hz, o.h]), want.props.map(p => [p.hx, p.hz, p.h]), 'sizes of objects', 0.01);
+  assert.deepEqual(world.loose, want.loose || [], 'what can come loose: run tools/loose.mjs');
   for (const o of world.objects) for (const p of o.parts) assert.ok(world.shapes[p].vertices.length);
 });
 
