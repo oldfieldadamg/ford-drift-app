@@ -55,6 +55,10 @@ test('hit from behind, the headrest catches the head: the neck stays far below i
   for (const id of CARS) { const m = measure(rideOf(id, 'rear', 0.6)); assert.ok(m.nij.value < 0.7 && m.tension.value < 2500, `${id}: Nij ${m.nij.value.toFixed(2)}, ${m.tension.value.toFixed(0)} N`); }
 });
 
+test('hit from behind, the feet stay inside: no foot slips out under the door', () => {
+  for (const id of CARS) { const r = rideOf(id, 'rear', 0.6), { x } = CABINS[id].door; r.poses.forEach((_, k) => assert.ok(partAt(r, k, 'footL')[0] < x, `${id}: ${partAt(r, k, 'footL')[0].toFixed(2)} m to the left at ${r.times[k]} s, the door is at ${x}`)); }
+});
+
 test('rollover: belted it stays in its seat over all turns, all numbers stay numbers', () => {
   for (const id of ['coupe', 'mustang']) { const r = rideOf(id, 'flip', 3); assert.ok(r.poses.every(p => p.every(Number.isFinite)) && r.web.every(p => p.every(Number.isFinite)) && r.cells.head.every(Number.isFinite)); within(moved(r, 'pelvis'), 0.01, 0.35, `${id}, hips, m`); }
 });
