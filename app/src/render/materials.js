@@ -101,9 +101,9 @@ const WOVEN = `#include <color_fragment>
 {
   vec3 face = abs(vWoveN); vec2 at = (face.y > max(face.x, face.z) ? vWove.xz : face.z > face.x ? vWove.xy : vWove.zy) / TOW, wide = fwidth(at), cell = floor(at), in1 = fract(at) - 0.5;
   bool under = mod(cell.x - cell.y, 4.0) < 1.5; vec2 to = normalize((face.y > max(face.x, face.z) ? vWoveTo.xz : face.z > face.x ? vWoveTo.xy : vWoveTo.zy) + 0.001);
-  float across = under ? in1.x : in1.y, shine = under ? to.x * to.x : to.y * to.y, near = 1.0 - smoothstep(0.25, 0.7, max(wide.x, wide.y));
-  diffuseColor.rgb *= mix(1.0, (0.4 + 1.5 * shine) * (1.15 - 1.8 * across * across), near);
-}`.replace('TOW', '0.038');
+  float across = under ? in1.x : in1.y, shine = under ? to.x * to.x : to.y * to.y, near = 1.0 - smoothstep(0.35, 0.9, max(wide.x, wide.y));
+  diffuseColor.rgb *= mix(1.0, (under ? 0.76 : 1.24) * (0.4 + 1.5 * shine) * (1.15 - 1.8 * across * across), near);
+}`.replace('TOW', '0.027');
 
 const LENS = glow => `{
   vec2 rib = vec2(onCar.z, onCar.y) / 0.34, wide = fwidth(rib), off = abs(fract(rib) - 0.5) * 2.0; float near = 1.0 - smoothstep(0.35, 0.9, max(wide.x, wide.y));
