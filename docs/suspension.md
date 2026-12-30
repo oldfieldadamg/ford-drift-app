@@ -264,6 +264,34 @@ All 14 rear-drive cars but the F1 car stay below 53 degrees at 80, 90 and 100%, 
 
 Own choice, not from a source: 25, 25, 1.3, 0.3 s and where the wide lock ends. They were tried with 6.9's grip too, where they hold as well.
 
+## Resistance to turning
+
+A car's yaw moment of inertia says how hard it is to start and to stop its turning. All driving uses Iz = 1.05 x m x a x b (a, b: from the axles to the middle of the weight). Up to 6.9 Drift multiplied that by 1.3 more, from the setting Weight feel, a number for how heavy v4.0 should feel. Races and dirt never did.
+
+Measured cars, Iz / (m a b):
+
+| Car | | Source |
+|---|---|---|
+| Toyota MR2 1986, two of them | 1.03, 0.98 | Heydinger and others, [Measured Vehicle Inertial Parameters](https://eng.auburn.edu/~dmbevly/mech4420/vehicle_params.pdf), NHTSA, SAE 1999-01-1336 |
+| BMW 325i 1986 | 0.99 | the same |
+| Ford Mustang GL and GT 1988 | 1.11, 1.11 | the same |
+| Toyota Corolla FX 1987 | 1.14 | the same |
+| Datsun 280ZX 1979 | 1.17 | the same |
+| Lexus LC500, Toyota Supra | 0.88, 1.01 | Djeumou and others, `drift-evidence.md` |
+| Stanford's DeLorean | 1.00 | Goh and Gerdes, `drift-evidence.md` |
+
+1.04 in the mean, so 1.05 stays. None of the game's own cars is among them, so all get the same share.
+
+What it changes in Drift, 14 rear-drive cars at 80, 90 and 100% help:
+
+- Slides held with the same steering and gas keep their angle and speed: turning no longer changes in them.
+- Sides change about 0.1 s sooner and the car swings 1 to 4 degrees less far past. Furthest round, any speed and steering: 52 degrees at 80%, 47 at 90% (was 52, 51).
+- A slow hand (0.2 to 0.3 s late) that wants 30 degrees misses by 1 to 2 degrees less: the coupe by 4.2 instead of 5.7 at 80%, 5.2 instead of 7.0 at 90%.
+- At 100 mph a car settles into the same line about a fifth sooner (`steering-curves.json` was written again for that).
+- The one thing that got worse: a short, hard counter-steer that is let go again at 55 mph throws the car up to 5 degrees further to the other side.
+
+The setting Weight feel now only does something outside Drift.
+
 ## Track and wheelbase
 
 `physics/car-size.js` has the published figures of every car (the same as `app/data/real-cars.json`, a test compares them); `v46Geo()` hands them to all the driving on asphalt and in Drift. Up to 6.9 it guessed both from the outline of the 3D model, 78% of its width with the mirrors and 57% of its length. Adam noticed (Dec 29) that "the Corolla" gripped and snapped more: the BEAMS coupe did, against the hatch on the same chassis.
@@ -295,6 +323,7 @@ N: load on a tyre, N0: on that wheel of the standing car as it comes, x = N / N0
 | Caster, lean of a steered wheel | side (C0 - K (1 - cos S)) + T sin S, K = 12 degrees | `steered()` | Hunter's caster paper, above, for small angles |
 | Caster, following a slide | h t / (h t + 1 - h), t = (0.33 sin T + 0.02) / the same as it comes | `follows()` | self-aligning torque, above |
 | Counter-steer help | wheels = (h + (1.3 - h) c) F + own steering, c = (b + 0.3 s x growth of b - 25) / 25 | `wheelAngle()` | own choice; what it stands for: "Counter-steer help in Drift" |
+| Turning | Iz r' = turning moment of the four tyres, Iz = 1.05 m a b | `v46Step()`, `roadStep()` | mechanics; 1.05: "Resistance to turning" |
 | Springs | k = m (2 pi f)^2 t^2 / 4 for each axle | `factory()` | mechanics; f from OptimumG |
 | Lean | I p'' = 0.8 m ay h + 0.8 m g h p - (kF + kR) p - (dF + dR) p' | `leanStep()` | mechanics |
 | Load across | (k p + d p' + 0.2 m ay h w) / t for each axle, w: its share of the weight | `leanStep()` | mechanics |

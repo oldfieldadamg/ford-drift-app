@@ -67,6 +67,7 @@ const V70={...V60,
 };
 const ALONG=[1,1.3]; // a tyre holds this much more along the road than across it, by the car's two tests; outside of that a test is in doubt
 const CENTRE=0.2; // as in road.js
+const INERTIA=1.05; // how much a car resists turning, x mass x a x b (a, b: from the axles to its middle), as in road.js. Ten measured cars: 0.88 to 1.17, 1.04 in the mean ("Resistance to turning" in docs/suspension.md)
 const FAR=28,EASE=0.7; // m/s, 63 mph: from here on the counter-steer help looks only at the front axle. EASE spreads the way there: with 20 m/s and 1 the same tilt turned a car three times as hard at 50 mph as at 25 (tools/steering.mjs)
 // The counter-steer help in Drift stands for caster: the front wheels turn themselves the way the car really moves, and the player's own steering is added on top, as the error that sets the angle (Adam, Dec 30).
 // So what brings the car back has to grow with the slide, at every speed alike: beyond `from` degrees the help follows with up to `most` times the slide instead of its usual share, all of it `band` degrees later. It goes by where the slide will be in `look` seconds, once the car is past `sure` degrees (a controller with a share for the angle and one for how fast it grows).
@@ -131,7 +132,7 @@ export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
  const ch=now?chassisOf(sim,c,c.car||curCar(sim),g):null,sits=ch&&!X.dirt?ch:null; // sits: on asphalt its springs share out the load here, on dirt jumps.js does that
  const raw=clamp(K.muA*Math.pow(Math.max(gS,0.3),K.muE),0.35,3.6),mu=X.loose?X.loose.mu:now?(X.dirt?driftOnDirt(raw):X.off?lerp(BESIDE,DIRT,X.ofr)*v26Grip(sim,c,false,false):driftGrip(c.car||curCar(sim),sim.P,gS,vf*V4PU)):raw,cost=sits?ch.costAt(mu):null;
  const muX=now&&X.off&&!X.loose&&!X.dirt?1:now&&!X.loose&&!X.dirt&&c.v4pM?.mub?clamp(c.v4pM.mub/heldInTest(c.car||curCar(sim)),...ALONG):K.muX;
- const Iz=m*g.a*g.b*1.05*(X.loose?1:W); // on dirt by its real mass
+ const Iz=m*g.a*g.b*INERTIA*(now?1:W); // up to 6.9 Drift had 1.3 times as much, from the setting Weight feel
  const split=X.loose?clamp(+sim.P.awdF||0.4,0.1,0.9):0.4,dsp=sim.P.drive==='fwd'?[1,0]:(sim.P.drive==='awd'?[split,1-split]:[0,1]); // on dirt as set in Tuning > AWD torque split
  let S=c.w46;
  if(!S){S=c.w46={w:[vf*V4PU,vf*V4PU],half:[0,0],each:null,pull:0,ax:0,ay:0};} // w: speed of the treads in front and behind, m/s, half: by how much the right wheel is quicker and the left one slower

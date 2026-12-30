@@ -55,7 +55,7 @@ export const HELP = {
   fctShare: 'A track that you save in the Track Builder also goes to Community tracks, with your driver name. Off: only when you press SHARE.',
   fps: 'During a run. FPS: pictures a second. LOW: the slowest single picture of the last 10 seconds, so 60 with a LOW of 15 means one short hang. SHARP: below 100% the game draws fewer pixels to keep up. Low Power Mode on a phone can limit it to 30.',
   tyreModel: 'Drift only. Simulation works out each tyre\u2019s grip from its load and slide, with weight transfer and real wheelspin. The v4.0 model lets the rear break loose sharply and snap back in line.',
-  wfeel: 'Higher = cars feel heavier: slower to rotate, more body roll. 1.0 is the v3.9 feel.',
+  wfeel: 'Outside Drift. Higher = cars feel heavier: slower to answer the steering, more body roll. In Drift a car resists turning as much as real ones do.',
   acc: 'Real: each car\u2019s gearbox, launch traction and drag are fitted to its tested 0-60, 0-100 and quarter mile. In Drift the car is on hard drift tyres, with more wheelspin and slower launches; the Simulation tyre model drives the same with both. Applies to your next run.',
   sDead: 'The gap in the middle of the combined slider that is neither gas nor brake.',
   gCurve: 'Above 1, the first part of the slide gives only a little gas, for finer control.',

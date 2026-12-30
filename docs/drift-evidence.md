@@ -1,6 +1,6 @@
 # How real are the drifts? (Dec 30)
 
-Adam: "Provide evidence that the physics are realistic in terms of drifting." This compares Drift on asphalt, as of commit `1d110ce2` (real grip `V70`, counter-steer help as caster), with published measurements of real cars. 6.9 as released still has the 1.8 g tyres and is not covered.
+Adam: "Provide evidence that the physics are realistic in terms of drifting." This compares Drift on asphalt, as of commit `1d110ce2` (real grip `V70`, counter-steer help as caster), plus the cars' real resistance to turning, which came right after this comparison because of it, with published measurements of real cars. 6.9 as released still has the 1.8 g tyres and is not covered.
 
 **In short:** a held drift comes from the tyres alone and matches the real cars. Changing sides takes about as long as on a real car, but help that no real car has is part of it. The list of what is not real is at the end.
 
@@ -49,20 +49,21 @@ AE86 BEAMS coupe at 80 and 90% counter-steer help, 0.85 g tyres:
 
 From 30 degrees on one side to 30 on the other, at about 30 mph:
 
-| | Real Supra, 24 times | BEAMS coupe |
-|---|---|---|
-| Time | 0.95 to 1.23 s, once 1.55 | 0.83 to 0.96 s |
-| Fastest turning | 1.4 to 1.8 rad/s | 1.55 to 1.75 |
-| Swings on to | 35 to 51 degrees | 41 to 46 |
+| | Real Supra, 24 times | BEAMS coupe, resistance to turning 1.37 (as in the picture) | The same, 1.05 (now) |
+|---|---|---|---|
+| Time | 0.95 to 1.23 s, once 1.55 | 0.83 to 0.96 s | 0.74 to 0.92 s |
+| Fastest turning | 1.4 to 1.8 rad/s | 1.55 to 1.75 | 1.7 to 1.8 |
+| Swings on to | 35 to 51 degrees | 41 to 46 | 37 to 41 |
+| The same without `calmed()` | | 46 to 57 | 39 to 48 |
 
-The Silvia takes 0.93 to 1.03 s, the BMW 1.08 to 1.20 s. Here the game does help: `calmed()` works about 40% of the time, and at its strongest it turns the car as hard as the front tyres can. Without it the swing goes to 46 to 57 degrees.
+Here the game does help: `calmed()` works about 40% of the time, and at its strongest it turns the car as hard as the front tyres can. With the real resistance to turning less depends on it. The coupe changes sides a little sooner than the Supra. That is a heavier car which follows a set path, so it need not change as fast as it could; how fast the front wheels turn is not the reason (limited to the Supra's 115 degrees a second, the time stays the same).
 
 ## What is not real
 
 1. `calmed()`: slows the swing beyond 28 degrees and eases the car back beyond 45. No real car has that.
-2. The front wheels turn at up to 230 to 390 degrees a second for a moment. The Supra's stay below 115.
+2. The front wheels turn at up to 230 to 390 degrees a second for a moment. The Supra's stay below 115. With that limit the swing goes up to 6 degrees further, everything else stays.
 3. Every car has 65 degrees of lock. The Lexus has 30, the AMG 34, the DeLorean 38, the Supra 43.
-4. Resistance to turning is about a third too high: 1.37 x mass x a x b (a, b: middle to the axles), because "Weight feel" starts at 1.3. Measured: Lexus 0.88, Supra 1.01, DeLorean 1.00. With 1.0 the coupe is slightly easier: furthest round 48 instead of 50 degrees at 80% help, a slow hand misses by 4.0 instead of 5.7, sides change 0.1 s sooner. Not changed yet.
+4. (Corrected.) Resistance to turning was about a third too high: 1.37 x mass x a x b. "Resistance to turning" in `suspension.md`.
 5. Grip in a slide is probably about 10% too good for a car on road tyres (section 1). That rests on one car whose tyres the paper does not name, so nothing was changed. Drift tyres hold more: a Falken S13 at Irwindale is reported at over 1 g ([MotoIQ](https://motoiq.com/revenge-of-the-nerd-end-of-the-fd-season-and-a-lesson-in-drift-car-dynamics)).
 6. Drift moves 2% of the weight to the back (`presets.js`). Tyres do not heat up or wear.
 7. Dirt is not covered. An Escort on loose dirt ([Velenis et al.](https://dcsl.gatech.edu/papers/cep10.pdf)) does not match our asphalt tyres: 15.7 instead of 12.5 degrees of steering, wheels 23% too slow. The dirt model was not compared.
