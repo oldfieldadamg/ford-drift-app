@@ -15,6 +15,7 @@ import { offRoad } from './grime.js';
 import { breathe, crawlStep, crawls, tryRange } from './low-range.js';
 import { v34Step } from './rollover.js';
 import { strike } from './scrape.js';
+import { slidesOf, smokeAt, smokeOf } from './smoke.js';
 import { bank, v26Land, v26Step, v26TakeOff, v26Weather } from './score.js';
 import { looseGround } from './dirt.js';
 import { latLimit } from './grip.js';
@@ -120,7 +121,7 @@ export function stageProgress(sim,c,T,tq,on,dt){
  return false;
 }
 export function ageParticles(c,dt){
- for(let i=c.parts.length-1;i>=0;i--){const p=c.parts[i];p.l+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.h+=p.vh*dt;if(p.l>p.m)c.parts.splice(i,1);}
+ for(let i=c.parts.length-1;i>=0;i--){const p=c.parts[i];if(p.x0!=null)smokeAt(p,p.l+dt);else{p.l+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.h+=p.vh*dt;}if(p.l>p.m)c.parts.splice(i,1);}
 }
 /** The map ends 6 m before its edge: nothing gets past that. */
 export function mapEdge(c,T){
@@ -253,7 +254,9 @@ export function drive(sim,c,T,dt){
   c.pl=wl;c.pr=wr;
  }else{c.pl=c.pr=null;}
  if(!on&&!dirt&&!c.air&&!sim.as48&&c.sp>20){const l=(c.car||CAR).len*0.3||14,w=(c.car||CAR).wid*0.4||9;offRoad(sim,c,{at:[[l,w],[l,-w],[-l,w],[-l,-w]],lock:s46?c.d46:c.vsteer*v45Lock(sim),tyre:tyreOf(sim.P),spin:spinR?(c.wr||0)-vf:0},dt);} // it gets dirty in the field beside a road too
- if(c.parts.length<560&&!c.water?.in&&((skid&&on)||(c.v4pspin&&on&&!c.air&&inp.throttle>0.4&&c.sp<300)||(!on&&c.sp>100&&!c.air)||boosting||(dirt&&on&&!c.air&&c.sp>160&&sim.env.random()<0.45))){
+ const tyres=on&&!dirt&&!sim.as48; // smoke.js has the smoke on asphalt, below is v4.8's and the dust
+ if(tyres)smokeOf(sim,c.parts,c.smoke||={},c,c.air||c.water?.in||c.fh>0.5?[]:slidesOf(c,vf,vl,inp),dt);
+ else if(c.parts.length<560&&!c.water?.in&&((skid&&on)||(c.v4pspin&&on&&!c.air&&inp.throttle>0.4&&c.sp<300)||(!on&&c.sp>100&&!c.air)||boosting||(dirt&&on&&!c.air&&c.sp>160&&sim.env.random()<0.45))){
   const sm=v38Smoke(sim,c),big=clamp(0.7+0.35*sm,0.75,1.5); // more power and speed: more, bigger, longer-lived smoke
   const em=sm*0.8*Math.min(3,dt*60); // per second, not per frame: same smoke at 60 and 120 Hz
   [wl,wr].forEach(w=>{let n=Math.floor(em);if(sim.env.random()<em-n)n++;for(let k=0;k<n&&c.parts.length<560;k++)c.parts.push({x:w[0]+(sim.env.random()-.5)*6,y:w[1]+(sim.env.random()-.5)*6,h:2+(c.gh||0),vx:c.vx*.15+(sim.env.random()-.5)*50*big,vy:c.vy*.15+(sim.env.random()-.5)*50*big,vh:8+sim.env.random()*10,l:0,m:(.8+sim.env.random()*.7)*big,r:(6+sim.env.random()*6)*big,c:(on&&!dirt)?[.88,.88,.9]:[.62,.52,.36],a:1});});

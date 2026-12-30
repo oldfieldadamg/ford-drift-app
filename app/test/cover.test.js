@@ -10,7 +10,7 @@ import { ONE_G } from '../src/physics/terrain.js';
 import { underBody } from '../src/physics/under-body.js';
 import { createCar } from '../src/render/car.js';
 import { COVER, createCover, hullOf } from '../src/render/cover.js';
-import { createSmoke } from '../src/render/effects.js';
+import { createSmoke } from '../src/render/smoke.js';
 import { createEarth } from '../src/render/earth.js';
 import { carMaterials } from '../src/render/materials.js';
 

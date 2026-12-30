@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CustomBlending, OneFactor, PerspectiveCamera, Vector3, ZeroFactor } from 'three';
 import { firstDefaults } from '../src/core/device.js';
-import { createSmoke } from '../src/render/effects.js';
+import { createSmoke } from '../src/render/smoke.js';
 import { LEAST, nudge, placeInPixel, SHARE } from '../src/render/rebuild.js';
 
 test('the places inside a pixel fill it evenly and stay inside', () => {

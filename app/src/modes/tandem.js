@@ -6,6 +6,8 @@ import { CAR, WR } from '../physics/car-data.js';
 import { colorOf, curCar } from '../physics/cars.js';
 import { v27HitFx, v27Pair } from '../physics/collide.js';
 import { toast, v26Sub } from '../physics/events.js';
+import { smokeOf } from '../physics/smoke.js';
+import { elevAt } from '../physics/terrain.js';
 import { v38Smoke } from '../physics/step.js';
 import { trackCum, trackQuery } from '../physics/track.js';
 import { clamp, hex3, wrapPi } from '../physics/util.js';
@@ -76,7 +78,8 @@ export function v39Step(sim,c,T,dt){
  b.steer+=(clamp(-b.beta/0.5,-1,1)*(Math.abs(b.beta)>0.08?1:0)+clamp(turn*1.5,-0.4,0.4)*(Math.abs(b.beta)<0.08?1:0)-b.steer)*Math.min(1,10*dt);
  b.dist=b.s;
  // tyre smoke from the rear wheels while it slides
- if(Math.abs(b.beta)>0.18&&b.v>70&&c.parts.length<560){
+ if(road){const on=Math.abs(b.beta)>0.12&&b.v>40,f=b.vx*Math.cos(b.a)+b.vy*Math.sin(b.a),l=-b.vx*Math.sin(b.a)+b.vy*Math.cos(b.a)-b.av*(b.car||CAR).len*0.3,s=on?[f*-0.35,l]:undefined;if(on)b.gh=T.elev?elevAt(T,b.x,b.y,b.i):0;smokeOf(sim,c.parts,b.hot||={},b,[undefined,undefined,s,s],dt);} // its rear wheels turn about a third faster than the road
+ else if(Math.abs(b.beta)>0.18&&b.v>70&&c.parts.length<560){
   const ca=Math.cos(b.a),sa=Math.sin(b.a),car=b.car||CAR,rl=-(car.len||52)*0.32,hwid=(car.wid||22)*0.45,am=v38Smoke(sim,{sp:b.v,slip:Math.abs(b.beta)*57})*0.8,big=clamp(0.7+0.35*am,0.75,1.5);
   const em=am*Math.min(3,dt*60);for(const sd of [-1,1]){let n=Math.floor(em);if(sim.env.random()<em-n)n++;
    const wx=b.x+ca*rl-sa*hwid*sd,wy=b.y+sa*rl+ca*hwid*sd;
