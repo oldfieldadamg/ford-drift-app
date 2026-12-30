@@ -91,7 +91,7 @@ export function wake(sim, c, T, made) {
   for (const L of T.woken) {
     const tree = L.kind === 'tree', p = made(tree ? { kind: 'tree', shape: 'b', hx: L.r, hz: L.r, h: L.tall, m: 1, tip: 1, r: L.r, I: 1 } : madeOf(L.kind, L.hx, L.hz, L.h), 'loose', L.x, L.y, 0, L.yaw || 0);
     p.home = L;
-    if (tree) { p.fallen = true; p.dir = L.dir; p.tilt = 0.01; p.tv = Math.min(1.2, L.speed / L.tall * 0.6); }
+    if (tree) { p.fallen = true; p.dir = L.dir; p.tilt = 0.01; p.tv = Math.min(1.2 * Math.max(1, (60 / L.tall) ** 2), L.speed / L.tall * 0.8); }
     c.props.push(p);
     noise(sim, tree ? 240 : p.D.tone, L.speed, tree ? 1200 : p.D.m);
   }

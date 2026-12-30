@@ -8,6 +8,7 @@ export function animTag(m,from,type,phase){for(let i=from;i<m.a.length;i+=12){m.
 
 export function capBeg(X){const ms=[X.main,X.mFR,X.mDH,X.mGLH];return {ms,n:ms.map(m=>m.a.length),cb:X.rec.b.length,cc:X.rec.c.length};}
 /** yb: which way it faces in the physics. turn: how much further its shape is turned, so that equal shapes are stored once. */
+/** kind: any of KINDS (physics/smash.js). */
 export function capEnd(X,s,x,z,kind,yb=0,turn=0){
  X.rec.b.length=s.cb;X.rec.c.length=s.cc;
  const face=yb+turn,c0=Math.cos(yb),s0=Math.sin(yb),c=Math.cos(face),sn=Math.sin(face),textures=['','fr','dh','glh'],parts=[];let hx=0.5,hz=0.5,h=1;
@@ -21,8 +22,8 @@ export function capEnd(X,s,x,z,kind,yb=0,turn=0){
  const nu=Math.max(1,Math.ceil(hx/12)),nv=Math.max(1,Math.ceil(hz/12));
  for(let u=0;u<=nu;u++)for(let v=0;v<=nv;v++){const lx=-hx+2*hx*u/nu,lz=-hz+2*hz*v/nv;if(X.onRoad(x+lx*c0+lz*s0,z-lx*s0+lz*c0,2))return;}
  // what the car hits: only the post of a flag or a sign on one leg, not the cloth or the board above it
- const post=CAP_KIND[kind].tip&&!['bill','glh','hoard'].includes(kind),foot=v=>Math.max(1.6,post?Math.min(v,3):v);
- X.cap.push({kind,x,y:z,yaw:yb,turn,parts,hx:CAP_KIND[kind].tip?foot(hx):hx,hz:CAP_KIND[kind].tip?foot(hz):hz,h});
+ const old=CAP_KIND[kind],tip=old?.tip,post=tip&&!['bill','glh','hoard'].includes(kind),foot=v=>Math.max(1.6,post?Math.min(v,3):v);
+ X.cap.push({kind,x,y:z,yaw:yb,turn,parts,hx:tip?foot(hx):hx,hz:tip?foot(hz):hz,h});
 }
 function shapeKey(shapes,a,texture){ // the shape already stored that looks the same, or a new one
  for(let n=0;;n++){const key=`${texture}|${a.length}|${n}`,s=shapes.get(key);
@@ -33,6 +34,7 @@ function shapeKey(shapes,a,texture){ // the shape already stored that looks the 
 /** Builds something that can come loose (physics/smash.js) but stays part of the scenery until a car hits it: what the car can hit and the random numbers stay as they are. X.main is built flat, X.flat and X.small at their heights.
  *  kind: of KINDS. yaw: which way it stands, as MeshB.box turns things. own: it is as wide to the car as it looks, also where it stopped nobody up to now. box: [x, y, half length, half depth, height] of what is drawn elsewhere. */
 export function loose(X,kind,yaw,build,{own=false,box}={}){
+ if(!X.loose)return build(); // only the look is wanted
  const ms=[X.main,X.flat,X.small],from=ms.map(m=>m?m.a.length:0),nb=X.rec.b.length,nc=X.rec.c.length,out=build();
  const c=Math.cos(yaw),s=Math.sin(yaw),lo=[Infinity,Infinity],hi=[-Infinity,-Infinity];
  if(!box){let top=0,x=0,z=0;

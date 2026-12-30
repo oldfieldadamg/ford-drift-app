@@ -5,6 +5,8 @@ import { cleanSave } from '../src/core/clean-save.js';
 import { HOW } from '../src/core/catch-up.js';
 import { endRun } from '../src/core/results.js';
 import { CELL, endlessTrack } from '../src/physics/endless.js';
+import { readFileSync } from 'node:fs';
+import { TRUNK } from '../src/physics/endless-loose.js';
 import { createSim } from '../src/physics/sim.js';
 import { averageOf, tripOf, tripStep } from '../src/physics/trip.js';
 import { createGround } from '../src/world/endless/ground.js';
@@ -48,13 +50,31 @@ test('trail: every kind of country comes, the grades and bends can be driven, no
     assert.ok(t.obstacles.around(s0 + 10).length === 0 || t.obstacles.at(s0 + 10) === undefined || !t.obstacles.at(s0 + 10), 'nothing in the first metres');
   }
 });
+test('trees, posts and signs give way, stay down while the run lasts and stand again in the next', async () => {
+  const { sim, c, land } = begin(RAPTOR, 'endlesstrail', 5), T = sim.track, hit = kind => {
+    const s0 = land.near(c.x / M, c.y / M).s; let L; // the first of its kind along the trail that has nothing else beside it
+    for (let s = s0 + 20; s < s0 + 900 && !L; s += 20) { const [x, z] = land.place(s); for (const [a, b] of [[0, 0], [1, 0], [0, 1], [-1, 0], [0, -1]]) L ||= land.cell(Math.floor(x / CELL) + a, Math.floor(z / CELL) + b).hits.map(o => o.loose).find(l => l?.kind === kind && !l.gone && l.hold < 20e3 && Math.abs(land.near(l.x / M, l.y / M).d - land.half) < 6); }
+    assert.ok(L, `no ${kind}`);
+    const w = land.near(L.x / M, L.y / M), q = land.place(w.s - 4), a = Math.atan2(L.y / M - q[1], L.x / M - q[0]), v = 30 / 0.22; // from the middle of the trail, 30 mph
+    Object.assign(c, { x: q[0] * M, y: q[1] * M, a, crawl: null, vx: Math.cos(a) * v, vy: Math.sin(a) * v }); sim.step(DT, {}); Object.assign(c.crawl, { vx: Math.cos(a) * v / M, vy: -Math.sin(a) * v / M });
+    for (let t = 0; t < 1.5 && !L.gone; t += DT) sim.step(DT, { throttle: 1 });
+    assert.ok(L.gone, `the ${kind} stands`); assert.ok(c.props.some(p => p.home === L)); return L;
+  };
+  const down = ['stake', 'tree', 'sign'].map(hit), [i, j] = T.endless.cellOf(down[0]);
+  for (let k = 0; k < 800; k++) land.cell(k, 3); // that cell is forgotten and made again
+  assert.ok(land.cell(i, j).hits.some(o => o.loose === down[0] && o.loose.gone));
+  sim.start({ car: RAPTOR, track: 'endlesstrail', mode: 'ta' }); assert.ok(down.every(L => !L.gone));
+});
+test('the widths of the trunks are those of the trees that are drawn', () => {
+  for (const [set, kinds] of Object.entries(TRUNK)) { const { kinds: all } = JSON.parse(readFileSync(new URL(`../data/${set === 'trees' ? set : `trees-${set}`}.json`, import.meta.url), 'utf8')); for (const [id, wide] of Object.entries(kinds)) assert.ok(Math.abs(all.find(k => k.id === id).trunk - wide) < 0.002, `${set} ${id}: ${all.find(k => k.id === id).trunk}`); }
+});
 test('whatever stops a truck stands there to be seen, and there is a mile sign every quarter of a mile', () => {
   for (const seed of SEEDS) {
     const t = landOf('endlesstrail', seed), C = t.cellWide, s0 = t.near(...t.start).s, fill = propsOf(t), cells = new Map(), signs = [];
     for (let s = 0; s < 3000; s += C / 3) { const [x, z] = t.place(s0 + s), i = Math.floor(x / C), j = Math.floor(z / C); for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) cells.set(`${i + a},${j + b}`, [i + a, j + b]); }
     for (const [i, j] of cells.values()) {
-      const { solid, trees, rocks, signs: own } = t.cell(i, j); signs.push(...own);
-      for (const o of solid) assert.ok(trees.some(q => Math.hypot(q.x - o.x, q.z - o.z) < 1) || rocks.some(q => Math.hypot(q.x * M - o.x, q.z * M - o.z) < 1), `seed ${seed}: nothing to see at ${o.x}, ${o.z}`);
+      const { hits, trees, rocks, posts, signs: own } = t.cell(i, j), things = [...rocks, ...posts, ...own]; signs.push(...own);
+      for (const o of hits) assert.ok(trees.some(q => Math.hypot(q.x - o.x, q.z - o.z) < 1) || things.some(q => Math.hypot(q.x * M - o.x, q.z * M - o.z) < 1), `seed ${seed}: nothing to see at ${o.x}, ${o.z}`);
       assert.ok((fill(i, j)?.position.length || 0) / 3 < 5400, 'more things than ground.js has room for');
     }
     assert.deepEqual(signs.map(q => q.quarters).sort((a, b) => a - b).slice(0, 7), [1, 2, 3, 4, 5, 6, 7]);

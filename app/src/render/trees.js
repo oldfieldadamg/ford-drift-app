@@ -49,7 +49,7 @@ function simpler(geometry) {
   return g.setIndex(new BufferAttribute(new Uint16Array(left), 1));
 }
 
-const NONE = { meshes: [], has: () => false, update() {}, stock() {}, lean() {}, putBack() {}, dispose() {} };
+const NONE = { meshes: [], has: () => false, update() {}, stock() {}, find() {}, lean() {}, putBack() {}, dispose() {} };
 const byChance = t => { const v = Math.sin(t.x * 12.9898 + t.z * 78.233) * 43758.5453; return v - Math.floor(v); };
 /** surfaces: from createSurfaces(). growth: from core/growth.js. One for the page; place() for each track. */
 export function createTrees(surfaces, growth) {
@@ -72,6 +72,7 @@ export function createTrees(surfaces, growth) {
       away.matrixAutoUpdate = false; close.sortObjects = false; close.perObjectFrustumCulled = true;
       const placed = shapes.map(({ geometry }) => close.addGeometry(geometry)), plain = simples.map(g => close.addGeometry(g)), m = new Matrix4(), c = new Vector4();
       for (let i = 0; i < all; i++) { close.addInstance(placed[0]); close.setVisibleAt(i, false); close.setColorAt(i, new Color()); }
+      const felled = new Set(), spot = t => t.x * 1e6 + t.z; // where trees were knocked over: with ground that has no end they are made again, and must not stand there
       const cellOf = v => Math.floor(v / SIDE), key = (i, j) => i * 65536 + j, blocks = new Map(), late = list.length > MANY || room > 0;
       const seenTo = t => t.seen || (t.bush ? (late ? LOW_SEEN[0] + (LOW_SEEN[1] - LOW_SEEN[0]) * byChance(t) : 1e9) : SIGHT[set] ? SIGHT[set] * (0.75 + 0.25 * byChance(t)) : 1e9);
       /** The trees of one square, those that are seen furthest first, as the graphics card wants them. */
@@ -81,7 +82,7 @@ export function createTrees(surfaces, growth) {
           const { wide, high, share } = kinds[of[i]], left = of[i] % 4 / 4, flip = Math.sin(t.turn) < 0, e = shapes[of[i]].egg;
           data.set([t.x, t.y, t.z, t.tall * high, // the picture is a little higher than the tree
             left + (flip ? 0.249 : 0.001), left + (flip ? 0.001 : 0.249), 0.25 + (of[i] >> 2) * 0.375 + 0.375 * (1 - share), wide * 2 / high,
-            ...t.tint, t.bush ? 1 : 0, share, seen, -1e6, e.mid / high, e.half / high, e.wide / high], i * STRIDE);
+            ...t.tint, t.bush ? 1 : 0, share, felled.has(spot(t)) ? 0.01 : seen, -1e6, e.mid / high, e.half / high, e.wide / high], i * STRIDE);
         });
         blocks.set(key(i, j), { x: (i + 0.5) * SIDE, z: (j + 0.5) * SIDE, trees: own.map(([, t]) => t), of, reach: Float32Array.from(own, ([v]) => v), data, born: -1e6, shown: -1 });
       }
@@ -133,13 +134,15 @@ export function createTrees(surfaces, growth) {
           for (let q = 0; q < slots; q++) close.setVisibleAt(q, q < found.length && (q < most ? found[q][0] <= reach + MOVED : found[q][0] < reach + MOVED));
         },
         has: t => blocks.get(key(cellOf(t.x), cellOf(t.z)))?.trees.includes(t),
+        /** The tree whose foot is here, if there is one. */
+        find: (x, z) => blocks.get(key(cellOf(x), cellOf(z)))?.trees.find(t => !t.bush && Math.hypot(t.x - x, t.z - z) < 1),
         /** One of the trees falls over: how far, and to which side of the map. */
         lean(t, tilt, dir) {
           let q = laid.get(t);
           if (q === undefined) {
             q = slots + nextLaid++ % FALLEN;
             const kind = picture(t, 0.01);
-            laid.set(t, q); seen = undefined;
+            laid.set(t, q); felled.add(spot(t)); seen = undefined;
             close.setGeometryIdAt(q, placed[kind]); close.setVisibleAt(q, true); close.setColorAt(q, colourOf(t));
           }
           if (nextLaid - FALLEN > [...laid.keys()].indexOf(t)) return; // its place has gone to a later one
@@ -147,17 +150,17 @@ export function createTrees(surfaces, growth) {
           close.setMatrixAt(q, m);
         },
         /** They all stand again. */
-        putBack() { for (const t of laid.keys()) picture(t); laid.clear(); nextLaid = 0; seen = undefined; for (let q = slots; q < all; q++) close.setVisibleAt(q, false); },
+        putBack() { felled.clear(); for (const t of laid.keys()) picture(t); laid.clear(); nextLaid = 0; seen = undefined; for (let q = slots; q < all; q++) close.setVisibleAt(q, false); },
         dispose() { pictures.dispose(); close.dispose(); },
       };
       /** Up to where the picture of a tree is seen; without it as at first. Returns its kind. */
-      function picture(t, to) { const b = blocks.get(key(cellOf(t.x), cellOf(t.z))), i = b.trees.indexOf(t); b.data[i * STRIDE + 14] = to ?? b.reach[i]; sorted = undefined; return b.of[i]; }
+      function picture(t, to) { const b = blocks.get(key(cellOf(t.x), cellOf(t.z))), i = b ? b.trees.findIndex(o => spot(o) === spot(t)) : -1; if (i < 0) return ids.indexOf(t.kind); b.data[i * STRIDE + 14] = to ?? b.reach[i]; sorted = undefined; return b.of[i]; }
       function colourOf(t) { return c.set(t.tint[0], t.tint[1], t.tint[2], Math.round(t.tint[3] * 2) / 2 + (t.bush ? 0.25 : 0)); }
       /** Which trees are real shapes. */
       function choose(x, y, ex, ey, wx, wy) {
         seen = [x, y, ex, ey, wx, wy]; uTreesSee.value.set(ex, ey, wx, wy);
         found = []; const ahead = t => { const dx = t.x - ex, dy = t.z - ey; return (dx * wx + dy * wy) / Math.max(Math.hypot(dx, dy), 0.01) > SIDEWAYS; };
-        for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const own = blocks.get(key(cellOf(x) + a, cellOf(y) + b)); if (own) own.trees.forEach((t, i) => { if (laid.has(t)) return; const far = Math.hypot(t.x - x, t.z - y), d = far / (t.bush ? BUSHES : 1); if (d < farthest + MOVED && (far < ROUND || !wx && !wy || ahead(t))) found.push([d, t, own.of[i]]); }); }
+        for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const own = blocks.get(key(cellOf(x) + a, cellOf(y) + b)); if (own) own.trees.forEach((t, i) => { if (felled.size && felled.has(spot(t))) return; const far = Math.hypot(t.x - x, t.z - y), d = far / (t.bush ? BUSHES : 1); if (d < farthest + MOVED && (far < ROUND || !wx && !wy || ahead(t))) found.push([d, t, own.of[i]]); }); }
         found.sort((p, q) => p[0] - q[0]);
         for (let q = 0; q < slots && q < found.length; q++) {
           const [, t, kind] = found[q];

@@ -64,8 +64,8 @@ function toGeometry(points) {
   return new BufferGeometry().setAttribute('position', new BufferAttribute(position, 3)).setAttribute('normal', new BufferAttribute(normal, 3)).setAttribute('phase', new BufferAttribute(phase, 1)).setAttribute('tint', new BufferAttribute(tint, 4));
 }
 
-/** land, objects, dressing, parked, forests: of the track, each can give away a thing of its own. texts: the mesh with what is written on boards. trees: all of them; list: the parked trucks. simple: the trees are part of the land. */
-export function createDebris({ group, land, objects, dressing, parked, forests, texts, trees = [], list = [], simple, material, height }) {
+/** land, objects, dressing, parked, forests: of the track, each can give away a thing of its own. texts: the mesh with what is written on boards. trees: all of them, or nothing where their number has no end; list: the parked trucks. simple: the trees are part of the land. */
+export function createDebris({ group, land, objects, dressing, parked, forests, texts, trees, list = [], simple, material, height }) {
   const things = new Map(), sheets = new Map(), now = new Matrix4(), back = new Matrix4(), rel = new Matrix4(), v = new Vector3(), one = new Vector3(1, 1, 1), at = new Vector3(), q = new Quaternion();
   let mesh, of, used = 0, squares;
 
@@ -105,6 +105,7 @@ export function createDebris({ group, land, objects, dressing, parked, forests, 
     for (const a of [P, N]) { a.addUpdateRange((from + first) * 3, count * 3); a.needsUpdate = true; }
   }
   const treeAt = L => {
+    if (!trees) { for (const f of forests) { const t = f.find(L.x, L.y); if (t) return t; } return undefined; }
     if (!squares) { squares = new Map(); for (const t of trees) if (!t.bush) { const k = `${Math.floor(t.x / 60)} ${Math.floor(t.z / 60)}`; if (squares.has(k)) squares.get(k).push(t); else squares.set(k, [t]); } }
     let best, near = NEAR_TREE;
     for (const a of [-60, 0, 60]) for (const b of [-60, 0, 60]) for (const t of squares.get(`${Math.floor((L.x + a) / 60)} ${Math.floor((L.y + b) / 60)}`) || []) { const d = Math.hypot(t.x - L.x, t.z - L.y); if (d < near) { near = d; best = t; } }
