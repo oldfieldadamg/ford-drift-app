@@ -1,4 +1,4 @@
-// Trucks that stand around in the off-road park: the small copies of the models that race opponents have, too. They come a moment after the track; until then their places are empty, but solid.
+// Cars that stand around, trucks in the off-road park and the pits of Michigan Central: the small copies of the models that race opponents have, too. They come a moment after the track; until then their places are empty, but solid.
 import { loadSmall } from '../core/load.js';
 import { standing } from './contact.js';
 import { createOthers } from './others.js';
@@ -11,13 +11,13 @@ export function createParked(list) {
   let cars, gone = false;
   Promise.all(ids.map(id => loadSmall(id))).then(models => {
     if (gone) return;
-    others.build(Object.fromEntries(ids.map((id, i) => [id, models[i]])), list.length);
+    others.build(Object.fromEntries(ids.map((id, i) => [id, models[i]])), list.length, true);
     cars = list.map(p => ({ id: p.id, colour: p.colour, braking: false, cgHeight: 5, dims: models[ids.indexOf(p.id)].meta.dims, pose: standing(p) }));
   }).catch(e => console.info('Nobody has parked', e));
   return {
     meshes: [others.group, shade.mesh],
     /** at: { x, y } of the player. */
-    update(at) { if (cars) { others.update(cars, at, 0.5, 2); shade.update(cars, at); } },
+    update(at) { if (cars) { others.update(cars, at, 0.5, 2, 600); shade.update(cars, at); } },
     setEnv(map) { others.setEnv(map); },
     dispose() { gone = true; others.build({}, 0); shade.dispose(); },
   };

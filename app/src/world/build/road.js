@@ -50,7 +50,7 @@ export function buildRoads(X){
   const paint=X.look&&X.look.paint; // bands of colour outside the corners, as far as the edge counts as road
   if(paint)for(const sd of [-1,1])paint.forEach((c,k)=>{const b=14/paint.length,o=sd*(hw+b*k),e=o+sd*b;ribbon(Math.min(o,e),Math.max(o,e),onTop(T,0.5),i=>kerbOn(i)&&R.kap[i]*sd<0?c:null,8);});
   // edge lines + centre dashes, which no real circuit has
-  if(!DS){ribbon(hw-12,hw-7,onTop(T,0.6),i=>masked(R,ri,i,hw-9,hw)?null:[.92,.92,.92],8);ribbon(-hw+7,-hw+12,onTop(T,0.6),i=>masked(R,ri,i,-hw+9,hw)?null:[.92,.92,.92],8);}
+  if(!DS&&!X.site){ribbon(hw-12,hw-7,onTop(T,0.6),i=>masked(R,ri,i,hw-9,hw)?null:[.92,.92,.92],8);ribbon(-hw+7,-hw+12,onTop(T,0.6),i=>masked(R,ri,i,-hw+9,hw)?null:[.92,.92,.92],8);}
   if(TG&&TG.centre==='yellow')ribbon(-2.2,2.2,onTop(T,0.6),i=>!masked(R,ri,i,0,hw)?[.92,.72,.18]:null,8); // solid yellow: no overtaking
   else if(TG)ribbon(-1.4,1.4,onTop(T,0.6),i=>(i%12<6&&!masked(R,ri,i,0,hw))?[.92,.92,.92]:null,8); // one-way: white lane line
   else if(!DS&&!X.look)ribbon(-1.6,1.6,onTop(T,0.6),i=>(i%7<3&&!masked(R,ri,i,0,hw))?(ri?[.95,.55,.15]:[.9,.78,.3]):null,8);

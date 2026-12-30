@@ -8,6 +8,9 @@ export const CLOSE = 'close ', ROUGH = 'rough '; // the same ground twice, for a
 export const DISTANT = 'distant '; // the park has it a third time, in even larger squares, for beyond 300 m
 export const PLAIN = 'plain '; // ground whose squares are large already: drawn as it is from everywhere
 export const HORIZON = 'horizon '; // and a fourth time, for beyond 900 m
+export const TINY = 'tiny '; // blocks of leaves and flowers in beds, only near the car
+export const LOW = 'low '; // more of them, up to a medium distance
+export const MARKS = 'marks '; // cracks and rubber on a large flat place: ground to the tyres, not drawn far away
 export const SMALL = 'small '; // blocks of guard rails and posts, too thin to see from afar
 
 class Bytes {

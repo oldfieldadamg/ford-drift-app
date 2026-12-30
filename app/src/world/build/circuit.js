@@ -6,11 +6,15 @@ import { elevAt, terrainAt } from '../../physics/terrain.js';
 import { roadQuery } from '../../physics/track.js';
 import { clamp, mulberry } from '../../physics/util.js';
 import { capBeg, capEnd } from './capture.js';
+import { buildBurnYard } from './burnyard.js';
+import { buildCentral, coreOf } from './central.js';
 import { CLOSE, FAR, ROUGH, SMALL } from './chunks.js';
+import { growConcourse, layConcourse, openConcourse, raiseConcourse } from './concourse.js';
 import { METRE as PERSON } from './people.js';
 import { buildRoads } from './road.js';
 import { v26Scene } from './roadside.js';
 import { triangles } from './touge.js';
+import { buildTown, drawFront, drawStreet, frontOf, openTown, shopOf } from './town.js';
 import { hash, patches } from './woods.js';
 
 const METRE = 10.17, U = 20, TOP = 12, LEAST = 1, ROUGH_CELLS = 4; // the smallest square of the ground is 2 m, 8 m where it is far from the camera, the whole of it 8 km wide
@@ -35,7 +39,11 @@ function buildLand(X, land, lane, woods) {
   const high = (i, j) => { const k = key(i, j); const known = heights[+rough]; let h = known.get(k); if (h === undefined) known.set(k, h = low(X_(i), Z_(j))); return h; };
   const plain = new Map(), flat = (i, j) => { const k = key(i, j); let h = plain.get(k); if (h === undefined) plain.set(k, h = elevAt(T, X_(i), Z_(j))); return h; };
   const bent = (i, j, s, miss) => { const h = s / 2, a = flat(i, j), b = flat(i + s, j), c = flat(i, j + s), f = flat(i + s, j + s); return Math.abs(flat(i + h, j + h) - (a + b + c + f) / 4) > miss || Math.abs(flat(i + h, j) - (a + b) / 2) > miss || Math.abs(flat(i, j + h) - (a + c) / 2) > miss || Math.abs(flat(i + s, j + h) - (b + f) / 2) > miss || Math.abs(flat(i + h, j + s) - (c + f) / 2) > miss; };
-  const visit = (i, j, s) => {
+  const core = coreOf(T), visit = (i, j, s) => {
+    if (core && X_(i) < core[2] && X_(i + s) > core[0] && Z_(j) < core[3] && Z_(j + s) > core[1]) { // central.js draws this rectangle
+      if (X_(i) >= core[0] && X_(i + s) <= core[2] && Z_(j) >= core[1] && Z_(j + s) <= core[3]) return;
+      const q = s / 2; visit(i, j, q); visit(i + q, j, q); visit(i, j + q, q); visit(i + q, j + q, q); return;
+    }
     const h = s / 2, x = X_(i + h), z = Z_(j + h), reach = s * U * 0.71, m = away(x, z), d = m - reach;
     if (m + reach < (rough ? -40 : -26)) return; // under the road
     let more = s > 256;
@@ -56,7 +64,7 @@ function buildLand(X, land, lane, woods) {
   const looks = new Map(), look = (x, z, kind) => {
     const k = `${x},${z},${kind}`; let v = looks.get(k); if (v) return v;
     const w = clamp(away(x, z) / 16, 12, 400), dx = elevAt(T, x + w, z) - elevAt(T, x - w, z), dz = elevAt(T, x, z + w) - elevAt(T, x, z - w), l = Math.hypot(dx, 2 * w, dz), n = [-dx / l, 2 * w / l, -dz / l];
-    let colour = COLOURS[kind];
+    let colour = kind === 4 && X.pave ? X.pave(x, z) : COLOURS[kind]; if (!kind && X.lawn?.(x, z)) colour = [0.24, 0.42, 0.13];
     if (!colour) {
       const d = away(x, z), mown = clamp(1 - (d - 40) / 160, 0, 1), p = patches(x / 260, z / 260, 71);
       colour = mix(mix(mix(E.ground, E.runoff, mown), floor, woods(x, z) * (1 - mown * 0.8)), rock, clamp((0.8 - n[1]) / 0.2, 0, 1) * 0.7).map(c => c * (0.93 + 0.14 * p));
@@ -143,9 +151,9 @@ function keepOff({ T, hw }) {
 
 /** Pit lane, paddock and public roads, built flat for flush() to lift. */
 function drawLanes(X, lanes) {
-  const { T, main, E } = X, colours = [E.asphalt.map(v => v * 1.15), E.asphalt.map(v => v * 1.03), [0.5, 0.44, 0.34]];
+  const { T, main, E } = X, colours = [E.asphalt.map(v => v * (T.cruise ? 1.05 : 1.15)), T.circuit.core?.yard ? [0.35, 0.35, 0.355] : E.asphalt.map(v => v * 1.03), [0.5, 0.44, 0.34], [0.66, 0.65, 0.62]];
   lanes.forEach(({ kind, half, line }, k) => {
-    const y = (kind === 1 ? 0.18 : 0.5) + kind * 0.03 + (k % 5) * 0.012, n = line.length, side = i => { const a = line[Math.max(0, i - 1)], b = line[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; }, c = colours[kind], m = kind === 2 ? 11 : 12;
+    const y = (kind === 1 ? 0.18 : 0.5) + kind * 0.03 + (k % 5) * 0.012, n = line.length, side = i => { const a = line[Math.max(0, i - 1)], b = line[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; }, c = colours[kind], m = kind === 3 ? 7 : kind === 2 ? 11 : 12;
     // white lines along the pit lane, not where it meets the track, and no scraps of them
     const lined = [-1, 1].map(s => { const on = line.map((p, i) => { const q = side(i); return kind === 1 && half > 30 && roadQuery(null, T, p[0] + q[0] * s * half, p[1] + q[1] * s * half, 200).d >= X.hw + 14; }); for (let i = 0; i < n; i++) if (on[i] && !on[i - 1]) { let j = i, l = 0; while (on[j + 1]) { l += Math.hypot(line[j + 1][0] - line[j][0], line[j + 1][1] - line[j][1]); j++; } if (l < 200) on.fill(false, i, j + 1); i = j; } return on; });
     let was = side(0);
@@ -172,16 +180,17 @@ function drawBuildings(X) {
   const { T, main, rec } = X;
   for (const [tall, kind, flat] of X.map.buildings) {
     const p = pairs(flat), n = p.length, h = p.map(q => elevAt(T, ...q)), base = Math.min(...h) - 8, top = Math.max(...h) * 0.5 + (Math.min(...h) + tall / 10 * METRE) * 0.5 + tall / 20 * METRE, turn = p.reduce((v, a, i) => v + a[0] * p[(i + 1) % n][1] - p[(i + 1) % n][0] * a[1], 0) > 0 ? 1 : -1;
-    const luck = hash(p[0][0], p[0][1], 91), size = Math.abs(p.reduce((v, a, i) => v + a[0] * p[(i + 1) % n][1] - p[(i + 1) % n][0] * a[1], 0)) / 2 / METRE ** 2, wall = kind === 3 ? [0.66, 0.68, 0.7] : WALLS[Math.floor(luck * WALLS.length)], roof = ROOFS[Math.floor(hash(p[0][0], p[0][1], 92) * ROOFS.length)], open = kind === 1, home = !kind && size < 260 && n === 4 && tall < 90;
-    const eaves = home ? top - 0.28 * (top - base) : top;
+    const luck = hash(p[0][0], p[0][1], 91), size = Math.abs(p.reduce((v, a, i) => v + a[0] * p[(i + 1) % n][1] - p[(i + 1) % n][0] * a[1], 0)) / 2 / METRE ** 2, shop = T.cruise && size > 90 && shopOf(X, p, kind, turn), wall = shop ? frontOf(...p[0]) : kind === 3 ? [0.66, 0.68, 0.7] : WALLS[Math.floor(luck * WALLS.length)], roof = ROOFS[Math.floor(hash(p[0][0], p[0][1], 92) * ROOFS.length)], open = kind === 1, home = !shop && !kind && size < 260 && n === 4 && tall < 90;
+    const eaves = home ? top - 0.28 * (top - base) : top, plain = X.site && roadQuery(null, T, ...p[0], 2600).d >= 2600; // 250 m from the lap nobody sees a window
     for (let i = 0; i < n; i++) {
       const a = p[i], b = p[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = (b[1] - a[1]) / l * turn, nz = -(b[0] - a[0]) / l * turn, quad = (y0, y1, c, m, out = 0) => { const q = [[a[0] + nx * out, y0, a[1] + nz * out], [b[0] + nx * out, y0, b[1] + nz * out], [b[0] + nx * out, y1, b[1] + nz * out], [a[0] + nx * out, y1, a[1] + nz * out]]; main.quad(...(turn > 0 ? [q[1], q[0], q[3], q[2]] : q), c, m, [nx, 0, nz]); };
       if (open) { main.box(a[0], (base + top) / 2, a[1], 3, top - base, 3, [0.5, 0.52, 0.55], 0, heading(a, b)); quad(top - 5, top, [0.8, 0.8, 0.8], 0); continue; }
-      quad(base, eaves, wall, kind === 3 ? 3 : 0);
+      quad(base, eaves, wall, kind === 3 && !shop ? 3 : 0);
+      if (shop?.edge === i) { drawFront(X, a, b, Math.max(h[i], h[(i + 1) % n]), eaves, [nx, nz]); quad(eaves - 5, eaves + 4, roof.map(v => v * 0.8), 0, 1); continue; }
       const floors = Math.max(1, Math.round((eaves - Math.max(...h)) / 33)), g = Math.max(h[i], h[(i + 1) % n]);
-      if (l > 40 && kind !== 2 && kind !== 3) for (let f = 0; f < floors; f++) { const y = g + (eaves - g) * (f + 0.35) / floors, up = (eaves - g) / floors * 0.42, long = l > 160, m = long ? 1 : Math.max(1, Math.floor(l / 38)); for (let w = 0; w < m; w++) { const u0 = long ? 14 / l : (w + 0.22) / m, u1 = long ? 1 - 14 / l : (w + 0.78) / m, W = (u, yy) => [a[0] + (b[0] - a[0]) * u + nx * 0.4, yy, a[1] + (b[1] - a[1]) * u + nz * 0.4], q = [W(u0, y), W(u1, y), W(u1, y + up), W(u0, y + up)]; main.quad(...(turn > 0 ? [q[1], q[0], q[3], q[2]] : q), [0.17, 0.21, 0.25], long ? 14 : 4, [nx, 0, nz]); } }
+      if (l > 40 && !(plain && home) && kind !== 2 && kind !== 3 && !(shop && tall < 80)) for (let f = 0; f < floors; f++) { const y = g + (eaves - g) * (f + 0.35) / floors, up = (eaves - g) / floors * 0.42, long = l > 160 || plain, m = long ? 1 : Math.max(1, Math.floor(l / 38)); for (let w = 0; w < m; w++) { const u0 = long ? 14 / l : (w + 0.22) / m, u1 = long ? 1 - 14 / l : (w + 0.78) / m, W = (u, yy) => [a[0] + (b[0] - a[0]) * u + nx * 0.4, yy, a[1] + (b[1] - a[1]) * u + nz * 0.4], q = [W(u0, y), W(u1, y), W(u1, y + up), W(u0, y + up)]; main.quad(...(turn > 0 ? [q[1], q[0], q[3], q[2]] : q), [0.17, 0.21, 0.25], long ? 14 : 4, [nx, 0, nz]); } }
       if (kind === 2) { const m = Math.max(1, Math.round(l / 45)); if (l > 60) for (let w = 0; w < m; w++) { const W = (u, yy) => [a[0] + (b[0] - a[0]) * u + nx * 0.4, yy, a[1] + (b[1] - a[1]) * u + nz * 0.4], q = [W((w + 0.12) / m, g), W((w + 0.88) / m, g), W((w + 0.88) / m, g + (eaves - g) * 0.72), W((w + 0.12) / m, g + (eaves - g) * 0.72)]; main.quad(...(turn > 0 ? [q[1], q[0], q[3], q[2]] : q), [0.28, 0.3, 0.33], 3, [nx, 0, nz]); } }
-      else if (!home) quad(eaves - 5, eaves + 4, roof.map(v => v * 0.8), 0, 1);
+      else if (!home && !plain) quad(eaves - 5, eaves + 4, roof.map(v => v * 0.8), 0, 1);
     }
     if (home) { // a gable along the longer side
       const l0 = Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]), l1 = Math.hypot(p[2][0] - p[1][0], p[2][1] - p[1][1]), [a, b, c, d] = l0 >= l1 ? p : [p[1], p[2], p[3], p[0]], m = (q, r) => [(q[0] + r[0]) / 2, top + 2, (q[1] + r[1]) / 2], e = q => [q[0], eaves - 1, q[1]], r0 = m(a, d), r1 = m(b, c), both = (...t) => main.tri(...t, roof, 0);
@@ -222,6 +231,17 @@ function drawStands(X) {
   }
 }
 
+/** Piles of five black tyres, drawn on the side of the road and from above: every tyre is wider and lighter toward its top, which parts them with few triangles, because a track has 2,800 piles. n: toward the road. */
+function stacks(main, at, k, count, n) {
+  const a0 = Math.atan2(n[1], n[0]), rim = [0, 1, 2, 3].map(i => a0 + (i / 3 - 0.5) * 3.3), dark = [0.018, 0.018, 0.02], light = [0.1, 0.1, 0.105], side = [Math.cos(a0 + 1.57) * 3.2, Math.sin(a0 + 1.57) * 3.2];
+  for (let t = 0; t < count; t++) {
+    const [x, z] = at(k + (t + 0.5) / count, 3), turn = ((t * 7) % 5 - 2) * 0.13, V = (j, q, y, c) => { const e = rim[j] + turn; return [[x + Math.cos(e) * q, y, z + Math.sin(e) * q], [Math.cos(e), 0.1, Math.sin(e)], c, 0]; };
+    for (let r = 0; r < 5; r++) for (let i = 0; i < 3; i++) { const y0 = r * 2.15, y1 = y0 + 2.15, a = V(i, 2.9, y0, dark), b = V(i + 1, 2.9, y0, dark), c = V(i + 1, 3.4, y1, light), d = V(i, 3.4, y1, light); for (const v of [a, c, b, a, d, c]) main.v(...v); }
+    const P = (u, w) => [x + side[0] * u + Math.cos(a0) * w, 10.75, z + side[1] * u + Math.sin(a0) * w]; main.quad(P(-1, -2.6), P(1, -2.6), P(0.72, 2.9), P(-0.72, 2.9), dark, 0, [0, 1, 0]);
+    const B = (u, y) => { const p = P(u, -2.6); p[1] = y; return p; }; main.quad(B(1, 0), B(-1, 0), B(-1, 10.75), B(1, 10.75), dark, 0, [-Math.cos(a0), 0, -Math.sin(a0)]); // seen from behind
+  }
+}
+
 /** Walls, rails, fences, tyres and hedges, built flat for flush() to lift. What a car hits is one box for each straight piece. */
 function drawWalls(X) {
   const { T, main, rec } = X, far = (x, z) => roadQuery(null, T, x, z, 600).d, post = [0.55, 0.56, 0.58];
@@ -240,8 +260,10 @@ function drawWalls(X) {
           const c = [0.74, 0.74, 0.71];
           face(k, 0, -3, 0, 10, c, 7, [-nx, 0, -nz]); face(k, 0, 10, 3, 10, c, 7, [0, 1, 0]); face(k, 3, -3, 3, 10, c, 7, [nx, 0, nz]);
         } else if (kind === 1) {
-          for (const y of [3.4, 7]) face(k, 0, y, 0.5, y + 2.7, [0.5, 0.51, 0.52], 10, [-nx * 0.95, 0.3, -nz * 0.95]);
-          face(k + 0.49, 0.8, -2, 0.8, 9, post, 10, [-nx, 0, -nz], 0.02);
+          for (const y of X.site ? [1.5, 4.7, 7.9] : [3.4, 7]) face(k, 0, y, 0.5, y + 2.7, X.site ? [0.46, 0.51, 0.54] : [0.5, 0.51, 0.52], 10, [-nx * 0.95, 0.3, -nz * 0.95]);
+          face(k + 0.49, 0.8, -2, 0.8, X.site ? 11 : 9, post, 10, [-nx, 0, -nz], 0.02);
+          if (X.site) for (const y of [1.5, 4.7, 7.9]) face(k, 1, y, 0.9, y + 2.7, [0.4, 0.45, 0.48], 10, [nx, 0, nz]);
+        } else if (kind === 3 && X.site) { stacks(main, at, k, Math.max(1, Math.round(l / m / 6.6)), [-nx, -nz]);
         } else if (kind === 3) {
           const n = Math.max(1, Math.round(l / m / 6.6)); for (let t = 0; t < n; t++) { const q = at(k + (t + 0.5) / n, 3); main.lathe([[3.3, 0], [3.3, 9.5], [0, 9.5]], 7, (t >> 1) % 2 ? [0.85, 0.85, 0.86] : [0.07, 0.07, 0.08], 0, q[0], 0, q[1]); }
         } else if (kind === 4) { const c = [0.16, 0.25, 0.1]; face(k, -4, -2, -3, 15, c, 0, [-nx, 0.3, -nz]); face(k, -3, 15, 3, 15, c, 0, [0, 1, 0]); face(k, 4, -2, 3, 15, c, 0, [nx, 0.3, nz]); }
@@ -263,12 +285,18 @@ function woodsOf({ trees: g }) {
   };
 }
 
+/** In a town: would the crown of a tree stand in a wall, a sign, a traffic light or a street lamp, or a low one over the road? r: its radius, d: from the trunk to the road. */
+function inTheWay(X, x, z, r, d) {
+  const near = (px, pz, more) => Math.hypot(px - x, pz - z) < r + more;
+  return d < r || X.poles.some(p => near(p[0], p[1], 32)) || X.signals.some(l => near(l[0], l[2], 4)) || X.boards.some(({ corners: [a, b] }) => near((a[0] + b[0]) / 2, (a[2] + b[2]) / 2, Math.hypot(a[0] - b[0], a[2] - b[2]) / 2)) || X.lamps.some(p => near(p[0], p[1], 26)) || X.inWall(x, z, r * 0.85);
+}
+
 const MOST = 20000;
 /** Trees where the measured tree heights show them, of the kinds of the region and as tall. */
 function plant(X, wood, free) {
   const { T, hw, main, grove } = X, spots = [], away = (x, z) => roadQuery(null, T, x, z, Infinity).d - hw;
   wood.each((x, z, tall, dense, G) => {
-    const d = away(x + G / 2, z + G / 2), n = dense ? (d < 350 ? 2.6 : d < 900 ? 1.7 : d < 2200 ? 0.9 : d < 4500 ? 0.4 : 0.22) : d < 2200 ? 0.9 : 0.35;
+    const d = away(x + G / 2, z + G / 2), n = (T.circuit.core ? 1.9 : 1) * (dense ? (d < 350 ? 2.6 : d < 900 ? 1.7 : d < 2200 ? 0.9 : d < 4500 ? 0.4 : 0.22) : d < 2200 ? 0.9 : 0.35); // the films of Michigan Central show about twice as many as one tree for each square of the tree heights
     for (let k = 0; k < n; k++) if (hash(x, z, 100 + k) < n - k) spots.push([Math.round(x + G * hash(x, z, 110 + k)), Math.round(z + G * hash(x, z, 120 + k)), tall * (0.72 + 0.34 * hash(x, z, 130 + k)), d]);
   });
   const thin = Math.min(1, MOST / Math.max(1, spots.length)), own = spots.filter(([x, z, , d]) => (d < 400 || hash(x, z, 140) < thin) && free(x, z, d < 60 ? 14 : 8));
@@ -279,6 +307,7 @@ function plant(X, wood, free) {
   }
   const pick = (list, u) => { for (const k of list) { if (u <= k[1]) return k; u -= k[1]; } return list[0]; };
   for (const [x, z, tall, d] of own) {
+    if (T.cruise && inTheWay(X, x, z, tall * METRE * 0.34, tall < 9 ? d : 1e3)) continue;
     const y = elevAt(T, x, z), g = 0.8 + 0.32 * hash(x, z, 2);
     if (tall >= 4.2 && d < 3000 && edgeAt(T, x, z) < 340) X.trunks.push([x, z, 3]);
     if (!X.groves) { const h = tall * METRE, c = [0.17 * g, 0.29 * g, 0.12 * g]; if (d < 1500) main.lathe([[h * 0.3, h * 0.18], [h * 0.36, h * 0.45], [0, h]], 5, c, 0, x, y, z); continue; }
@@ -320,17 +349,23 @@ function tilt(T, a) {
 /** X: from scene.js. */
 export function buildCircuit(X) {
   const { T, main, rec, chunks } = X, land = T.circuit.map, lane = laneEdge(T), wood = woodsOf(T.circuit), lift = layer => { tilt(T, main.a); chunks.add(main.a, T, layer); main.a.length = 0; };
-  rec.off++; X.map = keepOff(X); bridge(X);
+  rec.off++; X.map = keepOff(X); bridge(X); if (T.circuit.site) openConcourse(X);
+  if (T.circuit.core?.lawn) { const l = T.circuit.core.lawn.map(pairs); X.lawn = (x, z) => l.some(p => inPolygon(p, x, z)); }
   buildLand(X, land, lane, wood.woods);
-  drawRoad(X); lift(() => CLOSE); drawRoad(X, 4); lift(() => ROUGH);
-  buildRoads(X); drawLanes(X, lanesOf(T)); drawBoards(X); v26Scene(X); lift();
+  if (T.circuit.core) { X.triangles = triangles; (T.circuit.core.yard ? buildBurnYard : buildCentral)(X, X.flushWide); drawLanes(X, lanesOf(T)); lift(); v26Scene(X); X.onGround(main.a); X.flushWide(); } else {
+    const road = T.cruise ? drawStreet : drawRoad;
+    road(X); lift(() => CLOSE); road(X, 4); lift(() => ROUGH);
+    if (T.cruise) openTown(X); else buildRoads(X);
+    drawLanes(X, lanesOf(T)); if (T.cruise) buildTown(X); else { drawBoards(X); v26Scene(X); } if (X.site) layConcourse(X); lift();
+  }
   drawWalls(X); lift(() => SMALL);
-  drawBridge(X); drawBuildings(X); drawStands(X); drawWater(X); X.flushWide();
+  drawBridge(X); drawBuildings(X); drawStands(X); drawWater(X); if (X.site) raiseConcourse(X); X.flushWide();
   const spots = new Set(), mark = (x, z) => spots.add(`${Math.floor(x / 24)},${Math.floor(z / 24)}`);
   for (const b of rec.b) { const c = Math.cos(b[4]), s = Math.sin(b[4]); for (let u = -b[2]; u <= b[2]; u += 14) for (let v = -b[3]; v <= b[3]; v += 14) mark(b[0] + u * c + v * s, b[1] - u * s + v * c); }
   for (const [, , flat] of X.map.buildings) { const p = pairs(flat), xs = p.map(q => q[0]), zs = p.map(q => q[1]); for (let x = Math.min(...xs); x < Math.max(...xs); x += 20) for (let z = Math.min(...zs); z < Math.max(...zs); z += 20) if (inPolygon(p, x, z)) mark(x, z); }
   const clear = (x, z) => [-9, 9].every(u => [-9, 9].every(v => !spots.has(`${Math.floor((x + u) / 24)},${Math.floor((z + v) / 24)}`)));
+  X.inWall = (x, z, r) => [0, 1, 2, 3, 4, 5, 6, 7].some(k => spots.has(`${Math.floor((x + r * Math.cos(k * Math.PI / 4)) / 24)},${Math.floor((z + r * Math.sin(k * Math.PI / 4)) / 24)}`));
   X.free = (x, z, room = 0) => roadQuery(null, T, x, z, 400).d > X.hw + 12 + room && clear(x, z) && lane(x, z, 90) > 4 + room * 0.4 && land.at(x, z) === 0;
-  plant(X, wood, X.free); X.flushWide();
+  plant(X, wood, X.free); if (X.site) growConcourse(X); X.flushWide();
   rec.off--;
 }

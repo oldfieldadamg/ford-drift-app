@@ -14,6 +14,9 @@ import { prepTrack, trackQuery } from '../app/src/physics/track.js';
 import { mulberry } from '../app/src/physics/util.js';
 import * as countryside from '../app/src/world/build/countryside.js';
 import { openPark, openSurveyed } from '../app/src/world/build/door.js';
+import { PIECES } from '../app/src/world/build/event.js';
+import { NEAR_YARD } from '../app/src/world/build/burnyard.js';
+import { PIECES as TODAY } from '../app/src/world/build/today.js';
 import { buildWorld } from '../app/src/world/build/scene.js';
 import { besideCreek } from '../app/src/world/build/rockies.js';
 import * as park from '../app/src/world/build/park.js';
@@ -49,7 +52,7 @@ export const TRACKS = {
   brands: only('gb', { country: 'kent' }), lydden: only('gb', { country: 'kent', big: ['gb/marquee', 'gb/bus'] }),
   spa: only('eu', { country: 'ardennes', far: WAFFLES, flags: ['be', 'de'], stalls: ['eu/frites', 'eu/waffles', 'circuit/loos'] }), zandvoort: only('eu', { country: 'dunes', far: WAFFLES, flags: ['nl', 'orange'], big: ['eu/concrete', 'eu/pagodas', 'circuit/screen'], stalls: ['eu/frites', 'eu/waffles', 'circuit/loos'] }),
   nurb: only('eu', { country: 'eifel', flags: ['de', 'de'] }), rbring: only('eu', { country: 'styria', flags: ['at', 'de'], big: ['eu/alp', 'eu/pagodas', 'circuit/screen'] }),
-  laguna: only('us', { country: 'monterey' }), roadatlanta: only('us', { country: 'georgia' }), fair: only('us', { step: 0.7 }), depot: only('us', { step: 0.7 }), ridge: only('us', { step: 0.7 }), ddc: only('us', { country: 'dearborn', bare: true }),
+  laguna: only('us', { country: 'monterey' }), roadatlanta: only('us', { country: 'georgia' }), fair: only('us', { step: 0.7 }), depot: only('us', { step: 0.7 }), ridge: only('us', { step: 0.7 }), ddc: only('us', { country: 'dearborn', bare: true }), mcentral: only('us', { country: 'corktown', central: true }), mctoday: only('us', { country: 'corktown', central: true }), burnyard: only('us', { country: 'irwindale', yard: true }), m1concourse: only('us', { country: 'pontiac', bare: true }),
   ebisuminami: { region: 'jp', minami: true }, rocktrail: { region: 'desert', desert: true }, park: { region: 'desert', rockies: true },
 };
 
@@ -156,7 +159,7 @@ function mapped(key, plan) {
   }
   start.some(i => behind('circuit/screen', i + 40, 1, 90, 420) || behind('circuit/screen', i + 40, -1, 90, 420));
   // lorries, tents and stalls: in the paddock, on the asphalt around the pits
-  const land = T.circuit.map, lane = laneEdge(T, 1), rows = [];
+  const land = T.circuit.map, lane = laneEdge(T, [1]), rows = [];
   for (let i = -70; i <= 110; i += 7) for (const side of [-1, 1]) for (let o = 250; o < 1500; o += 45) { const [x, y, t] = at(i, 0, side * (hw + o)); if (land.off(4, x, y) < -40 && lane(x, y) > 60) rows.push([x, y, Math.atan2(-t[1], t[0]), o]); }
   rows.sort((a, b) => a[3] - b[3]);
   const paddock = ['circuit/lorry', 'circuit/lorry-dark', 'circuit/lorry', 'circuit/canopy-white', 'circuit/lorry-dark', 'circuit/canopy-red', 'circuit/canopy-blue', ...R.stalls];
@@ -250,12 +253,26 @@ const SITES = [
   ['miners-house', 'steps 165 14', { room: 50, most: 3 }], ['shaft-house', 'steps 225 -18', { room: 30, most: 3 }], ['headframe', 'steps 262 22', { room: 30, most: 3 }], ['boiler', 'steps 200 9', { room: 12 }], ['cabin-logs', 'steps 70 14', { room: 30, most: 2.4 }], ['tram-tower', 'steps 330 16', { room: 24, most: 4 }], ['waste', 'steps 250 -40', { drop: 9, room: 30, most: 7 }],
   ['cabin-logs', 'falls 300 14', { room: 30, most: 2.4 }], ['cart', 'falls 150 6', { room: 8 }],
 ];
+/** Michigan Central: the pits of the drift event on the two park roads, by hand after the drone films. The list is in world/build/event.js, with the cars, trailers and people between them. */
+function central(key) {
+  const Y = yard(key, 'corktown'), [ox, oz] = Y.T.circuit.core.origin, at = (e, n) => [ox + (e - 0.29) * METRE, oz - (n + 0.57) * METRE];
+  for (const [what, e, n, a] of key === 'mctoday' ? TODAY : PIECES) if (!put(what, ...at(e, n), a)) console.log(`  ${key}: no room for ${what} at ${e.toFixed(0)}, ${n.toFixed(0)}`);
+  function put(what, x, y, a) { return Y.put(what, x, y, a, { room: -1e9, slope: 2, sink: 0.04 }); }
+  return Y;
+}
+
+/** The Burn Yard: what the aerial pictures of 2020 show around it. [piece, east, north, turn] as traced on the picture, 3.2 m and 14 m from the map. */
+function burnYard() {
+  const Y = yard('burnyard', 'irwindale'), [ox, oz] = Y.T.circuit.core.origin;
+  for (const [what, e, n, a] of NEAR_YARD) if (!Y.put(what, ox + (e - 3.2) * METRE, oz - (n - 14) * METRE, a, { room: -1e9, slope: 2, sink: 0.04 })) console.log(`  burnyard: no room for ${what} at ${e}, ${n}`);
+  return Y;
+}
 
 const asked = process.argv.slice(2);
 fs.mkdirSync(file('venues'), { recursive: true });
 for (const [key, plan] of Object.entries(TRACKS)) {
   if (asked.length && !asked.includes(key)) continue;
-  const { venue } = plan.desert ? desert() : plan.rockies ? rockies() : plan.minami ? minami() : sim.TRACK_DEFS[key].circuit ? mapped(key, plan) : circuit(key, plan), sets = [...new Set(venue.names.map(n => n.split('/')[0]))], out = { region: plan.region, sets: plan.rockies ? sets : plan.region === 'desert' ? ['desert'] : [...new Set([...sets, plan.region])], ...(Array.isArray(plan.flags) && { flags: { eu1: plan.flags[0], eu2: plan.flags[1] } }), ...venue };
+  const { venue } = plan.desert ? desert() : plan.rockies ? rockies() : plan.minami ? minami() : plan.central ? central(key) : plan.yard ? burnYard() : sim.TRACK_DEFS[key].circuit ? mapped(key, plan) : circuit(key, plan), sets = [...new Set(venue.names.map(n => n.split('/')[0]))], out = { region: plan.region, sets: plan.rockies ? sets : plan.region === 'desert' ? ['desert'] : [...new Set([...sets, plan.region])], ...(Array.isArray(plan.flags) && { flags: { eu1: plan.flags[0], eu2: plan.flags[1] } }), ...venue };
   fs.writeFileSync(file(`venues/${key}.json`), `${JSON.stringify(out)}\n`);
   const count = {}; for (const [k] of venue.things) count[venue.names[k]] = (count[venue.names[k]] || 0) + 1;
   console.log(`${key}: ${venue.things.length} pieces, ${venue.b.length} boxes and ${venue.c.length} round things to hit`);

@@ -99,8 +99,24 @@ export const smallGeometry = ({ meta, buffer }) => {
 /** What shines is a part of its own: these are only lenses. */
 const unlit = p => ({ ...p, mat: p.mat.map(m => (m === LIGHT || m === TAIL ? PLAIN : m)) });
 
+/** An even simpler shape for far away, from a small copy's 'far': points of the same material in the same cube become one, in their middle. */
+export function farther(geometry, cube = 2.6) {
+  const p = geometry.getAttribute('position').array, kind = geometry.getAttribute('kind').array, index = geometry.getIndex().array, first = new Map(), seen = new Set(), out = [], into = new Int32Array(kind.length), sum = new Float32Array(kind.length * 4);
+  for (let i = 0; i < kind.length; i++) {
+    const [x, y, z] = [0, 1, 2].map(k => p[i * 3 + k]), key = `${[x, y, z].map(v => Math.round(v / cube))} ${kind[i]}`, f = first.get(key) ?? i;
+    first.set(key, into[i] = f); [x, y, z, 1].forEach((v, k) => { sum[f * 4 + k] += v; });
+  }
+  for (let i = 0; i < index.length; i += 3) {
+    const t = [0, 1, 2].map(k => into[index[i + k]]), id = [...t].sort((a, b) => a - b).join();
+    if (new Set(t).size === 3 && !seen.has(id)) { seen.add(id); out.push(...t); }
+  }
+  const g = geometry.clone().setIndex(out), at = g.getAttribute('position').array;
+  for (const f of first.values()) for (let k = 0; k < 3; k++) at[f * 3 + k] = sum[f * 4 + k] / sum[f * 4 + 3];
+  return g;
+}
+
 /** Its body and wheels in one piece. */
-export const mergedGeometry = ({ meta, buffer }) => solid(meta.parts.filter(p => p.name !== 'far' && p.name !== 'lampsfar').map(p => lit(buffer, p)), p => {
+export const mergedGeometry = ({ meta, buffer }) => solid(meta.parts.filter(p => p.name !== 'far' && p.name !== 'tiny' && p.name !== 'lampsfar').map(p => lit(buffer, p)), p => {
   const w = p.name === 'body' || isLamps(p.name) ? undefined : meta.wheels[+p.name.slice(5)];
   return w ? [w.x, w.y, w.z] : [0, 0, 0];
 });

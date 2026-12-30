@@ -3,7 +3,7 @@ const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), times = (a, k) => 
 
 /** theme: one of THEMES, wx: { sky: clear | overcast | rain, tod: day | golden | dusk | night }. */
 export function skyFor(theme, { sky, tod }) {
-  const e = { ...theme, cover: 0.42, night: 0, weather: sky }; // cover: how much of the sky has clouds, night: strength of the stars
+  const e = { ...theme, cover: 0.42, night: 0, weather: sky }; // cover: how much of the sky has clouds, night: strength of the stars, city: 0 to 1, haze over a city (only a theme that has it, and only after dark)
   if (tod === 'golden') {
     Object.assign(e, { sun: [e.sun[0], 0.2, e.sun[2]], sunCol: [1.75, 1.12, 0.58], skyHor: mix(e.skyHor, [1, 0.77, 0.48], 0.8), skyTop: mix(e.skyTop, [0.2, 0.4, 0.72], 0.6) });
     Object.assign(e, { fog: mix(e.fog, [0.95, 0.76, 0.56], 0.65), ambSky: mix(e.ambSky, [0.4, 0.42, 0.5], 0.5), ambGnd: mix(e.ambGnd, [0.26, 0.18, 0.12], 0.5) });
@@ -11,6 +11,10 @@ export function skyFor(theme, { sky, tod }) {
     Object.assign(e, { sun: [e.sun[0], 0.05, e.sun[2]], sunCol: [0.85, 0.42, 0.3], skyHor: [0.9, 0.5, 0.36], skyTop: [0.09, 0.12, 0.33], fog: [0.5, 0.32, 0.35], ambSky: [0.24, 0.24, 0.36], ambGnd: [0.1, 0.08, 0.09], fogDen: e.fogDen * 1.1, night: 0.25 });
   } else if (tod === 'night') {
     Object.assign(e, { sun: [0.35, 0.62, 0.42], sunCol: [0.16, 0.19, 0.28], skyHor: [0.07, 0.09, 0.16], skyTop: [0.01, 0.015, 0.045], fog: [0.05, 0.06, 0.1], ambSky: [0.17, 0.19, 0.29], ambGnd: [0.06, 0.06, 0.075], fogDen: e.fogDen * 1.2, cover: 0.3, night: 1 });
+  }
+  if (e.city && e.night) { // over a city: haze lit from below hides most stars
+    const t = e.city * (tod === 'night' ? 1 : 0.45);
+    Object.assign(e, { skyHor: mix(e.skyHor, [0.18, 0.18, 0.178], t), skyTop: mix(e.skyTop, [0.082, 0.086, 0.092], t), fog: mix(e.fog, [0.156, 0.155, 0.152], t), cover: 0.2 });
   }
   if (sky !== 'clear') {
     const rain = sky === 'rain', sum = c => c[0] + c[1] + c[2], light = sum(e.ambSky) / 3;
