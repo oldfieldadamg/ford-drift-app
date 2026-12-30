@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { v39At, v39Prof, v39Turn } from '../src/modes/tandem.js';
 import { createSim } from '../src/physics/sim.js';
+import { heldInTest } from '../src/physics/grip.js';
 import { trackCum } from '../src/physics/track.js';
 import { data, seeded } from './load.js';
 
@@ -12,7 +13,7 @@ const make = save => createSim({ ...data, save, random: seeded(7), onEvent(type,
 function driftLaps(car, laps = 2, target = 36) {
   const sim = make({ opts: { time: 0 } });
   sim.start({ car, track: 'depot', mode: 'drift' });
-  const c = sim.state, T = sim.track, P = sim.params, prof = v39Prof(T), cum = trackCum(T), L = T.clen, dt = 1 / 60, out = { spins: 0, resets: 0, off: 0, drift: 0, t: 0 };
+  const c = sim.state, T = sim.track, P = sim.params, prof = v39Prof(T), fits = 0.67 * Math.sqrt(heldInTest(c.car)), cum = trackCum(T), L = T.clen, dt = 1 / 60, out = { spins: 0, resets: 0, off: 0, drift: 0, t: 0 };
   c.cd = 0;
   let s, from, pull = 0, spinning = 0, stuck = 0;
   const where = () => { // distance along the road, counted on across laps
@@ -30,7 +31,7 @@ function driftLaps(car, laps = 2, target = 36) {
     const sp = Math.hypot(c.vx, c.vy), ahead = v39At(T, s + 80 + 0.3 * sp), turn = v39Turn(T, s + 20, 220), corner = Math.abs(turn) > 0.35, now = slip(), size = Math.abs(now);
     const want = Math.atan2(ahead.y - c.y, ahead.x - c.x) + (corner ? Math.sign(turn) * target / DEG : 0);
     let steer = clamp((2.6 * wrap(want - c.a) - 0.25 * c.av) / (P.steerRate * Math.max(0.2, Math.min(1, sp / 200) * (1 - 0.45 * Math.min(1, sp / P.maxSpeed)))), -1, 1), pace = 1e9;
-    for (let q = 0; q <= 300; q += 30) pace = Math.min(pace, Math.sqrt((prof[v39At(T, s + q).i] * 1.35) ** 2 + 320 * Math.max(0, q - 40)));
+    for (let q = 0; q <= 300; q += 30) pace = Math.min(pace, Math.sqrt((prof[v39At(T, s + q).i] * 1.35 * fits) ** 2 + 320 * Math.max(0, q - 40)));
     let throttle = corner ? (size < 20 ? 1 : size > 48 ? 0.1 : 0.7) : sp < pace ? 1 : 0.3, brake = 0;
     if (corner && sp > pace * 1.15) throttle = Math.min(throttle, 0.3);
     if (sp > pace * 1.1 && size < 15) brake = Math.min(1, (sp / pace - 1) * 4);

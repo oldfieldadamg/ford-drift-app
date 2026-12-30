@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { SIZE, sizeOf } from '../src/physics/car-size.js';
 import { STOCK } from '../src/physics/tyre-size.js';
 import { FIGURES, compare, real, tests } from './real-cars.js';
 
@@ -33,4 +34,19 @@ test('the list in docs is the one of today', () => {
   for (const id of cars) assert.ok(page.includes(`## ${real.cars[id].name}`), `${id}: run node tools/vehicle-specs.mjs --write`);
   const differ = cars.flatMap(id => compare(id).filter(r => r.state === 'known')).length;
   assert.equal(page.split('## What differs')[1].split('\n## ')[0].split('\n').filter(l => l.startsWith('| ')).length - 1, differ, 'run node tools/vehicle-specs.mjs --write');
+});
+
+test('every car drives with its published wheelbase and track, not with the outline of its 3D model', () => {
+  for (const id of Object.keys(STOCK)) if (!real.notChecked[id]) assert.ok(SIZE[id], `${id}: add it to physics/car-size.js`);
+  for (const id of cars) {
+    const { wheelbase, trackFront, trackBack } = real.cars[id].real, { L, tw } = sizeOf({ id, len: 99, wid: 99 });
+    assert.equal(Math.round(L * 1000), wheelbase, id);
+    if (trackFront) assert.equal(tw * 2000, trackFront + trackBack, id);
+  }
+});
+
+test('the two AE86s, the same car underneath, are as wide as each other but for their rims', () => {
+  const [hatch, coupe] = ['toyota_ae86_trueno', 'toyota_ae86_trueno_coupe_beams'].map(id => sizeOf({ id }));
+  assert.equal(hatch.L, coupe.L);
+  assert.ok(Math.abs(coupe.tw / hatch.tw - 1) < 0.05);
 });

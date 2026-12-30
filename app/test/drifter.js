@@ -1,6 +1,7 @@
 // A driver who slides round a track, for tools/drift-bot.mjs and the replay tests. Returns the input for the next step of this many seconds.
 import { driveLine, lineAt, nearest } from '../src/modes/drift-plan.js';
 import { v39At, v39Prof, v39Turn } from '../src/modes/tandem.js';
+import { heldInTest } from '../src/physics/grip.js';
 import { trackCum, trackQuery } from '../src/physics/track.js';
 
 const SLIP = 36, DEG = 180 / Math.PI;
@@ -18,8 +19,9 @@ function judged(T, c) {
   return { s: () => (last = nearest(line, c.x, c.y, last)), at, turn, speed: s => Math.sqrt(88 / Math.max(1e-5, ...[120, 220, 320].map(l => Math.abs(turn(s - l / 2, l)) / l))) };
 }
 
-/** pace: share of the target speeds. line: drives that of a judged run instead of the middle of the road. input.s: how far round the track the car is. */
-export function createDrifter(sim, { pace = 0.9, line = false } = {}) {
+/** pace: share of the speed that the car's own tyres allow; bends are taken with the root of their grip. line: drives that of a judged run instead of the middle of the road. input.s: how far round the track the car is. */
+export function createDrifter(sim, { pace = 1, line = false } = {}) {
+  const fits = 0.67 * Math.sqrt(sim.track.dirt || sim.as48 ? 1.56 : heldInTest(sim.state.car)); // 0.9 with the 1.8 g that every car held up to 6.9, and still on dirt
   const c = sim.state, T = sim.track, way = line ? judged(T, c) : middle(sim, T, c);
   let hand = 0;
   const slipNow = () => { const ca = Math.cos(c.a), sa = Math.sin(c.a); return Math.atan2(-c.vx * sa + c.vy * ca, Math.max(c.vx * ca + c.vy * sa, 1)) * DEG; };
@@ -30,7 +32,7 @@ export function createDrifter(sim, { pace = 0.9, line = false } = {}) {
       const { s } = this, sp = Math.hypot(c.vx, c.vy), aim = way.at(s + 80 + 0.3 * sp), turn = way.turn(s + 20, 220), corner = Math.abs(turn) > 0.35, slip = slipNow(), angle = Math.abs(slip);
       const err = wrap(Math.atan2(aim.y - c.y, aim.x - c.x) + (corner ? Math.sign(turn) * SLIP / DEG : 0) - c.a), reach = Math.max(0.2, Math.min(1, sp / 200) * (1 - 0.45 * Math.min(1, sp / sim.params.maxSpeed)));
       let steer = clamp((2.6 * err - 0.25 * c.av) / (sim.params.steerRate * reach), -1, 1), want = Infinity, brake = 0;
-      for (let q = 0; q <= 300; q += 30) want = Math.min(want, Math.sqrt((way.speed(s + q) * 1.35 * pace) ** 2 + 320 * Math.max(0, q - 40)));
+      for (let q = 0; q <= 300; q += 30) want = Math.min(want, Math.sqrt((way.speed(s + q) * 1.35 * fits * pace) ** 2 + 320 * Math.max(0, q - 40)));
       let throttle = corner ? (angle < 20 ? 1 : angle > 48 ? 0.1 : 0.7) : sp < want ? 1 : 0.3;
       if (corner && sp > want * 1.15) throttle = Math.min(throttle, 0.3);
       if (sp > want * 1.1 && angle < 15) brake = Math.min(1, (sp / want - 1) * 4);
