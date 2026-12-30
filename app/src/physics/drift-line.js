@@ -2,6 +2,7 @@
 // How the pros place zones, and how close these rules come to their drawings: docs/drift-zones.md. The tandem cars drive this line, score.js judges the zones, render/zones.js paints them.
 import { smoothest } from './smooth-line.js';
 import { v27Contact } from './collide.js';
+import { PUBLISHED } from './judged-courses.js';
 import { edgeAt } from './survey.js';
 import { v30WallHit } from './touge.js';
 
@@ -125,6 +126,14 @@ function withRoom(T, all, { id, spc, lo, hi }) {
   }
 }
 
+/** The pros' own zones where they are known. key: the track's id, set by buildScene. */
+function asPublished(T, gates, { kap }, id) {
+  const known = PUBLISHED[T.key], n = T.pts.length;
+  if (!known) return gates;
+  const mid = z => id(Math.round((z.a + z.b) / 2)), free = gates.filter(z => mid(z) < known.from || mid(z) > known.to).map(z => { const by = Math.floor(((z.a + z.b) / 2) / n) * n; return { ...z, a: z.a - by, b: z.b - by }; });
+  return [...free, ...known.gates.map(([kind, side, a, b]) => ({ kind, side, a, b, turn: kind === 'i' ? side : -side, keep: 9, top: Math.max(1e-6, ...Array.from({ length: b - a + 1 }, (_, k) => Math.abs(kap[id(a + k)]))) }))].sort((p, q) => p.a - q.a);
+}
+
 /** Judged runs: gates without a long straight between them. A loop starts after its longest gap. */
 function runsOf(T, g, spc) {
   const n = T.pts.length;
@@ -158,7 +167,7 @@ export function driftLine(T) {
   const straight = shapeOf(T, smoothest(T, lo, hi, { bend: 10 }));
   let from = 0;
   if (!T.open) for (let i = 1; i < n; i++) if (Math.abs(straight.kap[i]) < Math.abs(straight.kap[from])) from = i;
-  const road = { id, spc, lo, hi }, runs = runsOf(T, T.gates?.(road) || withRoom(T, gatesOf(T, bendsOf(T, straight, from, id, spc), road), road), spc);
+  const road = { id, spc, lo, hi }, runs = runsOf(T, T.gates?.(road) || withRoom(T, asPublished(T, gatesOf(T, bendsOf(T, straight, from, id, spc), road), straight, id), road), spc);
   const low = lo.slice(), high = hi.slice();
   for (const { gates } of runs) for (const z of gates) for (let q = z.a; q <= z.b; q++) { const i = id(q); if (z.side > 0) low[i] = Math.max(low[i], high[i] - BAND); else high[i] = Math.min(high[i], low[i] + BAND); }
   const off = smoothest(T, low, high), shape = shapeOf(T, off), marks = [], { kap, ds } = shape, sign = new Int8Array(n);
