@@ -1,4 +1,5 @@
 // What the HUD says, as plain text and numbers, so it can be tested without a screen.
+import { shareOf } from '../physics/judging.js';
 import { cruised } from '../core/results.js';
 import { clock, lapTime, stageTime } from '../core/format.js';
 import { v4pFt } from '../modes/drag.js';
@@ -46,10 +47,7 @@ export function readouts(state, track, switches) {
     out.angle = { text: `${Math.round(Math.min(c.slip, 180))}°`, drifting: !!c.drifting };
   }
   if (c.aids && switches) out.aids = [['ABS', 'abs'], ['TC', 'tcs'], ['ESC', 'esc']].map(([name, k]) => ({ name, state: !switches[k] ? 'off' : c.aids[k] > 0.3 ? 'works' : '' }));
-  if (c.za) {
-    const { z, cl, td, ang } = c.za;
-    out.zone = `ZONE ${z.k}  ·  ${td > 0 ? Math.round(ang / td) : 0}°  ·  clips ${cl.filter(s => s.hit).length}/${z.clips.length}`;
-  }
+  if (c.za?.run) out.zone = c.za.run.zones.map(z => ({ kind: z.kind, got: Math.round(shareOf(z, c.judged.fill[z.k]) * 20) / 20 })); // a judged run: how much of each zone is filled
   if (c.v39) {
     const { on, gap = 0, tan, b } = c.v39, metres = Math.round(gap / 10), waits = b.state === 'wait';
     out.tandem = { on: !!on, title: on ? `TANDEM x${V39.bonus}` : waits ? 'LEAD CAR WAITING' : 'TANDEM', detail: `${waits ? 'at the start line' : metres >= 0 ? `${metres} m behind` : `you lead by ${-metres} m`} · ${tan.toFixed(1)} s` };

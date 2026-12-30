@@ -122,7 +122,7 @@ export function endRun(state, track, save, done) {
   function newLap() { return !!c.lap?.sbest && c.lbest?.t === c.lap.sbest; }
   function extras() {
     if (c.lap?.n) rows.push(['Laps completed', String(c.lap.n)], ['Best lap this run', lapTime(c.lap.sbest)], ['Lap record', c.lbest ? lapTime(c.lbest.t) : '-']);
-    if (c.zres?.length) rows.push(['Drift zones judged', `${c.zres.length}  (avg ${Math.round(c.zres.reduce((a, b) => a + b, 0) / c.zres.length)}/100, best ${Math.max(...c.zres)})`]);
+    if (c.bestRun) rows.push(['Judged runs', `${c.zres.length}  (average ${Math.round(c.zres.reduce((a, b) => a + b, 0) / c.zres.length)} of 100)`], ['Best judged run', `${c.bestRun.total} of 100  (line ${c.bestRun.line}/40, angle ${c.bestRun.angle}/40, style ${c.bestRun.style}/20)`]);
     if (c.trk?.n) rows.push(['Jumps landed', `${c.trk.n}${c.trk.bestCombo > 1 ? `  (best combo x${c.trk.bestCombo})` : ''}`]);
   }
 }

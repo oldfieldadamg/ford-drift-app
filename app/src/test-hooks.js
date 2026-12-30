@@ -17,7 +17,7 @@ export function createTestHooks(app) {
     layout(mode, manual = false, around = false) {
       const { state, track, save } = app.sim, all = { ...state, v39: null, gm: mode, noScore: mode !== 'drift', lap: state.lap || { n: 0, t: 0 }, rt: 0, pad: false, t: 90, bots: [], posN: 3, laps: 3, rp: { lap: 0 } };
       if (mode === 'drag') Object.assign(all, { low: null, dg: { dn: '1/4 mile', clk: 2, stageT: 1, amb: 3, green: 4, ft: 1320, half: 26, left: null } });
-      if (mode === 'drift') Object.assign(all, { v39: all.low ? null : { on: true, tan: 12, gap: 180, b: { state: 'go' } }, za: { z: { k: 1, clips: [1, 2] }, cl: [], td: 0 } });
+      if (mode === 'drift') Object.assign(all, { v39: all.low ? null : { on: true, tan: 12, gap: 180, b: { state: 'go' } }, judged: { fill: [[1], [0.6], [0], [0], [0]] }, za: { run: { zones: ['o', 't', 'i', 'o', 'o'].map((kind, k) => ({ kind, k })) } } });
       if (mode === 'race' && !all.low) all.aids = { abs: 1, tcs: 0, esc: 0 }; // on asphalt, where no truck has its low range
       if (!all.crawl) Object.assign(all, { s46: true, w46: { rest: 1, load: [1, 1, 1, 1], slip: [0, 0, 0, 0] } }); // the tyre meters
       if (mode === 'ta') all.track = 'offroad'; // with the slope readout

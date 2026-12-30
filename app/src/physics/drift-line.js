@@ -1,7 +1,9 @@
 // The line of a judged drift run, and where its zones lie. Not a racing line: a drift car stays outside all the way round a long bend, dips to the inside only in fast wide ones, and crosses the road where it changes sides.
 // How the pros place zones, and how close these rules come to their drawings: docs/drift-zones.md. The tandem cars drive this line, score.js judges the zones, render/zones.js paints them.
 import { smoothest } from './smooth-line.js';
+import { v27Contact } from './collide.js';
 import { edgeAt } from './survey.js';
+import { v30WallHit } from './touge.js';
 
 export const M = 10.17; // units in a metre
 const G = 9.81 * M, DEG = Math.PI / 180;
@@ -9,6 +11,7 @@ const CAR = 1.6 * M; // the middle of the car stays this far from the edge: its 
 const WIDE = 5 * M; // on measured ground the asphalt goes on beside the lane; this much of it may be used
 const ROUND = 150 * M; // a gentler bend is a straight
 const JOIN = 25 * M; // two bends to the same side closer than this are one
+const TAIL = 0.9 * M; // what stands closer to the edge than this is in the way of the tail, which hangs over the edge that far at 45 degrees
 const LEAST = 14, SMALL = 26, LONG = 105; // degrees a bend turns: less is no bend, a box at its outside, an outside zone all the way round
 const SWEEP = 40 * M; // radius from which on a bend is a fast one
 const NEAR = 95 * M; // bends closer than this take turns: after one with an inner clip comes one with an outside zone
@@ -24,16 +27,19 @@ const TURN = 100 * DEG; // how quickly the car swings from one side to the other
 export function edgesOf(T) {
   const n = T.pts.length, hw = T.width / 2, lo = new Float64Array(n).fill(-hw), hi = new Float64Array(n).fill(hw), core = T.circuit?.core;
   const inside = () => { for (let i = 0; i < n; i++) { const most = 0.85 / Math.max(1e-6, Math.abs(T.kap[i])); if (T.kap[i] > 0) hi[i] = Math.min(hi[i], most); else lo[i] = Math.max(lo[i], -most); } return { lo, hi }; }; // not past the centre of a hairpin
-  if (!T.survey?.edge || (T.circuit && !core) || core?.yard) return inside();
+  const at = i => (T.open ? Math.max(0, Math.min(n - 1, i)) : ((i % n) + n) % n), spc = T.len / n, w = Math.round(40 * M / spc), r = Math.round(4 * M / spc);
+  // side streets, worn edges and single posts make steps: what counts leans out by 1 m in 6 at most
+  const even = (l, side) => { const m = l.map((_, i) => { let d = Infinity; for (let j = -w; j <= w; j++) d = Math.min(d, side * l[at(i + j)] + Math.abs(j) * spc / 6); return d; }); return m.map((_, i) => { let sum = 0; for (let j = -r; j <= r; j++) sum += m[at(i + j)]; return Math.min(side * l[i], sum / (2 * r + 1)) * side; }); };
+  const heavy = (T._cap || []).filter(p => p.D.m > 60).map(p => ({ t: 1, x: p.x, z: p.y, hx: p.D.hx, hz: p.D.hz, c: Math.cos(p.yb), s: Math.sin(p.yb) })), wide = T.survey?.edge && (!T.circuit || (core && !core.yard));
+  const solid = (x, y) => T.colG?.get(`${Math.floor(x / T.colC)},${Math.floor(y / T.colC)}`)?.some(k => v27Contact(k, x, y, 2.5)) || (T._walls && v30WallHit(T, x, -1e9, y)) || heavy.some(k => Math.abs(k.x - x) + Math.abs(k.z - y) < 60 && v27Contact(k, x, y, 2.5));
   for (let i = 0; i < n; i++) for (const [side, out] of [[1, hi], [-1, lo]]) {
-    let d = hw - 2 * M;
-    while (d < hw + WIDE && edgeAt(T, T.pts[i][0] + T.nrm[i][0] * side * (d + 4), T.pts[i][1] + T.nrm[i][1] * side * (d + 4)) < 0) d += 4;
+    const spot = d => [T.pts[i][0] + T.nrm[i][0] * side * d, T.pts[i][1] + T.nrm[i][1] * side * d];
+    let d = wide ? hw - 2 * M : hw;
+    if (wide) while (d < hw + WIDE && edgeAt(T, ...spot(d + 4)) < 0) d += 4;
+    for (let e = Math.min(d, hw) * 0.4; e < d + TAIL; e += 3) if (solid(...spot(e))) { d = e - TAIL; break; }
     out[i] = side * d;
   }
-  // side streets and worn edges make steps: what counts leans out by 1 m in 6 at most
-  const at = i => (T.open ? Math.max(0, Math.min(n - 1, i)) : ((i % n) + n) % n), spc = T.len / n, w = Math.round(40 * M / spc), r = Math.round(4 * M / spc);
-  const even = (l, side) => { const m = l.map((_, i) => { let d = Infinity; for (let j = -w; j <= w; j++) d = Math.min(d, side * l[at(i + j)] + Math.abs(j) * spc / 6); return d; }); return m.map((_, i) => { let sum = 0; for (let j = -r; j <= r; j++) sum += m[at(i + j)]; return side * sum / (2 * r + 1); }); };
-  lo.set(even(lo, -1)); hi.set(even(hi, 1));
+  if (lo.some(d => d !== -hw) || hi.some(d => d !== hw)) { lo.set(even(lo, -1)); hi.set(even(hi, 1)); }
   return inside();
 }
 

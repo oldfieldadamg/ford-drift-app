@@ -24,8 +24,8 @@ export function trackMaterials(surfaces, { signs, people }) {
   return { picture: surfaces.picture, shape: surfaces.shape, land: surfaces.land, holes: surfaces.holes, rise: surfaces.rise, softLand: surfaces.softLand, softHoles: surfaces.softHoles, get caves() { return surfaces.caves; }, beam: surfaces.beam, people: createSpectators(surfaces, people), trees: createTrees(surfaces, growth), grass: createGrass(surfaces, growth), ...Object.fromEntries(Object.entries(signs).map(([k, t]) => [k, surfaces.picture(t)])) };
 }
 
-/** phone: fewer trees with every leaf. key: track id, track: sim.track, pad: sim.pad, zones: draw the drift zones. world: from buildWorld, if it is there already. */
-export function createTrack({ key, track, pad, zones, world, lush = true, phone = false }, materials) {
+/** phone: fewer trees with every leaf. key: track id, track: sim.track, pad: sim.pad, zones: v4.8's drift zones, only for its recordings (those of the game: render/zones.js). world: from buildWorld, if it is there already. */
+export function createTrack({ key, track, pad, zones = false, world, lush = true, phone = false }, materials) {
   let shaded = true, grassy = true;
   world ||= buildWorld({ key, track, pad, zones, ...grownIn(track.theme, lush, key), dressed: venueOf(key)?.venue, countryside: venueOf(key)?.kit.countryside });
   const { grown } = world, woods = grown === 'woods', set = grown || 'trees';
