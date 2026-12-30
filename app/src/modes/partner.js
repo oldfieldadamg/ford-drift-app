@@ -1,5 +1,5 @@
 // Tandem with a car that drives by itself: ahead of the player or behind. Loaded with the first tandem run (tandem.js opens it). docs/tandem.md.
-import { gripHere, traction } from './drift-car.js';
+import { gripHere, traction } from './drift-limits.js';
 import { angles, driveLine, lineAt, nearest, speeds, startOf, wallsOf } from './drift-plan.js';
 import { place } from './driver.js';
 import { createSecondCar, putDown, stepSecondCar } from './second-car.js';

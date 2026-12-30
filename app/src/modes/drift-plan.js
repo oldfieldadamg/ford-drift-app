@@ -1,5 +1,5 @@
 // What the other car of a tandem run means to drive: a line without corners, the angle of the car along it, and the speed its tires allow there. docs/tandem.md.
-import { reach } from './drift-car.js';
+import { reach } from './drift-limits.js';
 import { v27Contact } from '../physics/collide.js';
 import { driftLine } from '../physics/drift-line.js';
 import { ONE_G, terrainAt } from '../physics/terrain.js';
@@ -155,23 +155,6 @@ const SLACK = [0.35, 0.8], LEAST = 0;
 /** The share of a big angle that a car can hold at speed v in a bend k. */
 export const holds = (v, k, mu) => clamp((v * v * Math.abs(k) / (mu * ONE_G) - SLACK[0]) / (SLACK[1] - SLACK[0]), LEAST, 1);
 
-const HOLD = 2.6; // 1/s: how firmly a driver goes back to the line
-/** The acceleration across the road, units/s2, that takes car b along the line, `side` beside it (plus to the left; sideV, sideA: how that changes). Also moves b.s along. */
-export function steer(line, b, { side = 0, sideV = 0, sideA = 0 }) {
-  b.s = nearest(line, b.x, b.y, b.s);
-  const p = b.p = lineAt(line, b.s), k = lineAt(line, b.s + b.v * 0.09).k; // its tires need 0.09 s to answer, so it looks that far ahead
-  b.off = (b.y - p.y) * p.tx - (b.x - p.x) * p.ty;
-  b.offV = b.vy * p.tx - b.vx * p.ty;
-  return b.v * b.v * k / clamp(1 - k * side, 0.5, 1.6) + sideA - HOLD * HOLD * (b.off - side) - 2 * HOLD * (b.offV - sideV);
-}
-/** Moves a place beside the line towards `goal` without a jerk. o: { side, sideV, sideA }. quick: 1/s. A car that stands cannot go sideways. */
-export function drift(o, goal, quick, v, dt) {
-  const w = quick * clamp(v / 150, 0, 1);
-  o.sideA = clamp(w * w * (goal - o.side) - 2 * w * o.sideV, -60, 60);
-  o.sideV += o.sideA * dt;
-  if (Math.abs(o.sideV) > 0.3 * v) { o.sideV = Math.sign(o.sideV) * 0.3 * v; o.sideA = 0; }
-  o.side += o.sideV * dt;
-}
 /** Speed, and how it changes, at length s of the line. */
 export function speedAt(line, list, s) {
   const { i, j, f } = lineAt(line, s), v = list[i] + (list[j] - list[i]) * f;

@@ -1,5 +1,5 @@
 // The other car chases the player: as close to the door as it can without touching, its angle and its changes of direction together with the player's. docs/tandem.md.
-import { reach } from './drift-car.js';
+import { reach } from './drift-limits.js';
 import { holds, lineAt, onRoad, reaches, speedAt } from './drift-plan.js';
 import { aims, drive } from './driver.js';
 import { still } from './second-car.js';
@@ -158,6 +158,6 @@ export function driveChase(sim, c, line, b, { plan, quick: swift, most }, mu, dt
   drive(b, aims(b, line, {
     speed: (s, t) => Math.max(0, Math.min(speed(s, t), b.v + a * t)), grip: g, side: () => to, hurry: quick,
     angle: (s, t) => { const p = lineAt(line, s), can = holds(b.v, p.k, mu), theirs = clamp(me.beta + me.betaV * Math.min(t, 0.3), -CHASE.steep, CHASE.steep); return lerp(lerp(p.angle * 0.6 * can, theirs, copies * w), p.angle * CATCH * can, late) * set; },
-    other: close ? other : undefined, room: room * 0.6, exact: 1 + w, free: !!b.round || ahead < -2 * M,
+    other: close ? other : undefined, room: room * 0.6, exact: 1 + w,
   }), dt);
 }

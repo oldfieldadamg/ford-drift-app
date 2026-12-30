@@ -38,6 +38,6 @@ export function stepSecondCar(sim, c, b, dt) {
   step(b.twin, dt);
   for (const p of b.parts) if (c.parts.length < 560) c.parts.push(p);
   b.parts.length = 0;
-  b.foot = Math.min(LAMP * 2, Math.max(0, b.foot + (b.pedals.brake > 0.08 ? dt : -dt)));
+  b.foot = Math.min(LAMP * 2, Math.max(0, b.foot + (b.pedals.brake > (b.brk ? 0.03 : 0.12) ? dt : -dt)));
   if (b.foot >= LAMP) b.brk = true; else if (b.foot <= 0) b.brk = false;
 }

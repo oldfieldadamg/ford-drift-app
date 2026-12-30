@@ -23,7 +23,7 @@ export function readPose(state, out = {}) {
   return out;
 }
 
-/** The other car in tandem has springs and wheels that spin of its own (modes/drift-car.js). */
+/** The other car in tandem has springs and wheels that spin of its own (modes/drift-limits.js). */
 const ownBody = ({ each, roll, pitch, turn0, turn1, turn2, turn3 }) => ({ each, roll, pitch, turn0, turn1, turn2, turn3 });
 
 const FEET = { front: 16, back: -16, half: 8.5 };

@@ -1,5 +1,5 @@
 // Somebody in the player's seat, for the tests of the other car in tandem: a driver with a wheel and pedals (modes/driver.js) in the player's own car, at a chosen pace and with chosen mistakes. input() is what they do in the next step.
-import { gripHere } from '../src/modes/drift-car.js';
+import { gripHere } from '../src/modes/drift-limits.js';
 import { aims, drive, place } from '../src/modes/driver.js';
 import { angles, driveLine, lineAt, onRoad, speedAt, speeds } from '../src/modes/drift-plan.js';
 import { v46Geo } from '../src/physics/tyres-sim.js';
