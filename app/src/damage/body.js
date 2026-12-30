@@ -146,7 +146,7 @@ export function createDamaged(car, plan = PLANS[car.id]) {
       const cut = into * (1 - less); vx += way[0] * cut; vy += way[1] * cut; vz += way[2] * cut; // only what goes into it is made less, not what slides along it
       if (round) { const along = vx * way1[1] - vz * way1[0], keep = Math.min(1, into * less / (Math.abs(along) || 1)) - 1; vx += way1[1] * along * keep; vz -= way1[0] * along * keep; } // but a post is passed, as in the game, and does not hook into the fender
       for (let i = 0; i < n; i++) { v[i * 3] = vx + w * x[i * 3 + 2]; v[i * 3 + 1] = vy; v[i * 3 + 2] = vz - w * x[i * 3]; }
-      what = { obstacles: [o], brake: 0.02, scrape, side, way, wheel: ground ? 0 : Math.max(0, into - TOUGH) / (TORN - TOUGH) * (kg < Infinity ? Math.sqrt(kg / (kg + mass)) : 1), brings: 0.5 * Math.min(mass, kg) * (into * less) ** 2 }; jolt = into * (kg < Infinity ? kg / (kg + mass) : 1); t = 0; from = -1; last = 0; scrape.length = 0; return true;
+      what = { obstacles: [o], brake: 0.02, scrape, side, way, wheel: ground ? 0 : Math.max(0, into / (plan.tough || 1) - TOUGH) / (TORN - TOUGH) * (kg < Infinity ? Math.sqrt(kg / (kg + mass)) : 1), brings: 0.5 * Math.min(mass, kg) * (into * less) ** 2 }; jolt = into * (kg < Infinity ? kg / (kg + mass) : 1); t = 0; from = -1; last = 0; scrape.length = 0; return true;
     },
     /** A landing that was too hard for tires, rims and arms: for each wheel 0 to 1, as bend in physics/hurt.js. */
     land(list, belly = 0) { list.forEach((q, i) => { landed[i] += q * q; }); if (!what) jolt = belly; rowsNow(); }, // belly: m/s with which the bottom hit the ground

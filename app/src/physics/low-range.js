@@ -302,8 +302,7 @@ function feel(sim, c, T, s, low, dt) {
   low.scraped = Math.max(0, low.scraped - dt);
   if (s.knock > 0.25 && !low.scraped) { low.scraped = 0.3; engBurst(sim, 140 + sim.env.random() * 90, 0.9, 0.16, Math.min(0.9, s.knock * 0.5)); shakeView(sim, (s.knock - 1) * 0.2); }
   s.knock = 0;
-  const stands = s.truck.mass * 9.81 / 4;
-  pressed(sim, c, s.hubs.map(h => h.peak / stands), LANDS.truck, s.belly); s.hubs.forEach(h => { h.peak = 0; }); s.belly = 0;
+  pressed(sim, c, s.hubs.map(h => h.over), Math.max(...s.hubs.map(h => h.load)) / (s.truck.mass * 9.81 / 4), LANDS.takes.low, s.belly); s.hubs.forEach(h => { h.over = 0; }); s.belly = 0;
   if (s.blow.v > 0 && (low.blown = (low.blown || 0) + dt) > 0.06) { blow(sim, s.blow.n, s.blow.way); s.blow = { v: 0 }; low.blown = 0; } // the hardest corner of those that come down together
   if (c.tow) towed(sim, c, low, dt);
   const lost = !!s.truck.lockers[low.lockers] && Math.abs(s.speed()) < 0.2 && s.hubs.some(h => h.slip > 1.5); // a wheel turns in the air and the truck does not move

@@ -18,8 +18,9 @@ export const HURT = {
   heat: 180e3, loses: 120, idle: 8e3, // J a degree: 200 kg of aluminum; W a degree that a block without water gives to the air; W at idle
   half: 0.5, fans: 0.6,            // fail-safe cooling: every other cylinder only pumps air, so half of the power and, cooled by that air, 0.6 of the heat that is left
 };
-/** What a landing may put on one wheel, as a multiple of what it carries standing: up to the first figure nothing gives, at the second rim and arms are done. See "Hard landings" in docs/crash.md. */
-export const LANDS = { truck: [9, 17], car: [6, 12] };
+/** Landings. holds: load on one wheel that its suspension takes on the stops, as a multiple of what it carries standing. takes: m/s that a wheel brings beyond that until rim and arms are done: steel that gives holds on with the same force, so what counts is how fast the car is still coming down then.
+ * lies: m/s with which it comes down when the travel is over, from nothing to done. See "Hard landings" in docs/crash.md. */
+export const LANDS = { holds: { truck: 9, car: 8, f150_raptor_r: 13 }, takes: { low: 10, jumps: 5 }, lies: [5, 10] }; // low: crawler.js, whose bottom catches the rest. jumps.js has no bottom, there the wheels take all of it. The Raptor's own figure: shocks with seven times the damping, stops and frame made for jumps; own choice
 const NAMES = ['front right', 'front left', 'rear right', 'rear left'], RED = '#ff5a4d', AMBER = '#ffb14d';
 
 /** After a hit. told: hurt() of damage/body.js. Says once what is new and matters most. */
@@ -33,12 +34,12 @@ export function hurtBy(sim, c, told) {
   }
   h.leak = Math.max(h.leak, clamp((told.stack - K.leak[0]) / (K.leak[1] - K.leak[0]), 0, 1));
   const torn = h.bend.findIndex(b => b >= K.torn);
-  if (!h.dead) h.dead = told.jolt >= K.done ? 'The car is wrecked' : told.stack > (told.room || K.room) || told.engine > K.engine ? 'The engine is broken' : torn >= 0 ? `The ${NAMES[torn]} suspension is broken` : '';
+  if (!h.dead) h.dead = told.jolt >= K.done ? 'The car is too damaged to drive' : told.stack > (told.room || K.room) || told.engine > K.engine ? 'The engine is damaged' : torn >= 0 ? `The ${NAMES[torn]} suspension is damaged` : '';
   if (h.dead) { say.push([`${h.dead}. RECOVER repairs the car`, RED, 6]); h.told = 0; }
   if (told.jolt >= K.shut && !h.dead) { h.off = K.off; say.push(['Fuel cut off by the crash, the engine restarts', AMBER, 3]); }
-  h.bend.forEach((b, i) => { if (b >= K.flat && b < K.torn && !flat0[i]) say.push([`The ${NAMES[i]} tire is flat`, AMBER, 4]); });
-  if (h.leak > 0 && !leak0) say.push(['The radiator is leaking', AMBER, 4]);
-  const pull = h.toe[0] + h.toe[1]; if (Math.abs(pull) > 0.02 && Math.abs(pull) > Math.abs(pull0) + 0.01) say.push([`The steering is bent: it pulls to the ${pull > 0 ? 'right' : 'left'}`, AMBER, 4]);
+  h.bend.forEach((b, i) => { if (b >= K.flat && b < K.torn && !flat0[i]) say.push([`The ${NAMES[i]} tire is damaged`, AMBER, 4]); });
+  if (h.leak > 0 && !leak0) say.push(['The radiator is damaged', AMBER, 4]);
+  const pull = h.toe[0] + h.toe[1]; if (Math.abs(pull) > 0.02 && Math.abs(pull) > Math.abs(pull0) + 0.01) say.push([`The steering is damaged: it pulls to the ${pull > 0 ? 'right' : 'left'}`, AMBER, 4]);
   if (say.length) v26Sub(sim, ...say[0]);
 }
 
@@ -47,14 +48,14 @@ export function blow(sim, n, v) {
   const speed = -(n[0] * v[0] + n[1] * v[1] + n[2] * v[2]), lab = q => [q[1], q[2], q[0]];
   if (speed > 0) sim.env.emit('struck', { speed: speed / MPH / 0.22, ground: { n: lab(n), v: lab(v) } });
 }
-/** Every step: how hard each wheel was pressed on the ground, as a multiple of its standing load. Tells once, when the landing is over, which wheels it was too much for. belly: m/s with which the bottom hit the ground. */
-export function pressed(sim, c, loads, [least, most], belly = 0) {
-  const p = c.lands ||= { peak: [0, 0, 0, 0], belly: 0 }; let on = 0;
-  loads.forEach((q, i) => { p.peak[i] = Math.max(p.peak[i], q); on = Math.max(on, q); }); p.belly = Math.max(p.belly, belly);
+/** Every step: over: what each wheel brought beyond what its suspension holds, m/s, since the last step. on: the highest load on a wheel now, as a multiple of standing. takes: see LANDS. belly: m/s with which the bottom hit the ground, or, from jumps.js, with which the body came down when the travel ended. Tells once, when the landing is over, which wheels it was too much for. */
+export function pressed(sim, c, over, on, takes, belly = 0) {
+  const p = c.lands ||= { over: [0, 0, 0, 0], belly: 0 }, [from, to] = LANDS.lies;
+  over.forEach((q, i) => { p.over[i] += q; }); p.belly = Math.max(p.belly, belly);
   if (on > 3 || belly > 0) return;
-  const land = p.peak.map(q => clamp((q - least) / (most - least), 0, 1));
+  const land = p.over.map(q => { const b = q > 0 ? Math.max(q / takes, (p.belly - from) / (to - from)) : 0; return b < 0.05 ? 0 : Math.min(1, b); });
   if (land.some(q => q > 0) || p.belly > HURT.shut) sim.env.emit('struck', { speed: 0, land, belly: p.belly });
-  p.peak.fill(0); p.belly = 0;
+  p.over.fill(0); p.belly = 0;
 }
 
 /** What still reaches the wheels of what the driver does. */

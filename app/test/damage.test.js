@@ -77,7 +77,7 @@ function drive(hurt, { car = 'mustang', mode = 'ta', mph = 45, seconds = 3, inpu
 
 test('a scrape along a rail does nothing, a harder one bends the wheel, and at crash test speed it breaks', () => {
   for (const id of IDS) {
-    const d = load(id), k = 25 * Math.PI / 180, bends = [5, 10, 16, 26].map(mph => { d.repair(); const into = mph * MPH; run(d, { v: [Math.sin(k) * into / Math.sin(k), Math.cos(k) * into / Math.sin(k)], n: [-1, 0], box: { at: [d.plan.half + 1, d.plan.front], half: [1, 10], yaw: 0, low: 0, high: 0.81 } }); return d.hurt(); });
+    const d = load(id), k = 25 * Math.PI / 180, bends = [5, 10, 16, 26].map(mph => { d.repair(); const into = mph * MPH * (d.plan.tough || 1); run(d, { v: [Math.sin(k) * into / Math.sin(k), Math.cos(k) * into / Math.sin(k)], n: [-1, 0], box: { at: [d.plan.half + 1, d.plan.front], half: [1, 10], yaw: 0, low: 0, high: 0.81 } }); return d.hurt(); });
     const of = h => Math.max(...h.wheels.map(w => w.bend)); assert.ok(of(bends[0]) < 0.02, `${id} at 5 mph: ${of(bends[0])}`); assert.ok(of(bends[1]) > 0.05 && of(bends[1]) < 0.4, `${id} at 10: ${of(bends[1])}`); assert.ok(of(bends[2]) < 0.6 && of(bends[2]) > of(bends[1])); assert.ok(of(bends[3]) > 0.9, `${id} at 26: ${of(bends[3])}`);
     for (const h of bends) for (const w of h.wheels) if (w.bend) assert.equal(w.side, 1, 'the wheels of the other side were not struck');
     d.repair(); assert.equal(of(d.hurt()), 0);
@@ -108,7 +108,7 @@ test('without water the engine gets hot, loses half of its power and then stops;
 test('a hard hit cuts the fuel for a moment, a very hard one ends the drive', () => {
   const full = () => ({ throttle: 1 }), short = drive(told({ jolt: 20 * MPH }), { mph: 0, seconds: 6, input: full }), late = drive(null, { mph: 0, seconds: 3, input: full });
   assert.match(short.notes[0], /Fuel/); assert.ok(Math.abs(short.mph - late.mph) < 3, `${short.mph}, three seconds late: ${late.mph}`);
-  for (const [why, h] of Object.entries({ wrecked: told({ jolt: 36 * MPH }), engine: told({ stack: 0.3 }), suspension: told({}, { fR: { bend: 1, toe: -0.12 } }) })) { const d = drive(h, { mph: 0, input: full }); assert.ok(d.mph < 0.5, `${why}: it still drives, ${d.mph} mph`); assert.match(d.notes[0], new RegExp(why)); assert.match(d.notes[0], /RECOVER/); }
+  for (const [why, h] of Object.entries({ 'too damaged to drive': told({ jolt: 36 * MPH }), 'engine is damaged': told({ stack: 0.3 }), 'suspension is damaged': told({}, { fR: { bend: 1, toe: -0.12 } }) })) { const d = drive(h, { mph: 0, input: full }); assert.ok(d.mph < 0.5, `${why}: it still drives, ${d.mph} mph`); assert.match(d.notes[0], new RegExp(why)); assert.match(d.notes[0], /RECOVER/); assert.doesNotMatch(d.notes.join(' '), /broken|wrecked/i, 'Adam: "xx is damaged", not broken'); }
   assert.equal(drive(told({ jolt: 36 * MPH }), { as48: true }).c.hurt, undefined);
 });
 
@@ -122,11 +122,15 @@ test('ground bends what lands on it: the roof when upside down, the nose when it
   }
 });
 
-test('a landing: small drops do nothing, big ones bend the wheels, higher ones break them', () => {
+test('a landing: the Raptor takes 10 ft, bends from 16 ft and is done at 25 ft, as real ones; a car gives sooner', () => {
   const at = drop => { const got = [], sim = createSim({ ...data, random: seeded(5), onEvent(type, d) { if (type === 'struck' && d.land) got.push(d); if (type === 'error') throw d.error; } });
     sim.start({ car: 'f150_raptor_r', track: 'park', mode: 'ta' }); const c = sim.state, none = { steer: 0, throttle: 0, brake: 0, hand: false }; c.cd = 0; sim.step(1 / 120, none); c.crawl.z += drop; for (let i = 0; i < 360; i++) sim.step(1 / 120, none);
     return Math.max(0, ...got.flatMap(d => d.land)); };
-  assert.equal(at(0.5), 0); assert.equal(at(1), 0); const two = at(2.5), four = at(4.5); assert.ok(two > 0.05 && two < 0.7, `2.5 m: ${two}`); assert.ok(four > 0.8, `4.5 m: ${four}`);
+  for (const m of [1, 2.1, 3]) assert.equal(at(m), 0, `${m} m`); const four = at(4), five = at(5), high = at(7.6); assert.ok(four > 0 && four < 0.3, `4 m: ${four}`); assert.ok(five > four && five < 0.6, `5 m: ${five}`); assert.ok(high > 0.95, `7.6 m: ${high}`);
+  const road = (car, track, drop) => { const got = [], sim = createSim({ ...data, random: seeded(5), anyCar: true, onEvent(type, d) { if (type === 'struck' && d.land) got.push(d); if (type === 'error') throw d.error; } }); // jumps.js, everywhere else
+    sim.start({ car, track, mode: 'ta' }); const c = sim.state, none = { steer: 0, throttle: 0, brake: 0, hand: false }; c.cd = 0; for (let i = 0; i < 30; i++) sim.step(1 / 120, none); c.z += drop * 10.17; c.wheels.body.z += drop * 10.17; c.wheels.forEach(w => { w.z += drop * 10.17; }); c.air = true; for (let i = 0; i < 360; i++) sim.step(1 / 120, none);
+    return Math.max(0, ...got.flatMap(d => d.land)); };
+  assert.equal(road('f150_raptor_r', 'dirttest', 3), 0); assert.ok(road('f150_raptor_r', 'dirttest', 7.6) > 0.8); assert.equal(road('mustang', 'haruna', 1), 0); const car = road('mustang', 'haruna', 2); assert.ok(car > 0.1 && car < 0.5, `the Mustang at 2 m: ${car}`); assert.ok(road('mustang', 'haruna', 6) > 0.95);
   const d = load('f150_raptor_r'); d.repair(); d.land([0.4, 0, 0, 0]); const once = Math.max(...d.hurt().wheels.map(w => w.bend)); d.land([0.4, 0, 0, 0]); const twice = Math.max(...d.hurt().wheels.map(w => w.bend));
   assert.ok(Math.abs(once - 0.4) < 0.01 && twice > once && twice < 0.8, 'a second landing adds to the first'); d.repair(); assert.equal(Math.max(...d.hurt().wheels.map(w => w.bend)), 0);
 });
