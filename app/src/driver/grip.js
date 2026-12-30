@@ -4,10 +4,11 @@ import { clamp } from '../physics/util.js';
 
 const mix = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
 
-/** The grip for a rim of this radius, between those in the file: { middle, along, fingers }. */
-export function gripFor({ grips }, r) {
-  const i = clamp(grips.findIndex(g => g.r >= r), 1, grips.length - 1), a = grips[i - 1], b = grips[i], t = clamp((r - a.r) / (b.r - a.r), 0, 1);
-  return { middle: new Vector3(...mix(a.middle, b.middle, t)), along: new Vector3(...mix(a.along, b.along, t)).normalize(), fingers: a.fingers.map((f, k) => mix(f, b.fingers[k], t)) };
+/** The grip for a rim of this radius, between those in the file: { middle, along, fingers }. slant: 0 with the rim straight across the palm, 1 with the rim from the root of the first finger to the heel of the hand. */
+export function gripFor({ grips, slanted }, r, slant = 0) {
+  const i = clamp(grips.findIndex(g => g.r >= r), 1, grips.length - 1), t = clamp((r - grips[i - 1].r) / (grips[i].r - grips[i - 1].r), 0, 1);
+  const between = what => mix(mix(what(grips[i - 1]), what(grips[i]), t), mix(what(slanted[i - 1]), what(slanted[i]), t), slant);
+  return { middle: new Vector3(...between(g => g.middle)), along: new Vector3(...between(g => g.along)).normalize(), fingers: grips[i].fingers.map((_, k) => between(g => g.fingers[k])) };
 }
 
 /** Fingers on their way from the rim into the open hand: t from 0 to 1. */

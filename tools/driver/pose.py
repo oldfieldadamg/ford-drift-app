@@ -71,23 +71,28 @@ LIMIT = np.radians([[50, 60, 75], [88, 105, 70], [88, 105, 70], [90, 105, 70], [
 ASIDE = np.radians([0, 1, 8, 15, 21])  # the fingers of the bare body stand apart
 
 
-def grip(joints, radius, side='l'):
-    """How the left hand holds a tube of this radius: {finger: (bends, aside, roll)} and the tube's middle and direction."""
+SLANT = np.radians(26)
+ACROSS = np.radians([[50, 60, 75], [88, 105, 70], [60, 105, 70], [52, 80, 40], [45, 78, 35]])  # how far each joint bends then: the rim lies closer to the wrist than the last fingers' knuckles, and they close around it with their middle joints
+
+
+def grip(joints, radius, side='l', slant=0.):
+    """How the left hand holds a tube of this radius: {finger: (bends, aside, roll)} and the tube's middle and direction. slant: the tube lies across the palm like a hammer's handle (0) or runs from the root of the first finger to the heel of the hand (SLANT), as a driver holds a wheel whose rim nearly points along the forearm."""
     o, H, fingers = hand(joints, side)
-    u = unit(np.array([.3, .1, .95])) @ H
-    c = o + np.array([.105, -.0165 - radius, -.014]) @ H
+    u = Rot.from_rotvec(np.array([0, slant, 0])).apply(unit(np.array([.3, .1, .95]))) @ H
+    c = o + np.array([.105 - .012 * slant / SLANT, -.0165 - radius, -.014 + .006 * slant / SLANT]) @ H
     face = np.array([-.92, -.3, 0]) @ H
     face = unit(face - u * (face @ u))  # the side of the rim that looks at the driver
     hub = np.cross(face, u)
     if hub @ H[1] > 0: hub = -hub  # the wheel's middle lies on the side of the palm
     line = arc(c, u, hub)
+    most = LIMIT + (ACROSS - LIMIT) * slant / SLANT
     out = {}
     for k in range(1, 5):
         heads, axes = fingers[k]
         bends = [0., 0., 0.]
         for i in range(3):
             for b in np.radians(np.arange(0 if i else -25, 120, .5)):
-                if b > LIMIT[k][i]: break
+                if b > most[k][i]: break
                 bends[i] = b
                 a, e = ends(heads, finger(heads, axes, bends, ASIDE[k]))[i]
                 if away(a + (e - a) * .4, e, line) <= radius + THICK[k][i] - (.0025 if k > 2 else 0): break

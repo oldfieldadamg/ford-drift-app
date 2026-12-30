@@ -124,15 +124,16 @@ def pack(body, folder):
     way = lambda v: [round(float(x), 6) for x in G @ np.asarray(v)]
     o, H, fingers = pose.hand(joints)
     shape = lambda g: [[round(float(v), 4) for v in (*g[k][0], g[k][1], g[k][2])] for k in range(5)]
-    grips = []
+    grips, slanted = [], []
     for r in RADII:
-        g, c, u = pose.grip(joints, r)
-        grips.append(dict(r=round(r * 10, 4), middle=at(c), along=way(u), fingers=shape(g)))
+        for all_, slant in ((grips, 0), (slanted, pose.SLANT)):
+            g, c, u = pose.grip(joints, r, slant=slant)
+            all_.append(dict(r=round(r * 10, 4), middle=at(c), along=way(u), fingers=shape(g)))
     g, c = pose.knob(joints)
     knob = dict(r=round(pose.KNOB * 10, 4), middle=at(c), fingers=shape(g))
     meta = dict(
         bones=[dict(name=n[6:], parent=p and p[6:], at=at(h), end=at(t)) for n, p, h, t in list_], eye=at((joints['l-eye'] + joints['r-eye']) / 2),
-        hand=dict(axes=[way(v) for v in H], fingers=[dict(at=[at(h) for h in heads[:3]], back=[way(a[1]) for a in axes], hinge=[way(a[2]) for a in axes], along=way(axes[0][0])) for heads, axes in fingers], grips=grips, knob=knob,
+        hand=dict(axes=[way(v) for v in H], fingers=[dict(at=[at(h) for h in heads[:3]], back=[way(a[1]) for a in axes], hinge=[way(a[2]) for a in axes], along=way(axes[0][0])) for heads, axes in fingers], grips=grips, slanted=slanted, knob=knob,
                   relaxed=[[*map(float, b), float(a), float(c)] for b, a, c in (pose.RELAXED[k] for k in range(5))]),
         poses={}, parts={}, helmet={})
     seated = pose.seated(list_, joints, __import__('suit').WHEEL)[0]

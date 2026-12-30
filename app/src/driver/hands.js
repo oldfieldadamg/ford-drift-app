@@ -11,6 +11,8 @@ const OFF = 0.95, STILL = 2.5, WAIT = 0.25; // a hand this far from its place go
 const AHEAD = 0.35, NEARLY = 0.4; // with the wheel turned by less than AHEAD, it already does so from NEARLY: nobody drives straight on with a hand far down the wheel
 const ROLL = 0.35, STRETCH = 0.45, LEAN = 0.12; // radians a shoulder comes forward for a wheel that is far away, at most as much more for a gear at the far end of the gate, and the chest turns with a hand at the lever
 const LIFT = 0.55, INSIDE = 0.35, PAST = 0.7; // how far a hand that moves is off the rim, towards the driver, how much closer to the hub it passes on a long way, so that the arm stays clear of the door, and how much further off it passes the other hand
+const REST = [0.12, 0.1], EASY = [0.75, 0.38], ROUND = 0.35, SLOPE = 0.25, TURNED = 0.3, LEVEL = 0.5; // a wrist at ease is a little bent back and towards the little finger (radians); how far from there it goes easily, back and forth and sideways; how much it costs to roll around the rim, to let the rim run aslant through the palm, to turn the forearm; how much a wrist at ease counts when the elbow looks for its place
+const TILTS = Array.from({ length: 11 }, (_, i) => (i - 5) * 0.24), SLANTS = [0, 1 / 3, 2 / 3, 1];
 const ELBOW = 0.5, FORE = 0.42, WRIST = 0.36, THIGH = [0.95, 0.66], TRUNK = [1.15, 1.6], SWING = 1.5, WRUNG = 0.18; // half an elbow, a forearm, a wrist, a thigh (at the hip and the knee) and a chest (front to back, across) in a race suit; how far an elbow goes around the arm to stay clear of door and legs (radians); how much a forearm minds being turned
 const ALONG = [[0, ELBOW], [0.3, FORE], [0.6, FORE], [0.9, WRIST]]; // places on the forearm that are checked
 const ease = t => t * t * (3 - 2 * t), v = () => new Vector3();
@@ -20,30 +22,28 @@ export function createHands(body, meta) {
   const open = meta.hand.relaxed, axes = meta.hand.axes.map(a => new Vector3(...a)), mirror = p => p.clone().multiply(new Vector3(1, 1, -1)), knob = meta.hand.knob;
   const sides = ['L', 'R'].map(name => {
     const way = name === 'L' ? -1 : 1, turned = way < 0 ? x => x.clone() : mirror, wrist = new Vector3(...meta.bones[body.index.get(`${name} Hand`)].at), [x, y] = axes.map(turned);
-    return { name, way, wrist, x, angle: 0, from: 0, to: 0, t: 1, loose: 0, tilt: 0, calm: 0, away: 0, left: 0, swing: 0,
+    return { name, way, wrist, x, y, z: turned(axes[2]), angle: 0, from: 0, to: 0, t: 1, loose: 0, tilt: 0, slant: 0, calm: 0, away: 0, left: 0, swing: 0,
       bare: new Matrix4().makeBasis(x, y, new Vector3().crossVectors(x, y)).transpose(), over: wrist.clone().sub(turned(new Vector3(...knob.middle))) };
   });
   let rim, place, was = 0, door, eyeZ = 0;
   const q = new Quaternion(), q2 = new Quaternion(), tangent = v(), face = v(), third = v(), centre = v(), arm = v(), p = v(), toBody = new Matrix4(), axis = v(), spun = v(), basis = new Matrix4(), goal = v(), pole = v(), pole2 = v(), at = v(), way = v(), out = v(), over = v(), elbow = v(), legs = ['L', 'R'].map(() => [v(), v()]), trunk = [v(), v()];
 
-  /** The bare hand's own axes at its rim: along it to the thumb, and from it to the driver. */
-  function own(s, r) {
-    if (s.r === r) return s;
-    const g = gripFor(meta.hand, r), turn = s.name === 'L' ? x => x.clone() : mirror, along = turn(g.along), back = turn(axes[0]).negate();
+  /** How a hand lies on a rim of this radius: its own axes there, along the rim to the thumb and from it to the driver, and from the rim to the wrist. */
+  function lying(s, r, slant) {
+    const g = gripFor(meta.hand, r, slant), turn = s.name === 'L' ? x => x.clone() : mirror, along = turn(g.along), back = turn(axes[0]).negate();
     const facing = back.addScaledVector(along, -back.dot(along)).normalize();
-    return Object.assign(s, { r, fingers: g.fingers, offset: s.wrist.clone().sub(turn(g.middle)), basis: new Matrix4().makeBasis(along, facing, new Vector3().crossVectors(along, facing)).transpose() });
+    return { fingers: g.fingers, offset: s.wrist.clone().sub(turn(g.middle)), basis: new Matrix4().makeBasis(along, facing, new Vector3().crossVectors(along, facing)).transpose() };
   }
-  /** The hand's turn when it is rolled around the rim by this angle. */
-  function rolled(s, tilt, to) {
+  /** Turns the hand (q) and its wrist (p) to where they are when it is rolled around the rim by this angle. */
+  function rolled(lies, tilt) {
     third.copy(face).applyAxisAngle(tangent, tilt);
-    return to.setFromRotationMatrix(basis.makeBasis(tangent, third, spun.crossVectors(tangent, third)).multiply(s.basis));
+    q.setFromRotationMatrix(basis.makeBasis(tangent, third, spun.crossVectors(tangent, third)).multiply(lies.basis));
+    p.copy(lies.offset).applyQuaternion(q).add(centre);
   }
-  /** How far a wrist would be bent, in radians, with a little against rolling at all. */
-  function bent(s, tilt, shoulder) {
-    rolled(s, tilt, q);
-    p.copy(s.offset).applyQuaternion(q).add(centre);
-    arm.copy(shoulder).lerp(p, 0.5); arm.y -= 1.6; arm.z += s.way;
-    return p.sub(arm).normalize().angleTo(third.copy(s.x).applyQuaternion(q)) + Math.abs(tilt) * 0.12;
+  /** How hard a wrist is for a hand (q) at the end of a forearm that points this way: 1 where it stops being easy. */
+  function strain(s, fore) {
+    const back = Math.asin(clamp(-fore.dot(spun.copy(s.y).applyQuaternion(q)), -1, 1)), side = Math.atan2(fore.dot(spun.copy(s.z).applyQuaternion(q)), fore.dot(spun.copy(s.x).applyQuaternion(q)));
+    return ((back - REST[0]) / EASY[0]) ** 2 + ((side - REST[1]) / EASY[1]) ** 2;
   }
   /** Where the wrist (p) and the hand (q) are for a place on the rim, on their way there lift times off it. pole: where the elbow points. */
   function onRim(s, world, psi, lift, inside, dt) {
@@ -52,16 +52,26 @@ export function createHands(body, meta) {
     centre.copy(p).applyMatrix4(rim.straight).applyMatrix4(toBody);
     tangent.copy(rim.across).multiplyScalar(-Math.sin(world)).addScaledVector(rim.up, Math.cos(world)).multiplyScalar(s.way).transformDirection(rim.straight);
     face.copy(rim.axis).transformDirection(rim.straight);
-    own(s, Math.round(r / place.scale * 500) / 500);
-    const shoulder = body.at(`${s.name} UpperArm`, axis);
-    let best = 0, least = Infinity;
-    for (let k = -8; k <= 8; k++) { const c = bent(s, k * 0.15, shoulder); if (c < least) { least = c; best = k * 0.15; } }
-    const a = bent(s, best - 0.15, shoulder), b = bent(s, best + 0.15, shoulder), curve = a + b - 2 * least;
-    if (curve > 1e-6) best += clamp(0.075 * (a - b) / curve, -0.1, 0.1);
-    s.tilt = dt === undefined ? best : s.tilt + (best - s.tilt) * Math.min(1, 14 * dt);
-    rolled(s, s.tilt, q);
-    p.copy(s.offset).applyQuaternion(q).add(centre);
-    pole.set(-0.12, -1, s.way * (0.55 - 0.35 * Math.min(1, lift)));
+    const round = Math.round(r / place.scale * 500) / 500;
+    if (s.r !== round) Object.assign(s, { r: round, lies: SLANTS.map(k => lying(s, round, k)) });
+    pole.set(-0.12, -1, s.way * (0.3 - 0.1 * Math.min(1, lift)));
+    const shoulder = body.at(`${s.name} UpperArm`, axis), l1 = body.at(`${s.name} Forearm`, third).distanceTo(shoulder), l2 = body.at(`${s.name} Hand`, arm).distanceTo(third), { low, twist } = body.hinge(s.name);
+    const cost = (lies, tilt, slant) => {
+      rolled(lies, tilt);
+      arm.copy(p).sub(bend(shoulder, p, l1, l2, pole, s.swing)).normalize();
+      const turned = twistOf(over.crossVectors(out, way).normalize(), q, low, arm) - twist;
+      return strain(s, arm) + (tilt * ROUND) ** 2 + (slant * SLOPE) ** 2 + (turned * TURNED) ** 2;
+    };
+    let tilt = 0, slant = 0, k = 0, least = Infinity;
+    SLANTS.forEach((n, i) => { for (const t of TILTS) { const c = cost(s.lies[i], t, n); if (c < least) { least = c; tilt = t; k = i; } } });
+    const top = (a, b, c) => (a + c - 2 * b > 1e-6 ? clamp(0.5 * (a - c) / (a + c - 2 * b), -0.5, 0.5) : 0), lies = s.lies[k];
+    slant = SLANTS[k] + (k && k < 3 ? top(cost(s.lies[k - 1], tilt, SLANTS[k - 1]), least, cost(s.lies[k + 1], tilt, SLANTS[k + 1])) / 3 : 0);
+    tilt += 0.24 * top(cost(lies, tilt - 0.24, SLANTS[k]), least, cost(lies, tilt + 0.24, SLANTS[k]));
+    s.tilt = dt === undefined ? tilt : s.tilt + (tilt - s.tilt) * Math.min(1, 14 * dt);
+    s.slant = dt === undefined ? slant : s.slant + (slant - s.slant) * Math.min(1, 10 * dt);
+    const now = lying(s, round, s.slant);
+    s.fingers = now.fingers;
+    rolled(now, s.tilt);
   }
   /** Where the elbow is, in elbow: the arm's bones are l1 and l2 long, and it points to toward, turned by angle around the line from the shoulder to the wrist. */
   function bend(shoulder, target, l1, l2, toward, angle = 0) {
@@ -104,7 +114,7 @@ export function createHands(body, meta) {
   function clearOf(s, target, dt) {
     const shoulder = body.at(`${s.name} UpperArm`, axis), l1 = body.at(`${s.name} Forearm`, third).distanceTo(shoulder), l2 = body.at(`${s.name} Hand`, arm).distanceTo(third);
     const { low, twist } = body.hinge(s.name), wrung = () => twistOf(over.crossVectors(out, way).normalize(), q, low, arm.copy(target).sub(elbow).normalize()) - twist;
-    const cost = angle => { const inside = stuck(shoulder, target, l1, l2, angle, 1 - s.away), t = wrung(); return inside * 3 + angle * angle * 0.35 + t * t * WRUNG; };
+    const cost = angle => { const inside = stuck(shoulder, target, l1, l2, angle, 1 - s.away), t = wrung(); return inside * 3 + angle * angle * 0.35 + t * t * WRUNG + strain(s, arm) * LEVEL; };
     let best = 0, least = Infinity;
     for (let k = -8; k <= 8; k++) { const a = k / 8 * SWING, c = cost(a); if (c < least) { least = c; best = a; } }
     const d = SWING / 8, a = cost(best - d), b = cost(best + d);
@@ -123,7 +133,9 @@ export function createHands(body, meta) {
     const other = sides[s.name === 'L' ? 1 : 0], near = Math.abs(((other.world ?? 9) - world + 3 * Math.PI) % (2 * Math.PI) - Math.PI);
     if (away) lift = Math.min(1, away * 3.5); else if (moving && !other.away) lift *= 1 + PAST * clamp(1.6 - near * 2, 0, 1); // it passes over the other one
     s.world = world;
-    onRim(s, world, psi, lift, away ? 0 : moving ? INSIDE * clamp(Math.abs(s.to - s.from) / 1.5, 0, 1) : 0, dt);
+    const inside = away ? 0 : moving ? INSIDE * clamp(Math.abs(s.to - s.from) / 1.5, 0, 1) : 0;
+    if (dt === undefined) { s.swing = 0; for (let i = 0; i < 2; i++) { onRim(s, world, psi, lift, inside); clearOf(s, goal.copy(p)); } } // the wrist depends on the elbow, and the elbow on the wrist
+    onRim(s, world, psi, lift, inside, dt);
     goal.copy(p);
     let shape = opened(s.fingers, open, Math.max(Math.min(1, lift) * 0.9, s.loose * 0.35));
     if (away) {
