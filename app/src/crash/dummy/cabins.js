@@ -16,6 +16,7 @@ export const STUFF = {
 // Roof rail and center pillar: set so that the 10 lb headform of FMVSS 201 reads at 15 mph what it read on average in NHTSA's tests of cars before and after the padding rule of 1999: rail 930 and 684, pillar 737 and 676 HIC(d) (DOT HS 811 538, 154 pairs of hits)
   rail: { k: 1.5e5, most: 3720, up: 5e4, deep: 0.04, hard: 5e5, mu: 0.3, back: 5 }, oldRail: { k: 2.5e5, most: 5100, up: 5e4, deep: 0.03, hard: 5e5, mu: 0.3, back: 5 },
   pillar: { k: 2e5, most: 2900, up: 4e4, deep: 0.035, hard: 8e5, mu: 0.35, back: 4 }, oldPillar: { k: 3e5, most: 3070, up: 4e4, deep: 0.03, hard: 8e5, mu: 0.35, back: 4 },
+  rearWall: { k: 1e5, most: 2500, up: 3e4, deep: 0.06, hard: 3e5, mu: 0.3, back: 5 }, // trim on sheet metal right behind the seats, as the roof
   glass: { k: 2.5e5, most: 2500, up: 1.5e4, deep: 0.12, hard: 2e5, mu: 0.3, back: 8 }, // windshield: cracks, then bulges on its plastic layer
   door: { k: 8e4, most: 2500, up: 2e4, deep: 0.05, hard: 3e5, mu: 0.35, back: 6, cap: 5000, thick: 0.12 }, // sheet steel behind trim; 5 in of it, then the cart or the pole is there
   console: { k: 4e4, most: 1000, up: 5e3, deep: 0.10, hard: 5e4, mu: 0.25, back: 6, cap: 2500 }, // plastic box, or the tunnel's carpet and the handbrake
@@ -24,7 +25,7 @@ export const STUFF = {
 
 /**
  * hip: where the hip point is before the dummy sinks in; lean: of pelvis and chest, degrees; soles: how steep the feet stand, degrees: heels on the floor, toes on the slope in front of it; apart: how far the knees lean outward; wheel: middle, axis toward the driver, radius of the rim, tube; set: how far its column is pulled up and out, m.
- * slid: how far the seat is set lower and forward for the dummy, m, as testers do. raised: how far the headrest is pulled up, m, to the 750 mm above the hip that FMVSS 202a asks of new cars at least. belt: where the webbing comes from (ring), is latched (buckle) and ends (end). edge, sides: how far the drawn seat reaches to the side and above the line of its cushion, where the lap belt runs around it. console: how far its side is from the middle of the car, and the line [z, y] of its top; stack: where it goes on up to the dash beside the driver's shins: [how far to the side, top, from z, to z]. well: these models end at `wall`, m, where the real footwell goes on to the slope of the last floor line, and pedals stand in the way of the feet: what lies between `from` and there is drawn as far ahead as that slope (give.js). cut: what the lab leaves out to look in: from x outward, from z, to z, below y; board: where its camera on the passenger's side is. modern: pretensioner and load limiter, airbag, knee padding.
+ * slid: how far the seat is set lower and forward for the dummy, m, as testers do. raised: how far the headrest is pulled up, m, to the 750 mm above the hip that FMVSS 202a asks of new cars at least. belt: where the webbing comes from (ring), is latched (buckle) and ends (end). edge, sides: how far the drawn seat reaches to the side and above the line of its cushion, where the lap belt runs around it. console: how far its side is from the middle of the car, and the line [z, y] of its top; stack: where it goes on up to the dash beside the driver's shins: [how far to the side, top, from z, to z]. well: these models end at `wall`, m, where the real footwell goes on to the slope of the last floor line, and pedals stand in the way of the feet: what lies between `from` and there is drawn as far ahead as that slope (give.js). cut: what the lab leaves out to look in: from x outward, from z, to z, below y; board: where its camera on the passenger's side is. oneShell: the headrest is part of the seat's shell, without posts that bend. modern: pretensioner and load limiter, airbag, knee padding.
  */
 export const CABINS = {
   coupe: {
@@ -47,10 +48,10 @@ export const CABINS = {
     edge: 0.215, cut: [0.56, -0.80, 0.80, 1.27], board: [-0.52, 1.14, 0.18], belt: { ring: [0.70, 1.17, -0.66], buckle: [0.10, 0.48, -0.33], end: [0.62, 0.35, -0.42] }, modern: true,
   },
   ford_gt_2017: {
-    x: 0.263, slid: [0.065, 0.05], hip: [0.31, -0.145], lean: [28, 30], soles: 35, floor: 0.12, built: true,
+    x: 0.263, slid: [0.065, 0.05], hip: [0.31, -0.145], lean: [28, 30], soles: 35, floor: 0.12, built: true, oneShell: true,
     wheel: { at: [0.263, 0.639, 0.371], set: [0, 0.2], axis: [0, 0.343, -0.939], r: 0.163, tube: 0.0155, hub: 0.03, stroke: 0.09, gives: 3000 },
-    seat: { wide: 0.215, pan: [[-0.27, 0.215], [0.20, 0.29]], back: [[-0.265, 0.215], [-0.47, 0.62], [-0.50, 0.76]], head: [[-0.505, 0.76], [-0.515, 0.92]] },
-    fixed: [['dash', 0.36, [[0.62, 0.78], [0.55, 0.66], [0.56, 0.55]]], ['bolster', 0.28, [[0.56, 0.55], [0.68, 0.46]]], ['floor', 0.30, [[-0.35, 0.12], [0.70, 0.12]]], ['floor', 0.30, [[0.70, 0.12], [0.96, 0.42]]], ['roof', 0.28, [[0.35, 1.045], [-0.5, 1.055]]], ['glass', 0.5, [[1.05, 0.80], [0.40, 1.05]]]],
+    seat: { wide: 0.215, pan: [[-0.27, 0.215], [0.20, 0.29]], back: [[-0.265, 0.215], [-0.47, 0.62], [-0.50, 0.76]], head: [[-0.505, 0.76], [-0.530, 0.98]] },
+    fixed: [['dash', 0.36, [[0.62, 0.78], [0.55, 0.66], [0.56, 0.55]]], ['bolster', 0.28, [[0.56, 0.55], [0.68, 0.46]]], ['floor', 0.30, [[-0.35, 0.12], [0.70, 0.12]]], ['floor', 0.30, [[0.70, 0.12], [0.96, 0.42]]], ['roof', 0.28, [[0.35, 1.045], [-0.5, 1.055]]], ['glass', 0.5, [[1.05, 0.80], [0.40, 1.05]]], ['rearWall', 0.6, [[-0.505, 0.45], [-0.505, 0.84], [-0.555, 0.90], [-0.555, 1.02]]]],
     door: { x: 0.60, top: 0.75, low: 0.25, z: [-0.42, 0.75] }, rail: { x: 0.47, y: 0.99, z: [-0.42, 0.42] }, pillar: { x: 0.60, z: -0.50, y: [0.6, 0.98] },
     console: { edge: 0.118, top: [[-0.50, 0.31], [0.95, 0.31]] },
     edge: 0.265, sides: 0.10, cut: [0.44, -0.62, 0.95, 0.99], board: [-0.44, 0.88, 0.36], belt: { ring: [0.50, 0.86, -0.50], buckle: [0.03, 0.22, -0.17], end: [0.49, 0.17, -0.25] }, modern: true,

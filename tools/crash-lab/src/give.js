@@ -10,15 +10,16 @@ const RODS = [
   ['head', [0, 0.037, -0.019], [0, 0.012, 0.020], 0.077, 0.082], ['head', [0, -0.030, 0.043], [0, -0.070, 0.044], 0.055, 0.034], ['head', [0, -0.035, -0.010], [0, -0.070, -0.012], 0.050, 0.035], ['neck2', [0, -0.05, 0], [0, 0.05, 0], 0.045, 0.045],
   ['thorax', [-0.059, 0.045, 0.014], [0.059, 0.045, 0.014], 0.112, 0.112], ['thorax', [-0.058, -0.05, 0.013], [0.058, -0.05, 0.013], 0.108, 0.108], ['thorax', [0.003, 0.17, -0.005], [0.150, 0.116, -0.018], 0.042, 0.046], ['thorax', [-0.003, 0.17, -0.005], [-0.150, 0.116, -0.018], 0.042, 0.046],
   ['abdomen', [-0.048, 0, 0.004], [0.048, 0, 0.004], 0.112, 0.112], ['pelvis', [-0.087, -0.018, -0.007], [0.087, -0.018, -0.007], 0.103, 0.103],
+  ...both([['thigh', [0, 0.123, -0.005], [0, -0.096, 0.001], 0.077, 0.066], ['thigh', [0, -0.096, 0.001], [0, -0.199, 0.004], 0.066, 0.058]]),
   ...both([['upperarm', [0, 0.115, 0], [0, -0.115, 0], 0.047, 0.043], ['forearm', [0, 0.095, 0], [0, -0.118, 0], 0.041, 0.031], ['hand', [0, 0.077, 0], [0, -0.010, 0.002], 0.028, 0.040], ['hand', [0, -0.010, 0.002], [0.004, -0.090, 0.012], 0.042, 0.022],
-    ['thigh', [0, 0.123, -0.005], [0, -0.096, 0.001], 0.077, 0.066], ['thigh', [0, -0.096, 0.001], [0, -0.199, 0.004], 0.066, 0.058], ['shin', [0, 0.165, -0.002], [0, 0.0, -0.007], 0.048, 0.052], ['shin', [0, 0.0, -0.007], [0, -0.215, 0.002], 0.052, 0.034],
+    ['shin', [0, 0.165, -0.002], [0, 0.0, -0.007], 0.048, 0.052], ['shin', [0, 0.0, -0.007], [0, -0.215, 0.002], 0.052, 0.034],
     ['foot', [0, -0.018, -0.075], [0.003, -0.024, 0.02], 0.043, 0.040], ['foot', [0.003, -0.024, 0.02], [0.005, -0.028, 0.110], 0.040, 0.044], ['foot', [0, 0.02, -0.045], [0, -0.01, -0.06], 0.040, 0.050]]),
 ];
 export const COUNT = RODS.length, TRUNK = 10;
 /** The most anything gives way in the picture, m. */
 export const DEEP = 0.32;
-/** GAP: between the dummy and what gives way, m. PULL: how steep the sides of a dent are: what is beside the dummy is pulled along like cloth. PAST, LOST: how far beyond a surface the near side of an arm or a leg may be, m, until it counts as being on the other side. */
-const GAP = 0.006, PULL = 1.3, PAST = 0.06, LOST = 0.10, TURNS = 3, TIP = Math.sqrt(1 + PULL * PULL);
+/** GAP: between the dummy and what gives way, m. PULL: how steep the sides of a dent are: what is beside the dummy is pulled along like cloth. PAST: how far beyond a surface the near side of an arm or a leg may be, m, until it counts as being on the other side; over the next FADE it lets go. */
+const GAP = 0.006, PULL = 1.3, PAST = 0.06, FADE = 0.04, TURNS = 3, TIP = Math.sqrt(1 + PULL * PULL);
 
 /** All rods where they are now, for the shader and for giving(): { a, b: [x, y, z, radius] }. parts: name -> { elements } of its matrix. sunk: how far the ribs are in. away: names of parts that have left the car, which push nothing in it. */
 export function bulk(parts, sunk, away, to = { a: RODS.map(() => new Float32Array(4)), b: RODS.map(() => new Float32Array(4)) }) {
@@ -36,8 +37,8 @@ export function giving(all, p, w, layer) {
   if (!layer) return 0; const gap = GAP + (1 - Math.abs(layer)) * 0.03, many = layer < 0 ? TRUNK : COUNT; let s = 0;
   for (let turn = 0; turn < TURNS; turn++) { const was = s; for (let i = 0; i < many; i++) { const a = all.a[i], b = all.b[i]; if (a[3] < 0) continue;
     const q = [a[0] - p[0], a[1] - p[1], a[2] - p[2]], d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], T0 = q[0] * w[0] + q[1] * w[1] + q[2] * w[2], dT = d[0] * w[0] + d[1] * w[1] + d[2] * w[2], l = q.map((v, k) => v - w[k] * T0), e = d.map((v, k) => v - w[k] * dT), L = Math.max(1e-4, Math.hypot(...e)), g = (dT + TIP * (b[3] - a[3])) / L, u0 = (l[0] * e[0] + l[1] * e[1] + l[2] * e[2]) / L, m = Math.sqrt(Math.max(0, l[0] ** 2 + l[1] ** 2 + l[2] ** 2 - u0 * u0));
-    const u = Math.abs(g) < PULL * 0.999 ? m * g / Math.sqrt(PULL * PULL - g * g) : g > 0 ? 9 : -9, h = Math.max(0, Math.min(1, (u - u0) / L)), T = T0 + dT * h, r = Math.hypot(l[0] + e[0] * h, l[1] + e[1] * h, l[2] + e[2] * h), R = a[3] + (b[3] - a[3]) * h + gap, past = T - R - s; if (past >= LOST) continue;
-    const to = (r < R * PULL / TIP ? T + Math.sqrt(R * R - r * r) : T + TIP * R - PULL * r) * (past > PAST ? 1 - (past - PAST) / (LOST - PAST) : 1); if (to > s) s = to; } if (s === was) break; }
+    const u = Math.abs(g) < PULL * 0.999 ? m * g / Math.sqrt(PULL * PULL - g * g) : g > 0 ? 9 : -9, h = Math.max(0, Math.min(1, (u - u0) / L)), T = T0 + dT * h, r = Math.hypot(l[0] + e[0] * h, l[1] + e[1] * h, l[2] + e[2] * h), R = a[3] + (b[3] - a[3]) * h + gap, past = T - R - s - PAST; if (past >= FADE) continue;
+    const to = (r < R * PULL / TIP ? T + Math.sqrt(R * R - r * r) : T + TIP * R - PULL * r) * (past > 0 ? 1 - past / FADE : 1); if (to > s) s = to; } if (s === was) break; }
   return Math.min(s, DEEP);
 }
 const f = v => v.toFixed(4);
@@ -46,8 +47,8 @@ uniform vec4 uRodA[${COUNT}], uRodB[${COUNT}]; uniform mat3 uAxes; attribute vec
 float giving(vec3 p, vec3 w, float gap, int many) { float s = 0.0;
   for (int turn = 0; turn < ${TURNS}; turn++) { float was = s; for (int i = 0; i < many; i++) { vec4 a = uRodA[i], b = uRodB[i]; if (a.w < 0.0) continue;
     vec3 q = a.xyz - p, d = b.xyz - a.xyz; float T0 = dot(q, w), dT = dot(d, w); vec3 l = q - w * T0, e = d - w * dT; float L = max(1e-4, length(e)), g = (dT + ${f(TIP)} * (b.w - a.w)) / L, u0 = dot(l, e) / L, m = sqrt(max(0.0, dot(l, l) - u0 * u0));
-    float u = abs(g) < ${f(PULL * 0.999)} ? m * g / sqrt(${f(PULL * PULL)} - g * g) : g > 0.0 ? 9.0 : -9.0, h = clamp((u - u0) / L, 0.0, 1.0), T = T0 + dT * h, r = length(l + e * h), R = mix(a.w, b.w, h) + gap, past = T - R - s; if (past >= ${f(LOST)}) continue;
-    s = max(s, (r < R * ${f(PULL / TIP)} ? T + sqrt(max(0.0, R * R - r * r)) : T + ${f(TIP)} * R - ${f(PULL)} * r) * (1.0 - clamp((past - ${f(PAST)}) / ${f(LOST - PAST)}, 0.0, 1.0))); } if (s == was) break; }
+    float u = abs(g) < ${f(PULL * 0.999)} ? m * g / sqrt(${f(PULL * PULL)} - g * g) : g > 0.0 ? 9.0 : -9.0, h = clamp((u - u0) / L, 0.0, 1.0), T = T0 + dT * h, r = length(l + e * h), R = mix(a.w, b.w, h) + gap, past = T - R - s - ${f(PAST)}; if (past >= ${f(FADE)}) continue;
+    s = max(s, (r < R * ${f(PULL / TIP)} ? T + sqrt(max(0.0, R * R - r * r)) : T + ${f(TIP)} * R - ${f(PULL)} * r) * (1.0 - clamp(past / ${f(FADE)}, 0.0, 1.0))); } if (s == was) break; }
   return min(s, ${f(DEEP)}); }
 /** Moves p, and turns n, the way its surface faces, as the dent does. */
 void give(inout vec3 p, inout vec3 n) {
@@ -69,9 +70,12 @@ export function into(line, x, y, z, n = [1 / 3, 1 / 3, 1 / 3], what = '') {
   const knee = line[2], hip = line[3], x0 = line[0][0], low = z < knee[2] - 0.05 && y < hip[1] + 0.3, out = (...v) => { const l = Math.hypot(...v); return [...v.map(q => q / l), best]; }, aside = x < x0 ? -1 : 1;
   // neighbors have to go the same way, or what lies between them is pulled across the dummy, so where the cabin has many small faces the way is one for all:
   if (what === 'door' && x > x0) return out(1, 0, 0);
-  if (what === 'seat') { const back = z > hip[2] ? 0 : Math.max(0, Math.min(1, (y - hip[1] + 0.08) / 0.16)); return out(aside * 0.25 * Math.max(0, Math.min(1, (Math.abs(x - x0) - 0.12) / 0.1)), back - 1.1, -back); } // the cushion down, the backrest back
+  if (what === 'seat') { const back = z > hip[2] ? 0 : Math.max(0, Math.min(1, (y - hip[1] + 0.08) / 0.16)); const skirt = z < hip[2] + 0.2 ? 0 : Math.max(0, Math.min(1, (hip[1] - 0.13 - y) / 0.08)); return out(aside * 0.25 * Math.max(0, Math.min(1, (Math.abs(x - x0) - 0.12) / 0.1)), Math.max(back, skirt) - 1.1, -Math.max(back, skirt)); } // the cushion down, the backrest back, and what is under the cushion's front edge, where the calves are, back too
+  if (z < hip[2] - 0.28 && y > hip[1] && y < hip[1] + 0.58 && Math.abs(x - x0) < 0.3) return out(0, 0, -1); // a wall behind the seats
   if (y < line.ground + 0.05 && z < line.flat) return out(0, -1, 0); // the floor
   if (low && x < x0 - 0.14) return out(-0.6, -0.8, 0); // the console aside and down
+  if (z > knee[2] - 0.05 && y > hip[1] + 0.1) return out(0, 0, 1); // the dash forward
+  if (z > knee[2] - 0.05 && x < x0 - 0.14 && y > line.ground + 0.08) return out(-1, 0, 0.3); // what is beside the shins, to the middle of the car
   if (low && x > x0 + 0.2 && y > hip[1] - 0.2) w[1] = 0; else if (low) w[1] = -Math.abs(w[1]); // the door outward only, armrest and all
   if (z > knee[2] - 0.05) w[2] = Math.abs(w[2]); // the dash and what is under it never toward the seat
   w = w.map((v, k) => Math.sign(v) * (Math.abs(v) + 0.02) ** 2 * (0.03 + n[k])); const l = Math.hypot(...w) || 1; return [...w.map(v => v / l), best];
@@ -100,7 +104,7 @@ export function refine(car, cab, { fine = 0.042, near = 0.40, wide = 0.1 } = {})
   }
   const n = kind.length, ways = new Int8Array(n * 4), at = new Map(), mine = [], faces = []; // corners at one place go one way, whatever their surfaces face, or an edge would open
   for (let i = 0; i < n; i++) if (!hard(kind[i]) && held[i] !== 2 && inside(i)) { const p = i * 3, key = (Math.round((pos[p] + 4) * 4000) * 32768 + Math.round((pos[p + 1] + 4) * 4000)) * 65536 + Math.round((pos[p + 2] + 4) * 4000); let k = at.get(key); if (k === undefined) { k = faces.length; at.set(key, k); faces.push([0, 0, 0]); } mine.push(i, k); const f = faces[k], l = nor[p] ** 2 + nor[p + 1] ** 2 + nor[p + 2] ** 2 || 1; for (let a = 0; a < 3; a++) f[a] += nor[p + a] ** 2 / l; }
-  for (let j = 0; j < mine.length; j += 2) { const i = mine[j], f = faces[mine[j + 1]], l = f[0] + f[1] + f[2] || 1, w = into(line, pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2], f.map(v => v / l), held[i] === 1 || held[i] === 4 ? 'seat' : doors[part[i]] ? 'door' : ''); for (let a = 0; a < 3; a++) ways[i * 4 + a] = Math.round(w[a] * 127); ways[i * 4 + 3] = kind[i] === LACQUER ? 89 : 127; }
+  for (let j = 0; j < mine.length; j += 2) { const i = mine[j], f = faces[mine[j + 1]], l = f[0] + f[1] + f[2] || 1, w = into(line, pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2], f.map(v => v / l), held[i] === 1 || held[i] === 4 ? 'seat' : doors[part[i]] ? 'door' : ''); for (let a = 0; a < 3; a++) ways[i * 4 + a] = Math.round(w[a] * 127); ways[i * 4 + 3] = kind[i] === LACQUER ? 89 : (held[i] === 1 || held[i] === 4) && pos[i * 3 + 1] > line[3][1] + 0.08 ? -127 : 127; } // an arm beside the backrest does not push it back
   for (let i = 0; i < n; i++) if (held[i] === 2) { for (let a = 0; a < 3; a++) ways[i * 4 + a] = Math.round(cab.wheel.axis[a] * -127); ways[i * 4 + 3] = -127; } // the wheel's rim bends away from chest and head, not from the hands that hold it
   return { ...car, count: n, pos: Float32Array.from(pos), nor: Int8Array.from(nor), col: Uint8Array.from(col), kind: Uint8Array.from(kind), part: car.part.constructor.from(part), held: Uint8Array.from(held), idx: Uint32Array.from(idx), into: ways };
 }

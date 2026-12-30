@@ -41,7 +41,8 @@ export function fitOut(raw, cab, extra) {
   }
   const more = { pos: [], nor: [], col: [], kind: [], idx: [], held: [], part: [] }, partOf = g => raw.parts.findIndex(p => p.group === g && !p.bit), shell = partOf('shell'); let m = n;
   if (extra) for (const p of extra.parts) {
-    for (let i = p.first; i < p.first + p.verts; i++) { const [kind, tone] = LOOKS[extra.kind[i]]; for (let a = 0; a < 3; a++) { more.pos.push(extra.pos[i * 3 + a] * extra.scale); more.nor.push(extra.nor[i * 3 + a]); more.col.push(tone); } more.kind.push(kind); more.held.push(p.name === 'wheel' ? COLUMN : extra.pos[i * 3] > 0 ? SEAT : FAR); more.part.push(shell); }
+    for (let i = p.first; i < p.first + p.verts; i++) { const [kind, tone] = LOOKS[extra.kind[i]]; for (let a = 0; a < 3; a++) { const v = extra.pos[i * 3 + a] * extra.scale; more.pos.push(a === 1 && p.name !== 'wheel' ? v + Math.max(0, v - 0.70) * 0.32 : v); // the backrests up to 750 mm above the hip, as FMVSS 202a asks
+      more.nor.push(extra.nor[i * 3 + a]); more.col.push(tone); } more.kind.push(kind); more.held.push(p.name === 'wheel' ? COLUMN : extra.pos[i * 3] > 0 ? SEAT : FAR); more.part.push(shell); }
     for (let i = p.from; i < p.from + p.count; i++) more.idx.push(extra.idx[i] - p.first + m); m += p.verts;
   } else if (Math.hypot(...pulled) > 0.02) { // the column behind a wheel that was pulled out
     const { axis } = cab.wheel, long = Math.hypot(...pulled) + 0.10, sides = 20, u = [1, 0, 0], v = [0, -axis[2], axis[1]];
