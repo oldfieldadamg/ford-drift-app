@@ -2,7 +2,7 @@
 import { clamp } from '../physics/util.js';
 import { V26_SKY, V26_TOD } from '../physics/weather.js';
 import { v27Order } from '../modes/race.js';
-import { tripOf } from '../physics/trip.js';
+import { countOf, tripOf } from '../physics/trip.js';
 import { v27GM } from '../physics/settings.js';
 import { lapTime, stageTime } from './format.js';
 
@@ -49,9 +49,11 @@ export function endRun(state, track, save, done) {
     const row = (name, k, text, unit) => rows.push([name, `${text}${fresh[k] ? '  ★' : best[k] && !(k in fresh) ? `  (best ${unit(best[k])})` : ''}`]), miles = v => `${v.toFixed(2)} mi`, mph = v => `${v.toFixed(1)} mph`, s = v => `${v.toFixed(1)} s`, plain = v => String(v);
     row('Distance', 'far', miles(now.miles), miles); row('Average speed', 'avg', mph(now.average), mph); row('Flips', 'flips', plain(now.flips), plain);
     if (flies) { row('Airtime', 'air', s(now.air), s); row('Longest jump', 'longest', s(now.longest), s); }
+    const roam = track.endless.roam && c.roam, all = roam && countOf(save.roam?.seed === track.endless.seed ? save.roam : c.roamed);
+    if (roam) rows.push(['New trails', String(roam.fresh)], ['Trails finished', String(roam.finished)], ['Found in these mountains', `${all.found}, ${all.finished} finished`]);
     rows.push(['Top speed', mph(now.top)], ['Time', stageTime(now.time)]);
     const praise = k => fresh[k] && 'New record';
-    return { title: fresh.far ? 'NEW DISTANCE RECORD!' : 'RUN COMPLETE', earned: Math.round(now.miles * 100), short: { head: [now.miles.toFixed(2), 'mi'], said: fresh.far ? 'Farthest yet' : 'Distance', facts: [['Average speed', mph(now.average), praise('avg')], ['Flips', plain(now.flips), praise('flips')], flies && ['Airtime', s(now.air), praise('air')]] } };
+    return { title: fresh.far ? 'NEW DISTANCE RECORD!' : 'RUN COMPLETE', earned: Math.round(now.miles * 100) + (roam?.earned || 0), short: { head: [now.miles.toFixed(2), 'mi'], said: fresh.far ? 'Farthest yet' : 'Distance', facts: [['Average speed', mph(now.average), praise('avg')], roam && ['Trails found', String(all.found), roam.fresh && `${roam.fresh} new`], ['Flips', plain(now.flips), praise('flips')], flies && ['Airtime', s(now.air), praise('air')]] } };
   }
   function drift() {
     const best = c.score > (save.best[key] || 0);

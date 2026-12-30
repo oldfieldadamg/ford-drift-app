@@ -1,5 +1,7 @@
 // Material numbers in the car models, as three.js materials.
 import { Color, DoubleSide, MeshPhysicalMaterial, MeshStandardMaterial, Vector3, Vector4, ShaderChunk } from 'three';
+import { COUNT, FIRST, JOBS, lampLevels } from '../core/lamp-jobs.js';
+import { AIR, AIR_FOG, AIR_HEAD } from '../world/air.js';
 import { CANOPY, CANOPY_WIDE, CAR_SUN, throughCanopy } from '../world/canopy.js';
 import { createGrime } from './grime.js';
 import { tyreMaterial } from './tyre.js';
@@ -94,16 +96,25 @@ const GLAZED = `{
   gl_FragColor.a = 1.0 - clamp(pow(pow(bright, 2.2) + through, 1.0 / 2.2) - bright, 0.0, 1.0); // added as light, though the picture holds screen values
 }`;
 
-const LENS = `{
+const LENS = glow => `{
   vec2 rib = vec2(onCar.z, onCar.y) / 0.34, wide = fwidth(rib), off = abs(fract(rib) - 0.5) * 2.0; float near = 1.0 - smoothstep(0.35, 0.9, max(wide.x, wide.y));
   float shape = mix(0.72, (0.4 + 0.6 * (1.0 - off.x * off.x)) * (0.72 + 0.28 * (1.0 - off.y * off.y)), near); // each rib is bright in its middle, and from far away they are one surface
   float bare = 1.0;
 #ifdef DIRTY
   if (uGrimeOn > 0.5) bare -= max(grimeMud, 0.9 * grimeDust);
 #endif
-  totalEmissiveRadiance += vColor.rgb * diffuse.r * 1.35 * shape * bare;
+  totalEmissiveRadiance += vColor.rgb * ${glow} * 1.35 * shape * bare;
   diffuseColor.rgb = mix(diffuseColor.rgb, vColor.rgb * (0.12 + 0.3 * shape), bare);
 }`;
+
+// The lamps of a car are one piece: each point knows its job (core/lamp-jobs.js) and uLamps how bright that shines. What is off is not drawn, and one sees the lens behind it.
+const SHINING = `#include <begin_vertex>
+int job = int(kind + 0.5) - ${FIRST}; vShine = uLamps[job];
+if (vShine < 0.01) transformed = vec3(0.0);
+if (kind > ${JOBS.DUAL - 0.5} && kind < ${JOBS.DUAL + 0.5} && uLamps[${JOBS.MARK - FIRST}] < 0.01) vColor.rgb = vec3(0.83, 0.89, 1.0);`;
+
+/** The F1 car's rear light goes on and off three times a second. */
+export const blinking = () => performance.now() % 333 < 167;
 
 /** dirty: for the car that gets mud and dust on it, see grime.js. env: reflection texture. Returns { [material number]: material, trim, rim, clear, and setters }. trim is wheel paint, which has no stripes. */
 export function carMaterials(env, dirty = false) {
@@ -111,7 +122,7 @@ export function carMaterials(env, dirty = false) {
   const lit = (Type, options, name, change) => {
     const m = new Type({ ...shared, ...options });
     if (grime) m.defines = { ...m.defines, DIRTY: '' };
-    m.onBeforeCompile = shader => { shader.vertexShader = shader.vertexShader.replace('#include <shadowmap_vertex>', SUNLIT).replace('#include <common>', SHUT).replace('#include <begin_vertex>', SHUT_AT); shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', SEEN).replace('#include <lights_fragment_maps>', LACQUER).replace('#include <common>', `${CLOSED}\n${GLARE}`).replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>${PASSING_HEAD}`).replace('#include <aomap_fragment>', CLOSE); Object.assign(shader.uniforms, { glare, uIndoors, uCarSun: CAR_SUN, uCanopy: CANOPY.uCanopy, uShaded: CANOPY.uShaded, uSunWay: CANOPY.uSunWay }); throughCanopy(shader, ShaderChunk.lights_fragment_begin, 'max(uCarSun, uIndoors)'); change?.(shader); if (grime) grime.into(shader); };
+    m.onBeforeCompile = shader => { shader.vertexShader = shader.vertexShader.replace('#include <shadowmap_vertex>', SUNLIT).replace('#include <common>', SHUT).replace('#include <begin_vertex>', SHUT_AT); shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', SEEN).replace('#include <lights_fragment_maps>', LACQUER).replace('#include <common>', `${CLOSED}\n${GLARE}`).replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>${PASSING_HEAD}`).replace('#include <aomap_fragment>', CLOSE).replace('void main() {', `${AIR_HEAD}void main() {`).replace('#include <fog_fragment>', AIR_FOG); Object.assign(shader.uniforms, AIR, { glare, uIndoors, uCarSun: CAR_SUN, uCanopy: CANOPY.uCanopy, uShaded: CANOPY.uShaded, uSunWay: CANOPY.uSunWay }); throughCanopy(shader, ShaderChunk.lights_fragment_begin, 'max(uCarSun, uIndoors)'); change?.(shader); if (grime) grime.into(shader); };
     m.customProgramCacheKey = () => named(name);
     return m;
   };
@@ -126,16 +137,22 @@ export function carMaterials(env, dirty = false) {
   }, paint = lit(MeshPhysicalMaterial, gloss, 'car-stripes', painted), specials = [];
   const dark = { color: new Color(0.004, 0.006, 0.01), roughness: 0.05, ...PANES };
   // Lamps: coloured plastic with fine ribs and a shine of its own. color is how bright they are, the points have their colour.
-  const lamp = name => lit(MeshStandardMaterial, { vertexColors: true, roughness: 0.12, envMapIntensity: 0.9 }, name, shader => {
+  const shine = { value: lampLevels({}) }, lamp = (name, jobs) => lit(MeshStandardMaterial, { vertexColors: true, roughness: 0.12, envMapIntensity: 0.9, ...(jobs && { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }) }, name, shader => {
     shader.uniforms.onCarFrom = uniforms.onCarFrom;
+    if (jobs) {
+      shader.uniforms.uLamps = shine;
+      shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\nattribute float kind; uniform float uLamps[${COUNT}]; varying float vShine;`).replace('#include <begin_vertex>', SHINING);
+      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vShine;');
+    }
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nuniform vec4 onCarFrom; varying vec3 onCar;').replace('#include <begin_vertex>', '#include <begin_vertex>\nonCar = position * onCarFrom.w + onCarFrom.xyz;');
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 onCar;').replace('#include <emissivemap_fragment>', LENS);
-  }), tail = lamp('car-tail');
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 onCar;').replace('#include <emissivemap_fragment>', LENS(jobs ? 'vShine' : 'diffuse.r'));
+  }), tail = lamp('car-tail'), lens = lamp('car-lens'), state = { power: 0, braking: false, back: false, blink: true };
+  lens.color.setScalar(0.05); // off, but not black
   const all = {
     [PLAIN]: lit(MeshStandardMaterial, { vertexColors: true, roughness: 0.55, envMapIntensity: 0.6 }, 'car'),
     [PAINT]: paint,
     [LIGHT]: lamp('car-light'),
-    [TAIL]: tail,
+    [TAIL]: tail, lens, lamps: lamp('car-lamps', true),
     [GLASS]: lit(MeshPhysicalMaterial, dark, 'car-dark-window', shader => { shader.fragmentShader = shader.fragmentShader.replace(LACQUER, `#include <lights_fragment_maps>\nif (uIndoors < 0.5) { ${SPARKLE} } radiance *= passing(geometryViewDir, normal);`).replace(CLOSE, ''); }),
     [METAL]: lit(MeshPhysicalMaterial, { vertexColors: true, roughness: 0.32, metalness: 0.5, ior: 2, envMapIntensity: 1.4 }, 'car'),
     [COAT]: lit(MeshPhysicalMaterial, { ...gloss, vertexColors: true }, 'car-coat', shader => { shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nfloat lining = 0.0;').replace('#include <color_fragment>', '#include <color_fragment>\nif (!gl_FrontFacing) { lining = 1.0; diffuseColor.rgb = vec3(0.012); }').replace(LACQUER, LACQUER + matt); }),
@@ -179,9 +196,11 @@ export function carMaterials(env, dirty = false) {
       uniforms.wing.value.set(...(room?.wing || [0, 0, 0, 0]));
     },
     dispose() { for (const m of [...Object.values(all), ...Object.values(this.waiting).flat()]) m.dispose(); },
-    /** power: of the headlights, see lampPower() in world/weather.js. By day they are off, but their glass is white. */
-    setLamps: power => all[LIGHT].color.setScalar(0.12 + 0.88 * power),
-    setBrake: on => tail.color.setScalar(dim(on ? 1.65 : 0.45)),
+    /** power: of the headlights, see lampPower() in world/weather.js. By day they are off, but their glass is white. LIGHT and TAIL are the lamps of accessories, trailers and the player's own cars. */
+    setLamps(power) { state.power = power; all[LIGHT].color.setScalar(0.12 + 0.88 * power); },
+    get lit() { return state.power > 0; },
+    /** For each picture. back: in reverse. */
+    setBrake(on, back = false) { tail.color.setScalar(dim(on ? 1.65 : state.power > 0 ? 0.6 : 0.25)); lampLevels(Object.assign(state, { braking: on, back, blink: blinking() }), shine.value); },
     /** map: reflections. most: how bright the lacquer may mirror them. indoors: in the shop. */
     setEnv(map, most = 1.1, indoors = false) { mirrored = map; glare.value = most; uIndoors.value = indoors ? 1 : 0; for (const m of Object.values(all)) if ('envMap' in m) m.envMap = map; },
   };

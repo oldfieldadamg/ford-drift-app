@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { Matrix4, Vector3 } from 'three';
+import { Matrix4, PerspectiveCamera, Vector3 } from 'three';
 import { CARS } from '../src/core/choose.js';
 import { CAMERAS, moveCamera, nextCamera, savedCamera } from '../src/render/camera.js';
 import { LOOK_DEF } from '../src/physics/car-data.js';
@@ -29,10 +29,21 @@ test('the chase camera sits behind the car, further back at speed', () => {
   close(v.eye, [1000 - 142 - 24, 106, 500], 1e-3);
 });
 
-test('with the phone upright the close camera goes back when the car shows its side', () => {
-  const far = (a, upright) => { const cam = { yaw: 0, shake: 0, fov: 1 }; let v; for (let k = 0; k < 2; k++) { v = moveCamera(cam, at({ a }), { camera: CAMERAS.find(c => c.close), upright }, 0); } return Math.hypot(v.eye[0] - 1000, v.eye[2] - 500); };
-  assert.ok(Math.abs(far(0, true) - far(0, false)) < 0.01);
-  assert.ok(far(0.9, true) > far(0.9, false) * 1.8, `${far(0.9, true)} and ${far(0.9, false)}`);
+test('with the phone upright the close camera stands further back, and just as far however the car is turned', () => {
+  const far = (a, upright) => { const cam = { yaw: 0, shake: 0, fov: 1 }, v = moveCamera(cam, at({ a }), { camera: CLOSE, upright }, 0); return Math.hypot(v.eye[0] - 1000, v.eye[2] - 500); };
+  for (const a of [0, 0.1, -0.3, 0.6, -0.9]) close([far(a, true)], [far(0, false) * 1.6], 1e-3);
+  close([far(0.9, false)], [far(0, false)], 1e-3);
+});
+
+test('with the phone upright a car that slides by 60 degrees is in the picture from end to end', () => {
+  for (const [len, wid, h] of [[52, 22, 14], [45, 17, 13], [60, 22, 20]]) for (const slip of [0, 0.5, -1.05]) {
+    const v = moveCamera({ yaw: slip * 0.55, shake: 0 }, at({ len, h, a: slip, sp: 200, vx: 200 }), { camera: CLOSE, upright: true }, 0), eye = new PerspectiveCamera(v.fov, 402 / 874, 1, 5000); // an iPhone 17 Pro; the camera follows a slide by 55%
+    eye.position.set(...v.eye); eye.lookAt(...v.target); eye.updateMatrixWorld();
+    for (const x of [-0.5, 0.5]) for (const y of [-0.5, 0.5]) for (const z of [2, h * 0.7]) {
+      const p = new Vector3(1000 + Math.cos(slip) * x * len - Math.sin(slip) * y * wid, z, 500 + Math.sin(slip) * x * len + Math.cos(slip) * y * wid).project(eye);
+      assert.ok(Math.abs(p.x) < 1, `${len} long, slide ${slip}: ${p.x.toFixed(2)}`);
+    }
+  }
 });
 
 test('the close camera stays above the roof, and follows the slide by 55%', () => {
@@ -123,6 +134,6 @@ test('every car has a body, paint, tail lamps, windows (but the F1 car) and four
     assert.equal(geometry.groups.reduce((n, g) => n + g.count, 0), body.t * 3);
     assert.equal(meta.wheels.length, 4, id);
     const total = meta.parts.reduce((n, p) => n + p.t, 0);
-    assert.ok(total < 120000, `${id}: ${total} triangles`);
+    assert.ok(total < 121300, `${id}: ${total} triangles`); // 120,000 and what shines, tools/lamps.mjs
   }
 });

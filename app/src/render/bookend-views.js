@@ -70,10 +70,12 @@ export function shotsAfter({ parts, at, look, air }) {
  * In slow motion a recorded picture lasts five pictures of the screen, so whole ones would move the camera in steps.
  */
 export function steady(frames, at) {
-  const most = frames.length - 1, i = Math.floor(clamp(at, 0, most)), mean = i => {
-    let sum = 0, n = 0;
-    for (let k = Math.max(0, i - 24); k <= Math.min(most, i + 24); k++) { sum += frames[k].a; n++; }
-    return sum / n;
+  const most = frames.length - 1, i = Math.floor(clamp(at, 0, most));
+  const turn = k => (k < 0 ? 2 * frames[0].a - frames[Math.min(most, -k)].a : k > most ? 2 * frames[most].a - frames[Math.max(0, 2 * most - k)].a : frames[k].a); // beyond the film it goes on turning as it did: with fewer pictures to average there the camera jerked 0.8 s before the end
+  const mean = i => {
+    let sum = 0;
+    for (let k = i - 24; k <= i + 24; k++) sum += turn(k);
+    return sum / 49;
   };
   return i === most ? mean(i) : mean(i) + (mean(i + 1) - mean(i)) * (clamp(at, 0, most) - i);
 }

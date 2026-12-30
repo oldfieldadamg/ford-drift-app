@@ -7,7 +7,7 @@ const metas = import.meta.glob('../../data/scenery/*.json', { import: 'default' 
 const bins = import.meta.glob('../../data/scenery/*.bin', { import: 'default', query: '?url' });
 const pictures = import.meta.glob('../../data/scenery/*.webp', { import: 'default', query: '?url' });
 
-const sets = new Map(), jobs = new Map(), ready = new Map();
+const sets = new Map(), jobs = new Map(), ready = new Map(), pieces = new Map();
 /** What is there for a track: { venue, kit: world/venue-kit.js, sets: { [name]: { meta, buffer } }, cells, texture }, or undefined. */
 export const venueOf = track => ready.get(track);
 /** Sky, light and ground of a track: of its theme, or those of its region (world/build/regions.js). */
@@ -26,6 +26,10 @@ const loadPicture = (name, bytes) => once(sets, `${name}.webp`, async () => {
   const image = await bytes(await pictures[file(`${name}.webp`)]()).then(b => createImageBitmap(new Blob([b], { type: 'image/webp' }), { imageOrientation: 'flipY' }));
   return Object.assign(new Texture(image), { flipY: false, colorSpace: SRGBColorSpace, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, anisotropy: 4, needsUpdate: true });
 });
+
+/** One set of models, for the endless Rockies: { meta, buffer }, or undefined. */
+export const sceneryOf = name => pieces.get(name);
+export const loadScenery = (name, bytes) => loadSet(name, bytes).then(s => { pieces.set(name, s); }).catch(e => { console.info(e); });
 
 /** bytes: from load.js. Returns the venue, for joinSolid in join-solid.js. */
 export function loadVenue(track, bytes) {
