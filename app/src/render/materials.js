@@ -1,6 +1,7 @@
 // Material numbers in the car models, as three.js materials.
 import { Color, DoubleSide, MeshPhysicalMaterial, MeshStandardMaterial, Vector3, Vector4, ShaderChunk } from 'three';
 import { CANOPY, CANOPY_WIDE, CAR_SUN, throughCanopy } from '../world/canopy.js';
+import { STILL, STILL_HEAD } from '../world/still-shade.js';
 import { createGrime } from './grime.js';
 import { tyreMaterial } from './tyre.js';
 
@@ -111,7 +112,7 @@ export function carMaterials(env, dirty = false) {
   const lit = (Type, options, name, change) => {
     const m = new Type({ ...shared, ...options });
     if (grime) m.defines = { ...m.defines, DIRTY: '' };
-    m.onBeforeCompile = shader => { shader.vertexShader = shader.vertexShader.replace('#include <shadowmap_vertex>', SUNLIT).replace('#include <common>', SHUT).replace('#include <begin_vertex>', SHUT_AT); shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', SEEN).replace('#include <lights_fragment_maps>', LACQUER).replace('#include <common>', `${CLOSED}\n${GLARE}`).replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>${PASSING_HEAD}`).replace('#include <aomap_fragment>', CLOSE); Object.assign(shader.uniforms, { glare, uIndoors, uCarSun: CAR_SUN, uCanopy: CANOPY.uCanopy, uShaded: CANOPY.uShaded, uSunWay: CANOPY.uSunWay }); throughCanopy(shader, ShaderChunk.lights_fragment_begin, 'max(uCarSun, uIndoors)'); change?.(shader); if (grime) grime.into(shader); };
+    m.onBeforeCompile = shader => { shader.vertexShader = shader.vertexShader.replace('#include <shadowmap_vertex>', SUNLIT).replace('#include <common>', SHUT).replace('#include <begin_vertex>', SHUT_AT); shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', SEEN).replace('#include <lights_fragment_maps>', LACQUER).replace('#include <common>', `${CLOSED}\n${GLARE}${STILL_HEAD}`).replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>${PASSING_HEAD}`).replace('#include <aomap_fragment>', CLOSE); Object.assign(shader.uniforms, STILL, { glare, uIndoors, uCarSun: CAR_SUN, uCanopy: CANOPY.uCanopy, uShaded: CANOPY.uShaded, uSunWay: CANOPY.uSunWay }); throughCanopy(shader, ShaderChunk.lights_fragment_begin, '(uIndoors > 0.5 ? 1.0 : uCarSun * stillSun(cameraPosition + inverseTransformDirection(-normalize(vViewPosition), viewMatrix) * length(vViewPosition), inverseTransformDirection(normal, viewMatrix)))'); change?.(shader); if (grime) grime.into(shader); };
     m.customProgramCacheKey = () => named(name);
     return m;
   };

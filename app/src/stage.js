@@ -35,17 +35,18 @@ import { themeOf } from './core/venue-files.js';
 import { createEndless } from './world/endless-door.js';
 import { createTrack, trackMaterials } from './world/track.js';
 import { lampPower, skyFor } from './world/weather.js';
+import { createStillShade } from './world/still-shade.js';
 import { mirrorCar } from './world/wet.js';
 
 /** scenery: from loadScenery(). */
 export function createStage(canvas, scenery) {
   const renderer = createRenderer(canvas), rain = createRain(canvas), surfaces = createSurfaces(), materials = trackMaterials(surfaces, scenery);
-  const cover = createCover(), leaves = createLeaves(), marks = createMarks(), earth = createEarth(surfaces.ruts, cover), smoke = createSmoke(cover), kinds = carMaterials(null, true), life = createLife(surfaces.shape), cockpit = createCockpit(renderer.cabin, undefined, cabinFiles), stance = createStance(), contact = createContact(), flex = createFlex(), rubber = createRubber(marks.add), guide = createGuideLine(), towing = createTowing(), towed = createContact(), dust = createBlowingDust(), hollows = createHollows(surfaces, SOIL_LOOKS, soilShown);
+  const cover = createCover(), leaves = createLeaves(), marks = createMarks(), earth = createEarth(surfaces.ruts, cover), smoke = createSmoke(cover), kinds = carMaterials(null, true), life = createLife(surfaces.shape), cockpit = createCockpit(renderer.cabin, undefined, cabinFiles), stance = createStance(), contact = createContact(), flex = createFlex(), rubber = createRubber(marks.add), guide = createGuideLine(), towing = createTowing(), towed = createContact(), dust = createBlowingDust(), hollows = createHollows(surfaces, SOIL_LOOKS, soilShown), sceneShade = createStillShade(renderer.gl);
   let begin; // called with the first picture
   let drawn = 0, mirrored = () => {}; // pictures since the light has changed
   const afterFirst = new Promise(done => { begin = () => setTimeout(done, 600); });
-  let rope, car, camped = 0, shown, feet = feetOf(), track, hills, river, lamps = 0, place, photographed, wet = false, inside = false, gone = 0; // gone: units driven, for the streaks of speed
-  renderer.early = (gl, camera, width, height) => { hollows.prepare(gl, camera); cover.prepare(gl, camera, renderer.scene.children.filter(o => o.isGroup && o !== track.group && o !== river?.group), !inside && smoke.count > 0, width, height); };
+  let rope, car, camped = 0, shown, feet = feetOf(), track, hills, river, lamps = 0, place, photographed, wet = false, inside = false, ago = 0, gone = 0; // gone: units driven, for the streaks of speed
+  renderer.early = (gl, camera, width, height) => { sceneShade.update(ago); hollows.prepare(gl, camera); cover.prepare(gl, camera, renderer.scene.children.filter(o => o.isGroup && o !== track.group && o !== river?.group), !inside && smoke.count > 0, width, height); };
   canvas.addEventListener('webglcontextlost', surfaces.photos.lost);
   renderer.scene.add(marks.mesh, leaves.mesh, hollows.mesh, ...earth.meshes, smoke.mesh, life.mesh, guide.mesh);
   let tall, room, outside; // tall: height of the car. room: the shop, while the car stands in it. outside: { sky, env, wet } of the track
@@ -93,6 +94,7 @@ export function createStage(canvas, scenery) {
       kinds.setLamps(lamps);
       towing.shine({ lamps });
       track.light({ night: 0.75, dusk: 0.5 }[weather.tod] || 0, sky, env);
+      sceneShade.set(track, sky, weather);
       return env;
     },
     /** model: from loadCar(). If it is broken, this throws and the car before stays. extra: something that stands beside the car. id: of a car of the game, which may have an interior of its own. */
@@ -160,7 +162,7 @@ export function createStage(canvas, scenery) {
     /** pose: from pose.js. view: from look(), plain: without the racing line. sound: revs and the mood of the crowd; without it the car is only being looked at, in the menu. */
     draw(sim, pose, view, dt, sound) {
       const { state } = sim, still = !sound, { opts } = sim.save;
-      inside = !!view.inside;
+      inside = !!view.inside; ago = dt;
       car.update(pose, { lock: sim.lock, hand: state.hand, boosting: !still && state.boosting, braking: !still && (state.braking || state.cd > 0), cgHeight: middle(state), inside, open: inside && cockpit.now.open });
       kinds.grime.update(opts.dirt !== false && !still && state.grime, car.inner, car.wheels, dt);
       towing.draw(pose, renderer.scene, state, !still && state.braking, opts.dirt !== false && !still, dt);

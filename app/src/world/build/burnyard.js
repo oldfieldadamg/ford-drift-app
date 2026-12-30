@@ -26,7 +26,7 @@ function drawGround(X, C) {
   const colour = {
     lot: (x, z) => [mix(old, worn, clamp(n(x, z, 520, 21) * 1.8 - 0.5, 0, 1) * 0.7).map(v => v * (0.94 + 0.12 * n(x, z, 70, 22))), ASPHALT],
     yard: (x, z) => [tint([0.4, 0.395, 0.38], 0.88 + 0.2 * n(x, z, 60, 23)), ASPHALT],
-    black: (x, z) => [tint([0.385, 0.382, 0.375], 0.8 + 0.36 * n(x, z, 80, 24)), ASPHALT],
+    black: (x, z) => [tint([0.535, 0.53, 0.515], 0.8 + 0.22 * n(x, z, 80, 24) + 0.18 * n(x, z, 19, 33)), ASPHALT],
     slab: (x, z) => [tint([0.6, 0.575, 0.52], 0.84 + 0.2 * n(x, z, 45, 25)), CONCRETE],
     pave: (x, z) => [mix([0.64, 0.5, 0.42], [0.58, 0.53, 0.47], clamp(n(x, z, 120, 26) * 1.6 - 0.3, 0, 1)).map(v => v * (0.9 + 0.16 * n(x, z, 34, 27))), ASPHALT],
     road: (x, z) => [tint([0.44, 0.44, 0.435], 0.92 + 0.14 * n(x, z, 160, 28)), ASPHALT],
@@ -85,17 +85,17 @@ function barriers(X, G, l, { ads = [], art, stripes = false } = {}) {
       }
       F.face([[-w, 0.082, 0.81], [w, 0.082, 0.81], [w, -0.082, 0.81], [-w, -0.082, 0.81]], tint(col, 1.04), CONCRETE, [0, 0, 1]);
       for (const t of [-1, 1]) for (let e = 1; e < prof.length; e++) F.face([[t * w, -prof[e - 1][0], prof[e - 1][1]], [t * w, prof[e - 1][0], prof[e - 1][1]], [t * w, prof[e][0], prof[e][1]], [t * w, -prof[e][0], prof[e][1]]], [0.5, 0.49, 0.46], CONCRETE, [t, 0, 0]);
-      if (!stripes) for (const side of [-1, 1]) for (let g = 0; g < 3; g++) { const u = -w + rnd() * w * 1.5, long = 0.25 + rnd() * 1.1, h = 0.12 + rnd() * 0.45, v = h < 0.33 ? 0.305 - (h - 0.075) * 0.6 : 0.15 - (h - 0.33) * 0.142; F.face([[u, side * (v + 0.004), h], [Math.min(w, u + long), side * (v + 0.004), h + 0.01], [Math.min(w, u + long * 0.94), side * (v - 0.004), h + 0.05], [u + 0.05, side * (v - 0.004), h + 0.04]], mix(col, scuff, 0.4 + rnd() * 0.5), CONCRETE, [0, side, 0.3]); }
+      if (!stripes) for (const side of [-1, 1]) for (let g = 0; g < 4; g++) { const u = -w + rnd() * w * 1.5, long = 0.3 + rnd() ** 2 * 2, fat = 0.012 + rnd() ** 2 * 0.04, h = 0.12 + rnd() * 0.45, v = h < 0.33 ? 0.305 - (h - 0.075) * 0.6 : 0.15 - (h - 0.33) * 0.142; F.face([[u, side * (v + 0.004), h], [Math.min(w, u + long), side * (v + 0.004), h + 0.01], [Math.min(w, u + long * 0.94), side * (v - 0.004), h + 0.01 + fat], [u + 0.05, side * (v - 0.004), h + fat]], mix(col, scuff, 0.25 + rnd() * 0.5), CONCRETE, [0, side, 0.3]); }
       const word = ads[k]; if (word) { const y = [0.36, 0.76], V = h => 0.15 - (h - 0.33) * 0.142 + 0.006, c = [[-w * 0.95, y[0]], [w * 0.95, y[0]], [w * 0.95, y[1]], [-w * 0.95, y[1]]], n = F.N(0, 0.99, 0.14); for (const e of [0, 1, 2, 0, 2, 3]) art.push(...F.P(c[e][0], V(c[e][1]), c[e][1]), ...n, 1, 1, 1, ...spot(word, e === 1 || e === 2 ? 1 : 0, e > 1 ? 1 : 0), 5); }
     }
-    rec.concrete.push(rec.b.length); rec.b.push([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, s / 2, 0.31 * M, turn]);
+    rec.concrete.push(rec.b.length); rec.b.push([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, s / 2, 0.31 * M, turn]); X.art.ground.feet.push(rec.b.at(-1));
   }
 }
 
 /** A date palm as they line the speedway: a trunk like a mast, rough below the crown, feathered leaves, most of the lower ones cut. */
 function palm(X, G, x, z, y, tall, rnd, simple) {
-  const lean = [(rnd() - 0.5) * 0.5, (rnd() - 0.5) * 0.5], bark = [0.3, 0.25, 0.2], seg = simple ? 6 : 8, rings = [[0.34, 0], [0.26, 0.5], [0.215, 3], [0.2, tall * 0.55], [0.2, tall - 1.9], [0.3, tall - 1.3], [0.36, tall - 0.6], [0.2, tall]], P = (a, r, h) => { const k = (h / tall) ** 2; return [x + (Math.cos(a) * r + lean[0] * k) * M, y + h * M, z + (Math.sin(a) * r + lean[1] * k) * M]; };
-  for (let i = 1; i < rings.length; i++) for (let k = 0; k < seg; k++) { const [r0, h0] = rings[i - 1], [r1, h1] = rings[i], a = k / seg * 6.28319, b = (k + 1) / seg * 6.28319, c = tint(bark, (i > 4 ? 1.12 : 0.92) + 0.14 * (k % 2)), n0 = [Math.cos(a), 0, Math.sin(a)], n1 = [Math.cos(b), 0, Math.sin(b)], q = [P(a, r0, h0), P(b, r0, h0), P(b, r1, h1), P(a, r1, h1)]; for (const [j, n] of [[0, n0], [1, n1], [2, n1], [0, n0], [2, n1], [3, n0]]) G.v(q[j], n, c, PLAIN); }
+  const lean = [(rnd() - 0.5) * 0.5, (rnd() - 0.5) * 0.5], bark = [0.36, 0.32, 0.275], seg = simple ? 6 : 8, rings = [[0.34, 0], [0.26, 0.5], ...(simple ? [[0.215, 3], [0.2, tall * 0.55]] : Array.from({ length: Math.floor((tall - 3) / 0.42) }, (_, i) => [0.205 + 0.045 * Math.exp(-i * 0.3) + (i % 2 ? 0.009 : -0.004), 0.8 + i * 0.42])), [0.2, tall - 1.9], [0.3, tall - 1.3], [0.36, tall - 0.6], [0.2, tall]], P = (a, r, h) => { const k = (h / tall) ** 2; return [x + (Math.cos(a) * r + lean[0] * k) * M, y + h * M, z + (Math.sin(a) * r + lean[1] * k) * M]; };
+  for (let i = 1; i < rings.length; i++) for (let k = 0; k < seg; k++) { const [r0, h0] = rings[i - 1], [r1, h1] = rings[i], a = k / seg * 6.28319, b = (k + 1) / seg * 6.28319, c = tint(bark, (i > rings.length - 4 ? 1.12 : 0.92) + 0.14 * (k % 2) + (simple ? 0 : (i % 2 ? 0.13 : -0.12) + 0.16 * (hash(i, x, 8) - 0.5))), n0 = [Math.cos(a), 0, Math.sin(a)], n1 = [Math.cos(b), 0, Math.sin(b)], q = [P(a, r0, h0), P(b, r0, h0), P(b, r1, h1), P(a, r1, h1)]; for (const [j, n] of [[0, n0], [1, n1], [2, n1], [0, n0], [2, n1], [3, n0]]) G.v(q[j], n, c, PLAIN); }
   for (let k = 0; k < 15; k++) { const a = k * 2.4, h = tall - 1.6 + k * 0.1, p = P(a, 0.3, h), q = P(a + 0.4, 0.3, h), t = P(a + 0.2, 0.5, h + 0.22); G.tri(p, q, t, tint([0.42, 0.33, 0.22], 0.8 + rnd() * 0.4), PLAIN); } // stumps of cut leaves
   const top = P(0, 0, tall - 0.15), count = simple ? 24 : 30 + Math.floor(rnd() * 7);
   for (let k = 0; k < count; k++) {
@@ -120,15 +120,17 @@ function spool(X, x, z, r, h, col, rnd) {
   const { main } = X, b = capBeg(X), k = r * M, H = h * M, t = 0.055 * M, turn = rnd() * 3;
   for (const y of [0, H - t]) { main.lathe([[k, y], [k, y + t], [0, y + t]], 22, tint(col, y ? 1.06 : 0.86), PLAIN, x, 0, z); main.lathe([[0, y], [k, y]], 22, tint(col, 0.6), PLAIN, x, 0, z); }
   for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283 + turn, w = 0.186 * k * 0.56, c = [Math.cos(a), Math.sin(a)], F = 0.56 * k; main.quad([x + c[0] * F + c[1] * w, t, z + c[1] * F - c[0] * w], [x + c[0] * F - c[1] * w, t, z + c[1] * F + c[0] * w], [x + c[0] * F - c[1] * w, H - t, z + c[1] * F + c[0] * w], [x + c[0] * F + c[1] * w, H - t, z + c[1] * F - c[0] * w], tint(col, 0.72 + 0.28 * rnd()), PLAIN, [c[0], 0, c[1]]); } // staves
-  const F = frame(main, x, z, H, turn); for (let i = -5; i <= 5; i++) { const v = i * r / 5.5, w = Math.sqrt(Math.max(0, r * r - v * v)); F.block(-w * 0.97, w * 0.97, v - 0.005, v + 0.005, 0, 0.003, tint(col, 0.35)); } // the gaps between its boards
+  const F = frame(main, x, z, H, turn); for (let i = -5; i < 5; i++) { const v0 = (i + 0.03) * r / 5.5, v1 = (i + 0.97) * r / 5.5, e = v => Math.sqrt(Math.max(0, r * r - v * v)) * 0.975, bare = hash(i, r, 4) ** 2; F.face([[-e(v0), v0, 0.002], [e(v0), v0, 0.002], [e(v1), v1, 0.002], [-e(v1), v1, 0.002]], tint(mix(col, [0.4, 0.31, 0.24], bare * 0.65), 0.82 + 0.3 * hash(i, r, 6)), PLAIN, [0, 0, 1]); } // boards, their paint rubbed off
+  for (let i = -5; i <= 5; i++) { const v = i * r / 5.5, w = Math.sqrt(Math.max(0, r * r - v * v)); F.block(-w * 0.97, w * 0.97, v - 0.005, v + 0.005, 0, 0.003, tint(col, 0.35)); } // the gaps between its boards
   F.block(-0.045, 0.045, -0.045, 0.045, 0, 0.006, [0.02, 0.02, 0.02]); for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283; F.bar([Math.cos(a) * r * 0.45, Math.sin(a) * r * 0.45, 0], [Math.cos(a) * r * 0.45, Math.sin(a) * r * 0.45, 0.035], 0.05, STEEL, METAL, 6); }
   capEnd(X, b, x, z, 'spool', 0);
 }
 const drum = (X, x, z, col, open) => { const b = capBeg(X), c = tint(col, 0.8); X.main.lathe([[2.85, 0], [2.95, 0.2], [2.95, 2.9], [3.08, 3], [3.08, 3.2], [2.95, 3.3], [2.95, 5.8], [3.08, 5.9], [3.08, 6.1], [2.95, 6.2], [2.95, 8.8], [2.85, 9], ...(open ? [[2.7, 9], [2.7, 6]] : [[2.7, 8.8], [0, 8.8]])], 14, col, open ? METAL : PLAIN, x, 0, z); if (open) X.main.lathe([[2.7, 6.4], [0, 6.8]], 10, tint(c, 0.3), PLAIN, x, 0, z); capEnd(X, b, x, z, 'bin', 0); };
 /** A sheet of plywood that leans on something: from its low edge at (x, z) up toward turn. */
 function ramp(X, x, z, turn, long, high, art) {
-  const b = capBeg(X), F = frame(X.main, x, z, 0, turn), w = 0.61, l = Math.sqrt(long * long - high * high), N = [-high / long, 0, l / long], col = art ? [0.09, 0.09, 0.095] : [0.55, 0.36, 0.2], t = 0.02;
-  F.face([[0, w, t], [l, w, high + t], [l, -w, high + t], [0, -w, t]], col, PLAIN, N); F.face([[0, -w, 0], [l, -w, high], [l, w, high], [0, w, 0]], [0.45, 0.33, 0.2], PLAIN, N.map(v => -v)); for (const s of [-1, 1]) F.face([[0, s * w, 0], [l, s * w, high], [l, s * w, high + t], [0, s * w, t]], [0.4, 0.28, 0.16], PLAIN, [0, s, 0]);
+  const b = capBeg(X), F = frame(X.main, x, z, 0, turn), w = 0.61, l = Math.sqrt(long * long - high * high), N = [-high / long, 0, l / long], col = art ? [0.09, 0.09, 0.095] : [0.53, 0.39, 0.25], t = 0.02;
+  { const n = 15, at = (u, v) => [u * l, v, high * u + t]; for (let k = 0; k < n; k++) { const v0 = -w + 2 * w * k / n, v1 = v0 + 2 * w / n, cut = 0.25 + hash(k, long, 3) * 0.5; for (const [a, b, q] of [[0, cut, 1], [cut, 1, 2]]) F.face([at(a, v1), at(b, v1), at(b, v0), at(a, v0)], tint(mix(col, [0.44, 0.4, 0.35], hash(k, q, 5) * (art ? 0.12 : 0.6)), 0.86 + 0.26 * hash(k, q, 7)), PLAIN, N); } } // plywood: its grain, worn grey where tires ran
+ F.face([[0, -w, 0], [l, -w, high], [l, w, high], [0, w, 0]], [0.45, 0.33, 0.2], PLAIN, N.map(v => -v)); for (const s of [-1, 1]) F.face([[0, s * w, 0], [l, s * w, high], [l, s * w, high + t], [0, s * w, t]], [0.4, 0.28, 0.16], PLAIN, [0, s, 0]);
   for (const s of [-0.5, 0, 0.5]) F.face([[0.05, s + 0.045, 0.02], [l - 0.05, s + 0.045, high - 0.02], [l - 0.05, s + 0.045, high - 0.1], [0.05, s + 0.045, -0.02]], [0.5, 0.38, 0.23], PLAIN, [0, 1, 0]);
   if (art) ['111100111001111', '111010010010010', '111101111101101', '110101110101101', '111010010010010'].forEach((bits, k) => { for (let q = 0; q < 15; q++) if (bits[q] === '1') { const c = q % 3, r = Math.floor(q / 3), u0 = l * (0.95 - (k + (c + 1) / 3) * 0.175 - k * 0.006), u1 = u0 + l * 0.0585, v0 = -w * 0.76 + r * w * 0.304, v1 = v0 + w * 0.306, at = (u, v) => [u, v, high * u / l + t + 0.004]; F.face([at(u0, v1), at(u1, v1), at(u1, v0), at(u0, v0)], [0.8, 0.8, 0.79], FLAT, N); } }); // START, painted with a broad brush
   capEnd(X, b, x, z, 'crate', turn);
@@ -137,19 +139,19 @@ function ramp(X, x, z, turn, long, high, art) {
 export function buildBurnYard(X, flush) {
   const { T, main, rec, person } = X, { core } = T.circuit, { origin: [ox, oz] } = core, C = unpack(T.circuit), P = (e, n) => [ox + e * M, oz - n * M], L = (e, n) => P(e + TRACED[0], n + TRACED[1]), rnd = mulberry(20190317); // L: as traced on the aerial picture, P: as on the map
   const near = new MeshB(), art = [], ground = (x, z) => { const y = C.y(x, z); return Number.isNaN(y) ? elevAt(T, x, z) + LIFT : y; };
-  X.lamps = []; X.ground = C; X.parked = []; X.art = { vertices: art, skyline: core.skyline, ground: { ...rubberSheet(C, core.black), outline: pairs(core.black), lap: T.pts.map(p => [p[0], p[1]]), rings: RINGS.map(([e, n, r, k]) => [...L(e, n), r, k]), cracks: CRACKS.map(([a, b, ...r]) => [L(...a), L(...b), ...r]), seams: SEAMS.map(([a, b, w]) => [L(...a), L(...b), w]) } };
+  X.lamps = []; X.ground = C; X.parked = []; const lot = pairs(core.black), at = k => lot.map(p => p[k]), low = ground(...T.pts[0]); X.art = { still: [Math.min(...at(0)) - 12 * M, Math.min(...at(1)) - 12 * M, Math.max(...at(0)) + 12 * M, Math.max(...at(1)) + 12 * M, low - 0.5 * M, low + 3 * M], vertices: art, skyline: core.skyline, ground: { ...rubberSheet(C, core.black), outline: pairs(core.black), lap: T.pts.map(p => [p[0], p[1]]), rings: RINGS.map(([e, n, r, k]) => [...L(e, n), r, k]), feet: [], cracks: CRACKS.map(([a, b, ...r]) => [L(...a), L(...b), ...r]), seams: SEAMS.map(([a, b, w]) => [L(...a), L(...b), w]) } };
   X.onGround = a => { for (let i = 0; i < a.length; i += 12) a[i + 1] += ground(a[i], a[i + 2]) - 0.3; };
   drawGround(X, C); flush(); drawMarks(X, C, L, pen(X, C)); flush();
 
   // --- the walls of the yard: containers
-  const boxes = [], paint = (name, flip) => (a, h) => { const l = name === 'badge' ? 2.869 : 5.936; return spot(name, clamp((flip ? l - a : a + l) / l / 2, 0, 1), clamp((h - 0.18) / 2.341, 0, 1)); }, look = { 'mural-red': 'red', 'mural-teal': 'teal', 'mural-violet': 'violet', tags: 'tags', badge: 'badge', name: 'name' };
+  const boxes = [], paint = (name, flip) => (a, h) => { const l = name === 'badge' ? 2.869 : 5.936; return spot(name, clamp((flip ? l - a : a + l) / l / 2, 0, 1), clamp((h - 0.18) / 2.341, 0, 1)); }, look = { 'mural-red': 'red', 'mural-teal': 'teal', 'mural-violet': 'violet', tags: 'tags', badge: 'badge', name: 'name', plain: 'bare', bridge: 'bare' };
   const BRIDGE = { left: [[-5.5, -4.6, 0.2, 2.2]], right: [[-4.9, -3.95, 0.2, 2.15], [-1.6, 1.7, 1.05, 2.0], [4.5, 5.4, 0.2, 2.15]] }; // doors and the hatch, open toward the yard
   for (const [x, z, turn, feet, level, kind] of core.containers) {
     const c = Math.cos(turn), s = Math.sin(turn), h = feet / 2 * 0.3048 * M, y = Math.max(...[-1, 0, 1].map(k => ground(x + c * h * k * 0.95, z - s * h * k * 0.95))) - 0.1 + level * 2.6 * M;
     // which long side looks into the yard
     const mid = T.pts.reduce((v, p) => [v[0] + p[0] / T.pts.length, v[1] + p[1] / T.pts.length], [0, 0]), right = (mid[0] - x) * s + (mid[1] - z) * c > 0, side = right ? 'right' : 'left', name = look[kind], bridge = kind === 'bridge';
     const B = container(main, near, x, z, y, turn, feet, { art, paint: name && { [side]: paint(name, !right) }, holes: bridge ? BRIDGE : {}, doors: kind === 'plain' || right ? 1 : -1, colour: tint([0.105, 0.108, 0.115], 0.9 + rnd() * 0.25), roof: bridge ? [0.74, 0.74, 0.72] : [0.17, 0.17, 0.175], deck: bridge }); boxes.push({ ...B, x, z, y, turn, kind, side, level, feet });
-    if (!level) rec.b.push([x, z, h, 1.219 * M, turn]);
+    if (!level) { rec.b.push([x, z, h, 1.219 * M, turn]); X.art.ground.feet.push([x, z, h, 1.219 * M, turn]); }
     else { rec.b.push([x - c * 5.1 * M, z + s * 5.1 * M, 0.7 * M, 1.219 * M, turn]); }
   }
   const rails = (F, a, b, v, h, posts = 1.5) => { const m = Math.max(1, Math.round(Math.abs(b - a) / posts)); for (const t of [0.55, 1.05]) F.bar([a, v, h + t], [b, v, h + t], 0.042, [0.2, 0.2, 0.21], METAL, 4); for (let k = 0; k <= m; k++) F.bar([a + (b - a) * k / m, v, h], [a + (b - a) * k / m, v, h + 1.05], 0.042, [0.2, 0.2, 0.21], METAL, 4); };

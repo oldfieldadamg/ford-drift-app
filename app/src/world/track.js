@@ -51,7 +51,7 @@ export function createTrack({ key, track, pad, zones, world, lush = true, phone 
   if (yard) group.add(...yard.meshes);
   group.add(...land.meshes, ...objects.meshes, ...people.meshes, ...trees.meshes, ...firs.meshes, ...grass.meshes, ...camp.meshes, ...parked.meshes, ...dressing?.meshes || [], lamps.mesh);
   return {
-    woods, height, group, land, crowd: world.crowd,
+    woods, height, group, land, crowd: world.crowd, still: world.art?.still, get moved() { return objects.moved; },
     /** night: 0 to 1, for the light towers. sky: from skyFor(). env: the reflections. */
     light(night, sky, env) { lamps.set(night); lights?.night(night); canopy.sun(sky); camp.light(sky); parked.setEnv(env); },
     /** state: sim.state. dt: seconds since the last picture. view: { eye, target } of the camera. */

@@ -3,6 +3,7 @@ import { DoubleSide, MeshLambertMaterial, MeshStandardMaterial, ShaderChunk, Vec
 import { STEP } from './build/chunks.js';
 import { CANOPY, CANOPY_HEAD, throughCanopy } from './canopy.js';
 import { CROWN } from './crown.js';
+import { STILL, STILL_HEAD } from './still-shade.js';
 import { grain } from './grain.js';
 import { HOLLOW, HOLLOW_CUT, HOLLOW_HEAD, HOLLOW_LOOK, HOLLOW_MOVE } from './hollow-shader.js';
 import { createPhotos } from './photos.js';
@@ -29,7 +30,7 @@ float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 // 1 on a line of this width at every whole number of v; fades out where the lines get too fine to draw
 float lines(float v, float width) { float w = fwidth(v), d = abs(fract(v - 0.5) - 0.5); return (1.0 - smoothstep(width, width + w * 1.5, d)) * (1.0 - smoothstep(0.25, 0.6, w)); }
 float dots() { return fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5); }
-${CANOPY_HEAD}`;
+${CANOPY_HEAD}${STILL_HEAD}`;
 // What moves: spectators, see person-shader.js; trees sway; flag cloth ripples from its pole.
 const MOVE = `#include <begin_vertex>
 vFlash = 0.0;
@@ -261,7 +262,7 @@ export function createSurfaces({ cabin } = {}) {
   const make = (map, people, still, ruts, soft) => { // still: 'LAND' and maybe 'SOLID', for land.js. soft: 'ground' that can have holes, or the 'net' in them
     const m = new MeshStandardMaterial({ map: map || null, side: DoubleSide, shadowSide: DoubleSide, roughness: 0.85 });
     m.onBeforeCompile = shader => {
-      Object.assign(shader.uniforms, uniforms, people, ruts && { uSoftAt: hollow.uSoftAt }, soft && hollow);
+      Object.assign(shader.uniforms, uniforms, STILL, people, ruts && { uSoftAt: hollow.uSoftAt }, soft && hollow);
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', '#include <common>\nvarying vec3 vPlace; varying float vFlash; uniform float uTime, uMood, uPace; uniform vec3 uCar;\n#ifndef USE_MAP\nvarying vec4 vTint; varying float vTrail;\n#endif\n#ifdef PEOPLE\n' + PERSON + '\n#else\nattribute float phase;\n#ifndef USE_MAP\nattribute vec4 tint;\n#endif\n#endif')
         .replace('#include <beginnormal_vertex>', PERSON_MOVES)
@@ -283,7 +284,7 @@ vPlace = (modelMatrix * place).xyz;`);
         .replace('#include <normal_fragment_begin>', NORMAL)
         .replace('#include <opaque_fragment>', LIGHT + '#include <opaque_fragment>');
       shader.fragmentShader = shader.fragmentShader.replace('#include <fog_fragment>', WET_LOOK + HAZE);
-      throughCanopy(shader, ShaderChunk.lights_fragment_begin, 'sunThrough(vPlace, 0.0, vViewPosition.z < 900.0)');
+      throughCanopy(shader, ShaderChunk.lights_fragment_begin, 'sunThrough(vPlace, 0.0, vViewPosition.z < 900.0) * stillSun(vPlace, inverseTransformDirection(normalize(vNormal) * (dot(vNormal, vViewPosition) < 0.0 ? -1.0 : 1.0), viewMatrix))');
     };
     if (ruts) {
       const before = m.onBeforeCompile;
@@ -316,7 +317,7 @@ vPlace = (modelMatrix * place).xyz;`);
   function trees(texture, own, what) {
     const m = new MeshLambertMaterial({ side: DoubleSide }), near = what === 'NEAR'; // leaves lie over each other many times and each layer is worked out, so without the mirror light of the other surfaces
     m.onBeforeCompile = shader => {
-      Object.assign(shader.uniforms, uniforms, { uTrees: { value: texture }, ...own });
+      Object.assign(shader.uniforms, uniforms, STILL, { uTrees: { value: texture }, ...own });
       shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPlace; varying float vFlash; uniform float uTime; uniform vec3 uCar, uSunWay;' + CROWN + TREE_HEAD)
         .replace('#include <color_vertex>', '').replace('#include <begin_vertex>', TREE_MOVE)
         .replace('#include <fog_vertex>', `#include <fog_vertex>\n${near ? 'vPlace = (batchingMatrix * vec4(transformed, 1.0)).xyz;' : 'vPlace = transformed;'}`);

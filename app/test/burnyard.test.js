@@ -8,6 +8,7 @@ import { elevAt } from '../src/physics/terrain.js';
 import { roadQuery } from '../src/physics/track.js';
 import * as countryside from '../src/world/build/countryside.js';
 import { NEAR_YARD } from '../src/world/build/burnyard.js';
+import { ART, SHEET } from '../src/world/build/yard-atlas.js';
 import { buildWorld } from '../src/world/build/scene.js';
 import { solidOf } from '../src/world/solid.js';
 import { createDrifter } from './drifter.js';
@@ -39,6 +40,16 @@ test('nothing solid stands on the lap, and the collider file is what is drawn', 
 test('every corner that is drawn is a number', () => {
   for (const [name, { position: p }] of Object.entries(world.chunks)) for (let i = 0; i < p.length; i++) if (!Number.isFinite(p[i])) assert.fail(`${name}: corner ${i / 3 | 0}`);
   for (const v of world.art.vertices) assert.ok(Number.isFinite(v)); for (const v of world.art.ground.vertices) assert.ok(Number.isFinite(v));
+});
+
+test('the picture of the shadows covers the yard, and contact shade lies along every wall', () => {
+  const [x0, z0, x1, z1, y0, y1] = world.art.still; for (const [x, z] of T.pts) { const y = elevAt(T, x, z); assert.ok(x > x0 && x < x1 && z > z0 && z < z1 && y > y0 && y < y1 - M, `${x} ${z}`); }
+  for (const [x, z] of core.containers) assert.ok(x > x0 && x < x1 && z > z0 && z < z1); assert.ok(Math.max(x1 - x0, z1 - z0) < 130 * M, 'its points would be too far apart');
+  assert.ok(world.art.ground.feet.length > core.containers.length + 10); for (const f of world.art.ground.feet) assert.ok(f.length === 5 && f.every(Number.isFinite));
+});
+
+test('no picture on the sheet lies over another one', () => {
+  const list = Object.entries(ART); for (const [name, [x, y, w, h]] of list) { assert.ok(x >= 0 && y >= 0 && x + w <= SHEET[0] && y + h <= SHEET[1], name); for (const [other, [a, b, c, d]] of list) assert.ok(name === other || x >= a + c || a >= x + w || y >= b + d || b >= y + h, `${name} and ${other}`); }
 });
 
 test('the ground is drawn where the tyres feel it', () => {
