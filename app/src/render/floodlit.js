@@ -6,7 +6,7 @@ import { BufferAttribute, BufferGeometry, Camera, DepthTexture, DoubleSide, Less
 
 const AMBER = [1.42, 0.86, 0.24], GOLD = [1.2, 0.82, 0.38];
 /** What the lights have shown so far, on photos: amber on most nights, violet and blue in July 2023, blue on game days. [tower, arcade and cornice, cornice of the waiting room, its columns and the wings]. Stone and brick are yellow, so the light needs far more blue than its look. */
-export const SHOWS = { amber: [AMBER, AMBER.map(v => v * 1.1), GOLD, GOLD], violet: [[0.05, 0.045, 0.14], [0.95, 0.52, 4.6], [0.02, 0.12, 3.8], [0.12, 0.09, 0.2]], blue: [[0, 1.02, 3.3], [0, 1.15, 3.8], [0.05, 0.62, 1.9], GOLD.map(v => v * 0.75)] };
+export const SHOWS = { amber: [AMBER, AMBER.map(v => v * 1.1), GOLD, GOLD], violet: [[0.05, 0.045, 0.14], [0.95, 0.52, 4.6], [0.02, 0.12, 3.8], [0.12, 0.09, 0.2]], blue: [[0, 0.72, 3.7], [0, 0.8, 4.2], [0.05, 0.62, 1.9], GOLD.map(v => v * 0.75)] };
 const ORDER = ['amber', 'violet', 'blue'], HOLD = 45, FADE = 4; // seconds
 
 const VERTEX = '#include <common>\nattribute vec2 spot; varying vec2 vSpot;', HEAD = `#include <common>

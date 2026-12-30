@@ -7,9 +7,12 @@ import { edgeAt } from '../src/physics/survey.js';
 import { elevAt } from '../src/physics/terrain.js';
 import { roadQuery } from '../src/physics/track.js';
 import { SHOWS } from '../src/render/floodlit.js';
+import { createGlare } from '../src/render/glare.js';
 import * as countryside from '../src/world/build/countryside.js';
 import { buildWorld } from '../src/world/build/scene.js';
 import { lampPools } from '../src/world/lamp-light.js';
+import { THEMES } from '../src/world/themes.js';
+import { skyFor } from '../src/world/weather.js';
 import { solidOf } from '../src/world/solid.js';
 import { createDrifter } from './drifter.js';
 import { data } from './load.js';
@@ -67,4 +70,19 @@ test('a driver drifts it for a lap without a spin', () => {
   const c = sim.state, driver = createDrifter(sim); let slid = 0, was = driver.s, way = 0; c.cd = 0;
   for (let t = 0; t < 62; t += 1 / 60) { sim.step(1 / 60, driver.input(1 / 60)); if (c.drifting) slid += 1 / 60; assert.ok(Math.abs(driver.slip()) < 110, `spun at ${t.toFixed(1)} s`); const s = driver.s; way += ((s - was + T.len * 1.5) % T.len) - T.len / 2; was = s; }
   assert.ok(way > T.len, `${(way / T.len).toFixed(2)} laps`); assert.ok(slid > 8, `${slid.toFixed(0)} s of drifting`);
+});
+
+test('street lamps dazzle, and one that is knocked over goes out', () => {
+  const glare = createGlare(world.objects, () => 0), at = glare.mesh.geometry.getAttribute('at'), lit = () => { let n = 0; for (let i = 0; i < at.count; i++) n += at.getZ(i); return n / 6; }, all = lit();
+  assert.ok(all > 60, `${all} lanterns`);
+  const lamp = world.objects.findIndex(o => o.glare?.length === 2), props = world.objects.map(() => ({ t: 'cap', tilt: 0 })), state = { cones: [{ t: 'cone' }], props };
+  glare.set(1); glare.update(state); assert.equal(lit(), all);
+  props[lamp].tilt = 1.5; glare.update(state); assert.equal(lit(), all - 2);
+  assert.equal(createGlare([{ kind: 'light', x: 0, y: 0 }], () => 0), null, 'nothing to draw where no lamp dazzles');
+});
+
+test('the sky of a city is lit from below, and only after dark', () => {
+  const sky = (city, tod) => skyFor({ ...THEMES.ddc, ...(city && { city }) }, { sky: 'clear', tod });
+  assert.deepEqual({ ...sky(1, 'day'), city: 0 }, { ...sky(0, 'day'), city: 0 });
+  assert.ok(sky(1, 'night').skyTop[0] > 4 * sky(0, 'night').skyTop[0], 'the haze is lit');
 });

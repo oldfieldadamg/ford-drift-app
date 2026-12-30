@@ -63,6 +63,16 @@ How it works:
 - `world/build/today.js`: pavers, walks, lamps, benches, beds, name wall, car show, crowd. The forecourt is asphalt to the driving model, so `clear()` also takes places on it that are far enough from the course; without that nothing was placed there. Walks are material 8, because the shader draws tar cracks on 12.
 - Every loose thing is an object of its own with a kind from `CAP_KIND` in `physics/track-data.js` (fence, barrier, stake, canopy, tent, table, stall, bin, small, camper), agreed with the work that makes things breakable. The fences and trailers of the 2013 map were turned into such objects as well. Young trees are grown trees with a thin solid stem and do not break yet.
 
+What makes it look like the photos (Adam, Dec 29: "What makes the real one look more - real?"):
+
+- The lamps shine steeply up (`STEEP`, 65 degrees) and fade: each pier has its own, some more orange, strong at the foot and nearly gone at the top. Their strength was set beside the photos.
+- Brackets, ledges and columns throw their shadow upwards. `createShadows()` in `floodlit.js` looks at the building once from below, side by side and storey by storey (tens of the lamp's number: the side, `f.side` in `station.js`), into one sheet of depths (`SHEET`, 2048 x 3072); after that it only costs a look-up. It is only for this building.
+- Relief for light that skims the wall: rows of brick that stand out (`rough`), limestone from different beds, stains of rain and soot below the ledges.
+- Windows: each floor has its own share of lit rooms (`busy`), four colors of lamps, blinds, furniture, tubes on the ceiling.
+- The sky of a city: `CITY` in `core/venue-files.js` lists the tracks that have it; `skyFor()` in `weather.js` lights the haze from below at night, `renderer.js` leaves few and small stars. Any track can join; for now only this one.
+- `render/glare.js`: street lamps dazzle a little. An object with `glare` (places of its lanterns) gets it, in one draw, and loses it when it is knocked over.
+- Iron fences where the map has them (`FENCES` in `today.js`), wooden poles west of the park after a photo (`POLES`, our own places).
+
 Our own choices: which cars are at the show and where, light balloons over it, tents, barriers and people, no sponsors, and the timing of the colors. The rooms behind the windows are made up; most of the tower was still being fitted out in 2024.
 
 After a change: `python3 make.py today`, then as above with `mctoday` in place of `mcentral`, and `node --test app/test/central-today.test.js`.
