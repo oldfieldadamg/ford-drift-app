@@ -9,6 +9,8 @@ import { clothFor, helmetFor } from './materials.js';
 const SCALE = 1.02; // the body in the file is 1.75 m tall, with the helmet's lining and shoes a little more fits the cars' seats
 const SOLE = 0.85; // from the ankle down to where the heel of a raised foot stands
 const OVER = 1.75, BACK = 2.3; // from the eyes to the top of the helmet, with a finger's width, and to its back
+const SEES = 1.1, HIGHER = 1.2, NEARER = 0.6; // a driver looks over the top of the wheel by this much; how far one sits above the car's own view for that; how far the head comes forward from the headrest for arms that are bent as in a race car
+const AHEAD = 1.4; // the camera of the cockpit stays where it was in v4.8, so there the body goes no higher, and only so far ahead of it that nobody looks into the suit's collar
 const ACROSS = new Vector3(0, 0, 1), ALONG = new Vector3(1, 0, 0), UP = new Vector3(0, 1, 0);
 const FLIP = new Matrix4().makeScale(1, 1, -1), ARM = / (UpperArm|Forearm|ForeTwist|Hand)$/;
 
@@ -153,24 +155,30 @@ export function createFigure(file, kinds, { view = 'car', small } = {}) {
       group.visible = true;
     },
     /**
-     * Sits down in a car: found, from findRim(), and where the eyes are. The body moves a little forward or back until the arms are bent as they should be. For the driver seen from outside there is more in seats.json:
+     * Sits down in a car: found, from findRim(), and where the eyes are. The body moves a little forward or back until the arms are bent as they should be, and up where the car's own view is too low behind the wheel. For the driver seen from outside there is more in seats.json:
      * roof: how far above the eyes the roof is (with a helmet on, a driver sits lower where it is close), rest: x of the headrest, which the helmet should reach, lean: how far the driver lies back, in degrees.
-     * room: how far an arm sticks into the door, from room.js. lever: the car's gear lever, from levers.js.
+     * room: how far an arm sticks into the door, from room.js. lever: the car's gear lever, bar: its handbrake, from levers.js and handbrake.js.
      */
-    sit(found, at, { roof = 9, rest, lean = 0, room, lever } = {}) {
+    sit(found, at, { roof = 9, rest, lean = 0, room, lever, bar } = {}) {
+      const hand = new Vector3();
       rim = found; rise.L = rise.R = raised = 0;
       back.setFromAxisAngle(ACROSS, lean * Math.PI / 180); ahead.copy(back).conjugate();
       settled();
       body.carry('Head', eye, home);
       where.position.set(...at).addScaledVector(home, -SCALE);
+      if (helmet) {
+        const top = rim.at(Math.PI / 2), over = hand.copy(rim.axis).multiplyScalar(top.along).addScaledVector(rim.up, top.out + top.r).applyMatrix4(rim.straight).y + SEES - at[1];
+        where.position.y += clamp(Math.min(Math.max(0, over), roof - OVER), -0.8, HIGHER);
+      }
       const arm = ['UpperArm', 'Forearm', 'Hand'].map(n => body.at(`R ${n}`)), long = (arm[0].distanceTo(arm[1]) + arm[1].distanceTo(arm[2])) * SCALE;
-      const { out, along } = rim.at(rim.homes.R), hand = rim.axis.clone().multiplyScalar(along + 0.5).addScaledVector(rim.across, Math.cos(rim.homes.R) * out + 0.2).addScaledVector(rim.up, Math.sin(rim.homes.R) * out).applyMatrix4(rim.straight), d = hand.sub(arm[0].multiplyScalar(SCALE).add(where.position));
-      const reach = share => clamp(d.x - Math.sqrt(Math.max(0.1, (long * share) ** 2 - d.y * d.y - d.z * d.z)), -2, 1.4);
-      where.position.x += rest === undefined ? reach(0.86) : clamp(rest + BACK - at[0], reach(0.96), reach(0.8));
-      if (helmet) where.position.y -= clamp(OVER - roof, 0, 0.8);
+      const { out, along } = rim.at(rim.homes.R);
+      hand.copy(rim.axis).multiplyScalar(along + 0.5).addScaledVector(rim.across, Math.cos(rim.homes.R) * out + 0.2).addScaledVector(rim.up, Math.sin(rim.homes.R) * out).applyMatrix4(rim.straight);
+      const d = hand.sub(arm[0].multiplyScalar(SCALE).add(where.position));
+      const reach = share => clamp(d.x - Math.sqrt(Math.max(0.1, (long * share) ** 2 - d.y * d.y - d.z * d.z)), -2, helmet ? 1.9 : AHEAD);
+      where.position.x += rest === undefined ? reach(0.86) : clamp(rest + BACK - at[0] + clamp(reach(0.86) - (rest + BACK - at[0]), 0, NEARER), reach(0.96), reach(0.8));
       group.position.copy(where.position);
       feet.clutch = feet.gas = feet.brake = 0;
-      hands.hold(rim, where, { room, lever, eye: at });
+      hands.hold(rim, where, { room, lever, bar, eye: at });
       figure.steer(0);
     },
     /** Puts the legs on the seat of this car if its cushion would cover them. over: from cushionOver() in feet.js. Before feet(). */
@@ -185,9 +193,9 @@ export function createFigure(file, kinds, { view = 'car', small } = {}) {
     /** Where the ankles are in the car. */
     ankles: () => Object.fromEntries(['L', 'R'].map(side => [side, body.at(`${side} Foot`).multiplyScalar(SCALE).add(where.position)])),
     /**
-     * by: what the wheel's steer() got. Without dt the hands are there at once. drives: { gas, braking, clutch: 0 to 1 }, for the feet, and for a hand at the gear lever share, knob and up (hands.js).
+     * by: what the wheel's steer() got. Without dt the hands are there at once. drives: { gas, braking, clutch: 0 to 1 }, for the feet, and what the hands need: drift, share, knob, up and bar (hands.js).
      */
-    steer(by, dt, drives) { settled(); pedals(drives, dt); hands.update(by, dt, drives?.knob && drives); settle(); },
+    steer(by, dt, drives) { settled(); pedals(drives, dt); hands.update(by, dt, drives); settle(); },
     /** Stands, for the shop: breathing, and looking around a little. time in seconds. show: from 0 to 1, how far the hands are held up in front of the chest, to look at the gloves. */
     stand(time, show = 0) {
       body.pose('stand');

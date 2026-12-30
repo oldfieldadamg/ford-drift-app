@@ -156,24 +156,24 @@ export function createCockpit(scene, canvas, files) {
     (q.open ? now.wheel : frame).add(digits.mesh);
   }
   /** The driver's own arms at this wheel. They come a moment later, or never without a connection. */
-  let driver, seated, lever, wanted, coming;
+  let driver, seated, controls, wanted, coming;
   function fetchDriver() {
     if (!wanted || coming) return;
     coming = bringDriver(kinds, { ...wanted, view: 'seat' }).then(made => { driver = made; seatDriver(); }).catch(e => { coming = undefined; console.info('No driver', e); });
   }
   function seatDriver() {
-    seated = lever = undefined;
+    seated = controls = undefined;
     if (!driver || !now?.steer) return;
     const rim = driver.findRim(now.wheel, now.steer);
     if (rim.points < 20) return;
     const { eye } = now, door = eye[2] > 0 ? 1 : -1, still = m => m.isMesh && !m.isInstancedMesh && m !== gauges?.mesh, around = { children: frame.children.filter(c => c !== now.wheel) };
-    lever = now.id && driver.leverOf(now.id);
-    if (lever && !lever.loosen(around, still)) lever = undefined;
-    driver.figure.sit(rim, eye, { room: driver.roomIn(around, still, eye, now.wheel.matrix.elements.slice(12, 15), door), lever });
+    controls = driver.controlsOf(now.id || !now.open && 'general', rim, around, still);
+    driver.figure.sit(rim, eye, { room: driver.roomIn(around, still, eye, now.wheel.matrix.elements.slice(12, 15), door), lever: controls.lever, bar: controls.bar });
     seated = driver.figure;
     seated.cushion(driver.cushionOver(frame, seated.thighs()));
     seated.feet(driver.floorUnder(frame, seated.ankles()));
     frame.add(seated.group);
+    if (controls.shown) frame.add(controls.shown);
   }
   function clear() {
     driver?.figure.group.removeFromParent();
@@ -268,7 +268,7 @@ export function createCockpit(scene, canvas, files) {
     draw(state, seen, view, { engine, mirrors, aspect }, dt) {
       time += dt;
       now.steer?.(seen.vsteer);
-      if (seated) { const d = driveOf(state, engine.rpm / engine.red); seated.steer(seen.vsteer, dt, lever ? lever.drive(d, dt) : d); }
+      if (seated) { seated.steer(seen.vsteer, dt, controls.drive(driveOf(state, engine.rpm / engine.red), dt)); }
       now.drawn?.into?.(frame.matrix);
       if (now.dice) swing();
       now.gauges?.show(reading(engine, state.sp * MPH, gearOf(state), now.top), dt);

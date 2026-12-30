@@ -1,14 +1,24 @@
 // Both hands: they hold the steering wheel and go around with it, take a new hold when an arm would have to go too far, come back to their place in a long bend, and let the wheel run through when it spins faster than hands can follow, as in a drift.
-// In a car with a gear lever one of them leaves the wheel to change gear (shifting.js), and the other one steers alone for that long.
+// In a car with a gear lever one of them leaves the wheel to change gear (shifting.js), and the other one steers alone for that long. Drifting has a style of its own, see STYLES, with one hand at the handbrake (pulling.js).
 import { Quaternion, Matrix4, Vector3 } from 'three';
 import { clamp } from '../physics/util.js';
 import { twistOf } from './body.js';
 import { gripFor, opened } from './grip.js';
 
-const FAR = 1.95, MOST = 0.4, AGAIN = 0.35; // how far from its own place a hand goes with the wheel before it takes a new hold, where it lets the wheel slide at the latest, and how far beyond its place it takes the new hold (radians)
-const QUICK = 7.5, MOVE = 0.3; // radians a second a hand can follow; seconds from one hold to the next
-const OFF = 0.95, STILL = 2.5, WAIT = 0.25; // a hand this far from its place goes back there once the wheel has turned slower than STILL (radians a second) for WAIT seconds
-const AHEAD = 0.35, NEARLY = 0.4; // with the wheel turned by less than AHEAD, it already does so from NEARLY: nobody drives straight on with a hand far down the wheel
+/**
+ * How the hands handle the wheel. A hand's way from its place is either over the top of the wheel, across to the other side, or down: numbers for both, in radians.
+ * far: how far it goes with the wheel before it takes a new hold, and alone, while the other hand is at a lever. again: on which side of its place it takes the new hold after that, and how far from there. off: from where it goes back to its place once the wheel is calm for wait seconds.
+ * quick: radians a second a hand can follow, and the one that is not leading. move: seconds from one hold to the next. rest: where the hand that steers alone holds a wheel that stays turned. open: how far a hand opens while the wheel runs through it, and how far it is off the rim then.
+ * Race: a quarter to three, and the arms cross rather than let go. Drift: from the in-car films of professional drivers in docs/driver.md: the hand away from the handbrake leads in long strokes over the top, down the other side and around, the other one comes across to the top; or it opens and lets the wheel run back by itself.
+ */
+export const STYLES = {
+  race: { far: { over: 1.95, down: 1.95 }, alone: { over: 1.95, down: 1.95 }, again: { over: -0.35, down: 0.35 }, off: { over: 1.75, down: 1.75 }, quick: [7.5, 7.5], move: 0.3, wait: 0.25, rest: 0, open: [0.35, 0] },
+  drift: { far: { over: 2.75, down: 1.25 }, alone: { over: 3.45, down: 1.35 }, again: { over: -0.7, down: 1.5 }, off: { over: 2, down: 1 }, quick: [14, 6.5], move: 0.22, wait: 0.4, rest: 1.25, open: [0.75, 0.3] },
+};
+const MOST = 0.4, STILL = 2.5; // how much further than it should a hand goes before the wheel slides through it; radians a second below which the wheel is calm
+const AHEAD = 0.35, NEARLY = 0.4; // with the wheel turned by less than AHEAD, a hand already goes back to its place from NEARLY: nobody drives straight on with a hand far down the wheel
+const WIDTH = 0.6, CROSSED = 1.25, ASIDE = 9; // radians between two hands beside each other on the rim, about 10 cm, and with crossed arms, whose wrists come closer than the hands; how fast a hand on its way makes room for the other one, radians a second
+const PIVOT = { over: [2.1, 2.9], down: [0.3, 0.9], most: 0.75 }, BENT = -0.25; // far over the top or down the side a hand no longer holds the rim tightly but turns on it, from the first to the second angle more and more and at most this far, so that the wrist is not bent towards the thumb by more than BENT
 const ROLL = 0.35, STRETCH = 0.45, LEAN = 0.12; // radians a shoulder comes forward for a wheel that is far away, at most as much more for a gear at the far end of the gate, and the chest turns with a hand at the lever
 const LIFT = 0.55, INSIDE = 0.35, PAST = 0.7; // how far a hand that moves is off the rim, towards the driver, how much closer to the hub it passes on a long way, so that the arm stays clear of the door, and how much further off it passes the other hand
 const REST = [0.12, 0.1], EASY = [0.75, 0.38], ROUND = 0.35, SLOPE = 0.25, TURNED = 0.3, LEVEL = 0.5; // a wrist at ease is a little bent back and towards the little finger (radians); how far from there it goes easily, back and forth and sideways; how much it costs to roll around the rim, to let the rim run aslant through the palm, to turn the forearm; how much a wrist at ease counts when the elbow looks for its place
@@ -22,11 +32,11 @@ export function createHands(body, meta) {
   const open = meta.hand.relaxed, axes = meta.hand.axes.map(a => new Vector3(...a)), mirror = p => p.clone().multiply(new Vector3(1, 1, -1)), knob = meta.hand.knob;
   const sides = ['L', 'R'].map(name => {
     const way = name === 'L' ? -1 : 1, turned = way < 0 ? x => x.clone() : mirror, wrist = new Vector3(...meta.bones[body.index.get(`${name} Hand`)].at), [x, y] = axes.map(turned);
-    return { name, way, wrist, x, y, z: turned(axes[2]), angle: 0, from: 0, to: 0, t: 1, loose: 0, tilt: 0, slant: 0, calm: 0, away: 0, left: 0, swing: 0,
+    return { name, way, wrist, x, y, z: turned(axes[2]), angle: 0, from: 0, to: 0, t: 1, loose: 0, tilt: 0, slant: 0, pivot: 0, calm: 0, away: 0, left: 0, swing: 0, bar: { tilt: 0, slant: 0 },
       bare: new Matrix4().makeBasis(x, y, new Vector3().crossVectors(x, y)).transpose(), over: wrist.clone().sub(turned(new Vector3(...knob.middle))) };
   });
-  let rim, place, was = 0, door, eyeZ = 0;
-  const q = new Quaternion(), q2 = new Quaternion(), tangent = v(), face = v(), third = v(), centre = v(), arm = v(), p = v(), toBody = new Matrix4(), axis = v(), spun = v(), basis = new Matrix4(), goal = v(), pole = v(), pole2 = v(), at = v(), way = v(), out = v(), over = v(), elbow = v(), legs = ['L', 'R'].map(() => [v(), v()]), trunk = [v(), v()];
+  let rim, place, was = 0, door, eyeZ = 0, style = STYLES.race;
+  const q = new Quaternion(), q2 = new Quaternion(), q3 = new Quaternion(), kept = { q: new Quaternion(), p: v(), pole: v() }, tangent = v(), face = v(), third = v(), centre = v(), arm = v(), p = v(), toBody = new Matrix4(), axis = v(), spun = v(), basis = new Matrix4(), goal = v(), pole = v(), pole2 = v(), pole3 = v(), at = v(), at2 = v(), way = v(), out = v(), over = v(), elbow = v(), legs = ['L', 'R'].map(() => [v(), v()]), trunk = [v(), v()];
 
   /** How a hand lies on a rim of this radius: its own axes there, along the rim to the thumb and from it to the driver, and from the rim to the wrist. */
   function lying(s, r, slant) {
@@ -45,16 +55,10 @@ export function createHands(body, meta) {
     const back = Math.asin(clamp(-fore.dot(spun.copy(s.y).applyQuaternion(q)), -1, 1)), side = Math.atan2(fore.dot(spun.copy(s.z).applyQuaternion(q)), fore.dot(spun.copy(s.x).applyQuaternion(q)));
     return ((back - REST[0]) / EASY[0]) ** 2 + ((side - REST[1]) / EASY[1]) ** 2;
   }
-  /** Where the wrist (p) and the hand (q) are for a place on the rim, on their way there lift times off it. pole: where the elbow points. */
-  function onRim(s, world, psi, lift, inside, dt) {
-    const { out: wide, along, r } = rim.at(world - psi), far = wide * (1 - inside * lift);
-    p.copy(rim.axis).multiplyScalar(along + lift * LIFT).addScaledVector(rim.across, Math.cos(world) * far).addScaledVector(rim.up, Math.sin(world) * far);
-    centre.copy(p).applyMatrix4(rim.straight).applyMatrix4(toBody);
-    tangent.copy(rim.across).multiplyScalar(-Math.sin(world)).addScaledVector(rim.up, Math.cos(world)).multiplyScalar(s.way).transformDirection(rim.straight);
-    face.copy(rim.axis).transformDirection(rim.straight);
+  /** The wrist (p) and the hand (q) around a bar through centre, along tangent to the thumb, face: from it to the driver. r: how thick it is. own: where this hand's tilt and slant on that bar are kept, eased in dt. pole: where the elbow points. */
+  function grasp(s, own, r, dt) {
     const round = Math.round(r / place.scale * 500) / 500;
-    if (s.r !== round) Object.assign(s, { r: round, lies: SLANTS.map(k => lying(s, round, k)) });
-    pole.set(-0.12, -1, s.way * (0.3 - 0.1 * Math.min(1, lift)));
+    if (own.r !== round) Object.assign(own, { r: round, lies: SLANTS.map(k => lying(s, round, k)) });
     const shoulder = body.at(`${s.name} UpperArm`, axis), l1 = body.at(`${s.name} Forearm`, third).distanceTo(shoulder), l2 = body.at(`${s.name} Hand`, arm).distanceTo(third), { low, twist } = body.hinge(s.name);
     const cost = (lies, tilt, slant) => {
       rolled(lies, tilt);
@@ -63,15 +67,34 @@ export function createHands(body, meta) {
       return strain(s, arm) + (tilt * ROUND) ** 2 + (slant * SLOPE) ** 2 + (turned * TURNED) ** 2;
     };
     let tilt = 0, slant = 0, k = 0, least = Infinity;
-    SLANTS.forEach((n, i) => { for (const t of TILTS) { const c = cost(s.lies[i], t, n); if (c < least) { least = c; tilt = t; k = i; } } });
-    const top = (a, b, c) => (a + c - 2 * b > 1e-6 ? clamp(0.5 * (a - c) / (a + c - 2 * b), -0.5, 0.5) : 0), lies = s.lies[k];
-    slant = SLANTS[k] + (k && k < 3 ? top(cost(s.lies[k - 1], tilt, SLANTS[k - 1]), least, cost(s.lies[k + 1], tilt, SLANTS[k + 1])) / 3 : 0);
+    SLANTS.forEach((n, i) => { for (const t of TILTS) { const c = cost(own.lies[i], t, n); if (c < least) { least = c; tilt = t; k = i; } } });
+    const top = (a, b, c) => (a + c - 2 * b > 1e-6 ? clamp(0.5 * (a - c) / (a + c - 2 * b), -0.5, 0.5) : 0), lies = own.lies[k];
+    slant = SLANTS[k] + (k && k < 3 ? top(cost(own.lies[k - 1], tilt, SLANTS[k - 1]), least, cost(own.lies[k + 1], tilt, SLANTS[k + 1])) / 3 : 0);
     tilt += 0.24 * top(cost(lies, tilt - 0.24, SLANTS[k]), least, cost(lies, tilt + 0.24, SLANTS[k]));
-    s.tilt = dt === undefined ? tilt : s.tilt + (tilt - s.tilt) * Math.min(1, 14 * dt);
-    s.slant = dt === undefined ? slant : s.slant + (slant - s.slant) * Math.min(1, 10 * dt);
-    const now = lying(s, round, s.slant);
-    s.fingers = now.fingers;
-    rolled(now, s.tilt);
+    own.tilt = dt === undefined ? tilt : own.tilt + (tilt - own.tilt) * Math.min(1, 14 * dt);
+    own.slant = dt === undefined ? slant : own.slant + (slant - own.slant) * Math.min(1, 10 * dt);
+    const now = lying(s, round, own.slant);
+    rolled(now, own.tilt);
+    arm.copy(p).sub(bend(shoulder, p, l1, l2, pole, s.swing)).normalize();
+    return now;
+  }
+  /** Where the wrist (p) and the hand (q) are for a place on the rim, on their way there lift times off it. */
+  function onRim(s, world, psi, lift, inside, dt) {
+    const { out: wide, along, r } = rim.at(world - psi), far = wide * (1 - inside * lift);
+    p.copy(rim.axis).multiplyScalar(along + lift * LIFT).addScaledVector(rim.across, Math.cos(world) * far).addScaledVector(rim.up, Math.sin(world) * far);
+    centre.copy(p).applyMatrix4(rim.straight).applyMatrix4(toBody);
+    tangent.copy(rim.across).multiplyScalar(-Math.sin(world)).addScaledVector(rim.up, Math.cos(world)).multiplyScalar(s.way).transformDirection(rim.straight);
+    face.copy(rim.axis).transformDirection(rim.straight);
+    pole.set(-0.12, -1, s.way * (0.3 - 0.1 * Math.min(1, lift)));
+    const lies = grasp(s, s, r, dt), gone = (world - s.home) * s.way, [from, whole] = gone > 0 ? PIVOT.over : PIVOT.down, beyond = clamp((Math.abs(gone) - from) / (whole - from), 0, 1);
+    s.fingers = lies.fingers;
+    const side = Math.atan2(arm.dot(spun.copy(s.z).applyQuaternion(q)), arm.dot(spun.copy(s.x).applyQuaternion(q))), pivot = beyond * clamp(BENT - side, 0, PIVOT.most);
+    s.pivot = dt === undefined ? pivot : s.pivot + (pivot - s.pivot) * Math.min(1, 14 * dt);
+    if (s.pivot > 1e-3) { // the heel of the hand stays on the rim, the hand turns there
+      q2.setFromAxisAngle(spun.copy(s.y).applyQuaternion(q), s.pivot * -s.way);
+      p.sub(centre).applyQuaternion(q2).add(centre); q.premultiply(q2);
+      s.fingers = opened(s.fingers, open, 0.45 * s.pivot / PIVOT.most);
+    }
   }
   /** Where the elbow is, in elbow: the arm's bones are l1 and l2 long, and it points to toward, turned by angle around the line from the shoulder to the wrist. */
   function bend(shoulder, target, l1, l2, toward, angle = 0) {
@@ -93,6 +116,15 @@ export function createHands(body, meta) {
       q2.setFromRotationMatrix(basis.makeBasis(third, spun, tangent.crossVectors(third, spun)).multiply(s.bare));
       at.copy(s.over).applyQuaternion(q2).add(centre);
     }
+  }
+  /** The same for a hand around the grip of the handbrake. */
+  function onBar(s, bar, dt) {
+    kept.q.copy(q); kept.p.copy(p); kept.pole.copy(pole);
+    centre.copy(bar.at).applyMatrix4(toBody); tangent.copy(bar.up); face.set(-1, 0, 0).addScaledVector(tangent, tangent.x).normalize();
+    pole.set(-0.35, -1, s.way * 0.3);
+    s.bar.fingers = grasp(s, s.bar, bar.r, dt).fingers;
+    q2.copy(q); at.copy(p); pole2.copy(pole);
+    q.copy(kept.q); p.copy(kept.p); pole.copy(kept.pole);
   }
   /** How far the arm sticks into the door, the driver's legs and the chest with its elbow turned by this angle. walls: how much the door counts. */
   function stuck(shoulder, target, l1, l2, angle, walls) {
@@ -129,21 +161,28 @@ export function createHands(body, meta) {
   const sit = () => { legs.forEach(([hip, knee], i) => { body.at(`${sides[i].name} Thigh`, hip); body.at(`${sides[i].name} Calf`, knee); }); body.at('Pelvis', trunk[0]); body.at('Neck', trunk[1]); };
   function put(s, psi, dt, work) {
     const moving = s.t < 1, t = clamp(s.t, 0, 1), away = s.away, world = away ? s.left + (s.home - s.left) * ease(Math.min(1, away * 1.4)) : moving ? s.from + (s.to - s.from) * ease(t) : s.angle + psi;
-    let lift = moving ? Math.sin(Math.PI * t) ** 0.7 : 0;
-    const other = sides[s.name === 'L' ? 1 : 0], near = Math.abs(((other.world ?? 9) - world + 3 * Math.PI) % (2 * Math.PI) - Math.PI);
+    let lift = moving ? Math.sin(Math.PI * t) ** 0.7 : s.loose * style.open[1];
+    const other = sides[s.name === 'L' ? 1 : 0], near = Math.abs(((other.world ?? 9) - world + 5 * Math.PI) % (2 * Math.PI) - Math.PI);
     if (away) lift = Math.min(1, away * 3.5); else if (moving && !other.away) lift *= 1 + PAST * clamp(1.6 - near * 2, 0, 1); // it passes over the other one
     s.world = world;
     const inside = away ? 0 : moving ? INSIDE * clamp(Math.abs(s.to - s.from) / 1.5, 0, 1) : 0;
     if (dt === undefined) { s.swing = 0; for (let i = 0; i < 2; i++) { onRim(s, world, psi, lift, inside); clearOf(s, goal.copy(p)); } } // the wrist depends on the elbow, and the elbow on the wrist
     onRim(s, world, psi, lift, inside, dt);
     goal.copy(p);
-    let shape = opened(s.fingers, open, Math.max(Math.min(1, lift) * 0.9, s.loose * 0.35));
+    let shape = opened(s.fingers, open, Math.max(Math.min(1, lift) * 0.9, s.loose * style.open[0]));
     if (away) {
-      const e = ease(away), bow = Math.sin(Math.PI * e);
-      onKnob(s, work);
+      const e = ease(away), bow = Math.sin(Math.PI * e), bar = s.bars;
+      let hold = knob.fingers;
+      if (bar < 1) onKnob(s, work);
+      if (bar > 0) {
+        at2.copy(at); q3.copy(q2); pole3.copy(pole2);
+        onBar(s, work.bar, dt);
+        hold = s.bar.fingers;
+        if (bar < 1) { at.lerp(at2, 1 - bar); at.y += 0.5 * Math.sin(Math.PI * bar); q2.slerp(q3, 1 - bar); pole2.lerp(pole3, 1 - bar); hold = opened(opened(knob.fingers, hold, bar), open, 0.8 * Math.sin(Math.PI * bar)); }
+      }
       goal.lerp(at, e); goal.y += 0.45 * bow; goal.x -= 0.35 * bow;
       q.slerp(q2, e); pole.lerp(pole2, e);
-      shape = opened(shape, knob.fingers, ease(clamp((away - 0.5) / 0.45, 0, 1)));
+      shape = opened(shape, hold, ease(clamp((away - 0.5) / 0.45, 0, 1)));
     }
     body.shoulder(s.name, goal, 0.96, ROLL);
     if (away) body.shoulder(s.name, goal, 0.96, STRETCH * ease(away));
@@ -160,58 +199,90 @@ export function createHands(body, meta) {
   }
   /** How far a hand can go with the wheel in one direction before the arm is too short. */
   function reachOf(s, dir) {
+    const most = Math.max(...Object.values(STYLES).map(x => x.alone[dir === s.way ? 'over' : 'down']));
     let far = 0;
-    for (; far < FAR; far += 0.15) { s.angle = s.home + dir * (far + 0.15); if (trying(() => put(s, 0)) > 0.1) break; }
+    for (; far < most; far += 0.15) { s.angle = s.home + dir * (far + 0.15); if (trying(() => put(s, 0)) > 0.1) break; }
     s.angle = s.home;
-    return clamp(far, 0.5, FAR);
+    return clamp(far, 0.5, most);
+  }
+
+  /** How far this hand is away from the wheel, and at which lever: bars from 0, the gear lever, to 1, the handbrake. */
+  function called(s, work) {
+    const gear = s.shifts && work?.share || 0, bar = s.pulls && work?.bar?.share || 0, b = bar * (1 - ease(gear));
+    s.bars = b ? b / (b + gear) : 0;
+    return Math.max(gear, bar);
+  }
+  /** How much further a hand has to go so that it does not land on the other one, which goes on with the wheel until then: turning radians. */
+  function beyond(s, to, psi, turning) {
+    const other = sides[s.name === 'L' ? 1 : 0], there = other.t < 1 ? other.to : other.angle + psi + clamp(turning, -1.5, 1.5), close = Math.atan2(Math.sin(to - there), Math.cos(to - there));
+    const over = close * s.way; // how far beyond the other hand that is, with crossed arms
+    return other.away || over <= -WIDTH || over >= CROSSED ? 0 : ((over > CROSSED * 0.6 ? CROSSED : -WIDTH) - over) * s.way;
+  }
+  /** That place, or the furthest one on the way to it that the arm reaches. */
+  const within = (s, to) => s.home + clamp(to - s.home, -limit(s, -1, true), limit(s, 1, true));
+  /** Sends a hand to another place on the rim, the shorter way around. turning: radians a second. */
+  function take(s, psi, to, turning = 0) {
+    to = within(s, to + beyond(s, to, psi, turning * style.move * 0.7));
+    const from = s.angle + psi, far = to - from, whole = far > Math.PI ? -2 * Math.PI : far < -Math.PI ? 2 * Math.PI : 0;
+    Object.assign(s, { t: 0, from, to: to + whole, whole, move: style === STYLES.race ? style.move : style.move * clamp(Math.abs(far + whole) / 1.8, 0.8, 1.35) });
   }
 
   const hands = {
     sides,
     /** The hand that changes gear, or undefined: { name, ... }. */
     get shifter() { return sides.find(s => s.shifts); },
+    /** The hand that pulls the handbrake in a drift, or undefined. */
+    get puller() { return sides.find(s => s.pulls); },
     /** Whether a hand may leave the wheel now. */
     get free() { return sides.every(s => s.t >= 1); },
-    /** The wheel of another car. where: { position, scale } of the driver in the car. room: how far something sticks into the door, from room.js. knob: the middle of the gear lever's ball, if there is one. eye: where the driver's eyes are. */
-    hold(found, where, { room, lever, eye } = {}) {
-      rim = found; place = where; was = 0; door = room; eyeZ = eye?.[2] ?? 0;
+    /** The wheel of another car. where: { position, scale } of the driver in the car. room: how far something sticks into the door, from room.js. lever: the gear lever, bar: the handbrake, if there is one. eye: where the driver's eyes are. */
+    hold(found, where, { room, lever, bar, eye } = {}) {
+      rim = found; place = where; was = 0; door = room; eyeZ = eye?.[2] ?? 0; style = STYLES.race;
       toBody.compose(where.position, new Quaternion(), new Vector3(where.scale, where.scale, where.scale)).invert();
-      for (const s of sides) Object.assign(s, { angle: rim.homes[s.name], home: rim.homes[s.name], world: rim.homes[s.name], t: 1, loose: 0, calm: 0, away: 0, shifts: !!lever && (lever.knob.z > eyeZ ? 'R' : 'L') === s.name });
+      const beside = z => (z > eyeZ ? 'R' : 'L');
+      for (const s of sides) Object.assign(s, { angle: rim.homes[s.name], home: rim.homes[s.name], world: rim.homes[s.name], t: 1, loose: 0, calm: 0, away: 0, bars: 0, shifts: !!lever && beside(lever.knob.z) === s.name, pulls: !!bar && beside(bar.at.z) === s.name });
       sit();
       for (const s of sides) s.most = { 1: reachOf(s, 1), [-1]: reachOf(s, -1) };
     },
-    /** How far the wrist stays from where it should be on the gear lever, for the tests. */
-    gap: work => trying(() => { const s = hands.shifter; s.away = 1; body.lean(s.way * LEAN); const d = put(s, 0, undefined, work); s.away = 0; return d; }),
-    /** by: what the wheel's own steer() got. dt: seconds, or nothing to put the hands there at once. work: for a hand at the gear lever: { share: how far it is on its way there, knob, up: where its ball is and along the lever }. The body's arms have to stand as in its pose. */
+    /** How far the wrist stays from where it should be on the gear lever, or on the handbrake, for the tests. */
+    gap: (work, atBar) => trying(() => { const s = atBar ? hands.puller : hands.shifter; s.away = 1; s.bars = atBar ? 1 : 0; body.lean(s.way * LEAN); const d = put(s, 0, undefined, work); s.away = 0; return d; }),
+    /**
+     * by: what the wheel's own steer() got. dt: seconds, or nothing to put the hands there at once. The body's arms have to stand as in its pose.
+     * work: drift: whether to drive as in a drift; for a hand at the gear lever share: how far it is on its way there, knob, up: where its ball is and along the lever; the same for the handbrake in bar: { share, at, up, r }.
+     */
     update(by, dt, work) {
-      const psi = by * rim.turns, speed = dt ? Math.abs(psi - was) / dt : 0;
-      const one = work && hands.shifter;
-      if (one && work.share) body.lean(one.way * LEAN * ease(work.share));
+      const psi = by * rim.turns, turning = dt ? (psi - was) / dt : 0, speed = Math.abs(turning), aside = (s, to, left) => dt ? clamp(beyond(s, to, psi, turning * left), -ASIDE * dt, ASIDE * dt) : 0, leads = hands.puller?.name === 'L' ? 'R' : 'L', drift = !!work?.drift;
+      style = drift ? STYLES.drift : STYLES.race;
+      const gone = sides.map(s => called(s, work)), lean = sides.reduce((sum, s, i) => sum + s.way * LEAN * ease(gone[i]) * (1 - 0.6 * s.bars), 0);
+      if (lean) body.lean(lean);
       sit();
-      for (const s of sides) {
-        const other = sides[s.name === 'L' ? 1 : 0], away = s.shifts && work ? work.share : 0, alone = other.shifts && work?.share > 0;
-        if (away) { // when it comes back, it takes the wheel at its own place, wherever that has turned to
+      sides.forEach((s, i) => {
+        const other = sides[1 - i], away = gone[i], alone = gone[1 - i] > 0;
+        if (away) { // when it comes back, it takes the wheel at its own place, or where it left if it turned round halfway
           if (!s.away) s.left = s.angle + psi;
-          if (away >= 1) s.left = s.home;
-          Object.assign(s, { away, t: 1, angle: s.home - psi, loose: 0, calm: 0 });
-        } else if (s.away) { s.away = 0; s.angle = s.home - psi; } else if (dt === undefined) { s.t = 1; s.angle = s.home + clamp(psi, -s.most[-1], s.most[1]) - psi; } else if (s.t < 1) {
-          s.t += dt / MOVE;
-          if (s.t >= 1) { s.angle = s.to - psi; s.calm = 0; }
+          if (away >= 1) s.left = s.home; else if (away < s.away) s.left = within(s, s.left + aside(s, s.left, 0));
+          Object.assign(s, { away, t: 1, angle: s.left - psi, loose: 0, calm: 0 });
+        } else if (s.away) { s.away = 0; s.angle = s.left - psi; } else if (dt === undefined) { s.t = 1; s.angle = s.home + clamp(psi, -limit(s, -1), limit(s, 1)) - psi; } else if (s.t < 1) {
+          s.t += dt / s.move; s.to = within(s, s.to - s.whole + aside(s, s.to, (1 - s.t) * s.move)) + s.whole;
+          if (s.t >= 1) { s.angle = s.to - s.whole - psi; s.calm = 0; }
         } else {
           let far = s.angle + psi - s.home;
-          const dir = far < 0 ? -1 : 1, most = s.most[dir];
-          if (Math.abs(far) > most + MOST) { s.angle += dir * (most + MOST) - far; far = dir * (most + MOST); }
-          const slides = speed > QUICK;
-          if (slides) s.angle -= (psi - was) * Math.min(1, (speed - QUICK) / QUICK); // it runs through the hand
+          const dir = far < 0 ? -1 : 1, side = dir === s.way ? 'over' : 'down', most = limit(s, dir, alone);
+          if (Math.abs(far) > most + MOST) { const back = dir * Math.min(Math.abs(far) - most - MOST, Math.abs(psi - was) + ASIDE * dt); s.angle -= back; far -= back; }
+          const quick = style.quick[s.name === leads ? 0 : 1], slides = speed > quick;
+          if (slides) s.angle -= (psi - was) * Math.min(1, (speed - quick) / quick); // it runs through the hand
           s.loose += ((slides ? 1 : 0) - s.loose) * Math.min(1, 12 * dt);
           s.calm = speed < STILL ? s.calm + dt : 0;
-          if (other.t < 1 || alone || slides) { /* one hand always holds it */ } else if (Math.abs(far) > most) Object.assign(s, { t: 0, from: s.angle + psi, to: s.home - dir * AGAIN });
-          else if (Math.abs(far) > (Math.abs(psi) < AHEAD ? NEARLY : OFF) && s.calm > WAIT) Object.assign(s, { t: 0, from: s.angle + psi, to: s.home });
+          const rest = alone && Math.abs(psi) > 2 * AHEAD ? s.way * style.rest : 0;
+          if (other.t < 1 || slides || alone && !drift) { /* one hand always holds it; only in a drift the wheel may run back by itself for a moment */ } else if (Math.abs(far) > most) take(s, psi, s.home + s.way * style.again[side], turning);
+          else if (s.calm > style.wait && Math.abs(far) > (Math.abs(psi) < AHEAD ? NEARLY : style.off[side])) take(s, psi, s.home + rest);
         }
         put(s, psi, dt, work);
-      }
+      });
       was = psi;
     },
   };
+  /** How far a hand goes with the wheel this way before it takes a new hold. */
+  function limit(s, dir, alone) { return Math.min(s.most[dir], style[alone ? 'alone' : 'far'][dir === s.way ? 'over' : 'down']); }
   return hands;
 }

@@ -1,5 +1,5 @@
 // How a hand holds a rim, and where the rim of a steering wheel is.
-import { Matrix4, Quaternion, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, Matrix4, Quaternion, Vector3 } from 'three';
 import { clamp } from '../physics/util.js';
 
 const mix = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
@@ -100,4 +100,20 @@ export function rimOf({ at: place, axis: a, ring, homes, turns }) {
   const axis = new Vector3(...a).normalize(), up = new Vector3(0, 1, 0).addScaledVector(axis, -axis.y).normalize(), n = ring.length;
   const at = angle => { const [out, along, r] = ring[(Math.round(angle / (2 * Math.PI) * n) % n + n) % n]; return { out, along, r }; };
   return { axis, up, across: new Vector3().crossVectors(up, axis), at, straight: new Matrix4().makeTranslation(...place), turns, homes: { R: homes, L: Math.PI - homes }, points: n };
+}
+
+/** The rim itself, to be seen from outside in a car whose model has a wheel without one; the cockpit draws one there too (cockpit.js). */
+export function rimShape(rim) {
+  const AROUND = 40, ACROSS = 8, pos = [], nor = [], idx = [], p = new Vector3(), n = new Vector3(), ray = new Vector3();
+  for (let i = 0; i <= AROUND; i++) for (let k = 0; k <= ACROSS; k++) {
+    const a = i / AROUND * 2 * Math.PI, w = k / ACROSS * 2 * Math.PI, { out, along, r } = rim.at(a);
+    ray.copy(rim.across).multiplyScalar(Math.cos(a)).addScaledVector(rim.up, Math.sin(a));
+    n.copy(ray).multiplyScalar(Math.cos(w)).addScaledVector(rim.axis, Math.sin(w));
+    p.copy(ray).multiplyScalar(out).addScaledVector(rim.axis, along).addScaledVector(n, r).applyMatrix4(rim.straight);
+    pos.push(...p); nor.push(...n.transformDirection(rim.straight));
+    if (i < AROUND && k < ACROSS) { const j = i * (ACROSS + 1) + k, m = j + ACROSS + 1; idx.push(j, m, j + 1, j + 1, m, m + 1); }
+  }
+  const g = new BufferGeometry().setIndex(idx);
+  g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('normal', new BufferAttribute(new Float32Array(nor), 3)); g.setAttribute('color', new BufferAttribute(new Float32Array(pos.length).fill(0.012), 3));
+  return g;
 }

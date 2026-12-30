@@ -1,4 +1,7 @@
 // Brings the driver into the pictures: fetches model and code after the first picture, so that the game starts as quickly as without.
+import { Mesh } from 'three';
+import { PLAIN } from '../render/materials.js';
+
 let outfit, code; // what the player wears, and the code once somebody asked for it
 
 const wearing = new Set(); // every driver on the screen, dressed again when the outfit changes
@@ -9,52 +12,71 @@ export function wear(look) {
   for (const f of wearing) f.dress(outfit).catch(e => console.info('The driver keeps the old outfit', e));
 }
 
-const load = () => (code ||= Promise.all([import('./figure.js'), import('./grip.js'), import('./files.js'), import('./feet.js'), import('./room.js'), import('./levers.js'), import('./shifting.js')]).catch(e => { code = undefined; throw e; }));
+const load = () => (code ||= Promise.all([import('./figure.js'), import('./grip.js'), import('./files.js'), import('./feet.js'), import('./room.js'), import('./levers.js'), import('./shifting.js'), import('./handbrake.js'), import('./pulling.js')]).catch(e => { code = undefined; throw e; }));
 
-/** A driver for materials like the cars': { figure, findRim, cushionOver, floorUnder, disc, leverOf, roomIn }, dressed. options: see figure.js. */
+/** A driver for materials like the cars': { figure, findRim, cushionOver, floorUnder, disc, controlsOf, roomIn }, dressed. options: see figure.js. */
 export async function bringDriver(kinds, options) {
-  const [{ createFigure, shadeBelow }, { findRim }, { loadModel }, { cushionOver, floorUnder }, { measureRoom, roomOf }, { LEVERS, createLever, looseLever }, { createShifting }] = await load(), figure = createFigure(await loadModel(options.view !== 'car'), kinds, options);
+  const [{ createFigure, shadeBelow }, { findRim }, { loadModel }, { cushionOver, floorUnder }, { measureRoom, roomOf }, { LEVERS, createLever, looseLever }, { createShifting }, { CONSOLES, createHandbrake, drawHandbrake }, { createPulling }] = await load(), figure = createFigure(await loadModel(options.view !== 'car'), kinds, options);
   wearing.add(figure);
   const { dispose } = figure;
   figure.dispose = () => { wearing.delete(figure); dispose(); };
   await figure.dress(outfit);
-  /** The gear lever of a car, or nothing if it has none that a hand moves: { knob, ..., drive(d, dt): what figure.steer() needs, loosen(cabin, what): makes the one in the cabin's model move with it }. */
-  function leverOf(id) {
-    if (!Object.hasOwn(LEVERS, id)) return undefined;
-    const lever = createLever(LEVERS[id]), shifting = createShifting(lever.gate);
-    let move, lane, row;
-    return Object.assign(lever, {
-      loosen(cabin, what) { move = looseLever(LEVERS[id], cabin, what); return !!move; },
+  /**
+   * What a hand works beside the wheel of a car: { lever: its gear lever, if a hand moves that, bar: the handbrake it has in a drift, drive(d, dt): what figure.steer() needs, from driveOf() }.
+   * rim: its steering wheel. cabin, what: what is drawn around the driver, and which meshes of that count; the lever in there moves with the hand then, and without one the car has none.
+   */
+  function controlsOf(id, rim, cabin, what) {
+    const has = table => Object.hasOwn(table, id ?? ''), lever = has(LEVERS) ? createLever(LEVERS[id]) : undefined, move = lever && cabin && looseLever(LEVERS[id], cabin, what), gears = lever && (move || !cabin) ? createShifting(lever.gate) : undefined;
+    const way = rim.straight.elements[14] > 0 ? -1 : 1, bar = has(CONSOLES) ? createHandbrake(rim, way, CONSOLES[id]) : undefined, pulling = createPulling(), shown = bar && cabin ? drawHandbrake(bar, kinds) : undefined;
+    const beside = !gears || (lever.knob.z - rim.straight.elements[14]) * way > 0; // whether the same hand does both
+    let lane, row, pull = 0;
+    if (shown) shown.group.visible = false;
+    return {
+      lever: gears && lever, bar, shown: shown?.group,
       drive(d, dt) {
-        const { now } = shifting;
-        shifting.update(d, dt, figure.hands.free);
-        if (now.lane !== lane || now.row !== row) { ({ lane, row } = now); lever.to(lane, row); move?.(lever); }
-        return { ...d, share: now.share, clutch: now.clutch, knob: lever.knob, up: lever.up };
+        const { free } = figure.hands, out = { ...d };
+        if (bar) {
+          const { now } = pulling, gear = gears?.now.share || 0;
+          pulling.update({ ...d, wheel: d.wheel * rim.turns }, dt, free && (beside ? gear < 0.5 : !gear));
+          if (now.pull !== pull) { pull = now.pull; bar.to(pull * pull * (3 - 2 * pull)); shown?.update(); }
+          if (shown) shown.group.visible = d.drift;
+          out.bar = { share: now.share, at: bar.at, up: bar.up, r: bar.r };
+        }
+        if (gears) {
+          const { now } = gears;
+          gears.update(d, dt, free && (beside ? pull < 0.3 : !pulling.now.share));
+          if (now.lane !== lane || now.row !== row) { ({ lane, row } = now); lever.to(lane, row); move?.(lever); }
+          Object.assign(out, { share: now.share, clutch: now.clutch, knob: lever.knob, up: lever.up });
+        }
+        return out;
       },
-    });
+    };
   }
-  return { figure, findRim, cushionOver, floorUnder, disc: shadeBelow, leverOf, roomIn: (...cabin) => roomOf(measureRoom(...cabin)) };
+  return { figure, findRim, cushionOver, floorUnder, disc: shadeBelow, controlsOf, roomIn: (...cabin) => roomOf(measureRoom(...cabin)) };
 }
 /** What the driver does, read off the run. revs: as a share of the redline. */
-export const driveOf = (state, revs) => ({ gear: state.gear, revs, gas: state.gas || 0, braking: !!state.braking, waiting: state.cd > 0, clutch: state.eng !== undefined && state.eng !== null, steady: !state.drifting && Math.abs(state.slip || 0) < 8 && Math.abs(state.vsteer || 0) < 0.2 });
+export const driveOf = (state, revs) => ({ gear: state.gear, revs, drift: state.gm === 'drift', hand: !!state.hand, wheel: state.vsteer || 0, gas: state.gas || 0, braking: !!state.braking, waiting: state.cd > 0, clutch: state.eng !== undefined && state.eng !== null, steady: !state.drifting && Math.abs(state.slip || 0) < 8 && Math.abs(state.vsteer || 0) < 0.2 });
 
 const DOOR = 3.3; // from the driver's middle to the door, for somebody seen from outside
 
 /** The driver behind the windows of the player's car. kinds: the materials of that car. after: resolves when the first picture is there. */
 export function createPassenger(kinds, after, options) {
   const room = (p, z0, r) => Math.max(0, (p.z - z0) * Math.sign(z0) + r - DOOR);
-  let figure, seats, rimOf, leverOf, lever, car, id, sits = '';
+  let figure, seats, rimOf, rimShape, controlsOf, controls, ring, car, id, sits = '';
   function sit() {
     figure?.group.removeFromParent();
+    ring?.removeFromParent(); ring?.geometry.dispose(); ring = undefined;
     sits = '';
     if (!figure || !car || !Object.hasOwn(seats, id)) return; // a car the player made: nobody knows where its seat is
-    lever = leverOf(id);
-    figure.sit(rimOf(seats[id]), seats[id].eye, { ...seats[id], room, lever });
+    const rim = rimOf(seats[id]);
+    controls = controlsOf(id, rim);
+    figure.sit(rim, seats[id].eye, { ...seats[id], room, lever: controls.lever, bar: controls.bar });
     car.inner.add(figure.group);
+    if (seats[id].rimless) { ring = new Mesh(rimShape(rim), kinds[PLAIN]); ring.castShadow = ring.receiveShadow = true; car.inner.add(ring); }
     sits = id;
   }
   after.then(() => Promise.all([bringDriver(kinds, { ...options, view: 'car' }), import('./grip.js'), import('../../data/driver/seats.json')]))
-    .then(([made, grip, file]) => { ({ figure, leverOf } = made); ({ rimOf } = grip); seats = file.default; sit(); }).catch(e => console.info('No driver', e));
+    .then(([made, grip, file]) => { ({ figure, controlsOf } = made); ({ rimOf, rimShape } = grip); seats = file.default; sit(); }).catch(e => console.info('No driver', e));
   return {
     /** With a new car: from createCar(). */
     enter(next, name) { car = next; id = name; sit(); },
@@ -62,7 +84,8 @@ export function createPassenger(kinds, after, options) {
     update(pose, visible, dt, drives) {
       if (!sits) return;
       figure.group.visible = visible;
-      if (visible) figure.steer(pose.vsteer, dt || 0.016, drives && lever ? lever.drive(drives, dt || 0.016) : drives);
+      if (ring) ring.visible = visible;
+      if (visible) figure.steer(pose.vsteer, dt || 0.016, drives && controls.drive(drives, dt || 0.016));
     },
     get figure() { return sits && figure; }, // for the checks
   };
