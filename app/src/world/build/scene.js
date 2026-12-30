@@ -32,6 +32,7 @@ import { addUrban } from './urban.js';
  *   shapes   { [shape key]: { vertices, texture } }, objects: [{ kind, x, y, yaw, turn, parts: [shape key], hx, hz, h }] the car can knock over
  *   solid    { b, c, concrete }, cones, walls, trunks: what the car can hit, in the collider file's form
  *   boards   [{ text: [title, line below, style], corners, normal }], only on the proving ground, the rock trail and in a town
+ *   art      murals and the rubber on the ground, only in the Burn Yard, see world/yard-art.js
  *   signals  the lenses of the traffic lights, see drawSignals() in town.js
  *   trees    [{ x, y, z, kind, tall, turn, tint, bush }], only in the park and with woods, see render/trees.js
  *   grove    what grows there, from regions.js, only at real circuits
@@ -68,7 +69,7 @@ export function buildWorld({ key, track: T, pad, zones = false, woods = false, g
  X.person=createPeople(X);
  const solids=()=>({b:rec.b.slice(),c:rec.c.slice(),...(rec.concrete.length&&{concrete:rec.concrete})});
  const done=(solid=solids())=>({chunks:chunks.done(),arch:mArch.a,shapes:Object.fromEntries(X.shapes),objects:X.cap,solid,cones:X.cones,walls:X.walls,trunks:X.trunks,crowd:X.crowd,people:X.people,pits:X.pits,city:X.city,woods:X.woods,...(woods&&{trees:X.trees,grown:'woods',floor:X.floor}),...(gaps&&{trees:X.trees,grown:groves,grove:X.grove,free:X.free||gaps.free})});
- if(T.circuit){countryside.buildCircuit(X);return {...done(),parked:X.parked,...(X.boards&&{boards:X.boards}),...(T.cruise&&{signals:X.signals})};}
+ if(T.circuit){countryside.buildCircuit(X);return {...done(),parked:X.parked,...(X.boards&&{boards:X.boards}),...(X.art&&{art:X.art}),...(T.cruise&&{signals:X.signals})};}
  if(T.survey){ // a measured track has its own ground and its own things on it
   buildMeasured(X);flushWide();
   paintVenue(X);if(zones)v26Scene(X);wallVenue(X);chunks.add(main.a,lift,m=>m===METAL?SMALL:'');main.a.length=0;

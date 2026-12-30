@@ -27,7 +27,7 @@ export const isDirt = (track, own = {}) => (Object.hasOwn(own, track) ? surfaceO
 const REAL = {
   suzuka: 'Suzuka', spa: 'Spa-Francorchamps', nurb: 'Nürburgring GP', brands: 'Brands Hatch GP', zandvoort: 'Zandvoort', rbring: 'Red Bull Ring',
   ebisukita: 'Ebisu Kita', ebisunishi: 'Ebisu Nishi', tsukuba: 'Tsukuba', laguna: 'Laguna Seca', roadatlanta: 'Road Atlanta', lydden: 'Lydden Hill',
-  mcentral: 'Michigan Central', m1concourse: 'M1 Concourse',
+  mcentral: 'Michigan Central', burnyard: 'Burn Yard', m1concourse: 'M1 Concourse',
 };
 const SURVEYED = { ebisuminami: 'Ebisu Minami' }, PARK = { park: 'Red Fins Trail Park' }; // measured from the air: each has a file of its own, data/tracks/survey-<id>.json
 /** A real street to drive along: no clock, no laps, no finish. */

@@ -20,7 +20,7 @@ const tint = (c, k) => c.map(v => v * k), mix = (a, b, k) => a.map((v, i) => v +
 export const coreOf = T => { const c = T.circuit.core; return c && [c.x, c.z, c.x + c.w, c.z + c.h]; };
 
 /** The corners and triangles from the file, and how high the ground is as it is drawn: C.y(x, z, only): NaN where none of the parts in `only` lies. */
-function unpack({ core }) {
+export function unpack({ core }) {
   const v = bytes(core.v, Uint16Array), n = bytes(core.n, Int8Array), count = v.length / 3, at = [], normal = [], parts = {}, cells = new Map();
   for (let i = 0; i < count; i++) { at.push([core.x + v[i * 3] * core.step, v[i * 3 + 2] * core.up + LIFT, core.z + v[i * 3 + 1] * core.step]); const a = n[i * 2] / 127, b = n[i * 2 + 1] / 127; normal.push([a, Math.sqrt(Math.max(0.04, 1 - a * a - b * b)), b]); }
   for (const [name, d] of Object.entries(core.parts)) {
@@ -92,7 +92,7 @@ function drawWalls(X, C) {
 }
 
 /** Something thin on the ground: paint, tar, rubber. line: points, wide: in units, or a function of the way along it, up: how far above the ground. */
-function pen(X, C) {
+export function pen(X, C) {
   const { main } = X, on = ['asphalt', 'slab'];
   const laid = (q, up, c, m, only = on) => { const p = q.map(([x, z]) => [x, C.y(x, z, only) + up, z]); if (p.some(v => Number.isNaN(v[1]))) return false; const turned = (p[1][0] - p[0][0]) * (p[2][2] - p[0][2]) - (p[1][2] - p[0][2]) * (p[2][0] - p[0][0]) > 0; main.quad(...(turned ? [p[3], p[2], p[1], p[0]] : p), c, m, [0, 1, 0]); return true; };
   const line = (l, wide, c, m = PAINT, up = 0.3, step = 14, only) => {

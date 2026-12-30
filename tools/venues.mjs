@@ -15,6 +15,7 @@ import { mulberry } from '../app/src/physics/util.js';
 import * as countryside from '../app/src/world/build/countryside.js';
 import { openSurveyed } from '../app/src/world/build/door.js';
 import { PIECES } from '../app/src/world/build/event.js';
+import { NEAR_YARD } from '../app/src/world/build/burnyard.js';
 import { buildWorld } from '../app/src/world/build/scene.js';
 import * as surveyed from '../app/src/world/build/surveyed.js';
 
@@ -47,7 +48,7 @@ export const TRACKS = {
   brands: only('gb', { country: 'kent' }), lydden: only('gb', { country: 'kent', big: ['gb/marquee', 'gb/bus'] }),
   spa: only('eu', { country: 'ardennes', far: WAFFLES, flags: ['be', 'de'], stalls: ['eu/frites', 'eu/waffles', 'circuit/loos'] }), zandvoort: only('eu', { country: 'dunes', far: WAFFLES, flags: ['nl', 'orange'], big: ['eu/concrete', 'eu/pagodas', 'circuit/screen'], stalls: ['eu/frites', 'eu/waffles', 'circuit/loos'] }),
   nurb: only('eu', { country: 'eifel', flags: ['de', 'de'] }), rbring: only('eu', { country: 'styria', flags: ['at', 'de'], big: ['eu/alp', 'eu/pagodas', 'circuit/screen'] }),
-  laguna: only('us', { country: 'monterey' }), roadatlanta: only('us', { country: 'georgia' }), fair: only('us', { step: 0.7 }), depot: only('us', { step: 0.7 }), ridge: only('us', { step: 0.7 }), ddc: only('us', { country: 'dearborn', bare: true }), mcentral: only('us', { country: 'corktown', central: true }), m1concourse: only('us', { country: 'pontiac', bare: true }),
+  laguna: only('us', { country: 'monterey' }), roadatlanta: only('us', { country: 'georgia' }), fair: only('us', { step: 0.7 }), depot: only('us', { step: 0.7 }), ridge: only('us', { step: 0.7 }), ddc: only('us', { country: 'dearborn', bare: true }), mcentral: only('us', { country: 'corktown', central: true }), burnyard: only('us', { country: 'irwindale', yard: true }), m1concourse: only('us', { country: 'pontiac', bare: true }),
   ebisuminami: { region: 'jp', minami: true }, rocktrail: { region: 'desert', desert: true },
 };
 
@@ -220,11 +221,18 @@ function central() {
   return Y;
 }
 
+/** The Burn Yard: what the aerial pictures of 2020 show around it. [piece, east, north, turn] as traced on the picture, 3.2 m and 14 m from the map. */
+function burnYard() {
+  const Y = yard('burnyard', 'irwindale'), [ox, oz] = Y.T.circuit.core.origin;
+  for (const [what, e, n, a] of NEAR_YARD) if (!Y.put(what, ox + (e - 3.2) * METRE, oz - (n - 14) * METRE, a, { room: -1e9, slope: 2, sink: 0.04 })) console.log(`  burnyard: no room for ${what} at ${e}, ${n}`);
+  return Y;
+}
+
 const asked = process.argv.slice(2);
 fs.mkdirSync(file('venues'), { recursive: true });
 for (const [key, plan] of Object.entries(TRACKS)) {
   if (asked.length && !asked.includes(key)) continue;
-  const { venue } = plan.desert ? desert() : plan.minami ? minami() : plan.central ? central() : sim.TRACK_DEFS[key].circuit ? mapped(key, plan) : circuit(key, plan), sets = [...new Set(venue.names.map(n => n.split('/')[0]))], out = { region: plan.region, sets: plan.region === 'desert' ? ['desert'] : [...new Set([...sets, plan.region])], ...(Array.isArray(plan.flags) && { flags: { eu1: plan.flags[0], eu2: plan.flags[1] } }), ...venue };
+  const { venue } = plan.desert ? desert() : plan.minami ? minami() : plan.central ? central() : plan.yard ? burnYard() : sim.TRACK_DEFS[key].circuit ? mapped(key, plan) : circuit(key, plan), sets = [...new Set(venue.names.map(n => n.split('/')[0]))], out = { region: plan.region, sets: plan.region === 'desert' ? ['desert'] : [...new Set([...sets, plan.region])], ...(Array.isArray(plan.flags) && { flags: { eu1: plan.flags[0], eu2: plan.flags[1] } }), ...venue };
   fs.writeFileSync(file(`venues/${key}.json`), `${JSON.stringify(out)}\n`);
   const count = {}; for (const [k] of venue.things) count[venue.names[k]] = (count[venue.names[k]] || 0) + 1;
   console.log(`${key}: ${venue.things.length} pieces, ${venue.b.length} boxes and ${venue.c.length} round things to hit`);

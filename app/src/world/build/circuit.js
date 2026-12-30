@@ -6,6 +6,7 @@ import { elevAt, terrainAt } from '../../physics/terrain.js';
 import { roadQuery } from '../../physics/track.js';
 import { clamp, mulberry } from '../../physics/util.js';
 import { capBeg, capEnd } from './capture.js';
+import { buildBurnYard } from './burnyard.js';
 import { buildCentral, coreOf } from './central.js';
 import { CLOSE, FAR, ROUGH, SMALL } from './chunks.js';
 import { growConcourse, layConcourse, openConcourse, raiseConcourse } from './concourse.js';
@@ -350,7 +351,7 @@ export function buildCircuit(X) {
   const { T, main, rec, chunks } = X, land = T.circuit.map, lane = laneEdge(T), wood = woodsOf(T.circuit), lift = layer => { tilt(T, main.a); chunks.add(main.a, T, layer); main.a.length = 0; };
   rec.off++; X.map = keepOff(X); bridge(X); if (T.circuit.site) openConcourse(X);
   buildLand(X, land, lane, wood.woods);
-  if (T.circuit.core) { X.triangles = triangles; buildCentral(X, X.flushWide); drawLanes(X, lanesOf(T)); lift(); v26Scene(X); X.onGround(main.a); X.flushWide(); } else {
+  if (T.circuit.core) { X.triangles = triangles; (T.circuit.core.yard ? buildBurnYard : buildCentral)(X, X.flushWide); drawLanes(X, lanesOf(T)); lift(); v26Scene(X); X.onGround(main.a); X.flushWide(); } else {
     const road = T.cruise ? drawStreet : drawRoad;
     road(X); lift(() => CLOSE); road(X, 4); lift(() => ROUGH);
     if (T.cruise) openTown(X); else buildRoads(X);

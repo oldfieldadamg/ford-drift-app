@@ -46,7 +46,9 @@ export function createTrack({ key, track, pad, zones, world, lush = true, phone 
   const objects = createObjects(files ? files.kit.regional(rest, files) : rest, { ...materials, cloth }, height), people = materials.people.place(world.people, hills), ridge = track.park && world.trees.filter(t => t.set), trees = materials.trees.place(ridge ? world.trees.filter(t => !t.set) : world.trees, set, phone && !track.park), firs = materials.trees.place(ridge, 'cascades', phone), grass = materials.grass.place(growing(track, pad, world, key), height, set), canopy = createCanopy(track, world.trees, height, woods), camp = createCampLife(world.camp), parked = createParked(world.parked);
   const lamps = createLampLight(world.objects, track.pts, track.elev && height, materials.beam);
   const lights = world.signals && files.kit.createSignals(world.signals, track.circuit.signals, track.len / 10.17);
+  const yard = world.art && files.kit.createYardArt(world.art, materials, phone);
   if (lights) group.add(lights.mesh);
+  if (yard) group.add(...yard.meshes);
   group.add(...land.meshes, ...objects.meshes, ...people.meshes, ...trees.meshes, ...firs.meshes, ...grass.meshes, ...camp.meshes, ...parked.meshes, ...dressing?.meshes || [], lamps.mesh);
   return {
     woods, height, group, land, crowd: world.crowd,
@@ -70,7 +72,7 @@ export function createTrack({ key, track, pad, zones, world, lush = true, phone 
     detail(on, shade) { shaded = on && shade; grassy = on; for (const m of grass.meshes) m.visible = on; },
     /** For the mirrors: simple trees, and no grass. */
     thin(on) { land.thin(on); for (const m of grass.meshes) m.visible = grassy && !on; },
-    dispose() { land.dispose(); objects.dispose(); people.dispose(); trees.dispose(); firs.dispose(); grass.dispose(); canopy.dispose(); camp.dispose(); parked.dispose(); dressing?.dispose(); lights?.dispose(); cloth?.dispose(); lamps.dispose(); painted?.dispose(); boards?.texture.dispose(); for (const m of group.children) if (m.geometry && !m.isBatchedMesh) m.geometry.dispose(); },
+    dispose() { land.dispose(); objects.dispose(); people.dispose(); trees.dispose(); firs.dispose(); grass.dispose(); canopy.dispose(); camp.dispose(); parked.dispose(); dressing?.dispose(); lights?.dispose(); yard?.dispose(); cloth?.dispose(); lamps.dispose(); painted?.dispose(); boards?.texture.dispose(); for (const m of group.children) if (m.geometry && !m.isBatchedMesh) m.geometry.dispose(); },
   };
 }
 
