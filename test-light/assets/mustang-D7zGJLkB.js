@@ -1,0 +1,1 @@
+var e=new URL(`mustang-C5bZFTXH.shade`,import.meta.url).href;export{e as default};

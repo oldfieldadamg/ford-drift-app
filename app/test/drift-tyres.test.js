@@ -1,6 +1,7 @@
 // Version 5.1's drift tyres and the squat of the body, on a road that never ends.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { heldInTest } from '../src/physics/grip.js';
 import { createSim } from '../src/physics/sim.js';
 import { data, seeded } from './load.js';
 
@@ -26,12 +27,16 @@ function drive({ car = 'mustang', mode = 'drift', track = 'skid', mph = 0, secon
 const flick = then => t => (t < 1.5 ? { throttle: 1, steer: 1, hand: t < 0.2 } : then);
 
 for (const car of REAR) {
-  test(`${car}: let go of the steering in a slide and it drives out, still floored`, () => {
-    let sideways = 0, out;
-    const c = drive({ car, mph: 40, seconds: 5, input: flick({ throttle: 1 }), see(s, t) { if (t < 1.5) sideways = Math.max(sideways, slip(s)); else if (out == null && slip(s) < 10) out = t - 1.5; } });
-    assert.ok(sideways > 35, `only ${sideways} degrees sideways`);
-    assert.ok(out < 2.5, `straight after ${out} s`);
-    assert.ok(c.sp * MPH > 50, `${c.sp * MPH} mph`);
+  test(`${car}: let go of the steering in a slide and it drives out, on the gas and sooner off it`, () => {
+    const letGo = throttle => {
+      let sideways = 0, late = 0, out;
+      const c = drive({ car, mph: 40, seconds: 5, input: flick({ throttle }), see(s, t) { if (t < 1.5) sideways = Math.max(sideways, slip(s)); else { if (out == null && slip(s) < 10) out = t - 1.5; if (t > 3) late = Math.max(late, slip(s)); } } });
+      return { sideways, out, late, mph: c.sp * MPH };
+    };
+    const floored = letGo(1), eased = letGo(0.3);
+    assert.ok(floored.sideways > 35, `only ${floored.sideways} degrees sideways`);
+    assert.ok(eased.out < 1.8, `straight after ${eased.out} s with a little gas`); // 1 s with the 1.8 g of 6.9: with half the grip, half the force to turn it back
+    assert.ok(floored.late < 45 && floored.mph > 45, `floored: still ${floored.late} degrees sideways, ${floored.mph} mph`); // 700 hp hold the slide for as long as the foot is down, but it must not grow, and the car must gain speed
   });
 }
 
@@ -91,5 +96,47 @@ test('stability control makes a slide smaller, to both sides, in Drift and on di
   for (const o of [{}, { car: 'ford_mustang_gtd_2025' }, { mode: 'ta', track: 'dirttest' }]) for (const side of [1, -1]) {
     const [off, some, full] = [0, 1.2, 5].map(s => most(s, side, o));
     assert.ok(some < off && full < some && full < 60, `${JSON.stringify(o)} to side ${side}: ${[off, some, full].map(v => v.toFixed(0)).join(', ')} degrees`);
+  }
+});
+
+const G = 9.81, UNIT = 0.0983; // m
+/** A slide held on the gas: the driver steers for 35 degrees. Its sideways pull in g and its angle, on average over the last two seconds. */
+function held(car) {
+  let g = 0, angle = 0, n = 0, before, spin = 0;
+  drive({ car, mph: 45, seconds: 6, input: (t, c) => {
+    const now = slip(c), sign = Math.sign(c.vx * Math.sin(c.a) - c.vy * Math.cos(c.a)) || 1;
+    return t < 0.7 ? { throttle: 1, steer: 1, hand: t < 0.35 } : { throttle: now < 32 ? 1 : now > 42 ? 0.2 : 0.7, steer: Math.max(-1, Math.min(1, sign * ((35 - now) / 25 + 0.25))) };
+  }, see(c, t) {
+    const way = Math.atan2(c.vy, c.vx), by = before == null ? 0 : Math.atan2(Math.sin(way - before), Math.cos(way - before));
+    before = way;
+    if (t > 4) { n++; g += Math.abs(by) / DT * Math.hypot(c.vx, c.vy) * UNIT / G; angle += slip(c); }
+  } });
+  return { g: g / n, angle: angle / n };
+}
+
+test('in a slide a car holds what its own tyres hold on the skidpad, not a number that is the same for all', () => {
+  for (const car of REAR) {
+    const { g, angle } = held(car), tested = heldInTest({ id: car, base: {} });
+    assert.ok(angle > 20 && angle < 50, `${car}: ${angle} degrees`);
+    assert.ok(g > tested * 0.78 && g < tested * 1.08, `${car}: ${g} g in a slide, ${tested} on the skidpad`); // it held 1.7 to 1.9 g up to 6.9, whatever the car
+  }
+});
+
+test('the BEAMS coupe breaks loose in 2nd, and in 3rd only with a clutch kick, the handbrake or a bend', () => { // Adam, Dec 29: "200hp on the beams car is quick but not fast, and shouldn't break the tires loose instantly in 3rd"
+  const car = 'toyota_ae86_trueno_coupe_beams', most = {};
+  drive({ car, seconds: 12, input: () => ({ throttle: 1 }), see(c) { const g = c.v4pS.g + 1; if (!c.v4pS.sh) most[g] = Math.max(most[g] || 0, (c.wr - c.sp) * MPH / Math.max(5, c.sp * MPH)); } });
+  let third = 0, steps = 0;
+  drive({ car, mph: 60, seconds: 3, input: t => ({ throttle: 1, steer: t > 0.5 ? 0.2 : 0 }), see(c, t) { if (c.v4pS.g === 2 && t < 1.5 && ++steps) third = Math.max(third, (c.wr - c.sp) * MPH); } });
+  assert.ok(most[1] > 0.3 || most[2] > 0.3, JSON.stringify(most));
+  assert.ok(steps > 60, 'in 3rd');
+  assert.ok(third < 8, `wheels ${third} mph faster than the road in 3rd`); // 22 with the drift help of 6.9
+});
+
+test('in Drift cars stop in the distance of their road test', () => {
+  for (const car of ['mustang', ...Object.keys(data.cars)]) {
+    let feet = 0, stood = false;
+    const c = drive({ car, mph: 66, seconds: 6, input: () => ({ brake: 1 }), see(s) { const v = s.sp * MPH; stood ||= v < 1; if (v < 60 && !stood) feet += v * 1.46667 * DT; } });
+    const { mub } = c.v4pM, tested = (60 * 1.46667) ** 2 / 2 / 32.17 / mub; // without what the air helps
+    assert.ok(feet > tested * 0.8 && feet < tested * 1.12, `${car}: ${feet} ft, about ${tested} when tested`);
   }
 });

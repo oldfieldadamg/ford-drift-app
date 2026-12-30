@@ -18,6 +18,7 @@ const asTested = a => a / GRIP;
 export const CHASSIS = {
   sense: SENSE,             // grip per newton falls with the load to this power: 13% less at twice the load
   arms: 0.2,              // share of the lean that goes through the suspension arms at once, without moving the body
+  springs: 0.9,          // of the stiffness against leaning that springs may give, the rest is the roll bar: our own choice
   above: 0.05,            // the front carries this much more of the lean than of the weight
   damp: 0.35,             // of critical damping
   tips: 0.65,             // how far the wheels tip with the body, for each degree that it leans: the arms take the rest back. Not on an axle whose wheels sit on one beam
@@ -108,9 +109,9 @@ function factory(sim, car, drive) {
   if (!all) stock.set(car, all = {});
   if (all[drive]) return all[drive];
   const base = { ...CAR.base, ...car.base }, m = clamp(+base.mass || 1500, 500, 4500), front = clamp((+base.front || 53) / 100, 0.3, 0.7), g = v46Geo({ P: { front: front * 100, cgh: base.cgh } }, { car }), set = setOf(car);
-  const spring = [m * front, m * (1 - front)].map((kg, i) => kg * (2 * Math.PI * set.hz[i]) ** 2 * g.tw ** 2 / 4);
   const share = clamp(front + (drive === 'fwd' ? -0.1 : CHASSIS.above), 0.3, 0.7), parts = [share, 1 - share]; // front-wheel drive needs its inner front wheel on the ground, so the back is stiffer
-  const lean = m * G * g.h * (1 - CHASSIS.arms), whole = Math.max(lean / (set.roll / 57.3) + lean, spring[0] / parts[0], spring[1] / parts[1]);
+  const lean = m * G * g.h * (1 - CHASSIS.arms), whole = lean / (set.roll / 57.3) + lean; // what keeps it from leaning further than it does
+  const spring = [m * front, m * (1 - front)].map((kg, i) => Math.min(kg * (2 * Math.PI * set.hz[i]) ** 2 * g.tw ** 2 / 4, CHASSIS.springs * whole * parts[i])); // its bounce is an estimate too: some of the work is left to the bar (GTD and Raptor R behind)
   const car0 = { spring, bar: parts.map((p, i) => whole * p - spring[i]), wheel: [m * G * front / 2, m * G * (1 - front) / 2], tw: g.tw, cost: { side: [1, 1], stop: 1, go: 1 } };
   const M = v4pModelOf(sim, car), W = car0.wheel, moved = a => m * a * G * g.h / g.L / 2, axle = (i, add) => W[i] * ((W[i] + add) / W[i]) ** (1 - CHASSIS.sense), whichever = (f, r) => (axle(0, f) + axle(1, r)) / (W[0] + W[1]);
   const slow = Math.min(moved(M.mub), W[1] * 0.95), pull = Math.min(moved(Math.min(M.mu * v4pWd(M, { drive }), M.mub)), W[0] * 0.95); // a slow car's test says nothing about its grip
