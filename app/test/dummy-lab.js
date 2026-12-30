@@ -1,8 +1,9 @@
 // The lab checks every real Hybrid III has to pass before it may sit in a crash test (49 CFR 572, Subpart E), done with ours. Each returns what the rule measures.
 import { FT, G, LBF } from '../src/crash/dummy/units.js';
-import { createFigure, PARTS } from '../src/crash/dummy/figure.js';
+import { FIT, createFigure, PARTS } from '../src/crash/dummy/figure.js';
 import { createSolver } from '../src/crash/dummy/solver.js';
-import { filtered } from '../src/crash/dummy/injury.js';
+import { squeeze } from '../src/crash/dummy/cabin.js';
+import { filtered, hic } from '../src/crash/dummy/injury.js';
 
 const DT = 1 / 20000, deg = 180 / Math.PI;
 const line = (points, t) => { for (let i = 1; i < points.length; i++) if (t <= points[i][0]) { const [a, p] = points[i - 1], [b, q] = points[i]; return p + (q - p) * (t - a) / (b - a); } return points.at(-1)[1]; };
@@ -55,3 +56,10 @@ export function hipLift(angle) { const s = createSolver({ dt: DT, gravity: 0 }),
 
 /** All parts together, lb. */
 export const weight = () => Object.values(PARTS).reduce((sum, p) => sum + p.mass, 0) / 0.45359237;
+
+/** The 10 lb headform of NHTSA's head impact tests meets a surface of the cabin. s: one of STUFF, or the window; breaks: N at which it is gone. Returns { hic: over at most 36 ms, free: HIC(d), what it stands for in a whole dummy (FMVSS 201), out: how fast it goes on, m/s }. */
+export function headform(s, mph, breaks = Infinity) {
+  const m = { deep: 0, F: 0 }, a = [], kg = 4.54, dt = 1 / 20000; let x = 0, v = mph * 0.44704, gone = false;
+  for (let i = 0; i < 1200; i++) { const N = gone || x <= 0 ? 0 : squeeze(m, x, FIT.head, s, dt) * Math.max(0.2, Math.min(1.5, 1 + (s.back <= 4 ? 0.35 : 0.06) * v)); if (N > breaks) gone = true; a.push(N / kg / 9.80665); v -= N / kg * dt; x += v * dt; }
+  const h = hic(a, dt, 0.036).value; return { hic: h, free: 0.75446 * h + 166.4, out: v };
+}

@@ -27,8 +27,8 @@ export function bulk(parts, sunk, away, to = { a: RODS.map(() => new Float32Arra
   RODS.forEach(([part, a, b, r, r2], i) => { const e = parts[part].elements, off = away?.has(part) ? -1 : 0, in1 = part === 'thorax' && i === 5 ? sunk / 2 : 0; put(to.a[i], e, a, off || r - in1); put(to.b[i], e, b, off || r2 - in1); });
   return to;
 }
-/** How far a place of the world is outside the dummy, m. */
-export function far(all, x, y, z) { let d = 9; for (let i = 0; i < COUNT; i++) { const a = all.a[i], b = all.b[i]; if (a[3] < 0) continue; const bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2], px = x - a[0], py = y - a[1], pz = z - a[2], h = Math.max(0, Math.min(1, (px * bx + py * by + pz * bz) / (bx * bx + by * by + bz * bz))); d = Math.min(d, Math.hypot(px - bx * h, py - by * h, pz - bz * h) - a[3] - (b[3] - a[3]) * h); } return d; }
+/** How far a place of the world is outside the dummy, m; many: of its first rods only, TRUNK for head to hips. */
+export function far(all, x, y, z, many = COUNT) { let d = 9; for (let i = 0; i < many; i++) { const a = all.a[i], b = all.b[i]; if (a[3] < 0) continue; const bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2], px = x - a[0], py = y - a[1], pz = z - a[2], h = Math.max(0, Math.min(1, (px * bx + py * by + pz * bz) / (bx * bx + by * by + bz * bz))); d = Math.min(d, Math.hypot(px - bx * h, py - by * h, pz - bz * h) - a[3] - (b[3] - a[3]) * h); } return d; }
 /**
  * How far a corner at p goes along w, m, so that it lies behind every rod that is pressed into its surface, or on the slope of the dent beside it: over all places b of the rods the most of (how far b is along w) - PULL x (how far b is beside that line).
  * For a round end of radius R in the depth T and r beside the line that is T + sqrt(R^2 - r^2) in the middle and T + TIP R - PULL r on the slope, which starts at r = R PULL / TIP; where along the rod it is most follows from its derivative. layer: the fourth number of `into`; below 0 only the first TRUNK rods count, from the head to the pelvis.

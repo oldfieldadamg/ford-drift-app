@@ -4,7 +4,7 @@ import { STUFF } from './cabins.js';
 import { LININGS } from './linings.js';
 import { nearest } from './shell.js';
 
-const LOOK = 20, FAST = 20, NEAR = 0.04; // steps between two looks for what is near; m/s that nothing gets past; m
+const LOOK = 20, FAST = 20, NEAR = 0.04, PACK = 0.05, LOOSE = 0.35; // steps between two looks for what is near; m/s that nothing gets past; m; m that a door pressed flat is thick; m that a door gives way at most where nothing stands behind it
 /** How long the net's own motion is carried on before its corners are looked up in the film again, s. */
 export const FRESH = 0.0005;
 /**
@@ -30,12 +30,12 @@ export function netOf(id) {
 }
 
 /** lining: { tris, now(t): brings places and speeds up to date and returns { pos, vel, late } }; pane: the sheet of the window, whose `until` says when it is gone. Returns a step like createOutside's: (t, dt, press, told). */
-export function createSide({ lining, pane, modern }, balls, squeeze) {
+export function createSide({ lining, pane, modern, backed }, balls, squeeze) {
   const { tris } = lining, all = balls.map(b => ({ b, near: [], look: -9, m: { deep: 0, F: 0 }, was: 0 })), o = [0, 0, 0], q = new Float64Array(9), stuff = Object.fromEntries(Object.entries(NAMES).map(([k, [s, name]]) => [k, { s: (!modern && STUFF[{ pillar: 'oldPillar', rail: 'oldRail' }[s]]) || STUFF[s] || PANE, name }])); let tick = 0;
   const heads = new Map(), were = new Map(); // how many round places of the head lie against the same kind of surface: they are one head and meet it once, not each for itself
   /** The corners of a triangle now, into q. */
   const corners = (t, { pos, vel, late }) => { [t.a, t.b, t.c].forEach((p, i) => { for (let a = 0; a < 3; a++) q[i * 3 + a] = pos[p * 3 + a] + vel[p * 3 + a] * late; }); };
-  const gone = t => t.on === 'g' && gone.now;
+  const gone = t => t.on === 'g' && gone.now, own = {};
   return (t, dt, press, told) => {
     const net = lining.now(t); gone.now = t >= pane.until; tick++; for (const [k, v] of heads) { were.set(k, v); heads.set(k, 0); }
     for (const e of all) {
@@ -54,7 +54,7 @@ export function createSide({ lining, pane, modern }, balls, squeeze) {
       if (!best) { m.deep = m.F = 0; continue; }
       const { s, rim } = best, behind = h0 < 0 && !rim, d = behind ? b.r + l0 : b.r - l0, { s: mat, name } = stuff[s.on];
       if (d <= 0 || (behind && d > e.was + 0.03)) { e.was = 0; if (m.deep > 0) squeeze(m, 0, b.k, mat, dt); continue; } // the second: it came around an edge and is behind, not in it
-      e.was = d; const n = behind || l0 < 0.01 ? best.n : best.d.map(v => v / l0), sp = [0, 1, 2].map(a => net.vel[s.a * 3 + a] * best.g[0] + net.vel[s.b * 3 + a] * best.g[1] + net.vel[s.c * 3 + a] * best.g[2]), vn = (b.v[0] - sp[0]) * n[0] + (b.v[1] - sp[1]) * n[1] + (b.v[2] - sp[2]) * n[2], head = b.part === 'head', N = squeeze(m, d, b.k, mat, dt) * Math.max(0.2, Math.min(1.5, 1 - 0.06 * vn)) / (head ? Math.max(1, were.get(name) || 0) : 1); if (N <= 0) continue; if (head) heads.set(name, (heads.get(name) || 0) + 1);
+      e.was = d; const n = behind || l0 < 0.01 ? best.n : best.d.map(v => v / l0), soft = mat.thick && backed ? Object.assign(own, mat, { thick: Math.max(mat.thick, Math.min(LOOSE, backed(x - n[0] * (b.r - d), y - n[1] * (b.r - d), z - n[2] * (b.r - d), t) - PACK)) }) : mat, sp = [0, 1, 2].map(a => net.vel[s.a * 3 + a] * best.g[0] + net.vel[s.b * 3 + a] * best.g[1] + net.vel[s.c * 3 + a] * best.g[2]), vn = (b.v[0] - sp[0]) * n[0] + (b.v[1] - sp[1]) * n[1] + (b.v[2] - sp[2]) * n[2], head = b.part === 'head', N = squeeze(m, d, b.k, soft, dt) * Math.max(0.2, Math.min(1.5, 1 - 0.06 * vn)) / (head ? Math.max(1, were.get(name) || 0) : 1); if (N <= 0) continue; if (head) heads.set(name, (heads.get(name) || 0) + 1);
       press(b, N, ...n, ...sp, mat.mu, x - n[0] * b.r, y - n[1] * b.r, z - n[2] * b.r); told(b, name, N, t);
       if (s.on === 'g' && N > PANE.breaks) { pane.until = t; pane.burst = [t, x - n[0] * b.r, y - n[1] * b.r, z - n[2] * b.r]; gone.now = true; }
     }

@@ -4,6 +4,7 @@ import { createBelt } from './belt.js';
 import { CABINS, seating } from './cabins.js';
 import { createCabin, squeeze } from './cabin.js';
 import { createFigure } from './figure.js';
+import { backing } from './backing.js';
 import { createDrape, createSide } from './lining.js';
 import { createOutside } from './shell.js';
 import { SKIN, outside } from './skin.js';
@@ -12,7 +13,7 @@ import { createSolver, rotate, times, turnOf } from './solver.js';
 export const RATE = 20000, WEBS = [30, 18]; // steps a second; points of the drawn belt, chest and hips
 const RIM = { k: 1.5e5, most: 1800, up: 3e4, deep: 0.05, hard: 3e5, mu: 0.35, back: 5 }, HUB = { k: 1.2e5, most: 4000, up: 3e4, deep: 0.05, hard: 3e5, mu: 0.35, back: 5, cap: 12000 }, ROAD = { k: 3e6, most: 1.6e4, up: 0, deep: 9, hard: 1, mu: 0.6, back: 5 }, STEEL = { k: 3e6, most: 5e4, up: 0, deep: 9, hard: 1, mu: 0.35, back: 5 }, SELF = { k: 9e4, most: 1e9, up: 0, deep: 9, hard: 1, mu: 0.3, back: 2 };
 /** What sets off the pretensioner, the airbag in the wheel and the curtain: m/s that the car loses or gains within 20 ms, in all, toward the rear, sideways; door: m/s at which the door comes in; lean: sine of the angle it rolled to. drops: s until the curtain is down. */
-export const SENSE = { belt: 1.6, front: 1.3, side: 1.5, door: 4, lean: 0.75, drops: 0.015 };
+export const SENSE = { belt: 1.6, front: 1.3, side: 1.5, door: 3, lean: 0.75, drops: 0.015 };
 const TELLS = { skull: 'Head', forehead: 'Head', face: 'Face', chin: 'Chin', chest: 'Chest', belly: 'Belly', knee: 'Knee', shin: 'Shin', shoulder: 'Shoulder', arm: 'Arm', elbow: 'Elbow', hand: 'Hand', fingers: 'Hand', hip: 'Hip', thigh: 'Thigh', back: 'Back', seat: 'Hip', heel: 'Foot', sole: 'Foot', toes: 'Foot' };
 
 /**
@@ -41,7 +42,7 @@ export function ride(film, { belt = true, bag = true, open = Infinity, openR = I
     const rx = b.v[0] - sx, ry = b.v[1] - sy, rz = b.v[2] - sz, vn = rx * nx + ry * ny + rz * nz, tx = rx - vn * nx, ty = ry - vn * ny, tz = rz - vn * nz, c = Math.min(mu * N / (Math.sqrt(tx * tx + ty * ty + tz * tz) + 0.02), 0.12 * solver.mass(b.body) / dt), fx = N * nx - c * tx, fy = N * ny - c * ty, fz = N * nz - c * tz;
     figure.load(b.body, px, py, pz, fx, fy, fz, b.front ? 1 : 0); if (b.what === 'knee') { const r = b.body * 9; knees[b.part.slice(-1)] += R[r + 1] * fx + R[r + 4] * fy + R[r + 7] * fz; } return [fx, fy, fz];
   };
-  const beyond = createOutside(cabin, balls, squeeze), beside = createSide(cabin, balls, squeeze), drape = cabin.curtain ? createDrape(cabin.curtain, cabin.lining, cabin.pane, pole) : null; let tick = 0;
+  const beyond = createOutside(cabin, balls, squeeze), beside = createSide({ ...cabin, backed: backing(film) }, balls, squeeze), drape = cabin.curtain ? createDrape(cabin.curtain, cabin.lining, cabin.pane, pole) : null; let tick = 0;
   const step = (t, still, slow) => {
     cabin.move(t, still); if (slow) for (let i = 0; i < list.length * 3; i++) { V[i] *= 1 - slow; W[i] *= 1 - slow; } if (slow) chest.v *= 1 - slow;
     solver.begin(); wheel.push = 0; knees.L = knees.R = 0; for (const b of balls) figure.spot(b);
@@ -94,7 +95,7 @@ export function ride(film, { belt = true, bag = true, open = Infinity, openR = I
       const b = cabin.body.a * 3, now = [cabin.vel[b], cabin.vel[b + 1], cabin.vel[b + 2]]; if (!i) for (let a = 0; a < 3; a++) now[a] = film.v[a]; before.push(now);
       const old = before[Math.max(0, before.length - 21)], dv = now.map((v, a) => v - old[a]), s = cabin.wheel.axis, l = Math.hypot(s[0], s[2]) || 1, rear = (dv[0] * s[0] + dv[2] * s[2]) / l, aside = Math.abs(dv[0] * s[2] - dv[2] * s[0]) / l, { fired } = out;
       if (i && Math.hypot(...dv) > 0.35 && !web?.spool.locked) web?.lock();
-      if (cab.modern) {
+      if (cab.modern && i) { // not in the first moment: the door's speed is not known yet
         const hard = Math.hypot(dv[0], dv[2]) > SENSE.belt, front = rear > SENSE.front, side = aside > SENSE.side || Math.abs(cabin.wheel.side[1]) > SENSE.lean || Math.abs(cabin.door.sp[0] - now[0]) > SENSE.door;
         if ((hard || side) && !fired.belt) { fired.belt = t; web?.fire(t); } if (hard && front && !fired.front) { fired.front = t; pillow?.fire(t); } if (side && !fired.side) { fired.side = t; if (bag) cabin.curtain.from = t + SENSE.drops; }
       }
