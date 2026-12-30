@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { createSim } from '../src/physics/sim.js';
-import { FACTORY, factoryShare } from '../src/physics/ackermann.js';
+import { AT, FACTORY, factoryShare, gapOf } from '../src/physics/ackermann.js';
 import { setOf } from '../src/physics/chassis.js';
 import { V4P_MPH, v4pRun } from '../src/physics/drivetrain.js';
 import { v4pStop } from '../src/physics/brakes.js';
@@ -42,7 +42,7 @@ export function inGame(id) {
   AXLES.forEach(([, End], i) => Object.assign(g, { [`rate${End}`]: ch.spring[i] * 2 / ch.g.tw ** 2 / 1000, [`camber${End}`]: camber[i], [`psi${End}`]: psi[i] }));
   g.caster = caster;
   [g.wheelIn, g.wheelOut] = FACTORY[id]?.lock || [];
-  g.ackermann = factoryShare(sim.state.car, ch.g) * 100;
+  g.ackermann = gapOf(factoryShare(sim.state.car, ch.g), ch.g.tw / ch.g.L);
   return { game: g, M, sp: M.sp, stock };
 }
 
@@ -73,7 +73,7 @@ export const FIGURES = {
   discFront: ['Brake disc, front', 'mm'], discBack: ['Brake disc, back', 'mm'], steering: ['Steering ratio', ': 1'],
   springFront: ['Spring, front', 'N/mm'], springBack: ['Spring, back', 'N/mm'], leverFront: ['Travel of that spring for each mm of the wheel, front', 'mm'], leverBack: ['Travel of that spring for each mm of the wheel, back', 'mm'],
   rateFront: ['Stiffness at the wheel, front', 'N/mm', share(0.03)], rateBack: ['Stiffness at the wheel, back', 'N/mm', share(0.03)], barFront: ['Anti-roll bar, front', 'mm'], barBack: ['Anti-roll bar, back', 'mm'],
-  camberFront: ['Camber, front', '\u00b0', within(0.051)], camberBack: ['Camber, back', '\u00b0', within(0.051)], caster: ['Caster', '\u00b0', within(0.051)], wheelIn: ['Inner front wheel, steering all the way over', '\u00b0', within(0.5)], wheelOut: ['Outer front wheel, steering all the way over', '\u00b0', within(0.5)], ackermann: ['Ackermann', '%', within(1)], toeFront: ['Toe-in of both wheels, front', '\u00b0'], toeBack: ['Toe-in of both wheels, back', '\u00b0'],
+  camberFront: ['Camber, front', '\u00b0', within(0.051)], camberBack: ['Camber, back', '\u00b0', within(0.051)], caster: ['Caster', '\u00b0', within(0.051)], wheelIn: ['Inner front wheel, steering all the way over', '\u00b0', within(0.5)], wheelOut: ['Outer front wheel, steering all the way over', '\u00b0', within(0.5)], ackermann: [`Ackermann: between the front wheels at ${AT}\u00b0 of steering`, '\u00b0', within(0.3)], toeFront: ['Toe-in of both wheels, front', '\u00b0'], toeBack: ['Toe-in of both wheels, back', '\u00b0'],
   psiFront: ['Tire pressure, front, cold', 'psi', within(0.3)], psiBack: ['Tire pressure, back, cold', 'psi', within(0.3)],
   clearance: ['Ground clearance', 'mm'], travelFront: ['Wheel travel, front', 'mm'], travelBack: ['Wheel travel, back', 'mm'], angles: ['Approach, breakover and departure angle', 'degrees'],
 };

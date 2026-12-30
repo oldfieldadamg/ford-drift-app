@@ -1,7 +1,7 @@
 // Ackermann: how much further the inner front wheel turns than the outer one. "Ackermann" in docs/suspension.md has the sources.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { each, FACTORY, meanLock, shareOf } from '../src/physics/ackermann.js';
+import { AT, each, FACTORY, gapOf, meanLock, shareFor, shareOf } from '../src/physics/ackermann.js';
 import { createSim } from '../src/physics/sim.js';
 import { readPose } from '../src/render/pose.js';
 import { data, seeded } from './load.js';
@@ -44,7 +44,17 @@ test('no wheel turns further than the lock: Ackermann costs steering angle, para
   const lock = 65 / RAD;
   assert.equal(meanLock(lock, 0, 0.6), lock);
   for (const share of [-0.5, -0.2, 0.25, 0.5, 1]) near(Math.max(...each(meanLock(lock, share, 0.6), share, 0.6)) * RAD, 65, 0.05, `the wheel that turns further at ${share}`);
-  for (const ack of [-0.5, 1]) assert.ok(slide('mustang', ack, 1).most < 65.1, `${ack}`);
+  for (const ack of [-10, 24]) assert.ok(slide('mustang', ack, 1).most < 65.1, `${ack}`);
+});
+
+test('the slider is in degrees between the front wheels at full lock, half a degree a step', () => {
+  for (const apart of [0.46, 0.59, 0.7]) for (let gap = -10; gap <= 24; gap += 0.5) {
+    const share = shareFor(gap, apart), [right, left] = each(meanLock(AT / RAD, share, apart), share, apart).map(v => v * RAD);
+    near(right - left, gap, 0.02, `${gap} degrees`); near(Math.max(right, left), AT, 0.02, 'lock'); near(gapOf(share, apart), gap, 0.02, 'and back');
+  }
+  const sim = game(S13), { def } = slider(sim); sim.step(1 / 120, {});
+  near(sim.lock * RAD, AT, 0.01, 'the lock of the kit'); assert.equal(def.step, 0.5); assert.equal(def.unit, '\u00b0'); near(sim.tuning.ackermann, 15.5, 0.1, 'as from the factory');
+  sim.tuning.set('ack', 6.5); sim.step(1 / 120, {}); near(gapOf(sim.state.chassis.ackermann.share, sim.state.chassis.g.tw / sim.state.chassis.g.L), 6.5, 0.02, 'in the game');
 });
 
 test('the Silvia leaves the factory with Nissan\'s 41 and 33 degrees', () => {
@@ -60,9 +70,9 @@ test('only the angle kit has the slider, and it starts parallel; without the kit
     const sim = game(car);
     assert.equal(slider(sim).value, 0);
     sim.step(1 / 120, {}); assert.deepEqual(sim.state.chassis.ackermann, { share: 0, kit: true });
-    sim.tuning.set('ack', 0.25); sim.step(1 / 120, {}); assert.equal(sim.state.chassis.ackermann.share, 0.25);
+    sim.tuning.set('ack', 5.5); sim.step(1 / 120, {}); near(sim.state.chassis.ackermann.share, 0.25, 0.02, 'share');
     sim.tuning.setAngle(false); sim.step(1 / 120, {});
-    assert.equal(slider(sim), undefined); near(sim.state.chassis.ackermann.share, sim.tuning.ackermann, 1e-9, `${car} without the kit`); assert.ok(sim.state.chassis.ackermann.share > 0.4);
+    assert.equal(slider(sim), undefined); near(sim.state.chassis.ackermann.share, shareFor(sim.tuning.ackermann, sim.state.chassis.g.tw / sim.state.chassis.g.L), 1e-6, `${car} without the kit`); assert.ok(sim.state.chassis.ackermann.share > 0.4);
   }
   const race = game('mustang', { mode: 'ta' }); assert.equal(slider(race), undefined);
   race.tuning.setAngle(true); assert.ok(slider(race), 'the kit works in every game type');
@@ -70,7 +80,7 @@ test('only the angle kit has the slider, and it starts parallel; without the kit
 
 test('in a slide each front tire slips at its own angle: with more Ackermann the leading wheel rolls and the other one drags', () => {
   for (const car of ['mustang', S13]) {
-    const [less, even, more] = [-0.5, 0, 1].map(ack => slide(car, ack)), lead = s => (Math.abs(s.wheels[0]) > Math.abs(s.wheels[1]) ? 0 : 1), i = lead(more);
+    const [less, even, more] = [-9, 0, 21.5].map(ack => slide(car, ack)), lead = s => (Math.abs(s.wheels[0]) > Math.abs(s.wheels[1]) ? 0 : 1), i = lead(more);
     assert.equal(lead(less), 1 - i);
     assert.ok(more.slip[i] < even.slip[i] && even.slip[i] < less.slip[i], `leading wheel of ${car}: ${[less, even, more].map(s => s.slip[i].toFixed(2))}`);
     assert.ok(more.slip[1 - i] > even.slip[1 - i] && even.slip[1 - i] > less.slip[1 - i], `the other one of ${car}: ${[less, even, more].map(s => s.slip[1 - i].toFixed(2))}`);
@@ -80,13 +90,13 @@ test('in a slide each front tire slips at its own angle: with more Ackermann the
 });
 
 test('the other car of a tandem run keeps parallel wheels, whatever the player sets', () => {
-  const sim = game('mustang', { tune: { ack: 0.75 } });
+  const sim = game('mustang', { tune: { ack: 16 } });
   sim.state.second = true; sim.state.chassis = null; sim.step(1 / 120, {});
   assert.equal(sim.state.chassis.ackermann.share, 0);
 });
 
 test('each front wheel is drawn at its own angle', () => {
-  const { c } = slide(S13, 1), pose = readPose(c);
+  const { c } = slide(S13, 21.5), pose = readPose(c);
   near(c.d46 + pose.ack0, c.fronts[0], 1e-9, 'right'); near(c.d46 + pose.ack1, c.fronts[1], 1e-9, 'left');
   assert.ok(Math.abs(pose.ack0) > 0.03 && Math.abs(pose.ack0 + pose.ack1) < 1e-9);
   assert.equal(readPose({ ...c, crawl: {} }).ack0, 0, 'low range steers by itself');
