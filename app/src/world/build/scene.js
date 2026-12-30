@@ -10,7 +10,7 @@ import { addTrackDetail } from './detail.js';
 import { buildDirtPad } from './dirt-pad.js';
 import { buildFeatures, buildGround } from './features.js';
 import { MeshB } from './mesh.js';
-import { createPeople } from './people.js';
+import { createPeople, placeWorkers } from './people.js';
 import { buildMeasured, buildPark, buildProvingGround, buildRiver, buildRockTrail, paintVenue, placesVenue, plantVenue, v30Env, v30Ground, v30Post, wallVenue } from './door.js';
 import { buildNature } from './nature.js';
 import { buildPadScene } from './pads.js';
@@ -22,6 +22,7 @@ import { addUrban } from './urban.js';
 /**
  * key    track id, track: sim.track after a start, pad: sim.pad
  * zones  true draws the drift zone markings (Drift mode)
+ * guests   who stands and sits on those pieces, from guestsOf() there
  * dressed  the track has our own scenery (render/dressing.js), its file { country }: leaves out what that replaces
  * countryside  the module countryside.js, if the track's file has a country: it is not in the start download
  * woods  true: the trees of a mountain road go into trees instead of chunks, and more grows under them, see woods.js
@@ -42,7 +43,7 @@ import { addUrban } from './urban.js';
  *   city     which of the solid things are the city's that `country` leaves out, woods: [[x, y, r]] the trees it brings; both for tools/venues.mjs
  *   crowd    [[x, y]] where there are people, for the sound; people: each of them, see people.js
  */
-export function buildWorld({ key, track: T, pad, zones = false, woods = false, groves = false, dressed = false, countryside, block = T.dem ? 2000 : T.survey ? 900 : 1300 }) {
+export function buildWorld({ key, track: T, pad, zones = false, woods = false, groves = false, dressed = false, guests = [], countryside, block = T.dem ? 2000 : T.survey ? 900 : 1300 }) {
  const place=dressed&&dressed.country,look=place&&countryside.LOOK[place],E=look?{...THEMES[T.theme],...look}:THEMES[T.theme],n=T.pts.length,hw=T.width/2,rnd=mulberry(key.length*9973+n);
  const areaK=clamp(T.ww*T.wh/(3600*2600),1,4),mk=Math.max(1,Math.hypot(T.ww,T.wh)/2/4300);
  const rec={b:[],c:[],concrete:[],off:0},main=new MeshB(rec),mFR=new MeshB(),mDH=new MeshB(),mArch=new MeshB(),mGLH=new MeshB(),mLow=new MeshB();
@@ -65,9 +66,9 @@ export function buildWorld({ key, track: T, pad, zones = false, woods = false, g
  const flushTrees=()=>{chunks.add(main.a,null,()=>TREES);chunks.add(mLow.a,null,()=>FAR_TREES);main.a.length=mLow.a.length=0;};
  const X={chunks,dressed,look,grove:place&&countryside.GROVES[place],T,TG,E,sim,pad,zones,rec,main,mFR,mDH,mArch,mGLH,mLow,rnd,at,yawOf,facing,onRoad,farFromTrack,clearRect,hw,n,areaK,mk,dirt,asp,block,flushWide,flushTrees,
   gs:null,crowd:[],cap:[],shapes:new Map(),cones:[],walls:[],trunks:[],people:[],woods,trees:[],groves:gaps&&groves,planted:[]};
- X.person=createPeople(X);
+ Object.assign(X,createPeople(X));
  const solids=()=>({b:rec.b.slice(),c:rec.c.slice(),...(rec.concrete.length&&{concrete:rec.concrete})});
- const done=(solid=solids())=>({chunks:chunks.done(),arch:mArch.a,shapes:Object.fromEntries(X.shapes),objects:X.cap,solid,cones:X.cones,walls:X.walls,trunks:X.trunks,crowd:X.crowd,people:X.people,pits:X.pits,city:X.city,woods:X.woods,...(woods&&{trees:X.trees,grown:'woods',floor:X.floor}),...(gaps&&{trees:X.trees,grown:groves,grove:X.grove,free:X.free||gaps.free})});
+ const done=(solid=solids())=>(X.visit(guests),{chunks:chunks.done(),arch:mArch.a,shapes:Object.fromEntries(X.shapes),objects:X.cap,solid,cones:X.cones,walls:X.walls,trunks:X.trunks,crowd:X.crowd,people:X.people,pits:X.pits,city:X.city,woods:X.woods,...(woods&&{trees:X.trees,grown:'woods',floor:X.floor}),...(gaps&&{trees:X.trees,grown:groves,grove:X.grove,free:X.free||gaps.free})});
  if(T.circuit){countryside.buildCircuit(X);return done();}
  if(T.survey){ // a measured track has its own ground and its own things on it
   buildMeasured(X);flushWide();
@@ -88,7 +89,7 @@ export function buildWorld({ key, track: T, pad, zones = false, woods = false, g
  if(T.pad)buildPadScene(X);else{
   buildRoads(X);if(T.area)buildDirtPad(X);flush();
   buildStands(X);
-  if(TG)v30Gallery(X);else v29Crowds(X);
+  if(TG)v30Gallery(X);else{v29Crowds(X);placeWorkers(X);}
   for(let s=-1;s<=1;s+=2)for(let k=0;k<6;k++){const p=at(0,k*40-80,s*(hw+26));if(!onRoad(p[0],p[1],8))X.cones.push(p);} // start straight
   if(!TG)addTrackDetail(X);
   if(zones)v26Scene(X);

@@ -8,6 +8,7 @@ import { clamp, mulberry } from '../../physics/util.js';
 import { capBeg, capEnd } from './capture.js';
 import { CLOSE, FAR, ROUGH, SMALL } from './chunks.js';
 import { METRE as PERSON } from './people.js';
+import { placePosts } from './posts.js';
 import { buildRoads } from './road.js';
 import { v26Scene } from './roadside.js';
 import { triangles } from './touge.js';
@@ -192,19 +193,16 @@ function drawBuildings(X) {
   }
 }
 
-const SHIRTS = [[0.75, 0.13, 0.12], [0.13, 0.27, 0.6], [0.88, 0.88, 0.86], [0.12, 0.13, 0.15], [0.88, 0.62, 0.12], [0.2, 0.45, 0.25], [0.45, 0.5, 0.58], [0.85, 0.4, 0.12], [0.55, 0.7, 0.85]], SKIN = [[0.86, 0.66, 0.52], [0.7, 0.48, 0.34], [0.22, 0.15, 0.1], [0.42, 0.28, 0.19], [0.8, 0.2, 0.16], [0.85, 0.85, 0.85]]; // heads: also hair and caps
-/** Stands: rows of seats rising away from the road, with spectators: the closer to the start, the fuller. */
+/** Stands: rows of seats rising away from the road, with spectators: the closer to the start, the fuller. Of so many only the nearest are drawn as shapes, people/cards.js has the rest. */
 function drawStands(X) {
   const { T, main, rec, person } = X, seat = mulberry(4711), from = ([[x, z]]) => Math.hypot(x - T.pts[0][0], z - T.pts[0][1]), rowsOf = X.map.stands.slice().sort((a, b) => from(a) - from(b)), seats = rowsOf.reduce((v, [[x0, z0, x1, z1], depth]) => v + Math.hypot(x1 - x0, z1 - z0) / 5.7 * Math.max(2, Math.round(depth / 10 / 0.95)), 1);
-  let people = 1700, flats = 7000; const few = 900 / seats, some = 4000 / seats; // modelled and flat ones in the stands near the start, and what is spread over all of them
+  let people = 8700; const some = 4900 / seats; // in the stands near the start, and what is spread over all of them
   const SEATS = [[0.1, 0.24, 0.55], [0.62, 0.12, 0.13], [0.6, 0.62, 0.64], [0.12, 0.36, 0.3]];
   for (const [[x0, z0, x1, z1], depth, height, roofed] of rowsOf) {
     const l = Math.hypot(x1 - x0, z1 - z0), dx = (x1 - x0) / l, dz = (z1 - z0) / l, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, near = roadQuery(null, T, mx, mz, Infinity), road = T.pts[near.mi], s = (road[0] - mx) * -dz + (road[1] - mz) * dx > 0 ? -1 : 1; // away from the road
     const at = (u, v) => [x0 + dx * u - dz * v * s, z0 + dz * u + dx * v * s], deep = depth / 10 * METRE, rows = Math.max(2, Math.round(deep / METRE / 0.95)), run = deep / rows, ground = [0, 0.25, 0.5, 0.75, 1].flatMap(u => [0, 0.5, 1].map(v => elevAt(T, ...at(l * u, deep * v)))), low = Math.min(...ground), front = Math.max(...[0, 0.25, 0.5, 0.75, 1].map(u => elevAt(T, ...at(l * u, 0)))), back = Math.max(...ground);
     const rise = Math.max(Math.min(4.8, height / 10 * METRE / rows), (back - front) / rows + 0.6), y0 = front + (rows > 6 ? 12 : 4), turn = -Math.atan2(dz, dx), toRoad = -Math.atan2(-dx * s, dz * s), colour = SEATS[Math.floor(hash(x0, z0, 93) * SEATS.length)];
     const box = (u0, u1, v0, v1, a, b, c, m) => { const p = at((u0 + u1) / 2, (v0 + v1) / 2); main.box(p[0], (a + b) / 2, p[1], u1 - u0, b - a, v1 - v0, c, m, turn); };
-    // the rest of the crowd: a shirt and a head, flat, too many to be modelled
-    const somebody = ([px, pz], y) => { const c = SHIRTS[Math.floor(seat() * SHIRTS.length)], k = SKIN[Math.floor(seat() * SKIN.length)], n = [dz * s, 0, -dx * s], up = y + 3 + seat(), flat = (w, a, b, col) => main.quad([px - dx * w, a, pz - dz * w], [px + dx * w, a, pz + dz * w], [px + dx * w, b, pz + dz * w], [px - dx * w, b, pz - dz * w], col, 0, n); flat(2.1, y, up + 3.4, c); flat(1, up + 3.4, up + 6, k); };
     for (let r = 0; r < rows; r++) {
       const y = y0 + r * rise, v = r * run, face = at(0, v), end = at(l, v);
       const top = [[...at(0, v)], [...at(l, v)], [...at(l, v + run)], [...at(0, v + run)]].map(p => [p[0], y, p[1]]);
@@ -212,7 +210,7 @@ function drawStands(X) {
       main.quad([face[0], r ? y - rise : low - 5, face[1]], [end[0], r ? y - rise : low - 5, end[1]], [end[0], y, end[1]], [face[0], y, face[1]], [0.5, 0.51, 0.53], 7, [dz * s, 0, -dx * s]);
       if (r === rows - 1) break;
       box(1, l - 1, v + run - 2.6, v + run - 0.2, y + rise * 0.8, y + rise * 0.8 + 0.7, colour, 0);
-      for (let u = 3 + seat() * 3; u < l - 3; u += 5.7) if (seat() < Math.min(0.4, few + clamp(people / 3400, 0, 0.3))) { const p = at(u + seat(), v + run - 1); person(p[0], p[1], y - elevAt(T, p[0], p[1]), toRoad, seat() < 0.8); people--; } else if (seat() < Math.min(0.75, some + clamp(flats / 7000, 0, 0.6))) { flats--; somebody(at(u, v + run - 1.6), y); }
+      for (let u = 3 + seat() * 3; u < l - 3; u += 5.7) if (seat() < Math.min(0.85, some + clamp(people / 8700, 0, 0.75))) { const p = at(u + seat(), v + run - 1); person(p[0], p[1], y - elevAt(T, p[0], p[1]), toRoad, seat() < 0.85); people--; }
     }
     const high = y0 + (rows - 1) * rise;
     for (const u of [0, l]) { const a = at(u, 0), b = at(u, deep), q = [[a[0], low - 5, a[1]], [b[0], low - 5, b[1]], [b[0], high + 9, b[1]], [a[0], y0, a[1]]], n = u ? [dx, 0, dz] : [-dx, 0, -dz]; main.quad(...q, [0.46, 0.48, 0.5], 7, n); }
@@ -331,6 +329,6 @@ export function buildCircuit(X) {
   for (const [, , flat] of X.map.buildings) { const p = pairs(flat), xs = p.map(q => q[0]), zs = p.map(q => q[1]); for (let x = Math.min(...xs); x < Math.max(...xs); x += 20) for (let z = Math.min(...zs); z < Math.max(...zs); z += 20) if (inPolygon(p, x, z)) mark(x, z); }
   const clear = (x, z) => [-9, 9].every(u => [-9, 9].every(v => !spots.has(`${Math.floor((x + u) / 24)},${Math.floor((z + v) / 24)}`)));
   X.free = (x, z, room = 0) => roadQuery(null, T, x, z, 400).d > X.hw + 12 + room && clear(x, z) && lane(x, z, 90) > 4 + room * 0.4 && land.at(x, z) === 0;
-  plant(X, wood, X.free); X.flushWide();
+  plant(X, wood, X.free); X.flushWide(); placePosts(X, lane);
   rec.off--;
 }

@@ -1,5 +1,5 @@
 // Sky, light, shadow and the final picture.
-import { BackSide, Color, CustomToneMapping, DirectionalLight, FogExp2, HemisphereLight, Mesh, OneFactor, OneMinusSrcAlphaFactor, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Scene, ShaderChunk, ShaderMaterial, SphereGeometry, SRGBColorSpace, Vector2, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget } from 'three';
+import { BackSide, Color, CustomToneMapping, DirectionalLight, FogExp2, HemisphereLight, LinearMipmapLinearFilter, Mesh, OneFactor, OneMinusSrcAlphaFactor, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Scene, ShaderChunk, ShaderMaterial, SphereGeometry, SRGBColorSpace, Vector2, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget } from 'three';
 import { grain } from '../world/grain.js';
 import { AIR } from '../world/air.js';
 import { createGlow } from './glow.js';
@@ -266,6 +266,27 @@ export function createRenderer(canvas) {
       if (!last || last[2]) return null;
       const [w, h] = [canvas.clientWidth, canvas.clientHeight], at = new Vector3(...last[1]), far = at.distanceTo(camera.position), roof = new Vector3(at.x, at.y + tall, at.z).project(camera), { x, y, z } = at.project(camera);
       return z > 1 ? null : { x: (x + 1) * w / 2, y: (1 - y) * h / 2, unit: h / 2 / far / Math.tan(camera.fov * Math.PI / 360), top: (1 - roof.y) * h / 2 };
+    },
+    /** One picture into a stack of them, at place k; after the last one the smaller copies are made. from: a Texture, into: a DataArrayTexture. */
+    put(from, into, k, last) { gl.initTexture(into); into.generateMipmaps = last; gl.copyTextureToTexture(from, into, null, new Vector3(0, 0, k)); into.generateMipmaps = true; },
+    /** Small pictures of something beside each other, for what is far away. count: how many, across: in a row, wide and high: of one in pixels. each(k) gets the next one ready. Returns what they were drawn into. */
+    async sheet(mesh, camera, { count: all, across, wide, high }, each) {
+      const target = new WebGLRenderTarget(across * wide, Math.ceil(all / across) * high, { minFilter: LinearMipmapLinearFilter, generateMipmaps: false }), alone = new Scene().add(mesh), before = gl.getClearColor(new Color()), alpha = gl.getClearAlpha();
+      for (let k = 0; k < all;) {
+        gl.setRenderTarget(target);
+        if (!k) { gl.setClearColor(0x000000, 0); gl.clear(); gl.setClearColor(before, alpha); }
+        gl.autoClear = gl.shadowMap.autoUpdate = false;
+        for (const end = Math.min(all, k + across); k < end; k++) {
+          each(k);
+          target.viewport.set(k % across * wide, Math.floor(k / across) * high, wide, high); target.scissor.copy(target.viewport); target.scissorTest = true;
+          target.texture.generateMipmaps = k === all - 1;
+          gl.setRenderTarget(target); gl.render(alone, camera);
+        }
+        gl.autoClear = gl.shadowMap.autoUpdate = true; gl.setRenderTarget(null);
+        await new Promise(done => setTimeout(done, 16)); // the game goes on meanwhile
+      }
+      alone.remove(mesh);
+      return target;
     },
     /** Prepares the shaders of everything in the scene, also of what is hidden (a ghost, flames), so that its first appearance does not hold up a run. */
     warm() { gl.compile(scene, camera); },

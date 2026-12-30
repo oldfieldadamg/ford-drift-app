@@ -39,6 +39,12 @@ export function clothOf(list, cells, flags, put, out) {
 }
 
 const UP = new Vector3(0, 1, 0);
+
+/** Who stands and sits on the pieces, as person() in world/build/people.js wants them: [x, z, height of the feet, yaw, seated, job]. */
+export const guestsOf = ({ venue, sets }) => venue.things.flatMap(([k, x, y, a, s = 1, z = 0]) => {
+  const [set, name] = venue.names[k].split('/'), m = METRE * s, c = Math.cos(a), d = Math.sin(a);
+  return (sets[set].meta.models[name].people || []).map(([u, v, h, turn, job]) => [x + (u * c + v * d) * m, y + (v * c - u * d) * m, z + h * m, a + turn, job === 'seat', job === 'seat' ? '' : job]);
+});
 /** files: from venueOf(track). materials: { shape, cloth }. */
 export function createDressing(files, { shape, cloth }) {
   const { venue, sets, cells } = files, models = {}, info = {};
