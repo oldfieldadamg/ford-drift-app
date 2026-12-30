@@ -45,8 +45,9 @@ test('every track in the list has its data files', () => {
 
 test('weather changes the sky and leaves the theme alone', () => {
   const before = JSON.stringify(THEMES);
-  const { cover, night, ...fair } = skyFor(THEMES.fair, { sky: 'clear', tod: 'day' });
+  const { cover, night, weather, ...fair } = skyFor(THEMES.fair, { sky: 'clear', tod: 'day' });
   assert.deepEqual(fair, THEMES.fair);
+  assert.equal(weather, 'clear', 'says which clouds belong to it');
   assert.equal(night, 0, 'no stars by day');
   assert.ok(cover < skyFor(THEMES.fair, { sky: 'rain', tod: 'day' }).cover, 'more clouds when it rains');
   for (const theme of Object.values(THEMES)) for (const tod of ['day', 'golden', 'dusk', 'night']) for (const sky of ['clear', 'overcast', 'rain']) {

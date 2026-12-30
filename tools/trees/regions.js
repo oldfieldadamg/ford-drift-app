@@ -161,6 +161,25 @@ export const REGIONS = {
       { id: 'huckleberry', ...bush(5, 245, { wide: 0.75, foot: 0.08 }) },
     ],
   },
+  rockies: { // the San Juan Mountains of Colorado, for the off-road park and the endless Rockies: Engelmann spruce and subalpine fir up to the last trees, aspens below, willows along the water. Photos: docs/offroad-park.md
+    twigs: [
+      bough({ seed: 251, tone: [[0.1, 0.16, 0.12], [0.35, 0.45, 0.34]], needle: 0.024, twigs: 19, side: 0.92, thick: 4.6, full: 0.76 }), // Engelmann spruce: bluish green
+      bough({ seed: 252, tone: [[0.09, 0.16, 0.09], [0.36, 0.47, 0.27]], needle: 0.028, twigs: 16, side: 0.8, thick: 5.2, full: 0.8 }), // subalpine fir
+      leaves({ seed: 253, leaf: 'round', long: 0.092, many: 400, tone: [[0.42, 0.34, 0.06], [0.95, 0.8, 0.22]], bark: [0.62, 0.6, 0.5], down: 0.6 }), // aspen in September; tinted green for the summer
+      leaves({ seed: 254, leaf: 'lance', long: 0.12, many: 380, tone: [[0.2, 0.28, 0.12], [0.55, 0.65, 0.36]] }), // willow
+      leaves({ seed: 255, leaf: 'egg', long: 0.07, many: 420, tone: [[0.16, 0.24, 0.1], [0.42, 0.53, 0.26]], also: { every: 7, tone: [0.98, 0.82, 0.16], leaf: 'round', long: 0.085 } }), // shrubby cinquefoil in flower
+    ],
+    kinds: [
+      { id: 'engelmann', twig: 0, bark: [0.36, 0.29, 0.25], make: s => conifer(s, { seed: 261, foot: 0.12, wide: 0.125, form: h => (1 - h) ** 0.78 * (0.72 + 0.28 * Math.min(1, h * 6)), whorls: 32, each: 6, rise: 0.06, droop: 0.5, slim: 0.42, ragged: 0.3, trunk: 0.0125 }) },
+      { id: 'subalpinefir', twig: 1, bark: [0.5, 0.48, 0.45], make: s => conifer(s, { seed: 263, foot: 0.05, wide: 0.095, form: h => (1 - h) ** 0.72, whorls: 34, each: 6, rise: 0.05, droop: 0.35, slim: 0.46, ragged: 0.22, trunk: 0.0125 }) }, // a spire
+      { id: 'aspen', twig: 2, bark: [0.84, 0.83, 0.76], make: s => crown(s, { seed: 265, foot: 0.44, wide: 0.17, masses: 10, big: 0.5, flat: 1.05, form: oval, bunch: 0.1, many: 170, trunk: 0.0105, fork: 0.5, crook: 0.03 }) },
+      { id: 'youngspruce', twig: 0, bark: [0.36, 0.29, 0.25], make: s => conifer(s, { seed: 267, foot: 0.02, wide: 0.23, whorls: 18, each: 7, rise: 0.2, droop: 0.3, slim: 0.36 }) },
+      { id: 'willow', ...bush(3, 269, { wide: 0.9, foot: 0.02, bunch: 0.36, flat: 0.85, masses: 9, many: 84, stems: 5 }) },
+      { id: 'youngaspen', twig: 2, bark: [0.78, 0.78, 0.68], make: s => crown(s, { seed: 271, foot: 0.14, wide: 0.24, masses: 10, big: 0.46, flat: 1.1, form: oval, bunch: 0.14, many: 135, trunk: 0.012, fork: 0.12, stems: 3 }) },
+      { id: 'krummholz', twig: 1, bark: [0.45, 0.42, 0.39], make: s => conifer(s, { seed: 273, foot: 0, wide: 0.78, form: h => (1 - h) ** 0.55, whorls: 9, each: 9, rise: 0.3, droop: 0.2, slim: 0.34, ragged: 0.45, trunk: 0.02 }) }, // the last ones, pressed flat by wind and snow
+      { id: 'cinquefoil', ...bush(4, 275, { wide: 0.85, foot: 0.02, flat: 0.8 }) },
+    ],
+  },
   michigan: {
     twigs: [
       leaves({ seed: 191, leaf: 'maple', long: 0.115, many: 330, tone: [[0.13, 0.23, 0.07], [0.42, 0.57, 0.2]] }), // sugar and silver maple

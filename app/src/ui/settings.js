@@ -30,6 +30,7 @@ export function settingsPage(game, redraw) {
       }, 'danger'),
     ],
     dev: [
+      act('Phone test', 'The game drives five heavy scenes by itself, about a minute and a half, and sends us how smoothly this device draws them.', 'TEST THIS DEVICE', game.phoneTest),
       act('Jump physics', '', 'RESET JUMP PHYSICS', () => { for (const s of SETTINGS) if (JUMPS.includes(s.key)) game.set(s.key, s.or); redraw(); }),
       act('Test credits', 'For trying parts.', '+5,000 TEST CREDITS', () => { sim.save.credits = sim.garage.credits + 5000; game.changed(); redraw(); }),
     ],

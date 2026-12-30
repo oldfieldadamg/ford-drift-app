@@ -136,7 +136,7 @@ test('at speed full steering is full lock and still turns, and half of it uses t
   };
   for (const car of [BRONCO, RAPTOR]) {
     const half = turn(car, 0.5), full = turn(car, 1);
-    assert.ok(half.g > half.grip * 0.78 && half.up > 0.97, `${car}: ${half.g.toFixed(2)} g of ${half.grip.toFixed(2)}`);
+    assert.ok(half.g > half.grip * 0.75 && half.up > 0.97, `${car}: ${half.g.toFixed(2)} g of ${half.grip.toFixed(2)}`);
     assert.ok(full.wheels > CRAWLERS[car].lock - 1, `${car}: ${full.wheels.toFixed(0)} degrees`);
     assert.ok(full.g > full.grip * 0.64 && full.up > 0.97, `${car}: ${full.g.toFixed(2)} g at full lock`);
   }

@@ -15,7 +15,7 @@ One stiff body in 3D and four wheels with their own springs, shocks, end stops a
 | Grip on rock | 0.95 | estimate, 0.85 until Dec 24 (`docs/surfaces.md`). Rubber on concrete at 3 mm/s: 0.95 to 1.07 (arXiv 2501.12561) |
 | Height of the centre of gravity, spring rates, inertia | in `CRAWLERS` | estimates |
 
-Set to match, not measured: `INBOARD` and the front value of `bar` (they give the ramp travel index).
+Set to match, not measured: `INBOARD` and the front value of `bar` (they give the ramp travel index: 510 and 612 in 6.9, Ford says 500 and 620).
 
 The Bronco lets go of its front anti-roll bar by itself in low range below 20 mph; the real one has a button for it. The Raptor R has a rear locker only, as Ford lists it.
 

@@ -1,5 +1,6 @@
 // The look of Timber Ridge, the wooded and snowy east of the off-road park: forest floor, creek bed and snow, logs and roots across the trails, fallen trees, stumps, the trailhead and the Snow Lab. What they are made of and how big: physics/east.js.
 import { alongOf, barsOn, FIELD, LANES, SQUEEZE } from '../../physics/east.js';
+import { ROCKIES_FROM } from '../../physics/rockies.js';
 import { chance, noise } from '../../physics/rock-trail.js';
 import { clamp } from '../../physics/util.js';
 import { board } from './proving-ground.js';
@@ -57,7 +58,7 @@ export function buildRidge(X, { boards, far, trunk }) {
   }
   for (const { trail, s, room, r } of SQUEEZE) for (const side of [-1, 1]) trunk(...place(trail, s + side * 0.4, side * (room / 2 + r)), r);
 
-  const woods = (x, z) => x > FROM && park.grows('trees', x, z) > 0.4, spots = (n, tries, wanted, then) => { for (let k = 0, placed = 0; placed < n && k < tries; k++) { const x = FROM + rnd() * (T.ww / METRE - FROM), z = rnd() * T.wh / METRE; if (!wanted(x, z)) continue; placed++; then(x, z); } };
+  const woods = (x, z) => x > FROM && x < ROCKIES_FROM && park.grows('trees', x, z) > 0.4, spots = (n, tries, wanted, then) => { for (let k = 0, placed = 0; placed < n && k < tries; k++) { const x = FROM + rnd() * (ROCKIES_FROM - FROM), z = rnd() * T.wh / METRE; if (!wanted(x, z)) continue; placed++; then(x, z); } };
   spots(260, 30000, (x, z) => { const d = far(x, z); return woods(x, z) && d > 2.5 && d < 45; }, (x, z) => { // fallen trees between the others
     const long = 4 + rnd() * 9, r = 0.16 + rnd() * 0.24, a = rnd() * 6.283, ends = [-1, -0.4, 0.2, 1].map(k => [x + Math.cos(a) * long / 2 * k, z + Math.sin(a) * long / 2 * k]);
     if (ends.some(([u, v]) => far(u, v) < 1.6 || park.depth(u, v) > 0)) return;
@@ -117,6 +118,6 @@ function snowLab(X, boards, drawn) {
     if (deep > 0.1) for (const k of [0.35, 0.65]) { const a = x + long * k, b = z + wide / 2 - 0.35, h = drawn(a, b); for (let q = 0; q < Math.ceil(deep / 0.1524) + 4; q++) X.small.box(a * METRE, (h - deep + (q + 0.5) * 0.1524) * METRE, b * METRE, 1.1, 1.55, 1.1, q % 2 ? [0.95, 0.95, 0.93] : [0.8, 0.16, 0.12], 0); }
   }
   put(x0 - 5, z0 + 26, 0, ['SNOW LAB', '6 KINDS OF SNOW, SIDE BY SIDE'], 0.8);
-  cabin(X, x0 - 9, z1 + 7, -0.25, drawn(x0 - 9, z1 + 7) - 0.15, 0.45);
-  X.guests.push({ id: 'ford_bronco_4dr_2022', x: (x0 - 1) * METRE, y: (z1 + 8) * METRE, a: -1.2, colour: [0.86, 0.42, 0.1], steer: 0 });
+  cabin(X, x0 - 4, z0 + 1, -0.25, drawn(x0 - 4, z0 + 1) - 0.15, 0.45);
+  X.guests.push({ id: 'ford_bronco_4dr_2022', x: (x0 - 1) * METRE, y: (z1 - 12) * METRE, a: -1.2, colour: [0.86, 0.42, 0.1], steer: 0 });
 }

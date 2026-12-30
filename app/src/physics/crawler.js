@@ -24,7 +24,7 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const CRAWLERS = {
   ford_bronco_4dr_2022: {
     mass: 2313, front: 0.53, cg: 0.8, torque: 563, power: 246e3, redline: 5800, low: 3.06, axle: 4.7, gears: [4.714, 2.997, 2.149, 1.769, 1.521, 1.275, 1, 0.853, 0.689, 0.636], reverse: 4.885,
-    clear: 0.292, travel: [0.222, 0.259], bar: [1.4, 0.25], loose: true, hz: 1.35, lockers: ['back', 'front'], brakes: [[0.311, 0.051, 2], [0.308, 0.054, 1]], cda: 1.35, lock: 35, width: 1.94, tall: 1.9, bumpers: { front: [0.72, 0.52], back: [0.78, 0.5] }, tyre: { width: 0.315, side: 0.2205, rim: 0.4318 },
+    clear: 0.292, travel: [0.222, 0.259], bar: [1.7, 0.25], loose: true, hz: 1.35, lockers: ['back', 'front'], brakes: [[0.311, 0.051, 2], [0.308, 0.054, 1]], cda: 1.35, lock: 35, width: 1.94, tall: 1.9, bumpers: { front: [0.72, 0.52], back: [0.78, 0.5] }, tyre: { width: 0.315, side: 0.2205, rim: 0.4318 },
     wheels: { front: 16.37, back: -13.53, side: 8.64, radius: 4.557 },
   },
   f150_raptor_r: {
@@ -51,7 +51,7 @@ const ROLLS = 0.018; // rolling resistance at the pressure on the label
 const SLICK = 0.25; // friction of steel on stiff wet clay: the ridge between two ruts that a truck hangs on. Steel piles in clay: 0.2 to 0.35
 const PLATE = 0.4; // friction of steel on ground
 const UNSPRUNG = 0.14; // share of the mass that is wheels, hubs and axles
-const INBOARD = 0.7; // a solid back axle: its springs stand this far out, as a share of the wheels, so it swings further than it goes up and down. Together with bar it is set so that the Bronco reaches the ramp travel index Ford gives: 500, and 620 with the front bar let go
+const INBOARD = 0.6; // a solid back axle: its springs stand this far out, as a share of the wheels, so it swings further than it goes up and down. Together with bar it is set so that the Bronco reaches the ramp travel index Ford gives: 500, and 620 with the front bar let go
 const DAMP = 0.6, STOP = 12, UP = 0.5; // UP: share of the wheel travel that is above the way the truck stands
 const IDLE = 650, STALL = 2200, ENGINE = 0.25, TURBINE = 0.06, LOSS = 0.88; // turns per minute; turning masses of the engine and of the gearbox in kg m2; what the gears let through
 const SHUT = 20; // N m that it takes to suck air past a shut throttle plate: 1 bar x 2.7 litres / 4 pi, the Bronco's engine
