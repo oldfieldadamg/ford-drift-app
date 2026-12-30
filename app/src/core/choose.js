@@ -27,7 +27,7 @@ export const isDirt = (track, own = {}) => (Object.hasOwn(own, track) ? surfaceO
 const REAL = {
   suzuka: 'Suzuka', spa: 'Spa-Francorchamps', nurb: 'Nürburgring GP', brands: 'Brands Hatch GP', zandvoort: 'Zandvoort', rbring: 'Red Bull Ring',
   ebisukita: 'Ebisu Kita', ebisunishi: 'Ebisu Nishi', tsukuba: 'Tsukuba', laguna: 'Laguna Seca', roadatlanta: 'Road Atlanta', lydden: 'Lydden Hill',
-  mcentral: 'Michigan Central', burnyard: 'Burn Yard', m1concourse: 'M1 Concourse',
+  mcentral: 'Michigan Central', mctoday: 'Michigan Central Today', burnyard: 'Burn Yard', m1concourse: 'M1 Concourse',
 };
 const SURVEYED = { ebisuminami: 'Ebisu Minami' }, PARK = { park: 'Red Fins Trail Park' }; // measured from the air: each has a file of its own, data/tracks/survey-<id>.json
 /** A real street to drive along: no clock, no laps, no finish. */
@@ -53,10 +53,11 @@ export function modesFor(track, own = {}) {
   return ['drift', 'ta', ...(['skid', 'motorlandsp'].includes(track) ? [] : ['race']), ...(v39Ok(track) ? ['tandem'] : [])];
 }
 
+const LIT = ['mctoday']; // tracks whose lights are what one comes for
 /** Low sun suits a race best. In the other race types the day begins at noon. */
-export const usualTime = mode => (mode === 'race' ? 'golden' : 'day');
-/** The weather for another race type. A time of day that the player chose stays. */
-export const weatherFor = ({ mode, weather }, next) => (weather.tod === usualTime(mode) && usualTime(next) !== weather.tod ? { ...weather, tod: usualTime(next) } : weather);
+export const usualTime = (mode, track) => (LIT.includes(track) ? 'night' : mode === 'race' ? 'golden' : 'day');
+/** The weather for another race type or track. A time of day that the player chose stays. */
+export const weatherFor = ({ mode, track, weather }, next, there = track) => { const tod = usualTime(next, there); return weather.tod === usualTime(mode, track) && tod !== weather.tod ? { ...weather, tod } : weather; };
 
 /** Does the page address name a run? Then it starts without the menu. */
 export const namesRun = search => { const q = new URLSearchParams(search); return ['car', 'track', 'mode'].some(k => q.has(k)); };
@@ -81,6 +82,6 @@ export function choose(search, save, saved = {}) {
     car,
     track,
     mode,
-    weather: { sky: pick('sky', Object.keys(V26_SKY), Object.hasOwn(V26_SKY, old.sky) ? old.sky : 'clear'), tod: pick('tod', Object.keys(V26_TOD), Object.hasOwn(V26_TOD, old.tod) ? old.tod : usualTime(mode)) },
+    weather: { sky: pick('sky', Object.keys(V26_SKY), Object.hasOwn(V26_SKY, old.sky) ? old.sky : 'clear'), tod: pick('tod', Object.keys(V26_TOD), Object.hasOwn(V26_TOD, old.tod) && !(namesRun(search) && LIT.includes(track)) ? old.tod : usualTime(mode, track)) },
   };
 }

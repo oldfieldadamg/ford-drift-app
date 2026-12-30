@@ -3,7 +3,7 @@ import { DRAWN } from './contact.js';
 import { BatchedMesh, Color, DoubleSide, Group, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, SRGBColorSpace, Vector3, Vector4 } from 'three';
 import { COVER } from './cover.js';
 import { COUNT, FIRST, JOBS, lampLevels } from '../core/lamp-jobs.js';
-import { mergedGeometry, smallGeometry } from './car-mesh.js';
+import { farther, mergedGeometry, smallGeometry } from './car-mesh.js';
 import { blinking, GLASS, LIGHT, METAL, PAINT, SPARKLE, TAIL } from './materials.js';
 
 const DETAIL = 500, SEEN = 7000, SHADED = 130, TINY = 1800, FEW = 4, ASIDE = 220; // up to which distance cars have detail, and from where on they are not drawn. Beyond TINY the cars of a town's traffic are only a few pixels, in a simpler shape still; in a jam, where they hide each other, that counts for all but the nearest FEW beyond ASIDE. Closer than SHADED they are in the square with shadows
@@ -72,12 +72,12 @@ export function createOthers() {
   }
   return {
     group,
-    /** models: { [car id]: small copy }, count: the most cars at once. */
-    build(models, count) {
+    /** models: { [car id]: small copy }, count: the most cars at once. many: so many stand there that each gets a simpler shape for far away. */
+    build(models, count, many) {
       clear();
       const ids = Object.keys(models);
       if (!ids.length || !count) return;
-      const all = ids.map(id => [id, smallGeometry(models[id])]), list = all.flatMap(([, g]) => Object.values(g));
+      const all = ids.map(id => { const g = smallGeometry(models[id]), cast = g.tiny || g.far; if (many) g.tiny ||= farther(g.far); return [id, g, cast]; }), list = all.flatMap(([, g]) => Object.values(g));
       const make = (size, geometries, look) => {
         const sum = f => geometries.reduce((n, g) => n + f(g), 0), b = new BatchedMesh(size, sum(g => g.getAttribute('position').count), sum(g => g.getIndex().count), look);
         b.sortObjects = false;
@@ -86,10 +86,10 @@ export function createOthers() {
         return b;
       };
       batch = make(count * 5, list, material);
-      shadows = make(count, all.map(([, g]) => g.tiny || g.far), caster); // the simplest shape casts the shadow, on the road and on the player's car
+      shadows = make(count, all.map(([,, cast]) => cast), caster); // the simplest shape casts the shadow, on the road and on the player's car
       shadows.castShadow = true;
       shadows.layers.enable(COVER);
-      shadowOf = Object.fromEntries(all.map(([id, g]) => [id, shadows.addGeometry(g.tiny || g.far)]));
+      shadowOf = Object.fromEntries(all.map(([id, , cast]) => [id, shadows.addGeometry(cast)]));
       shapes = Object.fromEntries(all.map(([id, g]) => [id, Object.fromEntries(Object.entries(g).map(([name, geometry]) => [name, batch.addGeometry(geometry)]))]));
       boxes = Object.fromEntries(all.map(([id, g]) => { g.far.computeBoundingBox(); const { min, max } = g.far.boundingBox; return [id, { from: new Vector3(min.x - 1, 0.6, min.z - 1), to: max.clone().addScalar(1) }]; }));
       spots = Array.from({ length: count }, () => ({ matrix: new Matrix4() }));

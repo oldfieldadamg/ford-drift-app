@@ -133,7 +133,7 @@ export async function loadTrack(track, own, roam) {
     colliderFiles[`../../data/colliders/${track}.json`](),
     need.touge && file(`touge-${need.touge}`), need.survey && file(`survey-${track}`), loadVenue(track, bytes), need.growth && loadGrowth(bytes, need.growth), ...need.also.map(set => loadGrowth(bytes, set)),
     track === 'park' ? Promise.all([import('../world/build/park.js').then(openPark), import('../physics/park.js').then(openGround)]) : need.touge && loadMountain(),
-    Object.hasOwn(CRUISES, track) ? meetTown() : ['mcentral', 'burnyard'].includes(track) && meetCars(),
+    Object.hasOwn(CRUISES, track) ? meetTown() : (/^mc/.test(track) || track === 'burnyard') && meetCars(),
     need.surveyed && import('../world/build/surveyed.js').then(openSurveyed),
   ]);
   return { colliders: { [track]: venue ? joinSolid(solid, venue) : solid }, tracks: { ...(survey && { real: { [track]: survey } }), ...(touge && { touge }) } };

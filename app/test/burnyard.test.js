@@ -67,7 +67,7 @@ test('a car drives under the flatbed between its legs and its wheels, and is sto
 });
 
 test('things on the ground give way, containers and barriers do not', () => {
-  const kinds = new Set(world.objects.map(o => o.kind)); for (const k of ['spool', 'tyres', 'bin', 'crate', 'barrier', 'fence', 'small', 'camper']) assert.ok(kinds.has(k), `no ${k}`);
+  const kinds = new Set(world.objects.map(o => o.kind)); for (const k of ['spool', 'tyres', 'bin', 'crate', 'barrier', 'fence', 'small', 'motorhome']) assert.ok(kinds.has(k), `no ${k}`);
   const c = start(), spool = data.colliders.burnyard.props.find(p => p.kind === 'spool'), a = 0.8; put(spool.x - Math.cos(a) * 60, spool.y - Math.sin(a) * 60, a, 140);
   let least = Infinity; for (let t = 0; t < 0.7; t += 1 / 60) { sim.step(1 / 60, { throttle: 0.5 }); least = Math.min(least, Math.hypot(c.x - spool.x, c.y - spool.y)); } assert.ok(least < 20, `stopped ${least.toFixed(0)} before the spool`);
   for (const [bx, by, turn, feet, level] of core.containers) if (feet === 40 && !level) { // straight at its long side

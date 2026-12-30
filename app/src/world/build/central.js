@@ -8,6 +8,7 @@ import { capBeg, capEnd } from './capture.js';
 import { SMALL } from './chunks.js';
 import { buildEvent } from './event.js';
 import { buildStation } from './station.js';
+import { drawToday } from './today.js';
 import { hash, patches } from './woods.js';
 
 const M = 10.17, CELL = 64, ASPHALT = 12, CONCRETE = 7, PAINT = 8, METAL = 10, GRASS = 16, SOIL = 11;
@@ -46,7 +47,7 @@ function drawGround(X, C) {
   const { T, main, E } = X, { core } = T.circuit, dry = [0.53, 0.5, 0.31], old = [0.57, 0.565, 0.55], tar = [0.43, 0.43, 0.435];
   const colour = {
     asphalt: (x, z) => [mix(old, tar, clamp(patches(x / 420, z / 420, 21) * 1.7 - 0.5, 0, 1) * 0.55).map(v => v * (0.94 + 0.12 * patches(x / 60, z / 60, 22))), ASPHALT],
-    slab: (x, z) => [tint([0.63, 0.615, 0.575], 0.88 + 0.2 * patches(x / 70, z / 70, 23)), CONCRETE],
+    slab: (x, z) => [tint(core.today ? [0.7, 0.685, 0.645] : [0.63, 0.615, 0.575], 0.88 + 0.2 * patches(x / 70, z / 70, 23)), core.today ? PAINT : CONCRETE], // the new walks have joints of their own, see today.js
     grass: (x, z) => [mix(E.runoff, dry, clamp(patches(x / 230, z / 230, 24) * 2 - 0.75, 0, 1) * 0.75).map(v => v * (0.9 + 0.16 * patches(x / 40, z / 40, 25))), GRASS],
     bed: (x, z) => [tint([0.36, 0.295, 0.2], 0.9 + 0.2 * patches(x / 30, z / 30, 26)), SOIL],
     strip: () => [[0.2, 0.15, 0.115], SOIL], curb: (x, z) => [tint([0.61, 0.6, 0.565], 0.86 + 0.22 * patches(x / 50, z / 50, 27)), CONCRETE],
@@ -83,7 +84,7 @@ function drawWalls(X, C) {
     main.quad([ax, a0 - 6, az], [bx, b0 - 6, bz], B, A, c, CONCRETE, n); main.quad(A, B, back(B), back(A), tint(c, 1.1), CONCRETE, [0, 1, 0]); main.quad([...back(A)], [...back(B)], [back(B)[0], b1 - 4, back(B)[2]], [back(A)[0], a1 - 4, back(A)[2]], c, CONCRETE, n.map(v => -v));
     rec.concrete.push(rec.b.length); rec.b.push([m[0] + n[0] * 4.1, m[1] + n[2] * 4.1, s / 2 + 0.5, 6.9, -Math.atan2(bz - az, bx - ax)]); // a car stops 1 m before the wall: there the heights, 1 m apart, begin to rise, and a car would be thrown up
     // tags, no words: blocks of colour with a dark outline
-    const tall = Math.min(a1 - a0, b1 - b0); if (tall < 16 || rnd() < 0.35) continue;
+    const tall = Math.min(a1 - a0, b1 - b0); if (T.circuit.core.today || tall < 16 || rnd() < 0.35) continue;
     for (let u = 4 + rnd() * 10; u < s - 14; u += 14 + rnd() * 26) {
       const w = 8 + rnd() * 12, h = Math.min(tall * 0.6, 7 + rnd() * 9), y = a0 + (b0 - a0) * u / s + 3, col = spray[Math.floor(rnd() * 6)], P = (v, t, o) => [ax + (bx - ax) * v / s + n[0] * o, y + t, az + (bz - az) * v / s + n[2] * o];
       for (let k = 0, v = u; v < u + w - 2 && v < s - 4; k++) { const d = 2.4 + rnd() * 2, q = h * (0.75 + rnd() * 0.35), lean = rnd() * 2 - 1; main.quad(P(v - 0.4, -0.4, 0.15), P(v + d + 0.4, -0.4, 0.15), P(v + d + 0.4 + lean, q + 0.4, 0.15), P(v - 0.4 + lean, q + 0.4, 0.15), [0.07, 0.07, 0.08], 6, n); main.quad(P(v, 0, 0.3), P(v + d, 0, 0.3), P(v + d + lean, q, 0.3), P(v + lean, q, 0.3), col, 6, n); v += d + 0.7; }
@@ -103,9 +104,38 @@ export function pen(X, C) {
   return { laid, line };
 }
 
+/** Cracks filled with tar, and where somebody dug and closed it again. */
+function crack(X, C, { laid, line }, rnd, many, holes) {
+  const { T, n } = X, road = ['asphalt'];
+  // tar: long seams along the way of the paver and short cracks across it
+  const dirAt = (x, z) => { let best = Infinity, i = 0; for (let k = 0; k < n; k += 4) { const d = (T.pts[k][0] - x) ** 2 + (T.pts[k][1] - z) ** 2; if (d < best) { best = d; i = k; } } return [Math.atan2(T.tan[i][1], T.tan[i][0]), Math.sqrt(best)]; };
+  const { core } = T.circuit;
+  for (let k = 0, put = 0; k < 4000 && put < many; k++) {
+    let x = core.x + rnd() * core.w, z = core.z + rnd() * core.h; if (Number.isNaN(C.y(x, z, road))) continue;
+    const [a, d] = dirAt(x, z); if (d > 420 && rnd() < 0.55) continue;
+    put++; let turn = a + (rnd() < 0.42 ? 0 : Math.PI / 2) + (rnd() - 0.5) * 0.5; const l = [[x, z]], m = 4 + Math.floor(rnd() * 9), w = 0.28 + rnd() * 0.36;
+    for (let i = 0; i < m; i++) { turn += (rnd() - 0.5) * 0.42; x += Math.cos(turn) * 13; z += Math.sin(turn) * 13; l.push([x, z]); }
+    line(l, t => w * (0.6 + 0.8 * Math.sin(Math.PI * clamp(t, 0.05, 0.95))), tint(TAR, 1.75 + rnd() * 0.5), ASPHALT, 0.2 + put * 0.00015, 13, road);
+  }
+  for (let k = 0, put = 0; k < 500 && put < holes; k++) { // where somebody dug and closed it again
+    const x = core.x + rnd() * core.w, z = core.z + rnd() * core.h, [a] = dirAt(x, z), t = a + (rnd() < 0.5 ? 0 : Math.PI / 2), u = 9 + rnd() * 26, v = 5 + rnd() * 7, c = Math.cos(t), s = Math.sin(t), q = [[-u, -v], [u, -v], [u, v], [-u, v]].map(([p, r]) => [x + p * c - r * s, z + p * s + r * c]);
+    put += laid(q, 0.12, rnd() < 0.6 ? [0.42, 0.42, 0.425] : [0.63, 0.62, 0.6], ASPHALT, road);
+  }
+}
+/** The black marks of the tyres. */
+function rubber(X, { line }, rnd, passes) {
+  const { T, at, n, hw } = X, road = ['asphalt'];
+  // rubber: a pair of marks for each pass, the rear wheels wide of the front ones where the course bends
+  for (let k = 0; k < passes; k++) {
+    const s0 = Math.floor(rnd() * n), m = 18 + Math.floor(rnd() * 46), o = (rnd() - 0.5) * hw * 1.1, bend = 6 + rnd() * 16, dark = 0.35 + rnd() * 0.1;
+    for (const w of [-7.2, 7.2]) line(Array.from({ length: m }, (_, i) => { const j = s0 + i, t = i / (m - 1); return at(j, 0, clamp(o + w + bend * Math.sin(Math.PI * t) * clamp((T.kap[(j + n) % n] || 0) * 500, -1, 1) * -0.6, -hw * 1.05, hw * 1.05)); }), t => 1.5 * Math.sin(Math.PI * clamp(t, 0.04, 0.96)) ** 0.5, [dark, dark, dark * 1.02], ASPHALT, 0.13 + k * 0.0007, 12, road);
+  }
+}
+
 /** Lines, cracks filled with tar, patches and the black marks of the tyres. */
-function drawMarks(X, C, L, { laid, line }) {
-  const { T, at, n, hw } = X, rnd = mulberry(90210), road = ['asphalt'];
+function drawMarks(X, C, L, P1) {
+  const { laid, line } = P1;
+  const { T, at, hw } = X, rnd = mulberry(90210), road = ['asphalt'];
   // the yellow island painted beside the bend around the garden: its inner line keeps 10.7 m from the curb
   const rim = pairs(T.circuit.core.garden).slice(0, 16), soft = [], way = [0]; rim.forEach((p, i) => i && way.push(way[i - 1] + Math.hypot(p[0] - rim[i - 1][0], p[1] - rim[i - 1][1])));
   const onRim = s => { let i = 1; while (i < rim.length - 1 && way[i] < s) i++; const k = (s - way[i - 1]) / (way[i] - way[i - 1]); return [rim[i - 1][0] + (rim[i][0] - rim[i - 1][0]) * k, rim[i - 1][1] + (rim[i][1] - rim[i - 1][1]) * k]; };
@@ -119,26 +149,9 @@ function drawMarks(X, C, L, { laid, line }) {
   // two double yellow lines, faded: Vernor and 16th Street beyond the course
   const double = (l, up) => { for (const o of [-1.3, 1.3]) line(l.map(([x, y]) => { const p = L(x, y); return [p[0] + o * 0.93, p[1] + o * 0.36]; }), 0.9, tint(YELLOW, 0.92), PAINT, up, 14, road); };
   double([[-92, 88], [-104, 120], [-116, 154], [-126, 184]], 0.3); double([[-101, -40], [-110, -70], [-122, -100]], 0.3); double([[90, 172], [80, 192]], 0.3);
-  // tar: long seams along the way of the paver and short cracks across it
-  const dirAt = (x, z) => { let best = Infinity, i = 0; for (let k = 0; k < n; k += 4) { const d = (T.pts[k][0] - x) ** 2 + (T.pts[k][1] - z) ** 2; if (d < best) { best = d; i = k; } } return [Math.atan2(T.tan[i][1], T.tan[i][0]), Math.sqrt(best)]; };
-  const { core } = T.circuit;
-  for (let k = 0, put = 0; k < 4000 && put < 330; k++) {
-    let x = core.x + rnd() * core.w, z = core.z + rnd() * core.h; if (Number.isNaN(C.y(x, z, road))) continue;
-    const [a, d] = dirAt(x, z); if (d > 420 && rnd() < 0.55) continue;
-    put++; let turn = a + (rnd() < 0.42 ? 0 : Math.PI / 2) + (rnd() - 0.5) * 0.5; const l = [[x, z]], m = 4 + Math.floor(rnd() * 9), w = 0.28 + rnd() * 0.36;
-    for (let i = 0; i < m; i++) { turn += (rnd() - 0.5) * 0.42; x += Math.cos(turn) * 13; z += Math.sin(turn) * 13; l.push([x, z]); }
-    line(l, t => w * (0.6 + 0.8 * Math.sin(Math.PI * clamp(t, 0.05, 0.95))), tint(TAR, 1.75 + rnd() * 0.5), ASPHALT, 0.2 + put * 0.00015, 13, road);
-  }
-  for (let k = 0, put = 0; k < 500 && put < 34; k++) { // where somebody dug and closed it again
-    const x = core.x + rnd() * core.w, z = core.z + rnd() * core.h, [a] = dirAt(x, z), t = a + (rnd() < 0.5 ? 0 : Math.PI / 2), u = 9 + rnd() * 26, v = 5 + rnd() * 7, c = Math.cos(t), s = Math.sin(t), q = [[-u, -v], [u, -v], [u, v], [-u, v]].map(([p, r]) => [x + p * c - r * s, z + p * s + r * c]);
-    put += laid(q, 0.12, rnd() < 0.6 ? [0.42, 0.42, 0.425] : [0.63, 0.62, 0.6], ASPHALT, road);
-  }
+  crack(X, C, P1, rnd, 330, 34);
   for (const [x, y] of [[-3, 44.5], [22, 40], [-41, 31], [-57, 46], [-73, 66], [-83, 40], [-92, 6], [-68, -9], [-34, 14], [12, 1.5], [52, 6], [44, 27], [-88, 74], [-70, 88], [92, 172], [62, -8]]) { const p = L(x, y), h = C.y(...p, road); if (!Number.isNaN(h)) X.main.lathe([[3.3, 0.06], [0, 0.06]], 12, [0.2, 0.19, 0.185], METAL, p[0], h + 0.25, p[1]); } // manholes
-  // rubber: a pair of marks for each pass, the rear wheels wide of the front ones where the course bends
-  for (let k = 0; k < 64; k++) {
-    const s0 = Math.floor(rnd() * n), m = 18 + Math.floor(rnd() * 46), o = (rnd() - 0.5) * hw * 1.1, bend = 6 + rnd() * 16, dark = 0.35 + rnd() * 0.1;
-    for (const w of [-7.2, 7.2]) line(Array.from({ length: m }, (_, i) => { const j = s0 + i, t = i / (m - 1); return at(j, 0, clamp(o + w + bend * Math.sin(Math.PI * t) * Math.sign(T.kap[(j + n) % n] || 1) * -0.6, -hw * 1.05, hw * 1.05)); }), t => 1.5 * Math.sin(Math.PI * clamp(t, 0.04, 0.96)) ** 0.5, [dark, dark, dark * 1.02], ASPHALT, 0.13 + k * 0.0007, 12, road);
-  }
+  rubber(X, P1, rnd, 64);
   // the start: one white line across the lane between garden and median
   for (let c = 0; c < 12; c++) for (let r = 0; r < 2; r++) laid([[r * 5 - 5, c], [r * 5, c], [r * 5, c + 1], [r * 5 - 5, c + 1]].map(([u, o]) => at(0, u, (o / 12 - 0.5) * hw * 1.62)), 0.36, (r + c) % 2 ? WHITE : [0.09, 0.09, 0.09], PAINT, road);
 }
@@ -194,14 +207,14 @@ function drawThings(X, C, L) {
   const barricade = (e, n, yaw) => { const [x, z] = L(e, n), c = Math.cos(yaw), s = Math.sin(yaw), b = capBeg(X), w = 23; for (const u of [-0.4, 0.4]) for (const o of [-1.7, 1.7]) main.box(x + u * w * c + o * s, 5.2, z - u * w * s + o * c, 0.8, 10.4, 0.5, [0.75, 0.68, 0.55], 0, yaw); for (const y of [4.4, 9]) for (let k = 0; k < 8; k++) { const u = ((k + 0.5) / 8 - 0.5) * w; main.box(x + u * c, y, z - u * s, w / 8, 2, 0.7, k % 2 ? ORANGE : [0.9, 0.9, 0.87], 0, yaw); } capEnd(X, b, x, z, 'board', yaw); };
   const row = (a, b, step = 2.55) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.floor(l / step), yaw = dir(L(...a), L(...b)); for (let k = 0; k <= m; k++) barricade(a[0] + (b[0] - a[0]) * (k + (rnd() - 0.5) * 0.12) / m, a[1] + (b[1] - a[1]) * k / m, yaw + (rnd() - 0.5) * 0.12); };
   row([-90, 79], [-74.5, 95]); row([-105.5, -41], [-93.5, -44]); row([46, 47], [36, 47]); row([75, -21], [71, -39]);
-  const drum = (e, n) => { const [x, z] = L(e, n), b = capBeg(X); main.lathe([[3.4, 0], [3.4, 0.9], [2.9, 1], [2.75, 3]], 10, ORANGE, 0, x, 0, z); main.lathe([[2.75, 3], [2.65, 4.8]], 10, WHITE, 0, x, 0, z); main.lathe([[2.65, 4.8], [2.5, 6.6]], 10, ORANGE, 0, x, 0, z); main.lathe([[2.5, 6.6], [2.4, 8.2]], 10, WHITE, 0, x, 0, z); main.lathe([[2.4, 8.2], [2.2, 10.2], [0, 10.4]], 10, ORANGE, 0, x, 0, z); capEnd(X, b, x, z, 'zflag', 0); };
+  const drum = (e, n) => { const [x, z] = L(e, n), b = capBeg(X); main.lathe([[3.4, 0], [3.4, 0.9], [2.9, 1], [2.75, 3]], 10, ORANGE, 0, x, 0, z); main.lathe([[2.75, 3], [2.65, 4.8]], 10, WHITE, 0, x, 0, z); main.lathe([[2.65, 4.8], [2.5, 6.6]], 10, ORANGE, 0, x, 0, z); main.lathe([[2.5, 6.6], [2.4, 8.2]], 10, WHITE, 0, x, 0, z); main.lathe([[2.4, 8.2], [2.2, 10.2], [0, 10.4]], 10, ORANGE, 0, x, 0, z); capEnd(X, b, x, z, 'bin', 0); };
   for (const [e, n] of [[-68, 58.8], [-67.2, 59.8], [-71.2, 61.8], [-73.6, 58.2], [58.8, -10.5], [61.3, -5.5], [61.2, 0.5], [59.6, 7.5], [56.8, 14.5], [-90, -16.4], [-86.6, -14.6], [-103.5, -23], [-104.5, -28.8], [-100, -33.5], [-92, -34.4], [-46.4, 37], [-41, 35.6], [-88.2, 70.5], [-85.6, 76]]) drum(e, n);
-  const post = (e, n) => { const [x, z] = L(e, n), b = capBeg(X); main.box(x, 0.4, z, 3.6, 0.8, 3.6, [0.12, 0.12, 0.12], 0); main.box(x, 5.6, z, 1.9, 9.6, 0.7, WHITE, 0, rnd()); main.box(x, 7.6, z, 2, 1.6, 0.8, ORANGE, 0, rnd() * 0.1); capEnd(X, b, x, z, 'zflag', 0); };
+  const post = (e, n) => { const [x, z] = L(e, n), b = capBeg(X); main.box(x, 0.4, z, 3.6, 0.8, 3.6, [0.12, 0.12, 0.12], 0); main.box(x, 5.6, z, 1.9, 9.6, 0.7, WHITE, 0, rnd()); main.box(x, 7.6, z, 2, 1.6, 0.8, ORANGE, 0, rnd() * 0.1); capEnd(X, b, x, z, 'stake', 0); };
   for (const [e, n] of [[-27, 6], [-14, 3.3], [0, -1], [13, -5.4], [27, -10], [39, -14.8], [-37, 23.6], [-31.5, 26.4], [-21, 31.2], [46, 15.6], [49.4, 8.4]]) post(e, n);
   // orange fence between the course and those who watch, chain link in front of the station
   const net = (l, tall = 11) => { const p = l.map(q => L(...q)); for (let i = 1; i < p.length; i++) { const a = p[i - 1], b = p[i], s = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.ceil(s / 26), yaw = dir(a, b), N = [-(b[1] - a[1]) / s, 0, (b[0] - a[0]) / s], P = (k, y) => [a[0] + (b[0] - a[0]) * k / m, y, a[1] + (b[1] - a[1]) * k / m];
-    for (let k = 0; k < m; k++) { const q = P(k, 0); main.box(q[0], 6, q[2], 0.7, 12, 0.7, [0.3, 0.32, 0.3], METAL); for (let r = 0; r < 5; r++) { const y = 1.4 + r * (tall - 2.4) / 4, sag = 0.35; main.quad(P(k, y), P(k + 0.5, y - sag), P(k + 0.5, y + 0.75 - sag), P(k, y + 0.75), ORANGE, 6, N); main.quad(P(k + 0.5, y - sag), P(k + 1, y), P(k + 1, y + 0.75), P(k + 0.5, y + 0.75 - sag), ORANGE, 6, N); } for (let c = 0; c < 9; c++) { const u = k + (c + 0.5) / 9; main.quad(P(u, 1.4), P(u + 0.022, 1.4), P(u + 0.022, tall - 0.4), P(u, tall - 0.4), ORANGE, 6, N); } }
-    rec.b.push([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, s / 2, 0.9, yaw]); } };
+    for (let k = 0; k < m; k++) { const q = P(k, 0), panel = capBeg(X); main.box(q[0], 6, q[2], 0.7, 12, 0.7, [0.3, 0.32, 0.3], METAL); for (let r = 0; r < 5; r++) { const y = 1.4 + r * (tall - 2.4) / 4, sag = 0.35; main.quad(P(k, y), P(k + 0.5, y - sag), P(k + 0.5, y + 0.75 - sag), P(k, y + 0.75), ORANGE, 6, N); main.quad(P(k + 0.5, y - sag), P(k + 1, y), P(k + 1, y + 0.75), P(k + 0.5, y + 0.75 - sag), ORANGE, 6, N); } for (let c = 0; c < 9; c++) { const u = k + (c + 0.5) / 9; main.quad(P(u, 1.4), P(u + 0.022, 1.4), P(u + 0.022, tall - 0.4), P(u, tall - 0.4), ORANGE, 6, N); } const h = P(k + 0.5, 0); capEnd(X, panel, h[0], h[2], 'fence', yaw); }
+    } };
   net([[-38, 41.5], [-26, 46.5], [-15, 54.5], [-10, 58.5]]); net([[13, 55.8], [21, 54], [31, 54.5], [37, 58.5], [41.5, 66]]); net([[-53, 63], [-60, 76], [-66, 92]]); net([[-88, 68], [-90.5, 55], [-95, 36], [-99.8, 18]]); net([[-67, 47], [-65, 40]]);
   X.map.walls.push([2, [[-56, -19], [-49.5, -20.5], [-41, -27.6], [-12, -36], [15, -43.8], [31.4, -48.6], [38, -49.4], [50, -48.4], [60, -44.5]].flatMap(p => L(...p))]);
 }
@@ -229,6 +242,7 @@ export function buildCentral(X, flush) {
   X.onGround = a => { for (let i = 0; i < a.length; i += 12) { const y = C.y(a[i], a[i + 2]); a[i + 1] += (Number.isNaN(y) ? elevAt(T, a[i], a[i + 2]) + LIFT : y) - 0.3; } }; // what was built flat, for the ground as it is drawn
   X.flat = (p, y, c, m) => { const t = X.triangles(p); for (const l of t) { const q = l.map(i => [p[i][0], y, p[i][1]]); main.tri(...q, c, m, [0, 1, 0]); } };
   drawGround(X, C); drawWalls(X, C); flush();
+  if (T.circuit.core.today) { const P1 = pen(X, C), rnd = mulberry(90211); drawToday(X, C, L, P, { ...P1, flush, station: () => buildStation(X, C, P), rubber: passes => rubber(X, P1, rnd, passes), cracks: (many, holes) => crack(X, C, P1, rnd, many, holes) }); plantTrees(X, L); return; }
   const P1 = pen(X, C); drawMarks(X, C, L, P1); drawGarden(X, C, L); flush();
   buildStation(X, C, P); flush();
   X.byHand = true; drawThings(X, C, L); buildEvent(X, L); X.byHand = false; X.chunks.add(main.a, T, () => SMALL); main.a.length = 0;
