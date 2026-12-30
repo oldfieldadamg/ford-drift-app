@@ -31,7 +31,7 @@ export function edgesOf(T) {
   const at = i => (T.open ? Math.max(0, Math.min(n - 1, i)) : ((i % n) + n) % n), spc = T.len / n, w = Math.round(40 * M / spc), r = Math.round(4 * M / spc);
   // side streets, worn edges and single posts make steps: what counts leans out by 1 m in 6 at most
   const even = (l, side) => { const m = l.map((_, i) => { let d = Infinity; for (let j = -w; j <= w; j++) d = Math.min(d, side * l[at(i + j)] + Math.abs(j) * spc / 6); return d; }); return m.map((_, i) => { let sum = 0; for (let j = -r; j <= r; j++) sum += m[at(i + j)]; return Math.min(side * l[i], sum / (2 * r + 1)) * side; }); };
-  const heavy = (T._cap || []).filter(p => p.D.m > 60).map(p => ({ t: 1, x: p.x, z: p.y, hx: p.D.hx, hz: p.D.hz, c: Math.cos(p.yb), s: Math.sin(p.yb) })), wide = T.survey?.edge && (!T.circuit || (core && !core.yard));
+  const heavy = (T._cap || []).filter(p => p.D.m > 60).map(p => ({ t: 1, x: p.x, z: p.y, hx: p.D.hx, hz: p.D.hz, c: Math.cos(p.yb), s: Math.sin(p.yb) })), wide = T.survey?.edge && (!T.circuit || (core && !core.yard && !core.speedway)); // in a yard or on a speedway's infield there is asphalt everywhere, the lane says how far the course reaches
   const solid = (x, y) => T.colG?.get(`${Math.floor(x / T.colC)},${Math.floor(y / T.colC)}`)?.some(k => v27Contact(k, x, y, 2.5)) || (T._walls && v30WallHit(T, x, -1e9, y)) || heavy.some(k => Math.abs(k.x - x) + Math.abs(k.z - y) < 60 && v27Contact(k, x, y, 2.5));
   for (let i = 0; i < n; i++) for (const [side, out] of [[1, hi], [-1, lo]]) {
     const spot = d => [T.pts[i][0] + T.nrm[i][0] * side * d, T.pts[i][1] + T.nrm[i][1] * side * d];
@@ -131,7 +131,7 @@ function asPublished(T, gates, { kap }, id) {
   const known = PUBLISHED[T.key], n = T.pts.length;
   if (!known) return gates;
   const mid = z => id(Math.round((z.a + z.b) / 2)), free = gates.filter(z => mid(z) < known.from || mid(z) > known.to).map(z => { const by = Math.floor(((z.a + z.b) / 2) / n) * n; return { ...z, a: z.a - by, b: z.b - by }; });
-  return [...free, ...known.gates.map(([kind, side, a, b]) => ({ kind, side, a, b, turn: kind === 'i' ? side : -side, keep: 9, top: Math.max(1e-6, ...Array.from({ length: b - a + 1 }, (_, k) => Math.abs(kap[id(a + k)]))) }))].sort((p, q) => p.a - q.a);
+  return [...free, ...known.gates.map(([kind, side, a, b, first]) => ({ kind, side, a, b, first, turn: kind === 'i' ? side : -side, keep: 9, top: Math.max(1e-6, ...Array.from({ length: b - a + 1 }, (_, k) => Math.abs(kap[id(a + k)]))) }))].sort((p, q) => p.a - q.a);
 }
 
 /** Judged runs: gates without a long straight between them. A loop starts after its longest gap. */
@@ -145,6 +145,8 @@ function runsOf(T, g, spc) {
     g = [...g.slice(at), ...g.slice(0, at).map(q => ({ ...q, a: q.a + n, b: q.b + n }))];
   }
   const cut = l => { // at straights, then at the longest gap near the middle until no run is too long
+    const here = l.findIndex((z, j) => j && z.first);
+    if (here > 0) return [...cut(l.slice(0, here)), ...cut(l.slice(here))];
     let at = 0, most = 0;
     const size = (l.at(-1).b - l[0].a) * spc;
     for (let j = 1; j < l.length; j++) { const d = (l[j].a - l[j - 1].b) * spc, mid = 1 - Math.abs(((l[j].a + l[j - 1].b) / 2 - l[0].a) * spc / size - 0.5); if (d > SPLIT ? d * 10 > most : size > RUN && d * mid > most) { most = d > SPLIT ? d * 10 : d * mid; at = j; } }

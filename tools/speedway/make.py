@@ -2,7 +2,7 @@
 # Game units: 10.17 to a metre, x to the east, z to the south. The core, 378 x 315 m with both ovals, is drawn from the shapes in shapes.py (world/build/speedway.js); around it circuit.js draws land, streets and buildings of the map. docs/irwindale.md
 import base64,gzip,io,json,math,os,numpy as np
 from PIL import Image
-from scipy.ndimage import gaussian_filter,map_coordinates,distance_transform_edt,binary_opening,binary_dilation,binary_fill_holes,label
+from scipy.ndimage import gaussian_filter,gaussian_filter1d,map_coordinates,distance_transform_edt,binary_opening,binary_dilation,binary_fill_holes,label
 from shapely.geometry import Polygon,LineString,Point,box
 from shapely.ops import unary_union
 from shapely import affinity,contains_xy,constrained_delaunay_triangles,set_precision,get_parts
@@ -24,9 +24,11 @@ P=lambda x,y:[round(float(v),1) for v in U([(x,y)])[0]]; L_=lambda l:[v for p in
 # --- the scan: walls to where they stand, grass where it is bright
 R=np.load('scan.npz'); box_=R['box']; X_0,X_1,Y_0,Y_1,g_=box_; high=R['top']-R['ground']; pick=lambda a,x,y,o=1:map_coordinates(a,[(Y_1-y)/g_-.5,(x-X_0)/g_-.5],order=o,mode='nearest')
 low_=np.where((high>.45)&(high<2.6),1.,0.); WALLS={k:S.snap(getattr(S,k),low_,box_) for k in('OUTER','WEST','INNER_W','INNER_E')}
+def even(g,s=3.0): # a mown edge is a curve, not the corners of the scan's squares
+    l=g.exterior; n=int(l.length); q=np.array([l.interpolate(k*l.length/n).coords[0] for k in range(n)]); return Polygon(gaussian_filter1d(q,s,axis=0,mode='wrap')).buffer(0).simplify(.06)
 light=gaussian_filter(R['light'],1.2); lab,_=label(binary_opening(light>47500,iterations=2)); grass=[]
 for x,y in S.GRASS_AT:
-    m=binary_fill_holes(lab==lab[int((Y_1-y)/g_),int((x-X_0)/g_)]); g=max((Polygon(q['coordinates'][0]) for q,v in outline(m.astype('u1'),transform=from_origin(X_0,Y_1,g_,g_)) if v==1),key=lambda q:q.area); grass.append(g.buffer(-.5).buffer(1.2).buffer(-.7).simplify(.12)); print('grass %.0f m2'%grass[-1].area,len(grass[-1].exterior.coords),'corners')
+    m=binary_fill_holes(lab==lab[int((Y_1-y)/g_),int((x-X_0)/g_)]); g=max((Polygon(q['coordinates'][0]) for q,v in outline(m.astype('u1'),transform=from_origin(X_0,Y_1,g_,g_)) if v==1),key=lambda q:q.area); grass.append(even(g.buffer(-.5).buffer(1.2).buffer(-.7))); print('grass %.0f m2'%grass[-1].area,len(grass[-1].exterior.coords),'corners')
 WHITE={}; ridge=gaussian_filter(R['light'],.7); ridge=np.maximum(0,ridge-gaussian_filter(R['light'],3))
 for k in('WHITE_OUT','WHITE_IN'): p=getattr(S,k); q=S.snap(p[-2:]+p+p[:2],ridge,box_,reach=1.6,smooth=6,rounds=2); d=np.hypot(*(q-np.asarray(p[0],float)).T); n=len(q); a=int(np.argmin(np.where(np.arange(n)<n//2,d,9e9))); b=int(np.argmin(np.where(np.arange(n)>=n//2,d,9e9))); WHITE[k]=q[a:b+1]; print(k,len(WHITE[k]),'m')
 # --- heights: the 1 m laser grid without what stands on it

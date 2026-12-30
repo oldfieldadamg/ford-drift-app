@@ -11,7 +11,7 @@ const STRIPES = { long: [2.8 * M, 0.85 * M], short: [1.7 * M, 0.55 * M] }; // fr
 /** material: surfaces.shape. */
 export function createZonePaint(material) {
   const mesh = new Mesh(new BufferGeometry(), material);
-  Object.assign(mesh, { receiveShadow: true, frustumCulled: false, matrixAutoUpdate: false, visible: false, renderOrder: 0 });
+  Object.assign(mesh, { receiveShadow: true, frustumCulled: false, matrixAutoUpdate: false, visible: false, renderOrder: 2.3 }); // after the land and the rubber that lies on a road, world/speedway-art.js
   let layout, land, turned = -1, spots = []; // spots: for every four corners [zone's number or -1, the stretch of its points they colour with, from and to]
   return {
     mesh,

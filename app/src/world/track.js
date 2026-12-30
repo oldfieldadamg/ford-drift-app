@@ -48,7 +48,7 @@ export function createTrack({ key, track, pad, zones = false, world, lush = true
      grass = materials.grass.place(growing(track, pad, world, key), height, set), canopy = createCanopy(track, world.trees, height, woods), camp = createCampLife(world.camp), parked = createParked(world.parked);
   const lamps = createLampLight([...world.objects, ...world.lit?.pools || []], track.pts, track.elev && height, materials.beam);
   const lights = world.signals && files.kit.createSignals(world.signals, track.circuit.signals, track.len / 10.17);
-  const yard = world.art && files.kit.createYardArt(world.art, materials, phone);
+  const yard = world.art && files.kit.createArt(world.art, materials, phone);
   const flood = world.lit && files.kit.createFloodlit(world.lit, materials.shape);
   const glare = files?.kit.createGlare(things.objects, height); // street lamps that dazzle a little
   if (glare) group.add(glare.mesh);
@@ -59,7 +59,7 @@ export function createTrack({ key, track, pad, zones = false, world, lush = true
   return {
     woods, height, group, land, flood, crowd: world.crowd, trees: world.trees, still: world.art?.still, get moved() { return objects.moved; },
     /** night: 0 to 1, for the light towers. sky: from skyFor(). env: the reflections. */
-    light(night, sky, env) { lamps.set(night); lights?.night(night); glare?.set(night); canopy.sun(sky); camp.light(sky); streams.light(sky); parked.setEnv(env); },
+    light(night, sky, env) { lamps.set(night); yard?.night?.(night); lights?.night(night); glare?.set(night); canopy.sun(sky); camp.light(sky); streams.light(sky); parked.setEnv(env); },
     /** state: sim.state. dt: seconds since the last picture. view: { eye, target } of the camera. */
     update(state, dt = 0, view) {
       land.update(state);
