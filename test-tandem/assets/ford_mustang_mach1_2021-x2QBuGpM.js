@@ -1,0 +1,1 @@
+var e=new URL(`ford_mustang_mach1_2021-Bvw9v1Nk.shade`,import.meta.url).href;export{e as default};

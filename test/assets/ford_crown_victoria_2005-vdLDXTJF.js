@@ -1,0 +1,1 @@
+var e=new URL(`ford_crown_victoria_2005-CSCrVRHl.bin`,import.meta.url).href;export{e as default};

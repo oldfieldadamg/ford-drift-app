@@ -12,9 +12,10 @@ const FIVE = [
   { id: 'power', name: 'Power to the wheels', low: 'One wheel slips', high: 'Both push', ways: [{ lockP: 1, preload: 1 }, { lockP: 1 }], help: 'How hard the differential ties the two driven wheels together. Less: the inner wheel spins, and the nose turns in easily. More: it pulls harder out of bends, and full gas swings the tail out.' },
 ];
 
+const ends = ({ back, def: { min, max, easy = [min, max] } }) => ({ min: Math.min(back, Math.max(min, easy[0])), max: Math.max(back, Math.min(max, easy[1])) });
 /** The place of a slider between its ends, from -STEPS to STEPS, with 0 where the drive mode has it. */
-const placeOf = ({ value, back, def }) => (value >= back ? (def.max > back ? (value - back) / (def.max - back) : 0) : (back > def.min ? (value - back) / (back - def.min) : 0)) * STEPS;
-const valueAt = ({ back, def }, at) => back + (at >= 0 ? def.max - back : back - def.min) * clamp(at, -STEPS, STEPS) / STEPS;
+const placeOf = s => { const { value, back } = s, { min, max } = ends(s); return (value >= back ? (max > back ? (value - back) / (max - back) : 0) : (back > min ? (value - back) / (back - min) : 0)) * STEPS; };
+const valueAt = (s, at) => { const { min, max } = ends(s); return s.back + (at >= 0 ? max - s.back : s.back - min) * clamp(at, -STEPS, STEPS) / STEPS; };
 
 /** tuning: from tuning.js. [{ id, name, low, high, help, value: -STEPS to STEPS, needs: the part that opens it, { id, n, have }, or null if there is none, set(value) }]. needs is undefined where it can be set. What nothing opens is left out. */
 export function simple(tuning) {

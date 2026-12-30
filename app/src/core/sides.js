@@ -2,12 +2,12 @@
 // A choice is { car, track, mode, practice }: mode is what the physics drive (choose.js), practice means without a clock. What the player picks from are the few game types below.
 import { CRAWLERS } from '../physics/crawler.js';
 import { ENDLESS, isEndless } from '../physics/endless-door.js';
-import { CARS, ONLY_LOW, TRACKS, choose, isDirt, modesFor, namesRun } from './choose.js';
+import { CARS, CRUISES, ONLY_LOW, TRACKS, choose, isDirt, modesFor, namesRun } from './choose.js';
 
 /** { side: its name } */
 export const SIDES = { on: 'On-road', off: 'Off-road' };
-/** The game types of each side. Tandem and the Drag Strip are options of Drift and Race. */
-export const TYPES = { on: { drift: 'Drift', race: 'Race', ta: 'Time trial', practice: 'Practice' }, off: { race: 'Race', roam: 'Free roam', practice: 'Practice' } };
+/** The game types of each side. Tandem and the Drag Strip are options of Drift and Race. A cruise is a drive along a real street. */
+export const TYPES = { on: { drift: 'Drift', race: 'Race', ta: 'Time trial', cruise: 'Cruise', practice: 'Practice' }, off: { race: 'Race', roam: 'Free roam', practice: 'Practice' } };
 const FIRST = { on: { car: 'mustang', track: 'fair' }, off: { car: 'ford_bronco_4dr_2022', track: 'park' } };
 const PADS = ['skid', 'motorlandsp'], GROUNDS = ['dirttest', 'proving']; // made to try things out: there is never a clock
 const STARTS = { practice: { on: 'skid', off: 'dirttest' }, roam: { off: 'park' } }; // the first track of a type, where nothing was driven yet
@@ -16,6 +16,7 @@ export const sideOf = (track, own) => (isDirt(track, own) ? 'off' : 'on');
 /** What the player calls the game type of a choice: { track, mode, practice }. */
 export function typeOf({ track, mode, practice }, own) {
   if (ONLY_LOW.includes(track)) return 'roam';
+  if (Object.hasOwn(CRUISES, track)) return 'cruise';
   if (practice || PADS.includes(track) || GROUNDS.includes(track)) return 'practice';
   if (isDirt(track, own)) return mode === 'drift' ? 'practice' : 'race'; // against the clock is a race with nobody else in it
   return { tandem: 'drift', drag: 'race' }[mode] || mode;
@@ -31,6 +32,7 @@ export function listedFor(track, type, side, own = {}) {
   const modes = modesFor(track, own);
   if (!modes.length || sideOf(track, own) !== side || !Object.hasOwn(TYPES[side], type)) return false;
   if (type === 'roam') return ONLY_LOW.includes(track);
+  if (type === 'cruise' || Object.hasOwn(CRUISES, track)) return type === 'cruise' && Object.hasOwn(CRUISES, track);
   if (type === 'practice') return !ONLY_LOW.includes(track) && track !== 'drag' && !isRoadOnly(track, own);
   if (PADS.includes(track) || GROUNDS.includes(track) || ONLY_LOW.includes(track)) return false;
   return modes.includes(type) || (type === 'race' && track === 'drag');
@@ -43,7 +45,7 @@ export function tidy({ practice, ...choice }, own = {}) {
   const { track } = choice, modes = modesFor(track, own);
   let { mode } = choice;
   if (!modes.includes(mode)) mode = mode === 'tandem' && modes.includes('drift') ? 'drift' : modes.find(m => m === { drag: 'race', race: 'ta' }[mode]) || modes[0];
-  const type = typeOf({ track, mode, practice }, own), free = type === 'practice' && listedFor(track, type, sideOf(track, own), own);
+  const type = typeOf({ track, mode, practice }, own), free = type === 'cruise' || (type === 'practice' && listedFor(track, type, sideOf(track, own), own));
   if (free && mode !== 'drift') mode = mode === 'tandem' ? 'drift' : 'ta';
   return { ...choice, mode, practice: free };
 }
@@ -56,7 +58,7 @@ export function withTrack(choice, track, own = {}) {
 export function withType(choice, type, recent = [], own = {}) {
   const side = sideOf(choice.track, own), fits = t => t !== undefined && listedFor(t, type, side, own) && (t !== 'drag' || choice.track === 'drag');
   const track = [choice.track, ...recent, STARTS[type]?.[side], ...Object.keys(TRACKS)].find(fits);
-  const mode = { roam: 'ta', practice: ['drift', 'tandem'].includes(choice.mode) ? 'drift' : 'ta' }[type] || (type === 'race' && track === 'drag' ? 'drag' : type);
+  const mode = { roam: 'ta', cruise: 'ta', practice: ['drift', 'tandem'].includes(choice.mode) ? 'drift' : 'ta' }[type] || (type === 'race' && track === 'drag' ? 'drag' : type);
   return tidy({ ...choice, track, mode, practice: type === 'practice' }, own);
 }
 

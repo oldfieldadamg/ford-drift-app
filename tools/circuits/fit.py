@@ -33,9 +33,11 @@ def fit(track,site,want=None,kind=('raceway',)):
         A,B=q[ok],O[ix[ok]]; ma,mb=A.mean(0),B.mean(0); U,S,V=np.linalg.svd((B-mb).T@(A-ma)); D=np.diag([1,np.sign(np.linalg.det(U@V))]); R2=U@D@V; s=np.trace(np.diag(S)@D)/((A-ma)**2).sum(); T=mb-s*R2@ma
     w=(s*q@R2.T)+T; dd,_=t.query(w)
     return dict(track=track,site=site,scale=s,rot=math.degrees(math.atan2(R2[1,0],R2[0,0])),R=R2.tolist(),T=T.tolist(),rms=float(np.sqrt((dd**2).mean())),med=float(np.median(dd)),p95=float(np.quantile(dd,.95)),max=float(dd.max()))
-S={'suzuka':('suzuka',None),'spa':('spa',None),'nurb':('nurb',None),'brands':('brands',None),'zandvoort':('zandvoort',None),'rbring':('rbring',None),'ebisukita':('ebisu',None),'ebisunishi':('ebisu',None),'ebisuminami':('ebisu',None),'tsukuba':('tsukuba',None),'laguna':('laguna',None),'roadatlanta':('roadatlanta','Racetrack|Esses'),'lydden':('lydden',None),'haruna':('haruna',None),'irohadown':('iroha',None),'irohaup':('iroha',None),'ddc':('ddc','Steering and Handling')}
+S={'suzuka':('suzuka',None),'spa':('spa',None),'nurb':('nurb',None),'brands':('brands',None),'zandvoort':('zandvoort',None),'rbring':('rbring',None),'ebisukita':('ebisu',None),'ebisunishi':('ebisu',None),'ebisuminami':('ebisu',None),'tsukuba':('tsukuba',None),'laguna':('laguna',None),'roadatlanta':('roadatlanta','Racetrack|Esses'),'lydden':('lydden',None),'haruna':('haruna',None),'irohadown':('iroha',None),'irohaup':('iroha',None),'ddc':('ddc','Steering and Handling'),'woodward':('woodward',None)}
+S['m1concourse']=('m1',None) # had no shape in the old game: its line comes from m1.py
 if __name__=='__main__':
     out={}
     for k,(site,w) in S.items():
+        if k not in G: continue
         r=fit(k,site,w,('primary','trunk') if site in('haruna','iroha') else ('raceway','service')); out[k]=r; print(f"{k:12} scale {r['scale']:.4f} rot {r['rot']:7.2f} rms {r['rms']:6.1f} med {r['med']:5.1f} p95 {r['p95']:6.1f} max {r['max']:6.1f} m",flush=True)
     json.dump(out,open('fit.json','w'))

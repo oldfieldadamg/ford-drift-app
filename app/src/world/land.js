@@ -1,12 +1,14 @@
 // The scenery of a track: one set of points in blocks. Each picture draws only the blocks it can see, the near ones first, in two draws for all of them.
 import { BufferAttribute, BufferGeometry, Frustum, InterleavedBuffer, InterleavedBufferAttribute, Matrix4, Mesh, Sphere, Vector3 } from 'three';
-import { CLOSE, DISTANT, FAR, FAR_TREES, HORIZON, PLAIN, ROUGH, SMALL, TREES } from './build/chunks.js';
+import { CLOSE, DISTANT, FAR, FAR_TREES, HORIZON, LOW, MARKS, MID, NEAR, PLAIN, ROUGH, SMALL, TINY, TREES } from './build/chunks.js';
 
 const FOREST_NEAR = 1100; // forest blocks closer than this are drawn in full
 const GROUND_NEAR = 2000; // up to here the ground has its small squares, about 200 m
 const DISTANT_FROM = 3000; // from here on the park's ground has its largest squares, about 300 m
 const HORIZON_FROM = 9000; // and from here on squares of 16 m, about 900 m
 const SMALL_SEEN = 3500; // guard rails and posts are drawn up to here
+const LEAVES_SEEN = { [TINY]: 350, [LOW]: 650 }, MARKS_SEEN = 1300; // leaves and flowers in beds and marks on the road, up to here from the edge of their block
+const NEAR_SEEN = 3900, MID_SEEN = 7000; // of a town: small things, and what is still seen of the second row
 const MIRROR_SEEN = 2600, MIRROR_SMALL = 900; // a mirror shows this far, with simple trees, and rails only near the car
 const CELL = 24, CELLS = 600, GROUND = [7, 8, 9, 11, 12, 15, 16]; // for under(): squares of the map, how many are kept, and the materials one can drive on
 const EDGE = 0.4, BELOW = [11, 12, 15, 16], GROUND_COPIES = [ROUGH, DISTANT, HORIZON]; // for take(): units, and what is ground whatever lies on it
@@ -79,12 +81,12 @@ export function createLand(chunks, materials, mountain, small) {
     const center = low.clone().add(high).multiplyScalar(0.5);
     let far = 0;
     for (let i = b.start; i < b.start + b.count; i++) far = Math.max(far, point.fromArray(position, index[i] * 3).distanceToSquared(center));
-    const { name } = b, trees = name.startsWith(TREES), small = name.startsWith(SMALL);
+    const { name } = b, trees = name.startsWith(TREES), small = name.startsWith(SMALL), leaves = LEAVES_SEEN[[TINY, LOW].find(k => name.startsWith(k))];
     Object.assign(b, {
       flat: [low.x, low.z, high.x, high.z],
       sphere: new Sphere(center, Math.sqrt(far) + 20), trees, shown: true, // 20: trees sway
-      range: name.startsWith(CLOSE) ? [-Infinity, fine] : name.startsWith(ROUGH) ? [fine, distant ? DISTANT_FROM : Infinity] : name.startsWith(DISTANT) ? [DISTANT_FROM, HORIZON_FROM] : name.startsWith(HORIZON) ? [HORIZON_FROM, Infinity] : trees ? [-Infinity, FOREST_NEAR] : name.startsWith(FAR_TREES) ? [FOREST_NEAR, Infinity] : small ? [-Infinity, SMALL_SEEN] : distant && name !== FAR && !name.startsWith(PLAIN) ? [-Infinity, HORIZON_FROM] : [-Infinity, Infinity], // logs, posts and tents are less than a pixel wide out there
-      mirror: name === FAR ? Infinity : trees || name.startsWith(ROUGH) || name.startsWith(DISTANT) || name.startsWith(HORIZON) ? -Infinity : small ? MIRROR_SMALL : MIRROR_SEEN,
+      range: name.startsWith(CLOSE) ? [-Infinity, fine] : name.startsWith(ROUGH) ? [fine, distant ? DISTANT_FROM : Infinity] : name.startsWith(DISTANT) ? [DISTANT_FROM, HORIZON_FROM] : name.startsWith(HORIZON) ? [HORIZON_FROM, Infinity] : trees ? [-Infinity, FOREST_NEAR] : name.startsWith(FAR_TREES) ? [FOREST_NEAR, Infinity] : small ? [-Infinity, SMALL_SEEN] : leaves ? [-Infinity, leaves] : name.startsWith(NEAR) ? [-Infinity, NEAR_SEEN] : name.startsWith(MID) ? [-Infinity, MID_SEEN] : name.startsWith(MARKS) ? [-Infinity, MARKS_SEEN] : distant && name !== FAR && !name.startsWith(PLAIN) ? [-Infinity, HORIZON_FROM] : [-Infinity, Infinity], // logs, posts and tents are less than a pixel wide out there
+      mirror: name === FAR ? Infinity : trees || name.startsWith(ROUGH) || name.startsWith(DISTANT) || name.startsWith(HORIZON) || leaves ? -Infinity : small ? MIRROR_SMALL : MIRROR_SEEN,
     });
   }
   // The copies of a piece of ground change over at the same distance, also where their middles are not quite the same: else both or neither would be drawn there
@@ -116,13 +118,14 @@ export function createLand(chunks, materials, mountain, small) {
       (b.trees || mountain && b.name !== FAR && between(b.sphere) ? holes : land).add(b);
     }
   };
-  const gone = [], order = geometry.getIndex(), changed = (from, count) => { order.addUpdateRange(from, count); order.needsUpdate = true; }; // corners of triangles that were taken out, see take()
+  let cuts = 0;
+  const gone = [], order = geometry.getIndex(), changed = (from, count) => { cuts++; order.addUpdateRange(from, count); order.needsUpdate = true; }; // corners of triangles that were taken out, see take()
   let plan, cells = new Map(), cell, cellAt; // cell: the one asked for last
   /** Triangles of the ground that touch one square of the map, as places in the index. */
   function trianglesIn(a, c) {
     const x0 = a * CELL, z0 = c * CELL, x1 = x0 + CELL, z1 = z0 + CELL, list = [];
     for (const b of blocks) {
-      if (b.trees || b.name.startsWith(ROUGH) || b.name.startsWith(DISTANT) || b.name.startsWith(HORIZON) || b.name.startsWith(FAR_TREES) || b.name.startsWith(SMALL) || b.flat[0] > x1 || b.flat[2] < x0 || b.flat[1] > z1 || b.flat[3] < z0) continue;
+      if (b.trees || b.name.startsWith(ROUGH) || b.name.startsWith(DISTANT) || b.name.startsWith(HORIZON) || b.name.startsWith(FAR_TREES) || b.name.startsWith(SMALL) || b.name.startsWith(TINY) || b.name.startsWith(LOW) || b.flat[0] > x1 || b.flat[2] < x0 || b.flat[1] > z1 || b.flat[3] < z0) continue;
       for (let i = b.start; i < b.start + b.count; i += 3) {
         const p = index[i] * 3, q = index[i + 1] * 3, r = index[i + 2] * 3;
         if (Math.min(position[p], position[q], position[r]) > x1 || Math.max(position[p], position[q], position[r]) < x0 || Math.min(position[p + 2], position[q + 2], position[r + 2]) > z1 || Math.max(position[p + 2], position[q + 2], position[r + 2]) < z0) continue;
@@ -139,8 +142,14 @@ export function createLand(chunks, materials, mountain, small) {
     above(material, x, y, wide) {
       plan ||= new Pieces(geometry, material, blocks.length, 0);
       plan._multiDrawCount = 0;
-      for (const b of blocks) { const { center: c, radius: r } = b.sphere; if (!b.trees && !b.name.startsWith(ROUGH) && !b.name.startsWith(DISTANT) && !b.name.startsWith(HORIZON) && !b.name.startsWith(FAR_TREES) && !b.name.startsWith(SMALL) && c.x + r > x && c.x - r < x + wide && c.z + r > y && c.z - r < y + wide) plan.add(b); }
+      for (const b of blocks) { const { center: c, radius: r } = b.sphere; if (!b.trees && !b.name.startsWith(ROUGH) && !b.name.startsWith(DISTANT) && !b.name.startsWith(HORIZON) && !b.name.startsWith(FAR_TREES) && !b.name.startsWith(SMALL) && !b.name.startsWith(TINY) && !b.name.startsWith(LOW) && c.x + r > x && c.x - r < x + wide && c.z + r > y && c.z - r < y + wide) plan.add(b); }
       return plan;
+    },
+    /** A mesh of all that can throw a shadow, for still-shade.js. near: [x, z, reach], only what is not farther from there. */
+    casting(material, near) {
+      const cast = this.cast ||= new Pieces(geometry, material, blocks.length, 0); cast._multiDrawCount = 0;
+      for (const b of blocks) { const { center: c, radius: r } = b.sphere; if (!b.trees && b.name !== FAR && ![ROUGH, DISTANT, HORIZON, FAR_TREES, SMALL].some(k => b.name.startsWith(k)) && (!near || Math.max(Math.abs(c.x - near[0]), Math.abs(c.z - near[1])) < near[2] + r)) cast.add(b); }
+      return cast;
     },
     /** Height of the ground as it is drawn at a place of the map, or nothing if there is none near y. Where things lie on top of each other, such as paint on the road, the highest counts. */
     under(x, z, y, down = 2.6, up = 1.4) {
@@ -181,6 +190,8 @@ export function createLand(chunks, materials, mountain, small) {
     },
     /** Everything that was taken stands again. */
     putBack() { for (let k = 0; k < gone.length; k += 4) { const i = gone[k]; index.set([gone[k + 1], gone[k + 2], gone[k + 3]], i); changed(i, 3); } gone.length = 0; },
+    /** Counts up when something was taken or put back, for the shadows. */
+    get cuts() { return cuts; },
     /** Number of blocks in the last picture. */
     get drawn() { return land._multiDrawCount + holes._multiDrawCount; },
     /** state: sim.state. */

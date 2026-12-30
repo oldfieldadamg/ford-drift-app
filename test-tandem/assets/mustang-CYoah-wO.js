@@ -1,0 +1,1 @@
+var e=new URL(`mustang-DI4k_gEx.shade`,import.meta.url).href;export{e as default};

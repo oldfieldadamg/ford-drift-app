@@ -39,8 +39,10 @@ export const KINDS = {
   // What is shoved: brakes on, or in gear
   cart: { m: 450, e: 0.15, mu: 0.45, tip: 0, hold: 0, tone: 600 },
   car: { m: 1100, e: 0.15, mu: 0.7, tip: 0, hold: 0, tone: 140 },
+  parked: { m: 1600, e: 0.15, mu: 0.7, tip: 0, hold: 0, tone: 140 }, // one of the cars of the game or of the traffic
   truck: { m: 2500, e: 0.15, mu: 0.7, tip: 0, hold: 0, tone: 120 },
   camper: { m: 1500, e: 0.1, mu: 0.65, tip: 0, hold: 0, tone: 150 },
+  motorhome: { m: 4200, e: 0.05, mu: 0.65, tip: 0, hold: 0, tone: 100 },
   heavy: { m: 6500, e: 0.05, mu: 0.65, tip: 0, hold: 0, tone: 90 },
   // What could be knocked over all along (track-data.js), now sliding by friction, and falling apart
   tyres: { ...CAP_KIND.tyres, mu: 0.8, hold: 0, snap: 5, parts: [1, 3, 1], tone: 130 },

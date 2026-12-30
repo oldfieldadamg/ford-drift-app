@@ -11,12 +11,13 @@ export const CUTS = {
   mustang: {
     scale: 2.718 / 29.112, paint: [172, 14, 26], rim: 0.76, also: '20,40,110',
     bits: [
-      { bit: '* Mirror', box: [2.8, 6.2, 9.95, 12, 9.1, 13] }, { bit: 'Trunk Spoiler', box: [-26, -17, 10.3, 13, 0, 9], whole: true, only: [0, 10] }, { bit: '* Tail Light', box: [-25.6, -21.5, 7.9, 10.4, 4.6, 10], only: [3] },
-      { bit: '* Headlight Lens', box: [18, 25, 6.4, 8.4, 5, 10.2], only: [4, 2] }, { bit: '* Side Marker Light', box: [19, 21, 3.8, 5.6, 8, 12], only: [4] }, { bit: '* Side Marker Light Rear', box: [-20, -17, 3.8, 6, 8, 12], only: [4] }, { bit: 'Grille', box: [24.1, 25.5, 5.3, 7.6, 0, 3.8], whole: true }, { bit: 'Wiper', box: [6, 10.2, 9.9, 11.2, 0, 8], whole: true, only: [0] },
+      { bit: '* Mirror', box: [2.8, 6.2, 9.95, 12, 9.1, 13] }, { bit: 'Trunk Spoiler', box: [-26, -17, 10.36, 13, 0, 9], whole: true, only: [0, 10, 16] }, { bit: '* Tail Light', box: [-25.6, -21.5, 7.9, 10.4, 4.6, 10], only: [3] },
+      { bit: '* Headlight Lens', box: [18, 25, 6.4, 8.4, 5, 10.2], only: [4, 2] }, { bit: '* Side Marker Light', box: [19, 21, 3.8, 5.6, 8, 12], only: [4] }, { bit: '* Side Marker Light Rear', box: [-20, -17, 3.8, 6, 8, 12], only: [4] }, { bit: 'Grille', box: [24.1, 25.8, 5.3, 7.7, 0, 4], whole: true }, { bit: 'Wiper', box: [6, 10.2, 9.9, 11.2, 0, 8], whole: true, only: [0] },
       { bit: 'Muffler', box: [-26, -21, 2.4, 4.2, 5, 7.8], whole: true }, { bit: 'Antenna', box: [-9.5, -7.5, 14.2, 15.2, 0, 0.6], whole: true },
     ],
     cuts: [
-      { group: 'trunk', box: [-25.5, -17.5, 7.9, 13, 0, 8.3], whole: true },
+      { group: 'trunk', box: [-26, -17.5, 7.9, 13, 0, 8.3], whole: true },
+      { group: 'bumperF', box: [22.5, 26, 5.5, 8.3, 0, 7], whole: true, only: [0, 1, 10] }, // the frame of the SC's grille and the painted edge over it lie below the hood
       { group: 'hood', view: 'top', high: 7, poly: trace(5, 1, 80, [[393, 80], [390, 200], [380, 330], [368, 430], [380, 490], [375, 520], [345, 585], [310, 630], [243, 715], [262, 752], [325, 790], [345, 794], [700, 785], [1000, 775], [1180, 757], [1360, 735], [1475, 628], [1512, 535], [1525, 420], [1540, 280], [1548, 180], [1554, 80]]) },
       { group: 'door*', view: 'side', wide: 4.5, poly: trace(-9, 15, 90, [[203, 408], [190, 440], [175, 500], [162, 572], [172, 620], [195, 705], [228, 800], [265, 890], [292, 955], [325, 1010], [365, 1055], [410, 1080], [450, 1092], [685, 1097], [1000, 1103], [1250, 1110], [1435, 1115], [1450, 1105], [1460, 1085], [1478, 980], [1492, 860], [1501, 700], [1500, 620], [1490, 550], [1472, 495], [1455, 465], [1430, 442], [1393, 424], [1270, 336], [1160, 266], [1060, 211], [960, 168], [860, 141], [740, 123], [620, 115], [520, 116], [360, 128], [133, 161]]) },
       { group: 'bumperF', view: 'side', poly: trace(6, 12, 90, [[1015, 427], [1165, 377], [1190, 367], [1450, 380], [1568, 390], [1607, 353], [1655, 338], [2200, 100], [2200, 1100], [1000, 1100]]) },
@@ -64,3 +65,4 @@ export const CUTS = {
     axle: true,
   },
 };
+CUTS.ford_mustang_dark_horse_2024 = CUTS.mustang; // the SC's body is made from the regular car's: the same gaps

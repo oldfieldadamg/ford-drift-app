@@ -1,0 +1,1 @@
+var e=new URL(`fire-bNg0Qtri.bin`,import.meta.url).href;export{e as default};

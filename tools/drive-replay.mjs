@@ -17,6 +17,7 @@ export async function replayChecks({ newPage, origin, check, shots }) {
   };
   const button = '[data-do="replay"]', { page, problems } = await newPage(960, 540);
   const end = await drift(page, '?track=skid&mode=drift#test');
+  await page.waitForFunction(() => game.denting.now, null, { timeout: 60000 }); // what bends the Mustang comes some seconds after the start and adds itself to the scene
   const eyes = await page.evaluate(() => game.renderer.scene.children.length); // before
   await page.click(button);
   await page.waitForFunction(() => game.replay.open, null, { timeout: 20000 }); // its code comes when it is opened

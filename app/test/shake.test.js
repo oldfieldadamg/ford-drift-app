@@ -31,10 +31,11 @@ test('a drive on a mountain road: the wheels stay down, and the road shakes noth
   for (const key of ['haruna', 'irohadown']) {
     const sim = startOn('mustang', key, { mode: 'drift' }), c = sim.state, driver = createDrifter(sim);
     let up = 0, wheels = 0;
-    for (let t = 0; t < 40; t += DT) {
+    for (let t = 0, hit = -9; t < 40; t += DT) {
       const hits = c.lastHitT, before = sim.cam.shake;
       sim.step(DT, driver.input(DT));
-      if (c.lastHitT === hits) assert.ok(sim.cam.shake <= before, `${key} after ${t.toFixed(1)} s: ${sim.cam.shake}`);
+      if (c.lastHitT !== hits) hit = t;
+      if (t - hit > 1) assert.ok(sim.cam.shake <= before, `${key} after ${t.toFixed(1)} s: ${sim.cam.shake}`); // for a second after the rail the car still tips back onto its wheels
       if (c.wheels && c.sp > 150) for (const w of c.wheels) { wheels++; if (w.gap > 0.15) up++; }
     }
     assert.ok(up / wheels < 0.03, `${key}: ${(100 * up / wheels).toFixed(1)}% of the time a wheel is in the air`);

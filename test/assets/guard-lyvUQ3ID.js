@@ -1,0 +1,1 @@
+var e=new URL(`guard-GNw_TW4_.webp`,import.meta.url).href;export{e as default};

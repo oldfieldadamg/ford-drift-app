@@ -6,12 +6,14 @@ import { CAR, WR } from '../physics/car-data.js';
 import { colorOf, curCar } from '../physics/cars.js';
 import { v27HitFx, v27Pair } from '../physics/collide.js';
 import { toast, v26Sub } from '../physics/events.js';
+import { powered, rubberOf, smokeOf } from '../physics/smoke.js';
+import { elevAt } from '../physics/terrain.js';
 import { v38Smoke } from '../physics/step.js';
 import { trackCum, trackQuery } from '../physics/track.js';
 import { clamp, hex3, wrapPi } from '../physics/util.js';
 
 export const V39={G0:110,WAIT:1500,GO:380,bonus:1.5};
-export const V39_TRACKS=['fair','depot','ridge','ddc','tsukuba','ebisukita','ebisunishi','lydden','ebisuminami'];
+export const V39_TRACKS=['fair','depot','ridge','ddc','tsukuba','ebisukita','ebisunishi','lydden','ebisuminami','mcentral','mctoday','burnyard','m1concourse'];
 export function v39Ok(id){return V39_TRACKS.includes(id);}
 export function v39On(sim){return !!(sim.save.gm&&sim.save.gm.tandem);}
 export function v39At(T,s){ // point, heading and index at distance s (any lap)
@@ -76,7 +78,8 @@ export function v39Step(sim,c,T,dt){
  b.steer+=(clamp(-b.beta/0.5,-1,1)*(Math.abs(b.beta)>0.08?1:0)+clamp(turn*1.5,-0.4,0.4)*(Math.abs(b.beta)<0.08?1:0)-b.steer)*Math.min(1,10*dt);
  b.dist=b.s;
  // tyre smoke from the rear wheels while it slides
- if(Math.abs(b.beta)>0.18&&b.v>70&&c.parts.length<560){
+ if(road)leadSmoke(sim,c,b,T,dt);
+ else if(Math.abs(b.beta)>0.18&&b.v>70&&c.parts.length<560){
   const ca=Math.cos(b.a),sa=Math.sin(b.a),car=b.car||CAR,rl=-(car.len||52)*0.32,hwid=(car.wid||22)*0.45,am=v38Smoke(sim,{sp:b.v,slip:Math.abs(b.beta)*57})*0.8,big=clamp(0.7+0.35*am,0.75,1.5);
   const em=am*Math.min(3,dt*60);for(const sd of [-1,1]){let n=Math.floor(em);if(sim.env.random()<em-n)n++;
    const wx=b.x+ca*rl-sa*hwid*sd,wy=b.y+sa*rl+ca*hwid*sd;
@@ -87,4 +90,11 @@ export function v39Step(sim,c,T,dt){
  const tv=c.v39,close=gap>0&&gap<300&&Math.hypot(c.x-b.x,c.y-b.y)<340,on=close&&(c.slip||0)>15&&Math.abs(b.beta)>0.2&&c.on&&b.state==='go';
  if(on){tv.tan+=dt;tv.cur+=dt;tv.best=Math.max(tv.best,tv.cur);}else if(tv.cur>0){if(tv.cur>2)v26Sub(sim,'TANDEM '+tv.cur.toFixed(1)+' s','#9fd0ff',1.4);tv.cur=0;}
  tv.on=on;tv.gap=gap;
+}
+
+/** Smoke of its rear tyres. It has no wheels of its own: they turn a third faster than the road, with its weight on them, more on the outer one, and its engine's power. */
+function leadSmoke(sim,c,b,T,dt){
+ const car=b.car||CAR,own=b.hot||={},R=own.rubber||=rubberOf(sim,car),on=Math.abs(b.beta)>0.12&&b.v>40;if(on)b.gh=T.elev?elevAt(T,b.x,b.y,b.i):0;
+ const base={...CAR.base,...car.base},f=b.vx*Math.cos(b.a)+b.vy*Math.sin(b.a),l=-b.vx*Math.sin(b.a)+b.vy*Math.cos(b.a)-b.av*car.len*0.3,each=(+base.mass||1500)*9.81*(1-(+base.front||53)/100)/2,out=clamp(b.v*b.av/99.6,-1,1)*0.3;
+ smokeOf(sim,c.parts,own,b,powered(own,[0,1,2,3].map(i=>on&&i>1?{over:[f*-0.35,l],roll:f*1.35*0.22*0.44704,load:each*(1+(i%2?out:-out)),tyre:R.tyres[1]}:undefined),{m:+base.mass||1500,v:b.v*0.22*0.44704,h:(b.gh||0)*0.22*0.44704,engine:R.engine,gas:1},dt),dt);
 }

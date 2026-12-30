@@ -71,7 +71,7 @@ def finish(p, rough):
 def one(job):
     name, rough = job; p = sets.ALL[name](); points, index, reach, high, wide = finish(p, rough)
     if len(points) > 65535: raise ValueError(f'{name}: too many points')
-    return name, points, index, {'reach': round(reach, 4), 'high': round(high, 2), 'wide': wide, 'boxes': [[round(x, 3) for x in b] for b in p.boxes], 'rounds': [[round(x, 3) for x in b] for b in p.rounds]}, p.cloth
+    return name, points, index, {'reach': round(reach, 4), 'high': round(high, 2), 'wide': wide, 'boxes': [[round(x, 3) for x in b] for b in p.boxes], 'rounds': [[round(x, 3) for x in b] for b in p.rounds], **({'people': [[round(x, 2), round(-y, 2), round(z, 2), round(t, 2), job] for x, y, z, t, job in p.people]} if p.people else {})}, p.cloth
 
 def write(folder, title, made):
     """Numbers as steps from the one before, each kind on its own, low bytes and high bytes apart: that packs to about half."""

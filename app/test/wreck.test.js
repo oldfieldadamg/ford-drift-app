@@ -30,7 +30,7 @@ function hit(kind, mph, { car = 'mustang', off = 4, seconds = 4, also } = {}) {
   return { p, c, L, inside, under, lost: before - after, top: p.bends ? Math.max(...p.nodes.filter((_, i) => i % 3 === 1)) : Math.max(...c.bits.filter(b => !b.chip).map(b => b.h)) };
 }
 
-test('every kind that can break is tried here', () => { for (const k of Object.keys(KINDS)) assert.ok(SIZE[k] || ['car', 'truck', 'camper', 'heavy', 'cart'].includes(k), k); });
+test('every kind that can break is tried here', () => { for (const k of Object.keys(KINDS)) assert.ok(SIZE[k] || ['car', 'parked', 'truck', 'camper', 'motorhome', 'heavy', 'cart'].includes(k), k); });
 test('every car of the game has an outline', () => { for (const id of Object.keys(data.models)) assert.ok(CARS_WITH_HULL.includes(id), `${id}: node tools/car-hulls.mjs`); });
 for (const [car, mph] of [['mustang', 40], ['f150_raptor_r', 25], ['ford_gt_2017', 60]]) test(`nothing goes through ${car} or into the ground at ${mph} mph`, () => {
   for (const kind of Object.keys(SIZE)) { const { p, inside, under } = hit(kind, mph, { car, seconds: 2 }); assert.ok(p.broken, kind); assert.ok(inside < 8, `${kind}: ${inside.toFixed(1)} cm inside the car`); assert.ok(under < 3, `${kind}: ${under.toFixed(1)} cm in the ground`); }
