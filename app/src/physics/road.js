@@ -38,6 +38,7 @@ export const ROAD = {
   tight: 9, fast: 27, // m/s: none of that in a hairpin, where the wheels are turned far anyway, and all of it from 60 mph on
   tilt: 4,         // a tilted phone is followed this many times as quickly: a key or a thumb jumps to its place, two hands take their time to turn it, as they do with a steering wheel
   eases: [0.8, 2], // slip of the rear tyres, in shares of their best (7 degrees), from which the counter-steer help also takes back what the driver steers into the bend, and where nothing of it is left: a tyre in front that is turned further into a sliding car's bend only turns it round
+  powered: 0.45,   // so much less of that while the gas spins the rear wheels (from one to two times their best slip on): such a slide is the driver's own doing, and the driver aids decide how deep it gets
   over: 1.1, soft: 2, // full steering asks for this many times the limit; how quickly the wheels follow the hand, times the slider "Steering response"
 };
 export const AIDS = {
@@ -107,7 +108,7 @@ export function roadStep(sim, c, inp, vf, vl, gS, dt, X) {
     // Past the limit, if the driver turns on: the wheels follow, the tyres hold less. He does so once the car has settled into the bend, and not while the tail slides.
     const far = side * clamp((Math.abs(S.turn) - 1 + K.spare) / K.spare, 0, 1) * K.push * K.spy * clamp((bf - K.tight) / (K.fast - K.tight), 0, 1) * clamp((back - 0.35) / 0.15, 0, 1) * clamp((1.2 - back) / 0.3, 0, 1), step = K.pushing * h;
     S.far += clamp(far - S.far, -step, step);
-    const eased = side * av > 0 ? help * clamp((back - K.eases[0]) / (K.eases[1] - K.eases[0]), 0, 1) : 0;
+    const spun = clamp(((S.w[2] + S.w[3]) / 2 - bf) / Math.max(bf, K.v0) / K.spx - 1, 0, 1), eased = side * av > 0 ? help * clamp((back - K.eases[0]) / (K.eases[1] - K.eases[0]), 0, 1) * (1 - K.powered * spun) : 0;
     dl = clamp(geo * (1 - calm) + calm * (side * slip * (1 - eased) + lerp(usual + S.trim + lead + S.far, clamp(front, -lock, lock), catching)), -lock, lock);
     const angles = eachFront(dl, ch.ackermann.share, g.tw / g.L), cds = [Math.cos(angles[0]), Math.cos(angles[1])], sds = [Math.sin(angles[0]), Math.sin(angles[1])]; // dl is the mean of both front wheels: each has its own angle, as the car's steering makes it (ackermann.js)
     // loads

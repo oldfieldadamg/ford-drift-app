@@ -107,7 +107,7 @@ function held(car) {
   let g = 0, angle = 0, n = 0, before, spin = 0;
   drive({ car, mph: 45, seconds: 6, input: (t, c) => {
     const now = slip(c), sign = Math.sign(c.vx * Math.sin(c.a) - c.vy * Math.cos(c.a)) || 1;
-    return t < 0.7 ? { throttle: 1, steer: 1, hand: t < 0.35 } : { throttle: now < 32 ? 1 : now > 42 ? 0.2 : 0.7, steer: Math.max(-1, Math.min(1, sign * ((35 - now) / 25 + 0.25))) };
+    return t < 0.7 ? { throttle: 1, steer: 1, hand: t < 0.35 } : { throttle: now < 32 ? 1 : now > 42 ? 0.2 : 0.7, steer: Math.max(-1, Math.min(1, sign * ((35 - now) / 25 + 0.45))) }; // what keeps a slide of 35 degrees open against the help
   }, see(c, t) {
     const way = Math.atan2(c.vy, c.vx), by = before == null ? 0 : Math.atan2(Math.sin(way - before), Math.cos(way - before));
     before = way;
@@ -170,6 +170,13 @@ for (const help of [0.799, 0.9]) {
     }
   });
 }
+
+test('a little steering holds a shallow slide', () => { // Adam, Dec 30: "it's very difficult to get below 15* of slip ... it basically just snaps back"
+  for (const car of ['toyota_ae86_trueno_coupe_beams', 'nissan_silvia_s13_1992']) {
+    const b = slip(drive({ car, mph: 45, seconds: 6, help: 0.799, input: t => ({ throttle: 1, steer: 0.2, hand: t < 0.35 }) }));
+    assert.ok(b > 12 && b < 30, `${car}: ${b} degrees`); // 3 to 5 while the help caught from 25 on
+  }
+});
 
 test('the front wheels answer the same slide alike at every speed, more the deeper and the faster it grows', () => { // Adam, Dec 30: "The help needs to be present at all speeds"
   const lock = 65 / DEG, axles = { a: 1.2, b: 1.2 };
