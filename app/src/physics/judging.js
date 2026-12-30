@@ -11,6 +11,8 @@ const OVER = [0.25 * M, 1.2 * M]; // the rear tyre may hang this far over the ed
 const QUICK = [0.9, 2.2]; // seconds from one side to the other: a perfect one, and one that counts nothing
 const PASS = 0.6; // seconds without a slide that a box still takes: the car swings over there
 
+export { driftLine };
+
 /** T's judged layout: runs: [{ a, b, start, zones, swings, angle }]: points from and to, the slides from side to side in it, mean angle in degrees of the drift line. Zones: { a, b, side, kind, depth, k: place in the list of all }. */
 export function layoutOf(T) {
   if (T._judged) return T._judged;

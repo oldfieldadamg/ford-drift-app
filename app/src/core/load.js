@@ -8,6 +8,7 @@ import { joinSolid } from './join-solid.js';
 import { loadScenery, loadVenue } from './venue-files.js';
 import { openTraffic } from '../modes/traffic-door.js';
 import { openGround } from '../physics/park-door.js';
+import { openJudging } from '../physics/judging-door.js';
 import { isEndless, openEndless } from '../physics/endless-door.js';
 import { openMountain, openPark, openSurveyed } from '../world/build/door.js';
 import { openEndlessLook } from '../world/endless-door.js';
@@ -111,6 +112,7 @@ export function loadSmall(id, model) {
   return job;
 }
 
+const meetJudges = () => Promise.all([import('../physics/judging.js'), import('../render/zones.js')]).then(([rules, paint]) => openJudging({ ...rules, ...paint }));
 const loadMountain = () => import('../world/build/mountain.js').then(openMountain);
 /** New ground for every run from the menu, but the Rockies stay (roam: save.roam). ?seed= in the address brings the same again. */
 async function loadEndless(track, roam) {
@@ -123,7 +125,7 @@ async function loadEndless(track, roam) {
 export async function loadTrack(track, own, roam) {
   if (own?.spec) {
     const set = own.lush && setFor(own.spec.theme || 'fair');
-    await Promise.all([set && loadGrowth(bytes, set), own.spec.theme === 'touge' && loadMountain()]);
+    await Promise.all([set && loadGrowth(bytes, set), own.spec.theme === 'touge' && loadMountain(), meetJudges()]);
     const { world, colliders } = (await import('../world/solid.js')).buildOwn(track, own.spec, false, own.lush);
     return { colliders: { [track]: colliders }, tracks: {}, world };
   }
@@ -135,6 +137,7 @@ export async function loadTrack(track, own, roam) {
     track === 'park' ? Promise.all([import('../world/build/park.js').then(openPark), import('../physics/park.js').then(openGround)]) : need.touge && loadMountain(),
     Object.hasOwn(CRUISES, track) ? meetTown() : (/^mc/.test(track) || track === 'burnyard') && meetCars(),
     need.surveyed && import('../world/build/surveyed.js').then(openSurveyed),
+    !/^(skid|motorlandsp|park|woodward)$/.test(track) && meetJudges(), // these have no judged runs
   ]);
   return { colliders: { [track]: venue ? joinSolid(solid, venue) : solid }, tracks: { ...(survey && { real: { [track]: survey } }), ...(touge && { touge }) } };
 }

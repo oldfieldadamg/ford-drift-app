@@ -1,6 +1,6 @@
 // Chains, drift zones, laps and jump tricks.
 import { v27Step } from '../modes/race.js';
-import { judge, startJudging } from './judging.js';
+import { judge, startJudging } from './judging-door.js';
 import { CAR } from './car-data.js';
 import { curCar, lookOf } from './cars.js';
 import { persist, toast, v26GhostLoad, v26GhostStore, v26Sub } from './events.js';

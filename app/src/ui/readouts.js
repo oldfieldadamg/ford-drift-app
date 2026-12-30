@@ -1,5 +1,5 @@
 // What the HUD says, as plain text and numbers, so it can be tested without a screen.
-import { shareOf } from '../physics/judging.js';
+import { shareOf } from '../physics/judging-door.js';
 import { cruised } from '../core/results.js';
 import { clock, lapTime, stageTime } from '../core/format.js';
 import { v4pFt } from '../modes/drag.js';

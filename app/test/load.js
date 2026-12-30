@@ -8,14 +8,17 @@ import * as endless from '../src/physics/endless.js';
 import { openEndless } from '../src/physics/endless-door.js';
 import * as mountain from '../src/world/build/mountain.js';
 import * as surveyed from '../src/world/build/surveyed.js';
+import * as judging from '../src/physics/judging.js';
+import { openJudging } from '../src/physics/judging-door.js';
 import { openMountain, openPark, openSurveyed } from '../src/world/build/door.js';
 
-// in the game they are loaded with the ground of the park, of the mountain roads and of measured tracks
+// in the game they are loaded with the ground of the park, of the mountain roads and of measured tracks, and the judges of drift runs with every track that has some
 openPark(park);
 openGround(ground);
 openEndless(endless);
 openMountain(mountain);
 openSurveyed(surveyed);
+openJudging(judging);
 
 const dir = new URL('../', import.meta.url);
 const json = f => JSON.parse(fs.readFileSync(new URL(f, dir), 'utf8'));
