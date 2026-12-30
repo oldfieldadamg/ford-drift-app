@@ -1,6 +1,7 @@
 // Ground height: hills, jumps, mud and water.
 import { onDeck } from './circuit.js';
 import { logError } from './events.js';
+import { nearestPoint, pointTree } from './nearest.js';
 import { trackCum } from './track.js';
 import { clamp } from './util.js';
 
@@ -71,15 +72,14 @@ export function roadHeight(P,eh,i,x,z,open){
 export function prepElev(T,steps){
  const hm=T.hm,mp=T.map;if(!hmHasData(hm)||!mp)return null;
  const raw=(x,z)=>hmSample(hm,(x-T.ww/2)/mp.s+mp.cx,(z-T.wh/2)/mp.s+mp.cy);
- const roads=[T].concat(T.br||[]),hw=T.width/2,B0=hw+100,B1=hw+240,CS=80,hash=new Map();
+ const roads=[T].concat(T.br||[]),hw=T.width/2,B0=hw+100,B1=hw+240;
  roads.forEach(R=>{const n=R.pts.length,eh=new Float32Array(n),h0=R.pts.map(p=>raw(p[0],p[1]));
   for(let i=0;i<n;i++){let s=0,c=0;for(let k=-8;k<=8;k++){let j=i+k;if(R.open)j=clamp(j,0,n-1);else j=((j%n)+n)%n;const wk=9-Math.abs(k);s+=h0[j]*wk;c+=wk;}eh[i]=s/c;}
-  R.eh=eh;R.pts.forEach((p,i)=>{const k=Math.floor(p[0]/CS)+','+Math.floor(p[1]/CS);let a=hash.get(k);if(!a)hash.set(k,a=[]);a.push(p[0],p[1],R,i);});});
- const G=16,M=420,gx0=-M,gz0=-M,nx=Math.ceil((T.ww+2*M)/G)+1,nz=Math.ceil((T.wh+2*M)/G)+1,g=new Float32Array(nx*nz),cr=Math.ceil(B1/CS);
+  R.eh=eh;});
+ const G=16,M=420,gx0=-M,gz0=-M,nx=Math.ceil((T.ww+2*M)/G)+1,nz=Math.ceil((T.wh+2*M)/G)+1,g=new Float32Array(nx*nz),tree=pointTree(roads.map(R=>R.pts));
  for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
-  const x=gx0+i*G,z=gz0+j*G,hx=Math.floor(x/CS),hz=Math.floor(z/CS);let bd=B1*B1,road=null,at=0;
-  for(let a=-cr;a<=cr;a++)for(let b=-cr;b<=cr;b++){const L=hash.get((hx+a)+','+(hz+b));if(!L)continue;
-   for(let q=0;q<L.length;q+=4){const dx=L[q]-x,dz=L[q+1]-z,d=dx*dx+dz*dz;if(d<bd){bd=d;road=L[q+2];at=L[q+3];}}}
+  const x=gx0+i*G,z=gz0+j*G;let at=nearestPoint(tree,x,z,B1*B1),road=null;const bd=nearestPoint.best;
+  if(at>=0)for(const R of roads){if(at<R.pts.length){road=R;break;}at-=R.pts.length;}
   const r=raw(x,z);if(!road){g[j*nx+i]=r;continue;}
   const bh=steps?road.eh[at]:roadHeight(road.pts,road.eh,at,x,z,road.open),d=Math.sqrt(bd),t=clamp((d-B0)/(B1-B0),0,1),s=t*t*(3-2*t);g[j*nx+i]=bh+(r-bh)*s;
  }

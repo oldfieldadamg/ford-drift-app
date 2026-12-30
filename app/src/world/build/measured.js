@@ -5,7 +5,9 @@ import { elevAt } from '../../physics/terrain.js';
 import { fineAt, inLab, levelled, nearLab, ruttedAt, stripAt } from '../../physics/surface-lab.js';
 import { clamp } from '../../physics/util.js';
 import { CLOSE, DISTANT, HORIZON, PLAIN, ROUGH } from './chunks.js';
-import { parkLook } from './door.js';
+import { corner as key, Corners, createKept } from './corners.js';
+import { parkLook, parkSquares } from './door.js';
+import { readBits } from './squares.js';
 import { trailMark } from '../trail-marks.js';
 import { soaked, surfaceLook } from './proving-ground.js';
 import { shoreLook } from './river.js';
@@ -18,6 +20,7 @@ const DISTANT_CELLS = 16, HORIZON_CELLS = 64; // and beyond 300 and 900 m
 const ROUGH_CELLS = 8; // the smallest squares of the park's ground when it is far away: 2 m
 const SLACK = [0.7, 1.2, 3, 3]; // edges of two grades that differ by less than this need no skirt: less than a pixel where they meet
 const TOP = 14, PARK_TOP = 15; // the whole square is 2 ** TOP cells wide, about 15 km; the park has cells of 25 cm and is 4 km long
+const FULL = 36 * 6000; // so many numbers of finished triangles are kept before they go to their blocks: all of the park's would take 400 MB
 const UP = 0.3; // as high above the measured ground as the asphalt of the other tracks
 const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 
@@ -37,9 +40,9 @@ export function coverOf(T) {
 export function buildMeasured(X) {
   const { T, E, main, sim } = X, height = T.survey.drawn || ((x, z) => elevAt(T, x, z)), U = T.survey.edge.G, top = T.park ? PARK_TOP : TOP, half = 2 ** (top - 1);
   const fromX = T.survey.edge.x0 + U * Math.round(T.survey.edge.nx / 2 - half), fromZ = T.survey.edge.z0 + U * Math.round(T.survey.edge.nz / 2 - half); // on the points of the map of the asphalt
-  const X_ = i => fromX + i * U, Z_ = j => fromZ + j * U, key = (i, j) => i * 65536 + j, heights = new Map();
-  let leaves = [], corners = new Set(), least = 1; // least: the smallest square, in cells
-  const high = (i, j) => { const k = key(i, j); let h = heights.get(k); if (h === undefined) heights.set(k, h = height(X_(i), Z_(j))); return h; };
+  const X_ = i => fromX + i * U, Z_ = j => fromZ + j * U, heights = new Corners();
+  let leaves = [], corners = new Corners(), least = 1; // least: the smallest square, in cells
+  const high = (i, j) => { const k = key(i, j); let h = heights.get(k); if (h !== h) heights.set(k, h = height(X_(i), Z_(j))); return h; };
   const road = [T.pts, ...(T.br || []).map(b => b.pts)].flatMap(l => l.filter((_, i) => i % 6 === 0)), SIDE = 320, candidates = new Map();
   const nearOnes = (x, z) => { // the points of the road that can be the nearest one somewhere in this square of the map: millions of questions, a few points each
     const i = Math.floor(x / SIDE), j = Math.floor(z / SIDE), k = i * 65536 + j; let own = candidates.get(k); if (own) return own;
@@ -48,8 +51,6 @@ export function buildMeasured(X) {
   };
   const away = (x, z) => { let d = Infinity; for (const p of nearOnes(x, z)) { const a = p[0] - x, b = p[1] - z, e = a * a + b * b; if (e < d) d = e; } return Math.sqrt(d); };
   const split = (i, j, s) => {
-    if (s <= least) return false;
-    if (s > 256) return true;
     const h = s / 2, x = X_(i + h), z = Z_(j + h), reach = s * U * 0.71, d = Math.max(0, away(x, z) - reach);
     if (T.park) { // no edge to cut along: trails fade into the ground. Squares of 1 m on them, down to 25 cm where a ledge or a stone wants it
       if (nearLab(x / 10.17, z / 10.17) && inLab(x / 10.17, z / 10.17) > 0) return s > (ruttedAt(x / 10.17, z / 10.17, reach / 10.17) ? 1 : fineAt(x / 10.17, z / 10.17, reach / 10.17) ? 4 : levelled(x / 10.17, z / 10.17) === 1 && !stripAt(x / 10.17, z / 10.17) ? 16 : 8); // the level ground between the strips is flat
@@ -75,17 +76,22 @@ export function buildMeasured(X) {
     const h = s / 2, a = high(i, j), b = high(i + s, j), c = high(i, j + s), f = high(i + s, j + s);
     return Math.abs(high(i + h, j + h) - (a + b + c + f) / 4) > miss || Math.abs(high(i + h, j) - (a + b) / 2) > miss || Math.abs(high(i, j + h) - (a + c) / 2) > miss || Math.abs(high(i + s, j + h) - (b + f) / 2) > miss || Math.abs(high(i + h, j + s) - (c + f) / 2) > miss;
   };
+  // Where the park has small squares and where large ones takes longer to find out than all the rest, so it is in a file (tools/survey/solid.mjs writes it: X.asked). With an old file the ground is still whole and at the right height, only less fine where it changed.
+  const told = T.park && !X.asked && readBits(parkSquares()), decide = (i, j, s) => { if (s <= least) return false; if (s > 256) return true; if (told) return told(); const yes = split(i, j, s); X.asked?.push(+yes); return yes; };
   const visit = (i, j, s) => {
-    if (split(i, j, s)) { const h = s / 2; visit(i, j, h); visit(i + h, j, h); visit(i, j + h, h); visit(i + h, j + h, h); return; }
+    if (decide(i, j, s)) { const h = s / 2; visit(i, j, h); visit(i + h, j, h); visit(i, j + h, h); visit(i + h, j + h, h); return; }
     leaves.push([i, j, s]);
-    corners.add(key(i, j)).add(key(i + s, j)).add(key(i, j + s)).add(key(i + s, j + s));
+    corners.set(key(i, j), 1); corners.set(key(i + s, j), 1); corners.set(key(i, j + s), 1); corners.set(key(i + s, j + s), 1);
   };
   visit(0, 0, 2 ** top);
 
   const cover = coverOf(T), rock = [0.36, 0.34, 0.3], soil = [0.4, 0.37, 0.31], floor = mix(E.ground, [0.1, 0.17, 0.08], 0.75);
-  const looks = new Map(), look = (x, z, asphalt, step) => { // normal, colour and material of a point
+  const looks = createKept(), look = (x, z, asphalt, step) => { // normal, colour and material of a point
+    const i = Math.round((x - fromX) / U), j = Math.round((z - fromZ) / U);
+    return Math.abs(X_(i) - x) + Math.abs(Z_(j) - z) < 0.01 ? looks.of(i, j, T.park ? 0 : +asphalt, () => lookAt(x, z, asphalt, step)) : lookAt(x, z, asphalt, step);
+  };
+  const lookAt = (x, z, asphalt, step) => {
     const i = Math.round((x - fromX) / U), j = Math.round((z - fromZ) / U), known = T.park && Math.abs(X_(i) - x) + Math.abs(Z_(j) - z) < 0.01; // on a corner: the heights around it are mostly known already
-    const k = known ? key(i, j) : `${x},${z},${asphalt}`; let v = looks.get(k); if (v) return v;
     const r = clamp(step / 2, 1, 32), w = known ? r * U : Math.min(Math.max(step, 1) * U, 400) / 2, dx = known ? high(i + r, j) - high(i - r, j) : height(x + w, z) - height(x - w, z), dz = known ? high(i, j + r) - high(i, j - r) : height(x, z + w) - height(x, z - w), l = Math.hypot(dx, 2 * w, dz), n = [-dx / l, 2 * w / l, -dz / l];
     let colour, m = asphalt ? 12 : 11, trail;
     if (T.park) ({ colour, m, trail } = parkLook(T.park, x, z, known ? high(i, j) : height(x, z), n[1]));
@@ -95,14 +101,13 @@ export function buildMeasured(X) {
     else if (asphalt) { const d = trackLine(x, z); colour = E.asphalt.map(c => c * (1.13 - 0.3 * Math.exp(-((d / 26) ** 2)))); } // darker where everybody drives
     else { const { forest, bare } = cover(x, z), steep = clamp((0.84 - n[1]) / 0.2, 0, 1); colour = mix(mix(mix(E.ground, floor, forest), soil, bare), rock, steep * 0.8); }
     if (T.water?.still && !T.park) colour = soaked(colour, height(x, z) / 10.17 - T.water.level, x, z);
-    looks.set(k, v = { n, colour, m, trail });
-    return v;
+    return { n, colour, m, trail };
   };
   const line = X.sim && T.pts, trackLine = (x, z) => { let d = Infinity; for (let q = 0; q < line.length; q += 2) d = Math.min(d, (line[q][0] - x) ** 2 + (line[q][1] - z) ** 2); return Math.sqrt(d); };
   const point = (p, v, mark) => main.v([p[0], p.h + UP, p[1]], v.n, v.colour, v.m, mark);
   const same = (a, b) => a.trail && b.trail && a.trail.id === b.trail.id && Math.abs(a.trail.s - b.trail.s) < 9; // on the same piece of a trail
-  const P = (x, z, h, e) => Object.assign([x, z], { h, e });
-  const tri = (a, b, c, asphalt, step) => { if (Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) < 1e-3) return; const [u, v, w] = [a, b, c].map(p => look(p[0], p[1], asphalt, step)), on = same(u, v) && same(v, w) && same(u, w); point(a, u, on ? u.trail.mark : 0); point(b, v, on ? v.trail.mark : 0); point(c, w, on ? w.trail.mark : 0); };
+  const P = (x, z, h, e) => ({ 0: x, 1: z, h, e });
+  const tri = (a, b, c, asphalt, step) => { if (Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) < 1e-3) return; const u = look(a[0], a[1], asphalt, step), v = look(b[0], b[1], asphalt, step), w = look(c[0], c[1], asphalt, step), on = same(u, v) && same(v, w) && same(u, w); point(a, u, on ? u.trail.mark : 0); point(b, v, on ? v.trail.mark : 0); point(c, w, on ? w.trail.mark : 0); };
   const cut = (a, b, c, step) => { // a triangle on the edge of the asphalt, cut along it
     const list = [a, b, c], on = list.filter(p => p.e < 0).length;
     if (on === 0 || on === 3) { tri(a, b, c, on === 3, step); return; }
@@ -116,9 +121,9 @@ export function buildMeasured(X) {
     if (Math.abs(i1 - i0) + Math.abs(j1 - j0) < 2 || !corners.has(key(i, j))) return;
     between(i0, j0, i, j, out); out.push([i, j]); between(i, j, i1, j1, out);
   };
-  const draw = () => { for (const [i, j, s] of leaves) {
-    const round = [], at = [[i, j], [i + s, j], [i + s, j + s], [i, j + s]];
-    at.forEach((p, q) => { round.push(p); between(...p, ...at[(q + 1) % 4], round); });
+  const draw = flush => { for (const [i, j, s] of leaves) {
+    if (main.a.length > FULL) flush();
+    const round = [[i, j]], k = i + s, l = j + s; between(i, j, k, j, round); round.push([k, j]); between(k, j, k, l, round); round.push([k, l]); between(k, l, i, l, round); round.push([i, l]); between(i, l, i, j, round);
     const x = X_(i + s / 2), z = Z_(j + s / 2), e = !T.park && away(x, z) < 1200 ? edgeAt(T, x, z) : Infinity;
     const p = round.map(([a, b]) => P(X_(a), Z_(b), high(a, b), s === 1 && !T.park ? edgeAt(T, X_(a), Z_(b)) : e)); // larger squares are all on one side
     if (s === 1 && p.some(q => q.e < 0) && p.some(q => q.e >= 0)) { cut(p[0], p[1], p[2], s); cut(p[0], p[2], p[3], s); continue; }
@@ -126,19 +131,19 @@ export function buildMeasured(X) {
     const c = P(x, z, s > 1 ? high(i + s / 2, j + s / 2) : height(x, z));
     p.forEach((a, q) => tri(a, p[(q + 1) % p.length], c, e < 0, s));
   } };
-  draw();
   X.measured = { leaves: leaves.length };
-  if (!T.park) return;
+  if (!T.park) { draw(X.flushWide); return; }
   const fine = new Set(), blockOf = (x, z) => `${Math.floor(x / X.block)},${Math.floor(z / X.block)}`; // blocks with small squares get a second, rough ground, to be seen from afar
   const WHOLE = 256 * U, snap = (x, z) => [fromX + (Math.floor((x - fromX) / WHOLE) + 0.5) * WHOLE, fromZ + (Math.floor((z - fromZ) / WHOLE) + 0.5) * WHOLE]; // the largest square and all that is in its place belong to one block, in every grade: else there are holes where one grade ends and the next begins
   for (const [i, j, s] of leaves) if (s < 256) fine.add(blockOf(...snap(X_(i + s / 2), Z_(j + s / 2))));
-  X.flushWide((_, x, z) => (fine.has(blockOf(x, z)) ? CLOSE : PLAIN), snap);
+  const near = () => X.flushWide((_, x, z) => (fine.has(blockOf(x, z)) ? CLOSE : PLAIN), snap);
+  draw(near); near();
   const grades = [{ corners, name: CLOSE, slack: SLACK[0] }];
   for (const [cells, name] of [[ROUGH_CELLS, ROUGH], [DISTANT_CELLS, DISTANT], [HORIZON_CELLS, HORIZON]]) {
-    leaves = []; corners = new Set(); least = cells;
+    leaves = []; corners = new Corners(); least = cells;
     visit(0, 0, 2 ** top);
-    draw();
-    X.flushWide((_, x, z) => (fine.has(blockOf(x, z)) ? name : null), snap);
+    const coarse = () => X.flushWide((_, x, z) => (fine.has(blockOf(x, z)) ? name : null), snap);
+    draw(coarse); coarse();
     grades.push({ corners, name, slack: SLACK[grades.length] });
   }
   // Where two grades meet, their edges are not equally high, up to several metres on a cliff, and the sky came through. So the higher edge has a skirt that hangs down to the lower one.

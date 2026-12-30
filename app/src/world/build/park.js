@@ -9,6 +9,7 @@ import { FIELD } from '../../physics/east.js';
 import { ROCKIES_FROM } from '../../physics/rockies.js';
 import { buildRockies, rockyGrass, rockyLook } from './rockies.js';
 export { createStreams } from '../../render/streams.js';
+export { SQUARES } from '../../../data/park-squares.js';
 import { waymarks } from './waymarks.js';
 import { trailMark } from '../trail-marks.js';
 import { buildRidge, floorOf, FROM, trailOf, whiten } from './ridge.js';

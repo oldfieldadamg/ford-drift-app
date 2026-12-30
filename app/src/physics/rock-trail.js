@@ -7,11 +7,16 @@ import { clamp } from './util.js';
 const METRE = 10.17, HALF = 5.6, LANE = 8, WIDE = [325, 145]; // HALF: how far to each side the rock is drawn finely. LANE: width of the trail itself. WIDE: size of the map
 const ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, between = (s, a, b, over = 3) => ease((s - a) / over) * ease((b - s) / over);
 export const chance = (i, j, k = 0) => { const v = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return v - Math.floor(v); };
-/** Smooth noise, -1 to 1, one bump about every 2 units. */
+/** Smooth noise, -1 to 1, one bump about every 2 units. Whoever draws the ground asks for one place after the other, mostly between the same four numbers as before: they are kept for each k. */
 export function noise(x, y, k = 0) {
-  const i = Math.floor(x), j = Math.floor(y), u = ease(x - i), v = ease(y - j);
-  return ((chance(i, j, k) * (1 - u) + chance(i + 1, j, k) * u) * (1 - v) + (chance(i, j + 1, k) * (1 - u) + chance(i + 1, j + 1, k) * u) * v) * 2 - 1;
+  const i = Math.floor(x), j = Math.floor(y), u = ease(x - i), v = ease(y - j), q = (k & 255) * 7;
+  if (cells[q] !== i || cells[q + 1] !== j || cells[q + 2] !== k) {
+    cells[q] = i; cells[q + 1] = j; cells[q + 2] = k;
+    cells[q + 3] = chance(i, j, k); cells[q + 4] = chance(i + 1, j, k); cells[q + 5] = chance(i, j + 1, k); cells[q + 6] = chance(i + 1, j + 1, k);
+  }
+  return ((cells[q + 3] * (1 - u) + cells[q + 4] * u) * (1 - v) + (cells[q + 5] * (1 - u) + cells[q + 6] * u) * v) * 2 - 1;
 }
+const cells = new Float64Array(256 * 7).fill(NaN);
 
 const START = [50, 50], WAY = [[24], [44, 38], [8], [23, -76], [34], [14, 98], [20], [30, -62], [27], [22, 48], [16]]; // [metres] straight on, or [radius, degrees], more than 0 turns right
 /** What lies where: { id, from, to }. For boards, tests and the look. */

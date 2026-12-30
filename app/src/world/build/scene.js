@@ -47,7 +47,7 @@ import { addUrban } from './urban.js';
  *   city     which of the solid things are the city's that `country` leaves out, woods: [[x, y, r]] the trees it brings; both for tools/venues.mjs
  *   crowd    [[x, y]] where there are people, for the sound; people: each of them, see people.js
  */
-export function buildWorld({ key, track: T, pad, zones = false, woods = false, groves = false, dressed = false, guests = [], countryside, block = T.dem ? 2000 : T.circuit ? 960 : T.survey ? 900 : 1300 }) {
+export function buildWorld({ key, track: T, pad, zones = false, woods = false, groves = false, dressed = false, guests = [], countryside, asked, block = T.dem ? 2000 : T.circuit ? 960 : T.survey ? 900 : 1300 }) {
  const place=dressed&&dressed.country,look=place&&countryside.LOOK[place],E=look?{...THEMES[T.theme],...look}:THEMES[T.theme],n=T.pts.length,hw=T.width/2,rnd=mulberry(key.length*9973+n);
  const areaK=clamp(T.ww*T.wh/(3600*2600),1,4),mk=Math.max(1,Math.hypot(T.ww,T.wh)/2/4300);
  const rec={b:[],c:[],concrete:[],off:0},main=new MeshB(rec),mFR=new MeshB(),mDH=new MeshB(),mArch=new MeshB(),mGLH=new MeshB(),mLow=new MeshB();
@@ -68,7 +68,7 @@ export function buildWorld({ key, track: T, pad, zones = false, woods = false, g
  const flushWide=(layer,snap)=>{chunks.add(main.a,null,layer,snap);main.a.length=0;};
  // each forest tree twice: as it is, and with few triangles for when it is far away
  const flushTrees=()=>{chunks.add(main.a,null,()=>TREES);chunks.add(mLow.a,null,()=>FAR_TREES);main.a.length=mLow.a.length=0;};
- const X={chunks,dressed,look,grove:place&&countryside.GROVES[place],T,TG,E,sim,pad,zones,rec,main,mFR,mDH,mArch,mGLH,mLow,rnd,at,yawOf,facing,onRoad,farFromTrack,clearRect,hw,n,areaK,mk,dirt,asp,block,flushWide,flushTrees,
+ const X={chunks,asked,dressed,look,grove:place&&countryside.GROVES[place],T,TG,E,sim,pad,zones,rec,main,mFR,mDH,mArch,mGLH,mLow,rnd,at,yawOf,facing,onRoad,farFromTrack,clearRect,hw,n,areaK,mk,dirt,asp,block,flushWide,flushTrees,
   gs:null,crowd:[],cap:[],loose:[],shapes:new Map(),cones:[],walls:[],trunks:[],people:[],woods,trees:[],groves:gaps&&groves,planted:[]};
  Object.assign(X,createPeople(X));
  const solids=()=>({b:rec.b.slice(),c:rec.c.slice(),...(rec.concrete.length&&{concrete:rec.concrete})});
