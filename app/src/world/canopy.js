@@ -25,7 +25,7 @@ float sunThrough(vec3 place, float high, bool single) {
 }
 `;
 /** For the light of three.js in a fragment shader: the sun times what comes through. */
-export const throughCanopy = (shader, chunk, factor) => { shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'float directSun = 1.0;\nvoid main() {').replace('#include <lights_fragment_begin>', chunk.replace(/getDirectionalLightInfo\(.*\);/, call => `${call}\n{ directSun = ${factor}; } directLight.color *= directSun;`)); };
+export const throughCanopy = (shader, chunk, factor) => { shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_begin>', chunk.replace(/getDirectionalLightInfo\(.*\);/, call => `${call}\ndirectLight.color *= ${factor};`)); };
 
 const NARROW = new Set(['cedar', 'young', 'pine', 'spruce', 'aspen', 'snag', 'sugi', 'darkspruce', 'larch', 'birch', 'bamboo', 'loblolly', 'youngpine', 'tuliptree', 'sweetgum', 'eucalyptus', 'scotspine', 'whitepine', 'bluespruce', 'douglasfir', 'hemlock', 'ponderosa', 'youngfir', 'oldfir']);
 const NONE = { sun() {}, update() { CAR_SUN.value = 1; CANOPY.uWoods.value = CANOPY.uShaded.value = 0; }, dispose() {} };

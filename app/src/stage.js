@@ -35,7 +35,6 @@ import { filesFor } from './core/choose.js';
 import { sceneryOf, themeOf } from './core/venue-files.js';
 import { createEndless } from './world/endless-door.js';
 import { createTrack, trackMaterials } from './world/track.js';
-import { createLab } from './world/lab.js';
 import { AIR, METRE, mistOf, reliefOf } from './world/air.js';
 import { CAR_SUN } from './world/canopy.js';
 import { lampPower, skyFor } from './world/weather.js';
@@ -45,7 +44,6 @@ import { createWildDoor } from './wildlife/door.js';
 /** scenery: from loadScenery(). */
 export function createStage(canvas, scenery) {
   const renderer = createRenderer(canvas), rain = createRain(canvas), surfaces = createSurfaces(), materials = trackMaterials(surfaces, scenery);
-  const lab = createLab(renderer.gl); globalThis.labNow = lab;
   const cover = createCover(), leaves = createLeaves(), marks = createMarks(), earth = createEarth(surfaces.ruts, cover), smoke = createSmoke(cover), kinds = carMaterials(null, true), life = createLife(surfaces.shape), cockpit = createCockpit(renderer.cabin, undefined, cabinFiles), stance = createStance(), contact = createContact(), flex = createFlex(), rubber = createRubber(marks.add), guide = createGuideLine(), towing = createTowing(), towed = createContact(), dust = createBlowingDust(), hollows = createHollows(surfaces, SOIL_LOOKS, soilShown);
   let begin; // called with the first picture
   let drawn = 0, gathered = false, mirrored = () => {}; // pictures since the light has changed
@@ -105,7 +103,7 @@ export function createStage(canvas, scenery) {
     setLight(sim, weather) {
       const theme = themeOf(place, sim.track.theme), sky = skyFor(theme, weather), env = renderer.setSky(sky);
       photographed = theme.photos; surfaces.photos.snowFrom.value = theme.snowFrom || 1e9; surfaces.photos.snowTo.value = theme.snowTo || 1e9;
-      drawn = 0; weatherNow = weather; lab.sky(sky);
+      drawn = 0; weatherNow = weather;
       cockpit.light(sky, env);
       wet = weather.sky === 'rain';
       outside = { sky, env, wet };
@@ -216,7 +214,6 @@ export function createStage(canvas, scenery) {
       surfaces.lamps(Math.max(lamps, gloom), pose, state.car.len, shown?.meta.dims, !still && (state.braking || state.cd > 0), sim.params.kit?.on.includes('bar'), towing.behind(pose));
       if (state.rope && !rope) { rope = {}; import('./render/accessories/rope.js').then(m => { rope = m.createRope(kinds); renderer.scene.add(rope.group); }).catch(e => { rope = undefined; console.info('No rope', e); }); }
       rope?.update?.(state.rope, state.car.id, car.inner);
-      lab.update(track, sim.track, track.objects, pose, lamps);
       surfaces.detail(opts.detail !== false);
       const wanted = opts.detail !== false && opts.photos !== false;
       if (wanted) loadPhotos(surfaces.photos, photographed);

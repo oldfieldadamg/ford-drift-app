@@ -2,7 +2,6 @@
 import { DoubleSide, MeshLambertMaterial, MeshStandardMaterial, ShaderChunk, Vector2, Vector3, Vector4 } from 'three';
 import { STEP } from './build/chunks.js';
 import { AIR, AIR_HEAD } from './air.js';
-import { LAB, LAB_HEAD } from './lab.js';
 import { CANOPY, CANOPY_HEAD, throughCanopy } from './canopy.js';
 import { CROWN } from './crown.js';
 import { grain } from './grain.js';
@@ -31,9 +30,7 @@ float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 // 1 on a line of this width at every whole number of v; fades out where the lines get too fine to draw
 float lines(float v, float width) { float w = fwidth(v), d = abs(fract(v - 0.5) - 0.5); return (1.0 - smoothstep(width, width + w * 1.5, d)) * (1.0 - smoothstep(0.25, 0.6, w)); }
 float dots() { return fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5); }
-${CANOPY_HEAD}${AIR_HEAD}${LAB_HEAD}
-float rubber = 0.0;
-`;
+${CANOPY_HEAD}${AIR_HEAD}`;
 // What moves: spectators, see person-shader.js; trees sway; flag cloth ripples from its pole.
 const MOVE = `#include <begin_vertex>
 vFlash = 0.0;
@@ -148,13 +145,6 @@ ${PHOTO_LOOK}
   float mid = 1.0 / (1.0 + dist * 0.004), crack = (1.0 - smoothstep(0.0, 0.012, abs(wide.r - 0.5))) * step(0.1, sin(at.x * 0.0021) * sin(at.y * 0.0017));
   base *= pictured ? shown * (0.84 + 0.32 * wide.r) : vec3(0.84 + 0.32 * wide.r + 0.5 * (fine.g - 0.5) + 0.3 * smoothstep(0.93, 1.0, fine.g));
   base *= 1.0 - 0.4 * crack * mid;
-  if (uRubOn > 0.0) {
-   vec4 rub = texture2D(uRub, (vPlace.xz - uRubAt.xy) * uRubAt.z); float across = rub.g * uRubAt.w; vec2 slow = vPlace.xz / 2600.0;
-   float streak = texture2D(uGrain, vec2(across / 60.0, slow.x + slow.y), -1.0).r * 0.55 + texture2D(uGrain, vec2(across / 23.0 + 0.3, slow.x - slow.y), -1.0).r * 0.45, blot = texture2D(uGrain, vPlace.xz / 1500.0).r;
-   rubber = clamp(rub.r * (0.45 + 1.2 * smoothstep(0.32, 0.68, streak)) * (0.6 + 0.8 * blot), 0.0, 1.0) * uRubOn;
-   float grit = (1.0 - rub.r) * smoothstep(0.35, 0.7, streak * 0.5 + blot * 0.5); // dust beside the line
-   base = mix(base * mix(vec3(1.0), vec3(1.2, 1.17, 1.1), grit * 0.7 * uRubOn), base * vec3(0.4, 0.41, 0.43), rubber * 0.95);
-  }
  } else if (is(8.0)) base = mix(base, vec3(0.24), 0.5 * smoothstep(0.7, 1.0, (pictured ? clamp(1.7 - 1.3 * shown.g, 0.0, 1.0) : fine.g) * 0.45 + wide.r * 0.55)) * (pictured ? mix(vec3(0.95), shown, 0.6) : vec3(0.88 + 0.14 * fine.g)); // worn paint
  else if (is(7.0)) { // concrete, in slabs, with streaks from the rain on walls
   base *= pictured ? shown : vec3(0.9 + 0.14 * fine.g);
@@ -201,7 +191,7 @@ ${PHOTO_LOOK}
 #endif
 `;
 const ROUGH = `
-roughnessFactor = is(4.0) ? 0.12 : is(10.0) ? 0.4 : is(12.0) ? mix(mix(0.9, 0.7 - 0.1 * rubber, uSheen), 0.36, wetness) : is(11.0) ? mix(mix(1.0, 0.45, max(wetness, slick)), 0.24, goo) : 0.85;
+roughnessFactor = is(4.0) ? 0.12 : is(10.0) ? 0.4 : is(12.0) ? mix(0.9, 0.36, wetness) : is(11.0) ? mix(mix(1.0, 0.45, max(wetness, slick)), 0.24, goo) : 0.85;
 `;
 // The live game's shapes point their normals outwards but not their corners in order, so face the camera instead.
 const NORMAL = `
@@ -215,8 +205,8 @@ const LIGHT = `
 outgoingLight *= 1.0 - 0.16 * deepShade; // less of the sky is seen there, too
 if (uLamp > 0.0) {
  vec3 ray = vPlace - uLampAt; float d = length(ray); ray /= max(d, 0.01); float c = dot(ray, uLampTo);
+ float beam = smoothstep(0.8, 0.95, c) + 0.25 * smoothstep(0.35, 0.8, c) * step(d, 260.0);
  vec3 up = inverseTransformDirection(normal, viewMatrix);
- float beam = (smoothstep(0.8, 0.95, c) + 0.25 * smoothstep(0.35, 0.8, c) * step(d, 260.0)) * beamReaches(vPlace, up);
  outgoingLight += diffuseColor.rgb * vec3(1.0, 0.93, 0.8) * beam / (1.0 + pow(d / 650.0, 2.0)) * (0.35 + 0.65 * max(dot(up, -ray), 0.0)) * uLamp * (1.3 + 1.6 * smoothstep(20.0, 260.0, d));
  if (uBar > 0.0) { // a light bar on the roof: wide, flat, and with five times the light of high beams straight ahead, so half as bright only 2.3 times as far away
   ray = vPlace - uLampAt; ray.y -= 15.0; d = length(ray); ray /= max(d, 0.01);
@@ -234,13 +224,6 @@ if (is(4.0) || is(10.0) || max(wetness, goo) > 0.0) {
  outgoingLight += uSkyLight * wetness * (0.03 + 0.2 * edge) * (1.0 - uMirror) + seen * goo * (0.02 + 0.3 * edge);
 }
 outgoingLight += vFlash;
-if (uPostOn > 0.0 && !(is(11.0) || is(12.0) || is(8.0))) outgoingLight += postLight(vPlace, inverseTransformDirection(normal, viewMatrix), normalize(cameraPosition - vPlace), diffuseColor.rgb, 0.0);
-if (uSheen > 0.0 && (is(12.0) || is(8.0))) { // asphalt seen flat mirrors the sky above the horizon
- vec3 eye = normalize(vPlace - cameraPosition), n = inverseTransformDirection(normal, viewMatrix); float flat1 = 1.0 - clamp(dot(vec3(0.0, 1.0, 0.0), -eye), 0.0, 1.0);
- float sky1 = pow(flat1, 7.0) * (0.2 + 0.16 * rubber) * uSheen; outgoingLight = outgoingLight * (1.0 - 0.5 * sky1) + uHaze * sky1;
- vec3 h = normalize(uFarSun - eye); float up = max(dot(n, h), 0.0); // the sun's long glitter on worn stones
- outgoingLight += uSunCol * (1.0 - uNight) * uSheen * pow(up, 60.0) * pow(flat1, 3.0) * (0.1 + 0.1 * rubber) * directSun;
-}
 #ifndef USE_MAP
 vec3 from = vPlace - uLampAt;
 if (dot(from, from) < 28900.0) { // Around the player's car: hardly any light gets under it, and its tail lamps shine on the road.
@@ -297,7 +280,7 @@ export function createSurfaces({ cabin } = {}) {
   const make = (map, people, still, ruts, soft) => { // still: 'LAND' and maybe 'SOLID', for land.js. soft: 'ground' that can have holes, or the 'net' in them
     const m = new MeshStandardMaterial({ map: map || null, side: DoubleSide, shadowSide: DoubleSide, roughness: 0.85 });
     m.onBeforeCompile = shader => {
-      Object.assign(shader.uniforms, uniforms, LAB, people, ruts && { uSoftAt: hollow.uSoftAt }, soft && hollow);
+      Object.assign(shader.uniforms, uniforms, people, ruts && { uSoftAt: hollow.uSoftAt }, soft && hollow);
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', '#include <common>\nvarying vec3 vPlace; varying float vFlash; uniform float uTime, uMood, uPace, uRise; uniform vec3 uCar;\n#ifndef USE_MAP\nvarying vec4 vTint; varying float vTrail;\n#endif\n#ifdef PEOPLE\n' + PERSON + '\n#else\nattribute float phase;\n#ifndef USE_MAP\nattribute vec4 tint;\n#endif\n#endif')
         .replace('#include <beginnormal_vertex>', PERSON_MOVES)
@@ -319,7 +302,7 @@ vPlace = (modelMatrix * place).xyz;`);
         .replace('#include <normal_fragment_begin>', NORMAL)
         .replace('#include <opaque_fragment>', LIGHT + '#include <opaque_fragment>');
       shader.fragmentShader = shader.fragmentShader.replace('#include <fog_fragment>', WET_LOOK + HAZE);
-      throughCanopy(shader, ShaderChunk.lights_fragment_begin, 'sunThrough(vPlace, 0.0, vViewPosition.z < 900.0) * underClouds(vPlace) * scenerySun(vPlace, inverseTransformDirection(normalize(vNormal) * (dot(normalize(vNormal), normalize(vViewPosition)) < 0.0 ? -1.0 : 1.0), viewMatrix))');
+      throughCanopy(shader, ShaderChunk.lights_fragment_begin, 'sunThrough(vPlace, 0.0, vViewPosition.z < 900.0) * underClouds(vPlace)');
     };
     if (ruts) {
       const before = m.onBeforeCompile;
@@ -364,7 +347,7 @@ vPlace = (modelMatrix * place).xyz;`);
   function trees(texture, own, what) {
     const m = new MeshLambertMaterial({ side: DoubleSide }), near = what === 'NEAR'; // leaves lie over each other many times and each layer is worked out, so without the mirror light of the other surfaces
     m.onBeforeCompile = shader => {
-      Object.assign(shader.uniforms, uniforms, LAB, { uTrees: { value: texture }, ...own });
+      Object.assign(shader.uniforms, uniforms, { uTrees: { value: texture }, ...own });
       shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPlace; varying float vFlash; uniform float uTime; uniform vec3 uCar, uSunWay;' + CROWN + TREE_HEAD)
         .replace('#include <color_vertex>', '').replace('#include <begin_vertex>', TREE_MOVE)
         .replace('#include <fog_vertex>', `#include <fog_vertex>\n${near ? 'vPlace = (batchingMatrix * vec4(transformed, 1.0)).xyz;' : 'vPlace = transformed;'}`);
@@ -372,7 +355,7 @@ vPlace = (modelMatrix * place).xyz;`);
         .replace('#include <color_fragment>', TREE_LOOK)
         .replace('#include <normal_fragment_begin>', TREE_NORMAL).replace('#include <opaque_fragment>', TREE_GLOW + LIGHT.replace('#ifndef USE_MAP', '#if 0') + '#include <opaque_fragment>');
       shader.fragmentShader = shader.fragmentShader.replace('#include <fog_fragment>', HAZE);
-      throughCanopy(shader, ShaderChunk.lights_fragment_begin, '(sunny = sunThrough(vPlace, vHigh, false) * through * underClouds(vPlace) * scenerySun(vPlace, vec3(0.0, 1.0, 0.0)))');
+      throughCanopy(shader, ShaderChunk.lights_fragment_begin, '(sunny = sunThrough(vPlace, vHigh, false) * through * underClouds(vPlace))');
     };
     m.defines = what ? { [what]: '' } : {};
     m.customProgramCacheKey = () => 'trees';
