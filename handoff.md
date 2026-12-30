@@ -15,7 +15,8 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 
 - Drift grip, factory set-up and alignment sliders (`claude/project-thread-877kah`, `j4ydiv`, `l0id4v`); the BEAMS coupe spins in Drift (Adam, Dec 30), looked at in the thread on AE86 grip.
 - Tandem (`j9wfap`), drift zones with Irwindale (`ow8w11`), two Dark Horses (`hfadhh`), smoke and skid marks (`iddwa8`), driver (`stypd4`), damage while driving (`hxqnjt`). Each branch has its own notes in `docs/`.
-- A card asks Adam whether 21 old test pages may go from `main`.
+- 21 old test pages were removed from `main` on Dec 30 (459d238e); their last state is in bb005386.
+- Not run yet for 7.0: `cockpit`, `replay`, `report`, `workshop`, `builder`, `screens`, and every car and track one by one. They are due before a release.
 - The SHOP's prices, whether Simple is enough, and whether locked sliders are welcome.
 
 ## Next
