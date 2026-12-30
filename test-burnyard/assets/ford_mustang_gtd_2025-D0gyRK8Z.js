@@ -1,0 +1,1 @@
+var e=new URL(`ford_mustang_gtd_2025-D3KcPPG2.webp`,import.meta.url).href;export{e as default};

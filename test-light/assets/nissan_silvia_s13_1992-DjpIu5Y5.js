@@ -1,0 +1,1 @@
+var e=new URL(`nissan_silvia_s13_1992-BfQvPVxg.shade`,import.meta.url).href;export{e as default};

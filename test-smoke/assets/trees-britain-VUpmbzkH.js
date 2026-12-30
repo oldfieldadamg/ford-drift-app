@@ -1,0 +1,1 @@
+var e=new URL(`trees-britain-7fykR1aK.webp`,import.meta.url).href;export{e as default};
