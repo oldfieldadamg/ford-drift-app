@@ -5,6 +5,7 @@ import { createAwake } from './awake.js';
 import { cabinNoise } from './cabin.js';
 import { ENGINES, engineOf, readSound, rpmPoints } from './engines.js';
 import { engineLoop, seamless } from './loops.js';
+import { hurtOff } from '../physics/hurt.js';
 import { createCrowd, createRevs, revTest, squeal } from './revs.js';
 import { createShifts, simulated } from './simulated.js';
 import { createSurround } from './surround.js';
@@ -145,17 +146,20 @@ export function createSound(opts, page = window, onSlow = () => {}) {
   const volume = (key, or) => { const v = opts()[key]; return Number.isFinite(+v) && v != null ? Math.max(0, +v) : or; };
   const glide = (param, value, secs = 0.05) => param.setTargetAtTime(value, ctx.currentTime, secs);
 
-  function mix(nitro, seat = false) {
+  let still = false; // a crash has stopped the engine
+  function mix(nitro, seat = false, off = false) {
+    if (still && !off) clip('start');
+    still = off;
     if (motor) {
       motor.drive(revs.rpm, pedal, spark || revs.cut, seat);
-      glide(node.motor.gain, volume('eng', 1));
+      glide(node.motor.gain, off ? 0 : volume('eng', 1));
       spark = false;
     }
     if (!voices) return;
     const m = revs.mix(nitro);
     for (const side of ['on', 'off']) voices[side].forEach(({ s, g }, i) => { const [gain, rate] = m[side][i]; glide(g.gain, gain, 0.025); glide(s.playbackRate, rate, 0.025); });
     glide(node.tone.frequency, m.tone);
-    glide(node.bus.gain, m.bus * volume('eng', 1));
+    glide(node.bus.gain, off ? 0 : m.bus * volume('eng', 1));
     glide(node.whineWave.frequency, m.whine.hz, 0.02);
     glide(node.whineFilter.frequency, m.whine.hz * 2, 0.02);
     glide(node.whine.gain, m.whine.gain, 0.03);
@@ -234,7 +238,7 @@ export function createSound(opts, page = window, onSlow = () => {}) {
       gate(true);
       if (!ctx) return;
       if (starter && (voices || motor)) { starter = false; clip('start'); }
-      mix(state.boosting, seat);
+      mix(state.boosting, seat, hurtOff(state.hurt));
       const { id } = state.car || {}, tyres = volume('skid', 1);
       around.seat(seat ? id ?? '' : undefined);
       if (seat) around.drive(cabinNoise(state, id, SOILS, revs.share, pedal), tyres);

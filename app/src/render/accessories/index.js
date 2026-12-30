@@ -28,16 +28,18 @@ export function shapeOf(id, on, open = 0, draws = () => true) {
   return s.done();
 }
 
+/** Does a triangle come off? corners: three times [x, y, z] in game units, panel: is it painted. undefined if nothing does. */
+export function comesOff(id, on) {
+  const boxes = on.flatMap(k => OFF[id]?.[k] || []).map(b => b.map(v => (v === true ? v : v * UNIT)));
+  return boxes.length ? (corners, panel) => boxes.some(([x0, x1, y0, y1, z0, z1, all]) => (all || !panel) && corners.every(([x, y, z]) => x >= x0 && x <= x1 && y >= y0 && y <= y1 && Math.abs(z) >= z0 && Math.abs(z) <= z1)) : undefined;
+}
 /** For partGeometry(): may this triangle of the body stay? undefined if all may. */
 export function without(model, id, on, name = 'body') {
-  const boxes = on.flatMap(k => OFF[id]?.[k] || []).map(b => b.map(v => (v === true ? v : v * UNIT)));
-  if (!boxes.length) return undefined;
+  const off = comesOff(id, on);
+  if (!off) return undefined;
   const part = model.meta.parts.find(p => p.name === name), pos = new Int16Array(model.buffer, part.pos, part.v * 3), index = new Uint32Array(model.buffer, part.idx, part.t * 3), kind = new Uint8Array(model.buffer, part.mat, part.v);
   const at = (k, axis) => pos[k * 3 + axis] * part.sc + part.c[axis];
-  return t => {
-    const panel = kind[index[t * 3]] === PAINT;
-    return !boxes.some(([x0, x1, y0, y1, z0, z1, all]) => (all || !panel) && [0, 1, 2].every(n => { const k = index[t * 3 + n], x = at(k, 0), y = at(k, 1), z = Math.abs(at(k, 2)); return x >= x0 && x <= x1 && y >= y0 && y <= y1 && z >= z0 && z <= z1; }));
-  };
+  return t => !off([0, 1, 2].map(n => [0, 1, 2].map(a => at(index[t * 3 + n], a))), kind[index[t * 3]] === PAINT);
 }
 
 /** Geometry in the scale of the model's body, so that place() puts it there and its material knows where on the truck a point is. */

@@ -4,6 +4,7 @@ import { CRAWLERS, createCrawler, shod } from './crawler.js';
 import { v27Collide } from './collide.js';
 import { v4pState } from './drivetrain.js';
 import { engBurst, shakeView, toast, v26Sub } from './events.js';
+import { LANDS, blow, pressed } from './hurt.js';
 import { conesStep } from './pad.js';
 import { v26Step } from './score.js';
 import { FEAT, V48_LIQ, terrainAt, v48LiqStep } from './terrain.js';
@@ -241,7 +242,8 @@ export function crawlStep(sim, c, T, dt) {
   const tread = sim.P.kit?.loose || 1;
   s.grip = (T.rocks ? ROCK : T.ground ? DIRT : DIRT * tread) * v26WxGrip(sim, c, on, true) * (c.liq ? V48_LIQ[c.liq].grip : 1);
   const lock = truck.lock * Math.PI / 180, useful = Math.min(lock, Math.atan(base * s.grip * 9.81 / Math.max(v * v, 0.1)) + PAST);
-  const angle = c.steer * (sim.save.opts.sss === false ? lock : useful + (lock - useful) * Math.abs(c.steer)); // full steering is full lock at every speed, as in a real truck; half of it stays near what the tyres can use
+  s.drags = c.hurt?.drag;
+  const angle = (c.hurt ? (c.hurt.toe[0] + c.hurt.toe[1]) / 2 : 0) + c.steer * (sim.save.opts.sss === false ? lock : useful + (lock - useful) * Math.abs(c.steer)); // full steering is full lock at every speed, as in a real truck; half of it stays near what the tyres can use
   s.manual = sim.save.opts.gears === 'manual';
   s.free = !!truck.loose && low.range === 'low' && Math.abs(v) < 8.9; // the front anti-roll bar, up to 20 mph
   const n = Math.max(1, Math.round(dt * RATE));
@@ -300,6 +302,8 @@ function feel(sim, c, T, s, low, dt) {
   low.scraped = Math.max(0, low.scraped - dt);
   if (s.knock > 0.25 && !low.scraped) { low.scraped = 0.3; engBurst(sim, 140 + sim.env.random() * 90, 0.9, 0.16, Math.min(0.9, s.knock * 0.5)); shakeView(sim, (s.knock - 1) * 0.2); }
   s.knock = 0;
+  pressed(sim, c, s.hubs.map(h => h.over), Math.max(...s.hubs.map(h => h.load)) / (s.truck.mass * 9.81 / 4), LANDS.takes.low, s.belly); s.hubs.forEach(h => { h.over = 0; }); s.belly = 0;
+  if (s.blow.v > 0 && (low.blown = (low.blown || 0) + dt) > 0.06) { blow(sim, s.blow.n, s.blow.way); s.blow = { v: 0 }; low.blown = 0; } // the hardest corner of those that come down together
   if (c.tow) towed(sim, c, low, dt);
   const lost = !!s.truck.lockers[low.lockers] && Math.abs(s.speed()) < 0.2 && s.hubs.some(h => h.slip > 1.5); // a wheel turns in the air and the truck does not move
   low.lost = lost ? low.lost + dt : 0;

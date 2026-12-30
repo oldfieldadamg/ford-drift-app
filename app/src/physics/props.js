@@ -1,5 +1,5 @@
 // Things that can be knocked over: signs, tyre stacks, hay bales, flags.
-import { v27Circles, v27Contact, v27HitFx } from './collide.js';
+import { strike, v27Circles, v27Contact, v27HitFx } from './collide.js';
 import { givesWay, standAgain, wreck } from './smash.js';
 import { ONE_G, elevAt } from './terrain.js';
 import { v30WallHit } from './touge.js';
@@ -58,7 +58,7 @@ function v28HitCar(sim,o,p,player,c,T){ // one car (player or bot) against one o
   else{const dx=p.x-px,dy=p.y-py,d=Math.hypot(dx,dy);pen=r+D.r-d;if(pen<=0)continue;nx=d>1e-3?dx/d:1;ny=d>1e-3?dy/d:0;cx=px+nx*r;cy=py+ny*r;}
   const wp=mc/(mc+D.m),wc=D.m/(mc+D.m);p.x+=nx*pen*wp;p.y+=ny*pen*wp;o.x-=nx*pen*wc;o.y-=ny*pen*wc;
   const ox=cx-p.x,oy=cy-p.y,om=-p.w; // object point velocity (w is in the yaw sense, i.e. clockwise-positive)
-  const pvx=p.vx-om*oy,pvy=p.vy+om*ox,av=o.av||0,cvx=o.vx-av*ry,cvy=o.vy+av*rx,vn=(cvx-pvx)*nx+(cvy-pvy)*ny;if(vn<=0)continue;
+  const pvx=p.vx-om*oy,pvy=p.vy+om*ox,av=o.av||0,cvx=o.vx-av*ry,cvy=o.vy+av*rx,vn=(cvx-pvx)*nx+(cvy-pvy)*ny;if(vn<=0)continue;if(player&&D.m>=40&&!sim.as48)strike(o,[o.vx,o.vy,av],-nx,-ny,rx,ry,box||{t:0,x:p.x,z:p.y,r:D.r},{kg:D.m,moves:[p.vx,p.vy]});
   if(!sim.as48&&wreck&&(D.kind||D.snap)&&!wreck.SHOVED.has(D.kind)&&vn>12){p.dir=Math.atan2(ny,nx);if(wreck.wrecked(sim,player?c:sim.G,T,p,vn)){if(player&&!p.hit)c.propsHit=(c.propsHit||0)+1;p.hit=true;return Math.max(worst,vn*Math.min(1,D.m/400));}} // from here on it is one of the bodies of wreck.js
   const I=D.I||D.m*D.r*D.r*0.5,rn=ox*ny-oy*nx,j=(1+D.e)*vn/(1/mc+1/D.m+rn*rn/I);
   const jit=D.tip&&D.shape!=='b'?(sim.env.random()-.5)*vn*0.25:0;

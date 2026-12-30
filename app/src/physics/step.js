@@ -19,6 +19,7 @@ import { slidesOf, smokeAt, smokeOf } from './smoke.js';
 import { bank, v26Land, v26Step, v26TakeOff, v26Weather } from './score.js';
 import { looseGround } from './dirt.js';
 import { latLimit } from './grip.js';
+import { hurtInput, hurtStep } from './hurt.js';
 import { finishSession } from './session.js';
 import { FEAT, ONE_G, V48_LIQ, elevAt, jumpG, terrainAt, v48LiqStep, v48Pop } from './terrain.js';
 import { trackQuery } from './track.js';
@@ -33,8 +34,9 @@ import { wadeHigh } from './wading.js';
 import { v26Grip } from './weather.js';
 
 export function readInput(sim){
- const i=sim.env.input();
+ let i=sim.env.input();
  if(sim.mode!=='play'||!sim.G){sim.V37.thr=i.throttle;return i;}
+ if(sim.G.hurt)i=hurtInput(sim.G.hurt,i); // after a crash: hurt.js
  const roof=sim.G.ro&&sim.G.ro.full;
  if(roof&&sim.G.ro.ph){i.throttle=0;i.brake=0;i.steer=0;i.hand=false;i.boost=false;}
  sim.V37.thr=i.throttle;
@@ -45,6 +47,7 @@ export function readInput(sim){
 }
 export function step(sim,dt){
  const c=sim.G,T=sim.TRACK_DEFS[c.track];
+ if(c.hurt)hurtStep(sim,c,dt);
  if(c.low){if(c.low.ask)tryRange(sim,c,T);breathe(c,dt);if(crawls(c,T)){crawlStep(sim,c,T,dt);v26Weather(sim,c);return;}}
  const own={grip:sim.P.grip,hbGrip:sim.P.hbGrip},manual=!c.dg&&vtcManual(sim,c);
  const lq=c.air?null:c.liq?V48_LIQ[c.liq]:c.water?.in&&!c.crawl?V48_LIQ.water:null;if(lq){sim.P.grip*=lq.grip;sim.P.hbGrip*=lq.grip;}

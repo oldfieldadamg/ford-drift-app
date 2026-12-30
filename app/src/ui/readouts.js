@@ -3,6 +3,7 @@ import { cruised } from '../core/results.js';
 import { clock, lapTime, stageTime } from '../core/format.js';
 import { v4pFt } from '../modes/drag.js';
 import { V39 } from '../modes/tandem.js';
+import { hurtOff } from '../physics/hurt.js';
 import { terrainAt } from '../physics/terrain.js';
 import { tripOf } from '../physics/trip.js';
 import { clamp } from '../physics/util.js';
@@ -107,6 +108,7 @@ export function tachScale(redline) {
 
 /** Revs to show now. shown: the last value, or undefined. engine: what is heard, as a share of the redline. */
 export function revs(state, redline, maxSpeed, shown, dt, engine) {
+  if (hurtOff(state.hurt)) return (shown || 0) * Math.max(0, 1 - dt * 6);
   if (state.crawl) return shown == null ? state.crawl.rpm : shown + (state.crawl.rpm - shown) * Math.min(1, dt * 18);
   const idle = Math.min(900, redline * 0.12), real = state.v4p && state.v4px != null;
   const share = real ? Math.min(state.v4px, 1.01) : engine ?? 0.12 + 0.8 * clamp((state.sp || 0) / (maxSpeed || 800), 0, 1);
