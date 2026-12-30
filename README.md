@@ -53,6 +53,8 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 - **Truck tires** as stiff as Rhyne's formula says, and soft ground that no longer kicks a sliding tire (`docs/tyres.md`, `docs/soft-ground.md`).
 - **Racing line.** It no longer counts downforce twice in dips.
 - **Slow motion after a run** stays even to its end.
+- **Steady view upright.** With the phone upright the close camera keeps one distance instead of moving in and out with the tilt.
+- **Off-road park.** No more holes to the sky in the far cliffs of the Rockies.
 - **Phone test.** Settings, Developer, or `?phonetest`: one tap measures how smoothly the game runs.
 - **Clouds with depth.** They drift, are lit by the sun, and their shade moves over land and cars (`docs/clouds.md`).
 - **Mist in low places**, and lighter haze at dusk. Both can be switched off under Settings, View.
