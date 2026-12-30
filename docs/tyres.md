@@ -89,6 +89,16 @@ At walking speed the friction of tyre rubber hardly depends on how hard it is pr
 
 Adam, Dec 27: "Tire color/texture needs to be worked on, looks fake." It had a blue tint, one even shade and bare sidewalls. Now, after photos of a sports tyre and an all-terrain tyre: a darker neutral grey, a matt tread and a satin sidewall, raised letters 0.9 mm high that catch the light, the tyre's real size and small print, bands of fine ribs, darker towards the rim and lighter where it wears. The names on it, Dearborn RS-R and Dearborn All-Terrain, are our own, not a real maker's. The bead follows the rim: a tyre that is narrow for its rim is stretched, a wide one bulges (`stretches()` in `tyre-size.js`).
 
+## Marks on the road
+
+A mark is as wide as the section width of the tyre that leaves it, on the rim it sits on (Adam, Dec 30): 195 mm behind the AE86, 345 behind the GTD, and another size from the garage changes it, front and back apart. Up to 6.9 every car in Drift left marks 47 cm wide, and outside Drift they had 80% of the tyre's width.
+
+- **Where.** Under the tyres as they are drawn, with the offset of the rim: `feet` of `render/car.js`, which `stage.js` hands to the physics (`c.feet`, for the marks of Drift in `physics/step.js`) and to `render/rubber.js` (outside Drift). Without a picture, as in tests, the physics uses its own places.
+- **Edge.** Only the tread touches the road, about 85% of the section width (`across` in `physics/smoke.js`). So the mark is dark over the tread and fades out from there to the section width (`TREAD` in `render/effects.js`; our own choice).
+- **Left out.** In a slide a mark is really as wide as the patch looks across the way it moves: width x cos(angle) + length x sin(angle). For a 305 mm tyre with a patch 15 cm long that is 330 mm at 40 degrees and 280 at 60, too little to see. The lead car in Tandem and opponents leave no marks.
+
+After a change: `node --test app/test/marks.test.js app/test/road.test.js app/test/replay-film.test.js`; pictures: `node tools/smoke-shots.mjs <folder> --clean --views=marks,chase`.
+
 ## Not in it
 
 - The jeep of the U.S. Army ([AD0632245](https://apps.dtic.mil/sti/pdfs/AD0632245.pdf)) gained far more in dry sand: it pulled 0.12 of its weight at normal pressure and 0.57 to 0.88 with tyres a third flatter. Ours gains only what it no longer loses to the rut.

@@ -44,6 +44,9 @@ export const SETTINGS = [
   { tab: 'view', key: 'detail', or: true, label: 'Detailed surfaces' },
   { tab: 'view', key: 'lush', or: true, label: 'Full forest', now: 'track' },
   { tab: 'view', key: 'shade', or: true, label: 'Shade of the trees' },
+  { tab: 'view', key: 'sceneShade', or: true, label: 'Shadows of buildings and walls' },
+  { tab: 'view', key: 'wornRoad', or: true, label: 'Sun and rubber on the asphalt' },
+  { tab: 'view', key: 'poleLight', or: true, label: 'Street lamps light the cars' },
   { tab: 'view', key: 'puddles', or: true, label: 'Reflections on wet roads' },
   { tab: 'view', key: 'glow', or: true, label: 'Glow and sun rays' },
   { tab: 'view', key: 'clouds', or: true, label: 'Volumetric clouds' },
@@ -77,6 +80,8 @@ export const SETTINGS = [
   { tab: 'sound', key: 'radioShuffle', or: true, label: 'Shuffle the radio', now: 'sound' },
   { tab: 'sound', key: 'musicTrack', or: 'auto', label: 'Built-in song', choices: [['auto', 'All, one after another'], ...SONGS.map((s, i) => [String(i), s.name])], now: 'sound' },
 
+  { tab: 'game', key: 'units', or: 'metric', label: 'Units in the garage and the set-up', choices: [['metric', 'Metric: N/mm, Nm, kg, mm (default)'], ['us', 'US: lb/in, lb-ft, lb, in']] },
+  { tab: 'game', key: 'air', or: 'psi', label: 'Tyre pressure', choices: [['psi', 'psi (default)'], ['bar', 'bar']] },
   { tab: 'game', key: 'fblPost', or: true, label: 'Post my results to the online boards' },
   { tab: 'game', key: 'fctShare', or: true, label: 'Share the tracks I save' },
 

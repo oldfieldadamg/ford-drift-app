@@ -8,7 +8,7 @@ export function v4pShift(sim,dir){
  if(dir>0){if(S.g>=M.N-1)return;const x=S.x;S.g++;S.sh=Math.max(M.shift,0.08);
   const q=!d||d.left==null?null:(x>=0.95?['PERFECT SHIFT','#7fe08a']:x>=0.85?['GOOD SHIFT','#cfe3ff']:['EARLY SHIFT','#ffc83d']);
   if(q){d.shifts.push(x);v26Sub(sim,q[0],q[1],0.7);}}
- else{if(S.g<=0)return;const v=Math.max(0,S.v);if(v/(M.vr[S.g-1]*(c.v4pE.vk||1))>1.05){v26Sub(sim,'TOO FAST TO DOWNSHIFT','#ff8a6a',0.8);return;}S.g--;S.sh=Math.max(M.shift,0.08);}
+ else{if(S.g<=0)return;const v=Math.max(0,S.v,c.v4pE.road||0);if(v/(M.vr[S.g-1]*(c.v4pE.vk||1))>(sim.as48?1.05:1)){v26Sub(sim,'TOO FAST TO DOWNSHIFT','#ff8a6a',0.8);return;}S.g--;S.sh=Math.max(M.shift,0.08);}
  c.gear=S.g+1;
 }
 export function vtcManual(sim,c){c=c||sim.G;if(!c||!c.v4p||!c.v4pS||!c.v4pM)return false;return c.dg?!!c.dg.manual:sim.save.opts.gears==='manual';}

@@ -14,6 +14,7 @@ const MANY = 9000, LOW_SEEN = [1300, 2600]; // on a track with more trees and bu
 const MOVED = 12; // the car has to go this far before that is looked at again
 const SIDE = 600; // squares of the map, so that not every tree has to be asked
 const ROUND_ABOUT = 2600, SECTOR = Math.cos(75 / 57.3), AGAIN = 120, SWUNG = Math.cos(10 / 57.3); // pictures: up to here on all sides (mirrors show as much), further away only ahead of the camera, up to this angle to either side. The graphics card gets them again after so many units or this turn
+const FALLEN = 12; // so many trees that were knocked over are drawn, the last ones
 const CROWN_WIDE = 60; // units: a tree whose trunk is this far behind the camera has no bough in the picture any more
 const JUMP = 400, STRIDE = 20; // units: further than anything drives between two pictures; numbers for each picture
 
@@ -48,7 +49,7 @@ function simpler(geometry) {
   return g.setIndex(new BufferAttribute(new Uint16Array(left), 1));
 }
 
-const NONE = { meshes: [], update() {}, stock() {}, dispose() {} };
+const NONE = { meshes: [], has: () => false, update() {}, stock() {}, find() {}, lay() {}, putBack() {}, dispose() {} };
 const byChance = t => { const v = Math.sin(t.x * 12.9898 + t.z * 78.233) * 43758.5453; return v - Math.floor(v); };
 /** surfaces: from createSurfaces(). growth: from core/growth.js. One for the page; place() for each track. */
 export function createTrees(surfaces, growth) {
@@ -57,7 +58,7 @@ export function createTrees(surfaces, growth) {
   return {
     /** list: from buildWorld().trees: { x, y, z, kind, tall, turn, tint: [r, g, b, grey 0 to 1], bush, seen: units up to which it is drawn }. set: whose kinds these are, see core/growth.js. phone: fewer real shapes. The park, where they stand far apart, does not ask for it. room: where the ground has no end, how many pictures there may be at once; its trees come with stock(). */
     place(list, set = 'trees', phone = false, room = 0) {
-      const files = growth(set), split = SPLIT[set], [full, simple] = split ? (phone ? split.phone : [split.full, split.simple]) : [Math.min(MOST[set] || MOST.others, phone ? MOST.phone : Infinity), 0], most = full + simple, slots = most + SPARE, farthest = split ? WIDE_REACH : REACH;
+      const files = growth(set), split = SPLIT[set], [full, simple] = split ? (phone ? split.phone : [split.full, split.simple]) : [Math.min(MOST[set] || MOST.others, phone ? MOST.phone : Infinity), 0], most = full + simple, slots = most + SPARE, all = slots + FALLEN, farthest = split ? WIDE_REACH : REACH;
       if (!list?.length && !room || !files) return NONE;
       const { kinds } = files.meta;
       const { shapes, near, far, uTreesTo, uTreesSee, uTreesFull, uTreesNow } = known[set] ||= setUp(files);
@@ -66,11 +67,12 @@ export function createTrees(surfaces, growth) {
       pictures.setAttribute('position', new BufferAttribute(new Float32Array([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0]), 3)).setAttribute('normal', new BufferAttribute(new Float32Array(12).fill(0.577), 3)).setIndex([0, 1, 2, 0, 2, 3]);
       Object.entries({ spot: [4, 0], cell: [4, 4], paint: [4, 8], bush: [4, 12], egg: [3, 16] }).forEach(([name, [size, at]]) => pictures.setAttribute(name, new InterleavedBufferAttribute(numbers, size, at)));
       pictures.instanceCount = 0;
-      const away = new Mesh(pictures, far), sum = f => [...shapes.map(s => s.geometry), ...simples].reduce((v, geometry) => v + f(geometry), 0), close = new BatchedMesh(slots, sum(g => g.getAttribute('position').count), sum(g => g.getIndex().count), near);
+      const away = new Mesh(pictures, far), sum = f => [...shapes.map(s => s.geometry), ...simples].reduce((v, geometry) => v + f(geometry), 0), close = new BatchedMesh(all, sum(g => g.getAttribute('position').count), sum(g => g.getIndex().count), near);
       away.frustumCulled = close.frustumCulled = false; away.renderOrder = close.renderOrder = 0.1; // after everything solid: a graphics card skips leaves that are hidden, but cannot skip what leaves hide
       away.matrixAutoUpdate = false; close.sortObjects = false; close.perObjectFrustumCulled = true;
       const placed = shapes.map(({ geometry }) => close.addGeometry(geometry)), plain = simples.map(g => close.addGeometry(g)), m = new Matrix4(), c = new Vector4();
-      for (let i = 0; i < slots; i++) { close.addInstance(placed[0]); close.setVisibleAt(i, false); close.setColorAt(i, new Color()); }
+      for (let i = 0; i < all; i++) { close.addInstance(placed[0]); close.setVisibleAt(i, false); close.setColorAt(i, new Color()); }
+      const felled = new Set(), spot = t => t.x * 1e6 + t.z; // where trees were knocked over: with ground that has no end they are made again, and must not stand there
       const cellOf = v => Math.floor(v / SIDE), key = (i, j) => i * 65536 + j, blocks = new Map(), late = list.length > MANY || room > 0;
       const seenTo = t => t.seen || (t.bush ? (late ? LOW_SEEN[0] + (LOW_SEEN[1] - LOW_SEEN[0]) * byChance(t) : 1e9) : SIGHT[set] ? SIGHT[set] * (0.75 + 0.25 * byChance(t)) : 1e9);
       /** The trees of one square, those that are seen furthest first, as the graphics card wants them. */
@@ -80,11 +82,12 @@ export function createTrees(surfaces, growth) {
           const { wide, high, share } = kinds[of[i]], left = of[i] % 4 / 4, flip = Math.sin(t.turn) < 0, e = shapes[of[i]].egg;
           data.set([t.x, t.y, t.z, t.tall * high, // the picture is a little higher than the tree
             left + (flip ? 0.249 : 0.001), left + (flip ? 0.001 : 0.249), 0.25 + (of[i] >> 2) * 0.375 + 0.375 * (1 - share), wide * 2 / high,
-            ...t.tint, t.bush ? 1 : 0, share, seen, -1e6, e.mid / high, e.half / high, e.wide / high], i * STRIDE);
+            ...t.tint, t.bush ? 1 : 0, share, felled.has(spot(t)) ? 0.01 : seen, -1e6, e.mid / high, e.half / high, e.wide / high], i * STRIDE);
         });
         blocks.set(key(i, j), { x: (i + 0.5) * SIDE, z: (j + 0.5) * SIDE, trees: own.map(([, t]) => t), of, reach: Float32Array.from(own, ([v]) => v), data, born: -1e6, shown: -1 });
       }
       { const squares = new Map(); for (const t of list) { const i = cellOf(t.x), j = cellOf(t.z), k = key(i, j); squares.has(k) ? squares.get(k)[2].push(t) : squares.set(k, [i, j, [t]]); } for (const [, square] of squares) block(...square); }
+      const laid = new Map(), tip = new Matrix4(); let nextLaid = 0; // tree: its place among the fallen
       let seen, sorted, round = 0, now = 0, found = [], reach, whole, was;
       /** Which pictures the graphics card gets: the nearest squares first, because they hide much of what comes after, and of each only the trees that can be seen from here. A square that was not there before comes dot by dot. */
       function order(x, y, ex, ey, wx, wy, jumped) {
@@ -130,19 +133,40 @@ export function createTrees(surfaces, growth) {
           uTreesTo.value = { x: reach, y: reach * BUSHES }; uTreesFull.value = whole;
           for (let q = 0; q < slots; q++) close.setVisibleAt(q, q < found.length && (q < most ? found[q][0] <= reach + MOVED : found[q][0] < reach + MOVED));
         },
+        has: t => blocks.get(key(cellOf(t.x), cellOf(t.z)))?.trees.includes(t),
+        /** The tree whose foot is here, if there is one. */
+        find: (x, z) => blocks.get(key(cellOf(x), cellOf(z)))?.trees.find(t => !t.bush && Math.hypot(t.x - x, t.z - z) < 1),
+        /** One of the trees has broken off: from now on it is where this matrix puts it. */
+        lay(t, where) {
+          let q = laid.get(t);
+          if (q === undefined) {
+            q = slots + nextLaid++ % FALLEN;
+            const kind = picture(t, 0.01);
+            laid.set(t, q); felled.add(spot(t)); seen = undefined;
+            close.setGeometryIdAt(q, placed[kind]); close.setVisibleAt(q, true); close.setColorAt(q, colourOf(t));
+          }
+          if (nextLaid - FALLEN > [...laid.keys()].indexOf(t)) return; // its place has gone to a later one
+          m.copy(where).multiply(tip.makeRotationY(t.turn)).scale({ x: t.tall, y: t.tall, z: t.tall });
+          close.setMatrixAt(q, m);
+        },
+        /** They all stand again. */
+        putBack() { felled.clear(); for (const t of laid.keys()) picture(t); laid.clear(); nextLaid = 0; seen = undefined; for (let q = slots; q < all; q++) close.setVisibleAt(q, false); },
         dispose() { pictures.dispose(); close.dispose(); },
       };
+      /** Up to where the picture of a tree is seen; without it as at first. Returns its kind. */
+      function picture(t, to) { const b = blocks.get(key(cellOf(t.x), cellOf(t.z))), i = b ? b.trees.findIndex(o => spot(o) === spot(t)) : -1; if (i < 0) return ids.indexOf(t.kind); b.data[i * STRIDE + 14] = to ?? b.reach[i]; sorted = undefined; return b.of[i]; }
+      function colourOf(t) { return c.set(t.tint[0], t.tint[1], t.tint[2], Math.round(t.tint[3] * 2) / 2 + (t.bush ? 0.25 : 0)); }
       /** Which trees are real shapes. */
       function choose(x, y, ex, ey, wx, wy) {
         seen = [x, y, ex, ey, wx, wy]; uTreesSee.value.set(ex, ey, wx, wy);
         found = []; const ahead = t => { const dx = t.x - ex, dy = t.z - ey; return (dx * wx + dy * wy) / Math.max(Math.hypot(dx, dy), 0.01) > SIDEWAYS; };
-        for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const own = blocks.get(key(cellOf(x) + a, cellOf(y) + b)); if (own) own.trees.forEach((t, i) => { const far = Math.hypot(t.x - x, t.z - y), d = far / (t.bush ? BUSHES : 1); if (d < farthest + MOVED && (far < ROUND || !wx && !wy || ahead(t))) found.push([d, t, own.of[i]]); }); }
+        for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const own = blocks.get(key(cellOf(x) + a, cellOf(y) + b)); if (own) own.trees.forEach((t, i) => { if (felled.size && felled.has(spot(t))) return; const far = Math.hypot(t.x - x, t.z - y), d = far / (t.bush ? BUSHES : 1); if (d < farthest + MOVED && (far < ROUND || !wx && !wy || ahead(t))) found.push([d, t, own.of[i]]); }); }
         found.sort((p, q) => p[0] - q[0]);
         for (let q = 0; q < slots && q < found.length; q++) {
           const [, t, kind] = found[q];
           close.setGeometryIdAt(q, (!simple || q < full + SPARE ? placed : plain)[kind]);
           close.setMatrixAt(q, m.makeRotationY(t.turn).scale({ x: t.tall, y: t.tall, z: t.tall }).setPosition(t.x, t.y, t.z));
-          close.setColorAt(q, c.set(t.tint[0], t.tint[1], t.tint[2], Math.round(t.tint[3] * 2) / 2 + (t.bush ? 0.25 : 0)));
+          close.setColorAt(q, colourOf(t));
         }
       }
     },

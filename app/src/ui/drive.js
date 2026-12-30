@@ -10,6 +10,7 @@ import { PLACES } from '../physics/park-door.js';
 import { V4P_DIST } from '../physics/track-data.js';
 import { countOf } from '../physics/trip.js';
 import { v27GM } from '../physics/settings.js';
+import { texts } from '../physics/units.js';
 import { V26_SKY, V26_TOD } from '../physics/weather.js';
 import { button, choice, el, search } from './dom.js';
 import { listCars } from './garage-door.js';
@@ -21,6 +22,7 @@ const ABOUT = {
   trail: 'Slow going over rock, sand and water, in low range. Your time is kept by itself.',
   practice: 'No clock and no opponents. Every lap is still timed, and pausing lets you finish when you are done.',
   slides: 'No clock and no opponents. Your drift score still counts: pause and finish when you are done.',
+  cruise: 'A real street, with nothing to win: no clock, no laps, no finish. Drive 45 and the lights stay green for you, in both directions. The other cars stop at the red ones. Running one still costs you nothing.',
   alone: 'You, the course and the clock. Your best time comes back as a ghost.',
   endless: 'Ground without an end. It counts how far you get, your average speed, flips and, in the dunes, airtime. In the Rockies you roam freely and find trails.',
   ta: 'Set the fastest laps you can. Your best run is kept per car and track, and comes back as a ghost.',
@@ -125,6 +127,7 @@ export function drivePage(game, redraw, view) {
       el('p.note', {}, 'Trails and laps are timed by themselves. START ELSEWHERE in the pause menu takes you to another place.'),
     ] : now.track === 'endlessrockies' ? rockies() : isEndless(now.track) ? [el('p.note', {}, 'There is no finish. Pause and finish when you have had enough; RESTART begins again on the same ground.')] : []),
     practice: () => [!cards[now.track].layouts && modesHere.includes('drift') && modesHere.includes('ta') && choice({ label: 'Tires and handling', key: 'handling', options: { ta: side === 'off' ? 'Grip' : 'Grip, as in a race', drift: 'Drift' }, value: now.mode === 'drift' ? 'drift' : 'ta', onchange: mode => change({ mode }) })],
+    cruise: () => [el('p.note', {}, 'Every street around it is open too. Pause and finish when you have had enough.')],
     drift: () => [clock(), lead()],
     ta: () => [laps()],
     race: () => (now.mode === 'ta' ? [laps(), opponents(true)] : now.mode === 'drag' ? options.drag() : race()),
@@ -195,9 +198,9 @@ export function drivePage(game, redraw, view) {
     el('div.tiles', { role: 'group', 'aria-label': 'What to pick' }, tile('car', 'CAR', CARS[garage.car.id] || garage.car.name), tile('track', 'TRACK', c.name), tile('mode', 'DRIVE MODE', mode ? mode.name : run.name)),
     ...{ car: carPicker, track: trackPicker, mode: modePicker }[view.pick](),
     el('h2', {}, `${typeName(now, own)} rules`),
-    el('p.note', {}, ABOUT[isEndless(now.track) ? 'endless' : type === 'roam' ? 'trail' : type === 'practice' ? (now.mode === 'drift' || c.layouts ? 'slides' : 'practice') : type === 'race' && now.mode === 'ta' ? 'alone' : now.mode]),
+    el('p.note', {}, ABOUT[isEndless(now.track) ? 'endless' : type === 'roam' ? 'trail' : type === 'cruise' ? 'cruise' : type === 'practice' ? (now.mode === 'drift' || c.layouts ? 'slides' : 'practice') : type === 'race' && now.mode === 'ta' ? 'alone' : now.mode]),
     el('div.rows.tight', {}, rules),
-    now.mode === 'drag' && performance(garage),
+    now.mode === 'drag' && performance(garage, game.sim.save.opts),
     el('h2', {}, 'Weather'),
     el('div.rows.tight', {},
       choice({ label: 'Sky', key: 'sky', options: V26_SKY, value: now.weather.sky, onchange: sky => { game.pick({ weather: { ...now.weather, sky } }); redraw(); } }),
@@ -205,9 +208,9 @@ export function drivePage(game, redraw, view) {
   ].filter(Boolean);
 }
 
-function performance(garage) {
+function performance(garage, opts) {
   const p = garage.performance();
   return el('div.box.perf', {}, el('b', {}, `${p.name}: ${p.real ? 'real-world figures' : 'estimated'}`), el('p', {}, p.source),
-    el('table', {}, el('tr', {}, ['', p.real ? 'Published' : 'Class', 'In game'].map(t => el('th', {}, t))), p.rows.map(r => el('tr', {}, r.map(t => el('td', {}, t))))),
-    p.brakes && el('p', {}, `Braking: ${p.brakes}`), el('p', {}, `${p.about}. With your parts and set-up the car is quicker or slower than this.`));
+    el('table', {}, el('tr', {}, ['', p.real ? 'Published' : 'Class', 'In game'].map(t => el('th', {}, t))), p.rows.map(r => el('tr', {}, r.map(t => el('td', {}, texts(t, opts)))))),
+    p.brakes && el('p', {}, `Braking: ${p.brakes}`), el('p', {}, `${texts(p.about, opts)}. With your parts and set-up the car is quicker or slower than this.`));
 }

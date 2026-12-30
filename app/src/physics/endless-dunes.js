@@ -65,7 +65,7 @@ export function createDunes(seed, wide) {
         const a = luck(i, j, k * 10 + 200) * 6.283, r = 2 + 11 * luck(i, j, k * 10 + 201), x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r, p = parts(x, z), which = luck(i, j, k * 10 + 202), size = luck(i, j, k * 10 + 203);
         if (p.big > 1.2 || p.small > 0.5) continue; // sand that moves buries them
         if (which < 0.5) put('pine', x, z, 5 + size * 6, [1, 1.02, 0.95], false, k * 10 + 200); else if (which < 0.75) put('snag', x, z, 4 + size * 4, [1.1, 1.1, 1.1], false, k * 10 + 200); else put('juniper', x, z, 2 + size * 2, [1.05, 1.05, 0.95], false, k * 10 + 200);
-        solid.push({ x: x * METRE, z: z * METRE, r: 3 });
+        solid.push({ x: x * METRE, z: z * METRE, r: 3, tree: trees.at(-1) });
       }
       for (let k = 0; k < 7; k++) {
         const x = x0 + luck(i, j, k * 10 + 400) * CELL, z = z0 + luck(i, j, k * 10 + 401) * CELL, p = parts(x, z);

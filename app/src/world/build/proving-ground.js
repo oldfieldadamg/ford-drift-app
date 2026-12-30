@@ -1,6 +1,7 @@
 // What stands on the Truck Proving Ground: the look of each obstacle's ground, water, logs, stakes along the obstacles and a board in front of each. Its heights: physics/proving.js.
 import { LOGS, OBSTACLES, placeOf, provingLook } from '../../physics/proving.js';
 import { elevAt } from '../../physics/terrain.js';
+import { loose } from './capture.js';
 
 const METRE = 10.17, STAKES = 6.9, BOARD = 8.6; // metres from the middle of the road
 const WET = [0.3, 0.25, 0.18], BED = [0.36, 0.34, 0.29];
@@ -39,8 +40,7 @@ export function buildProvingGround(X) {
     for (let k = 0; k <= n; k++) for (const s of [-1, 1]) {
       const [x, z] = placeOf(o, o.at + o.len * k / n, s * STAKES);
       const h = Math.min(0, elevAt(T, x, z));
-      main.box(x, 4 + h / 2, z, 0.9, 10 - h, 0.9, [0.93, 0.93, 0.9], 0);
-      main.box(x, 7.5, z, 1.1, 2.6, 1.1, [1, 0.42, 0.05], 0);
+      loose(X, 'stake', 0, () => { main.box(x, 4 + h / 2, z, 0.9, 10 - h, 0.9, [0.93, 0.93, 0.9], 0); main.box(x, 7.5, z, 1.1, 2.6, 1.1, [1, 0.42, 0.05], 0); });
     }
   }
   rec.off--;
@@ -54,7 +54,9 @@ export function buildProvingGround(X) {
 export function board(X, x, z, way, text, size = 1, colour = [0.3, 0.31, 0.33]) {
   const turn = -way, c = Math.cos(turn), s = Math.sin(turn), y = elevAt(X.T, x, z), wide = 17 * size, low = y + 11 * size, high = y + 24 * size;
   const at = (along, across, h) => [x + along * c + across * s, h, z - along * s + across * c];
-  for (const e of [-1, 1]) { const p = at(0.8, e * (wide - 3), 0); X.main.cyl(p[0], 0, p[2], 0.8 * size, 24 * size, 6, [0.45, 0.46, 0.48], 10); }
-  X.flat.box(x + c * 0.5, (low + high) / 2, z - s * 0.5, 0.8, high - low, 2 * wide, colour, 0, turn);
+  loose(X, 'sign', turn + Math.PI / 2, () => {
+    for (const e of [-1, 1]) { const p = at(0.8, e * (wide - 3), 0); X.main.cyl(p[0], 0, p[2], 0.8 * size, 24 * size, 6, [0.45, 0.46, 0.48], 10); }
+    X.flat.box(x + c * 0.5, (low + high) / 2, z - s * 0.5, 0.8, high - low, 2 * wide, colour, 0, turn);
+  }, { own: true });
   return { text, corners: [at(0, -wide, low), at(0, wide, low), at(0, wide, high), at(0, -wide, high)], normal: [-c, 0, s] };
 }

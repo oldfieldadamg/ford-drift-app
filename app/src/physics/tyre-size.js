@@ -14,8 +14,9 @@ const WIDTH = 0, RATIO = 1, RIM = 2, WIDE = 3;
  * The two trucks: such that the tyre is as large as the wheel their driving counts with. free: worked out from the wheels, front and back apart. name: how trucks' tyres are also written.
  */
 export const STOCK = {
-  mustang: { unit: 10.81, front: [305, 30, 20, 11], back: [305, 30, 20, 11] },
+  mustang: { unit: 10.81, front: [305, 30, 20, 11.5], back: [315, 30, 20, 11.5] }, // the SC, with the Track Pack
   ford_shelby_gt500_2020: { unit: 10.17, front: [305, 30, 20, 11], back: [315, 30, 20, 11.5] },
+  ford_mustang_dark_horse_2024: { unit: 10.81, front: [305, 30, 19, 10.5], back: [315, 30, 19, 11] }, // Handling Package
   ford_mustang_mach1_2021: { unit: 10.01, front: [255, 40, 19, 9.5], back: [275, 40, 19, 10] },
   ford_mustang_gtd_2025: { unit: 9.84, front: [325, 30, 20, 11.5], back: [345, 30, 20, 12] },
   ford_gt_2017: { unit: 10.8, front: [245, 35, 20, 8.5], back: [325, 30, 20, 11.5] },
@@ -23,7 +24,7 @@ export const STOCK = {
   chevrolet_corvette_c8: { unit: 10.84, front: [245, 35, 19, 8.5], back: [305, 30, 20, 11] },
   porsche_911_gt3rs_992_2023: { unit: 10, front: [275, 35, 20, 10], back: [335, 30, 21, 13] },
   porsche_911_turbo_s_2021: { unit: 10.17, front: [255, 35, 20, 9], back: [315, 30, 21, 11.5] },
-  toyota_ae86_trueno: { unit: 10.85, front: [195, 60, 14, 7], back: [195, 60, 14, 7] },
+  toyota_ae86_trueno: { unit: 10.85, front: [185, 60, 14, 5.5], back: [185, 60, 14, 5.5] },
   bmw_525i_e34_1990: { unit: 10.17, front: [205, 65, 15, 7], back: [205, 65, 15, 7] },
   toyota_ae86_trueno_coupe_beams: { unit: 10.17, front: [195, 60, 14, 8], back: [195, 60, 14, 8] },
   nissan_silvia_s13_1992: { unit: 10.17, front: [205, 60, 15, 6], back: [205, 60, 15, 6] },

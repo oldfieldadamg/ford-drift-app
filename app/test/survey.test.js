@@ -74,7 +74,7 @@ test('Ebisu Minami: heights, walls and kinds of run', () => {
   assert.ok(Math.abs(Math.max(...high) - Math.min(...high) - 27) < 1, 'about 27 m from top to bottom');
   assert.ok(Math.max(...tilt) > 0.04 && Math.min(...tilt) < -0.04, 'leans both ways');
   assert.ok(T.pts.every(([x, y]) => edgeAt(T, x, y) < -25), 'the lap stays on the asphalt');
-  assert.equal(T.colL.filter(o => o.t === 1).length, data.colliders.ebisuminami.b.length, 'no wall is left out');
+  assert.ok(data.colliders.ebisuminami.b.every(([x, z, hx]) => T.colL.some(o => o.t === 1 && Math.hypot(o.x - x, o.z - z) < Math.max(1, hx - o.hx + 1))), 'no wall is left out'); // walls of tires are solid piece by piece
   const limit = lineGround(T), { kap } = lineShape(T), gain = [...kap.keys()].map(i => limit.side(i, 0, 100) - 100);
   assert.ok(Math.max(...gain) > 3 && Math.min(...gain) < -3 && Math.max(...gain) < 20, 'opponents know the camber');
   const jump = limit.side([...kap.keys()].reduce((a, b) => (limit.side(b, 270, 100) < limit.side(a, 270, 100) ? b : a)), 270, 100);

@@ -4,6 +4,7 @@ import './workshop.css';
 import { CAR, PARAM_DEFS, VKINDS } from '../physics/car-data.js';
 import { DRIVES } from '../physics/garage.js';
 import { paramText } from '../physics/tuning.js';
+import { reads } from '../physics/units.js';
 import { button, choice, el, fileButton, slider } from '../ui/dom.js';
 import { AXES, DETAIL } from './build.js';
 import { setRole, warnings } from './draft.js';
@@ -57,7 +58,8 @@ function start(w, redraw, view) {
 
 function bench(game, w, draft, redraw, view) {
   const { file, set, built, src } = draft, wheels = file.mesh.wheels, front = wheels.filter(x => x.front).length, look = () => { w.dress(); redraw(); };
-  const number = def => {
+  const number = d => {
+    const def = reads(d, game.sim.save.opts);
     const f = def.f || 1, step = def.dstep || def.step, near = v => Math.round(v * f / step) * step;
     return slider({ label: def.label, help: def.desc, key: `w-${def.k}`, min: near(def.min), max: near(def.max), step, value: file.base[def.k] * f, show: v => paramText(def, v / f), oninput: v => { file.base[def.k] = v / f; if (def.k === 'ride') w.dress(); else w.touch(); }, onchange: redraw });
   };

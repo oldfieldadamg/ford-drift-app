@@ -1,5 +1,5 @@
 // The car on screen: body, wheels and calipers, moved by a pose from pose.js.
-import { CylinderGeometry, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Vector3 } from 'three';
+import { CylinderGeometry, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Quaternion, Vector3 } from 'three';
 import { createFlames } from './flames.js';
 import { closeParts, partGeometry, place, shadowGeometry } from './car-mesh.js';
 import { materialsFor } from './car-pictures.js';
@@ -18,7 +18,7 @@ let bolted; // render/accessories/, loaded with the first truck that has somethi
 let volk; // render/wheels/volk.js, loaded with the first car that wears one of its wheels
 const WHEEL = 3.74; // the wheel radius the physics turns spin with
 const ROLL_AT = 3; // height the body rolls and pitches around
-const move = new Matrix4(), at = new Matrix4(), TURNED = new Matrix4().makeRotationY(Math.PI), MIRRORED = new Matrix4().makeScale(1, 1, -1), way = new Vector3();
+const move = new Matrix4(), at = new Matrix4(), TURNED = new Matrix4().makeRotationY(Math.PI), MIRRORED = new Matrix4().makeScale(1, 1, -1), way = new Vector3(), axis = new Vector3(), lean = new Quaternion(), FORWARD = new Vector3(1, 0, 0), DEG = 57.2958;
 const caster = new MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: DoubleSide }); // one for all cars, never disposed: its shader would be made again for the next car
 const clampSpin = turn => Math.min(1, Math.max(0, (turn - 12) / 28)); // rad/s: from here the eye sees less and less of the tread
 
@@ -172,7 +172,7 @@ export function createCar(model, kinds, inside, shade) {
   inner.add(flames.mesh);
   used.push(flames);
 
-  let clear = false, layout, custom = false, worn, tyres = [], styled = [], pictures = 0, unwritten = []; // styled: wheels from the garage, each part drawn once for all four
+  let clear = false, layout, custom = false, worn, tilted, tyres = [], styled = [], pictures = 0, unwritten = []; // styled: wheels from the garage, each part drawn once for all four
   function strip() {
     for (const m of styled) { tipped.remove(m); m.geometry.dispose(); m.dispose(); }
     styled = [];
@@ -235,12 +235,13 @@ export function createCar(model, kinds, inside, shade) {
     get tyres() {
       if (tyres.length) return [0, 1, 2, 3].map(k => { const { size } = layout.w[wheels.findIndex(w => w.of === k)]; return { width: mounted(size) / 1000, side: sidewall(size) / 1000, rim: size[2] * 0.0254 }; });
     },
-    /** Where its tyres are: [{ x, z, r, wide, of: number in the physics }]. */
-    get feet() { return wheels.map((w, i) => ({ x: w.x, z: w.z + w.middle + w.out, r: layout?.w[i].r || w.r, wide: w.wide, of: w.of })).filter(w => w.of !== undefined); },
-    /** look: from lookOf(). ride: height setting in millimetres. paint, finish: '#rrggbb'. builtin: the Mustang. id: the car, for its wheel sizes. clearGlass: see-through windows, if there is something to see. tread: a tyre from the SHOP, from KINDS in physics/tyre-kinds.js. extras: names of the accessories that are bolted on. */
+    /** Where its tyres are: [{ x, z, r, wide: of the model's own, half: of the width of the one it wears, of: number in the physics }]. */
+    get feet() { return wheels.map((w, i) => ({ x: w.x, z: w.z + w.middle + w.out, r: layout?.w[i].r || w.r, wide: w.wide, half: layout?.w[i].hw, of: w.of })).filter(w => w.of !== undefined); },
+    /** look: from lookOf(). ride: height setting in millimetres. paint, finish: '#rrggbb'. builtin: the Mustang. id: the car, for its wheel sizes. clearGlass: see-through windows, if there is something to see. tread: a tyre from the SHOP, from KINDS in physics/tyre-kinds.js. stands: camber and caster, from standsOf() in physics/chassis.js: without it the wheels are upright. extras: names of the accessories that are bolted on. */
     dress(looks) {
-      const { look, ride = 0, paint, finish, builtin = false, id = model.id, clearGlass = false, extras: on = [] } = looks, forged = REAL_WHEELS.includes(look.wStyle);
+      const { look, ride = 0, paint, finish, builtin = false, id = model.id, clearGlass = false, extras: on = [], stands } = looks, forged = REAL_WHEELS.includes(look.wStyle);
       worn = looks;
+      tilted = stands && { camber: stands.camber.map(d => d / DEG), back: [-Math.sin(stands.caster / DEG), Math.cos(stands.caster / DEG), 0] };
       drawn.wear(look.livery);
       if (forged && !volk) import('./wheels/volk.js').then(m => { volk = m; if (worn === looks) this.dress(looks); }).catch(e => console.info('No wheels', e)); // until then the car keeps its own wheels
       if (looks.tread && !hasTread(looks.tread)) import('./treads-more.js').then(() => { if (worn === looks) this.dress(looks); }).catch(e => console.info('No such tyres', e)); // until then it keeps its own
@@ -315,7 +316,9 @@ export function createCar(model, kinds, inside, shade) {
       wheels.forEach((w, i) => {
         if (w.spare) return;
         w.hub.position.y = layout.w[i].y - low(w.of) + pose[`lift${w.of}`] + (pose.own ? pose[`hub${w.of}`] : w.x > 0 === w.z < 0 ? pose.twist : -pose.twist); // the suspension, on uneven ground
-        if (w.front) w.hub.rotation.y = -pose.vsteer * state.lock;
+        const turned = w.front ? -pose.vsteer * state.lock : 0;
+        if (tilted && !pose.own) w.hub.quaternion.setFromAxisAngle(w.front ? axis.set(...tilted.back) : axis.set(0, 1, 0), turned).multiply(lean.setFromAxisAngle(FORWARD, tilted.camber[w.front ? 0 : 1] * Math.sign(w.z))); // turned about the tipped axis, the wheel leans by itself
+        else if (w.front) w.hub.rotation.set(0, turned, 0);
         w.turning.rotation.z = pose.own ? -pose[`turn${w.of}`] : -(pose.each ? pose[`turn${w.of}`] : w.front || !state.hand ? pose.spin : pose.spinR) * (WHEEL / layout.w[i].r);
       });
       beam?.update(wheelsSeen);
@@ -337,9 +340,9 @@ export function createCar(model, kinds, inside, shade) {
       }
       for (const t of tyres) {
         t.on.forEach((i, n) => {
-          const w = wheels[i], k = w.of, left = w.z < 0, steer = w.hub.rotation.y, c = Math.cos(steer), s = Math.sin(steer), nx = pose[`nx${k}`] || 0, nz = pose[`nz${k}`] || 0, ny = Math.sqrt(Math.max(0, 1 - nx * nx - nz * nz)), side = pose[`side${k}`] || 0, fore = pose[`fore${k}`] || 0;
+          const w = wheels[i], k = w.of, left = w.z < 0, nx = pose[`nx${k}`] || 0, nz = pose[`nz${k}`] || 0, ny = Math.sqrt(Math.max(0, 1 - nx * nx - nz * nz)), side = pose[`side${k}`] || 0, fore = pose[`fore${k}`] || 0;
           w.hub.updateMatrix();
-          way.set(nx * c - nz * s, ny, nx * s + nz * c); // from the car's directions into the wheel's
+          way.set(nx, ny, nz).applyQuaternion(lean.copy(w.hub.quaternion).invert()); // from the car's directions into the wheel's
           move.copy(hubAt(w));
           t.set(n, left ? move.multiply(TURNED) : move, left, way, pose[`give${k}`] || 0, { side, fore }, w.turning.rotation.z, w.spare ? 0 : clampSpin(pose.sp / t.size.r));
         });

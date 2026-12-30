@@ -1,9 +1,10 @@
 // The help behind the "?" of the set-up sliders (setupDefs in physics/chassis.js). Loaded with the TUNING page.
 export const SETUP_HELP = {
-  psiF: 'Lower: a softer answer to the steering, and a little more grip for braking. Too low or too high for the load costs grip in bends, so the nose runs wide',
-  psiR: 'Lower: a little more grip to pull away. Too low or too high for the load costs grip in bends, so the tail gets loose',
-  camF: 'How far the wheels lean in at the top. The body leans out in a bend and takes the outer tyre with it: a negative setting keeps it upright or leans it into the bend, which grips better. Too much, and it falls again. The nose turns in better',
-  camR: 'More negative: the tail holds on longer in bends',
+  psiF: 'Lower: a softer answer to the steering, and more grip for braking. Too low or too high for the load costs grip in bends, so the nose runs wide. Drift cars run 28 to 32 in front',
+  psiR: 'Lower: more grip to pull away and to push the car on in a drift. Too low or too high for the load costs grip in bends, so the tail gets loose. Strong drift cars run 6 to 25, slow ones up to 50, so that the tail breaks loose at all',
+  camF: 'How far the wheels lean in at the top. The body leans out in a bend and takes the outer tyre with it: a negative setting keeps it upright or leans it into the bend, which grips better. Too much, and it falls again. The nose turns in better. Drift cars run \u22124 to \u22127: turned against the slide, the leading wheel then stands flat',
+  camR: 'More negative: the tail holds on longer in bends, up to about \u22124. Leaning tires pull away a little worse, so drift cars keep the rear near 0',
+  cast: 'How far the steering axis is tipped back. More: turned wheels lean into the bend, which grips better in tight ones, and in a slide the front wheels steer against it harder by themselves. Less: the steering is lighter and follows a slide less. Usual: 4 to 8, drift cars 6 to 9',
   sprF: 'Stiffness at the wheel. Stiffer: the car leans less, and more of the load goes to the outer front tyre, so the nose runs wide sooner',
   sprR: 'Stiffer: less lean, and the tail lets go sooner. Softer: more grip behind',
   arbF: 'Ties the two front wheels together and only works in bends. The main tool for balance. Stiffer: the nose runs wide. Softer: it turns in better and the tail gets looser',

@@ -1,0 +1,1 @@
+var e=new URL(`f13-B1GVXMJm.webp`,import.meta.url).href;export{e as default};
