@@ -1,0 +1,1 @@
+var e=new URL(`hyundai_sonata_2017-BFlzIW5O.webp`,import.meta.url).href;export{e as default};

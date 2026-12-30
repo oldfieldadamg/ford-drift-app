@@ -1,1 +1,0 @@
-var e=new URL(`pebbles-BITepncI.webp`,import.meta.url).href;export{e as default};

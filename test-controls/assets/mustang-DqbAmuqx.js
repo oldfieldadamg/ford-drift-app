@@ -1,1 +1,0 @@
-var e=new URL(`mustang-CK6ifdvk.shade`,import.meta.url).href;export{e as default};

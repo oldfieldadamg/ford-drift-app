@@ -1,1 +1,0 @@
-var e=new URL(`trees-ardennes-BhdW_C6M.webp`,import.meta.url).href;export{e as default};

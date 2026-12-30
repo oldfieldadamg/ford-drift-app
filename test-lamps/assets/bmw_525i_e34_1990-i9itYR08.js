@@ -1,1 +1,0 @@
-var e=new URL(`bmw_525i_e34_1990-N9vs2FX_.bin`,import.meta.url).href;export{e as default};

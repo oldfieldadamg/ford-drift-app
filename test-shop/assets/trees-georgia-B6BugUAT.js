@@ -1,1 +1,0 @@
-var e=new URL(`trees-georgia-CRzCumpk.webp`,import.meta.url).href;export{e as default};
