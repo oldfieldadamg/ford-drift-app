@@ -3,7 +3,7 @@ import { ACESFilmicToneMapping, PCFShadowMap, PerspectiveCamera, Vector3, WebGLR
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { readCar } from '../../../app/src/crash/car-file.js';
 import { debris } from '../../../app/src/crash/debris.js';
-import { CABINS, seatAt } from '../../../app/src/crash/dummy/cabins.js';
+import { CABINS, seatAt, wheelAt } from '../../../app/src/crash/dummy/cabins.js';
 import { PLANS } from '../../../app/src/crash/plans.js';
 import { MPH, TESTS } from '../../../app/src/crash/tests.js';
 import { createCar } from './car.js';
@@ -36,7 +36,7 @@ const acts = () => { const v = Math.max(3, film.told.start || film.approach), on
   else list.push({ from: -0.012, to: 0.2, rate: 0.035, shot: id === 'side' || id === 'pole' ? 'top' : 'front' }, { from: -0.012, to: 0.25, rate: 0.045, shot: 'low' }, { from: -0.012, to: 0.18, rate: 0.04, shot: 'side' });
   if (film.ride) list.splice(1, 0, ...rideActs()); void on; return list; };
 /** The dummy's part of the film: from beside it, and from the passenger's side. Where something comes through the driver's door the first is from the front, with the nose left out. */
-const rideActs = () => { const far = id === 'flip' ? 3.2 : id === 'krail' ? 1 : id === 'rear' ? 0.3 : 0.2, rate = id === 'flip' ? 0.35 : id === 'krail' ? 0.12 : 0.03, from2 = id === 'flip' ? 0.2 : -0.012; return [{ from: from2, to: far, rate, shot: 'driver' }, { from: from2, to: far, rate: rate * 1.2, shot: 'board' }]; }, fromLeft = () => id === 'side' || id === 'pole';
+const rideActs = () => { const far = id === 'flip' ? 3.2 : id === 'krail' ? 1 : id === 'rear' ? 0.3 : 0.2, rate = id === 'flip' ? 0.35 : id === 'krail' ? 0.12 : 0.03, from2 = id === 'flip' ? 0.2 : -0.012; return [{ from: from2, to: far, rate, shot: 'driver' }, { from: from2, to: far, rate: rate * 1.2, shot: 'board' }]; }, fromLeft = () => ['side', 'pole', 'krail'].includes(id);
 function begin(k) { act = k; const a = acts()[k]; if (!a) { playing = false; view = 'free'; hold(); chips(); return; } t = a.from; rate = a.rate; shot = a.shot; playing = true; cut = true; chips(); sound.play(t, rate); }
 let cut = true;
 
@@ -80,8 +80,8 @@ function draw(dt) {
   if (!dirty) return; dirty = false;
   const k = car.bend.show(t), next = film.times[k + 1], q = t > 0 && next ? Math.min(1, (t - film.times[k]) / (next - film.times[k])) : 0;
   things.show(t, k, q); shards.time = t; const cab = CABINS[film.car], cut2 = cutNow(), now2 = view === 'film' ? shot : view;
-  if (film.ride && rider) { const s = rider.show(t, film, cab, car.bend.place), a = cab.wheel.axis; car.push(a[0] * s, a[1] * s, a[2] * s); car.press(rider.rods(), film.ride.body[Math.min(k, film.ride.body.length - 1)].slice(9, 12), Math.min(...cab.fixed.filter(q2 => /dash|bolster/i.test(q2[0])).flatMap(q2 => q2[2].map(p2 => p2[0]))) - 0.04); } else { car.push(0, 0, 0); car.press([]); }
-  const ahead = now2 === 'driver' && fromLeft(); car.open(cut2 ? cab.cut : null, cab.x, ahead); shards.window = !cut2 || ahead; hall.lit(cut2 ? 1 : 0);
+  if (film.ride && rider) { car.steer(rider.show(t, film, cab, car.bend.place), { at: wheelAt(cab.wheel), axis: cab.wheel.axis, side: [1, 0, 0] }); car.press(rider.rods(), film.ride.body[Math.min(k, film.ride.body.length - 1)].slice(9, 12), Math.min(...cab.fixed.filter(q2 => /dash|bolster/i.test(q2[0])).flatMap(q2 => q2[2].map(p2 => p2[0]))) - 0.04); } else { car.steer(null); car.press([]); }
+  const ahead = now2 === 'driver' && fromLeft(); car.open(cut2 ? cab.cut : null, cab.x, ahead); shards.window = !cut2 || ahead; if (rider) rider.clear = cut2 && !ahead && now2 === 'driver'; hall.lit(cut2 ? 1 : 0);
   const now = car.bend.now, f = film.floor * 3; center.set(now[f], 0, now[f + 2]); hall.follow(center.x, center.z + 0.4);
   if (view === 'free') { const d = new Vector3().copy(center).setY(0.6).sub(was); camera.position.add(d); controls.target.add(d); was.copy(controls.target); controls.update(); }
   else { controls.enabled = true; camera.up.set(0, 1, 0); clear(now2); const fov = stand(view === 'film' ? shot : view); camera.position.copy(from); { const near = now2 === 'board' ? 0.03 : 0.05; if (camera.near !== near) { camera.near = near; camera.updateProjectionMatrix(); } } camera.lookAt(look);  if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); } cut = false; }

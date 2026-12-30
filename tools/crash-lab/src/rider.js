@@ -122,6 +122,8 @@ export function createRider(raw) {
 
   return {
     group, parts, get ride() { return ride; },
+    /** Whether one can look through the curtain airbag, from outside. */
+    set clear(on) { const m = curtain.mesh.material; if (m.transparent !== on) { m.transparent = on; m.opacity = on ? 0.28 : 1; m.depthWrite = !on; m.needsUpdate = true; } },
     /** What it pushes into the car: knees with their shins, hands, head. For press() of car.js. */
     rods() {
       if (!ride) return []; const at = (name, y, z = 0) => { const e = parts[name].matrix.elements; return [e[4] * y + e[8] * z + e[12], e[5] * y + e[9] * z + e[13], e[6] * y + e[10] * z + e[14]]; };
@@ -129,9 +131,9 @@ export function createRider(raw) {
     },
     /** A new ride, or none. v: the car's speed before the crash. */
     wear(next, car) { ride = next; k = 0; group.visible = !!next; void car; },
-    /** Lays all of it as it is at a time; place: where a spot of the car at rest is now. Returns how far the wheel is pushed in, m. */
+    /** Lays all of it as it is at a time; place: where a spot of the car at rest is now. Returns where the steering wheel is. */
     show(t, film, cab, place) {
-      if (!ride) return 0; const ts = ride.times; { let a = 0, b = ts.length - 1; while (a < b) { const m = (a + b + 1) >> 1; if (ts[m] <= t) a = m; else b = m - 1; } k = a; } f = k + 1 < ts.length ? Math.max(0, Math.min(1, (t - ts[k]) / (ts[k + 1] - ts[k]))) : 0;
+      if (!ride) return null; const ts = ride.times; { let a = 0, b = ts.length - 1; while (a < b) { const m = (a + b + 1) >> 1; if (ts[m] <= t) a = m; else b = m - 1; } k = a; } f = k + 1 < ts.length ? Math.max(0, Math.min(1, (t - ts[k]) / (ts[k + 1] - ts[k]))) : 0;
       const early = Math.min(0, t), A = ride.poses[k], B = ride.poses[Math.min(k + 1, ts.length - 1)]; for (let a = 0; a < 3; a++) shift[a] = film.v[a] * early; sunk.value = ride.sunk[k] + (ride.sunk[Math.min(k + 1, ts.length - 1)] - ride.sunk[k]) * f;
       ride.parts.forEach((name, i) => { const m = parts[name], p = i * 7; if (!m) return; v.set(...[0, 1, 2].map(a => A[p + a] + (B[p + a] - A[p + a]) * f + shift[a])); const s = A[p + 3] * B[p + 3] + A[p + 4] * B[p + 4] + A[p + 5] * B[p + 5] + A[p + 6] * B[p + 6] < 0 ? -1 : 1; q.set(...[3, 4, 5, 6].map(a => A[p + a] * (1 - f) + s * B[p + a] * f)).normalize(); m.matrix.compose(v, q, one); m.matrixWorldNeedsUpdate = true; });
       for (const m of [...belts.map(b => b.mesh), tail.mesh, buckle, hoop]) m.visible = ride.belted;
@@ -140,7 +142,7 @@ export function createRider(raw) {
         up.set(...place(cab.belt.ring[0], cab.belt.ring[1] - 0.6, cab.belt.ring[2])); const ring = [e(0), e(1), e(2)], side = [a.B[0], a.B[1], a.B[2]], floor = [up.x, up.y, up.z]; turnTo(hoop, ring, side, ring.map((c, i) => c - floor[i]));
         for (let i = 0; i < tail.h; i++) for (let j = 0; j < ACROSS; j++) for (let c = 0; c < 3; c++) tail.pos[(i * ACROSS + j) * 3 + c] = ring[c] + (floor[c] - ring[c]) * i / (tail.h - 1) + side[c] * (j / (ACROSS - 1) - 0.5) * WEB.wide; tail.done();
       }
-      blow(); drop(); return mix(ride.wheel, 0);
+      blow(); drop(); const w = i => mix(ride.wheel, i); return { at: [w(1) + shift[0], w(2) + shift[1], w(3) + shift[2]], axis: [w(4), w(5), w(6)], side: [w(7), w(8), w(9)] };
     },
   };
 }
