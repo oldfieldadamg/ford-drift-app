@@ -19,7 +19,7 @@ import { createEarth } from './render/earth.js';
 import { createHollows } from './render/hollows.js';
 import { createMarks, createSmoke } from './render/effects.js';
 import { createGuideLine } from './render/guide.js';
-import { createZonePaint } from './render/zones.js';
+import { makeZonePaint } from './physics/judging-door.js';
 import { createLife } from './render/life.js';
 import { carMaterials } from './render/materials.js';
 import { createLeaves } from './render/leaves.js';
@@ -46,15 +46,15 @@ import { createWildDoor } from './wildlife/door.js';
 /** scenery: from loadScenery(). */
 export function createStage(canvas, scenery) {
   const renderer = createRenderer(canvas), rain = createRain(canvas), surfaces = createSurfaces(), materials = trackMaterials(surfaces, scenery);
-  const cover = createCover(), leaves = createLeaves(), marks = createMarks(), earth = createEarth(surfaces.ruts, cover), smoke = createSmoke(cover), kinds = carMaterials(null, true), life = createLife(surfaces.shape), cockpit = createCockpit(renderer.cabin, undefined, cabinFiles), stance = createStance(), contact = createContact(), flex = createFlex(), rubber = createRubber(marks.add), guide = createGuideLine(), zonePaint = createZonePaint(surfaces.shape), towing = createTowing(), towed = createContact(), dust = createBlowingDust(), hollows = createHollows(surfaces, SOIL_LOOKS, soilShown), sceneShade = createStillShade(renderer.gl);
+  const cover = createCover(), leaves = createLeaves(), marks = createMarks(), earth = createEarth(surfaces.ruts, cover), smoke = createSmoke(cover), kinds = carMaterials(null, true), life = createLife(surfaces.shape), cockpit = createCockpit(renderer.cabin, undefined, cabinFiles), stance = createStance(), contact = createContact(), flex = createFlex(), rubber = createRubber(marks.add), guide = createGuideLine(), towing = createTowing(), towed = createContact(), dust = createBlowingDust(), hollows = createHollows(surfaces, SOIL_LOOKS, soilShown), sceneShade = createStillShade(renderer.gl);
   let begin; // called with the first picture
   let drawn = 0, gathered = false, mirrored = () => {}; // pictures since the light has changed
   const afterFirst = new Promise(done => { begin = () => setTimeout(done, 600); }), wild = createWildDoor(surfaces, afterFirst);
   let rope, car, camped = 0, shown, feet = feetOf(), track, hills, river, lamps = 0, place, photographed, weatherNow = {}, wet = false, inside = false, ago = 0, gone = 0; // gone: units driven, for the streaks of speed
   renderer.early = (gl, camera, width, height) => { sceneShade.update(ago); hollows.prepare(gl, camera); cover.prepare(gl, camera, renderer.scene.children.filter(o => o.isGroup && o !== track.group && o !== river?.group), !inside && smoke.count > 0, width, height); };
   canvas.addEventListener('webglcontextlost', surfaces.photos.lost);
-  renderer.scene.add(marks.mesh, leaves.mesh, hollows.mesh, ...earth.meshes, smoke.mesh, life.mesh, guide.mesh, zonePaint.mesh);
-  let tall, room, outside; // tall: height of the car. room: the shop, while the car stands in it. outside: { sky, env, wet } of the track
+  renderer.scene.add(marks.mesh, leaves.mesh, hollows.mesh, ...earth.meshes, smoke.mesh, life.mesh, guide.mesh);
+  let tall, room, outside, zonePaint; // tall: height of the car. room: the shop, while the car stands in it. outside: { sky, env, wet } of the track
   /** The light on the car. */
   function shine({ sky, env, wet, glare }) { kinds.setEnv(env, glare, !!room); surfaces.light(sky, wet ? 1 : 0); kinds.grime.light(sky); towing.shine({ env, glare, sky, indoors: !!room }); }
   let gloom = 0; // how dark the cave around the truck is
@@ -114,7 +114,7 @@ export function createStage(canvas, scenery) {
       earth.light(sky);
       leaves.light(sky);
       river?.light(sky);
-      lamps = lampPower(weather);
+      lamps = lampPower(weather) * (sky.lamplit ? 0.35 : 1); // under floodlights they hardly add anything
       kinds.setLamps(lamps);
       towing.shine({ lamps });
       track.light({ night: 0.75, dusk: 0.5 }[weather.tod] || 0, sky, env);
@@ -203,7 +203,8 @@ export function createStage(canvas, scenery) {
       renderer.rebuild = !!opts.rebuild;
       renderer.ride = view.ride && !still && opts.rush !== false ? { vx: pose.vx, vz: pose.vy, ground: pose.z, beside: sim.track.width / 2 + 35, gone: (gone += pose.sp * dt || 0) } : null;
       renderer.mirror = wet && opts.puddles !== false && opts.detail !== false;
-      zonePaint.update(still ? null : state.judged, sim.track, track.land);
+      if (state.judged && !zonePaint) renderer.scene.add((zonePaint = makeZonePaint(surfaces.shape)).mesh);
+      zonePaint?.update(still ? null : state.judged, sim.track, track.land);
       guide.update(sim, still || view.plain || sim.track.course || sim.track.cruise ? 'off' : opts.line || 'full');
       const dry = !still && !wet && !sim.as48 && (sim.track.surf === 'dirt' || !!sim.track.rocks);
       smoke.update(state.parts, dust.update(sim, dt, dry && opts.ambience !== false));

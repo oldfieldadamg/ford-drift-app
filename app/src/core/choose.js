@@ -27,7 +27,7 @@ export const isDirt = (track, own = {}) => (Object.hasOwn(own, track) ? surfaceO
 const REAL = {
   suzuka: 'Suzuka', spa: 'Spa-Francorchamps', nurb: 'Nürburgring GP', brands: 'Brands Hatch GP', zandvoort: 'Zandvoort', rbring: 'Red Bull Ring',
   ebisukita: 'Ebisu Kita', ebisunishi: 'Ebisu Nishi', tsukuba: 'Tsukuba', laguna: 'Laguna Seca', roadatlanta: 'Road Atlanta', lydden: 'Lydden Hill',
-  mcentral: 'Michigan Central', mctoday: 'Michigan Central Today', burnyard: 'Burn Yard', m1concourse: 'M1 Concourse',
+  mcentral: 'Michigan Central', mctoday: 'Michigan Central Today', burnyard: 'Burn Yard', irwindale: 'Irwindale Speedway', m1concourse: 'M1 Concourse',
 };
 const SURVEYED = { ebisuminami: 'Ebisu Minami' }, PARK = { park: 'Red Fins Trail Park' }; // measured from the air: each has a file of its own, data/tracks/survey-<id>.json
 /** A real street to drive along: no clock, no laps, no finish. */
@@ -53,7 +53,7 @@ export function modesFor(track, own = {}) {
   return ['drift', 'ta', ...(['skid', 'motorlandsp'].includes(track) ? [] : ['race']), ...(v39Ok(track) ? ['tandem'] : [])];
 }
 
-const LIT = ['mctoday']; // tracks whose lights are what one comes for
+const LIT = ['mctoday', 'irwindale']; // tracks whose lights are what one comes for
 /** Low sun suits a race best. In the other race types the day begins at noon. */
 export const usualTime = (mode, track) => (LIT.includes(track) ? 'night' : mode === 'race' ? 'golden' : 'day');
 /** The weather for another race type or track. A time of day that the player chose stays. */

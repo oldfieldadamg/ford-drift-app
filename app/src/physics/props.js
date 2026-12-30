@@ -1,10 +1,11 @@
 // Things that can be knocked over: signs, tyre stacks, hay bales, flags.
 import { v27Circles, v27Contact, v27HitFx } from './collide.js';
-import { M } from './drift-line.js';
 import { elevAt } from './terrain.js';
 import { v30WallHit } from './touge.js';
 import { trackQuery, v27Idx, v27Spc } from './track.js';
 import { mulberry } from './util.js';
+
+const M=10.17; // units in a metre
 
 const PROP_T={
  cone:{r:3.8,m:4,tip:1,h:3.6,e:0.5,fr:2.2},
