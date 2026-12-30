@@ -9,6 +9,8 @@ A page of its own at `/ford-drift-app/test-crash/`, not a part of the game yet. 
     node tools/crash-lab/cars.mjs [id]                       # Mustang, Ford GT and Raptor R from the game's own models, 10 s
     node --test app/test/crash-lab.test.js                       # 45 s
 
+The driver's seat has a crash test dummy with belt, airbags and injury readings: `docs/dummy.md`.
+
 ## How it works
 
 1. **Body** (`soft.js`, `coupe.js`): 410 points with mass and about 2,700 beams, 4,000 steps a second. Rails, sills, pillars, roof, floor, engine, axles, and each door, hood, trunk lid, bumper and fender with hinges and latches of their own.
