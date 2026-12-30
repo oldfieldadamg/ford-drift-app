@@ -1,0 +1,1 @@
+var e=new URL(`suit-plain-CCKNOFFl.webp`,import.meta.url).href;export{e as default};
