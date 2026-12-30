@@ -68,7 +68,7 @@ float inFront = smoothstep(-0.15, 0.15, dot(normalize(vNormal), normalize(vViewP
 ${SPARKLE} radiance *= inFront;`)
       .replace('#include <premultiplied_alpha_fragment>', `{
   float through = mix(1.0, 0.42, inFront), bright = max(dot(gl_FragColor.rgb, vec3(0.3, 0.6, 0.1)), 0.001);
-  gl_FragColor.a = 1.0 - clamp(pow(pow(bright, 2.2) + through, 1.0 / 2.2) - bright, 0.0, 1.0);
+  gl_FragColor.a = 1.0 - clamp(pow(max(pow(max(bright, 0.0), 2.2) + through, 0.0), 1.0 / 2.2) - bright, 0.0, 1.0);
 }`);
     Object.assign(shader.uniforms, STILL);
     throughCanopy(shader, ShaderChunk.lights_fragment_begin, SUN);
