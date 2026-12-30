@@ -6,7 +6,9 @@ import { createSim } from '../src/physics/sim.js';
 import { edgeAt } from '../src/physics/survey.js';
 import { elevAt } from '../src/physics/terrain.js';
 import { roadQuery } from '../src/physics/track.js';
-import { SHOWS } from '../src/render/floodlit.js';
+import { farther } from '../src/render/car-mesh.js';
+import { BufferAttribute, BufferGeometry } from 'three';
+import { SHOWS, turnedAway } from '../src/render/floodlit.js';
 import { createGlare } from '../src/render/glare.js';
 import * as countryside from '../src/world/build/countryside.js';
 import { buildWorld } from '../src/world/build/scene.js';
@@ -54,7 +56,7 @@ test('every corner of the station knows its lamp, and each window its room', () 
 });
 
 test('the lamps of the park light the ground around them, above its curbs', () => {
-  const height = (x, y) => elevAt(T, x, y), lamps = world.objects.filter(o => o.kind === 'light' && o.pool), { place, at } = lampPools(lamps, T.pts, height), each = place.length / lamps.length;
+  const height = (x, y) => elevAt(T, x, y), lamps = world.objects.filter(o => o.kind === 'light' && o.pool?.[1]), { place, at } = lampPools(lamps, T.pts, height), each = place.length / lamps.length;
   lamps.forEach((o, i) => { let x = 0, y = 0; for (let k = i * each; k < (i + 1) * each; k += 3) { x += place[k] * 3 / each; y += place[k + 2] * 3 / each; } assert.ok(Math.hypot(x - o.x, y - o.y) < 16, `pool ${Math.hypot(x - o.x, y - o.y)} from its lamp`); assert.equal(at[i * each + 2], Math.fround(o.pool[1])); });
   for (let k = 0; k < place.length; k += 3) assert.ok(place[k + 1] > height(place[k], place[k + 2]) + 2);
 });
@@ -85,4 +87,30 @@ test('the sky of a city is lit from below, and only after dark', () => {
   const sky = (city, tod) => skyFor({ ...THEMES.ddc, ...(city && { city }) }, { sky: 'clear', tod });
   assert.deepEqual({ ...sky(1, 'day'), city: 0 }, { ...sky(0, 'day'), city: 0 });
   assert.ok(sky(1, 'night').skyTop[0] > 4 * sky(0, 'night').skyTop[0], 'the haze is lit');
+});
+
+test('from the course only the sides of the station that face the camera are drawn, and nothing that can be seen is missing', () => {
+  const { vertices: v, base, axes } = world.lit, n = v.length / 12, place = new Float32Array(n * 3), normal = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) { place[i * 3 + k] = v[i * 12 + k]; normal[i * 3 + k] = v[i * 12 + 3 + k]; }
+  const parts = turnedAway(place, normal, base, axes), eyeAt = (u, d, h) => ({ x: axes.middle[0] + (axes.along[0] * u + axes.out[0] * d) * M, y: base + h * M, z: axes.middle[1] + (axes.along[1] * u + axes.out[1] * d) * M });
+  for (const [x, z] of T.pts) { const eye = { x, y: elevAt(T, x, z) + 30, z }; assert.ok(parts.seenFrom(eye)[1] / 3 < 70000, `${parts.seenFrom(eye)[1] / 3} triangles from ${x} ${z}`); }
+  assert.equal(parts.seenFrom(eyeAt(0, -150, 2))[1], n); assert.equal(parts.seenFrom(eyeAt(0, 60, 90))[1], n); // from behind and from above: all of it
+  for (const eye of [eyeAt(-160, 200, 5), eyeAt(0, 60, 3), eyeAt(90, 90, 6)]) {
+    const [first, count] = parts.seenFrom(eye), kept = new Set(parts.index.subarray(first, first + count)); let missing = 0;
+    for (let i = 0; i < n; i += 3) {
+      if (kept.has(i)) continue;
+      const [a, b, c] = [0, 3, 6].map(k => [0, 1, 2].map(j => place[i * 3 + k + j])), p = b.map((q, j) => q - a[j]), q = c.map((w, j) => w - a[j]), face = [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]], long = Math.hypot(...face) || 1;
+      const to = [eye.x - a[0], eye.y - a[1], eye.z - a[2]], toward = (face[0] * to[0] + face[1] * to[1] + face[2] * to[2]) * Math.sign(face[0] * normal[i * 3] + face[1] * normal[i * 3 + 1] + face[2] * normal[i * 3 + 2]);
+      if (toward > 0) missing = Math.max(missing, toward / 2 / Math.hypot(...to) ** 3); // how large it looks
+    }
+    assert.ok(missing < 0.0003, `${missing}`);
+  }
+});
+
+test('what stands far away has a simpler shape of the same size', () => {
+  const size = parts => { const a = parts.flatMap(p => world.shapes[p].vertices); return [0, 1, 2].map(k => { let most = 0; for (let i = k; i < a.length; i += 12) most = Math.max(most, Math.abs(a[i])); return most; }); }, plain = world.objects.filter(o => o.plain);
+  assert.ok(plain.length > 120, `${plain.length}`);
+  for (const o of plain) { const [a, b] = [size(o.parts), size(o.plain)]; assert.equal(o.parts.length, o.plain.length); a.forEach((v, k) => assert.ok(Math.abs(v - b[k]) < 1.2, `${o.kind}: ${a} and ${b}`)); }
+  const g = new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array([0, 0, 0, 0.4, 0, 0, 9, 0, 0, 0, 9, 0]), 3)).setAttribute('kind', new BufferAttribute(new Uint8Array(4), 1)).setIndex([0, 1, 2, 0, 2, 3, 1, 2, 3]);
+  assert.equal(farther(g).getIndex().count, 3); // one too thin to see, two that lie on each other
 });

@@ -84,7 +84,8 @@ export function createFloodlit({ vertices: a, base, axes }, shape) {
     for (let j = 0; j < 3; j++) { place[i * 3 + j] = a[k + j]; normal[i * 3 + j] = a[k + 3 + j]; tint[i * 4 + j] = Math.max(0, Math.min(255, Math.round(a[k + 6 + j] * 255))); }
     tint[i * 4 + 3] = a[k + 11]; spot[i * 2] = a[k + 9]; spot[i * 2 + 1] = a[k + 10];
   }
-  const geometry = new BufferGeometry().setAttribute('position', new BufferAttribute(place, 3)).setAttribute('normal', new BufferAttribute(normal, 3)).setAttribute('tint', new BufferAttribute(tint, 4)).setAttribute('spot', new BufferAttribute(spot, 2));
+  const geometry = new BufferGeometry().setAttribute('position', new BufferAttribute(place, 3)).setAttribute('normal', new BufferAttribute(normal, 3)).setAttribute('tint', new BufferAttribute(tint, 4)).setAttribute('spot', new BufferAttribute(spot, 2)), parts = turnedAway(place, normal, base, axes);
+  geometry.setIndex(new BufferAttribute(parts.index, 1));
   const colours = ['uTower', 'uCrown', 'uBand', 'uFoot'].map(() => new Vector3()), material = new MeshStandardMaterial({ side: DoubleSide, roughness: 0.85 });
   Object.assign(material.defines, shape.defines);
   const shadows = createShadows(geometry, base, axes);
@@ -98,7 +99,8 @@ export function createFloodlit({ vertices: a, base, axes }, shape) {
   };
   material.customProgramCacheKey = () => 'floodlit';
   const mesh = new Mesh(geometry, material); mesh.receiveShadow = true; mesh.matrixAutoUpdate = false;
-  mesh.onBeforeRender = renderer => { mesh.onBeforeRender = () => {}; shadows.draw(renderer); };
+  let drawn = false; const eye = new Vector3();
+  mesh.onBeforeRender = (renderer, _, camera) => { if (!drawn) { drawn = true; geometry.setDrawRange(0, Infinity); shadows.draw(renderer); } geometry.setDrawRange(...parts.seenFrom(eye.setFromMatrixPosition(camera.matrixWorld))); };
   let time = 0;
   const show = t => { const k = Math.floor(t / HOLD), f = Math.min(1, Math.max(0, (t % HOLD - HOLD + FADE) / FADE)), from = SHOWS[ORDER[k % 3]], to = SHOWS[ORDER[(k + 1) % 3]]; colours.forEach((c, i) => c.set(...from[i].map((v, j) => v + (to[i][j] - v) * f))); };
   show(0);
@@ -109,6 +111,30 @@ export function createFloodlit({ vertices: a, base, axes }, shape) {
     /** For pictures: the show with this name. */
     pick(name) { time = ORDER.indexOf(name) * HOLD; show(time); },
     dispose() { geometry.dispose(); material.dispose(); shadows.dispose(); },
+  };
+}
+
+const SIDES = [[-600, -53], [-53, 53], [53, 600]], DEPTHS = [[24, 130], [130, 600]], LOW = [-12, 14], PLACES = DEPTHS.flatMap(v => SIDES.map(u => [u, v])); // in m: where a car can be in front of the building, left of it, before it and right of it, near and far
+const SEEN = 0.0006; // ledges seen under a smaller angle are left out: less than half a point on a phone
+/** The points of the building in seven orders, one behind the other: all of it, and for each of PLACES only what does not face away from every camera there. A third of it does: its back, one of its ends, the tops of its ledges. */
+export function turnedAway(place, normal, base, { middle, along, out }) {
+  const n = place.length / 3, lists = [[], ...PLACES.map(() => [])], corners = PLACES.map(([us, vs]) => us.flatMap(u => vs.flatMap(v => LOW.map(y => [middle[0] + (along[0] * u + out[0] * v) * 10.17, base + y * 10.17, middle[1] + (along[1] * u + out[1] * v) * 10.17]))));
+  for (let i = 0; i < n; i += 3) {
+    const [a, b, c] = [0, 3, 6].map(k => [0, 1, 2].map(j => place[i * 3 + k + j])), p = b.map((v, j) => v - a[j]), q = c.map((v, j) => v - a[j]), face = [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];
+    const side = Math.sign([0, 1, 2].reduce((s, j) => s + face[j] * (normal[i * 3 + j] + normal[i * 3 + 3 + j] + normal[i * 3 + 6 + j]), 0));
+    lists[0].push(i, i + 1, i + 2);
+    const flat = Math.abs(face[1]) > 0.95 * Math.hypot(...face), out3 = [a, b, c].map(s => ((s[0] - middle[0]) * out[0] + (s[2] - middle[1]) * out[1]) / 10.17), deep = Math.max(...out3) - Math.min(...out3), high = (a[1] - base) / 10.17 + 12;
+    corners.forEach((from, k) => { const near = PLACES[k][1][0] - Math.max(...out3); if (flat && near > 60 && high * deep / near / near < SEEN) return; if (!side || from.some(f => side * (face[0] * (f[0] - a[0]) + face[1] * (f[1] - a[1]) + face[2] * (f[2] - a[2])) > 0)) lists[k + 1].push(i, i + 1, i + 2); });
+  }
+  const index = new Uint32Array(lists.reduce((s, l) => s + l.length, 0)), ranges = []; let at = 0;
+  for (const l of lists) { index.set(l, at); ranges.push([at, l.length]); at += l.length; }
+  return {
+    index, ranges,
+    /** eye: { x, y, z } of the camera. Returns [first, count] in the index. */
+    seenFrom({ x, y, z }) {
+      const e = (x - middle[0]) / 10.17, s = (z - middle[1]) / 10.17, u = e * along[0] + s * along[1], v = e * out[0] + s * out[1], h = (y - base) / 10.17, k = PLACES.findIndex(([us, vs]) => u >= us[0] && u <= us[1] && v > vs[0] && v <= vs[1]);
+      return ranges[k >= 0 && h > LOW[0] && h < LOW[1] ? k + 1 : 0];
+    },
   };
 }
 

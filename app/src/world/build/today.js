@@ -6,10 +6,11 @@ import { elevAt } from '../../physics/terrain.js';
 import { roadQuery } from '../../physics/track.js';
 import { clamp, mulberry } from '../../physics/util.js';
 import { capBeg, capEnd } from './capture.js';
-import { SMALL } from './chunks.js';
+import { LOW, MARKS, SMALL, TINY } from './chunks.js';
 import { hash, patches } from './woods.js';
 
 const M = 10.17, PLAIN = 0, LAMP = 2, FLAT = 6, CONCRETE = 7, ASPHALT = 12, METAL = 10, PAINT = 8;
+const LOW_SEEN = 1600; // benches, bins, fences and barriers are drawn up to here, about 160 m; lamps and traffic lights further
 const YELLOW = [0.8, 0.62, 0.16], WHITE = [0.86, 0.86, 0.83], GREEN = [0.2, 0.5, 0.27], IRON = [0.085, 0.1, 0.095], STEEL = [0.6, 0.61, 0.62], ORANGE = [0.93, 0.36, 0.06];
 const tint = (c, k) => c.map(v => v * k), mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 
@@ -66,45 +67,48 @@ function drawPavers(X, C, P, { laid, line }, core) {
   if (wide) for (const o of [-3.7, 3.7]) line(pairs(wide[1]).map((p, i, l) => { const q = l[Math.min(l.length - 1, i + 1)], r = l[Math.max(0, i - 1)], d = Math.hypot(q[0] - r[0], q[1] - r[1]); return [p[0] - (q[1] - r[1]) / d * o * M, p[1] + (q[0] - r[0]) / d * o * M]; }), 7, [0.5, 0.47, 0.43], PAINT, 0.13, 14, slab);
 }
 
-/** Flowers, grasses and low shrubs in the beds. */
+/** Flowers, grasses and low shrubs in the beds. Two leaves of three are only there near the car, one of six everywhere. */
 function drawBeds(X, C, core) {
   const { main, T, grove } = X, rnd = mulberry(2023), kinds = [[[0.86, 0.16, 0.38], [0.95, 0.5, 0.62]], [[0.55, 0.28, 0.72], [0.72, 0.5, 0.86]], [[0.95, 0.76, 0.2], [0.97, 0.9, 0.62]], [[0.93, 0.92, 0.88], [0.9, 0.7, 0.8]]];
+  const far = [], mid = [], near = [], leaves = k => { main.a = k % 3 ? near : k % 6 ? mid : far; }, own = main.a; // lifted already, so they go straight into their blocks
   const leaf = (x, y, z, t, lean, h, w, low, top) => { const dx = Math.cos(t), dz = Math.sin(t), n = [dx * 0.25, 0.94, dz * 0.25]; main.v([x + dx * 0.4 - dz * w, y - 0.4, z + dz * 0.4 + dx * w], n, low, 0); main.v([x + dx * 0.4 + dz * w, y - 0.4, z + dz * 0.4 - dx * w], n, low, 0); main.v([x + dx * lean, y + h, z + dz * lean], n, top, 0); };
   for (const flat of core.beds) {
     const p = pairs(flat), xs = p.map(q => q[0]), zs = p.map(q => q[1]); let last = 0;
     for (let x = Math.min(...xs) + 4; x < Math.max(...xs); x += 9.6) for (let z = Math.min(...zs) + 4; z < Math.max(...zs); z += 9.6) {
       const px = x + (rnd() - 0.5) * 7, pz = z + (rnd() - 0.5) * 7, y = C.y(px, pz, ['bed']); if (Number.isNaN(y) || !within(p, px, pz)) continue;
       const what = patches(px / 60, pz / 60, 51), t0 = rnd() * 6.283;
-      if (what < 0.42) { const [a, b] = kinds[Math.floor(patches(px / 130, pz / 130, 52) * 3.99)]; for (let k = 0; k < 6; k++) { const t = t0 + k * 1.047, r = 1.2 + rnd() * 2.6, fx = px + Math.cos(t) * r, fz = pz + Math.sin(t) * r, h = 2.4 + rnd() * 1.6, col = mix(a, b, rnd()); leaf(fx, y, fz, t, 0.7, h * 0.8, 0.5, [0.16, 0.27, 0.1], [0.3, 0.45, 0.17]); main.v([fx - 0.65, y + h, fz], [0, 1, 0], col, 0); main.v([fx + 0.65, y + h, fz + 0.3], [0, 1, 0], col, 0); main.v([fx, y + h + 1.1, fz], [0, 1, 0], tint(col, 1.1), 0); main.v([fx, y + h, fz - 0.65], [0, 1, 0], col, 0); main.v([fx + 0.3, y + h, fz + 0.65], [0, 1, 0], col, 0); main.v([fx, y + h + 1.1, fz], [0, 1, 0], tint(col, 1.1), 0); } }
-      else if (what < 0.62) for (let k = 0; k < 11; k++) leaf(px, y, pz, t0 + k * 0.571, 1.6 + rnd() * 3, 5 + rnd() * 4, 0.36 + rnd() * 0.25, [0.32, 0.34, 0.17], mix([0.72, 0.6, 0.38], [0.5, 0.55, 0.3], rnd()));
-      else for (let k = 0; k < 18; k++) { const q = (k * 0.618) % 1; leaf(px + Math.cos(k * 2.4) * q * 1.6, y, pz + Math.sin(k * 2.4) * q * 1.6, t0 + k * 2.4, 0.8 + 2.4 * q, 4.4 - 2 * q + rnd(), 0.55, [0.13, 0.23, 0.09], mix([0.27, 0.44, 0.17], [0.42, 0.55, 0.24], rnd())); }
+      if (what < 0.42) { const [a, b] = kinds[Math.floor(patches(px / 130, pz / 130, 52) * 3.99)]; for (let k = 0; k < 6; k++) { leaves(k); const t = t0 + k * 1.047, r = 1.2 + rnd() * 2.6, fx = px + Math.cos(t) * r, fz = pz + Math.sin(t) * r, h = 2.4 + rnd() * 1.6, col = mix(a, b, rnd()); leaf(fx, y, fz, t, 0.7, h * 0.8, 0.5, [0.16, 0.27, 0.1], [0.3, 0.45, 0.17]); main.v([fx - 0.65, y + h, fz], [0, 1, 0], col, 0); main.v([fx + 0.65, y + h, fz + 0.3], [0, 1, 0], col, 0); main.v([fx, y + h + 1.1, fz], [0, 1, 0], tint(col, 1.1), 0); main.v([fx, y + h, fz - 0.65], [0, 1, 0], col, 0); main.v([fx + 0.3, y + h, fz + 0.65], [0, 1, 0], col, 0); main.v([fx, y + h + 1.1, fz], [0, 1, 0], tint(col, 1.1), 0); } }
+      else if (what < 0.62) for (let k = 0; k < 11; k++) { leaves(k); leaf(px, y, pz, t0 + k * 0.571, 1.6 + rnd() * 3, 5 + rnd() * 4, 0.36 + rnd() * 0.25, [0.32, 0.34, 0.17], mix([0.72, 0.6, 0.38], [0.5, 0.55, 0.3], rnd())); }
+      else for (let k = 0; k < 18; k++) { leaves(k); const q = (k * 0.618) % 1; leaf(px + Math.cos(k * 2.4) * q * 1.6, y, pz + Math.sin(k * 2.4) * q * 1.6, t0 + k * 2.4, 0.8 + 2.4 * q, 4.4 - 2 * q + rnd(), 0.55, [0.13, 0.23, 0.09], mix([0.27, 0.44, 0.17], [0.42, 0.55, 0.24], rnd())); }
       if (grove && rnd() < 0.06 && ++last < 7) { const g = 0.9 + 0.3 * rnd(); X.trees.push({ x: px, y: elevAt(T, px, pz), z: pz, kind: grove.bushes[rnd() < 0.7 ? 0 : 1][0], tall: (0.9 + rnd() * 0.9) * M, turn: t0, tint: [1.1 * g, 1.2 * g, 1.05 * g, 0] }); }
     }
   }
+  main.a = own; for (const v of far) own.push(v); X.chunks.add(near, null, () => TINY); X.chunks.add(mid, null, () => LOW);
 }
 
 /** What stands around. */
 function drawThings(X, C, P, core, streets) {
   const { T, main, rec, person } = X, rnd = mulberry(20240606), taken = [], yawTo = (x, z, q) => -Math.atan2(q[1] - z, q[0] - x);
   const clear = (x, z, r = 8) => !X.onRoad(x, z, r) || (on(x, z, ['slab']) && roadQuery(null, T, x, z, 900).d > T.width / 2 + r + 10), free = (x, z, r) => taken.every(([a, b, d]) => (a - x) ** 2 + (b - z) ** 2 > (d + r) ** 2), take = (x, z, r) => taken.push([x, z, r]);
-  const on = (x, z, kinds) => !Number.isNaN(C.y(x, z, kinds)), object = (x, z, kind, yaw, draw) => { const c = capBeg(X); draw(); capEnd(X, c, x, z, kind, yaw); };
+  const on = (x, z, kinds) => !Number.isNaN(C.y(x, z, kinds)), object = (x, z, kind, yaw, draw, plain) => { const lay = f => { const c = capBeg(X); f(); capEnd(X, c, x, z, kind, yaw); }; lay(draw); if (plain) { lay(plain); const { parts } = X.cap.pop(); X.cap.at(-1).plain = parts; } // plain: a simpler shape for far away
+    if (!['light', 'bill'].includes(kind)) X.cap.at(-1).seen = LOW_SEEN; };
   const box = (x, z, yaw) => { const c = Math.cos(yaw), s = Math.sin(yaw); return (u, y, v, a, b, d, col, m = PLAIN) => main.box(x + u * c + v * s, y, z - u * s + v * c, a, b, d, col, m, yaw); };
   // the station's front: granite plinths (drawn with the station), steel bollards, three cars of the show between them
   const lot = -0.3224, W = (u, v) => P(-13.15 + 0.9485 * u + 0.3168 * v, -61.35 - 0.3168 * u + 0.9485 * v);
   for (const u of [-12, 12]) { const [x, z] = W(u, 30.5); rec.b.push([x, z, 20.5, 11, lot]); take(x, z, 26); }
   for (let k = 0; k < 24; k++) { const [x, z] = W(-40 + k * 3.4, 47.6 + (k * 3.4 > 62 ? (k * 3.4 - 62) * 0.045 : 0)); if (!clear(x, z, 6) || !on(x, z, ['slab', 'grass', 'curb'])) continue; object(x, z, 'stake', 0, () => { main.lathe([[1.15, 0], [1.15, 9.1], [0.9, 9.6], [0, 9.6]], 10, STEEL, METAL, x, 0, z); main.lathe([[1.2, 7.6], [1.2, 8.1]], 10, WHITE, PLAIN, x, 0, z); }); take(x, z, 3); }
   // lamps like the old ones of Detroit: a fluted post, one or two lanterns that hang from curled arms, a finial
-  const lantern = (x, y, z) => { main.lathe([[0.5, 1.8], [1.9, 0.9], [2.3, 0]], 8, IRON, METAL, x, y, z); main.lathe([[2.1, 0], [1.9, -1.7], [1, -2.9], [0, -3.1]], 8, [0.93, 0.95, 0.96], LAMP, x, y, z); };
+  const lantern = (x, y, z, plain) => { main.lathe(plain ? [[0.5, 1.8], [2.3, 0]] : [[0.5, 1.8], [1.9, 0.9], [2.3, 0]], plain ? 5 : 8, IRON, METAL, x, y, z); main.lathe(plain ? [[2.1, 0], [1.6, -2.3], [0, -3.1]] : [[2.1, 0], [1.9, -1.7], [1, -2.9], [0, -3.1]], plain ? 5 : 8, [0.93, 0.95, 0.96], LAMP, x, y, z); };
   const lamp = (x, z, yaw, tall, arms, banner) => {
     if (!clear(x, z, 7) || !free(x, z, 6) || Math.hypot(x - W(0, 50)[0], z - W(0, 50)[1]) < 22 * M || X.lamps.some(([a, b]) => Math.hypot(a - x, b - z) < 13 * M)) return; take(x, z, 4); X.lamps.push([x, z]);
     const glare = (arms === 2 ? [-1, 1] : [1]).map(s => [Math.cos(yaw) * s * 9, tall * M - 9, -Math.sin(yaw) * s * 9]);
-    object(x, z, 'light', yaw, () => { const b = box(x, z, yaw), h = tall * M; main.lathe([[2.7, 0], [2.7, 1.4], [2.1, 2], [2.3, 6.5], [1.3, 8.5], [1.05, 10], [0.72, h], [1.1, h + 0.4], [0.5, h + 2.6], [0, h + 4.4]], 8, IRON, METAL, x, 0, z);
+    const post = plain => { const b = box(x, z, yaw), h = tall * M; main.lathe(plain ? [[2.6, 0], [2.2, 6.5], [1.05, 10], [0.72, h], [0, h + 4.4]] : [[2.7, 0], [2.7, 1.4], [2.1, 2], [2.3, 6.5], [1.3, 8.5], [1.05, 10], [0.72, h], [1.1, h + 0.4], [0.5, h + 2.6], [0, h + 4.4]], plain ? 5 : 8, IRON, METAL, x, 0, z);
       for (const s of arms === 2 ? [-1, 1] : [1]) { // an arm that swings up and out from the post, with the lantern hanging from its tip
-        const c = Math.cos(yaw), e = Math.sin(yaw), arm = [[0.6, -10], [2.2, -8.4], [3.4, -5.6], [4.8, -3], [6.8, -1.6], [8.6, -1.9], [9, -3.4], [9, -5.8]], at = ([u, v], q, w = 0) => [x + c * s * u + e * w, h + v + q, z - e * s * u + c * w];
+        const c = Math.cos(yaw), e = Math.sin(yaw), arm = plain ? [[0.6, -10], [3.4, -5.6], [6.8, -1.6], [9, -3.4], [9, -5.8]] : [[0.6, -10], [2.2, -8.4], [3.4, -5.6], [4.8, -3], [6.8, -1.6], [8.6, -1.9], [9, -3.4], [9, -5.8]], at = ([u, v], q, w = 0) => [x + c * s * u + e * w, h + v + q, z - e * s * u + c * w];
         for (let k = 1; k < arm.length; k++) { const [p, q] = [arm[k - 1], arm[k]]; for (const w of [-0.3, 0.3]) main.quad(at(p, -0.35, w), at(q, -0.35, w), at(q, 0.35, w), at(p, 0.35, w), IRON, METAL, [e * Math.sign(w), 0, c * Math.sign(w)]); main.quad(at(p, 0.35, -0.3), at(q, 0.35, -0.3), at(q, 0.35, 0.3), at(p, 0.35, 0.3), IRON, METAL, [0, 1, 0]); }
-        b(s * 1.8, h - 10.4, 0, 3.4, 0.5, 0.5, IRON, METAL); lantern(x + c * s * 9, h - 7.4, z - e * s * 9);
+        b(s * 1.8, h - 10.4, 0, 3.4, 0.5, 0.5, IRON, METAL); lantern(x + c * s * 9, h - 7.4, z - e * s * 9, plain);
       }
-      if (banner) { b(-3.6, h - 21, 0, 5.4, 15, 0.25, banner, PLAIN); b(-3.6, h - 17, 0, 3.4, 3.4, 0.4, WHITE, PLAIN); for (const y of [-13.2, -28.8]) b(-3.2, h + y, 0, 6.4, 0.4, 0.4, IRON, METAL); } });
+      if (banner) { b(-3.6, h - 21, 0, 5.4, 15, 0.25, banner, PLAIN); b(-3.6, h - 17, 0, 3.4, 3.4, 0.4, WHITE, PLAIN); for (const y of [-13.2, -28.8]) b(-3.2, h + y, 0, 6.4, 0.4, 0.4, IRON, METAL); } }; object(x, z, 'light', yaw, () => post(), () => post(true));
     Object.assign(X.cap.at(-1), { pool: tall < 6 ? [tall * 24, 1.7] : [tall * 27, 1.7], glare });
   };
   const wide = core.walks.find(w => w[0] > 60), beside = (l, step, o, tall, arms, banner, from) => { for (const [x, z, dx, dz] of along(l, step * M, from * M)) { const px = x - dz * o * M, pz = z + dx * o * M; if (on(px, pz, ['grass', 'slab', 'bed'])) lamp(px, pz, yawTo(px, pz, [x, z]), tall, arms, banner); } };
@@ -113,7 +117,7 @@ function drawThings(X, C, P, core, streets) {
   beside(streets.michigan, 31, 17.6, 7.6, 1, TEALB, 9); beside(streets.michigan, 31, -16.4, 7.6, 1, TEALB, 22); beside(streets.vernor, 33, -7.6, 6.6, 1, NAVYB, 64); beside(streets.vernor, 33, 7.4, 6.6, 1, null, 80); beside(streets.st14, 33, 8.8, 6.6, 1, null, 14); beside(streets.st14, 33, -9.4, 6.6, 1, NAVYB, 30); beside(streets.dalzelle, 27, 8.4, 6.6, 1, null, 10); beside(streets.dalzelle, 27, -8.6, 6.6, 1, null, 20); beside(streets.lacombe, 26, -7.2, 6.6, 1, null, 12);
   for (const [w10, flat] of core.walks) if (w10 === 36) beside(pairs(flat), 24, 2.6, 4.6, 1, null, 12);
   // benches of black iron along the walks, a trash can beside every other one
-  const bench = (x, z, yaw) => { if (!free(x, z, 9)) return false; take(x, z, 9); object(x, z, 'table', yaw, () => { const b = box(x, z, yaw); for (let k = 0; k < 6; k++) b(0, 4.4, -2.2 + k * 0.85, 18, 0.35, 0.55, IRON, METAL); for (let k = 0; k < 5; k++) b(0, 5.2 + k * 0.95, 2.7 + k * 0.22, 18, 0.55, 0.3, IRON, METAL); for (const u of [-8.6, 0, 8.6]) { b(u, 2.2, -2, 0.7, 4.4, 0.7, IRON, METAL); b(u, 4.6, 2.7, 0.7, 9.2, 0.7, IRON, METAL); b(u, 6.6, 0.2, 0.6, 0.5, 5, IRON, METAL); } }); return true; };
+  const bench = (x, z, yaw) => { if (!free(x, z, 9)) return false; take(x, z, 9); object(x, z, 'table', yaw, () => { const b = box(x, z, yaw); for (let k = 0; k < 6; k++) b(0, 4.4, -2.2 + k * 0.85, 18, 0.35, 0.55, IRON, METAL); for (let k = 0; k < 5; k++) b(0, 5.2 + k * 0.95, 2.7 + k * 0.22, 18, 0.55, 0.3, IRON, METAL); for (const u of [-8.6, 0, 8.6]) { b(u, 2.2, -2, 0.7, 4.4, 0.7, IRON, METAL); b(u, 4.6, 2.7, 0.7, 9.2, 0.7, IRON, METAL); b(u, 6.6, 0.2, 0.6, 0.5, 5, IRON, METAL); } }, () => { const b = box(x, z, yaw); for (const v of [-1.3, 1.2]) b(0, 4.4, v, 18, 0.35, 1.7, IRON, METAL); for (const y of [5.6, 7.3, 9]) b(0, y, 3 + (y - 5.6) * 0.23, 18, 0.9, 0.3, IRON, METAL); for (const u of [-8.6, 8.6]) { b(u, 2.2, -2, 0.7, 4.4, 0.7, IRON, METAL); b(u, 4.6, 2.7, 0.7, 9.2, 0.7, IRON, METAL); } }); return true; };
   const can = (x, z, c) => { if (!free(x, z, 3) || !clear(x, z)) return; take(x, z, 3); object(x, z, 'bin', 0, () => { main.lathe([[2.4, 0], [2.7, 8.4], [2.9, 8.6], [2.9, 9.2], [2, 9.8], [0, 9.8]], 10, c, METAL, x, 0, z); }); };
   let seat = 0; const benches = (l, step, o, from) => { for (const [x, z, dx, dz] of along(l, step * M, from * M)) { const px = x - dz * o * M, pz = z + dx * o * M; if (!on(px, pz, ['grass', 'bed', 'slab'])) continue; const yaw = -Math.atan2(dz, dx) + (o > 0 ? 0 : Math.PI); if (bench(px, pz, yaw) && seat++ % 2) can(px + dx * 14, pz + dz * 14, seat % 4 ? [0.07, 0.2, 0.5] : IRON); } };
   if (wide) for (const s of [-1, 1]) benches(pairs(wide[1]), 13, s * 3.5, 24 + (s > 0 ? 5 : 0));
@@ -171,7 +175,7 @@ function drawThings(X, C, P, core, streets) {
 /** X, C, L, P: as in central.js. pen: { laid, line }, flush(layer), rubber(passes), cracks(many, patches). */
 export function drawToday(X, C, L, P, pen) {
   const { core } = X.T.circuit, streets = Object.fromEntries(Object.entries(core.streets).map(([k, l]) => [k, pairs(l)]));
-  drawPaint(X, C, P, pen, streets); drawPavers(X, C, P, pen, core); pen.cracks(120, 14); pen.rubber(80); drawBeds(X, C, core); pen.flush();
+  drawPaint(X, C, P, pen, streets); drawPavers(X, C, P, pen, core); pen.flush(); pen.cracks(120, 14); pen.rubber(80); X.chunks.add(X.main.a, null, () => MARKS); X.main.a.length = 0; drawBeds(X, C, core); pen.flush();
   pen.station(); pen.flush();
   X.byHand = true; drawThings(X, C, P, core, streets); X.byHand = false; X.chunks.add(X.main.a, X.T, () => SMALL); X.main.a.length = 0;
 }

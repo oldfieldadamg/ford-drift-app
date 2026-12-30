@@ -63,6 +63,21 @@ How it works:
 - `world/build/today.js`: pavers, walks, lamps, benches, beds, name wall, car show, crowd. The forecourt is asphalt to the driving model, so `clear()` also takes places on it that are far enough from the course; without that nothing was placed there. Walks are material 8, because the shader draws tar cracks on 12.
 - Every loose thing is an object of its own with a kind from `CAP_KIND` in `physics/track-data.js` (fence, barrier, stake, canopy, tent, table, stall, bin, small, camper), agreed with the work that makes things breakable. The fences and trailers of the 2013 map were turned into such objects as well. Young trees are grown trees with a thin solid stem and do not break yet.
 
+What keeps it within the limit of 520,000 triangles (worst of 24 places, with the Mustang GT; Dec 30):
+
+| | alone | race, 5 opponents | tandem |
+|---|---|---|---|
+| Today, before | 506,000 | 544,000 | 649,000 |
+| Today | 377,000 | 413,000 | 516,000 |
+| 2013 to 2015 | 366,000 | not measured again (422,000 before) | 510,000 |
+
+`drive-next.mjs mctoday` measures only a drive alone; the lead car of a tandem adds a second full car, 142,000.
+
+- `turnedAway()` in `floodlit.js` sorts the station once for six places in front of it and leaves out what faces away from all cameras there. From anywhere else all of it is drawn.
+- Beds: a third of the leaves is drawn within 35 m, a sixth within 65 m, a sixth always (`LEAVES_SEEN` in `world/land.js`). Cracks and rubber: up to 130 m (`MARKS`).
+- Lamps and benches have a simpler shape beyond 50 m: the last argument of `object()` in `today.js`, `plain` on an object. `seen`: how far low things are drawn, 160 m.
+- Cars that stand around get a shape of about 800 triangles, made when they are loaded (`farther()` in `render/car-mesh.js`).
+
 What makes it look like the photos (Adam, Dec 29: "What makes the real one look more - real?"):
 
 - The lamps shine steeply up (`STEEP`, 65 degrees) and fade: each pier has its own, some more orange, strong at the foot and nearly gone at the top. Their strength was set beside the photos.

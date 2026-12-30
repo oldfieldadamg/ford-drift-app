@@ -5,10 +5,11 @@ const REACH = 215, TOWERS = { light: 0.4, flood: 0.15 }; // how far the light go
 
 /** Corners and where each one is in its pool, -1 to 1, and how bright that is (an object's `pool`: [how far it goes, how bright], and it lies above curbs; else all are alike). objects: from buildWorld. points: the middle of the road. height(x, y): of the ground, or null on flat land. */
 export function lampPools(objects, points, height) {
-  const place = [], at = [], cells = height ? 6 : 1; // on hills the pool follows the ground
+  const place = [], at = [];
   for (const o of objects) {
-    if (!Object.hasOwn(TOWERS, o.kind)) continue;
+    if (!Object.hasOwn(TOWERS, o.kind) || o.pool?.[1] === 0) continue;
     const near = points.reduce((best, p) => { const d = (p[0] - o.x) ** 2 + (p[1] - o.y) ** 2; return d < best.d ? { d, p } : best; }, { d: Infinity }).p, by = Math.min(TOWERS[o.kind], (o.pool ? 15 : 45) / (Math.hypot(near[0] - o.x, near[1] - o.y) || 1)), [reach, bright] = o.pool || [REACH, 1]; // a lamp far from the road lights its own surroundings
+    const cells = !height ? 1 : o.pool ? 5 : 6; // on hills the pool follows the ground
     const x = o.x + (near[0] - o.x) * by, y = o.y + (near[1] - o.y) * by, corner = (i, j) => {
       const u = i / cells * 2 - 1, v = j / cells * 2 - 1, px = x + u * reach, py = y + v * reach;
       place.push(px, (height ? height(px, py) : 0) + (o.pool ? 2.7 : 1), py);
