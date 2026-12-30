@@ -17,7 +17,7 @@ export function darkHorseSC(part) {
 
   nose(S, { SKIN, GREY, NET, DARK, BLACK, SPLIT: { mat: PLAIN, col: [21, 21, 23] }, AMBER, PONY: { mat: METAL, col: [62, 64, 72] } });
 
-  lamp(S, { HOUSE: { mat: PLAIN, col: [12, 12, 14] }, TRIM: { mat: METAL, col: [46, 48, 53] }, LINE: { mat: METAL, col: [160, 165, 174] }, EYE: { mat: GLOSS, col: [92, 98, 112] } });
+  lamp(S, { HOUSE: { mat: PLAIN, col: [12, 12, 14] }, TRIM: { mat: METAL, col: [46, 48, 53] }, LINE: { mat: METAL, col: [104, 108, 116] }, CLEAR: { mat: METAL, col: [176, 181, 190] }, EYE: { mat: GLOSS, col: [92, 98, 112] }, GLOW: { mat: LIGHT, col: [255, 200, 90] }, GLIMMER: { mat: LIGHT, col: [255, 116, 0] } });
   hood(S, down, { SKIN, CARBON, BLACK, DARK, BOLT: { mat: METAL, col: [120, 120, 124] } });
 
   tail(S, { SKIN, BAND, DARK, BLACK, NET: { mat: PLAIN, col: [30, 31, 33] }, WALL: BLACK, TIP, LIP: { mat: METAL, col: [84, 86, 90] }, RED, CHROME: { mat: METAL, col: [170, 172, 176] }, CLEAR: { mat: PLAIN, col: [188, 191, 198] } });

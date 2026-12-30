@@ -87,7 +87,7 @@ function shining(id, { meta, buffer }) {
     if (rule < 0 || !pick[rule].job) continue;
     const normals = [0, 1, 2].map(j => { const n = [0, 1, 2].map(a => nor[idx[k + j] * 3 + a] / 127), lid = lidOf(k / 3), s = lid ? Math.sign(n[0] * Math.cos(-lid.open) - n[1] * Math.sin(-lid.open)) || 1 : (Math.abs(n[0]) > 0.2 ? n[0] * x : n[2] * z) < 0 ? -1 : 1; // some panels of the models look inwards; a lens on a lid looks ahead once that is raised
       return n.map(v => v * s); });
-    out.push({ job: pick[rule].job, rule: `pick ${rule}`, corners: corners.map((q, j) => q.map((v, a) => v + normals[j][a] * OFF)), normals, colour: pick[rule].paint, lid: lidOf(k / 3) });
+    out.push({ job: pick[rule].job, rule: `pick ${rule}`, corners: corners.map((q, j) => (pick[rule].ahead ? [q[0] + Math.sign(x) * pick[rule].ahead[0], q[1], q[2] + Math.sign(z) * pick[rule].ahead[1]] : q.map((v, a) => v + normals[j][a] * OFF))), normals: pick[rule].ahead ? normals.map(() => [0.8, -0.6, 0]) : normals, colour: pick[rule].paint, lid: lidOf(k / 3) });
   }
   const seen = {};
   draw.forEach((r, n) => {

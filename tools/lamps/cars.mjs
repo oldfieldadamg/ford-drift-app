@@ -1,17 +1,19 @@
 // What shines on each car, and when. For tools/lamps.mjs; how the real cars do it, with sources: docs/lamps.md.
 // pick: triangles of the model. The first line that fits decides: of (materials, else what the model calls a lamp), x, y, z (game units; z without its sign: both sides), hue (HUES), job (JOBS in
-//   app/src/core/lamp-jobs.js; without one it stays dark, as turn signals and reflectors do), paint (its light). What no line fits stays dark.
+//   app/src/core/lamp-jobs.js; without one it stays dark, as turn signals and reflectors do), paint (its light), ahead: moved outwards so far [x, z], for a lamp just behind a clear cover. What no line fits stays dark.
 // draw: lamps that the model only has as a picture or not at all, laid onto its surface as seen from the front, the back or the side (on). disc: [z, y, radius, half height], bar: [z, y, z, y, thickness],
 //   poly: [[z, y] ...]. Both sides of the car, with once: only as it stands there.
 import { JOBS } from '../../app/src/core/lamp-jobs.js';
 
 const { BEAM, TAIL, STOP, DAY, MARK, BACK, DUAL, RAIN } = JOBS;
 const LED = [235, 242, 255], WARM = [255, 236, 200], AMBER = [255, 118, 0], RED = [222, 10, 8];
+const AHEAD = [0.09, 0.115]; // from the Dark Horse SC's light bars to just outside the clear cover, which would grey their light
 const ANY = [0, 2, 3, 10, 11, 12, 15]; // whatever is not paint
 
 export const HUES = {
   amber: (r, g, b) => r > 130 && g > 0.25 * r && g < 0.72 * r && b < 0.45 * r,
   orange: (r, g, b) => r > 130 && g > 0.12 * r && g < 0.72 * r && b < 0.45 * r,
+  glow: (r, g) => r > 240 && g > 180,
   red: (r, g, b) => r > 80 && g < 0.3 * r && b < 0.35 * r,
   pale: (r, g, b) => Math.min(r, g, b) > 110,
   bright: (r, g, b) => Math.min(r, g, b) > 80,
@@ -52,11 +54,10 @@ export const CARS = {
     ],
     draw: [{ job: BEAM, paint: LED, bar: [6.3, 11.08, 7.35, 11.08, 0.36] }, { job: BEAM, paint: LED, bar: [6.3, 9.98, 7.35, 9.98, 0.36] }],
   },
+  // The SC's brow is amber in all of Ford's photos of it, standing and driving; its bars are part of the model (tools/dark-horse/lamp.mjs).
   mustang: {
-    pick: [{ job: MARK, of: [2], x: [19, 21], paint: AMBER }, { job: TAIL, of: [3], hue: 'red', paint: RED }],
+    pick: [{ job: DAY, of: [2], x: [18, 25], y: [7, 8.4], z: [5.8, 9.35], hue: 'glow', paint: [255, 116, 40], ahead: AHEAD }, { job: DAY, of: [2], x: [18, 25], y: [7, 8.4], z: [5.8, 9.35], hue: 'amber', paint: [255, 80, 0], ahead: AHEAD }, { job: BEAM, of: [10], x: [19, 24], y: [6.8, 7.6], z: [6.2, 8.8], hue: 'pale', paint: LED }, { job: MARK, of: [2], x: [19, 21], paint: AMBER }, { job: TAIL, of: [3], hue: 'red', paint: RED }],
     draw: [
-      ...[[6.05, 7.4, 6.87, 7.5], [7.01, 7.53, 7.83, 7.62], [7.95, 7.64, 8.77, 7.68]].map(b => ({ job: DAY, paint: LED, bar: [...b, 0.2] })), // on the shelves of tools/dark-horse/lamp.mjs
-      ...[[6.46, 7.07], [7.42, 7.17], [8.36, 7.23]].map(([z, y]) => ({ job: BEAM, paint: LED, disc: [z, y, 0.17, 0.13] })),
       { job: STOP, paint: RED, on: 'back', once: true, bar: [-2.4, 13.55, 2.4, 13.55, 0.2], glass: true, lift: 0.12 },
       { job: BACK, paint: LED, on: 'back', once: true, bar: [-1.6, 3.88, 1.6, 3.88, 0.18] },
     ],
