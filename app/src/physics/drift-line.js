@@ -24,6 +24,9 @@ const BOX = 4 * M; // length of a box to touch and of an inner clip
 const PACE = { side: 0.85 * G, top: 34 * M, straight: 55 * M, brake: 0.85 * G, scrub: 0.45 * G, go: 0.55 * G, power: 260 * M * M }; // a well-driven car on road tyres that slides: grip to the side, top speed sideways and straight, braking before and in a slide, pull, and watts for each kg
 const TURN = 100 * DEG; // how quickly the car swings from one side to the other, a second
 
+/** Things beside the road that can be knocked over but stop a car all the same, like street lamps, as shapes for v27Contact(). */
+export const heavyOf = T => (T._cap || []).filter(p => p.D.m > 60).map(p => ({ t: 1, x: p.x, z: p.y, hx: p.D.hx, hz: p.D.hz, c: Math.cos(p.yb), s: Math.sin(p.yb) }));
+
 /** How far the asphalt reaches beside each point of the middle, on both sides (lo is minus). */
 export function edgesOf(T) {
   const n = T.pts.length, hw = T.width / 2, lo = new Float64Array(n).fill(-hw), hi = new Float64Array(n).fill(hw), core = T.circuit?.core;
@@ -31,7 +34,7 @@ export function edgesOf(T) {
   const at = i => (T.open ? Math.max(0, Math.min(n - 1, i)) : ((i % n) + n) % n), spc = T.len / n, w = Math.round(40 * M / spc), r = Math.round(4 * M / spc);
   // side streets, worn edges and single posts make steps: what counts leans out by 1 m in 6 at most
   const even = (l, side) => { const m = l.map((_, i) => { let d = Infinity; for (let j = -w; j <= w; j++) d = Math.min(d, side * l[at(i + j)] + Math.abs(j) * spc / 6); return d; }); return m.map((_, i) => { let sum = 0; for (let j = -r; j <= r; j++) sum += m[at(i + j)]; return Math.min(side * l[i], sum / (2 * r + 1)) * side; }); };
-  const heavy = (T._cap || []).filter(p => p.D.m > 60).map(p => ({ t: 1, x: p.x, z: p.y, hx: p.D.hx, hz: p.D.hz, c: Math.cos(p.yb), s: Math.sin(p.yb) })), wide = T.survey?.edge && (!T.circuit || (core && !core.yard && !core.speedway)); // in a yard or on a speedway's infield there is asphalt everywhere, the lane says how far the course reaches
+  const heavy = heavyOf(T), wide = T.survey?.edge && (!T.circuit || (core && !core.yard && !core.speedway)); // in a yard or on a speedway's infield there is asphalt everywhere, the lane says how far the course reaches
   const solid = (x, y) => T.colG?.get(`${Math.floor(x / T.colC)},${Math.floor(y / T.colC)}`)?.some(k => v27Contact(k, x, y, 2.5)) || (T._walls && v30WallHit(T, x, -1e9, y)) || heavy.some(k => Math.abs(k.x - x) + Math.abs(k.z - y) < 60 && v27Contact(k, x, y, 2.5));
   for (let i = 0; i < n; i++) for (const [side, out] of [[1, hi], [-1, lo]]) {
     const spot = d => [T.pts[i][0] + T.nrm[i][0] * side * d, T.pts[i][1] + T.nrm[i][1] * side * d];

@@ -96,6 +96,16 @@ test('the lead car drives every course without stutter and within the grip of it
   }
 });
 
+test('on MotorLand SP the lead car links its slides, and keeps to the road', () => {
+  for (const car of ['mustang', 'toyota_ae86_trueno']) {
+    let all = 0, slides = 0, angle = 0;
+    const r = tandemRun({ track: 'motorland', car, secs: 45, each: sim => { const { b } = sim.state.v39; if (!b.p || b.v < 45 || Math.abs(b.p.angle) < 0.3) return; all++; angle += Math.abs(b.beta) * 57.3; if (b.beta * b.p.angle > 0 && Math.abs(b.beta) > 0.2) slides++; } });
+    assert.ok(slides / all > 0.6, `${car}: sideways ${(slides / all * 100).toFixed(0)}% of the way through the judged runs`); // 72 to 75%; 57 to 59% before its plan dared as much as the tires hold
+    assert.ok(angle / all > 17, `${car}: ${(angle / all).toFixed(0)} degrees`);
+    assert.deepEqual([r.touches.length, r.knocks.length], [0, 0], `${car}: touches and walls`);
+  }
+});
+
 test('the lead car waits for a player who does not come, and goes on when they do', () => {
   const { c, tv, step } = start('ddc', false);
   step(40);

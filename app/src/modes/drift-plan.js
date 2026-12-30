@@ -1,7 +1,8 @@
 // What the other car of a tandem run means to drive: a line without corners, the angle of the car along it, and the speed its tires allow there. docs/tandem.md.
 import { reach } from './drift-limits.js';
 import { v27Contact } from '../physics/collide.js';
-import { driftLine } from '../physics/drift-line.js';
+import { driftLine, heavyOf } from '../physics/drift-line.js';
+import { DRIVEN } from '../physics/judged-courses.js';
 import { ONE_G, terrainAt } from '../physics/terrain.js';
 import { clamp, lerp } from '../physics/util.js';
 
@@ -27,10 +28,27 @@ function soften(from, wide, open) {
   return to;
 }
 
+/** Where it is known on which way real cars drift a course, the line goes half way there: as good as either for the bots, and steadier (docs/tandem.md). off: units beside each point of the road's middle. */
+function driven(T, off) {
+  const way = DRIVEN[T.key];
+  if (!way) return off;
+  return Float64Array.from(off, (o, i) => {
+    const [x, y] = T.pts[i], [nx, ny] = T.nrm[i];
+    let there = o, least = Infinity;
+    way.forEach(([ax, ay], k) => { // the nearest place where that way crosses the road's normal
+      const [bx, by] = way[(k + 1) % way.length], a = (ax - x) * ny - (ay - y) * nx, b = (bx - x) * ny - (by - y) * nx;
+      if (a * b > 0 || a === b) return;
+      const f = a / (a - b), d = lerp(ax - x, bx - x, f) * nx + lerp(ay - y, by - y, f) * ny;
+      if (Math.abs(d) < least) { least = Math.abs(d); there = d; }
+    });
+    return (o + there) / 2;
+  });
+}
+
 /** The line of a judged run (physics/drift-line.js) as points of even distance: x, y, direction (tx, ty), bend k (1 / radius, plus to the left), angle of the car, how far the road reaches to both sides of it (lo is minus, hi), and its slope, up along the line (climb; crest: how that changes, minus on a hilltop) and up to its left (bank). Worked out once per track. */
 export function driveLine(T) {
   if (T._drive) return T._drive;
-  const run = driftLine(T), { off } = run, n = T.pts.length, open = !!T.open, last = open ? n - 1 : n, way = new Float64Array(last + 1), px = i => T.pts[i % n][0] + T.nrm[i % n][0] * off[i % n], py = i => T.pts[i % n][1] + T.nrm[i % n][1] * off[i % n];
+  const run = driftLine(T), off = driven(T, run.off), n = T.pts.length, open = !!T.open, last = open ? n - 1 : n, way = new Float64Array(last + 1), px = i => T.pts[i % n][0] + T.nrm[i % n][0] * off[i % n], py = i => T.pts[i % n][1] + T.nrm[i % n][1] * off[i % n];
   for (let i = 0; i < last; i++) way[i + 1] = way[i] + Math.hypot(px(i + 1) - px(i), py(i + 1) - py(i));
   const m = Math.round(way[last] / STEP), ds = way[last] / m, x0 = new Float64Array(m), y0 = new Float64Array(m), at = new Float64Array(m);
   for (let k = 0, i = 0; k < m; k++) {
@@ -55,10 +73,11 @@ export function driveLine(T) {
 /** How far it is from the line to the nearest thing that stops a car, to the right (a minus) and to the left, units: line.wallLo, line.wallHi; line.tight. Beyond WALLS nobody has to think of it. */
 export function wallsOf(T, line) {
   if (line.wallLo || !T.colG) return;
-  const { n, x, y, tx, ty } = line, C = T.colC, far = (i, d) => {
+  const { n, x, y, tx, ty } = line, C = T.colC, heavy = heavyOf(T), far = (i, d) => {
+    const close = heavy.filter(k => Math.abs(k.x - x[i]) + Math.abs(k.z - y[i]) < 1.5 * WALLS);
     for (let o = 0; o < WALLS; o += 2) {
       const px = x[i] - ty[i] * o * d, py = y[i] + tx[i] * o * d, there = T.colG.get(Math.floor(px / C) + ',' + Math.floor(py / C));
-      if (there && there.some(k => v27Contact(k, px, py, 1))) return o * d;
+      if (there?.some(k => v27Contact(k, px, py, 1)) || close.some(k => v27Contact(k, px, py, 0.6 * M))) return o * d;
     }
     return Infinity * d;
   };
@@ -145,15 +164,16 @@ export function speeds(line, b, { mu, share, brake, pull, top, slides = 1 }) {
 
 /**
  * The angle at each point of the line for a car that comes at these speeds. A slide takes all the grip there is, so a car turns as tight as its tires can as long as it slides: where the road asks for much less than that at this speed, no driver can hold a big angle without falling to the inside.
- * mu: grip, a share of the weight.
+ * mu: grip, a share of the weight. slack: see SLACK.
  */
-export function angles(line, plan, mu) {
-  const { n, k, angle, open } = line;
-  return soften(Float64Array.from(angle, (a, i) => a * holds(plan[i], k[i], mu)), 5 * n * STEP / line.len, open);
+export function angles(line, plan, mu, slack) {
+  const { n, k, angle, open, tight } = line, careful = i => { for (let j = 0; tight && j < 80; j++) if (tight[open ? Math.min(n - 1, i + j) : (i + j) % n]) return true; }; // where the outside has a wall, and 80 m before: who changes sides at a big angle right before it runs wide there
+  return soften(Float64Array.from(angle, (a, i) => a * holds(plan[i], k[i], mu, careful(i) ? SLACK.chase : slack)), 5 * n * STEP / line.len, open);
 }
-const SLACK = [0.35, 0.8], LEAST = 0;
+/** Shares of the grip that a corner asks for: up to the first a car stays straight, from the second on it takes the whole angle, and evenly more between. A lead car dares more than a chase car, which has to stay close without a touch, but not beside a wall. Measured on 15 maps, docs/tandem.md. */
+export const SLACK = { lead: [0.15, 0.5], chase: [0.35, 0.8] };
 /** The share of a big angle that a car can hold at speed v in a bend k. */
-export const holds = (v, k, mu) => clamp((v * v * Math.abs(k) / (mu * ONE_G) - SLACK[0]) / (SLACK[1] - SLACK[0]), LEAST, 1);
+export const holds = (v, k, mu, [from, to] = SLACK.chase) => clamp((v * v * Math.abs(k) / (mu * ONE_G) - from) / (to - from), 0, 1);
 
 /** Speed, and how it changes, at length s of the line. */
 export function speedAt(line, list, s) {

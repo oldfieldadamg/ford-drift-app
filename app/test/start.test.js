@@ -10,7 +10,7 @@ const drive = (sim, seconds) => { for (let i = 0; i < seconds * 60; i++) sim.ste
 
 test('every built-in track starts and drives in every mode', () => {
   const tracks = Object.keys(data.colliders);
-  assert.equal(tracks.length, 35);
+  assert.equal(tracks.length, 36);
   const sim = make();
   for (const track of tracks) for (const mode of track === 'drag' ? ['drag'] : ['rocktrail', 'river', 'park'].includes(track) ? ['ta'] : ['drift', 'ta', 'race']) {
     sim.start({ car: 'f150_raptor_r', track, mode });

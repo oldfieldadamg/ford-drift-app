@@ -53,6 +53,7 @@ The edge keeps 0.9 m from rails, walls and heavy things beside the road, because
 - **Tsukuba** (D1, 2025): outside at the end of the main straight, inside in turn 1. D1 has a second zone earlier on the straight; our cars cannot hold an angle on a straight that long, so it is left out.
 - **Road Atlanta** (Formula Drift): inner clip in 10A at nearly 100 mph, then the outside of 10B uphill. The paved horseshoe that follows at the real event is not part of the lap.
 - **Irwindale** (Formula Drift): the first run is the layout of the finals of 2015, the second the infield of the course of 2011, whose zones are ours. `docs/irwindale.md`.
+- **MotorLand SP**: an inner clip where the south hairpin ends, as the circuit's staff draw it. The rest of their line goes where ours does. `docs/tandem.md`.
 - **Ebisu Nishi** needs none: what is worked out there (outside all the way round turn 1 and the hairpin after it) is D1's layout of the years to 2024.
 
 ## Marks

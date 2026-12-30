@@ -60,6 +60,47 @@ The rear tires always use their full grip in a slide, wheelspin only turns it fr
 
 μ comes from `slideGrip()`, the push along the road from `pushShare()`, both in `physics/tyres-sim.js`: each car's own skidpad figure. Other tires, rain or another car change everything by themselves.
 
+How large an angle the lead car aims for is in `SLACK`. It is the share of a car's grip that a corner has to ask for before it takes the whole angle of the line. Up to Dec 30 that was 80%, out of caution, and the lead drove the 14 courses with a plan of 17 degrees where the line has 38. With 50% (Mustang, 40 s on each course):
+
+| | sideways | average angle | touches | walls |
+|---|---|---|---|---|
+| before | 60% | 16° | 0 | 0 |
+| now | 70% | 20° | 0 | 0 |
+
+The AE86 went from 60% and 16° to 67% and 20°. *Sideways* counts the parts of the course where the line asks for a slide, and slides over 11 degrees. Two richer ways did no better, so they are not in the game: working out from the engine's power how gently a car can turn at an angle, and trying all speeds and angles at each place (dynamic programming), which slowed the lead so much in tight bends that a player ran into it on 5 of 14 courses with an AE86. The chase car keeps the careful numbers: with the larger ones it touched on 4 courses. So does the lead where a wall, lamp or motorhome stands within 4 m of the outside, and 80 m before; without that its tail met a street lamp at Michigan Central on most laps.
+
+## MotorLand SP, the training course
+
+Track `motorland`, the real circuit near Hachinohe, Japan, which Assetto Corsa's Drift track is modeled on ([overtake.gg](https://www.overtake.gg/downloads/motorland-sp.9871/)). 1,064 m along the middle of the lap, mostly 7 to 10 m wide, 26 to 57 mph on the line. `tools/survey/motorland.py` says where road and heights come from.
+
+**Which way real cars go.** Read off GSI's aerial photo: the darkest rubber across the road, every 2 m of the lap (`DRIVEN` in `physics/judged-courses.js`). It takes the same way round as the line that the circuit's own staff draw with arrows on their map (film of Aug 2021, youtube.com/watch?v=zyuPYdM6GbQ, 2:37 to 5:20), and as ours. Ours lies 2.0 m from the rubber in the middle, 5.5 m at most, nearly always further outside. No source was found that gives speeds or angles there. The staff mark a clip at the inside where the south hairpin ends; the judged run has it since.
+
+**Which line the bots do best** (lead, 60 s, six runs each, before the rubber was evened out):
+
+| | our line | halfway | rubber |
+|---|---|---|---|
+| Mustang | 72% ± 1 | 76% ± 7 | 72% ± 6 |
+| AE86 | 66% ± 5 | 69% ± 5 | 68% ± 3 |
+| Silvia S13 | 66% ± 4 | 71% ± 2 | 69% ± 5 |
+
+The difference is hardly larger than the scatter. Halfway, with the rubber evened out over 14 m, was the only one without a touch or a wall in all 18 runs, so the bots take that (`driven()`). The judged zones stay at the edge, where judges put them.
+
+**Where slides end.** The line has 45 mph stretches that are nearly straight: the run-up, the way up to the oval, the east side. A car at an angle turns with all the grip it has, so on a straight it can only sway from side to side (manji) or straighten up. Our bots straighten up. The share of grip that a 35 degree slide needs at least, and what is then left to push: Mustang .49 and .32 at 25 mph, .67 and .23 at 45, .85 and .08 at 75; AE86 .90 and .01 at 45, less than nothing at 55. So a stock AE86 cannot hold that angle above about 45 mph, and long fast bends in a row are beyond stock cars.
+
+## How much counter-steer help the other driver needs
+
+The bot has 90%, as the player's setting starts. MotorLand SP, 60 s, four runs each (Dec 30):
+
+| Help | Mustang ahead | Mustang behind: sideways, angle, within 3 m | AE86 ahead | AE86 behind |
+|---|---|---|---|---|
+| 90% | 73%, 23° | 53%, 15°, 59% | 68%, 21° | 45%, 12°, 60% |
+| 60% | 70%, 24° | 52%, 15°, 69% | 60%, 19° | 45%, 13°, 60% |
+| 30% | 63%, 20° | 48%, 14°, 38% | 62%, 19° | 42%, 11°, 31% |
+| 0% | 56%, 14° | 47%, 12°, 2% | 46%, 13° | 41%, 10°, 0% |
+| 0%, wheels turn as far as the lock | 76%, 27° | 58%, 19°, 72% | 52%, 17° | 49%, 15°, 59% |
+
+No spins there. On the other 14 courses the Mustang had none at 90 and 60%, and 4 ahead and 1 behind at 0%, with 15 and 27 walls. What fails at 0% is not the missing help but the steering: above 27 mph full steering turns the wheels only 15 degrees (`DIN` in `tyres-sim.js`), and a slide of 30 degrees needs more. A driver who can turn them to the lock needs no help. It stays at 90%: the same car and the same help as the player's.
+
 ## The start
 
 Both stand on the line, 100 m before the first slide or where the course gives room (`startOf()`), but not in a bend tighter than 25 m: at Irwindale the lap closes in one, and the car behind needed 3.3 s to 20 mph there instead of 2.5.
@@ -92,13 +133,13 @@ It leaves 0.15 to 0.35 s after GO. Its pace follows the gap slowly (1.5 s), so n
 
 While both slide there are about 2.8 m of air between them, and the angle is within 8 degrees of the player's. The Burn Yard is the hardest: 20 mph bends one after the other, both cars at their limit, 4 to 6 m of air. The 13 other rear-drive cars on 2 or 3 courses each: 68 runs, one light touch, no spin.
 
-Lead car: 0 of 14 runs with a touch, 0 of 52 with the other cars. 20, 40 and 60 mph after 1.8, 3.0 and 4.3 s in the Mustang, the player's own needs 2.0, 3.2 and 4.5 with a careful foot. 13 to 48 changes between gas and brake a minute; 0.4 to 0.5 m beside its line and 4 degrees off its angle on average, 94% of the planned speed.
+Lead car, on 15 courses with MotorLand SP: no touch. 20, 40 and 60 mph after 1.8, 3.0 and 4.3 s in the Mustang, the player's own needs 2.0, 3.2 and 4.5 with a careful foot. 18 to 42 changes between gas and brake a minute, 1 m beside its line on average. With its smaller angles before, 52 runs with the other cars had no touch either; not repeated since.
 
 At Ebisu Minami the tail touches the barrier behind the crest now and then when it chases: the wall stands 1 m beside the asphalt there.
 
 ## Own choices
 
-What counts as one mistake (`DRIVER`), the moves they try, the share of grip for closing (0.18), dropping back (0.125) and steering round (0.4), the paces of the lead, 1.1 m further inside than the player, 92% of the grip for the plan. They were set by the runs above. The player's car counts 2.5 times as heavy in a touch, so that a tap does not end the run.
+What counts as one mistake (`DRIVER`), the moves they try, the share of grip for closing (0.18), dropping back (0.125) and steering round (0.4), the paces of the lead, 1.1 m further inside than the player, 92% of the grip for the plan. They were set by the runs above; so were `SLACK` and the 80 m. The player's car counts 2.5 times as heavy in a touch, so that a tap does not end the run.
 
 ## After a change
 

@@ -29,7 +29,7 @@ const REAL = {
   ebisukita: 'Ebisu Kita', ebisunishi: 'Ebisu Nishi', tsukuba: 'Tsukuba', laguna: 'Laguna Seca', roadatlanta: 'Road Atlanta', lydden: 'Lydden Hill',
   mcentral: 'Michigan Central', mctoday: 'Michigan Central Today', burnyard: 'Burn Yard', irwindale: 'Irwindale Speedway', m1concourse: 'M1 Concourse',
 };
-const SURVEYED = { ebisuminami: 'Ebisu Minami' }, PARK = { park: 'Red Fins Trail Park' }; // measured from the air: each has a file of its own, data/tracks/survey-<id>.json
+const SURVEYED = { ebisuminami: 'Ebisu Minami', motorland: 'MotorLand SP' }, PARK = { park: 'Red Fins Trail Park' }; // measured from the air: each has a file of its own, data/tracks/survey-<id>.json
 /** A real street to drive along: no clock, no laps, no finish. */
 export const CRUISES = { woodward: 'Woodward Avenue' };
 const CIRCUITS = [...Object.keys(REAL), 'ddc', ...Object.keys(CRUISES)]; // built from map and height data by tools/circuits/, also in survey-<id>.json. v4.8's flat ones are in test/live/circuits.json, for its recordings
