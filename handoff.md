@@ -19,6 +19,7 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - Side changes in Drift and the real turning resistance (`claude/project-thread-877kah` from 69712e37 on): stay out until Adam has driven them.
 - Tandem (`j9wfap`), drift zones with Irwindale (`ow8w11`), driver (`stypd4`), damage while driving (`hxqnjt`). Each branch has its own notes in `docs/`.
 - 21 old test pages were removed from `main` on Dec 30 (459d238e); their last state is in bb005386.
+- **Keep `/test-exhaust/` (the exhaust bench)** whenever test pages are cleaned up: Adam wants it pinned (Dec 30).
 - Not run yet for 7.0: `cockpit`, `replay`, `report`, `workshop`, `builder`, `screens`, and every car and track one by one. They are due before a release.
 - The SHOP's prices, whether Simple is enough, and whether locked sliders are welcome.
 
