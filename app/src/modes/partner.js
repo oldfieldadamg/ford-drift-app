@@ -1,6 +1,6 @@
 // Tandem with a car that drives by itself: ahead of the player or behind. Loaded with the first tandem run (tandem.js opens it). docs/tandem.md.
 import { gripHere, traction } from './drift-car.js';
-import { angles, driveLine, lineAt, nearest, speeds, startOf } from './drift-plan.js';
+import { angles, driveLine, lineAt, nearest, speeds, startOf, wallsOf } from './drift-plan.js';
 import { place } from './driver.js';
 import { createSecondCar, putDown, stepSecondCar } from './second-car.js';
 import { CATCH, air, driveChase, startChase } from './chase.js';
@@ -68,11 +68,13 @@ export function step(sim, c, T, dt) {
   const mu = gripHere(sim, c, T, b);
   if (b.on && Math.abs(mu - tv.mu) > 0.04 * mu) { // the plan holds for the grip there is
     b.pull = b.pull || engineOf(b);
+    wallsOf(T, line);
     tv.mu = mu;
     const most = traction(b, mu), pull = v => Math.min(b.pull(v), most), top = sim.P.maxSpeed * 0.75;
     tv.plan = speeds(line, b, { mu, share: SLIDES, brake: 0.55, pull, top });
     tv.angles = PACES.map(pace => angles(line, tv.plan, mu / pace ** 2)); // what it can hold at each pace
     tv.quick = speeds(line, b, { mu, share: SLIDES, brake: 0.85, pull, top, slides: CATCH }); // with less angle, to catch up
+    tv.most = speeds(line, b, { mu, share: i => line.tight[i] ? 0.92 : 1.05, brake: 0.85, pull: () => 2 * most, top, slides: 0 }); // faster than this nobody gets round
   }
   watch(c, line, tv.me, b, dt);
   tv.gap = b.s - tv.me.s;

@@ -1,7 +1,8 @@
 // What the other car of a tandem run means to drive: a line without corners, the angle of the car along it, and the speed its tires allow there. docs/tandem.md.
 import { reach } from './drift-car.js';
+import { v27Contact } from '../physics/collide.js';
 import { driftLine } from '../physics/drift-line.js';
-import { ONE_G } from '../physics/terrain.js';
+import { ONE_G, terrainAt } from '../physics/terrain.js';
 import { clamp, lerp } from '../physics/util.js';
 
 const M = 10.17;       // units in a meter
@@ -26,7 +27,7 @@ function soften(from, wide, open) {
   return to;
 }
 
-/** The line of a judged run (physics/drift-line.js) as points of even distance: x, y, direction (tx, ty), bend k (1 / radius, plus to the left), angle of the car, and how far the road reaches to both sides of it (lo is minus, hi). Worked out once per track. */
+/** The line of a judged run (physics/drift-line.js) as points of even distance: x, y, direction (tx, ty), bend k (1 / radius, plus to the left), angle of the car, how far the road reaches to both sides of it (lo is minus, hi), and its slope, up along the line (climb; crest: how that changes, minus on a hilltop) and up to its left (bank). Worked out once per track. */
 export function driveLine(T) {
   if (T._drive) return T._drive;
   const run = driftLine(T), { off } = run, n = T.pts.length, open = !!T.open, last = open ? n - 1 : n, way = new Float64Array(last + 1), px = i => T.pts[i % n][0] + T.nrm[i % n][0] * off[i % n], py = i => T.pts[i % n][1] + T.nrm[i % n][1] * off[i % n];
@@ -47,8 +48,27 @@ export function driveLine(T) {
   const k = soften(rough, 1.5, open), s = new Float64Array(m + 1);
   for (let i = 0; i < m; i++) s[i + 1] = s[i] + step[i];
   const { lo, hi } = run.edges, beside = list => Float64Array.from(at, v => mix(list, v, n) - mix(off, v, n));
-  return (T._drive = { n: m, x, y, tx, ty, k, s, len: s[m], at, open, half: T.width / 2, lo: beside(lo), hi: beside(hi), angle: Float64Array.from(at, v => mix(run.angle, v, n)) });
+  const wide = 0.8 * M, h = side => Float64Array.from(at, (v, i) => terrainAt(T, x[i] - ty[i] * side, y[i] + tx[i] * side, Math.round(v) % n).h), left = h(wide), right = h(-wide), mid = left.map((v, i) => (v + right[i]) / 2);
+  const climb = soften(mid.map((_, i) => (mid[of(i + 1)] - mid[of(i - 1)]) / (s[1] * (open && (i === 0 || i === m - 1) ? 1 : 2))), 4, open), crest = climb.map((_, i) => (climb[of(i + 1)] - climb[of(i - 1)]) / s[1] / 2), bank = soften(left.map((v, i) => (v - right[i]) / 2 / wide), 4, open);
+  return (T._drive = { n: m, x, y, tx, ty, k, s, len: s[m], at, open, climb, crest, bank, half: T.width / 2, lo: beside(lo), hi: beside(hi), angle: Float64Array.from(at, v => mix(run.angle, v, n)) });
 }
+/** How far it is from the line to the nearest thing that stops a car, to the right (a minus) and to the left, units: line.wallLo, line.wallHi; line.tight. Beyond WALLS nobody has to think of it. */
+export function wallsOf(T, line) {
+  if (line.wallLo || !T.colG) return;
+  const { n, x, y, tx, ty } = line, C = T.colC, far = (i, d) => {
+    for (let o = 0; o < WALLS; o += 2) {
+      const px = x[i] - ty[i] * o * d, py = y[i] + tx[i] * o * d, there = T.colG.get(Math.floor(px / C) + ',' + Math.floor(py / C));
+      if (there && there.some(k => v27Contact(k, px, py, 1))) return o * d;
+    }
+    return Infinity * d;
+  };
+  line.wallHi = Float64Array.from({ length: n }, (_, i) => far(i, 1)); line.wallLo = Float64Array.from({ length: n }, (_, i) => far(i, -1));
+  line.tight = Array.from({ length: n }, (_, i) => { // the outside of this bend or its next 40 m has a wall that a car which runs wide would meet
+    for (let j = 0; j < 40; j++) { const q = line.open ? Math.min(n - 1, i + j) : (i + j) % n; if (line.k[q] * line.k[i] > 0 && Math.abs(line.k[q]) > 1 / (200 * M) && (line.k[q] > 0 ? -line.wallLo[q] : line.wallHi[q]) < 4 * M) return true; }
+    return false;
+  });
+}
+const WALLS = 9 * M;
 const BENT = 1 / (25 * M); // two cars cannot line up behind each other in a bend tighter than this
 /**
  * Where both cars stand before a run, as a length along the line: up to 100 m before the slide starts, as drift-line.js says. Where a course has no room for that run-up, the straightest place 45 to 100 m before it.
@@ -71,6 +91,8 @@ export function startOf(T, line) {
 }
 /** The room a car takes to each side of its middle when it stands at an angle to the road, units: in a slide its tail reaches far out. */
 export const reaches = ({ len = 52, wid = 22 }, angle) => Math.abs(Math.sin(angle)) * len / 2 + Math.cos(angle) * wid / 2;
+/** The same for something solid, which the three circles of collide.js must not meet. */
+export const fills = ({ len = 52, wid = 22 }, angle) => Math.abs(Math.sin(angle)) * len * 0.33 + wid / 2;
 /** Keeps a place beside the line on the road, `room` away from its edge. */
 export function onRoad(line, s, side, room) {
   const { i } = lineAt(line, s), lo = line.lo[i] + room, hi = line.hi[i] - room;
@@ -99,23 +121,23 @@ export function nearest(line, x, y, s = null) {
 
 /**
  * The speed at each point of the line for this car: as fast as the corner lets it at this angle, with room to brake before it, and no faster than it can speed up.
- * how: { mu, share: how much of the grip in the corners, brake: g, pull(v): what engine and tires give straight ahead, top, slides: share of the line's angle that it drives with }.
+ * how: { mu, share: how much of the grip in the corners, also as a function of the point, brake: g, pull(v): what engine and tires give straight ahead, top, slides: share of the line's angle that it drives with }.
  */
 export function speeds(line, b, { mu, share, brake, pull, top, slides = 1 }) {
-  const { n, k, s, open } = line, angle = slides === 1 ? line.angle : line.angle.map(a => a * slides), v = new Float64Array(n), side = i => reach(b, mu, angle[i], k[i] >= 0 ? 1e-3 : -1e-3).most * share;
+  const { n, k, s, open, climb, crest, bank } = line, angle = slides === 1 ? line.angle : line.angle.map(a => a * slides), v = new Float64Array(n), side = i => reach(b, mu, angle[i], k[i] >= 0 ? 1e-3 : -1e-3).most * (typeof share === 'function' ? share(i) : share) - Math.sign(k[i]) * bank[i] * ONE_G; // a road that leans into the corner helps
   for (let i = 0; i < n; i++) {
     const a = open ? Math.max(0, i - 1) : (i + n - 1) % n, b = open ? Math.min(n - 1, i + 1) : (i + 1) % n, swings = Math.abs(angle[b] - angle[a]) / (2 * line.len / n);
-    v[i] = Math.min(top, SWING / Math.max(1e-5, swings), Math.sqrt(side(i) / Math.max(1e-5, Math.abs(k[i]))));
+    v[i] = Math.min(top, SWING / Math.max(1e-5, swings), Math.sqrt(side(i) / Math.max(1e-5, Math.abs(k[i]) - side(i) * crest[i] / ONE_G))); // over a hilltop it is lighter
   }
   for (let pass = 0; pass < (open ? 1 : 2); pass++) for (let i = n - 1; i >= 0; i--) {
     const j = (i + 1) % n; if (open && !j) continue;
-    const used = Math.min(1, v[j] * v[j] * Math.abs(k[i]) / side(i)), slow = brake * ONE_G * Math.sqrt(Math.max(0.06, 1 - used * used));
+    const used = Math.min(1, v[j] * v[j] * Math.abs(k[i]) / side(i)), slow = Math.max(0.1, brake * Math.sqrt(Math.max(0.06, 1 - used * used)) * clamp(1 + v[j] * v[j] * crest[i] / ONE_G, 0.3, 1.3) + climb[i]) * ONE_G;
     v[i] = Math.min(v[i], Math.sqrt(v[j] * v[j] + 2 * slow * (s[i + 1] - s[i])));
   }
   for (let pass = 0; pass < (open ? 1 : 2); pass++) for (let i = 0; i < n; i++) {
     const j = (i + 1) % n; if (open && !j) continue;
     const across = v[i] * v[i] * k[i], can = reach(b, mu, angle[i], across), fast = Math.abs(angle[i]) > 0.1 ? can.up : pull(v[i]) * Math.sqrt(Math.max(0, 1 - (across / can.most) ** 2));
-    v[j] = Math.min(v[j], Math.sqrt(Math.max(100, v[i] * v[i] + 2 * Math.max(fast * 0.9, -0.15 * ONE_G) * (s[i + 1] - s[i]))));
+    v[j] = Math.min(v[j], Math.sqrt(Math.max(100, v[i] * v[i] + 2 * Math.max(fast * 0.9 - climb[i] * ONE_G, -0.15 * ONE_G) * (s[i + 1] - s[i]))));
   }
   const smooth = soften(v, soften(Float64Array.from(v, w => clamp(w, 60, 500) * 0.16 / (line.len / n)), 8, open), open);
   return smooth;

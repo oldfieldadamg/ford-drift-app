@@ -1,5 +1,5 @@
 // Who sits in the other car of a tandem run. They have a wheel and pedals and nothing else: thirty times a second they think a few ways of steering and pushing the pedals through for the next moment (imagine.js), and do the one that keeps the car best where they want it.
-import { lineAt, nearest } from './drift-plan.js';
+import { fills, lineAt, nearest, reaches } from './drift-plan.js';
 import { HEAD, carNow, feels, imagine } from './imagine.js';
 import { still } from './second-car.js';
 import { V4PU } from '../physics/drivetrain.js';
@@ -10,13 +10,14 @@ export const DRIVER = {
   every: 1 / 30,             // s between two decisions
   at: [0.16, 0.32, 0.52, 0.76], // s ahead: where they check how it would turn out
   turns: 0.2,                // s: the first move lasts this long, the second to the end
-  off: 0.3, pace: 1.4, angle: 0.1, air: 0.25, // what counts as one mistake: m beside the line, m/s, radians, m too close to the other car
+  off: 0.3, pace: 1.4, angle: 0.1, air: 0.25, edge: 0.3, wall: 0.1, // what counts as one mistake: m beside the line, m/s, radians, m too close to the other car, m over the edge of the road, m nearer to a wall than `clear`
+  clear: 0.25,
   swing: 0.7,                // radians/s at the end
   lost: 12,                  // above this sum of mistakes they think of other moves as well
   hands: 0.5, feet: 0.5,     // a change of steering or pedals that counts half a mistake
   quick: 9,                  // 1/s: hands and feet are not infinitely quick
 };
-const MARKS = DRIVER.at.map(t => Math.round(t / HEAD)), MANY = MARKS.length, ROWS = MANY * 4 + 5, SPOTS = [-0.33, 0, 0.33]; // the three circles that a car is made of for collide.js, along its length
+const MARKS = DRIVER.at.map(t => Math.round(t / HEAD)), MANY = MARKS.length, ROWS = MANY * 6 + 5, SPOTS = [-0.33, 0, 0.33]; // the three circles that a car is made of for collide.js, along its length
 // Moves every drifter knows, for a slide to the left: { first, then: steering; foot1, foot2: gas, below 0 brake }, s at the handbrake.
 const MOVES = [[[1, 0.3, 0, 1], 0.28], [[1, 0, 0, 0.6], 0.16], [[1, 0, 1, 1], 0], [[1, 0.4, 0.4, 0.8], 0], [[0.4, 0, -0.5, 0.5], 0], [[-1, -0.4, 0.3, 0.5], 0], [[0, 0, 0, 0.3], 0]];
 
@@ -33,9 +34,9 @@ export function place(b, line) {
   b.beta = b.v > 25 ? wrapPi(b.a - Math.atan2(b.vy, b.vx)) : 0;
 }
 /**
- * What the driver wants at each moment of DRIVER.at. how: { speed(s, t), side(s, t), angle(s, t): units/s, units beside the line, radians, at length s of the line t seconds from now; hurry: 1/s, how firmly they go to that side; other(t): { x, y, a } of a car to stay clear of, by `room` units; grip: units/s2, all its tires can do; exact: how many times as much a mistake in speed counts }.
+ * What the driver wants at each moment of DRIVER.at. how: { speed(s, t), side(s, t), angle(s, t): units/s, units beside the line, radians, at length s of the line t seconds from now; hurry: 1/s, how firmly they go to that side; other(t): { x, y, a } of a car to stay clear of, by `room` units; grip: units/s2, all its tires can do; exact: how many times as much a mistake in speed counts; free: they may leave the road }.
  */
-export function aims(b, line, { speed, side, angle, hurry = 2.6, other, room = 0, grip = 95, exact = 1 }) {
+export function aims(b, line, { speed, side, angle, hurry = 2.6, other, room = 0, grip = 95, exact = 1, free = false }) {
   let t = 0, s = b.s, off = b.off, offV = b.offV, v = b.v;
   const dt = 0.02, slower = Math.max(0.45, 0.92 * Math.sqrt(Math.max(0, 1 - (v * v * b.p.k / grip) ** 2))) * grip; // the corner takes its share of the grip
   return DRIVER.at.map(h => {
@@ -44,7 +45,7 @@ export function aims(b, line, { speed, side, angle, hurry = 2.6, other, room = 0
       v = Math.max(0, v + clamp((speed(s + v / 4, t + 1 / 4) - v) * 4, -slower, QUICKER) * dt); s += Math.max(v, 20) * dt;
     }
     const q = lineAt(line, s), most = 0.1 + TURN * h, beta = angle(s, h), far = beta - b.beta;
-    return { x: q.x, y: q.y, tx: q.tx, ty: q.ty, k: q.k, off, v, beta: b.beta + clamp(far, -most, most), turn: b.v * q.k + (angle(s + 10, h + 10 / Math.max(v, 30)) - beta) / 10 * v, other: other && other(h), room, exact };
+    return { x: q.x, y: q.y, tx: q.tx, ty: q.ty, k: q.k, off, v, beta: b.beta + clamp(far, -most, most), turn: b.v * q.k + (angle(s + 10, h + 10 / Math.max(v, 30)) - beta) / 10 * v, other: other && other(h), room, exact, lo: free ? -Infinity : line.lo[q.i], hi: free ? Infinity : line.hi[q.i], wallLo: line.wallLo ? line.wallLo[q.i] : -Infinity, wallHi: line.wallHi ? line.wallHi[q.i] : Infinity };
   });
 }
 const ASIDE = 80, QUICKER = 100, TURN = 2.6; // units/s2 and radians/s: no driver plans with more
@@ -89,6 +90,10 @@ function think(b, d, goals) {
       r[q * 3 + 1] = (v - g.v * V4PU) / DRIVER.pace * g.exact;
       r[q * 3 + 2] = wrapPi(beta - g.beta) / DRIVER.angle;
       r[MANY * 3 + 5 + q] = g.other ? Math.max(0, g.room * V4PU - apart(b.car, o.x, o.y, o.a, g.other)) / DRIVER.air : 0;
+      const wide = reaches(b.car, beta);
+      r[MANY * 4 + 5 + q] = Math.max(0, off / V4PU + wide - g.hi, g.lo + wide - off / V4PU) * V4PU / DRIVER.edge;
+      const full = fills(b.car, beta) + DRIVER.clear / V4PU;
+      r[MANY * 5 + 5 + q] = Math.max(0, off / V4PU + full - g.wallHi, g.wallLo + full - off / V4PU) * V4PU / DRIVER.wall;
       if (q === MANY - 1) r[MANY * 3 + 4] = (o.r - end.turn) / DRIVER.swing;
     });
     const k = MANY * 3;

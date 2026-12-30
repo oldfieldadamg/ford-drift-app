@@ -66,14 +66,14 @@ export function imagine(c, s, moves, marks, note) {
     const drag = 0.5 * V4P_RHO * cda * spd + V4P_CRR * m * V4P_G / Math.max(spd, 1);
     Fx -= drag * o.u; Fy -= drag * o.v;
     let turning = o.r + Mz / Iz * STEP;
-    const du = Fx / m + o.r * o.v, dv = Fy / m - o.r * o.u;
+    const cs = Math.cos(o.a), sn = Math.sin(o.a), du = Fx / m + o.r * o.v + s.downX * cs + s.downY * sn, dv = Fy / m - o.r * o.u + s.downY * cs - s.downX * sn; // and the hill
     o.sqV += ((o.ax - o.sq) * c.hz * c.hz - c.rate * o.sqV) * STEP; o.sq += o.sqV * STEP; o.ax = clamp(Fx / m, -2 * G, 2 * G); o.ay += (Fy / m - o.ay) * lagged;
     pace = du;
-    o.u += (du + s.feelU) * STEP; o.v += (dv + s.feelV) * STEP;
+    o.u += du * STEP; o.v += dv * STEP;
     const beta = o.u > 1 ? Math.atan2(o.v, o.u) : 0;
     turning = calmed(turning, beta, way, o.u, spd, mu, help, u.hand, STEP, K);
     way = beta;
-    o.r = turning + s.feelR * STEP;
+    o.r = turning;
     o.a += o.r * STEP;
     const ca = Math.cos(o.a), sa = Math.sin(o.a);
     o.x += (o.u * ca - o.v * sa) * STEP; o.y += (o.u * sa + o.v * ca) * STEP;
@@ -83,6 +83,7 @@ export function imagine(c, s, moves, marks, note) {
 /** The car as its driver feels it now. */
 export function feels(b) {
   const ca = Math.cos(b.a), sa = Math.sin(b.a), u = (b.vx * ca + b.vy * sa) * V4PU, v = (-b.vx * sa + b.vy * ca) * V4PU, S = b.w46;
-  return { x: b.x * V4PU, y: b.y * V4PU, a: b.a, u, v, r: b.av || 0, steer: b.steer || 0, wf: S ? S.w[0] : u, wr: S ? S.w[1] : u, ax: b.sq?.now || 0, ay: S?.ay || 0, sq: b.sq?.a || 0, sqV: b.sq?.v || 0, up: false, feelU: 0, feelV: 0, feelR: 0 };
+  const nose = Math.tan(b.gp || 0), tilt = Math.tan(b.gr || 0), down = -G / (1 + nose * nose + tilt * tilt); // the slope they stand on, and what it does (jumps.js)
+  return { x: b.x * V4PU, y: b.y * V4PU, a: b.a, u, v, r: b.av || 0, steer: b.steer || 0, wf: S ? S.w[0] : u, wr: S ? S.w[1] : u, ax: b.sq?.now || 0, ay: S?.ay || 0, sq: b.sq?.a || 0, sqV: b.sq?.v || 0, up: false, downX: (ca * nose - sa * tilt) * down, downY: (sa * nose + ca * tilt) * down };
 }
 export const HEAD = STEP;
