@@ -28,7 +28,7 @@ export function startSession(sim){
  const T=prepTrack(sim,sim.save.track);buildScene(sim,sim.save.track);refreshParams(sim);
  const c=sim.G=newRun(sim,T);c.free=!!sim.save.free?.[car.id];sim.cam.yaw=c.a;
  sim.mode='play';v26Start(sim,c,T);v27Start(sim,c,T);v28Start(sim,c,T);
- try{if(c.gm==='drift'&&v39On(sim)&&v39Ok(c.track)&&!T.open){if(v39Spawn(sim,c,T))v26Sub(sim,c.v39.b.chases?'You lead: they chase you':'You chase: stay at their door','#9fd0ff',3);}}catch(e){logError(sim,e);}
+ try{if(c.gm==='drift'&&v39On(sim)&&v39Ok(c.track)&&!T.open){if(v39Spawn(sim,c,T))v26Sub(sim,sim.as48?'Tandem: follow the lead car':c.v39.b.chases?'You lead: they chase you':'You chase: stay at their door','#9fd0ff',3);}}catch(e){logError(sim,e);}
  if(c.gm==='drift'&&!c.stage&&!c.test&&timeOf(sim)===0)c.unl=true;
  try{c.v4p=v4pReal(sim,c);c.v4px=null;
   if(c.v4p){c.v4pM=v4pModelOf(sim,c.car);c.v4pS=v4pState();c.v4pE=v4pEnv(sim,c.car,c);}
