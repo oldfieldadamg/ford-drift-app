@@ -100,7 +100,7 @@ export const smallGeometry = ({ meta, buffer }) => {
 const unlit = p => ({ ...p, mat: p.mat.map(m => (m === LIGHT || m === TAIL ? PLAIN : m)) });
 
 /** Its body and wheels in one piece. */
-export const mergedGeometry = ({ meta, buffer }) => solid(meta.parts.filter(p => p.name !== 'far' && p.name !== 'lampsfar').map(p => lit(buffer, p)), p => {
+export const mergedGeometry = ({ meta, buffer }) => solid(meta.parts.filter(p => p.name !== 'far' && p.name !== 'tiny' && p.name !== 'lampsfar').map(p => lit(buffer, p)), p => {
   const w = p.name === 'body' || isLamps(p.name) ? undefined : meta.wheels[+p.name.slice(5)];
   return w ? [w.x, w.y, w.z] : [0, 0, 0];
 });

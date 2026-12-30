@@ -27,13 +27,16 @@ export const isDirt = (track, own = {}) => (Object.hasOwn(own, track) ? surfaceO
 const REAL = {
   suzuka: 'Suzuka', spa: 'Spa-Francorchamps', nurb: 'Nürburgring GP', brands: 'Brands Hatch GP', zandvoort: 'Zandvoort', rbring: 'Red Bull Ring',
   ebisukita: 'Ebisu Kita', ebisunishi: 'Ebisu Nishi', tsukuba: 'Tsukuba', laguna: 'Laguna Seca', roadatlanta: 'Road Atlanta', lydden: 'Lydden Hill',
+  mcentral: 'Michigan Central', burnyard: 'Burn Yard', m1concourse: 'M1 Concourse',
 };
 const SURVEYED = { ebisuminami: 'Ebisu Minami' }, PARK = { park: 'Red Fins Trail Park' }; // measured from the air: each has a file of its own, data/tracks/survey-<id>.json
-const CIRCUITS = [...Object.keys(REAL), 'ddc']; // built from map and height data by tools/circuits/, also in survey-<id>.json. v4.8's flat ones are in test/live/circuits.json, for its recordings
+/** A real street to drive along: no clock, no laps, no finish. */
+export const CRUISES = { woodward: 'Woodward Avenue' };
+const CIRCUITS = [...Object.keys(REAL), 'ddc', ...Object.keys(CRUISES)]; // built from map and height data by tools/circuits/, also in survey-<id>.json. v4.8's flat ones are in test/live/circuits.json, for its recordings
 const TOUGE = { haruna: 'Mt. Haruna', irohadown: 'Irohazaka downhill', irohaup: 'Irohazaka uphill' };
 const MOUNTAIN = { haruna: 'haruna', irohadown: 'iroha', irohaup: 'iroha' };
 /** { [track id]: short name } */
-export const TRACKS = { ...BUILT_IN, ...PARK, ...ENDLESS, ...REAL, ...SURVEYED, ...TOUGE };
+export const TRACKS = { ...BUILT_IN, ...PARK, ...ENDLESS, ...REAL, ...SURVEYED, ...TOUGE, ...CRUISES };
 
 const TREELESS = ['skid', 'depot', 'rocktrail'];
 /** Which files a track needs: { scenery: set of core/venue-files.js, touge: mountain or undefined, survey: bool, surveyed: bool, what draws measured ground, growth: set of core/growth.js, also: more of them }. */
@@ -45,7 +48,7 @@ export function modesFor(track, own = {}) {
   if (!(track in TRACKS)) return !Object.hasOwn(own, track) ? [] : surfaceOf(own[track]) === 'dirt' ? ['ta', 'drift', 'race'] : ['drift', 'ta', 'race'];
   if (track === 'drag') return ['drag'];
   if (['dirttest', 'proving'].includes(track)) return ['ta', 'drift'];
-  if (ONLY_LOW.includes(track)) return ['ta'];
+  if (ONLY_LOW.includes(track) || track in CRUISES) return ['ta'];
   if (track === 'offroad') return ['ta', 'drift', 'race'];
   return ['drift', 'ta', ...(['skid', 'motorlandsp'].includes(track) ? [] : ['race']), ...(v39Ok(track) ? ['tandem'] : [])];
 }

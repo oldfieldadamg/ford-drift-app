@@ -93,6 +93,7 @@ export function createObjects(world, materials, height) {
   let run;
   return {
     meshes: Object.values(meshes),
+    moved: 0, // counts up when one of them has another place
     /** state: sim.state. */
     update(state) {
       const { cones, props, x, y } = state, count = cones.length + props.length;
@@ -109,7 +110,7 @@ export function createObjects(world, materials, height) {
         if (shown !== d.shown) { d.shown = shown; for (const [mesh, id] of d.parts) mesh.setVisibleAt(id, shown); }
         const now = t.x + t.y * 7 + (t.tilt || 0) * 11 + (t.spin || 0) * 13 + (t.yb || 0) * 17 + (t.ry || 0) * 19;
         if (now === last[i]) continue;
-        last[i] = now;
+        last[i] = now; this.moved++;
         placeObject(matrix, t, height(t.x, t.y), d.turn);
         for (const [mesh, id] of d.parts) mesh.setMatrixAt(id, matrix);
       }

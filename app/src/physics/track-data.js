@@ -27,6 +27,7 @@ export const TRACK_THEMES={fair:'Fairlane - sunny, trees',depot:'Depot - industr
 export const CAP_KIND={ // mass (kg-ish), restitution, friction, can tip over, tip speed
  tyres:{m:160,e:0.25,fr:5,tip:0},hay:{m:220,e:0.15,fr:6,tip:0},flag:{m:30,e:0.3,fr:4,tip:1,tipV:25,t0:2},bill:{m:420,e:0.2,fr:6,tip:1,tipV:60,t0:1},
  light:{m:320,e:0.2,fr:6,tip:1,tipV:55,t0:1},hoard:{m:140,e:0.3,fr:5,tip:1,tipV:45,t0:1.5},board:{m:25,e:0.3,fr:4,tip:1,tipV:20,t0:2.2},
+ fence:{m:45,e:0.2,fr:5,tip:1,tipV:18,t0:2},barrier:{m:22,e:0.3,fr:4,tip:1,tipV:14,t0:2.4},crate:{m:35,e:0.3,fr:5,tip:0},spool:{m:90,e:0.35,fr:3,tip:0},bin:{m:18,e:0.4,fr:3,tip:1,tipV:14,t0:2.4},small:{m:8,e:0.35,fr:4,tip:1,tipV:8,t0:3},car:{m:3200,e:0.15,fr:7,tip:0},camper:{m:4200,e:0.12,fr:7,tip:0},
  glh:{m:300,e:0.2,fr:6,tip:1,tipV:55,t0:1},zflag:{m:18,e:0.3,fr:4,tip:1,tipV:15,t0:2.5},flood:{m:260,e:0.2,fr:6,tip:1,tipV:50,t0:1}};
 export const V4P_LANE=24,V4P_DIST={eighth:{n:'1/8 mile',ft:660},quarter:{n:'1/4 mile',ft:1320}};
-export const V43_BY={fair:'drift',depot:'drift',ridge:'drift',skid:'drift',motorlandsp:'drift',ebisukita:'drift',ddc:'race drift',ebisunishi:'race drift',lydden:'race drift',offroad:'off',drag:'drag'};
+export const V43_BY={fair:'drift',depot:'drift',ridge:'drift',skid:'drift',motorlandsp:'drift',ebisukita:'drift',ddc:'race drift',ebisunishi:'race drift',lydden:'race drift',mcentral:'drift',burnyard:'drift',m1concourse:'race drift',offroad:'off',drag:'drag'};

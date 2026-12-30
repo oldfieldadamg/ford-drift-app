@@ -14,9 +14,9 @@ export function capEnd(X,s,x,z,kind,yb=0,turn=0){
   const key=shapeKey(X.shapes,a,textures[k]);
   parts.push(key);});
  if(!parts.length)return;
- // never leave an object standing on a road (tight layouts can fold back past where it was placed)
+ // never leave an object standing on a road (tight layouts can fold back past where it was placed). X.byHand: each place was chosen, some on asphalt beside the course
  const nu=Math.max(1,Math.ceil(hx/12)),nv=Math.max(1,Math.ceil(hz/12));
- for(let u=0;u<=nu;u++)for(let v=0;v<=nv;v++){const lx=-hx+2*hx*u/nu,lz=-hz+2*hz*v/nv;if(X.onRoad(x+lx*c0+lz*s0,z-lx*s0+lz*c0,2))return;}
+ if(!X.byHand)for(let u=0;u<=nu;u++)for(let v=0;v<=nv;v++){const lx=-hx+2*hx*u/nu,lz=-hz+2*hz*v/nv;if(X.onRoad(x+lx*c0+lz*s0,z-lx*s0+lz*c0,2))return;}
  // what the car hits: only the post of a flag or a sign on one leg, not the cloth or the board above it
  const post=CAP_KIND[kind].tip&&!['bill','glh','hoard'].includes(kind),foot=v=>Math.max(1.6,post?Math.min(v,3):v);
  X.cap.push({kind,x,y:z,yaw:yb,turn,parts,hx:CAP_KIND[kind].tip?foot(hx):hx,hz:CAP_KIND[kind].tip?foot(hz):hz,h});

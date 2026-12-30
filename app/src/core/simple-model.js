@@ -16,7 +16,7 @@ export function simpleModel({ meta, buffer }, simplifier, body = NEAR.body) {
 
 /** Without the triangles nobody can see from outside, such as the seats: looks at the part from 26 sides and keeps what is in front.
  * A triangle that only peeps out at an edge, such as the lining under a panel, goes too: it would come through once there are fewer triangles. */
-function outside(whole) {
+export function outside(whole) {
   const part = { ...whole, idx: once(whole) }, { pos, idx } = part, size = 300, seen = new Uint8Array(idx.length / 3), tried = new Uint8Array(idx.length / 3), depth = new Float32Array(size * size), front = new Int32Array(size * size), covers = new Uint32Array(idx.length / 3), wins = new Uint32Array(idx.length / 3), n = pos.length / 3;
   let most = 1;
   for (const v of pos) most = Math.max(most, Math.abs(v));
@@ -98,7 +98,7 @@ function merged(idx, place, want) {
 }
 
 /** Everything as one part, with the wheels in their places. */
-function far(parts, wheels) {
+export function far(parts, wheels) {
   const total = parts.reduce((n, p) => n + p.mat.length, 0), at = new Float32Array(total * 3), nor = new Int8Array(total * 3), col = new Uint8Array(total * 3), mat = new Uint8Array(total), idx = [];
   let from = 0, most = 0;
   for (const p of parts) {
