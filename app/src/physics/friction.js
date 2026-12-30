@@ -3,3 +3,5 @@
 export const DIRT = 0.68, DIRT_SLIDES = 0.65;
 /** Truck tyres on dry sandstone: an estimate, no measured figure found, see docs/surfaces.md. */
 export const ROCK = 0.95;
+/** Gravel and grass beside a road, whatever tyre stands on it, because the ground gives way and not the rubber: gravel 0.60 at its best (docs/surfaces.md). */
+export const BESIDE = 0.6;
