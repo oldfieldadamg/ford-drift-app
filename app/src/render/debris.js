@@ -58,12 +58,12 @@ function close(out, edges, k, side, look) {
   const u = (k + 1) % 3, v = (k + 2) % 3;
   for (const [a, b] of edges) { const s = sums.get(root(name(a))), m = [s[0] / s[3], s[1] / s[3], s[2] / s[3]], turn = ((a[u] - m[u]) * (b[v] - m[v]) - (a[v] - m[v]) * (b[u] - m[u])) * side; if (Math.abs(turn) < 1e-3) continue; for (const p of turn > 0 ? [m, a, b] : [m, b, a]) out.push(...p, ...dir, ...look, 0); }
 }
-/** For each triangle the middle of all that hangs together with it by its corners. */
+/** For each triangle the middle of all that hangs together with it by its corners, and how high that reaches. */
 function bunches(points) {
   const n = points.length / POINT, first = Int32Array.from({ length: n }, (_, i) => i), root = i => { while (first[i] !== i) i = first[i] = first[first[i]]; return i; }, seen = new Map(), sums = new Map(), join = (a, b) => { a = root(a); b = root(b); if (a !== b) first[Math.max(a, b)] = Math.min(a, b); };
   for (let i = 0; i < n; i++) { const at = i * POINT, k = [0, 1, 2].map(q => Math.round(points[at + q] * 50)).join(); if (seen.has(k)) join(i, seen.get(k)); else seen.set(k, i); if (i % 3) join(i, i - 1); }
-  for (let i = 0; i < n; i++) { const k = root(i), s = sums.get(k) || sums.set(k, [0, 0, 0, 0]).get(k); for (let q = 0; q < 3; q++) s[q] += points[i * POINT + q]; s[3]++; }
-  return Array.from({ length: n / 3 }, (_, i) => { const s = sums.get(root(i * 3)); return [s[0] / s[3], s[1] / s[3], s[2] / s[3]]; });
+  for (let i = 0; i < n; i++) { const k = root(i), s = sums.get(k) || sums.set(k, [0, 0, 0, 0, 0]).get(k); for (let q = 0; q < 3; q++) s[q] += points[i * POINT + q]; s[3]++; s[4] = Math.max(s[4], points[i * POINT + 1]); }
+  return Array.from({ length: n / 3 }, (_, i) => { const s = sums.get(root(i * 3)); return [s[0] / s[3], s[1] / s[3], s[2] / s[3], s[4]]; });
 }
 /** The part of a polygon on one side of a plane across axis k. */
 function clip(poly, k, at, side, smooth) {
@@ -84,11 +84,14 @@ function toGeometry(points, picture) {
 
 /** Where the corners of a shape are held by the grid of a bending thing. list: their places in the thing's own directions, 3 numbers each, step apart. */
 function held(list, step, grid) {
-  const { cols, rows, d, wide, high, deep, row } = grid, n = list.length / step, to = { n, node: new Uint8Array(n * 8), share: new Float32Array(n * 8), off: new Float32Array(n * 3) }, own = row && step === POINT ? bunches(list) : undefined;
+  const { cols, rows, d, wide, high, deep, row } = grid, n = list.length / step, to = { n, node: new Uint8Array(n * 8), share: new Float32Array(n * 8), off: new Float32Array(n * 3), stays: new Uint8Array(n) }, own = (row || d > 2) && step === POINT ? bunches(list) : undefined;
   const between = (v, half, many) => { if (many < 2) return [0, 0, v]; const at = (Math.max(-half, Math.min(half, v)) / half + 1) / 2 * (many - 1), i = Math.min(many - 2, Math.floor(at)); return [i, at - i, v - Math.max(-half, Math.min(half, v))]; };
   for (let q = 0; q < n; q++) {
     const x = list[q * step], y = list[q * step + 1], z = list[q * step + 2]; let [i, f, ox] = between(x, wide, cols); const [k, g, oz] = between(z, deep, d), up = Math.max(0, Math.min(high, y)) / high * (rows - 1), j = Math.min(rows - 2, Math.floor(up)), e = up - j;
     if (row) { const about = own ? own[Math.floor(q / 3)][0] : list[q * step] , gap = cols > 1 ? 2 * wide / (cols - 1) : 1; i = Math.max(0, Math.min(cols - 1, Math.round((about - (own ? 0 : gap * 0.3) + wide) / gap))); f = 0; ox = x - (i * gap - wide); if (i === cols - 1 && cols > 1) { i--; f = 1; } }
+    if (own && !row && own[Math.floor(q / 3)][3] < high * 0.45) { // chairs and tables under a roof slide along with the nearest foot, on the ground
+      const [mx, , mz] = own[Math.floor(q / 3)], a = mx > 0 ? cols - 1 : 0, b = mz > 0 ? d - 1 : 0; to.stays[q] = 1; to.node[q * 8] = a + cols * rows * b; to.share[q * 8] = 1; to.off[q * 3] = x - (a ? wide : -wide); to.off[q * 3 + 1] = y; to.off[q * 3 + 2] = z - (b ? deep : -deep); continue;
+    }
     for (let c = 0; c < 8; c++) { const a = c & 1, b = c >> 1 & 1, h = c >> 2; to.node[q * 8 + c] = Math.min(cols - 1, i + a) + cols * (j + b + rows * Math.min(d - 1, k + h)); to.share[q * 8 + c] = (a ? f : 1 - f) * (b ? e : 1 - e) * (h ? g : 1 - g); }
     to.off[q * 3] = ox; to.off[q * 3 + 1] = y - Math.max(0, Math.min(high, y)); to.off[q * 3 + 2] = oz;
   }
@@ -248,6 +251,7 @@ export function createDebris({ group, land, objects, dressing, parked, forests, 
       for (let i = 0; i < h.n; i++) {
         let x = 0, y = 0, z = 0; for (let k = 0; k < 9; k++) W[k] = 0;
         for (let c = i * 8; c < i * 8 + 8; c++) { const w = h.share[c]; if (!w) continue; const n = h.node[c], a = n * 3, b = n * 9; x += X[a] * w; y += X[a + 1] * w; z += X[a + 2] * w; for (let k = 0; k < 9; k++) W[k] += F[b + k] * w; }
+        if (h.stays[i]) { y = 0; W.fill(0); W[0] = W[8] = Math.cos(p.yb || 0); W[2] = -Math.sin(p.yb || 0); W[6] = Math.sin(p.yb || 0); W[4] = 1; }
         const o = i * 3, ox = h.off[o], oy = h.off[o + 1], oz = h.off[o + 2], nx = normal[o], ny = normal[o + 1], nz = normal[o + 2], to = (from + i) * 3;
         P.array[to] = x - x0 + ox * W[0] + oy * W[3] + oz * W[6]; P.array[to + 1] = Math.max(0.12, y + ox * W[1] + oy * W[4] + oz * W[7]) + h0; P.array[to + 2] = z - y0 + ox * W[2] + oy * W[5] + oz * W[8];
         N.array[to] = nx * W[0] + ny * W[3] + nz * W[6]; N.array[to + 1] = nx * W[1] + ny * W[4] + nz * W[7]; N.array[to + 2] = nx * W[2] + ny * W[5] + nz * W[8];

@@ -35,8 +35,9 @@ function inCar(C, x, y, h, r, low) {
   out.deep = least; out.x = nx * C.c - ny * C.s; out.y = nx * C.s + ny * C.c; out.h = nh;
   return true;
 }
+export const CARS_WITH_HULL = Object.keys(HULLS);
 /** For the checks: how deep a point is inside a car, 0 outside. */
-export const depthIn = (car, o, x, y, h) => (inCar(carOf({}, { ...o, car }), x, y, h, 0) ? out.deep : 0);
+export const depthIn = (car, o, x, y, h) => { const C = carOf({}, { ...o, car }); return inCar(C, x, y, h, 0) ? Math.max(0, Math.min(out.deep, h - C.up - C.floor)) : 0; };
 /** The car takes the other half of a blow of j (kg units/s). */
 const push = (C, j, nx, ny) => { C.jx -= j * nx; C.jy -= j * ny; };
 
@@ -80,16 +81,16 @@ function blow(b, j, nx, nh, ny) {
   const tx = P[1] * ny - P[2] * nh, th = P[2] * nx - P[0] * ny, ty = P[0] * nh - P[1] * nx;
   for (let k = 0; k < 3; k++) { const t = (A[k * 3] * tx + A[k * 3 + 1] * th + A[k * 3 + 2] * ty) * j / b.I[k]; b.w[0] += t * A[k * 3]; b.w[1] += t * A[k * 3 + 1]; b.w[2] += t * A[k * 3 + 2]; }
 }
-/** A blow in direction n and the friction beside it, against something that moves with u. Returns the blow. */
-function touch(b, nx, nh, ny, ux, uy, bounce, rub, most = Infinity) {
+/** A blow in direction n and the friction beside it, against something that moves with u. out: at least so fast it leaves. Returns the blow. */
+function touch(b, nx, nh, ny, ux, uy, bounce, rub, out = 0) {
   speed(b);
-  const vx = V[0] - ux, vh = V[1], vy = V[2] - uy, vn = vx * nx + vh * nh + vy * ny; if (vn >= 0) return 0;
-  const j = Math.min(most, -(1 + (vn < -14 ? bounce : 0)) * vn / ease(b, nx, nh, ny)); blow(b, j, nx, nh, ny);
+  const vx = V[0] - ux, vh = V[1], vy = V[2] - uy, vn = vx * nx + vh * nh + vy * ny - out; if (vn >= 0) return 0;
+  const j = -(1 + (vn < -14 ? bounce : 0)) * vn / ease(b, nx, nh, ny); blow(b, j, nx, nh, ny);
   const tx = vx - vn * nx, th = vh - vn * nh, ty = vy - vn * ny, t = Math.hypot(tx, th, ty);
   if (t > 0.01) { const l = -1 / t; blow(b, Math.min(rub * j, t / ease(b, tx * l, th * l, ty * l)), tx * l, th * l, ty * l); }
   return j;
 }
-const SLOPE = [0, 1, 0];
+const UNDER = new Float64Array(16);
 function bitStep(b, dt, cars, ground, hilly) {
   let near = false;
   for (const C of cars) { const dx = b.x - C.o.x, dy = b.y - C.o.y, far = b.reach + 34; if (dx * dx + dy * dy < far * far && (b.h - C.up < b.reach + 26)) { near = true; break; } }
@@ -104,26 +105,27 @@ function bitStep(b, dt, cars, ground, hilly) {
     turn(b, dt);
   }
   axes(b.q);
-  if (near) for (const C of cars) for (let pass = 0; pass < 2; pass++) { // the deepest place first, then what is left
+  if (near) for (const C of cars) for (let pass = 0; pass < 5; pass++) { // the deepest place first, then what is left
     let deep = 0, nx, ny, nh, on; const dx = b.x - C.o.x, dy = b.y - C.o.y; if (Math.hypot(dx, dy) > b.reach + 34) break;
-    const under = b.h < C.floor + C.up && 2.1 * Math.min(b.hx, b.hy, b.hz) < C.floor + C.up; // it fits below the car
+    const room = C.floor + C.up, under = b.h < room && (b.low || 2.02 * (Math.abs(A[1]) * b.hx + Math.abs(A[4]) * b.hy + Math.abs(A[7]) * b.hz) < room); // it fits below the car as it lies, or slipped in there
     for (const p of b.feels) { place(b, p); if (inCar(C, b.x + P[0], b.y + P[2], b.h + P[1], p[3], under) && out.deep > deep) { deep = out.deep; nx = out.x; ny = out.y; nh = out.h; on = p; } }
-    if (!on) break;
+    if (!on) { if (!pass && b.h > room) b.low = false; break; }
+    b.low = under;
     if (b.still) { b.still = false; b.calm = 0; b.g = ground(b.x, b.y); }
     place(b, on); const ry = C.o.y - b.y - P[2], rx = C.o.x - b.x - P[0], ux = C.vx + C.av * ry, uy = C.vy - C.av * rx;
     b.on = (b.on || 0) + dt; const long = b.on > 0.8; // what lies on the car slips off to the side, sooner or later
-    push(C, touch(b, nx, nh, ny, ux, uy, 0.1, long ? 0 : RUB_CAR), nx, ny); if (long) { const side = Math.sign(-(b.x - C.o.x) * C.s + (b.y - C.o.y) * C.c) || 1; b.vx -= C.s * side * 70 * dt; b.vy += C.c * side * 70 * dt; }
+    push(C, touch(b, nx, nh, ny, ux, uy, 0.1, long || nh === -1 ? 0 : RUB_CAR, nh === -1 ? Math.min(50, deep * 15) : 0), nx, ny); if (long) { const side = Math.sign(-(b.x - C.o.x) * C.s + (b.y - C.o.y) * C.c) || 1; b.vx -= C.s * side * 70 * dt; b.vy += C.c * side * 70 * dt; }
     b.x += nx * deep; b.y += ny * deep; b.h += nh * deep; b.calm = 0;
     if (b.pin) { b.pin.pull += deep; }
   }
   if (b.still) return;
   let nx = 0, nh = 1, ny = 0;
   if (hilly && b.h < b.reach * 1.6) { const e = Math.max(4, b.reach * 0.6), sx = (ground(b.x + e, b.y) - ground(b.x - e, b.y)) / 2 / e, sy = (ground(b.x, b.y + e) - ground(b.x, b.y - e)) / 2 / e, l = 1 / Math.hypot(sx, sy, 1); nx = -sx * l; ny = -sy * l; nh = l; }
-  SLOPE[0] = nx; SLOPE[1] = nh; SLOPE[2] = ny;
   if (b.pin) hold(b, dt);
-  let low = Infinity, on = 0;
-  for (let pass = 0; pass < 3; pass++) for (const p of b.stands) {
-    place(b, p); const d = P[0] * nx + (P[1] + b.h) * nh + P[2] * ny - p[3];
+  let low = Infinity, on = 0; const hills = hilly && b.h < b.reach * 1.6;
+  for (let pass = 0; pass < 3; pass++) for (let i = 0; i < b.stands.length; i++) {
+    const p = b.stands[i]; place(b, p); if (hills && !pass) UNDER[i] = ground(b.x + P[0], b.y + P[2]) - b.g; // the ground is not level under a long piece
+    const d = (P[1] + b.h - (hills ? UNDER[i] : 0)) * nh - p[3];
     if (!pass) { if (d < low) low = d; if (d < 0.3) on++; }
     if (d < 0.15 && !(b.pin && p[1] < 0)) touch(b, nx, nh, ny, 0, 0, pass ? 0 : BOUNCE, RUB);
   }
@@ -146,7 +148,7 @@ const ALU = 170e6, STEEL = 250e6, FLEX = 0.04; // Pa; how far a metal tube sprin
 /** grid: [points along, upright, across]. bends: of each upright, strength at a joint. springs: how far a joint bends and still comes back. fast: its foot stays in the ground, and lets go after so many joules of bending there. top: share of the weight at its upper end.
  *  soft: cloth on a light frame, which folds; crush: a frame that is pressed out of shape at this many newtons. */
 const BENDS = {
-  flag: { grid: [1, 11, 1], bends: tube(ALU, 0.1, 0.0032), fast: 9e3, m: 26 }, // 4 in of 6063-T6, 1/8 in thick
+  flag: { grid: [1, 11, 1], bends: tube(ALU, 0.1, 0.0032), fast: 13e3, m: 26 }, // 4 in of 6063-T6, 1/8 in thick
   post: { grid: [0, 9, 1], bends: tube(ALU, 0.09, 0.003), fast: 5e3, each: 22 },
   mast: { grid: [1, 13, 1], bends: tube(STEEL, 0.14, 0.003), fast: 0, top: 0.25 },
   light: { grid: [1, 11, 1], bends: tube(STEEL, 0.14, 0.003), fast: 0, top: 0.35 },
@@ -157,7 +159,7 @@ const BENDS = {
   board: { grid: [2, 5, 1], bends: 60 * METRE ** 2, springs: 0.1, fast: 200 },
   fence: { grid: [3, 5, 1], bends: tube(STEEL, 0.06, 0.0023) * 2 / 3, fast: 9e3, folds: 1 }, // posts of 60 mm: they fold at the ground, and the car goes over
   barrier: { grid: [3, 4, 1], bends: 400 * METRE ** 2, fast: 0 },
-  hoard: { grid: [5, 3, 1], bends: 60 * METRE ** 2, fast: 0 },
+  hoard: { grid: [5, 3, 1], bends: 60 * METRE ** 2, springs: 0.3, fast: 0 },
   glh: { grid: [5, 6, 1], bends: 9e3 * METRE ** 2, fast: 0, folds: 0.3 },
   canopy: { grid: [3, 4, 3], bends: 50 * METRE ** 2, soft: 1, crush: 160, fast: 0 },
   tent: { grid: [3, 3, 3], bends: 0, soft: 1, crush: 60, fast: 60 },
@@ -184,6 +186,7 @@ function bending(T, p, g0) {
     const q = at(i, j, k), top = j === rows - 1, rim = i === 0 || i === cols - 1;
     if (!top) rod(q, at(i, j + 1, k), soft && !(rim && (k === 0 || k === d - 1)), D.kind === 'tent' ? 40 : 0);
     if (how.bends && j < rows - 1) { if (j) joints.push({ a: at(i, j - 1, k), b: q, c: at(i, j + 1, k), l, k: 0 }); else if (how.fast) base.push({ b: q, c: at(i, 1, k), l, k: 0, done: 0 }); }
+    if (how.bends && !row && d === 1 && i && i < cols - 1) joints.push({ a: at(i - 1, j, k), b: q, c: at(i + 1, j, k), l: 2 * wide / (cols - 1), k: 0 }); // along it as well
     if (row) continue; // each pole for itself
     if (i < cols - 1) rod(q, at(i + 1, j, k), soft || !top && d === 1, crush);
     if (k < d - 1) rod(q, at(i, j, k + 1), soft, crush);
