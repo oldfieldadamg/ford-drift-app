@@ -22,11 +22,13 @@ export const NEAR_SPEEDWAY = [['us/foodtruck', -139, 160, -0.41], ['us/foodtruck
 const HIGH = 1.07, THICK = 0.3, POST = 3.05, LEAN = 0.8; // of the walls; where the posts of the catch fence bend toward the track, and how far
 
 function drawGround(X, C) {
-  const n = (x, z, r, k) => patches(x / r, z / r, k);
+  const n = (x, z, r, k) => patches(x / r, z / r, k), [, , west, east] = X.T.circuit.core.walls.map(pairs), gaps = [[west.at(-1), east[0]], [east.at(-1), west[0]]];
+  const open = (x, z) => Math.min(...gaps.map(([[ax, az], [bx, bz]]) => { const u = bx - ax, v = bz - az, t = clamp(((x - ax) * u + (z - az) * v) / (u * u + v * v), 0, 1); return Math.hypot(x - ax - t * u, z - az - t * v); })); // how far from the gaps between the inner walls: there both ovals are one piece of asphalt
+  const oval = (x, z) => tint([0.475, 0.455, 0.445], 0.93 + 0.12 * n(x, z, 150, 41) + 0.05 * n(x, z, 34, 42));
   layParts(X, C, { // colours after the aerial picture of the USDA (NAIP)
-    oval: (x, z) => [tint([0.475, 0.455, 0.445], 0.93 + 0.12 * n(x, z, 150, 41) + 0.05 * n(x, z, 34, 42)), ASPHALT],
+    oval: (x, z) => [oval(x, z), ASPHALT],
     inner: (x, z) => [mix([0.41, 0.415, 0.39], [0.47, 0.46, 0.43], clamp(n(x, z, 240, 43) * 2 - 0.6, 0, 1)).map(v => v * (0.94 + 0.12 * n(x, z, 46, 44))), ASPHALT],
-    apron: (x, z) => [tint([0.575, 0.545, 0.5], 0.92 + 0.12 * n(x, z, 110, 45)), ASPHALT],
+    apron: (x, z) => [mix(oval(x, z), tint([0.56, 0.535, 0.495], 0.92 + 0.12 * n(x, z, 110, 45)), clamp(open(x, z) / (22 * M) - 0.1, 0, 1)), ASPHALT],
     lot: (x, z) => [tint([0.475, 0.47, 0.45], 0.9 + 0.16 * n(x, z, 260, 46)), ASPHALT],
     slab: (x, z) => [tint([0.63, 0.61, 0.57], 0.88 + 0.16 * n(x, z, 45, 47)), CONCRETE], concrete: (x, z) => [tint([0.64, 0.62, 0.58], 0.88 + 0.16 * n(x, z, 70, 48)), CONCRETE],
     sand: (x, z) => [mix([0.62, 0.55, 0.43], [0.55, 0.49, 0.37], n(x, z, 90, 49)), SOIL],

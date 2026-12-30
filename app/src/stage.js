@@ -114,7 +114,7 @@ export function createStage(canvas, scenery) {
       earth.light(sky);
       leaves.light(sky);
       river?.light(sky);
-      lamps = lampPower(weather);
+      lamps = lampPower(weather) * (sky.lamplit ? 0.35 : 1); // under floodlights they hardly add anything
       kinds.setLamps(lamps);
       towing.shine({ lamps });
       track.light({ night: 0.75, dusk: 0.5 }[weather.tod] || 0, sky, env);
