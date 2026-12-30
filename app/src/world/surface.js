@@ -4,6 +4,9 @@ import { STEP } from './build/chunks.js';
 import { AIR, AIR_HEAD } from './air.js';
 import { CANOPY, CANOPY_HEAD, throughCanopy } from './canopy.js';
 import { CROWN } from './crown.js';
+import { STILL, STILL_HEAD } from './still-shade.js';
+import { POLES, POLES_HEAD } from './pole-light.js';
+import { WORN, WORN_HEAD, WORN_LOOK, WORN_SHINE } from './worn-road.js';
 import { grain } from './grain.js';
 import { HOLLOW, HOLLOW_CUT, HOLLOW_HEAD, HOLLOW_LOOK, HOLLOW_MOVE } from './hollow-shader.js';
 import { createPhotos } from './photos.js';
@@ -30,7 +33,7 @@ float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 // 1 on a line of this width at every whole number of v; fades out where the lines get too fine to draw
 float lines(float v, float width) { float w = fwidth(v), d = abs(fract(v - 0.5) - 0.5); return (1.0 - smoothstep(width, width + w * 1.5, d)) * (1.0 - smoothstep(0.25, 0.6, w)); }
 float dots() { return fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5); }
-${CANOPY_HEAD}${AIR_HEAD}`;
+${CANOPY_HEAD}${AIR_HEAD}${STILL_HEAD}${POLES_HEAD}${WORN_HEAD}`;
 // What moves: spectators, see person-shader.js; trees sway; flag cloth ripples from its pole.
 const MOVE = `#include <begin_vertex>
 vFlash = 0.0;
@@ -145,7 +148,7 @@ ${PHOTO_LOOK}
   float mid = 1.0 / (1.0 + dist * 0.004), crack = (1.0 - smoothstep(0.0, 0.012, abs(wide.r - 0.5))) * step(0.1, sin(at.x * 0.0021) * sin(at.y * 0.0017));
   base *= pictured ? shown * (0.84 + 0.32 * wide.r) : vec3(0.84 + 0.32 * wide.r + 0.5 * (fine.g - 0.5) + 0.3 * smoothstep(0.93, 1.0, fine.g));
   base *= 1.0 - 0.4 * crack * mid;
- } else if (is(8.0)) base = mix(base, vec3(0.24), 0.5 * smoothstep(0.7, 1.0, (pictured ? clamp(1.7 - 1.3 * shown.g, 0.0, 1.0) : fine.g) * 0.45 + wide.r * 0.55)) * (pictured ? mix(vec3(0.95), shown, 0.6) : vec3(0.88 + 0.14 * fine.g)); // worn paint
+${WORN_LOOK} } else if (is(8.0)) base = mix(base, vec3(0.24), 0.5 * smoothstep(0.7, 1.0, (pictured ? clamp(1.7 - 1.3 * shown.g, 0.0, 1.0) : fine.g) * 0.45 + wide.r * 0.55)) * (pictured ? mix(vec3(0.95), shown, 0.6) : vec3(0.88 + 0.14 * fine.g)); // worn paint
  else if (is(7.0)) { // concrete, in slabs, with streaks from the rain on walls
   base *= pictured ? shown : vec3(0.9 + 0.14 * fine.g);
   if (wall) base *= (0.8 + 0.34 * wide.r) * (1.0 - 0.22 * max(lines(at.x / 48.0, 0.004), lines(at.y / 26.0, 0.007)));
@@ -191,7 +194,7 @@ ${PHOTO_LOOK}
 #endif
 `;
 const ROUGH = `
-roughnessFactor = is(4.0) ? 0.12 : is(10.0) ? 0.4 : is(12.0) ? mix(0.9, 0.36, wetness) : is(11.0) ? mix(mix(1.0, 0.45, max(wetness, slick)), 0.24, goo) : 0.85;
+roughnessFactor = is(4.0) ? 0.12 : is(10.0) ? 0.4 : is(12.0) ? mix(0.9 - (0.06 + 0.1 * rubber) * uWorn, 0.36, wetness) : is(11.0) ? mix(mix(1.0, 0.45, max(wetness, slick)), 0.24, goo) : 0.85;
 `;
 // The live game's shapes point their normals outwards but not their corners in order, so face the camera instead.
 const NORMAL = `
@@ -224,7 +227,8 @@ if (is(4.0) || is(10.0) || max(wetness, goo) > 0.0) {
  outgoingLight += uSkyLight * wetness * (0.03 + 0.2 * edge) * (1.0 - uMirror) + seen * goo * (0.02 + 0.3 * edge);
 }
 outgoingLight += vFlash;
-#ifndef USE_MAP
+if (uPoles > 0.0 && !(is(8.0) || is(11.0) || is(12.0))) outgoingLight += poleLight(vPlace, inverseTransformDirection(normal, viewMatrix), -normalize(vPlace - cameraPosition), diffuseColor.rgb, 0.0); // the pools on the road are lamp-light.js
+${WORN_SHINE}#ifndef USE_MAP
 vec3 from = vPlace - uLampAt;
 if (dot(from, from) < 28900.0) { // Around the player's car: hardly any light gets under it, and its tail lamps shine on the road.
  vec2 here = vec2(dot(from.xz, uLampTo.xz) + uBody.x, dot(from.xz, vec2(-uLampTo.z, uLampTo.x)));
@@ -273,7 +277,7 @@ export function createSurfaces({ cabin } = {}) {
   const uniforms = {
     uSkyLight: { value: new Vector3() }, uGroundLight: { value: new Vector3() }, uWet: { value: 0 },
     uBar: { value: 0 }, uLamp: { value: 0 }, uLampAt: { value: new Vector3() }, uLampTo: { value: new Vector3(1, 0, 0) },
-    uCar: { value: new Vector3() }, uSeeCar: { value: 0 }, uTime: { value: 0 }, uMood: { value: 0 }, uPace: { value: 0 }, uRise: { value: 0 }, uGrain: { value: grain() }, uNight: { value: 0 }, uDetail: { value: 1 }, uPhoto: photos.photo, uPhotos: photos.share, uTile: photos.tiles, uSnowFrom: photos.snowFrom, uSnowTo: photos.snowTo, uBrake: { value: 0 }, uBody: { value: new Vector2(26, 11) }, uTowed: { value: new Vector2() }, uTail: { value: new Vector4(0, 0, 1, 0) }, ...CANOPY, ...AIR, ...WET, ...(cabin && { uWoods: { value: 0 }, uMirror: { value: 0 }, uCloudAt: { value: new Vector4() }, uMist: { value: new Vector4() } }),
+    uCar: { value: new Vector3() }, uSeeCar: { value: 0 }, uTime: { value: 0 }, uMood: { value: 0 }, uPace: { value: 0 }, uRise: { value: 0 }, uGrain: { value: grain() }, uNight: { value: 0 }, uDetail: { value: 1 }, uPhoto: photos.photo, uPhotos: photos.share, uTile: photos.tiles, uSnowFrom: photos.snowFrom, uSnowTo: photos.snowTo, uBrake: { value: 0 }, uBody: { value: new Vector2(26, 11) }, uTowed: { value: new Vector2() }, uTail: { value: new Vector4(0, 0, 1, 0) }, ...CANOPY, ...AIR, ...WET, ...STILL, ...POLES, ...WORN, ...(cabin && { uWoods: { value: 0 }, uMirror: { value: 0 }, uCloudAt: { value: new Vector4() }, uMist: { value: new Vector4() }, uStillShown: { value: 0 }, uPoles: { value: 0 }, uWorn: { value: 0 } }),
   };
   const hollow = { uSoft: { value: null }, uTopShape: { value: null }, uTopLook: { value: null }, uSoftAt: { value: new Vector3() }, uTopAt: { value: new Vector3() }, uTopPlane: { value: new Vector3() }, uEarths: { value: Array.from({ length: 11 }, () => new Vector4()) } };
   const mouths = { uMouthAt: { value: [new Vector4(), new Vector4()] }, uMouthIn: { value: [new Vector4(), new Vector4()] } }, deep = { value: 0 };
@@ -302,7 +306,7 @@ vPlace = (modelMatrix * place).xyz;`);
         .replace('#include <normal_fragment_begin>', NORMAL)
         .replace('#include <opaque_fragment>', LIGHT + '#include <opaque_fragment>');
       shader.fragmentShader = shader.fragmentShader.replace('#include <fog_fragment>', WET_LOOK + HAZE);
-      throughCanopy(shader, ShaderChunk.lights_fragment_begin, 'sunThrough(vPlace, 0.0, vViewPosition.z < 900.0) * underClouds(vPlace)');
+      throughCanopy(shader, ShaderChunk.lights_fragment_begin, '(directSun = sunThrough(vPlace, 0.0, vViewPosition.z < 900.0) * underClouds(vPlace) * stillSun(vPlace, inverseTransformDirection(normalize(vNormal) * (dot(vNormal, vViewPosition) < 0.0 ? -1.0 : 1.0), viewMatrix)))');
     };
     if (ruts) {
       const before = m.onBeforeCompile;
@@ -355,7 +359,7 @@ vPlace = (modelMatrix * place).xyz;`);
         .replace('#include <color_fragment>', TREE_LOOK)
         .replace('#include <normal_fragment_begin>', TREE_NORMAL).replace('#include <opaque_fragment>', TREE_GLOW + LIGHT.replace('#ifndef USE_MAP', '#if 0') + '#include <opaque_fragment>');
       shader.fragmentShader = shader.fragmentShader.replace('#include <fog_fragment>', HAZE);
-      throughCanopy(shader, ShaderChunk.lights_fragment_begin, '(sunny = sunThrough(vPlace, vHigh, false) * through * underClouds(vPlace))');
+      throughCanopy(shader, ShaderChunk.lights_fragment_begin, '(sunny = sunThrough(vPlace, vHigh, false) * through * underClouds(vPlace) * stillSun(vPlace, vec3(0.0, 1.0, 0.0)))');
     };
     m.defines = what ? { [what]: '' } : {};
     m.customProgramCacheKey = () => 'trees';

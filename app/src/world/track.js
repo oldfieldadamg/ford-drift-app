@@ -49,7 +49,8 @@ export function createTrack({ key, track, pad, zones, world, lush = true, phone 
   const lamps = createLampLight(world.objects, track.pts, track.elev && height, materials.beam);
   group.add(...land.meshes, ...objects.meshes, ...people.meshes, ...forests.flatMap(w => w.meshes), ...streams.meshes, ...grass.meshes, ...camp.meshes, ...parked.meshes, ...dressing?.meshes || [], lamps.mesh);
   return {
-    woods, height, group, land, crowd: world.crowd, trees: world.trees,
+    woods, height, group, land, still: world.art?.still || !track.park && track.theme !== 'touge', // on the mountain roads the hillsides would swallow the light between the trees, which canopy.js works out
+    get moved() { return objects.moved; }, objects: world.objects, lit: world.lit, crowd: world.crowd, trees: world.trees,
     /** night: 0 to 1, for the light towers. sky: from skyFor(). env: the reflections. */
     light(night, sky, env) { lamps.set(night); canopy.sun(sky); camp.light(sky); streams.light(sky); parked.setEnv(env); },
     /** state: sim.state. dt: seconds since the last picture. view: { eye, target } of the camera. */
