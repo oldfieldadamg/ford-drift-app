@@ -14,6 +14,7 @@ const MANY = 9000, LOW_SEEN = [1300, 2600]; // on a track with more trees and bu
 const MOVED = 12; // the car has to go this far before that is looked at again
 const SIDE = 600; // squares of the map, so that not every tree has to be asked
 const ROUND_ABOUT = 2600, SECTOR = Math.cos(75 / 57.3), AGAIN = 120, SWUNG = Math.cos(10 / 57.3); // pictures: up to here on all sides (mirrors show as much), further away only ahead of the camera, up to this angle to either side. The graphics card gets them again after so many units or this turn
+const ROWS = 1200, rowAt = (dx, dy) => Math.min(ROWS - 1, Math.floor(Math.sqrt(Math.hypot(dx, dy)) * 8)); // by distance, for sorting: 2 units deep at 50, 7 at 700, 20 at 6,000
 const FALLEN = 12; // so many trees that were knocked over are drawn, the last ones
 const CROWN_WIDE = 60; // units: a tree whose trunk is this far behind the camera has no bough in the picture any more
 const JUMP = 400, STRIDE = 20; // units: further than anything drives between two pictures; numbers for each picture
@@ -68,7 +69,7 @@ export function createTrees(surfaces, growth) {
       Object.entries({ spot: [4, 0], cell: [4, 4], paint: [4, 8], bush: [4, 12], egg: [3, 16] }).forEach(([name, [size, at]]) => pictures.setAttribute(name, new InterleavedBufferAttribute(numbers, size, at)));
       pictures.instanceCount = 0;
       const away = new Mesh(pictures, far), sum = f => [...shapes.map(s => s.geometry), ...simples].reduce((v, geometry) => v + f(geometry), 0), close = new BatchedMesh(all, sum(g => g.getAttribute('position').count), sum(g => g.getIndex().count), near);
-      away.frustumCulled = close.frustumCulled = false; away.renderOrder = close.renderOrder = 0.1; // after everything solid: a graphics card skips leaves that are hidden, but cannot skip what leaves hide
+      away.frustumCulled = close.frustumCulled = false; away.renderOrder = 0.1; close.renderOrder = 0.09; // after everything solid: a graphics card skips leaves that are hidden, but cannot skip what leaves hide. And the near ones first
       away.matrixAutoUpdate = false; close.sortObjects = false; close.perObjectFrustumCulled = true;
       const placed = shapes.map(({ geometry }) => close.addGeometry(geometry)), plain = simples.map(g => close.addGeometry(g)), m = new Matrix4(), c = new Vector4();
       for (let i = 0; i < all; i++) { close.addInstance(placed[0]); close.setVisibleAt(i, false); close.setColorAt(i, new Color()); }
@@ -89,7 +90,8 @@ export function createTrees(surfaces, growth) {
       { const squares = new Map(); for (const t of list) { const i = cellOf(t.x), j = cellOf(t.z), k = key(i, j); squares.has(k) ? squares.get(k)[2].push(t) : squares.set(k, [i, j, [t]]); } for (const [, square] of squares) block(...square); }
       const laid = new Map(), tip = new Matrix4(); let nextLaid = 0; // tree: its place among the fallen
       let seen, sorted, round = 0, now = 0, found = [], reach, whole, was;
-      /** Which pictures the graphics card gets: the nearest squares first, because they hide much of what comes after, and of each only the trees that can be seen from here. A square that was not there before comes dot by dot. */
+      const rows = new Uint32Array(ROWS + 1), from = new Array(n), which = new Uint32Array(n), inRow = new Uint16Array(n);
+      /** Which pictures the graphics card gets: the nearest trees first, because they hide what comes after (across the infield of MotorLand SP that halves the leaves to be worked out), and only those that can be seen from here. A square that was not there before comes dot by dot. */
       function order(x, y, ex, ey, wx, wy, jumped) {
         if (sorted && !jumped && Math.hypot(sorted[0] - x, sorted[1] - y) < AGAIN && (wx * sorted[2] + wy * sorted[3] > SWUNG || !wx && !wy && !sorted[2] && !sorted[3])) return;
         sorted = [x, y, wx, wy]; round++;
@@ -102,14 +104,20 @@ export function createTrees(surfaces, growth) {
         }
         list.sort((p, q) => p.far - q.far);
         let at = 0;
+        rows.fill(0);
         for (const b of list) {
           let many = b.reach.length; if (b.reach[many - 1] < b.far - AGAIN) { let low = 0; while (low < many) { const mid = (low + many) >> 1; if (b.reach[mid] >= b.far - AGAIN) low = mid + 1; else many = mid; } }
           many = Math.min(many, n - at);
           const born = jumped ? -1e6 : b.shown === round - 1 ? b.born : now; b.shown = round;
           if (born !== b.born) { b.born = born; for (let i = 15; i < b.data.length; i += STRIDE) b.data[i] = born; }
-          numbers.array.set(many < b.reach.length ? b.data.subarray(0, many * STRIDE) : b.data, at * STRIDE); at += many;
+          for (let i = 0; i < many; i++) { const k = i * STRIDE, row = rowAt(b.data[k] - ex, b.data[k + 2] - ey); from[at + i] = b; which[at + i] = k; inRow[at + i] = row; rows[row + 1]++; }
+          at += many;
           if (at >= n) break;
         }
+        for (let k = 1; k <= ROWS; k++) rows[k] += rows[k - 1]; // now where each row begins
+        const out = numbers.array;
+        for (let i = 0; i < at; i++) { const { data } = from[i], k = which[i], to = rows[inRow[i]]++ * STRIDE; for (let q = 0; q < STRIDE; q++) out[to + q] = data[k + q]; }
+        from.fill(undefined);
         pictures.instanceCount = at;
         numbers.clearUpdateRanges(); numbers.addUpdateRange(0, at * STRIDE); numbers.needsUpdate = true;
       }
