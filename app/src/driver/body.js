@@ -66,6 +66,8 @@ export function createBody(meta) {
       const bone = from.clone().sub(b), way = c.copy(target).sub(from).normalize(), axis = side.crossVectors(bone, way), lever = axis.length();
       if (lever > 0.01) turn(`${s} Clavicle`, dq.setFromAxisAngle(axis.divideScalar(lever), Math.min(most, missing / lever)));
     },
+    /** Moves a bone and all that hangs on it up. */
+    shift(name, by) { for (const j of below[index.get(name)]) bones[j].p.y += by; },
     /** Turns the chest to one side by this many radians, but not the head. */
     lean(angle) { turn('Spine2', dq.setFromAxisAngle(UP, angle)); turn('Neck', dq.conjugate()); },
     /** The hand of a side ('L', 'R') as q turns it from the bare body, its twist shared with the forearm. shape: how far each finger is bent, see grip.js. */

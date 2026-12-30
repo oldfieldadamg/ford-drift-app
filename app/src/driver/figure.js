@@ -93,8 +93,10 @@ export function createFigure(file, kinds, { view = 'car', small } = {}) {
     if (helmet) matrixOf(body.bones[body.index.get('Head')], head.matrix);
   }
 
+  const SUNK = 0.6; // how much of a thigh is above the cushion it lies on
   const lean = new Quaternion(), from = new Vector3(), to = new Vector3(), back = new Quaternion(), ahead = new Quaternion();
   const rise = { L: 0, R: 0 };
+  let raised = 0; // how much higher both legs start than in the file, for a car whose cushion is that high
   /** Takes a foot up or down by turning the leg below its knee; the foot itself stays nearly as it was. */
   function lift(side, by) {
     const knee = body.at(`${side} Calf`, from), foot = body.at(`${side} Foot`, to), long = Math.hypot(foot.x - knee.x, foot.y - knee.y), was = Math.asin((foot.y - knee.y) / long), turn = Math.asin(clamp((foot.y + by - knee.y) / long, -1, 0)) - was;
@@ -104,6 +106,7 @@ export function createFigure(file, kinds, { view = 'car', small } = {}) {
   /** Seated as in the file, or lying further back with the head held up. */
   function settled() {
     body.pose('seat');
+    if (raised) for (const side of ['L', 'R']) body.shift(`${side} Thigh`, raised);
     for (const side of ['L', 'R']) if (rise[side]) lift(side, rise[side]);
     if (back.w === 1) return;
     body.turn('Pelvis', back);
@@ -155,7 +158,7 @@ export function createFigure(file, kinds, { view = 'car', small } = {}) {
      * room: how far an arm sticks into the door, from room.js. lever: the car's gear lever, from levers.js.
      */
     sit(found, at, { roof = 9, rest, lean = 0, room, lever } = {}) {
-      rim = found; rise.L = rise.R = 0;
+      rim = found; rise.L = rise.R = raised = 0;
       back.setFromAxisAngle(ACROSS, lean * Math.PI / 180); ahead.copy(back).conjugate();
       settled();
       body.carry('Head', eye, home);
@@ -170,6 +173,10 @@ export function createFigure(file, kinds, { view = 'car', small } = {}) {
       hands.hold(rim, where, { room, lever, eye: at });
       figure.steer(0);
     },
+    /** Puts the legs on the seat of this car if its cushion would cover them. over: from cushionOver() in feet.js. Before feet(). */
+    cushion(over) { raised = over > 0.05 ? Math.min(1, over + SUNK) / SCALE : 0; settled(); },
+    /** Places along the top of both thighs, in the car. */
+    thighs: () => ['L', 'R'].flatMap(side => [0.3, 0.5, 0.7].map(t => { const p = body.at(`${side} Thigh`, new Vector3()).lerp(body.at(`${side} Calf`, from), t); p.y += 0.9 - 0.25 * t; return p.multiplyScalar(SCALE).add(where.position); })),
     /** Puts the boots on the floor of this car. under: from feet.js. */
     feet(under) {
       const now = figure.ankles();

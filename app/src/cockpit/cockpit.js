@@ -171,6 +171,7 @@ export function createCockpit(scene, canvas, files) {
     if (lever && !lever.loosen(around, still)) lever = undefined;
     driver.figure.sit(rim, eye, { room: driver.roomIn(around, still, eye, now.wheel.matrix.elements.slice(12, 15), door), lever });
     seated = driver.figure;
+    seated.cushion(driver.cushionOver(frame, seated.thighs()));
     seated.feet(driver.floorUnder(frame, seated.ankles()));
     frame.add(seated.group);
   }

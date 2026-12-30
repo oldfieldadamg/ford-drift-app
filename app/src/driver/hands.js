@@ -8,6 +8,7 @@ import { gripFor, opened } from './grip.js';
 const FAR = 1.95, MOST = 0.4, AGAIN = 0.35; // how far from its own place a hand goes with the wheel before it takes a new hold, where it lets the wheel slide at the latest, and how far beyond its place it takes the new hold (radians)
 const QUICK = 7.5, MOVE = 0.3; // radians a second a hand can follow; seconds from one hold to the next
 const OFF = 0.95, STILL = 2.5, WAIT = 0.25; // a hand this far from its place goes back there once the wheel has turned slower than STILL (radians a second) for WAIT seconds
+const AHEAD = 0.35, NEARLY = 0.4; // with the wheel turned by less than AHEAD, it already does so from NEARLY: nobody drives straight on with a hand far down the wheel
 const ROLL = 0.35, STRETCH = 0.45, LEAN = 0.12; // radians a shoulder comes forward for a wheel that is far away, at most as much more for a gear at the far end of the gate, and the chest turns with a hand at the lever
 const LIFT = 0.55, INSIDE = 0.35, PAST = 0.7; // how far a hand that moves is off the rim, towards the driver, how much closer to the hub it passes on a long way, so that the arm stays clear of the door, and how much further off it passes the other hand
 const ELBOW = 0.5, FORE = 0.42, WRIST = 0.36, THIGH = [0.95, 0.66], TRUNK = [1.15, 1.6], SWING = 1.5, WRUNG = 0.18; // half an elbow, a forearm, a wrist, a thigh (at the hip and the knee) and a chest (front to back, across) in a race suit; how far an elbow goes around the arm to stay clear of door and legs (radians); how much a forearm minds being turned
@@ -193,7 +194,7 @@ export function createHands(body, meta) {
           s.loose += ((slides ? 1 : 0) - s.loose) * Math.min(1, 12 * dt);
           s.calm = speed < STILL ? s.calm + dt : 0;
           if (other.t < 1 || alone || slides) { /* one hand always holds it */ } else if (Math.abs(far) > most) Object.assign(s, { t: 0, from: s.angle + psi, to: s.home - dir * AGAIN });
-          else if (Math.abs(far) > OFF && s.calm > WAIT) Object.assign(s, { t: 0, from: s.angle + psi, to: s.home });
+          else if (Math.abs(far) > (Math.abs(psi) < AHEAD ? NEARLY : OFF) && s.calm > WAIT) Object.assign(s, { t: 0, from: s.angle + psi, to: s.home });
         }
         put(s, psi, dt, work);
       }

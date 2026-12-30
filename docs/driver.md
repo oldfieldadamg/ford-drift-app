@@ -35,11 +35,11 @@ What we looked at: photos of FIA suits, gloves and helmets for where seams, stre
 
 - `cockpit.js` reads the rim off the wheel of whatever car it shows, so a player's own car gets hands too. Then the body moves up to 20 cm forward or back until the arms are bent. If an arm is still too short, the shoulder comes forward.
 - The hands hold the wheel at a quarter to three, as race drivers are taught, a little higher where a spoke is in the way.
-- A hand goes with the wheel as far as the arm reaches, at most 112 degrees, then lets go and takes it again in a third of a second. Never both at once. On a long way it passes in front of the spokes and not around the rim, or the arm would go through the door. In a long bend, once the wheel turns slowly, a hand that is more than 54 degrees from its place goes back there.
+- A hand goes with the wheel as far as the arm reaches, at most 112 degrees, then lets go and takes it again in a third of a second. Never both at once. On a long way it passes in front of the spokes and not around the rim, or the arm would go through the door. In a long bend, once the wheel turns slowly, a hand that is more than 54 degrees from its place goes back there; on a straight already one that is 23 degrees off, such as the hand that came back from the gear lever in a bend.
 - The elbow looks for the best place at every moment (`clearOf()` in `hands.js`): out of the door, off the thighs and the chest, near where it hangs by itself, and turned outwards when a hand is on top of the wheel, so that the forearm is not wrung.
 - **A sleeve looks torn when the forearm is wrung.** The suit was made in one pose, so the elbow has to bend around the same axis of the upper arm as there (`hingesOf()` and `reach()` in `body.js`). Turning bones by the shortest way does not do that by itself and wrung the forearm by up to 126 degrees; now it stays within about 85, and about 3 with the wheel straight.
 - The thumb lies along the side of the rim that faces the driver and follows its curve (`arc()` in `pose.py`).
-- The boots stand on the floor of the car: a ray straight down through the cabin.
+- The boots stand on the floor of the car: a ray straight down through the cabin. Where a cushion would hide the thighs (the Bronco's), the legs start higher (`cushionOver()` in `feet.js`).
 - From outside, eyes, rim and roof come from `app/data/driver/seats.json`, which `node tools/driver/seats.mjs` reads out of the cockpits. **A new car, or a change to a cabin, needs a run of it.** The F1 car's place is measured by hand there (`PLACES`), leaning back 26 degrees. Only cars with windows one can look through show a driver, and none of a player's own.
 - Rivals, ghosts and the tandem car have no driver yet.
 

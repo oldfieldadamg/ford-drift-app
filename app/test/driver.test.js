@@ -7,6 +7,7 @@ import { BoxGeometry, BufferAttribute, BufferGeometry, Group, Matrix4, Mesh, Tor
 import { CARS } from '../src/core/choose.js';
 import { cleanSave } from '../src/core/clean-save.js';
 import { readPart } from '../src/core/model.js';
+import { cushionOver } from '../src/driver/feet.js';
 import { createFigure } from '../src/driver/figure.js';
 import { findRim, rimOf } from '../src/driver/grip.js';
 import { LEVERS, createLever, looseLever } from '../src/driver/levers.js';
@@ -84,6 +85,28 @@ test('the hands start at a quarter to three on every wheel, and stay there while
     const figure = createFigure(file, kinds, { view: 'car' });
     figure.sit(rimOf(seat), seat.eye, seat);
     for (let i = 0; i < 120; i++) { figure.steer(0.35 / Math.abs(seat.turns) * Math.sin(i / 12), 1 / 60); assert.ok(figure.hands.free, `${id}: a hand lets go for nothing`); }
+  }
+});
+
+test('after a bend both hands are back in their places, one after the other', () => {
+  for (const id of ['ford_gt40_1968', 'mustang', 'ford_bronco_4dr_2022']) {
+    const seat = seats[id], figure = createFigure(file, kinds, { view: 'car' }), rim = rimOf(seat), dt = 1 / 60;
+    figure.sit(rim, seat.eye, seat);
+    let by = 0;
+    const turn = (to, seconds) => { const from = by, n = Math.round(seconds / dt); for (let i = 1; i <= n; i++) { by = from + (to - from) * i / n; figure.steer(by, dt); assert.ok(figure.hands.sides.some(s => s.t >= 1), `${id}: both off`); } };
+    for (const far of [1.6, -1.6, 2.2, -2.2, 2.6, -2.6, 3.2, -3.2]) {
+      turn(far / Math.abs(rim.turns), 0.9); turn(by, 0.6); turn(0, 0.8); turn(0, 1.2);
+      for (const s of figure.hands.sides) assert.ok(Math.abs(s.angle - s.home) < 0.41, `${id}: the ${s.name} hand is ${((s.angle - s.home) * 360 / TURN).toFixed(0)} degrees from its place after a bend of ${far}`);
+    }
+    if (!LEVERS[id]) continue;
+    const lever = createLever(LEVERS[id]), one = () => figure.hands.shifter, work = share => ({ share, knob: lever.knob, up: lever.up });
+    figure.sit(rim, seat.eye, { ...seat, lever });
+    for (const way of [1, -1]) { // it changes gear with the wheel turned, and takes the wheel again at its own place
+      for (let i = 0; i <= 30; i++) figure.steer(by = 0.8 * way / Math.abs(rim.turns) * i / 30, dt);
+      for (const share of [0.3, 0.6, 1, 1, 0.6, 0.3, 0]) figure.steer(by, dt, work(share));
+      turn(0, 0.5); turn(0, 1);
+      assert.ok(Math.abs(one().angle - one().home) < 0.41, `${id}: the hand from the lever is ${((one().angle - one().home) * 360 / TURN).toFixed(0)} degrees from its place`);
+    }
   }
 });
 
@@ -198,6 +221,16 @@ test('the rim is found on any wheel, whatever way round its axis is, with parts 
     steer(0.3);
     assert.ok(here.transformDirection(wheel.matrix).distanceTo(there.transformDirection(rim.straight)) < 0.01);
   }
+});
+
+test('the thighs lie on a cushion that would hide them, and stay where they are on a low one', () => {
+  const seat = seats.ford_bronco_4dr_2022, figure = createFigure(file, kinds, { view: 'seat' }), rim = rimOf(seat);
+  figure.sit(rim, seat.eye, {});
+  const tops = figure.thighs(), middle = tops.reduce((a, p) => a.add(p), new Vector3()).divideScalar(tops.length);
+  const lift = by => { const cushion = new Mesh(new BoxGeometry(8, 1, 6)); cushion.position.copy(middle); cushion.position.y += by - 0.5; const over = cushionOver(new Group().add(cushion), tops); figure.sit(rim, seat.eye, {}); figure.cushion(over); return figure.thighs()[0].y - tops[0].y; };
+  assert.ok(Math.abs(lift(-0.6)) < 1e-9, 'they lie on it already');
+  const up = lift(0.3);
+  assert.ok(up > 0.5 && up < 1.1, `up by ${(up * 10).toFixed(0)} cm`);
 });
 
 test('the standing driver shows the gloves without the hands going through the chest', () => {

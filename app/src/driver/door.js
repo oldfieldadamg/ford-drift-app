@@ -11,9 +11,9 @@ export function wear(look) {
 
 const load = () => (code ||= Promise.all([import('./figure.js'), import('./grip.js'), import('./files.js'), import('./feet.js'), import('./room.js'), import('./levers.js'), import('./shifting.js')]).catch(e => { code = undefined; throw e; }));
 
-/** A driver for materials like the cars': { figure, findRim, floorUnder, disc, leverOf, roomIn }, dressed. options: see figure.js. */
+/** A driver for materials like the cars': { figure, findRim, cushionOver, floorUnder, disc, leverOf, roomIn }, dressed. options: see figure.js. */
 export async function bringDriver(kinds, options) {
-  const [{ createFigure, shadeBelow }, { findRim }, { loadModel }, { floorUnder }, { measureRoom, roomOf }, { LEVERS, createLever, looseLever }, { createShifting }] = await load(), figure = createFigure(await loadModel(options.view !== 'car'), kinds, options);
+  const [{ createFigure, shadeBelow }, { findRim }, { loadModel }, { cushionOver, floorUnder }, { measureRoom, roomOf }, { LEVERS, createLever, looseLever }, { createShifting }] = await load(), figure = createFigure(await loadModel(options.view !== 'car'), kinds, options);
   wearing.add(figure);
   const { dispose } = figure;
   figure.dispose = () => { wearing.delete(figure); dispose(); };
@@ -33,7 +33,7 @@ export async function bringDriver(kinds, options) {
       },
     });
   }
-  return { figure, findRim, floorUnder, disc: shadeBelow, leverOf, roomIn: (...cabin) => roomOf(measureRoom(...cabin)) };
+  return { figure, findRim, cushionOver, floorUnder, disc: shadeBelow, leverOf, roomIn: (...cabin) => roomOf(measureRoom(...cabin)) };
 }
 /** What the driver does, read off the run. revs: as a share of the redline. */
 export const driveOf = (state, revs) => ({ gear: state.gear, revs, gas: state.gas || 0, braking: !!state.braking, waiting: state.cd > 0, clutch: state.eng !== undefined && state.eng !== null, steady: !state.drifting && Math.abs(state.slip || 0) < 8 && Math.abs(state.vsteer || 0) < 0.2 });
