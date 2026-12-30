@@ -67,7 +67,7 @@ Gates: five and six gears as an H. Reverse is left of first in the six-speeds an
 | From outside | 8,000 to 10,000 | 8 | 0.65 MB after the first picture |
 | In the garage | 34,000 | 10 | 1.4 MB when the page is first opened |
 
-The start download grows by 7 KB. The GT40 on Haruna in a race takes 535,000 of 540,000 triangles from its cockpit; the player's gloves throw no shadow for that reason. Not measured on a phone.
+The start download grows by 12 KB, to 3.039 MB. The GT40 on Haruna in a race takes 535,000 of 540,000 triangles from its cockpit; the player's gloves throw no shadow for that reason. Not measured on a phone.
 
 ## After a change
 
