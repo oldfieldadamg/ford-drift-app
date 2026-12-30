@@ -1,4 +1,5 @@
 // What lies where at a real circuit: T.circuit, made by tools/circuits/ from OpenStreetMap. Used by the tyres and by the picture alike (world/build/circuit.js).
+import { mapEdge } from './survey.js';
 import { roadQuery } from './track.js';
 import { clamp } from './util.js';
 
@@ -31,10 +32,10 @@ export function landOf(T) {
   };
 }
 
-/** The other roads as points 20 apart: f(x, z, limit): distance to the edge of the nearest one, minus on it. only: just this kind (1: pit lane and other racing roads, 0: paved, 2: dirt). */
+/** The other roads as points 20 apart: f(x, z, limit): distance to the edge of the nearest one, minus on it. only: just these kinds (1: pit lane and other racing roads, 0: paved, 2: dirt, 3: sidewalks). */
 export function laneEdge(T, only) {
   const pts = [], half = [];
-  for (const [kind, w, flat] of T.circuit.lanes) if (only === undefined || kind === only) pairs(flat).forEach((b, i, l) => {
+  for (const [kind, w, flat] of T.circuit.lanes) if (only === undefined || only.includes(kind)) pairs(flat).forEach((b, i, l) => {
     const a = l[i - 1]; if (!a) return;
     const m = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 20); for (let k = 0; k <= m; k++) { pts.push([a[0] + (b[0] - a[0]) * k / m, a[1] + (b[1] - a[1]) * k / m]); half.push(w); }
   });
@@ -42,9 +43,11 @@ export function laneEdge(T, only) {
   return (x, z, limit = 200) => { if (!pts.length) return Infinity; const q = roadQuery(null, lanes, x, z, limit); return q.d - half[q.mi]; };
 }
 
-/** How far a point is from asphalt that racing cars may use: the track, the pit lane, other racing roads and paved areas. For T.survey.exact. */
+/** How far a point is from asphalt that racing cars may use: the track, the pit lane, other racing roads and paved areas, and in a town (T.cruise) every street. For T.survey.exact. */
 export function circuitEdge(T) {
-  const lane = laneEdge(T, 1), land = T.circuit.map = landOf(T), hw = T.width / 2;
+  const lane = laneEdge(T, T.cruise || T.circuit.core ? [0, 1, 3] : [1]), land = T.circuit.map = landOf(T), hw = T.width / 2;
+  const { core } = T.circuit; // Michigan Central: every curb around the course is on the map of the edges, around it are streets
+  if (core) return (x, z) => (x > core.x && z > core.z && x < core.x + core.w && z < core.z + core.h ? mapEdge(T, x, z) : Math.min(lane(x, z, 430), land.off(4, x, z)));
   return (x, z) => { const d = roadQuery(null, T, x, z, Infinity).d - hw; return d < 0 ? d : Math.min(d, lane(x, z, Math.min(d, 300) + 130), land.off(4, x, z)); };
 }
 

@@ -149,6 +149,7 @@ export function buildCar(car, { seed = 1, plan = PLANS.coupe } = {}) {
   };
   const front = cover('bumperF', wrap(2.04, [1.45, 1.78, 0.1], 'bumperF', [0.33, 0.52]), -0.08, 9, 1500);
   join(['30', '31', '40', '41', '50', '51'].map(k => `bumperF.${k}'`), [by('beamF0'), by('beamF33L'), by('beamF33R')], 2600, { count: 2, tag: 'bumperF', tear: 0.2 }); join(['01', '81', '11', '71', '20', '60', '21', '61'].map(k => `bumperF.${k}'`), null, 1500, { count: 2, tag: 'bumperF', tear: 0.16 });
+  if (M.shields) join(['00', '80'].flatMap(k => [`bumperF.${k}`, `bumperF.${k}'`]), null, 1500, { count: 2, tag: 'bumperF', tear: 0.16 }); // the lower corners are screwed to the shields in the wheel arches, else they fold up past the lamps in hard hits
   lean(front.inner, 3000, 0.3, 0.7);
   const rear = cover('bumperR', wrap(-2.12, [-1.5, -1.85, -0.07], 'bumperR', [0.38, 0.54]), 0.08, 9, 1500);
   join(['30', '31', '40', '41', '50', '51', '20', '60'].map(k => `bumperR.${k}'`), [by('railR2L'), by('railR2R'), by('trunkF')], 2600, { count: 2, tag: 'bumperR', tear: 0.2 }); join(['01', '81', '11', '71', '21', '61'].map(k => `bumperR.${k}'`), null, 1500, { count: 2, tag: 'bumperR', tear: 0.16 });

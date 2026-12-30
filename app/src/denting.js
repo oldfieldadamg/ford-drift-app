@@ -1,5 +1,5 @@
 // Damage to the player's car: what the game knows of it. The rest (damage/) is loaded when a car that can be bent is on its way.
-const CARS = ['mustang', 'ford_gt_2017', 'f150_raptor_r'];
+const CARS = ['mustang', 'ford_mustang_dark_horse_2024', 'ford_gt_2017', 'f150_raptor_r'];
 
 /** get: { sim, stage, clock }. */
 export function createDenting(get) {

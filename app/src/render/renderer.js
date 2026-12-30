@@ -1,5 +1,5 @@
 // Sky, light, shadow and the final picture.
-import { BackSide, Color, CustomToneMapping, DirectionalLight, FogExp2, HemisphereLight, Mesh, OneFactor, OneMinusSrcAlphaFactor, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Scene, ShaderChunk, ShaderMaterial, SphereGeometry, SRGBColorSpace, Vector2, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget } from 'three';
+import { BackSide, Color, CustomToneMapping, DirectionalLight, FogExp2, HemisphereLight, LinearMipmapLinearFilter, Mesh, OneFactor, OneMinusSrcAlphaFactor, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Scene, ShaderChunk, ShaderMaterial, SphereGeometry, SRGBColorSpace, Vector2, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget } from 'three';
 import { grain } from '../world/grain.js';
 import { AIR } from '../world/air.js';
 import { createGlow } from './glow.js';
@@ -21,13 +21,13 @@ const PLAIN = { uCloudsA: { value: null }, uCloudsB: { value: null }, uCloudMix:
 
 /** clouds: from createClouds(), or nothing. mirrored: for the reflections. Without stars, and with a dark, uneven line of trees and houses along the horizon, which gives the paint its shape. */
 function skyDome(sky, sun, clouds, mirrored = false) {
-  const { cover, night } = sky, light = new Color(...sky.sunCol).multiplyScalar(0.5).add(screen(sky.skyHor).multiplyScalar(0.45)), shade = screen(sky.skyHor).lerp(screen(sky.skyTop), 0.35).multiplyScalar(0.8);
+  const { cover, night, city = 0 } = sky, light = new Color(...sky.sunCol).multiplyScalar(0.5).add(screen(sky.skyHor).multiplyScalar(0.45)), shade = screen(sky.skyHor).lerp(screen(sky.skyTop), 0.35).multiplyScalar(0.8);
   return new Mesh(new SphereGeometry(9000, 48, 24), new ShaderMaterial({
     side: BackSide, depthWrite: false, fog: false,
     uniforms: { top: { value: screen(sky.skyTop) }, horizon: { value: screen(sky.skyHor) }, haze: { value: screen(sky.fog) }, sun: { value: sun }, glow: { value: new Color(...sky.sunCol) },
-      grain: { value: grain() }, cover: { value: cover }, light: { value: light }, shade: { value: shade }, night: { value: mirrored ? 0 : night }, skyline: { value: mirrored ? 1 : 0 }, ...(clouds ? clouds.look : PLAIN), uMist: mirrored ? { value: new Vector4() } : AIR.uMist, uMistSun: AIR.uMistSun },
+      grain: { value: grain() }, cover: { value: cover }, light: { value: light }, shade: { value: shade }, night: { value: mirrored ? 0 : night }, city: { value: city }, skyline: { value: mirrored ? 1 : 0 }, ...(clouds ? clouds.look : PLAIN), uMist: mirrored ? { value: new Vector4() } : AIR.uMist, uMistSun: AIR.uMistSun },
     vertexShader: 'varying vec3 dir; void main() { dir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position.z = gl_Position.w; }', // behind everything
-    fragmentShader: `uniform vec3 top, horizon, haze, sun, glow, light, shade; uniform float cover, night, skyline; uniform sampler2D grain; varying vec3 dir;
+    fragmentShader: `uniform vec3 top, horizon, haze, sun, glow, light, shade; uniform float cover, night, city, skyline; uniform sampler2D grain; varying vec3 dir;
 uniform sampler2D uCloudsA, uCloudsB; uniform vec2 uMovedA, uMovedB; uniform float uCloudMix, uClouds; uniform vec4 uMist; uniform vec3 uMistSun;
 vec4 cloudsIn(sampler2D sky, vec3 d, vec2 moved) { // the same cloud, seen from where one was when its picture was made
  vec3 q = normalize(d + vec3(moved.x, 0.0, moved.y) * d.y); vec4 c = texture2D(sky, vec2(atan(q.z, q.x) * 0.15915494, pow(max(asin(clamp(q.y, 0.0, 1.0)) * 0.63661977, 0.0), 0.75)));
@@ -40,7 +40,7 @@ c += glow * (pow(s, 40.0) * 0.18 + pow(s, 6.0) * 0.05 + pow(s, 1200.0) * 3.0);
 if (d.y > 0.0) {
  if (night > 0.0) { // stars, and the moon where the light comes from
   vec3 q = d * 130.0, cell = floor(q); float h = fract(sin(dot(cell, vec3(127.1, 311.7, 74.7))) * 43758.5453);
-  c += night * smoothstep(0.02, 0.2, d.y) * smoothstep(0.972, 1.0, h) * (1.0 - smoothstep(0.05, 0.42, length(fract(q) - 0.5))) * vec3(0.75, 0.82, 1.0);
+  c += night * (1.0 - 0.72 * city) * smoothstep(0.02 + 0.2 * city, 0.2 + 0.6 * city, d.y) * smoothstep(0.972 + 0.019 * city, 1.0, h) * (1.0 - smoothstep(0.05, 0.42 - 0.2 * city, length(fract(q) - 0.5))) * vec3(0.75, 0.82, 1.0);
   c += night * smoothstep(0.99955, 0.99975, s) * vec3(0.85, 0.88, 0.95);
  }
  // clouds: soft patches on a flat ceiling, small ones on large ones, lit towards the sun
@@ -157,10 +157,11 @@ export function createRenderer(canvas) {
   }
 
   /** Makes the picture the size and shape of its place on the page. Phones report a turn before the page has its new shape, so every picture checks. */
-  let fitted = '', last;
+  let fitted = '', last, contrast = 0, daylight = 1; // contrast: 0 to 1, more sun and less light from the sky, so that shadows are dark
+  function balance() { sun.intensity = cabinSun.intensity = Math.PI * 0.8 * daylight * (1 + 0.32 * contrast); around.intensity = cabinSky.intensity = Math.PI * 0.6 * (1 - 0.34 * contrast); }
   /** In a cave. dark: 0 to 1, how little of the light outside gets there. tint: [r, g, b], light of crystals and lamps there. */
   function dim(dark, tint) {
-    const day = 1 - dark; sun.intensity = cabinSun.intensity = Math.PI * 0.8 * day;
+    const day = daylight = 1 - dark; balance();
     scene.fog.color.copy(open.fog).multiplyScalar(day);
     for (const [own, other, more] of [[around.color, open.around, 1], [around.groundColor, open.ground, 0.6]]) { own.copy(other).multiplyScalar(day); const [r, g, b] = tint.map(v => dark * more * (0.085 + 0.5 * v)); own.r += r; own.g += g; own.b += b; }
     cabinSky.color.copy(around.color); cabinSky.groundColor.copy(around.groundColor);
@@ -204,7 +205,7 @@ export function createRenderer(canvas) {
     ride: null, // how the camera travels, for the streaks of speed: see aim() in rush.js
     rebuild: false, // draw fewer pixels and gather a sharp picture from the last ones
     early: null, // (gl, camera, width, height of the picture): called before each picture, for what makes pictures of its own
-    gl, scene, cabin, setSky, lookAround, dim,
+    gl, scene, cabin, setSky, lookAround, dim, set contrast(v) { if (v !== contrast) { contrast = v; balance(); } },
     /** next: a room that everything is drawn in from now on, with its own light, or nothing for the track. */
     enter(next) { room = next; },
     get aspect() { return camera.aspect; },
@@ -266,6 +267,27 @@ export function createRenderer(canvas) {
       if (!last || last[2]) return null;
       const [w, h] = [canvas.clientWidth, canvas.clientHeight], at = new Vector3(...last[1]), far = at.distanceTo(camera.position), roof = new Vector3(at.x, at.y + tall, at.z).project(camera), { x, y, z } = at.project(camera);
       return z > 1 ? null : { x: (x + 1) * w / 2, y: (1 - y) * h / 2, unit: h / 2 / far / Math.tan(camera.fov * Math.PI / 360), top: (1 - roof.y) * h / 2 };
+    },
+    /** One picture into a stack of them, at place k; after the last one the smaller copies are made. from: a Texture, into: a DataArrayTexture. */
+    put(from, into, k, last) { gl.initTexture(into); into.generateMipmaps = last; gl.copyTextureToTexture(from, into, null, new Vector3(0, 0, k)); into.generateMipmaps = true; },
+    /** Small pictures of something beside each other, for what is far away. count: how many, across: in a row, wide and high: of one in pixels. each(k) gets the next one ready. Returns what they were drawn into. */
+    async sheet(mesh, camera, { count: all, across, wide, high }, each) {
+      const target = new WebGLRenderTarget(across * wide, Math.ceil(all / across) * high, { minFilter: LinearMipmapLinearFilter, generateMipmaps: false }), alone = new Scene().add(mesh), before = gl.getClearColor(new Color()), alpha = gl.getClearAlpha();
+      for (let k = 0; k < all;) {
+        gl.setRenderTarget(target);
+        if (!k) { gl.setClearColor(0x000000, 0); gl.clear(); gl.setClearColor(before, alpha); }
+        gl.autoClear = gl.shadowMap.autoUpdate = false;
+        for (const end = Math.min(all, k + across); k < end; k++) {
+          each(k);
+          target.viewport.set(k % across * wide, Math.floor(k / across) * high, wide, high); target.scissor.copy(target.viewport); target.scissorTest = true;
+          target.texture.generateMipmaps = k === all - 1;
+          gl.setRenderTarget(target); gl.render(alone, camera);
+        }
+        gl.autoClear = gl.shadowMap.autoUpdate = true; gl.setRenderTarget(null);
+        await new Promise(done => setTimeout(done, 16)); // the game goes on meanwhile
+      }
+      alone.remove(mesh);
+      return target;
     },
     /** Prepares the shaders of everything in the scene, also of what is hidden (a ghost, flames), so that its first appearance does not hold up a run. */
     warm() { gl.compile(scene, camera); },

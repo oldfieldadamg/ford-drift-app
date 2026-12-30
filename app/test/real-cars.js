@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { createSim } from '../src/physics/sim.js';
+import { setOf } from '../src/physics/chassis.js';
 import { V4P_MPH, v4pRun } from '../src/physics/drivetrain.js';
 import { v4pStop } from '../src/physics/brakes.js';
 import { TESTED } from '../src/physics/grip.js';
@@ -29,11 +30,16 @@ export function inGame(id) {
   const middle = i => wheels[i].z + (TYRES[id] ? tyreIn({ meta: model, buffer }, i, TYRES[id]).middle : 0); // some models have parts of the axle on the wheel, so its own place says little
   const track = back => { const z = wheels.map((w, i) => ((w.x <= 0) === back ? middle(i) : undefined)).filter(v => v != null); return mm(Math.max(...z) - Math.min(...z)); };
   const g = { length: mm(dims.len), width: mm(dims.wid), height: mm(dims.h), wheelbase: mm(Math.max(...wheels.map(w => w.x)) - Math.min(...wheels.map(w => w.x))), trackFront: track(false), trackBack: track(true),
-    mass: M.kg, front: M.front, power: M.hp, redline: M.rpm, drive: M.drive, gearCount: M.N, gears: M.vr.map(v => v / V4P_MPH), sound: SIMULATED[id]?.red, lugs: hub.lugs, boltCircle: hub.pcd };
+    mass: sim.params.mass, front: sim.params.front, power: M.hp, redline: M.rpm, drive: M.drive, gearCount: M.N, gears: M.vr.map(v => v / V4P_MPH), sound: SIMULATED[id]?.red, lugs: hub.lugs, boltCircle: hub.pcd };
   AXLES.forEach(([axle, End], i) => {
     const s = stock[axle];
     Object.assign(g, { [`tire${End}`]: STOCK[id].name || sizeName(s), [`rim${End}`]: `${s[2]}x${s[3]}`, [`offset${End}`]: hub.et[i] });
   });
+  const { psi, camber, caster } = setOf(sim.state.car);
+  sim.step(1 / 120, {}); // works out the chassis
+  const ch = sim.state.chassis;
+  AXLES.forEach(([, End], i) => Object.assign(g, { [`rate${End}`]: ch.spring[i] * 2 / ch.g.tw ** 2 / 1000, [`camber${End}`]: camber[i], [`psi${End}`]: psi[i] }));
+  g.caster = caster;
   return { game: g, M, sp: M.sp, stock };
 }
 
@@ -62,17 +68,22 @@ export const FIGURES = {
   tireFront: ['Tire, front', '', same], tireBack: ['Tire, back', '', same], rimFront: ['Rim, front', 'in', same], rimBack: ['Rim, back', 'in', same],
   offsetFront: ['Offset, front', 'mm', within(1)], offsetBack: ['Offset, back', 'mm', within(1)], lugs: ['Lug nuts', '', same], boltCircle: ['Bolt circle', 'mm', within(0.1)],
   discFront: ['Brake disc, front', 'mm'], discBack: ['Brake disc, back', 'mm'], steering: ['Steering ratio', ': 1'],
+  springFront: ['Spring, front', 'N/mm'], springBack: ['Spring, back', 'N/mm'], leverFront: ['Travel of that spring for each mm of the wheel, front', 'mm'], leverBack: ['Travel of that spring for each mm of the wheel, back', 'mm'],
+  rateFront: ['Stiffness at the wheel, front', 'N/mm', share(0.03)], rateBack: ['Stiffness at the wheel, back', 'N/mm', share(0.03)], barFront: ['Anti-roll bar, front', 'mm'], barBack: ['Anti-roll bar, back', 'mm'],
+  camberFront: ['Camber, front', '\u00b0', within(0.051)], camberBack: ['Camber, back', '\u00b0', within(0.051)], caster: ['Caster', '\u00b0', within(0.051)], toeFront: ['Toe-in of both wheels, front', '\u00b0'], toeBack: ['Toe-in of both wheels, back', '\u00b0'],
+  psiFront: ['Tire pressure, front, cold', 'psi', within(0.3)], psiBack: ['Tire pressure, back, cold', 'psi', within(0.3)],
   clearance: ['Ground clearance', 'mm'], travelFront: ['Wheel travel, front', 'mm'], travelBack: ['Wheel travel, back', 'mm'], angles: ['Approach, breakover and departure angle', 'degrees'],
 };
 
 /** One row for each figure: { key, name, unit, real, game, state }. state: 'ok', 'known' (off, for the reason in why), 'off', 'listed' (the game has no such figure) or 'missing' (nothing published was found). */
 export function compare(id) {
-  const { real: r, known = {} } = real.cars[id], { game, stock, M } = inGame(id), want = { ...r };
+  const { real: r, known = {}, notes = {} } = real.cars[id], { game, stock, M } = inGame(id), want = { ...r };
   if (r.gears) { want.gearCount = r.gears.length; if (r.final) want.gears = gearSpeeds(r.gears, r.final, stock[M.drive === 'fwd' ? 'front' : 'back'], M.rpm); else { delete want.gears; want.ratios = r.gears; } }
+  for (const End of ['Front', 'Back']) if (r[`lever${End}`]) want[`rate${End}`] = r[`spring${End}`] * r[`lever${End}`] ** 2; // the wheel has the longer lever: it moves further and pushes less
   return Object.entries(FIGURES).flatMap(([key, [name, unit, rule]]) => {
     const a = want[key], g = game[key];
-    if (a == null) return rule && g != null && key !== 'gears' ? [{ key, name, unit, game: g, state: 'missing' }] : [];
+    if (a == null) return rule && g != null && key !== 'gears' ? [{ key, name, unit, game: g, state: 'missing', note: notes[key] }] : [];
     const good = rule && (Array.isArray(a) ? a.length === g.length && a.every((v, i) => rule(g[i], v)) : rule(g, a));
-    return [{ key, name, unit, real: a, game: rule && g, state: !rule ? 'listed' : good ? 'ok' : known[key] ? 'known' : 'off', why: known[key] }];
+    return [{ key, name, unit, real: a, game: rule && g, state: !rule ? 'listed' : good ? 'ok' : known[key] ? 'known' : 'off', why: known[key], note: notes[key] }];
   });
 }

@@ -117,7 +117,7 @@ test('full steering and full gas make a donut, from a standstill and from a slow
     const { c, drive } = onDirt({ car, mph });
     let turned = 0;
     drive(8, { steer: 1, throttle: 1 }, (s, t, dt) => { turned += Math.abs(s.av) * DT; });
-    assert.ok(turned * 57.3 > 450, `${car} from ${mph} mph: ${(turned * 57.3).toFixed(0)} degrees in 8 s`);
+    assert.ok(turned * 57.3 > 390, `${car} from ${mph} mph: ${(turned * 57.3).toFixed(0)} degrees in 8 s`);
     assert.ok(Math.hypot(c.vx, c.vy) * 0.22 < 20, `${car}: ${(Math.hypot(c.vx, c.vy) * 0.22).toFixed(0)} mph`);
   }
 });

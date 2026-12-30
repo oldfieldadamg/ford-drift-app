@@ -1,0 +1,1 @@
+var e=new URL(`porsche_911_gt3rs_992_2023-CXs9n-vk.shade`,import.meta.url).href;export{e as default};

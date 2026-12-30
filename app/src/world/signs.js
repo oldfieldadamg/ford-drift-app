@@ -55,25 +55,36 @@ export async function loadSigns() {
 }
 
 const ROW = 128, ROWS = 32; // pixels for each board, 512 wide; so many below each other, then a new column: 8192 pixels are the most that every graphics card can take
-/** The boards of the proving ground: one picture with all their texts, and the vertices that show it. boards: from buildWorld. */
-export function drawBoards(boards) {
-  const all = [...new Map(boards.map(b => [b.text.join('|'), b.text])).values()], large = all.filter(t => t[2] !== 'brown'), brown = all.filter(t => t[2] === 'brown'), n = large.length + Math.ceil(brown.length / 2), columns = Math.ceil(n / ROWS), rows = Math.min(ROWS, n), [c, g] = canvas(512 * columns, ROW * rows), vertices = [], places = new Map(); // boards that say the same share a row
-  const place = (t, i, of) => { const k = Math.floor(i / of), at = { x: 512 * Math.floor(k / ROWS) + i % of * 256, y: k % ROWS * ROW, w: 512 / of }; places.set(t.join('|'), at); return at; };
+const SMALL = { brown: ['#5b3a20', '#f3e6c0'], street: ['#0a6b3c', '#fff'], closed: ['#f4f4f0', '#17191c'] }, SHOP = { red: ['#a3201c', '#fff'], blue: ['#1b3f7a', '#fff'], green: ['#1f5a3c', '#f6eed8'], black: ['#1c1d20', '#f2c14e'], cream: ['#efe5cc', '#7a1f1a'], yellow: ['#f0b92c', '#1c1d20'], white: ['#f4f3ee', '#1c2b4a'] }; // ground and letters by the third word of a text
+function paintSmall(g, x, y, t) {
+  const [ground, ink] = SMALL[t[2]];
+  g.fillStyle = ground; g.fillRect(x, y, 256, ROW);
+  g.strokeStyle = g.fillStyle = ink; g.lineWidth = 4; g.strokeRect(x + 7, y + 7, 242, ROW - 14);
+  if (!t[1]) { g.font = '800 56px "Segoe UI",Arial,sans-serif'; g.fillText(t[0], x + 128, y + 67, 222); return; }
+  g.font = '800 40px "Segoe UI",Arial,sans-serif'; g.fillText(t[0], x + 128, y + 44, 222);
+  g.font = '700 34px "Segoe UI",Arial,sans-serif'; g.fillText(t[1], x + 128, y + 90, 222);
+}
+function paintLarge(g, x, y, [title, line, kind]) {
+  const [ground, ink] = SHOP[kind] || ['#f4b41a', '#17191c'];
+  g.fillStyle = ground; g.fillRect(x, y, 512, ROW);
+  g.strokeStyle = g.fillStyle = ink; g.lineWidth = 6; g.strokeRect(x + 9, y + 9, 494, ROW - 18);
+  g.font = '900 52px "Segoe UI",Arial,sans-serif'; g.fillText(title, x + 256, y + 48, 470);
+  g.font = '700 32px "Segoe UI",Arial,sans-serif'; g.fillText(line, x + 256, y + 95, 470);
+}
+/** The boards of the proving ground and of a town: one picture with all their texts, and the vertices that show it. boards: from buildWorld. painters: more kinds of boards by the third word of a text, { of: how many share a row, draw(g, x, y, w, h, text) }, see build/town-signs.js. */
+export function drawBoards(boards, painters = {}) {
+  const all = [...new Map(boards.map(b => [b.text.join('|'), b.text])).values()], share = t => painters[t[2]]?.of || (Object.hasOwn(SMALL, t[2]) ? 2 : 1), groups = [1, 2, 4].map(of => [of, all.filter(t => share(t) === of)]), n = groups.reduce((v, [of, l]) => v + Math.ceil(l.length / of), 0);
+  const columns = Math.ceil(n / ROWS), rows = Math.min(ROWS, n), [c, g] = canvas(512 * columns, ROW * rows), vertices = [], places = new Map(); // boards that say the same share a place, trail markers and street names a row
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  brown.forEach((t, i) => { // trail markers are small: two in a row
-    const { x, y } = place(t, large.length * 2 + i, 2);
-    g.fillStyle = '#5b3a20'; g.fillRect(x, y, 256, ROW);
-    g.strokeStyle = g.fillStyle = '#f3e6c0'; g.lineWidth = 4; g.strokeRect(x + 7, y + 7, 242, ROW - 14);
-    g.font = '800 40px "Segoe UI",Arial,sans-serif'; g.fillText(t[0], x + 128, y + 44, 222);
-    g.font = '700 34px "Segoe UI",Arial,sans-serif'; g.fillText(t[1], x + 128, y + 90, 222);
-  });
-  large.forEach((t, i) => {
-    const [title, line] = t, { x, y } = place(t, i, 1), k = y / ROW;
-    g.fillStyle = '#f4b41a'; g.fillRect(x, k * ROW, 512, ROW);
-    g.strokeStyle = g.fillStyle = '#17191c'; g.lineWidth = 6; g.strokeRect(x + 9, k * ROW + 9, 494, ROW - 18);
-    g.font = '900 52px "Segoe UI",Arial,sans-serif'; g.fillText(title, x + 256, k * ROW + 48, 470);
-    g.font = '700 32px "Segoe UI",Arial,sans-serif'; g.fillText(line, x + 256, k * ROW + 95, 470);
-  });
+  let row = 0;
+  for (const [of, list] of groups) {
+    list.forEach((t, i) => {
+      const k = row + Math.floor(i / of), w = 512 / of, x = 512 * Math.floor(k / ROWS) + i % of * w, y = k % ROWS * ROW;
+      places.set(t.join('|'), { x, y, w });
+      if (painters[t[2]]) painters[t[2]].draw(g, x, y, w, ROW, t); else if (of === 2) paintSmall(g, x, y, t); else paintLarge(g, x, y, t);
+    });
+    row += Math.ceil(list.length / of);
+  }
   boards.forEach(({ text, corners, normal }) => {
     const { x, y, w } = places.get(text.join('|')), left = x / 512 / columns, right = left + w / 512 / columns, top = 1 - y / ROW / rows, bottom = top - 1 / rows, uv = [[left, bottom], [right, bottom], [right, top], [left, top]];
     for (const i of [0, 1, 2, 0, 2, 3]) vertices.push(...corners[i], ...normal, 1, 1, 1, ...uv[i], 5);

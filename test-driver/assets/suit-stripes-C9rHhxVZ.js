@@ -1,0 +1,1 @@
+var e=new URL(`suit-stripes-DWs3C-QG.webp`,import.meta.url).href;export{e as default};

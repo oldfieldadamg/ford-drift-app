@@ -1,0 +1,1 @@
+var e=new URL(`chevrolet_impala_2009-CVzuJOyr.webp`,import.meta.url).href;export{e as default};

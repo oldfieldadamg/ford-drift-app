@@ -1,1 +1,0 @@
-var e=new URL(`mustang-C29IcXbs.bin`,import.meta.url).href;export{e as default};

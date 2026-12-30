@@ -111,7 +111,7 @@ function directions(X, { cols, rows, d, row }, yaw, out) {
   return out;
 }
 
-/** land, objects, dressing, parked, forests: of the track, each can give away a thing of its own. texts: the mesh with what is written on boards. trees: all of them, or nothing where their number has no end; list: the parked trucks. simple: the trees are part of the land. */
+/** land, objects, dressing, parked, forests: of the track, each can give away a thing of its own. texts: the mesh with what is written on boards. trees: all of them, or nothing where their number has no end; list: the parked cars. simple: the trees are part of the land. */
 export function createDebris({ group, land, objects, dressing, parked, forests, texts, trees, list = [], simple, material, height }) {
   const things = new Map(), sheets = new Map(), batches = new Map(), now = new Matrix4(), back = new Matrix4(), rel = new Matrix4(), v = new Vector3(), one = new Vector3(1, 1, 1), at = new Vector3(), size = new Vector3(), q = new Quaternion(), frames = new Float64Array(256 * 9);
   let of, squares;
@@ -171,7 +171,7 @@ export function createDebris({ group, land, objects, dressing, parked, forests, 
       const tree = treeAt(L); t.forest = tree && forests.find(f => f.has(tree)); t.tree = tree;
       if (!t.forest && simple) t.points = into(land.take({ ...L, yaw: 0, hx: L.tall * 0.32, hz: L.tall * 0.32, h: L.tall * 1.3 }, ground, true), stood);
     } else {
-      t.truck = L.kind === 'truck' ? list.findIndex(o => Math.hypot(o.x - L.x, o.y - L.y) < 2) : -1;
+      t.truck = L.kind === 'truck' || L.kind === 'parked' ? list.findIndex(o => Math.hypot(o.x - L.x, o.y - L.y) < 2) : -1;
       const own = L.thing >= 0 && dressing?.take(L.thing);
       t.points = into(own ? own.points : t.truck < 0 ? land.take(L, ground) : [], stood);
       if (own?.cloth) t.sheets.push(sheet(dressing.sheet, ...own.cloth, stood));

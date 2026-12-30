@@ -5,8 +5,8 @@ import { CARS } from '../app/src/core/choose.js';
 
 const OWN = ['ford_mustang_gtd_2025', 'ford_mustang_mach1_2021', 'ford_gt_2017', 'ford_bronco_4dr_2022', 'porsche_911_gt3rs_992_2023', 'cartoon_sports_car_orig', 'toyota_ae86_trueno', 'ford_shelby_gt500_2020', 'ford_gt40_1968', 'porsche_911_turbo_s_2021', 'bmw_525i_e34_1990', 'nissan_silvia_s13_1992', 'toyota_ae86_trueno_coupe_beams'];
 const DETAILED = ['porsche_911_turbo_s_2021', 'bmw_525i_e34_1990', 'ford_gt40_1968', 'nissan_silvia_s13_1992', 'ford_mustang_gtd_2025', 'ford_mustang_mach1_2021', 'ford_bronco_4dr_2022', 'toyota_ae86_trueno_coupe_beams']; // the cabin is a file of its own and comes a moment later
-const DRAWN = ['mustang', 'f150_raptor_r']; // cockpit/interiors/
-const SCREENS = ['mustang', 'f150_raptor_r', 'toyota_ae86_trueno', 'toyota_ae86_trueno_coupe_beams', ...OWN.filter(id => id.startsWith('ford_') && id !== 'ford_gt40_1968')]; // with a screen like the real car's
+const DRAWN = ['mustang', 'ford_mustang_dark_horse_2024', 'f150_raptor_r']; // cockpit/interiors/
+const SCREENS = ['mustang', 'ford_mustang_dark_horse_2024', 'f150_raptor_r', 'toyota_ae86_trueno', 'toyota_ae86_trueno_coupe_beams', ...OWN.filter(id => id.startsWith('ford_') && id !== 'ford_gt40_1968')]; // with a screen like the real car's
 const MOST = { draws: 270, triangles: 520000 }; // more draws than from outside (a wide view, the cabin, a mirror), but fewer triangles, as the car's body is not drawn; seven other cars on a mountain road may take as many as from outside, 540,000 (drive-next.mjs)
 
 export async function cockpitChecks({ newPage, origin, check, shots }) {
@@ -60,13 +60,13 @@ export async function cockpitChecks({ newPage, origin, check, shots }) {
 
   /** The dials in a car's own interior, a picture on a model (a made-up square), and the AE86, which has both and mirrors in its own housings. */
   async function gauges() {
-    const { page, problems } = await open('?track=skid&mode=ta&car=ford_mustang_gtd_2025', 480, 270);
+    const { page, problems } = await open('?track=fair&mode=ta&car=ford_mustang_gtd_2025', 480, 270);
     const s = await page.evaluate(async () => {
       game.look(0.1); game.drawOnce(0.1); await game.stage.cockpit.soon; game.drawOnce(0.1);
       const gas = () => ({ steer: 0, throttle: 1, brake: 0, hand: false }), { gauges: g } = game.stage.cockpit, before = g.shown;
       game.sim.state.cd = 0.01;
       await game.advance(2.5, gas);
-      game.drawOnce(0.1);
+      for (let i = 0; i < 4; i++) { await new Promise(done => setTimeout(done, 60)); game.drawOnce(0.1); } // the screen of the car may just have come
       const [, mph] = g.shown.split('|'), real = Math.round(game.sim.state.sp * 0.22);
       const gl = document.querySelector('canvas').getContext('webgl2');
       return { moved: before !== g.shown, mph: +mph, real, there: !!g.mesh.parent, error: gl.getError() };
@@ -161,7 +161,7 @@ export async function cockpitChecks({ newPage, origin, check, shots }) {
   }
 
   const BUDGETS = [['haruna', 'ta'], ['irohadown', 'race'], ['suzuka', 'race'], ['haruna', 'race', 'toyota_ae86_trueno'], ['haruna', 'race', 'f150_raptor_r'], ...DETAILED.map(car => ['haruna', 'race', car]), ['irohaup', 'ta', 'porsche_911_gt3rs_992_2023']];
-  const one = process.argv.find(a => a.startsWith('--car='))?.slice(6), parts = one || process.argv.includes('--only=budget') ? [] : [everyCar, driving, gauges, choosing, alive]; // --only=budget: draws and triangles only, 1 min; --car=id: only this car's, for a slow computer, where four races at once run out of time
-  const jobs = [...parts, ...BUDGETS.filter(b => !one || b[2] === one).map(b => () => budget(...b))];
+  const one = process.argv.find(a => a.startsWith('--car='))?.slice(6), parts = one || process.argv.includes('--only=budget') ? [] : [everyCar, driving, gauges, choosing, alive]; // --only=budget: draws and triangles only, 1 min; --only=dials: only that they move, 20 s; --car=id: only this car's, for a slow computer, where four races at once run out of time
+  const jobs = process.argv.includes('--only=dials') ? [gauges] : [...parts, ...(!one || BUDGETS.some(b => b[2] === one) ? BUDGETS.filter(b => !one || b[2] === one) : [['haruna', 'race', one]]).map(b => () => budget(...b))];
   await Promise.all(Array.from({ length: 4 }, async () => { while (jobs.length) { const job = jobs.shift(); await job().catch(e => check('cockpit', false, e.message)); } }));
 }

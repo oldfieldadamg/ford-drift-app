@@ -41,7 +41,7 @@ A new car needs an entry in `cars.mjs`. `app/test/lamps.test.js` fails without o
 
 - **Raptor R (2024 on).** By day only the C of the headlights, white ([owners](https://www.fordraptorforum.com/threads/91948/)). With the lights the C turns amber, and so do the three lamps in the grille and those in the fenders; the two projectors are white ([photos](https://fordauthority.com/2023/10/2024-ford-f-150-raptor-r-live-photo-gallery/), [film](https://www.youtube.com/watch?v=wQk8N5qstq0)). Trucks over 80 inches (2.03 m) wide need such marker lights: three in the middle, front and back, and one at each side ([49 CFR 571.108](https://www.ecfr.gov/current/title-49/section-571.108)). Behind the cab three red ones with the lights, and the brake light between them ([owners](https://www.fordraptorforum.com/threads/107076/)).
 - **Bronco.** Ring and bar by day; two LED lamps inside with the lights; brake light on the tailgate above the spare wheel.
-- **Dark Horse, GTD.** Three bars by day, a projector under each with the lights. **Mach 1, GT500.** Three slanted bars, one projector, amber lamp in the bumper.
+- **Dark Horse, GTD.** Three bars by day, a projector under each with the lights. The Dark Horse SC's bars are amber, as in all of Ford's photos of it, and shaped with its body (`tools/dark-horse/lamp.mjs`). **Mach 1, GT500.** Three slanted bars, one projector, amber lamp in the bumper.
 - **Ford GT.** LED outline by day, two lamps inside. **Corvette C8.** The hockey stick by day.
 - **911 (992).** Four points by day. The strip across the back is a tail light only: on braking the lamps below it and the third brake light come on.
 - **BMW E34.** Tail and brake light are two chambers of the same lamp.

@@ -168,7 +168,7 @@ function bring(name) {
   })().catch(e => { coming.delete(name); throw e; }));
   return coming.get(name);
 }
-$('car').replaceChildren(...Object.entries(PLANS).map(([key, p]) => new Option(p.name, key, false, key === model)));
+$('car').replaceChildren(...Object.entries(PLANS).filter(([, p]) => !p.game).map(([key, p]) => new Option(p.name, key, false, key === model)));
 $('car').addEventListener('change', () => { model = $('car').value; about(); want(); });
 $('mph').max = TESTS[id].most; $('mph').value = ask.get('mph') || TESTS[id].mph; about(); chips(); size(); want();
 let last = 0; const still = ask.has('still');

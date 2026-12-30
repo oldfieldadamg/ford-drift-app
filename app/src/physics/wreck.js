@@ -349,7 +349,7 @@ function noise(sim, tone, speed, m) {
   if (tone > 350) engBurst(sim, tone * 2.7, 2.5, 0.06, hard * 0.25);
 }
 
-export const SHOVED = new Set(['car', 'truck', 'camper', 'heavy', 'cart']); // they stay whole and on their wheels: props.js
+export const SHOVED = new Set(['car', 'parked', 'truck', 'camper', 'motorhome', 'heavy', 'cart']); // they stay whole and on their wheels: props.js
 /** Things that came loose since the last step, for the list of the run. They stay at its end, in this order, so that a recording can tell them apart. */
 export function wake(sim, c, T, made) {
   for (const L of T.woken) {

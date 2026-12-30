@@ -1,0 +1,1 @@
+var e=new URL(`mustang-bent-CtDCb_Gx.bin`,import.meta.url).href;export{e as default};
