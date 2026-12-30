@@ -44,7 +44,7 @@ export function createStillShade(gl) {
     scene.children.push(land, ...swapped.map(([m]) => m)); // without taking them out of the track
     const { autoClear } = gl, { autoUpdate, needsUpdate } = gl.shadowMap, before = gl.getRenderTarget();
     gl.shadowMap.autoUpdate = gl.shadowMap.needsUpdate = false; gl.autoClear = true;
-    gl.setRenderTarget(target); gl.render(scene, camera); gl.setRenderTarget(before);
+    gl.setRenderTarget(target); gl.render(scene, camera); gl.setRenderTarget(before); STILL.uStill.value = target.depthTexture;
     gl.autoClear = autoClear; Object.assign(gl.shadowMap, { autoUpdate, needsUpdate });
     for (const [m, material] of swapped) m.material = material;
   }
@@ -63,8 +63,9 @@ export function createStillShade(gl) {
   return {
     /** next: from createTrack(). sky: from skyFor(). weather: { sky, tod }. next.still: [x0, z0, x1, z1, y0, y1], the part of the ground that is in the picture, or true for one that follows the car. Without it nothing happens. */
     set(next, { sun: [x, y, z] }, weather) {
-      track = next; area = next.still; STILL.uStillOn.value = 0; seen = at = undefined; if (!area) return;
-      kinds ||= [caster(true), caster(false)]; target ||= picture(SIDE); STILL.uStill.value = target.depthTexture;
+      track = next; area = next.still; STILL.uStillOn.value = 0; STILL.uStill.value = none.depthTexture; // until take() has drawn one: at night, or with the setting off, nobody does
+      seen = at = undefined; if (!area) return;
+      kinds ||= [caster(true), caster(false)]; target ||= picture(SIDE);
       const l = Math.hypot(x, z) || 1; sun.set(x / l, Math.max(0.2, y / l), z / l).normalize(); // a sun that is almost down would leave nothing in the light
       STILL.uStillOn.value = { clear: 1, overcast: 0.4, rain: 0.25 }[weather.sky] ?? 1; if (area === true) { if (weather.tod === 'night') { area = undefined; STILL.uStillOn.value = 0; } return; } // the moon's shade is not worth a look-up for each point
      

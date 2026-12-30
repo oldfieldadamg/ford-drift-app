@@ -1,9 +1,10 @@
 // Rubber on the racing line, lamps on poles and shadows of the scenery: what they are worked out from.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Vector4 } from 'three';
+import { Group, Mesh, Vector4 } from 'three';
 import { createSim } from '../src/physics/sim.js';
 import { nearest, polesOf } from '../src/world/pole-light.js';
+import { createStillShade, STILL } from '../src/world/still-shade.js';
 import { loadsOf, rubberOn, stripOf } from '../src/world/worn-road.js';
 import { data } from './load.js';
 
@@ -51,4 +52,17 @@ test('the nearest lamps shine, a fallen one does not, and none is switched on or
     if (before) for (const [k, w] of by) assert.ok(Math.abs(w - (before.get(k) ?? 0)) < 0.15, `lamp ${k} at ${x}: ${before.get(k)} to ${w}`);
     before = by;
   }
+});
+
+test('materials only read a shadow picture that was drawn: one that never was makes track and car vanish', () => {
+  const drawn = []; let target = null;
+  const gl = { shadowMap: {}, initRenderTarget() {}, setRenderTarget(t) { target = t; }, getRenderTarget: () => target, clear() { drawn.push(target.depthTexture); }, render() { drawn.push(target.depthTexture); } };
+  const shade = createStillShade(gl), T = { still: true, moved: 0, group: new Group(), land: { casting: () => new Mesh() } }, sky = { sun: [0.6, 0.5, 0.2] }, pose = { x: 0, y: 0, z: 0, a: 0 };
+  const fine = name => assert.ok(drawn.includes(STILL.uStill.value), name);
+  for (const [tod, on] of [['night', true], ['day', false], ['day', true], ['night', true]]) {
+    shade.set(T, sky, { sky: 'clear', tod }); fine(`${tod}, before the first picture`);
+    shade.update(0.02, on, pose); fine(`${tod}, setting ${on}`);
+    assert.equal(STILL.uStillOn.value * STILL.uStillShown.value, tod === 'day' && on ? 1 : 0);
+  }
+  assert.equal(drawn.length, 2, 'the empty one and one by day');
 });

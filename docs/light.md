@@ -8,7 +8,7 @@ Before, only cars, props and the pieces of `render/dressing.js` threw shadows, a
 
 - A small lot is in the picture as a whole: `art.still` in its world, `[x0, z0, x1, z1, y0, y1]` in units (the Burn Yard). It is taken once, and again when something is knocked over.
 - Everywhere else (`still: true` in `world/track.js`) it follows the car: 350 m wide, its middle 55 m ahead, taken again every 40 m (`FOLLOW`). It moves in steps of whole points, so edges do not crawl. One picture is 40,000 to 160,000 triangles in 3 draws.
-- Off at night, where only the moon would throw them.
+- Off at night, where only the moon would throw them. Materials only read the depth picture once it was drawn: one that never was makes everything that reads it vanish, without an error.
 - Off on the mountain roads (the hillsides took all the light between the trees, which `canopy.js` works out), in the off-road park and in the endless runs.
 - The ground (kinds 8, 11, 12, 15, 16), trees and far blocks throw none.
 - With it the sun is 32% stronger and the light of the sky 34% weaker (`contrast` in `render/renderer.js`), less of both under clouds. That is our own choice, for darker shade. Lots with a picture of their own have colours made for it and keep the light as it was.
