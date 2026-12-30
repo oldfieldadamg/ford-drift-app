@@ -101,6 +101,5 @@ export function driveChase(sim, c, line, b, plan, mu, dt, me) {
   b.want = { along: Math.min(a, b.straight * 0.98), across, beta: b.copy, betaV: b.copyV };
   b.state = 'go';
   b.gap = ahead;
-  b.air = near ? air(b, ahead, aside, mine, theirs) : far;
   moveDriftCar(sim, b, mu, b.want, dt);
 }

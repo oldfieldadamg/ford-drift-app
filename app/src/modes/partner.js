@@ -1,7 +1,7 @@
 // Tandem with a car that drives by itself: ahead of the player or behind. Loaded with the first tandem run (tandem.js opens it). docs/tandem.md.
 import { createDriftCar, gripHere } from './drift-car.js';
 import { driveLine, lineAt, nearest, speeds } from './drift-plan.js';
-import { driveChase, startChase } from './chase.js';
+import { air, driveChase, startChase } from './chase.js';
 import { driveLead, startLead } from './lead.js';
 import { v4pTick, V4PU, v4pState } from '../physics/drivetrain.js';
 import { colorOf, curCar } from '../physics/cars.js';
@@ -49,9 +49,14 @@ export function step(sim, c, T, dt) {
   }
   watch(c, line, tv.me, b, dt);
   tv.gap = b.s - tv.me.s;
-  if (b.chases) driveChase(sim, c, line, b, tv.plan, mu, dt, tv.me);
+  // A lead car that the player has passed goes on behind them, until they let it by again.
+  const passed = !b.chases && c.cd <= 0 && b.state === 'go' && tv.gap < (b.passed ? 3 : -3) * M;
+  if (passed && !b.passed) Object.assign(b, { copy: b.beta, copyV: 0, keeps: undefined, wait: 0 });
+  b.passed = passed;
+  if (b.chases || passed) driveChase(sim, c, line, b, tv.plan, mu, dt, tv.me);
   else driveLead(sim, c, line, b, tv.plan, mu, dt, tv.me);
   b.dist = b.s;
+  tv.air = Math.abs(tv.gap) < 40 * M ? air(b, c.x - b.x, c.y - b.y, b.a, c.a) : Math.abs(tv.gap); // between the two cars, units
   touch(sim, c, b);
   score(sim, c, b, dt);
   smoke(sim, c, b, dt);
