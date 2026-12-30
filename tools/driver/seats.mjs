@@ -24,7 +24,7 @@ const found = await page.evaluate(async () => {
     const { model, settings } = await loadCar(id, false), { len, wid, h } = model.meta.dims, car = { ...settings, id, name, len, wid, h, builtin: id === 'mustang', pkg: settings };
     cockpit.use(car, model);
     for (let i = 0; i < 100 && files.hasCabin(id) && !cockpit.now.drawn?.still; i++) { await new Promise(d => setTimeout(d, 100)); cockpit.use(car, model); }
-    const { now } = cockpit, rim = findRim(now.wheel, now.steer, now.eye), ring = Array.from({ length: 24 }, (_, i) => { const { out, along, r } = rim.at(i / 12 * Math.PI); return [out, along, r].map(v => +v.toFixed(2)); });
+    const { now } = cockpit, rim = findRim(now.wheel, now.steer), ring = Array.from({ length: 24 }, (_, i) => { const { out, along, r } = rim.at(i / 12 * Math.PI); return [out, along, r].map(v => +v.toFixed(2)); });
     const part = model.meta.parts.find(p => p.name === 'body'), pos = new Int16Array(model.buffer, part.pos, part.v * 3), at = i => [0, 1, 2].map(k => pos[i * 3 + k] * part.sc + part.c[k]);
     let roof = 9, rest = -99; // the lowest thing over the head, and the front of the headrest
     for (let i = 0; i < part.v; i++) {

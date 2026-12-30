@@ -11,6 +11,8 @@ export function twistOf(axis, q, low, fore) {
 }
 const TWIST = 0.6; // the share of the hand's turn around the forearm that the skin half way down the forearm makes
 
+const UP = new Vector3(0, 1, 0);
+
 /** meta: data/driver/driver.json. */
 export function createBody(meta) {
   const index = new Map(meta.bones.map((x, i) => [x.name, i])), heads = meta.bones.map(x => new Vector3(...x.at)), bones = meta.bones.map(() => ({ q: new Quaternion(), p: v() }));
@@ -64,6 +66,8 @@ export function createBody(meta) {
       const bone = from.clone().sub(b), way = c.copy(target).sub(from).normalize(), axis = side.crossVectors(bone, way), lever = axis.length();
       if (lever > 0.01) turn(`${s} Clavicle`, dq.setFromAxisAngle(axis.divideScalar(lever), Math.min(most, missing / lever)));
     },
+    /** Turns the chest to one side by this many radians, but not the head. */
+    lean(angle) { turn('Spine2', dq.setFromAxisAngle(UP, angle)); turn('Neck', dq.conjugate()); },
     /** The hand of a side ('L', 'R') as q turns it from the bare body, its twist shared with the forearm. shape: how far each finger is bent, see grip.js. */
     hand(s, q, shape) {
       const fore = bones[index.get(`${s} Forearm`)], skin = bones[index.get(`${s} ForeTwist`)];

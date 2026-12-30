@@ -8,7 +8,7 @@ import { gripFor, opened } from './grip.js';
 const FAR = 1.95, MOST = 0.4, AGAIN = 0.35; // how far from its own place a hand goes with the wheel before it takes a new hold, where it lets the wheel slide at the latest, and how far beyond its place it takes the new hold (radians)
 const QUICK = 7.5, MOVE = 0.3; // radians a second a hand can follow; seconds from one hold to the next
 const OFF = 0.95, STILL = 2.5, WAIT = 0.25; // a hand this far from its place goes back there once the wheel has turned slower than STILL (radians a second) for WAIT seconds
-const ROLL = 0.35; // radians a shoulder comes forward for a wheel that is far away
+const ROLL = 0.35, STRETCH = 0.45, LEAN = 0.12; // radians a shoulder comes forward for a wheel that is far away, at most as much more for a gear at the far end of the gate, and the chest turns with a hand at the lever
 const LIFT = 0.55, INSIDE = 0.35, PAST = 0.7; // how far a hand that moves is off the rim, towards the driver, how much closer to the hub it passes on a long way, so that the arm stays clear of the door, and how much further off it passes the other hand
 const ELBOW = 0.5, FORE = 0.42, WRIST = 0.36, THIGH = [0.95, 0.66], TRUNK = [1.15, 1.6], SWING = 1.5, WRUNG = 0.18; // half an elbow, a forearm, a wrist, a thigh (at the hip and the knee) and a chest (front to back, across) in a race suit; how far an elbow goes around the arm to stay clear of door and legs (radians); how much a forearm minds being turned
 const ALONG = [[0, ELBOW], [0.3, FORE], [0.6, FORE], [0.9, WRIST]]; // places on the forearm that are checked
@@ -133,6 +133,7 @@ export function createHands(body, meta) {
       shape = opened(shape, knob.fingers, ease(clamp((away - 0.5) / 0.45, 0, 1)));
     }
     body.shoulder(s.name, goal, 0.96, ROLL);
+    if (away) body.shoulder(s.name, goal, 0.96, STRETCH * ease(away));
     clearOf(s, goal, dt);
     body.reach(`${s.name} UpperArm`, `${s.name} Forearm`, `${s.name} Hand`, goal, pole);
     body.hand(s.name, q, shape);
@@ -167,13 +168,15 @@ export function createHands(body, meta) {
       for (const s of sides) s.most = { 1: reachOf(s, 1), [-1]: reachOf(s, -1) };
     },
     /** How far the wrist stays from where it should be on the gear lever, for the tests. */
-    gap: work => trying(() => { const s = hands.shifter; s.away = 1; const d = put(s, 0, undefined, work); s.away = 0; return d; }),
+    gap: work => trying(() => { const s = hands.shifter; s.away = 1; body.lean(s.way * LEAN); const d = put(s, 0, undefined, work); s.away = 0; return d; }),
     /** by: what the wheel's own steer() got. dt: seconds, or nothing to put the hands there at once. work: for a hand at the gear lever: { share: how far it is on its way there, knob, up: where its ball is and along the lever }. The body's arms have to stand as in its pose. */
     update(by, dt, work) {
       const psi = by * rim.turns, speed = dt ? Math.abs(psi - was) / dt : 0;
+      const one = work && hands.shifter;
+      if (one && work.share) body.lean(one.way * LEAN * ease(work.share));
       sit();
       for (const s of sides) {
-        const other = sides[s.name === 'L' ? 1 : 0], away = s.shifts && work ? work.share : 0;
+        const other = sides[s.name === 'L' ? 1 : 0], away = s.shifts && work ? work.share : 0, alone = other.shifts && work?.share > 0;
         if (away) { // when it comes back, it takes the wheel at its own place, wherever that has turned to
           if (!s.away) s.left = s.angle + psi;
           if (away >= 1) s.left = s.home;
@@ -189,7 +192,7 @@ export function createHands(body, meta) {
           if (slides) s.angle -= (psi - was) * Math.min(1, (speed - QUICK) / QUICK); // it runs through the hand
           s.loose += ((slides ? 1 : 0) - s.loose) * Math.min(1, 12 * dt);
           s.calm = speed < STILL ? s.calm + dt : 0;
-          if (other.t < 1 || other.away || slides) { /* one hand always holds it */ } else if (Math.abs(far) > most) Object.assign(s, { t: 0, from: s.angle + psi, to: s.home - dir * AGAIN });
+          if (other.t < 1 || alone || slides) { /* one hand always holds it */ } else if (Math.abs(far) > most) Object.assign(s, { t: 0, from: s.angle + psi, to: s.home - dir * AGAIN });
           else if (Math.abs(far) > OFF && s.calm > WAIT) Object.assign(s, { t: 0, from: s.angle + psi, to: s.home });
         }
         put(s, psi, dt, work);

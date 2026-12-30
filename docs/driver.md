@@ -12,6 +12,9 @@ A race driver with a closed helmet, a three-layer suit, gloves and boots. Seen i
 | `body.js` | the skeleton: turning joints, reaching with an arm or leg, bending fingers |
 | `grip.js` | finds the rim of a steering wheel from its shape (`findRim`), and how a hand closes around a rim of that thickness |
 | `hands.js` | both hands on the wheel: they go with it, take a new hold one after the other, and let it run through when it spins faster than hands can follow |
+| `levers.js` | the gear lever of each manual car: where its knob and boot are, its gate, and how it moves in the cabin's model |
+| `shifting.js` | when the hand goes to the lever, takes it through the gate and comes back, and when the clutch is down |
+| `room.js` | how far the door is from the driver at every place, read off the cabin, so that no elbow goes through it |
 | `feet.js` | how high the floor of this car is under each heel |
 | `materials.js` | cloth, lacquer and visor, on top of the cars' own materials, so that light, shade and mist are the same |
 | `ui/wardrobe.js` | the garage's page; the camera for it is `person()` in `render/showroom.js` |
@@ -30,12 +33,31 @@ What we looked at: photos of FIA suits, gloves and helmets for where seams, stre
 
 ## In a car
 
-- `cockpit.js` reads the rim off the wheel of whatever car it shows, so a player's own car gets hands too. The lower the wheel stands in the view, the higher the hands hold it, so that they can be seen. Then the body moves up to 20 cm forward or back until the arms are bent. If an arm is still too short, the shoulder comes forward.
-- A hand goes with the wheel as far as the arm reaches, at most 112 degrees, then lets go and takes it again in a third of a second. Never both at once. On a long way it passes in front of the spokes and not around the rim, or the arm would go through the door.
+- `cockpit.js` reads the rim off the wheel of whatever car it shows, so a player's own car gets hands too. Then the body moves up to 20 cm forward or back until the arms are bent. If an arm is still too short, the shoulder comes forward.
+- The hands hold the wheel at a quarter to three, as race drivers are taught, a little higher where a spoke is in the way.
+- A hand goes with the wheel as far as the arm reaches, at most 112 degrees, then lets go and takes it again in a third of a second. Never both at once. On a long way it passes in front of the spokes and not around the rim, or the arm would go through the door. In a long bend, once the wheel turns slowly, a hand that is more than 54 degrees from its place goes back there.
+- The elbow looks for the best place at every moment (`clearOf()` in `hands.js`): out of the door, off the thighs and the chest, near where it hangs by itself, and turned outwards when a hand is on top of the wheel, so that the forearm is not wrung.
+- **A sleeve looks torn when the forearm is wrung.** The suit was made in one pose, so the elbow has to bend around the same axis of the upper arm as there (`hingesOf()` and `reach()` in `body.js`). Turning bones by the shortest way does not do that by itself and wrung the forearm by up to 126 degrees; now it stays within about 85, and about 3 with the wheel straight.
 - The thumb lies along the side of the rim that faces the driver and follows its curve (`arc()` in `pose.py`).
 - The boots stand on the floor of the car: a ray straight down through the cabin.
 - From outside, eyes, rim and roof come from `app/data/driver/seats.json`, which `node tools/driver/seats.mjs` reads out of the cockpits. **A new car, or a change to a cabin, needs a run of it.** The F1 car's place is measured by hand there (`PLACES`), leaning back 26 degrees. Only cars with windows one can look through show a driver, and none of a player's own.
 - Rivals, ghosts and the tandem car have no driver yet.
+
+## Changing gear
+
+Adam, Dec 30: "On manual cars the driver must shift as well". Cars with a lever that a hand moves, on the real one: Mach 1, BMW 525i, Silvia, AE86, AE86 BEAMS coupe and GT40, and the cartoon sports car, whose model has a lever and three pedals. All others have two clutches, a torque converter or paddles, and both hands stay on the wheel. The regular Dark Horse (six gears by hand) has its line in `levers.js` already, for the branch that brings it.
+
+- The game shifts first, then the picture follows: the hand needs 0.2 s to the lever, the lever 0.17 s along a lane or 0.24 s into another one, the hand 0.3 s back. Where the gearbox shifts by itself at the redline, the hand goes there 0.28 s early, so lever and engine change together. It does not go early in a slide or with the wheel turned.
+- The clutch foot goes down as the hand arrives, and with a clutch kick. The right foot goes from the gas to the brake.
+- During the countdown the hand is on the lever, in first gear, with the clutch down.
+- The other hand keeps the wheel for that long and takes no new hold. If it is just taking one, the first hand waits.
+- The palm lies on the ball with the fingers over its front (`knob()` in `tools/driver/pose.py`). For a gear far away the shoulder comes forward and the chest turns by up to 7 degrees.
+- The lever is part of the cabin's mesh. `looseLever()` finds its points by their distance from the line from foot to knob, turns them around a point below the console, and lets the boot follow less the lower it is. Only those points go to the graphics card again. It costs no draw.
+- The driver behind the windows changes gear as well.
+
+Gates: five and six gears as an H. Reverse is left of first in the six-speeds and the BMW, right and back in the other five-speeds. The GT40's ZF box has first back beside reverse. Own choices, not measured: 5 cm from neutral to a gear, 3.6 cm between lanes, reverse of the BEAMS coupe's J160, and four lanes for the cartoon car's eight gears.
+
+**A new manual car needs a line in `LEVERS`** (read knob and foot off its cabin; the test says whether the lever is found, whole, and nothing else moves). One without the line keeps both hands on the wheel.
 
 ## Cost
 

@@ -3,12 +3,15 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
 import { gunzipSync } from 'node:zlib';
-import { BoxGeometry, Group, Matrix4, Mesh, TorusGeometry, Vector3 } from 'three';
+import { BoxGeometry, BufferAttribute, BufferGeometry, Group, Matrix4, Mesh, TorusGeometry, Vector3 } from 'three';
 import { CARS } from '../src/core/choose.js';
 import { cleanSave } from '../src/core/clean-save.js';
+import { readPart } from '../src/core/model.js';
 import { createFigure } from '../src/driver/figure.js';
 import { findRim, rimOf } from '../src/driver/grip.js';
+import { LEVERS, createLever, looseLever } from '../src/driver/levers.js';
 import { COLORS, HELMETS, START, SUITS, VISORS, outfit } from '../src/driver/look.js';
+import { createShifting } from '../src/driver/shifting.js';
 import { carMaterials } from '../src/render/materials.js';
 
 const at = f => new URL(`../data/driver/${f}`, import.meta.url), json = f => JSON.parse(fs.readFileSync(at(f), 'utf8'));
@@ -73,13 +76,120 @@ test('turning the wheel far, one hand always holds it while the other takes a ne
   assert.ok(moves > 20, 'the hands take new holds');
 });
 
+test('the hands start at a quarter to three on every wheel, and stay there while the wheel hardly turns', () => {
+  for (const [id, seat] of Object.entries(seats)) {
+    const { homes: { L, R } } = rimOf(seat), up = R * 360 / TURN;
+    assert.ok(up > 4 && up < 25, `${id}: ${up.toFixed(0)} degrees above the middle`);
+    assert.ok(Math.abs(L + R - Math.PI) < 1e-9, `${id}: both as high`);
+    const figure = createFigure(file, kinds, { view: 'car' });
+    figure.sit(rimOf(seat), seat.eye, seat);
+    for (let i = 0; i < 120; i++) { figure.steer(0.35 / Math.abs(seat.turns) * Math.sin(i / 12), 1 / 60); assert.ok(figure.hands.free, `${id}: a hand lets go for nothing`); }
+  }
+});
+
+/** A run up through the gears and down again, as { gear, revs, gas } for each picture. */
+function* run(dt, top, { each = 1.6 } = {}) {
+  for (let t = 0; t < 1; t += dt) yield { t, gear: 1, revs: 0.4, gas: 0, waiting: true, steady: true };
+  for (let gear = 1; gear <= top; gear++) for (let t = 0; t < each; t += dt) yield { gear, revs: gear === top ? 0.8 : 0.62 + 0.35 * t / each, gas: 1, steady: true };
+  for (let gear = top - 1; gear > 0; gear--) for (let t = 0; t < 0.9; t += dt) yield { gear, revs: 0.8 - 0.2 * t, gas: 0, braking: true, steady: true };
+  for (let t = 0; t < 1.5; t += dt) yield { gear: 1, revs: 0.5, gas: 0.3, steady: true };
+}
+
+test('a gear goes in with the hand at the lever and the clutch down, right after the game shifts, and the hand goes back to the wheel', () => {
+  for (const [id, { gate }] of Object.entries(LEVERS)) {
+    const top = Math.max(...Object.keys(gate)), shifting = createShifting(gate), { now } = shifting, dt = 1 / 60, was = {};
+    let late = 0, back = 0, away = 0;
+    for (const d of run(dt, top)) {
+      shifting.update(d, dt);
+      const moved = Math.hypot(now.lane - (was.lane ?? now.lane), now.row - (was.row ?? now.row)), [lane, row] = gate[d.gear], there = Math.hypot(lane - now.lane, row - now.row) < 0.02;
+      if (moved > 1e-6) assert.ok(now.share > 0.9 && now.clutch > 0.3, `${id}: the lever moves by itself (hand ${now.share.toFixed(2)}, clutch ${now.clutch.toFixed(2)})`);
+      assert.ok(moved < 0.35, `${id}: the lever jumps by ${moved.toFixed(2)}`);
+      if (Math.abs(now.row) > 0.4 && was.lane !== undefined) assert.ok(Math.abs(now.lane - was.lane) < 0.02, `${id}: it changes lanes outside of neutral`);
+      late = there ? 0 : late + dt; back = now.share > 0 && there && !d.waiting ? back + dt : 0; away += now.share > 0.5;
+      assert.ok(late < 0.6, `${id}: gear ${d.gear} is not in after ${late.toFixed(2)} s`);
+      assert.ok(back < 0.95, `${id}: the hand stays at the lever for ${back.toFixed(2)} s`);
+      Object.assign(was, now);
+    }
+    assert.equal(now.share, 0, id);
+    assert.ok(away > 30, `${id}: it was there`);
+  }
+});
+
+test('the hand keeps the wheel while the other one has let go, in a slide at the limiter, and when a gear is not followed by another', () => {
+  const { gate } = LEVERS.bmw_525i_e34_1990, dt = 1 / 60, go = (d, seconds, free) => { const s = createShifting(gate); let most = 0, last; s.update({ gear: 2, revs: 0.8, gas: 1, steady: true }, dt); for (let t = 0; t < seconds; t += dt) { s.update({ gear: 2, revs: 0.8, gas: 1, steady: true, ...d(t) }, dt, free); most = Math.max(most, s.now.share); last = s.now.share; } return { most, last }; };
+  assert.equal(go(() => ({ gear: 3 }), 1, false).most, 0, 'the other hand is off the wheel');
+  assert.equal(go(t => ({ revs: 0.96 + 0.04 * Math.sin(t * 40), steady: false }), 4).most, 0, 'drifting');
+  const waits = go(() => ({ revs: 1 }), 4);
+  assert.ok(waits.most === 1 && waits.last === 0, 'it waits for the next gear, and gives up');
+  assert.equal(go(() => ({ gear: 7 }), 1).most, 0, 'a gear the lever does not have');
+});
+
+/** The points of a car's inside as one mesh, from the file of its cabin or of the car. */
+function insideOf(id) {
+  const from = ['cabins', 'models'].find(f => fs.existsSync(at(`../${f}/${id}.json`))), read = json(`../${from}/${id}.json`), part = readPart(unpacked(`../${from}/${id}.bin`), read.parts.find(p => p.name === (from === 'cabins' ? 'cabin' : 'body')));
+  const pos = Float32Array.from(part.pos, (n, i) => n * part.sc + part.c[i % 3]), g = new BufferGeometry().setAttribute('position', new BufferAttribute(pos, 3)).setIndex(new BufferAttribute(part.idx, 1));
+  return { group: new Group().add(new Mesh(g)), pos };
+}
+
+test('the lever in each cabin moves with the hand, whole, and nothing beside it', () => {
+  const here = Object.keys(LEVERS).filter(id => CARS[id]);
+  assert.ok(here.length >= 6, here.join());
+  for (const id of here) {
+    const spec = LEVERS[id], { group, pos } = insideOf(id), lever = createLever(spec), move = looseLever(spec, group, () => true), [mesh] = group.children, foot = new Vector3(...spec.foot), axis = new Vector3(...spec.knob).sub(foot).normalize(), a = new Vector3(), b = new Vector3();
+    assert.ok(move, `${id}: no such lever`);
+    for (const [gear, place] of Object.entries(spec.gate)) {
+      lever.to(...place); move(lever);
+      const now = mesh.geometry.getAttribute('position'), gone = lever.knob.clone().sub(new Vector3(...spec.knob));
+      assert.ok(gone.length() > 0.3 && gone.length() < 1, `${id}, ${gear}: the knob goes ${(gone.length() * 10).toFixed(1)} cm`);
+      assert.ok(Math.sign(gone.x) === Math.sign(place[1]) && (!place[0] || Math.sign(gone.z) === Math.sign(place[0])), `${id}, ${gear}: the wrong way`);
+      let knob = 0, still = 0, moved = 0;
+      for (let i = 0; i < pos.length / 3; i++) {
+        a.fromArray(pos, i * 3); b.fromBufferAttribute(now, i);
+        const far = a.distanceTo(b), h = a.clone().sub(foot).dot(axis), out = a.distanceTo(foot.clone().addScaledVector(axis, h));
+        if (a.distanceTo(new Vector3(...spec.knob)) < 0.3) { knob++; assert.ok(far > gone.length() * 0.6, `${id}, ${gear}: a piece of the knob stays behind`); }
+        if (far > 1e-4) moved++; else if (a.distanceTo(foot) < 3) still++;
+        if (far > 1e-4) assert.ok(out < spec.boot + 0.01 && h > spec.from - 0.01, `${id}, ${gear}: something beside the lever moves`);
+      }
+      assert.ok(knob > 20 && moved > knob && still > 50, `${id}, ${gear}: ${knob} points of the knob, ${moved} that move, ${still} of the console`);
+    }
+  }
+});
+
+test('the hand has the knob in every gear, the other one steers, no arm is wrung, and nothing jumps', () => {
+  for (const id of Object.keys(LEVERS).filter(i => seats[i])) {
+    const seat = seats[id], figure = createFigure(file, kinds, { view: 'car' }), lever = createLever(LEVERS[id]), { gate } = LEVERS[id], shifting = createShifting(gate), dt = 1 / 60, was = {};
+    figure.sit(rimOf(seat), seat.eye, { ...seat, lever });
+    const one = figure.hands.shifter, other = figure.hands.sides.find(s => s !== one);
+    assert.equal(one.name, id === 'ford_gt40_1968' ? 'R' : seat.eye[2] < lever.knob.z ? 'R' : 'L', id);
+    const inside = createFigure(file, kinds, { view: 'seat' }); // sits as far from the wheel as its arms like it, the one behind the windows where the seat is
+    inside.sit(rimOf(seat), seat.eye, { lever });
+    for (const [gear, place] of Object.entries(gate)) {
+      lever.to(...place);
+      const [near, far] = [inside, figure].map(f => f.hands.gap({ share: 1, knob: lever.knob, up: lever.up }));
+      assert.ok(near < 0.02 && far < 0.25, `${id}: the hand is ${(near * 10).toFixed(1)} cm from gear ${gear}, ${(far * 10).toFixed(1)} cm behind the windows`);
+    }
+    let i = 0;
+    for (const d of run(dt, Math.max(...Object.keys(gate)), { each: 1.1 })) {
+      const now = shifting.update(d, dt, figure.hands.free);
+      lever.to(now.lane, now.row);
+      figure.steer(0.3 * Math.sin(i++ * dt * 1.5), dt, { ...d, share: now.share, clutch: now.clutch, knob: lever.knob, up: lever.up });
+      if (now.share > 0) assert.ok(other.t >= 1, `${id}: both hands are off the wheel`);
+      for (const name of ['L Hand', 'R Hand', 'L Forearm', 'R Forearm', 'L Foot', 'R Foot']) {
+        const at = figure.body.at(name);
+        if (was[name]) assert.ok(at.distanceTo(was[name]) < 0.75, `${id}: ${name} jumps by ${(at.distanceTo(was[name]) * 10).toFixed(0)} cm at ${i}`);
+        was[name] = at.clone();
+      }
+    }
+  }
+});
+
 test('the rim is found on any wheel, whatever way round its axis is, with parts of the column on it', () => {
   for (const flip of [1, -1]) {
     const wheel = new Group(), place = [1.7, 8.3, -3.7];
     wheel.matrixAutoUpdate = false;
     wheel.add(new Mesh(new TorusGeometry(1.75, 0.15, 12, 48).rotateY(Math.PI / 2)), new Mesh(new BoxGeometry(0.2, 0.3, 3.4)), new Mesh(new BoxGeometry(3, 0.4, 0.4).translate(1.6, 0, 0)));
     const steer = by => wheel.matrix.makeTranslation(...place).multiply(new Matrix4().makeRotationZ(0.35)).multiply(new Matrix4().makeRotationX(by * 2.5 * flip));
-    const rim = findRim(wheel, steer, [-3.2, 11.65, -3.7]), { out, along, r } = rim.at(0.6);
+    const rim = findRim(wheel, steer), { out, along, r } = rim.at(0.6);
     assert.ok(Math.abs(out - 1.75) < 0.03 && Math.abs(along) < 0.03 && Math.abs(r - 0.15) < 0.03, `${out} ${along} ${r}`);
     assert.ok(rim.axis.clone().transformDirection(rim.straight).x < -0.9, 'the axis looks to the driver');
     assert.ok(Math.abs(Math.abs(rim.turns) - 2.5) < 0.02);

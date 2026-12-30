@@ -164,7 +164,7 @@ export function createCockpit(scene, canvas, files) {
   function seatDriver() {
     seated = lever = undefined;
     if (!driver || !now?.steer) return;
-    const rim = driver.findRim(now.wheel, now.steer, now.eye);
+    const rim = driver.findRim(now.wheel, now.steer);
     if (rim.points < 20) return;
     const { eye } = now, door = eye[2] > 0 ? 1 : -1, still = m => m.isMesh && !m.isInstancedMesh && m !== gauges?.mesh, around = { children: frame.children.filter(c => c !== now.wheel) };
     lever = now.id && driver.leverOf(now.id);
