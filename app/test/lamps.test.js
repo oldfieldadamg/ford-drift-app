@@ -32,7 +32,7 @@ test('what shines when', () => {
 
 test('every car has the lamps of the real one', () => {
   const old = 'BACK BEAM MARK TAIL', now = 'BACK BEAM DAY MARK STOP TAIL', want = {
-    f150_raptor_r: 'BACK BEAM DUAL MARK STOP TAIL', ford_bronco_4dr_2022: now, mustang: now, ford_mustang_mach1_2021: now, ford_mustang_gtd_2025: now, chevrolet_corvette_c8: now,
+    f150_raptor_r: 'BACK BEAM DUAL MARK STOP TAIL', ford_bronco_4dr_2022: now, mustang: now, ford_mustang_dark_horse_2024: now, ford_mustang_mach1_2021: now, ford_mustang_gtd_2025: now, chevrolet_corvette_c8: now,
     ford_shelby_gt500_2020: 'BEAM DAY MARK STOP TAIL', ford_gt_2017: 'BEAM DAY MARK STOP TAIL', porsche_911_gt3rs_992_2023: 'BEAM DAY MARK STOP', porsche_911_turbo_s_2021: 'BEAM DAY MARK STOP TAIL',
     bmw_525i_e34_1990: 'BACK BEAM MARK STOP', nissan_silvia_s13_1992: old, toyota_ae86_trueno: old, toyota_ae86_trueno_coupe_beams: old, ford_gt40_1968: 'BEAM TAIL', redbull_rb22_2026: 'RAIN', cartoon_sports_car_orig: 'BACK BEAM TAIL',
   };

@@ -1,6 +1,6 @@
 // Writes every car's 3D model to app/data/models/<id>.bin (gzipped, because GitHub Pages may not compress binary files) and <id>.json.
 //   node tools/export-cars.mjs [id ...]
-// The built-in Mustang comes out of the live game, the others from cars/. The format is described in app/src/core/model.js.
+// The Mustang Dark Horse comes out of v4.8 (there under the name `mustang`), the others from cars/. The Dark Horse SC is made from it: node tools/dark-horse-sc.mjs. The format is described in app/src/core/model.js.
 // The small copies for the other cars in a race go to app/data/models-small/.
 // Dense models lose triangles that nobody can see: see app/src/core/lighter.js.
 // Not the AE86, the F1 car, the GTD, the Mach 1 and the Bronco: those in cars/ are only for v4.8 and the recordings, the game's own come from tools/ae86.mjs, rb22.mjs, gtd.mjs, mach1.mjs and bronco.mjs.
@@ -13,6 +13,7 @@ import { markTail, readPart } from '../app/src/core/model.js';
 import { outerGlass, smoothGlass } from '../app/src/core/smooth-glass.js';
 import { patchHole } from '../app/src/core/patch-holes.js';
 import { smoothPanels } from '../app/src/core/smooth-panels.js';
+import { joined } from './dark-horse/panels.mjs';
 import { rayTree } from './ray-tree.mjs';
 import { standing } from './standing.mjs';
 import { writeCar } from './write-car.mjs';
@@ -41,12 +42,17 @@ const simplify = part => lighter(part, LIMITS[part.name] || LIMITS.other, Meshop
 const UNEVEN = ['f150_raptor_r', 'porsche_911_gt3rs_992_2023']; // their windows have torn reflections without it
 const ROUGH = ['porsche_911_gt3rs_992_2023'], panels = (id, p) => (ROUGH.includes(id) && p.name === 'body' ? smoothPanels(p) : p); // zigzag gaps
 // Where the Dark Horse's model lacks triangles: the trunk lid under the wing, the lower edge of the rear panel, and between its lamps.
-const PAINT = 1, HOLES = { mustang: [
+const HORSE = 'ford_mustang_dark_horse_2024', PAINT = 1, HOLES = { [HORSE]: [
   { axis: 1, way: 1, low: [-24.4, -9], high: [-20.6, 9], level: 10.15, skin: m => m === PAINT, mat: PAINT, col: [20, 40, 110] },
   { axis: 0, way: -1, low: [6.4, -8.4], high: [8.4, 8.4], level: 20, mat: PAINT, col: [20, 40, 110] },
   ...[-9.4, 4.8].map(z => ({ axis: 0, way: -1, low: [8.4, z], high: [10, z + 4.6], level: 18, mat: 0, col: [12, 12, 13] })),
 ] };
-const whole = (id, part) => (part.name === 'body' ? (HOLES[id] || []).reduce(patchHole, part) : part);
+// A few white triangles are all that thinning out has left of a badge in the grille, in front of the dark pony that the car has there.
+const speck = ({ pos, mat, sc, c }, i) => { const [x, y, z] = [0, 1, 2].map(j => pos[i * 3 + j] * sc + c[j]); return mat[i] === 10 && x > 24 && y > 5.8 && y < 7.4 && Math.abs(z) < 1.8; };
+// The caps of its door mirrors are dark on every one (Ford's order guide: "Tarnished Dark Anodized"), not in the car's color.
+const CAPS = { id: 0, mat: 0, col: [48, 48, 51] }, isCap = ({ pos, idx, mat, sc, c }, k) => { const [x, y, z] = [0, 1, 2].map(j => (pos[idx[k] * 3 + j] + pos[idx[k + 1] * 3 + j] + pos[idx[k + 2] * 3 + j]) / 3 * sc + c[j]), w = Math.abs(z); return mat[idx[k]] === PAINT && x > 2 && x < 7.5 && (w > 9.75 ? y > 9.4 : w > 9.1 && y > 10.05); };
+const horse = part => { const clear = withPoints(part, part.idx.filter((_, k) => ![0, 1, 2].some(j => speck(part, part.idx[k - k % 3 + j])))); return joined(clear, [], { recolour: k => (isCap(clear, k) ? CAPS : null) }); };
+const whole = (id, part) => (part.name === 'body' ? (HOLES[id] || []).reduce(patchHole, id === HORSE ? horse(part) : part) : part);
 
 // Stickers that lost their picture and are only a red smear: low and high corner of each (the second is mirrored to the other side). There is paint behind them.
 const SMEARS = { f150_raptor_r: [[[-11.1, 10.8, -1.7], [-11, 12.3, 1.7]], [[-26.8, 13.3, 10.15], [-17, 15.1, 11.5]]] }, PLAIN = 0;
@@ -57,7 +63,7 @@ function clean(id, part) {
   return withPoints(part, idx.filter((_, k) => mat[idx[k]] !== PLAIN || !smear(k - k % 3)));
 }
 await MeshoptSimplifier.ready;
-const only = process.argv.slice(2), cars = [['mustang', mustang()], ...fs.readdirSync(at('cars/')).filter(f => f.endsWith('.drcar.json') && !/^(Toyota_AE86|Red_Bull_RB22|Ford_Mustang_GTD|Ford_Mustang_Mach_1|Ford_Bronco)/.test(f)).map(carFile)];
+const only = process.argv.slice(2), cars = [[HORSE, mustang()], ...fs.readdirSync(at('cars/')).filter(f => f.endsWith('.drcar.json') && !/^(Toyota_AE86|Red_Bull_RB22|Ford_Mustang_GTD|Ford_Mustang_Mach_1|Ford_Bronco)/.test(f)).map(carFile)];
 for (const [id, { dims, wheels, parts }] of cars.filter(([id]) => !only.length || only.includes(id))) {
   writeCar(id, { dims, wheels, parts: parts.map(p => (UNEVEN.includes(id) ? smoothGlass(simplify(outerGlass(panels(id, clean(id, p)), rayTree))) : simplify(whole(id, p)))) });
 }
