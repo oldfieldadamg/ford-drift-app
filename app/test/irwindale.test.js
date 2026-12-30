@@ -1,6 +1,7 @@
 // Irwindale Speedway: its size and banking beside the published ones, Formula Drift's zones, walls that hold, things that give way, and the ground as it is drawn.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { driftLine } from '../src/physics/drift-line.js';
 import { createSim } from '../src/physics/sim.js';
 import { edgeAt } from '../src/physics/survey.js';
@@ -71,4 +72,8 @@ test('the concrete walls hold a car at 90 mph, and the water barriers, masts and
   }
   const kinds = {}; for (const o of world.objects) kinds[o.kind] = (kinds[o.kind] || 0) + 1; assert.equal(kinds.flood, 11); assert.equal(kinds.motorhome, 11); assert.ok(kinds.hay > 40, `${kinds.hay} barriers`);
   const c = start(), p = data.colliders.irwindale.props.find(q => q.kind === 'hay'), a = 0.6; put(p.x - Math.cos(a) * 60, p.y - Math.sin(a) * 60, a, 180); const x0 = c.x; for (let t = 0; t < 0.8; t += 1 / 60) sim.step(1 / 60, { throttle: 0.6 }); assert.ok(Math.hypot(c.x - x0, c.y - (p.y - Math.sin(a) * 60)) > 62, 'stopped dead at a barrier');
+});
+
+test('every track has one to three stars, as many as the menu can draw', () => {
+  for (const [id, { stars }] of Object.entries(JSON.parse(readFileSync(new URL('../data/track-cards.json', import.meta.url))))) assert.ok(stars >= 1 && stars <= 3, `${id} has ${stars}`);
 });
