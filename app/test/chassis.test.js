@@ -56,8 +56,8 @@ test('cars lean as far as they are meant to at the pull of their test, and the l
 });
 
 test('more weight in front makes the nose run wide, more behind makes the tail loose', () => {
-  for (const car of ['mustang', 'ford_mustang_gtd_2025', 'chevrolet_corvette_c8', 'porsche_911_gt3rs_992_2023', 'toyota_ae86_trueno']) {
-    const usual = data.cars[car]?.base.front ?? 53, [less, more] = [-5, 5].map(d => bend(car, { tune: { front: usual + d } }));
+  for (const car of ['mustang', 'ford_mustang_gtd_2025', 'chevrolet_corvette_c8', 'porsche_911_gt3rs_992_2023', 'toyota_ae86_trueno']) { // at 80% of the limit: closer to it a light car without any help goes round
+    const usual = data.cars[car]?.base.front ?? 53, [less, more] = [-5, 5].map(d => bend(car, { steer: 0.7, tune: { front: usual + d } }));
     assert.ok(more.tail < less.tail * 0.99, `${car}: tail against nose ${less.tail} with less in front, ${more.tail} with more`);
   }
 });

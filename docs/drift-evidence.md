@@ -99,7 +99,7 @@ Adam: "Do you have a comparison video of relatively stock cars drifting on trans
 
 Adam, about a chart of the slide that each tilt of the phone holds at full gas: "Why does the data stop basically below 25-30 degrees?" Measured on the skid pad with the BEAMS coupe, Mach 1 and Silvia alike; nothing was changed.
 
-- **The edge at 25 is ours, not the tyres'.** The chart holds the tilt still, and only beyond 25 degrees does the help steer more than the slide grows (`CATCH.from`), so only there a slide stays by itself. With that number at 10 or 40 the lines begin at 15 or 41 degrees.
+- **The edge at 25 is ours, not the tyres'.** The chart holds the tilt still, and only beyond 25 degrees did the help steer more than the slide grows (`CATCH.from`, 15 since then), so only there a slide stayed by itself. With that number at 10 or 40 the lines begin at 15 or 41 degrees.
 - **The tyres hold any angle for a driver who corrects.** Help off, 30 mph, BEAMS coupe: 15 degrees take 33% gas and 3 degrees of counter-steer, 25 take 41% and 15, 35 take 50% and 24, 43 all of it and 36. At full gas such a driver holds 10 to 25 degrees as well, but not the speed: from 30 to 58 mph in 6 s at 15 degrees.
 - **Why more angle takes more gas.** At a steady speed the pull on the car points across its way. The rear tyres push against their own slide, so their push along the car has to be about tan(slide) times their push across it. Shallow slides leave gas over, which makes the car faster or the wheels spin up and the slide deeper.
 - **Real cars.** With steering and gas held still a real powerslide is unstable at nearly every speed, and drivers correct it all the time ([Edelmann and others, 2008](https://repositum.tuwien.at/bitstream/20.500.12708/65776/1/Edelmann-2008-Investigations%20on%20the%20powerslide%20of%20automobiles-am.pdf), an SUV on a wet circle of 50 m), with steering and gas about once a second ([2011](https://repositum.tuwien.at/bitstream/20.500.12708/66338/1/Edelmann-2011-Analysis%20of%20steady-state%20vehicle%20handling%20and%20driver%20behav...-smur.pdf)). Counter-steer and push both grow with the angle ([Binetti and others](https://www.research.unipd.it/bitstream/11577/3514061/1/SAE_WCX_Drifting_Binetti.pdf), calculated). No table of a real car held at 10 to 25 degrees was found, so the percentages of gas are not checked against one.
@@ -109,7 +109,7 @@ Chart and scripts: project files `drift-evidence/counter-steer-help/`.
 
 ## 7. Shallow slides and four-wheel drifts
 
-Adam: "it's very difficult to get below 15* of slip ... it basically just snaps back", and grip cars should rotate until the steering wheel is near center, as in Spec Miata. Measured on copies; nothing in the game was changed. All angles are the body's, at the middle of the car, between where it points and where it goes.
+Adam: "it's very difficult to get below 15* of slip ... it basically just snaps back", and grip cars should rotate until the steering wheel is near center, as in Spec Miata. Measured on 7.0. What came of it is built since (Dec 30): "Built" at the end of this section. All angles are the body's, at the middle of the car, between where it points and where it goes.
 
 **Real cars**
 
@@ -126,12 +126,12 @@ So low angles are held by systems or by constant correction, as Adam supposed. F
 
 **Wheels straight in a bend.** Wheel angle = L/R + front slip - rear slip, so straight wheels need the rear to slip L/R more than the front. At 6 degrees in front, a wheelbase of 2.27 m and a bend of 60 m that is a body angle of about 7 (6 to 9 for other bends and tyres). Calculated: no measured angle of a Spec Miata was found.
 
-**Ours outside Drift: not real.** At the limit the front slips 5.3 to 5.9 degrees, the rear 3.4 to 3.9, body 1.6 to 2.7. On the brakes into a bend and on the gas out of it the body reaches 2 to 4 degrees and the wheels stay 3 degrees or more from straight; a driver who corrects perfectly cannot hold any angle between 2 and 12 to 20. The cause is `ROAD.rear` in `road.js`: rear tyres hold 6 to 16% more than the front ones on every car. That was our own choice. By tyre widths, weight and lean it would be 2 to 8% for cars with the engine in front, 0 for the Ford GT and about -3% for the C8, GT40 and 911s (which got 2%, because makers tune for slight understeer; own choice), 8 to 11% for the trucks. Tried on a copy: BMW, BEAMS coupe, Silvia and GT40 rotate by 6 to 10 degrees with wheels near straight for 0.3 to 0.5 s, Mach 1, GTD and 911 hardly change; with all aids off Silvia, BMW, BEAMS coupe and 911 now slide out at full gas; in eight kinds of bends the BMW spins once instead of never, the others as before.
+**Ours outside Drift: not real.** At the limit the front slips 5.3 to 5.9 degrees, the rear 3.4 to 3.9, body 1.6 to 2.7. On the brakes into a bend and on the gas out of it the body reaches 2 to 4 degrees and the wheels stay 3 degrees or more from straight; a driver who corrects perfectly cannot hold any angle between 2 and 12 to 20. The cause is `ROAD.rear` in `road.js`: rear tyres hold 13 to 17% more than the front ones on every car (this page said 6 to 16 at first, which was too low for races and time trials). That was our own choice. By tyre widths, weight and lean it would be 2 to 8% for cars with the engine in front, 0 for the Ford GT and about -3% for the C8, GT40 and 911s (which got 2%, because makers tune for slight understeer; own choice), 8 to 11% for the trucks. Tried on a copy: BMW, BEAMS coupe, Silvia and GT40 rotate by 6 to 10 degrees with wheels near straight for 0.3 to 0.5 s, Mach 1, GTD and 911 hardly change; with all aids off Silvia, BMW, BEAMS coupe and 911 now slide out at full gas; in eight kinds of bends the BMW spins once instead of never, the others as before.
 
 **Ours outside Drift, held by stability control: works.** Mach 1, 45 mph, full gas, traction control off: level 10 holds 9 degrees, 7 holds 11 to 12, 5 holds 14 to 16, 3 holds 20 to 23, off spins.
 
 **Ours in Drift.** The tyres are at their best at 9.7 degrees of slip, so below about 6 degrees the car grips and from about 12 it slides. Between them it needs front tyres at full grip, front wheels about straight and gas within a narrow band (31% at 10 degrees, 40% at 15, 45% at 20, 51% at 25; 35 mph), and an error of 1 degree grows to 5 in 0.6 to 1.9 s. Real cars are unstable there too (Edelmann). What comes from us:
-- The help only catches from 25 degrees on (`CATCH.from`). Below, less slide takes more tilt: 50% at 10 degrees, 31% at 15, 22% at 20, 13% at 25 (80% help). About half of that is the help, half the tyres.
+- The help only caught from 25 degrees on (`CATCH.from`, 15 since then). Below, less slide takes more tilt: 50% at 10 degrees, 31% at 15, 22% at 20, 13% at 25 (80% help). About half of that is the help, half the tyres.
 - The welded differential is not it: open, clutch, race and welded differ by less than 2 degrees.
 
 Catch from 15 degrees, growing over 35 to the same strength at 50, and 20 instead of 15 degrees of own steering, tried on a copy. How far a made-up phone player misses 15 / 20 / 40 degrees at 80% help and 35 mph:
@@ -143,6 +143,8 @@ Catch from 15 degrees, growing over 35 to the same strength at 50, and 20 instea
 | Mach 1 | 12.3 / 2.4 / 0.9 | 4.5 / 2.9 / 2.7 |
 
 At 45 mph the Mach 1 still loses 15 (missed by 10), and 10 stays out of reach for all. Full tilt at full gas still ends at 45 degrees. The drift bot at Dearborn Depot: 14 cars, 80 and 90% help, no spins before and after, 1 to 2% quicker with it. A catch from 10 degrees helped the BEAMS coupe but made the Mach 1 fall back into grip.
+
+**Built.** Outside Drift: "Rear against front" in `docs/driver-aids.md`. With tyre widths and weight alone, cars without stability control spun as soon as the phone was tilted all the way, which the copy had not shown; so the help also takes back steering while the tail slides. In Drift: "Shallow slides" in `docs/suspension.md`. The 20 degrees of own steering are only there in a shallow slide, because the copy had missed that everywhere else they swing the cars out to 63 degrees.
 
 Chart and scripts: project files `drift-evidence/slip-angles/`.
 

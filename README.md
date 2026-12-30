@@ -54,6 +54,8 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 - **Judged drift zones** on the line of real competitions, and Irwindale Speedway at night (`docs/drift-zones.md`, `docs/irwindale.md`).
 - **Practice without zones**, score or laps.
 - **Angle kit.** One switch for everything that makes a car drift, in any game type (`docs/drift-mode.md`), with Ackermann in degrees; without it each car has its factory Ackermann (`docs/suspension.md`).
+- **Slip angles.** Shallow slides can be held in Drift, and outside Drift the balance of each car follows its tire widths and weight (`docs/drift-evidence.md`, `docs/suspension.md`).
+- **Quicker loading.** Tracks are built faster, and shaders are made before they are first seen.
 - **A driver** in every cockpit and behind the windows, with race seating, shifting, and hands that drive differently in Drift (`docs/driver.md`). GARAGE, Driver has the outfit.
 - **A steering wheel that may be let go** in Drift: the front tires turn it by their trail, faster than hands can (`docs/suspension.md`). The game no longer helps to turn the car when it changes sides, and cars resist turning as much as real ones do.
 - **Nissan Silvia S13:** steering wheel made again after photos from straight ahead.

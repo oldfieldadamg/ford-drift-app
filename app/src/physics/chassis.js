@@ -10,7 +10,7 @@ import { GRIP, skidpad } from './grip.js';
 import { isFree, kitOf, NONE, tuneIn, within } from './parts.js';
 import { SQUAT } from './squat.js';
 import { AS_SOLD } from './tyre-kinds.js';
-import { SENSE } from './tyre-size.js';
+import { SENSE, sizesOf } from './tyre-size.js';
 import { v46Geo } from './tyres-sim.js';
 import { clamp } from './util.js';
 
@@ -21,6 +21,7 @@ export const CHASSIS = {
   sense: SENSE,             // grip per newton falls with the load to this power: 13% less at twice the load
   arms: 0.2,              // share of the lean that goes through the suspension arms at once, without moving the body
   springs: 0.9,          // of the stiffness against leaning that springs may give, the rest is the roll bar: our own choice
+  settled: 1.02,          // the rear tyres of every car hold at least this much more than the front ones for their load: its maker chooses tyres, springs and bars so that the nose goes wide first. Our own choice, for cars with the engine behind the driver
   above: 0.05,            // the front carries this much more of the lean than of the weight
   damp: 0.35,             // of critical damping
   tips: 0.65,             // how far the wheels tip with the body, for each degree that it leans: the arms take the rest back. Not on an axle whose wheels sit on one beam
@@ -143,6 +144,8 @@ function factory(sim, car, drive) {
   const now = { ...car0, camber: turned(set.camber), turns: axis(set), tips: tipsOf(set), ...softer(car0, clamp((+base.soft || 0) - v48Soft(car), -1, 1)), m, g, front, air: [1, 1] }, top = skidpad(car);
   car0.lean = a => { const { move, tilt } = leanOn(now, a); return [0, 1].map(i => pair(now, i, move[i], W[i] * 2, tilt) / (W[i] * 2)); }; // what is left of each axle's grip in a steady bend of a g
   car0.cost.side = car0.lean(top);
+  const worn = sizesOf(car.id, car.pkg?.mesh?.wheels || []).stock, press = [W[0] / worn.front[0], W[1] / worn.back[0]]; // N on each mm of tread
+  car0.rear = Math.max(CHASSIS.settled, (press[1] / press[0]) ** -CHASSIS.sense * car0.cost.side[1] / car0.cost.side[0]); // how much more the rear tyres hold sideways than the front ones for their load: by their width, the weight on them and what leaning costs each axle
   return (all[drive] = car0);
 }
 
@@ -237,7 +240,7 @@ export function chassisOf(sim, c, car, g) {
   const diff = { power: t.lockP, coast: t.lockC, preload: t.preload }, air = [t.psiF / set.psi[0], t.psiR / set.psi[1]];
   const made = {
     car, m, g, front, h: g.h, soft: P.softD, drive: P.drive, kit: P.kit, size: P.size, drift, angled, track: c.track, ackermann: { share: angled ? shareFor(t.ack, g.tw / g.L) : factoryShare(car, g), kit: angled }, // the other car of a tandem run keeps parallel wheels: its save is the player's
-     tune: Object.fromEntries(SETUP_KEYS.map(k => [k, P[k]])), wheel: s.wheel.map((N, i) => N * wide[i]), holds: wide.map(w => w ** CHASSIS.sense), cost: s.cost, air, camber: turned([t.camF, t.camR]), turns: axis(set, t.camF, t.cast), tips: tipsOf(set), inert: CHASSIS.body * m * g.tw ** 2,
+     tune: Object.fromEntries(SETUP_KEYS.map(k => [k, P[k]])), wheel: s.wheel.map((N, i) => N * wide[i]), holds: wide.map(w => w ** CHASSIS.sense), cost: s.cost, rear: s.rear, air, camber: turned([t.camF, t.camR]), turns: axis(set, t.camF, t.cast), tips: tipsOf(set), inert: CHASSIS.body * m * g.tw ** 2,
     diff: [P.drive === 'fwd' ? diff : frontFor(car, place), diff].map(d => ({ ...d, preload: d.preload / (WR * V4PU) })), // N at the treads
     spring: [t.sprF, t.sprR].map(k => k * LBIN * s.tw ** 2 / 2), bar: [t.arbF, t.arbR].map(k => k * LBFT * DEG),
     along: air.map((r, i) => pulls(r) * edge([t.camF, t.camR][i]) / edge(set.camber[i])), firm: air.map(r => 1 + AIR.firm * clamp(r - 1, -1, AIR.upTo)), rolls: (front * air[0] ** AIR.rolls + (1 - front) * air[1] ** AIR.rolls) * (P.kit?.rolls || 1),

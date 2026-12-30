@@ -4,7 +4,7 @@ import { CAR, LIVERIES, LOOK_DEF, PARAM_DEFS, STRIPES, TYRES, VKINDS, WFINS, WST
 import { CRAWLERS } from './crawler.js';
 import { v4pInfo } from './drivetrain.js';
 import { isEndless } from './endless-door.js';
-import { kitOf, tuneIn } from './parts.js';
+import { kitOf, modeUnder, tuneIn } from './parts.js';
 import { v48OffTrack } from './track.js';
 import { sizeOn } from './tyre-kinds.js';
 import { cleanFit, cleanOffsets } from './tyre-size.js';
@@ -33,6 +33,7 @@ export function effParams(sim,car){
  const b=Object.assign({},CAR.base,car.base||{},tuneIn(sim,car)),L=k=>upLevel(sim,k),kit=kitOf(sim,car);
  // weight & balance (the stock Mustang values are neutral, so it drives exactly as before)
  PARAM_DEFS.forEach(d=>{const v=+b[d.k];b[d.k]=isFinite(v)?clamp(v,d.min,d.max):CAR.base[d.k];});
+ b.looser=sim.as48?0:b.oversteer-clamp(+(modeUnder(sim,car).t.oversteer??{...CAR.base,...car.base}.oversteer)||0,0,1); // how far the player moved "Power oversteer" from where the drive mode has it, for road.js
  const size=b.size=sizeOn(sim,car),more=kit.kg+size.kg;if(more){const m=b.mass+more;b.front=clamp((b.mass*b.front+100*(kit.nose+size.nose))/m,30,70);b.mass=m;}
  if(kit.known)b.cgh+=(kit.tall-kit.known*b.cgh)/b.mass; // a tent on the roof lifts the centre of gravity, plates under the floor lower it
  b.ride+=kit.ride;b.kit=kit;b.air=kit.air;
