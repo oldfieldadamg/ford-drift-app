@@ -1,5 +1,6 @@
 // Reads the people that tools/people/make.py wrote into data/people/: shapes, pictures, and their movements as a table for the graphics card. docs/people.md
 import { BufferAttribute, BufferGeometry, DataTexture, DataUtils, HalfFloatType, LinearFilter, RGBAFormat, Sphere, Vector3 } from 'three';
+import { atOnce } from '../core/pieces.js';
 import meta from '../../data/people/people.json' with { type: 'json' };
 
 export const WIDE = 1024, HIGH = 512; // of the picture of one person
@@ -44,46 +45,52 @@ export function own(g, reach = new Sphere(new Vector3(0, 0.95, 0), 1.5)) {
   return out;
 }
 
-// Turns as x y z w
-const times = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
-const turned = (q, [x, y, z]) => { const a = 2 * (q[1] * z - q[2] * y), b = 2 * (q[2] * x - q[0] * z), c = 2 * (q[0] * y - q[1] * x); return [x + q[3] * a + q[1] * c - q[2] * b, y + q[3] * b + q[2] * a - q[0] * c, z + q[3] * c + q[0] * b - q[1] * a]; };
-
 const TALL = 1040; // rows of the table: 20 quiet movements or 13 excited ones above each other
 /**
  * The movements for each skeleton. In a row: for each bone its turn and its way as a dual quaternion, two texels, so that everything between two pictures, two movements and two bones can be mixed in a straight line; then the places of the joints below the chest and the head, for looking around.
  * Returns { width, height, data (half floats), at: { [skeleton]: [[x, y] of each movement] } }.
  */
-export function readMoves(bytes) {
+export const readMoves = bytes => atOnce(movesIn(bytes));
+/** The same, for inPieces(). */
+export function* movesIn(bytes) {
   const { bones, parents, rows, moves, skeletons } = meta, B = bones.length, W = B * 2 + 2, list = Object.values(moves), sexes = {};
   let from = 0;
   for (const sex of 'mf') {
     const turn = new Float32Array(rows * B * 4), hips = new Float32Array(rows * 3);
-    for (let b = 0; b < B; b++) for (let k = 0; k < 3; k++) from = numbers(bytes, from, rows, turn, 1 / 4096, B * 4, b * 4 + k);
+    for (let b = 0; b < B; b++) { yield; for (let k = 0; k < 3; k++) from = numbers(bytes, from, rows, turn, 1 / 4096, B * 4, b * 4 + k); }
     for (let k = 0; k < 3; k++) from = numbers(bytes, from, rows, hips, 1 / 4000, 3, k);
-    for (let i = 0; i < turn.length; i += 4) turn[i + 3] = Math.sqrt(Math.max(0, 1 - turn[i] ** 2 - turn[i + 1] ** 2 - turn[i + 2] ** 2));
+    for (let i = 0; i < turn.length; i += 4) { if (!(i % 65536)) yield; turn[i + 3] = Math.sqrt(Math.max(0, 1 - turn[i] ** 2 - turn[i + 1] ** 2 - turn[i + 2] ** 2)); }
     sexes[sex] = { turn, hips };
   }
   const columns = [], at = {}; // each movement stands in one column
   for (const id of Object.keys(skeletons)) at[id] = list.map(([, n]) => { let c = columns.findIndex(used => used + n <= TALL); if (c < 0) c = columns.push(0) - 1; const y = columns[c]; columns[c] += n; return [c * W, y]; });
-  const width = columns.length * W, data = new Uint16Array(width * TALL * 4), half = DataUtils.toHalfFloat, spine = bones.indexOf('chest'), neck = bones.indexOf('neck');
+  const width = columns.length * W, data = new Uint16Array(width * TALL * 4), half = DataUtils.toHalfFloat, spine = bones.indexOf('chest') * 3, neck = bones.indexOf('neck') * 3;
+  // Plain numbers instead of lists: this is done for 27 bones in some 20,000 pictures. A turn is x y z w; to turn a way: way + 2 * cross(xyz, cross(xyz, way) + w * way).
+  const place = new Float64Array(B * 3), last = new Float64Array(B * 4);
   for (const [id, { moves: sex, joints }] of Object.entries(skeletons)) {
-    const { turn, hips } = sexes[sex], size = joints[0][1] / skeletons[sex].joints[0][1], place = joints.map(() => [0, 0, 0]);
-    list.forEach(([first, n], m) => {
-      const [x0, y0] = at[id][m], before = joints.map(() => null);
+    const { turn, hips } = sexes[sex], size = joints[0][1] / skeletons[sex].joints[0][1], joint = Float64Array.from(joints.flat());
+    for (let m = 0; m < list.length; m++) {
+      const [first, n] = list[m], [x0, y0] = at[id][m];
       for (let i = 0; i < n; i++) {
-        const to = ((y0 + i) * width + x0) * 4, put = (k, v) => { for (let c = 0; c < 4; c++) data[to + k * 4 + c] = half(v[c]); };
+        if (!(i % 16)) yield;
+        const to = ((y0 + i) * width + x0) * 4;
         for (let b = 0; b < B; b++) {
-          const o = ((first + i) * B + b) * 4, p = parents[b]; let q = [turn[o], turn[o + 1], turn[o + 2], turn[o + 3]];
-          if (before[b] && q[0] * before[b][0] + q[1] * before[b][1] + q[2] * before[b][2] + q[3] * before[b][3] < 0) q = q.map(v => -v);
-          if (p < 0) place[b] = [0, 1, 2].map(k => hips[(first + i) * 3 + k] * size);
-          else { const way = turned(before[p], joints[b].map((v, k) => v - joints[p][k])); place[b] = way.map((v, k) => v + place[p][k]); }
-          before[b] = q;
-          const back = turned(q, joints[b]), t = [0, 1, 2].map(k => (place[b][k] - back[k]) / 2);
-          put(b * 2, q); put(b * 2 + 1, times([...t, 0], q));
+          const o = ((first + i) * B + b) * 4, p = parents[b], j = b * 3, l = b * 4, d = to + b * 8; let q0 = turn[o], q1 = turn[o + 1], q2 = turn[o + 2], q3 = turn[o + 3];
+          if (i && q0 * last[l] + q1 * last[l + 1] + q2 * last[l + 2] + q3 * last[l + 3] < 0) { q0 = -q0; q1 = -q1; q2 = -q2; q3 = -q3; }
+          if (p < 0) for (let k = 0; k < 3; k++) place[j + k] = hips[(first + i) * 3 + k] * size;
+          else {
+            const u = p * 4, h = p * 3, r0 = last[u], r1 = last[u + 1], r2 = last[u + 2], r3 = last[u + 3], x = joint[j] - joint[h], y = joint[j + 1] - joint[h + 1], z = joint[j + 2] - joint[h + 2], a = 2 * (r1 * z - r2 * y), e = 2 * (r2 * x - r0 * z), c = 2 * (r0 * y - r1 * x);
+            place[j] = x + r3 * a + r1 * c - r2 * e + place[h]; place[j + 1] = y + r3 * e + r2 * a - r0 * c + place[h + 1]; place[j + 2] = z + r3 * c + r0 * e - r1 * a + place[h + 2];
+          }
+          last[l] = q0; last[l + 1] = q1; last[l + 2] = q2; last[l + 3] = q3;
+          const x = joint[j], y = joint[j + 1], z = joint[j + 2], a = 2 * (q1 * z - q2 * y), e = 2 * (q2 * x - q0 * z), c = 2 * (q0 * y - q1 * x);
+          const t0 = (place[j] - (x + q3 * a + q1 * c - q2 * e)) / 2, t1 = (place[j + 1] - (y + q3 * e + q2 * a - q0 * c)) / 2, t2 = (place[j + 2] - (z + q3 * c + q0 * e - q1 * a)) / 2;
+          data[d] = half(q0); data[d + 1] = half(q1); data[d + 2] = half(q2); data[d + 3] = half(q3);
+          data[d + 4] = half(t0 * q3 + t1 * q2 - t2 * q1); data[d + 5] = half(t1 * q3 - t0 * q2 + t2 * q0); data[d + 6] = half(t2 * q3 + t0 * q1 - t1 * q0); data[d + 7] = half(-t0 * q0 - t1 * q1 - t2 * q2);
         }
-        put(B * 2, [...place[spine], 0]); put(B * 2 + 1, [...place[neck], 0]);
+        const d = to + B * 8; for (let k = 0; k < 3; k++) { data[d + k] = half(place[spine + k]); data[d + 4 + k] = half(place[neck + k]); }
       }
-    });
+    }
   }
   return { width, height: TALL, data, at };
 }

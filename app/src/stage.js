@@ -139,6 +139,8 @@ export function createStage(canvas, scenery) {
       const { group, done } = rehearsal(model, kinds);
       try { await renderer.prepare(group); } finally { done(); }
     },
+    /** Makes the shaders of a room, and of the car in it, while the car still stands on its track. Resolves to the room. */
+    async furnish(next) { await renderer.furnish(next.scene, car.group); return next; },
     /** Puts the car into a room, from shop/room.js, or with nothing back onto its track. */
     stand(next) {
       if (next === room) return;

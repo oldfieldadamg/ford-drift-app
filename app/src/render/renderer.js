@@ -2,6 +2,7 @@
 import { BackSide, Color, CustomToneMapping, DirectionalLight, FogExp2, HemisphereLight, LinearMipmapLinearFilter, Mesh, OneFactor, OneMinusSrcAlphaFactor, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Scene, ShaderChunk, ShaderMaterial, SphereGeometry, SRGBColorSpace, Vector2, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget } from 'three';
 import { grain } from '../world/grain.js';
 import { AIR } from '../world/air.js';
+import { nextPicture } from '../core/pieces.js';
 import { createGlow } from './glow.js';
 import { createProbe } from './probe.js';
 import { createRush } from './rush.js';
@@ -79,8 +80,8 @@ export function createRenderer(canvas) {
   sun.shadow.normalBias = 0.6;
   sun.shadow.radius = 2;
   scene.add(sun, sun.target, around);
-  const probe = createProbe(gl), between = new WebGLRenderTarget(1, 1), beside = gl.extensions.has('KHR_parallel_shader_compile'); // beside: the browser says when a shader is ready, without stopping for it
-  let open, farthest = 30000, dome, mirror, real, before = false, room, clouds, skyNow, sinceDrawn = 0; // clouds: from clouds.js, once they are wanted. room: a scene of its own in place of the track, see shop/room.js
+  const maker = new PMREMGenerator(gl), probe = createProbe(gl, maker), between = new WebGLRenderTarget(1, 1), beside = gl.extensions.has('KHR_parallel_shader_compile'); // beside: the browser says when a shader is ready, without stopping for it
+  let open, farthest = 30000, dome, mirrored, mirror, real, before = false, room, clouds, skyNow, sinceDrawn = 0; // clouds: from clouds.js, once they are wanted. room: a scene of its own in place of the track, see shop/room.js
   // The driver's cabin has a scene of its own, drawn over the first one with the same light.
   const cabin = new Scene(), cabinSun = new DirectionalLight(0xffffff, sun.intensity), cabinSky = new HemisphereLight(0xffffff, 0xffffff, around.intensity), behind = new PerspectiveCamera(20, 1, 5, 9000), count = { draws: 0, triangles: 0 };
   cabin.add(cabinSun, cabinSun.target, cabinSky);
@@ -127,22 +128,22 @@ export function createRenderer(canvas) {
     cabinSky.groundColor.copy(around.groundColor);
     skyNow = sky;
     clouds?.sky(sky, toSun, [camera.position.x, camera.position.z]);
-    if (dome) { scene.remove(dome); dome.geometry.dispose(); dome.material.dispose(); }
+    const old = [dome, mirrored].filter(Boolean); // thrown away at the end: three.js would throw their shaders away with them and make them again
+    if (dome) scene.remove(dome);
     dome = skyDome(sky, toSun, clouds);
     dome.frustumCulled = false;
     dome.renderOrder = 3; // after the scenery, so that only the sky that is seen is worked out
     scene.add(dome);
     // Reflections: a small copy of the sky with dark ground under it.
-    const small = new Scene(), copy = skyDome({ ...sky, fog: sky.fog.map((v, i) => v * 0.2 + sky.ambGnd[i] * 0.6) }, toSun, clouds, true), maker = new PMREMGenerator(gl);
+    const small = new Scene(), copy = skyDome({ ...sky, fog: sky.fog.map((v, i) => v * 0.2 + sky.ambGnd[i] * 0.6) }, toSun, clouds, true);
     copy.scale.setScalar(0.01);
     small.add(copy);
     mirror?.dispose();
     real?.dispose();
     real = undefined;
     mirror = maker.fromScene(small, 0, 0.1, 200);
-    maker.dispose();
-    copy.geometry.dispose();
-    copy.material.dispose();
+    mirrored = copy;
+    for (const o of old) { o.geometry.dispose(); o.material.dispose(); }
     return mirror.texture;
   }
 
@@ -177,6 +178,29 @@ export function createRenderer(canvas) {
   }
   new ResizeObserver(() => { if (fit() && last) picture.draw(...last); }).observe(canvas); // also while the game is paused and draws nothing by itself
 
+  /** Makes the shaders of everything in a group, for the screen or for pictures in between, and rests after every few milliseconds of it: so a loading bar moves and a run goes on. An iPhone stops for each shader where it is first asked about, so that is done here too, one by one. told(share): how far it is. light: the scene whose lights fall on it. */
+  async function make(group, target = null, told = () => {}, light = room ? room.scene : scene) {
+    const all = [], waiting = new Set();
+    group.traverse(o => { if (o.material) all.push(o); });
+    let from = performance.now();
+    const rest = async () => { if (performance.now() - from > 8) { await nextPicture(); from = performance.now(); } };
+    for (const [i, o] of all.entries()) {
+      told(i / all.length);
+      const one = { traverse: f => f(o), traverseVisible() {} }, was = gl.getRenderTarget();
+      gl.setRenderTarget(target); gl.compile(one, camera, light); gl.setRenderTarget(was);
+      for (const m of [o.material].flat()) for (const p of gl.properties.get(m).programs?.values() || []) if (!made.has(p)) { made.add(p); waiting.add(p); if (!beside) use(p); }
+      await rest();
+    }
+    for (const p of waiting) {
+      for (let k = 0; beside && k < 300 && gl.info.programs.includes(p) && !p.isReady(); k++) { await nextPicture(); from = performance.now(); }
+      if (gl.info.programs.includes(p)) use(p);
+      await rest();
+    }
+    // The next track or car mostly wants the same ones: three.js would throw away each that nothing uses for a moment.
+    for (const p of gl.info.programs) if (!kept.has(p) && gl.info.programs.length < 250) { kept.add(p); p.usedTimes++; }
+  }
+  const kept = new WeakSet(), made = new WeakSet(), use = p => { p.getUniforms(); gl.state.useProgram(p.program); gl.getContext().getError(); }; // the shaders that have been waited for; some graphics cards finish one only when it is first used
+
   let asked = false, SHARE, LEAST;
   function load() {
     if (asked) return;
@@ -205,7 +229,7 @@ export function createRenderer(canvas) {
     ride: null, // how the camera travels, for the streaks of speed: see aim() in rush.js
     rebuild: false, // draw fewer pixels and gather a sharp picture from the last ones
     early: null, // (gl, camera, width, height of the picture): called before each picture, for what makes pictures of its own
-    gl, scene, cabin, setSky, lookAround, dim, set contrast(v) { if (v !== contrast) { contrast = v; balance(); } },
+    gl, maker, scene, cabin, setSky, lookAround, dim, set contrast(v) { if (v !== contrast) { contrast = v; balance(); } },
     /** next: a room that everything is drawn in from now on, with its own light, or nothing for the track. */
     enter(next) { room = next; },
     get aspect() { return camera.aspect; },
@@ -273,34 +297,30 @@ export function createRenderer(canvas) {
     /** Small pictures of something beside each other, for what is far away. count: how many, across: in a row, wide and high: of one in pixels. each(k) gets the next one ready. Returns what they were drawn into. */
     async sheet(mesh, camera, { count: all, across, wide, high }, each) {
       const target = new WebGLRenderTarget(across * wide, Math.ceil(all / across) * high, { minFilter: LinearMipmapLinearFilter, generateMipmaps: false }), alone = new Scene().add(mesh), before = gl.getClearColor(new Color()), alpha = gl.getClearAlpha();
+      await make(alone, target, undefined, alone);
       for (let k = 0; k < all;) {
+        const from = performance.now();
         gl.setRenderTarget(target);
         if (!k) { gl.setClearColor(0x000000, 0); gl.clear(); gl.setClearColor(before, alpha); }
         gl.autoClear = gl.shadowMap.autoUpdate = false;
-        for (const end = Math.min(all, k + across); k < end; k++) {
+        for (const end = Math.min(all, k + across); k < end && performance.now() - from < 6; k++) {
           each(k);
           target.viewport.set(k % across * wide, Math.floor(k / across) * high, wide, high); target.scissor.copy(target.viewport); target.scissorTest = true;
           target.texture.generateMipmaps = k === all - 1;
           gl.setRenderTarget(target); gl.render(alone, camera);
         }
         gl.autoClear = gl.shadowMap.autoUpdate = true; gl.setRenderTarget(null);
-        await new Promise(done => setTimeout(done, 16)); // the game goes on meanwhile
+        await nextPicture(); // the game goes on meanwhile
       }
       alone.remove(mesh);
       return target;
     },
     /** Prepares the shaders of everything in the scene, also of what is hidden (a ghost, flames), so that its first appearance does not hold up a run. */
-    warm() { gl.compile(scene, camera); },
-    /** The shaders of something that will be seen soon, made while the pictures go on. For the screen, and for pictures in between, such as what the floor of the shop mirrors. */
-    async prepare(group) {
-      if (!group.children.length) return;
-      for (const target of [null, between]) {
-        gl.setRenderTarget(target);
-        const made = beside ? gl.compileAsync(group, camera, room ? room.scene : scene) : gl.compile(group, camera, room ? room.scene : scene); // asks for all of them at once
-        gl.setRenderTarget(null);
-        await (beside ? made : new Promise(done => setTimeout(done, 50)));
-      }
-    },
+    warm: told => make(scene, null, told),
+    /** The same for something that will be seen soon, while the pictures go on. In the shop also for the picture that its floor mirrors. */
+    async prepare(group) { await make(group); if (room) await make(group, between); },
+    /** Before enter(): what a room and the car in it need, on the screen and in the picture that its floor mirrors. */
+    async furnish(next, group) { await make(next, null, undefined, next); await make(group, null, undefined, next); await make(group, between, undefined, next); },
     get info() { return { ...count, share: rebuild && picture.rebuild && Math.max(LEAST, SHARE * ratio / most) ** 2, geometries: gl.info.memory.geometries, textures: gl.info.memory.textures }; },
   };
   fit();
