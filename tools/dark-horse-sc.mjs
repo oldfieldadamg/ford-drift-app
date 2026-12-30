@@ -18,7 +18,7 @@ const meta = JSON.parse(fs.readFileSync(at(`${FROM}.json`), 'utf8')), file = gun
 const parts = meta.parts.filter(p => !isLamps(p.name)).map(p => readPart(buffer, p)).map(p => {
   const number = +p.name.slice(-1), wheel = meta.wheels[number];
   if (p.name === 'body') return darkHorseSC(p);
-  const front = wheel.x > 0, size = { half: wheel.width / 2, side: Math.sign(wheel.z), disc: DISC[front ? 0 : 1], front };
-  return p.name.startsWith('cal') ? greenCaliper(p, size) : carbonWheel(p, { ...size, rim: (front ? 0.77 : 0.755) * wheel.r });
+  const front = wheel.x > 0, size = { half: wheel.width / 2, side: Math.sign(wheel.z), disc: DISC[front ? 0 : 1], front, rim: (front ? 0.77 : 0.755) * wheel.r };
+  return (p.name.startsWith('cal') ? greenCaliper : carbonWheel)(p, size);
 });
 writeCar('mustang', { dims: meta.dims, wheels: meta.wheels, parts: parts.map(p => lighter(p, LIMITS[p.name] || LIMITS.other, MeshoptSimplifier)).map(p => (p.name === 'body' ? evenPaint(p, { reach: 0.8, near: 10, rounds: 3, fine: (x, y) => x < -18 && y > 10 }) : p)) });
