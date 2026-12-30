@@ -10,8 +10,10 @@ A race driver with a closed helmet, a three-layer suit, gloves and boots. Seen i
 | `look.js` | designs, visors, colors, the first outfit, and `outfit()`, which cleans a saved one (`save.outfit`; `save.driver` is the player's name) |
 | `figure.js` | the driver as things to draw, in three views: `seat`, `car`, `stand` |
 | `body.js` | the skeleton: turning joints, reaching with an arm or leg, bending fingers |
-| `grip.js` | finds the rim of a steering wheel from its shape (`findRim`), and how a hand closes around a rim of that thickness |
-| `hands.js` | both hands on the wheel: they go with it, take a new hold one after the other, and let it run through when it spins faster than hands can follow |
+| `grip.js` | finds the rim of a steering wheel from its shape (`findRim`), how a hand closes around a rim of that thickness, straight or aslant, and draws a rim for a wheel that has none (`rimShape`) |
+| `hands.js` | both hands: how each lies on the rim so that its wrist stays straight, and when it goes along, takes a new hold or lets the wheel run through. Two styles, `race` and `drift` (`STYLES`) |
+| `pulling.js` | when a hand goes to the handbrake in a drift, pulls it and comes back |
+| `handbrake.js` | the drift handbrake: where it stands in each car (`CONSOLES`), how it moves, what it looks like |
 | `levers.js` | the gear lever of each manual car: where its knob and boot are, its gate, and how it moves in the cabin's model |
 | `shifting.js` | when the hand goes to the lever, takes it through the gate and comes back, and when the clutch is down |
 | `room.js` | how far the door is from the driver at every place, read off the cabin, so that no elbow goes through it |
@@ -34,14 +36,48 @@ What we looked at: photos of FIA suits, gloves and helmets for where seams, stre
 ## In a car
 
 - `cockpit.js` reads the rim off the wheel of whatever car it shows, so a player's own car gets hands too. Then the body moves up to 20 cm forward or back until the arms are bent. If an arm is still too short, the shoulder comes forward.
-- The hands hold the wheel at a quarter to three, as race drivers are taught, a little higher where a spoke is in the way.
-- A hand goes with the wheel as far as the arm reaches, at most 112 degrees, then lets go and takes it again in a third of a second. Never both at once. On a long way it passes in front of the spokes and not around the rim, or the arm would go through the door. In a long bend, once the wheel turns slowly, a hand that is more than 54 degrees from its place goes back there; on a straight already one that is 23 degrees off, such as the hand that came back from the gear lever in a bend.
+- How the hands hold and turn the wheel: "Hands like real drivers'" below.
+- When a hand takes a new hold it passes in front of the spokes and not around the rim, or the arm would go through the door. On a straight a hand that is 23 degrees off its place goes back there, such as the one that came back from the gear lever in a bend.
 - The elbow looks for the best place at every moment (`clearOf()` in `hands.js`): out of the door, off the thighs and the chest, near where it hangs by itself, and turned outwards when a hand is on top of the wheel, so that the forearm is not wrung.
 - **A sleeve looks torn when the forearm is wrung.** The suit was made in one pose, so the elbow has to bend around the same axis of the upper arm as there (`hingesOf()` and `reach()` in `body.js`). Turning bones by the shortest way does not do that by itself and wrung the forearm by up to 126 degrees; now it stays within about 85, and about 3 with the wheel straight.
 - The thumb lies along the side of the rim that faces the driver and follows its curve (`arc()` in `pose.py`).
 - The boots stand on the floor of the car: a ray straight down through the cabin. Where a cushion would hide the thighs (the Bronco's), the legs start higher (`cushionOver()` in `feet.js`).
 - From outside, eyes, rim and roof come from `app/data/driver/seats.json`, which `node tools/driver/seats.mjs` reads out of the cockpits. **A new car, or a change to a cabin, needs a run of it.** The F1 car's place is measured by hand there (`PLACES`), leaning back 26 degrees. Only cars with windows one can look through show a driver, and none of a player's own.
 - Rivals, ghosts and the tandem car have no driver yet.
+
+## Hands like real drivers'
+
+Adam, Dec 30: "Make sure to compare them to real driving positions in race cars and I need separate hand movements for drifting, it's a much different style for that study a lot of drifting hand movements", and "The wrists look turned out at an awkward angle on the steering wheel".
+
+**The wrists.** The rim used to lie straight across the palm. Then the wrist has to bend 26 to 50 degrees towards the little finger to point the fingers around it. Real hands let the rim run diagonally, from the root of the index finger to the heel of the hand. So `pose.py` works out a second grip for each thickness, aslant (`hand.slanted` in `driver.json`), and `grasp()` looks at every moment for the slant and the roll around the rim at which the wrist is easiest: a little bent back (7 degrees) and towards the little finger (6), as at rest. A hand that goes far over the top or down the side does not hold tightly any more but turns on the rim (`PIVOT`), as in the films. Bent sideways now: 1 to 15 degrees with the wheel straight, at most 13 with it turned by 90 (it was 40).
+
+**The seat.** What race schools and makers say, beside ours, measured on the driver seen from outside:
+
+| | Real | Ours before | Ours now |
+|---|---|---|---|
+| Hands | at 9 and 3 [1, 2, 3] | 9 and 3, a little higher where a spoke is in the way | the same |
+| Elbows (180 is straight) | clearly bent [2]; about 45 degrees away from straight at the furthest [3], 90 to 100 in the drift cars we saw [6] | 103 to 148 | 93 to 122, most 105 |
+| Backrest | 100 to 110 degrees [1] | 107 | 107; GT 116, GT40 123, F1 133, which one lies in |
+| Knees | bent with the pedal down [1, 2] | 120 | 120 |
+| Eyes | over the wheel | below its top in three cars | 2 to 15 cm over it (C8 30) |
+
+The driver sat too low in the Mach 1, the GTD and the Bronco because `seats.mjs` had taken the headrest for the roof. From the cockpit the camera stays where v4.8 had it; only the body moves.
+
+**Racing.** From the in-car film of a race in a Lamborghini Super Trofeo [7]: both hands stay at 9 and 3, the arms cross up to 90 degrees and more, and neither lets go. So does ours, up to 112 degrees or as far as the arm reaches (the Bronco's wheel is too high for that). Only beyond does one hand after the other take a new hold.
+
+**Drifting.** From in-car films of professionals, frame by frame [4, 5, 6]:
+
+- The hand away from the handbrake leads. It goes along for 200 degrees and more, over the top and down the other side, in 0.3 to 0.6 s; ours up to 200.
+- Going back, it lets go for a moment, the wheel runs back by itself, and the hand catches it again at 7 or 8 o'clock. Ours lets go for at most 0.3 s, 1 to 6% of a run.
+- The other hand goes to a tall handbrake beside the wheel, pulls, and stays there while the wheel still flies, so the first one steers alone.
+- With both hands at the wheel they go hand over hand. In a steady slide the leading hand rests near 12 or 1 o'clock.
+- When the wheel spins faster than about 14 radians a second, it runs through the open hand.
+
+`STYLES.drift` has these as numbers, `work.drift` (the modes Drift and Tandem) switches it on. Two hands never land on each other (`WIDTH`), and crossed arms keep further apart (`CROSSED`).
+
+**The handbrake.** A tall lever of our own on the console, drawn from the cockpit in Drift and Tandem only (3 draws), because professional drift cars have one and the cars' own levers lie too low to be reached in time. It is an own choice, not part of the car. A tap is pulled in full even if the game's handbrake is already off again; the physics do not wait for the hand. From outside the hand moves as well, without the lever. **A new car needs a line in `CONSOLES`**: how far the console is below the middle of the wheel. Trucks and the F1 car have none and keep both hands on the wheel.
+
+Sources: [1] Fanatec, "Best seat position for GT sim racing". [2] Mazda Motorsports, Engineering Tip 12. [3] HP Academy, Race Driving Fundamentals, "Ergonomics and driving position". [4] Matt Field at Laguna Seca, youtube.com/watch?v=s15gIDF1T3o. [5] Alex Gritti, drift battle, youtube.com/watch?v=4OGiBoHn9YA. [6] Kevin O'Connell, SR20 car from the side, youtube.com/watch?v=7gp6gPStVW4, and Formula Drift Japan on board, youtube.com/watch?v=GjDxWlk_HYo. [7] David Hodge Jr., Lamborghini Super Trofeo at Watkins Glen, youtube.com/watch?v=6TWN9UEi84g. The films were only looked at; no picture of them is in the repo.
 
 ## Changing gear
 
@@ -71,7 +107,7 @@ The start download grows by 12 KB, to 3.039 MB. The GT40 on Haruna in a race tak
 
 ## After a change
 
-    node --test app/test/driver.test.js
+    node --test app/test/driver.test.js app/test/driving-hands.test.js
     node tools/drive-next.mjs cockpit --car=ford_gt40_1968 --jobs=1
     node tools/drive-next.mjs menu --only=visit
 
