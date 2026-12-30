@@ -128,7 +128,7 @@ export function createRider(raw) {
     /** Whether one can look through the curtain airbag, from outside. */
     set clear(on) { const m = curtain.mesh.material; if (m.transparent !== on) { m.transparent = on; m.opacity = on ? 0.28 : 1; m.depthWrite = !on; m.needsUpdate = true; } },
     /** Its round bodies where they are now, for what gives way around it: press() of car.js. */
-    bulk() { return all = bulk(matrices, sunk.value, all); },
+    bulk() { return all = bulk(matrices, sunk.value, new Set(ride.away[k].map(i => ride.owner[i])), all); },
     /** Where the frames of both seats are now, 24 numbers for seat() of car.js. */
     seats() { return ride.seat[k].map((_, i) => mix(ride.seat, i) + (i % 12 > 8 ? shift[i % 12 - 9] : 0)); },
     /** A new ride, or none. v: the car's speed before the crash. */

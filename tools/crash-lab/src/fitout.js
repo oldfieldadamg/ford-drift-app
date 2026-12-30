@@ -32,7 +32,7 @@ export function fitOut(raw, cab, extra) {
     for (let i = 0; i < n; i++) { const p = i * 3, key = Math.round((pos[p] + 4) * 4000) * 4e9 + Math.round((pos[p + 1] + 4) * 4000) * 63245 + Math.round((pos[p + 2] + 4) * 4000), j = seen.get(key); if (j === undefined) seen.set(key, i); else up[find(i)] = find(j); }
     for (let t = 0; t < raw.idx.length; t += 3) { const a = find(raw.idx[t]); up[find(raw.idx[t + 1])] = a; up[find(raw.idx[t + 2])] = a; }
     const [[x0, y0, z0], [x1, y1, z1]] = box.seat, boxes = [box.seat, box.wheel, [[-x1, y0, z0], [-x0, y1, z1]]], fits = boxes.map(() => new Uint8Array(n).fill(1)); for (let i = 0; i < n; i++) { const r = find(i); boxes.forEach(([lo, hi], k) => { if (fits[k][r]) for (let a = 0; a < 3; a++) if (pos[i * 3 + a] < lo[a] || pos[i * 3 + a] > hi[a]) { fits[k][r] = 0; break; } }); }
-    for (let i = 0; i < n; i++) { const r = find(i); held[i] = fits[0][r] ? SEAT : fits[1][r] ? COLUMN : fits[2][r] ? FAR : BODY; }
+    for (let i = 0; i < n; i++) { const r = find(i); held[i] = fits[1][r] ? COLUMN : fits[0][r] ? SEAT : fits[2][r] ? FAR : BODY; }
     if (cab.raised) { // the headrest; its posts stay in the backrest
       const [up1, on] = pulledUp(cab), from = cab.seat.head[0][1] - 0.04, low = new Float32Array(n).fill(9), high = new Float32Array(n).fill(-9), y = i => raw.pos[i * 3 + 1]; for (let i = 0; i < n; i++) if (held[i] === SEAT) { const r = find(i); low[r] = Math.min(low[r], y(i)); high[r] = Math.max(high[r], y(i)); }
       for (let i = 0; i < n; i++) if (held[i] === SEAT) { const r = find(i); if (low[r] > from && (high[r] - low[r] > 0.08 || y(i) > (low[r] + high[r]) / 2)) { pos[i * 3 + 1] += up1; pos[i * 3 + 2] += on; } }
