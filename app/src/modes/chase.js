@@ -16,6 +16,7 @@ export const CHASE = {
   brave: 0.2,          // share of speed: how much faster than its plan it tries to go while it follows. The plan is careful, and they went there before it
   pull: 2.8,           // 1/s: how firmly it closes a gap or opens one
   door: 0.5,           // of a car's length: it never comes further forward than their door
+  wall: 0.8,           // m: where a wall stands outside the corner it keeps at least this far inside the line, however wide the player goes
   drop: 0.125,         // of its grip: how hard it drops back before a change of direction
   close: 0.18,         // of its grip: it never comes nearer so fast that it would need more than this to stop coming
   swerve: 0.4,         // of its grip: if braking alone would take more than this, it steers round them as well
@@ -109,7 +110,8 @@ export function driveChase(sim, c, line, b, { plan, quick: swift, most }, mu, dt
   b.keepsV += ((b.keeps - was) / dt - b.keepsV) * Math.min(1, dt / 0.08);
   // Where on the road: where the player drove, a little further inside.
   const look = b.s + b.v * 0.45, i = lineAt(line, Math.min(look, me.s)).i, trail = look < me.s && !Number.isNaN(me.sides[i]) ? me.sides[i] : me.off + me.offV * clamp((look - me.s) / Math.max(me.v, 30), 0, 0.4), edge = 3 + reaches(b.car, b.copy), at = (v, room = edge) => onRoad(line, look, v, room), soonAt = v => [1.4, 1.1, 0.8, 0.45].reduce((to, h) => { const can = onRoad(line, b.s + b.v * h, to, edge), slack = 0.5 * M * (h - 0.45); return clamp(to, can - slack, can + slack); }, v); // where the road gets narrow it is over in time
-  let to = soonAt(trail * w + side * w), quick = 2.6 + w;
+  const next = lineAt(line, b.s + b.v * 0.5), inside = v => (!line.tight?.[next.i] ? v : next.k < 0 ? Math.min(v, -CHASE.wall * M) : Math.max(v, CHASE.wall * M));
+  let to = soonAt(inside(trail * w + side * w)), quick = 2.6 + w;
   // Speed: by its plan, or as fast as the player went there, who has the same car.
   const pace = 1 + CHASE.brave * w * (1 - late), may = (s, t) => { const p = lineAt(line, s), theirs = s < me.s ? me.paces[p.i] * 1.03 : 0; return Math.min(speedAt(line, most, s).v, Math.max(theirs, lerp(speedAt(line, plan, s).v, speedAt(line, swift, s).v, late) * pace)); };
   // And behind them the gap closes to what it wants without overshooting, like a door with a good damper.
@@ -158,6 +160,6 @@ export function driveChase(sim, c, line, b, { plan, quick: swift, most }, mu, dt
   drive(b, aims(b, line, {
     speed: (s, t) => Math.max(0, Math.min(speed(s, t), b.v + a * t)), grip: g, side: () => to, hurry: quick,
     angle: (s, t) => { const p = lineAt(line, s), can = holds(b.v, p.k, mu), theirs = clamp(me.beta + me.betaV * Math.min(t, 0.3), -CHASE.steep, CHASE.steep); return lerp(lerp(p.angle * 0.6 * can, theirs, copies * w), p.angle * CATCH * can, late) * set; },
-    other: close ? other : undefined, room: room * 0.6, exact: 1 + w,
+    other: close ? other : undefined, room, exact: 1 + w,
   }), dt);
 }

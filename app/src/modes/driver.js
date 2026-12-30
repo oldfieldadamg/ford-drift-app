@@ -10,7 +10,7 @@ export const DRIVER = {
   every: 1 / 30,             // s between two decisions
   at: [0.16, 0.32, 0.52, 0.76], // s ahead: where they check how it would turn out
   turns: 0.2,                // s: the first move lasts this long, the second to the end
-  off: 0.3, pace: 1.4, angle: 0.1, air: 0.25, wall: 0.1, // what counts as one mistake: m beside the line, m/s, radians, m too close to the other car, m nearer to a wall than `clear`
+  off: 0.3, pace: 1.4, angle: 0.1, air: 0.15, wall: 0.1, // what counts as one mistake: m beside the line, m/s, radians, m too close to the other car, m nearer to a wall than `clear`
   clear: 0.25,
   swing: 0.7,                // radians/s at the end
   lost: 12,                  // above this sum of mistakes they think of other moves as well
