@@ -15,6 +15,7 @@
 .panel h3 { grid-column: 1 / -1; margin: 4px 0 0; font-size: 12px; font-weight: 800; letter-spacing: .08em; color: var(--al); text-align: start; }
 #fps { position: fixed; left: 0; top: 0; z-index: 7; padding: 1px 8px; border-radius: 6px; background: rgba(0,0,0,.7); font: 700 12px/1.6 ui-monospace, Menlo, Consolas, monospace; white-space: pre; pointer-events: none; }
 #fps:empty { display: none; }
+.phonetest { position: fixed; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 7; transform: translateX(-50%); font-size: 13px; letter-spacing: .06em; color: #fff; text-shadow: 0 1px 3px #000, 0 0 8px #000; white-space: nowrap; pointer-events: none; }
 .touchui #shade { background: rgb(var(--ink)/.9); }
 @media (max-height: 500px) { .panel { width: min(760px, 100%); gap: 8px; } .panel strong { font-size: 20px; } .panel button.main { min-height: 46px; } .panel [data-panel=buttons] { grid-template-columns: repeat(5, 1fr); } .panel button { font-size: 12px; letter-spacing: 0; } }
 @media (max-width: 420px) { .panel [data-panel=buttons] { grid-template-columns: repeat(2, 1fr); } }

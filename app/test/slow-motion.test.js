@@ -17,17 +17,20 @@ test('slow motion after a drift turns evenly from picture to picture', () => {
   sim.start({ car: 'mustang', track: 'depot', mode: 'drift' });
   const driver = createDrifter(sim);
   for (let k = 0; k < 30 * 120; k++) { sim.step(1 / 120, driver.input(1 / 120)); rec.add(readPose(sim.state), sim.state, sim.clutch); }
-  const { film } = rec, show = createPlayback(film), from = film.seconds - LAST, camera = [], car = [];
-  for (let t = from; t < film.seconds; t += SLOW * PICTURE) {
-    const { pose } = show.show(t), { eye, target } = framed(SHOTS[0], 0.5, { ...pose, a: steady(film.frames, t * RATE) }, { len: 52, h: 14 }, box, screen);
-    camera.push(Math.atan2(target[2] - eye[2], target[0] - eye[0]) * DEG);
-    car.push(pose.a * DEG);
+  const { film } = rec, show = createPlayback(film);
+  for (const back of [0, 3, 7, 10]) { // the run may end anywhere in a slide
+    const end = film.seconds - back, frames = film.frames.slice(0, Math.round(end * RATE) + 1), from = end - LAST, camera = [], car = [];
+    for (let t = from; t < end; t += SLOW * PICTURE) {
+      const { pose } = show.show(t), { eye, target } = framed(SHOTS[0], 0.5, { ...pose, a: steady(frames, t * RATE) }, { len: 52, h: 14 }, box, screen);
+      camera.push(Math.atan2(target[2] - eye[2], target[0] - eye[0]) * DEG);
+      car.push(pose.a * DEG);
+    }
+    const speeds = list => list.slice(1).map((v, i) => { const d = v - list[i]; return d - 360 * Math.round(d / 360); });
+    const jerk = list => { const v = speeds(list); return Math.max(...v.slice(1).map((w, i) => Math.abs(w - v[i]))); };
+    const quick = Math.max(...speeds(camera).map(Math.abs));
+    console.log(`the camera turns up to ${quick.toFixed(2)} degrees a picture, unevenly by ${jerk(camera).toFixed(3)}, the car by ${jerk(car).toFixed(3)}`);
+    assert.ok(quick > 0.1, 'it goes along with the car');
+    assert.ok(jerk(camera) < 0.05, `the camera jumps by ${jerk(camera)} degrees`);
+    assert.ok(jerk(car) < 0.15, `the car jumps by ${jerk(car)} degrees`);
   }
-  const speeds = list => list.slice(1).map((v, i) => { const d = v - list[i]; return d - 360 * Math.round(d / 360); });
-  const jerk = list => { const v = speeds(list); return Math.max(...v.slice(1).map((w, i) => Math.abs(w - v[i]))); };
-  const quick = Math.max(...speeds(camera).map(Math.abs));
-  console.log(`the camera turns up to ${quick.toFixed(2)} degrees a picture, unevenly by ${jerk(camera).toFixed(3)}, the car by ${jerk(car).toFixed(3)}`);
-  assert.ok(quick > 0.1, 'it goes along with the car');
-  assert.ok(jerk(camera) < 0.1, `the camera jumps by ${jerk(camera)} degrees`);
-  assert.ok(jerk(car) < 0.15, `the car jumps by ${jerk(car)} degrees`);
 });

@@ -48,7 +48,7 @@ export function carLimits(sim, c, T) {
   const mean = i => { const l = gain[Math.min(i, gain.length - 1)]; return l ? Math.max(0, l.reduce((a, b) => a + b, 0) / l.length) : 0; };
   const most = dirt ? dirtGrip(sim, car, P, gS) * V4P_G / V4PU : Infinity; // loose ground holds a tyre as hard in every direction
   return {
-    top,
+    top, still: dirt ? most : fit * latLimit(car, P, gS, 0) / V4PU, // still: sideways without downforce. Only that share grows in a dip and shrinks on a crest
     side: table(top, v => Math.min(dirt ? most : fit * latLimit(car, P, gS, v * V4PU) / V4PU, Math.max(10, turns(v) * v))),
     brake: table(top, v => Math.min(most, v4pBrakeU(sim, null, car, v, 1, 0, loose * (dirt ? 1 : v26Grip(sim, c, true, false))) * (P.bbk || 1) * stops * (dirt ? 1 : aidsOf(sim, car)?.abs ? ABS : LOCKED))),
     gas: table(top, v => Math.min(most, c.v4p ? mean(Math.floor(v / STEP)) : P.power * clamp(1 - v / P.maxSpeed, 0, 1))),
@@ -57,7 +57,7 @@ export function carLimits(sim, c, T) {
 
 /** The most speed at each point of the line that still lets the car brake for everything ahead. slope: height gained per length. */
 export function safeSpeeds(T, line, can, slope) {
-  const { ds, kap } = line, ground = lineGround(T), n = kap.length, v = new Float32Array(n), side = ground ? (i, u) => ground.side(i, u, read(can.side, u)) : (i, u) => read(can.side, u);
+  const { ds, kap } = line, ground = lineGround(T), n = kap.length, v = new Float32Array(n), side = ground ? (i, u) => ground.side(i, u, read(can.side, u), can.still) : (i, u) => read(can.side, u);
   for (let i = 0; i < n; i++) {
     const k = Math.abs(kap[i]), fits = u => u * u * k <= USE * side(i, u);
     let lo = 20, hi = can.top;
