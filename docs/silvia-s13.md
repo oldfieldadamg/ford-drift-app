@@ -41,7 +41,7 @@ Gauges: `cockpit/gauge-silvia.js`, see `docs/gauges.md`.
 | Differential of the K's | viscous limited slip | [viva-alfa.com](https://www.viva-alfa.com/nissan-silvia-s13-s14-s15-complete-guide/) |
 | Room inside | 1,650 x 1,430 mm | [221616.com](https://221616.com/catalog/nissan/silvia/198805_199310/1507208/) |
 
-**Estimates**, because nothing was found: quarter mile 14.8 s, 53% of the weight in front, springs, bars, camber, tire pressures, noise in the cabin, and how strongly the viscous differential couples (`viscous` in `physics/chassis.js`).
+**Estimates**, because nothing was found: quarter mile 14.8 s, 53% of the weight in front, springs, bars, camber of the first version (Nissan's own figures since Dec 30, `docs/vehicle-specs.md`), noise in the cabin, and how strongly the viscous differential couples (`viscous` in `physics/chassis.js`).
 
 **Known difference:** cars for Japan are held at 180 km/h (112 mph), and the speedometer ends there. Ours runs to 143 mph, as published for the free car; the needle stays at the end.
 

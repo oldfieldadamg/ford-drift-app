@@ -23,7 +23,7 @@ export const STOCK = {
   chevrolet_corvette_c8: { unit: 10.84, front: [245, 35, 19, 8.5], back: [305, 30, 20, 11] },
   porsche_911_gt3rs_992_2023: { unit: 10, front: [275, 35, 20, 10], back: [335, 30, 21, 13] },
   porsche_911_turbo_s_2021: { unit: 10.17, front: [255, 35, 20, 9], back: [315, 30, 21, 11.5] },
-  toyota_ae86_trueno: { unit: 10.85, front: [195, 60, 14, 7], back: [195, 60, 14, 7] },
+  toyota_ae86_trueno: { unit: 10.85, front: [185, 60, 14, 5.5], back: [185, 60, 14, 5.5] },
   bmw_525i_e34_1990: { unit: 10.17, front: [205, 65, 15, 7], back: [205, 65, 15, 7] },
   toyota_ae86_trueno_coupe_beams: { unit: 10.17, front: [195, 60, 14, 8], back: [195, 60, 14, 8] },
   nissan_silvia_s13_1992: { unit: 10.17, front: [205, 60, 15, 6], back: [205, 60, 15, 6] },

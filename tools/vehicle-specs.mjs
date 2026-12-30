@@ -9,12 +9,12 @@ const args = process.argv.slice(2), write = args.includes('--write'), only = arg
 const one = v => (typeof v === 'number' ? String(+v.toFixed(Math.abs(v) < 20 ? 2 : Math.abs(v) < 200 ? 1 : 0)) : v), show = v => (v == null ? '' : Array.isArray(v) ? v.map(x => Math.round(x)).join(', ') : one(v));
 const US = { mm: v => `${(v / 25.4).toFixed(1)} in`, kg: v => `${Math.round(v / 0.45359237).toLocaleString('en-US')} lb` };
 const both = (v, unit, key) => (v == null ? '' : `${show(v)}${unit && !Array.isArray(v) ? ` ${unit}` : ''}${typeof v === 'number' && US[unit] && !/offset|bolt/i.test(key) ? ` (${US[unit](v)})` : ''}`);
-const WORDS = { ok: 'matches', off: '**DIFFERS**', known: 'differs', listed: 'not used by the game', missing: 'no published figure found' };
+const WORDS = { ok: 'matches', off: '**DIFFERS**', known: 'differs', listed: 'not used by the game', missing: 'no published figure found' }; // a note in real-cars.json says what the game goes by instead
 const ids = Object.keys(real.cars).filter(id => !only || id.includes(only) || real.cars[id].name.toLowerCase().includes(only.toLowerCase()));
 if (!ids.length) throw new Error(`No car with "${only}". There are: ${Object.keys(real.cars).join(', ')}`);
 
 const link = s => { const at = real.sources[s], url = at.match(/https?:\/\/\S+/)?.[0]; return at === url ? `<${url}>` : at.replace(url, `<${url}>`); };
-const state = r => WORDS[r.state] + (r.why ? `: ${r.why}` : '');
+const state = r => WORDS[r.state] + (r.why ? `: ${r.why}` : '') + (r.note ? `; ${r.note}` : '');
 const page = id => {
   const { name, engine, from, note } = real.cars[id], rows = compare(id), t = tests(id);
   return [`## ${name}`, '', `${engine}. In the game: \`${id}\`.${note ? ` ${note}` : ''}`, '', '| | Real car | Game | |', '|---|---|---|---|',

@@ -23,12 +23,14 @@ const numbers = b => Object.fromEntries(Object.entries(b).filter(([, v]) => ['nu
 const spare = (P, { gm, track }) => { if (gm.mode === 'drift' || track === 'offroad' || !P) return P; const { grip: _, yawResp: __, ...rest } = P; return rest; };
 const NEWER = ['mustang', 'f150_raptor_r'], REWORDED = [...NEWER, 'ford_gt_2017', 'toyota_ae86_trueno']; // braking tests found since v4.8; and cars whose sources are told more exactly
 const REAL = ['mustang', 'ford_mustang_mach1_2021', 'ford_gt_2017', 'chevrolet_corvette_c8', 'f150_raptor_r']; // real gears since v4.8, and the Raptor R is the truck of 2024: its times may move a little, the published ones beside them may not
+/** These drive with their published weight now (realWeight() in drivetrain.js), and what goes with it. */
+const WEIGHED = ['mustang', 'ford_gt_2017', 'f150_raptor_r', 'toyota_ae86_trueno', 'redbull_rb22_2026'], light = (id, P) => { if (!P || !WEIGHED.includes(id)) return P; return Object.fromEntries(Object.entries(P).filter(([k]) => !['mass', 'power', 'brake', 'grip', 'yawResp'].includes(k))); };
 const noAids = (id, P) => (P && id === 'toyota_ae86_trueno' ? { ...P, stability: 0 } : P); // an old car has no stability control
 test('a save from v4.8 gives the same numbers, tunes and words for every car', () => {
   for (const want of live.menu) {
     const sim = make(want.save), { garage, tuning } = sim;
     Object.assign(sim.save.gmTune, want.save.gmTune); // 5.1 starts every race type on its own mode once
-    assert.deepEqual(spare(plain(numbers(sim.params)), want.save), spare(noAids(want.save.car, plain(want.P, want.save.up)), want.save), `${want.name}: physics numbers`);
+    assert.deepEqual(light(want.save.car, spare(plain(numbers(sim.params)), want.save)), light(want.save.car, spare(noAids(want.save.car, plain(want.P, want.save.up)), want.save)), `${want.name}: physics numbers`);
     if (!want.save.up) assert.equal(garage.cars().find(c => c.id === want.save.car).line, want.line.replace('700 hp · AWD · Off-roader', '720 hp · AWD · Off-roader'), want.name);
     const shown = 'grip' in spare({ grip: 1 }, want.save) ? 3 : 2;
     if (!want.save.up) assert.deepEqual(garage.figures().slice(1, shown).map(f => f[0]), want.figures.slice(1, shown), want.name); // the first is the real power now
@@ -48,7 +50,7 @@ test('a save from v4.8 gives the same numbers, tunes and words for every car', (
     }
     if (want.save.car === 'redbull_rb22_2026' && want.save.track === 'offroad') continue; // it cannot go there, and v4.8 left its tune alone
     tuning.use(tuning.starts().find(s => s.id === (want.save.track === 'offroad' ? 'offroad' : want.save.gm.mode)).chosen);
-    assert.deepEqual(spare(plain(numbers(sim.params)), want.save), spare(noAids(want.save.car, plain(want.used, want.save.up)), want.save), `${want.name}: on its drive mode`);
+    assert.deepEqual(light(want.save.car, spare(plain(numbers(sim.params)), want.save)), light(want.save.car, spare(noAids(want.save.car, plain(want.used, want.save.up)), want.save)), `${want.name}: on its drive mode`);
     assert.deepEqual(sim.save.tuneTag, renamed(want.tags), want.name);
     assert.deepEqual(sim.save.myTune, want.kept, want.name);
   }
