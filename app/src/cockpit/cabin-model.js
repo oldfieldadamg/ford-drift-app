@@ -31,8 +31,11 @@ function caster(cabin, part) {
 export function createCabins(kinds, { hasCabin = () => false, loadCabin } = {}) {
   const files = new Map(); // id: the loaded file, or undefined while it is on its way
   let cloth, race, screen;
-  const fine = ({ meta }) => (meta.race ? race ? undefined : import('../render/race-cloth.js').then(m => m.raceMaterials(kinds[PLAIN])).then(m => { race = m; }) : cloth ? undefined : import('../render/cloth.js').then(m => m.clothMaterial(kinds[PLAIN])).then(m => { cloth = m; }));
+  const fine = ({ meta }) => (meta.race ? race ? undefined : import('../render/race-cloth.js').then(m => m.raceMaterials(kinds[PLAIN])).then(m => { race = m; }) : cloth ? undefined : soft());
+  const soft = () => import('../render/cloth.js').then(m => m.clothMaterial(kinds[PLAIN])).then(m => { cloth = m; });
   return {
+    /** The material of leather and suede, for the interiors drawn by hand; nothing without a connection. */
+    cloth: () => (cloth ? Promise.resolve() : Promise.resolve().then(soft).catch(e => console.info(e))).then(() => cloth),
     has: hasCabin,
     /** The file of this car's cabin if it is here. Asks for it if not. */
     get(id) {
