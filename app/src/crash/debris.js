@@ -82,13 +82,14 @@ export function debris(car, film, bend, { size = 0.014, seed = 5 } = {}) {
   function burst(id, b, t, hit) {
     const { v } = speedAt(b.mid, b.group, t), center = hit || bend.place(...b.mid, b.group), clumps = Array.from({ length: 40 }, () => ({ v: ball(0.7), late: rnd() ** 3 * 0.09, w: ball(7), whole: rnd() < 0.35 }));
     const thick = Math.min(b.box[3] - b.box[0], b.box[4] - b.box[1], b.box[5] - b.box[2]); void thick;
-    const { idx, pos, part } = car; let left = 0; const side = Math.sign(b.mid[0]) * (Math.abs(b.mid[0]) > 0.3 ? 1 : 0);
+    const { idx, pos, part } = car, before = list.length; let left = 0; const side = Math.sign(b.mid[0]) * (Math.abs(b.mid[0]) > 0.3 ? 1 : 0);
     for (let k = 0; k < idx.length; k += 3) {
       if (part[idx[k]] !== id) continue;
       const [A, B, C] = [0, 1, 2].map(j => [0, 1, 2].map(a => pos[idx[k + j] * 3 + a])), u = B.map((q, i) => q - A[i]), w2 = C.map((q, i) => q - A[i]), nn = [u[1] * w2[2] - u[2] * w2[1], u[2] * w2[0] - u[0] * w2[2], u[0] * w2[1] - u[1] * w2[0]], area = Math.hypot(...nn) / 2; left += area / (size * size) / (car.single ? 1 : 2); // the coupe's file has both faces of a pane
       while (left >= 1) { left--; let [a, c] = [rnd(), rnd()]; if (a + c > 1) { a = 1 - a; c = 1 - c; } const at = A.map((q, i) => q + u[i] * a + w2[i] * c), p = bend.place(...at, b.group), l = area * 2 || 1, n = nn.map(q => q / l), clump = clumps[Math.floor((at[0] * 1.7 + at[1] * 5.3 + at[2] * 4.1 + 20) * 3.1) % 40], o = ball(clump.whole ? 0.12 : 0.55), far = Math.hypot(...p.map((q, i) => q - center[i]));
         const away = side * (0.35 + rnd() * 0.9), push = hit ? 1.4 * Math.exp(-far * 3) : 0; launch(p, [v[0] + clump.v[0] + o[0] + away, v[1] * 0.8 + clump.v[1] * 0.6 + o[1], v[2] + clump.v[2] + o[2] + push * side], t + far / 1500 + clump.late + rnd() * 0.012, [size * (0.75 + rnd() * 0.45), size * (0.75 + rnd() * 0.45), 0.0038], TINT.glass, true, clump.whole ? clump.w : ball(28), n, false, t); }
     }
+    if (b.name === 'FL Door Glass') for (let k = before; k < list.length; k++) list[k].door = true; // the lab leaves the driver's window out when one looks in
   }
   /** The whole way of a piece, as up to three arcs and its place of rest. */
   function launch(p, v, t0, s, tint, clear, spin, n, inside, seen = t0) {

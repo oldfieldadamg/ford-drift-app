@@ -5,6 +5,15 @@ import { GLASS, LACQUER, LENS, METAL } from '../../../app/src/crash/car-file.js'
 import { createMould } from '../../../app/src/crash/mould.js';
 import { SQUASH, hard } from './things.js';
 
+/** What the dummy pushes in: rods from a to b, in the world, with their radius in uRodA.w. uRodB.w: 0 nothing; 1 a knee with its shin, which shoves the dash (what lies ahead of uFront.w) toward the front, uFront.xyz; 2 a hand, which dents the body; 3 the head, which dents the seat as well. */
+export const RODS = 5;
+const DENT = `
+uniform vec4 uRodA[${RODS}], uRodB[${RODS}], uFront;
+vec3 dent(vec3 p, float held, float z) { for (int i = 0; i < ${RODS}; i++) {
+  float how = uRodB[i].w, r = uRodA[i].w; if (how < 0.5 || held > (how > 2.5 ? 1.5 : 0.5)) continue; vec3 a = uRodA[i].xyz, ab = uRodB[i].xyz - a, d = p - a, f = uFront.xyz;
+  if (how < 1.5) { if (z < uFront.w) continue; vec3 e = ab - f * dot(ab, f), q = d - f * dot(d, f); float h = clamp(dot(q, e) / max(dot(e, e), 1e-6), 0.0, 1.0), l = length(q - e * h); if (l < r) { float s = dot(a + ab * h - p, f) + sqrt(r * r - l * l); if (s > 0.0 && s < 0.24) p += f * s; } continue; }
+  d -= ab * clamp(dot(d, ab) / max(dot(ab, ab), 1e-6), 0.0, 1.0); float l = length(d); if (l < r) p += d / max(l, 1e-4) * (r - l); } return p; }`;
+
 // Creases that are finer than the corners of the model, and paint that cracks off on them.
 const CREASED = `#include <normal_fragment_maps>
 { float amp = 0.017 * smoothstep(0.08, 0.6, vStrain); if (amp > 0.0004) {
@@ -39,7 +48,7 @@ float cracks(vec3 p, float t) {
 /** plan: its line in plans.js. */
 export function createCar(car, plan) {
   const { to } = createMould(car, plan), TARGETS = targets(to);
-  const cut = { value: new Vector4(0, 0, 0, -99) }, stroke = { value: new Vector3() }, uniforms = { uBend: { value: null }, uStrain: { value: null }, uCut: cut, uStroke: stroke, ...hard }, geometry = new BufferGeometry(), n = car.count, linear = Uint16Array.from({ length: 256 }, (_, i) => Math.round((i / 255) ** 2.2 * 65535)), rough = [0.42, 0.62, 0.34, 0.05, 0.12, 0.86, 0.95], metal = [0, 0, 0.9, 0, 0, 0, 0];
+  const cut = { value: new Vector4(0, 0, 0, -99) }, stroke = { value: new Vector3() }, uniforms = { uBend: { value: null }, uStrain: { value: null }, uCut: cut, uStroke: stroke, uRodA: { value: Array.from({ length: RODS }, () => new Vector4()) }, uRodB: { value: Array.from({ length: RODS }, () => new Vector4()) }, uFront: { value: new Vector4() }, ...hard }, geometry = new BufferGeometry(), n = car.count, linear = Uint16Array.from({ length: 256 }, (_, i) => Math.round((i / 255) ** 2.2 * 65535)), rough = [0.42, 0.62, 0.34, 0.05, 0.12, 0.86, 0.95], metal = [0, 0, 0.9, 0, 0, 0, 0];
   geometry.setAttribute('position', new BufferAttribute(car.pos, 3)); geometry.setAttribute('normal', new BufferAttribute(car.nor, 3, true)); geometry.setAttribute('color', new BufferAttribute(Uint16Array.from(car.col, v => linear[v]), 3, true));
   geometry.setAttribute('aKind', new BufferAttribute(Uint8Array.from({ length: n * 2 }, (_, i) => Math.round((i % 2 ? metal : rough)[car.kind[i >> 1]] * 255)), 2, true));
   geometry.setAttribute('aHeld', new BufferAttribute(car.held || new Uint8Array(n), 1));
@@ -51,8 +60,8 @@ export function createCar(car, plan) {
     material.onBeforeCompile = s => {
       Object.assign(s.uniforms, uniforms);
       const flat = material.isMeshDepthMaterial; // it has no directions of its own
-      s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute float aHeld; varying float vHeld; uniform vec3 uStroke;\n${BEND_HEAD}\n${SQUASH}\n${kinds ? 'attribute vec2 aKind; varying vec2 vKind;' : ''}`)
-        .replace('#include <beginnormal_vertex>', flat ? '' : `#include <beginnormal_vertex>\n${BEND_NORMAL}`).replace('#include <begin_vertex>', `#include <begin_vertex>\n${flat ? 'vec3 objectNormal = vec3(normal);\n' + BEND_NORMAL : ''}\n${BEND_POINT.replaceAll('position', '(position - uStroke * step(1.5, aHeld))')}\nvHeld = aHeld;${kinds ? '\nvKind = aKind;' : ''}`);
+      s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute float aHeld; varying float vHeld; uniform vec3 uStroke;\n${BEND_HEAD}\n${SQUASH}\n${DENT}\n${kinds ? 'attribute vec2 aKind; varying vec2 vKind;' : ''}`)
+        .replace('#include <beginnormal_vertex>', flat ? '' : `#include <beginnormal_vertex>\n${BEND_NORMAL}`).replace('#include <begin_vertex>', `#include <begin_vertex>\n${flat ? 'vec3 objectNormal = vec3(normal);\n' + BEND_NORMAL : ''}\n${BEND_POINT.replaceAll('position', '(position - uStroke * step(1.5, aHeld))')}\nvHeld = aHeld; transformed = dent(transformed, aHeld, position.z);${kinds ? '\nvKind = aKind;' : ''}`);
       s.fragmentShader = s.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (vHeld < 0.5 && vRest.x > uCut.x && vRest.y < uCut.w && vRest.z > uCut.y && vRest.z < uCut.z) discard;').replace('#include <common>', `#include <common>\nuniform vec4 uCut; varying float vHeld, vStrain, vCrack; varying vec3 vRest; ${kinds ? 'varying vec2 vKind;' : ''}\n${BEND_HEAD.slice(BEND_HEAD.indexOf('float hash3('))}\n${marked ? 'varying vec3 vFace;' + TARGETS : ''}${cracked ? CRACKS : ''}`);
       if (creased) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', CREASED);
       if (marked) { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vFace;').replace('#include <beginnormal_vertex>', 'vFace = normal;\n#include <beginnormal_vertex>'); s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\nmarks(vRest, vFace, diffuseColor.rgb); { float bare = smoothstep(0.55, 0.8, fold(vRest * 1.9) * 0.5 + 0.42 * smoothstep(0.35, 1.2, vStrain)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.16, 0.165), bare * 0.8 * smoothstep(0.3, 0.6, vStrain)); }${car.single ? '\nif (!gl_FrontFacing) diffuseColor.rgb = vec3(0.018, 0.019, 0.021);' : ''}`); } // panels with one face: their back is in the shade of the body
@@ -76,6 +85,8 @@ export function createCar(car, plan) {
     group, uniforms, to, get bend() { return bend; },
     /** Leaves out the driver's door and all beside it, so that one can look in: [from x outward, from z, to z, below y]. Nothing: the whole car. */
     open(box) { cut.value.set(...(box || [0, 0, 0, -99])); },
+    /** What the dummy pushes in: [{ a, b, r, how }], as RODS says; front: toward the front of the car, from: where the dash begins. */
+    press(list, front, from) { if (front) uniforms.uFront.value.set(...front, from); for (let i = 0; i < RODS; i++) { const q = list[i]; uniforms.uRodB.value[i].w = q ? q.how : 0; if (q) { uniforms.uRodA.value[i].set(...q.a, q.r); uniforms.uRodB.value[i].set(...q.b, q.how); } } },
     /** The steering column pushed in: m, along the car's axes. */
     push(x, y, z) { stroke.value.set(x, y, z); },
     /** A new film: the car hangs on its points from now on. */

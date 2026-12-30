@@ -22,7 +22,7 @@ export const STUFF = {
 
 /**
  * hip: where the hip point is before the dummy sinks in; lean: of pelvis and chest, degrees; soles: how steep the feet stand, degrees: heels on the floor, toes on the slope in front of it; apart: how far the knees lean outward; wheel: middle, axis toward the driver, radius of the rim, tube; set: how far its column is pulled up and out, m.
- * slid: how far the seat is set lower and forward for the dummy, m, as testers do. belt: where the webbing comes from (ring), is latched (buckle) and ends (end). cut: what the lab leaves out to look in: from x outward, from z, to z, below y; board: where its camera on the passenger's side is. modern: pretensioner and load limiter, airbag, knee padding.
+ * slid: how far the seat is set lower and forward for the dummy, m, as testers do. belt: where the webbing comes from (ring), is latched (buckle) and ends (end). edge, sides: how far the drawn seat reaches to the side and above the line of its cushion, where the lap belt runs around it. cut: what the lab leaves out to look in: from x outward, from z, to z, below y; board: where its camera on the passenger's side is. modern: pretensioner and load limiter, airbag, knee padding.
  */
 export const CABINS = {
   coupe: {
@@ -31,7 +31,7 @@ export const CABINS = {
     seat: { wide: 0.24, pan: [[-0.27, 0.45], [0.18, 0.485]], back: [[-0.265, 0.45], [-0.42, 0.85], [-0.47, 1.0]], head: [[-0.515, 1.0], [-0.545, 1.14]] },
     fixed: [['oldDash', 0.36, [[0.42, 0.93], [0.43, 0.62]]], ['oldBolster', 0.30, [[0.43, 0.62], [0.52, 0.55]]], ['floor', 0.25, [[-0.25, 0.23], [0.47, 0.23]]], ['floor', 0.25, [[0.47, 0.23], [0.76, 0.48]]], ['roof', 0.3, [[0.1, 1.265], [-0.6, 1.285]]], ['glass', 0.5, [[0.75, 0.92], [0.13, 1.255]]]],
     door: { x: 0.655, top: 0.84, low: 0.35, z: [-0.55, 0.45] }, rail: { x: 0.56, y: 1.2, z: [-0.6, 0.1] }, pillar: { x: 0.64, z: -0.60, y: [0.7, 1.22] },
-    cut: [0.52, -0.72, 0.74, 1.17], board: [-0.42, 1.10, 0.36], belt: { ring: [0.645, 1.13, -0.63], buckle: [0.115, 0.43, -0.17], end: [0.60, 0.31, -0.26] }, modern: false,
+    edge: 0.25, sides: 0.05, cut: [0.52, -0.72, 0.74, 1.17], board: [-0.50, 1.12, 0.22], belt: { ring: [0.645, 1.13, -0.63], buckle: [0.115, 0.43, -0.17], end: [0.60, 0.31, -0.26] }, modern: false,
   },
   mustang: {
     x: 0.35, slid: [0.085, -0.015], hip: [0.57, -0.255], lean: [23, 20], soles: 25, floor: 0.27,
@@ -39,7 +39,7 @@ export const CABINS = {
     seat: { wide: 0.25, pan: [[-0.44, 0.50], [0.03, 0.545]], back: [[-0.425, 0.5], [-0.52, 0.97]], head: [[-0.525, 0.99], [-0.535, 1.13]] },
     fixed: [['dash', 0.36, [[0.36, 0.95], [0.27, 0.80], [0.28, 0.65]]], ['bolster', 0.30, [[0.29, 0.65], [0.42, 0.48]]], ['floor', 0.25, [[-0.42, 0.27], [0.50, 0.27]]], ['floor', 0.25, [[0.50, 0.27], [0.80, 0.52]]], ['roof', 0.3, [[0.05, 1.32], [-0.65, 1.345]]], ['glass', 0.55, [[0.73, 1.03], [0.10, 1.33]]]],
     door: { x: 0.70, top: 0.93, low: 0.38, z: [-0.62, 0.42] }, rail: { x: 0.58, y: 1.28, z: [-0.65, 0.05] }, pillar: { x: 0.72, z: -0.66, y: [0.8, 1.3] },
-    cut: [0.56, -0.80, 0.80, 1.27], board: [-0.36, 1.12, 0.40], belt: { ring: [0.70, 1.17, -0.66], buckle: [0.10, 0.48, -0.33], end: [0.62, 0.35, -0.42] }, modern: true,
+    edge: 0.215, cut: [0.56, -0.80, 0.80, 1.27], board: [-0.52, 1.14, 0.18], belt: { ring: [0.70, 1.17, -0.66], buckle: [0.10, 0.48, -0.33], end: [0.62, 0.35, -0.42] }, modern: true,
   },
   ford_gt_2017: {
     x: 0.263, slid: [0.065, 0.05], hip: [0.31, -0.145], lean: [28, 30], soles: 35, floor: 0.12, built: true,
@@ -47,7 +47,7 @@ export const CABINS = {
     seat: { wide: 0.215, pan: [[-0.27, 0.215], [0.20, 0.29]], back: [[-0.265, 0.215], [-0.47, 0.62], [-0.50, 0.76]], head: [[-0.505, 0.76], [-0.515, 0.92]] },
     fixed: [['dash', 0.36, [[0.62, 0.78], [0.55, 0.66], [0.56, 0.55]]], ['bolster', 0.28, [[0.56, 0.55], [0.68, 0.46]]], ['floor', 0.22, [[-0.35, 0.12], [0.70, 0.12]]], ['floor', 0.22, [[0.70, 0.12], [0.96, 0.42]]], ['roof', 0.28, [[0.35, 1.045], [-0.5, 1.055]]], ['glass', 0.5, [[1.05, 0.80], [0.40, 1.05]]]],
     door: { x: 0.60, top: 0.75, low: 0.25, z: [-0.42, 0.75] }, rail: { x: 0.47, y: 0.99, z: [-0.42, 0.42] }, pillar: { x: 0.60, z: -0.50, y: [0.6, 0.98] },
-    cut: [0.44, -0.62, 0.95, 0.99], board: [-0.36, 0.86, 0.52], belt: { ring: [0.50, 0.86, -0.50], buckle: [0.03, 0.22, -0.17], end: [0.49, 0.17, -0.25] }, modern: true,
+    edge: 0.265, sides: 0.10, cut: [0.44, -0.62, 0.95, 0.99], board: [-0.44, 0.88, 0.36], belt: { ring: [0.50, 0.86, -0.50], buckle: [0.03, 0.22, -0.17], end: [0.49, 0.17, -0.25] }, modern: true,
   },
   f150_raptor_r: {
     x: 0.43, slid: [0.04, 0.02], hip: [1.185, 0.32], lean: [21, 19], soles: 30, floor: 0.78,
@@ -55,7 +55,7 @@ export const CABINS = {
     seat: { wide: 0.26, pan: [[0.18, 1.115], [0.62, 1.165]], back: [[0.185, 1.11], [0.03, 1.62]], head: [[0.03, 1.64], [0.02, 1.78]] },
     fixed: [['dash', 0.40, [[1.02, 1.62], [0.93, 1.50], [0.92, 1.33]]], ['bolster', 0.32, [[0.92, 1.33], [1.03, 1.15]]], ['floor', 0.27, [[0.10, 0.78], [1.02, 0.78]]], ['floor', 0.27, [[1.02, 0.78], [1.30, 1.05]]], ['roof', 0.35, [[0.7, 1.96], [-0.1, 1.98]]], ['glass', 0.6, [[1.30, 1.52], [0.72, 1.94]]]],
     door: { x: 0.77, top: 1.33, low: 0.85, z: [0.0, 1.02] }, rail: { x: 0.66, y: 1.86, z: [0.0, 0.65] }, pillar: { x: 0.79, z: -0.04, y: [1.25, 1.88] },
-    cut: [0.66, -0.20, 1.20, 1.84], board: [-0.50, 1.72, 0.92], belt: { ring: [0.77, 1.76, -0.05], buckle: [0.18, 1.08, 0.28], end: [0.71, 0.91, 0.18] }, modern: true,
+    edge: 0.22, cut: [0.66, -0.20, 1.20, 1.84], board: [-0.56, 1.74, 0.80], belt: { ring: [0.77, 1.76, -0.05], buckle: [0.18, 1.08, 0.28], end: [0.71, 0.91, 0.18] }, modern: true,
   },
 };
 

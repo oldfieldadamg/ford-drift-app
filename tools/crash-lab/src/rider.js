@@ -2,6 +2,7 @@
 import { BufferAttribute, BufferGeometry, Color, CylinderGeometry, DoubleSide, Group, Matrix4, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, Quaternion, TorusGeometry, Vector3 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { BAG } from '../../../app/src/crash/dummy/bag.js';
+import { seatAt } from '../../../app/src/crash/dummy/cabins.js';
 import { WEB } from '../../../app/src/crash/dummy/belt.js';
 import { WEBS } from '../../../app/src/crash/dummy/ride.js';
 import { SKIN, outside } from '../../../app/src/crash/dummy/skin.js';
@@ -72,10 +73,12 @@ export function createRider(raw) {
   const mix = (l, i) => { const a = l[k], b = l[Math.min(k + 1, l.length - 1)]; return a[i] + (b[i] - a[i]) * f; };
 
   /** A band of webbing along n points; which way is off the dummy follows from what is under it. sign: whether its marks count from the first point or from the last, which is at the buckle. */
-  function band(c, at, sign) {
+  function band(c, at, sign, edge) {
     const n = c.h, P = new Float64Array(n * 3), U = new Float64Array(n * 3); for (let i = 0; i < n; i++) for (let a = 0; a < 3; a++) P[i * 3 + a] = mix(ride.web, at + i * 3 + a) + shift[a];
     for (let i = 1; i < n - 1; i++) { let near = 0.09; for (const h of forBelt) { const d = from(h, P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); if (d < near) { near = d; U.set(o, i * 3); } } }
     let known = -1; for (let i = 0; i < n; i++) if (U[i * 3] || U[i * 3 + 1] || U[i * 3 + 2]) { if (known < 0) for (let j = 0; j < i; j++) for (let a = 0; a < 3; a++) U[j * 3 + a] = U[i * 3 + a]; known = i; } else if (known >= 0) for (let a = 0; a < 3; a++) U[i * 3 + a] = U[known * 3 + a];
+    // the lap belt runs around the edge of the cushion, not through it
+    if (edge) for (let i = n >> 1; i < n; i++) { const c = [0, 1, 2].map(a => P[i * 3 + a] - edge.o[a]), [x, y, z] = [edge.x, edge.y, edge.z].map(e => c[0] * e[0] + c[1] * e[1] + c[2] * e[2]), top = edge.top(z), k2 = Math.max(0, Math.min(1, (top + 0.07 - y) / 0.07)), by = Math.max(0, edge.wide - x) * k2 * k2 * (3 - 2 * k2); if (by > 0) for (let a = 0; a < 3; a++) P[i * 3 + a] += edge.x[a] * by; }
     const far = [0]; for (let i = 1; i < n; i++) far.push(far[i - 1] + Math.hypot(P[i * 3] - P[i * 3 - 3], P[i * 3 + 1] - P[i * 3 - 2], P[i * 3 + 2] - P[i * 3 - 1])); const all = far[n - 1], B = new Float64Array(n * 3);
     for (let i = 0; i < n; i++) { const a = Math.max(0, i - 1) * 3, b = Math.min(n - 1, i + 1) * 3, tx = P[b] - P[a], ty = P[b + 1] - P[a + 1], tz = P[b + 2] - P[a + 2]; let ux = 0, uy = 0, uz = 0; for (let j = Math.max(0, i - 2); j <= Math.min(n - 1, i + 2); j++) { ux += U[j * 3]; uy += U[j * 3 + 1]; uz += U[j * 3 + 2]; } let bx = ty * uz - tz * uy, by = tz * ux - tx * uz, bz = tx * uy - ty * ux; const l = Math.hypot(bx, by, bz) || 1; B[i * 3] = bx / l; B[i * 3 + 1] = by / l; B[i * 3 + 2] = bz / l; }
     for (let i = 0; i < n; i++) for (let j = 0; j < ACROSS; j++) {
@@ -100,9 +103,9 @@ export function createRider(raw) {
   function blow() {
     const one = ride.bag[k], two = ride.bag[Math.min(k + 1, ride.bag.length - 1)]; if (!one || !two || two[0] <= 0.02) { pillow.mesh.visible = false; return; }
     const g = i => one[i] + (two[i] - one[i]) * f, first = one[0] <= 0.02, size = first ? two[0] * f : g(0), press = g(1), full = g(2), m = [0, 1, 2].map(a => (first ? two[3 + a] : g(3 + a)) + shift[a]), W = i => mix(ride.wheel, i), at = [1, 2, 3].map((i, a) => W(i) + shift[a]), ax = [4, 5, 6].map(W), sd = [7, 8, 9].map(W), vy = [ax[1] * sd[2] - ax[2] * sd[1], ax[2] * sd[0] - ax[0] * sd[2], ax[0] * sd[1] - ax[1] * sd[0]];
-    const { pos, w, h } = pillow, E = BAG.full, R = BAG.wide * size, D = BAG.deep * size, slack = Math.max(0, 1 - press / 5000) * 0.6 + Math.max(0, 1 - full) * 0.8, low = Math.max(0, 0.97 - full) * (press < 400 ? 1 : 0.3), tall = [], lift = [0, 1, 2].reduce((q3, a) => q3 + (m[a] - at[a]) * ax[a], 0);
+    const { pos, w, h } = pillow, E = BAG.full, R = BAG.wide * size, D = BAG.deep * size, slack = Math.min(1, Math.max(0, 1 - press / 5000) * 0.5 + Math.max(0, 1 - full) * 0.6), low = Math.max(0, 0.97 - full) * (press < 400 ? 1 : 0.3), tall = [], lift = [0, 1, 2].reduce((q3, a) => q3 + (m[a] - at[a]) * ax[a], 0);
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-      const y = Math.cos(Math.PI * j / (h - 1)), r = Math.sqrt(Math.max(0, 1 - y * y)), a = i / w * 2 * Math.PI, u = (r ** E + Math.abs(y) ** E) ** (-1 / E), fold = slack * 0.035 * size * (0.5 * Math.sin(a * 7 + y * 5) + 0.35 * Math.sin(a * 13 - y * 9 + 1.7) + 0.3 * Math.sin(y * 17 + a * 3)), A = r * Math.cos(a) * u * (R + fold), B = r * Math.sin(a) * u * (R + fold) - low * 0.10 * (1 + y) * R / BAG.wide, C = y * u * (D * (1 - low * 0.45) + fold * 0.7) - low * 0.4 * D, p = (j * w + i) * 3, off = lift + C, C2 = off > SEATED + 0.03 ? C : SEATED + 0.03 * Math.exp((off - SEATED - 0.03) / 0.03) - lift; // its back lies on the rim
+      const y = Math.cos(Math.PI * j / (h - 1)), r = Math.sqrt(Math.max(0, 1 - y * y)), a = i / w * 2 * Math.PI, u = (r ** E + Math.abs(y) ** E) ** (-1 / E), fold = slack * 0.035 * size * (0.55 * Math.sin(a * 4 + y * 3 + 0.6) + 0.35 * Math.sin(a * 7 - y * 5 + 1.7) + 0.2 * Math.sin(y * 9 + a * 2)), A = r * Math.cos(a) * u * (R + fold), B = r * Math.sin(a) * u * (R + fold) - low * 0.16 * (1 + y) * R / BAG.wide, C = y * u * (D * (1 - low * 0.45) + fold * 0.7) - low * 0.4 * D, p = (j * w + i) * 3, off = lift + C, C2 = off > SEATED + 0.03 ? C : SEATED + 0.03 * Math.exp((off - SEATED - 0.03) / 0.03) - lift; // its back lies on the rim
       for (let q2 = 0; q2 < 3; q2++) pos[p + q2] = m[q2] + sd[q2] * A + vy[q2] * B + ax[q2] * C2; tall[j * w + i] = C2 + lift - SEATED - 0.012;
     }
     dent(pillow, -ax[0], -ax[1], -ax[2], i => tall[i], near(...m, R * 1.1), 0.75); pillow.done();
@@ -119,6 +122,11 @@ export function createRider(raw) {
 
   return {
     group, parts, get ride() { return ride; },
+    /** What it pushes into the car: knees with their shins, hands, head. For press() of car.js. */
+    rods() {
+      if (!ride) return []; const at = (name, y, z = 0) => { const e = parts[name].matrix.elements; return [e[4] * y + e[8] * z + e[12], e[5] * y + e[9] * z + e[13], e[6] * y + e[10] * z + e[14]]; };
+      return [...['L', 'R'].flatMap(s => [{ a: at(`thigh${s}`, -0.2, 0.004), b: at(`shin${s}`, -0.12), r: 0.064, how: 1 }, { a: at(`hand${s}`, 0.0), b: at(`hand${s}`, -0.07), r: 0.045, how: 2 }]), { a: at('head', 0.034, -0.01), b: at('head', -0.02, 0.02), r: 0.094, how: 3 }];
+    },
     /** A new ride, or none. v: the car's speed before the crash. */
     wear(next, car) { ride = next; k = 0; group.visible = !!next; void car; },
     /** Lays all of it as it is at a time; place: where a spot of the car at rest is now. Returns how far the wheel is pushed in, m. */
@@ -128,7 +136,7 @@ export function createRider(raw) {
       ride.parts.forEach((name, i) => { const m = parts[name], p = i * 7; if (!m) return; v.set(...[0, 1, 2].map(a => A[p + a] + (B[p + a] - A[p + a]) * f + shift[a])); const s = A[p + 3] * B[p + 3] + A[p + 4] * B[p + 4] + A[p + 5] * B[p + 5] + A[p + 6] * B[p + 6] < 0 ? -1 : 1; q.set(...[3, 4, 5, 6].map(a => A[p + a] * (1 - f) + s * B[p + a] * f)).normalize(); m.matrix.compose(v, q, one); m.matrixWorldNeedsUpdate = true; });
       for (const m of [...belts.map(b => b.mesh), tail.mesh, buckle, hoop]) m.visible = ride.belted;
       if (ride.belted) {
-        const a = band(belts[0], 0, -1), b = band(belts[1], WEBS[0] * 3, 1), e = i => mix(ride.ends, i) + shift[i % 3], last = (a.n - 1) * 3, pull = [0, 1, 2].map(i => (a.P[last - 9 + i] - a.P[last + i]) * 0.7 + (b.P[9 + i] - b.P[i]) * 0.5); turnTo(buckle, [e(3), e(4), e(5)], [0, 1, 2].map(i => -a.B[last + i]), pull);
+        const a = band(belts[0], 0, -1), B0 = ride.body[k], seat = seatAt(cab), [p0, p1] = seat.pan, b = band(belts[1], WEBS[0] * 3, 1, { o: [0, 1, 2].map(i => mix(ride.body, i) + shift[i]), x: B0.slice(3, 6), y: B0.slice(6, 9), z: B0.slice(9, 12), wide: cab.x + (cab.edge || seat.wide), top: z => p0[1] + (p1[1] - p0[1]) * (z + cab.hip[1] - p0[0]) / (p1[0] - p0[0]) - cab.floor - 0.1 + (cab.sides || 0.02) }), e = i => mix(ride.ends, i) + shift[i % 3], last = (a.n - 1) * 3, pull = [0, 1, 2].map(i => (a.P[last - 9 + i] - a.P[last + i]) * 0.7 + (b.P[9 + i] - b.P[i]) * 0.5); turnTo(buckle, [e(3), e(4), e(5)], [0, 1, 2].map(i => -a.B[last + i]), pull);
         up.set(...place(cab.belt.ring[0], cab.belt.ring[1] - 0.6, cab.belt.ring[2])); const ring = [e(0), e(1), e(2)], side = [a.B[0], a.B[1], a.B[2]], floor = [up.x, up.y, up.z]; turnTo(hoop, ring, side, ring.map((c, i) => c - floor[i]));
         for (let i = 0; i < tail.h; i++) for (let j = 0; j < ACROSS; j++) for (let c = 0; c < 3; c++) tail.pos[(i * ACROSS + j) * 3 + c] = ring[c] + (floor[c] - ring[c]) * i / (tail.h - 1) + side[c] * (j / (ACROSS - 1) - 0.5) * WEB.wide; tail.done();
       }

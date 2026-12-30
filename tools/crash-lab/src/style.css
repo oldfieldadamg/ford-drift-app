@@ -49,3 +49,6 @@ dialog h2 { margin: 0 0 8px; font-size: 20px; font-weight: 400; color: #fff; } d
 #hurt table { flex: 1; border-collapse: collapse; } #hurt th { font-weight: 400; text-align: left; padding: 2px 0; } #hurt td { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; padding: 2px 0 2px 6px; } #hurt td:nth-child(2) { font-size: 14px; font-weight: 600; }
 #hurt ol { list-style: none; margin: 6px 0 0; padding: 0; } #hurt li { opacity: .45; } #hurt li.past { opacity: 1; color: #fff; } #hurt li span { display: inline-block; min-width: 46px; color: var(--soft); font-variant-numeric: tabular-nums; }
 @media (max-width: 640px), (max-height: 460px) { #which { display: flex; } #which button { padding: 0 8px; font-size: 13px; } #data[data-shows=driver] .of-car, #data[data-shows=car] .of-driver { display: none; } .of-driver { margin: 0; } #hurt svg, #hurt ol, #hurt td:nth-child(3), #chart2 { display: none; } #hurt th { padding: 0; } #hurt td { padding: 0 0 0 6px; } }
+#car { margin-right: 14px; }
+#data::before { content: ''; position: absolute; inset: -20px -40px -30px -60px; background: radial-gradient(closest-side, rgba(10, 12, 15, .62) 55%, transparent); z-index: -1; }
+@media (max-height: 860px) { #hurt ol { display: none; } }
