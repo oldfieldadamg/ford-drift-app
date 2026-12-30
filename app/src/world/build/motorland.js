@@ -70,9 +70,9 @@ export function siteOf(X) {
       const e = edgeAt(T, x, z); if (e < 5 || toLane(x, z) < LANE_HALF || toRoad(x, z) < ROAD_HALF + 12 || !within(x, z)) return undefined;
       const d = clamp(dry(x, z) * 1.2 - 0.42, 0, 1), low = Math.min(1, 0.4 + e / 80), wild = mown(x, z) ? 0 : clamp((e - 60) / 150, 0, 1) * (1 - d), tall = patches(x / 85, z / 85, 36);
       if (chance > 0.8 + 0.2 * wild) return undefined;
-      if (chance < 0.006 + 0.03 * wild) return { kind: 2, high: 2.5 + 2 * wild, tint: [1, 1, 1] };
-      if (chance < 0.02 + 0.14 * d + 0.06 * tall + 0.16 * wild) return { kind: 1, high: (2 + 1.6 * tall + 7 * wild) * low, tint: mix(tint(turf(x, z), 1.5), [0.72, 0.62, 0.36], 0.35 + 0.4 * d) };
-      return { kind: 0, high: (1.7 + 1.5 * tall + 6 * wild) * low, tint: tint(turf(x, z), 1.5) };
+      if (chance < 0.006 + 0.03 * wild) return { kind: 2, high: 2.5 + 2 * wild, tint: [0.72, 0.74, 0.62] };
+      if (chance < 0.02 + 0.14 * d + 0.06 * tall + 0.16 * wild) return { kind: 1, high: (2 + 1.6 * tall + 7 * wild) * low, tint: mix(tint(turf(x, z), 0.95), [0.5, 0.45, 0.25], 0.25 + 0.35 * d) };
+      return { kind: 0, high: (1.7 + 1.5 * tall + 6 * wild) * low, tint: tint(turf(x, z), 0.95) }; // hardly lighter than the ground, or the blades look like confetti
     },
   };
 }
