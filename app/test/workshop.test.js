@@ -79,7 +79,7 @@ test('a car of the game can be the start of an own one', () => {
   const file = finish(draft);
   assert.equal(file.perf.hp, 647);
   assert.equal(readCarFile(file).settings.mesh.wheels.length, 4);
-  assert.equal(modelOf(draft).meta.parts.reduce((s, p) => s + p.t, 0), data.models[id].parts.reduce((s, p) => s + p.t, 0));
+  assert.equal(modelOf(draft).meta.parts.reduce((s, p) => s + p.t, 0), data.models[id].parts.filter(p => !p.name.startsWith('lamps')).reduce((s, p) => s + p.t, 0)); // an own car has simple lamps
   draft.file.base.power += 50;
   assert.equal(finish(draft).perf, undefined, 'published times are for the car as it was');
   assert.equal(data.cars[id].name, 'Ford GT (2017)', 'the game\u2019s own stays as it is');

@@ -20,7 +20,7 @@ export function deviceFacts(page, gl) {
   const { navigator: n, screen: s } = page, more = gl?.getExtension('WEBGL_debug_renderer_info');
   return {
     browser: n.userAgent, window: `${page.innerWidth} x ${page.innerHeight}`, screen: `${s.width} x ${s.height}`, pixels: page.devicePixelRatio, touch: n.maxTouchPoints > 0, app: page.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || !!n.standalone,
-    cores: n.hardwareConcurrency, memory: n.deviceMemory, connected: n.onLine, graphics: gl && String(gl.getParameter(more ? more.UNMASKED_RENDERER_WEBGL : gl.RENDERER)), graphicsLost: gl?.isContextLost(),
+    lessMotion: page.matchMedia('(prefers-reduced-motion: reduce)').matches, cores: n.hardwareConcurrency, memory: n.deviceMemory, connected: n.onLine, graphics: gl && String(gl.getParameter(more ? more.UNMASKED_RENDERER_WEBGL : gl.RENDERER)), graphicsLost: gl?.isContextLost(),
   };
 }
 

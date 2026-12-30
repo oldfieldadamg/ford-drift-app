@@ -216,7 +216,7 @@ body:has(#live:not([hidden])) .songcard { display: none; }
 .ask { box-sizing: border-box; width: min(420px, var(--free)); max-height: var(--high); overflow: auto; padding: 18px; border: 1px solid var(--edge); border-radius: 8px; background: var(--deep); color: #fff; }
 .ask::backdrop { background: rgb(var(--ink)/.7); }
 .ask strong { display: block; margin-bottom: 10px; font-size: 18px; }
-.ask p { color: var(--pale); line-height: 1.45; }
+.ask p { color: var(--pale); line-height: 1.45; white-space: pre-line; }
 .ask .buttons { justify-content: flex-end; margin-top: 14px; }
 .pick-list { width: min(360px, var(--free)); }
 .pick-list .list { display: grid; gap: 4px; }

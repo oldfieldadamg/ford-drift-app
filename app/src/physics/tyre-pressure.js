@@ -11,7 +11,7 @@ export const CHANGES = 13; // psi a second. In truth it takes minutes, and nobod
  */
 export function stiffness({ width, side, rim }, psi) {
   const aspect = Math.min(85, 100 * side / width);
-  return (0.00028 * psi * KPA * Math.sqrt((1.03 - 0.004 * aspect) * width * 1000 * rim * 1000) + 3.45) * G * 1000;
+  return (0.00028 * psi * KPA * Math.sqrt((1.03 - 0.004 * aspect) * width * 1000 * (rim + 2 * side) * 1000) + 3.45) * G * 1000;
 }
 /** How far it gives under a load in N, metres. */
 export const gives = (size, psi, load) => load / stiffness(size, psi);

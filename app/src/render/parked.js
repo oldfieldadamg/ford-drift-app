@@ -1,5 +1,6 @@
 // Trucks that stand around in the off-road park: the small copies of the models that race opponents have, too. They come a moment after the track; until then their places are empty, but solid.
 import { loadSmall } from '../core/load.js';
+import { standing } from './contact.js';
 import { createOthers } from './others.js';
 import { createCarShade } from './car-shade.js';
 
@@ -11,7 +12,7 @@ export function createParked(list) {
   Promise.all(ids.map(id => loadSmall(id))).then(models => {
     if (gone) return;
     others.build(Object.fromEntries(ids.map((id, i) => [id, models[i]])), list.length);
-    cars = list.map(({ id, x, y, z, a, steer = 0, colour }) => ({ id, colour, braking: false, cgHeight: 5, dims: models[ids.indexOf(id)].meta.dims, pose: { x, y, z, a, gr: 0, gp: 0, heave: 0, roll: 0, pitch: 0, vsteer: steer, spin: 0 } }));
+    cars = list.map(p => ({ id: p.id, colour: p.colour, braking: false, cgHeight: 5, dims: models[ids.indexOf(p.id)].meta.dims, pose: standing(p) }));
   }).catch(e => console.info('Nobody has parked', e));
   return {
     meshes: [others.group, shade.mesh],

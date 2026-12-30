@@ -38,9 +38,10 @@ const CELL = 0.8, SIDE = 32, KEEP = 1500; // game units: the ground is worked ou
 /** Height of the ground at a point in metres (y to the left), from the same place as the picture. The heights stay with the track for the next run. Nothing else may: whatever the track holds on to stays in memory, and a run has 12 MB of soil and water. */
 function hardOf(T, hint) {
   if (T.crawlGround?.elev !== T.elev) T.crawlGround = { elev: T.elev, tiles: new Map() };
-  const { tiles } = T.crawlGround;
-  let near = hint(), tile, ti, tj;
+  const own = T.crawlGround, { tiles } = own;
+  let near = hint(), tile, ti, tj, under = T.endless?.under;
   const corner = (i, j) => {
+    if (T.endless && T.endless.under !== under) { ti = undefined; if (own.under !== (under = T.endless.under)) { own.under = under; tiles.clear(); } } // into a cave or out of it: another ground at the same place
     const a = Math.floor(i / SIDE), b = Math.floor(j / SIDE);
     if (a !== ti || b !== tj) {
       const key = a * 65536 + b;

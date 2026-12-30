@@ -1,0 +1,9 @@
+// What the phone test drives: what is heaviest to draw, each in another way.
+export const SCENES = [
+  { name: 'Off-road park', car: 'ford_bronco_4dr_2022', track: 'park', mode: 'ta', weather: { sky: 'clear', tod: 'day' } },
+  { name: 'Forest road in the rain', car: 'mustang', track: 'haruna', mode: 'drift', weather: { sky: 'rain', tod: 'golden' } },
+  { name: 'Race from the cockpit', car: 'ford_gt_2017', track: 'suzuka', mode: 'race', weather: { sky: 'clear', tod: 'golden' }, cockpit: true },
+  { name: 'Tire smoke', car: 'mustang', track: 'fair', mode: 'drift', weather: { sky: 'clear', tod: 'golden' }, spins: true },
+  { name: 'Endless Rockies', car: 'ford_bronco_4dr_2022', track: 'endlessrockies', mode: 'ta', weather: { sky: 'clear', tod: 'day' } },
+];
+export const SETTLES = 2, LASTS = 9; // seconds: the first ones still make shaders and load photos and are counted apart

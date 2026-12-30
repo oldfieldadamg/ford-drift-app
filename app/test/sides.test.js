@@ -8,7 +8,7 @@ import { createSim } from '../src/physics/sim.js';
 import { ROUNDS, SHOT, SHOTS, filmed } from '../src/render/gimbal.js';
 import { data } from './load.js';
 
-const OFF = ['offroad', 'dirttest', 'proving', 'rocktrail', 'river', 'park', 'endlessdunes', 'endlesstrail'], TRUCKS = ['f150_raptor_r', 'ford_bronco_4dr_2022'];
+const OFF = ['offroad', 'dirttest', 'proving', 'rocktrail', 'river', 'park', 'endlessdunes', 'endlesstrail', 'endlessrockies'], TRUCKS = ['f150_raptor_r', 'ford_bronco_4dr_2022'];
 const dirt = { raw: [[0, 0], [600, 0], [600, 400], [0, 400]], opts: { surf: 'dirt' } }, newSim = (save = {}, over = {}) => createSim({ save, ...data, ...over });
 
 test('only trucks and SUVs drive on dirt, and every car on the road', () => {
@@ -41,7 +41,7 @@ test('each half has its few game types, and every track is in at least one of th
   assert.deepEqual(Object.values(TYPES.off), ['Race', 'Free roam', 'Practice']);
   const list = (type, side) => Object.keys(TRACKS).filter(t => listedFor(t, type, side));
   assert.deepEqual(list('race', 'off'), ['offroad']);
-  assert.deepEqual(list('roam', 'off').sort(), ['endlessdunes', 'endlesstrail', 'park', 'river', 'rocktrail']);
+  assert.deepEqual(list('roam', 'off').sort(), ['endlessdunes', 'endlessrockies', 'endlesstrail', 'park', 'river', 'rocktrail']);
   assert.deepEqual(list('practice', 'off').sort(), ['dirttest', 'offroad', 'proving']);
   assert.ok(list('race', 'on').includes('drag') && !list('ta', 'on').includes('drag') && !list('drift', 'on').includes('skid') && !list('practice', 'on').includes('haruna'));
   assert.ok(['skid', 'motorlandsp', 'ddc', 'suzuka'].every(t => list('practice', 'on').includes(t)));

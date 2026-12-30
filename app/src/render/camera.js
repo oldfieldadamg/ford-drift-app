@@ -33,10 +33,10 @@ export function nextCamera(camera, low) { const all = CAMERAS.filter(c => low ||
  * around { turn, up, near }: where PAN-AROUND looks from. From around.js
  * driver { zoom, up }: how the player set up COCKPIT in this car. From driver-view.js
  * seat  (cam, car, dt) => { eye, target, up }: the driver's eyes, for COCKPIT. From cockpit/cockpit.js
- * hills { height(x, y), wall(x, height, y): is this point inside a wall }, only on tracks with hills
+ * hills { height(x, y), wall(x, height, y): is this point inside a wall }, only on tracks with hills. cave(x, y): the cave around the car, { low, keep(eye) } from endless-caves.js
  */
 export function moveCamera(cam, car, view, dt) {
-  const { camera, time = 0, random = Math.random } = view, close = !!camera.close;
+  const { time = 0, random = Math.random } = view, cave = view.hills?.cave?.(car.x, car.y), low = cave ? cave.low : 0, camera = low && view.camera.top ? CAMERAS[4] : view.camera, close = !!camera.close, under = (open, inside) => open + (inside - open) * low; // under a roof every camera stays low and close
   const zoom = (view.zoom || 1) / clamp((car.len || 52) / 52, 0.8, 2.2);
   let want = car.a; // look partly where the car is going, not only where it points
   if (car.sp > 70) want += wrapPi(Math.atan2(car.vy, car.vx) - car.a) * 0.55;
@@ -59,28 +59,31 @@ export function moveCamera(cam, car, view, dt) {
 
   const back = car.tow ? TOWED : 0; // how far behind the truck's middle the trailer's is
   if (camera.around) { // it turns with the truck but does not lean with it, so that slopes look like slopes
-    const { turn, up, near } = view.around || FROM, dist = (camera.dist + back * 1.2) / zoom / near, a = cam.yaw + turn, h = car.h || 18, half = back / 2, target = [car.x - Math.cos(car.a) * half, car.z + h * 0.42, car.y - Math.sin(car.a) * half];
+    const { turn, up, near } = view.around || FROM, dist = under((camera.dist + back * 1.2) / zoom / near, 58), a = cam.yaw + turn, h = car.h || 18, half = back / 2, target = [car.x - Math.cos(car.a) * half, car.z + h * 0.42, car.y - Math.sin(car.a) * half];
     const eye = [target[0] + Math.cos(a) * Math.cos(up) * dist, target[1] + Math.sin(up) * dist, target[2] + Math.sin(a) * Math.cos(up) * dist];
     if (view.hills) pullIn(cam, car, eye, target[1], view.hills, dt, 2, 7);
+    cave?.keep(eye);
     shake(cam, eye, car, time, random, dt, 0.25);
     return { eye, target, fov: cam.fov / RAD, near: view.hills && nearOf(eye, view.hills) };
   }
 
   const cos = Math.cos(cam.yaw), sin = Math.sin(cam.yaw), roof = close ? car.h || 14 : 0;
   const side = close && view.upright ? Math.abs(Math.sin(car.a - cam.yaw)) : 0; // upright the picture is narrow: further back the more the car shows its side
-  const dist = (camera.dist + back * (close ? 1.15 : 0.7) + cam.fast * camera.pull) * (1 + side * 1.6) / zoom;
-  const height = (close ? Math.max(camera.h, roof * 1.45) + back * 0.35 : camera.h) / Math.sqrt(zoom); // close: just above the roof
+  const dist = under((camera.dist + back * (close ? 1.15 : 0.7) + cam.fast * camera.pull) * (1 + side * 1.6) / zoom, 58 + back * 0.7);
+  const height = under((close ? Math.max(camera.h, roof * 1.45) + back * 0.35 : camera.h) / Math.sqrt(zoom), 27 + back * 0.1); // close: just above the roof
   const ground = car.gh + (car.z - car.gh) * FOLLOW;
   const eye = [car.x - cos * dist, height + ground, car.y - sin * dist];
   const target = [car.x + cos * camera.look, (close ? Math.max(7, roof * 0.75) : 7) + ground, car.y + sin * camera.look];
   if (view.hills) pullIn(cam, car, eye, ground + 12, view.hills, dt);
+  cave?.keep(eye);
   shake(cam, eye, car, time, random, dt);
   return { eye, target, fov: cam.fov / RAD, near: view.hills && nearOf(eye, view.hills) };
 }
 
 const BESIDE = [[1, 0], [0.7, 0.7], [0, 1], [-0.7, 0.7], [-1, 0], [-0.7, -0.7], [0, -1], [0.7, -0.7]];
 /** What is closer to the camera than this is cut away, or undefined for the usual distance. That distance is as long as a truck is high, so a steep wall beside the camera lost its nearest part, and sky showed there. */
-function nearOf(eye, { height }) {
+function nearOf(eye, { height, cave }) {
+  if (cave?.(eye[0], eye[2])?.low) return 3;
   if (BESIDE.some(([x, y]) => height(eye[0] + x * 16, eye[2] + y * 16) > eye[1] - 16)) return 3;
 }
 
