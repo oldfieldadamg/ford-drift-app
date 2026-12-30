@@ -11,7 +11,7 @@ Adam, Dec 30, 2026: "Adjust the dark horse to be actual dark horse specs and cop
 | Weight | 3,968 lb | 4,110 lb (4,263 without the Track Pack) |
 | Tires | 305/30R19 on 10.5, 315/30R19 on 11 | 305/30R20 and 315/30R20 Cup 2 R on 11.5, carbon wheels |
 | 0-60, quarter mile, top speed | 4.1 s, 12.5 s at 115 mph, 166 mph | 2.9 s, 10.8 s at 131.8 mph, 180 mph |
-| 60-0, skid pad | 94 ft, 1.12 g | 97 ft, 1.11 g |
+| Stopping, skid pad | 60-0 in 94 ft, 1.12 g | 70-0 in 131 ft (Car and Driver), 1.11 g |
 | Sound | the Mach 1's 5.0 (`coyote`), redline 7,500 | the supercharged 5.2 it always had |
 
 Compared with the game: `docs/vehicle-specs.md`.
