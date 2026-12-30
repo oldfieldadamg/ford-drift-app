@@ -70,6 +70,14 @@ Adam, Dec 27: "I want to make sure fixes are universal and physics/performance g
 
 No published times of cars for a step of the steering wheel were found.
 
+## Turning circle
+
+Up to 6.8 full steering meant a turn rate, which gave every road car a circle of 16 to 20 m at walking pace; real ones need 9.4 (Silvia) to 12.7 m (GT500), a Raptor R 15.2. Since 6.9 the wheels turn as far as each car's published circle from curb to curb asks for (`CIRCLE` in `physics/turning.js`, with sources; the GT40, GTD, AE86s, BMW and F1 car are estimates). The front wheels may turn further than the usual 35 degrees where that needs it (Silvia: 37). In the game most cars come out up to 11% wider than published; why was not looked into (the held rear wheels of a limited-slip differential may be it).
+
+It only counts up to about 16 mph. Above, the tires set the limit: at 20 mph the Mustang's bend is 7 m, at 25 mph and more it is as before. Only on asphalt outside Drift: there the wheels turn 65 degrees anyway, and on dirt the lock was real already. After a change: `node --test app/test/turning.test.js app/test/road.test.js app/test/racing-line.test.js`, `node tools/steering.mjs --write`.
+
+At high speed the lock is no limit any more either: up to 6.8 the F1 car ran out of steering above 130 mph, where its downforce holds 5 g. That had hidden a fault of the racing line: in a dip it counted the downforce as if the ground pressed it down harder too, and Degner at Suzuka looked 40 mph faster than it is. `lineGround()` now gives only the weight's share more grip there (`still`). The test driver's lap of Suzuka went from 95 s to 88 s; the real pole of 2025 was a little under 87 s.
+
 ## Turning the phone
 
 Measured with a made-up phone that is turned within 0.2 s; a real phone's sensor and screen add their own delay, which cannot be measured here.

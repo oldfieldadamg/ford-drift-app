@@ -6,7 +6,7 @@ const at = Object.fromEntries(LAYERS.map((l, i) => [l.name, i.toFixed(1)]));
 
 export const PHOTO_HEAD = `
 uniform highp sampler2DArray uPhoto; // how light, how warm, slope to the right, slope downwards
-uniform float uSnowFrom; // east of here lies snow: only in the off-road park
+uniform float uSnowFrom, uSnowTo; // east of here lies snow: only in the off-road park
 uniform float uPhotos, uTile[${LAYERS.length}];
 float slick = 0.0; // mud shines
 vec3 bumps = vec3(0.0); // pushes the direction of the surface, in the world
@@ -66,7 +66,7 @@ export const PHOTO_LOOK = `
    shown = photo(layer, at * down, px * down, py * down, 0.0, along, vec3(0.0, -1.0, 0.0), near);
   } else if (is(11.0)) {
    float snow = 0.0;
-   if (vPlace.x > uSnowFrom && base.r - base.b < 0.14) { // colours between earth and snow become patches with an edge: snow melts in patches, it does not fade
+   if (vPlace.x > uSnowFrom && base.r - base.b < (vPlace.x > uSnowTo ? -0.02 : 0.14) && dot(vTint.rgb, vec3(0.3, 0.55, 0.15)) > 105.0) { // vTint: pale tracks in dark gravel are none; colours between earth and snow become patches with an edge: snow melts in patches, it does not fade
     float light = dot(base, vec3(0.3, 0.55, 0.15)), lies = clamp((light - 0.42) / 0.2, 0.0, 1.0);
     if (lies > 0.0 && lies < 1.0 && dist < 900.0) { lies = smoothstep(0.36, 0.6, lies + 0.9 * (textureGrad(uGrain, at / 31.0, px / 31.0, py / 31.0).b - 0.5) + 0.5 * (wide.r - 0.5)); base = mix(base * min(1.0, 0.36 / light), vec3(0.6, 0.625, 0.665), lies); light = mix(0.36, 0.62, lies); }
     snow = smoothstep(0.52, 0.62, light);
@@ -79,6 +79,15 @@ export const PHOTO_LOOK = `
    }
    shown *= mix(vec3(1.0), soil.x > 3.5 && soil.x < 4.5 ? patches(${at.sandstone}, vPlace.xz, dFdx(vPlace.xz), dFdy(vPlace.xz), 7.0) : patches(${at.field}, vPlace.xz, dFdx(vPlace.xz), dFdy(vPlace.xz), 0.6), mix(patchy(soil.x), patchy(soil.y), soil.z));
    if (snow > 0.0) shown = mix(shown, close ? photo(${at.plaster}, at, px, py, 0.0, east, south, near) : vec3(1.0), snow);
+   if (vPlace.x > uSnowTo) { // the walls of the Rocky Mountains: old lava and ash in layers, with cracks down through them
+    float cliff = smoothstep(0.76, 0.6, abs(up.y)) * (1.0 - snow), across = (vPlace.x + 0.8 * vPlace.z) * 0.7; vec3 dx = dFdx(vPlace), dy = dFdy(vPlace); vec2 ax = vec2((dx.x + 0.8 * dx.z) * 0.7, dx.y), ay = vec2((dy.x + 0.8 * dy.z) * 0.7, dy.y), spot = vec2(across, vPlace.y);
+    if (cliff > 0.0) {
+     vec2 wideBand = vec2(1.0 / 5200.0, 1.0 / 900.0), thinBand = vec2(1.0 / 760.0, 1.0 / 240.0), crack = vec2(1.0 / 330.0, 1.0 / 2100.0);
+     float a = textureGrad(uGrain, spot * wideBand, ax * wideBand, ay * wideBand).b, b = textureGrad(uGrain, spot * thinBand + 0.31, ax * thinBand, ay * thinBand).r, c = textureGrad(uGrain, spot * crack + 0.67, ax * crack, ay * crack).r;
+     float tone = 1.0 + 1.1 * (a - 0.5) + 0.7 * (b - 0.5); tone *= 1.0 - 0.42 * smoothstep(0.5, 0.74, c);
+     shown *= mix(vec3(1.0), clamp(tone, 0.55, 1.4) * mix(vec3(0.8, 0.82, 0.92), vec3(1.0, 0.94, 0.9), smoothstep(0.35, 0.65, a)), cliff);
+    }
+   }
    slick = soil.x > 6.5 ? 1.0 - soil.z : soil.y > 6.5 ? soil.z : 0.0;
   } else if (is(9.0)) {
    float far = smoothstep(1500.0, 2500.0, dist); // the mountains keep their large pattern

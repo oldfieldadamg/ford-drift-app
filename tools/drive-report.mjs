@@ -3,6 +3,7 @@ import path from 'node:path';
 import { driving, inMenu, press } from './drive-menu.mjs';
 import { filled, open } from './drive-online.mjs';
 
+const only = process.argv.find(a => a.startsWith('--only='))?.slice(7);
 const WAIT = { timeout: 60000 }, TEXT = 'The car sank into the road <b>here</b>';
 const title = (page, words) => page.waitForFunction(w => document.querySelector('dialog.report strong')?.textContent === w, words, WAIT);
 const codeOf = async page => (await page.textContent('.report .code')).replace('-', '');
@@ -87,5 +88,34 @@ async function noStart({ check, newPage, origin }) {
   await page.close();
 }
 
+/** ?phonetest: the game drives its scenes by itself, sends the numbers, and changes nothing the player has. */
+async function phoneTest(tools) {
+  const { check, shots, origin } = tools, server = filled(), { page, problems } = await open(tools, server, { opts: { a2hs: 1, time: 90 }, track: 'fair', gm: { mode: 'drift', tandem: false, practice: false } }, [780, 360]);
+  const kept = await page.evaluate(() => localStorage.getItem('ford_racing_drift_next'));
+  await page.goto(`${origin()}?phonetest#test`);
+  await page.waitForFunction(() => /phone test/i.test(document.querySelector('dialog[open] strong')?.textContent), null, WAIT);
+  if (shots) await page.screenshot({ path: path.join(shots, 'phone-test-ask.png') });
+  const asked = !server.log.some(l => /reports/.test(l.url));
+  await page.click('dialog[open] button:has-text("START")');
+  await page.waitForSelector('.phonetest', WAIT);
+  if (shots) { await driving(page); await page.screenshot({ path: path.join(shots, 'phone-test-run.png') }); }
+  await page.waitForFunction(() => /^Phone test (done|failed)/.test(document.querySelector('dialog[open] strong')?.textContent), null, { timeout: 400000 });
+  if (shots) await page.screenshot({ path: path.join(shots, 'phone-test-done.png') });
+  const words = await page.textContent('dialog[open]'), sent = server.log.filter(l => /commit|reports/.test(l.url)).length;
+  const code = /code: ([A-Z0-9-]+)/.exec(words)?.[1].replace('-', '').slice(0, 10), r = code && server.get(`reports/${code}`), facts = r && JSON.parse(r.facts);
+  check('the phone test drives five scenes, asks first and sends the numbers', asked && facts?.phoneTest?.length === 5 && facts.phoneTest.every(x => x.fps > 0), facts ? JSON.stringify(facts.phoneTest).slice(0, 300) : `${words} (${sent})`);
+  await page.click('dialog[open] button');
+  await inMenu(page);
+  const now = await page.evaluate(() => localStorage.getItem('ford_racing_drift_next')), diff = Object.keys({ ...JSON.parse(kept), ...JSON.parse(now) }).filter(k => JSON.stringify(JSON.parse(kept)[k]) !== JSON.stringify(JSON.parse(now)[k]));
+  const bad = problems.filter(t => !/^40[34] /.test(t));
+  check('the phone test leaves the save as it was, and the menu comes back', !diff.length && !bad.length && !/phonetest/.test(page.url()), [diff.join(), bad[0]].join(' ') || 'the same');
+  await page.close();
+}
+
 /** tools: { newPage, origin, check, shots } from drive-next.mjs. */
-export const reportChecks = tools => Promise.all([fromRun, later, noStart].map(f => f(tools).catch(e => tools.check(`report, ${f.name}`, false, e.stack.split('\n').filter((l, i) => !i || l.includes('drive-report')).join(' ')))));
+export async function reportChecks(tools) {
+  const run = f => f(tools).catch(e => tools.check(`report, ${f.name}`, false, e.stack.split('\n').filter((l, i) => !i || l.includes('drive-report')).join(' ')));
+  const parts = [fromRun, later, noStart, phoneTest].filter(f => !only || f.name === only);
+  if (process.argv.includes('--jobs=1')) for (const part of parts) await run(part); // a slow computer cannot drive four games at once
+  else await Promise.all(parts.map(run));
+}

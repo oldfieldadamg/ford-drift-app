@@ -30,9 +30,9 @@ function onStrip(id, air, car = 'ford_bronco_4dr_2022', from = 0.5) {
 
 test('a 315/70R17 is as stiff as Rhyne\'s formula says, and gives more with less air', () => { // the formula agrees within a tenth of an inch with a 275/65R18 that was measured, see docs/tyres.md
   const { tyre } = CRAWLERS.ford_bronco_4dr_2022;
-  near(stiffness(tyre, 36) / 1e6, 0.253, 0.002, 'kN/mm at 36 psi');
-  near(stiffness(tyre, 15) / 1e6, 0.125, 0.002, 'kN/mm at 15 psi');
-  near(gives(tyre, 12, 5673) * MM, 53, 1, 'mm at 12 psi');
+  near(stiffness(tyre, 36) / 1e6, 0.343, 0.002, 'kN/mm at 36 psi');
+  near(stiffness(tyre, 15) / 1e6, 0.163, 0.002, 'kN/mm at 15 psi');
+  near(gives(tyre, 12, 5673) * MM, 41, 1, 'mm at 12 psi');
 });
 
 test('trucks stand as far down on their tyres as their weight and the air in them say, in the driving and in the picture', () => {

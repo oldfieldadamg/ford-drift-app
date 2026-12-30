@@ -11,6 +11,7 @@ export async function rebuiltChecks({ newPage, origin, check }) {
     sim.save.opts.rebuild = false;
     for (let k = 0; k < 60 && !game.stage.photos?.ready; k++) { game.drawOnce(0.05); await rest(50); }
     game.stage.photos?.now();
+    for (let k = 0, more = 10; k < 200 && more; k++) { game.drawOnce(0.05); if (renderer.clouds) more--; else await rest(50); } // the clouds come after the first picture, with three pictures of their own
     const seen = share => { game.look(share); for (let k = 0; k < 12; k++) game.drawOnce(); return pixels(); }; // twelve pictures in the same place
     const full = [seen(0.1432), seen(0.6)], textures = renderer.info.textures;
     sim.save.opts.rebuild = true;
@@ -25,7 +26,8 @@ export async function rebuiltChecks({ newPage, origin, check }) {
     return { share, near: full.map((f, i) => apart(f, now[i])), other: apart(...full), cut, off, error, left: renderer.info.textures - textures };
   });
   const f = v => v.toFixed(1);
-  check('rebuilt picture: a third of the pixels, the same picture', s.share < 0.4 && s.near.every(v => v < 4) && !s.error, `${Math.round(s.share * 100)}% of the pixels, ${s.near.map(f).join(' and ')} of 255 apart; two different places are ${f(s.other)} apart`);
+  // 4.6: since 6.8 more trees stand in the dots between real shape and picture (FADE in world/tree-shader.js). The full picture shows the dots, this one evens them out; with the narrower fade of 6.7 it is 3.2 and 3.9
+  check('rebuilt picture: a third of the pixels, the same picture', s.share < 0.4 && s.near.every(v => v < 4.6) && !s.error, `${Math.round(s.share * 100)}% of the pixels, ${s.near.map(f).join(' and ')} of 255 apart; two different places are ${f(s.other)} apart`);
   check('rebuilt picture: nothing of another place after a cut', s.cut < 6, `${f(s.cut)} apart`);
   check('rebuilt picture: off again', s.off < 1 && s.left <= 0, `${f(s.off)} apart, ${s.left} textures left`);
   check('rebuilt picture: no console errors', !problems.length, problems.slice(0, 3).join(' | ') || 'none');
