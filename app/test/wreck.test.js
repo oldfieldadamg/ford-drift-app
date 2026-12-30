@@ -55,3 +55,11 @@ test('the replay bends the same pole', () => {
   assert.ok(!play.show(0).state.props[n].broken); const seen = play.show(99).state.props[n]; assert.equal(seen.broken, 2);
   assert.ok(seen.nodes.every((v, i) => Math.abs(v - p.nodes[i]) < 12)); assert.ok(!play.show(0).state.props[n].broken);
 });
+test('the marker poles that MotorLand SP sets out in Drift break when they are hit, and the run goes on', () => {
+  const errors = [], run = createSim({ ...data, onEvent: (type, d) => { if (type === 'error') errors.push(d.error); } });
+  run.start({ car: 'mustang', track: 'motorland', mode: 'drift' }); run.step(DT, {});
+  const c = run.state, p = c.props.find(q => q.D.kind === 'pole' && !q.home); assert.ok(p, 'no marker pole');
+  Object.assign(c, { cd: 0, x: p.x - 60, y: p.y, a: 0, vx: 40 / MPH, vy: 0, sp: 40 / MPH, av: 0 });
+  for (let t = 0; t < 1; t += DT) run.step(DT, { steer: 0, throttle: 0, brake: 0 });
+  assert.ok(p.broken, 'not hit'); assert.deepEqual(errors, []); assert.ok(c.bits.every(b => Number.isFinite(b.x + b.y + b.h)));
+});
