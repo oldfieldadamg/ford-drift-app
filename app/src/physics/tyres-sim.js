@@ -65,6 +65,7 @@ const V60={...V51, // up to 6.9
 // Up to 6.9 every car held about 1.8 g on asphalt, a number of the game's own that had nothing to do with its tyres. Now it holds what its own tyres held when tested: sideways as on the skidpad (driftGrip() in grip.js), along the road as in its braking test, the same in front as behind. The drift help is gone as well: it pushed the rear tyres with 1.6 times what they hold in every gear, about twice what the engine of the BEAMS coupe can do in 3rd, so any gear broke loose at once. Figures and sources: "Grip in Drift" in docs/suspension.md
 const V70={...V60,
  front:1,
+ dHi:20,     // was 15. The help catches from 15 degrees on, so an error of 15 no longer opens a slide as wide as it did
  dFloor:0
 };
 const ALONG=[1,1.3]; // a tyre holds this much more along the road than across it, by the car's two tests; outside of that a test is in doubt
@@ -73,12 +74,12 @@ export const INERTIA=1.05; // how much a car resists turning, x mass x a x b (a,
 const FAR=28,EASE=0.7; // m/s, 63 mph: from here on the counter-steer help looks only at the front axle. EASE spreads the way there: with 20 m/s and 1 the same tilt turned a car three times as hard at 50 mph as at 25 (tools/steering.mjs)
 // The counter-steer help in Drift stands for caster: the front wheels turn themselves the way the car really moves, and the player's own steering is added on top, as the error that sets the angle (Adam, Dec 30).
 // So what brings the car back has to grow with the slide, at every speed alike: beyond `from` degrees the help follows with up to `most` times the slide instead of its usual share, all of it `band` degrees later. It goes by where the slide will be in `look` seconds, once the car is past `sure` degrees (a controller with a share for the angle and one for how fast it grows).
-// Without that every tilt beyond a third ended at the same 48 degrees, and with 80% help the car went on round. `from`, `band` and `look` are what they are on dirt (dirt.js). Own choice of numbers, tried at 80 and 90% help with the grip of 6.9 and the real one: "Counter-steer help" in docs/suspension.md.
-const CATCH={from:25,band:25,most:1.3,look:0.3,sure:15};
+// Without that every tilt beyond a third ended at the same 48 degrees, and with 80% help the car went on round. Up to 7.0 it began at 25 degrees: below that nothing kept a slide where it was, and one of 15 snapped back (Adam, Dec 30). At 15 a tyre is well past the 9.7 degrees where it holds best, so what is caught there is a slide and not a bend; with the longer `band` the help is as strong as before from 50 degrees on. Own choice of numbers, tried at 80 and 90% help: "Counter-steer help" in docs/suspension.md, section 7 of docs/drift-evidence.md.
+const CATCH={from:15,band:35,most:1.3,look:0.3,sure:15};
 // Up to 6.9 the game itself slowed a car's turning in Drift. Now only the tyres do, so a swing from one side to the other has to be caught by the wheels, ahead of time as a driver does it: whatever the slide changes faster than `free` degrees a second is met by where it will be in `ahead` seconds.
 // Slower swings are left to the caster above. Both numbers are chosen so that a side change takes as long as on a real Supra and swings no further ("From one side to the other" in docs/drift-evidence.md).
 const SWING={free:30,ahead:0.25,most:60};
-const DIN=V60.dHi*Math.PI/180; // rad that full steering turns the wheels at speed
+const DIN=V70.dHi*Math.PI/180; // rad that full steering turns the wheels at speed
 /** Where the counter-steer help looks for a slide, in m ahead of the middle of the car: at the front axle, when slow at the rear one. A car that only rolls round a bend moves at the front axle just as its wheels point, so the help followed the player's own steering and made it larger, up to 10 times at walking pace and 3 times at 25 mph. The same pull sideways bends the way of a fast car less, with the square of its speed, so there it hardly matters. */
 const eyeAt=(v,g)=>lerp(g.a,-g.b,1-(1-clamp((FAR-v)/(FAR-3),0,1))**EASE);
 /** Steering of a car that slides, on top of the help, rad. It grows to the full lock when slow, for tight turns, but not for a car that slides or is about to: below 27 mph that threw the tail right round. bs: degrees that it stands across its way, or will in a moment. */
