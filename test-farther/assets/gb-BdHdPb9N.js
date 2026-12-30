@@ -1,1 +1,0 @@
-var e=new URL(`gb-snbKVPj2.bin`,import.meta.url).href;export{e as default};

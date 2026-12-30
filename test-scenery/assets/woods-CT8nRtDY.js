@@ -1,1 +1,0 @@
-var e=new URL(`woods-BhdCzQwd.bin`,import.meta.url).href;export{e as default};

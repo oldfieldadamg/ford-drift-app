@@ -1,1 +1,0 @@
-var e=new URL(`toyota_ae86_trueno_coupe_beams-BN8pDRh7.shade`,import.meta.url).href;export{e as default};
