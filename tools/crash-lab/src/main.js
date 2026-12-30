@@ -20,7 +20,7 @@ import { createThings } from './things.js';
 const $ = id => document.getElementById(id), phone = matchMedia('(pointer: coarse)').matches, ask = new URLSearchParams(location.search);
 const renderer = new WebGLRenderer({ canvas: $('picture'), antialias: true, powerPreference: 'high-performance' });
 renderer.toneMapping = ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0; renderer.shadowMap.enabled = true; renderer.shadowMap.type = PCFShadowMap;
-const hall = createHall(renderer), camera = new PerspectiveCamera(32, 1, 0.05, 120), controls = new OrbitControls(camera, renderer.domElement), shards = createShards(renderer), sound = createSound();
+const hall = createHall(renderer), camera = new PerspectiveCamera(32, 1, 0.05, 120), controls = new OrbitControls(camera, renderer.domElement), shards = createShards(renderer), worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }), sound = createSound(worker);
 Object.assign(controls, { enablePan: false, minDistance: 1.6, maxDistance: 16, maxPolarAngle: 1.55, enableDamping: true, dampingFactor: 0.12 });
 hall.scene.add(shards.group);
 
@@ -38,7 +38,11 @@ const acts = () => { const v = Math.max(3, film.told.start || film.approach), on
   if (film.ride) list.splice(1, 0, ...rideActs()); void on; return list; };
 /** The dummy's part of the film: from beside it, and from the passenger's side. Where something comes through the driver's door the first is from the front, with the nose left out. */
 const rideActs = () => { const far = id === 'flip' ? 3.2 : id === 'krail' ? 1 : id === 'rear' ? 0.3 : 0.2, rate = id === 'flip' ? 0.35 : id === 'krail' ? 0.12 : 0.03, from2 = id === 'flip' ? 0.2 : -0.012; return [{ from: from2, to: far, rate, shot: 'driver' }, { from: from2, to: far, rate: rate * 1.2, shot: 'board' }]; }, fromLeft = () => ['side', 'pole', 'krail'].includes(id);
-function begin(k) { act = k; const a = acts()[k]; if (!a) { playing = false; view = 'free'; hold(); chips(); return; } t = a.from; rate = a.rate; shot = a.shot; playing = true; cut = true; chips(); sound.play(t, rate); }
+function begin(k) { act = k; const l = acts(), a = l[k]; if (!a) { playing = false; view = 'free'; hold(); chips(); return; } t = a.from; rate = a.rate; shot = a.shot; playing = true; cut = true; chips(); hear(); if (l[k + 1]) sound.prepare(l[k + 1].from, l[k + 1].rate, ears(l[k + 1].shot)); }
+/** Where one hears the crash from: in the car as soon as the camera is there. */
+const ears = (name = view === 'film' ? shot : view) => ['driver', 'board', 'inside'].includes(name) ? 'cabin' : 'hall';
+/** Lets the sound go on from where the film is now. */
+const hear = () => { if (playing) sound.play(t, rate, ears()); };
 let cut = true;
 
 /** Where the camera stands for a view: beside the car as it is, or beside the place of the crash. The places are for the coupe, longer cars move it back. */
@@ -71,12 +75,12 @@ function floorNow(cab) {
 const cutNow = () => wide || ['driver', 'board'].includes(view === 'film' ? shot : view);
 /** From now on the person holds the camera, from where it is. */
 function hold() { controls.target.copy(center).setY(0.6); was.copy(controls.target); camera.fov = 36; camera.updateProjectionMatrix(); controls.enabled = true; if (camera.position.distanceTo(controls.target) < 2) camera.position.set(center.x + 4.5, 1.8, center.z + 4); controls.update(); }
-controls.addEventListener('start', () => { if (view !== 'free') { const auto = view === 'film'; view = 'free'; hold(); if (auto) act = 99; chips(); } dirty = true; });
+controls.addEventListener('start', () => { if (view !== 'free') { const auto = view === 'film'; view = 'free'; hold(); if (auto) act = 99; chips(); if (sound.where && sound.where !== ears()) hear(); } dirty = true; });
 
 function draw(dt) {
   if (!film) return;
   const list = view === 'film' ? acts() : null;
-  if (playing) { t += dt * rate; const end = list?.[act]?.to ?? film.long; if (t >= end) { if (view === 'film') { begin(act + 1); } else { t = film.long; playing = false; chips(); } } dirty = true; }
+  if (playing) { const heard = sound.clock(), next = t + dt * rate, off = heard === null ? 0 : (heard - next) / rate; t = Math.abs(off) > 1.5 ? next : Math.abs(off) > 0.1 ? Math.max(t, heard) : Math.max(t, next + off * rate * 0.15); const end = list?.[act]?.to ?? film.long; if (t >= end) { if (view === 'film') { begin(act + 1); } else { t = film.long; playing = false; chips(); } } dirty = true; }
   if (controls.enabled && controls.update()) dirty = true;
   if (!dirty) return; dirty = false;
   const k = car.bend.show(t), next = film.times[k + 1], q = t > 0 && next ? Math.min(1, (t - film.times[k]) / (next - film.times[k])) : 0;
@@ -101,15 +105,16 @@ function chips() {
   for (const [box, key] of [['views', view === 'film' && act !== 99 ? 'film' : view], ['rates', view === 'film' && act !== 99 ? '' : rate], ['tests', id]]) for (const b of $(box).children) { if (!b.dataset.key) continue; const on = String(b.dataset.key) === String(key); if (on && b.getAttribute('aria-pressed') !== 'true') { const box2 = $(box); box2.scrollLeft = b.offsetLeft - box2.offsetLeft - (box2.clientWidth - b.offsetWidth) / 2; } b.setAttribute('aria-pressed', on); }
   $('wide').setAttribute('aria-pressed', wide); $('play').classList.toggle('on', playing); $('play').setAttribute('aria-label', playing ? 'Pause' : 'Play'); $('mphIs').textContent = `${$('mph').value} mph`; dirty = true;
 }
-press($('views'), Object.entries(VIEWS), k => { if (k === 'film') { view = 'film'; begin(1); return; } view = k; act = 99; if (k === 'free') hold(); cut = true; chips(); });
+press($('views'), Object.entries(VIEWS), k => { if (k === 'film') { view = 'film'; begin(1); return; } view = k; act = 99; if (k === 'free') hold(); cut = true; chips(); if (sound.where && sound.where !== ears()) hear(); });
 { const b = document.createElement('button'); b.id = 'wide'; b.textContent = 'Cutaway'; b.addEventListener('click', () => { wide = !wide; chips(); }); $('views').append(b); }
-press($('rates'), RATES, k => { rate = +k; if (view === 'film') { view = shot; act = 99; } if (t >= film.long - 0.01) t = act0(); playing = true; sound.play(t, rate); chips(); });
+press($('rates'), RATES, k => { rate = +k; if (view === 'film') { view = shot; act = 99; } if (t >= film.long - 0.01) t = act0(); playing = true; hear(); chips(); });
 press($('tests'), Object.entries(TESTS).map(([k, v]) => [k, v.name]), k => { id = k; $('mph').max = TESTS[k].most; $('mph').value = TESTS[k].mph; about(); chips(); want(); });
-$('play').addEventListener('click', () => { if (view === 'film' && act >= acts().length) { begin(0); return; } if (!playing && t >= film.long - 0.01) t = act0(); playing = !playing; if (playing) sound.play(t, rate); else sound.stop(); chips(); });
+$('play').addEventListener('click', () => { if (view === 'film' && act >= acts().length) { begin(0); return; } if (!playing && t >= film.long - 0.01) t = act0(); playing = !playing; if (playing) hear(); else sound.stop(); chips(); });
 $('scrub').addEventListener('input', () => { scrubbing = true; playing = false; sound.stop(); if (view === 'film') { view = shot; act = 99; } t = act0() + $('scrub').value / 1000 * (film.long - act0()); chips(); });
 $('scrub').addEventListener('change', () => { scrubbing = false; });
 $('mph').addEventListener('input', () => { chips(); clearTimeout(later); later = setTimeout(want, 350); });
-$('run').addEventListener('click', () => { sound.wake(); if (ready() && rideJob === -1) { view = 'film'; begin(0); } else { goOn = true; if (ready()) { $('wait').classList.remove('off'); $('wait').firstElementChild.textContent = 'Working out the dummy'; } } });
+addEventListener('click', () => sound.wake(), true); // phones allow sound only from a tap on, and again after a call
+$('run').addEventListener('click', () => { if (ready() && rideJob === -1) { view = 'film'; begin(0); } else { goOn = true; if (ready()) { $('wait').classList.remove('off'); $('wait').firstElementChild.textContent = 'Working out the dummy'; } } });
 $('gear').replaceChildren(...Object.entries(GEAR).map(([key, [name]]) => new Option(name, key, false, key === gear))); $('gear').addEventListener('change', () => { gear = $('gear').value; if (film) board(); });
 for (const b of $('which').children) b.addEventListener('click', () => { $('data').dataset.shows = b.dataset.key; for (const c of $('which').children) c.setAttribute('aria-pressed', c === b); size(); });
 $('more').addEventListener('click', () => $('info').showModal()); $('shut').addEventListener('click', () => $('info').close()); $('info').addEventListener('click', e => { if (e.target === $('info')) $('info').close(); });
@@ -118,7 +123,7 @@ let later = 0, goOn = false;
 const about = () => { const T = TESTS[id]; const own = PLANS[model].real?.[id]; $('about').textContent = innerWidth < 640 ? `${T.rule}, ${T.mph} mph` : `${T.rule}. ${T.says}, ${T.mph} mph.`; $('real').textContent = own ? own + (ready() ? `, this one ${(film.told.last / 0.0254).toFixed(0)} in` : '') : (model === 'coupe' && T.real) || ''; };
 
 // ---- films: worked out as soon as a test is picked, so that the crash starts at once
-const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }), kept = new Map(), keyOf = () => `${model} ${id} ${$('mph').value}`;
+const kept = new Map(), keyOf = () => `${model} ${id} ${$('mph').value}`;
 const ready = () => film && film.key === keyOf();
 function want() { const key = keyOf(); $('wait').firstElementChild.textContent = cars.has(model) ? 'Working out the crash' : 'Loading the car'; if (kept.has(key)) { put(kept.get(key)); return; } $('wait').classList.remove('off'); playing = false; sound.stop(); job++; asked = key; const mine = job, ask2 = { job, key, id, model, mph: +$('mph').value }; bring(model).then(() => { if (mine === job) worker.postMessage(ask2); }, e => { if (mine !== job) return; $('wait').firstElementChild.textContent = 'The car could not be loaded. Pick it again to retry.'; console.error(e); }); }
 let asked = '';
@@ -128,13 +133,15 @@ let rideJob = 0, rideKey = '';
 /** Asks for the ride of the film that is shown, unless it is there. */
 function board() {
   const f = film, key = `${f.key} ${gear}`; f.rides ||= new Map(); rideKey = key; rideJob = -1;
-  if (gear === 'empty') { take(null, 'No dummy in this car.'); return; } if (f.rides.has(gear)) { take(f.rides.get(gear)); return; }
-  take(null, 'Working out what happens to the dummy.'); const [, belt, bag] = GEAR[gear], [open, openR] = ['FL', 'FR'].map(s => f.whole[car.raw.parts.findIndex(p => p.bit === `${s} Door Glass`)] ?? Infinity); rideJob = `ride ${key}`; worker.postMessage({ job: rideJob, ride: true, key: f.key, belt, bag, open, openR });
+  if (gear === 'empty') { take(null, 'No dummy in this car.'); listen(null); return; } if (f.rides.has(gear)) { take(f.rides.get(gear)); listen(f.rides.get(gear)); return; }
+  sound.none(); take(null, 'Working out what happens to the dummy.'); const [, belt, bag] = GEAR[gear], [open, openR] = ['FL', 'FR'].map(s => f.whole[car.raw.parts.findIndex(p => p.bit === `${s} Door Glass`)] ?? Infinity); rideJob = `ride ${key}`; worker.postMessage({ job: rideJob, ride: true, key: f.key, belt, bag, open, openR });
 }
 function seated({ ride, share, error }) {
   if (share !== undefined) { $('hurt').textContent = `Working out what happens to the dummy, ${Math.round(share * 100)}%`; if (goOn) $('wait').firstElementChild.textContent = `Working out the dummy, ${Math.round(share * 100)}%`; return; }
-  rideJob = -1; if (error) { console.error(error); take(null, 'The dummy could not be worked out for this crash.'); } else { film.rides.set(gear, ride); take(ride); } if (goOn) { goOn = false; $('wait').classList.add('off'); view = 'film'; begin(0); }
+  rideJob = -1; if (error) { console.error(error); take(null, 'The dummy could not be worked out for this crash.'); } else { film.rides.set(gear, ride); take(ride); } const first = listen(error ? null : ride); if (goOn) { const mine = film; Promise.race([first, new Promise(done => { setTimeout(done, 2500); })]).then(() => { if (!goOn || film !== mine) return; goOn = false; $('wait').classList.add('off'); view = 'film'; begin(0); }); }
 }
+/** Has the sound of what is shown made, the first piece at once. */
+function listen(ride) { sound.set(film, ride, rideKey); const [a] = acts(); return sound.prepare(a.from, a.rate, ears(a.shot)); }
 /** Glass and pieces of the film, with the window that the dummy itself broke. */
 function scatter(ride) {
   const f = film, key = ride?.burst ? ride.burst.join() : ''; if (!f.pieces.has(key)) { const d = debris(car.raw, f, car.bend, { size: phone ? 0.019 : 0.0135, broke: ride?.burst ? { 'FL Door Glass': ride.burst } : undefined }); f.pieces.set(key, { d, bits: f.bits }); }
@@ -146,7 +153,7 @@ function put(f) {
   film = f; const next = cars.get(f.car); if (car !== next) { if (car) hall.scene.remove(car.group); car = next; hall.scene.add(car.group); } const raw = car.raw; car.wear(f); f.approach = f.mph * MPH;
   if (!f.pieces) { f.pieces = new Map(); scatter(null); f.whole = raw.parts.map((_, i) => f.bits[i]?.gone); }
   kept.delete(f.key); kept.set(f.key, f); if (kept.size > 3) kept.delete(kept.keys().next().value);
-  if (things) { hall.scene.remove(things.group); things.dispose(); } things = createThings(f); hall.scene.add(things.group); sound.film = f; scatter(null);
+  if (things) { hall.scene.remove(things.group); things.dispose(); } things = createThings(f); hall.scene.add(things.group); sound.none(); scatter(null);
   const told = f.told, inches = v => `${(v / 0.0254).toFixed(0)} in`; $('peak').textContent = `${told.peak.toFixed(0)} g`; $('change').textContent = `${(told.change / MPH).toFixed(0)} mph`; $('crushName').textContent = { flip: 'Roof down', side: 'Door in', pole: 'Door in' }[f.id] || 'Crushed'; $('crush').textContent = inches(told.most);
   spot0.set(0, 0, 0); if (f.id === 'pole') spot0.set(0, 0, 0.1);
   $('data').hidden = $('film').hidden = $('clock').hidden = false; $('wait').classList.add('off'); t = act0() * 0.35; view = view === 'film' ? 'film' : view; act = 0; shot = 'front'; playing = false; cut = true; size(); chips();

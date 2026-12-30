@@ -1,23 +1,36 @@
-// The sound of a crash, made from the film: noise as loud as the metal is loaded, ringing sheet metal, bursting glass. No recordings.
-const SR = 32000;
-export function createSound() {
-  let ctx = null, buffer = null, source = null, made = null;
-  const make = film => {
-    const { told, breaks } = film, long = Math.min(film.long, 5) + 1.2, n = Math.round(long * SR), out = new Float32Array(n), tr = told.trace, at = v => Math.max(0, Math.min(n - 1, Math.round(v * SR)));
-    let s = 91; const rnd = () => (s = s * 48271 % 2147483647) / 2147483647 * 2 - 1;
-    // crushing: noise in three bands that follow the load
-    let a = 0, b = 0, c = 0, d = 0, env = 0; for (let i = 0; i < n; i++) { const k = Math.min(tr.t.length - 1, Math.floor(i / SR * 1000)), g = Math.min(60, Math.hypot(tr.x[k], tr.y[k] * 0.5, tr.z[k])); env += (Math.max(0, g - 1.5) - env) * (g > env ? 0.02 : 0.0009); const w = rnd(); a += (w - a) * 0.018; b += (w - b) * 0.12; c += (w - c) * 0.45; d = b - a; out[i] += (a * 7 + d * 1.1 + (c - b) * 0.35 * (0.6 + 0.4 * Math.sign(rnd()))) * (env / 40) ** 0.8 * 0.85; }
-    const ring = (t, f, len, loud) => { const from = at(t), m = Math.min(n - from, Math.round(len * SR)), w = 2 * Math.PI * f / SR; for (let i = 0; i < m; i++) out[from + i] += Math.sin(w * i + 0.4 * Math.sin(w * 0.37 * i)) * Math.exp(-i / SR / len * 6) * loud; };
-    for (const m of film.marks.filter((_, i) => i % 7 === 0)) { const l = Math.min(1, m.N / 9000) * 0.05; if (m.tyre) continue; ring(m.t, 180 + (rnd() + 1) * 420, 0.1, l); ring(m.t, 900 + (rnd() + 1) * 1500, 0.05, l * 0.5); }
-    for (const k of breaks) { if (k.kind === 'glass' || k.kind === 'crack' || k.kind === 'lens') { const many = k.kind === 'glass' ? 260 : 50; for (let i = 0; i < many; i++) { const q = Math.abs(rnd()); ring(k.t + q * q * (k.kind === 'glass' ? 0.9 : 0.25), 2600 + (rnd() + 1) * 4200, 0.02 + Math.abs(rnd()) * 0.05, 0.035 * (1 - q * 0.7)); } } else ring(k.t, 320 + (rnd() + 1) * 500, 0.12, 0.08); }
-    let most = 0.3; for (const v of out) most = Math.max(most, Math.abs(v)); for (let i = 0; i < n; i++) out[i] = Math.tanh(out[i] / most * 1.9) * 0.8;
-    return out;
+// Plays the sound of a crash beside its film. Two threads make it: the one with the film finds what makes a noise and when, the other turns that into sound, a few seconds at a time.
+const SR = 32000, FIRST = 1.6, PIECE = 4, OVER = 0.05, begins = n => n ? FIRST + (n - 1) * PIECE : 0; // s of sound in the first piece, which has to be there soon, and in the others, and by how much two of them overlap
+/** films: the worker that has the films. */
+export function createSound(films) {
+  const maker = new Worker(new URL('./sound-worker.js', import.meta.url), { type: 'module' }), line = new MessageChannel(); films.postMessage({ scores: line.port1 }, [line.port1]); maker.postMessage({ scores: line.port2 }, [line.port2]);
+  let ctx = null, of = null, long = 0, run = null, job = 0, last = { clock: -1, at: 0 }; const asked = new Map(), made = new Map();
+  maker.onmessage = ({ data }) => { asked.get(data.job)?.(data.sound ? data : null); asked.delete(data.job); };
+  /** A piece: number n of the sound that begins at t of the film. Those asked for last are kept. */
+  const piece = (t, rate, where, n) => { const from = t / rate + begins(n), to = t / rate + begins(n + 1), key = [of, rate, where, from.toFixed(3)].join(); let p = made.get(key); if (!p) { p = new Promise(done => { asked.set(++job, done); maker.postMessage({ job, of, rate, where, cut: [from * rate, (to + OVER) * rate] }); }); } made.delete(key); made.set(key, p); while (made.size > 8) made.delete(made.keys().next().value); return p; };
+  const next = r => {
+    const n = r.n++; if (r.t / r.rate + begins(n) > long / r.rate + 2.6) return; const own = begins(n + 1) - begins(n);
+    piece(r.t, r.rate, r.where, n).then(got => { if (run !== r || !got) return;
+      const { sound: [L, R] } = got, buffer = ctx.createBuffer(2, L.length, SR); buffer.copyToChannel(L, 0); buffer.copyToChannel(R, 1); const node = ctx.createBufferSource(), loud = ctx.createGain(), when = r.at + begins(n), now = ctx.currentTime + 0.01, late = Math.max(0, now - when), over = L.length / SR; if (late < over - 0.05) {
+        node.buffer = buffer; node.connect(loud).connect(r.out); const start = when + late, rise = n && !late ? OVER : 0.008; loud.gain.setValueAtTime(0, start); loud.gain.linearRampToValueAtTime(1, start + rise); if (over > own) { loud.gain.setValueAtTime(1, Math.max(start + rise, when + own)); loud.gain.linearRampToValueAtTime(0, when + own + OVER); } node.start(start, late); r.nodes.push(node); }
+      next(r); });
   };
   return {
     /** Must be called by a tap: phones only then allow sound. */
-    wake() { ctx ??= new (window.AudioContext || window.webkitAudioContext)({ sampleRate: SR }); if (ctx.state !== 'running') ctx.resume(); },
-    set film(f) { made = f; buffer = null; },
-    play(t, rate) { this.stop(); if (!ctx || !made || rate < 0.04) return; if (!buffer) { const data = make(made); buffer = ctx.createBuffer(1, data.length, SR); buffer.copyToChannel(data, 0); } if (t > buffer.duration - 0.05) return; source = ctx.createBufferSource(); source.buffer = buffer; source.playbackRate.value = rate; const g = ctx.createGain(); g.gain.value = rate < 0.5 ? 1 : 0.8; source.connect(g).connect(ctx.destination); source.start(ctx.currentTime + Math.max(0, -t) / rate, Math.max(0, t)); },
-    stop() { try { source?.stop(); } catch { /* it had ended */ } source = null; },
+    wake() { try { ctx ??= new (window.AudioContext || window.webkitAudioContext)({ sampleRate: SR }); if (ctx.state !== 'running') ctx.resume().catch(() => { /* the next tap */ }); } catch { /* no sound on this device */ } },
+    /** What is heard from now on: the film, its glass and pieces (of debris()), and the ride of the dummy or null. */
+    set(film, ride, key) {
+      this.stop(); of = `${key}`; long = film.long; const bits = Object.values(film.bits).filter(b => b?.path).map(({ path, step, from, box }) => ({ path, step, from, box })), { shards, knocks } = film.debris;
+      films.postMessage({ score: of, key: film.key, pieces: { bits, knocks, shards: shards.map(({ s, clear, arcs, rest }) => ({ s, clear, arcs, rest })) }, ride: ride && { fired: ride.fired, hits: ride.hits } });
+    },
+    none() { this.stop(); of = null; },
+    /** Has the first piece made ahead. Resolves when it is there. */
+    prepare(t, rate, where) { return of ? piece(t, rate, where, 0) : Promise.resolve(); },
+    /** From t of the film, at a rate, heard from the hall or from the cabin. */
+    play(t, rate, where) { this.stop(0.25); if (!ctx || !of || t > long) return; const out = ctx.createGain(); out.connect(ctx.destination); last = { clock: -1, at: 0 }; run = { t, rate, where, at: ctx.currentTime + 0.02, n: 0, nodes: [], out }; next(run); },
+    /** fade: s in which what is still heard dies away. */
+    stop(fade = 0.04) { const r = run; run = null; if (!r) return; const now = ctx.currentTime; r.out.gain.setValueAtTime(1, now); r.out.gain.linearRampToValueAtTime(0, now + fade); for (const n of r.nodes) try { n.stop(now + fade + 0.01); } catch { /* it had ended */ } },
+    get where() { return run?.where; },
+    /** The time of the film that is heard now, or null: nothing is played, or the sound system stands still. */
+    clock() { if (!run || ctx.state !== 'running') return null; const now = ctx.currentTime, real = performance.now(); if (now !== last.clock) last = { clock: now, at: real }; else if (real - last.at > 150) return null; return run.t + (now - (ctx.outputLatency || 0) - run.at) * run.rate; },
   };
 }

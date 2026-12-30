@@ -8,6 +8,7 @@ A page of its own at `/ford-drift-app/test-crash/`, not a part of the game yet. 
     node tools/crash-lab/car.mjs <file>.glb                  # the car (public/coupe.bin, 2.2 MB) from the BEAMS coupe's own file, docs/ae86-beams.md
     node tools/crash-lab/cars.mjs [id]                       # Mustang, Ford GT and Raptor R from the game's own models, 10 s
     node --test app/test/crash-lab.test.js                       # 45 s
+    node --test app/test/crash-sound.test.js                     # its sound beside real tests, 15 s
 
 The driver's seat has a crash test dummy with belt, airbags and injury readings: `docs/dummy.md`.
 
@@ -194,6 +195,50 @@ Adam, Dec 30: "The raptor doesn't seem to take damage in the off road park" and 
 - **Accessories** hang on the frame below them (`bolt()` in `body.js`) and go where it goes; what comes off the body for them comes off the bent body too (`comesOff()` in `render/accessories/index.js`). They do not make the truck stiffer.
 
 After a change: `node --test app/test/damage.test.js`; to see it: `node tools/smash-shots.mjs <folder> --damage spa:fence:60`.
+
+## Sound
+
+Adam, Dec 30, 2026: "let's make sure the sound sounds realistic". Until then it was noise that followed the car's deceleration, little ringing notes for glass, and nothing after 0.2 s. Now `app/src/crash/sound/` works it out from the finished crash. No recordings are played.
+
+1. `score.js` reads from the film what makes a noise, when, and with how many joules: every fold of metal (a pair of points closer or further apart than ever before), everything that rubs on wall, cart, pole, rail or road, each window, lamp and clip that breaks, each cube of glass and each loose part where the film lets it land, belt, airbags, the dummy against the cabin, tires that slide.
+2. `voices.js` makes the sound of one buckle, tick or bang: noise in half octaves, each with its own loudness and fading. `hall.js` is the test hall.
+3. `mix.js` puts them together, heard from a camera 16 ft (5 m) beside the car or from the seat (`where`), at any speed of the film (`rate`).
+4. On the page `src/worker.js` makes the score, `src/sound-worker.js` the sound, a few seconds at a time, `src/sound.js` plays it. The picture follows the sound's clock, so they stay together on a slow phone.
+
+What the formulas are and where they come from:
+
+- **Energy.** The film's bending energy is shared among the folds: longer and stiffer places take more. A panel saves it up until it snaps; how much it takes each time follows a power law N(E) ~ E^-1.25, since crumpled sheets of any material crackle with an exponent of 1 to 1.3 ([Cirio and others, 2016](https://www.cs.columbia.edu/cg/crumpling)). A ten-thousandth of the energy becomes sound; steel on steel gives the air at most about 1.5 ten-thousandths ([Westcott and Jeyapalan](https://www.ioa.org.uk/system/files/publications/ME%20WESTCOTT%20RK%20JEYAPALAN%20IMPACT%20NOISE%20IN%20MACHINERY%20ITS%20PREDICTION%20PART%20I%20ACCELERATION%20NOISE.pdf)).
+- **Loudness.** p = √(2 ρc E / (4π r²)) for a sound of one second. The whole car, as it is stopped, pushes the air it stands in: p = 1.5 ρ V a' / (4π r c), a' being the change of its deceleration ([Richards](https://www.ioa.org.uk/system/files/publications/EJ%20RICHARDS%20ENERGY%20INPUT%20VIBRATIONAL%20LEVEL%20AND%20MACHINERY%20NOISE%20SOME%20SIMPLE%20RELATIONSHIPS.pdf): impact noise follows the change of the force).
+- **Sheet metal** has so many tones close together that a blow is noise, not a note. Each tone fades in 2.2 / (f × loss) s, 0.035 for painted steel with seams. Below f = c² / (1.8 × speed × thickness), 12,000 Hz for 1 mm, a plate gives its motion to the air badly.
+- **Glass.** A tempered window is gone within 35 ms ([US patent 5,552,770](https://patents.google.com/patent/US5552770) on alarms that listen for it). Its cubes would ring at about 70 kHz (own calculation from their size), so they only tick.
+- **Airbags.** 153 dB on average during the burst and 165 dB at its peak in a cabin ([US DOT, AD0773809](https://apps.dtic.mil/sti/pdfs/AD0773809.pdf)); the cushion sounds between 500 and 3,500 Hz, its gas up to 10,000 Hz, and the crash around it reaches about 145 dB ([Hickling and others](https://pmc.ncbi.nlm.nih.gov/articles/PMC3217582/)). Ours: 25 J for the front bag, 15 J for a curtain, which is about 151 dB in our cabin.
+- **Hall.** It fades by 60 dB in 3.5, 3.8, 3.3 and 2.5 s at 500, 1,000, 2,000 and 4,000 Hz, as in a production hall ([DGUV](https://publikationen.dguv.de/widgets/pdf/download/article/2877)). Between 125 and 4,000 Hz the IIHS's own hall takes 3.4 to 5 s, measured from the end of a crash film.
+
+Beside films of real tests, measured from their sound track, dB beside the loudest octave in the first 0.15 s:
+
+| Hz | 63 | 125 | 250 | 500 | 1,000 | 2,000 | 4,000 | 8,000 |
+|---|---|---|---|---|---|---|---|---|
+| [IIHS, two cars at a red light](https://www.youtube.com/watch?v=S3-esjKXh5g) | -2 | 0 | 0 | -1 | -2 | -5 | -6 | -14 |
+| [IIHS, Tesla Model Y, small overlap](https://www.youtube.com/watch?v=5G1dF392iys) | -9 | -7 | -6 | 0 | -1 | -3 | -4 | -10 |
+| [IIHS, Tesla Cybertruck, offset](https://www.youtube.com/watch?v=3Or1b9ZZ0E4) | -9 | -4 | 0 | 0 | 0 | -2 | -4 | -10 |
+| [IIHS, Kia Seltos, offset](https://www.youtube.com/watch?v=eyUawnNDKFg) | -8 | -5 | 0 | -2 | -2 | -2 | -6 | -11 |
+| [IIHS, from the side](https://www.youtube.com/watch?v=crHanEl-MkQ) | -24 | -15 | 0 | -2 | -10 | -7 | -8 | -13 |
+| Ours, AE86, wall | -4 | -1 | -5 | 0 | 0 | -4 | -9 | -13 |
+| Ours, Mustang, small overlap | -6 | 0 | -4 | -1 | -3 | -5 | -8 | -11 |
+| Ours, Ford GT, offset | -4 | -2 | -4 | 0 | 0 | -2 | -6 | -8 |
+| Ours, Raptor R, offset | -7 | 0 | -4 | 0 | -1 | -3 | -8 | -10 |
+
+How it fades, dB below the loudest moment:
+
+| After | 0.2 s | 0.4 s | 0.7 s | 1 s | 1.35 s |
+|---|---|---|---|---|---|
+| Cybertruck, Seltos, side test | -6 to -13 | -12 to -19 | -17 to -21 | -21 to -27 | -23 to -24 |
+| Ours, front tests | -5 to -8 | -8 to -10 | -10 to -14 | -14 to -19 | -21 to -25 |
+| Before Dec 30, 2026, AE86, wall | -19 | silence | -21, glass | -26, glass | -33, glass |
+
+Own choices, none of them measured: how energy is shared between the places of the car, the largest snap (a tenth of what its panel takes), energies of breaking windows and lamps, how much of a plate's deep tones are heard (fitted to the table above), the cabin (0.07 to 0.12 s of echo, metal dulled above 700 Hz until a window is gone), a camera that turns itself down when it gets loud and is overloaded by the airbag, and slow motion: every sound comes later by the film's rate but is only deeper by rate^0.3, because a recording slowed to a thirtieth is a rumble below hearing. Loudness is not the real one: a crash of 145 dB hurts.
+
+Not done: creaking and dripping after the crash, the engine (test cars are towed with it off), sound from where the camera stands. Nobody has compared it by ear with a real crash yet; the comparison is by numbers. After a change: `node --test app/test/crash-sound.test.js` (15 s).
 
 ## How other games do it
 
