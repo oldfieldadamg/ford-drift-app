@@ -17,6 +17,7 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - `firebase/firestore.rules` has shortest laps for irwindale (14 s) and motorland (24 s), to publish by hand with a release.
 - Nothing of 7.1 has been measured on a phone. Before a release: every car and track in `drive-next.mjs`.
 - A hard hit on the roof lets something black from the cabin show through the SC's roof (since 7.0, not looked into).
+- **Tandem with the Dark Horse SC draws 5 to 7% more than the limit of 520,000 triangles** in Detroit, at Irwindale and MotorLand SP (up to 554,000; 546,000 in 7.0). `drive-next.mjs modes` only tries the AE86 there, so it doesn't show. The SC and its wheels as seen from outside would have to get lighter.
 
 ## In 7.0, now live
 
