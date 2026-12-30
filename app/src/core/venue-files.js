@@ -7,7 +7,7 @@ const metas = import.meta.glob('../../data/scenery/*.json', { import: 'default' 
 const bins = import.meta.glob('../../data/scenery/*.bin', { import: 'default', query: '?url' });
 const pictures = import.meta.glob('../../data/scenery/*.webp', { import: 'default', query: '?url' });
 
-const CITY = ['mctoday']; // tracks under the hazy, bright sky of a city at night; any other can join, it needs nothing else
+const CITY = ['mctoday', 'depot', 'motorlandsp', 'skid', 'fair', 'ddc', 'drag']; // tracks under the hazy, bright sky of a city at night; any other can join, it needs nothing else
 const sets = new Map(), jobs = new Map(), ready = new Map(), pieces = new Map();
 /** What is there for a track: { venue, kit: world/venue-kit.js, sets: { [name]: { meta, buffer } }, cells, texture }, or undefined. */
 export const venueOf = track => ready.get(track);

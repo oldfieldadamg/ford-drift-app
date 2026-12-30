@@ -35,6 +35,9 @@ import { filesFor } from './core/choose.js';
 import { sceneryOf, themeOf } from './core/venue-files.js';
 import { createEndless } from './world/endless-door.js';
 import { createTrack, trackMaterials } from './world/track.js';
+import { createStillShade } from './world/still-shade.js';
+import { createPoleLight } from './world/pole-light.js';
+import { createWornRoad } from './world/worn-road.js';
 import { AIR, METRE, mistOf, reliefOf } from './world/air.js';
 import { CAR_SUN } from './world/canopy.js';
 import { lampPower, skyFor } from './world/weather.js';
@@ -45,7 +48,8 @@ import { createWildDoor } from './wildlife/door.js';
 /** scenery: from loadScenery(). */
 export function createStage(canvas, scenery) {
   const renderer = createRenderer(canvas), rain = createRain(canvas), surfaces = createSurfaces(), materials = trackMaterials(surfaces, scenery);
-  const cover = createCover(), leaves = createLeaves(), marks = createMarks(), earth = createEarth(surfaces.ruts, cover), smoke = createSmoke(cover), kinds = carMaterials(null, true), life = createLife(surfaces.shape), cockpit = createCockpit(renderer.cabin, undefined, cabinFiles), stance = createStance(), contact = createContact(), flex = createFlex(), rubber = createRubber(marks.add), guide = createGuideLine(), towing = createTowing(), towed = createContact(), dust = createBlowingDust(), hollows = createHollows(surfaces, SOIL_LOOKS, soilShown), sceneShade = createStillShade(renderer.gl);
+  const cover = createCover(), leaves = createLeaves(), marks = createMarks(), earth = createEarth(surfaces.ruts, cover), smoke = createSmoke(cover), kinds = carMaterials(null, true), life = createLife(surfaces.shape), cockpit = createCockpit(renderer.cabin, undefined, cabinFiles), stance = createStance(), contact = createContact(), flex = createFlex(), rubber = createRubber(marks.add), guide = createGuideLine(), towing = createTowing(), towed = createContact(), dust = createBlowingDust(), hollows = createHollows(surfaces, SOIL_LOOKS, soilShown);
+  const sceneShade = createStillShade(renderer.gl), poles = createPoleLight(), worn = createWornRoad(renderer.gl);
   let begin; // called with the first picture
   let drawn = 0, gathered = false, mirrored = () => {}; // pictures since the light has changed
   const afterFirst = new Promise(done => { begin = () => setTimeout(done, 600); }), wild = createWildDoor(surfaces, afterFirst);
@@ -117,7 +121,7 @@ export function createStage(canvas, scenery) {
       kinds.setLamps(lamps);
       towing.shine({ lamps });
       track.light({ night: 0.75, dusk: 0.5 }[weather.tod] || 0, sky, env);
-      sceneShade.set(track, sky, weather);
+      sceneShade.set(track, sky, weather); worn.light(sky);
       return env;
     },
     /** model: from loadCar(). If it is broken, this throws and the car before stays. extra: something that stands beside the car. id: of a car of the game, which may have an interior of its own. */
@@ -222,6 +226,10 @@ export function createStage(canvas, scenery) {
       surfaces.photos.update(dt, wanted);
       track.detail(opts.detail !== false, opts.shade !== false);
       surfaces.see((sim.track.theme === 'touge' || !!sim.track.survey && !sim.track.rocks) && !inside, pose); // on the rock trail the camera comes closer instead
+      sceneShade.update(dt || 0, opts.sceneShade !== false && opts.detail !== false, pose);
+      worn.update(sim.track, opts.wornRoad !== false && opts.detail !== false, pose);
+      poles.update(track, sim.track, lamps, opts.poleLight !== false, state, pose, dt || 0);
+      renderer.contrast = sceneShade.contrast;
       rain.draw(wet, { speed: still ? 0 : Math.min(1.2, state.sp / 500), steer: Math.max(-1, Math.min(1, state.steer || 0)) }, dt);
       begin();
       if (renderer.clouds && !gathered && (still || state.cd > 0)) { gathered = true; drawn = Math.min(drawn, 1); } // the first time they come a little later than the track: the cars mirror them too

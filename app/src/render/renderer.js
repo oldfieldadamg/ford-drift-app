@@ -157,10 +157,11 @@ export function createRenderer(canvas) {
   }
 
   /** Makes the picture the size and shape of its place on the page. Phones report a turn before the page has its new shape, so every picture checks. */
-  let fitted = '', last;
+  let fitted = '', last, contrast = 0, daylight = 1; // contrast: 0 to 1, more sun and less light from the sky, so that shadows are dark
+  function balance() { sun.intensity = cabinSun.intensity = Math.PI * 0.8 * daylight * (1 + 0.32 * contrast); around.intensity = cabinSky.intensity = Math.PI * 0.6 * (1 - 0.34 * contrast); }
   /** In a cave. dark: 0 to 1, how little of the light outside gets there. tint: [r, g, b], light of crystals and lamps there. */
   function dim(dark, tint) {
-    const day = 1 - dark; sun.intensity = cabinSun.intensity = Math.PI * 0.8 * day;
+    const day = daylight = 1 - dark; balance();
     scene.fog.color.copy(open.fog).multiplyScalar(day);
     for (const [own, other, more] of [[around.color, open.around, 1], [around.groundColor, open.ground, 0.6]]) { own.copy(other).multiplyScalar(day); const [r, g, b] = tint.map(v => dark * more * (0.085 + 0.5 * v)); own.r += r; own.g += g; own.b += b; }
     cabinSky.color.copy(around.color); cabinSky.groundColor.copy(around.groundColor);
@@ -204,7 +205,7 @@ export function createRenderer(canvas) {
     ride: null, // how the camera travels, for the streaks of speed: see aim() in rush.js
     rebuild: false, // draw fewer pixels and gather a sharp picture from the last ones
     early: null, // (gl, camera, width, height of the picture): called before each picture, for what makes pictures of its own
-    gl, scene, cabin, setSky, lookAround, dim,
+    gl, scene, cabin, setSky, lookAround, dim, set contrast(v) { if (v !== contrast) { contrast = v; balance(); } },
     /** next: a room that everything is drawn in from now on, with its own light, or nothing for the track. */
     enter(next) { room = next; },
     get aspect() { return camera.aspect; },

@@ -118,7 +118,8 @@ export function createLand(chunks, materials, mountain, small) {
       (b.trees || mountain && b.name !== FAR && between(b.sphere) ? holes : land).add(b);
     }
   };
-  const gone = [], order = geometry.getIndex(), changed = (from, count) => { order.addUpdateRange(from, count); order.needsUpdate = true; }; // corners of triangles that were taken out, see take()
+  let cuts = 0;
+  const gone = [], order = geometry.getIndex(), changed = (from, count) => { cuts++; order.addUpdateRange(from, count); order.needsUpdate = true; }; // corners of triangles that were taken out, see take()
   let plan, cells = new Map(), cell, cellAt; // cell: the one asked for last
   /** Triangles of the ground that touch one square of the map, as places in the index. */
   function trianglesIn(a, c) {
@@ -144,10 +145,10 @@ export function createLand(chunks, materials, mountain, small) {
       for (const b of blocks) { const { center: c, radius: r } = b.sphere; if (!b.trees && !b.name.startsWith(ROUGH) && !b.name.startsWith(DISTANT) && !b.name.startsWith(HORIZON) && !b.name.startsWith(FAR_TREES) && !b.name.startsWith(SMALL) && !b.name.startsWith(TINY) && !b.name.startsWith(LOW) && c.x + r > x && c.x - r < x + wide && c.z + r > y && c.z - r < y + wide) plan.add(b); }
       return plan;
     },
-    /** A mesh of all that can throw a shadow, for still-shade.js. */
-    casting(material) {
-      const cast = new Pieces(geometry, material, blocks.length, 0);
-      for (const b of blocks) if (!b.trees && b.name !== FAR && ![ROUGH, DISTANT, FAR_TREES, SMALL].some(k => b.name.startsWith(k))) cast.add(b);
+    /** A mesh of all that can throw a shadow, for still-shade.js. near: [x, z, reach], only what is not farther from there. */
+    casting(material, near) {
+      const cast = this.cast ||= new Pieces(geometry, material, blocks.length, 0); cast._multiDrawCount = 0;
+      for (const b of blocks) { const { center: c, radius: r } = b.sphere; if (!b.trees && b.name !== FAR && ![ROUGH, DISTANT, HORIZON, FAR_TREES, SMALL].some(k => b.name.startsWith(k)) && (!near || Math.max(Math.abs(c.x - near[0]), Math.abs(c.z - near[1])) < near[2] + r)) cast.add(b); }
       return cast;
     },
     /** Height of the ground as it is drawn at a place of the map, or nothing if there is none near y. Where things lie on top of each other, such as paint on the road, the highest counts. */
@@ -189,6 +190,8 @@ export function createLand(chunks, materials, mountain, small) {
     },
     /** Everything that was taken stands again. */
     putBack() { for (let k = 0; k < gone.length; k += 4) { const i = gone[k]; index.set([gone[k + 1], gone[k + 2], gone[k + 3]], i); changed(i, 3); } gone.length = 0; },
+    /** Counts up when something was taken or put back, for the shadows. */
+    get cuts() { return cuts; },
     /** Number of blocks in the last picture. */
     get drawn() { return land._multiDrawCount + holes._multiDrawCount; },
     /** state: sim.state. */
