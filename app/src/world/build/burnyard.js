@@ -21,6 +21,20 @@ const TRACED = [-3.2, -14]; // from the aerial picture to the map, as SHIFT in t
 /** Pieces of our own scenery around the yard, placed by tools/venues.mjs: [piece, east, north, turn], as traced. */
 export const NEAR_YARD = [['circuit/lorry', 72, 31.5, -0.5], ['circuit/canopy-red', 41, 48, 0.35], ['circuit/canopy-black', 52, 45, 0.35], ['circuit/canopy-white', 47.5, 39.5, 0.35], ['us/foodtruck', 66, 41.5, 1.15], ['us/foodtruck-2', 32, 51, -0.4], ['circuit/loos', 47, -49, 1.15], ['us/flag', 24, 45, 0], ['us/tailgate-1', 98, 6, 1.1], ['us/classc', -9, 16, 1.6], ['circuit/scaffold', 152, -4, 2.4], ['us/coach-1', 101, 40, -0.45], ['us/tailgate-2', 112, 34, -0.45]];
 
+/** The ground of a core as its file has it. colour: { [part]: (x, z) => [colour, material] }. */
+export function layParts(X, C, colour) {
+  const { T, main } = X, { core } = T.circuit;
+  const x1 = core.x + core.w, z1 = core.z + core.h, rim = (a, b) => (a[0] === b[0] && (a[0] === core.x || a[0] === x1)) || (a[2] === b[2] && (a[2] === core.z || a[2] === z1));
+  for (const [name, t] of Object.entries(C.parts)) {
+    const known = new Map(), look = i => { let c = known.get(i); if (!c) known.set(i, c = colour[name](C.at[i][0], C.at[i][2])); return c; };
+    for (let i = 0; i < t.length; i += 3) {
+      const l = [t[i], t[i + 1], t[i + 2]];
+      for (const k of l) main.v(C.at[k], C.normal[k], ...look(k));
+      l.forEach((k, q) => { const a = C.at[k], b = C.at[l[(q + 1) % 3]]; if (!rim(a, b)) return; const [c, m] = look(k); for (const e of [-16, Math.max(0, elevAt(T, a[0], a[2]) - a[1] + 0.3)]) if (e) main.quad(a, b, [b[0], b[1] + e, b[2]], [a[0], a[1] + e, a[2]], c, m, [0, 1, 0]); }); // no crack toward the larger squares around it
+    }
+  }
+}
+
 function drawGround(X, C) {
   const { T, main } = X, { core } = T.circuit, n = (x, z, r, k) => patches(x / r, z / r, k), old = [0.5, 0.495, 0.47], worn = [0.42, 0.42, 0.405];
   const colour = {
@@ -35,15 +49,7 @@ function drawGround(X, C) {
     soil: (x, z) => [mix([0.42, 0.34, 0.25], [0.35, 0.36, 0.2], clamp(n(x, z, 38, 31) * 2 - 0.9, 0, 1) * 0.7), SOIL],
     grass: (x, z) => [mix([0.34, 0.41, 0.19], [0.55, 0.5, 0.31], clamp(n(x, z, 90, 32) * 2 - 0.6, 0, 1)), GRASS],
   };
-  const x1 = core.x + core.w, z1 = core.z + core.h, rim = (a, b) => (a[0] === b[0] && (a[0] === core.x || a[0] === x1)) || (a[2] === b[2] && (a[2] === core.z || a[2] === z1));
-  for (const [name, t] of Object.entries(C.parts)) {
-    const known = new Map(), look = i => { let c = known.get(i); if (!c) known.set(i, c = colour[name](C.at[i][0], C.at[i][2])); return c; };
-    for (let i = 0; i < t.length; i += 3) {
-      const l = [t[i], t[i + 1], t[i + 2]];
-      for (const k of l) main.v(C.at[k], C.normal[k], ...look(k));
-      l.forEach((k, q) => { const a = C.at[k], b = C.at[l[(q + 1) % 3]]; if (!rim(a, b)) return; const [c, m] = look(k); for (const e of [-16, Math.max(0, elevAt(T, a[0], a[2]) - a[1] + 0.3)]) if (e) main.quad(a, b, [b[0], b[1] + e, b[2]], [a[0], a[1] + e, a[2]], c, m, [0, 1, 0]); }); // no crack toward the larger squares around it
-    }
-  }
+  layParts(X, C, colour);
   for (const l of core.curbs) for (let i = 4; i < l.length; i += 4) {
     const [ax, az, a0, a1, bx, bz, b0, b1] = l.slice(i - 4, i + 4), s = Math.hypot(bx - ax, bz - az); if (s < 0.05) continue;
     main.quad([ax, a0 - 1, az], [bx, b0 - 1, bz], [bx, b1 + LIFT, bz], [ax, a1 + LIFT, az], [0.53, 0.52, 0.49], CONCRETE, [(bz - az) / s, 0, -(bx - ax) / s]);
@@ -93,7 +99,7 @@ function barriers(X, G, l, { ads = [], art, stripes = false } = {}) {
 }
 
 /** A date palm as they line the speedway: a trunk like a mast, rough below the crown, feathered leaves, most of the lower ones cut. */
-function palm(X, G, x, z, y, tall, rnd, simple) {
+export function palm(X, G, x, z, y, tall, rnd, simple) {
   const lean = [(rnd() - 0.5) * 0.5, (rnd() - 0.5) * 0.5], bark = [0.36, 0.32, 0.275], seg = simple ? 6 : 8, rings = [[0.34, 0], [0.26, 0.5], ...(simple ? [[0.215, 3], [0.2, tall * 0.55]] : Array.from({ length: Math.floor((tall - 3) / 0.6) }, (_, i) => [0.205 + 0.045 * Math.exp(-i * 0.43) + (i % 2 ? 0.009 : -0.004), 0.8 + i * 0.6])), [0.2, tall - 1.9], [0.3, tall - 1.3], [0.36, tall - 0.6], [0.2, tall]], P = (a, r, h) => { const k = (h / tall) ** 2; return [x + (Math.cos(a) * r + lean[0] * k) * M, y + h * M, z + (Math.sin(a) * r + lean[1] * k) * M]; };
   for (let i = 1; i < rings.length; i++) for (let k = 0; k < seg; k++) { const [r0, h0] = rings[i - 1], [r1, h1] = rings[i], a = k / seg * 6.28319, b = (k + 1) / seg * 6.28319, c = tint(bark, (i > rings.length - 4 ? 1.12 : 0.92) + 0.14 * (k % 2) + (simple ? 0 : (i % 2 ? 0.13 : -0.12) + 0.16 * (hash(i, x, 8) - 0.5))), n0 = [Math.cos(a), 0, Math.sin(a)], n1 = [Math.cos(b), 0, Math.sin(b)], q = [P(a, r0, h0), P(b, r0, h0), P(b, r1, h1), P(a, r1, h1)]; for (const [j, n] of [[0, n0], [1, n1], [2, n1], [0, n0], [2, n1], [3, n0]]) G.v(q[j], n, c, PLAIN); }
   for (let k = 0; k < 15; k++) { const a = k * 2.4, h = tall - 1.6 + k * 0.1, p = P(a, 0.3, h), q = P(a + 0.4, 0.3, h), t = P(a + 0.2, 0.5, h + 0.22); G.tri(p, q, t, tint([0.42, 0.33, 0.22], 0.8 + rnd() * 0.4), PLAIN); } // stumps of cut leaves

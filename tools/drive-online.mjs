@@ -4,7 +4,7 @@ import path from 'node:path';
 import { createServer } from '../app/test/online-server.js';
 import { SIZES, driving, faults, inMenu, press } from './drive-menu.mjs';
 
-const WAIT = { timeout: 60000 }, SEEN = { seenVer: '7.1', opts: { a2hs: 1 } };
+const WAIT = { timeout: 60000 }, SEEN = { seenVer: '7.1', home: 'motorland', opts: { a2hs: 1 } };
 const { tracks } = JSON.parse(fs.readFileSync(new URL('../app/test/live/tracks.json', import.meta.url), 'utf8')), spec = id => tracks[id].spec;
 const phone = { hasTouch: true, isMobile: true, userAgent: 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 Chrome/140.0 Mobile Safari/537.36' };
 const EVIL = '<img src=x onerror=alert(1)>', CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };

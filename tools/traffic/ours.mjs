@@ -34,4 +34,5 @@ function make(id) {
 }
 
 await MeshoptSimplifier.ready;
-for (const id of process.argv.length > 2 ? process.argv.slice(2) : OURS) make(id);
+const names = process.argv.slice(2).filter(a => !a.startsWith('--'));
+for (const id of names.length ? names : OURS) make(id);

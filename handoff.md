@@ -7,7 +7,12 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 ## Now: 7.1, on trial
 
 - **Driver** (050c61ec of `claude/project-thread-stypd4`, `docs/driver.md`): gloves, arms, legs and boots in every cockpit, a driver behind the windows, GARAGE, Driver with the outfit, hands that shift, drift hands, the Silvia's new steering wheel (Adam: "Perfect"). Joined with crash damage here: under a roof that was pushed down the driver leans aside (`duck()`).
-- **Steering wheel that may be let go** (1f3144e8 of `claude/project-thread-877kah`, "When the driver lets go" in `docs/suspension.md`; Adam: "feels much more realistic"). With it come side changes from tires, weight and steering alone, and cars that resist turning as much as real ones. Fixes for shallow slides on that branch wait for Adam's pick and are not in.
+- **Steering wheel that may be let go** (1f3144e8 of `claude/project-thread-877kah`, "When the driver lets go" in `docs/suspension.md`; Adam: "feels much more realistic"). With it come side changes from tires, weight and steering alone, and cars that resist turning as much as real ones.
+- **MotorLand SP** (0b8bd079 of `claude/project-thread-xffilb`, `docs/motorland.md`): the real course, the track that Drift starts on, with judged run and 141 parked cars. Adam read 30 FPS and less in the cockpit in its infield; since then 27% less work per picture here (`docs/rebuilt-picture.md`), not read on the phone yet.
+- **Tandem** (8f1c001d of `claude/project-thread-j9wfap`, `docs/tandem.md`): the other car really drives, as lead or as chase car. **Practice without zones** (`save.gm.plain`). **One switch for drift** with the Angle kit (`docs/drift-mode.md`). None judged by Adam.
+- **Ackermann** (f9c3b0c5 of `claude/project-thread-l0id4v`, "Ackermann" in `docs/suspension.md`): slider in degrees with the angle kit, factory figures without it (only the Silvia's is published). Not judged.
+- **Drift zones** and Irwindale (`ow8w11`, `docs/drift-zones.md`, `docs/irwindale.md`): not judged.
+- `firebase/firestore.rules` has shortest laps for irwindale (14 s) and motorland (24 s), to publish by hand with a release.
 - Nothing of 7.1 has been measured on a phone. Before a release: every car and track in `drive-next.mjs`.
 - A hard hit on the roof lets something black from the cabin show through the SC's roof (since 7.0, not looked into).
 
@@ -24,7 +29,8 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 
 ## Waits for Adam's word, not in 7.0 or 7.1
 
-- MotorLand SP as Drift's default course with tandem, practice without zones and the drift switch (`/test-motorland/`; Adam, Dec 30: "Good but tandem tbd and practice tbd"), drift zones with Irwindale (`ow8w11`), crash test dummy ("Tbd"), Ackermann (`l0id4v`). Each branch has its own notes in `docs/`.
+- The two fixes for shallow slides (Adam, Dec 30: below 15 degrees the car snaps back; grip cars should rotate), section 7 of `docs/drift-evidence.md`, are being built on `claude/project-thread-877kah`. The tandem thread wants to know when `CATCH` changes.
+- Crash test dummy ("Tbd") and stiffer doors: only on `/test-crash/`, `claude/project-thread-hxqnjt`.
 - 21 old test pages were removed from `main` on Dec 30 (459d238e); their last state is in bb005386.
 - **Keep `/test-exhaust/` (the exhaust bench)** whenever test pages are cleaned up: Adam wants it pinned (Dec 30).
 - The SHOP's prices, whether Simple is enough, and whether locked sliders are welcome.

@@ -18,8 +18,8 @@ export async function fillShelves(save) {
   try { openShelves((await import('./catalog.js')).find); } catch (e) { console.info(e); }
 }
 
-/** What can be set on every car: tyre pressures, and what is the driver's own (steering, handbrake, help in slides). */
-const ALWAYS = ['psiF', 'psiR', 'steerRate', 'yawResp', 'hbGrip', 'stability', 'awdF'];
+/** What can be set on every car: tyre pressures, Ackermann with the angle kit (setupDefs() only has it then), and what is the driver's own (steering, handbrake, help in slides). */
+const ALWAYS = ['psiF', 'psiR', 'ack', 'steerRate', 'yawResp', 'hbGrip', 'stability', 'awdF'];
 /** What the maker built to be set. Camber and caster: the suspension arms of these cars have shims or eccentric bolts. A formula car is all settings. */
 const BUILT = {
   ford_mustang_gtd_2025: ['camF', 'camR', 'cast'], ford_gt_2017: ['camF', 'camR', 'cast'], chevrolet_corvette_c8: ['camF', 'camR', 'cast'],

@@ -42,7 +42,7 @@ test('every car as it comes corners as published, whatever its springs, and the 
     const { c, P } = drive(car, { mph: 40, seconds: 0.1, input: () => ({}) }), ch = c.chassis, both = balance(ch, skidpad(c.car));
     assert.ok(Math.abs(ch.fit - 1) < 0.002 && both.every(v => Math.abs(v - 1) < 0.002), `${car}: ${both}`);
     assert.ok(ch.bar.every(k => k > 0.02 * ch.stiff), `${car}: bars ${ch.bar} of ${ch.stiff}`);
-    assert.ok(ch === chassisOf({ P }, c, c.car, ch.g), `${car}: worked out once`);
+    assert.ok(ch === chassisOf({ P, save: { tuneBy: {} } }, c, c.car, ch.g), `${car}: worked out once`);
   }
 });
 

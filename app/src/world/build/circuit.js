@@ -13,6 +13,7 @@ import { growConcourse, layConcourse, openConcourse, raiseConcourse } from './co
 import { METRE as PERSON } from './people.js';
 import { placePosts } from './posts.js';
 import { buildRoads } from './road.js';
+import { buildSpeedway } from './speedway.js';
 import { v26Scene } from './roadside.js';
 import { triangles } from './touge.js';
 import { buildTown, closeTown, drawStreet, openTown, townLayer } from './town.js';
@@ -323,6 +324,7 @@ function plant(X, wood, free) {
   }
   const pick = (list, u) => { for (const k of list) { if (u <= k[1]) return k; u -= k[1]; } return list[0]; };
   for (const [x, z, tall, d] of own) {
+    if (T.circuit.core?.speedway && !Number.isNaN(X.ground.y(x, z))) continue; // its trees are in the core's own list
     if (T.cruise && inTheWay(X, x, z, tall * METRE * 0.34, tall < 9 ? d : 1e3)) continue;
     const y = elevAt(T, x, z), g = 0.8 + 0.32 * hash(x, z, 2);
     if (tall >= 4.2 && d < 3000 && edgeAt(T, x, z) < 340) X.trunks.push([x, z, 3]);
@@ -369,7 +371,7 @@ export function buildCircuit(X) {
   if (T.circuit.core?.lawn) { const l = T.circuit.core.lawn.map(pairs); X.lawn = (x, z) => l.some(p => inPolygon(p, x, z)); }
   buildLand(X, land, lane, wood.woods);
   const far = T.cruise ? townLayer(X) : undefined;
-  if (T.circuit.core) { X.triangles = triangles; (T.circuit.core.yard ? buildBurnYard : buildCentral)(X, X.flushWide); drawLanes(X, lanesOf(T)); lift(); v26Scene(X); X.onGround(main.a); X.flushWide(); } else {
+  if (T.circuit.core) { X.triangles = triangles; (T.circuit.core.yard ? buildBurnYard : T.circuit.core.speedway ? buildSpeedway : buildCentral)(X, X.flushWide); drawLanes(X, lanesOf(T)); lift(); v26Scene(X); X.onGround(main.a); X.flushWide(); } else {
     const road = T.cruise ? drawStreet : drawRoad;
     road(X, T.cruise ? 2 : 1); lift(() => CLOSE); road(X, T.cruise ? 8 : 4); lift(() => ROUGH);
     if (T.cruise) openTown(X); else buildRoads(X);

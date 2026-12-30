@@ -11,8 +11,8 @@ const ROLL_AT = 3, WHEEL = 3.74;
 const GHOST = new Color().setRGB(0.62, 0.92, 1, SRGBColorSpace);
 
 /** One material for a whole car. The points say what they are made of (kind); colour.a over 1 means the brakes are on. skin: from a model that has one, see skins.js. */
-function wholeCar(options, name, lamps, skin) {
-  const m = new MeshStandardMaterial({ vertexColors: true, side: DoubleSide, envMapIntensity: 0.6, ...options });
+export function wholeCar(options, name, lamps, skin, Type = MeshStandardMaterial) {
+  const m = new Type({ vertexColors: true, side: DoubleSide, envMapIntensity: 0.6, ...options });
   m.onBeforeCompile = shader => {
     shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\nattribute float kind; flat varying int madeOf; uniform vec3 ghostPaint; uniform float uRolling[${COUNT}], uBraking[${COUNT}];`).replace('#include <color_vertex>', `
 vec4 own = vec4(ghostPaint, 1.0);
@@ -73,12 +73,12 @@ export function createOthers() {
   }
   return {
     group,
-    /** models: { [car id]: small copy }, count: the most cars at once. many: so many stand there that each gets a simpler shape for far away. */
+    /** models: { [car id]: small copy }, count: the most cars at once. many: so many stand there that each gets a simpler shape for far away; or what makes that shape. */
     build(models, count, many) {
       clear();
       const ids = Object.keys(models);
       if (!ids.length || !count) return;
-      const all = ids.map(id => { const g = smallGeometry(models[id]), cast = g.tiny || g.far; if (many) g.tiny ||= farther(g.far); return [id, g, cast]; }), list = all.flatMap(([, g]) => Object.values(g));
+      const all = ids.map(id => { const g = smallGeometry(models[id]), cast = g.tiny || g.far; if (many) g.tiny ||= (many === true ? farther : many)(g.far); return [id, g, cast]; }), list = all.flatMap(([, g]) => Object.values(g));
       const make = (size, geometries, look) => {
         const sum = f => geometries.reduce((n, g) => n + f(g), 0), b = new BatchedMesh(size, sum(g => g.getAttribute('position').count), sum(g => g.getIndex().count), look);
         b.sortObjects = false;

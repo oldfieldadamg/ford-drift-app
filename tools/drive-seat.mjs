@@ -29,6 +29,7 @@ export async function seat({ newPage, origin, check }, shots) {
   if (shots) await page.screenshot({ path: `${shots}/seat-phone.png` });
   await page.evaluate(() => { const i = document.querySelector('#live [data-key="seat-up"]'); i.value = -3; i.dispatchEvent(new Event('input')); });
   const slid = await now();
+  await page.evaluate(() => document.fullscreenElement && document.exitFullscreen()); // a full screen has a fixed size
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(500);
   if (shots) await page.screenshot({ path: `${shots}/seat-upright.png` });

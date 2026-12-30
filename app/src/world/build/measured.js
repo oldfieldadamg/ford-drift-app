@@ -21,16 +21,16 @@ const TOP = 14, PARK_TOP = 15; // the whole square is 2 ** TOP cells wide, about
 const UP = 0.3; // as high above the measured ground as the asphalt of the other tracks
 const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 
-/** What grows there: { forest, bare }, each 0 to 1, from the photos. */
+/** What grows there: { forest, bare, dark: how much of it is cedar, soil: ploughed, field: green crops, sand }, each 0 to 1, from the photos. In the file: 0 meadow, 1 to 8 forest, 9 bare; since MotorLand also 10 to 17 cedars, 18 ploughed, 19 crops, 20 sand or gravel. */
 export function coverOf(T) {
-  if (T.course) return () => ({ forest: 0, bare: 0 });
+  if (T.course) return () => ({ forest: 0, bare: 0, dark: 0, soil: 0, field: 0, sand: 0 });
   const read = g => { const s = atob(g.d); return { ...g, at: (x, z) => { const i = Math.round((x - g.x0) / g.G), j = Math.round((z - g.z0) / g.G); return i < 0 || j < 0 || i >= g.nx || j >= g.nz ? -1 : s.charCodeAt(j * g.nx + i); } }; };
   const near = read(T.survey.beside), wide = read(T.survey.cover);
   return (x, z) => {
     const g = near.at(x, z) >= 0 ? near : wide;
-    let forest = 0, bare = 0, n = 0;
-    for (const a of [-0.5, 0.5]) for (const b of [-0.5, 0.5]) { const v = g.at(x + a * g.G, z + b * g.G); n++; if (v === 9) bare++; else forest += (v < 0 ? 6 : v) / 8; }
-    return { forest: forest / n, bare: bare / n };
+    let forest = 0, bare = 0, dark = 0, soil = 0, field = 0, sand = 0;
+    for (const a of [-0.5, 0.5]) for (const b of [-0.5, 0.5]) { const v = g.at(x + a * g.G, z + b * g.G); if (v === 9) bare += 0.25; else if (v < 9) forest += (v < 0 ? 6 : v) / 32; else if (v < 18) { forest += (v - 9) / 32; dark += (v - 9) / 32; } else if (v === 18) soil += 0.25; else if (v === 19) field += 0.25; else sand += 0.25; }
+    return { forest, bare, dark: forest && dark / forest, soil, field, sand };
   };
 }
 
@@ -65,6 +65,7 @@ export function buildMeasured(X) {
       if (least === ROUGH_CELLS) { most = Math.max(most, 16); miss = Math.max(miss * 2, 3); } // more than 130 m away
       return s > most || s > small && bent(i, j, s, miss);
     }
+    if (X.site && s > 2) { const under = X.site.most(x, z, reach); if (under && (s * U > under[0] || bent(i, j, s, under[1]))) return true; }
     if (d > 6000 && s <= 32 || d > 25000 && s <= 128) return false;
     const e = d < 400 ? edgeAt(T, x, z) : Infinity;
     if (d < 400 && s > 8 || e < Infinity && (Math.abs(e) < reach + 3 || e < 0 && s > 2)) return true;
@@ -89,6 +90,7 @@ export function buildMeasured(X) {
     const r = clamp(step / 2, 1, 32), w = known ? r * U : Math.min(Math.max(step, 1) * U, 400) / 2, dx = known ? high(i + r, j) - high(i - r, j) : height(x + w, z) - height(x - w, z), dz = known ? high(i, j + r) - high(i, j - r) : height(x, z + w) - height(x, z - w), l = Math.hypot(dx, 2 * w, dz), n = [-dx / l, 2 * w / l, -dz / l];
     let colour, m = asphalt ? 12 : 11, trail;
     if (T.park) ({ colour, m, trail } = parkLook(T.park, x, z, known ? high(i, j) : height(x, z), n[1]));
+    else if (X.site) ({ colour, m } = X.site.look(x, z, asphalt, n[1], cover(x, z)));
     else if (T.rocks) ({ colour, m } = stoneLook(E, x, z, height(x, z), n[1]));
     else if (T.water?.river) ({ colour, m } = shoreLook(E, x, z, asphalt, trackLine));
     else if (asphalt && T.course) ({ colour, m } = surfaceLook(E, x, z, trackLine(x, z)));

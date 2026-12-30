@@ -172,13 +172,13 @@ export function createClouds(gl) {
       if (!made) return;
       kind = KINDS[sky.weather] || KINDS.clear;
       eye.set(at[0] / METRE, at[1] / METRE);
-      low = 0.55 + 0.45 * Math.min(1, Math.max(0, (toSun.y - 0.2) / 0.3)); // in the evening light comes from the whole western sky
+      low = sky.lamplit ? 0 : 0.55 + 0.45 * Math.min(1, Math.max(0, (toSun.y - 0.2) / 0.3)); // in the evening light comes from the whole western sky; floodlights shine from below the clouds
       sun.copy(toSun); sun.y = Math.max(sun.y, 0.03); sun.normalize();
       lean.copy(toSun); lean.y = Math.max(lean.y, 0.4); lean.normalize(); // a sun that is almost down would leave the whole land in the shade
       space.layer.value = [...kind.layer]; space.kind.value = kind.kind; space.looks.value = sky.weather === 'clear' ? 8 : 4; // light in a closed blanket is soft
       u.ice.value = kind.ice; u.far.value = kind.far;
-      const [r, g, b] = sky.sunCol, mean = (r + g + b) / 3, open = sky.weather === 'clear', red = open ? 0.65 : 0.1, much = open ? 1 - 0.3 * sky.night : 1.9; // up there the sun is not as red as on the ground. The light of an overcast day is all in ambSky: the cloud above is what it comes through
-      u.sunLight.value.setRGB(...[r, g, b].map(v => (v * red + mean * (1 - red)) * much)); u.top.value.copy(screen(sky.skyTop)); u.side.value.copy(screen(sky.skyHor)); u.ground.value.setRGB(...sky.ambGnd).multiplyScalar(open ? 1 : 0.2);
+      const [r, g, b] = sky.sunCol, mean = (r + g + b) / 3, open = sky.weather === 'clear', red = open ? 0.65 : 0.1, much = (open ? 1 - 0.3 * sky.night : 1.9) * (sky.lamplit ? 0.07 : 1); // up there the sun is not as red as on the ground. The light of an overcast day is all in ambSky: the cloud above is what it comes through
+      u.sunLight.value.setRGB(...[r, g, b].map(v => (v * red + mean * (1 - red)) * much)); u.top.value.copy(screen(sky.skyTop)); u.side.value.copy(screen(sky.skyHor)); u.ground.value.setRGB(...sky.ambGnd).multiplyScalar((open ? 1 : 0.2) * (sky.lamplit ? 0.15 : 1));
       if (open) u.top.value.multiplyScalar(1.5).lerp(u.side.value, 0.25);
       place(froms.get(quick)); u.from.value.copy(froms.get(quick)); u.steps.value = 32;
       run(march, quick);

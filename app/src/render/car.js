@@ -330,7 +330,7 @@ export function createCar(model, kinds, inside, shade) {
       wheels.forEach((w, i) => {
         if (w.spare) return;
         w.hub.position.y = layout.w[i].y - low(w.of) + pose[`lift${w.of}`] + (pose.own ? pose[`hub${w.of}`] : w.x > 0 === w.z < 0 ? pose.twist : -pose.twist); // the suspension, on uneven ground
-        const p = pushed?.[w.of ^ 1], turned = (w.front ? -pose.vsteer * state.lock : 0) - (p ? p.toe : 0); // pushed: bent by a crash
+        const p = pushed?.[w.of ^ 1], turned = (w.front ? -pose.vsteer * state.lock - (pose[`ack${w.of}`] || 0) : 0) - (p ? p.toe : 0); // pushed: bent by a crash
         if (p) { w.hub.position.x = w.x + p.x; w.hub.position.z = w.z + p.z; }
         if (tilted && !pose.own) w.hub.quaternion.setFromAxisAngle(w.front ? axis.set(...tilted.back) : axis.set(0, 1, 0), turned).multiply(lean.setFromAxisAngle(FORWARD, tilted.camber[w.front ? 0 : 1] * Math.sign(w.z) + (p ? p.lean : 0))); // turned about the tipped axis, the wheel leans by itself
         else if (w.front || p) w.hub.rotation.set(p ? p.lean : 0, turned, 0);

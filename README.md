@@ -47,8 +47,13 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 
 ## Changelog
 
-### v7.1: The driver
+### v7.1: Tandem and the driver
 
+- **MotorLand SP**, the real course from laser heights and aerial photos, now the track that Drift starts on (`docs/motorland.md`).
+- **Tandem as lead or as chase car.** The other car is driven only by steering and pedals, on the same physics as the player's (`docs/tandem.md`).
+- **Judged drift zones** on the line of real competitions, and Irwindale Speedway at night (`docs/drift-zones.md`, `docs/irwindale.md`).
+- **Practice without zones**, score or laps.
+- **Angle kit.** One switch for everything that makes a car drift, in any game type (`docs/drift-mode.md`), with Ackermann in degrees; without it each car has its factory Ackermann (`docs/suspension.md`).
 - **A driver** in every cockpit and behind the windows, with race seating, shifting, and hands that drive differently in Drift (`docs/driver.md`). GARAGE, Driver has the outfit.
 - **A steering wheel that may be let go** in Drift: the front tires turn it by their trail, faster than hands can (`docs/suspension.md`). The game no longer helps to turn the car when it changes sides, and cars resist turning as much as real ones do.
 - **Nissan Silvia S13:** steering wheel made again after photos from straight ahead.

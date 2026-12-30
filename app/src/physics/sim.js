@@ -17,6 +17,7 @@ import { v27GM } from './settings.js';
 import { createState } from './state.js';
 import { step } from './step.js';
 import { createTuning } from './tuning.js';
+import { driftOn } from './drift-mode.js';
 import { v45Lock } from './tyres.js';
 import { clamp } from './util.js';
 
@@ -127,6 +128,7 @@ export function createSim({ save, colliders = {}, tracks = {}, cars = {}, drafts
     },
     get params() { return sim.P; },
     get lock() { return v45Lock(sim); }, // front wheel angle at full steering
+    get drifts() { return driftOn(sim); }, // drives as a drift car, now or in the next run
     get aids() { return aidsOf(sim); }, // which driver aids are on: { abs, tcs, esc }. What they do now is in state.aids
     get redline() { return v4pModelOf(sim, sim.G?.car || curCar(sim))?.rpm || 7000; }, // revs per minute
     get manual() { return vtcManual(sim, sim.G); }, // gears are changed by hand in this run
