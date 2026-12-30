@@ -12,7 +12,9 @@ export const CHASE = {
   air: [2, 1],       // m of air to the player's car: with a player it does not know yet, and with one it trusts
   learn: 7,            // s of steady driving until it does
   inside: 1.1,         // m: how far inside the player's line it drives in a slide
-  pull: 2,             // 1/s: how firmly it closes a gap or opens one
+  tight: 0.4,          // and by how much more for each meter that it is too far behind: the shorter way round brings it closer
+  brave: 0.2,          // share of speed: how much faster than its plan it tries to go while it follows. The plan is careful, and they went there before it
+  pull: 2.8,           // 1/s: how firmly it closes a gap or opens one
   door: 0.5,           // of a car's length: it never comes further forward than their door
   drop: 0.125,         // of its grip: how hard it drops back before a change of direction
   close: 0.18,         // of its grip: it never comes nearer so fast that it would need more than this to stop coming
@@ -89,7 +91,7 @@ export function driveChase(sim, c, line, b, { plan, quick: swift }, mu, dt, me) 
   const hz = 12;
   b.copyV += (hz * hz * (goal - b.copy) - 2 * hz * b.copyV) * dt; b.copy += b.copyV * dt;
   // How close: what both angles leave, now and in the next second. While both swing over they are in line, so it needs the length of the car, and it drops back before that as real drivers do.
-  const side = Math.sign(me.beta) * CHASE.inside * M * clamp((Math.abs(me.beta) - 0.1) / 0.4, 0, 1), now = lineAt(line, me.s).angle;
+  const side = Math.sign(me.beta) * (CHASE.inside + CHASE.tight * clamp(ahead / M - 7, 0, 4)) * M * clamp((Math.abs(me.beta) - 0.1) / 0.4, 0, 1), now = lineAt(line, me.s).angle;
   b.beside = near ? (b.beside ?? aside) + (aside - (b.beside ?? aside)) * Math.min(1, dt / 0.35) : undefined; // how far to the side the player is, without the wobble
   let want = behind(b, b.beside ?? -side, mine, theirs, room);
   if (near) {
@@ -109,7 +111,7 @@ export function driveChase(sim, c, line, b, { plan, quick: swift }, mu, dt, me) 
   const look = b.s + b.v * 0.45, i = lineAt(line, Math.min(look, me.s)).i, trail = look < me.s && !Number.isNaN(me.sides[i]) ? me.sides[i] : me.off + me.offV * clamp((look - me.s) / Math.max(me.v, 30), 0, 0.4), edge = 3 + reaches(b.car, b.copy), at = (v, room = edge) => onRoad(line, look, v, room);
   let to = at(trail * w + side * w), quick = 2.6 + w;
   // Speed: by its plan, or as fast as the player went there, who has the same car.
-  const pace = 1 + 0.05 * w * (1 - late), may = (s, t) => { const p = lineAt(line, s), theirs = s < me.s ? me.paces[p.i] * 1.03 : 0; return Math.max(theirs, lerp(speedAt(line, plan, s).v, speedAt(line, swift, s).v, late) * pace); };
+  const pace = 1 + CHASE.brave * w * (1 - late), may = (s, t) => { const p = lineAt(line, s), theirs = s < me.s ? me.paces[p.i] * 1.03 : 0; return Math.max(theirs, lerp(speedAt(line, plan, s).v, speedAt(line, swift, s).v, late) * pace); };
   // And behind them the gap closes to what it wants without overshooting, like a door with a good damper.
   const e = ahead - b.keeps, k = CHASE.pull, u = opens - b.keepsV, level = near && ahead <= 0 && ahead > -2 * M && opens > -30, follows = (ahead > 0 && close) || level;
   // In a corner most of the grip holds the line, and little is left to slow down with: so it comes nearer only as fast as that allows.
