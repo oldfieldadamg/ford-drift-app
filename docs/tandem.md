@@ -49,7 +49,7 @@ It leaves 0.15 to 0.35 s after GO with 95% of what the car has. Its pace follows
 ## The chase car
 
 - **Gap.** Each car is three circles, as for contact (`collide.js`). `behind()` works out how far back it has to be for 1 m of air (2 m with a player who drives unevenly), with the angles of both cars now and in the next 1.5 s, as the line of the course expects them. Side by side in a slide that is about half a car's length; nose to tail in a change of direction. So it drops back before the change by itself. Never further forward than the player's door.
-- **Closing**: only as fast as it can stop closing again with the grip the corner leaves.
+- **Closing**: only as fast as it can stop closing again with the grip the corner leaves. When it has to brake at the limit in a corner, it gives up to 22% of its turning for that and runs a little wide.
 - **Angle**: the player's, and how it changes, with 0.12 s of foresight; at most 57 degrees. Further back 40% of its own, which is quicker.
 - **Speed**: its plan, or as fast as the player went at the same place, who has the same car.
 - **Trouble**: when the player spins, stops or comes off a wall, it brakes and steers round the side with more room, looking at where they will be. When it has passed them, it lets them by at the edge of the road.
@@ -60,10 +60,10 @@ It leaves 0.15 to 0.35 s after GO with 95% of what the car has. Its pace follows
 
 | Player ahead | Runs | With a touch | Within 3 m of the car |
 |---|---|---|---|
-| steady (1.6 m of wandering, uneven angle), 14 cars on 13 courses | 182 | 0 | 81% of the time (median run) |
-| brakes hard without warning | 26 | 0 | 78% |
-| spins to a stop every 12 s | 26 | 5, 10 to 15 mph, all at the spin itself | 48% |
-| the game's driving model steered by `drifter.js`, which runs 5 to 20 m wide and hits walls | 26 | 7, all within 4 s of the player hitting a wall or spinning | 11%, median 8 m |
+| steady (1.6 m of wandering, uneven angle), 14 cars on 13 courses | 182 | 0 | 82% of the time (median run) |
+| brakes hard without warning | 26 | 0 | 80% |
+| spins to a stop every 12 s | 26 | 5, 10 to 11 mph, all at the spin itself | 47% |
+| the game's driving model steered by `drifter.js`, which runs 5 to 20 m wide and hits walls | 26 | 7, all within 4 s of the player hitting a wall or spinning | 11%, median 9 m |
 
 Lead car: 0 to 40 mph in 3.4 s after GO in the Mustang and 3.7 s in the AE86, the player's own car needs 3.3 and 3.8; 7 to 28 changes between gas and brake a minute; at most 1.7 g on the clear courses.
 
