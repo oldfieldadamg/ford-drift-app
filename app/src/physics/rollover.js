@@ -1,6 +1,6 @@
 // Two wheels, rollovers and getting back up.
 import { curCar, v41Car } from './cars.js';
-import { v27Static } from './collide.js';
+import { tellStruck, v27Static } from './collide.js';
 import { engBurst, shakeView, toast } from './events.js';
 import { grinds, somewhere } from './scrape.js';
 import { drive, mapEdge } from './step.js';
@@ -79,7 +79,7 @@ export function v34Step(sim,c,T,dt){ // drive(), and what a rollover changes aro
   c.pl=c.pr=null;
   c.x=s0.x;c.y=s0.y;c.vx=s0.vx+(c._dvx||0);c.vy=s0.vy+(c._dvy||0);c.a=s0.a;c.av=s0.av*Math.exp(-2.5*dt);c.a+=c.av*dt;
   const still=v34Roll(sim,c,dt,T,true);
-  c.x+=c.vx*dt;c.y+=c.vy*dt;v27Static(c,T,true,sim.as48);
+  c.x+=c.vx*dt;c.y+=c.vy*dt;v27Static(c,T,true,sim.as48);tellStruck(sim,c);
   if(!sim.as48)mapEdge(c,T); // else a car on its roof between a wall and the end of the map gets faster in every step: drive() turns it back there, and only the wall's push was kept
   c.sp=Math.hypot(c.vx,c.vy);c.slip=0;c.drifting=false;c._dvx=c._dvy=0;
   if(!still&&c.ro==null){c.steer=0;c.vsteer=0;}

@@ -21,7 +21,7 @@ export function shares(at, near, x, y, z) {
 }
 
 /** Places on the skin that can touch things: about one for every 9 cm, each hung on the points of its panel. */
-function feelers(car, built, body) {
+export function feelers(car, built, body) {
   const groups = new Map(), cells = new Set(), idx = [], share = [], area = [], on = [], AREA = 0.0075, N = 6;
   built.group.forEach((g, i) => { if (!groups.has(g)) groups.set(g, []); groups.get(g).push(i); });
   const put = (g, x, y, z) => { const near = groups.get(g).map(i => [Math.hypot(body.x[i * 3] - x, body.x[i * 3 + 1] - y, body.x[i * 3 + 2] - z), i]).sort((a, b) => a[0] - b[0]).slice(0, N).map(p => p[1]); idx.push(...near); share.push(...shares(body.x, near, x, y, z)); area.push(AREA); on.push(g); };
@@ -52,7 +52,7 @@ function grains({ names, group }) {
   });
   return list;
 }
-function wheelsOnBody(built, body, touch, nets) {
+export function wheelsOnBody(built, body, touch, nets) {
   const { hubs } = built;
   const { x, v, f, w } = body, { I, W, N, eff } = touch, list = [], spot = q => { let a = 0, b = 0, c = 0; for (let k = q * N; k < q * N + N; k++) { const p = I[k], h = W[k]; a += h * x[p]; b += h * x[p + 1]; c += h * x[p + 2]; } return [a, b, c]; }, near = hubs.map(() => []), close = hubs.map(() => []), all = [...grains(built).map(at => ({ at, share: at.map(() => 1 / at.length) })), ...nets.flatMap(net => net.place.map((at, k) => ({ at, share: net.share[k] })))].map(q => ({ ...q, whole: q.share.reduce((s, h) => s + h * h, 0) })); let step = 0;
   touch.on.forEach((g, q) => { if (/^(door|shell|bumper|fender)/.test(g)) list.push(q); });
@@ -89,7 +89,7 @@ function wheelsOnBody(built, body, touch, nets) {
 }
 
 /** Lets the car settle on its springs, once. */
-function settle(built, body) {
+export function settle(built, body) {
   const start = Float64Array.from(body.x);
   for (let s = 0; s < RATE * 1.2; s++) { body.forces(); wheelsOnRoad(built, body, 1, 0); body.move(); for (let i = 0; i < body.v.length; i++) body.v[i] *= 0.9985; }
   body.v.fill(0);
@@ -122,19 +122,9 @@ function wheelsOnRoad({ hubs, plan: { tyre } }, body, brake, now) {
 
 const SCRAPE = 0.65; // friction of sheet metal on concrete; below 0.6 it is chance whether the flip goes all the way round
 const RING = 14, BACK = 1.2; // m/s: what lies between two hard things is crushed for good, so it gives little speed back
-/** Drives the test. id: of TESTS, mph: speed. onShare(0 to 1) tells how far it is. Returns the film. */
-export function crash(car, id, { mph = TESTS[id].mph, seed = 1, long, plan = PLANS[car.id || 'coupe'] } = {}) {
-  const built = buildCar(car, { seed, plan }), body = built.soft.ready(), { hubs, by } = built;
-  settle(built, body);
-  const rest = Float32Array.from(body.x), touch = feelers(car, built, body), covers = createCovers(car, built, body), rub = wheelsOnBody(built, body, touch, covers.nets), set = TESTS[id].make(mph * MPH, plan), { x, v, f, w, n } = body, { obstacles } = set;
-  if (set.put) for (let i = 0; i < n; i++) { const [a, b] = set.put(x[i * 3], x[i * 3 + 1]); x[i * 3] = a; x[i * 3 + 1] = b; }
-  for (let i = 0; i < n; i++) for (let a = 0; a < 3; a++) v[i * 3 + a] = set.v[a];
-  const end = long ?? TESTS[id].long, hit = { depth: 0, nx: 0, ny: 0, nz: 0, most: 0, k: 0 }, dt = 1 / RATE, shell = built.shell;
-  const film = { id, mph, car: car.id || 'coupe', front: plan.front, flat: plan.flat, rest, group: built.group, zone: built.zone, names: built.names, hubs: hubs.map(h => ({ inner: h.inner, outer: h.outer, side: h.side, r: h.r })), n, times: [], frames: [], spins: [], things: [], shapes: obstacles.map(o => ({ ...o.shape, tray: o.tray, rot: [...o.rot] })), torn: [], glass: [], marks: [], fronts: [], end, v: set.v, roll: set.roll || 0, floor: by('tunnel2'), roof: by('top1') };
-  const spin = new Float64Array(4), turn = new Float64Array(4).fill(0), touched = new Float64Array(touch.n), feet = ['sill1L', 'sill1R', 'sill2L', 'sill2R', 'tunnel2', 'floor1L', 'floor1R'].map(by), pulse = { a: [], v: [], x: [] }, cabin = new Float64Array(3);
-  hubs.forEach((h, q) => { spin[q] = set.v[2] / h.r; });
-  let next = 0, still = 0, e0 = body.kinetic(), carts = obstacles.filter(o => o.mass < Infinity && !o.stops); film.energy = { start: e0 + carts.reduce((s, o) => s + o.mass * (o.v[0] ** 2 + o.v[2] ** 2) / 2, 0) };
-
+/** All the pushes of one step: beams, tyres, ground, obstacles, panels on panels, wheels on panels. Returns step(t, s: its number, { obstacles, brake: 0 to 1, each: what else happens, scrape: list for where things rub }). */
+export function createSteps({ built, body, touch, covers, rub }) {
+  const { hubs, shell } = built, { x, v, f, w, n } = body, dt = 1 / RATE, hit = { depth: 0, nx: 0, ny: 0, nz: 0, most: 0, k: 0 }, touched = new Float64Array(touch.n);
   let fx = 0, fy = 0, fz = 0; // the push found last
   /** A push between the car and what it touches. px, py, pz: place, vx, vy, vz: speed there, mass: what it can move. */
   function press(o, px, py, pz, vx, vy, vz, mass, spring) {
@@ -146,18 +136,9 @@ export function crash(car, id, { mph = TESTS[id].mph, seed = 1, long, plan = PLA
     if (o && o.mass < Infinity) o.push(px, pz, -fx, -fy, -fz);
     return N;
   }
-  const I = touch.I, W = touch.W, NN = touch.N, scrape = [], list = new Int32Array(touch.n); let awake = 0;
-  const steps = Math.round(end * RATE);
-  for (let s = 0; s <= steps; s++) {
-    const t = s * dt;
-    if (t >= next - 1e-9) {
-      film.times.push(t); film.frames.push(Float32Array.from(x)); film.spins.push(Float32Array.from(turn)); film.things.push(obstacles.map(o => [...o.at, o.yaw]).flat()); film.fronts.push(obstacles.map(o => (o.front ? Float32Array.from(o.front) : null)));
-      if (scrape.length) film.marks.push(...scrape.splice(0));
-      next = t + (t < (id === 'krail' ? 0.45 : 0.3) - 1e-9 ? FINE : COARSE);
-      if (t > 0.6) { let fast = 0; for (let i = 0; i < shell; i++) fast = Math.max(fast, v[i * 3] ** 2 + v[i * 3 + 1] ** 2 + v[i * 3 + 2] ** 2); still = fast < 0.02 ? still + 1 : 0; if (still > 20) break; }
-    }
+  const I = touch.I, W = touch.W, NN = touch.N, list = new Int32Array(touch.n); let awake = 0;
+  return (t, s, { obstacles, brake, each, scrape }) => {
     body.forces();
-    const brake = t < 0.03 ? set.brakes ?? 0.01 : set.brakes ?? (t > (set.brakesFrom ?? 0.1) ? 0.55 : 0.02);
     wheelsOnRoad(built, body, brake, t);
     for (const o of obstacles) { o.f.fill(0); o.torque = 0; }
     // the points of the frame, engine and hubs
@@ -210,10 +191,8 @@ export function crash(car, id, { mph = TESTS[id].mph, seed = 1, long, plan = PLA
       } }
     });
     covers.press(); rub();
-    if (set.each) set.each(t);
+    each?.(t);
     body.move();
-    for (const q of body.tears) { const sp = body.spec[q]; film.torn.push({ t, a: body.A[q] / 3, b: body.B[q] / 3, joint: sp.joint, glass: sp.glass }); }
-    body.tears.length = 0;
     // walls stand, carts roll, loose rails slide
     for (const o of obstacles) {
       if (o.stops) { const sp = Math.hypot(o.v[0], o.v[2]), k = Math.max(0, sp - o.stops * dt) / (sp || 1); o.v[0] *= k; o.v[2] *= k; o.at[0] += o.v[0] * dt; o.at[2] += o.v[2] * dt; continue; }
@@ -223,6 +202,35 @@ export function crash(car, id, { mph = TESTS[id].mph, seed = 1, long, plan = PLA
       if (o.crab) { const c = Math.cos(o.yaw - (o.yaw0 ??= o.yaw)), q = Math.sin(o.yaw - o.yaw0), dx = o.crab[0] * c + o.crab[1] * q, dz = -o.crab[0] * q + o.crab[1] * c, along = vx * dx + vz * dz; let sx = vx - along * dx, sz = vz - along * dz; const sp = Math.hypot(sx, sz), stop = 0.75 * G * dt, k = sp > stop ? 1 - stop / sp : 0, slow = t > 0.25 ? Math.max(0, Math.abs(along) - 0.5 * G * dt) * Math.sign(along) : along; vx = slow * dx + sx * k; vz = slow * dz + sz * k; const ws = 0.75 * G * o.mass * 0.9 / o.spinMass * dt; wy = Math.abs(wy) > ws ? wy - Math.sign(wy) * ws : 0; }
       o.v[0] = vx; o.v[2] = vz; o.w = wy; o.at[0] += vx * dt; o.at[2] += vz * dt; o.yaw += wy * dt; const c = Math.cos(o.yaw), q = Math.sin(o.yaw); o.rot[0] = c; o.rot[2] = -q; o.rot[6] = q; o.rot[8] = c;
     }
+  };
+}
+
+/** Drives the test. id: of TESTS, mph: speed. onShare(0 to 1) tells how far it is. Returns the film. */
+export function crash(car, id, { mph = TESTS[id].mph, seed = 1, long, plan = PLANS[car.id || 'coupe'] } = {}) {
+  const built = buildCar(car, { seed, plan }), body = built.soft.ready(), { hubs, by } = built;
+  settle(built, body);
+  const rest = Float32Array.from(body.x), touch = feelers(car, built, body), covers = createCovers(car, built, body), rub = wheelsOnBody(built, body, touch, covers.nets), set = TESTS[id].make(mph * MPH, plan), { x, v, f, w, n } = body, { obstacles } = set;
+  if (set.put) for (let i = 0; i < n; i++) { const [a, b] = set.put(x[i * 3], x[i * 3 + 1]); x[i * 3] = a; x[i * 3 + 1] = b; }
+  for (let i = 0; i < n; i++) for (let a = 0; a < 3; a++) v[i * 3 + a] = set.v[a];
+  const end = long ?? TESTS[id].long, dt = 1 / RATE, shell = built.shell, scrape = [], step = createSteps({ built, body, touch, covers, rub });
+  const film = { id, mph, car: car.id || 'coupe', front: plan.front, flat: plan.flat, rest, group: built.group, zone: built.zone, names: built.names, hubs: hubs.map(h => ({ inner: h.inner, outer: h.outer, side: h.side, r: h.r })), n, times: [], frames: [], spins: [], things: [], shapes: obstacles.map(o => ({ ...o.shape, tray: o.tray, rot: [...o.rot] })), torn: [], glass: [], marks: [], fronts: [], end, v: set.v, roll: set.roll || 0, floor: by('tunnel2'), roof: by('top1') };
+  const spin = new Float64Array(4), turn = new Float64Array(4).fill(0), feet = ['sill1L', 'sill1R', 'sill2L', 'sill2R', 'tunnel2', 'floor1L', 'floor1R'].map(by), pulse = { a: [], v: [], x: [] }, cabin = new Float64Array(3);
+  hubs.forEach((h, q) => { spin[q] = set.v[2] / h.r; });
+  let next = 0, still = 0, e0 = body.kinetic(), carts = obstacles.filter(o => o.mass < Infinity && !o.stops); film.energy = { start: e0 + carts.reduce((s, o) => s + o.mass * (o.v[0] ** 2 + o.v[2] ** 2) / 2, 0) };
+
+  const steps = Math.round(end * RATE);
+  for (let s = 0; s <= steps; s++) {
+    const t = s * dt;
+    if (t >= next - 1e-9) {
+      film.times.push(t); film.frames.push(Float32Array.from(x)); film.spins.push(Float32Array.from(turn)); film.things.push(obstacles.map(o => [...o.at, o.yaw]).flat()); film.fronts.push(obstacles.map(o => (o.front ? Float32Array.from(o.front) : null)));
+      if (scrape.length) film.marks.push(...scrape.splice(0));
+      next = t + (t < (id === 'krail' ? 0.45 : 0.3) - 1e-9 ? FINE : COARSE);
+      if (t > 0.6) { let fast = 0; for (let i = 0; i < shell; i++) fast = Math.max(fast, v[i * 3] ** 2 + v[i * 3 + 1] ** 2 + v[i * 3 + 2] ** 2); still = fast < 0.02 ? still + 1 : 0; if (still > 20) break; }
+    }
+    const brake = t < 0.03 ? set.brakes ?? 0.01 : set.brakes ?? (t > (set.brakesFrom ?? 0.1) ? 0.55 : 0.02);
+    step(t, s, { obstacles, brake, each: set.each, scrape });
+    for (const q of body.tears) { const sp = body.spec[q]; film.torn.push({ t, a: body.A[q] / 3, b: body.B[q] / 3, joint: sp.joint, glass: sp.glass }); }
+    body.tears.length = 0;
     hubs.forEach((h, q) => { if (h.load > 100) spin[q] += ((h.roll * h.side || 0) / h.r - spin[q]) * Math.min(1, dt * 60 * (1 - Math.min(0.99, brake))); turn[q] += spin[q] * dt; });
     cabin.fill(0); for (const i of feet) for (let a = 0; a < 3; a++) cabin[a] += v[i * 3 + a] / feet.length;
     pulse.v.push(cabin[0], cabin[1], cabin[2]);

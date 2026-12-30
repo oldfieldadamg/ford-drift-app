@@ -17,7 +17,7 @@ const CARS = {
   ford_gt_2017: { nose: 2.04, beam: 0.46, wall: [1.02, 0.68, 0.66], rail: [0.42, 0.33], tower: [0.60, 0.60], belt: [0.66, 0.52], floor: [-0.5, 1.02, 0.14, 0.72], front: 1.355, engine: [-0.90, 0.42], long: 0.52, wide: 0.24, covers: [0.10, 0.10, 0.11], plenum: 0.66, box: [-1.18, -1.92, 0.34], radiator: [1.92, 0.30, 0.40, 0.14], tray: [-0.5, -2.1, 0.12, 0.55], back: [-0.52, 0.84, 0.70], tub: true },
 };
 
-export function fittings(id, { S, mid }) {
+export function fittings(id, { S, mid, game }) {
   const c = CARS[id], out = [], X = x => x / S + mid;
   /** Shapes in metres into the file. mats: what the numbers of the kit's materials become. */
   const put = (group, draw, turn) => { const k = new Kit(); draw(k); out.push({ group, bit: '', list: triangles(k.a, p => { const q = turn ? turn(p) : p; return [X(q[0]), q[1] / S, q[2] / S]; }, n => (turn ? turn(n, true) : n)) }); };
@@ -25,7 +25,7 @@ export function fittings(id, { S, mid }) {
   const ribbed = (k, x0, x1, y, z, w, h, n, col) => { for (let i = 0; i < n; i++) k.box(x0 + (i + 0.5) / n * (x1 - x0), y, z, Math.abs(x1 - x0) / n * 0.45, h, w, col, SHINY); };
 
   // ---- cabin: the game's own drawing of what is seen through the windows
-  if (c.len) { const q = insideOf({ id, len: c.len, wid: c.wid, h: c.h }); for (const [group, list] of doorCards(triangles(q.solid, p => p, n => n, CLOTH), [c.card[0] / S, X(c.card[1]), X(c.card[2])], 0.04 / S)) out.push({ group, bit: '', list }); const [cs, sn] = [Math.cos(q.tilt), Math.sin(q.tilt)]; out.push({ group: 'shell', bit: '', list: triangles(q.wheel, ([x, y, z]) => [q.at[0] + x * cs - y * sn, q.at[1] + x * sn + y * cs, q.at[2] + z], ([x, y, z]) => [x * cs - y * sn, x * sn + y * cs, z]) }); }
+  if (c.len) { const q = insideOf({ id, len: c.len, wid: c.wid, h: c.h }); for (const [group, list] of doorCards(triangles(q.solid, p => p, n => n, CLOTH), [c.card[0] / S, X(c.card[1]), X(c.card[2])], 0.04 / S)) out.push({ group, bit: '', list }); const [cs, sn] = [Math.cos(q.tilt), Math.sin(q.tilt)]; if (!game) out.push({ group: 'shell', bit: '', list: triangles(q.wheel, ([x, y, z]) => [q.at[0] + x * cs - y * sn, q.at[1] + x * sn + y * cs, q.at[2] + z], ([x, y, z]) => [x * cs - y * sn, x * sn + y * cs, z]) }); }
 
   // ---- structure in front
   const [wx, wy, ww] = c.wall, [rz, ry] = c.rail, [tz, ty] = c.tower, [b0, b1] = c.belt, [fx0, fx1, fy, fw] = c.floor;
