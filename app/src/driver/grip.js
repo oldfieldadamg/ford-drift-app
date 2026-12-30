@@ -48,11 +48,11 @@ function circleOf(list) {
   return best;
 }
 
-const SECTOR = 0.16, DEG = Math.PI / 180, WANT = 9;
+const SECTOR = 0.16, DEG = Math.PI / 180;
 /**
  * Where the rim of a wheel is, read off its own shape, so that any car's will do, a player's own too.
  * wheel: what turns. steer(by): turns it. Returns { axis: out of the wheel to the driver, up, across: to the driver's right (all in the wheel's own space when it stands straight),
- * at(angle): { out: how far the middle of the rim is from the axis, along: how far along it, r }, turns: how far it turns to the left, seen by the driver, for each 1 of steer(), homes: where the hands start, right and left }. Angles: from the driver's right upwards.
+ * at(angle): { out: how far the middle of the rim is from the axis, along: how far along it, r }, turns: how far it turns to the left, seen by the driver, for each 1 of steer(), homes: where the hands start, right and left: a quarter to three, as racing drivers hold it, spoke(angle): whether a spoke meets the rim there }. Angles: from the driver's right upwards.
  */
 export function findRim(wheel, steer) {
   steer(0); const straight = wheel.matrix.clone();
@@ -85,14 +85,7 @@ export function findRim(wheel, steer) {
   };
   /** Whether a spoke meets the rim at this angle. */
   const spoke = angle => { const { out, r } = at(angle); return list.some(p => near(p[0], angle) < 0.06 && p[1] < out - r - 0.12 && p[1] > out - r - 0.6); };
-  // A quarter to three, moved a little so that no spoke is where the thumb lies, and few where the fingers go around the rim.
-  const cost = deg => {
-    let sum = Math.abs(deg - WANT) * 0.03;
-    for (const way of [1, -1]) { const angle = way > 0 ? deg * DEG : Math.PI - deg * DEG, { out } = at(angle); for (const [from, to, much] of [[-0.45, 0.3, 0.02], [0.6, 0.95, 0.09]]) for (let s = from; s <= to; s += 0.12) if (spoke(angle + way * s / out)) sum += much; }
-    return sum;
-  };
-  const all = Array.from({ length: 11 }, (_, i) => i * 3 - 6), home = all.reduce((a, b) => (cost(b) < cost(a) ? b : a)) * DEG;
-  return { axis, up, across, at, straight, turns: each * sign, homes: { R: home, L: Math.PI - home }, points: list.length };
+  return { axis, up, across, at, straight, turns: each * sign, homes: { R: 0, L: Math.PI }, spoke, points: list.length };
 }
 
 /** The same from seats.json: { at, axis, ring: [[out, along, r], ...] all the way around, homes, turns }. */

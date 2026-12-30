@@ -58,8 +58,8 @@ export function looseLever(spec, cabin, what) {
       for (let i = 0, n = index ? index.count : old.count; i < n; i++) used.add(index ? index.getX(i) : i);
       for (const i of used) { const w = share(p.fromBufferAttribute(old, i).applyMatrix4(to)); if (w > 0) points.push([i, w, p.x, p.y, p.z]); }
       if (points.length) { // the numbers belong to the model's file, which other pictures use too
-        const pos = new BufferAttribute(old.array.slice(), 3, old.normalized), ids = points.map(a => a[0]), first = ids.reduce((a, b) => Math.min(a, b)), last = ids.reduce((a, b) => Math.max(a, b));
-        g.setAttribute('position', pos.setUsage(DynamicDrawUsage));
+        const pos = g.userData.loose || new BufferAttribute(old.array.slice(), 3, old.normalized), ids = points.map(a => a[0]), first = ids.reduce((a, b) => Math.min(a, b)), last = ids.reduce((a, b) => Math.max(a, b));
+        if (!g.userData.loose) g.setAttribute('position', g.userData.loose = pos.setUsage(DynamicDrawUsage)); // the gear lever and the handbrake may be in the same mesh
         parts.push({ pos, points, back: to.clone().invert(), first: first * 3, count: (last - first + 1) * 3, whole: !(pos.array instanceof Float32Array) });
       }
     }
@@ -74,7 +74,8 @@ export function looseLever(spec, cabin, what) {
         if (whole) p.round();
         pos.setXYZ(i, p.x, p.y, p.z);
       }
-      pos.clearUpdateRanges(); pos.addUpdateRange(first, count); pos.needsUpdate = true;
+      if (pos.updateRanges.length > 3) { pos.clearUpdateRanges(); pos.addUpdateRange(0, pos.array.length); } else pos.addUpdateRange(first, count); // three.js clears them once they are drawn
+      pos.needsUpdate = true;
     }
   };
 }

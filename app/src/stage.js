@@ -29,6 +29,7 @@ import { createFlex } from './render/flex.js';
 import { createRubber } from './render/rubber.js';
 import { createSmoke } from './render/smoke.js';
 import { createStance, feetOf } from './render/stance.js';
+import { createSteeringWheel } from './render/steering-wheel.js';
 import { createTowing } from './render/towing.js';
 import { createWater } from './world/build/door.js';
 import { loadPhotos } from './world/photos.js';
@@ -59,7 +60,7 @@ export function createStage(canvas, scenery) {
   let rope, car, camped = 0, shown, feet = feetOf(), track, hills, river, lamps = 0, place, photographed, weatherNow = {}, wet = false, inside = false, ago = 0, gone = 0; // gone: units driven, for the streaks of speed
   renderer.early = (gl, camera, width, height) => { hollows.prepare(gl, camera); cover.prepare(gl, camera, renderer.scene.children.filter(o => o.isGroup && o !== track.group && o !== river?.group), !inside && smoke.count > 0, width, height); };
   canvas.addEventListener('webglcontextlost', surfaces.photos.lost);
-  const small = isPhone(window), passenger = createPassenger(kinds, afterFirst, { small }), standing = createStanding(kinds, { small });
+  const small = isPhone(window), passenger = createPassenger(kinds, afterFirst, { small }), standing = createStanding(kinds, { small }), steering = createSteeringWheel();
   afterFirst.then(() => cockpit.seat({ small }));
   renderer.scene.add(marks.mesh, leaves.mesh, hollows.mesh, ...earth.meshes, smoke.shade, smoke.mesh, life.mesh, guide.mesh);
   let tall, room, outside; // tall: height of the car. room: the shop, while the car stands in it. outside: { sky, env, wet } of the track
@@ -161,7 +162,7 @@ export function createStage(canvas, scenery) {
     /** The car in that room. view: { eye, target, fov, aside, near }. both: with the trailer behind it. */
     drawIn(sim, pose, view, both) {
       car.update(pose, { lock: sim.lock, hand: false, boosting: false, braking: false, cgHeight: 5, inside: false, open: false });
-      passenger.update(pose, false);
+      passenger.update(0, false);
       kinds.grime.update(false, car.inner, car.wheels, 0);
       towing.park(both && pose, room.scene);
       surfaces.lamps(0, pose, sim.state.car.len, shown.meta.dims, false);
@@ -201,8 +202,9 @@ export function createStage(canvas, scenery) {
     draw(sim, pose, view, dt, sound) {
       const { state } = sim, still = !sound, { opts } = sim.save;
       inside = !!view.inside; ago = dt;
-      car.update(pose, { lock: sim.lock, hand: state.hand, boosting: !still && state.boosting, braking: !still && (state.braking || state.cd > 0), back: !still && (state.crawl ? state.crawl.back : state.gear === 0), cgHeight: middle(state), inside, open: inside && cockpit.now.open });
-      passenger.update(pose, !inside && (car.seeThrough || state.car.kind === 'open'), dt, still ? undefined : driveOf(state, sound.revs.rpm / sound.revs.engine.red));
+      const wheel = steering.turn(pose.vsteer, sim.lock, dt, state.car.kind === 'open');
+      car.update(pose, { lock: sim.lock, wheel, hand: state.hand, boosting: !still && state.boosting, braking: !still && (state.braking || state.cd > 0), back: !still && (state.crawl ? state.crawl.back : state.gear === 0), cgHeight: middle(state), inside, open: inside && cockpit.now.open });
+      passenger.update(wheel, !inside && (car.seeThrough || state.car.kind === 'open'), dt, still ? undefined : driveOf(state, sound.revs.rpm / sound.revs.engine.red));
       kinds.grime.update(opts.dirt !== false && !still && state.grime, car.inner, car.wheels, dt);
       towing.draw(pose, renderer.scene, state, !still && state.braking, opts.dirt !== false && !still, dt);
       cover.follow(car);
@@ -249,7 +251,7 @@ export function createStage(canvas, scenery) {
         const env = renderer.lookAround([pose.x, pose.z, pose.y], renderer.scene.children.filter(o => o.isGroup && o !== track.group && o !== river?.group || o === smoke.mesh || o === smoke.shade || o === marks.mesh));
         if (env) { outside.env = env; kinds.setEnv(env); towing.shine({ env }); mirrored(env); }
       }
-      renderer.draw(view, [pose.x, pose.z, pose.y], inside && { ...cockpit.draw(state, pose, view, { engine: { rpm: sound.revs.rpm, red: sound.revs.engine.red }, mirrors: opts.mirrors !== false, aspect: renderer.aspect }, dt), thin: on => { track.thin(on); hollows.thin(on); guide.hide(on); } });
+      renderer.draw(view, [pose.x, pose.z, pose.y], inside && { ...cockpit.draw(state, view, { engine: { rpm: sound.revs.rpm, red: sound.revs.engine.red }, wheel, mirrors: opts.mirrors !== false, aspect: renderer.aspect }, dt), thin: on => { track.thin(on); hollows.thin(on); guide.hide(on); } });
     },
   };
 }

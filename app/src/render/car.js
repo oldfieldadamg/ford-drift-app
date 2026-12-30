@@ -286,7 +286,7 @@ export function createCar(model, kinds, inside, shade) {
       else for (const k of new Set(all.map(share))) addStyled('tyre', k, all.filter(i => share(i) === k), i => layout.w[i].r, i => layout.w[i].hw);
     },
     unfold: amount => unfold(amount),
-    /** state: { lock: front wheel angle at full steering, hand, braking, back: in reverse, boosting, cgHeight, inside: seen from the driver's seat, open: a car with open wheels, whose driver sees them } */
+    /** state: { lock: front wheel angle at full steering, wheel: how far the steering wheel is turned, from steering-wheel.js, hand, braking, back: in reverse, boosting, cgHeight, inside: seen from the driver's seat, open: a car with open wheels, whose driver sees them } */
     update(pose, state) {
       if (unwritten.length && ++pictures > 2) for (const write of unwritten.splice(0)) write(); // the sidewalls' letters hold up no first picture
       group.position.set(pose.x, pose.z, pose.y);
@@ -307,7 +307,7 @@ export function createCar(model, kinds, inside, shade) {
       }
       if (spare) spare.mesh.visible = !state.inside;
       cabin.visible = clear && !state.inside;
-      if (inside) steering.matrix.makeTranslation(...inside.at).multiply(move.makeRotationZ(inside.tilt)).multiply(move.makeRotationX(pose.vsteer * inside.lock));
+      if (inside) steering.matrix.makeTranslation(...inside.at).multiply(move.makeRotationZ(inside.tilt)).multiply(move.makeRotationX((state.wheel ?? pose.vsteer) * inside.lock));
       for (const m of [...styled, ...tyres.map(t => t.mesh)]) m.visible = wheelsSeen;
       for (const w of wheels) { w.turning.visible = wheelsSeen && !custom; w.caliper.visible = wheelsSeen; }
       const soft = tyres.length > 0, low = i => (soft && !pose.own ? pose[`give${i}`] || 0 : 0); // tyres that give way let the car down; crawler.js has that in the height of its hubs

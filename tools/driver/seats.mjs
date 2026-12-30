@@ -8,7 +8,7 @@ import { writeFileSync } from 'node:fs';
 import { createServer } from 'vite';
 
 /** Cars whose cockpit view is a general one that does not fit their model: measured in the model. The wheel of a formula car has two handles and no ring. lean: how far the driver lies back, in degrees. */
-const PLACES = { redbull_rb22_2026: { eye: [0.7, 8.45, 0], at: [4.55, 6.7, 0], axis: [-1, 0, 0], ring: Array(24).fill([1.27, 0.05, 0.16]), homes: 0.08, turns: -1.6, roof: 9, rest: -1.55, lean: 26 } };
+const PLACES = { redbull_rb22_2026: { eye: [0.7, 8.45, 0], at: [4.55, 6.7, 0], axis: [-1, 0, 0], ring: Array(24).fill([1.27, 0.05, 0.16]), homes: 0, turns: -1.6, roof: 9, rest: -1.55, lean: 26 } };
 
 /** The same for low cars with seats that lie further back than the others'. */
 const LEANS = { ford_gt40_1968: 16, ford_gt_2017: 9 };
