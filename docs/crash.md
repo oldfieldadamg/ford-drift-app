@@ -91,8 +91,8 @@ Adam, Dec 30: "Soft body physics now acceptable, let's start with a few of the m
 |---|---|---|
 | Wall, 35 mph, how much shorter | 23.4 in: Mustang 2015, 3,889 lb [7] | 22.5 in: Dark Horse, 4,264 lb and two people |
 | the same | 24.7 in: F-150 SuperCab 4x4 2015, 5,336 lb [8] | 24 in: Raptor R, 5,952 lb and two people |
-| Pole from the side, 20 mph, dent | 14.3 in: Mustang 2015 [9] | 10 in, 4 of them stay: **too stiff**, it springs back |
-| the same | 12.3 in: F-150 SuperCrew 2015 [10] | 12 in, 10 of them stay |
+| Pole from the side, 20 mph, deepest dent | 14.3 in: Mustang 2015 [9] | 12.6 in, 9.4 of them stay: **too stiff** |
+| the same | 12.3 in: F-150 SuperCrew 2015 [10] | 14 in, 13 of them stay |
 | Small overlap, 40 mph | cabin of the F-150 pushed in by 14 cm at the footrest, 6 at the hinge pillar [11]; Mustang 17 and 15 [12] | not compared, there is no footrest in the model |
 
 [7] [NHTSA 9059](https://nrd-static.nhtsa.dot.gov/reports/vehdb/v00000/v09000/v09059R001.pdf), [8] [9111](https://nrd-static.nhtsa.dot.gov/reports/vehdb/v00000/v09100/v09111R001.pdf), [9] [9061](https://nrd-static.nhtsa.dot.gov/reports/vehdb/v00000/v09000/v09061R001.pdf), [10] [9088](https://nrd-static.nhtsa.dot.gov/reports/vehdb/v00000/v09000/v09088R001.pdf), [11] [IIHS F-150](https://www.iihs.org/ratings/vehicle/ford/f-150-crew-cab-pickup/2015), [12] [IIHS Mustang](https://www.iihs.org/ratings/vehicle/ford/mustang-2-door-coupe/2016).
@@ -121,9 +121,32 @@ Adam, Dec 30: "I think the more modern cars would have a bit better crash struct
 - **`backstop.js`**: the plastic cover of a bumper stops at the metal beam behind it. Points and beams alone do not know that one thing is in the way of another.
 - **Why the strengths alone do not do it:** at 4,000 steps a second a beam can only be as stiff as its two points are heavy, else the body flies apart. So most of the crush follows from the masses, and stronger rails change little.
 - **The GT counts only 0.88 of the speed in the game** (`less`), **own choice**, because in the wall test it crushes more than any modern car found. No test of a Ford GT is known. The lab shows it as it is.
-- The side pole at 20 mph is 14.3 in for the Mustang [9], 11.9 for the CR-V [i], and a cart into a BMW X1 at 38 mph 6.2 [j]. Ours were milder or equal there and are unchanged.
+- From the side: "The side beside NHTSA's" below. For comparison, the pole dents a CR-V by 11.9 in [i], the cart a BMW X1 by 6.2 [j].
 
 [a] [NHTSA 14439](https://nrd-static.nhtsa.dot.gov/reports/vehdb/v10000/v14400/v14439R001.pdf), [b] [11660](https://nrd-static.nhtsa.dot.gov/reports/vehdb/v10000/v11600/v11660R001.pdf), [c] [11288](https://nrd-static.nhtsa.dot.gov/reports/vehdb/v10000/v11200/v11288R001.pdf), [d] [Vehicle Frontal Crush Stiffness Coefficients Trends](https://jsheld.com/uploads/Vehicle-Frontal-Crush-Stiffness-Coefficients-Trends.pdf), [e] NHTSA report TRTR-648085-2022-001, [f] TRTR-647385-2021-001, [g] TTI report 0-6968-R4, [h] TTI report 9-1002-3, [i] [14443](https://nrd-static.nhtsa.dot.gov/reports/vehdb/v10000/v14400/v14443R001.pdf), [j] [14383](https://nrd-static.nhtsa.dot.gov/reports/vehdb/v10000/v14300/v14383R001.pdf). An F-150 of 2015 is the newest one compared; reports of electric cars are in the table because they are the newest tests, not because they are alike.
+
+## The side beside NHTSA's
+
+Adam, Dec 30, on the dummy: "The side intrusion tests don't really seem realistic". The same car in both, NHTSA's tests of the 2015 Mustang with the [cart at 38.3 mph](https://nrd-static.nhtsa.dot.gov/reports/vehdb/v00000/v09000/v09060R001.pdf) and the [pole at 20 mph](https://nrd-static.nhtsa.dot.gov/reports/vehdb/v00000/v09000/v09061R001.pdf), dent that stays, by height:
+
+| in | Cart, real | Ours | before | Pole, real | Ours |
+|---|---|---|---|---|---|
+| Sill | 0.7 | 0.4 | 0 | 11.8 | 0: **far too stiff** |
+| Low on the door (hip) | 5.9 | 7.9 | 12 | 13.7 | 8.7 |
+| Middle of the door | 6.9 | 8.7 | 6 | 14.3 | 9.4 |
+| Below the window | 2.5 | 3 | 2 | 12.1 | 7 |
+| Top of the window | 0.6 | 2.4 | 0 | 5.9 | 1 |
+
+The deepest place of each row. Low on the door it was 16 in for a moment, 11 now; on the AE86 25 in stayed, 12 now. What was wrong, and what it is now, for all four cars and for damage while driving:
+
+- **The door swung in above the sill**, faster than the cart itself. Its lower edge is now hooked behind the sill, as on real cars (`doorSill` in `coupe.js`), and the window's frame rests on the roof rail by its seal.
+- **The center pillar folded like a chain**: points and beams have a hinge at every point. It is one tube from sill to roof rail now and holds 3,000 Nm times the car's strength before it kinks (`createPillarBend()` in `backstop.js`). Fitted to the table, not measured.
+- **The door was solid.** Between skin and lining a real one is hollow, so the ribs are only hit once that is used up. Beams between the layers carry 5% now (`hollow`): 1,000 to 2,500 lb behind a post 12 in wide. [49 CFR 571.214, S6](https://www.ecfr.gov/current/title-49/subtitle-B/chapter-V/part-571/subpart-B/section-571.214) asks for 2,250 lb over the first 6 in, skin and beam included. Ribs and hips of the dummy are now hit after 33 to 42 ms, NHTSA's after 38 to 49.
+- **Pole and cart stood wrong.** The rule aims the pole at the middle of the dummy's head (S10.12) and puts the cart's front edge 37 in ahead of the middle of the wheelbase, or 20 in behind the front axle of long cars such as the Raptor R (S8.11). Ours do that now (`head` and `cart` in `plans.js`).
+
+An older car for the AE86: the 1996 Ford Taurus at [33.1 mph](https://nrd-static.nhtsa.dot.gov/reports/vehdb/v00000/v03400/v03482R001.pdf) was dented by 9.5 in at the sill, 15.7 at the hip, 14.2 in the middle, 10.8 below the window. Ours at 38.5 mph: 5, 12, 13, 7. (The deepest place of each row; theirs are single points at that height.)
+
+**Left:** at the pole the sill of the three Fords gives way by 0 to 1 in, where the Mustang's real one goes in almost as far as the door. The top of the Mustang's window frame comes in too far at the cart. In the AE86's rear test the muffler comes up into the cabin.
 
 ## Damage while driving
 
