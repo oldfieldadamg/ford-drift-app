@@ -99,6 +99,8 @@ The bot has 90%, as the player's setting starts. MotorLand SP with its walls, 60
 | 0% | 42%, 12° | 44%, 12°, 2% | 44%, 11° | 50%, 15°, 0% | 7 spins |
 | 0%, wheels turn as far as the lock | 59%, 20° | 45%, 16°, 20% | 53%, 17° | 34%, 10°, 9% | 2 spins, 2 walls, 6 touches |
 
+With the let-go wheel, at 90% and means of three starts: 74% at 24° and 51% at 16° (within 3 m 52% of the time) for the Mustang, 67% at 20° and 50% at 14° (40%) for the AE86, nothing went wrong.
+
 So it needs help, but not all of it: 60% does as well as 90%. At 0% full steering turns the wheels only 15 degrees above 27 mph (`DIN` in `tyres-sim.js`), and a slide of 30 degrees needs more. With the whole lock it still spins now and then. The likely reason, not tested by itself: it thinks again 30 times a second and the help works in every step. On the steering before that, where the game itself slowed a car's turning and the wheels turned as fast as asked, a Mustang without help and with the whole lock did as well as with 90%. It stays at 90%: the same car and the same help as the player's.
 
 **With a factory car's steering lock.** Every car turns its front wheels up to 65 degrees in Drift, what a drift angle kit gives; from the factory it is 33 to 37 (`docs/drift-evidence.md`, "What is not real"). The lead car on MotorLand SP with 35, means of three starts of 60 s: Mustang 60% of the way sideways at 20 degrees instead of 73% at 23, AE86 54% at 17 instead of 67% at 19. In those six runs it touched the player three times and a wall three times, with 65 degrees never. So the tandem car always has the kit, also when the player takes theirs off (`docs/drift-mode.md`).
@@ -116,7 +118,7 @@ It leaves 0.15 to 0.35 s after GO. Its pace follows the gap slowly (1.5 s), so n
 - **Gap.** Each car is three circles, as for contact (`collide.js`). `behind()` works out how far back it has to be for 1 m of air (2 m with a player who drives unevenly), with the angles of both cars now and in the next 1.5 s, as the line of the course expects them. Side by side in a slide that is about half a car's length; nose to tail in a change of direction. So it drops back before the change by itself. Never further forward than the player's door.
 - **Closing**: like a door with a good damper: quickly while the gap is large, without overshooting at the end, and never faster than it can stop closing again with the grip that the corner leaves.
 - **Angle**: the player's, and how it changes, with 0.3 s of foresight; at most 57 degrees. Further back 40% of its own, which is quicker.
-- **Line**: the player's, 1.1 m further inside, more while it is too far back: the shorter way round brings it closer. Before a narrow place it comes back in time, whatever the player did.
+- **Line**: the player's, 1.1 m further inside, more while it is too far back: the shorter way round brings it closer. Before a narrow place it comes back in time, whatever the player did, and where a wall stands outside the corner it stays 0.8 m inside the course's line.
 - **Speed**: up to 20% more than its plan while it is close, or as fast as the player went at the same place, who has the same car; less where a wall stands outside the corner.
 - **Contact**: where the player's car will be in each of the four moments is one of the things the driver steers clear of.
 - **Trouble**: when the player spins, stops or comes off a wall, it brakes and steers round the side with more room, looking at where they will be. When it has passed them, it lets them by at the edge of the road, or waits where it is if that is out of their way.
@@ -124,20 +126,29 @@ It leaves 0.15 to 0.35 s after GO. Its pace follows the gap slowly (1.5 s), so n
 
 ## Results
 
-`node tools/tandem-bot.mjs`, 40 s a run in the Mustang on all 14 courses, Dec 30, with the tires' real grip and the steering of `docs/suspension.md`:
+`node tools/tandem-bot.mjs`, 40 s a run in the Mustang on all 15 courses, Dec 30, with the tires' real grip and the steering wheel that may be let go (`docs/suspension.md`):
 
 | Player ahead | Runs with a touch | Within 3 m of the car (middle run) |
 |---|---|---|
-| steady (1.6 m of wandering, uneven angle) | 0 of 14 | 60% of the time |
-| brakes hard without warning | 0 of 14 | 53% |
-| spins to a stop every 12 s | 7 of 14, at 0 to 16 mph, nearly all while the player spins or drives off again | 37% |
-| the drift bot of `drifter.js`, which runs 5 to 20 m wide and hits walls | 3 of 14, all within 4 s of the player hitting a wall or spinning | 8% |
+| steady (1.6 m of wandering, uneven angle) | 0 of 15 | 58% of the time |
+| brakes hard without warning | 2 of 15, at 3 and 4 mph | 47% |
+| spins to a stop every 12 s | 5 of 15, at 1 to 9 mph | 34% |
+| the drift bot of `drifter.js`, which runs 5 to 20 m wide and hits walls | 0 of 15 | 8% |
 
-While both slide there are about 2.8 m of air between them, and the angle is within 8 degrees of the player's. The Burn Yard is the hardest: 20 mph bends one after the other, both cars at their limit, 4 to 6 m of air. The 13 other rear-drive cars on 2 or 3 courses each: 68 runs, one light touch, no spin.
+While both slide there are about 2.8 m of air between them, and the angle is within 8 degrees of the player's. The Burn Yard is the hardest: 20 mph bends one after the other, both cars at their limit, 4 to 6 m of air. The 13 other rear-drive cars on 2 or 3 courses each: 68 runs, one light touch, no spin (on the steering before).
 
-Lead car, on 15 courses with MotorLand SP: no touch. 20, 40 and 60 mph after 1.8, 3.0 and 4.3 s in the Mustang, the player's own needs 2.0, 3.2 and 4.5 with a careful foot. 18 to 42 changes between gas and brake a minute, 1 m beside its line on average. With its smaller angles before, 52 runs with the other cars had no touch either; not repeated since.
+One start says little: the same setting touches in one run and not in the next. So the numbers of `CHASE` and `DRIVER` are judged on 240 runs of 20 s: 15 courses, Mustang and AE86, eight different players ahead who wander and twitch (`who` in `test/tandem-run.js`). With the let-go wheel, how many touch, how many hit something beside the road, how much of the time it is within 3 m (Mustang, AE86):
 
-At Ebisu Minami the tail touches the barrier behind the crest now and then when it chases: the wall stands 1 m beside the asphalt there.
+| | touches | walls | within 3 m |
+|---|---|---|---|
+| before the let-go wheel | 2 | 12 | 51%, 31% |
+| with it, nothing else changed | 9 | 12 | 51%, 30% |
+| the air to the player's car counts more (`air` 0.15, all of `room`) | 1 | 12 | 50%, 28% |
+| and inside the line where the outside has a wall (`wall`) | 4, at 0 to 13 mph | 0 | 51%, 31% |
+
+Lead car, on 15 courses with MotorLand SP: no touch. 20, 40 and 60 mph after 1.8, 3.0 and 4.3 s in the Mustang, the player's own needs 2.0, 3.2 and 4.5 with a careful foot. 15 to 51 changes between gas and brake a minute, most on the Burn Yard (34 to 51 from start to start), 1 m beside its line on average. With its smaller angles before, 52 runs with the other cars had no touch either; not repeated since.
+
+At Ebisu Minami its tail used to hit the barrier behind the crest in nearly every run as chase car: the wall stands 1 m beside the asphalt there, and it copied how wide the player went. Slower speeds and earlier braking did not help, keeping 0.8 m inside the line did.
 
 ## Own choices
 
