@@ -94,7 +94,7 @@ export function createFloodlit({ vertices: a, base, axes }, shape) {
     shader.vertexShader = shader.vertexShader.replace('#include <common>', VERTEX).replace(/vFlash ?= ?0\.0;/, 'vFlash = 0.0; vSpot = spot;');
     const cut = shader.fragmentShader.indexOf('void main()'); // after everything the surfaces declare
     shader.fragmentShader = `${shader.fragmentShader.slice(0, cut)}${HEAD.replace('#include <common>', '')}\n${shader.fragmentShader.slice(cut)}`
-      .replace(/kind ?= ?vTint\.w ?- ?group ?\* ?20\.0;/, '$& if (kind > 18.5) { pane = 1.0; kind = 4.0; }').replace(/vec3 base ?= ?vTint\.rgb ?\/ ?255\.0/, 'vec3 base = stones()').replace(/if ?\(is\(4\.0\)\) ?outgoingLight ?\+= ?seen/, 'if (is(4.0)) outgoingLight += (pane > 0.5 ? 1.0 - 0.8 * uNight : 1.0) * seen').replace(/outgoingLight ?\+= ?vFlash;/, LIGHT);
+      .replace(/kind ?= ?vTint\.w ?- ?group ?\* ?20\.0;/, '$& if (kind > 18.5) { pane = 1.0; kind = 4.0; }').replace(/vec3 base ?= ?vTint\.rgb ?\/ ?255\.0/, 'vec3 base = stones()').replace(/if ?\(is\(4\.0\)\) ?outgoingLight ?\+= ?seen/, 'if (is(4.0)) outgoingLight += (pane > 0.5 ? 1.0 - 0.8 * uNight : 1.0) * seen').replace(/float beam ?= ?smoothstep\(0\.8,[^;]*;/, '$& beam *= 0.5 * (1.0 - 0.94 * smoothstep(0.0, 0.07, ray.y));').replace(/outgoingLight ?\+= ?vFlash;/, LIGHT); // the car's low beams end at the height of its lamps, or they would outshine the floodlights up to the roof
   };
   material.customProgramCacheKey = () => 'floodlit';
   const mesh = new Mesh(geometry, material); mesh.receiveShadow = true; mesh.matrixAutoUpdate = false;
