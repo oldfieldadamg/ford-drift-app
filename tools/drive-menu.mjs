@@ -26,7 +26,7 @@ export async function runOn(page, mode, track, practice) {
   await page.evaluate(([y, t]) => { for (const k of [`mode-${y}`, 'show-track', `track-${t}`]) document.querySelector(`[data-key="${k}"]`).click(); }, [type, track]);
   await page.evaluate(([m, y]) => {
     const set = (k, v) => { const s = document.querySelector(`[data-key="${k}"]`); if (s && s.value !== String(v)) { s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); } };
-    if (y === 'practice') set('handling', m); else if (y === 'drift') set('gm-lead', m); else if (y === 'race' && m === 'ta') set('gm-bots', 0); else if (y === 'race' && m === 'race' && game.choice.mode === 'ta') set('gm-bots', 5);
+    if (y === 'practice') set('handling', m); else if (y === 'drift') set('gm-lead', m === 'tandem' ? 'chase' : 'none'); else if (y === 'race' && m === 'ta') set('gm-bots', 0); else if (y === 'race' && m === 'race' && game.choice.mode === 'ta') set('gm-bots', 5);
   }, [mode, type]);
   const now = await page.evaluate(() => [game.choice.track, game.choice.mode].join());
   if (now !== `${track},${mode}`) throw new Error(`picked ${track}, ${mode} and got ${now}`);
