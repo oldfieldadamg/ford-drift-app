@@ -11,7 +11,7 @@ import { wholeCar } from './others.js';
 import { EDGE, ROOM, TILES, tile } from './skin-tiles.js';
 
 const REACH = [95, 240, 560, 1100], SEEN = 7000; // game units from the camera, seen with an angle of 50 degrees: up to there a car has shape 0, 1, 2 and 3
-const MOST = 140000, MOST_PHONE = 80000; // triangles for all of them that are in the picture; with more, the shapes change nearer by
+const MOST = 140000, MOST_PHONE = 80000; // triangles for all of them that are in the picture; with more, the shapes change nearer by, but hardly the first one's
 const SLOTS = ['body', 'hood', 'inside', 'wheel0', 'wheel1', 'wheel2', 'wheel3'], CAST = 3, HYST = 0.06, FORE = 0.04, CLOTH = 7; // CLOTH: covers, in the colour of the car
 const IN_WORLD = '(cameraPosition + inverseTransformDirection(-normalize(vViewPosition), viewMatrix) * length(vViewPosition))';
 const SUN = `(stillSun(${IN_WORLD}, inverseTransformDirection(normal, viewMatrix)))`;
@@ -142,7 +142,7 @@ export function createLot(models, rims, cars, phone) {
       cars.forEach(({ pose }, n) => {
         const d = [pose.x - eye[0], pose.z + 6 - eye[1], pose.y - eye[2]], far = Math.hypot(...d), ahead = far < 40 || (d[0] * way[0] + d[1] * way[1] + d[2] * way[2]) / l / far > Math.cos(Math.min(3, wide + 28 / far));
         let level = far > SEEN ? 5 : 4;
-        for (let k = 3; k >= 0; k--) if (far * zoom / near < REACH[k] * (levels[n] <= k ? 1 + HYST : 1)) level = k;
+        for (let k = 3; k >= 0; k--) if (far * zoom / (k ? near : Math.max(0.8, near)) < REACH[k] * (levels[n] <= k ? 1 + HYST : 1)) level = k;
         want[n] = ahead ? level : Math.max(level, CAST);
         if (ahead) sum += cost[n][want[n]] || 0;
       });

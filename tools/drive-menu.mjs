@@ -368,7 +368,7 @@ async function phone({ newPage, origin, check }) {
     await page.click(press('start'));
     await driving(page);
     await page.waitForFunction(() => window.seen.at(-1) === '-', null, WAIT);
-    check(`loading screens: ${name}`, await page.evaluate(() => seen.join()) === 'It\u2019s a Car Game,-,Fairlane Sweepers,-', await page.evaluate(() => seen.join()));
+    check(`loading screens: ${name}`, await page.evaluate(() => seen.join()) === 'It\u2019s a Car Game,-,MotorLand SP,-', await page.evaluate(() => seen.join()));
     await page.evaluate(() => game.pause(true));
     await page.click('[data-do="tune"]');
     await page.waitForTimeout(400);

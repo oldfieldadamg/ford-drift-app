@@ -47,7 +47,7 @@ function cover(id) {
 
 const MM = 0.01017, OUTER = 305; // game units in a mm; radius of the tyre the rims are made for, mm
 /** [style, colour kinds as in render/wheels/volk.js]: what stands on a Japanese drift day, 17 inches, the Watanabe 15. */
-const RIMS = { te37: [17, 9, 22, 5], rpf1: [17, 9, 22, 5], bbsrs: [17, 9, 22, 5], meister: [17, 9.5, 5, 5], watanabe: [15, 8, 0, 4] }, FEW = [1000, 460, 170], ROUND = [28, 20, 14, 9];
+const RIMS = { te37: [17, 9, 22, 5], rpf1: [17, 9, 22, 5], bbsrs: [17, 9, 22, 5], meister: [17, 9.5, 5, 5], watanabe: [15, 8, 0, 4] }, FEW = [2400, 800, 240], ROUND = [36, 22, 14, 9];
 /** A tyre around a rim, and what one sees between the spokes: the brake disc and the dark behind it. R: of the rim's edge, half: half as wide as the rim, mm. */
 function tyre(R, half, corners, level) {
   const S = level > 1 ? [[-1, R], [-0.92, OUTER], [0.92, OUTER], [1, R]] : [[-1, R], [-1.1, (R + OUTER) / 2], [-1, OUTER - 9], [-0.8, OUTER], [0.8, OUTER], [1, OUTER - 9], [1.1, (R + OUTER) / 2], [1, R]], pos = [], nor = [], idx = [], n = S.length, way = S.map(([, r], k) => { const [a, b] = [S[Math.max(0, k - 1)], S[Math.min(n - 1, k + 1)]], z = (b[0] - a[0]) * half, d = b[1] - a[1], l = Math.hypot(z, d) || 1; return [-d / l, z / l]; });
@@ -60,9 +60,9 @@ function rims() {
   for (const [style, [d, j, et, lugs]] of Object.entries(RIMS)) {
     const w = makeWheel({ style, d, j, et, lugs, pcd: 114.3, hole: 14, fine: 0.4, car: true }), turn = (x, y, z) => [-x * MM, y * MM, -z * MM], bit = (skin, mat, col) => ({ mat, col, pos: Float32Array.from(skin.p), nor: Float32Array.from(skin.n), idx: Uint32Array.from(skin.i) });
     const bits = [bit(w.paint, PAINT, [1, 1, 1]), bit(w.lip, METAL, [0.83, 0.84, 0.86]), bit(w.steel, METAL, [0.3, 0.3, 0.31]), bit(w.dark, PLAIN, [0.03, 0.03, 0.032]), ...(w.more || []).map(([kind, skin, col]) => bit(skin, kind === 'metal' ? METAL : PLAIN, col))].filter(b => b.idx.length).map(b => ({ ...b, nor: b.nor.map((v, i) => (i % 3 === 1 ? v : -v)) }));
-    const full = assemble('body', bits, turn, [0, 0, 0]).part, dense = few(full, 9000);
+    const full = assemble('body', bits, turn, [0, 0, 0]).part, dense = few(full, 14000);
     ROUND.forEach((round, level) => {
-      const rubber = assemble('body', tyre(w.R, j * 25.4 / 2 + 6, round, level).map(b => ({ ...b, nor: b.nor.map((v, i) => (i % 3 === 1 ? v : -v)) })), turn, [0, 0, 0]).part, p = named(FEW[level] ? together(turned(few(dense, FEW[level], [1, 0.3, 0.25][level]), full), rubber) : rubber, `${style}${level}`);
+      const rubber = assemble('body', tyre(w.R, j * 25.4 / 2 + 6, round, level).map(b => ({ ...b, nor: b.nor.map((v, i) => (i % 3 === 1 ? v : -v)) })), turn, [0, 0, 0]).part, p = named(FEW[level] ? together(turned(few(dense, FEW[level], [0.5, 0.3, 0.25][level]), full), rubber) : rubber, `${style}${level}`);
       parts.push(p); light.push(lightOn(p, rayTree(corners([full, rubber]))));
     });
   }
