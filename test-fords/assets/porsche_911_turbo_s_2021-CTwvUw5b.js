@@ -1,1 +1,0 @@
-var e=new URL(`porsche_911_turbo_s_2021-Dqw9O_SR.shade`,import.meta.url).href;export{e as default};

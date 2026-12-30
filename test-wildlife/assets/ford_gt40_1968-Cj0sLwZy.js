@@ -1,1 +1,0 @@
-var e=new URL(`ford_gt40_1968-BWKJE26_.webp`,import.meta.url).href;export{e as default};

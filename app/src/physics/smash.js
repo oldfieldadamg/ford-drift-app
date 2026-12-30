@@ -25,6 +25,7 @@ export const KINDS = {
   crate: { m: 45, e: 0.2, mu: 0.5, tip: 0, hold: 0, snap: 5, parts: [2, 2, 2], tone: 380 },
   spool: { m: 90, e: 0.25, mu: 0.35, tip: 1, tipV: 6, t0: 1, hold: 0, snap: 14, parts: [1, 3, 1], tone: 240 },
   bin: { m: 14, e: 0.35, mu: 0.35, tip: 1, tipV: 1, t0: 2.4, hold: 0, tone: 520 },
+  tire: { m: 9, e: 0.4, mu: 0.7, tip: 0, hold: 0, tone: 130 }, // one old tire that lies flat, without a rim
   small: { m: 6, e: 0.35, mu: 0.5, tip: 1, tipV: 0.8, t0: 2.6, hold: 0, snap: 12, parts: [2, 1, 1], tone: 1000 },
   scaffold: { m: 700, e: 0.1, mu: 0.5, tip: 1, tipV: 7, t0: 0.4, hold: 0, snap: 12, parts: [2, 4, 2], tone: 1200 },
   post: { m: 60, e: 0.2, mu: 0.6, tip: 1, tipV: 1.5, t0: 1.1, hold: 6100, tone: 420 }, // a pole of wood or steel, one of signs or flags in a row

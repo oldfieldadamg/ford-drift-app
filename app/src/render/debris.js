@@ -214,7 +214,7 @@ export function createDebris({ group, land, objects, dressing, parked, forests, 
     const cut = cutUp(t.points, parts, hx, hy, hz, { ...D, inside }).map(c => draw(c)), looks = (t.pictured || []).map(l => cutUp(l.points, parts, hx, hy, hz, { smooth: 1 }).map(c => draw(c, l.texture)));
     for (let k = 0; k < many; k++) t.cells[k] = [cut[k], ...looks.map(l => l[k])].filter(Boolean);
     if (trunk) { // what is left in the ground, and the torn end
-      const r = Math.max(0.35, p.wide * 5.085), dir = (p.home.dir || 0) + (p.yb || 0), bark = t.points.length && !t.forest ? barkOf(t.points) : [88, 72, 56], foot = draw(stump(r, dir, bark)); put(foot, new Matrix4().makeRotationY(p.yb || 0).setPosition(p.x, height(p.x, p.y), p.y));
+      const r = Math.max(0.35, p.wide * 5.085), dir = (p.home?.dir ?? p.dir ?? 0) + (p.yb || 0), bark = t.points.length && !t.forest ? barkOf(t.points) : [88, 72, 56], foot = draw(stump(r, dir, bark)); put(foot, new Matrix4().makeRotationY(p.yb || 0).setPosition(p.x, height(p.x, p.y), p.y));
       t.extra.push(foot); t.cells[0].push(draw(fray(r, dir)));
       t.low = -(D.tall || D.h) / 2; // from the middle of the piece to its foot
     }

@@ -1,1 +1,0 @@
-var e=new URL(`cartoon_sports_car_orig-B4d6kSF3.shade`,import.meta.url).href;export{e as default};

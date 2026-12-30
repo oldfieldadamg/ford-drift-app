@@ -9,7 +9,7 @@ import { KINDS, METRE } from '../src/physics/smash.js';
 import { createSim } from '../src/physics/sim.js';
 
 const DT = 1 / 120, MPH = 0.22, CM = 100 / METRE;
-const SIZE = { board: [28, 2, 20], sign: [5, 1.5, 22], stake: [1.6, 1.6, 14], fence: [22, 1, 20], barrier: [12, 2, 11], railfence: [20, 2, 13], hedge: [25, 6, 14], tyrewall: [20, 6, 12], canopy: [15, 15, 32], tent: [10, 10, 14], table: [9, 8, 8], stall: [20, 12, 28], crate: [5, 5, 9], spool: [6, 6, 9], bin: [3, 3, 10], small: [3, 3, 5], scaffold: [15, 12, 50], post: [50, 1, 82], mast: [1.2, 1.2, 130], cactus: [8, 6, 45], shrub: [6, 6, 9], sapling: [1, 1, 40], shed: [20, 15, 28], cairn: [7, 7, 12], pole: [1.3, 1.3, 75], juniper: [2, 2, 40], tyres: [6.2, 6.2, 12.6], hay: [15, 9, 14], hoard: [28, 1.8, 8], flag: [2, 2, 52], bill: [38, 3, 80], light: [2, 2, 83], glh: [48, 3, 68], zflag: [3, 3, 44], flood: [2, 2, 73], tree: [1, 1, 90] }; // half length, half depth, height
+const SIZE = { board: [28, 2, 20], sign: [5, 1.5, 22], stake: [1.6, 1.6, 14], fence: [22, 1, 20], barrier: [12, 2, 11], railfence: [20, 2, 13], hedge: [25, 6, 14], tyrewall: [20, 6, 12], canopy: [15, 15, 32], tent: [10, 10, 14], table: [9, 8, 8], stall: [20, 12, 28], crate: [5, 5, 9], tire: [3.3, 3.3, 2], spool: [6, 6, 9], bin: [3, 3, 10], small: [3, 3, 5], scaffold: [15, 12, 50], post: [50, 1, 82], mast: [1.2, 1.2, 130], cactus: [8, 6, 45], shrub: [6, 6, 9], sapling: [1, 1, 40], shed: [20, 15, 28], cairn: [7, 7, 12], pole: [1.3, 1.3, 75], juniper: [2, 2, 40], tyres: [6.2, 6.2, 12.6], hay: [15, 9, 14], hoard: [28, 1.8, 8], flag: [2, 2, 52], bill: [38, 3, 80], light: [2, 2, 83], glh: [48, 3, 68], zflag: [3, 3, 44], flood: [2, 2, 73], tree: [1, 1, 90] }; // half length, half depth, height
 let random = 7; const sim = createSim({ ...data, random: () => (random = (random * 16807) % 2147483647) / 2147483647 });
 const put = ([a, b, c, d], [x, y, z]) => { const tx = 2 * (b * z - c * y), ty = 2 * (c * x - a * z), tz = 2 * (a * y - b * x); return [x + d * tx + b * tz - c * ty, y + d * ty + c * tx - a * tz, z + d * tz + a * ty - b * tx]; };
 
@@ -54,4 +54,12 @@ test('the replay bends the same pole', () => {
   const film = createRecording(), { p, c } = hit('flag', 40, { off: 0, seconds: 2.5, also: s => film.add({ ...s.state, z: 0, rolling: false }, s.state, 0, undefined, []) }), play = createPlayback(film.film), n = c.props.indexOf(p);
   assert.ok(!play.show(0).state.props[n].broken); const seen = play.show(99).state.props[n]; assert.equal(seen.broken, 2);
   assert.ok(seen.nodes.every((v, i) => Math.abs(v - p.nodes[i]) < 12)); assert.ok(!play.show(0).state.props[n].broken);
+});
+test('the marker poles that MotorLand SP sets out in Drift break when they are hit, and the run goes on', () => {
+  const errors = [], run = createSim({ ...data, onEvent: (type, d) => { if (type === 'error') errors.push(d.error); } });
+  run.start({ car: 'mustang', track: 'motorland', mode: 'drift' }); run.step(DT, {});
+  const c = run.state, p = c.props.find(q => q.D.kind === 'pole' && !q.home); assert.ok(p, 'no marker pole');
+  Object.assign(c, { cd: 0, x: p.x - 60, y: p.y, a: 0, vx: 40 / MPH, vy: 0, sp: 40 / MPH, av: 0 });
+  for (let t = 0; t < 1; t += DT) run.step(DT, { steer: 0, throttle: 0, brake: 0 });
+  assert.ok(p.broken, 'not hit'); assert.deepEqual(errors, []); assert.ok(c.bits.every(b => Number.isFinite(b.x + b.y + b.h)));
 });

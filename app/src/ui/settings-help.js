@@ -6,7 +6,7 @@ export const HELP = {
   sss: 'In time trial, race and drag the wheels turn less the faster you go, as a driver would do it: 35 degrees up to 20 mph, 10 degrees at 150 mph, and on dirt 28 degrees at speed. Drift does not use this switch: at speed your own steering turns the wheels up to 15 degrees there, and the rest of the lock is for following the slide.',
   line: 'In time trial and races the road shows the quickest way round. Green: full gas. Orange: get ready. Red: brake. Pink: too fast for the corner. Red starts earlier the faster you go, and follows your car, its tune and the weather.',
   ghost: 'Race a see-through replay of your best lap or stage run, per car and track. Applies to your next run.',
-  zones: 'Pink and white lines mark a zone. Red flags = inner clip (get close to the inside edge), blue = outer clip. Applies to your next run.',
+  zones: 'Painted zones as on pro courses. Slide with your outer rear tire in the long hatched ones along the edge, touch the short ones, and pass close to the cone at an inner clip. What you fill turns green. Each run is judged out of 100: line 40, angle 40, style 20. Applies to your next run.',
   props: 'Cones, oil drums, tyre stacks and water barriers you can knock around on circuits and stages. Applies to your next run.',
   gears: 'Manual: shift with the + and \u2212 buttons on a phone, E and X on a keyboard, or Y and B on a gamepad. The Drag Strip has its own choice.',
   padCurve: 'Above 1, the first part of the stick steers only a little, for finer control. Controllers work by cable or Bluetooth, on phones too: press any button to wake one up.',

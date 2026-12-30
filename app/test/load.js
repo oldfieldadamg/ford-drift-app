@@ -6,18 +6,24 @@ import * as ground from '../src/physics/park.js';
 import { openGround } from '../src/physics/park-door.js';
 import * as endless from '../src/physics/endless.js';
 import { openEndless } from '../src/physics/endless-door.js';
+import { openTandem } from '../src/modes/tandem-door.js';
+import * as partner from '../src/modes/partner.js';
 import * as mountain from '../src/world/build/mountain.js';
 import * as surveyed from '../src/world/build/surveyed.js';
+import * as judging from '../src/physics/judging.js';
+import { openJudging } from '../src/physics/judging-door.js';
 import * as wreck from '../src/physics/wreck.js';
 import { openWreck } from '../src/physics/smash.js';
 import { openMountain, openPark, openSurveyed } from '../src/world/build/door.js';
 
-// in the game they are loaded with the ground of the park, of the mountain roads and of measured tracks
+// in the game they are loaded with the ground of the park, of the mountain roads and of measured tracks, and the judges of drift runs with every track that has some
 openPark(park);
 openGround(ground);
 openEndless(endless);
+openTandem(partner);
 openMountain(mountain);
 openSurveyed(surveyed);
+openJudging(judging);
 openWreck(wreck); // here, when the car first moves
 
 const dir = new URL('../', import.meta.url);

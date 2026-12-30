@@ -221,7 +221,7 @@ async function map({ newPage, origin, check, shots }) {
 /** Dirt is for trucks: a test drive of a dirt track takes one, and afterwards everything is as it was. */
 async function truck({ newPage, origin, check }) {
   const { page, problems } = await newPage(640, 360);
-  await page.addInitScript(v => localStorage.setItem('ford_racing_drift_next', v), JSON.stringify({ seenVer: '7.0', car: 'redbull_rb22_2026', track: 'depot', custom: { owndirt: specOf('owndirt') } }));
+  await page.addInitScript(v => localStorage.setItem('ford_racing_drift_next', v), JSON.stringify({ seenVer: '7.0', car: 'redbull_rb22_2026', track: 'depot', home: 'motorland', custom: { owndirt: specOf('owndirt') } }));
   await page.goto(`${origin()}#test`);
   await inMenu(page);
   await page.evaluate(() => game.builder.show({ id: 'owndirt' }));

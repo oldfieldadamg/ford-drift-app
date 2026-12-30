@@ -328,8 +328,9 @@ function trunk(sim, c, p, own, vn) {
   p.broken = 1; p.parts = [1, 1, 1]; p.vx = p.vy = p.w = 0; p.wide = wide;
   const strong = Math.PI * 45e6 * wide ** 3 / 32 / 0.5 * METRE; // the push that breaks it half a metre up, in the game's units
   const b = rigid(c, own, 0, m, [r, tall / 2, r], p.x, p.y, com, upright(p.yb || 0), { stands, feels, area: tall * Math.max(crown, r) * 0.5, trunk: com, pin: { x: p.x, y: p.y, h: 0, foot: [0, -com, 0], most: strong * PUSH, gives: Math.max(2.5, r * 1.5), pull: 0 } });
-  b.vx = Math.cos(L.dir) * 2; b.vy = Math.sin(L.dir) * 2;
-  splinters(sim, c, own, 1, p.x, p.y, 5, L.dir, vn, Math.min(2, 0.4 + wide * 4));
+  const dir = L?.dir ?? p.dir; // what a course sets out itself, such as MotorLand's marker poles, was never part of the scenery and has no home
+  b.vx = Math.cos(dir) * 2; b.vy = Math.sin(dir) * 2;
+  splinters(sim, c, own, 1, p.x, p.y, 5, dir, vn, Math.min(2, 0.4 + wide * 4));
   noise(sim, 240, vn, m); noise(sim, 900, vn, 20);
 }
 /** Slivers of wood that fly from the break: long and thin, because wood splits along its grain. much: size and number. */

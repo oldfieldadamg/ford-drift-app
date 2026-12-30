@@ -3,6 +3,7 @@ import { aidLevels, aidList, aidWords, hasAids, setAid } from './aids.js';
 import { CAR, PARAM_DEFS, TYRES } from './car-data.js';
 import { DIFFS, diffOf, placeOf, setupDefs, setupOf, SETUP_KEYS, setupTune } from './chassis.js';
 import { curCar, lookOf, setTune, tuneOf, v27DriveOf, v47Base, v48Allowed } from './cars.js';
+import { angleCounts, angleIn, angleOn } from './drift-mode.js';
 import { gearboxOf, retuned, unused } from './garage.js';
 import { isFree, isOpen, kitOf, partsFor, trial, tuneIn } from './parts.js';
 import { V38_DEF, v26ApplyPreset, v38Find, v38Mode, v38Presets, v38State, v38Use, v48Key, v51Default, v51Next, v51Pick } from './presets.js';
@@ -57,6 +58,19 @@ export function createTuning(sim) {
       return aidList(sim, car())?.map(a => ({ ...a, idle: aids ? '' : `Changes nothing in ${where}.` })) || null;
     },
     setAid(k, v) { setAid(sim, car(), k, v); retuned(sim); },
+    /** The switch "Angle kit", kept with each drive mode and tune: { on, changed: not as the tune came, counts: it does something where the car drives now or next, drift: that is the Drift game type, where only the steering angle depends on it }. */
+    angle() {
+      const c = sim.mode === 'play' ? sim.G : null, was = angleIn(reference().preset?.t).angle, now = angleIn(tuneOf(sim, car().id)).angle;
+      return { on: angleOn(sim, c), changed: was !== now, counts: angleCounts(sim, c), drift: (c ? c.gm : sim.save.gm?.mode || 'drift') === 'drift' };
+    },
+    /** The car's own Ackermann, a share, which it has without the kit (ackermann.js). */
+    get ackermann() { return setupOf(sim, car(), {}, v27DriveOf(sim, car()), { ...placeOf(sim), kit: false }).ack; },
+    setAngle(on) {
+      const t = tuneOf(sim, car().id);
+      delete t.angle;
+      if (angleOn(sim) !== !!on) t.angle = on ? 1 : 0; // as usual here: nothing to keep, so it follows the game type
+      retuned(sim);
+    },
     /** The parts that open more settings than there are now: [{ id, n: name, have, opens: [slider] }]. Of parts that open the same, the first one. */
     shut() {
       const { setup: road } = unused(sim), seen = new Set(), own = sim.save.parts?.[car().id] || {}, list = [];
@@ -191,14 +205,14 @@ export function createTuning(sim) {
     },
 
     /** The tune as text, in the live game's format. */
-    toText() { return JSON.stringify({ car: car().id === 'mustang' ? 'mustang_dark_horse_sc' : car().id, carName: car().name, tune: values() }, null, 1); },
+    toText() { return JSON.stringify({ car: car().id === 'mustang' ? 'mustang_dark_horse_sc' : car().id, carName: car().name, tune: { ...values(), ...angleIn(tuneOf(sim, car().id)) } }, null, 1); },
     /** Says whether the text held a tune. */
     fromText(text) {
       let tune;
       try { ({ tune } = JSON.parse(text)); } catch { return false; }
       if (!tune || typeof tune !== 'object') return false;
       const t = Object.fromEntries(PARAM_DEFS.filter(d => Number.isFinite(tune[d.k])).map(d => [d.k, clamp(tune[d.k], d.min, d.max)]));
-      Object.assign(t, setupTune(tune));
+      Object.assign(t, setupTune(tune), angleIn(tune));
       if (!Object.keys(t).length) return false;
       setTune(sim, car().id, t);
       retuned(sim);

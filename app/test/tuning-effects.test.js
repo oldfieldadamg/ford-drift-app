@@ -152,7 +152,7 @@ test('every spring, bar, pressure and lock changes how the car drives on asphalt
       most[def.k] = Math.max(most[def.k], Math.hypot(x - plain[0], y - plain[1]));
     }
   }
-  assert.ok(SETUP_KEYS.every(k => most[k] > 2), JSON.stringify(most));
+  assert.ok(SETUP_KEYS.filter(k => k !== 'ack').every(k => most[k] > 2), JSON.stringify(most)); // Ackermann: only with the angle kit, which drives as in Drift (ackermann.test.js)
 });
 
 test('the test drive leaves the run and the tune alone, and gives sane figures for every car', () => {

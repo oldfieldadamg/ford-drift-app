@@ -1,8 +1,10 @@
 // What the HUD says, as plain text and numbers, so it can be tested without a screen.
+import { shareOf } from '../physics/judging-door.js';
 import { cruised } from '../core/results.js';
 import { clock, lapTime, stageTime } from '../core/format.js';
 import { v4pFt } from '../modes/drag.js';
 import { V39 } from '../modes/tandem.js';
+import { V4PU } from '../physics/drivetrain.js';
 import { terrainAt } from '../physics/terrain.js';
 import { tripOf } from '../physics/trip.js';
 import { clamp } from '../physics/util.js';
@@ -25,7 +27,8 @@ export function readouts(state, track, switches) {
   };
   if (c.pad) Object.assign(out, { clockLabel: 'CONES HIT', clock: String(c.conesHit) });
   else if (stage) Object.assign(out, { clockLabel: `STAGE ${Math.round(clamp((c.prog - 4) / Math.max(1, track.pts.length - 10), 0, 1) * 100)}%`, clock: stageTime(c.t) });
-  if (c.noScore) {
+  if (c.plain) Object.assign(out, { clock: null, angle: slide(c) }); // practice where nothing counts
+  else if (c.noScore) {
     out.clock = stageTime(c.rt);
     if (c.gm === 'drag') Object.assign(out, { mode: strip(c), tree: tree(c), clock: null });
     else if (c.gm === 'race') out.mode = { label: 'RACE', big: `P${c.posN || c.bots.length + 1}/${c.bots.length + 1}`, small: stage ? `${Math.round(clamp((c.prog - 4) / Math.max(1, track.pts.length - 10), 0, 1) * 100)}% of stage` : `LAP ${clamp(c.rp.lap + 1, 1, c.laps)}/${c.laps}` };
@@ -43,20 +46,22 @@ export function readouts(state, track, switches) {
     }
   } else {
     out.score = { total: Math.floor(c.score).toLocaleString('en-US'), chain: c.chain > 0 ? `+${Math.floor(c.chain).toLocaleString('en-US')}` : '', mult: c.chain > 0 ? `x${c.mult}` : '', grace: c.drifting ? 1 : clamp(c.grace, 0, 1) };
-    out.angle = { text: `${Math.round(Math.min(c.slip, 180))}°`, drifting: !!c.drifting };
+    out.angle = slide(c);
   }
   if (c.aids && switches) out.aids = [['ABS', 'abs'], ['TC', 'tcs'], ['ESC', 'esc']].map(([name, k]) => ({ name, state: !switches[k] ? 'off' : c.aids[k] > 0.3 ? 'works' : '' }));
-  if (c.za) {
-    const { z, cl, td, ang } = c.za;
-    out.zone = `ZONE ${z.k}  ·  ${td > 0 ? Math.round(ang / td) : 0}°  ·  clips ${cl.filter(s => s.hit).length}/${z.clips.length}`;
-  }
+  if (c.za?.run) out.zone = c.za.run.zones.map(z => ({ kind: z.kind, got: Math.round(shareOf(z, c.judged.fill[z.k]) * 20) / 20 })); // a judged run: how much of each zone is filled
   if (c.v39) {
-    const { on, gap = 0, tan, b } = c.v39, metres = Math.round(gap / 10), waits = b.state === 'wait';
-    out.tandem = { on: !!on, title: on ? `TANDEM x${V39.bonus}` : waits ? 'LEAD CAR WAITING' : 'TANDEM', detail: `${waits ? 'at the start line' : metres >= 0 ? `${metres} m behind` : `you lead by ${-metres} m`} · ${tan.toFixed(1)} s` };
+    const { on, gap = 0, air = Math.abs(gap), tan, b } = c.v39, metres = air * V4PU; // air: between the two cars
+    out.tandem = {
+      on: !!on, title: on ? `TANDEM x${V39.bonus}` : b.chases ? 'YOU LEAD' : b.state === 'wait' ? 'LEAD CAR WAITING' : b.passed ? 'LET THEM BY' : 'YOU CHASE',
+      detail: `${metres < 1.5 ? 'Door to door' : `${Math.round(metres)} m ${gap >= 0 ? 'behind' : 'ahead'}`} · ${tan.toFixed(1)} s`,
+    };
   }
   if (c.ty) out.tyres = { text: `TYRES ${Math.round(c.ty.T)}°C  ·  ${Math.round((1 - c.ty.W) * 100)}%`, heat: c.ty.T < c.ty.lo ? 'cold' : c.ty.T > c.ty.hi ? 'hot' : 'good' };
   return out;
 }
+
+const slide = c => ({ text: `${Math.round(Math.min(c.slip, 180))}°`, drifting: !!c.drifting });
 
 function strip(c) {
   const d = c.dg, home = d.fin != null, time = d.roll == null ? 0 : home ? d.et : d.clk - d.roll;

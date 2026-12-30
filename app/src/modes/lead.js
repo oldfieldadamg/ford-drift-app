@@ -1,50 +1,53 @@
-// How the lead car in tandem moves since 5.3: along a curve without corners, and it gives way when it is touched. Its speed and drift angle are planned in tandem.js.
-import { trackCum } from '../physics/track.js';
-import { clamp, wrapPi } from '../physics/util.js';
+// The other car drives ahead: a run the player can follow, as Formula Drift asks of the lead car. docs/tandem.md.
+import { lineAt, onRoad, reaches, speedAt } from './drift-plan.js';
+import { aims, drive } from './driver.js';
+import { still } from './second-car.js';
+import { toast } from '../physics/events.js';
+import { ONE_G } from '../physics/terrain.js';
+import { clamp, lerp } from '../physics/util.js';
 
-const ROOM = 38;   // to a car beside it, middle to middle
-const LIGHT = 0.4; // of the player's weight in a hit, so the player keeps going
+const M = 10.17; // units in a meter
+export const LEAD = {
+  late: [0.15, 0.35], // s after GO: how quickly the driver leaves. Formula Drift gives them two counts
+  easy: 0.85, usual: 0.95, hard: 1, // pace, as a share of the speed its tires allow: for a player who lost touch, who follows, and who sits on its door
+  near: 8 * M, far: 38 * M, // between these distances it goes from hard to easy
+  lost: 150 * M,      // further back it waits beside the road, on the next straight
+  go: 38 * M,         // and drives off again when the player is this close
+};
 
-/** The road at distance s from point i: a curve through the track points. { x, y, tx, ty } with the direction. */
-export function smoothAt(T, s, i) {
-  const n = T.pts.length, cum = trackCum(T), L = T.clen, h = Math.max(1e-6, cum[i + 1] - cum[i]), f = clamp(((s % L) + L) % L - cum[i], 0, h) / h, g = f * f, j = (i + 1) % n;
-  const place = k => (2 * g * f - 3 * g + 1) * T.pts[i][k] + (g * f - 2 * g + f) * h * T.tan[i][k] + (3 * g - 2 * g * f) * T.pts[j][k] + (g * f - g) * h * T.tan[j][k];
-  const way = k => (6 * g - 6 * f) / h * (T.pts[i][k] - T.pts[j][k]) + (3 * g - 4 * f + 1) * T.tan[i][k] + (3 * g - 2 * f) * T.tan[j][k];
-  const dx = way(0), dy = way(1), l = Math.hypot(dx, dy) || 1;
-  return { x: place(0), y: place(1), tx: dx / l, ty: dy / l };
+export function startLead(sim, b) {
+  const r = sim.env.random;
+  Object.assign(b, { late: lerp(...LEAD.late, r()), pace: LEAD.usual, waves: [r() * 6, r() * 6, r() * 6], waitAt: 0 });
 }
 
-/** goal: where beside the middle of the road it wants to be. want: drift angle. road: smoothAt() where it is. c: the player, gap: how far behind. */
-export function moveLead(T, b, dt, { goal, want, road, c, gap }) {
-  const { x, y, tx, ty } = road, hw = T.width / 2;
-  if (b.state === 'go' && Math.abs(gap) < 80) { // somebody beside it
-    const side = (c.y - y) * tx - (c.x - x) * ty, away = b.lat >= side ? 1 : -1;
-    if (Math.abs(side) < hw + 20 && (goal - side) * away < ROOM) goal = clamp(side + away * ROOM, 14 - hw, hw - 14);
+/** me: the player, as partner.js sees them. */
+export function driveLead(sim, c, line, b, { plan, angles, mu }, dt, me) {
+  const gap = b.s - me.s, fast = me.v;
+  if (c.cd > 0 || (b.holds && !me.moved)) return void (b.pedals = still());
+  b.holds = false; // after RECOVER it stands until the player drives off
+  b.late -= dt;
+  if (b.late > 0) return void (b.pedals = still());
+  const { s } = b;
+  if (b.state === 'go' && gap > LEAD.lost) { b.state = 'wait'; b.waitAt = straight(line, s + 0.5 * b.v * b.v / (0.35 * ONE_G) + 20 * M); }
+  const run = Math.max(0, fast * fast - b.v * b.v) / (2 * 0.5 * ONE_G); // what the player needs to slow down behind a car that starts from a standstill
+  if (b.state === 'wait' && gap < LEAD.go + run) { b.state = 'go'; b.late = 0; toast(sim, 'LEAD CAR: GO', '#9fd0ff'); }
+  // Pace follows the player slowly, so nobody sees it.
+  const close = clamp((gap - LEAD.near) / (LEAD.far - LEAD.near), 0, 1), pace = close < 0.25 ? lerp(LEAD.hard, LEAD.usual, close * 4) : lerp(LEAD.usual, LEAD.easy, (close - 0.25) / 0.75);
+  b.pace += (pace - b.pace) * Math.min(1, dt / 1.5);
+  const [u, w, z] = b.waves, t = b.told = (b.told || 0) + dt, waits = b.state === 'wait', at = clamp((b.pace - 0.8) * 10, 0, 1.999), slow = at | 0, share = at - slow; // angles: at a pace of 0.8, 0.9 and 1
+  drive(b, aims(b, line, {
+    grip: mu * ONE_G, slow: 2, // a car that leaves a corner too slow pays for it all the way down the next straight
+    speed: s => Math.min(speedAt(line, plan, s).v * b.pace, waits ? Math.sqrt(2 * 0.33 * ONE_G * Math.max(0, b.waitAt - s - 0.3 * M)) : Infinity),
+    side: (s, h) => onRoad(line, s, waits && b.waitAt - s < 60 * M ? 6 * M : 3 * (Math.sin((t + h) * 0.7 + u) + 0.6 * Math.sin((t + h) * 1.7 + w)), 3 + reaches(b.car, b.beta)), // nobody drives two laps the same
+    angle: (s, h) => lerp(speedAt(line, angles[slow], s).v, speedAt(line, angles[slow + 1], s).v, share) * clamp((b.v - 40) / 50, 0, 1) * (waits ? clamp((b.waitAt - s) / (40 * M) - 0.5, 0, 1) : 1) * (1 + 0.04 * Math.sin((t + h) * 1.3 + z)),
+  }), dt);
+}
+
+/** The next place from s on where the road runs straight for 30 m, so that whoever comes sees the car in time. */
+function straight(line, s) {
+  for (let far = 0, free = 0; far < line.len; far += 2 * M) {
+    free = Math.abs(lineAt(line, s + far).k) < 1 / (120 * M) ? free + 2 * M : 0;
+    if (free >= 30 * M) return s + far;
   }
-  b.latV += ((goal - b.lat) * 4 - b.latV * 4) * dt;
-  b.lat = clamp(b.lat + b.latV * dt, -hw - 20, hw + 20);
-  b.betaV += ((want - b.beta) * 30 - b.betaV * 11) * dt;
-  b.beta += b.betaV * dt;
-  b.knockV += (-b.knock * 30 - b.knockV * 9) * dt; // a hit turns it a little, and it catches that
-  b.knock += b.knockV * dt;
-  b.slant += (Math.atan2(b.latV, Math.max(b.v, 40)) - b.slant) * Math.min(1, 9 * dt); // it points where it goes, but a push does not turn it at once
-  const before = b.a;
-  Object.assign(b, { x: x - ty * b.lat, y: y + tx * b.lat, vx: tx * b.v - ty * b.latV, vy: ty * b.v + tx * b.latV });
-  b.a = Math.atan2(ty, tx) + b.slant + b.beta + b.knock;
-  b.av = wrapPi(b.a - before) / Math.max(dt, 1e-4);
-}
-
-/** pair: finds out about a hit between the player and this car, and pushes both apart. Returns how hard it was. */
-export function touchLead(b, { tx, ty }, pair) {
-  const { x, y, vx, vy, av, P } = b;
-  b.P = { ...P, mass: (P.mass || 1900) * LIGHT };
-  const hard = pair();
-  b.P = P;
-  const dx = b.x - x, dy = b.y - y, dvx = b.vx - vx, dvy = b.vy - vy;
-  b.s += dx * tx + dy * ty;
-  b.lat += dy * tx - dx * ty;
-  b.v = Math.max(0, b.v + dvx * tx + dvy * ty);
-  b.latV += dvy * tx - dvx * ty;
-  b.knockV = clamp(b.knockV + b.av - av, -3, 3);
-  return hard;
+  return s;
 }
