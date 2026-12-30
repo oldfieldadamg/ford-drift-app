@@ -49,7 +49,7 @@ function simpler(geometry) {
   return g.setIndex(new BufferAttribute(new Uint16Array(left), 1));
 }
 
-const NONE = { meshes: [], has: () => false, update() {}, stock() {}, find() {}, lean() {}, putBack() {}, dispose() {} };
+const NONE = { meshes: [], has: () => false, update() {}, stock() {}, find() {}, lay() {}, putBack() {}, dispose() {} };
 const byChance = t => { const v = Math.sin(t.x * 12.9898 + t.z * 78.233) * 43758.5453; return v - Math.floor(v); };
 /** surfaces: from createSurfaces(). growth: from core/growth.js. One for the page; place() for each track. */
 export function createTrees(surfaces, growth) {
@@ -136,8 +136,8 @@ export function createTrees(surfaces, growth) {
         has: t => blocks.get(key(cellOf(t.x), cellOf(t.z)))?.trees.includes(t),
         /** The tree whose foot is here, if there is one. */
         find: (x, z) => blocks.get(key(cellOf(x), cellOf(z)))?.trees.find(t => !t.bush && Math.hypot(t.x - x, t.z - z) < 1),
-        /** One of the trees falls over: how far, and to which side of the map. */
-        lean(t, tilt, dir) {
+        /** One of the trees has broken off: from now on it is where this matrix puts it. */
+        lay(t, where) {
           let q = laid.get(t);
           if (q === undefined) {
             q = slots + nextLaid++ % FALLEN;
@@ -146,7 +146,7 @@ export function createTrees(surfaces, growth) {
             close.setGeometryIdAt(q, placed[kind]); close.setVisibleAt(q, true); close.setColorAt(q, colourOf(t));
           }
           if (nextLaid - FALLEN > [...laid.keys()].indexOf(t)) return; // its place has gone to a later one
-          m.makeTranslation(t.x, t.y, t.z).multiply(tip.makeRotationY(-dir)).multiply(tip.makeRotationZ(-tilt)).multiply(tip.makeRotationY(dir + t.turn)).scale({ x: t.tall, y: t.tall, z: t.tall });
+          m.copy(where).multiply(tip.makeRotationY(t.turn)).scale({ x: t.tall, y: t.tall, z: t.tall });
           close.setMatrixAt(q, m);
         },
         /** They all stand again. */

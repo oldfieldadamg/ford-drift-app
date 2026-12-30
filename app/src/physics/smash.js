@@ -1,7 +1,6 @@
 // What gives way when a car hits it: how much energy its hold in the ground takes, when it falls apart, and how its pieces fly and land. Figures and sources: docs/destructible.md.
 // Everything stands solid and costs nothing until it is hit (collide.js); then it becomes one of the things of props.js, and its pieces are the ones here. Off for the recordings (as48).
-import { engBurst } from './events.js';
-import { ONE_G, elevAt } from './terrain.js';
+import { elevAt } from './terrain.js';
 import { CAP_KIND } from './track-data.js';
 
 export const METRE = 10.17; // game units
@@ -69,115 +68,26 @@ export function treeHold(d) {
 /** A car or a flying thing o (velocity, turning) of m kg touches the standing L. n: h of v27Contact(), out of L. rx, ry: from the middle of o. Returns whether it lets go; what that takes is off the speed. */
 export function givesWay(T, L, o, [nx, ny], rx, ry, m) {
   const av = o.av || 0, vn = -((o.vx - av * ry) * nx + (o.vy + av * rx) * ny);
-  if (vn <= 0) return false;
+  if (vn <= 0 || !wreck) return false;
   const left = Math.max(0, L.hold - L.worn), had = 0.5 * m * (vn / METRE) ** 2;
   if (had <= left) { if (had > left * 0.08) L.worn += had * 0.7; return false; } // bent, but it holds: the next hit finds it weaker
   const slower = vn - Math.sqrt(Math.max(0, vn * vn - 2 * left / m * METRE * METRE)), long = o.car?.len || 52, wide = o.car?.wid || 22;
   o.vx += nx * slower; o.vy += ny * slower;
   if (o.av !== undefined) o.av += (rx * ny - ry * nx) * slower * 12 / (long * long + wide * wide) * 0.5;
-  Object.assign(L, { gone: true, speed: vn, dir: Math.atan2(-ny, -nx) });
+  Object.assign(L, { gone: true, speed: vn, dir: Math.atan2(-ny, -nx), by: o });
   T.woken.push(L);
   return true;
 }
 
 /** The start of a run: everything stands again. */
 export function standAgain(T, c) {
-  c.bits = []; T.woken = [];
+  c.bits = []; c.bent = false; T.woken = [];
   for (const L of T.breaks || []) { L.gone = false; L.worn = 0; }
 }
 
-/** Things that came loose since the last step, for the list of the run. They stay at its end, in this order, so that a recording can tell them apart. */
-export function wake(sim, c, T, made) {
-  for (const L of T.woken) {
-    const tree = L.kind === 'tree', p = made(tree ? { kind: 'tree', shape: 'b', hx: L.r, hz: L.r, h: L.tall, m: 1, tip: 1, r: L.r, I: 1 } : madeOf(L.kind, L.hx, L.hz, L.h), 'loose', L.x, L.y, 0, L.yaw || 0);
-    p.home = L;
-    if (tree) { // the car takes a young one along at the height of its bonnet, a tall one stays behind by its own weight
-      p.fallen = true; p.dir = L.dir; p.tilt = 0.01; const small = Math.min(1, (55 / L.tall) ** 3); p.tv = small * Math.min(10, L.speed / 25) + (1 - small) * Math.min(1.2, L.speed / L.tall * 0.6);
-    }
-    c.props.push(p);
-    noise(sim, tree ? 240 : p.D.tone, L.speed, tree ? 1200 : p.D.m);
-  }
-  T.woken.length = 0;
-}
-/** How a trunk that broke off falls: a rod on its foot. */
-export function fall(p, dt) {
-  const end = Math.PI / 2 - 0.05;
-  if (p.tilt >= end) return;
-  p.tv += 1.5 * ONE_G / p.D.h * Math.sin(p.tilt) * dt; p.tilt += p.tv * dt;
-  if (p.tilt >= end) { p.tilt = end; p.tv = 0; }
-}
-
-function noise(sim, tone, speed, m) {
-  const now = sim.env.now(), hard = Math.min(1, speed / 350);
-  if (now - (sim.lastSmash || -1e9) < 45 || hard < 0.04) return;
-  sim.lastSmash = now;
-  engBurst(sim, tone * (0.85 + 0.3 * sim.env.random()), 0.9, 0.08 + Math.min(0.3, m / 1500), hard * Math.min(0.9, 0.25 + m / 400));
-  if (tone > 350) engBurst(sim, tone * 2.7, 2.5, 0.06, hard * 0.25);
-}
-
-const MOST = 420, LYING = 0.55, BOUNCE = 0.28; // pieces in a run; friction of what lies on the ground; share of the speed that comes back
-/** Breaks a standing thing into its pieces, which fly on with its speed. vn: closing speed. */
-export function shatter(sim, c, p, vn) {
-  const { D } = p, [nx, ny, nz] = D.parts, n = nx * ny * nz, rnd = sim.env.random;
-  if (!c.bits || c.bits.length + n > MOST) return false;
-  const own = c.props.indexOf(p), yaw = D.shape === 'b' ? p.yb : -p.ry, co = Math.cos(yaw), si = Math.sin(yaw), v = Math.hypot(p.vx, p.vy), tall = D.tall || D.h, hx = D.hx / nx, hy = tall / 2 / ny, hz = D.hz / nz;
-  p.broken = 1; p.fallen = true;
-  for (let k = 0; k < n; k++) {
-    const i = k % nx, j = Math.floor(k / nx) % ny, l = Math.floor(k / nx / ny), lx = (2 * i + 1 - nx) * hx, lz = (2 * l + 1 - nz) * hz, h = (2 * j + 1) * hy, high = h / Math.max(tall, 14), go = 1.1 - 0.35 * high + (rnd() - 0.5) * 0.4;
-    const ox = lx * co + lz * si, oy = -lx * si + lz * co, out = v * 0.12 / Math.max(1, Math.hypot(D.hx, D.hz)); // the pieces beside the car go aside
-    c.bits.push({ of: own, k, m: D.m / n, hx, hy, hz, x: p.x + ox, y: p.y + oy, h, vx: p.vx * go + ox * out + (rnd() - 0.5) * vn * 0.12, vy: p.vy * go + oy * out + (rnd() - 0.5) * vn * 0.12, vh: vn * (0.06 + 0.22 * rnd()) * Math.min(1, 40 / D.m + 0.35),
-      q: [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)], w: [0, 1, 2].map(() => (rnd() - 0.5) * vn / Math.max(6, hx + hy) * 0.5), still: false });
-  }
-  p.vx = p.vy = p.w = 0;
-  noise(sim, D.tone * 1.2, vn, D.m);
-  return true;
-}
-
-/** How high each side of a piece stands: the second row of its rotation. */
-const upright = ([x, y, z, w]) => [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)];
-function turn(b, dt) {
-  const [x, y, z, w] = b.q, [p, q, r] = b.w, h = dt / 2, n = [x + h * (p * w + q * z - r * y), y + h * (q * w + r * x - p * z), z + h * (r * w + p * y - q * x), w - h * (p * x + q * y + r * z)], l = Math.hypot(...n);
-  for (let i = 0; i < 4; i++) b.q[i] = n[i] / l;
-}
-/** Flight, bounces and rest of the pieces, and cars that run into them. */
-export function bitsStep(sim, c, T, dt, cars) {
-  if (!c.bits?.length) return;
-  for (const b of c.bits) {
-    for (const o of cars) {
-      const dx = b.x - o.x, dy = b.y - o.y; if (dx * dx + dy * dy > 3600) continue;
-      kick(o, b, dx, dy, T, sim);
-    }
-    if (b.still) continue;
-    b.vh -= ONE_G * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.h += b.vh * dt; turn(b, dt);
-    const up = upright(b.q), low = Math.abs(up[0]) * b.hx + Math.abs(up[1]) * b.hy + Math.abs(up[2]) * b.hz;
-    if (b.h > low) continue;
-    b.h = low;
-    const v = Math.hypot(b.vx, b.vy), hit = Math.max(0, -b.vh), slow = Math.max(0, v - LYING * (hit * (1 + BOUNCE) + ONE_G * dt)); // friction, also of the blow itself
-    if (v > 0) { b.vx *= slow / v; b.vy *= slow / v; }
-    b.vh = hit > 14 ? hit * BOUNCE : 0;
-    if (hit > 14) for (let i = 0; i < 3; i++) b.w[i] = b.w[i] * 0.5 + (sim.env.random() - 0.5) * hit / (b.hx + b.hz) * 0.5;
-    // it settles on the side that is nearest to the ground, a flat one rather than an edge
-    const half = [b.hx, b.hy, b.hz], big = Math.max(...half); let s = 0; for (let i = 1; i < 3; i++) if (Math.abs(up[i]) - 0.6 * half[i] / big > Math.abs(up[s]) - 0.6 * half[s] / big) s = i;
-    const lean = side(b.q, s), sign = Math.sign(lean[1]) || 1, f = Math.exp(-9 * dt), push = 60 * dt * sign; // turns that side's axis upright: lean x up
-    b.w[0] = b.w[0] * f - lean[2] * push; b.w[1] *= f; b.w[2] = b.w[2] * f + lean[0] * push;
-    if (slow < 2 && !b.vh && Math.abs(lean[1]) > 0.995 && Math.hypot(...b.w) < 0.6) { b.still = true; b.vx = b.vy = 0; b.w = [0, 0, 0]; }
-  }
-}
-/** Direction in the world of one of its axes: a column of its rotation. */
-const side = ([x, y, z, w], k) => (k === 0 ? [1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w)] : k === 1 ? [2 * (x * y - z * w), 1 - 2 * (x * x + z * z), 2 * (y * z + x * w)] : [2 * (x * z + y * w), 2 * (y * z - x * w), 1 - 2 * (x * x + y * y)]);
-
-const CLEAR = 1.9; // units: what lies lower than this goes under a car
-function kick(o, b, dx, dy, T, sim) {
-  const ca = Math.cos(o.a), sa = Math.sin(o.a), along = dx * ca + dy * sa, across = -dx * sa + dy * ca, r = Math.min(b.hx + b.hz, 9) * 0.6, L = (o.car?.len || 52) / 2 + r, W = (o.car?.wid || 22) / 2 + r;
-  if (Math.abs(along) > L || Math.abs(across) > W || b.h > 15 + (o.z || 0) || b.h * 2 < CLEAR + (o.z || 0)) return;
-  const ea = L - Math.abs(along), ec = W - Math.abs(across), front = ea < ec * 1.6, s = Math.sign(front ? along : across) || 1, nx = front ? ca * s : -sa * s, ny = front ? sa * s : ca * s;
-  const vn = (o.vx - b.vx) * nx + (o.vy - b.vy) * ny, pen = front ? ea : ec;
-  if (vn <= 0) { if (b.still || pen > 3) { b.x += nx * Math.min(pen, 1.5); b.y += ny * Math.min(pen, 1.5); } return; }
-  const mc = (o.P || sim.P).mass || 1900, j = 1.2 * vn / (1 / mc + 1 / b.m), rnd = sim.env.random;
-  b.vx += nx * j / b.m; b.vy += ny * j / b.m; o.vx -= nx * j / mc; o.vy -= ny * j / mc;
-  b.x += nx * Math.min(pen, 2); b.y += ny * Math.min(pen, 2);
-  if (vn > 20) { b.vh = Math.max(b.vh, vn * (0.05 + 0.2 * rnd()) * Math.min(1, 30 / b.m + 0.2)); for (let i = 0; i < 3; i++) b.w[i] += (rnd() - 0.5) * vn / (b.hx + b.hz) * 0.8; }
-  b.still = false;
-}
+/** wreck.js, which moves whatever came loose or broke. It is loaded when the car first moves (render/breaking.js), because the start download is full; until then everything stands as solid as a wall. */
+export let wreck;
+export const openWreck = module => { wreck = module; };
+export const loadWreck = () => (wreck ? Promise.resolve() : import('./wreck.js').then(openWreck));
 /** Height of the ground under a piece, for the picture: the pieces' own h counts from there. */
 export const groundOf = T => (T.elev ? (x, y) => elevAt(T, x, y) : () => 0);

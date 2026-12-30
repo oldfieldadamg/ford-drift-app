@@ -26,7 +26,7 @@ export function hang(sim, T, R, list, add) {
     for (const n of c) rounds.set(n, L);
     if (!b.length && !c.length || thing === -1) own.push(L);
   }
-  const tree = (o, t) => { if (t) { const [cm, tall] = t, L = { kind: 'tree', hold: treeHold(cm / 100), worn: 0, gone: false, x: o.x, y: o.z, r: o.r, tall }; T.breaks.push(L); o.loose = L; } };
+  const tree = (o, t) => { if (t) { const [cm, tall] = t, L = { kind: 'tree', hold: treeHold(cm / 100), wide: cm / 100, worn: 0, gone: false, x: o.x, y: o.z, r: o.r, tall }; T.breaks.push(L); o.loose = L; } };
   return {
     /** A wall in pieces; says whether that was one. */
     slices(n, box, concrete) {

@@ -27,8 +27,10 @@ for (const w of wanted) {
   await page.waitForTimeout(1500); // trees and photos
   const told = await page.evaluate(({ kind, mph, number, side, far }) => {
     game.pause(true);
-    const { sim } = game, c = sim.state, road = l => Math.min(...sim.track.pts.map(p => (p[0] - l.x) ** 2 + (p[1] - l.y) ** 2)), [what, most = Infinity] = kind.split('<'), all = sim.track.breaks.filter(l => l.kind === what && l.hold < most * 1000).map(l => [road(l), l]).sort((p, q) => p[0] - q[0]).map(p => p[1]), L = all[number]; if (!L) return `nothing of the kind: ${[...new Set(sim.track.breaks.map(l => l.kind))]}`;
-    const a = L.yaw === undefined ? 0 : -L.yaw + Math.PI / 2, v = mph / 0.22, away = 60 + (L.hz || 4);
+    const { sim } = game, c = sim.state, road = l => Math.min(...sim.track.pts.map(p => (p[0] - l.x) ** 2 + (p[1] - l.y) ** 2)), [what, most = Infinity] = kind.split('<'), all = [...sim.track.breaks, ...c.props.filter(p => p.t === 'cap').map(p => ({ kind: p.D.kind, x: p.x, y: p.y, yaw: p.yb, hz: p.D.hz, hold: 0 }))].filter(l => l.kind === what && l.hold < most * 1000).map(l => [road(l), l]).sort((p, q) => p[0] - q[0]).map(p => p[1]);
+    const T = sim.track, clear = (l, a) => { for (let d = -100; d <= 90; d += 8) { if (Math.abs(d) < 14 + (l.hz || 4)) continue; const x = l.x + Math.cos(a) * d, y = l.y + Math.sin(a) * d; if (T.colL.some(o => o.loose !== l && o.loose?.kind !== what && (o.hx === undefined ? Math.hypot(o.x - x, o.z - y) < 13 + (o.r || 0) : Math.abs((x - o.x) * o.c - (y - o.z) * o.s) < o.hx + 13 && Math.abs((x - o.x) * o.s + (y - o.z) * o.c) < o.hz + 13)) || c.props.some(q => q.D.kind !== what && Math.hypot(q.x - x, q.y - y) < 16 + Math.min(20, Math.max(q.D.hx || 0, q.D.hz || 0)))) return false; } return true; };
+    let way = 0, seen = 0, L; for (const l of all) { const own = l.yaw === undefined ? 0 : -l.yaw + Math.PI / 2; way = [own, own + Math.PI, own + 1.57, own - 1.57].slice(0, l.yaw === undefined ? 4 : 2).find(q => clear(l, q)); if (way !== undefined && seen++ === number) { L = l; break; } } // nothing else in the way if (!L) return `nothing of the kind: ${[...new Set(sim.track.breaks.map(l => l.kind))]}`;
+    const a = way, v = mph / 0.22, away = 60 + (L.hz || 4);
     c.cd = 0; Object.assign(c, { x: L.x - Math.cos(a) * away, y: L.y - Math.sin(a) * away, a, vx: Math.cos(a) * v, vy: Math.sin(a) * v, sp: v, av: 0, z: null });
     game.step(1 / 240, { steer: 0, throttle: 0, brake: 0 }); if (c.crawl) Object.assign(c.crawl, { vx: c.vx = Math.cos(a) * v, vy: -(c.vy = Math.sin(a) * v) }) && Object.assign(c.crawl, { vx: c.vx / 10.17, vy: -c.vy / 10.17 }); const z = c.z || 0;
     window.shoot = dt => {
@@ -37,14 +39,15 @@ for (const w of wanted) {
       const eye = [at[0] + Math.cos(w) * far, z + 34 + far * 0.12, at[2] + Math.sin(w) * far];
       const t0 = performance.now(); game.drawAt({ eye, target: at, fov: 42, near: 2 }, dt); return performance.now() - t0;
     };
-    for (let k = 0; k < 25; k++) shoot(0.0001);
+    for (let k = 0; k < 25; k++) shoot(1e-7);
     return `${all.length} of them, ${L.hold} J`;
   }, { kind, mph: +mph, number: +number, side, far });
   console.log(w, told); if (/^nothing/.test(told)) { await page.close(); continue; }
+  await page.waitForTimeout(1200); await page.evaluate(() => { for (let k = 0; k < 3; k++) shoot(1e-7); }); // what moves and draws the pieces is loaded once the car moves
   const many = film ? Math.round(film * seconds) : frames, name = w.replace(/[:<]/g, '-');
   let slow = 0;
   for (let k = 0; k < many; k++) {
-    const [data, ms] = await page.evaluate(dt => { const ms = shoot(dt); return [document.querySelector('canvas').toDataURL('image/jpeg', 0.92), ms]; }, k ? seconds / many : 0.0001);
+    const [data, ms] = await page.evaluate(dt => { const ms = shoot(dt); return [document.querySelector('canvas').toDataURL('image/jpeg', 0.92), ms]; }, k ? seconds / many : 1e-7);
     slow = Math.max(slow, ms);
     fs.writeFileSync(path.join(out, `${name}.${String(k).padStart(3, '0')}.jpg`), Buffer.from(data.split(',')[1], 'base64'));
   }

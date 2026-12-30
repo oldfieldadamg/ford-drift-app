@@ -92,8 +92,9 @@ export function createObjects(world, materials, height) {
   };
   let run;
   return {
-    /** What is drawn of the thing with this number in state.props: [vertices as in mesh.js], turned by turn. For render/debris.js, once it is in pieces. */
-    shapeOf(state, n) { const d = drawn[state.cones.length + n]; return { turn: d.turn, list: d.model.map(k => shapes[k]).filter(s => !s.texture).map(s => s.vertices) }; },
+    /** What is drawn of the thing with this number in state.props: [{ vertices as in mesh.js, texture }], turned by turn. For render/debris.js, once it is bent or in pieces. */
+    shapeOf(state, n) { const d = drawn[state.cones.length + n]; return { turn: d.turn, list: d.model.map(k => shapes[k]) }; },
+    lookOf: texture => materials[texture || 'shape'],
     meshes: Object.values(meshes),
     /** state: sim.state. */
     update(state) {

@@ -28,7 +28,7 @@ export function createLoose(usual) {
     solidOf({ solid, posts = [], signs = [] }) {
       const out = solid.map(({ x, z, r, tree, piece }) => {
         const o = { t: 0, x, z, r };
-        if (tree) { const tall = tree.tall / METRE, d = tall * TRUNK[tree.set || usual][tree.kind]; if (d < THICK) o.loose = stand('tree', x, z, { r, tall: tree.tall, hold: treeHold(d) }); }
+        if (tree) { const tall = tree.tall / METRE, d = tall * TRUNK[tree.set || usual][tree.kind]; if (d < THICK) o.loose = stand('tree', x, z, { r, tall: tree.tall, hold: treeHold(d), wide: d }); }
         else if (piece && PIECES[piece.name]) { const [kind, hx, hz, h] = PIECES[piece.name]; o.loose = piece.loose = stand(kind, piece.x * METRE, piece.z * METRE, { yaw: piece.a, hx: hx * METRE, hz: hz * METRE, h: h * METRE, piece }); }
         return o;
       });

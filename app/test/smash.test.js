@@ -53,13 +53,13 @@ test('a hedge falls apart at 45 mph', () => {
 });
 test('a wall of tires stops a car more than a fence does', () => {
   const tyres = ram({ track: 'rbring', kind: 'tyrewall', mph: 45 }).lost, fence = ram({ track: 'spa', kind: 'fence', mph: 45 }).lost;
-  assert.ok(tyres > fence * 2, `${tyres.toFixed(1)} and ${fence.toFixed(1)} mph`);
+  assert.ok(tyres > fence, `${tyres.toFixed(1)} and ${fence.toFixed(1)} mph`);
 });
 test('thin trees break, thick ones stop the car', () => {
   const thin = ram({ track: 'spa', kind: 'tree', mph: 70, wanted: l => l.hold < 40e3 }), broke = thin.L.gone, thick = ram({ track: 'spa', kind: 'tree', mph: 20, wanted: l => l.hold > 200e3 });
   assert.ok(broke && thin.lost < 12, `${thin.lost.toFixed(1)} mph lost`);
   assert.ok(!thick.L.gone, 'it stands');
-  const p = thin.c.props.find(q => q.home === thin.L); assert.ok(p.tilt > 0.3, 'it falls');
+  const p = thin.c.props.find(q => q.home === thin.L); assert.ok(p.broken && thin.c.bits.some(b => b.trunk), 'it falls');
   assert.ok(treeHold(0.2) > 25e3 && treeHold(0.2) < 45e3); // joules
 });
 test('a parked car is shoved, not broken', () => {

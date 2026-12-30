@@ -14,8 +14,8 @@ const pick = (from, names) => Object.fromEntries(names.map(n => [n, from[n]]));
 const LONGEST = 5; // seconds: no puff of smoke lives longer
 
 export function createRecording() {
-  let frames, marks, puffs, moves, bits, things, last, seen, sub, dropped, run;
-  function clear() { frames = []; marks = []; puffs = []; moves = []; bits = []; things = last = undefined; seen = new WeakSet(); sub = dropped = 0; run = undefined; }
+  let frames, marks, puffs, moves, bits, bends, things, last, seen, sub, dropped, run;
+  function clear() { frames = []; marks = []; puffs = []; moves = []; bits = []; bends = new Map(); things = last = undefined; seen = new WeakSet(); sub = dropped = 0; run = undefined; }
   clear();
   const now = () => (dropped + frames.length) / RATE, listOf = state => state.cones.concat(state.props || []);
   const place = t => t.x + t.y * 7 + (t.tilt || 0) * 11 + (t.spin || 0) * 13 + (t.yb || 0) * 17 + (t.ry || 0) * 19 + (t.broken || 0) * 23;
@@ -24,9 +24,11 @@ export function createRecording() {
     const all = listOf(state);
     if (!things) { things = all.map(t => pick(t, THING)); last = all.map(place); }
     for (let i = things.length; i < all.length; i++) { const { home } = all[i]; things.push({ ...pick(all[i], THING), x: home.x, y: home.y, yb: home.yaw || 0, tilt: 0, broken: undefined }); last.push(NaN); } // what came loose stood there until now
-    all.forEach((t, i) => { const at = place(t); if (at !== last[i]) { last[i] = at; moves.push({ t: now(), i, to: pick(t, THING) }); } });
+    all.forEach((t, i) => { const at = place(t); if (at !== last[i]) { last[i] = at; moves.push({ t: now(), i, to: pick(t, THING) }); }
+      if (t.broken === 2) { let own = bends.get(i); if (!own) bends.set(i, own = { i, way: [] }); const was = own.way.at(-1); if (!was || was.X.some((v, k) => Math.abs(v - t.nodes[k]) > 0.01)) own.way.push({ t: now(), X: Float32Array.from(t.nodes) }); } // what bends: all its points while they move
+    });
     (state.bits || []).forEach((b, n) => { // pieces: every place while they move
-      const own = bits[n] ||= { of: b.of, k: b.k, hx: b.hx, hy: b.hy, hz: b.hz, way: [] }, was = own.way.at(-1);
+      const own = bits[n] ||= { of: b.of, k: b.k, hx: b.hx, hy: b.hy, hz: b.hz, chip: b.chip, tyre: b.tyre, trunk: b.trunk, way: [] }, was = own.way.at(-1);
       if (!was || was.x !== b.x || was.y !== b.y || was.h !== b.h || was.q.some((v, k) => v !== b.q[k])) own.way.push({ t: now(), x: b.x, y: b.y, h: b.h, q: [...b.q] });
     });
     for (let i = state.parts.length - 1; i >= 0 && !seen.has(state.parts[i]); i--) { // new smoke is always at the end
@@ -42,7 +44,7 @@ export function createRecording() {
     for (const m of moves) if (m.t < from) things[m.i] = m.to;
     moves = moves.filter(m => m.t >= from);
     marks = marks.filter(m => m.t >= from);
-    for (const b of bits) { const k = b.way.findLastIndex(w => w.t < from); if (k > 0) b.way.splice(0, k); }
+    for (const b of [...bits, ...bends.values()]) { const k = b.way.findLastIndex(w => w.t < from); if (k > 0) b.way.splice(0, k); }
     puffs = puffs.filter(p => p.t >= from - LONGEST);
   }
   return {
@@ -76,7 +78,7 @@ export function createRecording() {
     /** Everything a player needs. Times count from the first picture. */
     get film() {
       const from = dropped / RATE, shift = list => list.map(e => ({ ...e, t: e.t - from }));
-      return { frames, state: run, marks: shift(marks), puffs: shift(puffs).sort((a, b) => a.t - b.t), moves: shift(moves), bits: bits.map(b => ({ ...b, way: shift(b.way) })), things: things || [], seconds: Math.max(0, frames.length - 1) / RATE };
+      return { frames, state: run, marks: shift(marks), puffs: shift(puffs).sort((a, b) => a.t - b.t), moves: shift(moves), bits: bits.map(b => ({ ...b, way: shift(b.way) })), bends: [...bends.values()].map(b => ({ ...b, way: shift(b.way) })), things: things || [], seconds: Math.max(0, frames.length - 1) / RATE };
     },
   };
 }
@@ -114,6 +116,14 @@ export function createPlayback(film, { onMark = () => {}, onStart = () => {} } =
       state.bits.push(b);
     }
   }
+  const bent = (film.bends || []).map(b => ({ ...b, at: 0, X: new Float32Array(b.way[0].X) }));
+  function bend(t) {
+    for (const b of bent) {
+      const { way, X } = b; if (way[0].t > t) continue; if (way[b.at].t > t) b.at = 0; while (b.at + 1 < way.length && way[b.at + 1].t <= t) b.at++;
+      const p = way[b.at], n = way[b.at + 1], f = n && n.t - p.t < 2.5 / RATE ? (t - p.t) / (n.t - p.t) : 0; for (let k = 0; k < X.length; k++) X[k] = f ? p.X[k] + (n.X[k] - p.X[k]) * f : p.X[k];
+      things[b.i].nodes = X;
+    }
+  }
   function smoke(t) {
     const { puffs } = film, parts = state.parts;
     while (firstPuff < puffs.length && puffs[firstPuff].t < t - LONGEST) firstPuff++;
@@ -141,7 +151,7 @@ export function createPlayback(film, { onMark = () => {}, onStart = () => {} } =
       while (nextMark < film.marks.length && film.marks[nextMark].t <= t) { const { t: at, kind, d } = film.marks[nextMark++]; onMark(kind, kind === 'clod' ? { ...d, t: at } : d); }
       state.soil.t = t;
       while (nextMove < film.moves.length && film.moves[nextMove].t <= t) { const m = film.moves[nextMove++]; Object.assign(things[m.i], m.to); }
-      fly(t); smoke(t);
+      fly(t); bend(t); smoke(t);
       if (b.lead) { const from = a.lead && Math.hypot(b.lead.x - a.lead.x, b.lead.y - a.lead.y) < JUMP ? a.lead : b.lead; poseBetween(from, b.lead, k, lead); }
       others.length = b.others?.length || 0;
       b.others?.forEach((to, n) => { const from = a.others?.[n]; others[n] = poseBetween(from && Math.hypot(to.x - from.x, to.y - from.y) < JUMP ? from : to, to, k, others[n] || {}); });
