@@ -38,15 +38,16 @@ for (const kick of ['clutch', 'hand']) test(`${kick === 'hand' ? 'handbrake' : '
     } });
     assert.ok(inside > 0.95, `${car}: ${inside} of the redline with the clutch in`);
     assert.ok(least > 0.6 && quiet > 0.6, `${car}: the dial falls to ${least}, the sound to ${quiet}`);
-    assert.ok(spun > 15, `${car}: the wheels spin only ${spun} mph faster than the road`);
+    assert.ok(spun > 6, `${car}: the wheels spin only ${spun} mph faster than the road`); // at 45 mph a tyre is past its best grip from about 4 mph on. 15 up to 6.9, when a drift help pushed as hard as the tyres hold and more
   }
 });
 
 test('floored in a slide, dial and sound show the engine as the wheels turn it, and the limiter hardly cuts in', () => {
   for (const car of REAR) {
-    let cut = 0, steps = 0, off = 0;
+    let cut = 0, steps = 0, off = 0, shifted = 0;
     drive({ car, seconds: 5, input: t => ({ steer: 0.7, throttle: 1, hand: t < 0.2 }), see(c, t, ear) {
-      if (t < 1) return;
+      if (c.v4pS.sh > 0) shifted = t;
+      if (t < 1 || t < shifted + 0.1) return; // between two gears the engine turns by itself, and falls to the revs of the next one
       const wheels = c.wr * 0.0983 / (c.v4pM.vr[c.v4pS.g] * (c.v4pE.vk || 1));
       steps++;
       if (ear.load < 0.88) cut++;
