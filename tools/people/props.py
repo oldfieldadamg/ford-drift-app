@@ -90,9 +90,15 @@ def picture():
         c = Image.new('RGB', (w * k, h * k))
         d = ImageDraw.Draw(c)
         W, H = w * k, h * k
-        plain = dict(black='#141416', dark='#2c2d31', white='#e9e8e4', silver='#a9acb0', red='#c3271d', glass='#20283a', wood='#b98d56', pad='#1b1b1d')
+        plain = dict(black='#141416', dark='#2c2d31', white='#e9e8e4', silver='#a9acb0', red='#c3271d', wood='#b98d56', pad='#1b1b1d')
         if name in plain:
             d.rectangle([0, 0, W, H], fill=plain[name])
+        elif name == 'glass':  # of sunglasses: darker at the top, with the bright sky in it
+            for i in range(H):
+                g = i / H
+                d.line([(0, i), (W, i)], fill=tuple(int(a + (b - a) * g) for a, b in zip((17, 20, 27), (62, 58, 56))))
+            d.polygon([(W * .12, H * .42), (W * .3, H * .16), (W * .52, H * .16), (W * .26, H * .5)], fill='#8fa3b8')
+            c = c.filter(ImageFilter.GaussianBlur(5))
         elif name == 'back':  # a phone from behind: three lenses
             d.rectangle([0, 0, W, H], fill='#23262c')
             d.rounded_rectangle([W * .08, H * .03, W * .5, H * .24], 24, fill='#15171b')
@@ -341,30 +347,49 @@ def worn(q, tri, eyes, cap):
     out = {}
     front, back, top = at[(at[:, 1] > eye[1] + .03), 0].max(), at[(at[:, 1] > eye[1] + .03), 0].min(), at[:, 1].max()
     middle = np.array([(front + back) / 2, eye[1] + .034, 0])
-    half = np.array([(front - back) / 2 + .006, top - middle[1] + .008, max(side(middle[1] + .01, middle[0]), side(middle[1] + .01, middle[0] - .03)) + .007])
-    if cap:
+    if cap:  # it lies on the head and the hair: how far out the head goes in every direction, smoothed as cloth does it
+        A, B = np.linspace(-np.pi, np.pi, 33), np.linspace(0, np.pi / 2, 12)
+        def way(a, b):  # lower at the back
+            return np.stack([np.cos(b) * np.cos(a), np.sin(b) + .16 * np.cos(b) ** 2 * np.cos(a), np.cos(b) * np.sin(a)], -1)
+        W, V = np.meshgrid(A, B, indexing='xy')
+        hit = np.zeros(W.shape)
+        for j, i in np.ndindex(*W.shape):
+            d = way(W[j, i], V[j, i])
+            far = tree.ray_cast(Vector(middle + d * .3), Vector(-d), .3)[0]
+            hit[j, i] = np.linalg.norm(np.array(far) - middle) / np.linalg.norm(d) if far else np.nan
+        hit[np.isnan(hit)] = np.nanmedian(hit)
+        hit[-1] = hit[-1].mean()
+        soft = hit.copy()
+        for _ in range(6):
+            around = np.concatenate([soft[:, -2:-1], soft, soft[:, 1:2]], 1)
+            soft = (around[:, :-2] + 2 * soft + around[:, 2:]) / 4
+            soft[1:-1] = (soft[:-2] + 2 * soft[1:-1] + soft[2:]) / 4
+            soft = np.maximum(soft, hit + .002)
+        soft += .004 + .009 * np.clip(np.cos(W), 0, 1) ** 2 * np.sin(2 * V) ** 2  # the stiff panel in front
+        def out_to(a, b, more=0):
+            i = np.clip((a + np.pi) / (2 * np.pi) * 32, 0, 31.999); j = np.clip(b / (np.pi / 2) * 11, 0, 10.999)
+            i0, j0 = i.astype(int), j.astype(int); u, v = i - i0, j - j0
+            r = (soft[j0, i0] * (1 - u) + soft[j0, i0 + 1] * u) * (1 - v) + (soft[j0 + 1, i0] * (1 - u) + soft[j0 + 1, i0 + 1] * u) * v
+            return middle + way(a, b) * (r + more)[..., None]
         out['cap'] = []
         for n, m in ((18, 6), (8, 3)):
             s = Shape()
             a, b = np.meshgrid(np.linspace(np.pi, -np.pi, n + 1), np.linspace(np.pi / 2, 0, m), indexing='xy')
-            fat = lambda v: np.sign(v) * np.abs(v) ** .82
-            dome = np.stack([middle[0] + half[0] * fat(np.cos(b)) * np.cos(a), middle[1] + half[1] * fat(np.sin(b)), half[2] * fat(np.cos(b)) * np.sin(a)], -1)
-            dome[..., 1] += .16 * (dome[..., 0] - middle[0]) * np.cos(b)  # lower at the back
             normal = np.stack([np.cos(b) * np.cos(a), np.sin(b), np.cos(b) * np.sin(a)], -1)
-            s.sheet(dome, 'cap', normal, part=TOP)
+            s.sheet(out_to(a, b), 'cap', normal, part=TOP)
             # the peak: out to the front and a little down, bent over the forehead
             w, d = np.meshgrid(np.linspace(-1.12, 1.12, 9 if n > 8 else 4), np.linspace(0, 1, 4 if n > 8 else 2), indexing='xy')
-            edge = np.stack([middle[0] + (half[0] - .004) * np.cos(w), middle[1] + .16 * half[0] * np.cos(w), half[2] * np.sin(w)], -1)
             reach = .068 * np.sqrt(np.clip(1 - (w / 1.2) ** 2, 0, 1))
-            peak = edge + np.stack([d * reach, -d * reach * .22 - .012 * d * (w / 1.1) ** 2, 0 * d], -1)
+            peak = out_to(w, w * 0, -.004) + np.stack([d * reach, -d * reach * .22 - .012 * d * (w / 1.1) ** 2, 0 * d], -1)
             x, y, W, H = SPOT['cap']
             s.sheet(peak, (x, y + H * .7, W, H * .28), [.15, .98, 0], part=TOP)
             if n > 8:
                 s.sheet(peak - [0, .003, 0], 'dark', [0, -1, 0])
-                a, b = np.meshgrid(np.linspace(.42, -.42, 4), np.linspace(.62, .22, 3), indexing='xy')
-                badge = np.stack([middle[0] + (half[0] + .002) * fat(np.cos(b)) * np.cos(a), middle[1] + (half[1] + .002) * fat(np.sin(b)), (half[2] + .002) * fat(np.cos(b)) * np.sin(a)], -1)
-                badge[..., 1] += .16 * (badge[..., 0] - middle[0]) * np.cos(b)
-                s.sheet(badge, 'logo', np.stack([np.cos(b) * np.cos(a), np.sin(b), np.cos(b) * np.sin(a)], -1))
+                a, b = np.meshgrid(np.linspace(.36, -.36, 5), np.linspace(.62, .28, 4), indexing='xy')
+                s.sheet(out_to(a, b, .0022), 'logo', np.stack([np.cos(b) * np.cos(a), np.sin(b), np.cos(b) * np.sin(a)], -1))
+                t = np.linspace(0, 2 * np.pi, 7)  # the button on top
+                knob = out_to(np.array([0.]), np.array([np.pi / 2]))[0]
+                s.sheet([[knob + [0, .004, 0]] * 7, [knob + [.006 * np.cos(k), .001, -.006 * np.sin(k)] for k in t]], 'cap', [0, 1, 0], part=TOP)
             out['cap'].append(s.done('head'))
     ear = np.array([eye[0] - .085 * eye[1] / 1.69, eye[1] - .012, 0])
     wide = max(side(ear[1], ear[0]), side(ear[1] + .02, ear[0])) - .008
@@ -374,22 +399,44 @@ def worn(q, tri, eyes, cap):
         for k in (1, -1):
             m = ear + [0, 0, k * wide]
             s.tube([m + [0, 0, k * z] for z in (0, .012, .034, .04)], [.034, .038, .036, .026], 'pad' if n < 10 else 'red', n, (None, 'red'), [1, 0, 0])
-        high = top - ear[1] + (.02 if cap else .012)
+        high = top - ear[1] + (.014 if cap else .009)
         t = np.linspace(0, np.pi, 11 if n > 5 else 6)
         band = [[ear + [w, high * np.sin(a) ** .75, (wide + .026) * np.cos(a)] for a in t] for w in (-.012, .012)]
         s.sheet(band, 'black', np.array([[[0, np.sin(a), np.cos(a)] for a in t]] * 2))
         out['ears'].append(s.done('head'))
     out['shades'] = []
-    for n in (6, 2):
+    gx, gy, gw, gh = SPOT['glass']
+    for n in (14, 6):
         s = Shape()
+        t = np.linspace(0, 2 * np.pi, n + 1)
+        round_ = lambda v: np.sign(v) * np.abs(v) ** .72
+        shape_u, shape_v = .0262 * round_(np.cos(t)), .0192 * round_(np.sin(t))
+        shape_v = shape_v + .12 * shape_u * (shape_v > 0)  # the outer corner is higher, and it gets narrower towards the cheek
+        shape_u = shape_u * (1 + 5 * np.minimum(shape_v, 0)) + .0015
         for c in eyes:
             k = np.sign(c[2])
-            u, v = np.meshgrid(np.linspace(-.026, .029, n), np.linspace(.017, -.021, 3 if n > 2 else 2), indexing='xy')
-            lens = np.stack([c[0] + .031 - 9 * (np.abs(c[2]) + u) ** 2 * .45, c[1] + v + .002, k * (np.abs(c[2]) + u)], -1)
-            s.sheet(lens if k > 0 else lens[:, ::-1], 'glass', [1, .1, 0])
-            outer = lens[0, -1]
-            s.sheet([[outer, [ear[0] + .01, ear[1] + .02, k * (wide + .004)]], [outer - [0, .007, 0], [ear[0] + .01, ear[1] + .014, k * (wide + .004)]]], 'black', [0, 0, k])
-        a, b = eyes[0], eyes[1]
-        s.sheet([[[a[0] + .031, a[1] + .012, -.008], [a[0] + .031, a[1] + .012, .008]], [[a[0] + .031, a[1] + .006, -.008], [a[0] + .031, a[1] + .006, .008]]], 'black', [1, 0, 0])
+            def on(size, out_=0):  # an outline of the lens on the bend around the face
+                u, v = shape_u * size, shape_v * size - .001
+                z = np.abs(c[2]) + u
+                return np.stack([c[0] + .031 + out_ - 4 * z ** 2, c[1] + v, k * z], -1)[::1 if k > 0 else -1]
+            def add(rows, spot, normal):
+                s.sheet(rows, spot, normal)
+            way = np.stack([0 * t + 1, 14 * shape_v, k * 16 * shape_u], -1)[::1 if k > 0 else -1]
+            way = way / np.linalg.norm(way, axis=-1, keepdims=True)
+            add([on(0), on(1)], 'glass', np.array([[[1, 0, 0]] * (n + 1), way]))
+            u, v = np.stack([0 * t, shape_u]) / .058 + .5, .5 - np.stack([0 * t, shape_v]) / .044
+            s.uv[-2 * (n + 1):] = [((gx + a * gw) / WIDE, (gy + b * gh) / HIGH) for a, b in zip((u[:, ::1 if k > 0 else -1]).ravel(), (v[:, ::1 if k > 0 else -1]).ravel())]
+            if n > 6:  # the frame
+                add([on(.97, .0006), on(1.02, .0022), on(1.12, .0016), on(1.14, -.002)], 'black', np.array([way * [1, -1, -1], [[1, 0, 0]] * (n + 1), way, way * [0, 1, 1]]))
+            z = np.abs(c[2]) + .0295
+            hinge = np.array([c[0] + .031 - 4 * z ** 2, c[1] + .013, k * z])
+            far = min(wide + .004, z + .014)  # under long hair, not around it
+            temple = np.array([ear[0] + .012, ear[1] + .024, k * far])
+            tip = np.array([ear[0] - .012, ear[1] + .006, k * (far - .002)])
+            line = [hinge, temple, tip] if n > 6 else [hinge, temple]
+            s.sheet([line, [p - [0, w, 0] for p, w in zip(line, (.009, .005, .004))]], 'black', [0, 0, k])
+        a = eyes[0]
+        nose = np.array([[a[0] + .033 - .0002 * abs(q), a[1] + .009 - .0012 * abs(q), q * .0042] for q in (-2, -1, 0, 1, 2)])
+        s.sheet([nose, nose - [0, .0055, 0]], 'black', [1, 0, 0])
         out['shades'].append(s.done('head'))
     return out

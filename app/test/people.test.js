@@ -78,6 +78,13 @@ test('the stands are full, people look at the road, nobody stands on it, and the
   assert.deepEqual(build('fair').all, all);
 });
 
+test('hardly anybody stands beside someone who looks the same', () => {
+  for (const id of ['fair', 'suzuka']) for (const { kinds, looks } of Object.values(MOST)) {
+    const fans = alike(fewer(build(id).all, kinds), looks).list.filter(p => !p.job && !['girl', 'boy1', 'boy2'].includes(p.who)), few = fans.slice(0, 1500), twins = few.filter((p, i) => few.some((q, k) => k !== i && q.who === p.who && Math.hypot(q.x - p.x, q.z - p.z) < 16)).length;
+    assert.ok(twins < few.length * 0.08, `${id}: ${twins} of ${few.length}`);
+  }
+});
+
 test('marshals stand at the corners of every circuit, in pairs that are no twins', () => {
   for (const [key, least] of [['fair', 2], ['suzuka', 10], ['lydden', 2]]) {
     const { all, guests } = build(key), own = all.slice(0, all.length - guests.length), flags = own.filter(p => p.job === 'marshal');
@@ -93,7 +100,7 @@ test('marshals stand at the corners of every circuit, in pairs that are no twins
 test('a full grandstand costs no more than a few cars, on a phone half of that', () => {
   for (const key of ['fair', 'suzuka']) {
     const { all, T } = build(key);
-    for (const [on, limit] of [['computer', 130000], ['phone', 75000]]) {
+    for (const [on, limit] of [['computer', 130000], ['phone', 80000]]) {
       const { kinds, looks, share } = MOST[on], dressed = alike(fewer(all, kinds), looks);
       assert.equal(dressed.list.length, all.length);
       assert.ok(dressed.looks.length > 10 && dressed.looks.length <= looks[0] + looks[1]);

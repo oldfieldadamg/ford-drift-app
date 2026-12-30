@@ -1,5 +1,5 @@
 // Who of a crowd is drawn in how much detail, and who is dressed like whom. Without a screen, so that the tests can count.
-import { STRIKING } from '../world/build/people.js';
+import { company, STRIKING } from '../world/build/people.js';
 import { meta } from './read.js';
 
 // Up to which distance from the camera, and how many at most, people are drawn in each level of detail. Further away than the last nobody is drawn. In a crowd the rest are pictures (cards.js).
@@ -24,8 +24,9 @@ export function alike(list, [sitting, standing]) {
   const free = p => !p.job && p.does !== 'flag';
   if (list.filter(free).length < CROWD) return { list, looks: [] };
   const looks = [], some = (from, most) => { const all = from.filter(free), kinds = new Set(all.map(p => p.who)).size, worn = {}, out = []; for (const p of all) if (out.length < most && (worn[p.who] = (worn[p.who] || 0) + 1) <= (STRIKING.has(p.who) ? 1 : Math.max(PLAIN, Math.ceil(most / kinds) + 1))) out.push(p); looks.push(...out); return out; };
-  const sit = some(list.filter(p => p.seated), sitting), stand = some(list.filter(p => !p.seated), standing), at = new Map(looks.map((p, i) => [p, i]));
-  return { looks, list: list.map(p => { const like = free(p) && (p.seated ? sit : stand); if (!like?.length) return p; const o = at.has(p) ? p : like[Math.floor(p.phase * 997) % like.length], { x, z, y, yaw, phase, keen, slope } = p; return { ...o, x, z, y: y - p.rise + o.rise, yaw, phase, keen, slope, look: at.get(o) }; }) };
+  const sit = some(list.filter(p => p.seated), sitting), stand = some(list.filter(p => !p.seated), standing), at = new Map(looks.map((p, i) => [p, i])), around = company();
+  looks.forEach(around.add);
+  return { looks, list: list.map(p => { const like = free(p) && (p.seated ? sit : stand); if (!like?.length) return p; const { x, z, y, yaw, phase, keen, slope } = p, n = like.length; let k = Math.floor(phase * 997) % n; if (!at.has(p)) for (let i = 0; i < n && around.twin(x, z, like[k].who); i++) k = (k + 1) % n; const o = at.has(p) ? p : like[k]; if (o !== p) around.add({ x, z, who: o.who }); return { ...o, x, z, y: y - p.rise + o.rise, yaw, phase, keen, slope, look: at.get(o) }; }) };
 }
 
 /** Gives everybody their level: next, LEVELS.length for nobody or a picture. order: [{ p, card (its number, if there is a picture of them) }]. way: where the camera looks, [x, y] of length 1; who is not ahead of it counts as further away. Returns those who are near enough to count, nearest first. */

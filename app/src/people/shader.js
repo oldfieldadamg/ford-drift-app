@@ -19,7 +19,7 @@ attribute vec4 made; // three bones, what it is part of (PARTS, 4: far away) + 1
 attribute vec4 share; // how much the first two bones count, how much of the face's movement it takes (for cloth: how far from the pole)
 uniform highp sampler2D uMotion, uMoves, uWho;
 uniform vec3 uFace[12]; // for each skeleton: both eyes, jaw
-uniform float uAlarm, uWet;
+uniform float uAlarm, uWet, uNight;
 uniform vec4 uPose; // for cards.js: holds everybody still, [movement + 1, row in it, smile]
 vec3 personAt; float personFlash;
 vec4 self, acts, does;
@@ -80,7 +80,8 @@ export const MOVES = `#include <beginnormal_vertex>
  float stir = does.y > 0.5 ? uAlarm * (1.0 - smoothstep(1500.0, 3000.0, far)) : max(uMood * (1.0 - smoothstep(250.0, 1100.0, far)), 0.62 * uPace * (1.0 - smoothstep(260.0, 620.0, far)));
  stir = smoothstep(self.y - 0.05, self.y + 0.05, stir);
  if (uPose.x > 0.5) { pose(); stir = uPose.z; } else act(uTime, stir);
- float held = acts.w; bool gone = held > 0.5 && shown < 0.5; float films = clamp(watching * 5.0 - 4.0, 0.0, 1.0);
+ float held = acts.w; bool gone = held > 6.5 ? uWet > 0.5 || uNight > 0.5 : held > 0.5 && shown < 0.5; // 7: sunglasses, for dry days
+  float films = clamp(watching * 5.0 - 4.0, 0.0, 1.0);
  vec3 p = position, n = objectNormal; float much = share.z / 200.0;
  if (what > 0 && what < 6 && !distant) { // the face
   int like = int(acts.z + 0.5) * 3; vec3 jaw = uFace[like + 2];

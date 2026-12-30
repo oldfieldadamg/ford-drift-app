@@ -61,7 +61,7 @@ export async function createCrowds(surfaces, renderer, phone) {
       // Everybody and everything they have with them: { p, levels: [geometry or nothing for each of LEVELS], held for, layer, dye }
       const things = list.flatMap(p => {
         const { levels, wear } = shapeOf[p.who], { like, light } = meta.people[p.who], near = ([a, b]) => [a, a, b, null], props = kinds.length;
-        const worn = [p.cap && wear.cap && { levels: near(wear.cap), dye: [...p.cap, CAP] }, p.ears && wear.ears && { levels: near(wear.ears) }, p.shades && wear.shades && { levels: near(wear.shades) }].filter(Boolean);
+        const worn = [p.cap && wear.cap && { levels: near(wear.cap), dye: [...p.cap, CAP] }, p.ears && wear.ears && { levels: near(wear.ears) }, p.shades && wear.shades && { levels: near(wear.shades), held: 7 }].filter(Boolean);
         const hands = needs(p).map(k => { const [a, b] = held[like][k], cloth = HELD[k] === 5, at = cloth && meta.flags.indexOf(p.flag || 'yellow'); return { levels: [a, a, b, cloth ? b : null], held: HELD[k], ...(HELD[k] === 6 && { dye: [...p.brolly, CAP] }), ...(cloth && { flag: [at % 4 * FLAG[0], Math.floor(at / 4) * FLAG[1]] }) }; });
         return [{ p, levels, layer: kinds.indexOf(p.who), dye: p.top && light[0] && [...p.top, light[0]], legs: p.legs && light[1] && [...p.legs, light[1]] }, ...[...worn, ...hands, ...(p.seated ? [] : [{ levels: [shade, shade, shade, null], slope: p.slope }])].map(t => ({ p, layer: props, ...t }))];
       });
