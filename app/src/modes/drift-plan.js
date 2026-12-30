@@ -69,6 +69,8 @@ export function startOf(T, line) {
   }
   return best;
 }
+/** The room a car takes to each side of its middle when it stands at an angle to the road, units: in a slide its tail reaches far out. */
+export const reaches = ({ len = 52, wid = 22 }, angle) => Math.abs(Math.sin(angle)) * len / 2 + Math.cos(angle) * wid / 2;
 /** Keeps a place beside the line on the road, `room` away from its edge. */
 export function onRoad(line, s, side, room) {
   const { i } = lineAt(line, s), lo = line.lo[i] + room, hi = line.hi[i] - room;
@@ -127,7 +129,7 @@ export function angles(line, plan, mu) {
   const { n, k, angle, open } = line;
   return soften(Float64Array.from(angle, (a, i) => a * holds(plan[i], k[i], mu)), 5 * n * STEP / line.len, open);
 }
-const SLACK = [0.35, 0.8], LEAST = 0.4;
+const SLACK = [0.35, 0.8], LEAST = 0;
 /** The share of a big angle that a car can hold at speed v in a bend k. */
 export const holds = (v, k, mu) => clamp((v * v * Math.abs(k) / (mu * ONE_G) - SLACK[0]) / (SLACK[1] - SLACK[0]), LEAST, 1);
 

@@ -1,6 +1,6 @@
 // The other car chases the player: as close to the door as it can without touching, its angle and its changes of direction together with the player's. docs/tandem.md.
 import { reach } from './drift-car.js';
-import { holds, lineAt, onRoad, speedAt } from './drift-plan.js';
+import { holds, lineAt, onRoad, reaches, speedAt } from './drift-plan.js';
 import { aims, drive } from './driver.js';
 import { still } from './second-car.js';
 import { ONE_G } from '../physics/terrain.js';
@@ -12,7 +12,7 @@ export const CHASE = {
   air: [2, 1],       // m of air to the player's car: with a player it does not know yet, and with one it trusts
   learn: 7,            // s of steady driving until it does
   inside: 1.1,         // m: how far inside the player's line it drives in a slide
-  pull: 1.7, push: 2.6, // 1/s: how firmly it closes a gap, and how firmly it opens one
+  pull: 2,             // 1/s: how firmly it closes a gap or opens one
   door: 0.5,           // of a car's length: it never comes further forward than their door
   drop: 0.125,         // of its grip: how hard it drops back before a change of direction
   close: 0.18,         // of its grip: it never comes nearer so fast that it would need more than this to stop coming
@@ -20,7 +20,6 @@ export const CHASE = {
   steep: 1,            // radians, 57 degrees: more angle than this it does not copy
 };
 export const CATCH = 0.4; // share of the line's angle it drives with while it has a gap to close: sliding less, it is quicker
-const NEXT = [0, 6, 12, 20, 30, 45, 60].map(d => d * M); // units ahead
 const AHEAD = [0.2, 0.4, 0.6, 0.8, 1, 1.25, 1.5]; // s
 const SPOTS = [-0.33, 0, 0.33]; // the three circles that a car is made of for collide.js, along its length
 
@@ -74,9 +73,10 @@ export function driveChase(sim, c, line, b, { plan, quick: swift }, mu, dt, me) 
   if (!me.moved || (b.wait -= dt) > 0) return void (b.pedals = still());
   const here = lineAt(line, b.s), far = me.s - b.s, g = mu * ONE_G; // g: all its tires can do
   // Where the player is, seen along the road between both.
-  const way = Math.atan2(here.ty, here.tx), bend = clamp(far, -200, 200) * here.k / 2, mid = way + bend, cx = Math.cos(mid), sx = Math.sin(mid), dx = c.x - b.x, dy = c.y - b.y, near = Math.abs(far) < 40 * M;
+  const way = Math.atan2(here.ty, here.tx), spot = lineAt(line, me.s), bend = wrapPi(Math.atan2(spot.ty, spot.tx) - way), close = Math.abs(far) < 40 * M, near = close && (Math.abs(far) < 12 * M || Math.abs(bend) < 0.9); // round a hairpin the way to them is the road, not a straight line
+  const mid = way + bend / 2, cx = Math.cos(mid), sx = Math.sin(mid), dx = c.x - b.x, dy = c.y - b.y;
   const ahead = near ? dx * cx + dy * sx : far, aside = near ? dy * cx - dx * sx : 0, mine = wrapPi(b.a - mid), theirs = wrapPi(c.a - mid);
-  const opens = (c.vx - b.vx) * cx + (c.vy - b.vy) * sx + me.v * here.k * aside; // how fast the gap grows; the last part: the road turns under them
+  const opens = !near ? me.v - b.v : (c.vx - b.vx) * cx + (c.vy - b.vy) * sx + me.v * here.k * aside; // how fast the gap grows; the last part: the road turns under them
   const w = clamp((26 * M - ahead) / (12 * M), 0, 1) * (ahead > -2 * M ? 1 : 0); // 1: goes by the player, 0: by the line
   // How much air: more with a player who is hard to read.
   const calm = Math.abs(me.jolt) < 0.29 * g && Math.abs(me.beta) < 1.1;
@@ -84,7 +84,7 @@ export function driveChase(sim, c, line, b, { plan, quick: swift }, mu, dt, me) 
   const room = lerp(...CHASE.air, b.trust) * M;
   // Its angle: the player's, together with them; far away its own.
   const slides = Math.abs(me.beta) > 0.2, soon = lineAt(line, b.s + b.v * 0.1).angle, theirsSoon = clamp(me.beta + me.betaV * 0.12, -CHASE.steep, CHASE.steep), spun = Math.abs(me.beta) > 1.35 && me.v < b.v;
-  const set = clamp((b.v - 70) / 90, 0, 1), late = clamp((ahead - 9 * M) / (8 * M), 0, 1), copies = spun ? 0 : clamp((Math.abs(me.beta) - 0.1) / 0.2, 0, 1);
+  const set = clamp((b.v - 40) / 50, 0, 1), late = clamp((ahead - 9 * M) / (8 * M), 0, 1), copies = spun ? 0 : clamp((Math.abs(me.beta) - 0.1) / 0.2, 0, 1);
   const goal = lerp(lerp(soon * 0.6, theirsSoon, copies * w), soon * CATCH, late) * set;
   const hz = 12;
   b.copyV += (hz * hz * (goal - b.copy) - 2 * hz * b.copyV) * dt; b.copy += b.copyV * dt;
@@ -106,23 +106,19 @@ export function driveChase(sim, c, line, b, { plan, quick: swift }, mu, dt, me) 
   b.keeps = was + clamp(want - was, -14 * dt, 40 * dt); // opens quickly, closes slowly
   b.keepsV += ((b.keeps - was) / dt - b.keepsV) * Math.min(1, dt / 0.08);
   // Where on the road: where the player drove, a little further inside.
-  const look = b.s + b.v * 0.45, i = lineAt(line, Math.min(look, me.s)).i, trail = look < me.s && !Number.isNaN(me.sides[i]) ? me.sides[i] : me.off + me.offV * clamp((look - me.s) / Math.max(me.v, 30), 0, 0.4), at = (v, room = 14) => onRoad(line, look, v, room);
+  const look = b.s + b.v * 0.45, i = lineAt(line, Math.min(look, me.s)).i, trail = look < me.s && !Number.isNaN(me.sides[i]) ? me.sides[i] : me.off + me.offV * clamp((look - me.s) / Math.max(me.v, 30), 0, 0.4), edge = 3 + reaches(b.car, b.copy), at = (v, room = edge) => onRoad(line, look, v, room);
   let to = at(trail * w + side * w), quick = 2.6 + w;
-  // Speed.
-  const e = ahead - b.keeps, k = e < 0 ? CHASE.push : CHASE.pull, pace = 1 + 0.05 * w * (1 - late), from = b.s + b.v * 0.12;
-  // How fast it may be: by its plan, or as fast as the player went there, who has the same car. With room to brake for what comes.
-  const may = NEXT.map(d => { const theirs = from + d < me.s ? me.paces[lineAt(line, from + d).i] * 1.03 : 0; return Math.max(theirs, lerp(speedAt(line, plan, from + d).v, speedAt(line, swift, from + d).v, late) * pace); });
-  const v = Math.min(...may.map((u, i) => Math.sqrt(u * u + 0.55 * g * NEXT[i])));
-  let a = (may[1] - may[0]) / NEXT[1] * b.v + (v - b.v) / 0.4;
-  const level = near && ahead <= 0 && ahead > -2 * M && opens > -30; // side by side with them: it drops back to their door again, unless it is going past
-  if ((ahead > 0 && near) || level) {
-    a = Math.min(a, me.a * w + k * k * e + 2 * k * (opens - b.keepsV));
-    // In a corner most of the grip holds the line, and little is left to slow down with. So it comes nearer as fast as that allows, here and a second on.
-    const turn = b.v * b.v * Math.max(...[0, 0.4, 0.8].map(h => Math.abs(lineAt(line, b.s + b.v * h).k))), left = Math.sqrt(Math.max(0, 1 - (turn / reach(b, mu, b.beta, turn).most) ** 2));
-    const most = Math.sqrt(2 * Math.min(CHASE.close, 0.4 * left) * g * Math.max(0, e)) + 6; // units/s it may come nearer
-    if (level) a = Math.min(a, me.a - 0.2 * g);
-    if (-opens > most) a = Math.min(a, me.a - (-opens - most) / 0.18);
-  }
+  // Speed: by its plan, or as fast as the player went there, who has the same car.
+  const pace = 1 + 0.05 * w * (1 - late), may = (s, t) => { const p = lineAt(line, s), theirs = s < me.s ? me.paces[p.i] * 1.03 : 0; return Math.max(theirs, lerp(speedAt(line, plan, s).v, speedAt(line, swift, s).v, late) * pace); };
+  // And behind them the gap closes to what it wants without overshooting, like a door with a good damper.
+  const e = ahead - b.keeps, k = CHASE.pull, u = opens - b.keepsV, level = near && ahead <= 0 && ahead > -2 * M && opens > -30, follows = (ahead > 0 && close) || level;
+  // In a corner most of the grip holds the line, and little is left to slow down with: so it comes nearer only as fast as that allows.
+  const turn = b.v * b.v * Math.max(...[0, 0.4, 0.8].map(h => Math.abs(lineAt(line, b.s + b.v * h).k))), left = Math.sqrt(Math.max(0, 1 - (turn / reach(b, mu, b.beta, turn).most) ** 2)), shy = 2 * Math.min(CHASE.close, 0.4 * left) * g;
+  const speed = (s, t) => {
+    const q = Math.exp(-k * t), gap = (e + (u + k * e) * t) * q, grows = (u - k * (u + k * e) * t) * q;
+    return follows ? Math.min(may(s, t), b.v + u - Math.max(grows, -Math.sqrt(shy * Math.max(0, gap)) - 6) + me.a * w * t) : may(s, t);
+  };
+  let a = level ? me.a - 0.2 * g : Infinity; // side by side with them: it drops back to their door again, unless it is going past
   // Trouble: the player brakes hard, spins or stands. It brakes, and goes round on the side with more room.
   const t = 0.45, soonAir = near ? Math.min(air(b, ahead + opens * t, aside + me.offV * t - b.offV * t, mine, theirs), air(b, ahead + opens * 2 * t, aside, mine, theirs)) : Infinity;
   const stands = near && ahead > -3 * M && ahead < 12 * M + b.v * b.v / (0.52 * g) && me.v < 0.45 * b.v + 10 && b.v > 25;
@@ -152,14 +148,14 @@ export function driveChase(sim, c, line, b, { plan, quick: swift }, mu, dt, me) 
   if (ahead > 0 && ahead < 11 * M && me.v < 12 && !b.round) a = Math.min(a, (Math.max(0, e) * 0.8 - b.v) / 0.4); // behind a car that stands it stands too
   const out = wayOut(b, c, here, line, g, me);
   if (out) { b.round = 0; if (out.brake) a = Math.min(a, -out.brake); if (out.side || out.brake) to = at(b.off + out.side * 4 * M, 4); quick = 4.5; }
-  b.want = { along: a, side: to, angle: b.copy };
+  b.want = { along: (Math.min(speed(b.s + b.v * 0.3, 0.3), b.v + a * 0.3) - b.v) / 0.3, side: to, angle: b.copy };
   b.state = 'go';
   b.gap = ahead;
   // The player in the next moment, as their car moves now.
   const bends = lineAt(line, me.s), other = t => { const s = me.s + me.v * t + 0.5 * me.a * t * t, p = lineAt(line, s), o = me.off + me.offV * Math.min(t, 0.5), beta = me.beta + clamp(me.betaV * t, -0.4, 0.4); return { x: p.x - p.ty * o, y: p.y + p.tx * o, a: Math.atan2(p.ty, p.tx) + (Math.abs(me.v) > 25 ? Math.atan2(me.offV, me.v) + beta : wrapPi(c.a - Math.atan2(bends.ty, bends.tx))) }; };
   drive(b, aims(b, line, {
-    speed: (s, t) => Math.max(0, b.v + a * t), side: () => to, hurry: quick,
-    angle: (s, t) => { const p = lineAt(line, s), can = holds(b.v, p.k, mu), theirs = clamp(me.beta + me.betaV * Math.min(t, 0.3), -CHASE.steep, CHASE.steep); return lerp(lerp(p.angle * 0.6, theirs, copies * w), p.angle * CATCH, late) * set * can; },
-    other: near ? other : undefined, room: room * 0.6,
+    speed: (s, t) => Math.max(0, Math.min(speed(s, t), b.v + a * t)), grip: g, side: () => to, hurry: quick,
+    angle: (s, t) => { const p = lineAt(line, s), can = holds(b.v, p.k, mu), theirs = clamp(me.beta + me.betaV * Math.min(t, 0.3), -CHASE.steep, CHASE.steep); return lerp(lerp(p.angle * 0.6 * can, theirs, copies * w), p.angle * CATCH * can, late) * set; },
+    other: close ? other : undefined, room: room * 0.6, exact: 1 + w,
   }), dt);
 }

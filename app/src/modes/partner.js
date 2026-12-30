@@ -63,6 +63,7 @@ function engineOf(b) {
 export function step(sim, c, T, dt) {
   const tv = c.v39, { b, line } = tv;
   if (c.resetT !== tv.resetT) { tv.resetT = c.resetT; again(sim, c, tv); }
+  stepSecondCar(sim, c, b, dt); // the player's car has just moved: now this one, with the pedals its driver chose a moment ago. So they see both cars at the same time
   place(b, line);
   const mu = gripHere(sim, c, T, b);
   if (b.on && Math.abs(mu - tv.mu) > 0.04 * mu) { // the plan holds for the grip there is
@@ -81,8 +82,6 @@ export function step(sim, c, T, dt) {
   b.passed = passed;
   if (b.chases || passed) driveChase(sim, c, line, b, tv, mu, dt, tv.me);
   else driveLead(sim, c, line, b, tv, dt, tv.me);
-  stepSecondCar(sim, c, b, dt);
-  place(b, line);
   b.dist = b.s;
   tv.air = Math.abs(tv.gap) < 40 * M ? air(b, c.x - b.x, c.y - b.y, b.a, c.a) : Math.abs(tv.gap); // between the two cars, units
   touch(sim, c, b);

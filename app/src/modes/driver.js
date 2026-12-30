@@ -20,6 +20,8 @@ const MARKS = DRIVER.at.map(t => Math.round(t / HEAD)), MANY = MARKS.length, ROW
 // Moves every drifter knows, for a slide to the left: { first, then: steering; foot1, foot2: gas, below 0 brake }, s at the handbrake.
 const MOVES = [[[1, 0.3, 0, 1], 0.28], [[1, 0, 0, 0.6], 0.16], [[1, 0, 1, 1], 0], [[1, 0.4, 0.4, 0.8], 0], [[0.4, 0, -0.5, 0.5], 0], [[-1, -0.4, 0.3, 0.5], 0], [[0, 0, 0, 0.3], 0]];
 
+const FEET = [-1, -0.5, -0.2, 0.4, 1]; // and only another foot, with the steering as it is
+
 /** Where a car is on the line: sets b.s, b.p, b.off, b.offV, b.v and b.beta. */
 export function place(b, line) {
   b.s = nearest(line, b.x, b.y, b.s ?? null);
@@ -31,25 +33,25 @@ export function place(b, line) {
   b.beta = b.v > 25 ? wrapPi(b.a - Math.atan2(b.vy, b.vx)) : 0;
 }
 /**
- * What the driver wants at each moment of DRIVER.at. how: { speed(s, t), side(s, t), angle(s, t): units/s, units beside the line, radians, at length s of the line t seconds from now; hurry: 1/s, how firmly they go to that side; other(t): { x, y, a } of a car to stay clear of, by `room` units }.
+ * What the driver wants at each moment of DRIVER.at. how: { speed(s, t), side(s, t), angle(s, t): units/s, units beside the line, radians, at length s of the line t seconds from now; hurry: 1/s, how firmly they go to that side; other(t): { x, y, a } of a car to stay clear of, by `room` units; grip: units/s2, all its tires can do; exact: how many times as much a mistake in speed counts }.
  */
-export function aims(b, line, { speed, side, angle, hurry = 2.6, other, room = 0 }) {
+export function aims(b, line, { speed, side, angle, hurry = 2.6, other, room = 0, grip = 95, exact = 1 }) {
   let t = 0, s = b.s, off = b.off, offV = b.offV, v = b.v;
-  const dt = 0.02;
+  const dt = 0.02, slower = Math.max(0.45, 0.92 * Math.sqrt(Math.max(0, 1 - (v * v * b.p.k / grip) ** 2))) * grip; // the corner takes its share of the grip
   return DRIVER.at.map(h => {
     for (; t < h - 1e-9; t += dt) {
       offV += clamp(hurry * hurry * (side(s, t) - off) - 2 * hurry * offV, -ASIDE, ASIDE) * dt; off += offV * dt;
-      v = Math.max(0, v + clamp((speed(s, t) - v) * 4, -SLOWER, QUICKER) * dt); s += Math.max(v, 20) * dt;
+      v = Math.max(0, v + clamp((speed(s + v / 4, t + 1 / 4) - v) * 4, -slower, QUICKER) * dt); s += Math.max(v, 20) * dt;
     }
     const q = lineAt(line, s), most = 0.1 + TURN * h, beta = angle(s, h), far = beta - b.beta;
-    return { x: q.x, y: q.y, tx: q.tx, ty: q.ty, k: q.k, off, v, beta: b.beta + clamp(far, -most, most), turn: b.v * q.k + (angle(s + 10, h + 10 / Math.max(v, 30)) - beta) / 10 * v, other: other && other(h), room };
+    return { x: q.x, y: q.y, tx: q.tx, ty: q.ty, k: q.k, off, v, beta: b.beta + clamp(far, -most, most), turn: b.v * q.k + (angle(s + 10, h + 10 / Math.max(v, 30)) - beta) / 10 * v, other: other && other(h), room, exact };
   });
 }
-const ASIDE = 80, SLOWER = 60, QUICKER = 100, TURN = 2.6; // units/s2 and radians/s: no driver plans with more
+const ASIDE = 80, QUICKER = 100, TURN = 2.6; // units/s2 and radians/s: no driver plans with more
 
 /** One step of the driver: sets b.pedals. goals: from aims(). */
 export function drive(b, goals, dt) {
-  const d = b.driver ||= { plan: [0, 0, 0, 0], left: 0, trust: 1, now: [0, 0], hand: 0, stuck: 0, back: 0 }, way = wrapPi(Math.atan2(b.p.ty, b.p.tx) - b.a), end = goals[MANY - 1], most = DRIVER.quick * dt;
+  const d = b.driver ||= { plan: [0, 0, 0, 0], left: 0, trust: 1, now: [0, 0], hand: 0, stuck: 0, back: 0, turn: DRIVER.turns }, way = wrapPi(Math.atan2(b.p.ty, b.p.tx) - b.a), end = goals[MANY - 1], most = DRIVER.quick * dt;
   let foot;
   if (b.v < 6 && end.v < 6) return rest(b, d); // nothing to do but stand
   d.stuck = b.v < 12 && end.v > 40 ? d.stuck + dt : 0;
@@ -59,7 +61,10 @@ export function drive(b, goals, dt) {
   if (d.back > 0) { d.back -= dt; d.plan = [-Math.sign(way) || 0, 0, -0.7, 0]; } // out of a corner backwards
   else if (d.lost) d.plan = [0, 0, -1, -1];
   else if (Math.abs(way) > 1.5 && b.v < 90) d.plan = [Math.sign(way), Math.sign(way), 1, 0.5]; // the wrong way round: round on the gas
-  else if ((d.left -= dt) <= 0) { d.left = Math.max(0, d.left + DRIVER.every); think(b, d, goals); }
+  else {
+    if ((d.turn -= dt) <= 0) { d.turn += DRIVER.turns; d.plan = [d.plan[1], d.plan[1], d.plan[3], d.plan[3]]; } // what they meant to do next they do now, or they would put it off for ever
+    if ((d.left -= dt) <= 0) { d.left = Math.max(0, d.left + DRIVER.every); think(b, d, goals); }
+  }
   d.now[0] += clamp(d.plan[0] - d.now[0], -most, most);
   d.now[1] += clamp(d.plan[2] - d.now[1], -most, most);
   foot = d.now[1];
@@ -75,13 +80,13 @@ function think(b, d, goals) {
   const tries = (u, r, hand = d.hand) => {
     let [s, f] = d.now, sum = 0;
     imagine(car, now, (t, o) => {
-      const first = t <= DRIVER.turns + 1e-6;
+      const first = t <= d.turn + 1e-6;
       s += clamp(u[first ? 0 : 1] - s, -most, most); f += clamp(u[first ? 2 : 3] - f, -most, most);
       o.hand = t <= hand; o.steer = s; o.gas = o.hand ? 0 : Math.max(0, f); o.brake = Math.max(0, -f);
     }, MARKS, (q, o) => {
       const g = goals[q], dx = o.x - g.x * V4PU, dy = o.y - g.y * V4PU, along = dx * g.tx + dy * g.ty, off = dy * g.tx - dx * g.ty - g.k / V4PU * along * along / 2, v = Math.hypot(o.u, o.v), beta = v > 1.5 ? -Math.atan2(o.v, o.u) : 0;
       r[q * 3] = (off - g.off * V4PU) / DRIVER.off;
-      r[q * 3 + 1] = (v - g.v * V4PU) / DRIVER.pace;
+      r[q * 3 + 1] = (v - g.v * V4PU) / DRIVER.pace * g.exact;
       r[q * 3 + 2] = wrapPi(beta - g.beta) / DRIVER.angle;
       r[MANY * 3 + 5 + q] = g.other ? Math.max(0, g.room * V4PU - apart(b.car, o.x, o.y, o.a, g.other)) / DRIVER.air : 0;
       if (q === MANY - 1) r[MANY * 3 + 4] = (o.r - end.turn) / DRIVER.swing;
@@ -97,8 +102,10 @@ function think(b, d, goals) {
     const way = Math.sign(end.beta) || 1, q = new Float64Array(ROWS);
     let best = cost * 0.8, pick = null, pull = 0;
     for (const [[s1, s2, f1, f2], hand] of MOVES) { const c = tries([s1 * way, s2 * way, f1, f2], q, hand); if (c < best) { best = c; pick = [s1 * way, s2 * way, f1, f2]; pull = hand; } }
-    if (pick) { u = pick; d.hand = pull; cost = tries(u, r); d.pulls = (d.pulls || 0) + (pull > 0); }
+    for (const f of FEET) { const w = [u[0], u[1], f, f], c = tries(w, q); if (c < best * 0.6) { best = c; pick = w; pull = 0; } }
+    if (pick) { u = pick; d.hand = pull; d.turn = DRIVER.turns; cost = tries(u, r); d.pulls = (d.pulls || 0) + (pull > 0); }
   }
+  d.trust = Math.min(d.trust, 8);
   // From there to the best way of steering nearby: Gauss-Newton, with a step that shrinks where the car does not answer in proportion.
   for (let round = 0; round < 2; round++) {
     const J = [];

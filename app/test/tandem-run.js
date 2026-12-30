@@ -9,7 +9,7 @@ const DT = 1 / 60, M = 0.0983, G = 9.81, MPH = 0.22;
 export const seeded = n => () => { n = (n * 1664525 + 1013904223) >>> 0; return n / 4294967296; };
 /** Who sits in the player's seat: the settings of stand-in.js. drifter: the game's own driving model, steered by drifter.js, which runs wide and hits walls. tail: always one car's length behind the lead, to see it at its hardest. */
 export const DRIVERS = {
-  steady: { pace: 0.95, wander: 1, twitch: 0.08 }, brakes: { pace: 0.95, brakes: [6, 0.8, 0.6] }, spins: { pace: 0.95, spins: 12 }, grips: { pace: 0.85, grippy: true }, drifter: null, tail: null,
+  steady: { pace: 0.97, eager: 0.6, wander: 1, twitch: 0.07 }, hard: { pace: 1, wander: 0.4, twitch: 0.03 }, brakes: { pace: 0.95, brakes: [6, 0.8, 0.6] }, spins: { pace: 0.95, spins: 12 }, grips: { pace: 0.85, grippy: true }, drifter: null, tail: null,
 };
 const at = (list, share) => list.length ? list[Math.floor(share * (list.length - 1))] : NaN;
 

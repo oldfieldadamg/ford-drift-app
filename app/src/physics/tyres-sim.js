@@ -134,7 +134,7 @@ export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
  const eye=X.loose||!now?g.a:lerp(g.a,-g.b,1-(1-clamp((FAR-spd)/(FAR-3),0,1))**EASE); // where the counter-steer help looks for a slide: at the front axle, when slow at the rear one. A car that only rolls round a bend moves at the front axle just as its wheels point, so the help followed the player's own steering and made it larger, up to 10 times at walking pace and 3 times at 25 mph. The same pull sideways bends the way of a fast car less, with the square of its speed, so there it hardly matters
  const cdA=c.v4pM?c.v4pM.cda*(c.v4pE?.air||1):0;
  let bPrev=Math.atan2(vl,Math.max(vf,1)),u=vf*V4PU,w=vl*V4PU,av=c.av||0,th=0,ax=S.ax,ay=S.ay,grab=0,slR=0,slF=0,dl=0;
- const n=Math.max(1,Math.min(24,Math.ceil(dt/(X.sub||K.sub)))),h=dt/n,lagK=Math.min(1,h/K.lagT);
+ const n=Math.max(1,Math.min(24,Math.ceil(dt/K.sub))),h=dt/n,lagK=Math.min(1,h/K.lagT);
  const hands=X.loose?Math.min(1,v46Align(sim)/0.3)*(1-donut(K,turn,inp.throttle,spd)):0;
  const load=[0,0,0,0],slip=[0,0,0,0];
  const PX=[g.a,g.a,-g.b,-g.b],PY=[g.tw/2,-g.tw/2,g.tw/2,-g.tw/2];

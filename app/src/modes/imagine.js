@@ -18,7 +18,7 @@ export function carNow(sim, b, gS) {
     K, m, mu, a: g.a, b: g.b, L: g.L, h: g.h, Iz: m * g.a * g.b * 1.05 * v40W(sim), mx: pushShare(sim, b), lock: v45Lock(sim), help: v46Align(sim),
     front: P.drive === 'fwd' ? 1 : P.drive === 'awd' ? 0.4 : 0, rhb: clamp(Math.sqrt(Math.max(P.hbGrip, 0.05)), 0.45, 1.4),
     engine: M ? [0, 1].map(k => gear + k < M.N ? { top: M.vr[gear + k] * vk, at: Array.from({ length: 12 }, (_, i) => pull(b, gear + k, 1, Math.max(0.5, M.vr[gear + k] * vk * i / 11)) * mass) } : null) : [{ top: P.maxSpeed * V4PU, at: Array(12).fill(P.power * m * V4PU * 0.6) }, null],
-    brake: m * v4pBrakeU(sim, scratch, b.car, Math.max(10, v / V4PU), 1, 1, 1) * V4PU * 1.15, cda: M ? M.cda * (E.air || 1) : 0.7, wheels, steady: +P.stability || 0,
+    brake: m * v4pBrakeU(sim, scratch, b.car, Math.max(10, v / V4PU), 1, 1, 1) * V4PU * 1.15, cda: M ? M.cda * (E.air || 1) : 0.7, wheels, slows: M ? 0.07 * V4P_G * m : 0,
     hz: 2 * Math.PI * (how?.hz || SQUAT.hz), rate: how?.rate || 4 * Math.PI * SQUAT.hz * SQUAT.damp,
   };
 }
@@ -29,7 +29,7 @@ const force = (e, w) => { if (w >= e.top * 0.995) return 0; const x = clamp(w / 
  */
 export function imagine(c, s, moves, marks, note) {
   const { K, m, mu, a, b, L, h: high, Iz, mx, lock, help, front, rhb, engine, cda } = c, u = { steer: 0, gas: 0, brake: 0, hand: false }, o = { ...s }, last = marks[marks.length - 1];
-  let way = Math.atan2(o.v, Math.max(o.u, 0.22));
+  let way = Math.atan2(o.v, Math.max(o.u, 0.22)), pace = o.ax;
   const spin = m * K.wI0, drives = m * K.wI;
   for (let n = 1, q = 0; n <= last; n++) {
     moves(n * STEP, u);
@@ -53,12 +53,14 @@ export function imagine(c, s, moves, marks, note) {
       }
       // The wheels on their axle: engine, brakes and road pull at them.
       const share = i ? 1 - front : front, gear = o.up && engine[1] ? engine[1] : engine[0], stiff = 2 * grip * kx * N / (K.spx * D);
-      let drive = share > 0 && u.gas > 0 && !u.hand ? u.gas * share * force(gear, w) : 0;
+      let drive = share > 0 && !u.hand ? share * (u.gas * force(gear, w) - (u.brake > 0 ? 0 : (1 - u.gas) * c.slows * clamp(0.43 + w / gear.top, 0, 1.43))) : 0; // on the gas, or held back by the engine
       if (share > 0 && w >= gear.top * 0.985 && engine[1]) o.up = true;
       const mi = share > 0 && !u.hand ? drives : spin;
-      let turn = w + STEP * (drive - fx) / (mi + STEP * stiff);
+      let turn = w + STEP * (drive - fx + stiff * pace * (STEP - K.sub)) / (mi + STEP * stiff); // the last part: the road's speed under the tire changes meanwhile
       const B = (u.brake > 0 && o.u > 1 ? u.brake * c.brake * (i ? 1 - K.bias : K.bias) : 0) + (i && u.hand && o.u > 0.5 ? K.hb * mu * rhb * Nr : 0);
-      if (B > 0) { turn = Math.max(0, turn - STEP * B / (mi + STEP * stiff * 0.25)); if (!(i && u.hand) && vx > 1) turn = Math.max(turn, vx - vx * K.spx * 0.9); }
+      if (B > 0) { // as hard as the brakes of v46Step bite with its shorter steps
+        turn = Math.max(0, turn - STEP * B * (mi + K.sub * stiff) / (mi + K.sub * stiff * 0.25) / (mi + STEP * stiff));
+        if (!(i && u.hand) && vx > 1) turn = Math.max(turn, vx - vx * K.spx * 0.9); }
       if (i) o.wr = turn; else o.wf = turn;
       const gx = i ? fx : fx * cd - fy * sd, gy = i ? fy : fx * sd + fy * cd;
       Fx += gx; Fy += gy; Mz += at * gy;
@@ -68,6 +70,7 @@ export function imagine(c, s, moves, marks, note) {
     let turning = o.r + Mz / Iz * STEP;
     const du = Fx / m + o.r * o.v, dv = Fy / m - o.r * o.u;
     o.sqV += ((o.ax - o.sq) * c.hz * c.hz - c.rate * o.sqV) * STEP; o.sq += o.sqV * STEP; o.ax = clamp(Fx / m, -2 * G, 2 * G);
+    pace = du;
     o.u += (du + s.feelU) * STEP; o.v += (dv + s.feelV) * STEP;
     // The help that calms a slide (v46Step).
     const beta = o.u > 1 ? Math.atan2(o.v, o.u) : 0, deg = Math.abs(beta) * 57.3;
