@@ -18,7 +18,7 @@ const X = z => { let a = 0, b = 1; for (let i = 0; i < 24; i++) { const m = (a +
 export function nose(S, { SKIN, GREY, NET, DARK, BLACK, SPLIT, AMBER, PONY }) {
   const on = (z, y, d = 0) => [X(z) + d, y, z], ring = list => dense(list, 0.5), flat = d => ([z, y]) => on(z, y, d);
   for (const s of [1, -1]) {
-    const c = cage(S.add, AT, s, [16, 4.5, 3]), turn = list => (s > 0 ? list : list.map(([z, y]) => [-z, y]));
+    const c = cage(S.add, AT, s, [16, 4.5, 3], 0.2), turn = list => (s > 0 ? list : list.map(([z, y]) => [-z, y]));
     c.edge('T0', 'T1', [25.5, 5.87, 1.6], [25.2, 5.9, 3.4]); c.edge('C0', 'C1', [25.74, 5.38, 1.6], [25.46, 5.4, 3.4]); c.edge('L0', 'L1', [25.53, 4.6, 1.6], [25.27, 4.6, 3.4]);
     c.edge('B1', 'B3', [22.95, 6.67, 6.7], [22.13, 6.72, 7.58], [21.45, 6.78, 8.3]); c.edge('B3', 'tip', [20.1, 7.05, 9.3]);
     c.edge('A1', 'tip', [18.04, 7.52, 9.85], [18.51, 7.69, 9.74]); c.edge('A1', 'A2', [18.14, 6.66, 9.87]); c.edge('A3', 'A4', [19.42, 4.3, 9.69]); c.edge('A4', 'A5'); c.edge('F', 'M', [23.45, 1.9, 7.5]); c.edge('M', 'A5', [21.0, 1.9, 9.18]);
