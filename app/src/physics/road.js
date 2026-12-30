@@ -31,12 +31,13 @@ export const ROAD = {
   launch: 1.75,    // a tyre pulls away with at most this many times the grip of the published stop
   circle: 1.03,    // the published cornering figure is what a whole car holds on a circle, with the gas on and the front wheels turned. Its tyres need this much more
   even: 0.99,      // of that grip, so that launches with traction control come out as published
-  rear: 1.2, loose: 0.14, // grip of the rear tyres sideways against the front ones, and what the slider "Power oversteer" takes from it
+  loose: 0.14,     // what the slider "Power oversteer" takes from the sideways grip of the rear tyres, from where the drive mode has it to its end. What they hold against the front ones: rear in chassis.js
   pedal: 2, foot: 1.8, // the full pedal asks for this much more than the tyres can hold, front and rear, and how gently it begins
   trim: 0.06, hands: 0.06, feel: 0.15, // rad: how far the driver turns the front wheels past the angle of a steady bend; s: how quickly; rad for each rad/s that the nose turns too slowly or too fast
   push: 0.8, spare: 0.1, pushing: 0.81, // the last part of the steering turns the front wheels past their best slip, by up to this many times that slip: they are seen and heard to push, and hold a little less. Which share of the steering does this; rad/s: 720 degrees a second at a steering wheel of 15.5:1, as in NHTSA's rollover test
   tight: 9, fast: 27, // m/s: none of that in a hairpin, where the wheels are turned far anyway, and all of it from 60 mph on
   tilt: 4,         // a tilted phone is followed this many times as quickly: a key or a thumb jumps to its place, two hands take their time to turn it, as they do with a steering wheel
+  eases: [0.8, 2], // slip of the rear tyres, in shares of their best (7 degrees), from which the counter-steer help also takes back what the driver steers into the bend, and where nothing of it is left: a tyre in front that is turned further into a sliding car's bend only turns it round
   over: 1.1, soft: 2, // full steering asks for this many times the limit; how quickly the wheels follow the hand, times the slider "Steering response"
 };
 export const AIDS = {
@@ -54,6 +55,8 @@ export function aidsOf(sim, car = sim.G?.car || curCar(sim)) {
   const all = aidLevels(sim, car);
   return all && { ...all, strong: Math.min(2, all.esc / 5) };
 }
+/** Sideways grip of the rear tyres for their load against the front ones', with the slider "Power oversteer". ch: from chassisOf(). */
+export const rearOf = (ch, P) => ch.rear - ROAD.loose * (P.looser || 0);
 const NONE = { abs: 0, tcs: 0, esc: 0, strong: 0 };
 export const roadOn = (sim, c) => !sim.as48 && (c.gm === 'ta' || c.gm === 'race' || c.gm === 'drag') && !driftOn(sim, c);
 
@@ -85,7 +88,7 @@ export function roadStep(sim, c, inp, vf, vl, gS, dt, X) {
   if (inp.brake > 0 && X.vx > 0.5 && Fd > 0 && !(inp.throttle > 0)) Fd = 0;
   const braking = inp.brake > 0 && vf > 5, want = braking ? full * K.pedal * inp.brake ** K.foot * Math.min(1, c.v4pB.E.bk) ** 2.5 : 0, bias = clamp((+P.bbias || 65) / 100, 0.4, 0.9);
   // The hand asks for a share of what the tyres can hold; the front wheels are turned until they have the slip for it.
-  const tight = tightest(car, P, g), lock = Math.max(v45Lock(sim), Math.atan(g.L * tight)), share = v42SteerK(sim, c), help = follows(ch, v46Align(sim)), rear = (K.rear - K.loose * clamp(P.oversteer, 0, 1)) * (hand ? clamp(Math.sqrt(Math.max(P.hbGrip, 0.05)), 0.45, 1.4) : 1);
+  const tight = tightest(car, P, g), lock = Math.max(v45Lock(sim), Math.atan(g.L * tight)), share = v42SteerK(sim, c), help = follows(ch, v46Align(sim)), rear = rearOf(ch, P) * (hand ? clamp(Math.sqrt(Math.max(P.hbGrip, 0.05)), 0.45, 1.4) : 1);
   S.turn += (c.steer / share - S.turn) * (1 - Math.exp(-(inp.hands ? K.tilt : 1) * K.soft * P.yawResp * dt));
   const handbrake = hand ? 1.6 * mu.stop * m * G * g.a / g.L / 2 : 0, atY = [g.tw / 2, -g.tw / 2, g.tw / 2, -g.tw / 2], atX = [g.a, g.a, -g.b, -g.b];
   const spy = ch.firm.map(f => K.spy / f); // slip at which the tyres in front and behind hold best sideways: less for a harder tyre
@@ -104,7 +107,8 @@ export function roadStep(sim, c, inp, vf, vl, gS, dt, X) {
     // Past the limit, if the driver turns on: the wheels follow, the tyres hold less. He does so once the car has settled into the bend, and not while the tail slides.
     const far = side * clamp((Math.abs(S.turn) - 1 + K.spare) / K.spare, 0, 1) * K.push * K.spy * clamp((bf - K.tight) / (K.fast - K.tight), 0, 1) * clamp((back - 0.35) / 0.15, 0, 1) * clamp((1.2 - back) / 0.3, 0, 1), step = K.pushing * h;
     S.far += clamp(far - S.far, -step, step);
-    dl = clamp(geo * (1 - calm) + calm * (side * slip + lerp(usual + S.trim + lead + S.far, clamp(front, -lock, lock), catching)), -lock, lock);
+    const eased = side * av > 0 ? help * clamp((back - K.eases[0]) / (K.eases[1] - K.eases[0]), 0, 1) : 0;
+    dl = clamp(geo * (1 - calm) + calm * (side * slip * (1 - eased) + lerp(usual + S.trim + lead + S.far, clamp(front, -lock, lock), catching)), -lock, lock);
     const angles = eachFront(dl, ch.ackermann.share, g.tw / g.L), cds = [Math.cos(angles[0]), Math.cos(angles[1])], sds = [Math.sin(angles[0]), Math.sin(angles[1])]; // dl is the mean of both front wheels: each has its own angle, as the car's steering makes it (ackermann.js)
     // loads
     const down = m * G + lift * q, shift = m * squatPress(c, ch.squat) * g.h / g.L, Nf = clamp(down * g.b / g.L - shift, 0.05 * down, 0.95 * down), over = leanStep(ch, S, S.pull || 0, h), air = down / (m * G);
