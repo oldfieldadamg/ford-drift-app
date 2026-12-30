@@ -6,6 +6,7 @@ import { setFor } from '../world/grown.js';
 import { loadSavedCar } from './saved-cars.js';
 import { joinSolid } from './join-solid.js';
 import { loadScenery, loadVenue } from './venue-files.js';
+import { openTandem } from '../modes/tandem-door.js';
 import { openTraffic } from '../modes/traffic-door.js';
 import { openGround } from '../physics/park-door.js';
 import { isEndless, openEndless } from '../physics/endless-door.js';
@@ -140,7 +141,8 @@ export async function loadTrack(track, own, roam) {
 }
 
 /** The same for a run. want: { track, mode, draft }; draft: the sketch of a test drive. save: with the player's tracks. */
-export function loadFor({ track, mode, draft }, save) {
+export async function loadFor({ track, mode, draft }, save) {
+  if (mode === 'tandem') await import('../modes/partner.js').then(openTandem);
   const spec = draft || (Object.hasOwn(save?.custom || {}, track) && save.custom[track]);
   return loadTrack(track, spec && { spec, zones: ['drift', 'tandem'].includes(mode) && save.opts?.zones !== false, lush: save.opts?.lush !== false }, save?.roam);
 }

@@ -6,12 +6,13 @@ import { driveLead, startLead } from './lead.js';
 import { v4pTick, V4PU, v4pState } from '../physics/drivetrain.js';
 import { colorOf, curCar } from '../physics/cars.js';
 import { v27HitFx, v27Pair } from '../physics/collide.js';
-import { v26Sub } from '../physics/events.js';
+import { addMark, v26Sub } from '../physics/events.js';
 import { v38Smoke } from '../physics/step.js';
-import { ONE_G } from '../physics/terrain.js';
+import { ONE_G, terrainAt } from '../physics/terrain.js';
 import { clamp, hex3, wrapPi } from '../physics/util.js';
 
 const M = 10.17, APART = 130; // units between the middles of both cars at the start: about 8 m from bumper to bumper, as Drift Masters lines them up
+const PIECE = 6; // units: length of a piece of its tire marks
 const LIGHT = 0.4; // of the player's weight in a hit, so the player keeps going
 
 export function spawn(sim, c, T, chases) {
@@ -60,6 +61,7 @@ export function step(sim, c, T, dt) {
   touch(sim, c, b);
   score(sim, c, b, dt);
   smoke(sim, c, b, dt);
+  lines(sim, T, b);
 }
 
 /** What the driver of the other car sees of the player. */
@@ -97,6 +99,17 @@ function score(sim, c, b, dt) { // tandem: close together while both are sideway
   const tv = c.v39, near = Math.hypot(c.x - b.x, c.y - b.y) < 340, on = near && (b.chases || tv.gap > 0) && (c.slip || 0) > 15 && Math.abs(b.beta) > 0.2 && c.on && b.state === 'go';
   if (on) { tv.tan += dt; tv.cur += dt; tv.best = Math.max(tv.best, tv.cur); } else if (tv.cur > 0) { if (tv.cur > 2) v26Sub(sim, `TANDEM ${tv.cur.toFixed(1)} s`, '#9fd0ff', 1.4); tv.cur = 0; }
   tv.on = on;
+}
+
+/** The two lines of its sliding rear tires. */
+function lines(sim, T, b) {
+  const { x, y, a, car, last } = b, slides = b.on && Math.abs(b.beta) > 0.15 && b.v > 60;
+  if (!slides) { b.last = null; return; }
+  if (last && Math.hypot(x - last.x, y - last.y) < PIECE) return;
+  const ca = Math.cos(a), sa = Math.sin(a), back = (car.len || 52) * 0.3, half = (car.wid || 22) / 2 - 2, dark = clamp(0.22 + Math.abs(b.beta) * 0.23, 0.2, 0.5);
+  const now = { x, y, at: [-1, 1].map(side => { const p = [x - ca * back - sa * half * side, y - sa * back + ca * half * side]; return [...p, T.elev ? terrainAt(T, p[0], p[1], b.i).e : 0]; }) };
+  if (last) now.at.forEach((p, k) => { const q = last.at[k]; addMark(sim, q[0], q[1], p[0], p[1], dark, q[2], p[2]); });
+  b.last = now;
 }
 
 function smoke(sim, c, b, dt) {

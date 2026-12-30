@@ -1,5 +1,5 @@
 // Tandem: a second car in Drift. How it drives is in partner.js; what stands here is v4.8's lead car, for the recordings (sim.as48).
-import * as partner from './partner.js';
+import { drivePartner, meetPartner } from './tandem-door.js';
 import { v27Line } from './race.js';
 import { v4pBrakeU } from '../physics/brakes.js';
 import { CAR, WR } from '../physics/car-data.js';
@@ -36,7 +36,7 @@ function v39PlayerS(sim,c,T){ // the player's distance along the track, unwrappe
  return c._v39s;
 }
 export function v39Spawn(sim,c,T){
- if(!sim.as48)return partner.spawn(sim,c,T,sim.save.gm.tandem==='chase');
+ if(!sim.as48)return meetPartner(sim,c,T,!!sim.save.gm.chased);
  const car=c.car||curCar(sim),cum=trackCum(T),pc=hex3(colorOf(sim,car)),bright=pc[0]+pc[1]+pc[2];
  const col=bright>1.6?hex3('#1d8fe0'):hex3('#f2f2f2'); // contrasting paint so you can tell them apart
  const s0=cum[4]+V39.G0+20,q=v39At(T,s0);c._v39s=cum[4];
@@ -46,7 +46,7 @@ export function v39Spawn(sim,c,T){
  return b;
 }
 export function v39Step(sim,c,T,dt){
- if(!sim.as48)return partner.step(sim,c,T,dt);
+ if(!sim.as48)return drivePartner(sim,c,T,dt);
  const b=c.v39&&c.v39.b;if(!b)return;b.P=sim.P;
  const L=T.clen,cum=trackCum(T),hw=T.width/2,prof=v39Prof(T),line=v27Line(T);
  const ps=v39PlayerS(sim,c,T),gap=b.s-ps; // positive: the bot is ahead

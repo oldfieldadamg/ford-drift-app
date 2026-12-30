@@ -3,6 +3,7 @@ import { cruised } from '../core/results.js';
 import { clock, lapTime, stageTime } from '../core/format.js';
 import { v4pFt } from '../modes/drag.js';
 import { V39 } from '../modes/tandem.js';
+import { V4PU } from '../physics/drivetrain.js';
 import { terrainAt } from '../physics/terrain.js';
 import { tripOf } from '../physics/trip.js';
 import { clamp } from '../physics/util.js';
@@ -51,8 +52,11 @@ export function readouts(state, track, switches) {
     out.zone = `ZONE ${z.k}  ·  ${td > 0 ? Math.round(ang / td) : 0}°  ·  clips ${cl.filter(s => s.hit).length}/${z.clips.length}`;
   }
   if (c.v39) {
-    const { on, gap = 0, tan, b } = c.v39, metres = Math.round(gap / 10), waits = b.state === 'wait';
-    out.tandem = { on: !!on, title: on ? `TANDEM x${V39.bonus}` : waits ? 'LEAD CAR WAITING' : 'TANDEM', detail: `${waits ? 'at the start line' : metres >= 0 ? `${metres} m behind` : `you lead by ${-metres} m`} · ${tan.toFixed(1)} s` };
+    const { on, gap = 0, air = Math.abs(gap), tan, b } = c.v39, metres = air * V4PU; // air: between the two cars
+    out.tandem = {
+      on: !!on, title: on ? `TANDEM x${V39.bonus}` : b.chases ? 'YOU LEAD' : b.state === 'wait' ? 'LEAD CAR WAITING' : b.passed ? 'LET THEM BY' : 'YOU CHASE',
+      detail: `${metres < 1.5 ? 'Door to door' : `${Math.round(metres)} m ${gap >= 0 ? 'behind' : 'ahead'}`} · ${tan.toFixed(1)} s`,
+    };
   }
   if (c.ty) out.tyres = { text: `TYRES ${Math.round(c.ty.T)}°C  ·  ${Math.round((1 - c.ty.W) * 100)}%`, heat: c.ty.T < c.ty.lo ? 'cold' : c.ty.T > c.ty.hi ? 'hot' : 'good' };
   return out;

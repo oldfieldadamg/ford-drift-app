@@ -35,7 +35,7 @@ test('a hit from the side does not turn the lead car round at once', () => {
   const side = [-Math.sin(b.a), Math.cos(b.a)];
   Object.assign(c, { x: b.x - side[0] * 26, y: b.y - side[1] * 26, a: b.a, vx: b.vx + side[0] * 150, vy: b.vy + side[1] * 150 });
   let most = 0, pushed = 0;
-  for (let i = 0; i < 60; i++) { sim.step(DT, {}); most = Math.max(most, Math.abs(b.av)); pushed = Math.max(pushed, Math.abs(b.latV)); }
+  for (let i = 0; i < 60; i++) { const [vx, vy] = [b.vx, b.vy]; sim.step(DT, {}); most = Math.max(most, Math.abs(b.av)); pushed = Math.max(pushed, Math.abs((b.vx - vx) * side[0] + (b.vy - vy) * side[1])); }
   assert.ok(pushed > 40, `it was hit: ${pushed}`);
   assert.ok(most < 12, `it turned at ${most.toFixed(0)} rad/s`);
 });
