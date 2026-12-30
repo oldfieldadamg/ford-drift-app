@@ -101,4 +101,4 @@ function split(t, side) {
   const fan = o => o.p.slice(2).map((_, k) => ({ ...t, ...Object.fromEntries(Object.entries(o).filter(([, l]) => l.length).map(([key, l]) => [key, [l[0], l[k + 1], l[k + 2]]])) })); return [...fan(one), ...fan(two)];
 }
 
-if (process.argv[1]?.endsWith('cars.mjs')) for (const id of process.argv[2] ? process.argv.slice(2) : Object.keys(CUTS)) { await furnish(id); make(id, CUTS[id]); }
+if (process.argv[1]?.endsWith('cars.mjs')) for (const id of process.argv[2] ? process.argv.slice(2) : Object.keys(CUTS).filter(id => id !== 'ford_mustang_dark_horse_2024')) { await furnish(id); make(id, CUTS[id]); }

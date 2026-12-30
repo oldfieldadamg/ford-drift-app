@@ -54,6 +54,7 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 - **Woodward Avenue** from 12 to 14 Mile, in the new game type Cruise: traffic, working lights, no clock and no finish (`docs/woodward.md`).
 - **The Burn Yard.** A small lot for tight drifting, with containers, trailers and graffiti (`docs/burn-yard.md`).
 - **Things break.** What stands beside the tracks bends, splinters, falls or is shoved, on every track, by weight and strength of the real things (`docs/destructible.md`).
+- **Crash damage.** Both Dark Horses, the Ford GT and the F-150 Raptor R bend with a soft body of points and beams, compared with NHTSA's crash tests, and drive like it: bent wheels pull, tires go flat, radiator and engine give up. RECOVER or a new run repairs them; Settings, Driving has cosmetic only and off (`docs/crash.md`).
 - **People.** 44 scanned characters (Microsoft Rocketbox, MIT) as fans, marshals, photographers, medics and crew, up to 11,600 at Suzuka (`docs/people.md`).
 - **Light.** Buildings, walls, bridges and trees cast shadows, worn asphalt shines in low sun, lamps light cars and walls, cities glow at night (`docs/light.md`). Three new settings under View.
 - **Real drift grip.** In Drift each car has the grip of its road test and only its engine's push; the counter-steer help follows the slide at every speed like caster ("Grip in Drift" and "Counter-steer help in Drift" in `docs/suspension.md`).

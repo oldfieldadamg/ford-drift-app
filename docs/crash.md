@@ -125,7 +125,7 @@ Adam, Dec 30: "I think the more modern cars would have a bit better crash struct
 
 ## Damage while driving
 
-On trial at `/test-damage/`. The Mustang Dark Horse, the Ford GT and the Raptor R bend when the player hits something, with the soft body of the lab, and then drive worse: "Damage that you drive with" below.
+In the game since 7.0 (Adam, Dec 30: "Fine ship"). Both Mustang Dark Horses, the Ford GT and the Raptor R bend when the player hits something, with the soft body of the lab, and then drive worse: "Damage that you drive with" below.
 
 - **What a hit reports** (`strike()` in `physics/collide.js`, also from `physics/props.js`): the hardest contact of a step from 5 mph on, with the car as it was just before, the thing or the other car, and what moves along with it. It goes out as the event `struck`. Not with `as48`.
 - **From the game into metres** (`damage/hits.js`). The colliders are flat, so the height of a thing is **a guess by its shape**: thin ones are rails from 25 to 85 cm, concrete ones 81 cm high like a K-rail, thick ones buildings, everything else a wall of 1.1 m, cars 20 to 105 cm. A thing that lets go has its real weight from `KINDS`, and the work W that breaks its foot counts as more weight with the same energy: m' = m + 2 W / v^2. Under 900 J (a stake, a cone) nothing bends.
@@ -134,6 +134,8 @@ On trial at `/test-damage/`. The Mustang Dark Horse, the Ford GT and the Raptor 
 - **On screen** (`damage/index.js`): side windows, rear window and lamps break into pieces that bounce on the road, the windshield cracks and stays, mirrors, spoilers and a hood whose hinges and latch are all torn come off and stay on the road.
 - **Repaired** by RECOVER and by every new run. The garage shows a whole car. Setting `damage` (Driving): how it drives too, only looks, or off.
 - **The cars** (`node tools/damage.mjs [id]`, into `app/data/damage/`, 0.6 to 0.9 MB each after `tools/squeeze.py`, fetched 2.5 s after a run starts): the game's model, cut into panels as for the lab (`cuts.mjs`), with its materials, colors, shade and lamps. Finer triangles (`GRAIN`) look the same, but a bent Mustang then takes a race at the Nürburgring over the limit of 520,000.
+
+**Two Dark Horses** (Dec 30, for 7.0): the SC (`mustang`) has a new body, whose gaps are where the regular car's are, so both use the same outlines; the boxes in `cuts.mjs` also take the SC's carbon wing with its posts, its ducktail and its grille. The regular car (`ford_mustang_dark_horse_2024`) has no supercharger under the hood and is 134 kg lighter; its strength is lowered by the same share, because the wall test was fitted that way. The bumper's lower corners are screwed to the shields in the wheel arches (`shields` in `plans.js`, both Dark Horses): on the SC one of them folded up past the lamps from 52 mph on. The crash lab still has the body of 6.9.
 
 **Own choices**, so that a car that goes on driving still looks like one: speed into something counts as v' = 35 mph tanh(v / 35 mph); each side takes in all no more energy than 40 mph bring, so that the fifth hit adds little; wheels stand aside by at most 14 cm, 7 degrees of toe and 8 of lean, and sheet metal stays out of the way of a front wheel turned by 36 degrees; along a post the car slips past instead of hooking into it.
 
