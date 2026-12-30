@@ -49,6 +49,8 @@ export const HELP = {
   musicOn: 'The same as pressing B during a run. N plays the next song.',
   musicSrc: 'The built-in songs are made live by the game. They also play when the radio cannot be reached.',
   radioShuffle: 'Off: songs play in the order of their file names.',
+  units: 'For springs, roll bars, weight, heights and stopping distance under SETUP, SHOP and Workshop. Power stays in hp and speed in mph.',
+  air: 'Everywhere under SETUP. Trucks off-road keep psi on the screen.',
   fblPost: 'Sends your driver name, car and time or score. Everybody can see them. Each version of the game starts new boards.',
   fctShare: 'A track that you save in the Track Builder also goes to Community tracks, with your driver name. Off: only when you press SHARE.',
   fps: 'During a run. FPS: pictures a second. LOW: the slowest single picture of the last 10 seconds, so 60 with a LOW of 15 means one short hang. SHARP: below 100% the game draws fewer pixels to keep up. Low Power Mode on a phone can limit it to 30.',

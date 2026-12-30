@@ -10,6 +10,7 @@ import { PLACES } from '../physics/park-door.js';
 import { V4P_DIST } from '../physics/track-data.js';
 import { countOf } from '../physics/trip.js';
 import { v27GM } from '../physics/settings.js';
+import { texts } from '../physics/units.js';
 import { V26_SKY, V26_TOD } from '../physics/weather.js';
 import { button, choice, el, search } from './dom.js';
 import { listCars } from './garage-door.js';
@@ -197,7 +198,7 @@ export function drivePage(game, redraw, view) {
     el('h2', {}, `${typeName(now, own)} rules`),
     el('p.note', {}, ABOUT[isEndless(now.track) ? 'endless' : type === 'roam' ? 'trail' : type === 'practice' ? (now.mode === 'drift' || c.layouts ? 'slides' : 'practice') : type === 'race' && now.mode === 'ta' ? 'alone' : now.mode]),
     el('div.rows.tight', {}, rules),
-    now.mode === 'drag' && performance(garage),
+    now.mode === 'drag' && performance(garage, game.sim.save.opts),
     el('h2', {}, 'Weather'),
     el('div.rows.tight', {},
       choice({ label: 'Sky', key: 'sky', options: V26_SKY, value: now.weather.sky, onchange: sky => { game.pick({ weather: { ...now.weather, sky } }); redraw(); } }),
@@ -205,9 +206,9 @@ export function drivePage(game, redraw, view) {
   ].filter(Boolean);
 }
 
-function performance(garage) {
+function performance(garage, opts) {
   const p = garage.performance();
   return el('div.box.perf', {}, el('b', {}, `${p.name}: ${p.real ? 'real-world figures' : 'estimated'}`), el('p', {}, p.source),
-    el('table', {}, el('tr', {}, ['', p.real ? 'Published' : 'Class', 'In game'].map(t => el('th', {}, t))), p.rows.map(r => el('tr', {}, r.map(t => el('td', {}, t))))),
-    p.brakes && el('p', {}, `Braking: ${p.brakes}`), el('p', {}, `${p.about}. With your parts and set-up the car is quicker or slower than this.`));
+    el('table', {}, el('tr', {}, ['', p.real ? 'Published' : 'Class', 'In game'].map(t => el('th', {}, t))), p.rows.map(r => el('tr', {}, r.map(t => el('td', {}, texts(t, opts)))))),
+    p.brakes && el('p', {}, `Braking: ${p.brakes}`), el('p', {}, `${texts(p.about, opts)}. With your parts and set-up the car is quicker or slower than this.`));
 }

@@ -18,6 +18,8 @@ const SPRINGS = ['sprF', 'sprR', 'dmpF', 'dmpR', 'ride'], BARS = ['arbF', 'arbR'
 const nitrous = (shot = 100) => ({ n: 'Nitrous kit', g: 'engine', usd: 750, est: 'price', shot, kg: 12, nose: 0, d: `${shot} hp more while you hold it (Shift, or the gamepad), from a 10 lb bottle: about ${Math.round(12500 / shot)} seconds a run. Not in Drift, and there is no button for it on phones.`, src: 'Holley, NOS' });
 const battery = { n: 'Lithium battery', g: 'weight', usd: 1100, kg: -13.6, nose: 1, d: 'Weighs 30 lb less than the lead one.', src: 'Antigravity, Steeda' };
 const seats = { n: 'Light front seats', g: 'weight', usd: 2000, est: 'price', kg: -11.3, d: 'Fixed-back seats, 20 to 30 lb lighter in all.', src: 'Steeda' };
+// How far they go: the drift kits for these cars reach that camber in front and that caster; no maker gives both for every car.
+const arms = (rear = true) => ({ n: 'Adjustable arms', g: 'body', usd: rear ? 1400 : 700, est: 'price and range', opens: rear ? ['camF', 'cast', 'camR'] : ['camF', 'cast'], range: { camF: [-8, 1], cast: [0, 12], ...(rear && { camR: [-5, 2] }) }, d: `Lower arms and tension rods with threads and ball joints, as drift cars have them. Opens caster, and camber down to \u22128\u00b0 in front${rear ? ' and \u22125\u00b0 behind' : '. The rear axle is one beam'}.`, src: 'our own estimate, after drift cars\u2019 set-ups' });
 const bias = { n: 'Brake bias valve', g: 'brakes', usd: 200, est: 'price', opens: ['bbias'], d: 'A valve in the line to the rear brakes. Opens brake bias.', src: 'our own estimate' };
 const mustang = {
   lsd: { n: 'Clutch-type differential', g: 'drive', usd: 1650, diff: 'race', opens: LOCK, d: 'OS Giken Super Lock with 28 plates, for the Torsen. Opens lock on and off the gas, and preload.', src: 'OS Giken FD895-HA' },
@@ -26,6 +28,7 @@ const mustang = {
   coilovers: { n: 'Coilovers', g: 'body', slot: 'springs', usd: 3375, spr: [514 / 194, 800 / 657], ride: -25, opens: SPRINGS, range: { ride: [-15, 10] }, d: '\u00d6hlins Road & Track, 514 and 800 lb/in. Opens springs, shocks and ride height.', src: '\u00d6hlins' },
   bars: { n: 'Adjustable roll bars', g: 'body', usd: 520, arb: [1.58, 1.63], arbs: [[1.58, 2.57], [1.63, 3.08]], opens: BARS, d: 'BMR, front 58 to 157% and rear 63 to 208% stiffer than the car\u2019s own. Opens both bars.', src: 'BMR SB763H' },
   plates: { n: 'Camber plates and arms', g: 'body', usd: 690, est: 'price of the rear arms', opens: CAMBER, range: { camF: [-2.8, -0.3], camR: [-2.8, 0] }, d: 'Steeda plates, \u22120.3 to \u22122.8\u00b0 in front, and arms behind. Opens camber.', src: 'Steeda 555-8174' },
+  arms: arms(),
 };
 const shaft = { n: 'Light driveshaft', g: 'weight', usd: 900, est: 'price', kg: -4.3, d: 'One piece of aluminium for the two of steel: 9 to 10 lb less.', src: 'Steeda' };
 const A055 = (more, than) => ({ n: 'Yokohama ADVAN A055', g: 'tyres', slot: 'tyres', tread: 'a055', usd: 1900, est: 'price', grip: 1 + more / 100, d: `Track-day tyres, ${more}% more grip than its ${than}. Only on asphalt outside Drift, where the drive mode brings its own.`, src: 'Tire Rack track test 2025' });
@@ -69,6 +72,7 @@ const AE86 = {
   coilovers: { n: 'Coilovers', g: 'body', slot: 'springs', usd: 1195, spr: [6 / 1.9, 4.5 / 2.2], ride: -40, opens: SPRINGS, range: { ride: [-35, 15] }, d: 'BC Racing BR, 6 and 4.5 kg/mm. Opens springs, shocks and ride height.', src: 'BC Racing' },
   bars: { n: 'Adjustable roll bars', g: 'body', usd: 620, arb: [(24 / 22) ** 4, (18 / 16) ** 4], arbs: [[(24 / 22) ** 4, 1.75], [(18 / 16) ** 4, 2]], est: 'how far they can be set', opens: BARS, d: 'Whiteline, 24 and 18 mm for the 22 and 16 the car has. Opens both bars.', src: 'Whiteline, club4ag' },
   plates: { n: 'Camber plates', g: 'body', usd: 300, est: 'price', opens: ['camF'], range: { camF: [-4, 0] }, d: 'Opens camber in front. The rear axle is one beam.', src: 'our own estimate' },
+  arms: arms(false),
   re71rs: RE71(10, 'ordinary ones', 'price and the 10%: 5.4 of them are measured, against a sports tyre'), bias,
   empty: { n: 'Spare and underseal out', g: 'weight', usd: 50, est: 'price', kg: -37.3, nose: 0.2, d: '17 kg of spare wheel and 20 of sound deadening.', src: 'aeu86.org' },
   doors: { n: 'Fibreglass doors', g: 'weight', usd: 1200, est: 'price', kg: -31.4, d: '5.5 kg each for 21.', src: 'aeu86.org' },
@@ -102,7 +106,7 @@ const CARS = {
     exhaust: { n: 'Cat-back exhaust', g: 'engine', usd: 1500, est: 'price, and that it does here what it does on a Mustang GT', hp: 15, kg: -3.2, nose: 0.1, d: 'A Borla gave a Mustang GT 13 hp more at the wheels.', src: 'MotoIQ' },
     nitrous: nitrous(), lsd: mustang.lsd, gears: mustang.gears,
     coilovers: { ...mustang.coilovers, slot: undefined, spr: [514 / 251, 1], est: 'rear springs: as the car\u2019s own', d: '\u00d6hlins Road & Track, 514 lb/in in front for 251. Opens springs, shocks and ride height.' },
-    bars: { ...mustang.bars, est: 'that they differ from its own bars as from a Mustang GT\u2019s' }, plates: mustang.plates,
+    bars: { ...mustang.bars, est: 'that they differ from its own bars as from a Mustang GT\u2019s' }, plates: mustang.plates, arms: mustang.arms,
     a055: A055(6, 'Cup 2'), bias, battery,
   },
   ford_gt40_1968: {
@@ -113,6 +117,7 @@ const CARS = {
     battery: { ...battery, est: 'that it saves here what it does on a Mustang' },
   },
   porsche_911_turbo_s_2021: {
+    arms: { ...arms(), usd: 700, opens: ['cast'], range: { cast: [0, 12] }, d: 'Tension rods with threads and ball joints. Opens caster: camber can be set as the car comes.' },
     tune: { n: 'Stage 1 tune', g: 'engine', usd: 2000, est: 'price', hp: 78, d: 'COBB measured 693 hp at the wheels for 618, on 93 octane.', src: 'COBB' },
     exhaust: { n: 'Titanium exhaust', g: 'engine', usd: 5324, hp: 22, kg: -7.8, nose: 0, d: 'Akrapovi\u010d Slip-On Race: 22 hp more and 17 lb less behind the engine.', src: 'Akrapovi\u010d, FFP' },
     nitrous: nitrous(),
@@ -132,6 +137,7 @@ const CARS = {
     coilovers: { n: 'Coilovers', g: 'body', slot: 'springs', usd: 1195, est: 'stiffness of the car\u2019s own springs', spr: [3.4, 1.3], ride: -50, opens: SPRINGS, range: { ride: [-25, 15] }, d: 'BC Racing BR, 7 and 6 kg/mm. Opens springs, shocks and ride height.', src: 'BC Racing, Turner Motorsport' },
     bars: { ...ANY_BARS, est: 'price and stiffness' },
     plates: { n: 'Camber plates and arms', g: 'body', usd: 690, est: 'price and range', opens: CAMBER, range: { camF: [-3.5, 0], camR: [-3, -0.5] }, d: 'Opens camber.', src: 'our own estimate' },
+    arms: arms(),
     re71rs: RE71(10, 'ordinary ones', 'price and the 10%: 5.4 of them are measured, against a sports tyre'), bias, battery, seats,
   },
   nissan_silvia_s13_1992: {
@@ -145,6 +151,7 @@ const CARS = {
     coilovers: { n: 'Coilovers', g: 'body', usd: 1195, est: 'stiffness of the car\u2019s own springs', spr: [3.5, 2], ride: -40, opens: SPRINGS, range: { ride: [-35, 15] }, d: 'BC Racing BR, 8 and 6 kg/mm. Opens springs, shocks and ride height.', src: 'BC Racing, Concept Z Performance' },
     bars: { ...ANY_BARS, usd: 638, est: 'stiffness', d: 'Whiteline, 27 mm in front and 22 behind. Opens both bars.', src: 'Whiteline' },
     plates: { n: 'Camber plates and arms', g: 'body', usd: 690, est: 'price and range', opens: CAMBER, range: { camF: [-4, 0], camR: [-3, 0] }, d: 'Opens camber.', src: 'our own estimate' },
+    arms: arms(),
     re71rs: RE71(10, 'ordinary ones', 'price and the 10%: 5.4 of them are measured, against a sports tyre'), bias, battery: { ...battery, usd: 300, est: 'price and weight', kg: -9 }, seats,
   },
   ford_gt_2017: {
@@ -237,6 +244,7 @@ const ANY = {
   coilovers: { n: 'Coilovers', g: 'body', usd: 2500, est: like, spr: [1.39, 1.39], ride: -20, opens: SPRINGS, range: { ride: [-20, 20] }, d: 'Opens springs, shocks and ride height.', src: 'KW' },
   bars: { ...ANY_BARS, est: like },
   plates: { n: 'Camber plates and arms', g: 'body', usd: 690, est: like, opens: CAMBER, range: { camF: [-3, 0], camR: [-3, 0] }, d: 'Opens camber.', src: 'Steeda' },
+  arms: arms(),
   re71rs: RE71(5, 'usual ones', like), bias, battery, seats,
 };
 const TRUCK = { blower: ANY.blower, exhaust: ANY.exhaust, mud: { ...KM3(0, 1600, 'Weighs the same.'), est: 'price and weight' }, nitrous: nitrous(), coilovers: { ...ANY.coilovers, spr: undefined, ride: 50 }, bias, battery, seats };

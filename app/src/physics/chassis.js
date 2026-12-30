@@ -3,9 +3,9 @@
 // Every car as it comes keeps its published figures: only what differs from that counts. Sources and what is our own choice: docs/suspension.md. SI units. Wheels as in road.js.
 import { CAR, WR } from './car-data.js';
 import { V4PU, V4P_G as G, v4pAutoCls, v4pModelOf, v4pWd } from './drivetrain.js';
-import { v48Soft } from './cars.js';
+import { v27DriveOf, v48Soft } from './cars.js';
 import { GRIP, skidpad } from './grip.js';
-import { isFree, kitOf, NONE, within } from './parts.js';
+import { isFree, kitOf, NONE, tuneIn, within } from './parts.js';
 import { SQUAT } from './squat.js';
 import { AS_SOLD } from './tyre-kinds.js';
 import { SENSE } from './tyre-size.js';
@@ -64,31 +64,44 @@ export const DIFFS = {
  */
 export const AIR = {
   curve: 0.2811, best: 0.704, rises: 0.8, // sideways
-  along: [-0.09603, 0.06518],             // braking and pulling away
-  firm: 0.8, upTo: 0.3,                   // how much sooner a harder tyre answers the steering, and how far that was measured
+  far: 0.5,                               // sideways: this far from its best pressure the loss stops growing with the square and goes on in a straight line, so that 6 and 60 psi cost a fifth and not all of the grip. Our own choice: the tyre was measured within 15% of its usual pressure
+  along: [-0.09603, 0.06518],             // braking and pulling away: a soft tyre lays more rubber down. Harder than at the lowest point of this curve nothing more is lost
+  firm: 0.8, upTo: 0.3,                   // how much sooner a harder tyre answers the steering, and how far that was measured. A soft one goes on getting lazier
   rolls: -0.4,                            // rolling resistance goes with the pressure to this power
 };
-const aside = (r, x) => { const at = p => 1 - AIR.curve * (p - AIR.best * x ** AIR.rises) ** 2; return r === 1 ? 1 : Math.max(0.5, at(r)) / Math.max(0.5, at(1)); };
+const aside = (r, x) => { const at = p => { const d = Math.abs(p - AIR.best * x ** AIR.rises); return Math.max(0.5, 1 - AIR.curve * (d < AIR.far ? d * d : AIR.far * (2 * d - AIR.far))); }; return r === 1 ? 1 : at(r) / at(1); };
+const lowest = 1 - AIR.along[0] / 2 / AIR.along[1], pulls = r => { const d = Math.min(r, lowest) - 1; return 1 + AIR.along[0] * d + AIR.along[1] * d * d; };
 
 /**
  * Camber: how far a tyre leans into the bend, seen from the road. It then pushes that way by itself: PVY3, PVY4 and PDY1, PDY2 of a published 245/40R18, for each radian. More on a loaded tyre, and nothing on one that hardly touches.
  * Beyond twice the load nothing is known, so nothing grows there.
- * No published tyre was measured far enough to show where that ends, but race cars stop near 3 degrees: from "most" on it falls again. Our own choice.
- * Leaning tyres stand more on one edge: braking and pulling away lose what gripFor() says about uneven load, with a tread of wide m on a tyre that gives by sinks m. That is next to nothing, as in the published tyres.
+ * No published tyre was measured far enough to show where that ends, but race cars stop near 3 degrees: from "most" on it falls again, and from twice that on in a straight line. Our own choice.
+ * A tyre that leans out of the bend loses as much for each degree as it gains the other way, as published.
+ * Leaning tyres stand more on one edge: braking and pulling away lose what gripFor() says about uneven load, with a tread of wide m on a tyre that gives by sinks m. Up to 10 degrees that is next to nothing, as in the published tyres. From there on the other edge is in the air, and the rest of the tread carries it all.
  */
-export const CAMBER = { push: [0.32931, 0.69553], grip: [1.0489, -0.18033], most: 4 / 57.2958, wide: 0.22, sinks: 0.019 };
-export const leaning = (lean, x) => { const C = CAMBER, a = clamp(lean, -0.17, 0.17), more = Math.min(x - 1, 1); return 1 + Math.max(0, C.push[0] + C.push[1] * more) / (C.grip[0] + C.grip[1] * more) * a * (1 - a / 2 / C.most); };
-const edge = deg => 1 - (1 - CHASSIS.sense) * CHASSIS.sense / 6 * (deg / DEG * CAMBER.wide / 2 / CAMBER.sinks) ** 2;
+export const CAMBER = { push: [0.32931, 0.69553], grip: [1.0489, -0.18033], most: 4 / 57.2958, upTo: 0.35, wide: 0.22, sinks: 0.019 };
+export const leaning = (lean, x) => { const C = CAMBER, a = clamp(lean, -C.upTo, C.upTo), more = Math.min(x - 1, 1), counts = a < 0 ? a : a < 2 * C.most ? a * (1 - a / 2 / C.most) : 2 * C.most - a; return 1 + Math.max(0, C.push[0] + C.push[1] * more) / (C.grip[0] + C.grip[1] * more) * counts; };
+const edge = deg => { const r = Math.abs(deg) / DEG * CAMBER.wide / 2 / CAMBER.sinks, whole = r => 1 - (1 - CHASSIS.sense) * CHASSIS.sense / 6 * r * r; return r < 1 ? whole(r) : whole(1) * r ** (-CHASSIS.sense / 2); };
+
+/**
+ * Caster: how far the axis that a front wheel turns on is tipped back. Turned by the steering, both front wheels then lean the way they are turned, by caster x sin(steering), and the axis' tip towards the middle of the car (king) stands both up from the camber they have straight ahead, by king x (1 - cos(steering)). From the formula for wheel alignment (Hunter), for small angles.
+ * So more caster grips better in a bend, and in a slide, where the wheels are turned the other way, it takes away the camber that the leading wheel has: with 6 degrees of camber and 7 of caster that wheel stands flat at three quarters of the lock, as drift cars are set up.
+ * trail: the road also pushes behind the axis, by radius x sin(caster) and what the tyre itself adds (tyre). That is the lever that turns the wheels into a slide by themselves: see follows().
+ * usual: degrees, where nothing is known of a car. king, tyre: our own choice. turned: rad, how far the front wheels are turned in the steady bend that counts for the most a car can corner.
+ */
+export const CASTER = { usual: 6, king: 12 / 57.2958, radius: 0.33, tyre: 0.02, turned: 0.15 };
+const trail = caster => CASTER.radius * Math.sin(caster) + CASTER.tyre;
 
 // What the player can set, in the units they read. From and to are for damaged saves: the sliders are narrower, see setupDefs().
 const LBIN = 175.127, LBFT = 1.35582, DEG = 57.2958;
-const LIMITS = { psiF: [15, 60], psiR: [15, 60], sprF: [20, 4000], sprR: [20, 4000], arbF: [0, 9000], arbR: [0, 9000], lockP: [0, 1], lockC: [0, 1], preload: [0, 300], camF: [-8, 3], camR: [-8, 3], dmpF: [0.03, 2], dmpR: [0.03, 2] };
+const LIMITS = { psiF: [5, 70], psiR: [5, 70], sprF: [20, 4000], sprR: [20, 4000], arbF: [0, 9000], arbR: [0, 9000], lockP: [0, 1], lockC: [0, 1], preload: [0, 300], camF: [-12, 6], camR: [-12, 6], cast: [0, 15], dmpF: [0.03, 2], dmpR: [0.03, 2] };
 export const SETUP_KEYS = Object.keys(LIMITS);
 const own = (tune, k, usual) => { const v = tune[k]; return v != null && Number.isFinite(+v) ? clamp(+v, ...LIMITS[k]) : usual; };
 
 const stock = new WeakMap(); // per car: what never changes in a run
 
 const turned = deg => deg.map(d => -d / DEG); // rad, more than 0: the top leans in
+const casterOf = set => set.caster ?? CASTER.usual;
 const tipsOf = set => [CHASSIS.tips, set.beam ? 0 : CHASSIS.tips];
 /** What kind of ground and driving counts now, or for the next run: { drift, dirt }. */
 export function placeOf(sim, c = sim.mode === 'play' && sim.G) {
@@ -116,12 +129,14 @@ function factory(sim, car, drive) {
   const slow = Math.min(moved(M.mub), W[1] * 0.95), pull = Math.min(moved(Math.min(M.mu * v4pWd(M, { drive }), M.mub)), W[0] * 0.95); // a slow car's test says nothing about its grip
   car0.cost.stop = whichever(slow, -slow);
   car0.cost.go = drive === 'awd' ? whichever(-pull, pull) : drive === 'fwd' ? (1 - pull / W[0]) ** -CHASSIS.sense : (1 + pull / W[1]) ** -CHASSIS.sense;
-  const now = { ...car0, camber: turned(set.camber), tips: tipsOf(set), ...softer(car0, clamp((+base.soft || 0) - v48Soft(car), -1, 1)), m, g, front, air: [1, 1] }, top = skidpad(car);
+  const now = { ...car0, camber: turned(set.camber), turns: axis(set), tips: tipsOf(set), ...softer(car0, clamp((+base.soft || 0) - v48Soft(car), -1, 1)), m, g, front, air: [1, 1] }, top = skidpad(car);
   car0.lean = a => { const { move, tilt } = leanOn(now, a); return [0, 1].map(i => pair(now, i, move[i], W[i] * 2, tilt) / (W[i] * 2)); }; // what is left of each axle's grip in a steady bend of a g
   car0.cost.side = car0.lean(top);
   return (all[drive] = car0);
 }
 
+/** Camber and caster of the front wheels, rad: now, and as the car comes. */
+const axis = (set, camber = set.camber[0], caster = casterOf(set)) => ({ camber: -camber / DEG, caster: caster / DEG, was: { camber: -set.camber[0] / DEG, caster: casterOf(set) / DEG } });
 const softOf = (tune, car) => clamp((tune.soft == null || !Number.isFinite(+tune.soft) ? v48Soft(car) : +tune.soft) - v48Soft(car), -1, 1);
 const firmness = ({ spring, bar }) => spring[0] + spring[1] + bar[0] + bar[1];
 /** Shocks of the car as it comes, or as "Suspension softness" in an older tune left them, against what stops all swinging on the car's own springs. */
@@ -132,28 +147,35 @@ export function setupOf(sim, car, tune, drive, place = placeOf(sim), kit = kitOf
   const s = factory(sim, car, drive), set = setOf(car), d = DIFFS[kit.diff] || diffFor(car, place), soft = softer(s, softOf(tune, car)), now = { spring: soft.spring.map((k, i) => k * kit.spr[i]), bar: soft.bar.map((k, i) => k * kit.arb[i]) };
   const rate = now.spring.map(k => k * 2 / s.tw ** 2 / LBIN), bar = now.bar.map(k => k / DEG / LBFT);
   const usual = usualDamp(s, now, tune, car);
-  const all = { psiF: own(tune, 'psiF', set.psi[0]), psiR: own(tune, 'psiR', set.psi[1]), sprF: own(tune, 'sprF', rate[0]), sprR: own(tune, 'sprR', rate[1]), arbF: own(tune, 'arbF', bar[0]), arbR: own(tune, 'arbR', bar[1]), lockP: own(tune, 'lockP', d.power), lockC: own(tune, 'lockC', d.coast), preload: own(tune, 'preload', d.preload), camF: own(tune, 'camF', set.camber[0]), camR: set.beam ? 0 : own(tune, 'camR', set.camber[1]), dmpF: own(tune, 'dmpF', usual), dmpR: own(tune, 'dmpR', usual) };
+  const all = { psiF: own(tune, 'psiF', set.psi[0]), psiR: own(tune, 'psiR', set.psi[1]), sprF: own(tune, 'sprF', rate[0]), sprR: own(tune, 'sprR', rate[1]), arbF: own(tune, 'arbF', bar[0]), arbR: own(tune, 'arbR', bar[1]), lockP: own(tune, 'lockP', d.power), lockC: own(tune, 'lockC', d.coast), preload: own(tune, 'preload', d.preload), camF: own(tune, 'camF', set.camber[0]), camR: set.beam ? 0 : own(tune, 'camR', set.camber[1]), cast: own(tune, 'cast', casterOf(set)), dmpF: own(tune, 'dmpF', usual), dmpR: own(tune, 'dmpR', usual) };
   if (!isFree(sim, car)) for (const k in all) all[k] = within(kit, k, all[k], s.bar[k === 'arbF' ? 0 : 1] / DEG / LBFT);
   return all;
 }
 
+/** How the wheels stand and what is in the tyres, for the picture: { camber: [front, rear], caster } in degrees, psi: [front, rear]. */
+export function standsOf(sim, car) {
+  const t = setupOf(sim, car, tuneIn(sim, car), v27DriveOf(sim, car));
+  return { camber: [t.camF, t.camR], caster: t.cast, psi: [t.psiF, t.psiR] };
+}
+
 const round = (v, step) => Math.round(v / step) * step;
-/** The sliders of this car, like those of PARAM_DEFS, but for the help, which is in ui/setup-help.js. */
+/** The sliders of this car, like those of PARAM_DEFS (easy: how far the simple set-up goes), but for the help, which is in ui/setup-help.js. */
 export function setupDefs(sim, car, drive) {
-  const { sprF, sprR, arbF, arbR } = setupOf(sim, car, {}, drive), { psi, camber, beam } = setOf(car), fine = Math.max(sprF, sprR) > 400 ? 10 : 5, most = round(2 * Math.max(arbF, arbR), 50);
-  const air = v => ({ min: round(v * 0.65, 1), max: round(v * 1.4, 1), step: 0.5, unit: ' psi' }); // the tyre was measured within 15% of its usual pressure: further away than this nobody knows
-  const spring = v => ({ min: round(v * 0.5, fine), max: round(v * 2, fine), step: fine, unit: ' lb/in' }), bar = { min: 0, max: most, step: most > 1000 ? 20 : 10, unit: ' lb-ft/\u00b0' }, lock = { min: 0, max: 1, step: 0.05, f: 100, dstep: 5, unit: '%' }, tip = { min: -5, max: 1, step: 0.1, unit: '\u00b0' }, shock = { min: 0.1, max: 1, step: 0.05, f: 100, dstep: 5, unit: '%' };
+  const { sprF, sprR, arbF, arbR } = setupOf(sim, car, {}, drive), { beam } = setOf(car), fine = Math.max(sprF, sprR) > 400 ? 10 : 5, most = round(2 * Math.max(arbF, arbR), 50);
+  const air = { min: 6, max: 60, step: 0.5, unit: ' psi' }; // from what the strongest drift cars run behind to what slow ones do
+  const spring = v => ({ min: round(v * 0.5, fine), max: round(v * 2, fine), step: fine, unit: ' lb/in' }), bar = { min: 0, max: most, step: most > 1000 ? 20 : 10, unit: ' lb-ft/\u00b0' }, lock = { min: 0, max: 1, step: 0.05, f: 100, dstep: 5, unit: '%' }, tip = { min: -10, max: 5, step: 0.1, unit: '\u00b0', easy: [-4, 1] }, shock = { min: 0.1, max: 1, step: 0.05, f: 100, dstep: 5, unit: '%' };
   const { dirt } = placeOf(sim), kit = kitOf(sim, car), own = factory(sim, car, drive).bar.map(k => k / DEG / LBFT), free = isFree(sim, car);
   const allowed = d => { // the holes of a roll bar and the travel of a camber plate
     const [min, max] = [-1e6, 1e6].map(v => within(kit, d.k, v, own[d.k === 'arbF' ? 0 : 1])), step = d.k.startsWith('arb') ? 5 : d.step;
     return free || max === 1e6 ? d : { ...d, step, min: Math.floor(min / step + 1e-6) * step, max: Math.ceil(max / step - 1e-6) * step }; // so that the car's own value stays within
   };
   return [
-    { k: 'psiF', label: 'Tyre pressure, front', ...air(psi[0]) },
-    { k: 'psiR', label: 'Tyre pressure, rear', ...air(psi[1]) },
+    { k: 'psiF', label: 'Tyre pressure, front', ...air },
+    { k: 'psiR', label: 'Tyre pressure, rear', ...air },
     { k: 'camF', label: 'Camber, front', ...tip },
     !beam && { k: 'camR', label: 'Camber, rear', ...tip },
-  ].filter(d => d && !dirt).concat([ // of loose ground no figures were found for pressure and camber
+    { k: 'cast', label: 'Caster', min: 0, max: 12, step: 0.1, unit: '\u00b0' },
+  ].filter(d => d && !dirt).concat([ // of loose ground no figures were found for pressure, camber and caster
     { k: 'sprF', label: 'Front springs', ...spring(sprF) },
     { k: 'sprR', label: 'Rear springs', ...spring(sprR) },
     { k: 'arbF', label: 'Front roll bar', ...bar },
@@ -170,15 +192,29 @@ export const setupTune = tune => Object.fromEntries(SETUP_KEYS.map(k => [k, own(
 /** Which of DIFFS these numbers are, or ''. */
 export const diffOf = ({ lockP, lockC, preload }) => Object.keys(DIFFS).find(k => Math.abs(DIFFS[k].power - lockP) + Math.abs(DIFFS[k].coast - lockC) < 0.005 && Math.abs(DIFFS[k].preload - preload) < 0.5) || '';
 
+/**
+ * What camber and caster make of a front wheel's grip, turned by the steering. side: 1 for the outer wheel, -1 for the inner one, as seen from where it pushes. out: how far the body tips it the other way, rad. x: load, see leaning(). sin, cos: of the steering, more than 0 towards where it pushes.
+ * The car as it comes keeps the grip of its road test at every steering angle, which was measured with its caster: only what another setting changes counts.
+ */
+function steered({ camber, caster, was }, side, out, x, sin, cos) {
+  const usual = leaning(side * was.camber - out, x);
+  if (camber === was.camber && caster === was.caster) return usual;
+  const at = a => leaning(side * (a.camber - CASTER.king * (1 - cos)) + a.caster * sin - out, x);
+  return usual * at({ camber, caster }) / at(was);
+}
+/** How much of a slide the front wheels follow by themselves, with the car's caster. help: the share they follow as the car comes. The lever that turns them is longer or shorter, what holds them back stays. */
+export const follows = ({ turns }, help) => { const by = trail(turns.caster) / trail(turns.was.caster); return by === 1 ? help : help * by / (help * by + 1 - help); };
+
 /** A steady bend of a g. move: from the inner to the outer wheel of each axle, N. tilt: of the body, rad. */
 function leanOn({ spring, bar, m, g, front }, a) {
   const k = [spring[0] + bar[0], spring[1] + bar[1]], whole = m * G * asTested(a) * g.h, body = whole * (1 - CHASSIS.arms), tilt = body / Math.max(k[0] + k[1] - m * G * g.h * (1 - CHASSIS.arms), 1);
   return { tilt, move: [0, 1].map(i => (k[i] * tilt + whole * CHASSIS.arms * (i ? 1 - front : front)) / g.tw) };
 }
 /** Newtons that count for grip on an axle that carries all, with move of it going from one wheel to the other and the body leaning by tilt. */
-function pair({ wheel, air, camber, tips }, i, move, all, tilt) {
-  const d = Math.min(move, all / 2 * 0.98), out = tilt * tips[i], one = (N, lean) => N * (N / wheel[i]) ** -CHASSIS.sense * aside(air[i], N / wheel[i]) * leaning(lean, N / wheel[i]);
-  return one(all / 2 - d, -camber[i] - out) + one(all / 2 + d, camber[i] - out);
+function pair(ch, i, move, all, tilt) {
+  const { wheel, air, camber, tips } = ch;
+  const d = Math.min(move, all / 2 * 0.98), out = tilt * tips[i], one = (N, side) => N * (N / wheel[i]) ** -CHASSIS.sense * aside(air[i], N / wheel[i]) * (i ? leaning(side * camber[i] - out, N / wheel[i]) : steered(ch.turns, side, out, N / wheel[i], Math.sin(CASTER.turned), Math.cos(CASTER.turned)));
+  return one(all / 2 - d, -1) + one(all / 2 + d, 1);
 }
 
 /** Springs, bars, tyre pressures and differential of the car in this run, with the player's tune. */
@@ -189,10 +225,10 @@ export function chassisOf(sim, c, car, g) {
   const { wide } = P.size || AS_SOLD; // a wider tyre carries the same load as a usual one carries less: that much further it is from its limit
   const diff = { power: t.lockP, coast: t.lockC, preload: t.preload }, air = [t.psiF / set.psi[0], t.psiR / set.psi[1]];
   const made = {
-    car, m, g, front, h: g.h, soft: P.softD, drive: P.drive, kit: P.kit, size: P.size, gm: c.gm, track: c.track, tune: Object.fromEntries(SETUP_KEYS.map(k => [k, P[k]])), wheel: s.wheel.map((N, i) => N * wide[i]), holds: wide.map(w => w ** CHASSIS.sense), cost: s.cost, air, camber: turned([t.camF, t.camR]), tips: tipsOf(set), inert: CHASSIS.body * m * g.tw ** 2,
+    car, m, g, front, h: g.h, soft: P.softD, drive: P.drive, kit: P.kit, size: P.size, gm: c.gm, track: c.track, tune: Object.fromEntries(SETUP_KEYS.map(k => [k, P[k]])), wheel: s.wheel.map((N, i) => N * wide[i]), holds: wide.map(w => w ** CHASSIS.sense), cost: s.cost, air, camber: turned([t.camF, t.camR]), turns: axis(set, t.camF, t.cast), tips: tipsOf(set), inert: CHASSIS.body * m * g.tw ** 2,
     diff: [P.drive === 'fwd' ? diff : frontFor(car, place), diff].map(d => ({ ...d, preload: d.preload / (WR * V4PU) })), // N at the treads
     spring: [t.sprF, t.sprR].map(k => k * LBIN * s.tw ** 2 / 2), bar: [t.arbF, t.arbR].map(k => k * LBFT * DEG),
-    along: air.map((r, i) => (1 + AIR.along[0] * (r - 1) + AIR.along[1] * (r - 1) ** 2) * edge([t.camF, t.camR][i]) / edge(set.camber[i])), firm: air.map(r => 1 + AIR.firm * clamp(r - 1, -AIR.upTo, AIR.upTo)), rolls: (front * air[0] ** AIR.rolls + (1 - front) * air[1] ** AIR.rolls) * (P.kit?.rolls || 1),
+    along: air.map((r, i) => pulls(r) * edge([t.camF, t.camR][i]) / edge(set.camber[i])), firm: air.map(r => 1 + AIR.firm * clamp(r - 1, -1, AIR.upTo)), rolls: (front * air[0] ** AIR.rolls + (1 - front) * air[1] ** AIR.rolls) * (P.kit?.rolls || 1),
   };
   const critical = 2 * Math.sqrt(firmness(s) * made.inert), shocks = [t.dmpF, t.dmpR]; // the shocks stay the same when springs and bars change
   made.damp = shocks.map((d, i) => d * critical * s.spring[i] / (s.spring[0] + s.spring[1]));
@@ -232,5 +268,8 @@ export function leanStep(ch, S, ay, h) {
 export const gripFor = (ch, i, N, air) => Math.max(N / (ch.wheel[i > 1 ? 1 : 0] * air), 0.05) ** -CHASSIS.sense;
 /** What its pressure makes of that in bends. */
 export const pressFor = (ch, i, N, air) => aside(ch.air[i > 1 ? 1 : 0], Math.max(N / (ch.wheel[i > 1 ? 1 : 0] * air), 0.05));
-/** What camber and the lean of the body make of a wheel's grip in a bend. way: 1 when the tyre pushes to the right, -1 to the left. tilt: of the body, more than 0 to the left. */
-export const camberFor = (ch, i, N, air, tilt, way) => { const e = i > 1 ? 1 : 0; return leaning(way * ((i % 2 ? 1 : -1) * ch.camber[e] - ch.tips[e] * tilt), Math.max(N / (ch.wheel[e] * air), 0.05)); };
+/** What camber, caster and the lean of the body make of a wheel's grip in a bend. way: 1 when the tyre pushes to the right, -1 to the left. tilt: of the body, more than 0 to the left. sin, cos: of the steering, more than 0 to the right. */
+export function camberFor(ch, i, N, air, tilt, way, sin = 0, cos = 1) {
+  const e = i > 1 ? 1 : 0, side = i % 2 ? way : -way, out = way * ch.tips[e] * tilt, x = Math.max(N / (ch.wheel[e] * air), 0.05);
+  return e ? leaning(side * ch.camber[1] - out, x) : steered(ch.turns, side, out, x, way * sin, cos);
+}

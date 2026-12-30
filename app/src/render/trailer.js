@@ -50,7 +50,7 @@ export function createTrailer(light) {
         key = now; o = layout(on, truck.id);
         car = createCar(trailerModel(truck, o), kinds);
       }
-      car.dress({ ...looks, extras: UNFOLDS, ride: 0, builtin: false, clearGlass: false });
+      car.dress({ ...looks, extras: UNFOLDS, ride: 0, stands: null, builtin: false, clearGlass: false });
       return fresh;
     },
     /** After each step. t: the trailer's body, from createCrawler(), or nothing. Its pose goes into the truck's, as tow. */
