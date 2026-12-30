@@ -38,6 +38,7 @@ import { createTrack, trackMaterials } from './world/track.js';
 import { createStillShade } from './world/still-shade.js';
 import { createPoleLight } from './world/pole-light.js';
 import { createWornRoad } from './world/worn-road.js';
+import { createPeopleDoor } from './people/door.js';
 import { AIR, METRE, mistOf, reliefOf } from './world/air.js';
 import { CAR_SUN } from './world/canopy.js';
 import { lampPower, skyFor } from './world/weather.js';
@@ -46,12 +47,12 @@ import { createWildDoor } from './wildlife/door.js';
 
 /** scenery: from loadScenery(). */
 export function createStage(canvas, scenery) {
-  const renderer = createRenderer(canvas), rain = createRain(canvas), surfaces = createSurfaces(), materials = trackMaterials(surfaces, scenery);
+  const renderer = createRenderer(canvas), rain = createRain(canvas), surfaces = createSurfaces();
   const cover = createCover(), leaves = createLeaves(), marks = createMarks(), earth = createEarth(surfaces.ruts, cover), smoke = createSmoke(cover), kinds = carMaterials(null, true), life = createLife(surfaces.shape), cockpit = createCockpit(renderer.cabin, undefined, cabinFiles), stance = createStance(), contact = createContact(), flex = createFlex(), rubber = createRubber(marks.add), guide = createGuideLine(), towing = createTowing(), towed = createContact(), dust = createBlowingDust(), hollows = createHollows(surfaces, SOIL_LOOKS, soilShown);
   const sceneShade = createStillShade(renderer.gl), poles = createPoleLight(), worn = createWornRoad(renderer.gl);
   let begin; // called with the first picture
   let drawn = 0, gathered = false, mirrored = () => {}; // pictures since the light has changed
-  const afterFirst = new Promise(done => { begin = () => setTimeout(done, 600); }), wild = createWildDoor(surfaces, afterFirst);
+  const afterFirst = new Promise(done => { begin = () => setTimeout(done, 600); }), wild = createWildDoor(surfaces, afterFirst), materials = trackMaterials(surfaces, scenery, createPeopleDoor(surfaces, renderer, afterFirst, isPhone(window)));
   let rope, car, camped = 0, shown, feet = feetOf(), track, hills, river, lamps = 0, place, photographed, weatherNow = {}, wet = false, inside = false, ago = 0, gone = 0; // gone: units driven, for the streaks of speed
   renderer.early = (gl, camera, width, height) => { hollows.prepare(gl, camera); cover.prepare(gl, camera, renderer.scene.children.filter(o => o.isGroup && o !== track.group && o !== river?.group), !inside && smoke.count > 0, width, height); };
   canvas.addEventListener('webglcontextlost', surfaces.photos.lost);

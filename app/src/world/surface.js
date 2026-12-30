@@ -12,7 +12,6 @@ import { HOLLOW, HOLLOW_CUT, HOLLOW_HEAD, HOLLOW_LOOK, HOLLOW_MOVE } from './hol
 import { createPhotos } from './photos.js';
 import { WET, WET_HEAD, WET_LOOK } from './wet.js';
 import { PHOTO_HEAD, PHOTO_LOOK, PHOTO_NORMAL } from './photo-shader.js';
-import { PERSON, PERSON_MOVES } from './person-shader.js';
 import { TRAIL_LOOK } from './trail-marks.js';
 import { TREE_GLOW, TREE_HEAD, TREE_LOOK, TREE_MOVE, TREE_NORMAL } from './tree-shader.js';
 
@@ -34,14 +33,10 @@ float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 float lines(float v, float width) { float w = fwidth(v), d = abs(fract(v - 0.5) - 0.5); return (1.0 - smoothstep(width, width + w * 1.5, d)) * (1.0 - smoothstep(0.25, 0.6, w)); }
 float dots() { return fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5); }
 ${CANOPY_HEAD}${AIR_HEAD}${STILL_HEAD}${POLES_HEAD}${WORN_HEAD}`;
-// What moves: spectators, see person-shader.js; trees sway; flag cloth ripples from its pole.
+// What moves: trees sway; flag cloth ripples from its pole.
 const MOVE = `#include <begin_vertex>
 vFlash = 0.0;
-#ifdef PEOPLE
- transformed = personAt;
- vTint = vec4(personColour * 255.0, 0.0); vTrail = 0.0;
- vFlash = personFlash;
-#elif defined(USE_MAP)
+#ifdef USE_MAP
  if (phase > 0.5) { float out1 = phase > 1.0 ? phase - 1.0 : uv.x; transformed += normal * sin(uTime * 6.0 - out1 * 9.0 + position.y * 0.05) * 2.6 * out1; } // phase: 1, or for a flag whose picture is part of a bigger one 1 to 2, how far from its pole
 #else
  vTint = tint; vTrail = abs(tint.w - 11.0) < 0.5 ? phase * 127.0 : 0.0;
@@ -281,13 +276,12 @@ export function createSurfaces({ cabin } = {}) {
   };
   const hollow = { uSoft: { value: null }, uTopShape: { value: null }, uTopLook: { value: null }, uSoftAt: { value: new Vector3() }, uTopAt: { value: new Vector3() }, uTopPlane: { value: new Vector3() }, uEarths: { value: Array.from({ length: 11 }, () => new Vector4()) } };
   const mouths = { uMouthAt: { value: [new Vector4(), new Vector4()] }, uMouthIn: { value: [new Vector4(), new Vector4()] } }, deep = { value: 0 };
-  const make = (map, people, still, ruts, soft) => { // still: 'LAND' and maybe 'SOLID', for land.js. soft: 'ground' that can have holes, or the 'net' in them
+  const make = (map, still, ruts, soft) => { // still: 'LAND' and maybe 'SOLID', for land.js. soft: 'ground' that can have holes, or the 'net' in them
     const m = new MeshStandardMaterial({ map: map || null, side: DoubleSide, shadowSide: DoubleSide, roughness: 0.85 });
     m.onBeforeCompile = shader => {
-      Object.assign(shader.uniforms, uniforms, STILL, people, ruts && { uSoftAt: hollow.uSoftAt }, soft && hollow);
+      Object.assign(shader.uniforms, uniforms, STILL, ruts && { uSoftAt: hollow.uSoftAt }, soft && hollow);
       shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vPlace; varying float vFlash; uniform float uTime, uMood, uPace, uRise; uniform vec3 uCar;\n#ifndef USE_MAP\nvarying vec4 vTint; varying float vTrail;\n#endif\n#ifdef PEOPLE\n' + PERSON + '\n#else\nattribute float phase;\n#ifndef USE_MAP\nattribute vec4 tint;\n#endif\n#endif')
-        .replace('#include <beginnormal_vertex>', PERSON_MOVES)
+        .replace('#include <common>', '#include <common>\nvarying vec3 vPlace; varying float vFlash; uniform float uTime, uMood, uPace, uRise; uniform vec3 uCar;\n#ifndef USE_MAP\nvarying vec4 vTint; varying float vTrail; attribute vec4 tint;\n#endif\nattribute float phase;')
         .replace('#include <begin_vertex>', MOVE)
         .replace('#include <fog_vertex>', `#include <fog_vertex>
 vec4 place = vec4(transformed, 1.0);
@@ -342,7 +336,6 @@ vPlace = (modelMatrix * place).xyz;`);
       };
       m.defines.SOLID = '';
     }
-    if (people) m.defines.PEOPLE = '';
     for (const d of still || []) m.defines[d] = '';
     m.customProgramCacheKey = () => (ruts ? 'ruts' : soft || 'surface');
     return m;
@@ -365,20 +358,35 @@ vPlace = (modelMatrix * place).xyz;`);
     m.customProgramCacheKey = () => 'trees';
     return m;
   }
+  /** For people/crowd.js and cards.js. code: people/shader.js and its uniforms; key: a name of its own for other code, place: where a point is on the track, soft: with shade that is seen through, flat: only the colours, for the pictures of cards.js. */
+  function people({ key = 'people', place = '(batchingMatrix * vec4(transformed, 1.0)).xyz', soft = false, flat = false, ...code }) {
+    const m = new MeshLambertMaterial({ side: DoubleSide, transparent: soft });
+    m.onBeforeCompile = shader => {
+      Object.assign(shader.uniforms, uniforms, code.uniforms);
+      shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPlace; varying float vFlash; uniform float uTime, uMood, uPace; uniform vec3 uCar, uSunWay;' + code.HEAD)
+        .replace('#include <beginnormal_vertex>', code.MOVES).replace('#include <begin_vertex>', 'vec3 transformed = personAt; vFlash = personFlash;')
+        .replace('#include <fog_vertex>', '#include <fog_vertex>\nvPlace = ' + place + ';');
+      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\n#define USE_MAP\n' + HEAD + '#undef USE_MAP\n' + code.LOOK)
+        .replace('#include <color_fragment>', code.COLOUR).replace('#include <normal_fragment_begin>', code.NORMAL).replace('#include <opaque_fragment>', flat ? 'gl_FragColor = vec4(sqrt(max(diffuseColor.rgb * (0.7 + 0.3 * max(dot(normal, vec3(0.0, 0.6, 0.8)), 0.0)), 0.0)), 1.0);' : LIGHT.replace('outgoingLight *= 1.0 - 0.16 * deepShade;', '').replace('#ifndef USE_MAP', '#if 0').replace('outgoingLight += vFlash;', 'outgoingLight += vFlash * uNight;') + '#include <opaque_fragment>')
+        .replace('#include <fog_fragment>', HAZE);
+      throughCanopy(shader, ShaderChunk.lights_fragment_begin, 'sunThrough(vPlace, 0.0, true) * underClouds(vPlace)');
+    };
+    m.customProgramCacheKey = () => key;
+    return m;
+  }
   return {
     trees, photos, shape: make(),
     /** Where the headlights shine, for lamp-light.js. */
     beam: { uLamp: uniforms.uLamp, uLampAt: uniforms.uLampAt, uLampTo: uniforms.uLampTo },
-    land: make(null, null, ['LAND', 'SOLID']), holes: make(null, null, ['LAND']),
-    softLand: make(null, null, ['LAND', 'SOLID'], false, 'ground'), softHoles: make(null, null, ['LAND'], false, 'ground'), // the same for dirt tracks
-    ruts: make(null, null, null, true), // for render/earth.js
+    land: make(null, ['LAND', 'SOLID']), holes: make(null, ['LAND']),
+    softLand: make(null, ['LAND', 'SOLID'], false, 'ground'), softHoles: make(null, ['LAND'], false, 'ground'), // the same for dirt tracks
+    ruts: make(null, null, true), // for render/earth.js
     /** For the Endless Rockies: the inside of its caves, and a hillside with holes where they begin. */
-    get caves() { return this.dug ||= { cave: make(null, null, ['LAND', 'CAVE']), hill: make(null, null, ['LAND', 'MOUTHS'], false, 'ground'), mouths, deep }; },
+    get caves() { return this.dug ||= { cave: make(null, ['LAND', 'CAVE']), hill: make(null, ['LAND', 'MOUTHS'], false, 'ground'), mouths, deep }; },
     rise: uniforms.uRise,
-    net: make(null, null, null, false, 'net'), hollow, // for render/hollows.js
+    net: make(null, null, false, 'net'), hollow, // for render/hollows.js
     picture: texture => make(texture),
-    /** For spectators: { uMotion, uWho }, see render/spectators.js. */
-    people: textures => make(null, textures),
+    people,
     light(sky, wet) { uniforms.uSkyLight.value.set(...sky.ambSky); uniforms.uGroundLight.value.set(...sky.ambGnd); uniforms.uWet.value = wet; uniforms.uNight.value = Math.min(1, Math.max(0, 1.64 - 4 * sky.ambSky[1])); },
     /** power 0 to 1, from the car's nose. size: { len, wid } of the car. bar: with a light bar on the roof. tow: a trailer behind it, { x, y, a, len, wid } from its rear bumper. */
     lamps(power, pose, length, size, braking, bar, tow) {

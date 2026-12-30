@@ -101,7 +101,8 @@ async function skidPad() {
   check('live save unchanged, new save written', kept[0] === live && kept[1] === 4321, kept[1]);
   // Changing track leaves nothing behind. Two rounds first, so that everything shared has been loaded.
   const memory = await page.evaluate(async () => {
-    const go = track => game.open({ car: 'mustang', track, mode: 'drift', weather: { sky: 'clear', tod: 'day' } }).then(() => { game.pause(true); return game.look(0.1); });
+    const people = async () => { while (!game.stage.track.people.crowd) await new Promise(done => setTimeout(done, 50)); }; // they come after the track
+    const go = track => game.open({ car: 'mustang', track, mode: 'drift', weather: { sky: 'clear', tod: 'day' } }).then(() => { game.pause(true); return people(); }).then(() => game.look(0.1));
     const first = [];
     for (const t of ['fair', 'depot']) first.push(await go(t));
     let last;
@@ -426,7 +427,8 @@ async function races() {
   const next = await page.waitForFunction(() => game.sim.state.track !== 'fair' && game.sim.mode === 'play' && !game.paused, null, { timeout: 20000 }).then(() => page.evaluate(() => [game.sim.state.track, game.sim.state.gm, game.sim.state.bots.length].join()), () => 'nothing');
   check('a race ends with results and goes on to the next track', rows >= 4 && next === 'depot,race,3', `${title}, ${rows} lines, then ${next}`);
   const memory = await page.evaluate(async () => {
-    const go = (track, mode) => game.open({ car: 'mustang', track, mode, weather: { sky: 'clear', tod: 'day' } }).then(() => { game.pause(true); return game.look(0.1); });
+    const people = async () => { while (!game.stage.track.people.crowd) await new Promise(done => setTimeout(done, 50)); }; // they come after the track
+    const go = (track, mode) => game.open({ car: 'mustang', track, mode, weather: { sky: 'clear', tod: 'day' } }).then(() => { game.pause(true); return people(); }).then(() => game.look(0.1));
     const list = [['drag', 'drag'], ['depot', 'tandem'], ['depot', 'race']], round = async () => { let last; for (const [t, m] of list) last = await go(t, m); return last; };
     await round();
     const first = { ...await round() };
