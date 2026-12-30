@@ -1,6 +1,6 @@
 # Tandem: the other car
 
-In Drift, OPPONENTS offers two kinds of run. *Lead car, you chase it*: the other car drives ahead. *Chase car, you lead*: it follows the player as close to the door as it can. The drive mode is `tandem` for both; `save.gm.chased` says which one it is.
+In Drift, OPPONENTS offers two kinds of run. *One, you chase*: the other car drives ahead. *One, you lead*: it follows the player as close to the door as it can. The drive mode is `tandem` for both; `save.gm.chased` says which one it is.
 
 ## Where things are
 
@@ -38,7 +38,7 @@ It has the player's car, tires, engine, gears, weight and drive (`physics/drivet
 - **Braking**: at most 95% of the grip that cornering leaves, √(1 − (across / most)²).
 - **Time**: a tire needs 0.09 s for its force, the driver 0.22 s from no gas to full gas or to the brake, the clutch 0.4 s to take up a start. The nose turns no harder than the front tires can push on the wheelbase: μ·g / L.
 
-All of it follows from μ, so other tires, rain or another car change launch, corners, braking points and the gaps of the chase car by themselves. Tested with today's grip and with 55% of it.
+μ comes from `slideGrip()`, what the tires push along the road from `pushShare()`, both in `physics/tyres-sim.js`. All of it follows from μ, so other tires, rain or another car change launch, corners, braking points and the gaps of the chase car by themselves. Tested with today's grip, with 55% of it, and with each car's real skidpad grip (the trial of `claude/project-thread-877kah`: 0 of 26 runs with a touch as lead, 1 of 26 behind a steady player, at 3 mph).
 
 **Speed on the line** (`speeds()`): in each place √(most across / curvature), no quicker than the nose can swing (2.4 radians a second), then backwards with the brakes and forwards with the push that is left.
 

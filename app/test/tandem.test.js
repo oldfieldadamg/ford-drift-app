@@ -26,7 +26,7 @@ test('the lead car starts from a standstill as the same car does with a player i
 
 test('a car with less power starts slower', () => {
   const slow = tandemRun({ track: 'tsukuba', car: 'toyota_ae86_trueno', secs: 9 }).bot, quick = tandemRun({ track: 'tsukuba', secs: 9 }).bot;
-  assert.ok(slow[60] > quick[60] + 1, `AE86 ${slow[60]?.toFixed(1)} s, Mustang ${quick[60]?.toFixed(1)} s to 60 mph`);
+  assert.ok((slow[60] ?? Infinity) > quick[60] + 1, `AE86 ${slow[60]?.toFixed(1)} s, Mustang ${quick[60]?.toFixed(1)} s to 60 mph`);
 });
 
 test('both cars stand on the line of the course, about 8 m from bumper to bumper', () => {
