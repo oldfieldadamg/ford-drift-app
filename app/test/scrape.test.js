@@ -8,7 +8,7 @@ import { SOILS, groundAt } from '../src/physics/soil.js';
 import { terrainAt } from '../src/physics/terrain.js';
 import { createBlowingDust } from '../src/render/blowing-dust.js';
 import { createEarth } from '../src/render/earth.js';
-import { createSmoke } from '../src/render/effects.js';
+import { createSmoke } from '../src/render/smoke.js';
 import { data } from './load.js';
 
 const DT = 1 / 120, M = 1 / (0.22 * 0.44704), RAPTOR = 'f150_raptor_r';

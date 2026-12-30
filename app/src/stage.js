@@ -17,7 +17,7 @@ import { DRAWN, createContact } from './render/contact.js';
 import { createCover } from './render/cover.js';
 import { createEarth } from './render/earth.js';
 import { createHollows } from './render/hollows.js';
-import { createMarks, createSmoke } from './render/effects.js';
+import { createMarks } from './render/effects.js';
 import { createGuideLine } from './render/guide.js';
 import { createLife } from './render/life.js';
 import { carMaterials } from './render/materials.js';
@@ -26,6 +26,7 @@ import { createRain } from './render/rain.js';
 import { createRenderer } from './render/renderer.js';
 import { createFlex } from './render/flex.js';
 import { createRubber } from './render/rubber.js';
+import { createSmoke } from './render/smoke.js';
 import { createStance, feetOf } from './render/stance.js';
 import { createTowing } from './render/towing.js';
 import { createWater } from './world/build/door.js';
@@ -53,10 +54,11 @@ export function createStage(canvas, scenery) {
   let begin; // called with the first picture
   let drawn = 0, gathered = false, mirrored = () => {}; // pictures since the light has changed
   const afterFirst = new Promise(done => { begin = () => setTimeout(done, 600); }), wild = createWildDoor(surfaces, afterFirst), materials = trackMaterials(surfaces, scenery, createPeopleDoor(surfaces, renderer, afterFirst, isPhone(window)));
+  afterFirst.then(() => smoke.paint());
   let rope, car, camped = 0, shown, feet = feetOf(), track, hills, river, lamps = 0, place, photographed, weatherNow = {}, wet = false, inside = false, ago = 0, gone = 0; // gone: units driven, for the streaks of speed
   renderer.early = (gl, camera, width, height) => { hollows.prepare(gl, camera); cover.prepare(gl, camera, renderer.scene.children.filter(o => o.isGroup && o !== track.group && o !== river?.group), !inside && smoke.count > 0, width, height); };
   canvas.addEventListener('webglcontextlost', surfaces.photos.lost);
-  renderer.scene.add(marks.mesh, leaves.mesh, hollows.mesh, ...earth.meshes, smoke.mesh, life.mesh, guide.mesh);
+  renderer.scene.add(marks.mesh, leaves.mesh, hollows.mesh, ...earth.meshes, smoke.shade, smoke.mesh, life.mesh, guide.mesh);
   let tall, room, outside; // tall: height of the car. room: the shop, while the car stands in it. outside: { sky, env, wet } of the track
   /** The light on the car. */
   function shine({ sky, env, wet, glare }) { kinds.setEnv(env, glare, !!room); surfaces.light(sky, wet ? 1 : 0); kinds.grime.light(sky); towing.shine({ env, glare, sky, indoors: !!room }); }
@@ -88,7 +90,7 @@ export function createStage(canvas, scenery) {
     get hills() { return hills; }, // for the camera
     spot: () => renderer.spot(tall), // for what the HUD shows at the car
     get car() { return car; }, get trailer() { return towing.now; }, get tail() { return towing.tail; }, get shownLen() { return shown.meta.dims.len; }, // tail: x of the trailer's back in the truck's model
-    get cockpit() { return cockpit.now; }, life, wild, // for the checks
+    get cockpit() { return cockpit.now; }, life, wild, smoke, // for the checks
     get track() { return track; }, get land() { return track.land; }, get crowd() { return track.crowd; }, // [[x, y]] where people stand
     /** key: track id. Returns the reflections, which the other cars need too. */
     setTrack(sim, key, weather, zones, world) {
@@ -180,9 +182,10 @@ export function createStage(canvas, scenery) {
     /** pose: what readPose() just read. Puts the car's wheels on hills and ramps. dt: since the step before; leave it out for a car that stands. */
     settle(sim, pose, dt) {
       stance.settle(pose, sim.state, sim.track, feet, dt ?? 1);
-      contact.settle(pose, sim.state, sim.track, car?.feet, track?.land, dt);
+      const under = sim.state.feet = car?.feet; // for the marks that its tyres leave
+      contact.settle(pose, sim.state, sim.track, under, track?.land, dt);
       towing.settle(pose, sim.state, sim.track, towed, track?.land, dt);
-      if (dt) rubber.lay(pose, sim.state, sim.track, shown?.meta.wheels, car?.tyres);
+      if (dt) rubber.lay(pose, sim.state, sim.track, under);
       return flex.settle(sim, pose, car?.tyres, dt);
     },
     /** After each step of the physics. */
@@ -209,7 +212,7 @@ export function createStage(canvas, scenery) {
       renderer.mirror = wet && opts.puddles !== false && opts.detail !== false;
       guide.update(sim, still || view.plain || sim.track.course || sim.track.cruise ? 'off' : opts.line || 'full');
       const dry = !still && !wet && !sim.as48 && (sim.track.surf === 'dirt' || !!sim.track.rocks);
-      smoke.update(state.parts, dust.update(sim, dt, dry && opts.ambience !== false));
+      smoke.update(state.parts, dust.update(sim, dt, dry && opts.ambience !== false), view);
       earth.update(clockOf(state));
       river?.update(state, pose, shown?.meta.dims, dt);
       const deep = opts.deepRuts !== false && (sim.track.surf === 'dirt' || !!sim.track.rocks);
@@ -235,7 +238,7 @@ export function createStage(canvas, scenery) {
       begin();
       if (renderer.clouds && !gathered && (still || state.cd > 0)) { gathered = true; drawn = Math.min(drawn, 1); } // the first time they come a little later than the track: the cars mirror them too
       if (++drawn === 3 && opts.detail !== false) { // the shadows are there, and the player still waits for the start
-        const env = renderer.lookAround([pose.x, pose.z, pose.y], renderer.scene.children.filter(o => o.isGroup && o !== track.group && o !== river?.group || o === smoke.mesh || o === marks.mesh));
+        const env = renderer.lookAround([pose.x, pose.z, pose.y], renderer.scene.children.filter(o => o.isGroup && o !== track.group && o !== river?.group || o === smoke.mesh || o === smoke.shade || o === marks.mesh));
         if (env) { outside.env = env; kinds.setEnv(env); towing.shine({ env }); mirrored(env); }
       }
       renderer.draw(view, [pose.x, pose.z, pose.y], inside && { ...cockpit.draw(state, pose, view, { engine: { rpm: sound.revs.rpm, red: sound.revs.engine.red }, mirrors: opts.mirrors !== false, aspect: renderer.aspect }, dt), thin: on => { track.thin(on); hollows.thin(on); guide.hide(on); } });
