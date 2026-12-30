@@ -27,8 +27,8 @@ test('never green for both ways of a crossing, and red for all between them', ()
 });
 
 test('who drives 45 mph from a green light finds the others green, in both directions', () => {
-  const stops = signals.flatMap((j, i) => j.main.map(m => [m.at, i])).sort((a, b) => a[0] - b[0]), north = signals.flatMap(j => j.cross).find(c => c.at >= 0 && c.at < 4000).at;
-  assert.equal(stops.length, 11);
+  const stops = signals.flatMap((j, i) => j.main.map(m => [m.at, i])).sort((a, b) => a[0] - b[0]), north = signals.flatMap(j => j.cross).find(c => c.at >= 0 && c.at < 6000).at;
+  assert.equal(stops.length, 17);
   for (const way of [stops.filter(s => s[0] < north), stops.filter(s => s[0] > north)]) for (const late of [15, 30, 42]) for (const [at, i] of way) {
     const t = begins[way[0][1]] + late + (at - way[0][0]) / 20.12;
     assert.equal(lampAt(t - begins[i], 0), 'green', `${late} s after green, light at ${at} m`);
@@ -68,7 +68,7 @@ test('side streets, driveways and lots are asphalt, the median is not', () => {
 test('a drive along the whole loop at 45 mph: always on the road, no lap, no end, and miles at the finish', () => {
   const c = sim.state, n = T.pts.length; let left = 0, t = 0, i = 4, seen = 0;
   assert.equal(c.lap, null);
-  for (; t < 420 && seen < n - 20; t += 1 / 120) {
+  for (; t < 800 && seen < n - 20; t += 1 / 120) {
     const q = roadQuery(null, T, c.x, c.y, Infinity).mi, ahead = (q - i + n) % n; if (ahead < 200) { seen += ahead; i = q; }
     const reach = 60 + c.sp * 0.35, step = T.len / n, look = (q + Math.round(reach / step)) % n, [tx, ty] = T.pts[look], want = Math.atan2(ty - c.y, tx - c.x), turn = Math.atan2(Math.sin(want - c.a), Math.cos(want - c.a));
     let bend = 0; for (let k = 0; k < 500 / step; k += 3) bend = Math.max(bend, Math.abs(T.kap[(q + k) % n]));
@@ -79,8 +79,8 @@ test('a drive along the whole loop at 45 mph: always on the road, no lap, no end
   assert.ok(seen >= n - 20, `came ${(seen / n * long).toFixed()} m in ${t.toFixed()} s`);
   assert.ok(left < 1, `${left} s beside the road`);
   assert.ok(!c.over && c.bots.length === 0);
-  const said = readouts(c, T, null); assert.equal(said.mode.label, 'CRUISE'); assert.match(said.mode.big, /^3\.[2-9] MI$/);
-  const save = {}, end = endRun(c, T, save, true); assert.equal(end.title, 'END OF THE CRUISE'); assert.ok(save.credits > 300);
+  const said = readouts(c, T, null); assert.equal(said.mode.label, 'CRUISE'); assert.match(said.mode.big, /^5\.[5-9] MI$/);
+  const save = {}, end = endRun(c, T, save, true); assert.equal(end.title, 'END OF THE CRUISE'); assert.ok(save.credits > 500);
 });
 
 test('Cruise is a game type of its own with only this street', () => {

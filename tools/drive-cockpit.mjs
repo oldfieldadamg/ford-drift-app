@@ -60,13 +60,13 @@ export async function cockpitChecks({ newPage, origin, check, shots }) {
 
   /** The dials in a car's own interior, a picture on a model (a made-up square), and the AE86, which has both and mirrors in its own housings. */
   async function gauges() {
-    const { page, problems } = await open('?track=skid&mode=ta&car=ford_mustang_gtd_2025', 480, 270);
+    const { page, problems } = await open('?track=fair&mode=ta&car=ford_mustang_gtd_2025', 480, 270);
     const s = await page.evaluate(async () => {
       game.look(0.1); game.drawOnce(0.1); await game.stage.cockpit.soon; game.drawOnce(0.1);
       const gas = () => ({ steer: 0, throttle: 1, brake: 0, hand: false }), { gauges: g } = game.stage.cockpit, before = g.shown;
       game.sim.state.cd = 0.01;
       await game.advance(2.5, gas);
-      game.drawOnce(0.1);
+      for (let i = 0; i < 4; i++) { await new Promise(done => setTimeout(done, 60)); game.drawOnce(0.1); } // the screen of the car may just have come
       const [, mph] = g.shown.split('|'), real = Math.round(game.sim.state.sp * 0.22);
       const gl = document.querySelector('canvas').getContext('webgl2');
       return { moved: before !== g.shown, mph: +mph, real, there: !!g.mesh.parent, error: gl.getError() };
@@ -161,7 +161,7 @@ export async function cockpitChecks({ newPage, origin, check, shots }) {
   }
 
   const BUDGETS = [['haruna', 'ta'], ['irohadown', 'race'], ['suzuka', 'race'], ['haruna', 'race', 'toyota_ae86_trueno'], ['haruna', 'race', 'f150_raptor_r'], ...DETAILED.map(car => ['haruna', 'race', car]), ['irohaup', 'ta', 'porsche_911_gt3rs_992_2023']];
-  const one = process.argv.find(a => a.startsWith('--car='))?.slice(6), parts = one || process.argv.includes('--only=budget') ? [] : [everyCar, driving, gauges, choosing, alive]; // --only=budget: draws and triangles only, 1 min; --car=id: only this car's, for a slow computer, where four races at once run out of time
-  const jobs = [...parts, ...BUDGETS.filter(b => !one || b[2] === one).map(b => () => budget(...b))];
+  const one = process.argv.find(a => a.startsWith('--car='))?.slice(6), parts = one || process.argv.includes('--only=budget') ? [] : [everyCar, driving, gauges, choosing, alive]; // --only=budget: draws and triangles only, 1 min; --only=dials: only that they move, 20 s; --car=id: only this car's, for a slow computer, where four races at once run out of time
+  const jobs = process.argv.includes('--only=dials') ? [gauges] : [...parts, ...(!one || BUDGETS.some(b => b[2] === one) ? BUDGETS.filter(b => !one || b[2] === one) : [['haruna', 'race', one]]).map(b => () => budget(...b))];
   await Promise.all(Array.from({ length: 4 }, async () => { while (jobs.length) { const job = jobs.shift(); await job().catch(e => check('cockpit', false, e.message)); } }));
 }

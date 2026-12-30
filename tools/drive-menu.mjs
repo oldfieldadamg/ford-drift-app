@@ -57,7 +57,7 @@ const still = () => { game.stage.drawIn = game.stage.draw = () => {}; };
 async function sizes({ newPage, origin, check, shots }) {
   await Promise.all(Object.entries(SIZES).map(async ([name, [width, height]]) => {
     const { page, problems } = await newPage(width, height, name === 'desktop' ? {} : { hasTouch: true, isMobile: true });
-    await page.addInitScript(() => localStorage.setItem('ford_racing_drift_next', JSON.stringify({ seenVer: '6.9', credits: 123456, looks: {}, presets: { mustang: [{ n: 'Custom (Sport / Track 1)', t: {}, ty: 'sport' }] }, best: { 'mustang|fair': 1234567 }, bestT: { 'mustang|haruna': 312.4 } })));
+    await page.addInitScript(() => localStorage.setItem('ford_racing_drift_next', JSON.stringify({ seenVer: '7.0', credits: 123456, looks: {}, presets: { mustang: [{ n: 'Custom (Sport / Track 1)', t: {}, ty: 'sport' }] }, best: { 'mustang|fair': 1234567 }, bestT: { 'mustang|haruna': 312.4 } })));
     await page.goto(`${origin()}#test`);
     await inMenu(page);
     await page.waitForFunction(() => !document.querySelector('dialog[open]'));
@@ -275,7 +275,7 @@ async function byPad({ newPage, origin, check }) {
 /** The start screen: a tap picks a half, another opens it, START on a gamepad drives; both films run, and each half comes back as it was. */
 async function front({ newPage, origin, check }) {
   const { page, problems } = await newPage(844, 390, { hasTouch: true, isMobile: true });
-  await page.addInitScript(() => localStorage.setItem('ford_racing_drift_next', JSON.stringify({ seenVer: '6.9', car: 'ford_gt_2017', track: 'depot', gm: { mode: 'drift' }, sides: { off: { car: 'f150_raptor_r', track: 'offroad', mode: 'race' } } })));
+  await page.addInitScript(() => localStorage.setItem('ford_racing_drift_next', JSON.stringify({ seenVer: '7.0', car: 'ford_gt_2017', track: 'depot', gm: { mode: 'drift' }, sides: { off: { car: 'f150_raptor_r', track: 'offroad', mode: 'race' } } })));
   await page.goto(`${origin()}#test`);
   await inMenu(page, false);
   const now = () => page.evaluate(() => [game.menu.home ? 'home' : 'page', document.querySelector('.start').dataset.side, game.choice.car, game.choice.track].join()), seen = [await now()];

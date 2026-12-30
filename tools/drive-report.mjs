@@ -113,4 +113,9 @@ async function phoneTest(tools) {
 }
 
 /** tools: { newPage, origin, check, shots } from drive-next.mjs. */
-export const reportChecks = tools => Promise.all([fromRun, later, noStart, phoneTest].filter(f => !only || f.name === only).map(f => f(tools).catch(e => tools.check(`report, ${f.name}`, false, e.stack.split('\n').filter((l, i) => !i || l.includes('drive-report')).join(' ')))));
+export async function reportChecks(tools) {
+  const run = f => f(tools).catch(e => tools.check(`report, ${f.name}`, false, e.stack.split('\n').filter((l, i) => !i || l.includes('drive-report')).join(' ')));
+  const parts = [fromRun, later, noStart, phoneTest].filter(f => !only || f.name === only);
+  if (process.argv.includes('--jobs=1')) for (const part of parts) await run(part); // a slow computer cannot drive four games at once
+  else await Promise.all(parts.map(run));
+}

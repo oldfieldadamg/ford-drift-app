@@ -3,7 +3,7 @@
 import { pairs } from '../../physics/circuit.js';
 import { elevAt } from '../../physics/terrain.js';
 import { clamp, mulberry } from '../../physics/util.js';
-import { capBeg, capEnd } from './capture.js';
+import { capBeg, capEnd, parkCar } from './capture.js';
 import { pen, unpack } from './central.js';
 import { SMALL } from './chunks.js';
 import { MeshB } from './mesh.js';
@@ -252,7 +252,7 @@ function loose(X, L, core, rnd) {
   for (const [e, n] of [[13.4, 16.8], [18.2, 17.2], [13.2, 20.4], [18.8, 21], [15.2, -52.4], [20.2, -53.6], [112, -40], [108, -50], [124, -30], [131, -33], [120, -62], [113, -76], [74, 26], [78, 24.4]]) small(e, n, cone, 'small');
   // a light tower on its trailer, the forklift, a basketball hoop
   small(29.6, -42.2, F => { F.block(-0.9, 0.9, -0.5, 0.5, 0.4, 1.35, [0.78, 0.76, 0.7]); F.block(-0.7, 0.2, 0.5, 0.51, 0.6, 1.2, [0.2, 0.2, 0.2]); for (const s of [-1, 1]) F.wheel(0, s * 0.62, 0.33, 0.33, 0.18, s, [0.7, 0.7, 0.7], 12); F.bar([0.9, 0, 0.5], [1.9, 0, 0.45], 0.08, BLACK, PLAIN, 4); F.bar([-0.5, 0, 1.3], [-0.5, 0, 6.6], 0.12, STEEL, METAL, 6); F.bar([-0.5, 0, 6.4], [-0.5, 0, 6.42], 0.4, STEEL, METAL, 6); for (const [u, h] of [[-1.05, 6.35], [0.05, 6.35], [-1.05, 6.8], [0.05, 6.8]]) { F.block(u - 0.3, u + 0.3, -0.08, 0.08, h - 0.16, h + 0.16, [0.25, 0.25, 0.26]); F.block(u - 0.27, u + 0.27, -0.1, -0.08, h - 0.13, h + 0.13, [0.95, 0.93, 0.86], LAMP); } }, 'light', 1.2);
-  { const [x, z] = L(16.2, 24.6), b = capBeg(X); forklift(main, x, z, -1.3); capEnd(X, b, x, z, 'car', -1.3); }
+  { const [x, z] = L(16.2, 24.6), b = capBeg(X); forklift(main, x, z, -1.3); capEnd(X, b, x, z, 'truck', -1.3); }
   small(13.4, -7.8, F => { F.block(-0.5, 0.5, -0.4, 0.4, 0, 0.28, [0.08, 0.08, 0.09]); F.bar([0, 0, 0.2], [0, 0, 3.3], 0.09, BLACK, METAL, 6); F.block(0.32, 0.36, -0.55, 0.55, 2.9, 3.65, [0.8, 0.8, 0.8]); F.block(0.36, 0.37, -0.22, 0.22, 3.02, 3.32, [0.7, 0.1, 0.08], FLAT); F.bar([0, 0, 3.2], [0.33, 0, 3.2], 0.06, BLACK, METAL, 4); for (let k = 0; k < 10; k++) { const a = k * 0.628, b = a + 0.628, Q = t => [0.62 + Math.cos(t) * 0.23, Math.sin(t) * 0.23, 3.05]; F.bar(Q(a), Q(b), 0.022, [0.85, 0.25, 0.05], METAL, 4); const q = Q(a); F.bar(q, [0.62 + (q[0] - 0.62) * 0.55, q[1] * 0.55, 2.66], 0.01, WHITE, PLAIN, 3); } }, 'light', 0);
 }
 
@@ -268,6 +268,6 @@ function crowd(X, L, boxes, rnd) {
 function parked(X, L, rnd) {
   const { T, rec } = X, W = [0.86, 0.86, 0.84], K = [0.05, 0.05, 0.055], R = [0.6, 0.07, 0.07], G = [0.4, 0.41, 0.42], B = [0.07, 0.15, 0.36];
   for (const [id, e, n, deg, colour] of [['bmw_525i_e34_1990', 23, 36.6, 160, K], ['nissan_silvia_s13_1992', 38.4, 32.6, 157, R], ['ford_f100_1970', 45, 29.8, 157, [0.2, 0.32, 0.34]], ['chevrolet_s10_1990', 61, 25.6, 68, K], ['nissan_silvia_s13_1992', 57.6, 27.6, 66, W], ['toyota_ae86_trueno', 53.6, 29.4, 246, W], ['chevrolet_impala_2009', 12, 53.4, 175, K], ['honda_accord_2007', 13, 45, 120, G], ['ford_crown_victoria_2005', -12, 3, 182, K], ['honda_crv_1999', -28, -25, 65, G], ['toyota_corolla_2014', -30, -44, 65, B], ['ford_explorer_2020', -27, -37, 245, W], ['mustang', 74, -13, 68, B], ['bmw_525i_e34_1990', 72.6, -30.6, 80, W], ['ford_f100_1970', 88, -34, 60, R], ['toyota_ae86_trueno_coupe_beams', 94, -45, 64, W], ['nissan_silvia_s13_1992', 82, -52, 63, [0.75, 0.55, 0.06]]]) {
-    const [x, z] = L(e, n), a = -deg * Math.PI / 180; X.parked.push({ id, x, y: z, z: elevAt(T, x, z), a, steer: (rnd() - 0.5) * 0.5, colour }); rec.b.push([x, z, 22, 9.5, -a]);
+    const [x, z] = L(e, n), a = -deg * Math.PI / 180; parkCar(X, { id, x, y: z, z: elevAt(T, x, z), a, steer: (rnd() - 0.5) * 0.5, colour }, 22, 9.5);
   }
 }

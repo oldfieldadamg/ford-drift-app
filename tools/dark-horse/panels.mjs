@@ -104,8 +104,8 @@ export function sheetMaker() {
       quad(mix(a[i], b[i], p), mix(a[j], b[j], p), mix(a[j], b[j], q), mix(a[i], b[i], q), look, n1 && [n1, n2, n2, n1]);
     }
   }
-  /** Six-sided mesh in an outline (convex). cell: [half the width, half the height] of a cell. bar: how wide the metal is. deep: how thick. */
-  function mesh(outline, at, look, { cell: [w, h], bar, deep, skip = () => false }) {
+  /** Six-sided mesh in an outline (convex). cell: [half the width, half the height] of a cell. bar: how wide the metal is. deep: how thick. walls: the look of what is seen inside it. */
+  function mesh(outline, at, look, { cell: [w, h], bar, deep, walls = look, skip = () => false }) {
     const xs = outline.map(p => p[0]), ys = outline.map(p => p[1]), midX = (Math.min(...xs) + Math.max(...xs)) / 2, midY = (Math.min(...ys) + Math.max(...ys)) / 2, k = 0.62; // k: how long the flat side is
     const [nx, ny] = [Math.ceil((Math.max(...xs) - midX) / (w * (1 + k) / 1) + 1), Math.ceil((Math.max(...ys) - midY) / h + 1)];
     for (let i = -nx; i <= nx; i++) for (let j = -ny; j <= ny; j++) {
@@ -115,7 +115,7 @@ export function sheetMaker() {
       if (size < bar * bar * 4) continue;
       const hole = inset(cell, bar / 2), up = p => at(p[0], p[1], 0), down = p => at(p[0], p[1], -deep);
       if (size < w * h * 0.5) { for (let q = 1; q < cell.length - 1; q++) add(up(cell[0]), up(cell[q]), up(cell[q + 1]), look); continue; }
-      band(cell.map(up), hole.map(up), look); band(hole.map(up), hole.map(down), look);
+      band(cell.map(up), hole.map(up), look); band(hole.map(up), hole.map(down), walls);
     }
   }
   /** A bar with a cross-section, from one end to the other. rings: lists of points, the same number each. */

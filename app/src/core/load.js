@@ -1,5 +1,6 @@
 // Fetches data files. Each track and car is its own download.
 import { furnish } from '../cockpit/interiors/index.js';
+import { isPhone } from './device.js';
 import { CARS, CRUISES, filesFor } from './choose.js';
 import { loadGrowth } from './growth.js';
 import { setFor } from '../world/grown.js';
@@ -103,12 +104,13 @@ const small = new Map();
 let trafficFile = () => undefined; // of the cars that only drive in a town, core/traffic-files.js
 const meetCars = () => import('./traffic-files.js').then(files => { ({ trafficFile } = files); }); // where some of them are parked
 const meetTown = () => Promise.all([import('./traffic-files.js'), import('../modes/traffic.js')]).then(([files, traffic]) => { ({ trafficFile } = files); openTraffic(traffic); });
+const loadSkin = id => import('../render/skins.js').then(m => m.loadSkins(isPhone(window))).then(skinOf => skinOf(id)).catch(e => console.info('Without its skin:', id, e));
 /** The small copy of a car, see simple-model.js. model: the full one of a car the player made; it is simplified here. */
 export function loadSmall(id, model) {
   if (!model && small.has(id)) return small.get(id);
   const file = `../../data/models-small/${id}`, [meta, bin] = trafficFile(id) || [smallFiles[`${file}.json`], smallBins[`${file}.bin`]];
   const job = model ? Promise.all([import('three/addons/libs/meshopt_simplifier.module.js'), import('./simple-model.js')]).then(([{ MeshoptSimplifier: s }, { simpleModel }]) => s.ready.then(() => simpleModel(model, s)))
-    : Promise.all([meta(), bin().then(bytes)]).then(([meta, buffer]) => ({ meta, buffer }));
+    : Promise.all([meta(), bin().then(bytes), trafficFile(id) && loadSkin(id)]).then(([meta, buffer, skin]) => ({ meta, buffer, skin }));
   if (!model) { small.set(id, job); job.catch(() => small.delete(id)); }
   return job;
 }

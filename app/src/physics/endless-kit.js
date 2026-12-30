@@ -6,6 +6,9 @@ export const ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 export const between = (s, a, b, over = 3) => ease((s - a) / over) * ease((b - s) / over);
 export const mix = (a, b, k) => a + (b - a) * k;
 
+/** Metres across the board of a sign with these lines. */
+export const wideOf = lines => Math.max(...lines.map((t, i) => t.length * (i ? 0.115 : 0.152))) + 0.24;
+
 /** seed: a whole number. Returns { luck(i, j, k): 0 to 1, bumps(x, z, k): smooth, -1 to 1, one bump about every 2 units; k: another picture }. */
 export function createChance(seed) {
   const from = Math.imul(seed | 0, 1540483477) ^ 668265263;

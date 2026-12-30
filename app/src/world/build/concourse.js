@@ -4,7 +4,7 @@ import { inPolygon, pairs } from '../../physics/circuit.js';
 import { elevAt } from '../../physics/terrain.js';
 import { roadQuery } from '../../physics/track.js';
 import { clamp, mulberry } from '../../physics/util.js';
-import { animTag, capBeg, capEnd } from './capture.js';
+import { animTag, capBeg, capEnd, parkCar } from './capture.js';
 import { SMALL } from './chunks.js';
 import { drawEventCenter, drawStation } from './event-center.js';
 import { BLOCK, DARK, FRAME, GLASS, LIGHT, M, METAL, PANE, PLAIN, RIBBED, ROOF, drawGarage, frame, framed } from './garages.js';
@@ -113,7 +113,7 @@ const LOTS = [[34, -172, 58, -188, -5.2], [70, -116, 112, -142, 5.2], [70, -116,
 /** Who is parked where: [car, x, z, turn, color]. */
 const GRAY = [0.36, 0.38, 0.4], BLACK = [0.05, 0.05, 0.06], SILVER = [0.62, 0.64, 0.66], CREAM = [0.88, 0.88, 0.86], BLUE = [0.08, 0.2, 0.55], CHERRY = [0.62, 0.05, 0.06], AMBER = [0.9, 0.45, 0.05], NAVY = [0.07, 0.1, 0.22];
 function cars(X) {
-  const { T, site: { L } } = X, rnd = mulberry(1511), put = (id, x, z, a, colour) => { const [px, pz] = L(x, z); if (roadQuery(null, T, px, pz, 200).d < 110) return; X.parked.push({ id, x: px, y: pz, z: elevAt(T, px, pz), a, steer: 0, colour }); X.rec.b.push([px, pz, 24, 10, -a]); };
+  const { T, site: { L } } = X, rnd = mulberry(1511), put = (id, x, z, a, colour) => { const [px, pz] = L(x, z); if (roadQuery(null, T, px, pz, 200).d < 110) return; parkCar(X, { id, x: px, y: pz, z: elevAt(T, px, pz), a, steer: 0, colour }, 24, 10); };
   X.parked = [];
   // Corvettes and friends in rows on the plaza, as at the club meetings
   const o = [36, -49], u = [0.546, -0.838], v = [0.838, 0.546], face = Math.atan2(u[1], u[0]); for (let r = 0; r < 3; r++) for (let k = 0; k < 5; k++) { const a = -17 + k * 7, b = 21.5 + r * 5, c = [BLUE, CHERRY, CHERRY, CREAM, CHERRY, CREAM, BLACK][(k + r * 2) % 7]; put((k + r) % 4 === 3 ? 'ford_mustang_mach1_2021' : 'chevrolet_corvette_c8', o[0] + u[0] * a + v[0] * b, o[1] + u[1] * a + v[1] * b, face, c); }

@@ -1,6 +1,7 @@
 // Scenery stands where the live game put it. The collider files are recorded from the live game while it builds its scenery; those of measured tracks and real circuits come from tools/survey/ and tools/circuits/.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { looseOf } from '../src/core/join-solid.js';
 import { data } from './load.js';
 import { createSim } from '../src/physics/sim.js';
 import * as countryside from '../src/world/build/countryside.js';
@@ -29,6 +30,7 @@ for (const [key, want] of Object.entries(data.colliders)) test(`${key}: everythi
   assert.deepEqual(world.objects.map(o => o.kind), want.props.map(p => p.kind));
   near(world.objects.map(o => [o.x, o.y, o.yaw]), want.props.map(p => [p.x, p.y, p.yaw]), 'objects');
   near(world.objects.map(o => [o.hx, o.hz, o.h]), want.props.map(p => [p.hx, p.hz, p.h]), 'sizes of objects', 0.01);
+  const inOrder = list => list.map(l => JSON.stringify(l)).sort(); assert.deepEqual(inOrder(world.loose), inOrder(looseOf(want)), 'what can come loose: run tools/loose.mjs');
   for (const o of world.objects) for (const p of o.parts) assert.ok(world.shapes[p].vertices.length);
 });
 

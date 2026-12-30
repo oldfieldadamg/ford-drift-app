@@ -1,0 +1,1 @@
+var e=new URL(`m12-CUsyVSAO.bin`,import.meta.url).href;export{e as default};

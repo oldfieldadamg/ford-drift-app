@@ -2,7 +2,7 @@
 
 (Until December 2026: Ford Racing Drift App. A fan-made game, not connected with Ford or any other car maker.)
 
-A drift and racing game that runs in your browser, built with three.js (current version: v6.9).
+A drift and racing game that runs in your browser, built with three.js (current version: v7.0).
 
 **Play now:** https://oldfieldadamg.github.io/ford-drift-app/. It works on desktop and on phones (touch controls are built in). The version before the rebuild is [still playable](https://oldfieldadamg.github.io/ford-drift-app/Ford_Racing_Drift_App_v4.8.html); that one is a single file you can also download and open from your computer.
 
@@ -47,12 +47,29 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 
 ## Changelog
 
+### v7.0: Detroit
+
+- **Michigan Central**, twice: the drift course of 2013 to 2015, and the restored station and park at night with its floodlights (`docs/michigan-central.md`).
+- **M1 Concourse.** The circuit from laser points, with garages, Event Center and fuel station (`docs/m1-concourse.md`).
+- **Woodward Avenue** from 12 to 14 Mile, in the new game type Cruise: traffic, working lights, no clock and no finish (`docs/woodward.md`).
+- **The Burn Yard.** A small lot for tight drifting, with containers, trailers and graffiti (`docs/burn-yard.md`).
+- **Things break.** What stands beside the tracks bends, splinters, falls or is shoved, on every track, by weight and strength of the real things (`docs/destructible.md`).
+- **People.** 44 scanned characters (Microsoft Rocketbox, MIT) as fans, marshals, photographers, medics and crew, up to 11,600 at Suzuka (`docs/people.md`).
+- **Light.** Buildings, walls, bridges and trees cast shadows, worn asphalt shines in low sun, lamps light cars and walls, cities glow at night (`docs/light.md`). Three new settings under View.
+- **Real drift grip.** In Drift each car has the grip of its road test and only its engine's push; the counter-steer help follows the slide at every speed like caster ("Grip in Drift" and "Counter-steer help in Drift" in `docs/suspension.md`).
+- **Factory set-ups.** Springs, alignment, pressures and weights of every car as published, caster, more camber, pressures from 6 to 60 psi, metric or US units (`docs/suspension.md`, `docs/vehicle-specs.md`).
+- **Two Dark Horses.** The Dark Horse SC with its own body, and the regular one with 500 hp and a six-speed (`docs/dark-horse.md`).
+- **Braking in gear.** The gearbox shifts down only when the engine can take it.
+- Online boards start fresh.
+
 ### v6.9: Repairs and clouds
 
 - **Steering.** In Drift it rises evenly from 25 to 60 mph (`docs/driver-aids.md`, `node tools/steering.mjs`), and outside Drift cars turn about as tight at low speed as their makers say.
 - **Truck tires** as stiff as Rhyne's formula says, and soft ground that no longer kicks a sliding tire (`docs/tyres.md`, `docs/soft-ground.md`).
 - **Racing line.** It no longer counts downforce twice in dips.
 - **Slow motion after a run** stays even to its end.
+- **Steady view upright.** With the phone upright the close camera keeps one distance instead of moving in and out with the tilt.
+- **Off-road park.** No more holes to the sky in the far cliffs of the Rockies.
 - **Phone test.** Settings, Developer, or `?phonetest`: one tap measures how smoothly the game runs.
 - **Clouds with depth.** They drift, are lit by the sun, and their shade moves over land and cars (`docs/clouds.md`).
 - **Mist in low places**, and lighter haze at dusk. Both can be switched off under Settings, View.
@@ -448,6 +465,7 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 - Letters of the readouts: [Barlow Semi Condensed](https://github.com/jpt/barlow), © The Barlow Project Authors, SIL Open Font License 1.1 (`app/data/fonts/OFL.txt`), cut down to the characters used.
 - Photos of ground, roads, rock and walls: [Poly Haven](https://polyhaven.com), public domain (CC0), changed for this game: [Asphalt 04](https://polyhaven.com/a/asphalt_04) by Jenelle van Heerden and Sergej Majboroda, [Leafy Grass](https://polyhaven.com/a/leafy_grass) by Charlotte Baglioni, [Brown Mud Dry](https://polyhaven.com/a/brown_mud_dry) by Rob Tuytel, [Brown Mud 03](https://polyhaven.com/a/brown_mud_03) by Rob Tuytel, [Rocky Trail](https://polyhaven.com/a/rocky_trail) by Amal Kumar, [Dense Sand](https://polyhaven.com/a/dense_sand) by Dimitrios Savva, [Sandstone Cracks](https://polyhaven.com/a/sandstone_cracks) by Rob Tuytel, [Forest Leaves 03](https://polyhaven.com/a/forest_leaves_03) by Rob Tuytel and Dimitrios Savva, [Rock Face 03](https://polyhaven.com/a/rock_face_03) by Dario Barresi and Rico Cilliers, [Concrete Layers 02](https://polyhaven.com/a/concrete_layers_02) by Rob Tuytel, [Corrugated Iron 02](https://polyhaven.com/a/corrugated_iron_02) by Jenelle van Heerden and Sergej Majboroda, [Aerial Grass Rock](https://polyhaven.com/a/aerial_grass_rock) by Rob Tuytel, [Plastered Wall 04](https://polyhaven.com/a/plastered_wall_04) by Rob Tuytel, [Brick Wall 001](https://polyhaven.com/a/brick_wall_001) by Rob Tuytel and Dimitrios Savva; on the real circuits also [Clean Asphalt](https://polyhaven.com/a/clean_asphalt) by Dimitrios Savva, [Asphalt Track](https://polyhaven.com/a/asphalt_track) by Dimitrios Savva, [Asphalt Pit Lane](https://polyhaven.com/a/asphalt_pit_lane) by Dimitrios Savva, [Grass Ground](https://polyhaven.com/a/grass_ground) by Charlotte Baglioni, [Withered Grass](https://polyhaven.com/a/withered_grass) by Charlotte Baglioni, [Floor Pebbles 01](https://polyhaven.com/a/floor_pebbles_01) by Rob Tuytel, [Gravel Floor](https://polyhaven.com/a/gravel_floor) by Jenelle van Heerden and Matterfield, [Concrete Wall 008](https://polyhaven.com/a/concrete_wall_008) by Dario Barresi and Charlotte Baglioni, [Box Profile Metal Sheet](https://polyhaven.com/a/box_profile_metal_sheet) by Amal Kumar.
 - Trees and bushes of the off-road park and the mountain roads: grown with [EZ-Tree](https://github.com/dgreenheck/ez-tree), © Daniel Greenheck, MIT licence (`tools/trees/LICENSE-ez-tree`). Its red rock and sand dunes (Moab, Utah and Silver Lake, Michigan): 1 m heights from the U.S. Geological Survey's 3D Elevation Program.
+- People around the tracks: [Microsoft Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox), © 2020 Microsoft, MIT licence (`tools/people/LICENSE-rocketbox`), changed for this game. Details in `docs/people.md`.
 - Wildlife off-road, all [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and changed for this game: [Realistic Animated Doe](https://sketchfab.com/3d-models/realistic-animated-doe-3d-model-b6172618aa304473a4cf7b9246c0a218) by WildMesh 3D (William Eduardo Aleixo), [Red-tailed Hawk in Flight](https://sketchfab.com/3d-models/4abcab5af9044a939fb5a55bff9e5000) and [Red-tailed Hawk](https://sketchfab.com/3d-models/a2c4f40d906249fb8be7ea2b041d7699) by Oregon State University Ecampus, [Eastern gray squirrel](https://sketchfab.com/3d-models/eastern-gray-squirrel-111eaa6a9868485bb2ae71a9b409fbb8) by Fayer Wildlife 3D. Details in `docs/wildlife.md`.
 - Ebisu Minami: heights from the [GSI Tiles](https://maps.gsi.go.jp/development/ichiran.html) of the Geospatial Information Authority of Japan, processed (地理院タイル（標高タイル（基盤地図情報数値標高モデル））を加工して作成); edges, kerbs, walls and buildings traced from its aerial photo of 2015, forest from its seamless photo; course checked with © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL).
 

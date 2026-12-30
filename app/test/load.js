@@ -12,6 +12,8 @@ import * as mountain from '../src/world/build/mountain.js';
 import * as surveyed from '../src/world/build/surveyed.js';
 import * as judging from '../src/physics/judging.js';
 import { openJudging } from '../src/physics/judging-door.js';
+import * as wreck from '../src/physics/wreck.js';
+import { openWreck } from '../src/physics/smash.js';
 import { openMountain, openPark, openSurveyed } from '../src/world/build/door.js';
 
 // in the game they are loaded with the ground of the park, of the mountain roads and of measured tracks, and the judges of drift runs with every track that has some
@@ -22,6 +24,7 @@ openTandem(partner);
 openMountain(mountain);
 openSurveyed(surveyed);
 openJudging(judging);
+openWreck(wreck); // here, when the car first moves
 
 const dir = new URL('../', import.meta.url);
 const json = f => JSON.parse(fs.readFileSync(new URL(f, dir), 'utf8'));

@@ -1,11 +1,10 @@
 // How the driver of the other car in tandem thinks ahead: the car of physics/tyres-sim.js with one tire for each axle, a hundredth of the work. What it gets wrong the driver sees a moment later and corrects, as people do.
 import { v4pBrakeU } from '../physics/brakes.js';
 import { pull } from '../physics/clutch.js';
-import { v40W } from '../physics/cars.js';
 import { V4PU, V4P_CRR, V4P_G, V4P_RHO } from '../physics/drivetrain.js';
 import { SQUAT } from '../physics/squat.js';
 import { follows } from '../physics/chassis.js';
-import { calmed, forDrift, pushShare, slideGrip, v46Align, v46Curve, v46Geo, wheelAngle } from '../physics/tyres-sim.js';
+import { INERTIA, forDrift, pushShare, slideGrip, turnedTo, v46Align, v46Curve, v46Geo, wheelAngle } from '../physics/tyres-sim.js';
 import { v45Lock } from '../physics/tyres.js';
 import { clamp } from '../physics/util.js';
 
@@ -16,7 +15,7 @@ export function carNow(sim, b, gS) {
   const wheels = b.w46 ? b.w46.w[P.drive === 'fwd' ? 0 : 1] : v, scratch = { v4pB: b.v4pB && { ...b.v4pB, r: 1 } }, gear = S?.g || 0, vk = E?.vk || 1, mass = M ? m / (M.kg * (E.m || 1)) : 1;
   const ch = b.chassis, how = ch?.squat;
   return {
-    K, m, mu, a: g.a, b: g.b, L: g.L, h: g.h, Iz: m * g.a * g.b * 1.05 * v40W(sim), mx: pushShare(sim, b), lock: v45Lock(sim), help: ch ? follows(ch, v46Align(sim)) : v46Align(sim),
+    K, m, mu, a: g.a, b: g.b, L: g.L, h: g.h, Iz: m * g.a * g.b * INERTIA, mx: pushShare(sim, b), lock: v45Lock(sim), help: ch ? follows(ch, v46Align(sim)) : v46Align(sim),
     front: P.drive === 'fwd' ? 1 : P.drive === 'awd' ? 0.4 : 0, rhb: clamp(Math.sqrt(Math.max(P.hbGrip, 0.05)), 0.45, 1.4),
     engine: M ? [0, 1].map(k => gear + k < M.N ? { top: M.vr[gear + k] * vk, at: Array.from({ length: 12 }, (_, i) => pull(b, gear + k, 1, Math.max(0.5, M.vr[gear + k] * vk * i / 11)) * mass) } : null) : [{ top: P.maxSpeed * V4PU, at: Array(12).fill(P.power * m * V4PU * 0.6) }, null],
     brake: m * v4pBrakeU(sim, scratch, b.car, Math.max(10, v / V4PU), 1, 1, 1) * V4PU * 1.15, cda: M ? M.cda * (E.air || 1) : 0.7, wheels, slows: M ? 0.07 * V4P_G * m : 0,
@@ -30,14 +29,14 @@ const force = (e, w) => { if (w >= e.top * 0.995) return 0; const x = clamp(w / 
  */
 export function imagine(c, s, moves, marks, note) {
   const { K, m, mu, a, b, L, h: high, Iz, mx, lock, help, front, rhb, engine, cda } = c, u = { steer: 0, gas: 0, brake: 0, hand: false }, o = { ...s }, last = marks[marks.length - 1];
-  let way = Math.atan2(o.v, Math.max(o.u, 0.22)), pace = o.ax;
+  let pace = o.ax;
   const spin = m * K.wI0, drives = m * K.wI, lagged = 1 - Math.exp(-STEP / K.lagT);
   for (let n = 1, q = 0; n <= last; n++) {
     moves(n * STEP, u);
     const goal = u.steer, rate = goal === 0 ? 12 : 8, spd = Math.hypot(o.u, o.v);
     const lag = 0.12 * (1 - spd / V4PU * 0.22 / 35), soft = lag > 0.001 ? 1 - Math.exp(-STEP / lag) : 1;
     o.steer += clamp((goal - o.steer) * soft, -rate * STEP, rate * STEP);
-    const d = wheelAngle(o.steer, o.u, o.v, o.r, o.ay, help, lock, c, spd), cd = Math.cos(d), sd = Math.sin(d);
+    const d = o.front = turnedTo(o.front, wheelAngle(o.steer, o.u, o.v, o.r, o.ay, help, lock, c, spd), STEP), cd = Math.cos(d), sd = Math.sin(d);
     // Loads: the body leans on its springs.
     const press = m * (o.sq * (1 - SQUAT.anti) + o.ax * SQUAT.anti + (1 - SQUAT.anti) * c.rate * o.sqV / (c.hz * c.hz)) * high / L, Nf = Math.max(0.1 * m * G, m * G * b / L - press), Nr = Math.max(0.1 * m * G, m * G * a / L + press);
     let Fx = 0, Fy = 0, Mz = 0;
@@ -65,15 +64,11 @@ export function imagine(c, s, moves, marks, note) {
     }
     const drag = 0.5 * V4P_RHO * cda * spd + V4P_CRR * m * V4P_G / Math.max(spd, 1);
     Fx -= drag * o.u; Fy -= drag * o.v;
-    let turning = o.r + Mz / Iz * STEP;
     const cs = Math.cos(o.a), sn = Math.sin(o.a), du = Fx / m + o.r * o.v + s.downX * cs + s.downY * sn, dv = Fy / m - o.r * o.u + s.downY * cs - s.downX * sn; // and the hill
     o.sqV += ((o.ax - o.sq) * c.hz * c.hz - c.rate * o.sqV) * STEP; o.sq += o.sqV * STEP; o.ax = clamp(Fx / m, -2 * G, 2 * G); o.ay += (Fy / m - o.ay) * lagged;
     pace = du;
     o.u += du * STEP; o.v += dv * STEP;
-    const beta = o.u > 1 ? Math.atan2(o.v, o.u) : 0;
-    turning = calmed(turning, beta, way, o.u, spd, mu, help, u.hand, STEP, K);
-    way = beta;
-    o.r = turning;
+    o.r += Mz / Iz * STEP;
     o.a += o.r * STEP;
     const ca = Math.cos(o.a), sa = Math.sin(o.a);
     o.x += (o.u * ca - o.v * sa) * STEP; o.y += (o.u * sa + o.v * ca) * STEP;
@@ -84,6 +79,6 @@ export function imagine(c, s, moves, marks, note) {
 export function feels(b) {
   const ca = Math.cos(b.a), sa = Math.sin(b.a), u = (b.vx * ca + b.vy * sa) * V4PU, v = (-b.vx * sa + b.vy * ca) * V4PU, S = b.w46;
   const nose = Math.tan(b.gp || 0), tilt = Math.tan(b.gr || 0), down = -G / (1 + nose * nose + tilt * tilt); // the slope they stand on, and what it does (jumps.js)
-  return { x: b.x * V4PU, y: b.y * V4PU, a: b.a, u, v, r: b.av || 0, steer: b.steer || 0, wf: S ? S.w[0] : u, wr: S ? S.w[1] : u, ax: b.sq?.now || 0, ay: S?.ay || 0, sq: b.sq?.a || 0, sqV: b.sq?.v || 0, up: false, downX: (ca * nose - sa * tilt) * down, downY: (sa * nose + ca * tilt) * down };
+  return { x: b.x * V4PU, y: b.y * V4PU, a: b.a, u, v, r: b.av || 0, steer: b.steer || 0, front: S?.front, wf: S ? S.w[0] : u, wr: S ? S.w[1] : u, ax: b.sq?.now || 0, ay: S?.ay || 0, sq: b.sq?.a || 0, sqV: b.sq?.v || 0, up: false, downX: (ca * nose - sa * tilt) * down, downY: (sa * nose + ca * tilt) * down };
 }
 export const HEAD = STEP;

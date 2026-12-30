@@ -31,7 +31,7 @@ function anchor(c, T, s) {
   const high = (px, py) => terrainAt(T, px * METRE, -py * METRE, c.gi).h / METRE;
   let best = null, near = REACH;
   for (const o of T.colL || []) {
-    if (!o.tree) continue;
+    if (!o.tree || o.loose?.gone) continue;
     const px = o.x / METRE, py = -o.z / METRE, dx = px - x, dy = py - y, d = Math.hypot(dx, dy), r = o.r / METRE;
     if (r > 1 || d > near || d < NEAR + 1.5 || (dx * cx + dy * cy) / d < AHEAD) continue;
     near = d; best = { x: px - dx / d * r, y: py - dy / d * r, z: high(px, py) + 0.7, what: 'tree', r };

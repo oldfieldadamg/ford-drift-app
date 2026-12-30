@@ -1,8 +1,8 @@
 # How real are the drifts? (Dec 30)
 
-Adam: "Provide evidence that the physics are realistic in terms of drifting." This compares Drift on asphalt, as of commit `1d110ce2` (real grip `V70`, counter-steer help as caster), with published measurements of real cars. 6.9 as released still has the 1.8 g tyres and is not covered.
+Adam: "Provide evidence that the physics are realistic in terms of drifting." This compares Drift on asphalt, with real grip (`V70`), the counter-steer help as caster, the real resistance to turning and side changes from tyres and steering alone, with published measurements of real cars. 6.9 as released still has the 1.8 g tyres and is not covered.
 
-**In short:** a held drift comes from the tyres alone and matches the real cars. Changing sides takes about as long as on a real car, but help that no real car has is part of it. The list of what is not real is at the end.
+**In short:** a held drift comes from the tyres alone and matches the real cars. Changing sides takes as long as on a real car and, since later that day, comes from tyres, weight and steering alone too. The list of what is not real is at the end.
 
 ![Six held drifts and the side changes, measured and in the game](drift-evidence.png)
 
@@ -41,28 +41,39 @@ AE86 BEAMS coupe at 80 and 90% counter-steer help, 0.85 g tyres:
 | Rear wheels against road speed | 1.5 to 1.75 times | 1.53 to 1.77 |
 | Cornering, share of the tyres' grip | 85 to 93% | 76 to 83% of the skidpad figure (Lexus) |
 
-- The part of the help that turns the car itself (`calmed()`) does nothing in these drifts, at most 6% of what the front tyres do, with full steering from 45 mph. Without it they are the same. The help then only steers, as caster does.
+- The help only steers, as caster does. (Up to this morning's build it also turned the car itself, at most 6% of what the front tyres do in these drifts.)
 - Energy adds up: in 2 s the engine gives the wheels about 200 kJ. What that becomes in speed, tyre sliding and air drag agrees within 0.5 kJ, so nothing pushes the car in secret.
 - Dark Horse, Silvia S13 and BMW 525i give the same picture (86 to 94% of their grip).
 
 ## 4. From one side to the other
 
-From 30 degrees on one side to 30 on the other, at about 30 mph:
+Adam: "let's work on the transition thing". From 30 degrees on one side to 30 on the other, at about 30 mph:
 
-| | Real Supra, 24 times | BEAMS coupe |
-|---|---|---|
-| Time | 0.95 to 1.23 s, once 1.55 | 0.83 to 0.96 s |
-| Fastest turning | 1.4 to 1.8 rad/s | 1.55 to 1.75 |
-| Swings on to | 35 to 51 degrees | 41 to 46 |
+![24 side changes of the real Supra, the game before and now](side-changes.png)
 
-The Silvia takes 0.93 to 1.03 s, the BMW 1.08 to 1.20 s. Here the game does help: `calmed()` works about 40% of the time, and at its strongest it turns the car as hard as the front tyres can. Without it the swing goes to 46 to 57 degrees.
+| | Real Supra, 24 times | BEAMS coupe, before | Now |
+|---|---|---|---|
+| Time | 0.95 to 1.23 s, once 1.55 | 0.83 to 0.96 s | 1.02 to 1.23 s |
+| Fastest turning | 1.4 to 1.8 rad/s | 1.55 to 1.75 | 1.35 to 1.5 |
+| Swings on to | 35 to 51 degrees | 41 to 46 | 36 to 44 |
+| Front wheels turn at most | 57 to 108 degrees a second | 230 to 390 | 115 |
+| Turned by | tyres | tyres, and for 40% of the time the game (`calmed()`), as hard as the front tyres can | tyres |
+
+80 and 90% help, 60 and 80% steering to the other side. Dark Horse SC and Silvia S13: 0.94 to 1.26 s.
+
+- **What the real driver's wheels do.** Through all 24 side changes the front wheels point within 7 degrees of the way that the front axle moves (in the mean of all). That is what caster does by itself, and what the first part of `wheelAngle()` stands for.
+- **What was missing.** With nothing else the steering came too late once the game no longer slowed the swing: with real hand speed the car spun in 6 of 24 hard flicks. A driver opens the wheel before the car has arrived. So a swing faster than 30 degrees a second is now met by where it will be in 0.35 s. These two numbers are ours, chosen for the time and the reach of the real side changes; larger ones make it slower, smaller ones bring the spins back.
+- **Hands.** The front wheels turn at most 115 degrees a second. The Supra's stay below that. NHTSA's test drivers reached 1,819 degrees a second at the steering wheel for a moment, 1,340 over half a second and 963 over a whole one ([Forkenbrock and Elsasser, DOT HS 809 875](https://corpora.tika.apache.org/base/docs/govdocs1/255/255843.pdf)); at 15.5 to 1 that is 117, 86 and 62 at the wheels.
+- **A hidden shove.** Letting go of the handbrake on the gas counted as a clutch kick, and that turned the car by up to 50 degrees a second at once; four tyres need 0.15 to 0.2 s for that. It caused the only spins left (a hard handbrake pull at 50 mph). Now it is only in the clutch pedal. The engine's own swing is still there after both.
+- **Result.** 14 rear-drive cars, 72 hard entries and flicks each, 2 to 60 mph, at 70, 80, 90 and 100% help: no spin in 4,032 runs, furthest round 64 degrees at 70% and 46 to 51 from 80% on (52 to 56 before). A made-up slow hand (0.2 to 0.3 s late) that changes sides every 2.5 s misses the angle it wants by 6 to 7 degrees, before 10 to 11.
+- **What it costs.** A slide begun with the handbrake reaches 25 degrees 0.15 s later, without the shove. At 60% help and less a car spins when the player floors it with full steering and does not counter-steer; before, the game held it at 70 degrees. The simple drift bot runs wide 165 instead of 141 times in 84 runs on Ebisu Minami; on Dearborn Depot never, on the small Detroit courses as often as before.
 
 ## What is not real
 
-1. `calmed()`: slows the swing beyond 28 degrees and eases the car back beyond 45. No real car has that.
-2. The front wheels turn at up to 230 to 390 degrees a second for a moment. The Supra's stay below 115.
-3. Every car has 65 degrees of lock. The Lexus has 30, the AMG 34, the DeLorean 38, the Supra 43.
-4. Resistance to turning is about a third too high: 1.37 x mass x a x b (a, b: middle to the axles), because "Weight feel" starts at 1.3. Measured: Lexus 0.88, Supra 1.01, DeLorean 1.00. With 1.0 the coupe is slightly easier: furthest round 48 instead of 50 degrees at 80% help, a slow hand misses by 4.0 instead of 5.7, sides change 0.1 s sooner. Not changed yet.
+1. (Corrected.) The game slowed the swing beyond 28 degrees and eased the car back beyond 45 by itself. Only the clutch pedal still gives a shove (`v37Clutch()`).
+2. (Corrected.) The front wheels turned at up to 230 to 390 degrees a second for a moment. Now 115.
+3. Every car has 65 degrees of lock, what a drift angle kit gives: "65+ degrees" for the Silvia ([Wisefab](https://usa.wisefab.com/nissan-s13-front-v2-drift-angle-lock-kit-with-rack-relocation)). The Lexus has 30, the AMG 34, the DeLorean 38, the Supra 43. With their factory locks (33 to 37 degrees, worked out from the turning circles) our cars spin with full steering on the gas, because they slide at 40 to 46 degrees there; that is why drifters fit such kits. The player uses more than 45 degrees only for a moment, in a flick.
+4. (Corrected.) Resistance to turning was about a third too high: 1.37 x mass x a x b. "Resistance to turning" in `suspension.md`.
 5. Grip in a slide is probably about 10% too good for a car on road tyres (section 1). That rests on one car whose tyres the paper does not name, so nothing was changed. Drift tyres hold more: a Falken S13 at Irwindale is reported at over 1 g ([MotoIQ](https://motoiq.com/revenge-of-the-nerd-end-of-the-fd-season-and-a-lesson-in-drift-car-dynamics)).
 6. Drift moves 2% of the weight to the back (`presets.js`). Tyres do not heat up or wear.
 7. Dirt is not covered. An Escort on loose dirt ([Velenis et al.](https://dcsl.gatech.edu/papers/cep10.pdf)) does not match our asphalt tyres: 15.7 instead of 12.5 degrees of steering, wheels 23% too slow. The dirt model was not compared.

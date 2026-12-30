@@ -1,0 +1,1 @@
+var e=new URL(`dry-DW30bZhe.webp`,import.meta.url).href;export{e as default};

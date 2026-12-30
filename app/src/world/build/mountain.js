@@ -1,7 +1,7 @@
 // Mountain roads: hillside, guard rails, retaining walls, corner boards, forest and lakes. Loaded with their ground, see door.js.
 import { elevAt } from '../../physics/terrain.js';
 import { trackQuery } from '../../physics/track.js';
-import { capBeg, capEnd } from './capture.js';
+import { capBeg, capEnd, loose } from './capture.js';
 import { forester, inPolygon, triangles } from './touge.js';
 export function v30Ground(X){
  const {T,main,E}=X,A=T.elev.area,hw=T.width/2,gnd=E.ground;
@@ -65,7 +65,7 @@ export function v30Env(X){
    if(i<6||i>n-8)continue; // leave the start and finish clear
    if(K[q]===1){const from=main.a.length;seg(i,j,s*(hw+9),3.4,0.9,6.2,rail,10);{const a=at(i,0,s*(hw+9)),b=at(j,0,s*(hw+9));X.rec.b.push([(a[0]+b[0])/2,(a[1]+b[1])/2,Math.hypot(b[0]-a[0],b[1]-a[1])/2+0.3,1.5,-Math.atan2(b[1]-a[1],b[0]-a[0])]);}X.rec.off++;const p=at(i,0,s*(hw+9.8));main.box(p[0],3.6,p[1],1.2,7.2,1.2,post,10,yawOf(i));X.rec.off--;level(from,i,j,at(i,0,s*(hw+9)),at(j,0,s*(hw+9)));}
    else if(K[q]===2){const hh=tall(rises[si][q]);{const from=main.a.length;seg(i,j,s*(hw+12),hh,4,hh/2,conc,7);slope(from,at(i,0,s*(hw+12)),at(j,0,s*(hw+12)),hh,q&&K[q-1]===2?rises[si][q-1]:null,K[q+1]===2?rises[si][q+1]:null);level(from,i,j,at(i,0,s*(hw+12)),at(j,0,s*(hw+12)));}{const A=at(i,0,s*(hw+12)),B=at(j,0,s*(hw+12)),ry=-Math.atan2(B[1]-A[1],B[0]-A[0]);WL.push({x:(A[0]+B[0])/2,z:(A[1]+B[1])/2,hx:Math.hypot(B[0]-A[0],B[1]-A[1])/2+4,hz:8,c:Math.cos(ry),s:Math.sin(ry),top:(eh?eh[i]:0)+hh});}if(q%3===0){X.rec.off++;seg(i,j,s*(hw+11.4),1.2,0.4,0.7,[.25,.27,.24],0);X.rec.off--;}}
-   else if(q%8===0&&(()=>{const p=at(i,0,s*(hw+11));return trackQuery(X.sim,T,p[0],p[1]).d>hw+4;})()){X.rec.off++;const p=at(i,0,s*(hw+11));main.box(p[0],4.5,p[1],0.9,9,0.9,[.95,.95,.95],0,yawOf(i));main.box(p[0],8.6,p[1],1,1.2,1.1,[1,.5,.1],2,yawOf(i));X.rec.off--;}
+   else if(q%8===0&&(()=>{const p=at(i,0,s*(hw+11));return trackQuery(X.sim,T,p[0],p[1]).d>hw+4;})()){X.rec.off++;const p=at(i,0,s*(hw+11));loose(X,'stake',yawOf(i),()=>{main.box(p[0],4.5,p[1],0.9,9,0.9,[.95,.95,.95],0,yawOf(i));main.box(p[0],8.6,p[1],1,1.2,1.1,[1,.5,.1],2,yawOf(i));});X.rec.off--;}
   }});
  // chevron boards on the outside of every tight bend, pointing the way round
  let last=-99;

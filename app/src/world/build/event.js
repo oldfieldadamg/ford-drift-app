@@ -2,7 +2,7 @@
 // Tents, motorhomes and toilets are pieces of the venue file (PIECES). Everything here is built flat, chunks.add() lifts it. Called by central.js.
 import { elevAt } from '../../physics/terrain.js';
 import { mulberry } from '../../physics/util.js';
-import { capBeg, capEnd } from './capture.js';
+import { capBeg, capEnd, parkCar } from './capture.js';
 
 const M = 10.17, PLAIN = 0, FLAT = 6, METAL = 10;
 /** The curbs of the two park roads as traced: [east, north] in m, from the course to Michigan Avenue. */
@@ -42,7 +42,7 @@ export function buildEvent(X, L) {
   const free = (x, z, r) => taken.every(([a, b, d]) => (a - x) ** 2 + (b - z) ** 2 > (d + r) ** 2), yawOf = (e, n) => -Math.atan2(-n, e); // of a direction on the map
   // cars
   X.parked = [];
-  const park = (id, e, n, de, dn, turn, colour) => { const [x, z] = L(e, n), a = Math.atan2(-dn, de) + turn; X.parked.push({ id, x, y: z, z: elevAt(T, x, z), a, steer: (rnd() - 0.5) * 0.5, colour }); rec.b.push([x, z, ...HALF, -a]); for (const u of [-14, 0, 14]) taken.push([x + Math.cos(a) * u, z + Math.sin(a) * u, 10]); };
+  const park = (id, e, n, de, dn, turn, colour) => { const [x, z] = L(e, n), a = Math.atan2(-dn, de) + turn; parkCar(X, { id, x, y: z, z: elevAt(T, x, z), a, steer: (rnd() - 0.5) * 0.5, colour }, ...HALF); for (const u of [-14, 0, 14]) taken.push([x + Math.cos(a) * u, z + Math.sin(a) * u, 10]); };
   for (const [id, curb, n, off, turn, colour] of PARKED) { const [e, m, de, dn] = beside(curb, n, off); park(id, e, m, de, dn, turn, colour); }
   for (const [id, e, n, de, dn, colour] of OTHERS) park(id, e, n, de, dn, 0, colour);
   // closed trailers: a box on two axles with a drawbar, the wedge in front
@@ -67,12 +67,12 @@ export function buildEvent(X, L) {
   line([[-132, 6, -0.4, 0.9], [-122, -24, -0.35, 0.94], [-116.5, -56, -0.2, 0.98]], 10.5); line([[-84.5, 88, -0.37, 0.93], [-97.5, 121, -0.37, 0.93], [-110, 153, -0.37, 0.93], [-122.5, 184, -0.37, 0.93]], 10);
   for (const [what, e, n, a] of PIECES) { const [x, z] = L(e, n), l = (LONG[what] || 0) * M; for (let u = -l; u <= l; u += 8) taken.push([x + u * Math.cos(a), z - u * Math.sin(a), what.includes('canopy') ? 23 : what.startsWith('us/co') ? 46 : what.startsWith('us') ? 40 : 20]); }
   // people: behind the fences, at the ends of the park roads, among the cars
-  const stand = (e, n, le, ln, near = 4.6) => { const [x, z] = L(e, n), y = X.ground.y(x, z); if (Number.isNaN(y) || !free(x, z, near)) return null; const q = L(le, ln); person(x, z, 0, -Math.atan2(q[1] - z, q[0] - x) + (rnd() - 0.5) * 0.7, false); taken.push([x, z, near - 2]); return X.people.at(-1); };
+  const stand = (e, n, le, ln, near = 4.6, job) => { const [x, z] = L(e, n), y = X.ground.y(x, z); if (Number.isNaN(y) || !free(x, z, near)) return null; const q = L(le, ln); person(x, z, 0, -Math.atan2(q[1] - z, q[0] - x) + (rnd() - 0.5) * 0.7, false, job); taken.push([x, z, near - 2]); return X.people.at(-1); };
   const crowd = (a, b, count, from, to, look) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), d = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; for (let k = 0; k < count; k++) { const u = rnd() * l, v = from + (to - from) * rnd() ** 1.7; stand(a[0] + d[0] * u - d[1] * v, a[1] + d[1] * u + d[0] * v, ...look); } };
   crowd([-38, 41.5], [-26, 46.5], 24, 0.9, 5, [-10, 30]); crowd([-26, 46.5], [-10, 58.5], 34, 0.9, 5, [0, 30]); crowd([-8, 59.5], [10.5, 57.5], 58, 1, 9, [5, 35]); // behind the bend around the garden
   crowd([13, 55.8], [31, 54.5], 26, 0.9, 5, [22, 30]); crowd([31, 54.5], [41.5, 66], 18, 0.9, 4, [40, 20]); crowd([42.5, 60], [53, 57], 24, 1, 7, [40, 20]);
   crowd([-53, 63], [-66, 92], 30, -5, -0.9, [-72, 55]); crowd([-99.8, 18], [-88, 68], 30, 0.9, 5, [-75, 45]); crowd([50, 42], [55, 26], 14, 0.5, 5, [30, 30]);
   for (let k = 0; k < 95; k++) { const curb = ['ww', 'we', 'ww', 'we', 'ew', 'ee'][k % 6], n = 66 + rnd() * 98, [e, m] = beside(curb, n, rnd() < 0.55 ? -0.6 - rnd() * 3 : 3.2 + rnd() * 3), q = beside(curb, n + (rnd() - 0.5) * 8, 1.5); stand(e, m, q[0], q[1]); }
-  // the crew in yellow and orange
-  for (const [e, n, le, ln] of [[-46.5, 38.6, -58, 40], [-24.5, 21.6, -40, 20], [10, 39.4, 5, 50], [29.5, 28.4, 40, 36], [47.5, 12, 55, 5], [-64.6, 37, -55, 45], [-89.6, 60, -80, 60], [-10, 1.8, -20, 8], [23, -7, 10, 2], [60.5, -6, 50, 5], [-50, -5, -40, 8]]) { const p = stand(e, n, le, ln, 3); if (p) { p.top = rnd() < 0.6 ? [0.78, 0.86, 0.1] : [0.95, 0.4, 0.06]; p.calm = 'folded'; } }
+  // marshals, a photographer, crew, medic and guard
+  [[-46.5, 38.6, -58, 40], [-24.5, 21.6, -40, 20], [10, 39.4, 5, 50], [29.5, 28.4, 40, 36], [47.5, 12, 55, 5], [-64.6, 37, -55, 45], [-89.6, 60, -80, 60], [-10, 1.8, -20, 8], [23, -7, 10, 2], [60.5, -6, 50, 5], [-50, -5, -40, 8]].forEach(([e, n, le, ln], k) => stand(e, n, le, ln, 3, ['marshal', 'post', 'marshal', 'post', 'photo', 'marshal', 'crew', 'crew', 'medic', 'marshal', 'guard'][k]));
 }

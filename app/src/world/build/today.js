@@ -5,7 +5,7 @@ import { pairs } from '../../physics/circuit.js';
 import { elevAt } from '../../physics/terrain.js';
 import { roadQuery } from '../../physics/track.js';
 import { clamp, mulberry } from '../../physics/util.js';
-import { capBeg, capEnd } from './capture.js';
+import { capBeg, capEnd, parkCar } from './capture.js';
 import { LOW, MARKS, SMALL, TINY } from './chunks.js';
 import { hash, patches } from './woods.js';
 
@@ -151,7 +151,7 @@ function drawThings(X, C, P, core, streets) {
   const GUARDS = [[[-33, -7], [-19, -11.3]], [[14, -21.4], [44, -31.6]], [[14, -1], [60, -16.8]], [[-86, 146], [-102, 184]], [[-60, 77], [-73, 111]], [[102, 156], [92.4, 180]], [[132, 82], [147, 45]], [[-80, 188.4], [-6, 188.7]], [[20, 188.8], [46, 188.8]], [[88, -11.3], [122, 1.9]]];
   for (const [a, b] of GUARDS) for (const [x, z, dx, dz] of along([P(...a), P(...b)], 2.5 * M)) guard(x, z, -Math.atan2(dz, dx));
   // the car show
-  X.parked = []; const HALF = [22, 9.5], park = (id, x, z, a, colour) => { if (!clear(x, z, 20)) return; X.parked.push({ id, x, y: z, z: elevAt(T, x, z), a, steer: (rnd() - 0.5) * 0.3, colour }); rec.b.push([x, z, ...HALF, -a]); for (const u of [-15, 0, 15]) take(x + Math.cos(a) * u, z + Math.sin(a) * u, 11); };
+  X.parked = []; const HALF = [22, 9.5], park = (id, x, z, a, colour) => { if (!clear(x, z, 20)) return; parkCar(X, { id, x, y: z, z: elevAt(T, x, z), a, steer: (rnd() - 0.5) * 0.3, colour }, ...HALF); for (const u of [-15, 0, 15]) take(x + Math.cos(a) * u, z + Math.sin(a) * u, 11); };
   { const [cx, cz] = P(1.5, 117.6); RING.forEach(([id, colour], k) => { const t = (k + 0.5) / RING.length * 6.283, r = 21.5 * M; park(id, cx + Math.cos(t) * r, cz + Math.sin(t) * r, t, colour); }); }
   for (const [e, n, l] of ROWS) l.forEach(([id, colour], k) => { const [x, z] = P(e - k * 1.75, n + k * 5); park(id, x, z, 0.42, colour); });
   for (const [id, e, n, turn, colour] of HEROES) park(id, ...P(e, n), Math.PI / 2 + 0.33 + turn, colour);

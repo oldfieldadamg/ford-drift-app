@@ -1,5 +1,5 @@
 // Leather, seams, carpet, roof lining, speaker mesh, carbon and belts of the most detailed cabins. The patterns come from tools/cloth.py; core/cloth-kinds.js has their numbers.
-// One material and one draw for all of them: each point says which pattern it has (kind) and where in it it is (uv).
+// One material and one draw for all of them: each point says which pattern it has (kind) and where in it it is (uv). What stands behind the comma of a kind makes it more matt.
 import { DataArrayTexture, LinearFilter, LinearMipmapLinearFilter, RGBAFormat, RepeatWrapping, UnsignedByteType, Vector4 } from 'three';
 import { CLOTHS, CLOTH_FROM, TILES } from '../core/cloth-kinds.js';
 import { slopes } from './cloth-slopes.js';
@@ -43,7 +43,7 @@ export async function clothMaterial(plain) {
     plain.onBeforeCompile(shader, renderer);
     Object.assign(shader.uniforms, { uCloth: { value: map }, uFeel: { value: Object.values(FEEL).map(f => new Vector4(...f)) } });
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute float kind; varying vec2 vCloth; flat varying float vKind;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvCloth = uv * ${TILES}.0; vKind = kind;`);
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>${HEAD}`).replace('#include <color_fragment>', LOOK_UP).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = feel.y;')
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>${HEAD}`).replace('#include <color_fragment>', LOOK_UP).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = min(1.0, feel.y + fract(vKind));')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>${TILT}`).replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse *= 1.0 + 2.0 * nap; reflectedLight.directDiffuse *= 1.0 + nap; if (feel.z > 0.2) { reflectedLight.indirectSpecular *= 0.15; reflectedLight.directSpecular *= 0.15; }');
   };
   own.customProgramCacheKey = () => `${plain.customProgramCacheKey()}, cloth`;

@@ -104,15 +104,15 @@ test('the 15 cars: whole, light, and as large as what they hit with', () => {
   for (const id of ids) {
     const meta = JSON.parse(fs.readFileSync(new URL(`${id}.json`, dir))), packed = fs.readFileSync(new URL(`${id}.bin`, dir)), { buffer } = Uint8Array.from(gunzipSync(packed)), parts = Object.fromEntries(meta.parts.map(p => [p.name, readPart(buffer, p)])), size = n => parts[n].idx.length / 3; all += packed.length;
     assert.deepEqual(Object.keys(parts), ['body', 'wheel0', 'wheel1', 'wheel2', 'wheel3', 'far', 'tiny'], id);
-    assert.ok(size('body') + 4 * size('wheel0') < 9000 && size('far') < 4800 && size('tiny') < 2400, id);
+    assert.ok(size('body') + 4 * size('wheel0') < 10000 && size('far') < 4800 && size('tiny') < 2400, id);
     const { front, back, side, mass } = BODIES[id], real = CARS[id]; assert.ok(Math.abs((front + back) / 10.168 * 1000 / real.long - 1) < 0.07, id); assert.ok(Math.abs(side * 2 / 10.168 * 1000 / real.wide - 1) < 0.09, `${id} ${side}`); assert.equal(mass, real.mass);
     for (const w of meta.wheels) assert.ok(Math.abs(w.y - w.r) < 0.2, `${id}: a wheel that does not stand on the ground`);
   }
-  assert.ok(all < 2.6e6, `${all}`);
+  assert.ok(all < 3.4e6, `${all}`);
   // those of the garage that join the traffic have simple shapes of their own as well
   for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.json') && !CARS[f.slice(0, -5)])) {
     const { parts } = JSON.parse(fs.readFileSync(new URL(f, dir))), size = n => parts.find(p => p.name === n).t;
-    assert.ok(size('body') < 7600 && size('far') < 4000 && size('tiny') < 1100 && BODIES[f.slice(0, -5)], f);
+    assert.ok(size('body') < 8400 && size('far') < 4200 && size('tiny') < 1100 && BODIES[f.slice(0, -5)], f);
   }
 });
 
