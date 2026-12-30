@@ -234,8 +234,8 @@ export function createCar(model, kinds, inside, shade) {
     get tyres() {
       if (tyres.length) return [0, 1, 2, 3].map(k => { const { size } = layout.w[wheels.findIndex(w => w.of === k)]; return { width: mounted(size) / 1000, side: sidewall(size) / 1000, rim: size[2] * 0.0254 }; });
     },
-    /** Where its tyres are: [{ x, z, r, wide, of: number in the physics }]. */
-    get feet() { return wheels.map((w, i) => ({ x: w.x, z: w.z + w.middle + w.out, r: layout?.w[i].r || w.r, wide: w.wide, of: w.of })).filter(w => w.of !== undefined); },
+    /** Where its tyres are: [{ x, z, r, wide: of the model's own, half: of the width of the one it wears, of: number in the physics }]. */
+    get feet() { return wheels.map((w, i) => ({ x: w.x, z: w.z + w.middle + w.out, r: layout?.w[i].r || w.r, wide: w.wide, half: layout?.w[i].hw, of: w.of })).filter(w => w.of !== undefined); },
     /** look: from lookOf(). ride: height setting in millimetres. paint, finish: '#rrggbb'. builtin: the Mustang. id: the car, for its wheel sizes. clearGlass: see-through windows, if there is something to see. tread: a tyre from the SHOP, from KINDS in physics/tyre-kinds.js. extras: names of the accessories that are bolted on. */
     dress(looks) {
       const { look, ride = 0, paint, finish, builtin = false, id = model.id, clearGlass = false, extras: on = [] } = looks, forged = REAL_WHEELS.includes(look.wStyle);

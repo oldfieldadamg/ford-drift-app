@@ -175,9 +175,10 @@ export function createStage(canvas, scenery) {
     /** pose: what readPose() just read. Puts the car's wheels on hills and ramps. dt: since the step before; leave it out for a car that stands. */
     settle(sim, pose, dt) {
       stance.settle(pose, sim.state, sim.track, feet, dt ?? 1);
-      contact.settle(pose, sim.state, sim.track, car?.feet, track?.land, dt);
+      const under = sim.state.feet = car?.feet; // for the marks that its tyres leave
+      contact.settle(pose, sim.state, sim.track, under, track?.land, dt);
       towing.settle(pose, sim.state, sim.track, towed, track?.land, dt);
-      if (dt) rubber.lay(pose, sim.state, sim.track, shown?.meta.wheels, car?.tyres);
+      if (dt) rubber.lay(pose, sim.state, sim.track, under);
       return flex.settle(sim, pose, car?.tyres, dt);
     },
     /** After each step of the physics. */

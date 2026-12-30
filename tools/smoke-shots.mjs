@@ -2,8 +2,9 @@
 //   npm run build && node tools/smoke-shots.mjs <folder> [--root=folder with another next/] [--page=test-smoke] [--car=ford_mustang_gtd_2025] [--track=depot] [--mode=drift] [--tyres=265/35/20/9.5-225/40/20/8 front and rear] [--at=9,12] [--views=chase,side,rear,drone,wheel,stand] [--tod=day] [--sky=clear] [--size=960x540] [--sharp=1]
 //   ... --film=6 --fps=30: films of this many seconds from the first of --at instead, as numbered pictures in <folder>/<view>/
 //   ... --mode=tandem --follow=0.9: the player's car drives this many seconds behind the lead car, on its line, through its smoke
+//   ... --clean: without the smoke, to see the marks on the road
 //   ... --cost: how long a picture takes with the smoke and without it, instead of pictures. Nothing else may run beside it
-// Views: chase and close as in the game, the others go along with the car (side, rear, front, wheel, drone, high, above) or stand beside the road (stand).
+// Views: chase and close as in the game, the others go along with the car (side, rear, front, wheel, marks, drone, high, above) or stand beside the road (stand).
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -31,7 +32,7 @@ await page.route(u => u.hostname !== '127.0.0.1', r => r.abort());
 await page.goto(`http://127.0.0.1:${server.address().port}/${arg('page') ? `${arg('page')}/` : ''}?car=${arg('car', 'ford_mustang_gtd_2025')}&track=${arg('track', 'depot')}&mode=${arg('mode', 'drift')}&sky=${arg('sky', 'clear')}&tod=${arg('tod', 'day')}#test`);
 await page.waitForFunction(() => window.game?.sim?.mode === 'play', null, { timeout: 90000 });
 await page.addStyleTag({ content: 'body>*:not(canvas):not(:has(canvas)){visibility:hidden!important}' });
-await page.evaluate(async lag => {
+await page.evaluate(async ([lag, clean]) => {
   const { createDrifter } = await import('/app/test/drifter.js');
   game.pause(true);
   const { sim, stage } = game, c = sim.state;
@@ -57,7 +58,8 @@ await page.evaluate(async lag => {
       const from = (a, far, side, up, tf = 0, ts = 0, tu = 6) => { const s = Math.sin(a), k = Math.cos(a), at = (f, l, h) => [c.x + k * f - s * l, z + h, c.y + s * f + k * l]; return { eye: at(far, side, up), target: at(tf, ts, tu) }; };
       const inward = Math.sign(c.vx * Math.sin(c.a) - c.vy * Math.cos(c.a)) || 1; // the side that the nose points to
       if (view === 'stand' && !place) { const s = Math.sin(way), k = Math.cos(way); place = [c.x + k * 330 + s * 120 * inward, z + 16, c.y + s * 330 - k * 120 * inward]; }
-      const v = { side: () => ({ ...from(c.a, 6, 150 * inward, 13, -14, 0, 9), fov: 32 }), rear: () => ({ ...from(c.a, -105, 75 * inward, 11, -12, 0, 8), fov: 38 }), wheel: () => ({ ...from(c.a, -34, 62 * inward, 7, -20, 6 * inward, 6), fov: 34 }), drone: () => ({ ...from(way, -150, 30, 55, 10, 0, 4), fov: 58 }), front: () => ({ ...from(c.a, 95, 95 * inward, 12, -8, 0, 8), fov: 34 }), high: () => ({ ...from(way, -190, 130, 150, -40, 0, 0), fov: 40 }), above: () => ({ ...from(way, -60, 0, 230, -45, 0, 0), fov: 48 }), stand: () => ({ eye: place, target: [c.x, z + 9, c.y], fov: 26 }) }[view]();
+      const v = { side: () => ({ ...from(c.a, 6, 150 * inward, 13, -14, 0, 9), fov: 32 }), rear: () => ({ ...from(c.a, -105, 75 * inward, 11, -12, 0, 8), fov: 38 }), wheel: () => ({ ...from(c.a, -34, 62 * inward, 7, -20, 6 * inward, 6), fov: 34 }), marks: () => ({ ...from(way, -66, 0, 30, -20, 0, 0), fov: 34 }), drone: () => ({ ...from(way, -150, 30, 55, 10, 0, 4), fov: 58 }), front: () => ({ ...from(c.a, 95, 95 * inward, 12, -8, 0, 8), fov: 34 }), high: () => ({ ...from(way, -190, 130, 150, -40, 0, 0), fov: 40 }), above: () => ({ ...from(way, -60, 0, 230, -45, 0, 0), fov: 48 }), stand: () => ({ eye: place, target: [c.x, z + 9, c.y], fov: 26 }) }[view]();
+      if (clean) c.parts.length = 0;
       game.drawAt({ near: 4, ...v }, dt);
       return document.querySelector('canvas').toDataURL('image/jpeg', 0.93);
     },
@@ -77,7 +79,7 @@ await page.evaluate(async lag => {
     },
     get now() { return { t: +t.toFixed(2), slip: Math.round(driver.slip()), mph: Math.round(c.sp * 0.22), smoke: c.parts.length, treads: c.smoke?.tread?.slice(2).map(w => `${Math.round(w.at)} C ${w.thick.toFixed(2)}`), wide: c.smoke?.rubber?.tyres[1].wide }; },
   };
-}, +arg('follow', 0));
+}, [+arg('follow', 0), args.includes('--clean')]);
 const save = (name, data) => fs.writeFileSync(path.join(out, name), Buffer.from(data.split(',')[1], 'base64')), moments = arg('at', '9').split(',').map(Number);
 if (film) for (const v of views) fs.mkdirSync(path.join(out, v), { recursive: true });
 for (const at of film ? Array.from({ length: Math.round(film * fps) }, (_, k) => moments[0] + k / fps) : moments) {

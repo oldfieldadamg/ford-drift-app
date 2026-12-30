@@ -250,8 +250,9 @@ export function drive(sim,c,T,dt){
  const skid=(c.slip>9||inp.hand||spinR||lockUp)&&c.sp>(spinR?25:60)&&!c.air&&!(c.fh>0.5);
  if(skid&&on&&!c.soil&&!road){ // in soft ground: ruts, soil.js. On the four wheels of road.js: render/rubber.js
   const al=clamp(0.22+c.slip*0.004,0.2,0.5);
-  if(c.pl){const eA=T.elev?(q=>terrainAt(T,q[0],q[1],c.gi).e):(()=>0);addMark(sim,c.pl[0],c.pl[1],wl[0],wl[1],al,eA(c.pl),eA(wl));addMark(sim,c.pr[0],c.pr[1],wr[0],wr[1],al,eA(c.pr),eA(wr));}
-  c.pl=wl;c.pr=wr;
+  const under=(of,w)=>{const f=!sim.as48&&c.feet?.find(q=>q.of===of);if(!f)return w;const k=Math.cos(c.a),s=Math.sin(c.a);return [c.x+k*f.x-s*f.z,c.y+s*f.x+k*f.z,f.half];},ml=under(3,wl),mr=under(2,wr); // c.feet: where the picture has the tyres, and how wide they are; stage.js sets it
+  if(c.pl){const eA=T.elev?(q=>terrainAt(T,q[0],q[1],c.gi).e):(()=>0);addMark(sim,c.pl[0],c.pl[1],ml[0],ml[1],al,eA(c.pl),eA(ml),ml[2]);addMark(sim,c.pr[0],c.pr[1],mr[0],mr[1],al,eA(c.pr),eA(mr),mr[2]);}
+  c.pl=ml;c.pr=mr;
  }else{c.pl=c.pr=null;}
  if(!on&&!dirt&&!c.air&&!sim.as48&&c.sp>20){const l=(c.car||CAR).len*0.3||14,w=(c.car||CAR).wid*0.4||9;offRoad(sim,c,{at:[[l,w],[l,-w],[-l,w],[-l,-w]],lock:s46?c.d46:c.vsteer*v45Lock(sim),tyre:tyreOf(sim.P),spin:spinR?(c.wr||0)-vf:0},dt);} // it gets dirty in the field beside a road too
  const tyres=on&&!dirt&&!sim.as48; // smoke.js has the smoke on asphalt, below is v4.8's and the dust
