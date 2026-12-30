@@ -1,0 +1,1 @@
+var e=new URL(`cover_silvia-WznqvT0q.bin`,import.meta.url).href;export{e as default};
