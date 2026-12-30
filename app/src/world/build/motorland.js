@@ -101,7 +101,7 @@ function wear(X, mesh) {
   // seams between the strips the asphalt was laid in: two along the road, and one across every 50 m or so
   const seam = (at, count, wide, deep) => { let before; for (let k = 0; k <= count; k++) { const p = at(k), on = onAsphalt(T, p, 2) && p; if (before && on) stripe(mesh, [before, p], wide * (0.7 + 0.6 * hash(p[0], p[1], 66)), 0.455, tint(X.site.asphalt(...p), deep + 0.14 * hash(p[1], p[0], 67))); before = on; } };
   for (const o of [-13, 15]) seam(k => (patches(k / 38, o, 68) < 0.36 ? [-1e5, -1e5] : lap(k * 2, o + 3 * (patches(k / 17, o, 69) - 0.5) + 0.5 * hash(k, o, 70))), n / 2 - 1, 0.42, 0.5);
-  for (let k = 0; k < 21; k++) { const i = (k + 0.6 * hash(k, 1, 71)) * n / 21, lean = (hash(k, 2, 71) - 0.5) * 8; seam(j => { const o = -84 + j * 8; return lap(i + lean * o / 84, o); }, 21, 0.5, 0.42); }
+  for (let k = 0; k < 21; k++) { const i = (k + 0.6 * hash(k, 1, 71)) * n / 21, lean = (hash(k, 2, 71) - 0.5) * 8; seam(j => { const o = -84 + j * 8; const at = i + lean * o / 84, k = Math.floor(at), p = lap(k, o), q = lap(k + 1, o); return [p[0] + (q[0] - p[0]) * (at - k), p[1] + (q[1] - p[1]) * (at - k)]; }, 21, 0.5, 0.42); }
   for (let k = 0; k < 90; k++) { const i = hash(k, 1, 46) * n, long = 8 + 30 * hash(k, 2, 46) ** 1.5, o = off(i) + (hash(k, 3, 46) + hash(k, 4, 46) - 1) * 34, drift = (hash(k, 5, 46) - 0.5) * 40, deep = 0.1 + 0.32 * hash(k, 6, 46) ** 2; for (const t of [0, 1.48 * M * (0.4 + 0.6 * hash(k, 7, 46))]) { const l = []; for (let j = 0; j <= long; j += 1.5) { const f = j / long, p = lap(i + j, o + t + drift * (f - 0.5)); if (!onAsphalt(T, p, 4)) break; l.push(p); } if (l.length > 5) trace(X, mesh, l, 2.3, deep); } }
   for (const [x, z, r] of S.donuts) for (let k = 0; k < 16; k++) { const q = r * (0.55 + 0.6 * hash(k, x, 47)), from = hash(k, z, 47) * 6.28, long = 1.5 + 4.5 * hash(k, r, 47), ox = (hash(k, 5, 47) - 0.5) * 22, oz = (hash(k, 6, 47) - 0.5) * 22, l = []; for (let t = 0; t <= long; t += 0.17) l.push([x + ox + Math.cos(from + t) * q, z + oz + Math.sin(from + t) * q]); if (l.every(p => onAsphalt(T, p, 3))) trace(X, mesh, l, 2.2, 0.16 + 0.3 * hash(k, 8, 47)); }
 }
@@ -131,7 +131,7 @@ export function paintSite(X) {
   const old = [0.62, 0.62, 0.59], white = [0.8, 0.8, 0.77];
   for (const l of S.lines) stripe(main, l, 1.6, 0.6, white);
   for (const l of S.lips) for (const [a, b] of sides(l)) { const [turn, long, x, z] = run(a, b); main.box(x, 0.2, z, long + 0.4, 2.1, 2.3, tint(white, 0.86 + 0.2 * hash(x, z, 62)), CONCRETE, turn); } // white lips along the inside of corners, 10 cm high
-  for (const [a, b] of sides(S.apron)) { const [turn, long, x, z] = run(a, b), n = Math.round(long / 20); for (let k = 0; k < n; k++) { const f = (k + 0.5) / n; main.box(a[0] + (b[0] - a[0]) * f, 0.2, a[1] + (b[1] - a[1]) * f, long / n - 0.3, 2.4, 14, tint([0.74, 0.73, 0.69], 0.88 + 0.16 * hash(x + k, z, 63)), CONCRETE, turn); } }
+  for (const [a, b] of sides(S.apron)) { const [turn, long, x, z] = run(a, b), n = Math.round(long / 20); for (let k = 0; k < n; k++) { const f = (k + 0.5) / n; main.box(a[0] + (b[0] - a[0]) * f, -0.65, a[1] + (b[1] - a[1]) * f, long / n - 0.3, 2.4, 14, tint([0.74, 0.73, 0.69], 0.88 + 0.16 * hash(x + k, z, 63)), CONCRETE, turn); } }
   // faded marks: bays in the middle of the car park, boxes of the kart grid
   for (const x of [498, 540]) for (let z = 2450; z < 2606; z += 25.4) { stripe(main, [[x, z], [x + 30, z + 4]], 1, 0.56, old); if (z < 2580) stripe(main, [[x + 30, z + 4], [x + 33, z + 29]], 0.9, 0.56, tint(old, 0.94)); }
   for (const [x, z, a] of [[515, 1398, 1.02], [541, 1460, 1.02], [910, 2275, 1.32], [886, 2196, 1.32]]) { const c = Math.cos(a), s = Math.sin(a), p = (u, v) => [x + c * u - s * v, z + s * u + c * v]; stripe(main, [p(0, -8), p(0, 8)], 1.4, 0.58, white); for (const v of [-8, 8]) stripe(main, [p(0, v), p(-10, v)], 1.2, 0.58, white); }
@@ -145,7 +145,7 @@ export function paintSite(X) {
   S.tires.forEach(([x, z], i) => stack(X, x, z, i % 7 === 0 ? 3 : i % 5 === 0 ? 2 : 1, i % 4 === 1 ? 1 : 0));
   // --- poles
   const { poles } = S; for (const [x, z, h] of poles.plain) pole(X, x, z, h, { foot: z > 2600 && x > 400 ? 0.75 : 0, arms: h > 9 ? 1 : 0 });
-  for (const [i, [x, z, h]] of poles.flood.entries()) pole(X, x, z, h, { heads: i ? 4 : 3, bright: 0.62, turn: 1.85, foot: i ? 0.4 : 0, thick: 0.26, colour: [0.78, 0.78, 0.75] });
+  for (const [i, [x, z, h]] of poles.flood.entries()) pole(X, x, z, h, { heads: i ? 4 : 3, bright: i ? 0.3 : 0.5, turn: 1.85, foot: i ? 0.4 : 0, thick: 0.26, colour: [0.78, 0.78, 0.75] });
   for (const [x, z, h] of poles.lamp) pole(X, x, z, h, { heads: 2, turn: -1.4, thick: 0.18, colour: [0.72, 0.72, 0.7], bright: 0.8 });
   for (const [x, z, h] of poles.road) pole(X, x, z, h, { arms: 2, thick: 0.3, colour: [0.55, 0.54, 0.51] }); for (const [x, z, h] of poles.field) pole(X, x, z, h, { thick: 0.14, colour: [0.6, 0.6, 0.57] });
   for (const [x, z, h, r] of poles.ringed) { pole(X, x, z, h, { heads: 3, thick: 0.24, turn: 0.5, colour: [0.74, 0.74, 0.71] }); for (let k = 0; k < 14; k++) { const a = k / 14 * 6.283 + 0.2, q = r * (0.42 + 0.12 * hash(x, k, 64)); stack(X, x + Math.cos(a) * q, z + Math.sin(a) * q, 1 + (hash(z, k, 65) < 0.45 ? 1 : 0)); } }
