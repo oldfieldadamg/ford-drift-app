@@ -23,7 +23,7 @@ function next() {
   try {
     const over = body.advance(STEP), { pos, nor } = spare.pop() || { pos: new Int16Array(count * 3), nor: new Int8Array(count * 3) };
     body.shape(pos, nor, to);
-    self.postMessage({ run: mine, pos, nor, over, wheels: body.wheels.map(w => ({ ...w })), news: body.news.splice(0) }, [pos.buffer, nor.buffer]);
+    self.postMessage({ run: mine, pos, nor, over, wheels: body.wheels.map(w => ({ ...w })), hurt: over ? body.hurt() : undefined, news: body.news.splice(0) }, [pos.buffer, nor.buffer]);
     if (over) { going = false; return; }
   } catch (e) { going = false; self.postMessage({ error: String(e?.stack || e) }); return; }
   setTimeout(next); // so that a repair can come in between

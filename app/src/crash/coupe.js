@@ -12,7 +12,7 @@ const pick = (list, d) => list.findIndex(v => d < v);
 
 /** plan: of plans.js. Every place in this file is one of the coupe ("home"), also in the lists of points it returns as home; only the points themselves stand on the real car. */
 export function buildCar(car, { seed = 1, plan = PLANS.coupe } = {}) {
-  const soft = createSoft({ elastic: plan.elastic }), group = [], zone = [], home = [], mould = createMould(car, plan), F = plan.strong; // of each point
+  const soft = createSoft({ elastic: plan.elastic }), group = [], zone = [], home = [], mould = createMould(car, plan), F = plan.strong, M = plan.modern || {}; // of each point
   let r = seed * 7919 % 2147483647; const rnd = () => (r = r * 48271 % 2147483647) / 2147483647, vary = part => 1 + part * (rnd() * 2 - 1);
   /** x, y, z: at home. at: on the car, if that is known already. */
   const add = (g, name, x, y, z, m, kind = 'sheet', at) => { group.push(g); zone.push(kind); home.push([x, y, z]); const own = plan.moved?.[name.replace(/[LR]$/, '')]; at ??= own ? [own[0] * (/R$/.test(name) ? -1 : 1), own[1], own[2]] : mould.to(g, [x, y, z]); return soft.point(name, ...at, g === 'shell' ? m * plan.frame : m); };
@@ -38,17 +38,18 @@ export function buildCar(car, { seed = 1, plan = PLANS.coupe } = {}) {
   both('shell', 'railR0', 0.46, 0.40, -1.25, 6, 'rear'); both('shell', 'railR1', 0.46, 0.42, -1.62, 6, 'rear'); both('shell', 'railR2', 0.46, 0.42, -1.98, 4, 'rear');
   add('shell', 'tank', -0.1, 0.36, -1.72, 34, 'rear'); add('shell', 'trunkF', 0, 0.45, -1.98, 4, 'rear'); add('shell', 'panelR', 0, 0.75, -2.02, 3, 'rear');
   both('shell', 'side1', 0.75, 0.74, -1.62, 2.5, 'rear'); both('shell', 'side1low', 0.74, 0.45, -1.66, 2, 'rear'); both('shell', 'side2', 0.72, 0.74, -1.97, 2.5, 'rear'); both('shell', 'side2low', 0.70, 0.48, -1.95, 2, 'rear');
+  if (M.back) for (const x of [0, 0.33, 0.6]) (x ? both : (g, n, a, ...q) => add(g, n, 0, ...q))('shell', `beamR${x * 100}`, x, 0.45, M.back, 2.5, 'beam'); // the bumper beam behind the rear cover
   const shell = soft.count;
 
   // What a beam of the frame carries, in kN, by where its ends are. rail and front: fitted to the wall test; cage and pillars: so that the cabin of an old small car holds at 35 mph.
-  const STRONG = { rail: 34, apron: 50, beam: 30, front: 14, cage: 130, floor: 110, pillar: 45, roof: 16, pane: 9, seat: 9, rear: 21 };
+  const STRONG = { rail: 34, apron: 50, beam: 30, front: 14, cage: 130, floor: 110, pillar: 45, roof: 16, pane: 9, seat: 9, rear: 21, ...M.carries };
   for (let i = 0; i < shell; i++) for (let j = i + 1; j < shell; j++) {
     const d = dist(i, j), [p, q] = [zone[i], zone[j]], a = home[i], b = home[j];
     if (d > (/pane|roof/.test(p + q) ? 0.8 : /pillar/.test(p) && /pillar/.test(q) ? 1.15 : 0.62)) continue;
     if (p === 'pane' || q === 'pane') { soft.beam(i, j, { crush: 6e3 * F, pull: 8e3 * F, tear: 0.03, glass: soft.names[p === 'pane' ? i : j] }); continue; }
     if (/^(pillar|roof)$/.test(p) !== /^(pillar|roof)$/.test(q) && Math.min(a[1], b[1]) < 0.7) continue; // through the open door
     let kN = Math.min(STRONG[p], STRONG[q]) * 0.55 + Math.max(STRONG[p], STRONG[q]) * 0.1;
-    if (p === q && p === 'rail' && Math.abs(a[0] - b[0]) < 0.05) kN = [34, 66, 168, 228, 240][Math.min(+soft.names[i][4], +soft.names[j][4])]; // the front rails: soft at the tip, hard at the cabin
+    if (p === q && p === 'rail' && Math.abs(a[0] - b[0]) < 0.05) kN = (M.rails || [34, 66, 168, 228, 240])[Math.min(+soft.names[i][4], +soft.names[j][4])]; // the front rails: soft at the tip, hard at the cabin
     if (p === q && p === 'cage' && a[1] < 0.4 && b[1] < 0.4 && a[0] * b[0] > 0) kN = 150; // sills
     if (/cage|floor/.test(p) && /cage|floor/.test(q) && Math.abs(a[0] - b[0]) > 0.6 * d) kN *= 0.3; // across, a floor is only a sheet with a few ribs
     kN *= F * (plan.zones?.[p === q ? p : ''] ?? 1);
@@ -125,8 +126,8 @@ export function buildCar(car, { seed = 1, plan = PLANS.coupe } = {}) {
 
   const grid = (us, vs, f) => us.flatMap((u, a) => vs.map((v, b) => [`${a}${b}`, ...f(u, v)]));
   const hood = panel('hood', grid([-0.58, -0.29, 0, 0.29, 0.58], [0.78, 1.02, 1.26, 1.50, 1.72, 1.92], (x, z) => [x, 0.8, z]), 1, 1, [0, -0.045, 0], 13, 2600, { reach: 0.42, fold: 1.38 });
-  join(['hood.00', 'hood.40', "hood.00'", "hood.40'"], [by('apron4L'), by('apron4R'), by('apron3L'), by('apron3R'), by('cowl')], 7000, { tag: 'hoodHinge', tear: 0.4 });
-  join(["hood.25'", "hood.24'"], [by('support')], 5200, { count: 1, tag: 'hoodLatch', tear: 0.35 });
+  join(['hood.00', 'hood.40', "hood.00'", "hood.40'"], [by('apron4L'), by('apron4R'), by('apron3L'), by('apron3R'), by('cowl')], 7000 * (M.latch || 1), { tag: 'hoodHinge', tear: 0.4 });
+  join(["hood.25'", "hood.24'"], [by('support')], 5200 * (M.latch || 1), { count: 1, tag: 'hoodLatch', tear: 0.35 });
   lean(hood.inner, 2500, 0.3, 0.8);
   for (const s of [1, -1]) {
     const q = s > 0 ? 'L' : 'R', z = [1.88, 1.66, 1.42, 1.18, 0.94, 0.70];

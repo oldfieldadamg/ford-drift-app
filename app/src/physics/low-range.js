@@ -241,7 +241,8 @@ export function crawlStep(sim, c, T, dt) {
   const tread = sim.P.kit?.loose || 1;
   s.grip = (T.rocks ? ROCK : T.ground ? DIRT : DIRT * tread) * v26WxGrip(sim, c, on, true) * (c.liq ? V48_LIQ[c.liq].grip : 1);
   const lock = truck.lock * Math.PI / 180, useful = Math.min(lock, Math.atan(base * s.grip * 9.81 / Math.max(v * v, 0.1)) + PAST);
-  const angle = c.steer * (sim.save.opts.sss === false ? lock : useful + (lock - useful) * Math.abs(c.steer)); // full steering is full lock at every speed, as in a real truck; half of it stays near what the tyres can use
+  s.drags = c.hurt?.drag;
+  const angle = (c.hurt ? (c.hurt.toe[0] + c.hurt.toe[1]) / 2 : 0) + c.steer * (sim.save.opts.sss === false ? lock : useful + (lock - useful) * Math.abs(c.steer)); // full steering is full lock at every speed, as in a real truck; half of it stays near what the tyres can use
   s.manual = sim.save.opts.gears === 'manual';
   s.free = !!truck.loose && low.range === 'low' && Math.abs(v) < 8.9; // the front anti-roll bar, up to 20 mph
   const n = Math.max(1, Math.round(dt * RATE));

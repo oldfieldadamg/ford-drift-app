@@ -13,7 +13,8 @@ import { RATE } from '../crash/soft.js';
 const MPH = 0.44704;
 /** Own choices, so that a car that goes on driving still looks like one: hits count in full when slow and hardly more than at 35 mph when fast, and a side that has already been crushed takes less and less. */
 const MOST = 35 * MPH, FULL = 40 * MPH;
-const THROWN = 0.8; // m: a hood that was thrown open so far does not stay on
+/** How hard a wheel was struck itself, 0 to 1, by the speed straight into the thing: nothing up to TOUGH, what bumpers take, too, and torn off from TORN on, as in a crash test of a pickup against concrete at 62 mph and 25 degrees (TTI 9-1002-3). Between them it grows with the speed, as crush does. */
+const TOUGH = 5 * MPH, TORN = 26 * MPH, PRESSED = 40e3; // PRESSED: N on the tire from which a hit counts in full for the wheel
 const LONG = 0.25, CALM = 0.045; // s: the longest a hit is followed, and how long the metal has to come to rest after it
 /** How far a wheel may stand aside in a car that still drives as before, m and radians, how far the front ones turn, and the room that sheet metal leaves around a tire, m. */
 const PUSHED = { x: 0.05, z: 0.14, toe: 0.12, lean: 0.14 }, within = (v, k) => Math.max(-PUSHED[k], Math.min(PUSHED[k], v)), TURNED = 0.62, ROOM = 0.02;
@@ -54,12 +55,16 @@ export function createDamaged(car, plan = PLANS[car.id]) {
   }
   const known = new Uint8Array(car.count), crease = new Float32Array(car.count * 4); // the creases of each corner, once they are needed
   const row = (r, M, p, q) => { const o = r * 12; for (let a = 0; a < 3; a++) { rows[o + a * 4] = M[a * 3]; rows[o + a * 4 + 1] = M[a * 3 + 1]; rows[o + a * 4 + 2] = M[a * 3 + 2]; rows[o + a * 4 + 3] = p[a] - M[a * 3] * q[0] - M[a * 3 + 1] * q[1] - M[a * 3 + 2] * q[2]; } };
-  const three = (p, i) => [p[i * 3], p[i * 3 + 1], p[i * 3 + 2]], wheels = hubs.map(() => ({ x: 0, y: 0, z: 0, toe: 0, lean: 0 })), tyres = [];
+  const three = (p, i) => [p[i * 3], p[i * 3 + 1], p[i * 3 + 2]], wheels = hubs.map(() => ({ x: 0, y: 0, z: 0, toe: 0, lean: 0 })), real = hubs.map(() => ({ x: 0, z: 0, toe: 0, lean: 0 })), tyres = [], struck = [0, 0, 0, 0], knock = [0, 0, 0, 0]; // real: without the limits of PUSHED. struck: see TORN, as energy, so that hits add up. knock: hardest push on the tire in this hit, N
+  const bend = i => Math.min(1, Math.sqrt(struck[i] + (what ? Math.min(1, knock[i] / PRESSED) * what.wheel ** 2 : 0)));
+  let what = null;
   function rowsNow() {
     stood();
     for (let i = 0; i < n; i++) { row(i, sheet.matrixAt(i, now), three(now, i), three(rest, i)); strain[i] = Math.max(0, sheet.bent[i] - 0.035); }
     const up = way(now, by('tunnel2'), by('top1'));
-    hubs.forEach((h, i) => { const c = mid(now, h.inner, h.outer), c0 = mid(rest, h.inner, h.outer), axle = way(now, h.inner, h.outer, h.side), M = times(frame(axle, up), transpose(frame(way(rest, h.inner, h.outer, h.side), upright))), w = Object.assign(wheels[i], { x: within(c[0] - c0[0], 'x'), y: 0, z: within(c[2] - c0[2], 'z'), toe: within(Math.atan2(M[6], M[0]), 'toe'), lean: within(Math.atan2(M[3], M[0]), 'lean') }), at = [c0[0] + w.x, c0[1], c0[2] + w.z], N = times(frame([Math.cos(w.toe) * Math.cos(w.lean), Math.sin(w.lean), Math.sin(w.toe) * Math.cos(w.lean)], [0, 1, 0]), transpose(frame([1, 0, 0], [0, 1, 0]))); row(n + i, N, at, c0); row(n + 4 + i, N, at, c0); tyres[i] = { at, toe: w.toe, r: h.r + ROOM, half: h.half + ROOM, turns: h.front ? [-TURNED, -TURNED / 2, 0, TURNED / 2, TURNED] : [0] }; });
+    hubs.forEach((h, i) => { const c = mid(now, h.inner, h.outer), c0 = mid(rest, h.inner, h.outer), axle = way(now, h.inner, h.outer, h.side), M = times(frame(axle, up), transpose(frame(way(rest, h.inner, h.outer, h.side), upright))), way0 = Object.assign(real[i], { x: c[0] - c0[0], z: c[2] - c0[2], toe: Math.atan2(M[6], M[0]), lean: Math.atan2(M[3], M[0]) }), out = Math.sign(h.side || c0[0]), b = bend(i);
+      if (struck[i] + knock[i] > 0) Object.assign(way0, { x: -out * PUSHED.x * b, z: -PUSHED.z * b * b, toe: out * PUSHED.toe * b, lean: -out * PUSHED.lean * b }); // a wheel that was struck itself: a point of steel among sheet metal turns anyhow in the soft body. Pushed in and back, its front edge inwards, the arm below it bent
+      const w = Object.assign(wheels[i], { x: within(way0.x, 'x'), y: 0, z: within(way0.z, 'z'), toe: within(way0.toe, 'toe'), lean: within(way0.lean, 'lean') }), at = [c0[0] + w.x, c0[1], c0[2] + w.z], N = times(frame([Math.cos(w.toe) * Math.cos(w.lean), Math.sin(w.lean), Math.sin(w.toe) * Math.cos(w.lean)], [0, 1, 0]), transpose(frame([1, 0, 0], [0, 1, 0]))); row(n + i, N, at, c0); row(n + 4 + i, N, at, c0); tyres[i] = { at, toe: w.toe, r: h.r + ROOM, half: h.half + ROOM, turns: h.front ? [-TURNED, -TURNED / 2, 0, TURNED / 2, TURNED] : [0] }; });
     const [l, r] = [hubs[2], hubs[3]], c = mid(now, l.inner, r.inner), c0 = mid(rest, l.inner, r.inner); row(n + 8, times(frame(way(now, r.inner, l.inner), up), transpose(frame(way(rest, r.inner, l.inner), upright))), c, c0);
   }
 
@@ -90,17 +95,20 @@ export function createDamaged(car, plan = PLANS[car.id]) {
     const near = () => of.get(p.group).map(i => [Math.hypot(rest[i * 3] - c[0], rest[i * 3 + 1] - c[1], rest[i * 3 + 2] - c[2]), i]).sort((q, r) => q[0] - r[0])[0][1];
     if (panes[p.bit]) { const f = panes[p.bit].map(q => names.indexOf(q)).filter(i => i >= 0), shield = /Windshield/.test(p.bit); return [{ id, near: near(), name: p.bit, c, shield, kind: shield ? 'crack' : 'pane', force: 500, reach: reach * 0.42 + 0.05, limit: shield ? 0.035 : TEMPERED * 1.6, pairs: f.flatMap((i, k) => f.slice(k + 1).map(j => [i, j, Math.hypot(rest[i * 3] - rest[j * 3], rest[i * 3 + 1] - rest[j * 3 + 1], rest[i * 3 + 2] - rest[j * 3 + 2])])) }]; }
     if (LENS.test(p.bit)) return [{ id, near: near(), name: p.bit, c, kind: 'lens', bend: 0.3, force: 1200, reach: reach * 0.5 + 0.05 }];
-    if (LOOSE.test(p.bit)) return [{ id, near: near(), name: p.bit, c, kind: 'part', bend: 0.6, force: 2500, reach: reach * 0.5 + 0.05 }];
+    if (LOOSE.test(p.bit)) return [{ id, near: near(), name: p.bit, c, kind: 'part', bend: 0.6, force: /Spoiler/.test(p.bit) ? 12e3 : 2500, reach: reach * 0.5 + 0.05 }];
     return [];
   });
-  const hood = { gone: false, points: of.get('hood') || [], parts: car.parts.flatMap((p, id) => (p.group === 'hood' ? [id] : [])) };
+  const hood = { gone: false, held: Array.from(body.alive.keys()).filter(q => /^hood/.test(body.spec[q].joint || '')), // hinges and latch: it flies off once all of them are torn
+    parts: car.parts.flatMap((p, id) => (p.group === 'hood' ? [id] : [])) };
   const placeOf = (w, p) => { const o = w.near * 12; return [0, 1, 2].map(a => rows[o + a * 4] * p[0] + rows[o + a * 4 + 1] * p[1] + rows[o + a * 4 + 2] * p[2] + rows[o + a * 4 + 3]); };
   /** What breaks by now. rubs: where the car was pressed on, in the world of the hit. */
   function breaks(rubs) {
+    for (const q of rubs) if (q.wheel >= 0) knock[q.wheel] = Math.max(knock[q.wheel], q.N);
     for (const w of watch) {
       if (gone[w.id] || cracked[w.id]) continue;
       const here = placeOf(w, w.c); let broken = w.pairs ? w.pairs.some(([i, j, L]) => Math.abs(Math.hypot(now[i * 3] - now[j * 3], now[i * 3 + 1] - now[j * 3 + 1], now[i * 3 + 2] - now[j * 3 + 2]) / L - 1) > w.limit) : sheet.bent[w.near] > w.bend, hit = here;
-      for (const q of rubs) { if (broken) break; if (q.N < w.force) continue; const p = [0, 1, 2].map(r => R[r * 3] * q.x + R[r * 3 + 1] * q.y + R[r * 3 + 2] * q.z + T[r]); if (Math.hypot(p[0] - here[0], p[1] - here[1], p[2] - here[2]) < w.reach) { broken = true; hit = p; } }
+      // a wide wing or a window is only met where it is: within its box, not the ball around it
+      for (const q of rubs) { if (broken) break; if (q.N < w.force) continue; const p = [0, 1, 2].map(r => R[r * 3] * q.x + R[r * 3 + 1] * q.y + R[r * 3 + 2] * q.z + T[r]); if (Math.hypot(p[0] - here[0], p[1] - here[1], p[2] - here[2]) < w.reach && (w.kind === 'lens' || [0, 1, 2].every(a => Math.abs(p[a] - here[a]) < (boxes[w.id][a + 3] - boxes[w.id][a]) / 2 + 0.05))) { broken = true; hit = p; } }
       if (!broken) continue;
       if (w.kind === 'crack') cracked[w.id] = 1; else gone[w.id] = 1;
       const b = boxes[w.id]; news.push({ kind: w.kind, name: w.name, ids: [w.id], at: here, hit, size: [b[3] - b[0], b[4] - b[1], b[5] - b[2]] });
@@ -108,7 +116,7 @@ export function createDamaged(car, plan = PLANS[car.id]) {
   }
 
   // ---- a hit
-  let what = null, t = 0, s = 0, from = 0, last = 0, clock = 0; const scrape = [], used = { front: 0, back: 0, left: 0, right: 0 };
+  let t = 0, jolt = 0, s = 0, from = 0, last = 0, clock = 0; const scrape = [], used = { front: 0, back: 0, left: 0, right: 0 };
   const inside = (o, q) => o.touch(q[0], q[1], q[2], probe, 0.01), probe = {}, skin = new Float64Array(touch.n * 3);
   /** Moves the obstacle along the way it pushes until it only just touches the car as it is now: in the game cars are three circles, and a little inside things when it notices. */
   function beside(o, [nx, nz]) {
@@ -121,19 +129,20 @@ export function createDamaged(car, plan = PLANS[car.id]) {
   /** How fast the car as a whole leaves what it has hit. */
   const away = () => { let q = 0; for (let i = 0; i < n; i++) q += body.mass[i] * (v[i * 3] * what.way1[0] + v[i * 3 + 2] * what.way1[1]); return q / mass - what.obstacles[0].v[0] * what.way1[0] - what.obstacles[0].v[2] * what.way1[1]; };
   const self = {
-    get n() { return n; }, count: car.count, rest, now, wheels, gone, cracked, news, plan, names, built, body,
+    get n() { return n; }, count: car.count, rest, now, wheels, real, gone, cracked, news, plan, names, built, body,
     get busy() { return !!what; },
     /** { v: [left, forward] m/s against the obstacle, w: turning to the left, rad/s, n: [left, forward] from the obstacle to the car, box: { at: [left, forward], half: [x, z], yaw, low, high } or round: { at, r }, kg: what it weighs, if it gives way }. Returns whether it touches the car. */
     hit({ v: [vx, vz], w = 0, n: way1, box, round, kg = Infinity }) {
       const speed = Math.hypot(vx, vz), into = -(vx * way1[0] + vz * way1[1]); if (!(into > 0) || !Number.isFinite(speed + w)) return false;
       const side = Math.abs(way1[1]) > Math.abs(way1[0]) ? (way1[1] < 0 ? 'front' : 'back') : way1[0] < 0 ? 'left' : 'right';
-      const less = Math.tanh(into / MOST) * MOST / into * Math.sqrt(Math.max(0.03, 1 - used[side] / (0.5 * mass * FULL * FULL))), body1 = { mass: kg, spin: kg * 0.4, mu: 0.35, slides: kg < Infinity ? 0.5 : undefined };
+      const less = Math.tanh(into / MOST) * MOST / into * (plan.modern?.less || 1) * Math.sqrt(Math.max(0.03, 1 - used[side] / (0.5 * mass * FULL * FULL))), body1 = { mass: kg, spin: kg * 0.4, mu: 0.35, slides: kg < Infinity ? 0.5 : undefined };
       const o = box ? block({ at: [box.at[0], (box.low + box.high) / 2, box.at[1]], half: [box.half[0], (box.high - box.low) / 2, box.half[1]], yaw: box.yaw, round: Math.min(0.05, ...box.half.map(h => h / 2)), ...body1 }) : pole({ at: [round.at[0], 0, round.at[1]], r: round.r, height: 3, ...body1 });
       if (!beside(o, way1)) return false;
+      body.post = !!round; // backstop.js
       const cut = into * (1 - less); vx += way1[0] * cut; vz += way1[1] * cut; // only what goes into it is made less, not what slides along it
       if (round) { const along = vx * way1[1] - vz * way1[0], keep = Math.min(1, into * less / (Math.abs(along) || 1)) - 1; vx += way1[1] * along * keep; vz -= way1[0] * along * keep; } // but a post is passed, as in the game, and does not hook into the fender
       for (let i = 0; i < n; i++) { v[i * 3] = vx + w * x[i * 3 + 2]; v[i * 3 + 1] = 0; v[i * 3 + 2] = vz - w * x[i * 3]; }
-      what = { obstacles: [o], brake: 0.02, scrape, side, way1, brings: 0.5 * Math.min(mass, kg) * (into * less) ** 2 }; t = 0; from = -1; last = 0; scrape.length = 0; return true;
+      what = { obstacles: [o], brake: 0.02, scrape, side, way1, wheel: Math.max(0, into - TOUGH) / (TORN - TOUGH) * (kg < Infinity ? Math.sqrt(kg / (kg + mass)) : 1), brings: 0.5 * Math.min(mass, kg) * (into * less) ** 2 }; jolt = into * (kg < Infinity ? kg / (kg + mass) : 1); t = 0; from = -1; last = 0; scrape.length = 0; return true;
     },
     /** Goes on with the hit. Returns whether it is over. */
     advance(seconds) {
@@ -149,8 +158,8 @@ export function createDamaged(car, plan = PLANS[car.id]) {
       rowsNow(); breaks(scrape.filter(q => q.on)); scrape.length = last = 0;
       for (let i = 0; i < n * 3; i++) if (!(Math.abs(x[i]) < 50)) { bad = true; break; }
       if (bad) { self.repair(); return true; }
-      if (over && !hood.gone && hood.points.some(i => Math.hypot(now[i * 3] - rest[i * 3], now[i * 3 + 1] - rest[i * 3 + 1], now[i * 3 + 2] - rest[i * 3 + 2]) > THROWN)) { hood.gone = true; for (const id of hood.parts) gone[id] = 1; news.push({ kind: 'part', ids: hood.parts, wide: true }); }
-      if (over) { x.set(now); v.fill(0); what = null; }
+      if (over && !hood.gone && !hood.held.some(q => body.alive[q])) { hood.gone = true; for (const id of hood.parts) gone[id] = 1; news.push({ kind: 'part', ids: hood.parts, wide: true }); }
+      if (over) { for (let i = 0; i < 4; i++) { struck[i] = bend(i) ** 2; knock[i] = 0; } x.set(now); v.fill(0); what = null; }
       return over;
     },
     /** All corners as they are now, in the numbers of the game's model. to: { sc, c, unit, mid }. */
@@ -172,8 +181,13 @@ export function createDamaged(car, plan = PLANS[car.id]) {
       }
     },
     /** As new. */
-    repair() { x.set(rest); v.fill(0); body.rest.set(whole.rest); body.first.set(whole.first); body.alive.set(whole.alive); body.tears.length = 0; hood.gone = false; gone.fill(0); cracked.fill(0); news.length = 0; what = null; scrape.length = 0; for (const k in used) used[k] = 0; rowsNow(); },
+    repair() { x.set(rest); v.fill(0); body.straight?.(); body.rest.set(whole.rest); body.first.set(whole.first); body.alive.set(whole.alive); body.tears.length = 0; hood.gone = false; gone.fill(0); cracked.fill(0); news.length = 0; what = null; scrape.length = 0; for (const k in used) used[k] = 0; struck.fill(0); knock.fill(0); jolt = 0; rowsNow(); },
     used,
+    /** What the driving model needs to know (physics/hurt.js). wheels, in the order of the hubs: { front, side: 1 left, bend: 0 to 1, how hard it was struck itself, toe: radians to the right, back: m }. stack: m that radiator and fan were pushed back, room: m between them and the engine as it came, or 0 where it sits behind the seats. engine: m that it was pushed back. jolt: m/s that the last hit took. */
+    hurt() {
+      const back = re => { let most = 0; names.forEach((q, i) => { if (re.test(q)) most = Math.max(most, rest[i * 3 + 2] - now[i * 3 + 2]); }); return most; }, front = re => Math.max(...names.flatMap((q, i) => (re.test(q) ? [rest[i * 3 + 2]] : [])));
+      return { wheels: hubs.map((h, i) => ({ front: !!h.front, side: Math.sign(h.side || rest[h.outer * 3]), bend: bend(i), toe: real[i].toe, back: -real[i].z })), stack: back(/^(radiator|support)$/), room: plan.behind ? 0 : front(/^radiator$/) - front(/^engine/), engine: back(/^engine[0-3]/), jolt };
+    },
   };
   rowsNow();
   return self;

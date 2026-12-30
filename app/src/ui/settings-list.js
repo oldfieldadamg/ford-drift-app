@@ -52,7 +52,7 @@ export const SETTINGS = [
   { tab: 'view', key: 'shots', or: true, label: 'Camera shots before and after a run' },
   { tab: 'view', key: 'rush', or: true, label: 'Sense of speed' },
   { tab: 'view', key: 'photos', or: true, label: 'Photo textures' },
-  { tab: 'view', key: 'damage', or: true, label: 'Crash damage' },
+  { tab: 'drive', key: 'damage', or: true, label: 'Crash damage', choices: [[true, 'Bends the car and how it drives (default)'], ['looks', 'Only looks'], [false, 'Off']] },
   { tab: 'view', key: 'dirt', or: true, label: 'Mud and dust on your car' },
   { tab: 'view', key: 'deepRuts', or: true, label: 'Real holes and heaps in dirt' },
   { tab: 'view', key: 'res', or: 1, label: 'Sharpness', min: 0.5, max: 1.5, step: 0.05, show: percent, now: 'sharpness' },

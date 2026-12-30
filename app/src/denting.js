@@ -8,7 +8,7 @@ export function createDenting(get) {
   async function load(id, car) {
     const { createDamage } = await import('./damage/index.js');
     if (wanted !== car) return;
-    const made = await createDamage(id, car, { get sim() { return get.sim; }, clod: get.stage.ground.clod, clock: get.clock, height: (x, y) => get.stage.hills?.height(x, y) });
+    const made = await createDamage(id, car, { get sim() { return get.sim; }, hurt(told) { const { sim } = get; if (sim.mode === 'play' && sim.save.opts.damage !== 'looks') sim.hurt(told); }, clod: get.stage.ground.clod, clock: get.clock, height: (x, y) => get.stage.hills?.height(x, y) });
     if (wanted !== car) { made.dispose(); return; }
     damage = made; get.stage.renderer.scene.add(damage.group);
     if (!shown) damage.show(false);
@@ -25,7 +25,7 @@ export function createDenting(get) {
       if (on) setTimeout(() => { if (wanted === car) load(id, car).catch(e => console.info('No damage', e)); }, 2500); // after the first pictures
     },
     struck(d) { if (damage) damage.struck(d); else if (wanted && (!waits || d.speed > waits.speed)) waits = d; },
-    repair() { waits = undefined; damage?.repair(); },
+    repair() { waits = undefined; get.sim.hurt(); damage?.repair(); },
     show(on) { shown = on; damage?.show(on); },
     update(dt) { damage?.update(dt); },
   };

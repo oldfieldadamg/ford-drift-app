@@ -5,6 +5,7 @@ import { carFromPkg, colorOf, curCar, lookOf, refreshParams, tuneOf, v47Base } f
 import { v4pModelOf } from './drivetrain.js';
 import { createGarage, refit } from './garage.js';
 import { v4pShift, vtcManual } from './gearbox.js';
+import { hurtBy } from './hurt.js';
 import { askRange, hasLow, nextLocker, nextPressure, shiftLow } from './low-range.js';
 import { shopMigrate, v48OffCtx, v51Drop } from './presets.js';
 import { aidsOf } from './road.js';
@@ -111,7 +112,9 @@ export function createSim({ save, colliders = {}, tracks = {}, cars = {}, drafts
     get hasLow() { return hasLow(sim); }, // a truck with a low range, where it can use it
     get hasCamp() { return !!sim.G?.low && (!!sim.G.tow || ['tent', 'awning'].some(k => sim.P.kit?.on.includes(k))); }, // something to unfold while the truck stands
     get hasWinch() { return !!sim.G?.low && !!sim.P.kit?.on.includes('winch'); },
-    reset: () => v35Reset(sim), // back onto the track
+    reset() { v35Reset(sim); this.hurt(); }, // back onto the track, repaired
+    /** What a crash did to the car, from damage/body.js: it drives like that from now on. Without it the car is whole again. */
+    hurt(told) { if (!sim.G) return; if (told) hurtBy(sim, sim.G, told); else sim.G.hurt = undefined; },
     finish() { if (sim.mode === 'play') finishSession(sim); }, // ends the run early and banks the chain
     get state() { return sim.G; },
     get car() { return this.dressOf(curCar(sim)); },

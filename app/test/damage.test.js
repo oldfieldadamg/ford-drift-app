@@ -25,7 +25,7 @@ for (const id of IDS) test(`${id}: bends in a hit, more when faster, stays bent,
   const d = load(id), whole = shapes(d);
   assert.ok(run(d, wall(d, 8))); const little = far(d, /^bumperF/);
   d.repair(); run(d, wall(d, 30)); const much = far(d, /^bumperF/), cabin = far(d, /^door/);
-  assert.ok(little > 0.005 && little < 0.2, `8 mph: ${little} m`); assert.ok(much > 0.25 && much < 1, `30 mph: ${much} m`); assert.ok(cabin < 0.1, `the doors moved ${cabin} m`);
+  assert.ok(little > 0.005 && little < 0.2, `8 mph: ${little} m`); assert.ok(much > 0.2 && much < 1, `30 mph: ${much} m`); assert.ok(cabin < 0.1, `the doors moved ${cabin} m`);
   assert.ok(d.now.every(Number.isFinite)); assert.ok(d.news.some(q => q.kind === 'lens'), 'no lamp broke');
   for (const w of d.wheels) assert.ok(Math.abs(w.x) <= 0.05 && Math.abs(w.z) <= 0.14 && Math.abs(w.toe) <= 0.12 && Math.abs(w.lean) <= 0.14, 'a wheel stands where it could not roll');
   for (let k = 0; k < 4; k++) run(d, wall(d, 60)); const third = Float64Array.from(d.now); run(d, wall(d, 60));
@@ -60,4 +60,51 @@ test('a run tells how it hit a wall and another car, and v4.8 does not', () => {
     for (let i = 0; i < 60; i++) sim.step(1 / 120, {});
     assert.ok(list.some(d => d.thing && d.speed > 60), `the wall was not told: ${list.map(d => `${d.thing?.loose?.kind} ${d.speed}`)}`);
   }
+});
+
+// ---- what it does to the driving: src/physics/hurt.js
+const G = 9.81, wheel = (front, side, o) => ({ front, side, bend: 0, toe: 0, back: 0, ...o }), told = (o, { fL, fR, rL, rR } = {}) => ({ wheels: [wheel(true, 1, fL), wheel(true, -1, fR), wheel(false, 1, rL), wheel(false, -1, rR)], stack: 0, room: 0.27, engine: 0, jolt: 0, ...o });
+/** Drives on the skid pad, kept in its place. Returns the state, what was said, and how the car turned. */
+function drive(hurt, { car = 'mustang', mode = 'ta', mph = 45, seconds = 3, input = () => ({}), as48 = false } = {}) {
+  const notes = [], sim = createSim({ ...data, as48, save: { opts: { time: 0 } }, random: seeded(5), onEvent(type, d) { if (type === 'note') notes.push(d.text); if (type === 'error') throw d.error; } });
+  sim.choose({ car, track: 'fair', mode }); sim.start({ car, track: 'fair', mode }); const c = sim.state, { x, y, a } = c; c.cd = 0; notes.length = 0; if (hurt) sim.hurt(hurt);
+  c.vx = mph / 0.22 * Math.cos(a); c.vy = mph / 0.22 * Math.sin(a); for (let t = 0; t < seconds; t += 1 / 120) { Object.assign(c, { x, y }); sim.step(1 / 120, input(c, t)); }
+  return { sim, c, notes, turned: (c.a - a) * 57.3, mph: Math.hypot(c.vx, c.vy) * 0.22 };
+}
+
+test('a scrape along a rail does nothing, a harder one bends the wheel, and at crash test speed it breaks', () => {
+  for (const id of IDS) {
+    const d = load(id), k = 25 * Math.PI / 180, bends = [5, 10, 16, 26].map(mph => { d.repair(); const into = mph * MPH; run(d, { v: [Math.sin(k) * into / Math.sin(k), Math.cos(k) * into / Math.sin(k)], n: [-1, 0], box: { at: [d.plan.half + 1, d.plan.front], half: [1, 10], yaw: 0, low: 0, high: 0.81 } }); return d.hurt(); });
+    const of = h => Math.max(...h.wheels.map(w => w.bend)); assert.ok(of(bends[0]) < 0.02, `${id} at 5 mph: ${of(bends[0])}`); assert.ok(of(bends[1]) > 0.05 && of(bends[1]) < 0.4, `${id} at 10: ${of(bends[1])}`); assert.ok(of(bends[2]) < 0.6 && of(bends[2]) > of(bends[1])); assert.ok(of(bends[3]) > 0.9, `${id} at 26: ${of(bends[3])}`);
+    for (const h of bends) for (const w of h.wheels) if (w.bend) assert.equal(w.side, 1, 'the wheels of the other side were not struck');
+    d.repair(); assert.equal(of(d.hurt()), 0);
+  }
+});
+
+test('the hood stays on as long as its hinges or its latch hold', () => {
+  for (const id of IDS) { const d = load(id); d.repair(); run(d, wall(d, 35)); assert.ok(!d.news.some(q => q.wide), `${id} lost its hood at 35 mph, no modern car did`); d.repair(); }
+});
+
+test('bent and flat wheels pull and drag as measured on real cars', () => {
+  for (const mode of ['ta', 'drift']) {
+    const whole = drive(null, { mode, seconds: 1 }), slower = h => (whole.mph - drive(h, { mode, seconds: 1 }).mph) * MPH / G;
+    assert.ok(Math.abs(whole.turned) < 0.01);
+    for (const [k, way] of [['fL', 1], ['fR', -1]]) { const d = drive(told({}, { [k]: { bend: 0.26, toe: way * 0.03 } }), { mode }); assert.ok(d.turned * way > 3, `${k} in ${mode}: ${d.turned}`); assert.match(d.notes[0], way > 0 ? /pulls to the right/ : /pulls to the left/); }
+    const flat = slower(told({}, { fL: { bend: 0.5 } })); assert.ok(flat > 0.015 && flat < 0.08, `one flat front tire in ${mode}: ${flat} g, measured 0.03 to 0.08 with all that rolls`);
+    assert.ok(drive(told({}, { fL: { bend: 0.5 } }), { mode }).turned < 0, 'it pulls to the side of the flat tire');
+  }
+});
+
+test('without water the engine gets hot, loses half of its power and then stops; a repair makes all of it good', () => {
+  const full = () => ({ throttle: 1 }), hot = drive(told({ stack: 0.15 }), { seconds: 90, mph: 0, input: full });
+  assert.match(hot.notes[0], /radiator/); assert.match(hot.notes[1], /half power/); assert.match(hot.notes[2], /shut down/);
+  hot.sim.reset(); assert.equal(hot.c.hurt, undefined);
+  assert.ok(drive(told({ stack: 0.02 }), { seconds: 40, mph: 0, input: full }).c.hurt.heat < 100, 'a whole radiator keeps it cool');
+});
+
+test('a hard hit cuts the fuel for a moment, a very hard one ends the drive', () => {
+  const full = () => ({ throttle: 1 }), short = drive(told({ jolt: 20 * MPH }), { mph: 0, seconds: 6, input: full }), late = drive(null, { mph: 0, seconds: 3, input: full });
+  assert.match(short.notes[0], /Fuel/); assert.ok(Math.abs(short.mph - late.mph) < 3, `${short.mph}, three seconds late: ${late.mph}`);
+  for (const [why, h] of Object.entries({ wrecked: told({ jolt: 36 * MPH }), engine: told({ stack: 0.3 }), suspension: told({}, { fR: { bend: 1, toe: -0.12 } }) })) { const d = drive(h, { mph: 0, input: full }); assert.ok(d.mph < 0.5, `${why}: it still drives, ${d.mph} mph`); assert.match(d.notes[0], new RegExp(why)); assert.match(d.notes[0], /RECOVER/); }
+  assert.equal(drive(told({ jolt: 36 * MPH }), { as48: true }).c.hurt, undefined);
 });

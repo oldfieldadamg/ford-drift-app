@@ -99,21 +99,62 @@ Adam, Dec 30: "Soft body physics now acceptable, let's start with a few of the m
 
 **Seen:** at 30 mph the GT slides off the rollover cart without rolling, it is too low and wide; the Mustang and the Raptor R roll. At the K-rail the Raptor R comes close to rolling and sometimes does.
 
+## Beside modern cars
+
+Adam, Dec 30: "I think the more modern cars would have a bit better crash structure - please source modern nhtsa crash tests and check/compare how they hold up. Aka the damage looks too severe sometimes?" So the three Fords stand beside NHTSA's tests of cars of 2015 to 2023. **Partly right:** flat walls already fitted or were too mild, but slow knocks, hits from behind, posts and hoods were too severe.
+
+| | Real | Before | Now |
+|---|---|---|---|
+| Wall, 35 mph, mean crush | Mustang 2015 20.9 in, 23.4 in the middle [7]; Honda CR-V 2023 19.4, most 24 [a]; VW ID.4 2021 25.8 [b]; Tesla Model Y 2020 12.2, most 16.7 [c]; F-150 2015 24.7 [8] | Mustang 22.5, Raptor R 24, GT 28 | Mustang 23, Raptor R 26, GT 29: **more than any of them** |
+| Wall, 10 mph, bumper | about 3 in, worked out: no damage up to 5 mph [d] | 8 in, the cover went through the metal beam | 3 in |
+| From behind | Honda Civic 2022, 50 mph, 70%: 11 in at the bumper [e]; Chevrolet Tahoe 2021 15 in [f] | 10 to 14 in at 15 mph | 4 in at 15 mph, 8 at 50 in the game (Raptor R 12) |
+| Post, 20 / 30 / 60 mph | about 19 / 28 / 40 in, worked out from formulas for frontal pole tests, with the stiffness of new cars | 24 / 34 / 49 in | 19 / 27 / 41 in in the middle; beside it less, because the car turns away |
+| Hood in a frontal crash | stays on, folds in the middle | flew off at a post from 30 mph on | stays on, comes off once hinges and latch are all torn |
+| Guard rail, 62 mph, 25 degrees | Ram 1500: 11 in, front tire, rim, lower arm, fender and door hurt [g]; against concrete 18 in, front wheel torn off [h] | wheels bent the same at 5 and at 25 mph into it | by the speed into it: nothing at 5 mph, broken at 26 |
+
+- **Are new cars stiffer?** Yes, about twice as stiff in front as those of 1973 to 1984: 103 against 57 for the force at which crush begins, 16.1 against 7.0 for how it grows [d]. They crush as far as old ones in NHTSA's test all the same, because they are heavier and use their length to slow the people down gently.
+- **A post beside the middle** pushed the whole bumper up by 11 in instead of back, because the front rails, points and beams, swung up as a whole. Real rails are box sections that fold like an accordion: they now also hold against bending, up to 17 kNm (60 x 120 x 2 mm, 500 MPa; `createRailBend()` in `backstop.js`), and the bumper rises by 3 in. Own choice: only at trees and posts. With it the wall test came out at 15 in instead of the Mustang's 23, because there the same swinging stands for the folding and was fitted to the real test.
+- **Spoilers and glass** are only met where they are, not in a ball around them: a car at bumper height no longer takes a spoiler along.
+- **`modern` in `plans.js`**: what a car of today has and the coupe of 1985 has not. A beam of high-strength steel or aluminum behind both bumpers (`carries`, `back`), hinges and a double latch that hold the hood three times as well (`latch`). The coupe has none of it, its results are the same to the last bit.
+- **`backstop.js`**: the plastic cover of a bumper stops at the metal beam behind it. Points and beams alone do not know that one thing is in the way of another.
+- **Why the strengths alone do not do it:** at 4,000 steps a second a beam can only be as stiff as its two points are heavy, else the body flies apart. So most of the crush follows from the masses, and stronger rails change little.
+- **The GT counts only 0.88 of the speed in the game** (`less`), **own choice**, because in the wall test it crushes more than any modern car found. No test of a Ford GT is known. The lab shows it as it is.
+- The side pole at 20 mph is 14.3 in for the Mustang [9], 11.9 for the CR-V [i], and a cart into a BMW X1 at 38 mph 6.2 [j]. Ours were milder or equal there and are unchanged.
+
+[a] [NHTSA 14439](https://nrd-static.nhtsa.dot.gov/reports/vehdb/v10000/v14400/v14439R001.pdf), [b] [11660](https://nrd-static.nhtsa.dot.gov/reports/vehdb/v10000/v11600/v11660R001.pdf), [c] [11288](https://nrd-static.nhtsa.dot.gov/reports/vehdb/v10000/v11200/v11288R001.pdf), [d] [Vehicle Frontal Crush Stiffness Coefficients Trends](https://jsheld.com/uploads/Vehicle-Frontal-Crush-Stiffness-Coefficients-Trends.pdf), [e] NHTSA report TRTR-648085-2022-001, [f] TRTR-647385-2021-001, [g] TTI report 0-6968-R4, [h] TTI report 9-1002-3, [i] [14443](https://nrd-static.nhtsa.dot.gov/reports/vehdb/v10000/v14400/v14443R001.pdf), [j] [14383](https://nrd-static.nhtsa.dot.gov/reports/vehdb/v10000/v14300/v14383R001.pdf). An F-150 of 2015 is the newest one compared; reports of electric cars are in the table because they are the newest tests, not because they are alike.
+
 ## Damage while driving
 
-On trial at `/test-damage/`. The Mustang Dark Horse, the Ford GT and the Raptor R bend when the player hits something, with the soft body of the lab. It is only drawn: the car drives as before.
+On trial at `/test-damage/`. The Mustang Dark Horse, the Ford GT and the Raptor R bend when the player hits something, with the soft body of the lab, and then drive worse: "Damage that you drive with" below.
 
 - **What a hit reports** (`strike()` in `physics/collide.js`, also from `physics/props.js`): the hardest contact of a step from 5 mph on, with the car as it was just before, the thing or the other car, and what moves along with it. It goes out as the event `struck`. Not with `as48`.
 - **From the game into metres** (`damage/hits.js`). The colliders are flat, so the height of a thing is **a guess by its shape**: thin ones are rails from 25 to 85 cm, concrete ones 81 cm high like a K-rail, thick ones buildings, everything else a wall of 1.1 m, cars 20 to 105 cm. A thing that lets go has its real weight from `KINDS`, and the work W that breaks its foot counts as more weight with the same energy: m' = m + 2 W / v^2. Under 900 J (a stake, a cone) nothing bends.
-- **The soft body** (`damage/body.js`): 410 points, 2,670 beams, 4,000 steps a second, as in the lab, only while a hit lasts, 60 to 250 ms. Before it starts, the thing is moved until it just touches the skin, because for the driving model a car is three circles. Afterwards the car is put back where it stood, by the best fit through the points of the cabin.
+- **The soft body** (`damage/body.js`): 415 points, 2,680 beams, 4,000 steps a second, as in the lab, only while a hit lasts, 60 to 250 ms. Before it starts, the thing is moved until it just touches the skin, because for the driving model a car is three circles. Afterwards the car is put back where it stood, by the best fit through the points of the cabin.
 - **Beside the game** (`damage/worker.js`): a thread of its own works out the hit and sends the bent model every 16 ms of the crash. The game only swaps the arrays, so paint, mud, shadows, lamps and reflections stay the game's own. Measured in the cloud: a hit is over after 0.25 to 1 s, and the game itself never waits longer than 27 ms.
-- **On screen** (`damage/index.js`): side windows, rear window and lamps break into pieces that bounce on the road, the windshield cracks and stays, mirrors, spoilers and a hood that is thrown more than 0.8 m open come off and stay on the road.
-- **Repaired** by RECOVER and by every new run. The garage shows a whole car. Setting `damage` (View) turns it off.
+- **On screen** (`damage/index.js`): side windows, rear window and lamps break into pieces that bounce on the road, the windshield cracks and stays, mirrors, spoilers and a hood whose hinges and latch are all torn come off and stay on the road.
+- **Repaired** by RECOVER and by every new run. The garage shows a whole car. Setting `damage` (Driving): how it drives too, only looks, or off.
 - **The cars** (`node tools/damage.mjs [id]`, into `app/data/damage/`, 0.6 to 0.9 MB each after `tools/squeeze.py`, fetched 2.5 s after a run starts): the game's model, cut into panels as for the lab (`cuts.mjs`), with its materials, colors, shade and lamps. Finer triangles (`GRAIN`) look the same, but a bent Mustang then takes a race at the Nürburgring over the limit of 520,000.
 
 **Own choices**, so that a car that goes on driving still looks like one: speed into something counts as v' = 35 mph tanh(v / 35 mph); each side takes in all no more energy than 40 mph bring, so that the fifth hit adds little; wheels stand aside by at most 14 cm, 7 degrees of toe and 8 of lean, and sheet metal stays out of the way of a front wheel turned by 36 degrees; along a post the car slips past instead of hooking into it.
 
-**Not done:** it does not change how the car drives. Opponents and the lead car stay whole. No dents from rolling over or landing. None with truck accessories fitted, and none in the picture from the driver's seat. The drone replay shows the car as it is at the end. The AE86s and all other cars have no panels cut yet. **Not measured on a phone.**
+- **Wheels** (`TOUGH`, `TORN` in `body.js`): a wheel that was struck itself bends by the speed straight into the thing, from nothing at 5 mph to broken arms at 26 mph, the crash test of a pickup against concrete. Several hits add up as energy.
+
+### Damage that you drive with
+
+Adam, Dec 30: "Also implement vehicle damage in terms of having the car drive poorly or being disabled completely." After each hit the soft body tells (`hurt()` in `body.js`) how each wheel stands, how far radiator and engine were pushed back and how much speed the hit took. `physics/hurt.js` makes of it what the driving model needs. It works in all driving models, for the player only, and never with `as48`.
+
+| What | From when | What it does | Where from |
+|---|---|---|---|
+| Bent wheel | half a degree of toe | that wheel points elsewhere, so the car pulls to one side and scrubs; at most 7 degrees | the wheel's angle goes into the tire's own forces, nothing is added |
+| Flat tire | struck at 15 mph or more | drags with 0.15 of its load, keeps 0.55 of its grip | one flat front tire slows a car by 0.03 to 0.08 g, measured [k]; here 0.05 more than whole. It "creates a slight pull" and holds less sideways [l]; how much less is **own choice** |
+| Leaking radiator | pushed back 5 cm, open at 15 cm | empty after 30 s at the earliest; then the block heats up by the engine's power over 180 kJ a degree | 200 kg of aluminum; the rest **own choice** |
+| Too hot | 125 degrees C | half of the power, then at 150 the engine stops | Ford's fail-safe cooling: every other cylinder pumps only air, "limited power", and then it "will completely shut down" [m]. The temperatures are **own choice** |
+| Fuel cut off | a hit that takes 15 mph | no engine for 3 s | Ford's fuel pump shut-off in a "moderate to severe" crash [n]. A real driver turns the ignition off, waits and starts again; **own choice** that it goes by itself |
+| **Disabled** | a hit that takes 35 mph, NHTSA's own test; the radiator reaches the engine; the engine is pushed back 12 cm; the arms of a wheel are broken (26 mph) | the engine stays off, the car rolls out, steers and brakes | crash tests, [7] to [9] and [h]. That it ends the drive is what a tow truck would say |
+
+RECOVER repairs all of it, and so does a new run. One line says what is wrong, steam comes out of the grille, the engine falls silent and the rev counter to zero. [k] [Deceleration Rates of Vehicles with Disabled Tires](https://www.jsheld.com/uploads/Deceleration-Rates-of-Vehicles-with-Disabled-Tires.pdf), [l] [SAE 2013-01-0748](https://saemobilus.sae.org/content/2013-01-0748), [m] [Mustang 2015, owner's manual](https://www.manualowl.com/am/Ford/2015-Mustang/Manual/8177?page=220), [n] [Mustang 2014, owner's manual](https://www.manualsdir.com/manuals/602030/ford-2014-mustang-v3.html?page=214).
+
+**Not done:** a flat tire looks like a full one, a broken wheel stands only 7 degrees askew, side hits on door and battery stop no engine, a leak of oil or brake fluid is not there. Opponents and the lead car stay whole. No dents from rolling over or landing. None with truck accessories fitted, and none in the picture from the driver's seat. The drone replay shows the car as it is at the end. The AE86s and all other cars have no panels cut yet. **Not measured on a phone.**
 
 After a change: `node --test app/test/damage.test.js`; to see it: `node tools/smash-shots.mjs <folder> --damage spa:fence:60`.
 
@@ -127,4 +168,4 @@ After a change: `node --test app/test/damage.test.js`; to see it: `node tools/sm
 
 - Not measured on a phone. On phones the shards are fewer and larger.
 - Parts under the skin touch each other only where gap beams say so (engine and firewall).
-- The wheels' rims do not bend, tires do not burst.
+- The wheels' rims do not bend, tires do not burst (in the game a struck tire goes flat, but looks full).

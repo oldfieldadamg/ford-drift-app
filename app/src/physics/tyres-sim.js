@@ -123,7 +123,7 @@ export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
  let bPrev=Math.atan2(vl,Math.max(vf,1)),u=vf*V4PU,w=vl*V4PU,av=c.av||0,th=0,ax=S.ax,ay=S.ay,grab=0,slR=0,slF=0,dl=0;
  const n=Math.max(1,Math.min(24,Math.ceil(dt/K.sub))),h=dt/n,lagK=Math.min(1,h/K.lagT);
  const hands=X.loose?Math.min(1,v46Align(sim)/0.3)*(1-donut(K,turn,inp.throttle,spd)):0;
- const load=[0,0,0,0],slip=[0,0,0,0];
+ const load=[0,0,0,0],slip=[0,0,0,0],{hurt}=c;
  const PX=[g.a,g.a,-g.b,-g.b],PY=[g.tw/2,-g.tw/2,g.tw/2,-g.tw/2];
  for(let k=0;k<n;k++){
   const ct=Math.cos(th),st=Math.sin(th),bf=u*ct+w*st,bl=-u*st+w*ct;
@@ -139,9 +139,10 @@ export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
   let Fx=0,Fy=0,Mz=0;const Fw=[0,0],Kw=[0,0],vxA=[0,0],apartF=[0,0];let sAx=[0,0];
   for(let i=0;i<4;i++){
    const ax2=i<2?0:1,vxp=bf-av*PY[i],vyp=bl+av*PX[i];
-   let vx=vxp,vy=vyp;if(ax2===0){vx=vxp*cd+vyp*sd;vy=-vxp*sd+vyp*cd;}
+   const turned=(ax2===0?dl:0)+(hurt?hurt.toe[i]:0),cw=hurt?Math.cos(turned):cd,sw=hurt?Math.sin(turned):sd,own=hurt||ax2===0; // each wheel for itself: a crash may have bent one, hurt.js
+   let vx=vxp,vy=vyp;if(own){vx=vxp*cw+vyp*sw;vy=-vxp*sw+vyp*cw;}
    const D=Math.max(Math.abs(vx),K.v0),way=i%2?-1:1,wsp=S.w[ax2]+way*S.half[ax2];
-   const mui=mu*(ax2===0?K.front:rhb);
+   const mui=mu*(ax2===0?K.front:rhb)*(hurt?hurt.hold[i]:1);
    const across=clamp(Math.abs(Math.atan2(vy,Math.abs(vx)+0.5))*57.3/K.xA,0,1),kx=K.muX+(1-K.muX)*across;
    const each=sits?gripFor(ch,i,N[i],1):1,along=sits?each*ch.along[ax2]/lerp(ch.cost.go,cost[ax2],across):1; // as it comes a car launches and slides with the grip of the numbers above: only what differs from it counts
    const rx=wsp-vx,sx=rx/D/K.spx,sy=vy/D/K.spy*(sits?ch.firm[ax2]:1),s=Math.hypot(sx,sy);
@@ -151,7 +152,8 @@ export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
     fx=Fm*dx/dd*kx*along;fy=-Fm*dy/dd*(sits?each/cost[ax2]*pressFor(ch,i,N[i],1)*camberFor(ch,i,N[i],1,S.lean.p,sy>0?-1:1):1);}
    if(earth){const f=shoved(earth[i],vy);fy+=f;c.w46.shoves[i]=Math.abs(f)/m/G0;}
    Fw[ax2]+=fx;apartF[ax2]+=way*fx;Kw[ax2]+=2*mui*kx*along*N[i]/(K.spx*D);vxA[ax2]+=vx/2;sAx[ax2]=Math.max(sAx[ax2],s);
-   let gx=fx,gy=fy;if(ax2===0){gx=fx*cd-fy*sd;gy=fx*sd+fy*cd;}
+   if(hurt)fx-=hurt.drag[i]*N[i]*clamp(vx,-1,1); // a flat tire or a torn wheel drags
+   let gx=fx,gy=fy;if(own){gx=fx*cw-fy*sw;gy=fx*sw+fy*cw;}
    Fx+=gx;Fy+=gy;Mz+=PX[i]*gy-PY[i]*gx;load[i]+=N[i]/n;slip[i]+=s/n;
   }
   // wheel speeds (semi-implicit so stiff tyres stay stable)

@@ -19,7 +19,7 @@ export async function createDamage(id, car, get) {
       if (d.error) { console.error(d.error); busy = false; fail(new Error(d.error)); return; }
       if (d.ready) { from = { unit: d.unit, mid: d.mid }; made = build(d.ready); done(); return; }
       if (d.pos) { if (d.run === run) wear(d); else worker.postMessage({ back: { pos: d.pos, nor: d.nor } }, [d.pos.buffer, d.nor.buffer]); }
-      if (d.over && d.run === run) { busy = false; if (waits) { const h = waits; waits = undefined; send(h); } }
+      if (d.over && d.run === run) { busy = false; get.hurt?.(d.hurt); if (waits) { const h = waits; waits = undefined; send(h); } }
     };
   });
   worker.postMessage({ bytes: file.buffer, to: { sc, c, ...sizeOf(file) }, materials, linear: LINEAR, warm: { v: [0, 9], n: [0, -1], w: 0, round: { at: [0.3, 3.2], r: 0.2 } } }, [file.buffer]);

@@ -221,7 +221,7 @@ export function createCrawler(truck, metre, ground, firm = ground) {
           const k = most / asks, held = Math.hypot(h.sx, h.sy) * kb; along *= k; across *= k;
           if (held > most) { h.sx *= most / held; h.sy *= most / held; }
         }
-        tq[i] = -along * arm - clamp(h.turn * 20, -1, 1) * (rolling * N + s.soft / hubs.length) * arm;
+        tq[i] = -along * arm - clamp(h.turn * 20, -1, 1) * ((rolling + (s.drags ? s.drags[i] : 0)) * N + s.soft / hubs.length) * arm;
         h.load = N; h.slip = Math.hypot(sx, sy);
         if (h.mud) { h.drift[0] += ux * dt; h.drift[1] += uy * dt; } else { h.drift[0] -= lx * sy * dt; h.drift[1] -= ly * sy * dt; }
         // For the picture: which way the ground pushes the tyre and how far, and how far it is pulled to the left and forwards
