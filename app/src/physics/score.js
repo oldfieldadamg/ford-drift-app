@@ -4,7 +4,7 @@ import { judge, startJudging } from './judging-door.js';
 import { CAR } from './car-data.js';
 import { curCar, lookOf } from './cars.js';
 import { persist, toast, v26GhostLoad, v26GhostStore, v26Sub } from './events.js';
-import { v26Ensure, v27GM } from './settings.js';
+import { isPlain, v26Ensure, v27GM } from './settings.js';
 import { clamp, wrapPi } from './util.js';
 import { V26_SKY, V26_TOD, V26_TY } from './weather.js';
 
@@ -23,11 +23,11 @@ function v26Rec(c,t){ // 10 samples a second: x, y, heading, height
 }
 export function v26Start(sim,c,T){
  v26Ensure(sim);
- c.test=c.track==='__test';c.tt=0;c.rec=[];c.recN=0;
- c.lap=(!T.open&&!T.pad&&!T.endless&&!T.cruise)?{on:false,n:0,t:0,seen:0,ps:-1,sp:[],last:null,sbest:null,laps:[]}:null;
- c.za=c.judged=null;c.zres=[];c.zones=T.pad||T.endless||T.cruise||sim.save.opts.zones===false?[]:sim.as48?v26Zones(T):(v27GM(sim).mode==='drift'||c.test)&&!T.circuit?.core?.yard?startJudging(c,T):[];
+ c.test=c.track==='__test';c.plain=!c.test&&isPlain(sim);c.tt=0;c.rec=[];c.recN=0;
+ c.lap=(!T.open&&!T.pad&&!T.endless&&!T.cruise&&!c.plain)?{on:false,n:0,t:0,seen:0,ps:-1,sp:[],last:null,sbest:null,laps:[]}:null;
+ c.za=c.judged=null;c.zres=[];c.zones=c.plain||T.pad||T.endless||T.cruise||sim.save.opts.zones===false?[]:sim.as48?v26Zones(T):(v27GM(sim).mode==='drift'||c.test)&&!T.circuit?.core?.yard?startJudging(c,T):[];
  c.trk={n:0,combo:0,bestCombo:0,lastLand:-9,names:{}};c.tk=null;
- const key=v26Key(c);c.ghost=(sim.save.opts.ghost!==false&&!c.test&&!T.pad&&!T.endless&&!T.cruise)?v26GhostLoad(sim,key):null;
+ const key=v26Key(c);c.ghost=(sim.save.opts.ghost!==false&&!c.test&&!c.plain&&!T.pad&&!T.endless&&!T.cruise)?v26GhostLoad(sim,key):null;
  c.lbest=(sim.save.laps[key]||null);
  if(sim.save.opts.tyreSim){const tl=lookOf(sim,c.car||curCar(sim)).tyre||'sport',d=V26_TY[tl]||V26_TY.sport,amb=sim.save.wx.sky==='rain'?14:(sim.save.wx.tod==='night'?16:24);c.ty={T:amb+22,W:0,h:d[0],w:d[1],lo:d[2],hi:d[3],amb,tl};}else c.ty=null;
  if(c.test){c.unl=true;toast(sim,'TEST DRIVE','#4aa3ff',true);v26Sub(sim,'Esc (or pause) returns to the builder. Nothing is saved.','#9cc4ff',4);}

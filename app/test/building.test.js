@@ -24,7 +24,7 @@ test('own tracks take part in every choice', () => {
   const road = { ...own, s: { ...spec('owncircuit'), opts: { ...spec('owncircuit').opts, open: true } } };
   assert.deepEqual([listedFor('a', 'practice', 'on', road), listedFor('s', 'practice', 'on', road), listedFor('s', 'drift', 'on', road)], [true, false, true]);
   assert.equal(choose('', { track: 'a', custom: own }).track, 'a');
-  assert.equal(choose('', { track: 'a', custom: { a: { raw: 5 } } }).track, 'fair');
+  assert.equal(choose('', { track: 'a', custom: { a: { raw: 5 } } }).track, 'motorland');
   assert.equal(choose('?track=b', { custom: own }).mode, 'ta');
   assert.equal(withoutRun('?car=x&fps&track=a'), '?fps=');
   assert.equal(withoutRun('?car=x'), '');

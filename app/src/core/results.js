@@ -17,7 +17,7 @@ export const cruised = c => c.odo / 10.17 / 1609.344;
 export function endRun(state, track, save, done) {
   const c = state, key = `${c.car?.id || 'mustang'}|${c.track}`;
   for (const k of ['best', 'bestT', 'ta']) if (!save[k] || typeof save[k] !== 'object') save[k] = {};
-  const rows = [], kind = c.gm === 'race' ? race : c.gm === 'drag' ? drag : track.endless ? endless : track.cruise ? cruise : c.gm === 'ta' ? (track.open ? stage : laps) : c.noScore ? other : c.stage ? driftStage : drift;
+  const rows = [], kind = c.gm === 'race' ? race : c.gm === 'drag' ? drag : track.endless ? endless : track.cruise ? cruise : c.gm === 'ta' ? (track.open ? stage : laps) : c.plain ? plain : c.noScore ? other : c.stage ? driftStage : drift;
   const { title, earned, ghost, short } = kind();
   save.credits = (+save.credits || 0) + earned;
   if (kind === drift || kind === driftStage) extras();
@@ -62,6 +62,11 @@ export function endRun(state, track, save, done) {
     const miles = cruised(c), average = miles / Math.max(c.rt, 1) * 3600;
     rows.push(['Distance', `${miles.toFixed(2)} mi`], ['Time', stageTime(c.rt)], ['Average speed', `${average.toFixed(0)} mph`]);
     return { title: 'END OF THE CRUISE', earned: Math.round(miles * 100), short: { head: [miles.toFixed(2), 'mi'], said: 'Cruised', facts: [['Time', stageTime(c.rt)], ['Average speed', `${average.toFixed(0)} mph`]] } };
+  }
+  function plain() {
+    const miles = cruised(c), angle = `${Math.round(c.maxAngle)}\u00b0`;
+    rows.push(['Distance', `${miles.toFixed(2)} mi`], ['Time', stageTime(c.rt)], ['Max slip angle', angle]);
+    return { title: 'RUN COMPLETE', earned: Math.round(miles * 100), short: { head: [miles.toFixed(2), 'mi'], said: 'Driven', facts: [['Time', stageTime(c.rt)], ['Largest angle', angle]] } };
   }
   function drift() {
     const best = c.score > (save.best[key] || 0);

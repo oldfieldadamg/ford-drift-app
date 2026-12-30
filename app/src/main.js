@@ -1,11 +1,11 @@
 // Puts the game together: physics, picture, controls, menu and save.
-import { CARS, namesRun, weatherFor, withoutRun } from './core/choose.js';
+import { CARS, HOME, namesRun, weatherFor, withoutRun } from './core/choose.js';
 import songFiles from 'virtual:songs';
 import { soundDefaults } from './audio/music.js';
 import { firstDefaults, isIOS, isPhone, wantsTouch } from './core/device.js';
 import { blockZoom, goFull, wantsHomeScreenTip } from './core/fullscreen.js';
 import { openGhosts } from './core/ghosts.js';
-import { dirtKey } from './core/new-grip.js';
+import { FRESH, dirtKey } from './core/new-grip.js';
 import { loadCar, onBytes, loadFor, loadSettings, loadTrack } from './core/load.js';
 import { createLoop } from './core/loop.js';
 import { endRun } from './core/results.js';
@@ -18,7 +18,7 @@ import { secondFinger } from './input/second-finger.js';
 import { createTouch } from './input/touch.js';
 import { fillShelves } from './physics/parts.js';
 import { createSim } from './physics/sim.js';
-import { newTypes, opening, pickOf, placeFor, remember, sideOf, trackAfter, typeName, withTrack } from './core/sides.js';
+import { newHome, newTypes, opening, pickOf, placeFor, remember, sideOf, trackAfter, typeName, withTrack } from './core/sides.js';
 import { cameraKey, nextCamera, savedCamera } from './render/camera.js';
 import { blendPose, readPose } from './render/pose.js';
 import { createSharpness, mostSharp } from './render/sharpness.js';
@@ -65,7 +65,7 @@ function browserStorage() { try { return window.localStorage; } catch { return u
 async function start() {
   loading.take();
   const ghosts = openGhosts(browserStorage(), key => dirtKey(key, file.data?.custom)), file = openSave(browserStorage(), ghosts.clear), saved = await listSavedCars(Object.keys(CARS)), own = saved.cars;
-  newTypes(file.data);
+  newTypes(file.data); newHome(file.data);
   const choice = opening(location.search, file.data, own), direct = namesRun(location.search); // direct: straight into the run that the page address names
   onBytes(share => loading.step(0.5 + share * 0.35, 'Loading the car'));
   const [scenery, files, shipped, firstCar] = await Promise.all([loadScenery(), direct ? loadFor(choice, file.data).catch(e => { console.info(e); choice.track = 'skid'; choice.mode = 'drift'; choice.practice = true; return loadTrack('skid'); }) : loadTrack(PARKED), loadSettings(), loadCar(choice.car, Object.hasOwn(own, choice.car), file.data?.lookBy?.[choice.car]?.livery).catch(e => { if (choice.car === 'mustang') throw e; console.info(e); }), fillShelves(file.data)]);
@@ -213,7 +213,7 @@ async function start() {
 
   const game = {
     get sim() { return sim; }, choice, build: () => building.builder.show(), edit: id => building.builder.show({ id }), sounds, report: reporting.open, get own() { return Object.keys(own); }, broken: cars.broken, get workshop() { return crafting; }, get online() { return online; }, show: page => menu.show(page), shop: part => menu.shop(part),
-    get canResume() { return !!run && !sim.state.over && (!sim.state.from || sim.state.from === (sim.save.parkStart || 'camp')) && ['car', 'track', 'mode', 'practice'].every(k => (run[k] || '') === (choice[k] || '')) && ['sky', 'tod'].every(k => run.weather[k] === choice.weather[k]) && sim.garage.allowed(run.track) === 'yes'; },
+    get canResume() { return !!run && !sim.state.over && (!sim.state.from || sim.state.from === (sim.save.parkStart || 'camp')) && ['car', 'track', 'mode', 'practice'].every(k => (run[k] || '') === (choice[k] || '')) && ['sky', 'tod'].every(k => run.weather[k] === choice.weather[k]) && (choice.mode !== 'drift' || !choice.practice || !!sim.state.plain === !!sim.save.gm.plain) && sim.garage.allowed(run.track) === 'yes'; },
     pick(change) {
       const sun = (change.mode || change.track) && (change.weather || choice.weather) === choice.weather && weatherFor(choice, change.mode || choice.mode, change.track);
       if (sun && sun !== choice.weather) change = { ...change, weather: sun };
@@ -375,7 +375,7 @@ async function start() {
     range: () => sim.range(), locker: () => sim.locker(), pressure: () => sim.hasLow && sim.pressure(), winch: () => (sim.hasWinch ? sim.winch() : press.camp()), camp() { if (paused) pause(false); crawling.camping.toggle(); },
   };
 
-  sim = newSim({ ...file.data, opts: soundDefaults(firstDefaults(file.data?.opts, isPhone(window))) }, files);
+  sim = newSim({ ...(file.data || { ...FRESH, home: HOME }), opts: soundDefaults(firstDefaults(file.data?.opts, isPhone(window))) }, files);
   setSharpness();
   const fitMenus = createScale(() => sim.save.opts.menuSize || 1);
   if (!firstCar) choice.car = 'mustang';

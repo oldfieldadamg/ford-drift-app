@@ -6,13 +6,13 @@ Adam, Dec 27, 2026: "recreate regional tree varieties and I want to see referenc
 
 | Set (`app/data/trees-<set>.*`) | Tracks | What grows there |
 |---|---|---|
-| `japan` | Suzuka, Tsukuba, Ebisu Kita and Nishi | sugi (Japanese cedar), red pine, konara oak, zelkova, cherry in blossom, bamboo, azalea, evergreen bushes |
+| `japan` | Suzuka, Tsukuba, Ebisu Kita and Nishi, MotorLand SP | sugi (Japanese cedar), red pine, konara oak, zelkova, cherry in blossom, bamboo, azalea, evergreen bushes |
 | `britain` | Brands Hatch, Lydden Hill | oak, beech, ash, Scots pine, hawthorn, birch, hazel, gorse |
 | `ardennes` | Spa, Nürburgring, Red Bull Ring | spruce (whole, and bare below as at the edge of a wood), larch, beech, birch, hazel, broom, young spruce |
 | `dunes` | Zandvoort | black pine, white poplar, oak, pine bent by the wind, hawthorn, birch, sea buckthorn, beach rose |
 | `california` | Laguna Seca | live oak, valley oak, Monterey cypress, Monterey pine, eucalyptus, coyote brush, sage |
 | `georgia` | Road Atlanta | loblolly pine, tulip tree, sweetgum, white oak, crape myrtle, sumac, kudzu |
-| `michigan` | Fairlane, DDC, Ridge Run, MotorLand, Drag Strip, own tracks | maple, red oak, white pine, blue spruce, crabapple, birch, dogwood, yew |
+| `michigan` | Fairlane, DDC, Ridge Run, the MotorLand open pad, Drag Strip, own tracks | maple, red oak, white pine, blue spruce, crabapple, birch, dogwood, yew |
 | `rockies` | Black Bear in the off-road park, endless Rockies | `engelmann` (Engelmann spruce), `subalpinefir`, `aspen` in gold (the tint makes it green for summer), `youngspruce`, `willow`, `youngaspen`, `krummholz` (spruce bent and kept low by wind at the tree line), `cinquefoil` |
 
 `trees` (off-road park and dirt tracks) and `woods` (mountain roads, Ebisu Minami) are older sets, grown with EZ-Tree: `docs/forest.md`. Which track has which set: `world/region.js` and `setFor()` in `world/grown.js`. A set is about 0.4 MB and is fetched with the track.

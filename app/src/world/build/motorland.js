@@ -8,7 +8,7 @@ import { SMALL } from './chunks.js';
 import { MeshB } from './mesh.js';
 import { box, clubHouse, huts, lookout } from './motorland-house.js';
 import { CEMENT, WHITE, ZINC, along, covered, heap, pole, run, sheets, sides, stack, van, wires } from './motorland-kit.js';
-import { triangles } from './touge.js';
+import { inPolygon, triangles } from './touge.js';
 import { hash, patches } from './woods.js';
 import { M, frame } from './yard-pieces.js';
 
@@ -30,6 +30,7 @@ function smooth(line, step) {
 export function siteOf(X) {
   const { T, E } = X, S = T.venue.site, grid = T.survey.beside, bits = atob(T.survey.tone), { nx, nz, G, x0, z0 } = grid, road = smooth(S.road, 90), lane = smooth(S.lane, 40);
   const read = shift => (x, z) => { const u = clamp((x - x0) / G, 0, nx - 1.001), v = clamp((z - z0) / G, 0, nz - 1.001), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, at = (p, q) => (bits.charCodeAt((j + q) * nx + i + p) >> shift) & 15; return (at(0, 0) * (1 - a) + at(1, 0) * a) * (1 - b) + (at(0, 1) * (1 - a) + at(1, 1) * a) * b; };
+  const islands = T.venue.islands.map(p => ({ p, x0: Math.min(...p.map(q => q[0])), x1: Math.max(...p.map(q => q[0])), z0: Math.min(...p.map(q => q[1])), z1: Math.max(...p.map(q => q[1])) })), mown = (x, z) => islands.some(q => x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1 && inPolygon(q.p, x, z)); // the infields
   const bright = read(4), brown = read(0), light = (x, z) => 0.6 + 0.05 * bright(x, z), within = (x, z) => x > x0 && z > z0 && x < x0 + (nx - 1) * G && z < z0 + (nz - 1) * G, dry = (x, z) => (within(x, z) ? brown(x, z) / 15 : 0.3 + 0.35 * patches(x / 900, z / 900, 31));
   const near = (line, half) => { const xs = line.map(p => p[0]), zs = line.map(p => p[1]), box = [Math.min(...xs) - half, Math.min(...zs) - half, Math.max(...xs) + half, Math.max(...zs) + half]; return (x, z) => (x < box[0] || z < box[1] || x > box[2] || z > box[3] ? Infinity : awayFrom(line, x, z)); };
   const toRoad = near(road, 400), toLane = near(lane, 200);
@@ -67,11 +68,11 @@ export function siteOf(X) {
     /** For render/grass.js: tufts in the infields and on the banks, tall and lush where the photo is green. */
     grass(x, z, chance) {
       const e = edgeAt(T, x, z); if (e < 5 || toLane(x, z) < LANE_HALF || toRoad(x, z) < ROAD_HALF + 12 || !within(x, z)) return undefined;
-      const d = clamp(dry(x, z) * 1.2 - 0.42, 0, 1), low = Math.min(1, 0.4 + e / 80), wild = clamp((e - 60) / 150, 0, 1) * (1 - d), tall = patches(x / 85, z / 85, 36);
-      if (chance > 0.62 + 0.38 * wild) return undefined;
-      if (chance < 0.012 + 0.03 * wild) return { kind: 2, high: 4.5, tint: [1, 1, 1] };
-      if (chance < 0.08 + 0.32 * d + 0.12 * tall) return { kind: 1, high: (4 + 4 * tall + 4 * wild) * low, tint: mix(tint(turf(x, z), 1.5), [0.72, 0.62, 0.36], 0.35 + 0.4 * d) };
-      return { kind: 0, high: (3 + 2.6 * tall + 5 * wild) * low, tint: tint(turf(x, z), 1.5) };
+      const d = clamp(dry(x, z) * 1.2 - 0.42, 0, 1), low = Math.min(1, 0.4 + e / 80), wild = mown(x, z) ? 0 : clamp((e - 60) / 150, 0, 1) * (1 - d), tall = patches(x / 85, z / 85, 36);
+      if (chance > 0.8 + 0.2 * wild) return undefined;
+      if (chance < 0.006 + 0.03 * wild) return { kind: 2, high: 2.5 + 2 * wild, tint: [1, 1, 1] };
+      if (chance < 0.02 + 0.14 * d + 0.06 * tall + 0.16 * wild) return { kind: 1, high: (2 + 1.6 * tall + 7 * wild) * low, tint: mix(tint(turf(x, z), 1.5), [0.72, 0.62, 0.36], 0.35 + 0.4 * d) };
+      return { kind: 0, high: (1.7 + 1.5 * tall + 6 * wild) * low, tint: tint(turf(x, z), 1.5) };
     },
   };
 }
@@ -97,6 +98,10 @@ function wear(X, mesh) {
   const crack = (a, b, wide) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.max(4, Math.round(l / 5)), nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l; let o = 0, before; for (let i = 0; i <= m; i++) { o = o * 0.86 + (hash(a[0] + i, a[1], 41) - 0.5) * 6.5; const f = i / m, p = [a[0] + (b[0] - a[0]) * f + nx * o, a[1] + (b[1] - a[1]) * f + nz * o]; if (before && onAsphalt(T, p, 2) && onAsphalt(T, before, 2)) stripe(mesh, [before, p], wide * (0.35 + 0.9 * hash(p[0], p[1], 42)), 0.46, tint(X.site.asphalt(...p), 0.34 + 0.3 * hash(p[1], p[0], 40)), PLAIN); before = p; } };
   for (let k = 0; k < 46; k++) { const i = hash(k, 1, 43) * n, o = (hash(k, 2, 43) - 0.5) * 70, long = 6 + 22 * hash(k, 3, 43); if (k % 5 < 2) { let p = lap(i, o); for (let j = 1; j < long / 3; j++) { const q = lap(i + j * 3, o + (hash(k, j, 44) - 0.5) * 7); crack(p, q, 0.3); p = q; } } else crack(lap(i, -44), lap(i + (hash(k, 4, 43) - 0.5) * 9, 44), 0.24); }
   for (let k = 0; k < 40; k++) { const x = 60 + 800 * hash(k, 1, 45), z = 1080 + 1580 * hash(k, 2, 45), a = hash(k, 3, 45) < 0.6 ? 1.45 : 0.05, l = 60 + 260 * hash(k, 4, 45); crack([x, z], [x + Math.cos(a) * l, z + Math.sin(a) * l], 0.24); }
+  // seams between the strips the asphalt was laid in: two along the road, and one across every 50 m or so
+  const seam = (at, count, wide, deep) => { let before; for (let k = 0; k <= count; k++) { const p = at(k), on = onAsphalt(T, p, 2) && p; if (before && on) stripe(mesh, [before, p], wide * (0.7 + 0.6 * hash(p[0], p[1], 66)), 0.455, tint(X.site.asphalt(...p), deep + 0.14 * hash(p[1], p[0], 67))); before = on; } };
+  for (const o of [-13, 15]) seam(k => (patches(k / 38, o, 68) < 0.36 ? [-1e5, -1e5] : lap(k * 2, o + 3 * (patches(k / 17, o, 69) - 0.5) + 0.5 * hash(k, o, 70))), n / 2 - 1, 0.42, 0.5);
+  for (let k = 0; k < 21; k++) { const i = (k + 0.6 * hash(k, 1, 71)) * n / 21, lean = (hash(k, 2, 71) - 0.5) * 8; seam(j => { const o = -84 + j * 8; const at = i + lean * o / 84, k = Math.floor(at), p = lap(k, o), q = lap(k + 1, o); return [p[0] + (q[0] - p[0]) * (at - k), p[1] + (q[1] - p[1]) * (at - k)]; }, 21, 0.5, 0.42); }
   for (let k = 0; k < 90; k++) { const i = hash(k, 1, 46) * n, long = 8 + 30 * hash(k, 2, 46) ** 1.5, o = off(i) + (hash(k, 3, 46) + hash(k, 4, 46) - 1) * 34, drift = (hash(k, 5, 46) - 0.5) * 40, deep = 0.1 + 0.32 * hash(k, 6, 46) ** 2; for (const t of [0, 1.48 * M * (0.4 + 0.6 * hash(k, 7, 46))]) { const l = []; for (let j = 0; j <= long; j += 1.5) { const f = j / long, p = lap(i + j, o + t + drift * (f - 0.5)); if (!onAsphalt(T, p, 4)) break; l.push(p); } if (l.length > 5) trace(X, mesh, l, 2.3, deep); } }
   for (const [x, z, r] of S.donuts) for (let k = 0; k < 16; k++) { const q = r * (0.55 + 0.6 * hash(k, x, 47)), from = hash(k, z, 47) * 6.28, long = 1.5 + 4.5 * hash(k, r, 47), ox = (hash(k, 5, 47) - 0.5) * 22, oz = (hash(k, 6, 47) - 0.5) * 22, l = []; for (let t = 0; t <= long; t += 0.17) l.push([x + ox + Math.cos(from + t) * q, z + oz + Math.sin(from + t) * q]); if (l.every(p => onAsphalt(T, p, 3))) trace(X, mesh, l, 2.2, 0.16 + 0.3 * hash(k, 8, 47)); }
 }
@@ -126,7 +131,7 @@ export function paintSite(X) {
   const old = [0.62, 0.62, 0.59], white = [0.8, 0.8, 0.77];
   for (const l of S.lines) stripe(main, l, 1.6, 0.6, white);
   for (const l of S.lips) for (const [a, b] of sides(l)) { const [turn, long, x, z] = run(a, b); main.box(x, 0.2, z, long + 0.4, 2.1, 2.3, tint(white, 0.86 + 0.2 * hash(x, z, 62)), CONCRETE, turn); } // white lips along the inside of corners, 10 cm high
-  for (const [a, b] of sides(S.apron)) { const [turn, long, x, z] = run(a, b), n = Math.round(long / 20); for (let k = 0; k < n; k++) { const f = (k + 0.5) / n; main.box(a[0] + (b[0] - a[0]) * f, 0.2, a[1] + (b[1] - a[1]) * f, long / n - 0.3, 2.4, 14, tint([0.74, 0.73, 0.69], 0.88 + 0.16 * hash(x + k, z, 63)), CONCRETE, turn); } }
+  for (const [a, b] of sides(S.apron)) { const [turn, long, x, z] = run(a, b), n = Math.round(long / 20); for (let k = 0; k < n; k++) { const f = (k + 0.5) / n; main.box(a[0] + (b[0] - a[0]) * f, -0.65, a[1] + (b[1] - a[1]) * f, long / n - 0.3, 2.4, 14, tint([0.74, 0.73, 0.69], 0.88 + 0.16 * hash(x + k, z, 63)), CONCRETE, turn); } }
   // faded marks: bays in the middle of the car park, boxes of the kart grid
   for (const x of [498, 540]) for (let z = 2450; z < 2606; z += 25.4) { stripe(main, [[x, z], [x + 30, z + 4]], 1, 0.56, old); if (z < 2580) stripe(main, [[x + 30, z + 4], [x + 33, z + 29]], 0.9, 0.56, tint(old, 0.94)); }
   for (const [x, z, a] of [[515, 1398, 1.02], [541, 1460, 1.02], [910, 2275, 1.32], [886, 2196, 1.32]]) { const c = Math.cos(a), s = Math.sin(a), p = (u, v) => [x + c * u - s * v, z + s * u + c * v]; stripe(main, [p(0, -8), p(0, 8)], 1.4, 0.58, white); for (const v of [-8, 8]) stripe(main, [p(0, v), p(-10, v)], 1.2, 0.58, white); }
@@ -140,7 +145,7 @@ export function paintSite(X) {
   S.tires.forEach(([x, z], i) => stack(X, x, z, i % 7 === 0 ? 3 : i % 5 === 0 ? 2 : 1, i % 4 === 1 ? 1 : 0));
   // --- poles
   const { poles } = S; for (const [x, z, h] of poles.plain) pole(X, x, z, h, { foot: z > 2600 && x > 400 ? 0.75 : 0, arms: h > 9 ? 1 : 0 });
-  for (const [i, [x, z, h]] of poles.flood.entries()) pole(X, x, z, h, { heads: i ? 4 : 3, turn: 1.85, foot: i ? 0.4 : 0, thick: 0.26, colour: [0.78, 0.78, 0.75] });
+  for (const [i, [x, z, h]] of poles.flood.entries()) pole(X, x, z, h, { heads: i ? 4 : 3, bright: i ? 0.3 : 0.5, turn: 1.85, foot: i ? 0.4 : 0, thick: 0.26, colour: [0.78, 0.78, 0.75] });
   for (const [x, z, h] of poles.lamp) pole(X, x, z, h, { heads: 2, turn: -1.4, thick: 0.18, colour: [0.72, 0.72, 0.7], bright: 0.8 });
   for (const [x, z, h] of poles.road) pole(X, x, z, h, { arms: 2, thick: 0.3, colour: [0.55, 0.54, 0.51] }); for (const [x, z, h] of poles.field) pole(X, x, z, h, { thick: 0.14, colour: [0.6, 0.6, 0.57] });
   for (const [x, z, h, r] of poles.ringed) { pole(X, x, z, h, { heads: 3, thick: 0.24, turn: 0.5, colour: [0.74, 0.74, 0.71] }); for (let k = 0; k < 14; k++) { const a = k / 14 * 6.283 + 0.2, q = r * (0.42 + 0.12 * hash(x, k, 64)); stack(X, x + Math.cos(a) * q, z + Math.sin(a) * q, 1 + (hash(z, k, 65) < 0.45 ? 1 : 0)); } }

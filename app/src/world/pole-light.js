@@ -20,18 +20,18 @@ vec3 poleLight(vec3 place, vec3 n, vec3 eye, vec3 colour, float shine) {
 }
 `;
 
-/** The lamps of a track: [{ x, y, z, i }], i: the how manieth of the objects it is. objects: from buildWorld. points: the middle of the road. height(x, y): of the ground. */
+/** The lamps of a track: [{ x, y, z, i, power }], power: how bright, 1 as usual; i: the how manieth of the objects it is. objects: from buildWorld. points: the middle of the road. height(x, y): of the ground. */
 export function polesOf(objects, points, height) {
   return objects.flatMap((o, i) => {
     const head = Object.hasOwn(HEADS, o.kind) && HEADS[o.kind]; if (!head) return [];
     const p = points.reduce((best, q) => { const d = (q[0] - o.x) ** 2 + (q[1] - o.y) ** 2; return d < best.d ? { d, q } : best; }, { d: Infinity }).q, far = Math.hypot(p[0] - o.x, p[1] - o.y) || 1, k = head.over / far;
-    return [{ x: o.x + (p[0] - o.x) * k, y: o.y + (p[1] - o.y) * k, z: height(o.x, o.y) + (o.head ?? head.high), i }];
+    return [{ x: o.x + (p[0] - o.x) * k, y: o.y + (p[1] - o.y) * k, z: height(o.x, o.y) + (o.head ?? head.high), i, power: o.power ?? 1 }];
   });
 }
 /** The nearest lamps to a place, in out: one that is about to give its turn to the next is already dark, so nothing jumps. fallen(i): whether an object lies on the ground. */
 export function nearest(poles, x, y, fallen, out = POLES.uPoleAt.value) {
   const near = poles.filter(p => !fallen?.(p.i)).map(p => [Math.hypot(p.x - x, p.y - y), p]).sort((a, b) => a[0] - b[0]), next = near[MOST]?.[0] ?? Infinity;
-  for (let k = 0; k < MOST; k++) { const [d, p] = near[k] || []; if (p) out[k].set(p.x, p.z, p.y, next === Infinity ? 1 : Math.min(1, Math.max(0, (next - d) / (next * 0.25)))); else out[k].w = 0; }
+  for (let k = 0; k < MOST; k++) { const [d, p] = near[k] || []; if (p) out[k].set(p.x, p.z, p.y, p.power * (next === Infinity ? 1 : Math.min(1, Math.max(0, (next - d) / (next * 0.25))))); else out[k].w = 0; }
 }
 
 export function createPoleLight() {

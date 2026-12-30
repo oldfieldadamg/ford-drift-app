@@ -52,7 +52,7 @@ function judgedProps(sim,T,{line:L,zones,runs}){
 }
 export function v28Start(sim,c,T){
  c.props=[];
- if(sim.save.opts.props!==false&&!T.pad){c.props=(c.judged?judgedProps(sim,T,c.judged.layout):v28PropList(sim,T)).map(p=>v28Inst(PROP_T[p.t],p.t,p.x,p.y,p.ry,0));c.cones=[];}
+ if(sim.save.opts.props!==false&&!T.pad){c.props=(c.judged?judgedProps(sim,T,c.judged.layout):v28PropList(sim,T).filter(p=>c.plain?p.t!=='cone':sim.as48||!p.apex||c.gm!=='drift'||sim.save.opts.zones!==false)).map(p=>v28Inst(PROP_T[p.t],p.t,p.x,p.y,p.ry,0));c.cones=[];}
  if(T._cap)T._cap.forEach(q=>c.props.push(v28Inst(q.D,'cap',q.x,q.y,0,q.yb)));
  if(!sim.as48){standAgain(T,c);T.mass=sim.P.mass;}
 }

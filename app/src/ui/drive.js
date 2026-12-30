@@ -1,6 +1,6 @@
 // The DRIVE page of one side, on-road or off-road: race type first, then its tracks and options, then the weather.
 import cards from '../../data/track-cards.json';
-import { CARS, modesFor } from '../core/choose.js';
+import { CARS, HOME, modesFor } from '../core/choose.js';
 import { TYPES, carFits, listedFor, sideOf, tidy, typeName, typeOf, withTrack, withType } from '../core/sides.js';
 import { lapTime, stageTime } from '../core/format.js';
 import { ownCards } from '../core/track-card.js';
@@ -23,6 +23,7 @@ const ABOUT = {
   trail: 'Slow going over rock, sand and water, in low range. Your time is kept by itself.',
   practice: 'No clock and no opponents. Every lap is still timed, and pausing lets you finish when you are done.',
   slides: 'No clock and no opponents. Your drift score still counts: pause and finish when you are done.',
+  plain: 'Just the car and the road: no zones, no score, no laps. It handles as in Drift. Pause and finish when you are done.',
   cruise: 'A real street, with nothing to win: no clock, no laps, no finish. Drive 45 and the lights stay green for you, in both directions. The other cars stop at the red ones. Running one still costs you nothing.',
   alone: 'You, the course and the clock. Your best time comes back as a ghost.',
   endless: 'Ground without an end. It counts how far you get, your average speed, flips and, in the dunes, airtime. In the Rockies you roam freely and find trails.',
@@ -72,7 +73,7 @@ export function listTracks({ now, view, save, garage, tracks }) {
     race: id => cards[id].tags.includes('race'), drift: id => cards[id].tags.includes('drift'), mine: id => cards[id].own,
   }[view.filter] || (() => true);
   const type = typeOf(now, own), side = sideOf(now.track, own), list = Object.keys(cards).filter(id => (cards[id].broken || listedFor(id, type, side, own)) && fits(id) && (!q || `${cards[id].name} ${cards[id].desc}`.toLowerCase().includes(q)));
-  const by = { name: id => cards[id].name.toLowerCase(), best: id => -(save.best?.[`${car}|${id}`] || 0), recent: id => (recent.includes(id) ? recent.indexOf(id) : 99), len: id => cards[id].metres || 0, def: id => (type === 'practice' && made.includes(id) ? -1 : 0) }[view.sort] || (() => 0);
+  const by = { name: id => cards[id].name.toLowerCase(), best: id => -(save.best?.[`${car}|${id}`] || 0), recent: id => (recent.includes(id) ? recent.indexOf(id) : 99), len: id => cards[id].metres || 0, def: id => ((type === 'practice' && made.includes(id)) || (type === 'drift' && id === HOME) ? -1 : 0) }[view.sort] || (() => 0);
   const compare = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
   return list.sort((a, b) => (view.sort === 'recent' || view.filter === 'recent' ? 0 : fav(b) - fav(a)) || compare(view.filter === 'recent' ? recent.indexOf(a) : by(a), view.filter === 'recent' ? recent.indexOf(b) : by(b)));
 }
@@ -127,7 +128,8 @@ export function drivePage(game, redraw, view) {
       choice({ label: 'Start at', key: 'park-start', options: PLACES.map(p => [p.id, p.name]), value: save.parkStart || 'camp', onchange: v => { save.parkStart = v; game.changed(); redraw(); } }),
       el('p.note', {}, 'Trails and laps are timed by themselves. START ELSEWHERE in the pause menu takes you to another place.'),
     ] : now.track === 'endlessrockies' ? rockies() : isEndless(now.track) ? [el('p.note', {}, 'There is no finish. Pause and finish when you have had enough; RESTART begins again on the same ground.')] : []),
-    practice: () => [!cards[now.track].layouts && modesHere.includes('drift') && modesHere.includes('ta') && choice({ label: 'Tires and handling', key: 'handling', options: { ta: side === 'off' ? 'Grip' : 'Grip, as in a race', drift: 'Drift' }, value: now.mode === 'drift' ? 'drift' : 'ta', onchange: mode => change({ mode }) })],
+    practice: () => [!cards[now.track].layouts && modesHere.includes('drift') && modesHere.includes('ta') && choice({ label: 'Tires and handling', key: 'handling', options: { ta: side === 'off' ? 'Grip' : 'Grip, as in a race', drift: 'Drift' }, value: now.mode === 'drift' ? 'drift' : 'ta', onchange: mode => change({ mode }) }),
+      now.mode === 'drift' && choice({ label: 'Zones and score', key: 'gm-plain', options: { on: 'On', off: 'Off, just drive' }, value: gm.plain ? 'off' : 'on', onchange: v => keep('plain')(v === 'off') })],
     cruise: () => [el('p.note', {}, 'Every street around it is open too. Pause and finish when you have had enough.')],
     drift: () => [clock(), lead()],
     ta: () => [laps()],
@@ -199,7 +201,7 @@ export function drivePage(game, redraw, view) {
     el('div.tiles', { role: 'group', 'aria-label': 'What to pick' }, tile('car', 'CAR', CARS[garage.car.id] || garage.car.name), tile('track', 'TRACK', c.name), tile('mode', 'DRIVE MODE', mode ? mode.name : run.name)),
     ...{ car: carPicker, track: trackPicker, mode: modePicker }[view.pick](),
     el('h2', {}, `${typeName(now, own)} rules`),
-    el('p.note', {}, ABOUT[isEndless(now.track) ? 'endless' : type === 'roam' ? 'trail' : type === 'cruise' ? 'cruise' : type === 'practice' ? (now.mode === 'drift' || c.layouts ? 'slides' : 'practice') : type === 'race' && now.mode === 'ta' ? 'alone' : now.mode === 'tandem' && gm.chased ? 'chased' : now.mode]),
+    el('p.note', {}, ABOUT[isEndless(now.track) ? 'endless' : type === 'roam' ? 'trail' : type === 'cruise' ? 'cruise' : type === 'practice' ? (now.mode === 'drift' || c.layouts ? (gm.plain ? 'plain' : 'slides') : 'practice') : type === 'race' && now.mode === 'ta' ? 'alone' : now.mode === 'tandem' && gm.chased ? 'chased' : now.mode]),
     el('div.rows.tight', {}, rules),
     now.mode === 'drag' && performance(garage, game.sim.save.opts),
     el('h2', {}, 'Weather'),
