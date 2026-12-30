@@ -11,7 +11,7 @@ import { createLampLight } from './lamp-light.js';
 import { createLand } from './land.js';
 import { createObjects, toGeometry } from './objects.js';
 import { createParked } from '../render/parked.js';
-import { createDebris } from '../render/debris.js';
+import { createBreaking } from '../render/breaking.js';
 import { createSpectators } from '../render/spectators.js';
 import { createCampLife } from '../render/camp-life.js';
 import { createStreams } from './build/door.js';
@@ -47,7 +47,7 @@ export function createTrack({ key, track, pad, zones, world, lush = true, phone 
   const files = venueOf(key), cloth = files && materials.picture(files.texture), dressing = files?.kit.createDressing(files, { shape: materials.shape, cloth });
   const objects = createObjects(files ? files.kit.regional(rest, files) : rest, { ...materials, cloth }, height), people = materials.people.place(world.people, hills), own = track.park ? [...new Set(world.trees.map(t => t.set))] : [undefined], forests = own.map(id => materials.trees.place(track.park ? world.trees.filter(t => t.set === id) : world.trees, id || set, phone && !(track.park && !id))), streams = createStreams(world.streams), // the park has a set of trees for each of its parts
      grass = materials.grass.place(growing(track, pad, world, key), height, set), canopy = createCanopy(track, world.trees, height, woods), camp = createCampLife(world.camp), parked = createParked(world.parked);
-  const debris = createDebris({ group, land, objects, dressing, parked, forests, texts, trees: world.trees, list: world.parked, simple: !grown, material: materials.shape, height });
+  const debris = createBreaking({ group, land, objects, dressing, parked, forests, texts, trees: world.trees, list: world.parked, simple: !grown, material: materials.shape, height });
   const lamps = createLampLight(world.objects, track.pts, track.elev && height, materials.beam);
   group.add(...land.meshes, ...objects.meshes, ...people.meshes, ...forests.flatMap(w => w.meshes), ...streams.meshes, ...grass.meshes, ...camp.meshes, ...parked.meshes, ...dressing?.meshes || [], lamps.mesh);
   return {

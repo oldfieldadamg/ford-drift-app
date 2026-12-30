@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { data } from './load.js';
 import { cutUp } from '../src/render/debris.js';
 import { createPlayback, createRecording } from '../src/replay/recording.js';
-import { joinSolid } from '../src/core/join-solid.js';
+import { joinSolid, looseOf } from '../src/core/join-solid.js';
 import { createSim } from '../src/physics/sim.js';
 import { KINDS, METRE, treeHold } from '../src/physics/smash.js';
 
@@ -26,7 +26,8 @@ function ram({ track, kind, mph, car = 'mustang', mode = 'ta', seconds = 1.5, wa
 }
 
 test('every kind that the tracks use is known, and everything that can come loose is at its place', () => {
-  for (const [track, { loose = [], b, c, fell, trunks = [] }] of Object.entries(joined.colliders)) {
+  for (const [track, file] of Object.entries(joined.colliders)) {
+    const { b, c, fell, trunks = [] } = file, loose = looseOf(file);
     for (const l of loose) {
       assert.ok(KINDS[l[0]], `${track}: ${l[0]}`);
       if (l.length < 8) { assert.ok(b[l[1]], `${track}: a wall without its box`); continue; }

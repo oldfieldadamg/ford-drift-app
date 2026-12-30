@@ -4,7 +4,7 @@ import { createCanopy } from '../canopy.js';
 import { createCaves } from './caves.js';
 import { createGround } from './ground.js';
 import { bareOf, grassOf, lookOf, propPoints, propsOf } from './look.js';
-import { createDebris } from '../../render/debris.js';
+import { createBreaking } from '../../render/breaking.js';
 import { createMines } from './mines.js';
 
 const METRE = 10.17, ROOM = { endlessrockies: { rockies: 9000 }, others: { trees: 5000, cascades: 9000 } }; // how many pictures of trees of each set there can be at once
@@ -60,7 +60,7 @@ export function createEndless({ track, phone = false, scenery }, materials) {
   const canopy = createCanopy(track, [], height, false, WINDOW); canopy.replant(shading(at.x / METRE, at.y / METRE), at.x, at.y); survey(at.x / METRE, at.y / METRE, [0, 0], [0, 0]); fill(1e5);
   group.add(...ground.meshes, ...sets.flatMap(([, s]) => s.meshes), ...grass.meshes, ...(mines ? mines.meshes : []));
   if (caves) caves.into(group);
-  const debris = createDebris({ group, land: stands, forests: sets.map(([, s]) => s), material: materials.shape, height });
+  const debris = createBreaking({ group, land: stands, forests: sets.map(([, s]) => s), material: materials.shape, height });
   const outside = group.children.filter(m => !caves || ground.meshes.includes(m) || mines.meshes.includes(m) || sets.some(([, s]) => s.meshes.includes(m)) || grass.meshes.includes(m)); // what is not seen from deep inside a cave
   /** More trails further away. The ground that is there already is made again where they run. */
   function lay(x, z) {

@@ -1,6 +1,7 @@
 // Which of the solid things of a track can come loose: the lists `loose` and `fell` of its collider file (tools/loose.mjs), joined to what a car can hit. How they let go: smash.js.
 //   loose: [kind, x, y, yaw, half length, half depth, height, [its boxes], [its round things], thing of the venue, or -1: it is solid as wide as it looks, besides those] or, for a wall in pieces, [kind, box, how many pieces, middle of what is seen across it, its half depth, height, [pieces that stay]]
 //   fell: { c: { [round thing]: [trunk in cm, height] }, t: [[cm, height] or 0 for each of the trunks] }
+import { looseOf } from '../core/join-solid.js';
 import { KINDS, treeHold } from './smash.js';
 
 const LONG = 600, PIECE = 290; // units: up to this half length a wall was solid in v4.8; longer ones of real circuits are cut
@@ -18,7 +19,7 @@ export function hang(sim, T, R, list, add) {
   T.breaks = [];
   const stand = (kind, more) => { const L = { kind, hold: KINDS[kind].hold, worn: 0, gone: false, ...more }; T.breaks.push(L); return L; };
   const solid = (o, r) => { list.push(o); add(o, r); return o; };
-  if (on) for (const l of R.loose || []) {
+  if (on) for (const l of looseOf(R)) {
     if (isRow(l)) { rows.set(l[1], l); continue; }
     const [kind, x, y, yaw, hx, hz, h, b = [], c = [], thing] = l, L = stand(kind, { x, y, yaw, hx, hz, h, thing });
     for (const n of b) boxes.set(n, L);

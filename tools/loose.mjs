@@ -8,6 +8,7 @@ import { KINDS } from '../app/src/physics/smash.js';
 import { keepPeople } from '../app/src/world/build/capture.js';
 import * as countryside from '../app/src/world/build/countryside.js';
 import { buildWorld } from '../app/src/world/build/scene.js';
+import { packLoose } from '../app/src/core/join-solid.js';
 import { fellOf } from '../app/src/world/solid.js';
 import { arrived, setFor } from '../app/src/world/grown.js';
 
@@ -31,7 +32,7 @@ for (const key of Object.keys(data.colliders)) {
   const world = buildWorld({ key, track: T, pad: sim.pad, zones: key !== 'drag', woods: set === 'woods', groves: set !== 'woods' && set, dressed: venue || (T.circuit ? {} : undefined), countryside });
   if (world.solid.b.length !== file.b.length || world.solid.c.length !== file.c.length) throw new Error(`${key}: the scenery is not that of its collider file`);
   const { loose, fell } = { loose: world.loose, fell: fellOf(world) };
-  save(key, `colliders/${key}.json`, file, { loose, fell });
+  save(key, `colliders/${key}.json`, file, { ...packLoose(loose), fell });
   const count = {}; for (const l of loose) count[l[0]] = (count[l[0]] || 0) + (l.length < 8 ? l[2] - (l[6]?.length || 0) : 1);
   if (fell) count.trees = Object.keys(fell.c || {}).length + (fell.t || []).filter(Boolean).length;
   if (venue) {
@@ -52,7 +53,7 @@ for (const key of Object.keys(data.colliders)) {
   console.log(`${key}:`, Object.entries(count).map(([k, n]) => `${n} ${k}`).join(', ') || 'nothing');
 }
 function save(key, name, had, more) {
-  const { loose: _, fell: __, ...rest } = had, next = { ...rest, ...(more.loose?.length && { loose: more.loose }), ...(more.fell && { fell: more.fell }) }, text = `${JSON.stringify(next)}\n`, url = new URL(name, folder);
+  const { loose: _, many: ___, fell: __, ...rest } = had, next = { ...rest, ...(more.loose?.length && { loose: more.loose }), ...(more.many?.length && { many: more.many }), ...(more.fell && { fell: more.fell }) }, text = `${JSON.stringify(next)}\n`, url = new URL(name, folder);
   if (JSON.stringify(had) === JSON.stringify(next)) return;
   if (check) { wrong++; console.log(`${name}: other things would come loose now`); } else fs.writeFileSync(url, text);
 }
