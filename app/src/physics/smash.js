@@ -17,6 +17,7 @@ export const KINDS = {
   railfence: { m: 40, e: 0.15, mu: 0.6, tip: 1, tipV: 2, t0: 1.4, hold: 1800, snap: 7, parts: [3, 2, 1], tone: 420 },
   hedge: { m: 130, e: 0.05, mu: 0.9, tip: 1, tipV: 5, t0: 0.8, hold: 5800, snap: 8, parts: [4, 2, 1], full: 1, guard: 1, tone: 300 },
   tyrewall: { m: 420, e: 0.25, mu: 0.8, tip: 0, hold: 2500, snap: 6, parts: [3, 3, 1], apart: 1, guard: 1, tone: 130 },
+  tirerow: { m: 27, e: 0.4, mu: 0.7, tip: 0, hold: 300, snap: 1, parts: [3, 1, 1], apart: 1, tone: 130 }, // old tires that lie flat in a row, a third of them in the soil, 2 m of it: too low to keep a car away from anybody
   // Light things that stand on the ground
   canopy: { m: 28, e: 0.2, mu: 0.5, tip: 1, tipV: 2, t0: 1.5, hold: 350, snap: 9, parts: [2, 2, 2], tone: 900 },
   tent: { m: 7, e: 0.05, mu: 0.6, tip: 1, tipV: 1, t0: 1.5, hold: 200, snap: 12, parts: [2, 1, 2], tone: 400 },

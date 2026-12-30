@@ -200,7 +200,7 @@ export function createDebris({ group, land, objects, dressing, parked, forests, 
   function pieces(t, p) {
     const { D } = p, parts = p.parts || D.parts, [nx, ny, nz] = parts, hx = D.hx / nx, hy = (D.tall || D.h) / 2 / ny, hz = D.hz / nz, many = nx * ny * nz, trunk = p.wide > 0;
     t.cells = []; t.extra = []; t.many = many;
-    if (D.kind === 'tyrewall' || D.kind === 'tyres' || p.t === 'tyre') { // whole tires, in the colours of the stack
+    if (D.kind === 'tyrewall' || D.kind === 'tirerow' || D.kind === 'tyres' || p.t === 'tyre') { // whole tires, in the colours of the stack
       const made = new Map(), layer = (D.tall || D.h) / ny;
       for (let k = 0; k < many; k++) {
         const j = Math.floor(k / nx) % ny, x0 = (2 * (k % nx) + 1 - nx) * hx, sum = [0, 0, 0, 0]; for (let i = 0; i < t.points.length; i += POINT) if (Math.abs(t.points[i + 4]) < 0.5 && Math.abs(t.points[(Math.floor(i / POINT / 3) * 3) * POINT + 1] + t.points[(Math.floor(i / POINT / 3) * 3 + 1) * POINT + 1] + t.points[(Math.floor(i / POINT / 3) * 3 + 2) * POINT + 1] - (j + 0.5) * layer * 3) < layer * 1.5 && Math.abs(t.points[i] - x0) < hx * 1.4) { for (let c = 0; c < 3; c++) sum[c] += t.points[i + 6 + c]; sum[3]++; }

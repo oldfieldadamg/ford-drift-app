@@ -30,7 +30,7 @@ export function heap(X, line, rows, layers) {
   const { main, rec } = X, step = 6.4;
   for (const [a, b] of sides(line)) {
     const [turn, l, x, z] = run(a, b), c = Math.cos(turn), s = Math.sin(turn), wide = rows * step / 2;
-    rec.b.push([x, z, l / 2, wide, turn]); looseWall(X, 'tyrewall', Math.max(1, Math.round(l / 20)), 0, wide * 2, layers * 2.1);
+    rec.b.push([x, z, l / 2, wide, turn]); looseWall(X, layers > 1 ? 'tyrewall' : 'tirerow', Math.max(1, Math.round(l / 20)), 0, wide * 2, layers * 2.1);
     for (let u = step / 2; u < l; u += step) for (let r = 0; r < rows; r++) for (let h = 0; h < layers; h++) {
       const px = a[0] + c * u, pz = a[1] - s * u, luck = hash(px + r * 7, pz + h * 13, 3); if (luck < h * 0.32 + (r === 0 || r === rows - 1 ? 0.12 : 0)) continue;
       const v = (r - (rows - 1) / 2) * step + (hash(px, pz + r, h) - 0.5) * 3, q = u + (hash(px, pz + r, h + 5) - 0.5) * 3; tire(main, a[0] + c * q + s * v, h * 2 + (luck > 0.9 ? 0.6 : 0), a[1] - s * q + c * v, luck > 0.62 ? 0.12 + (luck - 0.62) * 1.5 : 0, luck * 40, 1, true);

@@ -289,7 +289,7 @@ export function wrecked(sim, c, T, p, vn) {
   c.bits ||= []; c.bent = true;
   if (D.kind === 'tree' || ['pole', 'juniper', 'sapling'].includes(D.kind)) { trunk(sim, c, p, own, vn); return true; }
   if (BENDS[D.kind] && !(D.snap && D.kind === 'board' && vn > D.snap * METRE)) { p.broken = 2; p.bends = undefined; Object.defineProperty(p, 'bends', { value: bending(T, p, T.elev ? ground(p.x, p.y) : 0), enumerable: false, writable: true, configurable: true }); p.nodes = p.bends.X; p.w = p.vx = p.vy = 0; noise(sim, D.tone || 500, vn, D.m); return true; }
-  const hard = D.snap && vn > D.snap * METRE, tyres = D.kind === 'tyrewall' || D.kind === 'tyres' || p.t === 'tyre';
+  const hard = D.snap && vn > D.snap * METRE, tyres = D.kind === 'tyrewall' || D.kind === 'tirerow' || D.kind === 'tyres' || p.t === 'tyre';
   if (!(D.shape === 'b' || tyres || D.tall)) return false;
   if (tyres) return stack(sim, c, p, own, vn);
   const parts = hard ? D.parts : [1, 1, 1], [nx, ny, nz] = parts, n = nx * ny * nz; if (c.bits.length + n > MOST) return false;
@@ -307,8 +307,8 @@ export function wrecked(sim, c, T, p, vn) {
 /** Tires, as large as real ones: 65 cm wide, 20 cm thick, 9 kg. */
 function stack(sim, c, p, own, vn) {
   const { D } = p, high = D.tall || D.h, yaw = D.shape === 'b' ? p.yb : -p.ry, co = Math.cos(yaw), si = Math.sin(yaw), R = 3.3, rnd = sim.env.random;
-  const pile = D.kind !== 'tyrewall'; // one on top of the other
-  const nx = pile ? 1 : Math.max(1, Math.round(D.hx / R)), nz = pile ? 1 : Math.max(1, Math.round(D.hz / R)), ny = pile ? 3 : Math.max(2, Math.round(high / 2.1)), size = Math.max(1, Math.cbrt(nx * ny * nz / 30)), a = Math.max(1, Math.round(nx / size)), b = Math.max(1, Math.round(ny / size)), d = Math.max(1, Math.round(nz / size)), n = a * b * d; // no more than about 30, larger ones if need be
+  const row = D.kind === 'tirerow', pile = D.kind !== 'tyrewall' && !row; // one on top of the other
+  const nx = pile ? 1 : Math.max(1, Math.round(D.hx / R)), nz = pile ? 1 : Math.max(1, Math.round(D.hz / R)), ny = pile ? 3 : Math.max(row ? 1 : 2, Math.round(high / 2.1)), size = Math.max(1, Math.cbrt(nx * ny * nz / 30)), a = Math.max(1, Math.round(nx / size)), b = Math.max(1, Math.round(ny / size)), d = Math.max(1, Math.round(nz / size)), n = a * b * d; // no more than about 30, larger ones if need be
   if (c.bits.length + n > MOST) return false;
   const r = Math.min(D.hx / a, D.hz / d, pile ? 9 : 4.6), hy = high / b / 2; p.broken = 1; p.parts = [a, b, d]; p.vx = p.vy = p.w = 0;
   for (let k = 0; k < n; k++) {
