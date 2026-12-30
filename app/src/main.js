@@ -97,7 +97,7 @@ async function start() {
   const opts = () => (noTilt ? { ...sim.save.opts, steerMode: 'stick' } : sim.save.opts);
   const thumbs = () => wantsTouch(sim.save.opts, window) && !controller.desk, tilting = () => touch.on && opts().steerMode === 'tilt';
   const newSim = (save, data) => createSim({ save, ...data, cars: cars.all, ghost: ghosts.load, onEvent: (type, d) => events[type]?.(d) });
-  const trackLook = o => `${o.zones !== false} ${o.props !== false}`; // settings that change what is built
+  const trackLook = o => `${o.props !== false}`; // settings that change what is built
   const light = env => rivals.setEnv(env, stage.lamps);
   stage.onMirror = light;
 
@@ -119,7 +119,7 @@ async function start() {
     [sim, run] = [next, { ...want, weather: { ...want.weather }, counts: !free }]; // counts: a run of an address does not go online
     if (!want.draft) Object.assign(choice, want);
     drawn = trackLook(save.opts);
-    light(stage.setTrack(sim, want.track, want.weather, sim.state.gm === 'drift' && save.opts.zones !== false, data.world));
+    light(stage.setTrack(sim, want.track, want.weather, data.world));
     renderer.warm();
     begin();
     if (!want.draft && !free) bookends.before();
@@ -207,7 +207,7 @@ async function start() {
     run = undefined;
     sim.choose(choice);
     sim.park({ car: choice.car, track: PARKED });
-    light(stage.setTrack(sim, PARKED, choice.weather, false));
+    light(stage.setTrack(sim, PARKED, choice.weather));
     stage.dress(sim);
   }
 

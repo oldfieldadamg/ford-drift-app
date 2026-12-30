@@ -120,12 +120,12 @@ async function loadEndless(track, roam) {
   return { colliders: { [track]: {} }, tracks: { real: { [track]: { seed, ...(stay && { at: roam.at }) } } } };
 }
 
-/** The part of createSim's options that depends on the track: { colliders, tracks }. For a track that the player drew (own: { spec, zones }) also its scenery, { world }. */
+/** The part of createSim's options that depends on the track: { colliders, tracks }. For a track that the player drew (own: { spec, lush }) also its scenery, { world }. */
 export async function loadTrack(track, own, roam) {
   if (own?.spec) {
     const set = own.lush && setFor(own.spec.theme || 'fair');
     await Promise.all([set && loadGrowth(bytes, set), own.spec.theme === 'touge' && loadMountain()]);
-    const { world, colliders } = (await import('../world/solid.js')).buildOwn(track, own.spec, own.zones, own.lush);
+    const { world, colliders } = (await import('../world/solid.js')).buildOwn(track, own.spec, false, own.lush);
     return { colliders: { [track]: colliders }, tracks: {}, world };
   }
   if (isEndless(track)) return loadEndless(track, roam);
@@ -144,5 +144,5 @@ export async function loadTrack(track, own, roam) {
 export async function loadFor({ track, mode, draft }, save) {
   if (mode === 'tandem') await import('../modes/partner.js').then(openTandem);
   const spec = draft || (Object.hasOwn(save?.custom || {}, track) && save.custom[track]);
-  return loadTrack(track, spec && { spec, zones: ['drift', 'tandem'].includes(mode) && save.opts?.zones !== false, lush: save.opts?.lush !== false }, save?.roam);
+  return loadTrack(track, spec && { spec, lush: save.opts?.lush !== false }, save?.roam);
 }
