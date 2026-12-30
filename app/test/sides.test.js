@@ -37,7 +37,7 @@ test('opponents on the road are road cars', () => {
 });
 
 test('each half has its few game types, and every track is in at least one of them', () => {
-  assert.deepEqual(Object.values(TYPES.on), ['Drift', 'Race', 'Time trial', 'Practice']);
+  assert.deepEqual(Object.values(TYPES.on), ['Drift', 'Race', 'Time trial', 'Cruise', 'Practice']);
   assert.deepEqual(Object.values(TYPES.off), ['Race', 'Free roam', 'Practice']);
   const list = (type, side) => Object.keys(TRACKS).filter(t => listedFor(t, type, side));
   assert.deepEqual(list('race', 'off'), ['offroad']);

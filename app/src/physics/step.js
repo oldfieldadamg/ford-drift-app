@@ -49,6 +49,7 @@ export function step(sim,dt){
  const lq=c.air?null:c.liq?V48_LIQ[c.liq]:c.water?.in&&!c.crawl?V48_LIQ.water:null;if(lq){sim.P.grip*=lq.grip;sim.P.hbGrip*=lq.grip;}
  if(manual&&c.v4pS.g>0&&c.v4pS.v<1.3)c.v4pS.g=0; // nearly stopped: back to 1st by itself
  const dir0=Math.atan2(c.vy,c.vx),sp0=Math.hypot(c.vx,c.vy);c.k45=0;
+ if(c.v4pE&&!sim.as48)c.v4pE.road=sp0*V4PU; // for the gearbox, see v4pTick
  let inp=null;if(c.dg){c.dg.clk+=dt;inp=readInput(sim);v4pDragPre(sim,c,inp);}
  if(c.v39)try{v39Step(sim,c,T,dt);}catch(e){logError(sim,e);}
  const mul=sim.P.scoreMul,power=sim.P.power;
@@ -109,6 +110,8 @@ export function clock(sim,c,inp,dt){
 }
 /** On a stage: how far along the road the car is. Says whether it has arrived. */
 export function stageProgress(sim,c,T,tq,on,dt){
+ if(T.cruise)c.signalT+=dt; // the clock of the traffic lights
+ if(T.cruise&&c.cd<=0)c.odo+=Math.hypot(c.vx,c.vy)*dt; // nothing to arrive at, only miles
  if(c.stage&&c.cd<=0){ // stage progress: follow the road forwards; shortcuts may jump ahead
   const n=T.pts.length,spc=T.len/Math.max(1,n-1),hw=T.width/2;
   c.odo+=Math.hypot(c.vx,c.vy)*dt;
@@ -232,7 +235,7 @@ export function drive(sim,c,T,dt){
  c.spin+=(road?c.wf:vf)*dt/WR;if(c.tg!=null)c.spinR+=Math.max(0,c.wr)*dt/WR;else if(!inp.hand)c.spinR+=vf*dt/WR;
  if(c.each&&!s46&&!c.crawl)for(let i=0;i<4;i++)c['turn'+i]+=vf*dt/WR; // off the asphalt or in the air for a moment
  // scoring
- c.drifting=on&&c.sp>110&&deg>14&&deg<115&&vf>1;
+ c.drifting=on&&c.sp>(T.circuit?.core?.yard?40:110)&&deg>14&&deg<115&&vf>1; // doughnuts between the containers count from 9 mph
  if(c.drifting&&!c.noScore){
   c.grace=1.0;c.chainT+=dt;
   const nm=1+Math.min(9,Math.floor(c.chainT/1.5));

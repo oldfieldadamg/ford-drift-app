@@ -62,9 +62,9 @@ export function v4pTick(M,S,thr,dt,e){
  e=e||{};const pK=e.p||1,mK=e.m||1,vk=e.vk||1,m=M.kg*mK,N=M.N,v=Math.max(0,S.v);
  if(!e.manual&&S.sh<=0){ // automatic: at full throttle use the gear with the most drive (shifts near the redline, skips gears too tall to pull); off it, drop a gear when the revs fall low
   if(thr>0.5){const fg=g=>{const r=M.vr[g]*vk,xg=v/r;if(xg>=0.995&&g<N-1)return -1;const xe=Math.max(xg,g===0?V4P_XL:0.2);return xg>=1?0:v4pShape(xe,M.turbo)/(xe*r);};
-   let b=S.g,bf=fg(S.g);for(let g=e.noDown?S.g:Math.max(0,S.g-1);g<=(e.noUp?S.g:Math.min(N-1,S.g+1));g++){const f=fg(g);if(f>bf*1.005){b=g;bf=f;}}
+   let b=S.g,bf=fg(S.g);for(let g=e.noDown||(S.g>0&&(e.road||0)>M.vr[S.g-1]*vk*0.95)?S.g:Math.max(0,S.g-1);g<=(e.noUp?S.g:Math.min(N-1,S.g+1));g++){const f=fg(g);if(f>bf*1.005){b=g;bf=f;}}
    if(b!==S.g){S.sh=b>S.g?M.shift:0;S.g=b;}}
-  else if(S.g>0&&v<M.vr[S.g-1]*vk*0.55){S.g--;}}
+  else if(S.g>0&&Math.max(v,e.road||0)<M.vr[S.g-1]*vk*0.55){S.g--;}} // e.road: the car's own speed. By the wheels alone a car without ABS went from 4th to 1st at 88 mph, as soon as its brakes locked them, and by the time they turned again the engine was at three times its redline
  const vr=M.vr[S.g]*vk,x=v/vr;S.x=Math.max(x,S.g===0?V4P_XL*Math.min(1,thr*1.5+0.2):0.25);
  let F=0;S.lim=false;S.spin=false;
  let shk=1;if(S.sh>0){S.sh-=dt;shk=M.tc>1?0.5:0;} // a torque-converter auto keeps pulling through its shifts; a manual or DCT cuts drive

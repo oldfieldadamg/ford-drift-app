@@ -2,6 +2,7 @@
 import { FEAT, V48_LIQ, elevAt, featH } from '../../physics/terrain.js';
 import { trackCum } from '../../physics/track.js';
 import { clamp } from '../../physics/util.js';
+import { loose } from './capture.js';
 function pathAt(T,s){ // position + normal at distance s along the main road
  const n=T.pts.length,cum=trackCum(T),L=T.clen;if(!T.open)s=((s%L)+L)%L;else s=clamp(s,0,L);
  let lo=0,hi=T.open?n-1:n;while(hi-lo>1){const m=(lo+hi)>>1;if(cum[m]<=s)lo=m;else hi=m;}
@@ -25,7 +26,7 @@ export function buildFeatures(X){ // dirt ramps, crests and whoops as raised ter
   // orange / white marker posts at the start of each feature and at a tabletop's lip
   const mk=[0];if(f.ty==='table')mk.push(130);
   mk.forEach(u=>{const q=pathAt(T,f.s0+u),h=featH(f,u);[-1,1].forEach(sd=>{const x=q.p[0]+q.n[0]*sd*(hw+14),z=q.p[1]+q.n[1]*sd*(hw+14),yb=u?h*0.5:0;
-   for(let b=0;b<4;b++)main.box(x,yb+2+b*4,z,1.8,4,1.8,b%2?[.95,.95,.95]:[1,.42,.05],0);});});
+   loose(X,'stake',0,()=>{for(let b=0;b<4;b++)main.box(x,yb+2+b*4,z,1.8,4,1.8,b%2?[.95,.95,.95]:[1,.42,.05],0);});});});
  }
 }
 export function buildGround(X){ // tessellated hills in the world rectangle, four flat skirts around it

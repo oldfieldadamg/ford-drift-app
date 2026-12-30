@@ -2,6 +2,7 @@
 import { BatchedMesh, BufferAttribute, BufferGeometry, Matrix4 } from 'three';
 import { MeshB } from './build/mesh.js';
 
+const PLAIN = 500; // from here on things that have a simpler shape show it
 const FAR = 3400, SPARE = 400; // cones come and go with the pad layout
 const RED = [0.78, 0.1, 0.08], WHITE = [0.95, 0.95, 0.95], ORANGE = [1, 0.42, 0.05];
 
@@ -88,16 +89,21 @@ export function createObjects(world, materials, height) {
   const clear = () => { for (const d of drawn) for (const [mesh, id] of d.parts) mesh.deleteInstance(id); drawn = []; };
   const make = (thing, i, stands) => {
     const model = stands ? stands.parts : [thing.t || 'cone'];
-    return { turn: stands?.turn || 0, shown: true, parts: model.map(k => { const mesh = meshes[shapes[k].texture]; return [mesh, mesh.addInstance(ids[k])]; }) };
+    return { turn: stands?.turn || 0, shown: true, model, far: (stands?.seen || FAR) ** 2, parts: model.map(k => { const mesh = meshes[shapes[k].texture]; return [mesh, mesh.addInstance(ids[k])]; }), plain: false, shapes: stands?.plain && [model, stands.plain].map(l => l.map(k => ids[k])) };
   };
   let run;
   return {
+    /** What is drawn of the thing with this number in state.props: [{ vertices as in mesh.js, texture }], turned by turn. For render/debris.js, once it is bent or in pieces. */
+    shapeOf(state, n) { const d = drawn[state.cones.length + n]; return { turn: d.turn, list: d.model.map(k => shapes[k]) }; },
+    lookOf: texture => materials[texture || 'shape'],
     meshes: Object.values(meshes),
+    moved: 0, // counts up when one of them has another place
     /** state: sim.state. */
     update(state) {
-      const { cones, props, x, y } = state, count = cones.length + props.length;
+      const { cones, props, x, y } = state; let own = props.length; while (own && props[own - 1].t === 'loose') own--; // those behind them are drawn by render/debris.js
+      const count = cones.length + own;
       if (run !== state || drawn.length !== count) {
-        const things = cones.concat(props);
+        const things = cones.concat(props.slice(0, own));
         clear();
         last = new Float64Array(count).fill(NaN);
         run = state;
@@ -105,11 +111,12 @@ export function createObjects(world, materials, height) {
         drawn = things.map((t, i) => make(t, i, t.t === 'cap' ? world.objects[caps++] : null));
       }
       for (let i = 0; i < count; i++) { // hundreds, in every picture: no garbage here
-        const t = i < cones.length ? cones[i] : props[i - cones.length], d = drawn[i], dx = t.x - x, dy = t.y - y, shown = dx * dx + dy * dy < FAR * FAR;
+        const t = i < cones.length ? cones[i] : props[i - cones.length], d = drawn[i], dx = t.x - x, dy = t.y - y, off = dx * dx + dy * dy, shown = off < d.far && !t.broken, plain = off > PLAIN * PLAIN;
         if (shown !== d.shown) { d.shown = shown; for (const [mesh, id] of d.parts) mesh.setVisibleAt(id, shown); }
+        if (d.shapes && plain !== d.plain) { d.plain = plain; d.parts.forEach(([mesh, id], k) => mesh.setGeometryIdAt(id, d.shapes[+plain][k])); }
         const now = t.x + t.y * 7 + (t.tilt || 0) * 11 + (t.spin || 0) * 13 + (t.yb || 0) * 17 + (t.ry || 0) * 19;
         if (now === last[i]) continue;
-        last[i] = now;
+        last[i] = now; this.moved++;
         placeObject(matrix, t, height(t.x, t.y), d.turn);
         for (const [mesh, id] of d.parts) mesh.setMatrixAt(id, matrix);
       }

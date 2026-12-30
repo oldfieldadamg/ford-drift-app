@@ -1,0 +1,1 @@
+var e=new URL(`tank-B9reauoM.bin`,import.meta.url).href;export{e as default};
