@@ -1,9 +1,15 @@
 // The crash test dummy: its size and weight, the lab checks of the rule for the real one (49 CFR 572, Subpart E), its belt, airbag and injury figures.
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { gunzipSync } from 'node:zlib';
 import assert from 'node:assert/strict';
 import { chestHit, headDrop, hipLift, kneeHit, neckSwing, weight } from './dummy-lab.js';
 import { PARTS, createFigure } from '../src/crash/dummy/figure.js';
 import { createSolver } from '../src/crash/dummy/solver.js';
+import { readCar } from '../src/crash/car-file.js';
+import { crash } from '../src/crash/run.js';
+import { CABINS } from '../src/crash/dummy/cabins.js';
+import { createCabin, smoothed } from '../src/crash/dummy/cabin.js';
 import { hic, lasting, risks } from '../src/crash/dummy/injury.js';
 
 const within = (v, least, most, what) => assert.ok(v >= least && v <= most, `${what}: ${v.toFixed(2)}, should be ${least} to ${most}`);
@@ -43,4 +49,23 @@ test('chest: what counts is what lasts for 3 ms', () => { const l = Array.from({
 test('risks and stars: with NHTSA\'s own readings the driver of a 2015 Mustang gets five stars, a 1989 Excel one', () => {
   const now = risks({ hic: 138, nij: 0.19, tension: 585, compression: 258, sink: 13, femur: 2603 }), old = risks({ hic: 1058, nij: 1.1, tension: 3300, compression: 500, sink: 55, femur: 11460 });
   within(now.joint, 0, 0.1, 'risk'); assert.equal(now.stars, 5); within(old.joint, 0.4, 1, 'risk'); assert.equal(old.stars, 1);
+});
+
+test('a car rolling on evenly gives no jolt where the film changes from 1 to 4 ms between pictures', () => {
+  const times = [...Array.from({ length: 300 }, (_, i) => i / 1000), ...Array.from({ length: 30 }, (_, i) => 0.3 + i * 0.004)], raw = times.map(t => Float64Array.from([0, 0, 10 * t])), track = smoothed(raw, times, [0, 0, 10]);
+  for (let k = 1; k < times.length; k++) within((track[k][2] - track[k - 1][2]) / (times[k] - times[k - 1]), 9.99, 10.01, `m/s at ${times[k]} s`);
+});
+
+/** A film of a car that only rolls along: every point moves by the same way. */
+const cars = {}, load = id => cars[id] ??= { ...readCar(gunzipSync(readFileSync(new URL(`../../tools/crash-lab/public/${id}.bin`, import.meta.url)))), id };
+const rolling = (id, v, seconds) => {
+  const film = crash(load(id), 'wall', { long: 0.002 }), times = Array.from({ length: Math.round(seconds / 0.004) + 1 }, (_, i) => i * 0.004);
+  return { ...film, v, times, frames: times.map(t => film.rest.map((p, i) => p + v[i % 3] * t)) };
+};
+
+test('seat, wheel, door and belt anchors keep their places in the car while it rolls 80 ft', () => {
+  for (const id of ['coupe', 'mustang', 'ford_gt_2017', 'f150_raptor_r']) {
+    const v = [0, 0, 12.2], cabin = createCabin(rolling(id, v, 2), CABINS[id]); cabin.move(0, true); const rest = [...cabin.pos]; cabin.move(1.99);
+    rest.forEach((p, i) => within((cabin.pos[i] - p - v[i % 3] * 1.99) * 1000, -1, 1, `${id}, place ${Math.floor(i / 3)}, mm off`));
+  }
 });

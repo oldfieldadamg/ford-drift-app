@@ -51,7 +51,7 @@ function stand(name) {
   if (id === 'rear') S.low = [[-3.9, 0.5, -2.6], [0, 0.62, -0.8]], S.front = [[-4.4, 2.1, -4.2], [0, 0.55, -0.7]];
   if (id === 'small' || id === 'offset') S.front = [[4.9, 2.2, 0.9], [0.2, 0.6, 0.6]];
   if (name === 'driver' || name === 'board') { // fixed to the car, as the cameras of a real test are
-    const cab = CABINS[film.car], b = floorNow(cab), seat = seatAt(cab), [hy, hz] = seat.hip, at = (x, y, z) => new Vector3(...[0, 1, 2].map(i => b[i] + b[3 + i] * x + b[6 + i] * (y - cab.floor - 0.1) + b[9 + i] * (z - cab.hip[1]))), { w, h, foot, side } = room, tall = 2 * Math.tan(21 * Math.PI / 180), far = Math.min(3.4, Math.max(1.6, 1.32 / (tall * Math.max(0.3, (h - foot - 24) / h)), 1.5 / (tall * (w - side) / h))); // so that all of the dummy fits between what is written
+    const cab = CABINS[film.car], b = floorNow(cab), seat = seatAt(cab), [hy, hz] = seat.hip, at = (x, y, z) => new Vector3(...[0, 1, 2].map(i => b[i] + b[3 + i] * x + b[6 + i] * (y - cab.floor - 0.1) + b[9 + i] * (z - cab.hip[1]))), { w, h, foot, side, top } = room, tall = 2 * Math.tan(21 * Math.PI / 180), far = Math.min(3.4, Math.max(1.6, 1.32 / (tall * Math.max(0.3, (h - foot - top - 24) / h)), 1.5 / (tall * (w - side) / h))); // so that all of the dummy fits between what is written
     if (name === 'driver' && fromLeft()) { look.copy(at(cab.x + 0.06, hy + 0.27, hz)); from.copy(at(cab.x - 0.55, hy + 0.55, hz + 0.45 + far)); } else if (name === 'driver') { look.copy(at(cab.x, hy + 0.19, hz + 0.24)); from.copy(at(cab.x + far * 0.95, hy + 0.19 + far * 0.2, hz + 0.24 + far * 0.22)); } else { look.copy(at(cab.x - 0.03, hy + 0.36, hz + 0.12)); from.copy(at(...cab.board)); }
     camera.up.set(b[6], b[7], b[8]); return name === 'driver' ? 42 : camera.aspect < 0.8 ? 84 : 60;
   }
@@ -149,12 +149,12 @@ function put(f) {
   about();
 }
 /** How much of the picture the controls and the readings cover, px. */
-const room = { w: 1, h: 1, foot: 0, side: 0, was: '' };
+const room = { w: 1, h: 1, foot: 0, side: 0, top: 0, was: '' };
 /** Moves the middle of the picture to where nothing is written over it. */
 function clear(name) {
-  const { w, h, foot, side } = room, close = name === 'driver' || name === 'board', high = Math.max(0, foot - 26), x = close ? side / 2 : 0, y = close ? foot / 2 - 8 : high * (w / h < 1.5 || h < 460 ? (h < 460 ? 0.3 : 0.32) : 0.3), key = [w, h, x, y].join(); if (key === room.was) return; room.was = key; camera.setViewOffset(w, h, x, y, w, h);
+  const { w, h, foot, side, top } = room, close = name === 'driver' || name === 'board', high = Math.max(0, foot - 26), x = close ? side / 2 : 0, y = close ? (foot - top) / 2 - 8 : high * (w / h < 1.5 || h < 460 ? (h < 460 ? 0.3 : 0.32) : 0.3), key = [w, h, x, y].join(); if (key === room.was) return; room.was = key; camera.setViewOffset(w, h, x, y, w, h);
 }
-function size() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, phone ? 2 : 2)); renderer.setSize(w, h, false); camera.aspect = w / h; const foot = document.querySelector('footer').offsetHeight; document.documentElement.style.setProperty('--foot', `${foot}px`); Object.assign(room, { w, h, foot, side: w > 900 ? $('data').offsetWidth : 0, was: '' }); clear(view === 'film' ? shot : view); camera.updateProjectionMatrix(); dirty = true; }
+function size() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, phone ? 2 : 2)); renderer.setSize(w, h, false); camera.aspect = w / h; const foot = document.querySelector('footer').offsetHeight; document.documentElement.style.setProperty('--foot', `${foot}px`); Object.assign(room, { w, h, foot, side: w > 900 ? $('data').offsetWidth : 0, top: w < h * 0.8 ? 150 : 0, was: '' }); clear(view === 'film' ? shot : view); camera.updateProjectionMatrix(); dirty = true; }
 addEventListener('resize', size);
 
 // ---- the cars: each fetched when it is picked for the first time

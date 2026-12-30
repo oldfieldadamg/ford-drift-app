@@ -23,7 +23,7 @@ export const STUFF = {
 
 /**
  * hip: where the hip point is before the dummy sinks in; lean: of pelvis and chest, degrees; soles: how steep the feet stand, degrees: heels on the floor, toes on the slope in front of it; apart: how far the knees lean outward; wheel: middle, axis toward the driver, radius of the rim, tube; set: how far its column is pulled up and out, m.
- * slid: how far the seat is set lower and forward for the dummy, m, as testers do. belt: where the webbing comes from (ring), is latched (buckle) and ends (end). edge, sides: how far the drawn seat reaches to the side and above the line of its cushion, where the lap belt runs around it. cut: what the lab leaves out to look in: from x outward, from z, to z, below y; board: where its camera on the passenger's side is. modern: pretensioner and load limiter, airbag, knee padding.
+ * slid: how far the seat is set lower and forward for the dummy, m, as testers do. raised: how far the headrest is pulled up, m, to the 750 mm above the hip that FMVSS 202a asks of new cars at least. belt: where the webbing comes from (ring), is latched (buckle) and ends (end). edge, sides: how far the drawn seat reaches to the side and above the line of its cushion, where the lap belt runs around it. cut: what the lab leaves out to look in: from x outward, from z, to z, below y; board: where its camera on the passenger's side is. modern: pretensioner and load limiter, airbag, knee padding.
  */
 export const CABINS = {
   coupe: {
@@ -35,7 +35,7 @@ export const CABINS = {
     edge: 0.25, sides: 0.05, cut: [0.52, -0.72, 0.74, 1.17], board: [-0.50, 1.12, 0.22], belt: { ring: [0.645, 1.13, -0.63], buckle: [0.115, 0.43, -0.17], end: [0.60, 0.31, -0.26] }, modern: false,
   },
   mustang: {
-    x: 0.35, slid: [0.085, -0.015], hip: [0.57, -0.255], lean: [23, 20], soles: 25, floor: 0.27,
+    x: 0.35, slid: [0.085, -0.015], raised: 0.125, hip: [0.57, -0.255], lean: [23, 20], soles: 25, floor: 0.27,
     wheel: { at: [0.3455, 0.781, 0.115], set: [0.06, 0.11], axis: [0, 0.321, -0.947], r: 0.16, tube: 0.016, hub: 0.03, stroke: 0.1, gives: 3000 },
     seat: { wide: 0.25, pan: [[-0.44, 0.50], [0.03, 0.545]], back: [[-0.425, 0.5], [-0.52, 0.97]], head: [[-0.525, 0.99], [-0.535, 1.13]] },
     fixed: [['dash', 0.36, [[0.36, 0.95], [0.27, 0.80], [0.28, 0.65]]], ['bolster', 0.30, [[0.29, 0.65], [0.42, 0.48]]], ['floor', 0.33, [[-0.42, 0.27], [0.50, 0.27]]], ['floor', 0.33, [[0.50, 0.27], [0.80, 0.52]]], ['roof', 0.3, [[0.05, 1.32], [-0.65, 1.345]]], ['glass', 0.55, [[0.73, 1.03], [0.10, 1.33]]]],
@@ -51,7 +51,7 @@ export const CABINS = {
     edge: 0.265, sides: 0.10, cut: [0.44, -0.62, 0.95, 0.99], board: [-0.44, 0.88, 0.36], belt: { ring: [0.50, 0.86, -0.50], buckle: [0.03, 0.22, -0.17], end: [0.49, 0.17, -0.25] }, modern: true,
   },
   f150_raptor_r: {
-    x: 0.43, slid: [0.04, 0.02], hip: [1.185, 0.32], lean: [21, 19], soles: 30, floor: 0.78,
+    x: 0.43, slid: [0.04, 0.02], raised: 0.085, hip: [1.185, 0.32], lean: [21, 19], soles: 30, floor: 0.78,
     wheel: { at: [0.426, 1.422, 0.708], set: [0.06, 0.05], axis: [0, 0.352, -0.936], r: 0.174, tube: 0.0173, hub: 0.03, stroke: 0.1, gives: 3000 },
     seat: { wide: 0.26, pan: [[0.18, 1.115], [0.62, 1.165]], back: [[0.185, 1.11], [0.03, 1.62]], head: [[0.03, 1.64], [0.02, 1.78]] },
     fixed: [['dash', 0.40, [[1.02, 1.62], [0.93, 1.50], [0.92, 1.33]]], ['bolster', 0.32, [[0.92, 1.33], [1.03, 1.15]]], ['floor', 0.36, [[0.10, 0.78], [1.02, 0.78]]], ['floor', 0.36, [[1.02, 0.78], [1.30, 1.05]]], ['roof', 0.35, [[0.7, 1.96], [-0.1, 1.98]]], ['glass', 0.6, [[1.30, 1.52], [0.72, 1.94]]]],
@@ -64,7 +64,7 @@ export const CABINS = {
 export const wheelAt = ({ at, axis, set = [0, 0] }) => [at[0], at[1] - axis[2] * set[0] + axis[1] * set[1], at[2] + axis[1] * set[0] + axis[2] * set[1]];
 
 /** The seat's lines, the hip's place and the buckle (it hangs on the seat) once the seat is set for the dummy. */
-export const seatAt = ({ seat, hip, belt, slid = [0, 0] }) => { const go = ([z, y]) => [z + slid[1], y - slid[0]]; return { wide: seat.wide, pan: seat.pan.map(go), back: seat.back.map(go), head: seat.head.map(go), hip: [hip[0] - slid[0], hip[1] + slid[1]], buckle: [belt.buckle[0], belt.buckle[1] - slid[0], belt.buckle[2] + slid[1]] }; };
+export const seatAt = ({ seat, hip, belt, slid = [0, 0], raised = 0 }) => { const go = ([z, y]) => [z + slid[1], y - slid[0]]; return { wide: seat.wide, pan: seat.pan.map(go), back: seat.back.map(go), head: seat.head.map(([z, y]) => go([z, y + raised])), hip: [hip[0] - slid[0], hip[1] + slid[1]], buckle: [belt.buckle[0], belt.buckle[1] - slid[0], belt.buckle[2] + slid[1]] }; };
 
 /** How the dummy sits there: what createFigure wants to know. */
 export function seating(cab) {

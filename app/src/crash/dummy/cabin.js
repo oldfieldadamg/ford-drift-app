@@ -4,6 +4,18 @@ import { drawnFrom, groupsOf, holders, turns } from '../hang.js';
 import { STUFF, TOP, seatAt, wheelAt } from './cabins.js';
 
 const SMOOTH = 0.0016; // s: the points of the soft body rattle; this much is averaged away
+/** Where every place is, picture by picture, smoothed over time: each place on the straight line that fits its neighbors best, so that a place moving evenly stays where it is, also where the pictures change from 1 to 4 ms apart. */
+export function smoothed(raw, times, v0) {
+  const K = raw.length, n = raw[0].length / 3;
+  return raw.map((_, k) => {
+    const o = new Float64Array(n * 3), near = []; let s0 = 0, s1 = 0, s2 = 0;
+    for (let j = k - 5; j <= k + 5; j++) { const t = j < 0 ? j * 0.001 : j < K ? times[j] : 2 * times[K - 1] - times[2 * K - 2 - j], d = (t - times[k]) / SMOOTH, e = Math.exp(-0.5 * d * d); if (e < 1e-4) continue; s0 += e; s1 += e * d; s2 += e * d * d; near.push([j, t, d, e]); }
+    const all = s0 * s2 - s1 * s1, L = raw[K - 1];
+    for (const [j, t, d, e] of near) { const h = all > 1e-9 ? e * (s2 - s1 * d) / all : e / s0, F = raw[j < 0 ? 0 : j < K ? j : 2 * K - 2 - j]; for (let i = 0; i < n * 3; i++) o[i] += h * (j < 0 ? F[i] + v0[i % 3] * t : j < K ? F[i] : 2 * L[i] - F[i]); }
+    return o;
+  });
+}
+
 /** Which round places of the dummy can meet which kind of surface; a missing kind meets all but the first two lists of the seat. */
 const MEETS = {
   cushion: ['seat', 'hip', 'thigh', 'belly', 'elbow', 'hand', 'heel', 'shin', 'knee', 'skull', 'face', 'shoulder'], rest: ['back', 'seat', 'shoulder', 'arm', 'elbow', 'chest', 'face', 'skull', 'forehead', 'knee'], head: ['skull', 'forehead', 'face'],
@@ -14,7 +26,9 @@ const MEETS = {
 export function createCabin(film, cab, { open = 0 } = {}) {
   const { rest, group, frames, times } = film, of = groupsOf(group), knows = turns(rest, group, of, film.flat), places = [], sheets = [], index = new Map();
   /** A place that moves with the car; returns its number. */
-  const place = (x, y, z, g = 'shell') => { const key = [x, y, z, g].join(); if (!index.has(key)) { index.set(key, places.length); places.push(drawnFrom(rest, knows, holders(rest, of.get(g), x, y, z), x, y, z)); } return index.get(key); };
+  const place = (x, y, z, g = 'shell') => { const key = [x, y, z, g].join(); if (!index.has(key)) { index.set(key, places.length); const by = holders(rest, of.get(g), x, y, z), from = drawnFrom(rest, knows, by, x, y, z), near = from.find(q => q[0] === by.who[0]) || from[0];
+    near[1] += 1 - from.reduce((q, h) => q + h[1], 0); // the smallest shares are left out: the nearest point takes them, or the place would fall behind the car, by 1 ft in 60
+    places.push(from); } return index.get(key); };
   /** A flat piece of cabin: middle a, and halfway along its two sides b and c; it faces the way (b - a) x (c - a). */
   const sheet = (stuff, name, m, u, v, g) => { const s = STUFF[stuff]; sheets.push({ name, stuff, ...s, u: Math.hypot(...u), v: Math.hypot(...v), a: place(...m, g), b: place(m[0] + u[0], m[1] + u[1], m[2] + u[2], g), c: place(m[0] + v[0], m[1] + v[1], m[2] + v[2], g), at: [0, 0, 0], e: [0, 0, 0], f: [0, 0, 0], n: [0, 0, 0], sp: [0, 0, 0], wu: [0, 0, 0], wv: [0, 0, 0], h: 0, k2: 0, from: 0, until: 1e9 }); return sheets.at(-1); };
   /** From a side view: the surface between two points [z, y] that faces the driver, x0 to x1 wide. faces: a point [z, y] on its open side. */
@@ -34,7 +48,7 @@ export function createCabin(film, cab, { open = 0 } = {}) {
   const belt = Object.fromEntries(Object.entries({ ...cab.belt, buckle: seat.buckle }).map(([k, p]) => [k, place(...p)])), body = { a: place(0, cab.floor + 0.1, hip[1]), b: place(0.3, cab.floor + 0.1, hip[1]), c: place(0, cab.floor + 0.1, hip[1] + 0.4), d: place(-0.3, cab.floor + 0.1, hip[1]), e: place(0, cab.floor + 0.1, hip[1] - 0.4) };
   // ---- where every place is, picture by picture, smoothed over time
   const n = places.length, K = frames.length, raw = frames.map(F => { const o = new Float64Array(n * 3); for (let i = 0; i < n; i++) for (const [p, h] of places[i]) for (let a = 0; a < 3; a++) o[i * 3 + a] += h * F[p * 3 + a]; return o; }), v0 = film.v;
-  const track = raw.map((_, k) => { const o = new Float64Array(n * 3); let sum = 0; for (let j = k - 5; j <= k + 5; j++) { const t = j < 0 ? j * 0.001 : j < K ? times[j] : 2 * times[K - 1] - times[2 * K - 2 - j], e = Math.exp(-0.5 * ((t - times[k]) / SMOOTH) ** 2); if (e < 1e-4) continue; sum += e; const F = raw[j < 0 ? 0 : j < K ? j : 2 * K - 2 - j], L = raw[K - 1]; for (let i = 0; i < n * 3; i++) o[i] += e * (j < 0 ? F[i] + v0[i % 3] * t : j < K ? F[i] : 2 * L[i] - F[i]); } for (let i = 0; i < n * 3; i++) o[i] /= sum; return o; });
+  const track = smoothed(raw, times, v0);
   const pos = new Float64Array(n * 3), vel = new Float64Array(n * 3); let at = 0;
   /** Where all is at a time, and how fast: a smooth curve through the pictures (Catmull-Rom). still: the car stands as at the start. */
   const move = (t, still) => {

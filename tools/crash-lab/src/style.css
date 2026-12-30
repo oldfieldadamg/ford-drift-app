@@ -51,4 +51,5 @@ dialog h2 { margin: 0 0 8px; font-size: 20px; font-weight: 400; color: #fff; } d
 @media (max-width: 640px), (max-height: 460px) { #which { display: flex; } #which button { padding: 0 8px; font-size: 13px; } #data[data-shows=driver] .of-car, #data[data-shows=car] .of-driver { display: none; } .of-driver { margin: 0; } #hurt svg, #hurt ol, #hurt td:nth-child(3), #chart2 { display: none; } #hurt th { padding: 0; } #hurt td { padding: 0 0 0 6px; } }
 #car { margin-right: 14px; }
 #data::before { content: ''; position: absolute; inset: -20px -40px -30px -60px; background: radial-gradient(closest-side, rgba(10, 12, 15, .62) 55%, transparent); z-index: -1; }
+@media (max-height: 460px) { #data::before { inset: -50px -70px -50px -70px; background: radial-gradient(closest-side, rgba(10, 12, 15, .8) 62%, transparent); } }
 @media (max-height: 860px) { #hurt ol { display: none; } }
