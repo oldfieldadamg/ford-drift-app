@@ -219,7 +219,7 @@ The two trucks and the 911 Turbo S drive all four wheels and hold 9 to 17 degree
 - The front tyres had 22% more grip than the rear ones, to help the slide. Without it stops come out as published, and every car still holds 35 degrees.
 - Dirt is not changed: there Drift has the grip of dirt (`dirt.js`).
 - Tyres of the SHOP now count in Drift too, so do wings.
-- Kept, and not from physics: what slows a car's turning past 45 degrees, and the push back beyond 65 (`calmed()`). The counter-steer help has its own section, next.
+- Since later on Dec 30 nothing but the tyres turns the car any more, except the small shove of the clutch pedal: "From one side to the other" in `docs/drift-evidence.md`. The counter-steer help has its own section, next.
 
 Compared with measured drifts of real cars, and what is not real about ours: `docs/drift-evidence.md`.
 
@@ -231,11 +231,14 @@ Adam, on 6.9 at 80 and 90% help: "the beams car seems to constantly spin out ins
 
 **The whole rule** is `wheelAngle()` in `physics/tyres-sim.js`, a function that changes nothing, so that a simulated driver can think ahead with the same one:
 
-    wheels = share x F + steering x reach
+    wheels = share x F + steering x reach + ahead
     F      = atan((vy + r x e) / vx)                  where the car goes, seen from e m ahead of its middle
     share  = h + (1.3 - h) x c                        h: the setting, with the car's caster (follows())
     c      = (|b| + 0.3 s x growth of |b| - 25) / 25  from 0 to 1. b: degrees that the car stands across its way
-    reach  = 15 degrees, up to the full 65 below 27 mph while b is below 10 to 30 degrees
+    reach  = 15 degrees, up to the full 65 below 27 mph while b, 0.3 s from now, is below 10 to 30 degrees
+    ahead  = 0.35 s x (change of b - 30 degrees a second), only what is above 30
+
+The front wheels get there at 115 degrees a second at most (`turnedTo()`). `ahead` is the driver who opens the wheel before a swing arrives; it stands in for what the game did to the car itself up to then. Where the numbers come from: "From one side to the other" in `docs/drift-evidence.md`.
 
 The first part is the self-steering, the second the player's error. `c` is a controller with a share for the angle and one for how fast it grows, the same idea as `from`, `band` and `look` on dirt.
 
@@ -246,7 +249,7 @@ The first part is the self-steering, the second the player's error. `c` is a con
 
 Looking at the front axle at every speed, as caster does by the book, was tried and is worse: it takes the turning of the car for less of a slide, and the coupe swings to 85 degrees again. It also brings back the oversensitive steering when leaving the line. So `e` stays as it was (front axle when fast, rear axle when slow), and what was missing is in the share.
 
-**Measured** with the BEAMS coupe on the real grip, floored:
+**Measured** with the BEAMS coupe on the real grip, floored (this morning's build; what changed since is in `docs/drift-evidence.md`):
 
 | | 80% before | 80% now | 90% before | 90% now |
 |---|---|---|---|---|
@@ -322,7 +325,8 @@ N: load on a tyre, N0: on that wheel of the standing car as it comes, x = N / N0
 | Camber | 1 + (0.329 + 0.696 (x - 1)) / (1.049 - 0.180 (x - 1)) g (1 - g / (2 x 4 degrees)), g: lean into the bend; from 8 degrees on, and leaning out, a straight line | `leaning()` | Project Chrono, above; the last bracket is our own |
 | Caster, lean of a steered wheel | side (C0 - K (1 - cos S)) + T sin S, K = 12 degrees | `steered()` | Hunter's caster paper, above, for small angles |
 | Caster, following a slide | h t / (h t + 1 - h), t = (0.33 sin T + 0.02) / the same as it comes | `follows()` | self-aligning torque, above |
-| Counter-steer help | wheels = (h + (1.3 - h) c) F + own steering, c = (b + 0.3 s x growth of b - 25) / 25 | `wheelAngle()` | own choice; what it stands for: "Counter-steer help in Drift" |
+| Counter-steer help | wheels = (h + (1.3 - h) c) F + own steering + 0.35 s x (swing - 30 degrees a second), c = (b + 0.3 s x growth of b - 25) / 25 | `wheelAngle()` | own choice; what it stands for: "Counter-steer help in Drift" |
+| Steering speed | front wheels turn 115 degrees a second at most | `turnedTo()` | drifting Supra (CoRL 2024), NHTSA DOT HS 809 875 |
 | Turning | Iz r' = turning moment of the four tyres, Iz = 1.05 m a b | `v46Step()`, `roadStep()` | mechanics; 1.05: "Resistance to turning" |
 | Springs | k = m (2 pi f)^2 t^2 / 4 for each axle | `factory()` | mechanics; f from OptimumG |
 | Lean | I p'' = 0.8 m ay h + 0.8 m g h p - (kF + kR) p - (dF + dR) p' | `leanStep()` | mechanics |
