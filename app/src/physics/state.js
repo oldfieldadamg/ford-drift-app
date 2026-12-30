@@ -61,7 +61,7 @@ function addTracks({TRACK_DEFS,SKID}){ // the pads, the drag strip and the off-r
  TRACK_DEFS.rocktrail=rockTrail();
  TRACK_DEFS.river=riverCrossing();
  if(TRACK_DEFS.park)TRACK_DEFS.park=offroadPark(TRACK_DEFS.park); // its ground is a file of its own
- for(const id in ENDLESS)if(TRACK_DEFS[id])TRACK_DEFS[id]=endlessTrack(id,TRACK_DEFS[id].seed);
+ for(const id in ENDLESS)if(TRACK_DEFS[id])TRACK_DEFS[id]=endlessTrack(id,TRACK_DEFS[id].seed,TRACK_DEFS[id].at);
  // the park is generated from a sketch so the corners stay smooth
  const g=genTrack(OFFROAD_SKETCH,{width:210,size:64,minR:170,smooth:3});
  if(g.ok)TRACK_DEFS.offroad=trackDefFrom({name:'Badlands Off-Road Park',desc:'EXPERIMENTAL. Dusty dirt loop with tabletop jumps, crests and whoops. Built for trucks and SUVs: soft suspension, a high off-road rating and off-road tyres all help. Air time adds to your chain.',stars:2,width:210,theme:'dirt'},g);

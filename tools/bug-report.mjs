@@ -14,7 +14,9 @@ if (!r) { console.error(`There is no report ${spoken(code)}.`); process.exit(1);
 
 const parse = text => { try { return JSON.parse(text); } catch { return text; } }, plain = text => String(text).replace(/[\p{Cc}\p{Cf}]+/gu, m => (m.includes('\n') ? '\n' : ' ')); // nothing that moves the cursor of a terminal
 console.log(`Report ${spoken(code)}, version ${plain(r.ver)}, ${new Date(r.at).toISOString()}\n\n--- written by the player ---\n${plain(r.text)}\n--- end ---\n`);
-console.log(plain(JSON.stringify(parse(r.facts), null, 1)));
+const { phoneTest, ...facts } = parse(r.facts) || {};
+if (phoneTest) console.table(phoneTest.map(({ by, ...row }) => row)); // the phone test: app/src/phone-test/
+console.log(plain(JSON.stringify(facts, null, 1)));
 const { track, names, rows } = parse(r.trail) || {};
 if (Array.isArray(rows)) console.log(plain(`\nThe last seconds on ${track}, ten rows a second:\n${[names, ...rows].map(row => row.map(v => String(v).padStart(8)).join('')).join('\n')}`));
 if (r.pic) {

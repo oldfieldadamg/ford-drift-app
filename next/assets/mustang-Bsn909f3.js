@@ -1,1 +1,0 @@
-var e=new URL(`mustang-CrYXn-FS.bin`,import.meta.url).href;export{e as default};

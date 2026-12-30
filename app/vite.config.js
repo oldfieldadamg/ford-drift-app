@@ -11,12 +11,13 @@ function newSongs() {
   const online = new Map(git('ls-tree', '-rz', 'origin/main', 'music/').split('\0').map(l => l.split('\t')).map(([about, file]) => [file, about.split(' ')[2]]));
   return allSongs().filter(f => /\.mp3$/.test(f) && online.get(`music/${f}`) !== git('hash-object', `music/${f}`).trim());
 }
+// LIGHT=1: without those songs, 60 MB less for a test page on which they are not the point.
 const songs = test => {
-  const here = test ? newSongs() : [];
+  const fresh = test ? newSongs() : [], here = process.env.LIGHT ? [] : fresh;
   return {
     name: 'songs',
     resolveId: id => (id === 'virtual:songs' ? '\0songs' : undefined),
-    load: id => (id === '\0songs' ? `export default ${JSON.stringify({ all: allSongs(), here })}` : undefined),
+    load: id => (id === '\0songs' ? `export default ${JSON.stringify({ all: process.env.LIGHT ? allSongs().filter(f => !fresh.includes(f)) : allSongs(), here })}` : undefined),
     generateBundle() { for (const f of here) this.emitFile({ type: 'asset', fileName: `music/${f}`, source: fs.readFileSync(new URL(encodeURI(f), music)) }); },
   };
 };

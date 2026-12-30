@@ -1,4 +1,18 @@
 {
+ "6.9": [
+  ["Steadier steering", "In Drift, the same tilt now turns the car a little more with every bit of speed, without a jump in between. Outside Drift, cars turn about as tight at low speed as the real ones."],
+  ["Firmer truck tires", "The trucks' tires sink in as much as real ones at the same pressure, and soft ground no longer kicks a sliding tire."],
+  ["Real clouds", "The clouds have depth now: they drift, catch the light of a low sun, and their shade moves over the land and the cars. Mist lies in low places. Both switch off under Settings, View."],
+  ["Racing line and slow motion", "The racing line shows fast cars the right braking point where the road dips, and the slow motion after a run stays even to the end."],
+  ["Phone test", "One tap under Settings, Developer measures how smoothly the game runs on your phone. Online boards start fresh."]
+ ],
+ "6.8": [
+  ["Endless Rockies", "Mountains to roam off-road without a finish: trails that branch off, old mines, high passes, and caves and tunnels to drive through. START makes new ground each time. Online boards start fresh."],
+  ["Rocky Mountains in the park", "Four trails east of Timber Ridge, on the measured ground of Black Bear Pass above Telluride, with creeks, waterfalls and golden aspens."],
+  ["Wildlife off-road", "Deer, squirrels and red-tailed hawks live beside the trails, each where it belongs. They keep to the background and get out of your way."],
+  ["Lamps like the real cars'", "Daytime, head, tail, brake, marker and reverse lamps of all 17 cars now light up as on the real ones, the Raptor R's grille and roof lamps too. The AE86 coupe's headlights shine down to their lower edge."],
+  ["Scenery further ahead", "Off-road, trees, rocks and logs are there much further away where you look, and grow in softly instead of popping up."]
+ ],
  "6.7": [
   ["It's a Car Game", "The game has a new name for now, and a new way in: choose on-road or off-road, and each side has its own cars, tracks and events."],
   ["Fewer game types", "Drift, Race, Time trial and Practice on-road; Race, Free roam and Practice off-road. The Drag Strip is in Race, tandem is an opponent in Drift, and Practice has no clock."],
