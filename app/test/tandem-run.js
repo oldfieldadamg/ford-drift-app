@@ -1,11 +1,11 @@
-// One tandem run without a screen, measured: for tandem.test.js and tools/tandem-bot.mjs.
+// One tandem run without a screen, measured: for tandem.test.js and tools/tandem-bot.mjs. STEP=0.00833 takes the steps that the game takes at 60 pictures a second; the results are the same.
 import { data } from './load.js';
 import { createDrifter } from './drifter.js';
 import { createStandIn } from './stand-in.js';
 import { lineAt } from '../src/modes/drift-plan.js';
 import { createSim } from '../src/physics/sim.js';
 
-const DT = 1 / 60, M = 0.0983, G = 9.81, MPH = 0.22;
+const DT = +(process.env.STEP || 1 / 60), M = 0.0983, G = 9.81, MPH = 0.22;
 export const seeded = n => () => { n = (n * 1664525 + 1013904223) >>> 0; return n / 4294967296; };
 /** Who sits in the player's seat: the settings of stand-in.js. drifter: the game's own driving model, steered by drifter.js, which runs wide and hits walls. tail: always one car's length behind the lead, to see it at its hardest. */
 export const DRIVERS = {
