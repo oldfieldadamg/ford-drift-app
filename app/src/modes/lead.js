@@ -1,5 +1,5 @@
 // The other car drives ahead: a run the player can follow, as Formula Drift asks of the lead car. docs/tandem.md.
-import { lineAt, onRoad, reaches, speedAt } from './drift-plan.js';
+import { inside, lineAt, onRoad, reaches, speedAt } from './drift-plan.js';
 import { aims, drive } from './driver.js';
 import { still } from './second-car.js';
 import { toast } from '../physics/events.js';
@@ -38,7 +38,7 @@ export function driveLead(sim, c, line, b, { plan, angles, mu }, dt, me) {
   drive(b, aims(b, line, {
     grip: mu * ONE_G, slow: 2, // a car that leaves a corner too slow pays for it all the way down the next straight
     speed: s => Math.min(speedAt(line, plan, s).v * b.pace, waits ? Math.sqrt(2 * 0.33 * ONE_G * Math.max(0, b.waitAt - s - 0.3 * M)) : Infinity),
-    side: (s, h) => onRoad(line, s, waits && b.waitAt - s < 60 * M ? 6 * M : 3 * (Math.sin((t + h) * 0.7 + u) + 0.6 * Math.sin((t + h) * 1.7 + w)), 3 + reaches(b.car, b.beta)), // nobody drives two laps the same
+    side: (s, h) => onRoad(line, s, inside(line, lineAt(line, s).i, waits && b.waitAt - s < 60 * M ? 6 * M : 3 * (Math.sin((t + h) * 0.7 + u) + 0.6 * Math.sin((t + h) * 1.7 + w))), 3 + reaches(b.car, b.beta)), // nobody drives two laps the same
     angle: (s, h) => lerp(speedAt(line, angles[slow], s).v, speedAt(line, angles[slow + 1], s).v, share) * clamp((b.v - 40) / 50, 0, 1) * (waits ? clamp((b.waitAt - s) / (40 * M) - 0.5, 0, 1) : 1) * (1 + 0.04 * Math.sin((t + h) * 1.3 + z)),
   }), dt);
 }

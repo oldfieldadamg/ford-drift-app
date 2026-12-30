@@ -145,6 +145,9 @@ One start says little: the same setting touches in one run and not in the next. 
 | with it, nothing else changed | 9 | 12 | 51%, 30% |
 | the air to the player's car counts more (`air` 0.15, all of `room`) | 1 | 12 | 50%, 28% |
 | and inside the line where the outside has a wall (`wall`) | 4, at 0 to 13 mph | 0 | 51%, 31% |
+| the counter-steer help catches from 15 instead of 25 degrees, nothing else changed | 5, at 3 to 6 mph | 0 | 50%, 29% |
+
+With that help, on MotorLand SP for 60 s, four starts each: ahead 74% at 23° (Mustang) and 71% at 21° (AE86), behind 54% at 16° and 42% at 12°. Behind the player the AE86 slid 50% at 14° before. The help is what does it: caught from 25 degrees again it is 50%, whatever the driver does. It wants the player's angle and gets less, because the same steering now gives shallower slides. Told to want 15 or 30% more angle than the player it slid 47 and 49% of the way, but fell back on all courses (within 3 m 45% and 42% instead of 50% for the Mustang, 25 and 21% instead of 29% for the AE86), so it still copies the angle as it is. Less help for its driver (80, 70, 60%), sliding more or less while it closes a gap (`CATCH` 0.25, 0.55), and other weights and a longer look ahead brought nothing that lasted over all courses. Careful with `DRIVER`: the player of the tests (`test/stand-in.js`) is the same driver, so a change there also changes who is followed.
 
 Lead car, on 15 courses with MotorLand SP: no touch. 20, 40 and 60 mph after 1.8, 3.0 and 4.3 s in the Mustang, the player's own needs 2.0, 3.2 and 4.5 with a careful foot. 15 to 51 changes between gas and brake a minute, most on the Burn Yard (34 to 51 from start to start), 1 m beside its line on average. With its smaller angles before, 52 runs with the other cars had no touch either; not repeated since.
 
