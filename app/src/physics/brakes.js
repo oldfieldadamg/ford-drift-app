@@ -13,6 +13,7 @@ const V4P_BRK={
  nissan_silvia_s13_1992:{b60:143,est:true,src:'The 240SX, the same car with another engine, on 195/60R15: 60-0 in 143 ft (Motor Trend, July 1991). No published test of the Silvia found.'},
  redbull_rb22_2026:{b60:55,est:true,src:'Estimate: 60-0 in about 55 ft (F1 cars brake at 4-5 g at high speed, much less at low speed).'},
  ford_shelby_gt500_2020:{b60:94,src:'MotorTrend test with the Carbon Fiber Track Pack: 60-0 in 94 ft (100 ft without it).'},
+ ford_mustang_dark_horse_2024:{b60:94,src:'Edmunds test of the six-speed manual: 60-0 in 94 ft (Car and Driver measured 70-0 in 142 ft, a softer stop).'},
  ford_mustang_mach1_2021:{b60:94,src:'60-0 in 94 ft (28.7 m, fastestlaps.com list).'},
  porsche_911_gt3rs_992_2023:{b70:133,src:'Car and Driver test: 70-0 in 133 ft.'},
  porsche_911_turbo_s_2021:{b70:139,src:'Car and Driver test: 70-0 in 139 ft.'},

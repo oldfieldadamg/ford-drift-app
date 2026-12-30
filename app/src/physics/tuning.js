@@ -7,6 +7,7 @@ import { gearboxOf, retuned, unused } from './garage.js';
 import { isFree, isOpen, kitOf, partsFor, trial, tuneIn } from './parts.js';
 import { V38_DEF, v26ApplyPreset, v38Find, v38Mode, v38Presets, v38State, v38Use, v48Key, v51Default, v51Next, v51Pick } from './presets.js';
 import { v26Ensure } from './settings.js';
+import { reads } from './units.js';
 import { clamp } from './util.js';
 
 /** Race types, plus the two kinds of loose ground: each has its own drive mode. */
@@ -44,7 +45,8 @@ export function createTuning(sim) {
     sliders() {
       const { list, where, aids, setup: road } = unused(sim), base = values(), was = reference().values, now = { ...base, ...setup(base) }, ref = { ...was, ...setup(was) };
       const here = { awdF: () => v27DriveOf(sim, car()) === 'awd', stability: () => !aids && hasAids(car()), soft: () => !road }; // each spring and bar has a slider of its own, but for v4.8's older tyres in Drift
-      return [...PARAM_DEFS.filter(d => !here[d.k] || here[d.k]()).map(narrow), ...(road ? setupDefs(sim, car(), v27DriveOf(sim, car())) : [])].filter(d => isOpen(sim, car(), d.k)).map(def => {
+      return [...PARAM_DEFS.filter(d => !here[d.k] || here[d.k]()).map(narrow), ...(road ? setupDefs(sim, car(), v27DriveOf(sim, car())) : [])].filter(d => isOpen(sim, car(), d.k)).map(d => {
+        const def = reads(d, sim.save.opts);
         const value = clamp(+now[def.k], def.min, def.max), back = +ref[def.k];
         return { def, value, text: paramText(def, value), back, backText: paramText(def, back), changed: differs(value, back), idle: list.includes(def.k) ? `Changes nothing in ${where}.` : '' };
       });

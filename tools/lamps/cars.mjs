@@ -61,6 +61,15 @@ export const CARS = {
       { job: BACK, paint: LED, on: 'back', once: true, bar: [-1.7, 3.72, 1.7, 3.72, 0.2] },
     ],
   },
+  ford_mustang_dark_horse_2024: {
+    pick: [{ job: MARK, of: [2], x: [19, 21], paint: AMBER }, { job: TAIL, of: [3], hue: 'red', paint: RED }],
+    draw: [
+      ...[[6.2, 7.47, 7, 7.5], [7.12, 7.5, 7.93, 7.53]].map(b => ({ job: DAY, paint: LED, bar: [...b, 0.13] })), { job: DAY, paint: LED, bar: [8.08, 7.53, 8.78, 7.5, 0.13], along: [21.95, 21.2] },
+      ...[6.75, 7.55, 8.35].map(z => ({ job: BEAM, paint: LED, disc: [z, 7.17, 0.2, 0.13], level: [7.5, 7.5, 0.25] })),
+      { job: STOP, paint: RED, on: 'back', once: true, bar: [-2.4, 13.55, 2.4, 13.55, 0.2], glass: true, lift: 0.12 },
+      { job: BACK, paint: LED, on: 'back', once: true, bar: [-1.7, 3.72, 1.7, 3.72, 0.2] },
+    ],
+  },
   ford_mustang_mach1_2021: {
     pick: [{ job: MARK, of: [3], z: [8.4, 10], y: [3.5, 5.5], paint: RED }, { job: STOP, of: [3], x: [-14, -5], paint: RED }, { job: TAIL, of: [3], y: [7, 10], paint: RED }],
     draw: [

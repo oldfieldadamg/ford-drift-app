@@ -80,6 +80,8 @@ export const SETTINGS = [
   { tab: 'sound', key: 'radioShuffle', or: true, label: 'Shuffle the radio', now: 'sound' },
   { tab: 'sound', key: 'musicTrack', or: 'auto', label: 'Built-in song', choices: [['auto', 'All, one after another'], ...SONGS.map((s, i) => [String(i), s.name])], now: 'sound' },
 
+  { tab: 'game', key: 'units', or: 'metric', label: 'Units in the garage and the set-up', choices: [['metric', 'Metric: N/mm, Nm, kg, mm (default)'], ['us', 'US: lb/in, lb-ft, lb, in']] },
+  { tab: 'game', key: 'air', or: 'psi', label: 'Tyre pressure', choices: [['psi', 'psi (default)'], ['bar', 'bar']] },
   { tab: 'game', key: 'fblPost', or: true, label: 'Post my results to the online boards' },
   { tab: 'game', key: 'fctShare', or: true, label: 'Share the tracks I save' },
 

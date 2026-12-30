@@ -23,6 +23,7 @@ export const MOTORS = {
 export const SIMULATED = {
   mustang: { motor: 'predator', idle: 750, red: 7500 },
   ford_mustang_gtd_2025: { motor: 'predator', idle: 750, red: 7500 },
+  ford_mustang_dark_horse_2024: { motor: 'coyote', idle: 700, red: 7500 },
   ford_shelby_gt500_2020: { motor: 'predator', idle: 750, red: 7500 },
   ford_mustang_mach1_2021: { motor: 'coyote', idle: 700, red: 7500 },
   ford_gt_2017: { motor: 'ecoboost', idle: 850, red: 7000 },
