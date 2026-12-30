@@ -4,11 +4,12 @@ import { driveLine, lineAt, nearest, speeds, startOf } from './drift-plan.js';
 import { CATCH, air, driveChase, startChase } from './chase.js';
 import { driveLead, startLead } from './lead.js';
 import { v4pTick, V4PU, v4pState } from '../physics/drivetrain.js';
-import { colorOf, curCar } from '../physics/cars.js';
+import { colorOf, curCar, lookOf } from '../physics/cars.js';
 import { v27HitFx, v27Pair } from '../physics/collide.js';
 import { addMark, v26Sub } from '../physics/events.js';
 import { v38Smoke } from '../physics/step.js';
 import { ONE_G, terrainAt } from '../physics/terrain.js';
+import { mounted, sizesOf } from '../physics/tyre-size.js';
 import { clamp, hex3, wrapPi } from '../physics/util.js';
 
 const M = 10.17, APART = 130; // units between the middles of both cars at the start: about 8 m from bumper to bumper, as Drift Masters lines them up
@@ -76,7 +77,7 @@ export function step(sim, c, T, dt) {
   touch(sim, c, b);
   score(sim, c, b, dt);
   smoke(sim, c, b, dt);
-  lines(sim, T, b);
+  lines(sim, c, T, b);
 }
 
 /** What the driver of the other car sees of the player. */
@@ -116,15 +117,24 @@ function score(sim, c, b, dt) { // tandem: close together while both are sideway
   tv.on = on;
 }
 
-/** The two lines of its sliding rear tires. */
-function lines(sim, T, b) {
-  const { x, y, a, car, last } = b, slides = b.on && Math.abs(b.beta) > 0.15 && b.v > 60;
+/** Its rear tires as [{ x, z, half }], units: x forward, z to the right, half the section width on their rims. It has the player's car, so they stand where the player's do as they are drawn (c.feet, from stage.js); without a picture about there. */
+function treads(sim, c, b) {
+  const drawn = c.feet?.filter(f => f.of > 1);
+  if (drawn?.length) return drawn;
+  if (b.treads) return b.treads;
+  const { car } = b, { now, unit } = sizesOf(car.id, car.pkg?.mesh?.wheels || [], lookOf(sim, car)), half = mounted(now.back) / 2 * unit.back;
+  return b.treads = [-1, 1].map(side => ({ x: -(car.len || 52) * 0.3, z: side * ((car.wid || 22) / 2 - 2), half }));
+}
+
+/** The lines of its sliding rear tires. */
+function lines(sim, c, T, b) {
+  const { x, y, a, last } = b, slides = b.on && Math.abs(b.beta) > 0.15 && b.v > 60;
   if (!slides) { b.last = null; return; }
   if (last && Math.hypot(x - last.x, y - last.y) < PIECE) return;
-  const ca = Math.cos(a), sa = Math.sin(a), back = (car.len || 52) * 0.3, half = (car.wid || 22) / 2 - 2, dark = clamp(0.22 + Math.abs(b.beta) * 0.23, 0.2, 0.5);
-  const now = { x, y, at: [-1, 1].map(side => { const p = [x - ca * back - sa * half * side, y - sa * back + ca * half * side]; return [...p, T.elev ? terrainAt(T, p[0], p[1], b.i).e : 0]; }) };
-  if (last) now.at.forEach((p, k) => { const q = last.at[k]; addMark(sim, q[0], q[1], p[0], p[1], dark, q[2], p[2]); });
-  b.last = now;
+  const ca = Math.cos(a), sa = Math.sin(a), dark = clamp(0.22 + Math.abs(b.beta) * 0.23, 0.2, 0.5), feet = treads(sim, c, b);
+  const here = { x, y, at: feet.map(f => { const p = [x + ca * f.x - sa * f.z, y + sa * f.x + ca * f.z]; return [...p, T.elev ? terrainAt(T, p[0], p[1], b.i).e : 0]; }) };
+  if (last?.at.length === feet.length) here.at.forEach((p, k) => { const q = last.at[k]; addMark(sim, q[0], q[1], p[0], p[1], dark, q[2], p[2], feet[k].half); });
+  b.last = here;
 }
 
 function smoke(sim, c, b, dt) {

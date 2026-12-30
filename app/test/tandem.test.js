@@ -7,6 +7,7 @@ import { air, behind } from '../src/modes/chase.js';
 import { reach } from '../src/modes/drift-car.js';
 import { V39_TRACKS } from '../src/modes/tandem.js';
 import { createSim } from '../src/physics/sim.js';
+import { STOCK } from '../src/physics/tyre-size.js';
 
 const DT = 1 / 60, M = 10.17;
 const start = (track, chased, car = 'mustang') => {
@@ -118,4 +119,22 @@ test('what a sliding car can do: all of the rear grip is used, along or across',
   const { b } = start('fair', false).tv, idle = reach(b, 1, 0.6, 1), full = reach(b, 1, 0.6, idle.most * 0.99);
   assert.ok(idle.most > 70 && idle.most < 115, `most across ${idle.most.toFixed(0)} units/s2 with a grip of 1 (99.6 is 1 g)`);
   assert.ok(idle.up > full.up + 20, 'who corners at the limit has little left to speed up');
+});
+
+test('its tire marks are as wide as its rear tires and lie under them', () => {
+  const run = feet => {
+    const marks = [], sim = createSim({ ...data, random: seeded(7), save: { opts: { time: 0 }, gm: { tandem: true, chased: false } }, onEvent: (what, d) => { if (what === 'error') throw d.error; if (what === 'mark') marks.push(d); } });
+    sim.start({ car: 'toyota_ae86_trueno', track: 'tsukuba', mode: 'drift' });
+    const { state: c } = sim, { b } = c.v39, off = [];
+    for (let t = 0; t < 14; t += DT) {
+      marks.length = 0; c.feet = feet;
+      sim.step(DT, {});
+      off.push(...marks.map(m => ({ half: m.half, x: Math.cos(b.a) * (m.x1 - b.x) + Math.sin(b.a) * (m.y1 - b.y), z: -Math.sin(b.a) * (m.x1 - b.x) + Math.cos(b.a) * (m.y1 - b.y) })));
+    }
+    assert.ok(off.length > 20, `${off.length} pieces`);
+    return off;
+  };
+  for (const m of run()) assert.ok(Math.abs(m.half * 2 / STOCK.toyota_ae86_trueno.unit - 0.205) < 0.02, `${m.half} units`);
+  const drawn = [[13, -7], [13, 7], [-14, 7.5], [-14, -7.5]].map(([x, z], of) => ({ x, z, of, half: of > 1 ? 1.3 : 9 }));
+  for (const m of run(drawn)) assert.ok(m.half === 1.3 && Math.abs(m.x + 14) < 0.01 && Math.abs(Math.abs(m.z) - 7.5) < 0.01, JSON.stringify(m));
 });
