@@ -28,7 +28,7 @@ test('every model can be read, and its simple shape is simpler', () => {
 });
 
 test('each track has the pieces, flags and signs of its region', () => {
-  const region = { jp: ['suzuka', 'tsukuba', 'ebisukita', 'ebisunishi', 'ebisuminami'], gb: ['brands', 'lydden'], eu: ['spa', 'zandvoort', 'nurb', 'rbring'], us: ['laguna', 'roadatlanta', 'fair', 'depot', 'ridge', 'ddc', 'woodward', 'mcentral', 'mctoday', 'm1concourse', 'burnyard'], desert: ['rocktrail', 'park'] };
+  const region = { jp: ['suzuka', 'tsukuba', 'ebisukita', 'ebisunishi', 'ebisuminami', 'motorland'], gb: ['brands', 'lydden'], eu: ['spa', 'zandvoort', 'nurb', 'rbring'], us: ['laguna', 'roadatlanta', 'fair', 'depot', 'ridge', 'ddc', 'woodward', 'mcentral', 'mctoday', 'm1concourse', 'burnyard'], desert: ['rocktrail', 'park'] };
   assert.deepEqual(Object.keys(venues).sort(), Object.values(region).flat().sort());
   for (const [r, tracks] of Object.entries(region)) for (const t of tracks) {
     const v = venues[t], used = new Set(v.things.map(q => v.names[q[0]]));
@@ -43,12 +43,12 @@ test('nothing stands on or close to a road, and what can be hit is what is drawn
     if (key === 'park') continue; // rockies.test.js looks after its trails
     const rocks = key === 'rocktrail', mode = rocks ? 'drift' : 'ta';
     sim.start({ car: rocks ? 'ford_bronco_4dr_2022' : 'mustang', track: key, mode });
-    const T = sim.track, hw = T.width / 2, minami = key === 'ebisuminami', gate = v.names.indexOf('desert/ranch');
-    const edge = (x, y) => (rocks ? (onTrail(x, y).d - 3.9) * 10.17 : T.circuit?.core ? roadQuery(null, T, x, y, 900).d - hw : trackQuery(sim, T, x, y).d - hw), least = rocks ? 0 : minami ? 10 : T.circuit ? 40 : 60; // on the real circuits the walls stand where they really are
+    const T = sim.track, hw = T.width / 2, minami = !!T.survey && !T.circuit, gate = v.names.indexOf('desert/ranch');
+    const edge = (x, y) => (rocks ? (onTrail(x, y).d - 3.9) * 10.17 : T.circuit?.core || key === 'motorland' ? roadQuery(null, T, x, y, 900).d - hw : trackQuery(sim, T, x, y).d - hw), least = rocks ? 0 : minami ? 10 : T.circuit ? 40 : 60; // on the real circuits the walls stand where they really are
     for (const [x, y, hx, hy, a] of v.b) for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0]]) { const u = i * hx, w = j * hy, d = edge(x + u * Math.cos(a) + w * Math.sin(a), y - u * Math.sin(a) + w * Math.cos(a)); assert.ok(d > least, `${key}: a box ${d.toFixed()} from the road at ${x} ${y}`); }
     for (const [x, y, r] of v.c) assert.ok(edge(x, y) - r > (rocks ? -3 : least), `${key}: something round ${(edge(x, y) - r).toFixed()} from the road at ${x} ${y}`);
     for (const [n, x, y] of v.things) if (n !== gate) assert.ok(edge(x, y) > (rocks ? 0 : least), `${key}: ${v.names[n]} at ${x} ${y}`);
-    if (!v.country || T.circuit) continue; // nothing of v4.8's stands there
+    if (!v.country || T.circuit || T.survey) continue; // nothing of v4.8's stands there
     const world = buildWorld({ key, track: T, pad: sim.pad, zones: true, dressed: v, countryside }), solid = json(`colliders/${key}.json`), left = joinSolid(solid, v);
     assert.deepEqual(world.city, v.city, `${key}: which solid things are the city's`);
     assert.deepEqual(world.woods, v.c.slice(0, world.woods.length), `${key}: trees`);

@@ -53,7 +53,7 @@ export const TRACKS = {
   spa: only('eu', { country: 'ardennes', far: WAFFLES, flags: ['be', 'de'], stalls: ['eu/frites', 'eu/waffles', 'circuit/loos'] }), zandvoort: only('eu', { country: 'dunes', far: WAFFLES, flags: ['nl', 'orange'], big: ['eu/concrete', 'eu/pagodas', 'circuit/screen'], stalls: ['eu/frites', 'eu/waffles', 'circuit/loos'] }),
   nurb: only('eu', { country: 'eifel', flags: ['de', 'de'] }), rbring: only('eu', { country: 'styria', flags: ['at', 'de'], big: ['eu/alp', 'eu/pagodas', 'circuit/screen'] }),
   laguna: only('us', { country: 'monterey' }), roadatlanta: only('us', { country: 'georgia' }), fair: only('us', { step: 0.7 }), depot: only('us', { step: 0.7 }), ridge: only('us', { step: 0.7 }), ddc: only('us', { country: 'dearborn', bare: true }), mcentral: only('us', { country: 'corktown', central: true }), mctoday: only('us', { country: 'corktown', central: true }), burnyard: only('us', { country: 'irwindale', yard: true }), m1concourse: only('us', { country: 'pontiac', bare: true }),
-  ebisuminami: { region: 'jp', minami: true }, rocktrail: { region: 'desert', desert: true }, park: { region: 'desert', rockies: true },
+  motorland: { region: 'jp', country: 'aomori', motorland: true }, ebisuminami: { region: 'jp', minami: true }, rocktrail: { region: 'desert', desert: true }, park: { region: 'desert', rockies: true },
 };
 
 // ---- finding room
@@ -261,6 +261,14 @@ function central(key) {
   return Y;
 }
 
+/** MotorLand SP on a drift day: vending machines at the club house, two canopies, banners at the gate and behind the pit wall. [piece, x, z, turn], places in units of its map. */
+function motorland() {
+  const Y = yard('motorland', 'aomori'), put = (what, x, z, a, more) => Y.put(what, x, z, a, { room: -1e9, slope: 1.6, sink: 0.03, ...more }) || (console.log(`  motorland: no room for ${what} at ${x}, ${z}`), false);
+  put('jp/vending-2', 541, 2257, 0.146, { free: true }); put('circuit/loos', 612, 2640, 3.2); put('jp/kei-1', 860, 2662, 0.3); put('circuit/canopy-blue', 745, 2330, 0.25); put('circuit/canopy-white', 640, 2425, 0.2);
+  for (let k = 0; k < 6; k++) put(nobori[(k * 3 + 1) % 10], 716 + k * 14.5, 2100 + k * 62, 1.35 + 0.2 * (k % 2), { size: 0.86 }); for (let k = 0; k < 4; k++) put(nobori[(k * 3 + 2) % 10], 268 + k * 11, 2672 + k * 1.5, 2.9, { size: 0.86 });
+  return Y;
+}
+
 /** The Burn Yard: what the aerial pictures of 2020 show around it. [piece, east, north, turn] as traced on the picture, 3.2 m and 14 m from the map. */
 function burnYard() {
   const Y = yard('burnyard', 'irwindale'), [ox, oz] = Y.T.circuit.core.origin;
@@ -272,7 +280,7 @@ const asked = process.argv.slice(2);
 fs.mkdirSync(file('venues'), { recursive: true });
 for (const [key, plan] of Object.entries(TRACKS)) {
   if (asked.length && !asked.includes(key)) continue;
-  const { venue } = plan.desert ? desert() : plan.rockies ? rockies() : plan.minami ? minami() : plan.central ? central(key) : plan.yard ? burnYard() : sim.TRACK_DEFS[key].circuit ? mapped(key, plan) : circuit(key, plan), sets = [...new Set(venue.names.map(n => n.split('/')[0]))], out = { region: plan.region, sets: plan.rockies ? sets : plan.region === 'desert' ? ['desert'] : [...new Set([...sets, plan.region])], ...(Array.isArray(plan.flags) && { flags: { eu1: plan.flags[0], eu2: plan.flags[1] } }), ...venue };
+  const { venue } = plan.desert ? desert() : plan.rockies ? rockies() : plan.minami ? minami() : plan.motorland ? motorland() : plan.central ? central(key) : plan.yard ? burnYard() : sim.TRACK_DEFS[key].circuit ? mapped(key, plan) : circuit(key, plan), sets = [...new Set(venue.names.map(n => n.split('/')[0]))], out = { region: plan.region, sets: plan.rockies ? sets : plan.region === 'desert' ? ['desert'] : [...new Set([...sets, plan.region])], ...(Array.isArray(plan.flags) && { flags: { eu1: plan.flags[0], eu2: plan.flags[1] } }), ...venue };
   fs.writeFileSync(file(`venues/${key}.json`), `${JSON.stringify(out)}\n`);
   const count = {}; for (const [k] of venue.things) count[venue.names[k]] = (count[venue.names[k]] || 0) + 1;
   console.log(`${key}: ${venue.things.length} pieces, ${venue.b.length} boxes and ${venue.c.length} round things to hit`);

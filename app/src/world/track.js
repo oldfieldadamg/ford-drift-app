@@ -88,8 +88,9 @@ export function createTrack({ key, track, pad, zones, world, lush = true, phone 
 }
 
 /** What covers the ground around the car. */
-function growing(track, pad, { grown, free, floor, grove }, key) {
+function growing(track, pad, { grown, free, floor, grove, grass }, key) {
   if (track.park) return parkGrass(track.park);
+  if (grass) return grown && grass;
   if (grown === 'woods') return underwood(track, pad, floor);
   return grown && !track.course && !track.pad && meadow(track, pad, free, themeOf(key, track.theme).ground, grove);
 }

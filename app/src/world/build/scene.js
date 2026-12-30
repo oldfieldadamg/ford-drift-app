@@ -12,7 +12,7 @@ import { buildDirtPad } from './dirt-pad.js';
 import { buildFeatures, buildGround } from './features.js';
 import { MeshB } from './mesh.js';
 import { createPeople, placeWorkers } from './people.js';
-import { buildMeasured, buildPark, buildProvingGround, buildRiver, buildRockTrail, paintVenue, placesVenue, plantVenue, v30Env, v30Ground, v30Post, wallVenue } from './door.js';
+import { buildMeasured, buildPark, buildProvingGround, buildRiver, buildRockTrail, paintSite, paintVenue, placesVenue, plantVenue, siteOf, standSite, v30Env, v30Ground, v30Post, wallVenue } from './door.js';
 import { buildNature } from './nature.js';
 import { buildPadScene } from './pads.js';
 import { buildRoads } from './road.js';
@@ -63,7 +63,7 @@ export function buildWorld({ key, track: T, pad, zones = false, woods = false, g
  const chunks=createChunks(block,T.dem?4000:T.ww>9500?2800:1600);
  let lift=T.elev?T:null; // until the hills are in place, things are built flat and lifted when they are finished
  const METAL=10,layer=TG?m=>m===METAL?SMALL:'':undefined;
- const gaps=groves&&hasGroves(T.theme)&&createGaps();
+ const gaps=groves&&(hasGroves(T.theme)||T.venue?.site)&&createGaps();
  const flush=()=>{gaps&&gaps.note(main.a);chunks.add(main.a,lift,layer);main.a.length=0;};
  const flushWide=(layer,snap)=>{chunks.add(main.a,null,layer,snap);main.a.length=0;};
  // each forest tree twice: as it is, and with few triangles for when it is far away
@@ -75,15 +75,16 @@ export function buildWorld({ key, track: T, pad, zones = false, woods = false, g
  const done=(solid=solids())=>(X.visit(guests),{loose:keepPeople(X.loose,rec.b,X.people),chunks:chunks.done(),arch:mArch.a,shapes:Object.fromEntries(X.shapes),objects:X.cap,solid,cones:X.cones,walls:X.walls,trunks:X.trunks,crowd:X.crowd,people:X.people,pits:X.pits,city:X.city,woods:X.woods,...(woods&&{trees:X.trees,grown:'woods',floor:X.floor}),...(gaps&&{trees:X.trees,grown:groves,grove:X.grove,free:X.free||gaps.free})});
  if(T.circuit){countryside.buildCircuit(X);return {...done(),parked:X.parked,...(X.boards&&{boards:X.boards}),...(X.art&&{art:X.art}),...(X.lit&&{lit:X.lit}),...(T.cruise&&{signals:X.signals})};}
  if(T.survey){ // a measured track has its own ground and its own things on it
+  if(T.venue?.site)X.site=siteOf(X);
   buildMeasured(X);flushWide();
-  paintVenue(X);if(zones)v26Scene(X);wallVenue(X);chunks.add(main.a,lift,m=>m===METAL?SMALL:'');main.a.length=0;
+  paintVenue(X);if(zones)v26Scene(X);wallVenue(X);if(X.site)paintSite(X);chunks.add(main.a,lift,m=>m===METAL?SMALL:'');main.a.length=0;
   if(T.course){ // the proving ground, the rock trail and the park: things on uneven ground, then what stands in the plain
    X.flat=new MeshB();X.small=new MeshB();(T.park?buildPark:T.rocks?buildRockTrail:T.water?.river?buildRiver:buildProvingGround)(X);flush();chunks.add(X.flat.a,null);chunks.add(X.small.a,null,()=>SMALL);buildNature(X);flush();if(gaps)plantGroves(X,gaps);
    return {...done(),boards:X.boards,trees:X.trees,camp:X.camp,parked:X.parked,streams:X.streams};
   }
-  const taken=placesVenue(X);flushWide();
+  const taken=placesVenue(X);if(X.site)standSite(X,taken);flushWide();
   plantVenue(X,taken);flushWide();
-  return done();
+  return X.site?{...done(),parked:X.parked,boards:X.boards,grass:X.site.grass}:done();
  }
  if(!T.elev){ // the plain, in tiles: one huge piece is too coarse for the depth buffer and hides the road
   const N=20,w=(T.ww+18000)/N,d=(T.wh+18000)/N,A=(i,j)=>[-9000+i*w,0,-9000+j*d];

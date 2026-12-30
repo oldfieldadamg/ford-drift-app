@@ -15,7 +15,7 @@ export const CARS = {
   toyota_ae86_trueno: 'Toyota AE86 Trueno', toyota_ae86_trueno_coupe_beams: 'Toyota AE86 BEAMS Coupe', bmw_525i_e34_1990: 'BMW 525i (E34)', nissan_silvia_s13_1992: 'Nissan Silvia (S13)', redbull_rb22_2026: 'Red Bull RB22 (F1)', cartoon_sports_car_orig: 'Cartoon Sports Car',
 };
 const BUILT_IN = {
-  skid: 'Skid Pad Practice', motorlandsp: 'MotorLand SP', fair: 'Fairlane Sweepers', depot: 'Dearborn Depot', ridge: 'Ridge Run',
+  skid: 'Skid Pad Practice', motorlandsp: 'MotorLand Open Pad', fair: 'Fairlane Sweepers', depot: 'Dearborn Depot', ridge: 'Ridge Run',
   ddc: 'DDC Handling Track', drag: 'Drag Strip', offroad: 'Badlands Off-Road Park', dirttest: 'Dirt Test Track',
   proving: 'Truck Proving Ground', rocktrail: 'Sandstone Trail', river: 'River Crossing',
 };
@@ -29,7 +29,7 @@ const REAL = {
   ebisukita: 'Ebisu Kita', ebisunishi: 'Ebisu Nishi', tsukuba: 'Tsukuba', laguna: 'Laguna Seca', roadatlanta: 'Road Atlanta', lydden: 'Lydden Hill',
   mcentral: 'Michigan Central', mctoday: 'Michigan Central Today', burnyard: 'Burn Yard', m1concourse: 'M1 Concourse',
 };
-const SURVEYED = { ebisuminami: 'Ebisu Minami' }, PARK = { park: 'Red Fins Trail Park' }; // measured from the air: each has a file of its own, data/tracks/survey-<id>.json
+const SURVEYED = { motorland: 'MotorLand SP', ebisuminami: 'Ebisu Minami' }, PARK = { park: 'Red Fins Trail Park' }; // measured from the air: each has a file of its own, data/tracks/survey-<id>.json
 /** A real street to drive along: no clock, no laps, no finish. */
 export const CRUISES = { woodward: 'Woodward Avenue' };
 const CIRCUITS = [...Object.keys(REAL), 'ddc', ...Object.keys(CRUISES)]; // built from map and height data by tools/circuits/, also in survey-<id>.json. v4.8's flat ones are in test/live/circuits.json, for its recordings
@@ -40,7 +40,7 @@ export const TRACKS = { ...BUILT_IN, ...PARK, ...ENDLESS, ...REAL, ...SURVEYED, 
 
 const TREELESS = ['skid', 'depot', 'rocktrail'];
 /** Which files a track needs: { scenery: set of core/venue-files.js, touge: mountain or undefined, survey: bool, surveyed: bool, what draws measured ground, growth: set of core/growth.js, also: more of them }. */
-export const filesFor = track => ({ ...(track === 'endlessrockies' && { scenery: 'rockies' }), also: track in PARK ? ['cascades', 'rockies'] : track === 'endlesstrail' ? ['cascades'] : [], touge: MOUNTAIN[track], survey: track in SURVEYED || track in PARK || CIRCUITS.includes(track), surveyed: track in SURVEYED || track === 'proving' || ONLY_LOW.includes(track), growth: track === 'endlessrockies' ? 'rockies' : MOUNTAIN[track] || track in SURVEYED ? 'woods' : TREELESS.includes(track) ? undefined : REGION[track] || (DIRT.includes(track) ? 'trees' : 'michigan') });
+export const filesFor = track => ({ ...(track === 'endlessrockies' && { scenery: 'rockies' }), also: track in PARK ? ['cascades', 'rockies'] : track === 'endlesstrail' ? ['cascades'] : [], touge: MOUNTAIN[track], survey: track in SURVEYED || track in PARK || CIRCUITS.includes(track), surveyed: track in SURVEYED || track === 'proving' || ONLY_LOW.includes(track), growth: track === 'endlessrockies' ? 'rockies' : TREELESS.includes(track) ? undefined : REGION[track] || (MOUNTAIN[track] || track in SURVEYED ? 'woods' : DIRT.includes(track) ? 'trees' : 'michigan') });
 
 /** The race types of the physics: tandem is Drift behind a lead car, ta drives against the clock. What the player picks from is in sides.js. */
 /** Which of them a track has. The first one is what it starts with. own: { id: sketch } of the tracks the player drew. */

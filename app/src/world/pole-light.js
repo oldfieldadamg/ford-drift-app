@@ -25,7 +25,7 @@ export function polesOf(objects, points, height) {
   return objects.flatMap((o, i) => {
     const head = Object.hasOwn(HEADS, o.kind) && HEADS[o.kind]; if (!head) return [];
     const p = points.reduce((best, q) => { const d = (q[0] - o.x) ** 2 + (q[1] - o.y) ** 2; return d < best.d ? { d, q } : best; }, { d: Infinity }).q, far = Math.hypot(p[0] - o.x, p[1] - o.y) || 1, k = head.over / far;
-    return [{ x: o.x + (p[0] - o.x) * k, y: o.y + (p[1] - o.y) * k, z: height(o.x, o.y) + head.high, i }];
+    return [{ x: o.x + (p[0] - o.x) * k, y: o.y + (p[1] - o.y) * k, z: height(o.x, o.y) + (o.head ?? head.high), i }];
   });
 }
 /** The nearest lamps to a place, in out: one that is about to give its turn to the next is already dark, so nothing jumps. fallen(i): whether an object lies on the ground. */
