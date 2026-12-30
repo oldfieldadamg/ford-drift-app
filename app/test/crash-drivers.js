@@ -136,7 +136,7 @@ export function setupOf(run, seed = 1) {
 }
 
 /** Drives one run. Returns { problems: [{ kind, text, t, times }], stats }. onStep(sim, t, input) sees every step. */
-export function runOne(run, { seed = 1, long = 1, onStep } = {}) {
+export function runOne(run, { seed = 1, long = 1, angle, onStep } = {}) {
   const { dice, save } = setupOf(run, seed), problems = new Map(), stats = { time: 0, resets: 0, off: 0 };
   let t = 0, ended = null, sim;
   const say = (kind, text) => { const p = problems.get(kind); if (p) p.times++; else problems.set(kind, { kind, text, t, times: 1 }); };
@@ -162,6 +162,7 @@ export function runOne(run, { seed = 1, long = 1, onStep } = {}) {
     const other = seeded(seedOf(run, seed) ^ 1234); // the driver aids have dice of their own, so that the rest of a drive stays as it was
     if (['wild', 'thumb', 'odd'].includes(run.drive)) for (const a of sim.tuning.aids() || []) if (other() < 0.6) sim.tuning.setAid(a.k, Math.floor(other() * (a.tick ? 2 : 11)));
     sim.start({ car: run.car, track: run.track, mode: run.mode === 'tandem' ? 'drift' : run.mode });
+    if (angle || (['wild', 'odd'].includes(run.drive) && seeded(seedOf(run, seed) ^ 99)() < 0.4)) sim.tuning.setAngle(!sim.tuning.angle().on || !!angle); // the switch that makes a drift car of it, or takes the 65 degrees away
   } catch (e) { say('error', `start: ${e.stack.split('\n').slice(0, 3).join(' | ')}`); return { problems: [...problems.values()], stats }; }
   const c = sim.state, T = sim.track, n = T.pts.length, lap = trackCum(T).at(-1);
   if (run.drive === 'lap') c.laps = 1;

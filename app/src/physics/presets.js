@@ -1,6 +1,7 @@
 // Drive modes: the presets each car comes with, and the player's own tune kept beside them.
 import { CAR, PARAM_DEFS, TYRES } from './car-data.js';
 import { setupTune } from './chassis.js';
+import { angleIn } from './drift-mode.js';
 import { curCar, lookOf, refreshParams, setLook, setTune, tuneOf, v27DriveOfDefault, v47Base, v47BbIdeal, v48HasOffMode, v48NoKit, v48Soft } from './cars.js';
 import { isEndless } from './endless-door.js';
 import { persist, toast } from './events.js';
@@ -13,7 +14,7 @@ function v26Starter(car){ // the drive modes a car comes with: Off-road for truc
  v47Base(car);
  const b=Object.assign({},CAR.base,car.base||{}),D={};PARAM_DEFS.forEach(d=>D[d.k]=d);
  const cl=(k,v)=>clamp(v,D[k].min,D[k].max),truck=car.kind==='truck'||car.kind==='suv',s0=v48Soft(car),front=cl('front',b.front-2);
- const L=[{n:'Drift',s:1,ty:'drift',d:'Easy slides: drift tyres, low grip, light stability control.',
+ const L=[{n:'Drift',s:1,ty:'drift',d:'Drift tires, 65\u00b0 of steering angle and drift handling, in every game type. Grips less in corners than the other modes.',
   t:{grip:D.grip.min,oversteer:cl('oversteer',clamp(Math.max(b.oversteer*1.2,b.oversteer+0.08),0.6,1)),steerRate:cl('steerRate',b.steerRate*1.12),hbGrip:cl('hbGrip',Math.min(b.hbGrip,1.0)),
    stability:0,yawResp:cl('yawResp',b.yawResp*1.1),front,bbias:cl('bbias',Math.round(v47BbIdeal(front,b.cgh)*100))}}]; // keep the brakes balanced when a mode moves the weight
  const off=v48HasOffMode(car);
@@ -30,7 +31,7 @@ function v26Starter(car){ // the drive modes a car comes with: Off-road for truc
 }
 export function v26ApplyPreset(sim,car,p){ // v38Use() is the way in: it also keeps the player's own tune
  const t={};for(const k in p.t){const d=PARAM_DEFS.find(x=>x.k===k);if(d&&isFinite(+p.t[k]))t[k]=clamp(+p.t[k],d.min,d.max);}
- Object.assign(t,setupTune(p.t));setTune(sim,car.id,t);const ty=sim.as48||isFree(sim,car)?p.ty:modeUnder(sim,car).ty;if(ty&&TYRES[ty])setLook(sim,car,{tyre:ty});
+ Object.assign(t,setupTune(p.t),angleIn(p.t));setTune(sim,car.id,t);const ty=sim.as48||isFree(sim,car)?p.ty:modeUnder(sim,car).ty;if(ty&&TYRES[ty])setLook(sim,car,{tyre:ty});
  refreshParams(sim);persist(sim);
  if(sim.mode!=='menu'){toast(sim,'PRESET: '+p.n.toUpperCase(),'#4aa3ff');if(sim.G)sim.G.v48off=v48OffCtx(sim,sim.G);}
 }
@@ -102,5 +103,5 @@ export function v48Key(car,key){ // the nearest drive mode this car has
 export function v48WithPreset(sim,car,key,fn){ // run fn with the car temporarily on a drive mode (the player's own tune is put back after)
  const id=car.id,tag0=(sim.save.tuneTag||{})[id],t0=JSON.parse(JSON.stringify(tuneOf(sim,id)||{})),lk=sim.save.lookBy&&sim.save.lookBy[id]?JSON.parse(JSON.stringify(sim.save.lookBy[id])):undefined;
  try{const p=v38Find(sim,car,v48Key(car,key));if(p){if(sim.save.tuneTag)sim.save.tuneTag[id]=v48Key(car,key);const t={};for(const k in p.t){const d=PARAM_DEFS.find(x=>x.k===k);if(d&&isFinite(+p.t[k]))t[k]=clamp(+p.t[k],d.min,d.max);}
-  Object.assign(t,setupTune(p.t));setTune(sim,id,t);if(p.ty&&TYRES[p.ty])setLook(sim,car,{tyre:p.ty});}return fn();}
+  Object.assign(t,setupTune(p.t),angleIn(p.t));setTune(sim,id,t);if(p.ty&&TYRES[p.ty])setLook(sim,car,{tyre:p.ty});}return fn();}
  finally{setTune(sim,id,t0);if(sim.save.tuneTag){if(tag0)sim.save.tuneTag[id]=tag0;else delete sim.save.tuneTag[id];}if(lk===undefined){if(sim.save.lookBy)delete sim.save.lookBy[id];}else sim.save.lookBy[id]=lk;}}
