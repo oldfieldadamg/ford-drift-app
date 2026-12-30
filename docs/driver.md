@@ -75,7 +75,7 @@ The driver sat too low in the Mach 1, the GTD and the Bronco because `seats.mjs`
 | In a slide | both hands hold the wheel, about opposite each other, and go with every correction [12] | the same; both hold it 68 to 79% of a run (this and the last line with the steering after 7.0) |
 | From one side to the other, fast | the driver opens the hands, the wheel spins through them by itself (345 degrees in 0.93 s, up to 570 to 900 a second), and they catch it [4] | from 330 degrees a second, once the wheel has turned by 46: both hands open, 3 cm off the rim; they close again below 230 a second, and wait where they will hold the wheel next |
 | Turned by hand | hand over hand, in strokes of 200 to 270 degrees over the top, back along the bottom in 0.13 to 0.2 s [12] | hand over hand, strokes of up to 157 degrees, back in 0.16 to 0.27 s |
-| Nobody holds it | for a moment in fast side changes [4]; never in the slower ones of [12] | 0.2 to 0.4 s at a time, 3 to 8% of a run |
+| Nobody holds it | for up to a second in fast side changes [4]; never in the slower ones of [12] | 0.2 to 0.4 s at a time and 4 to 7% of a run at Dearborn Depot; up to 1.1 s where the wheel flies through 500 degrees and more, as on Ebisu Minami |
 
 `STYLES.drift` has these as numbers, `work.drift` (the modes Drift and Tandem) switches it on. In the other modes a hand always holds the wheel. Two hands never land on each other (`WIDTH`), and crossed arms keep further apart (`CROSSED`). Up to Dec 30 one hand led and the other one stayed at a tall handbrake; that is gone.
 
