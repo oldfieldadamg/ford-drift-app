@@ -40,6 +40,33 @@ After a change to the shapes: `python3 tools/central/make.py` in the folder that
 
 A driver for films and tests that stays on the asphalt for whole laps: `createDrifter` in `test/drifter.js` with a pace of 0.6, a slip angle of 24 degrees and a look ahead of 45 units instead of 80. As it is (36 degrees), it cuts the corners over the curbs.
 
+## Today: a second map (`mctoday`)
+
+Adam, Dec 29: "Can we update to some version of the current MSC", then "Make it light up at night like the pics. Extreme detail". The course of 2013 stays as it is; `T.circuit.core.today` marks the new one. Same place, same ground rectangle, same scripts, with the station as restored in June 2024 and Roosevelt Park as rebuilt in 2022 and 2023.
+
+| | Source | Licence |
+|---|---|---|
+| Streets, paths, lawns and beds of the park | OpenStreetMap | ODbL |
+| Heights and the curbs that are still there | the laser scan of 2017; there is none since the rebuild | public domain |
+| Restored stone, windows, doors, lamps, name wall, the floodlights and their colors | photos of 2023 to 2025 by Helmut Ziewers on historicdetroit.org | looked at, not copied |
+| Car show | the idea of "Cars at the Station", September 2025 (trainstationneighborsblockclub.org) | |
+
+The lap runs clockwise around the park: Vernor, Michigan Avenue, 14th, Dalzelle, Lacombe past the front, 835 m (0.52 mile). The S-bend on Michigan Avenue is our own, laid out with drums and barricades. New curbs follow the map to about a metre, not to 0.3 m like those of 2013.
+
+How it works:
+
+- `tools/central/today.py` has the shapes that differ; `python3 make.py today` writes `survey-mctoday.json`. What was a road and is park now is filled in (`FILLS`), and trees of 2017 that stood where walks are now are taken out.
+- `world/build/station.js` builds both stations: broken windows and tags for 2013, `X.lit` for today: piers, carved shields, capitals, cornices, each corner with the lamp that lights it. `render/floodlit.js` draws that in one draw: stone courses and brick for each pixel, the rooms behind the panes worked out from the direction of view (no pictures), and the floodlights.
+- The colors change by themselves, 45 s each with a fade of 4 s: amber, violet, blue (`SHOWS`, `HOLD`, `FADE`), all three seen on the photos. The waiting room's cornice and the top arcade have their own color. By day the lamps are off.
+- `LIT` in `core/choose.js`: this map starts at night until the player picks a time of day.
+- `world/lamp-light.js`: a lamp may say how far and how bright its pool of light is (`pool`), for street lamps instead of towers.
+- `world/build/today.js`: pavers, walks, lamps, benches, beds, name wall, car show, crowd. The forecourt is asphalt to the driving model, so `clear()` also takes places on it that are far enough from the course; without that nothing was placed there. Walks are material 8, because the shader draws tar cracks on 12.
+- Every loose thing is an object of its own with a kind from `CAP_KIND` in `physics/track-data.js` (fence, barrier, stake, canopy, tent, table, stall, bin, small, camper), agreed with the work that makes things breakable. The fences and trailers of the 2013 map were turned into such objects as well. Young trees are grown trees with a thin solid stem and do not break yet.
+
+Our own choices: which cars are at the show and where, light balloons over it, tents, barriers and people, no sponsors, and the timing of the colors. The rooms behind the windows are made up; most of the tower was still being fitted out in 2024.
+
+After a change: `python3 make.py today`, then as above with `mctoday` in place of `mcentral`, and `node --test app/test/central-today.test.js`.
+
 ## Left out
 
-The restored station of today, lights at night in the building, the smoke-black of the front, the people in the windows, and which cars really stood there.
+On the map of 2013: the smoke-black of the front, the people in the windows, and which cars really stood there.

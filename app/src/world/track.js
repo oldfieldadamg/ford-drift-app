@@ -44,12 +44,14 @@ export function createTrack({ key, track, pad, zones, world, lush = true, phone 
   if (boards) add(toGeometry(boards.vertices, true), painted);
   const files = venueOf(key), cloth = files && materials.picture(files.texture), dressing = files?.venue.things.length ? files.kit.createDressing(files, { shape: materials.shape, cloth }) : null;
   const objects = createObjects(files ? files.kit.regional(rest, files) : rest, { ...materials, cloth }, height), people = materials.people.place(world.people, hills), ridge = track.park && world.trees.filter(t => t.set), trees = materials.trees.place(ridge ? world.trees.filter(t => !t.set) : world.trees, set, phone && !track.park), firs = materials.trees.place(ridge, 'cascades', phone), grass = materials.grass.place(growing(track, pad, world, key), height, set), canopy = createCanopy(track, world.trees, height, woods), camp = createCampLife(world.camp), parked = createParked(world.parked);
-  const lamps = createLampLight(world.objects, track.pts, track.elev && height, materials.beam);
+  const lamps = createLampLight([...world.objects, ...world.lit?.pools || []], track.pts, track.elev && height, materials.beam);
   const lights = world.signals && files.kit.createSignals(world.signals, track.circuit.signals, track.len / 10.17);
+  const flood = world.lit && files.kit.createFloodlit(world.lit, materials.shape);
   if (lights) group.add(lights.mesh);
+  if (flood) group.add(flood.mesh);
   group.add(...land.meshes, ...objects.meshes, ...people.meshes, ...trees.meshes, ...firs.meshes, ...grass.meshes, ...camp.meshes, ...parked.meshes, ...dressing?.meshes || [], lamps.mesh);
   return {
-    woods, height, group, land, crowd: world.crowd,
+    woods, height, group, land, flood, crowd: world.crowd,
     /** night: 0 to 1, for the light towers. sky: from skyFor(). env: the reflections. */
     light(night, sky, env) { lamps.set(night); lights?.night(night); canopy.sun(sky); camp.light(sky); parked.setEnv(env); },
     /** state: sim.state. dt: seconds since the last picture. view: { eye, target } of the camera. */
@@ -65,12 +67,13 @@ export function createTrack({ key, track, pad, zones, world, lush = true, phone 
       parked.update(state);
       dressing?.update(state, dt);
       lights?.update(state.signalT || 0);
+      flood?.update(dt);
     },
     /** The settings for slow phones: without the first no grass, without the second no shade of the trees. */
     detail(on, shade) { shaded = on && shade; grassy = on; for (const m of grass.meshes) m.visible = on; },
     /** For the mirrors: simple trees, and no grass. */
     thin(on) { land.thin(on); for (const m of grass.meshes) m.visible = grassy && !on; },
-    dispose() { land.dispose(); objects.dispose(); people.dispose(); trees.dispose(); firs.dispose(); grass.dispose(); canopy.dispose(); camp.dispose(); parked.dispose(); dressing?.dispose(); lights?.dispose(); cloth?.dispose(); lamps.dispose(); painted?.dispose(); boards?.texture.dispose(); for (const m of group.children) if (m.geometry && !m.isBatchedMesh) m.geometry.dispose(); },
+    dispose() { land.dispose(); objects.dispose(); people.dispose(); trees.dispose(); firs.dispose(); grass.dispose(); canopy.dispose(); camp.dispose(); parked.dispose(); dressing?.dispose(); lights?.dispose(); flood?.dispose(); cloth?.dispose(); lamps.dispose(); painted?.dispose(); boards?.texture.dispose(); for (const m of group.children) if (m.geometry && !m.isBatchedMesh) m.geometry.dispose(); },
   };
 }
 

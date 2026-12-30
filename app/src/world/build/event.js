@@ -2,6 +2,7 @@
 // Tents, motorhomes and toilets are pieces of the venue file (PIECES). Everything here is built flat, chunks.add() lifts it. Called by central.js.
 import { elevAt } from '../../physics/terrain.js';
 import { mulberry } from '../../physics/util.js';
+import { capBeg, capEnd } from './capture.js';
 
 const M = 10.17, PLAIN = 0, FLAT = 6, METAL = 10;
 /** The curbs of the two park roads as traced: [east, north] in m, from the course to Michigan Avenue. */
@@ -47,13 +48,13 @@ export function buildEvent(X, L) {
   // closed trailers: a box on two axles with a drawbar, the wedge in front
   const trailer = (e, n, de, dn, long, colour, tall = 2.5) => {
     const [x, z] = L(e, n), yaw = yawOf(de, dn), c = Math.cos(yaw), s = Math.sin(yaw), P = (u, y, v) => [x + u * c + v * s, y, z - u * s + v * c], h = long * M / 2, w = 1.24 * M, y0 = 5, y1 = y0 + tall * M, nose = h + 0.9 * M, box = (u, y, v, a, b, d, col, m) => { const p = P(u, y, v); main.box(p[0], p[1], p[2], a, b, d, col, m, yaw); };
-    const side = (a, b, col = colour, m = PLAIN) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = (b[1] - a[1]) / l, nv = -(b[0] - a[0]) / l, N = [nx * c + nv * s, 0, -nx * s + nv * c]; main.quad(P(b[0], y0, b[1]), P(a[0], y0, a[1]), P(a[0], y1, a[1]), P(b[0], y1, b[1]), col, m, N.map(v => -v)); };
+    const held = long < 10 && capBeg(X), side = (a, b, col = colour, m = PLAIN) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = (b[1] - a[1]) / l, nv = -(b[0] - a[0]) / l, N = [nx * c + nv * s, 0, -nx * s + nv * c]; main.quad(P(b[0], y0, b[1]), P(a[0], y0, a[1]), P(a[0], y1, a[1]), P(b[0], y1, b[1]), col, m, N.map(v => -v)); };
     const ring = [[-h, -w], [h, -w], [nose, 0], [h, w], [-h, w]]; ring.forEach((p, i) => side(p, ring[(i + 1) % 5]));
     main.quad(P(-h, y1, -w), P(-h, y1, w), P(h, y1, w), P(h, y1, -w), colour, PLAIN, [0, 1, 0]); main.tri(P(h, y1, -w), P(h, y1, w), P(nose, y1, 0), colour, PLAIN, [0, 1, 0]);
     for (const v of [-w, w]) { box(0, y0 + 0.4, v, 2 * h, 0.9, 0.5, GREY, METAL); box(0, y1 - 0.4, v, 2 * h, 0.8, 0.5, SILVER, METAL); for (const u of [-5.2, 4.2]) { const p = P(u - h * 0.12, 3.5, v * 0.93); box(u - h * 0.12, 3.5, v * 0.96, 7, 2.8, 2.6, [0.06, 0.06, 0.06], PLAIN); box(u - h * 0.12, 3.5, v * 0.96, 2.8, 7, 2.6, [0.06, 0.06, 0.06], PLAIN); box(u - h * 0.12, 3.5, v * 0.96, 5.4, 5.4, 2.7, [0.06, 0.06, 0.06], PLAIN); box(u - h * 0.12, 3.5, v, 3, 3, 2.4, SILVER, METAL); } box(h * 0.62, y0 + 9.6, v * 1.005, 8, 18, 0.35, SILVER, METAL); } // sills, wheels, the door
     box(-h - 0.1, (y0 + y1) / 2, 0, 0.3, tall * M - 2, 0.4, GREY, METAL); box(-h - 0.15, y0 + 1.6, w * 0.8, 0.3, 1.2, 1.6, [0.6, 0.05, 0.05], FLAT); box(-h - 0.15, y0 + 1.6, -w * 0.8, 0.3, 1.2, 1.6, [0.6, 0.05, 0.05], FLAT);
     box(nose + 5, 3.8, 0, 12, 1, 1.2, BLACK, METAL); box(nose + 8, 2, 1.4, 0.9, 4, 0.9, BLACK, METAL);
-    rec.b.push([x, z, h + 5, w, yaw]); for (let u = -h; u <= h; u += 10) { const p = P(u, 0, 0); taken.push([p[0], p[2], 13]); }
+    if (held) capEnd(X, held, x, z, 'camper', yaw); else rec.b.push([x, z, h + 5, w, yaw]); for (let u = -h; u <= h; u += 10) { const p = P(u, 0, 0); taken.push([p[0], p[2], 13]); }
   };
   const towed = (curb, n, off, long, colour, tall) => { const [e, m, de, dn] = beside(curb, n, off); trailer(e, m, de, dn, long, colour, tall); };
   towed('ee', 69.5, 1.8, 7.3, WHITE, 2.6); towed('ew', 104, 1.7, 8.5, WHITE); towed('ee', 114.5, 1.7, 6.1, BLACK); towed('ww', 121, 1.8, 6.1, WHITE); towed('ew', 138.6, 1.7, 5.5, SILVER, 2.2); towed('ww', 165.5, 1.7, 6.1, GREY);

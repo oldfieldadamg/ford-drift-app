@@ -1,4 +1,4 @@
-# Michigan Central -> app/data/tracks/survey-mcentral.json. Run in the folder that fetch.py filled: python3 make.py. pip install shapely scipy.
+# Michigan Central -> app/data/tracks/survey-mcentral.json; with "today" behind it the place as it is now -> survey-mctoday.json. Run in the folder that fetch.py filled: python3 make.py [today]. pip install shapely scipy.
 # Game units: 10.17 to a metre, x to the east, z to the south. The core, 378 x 346 m around the course, is drawn from the shapes in shapes.py; around it circuit.js draws land, streets and buildings of today's map.
 import json,base64,math,os,sys,numpy as np
 from collections import defaultdict
@@ -10,8 +10,10 @@ from shapely.ops import unary_union
 from shapely import affinity,contains_xy,constrained_delaunay_triangles,set_precision,get_parts
 from shapely.strtree import STRtree
 from rasterio.warp import transform
-import shapes as S
-M=10.17; X0,Y0=328833.294,4688451.433; LAT,LON=42.3295,-83.0775; CRS='EPSG:26917'; OUT=__file__.rsplit('/tools/',1)[0]+'/app/data/tracks/survey-mcentral.json'
+TODAY='today' in sys.argv
+if TODAY: import today as S
+else: import shapes as S
+M=10.17; X0,Y0=328833.294,4688451.433; LAT,LON=42.3295,-83.0775; CRS='EPSG:26917'; OUT=__file__.rsplit('/tools/',1)[0]+f"/app/data/tracks/survey-{'mctoday' if TODAY else 'mcentral'}.json"
 W,H=3840,3520; EDGE=640; WEST,NORTH=-175.,232. # the core in units, what is around it, its corner in metres
 WW,WH=W+2*EDGE,H+2*EDGE
 U=lambda q:np.c_[(np.asarray(q,float)[:,0]-WEST)*M+EDGE,(NORTH-np.asarray(q,float)[:,1])*M+EDGE]
@@ -32,6 +34,8 @@ def far(x,y):
 blocks={k:G_(move(v)) for k,v in S.b.items()}; land=unary_union(list(blocks.values())); high=unary_union([G_(move(h)) for h in S.HIGH]).intersection(land)
 Q=.5; x_=np.arange(-190,218,Q); y_=np.arange(247,-130,-Q); gx,gy=np.meshgrid(x_,y_); raw=at(dem,gx,gy,3); ux,uz=(gx-WEST)*M+EDGE,(NORTH-gy)*M+EDGE # half metres around the core
 isLand=contains_xy(land,ux,uz); isHigh=contains_xy(high,ux,uz)
+if TODAY: # roads that are park now: their curbs and hollows are gone
+    f=contains_xy(G_(move(S.FILLS)),ux,uz)&~isHigh; w=gaussian_filter(f.astype(float),3.5/Q); k=np.clip(distance_transform_edt(f)*Q/3,0,1); raw=raw*(1-k)+k*gaussian_filter(np.where(f,raw,0),3.5/Q)/np.maximum(w,1e-6)
 def spread(ok,sigma):
     """raw only where ok, smoothed, and carried on beyond its edge"""
     out=np.full(raw.shape,np.nan); 
@@ -142,6 +146,7 @@ for e,p in ways:
 laneU=unary_union(laneU)
 for a,b,half in(((-175.5,-1.6+0),(-215,-15),4),): pass
 SKIP={'w805151309','w71187499','w369610777'}; NEW=('2016','2017','2018','2019','202'); OWN={'w71848487':'cpa','w71838223':'hotel'}; B=[]; foot=[]; own={}
+if TODAY: NEW=('none',)
 for e,p in ways:
     tg=e.get('tags',{}); i='w'+str(e['id'])
     if 'building' not in tg or tg.get('building')=='no' or len(p)<4 or i in SKIP: continue
@@ -171,12 +176,16 @@ lev=np.clip(np.round((a-3)/3)+1,1,9); code=np.where(s_<.12,0,lev+(s_>.55)*10).as
 sm=gaussian_filter(can,1.6); peak=(maximum_filter(sm,9)==sm)&(sm>2.5); j,i=np.where(peak); px,py=i-999.5,999.5-j; zu=U(np.c_[px,py]); keepIn=contains_xy(CORE.buffer(-20),zu[:,0],zu[:,1])&~contains_xy(unary_union([footU.buffer(12),CORE.difference(land).buffer(6),T([S.STATION,S.GARDEN and Polygon(S.GARDEN)])]),zu[:,0],zu[:,1]); own_trees=[[int(round(x)),int(round(z)),round(float(can[max(0,j_-2):j_+3,max(0,i_-2):i_+3].max())*10)] for (x,z),j_,i_,k in zip(zu,j,i,keepIn) if k]
 for e,n,h in S.TREES:
  x,z=(int(round(float(v))) for v in U(np.array([(e,n)]))[0]); own_trees=[t for t in own_trees if (t[0]-x)**2+(t[1]-z)**2>71**2]+[[x,z,int(h*10)]]
+if TODAY: q_=U(np.array([S.SHOW]))[0]; own_trees=[t for t in own_trees if np.hypot(t[0]-q_[0],t[1]-q_[1])>27*M] # the round lawn is free for the car show
+if TODAY: q_=unary_union([LineString(U(np.array(p)+S.SHIFT)).buffer((w_/2+1.5)*M) for w_,p in S._walk]); own_trees=[t for t in own_trees if not contains_xy(q_,t[0],t[1])] # nor does one stand on the new walks
 print('trees in the core',len(own_trees),'buildings',len(B),'own',list(own),'streets',len(lanes))
 flat=lambda g:[r1(np.asarray(p.exterior.coords)[:-1]) for p in polys(g)]
 core=dict(x=EDGE,z=EDGE,w=W,h=H,step=1/FINE,up=1/32,v=b64(np.c_[[v[0] for v in vert],[v[1] for v in vert],np.round(up(vh)*32)].astype('<u2')),n=b64(np.c_[np.clip(np.round(nx*127),-127,127),np.clip(np.round(nz*127),-127,127)].astype(np.int8)),
  parts={n_:b64(t_.astype('<u2')) for n_,t_ in zip(NAMES,tris)},curbs=curbs,walls=walls,trees=own_trees,beds=flat(bed),seats=[q for s in S.SEATS for q in flat(G_(move(s)))],broken=[[int(round(w_*M*10)),r1(U(np.array(p)+S.SHIFT))] for p,w_ in S.BROKEN],garden=r1(U(np.array(S.GARDEN)+S.SHIFT)),own=own,origin=[round(EDGE-WEST*M,1),round(EDGE+NORTH*M,1)],base=z0)
+if TODAY: core.update(today=1,streets={k:r1(U(np.array(l)+S.SHIFT)) for k,l in S.STREETS.items()},walks=[[int(round(w_*10)),r1(U(np.array(p)+S.SHIFT))] for w_,p in S._walk if CORE.contains(LineString(U(np.array(p)+S.SHIFT)))])
 out=dict(name='Michigan Central',desc=f'The Streets of Detroit drift course as it was from 2013 to 2015: around the garden in front of the abandoned train station, up 16th Street, around the tip of the island and down the ramp to Vernor. {L*3.28084:.0f} ft a lap, real size, every curb from a laser scan. The park was rebuilt later, so this course is gone.',
  stars=2,theme='ddc',real='US',rural=True,tags=['drift'],src='Curbs, islands and heights: USGS 3DEP lidar of 2017. Streets and buildings: OpenStreetMap contributors (ODbL). Heights of buildings: Overture Maps Foundation (ODbL). Trees: Meta and WRI canopy height (CC BY 4.0).',width=round(S.LANE*M),ww=WW,wh=WH,ctrl=[[round(float(a),1),round(float(b),1)] for a,b in uw[::5]],
  survey=dict(fine=pack(fine,g0,g0,10,.1,True),wide=pack(wide,-4000,-4000,160,.1),far=pack(far_,-40000,-40000,800,.5),edge=dict(x0=g0,z0=g0,G=10,nx=nx_,nz=nz_,d=b64(edge_))),
  circuit=dict(land=paved,lanes=lanes,buildings=B,stands=[],walls=[],trees=trees,core=core))
+if TODAY: out.update(name='Michigan Central Today',desc=f'Around Roosevelt Park as it is since its rebuild: past the restored, floodlit train station, up 14th Street, from side to side along Michigan Avenue and down Vernor. {L*3.28084:.0f} ft a lap on the real streets. At night the station lights up in amber, violet and blue. The park, its paths and the car show on the lawn follow maps and photos of 2023 to 2025.')
 json.dump(out,open(OUT,'w'),separators=(',',':'),ensure_ascii=False); import gzip; print(os.path.getsize(OUT),'bytes,',len(gzip.compress(open(OUT,'rb').read())),'zipped')

@@ -68,7 +68,7 @@ export function buildWorld({ key, track: T, pad, zones = false, woods = false, g
  X.person=createPeople(X);
  const solids=()=>({b:rec.b.slice(),c:rec.c.slice(),...(rec.concrete.length&&{concrete:rec.concrete})});
  const done=(solid=solids())=>({chunks:chunks.done(),arch:mArch.a,shapes:Object.fromEntries(X.shapes),objects:X.cap,solid,cones:X.cones,walls:X.walls,trunks:X.trunks,crowd:X.crowd,people:X.people,pits:X.pits,city:X.city,woods:X.woods,...(woods&&{trees:X.trees,grown:'woods',floor:X.floor}),...(gaps&&{trees:X.trees,grown:groves,grove:X.grove,free:X.free||gaps.free})});
- if(T.circuit){countryside.buildCircuit(X);return {...done(),parked:X.parked,...(T.cruise&&{boards:X.boards,signals:X.signals})};}
+ if(T.circuit){countryside.buildCircuit(X);return {...done(),parked:X.parked,...(X.lit&&{lit:X.lit}),...(T.cruise&&{boards:X.boards,signals:X.signals})};}
  if(T.survey){ // a measured track has its own ground and its own things on it
   buildMeasured(X);flushWide();
   paintVenue(X);if(zones)v26Scene(X);wallVenue(X);chunks.add(main.a,lift,m=>m===METAL?SMALL:'');main.a.length=0;
