@@ -12,7 +12,7 @@ const BLACK = [0.1, 0.1, 0.108], INLAY = [0.15, 0.15, 0.16], DARK = [0.05, 0.05,
  */
 const CABINS = {
   f150_raptor_r: { room: { space: [-11.2, 17.3, 6.5, 11.6], wing: [10.2, 17, 14.2, 11] }, half: 10.2, door: [-10, 12, 13.6, 10.3], floor: 8.5, wall: [-10.1, 15.2], rear: { x: -7.6, y: 12.1, z: [-6, 0, 6], tall: 0.92, wide: 2.75 }, small: 1 },
-  mustang: { room: { space: [-20, 9.4, 2.6, 10.6], wing: [2, 5.5, 10, 10.25] }, half: 8.2, door: [-8.5, 7.5, 9.3, 9], floor: 3.6, wall: [-13.4, 10.7], shelf: [-19.5, -13.2, 10.7], small: 0.92 }, // the SC with its Track Pack, which leaves the rear seats out
+  mustang: { room: { space: [-20, 9.4, 2.6, 10.6], wing: [2, 5.5, 10, 10.25] }, half: 8.2, door: [-8.5, 7.5, 9.3, 9], floor: 3.6, wall: [-13.4, 10.7], shelf: [-19.5, -13.2, 10.7], small: 0.92, lines: [0.2, 0.52, 0.45] }, // the SC with its Track Pack: no rear seats, two green lines down each front one, green belts
   ford_mustang_dark_horse_2024: { room: { space: [-20, 9.4, 2.6, 10.6], wing: [2, 5.5, 10, 10.25] }, half: 8.2, door: [-8.5, 7.5, 9.3, 9], floor: 3.6, wall: [-13.4, 10.7], rear: { x: -11.4, y: 6.3, z: [-3.3, 3.3], tall: 0.74, wide: 2.5 }, shelf: [-19.5, -13.2, 10.7], small: 0.92 },
   chevrolet_corvette_c8: { room: { space: [-20, 12, 1.6, 10.8], wing: [3.4, 6.8, 9, 10.45] }, half: 8, door: [-7.5, 9, 8.8, 7.6], floor: 2.6, wall: [-7.5, 11.2], small: 0.9 },
 };
@@ -24,7 +24,7 @@ function round(k, rows, to, col, n = 14) {
 }
 
 /** x, y: where back and cushion meet. */
-function chair(k, x, y, z, tall = 1, wide = 2.35) {
+function chair(k, x, y, z, tall = 1, wide = 2.35, lines) {
   const seat = [[-0.5, 0.2, 0.05], [-0.4, wide, 0.5], [2.5, wide, 0.6], [4.6, wide * 0.94, 0.55], [5, wide * 0.8, 0.2], [5.02, 0.1, 0.05]];
   round(k, seat, (a, b, i) => [x + seat[i][0], y - 0.35 + b + i * 0.06, z + a], (i, j) => (Math.abs(j - 7) < 2 || j < 2 || j > 12 ? BLACK : INLAY));
   const back = [[-0.5, 0.2, 0.1], [-0.4, wide * 0.96, 0.6], [1.5, wide, 0.7], [3.4, wide * 0.98, 0.62], [4.7, wide * 0.78, 0.48], [5.25, wide * 0.52, 0.3], [5.35, 0.1, 0.05]], lean = h => x - 0.3 - h * 0.27;
@@ -32,6 +32,10 @@ function chair(k, x, y, z, tall = 1, wide = 2.35) {
   const head = [[5.5, 0.1, 0.05], [5.55, wide * 0.42, 0.34], [6.4, wide * 0.44, 0.4], [6.95, wide * 0.34, 0.26], [7, 0.05, 0.05]];
   round(k, head, (a, b, i) => { const h = head[i][0] * tall; return [lean(h) + 0.25 + b, y + h, z + a]; }, BLACK, 10);
   for (const s of [-1, 1]) k.tube([[lean(5.1 * tall) + 0.05, y + 5.1 * tall, z + s * 0.5], [lean(5.7 * tall) + 0.25, y + 5.7 * tall, z + s * 0.5]], 0.07, [0.3, 0.3, 0.32], SOFT, { sides: 5 });
+  if (!lines) return;
+  for (const s of [-0.24, 0.24]) k.tube([[x + 4.62, y + 0.46, z + s], [x + 2.5, y + 0.38, z + s], [x + 0.45, y + 0.3, z + s], ...[0.6, 1.5, 3.4, 4.6].map((h, i) => [lean(h * tall) + [0.66, 0.71, 0.63, 0.5][i], y + h * tall, z + s])], 0.045, lines, SOFT, { sides: 5 });
+  const out = Math.sign(z) * (wide + 0.35), at = [[lean(5) - 0.9, y + 5 * tall], [lean(2.5) - 0.2, y + 2.5 * tall], [x - 0.4, y - 0.3]].map(([a, b]) => [[a - 0.25, b, z + out], [a + 0.25, b, z + out]]); // the belt, hanging beside the seat
+  for (let i = 1; i < 3; i++) for (const way of [1, -1]) k.quad(at[i - 1][0], at[i - 1][1], at[i][1], at[i][0], lines, SOFT, [0, 0, way]);
 }
 
 function plainDash(k, { ex, ey, wheel: [wx, wy, wz] }, half) {
@@ -50,9 +54,9 @@ function plainWheel() {
 /** car: { id, len, wid, h }. Returns undefined, or { room, solid and wheel: 12 numbers a point, at, tilt and lock of the wheel }. */
 export function insideOf(car) {
   if (!Object.hasOwn(CABINS, car.id)) return undefined;
-  const { room, half, door, floor, wall: [back, top], rear, shelf, small } = CABINS[car.id], plan = planOf(car.id), q = plan?.seat || seatFor(car), k = new Kit();
+  const { room, half, door, floor, wall: [back, top], rear, shelf, small, lines } = CABINS[car.id], plan = planOf(car.id), q = plan?.seat || seatFor(car), k = new Kit();
   if (plan) k.a = plan.dash(); else plainDash(k, q, half - 0.6);
-  for (const s of [-1, 1]) chair(k, q.ex - 0.8, q.ey - 6.6 * small, s * Math.abs(q.ez), small);
+  for (const s of [-1, 1]) chair(k, q.ex - 0.8, q.ey - 6.6 * small, s * Math.abs(q.ez), small, undefined, lines);
   if (rear) for (const z of rear.z) chair(k, rear.x, rear.y, z, rear.tall, rear.wide);
   k.quad([back, floor, -half], [q.ex + 9, floor, -half], [q.ex + 9, floor, half], [back, floor, half], DARK, SOFT, [0, 1, 0]);
   k.quad([back, floor, -half], [back, floor, half], [back, top, half - 2], [back, top, 2 - half], BLACK, SOFT, [1, 0, 0]);
