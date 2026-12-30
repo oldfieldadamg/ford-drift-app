@@ -1,7 +1,15 @@
 // The driver's skeleton, the counterpart of tools/driver/pose.py: each bone has a turn (q) and a shift (p) that take the bare body to where it is now. Units: 10 to a metre; x forward, y up, z to the driver's right.
 import { Matrix4, Quaternion, Vector3 } from 'three';
 
-const v = () => new Vector3(), a = v(), b = v(), c = v(), d = v(), side = v(), elbow = v(), dq = new Quaternion(), tq = new Quaternion(), ONE = new Vector3(1, 1, 1);
+const v = () => new Vector3(), a = v(), b = v(), c = v(), d = v(), side = v(), elbow = v(), dq = new Quaternion(), tq = new Quaternion(), t1 = v(), t2 = v(), t3 = v(), ONE = new Vector3(1, 1, 1);
+
+/** How far a hand (q) is turned around its forearm, from the elbow's hinge: low, as the forearm sees it, axis: where it is now. */
+export function twistOf(axis, q, low, fore) {
+  const n = t1.copy(low).applyQuaternion(q), m = t2.copy(axis);
+  n.addScaledVector(fore, -n.dot(fore)); m.addScaledVector(fore, -m.dot(fore));
+  return Math.atan2(t3.crossVectors(m, n).dot(fore), m.dot(n));
+}
+const TWIST = 0.6; // the share of the hand's turn around the forearm that the skin half way down the forearm makes
 
 /** meta: data/driver/driver.json. */
 export function createBody(meta) {
@@ -13,10 +21,20 @@ export function createBody(meta) {
     at(name, a);
     for (const j of below[index.get(name)]) { const m = bones[j]; m.q.premultiply(q); m.p.sub(a).applyQuaternion(q).add(a); }
   }
+  const poses = {}, hinges = {};
+  let hinge;
+  /** The axis each elbow bends around in a pose, seen from the upper arm (up) and from the forearm (low), and how far the hand is turned there. The suit was made in that pose, so its creases lie there. */
+  const hingesOf = () => Object.fromEntries(['L', 'R'].map(s => {
+    const from = at(`${s} UpperArm`, v()), mid = at(`${s} Forearm`, v()), fore = at(`${s} Hand`, v()).sub(mid).normalize(), axis = mid.clone().sub(from).cross(fore).normalize(), seen = n => axis.clone().applyQuaternion(bones[index.get(`${s} ${n}`)].q.clone().conjugate()), low = seen('Forearm');
+    return [s, { up: seen('UpperArm'), low, twist: twistOf(axis, bones[index.get(`${s} Hand`)].q, low, fore) }];
+  }));
+  for (const [name, all] of Object.entries(meta.poses)) poses[name] = all.map(n => ({ q: new Quaternion(n[0], n[1], n[2], n[3]), p: new Vector3(n[4], n[5], n[6]) }));
   const body = {
     bones, index, at, turn,
     /** 'seat' or 'stand'. */
-    pose(name) { meta.poses[name].forEach((n, i) => { bones[i].q.set(n[0], n[1], n[2], n[3]); bones[i].p.set(n[4], n[5], n[6]); }); return body; },
+    pose(name) { poses[name].forEach(({ q, p }, i) => { bones[i].q.copy(q); bones[i].p.copy(p); }); hinge = hinges[name] ||= hingesOf(); return body; },
+    /** The elbow's hinge on a side, see hingesOf(). */
+    hinge: s => hinge[s],
     /** A place on the bare body where it is now. */
     carry(name, place, out = v()) { const m = bones[index.get(name)]; return out.copy(place).applyQuaternion(m.q).add(m.p); },
     shift(by) { for (const m of bones) m.p.add(by); },
@@ -29,6 +47,12 @@ export function createBody(meta) {
       side.copy(pole).addScaledVector(d, -pole.dot(d)).normalize();
       elbow.copy(from).addScaledVector(d, l1 * cos).addScaledVector(side, l1 * Math.sqrt(Math.max(0, 1 - cos * cos)));
       turn(upper, dq.setFromUnitVectors(b.sub(from).normalize(), c.copy(elbow).sub(from).normalize()));
+      const own = upper.endsWith('UpperArm') && hinge?.[upper[0]];
+      if (own) { // an elbow bends one way only: the upper arm turns until its hinge lies across the bend
+        const now = b.copy(own.up).applyQuaternion(bones[index.get(upper)].q), want = side.crossVectors(side, d);
+        now.addScaledVector(c, -now.dot(c)); want.addScaledVector(c, -want.dot(c));
+        turn(upper, dq.setFromAxisAngle(c, Math.atan2(a.crossVectors(now, want).dot(c), now.dot(want))));
+      }
       c.copy(from).addScaledVector(d, long).sub(at(lower, b)).normalize();
       turn(lower, dq.setFromUnitVectors(at(last, side).sub(b).normalize(), c));
     },
@@ -42,13 +66,14 @@ export function createBody(meta) {
     },
     /** The hand of a side ('L', 'R') as q turns it from the bare body, its twist shared with the forearm. shape: how far each finger is bent, see grip.js. */
     hand(s, q, shape) {
-      const fore = bones[index.get(`${s} Forearm`)];
+      const fore = bones[index.get(`${s} Forearm`)], skin = bones[index.get(`${s} ForeTwist`)];
+      skin.q.copy(fore.q); skin.p.copy(fore.p);
       at(`${s} Hand`, c); at(`${s} Forearm`, b);
       c.sub(b).normalize();
       dq.copy(fore.q).conjugate().premultiply(q);
       let twist = 2 * Math.atan2(dq.x * c.x + dq.y * c.y + dq.z * c.z, dq.w);
       twist = ((twist + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
-      turn(`${s} ForeTwist`, tq.setFromAxisAngle(c, twist * 0.75));
+      turn(`${s} ForeTwist`, tq.setFromAxisAngle(c, twist * TWIST));
       const hand = bones[index.get(`${s} Hand`)];
       turn(`${s} Hand`, dq.copy(hand.q).conjugate().premultiply(q));
       fingers(meta.hand, shape, s === 'R', hand, (k, i, qq, pp) => { const m = bones[index.get(`${s} Finger${k}${i || ''}`)]; m.q.copy(qq); m.p.copy(pp); });

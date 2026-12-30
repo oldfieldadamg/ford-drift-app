@@ -114,6 +114,37 @@ def grip(joints, radius, side='l'):
     return out, c, u
 
 
+KNOB = .0245  # m, half the ball on a gear lever
+
+
+def knob(joints, side='l'):
+    """How the left hand lies on the ball of a gear lever, the palm on top of it and the fingers over its front: {finger: (bends, aside, roll)} and the ball's middle."""
+    o, H, fingers = hand(joints, side)
+    c = o + np.array([.088, -.0175 - KNOB, .002]) @ H
+    line = c + np.linspace(-.02, .02, 9)[:, None] * H[2]  # as wide as the fingers that lie on it
+    out = {}
+    for k in range(1, 5):
+        heads, axes = fingers[k]
+        bends = [0., 0., 0.]
+        for i, most in enumerate(np.radians([[34, 58, 34], [38, 66, 38], [42, 68, 40], [48, 62, 42]][k - 1])):
+            for b in np.arange(0, most, .01):
+                bends[i] = b
+                a, e = ends(heads, finger(heads, axes, bends, ASIDE[k] * .7))[i]
+                if away(a + (e - a) * .4, e, line) <= KNOB + THICK[k][i]: break
+        out[k] = (bends, ASIDE[k] * .7, 0.)
+    heads, axes = fingers[0]
+    rest, lie = c + unit(np.array([.45, -.3, .85]) @ H) * (KNOB + THICK[0][2]), unit(np.array([.8, -.5, -.35]) @ H)  # the thumb goes around the ball's side, forward and down
+
+    def cost(v):
+        e = ends(heads, finger(heads, axes, v[:3], v[3], v[4]))
+        total = sum(4e4 * max(0, KNOB + THICK[0][i] - away(*(e[i] if i else (e[i][0] * .5 + e[i][1] * .5, e[i][1])), c[None])) ** 2 for i in range(3))
+        return total + 600 * np.sum(((e[2][0] + e[2][1]) / 2 - rest) ** 2) + 1.2 * (1 - unit(e[2][1] - e[2][0]) @ lie) + .05 * (v[0] - .1) ** 2 + .05 * (v[1] - .35) ** 2 + .06 * (v[2] - .25) ** 2 + .12 * v[3] ** 2 + .2 * v[4] ** 2
+
+    best = min((minimize(cost, [a, .3, .3, b, 0], bounds=[(-.7, .8), (0, .9), (-.2, 1.2), (-.7, .7), (-.5, .5)]) for a in (0, .4) for b in (-.3, 0, .3)), key=lambda r: r.fun).x
+    out[0] = (list(best[:3]), best[3], best[4])
+    return out, c
+
+
 def follow(points, normals, weights, matrices):
     """Dual quaternions, which keep a bent finger round. weights: (n, bones), matrices in the same order."""
     q = np.array([Rot.from_matrix(m[:3, :3]).as_quat() for m in matrices])[:, [3, 0, 1, 2]]

@@ -109,6 +109,23 @@ export function createFigure(file, kinds, { view = 'car', small } = {}) {
     body.turn('Pelvis', back);
     body.turn('Neck', ahead);
   }
+  const feet = { clutch: 0, gas: 0, brake: 0 }, stood = new Quaternion(), UPWARD = new Vector3(0.3, 1, 0);
+  /** A foot moved from where it stands, forward, up and to the driver's right, its toes down by an angle. */
+  function step(side, x, y, z, toes) {
+    const bone = body.bones[body.index.get(`${side} Foot`)];
+    stood.copy(bone.q);
+    body.reach(`${side} Thigh`, `${side} Calf`, `${side} Foot`, body.at(`${side} Foot`, to).add(from.set(x, y, z)), UPWARD);
+    body.turn(`${side} Foot`, lean.copy(bone.q).conjugate().premultiply(stood));
+    body.turn(`${side} Foot`, lean.setFromAxisAngle(ACROSS, -toes));
+  }
+  /** The left foot has the clutch, the right one gas and brake. */
+  function pedals({ clutch = 0, gas = 0, braking } = {}, dt) {
+    const by = dt === undefined ? 1 : Math.min(1, 14 * dt);
+    feet.clutch = clutch; feet.gas += ((braking ? 0 : gas) - feet.gas) * by; feet.brake += ((braking ? 1 : 0) - feet.brake) * by;
+    if (feet.clutch > 0.01) step('L', 0.75 * feet.clutch, 0.1 * feet.clutch, 0.25 * feet.clutch, 0.12 * feet.clutch);
+    if (feet.brake > 0.01) step('R', 0.35 * feet.brake, 0.25 * Math.sin(Math.PI * feet.brake), -0.75 * feet.brake, 0.12 * feet.brake);
+    if (feet.gas > 0.01) body.turn('R Foot', lean.setFromAxisAngle(ACROSS, -0.2 * feet.gas));
+  }
   const axes = meta.hand.axes.map(a => new Vector3(...a)), basis = new Matrix4(), bare = new Matrix4(), first = new Quaternion(), last = new Quaternion();
   /** Takes one hand from the body's side to its place in front of the chest. */
   function raise({ side, at, along, back: out, bend }, share, drift) {
@@ -135,8 +152,9 @@ export function createFigure(file, kinds, { view = 'car', small } = {}) {
     /**
      * Sits down in a car: found, from findRim(), and where the eyes are. The body moves a little forward or back until the arms are bent as they should be. For the driver seen from outside there is more in seats.json:
      * roof: how far above the eyes the roof is (with a helmet on, a driver sits lower where it is close), rest: x of the headrest, which the helmet should reach, lean: how far the driver lies back, in degrees.
+     * room: how far an arm sticks into the door, from room.js. lever: the car's gear lever, from levers.js.
      */
-    sit(found, at, { roof = 9, rest, lean = 0 } = {}) {
+    sit(found, at, { roof = 9, rest, lean = 0, room, lever } = {}) {
       rim = found; rise.L = rise.R = 0;
       back.setFromAxisAngle(ACROSS, lean * Math.PI / 180); ahead.copy(back).conjugate();
       settled();
@@ -148,7 +166,8 @@ export function createFigure(file, kinds, { view = 'car', small } = {}) {
       where.position.x += rest === undefined ? reach(0.86) : clamp(rest + BACK - at[0], reach(0.96), reach(0.8));
       if (helmet) where.position.y -= clamp(OVER - roof, 0, 0.8);
       group.position.copy(where.position);
-      hands.hold(rim, where);
+      feet.clutch = feet.gas = feet.brake = 0;
+      hands.hold(rim, where, { room, lever, eye: at });
       figure.steer(0);
     },
     /** Puts the boots on the floor of this car. under: from feet.js. */
@@ -158,8 +177,10 @@ export function createFigure(file, kinds, { view = 'car', small } = {}) {
     },
     /** Where the ankles are in the car. */
     ankles: () => Object.fromEntries(['L', 'R'].map(side => [side, body.at(`${side} Foot`).multiplyScalar(SCALE).add(where.position)])),
-    /** by: what the wheel's steer() got. Without dt the hands are there at once. */
-    steer(by, dt) { settled(); hands.update(by, dt); settle(); },
+    /**
+     * by: what the wheel's steer() got. Without dt the hands are there at once. drives: { gas, braking, clutch: 0 to 1 }, for the feet, and for a hand at the gear lever share, knob and up (hands.js).
+     */
+    steer(by, dt, drives) { settled(); pedals(drives, dt); hands.update(by, dt, drives?.knob && drives); settle(); },
     /** Stands, for the shop: breathing, and looking around a little. time in seconds. show: from 0 to 1, how far the hands are held up in front of the chest, to look at the gloves. */
     stand(time, show = 0) {
       body.pose('stand');

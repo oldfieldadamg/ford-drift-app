@@ -6,7 +6,7 @@ import { elevAt, terrainAt } from './physics/terrain.js';
 import { v30WallHit } from './physics/touge.js';
 import { createBlowingDust } from './render/blowing-dust.js';
 import { createCockpit } from './cockpit/cockpit.js';
-import { createPassenger, createStanding, wear } from './driver/door.js';
+import { createPassenger, createStanding, driveOf, wear } from './driver/door.js';
 import { insideOf } from './cockpit/interiors/outside.js';
 import * as cabinFiles from './core/cabin-files.js';
 import { isPhone } from './core/device.js';
@@ -192,7 +192,7 @@ export function createStage(canvas, scenery) {
       const { state } = sim, still = !sound, { opts } = sim.save;
       inside = !!view.inside;
       car.update(pose, { lock: sim.lock, hand: state.hand, boosting: !still && state.boosting, braking: !still && (state.braking || state.cd > 0), back: !still && (state.crawl ? state.crawl.back : state.gear === 0), cgHeight: middle(state), inside, open: inside && cockpit.now.open });
-      passenger.update(pose, !inside && (car.seeThrough || state.car.kind === 'open'), dt);
+      passenger.update(pose, !inside && (car.seeThrough || state.car.kind === 'open'), dt, still ? undefined : driveOf(state, sound.revs.rpm / sound.revs.engine.red));
       kinds.grime.update(opts.dirt !== false && !still && state.grime, car.inner, car.wheels, dt);
       towing.draw(pose, renderer.scene, state, !still && state.braking, opts.dirt !== false && !still, dt);
       cover.follow(car);
