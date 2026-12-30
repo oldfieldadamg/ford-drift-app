@@ -1,11 +1,15 @@
 // The inside of the Mustang Dark Horse and of the Dark Horse SC, drawn after photos of the real cars (docs/interiors.md). Distances from the driver's eye: f forward, h up; z from the middle of the car.
+import { CLOTHS } from '../../core/cloth-kinds.js';
+import { recaro } from './recaro.js';
 import { Kit, LIT, METAL, SOFT, along, curve, frame, oval, rounded, softened } from './kit.js';
 
+const { leather: GRAIN, carbon: WEAVE, rug: RUG, mesh: MESH } = CLOTHS;
 const EYE = [-3.2, 11.65, -3.7], WHEEL = [EYE[0] + 4.9, EYE[1] - 3.35, EYE[2]];
-const SOFTBLACK = [0.118, 0.118, 0.126], DARK = [0.07, 0.07, 0.077], TRIM = [0.155, 0.155, 0.165], CARBON = [0.088, 0.09, 0.098], SILVER = [0.27, 0.275, 0.29], BLACK = [0.02, 0.02, 0.024];
-const BLUE = [0.11, 0.25, 0.62], INDIGO = [0.085, 0.09, 0.2], TITANIUM = [0.12, 0.26, 0.68];
-const RED = [0.42, 0.05, 0.045], TEAL = [0.2, 0.52, 0.45];
-const HORSE = { thread: BLUE, sides: INDIGO }, SC = { thread: RED, sides: SOFTBLACK, sc: true }; // the SC has red seams, a turning knob for its gearbox instead of a shifter, an electric handbrake, and Recaros with two green lines
+const SOFTBLACK = [0.118, 0.118, 0.126], DARK = [0.07, 0.07, 0.077], TRIM = [0.155, 0.155, 0.165], CARBON = [0.16, 0.163, 0.175], SILVER = [0.27, 0.275, 0.29], BLACK = [0.02, 0.02, 0.024];
+const BLUE = [0.11, 0.25, 0.62], TITANIUM = [0.12, 0.26, 0.68];
+const RED = [0.42, 0.05, 0.045], TEAL = [0.36, 0.66, 0.6];
+const HIDE = [0.148, 0.148, 0.16], INSERT = [0.138, 0.138, 0.145], PALE = [0.45, 0.5, 0.48];
+const HORSE = { thread: BLUE, recaro: { hide: HIDE, sides: [0.095, 0.107, 0.2], soft: INSERT, seam: BLUE, thread: BLUE } }, SC = { thread: RED, sc: true, recaro: { hide: HIDE, sides: HIDE, soft: INSERT, seam: PALE, thread: RED, line: TEAL, belt: [0.2, 0.52, 0.45] } }; // the SC has red seams, a turning knob for its gearbox instead of a shifter, an electric handbrake, and Recaros with two green lines
 const WIDE = 8.75;
 
 const at = (f, h, z) => [EYE[0] + f, EYE[1] + h, z], face = (f, h, z, more) => frame(at(f, h, z), more);
@@ -18,7 +22,7 @@ function dash(k, trim) {
   // from the windscreen over the long soft top to the front edge, the recessed face, the shelf with the vents, the knees
   const row = z => { const h = lip(z), b = bend(z), s = side(z); return [[11.9 - 1.6 * s, -1.42 - 0.35 * s], [10.6 - 0.9 * s, -1.4 - 0.25 * s], [8.6, h + 0.2 - 0.05 * s], [7.4 - b, h + 0.02], [7.0 - b, h - 0.08], [6.86 - b, h - 0.24], [7.05 - b, h - 0.4], [7.5 - b, h - 0.55], [7.5 - b, -3.92], [6.85 - b, -4.02], [6.74 - b, -4.16], [6.86 - b, -4.32], [7.2 - b, -4.5], [7.35, -6], [8.4, -7]].map(([f, y]) => at(f, y, z)); };
   const shade = [SOFTBLACK, SOFTBLACK, SOFTBLACK, TRIM, TRIM, TRIM, DARK, DARK, DARK, TRIM, TRIM, TRIM, DARK, DARK, [0.03, 0.03, 0.035]];
-  k.loft(across.map(row), (i, j) => shade[j], SOFT, [6, 8, 12]);
+  k.loft(across.map(row), (i, j) => shade[j], GRAIN + 0.4, [6, 8, 12]);
   k.stitches(across.map(z => at(7.75 - bend(z), along([[7.4, lip(z) + 0.02], [8.6, lip(z) + 0.2]], 7.75) + 0.012, z)), [0, 1, 0], trim.thread);
 }
 
@@ -31,7 +35,7 @@ function screens(k) { // one dark panel: gauges in front of the driver, the big 
 
 function stack(k) { // vents, switches and the start button under the screen
   const v = face(6.6, -4.28, -0.1, { lean: 0.16, turn: 0.06 });
-  k.panel(v, softened([[1.78, 0.36], [-1.78, 0.36], [-1.7, -0.36], [1.7, -0.36]], 0.12), CARBON, { deep: 0.5, soft: 0.05 });
+  k.panel(v, softened([[1.78, 0.36], [-1.78, 0.36], [-1.7, -0.36], [1.7, -0.36]], 0.12), CARBON, { mat: WEAVE, deep: 0.5, soft: 0.05 });
   for (const s of [-1, 1]) k.vent(v.moved(s * 0.86, 0, 0.02), 1.4, 0.42, { blades: 3, edge: SILVER, r: 0.1, tab: [0.5, 0.5, 0.53], deep: 0.16 });
   const t = face(6.42, -4.98, -0.1, { lean: 0.5, turn: 0.04 });
   k.panel(t, softened([[1.7, 0.36], [-1.7, 0.36], [-1.6, -0.36], [1.6, -0.36]], 0.1), DARK, { deep: 0.6, soft: 0.05 });
@@ -52,8 +56,7 @@ function sides(k, trim) {
   k.buttons(face(6.72, -4.17, -6.7, { lean: 0.14 }), 3, 0.34, 0.17);
   // in front of the passenger: carbon weave, one long thin vent, and the plate
   const p = face(6.9, -2.98, 4.95, { lean: 0.1, turn: 0.02 });
-  k.panel(p, softened([[3.05, 0.58], [-3.05, 0.66], [-3.05, -0.66], [3.05, -0.6]], 0.14), CARBON, { deep: 0.6, soft: 0.06 });
-  for (let i = 0; i < 40; i++) for (let j = 0; j < 7; j++) { const x = -2.9 + i * 0.146, y = -0.5 + j * 0.146; if ((i + j) % 2 && (y < 0.02 || y > 0.42)) k.quad(...[[0, 0], [0.13, 0], [0.13, 0.13], [0, 0.13]].map(([a, b]) => p.at(x + a, y + b, 0.004)), [0.125, 0.127, 0.137], SOFT, p.out); }
+  k.panel(p, softened([[3.05, 0.58], [-3.05, 0.66], [-3.05, -0.66], [3.05, -0.6]], 0.14), CARBON, { mat: WEAVE, deep: 0.6, soft: 0.06 });
   k.vent(p.moved(-0.1, 0.24, 0), 5.5, 0.24, { blades: 2, edge: SILVER, r: 0.08, deep: 0.1 });
   const plate = p.moved(1.95, -0.26, 0.03);
   k.panel(plate, rounded(1.5, 0.26, 0.05), [0.2, 0.205, 0.22], { deep: 0.05, soft: 0.02 });
@@ -77,12 +80,13 @@ function letters(k, f, words, w, h, col) {
 function doors(k, trim) {
   for (const s of [-1, 1]) {
     const z = v => s * v, along0 = steps(9.4, -7, 13), arm = f => 0.5 * Math.min(1, Math.max(0, 4.4 - f) / 2);
-    k.loft(along0.map(f => { const top = f > 6 ? -0.25 * (f - 6) : 0; return [[9.15, -1.5 + top], [8.72, -1.42 + top], [8.5, -1.6 + top], [8.55, -2.6], [8.75, -3.5], [8.7 - arm(f), -4.0], [8.3 - arm(f), -4.12], [8.2 - arm(f), -4.45], [8.75, -5], [8.85, -8.6]].map(([x, h]) => at(f, h, z(x))); }), (i, j) => (j < 3 ? SOFTBLACK : j < 5 ? DARK : j < 8 ? TRIM : [0.05, 0.05, 0.055]), SOFT, [6]);
+    k.loft(along0.map(f => { const top = f > 6 ? -0.25 * (f - 6) : 0; return [[9.15, -1.5 + top], [8.72, -1.42 + top], [8.5, -1.6 + top], [8.55, -2.6], [8.75, -3.5], [8.7 - arm(f), -4.0], [8.3 - arm(f), -4.12], [8.2 - arm(f), -4.45], [8.75, -5], [8.85, -8.6]].map(([x, h]) => at(f, h, z(x))); }), (i, j) => (j < 3 ? SOFTBLACK : j < 5 ? DARK : j < 8 ? TRIM : [0.05, 0.05, 0.055]), GRAIN, [6]);
     k.stitches(along0.filter(f => f < 7).map(f => at(f, -4.105, z(8.42 - arm(f)))), [0, 1, 0], trim.thread);
     const plate = { at: (r, u, o = 0) => at(3.7 + r, -2.7 + u, z(8.52 - o)), way: (r, u, o) => [r, u, -s * o], out: [0, 0, -s] };
-    k.panel(plate, softened([[2.6, 0.26], [-2.8, 0.2], [-2.8, -0.2], [2.6, -0.28]], 0.1), CARBON, { deep: 0.1, soft: 0.04 });
+    k.panel(plate, softened([[2.6, 0.26], [-2.8, 0.2], [-2.8, -0.2], [2.6, -0.28]], 0.1), CARBON, { mat: WEAVE, deep: 0.1, soft: 0.04 });
     k.tube(curve([[4.9, -2.45], [4.6, -2.36], [4.0, -2.36], [3.7, -2.45]].map(([f, h], i) => at(f, h, z(i % 3 ? 8.3 : 8.48))), 4), 0.05, SILVER, METAL); // handle
-    k.knob({ ...plate, moved: () => plate, at: (r, u, o = 0) => at(4.5 + r, -5.6 + u, z(8.75 - o)) }, 0.62, 0.02, [0.04, 0.04, 0.045], { steps: 24 }); // loudspeaker
+    const low = o => ({ at: (r, u, d = 0) => at(4.5 + r, -5.6 + u, z(8.7 - o - d)), way: plate.way, out: plate.out }); // loudspeaker
+    k.panel(low(0.03), oval(1.24, 1.24, 24), [0.09, 0.09, 0.095], { mat: MESH, deep: 0.05, soft: 0 }); k.rim(low(0.05), oval(1.36, 1.36), oval(1.22, 1.22), TRIM, { deep: 0.03, back: 0.1 });
     for (let i = 0; i < 2; i++) k.box(EYE[0] + 4.2 - i * 0.4, EYE[1] - 4.08, z(8.05), 0.3, 0.08, 0.26, [0.05, 0.05, 0.055], SOFT);
   }
 }
@@ -116,8 +120,7 @@ function shifter(k, z) {
 /** Of the SC: a knob to turn, on a plate of carbon weave that rises towards the dash. */
 function knob(k, z) {
   const plate = frame(at(4.15, -5.72, z), { lean: Math.PI / 2 - 0.2 }), w = 1.02;
-  k.panel(plate, softened([[w, 0.95], [-w, 0.95], [-w * 0.72, -0.95], [w * 0.72, -0.95]], 0.14), CARBON, { deep: 0.3, soft: 0.06 });
-  for (let i = 0; i < 13; i++) for (let j = 0; j < 12; j++) { const x = -0.88 + i * 0.138, y = -0.84 + j * 0.138; if ((i + j) % 2 && Math.abs(x + 0.06) < w * (0.84 + 0.12 * y) - 0.12) k.quad(...[[0, 0], [0.124, 0], [0.124, 0.124], [0, 0.124]].map(([a, b]) => plate.at(x + a, y + b, 0.004)), [0.125, 0.127, 0.137], SOFT, plate.out); }
+  k.panel(plate, softened([[w, 0.95], [-w, 0.95], [-w * 0.72, -0.95], [w * 0.72, -0.95]], 0.14), CARBON, { mat: WEAVE, deep: 0.3, soft: 0.06 });
   k.rim(plate.moved(0, 0.08, 0.02), oval(1.02, 1.02), oval(0.9, 0.9), SILVER, { deep: 0.06 });
   k.knob(plate.moved(0, 0.08, 0.01), 0.4, 0.3, [0.05, 0.05, 0.055], { ring: SILVER });
   k.stitches([at(5.1, -5.62, z - 1.36), at(3.2, -5.92, z - 1.36), at(1.5, -5.96, z - 1.36)], [0, 1, 0], RED);
@@ -126,24 +129,18 @@ function knob(k, z) {
 
 function middle(k, trim) { // the console with the shifter and the handbrake, and the floor
   const z = -0.05, row = (f, h, w) => [[-w - 0.08, -8.8], [-w, h - 0.45], [-w + 0.1, h - 0.06], [-w + 0.26, h], [w - 0.26, h], [w - 0.1, h - 0.06], [w, h - 0.45], [w + 0.08, -8.8]].map(([x, y]) => at(f, y, z + x));
-  k.loft([row(7.0, -5.1, 1.66), row(6.2, -5.32, 1.62), row(5.2, -5.75, 1.55), row(3.6, -6.0, 1.5), row(1.4, -6.05, 1.5), row(1.15, -5.4, 1.45), row(-2.4, -5.35, 1.45)], (i, j) => (j > 2 && j < 5 && i < 5 ? DARK : TRIM));
+  k.loft([row(7.0, -5.1, 1.66), row(6.2, -5.32, 1.62), row(5.2, -5.75, 1.55), row(3.6, -6.0, 1.5), row(1.4, -6.05, 1.5), row(1.15, -5.4, 1.45), row(-2.4, -5.35, 1.45)], (i, j) => (j > 2 && j < 5 && i < 5 ? DARK : TRIM), GRAIN);
   k.stitches([at(1.0, -5.38, z - 1.1), at(-2.3, -5.33, z - 1.1)], [0, 1, 0], trim.thread);
   const top = frame(at(3.3, -5.99, z), { lean: Math.PI / 2 });
-  k.panel(top, rounded(2.45, 3.7, 0.2), CARBON, { deep: 0.1, soft: 0.05 });
-  for (const u of [-1.15, -0.3]) k.rim(top.moved(0.6, u, 0.04), oval(0.84, 0.84), oval(0.72, 0.72), SILVER, { deep: 0.4 }); // cup holders
+  k.panel(top, rounded(2.45, 3.7, 0.2), CARBON, { mat: WEAVE, deep: 0.1, soft: 0.05 });
+  for (const u of trim.sc ? [-1.42, -0.58] : [-1.15, -0.3]) { const cup = top.moved(trim.sc ? 0 : 0.6, u, 0.02); k.panel(cup, oval(0.72, 0.72), [0.02, 0.02, 0.022], { deep: 0, soft: 0 }); k.rim(cup.moved(0, 0, 0.05), oval(0.86, 0.86), oval(0.72, 0.72), SILVER, { mat: METAL, deep: 0.05, out: 0.02 }); } // cup holders
   (trim.sc ? knob : shifter)(k, z);
-  k.quad(at(9, -8.7, -9), at(9, -8.7, 9), at(-6, -8.7, 9), at(-6, -8.7, -9), [0.04, 0.04, 0.045], SOFT, [0, 1, 0]);
-  k.quad(at(8.8, -8.8, -9), at(8.8, -8.8, 9), at(8.3, -6.4, 9), at(8.3, -6.4, -9), [0.03, 0.03, 0.035], SOFT, [-1, 0, 0]);
+  k.quad(at(9, -8.7, -9), at(9, -8.7, 9), at(-6, -8.7, 9), at(-6, -8.7, -9), [0.1, 0.1, 0.105], RUG, [0, 1, 0]);
+  k.quad(at(8.8, -8.8, -9), at(8.8, -8.8, 9), at(8.3, -6.4, 9), at(8.3, -6.4, -9), [0.1, 0.1, 0.105], RUG, [-1, 0, 0]);
   for (const [dz, w] of [[-0.95, 0.42], [-0.1, 0.5], [0.85, 0.34]].slice(trim.sc ? 1 : 0)) k.panel(frame(at(7.7, -7.3, EYE[2] + dz), { lean: 0.5 }), rounded(w, 0.75, 0.08), SILVER, { deep: 0.08, soft: 0.03 }); // pedals, with a clutch for the six-speed
 }
 
-function seat(k, trim) { // the passenger's, black with dark blue sides
-  const z = 3.75, bolster = j => (j < 2 || j > 4 ? trim.sides : DARK), shape = (w, b) => [[-w - 0.2, b * 0.8], [-w * 0.8, b], [-w * 0.58, 0.06], [0, 0], [w * 0.58, 0.06], [w * 0.8, b], [w + 0.2, b * 0.8]];
-  k.loft([[3.4, -7.1, 2.1, 0.15], [3.1, -6.6, 2.1, 0.45], [0.8, -6.75, 2.15, 0.75], [-0.9, -6.6, 2.1, 0.95]].map(([f, h, w, b]) => shape(w, b).map(([x, y]) => at(f, h + y, z + x))), (i, j) => bolster(j));
-  k.loft([[-0.8, -6.6, 2.15, 1.0], [-1.3, -4.8, 2.25, 1.1], [-1.85, -2.6, 2.1, 0.75], [-2.1, -1.5, 1.35, 0.2], [-2.2, -0.45, 1.1, 0.12]].map(([f, h, w, b]) => shape(w, b).map(([x, o]) => at(f + o, h, z + x))), (i, j) => (i > 2 ? DARK : bolster(j)));
-  if (trim.sc) for (const x of [-0.16, 0.16]) k.tube([[3.1, -6.58], [1.9, -6.69], [0.8, -6.73], [-0.7, -6.58], [-0.8, -6.5], [-1.3, -4.8], [-1.85, -2.6], [-2.05, -1.7]].map(([f, h]) => at(f + 0.02, h + 0.02, z + x)), 0.022, TEAL, SOFT);
-  if (trim.sc) k.quad(at(-2.3, -1.2, 6.0), at(-2.2, -1.2, 6.55), at(-1.2, -7, 6.55), at(-1.3, -7, 6.0), TEAL, SOFT, [1, 0, 0]); // the belts are green too
-}
+const seat = (k, trim) => recaro(k, at(-1, -6.5, 3.85), trim.recaro, { size: 0.95, inboard: -1, fine: true }); // the passenger's
 
 /** In its own coordinates: the middle at 0, the driver on the side of -x. */
 function wheel(trim) {
@@ -177,5 +174,6 @@ const inside = trim => ({
   cab() { const k = new Kit(); for (const part of [dash, screens, stack, sides, doors, pillars, above, middle, seat]) part(k, trim); return k.a; },
   dash() { const k = new Kit(); for (const part of [dash, screens, stack, sides, middle]) part(k, trim); return k.a; }, // what outside.js needs of it
   wheel: () => wheel(trim),
+  chairs(k) { for (const s of [-1, 1]) recaro(k, at(-1, -6.5, s * 3.85), trim.recaro, { size: 0.95, inboard: -s }); }, // both front seats, for outside.js
 });
 export const darkHorse = inside(HORSE), darkHorseSC = inside(SC);
