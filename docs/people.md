@@ -39,7 +39,9 @@ Check out only the folders named in `cast.py` and `Assets/Animations`: the whole
 - Near are at most 5 people in the finest level, 24 in the second and 50 in the third, half of that on a phone, and whoever is ahead of the camera comes first. The rest of a stand are pictures.
 - On mountain roads there are no pictures, because the draw is not to be had there (Irohazaka downhill is close to its limit of 230).
 - Faces: eyes look at the car, they blink, talk, smile and shout (`FACE` in `shape.py`, `what` in `shader.js`).
-- Rain: about three of ten grown-ups have an umbrella (`brolly`); in dry weather the same people do something else.
+- Rain: about three of ten grown-ups have an umbrella (`brolly`); in dry weather the same people do something else. Sunglasses come off in rain and at night (`held` 7).
+- Clothes: two out of three wear black, grey, navy or white, as on photos of real stands (`TOPS`); at Zandvoort most are in orange.
+- Nobody stands beside someone who looks the same (`company()` in `people.js`, also after the crowd has been dressed like the few of the pictures in `detail.js`).
 - A new movement: a line in `moves.py`, what it holds in `HOLDS`, and a place in `DOES` in `crowd.js`.
 
 After a change: `node --test app/test/people.test.js app/test/shader-numbers.test.js app/test/world.test.js app/test/venues.test.js`, `node tools/drive-next.mjs suzuka fair haruna`, then look at a stand from close by, by day and in rain.
