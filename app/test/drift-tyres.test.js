@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { heldInTest } from '../src/physics/grip.js';
 import { createSim } from '../src/physics/sim.js';
+import { wheelAngle } from '../src/physics/tyres-sim.js';
 import { data, seeded } from './load.js';
 
 const DT = 1 / 120, MPH = 0.22, DEG = 180 / Math.PI;
@@ -51,7 +52,7 @@ for (const car of REAR) {
     assert.ok(little.wheels < 5 && more.wheels < 16, `wheels at ${little.wheels} and ${more.wheels} degrees`); // the counter-steer help once made 18 and 49 of them
     assert.ok(little.turned > 5 && little.turned < 22, `5% turned it ${little.turned} degrees`);
     assert.ok(more.turned > 1.5 * little.turned && full.turned > more.turned, `turned ${little.turned}, ${more.turned} and ${full.turned} degrees`);
-    assert.ok(full.wheels > 60 && full.turned > 45, `full steering: wheels ${full.wheels}, turned ${full.turned}`);
+    assert.ok(full.wheels > 45 && full.turned > 90, `full steering: wheels ${full.wheels}, turned ${full.turned}`); // all 65 degrees until it slid too far round: once the car slides they no longer open that wide
   });
 }
 
@@ -150,4 +151,36 @@ test('on the gravel beside the road every car gets away, light ones too', () => 
     for (let t = 0; t < 8; t += DT) { Object.assign(c, { x, y }); sim.step(DT, { throttle: 1 }); }
     assert.ok(!c.on && c.sp * MPH > 20 && c.sp * MPH < 35, `${car}: ${c.sp * MPH} mph after 8 s`);
   }
+});
+
+// Adam, Dec 30: "the beams car seems to constantly spin out instead of holding a drift". 0.799 stands for 80%: a new save takes exactly 0.8 for the old default and drives with 90.
+for (const help of [0.799, 0.9]) {
+  test(`with ${Math.round(help * 100)}% counter-steer help no car spins when floored and slow, whatever the steering`, () => {
+    for (const car of REAR) for (const mph of [2, 20]) for (const steer of [0.5, 1]) {
+      let most = 0;
+      drive({ car, mph, seconds: 3.5, help, input: t => ({ throttle: 1, steer, hand: mph > 15 && t < 0.4 }), see(c) { if (c.sp * MPH > 4) most = Math.max(most, slip(c)); } });
+      assert.ok(most < 56, `${car} from ${mph} mph, steering ${steer}: ${most} degrees`); // 86 to 96 before, with the coupe
+    }
+  });
+  test(`with ${Math.round(help * 100)}% counter-steer help more steering holds a deeper slide`, () => {
+    for (const car of ['mustang', 'toyota_ae86_trueno_coupe_beams']) {
+      const [some, more, full] = [0.35, 0.6, 1].map(steer => slip(drive({ car, mph: 45, seconds: 5, help, input: t => (t < 0.8 ? { throttle: 1, steer: 1, hand: t < 0.3 } : { throttle: 1, steer }) })));
+      assert.ok(some > 22 && more > some + 3 && full > more + 3 && full < 52, `${car}: ${some}, ${more} and ${full} degrees`); // 48, 48 and 50 before
+    }
+  });
+}
+
+test('the front wheels answer the same slide alike at every speed, more the deeper and the faster it grows', () => { // Adam, Dec 30: "The help needs to be present at all speeds"
+  const lock = 65 / DEG, axles = { a: 1.2, b: 1.2 };
+  const wheels = (mph, b, { help = 0.9, faster = 0, steer = 0 } = {}) => { // in a steady bend of 0.85 g, plus this many degrees a second
+    const v = mph * 0.44704, bf = v * Math.cos(b / DEG), g = 9.81 * 0.85;
+    return wheelAngle(steer, bf, v * Math.sin(b / DEG), -g / v - faster / DEG, -g * Math.cos(b / DEG), help, lock, axles) * DEG;
+  };
+  for (const help of [0.8, 0.9]) for (const b of [20, 30, 40]) {
+    const all = [15, 25, 45, 65, 85].map(mph => wheels(mph, b, { help }));
+    assert.ok(Math.max(...all) - Math.min(...all) < 7 && Math.min(...all) > b * 0.7, `${b} degrees at ${help}: ${all}`);
+  }
+  assert.ok(wheels(45, 40) / 40 > wheels(45, 20) / 20 + 0.2, 'a deeper slide gets a larger share');
+  assert.ok(wheels(45, 30, { faster: 40 }) > wheels(45, 30) + 3, 'one that grows is caught sooner');
+  assert.ok(Math.abs(wheels(15, 35, { steer: -1 }) - wheels(15, 35)) < 15.1, 'no parking lock in a slide');
 });

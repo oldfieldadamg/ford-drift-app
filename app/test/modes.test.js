@@ -13,7 +13,7 @@ const make = save => createSim({ ...data, save, random: seeded(7), onEvent(type,
 function driftLaps(car, laps = 2, target = 36) {
   const sim = make({ opts: { time: 0 } });
   sim.start({ car, track: 'depot', mode: 'drift' });
-  const c = sim.state, T = sim.track, P = sim.params, prof = v39Prof(T), fits = 0.67 * Math.sqrt(heldInTest(c.car)), cum = trackCum(T), L = T.clen, dt = 1 / 60, out = { spins: 0, resets: 0, off: 0, drift: 0, t: 0 };
+  const c = sim.state, T = sim.track, P = sim.params, prof = v39Prof(T), fits = 0.64 * Math.sqrt(heldInTest(c.car)), cum = trackCum(T), L = T.clen, dt = 1 / 60, out = { spins: 0, resets: 0, off: 0, drift: 0, t: 0 };
   c.cd = 0;
   let s, from, pull = 0, spinning = 0, stuck = 0;
   const where = () => { // distance along the road, counted on across laps

@@ -16,6 +16,7 @@ const WOODS = [[60, 8, 2, 0.6], [160, 16, 4, 4], [600, 32, 8, 9], [1500, 64, 16,
 const HIGHLANDS = [[60, 8, 4, 1], [160, 16, 4, 5], [600, 32, 8, 12], [1500, 64, 16, 20], [4000, 128, 32, 40], [Infinity, 256, 64, 60]], HIGH_FROM = 21400; // and in the Rocky Mountains, with their cliffs
 const DISTANT_CELLS = 16, HORIZON_CELLS = 64; // and beyond 300 and 900 m
 const ROUGH_CELLS = 8; // the smallest squares of the park's ground when it is far away: 2 m
+const SLACK = [0.7, 1.2, 3, 3]; // edges of two grades that differ by less than this need no skirt: less than a pixel where they meet
 const TOP = 14, PARK_TOP = 15; // the whole square is 2 ** TOP cells wide, about 15 km; the park has cells of 25 cm and is 4 km long
 const UP = 0.3; // as high above the measured ground as the asphalt of the other tracks
 const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
@@ -132,10 +133,35 @@ export function buildMeasured(X) {
   const WHOLE = 256 * U, snap = (x, z) => [fromX + (Math.floor((x - fromX) / WHOLE) + 0.5) * WHOLE, fromZ + (Math.floor((z - fromZ) / WHOLE) + 0.5) * WHOLE]; // the largest square and all that is in its place belong to one block, in every grade: else there are holes where one grade ends and the next begins
   for (const [i, j, s] of leaves) if (s < 256) fine.add(blockOf(...snap(X_(i + s / 2), Z_(j + s / 2))));
   X.flushWide((_, x, z) => (fine.has(blockOf(x, z)) ? CLOSE : PLAIN), snap);
+  const grades = [{ corners, name: CLOSE, slack: SLACK[0] }];
   for (const [cells, name] of [[ROUGH_CELLS, ROUGH], [DISTANT_CELLS, DISTANT], [HORIZON_CELLS, HORIZON]]) {
     leaves = []; corners = new Set(); least = cells;
     visit(0, 0, 2 ** top);
     draw();
     X.flushWide((_, x, z) => (fine.has(blockOf(x, z)) ? name : null), snap);
+    grades.push({ corners, name, slack: SLACK[grades.length] });
   }
+  // Where two grades meet, their edges are not equally high, up to several metres on a cliff, and the sky came through. So the higher edge has a skirt that hangs down to the lower one.
+  const tiles = 2 ** top / 256, own = (i, j) => blockOf(...snap(X_(i * 256 + 128), Z_(j * 256 + 128)));
+  const edgeOf = (g, i0, j0, i1, j1) => { corners = grades[g].corners; const out = [[i0, j0]]; between(i0, j0, i1, j1, out); out.push([i1, j1]); return out.map(([i, j]) => [i - i0 + j - j0, high(i, j)]); }; // [along, height] of its corners
+  const heightOn = (line, at) => { let q = 1; while (line[q][0] < at) q++; const [a, h] = line[q - 1], [b, k] = line[q]; return h + (k - h) * (at - a) / (b - a); };
+  for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) grades.forEach(({ name, slack }, g) => {
+    for (let i = 0; i < tiles; i++) for (let j = 0; j < tiles; j++) {
+      if (Math.min(i + di, j + dj) < 0 || Math.max(i + di, j + dj) >= tiles) continue;
+      const mine = own(i, j), other = own(i + di, j + dj), plain = !fine.has(mine);
+      if (mine === other || plain && g) continue;
+      const beside = fine.has(other) ? grades.map((_, k) => k).filter(k => k !== g && (plain || Math.abs(k - g) === 1)) : g ? [0] : [];
+      if (!beside.length) continue;
+      const i0 = (i + (di > 0 ? 1 : 0)) * 256, j0 = (j + (dj > 0 ? 1 : 0)) * 256, ends = [i0, j0, i0 + (di ? 0 : 256), j0 + (di ? 256 : 0)], line = edgeOf(g, ...ends), others = beside.map(k => edgeOf(k, ...ends));
+      for (let q = 1; q < line.length; q++) {
+        const [a, h] = line[q - 1], [b, k] = line[q]; let drop = 0;
+        for (const o of others) for (const at of [a, b, ...o.map(p => p[0]).filter(c => c > a && c < b)]) drop = Math.max(drop, h + (k - h) * (at - a) / (b - a) - heightOn(o, at));
+        if (drop < slack) continue;
+        const [p, r] = [[a, h], [b, k]].map(([at, y]) => P(X_(i0 + (di ? 0 : at)), Z_(j0 + (di ? at : 0)), y)), [u, v] = [p, r].map(c => look(c[0], c[1], false, b - a)), low = c => P(c[0], c[1], c.h - drop);
+        const turn = (di - dj) > 0 ? t => t : t => t.reverse();
+        for (const t of [[[p, u], [r, v], [low(r), v]], [[p, u], [low(r), v], [low(p), u]]]) for (const [c, w] of turn(t)) point(c, w, 0);
+      }
+    }
+    X.flushWide((_, x, z) => (fine.has(blockOf(x, z)) ? name : PLAIN), (x, z) => snap(x - di * U, z - dj * U)); // to the block that it hangs from
+  });
 }

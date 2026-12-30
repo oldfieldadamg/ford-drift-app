@@ -1,5 +1,6 @@
 // What a silent test drive says about the car: the strip under the sliders of SETUP, with how far that is from the drive mode it started on, and the figures of a part in the SHOP.
 import { testDrive } from '../physics/test-drive.js';
+import { rowsIn } from '../physics/units.js';
 import { el } from './dom.js';
 
 const CELLS = [
@@ -7,7 +8,7 @@ const CELLS = [
   { k: 'spare', name: 'BALANCE', text: v => `${v >= 0 ? 'Nose' : 'Tail'} ${Math.abs(v).toFixed(0)}%`, step: 1, by: v => `${v.toFixed(0)}%` },
   { k: 'exit', name: 'EXIT', text: v => (v ? `${v.toFixed(1)} mph` : 'SPINS'), step: 0.1, by: v => v.toFixed(1), more: 1 },
   { k: 'lift', name: 'LIFT-OFF', text: v => `${v >= 0 ? '+' : ''}${v.toFixed(0)}%`, step: 1, by: v => `${v.toFixed(0)}%` },
-  { k: 'stop', name: 'STOP', text: v => (v ? `${v.toFixed(0)} ft` : '-'), step: 1, by: v => v.toFixed(0), more: -1 },
+  { k: 'stop', name: 'STOP', unit: 'stop', more: -1 },
   { k: 'turn', name: 'TURN-IN', text: v => `+${v.toFixed(0)}%`, step: 1, by: v => `${v.toFixed(0)}%` },
 ];
 const secs = v => (v ? `${v.toFixed(2)} s` : '-'), SLIDES = [
@@ -41,7 +42,7 @@ export function measure(tests, show) {
   }
   setTimeout(work, 120);
 }
-/** The rows of a test there, for a list of names: [{ k, name, text(value), step, by(difference), more: 1 if more is better, -1 if less is }]. */
+/** The rows of a test there, for a list of names: [{ k, name, text(value), step, by(difference), or unit: a name from rowsIn() (units.js), more: 1 if more is better, -1 if less is }]. */
 export const cellsOf = (on, names) => (on === 'drift' ? SLIDES : CELLS).filter(c => names.includes(c.k) && (c.k !== 'spare' || on === 'road'));
 /** How far b is from a, in words and arrows: '=' if the player could not tell. */
 export function apart({ k, step, by }, a, b) {
@@ -49,11 +50,11 @@ export function apart({ k, step, by }, a, b) {
   return { d: spins ? 0 : d, text: spins || !d ? '=' : `${d > 0 ? '\u25B2' : '\u25BC'} ${by(Math.abs(d))}` };
 }
 
-/** tuning: from physics/tuning.js; group: the sliders above. Returns the strip, or null where the set-up counts for nothing. */
-export function readout(tuning, group) {
+/** tuning: from physics/tuning.js; group: the sliders above. opts: the settings. Returns the strip, or null where the set-up counts for nothing. */
+export function readout(tuning, group, opts) {
   const now = tuning.test(), was = tuning.test(true);
   if (!now) return null;
-  const { on } = now, list = shown(group, on), cells = list.map(({ k, name }) => ({ value: el('b', {}, '\u2026'), by: el('small', {}, ''), k, name })), about = el('p', { hidden: open !== group }, [ABOUT[on], LAST[list.at(-1).k]?.[on], `Arrows: against ${tuning.reference}. Hold the figures to see that one\u2019s.`].filter(Boolean).join(' '));
+  const { on } = now, units = rowsIn(opts), list = shown(group, on).map(c => (c.unit ? { ...c, ...units[c.unit] } : c)), cells = list.map(({ k, name }) => ({ value: el('b', {}, '\u2026'), by: el('small', {}, ''), k, name })), about = el('p', { hidden: open !== group }, [ABOUT[on], LAST[list.at(-1).k]?.[on], `Arrows: against ${tuning.reference}. Hold the figures to see that one\u2019s.`].filter(Boolean).join(' '));
   const why = el('button.why', { key: 'why-test', 'aria-label': 'About the test drive', 'aria-expanded': String(open === group), onclick: () => { open = open === group ? null : group; about.hidden = !open; why.setAttribute('aria-expanded', String(!!open)); } });
   let held = false;
   const hold = down => () => { if (held !== down) { held = down; show(); } }, press = { onpointerdown: hold(true), onpointerup: hold(false), onpointercancel: hold(false), onpointerleave: hold(false), oncontextmenu: e => e.preventDefault() }, back = el('button.hold', { ...press, key: 'before', 'aria-label': `Hold to see ${tuning.reference}`, onblur: hold(false), onkeydown: e => { if (e.key === ' ' || e.key === 'Enter') hold(true)(); }, onkeyup: hold(false) }, 'BEFORE');

@@ -2,7 +2,7 @@
 export const HELP = {
   time: 'Drift runs on circuits. Applies to your next run.',
   roll: 'Hard sideways hits, sliding sideways off the road or landing a jump sideways can roll your car. It rights itself after it settles.',
-  csHelp: 'How much the front wheels follow a slide on their own. 0 = you catch every slide yourself. It only steers, the gas is yours. On dirt it is the same in every truck, and all of it is on from 30%. In Drift it needs the Simulation tyre model.',
+  csHelp: 'How much the front wheels follow a slide on their own, like caster on a real drift car. Your steering is added on top and sets the angle. 0 = you catch every slide yourself. It only steers, the gas is yours. On dirt it is the same in every truck, and all of it is on from 30%. In Drift it needs the Simulation tyre model.',
   sss: 'In time trial, race and drag the wheels turn less the faster you go, as a driver would do it: 35 degrees up to 20 mph, 10 degrees at 150 mph, and on dirt 28 degrees at speed. Drift does not use this switch: at speed your own steering turns the wheels up to 15 degrees there, and the rest of the lock is for following the slide.',
   line: 'In time trial and races the road shows the quickest way round. Green: full gas. Orange: get ready. Red: brake. Pink: too fast for the corner. Red starts earlier the faster you go, and follows your car, its tune and the weather.',
   ghost: 'Race a see-through replay of your best lap or stage run, per car and track. Applies to your next run.',
@@ -49,6 +49,8 @@ export const HELP = {
   musicOn: 'The same as pressing B during a run. N plays the next song.',
   musicSrc: 'The built-in songs are made live by the game. They also play when the radio cannot be reached.',
   radioShuffle: 'Off: songs play in the order of their file names.',
+  units: 'For springs, roll bars, weight, heights and stopping distance under SETUP, SHOP and Workshop. Power stays in hp and speed in mph.',
+  air: 'Everywhere under SETUP. Trucks off-road keep psi on the screen.',
   fblPost: 'Sends your driver name, car and time or score. Everybody can see them. Each version of the game starts new boards.',
   fctShare: 'A track that you save in the Track Builder also goes to Community tracks, with your driver name. Off: only when you press SHARE.',
   fps: 'During a run. FPS: pictures a second. LOW: the slowest single picture of the last 10 seconds, so 60 with a LOW of 15 means one short hang. SHARP: below 100% the game draws fewer pixels to keep up. Low Power Mode on a phone can limit it to 30.',

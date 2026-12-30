@@ -157,11 +157,12 @@ export function createStage(canvas, scenery) {
       renderer.draw(view, [0, 0, 0]);
     },
     /** Paint, stripes, wheels, tyres and ride height: of the car in use, or of one in the Workshop. */
-    dress(sim, { id, look, paint, ride, builtin, tread, extras } = sim.car) {
+    dress(sim, { id, look, paint, ride, builtin, tread, extras, stands } = sim.car) {
       const finish = WFINS[look.wFin]?.[1];
       cockpit.dress({ look, paint, finish });
-      const looks = { id, look, paint, ride, builtin, finish, tread, extras, clearGlass: sim.save.opts.clearGlass !== false };
+      const looks = { id, look, paint, ride, builtin, finish, tread, extras, stands, clearGlass: sim.save.opts.clearGlass !== false };
       car.dress(looks);
+      flex.fill(stands?.psi);
       towing.dress(shown, sim, looks);
     },
     unfold(amount) { camped = amount; if (!room) { car?.unfold(amount); towing.unfold(amount); } }, // tent and awning, 0 to 1

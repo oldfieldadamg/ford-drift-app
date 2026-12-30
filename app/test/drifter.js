@@ -21,7 +21,7 @@ function judged(T, c) {
 
 /** pace: share of the speed that the car's own tyres allow; bends are taken with the root of their grip. line: drives that of a judged run instead of the middle of the road. input.s: how far round the track the car is. */
 export function createDrifter(sim, { pace = 1, line = false } = {}) {
-  const fits = 0.67 * Math.sqrt(sim.track.dirt || sim.as48 ? 1.56 : heldInTest(sim.state.car)); // 0.9 with the 1.8 g that every car held up to 6.9, and still on dirt
+  const fits = 0.64 * Math.sqrt(sim.track.dirt || sim.as48 ? 1.56 : heldInTest(sim.state.car)); // 0.86 with the 1.8 g that every car held up to 6.9, and still on dirt. 5% less than with the counter-steer help of 6.9: that one let the car stand further across its way, which brakes, and this driver hardly lifts
   const c = sim.state, T = sim.track, way = line ? judged(T, c) : middle(sim, T, c);
   let hand = 0;
   const slipNow = () => { const ca = Math.cos(c.a), sa = Math.sin(c.a); return Math.atan2(-c.vx * sa + c.vy * ca, Math.max(c.vx * ca + c.vy * sa, 1)) * DEG; };

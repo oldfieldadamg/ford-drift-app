@@ -1,6 +1,6 @@
 // Engine, gears and launch fitted to published acceleration figures.
 import { v4pBrakeData, v4pBrakeFit } from './brakes.js';
-import { CAR, TYRES } from './car-data.js';
+import { CAR, TRACK_PACK, TYRES } from './car-data.js';
 import { V48, curCar, lookOf, upLevel, v27DriveOf, v27DriveOfDefault, v48Road } from './cars.js';
 import { vtcManual } from './gearbox.js';
 import { kitOf, tuneIn } from './parts.js';
@@ -12,7 +12,7 @@ import { clamp, lerp } from './util.js';
 export const V4PU=0.22*0.44704,V4P_MPH=0.44704,V4P_FT=0.3048;
 const V4P_SPEC={
  mustang:{n:'Ford Mustang Dark Horse SC (2026)',hp:795,kg:1934,drive:'rwd',front:53,gears:7,v1:52.5,rpm:7500,gr:[52.5,79.8,104,132.5,164.3,191.1,238.1],shift:0.06,t60:2.9,t100:6.2,q:10.8,trap:131.8,vmax:180,lim:true,
-  src:'MotorTrend test (2026, Track Pack, Cup 2 R tires): 0-60 2.9 s, 1/4 mile 10.8 s @ 131.8 mph, 4,263 lb. Car and Driver: 3.0 s, 10.8 s @ 134 mph, 180 mph limiter.'},
+  src:'MotorTrend test (2026, Track Pack, Cup 2 R tires): 0-60 2.9 s, 1/4 mile 10.8 s @ 131.8 mph. 4,110 lb: Ford. Car and Driver: 3.0 s, 10.8 s @ 134 mph, 180 mph limiter.'},
  chevrolet_corvette_c8:{n:'Chevrolet Corvette C8 Stingray Z51 (2020)',hp:495,kg:1655,drive:'rwd',front:40,gears:8,v1:35,rpm:6500,gr:[35,57.8,83.4,107.1,132.1,164.1,192,221.2],shift:0.06,t60:2.8,q:11.2,trap:122,vmax:194,
   src:'Car and Driver test: 0-60 2.8 s, 1/4 mile 11.2 s @ 122 mph. 495 hp, 3,649 lb, 194 mph (Chevrolet).'},
  ford_gt_2017:{n:'Ford GT (2017)',hp:647,kg:1474,drive:'rwd',front:42,gears:7,v1:52,rpm:7000,gr:[52,73.1,98.3,124.2,155.5,190.7,232.1],shift:0.06,t60:3.0,q:10.8,trap:134,vmax:216,
@@ -34,12 +34,14 @@ const V4P_SPEC={
 };
 const V4P_GEAR={bmw_525i_e34_1990:{rpm:6500},nissan_silvia_s13_1992:{rpm:7500},toyota_ae86_trueno_coupe_beams:{rpm:7700},
  porsche_911_gt3rs_992_2023:{rpm:9000,gr:[46,72.5,100.3,128.7,155.4,179.7,205.4]},
- ford_mustang_gtd_2025:{rpm:7500},ford_mustang_mach1_2021:{rpm:7500},ford_shelby_gt500_2020:{rpm:7500},porsche_911_turbo_s_2021:{rpm:7200},ford_bronco_4dr_2022:{rpm:5800,gr:[28.8,45.3,63,76.5,89,106.1,135.3,158.4,196.3,212.7]},cartoon_sports_car_orig:{rpm:7000}
+ ford_mustang_gtd_2025:{rpm:7500},ford_mustang_mach1_2021:{rpm:7500},ford_mustang_dark_horse_2024:{rpm:7500},ford_shelby_gt500_2020:{rpm:7500},porsche_911_turbo_s_2021:{rpm:7200},ford_bronco_4dr_2022:{rpm:5800,gr:[28.8,45.3,63,76.5,89,106.1,135.3,158.4,196.3,212.7]},cartoon_sports_car_orig:{rpm:7000}
 };
 /** What v4.8 had wrong, from the makers' data sheets (docs/vehicle-specs.md): gear ratios, final drive and height of the driven tyre in mm. A rolling tyre is 3% lower than a standing one is tall (305/30R20: 27.2 in, 764 turns a mile). Its recordings keep the old speeds. */
-const RATIOS={toyota_ae86_trueno_coupe_beams:[4.3,590,[3.874,2.175,1.484,1.223,1,0.869]],nissan_silvia_s13_1992:[4.083,627,[3.321,1.902,1.308,1,0.759]],bmw_525i_e34_1990:[3.23,648,[4.2,2.49,1.66,1.24,1]],porsche_911_turbo_s_2021:[3.02,722,[4.89,3.17,2.15,1.56,1.18,0.94,0.76,0.61]],mustang:[3.73,691,[3.14,2.05,1.43,1.1,0.86,0.68,0.56]],ford_mustang_mach1_2021:[3.73,703,[3.25,2.23,1.61,1.24,1,0.63]],ford_shelby_gt500_2020:[3.73,697,[3.14,2.05,1.43,1.1,0.86,0.68,0.56]],ford_gt_2017:[3.667,703,[3.397,2.186,1.626,1.285,1.029,0.839,0.634]],ford_gt40_1968:[3.44,692,[2.23,1.53,1.21,1,0.81]],chevrolet_corvette_c8:[5.17,691,[2.91,1.76,1.22,0.88,0.65,0.51,0.4,0.33]]};
+const RATIOS={toyota_ae86_trueno_coupe_beams:[4.3,590,[3.874,2.175,1.484,1.223,1,0.869]],nissan_silvia_s13_1992:[4.083,627,[3.321,1.902,1.308,1,0.759]],bmw_525i_e34_1990:[3.23,648,[4.2,2.49,1.66,1.24,1]],porsche_911_turbo_s_2021:[3.02,722,[4.89,3.17,2.15,1.56,1.18,0.94,0.76,0.61]],mustang:[3.73,697,[3.14,2.05,1.43,1.1,0.86,0.68,0.56]],ford_mustang_dark_horse_2024:[3.73,672,[3.25,2.23,1.61,1.24,1,0.63]],ford_mustang_mach1_2021:[3.73,703,[3.25,2.23,1.61,1.24,1,0.63]],ford_shelby_gt500_2020:[3.73,697,[3.14,2.05,1.43,1.1,0.86,0.68,0.56]],ford_gt_2017:[3.667,703,[3.397,2.186,1.626,1.285,1.029,0.839,0.634]],ford_gt40_1968:[3.44,692,[2.23,1.53,1.21,1,0.81]],chevrolet_corvette_c8:[5.17,691,[2.91,1.76,1.22,0.88,0.65,0.51,0.4,0.33]]};
 const NEWER={f150_raptor_r:720}; // hp of the 2024 truck. Its tests are those of the 700 hp truck of 2023, so the fit is that one's, and the 20 hp come on top
-function v4pTrue(id,sp){if(NEWER[id])return {...sp,hp:NEWER[id],tested:sp.hp};const r=RATIOS[id];if(!r)return sp;const [final,d,gears]=r,gr=gears.map(g=>sp.rpm/60*Math.PI*d*0.97/1000/(g*final)/V4P_MPH);return {...sp,gr,gears:gr.length,v1:gr[0]};}
+/** The published weight of a car of the game, kg, and how much of it stands on the front wheels, %: { mass, front }. Up to 6.9 the times counted with it, but the tyres with v4.8's own numbers: 36 kg more in the Mustang Dark Horse SC, 89 less in the Ford GT, 20 in the AE86, 57 in the Raptor R and 32 more in the F1 car. */
+export const realWeight=id=>V4P_SPEC[id]&&{mass:TRACK_PACK[id]||V4P_SPEC[id].kg,front:V4P_SPEC[id].front};
+function v4pTrue(id,sp){if(NEWER[id])return {...sp,hp:NEWER[id],tested:sp.hp};if(TRACK_PACK[id])sp={...sp,kg:TRACK_PACK[id]};const r=RATIOS[id];if(!r)return sp;const [final,d,gears]=r,gr=gears.map(g=>sp.rpm/60*Math.PI*d*0.97/1000/(g*final)/V4P_MPH);return {...sp,gr,gears:gr.length,v1:gr[0]};}
 export const V4P_TPL={
  economy:{n:'Economy car',rpm:6500,hp:150,kg:1300,drive:'fwd',front:61,gears:6,v1:33,shift:0.2,t60:7.8,q:15.9,vmax:125,lim:true,cda:0.65,d:'About 150 hp: 0-60 in 7.8 s, 1/4 mile in 15.9 s'},
  sports:{n:'Sports car',rpm:7000,hp:450,kg:1600,drive:'rwd',front:52,gears:8,v1:45,shift:0.1,t60:4.0,q:12.3,vmax:165,d:'About 450 hp: 0-60 in 4.0 s, 1/4 mile in 12.3 s'},

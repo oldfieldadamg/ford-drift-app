@@ -20,13 +20,13 @@ export async function fillShelves(save) {
 
 /** What can be set on every car: tyre pressures, and what is the driver's own (steering, handbrake, help in slides). */
 const ALWAYS = ['psiF', 'psiR', 'steerRate', 'yawResp', 'hbGrip', 'stability', 'awdF'];
-/** What the maker built to be set. Camber: the suspension arms of these cars have shims or eccentric bolts. A formula car is all settings. */
+/** What the maker built to be set. Camber and caster: the suspension arms of these cars have shims or eccentric bolts. A formula car is all settings. */
 const BUILT = {
-  ford_mustang_gtd_2025: ['camF', 'camR'], ford_gt_2017: ['camF', 'camR'], chevrolet_corvette_c8: ['camF', 'camR'],
+  ford_mustang_gtd_2025: ['camF', 'camR', 'cast'], ford_gt_2017: ['camF', 'camR', 'cast'], chevrolet_corvette_c8: ['camF', 'camR', 'cast'],
   porsche_911_turbo_s_2021: ['camF', 'camR'],
   ford_shelby_gt500_2020: ['camF'], // the Track Pack's strut mounts turn
-  ford_gt40_1968: ['camF', 'camR', 'dmpF', 'dmpR', 'bbias'], // a race car: rod ends, Koni shocks and a balance bar
-  porsche_911_gt3rs_992_2023: ['camF', 'camR', 'dmpF', 'dmpR', 'lockP', 'lockC'], // shocks and differential on the steering wheel
+  ford_gt40_1968: ['camF', 'camR', 'cast', 'dmpF', 'dmpR', 'bbias'], // a race car: rod ends, Koni shocks and a balance bar
+  porsche_911_gt3rs_992_2023: ['camF', 'camR', 'cast', 'dmpF', 'dmpR', 'lockP', 'lockC'], // shocks and differential on the steering wheel
   get redbull_rb22_2026() { return [...SETUP_KEYS, 'ride', 'bbias']; }, // read later: the modules of the physics import each other
 };
 /** Nothing fitted. */
@@ -50,7 +50,7 @@ export function kitOf(sim, car) {
     kit.diff = p.diff || kit.diff;
     kit.tread = p.tread || kit.tread;
     kit.opens.push(...(p.opens || []));
-    Object.assign(kit.range, p.range);
+    for (const [k, [min, max]] of Object.entries(p.range || {})) { const was = kit.range[k] || [min, max]; kit.range[k] = [Math.min(min, was[0]), Math.max(max, was[1])]; } // of two parts that set the same, the one that goes further
   }
   return kit;
 }

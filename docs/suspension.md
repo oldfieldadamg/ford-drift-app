@@ -46,13 +46,13 @@ Ride height and softness no longer add or take grip on asphalt outside Drift (`o
 
 A check against a third source: Tire Rack found the best hot pressures between 30 and 40 psi, mostly 34 to 36, with very small differences in the middle.
 
-Pressures on the door: Dark Horse 33 and Ford GT 30 (tirepressure.com), Mach 1 33 and Corvette 30 (owners), RB22 28 in front and 26 behind (Pirelli's minimum for Silverstone 2026), Raptor R 38 and Bronco 39 as in `tyre-pressure.js`. **Estimates:** GTD 33, GT3 RS and cartoon car 33 and 38, AE86 26, own cars 33, own trucks 38.
+Pressures: the cold ones on each car's door, see "Factory figures" below. **Estimates:** cartoon car 33 and 38, own cars 33, own trucks 38.
 
 **The strip under the sliders** (`physics/test-drive.js`, `ui/test-drive.js`): the same driving model does a silent test on flat, dry asphalt after each change, in four parts so that a phone's finger never waits. Corner: the pull in a steady bend at 60 mph. Balance: how much more grip the back has than the front. Exit: speed after two seconds of full gas out of a bend at 45 mph. Lift-off: how much quicker the car turns for a moment off the gas. Stop: from 60 mph. The arrows compare with the drive mode in use. It takes 25 to 170 ms in all on a cloud computer; not measured on a phone.
 
 What it says about the Mustang in Sport / Track: 1.32 g, nose 13%, 58.6 mph, +17%, 87 ft. A front bar from nothing to double moves that evenly: from 1.41 to 1.28 g, nose 8 to 16%, exit 47 to 61 mph, because the inner rear wheel stays on the ground when the front carries the lean. 45 psi all round: 1.24 g and 90 ft. An AE86 with a rear bar far too stiff spins.
 
-Our own choices here: how far the sliders go (pressure 65 to 140% of the door's, springs half to double, bars from none to double the larger one, preload to 200 lb-ft); one tyre's coefficients for all cars; no heat and no wear, so pressure is always the warm one; softer springs do not make the car ride lower.
+Our own choices here: how far the sliders go (pressure 6 to 60 psi since Dec 30, springs half to double, bars from none to double the larger one, preload to 200 lb-ft); one tyre's coefficients for all cars; no heat and no wear, so pressure is always the warm one; softer springs do not make the car ride lower.
 
 ## Step 3: camber and shocks (Dec 27)
 
@@ -68,7 +68,7 @@ New sliders on asphalt outside Drift: camber (Tyres) and shocks (Springs), for e
 | Braking and launch | next to nothing: 0.25% at 3 degrees, from the uneven load across the tread | worked out with the load rule of step 1; the published tyres have 0 to 0.00002 there (PDX3) |
 | Stiff rear axles | AE86, Raptor R, Bronco and own trucks have no rear camber, and body lean does not tip those wheels | how these axles are built |
 
-Camber as it comes: Dark Horse -1.2 and -1.1 (an owner quoting Ford: -1.21 and -1.14 for the street, -2.25 and -1.5 for the track), Mach 1 -1 in front (Ford's supplement, quoted by owners), GT3 RS -1.5 (a printout of the one before, on a forum), RB22 -2.7 and -1.5 (Pirelli's limits for Silverstone 2026: -2.75 and -1.5). **Estimates:** Mach 1 behind, GTD, Ford GT, Corvette, AE86, cartoon car, trucks and own cars (street cars have 0.5 to 1 in front and 1 to 2 behind).
+Camber as it comes: see "Factory figures" below. **Estimates:** GTD, Ford GT, 911 Turbo S, cartoon car and own cars (street cars have 0.5 to 1 in front and 1 to 2 behind).
 
 **Shocks**: 35% of what stops all swinging on the car's own springs, as in step 1, now for each axle. They stay the same when the springs change, so stiffer springs need firmer ones. They work
 
@@ -78,7 +78,38 @@ Camber as it comes: Dark Horse -1.2 and -1.1 (an owner quoting Ford: -1.21 and -
 
 **Results.** Simulated laps of stock cars against step 2: handling course and Suzuka within 0.2%, mountain roads (Haruna, Irohazaka up and down; Mustang, GT3 RS, RB22) within 1.1%. The Mustang on the handling course: 53.05 s; camber -3 all round 52.83, none 53.26; shocks at 90% 53.00, at 10% 53.19. On Haruna springs twice as stiff or 30% softer change its 4:23.6 by under 0.2 s.
 
-Not in the model: tyre heat and wear, which are the real price of much camber; caster, toe, bump and rebound apart; roughness of the asphalt (worked out: on a good road it changes grip by less than 0.1%).
+Not in the model: tyre heat and wear, which are the real price of much camber; toe, bump and rebound apart; roughness of the asphalt (worked out: on a good road it changes grip by less than 0.1%).
+
+## Caster, more camber, more pressure (Dec 30)
+
+Adam: "Add caster adjustment to suspension, greater camber adjustment and greater tire pressure ranges. Study other games to see what they do".
+
+| | Tire pressure | Camber | Caster | Source |
+|---|---|---|---|---|
+| Gran Turismo 7 | no setting found | 0 to 6.0 degrees inwards | no setting found | [GTPlanet](https://www.gtplanet.net/forum/threads/camber-and-damping-not-making-much-difference.428904/) |
+| Forza Horizon 5 | 15 to 55 psi (from memory, no page confirms it) | 5 degrees either way (memory) | 1 to 7 degrees (memory) | what players set: 30 to 34 psi, camber -1.5 to -1.8, caster 6 to 7 for races ([simracingsetup](https://simracingsetup.com/forza/forza-horizon-5-tuning-ultimate-guide/)); drift -5 in front, caster 7, 28 to 32 psi in front and 25 behind ([drifted.com](https://www.drifted.com/forza-horizon-5-drift-tune/)) |
+| Assetto Corsa | each car its own; the grip falls 0.05 to 0.8% for a psi off the best | each car its own; drift about -6.5 in front, 0 to +0.5 behind | in few cars, else fixed | [drift tuning](https://assetto-drift-tuning.pages.dev/), [tyres.ini](https://www.overtake.gg/threads/tyres-once-again.134721/) |
+| iRacing | as the real car | as the real car | as the real car, never negative | [IR18 manual](https://s100.iracing.com/wp-content/uploads/2026/01/Dallara-IR18-V3.pdf), [what caster does](https://learnsetup.gitbook.io/learn-car-setup-for-iracing/setup-changes/caster) |
+| Real drift cars | 28 to 32 psi, up to 50 behind in a slow AE86 ([MotoIQ](https://motoiq.com/basic-drift-chassis-setup-part-2/6)); a champion's rear tires at 6 ([Tire Technology](https://www.tiretechnologyinternational.com/features/feature-drifting-tire-technology.html)) | -4 to -7 in front, +0.5 to +1 behind ([Suspension Secrets](https://suspensionsecrets.co.uk/drift-car-set-up)) | about 7, at most 9 ([MotoIQ](https://motoiq.com/basic-drift-chassis-setup-part-3/2)); 5 to 12 (Suspension Secrets) | |
+| **Ours up to 6.9** | 65 to 140% of the door's | -4 to 1 | none | |
+| **Ours now** | **6 to 60 psi** | **-10 to 5** in Free build; with adjustable arms -8 to 1 in front, -5 to 2 behind | **0 to 12** | |
+
+Pressure is open on every car. Caster and the wide camber need "Adjustable arms" from the SHOP (trucks have none), Free build, or a car that is built to be set (`BUILT` in `parts.js`). The five simple settings keep the old camber range (`easy`).
+
+**What caster does** (`CASTER`, `steered()`, `follows()`):
+
+1. *It leans the wheels when they are steered.* With C0 the camber straight ahead, T the caster, K how far the steering axis tips inwards and S the steering, camber C follows from sin C = (cos C0 - cos C cos T) tan S - cos C sin T tan K + sin C0 (Hunter's [caster paper](https://rennlist.com/forums/attachments/928-forum/1317404d1602722988-home-diy-alignment-master-thread-hunter-caster-white-paper.pdf)). For small angles: outer wheel C0 + K (1 - cos S) - T sin S, inner wheel the other way round. So in a bend caster tips the outer wheel into it. In a slide, with the wheels turned the other way, it takes camber off the leading wheel: with -6 degrees of camber and 7 of caster that wheel stands flat at about three quarters of the lock, just what the drift guides aim for.
+2. *It makes the front wheels follow a slide.* Self-aligning torque = (mechanical + pneumatic trail) x cos T x side force ([Wikipedia](https://en.wikipedia.org/wiki/Self_aligning_torque)), mechanical trail = wheel radius x sin T. The counter-steer help in Drift is that torque with a driver's hands on the wheel; its share h becomes h t / (h t + 1 - h), t: the trail against that of the car as it comes. More caster holds a slide at a smaller angle: floored with a third of the steering at 45 mph and 90% help the Mustang holds 38 degrees at caster 0, 32 as it comes (7.1), 30 at 12. The AE86 comes with only 2.75: 32 at 0, 28 as it comes, at 12 it nearly straightens (10). With full steering the difference is 5 degrees at most, because the help beyond 25 degrees ("Counter-steer help in Drift", below) holds the car whatever the caster.
+
+**The wide ends.** The tires were measured within 15% of their usual pressure and at a few degrees of camber. Followed further, the parabolas would leave no grip at all. So beyond half the best pressure, and beyond 8 degrees of lean, the loss goes on in a straight line; leaning out costs as much for each degree as leaning in gives at first, without a turning point. Past about 10 degrees the other edge of the tread is off the ground and the rest carries it all (`edge()`). What it says, front axle of the Mustang in a bend: camber -3 +1.2%, -5 +1.4%, -10 -2.7%, +5 -6.6%; 6 psi -10%, 45 psi -3%, 60 psi -16%. An AE86 at 60 psi, twice its own, loses about 30%.
+
+**Seen on the car.** The wheels lean by their camber and turn about the tipped axis (`render/car.js`), tires bulge and the car sits lower by the pressure set (`render/flex.js`).
+
+**A car as it comes is unchanged**: every formula here is measured against its own camber, caster and pressure, and gives exactly 1 there (`alignment.test.js`).
+
+**Our own choices:** where the losses turn into straight lines; best at 4 degrees, as before; steering axis tipped in by 12 degrees, wheel radius 0.33 m and 2 cm of the tire's own trail for all cars; 6 degrees of caster where nothing is known; price and range of the arms. **Not in the model:** toe; caster lifting one front corner and lowering the other (worked out: under 3% of a wheel's load); heavier steering, which a phone cannot pass on; heat and wear.
+
+**Units** (`physics/units.js`): the set-up reads metric (N/mm, Nm per degree, mm, kg), US units with the setting "Units", in SETTINGS, Game and in SETUP, Mode (Adam, Dec 30: "have it all metric with the option of switching to standard units. Psi default"). Tires stay in psi either way, or in bar with "Tire pressure". Only the text changes: tunes, parts and the driving model keep the units they have. Speed stays in mph and power in hp.
 
 ## Step 4: Drift and dirt (Dec 27)
 
@@ -108,13 +139,33 @@ On dirt there are no sliders for pressure and camber: no published figures for l
 
 ## Our own choices in step 1, not measured
 
-- Bounce rates and lean of each car (`SETUP`): no published figures were found, so they lie in the ranges above. Trucks 5 to 5.5 degrees, the AE86 3.3.
+- Lean of each car (`SETUP`), and the bounce rates that "Factory figures" does not name: they lie in the ranges above. Trucks 5 to 5.5 degrees, the AE86 3.3.
 - Shares and preload in `DIFFS`, but for the Torsen's.
 - The game gives 25% more grip in bends than the tests (`GRIP`, Adam's choice for 5.3). Cars lean as at the pull of their test (`asTested`): otherwise the Mustang would corner with its inner front wheel almost in the air, where no bar, spring or weight changes anything on that axle.
 - Downforce does not count as load that costs grip, because the figures it comes from do not say.
 - Front-wheel drive carries 10% less of the lean in front, or its inner wheel would spin.
 - Rear tyres still hold up to 20% more (`ROAD.rear`), which mutes tuning at the back.
 - Opponents use the simple limit without any of this, but for camber, crests and slopes of the road.
+
+## Factory figures
+
+Adam, Dec 30, 2026: "Make sure all vehicles are set to factory specifications". `SETUP` in `chassis.js` has what each car leaves the factory with. The published figure beside each of ours, its source, and which are estimates: `app/data/real-cars.json`, written out in `docs/vehicle-specs.md`. `vehicle-specs.test.js` fails when a car moves away from them.
+
+**Springs.** A maker says how stiff the spring is, k. The wheel has the longer lever: when it moves 1 mm the spring moves r mm, so at the wheel it is k r^2, and an axle that carries m kg bobs f = sqrt(2 k r^2 / m) / 2 pi times a second.
+
+| Car | Spring, front and back, N/mm | r | At the wheel, N/mm | Bounce, up to 6.9 and now |
+|---|---|---|---|---|
+| Mach 1 | 34, 115 (Ford) | 0.96, 0.49 (track drivers) | 31, 28 | 1.50, 1.65; 1.31, 1.31 |
+| Dark Horse, Handling Package | 37, 130 ([The Drive](https://www.mustang7g.com/forums/threads/handling-pack-mistake.160937/post-3417898), quoted by an owner) | the Mach 1's | 34, 31 | new car; 1.35, 1.37 |
+| Shelby GT500, Track Pack | 44, 160 (Ford) | the same | 41, 38 | 1.40, 1.65; 1.39, 1.53 |
+| AE86, both | 18.6, 21.6 (aeu86.org) | 0.95 (estimate), 1 on the axle | 17, 22 | 1.30, 1.40; 1.30, 1.55 |
+| 911 GT3 RS | 140 to 160, 182 to 215 (SP Motorsports) | 0.75, 0.8 (estimates) | 84, 127 | 2.10, 2.30; 2.70, 2.70 |
+
+The RS before it had 100 and 160 N/mm, the front one on a strut (r near 0.95), which gives 90 N/mm at the wheel: so the estimate for the front is about right. It leans 0.75 degrees for each g now, because less would leave nothing for its roll bars. The Dark Horse SC has no published figure; it is a little stiffer than the GT500 now, no longer by a fifth. Corvette: owners name 39.5 and 46 N/mm, but nobody how far those springs move, so its bounce is still an estimate, as are GTD, Ford GT, GT40, 911 Turbo S, BMW, Silvia, the trucks and the F1 car. The give of tyres and rubber bushes is left out.
+
+**Weight.** The tyres, springs and brakes now carry the published weight (`realWeight()` in `drivetrain.js`). Up to 6.9 only the times counted with it, and the driving used v4.8's own numbers: Dark Horse SC 1,900 kg for 1,864 (with the Track Pack, Ford), Ford GT 1,385 (without fluids) for 1,474, AE86 950 for 970, Raptor R 2,700 for 2,757, F1 car 800 for 768.
+
+**Alignment and pressure.** Because a car as it comes keeps its published grip, other stock values change what the sliders start from and how much each step does, not how the car corners untouched. Toe-in is listed in the specs, but the game has no toe. The AE86 hatch wears its factory 185/60R14 on 5.5 inch rims, up to 6.9 our own 195/60R14 on 7. The BEAMS coupe keeps the wheels of Adam's model, and the engine, gearbox and final drive Adam chose.
 
 ## Grip in Drift
 
@@ -132,7 +183,7 @@ A drift car measured on the track: up to 1.3 g in a slide and about 1 g for much
 
 | Car | Skidpad test, g | Slide 6.9, g | Slide now, g | Stop 6.9, ft | Stop now, ft | 0-60 6.9, s | 0-60 now, s |
 |---|---|---|---|---|---|---|---|
-| Mustang Dark Horse | 1.11 | 1.68 | 1.03 | 89 | 92 | 4.7 | 4.1 |
+| Mustang Dark Horse SC | 1.11 | 1.68 | 1.03 | 89 | 92 | 4.7 | 4.1 |
 | BMW 525i | 0.8 | 1.88 | 0.74 | 96 | 133 | 6.9 | 7.5 |
 | Cartoon car | 1 | 1.68 | 0.87 | 90 | 100 | 4.6 | 4.5 |
 | Corvette C8 | 1.03 | 1.71 | 0.97 | 101 | 118 | 4.2 | 4.4 |
@@ -168,7 +219,48 @@ The two trucks and the 911 Turbo S drive all four wheels and hold 9 to 17 degree
 - The front tyres had 22% more grip than the rear ones, to help the slide. Without it stops come out as published, and every car still holds 35 degrees.
 - Dirt is not changed: there Drift has the grip of dirt (`dirt.js`).
 - Tyres of the SHOP now count in Drift too, so do wings.
-- Kept, and not from physics: the counter-steer help, what slows a car's turning past 45 degrees, and the push back beyond 65.
+- Kept, and not from physics: what slows a car's turning past 45 degrees, and the push back beyond 65 (`calmed()`). The counter-steer help has its own section, next.
+
+## Counter-steer help in Drift (Dec 30)
+
+Adam, on 6.9 at 80 and 90% help: "the beams car seems to constantly spin out instead of holding a drift", and how it should be: "The help needs to be present at all speeds - since it's helping simulate the self centering of caster, really the player needs to be sort of introducing error into the self steering which will help guide the car and or modulate angle and proximity if we think of it as a closed loop control".
+
+**What it stands for.** Caster turns the front wheels of a drifting car by themselves to where the car really goes. MotoIQ's [drift set-up guide](https://motoiq.com/basic-drift-chassis-setup-part-3/2) says caster "really helps a drift car by making it self-steer better": let go of the wheel, and "the car will counter faster than if you were steering it yourself". Stanford's drifting DeLorean does the same job in a computer, "using the yaw acceleration to stabilize sideslip" ([Goh, Goel and Gerdes](https://ddl.stanford.edu/publications/journal/towards-automated-vehicle-control-beyond-stability-limits-drifting-along)).
+
+**The whole rule** is `wheelAngle()` in `physics/tyres-sim.js`, a function that changes nothing, so that a simulated driver can think ahead with the same one:
+
+    wheels = share x F + steering x reach
+    F      = atan((vy + r x e) / vx)                  where the car goes, seen from e m ahead of its middle
+    share  = h + (1.3 - h) x c                        h: the setting, with the car's caster (follows())
+    c      = (|b| + 0.3 s x growth of |b| - 25) / 25  from 0 to 1. b: degrees that the car stands across its way
+    reach  = 15 degrees, up to the full 65 below 27 mph while b is below 10 to 30 degrees
+
+The first part is the self-steering, the second the player's error. `c` is a controller with a share for the angle and one for how fast it grows, the same idea as `from`, `band` and `look` on dirt.
+
+**What was wrong in 6.9:**
+
+1. The share was the same however deep the slide. With the front wheels at 80 or 90% of it the rest pushes the car further round, and nothing grew against it. So every tilt beyond a third ended at the same 48 degrees, and at low speed the car went on round. That was there before; 6.5, 6.6 and 6.9 made it plain, because the help then followed the rear axle at low speed.
+2. Below 27 mph the player's steering opened to the full 65 degrees, meant for tight turns, also in the middle of a slide.
+
+Looking at the front axle at every speed, as caster does by the book, was tried and is worse: it takes the turning of the car for less of a slide, and the coupe swings to 85 degrees again. It also brings back the oversensitive steering when leaving the line. So `e` stays as it was (front axle when fast, rear axle when slow), and what was missing is in the share.
+
+**Measured** with the BEAMS coupe on the real grip, floored:
+
+| | 80% before | 80% now | 90% before | 90% now |
+|---|---|---|---|---|
+| Furthest round, 2 to 50 mph, any steering | 98 degrees | 50 | 96 | 49 |
+| Slide held at 45 mph with 35, 60, 100% steering | 49, 50, 51 | 35, 40, 46 | 48, 48, 50 | 31, 37, 44 |
+| The same from 25 mph | 52, 54, 72 | 34, 39, 45 | 47, 51, 54 | 28, 35, 42 |
+| Steering let go, a little gas: straight after | 2.4 s | 1.2 | 1.6 | 1.0 |
+| From one side to the other | 1.4 to 1.7 s | 1.0 to 1.1 | 1.3 to 1.4 | 0.9 to 1.0 |
+| A slow hand (0.2 to 0.3 s late) that wants 30 degrees misses by | 16 degrees | 6 | 13 | 7 |
+| Pulling away with 5 and 20% steering, turned after 2 s | 8, 32 degrees | 8, 32 | 8, 32 | 8, 32 |
+
+All 14 rear-drive cars but the F1 car stay below 53 degrees at 80, 90 and 100%, from 2 to 50 mph. At 50% they still reach 70. The wheels answer the same slide alike from 15 to 85 mph: 34 to 29 degrees for a slide of 30, at 90%. Dirt is not changed.
+
+**What it costs:** floored with full steering from a standstill a car no longer spins on the spot, it runs out into a slide that gets wider. A small circle needs less gas (the coupe 4 m at a fifth, 4 to 8 m at a third), or less help. The drift bot takes bends 5% slower (`fits` in `drifter.js`): a car that stands less far across its way slows down less by itself. Its laps of Dearborn Depot take as long as before.
+
+Own choice, not from a source: 25, 25, 1.3, 0.3 s and where the wide lock ends. They were tried with 6.9's grip too, where they hold as well.
 
 ## Track and wheelbase
 
@@ -194,10 +286,13 @@ N: load on a tyre, N0: on that wheel of the standing car as it comes, x = N / N0
 |---|---|---|---|
 | Grip and load | mu = mu0 (N / N0)^-0.2 | `gripFor()` | Milliken, above |
 | Slip along and across | s = sqrt((kappa / 0.10)^2 + (tan alpha / 0.12)^2), force mu N s (2 - s) up to s = 1; beyond it falls to 80% (98% in Drift) | `curve()` in `road.js`, `tyres-sim.js` | friction ellipse ([Wikipedia](https://en.wikipedia.org/wiki/Circle_of_forces)); the curve is our own, simpler than the Magic Formula |
-| Pressure, bends | 1 - 0.2811 (p - 0.704 x^0.8)^2, p: pressure against the door's | `aside()` | form: Besselink, Schmeitz and Pacejka, [Vehicle System Dynamics 48, 2010](https://scispace.com/pdf/an-improved-magic-formula-swift-tyre-model-that-can-handle-3t2es08140.pdf), eq. 56, as written out by [MathWorks](https://www.mathworks.com/help/vdynblks/ref/combinedslipwheelsti.html); numbers above |
+| Pressure, bends | 1 - 0.2811 (p - 0.704 x^0.8)^2, p: pressure against the door's; further than 0.5 off, a straight line | `aside()` | form: Besselink, Schmeitz and Pacejka, [Vehicle System Dynamics 48, 2010](https://scispace.com/pdf/an-improved-magic-formula-swift-tyre-model-that-can-handle-3t2es08140.pdf), eq. 56, as written out by [MathWorks](https://www.mathworks.com/help/vdynblks/ref/combinedslipwheelsti.html); numbers above |
 | Pressure, along | 1 - 0.09603 (p - 1) + 0.06518 (p - 1)^2 | `AIR.along` | the same, eq. 37 |
 | Rolling resistance | p^-0.4 | `AIR.rolls` | the same, eq. 15 and 16: -0.4 for a passenger car |
-| Camber | 1 + (0.329 + 0.696 (x - 1)) / (1.049 - 0.180 (x - 1)) g (1 - g / (2 x 4 degrees)), g: lean into the bend | `leaning()` | Project Chrono, above; the last bracket is our own |
+| Camber | 1 + (0.329 + 0.696 (x - 1)) / (1.049 - 0.180 (x - 1)) g (1 - g / (2 x 4 degrees)), g: lean into the bend; from 8 degrees on, and leaning out, a straight line | `leaning()` | Project Chrono, above; the last bracket is our own |
+| Caster, lean of a steered wheel | side (C0 - K (1 - cos S)) + T sin S, K = 12 degrees | `steered()` | Hunter's caster paper, above, for small angles |
+| Caster, following a slide | h t / (h t + 1 - h), t = (0.33 sin T + 0.02) / the same as it comes | `follows()` | self-aligning torque, above |
+| Counter-steer help | wheels = (h + (1.3 - h) c) F + own steering, c = (b + 0.3 s x growth of b - 25) / 25 | `wheelAngle()` | own choice; what it stands for: "Counter-steer help in Drift" |
 | Springs | k = m (2 pi f)^2 t^2 / 4 for each axle | `factory()` | mechanics; f from OptimumG |
 | Lean | I p'' = 0.8 m ay h + 0.8 m g h p - (kF + kR) p - (dF + dR) p' | `leanStep()` | mechanics |
 | Load across | (k p + d p' + 0.2 m ay h w) / t for each axle, w: its share of the weight | `leanStep()` | mechanics |

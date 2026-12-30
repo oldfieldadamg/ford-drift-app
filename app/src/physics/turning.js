@@ -4,7 +4,8 @@ import { clamp } from './util.js';
 
 /** Turning circle, metres. "Estimate": no published figure found. */
 export const CIRCLE = {
-  mustang: 11.6,                        // Dark Horse, 38 ft: cars.com, 2026
+  mustang: 11.6,                        // the Dark Horse's
+  ford_mustang_dark_horse_2024: 11.5,   // 37.8 ft: Ford, 2026
   ford_mustang_mach1_2021: 12.2,        // carexpert.com.au
   ford_shelby_gt500_2020: 12.7,         // 41.6 ft: truecar.com
   ford_mustang_gtd_2025: 12.7,          // estimate, the GT500's: tires of 325 mm in front leave as little room

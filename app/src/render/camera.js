@@ -14,6 +14,7 @@ export const CAMERAS = [
   { id: 5, name: 'PAN-AROUND', dist: 118, fov: 46, around: true }, // only for trucks with a low range, where they can use it
 ];
 const TOWED = 45;
+const UPRIGHT = 1.6; // an upright picture is narrow: the close camera stands this much further back, so that a sliding car fits. Always the same: going back with the car's angle looked like zooming with every tilt of the phone
 const DEFAULTS = { camDr: 0, camGr: 4, camCr: 5 };
 /** Drift, rock trails and the other modes each remember their own camera; the first and the last under the live game's names. */
 export const cameraKey = (mode, rocks) => (rocks ? 'camCr' : mode === 'drift' ? 'camDr' : 'camGr');
@@ -68,8 +69,7 @@ export function moveCamera(cam, car, view, dt) {
   }
 
   const cos = Math.cos(cam.yaw), sin = Math.sin(cam.yaw), roof = close ? car.h || 14 : 0;
-  const side = close && view.upright ? Math.abs(Math.sin(car.a - cam.yaw)) : 0; // upright the picture is narrow: further back the more the car shows its side
-  const dist = under((camera.dist + back * (close ? 1.15 : 0.7) + cam.fast * camera.pull) * (1 + side * 1.6) / zoom, 58 + back * 0.7);
+  const dist = under((camera.dist + back * (close ? 1.15 : 0.7) + cam.fast * camera.pull) * (close && view.upright ? UPRIGHT : 1) / zoom, 58 + back * 0.7);
   const height = under((close ? Math.max(camera.h, roof * 1.45) + back * 0.35 : camera.h) / Math.sqrt(zoom), 27 + back * 0.1); // close: just above the roof
   const ground = car.gh + (car.z - car.gh) * FOLLOW;
   const eye = [car.x - cos * dist, height + ground, car.y - sin * dist];

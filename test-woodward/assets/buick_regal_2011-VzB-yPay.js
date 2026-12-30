@@ -1,1 +1,0 @@
-var e=new URL(`buick_regal_2011-stLR_mdC.bin`,import.meta.url).href;export{e as default};
