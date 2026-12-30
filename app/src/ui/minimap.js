@@ -1,5 +1,6 @@
 // The minimap: close up with the road ahead in blue ("follow", the default), the whole track with north up ("north"), or turned with the car ("rotate").
 import { PLAN } from '../physics/surface-lab.js';
+import { isFinished } from '../physics/trip.js';
 import { clamp } from '../physics/util.js';
 
 const PICTURE = 512, EVERY = 40; // milliseconds between two drawings
@@ -76,7 +77,7 @@ export function createMinimap(canvas) {
     /** track: sim.track. small: on a phone. */
     start(track, { mode: wish, small }) {
       T = track;
-      canvas.hidden = !T || T.pad || T.endless && !T.endless.way || T.dragStrip || wish === 'off';
+      canvas.hidden = !T || T.pad || T.endless && !T.endless.way && !T.endless.ways || T.dragStrip || wish === 'off';
       if (canvas.hidden) { mode = 'off'; return; }
       lines = linesOf(T);
       const A = T.area, all = [...lines.flat(), ...(A ? [[A.x0, A.z0], [A.x1, A.z1]] : [])], pad = T.width * 0.8, [xs, ys] = [0, 1].map(j => all.reduce(([a, b], p) => [Math.min(a, p[j]), Math.max(b, p[j])], [Infinity, -Infinity]));
@@ -93,8 +94,8 @@ export function createMinimap(canvas) {
       reach = at = undefined;
       last = 0;
     },
-    /** dots: [{ x, y, colour }], ghost: { x, y } or null, view: the camera's heading. */
-    draw(state, { dots: others = [], ghost, view = state.a }) {
+    /** dots: [{ x, y, colour }], ghost: { x, y } or null, roam: what was found in the Rockies, view: the camera's heading. */
+    draw(state, { dots: others = [], ghost, roam, view = state.a }) {
       const now = performance.now();
       if (mode === 'off' || now - last < EVERY) return;
       last = now;
@@ -120,7 +121,11 @@ export function createMinimap(canvas) {
         g.translate(-x, -y);
       } else { g.scale(k, k); g.translate(-x0, -y0); }
       const u = 1 / k; // one pixel of the map in game units
-      if (T.endless) roads(g, [T.endless.way(x, y, reach * 1.7)], [['rgba(0,0,0,.5)', 3.5 * dots * u + 5 * u], ['#ffffff', 3.5 * dots * u]]);
+      if (T.endless?.ways) { // the Rockies: trails that wait to be found are dashed, then white, and green when all of it was driven
+        const found = roam?.found || {}, w = 3.2 * dots * u, all = T.endless.ways(x, y, reach * 1.7);
+        for (const { trail, line } of all) { const known = Object.hasOwn(found, trail.key), done = known && isFinished(found[trail.key]); g.setLineDash(known ? [] : [2.2 * w, 2 * w]); if (known) roads(g, [line], [['rgba(0,0,0,.5)', w + 5 * u]]); roads(g, [line], [[done ? '#7fe08a' : known ? '#ffffff' : 'rgba(255,214,120,.85)', w]]); }
+        g.setLineDash([]);
+      } else if (T.endless) roads(g, [T.endless.way(x, y, reach * 1.7)], [['rgba(0,0,0,.5)', 3.5 * dots * u + 5 * u], ['#ffffff', 3.5 * dots * u]]);
       else if (mode === 'follow') {
         const near = lines.flatMap(line => { // only the parts that can be seen
           const parts = [];

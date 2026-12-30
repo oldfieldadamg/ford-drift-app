@@ -1,6 +1,7 @@
 // Sky, light, shadow and the final picture.
-import { BackSide, Color, CustomToneMapping, DirectionalLight, FogExp2, HemisphereLight, Mesh, OneFactor, OneMinusSrcAlphaFactor, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Scene, ShaderChunk, ShaderMaterial, SphereGeometry, SRGBColorSpace, Vector3, WebGLRenderer, WebGLRenderTarget } from 'three';
+import { BackSide, Color, CustomToneMapping, DirectionalLight, FogExp2, HemisphereLight, Mesh, OneFactor, OneMinusSrcAlphaFactor, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Scene, ShaderChunk, ShaderMaterial, SphereGeometry, SRGBColorSpace, Vector2, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget } from 'three';
 import { grain } from '../world/grain.js';
+import { AIR } from '../world/air.js';
 import { createGlow } from './glow.js';
 import { createProbe } from './probe.js';
 import { createRush } from './rush.js';
@@ -16,15 +17,22 @@ ShaderChunk.tonemapping_pars_fragment = ShaderChunk.tonemapping_pars_fragment.re
  return mix(color, 0.6 + 0.4 * (1.0 - exp((0.6 - color) / 0.4)), step(0.6, color));
 }`);
 
-/** mirrored: for the reflections. Without stars, and with a dark, uneven line of trees and houses along the horizon, which gives the paint its shape. */
-function skyDome(sky, sun, mirrored = false) {
+const PLAIN = { uCloudsA: { value: null }, uCloudsB: { value: null }, uCloudMix: { value: 0 }, uMovedA: { value: new Vector2() }, uMovedB: { value: new Vector2() }, uClouds: { value: 0 } }; // until render/clouds.js is there
+
+/** clouds: from createClouds(), or nothing. mirrored: for the reflections. Without stars, and with a dark, uneven line of trees and houses along the horizon, which gives the paint its shape. */
+function skyDome(sky, sun, clouds, mirrored = false) {
   const { cover, night } = sky, light = new Color(...sky.sunCol).multiplyScalar(0.5).add(screen(sky.skyHor).multiplyScalar(0.45)), shade = screen(sky.skyHor).lerp(screen(sky.skyTop), 0.35).multiplyScalar(0.8);
   return new Mesh(new SphereGeometry(9000, 48, 24), new ShaderMaterial({
     side: BackSide, depthWrite: false, fog: false,
     uniforms: { top: { value: screen(sky.skyTop) }, horizon: { value: screen(sky.skyHor) }, haze: { value: screen(sky.fog) }, sun: { value: sun }, glow: { value: new Color(...sky.sunCol) },
-      grain: { value: grain() }, cover: { value: cover }, light: { value: light }, shade: { value: shade }, night: { value: mirrored ? 0 : night }, skyline: { value: mirrored ? 1 : 0 } },
+      grain: { value: grain() }, cover: { value: cover }, light: { value: light }, shade: { value: shade }, night: { value: mirrored ? 0 : night }, skyline: { value: mirrored ? 1 : 0 }, ...(clouds ? clouds.look : PLAIN), uMist: mirrored ? { value: new Vector4() } : AIR.uMist, uMistSun: AIR.uMistSun },
     vertexShader: 'varying vec3 dir; void main() { dir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position.z = gl_Position.w; }', // behind everything
     fragmentShader: `uniform vec3 top, horizon, haze, sun, glow, light, shade; uniform float cover, night, skyline; uniform sampler2D grain; varying vec3 dir;
+uniform sampler2D uCloudsA, uCloudsB; uniform vec2 uMovedA, uMovedB; uniform float uCloudMix, uClouds; uniform vec4 uMist; uniform vec3 uMistSun;
+vec4 cloudsIn(sampler2D sky, vec3 d, vec2 moved) { // the same cloud, seen from where one was when its picture was made
+ vec3 q = normalize(d + vec3(moved.x, 0.0, moved.y) * d.y); vec4 c = texture2D(sky, vec2(atan(q.z, q.x) * 0.15915494, pow(max(asin(clamp(q.y, 0.0, 1.0)) * 0.63661977, 0.0), 0.75)));
+ return vec4(c.rgb * c.rgb * 2.0 * (1.0 - c.a), c.a);
+}
 void main() { vec3 d = normalize(dir); float s = max(dot(d, sun), 0.001);
 vec3 c = d.y < 0.0 ? haze : mix(horizon, top, pow(d.y, 0.45));
 c = mix(haze, c, smoothstep(0.0, 0.06, d.y));
@@ -36,9 +44,16 @@ if (d.y > 0.0) {
   c += night * smoothstep(0.99955, 0.99975, s) * vec3(0.85, 0.88, 0.95);
  }
  // clouds: soft patches on a flat ceiling, small ones on large ones, lit towards the sun
+ if (uClouds < 1.0) {
  vec2 at = d.xz / (d.y + 0.16); float big = texture2D(grain, at * 0.085 + 0.31).r, small = texture2D(grain, at.yx * vec2(0.31, -0.27)).r, thick = big * 0.68 + small * 0.32;
  float cloud = smoothstep(1.0 - cover, 1.28 - cover * 0.9, thick) * smoothstep(0.015, 0.16, d.y);
- c = mix(c, mix(light, shade, smoothstep(0.35, 1.0, cloud) * 0.75) + glow * pow(s, 10.0) * 0.12, cloud * 0.88);
+ c = mix(c, mix(light, shade, smoothstep(0.35, 1.0, cloud) * 0.75) + glow * pow(s, 10.0) * 0.12, cloud * 0.88 * (1.0 - uClouds));
+ }
+ if (uClouds > 0.0) {
+  vec4 body = cloudsIn(uCloudsA, d, uMovedA); if (uCloudMix > 0.0) body = mix(body, cloudsIn(uCloudsB, d, uMovedB), uCloudMix);
+  c = mix(c, c * body.a + body.rgb, uClouds * smoothstep(0.0, 0.05, d.y));
+ }
+ if (uMist.x > 0.0) c = mix(haze + uMistSun * pow(s, 5.0), c, exp(-uMist.x * max(exp(-max(cameraPosition.y - uMist.z, 0.0) * uMist.y) / (uMist.y * max(d.y, 0.002)) - 500.0, 0.0)));
 }
 if (skyline > 0.0) c = mix(c, haze * 0.7, 1.0 - smoothstep(0.0, 0.05, d.y - 0.1 - 0.05 * sin(atan(d.z, d.x) * 5.0) - 0.03 * sin(atan(d.z, d.x) * 13.0)));
 gl_FragColor = vec4(c, 1.0);
@@ -65,7 +80,7 @@ export function createRenderer(canvas) {
   sun.shadow.radius = 2;
   scene.add(sun, sun.target, around);
   const probe = createProbe(gl), between = new WebGLRenderTarget(1, 1), beside = gl.extensions.has('KHR_parallel_shader_compile'); // beside: the browser says when a shader is ready, without stopping for it
-  let dome, mirror, real, before = false, room; // room: a scene of its own in place of the track, see shop/room.js
+  let open, farthest = 30000, dome, mirror, real, before = false, room, clouds, skyNow, sinceDrawn = 0; // clouds: from clouds.js, once they are wanted. room: a scene of its own in place of the track, see shop/room.js
   // The driver's cabin has a scene of its own, drawn over the first one with the same light.
   const cabin = new Scene(), cabinSun = new DirectionalLight(0xffffff, sun.intensity), cabinSky = new HemisphereLight(0xffffff, 0xffffff, around.intensity), behind = new PerspectiveCamera(20, 1, 5, 9000), count = { draws: 0, triangles: 0 };
   cabin.add(cabinSun, cabinSun.target, cabinSky);
@@ -100,22 +115,25 @@ export function createRenderer(canvas) {
   function setSky(sky) {
     toSun.set(...sky.sun).normalize();
     scene.fog.color.copy(screen(sky.fog));
-    scene.fog.density = sky.fogDen;
+    scene.fog.density = sky.fogDen; farthest = sky.far || 30000;
     glow.sky(sky);
     sun.color.setRGB(...sky.sunCol);
     around.color.setRGB(...sky.ambSky);
     around.groundColor.setRGB(...sky.ambGnd);
+    open = { fog: scene.fog.color.clone(), around: around.color.clone(), ground: around.groundColor.clone() };
     cabinSun.position.copy(toSun);
     cabinSun.color.copy(sun.color);
     cabinSky.color.copy(around.color);
     cabinSky.groundColor.copy(around.groundColor);
+    skyNow = sky;
+    clouds?.sky(sky, toSun, [camera.position.x, camera.position.z]);
     if (dome) { scene.remove(dome); dome.geometry.dispose(); dome.material.dispose(); }
-    dome = skyDome(sky, toSun);
+    dome = skyDome(sky, toSun, clouds);
     dome.frustumCulled = false;
     dome.renderOrder = 3; // after the scenery, so that only the sky that is seen is worked out
     scene.add(dome);
     // Reflections: a small copy of the sky with dark ground under it.
-    const small = new Scene(), copy = skyDome({ ...sky, fog: sky.fog.map((v, i) => v * 0.2 + sky.ambGnd[i] * 0.6) }, toSun, true), maker = new PMREMGenerator(gl);
+    const small = new Scene(), copy = skyDome({ ...sky, fog: sky.fog.map((v, i) => v * 0.2 + sky.ambGnd[i] * 0.6) }, toSun, clouds, true), maker = new PMREMGenerator(gl);
     copy.scale.setScalar(0.01);
     small.add(copy);
     mirror?.dispose();
@@ -140,6 +158,13 @@ export function createRenderer(canvas) {
 
   /** Makes the picture the size and shape of its place on the page. Phones report a turn before the page has its new shape, so every picture checks. */
   let fitted = '', last;
+  /** In a cave. dark: 0 to 1, how little of the light outside gets there. tint: [r, g, b], light of crystals and lamps there. */
+  function dim(dark, tint) {
+    const day = 1 - dark; sun.intensity = cabinSun.intensity = Math.PI * 0.8 * day;
+    scene.fog.color.copy(open.fog).multiplyScalar(day);
+    for (const [own, other, more] of [[around.color, open.around, 1], [around.groundColor, open.ground, 0.6]]) { own.copy(other).multiplyScalar(day); const [r, g, b] = tint.map(v => dark * more * (0.085 + 0.5 * v)); own.r += r; own.g += g; own.b += b; }
+    cabinSky.color.copy(around.color); cabinSky.groundColor.copy(around.groundColor);
+  }
   function fit() {
     const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1, sharp = rebuild && picture.rebuild ? most : ratio, now = `${w} ${h} ${sharp}`;
     if (now === fitted) return false;
@@ -157,13 +182,29 @@ export function createRenderer(canvas) {
     asked = true;
     import('./rebuild.js').then(m => { ({ SHARE, LEAST } = m); rebuild = m.createRebuild(gl); }).catch(e => console.info('Every pixel is drawn', e));
   }
+  /** Clouds with a body: they are made after the first picture and then take the place of the flat ones. */
+  let wanted = false;
+  function gather() {
+    wanted = true;
+    import('./clouds.js').then(async m => {
+      const made = m.createClouds(gl);
+      await made.prepare();
+      clouds = made; clouds.sky(skyNow, toSun, [camera.position.x, camera.position.z]);
+      Object.assign(dome.material.uniforms, clouds.look);
+      canvas.addEventListener('webglcontextrestored', () => made.prepare().then(() => made.sky(skyNow, toSun, [camera.position.x, camera.position.z])).catch(e => console.info(e))); // what was worked out is gone then
+    }).catch(e => console.info('Flat clouds', e));
+  }
   const picture = {
+    volume: false, // clouds with a body and their shade
+    /** Seconds that have gone by, for the wind. */
+    pass(dt) { sinceDrawn += dt; },
+    get clouds() { return clouds; },
     glow: true, // light around bright places and rays of the sun
     mirror: false, // wet roads reflect
     ride: null, // how the camera travels, for the streaks of speed: see aim() in rush.js
     rebuild: false, // draw fewer pixels and gather a sharp picture from the last ones
     early: null, // (gl, camera, width, height of the picture): called before each picture, for what makes pictures of its own
-    gl, scene, cabin, setSky, lookAround,
+    gl, scene, cabin, setSky, lookAround, dim,
     /** next: a room that everything is drawn in from now on, with its own light, or nothing for the track. */
     enter(next) { room = next; },
     get aspect() { return camera.aspect; },
@@ -183,10 +224,12 @@ export function createRenderer(canvas) {
       const [w, h] = [canvas.clientWidth || 1, canvas.clientHeight || 1];
       if (view.aside) camera.setViewOffset(w, h, -view.aside[0], -view.aside[1], w, h); else camera.clearViewOffset(); // the menu covers part of the picture
       camera.near = inside ? 5 : view.near || 12;
-      camera.far = 30000;
+      camera.far = farthest;
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld();
       if (room) { room.prepare(camera); render(room.scene, camera); return; }
+      if (picture.volume && !wanted) gather();
+      if (clouds) { if (picture.volume) clouds.update(sinceDrawn, camera.position); else clouds.off(); sinceDrawn = 0; }
       const small = rebuild && picture.rebuild && Math.max(LEAST, SHARE * ratio / most), size = small || 1;
       picture.early?.(gl, camera, Math.round(gl.domElement.width * size), Math.round(gl.domElement.height * size));
       if (inside?.mirror && before) reflect(inside.mirror, inside.thin);

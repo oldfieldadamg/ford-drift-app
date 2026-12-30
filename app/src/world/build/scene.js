@@ -36,6 +36,7 @@ import { addUrban } from './urban.js';
  *   grove    what grows there, from regions.js, only at real circuits
  *   grown    which files the trees are from, see core/growth.js. free: (x, z, room) => nothing stands there, only with groves
  *   camp     what moves at the park's base camp, see render/camp-life.js
+ *   streams  creeks and waterfalls of the park's mountains, see render/streams.js
  *   parked   trucks that stand around, see render/parked.js
  *   pits     [x, y, yaw, side of the road] of the pit building, for tools/venues.mjs
  *   city     which of the solid things are the city's that `country` leaves out, woods: [[x, y, r]] the trees it brings; both for tools/venues.mjs
@@ -59,7 +60,7 @@ export function buildWorld({ key, track: T, pad, zones = false, woods = false, g
  const METAL=10,layer=TG?m=>m===METAL?SMALL:'':undefined;
  const gaps=groves&&hasGroves(T.theme)&&createGaps();
  const flush=()=>{gaps&&gaps.note(main.a);chunks.add(main.a,lift,layer);main.a.length=0;};
- const flushWide=layer=>{chunks.add(main.a,null,layer);main.a.length=0;};
+ const flushWide=(layer,snap)=>{chunks.add(main.a,null,layer,snap);main.a.length=0;};
  // each forest tree twice: as it is, and with few triangles for when it is far away
  const flushTrees=()=>{chunks.add(main.a,null,()=>TREES);chunks.add(mLow.a,null,()=>FAR_TREES);main.a.length=mLow.a.length=0;};
  const X={chunks,dressed,look,grove:place&&countryside.GROVES[place],T,TG,E,sim,pad,zones,rec,main,mFR,mDH,mArch,mGLH,mLow,rnd,at,yawOf,facing,onRoad,farFromTrack,clearRect,hw,n,areaK,mk,dirt,asp,block,flushWide,flushTrees,
@@ -73,7 +74,7 @@ export function buildWorld({ key, track: T, pad, zones = false, woods = false, g
   paintVenue(X);if(zones)v26Scene(X);wallVenue(X);chunks.add(main.a,lift,m=>m===METAL?SMALL:'');main.a.length=0;
   if(T.course){ // the proving ground, the rock trail and the park: things on uneven ground, then what stands in the plain
    X.flat=new MeshB();X.small=new MeshB();(T.park?buildPark:T.rocks?buildRockTrail:T.water?.river?buildRiver:buildProvingGround)(X);flush();chunks.add(X.flat.a,null);chunks.add(X.small.a,null,()=>SMALL);buildNature(X);flush();if(gaps)plantGroves(X,gaps);
-   return {...done(),boards:X.boards,trees:X.trees,camp:X.camp,parked:X.parked};
+   return {...done(),boards:X.boards,trees:X.trees,camp:X.camp,parked:X.parked,streams:X.streams};
   }
   const taken=placesVenue(X);flushWide();
   plantVenue(X,taken);flushWide();

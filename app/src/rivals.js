@@ -21,7 +21,7 @@ export function createRivals(scene, own = {}, warm = () => {}, insideOf = () => 
   all.add(others.group, shade.mesh);
   all.userData = others.group.userData;
   scene.add(all);
-  let sim, garage, poses = [], ghost, ghostShown, single, field = '', ghostCar, env = null, turn = 0, ghostAt = 0, dims = {};
+  let sim, garage, poses = [], ghost, ghostShown, single, field = '', ghostCar, env = null, lamps = 0, turn = 0, ghostAt = 0, dims = {};
 
   function dropSingle() {
     if (!single) return;
@@ -66,6 +66,7 @@ export function createRivals(scene, own = {}, warm = () => {}, insideOf = () => 
           if (mine !== turn) return;
           dropSingle();
           const kinds = carMaterials(env);
+          kinds.setLamps(lamps);
           single = { id, model, kinds, car: createCar(model, kinds, insideOf(model, Object.hasOwn(own, id) ? undefined : id), Object.hasOwn(own, id) ? undefined : () => loadShade(id)) };
           scene.add(single.car.group);
         }
@@ -126,6 +127,7 @@ export function createRivals(scene, own = {}, warm = () => {}, insideOf = () => 
     forget() { dropSingle(); field = ''; ghostCar = undefined; others.setGhost(); },
     /** Off while the player is in the menu. */
     set visible(on) { all.visible = on; if (single) single.car.group.visible = on; },
-    setEnv(map) { env = map; others.setEnv(map); single?.kinds.setEnv(map); },
+    /** power: of the lamps, as in the stage. */
+    setEnv(map, power) { env = map; lamps = power; others.setEnv(map); others.setLamps(power); single?.kinds.setEnv(map); single?.kinds.setLamps(power); },
   };
 }

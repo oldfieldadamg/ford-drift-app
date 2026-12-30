@@ -144,7 +144,7 @@ export function createHud(root) {
       const low = hill && lowRange(state);
       el.low.hidden = el.lowkeys.hidden = el.lowpad.hidden = !low;
       if (low) { text('range', low.range); text('diffs', low.diffs); text('psi', low.psi); }
-      map.draw(state, { view, ...others });
+      map.draw(state, { view, roam: track.endless?.roam && (save.roam?.seed === track.endless.seed ? save.roam : state.roamed), ...others });
       const tyres = now?.opts.meters !== false && !(layoutOf(now?.opts || {}) === 'min' && now?.touch) && tyresNow(state);
       el.meters.toggleAttribute('hidden', !tyres); // a drawing has no property for it
       if (tyres) meters(tyres, dt);

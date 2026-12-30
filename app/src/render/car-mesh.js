@@ -2,7 +2,8 @@
 import { BufferAttribute, BufferGeometry } from 'three';
 import { readPart } from '../core/model.js';
 import { CLOTH_FROM } from '../core/cloth-kinds.js';
-import { LINEAR, PAINT } from './materials.js';
+import { isLamps } from '../core/lamp-jobs.js';
+import { LIGHT, LINEAR, PAINT, PLAIN, TAIL } from './materials.js';
 
 /** One part as indexed geometry with the packed number types kept: one group per material. Place it with place(). keep(triangle): only some of it. */
 export function partGeometry(buffer, part, keep) {
@@ -12,7 +13,7 @@ export function partGeometry(buffer, part, keep) {
   const lists = new Map();
   for (let i = 0; i < t; i++) {
     if (keep && !keep(i)) continue;
-    const m = Math.min(kind[source[i * 3]], CLOTH_FROM); // fine surfaces are one material, see cloth.js
+    const m = Math.min(kind[source[i * 3]], CLOTH_FROM); // fine surfaces are one material, see cloth.js, and so are lamps, see core/lamp-jobs.js
     if (!lists.has(m)) lists.set(m, []);
     lists.get(m).push(i);
   }
@@ -35,6 +36,7 @@ export function partGeometry(buffer, part, keep) {
 
 /** Gives the parts the shade in their gaps, once it has been loaded. geometries: { [part's name]: from partGeometry() }, light: a byte for each point of all parts, see tools/car-shade.mjs. */
 export function closeParts(geometries, parts, light) {
+  parts = parts.filter(p => !isLamps(p.name)); // they shine by themselves
   if (light.length !== parts.reduce((n, p) => n + p.v, 0)) return; // of another version of the model
   let at = 0;
   for (const { name, v } of parts) { geometries[name]?.setAttribute('shut', new BufferAttribute(light.subarray(at, at + v).map(b => 255 - b), 1)); at += v; }
@@ -90,10 +92,15 @@ function solid(parts, move = () => [0, 0, 0]) {
 
 const lit = (buffer, p) => ({ ...readPart(buffer, p), light: Number.isInteger(p.shade) && new Uint8Array(buffer, p.shade, p.v) });
 /** A small copy (core/simple-model.js) as geometry: { body, wheel0..., far }. */
-export const smallGeometry = ({ meta, buffer }) => Object.fromEntries(meta.parts.map(p => [p.name, solid([lit(buffer, p)])]));
+export const smallGeometry = ({ meta, buffer }) => {
+  const of = name => meta.parts.filter(p => p.name === name).map(p => lit(buffer, p)), lamps = { body: of('lamps'), far: of('lampsfar') };
+  return Object.fromEntries(meta.parts.filter(p => !isLamps(p.name)).map(p => [p.name, solid([...of(p.name).map(q => (lamps[p.name]?.length ? unlit(q) : q)), ...lamps[p.name] || []])]));
+};
+/** What shines is a part of its own: these are only lenses. */
+const unlit = p => ({ ...p, mat: p.mat.map(m => (m === LIGHT || m === TAIL ? PLAIN : m)) });
 
 /** Its body and wheels in one piece. */
-export const mergedGeometry = ({ meta, buffer }) => solid(meta.parts.filter(p => p.name !== 'far').map(p => lit(buffer, p)), p => {
-  const w = p.name === 'body' ? undefined : meta.wheels[+p.name.slice(5)];
+export const mergedGeometry = ({ meta, buffer }) => solid(meta.parts.filter(p => p.name !== 'far' && p.name !== 'lampsfar').map(p => lit(buffer, p)), p => {
+  const w = p.name === 'body' || isLamps(p.name) ? undefined : meta.wheels[+p.name.slice(5)];
   return w ? [w.x, w.y, w.z] : [0, 0, 0];
 });

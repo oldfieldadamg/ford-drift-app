@@ -40,6 +40,17 @@ test('a rolling truck leaves a rut that stays, and the ground beside it is untou
   assert.ok(events.rut.some(d => d.keep) && !events.mark.length, 'ruts are drawn, not black tyre marks');
 });
 
+test('a truck that is put somewhere else ends its ruts: no strip from there to here', () => {
+  const { c, events, drive } = onEarth({ mph: 20 });
+  drive(0.5, { throttle: 0.3 });
+  const before = events.rut.length;
+  c.x += 100 * M; c.wheels = null;
+  drive(0.5, { throttle: 0.3 });
+  const at = {}, long = [];
+  for (const d of events.rut) { if (d.end) { at[d.i] = null; continue; } if (at[d.i]) long.push(Math.hypot(d.x - at[d.i].x, d.y - at[d.i].y) / M); at[d.i] = d; }
+  assert.ok(before && events.rut.length > before && Math.max(...long) < 3, `longest piece ${Math.max(...long).toFixed(1)} m`);
+});
+
 test('ruts slow a coasting truck down beside the road, on the road hardly', () => {
   const lost = road => { const r = onEarth({ mph: 30, road }); r.drive(2, {}); return 30 - r.mph(); }, field = lost(false), road = lost(true);
   assert.ok(field > road * 1.4 && road > 0, `${field.toFixed(1)} and ${road.toFixed(1)} mph in 2 s`);

@@ -70,5 +70,5 @@ export function lineGround(T) {
     crest[i] = (2 * here - ahead - behind) / by / by / ONE_G;
     fall[i] = ONE_G * (ahead - behind) / 2 / by;
   }
-  return (T._lineGround = { fall, side: (i, v, most) => Math.max(5, most * Math.max(0.1, 1 - v * v * crest[i]) + lean[i]) });
+  return (T._lineGround = { fall, side: (i, v, most, still = most) => Math.max(5, Math.max(0.1 * most, most - Math.min(still, most) * v * v * crest[i]) + lean[i]) });
 }

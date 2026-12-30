@@ -5,6 +5,7 @@ import { data } from './load.js';
 import { createSim } from '../src/physics/sim.js';
 import * as countryside from '../src/world/build/countryside.js';
 import { buildWorld } from '../src/world/build/scene.js';
+import pieces from '../data/venues/park.json' with { type: 'json' }; // trees leave room for the mine buildings
 
 const near = (a, b, what, by = 1e-6) => {
   const x = a.flat(), y = b.flat(), wrong = y.findIndex((v, i) => !(Math.abs(x[i] - v) < by));
@@ -14,7 +15,7 @@ const near = (a, b, what, by = 1e-6) => {
 const sim = createSim(data);
 const build = (key, more) => {
   sim.start({ car: 'f150_raptor_r', track: key, mode: key === 'drag' ? 'drag' : 'drift' });
-  return buildWorld({ key, track: sim.track, pad: sim.pad, zones: true, ...(sim.track.circuit && { dressed: {}, countryside }), ...more });
+  return buildWorld({ key, track: sim.track, pad: sim.pad, zones: true, ...(sim.track.circuit && { dressed: {}, countryside }), ...(key === 'park' && { dressed: pieces }), ...more });
 };
 
 for (const [key, want] of Object.entries(data.colliders)) test(`${key}: everything the car can hit is drawn at its place`, () => {

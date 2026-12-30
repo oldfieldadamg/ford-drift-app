@@ -1,6 +1,11 @@
 // The off-road park: both trucks get round both trails, the ground under the wheels is what it looks like, and RECOVER and the trail messages work.
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import fs from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import { Matrix4 } from 'three';
+import { standing } from '../src/render/contact.js';
+import { createOthers } from '../src/render/others.js';
 import { CRAWLERS } from '../src/physics/crawler.js';
 import { LEDGES, MUD, SIGNS, TUB } from '../src/physics/park.js';
 import { createSim } from '../src/physics/sim.js';
@@ -11,6 +16,7 @@ import { miles, waymarks } from '../src/world/build/waymarks.js';
 import { trailMark } from '../src/world/trail-marks.js';
 import { buildWorld } from '../src/world/build/scene.js';
 import cascades from '../data/trees-cascades.json' with { type: 'json' };
+import rockies from '../data/trees-rockies.json' with { type: 'json' };
 import trees from '../data/trees.json' with { type: 'json' };
 import { SQUEEZE } from '../src/physics/east.js';
 import { trackQuery } from '../src/physics/track.js';
@@ -139,8 +145,8 @@ test('trail markers: every trail that is long enough has them, they stand beside
   const edge = half => trailMark(half, half); assert.equal(edge(2.4), edge(4.6)); // the edge has one number, however wide the trail is
 });
 test('trees and trucks stand on the ground, off the trails and off the Surface Lab', () => {
-  const { sim, park } = begin('ford_bronco_4dr_2022', 'meadow', 3), world = buildWorld({ key: 'park', track: sim.track, pad: sim.pad }), kinds = new Set([...trees.kinds, ...cascades.kinds].map(k => k.id));
-  for (const set of [undefined, 'cascades']) { const n = world.trees.filter(t => t.set === set).length; assert.ok(n > 4000 && n < 24000, `${n} trees and bushes`); } // each set is drawn by itself
+  const { sim, park } = begin('ford_bronco_4dr_2022', 'meadow', 3), world = buildWorld({ key: 'park', track: sim.track, pad: sim.pad }), kinds = new Set([...trees.kinds, ...cascades.kinds, ...rockies.kinds].map(k => k.id));
+  for (const set of [undefined, 'cascades', 'rockies']) { const n = world.trees.filter(t => t.set === set).length; assert.ok(n > 4000 && n < 24000, `${n} trees and bushes`); } // each set is drawn by itself
   for (const t of world.trees) {
     assert.ok(kinds.has(t.kind), t.kind);
     const p = park.near(t.x / M, t.z / M), h = sim.track.elev.f(t.x, t.z);
@@ -149,6 +155,14 @@ test('trees and trucks stand on the ground, off the trails and off the Surface L
     assert.ok(!park.strip(t.x, t.z), 'nothing grows on a strip');
   }
   for (const t of world.parked) assert.ok(!park.strip(t.x, t.y) && park.edge(t.x, t.y) > 30, `${t.id} is in the way`);
+  const file = (id, ext) => fs.readFileSync(new URL(`../data/models-small/${id}.${ext}`, import.meta.url)), small = Object.fromEntries([...new Set(world.parked.map(t => t.id))].map(id => { const b = gunzipSync(file(id, 'bin')); return [id, { meta: JSON.parse(file(id, 'json')), buffer: b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }]; }));
+  const others = createOthers(), place = new Matrix4(); others.build(small, world.parked.length);
+  for (const [i, t] of world.parked.entries()) { // up to 6.7 their height was no number, so they were solid and could not be seen
+    others.update(world.parked.map(p => ({ id: p.id, colour: p.colour, cgHeight: 5, pose: standing(p) })), t, 0.5, 2);
+    const cars = others.group.children[0]; assert.ok(cars.getVisibleAt(i * 5), t.id);
+    for (let k = 0; k < 5; k++) { cars.getMatrixAt(i * 5 + k, place); assert.ok(place.elements.every(Number.isFinite), `${t.id}, part ${k}: ${place.elements}`); }
+    for (const [l, r] of [[16, 9], [16, -9], [-16, 9], [-16, -9]]) { const h = sim.track.elev.f(t.x + l * Math.cos(t.a) - r * Math.sin(t.a), t.y + l * Math.sin(t.a) + r * Math.cos(t.a)) - t.z; assert.ok(Math.abs(h) < 0.1 * M, `${t.id} parks on a slope: ${(h / M).toFixed(2)} m under a wheel`); }
+  }
   const grows = parkGrass(park), strip = STRIPS[0];
   for (let k = 0; k < 40; k++) assert.equal(grows((strip.x + k) * M, strip.z * M, k / 40), undefined);
 });

@@ -30,7 +30,7 @@ export function readouts(state, track, switches) {
     else if (c.gm === 'race') out.mode = { label: 'RACE', big: `P${c.posN || c.bots.length + 1}/${c.bots.length + 1}`, small: stage ? `${Math.round(clamp((c.prog - 4) / Math.max(1, track.pts.length - 10), 0, 1) * 100)}% of stage` : `LAP ${clamp(c.rp.lap + 1, 1, c.laps)}/${c.laps}` };
     else if (track.endless) {
       const { miles, average, flips, time, air } = tripOf(c, track);
-      Object.assign(out, { clock: stageTime(time), mode: { label: track.name.toUpperCase(), big: `${miles.toFixed(2)} MI`, small: [`Avg ${average.toFixed(0)} mph`, `${flips} flip${flips === 1 ? '' : 's'}`, air !== undefined && `${air.toFixed(1)} s air`].filter(Boolean).join(' · ') } });
+      Object.assign(out, { clock: stageTime(time), mode: { label: (track.endless.roam && c.roam?.trail?.name || track.name).toUpperCase(), big: `${miles.toFixed(2)} MI`, small: track.endless.roam ? `Avg ${average.toFixed(0)} mph · ${Math.round(track.endless.elevation(c.z / 10.17)).toLocaleString('en-US')} ft` : [`Avg ${average.toFixed(0)} mph`, `${flips} flip${flips === 1 ? '' : 's'}`, air !== undefined && `${air.toFixed(1)} s air`].filter(Boolean).join(' · ') } });
     }
     else if (track.park) {
       const now = c.trail, strip = track.park.strips.find(s => s.id === now?.strip), trail = track.park.trails.find(t => t.id === now?.id) || track.park.trails[0];
