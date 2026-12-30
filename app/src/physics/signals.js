@@ -1,5 +1,5 @@
 // Traffic lights of a town (T.circuit.signals, from tools/circuits/lights.py): which lamp burns when. There is no picture here, render/signals.js draws them.
-// Woodward's lights stand about a mile apart. At its speed limit of 45 mph that takes 96 s, so with a cycle of 96 s who drives 45 finds green again at the next one, in both directions, and Normandy Road in the middle is half a cycle later.
+// Woodward's lights stand about a mile apart. At its speed limit of 45 mph that takes 96 s, so with a cycle of 96 s who drives 45 finds green again at the next one, in both directions, and Webster and Normandy Road in the middle are half a cycle later.
 const MPH45 = 20.12; // m/s
 /** Seconds. Yellow: 1 s to react and braking with 10 ft/s2 from 45 mph (and 30 mph on the side streets), then red for everybody until the crossing is empty: the rule of the Institute of Transportation Engineers. */
 export const CYCLE = 96, YELLOW = 4.3, SIDE_YELLOW = 3.2, ALL_RED = 2, GREEN = 56, SIDE_GREEN = CYCLE - GREEN - YELLOW - SIDE_YELLOW - 2 * ALL_RED;

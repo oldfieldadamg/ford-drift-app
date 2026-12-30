@@ -3,7 +3,8 @@ import { inPolygon, pairs } from '../../physics/circuit.js';
 import { elevAt } from '../../physics/terrain.js';
 import { roadQuery } from '../../physics/track.js';
 import { clamp } from '../../physics/util.js';
-import { CONCRETE, GLASS, M, METAL, PLAIN, SHOP_GLASS, STEEL, WHITE, board, free } from './town-kit.js';
+import { CONCRETE, GLASS, M, METAL, PLAIN, SHOP_GLASS, STEEL, WHITE, board, free, wall } from './town-kit.js';
+import { PLACES } from './town-places.js';
 import { hash } from './woods.js';
 
 /** Invented, one line on the sign each, a second below it, and its colours. Any likeness to a real shop is a mistake. */
@@ -33,12 +34,6 @@ export function shopOf({ T, hw }, p, kind, turn) {
 }
 export const frontOf = (x, z) => FRONTS[Math.floor(hash(x, z, 171) * FRONTS.length)];
 
-/** A wall to draw on: P(u, y, out): u along it from its left end as one stands before it, in units. quad(u0, u1, y0, y1, colour, material, out). */
-function wall(mesh, a, b, n) {
-  const l = Math.hypot(b[0] - a[0], b[1] - a[1]), t = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], flip = t[0] * n[1] - t[1] * n[0] < 0, o = flip ? b : a, d = flip ? [-t[0], -t[1]] : t;
-  const P = (u, y, out = 0) => [o[0] + d[0] * u + n[0] * out, y, o[1] + d[1] * u + n[1] * out];
-  return { l, P, quad: (u0, u1, y0, y1, c, m = PLAIN, out = 0.4, to = mesh) => to.quad(P(u1, y0, out), P(u0, y0, out), P(u0, y1, out), P(u1, y1, out), c, m, [n[0], 0, n[1]]) };
-}
 /** Cloth from the wall down over the window: plain or striped. */
 function awning(mesh, { P }, u0, u1, y, tall, out, c, striped, n) {
   const m = striped ? Math.max(4, Math.round((u1 - u0) / 7)) : 1, down = [n[0] * 0.55, 0.83, n[1] * 0.55];
@@ -95,7 +90,7 @@ export function drawRoof({ mid }, p, top, size) {
 /** Houses with a look of their own: { [entry of T.circuit.buildings]: { wall, tall, draw(X, walls) } }. Found by where they stand (m along the loop, m from its middle). walls: { a, b, n, ground, top, road: is this the one that faces the road }. */
 export function landmarks(X) {
   const { T } = X, found = new Map(), where = X.map.buildings.map(b => { const p = pairs(b[2]), c = p.reduce((v, q) => [v[0] + q[0] / p.length, v[1] + q[1] / p.length], [0, 0]), q = roadQuery(null, T, ...c, 1500); return { b, s: X.way.of(...c) / M, o: q.d / M, c }; });
-  for (const [s, o, look] of [[3530, 27, DINER], [4037, 29, HOTEL], [3619, 30, MANOR]]) { const near = where.reduce((v, w) => (Math.hypot(w.s - s, w.o - o) < Math.hypot(v.s - s, v.o - o) ? w : v)); if (Math.hypot(near.s - s, near.o - o) < 12) found.set(near.b, { ...look, c: near.c }); }
+  for (const [s, o, look] of [[5250, 27, DINER], [5757, 29, HOTEL], [5339, 30, MANOR], ...PLACES]) { const near = where.reduce((v, w) => (Math.hypot(w.s - s, w.o - o) < Math.hypot(v.s - s, v.o - o) ? w : v)); if (Math.hypot(near.s - s, near.o - o) < 12) found.set(near.b, { ...look, c: near.c }); }
   return found;
 }
 const CHROME = [0.8, 0.82, 0.84], DINER = { bare: true, wall: [0.78, 0.45, 0.2], tall: 40, draw(X, walls) {

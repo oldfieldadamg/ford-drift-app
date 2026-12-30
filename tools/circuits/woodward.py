@@ -1,8 +1,8 @@
-# Woodward Avenue, 13 to 14 Mile (Royal Oak, Michigan): the loop up one side and down the other -> route.json, and the heights of the buildings from Overture Maps into woodward.osm.json, which osm.py made.
+# Woodward Avenue, 12 to 14 Mile (Royal Oak and Berkley, Michigan): the loop up one side and down the other -> route.json, and the heights of the buildings from Overture Maps into woodward.osm.json, which osm.py made.
 #   run in the working folder: osm.py woodward, woodward.py, fine.py woodward, cover.py woodward, circuits.py woodward. pip install pyarrow for this one.
 import json,heapq,os,numpy as np
 from osm import P
-T='woodward'; FROM,TO=39451862,39451892 # the turnarounds of the map: south of 13 Mile, north of 14 Mile
+T='woodward'; FROM,TO=8674825,39451892 # the turnarounds of the map: south of 12 Mile, north of 14 Mile
 RELEASE='2026-12-16.0'
 for f in('map.json','fit.json','route.json'):
     if not os.path.exists(f): open(f,'w').write('{}')

@@ -99,12 +99,13 @@ export function drawPosts(X, way) {
   }
   // old pines, spread wide, and young maples that the city planted
   for (let s = 30 * M; s < half; s += 13 * M) {
-    const u = hash(s, 1, 202); if (u > 0.42) continue;
+    // from 12 to 13 Mile they stand closer and are old: oaks beside the cemetery, pines towards Webster Road
+    const old = s < 1900 * M, oaks = s < 760 * M, u = hash(s, 1, 202) * (old ? 0.62 : 1); if (u > 0.42) continue;
     const at = s + (hash(s, 2, 202) - 0.5) * 7 * M, m = middle(at, 26); if (!m || m.wide < 7 * M) continue;
-    const o = (hash(s, 3, 202) - 0.5) * (m.wide - 6 * M), x = m.x + m.inner[0] * o, z = m.z + m.inner[1] * o, pine = u < 0.17, tall = (pine ? 7 + 4.5 * hash(s, 4, 202) : 5 + 3 * hash(s, 4, 202)) * M, g = 0.95 + 0.25 * hash(s, 5, 202);
+    const o = (hash(s, 3, 202) - 0.5) * (m.wide - 6 * M), x = m.x + m.inner[0] * o, z = m.z + m.inner[1] * o, pine = old ? u > (oaks ? 0.36 : 0.16) : u < 0.17, tall = (old ? 9 + 5 * hash(s, 4, 202) : pine ? 7 + 4.5 * hash(s, 4, 202) : 5 + 3 * hash(s, 4, 202)) * M, g = 0.95 + 0.25 * hash(s, 5, 202);
     if (X.lamps.some(p => Math.hypot(p[0] - x, p[1] - z) < 7 * M) || X.poles.some(p => Math.hypot(p[0] - x, p[1] - z) < 5 * M) || X.boards.some(({ corners: [a] }) => Math.hypot(a[0] - x, a[2] - z) < 5 * M)) continue;
     if (!X.groves) main.lathe([[tall * 0.3, tall * 0.18], [tall * 0.36, tall * 0.45], [0, tall]], 5, [0.17 * g, 0.29 * g, 0.12 * g], PLAIN, x, elevAt(T, x, z), z); // the simple tree of plant() in circuit.js
-    else X.trees.push({ x, y: elevAt(T, x, z) - 2, z, kind: pine ? 'whitepine' : 'maple', tall, turn: hash(s, 6, 202) * 6.283, tint: [1.22 * g, 1.22 * g, 1.16 * g, 0] });
+    else X.trees.push({ x, y: elevAt(T, x, z) - 2, z, kind: pine ? 'whitepine' : old && u < 0.24 ? 'redoak' : 'maple', tall, turn: hash(s, 6, 202) * 6.283, tint: [1.22 * g, 1.22 * g, 1.16 * g, 0] });
     X.trunks.push([x, z, 3]); X.poles.push([x, z]);
   }
   const closed = []; // barricades of three striped boards, before the road runs out of the world
@@ -128,7 +129,7 @@ function barrier(X, [x, z], turn, half) {
 /** Wooden poles with three wires on top and two thicker cables below, along the outer side of parts of the road. */
 export function drawPower(X, way) {
   const { main, near, hw } = X, TALL = 11.5 * M;
-  for (const [from, to] of [[250, 520], [1040, 1320], [1880, 2130], [3060, 3330], [3880, 4090], [4700, 5020]]) {
+  for (const [from, to] of [[880, 1130], [1970, 2240], [2760, 3040], [3600, 3850], [4780, 5050], [5600, 5810], [6420, 6740], [8000, 8250]]) {
     let was = null;
     for (let s = from * M; s < to * M; s += 42 * M) {
       let p = null; for (const o of [5, 7, 3.4, 9, 12]) for (const d of [0, 5, -5]) { const c = way.at(s + d * M, hw + o * M); if (!p && free(X, ...c, 10, 20)) p = c; }
@@ -151,7 +152,7 @@ const ADS = [['RADIO 94.8', 'Oldies all night long', 'adnight'], ['LAKE SHORE DA
 /** Billboards of 14 x 48 ft on rows of steel columns behind the shops' lots, seen from both sides. */
 export function drawBillboards(X, way) {
   const { main, near, hw } = X; let made = 0;
-  for (const s0 of [560, 1262, 1700, 3330, 4020, 4640]) {
+  for (const s0 of [620, 1420, 2280, 2982, 3420, 5050, 5740, 6360, 7650, 8300]) {
     find: for (let d = 0; d < 90; d += 6) for (const o of [11, 14, 18, 23]) {
       const s = (s0 + d) * M, t = way.dir(s), c = way.at(s, hw + o * M), q = [-t[1], t[0]], feet = [-5.4, -1.8, 1.8, 5.4].map(v => [c[0] + q[0] * v * M, c[1] + q[1] * v * M]);
       if (!feet.every(f => free(X, ...f, 4 * M, 22))) continue;
@@ -168,12 +169,12 @@ export function drawBillboards(X, way) {
 /** The big flag of a car dealer, a shelter at the bus stop, hydrants. */
 export function drawExtras(X, way) {
   const { main, near, hw } = X;
-  for (const [s0, h] of [[395, 21], [1180, 9], [3140, 9], [4950, 21]]) for (let d = 0; d < 60; d += 5) {
+  for (const [s0, h] of [[560, 9], [2115, 21], [2900, 9], [4860, 9], [6670, 21], [8060, 12]]) for (let d = 0; d < 60; d += 5) {
     const s = (s0 + d) * M, p = way.at(s, hw + 8 * M); if (!free(X, ...p, 3 * M, 60)) continue;
     main.lathe([[1.8, 0], [0.7, h * M], [1.6, h * M + 1], [0, h * M + 3]], 6, [0.8, 0.81, 0.82], METAL, p[0], 0, p[1]); post(X, ...p);
     flag(X.mid, p, h * M, h * 0.24 * M, way.dir(s)); break;
   }
-  for (const s0 of [285, 1110, 2060, 3165, 4040]) for (let d = 0; d < 40; d += 4) {
+  for (const s0 of [300, 1090, 2005, 2830, 3780, 4885, 5760, 7560, 8240]) for (let d = 0; d < 40; d += 4) {
     const s = (s0 + d) * M, t = way.dir(s), q = [-t[1], t[0]], c = way.at(s, hw + 3 * M), P = (u, v, y) => [c[0] + t[0] * u * M + q[0] * v * M, y * M, c[1] + t[1] * u * M + q[1] * v * M], yaw = -Math.atan2(t[1], t[0]);
     if (![[-2, -0.8], [2, -0.8], [2, 0.8], [-2, 0.8]].every(([u, v]) => { const e = P(u, v, 0); return free(X, e[0], e[2], 12, 14); })) continue;
     const grey = [0.8, 0.82, 0.82]; for (const u of [-1.8, -0.6, 0.6, 1.8]) for (const v of [-0.65, 0.65]) if (v > 0 || Math.abs(u) > 1) rod(near, P(u, v, 0), P(u, v, 2.4), 0.8, grey);

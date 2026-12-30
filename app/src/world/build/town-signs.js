@@ -9,6 +9,7 @@ const frame = (g, x, y, w, h, c = INK) => { g.strokeStyle = c; g.lineWidth = 3; 
 const ad = (ground, title, small, more) => ({ of: 1, draw(g, x, y, w, h, [a, b]) { fill(g, ground, x, y, w, h); more?.(g, x, y, w, h); g.textAlign = 'left'; say(g, title, 58, a, x + 24, y + 48, w * 0.62, 900); say(g, small, 31, b, x + 26, y + 98, w * 0.62, 700); g.textAlign = 'center'; } });
 
 export const PAINTERS = {
+  motel: { of: 1, draw(g, x, y, w, h, [name, line]) { fill(g, '#16323f', x, y, w, h); g.strokeStyle = '#ffcf4a'; g.lineWidth = 6; g.strokeRect(x + 8, y + 8, w - 16, h - 16); g.textAlign = 'center'; say(g, '#ffcf4a', 50, name, x + w / 2, y + 42, w - 60, 900); say(g, '#ff6a4d', 48, line.toUpperCase(), x + w / 2, y + 92, w - 60, 900); } },
   noleft: { of: 4, draw(g, x, y, w, h) { fill(g, PAPER, x, y, w, h); lines(g, INK, 11, [x + 76, y + 98], [x + 76, y + 56], [x + 52, y + 56]); shape(g, INK, [x + 56, y + 38], [x + 56, y + 74], [x + 32, y + 56]); ring(g, RED, 9, x + 64, y + 64, 50); lines(g, RED, 9, [x + 29, y + 29], [x + 99, y + 99]); } },
   dne: { of: 4, draw(g, x, y, w, h) { fill(g, PAPER, x, y, w, h); g.fillStyle = RED; g.beginPath(); g.arc(x + 64, y + 64, 58, 0, 7); g.fill(); fill(g, PAPER, x + 20, y + 55, 88, 18); say(g, PAPER, 21, 'DO NOT', x + 64, y + 37); say(g, PAPER, 21, 'ENTER', x + 64, y + 92); } },
   wrong: { of: 2, draw(g, x, y, w, h) { fill(g, RED, x, y, w, h); frame(g, x, y, w, h, PAPER); say(g, PAPER, 52, 'WRONG', x + w / 2, y + 40, 220); say(g, PAPER, 52, 'WAY', x + w / 2, y + 90, 220); } },

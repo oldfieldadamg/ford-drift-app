@@ -7,6 +7,7 @@ import { MID, NEAR } from './chunks.js';
 import { MeshB } from './mesh.js';
 import { CONCRETE, FEET, M, PAINT, WHITE, crossings, measure } from './town-kit.js';
 import { parkAlong } from './town-shops.js';
+import { drawPlaces } from './town-places.js';
 import { drawBillboards, drawExtras, drawPosts, drawPower, drawRoadSigns, drawSignals } from './town-street.js';
 import { hash } from './woods.js';
 
@@ -70,7 +71,7 @@ const AISLE = 26; // half of a parking aisle, 2.6 m, from tools/circuits/circuit
 /** Everything of a town but its buildings. Built flat, for flush() to lift onto the ground. */
 export function buildTown(X) {
   const way = X.way = measure(X);
-  drawSignals(X); drawRoadSigns(X, way); drawPower(X, way); drawBillboards(X, way); drawExtras(X, way); drawPosts(X, way); drawMarks(X, way); drawCracks(X, way);
+  drawSignals(X); drawRoadSigns(X, way); drawPlaces(X, way); drawPower(X, way); drawBillboards(X, way); drawExtras(X, way); drawPosts(X, way); drawMarks(X, way); drawCracks(X, way);
 }
 /** What the files of the town collect. near and mid: things that are drawn only up to some 400 and 700 m away. */
 export function openTown(X) { Object.assign(X, { boards: [], signals: [], poles: [], masts: [], lamps: [], parked: [], shops: 0, near: new MeshB(), mid: new MeshB(), streets: laneEdge(X.T, [0]), level: p => elevAt(X.T, ...p) }); }

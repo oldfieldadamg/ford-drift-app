@@ -40,3 +40,10 @@ export function wire(mesh, p, q, sag, w = 0.3, parts = 5) {
   const at = k => [p[0] + (q[0] - p[0]) * k, hang(p[1], q[1], sag, k), p[2] + (q[2] - p[2]) * k];
   for (let k = 0; k < parts; k++) { const a = at(k / parts), b = at((k + 1) / parts), up = h => [[a[0], a[1] + h, a[2]], [b[0], b[1] + h, b[2]]], l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, s = [(b[2] - a[2]) / l * w / 2, -(b[0] - a[0]) / l * w / 2]; mesh.quad(...up(-w / 2), ...up(w / 2).reverse(), BLACK, 6, [s[0] * 2 / w, 0, s[1] * 2 / w]); mesh.quad([a[0] - s[0], a[1], a[2] - s[1]], [b[0] - s[0], b[1], b[2] - s[1]], [b[0] + s[0], b[1], b[2] + s[1]], [a[0] + s[0], a[1], a[2] + s[1]], BLACK, 6, [0, 1, 0]); }
 }
+
+/** A wall to draw on: P(u, y, out): u along it from its left end as one stands before it, in units. quad(u0, u1, y0, y1, colour, material, out). */
+export function wall(mesh, a, b, n) {
+  const l = Math.hypot(b[0] - a[0], b[1] - a[1]), t = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], flip = t[0] * n[1] - t[1] * n[0] < 0, o = flip ? b : a, d = flip ? [-t[0], -t[1]] : t;
+  const P = (u, y, out = 0) => [o[0] + d[0] * u + n[0] * out, y, o[1] + d[1] * u + n[1] * out];
+  return { l, P, quad: (u0, u1, y0, y1, c, m = PLAIN, out = 0.4, to = mesh) => to.quad(P(u1, y0, out), P(u0, y0, out), P(u0, y1, out), P(u1, y1, out), c, m, [n[0], 0, n[1]]) };
+}
