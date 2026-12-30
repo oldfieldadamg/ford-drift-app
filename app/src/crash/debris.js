@@ -1,5 +1,7 @@
 // What breaks and comes off in a crash test: windows, lamps, mirrors, trim. Worked out once from the finished film, so that it can be played forward, backward and slowly.
 // Windshield: laminated, it cracks and stays. All other windows: tempered, they burst at once into cubes about as large as they are thick. docs/crash.md.
+import { PLANS } from './plans.js';
+
 const G = 9.81;
 /** Parts whose lens or glass bursts, and those that come off whole. bend: how far the metal around may be bent before. What sits under the hood or behind the windshield stays there: it would have to pass through them. */
 const LENS = /Headlight (Lens|Bulb)|Fog Light|Turn Signal$|Side Marker Light|Tail Light|High Mount/, WHOLE = [[/(?<!Rear View )Mirror$/, 0.3, 1500], [/Grille/, 0.35, 9e9], [/Front Lip/, 0.4, 9e9], [/Headlight Cover/, 0.5, 6000], [/License Plate/, 0.3, 4000], [/Garnish|Spoiler|Side Moulding|Wiper|Antenna/, 0.45, 9000], [/Mud Flap|Muffler/, 0.7, 9e9], [/Center Cap/, 9, 12000]];
@@ -12,7 +14,7 @@ const TINT = { glass: [0.62, 0.78, 0.74], clear: [0.8, 0.83, 0.85], amber: [0.85
 export function debris(car, film, bend, { size = 0.014, seed = 5 } = {}) {
   let r = seed * 6151 % 2147483647; const rnd = () => (r = r * 48271 % 2147483647) / 2147483647, ball = k => { let a, b, c; do { a = rnd() * 2 - 1; b = rnd() * 2 - 1; c = rnd() * 2 - 1; } while (a * a + b * b + c * c > 1); return [a * k, b * k, c * k]; };
   const { times, frames, names, rest } = film, by = n => names.indexOf(n), bits = film.bits = {}, end = film.long, list = [], puffs = [], knocks = [];
-  const wall = film.id === 'wall' ? 2.075 : 99;
+  const panes = { ...PANES, ...PLANS[film.car]?.panes }, wall = film.id === 'wall' ? film.front + 0.015 : 99;
   // ---- boxes of the parts
   const box = car.parts.map(() => [9, 9, 9, -9, -9, -9]);
   for (let i = 0; i < car.count; i++) { const b = box[car.part[i]]; for (let a = 0; a < 3; a++) { const v = car.pos[i * 3 + a]; if (v < b[a]) b[a] = v; if (v > b[a + 3]) b[a + 3] = v; } }
@@ -23,7 +25,7 @@ export function debris(car, film, bend, { size = 0.014, seed = 5 } = {}) {
   car.parts.forEach((p, id) => {
     if (!p.bit) return;
     const c = mid(box[id]), b = bits[id] = { mid: c, box: box[id], name: p.bit, group: p.group, crack: undefined, gone: undefined, turn: [1, 0, 0, 0, 1, 0, 0, 0, 1] };
-    if (PANES[p.bit]) { const f = PANES[p.bit].map(by).filter(i => i >= 0), pairs = f.flatMap((i, k) => f.slice(k + 1).map(j => [i, j, Math.hypot(rest[i * 3] - rest[j * 3], rest[i * 3 + 1] - rest[j * 3 + 1], rest[i * 3 + 2] - rest[j * 3 + 2])])); watch.push({ b, id, pairs, limit: /Windshield/.test(p.bit) ? 0.014 : TEMPERED }); return; }
+    if (panes[p.bit]) { const f = panes[p.bit].map(by).filter(i => i >= 0), pairs = f.flatMap((i, k) => f.slice(k + 1).map(j => [i, j, Math.hypot(rest[i * 3] - rest[j * 3], rest[i * 3 + 1] - rest[j * 3 + 1], rest[i * 3 + 2] - rest[j * 3 + 2])])); watch.push({ b, id, pairs, limit: /Windshield/.test(p.bit) ? 0.014 : TEMPERED }); return; }
     const lens = LENS.test(p.bit), rule = WHOLE.find(([re]) => re.test(p.bit)); if (!lens && !rule) return;
     watch.push({ b, id, at: /^wheel/.test(p.group) ? -1 : nearest(p.group, c), bend: lens ? 0.3 : rule[1], push: lens ? 1200 : rule[2], lens, wheel: /^wheel/.test(p.group) ? +p.group[5] : -1 });
   });
@@ -67,7 +69,7 @@ export function debris(car, film, bend, { size = 0.014, seed = 5 } = {}) {
       const R = quatRows(q), T = mul3(R, b.turn), reach = [0, 1, 2].reduce((s2, a) => s2 + Math.abs(T[3 + a]) * size3[a], 0), h = Math.max(flat, reach * 0.9);
       if (p[1] < h) { p[1] = h; if (v[1] < 0) v[1] *= -0.28; const f = Math.max(0, 1 - 5 * step - 3 * step * (Math.abs(v[1]) < 0.4)); v[0] *= f; v[2] *= f; w3 = w3.map(k => k * (1 - 6 * step));
         const up = [T[least], T[3 + least], T[6 + least]], sgn = Math.sign(up[1]) || 1, tip = [up[2] * sgn, 0, -up[0] * sgn]; w3 = w3.map((k, a) => k + tip[a] * -26 * step * 6); } // tips over onto its broad side
-      const wall = film.shapes[0]?.kind === 'block' && film.id === 'wall' ? 2.08 : 99; if (p[2] > wall) { p[2] = wall; v[2] *= -0.2; }
+      const wall = film.shapes[0]?.kind === 'block' && film.id === 'wall' ? film.front + 0.02 : 99; if (p[2] > wall) { p[2] = wall; v[2] *= -0.2; }
     }
     Object.assign(b, { from: t, step, path: Float32Array.from(path) });
   }
@@ -83,7 +85,7 @@ export function debris(car, film, bend, { size = 0.014, seed = 5 } = {}) {
     const { idx, pos, part } = car; let left = 0; const side = Math.sign(b.mid[0]) * (Math.abs(b.mid[0]) > 0.3 ? 1 : 0);
     for (let k = 0; k < idx.length; k += 3) {
       if (part[idx[k]] !== id) continue;
-      const [A, B, C] = [0, 1, 2].map(j => [0, 1, 2].map(a => pos[idx[k + j] * 3 + a])), u = B.map((q, i) => q - A[i]), w2 = C.map((q, i) => q - A[i]), nn = [u[1] * w2[2] - u[2] * w2[1], u[2] * w2[0] - u[0] * w2[2], u[0] * w2[1] - u[1] * w2[0]], area = Math.hypot(...nn) / 2; left += area / (size * size) / 2; // both faces of the pane are in the file
+      const [A, B, C] = [0, 1, 2].map(j => [0, 1, 2].map(a => pos[idx[k + j] * 3 + a])), u = B.map((q, i) => q - A[i]), w2 = C.map((q, i) => q - A[i]), nn = [u[1] * w2[2] - u[2] * w2[1], u[2] * w2[0] - u[0] * w2[2], u[0] * w2[1] - u[1] * w2[0]], area = Math.hypot(...nn) / 2; left += area / (size * size) / (car.single ? 1 : 2); // the coupe's file has both faces of a pane
       while (left >= 1) { left--; let [a, c] = [rnd(), rnd()]; if (a + c > 1) { a = 1 - a; c = 1 - c; } const at = A.map((q, i) => q + u[i] * a + w2[i] * c), p = bend.place(...at, b.group), l = area * 2 || 1, n = nn.map(q => q / l), clump = clumps[Math.floor((at[0] * 1.7 + at[1] * 5.3 + at[2] * 4.1 + 20) * 3.1) % 40], o = ball(clump.whole ? 0.12 : 0.55), far = Math.hypot(...p.map((q, i) => q - center[i]));
         const away = side * (0.35 + rnd() * 0.9), push = hit ? 1.4 * Math.exp(-far * 3) : 0; launch(p, [v[0] + clump.v[0] + o[0] + away, v[1] * 0.8 + clump.v[1] * 0.6 + o[1], v[2] + clump.v[2] + o[2] + push * side], t + far / 1500 + clump.late + rnd() * 0.012, [size * (0.75 + rnd() * 0.45), size * (0.75 + rnd() * 0.45), 0.0038], TINT.glass, true, clump.whole ? clump.w : ball(28), n, false, t); }
     }

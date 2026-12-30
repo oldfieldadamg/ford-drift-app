@@ -5,7 +5,8 @@
 export const RATE = 4000;
 const G = 9.81, FOLDED = 0.32; // share of its length at which a crushed beam is a solid packet
 
-export function createSoft() {
+/** elastic: share of its length by which a beam may give before it folds, where its strength asks for more than the step can follow. */
+export function createSoft({ elastic = 0.02 } = {}) {
   const at = [], mass = [], names = [], a = [], b = [], spec = [], solids = [], calms = [];
   return {
     names,
@@ -25,13 +26,13 @@ export function createSoft() {
     solid(list) { solids.push(list); },
     /** Lets what shakes come to rest: points, rate: share of the shaking lost in a second, cap: the most it slows them, m/s2. on: { rate, cap, beams }: the same for the whole piece against the first list, while one of its joints (beams) still holds. */
     calm(points, rate, cap, on) { calms.push({ points, rate, cap, on }); },
-    ready: () => solver(at, mass, a, b, spec, solids, calms),
+    ready: () => solver(at, mass, a, b, spec, solids, calms, elastic),
   };
 }
 
 const EVERY = 4; // steps between two looks at the shaking
 
-function solver(at, mass, from, to, spec, solids, calms) {
+function solver(at, mass, from, to, spec, solids, calms, elastic) {
   const n = mass.length, m = from.length, x = Float64Array.from(at), v = new Float64Array(n * 3), f = new Float64Array(n * 3), rest0 = Float64Array.from(at), w = Float64Array.from(mass, k => 1 / k);
   const A = Int32Array.from(from, i => i * 3), B = Int32Array.from(to, i => i * 3), first = new Float64Array(m), rest = new Float64Array(m), k = new Float64Array(m), c = new Float64Array(m), crush = new Float64Array(m), pull = new Float64Array(m), tear = new Float64Array(m), only = new Uint8Array(m), alive = new Uint8Array(m).fill(1);
   const dt = 1 / RATE, load = new Float64Array(n); // load: stiffness that hangs on each point
@@ -47,7 +48,7 @@ function solver(at, mass, from, to, spec, solids, calms) {
   for (let q = 0; q < m; q++) {
     const i = A[q] / 3, j = B[q] / 3, limit = Math.min(1, swing / (2 * load[i] * w[i]), swing / (2 * load[j] * w[j]));
     k[q] *= limit;
-    if (!spec[q].soft && !spec[q].gap && !spec[q].stiff) { const share = Math.min(crush[q], pull[q]) / k[q] / Math.max(0.3, rest[q]), most = 0.02; if (share > most) { crush[q] *= most / share; pull[q] *= most / share; } }
+    if (!spec[q].soft && !spec[q].gap && !spec[q].stiff) { const share = Math.min(crush[q], pull[q]) / k[q] / Math.max(0.3, rest[q]), most = elastic; if (share > most) { crush[q] *= most / share; pull[q] *= most / share; } }
     c[q] = spec[q].damp ?? 2 * (0.15) * Math.sqrt(k[q] / (w[i] + w[j]));
     if (spec[q].preload) rest[q] += spec[q].preload / k[q];
     first[q] = Math.max(first[q], rest[q]);

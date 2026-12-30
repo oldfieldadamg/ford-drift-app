@@ -1,6 +1,7 @@
 // Runs one crash test and keeps it: where every point was, a thousand pictures a second while it matters. What is shown later is only played from here, at any speed and from anywhere.
 import { GLASS, LACQUER, TRIM } from './car-file.js';
-import { TYRE, buildCoupe } from './coupe.js';
+import { buildCar } from './coupe.js';
+import { PLANS } from './plans.js';
 import { MPH, TESTS } from './tests.js';
 import { createCovers } from './covers.js';
 import { RATE } from './soft.js';
@@ -27,8 +28,7 @@ function feelers(car, built, body) {
   for (let i = 0; i < car.count; i++) {
     const p = car.parts[car.part[i]], g = p.group, k = car.kind[i]; if (!/^(door|fender|hood|trunk|bumper|shell|engine)/.test(g) || (p.bit && k !== GLASS) || !(k === LACQUER || k === TRIM || k === GLASS || g === 'engine')) continue;
     const [x, y, z] = [car.pos[i * 3], car.pos[i * 3 + 1], car.pos[i * 3 + 2]];
-    if (g === 'shell' && !(Math.abs(x) > 0.66 || y > 1.22 || z < -1.98 || y < 0.24)) continue; // only what lies outside
-    if (g === 'shell' && y < 0.24 && Math.abs(z) > 1) continue;
+    if (g === 'shell') { const [a, b, c] = built.mould.home(g, x, y, z); if (!(Math.abs(a) > 0.66 || b > 1.22 || c < -1.98 || b < 0.24) || (b < 0.24 && Math.abs(c) > 1)) continue; } // only what lies outside
     const s = g === 'engine' ? 0.2 : 0.095, key = g + [x, y, z].map(v => Math.round(v / s)).join();
     if (!cells.has(key)) { cells.add(key); put(g, x, y, z); }
   }
@@ -60,13 +60,13 @@ function wheelsOnBody(built, body, touch, nets) {
     const look = step++ % 10 === 0;
     hubs.forEach((h, u) => {
       const i = h.inner * 3, o = h.outer * 3, cx = (x[i] + x[o]) / 2, cy = (x[i + 1] + x[o + 1]) / 2, cz = (x[i + 2] + x[o + 2]) / 2;
-      if (look) near[u] = list.filter(q => { const [a, b, c] = spot(q); return (a - cx) ** 2 + (b - cy) ** 2 + (c - cz) ** 2 < 0.16; });
-      if (look) close[u] = loose.filter(q => { const [a, b, c] = mean(x, q); return (a - cx) ** 2 + (b - cy) ** 2 + (c - cz) ** 2 < 0.16; });
+      if (look) near[u] = list.filter(q => { const [a, b, c] = spot(q); return (a - cx) ** 2 + (b - cy) ** 2 + (c - cz) ** 2 < (h.r > 0.3 ? (h.r + 0.11) ** 2 : 0.16); });
+      if (look) close[u] = loose.filter(q => { const [a, b, c] = mean(x, q); return (a - cx) ** 2 + (b - cy) ** 2 + (c - cz) ** 2 < (h.r > 0.3 ? (h.r + 0.11) ** 2 : 0.16); });
       if (!near[u].length && !close[u].length) return;
       let ax = x[o] - x[i], ay = x[o + 1] - x[i + 1], az = x[o + 2] - x[i + 2]; const l = Math.sqrt(ax * ax + ay * ay + az * az); ax /= l; ay /= l; az /= l;
       // thin and light panels: a spring stiff enough would shake them apart, so their points are moved out, and what speed they had towards the wheel goes over to it
       for (const q of close[u]) {
-        const [px, py, pz] = mean(x, q), dx = px - cx, dy = py - cy, dz = pz - cz, e = dx * ax + dy * ay + dz * az, rx = dx - e * ax, ry = dy - e * ay, rz = dz - e * az, r = Math.sqrt(rx * rx + ry * ry + rz * rz), side = TYRE.half + SHEET - Math.abs(e), rim = TYRE.r + SHEET - r; if (side <= 0 || rim <= 0) continue;
+        const [px, py, pz] = mean(x, q), dx = px - cx, dy = py - cy, dz = pz - cz, e = dx * ax + dy * ay + dz * az, rx = dx - e * ax, ry = dy - e * ay, rz = dz - e * az, r = Math.sqrt(rx * rx + ry * ry + rz * rz), side = h.half + SHEET - Math.abs(e), rim = h.r + SHEET - r; if (side <= 0 || rim <= 0) continue;
         const flat = side < rim, s = flat ? Math.sign(e) : 1 / (r || 1), nx = flat ? s * ax : s * rx, ny = flat ? s * ay : s * ry, nz = flat ? s * az : s * rz, out = Math.max(0, Math.min(1, 0.5 + e / l)), move = Math.min(OUT / RATE, (flat ? side : rim) * 0.5);
         const [vx, vy, vz] = mean(v, q), speed = nx * (vx - v[i] * (1 - out) - v[o] * out) + ny * (vy - v[i + 1] * (1 - out) - v[o + 1] * out) + nz * (vz - v[i + 2] * (1 - out) - v[o + 2] * out);
         let wp = 0; for (let k = 0; k < q.at.length; k++) wp += w[q.at[k] / 3] * q.share[k] ** 2; const J = speed < 0 ? -speed / (wp + w[i / 3] * (1 - out) ** 2 + w[o / 3] * out ** 2) : 0;
@@ -74,7 +74,7 @@ function wheelsOnBody(built, body, touch, nets) {
         for (const [p, h] of [[i, 1 - out], [o, out]]) { const g = J * w[p / 3] * h; v[p] -= g * nx; v[p + 1] -= g * ny; v[p + 2] -= g * nz; }
       }
       for (const q of near[u]) {
-        const [a, b, c] = spot(q), dx = a - cx, dy = b - cy, dz = c - cz, e = dx * ax + dy * ay + dz * az, rx = dx - e * ax, ry = dy - e * ay, rz = dz - e * az, r = Math.sqrt(rx * rx + ry * ry + rz * rz), side = TYRE.half - Math.abs(e), rim = TYRE.r - r; if (side <= 0 || rim <= 0) continue;
+        const [a, b, c] = spot(q), dx = a - cx, dy = b - cy, dz = c - cz, e = dx * ax + dy * ay + dz * az, rx = dx - e * ax, ry = dy - e * ay, rz = dz - e * az, r = Math.sqrt(rx * rx + ry * ry + rz * rz), side = h.half - Math.abs(e), rim = h.r - r; if (side <= 0 || rim <= 0) continue;
         const flat = side < rim, s = flat ? Math.sign(e) : 1 / (r || 1), nx = flat ? s * ax : s * rx, ny = flat ? s * ay : s * ry, nz = flat ? s * az : s * rz, out = Math.max(0, Math.min(1, 0.5 + e / l)); // out: share of the outer point of the axle
         let vx = -(v[i] * (1 - out) + v[o] * out), vy = -(v[i + 1] * (1 - out) + v[o + 1] * out), vz = -(v[i + 2] * (1 - out) + v[o + 2] * out); for (let k = q * N; k < q * N + N; k++) { const p = I[k], h2 = W[k]; vx += h2 * v[p]; vy += h2 * v[p + 1]; vz += h2 * v[p + 2]; }
         const mass = 1 / (1 / eff[q] + w[h.inner] + w[h.outer]), k = Math.min(3e5, mass * RATE * RATE * 0.1), speed = vx * nx + vy * ny + vz * nz, depth = flat ? side : /^[bf]/.test(touch.on[q]) ? rim : rim < SQUASH ? rim * 0.1 : rim - SQUASH * 0.9, F = speed < 0 ? k * depth - 0.5 * Math.sqrt(k * mass) * speed : k * depth * Math.max(0, 1 - speed / BACK); if (!(F > 0)) continue;
@@ -96,15 +96,15 @@ function settle(built, body) {
 
 const MU = 0.85;
 /** Tyres on the road: a spring for each, and grip across; along it only as much as is braked. Returns nothing; adds to the forces. */
-function wheelsOnRoad({ hubs }, body, brake, now) {
+function wheelsOnRoad({ hubs, plan: { tyre } }, body, brake, now) {
   const { x, v, f } = body;
   hubs.forEach((h, q) => {
     const i = h.inner * 3, o = h.outer * 3;
     let ax = x[o] - x[i], ay = x[o + 1] - x[i + 1], az = x[o + 2] - x[i + 2]; const l = Math.hypot(ax, ay, az); ax /= l; ay /= l; az /= l;
     const flat = Math.sqrt(Math.max(1e-6, 1 - ay * ay)), dx = ay * ax / flat, dy = -(1 - ay * ay) / flat, dz = ay * az / flat; // from the hub down to the road, in the plane of the wheel
-    const cx = (x[i] + x[o]) / 2, cy = (x[i + 1] + x[o + 1]) / 2, cz = (x[i + 2] + x[o + 2]) / 2, lean = Math.abs(ay) * TYRE.half, depth = -(cy + dy * TYRE.r - lean); h.load = 0;
+    const cx = (x[i] + x[o]) / 2, cy = (x[i + 1] + x[o + 1]) / 2, cz = (x[i + 2] + x[o + 2]) / 2, lean = Math.abs(ay) * h.half, depth = -(cy + dy * h.r - lean); h.load = 0;
     if (depth <= 0) return;
-    const vx = (v[i] + v[o]) / 2, vy = (v[i + 1] + v[o + 1]) / 2, vz = (v[i + 2] + v[o + 2]) / 2, N = Math.max(0, Math.min(TYRE.k * depth + (depth > 0.07 ? (depth - 0.07) * 9e5 : 0) - TYRE.c * vy, 9e4));
+    const vx = (v[i] + v[o]) / 2, vy = (v[i + 1] + v[o + 1]) / 2, vz = (v[i + 2] + v[o + 2]) / 2, N = Math.max(0, Math.min(tyre.k * depth + (depth > 0.07 ? (depth - 0.07) * 9e5 : 0) - tyre.c * vy, tyre.most ?? 9e4));
     h.load = N;
     // the wheel rolls along the road square to its axle
     let rx = -az, rz = ax; const r = Math.hypot(rx, rz) || 1; rx /= r; rz /= r; if (flat < 0.35) { rx = 0; rz = 0; } // lying on its side it only scrapes
@@ -112,7 +112,7 @@ function wheelsOnRoad({ hubs }, body, brake, now) {
     const Fx = -side * sx + along * rx, Fz = -side * sz + along * rz; h.roll = roll;
     f[i] += Fx / 2; f[o] += Fx / 2; f[i + 2] += Fz / 2; f[o + 2] += Fz / 2; f[i + 1] += N / 2; f[o + 1] += N / 2;
     // The road pulls at the bottom of the tyre, not at the hub: the strut and the arm carry that turning force into the car.
-    const t = h.top * 3, b = h.rail * 3, arm = (TYRE.r + 0.0) / Math.max(0.25, x[t + 1] - x[b + 1]); if (x[t + 1] > x[b + 1] + 0.2 && now >= 0) { f[t] -= Fx * arm; f[b] += Fx * arm; f[t + 2] -= Fz * arm; f[b + 2] += Fz * arm; }
+    const t = h.top * 3, b = h.rail * 3, arm = h.r / Math.max(0.25, x[t + 1] - x[b + 1]); if (x[t + 1] > x[b + 1] + 0.2 && now >= 0) { f[t] -= Fx * arm; f[b] += Fx * arm; f[t + 2] -= Fz * arm; f[b + 2] += Fz * arm; }
     void cx; void cz; void q;
   });
 }
@@ -120,16 +120,16 @@ function wheelsOnRoad({ hubs }, body, brake, now) {
 const SCRAPE = 0.65; // friction of sheet metal on concrete; below 0.6 it is chance whether the flip goes all the way round
 const RING = 14, BACK = 1.2; // m/s: what lies between two hard things is crushed for good, so it gives little speed back
 /** Drives the test. id: of TESTS, mph: speed. onShare(0 to 1) tells how far it is. Returns the film. */
-export function crash(car, id, { mph = TESTS[id].mph, seed = 1, long } = {}) {
-  const built = buildCoupe(car, { seed }), body = built.soft.ready(), { hubs, by } = built;
+export function crash(car, id, { mph = TESTS[id].mph, seed = 1, long, plan = PLANS[car.id || 'coupe'] } = {}) {
+  const built = buildCar(car, { seed, plan }), body = built.soft.ready(), { hubs, by } = built;
   settle(built, body);
-  const rest = Float32Array.from(body.x), touch = feelers(car, built, body), covers = createCovers(car, built, body), rub = wheelsOnBody(built, body, touch, covers.nets), set = TESTS[id].make(mph * MPH), { x, v, f, w, n } = body, { obstacles } = set;
+  const rest = Float32Array.from(body.x), touch = feelers(car, built, body), covers = createCovers(car, built, body), rub = wheelsOnBody(built, body, touch, covers.nets), set = TESTS[id].make(mph * MPH, plan), { x, v, f, w, n } = body, { obstacles } = set;
   if (set.put) for (let i = 0; i < n; i++) { const [a, b] = set.put(x[i * 3], x[i * 3 + 1]); x[i * 3] = a; x[i * 3 + 1] = b; }
   for (let i = 0; i < n; i++) for (let a = 0; a < 3; a++) v[i * 3 + a] = set.v[a];
   const end = long ?? TESTS[id].long, hit = { depth: 0, nx: 0, ny: 0, nz: 0, most: 0, k: 0 }, dt = 1 / RATE, shell = built.shell;
-  const film = { id, mph, rest, group: built.group, zone: built.zone, names: built.names, hubs: hubs.map(h => ({ inner: h.inner, outer: h.outer, side: h.side })), n, times: [], frames: [], spins: [], things: [], shapes: obstacles.map(o => ({ ...o.shape, tray: o.tray, rot: [...o.rot] })), torn: [], glass: [], marks: [], fronts: [], end, v: set.v, roll: set.roll || 0, floor: by('tunnel2'), roof: by('top1') };
+  const film = { id, mph, car: car.id || 'coupe', front: plan.front, flat: plan.flat, rest, group: built.group, zone: built.zone, names: built.names, hubs: hubs.map(h => ({ inner: h.inner, outer: h.outer, side: h.side, r: h.r })), n, times: [], frames: [], spins: [], things: [], shapes: obstacles.map(o => ({ ...o.shape, tray: o.tray, rot: [...o.rot] })), torn: [], glass: [], marks: [], fronts: [], end, v: set.v, roll: set.roll || 0, floor: by('tunnel2'), roof: by('top1') };
   const spin = new Float64Array(4), turn = new Float64Array(4).fill(0), touched = new Float64Array(touch.n), feet = ['sill1L', 'sill1R', 'sill2L', 'sill2R', 'tunnel2', 'floor1L', 'floor1R'].map(by), pulse = { a: [], v: [], x: [] }, cabin = new Float64Array(3);
-  hubs.forEach((h, q) => { spin[q] = set.v[2] / TYRE.r; });
+  hubs.forEach((h, q) => { spin[q] = set.v[2] / h.r; });
   let next = 0, still = 0, e0 = body.kinetic(), carts = obstacles.filter(o => o.mass < Infinity && !o.stops); film.energy = { start: e0 + carts.reduce((s, o) => s + o.mass * (o.v[0] ** 2 + o.v[2] ** 2) / 2, 0) };
 
   let fx = 0, fy = 0, fz = 0; // the push found last
@@ -198,7 +198,7 @@ export function crash(car, id, { mph = TESTS[id].mph, seed = 1, long } = {}) {
       const cx = (x[i] + x[o]) / 2, cy = (x[i + 1] + x[o + 1]) / 2, cz = (x[i + 2] + x[o + 2]) / 2; let ux = -az, uz = ax; const r = Math.hypot(ux, uz) || 1; ux /= r; uz /= r; const wx = ay * uz, wy = az * ux - ax * uz, wz = -ay * ux; // u: level, w: up, both in the plane of the wheel
       const vx = (v[i] + v[o]) / 2, vy = (v[i + 1] + v[o + 1]) / 2, vz = (v[i + 2] + v[o + 2]) / 2;
       for (const ob of near) { if (Math.hypot(cx - ob.at[0], cz - ob.at[2]) > ob.reach + 0.6) continue; for (let k = 0; k < RING; k++) for (const side of [-1, 1]) {
-        const a = k / RING * 2 * Math.PI, c = Math.cos(a) * TYRE.r, d = Math.sin(a) * TYRE.r, e = side * TYRE.half, px = cx + ux * c + wx * d + ax * e, py = cy + wy * d + ay * e, pz = cz + uz * c + wz * d + az * e;
+        const a = k / RING * 2 * Math.PI, c = Math.cos(a) * h.r, d = Math.sin(a) * h.r, e = side * h.half, px = cx + ux * c + wx * d + ax * e, py = cy + wy * d + ay * e, pz = cz + uz * c + wz * d + az * e;
         if (!ob.touch(px, py, pz, hit, 0.02)) continue;
         hit.most = Math.min(hit.most, 6e4); const near2 = (1 + side * 0.95) / 2; // share of the outer point
         const F = press(ob, px, py, pz, vx, vy, vz, 9, hit.depth > 0.05 ? 9e5 : 1.6e5); if (!F) continue;
@@ -220,7 +220,7 @@ export function crash(car, id, { mph = TESTS[id].mph, seed = 1, long } = {}) {
       if (o.crab) { const c = Math.cos(o.yaw - (o.yaw0 ??= o.yaw)), q = Math.sin(o.yaw - o.yaw0), dx = o.crab[0] * c + o.crab[1] * q, dz = -o.crab[0] * q + o.crab[1] * c, along = vx * dx + vz * dz; let sx = vx - along * dx, sz = vz - along * dz; const sp = Math.hypot(sx, sz), stop = 0.75 * G * dt, k = sp > stop ? 1 - stop / sp : 0, slow = t > 0.25 ? Math.max(0, Math.abs(along) - 0.5 * G * dt) * Math.sign(along) : along; vx = slow * dx + sx * k; vz = slow * dz + sz * k; const ws = 0.75 * G * o.mass * 0.9 / o.spinMass * dt; wy = Math.abs(wy) > ws ? wy - Math.sign(wy) * ws : 0; }
       o.v[0] = vx; o.v[2] = vz; o.w = wy; o.at[0] += vx * dt; o.at[2] += vz * dt; o.yaw += wy * dt; const c = Math.cos(o.yaw), q = Math.sin(o.yaw); o.rot[0] = c; o.rot[2] = -q; o.rot[6] = q; o.rot[8] = c;
     }
-    hubs.forEach((h, q) => { if (h.load > 100) spin[q] += ((h.roll * h.side || 0) / TYRE.r - spin[q]) * Math.min(1, dt * 60 * (1 - Math.min(0.99, brake))); turn[q] += spin[q] * dt; });
+    hubs.forEach((h, q) => { if (h.load > 100) spin[q] += ((h.roll * h.side || 0) / h.r - spin[q]) * Math.min(1, dt * 60 * (1 - Math.min(0.99, brake))); turn[q] += spin[q] * dt; });
     cabin.fill(0); for (const i of feet) for (let a = 0; a < 3; a++) cabin[a] += v[i * 3 + a] / feet.length;
     pulse.v.push(cabin[0], cabin[1], cabin[2]);
   }
@@ -247,13 +247,14 @@ function tell(film, built) {
   const from = frame(film.rest), what = { side: [0, -1, /^door|^shell/], pole: [0, -1, /^door|^shell/], rear: [2, 1, /^shell/], flip: [1, -1, /^shell/] }[film.id] || [2, -1, /^shell/];
   // Not the single worst point: the mean of the quarter that has moved furthest. What has been torn off and lies elsewhere does not count.
   let most = 0, last = 0; const start = [], list = [];
+  const old = Float32Array.from(built.home.flat()), at0 = built.mould.same ? from : frame(old);
   const chosen = side ? p => p[0] > 1.25 && p[1] < 0.75 && Math.abs(p[2] - 0.9) < 0.8 : film.id === 'rear' ? p => p[2] < -0.65 : film.id === 'flip' ? p => p[1] > 0.95 : p => p[2] > 2.7;
-  for (let i = 0; i < film.n; i++) if (what[2].test(film.group[i]) && chosen(from(i))) { list.push(i); start.push(from(i)); }
+  for (let i = 0; i < film.n; i++) if (what[2].test(film.group[i]) && chosen(at0(i))) { list.push(i); start.push(from(i)); }
   // wall: the bar behind the bumper, so how much shorter the whole car is. side and pole: the middle of the door
   const named = { wall: ['beamF0', 'beamF33L', 'beamF33R', 'beamF60L', 'beamF60R'], side: ['doorL.11', 'doorL.21', 'doorL.31'], pole: ['doorL.21', 'doorL.31'] }[film.id];
   if (named) { list.length = start.length = 0; for (const q of named) { list.push(by(q)); start.push(from(by(q))); } }
-  film.crush = [];
-  for (const F of film.frames) { const now = frame(F), moved = list.map((i, j) => (now(i)[what[0]] - start[j][what[0]]) * what[1]).filter(d => Math.abs(d) < 0.9).sort((p, q) => q - p), top = named ? moved : moved.slice(0, Math.max(1, Math.ceil(moved.length / 4))), d = Math.max(0, top.reduce((p, q) => p + q, 0) / top.length); film.crush.push(d); most = Math.max(most, d); last = d; }
+  film.crush = []; const far = built.mould.same ? 0.9 : 1.2;
+  for (const F of film.frames) { const now = frame(F), moved = list.map((i, j) => (now(i)[what[0]] - start[j][what[0]]) * what[1]).filter(d => Math.abs(d) < far).sort((p, q) => q - p), top = named ? moved : moved.slice(0, Math.max(1, Math.ceil(moved.length / 4))), d = Math.max(0, top.reduce((p, q) => p + q, 0) / (top.length || 1)); film.crush.push(d); most = Math.max(most, d); last = d; }
   let len = 0; for (let i = 0; i < trace.x.length; i++) if (Math.hypot(trace.x[i], trace.z[i]) > 5) len = trace.t[i];
   return { trace, peak, peakAt, change, most, last, over: len, start: Math.hypot(v[0], v[2]), end: Math.hypot(v[(n - 1) * 3], v[(n - 1) * 3 + 2]) };
 }

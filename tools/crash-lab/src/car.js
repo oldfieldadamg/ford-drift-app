@@ -2,6 +2,7 @@
 import { BufferAttribute, BufferGeometry, DoubleSide, Group, Mesh, MeshDepthMaterial, MeshPhysicalMaterial, MeshStandardMaterial, RGBADepthPacking } from 'three';
 import { BEND_HEAD, BEND_NORMAL, BEND_POINT, createBend } from '../../../app/src/crash/bend.js';
 import { GLASS, LACQUER, LENS, METAL } from '../../../app/src/crash/car-file.js';
+import { createMould } from '../../../app/src/crash/mould.js';
 import { SQUASH, hard } from './things.js';
 
 // Creases that are finer than the corners of the model, and paint that cracks off on them.
@@ -12,13 +13,17 @@ const CREASED = `#include <normal_fragment_maps>
   vec3 up = (dot(g, dFdx(vRest)) * r1 + dot(g, dFdy(vRest)) * r2) * sign(det) / max(abs(det), 1e-12); float steep = length(up);
   normal = normalize(normal - up * min(1.0, 1.1 / max(steep, 1e-5))); } }`;
 // Round marks as on the cars of real crash tests, for judging the film: black and yellow quarters.
-const TARGETS = `
+// Their places are the coupe's, stretched onto the car. to: of mould.js.
+const targets = to => {
+  const f = v => v.toFixed(3), side = (z, y, r) => { const p = to('shell', [0.8, y, z]); return `quarter(p.zy - vec2(${f(p[2])}, ${f(p[1])}), ${r}, c);`; }, top = (g, z, r) => `quarter(p.xz - vec2(0.0, ${f(to(g, [0, g === 'hood' ? 0.85 : 1.3, z])[2])}), ${r}, c);`, high = f(to('shell', [0, 1.25, 0])[1]), flank = f(to('shell', [0.7, 0.8, 0])[0]), lid = to('hood', [0, 0.7, 0.8]);
+  return `
 float quarter(vec2 p, float r, inout vec3 c) { float d = length(p); float in1 = 1.0 - smoothstep(r - 0.002, r + 0.002, d); c = mix(c, p.x * p.y > 0.0 ? vec3(0.9, 0.62, 0.0) : vec3(0.012), in1); return in1; }
 void marks(vec3 p, vec3 n, inout vec3 c) {
-  if (abs(p.x) > 0.70 && abs(n.x) > 0.5) { quarter(p.zy - vec2(0.30, 0.73), 0.055, c); quarter(p.zy - vec2(-0.40, 0.73), 0.055, c); quarter(p.zy - vec2(1.62, 0.70), 0.045, c); quarter(p.zy - vec2(-1.72, 0.76), 0.045, c); }
-  if (p.y > 1.25 && n.y > 0.5) { quarter(p.xz - vec2(0.0, -0.2), 0.07, c); quarter(p.xz - vec2(0.0, -0.75), 0.07, c); }
-  if (p.y > 0.7 && n.y > 0.5 && p.z > 0.8) { quarter(p.xz - vec2(0.0, 1.1), 0.06, c); quarter(p.xz - vec2(0.0, 1.55), 0.06, c); }
+  if (abs(p.x) > ${flank} && abs(n.x) > 0.5) { ${side(0.30, 0.73, '0.055')} ${side(-0.40, 0.73, '0.055')} ${side(1.62, 0.70, '0.045')} ${side(-1.72, 0.76, '0.045')} }
+  if (p.y > ${high} && n.y > 0.5) { ${top('shell', -0.2, '0.07')} ${top('shell', -0.75, '0.07')} }
+  if (p.y > ${f(lid[1])} && p.y < ${high} && n.y > 0.5 && p.z > ${f(lid[2])}) { ${top('hood', 1.1, '0.06')} ${top('hood', 1.55, '0.06')} }
 }`;
+};
 // Cracks of laminated glass: rays from where it was hit, rings around it, and a fine net where it is bent.
 const CRACKS = `
 float cell(vec2 p) { vec2 i = floor(p), f = fract(p); float a = 9.0, b = 9.0; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(x, y), s = i + g; vec2 o = fract(sin(vec2(dot(s, vec2(127.1, 311.7)), dot(s, vec2(269.5, 183.3)))) * 43758.5453); float d = length(g + o - f); if (d < a) { b = a; a = d; } else if (d < b) b = d; } return b - a; }
@@ -31,7 +36,9 @@ float cracks(vec3 p, float t) {
   return c * grown;
 }`;
 
-export function createCar(car) {
+/** plan: its line in plans.js. */
+export function createCar(car, plan) {
+  const TARGETS = targets(createMould(car, plan).to);
   const uniforms = { uBend: { value: null }, uStrain: { value: null }, ...hard }, geometry = new BufferGeometry(), n = car.count, linear = Uint16Array.from({ length: 256 }, (_, i) => Math.round((i / 255) ** 2.2 * 65535)), rough = [0.42, 0.62, 0.34, 0.05, 0.12, 0.86, 0.95], metal = [0, 0, 0.9, 0, 0, 0, 0];
   geometry.setAttribute('position', new BufferAttribute(car.pos, 3)); geometry.setAttribute('normal', new BufferAttribute(car.nor, 3, true)); geometry.setAttribute('color', new BufferAttribute(Uint16Array.from(car.col, v => linear[v]), 3, true));
   geometry.setAttribute('aKind', new BufferAttribute(Uint8Array.from({ length: n * 2 }, (_, i) => Math.round((i % 2 ? metal : rough)[car.kind[i >> 1]] * 255)), 2, true));
@@ -39,7 +46,7 @@ export function createCar(car) {
   const lists = [[], [], [], []], slot = k => (k === LACQUER ? 0 : k === LENS ? 2 : k === GLASS ? 3 : 1); void METAL;
   for (let t = 0; t < car.idx.length; t += 3) lists[slot(car.kind[car.idx[t]])].push(car.idx[t], car.idx[t + 1], car.idx[t + 2]);
   const into = (material, { creased, marked, kinds, cracked } = {}) => {
-    material.customProgramCacheKey = () => `bent ${[creased, marked, kinds, cracked].map(Boolean)}`; // the text of the function below is the same for all
+    material.customProgramCacheKey = () => `bent ${marked ? car.id : ''} ${car.single} ${[creased, marked, kinds, cracked].map(Boolean)}`; // the text of the function below is the same for all
     material.onBeforeCompile = s => {
       Object.assign(s.uniforms, uniforms);
       const flat = material.isMeshDepthMaterial; // it has no directions of its own
@@ -47,7 +54,7 @@ export function createCar(car) {
         .replace('#include <beginnormal_vertex>', flat ? '' : `#include <beginnormal_vertex>\n${BEND_NORMAL}`).replace('#include <begin_vertex>', `#include <begin_vertex>\n${flat ? 'vec3 objectNormal = vec3(normal);\n' + BEND_NORMAL : ''}\n${BEND_POINT}${kinds ? '\nvKind = aKind;' : ''}`);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vStrain, vCrack; varying vec3 vRest; ${kinds ? 'varying vec2 vKind;' : ''}\n${BEND_HEAD.slice(BEND_HEAD.indexOf('float hash3('))}\n${marked ? 'varying vec3 vFace;' + TARGETS : ''}${cracked ? CRACKS : ''}`);
       if (creased) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', CREASED);
-      if (marked) { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vFace;').replace('#include <beginnormal_vertex>', 'vFace = normal;\n#include <beginnormal_vertex>'); s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\nmarks(vRest, vFace, diffuseColor.rgb); { float bare = smoothstep(0.55, 0.8, fold(vRest * 1.9) * 0.5 + 0.42 * smoothstep(0.35, 1.2, vStrain)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.16, 0.165), bare * 0.8 * smoothstep(0.3, 0.6, vStrain)); }`); }
+      if (marked) { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vFace;').replace('#include <beginnormal_vertex>', 'vFace = normal;\n#include <beginnormal_vertex>'); s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\nmarks(vRest, vFace, diffuseColor.rgb); { float bare = smoothstep(0.55, 0.8, fold(vRest * 1.9) * 0.5 + 0.42 * smoothstep(0.35, 1.2, vStrain)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.16, 0.165), bare * 0.8 * smoothstep(0.3, 0.6, vStrain)); }${car.single ? '\nif (!gl_FrontFacing) diffuseColor.rgb = vec3(0.018, 0.019, 0.021);' : ''}`); } // panels with one face: their back is in the shade of the body
       if (kinds) s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vKind.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vKind.y;');
       if (cracked) s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nfloat broken = vCrack >= 0.0 ? cracks(vRest, vCrack) : 0.0; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.72, 0.78, 0.77), broken); diffuseColor.a = mix(diffuseColor.a, 0.88, broken);').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, 0.6, broken);');
     };

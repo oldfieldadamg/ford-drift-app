@@ -3,6 +3,7 @@ import { ACESFilmicToneMapping, PCFShadowMap, PerspectiveCamera, Vector3, WebGLR
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { readCar } from '../../../app/src/crash/car-file.js';
 import { debris } from '../../../app/src/crash/debris.js';
+import { PLANS } from '../../../app/src/crash/plans.js';
 import { MPH, TESTS } from '../../../app/src/crash/tests.js';
 import { createCar } from './car.js';
 import { drawChart } from './chart.js';
@@ -19,7 +20,7 @@ Object.assign(controls, { enablePan: false, minDistance: 1.6, maxDistance: 16, m
 hall.scene.add(shards.group);
 
 const VIEWS = { film: 'Film', side: 'Side', front: 'Front', top: 'Top', low: 'Low', inside: 'Inside', free: 'Free' }, RATES = [[1, 'Real'], [0.25, '1/4'], [0.05, '1/20'], [0.01, '1/100']];
-let car = null, film = null, things = null, id = TESTS[ask.get('test')] ? ask.get('test') : 'wall', view = 'film', rate = 1, t = -1, playing = false, act = 0, shot = 'side', dirty = true, job = 0;
+let car = null, film = null, things = null, id = TESTS[ask.get('test')] ? ask.get('test') : 'wall', model = PLANS[ask.get('car')] ? ask.get('car') : 'coupe', view = 'film', rate = 1, t = -1, playing = false, act = 0, shot = 'side', dirty = true, job = 0;
 const center = new Vector3(), look = new Vector3(), from = new Vector3(), was = new Vector3();
 
 // ---- the film: first at real speed, then slowly from two or three sides
@@ -87,16 +88,16 @@ $('run').addEventListener('click', () => { sound.wake(); if (ready()) { view = '
 $('more').addEventListener('click', () => $('info').showModal()); $('shut').addEventListener('click', () => $('info').close()); $('info').addEventListener('click', e => { if (e.target === $('info')) $('info').close(); });
 addEventListener('keydown', e => { if ($('info').open) return; if (e.target.tagName === 'INPUT' && e.key.startsWith('Arrow')) return; if (e.key === ' ') { e.preventDefault(); $('play').click(); } if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') $('run').click(); });
 let later = 0, goOn = false;
-const about = () => { const T = TESTS[id]; $('about').textContent = innerWidth < 640 ? `${T.rule}, ${T.mph} mph` : `${T.rule}. ${T.says}, ${T.mph} mph.`; $('real').textContent = T.real || ''; };
+const about = () => { const T = TESTS[id]; const own = PLANS[model].real?.[id]; $('about').textContent = innerWidth < 640 ? `${T.rule}, ${T.mph} mph` : `${T.rule}. ${T.says}, ${T.mph} mph.`; $('real').textContent = own ? own + (ready() ? `, this one ${(film.told.last / 0.0254).toFixed(0)} in` : '') : (model === 'coupe' && T.real) || ''; };
 
 // ---- films: worked out as soon as a test is picked, so that the crash starts at once
-const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }), kept = new Map(), keyOf = () => `${id} ${$('mph').value}`;
+const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }), kept = new Map(), keyOf = () => `${model} ${id} ${$('mph').value}`;
 const ready = () => film && film.key === keyOf();
-function want() { const key = keyOf(); $('wait').firstElementChild.textContent = 'Working out the crash'; if (kept.has(key)) { put(kept.get(key)); return; } $('wait').classList.remove('off'); playing = false; sound.stop(); job++; asked = key; worker.postMessage({ job, id, mph: +$('mph').value }); }
+function want() { const key = keyOf(); $('wait').firstElementChild.textContent = cars.has(model) ? 'Working out the crash' : 'Loading the car'; if (kept.has(key)) { put(kept.get(key)); return; } $('wait').classList.remove('off'); playing = false; sound.stop(); job++; asked = key; const mine = job, ask2 = { job, id, model, mph: +$('mph').value }; bring(model).then(() => { if (mine === job) worker.postMessage(ask2); }, e => { if (mine !== job) return; $('wait').firstElementChild.textContent = 'The car could not be loaded. Pick it again to retry.'; console.error(e); }); }
 let asked = '';
 worker.onmessage = ({ data }) => { if (data.job !== job) return; if (data.error) { $('wait').classList.remove('off'); $('wait').firstElementChild.textContent = 'This crash could not be worked out'; console.error(data.error); goOn = false; return; } data.film.key = asked; put(data.film); };
 function put(f) {
-  film = f; const T = TESTS[f.id], bend = car.wear(f); f.approach = f.mph * MPH;
+  film = f; const T = TESTS[f.id], next = cars.get(f.car); if (car !== next) { if (car) hall.scene.remove(car.group); car = next; hall.scene.add(car.group); } const raw = car.raw, bend = car.wear(f); f.approach = f.mph * MPH;
   if (!f.debris) { f.debris = debris(raw, f, bend, { size: phone ? 0.019 : 0.0135 }); f.breaks = f.debris.knocks; }
   kept.delete(f.key); kept.set(f.key, f); if (kept.size > 3) kept.delete(kept.keys().next().value);
   if (things) { hall.scene.remove(things.group); things.dispose(); } things = createThings(f); hall.scene.add(things.group); shards.fill(f.debris); sound.film = f;
@@ -104,20 +105,24 @@ function put(f) {
   spot0.set(0, 0, 0); if (f.id === 'pole') spot0.set(0, 0, 0.1);
   $('data').hidden = $('film').hidden = $('clock').hidden = false; $('wait').classList.add('off'); t = act0() * 0.35; view = view === 'film' ? 'film' : view; act = 0; shot = 'front'; playing = false; cut = true; size(); chips();
   if (goOn) { goOn = false; view = 'film'; begin(0); }
+  about();
 }
 function size() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, phone ? 2 : 2)); renderer.setSize(w, h, false); camera.aspect = w / h; const foot = document.querySelector('footer').offsetHeight, high = Math.max(0, foot - 26); document.documentElement.style.setProperty('--foot', `${foot}px`); if (w / h < 1.5 || h < 460) camera.setViewOffset(w, h, 0, high * (h < 460 ? 0.3 : 0.32), w, h); else camera.setViewOffset(w, h, 0, high * 0.3, w, h); camera.updateProjectionMatrix(); dirty = true; }
 addEventListener('resize', size);
 
-let raw = null;
-(async () => {
-  $('mph').max = TESTS[id].most; $('mph').value = ask.get('mph') || TESTS[id].mph; about(); chips(); size();
-  try {
-    const data = await fetch('./coupe.bin'); if (!data.ok) throw new Error(`the car: ${data.status}`);
-    const bytes = new Uint8Array(await new Response(data.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
-    raw = readCar(bytes); car = createCar(raw); hall.scene.add(car.group);
-    const light = { count: raw.count, pos: raw.pos, kind: raw.kind, part: raw.part, parts: raw.parts }; worker.postMessage({ car: light }); want();
-  } catch (e) { $('wait').firstElementChild.textContent = 'The car could not be loaded. Reload the page to try again.'; console.error(e); }
-})();
+// ---- the cars: each fetched when it is picked for the first time
+const cars = new Map(), coming = new Map();
+function bring(name) {
+  if (!coming.has(name)) coming.set(name, (async () => {
+    const data = await fetch(`./${name}.bin`); if (!data.ok) throw new Error(`the car: ${data.status}`);
+    const raw = readCar(new Uint8Array(await new Response(data.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())), { id: own, single, count, pos, kind, part, parts } = raw;
+    cars.set(name, Object.assign(createCar(raw, PLANS[name]), { raw })); worker.postMessage({ car: { id: own, single, count, pos, kind, part, parts } }); $('wait').firstElementChild.textContent = 'Working out the crash';
+  })().catch(e => { coming.delete(name); throw e; }));
+  return coming.get(name);
+}
+$('car').replaceChildren(...Object.entries(PLANS).map(([key, p]) => new Option(p.name, key, false, key === model)));
+$('car').addEventListener('change', () => { model = $('car').value; about(); want(); });
+$('mph').max = TESTS[id].most; $('mph').value = ask.get('mph') || TESTS[id].mph; about(); chips(); size(); want();
 let last = 0; const still = ask.has('still');
 renderer.setAnimationLoop(now => { const dt = Math.min(0.05, (now - last) / 1000); last = now; if (!still) draw(dt); });
 /** For checks and pictures: the film at a time, from a view. */
