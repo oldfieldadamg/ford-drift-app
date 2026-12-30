@@ -147,6 +147,7 @@ export function drive(sim,c,T,dt){
  const pw=sim.P.power*(boosting?sim.P.boostMul:1);let mx=sim.P.maxSpeed*(boosting&&sim.as48?1.15:1);
  if(off)mx*=lerp(0.5,0.95,ofr);else if(dirt)mx*=lerp(0.82,1,ofr);
  const vf0=vf,loose=dirt&&!sim.as48&&!v40On(sim,c,vf)&&c.gm!=='drag',road=!air&&!dirt&&roadOn(sim,c),s46=!air&&(loose||road||v46On(sim,c));c.s46=s46;if(!road)c.feel=null; // v4.6: Simulation tyre model does its own drive, brakes, drag and yaw
+ if(s46&&c.w46&&road!==!!c.w46.p)c.w46=null; // road.js and tyres-sim.js each keep the wheels in their own way, and the angle kit can come on or off in the middle of a run (drift-mode.js)
  const v4a=c.v4p; // real drive, in slides too
  if(s46);else if(v4a&&!air&&vf>-5)vf=v4pDrive(sim,c,inp,vf,dt,boosting,off,dirt,ofr);
  else if(inp.throttle>0&&!air)vf+=pw*inp.throttle*dt*clamp(1-vf/mx,0,1)*(sim.P.drive==='awd'&&(off||dirt)?1.15:1)*(sim.P.drive==='fwd'&&(off||dirt)?0.92:1);

@@ -4,6 +4,7 @@
 import { CAR, WR } from './car-data.js';
 import { V4PU, V4P_G as G, v4pAutoCls, v4pModelOf, v4pWd } from './drivetrain.js';
 import { v27DriveOf, v48Soft } from './cars.js';
+import { driftOn } from './drift-mode.js';
 import { GRIP, skidpad } from './grip.js';
 import { isFree, kitOf, NONE, tuneIn, within } from './parts.js';
 import { SQUAT } from './squat.js';
@@ -108,7 +109,7 @@ const casterOf = set => set.caster ?? CASTER.usual;
 const tipsOf = set => [CHASSIS.tips, set.beam ? 0 : CHASSIS.tips];
 /** What kind of ground and driving counts now, or for the next run: { drift, dirt }. */
 export function placeOf(sim, c = sim.mode === 'play' && sim.G) {
-  return { drift: (c ? c.gm : sim.save.gm?.mode || 'drift') === 'drift', dirt: sim.TRACK_DEFS[c ? c.track : sim.save.track]?.surf === 'dirt' };
+  return { drift: driftOn(sim, c || null), dirt: sim.TRACK_DEFS[c ? c.track : sim.save.track]?.surf === 'dirt' };
 }
 /** In front there is nothing to set. Open, but welded like the back in Drift, and locked where Ford's trucks lock their rear one if they have a front locker too (locker: true). Both are our own choice: all-wheel drive then slides and turns as it did in 5.9. */
 const frontFor = (car, { drift, dirt }) => DIFFS[drift || (setOf(car).locker && dirt) ? 'welded' : 'open'];
@@ -224,12 +225,12 @@ function pair(ch, i, move, all, tilt) {
 /** Springs, bars, tyre pressures and differential of the car in this run, with the player's tune. */
 export function chassisOf(sim, c, car, g) {
   const { P } = sim, now = c.chassis, front = g.b / g.L, m = clamp(+P.mass || 1500, 500, 4500);
-  if (now && now.car === car && now.m === m && now.front === front && now.h === g.h && now.soft === P.softD && now.drive === P.drive && now.kit === P.kit && now.size === P.size && now.gm === c.gm && now.track === c.track && SETUP_KEYS.every(k => now.tune[k] === P[k])) return now;
+  if (now && now.car === car && now.m === m && now.front === front && now.h === g.h && now.soft === P.softD && now.drive === P.drive && now.kit === P.kit && now.size === P.size && now.drift === driftOn(sim, c) && now.track === c.track && SETUP_KEYS.every(k => now.tune[k] === P[k])) return now;
   const s = factory(sim, car, P.drive), set = setOf(car), soft = clamp(+P.softD || 0, -1, 1), place = placeOf(sim, c), was = { soft: soft + v48Soft(car) }, t = setupOf(sim, car, { ...P, ...was }, P.drive, place, P.kit), usual = setupOf(sim, car, was, P.drive, place, NONE);
   const { wide } = P.size || AS_SOLD; // a wider tyre carries the same load as a usual one carries less: that much further it is from its limit
   const diff = { power: t.lockP, coast: t.lockC, preload: t.preload }, air = [t.psiF / set.psi[0], t.psiR / set.psi[1]];
   const made = {
-    car, m, g, front, h: g.h, soft: P.softD, drive: P.drive, kit: P.kit, size: P.size, gm: c.gm, track: c.track, tune: Object.fromEntries(SETUP_KEYS.map(k => [k, P[k]])), wheel: s.wheel.map((N, i) => N * wide[i]), holds: wide.map(w => w ** CHASSIS.sense), cost: s.cost, air, camber: turned([t.camF, t.camR]), turns: axis(set, t.camF, t.cast), tips: tipsOf(set), inert: CHASSIS.body * m * g.tw ** 2,
+    car, m, g, front, h: g.h, soft: P.softD, drive: P.drive, kit: P.kit, size: P.size, drift: place.drift, track: c.track, tune: Object.fromEntries(SETUP_KEYS.map(k => [k, P[k]])), wheel: s.wheel.map((N, i) => N * wide[i]), holds: wide.map(w => w ** CHASSIS.sense), cost: s.cost, air, camber: turned([t.camF, t.camR]), turns: axis(set, t.camF, t.cast), tips: tipsOf(set), inert: CHASSIS.body * m * g.tw ** 2,
     diff: [P.drive === 'fwd' ? diff : frontFor(car, place), diff].map(d => ({ ...d, preload: d.preload / (WR * V4PU) })), // N at the treads
     spring: [t.sprF, t.sprR].map(k => k * LBIN * s.tw ** 2 / 2), bar: [t.arbF, t.arbR].map(k => k * LBFT * DEG),
     along: air.map((r, i) => pulls(r) * edge([t.camF, t.camR][i]) / edge(set.camber[i])), firm: air.map(r => 1 + AIR.firm * clamp(r - 1, -1, AIR.upTo)), rolls: (front * air[0] ** AIR.rolls + (1 - front) * air[1] ** AIR.rolls) * (P.kit?.rolls || 1),

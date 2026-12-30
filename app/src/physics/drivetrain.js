@@ -1,6 +1,7 @@
 // Engine, gears and launch fitted to published acceleration figures.
 import { v4pBrakeData, v4pBrakeFit } from './brakes.js';
 import { CAR, TRACK_PACK, TYRES } from './car-data.js';
+import { driftOn } from './drift-mode.js';
 import { V48, curCar, lookOf, upLevel, v27DriveOf, v27DriveOfDefault, v48Road } from './cars.js';
 import { vtcManual } from './gearbox.js';
 import { kitOf, tuneIn } from './parts.js';
@@ -127,7 +128,7 @@ export function v4pModelOf(sim,car){
  if(I.real)M=v4pFit(sp);else{const tk='tpl|'+I.cls,T=sim.V4P.cache[tk]||(sim.V4P.cache[tk]=v4pFit(I.tpl));M=v4pBuild(sp,T.kp,T.mu,T.cda);M.df=T.df;}
  M.info=I;M.bd=v4pBrakeData(car,I,sim.as48);M.mub=v4pBrakeFit(M,M.bd);return sim.V4P.cache[key]=M;}
 export const V42_DCAP=1.2;
-function v42DriftTyres(sim,car,c){const t=lookOf(sim,car).tyre;return t==='drift'||(!!c&&c.gm==='drift'&&(sim.save.opts.acc||'auto')!=='all');}
+function v42DriftTyres(sim,car,c){const t=lookOf(sim,car).tyre;return t==='drift'||(!!c&&driftOn(sim,c)&&(sim.save.opts.acc||'auto')!=='all');}
 export const QUICK=1.02; // Adam, Dec 25: like the tested times, but "a squeak faster perhaps". With 2% more push and grip most cars are about 0.1 s quicker to 60 mph than their test
 const HOOKS={toyota_ae86_trueno:1.75,ford_gt40_1968:1.16,bmw_525i_e34_1990:1.42,nissan_silvia_s13_1992:1.5,toyota_ae86_trueno_coupe_beams:1.5},PUSH={toyota_ae86_trueno:0.72,ford_gt40_1968:0.9,bmw_525i_e34_1990:0.78,nissan_silvia_s13_1992:0.8,toyota_ae86_trueno_coupe_beams:0.84}; // launch grip and push of cars without traction control: the AE86's, the GT40's and the BMW's
  // The AE86 has no traction control, so its grip has to be real: that of its stops. The fit had blamed the tyres for its slow launch and let all 118 hp reach the road; now 73% do, which also stands for the driver's weight, and the times are the same
@@ -145,7 +146,7 @@ export function v4pEnv(sim,car,c){ // live scales from your tuning, upgrades and
   vk:clamp((+raw.maxSpeed||1)/(+st.maxSpeed||1),0.3,3)*(1+0.04*L('engine'))*(ty.vs||1)*(I&&!I.real?Math.cbrt(more):1)/kit.final*rolled,wide:driven(size.wide,v27DriveOf(sim,car))**SENSE,mu:tg*(1+0.06*L('tires')),muCap:dt?V42_DCAP*(1+0.06*L('tires')):0,drive:v27DriveOf(sim,car),bk:clamp((+raw.brake||1)/(+st.brake||1),0.3,1.1),
   air:sim.as48?1:clamp((+raw.drag||0.18)/(+st.drag||0.18),0.1,5)*(kit.wind?1+kit.wind/v4pModelOf(sim,car).cda:1)}; // 5.3: the drag slider is the car's drag area, as a share of the tested car's
  const loose=v48OffTrack(sim,c&&c.track?c.track:sim.save.track);
- if(c&&!sim.as48&&!loose&&['ta','race','drag'].includes(c.gm)){ // on asphalt a launch is the tested one, a touch quicker, whatever tires the drive mode brings: the drag strip always did it so. Upgrades and the car's own tune still count
+ if(c&&!sim.as48&&!loose&&['ta','race','drag'].includes(c.gm)&&!driftOn(sim,c)){ // on asphalt a launch is the tested one, a touch quicker, whatever tires the drive mode brings: the drag strip always did it so. Upgrades and the car's own tune still count
   const M=v4pModelOf(sim,car);e.go=QUICK*(HOOKS[car.id]||1)/Math.max(1,tg);e.p*=QUICK*(PUSH[car.id]||1)*(M.late??=v4pLate(M));e.mu*=kit.grip;}
  if(loose){e.mu*=V48.offG;if(v48Road(car)){e.mu*=0.8;e.p*=0.8;e.vk*=0.9;}}
  return e;}

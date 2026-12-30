@@ -6,6 +6,7 @@ import { v4pBrakeU } from './brakes.js';
 import { curCar } from './cars.js';
 import { camberFor, chassisOf, follows, gripFor, leanStep, pressFor } from './chassis.js';
 import { bite, engineMass, hasEngine } from './clutch.js';
+import { driftOn } from './drift-mode.js';
 import { V4PU, V4P_CRR, V4P_G as G, V4P_RHO, v4pWd } from './drivetrain.js';
 import { downforceArea, latLimit } from './grip.js';
 import { squatPress, squatStep } from './squat.js';
@@ -53,7 +54,7 @@ export function aidsOf(sim, car = sim.G?.car || curCar(sim)) {
   return all && { ...all, strong: Math.min(2, all.esc / 5) };
 }
 const NONE = { abs: 0, tcs: 0, esc: 0, strong: 0 };
-export const roadOn = (sim, c) => !sim.as48 && (c.gm === 'ta' || c.gm === 'race' || c.gm === 'drag');
+export const roadOn = (sim, c) => !sim.as48 && (c.gm === 'ta' || c.gm === 'race' || c.gm === 'drag') && !driftOn(sim, c);
 
 /** Grip of the tyres of this car on this surface: sideways, pulling away and braking, as shares of the load on them. */
 export function gripOf(sim, c, gS, surface, g) {
