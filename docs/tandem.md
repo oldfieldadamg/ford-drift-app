@@ -89,7 +89,7 @@ The difference is hardly larger than the scatter. Halfway, with the rubber evene
 
 ## How much counter-steer help the other driver needs
 
-The bot has 90%, as the player's setting starts. MotorLand SP with its walls, 60 s, three runs each with the Mustang and two with the AE86, on the steering of Dec 30 where only the tires turn the car (`docs/drift-evidence.md`, section 4). *Behind* also says how long it stayed within 3 m of the player:
+The bot has 70% (`OWN` in `modes/second-car.js`), whatever the player has set. Up to Dec 30 it had 90%, as the player's setting starts. MotorLand SP with its walls, 60 s, three runs each with the Mustang and two with the AE86, on the steering of Dec 30 where only the tires turn the car (`docs/drift-evidence.md`, section 4). *Behind* also says how long it stayed within 3 m of the player:
 
 | Help | Mustang ahead | Mustang behind | AE86 ahead | AE86 behind | Went wrong |
 |---|---|---|---|---|---|
@@ -101,7 +101,18 @@ The bot has 90%, as the player's setting starts. MotorLand SP with its walls, 60
 
 With the let-go wheel, at 90% and means of three starts: 74% at 24° and 51% at 16° (within 3 m 52% of the time) for the Mustang, 67% at 20° and 50% at 14° (40%) for the AE86, nothing went wrong.
 
-So it needs help, but not all of it: 60% does as well as 90%. At 0% full steering turns the wheels only 15 degrees above 27 mph (`DIN` in `tyres-sim.js`), and a slide of 30 degrees needs more. With the whole lock it still spins now and then. The likely reason, not tested by itself: it thinks again 30 times a second and the help works in every step. On the steering before that, where the game itself slowed a car's turning and the wheels turned as fast as asked, a Mustang without help and with the whole lock did as well as with 90%. It stays at 90%: the same car and the same help as the player's.
+So it needs help, but not all of it: 60% does as well as 90%. At 0% full steering turns the wheels only 15 degrees above 27 mph (`DIN` in `tyres-sim.js`), and a slide of 30 degrees needs more. With the whole lock it still spins now and then. The likely reason, not tested by itself: it thinks again 30 times a second and the help works in every step. On the steering before that, where the game itself slowed a car's turning and the wheels turned as fast as asked, a Mustang without help and with the whole lock did as well as with 90%.
+
+**Why 70%.** Since the help catches a slide from 15 instead of 25 degrees, 90% was too much for the lead. On Ebisu Nishi a long wide bend, where the line has a 34 degree slide from 53 down to 40 mph, comes before a hairpin. The caught slide did not end where the driver wanted it to: the car was 11 mph slower than planned, went to full gas, reached the hairpin 8 mph too fast and ran wide. It takes the driver longer to steer out of what the help holds. On all 15 courses, 40 s, four starts each, runs in which the lead hit something:
+
+| Help | Mustang | AE86 | touched by the player behind |
+|---|---|---|---|
+| 90% | Ebisu Nishi 4 of 4 | none | 3 |
+| 70% | Ebisu Minami 1 of 4 | none | 1 |
+| 60% | Ebisu Minami 1 of 4 | none | 1 |
+| 70%, and room to outside walls (below) | none | none | none |
+
+It slides as much of the way as before: 72% (Mustang) and 67% (AE86) instead of 73 and 68. As chase car nothing changes either, see the table under "Results".
 
 **With a factory car's steering lock.** Every car turns its front wheels up to 65 degrees in Drift, what a drift angle kit gives; from the factory it is 33 to 37 (`docs/drift-evidence.md`, "What is not real"). The lead car on MotorLand SP with 35, means of three starts of 60 s: Mustang 60% of the way sideways at 20 degrees instead of 73% at 23, AE86 54% at 17 instead of 67% at 19. In those six runs it touched the player three times and a wall three times, with 65 degrees never. So the tandem car always has the kit, also when the player takes theirs off (`docs/drift-mode.md`).
 
@@ -146,12 +157,13 @@ One start says little: the same setting touches in one run and not in the next. 
 | the air to the player's car counts more (`air` 0.15, all of `room`) | 1 | 12 | 50%, 28% |
 | and inside the line where the outside has a wall (`wall`) | 4, at 0 to 13 mph | 0 | 51%, 31% |
 | the counter-steer help catches from 15 instead of 25 degrees, nothing else changed | 5, at 3 to 6 mph | 0 | 50%, 29% |
+| 70 instead of 90% help for its driver, and the room to walls begins gradually | 6, at 1 to 5 mph | 0 | 49%, 28% |
 
-With that help, on MotorLand SP for 60 s, four starts each: ahead 74% at 23° (Mustang) and 71% at 21° (AE86), behind 54% at 16° and 42% at 12°. Behind the player the AE86 slid 50% at 14° before. The help is what does it: caught from 25 degrees again it is 50%, whatever the driver does. It wants the player's angle and gets less, because the same steering now gives shallower slides. Told to want 15 or 30% more angle than the player it slid 47 and 49% of the way, but fell back on all courses (within 3 m 45% and 42% instead of 50% for the Mustang, 25 and 21% instead of 29% for the AE86), so it still copies the angle as it is. Less help for its driver (80, 70, 60%), sliding more or less while it closes a gap (`CATCH` 0.25, 0.55), and other weights and a longer look ahead brought nothing that lasted over all courses. Careful with `DRIVER`: the player of the tests (`test/stand-in.js`) is the same driver, so a change there also changes who is followed.
+On MotorLand SP for 60 s, four starts each, with 70% help for its driver: ahead 72% at 23° (Mustang) and 64% at 19° (AE86; 62 to 70% from start to start), behind 53% at 16° and 45% at 13°. With 90%: ahead 74% at 23° (Mustang) and 71% at 21° (AE86), behind 54% at 16° and 42% at 12°. Behind the player the AE86 slid 50% at 14° before. The help is what does it: caught from 25 degrees again it is 50%, whatever the driver does. It wants the player's angle and gets less, because the same steering now gives shallower slides. Told to want 15 or 30% more angle than the player it slid 47 and 49% of the way, but fell back on all courses (within 3 m 45% and 42% instead of 50% for the Mustang, 25 and 21% instead of 29% for the AE86), so it still copies the angle as it is. Sliding more or less while it closes a gap (`CATCH` 0.25, 0.55), and other weights and a longer look ahead brought nothing that lasted over all courses. Careful with `DRIVER`: the player of the tests (`test/stand-in.js`) is the same driver, so a change there also changes who is followed.
 
-Lead car, on 15 courses with MotorLand SP: no touch. 20, 40 and 60 mph after 1.8, 3.0 and 4.3 s in the Mustang, the player's own needs 2.0, 3.2 and 4.5 with a careful foot. 15 to 51 changes between gas and brake a minute, most on the Burn Yard (34 to 51 from start to start), 1 m beside its line on average. With its smaller angles before, 52 runs with the other cars had no touch either; not repeated since.
+Lead car, on 15 courses with MotorLand SP: no touch, nothing hit (Mustang and AE86, 40 s, four starts and players each). 20, 40 and 60 mph after 1.8, 3.0 and 4.3 s in the Mustang, the player's own needs 2.0, 3.2 and 4.5 with a careful foot. 15 to 51 changes between gas and brake a minute, most on the Burn Yard (34 to 51 from start to start), 1 m beside its line on average. With its smaller angles before, 52 runs with the other cars had no touch either; not repeated since.
 
-At Ebisu Minami its tail used to hit the barrier behind the crest in nearly every run as chase car: the wall stands 1 m beside the asphalt there, and it copied how wide the player went. Slower speeds and earlier braking did not help, keeping 0.8 m inside the line did.
+At Ebisu Minami its tail used to hit the barrier behind the crest in nearly every run as chase car: the wall stands 1 m beside the asphalt there, and it copied how wide the player went. Slower speeds and earlier braking did not help, keeping 0.8 m inside the line did. As lead car the Mustang had the same trouble at the marker posts 3 m beside the line, before the hairpin there: 6 of 8 runs, also with the help as it was before. It keeps the same room now (`inside()` in `drift-plan.js`), and none of them hits. The room begins and ends over about 12 m: with a step in it the lead changed between gas and brake 48 instead of 33 times a minute at the Burn Yard, now 32.
 
 ## Own choices
 
