@@ -1,5 +1,5 @@
 // The other car chases the player: as close to the door as it can without touching, its angle and its changes of direction together with the player's. docs/tandem.md.
-import { moveDriftCar } from './drift-car.js';
+import { moveDriftCar, reach } from './drift-car.js';
 import { drift, lineAt, onRoad, speedAt, steer } from './drift-plan.js';
 import { ONE_G } from '../physics/terrain.js';
 import { clamp, lerp, wrapPi } from '../physics/util.js';
@@ -12,9 +12,9 @@ export const CHASE = {
   inside: 1.1,         // m: how far inside the player's line it drives in a slide
   pull: 1.7, push: 2.6, // 1/s: how firmly it closes a gap, and how firmly it opens one
   door: 0.5,           // of a car's length: it never comes further forward than their door
-  drop: 0.22,          // g: how hard it drops back before a change of direction
-  close: 0.32,         // g: it never comes nearer so fast that it would need more than this to stop coming
-  swerve: 0.7,         // g: if braking alone would take more than this, it steers round them as well
+  drop: 0.125,         // of its grip: how hard it drops back before a change of direction
+  close: 0.18,         // of its grip: it never comes nearer so fast that it would need more than this to stop coming
+  swerve: 0.4,         // of its grip: if braking alone would take more than this, it steers round them as well
   steep: 1,            // radians, 57 degrees: more angle than this it does not copy
 };
 export const CATCH = 0.4; // share of the line's angle it drives with while it has a gap to close: sliding less, it is quicker
@@ -46,14 +46,14 @@ export function behind(b, aside, angle, angle2, room) {
 /** me: the player as partner.js sees them: { s, off, v, a, beta, betaV, sides (where they drove at each point of the line), moved }. */
 export function driveChase(sim, c, line, b, { plan, quick: swift }, mu, dt, me) {
   if (!me.moved || (b.wait -= dt) > 0) return moveDriftCar(sim, b, mu, { along: 0, across: 0, beta: 0 }, dt);
-  const here = lineAt(line, b.s), far = me.s - b.s;
+  const here = lineAt(line, b.s), far = me.s - b.s, g = mu * ONE_G; // g: all its tires can do
   // Where the player is, seen along the road between both.
   const way = Math.atan2(here.ty, here.tx), bend = clamp(far, -200, 200) * here.k / 2, mid = way + bend, cx = Math.cos(mid), sx = Math.sin(mid), dx = c.x - b.x, dy = c.y - b.y, near = Math.abs(far) < 40 * M;
   const ahead = near ? dx * cx + dy * sx : far, aside = near ? dy * cx - dx * sx : 0, mine = wrapPi(b.a - mid), theirs = wrapPi(c.a - mid);
   const opens = (c.vx - b.vx) * cx + (c.vy - b.vy) * sx + me.v * here.k * aside; // how fast the gap grows; the last part: the road turns under them
   const w = clamp((26 * M - ahead) / (12 * M), 0, 1) * (ahead > -2 * M ? 1 : 0); // 1: goes by the player, 0: by the line
   // How much air: more with a player who is hard to read.
-  const calm = Math.abs(me.jolt) < 0.5 * ONE_G && Math.abs(me.beta) < 1.1;
+  const calm = Math.abs(me.jolt) < 0.29 * g && Math.abs(me.beta) < 1.1;
   b.trust = clamp(b.trust + (calm ? dt / CHASE.learn : -dt * 1.2), 0, 1);
   const room = lerp(...CHASE.air, b.trust) * M;
   // Its angle: the player's, together with them; far away its own.
@@ -69,7 +69,7 @@ export function driveChase(sim, c, line, b, { plan, quick: swift }, mu, dt, me) 
   if (near) {
     const comes = me.offV - b.offV; // a player who ran wide comes back to the line
     for (const h of AHEAD) {
-      const angle = !slides ? theirs : clamp(h < 0.3 ? me.beta + me.betaV * h : me.beta + lineAt(line, me.s + me.v * h).angle - now, -0.8, 0.8), drops = 0.5 * CHASE.drop * ONE_G * h * h, then = b.beside * 0.8 + comes * h;
+      const angle = !slides ? theirs : clamp(h < 0.3 ? me.beta + me.betaV * h : me.beta + lineAt(line, me.s + me.v * h).angle - now, -0.8, 0.8), drops = 0.5 * CHASE.drop * g * h * h, then = b.beside * 0.8 + comes * h;
       want = Math.max(want, behind(b, then * b.beside > 0 ? then : 0, angle, angle, room * 0.85) - drops);
     }
     // Never further forward than their door; a whole length back from a player who is far beside, because they will come back, and from one whose tail comes round.
@@ -87,15 +87,17 @@ export function driveChase(sim, c, line, b, { plan, quick: swift }, mu, dt, me) 
   let a = lerp(road[0].a, road[1].a, late) * pace * pace + (v - b.v) / 0.4;
   if (ahead > 0 && near) {
     a = Math.min(a, me.a * w + k * k * e + 2 * k * (opens - b.keepsV));
-    const most = Math.sqrt(2 * CHASE.close * ONE_G * Math.max(0, e)) + 6; // units/s it may come nearer
+    // In a corner most of the grip holds the line, and little is left to slow down with. So it comes nearer as fast as that allows, here and a second on.
+    const turn = b.v * b.v * Math.max(...[0, 0.4, 0.8].map(h => Math.abs(lineAt(line, b.s + b.v * h).k))), left = Math.sqrt(Math.max(0, 1 - (turn / reach(b, mu, b.beta, turn).most) ** 2));
+    const most = Math.sqrt(2 * Math.min(CHASE.close, 0.4 * left) * g * Math.max(0, e)) + 6; // units/s it may come nearer
     if (-opens > most) a = Math.min(a, me.a - (-opens - most) / 0.18);
   }
   // Trouble: the player brakes hard, spins or stands. It brakes, and goes round on the side with more room.
   const t = 0.45, soonAir = near ? Math.min(air(b, ahead + opens * t, aside + me.offV * t - b.offV * t, mine, theirs), air(b, ahead + opens * 2 * t, aside, mine, theirs)) : Infinity;
-  const stands = near && ahead > -3 * M && ahead < 12 * M + b.v * b.v / (0.9 * ONE_G) && me.v < 0.45 * b.v + 10 && b.v > 25;
+  const stands = near && ahead > -3 * M && ahead < 12 * M + b.v * b.v / (0.52 * g) && me.v < 0.45 * b.v + 10 && b.v > 25;
   // Where they will be when it gets there: a car that comes off a wall crosses the road.
   const shuts = -opens, till = clamp(ahead / Math.max(shuts, 1), 0.1, 1), there = at(me.off + me.offV * till * 0.8, 4), touching = near && ahead > 0 && shuts > 0 ? behind(b, there - b.off, mine, theirs, 0) : 0;
-  const danger = touching > 0 && shuts * shuts / (2 * Math.max(3, ahead - touching)) > CHASE.swerve * ONE_G;
+  const danger = touching > 0 && shuts * shuts / (2 * Math.max(3, ahead - touching)) > CHASE.swerve * g;
   if (stands || danger || (b.round && near && ahead > -7 * M && (me.v < 0.7 * b.v || shuts > 30))) {
     if (!b.round) b.round = Math.abs(b.off - there) > 0.4 * M ? Math.sign(b.off - there) : there > 0 ? -1 : 1;
     const past = d => there + d * 3.6 * M, out = d => Math.abs(past(d) - at(past(d), 4));
@@ -103,12 +105,14 @@ export function driveChase(sim, c, line, b, { plan, quick: swift }, mu, dt, me) 
     to = past(b.round); // and never nearer to them than it is already
     to = at(b.round > 0 ? Math.max(to, b.off) : Math.min(to, b.off), -20); quick = 4.5;
     const clear = Math.abs(aside) > (b.car.wid || 22) + 0.5 * M;
-    a = Math.min(clear ? Infinity : -(b.v * b.v - me.v * me.v) / (2 * Math.max(8, ahead - b.keeps * 0.9)), (Math.max(me.v, 70) - b.v) / 0.6);
-  } else { b.round = 0; if (soonAir < 0.35 * M && ahead > 0) a = Math.min(a, -0.75 * ONE_G); }
+    a = Math.min(clear ? Infinity : -(b.v * b.v - me.v * me.v) / (2 * Math.max(8, ahead - b.keeps * 0.9)), (Math.max(me.v, clear ? 70 : 0) - b.v) / 0.6);
+  } else { b.round = 0; if (soonAir < 0.35 * M && ahead > 0) a = Math.min(a, -0.43 * g); }
   // It got past the player: it lets them by, at the edge of the road.
   if (ahead < -2 * M && !b.round) {
     b.lets ||= Math.abs(aside) > 0.8 * M ? -Math.sign(aside) : me.off > 0 ? -1 : 1; // on its own side of them, or on the one with more room
-    if (near) to = at(b.lets * 999, 18);
+    const till = clamp(-ahead / Math.max(opens, 1), 0, 1.5), there = me.off + me.offV * till * 0.8; // where they come past
+    if (ahead < -9 * M && opens > 20 && Math.abs(there - at(b.lets * 999, 28)) < 3 * M) b.lets = there > 0 ? -1 : 1; // they come along its own edge, and there is still time
+    if (near) to = at(b.lets * 999, 28);
     a = Math.min(a, (clamp(me.v * 0.8 - 20, 0, 400) - b.v) / 0.8);
   } else b.lets = 0;
   if (ahead > 0 && ahead < 11 * M && me.v < 12 && !b.round) a = Math.min(a, (Math.max(0, e) * 0.8 - b.v) / 0.4); // behind a car that stands it stands too

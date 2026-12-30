@@ -32,6 +32,16 @@ export function spawn(sim, c, T, chases) {
   return b;
 }
 
+/** The player pressed RECOVER: both line up again where they are, as at the start. Without that they would stand in the other car's way. */
+function again(sim, c, tv) {
+  const { b, line, me } = tv, s = nearest(line, c.x, c.y), at = s + (b.chases ? -APART : APART), p = lineAt(line, at);
+  Object.assign(b, { x: p.x, y: p.y, a: Math.atan2(p.ty, p.tx), vx: 0, vy: 0, av: 0, v: 0, beta: 0, along: 0, across: 0, bite: 0, w: 0, steer: 0, brk: false, s: at, p, i: Math.floor(line.at[p.i]), off: 0, side: 0, sideV: 0, sideA: 0, last: null, state: 'go', passed: false, holds: true, keeps: undefined, beside: undefined, lets: 0 });
+  Object.assign(me, { s, v: 0, a: 0, jolt: 0, beta: 0, betaV: 0, moved: false });
+  startLead(sim, b);
+  b.late = 0.05; // nobody counts down here: it goes as the player goes
+  startChase(sim, b);
+}
+
 /** What the engine gives at each speed, units/s2, in its best gear: measured once per run. */
 function engineOf(b) {
   const S = v4pState(), list = [];
@@ -44,6 +54,7 @@ function engineOf(b) {
 export function step(sim, c, T, dt) {
   const tv = c.v39, { b, line } = tv;
   b.P = sim.P;
+  if (c.resetT !== tv.resetT) { tv.resetT = c.resetT; again(sim, c, tv); }
   const mu = gripHere(sim, c, T, b);
   if (b.on && Math.abs(mu - tv.mu) > 0.04 * mu) { // the plan holds for the grip there is
     b.pull = b.pull || engineOf(b);

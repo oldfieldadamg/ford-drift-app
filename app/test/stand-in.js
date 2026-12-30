@@ -35,6 +35,6 @@ export function createStandIn(sim, { pace = 0.9, late = 0.4, launch = 0.95, wand
       Object.assign(c, { x: b.x, y: b.y, a: b.a, vx: b.vx, vy: b.vy, av: b.av, sp: b.v, slip: Math.abs(b.beta) * 57.3, on: b.on });
     },
     /** After a hit the car goes on from where it was pushed. */
-    sync() { b.x = c.x; b.y = c.y; b.vx = c.vx; b.vy = c.vy; b.av = c.av; b.a = c.a; },
+    sync() { b.x = c.x; b.y = c.y; b.vx = c.vx; b.vy = c.vy; b.av = c.av; b.a = c.a; if (c.sp === 0) b.bite = b.along = 0; },
   };
 }

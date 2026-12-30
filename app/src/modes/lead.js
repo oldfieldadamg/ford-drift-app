@@ -23,7 +23,8 @@ export function startLead(sim, b) {
 /** me: the player, as partner.js sees them. */
 export function driveLead(sim, c, line, b, plan, mu, dt, me) {
   const gap = b.s - me.s, fast = me.v;
-  if (c.cd > 0) return moveDriftCar(sim, b, mu, { along: 0, across: 0, beta: 0 }, dt);
+  if (c.cd > 0 || (b.holds && !me.moved)) return moveDriftCar(sim, b, mu, { along: 0, across: 0, beta: 0 }, dt);
+  b.holds = false; // after RECOVER it stands until the player drives off
   b.late -= dt;
   if (b.late > 0) return moveDriftCar(sim, b, mu, { along: 0, across: 0, beta: 0 }, dt);
   const { s } = b;
