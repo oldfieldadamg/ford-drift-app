@@ -4,7 +4,7 @@ import { newRun } from '../physics/session.js';
 import { step } from '../physics/step.js';
 import { v46Geo } from '../physics/tyres-sim.js';
 
-const OWN = { csHelp: 0.9, gears: 'auto', tyreModel: 'sim' }; // settings of its driver; everything else is the player's
+const OWN = { csHelp: 0.7, gears: 'auto', tyreModel: 'sim' }; // settings of its driver; everything else is the player's
 
 /** car: one of sim.CARS. It stands at { x, y, a }. What it returns is the state of a run, as sim.G is the player's; how it stands on the line of the course is added by place() in driver.js. */
 export function createSecondCar(sim, c, T, car, { x, y, a, i = 0 }) {

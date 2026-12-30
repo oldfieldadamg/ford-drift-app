@@ -86,6 +86,7 @@ export function wallsOf(T, line) {
     for (let j = 0; j < 40; j++) { const q = line.open ? Math.min(n - 1, i + j) : (i + j) % n; if (line.k[q] * line.k[i] > 0 && Math.abs(line.k[q]) > 1 / (200 * M) && (line.k[q] > 0 ? -line.wallLo[q] : line.wallHi[q]) < 4 * M) return true; }
     return false;
   });
+  line.walled = soften(Float64Array.from(line.tight, (t, i) => t ? Math.sign(line.k[i]) : 0), 6, line.open); // the side to keep to there, 1 or -1, and less on the way to it
 }
 const WALLS = 9 * M;
 const BENT = 1 / (25 * M); // two cars cannot line up behind each other in a bend tighter than this
@@ -116,6 +117,12 @@ export const fills = ({ len = 52, wid = 22 }, angle) => Math.abs(Math.sin(angle)
 export function onRoad(line, s, side, room) {
   const { i } = lineAt(line, s), lo = line.lo[i] + room, hi = line.hi[i] - room;
   return lo < hi ? clamp(side, lo, hi) : (lo + hi) / 2;
+}
+/** Where the outside of the bend at point i has a wall, at least WALLED inside the line: a sliding car's tail is out there, and one that runs a little wide would meet it. It moves over gradually, a step in its way would cost it a foot on the brake. */
+const WALLED = 0.8 * M;
+export function inside(line, i, side) {
+  const share = line.walled?.[i] ?? 0;
+  return share ? side + ((share < 0 ? Math.min(side, -WALLED) : Math.max(side, WALLED)) - side) * Math.abs(share) : side;
 }
 const mix = (list, at, n) => { const i = Math.floor(at), f = at - i; return list[i % n] * (1 - f) + list[(i + 1) % n] * f; };
 
