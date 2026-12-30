@@ -1,4 +1,5 @@
 // The Simulation tyre model (default in Drift): four tyres, slip ratio and slip angle.
+import { each as eachFront, meanLock } from './ackermann.js';
 import { v4pBrakeU } from './brakes.js';
 import { camberFor, chassisOf, follows, gripFor, leanStep, pressFor, trailOf } from './chassis.js';
 import { CAR, WR } from './car-data.js';
@@ -166,7 +167,7 @@ export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
   Bt=m*v4pBrakeU(sim,c,c.car||curCar(sim),vf,inp.brake,dt,sf)*V4PU*1.15;}else if(c.v4pB)c.v4pB.r=0;
  const rhb=hand?clamp(Math.sqrt(Math.max(sim.P.hbGrip,0.05)),0.45,1.4):1;
  // steering: input sets the angle on top of what the front axle's slide needs (counter-steer help)
- const lock=v45Lock(sim),spd=Math.hypot(vf,vl)*V4PU,al=X.loose?K.help*v46Align(sim)/VSIM.help:sits?follows(sits,v46Align(sim)):v46Align(sim);
+ const ratio=g.tw/g.L,share=ch?ch.ackermann.share:0,lock=ch?.ackermann.kit?meanLock(v45Lock(sim),share,ratio):v45Lock(sim),spd=Math.hypot(vf,vl)*V4PU,al=X.loose?K.help*v46Align(sim)/VSIM.help:sits?follows(sits,v46Align(sim)):v46Align(sim);
  const hold=X.loose&&sim.save.opts.sss===false?lock:K.dHi*Math.PI/180,turn=X.loose?c.steer/v42SteerK(sim,c):c.steer; // on dirt: all of the 35 degrees when slow, and at speed too with Speed-sensitive steering off
  const slow=clamp((12-spd)/9,0,1),dIn=Math.min(lock,hold+(lock-hold)*slow);
  const cdA=c.v4pM?c.v4pM.cda*(c.v4pE?.air||1):0;
@@ -183,14 +184,14 @@ export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
   else{
    const fv=bf>0.5?Math.atan2(bl+av*g.a,bf):0,bs=bf>0.5?Math.abs(Math.atan2(bl,bf)):0,grow=X.loose&&bf>3?-(av-ay/bf)*Math.sign(bl)*57.3*K.look:0,back=X.loose?hands*clamp((bs*57.3+grow-K.from)/K.band,0,1):0,ik=X.loose?1-back:1-(1-K.inSl)*clamp((bs*57.3-10)/30,0,1)*al; // on dirt the help steers against a growing slide, as a driver does
    dl=clamp((X.loose?al+(K.most-al)*back:al)*clamp(fv,-lock,lock)*clamp((bf-0.5)/3,0,1)+turn*dIn*ik,-lock,lock);}
-  const cd=Math.cos(dl),sd=Math.sin(dl);
+  const angles=eachFront(dl,share,ratio),cds=[Math.cos(angles[0]),Math.cos(angles[1])],sds=[Math.sin(angles[0]),Math.sin(angles[1])]; // dl: the mean of both front wheels. Ackermann turns the one further and the other less, and each slips as its own angle says
   // loads
   const dNx=m*(sits?squatPress(c,ch.squat):now?squatLoad(c):ax)*g.h/g.L,Nf=Math.max(0.1*m*G0,m*G0*g.b/g.L-dNx),Nr=Math.max(0.1*m*G0,m*G0*g.a/g.L+dNx);
   const dNy=m*ay*g.h/g.tw,over=sits?leanStep(ch,S,S.pull,h):null;
   const N=loads?loads.map((x,i)=>x*m*G0*(i<2?g.b:g.a)/g.L/2):(over?[Nf/2-over[0],Nf/2+over[0],Nr/2-over[1],Nr/2+over[1]].map((x,i)=>clamp(x,0,i<2?Nf:Nr)):[Nf/2-dNy*0.52/2,Nf/2+dNy*0.52/2,Nr/2-dNy*0.48/2,Nr/2+dNy*0.48/2].map(x=>Math.max(0,x))).map((x,i)=>x*(press?press[i]:1)); // on dirt the suspension says how hard each wheel is pressed down
   side=0;let Fx=0,Fy=0,Mz=0;const Fw=[0,0],Kw=[0,0],vxA=[0,0],apartF=[0,0];let sAx=[0,0];
   for(let i=0;i<4;i++){
-   const ax2=i<2?0:1,vxp=bf-av*PY[i],vyp=bl+av*PX[i];
+   const ax2=i<2?0:1,vxp=bf-av*PY[i],vyp=bl+av*PX[i],cd=i<2?cds[i]:1,sd=i<2?sds[i]:0;
    let vx=vxp,vy=vyp;if(ax2===0){vx=vxp*cd+vyp*sd;vy=-vxp*sd+vyp*cd;}
    const D=Math.max(Math.abs(vx),K.v0),way=i%2?-1:1,wsp=S.w[ax2]+way*S.half[ax2];
    const mui=mu*(ax2===0?K.front:rhb);
@@ -249,7 +250,7 @@ export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
  S.ax=ax;S.ay=ay;S.side=side;S.push=grab;S.rest=m*G0/4;S.load=load;S.slip=slip; // the last three for the meters, see ui/tyre-meters.js
  if(ch){S.each=[0,1,2,3].map(i=>S.w[i>>1]+(i%2?-1:1)*S.half[i>>1]);c.each=true;for(let i=0;i<4;i++)c['turn'+i]=(c['turn'+i]||0)+S.each[i]*dt/V4PU/WR;}
  c.av=av;c.a+=th-av*dt; // step() adds av*dt
- c.d46=dl;c.gS=gS;c.ls=1;
+ c.d46=dl;c.fronts=now?eachFront(dl,share,ratio):null;c.gS=gS;c.ls=1;
  const rwu=S.w[1]/V4PU;c.wr=rwu;
  const rs=slR>1.25||hand;c.tg=rs?0:1;
  c.v4pspin=(S.w[dsp[1]>0?1:0]-(u*Math.cos(th)+w*Math.sin(th)))>3&&inp.throttle>0.3;

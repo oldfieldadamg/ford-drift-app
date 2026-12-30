@@ -70,6 +70,7 @@ Supercharged 5.2 L V8. In the game: `mustang`. With the Track Pack, as in the ro
 | Camber, front |  | -1.2 ° | no published figure found; estimate: Ford's -1.21 for the Dark Horse with Handling Package, quoted by an owner |
 | Camber, back |  | -1.1 ° | no published figure found; estimate: Ford's -1.14 for the Dark Horse with Handling Package, quoted by an owner |
 | Caster |  | 7.1 ° | no published figure found; estimate: 7.1 is Ford's figure for the S550 with Performance Package Level 2 |
+| Ackermann |  | 50 % | no published figure found; estimate: road cars have 20 to 80% |
 | Tire pressure, front, cold | 33 psi | 33 psi | matches; that of the Dark Horse on the same width of tire |
 | Tire pressure, back, cold | 33 psi | 33 psi | matches; that of the Dark Horse on the same width of tire |
 
@@ -128,6 +129,7 @@ Sources: <https://www.fromtheroad.ford.com/content/dam/fordmediasite/us/en/libra
 | Camber, front | -1.21 ° | -1.21 ° | matches; for the street, quoted by an owner; -2.25 for the track |
 | Camber, back | -1.14 ° | -1.14 ° | matches; for the street, quoted by an owner; -1.5 for the track |
 | Caster |  | 7.1 ° | no published figure found; estimate: 7.1 is Ford's figure for the S550 with Performance Package Level 2 |
+| Ackermann |  | 50 % | no published figure found; estimate: road cars have 20 to 80% |
 | Tire pressure, front, cold | 33 psi | 33 psi | matches |
 | Tire pressure, back, cold | 33 psi | 33 psi | matches |
 
@@ -185,6 +187,7 @@ Sources: <https://www.fromtheroad.ford.com/content/dam/fordmediasite/us/en/libra
 | Camber, front | -1.03 ° | -1 ° | matches |
 | Camber, back | -1.5 ° | -1.5 ° | matches |
 | Caster | 6.91 ° | 6.9 ° | matches; Ford's figure for the S550 with Performance Package |
+| Ackermann |  | 50 % | no published figure found; estimate: road cars have 20 to 80% |
 | Toe-in of both wheels, front | 0 ° |  | not used by the game |
 | Toe-in of both wheels, back | 0.24 ° |  | not used by the game |
 | Tire pressure, front, cold | 32 psi | 32 psi | matches |
@@ -239,6 +242,7 @@ Sources: <https://specs2.auto123.com/en/specs/ford/mustang/ford-mustang-2021-mac
 | Camber, front |  | -1.2 ° | no published figure found; estimate from a 992 GTS as it left the factory (-1.2) |
 | Camber, back |  | -1.8 ° | no published figure found; estimate from a 992 GTS (-2.1) and a Carrera S (-1.8) as they left the factory |
 | Caster |  | 8 ° | no published figure found; estimate |
+| Ackermann |  | 50 % | no published figure found; estimate: road cars have 20 to 80% |
 | Tire pressure, front, cold | 35 psi | 35 psi | matches; for one or two people; 30 for comfort |
 | Tire pressure, back, cold | 42 psi | 42 psi | matches; for one or two people; 35 for comfort |
 
@@ -298,6 +302,7 @@ Supercharged 5.2 L V8. In the game: `ford_shelby_gt500_2020`.
 | Camber, front | -1.06 ° | -1.06 ° | matches |
 | Camber, back | -1.7 ° | -1.7 ° | matches |
 | Caster | 8.08 ° | 8.1 ° | matches |
+| Ackermann |  | 50 % | no published figure found; estimate: road cars have 20 to 80% |
 | Toe-in of both wheels, front | -0.1 ° |  | not used by the game |
 | Toe-in of both wheels, back | 0.3 ° |  | not used by the game |
 | Tire pressure, front, cold | 32 psi | 32 psi | matches |
@@ -349,6 +354,7 @@ Supercharged 5.2 L V8. In the game: `ford_mustang_gtd_2025`.
 | Camber, front |  | -1.8 ° | no published figure found; estimate |
 | Camber, back |  | -1.6 ° | no published figure found; estimate |
 | Caster |  | 8 ° | no published figure found; estimate |
+| Ackermann |  | 50 % | no published figure found; estimate: road cars have 20 to 80% |
 | Tire pressure, front, cold | 32 psi | 32 psi | matches |
 | Tire pressure, back, cold | 32 psi | 32 psi | matches |
 
@@ -403,6 +409,7 @@ Twin-turbo 3.5 L V6. In the game: `ford_gt_2017`.
 | Camber, front |  | -1.2 ° | no published figure found; estimate |
 | Camber, back |  | -1.4 ° | no published figure found; estimate |
 | Caster |  | 7 ° | no published figure found; estimate |
+| Ackermann |  | 40 % | no published figure found; estimate: the Ferrari F40 is said to have 40% |
 | Tire pressure, front, cold | 30 psi | 30 psi | matches |
 | Tire pressure, back, cold | 30 psi | 30 psi | matches |
 
@@ -453,6 +460,7 @@ Sources: <https://media.ford.com/content/dam/fordmedia/Europe/documents/en/2017_
 | Camber, front | -0.33 ° | -0.3 ° | matches |
 | Camber, back | -0.17 ° | -0.2 ° | matches |
 | Caster | 6.25 ° | 6.25 ° | matches; 6 to 6.5 |
+| Ackermann |  | 40 % | no published figure found; estimate: the Ferrari F40 is said to have 40% |
 | Toe-in of both wheels, front | 0.5 ° |  | not used by the game |
 | Toe-in of both wheels, back | 0.33 ° |  | not used by the game |
 | Tire pressure, front, cold | 22 psi | 22 psi | matches; an owner's list, not the team's |
@@ -511,6 +519,7 @@ Sources: <https://www.supercars.net/blog/1968-ford-gt40-mark-gulf-oil>; <https:/
 | Camber, front | -0.5 ° | -0.5 ° | matches; the 2022 coupe without Z51; owners say all have the same |
 | Camber, back | -0.5 ° | -0.5 ° | matches; the 2022 coupe without Z51; owners say all have the same |
 | Caster | 7.4 ° | 7.4 ° | matches; the 2022 coupe without Z51 |
+| Ackermann |  | 50 % | no published figure found; estimate: road cars have 20 to 80% |
 | Toe-in of both wheels, front | 0.1 ° |  | not used by the game |
 | Toe-in of both wheels, back | 0 ° |  | not used by the game |
 | Tire pressure, front, cold | 30 psi | 30 psi | matches |
@@ -567,6 +576,7 @@ Sources: <https://www.corvsport.com/2020-corvette-specifications/>; <https://tir
 | Camber, front | -1.5 ° | -1.5 ° | matches |
 | Camber, back | -1.5 ° | -1.5 ° | matches |
 | Caster |  | 8 ° | no published figure found; estimate |
+| Ackermann |  | 50 % | no published figure found; estimate: road cars have 20 to 80% |
 | Toe-in of both wheels, front | -0.23 ° |  | not used by the game |
 | Toe-in of both wheels, back | 0.33 ° |  | not used by the game |
 | Tire pressure, front, cold | 30 psi | 30 psi | matches |
@@ -628,6 +638,7 @@ Sources: Porsche newsroom, technical data of the 911 GT3 RS (992), PDF; <https:/
 | Camber, front | 0.25 ° | 0.25 ° | matches |
 | Camber, back | 0 ° | 0 ° | matches |
 | Caster | 2.75 ° | 2.75 ° | matches; 3.67 with power steering |
+| Ackermann |  | 70 % | no published figure found; estimate: Nissan's small cars with rear-wheel drive have 62 and 72% |
 | Toe-in of both wheels, front | 0.1 ° |  | not used by the game |
 | Tire pressure, front, cold | 27.5 psi | 27.5 psi | matches |
 | Tire pressure, back, cold | 27.5 psi | 27.5 psi | matches |
@@ -679,6 +690,9 @@ Sources: <https://www.goo-net-exchange.com/catalog/TOYOTA__ALTEZZA/1009948/> (Al
 | Camber, front | -0.75 ° | -0.75 ° | matches |
 | Camber, back | -1.17 ° | -1.2 ° | matches |
 | Caster | 6.75 ° | 6.75 ° | matches |
+| Inner front wheel, steering all the way over | 41 ° | 41 ° | matches |
+| Outer front wheel, steering all the way over | 33 ° | 33 ° | matches |
+| Ackermann | 72 % | 71.9 % | matches; worked out from the two angles, the wheelbase and the track |
 | Toe-in of both wheels, front | 0.12 ° |  | not used by the game |
 | Tire pressure, front, cold | 29 psi | 29 psi | matches |
 | Tire pressure, back, cold | 29 psi | 29 psi | matches |
@@ -691,7 +705,7 @@ Sources: <https://www.goo-net-exchange.com/catalog/TOYOTA__ALTEZZA/1009948/> (Al
 | 60 to 0 mph | 143 ft | 143 ft |
 | Sideways grip | 0.84 g | 0.84 g |
 
-Sources: <https://auto-data.net/en/nissan-silvia-s13-2.0t-205hp-320>; <https://www.encycarpedia.com/us/nissan/91-silvia-ks-coupe>; <https://thrashgaragenz.com/blogs/news/nissan-s-r-z-chassis-diff-transmission-ratio-guide>; <https://en.wikibooks.org/wiki/Nissan_240SX_Performance_Modification/Brakes>; <https://cobby.jp/180sx-wheel.html>; <https://forums.nicoclub.com/car-and-driver-or-similar-magazine-tests-of-stock-240sx-t65369.html>; <https://workshop-manuals.com/nissan/240sx_coupe/l4-2.4l_(ka24de)/maintenance/alignment/system_information/specifications/camber/> (Nissan's manual for the 240SX, the same suspension: camber; caster and toe on the pages beside it); <https://tirepressure.com/1992-nissan-240sx-tire-pressure> (205/60R15). Tests: 205 PS, 1,170 kg (auto-data.net); 0-60 mph 6.3 s, 143 mph (encycarpedia.com). The 240SX, the same car with another engine, on 195/60R15: 60-0 in 143 ft (Motor Trend, July 1991). No published test of the Silvia found.
+Sources: <https://auto-data.net/en/nissan-silvia-s13-2.0t-205hp-320>; <https://www.encycarpedia.com/us/nissan/91-silvia-ks-coupe>; <https://thrashgaragenz.com/blogs/news/nissan-s-r-z-chassis-diff-transmission-ratio-guide>; <https://en.wikibooks.org/wiki/Nissan_240SX_Performance_Modification/Brakes>; <https://cobby.jp/180sx-wheel.html>; <https://forums.nicoclub.com/car-and-driver-or-similar-magazine-tests-of-stock-240sx-t65369.html>; <https://workshop-manuals.com/nissan/240sx_coupe/l4-2.4l_(ka24de)/maintenance/alignment/system_information/specifications/camber/> (Nissan's manual for the 240SX, the same suspension: camber; caster and toe on the pages beside it); <https://witenvy.com/dasilvia/biscuits/align.htm> (Nissan's service manual: front wheels 39 to 43° inside and 33° outside; Europe with the wheel on the left 36 to 40 and 32); <https://tirepressure.com/1992-nissan-240sx-tire-pressure> (205/60R15). Tests: 205 PS, 1,170 kg (auto-data.net); 0-60 mph 6.3 s, 143 mph (encycarpedia.com). The 240SX, the same car with another engine, on 195/60R15: 60-0 in 143 ft (Motor Trend, July 1991). No published test of the Silvia found.
 
 ## BMW 525i (E34, 24 valves, from 1990)
 
@@ -730,6 +744,7 @@ Sources: <https://auto-data.net/en/nissan-silvia-s13-2.0t-205hp-320>; <https://w
 | Camber, front | -0.22 ° | -0.2 ° | matches |
 | Camber, back | -2.33 ° | -2.3 ° | matches |
 | Caster | 7.88 ° | 7.9 ° | matches |
+| Ackermann |  | 90 % | no published figure found; estimate from BMW's figures for the 840i (42.5° and 32.2°) and the 7 Series of 1994 (43° and 33°) |
 | Toe-in of both wheels, front | 0.3 ° |  | not used by the game |
 | Toe-in of both wheels, back | 0.42 ° |  | not used by the game |
 | Tire pressure, front, cold | 32 psi | 32 psi | matches |
@@ -787,6 +802,7 @@ Sources: <https://www.auto-data.net/en/bmw-5-series-e34-525i-24v-192hp-9672>; <h
 | Camber, front | 0.25 ° | 0.25 ° | matches |
 | Camber, back | 0 ° | 0 ° | matches |
 | Caster | 2.75 ° | 2.75 ° | matches; 3.67 with power steering |
+| Ackermann |  | 70 % | no published figure found; estimate: Nissan's small cars with rear-wheel drive have 62 and 72% |
 | Toe-in of both wheels, front | 0.1 ° |  | not used by the game |
 | Tire pressure, front, cold | 27.5 psi | 27.5 psi | matches |
 | Tire pressure, back, cold | 27.5 psi | 27.5 psi | matches |
@@ -838,6 +854,7 @@ Supercharged 5.2 L V8. In the game: `f150_raptor_r`. Its road tests are those of
 | Camber, front | -0.5 ° | -0.5 ° | matches; the Raptor before this one |
 | Camber, back | 0 ° | 0 ° | matches |
 | Caster | 3.5 ° | 3.5 ° | matches; the Raptor before this one |
+| Ackermann |  | 50 % | no published figure found; estimate: road cars have 20 to 80% |
 | Toe-in of both wheels, front | 0.2 ° |  | not used by the game |
 | Tire pressure, front, cold | 38 psi | 38 psi | matches |
 | Tire pressure, back, cold | 38 psi | 38 psi | matches |
@@ -892,6 +909,7 @@ Twin-turbo 2.7 L V6. In the game: `ford_bronco_4dr_2022`.
 | Camber, front | 0.12 ° | 0.1 ° | matches; the Badlands |
 | Camber, back | 0 ° | 0 ° | matches |
 | Caster | 3.35 ° | 3.35 ° | matches; the Badlands |
+| Ackermann |  | 50 % | no published figure found; estimate: road cars have 20 to 80% |
 | Toe-in of both wheels, front | 0.2 ° |  | not used by the game |
 | Toe-in of both wheels, back | 0.22 ° |  | not used by the game |
 | Tire pressure, front, cold | 39 psi | 39 psi | matches |
@@ -939,6 +957,7 @@ Sources: Ford, 2022 Bronco technical specifications, PDF (fromtheroad.ford.com);
 | Camber, front | -2.7 ° | -2.7 ° | matches; Pirelli's limit for Silverstone 2026 |
 | Camber, back | -1.5 ° | -1.5 ° | matches; Pirelli's limit for Silverstone 2026 |
 | Caster |  | 10 ° | no published figure found; estimate |
+| Ackermann |  | -20 % | no published figure found; estimate: Formula 1 cars turn the outer wheel further |
 | Tire pressure, front, cold | 28 psi | 28 psi | matches; Pirelli's limit for Silverstone 2026 |
 | Tire pressure, back, cold | 26 psi | 26 psi | matches; Pirelli's limit for Silverstone 2026 |
 

@@ -11,7 +11,7 @@ import { aidText } from '../physics/aids.js';
 import { button, check, choice, el, onTap, parts, slider } from './dom.js';
 import { SETUP_HELP } from './setup-help.js';
 import { readout } from './test-drive.js';
-import { groupOf, groupsOf, IN } from './tuning-door.js';
+import { groupOf, GROUPS, groupsOf, IN } from './tuning-door.js';
 import './garage.css';
 import './shop.css';
 
@@ -109,9 +109,11 @@ function tuningPart(game, redraw, group, menu) {
     });
     if (group === 'power' && kinds) boxes.unshift(kinds);
     const shut = tuning.shut().filter(p => p.opens.some(k => groupOf(k) === group)).map(p => locked([...new Set(p.opens.filter(k => groupOf(k) === group).map(k => PAIRS[k.slice(0, -1)] || OTHERS[k]))].join(', '), p));
+    const kit = group === 'grip' && tuning.angle();
+    if (kit && kit.counts && !kit.on) boxes.push(el('p.note', {}, `Ackermann: ${Math.round(kit.factory * 100)}%, as the car left the factory. The angle kit (${GROUPS.mode}) opens it.`));
     return [el('div.lane', {}, el('div.rows', {}, boxes, shut, !boxes.length && !shut.length && el('p.note', {}, 'There is nothing to set here on this car.'))), readout(tuning, group, game.sim.save.opts)].filter(Boolean);
   }
-  const kit = tuning.angle(), kitHelp = !kit.counts ? 'Changes nothing here.' : kit.drift ? '65\u00b0 of steering angle. Off: the angle the car left the factory with, and it spins sooner. The rest of Drift stays either way.' : 'Makes a drift car of it in this game type too: 65\u00b0 of steering angle, with the tires, steering and locked differential of Drift. It grips less in corners then, and has no ABS, traction or stability control.';
+  const kit = tuning.angle(), kitHelp = !kit.counts ? 'Changes nothing here.' : kit.drift ? '65\u00b0 of steering angle and adjustable Ackermann (Tyres). Off: the angle the car left the factory with, and it spins sooner. The rest of Drift stays either way.' : 'Makes a drift car of it in this game type too: 65\u00b0 of steering angle and adjustable Ackermann, with the tires, steering and locked differential of Drift. It grips less in corners then, and has no ABS, traction or stability control.';
   const free = garage.free, drives = garage.drives, mine = tuning.mine || tuning.driveModes().some(m => m.key === 'mine');
   return [
     menu && el('p.note', {}, `Everything here is about the ${garage.car.name}. Changes are kept by themselves, for each drive mode.`),

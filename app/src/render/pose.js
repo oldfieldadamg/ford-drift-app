@@ -4,8 +4,8 @@ import { onRoad } from './contact.js';
 import { restFlex } from './flex.js';
 import { onHills, standOn } from './stance.js';
 
-export const FIELDS = ['x', 'y', 'a', 'z', 'gh', 'vx', 'vy', 'sp', 'gp', 'gr', 'roll', 'pitch', 'heave', 'vsteer', 'spin', 'spinR', 'phi', 'yc', 'twist', 'hub0', 'hub1', 'hub2', 'hub3', 'turn0', 'turn1', 'turn2', 'turn3', 'rise', 'lift0', 'lift1', 'lift2', 'lift3',
-  ...['give', 'side', 'fore', 'nx', 'nz'].flatMap(n => [0, 1, 2, 3].map(i => n + i))]; // hub, turn: of a truck that crawler.js drives, whose wheels each go up, down and round by themselves. rise, lift: see contact.js
+export const FIELDS = ['x', 'y', 'a', 'z', 'gh', 'vx', 'vy', 'sp', 'gp', 'gr', 'roll', 'pitch', 'heave', 'vsteer', 'ack0', 'ack1', 'spin', 'spinR', 'phi', 'yc', 'twist', 'hub0', 'hub1', 'hub2', 'hub3', 'turn0', 'turn1', 'turn2', 'turn3', 'rise', 'lift0', 'lift1', 'lift2', 'lift3',
+  ...['give', 'side', 'fore', 'nx', 'nz'].flatMap(n => [0, 1, 2, 3].map(i => n + i))]; // hub, turn: of a truck that crawler.js drives, whose wheels each go up, down and round by themselves. rise, lift: see contact.js. ack: how much further than vsteer the right and the left front wheel are turned, in radians (physics/ackermann.js)
 const JUMP = 60; // further than any car goes in one step: a reset or a new run
 
 export function readPose(state, out = {}) {
@@ -14,6 +14,7 @@ export function readPose(state, out = {}) {
   out.pitch += state.bodyP || 0;
   out.roll -= state.bodyR || 0;
   out.gr = -out.gr; // the physics counts up on the right side as positive, a turn on the screen down on the right. v4.8 missed this: its cars leaned into hillsides
+  if (state.fronts && !state.crawl) out.ack0 = state.fronts[0] - state.d46, out.ack1 = state.fronts[1] - state.d46;
   out.own = !!state.crawl; // the wheels have hub and turn
   out.each = !!state.each; // every wheel turns by itself
   const roll = state.ro;
