@@ -1,6 +1,6 @@
 // The other car drives ahead: a run the player can follow, as Formula Drift asks of the lead car. docs/tandem.md.
 import { moveDriftCar } from './drift-car.js';
-import { drift, lineAt, speedAt, steer } from './drift-plan.js';
+import { drift, lineAt, onRoad, speedAt, steer } from './drift-plan.js';
 import { toast } from '../physics/events.js';
 import { ONE_G } from '../physics/terrain.js';
 import { clamp, lerp } from '../physics/util.js';
@@ -20,8 +20,9 @@ export function startLead(sim, b) {
   Object.assign(b, { late: lerp(...LEAD.late, r()), pace: LEAD.usual, waves: [r() * 6, r() * 6, r() * 6], waitAt: 0, side: b.off, sideV: 0, sideA: 0 });
 }
 
-/** gap: how far the player is behind, units along the road. fast: the player's speed along it. */
-export function driveLead(sim, c, line, b, plan, mu, dt, { gap, fast }) {
+/** me: the player, as partner.js sees them. */
+export function driveLead(sim, c, line, b, plan, mu, dt, me) {
+  const gap = b.s - me.s, fast = me.v;
   if (c.cd > 0) return moveDriftCar(sim, b, mu, { along: 0, across: 0, beta: 0 }, dt);
   b.late -= dt;
   if (b.late > 0) return moveDriftCar(sim, b, mu, { along: 0, across: 0, beta: 0 }, dt);
@@ -33,7 +34,7 @@ export function driveLead(sim, c, line, b, plan, mu, dt, { gap, fast }) {
   const close = clamp((gap - LEAD.near) / (LEAD.far - LEAD.near), 0, 1), pace = close < 0.25 ? lerp(LEAD.hard, LEAD.usual, close * 4) : lerp(LEAD.usual, LEAD.easy, (close - 0.25) / 0.75);
   b.pace += (pace - b.pace) * Math.min(1, dt / 2);
   const [u, w, z] = b.waves, t = b.t = (b.t || 0) + dt, sway = Math.sin(t * 0.7 + u) + 0.6 * Math.sin(t * 1.7 + w); // nobody drives two laps the same
-  const waits = b.state === 'wait', room = line.half - 20, goal = waits && b.waitAt - s < 60 * M ? room * 0.7 : sway * 3;
+  const waits = b.state === 'wait', goal = onRoad(line, s, waits && b.waitAt - s < 60 * M ? 6 * M : sway * 3, 20);
   drift(b, goal, 1.4, b.v, dt);
   const across = steer(line, b, b), next = speedAt(line, plan, b.s + b.v * 0.12), v = next.v * b.pace;
   let along = next.a * b.pace * b.pace + (v - b.v) / 0.45;

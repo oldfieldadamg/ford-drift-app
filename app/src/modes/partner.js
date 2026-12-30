@@ -1,15 +1,15 @@
 // Tandem with a car that drives by itself: ahead of the player or behind. Loaded with the first tandem run (tandem.js opens it). docs/tandem.md.
 import { createDriftCar, gripHere } from './drift-car.js';
 import { driveLine, lineAt, nearest, speeds } from './drift-plan.js';
+import { driveChase, startChase } from './chase.js';
 import { driveLead, startLead } from './lead.js';
 import { v4pTick, V4PU, v4pState } from '../physics/drivetrain.js';
-import { hex3 } from '../physics/util.js';
 import { colorOf, curCar } from '../physics/cars.js';
 import { v27HitFx, v27Pair } from '../physics/collide.js';
 import { v26Sub } from '../physics/events.js';
 import { v38Smoke } from '../physics/step.js';
 import { ONE_G } from '../physics/terrain.js';
-import { clamp } from '../physics/util.js';
+import { clamp, hex3, wrapPi } from '../physics/util.js';
 
 const M = 10.17, APART = 130; // units between the middles of both cars at the start: about 8 m from bumper to bumper, as Drift Masters lines them up
 const LIGHT = 0.4; // of the player's weight in a hit, so the player keeps going
@@ -23,7 +23,9 @@ export function spawn(sim, c, T, chases) {
   b.chases = chases;
   c.bots.push(b);
   c.v39 = { b, tan: 0, best: 0, cur: 0, on: false, line, s: s, mu: 0, plan: null };
+  c.v39.me = { s, off: 0, offV: 0, v: 0, a: 0, jolt: 0, beta: 0, betaV: 0, moved: false, sides: new Float32Array(line.n).fill(NaN) };
   startLead(sim, b);
+  startChase(sim, b);
   return b;
 }
 
@@ -45,15 +47,37 @@ export function step(sim, c, T, dt) {
     tv.mu = mu;
     tv.plan = speeds(line, b, { mu, share: 0.95, brake: 0.55, pull: b.pull, top: sim.P.maxSpeed * 0.75 });
   }
-  const before = tv.s;
-  tv.s = nearest(line, c.x, c.y, Math.abs(before - b.s) > line.len ? null : before);
-  tv.gap = b.s - tv.s;
-  const p = lineAt(line, tv.s), fast = c.vx * p.tx + c.vy * p.ty;
-  driveLead(sim, c, line, b, tv.plan, mu, dt, { gap: tv.gap, fast });
-  b.dist = b.s; b.t39 = 0;
+  watch(c, line, tv.me, b, dt);
+  tv.gap = b.s - tv.me.s;
+  if (b.chases) driveChase(sim, c, line, b, tv.plan, mu, dt, tv.me);
+  else driveLead(sim, c, line, b, tv.plan, mu, dt, tv.me);
+  b.dist = b.s;
   touch(sim, c, b);
   score(sim, c, b, dt);
   smoke(sim, c, b, dt);
+}
+
+/** What the driver of the other car sees of the player. */
+function watch(c, line, me, b, dt) {
+  me.lost = (me.lost || 0) - dt;
+  if (Math.abs(me.off) > line.half + 8 * M && me.lost <= 0) { // far off the road the nearest place may be somewhere else
+    me.lost = 0.2;
+    const u = nearest(line, c.x, c.y), lap = Math.round((me.s - u) / line.len);
+    me.s = u + lap * line.len;
+  } else me.s = nearest(line, c.x, c.y, me.s);
+  const p = lineAt(line, me.s), v = Math.hypot(c.vx, c.vy), along = c.vx * p.tx + c.vy * p.ty, soft = Math.min(1, dt / 0.1);
+  me.off = (c.y - p.y) * p.tx - (c.x - p.x) * p.ty;
+  me.offV = c.vy * p.tx - c.vx * p.ty;
+  const a = clamp((along - me.v) / dt, -1.6 * ONE_G, 1.6 * ONE_G), was = me.a;
+  me.a += (a - me.a) * soft;
+  me.jolt += ((me.a - was) / dt * 0.25 - me.jolt) * Math.min(1, dt / 0.25);
+  me.v = along;
+  const beta = v > 25 ? wrapPi(c.a - Math.atan2(c.vy, c.vx)) : 0, turns = clamp(wrapPi(beta - me.beta) / dt, -6, 6);
+  me.beta = beta;
+  me.betaV += (turns - me.betaV) * soft;
+  if (c.cd <= 0 && v > 3) me.moved = true;
+  if (v > 5) for (let i = p.i, k = 0; k < 4 && (!k || i !== me.i); k++, i = (i + line.n - 1) % line.n) me.sides[i] = me.off;
+  me.i = p.i;
 }
 
 function touch(sim, c, b) {

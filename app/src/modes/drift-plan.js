@@ -27,7 +27,7 @@ function soften(from, wide, open) {
   return to;
 }
 
-/** The line as points of even distance: x, y, direction (tx, ty), bend k (1 / radius, plus to the left), angle of the car, and room to the edge of the road on both sides. Worked out once per track. */
+/** The line as points of even distance: x, y, direction (tx, ty), bend k (1 / radius, plus to the left), angle of the car, and how far the line runs beside the middle of the road (mid). Worked out once per track. */
 export function driveLine(T, given = null) {
   if (T._drive) return T._drive;
   const off = given ? given.off : racingLine(T), n = T.pts.length, open = !!T.open, last = open ? n - 1 : n, way = new Float64Array(last + 1), px = i => T.pts[i % n][0] + T.nrm[i % n][0] * off[i % n], py = i => T.pts[i % n][1] + T.nrm[i % n][1] * off[i % n];
@@ -47,11 +47,13 @@ export function driveLine(T, given = null) {
   for (let i = 0; i < m; i++) { const a = of(i - 1), b = of(i + 1); rough[i] = Math.atan2(tx[a] * ty[b] - ty[a] * tx[b], tx[a] * tx[b] + ty[a] * ty[b]) / (step[a] + step[i] || 1); }
   const k = soften(rough, 1.5, open), s = new Float64Array(m + 1);
   for (let i = 0; i < m; i++) s[i + 1] = s[i] + step[i];
-  const line = { n: m, x, y, tx, ty, k, s, len: s[m], at, open, half: T.width / 2, angle: null, wish: null };
+  const line = { n: m, x, y, tx, ty, k, s, len: s[m], at, open, half: T.width / 2, mid: Float64Array.from(at, v => mix(off, v, n)), angle: null, wish: null };
   line.angle = given ? Float64Array.from({ length: m }, (_, i) => mix(given.angle, at[i], n)) : angles(line);
   if (given && given.speed) line.wish = Float64Array.from({ length: m }, (_, i) => mix(given.speed, at[i], n));
   return (T._drive = line);
 }
+/** Keeps a place beside the line on the road, `room` away from its edge. */
+export const onRoad = (line, s, side, room) => { const { i } = lineAt(line, s), m = line.mid[i], h = Math.max(4, line.half - room); return clamp(side, -h - m, h - m); };
 const mix = (list, at, n) => { const i = Math.floor(at), f = at - i; return list[i % n] * (1 - f) + list[(i + 1) % n] * f; };
 
 /** The angle along the line, where nobody gives one: nose into each corner, deeper in tighter ones, and from one side straight to the other when the next corner is close. */

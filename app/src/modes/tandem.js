@@ -36,7 +36,7 @@ function v39PlayerS(sim,c,T){ // the player's distance along the track, unwrappe
  return c._v39s;
 }
 export function v39Spawn(sim,c,T){
- if(!sim.as48)return partner.spawn(sim,c,T,false);
+ if(!sim.as48)return partner.spawn(sim,c,T,sim.save.gm.tandem==='chase');
  const car=c.car||curCar(sim),cum=trackCum(T),pc=hex3(colorOf(sim,car)),bright=pc[0]+pc[1]+pc[2];
  const col=bright>1.6?hex3('#1d8fe0'):hex3('#f2f2f2'); // contrasting paint so you can tell them apart
  const s0=cum[4]+V39.G0+20,q=v39At(T,s0);c._v39s=cum[4];

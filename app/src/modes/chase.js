@@ -1,0 +1,106 @@
+// The other car chases the player: as close to the door as it can without touching, its angle and its changes of direction together with the player's. docs/tandem.md.
+import { moveDriftCar } from './drift-car.js';
+import { drift, lineAt, onRoad, speedAt, steer } from './drift-plan.js';
+import { ONE_G } from '../physics/terrain.js';
+import { clamp, lerp, wrapPi } from '../physics/util.js';
+
+const M = 10.17; // units in a meter
+export const CHASE = {
+  late: [0.08, 0.18],  // s after the player moves
+  air: [2, 1],       // m of air to the player's car: with a player it does not know yet, and with one it trusts
+  learn: 7,            // s of steady driving until it does
+  inside: 1.1,         // m: how far inside the player's line it drives in a slide
+  pull: 1.7, push: 2.6, // 1/s: how firmly it closes a gap, and how firmly it opens one
+  drop: 0.22,          // g: how hard it drops back before a change of direction
+  close: 0.32,         // g: it never comes nearer so fast that it would need more than this to stop coming
+  steep: 1,            // radians, 57 degrees: more angle than this it does not copy
+};
+const AHEAD = [0.2, 0.4, 0.6, 0.8, 1, 1.25, 1.5]; // s
+const SPOTS = [-0.33, 0, 0.33]; // the three circles that a car is made of for collide.js, along its length
+
+export function startChase(sim, b) {
+  Object.assign(b, { wait: lerp(...CHASE.late, sim.env.random()), trust: 0, copy: 0, copyV: 0, round: 0, keepsV: 0 });
+}
+
+/** The air between two cars, units: below 0 they touch. ahead, aside: how far the second is in front and to the left; their angles. */
+export function air(b, ahead, aside, angle, angle2) {
+  const len = b.car.len || 52, wide = b.car.wid || 22, c1 = Math.cos(angle) * len, s1 = Math.sin(angle) * len, c2 = Math.cos(angle2) * len, s2 = Math.sin(angle2) * len;
+  let least = Infinity;
+  for (const i of SPOTS) for (const j of SPOTS) least = Math.min(least, Math.hypot(ahead + j * c2 - i * c1, aside + j * s2 - i * s1));
+  return least - wide;
+}
+/** How far behind it has to be, middle to middle, to have `room` of air. */
+export function behind(b, aside, angle, angle2, room) {
+  const len = b.car.len || 52, r = (b.car.wid || 22) + room;
+  let need = 0;
+  for (const i of SPOTS) for (const j of SPOTS) {
+    const x = (j * Math.cos(angle2) - i * Math.cos(angle)) * len, y = aside + (j * Math.sin(angle2) - i * Math.sin(angle)) * len;
+    if (Math.abs(y) < r) need = Math.max(need, Math.sqrt(r * r - y * y) - x);
+  }
+  return need;
+}
+
+/** me: the player as partner.js sees them: { s, off, v, a, beta, betaV, sides (where they drove at each point of the line), moved }. */
+export function driveChase(sim, c, line, b, plan, mu, dt, me) {
+  if (!me.moved || (b.wait -= dt) > 0) return moveDriftCar(sim, b, mu, { along: 0, across: 0, beta: 0 }, dt);
+  const here = lineAt(line, b.s), far = me.s - b.s;
+  // Where the player is, seen along the road between both.
+  const way = Math.atan2(here.ty, here.tx), bend = clamp(far, -200, 200) * here.k / 2, mid = way + bend, cx = Math.cos(mid), sx = Math.sin(mid), dx = c.x - b.x, dy = c.y - b.y, near = Math.abs(far) < 40 * M;
+  const ahead = near ? dx * cx + dy * sx : far, aside = near ? dy * cx - dx * sx : 0, mine = wrapPi(b.a - mid), theirs = wrapPi(c.a - mid);
+  const opens = (c.vx - b.vx) * cx + (c.vy - b.vy) * sx + me.v * here.k * aside; // how fast the gap grows; the last part: the road turns under them
+  const w = clamp((26 * M - ahead) / (12 * M), 0, 1) * (ahead > -2 * M ? 1 : 0); // 1: goes by the player, 0: by the line
+  // How much air: more with a player who is hard to read.
+  const calm = Math.abs(me.jolt) < 0.5 * ONE_G && Math.abs(me.beta) < 1.1;
+  b.trust = clamp(b.trust + (calm ? dt / CHASE.learn : -dt * 1.2), 0, 1);
+  const room = lerp(...CHASE.air, b.trust) * M;
+  // Its angle: the player's, together with them; far away its own.
+  const slides = Math.abs(me.beta) > 0.2, soon = lineAt(line, b.s + b.v * 0.1).angle, theirsSoon = clamp(me.beta + me.betaV * 0.12, -CHASE.steep, CHASE.steep), spun = Math.abs(me.beta) > 1.35 && me.v < b.v;
+  const set = clamp((b.v - 70) / 90, 0, 1), late = clamp((ahead - 9 * M) / (8 * M), 0, 1), goal = lerp(soon, slides && !spun ? theirsSoon : soon * 0.8, w) * set * (1 - 0.3 * late * w);
+  const hz = 12;
+  b.copyV += (hz * hz * (goal - b.copy) - 2 * hz * b.copyV) * dt; b.copy += b.copyV * dt;
+  // How close: what both angles leave, now and in the next second. While both swing over they are in line, so it needs the length of the car, and it drops back before that as real drivers do.
+  const side = Math.sign(me.beta) * CHASE.inside * M * clamp((Math.abs(me.beta) - 0.1) / 0.4, 0, 1), now = lineAt(line, me.s).angle;
+  let want = behind(b, near ? aside * 0.5 - side * 0.5 : -side, mine, theirs, room);
+  if (slides && near) for (const h of AHEAD) {
+    const angle = clamp(h < 0.3 ? me.beta + me.betaV * h : me.beta + lineAt(line, me.s + me.v * h).angle - now, -0.8, 0.8), drops = 0.5 * CHASE.drop * ONE_G * h * h;
+    want = Math.max(want, behind(b, aside * 0.7, angle, angle, room * 0.85) - drops);
+  }
+  const was = b.keeps ?? want;
+  b.keeps = was + clamp(want - was, -14 * dt, 40 * dt); // opens quickly, closes slowly
+  b.keepsV += ((b.keeps - was) / dt - b.keepsV) * Math.min(1, dt / 0.08);
+  // Where on the road: where the player drove, a little further inside.
+  const look = b.s + b.v * 0.45, i = lineAt(line, Math.min(look, me.s)).i, trail = look < me.s && !Number.isNaN(me.sides[i]) ? me.sides[i] : me.off + me.offV * clamp((look - me.s) / Math.max(me.v, 30), 0, 0.4), at = (v, room = 14) => onRoad(line, look, v, room);
+  let to = at(trail * w + side * w), quick = 2.6 + w;
+  // Speed.
+  const e = ahead - b.keeps, k = e < 0 ? CHASE.push : CHASE.pull, road = speedAt(line, plan, b.s + b.v * 0.12), pace = lerp(0.98, 1.06, w);
+  let a = road.a * pace * pace + (road.v * pace - b.v) / 0.4;
+  if (ahead > 0 && near) {
+    a = Math.min(a, me.a * w + k * k * e + 2 * k * (opens - b.keepsV));
+    const most = Math.sqrt(2 * CHASE.close * ONE_G * Math.max(0, e)) + 6; // units/s it may come nearer
+    if (-opens > most) a = Math.min(a, me.a - (-opens - most) / 0.18);
+  }
+  // Trouble: the player brakes hard, spins or stands. It brakes, and goes round on the side with more room.
+  const t = 0.45, soonAir = near ? Math.min(air(b, ahead + opens * t, aside + me.offV * t - b.offV * t, mine, theirs), air(b, ahead + opens * 2 * t, aside, mine, theirs)) : Infinity;
+  const stands = near && ahead > -3 * M && ahead < 12 * M + b.v * b.v / (0.9 * ONE_G) && me.v < 0.45 * b.v + 10 && b.v > 25;
+  if (stands || (b.round && near && ahead > -7 * M && me.v < 0.7 * b.v)) {
+    if (!b.round) b.round = (aside > 0.4 * M ? -1 : aside < -0.4 * M ? 1 : me.off > 0 ? -1 : 1);
+    const past = d => me.off + d * 3.6 * M, out = d => Math.abs(past(d) - at(past(d), 4));
+    if (out(b.round) > M && out(-b.round) < out(b.round)) b.round = -b.round;
+    to = at(past(b.round), -20); quick = 4.5;
+    const clear = Math.abs(aside) > (b.car.wid || 22) + 0.5 * M;
+    a = Math.min(clear ? Infinity : -(b.v * b.v - me.v * me.v) / (2 * Math.max(8, ahead - b.keeps * 0.9)), (Math.max(me.v, 70) - b.v) / 0.6);
+  } else { b.round = 0; if (soonAir < 0.35 * M && ahead > 0) a = Math.min(a, -0.75 * ONE_G); }
+  // It got past the player: it lets them by, at the edge of the road.
+  if (ahead < -2 * M && !b.round) {
+    if (near) to = at(me.off > 0 ? -999 : 999, 18);
+    a = Math.min(a, (clamp(me.v * 0.8 - 20, 0, 400) - b.v) / 0.8);
+  }
+  if (ahead > 0 && ahead < 11 * M && me.v < 12 && !b.round) a = Math.min(a, (Math.max(0, e) * 0.8 - b.v) / 0.4); // behind a car that stands it stands too
+  drift(b, to, quick, b.v, dt);
+  const across = steer(line, b, b);
+  b.want = { along: Math.min(a, b.straight * 0.98), across, beta: b.copy, betaV: b.copyV };
+  b.state = 'go';
+  b.gap = ahead;
+  b.air = near ? air(b, ahead, aside, mine, theirs) : far;
+  moveDriftCar(sim, b, mu, b.want, dt);
+}

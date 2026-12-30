@@ -5,7 +5,7 @@ import { V4PU, v4pEnv, v4pModelOf, v4pState, v4pTick } from '../physics/drivetra
 import { SQUAT, squatLean, squatStep } from '../physics/squat.js';
 import { ONE_G } from '../physics/terrain.js';
 import { trackQuery } from '../physics/track.js';
-import { TRACTION, slideGrip, v46Geo } from '../physics/tyres-sim.js';
+import { FRONT, TRACTION, slideGrip, v46Geo } from '../physics/tyres-sim.js';
 import { v45Lock } from '../physics/tyres.js';
 import { clamp, lerp, wrapPi } from '../physics/util.js';
 import { v26Grip } from '../physics/weather.js';
@@ -42,11 +42,11 @@ export function gripHere(sim, c, T, b) {
  * What a sliding rear-drive car can do in a corner. The rear tires slide, so their force is always the full grip of their axle, and wheelspin only turns it: from sideways (free rolling) to straight ahead along the car.
  * The front tires have to balance it, or the car would spin. With the angle p between the rear force and the way across the road that leaves
  *   across = mu g (f cos(p + angle) + r cos p),   along = mu g r sin p
- * f, r: share of the weight in front and behind. The angle opens the nose into the corner, so it costs cornering and gives push.
+ * f, r: share of the weight in front and behind, f times what the front tires of the player's car hold more than the rear ones (FRONT). The angle opens the nose into the corner, so it costs cornering and gives push.
  * across: how hard it turns, units/s2, plus to the left of its way (along T.nrm). beta: how far the nose points that way. Returns { most: across at the very most, up, down: the range of along, spin: p + angle }.
  */
 export function reach({ rear: r }, mu, beta, across) {
-  const g = mu * ONE_G, f = 1 - r, open = beta * across >= 0 ? Math.min(Math.abs(beta), 1.2) : 0, s = f * Math.sin(open), k = f * Math.cos(open) + r;
+  const g = mu * ONE_G, f = (1 - r) * FRONT, open = beta * across >= 0 ? Math.min(Math.abs(beta), 1.2) : 0, s = f * Math.sin(open), k = f * Math.cos(open) + r;
   const all = Math.hypot(s, k), tilt = Math.atan2(s, k), used = Math.min(1, Math.abs(across) / (g * all)), p = Math.min(Math.acos(used) - tilt, Math.PI / 2 - open);
   const grip = lerp(TRACTION, 1, clamp(Math.abs(beta) / 0.52, 0, 1)); // straight on, tires that spin push less than they hold sideways
   return { most: g * all, up: g * r * Math.sin(p) * (p > 0 ? grip : 1) - 0.06 * Math.abs(across), down: -0.95 * g * Math.sqrt(Math.max(0.02, 1 - used * used)), spin: p + open };
@@ -70,10 +70,9 @@ export function moveDriftCar(sim, b, mu, want, dt) {
   const wide = reach(b, mu, beta, want.across), tight = Math.min(wide.most * 0.99, v * v / FEEL.tight);
   const across = b.across + (clamp(want.across, -tight, tight) - b.across) * Math.min(1, dt / FEEL.tyre), can = reach(b, mu, beta, across), sliding = Math.abs(beta) > FEEL.slides;
   b.straight = push(b, mu, dt);
-  const straight = b.straight * b.bite, up = sliding ? Math.max(can.up, -0.5 * g) : Math.min(straight, can.up), asked = clamp(want.along, can.down, up);
-  const quick = 1.4 * g / FEEL.foot * dt;
+  const straight = b.straight * b.bite, free = clamp((Math.abs(beta) - 0.06) / 0.14, 0, 1), up = lerp(Math.min(straight, can.up), Math.max(can.up, -0.5 * g), free), asked = clamp(want.along, can.down, up);
+  const quick = g / FEEL.foot * dt;
   b.along += clamp((asked - b.along) * Math.min(1, dt / FEEL.tyre), -quick, quick);
-  b.along = Math.min(b.along, up);
   b.across = across;
   const faster = Math.max(0, v + b.along * dt), to = way + (v > 4 ? across / v : 0) * dt;
   b.vx = faster * Math.cos(to);
