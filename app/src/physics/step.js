@@ -49,6 +49,7 @@ export function step(sim,dt){
  const lq=c.air?null:c.liq?V48_LIQ[c.liq]:c.water?.in&&!c.crawl?V48_LIQ.water:null;if(lq){sim.P.grip*=lq.grip;sim.P.hbGrip*=lq.grip;}
  if(manual&&c.v4pS.g>0&&c.v4pS.v<1.3)c.v4pS.g=0; // nearly stopped: back to 1st by itself
  const dir0=Math.atan2(c.vy,c.vx),sp0=Math.hypot(c.vx,c.vy);c.k45=0;
+ if(c.v4pE&&!sim.as48)c.v4pE.road=sp0*V4PU; // for the gearbox, see v4pTick
  let inp=null;if(c.dg){c.dg.clk+=dt;inp=readInput(sim);v4pDragPre(sim,c,inp);}
  if(c.v39)try{v39Step(sim,c,T,dt);}catch(e){logError(sim,e);}
  const mul=sim.P.scoreMul,power=sim.P.power;

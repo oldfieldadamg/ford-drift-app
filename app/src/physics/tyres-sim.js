@@ -70,7 +70,7 @@ export function v46Geo(sim,c){ // car geometry in metres from the game model (1 
  return {L,a:L*(1-fr),b:L*fr,tw:clamp(wid*0.78,1.2,2.1),h:clamp(+sim.P.cgh||0.5,0.25,1.3)};}
 export function v46Drive(sim,c,inp,w,dt,X,m){
  const wu=w/V4PU;
- if(inp.brake>0&&w<0.6&&!(inp.throttle>0))return wu>-X.mx*0.35?-m*sim.P.power*0.6*inp.brake*V4PU:0; // reverse
+ if(inp.brake>0&&(sim.as48?w:Math.max(w,X.vx))<0.6&&!(inp.throttle>0))return wu>-X.mx*0.35?-m*sim.P.power*0.6*inp.brake*V4PU:0; // reverse, once the car stands. Wheels that the brakes have locked stand still at any speed: up to 6.9 reverse then turned them backwards and the car round
  if(hasEngine(sim,c)&&(inp.clutch||c.eng!=null||(inp.hand&&sim.P.drive!=='fwd')))return 0; // clutch in, or still slipping: see bite(). A driver on the handbrake has the clutch in too, so locked wheels change no gear
  if(c.v4p&&c.v4pM&&c.v4pS&&c.v4pE&&wu>-5){
   const E=c.v4pE,mu0=E.mu,cap0=E.muCap;E.mu=60;E.muCap=0; // the tyres decide traction here, not the launch fit
