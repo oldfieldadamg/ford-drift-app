@@ -17,7 +17,7 @@ export function headDrop() {
   return { peak: Math.max(...filtered(a, DT, 1000)), side: Math.max(...side) };
 }
 
-/** Head and neck hang from a pendulum that is stopped short. way: 'flexion' or 'extension'. Returns { angle: most, degrees, at: ms, moment: at the top of the neck, N m, when: ms }. */
+/** Head and neck hang from a pendulum that is stopped short. way: 'flexion' or 'extension'. Returns { angle: most, degrees, at: ms, moment: at the top of the neck, N m, when: ms, home, calm: when angle and moment are back at 0, ms }. */
 export function neckSwing(way) {
   const bend = way === 'flexion', v0 = (bend ? 23 : 19.9) * FT, s = createSolver({ dt: DT, gravity: 9.81 }), f = createFigure(s, { only: ['neck1', 'neck2', 'neck3', 'head'], upsideDown: true });
   const pulse = bend ? [[0, 0], [0.003, 21], [0.007, 25.5], [0.010, 25], [0.020, 20.1], [0.030, 15.5], [0.038, 5], [0.043, 0]] : [[0, 0], [0.003, 17], [0.007, 19.5], [0.010, 19.2], [0.020, 16.5], [0.030, 13.5], [0.042, 5], [0.047, 0]];
@@ -25,12 +25,13 @@ export function neckSwing(way) {
   const sum = []; { let a = 0; for (let t = 0; t < 0.05; t += DT) { a += line(pulse, t) * G * DT; sum.push(a); } } const scale = v0 / sum.at(-1), dir = bend ? 1 : -1, foot = f.base, ARM = 1.75, at = [...s.P.subarray(foot * 3, foot * 3 + 3)], pivot = [at[0], at[1] + ARM, at[2]]; let swung = 0;
   for (const b of f.list) { s.W[b * 3] = -v0 * dir / ARM; s.V[b * 3 + 2] = v0 * dir / ARM * (pivot[1] - s.P[b * 3 + 1]); }
   const angle = [], moment = [], r = dir;
-  for (let i = 0; i < 0.12 / DT; i++) {
+  for (let i = 0; i < 0.2 / DT; i++) {
     const v = Math.max(0, v0 - sum[Math.min(i, sum.length - 1)] * scale) * dir, o = foot * 3; swung += v / ARM * DT; s.P[o + 1] = pivot[1] - ARM * Math.cos(swung); s.P[o + 2] = pivot[2] + ARM * Math.sin(swung); s.V[o + 1] = v * Math.sin(swung); s.V[o + 2] = v * Math.cos(swung); s.W[o] = -v / ARM;
     s.Q.set([0, Math.sin(swung / 2) * 1, Math.cos(swung / 2), 0], foot * 4); s.begin(); s.end(); angle.push(f.nod() * deg * r); moment.push(f.cells().neck.My * r);
   }
   const m = filtered(moment, DT, 600), top = l => { let k = 0; l.forEach((q, i) => { if (q > l[k]) k = i; }); return k; }, a = top(angle), b = top(m);
-  return { angle: angle[a], at: a * DT * 1000, moment: m[b], when: b * DT * 1000 };
+  const zero = (l, from) => { let i = from; while (i < l.length && l[i] > 0) i++; return i * DT * 1000; };
+  return { angle: angle[a], at: a * DT * 1000, moment: m[b], when: b * DT * 1000, home: zero(angle, a), calm: zero(m, b) };
 }
 
 /** A probe of 51.5 lb and 6 in across hits the middle of the chest of the sitting dummy at 22 ft/s. Returns { force: N, sink: mm, spring: share of the work that is not given back }. */

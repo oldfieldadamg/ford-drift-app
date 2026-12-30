@@ -1,0 +1,71 @@
+// The driver's place in each car of the crash lab: what the dummy sits on, wears and can hit, measured on the lab's own models (metres on the car at rest: x to the left, y up, z forward), and what each car had to protect its driver.
+// Lines are side views [z, y] of a surface that is `wide` to both sides of the driver's middle. How hard the surfaces are is estimated from the class of part; docs/dummy.md lists the figures.
+
+/** Kinds of surface. k: N/m; most: N at which it gives way; up: N/m from then on; deep: m until it is flat, and hard: N/m of what is behind it; mu: friction; back: how much steeper it lets go (energy it keeps). */
+export const STUFF = {
+  cushion: { k: 9e3, most: 1e9, up: 0, deep: 0.045, hard: 1e6, mu: 0.35, back: 3 }, // seat foam over a steel pan
+  rest: { k: 14e3, most: 1e9, up: 0, deep: 0.06, hard: 3.5e4, mu: 0.4, back: 3 }, // the seat's back
+  head: { k: 20e3, most: 1200, up: 1e4, deep: 0.06, hard: 3e4, mu: 0.4, back: 4 }, // headrest
+  dash: { k: 1.5e5, most: 3500, up: 3e4, deep: 0.06, hard: 4e5, mu: 0.35, back: 6 },
+  oldDash: { k: 2.5e5, most: 6000, up: 6e4, deep: 0.03, hard: 8e5, mu: 0.35, back: 5 },
+  bolster: { k: 1.2e5, most: 3500, up: 2e4, deep: 0.09, hard: 4e5, mu: 0.4, back: 8 }, // foam and sheet steel made to stop knees
+  oldBolster: { k: 2e5, most: 7000, up: 5e4, deep: 0.04, hard: 8e5, mu: 0.4, back: 6 },
+  floor: { k: 1.5e5, most: 6000, up: 5e4, deep: 0.03, hard: 1e6, mu: 0.5, back: 4 }, // carpet on steel
+  roof: { k: 1.2e5, most: 5000, up: 6e4, deep: 0.02, hard: 1e6, mu: 0.3, back: 4 },
+  glass: { k: 2.5e5, most: 2500, up: 1.5e4, deep: 0.12, hard: 2e5, mu: 0.3, back: 8 }, // windshield: cracks, then bulges on its plastic layer
+  door: { k: 8e4, most: 3000, up: 3e4, deep: 0.05, hard: 5e5, mu: 0.35, back: 5 },
+  pillar: { k: 3e5, most: 7000, up: 1e5, deep: 0.015, hard: 1.5e6, mu: 0.35, back: 4 },
+};
+
+/**
+ * hip: where the hip point is before the dummy sinks in; lean: of pelvis and chest, degrees; soles: how steep the feet stand, degrees: heels on the floor, toes on the slope in front of it; apart: how far the knees lean outward; wheel: middle, axis toward the driver, radius of the rim, tube; set: how far its column is pulled up and out, m.
+ * sinks: how far the cushion is pressed in for good, m. belt: where the webbing comes from (ring), is latched (buckle) and ends (end). modern: pretensioner and load limiter, airbag, knee padding.
+ */
+export const CABINS = {
+  coupe: {
+    x: 0.362, hip: [0.53, -0.115], lean: [22, 20], soles: 55, apart: 0.55, floor: 0.23,
+    wheel: { at: [0.368, 0.82, 0.273], axis: [0, 0.32, -0.947], r: 0.14, tube: 0.0148, hub: 0.045, stroke: 0.08, gives: 5200 },
+    seat: { wide: 0.24, pan: [[-0.27, 0.45], [0.18, 0.485]], back: [[-0.265, 0.45], [-0.42, 0.85], [-0.47, 1.0]], head: [[-0.515, 1.0], [-0.545, 1.14]] },
+    fixed: [['oldDash', 0.36, [[0.42, 0.93], [0.43, 0.62]]], ['oldBolster', 0.30, [[0.43, 0.62], [0.52, 0.55]]], ['floor', 0.25, [[-0.25, 0.23], [0.47, 0.23]]], ['floor', 0.25, [[0.47, 0.23], [0.76, 0.48]]], ['roof', 0.3, [[0.1, 1.265], [-0.6, 1.285]]], ['glass', 0.5, [[0.75, 0.92], [0.13, 1.255]]]],
+    door: { x: 0.655, top: 0.84, low: 0.35, z: [-0.55, 0.45] }, rail: { x: 0.56, y: 1.2, z: [-0.6, 0.1] }, pillar: { x: 0.64, z: -0.60, y: [0.7, 1.22] },
+    belt: { ring: [0.645, 1.13, -0.63], buckle: [0.115, 0.43, -0.17], end: [0.60, 0.31, -0.26] }, modern: false,
+  },
+  mustang: {
+    x: 0.35, sinks: 0.02, hip: [0.535, -0.28], lean: [25, 23], soles: 25, floor: 0.27,
+    wheel: { at: [0.3455, 0.781, 0.115], set: [0.03, 0.03], axis: [0, 0.321, -0.947], r: 0.16, tube: 0.016, hub: 0.03, stroke: 0.1, gives: 3600 },
+    seat: { wide: 0.25, pan: [[-0.44, 0.50], [0.03, 0.545]], back: [[-0.425, 0.5], [-0.52, 0.97]], head: [[-0.525, 0.99], [-0.535, 1.13]] },
+    fixed: [['dash', 0.36, [[0.36, 0.95], [0.27, 0.80], [0.28, 0.65]]], ['bolster', 0.30, [[0.29, 0.65], [0.42, 0.48]]], ['floor', 0.25, [[-0.42, 0.27], [0.50, 0.27]]], ['floor', 0.25, [[0.50, 0.27], [0.80, 0.52]]], ['roof', 0.3, [[0.05, 1.32], [-0.65, 1.345]]], ['glass', 0.55, [[0.73, 1.03], [0.10, 1.33]]]],
+    door: { x: 0.70, top: 0.93, low: 0.38, z: [-0.62, 0.42] }, rail: { x: 0.58, y: 1.28, z: [-0.65, 0.05] }, pillar: { x: 0.72, z: -0.66, y: [0.8, 1.3] },
+    belt: { ring: [0.70, 1.17, -0.66], buckle: [0.10, 0.48, -0.33], end: [0.62, 0.35, -0.42] }, modern: true,
+  },
+  ford_gt_2017: {
+    x: 0.263, hip: [0.31, -0.115], lean: [30, 33], soles: 35, floor: 0.12, built: true,
+    wheel: { at: [0.263, 0.639, 0.371], axis: [0, 0.343, -0.939], r: 0.163, tube: 0.0155, hub: 0.03, stroke: 0.09, gives: 3600 },
+    seat: { wide: 0.215, pan: [[-0.27, 0.215], [0.20, 0.29]], back: [[-0.265, 0.215], [-0.47, 0.62], [-0.50, 0.76]], head: [[-0.505, 0.76], [-0.515, 0.92]] },
+    fixed: [['dash', 0.36, [[0.62, 0.78], [0.55, 0.66], [0.56, 0.55]]], ['bolster', 0.28, [[0.56, 0.55], [0.68, 0.46]]], ['floor', 0.22, [[-0.35, 0.12], [0.70, 0.12]]], ['floor', 0.22, [[0.70, 0.12], [0.96, 0.42]]], ['roof', 0.28, [[0.35, 1.045], [-0.5, 1.055]]], ['glass', 0.5, [[1.05, 0.80], [0.40, 1.05]]]],
+    door: { x: 0.60, top: 0.75, low: 0.25, z: [-0.42, 0.75] }, rail: { x: 0.47, y: 0.99, z: [-0.42, 0.42] }, pillar: { x: 0.60, z: -0.50, y: [0.6, 0.98] },
+    belt: { ring: [0.50, 0.86, -0.50], buckle: [0.03, 0.22, -0.17], end: [0.49, 0.17, -0.25] }, modern: true,
+  },
+  f150_raptor_r: {
+    x: 0.43, sinks: 0.02, hip: [1.175, 0.33], lean: [21, 19], soles: 30, floor: 0.78,
+    wheel: { at: [0.426, 1.422, 0.708], set: [0.02, 0.03], axis: [0, 0.352, -0.936], r: 0.174, tube: 0.0173, hub: 0.03, stroke: 0.1, gives: 3600 },
+    seat: { wide: 0.26, pan: [[0.18, 1.115], [0.62, 1.165]], back: [[0.185, 1.11], [0.03, 1.62]], head: [[0.03, 1.64], [0.02, 1.78]] },
+    fixed: [['dash', 0.40, [[1.02, 1.62], [0.93, 1.50], [0.92, 1.33]]], ['bolster', 0.32, [[0.92, 1.33], [1.03, 1.15]]], ['floor', 0.27, [[0.10, 0.78], [1.02, 0.78]]], ['floor', 0.27, [[1.02, 0.78], [1.30, 1.05]]], ['roof', 0.35, [[0.7, 1.96], [-0.1, 1.98]]], ['glass', 0.6, [[1.30, 1.52], [0.72, 1.94]]]],
+    door: { x: 0.77, top: 1.33, low: 0.85, z: [0.0, 1.02] }, rail: { x: 0.66, y: 1.86, z: [0.0, 0.65] }, pillar: { x: 0.79, z: -0.04, y: [1.25, 1.88] },
+    belt: { ring: [0.77, 1.76, -0.05], buckle: [0.18, 1.08, 0.28], end: [0.71, 0.91, 0.18] }, modern: true,
+  },
+};
+
+/** Where the wheel stands once its column is set for the dummy. */
+export const wheelAt = ({ at, axis, set = [0, 0] }) => [at[0], at[1] - axis[2] * set[0] + axis[1] * set[1], at[2] + axis[1] * set[0] + axis[2] * set[1]];
+
+/** How the dummy sits there: what createFigure wants to know. */
+export function seating(cab) {
+  const D = Math.PI / 180, [hy, hz] = cab.hip, { axis, r } = cab.wheel, at = wheelAt(cab.wheel), up = [0, -axis[2], axis[1]], [[z0, y0], [z1, y1]] = cab.fixed.filter(f => f[0] === 'floor').at(-1)[2], steep = cab.soles * D, cs = Math.cos(steep), sn = Math.sin(steep), slope = Math.atan2(y1 - y0, z1 - z0), hands = {}, feet = {}, soles = {}, knees = {}, elbows = {};
+  for (const [s, k, q] of [['L', 1, 0], ['R', -1, 1]]) {
+    const a = 0.18; void q; // hands a little below the middle of the rim, wrist behind and outside of it
+    hands[s] = [at[0] + k * (r * Math.cos(a) + 0.03), at[1] - up[1] * r * Math.sin(a) + axis[1] * 0.06 - 0.02, at[2] - up[2] * r * Math.sin(a) + axis[2] * 0.075]; const heel = cab.floor + 0.04, toe = heel + 0.19 * sn - 0.01 * cs, z = z0 + (toe - y0) / Math.tan(slope) - 0.031 / Math.sin(slope) - 0.19 * cs - 0.01 * sn; // the heel's place
+    feet[s] = [cab.x + 0.13 * k, heel + 0.05 * cs + 0.025 * sn, z - 0.05 * sn + 0.025 * cs]; soles[s] = [0.10 * k * cs, sn, cs]; knees[s] = [(cab.apart || 0.25) * k, 1, 0.3]; elbows[s] = [0.75 * k, -1, -0.15];
+  }
+  return { hip: [cab.x, hy, hz], pelvis: cab.lean[0] * D, torso: cab.lean[1] * D, head: 0, hands, feet, soles, knees, elbows };
+}

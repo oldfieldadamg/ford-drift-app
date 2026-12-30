@@ -40,12 +40,12 @@ export function createSolver({ dt, gravity = 9.81 }) {
     push(b, x, y, z, fx, fy, fz) { const i = b * 3, rx = x - P[i], ry = y - P[i + 1], rz = z - P[i + 2]; F[i] += fx; F[i + 1] += fy; F[i + 2] += fz; T[i] += ry * fz - rz * fy; T[i + 1] += rz * fx - rx * fz; T[i + 2] += rx * fy - ry * fx; },
     /**
      * Joins two bodies at a place of the world. k: how hard the joint is, N/m. bend: how it resists turning away from how the two stand now (or from `rest`, the turn of b seen from a):
-     * { up: [x, y, z], down: [x, y, z]: N m per radian in either direction; more: the same per cubed radian; damp: N m s; rub: N m of friction; least, most: where the stops are, radians; stop: how hard they are }
+     * { up: [x, y, z], down: [x, y, z]: N m per radian in either direction; more: the same per cubed radian; damp: N m s; give: share of the spring's moment that is gone on the way back, as in rubber; rub: N m of friction; least, most: where the stops are, radians; stop: how hard they are }
      */
     join({ name, a, b, at, k, damp = 0.35, bend, rest }) {
       const qa = [...Q.subarray(a * 4, a * 4 + 4)], qb = [...Q.subarray(b * 4, b * 4 + 4)], pa = self.into(a, at), pb = self.into(b, at);
       const easy = (o, p) => light[o] + (p[0] ** 2 + p[1] ** 2 + p[2] ** 2) * (light[o] ? 1 / Math.max(...I.subarray(o * 3, o * 3 + 3)) : 0), all = v => (v === undefined ? [0, 0, 0] : typeof v === 'number' ? [v, v, v] : v), up = all(bend.up);
-      const j = { name, a, b, pa: Float64Array.from(pa), pb: Float64Array.from(pb), k, c: 2 * damp * Math.sqrt(k / (easy(a, pa) + easy(b, pb))), rest: Float64Array.from(back(rest || times(back(qa), qb))), up: Float64Array.from(up), down: Float64Array.from(bend.down ? all(bend.down) : up), more: Float64Array.from(all(bend.more)), damp: Float64Array.from(all(bend.damp)), rub: bend.rub || 0, least: Float64Array.from(all(bend.least ?? -9)), most: Float64Array.from(all(bend.most ?? 9)), stop: bend.stop || 0, force: new Float64Array(3), moment: new Float64Array(3), turn: new Float64Array(3) };
+      const j = { name, a, b, pa: Float64Array.from(pa), pb: Float64Array.from(pb), k, c: 2 * damp * Math.sqrt(k / (easy(a, pa) + easy(b, pb))), rest: Float64Array.from(back(rest || times(back(qa), qb))), up: Float64Array.from(up), down: Float64Array.from(bend.down ? all(bend.down) : up), more: Float64Array.from(all(bend.more)), damp: Float64Array.from(all(bend.damp)), give: (bend.give || 0) / 2, rub: bend.rub || 0, least: Float64Array.from(all(bend.least ?? -9)), most: Float64Array.from(all(bend.most ?? 9)), stop: bend.stop || 0, force: new Float64Array(3), moment: new Float64Array(3), turn: new Float64Array(3) };
       joints.push(j); return j;
     },
     /** Starts a step: weight, and what the joints do. After it everything else may push. */
@@ -66,7 +66,7 @@ export function createSolver({ dt, gravity = 9.81 }) {
         let qx = w3 * x4 + x3 * w4 + y3 * z4 - z3 * y4, qy = w3 * y4 - x3 * z4 + y3 * w4 + z3 * x4, qz = w3 * z4 + x3 * y4 - y3 * x4 + z3 * w4, qw = w3 * w4 - x3 * x4 - y3 * y4 - z3 * z4; if (qw < 0) { qx = -qx; qy = -qy; qz = -qz; qw = -qw; }
         const s = Math.sqrt(qx * qx + qy * qy + qz * qz), h = s > 1e-9 ? 2 * Math.atan2(s, qw) / s : 2; turn[0] = qx * h; turn[1] = qy * h; turn[2] = qz * h;
         const wx = W[ib] - W[ia], wy = W[ib + 1] - W[ia + 1], wz = W[ib + 2] - W[ia + 2], sp = [R[ra] * wx + R[ra + 3] * wy + R[ra + 6] * wz, R[ra + 1] * wx + R[ra + 4] * wy + R[ra + 7] * wz, R[ra + 2] * wx + R[ra + 5] * wy + R[ra + 8] * wz], still = j.rub / (0.4 + Math.sqrt(wx * wx + wy * wy + wz * wz));
-        for (let q = 0; q < 3; q++) { const t = turn[q], K = t > 0 ? j.up[q] : j.down[q], over = t > j.most[q] ? t - j.most[q] : t < j.least[q] ? t - j.least[q] : 0; moment[q] = -(K * t + j.more[q] * t * t * t + j.damp[q] * sp[q] + still * sp[q]); if (over) moment[q] -= j.stop * over + (sp[q] * over > 0 ? j.stop * 0.01 * sp[q] : 0); } // on b, seen from a
+        for (let q = 0; q < 3; q++) { const t = turn[q], K = t > 0 ? j.up[q] : j.down[q], over = t > j.most[q] ? t - j.most[q] : t < j.least[q] ? t - j.least[q] : 0, way = j.give ? 1 - j.give + j.give * Math.tanh(t > 0 ? sp[q] / 1.5 : -sp[q] / 1.5) : 1; moment[q] = -((K * t + j.more[q] * t * t * t) * way + j.damp[q] * sp[q] + still * sp[q]); if (over) moment[q] -= j.stop * over + (sp[q] * over > 0 ? j.stop * 0.01 * sp[q] : 0); } // on b, seen from a
         const mx = R[ra] * moment[0] + R[ra + 1] * moment[1] + R[ra + 2] * moment[2], my = R[ra + 3] * moment[0] + R[ra + 4] * moment[1] + R[ra + 5] * moment[2], mz = R[ra + 6] * moment[0] + R[ra + 7] * moment[1] + R[ra + 8] * moment[2];
         T[ib] += mx; T[ib + 1] += my; T[ib + 2] += mz; T[ia] -= mx; T[ia + 1] -= my; T[ia + 2] -= mz;
       }

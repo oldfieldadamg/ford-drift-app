@@ -27,8 +27,8 @@ for (const s of ['L', 'R']) Object.assign(PARTS, {
 
 /** What is fitted to the lab checks. Neck: N m per radian and per cubed radian of each of its four joints, bending forward (up) and back (down). Chest: N/m, from `deep` on harder, N s/m going in and coming out. skin: N/m. */
 export const FIT = {
-  neck: { up: [460, 220, 420], down: [377, 220, 420], more: [11, 0, 11], damp: 0.73 }, nod: { up: [211, 160, 200], down: [73, 160, 200], more: [3, 0, 3], damp: 0.165 },
-  chest: { k: 26400, deep: 0.038, k2: 119000, in: 530, out: 612, skin: 300000, end: 0.09 },
+  neck: { up: [555, 260, 440], down: [331, 260, 440], more: [8, 0, 8], damp: 0.5, give: 0.63 }, nod: { up: [223, 180, 200], down: [74, 180, 200], more: [3.7, 0, 3.7], damp: 0.133, give: 0.44 },
+  chest: { k: 77000, deep: 0.07, k2: 1e5, in: 400, out: 900, skin: 300000, end: 0.09 },
   head: 5.6e6, knee: 1.3e6,
 };
 
@@ -37,13 +37,13 @@ const LIMBS = [
   ['head', [0, 0.034, -0.012], 0.078, 'head', 'skull'], ['head', [0, 0.030, 0.026], 0.072, 'head', 'forehead'], ['head', [0, -0.030, 0.043], 0.055, 'head', 'face'], ['head', [0, -0.074, 0.044], 0.036, 'head', 'chin'],
   ['thorax', [0.095, 0.085, -0.030], 0.068, 2e5, 'back'], ['thorax', [-0.095, 0.085, -0.030], 0.068, 2e5, 'back'], ['thorax', [0.095, -0.075, -0.030], 0.066, 2e5, 'back'], ['thorax', [-0.095, -0.075, -0.030], 0.066, 2e5, 'back'],
   ['thorax', [0, 0.005, 0.054], 0.072, 'chest', 'chest'], ['thorax', [0.08, -0.07, 0.044], 0.075, 'chest', 'chest'], ['thorax', [-0.08, -0.07, 0.044], 0.075, 'chest', 'chest'], ['thorax', [0.07, 0.075, 0.034], 0.075, 'chest', 'chest'], ['thorax', [-0.07, 0.075, 0.034], 0.075, 'chest', 'chest'],
-  ['pelvis', [0.075, -0.035, -0.005], 0.0814, 1.6e5, 'seat'], ['pelvis', [-0.075, -0.035, -0.005], 0.0814, 1.6e5, 'seat'], ['pelvis', [0.08, 0.01, -0.02], 0.077, 2e5, 'back'], ['pelvis', [-0.08, 0.01, -0.02], 0.077, 2e5, 'back'], ['pelvis', [0.095, -0.02, 0.03], 0.087, 2e5, 'hip'], ['pelvis', [-0.095, -0.02, 0.03], 0.087, 2e5, 'hip'],
+  ['pelvis', [0.075, -0.035, -0.005], 0.0814, 6e5, 'seat'], ['pelvis', [-0.075, -0.035, -0.005], 0.0814, 6e5, 'seat'], ['pelvis', [0.08, 0.01, -0.02], 0.077, 2e5, 'back'], ['pelvis', [-0.08, 0.01, -0.02], 0.077, 2e5, 'back'], ['pelvis', [0.095, -0.02, 0.03], 0.087, 2e5, 'hip'], ['pelvis', [-0.095, -0.02, 0.03], 0.087, 2e5, 'hip'],
   ['abdomen', [0, 0, 0.03], 0.09, 6e4, 'belly'],
 ];
 for (const [s, k] of [['L', 1], ['R', -1]]) LIMBS.push(
   ['upperarm' + s, [0.004 * k, 0.13, 0], 0.056, 1.5e5, 'shoulder'], ['upperarm' + s, [0, 0, 0], 0.046, 1.5e5, 'arm'], ['upperarm' + s, [0, -0.135, 0], 0.044, 3e5, 'elbow'], ['forearm' + s, [0, 0.02, 0], 0.042, 1.5e5, 'arm'], ['forearm' + s, [0, -0.1, 0], 0.033, 1.5e5, 'arm'], ['hand' + s, [0, -0.02, 0], 0.036, 1e5, 'hand'], ['hand' + s, [0, -0.085, 0], 0.022, 6e4, 'fingers'],
   ['thigh' + s, [0, 0.1, 0], 0.086, 1.5e5, 'thigh'], ['thigh' + s, [0, 0, 0], 0.08, 1.5e5, 'thigh'], ['thigh' + s, [0, -0.1, 0], 0.07, 1.5e5, 'thigh'], ['thigh' + s, [0, -0.205, 0.002], 0.058, 'knee', 'knee'],
-  ['shin' + s, [0, 0.12, 0], 0.055, 3e5, 'shin'], ['shin' + s, [0, -0.02, 0], 0.05, 3e5, 'shin'], ['shin' + s, [0, -0.15, 0], 0.042, 3e5, 'shin'], ['foot' + s, [0, -0.036, -0.075], 0.038, 4e5, 'heel'], ['foot' + s, [0, -0.044, 0.02], 0.030, 3e5, 'sole'], ['foot' + s, [0.012 * k, -0.046, 0.115], 0.028, 2e5, 'toes'], ['foot' + s, [-0.02 * k, -0.046, 0.115], 0.028, 2e5, 'toes']);
+  ['shin' + s, [0, 0.12, 0], 0.055, 3e5, 'shin'], ['shin' + s, [0, -0.02, 0], 0.05, 3e5, 'shin'], ['shin' + s, [0, -0.15, 0], 0.042, 3e5, 'shin'], ['foot' + s, [0, -0.020, -0.075], 0.038, 4e5, 'heel'], ['foot' + s, [0, -0.028, 0.02], 0.030, 3e5, 'sole'], ['foot' + s, [0.012 * k, -0.030, 0.115], 0.028, 2e5, 'toes'], ['foot' + s, [-0.02 * k, -0.030, 0.115], 0.028, 2e5, 'toes']);
 
 /** Two bones from a to c with lengths l1, l2; the joint between them toward `side`. */
 function knee(a, c, l1, l2, side) {
@@ -80,7 +80,7 @@ export function createFigure(solver, { only, upsideDown, arms = 'down', seat = {
   const join = (name, a, b, at, bend, k = 3e6, rest) => { a = a === 'base' ? base : of[a]; b = of[b]; if (a !== undefined && b !== undefined) joints[name] = solver.join({ name, a, b, at, k, bend, rest }); };
   const { neck, nod } = FIT;
   join('neck', base === undefined ? 'thorax' : 'base', 'neck1', J.neck, neck); join('n1', 'neck1', 'neck2', J.n1, neck); join('n2', 'neck2', 'neck3', J.n2, neck); join('skull', 'neck3', 'head', J.skull, nod);
-  const back2 = { up: [480, 500, 480], more: 500, damp: 14 }; join('waist', 'pelvis', 'abdomen', J.waist, back2); join('ribs', 'abdomen', 'thorax', J.ribs, back2);
+  const back2 = { up: [1400, 900, 1400], more: 900, damp: 16, give: 0.4 }; join('waist', 'pelvis', 'abdomen', J.waist, back2); join('ribs', 'abdomen', 'thorax', J.ribs, back2);
   for (const [s, k] of [['L', 1], ['R', -1]]) {
     // how a limb stands to the next one is counted from a place in the middle of what the joint can do; each is set to just hold its own weight held out straight (1 g), as the rule asks
     join('hip' + s, 'pelvis', 'thigh' + s, J['hip' + s], { up: 25, down: [120, 25, 25], more: [170, 0, 0], damp: 1, rub: 38, least: [-0.72, -0.6, -0.5], most: [0.8, 0.6, 0.5], stop: 900 }, 4e6, turned(X, -quarter));
