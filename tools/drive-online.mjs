@@ -189,7 +189,7 @@ async function community(tools) {
 
 /** The new pages and the results at every size. */
 async function fits(tools) {
-  await Promise.all(Object.entries(SIZES).map(async ([name, size]) => {
+  const left = Object.entries(SIZES), one = async ([name, size]) => {
     const server = filled(), { page, problems } = await open(tools, server, { driver: 'Sixteen Letters9', custom: { c9: spec('owncircuit') }, gm: { mode: 'ta', taLaps: 1 }, track: 'fair', lb: { 'ta|fair|1': Array.from({ length: 10 }, (_, i) => ({ n: 'W'.repeat(16), car: 'W'.repeat(40), dr: 'rwd', t: 100 + i })) }, opts: { a2hs: 1, steerMode: 'stick' } }, size, name === 'desktop' ? {} : phone), bad = [];
     server.put('seasons/v7.0/boards/lap~fair/scores/me', { name: 'W'.repeat(16), car: 'W'.repeat(40), v: 61.23, x: 'W'.repeat(60), at: 1.7e12 });
     const look = async (what, root) => { bad.push(...(await page.evaluate(faults, root)).map(t => `${what}: ${t}`)); await picture(page, tools.shots, `${name}-${what}`.replaceAll(' ', '-')); };
@@ -216,7 +216,8 @@ async function fits(tools) {
     await picture(page, tools.shots, `${name}-results`.replaceAll(' ', '-'));
     tools.check(`the online parts fit: ${name}`, !bad.length && !quiet(problems).length, bad.length ? `${bad.length} faults, such as ${bad.slice(0, 3).join(' | ')}` : quiet(problems)[0] || 'boards, community tracks, builder, results');
     await page.close();
-  }));
+  };
+  await Promise.all([1, 2].map(async () => { while (left.length) await one(left.shift()); })); // two at once: five of them run out of time
 }
 
 /** The best times on this device, on the results and on a page of their own. They need no server. */

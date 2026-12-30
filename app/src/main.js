@@ -18,6 +18,7 @@ import { secondFinger } from './input/second-finger.js';
 import { createTouch } from './input/touch.js';
 import { fillShelves } from './physics/parts.js';
 import { createSim } from './physics/sim.js';
+import { pace } from './core/pieces.js';
 import { grain } from './world/grain.js';
 import { newTypes, opening, pickOf, placeFor, remember, sideOf, trackAfter, typeName, withTrack } from './core/sides.js';
 import { cameraKey, nextCamera, savedCamera } from './render/camera.js';
@@ -104,7 +105,7 @@ async function start() {
   stage.onMirror = light;
 
   /** Loads a car and a track and starts a run. If anything fails, everything is still as it was. */
-  const open = (...a) => { const mine = coming = {}; return build(...a).finally(() => { if (coming === mine) coming = undefined; }); };
+  const open = (...a) => { const mine = coming = {}; pace.hurry = true; stage.soon(); return build(...a).finally(() => { if (coming === mine) { coming = undefined; pace.hurry = false; } }); };
   async function build(want, files) {
     paused = true;
     bookends.close();

@@ -61,6 +61,7 @@ const origin = () => `http://127.0.0.1:${server.address().port}/`;
 
 async function newPage(width, height, more) {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1, ...more }), problems = [];
+  page.setDefaultTimeout(60000); // the menu can be used before its first pictures are drawn, and this software renderer stands still for 10 s at each of them
   await page.route(u => /(^|\.)googleapis\.com$/.test(u.hostname), r => { real.push(r.request().url()); return r.abort(); }); // the live database is never asked
   page.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/GPU stall|swiftshader/i.test(m.text())) problems.push(m.text()); });
   page.on('pageerror', e => problems.push(String(e)));
@@ -450,7 +451,7 @@ async function drive(track, car, mode, gm) {
   await page.keyboard.down('KeyW');
   const moved = await page.waitForFunction(() => game.sim.state.sp * 0.22 > 20, null, { timeout: 30000, polling: 50 }).then(() => true, () => false);
   await page.keyboard.up('KeyW');
-  await page.waitForFunction(() => !game.stage.track.people.meshes.length || game.stage.track.people.crowd, null, { timeout: 60000 }).catch(() => problems.push('NO PEOPLE CAME')); // after the first picture
+  await page.waitForFunction(() => !game.stage.track.people?.meshes.length || game.stage.track.people.crowd, null, { timeout: 60000 }).catch(() => problems.push('NO PEOPLE CAME')); // after the first picture
   const soft = await page.evaluate(() => { const { track: T } = game.sim, { net } = game.stage.ground.count; return T.rocks || net > 0 === (T.surf === 'dirt'); }); // ruts with a real shape, on dirt and nowhere else
   const most = await page.evaluate(() => {
     game.pause(true);

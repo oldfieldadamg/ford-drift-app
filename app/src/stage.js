@@ -52,7 +52,7 @@ export function createStage(canvas, scenery) {
   const sceneShade = createStillShade(renderer.gl), poles = createPoleLight(), worn = createWornRoad(renderer.gl);
   let begin; // called with the first picture
   let drawn = 0, gathered = false, mirrored = () => {}; // pictures since the light has changed
-  const afterFirst = new Promise(done => { begin = () => setTimeout(done, 600); }), wild = createWildDoor(surfaces, afterFirst), materials = trackMaterials(surfaces, scenery, createPeopleDoor(surfaces, renderer, afterFirst, isPhone(window)));
+  const afterFirst = new Promise(done => { begin = () => setTimeout(done, 600); }), people = createPeopleDoor(surfaces, renderer, afterFirst, isPhone(window)), wild = createWildDoor(surfaces, afterFirst), materials = trackMaterials(surfaces, scenery, people);
   let rope, car, camped = 0, shown, feet = feetOf(), track, hills, river, lamps = 0, place, photographed, weatherNow = {}, wet = false, inside = false, ago = 0, gone = 0; // gone: units driven, for the streaks of speed
   renderer.early = (gl, camera, width, height) => { hollows.prepare(gl, camera); cover.prepare(gl, camera, renderer.scene.children.filter(o => o.isGroup && o !== track.group && o !== river?.group), !inside && smoke.count > 0, width, height); };
   canvas.addEventListener('webglcontextlost', surfaces.photos.lost);
@@ -79,7 +79,7 @@ export function createStage(canvas, scenery) {
   }
   const middle = state => state._g34?.h || 5; // height of the centre of gravity
   return {
-    renderer,
+    renderer, soon: people.soon,
     get lamps() { return lamps; }, // how bright the headlights are
     /** f(reflections): called when the cars can mirror the real surroundings. */
     set onMirror(f) { mirrored = f; },

@@ -5,12 +5,14 @@ export const nextPicture = () => new Promise(done => { let going = false; const 
 /** Does it all now and returns the result. */
 export function atOnce(steps) { for (;;) { const { done, value } = steps.next(); if (done) return value; } }
 
+/** hurry: nobody sees the pictures, because the loading screen is open. */
+export const pace = { hurry: false };
 let line = Promise.resolve(); // one piece of work after the other: together they take no more of a picture than one does
 /** Does it beside the game, after what was asked for before. */
 export function inPieces(steps) {
   const mine = line.then(async () => {
     for (let room = 0, from = 0; ;) {
-      if (performance.now() - from >= room) { const last = performance.now(); await nextPicture(); from = performance.now(); room = Math.max(PIECE, Math.min(60, (from - last) / 8)); }
+      if (performance.now() - from >= room) { const last = performance.now(); await nextPicture(); from = performance.now(); room = pace.hurry ? 40 : Math.max(PIECE, Math.min(60, (from - last) / 8)); }
       const { done, value } = steps.next();
       if (done) return value;
     }

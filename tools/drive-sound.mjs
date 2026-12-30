@@ -15,6 +15,7 @@ const loudest = (page, secs = 0.6) => page.evaluate(async s => {
   return most;
 }, secs);
 const until = (page, f, arg) => page.waitForFunction(f, arg, WAIT).then(() => true, () => false);
+const there = (page, f = () => window.game?.sim?.state) => page.waitForFunction(f, null, { timeout: 90000, polling: 50 }); // three games side by side need 45 s here before the first one runs
 const started = page => until(page, () => !game.menu.open && !game.paused && game.sounds.sound.state.ready);
 
 export async function soundChecks({ newPage, origin, check, shots }) {
@@ -102,7 +103,7 @@ async function engines({ newPage, origin, check }) {
   const { page, problems } = await newPage(320, 180), cars = ['mustang', 'ford_mustang_dark_horse_2024', 'ford_mustang_gtd_2025', 'ford_mustang_mach1_2021', 'ford_gt_2017', 'f150_raptor_r', 'ford_bronco_4dr_2022', 'chevrolet_corvette_c8', 'porsche_911_gt3rs_992_2023', 'toyota_ae86_trueno', 'redbull_rb22_2026', 'cartoon_sports_car_orig', 'ford_shelby_gt500_2020', 'ford_gt40_1968', 'porsche_911_turbo_s_2021', 'bmw_525i_e34_1990', 'nissan_silvia_s13_1992', 'toyota_ae86_trueno_coupe_beams'];
   await page.addInitScript(() => localStorage.setItem('ford_racing_drift_next', JSON.stringify({ opts: { musicOn: false, menuMusic: false, ambience: false } })));
   await page.goto(`${origin()}?track=skid#test`);
-  await until(page, () => window.game?.sim?.state);
+  await there(page);
   await page.keyboard.press('ShiftLeft');
   const open = car => page.evaluate(c => game.open({ car: c, track: 'skid', mode: 'ta', weather: { sky: 'clear', tod: 'day' } }), car), state = async () => (await now(page)), found = [];
   for (const car of cars) {
@@ -154,7 +155,7 @@ async function engines({ newPage, origin, check }) {
 async function stations({ newPage, origin, check }) {
   const { page, problems } = await newPage(320, 180), found = [];
   await page.goto(`${origin()}?track=fair#test`);
-  await until(page, () => window.game?.sim?.state);
+  await there(page);
   await page.keyboard.press('ShiftLeft');
   for (const [car, track, mode] of [['mustang', 'fair', 'drift'], ['mustang', 'depot', 'tandem'], ['mustang', 'fair', 'ta'], ['mustang', 'suzuka', 'race'], ['mustang', 'drag', 'drag'], ['f150_raptor_r', 'offroad', 'drift'], ['f150_raptor_r', 'offroad', 'race']]) {
     await page.evaluate(w => game.open({ ...w, weather: { sky: 'clear', tod: 'day' } }), { car, track, mode });
@@ -172,7 +173,7 @@ async function stations({ newPage, origin, check }) {
 async function staging({ newPage, origin, check }) {
   const { page, problems } = await newPage(900, 560);
   await page.goto(`${origin()}?track=drag&mode=drag#test`);
-  await until(page, () => window.game?.sim?.state?.dg);
+  await there(page, () => window.game?.sim?.state?.dg);
   await page.keyboard.press('ShiftLeft');
   await until(page, () => game.sounds.radio.now);
   const card = () => page.evaluate(() => document.querySelector('.songcard').classList.contains('on')), hint = () => page.evaluate(() => !!document.querySelector('[data-hud=hint]').getClientRects().length);
@@ -228,7 +229,7 @@ async function broken({ newPage, origin, check }) {
   await page.route('**/music/**', r => (missing(r.request().url()) ? r.abort() : r.continue()));
   await page.addInitScript(() => localStorage.setItem('ford_racing_drift_next', JSON.stringify({ opts: { radioAuto: 1, musicSrc: 'radio', radioStation: 'all', radioShuffle: false } })));
   await page.goto(`${origin()}?track=skid#test`);
-  await until(page, () => window.game?.sim?.state);
+  await there(page);
   await page.keyboard.press('ShiftLeft');
   const on = await page.waitForFunction(() => game.sounds.radio.audio.currentTime > 0.2, null, { timeout: 60000 }).then(() => true, () => false), first = await now(page);
   missing = () => true;
