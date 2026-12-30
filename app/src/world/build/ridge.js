@@ -1,4 +1,5 @@
 // The look of Timber Ridge, the wooded and snowy east of the off-road park: forest floor, creek bed and snow, logs and roots across the trails, fallen trees, stumps, the trailhead and the Snow Lab. What they are made of and how big: physics/east.js.
+import { loose } from './capture.js';
 import { alongOf, barsOn, FIELD, LANES, SQUEEZE } from '../../physics/east.js';
 import { ROCKIES_FROM } from '../../physics/rockies.js';
 import { chance, noise } from '../../physics/rock-trail.js';
@@ -105,7 +106,7 @@ function trailhead(X, boards, drawn, place) {
   const { flat, T } = X, [x, z, way] = place('timber', 374, -11), c = Math.cos(way), s = Math.sin(way);
   cabin(X, x, z, way, drawn(x, z) - 0.05);
   boards.push(board(X, ...place('timber', 340, 5.6).map((v, i) => (i < 2 ? v * METRE : v)), ['TIMBER RIDGE', 'WAGON ROAD, CREEK AND SNOW'], 1));
-  for (const [a, b] of [[-9, 3], [-13, 1]]) { const px = x + a * c - b * s, pz = z + a * s + b * c, h = drawn(px, pz); flat.box(px * METRE, (h + 0.75) * METRE, pz * METRE, 18, 0.8, 8, WOOD, 0, -way); for (const e of [-1, 1]) flat.box((px - s * e * 0.75) * METRE, (h + 0.45) * METRE, (pz + c * e * 0.75) * METRE, 18, 0.7, 2.6, WOOD, 0, -way); for (const e of [-0.6, 0.6]) flat.box((px + c * e) * METRE, (h + 0.37) * METRE, (pz + s * e) * METRE, 1.2, 7.4, 14, times(WOOD, 0.8), 0, -way); }
+  for (const [a, b] of [[-9, 3], [-13, 1]]) { const px = x + a * c - b * s, pz = z + a * s + b * c, h = drawn(px, pz); loose(X, 'table', -way, () => { flat.box(px * METRE, (h + 0.75) * METRE, pz * METRE, 18, 0.8, 8, WOOD, 0, -way); for (const e of [-1, 1]) flat.box((px - s * e * 0.75) * METRE, (h + 0.45) * METRE, (pz + c * e * 0.75) * METRE, 18, 0.7, 2.6, WOOD, 0, -way); for (const e of [-0.6, 0.6]) flat.box((px + c * e) * METRE, (h + 0.37) * METRE, (pz + s * e) * METRE, 1.2, 7.4, 14, times(WOOD, 0.8), 0, -way); }, { own: true }); }
   X.guests = [['f150_raptor_r', 352, -8.5, 0.5, [0.35, 0.4, 0.3]], ['ford_bronco_4dr_2022', 346, -8.8, 0.35, [0.7, 0.72, 0.74]]].map(([id, along, y, turn, colour]) => { const [a, b, w] = place('timber', along, y); return { id, x: a * METRE, y: b * METRE, a: w + 1.57 + turn, colour, steer: 0.2 }; });
 }
 
@@ -114,8 +115,8 @@ function snowLab(X, boards, drawn) {
   const { flat, T } = X, [x0, z0, x1, z1] = FIELD, put = (x, z, way, text, size) => boards.push(board(X, x * METRE, z * METRE, way, text, size));
   for (const { name, sign, x, z, long, wide, deep } of LANES) {
     for (const [end, way] of [[x - 1, 0], [x + long + 1, Math.PI]]) put(end, z - wide / 2 - 0.9, way, [name.toUpperCase(), sign], 0.55);
-    for (const side of [-1, 1]) for (let k = 0; k <= long; k += 7) { const a = x + k, b = z + side * (wide / 2 + 0.25), h = drawn(a, b); X.small.box(a * METRE, (h + 0.55) * METRE, b * METRE, 0.45, 13, 0.45, ORANGE, 0); X.small.box(a * METRE, (h + 1.12) * METRE, b * METRE, 0.5, 1.2, 0.5, [0.95, 0.95, 0.95], 0); }
-    if (deep > 0.1) for (const k of [0.35, 0.65]) { const a = x + long * k, b = z + wide / 2 - 0.35, h = drawn(a, b); for (let q = 0; q < Math.ceil(deep / 0.1524) + 4; q++) X.small.box(a * METRE, (h - deep + (q + 0.5) * 0.1524) * METRE, b * METRE, 1.1, 1.55, 1.1, q % 2 ? [0.95, 0.95, 0.93] : [0.8, 0.16, 0.12], 0); }
+    for (const side of [-1, 1]) for (let k = 0; k <= long; k += 7) { const a = x + k, b = z + side * (wide / 2 + 0.25), h = drawn(a, b); loose(X, 'stake', 0, () => { X.small.box(a * METRE, (h + 0.55) * METRE, b * METRE, 0.45, 13, 0.45, ORANGE, 0); X.small.box(a * METRE, (h + 1.12) * METRE, b * METRE, 0.5, 1.2, 0.5, [0.95, 0.95, 0.95], 0); }); }
+    if (deep > 0.1) for (const k of [0.35, 0.65]) { const a = x + long * k, b = z + wide / 2 - 0.35, h = drawn(a, b); loose(X, 'stake', 0, () => { for (let q = 0; q < Math.ceil(deep / 0.1524) + 4; q++) X.small.box(a * METRE, (h - deep + (q + 0.5) * 0.1524) * METRE, b * METRE, 1.1, 1.55, 1.1, q % 2 ? [0.95, 0.95, 0.93] : [0.8, 0.16, 0.12], 0); }); }
   }
   put(x0 - 5, z0 + 26, 0, ['SNOW LAB', '6 KINDS OF SNOW, SIDE BY SIDE'], 0.8);
   cabin(X, x0 - 4, z0 + 1, -0.25, drawn(x0 - 4, z0 + 1) - 0.15, 0.45);

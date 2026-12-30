@@ -5,6 +5,7 @@ import { createDunes } from './endless-dunes.js';
 import { createRockies } from './endless-rockies.js';
 import { createTrail } from './endless-trail.js';
 import { CELL, METRE } from './endless-kit.js';
+import { createLoose } from './endless-loose.js';
 import { roamStep } from './roam.js';
 import { tripStep } from './trip.js';
 
@@ -23,12 +24,12 @@ function kept(most, make) {
 }
 
 /** What stands in each cell of the map, and what of it a truck can hit, as collide.js wants it. */
-function things(land) {
-  const at = kept(KEEP, (i, j) => land.fill(i, j)), cell = (i, j) => at(i * 65536 + j, i, j), SIDE = CELL * METRE;
+function things(land, loose) {
+  const at = kept(KEEP, (i, j) => { const c = land.fill(i, j); c.hits = loose.solidOf(c); return c; }), cell = (i, j) => at(i * 65536 + j, i, j), SIDE = CELL * METRE;
   const hits = kept(KEEP, (a, b) => {
     const x0 = a * HIT, z0 = b * HIT, list = [], over = 40; // over: nothing that can be hit is thicker
     for (let i = Math.floor((x0 - over) / SIDE); i <= Math.floor((x0 + HIT + over) / SIDE); i++) for (let j = Math.floor((z0 - over) / SIDE); j <= Math.floor((z0 + HIT + over) / SIDE); j++) {
-      for (const { x, z, r } of cell(i, j).solid) if (x + r > x0 && x - r < x0 + HIT && z + r > z0 && z - r < z0 + HIT) list.push({ t: 0, x, z, r });
+      for (const o of cell(i, j).hits) if (o.x + o.r > x0 && o.x - o.r < x0 + HIT && o.z + o.r > z0 && o.z - o.r < z0 + HIT) list.push(o);
     }
     return list;
   });
@@ -58,7 +59,7 @@ const ABOUT = {
 const MAKE = { endlessdunes: createDunes, endlesstrail: createTrail, endlessrockies: createRockies };
 /** A track for the game. id: of ABOUT. seed: a whole number; the same one makes the same ground. at: the junction where a run in the Rockies goes on. */
 export function endlessTrack(id, seed, at) {
-  const land = MAKE[id](seed, WIDE, at), { cell, grid } = things(land), none = [], units = f => (x, y) => f(x / METRE, y / METRE) * METRE;
+  const land = MAKE[id](seed, WIDE, at), loose = createLoose(id === 'endlessrockies' ? 'rockies' : 'trees'), { cell, grid } = things(land, loose), none = [], units = f => (x, y) => f(x / METRE, y / METRE) * METRE;
   const height = units(land.height), open = land.open ? units(land.open) : height, walls = land.roam && wallsOf(land, grid), [x, z] = land.start.map(v => v * METRE), size = WIDE * METRE;
   return {
     ...ABOUT[id], width: 2 * land.half * METRE, surf: 'dirt', ww: size, wh: size, practice: true, crawl: true, tags: ['off'], course: true,
@@ -66,9 +67,10 @@ export function endlessTrack(id, seed, at) {
     elev: { f: height, raw: height, x0: 0, z0: 0, G: 16, nx: 0, nz: 0 },
     ground: (px, py) => land.ground(px / METRE, py / METRE),
     survey: { exact: units(land.edge), drawn: units(land.drawn || land.height), edge: { x0: 0, z0: 0, G: METRE / 4, nx: WIDE * 4, nz: WIDE * 4 } },
+    get breaks() { return loose.list; }, woken: [],
     colG: walls || grid, colL: none, colC: HIT,
     endless: {
-      ...land, get under() { return land.under || null; }, outside: open, id, seed, cell, cellWide: CELL, METRE, step: land.roam ? roamStep : tripStep,
+      ...land, get under() { return land.under || null; }, outside: open, id, seed, cell, cellWide: CELL, METRE, cellOf: loose.cellOf, step: land.roam ? roamStep : tripStep,
       /** at: a junction of the Rockies to go on from. */
       startAt(at) { if (!at || !land.startFrom) return [x, z, land.start[2]]; const [u, v, way] = land.startFrom(at); return [u * METRE, v * METRE, way]; },
       /** Where RECOVER puts a truck: [x, y, heading]. */

@@ -101,7 +101,8 @@ async function skidPad() {
   check('live save unchanged, new save written', kept[0] === live && kept[1] === 4321, kept[1]);
   // Changing track leaves nothing behind. Two rounds first, so that everything shared has been loaded.
   const memory = await page.evaluate(async () => {
-    const go = track => game.open({ car: 'mustang', track, mode: 'drift', weather: { sky: 'clear', tod: 'day' } }).then(() => { game.pause(true); return game.look(0.1); });
+    const people = async () => { while (!game.stage.track.people.crowd) await new Promise(done => setTimeout(done, 50)); }; // they come after the track
+    const go = track => game.open({ car: 'mustang', track, mode: 'drift', weather: { sky: 'clear', tod: 'day' } }).then(() => { game.pause(true); return people(); }).then(() => game.look(0.1));
     const first = [];
     for (const t of ['fair', 'depot']) first.push(await go(t));
     let last;
@@ -426,7 +427,8 @@ async function races() {
   const next = await page.waitForFunction(() => game.sim.state.track !== 'fair' && game.sim.mode === 'play' && !game.paused, null, { timeout: 20000 }).then(() => page.evaluate(() => [game.sim.state.track, game.sim.state.gm, game.sim.state.bots.length].join()), () => 'nothing');
   check('a race ends with results and goes on to the next track', rows >= 4 && next === 'depot,race,3', `${title}, ${rows} lines, then ${next}`);
   const memory = await page.evaluate(async () => {
-    const go = (track, mode) => game.open({ car: 'mustang', track, mode, weather: { sky: 'clear', tod: 'day' } }).then(() => { game.pause(true); return game.look(0.1); });
+    const people = async () => { while (!game.stage.track.people.crowd) await new Promise(done => setTimeout(done, 50)); }; // they come after the track
+    const go = (track, mode) => game.open({ car: 'mustang', track, mode, weather: { sky: 'clear', tod: 'day' } }).then(() => { game.pause(true); return people(); }).then(() => game.look(0.1));
     const list = [['drag', 'drag'], ['depot', 'tandem'], ['depot', 'race']], round = async () => { let last; for (const [t, m] of list) last = await go(t, m); return last; };
     await round();
     const first = { ...await round() };
@@ -448,6 +450,7 @@ async function drive(track, car, mode, gm) {
   await page.keyboard.down('KeyW');
   const moved = await page.waitForFunction(() => game.sim.state.sp * 0.22 > 20, null, { timeout: 30000, polling: 50 }).then(() => true, () => false);
   await page.keyboard.up('KeyW');
+  await page.waitForFunction(() => !game.stage.track.people.meshes.length || game.stage.track.people.crowd, null, { timeout: 60000 }).catch(() => problems.push('NO PEOPLE CAME')); // after the first picture
   const soft = await page.evaluate(() => { const { track: T } = game.sim, { net } = game.stage.ground.count; return T.rocks || net > 0 === (T.surf === 'dirt'); }); // ruts with a real shape, on dirt and nowhere else
   const most = await page.evaluate(() => {
     game.pause(true);
@@ -480,7 +483,7 @@ try {
   if (!named.length || named.includes('screens')) await screenChecks({ newPage, origin, check, shots });
   if (named.includes('modes')) await races();
   if (named.includes('thumb')) await oneThumb();
-  if (named.includes('phone')) { await Promise.all([phone(), gamepad(), gamepadOnPhone()]); await fingers(); await oneThumb(); await seat({ newPage, origin, check }, shots); }
+  if (named.includes('phone')) { if (args.includes('--jobs=1')) for (const part of [phone, gamepad, gamepadOnPhone]) await part(); else await Promise.all([phone(), gamepad(), gamepadOnPhone()]); await fingers(); await oneThumb(); await seat({ newPage, origin, check }, shots); }
   if (named.includes('seat')) await seat({ newPage, origin, check }, shots);
   const names = named.length ? named.filter(n => !['start', 'garage', 'devices', 'screens', 'launch', 'replay', 'phone', 'modes', 'cockpit', 'menu', 'sound', 'builder', 'workshop', 'online', 'report', 'saves', 'seat', 'thumb', 'rebuilt', 'bookends'].includes(n)) : [...Object.keys(CARS), ...Object.keys(TRACKS)], queue = names.map(n => (Object.hasOwn(CARS, n) ? ['skid', n] : [n]));
   const field = { bots: 7, botCars: 'mixed', grid: 'back' };

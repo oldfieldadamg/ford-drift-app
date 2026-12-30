@@ -102,6 +102,16 @@ export const grassOf = land => (px, pz, chance) => {
   return chance < (c.rock > 0.5 ? 0.09 : 0.2) + many * 0.7 ? { kind: 1, high: (4 + 3 * chance) * low, tint: DRY } : undefined;
 };
 
+function post(mesh, { x, z, a }, high) { const px = x * METRE, pz = z * METRE, h = high * METRE; mesh.box(px, h + 5, pz, 1.1, 14, 1.1, WOOD, 0, -a); mesh.box(px, h + 10.4, pz, 1.4, 3, 1.4, MARK, 0, -a); }
+const sign = (mesh, s, high) => (s.lines ? trailSign : mileSign)(mesh, METRE, s, high);
+/** Points of a post or a sign that a truck has hit (L: physics/endless-loose.js), for render/debris.js. */
+export function propPoints(land, L) {
+  const { posts, signs = [] } = land.cell(...land.cellOf(L)), mesh = new MeshB(), p = posts.find(o => o.loose === L), s = signs.find(o => o.loose === L), drawn = land.drawn || land.height, out = [];
+  if (p) post(mesh, p, drawn(p.x, p.z)); if (s) sign(mesh, s, drawn(s.x, s.z));
+  for (let i = 0, { a } = mesh; i < a.length; i += 12) out.push(...a.slice(i, i + 6), a[i + 6] * 255, a[i + 7] * 255, a[i + 8] * 255, a[i + 11], 0);
+  return out;
+}
+
 /** The logs, stones and posts of a cell, as points for ground.js. */
 export function propsOf(land) {
   const drawn = land.drawn || land.height;
@@ -112,8 +122,8 @@ export function propsOf(land) {
       if (!l.root) { const [[x0, , z0], [x1, , z1]] = pts, at = k => { const x = x0 + (x1 - x0) * k, z = z0 + (z1 - z0) * k; return drawn(x, z); }, a = at(0.36), b = at(0.64); pts.forEach((p, k) => { p[1] = (k ? b + (b - a) * 0.36 / 0.28 : a - (b - a) * 0.36 / 0.28) + UP / METRE + l.r - l.sunk; }); } // a log does not bend: straight through its height where the wheels cross it
       tube(mesh, pts, l.r * (l.root ? 0.9 : 1), l.r * (l.root ? 0.65 : 0.92), mix(BARK, GREY, old * (l.root ? 0.3 : 0.8)), l.root ? { sides: 5 } : { sides: 9, cap: CUT, top: l.white ? SNOWY : undefined });
     }
-    for (const { x, z, a } of posts) { const px = x * METRE, pz = z * METRE, h = drawn(x, z) * METRE; mesh.box(px, h + 5, pz, 1.1, 14, 1.1, WOOD, 0, -a); mesh.box(px, h + 10.4, pz, 1.4, 3, 1.4, MARK, 0, -a); }
-    for (const s of signs) (s.lines ? trailSign : mileSign)(mesh, METRE, s, drawn(s.x, s.z));
+    for (const p of posts) if (!p.loose?.gone) post(mesh, p, drawn(p.x, p.z));
+    for (const s of signs) if (!s.loose?.gone) sign(mesh, s, drawn(s.x, s.z));
     for (const { x, z, r, tall, red, white, warm, k } of [...rocks].sort((a, b) => b.r - a.r)) {
       const rnd = mulberry(k * 7919 + i * 31 + j), R = r * METRE, h = drawn(x, z) * METRE, shade = 0.85 + 0.3 * rnd(), colour = red ? mix([0.63, 0.41, 0.3], [0.79, 0.61, 0.48], rnd() * 0.6) : times(warm ? mix(ANDESITE, IRON, 0.75 * warm) : ANDESITE, white ? 0.8 : shade);
       if (r > 0.3) { mesh.blob(x * METRE, h + tall * METRE * 0.35, z * METRE, R * 1.1, tall * METRE, R, 7, colour, 9, rnd); continue; }

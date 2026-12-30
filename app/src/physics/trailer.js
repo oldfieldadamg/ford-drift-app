@@ -4,6 +4,7 @@
 import { v27Contact } from './collide.js';
 import { createCrawler } from './crawler.js';
 import { dirty } from './grime.js';
+import { givesWay } from './smash.js';
 import { tyreOf } from './soil.js';
 import { MOUNTS } from './truck-mounts.js';
 
@@ -125,7 +126,9 @@ export function beside(T, t, dt) {
   for (const [px, r] of ROUND) {
     const at = place(t, [px / M - t.origin, 0, 0.7 - t.truck.cg]), x = (t.x + at[0]) * UNIT, y = -(t.y + at[1]) * UNIT, wide = r || t.truck.layout.out / M;
     for (const o of T.colG.get(`${Math.floor(x / T.colC)},${Math.floor(y / T.colC)}`) || []) {
+      if (o.loose?.gone) continue;
       const hit = v27Contact(o, x, y, wide * UNIT);
+      if (hit && o.loose && givesWay(T, o.loose, { vx: t.vx * UNIT, vy: -t.vy * UNIT }, hit, 0, 0, t.truck.mass || 600)) continue;
       if (hit) t.walls.push({ n: [hit[0], -hit[1]], deep: Math.min(hit[2] / UNIT, 0.5), dt, r: [at[0] - hit[0] * wide, at[1] + hit[1] * wide, at[2]] });
     }
   }

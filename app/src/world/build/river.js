@@ -1,4 +1,5 @@
 // The look of the River Crossing's ground: a stony bed, mud at the water's edge, stakes along the fords, boards, reeds and stones. Its heights: physics/river.js. The water itself: render/water.js.
+import { loose } from './capture.js';
 import { FORDS, LEVEL, RIVER, acrossAt, depthAt, fordAt, riverBed } from '../../physics/river.js';
 import { elevAt } from '../../physics/terrain.js';
 import { clamp } from '../../physics/util.js';
@@ -25,8 +26,7 @@ export function buildRiver(X) {
   rec.off++;
   for (const o of FORDS) for (let s = -17; s <= 17; s += 4.25) for (const side of [-1, 1]) {
     const [x, z] = fordAt(o, s, side * STAKES), h = elevAt(T, x, z);
-    X.flat.box(x, h + 5, z, 0.9, 14, 0.9, [0.93, 0.93, 0.9], 0);
-    X.flat.box(x, h + 11, z, 1.1, 2.6, 1.1, [1, 0.42, 0.05], 0);
+    loose(X, 'stake', 0, () => { X.flat.box(x, h + 5, z, 0.9, 14, 0.9, [0.93, 0.93, 0.9], 0); X.flat.box(x, h + 11, z, 1.1, 2.6, 1.1, [1, 0.42, 0.05], 0); });
   }
   for (let k = 0; k < 420; k++) { // reeds and stones on the banks, away from the road
     const z = RIVER.from + 60 + rnd() * (RIVER.to - RIVER.from - 120), [a, b] = acrossAt(z), left = rnd() < 0.5, out = rnd() * 3.4 - 0.8, x = left ? a + 1.5 - out : b - 1.5 + out, px = x * METRE, pz = z * METRE;

@@ -8,15 +8,15 @@ const SOLID = {
   'shaft-house': [[2.8, 3.3, 0, 0], [2.4, 2.4, 4.9, -1]], headframe: [[1.7, 1.4, 0, 4.5], [1.6, 0.6, 0, 0], [0.35, 0.35, -1.6, -6.3], [0.35, 0.35, 1.6, -6.3]], boiler: [[2.2, 0.8, 0, 0]], 'cabin-logs': [[2.9, 2.5, 0, 0]], 'tram-tower': [[1.9, 1.6, 0, 0]], cairn: [[0.45, 0.45, 0, 0]], waste: [],
 };
 
-/** Of one trail: { things: [{ name, x, z, h, a }], solid: circles [{ x, z, r }], clear: where no tree grows [[x, z, r]] }. net: from createNetwork. natural: the mountain. ground(x, z): with its trails. */
+/** Of one trail: { things: [{ name, x, z, h, a }], solid: circles [{ x, z, r, piece: of things }], clear: where no tree grows [[x, z, r]] }. net: from createNetwork. natural: the mountain. ground(x, z): with its trails. */
 export function sitesOf(t, { net, natural, ground, luck, treeline }) {
   const things = [], solid = [], clear = [], pick = k => luck(t.key, k, 420);
   /** front: the way it looks, [x, z]. */
   function put(name, x, z, [fx, fz], h = ground(x, z)) {
-    const l = Math.hypot(fx, fz) || 1, sin = fx / l, cos = fz / l; things.push({ name, x, z, h, a: Math.atan2(fx, fz) });
+    const l = Math.hypot(fx, fz) || 1, sin = fx / l, cos = fz / l; const piece = { name, x, z, h, a: Math.atan2(fx, fz) }; things.push(piece);
     for (const [w, d, mx, mz] of SOLID[name]) { // a box as a row of circles
       const r = Math.min(w, d), n = Math.max(1, Math.ceil(Math.max(w, d) / r)), far = Math.max(w, d) - r;
-      for (let k = 0; k < n; k++) { const q = n > 1 ? -far + 2 * far * k / (n - 1) : 0, u = mx + (w > d ? q : 0), v = mz + (w > d ? 0 : q); solid.push({ x: x + u * cos + v * sin, z: z - u * sin + v * cos, r }); }
+      for (let k = 0; k < n; k++) { const q = n > 1 ? -far + 2 * far * k / (n - 1) : 0, u = mx + (w > d ? q : 0), v = mz + (w > d ? 0 : q); solid.push({ x: x + u * cos + v * sin, z: z - u * sin + v * cos, r, piece }); }
     }
   }
   const free = (x, z, far) => !(net.around(x, z).near[0]?.d < HALF + far);

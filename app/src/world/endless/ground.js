@@ -155,6 +155,8 @@ export function createGround({ height, look, fine, props, top: TOP = 6, reach: R
     },
     /** The ground has changed inside a box [x0, x1, z0, z1], in metres: its tiles are made again, one after the other. */
     redo([x0, x1, z0, z1]) { for (const t of tiles.values()) { const size = sizeOf(t.level); if (t.x0 < x1 && t.x0 + size > x0 && t.z0 < z1 && t.z0 + size > z0) t.stale = true; } select(); },
+    /** What stands in a cell has changed. */
+    again(i, j) { const k = i * 65536 + j, c = cells.get(k); if (c) { forget(k, c); stand([i, j]); } },
     get drawn() { return land._multiDrawCount + holes._multiDrawCount; },
     /** Units up to which things stand on the ground: at the end of that they rise out of it, see uRise in surface.js. */
     rise: AHEAD * METRE,

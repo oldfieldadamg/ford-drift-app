@@ -2,7 +2,7 @@
 import { edgeAt } from '../../physics/survey.js';
 import { elevAt } from '../../physics/terrain.js';
 import { clamp, mulberry } from '../../physics/util.js';
-import { animTag } from './capture.js';
+import { animTag, looseWall } from './capture.js';
 import { coverOf } from './measured.js';
 import { METRE } from './people.js';
 import { forester, inPolygon, triangles } from './touge.js';
@@ -53,6 +53,7 @@ export function paintVenue(X) {
   }
 }
 
+const stacks = l => 3 * Math.max(1, Math.round(l / 37)); // of tyres beside each other: three of them come loose together
 /** Walls, rails and tyres, built flat for flush() to lift. What a car hits is one straight box for each traced piece. */
 export function wallVenue(X) {
   const { T, main, rec } = X;
@@ -64,9 +65,10 @@ export function wallVenue(X) {
       const out = edgeAt(T, x + nx * 16, z + nz * 16), into = edgeAt(T, x - nx * 16, z - nz * 16), away = Math.sign(clamp(out, -1, 1) - clamp(into, -1, 1)) * 5;
       if (['blocks', 'low', 'wall', 'net'].includes(kind)) rec.concrete.push(rec.b.length);
       rec.b.push([x + nx * away, z + nz * away, l / 2 + 1, 1.6 + Math.abs(away), heading(a, b)]);
+      if (kind === 'tyres') looseWall(X, 'tyrewall', stacks(l) / 3, -away, 6.4, 11.5);
     }
     if (kind === 'tyres') {
-      for (const [a, b] of sides(line)) { const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 12.4)); for (let k = 0; k <= n; k++) for (let s = 0; s < 3; s++) main.cyl(a[0] + (b[0] - a[0]) * k / n, s * 3.8, a[1] + (b[1] - a[1]) * k / n, 6.2, 3.8, 9, s % 2 ? [0.86, 0.86, 0.88] : [0.07, 0.07, 0.08], 0); }
+      for (const [a, b] of sides(line)) { const n = stacks(Math.hypot(b[0] - a[0], b[1] - a[1])); for (let k = 0.5; k < n; k++) for (let s = 0; s < 3; s++) main.cyl(a[0] + (b[0] - a[0]) * k / n, s * 3.8, a[1] + (b[1] - a[1]) * k / n, 6.2, 3.8, 9, s % 2 ? [0.86, 0.86, 0.88] : [0.07, 0.07, 0.08], 0); }
       continue;
     }
     if (kind === 'blocks') {

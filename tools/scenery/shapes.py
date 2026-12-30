@@ -16,7 +16,7 @@ def bumps(x, y=0, z=0): return noise.noise(V((x, y, z)))
 class Piece:
     """Faces with a colour for each corner. smooth: neighbours that meet at a small angle are lit as one round surface."""
     rough = False  # for `far` shapes of things that were not given one: no cut edges, half the sides, small parts left out
-    def __init__(s, seed=1): s.faces = []; s.r = random.Random(seed); s.boxes = []; s.rounds = []; s.cloth = []  # boxes: (x, y, half length, half width, turn), rounds: (x, y, radius): what stops a car
+    def __init__(s, seed=1): s.faces = []; s.r = random.Random(seed); s.boxes = []; s.rounds = []; s.cloth = []; s.people = []  # people: (x, y, height of the feet, turn, job), boxes: (x, y, half length, half width, turn), rounds: (x, y, radius): what stops a car
 
     def shade(s, c, k=.1): f = 1 + s.r.uniform(-k, k); return tuple(clamp(v * f) for v in c)
 

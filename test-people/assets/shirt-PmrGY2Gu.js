@@ -1,0 +1,1 @@
+var e=new URL(`shirt-D19Em-VU.bin`,import.meta.url).href;export{e as default};

@@ -77,7 +77,7 @@ test('brushing a rail costs speed, but does not hold the car', () => {
 test('every guard rail and wall one can see is solid', () => {
   for (const track of ['haruna', 'irohadown', 'irohaup', 'ebisukita']) {
     const { colL } = started({ track, mode: 'ta' }).track, seen = data.colliders[track].b.filter(b => b[2] <= 600 && b[3] <= 600);
-    assert.equal(colL.filter(o => o.t === 1).length, seen.length, track);
+    assert.equal(colL.filter(o => o.t === 1 && o.loose?.kind !== 'stake').length, seen.length, track);
   }
 });
 

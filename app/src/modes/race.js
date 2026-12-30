@@ -1,4 +1,5 @@
 // Race and time attack: grid, bots, positions. Moved from the live game as it is; slice 6 works on it.
+import { driveTraffic, meetTraffic } from './traffic-door.js';
 import { lineSpeeds, lineUp, steer } from './opponent.js';
 import { v4pBrakeU } from '../physics/brakes.js';
 import { WR } from '../physics/car-data.js';
@@ -49,6 +50,7 @@ export function v27Start(sim,c,T){
  if(c.noScore){c.zones=[];c.za=null;c.unl=true;c.t=T.open?0:c.t;}
  if(c.gm==='ta'&&T.park){c.laps=0;toast(sim,'FREE ROAM','#4aa3ff',true);v26Sub(sim,(sim.save.parkStart||'camp')==='camp'?"Dunes and Hell's Gate: next right. Red Fins: 1/4 mile, left":'More places to start: pause, START ELSEWHERE','#cfe3ff',5);}
  else if(c.gm==='ta'&&T.endless){c.laps=0;toast(sim,T.name.toUpperCase(),'#4aa3ff',true);v26Sub(sim,T.endless.hint,'#cfe3ff',4);}
+ else if(c.gm==='ta'&&T.cruise){c.laps=0;meetTraffic(sim,c,T);toast(sim,T.name.toUpperCase(),'#4aa3ff',true);v26Sub(sim,'Drive 45 mph and the lights stay green','#cfe3ff',4);}
  else if(c.gm==='ta'){c.laps=T.open?1:sim.practice?0:(+gm.taLaps||0);toast(sim,sim.practice?'PRACTICE':sim.as48?'TIME ATTACK':'TIME TRIAL','#4aa3ff',true);v26Sub(sim,T.open?'Stage time trial':(c.laps?c.laps+' laps, fastest total time':'Free laps: no clock, but every lap is timed')+(c.ghost?'  ·  ghost on':''),'#cfe3ff',3);}
  if(c.gm==='race'){c.laps=T.open?1:clamp(+gm.rLaps||3,1,20);c.ghost=null;v27Grid(sim,c,T,gm);toast(sim,'RACE','#4aa3ff',true);v26Sub(sim,(T.open?'Stage race':c.laps+' lap'+(c.laps>1?'s':''))+'  ·  '+(c.bots.length+1)+' cars  ·  '+DIFFS[gm.diff][0],'#cfe3ff',3);}
 }
@@ -127,6 +129,7 @@ function leave(b,dt){ // over the finish of a stage: the road ends there, so it 
  if(b.out>0.5){b.gone=true;b.vx=b.vy=0;}
 }
 export function v27Step(sim,c,T,dt,tq){ // laps, positions and bots
+ if(T.cruise){driveTraffic(sim,c,T,dt);return;}
  if(!c.gm||c.gm==='drift'||c.gm==='drag')return;
  if(!(c.cd>0))v27Race(sim,c,T,dt,tq);
  for(const b of c.bots)v34Check(sim,b,true);
