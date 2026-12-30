@@ -1,6 +1,6 @@
 // The Endless Rockies: mountains to roam without a finish, with trails that branch off at junctions and wait to be found. The bare mountains: endless-rockies-land.js. The trails: endless-network.js. What is found and kept: roam.js. How it is joined to the game: endless.js.
 // Metres. Numbers and where they come from: docs/endless.md.
-import { CELL, createChance, ease, METRE } from './endless-kit.js';
+import { CELL, createChance, ease, METRE, wideOf } from './endless-kit.js';
 import { sitesOf } from './endless-mines.js';
 import { createNetwork, HALF, NET } from './endless-network.js';
 import { createMountains, elevation, TREELINE } from './endless-rockies-land.js';
@@ -128,7 +128,7 @@ export function createRockies(seed, wide, at) {
       const trees = [], solid = [], rocks = [], logs = [], signs = [], x0 = i * CELL, z0 = j * CELL, cx = x0 + CELL / 2, cz = z0 + CELL / 2, mid = nearest(cx, cz), WAYSIDE = mid.d < 72, SIDE = 9, GAP = CELL / SIDE;
       const clear = [], inside = inCell(i, j); // old mines and cabins
       for (const t of net.close(cx, cz, 60)) if (t.cave) for (const m of t.cave.mouths) clear.push([m.x, m.z, 5], [m.x + Math.cos(m.way) * 5, m.z + Math.sin(m.way) * 5, 7.5], [m.x + Math.cos(m.way) * 12, m.z + Math.sin(m.way) * 12, 5]); // nothing hangs into a mouth
-      for (const t of net.close(cx, cz, 260)) if (t.end === 'mine' ? Math.hypot(t.b.x - cx, t.b.z - cz) < 280 : net.close(cx, cz, 70).includes(t)) { const own = sites(t); for (const c of own.clear) if (Math.hypot(c[0] - cx, c[1] - cz) < c[2] + CELL) clear.push(c); for (const { x, z, r } of own.solid) if (inside([x, z])) solid.push({ x: x * METRE, z: z * METRE, r: r * METRE }); }
+      for (const t of net.close(cx, cz, 260)) if (t.end === 'mine' ? Math.hypot(t.b.x - cx, t.b.z - cz) < 280 : net.close(cx, cz, 70).includes(t)) { const own = sites(t); for (const c of own.clear) if (Math.hypot(c[0] - cx, c[1] - cz) < c[2] + CELL) clear.push(c); for (const { x, z, r, piece } of own.solid) if (inside([x, z])) solid.push({ x: x * METRE, z: z * METRE, r: r * METRE, piece }); }
       const cleared = (x, z) => clear.some(([u, v, r]) => Math.hypot(u - x, v - z) < r);
       const put = (kind, x, z, tall, tint, bush, k, y = heightOf(x, z, true, true)) => trees.push({ x: x * METRE, y: y * METRE - (bush ? 0.07 * tall * METRE : 0.5), z: z * METRE, kind, tall: tall * METRE, turn: luck(i, j, k + 5) * 6.283, tint: [...tint.map(v => v * (0.86 + 0.3 * luck(i, j, k + 7))), 0], bush, rank: luck(i, j, k + 6) });
       for (let a = 0; a < SIDE; a++) for (let b = 0; b < SIDE; b++) { // trees
@@ -141,7 +141,7 @@ export function createRockies(seed, wide, at) {
         if (q.aspen > 0.5 && which < 0.9) { const green = ease((bumps(x / 52, z / 52, 413) - 0.15) * 5), young = which > 0.72; put(young ? 'youngaspen' : 'aspen', x, z, young ? 2.5 + size * 4 : 10 + size * 8, [1.32 - 0.5 * green, 1.24 - 0.12 * green, 1.05 - 0.2 * green], false, k); r = young ? 1.6 : 2.4; } // a whole grove is one plant, and turns gold on the same day
         else if (which < 0.24) { put('youngspruce', x, z, (2 + size * 5) * high, [1, 1, 1], false, k); r = 2.2; }
         else put(which < 0.24 + 0.5 * ease((h - 250) / 300) ? 'subalpinefir' : 'engelmann', x, z, (13 + size * 14) * high, [0.95, 1, 1], false, k);
-        solid.push({ x: x * METRE, z: z * METRE, r });
+        solid.push({ x: x * METRE, z: z * METRE, r, tree: trees.at(-1) });
       }
       if (WAYSIDE) for (let q = 0; q < 40; q++) { // bushes
         const k = 3000 + q * 10, x = x0 + luck(i, j, k) * CELL, z = z0 + luck(i, j, k + 1) * CELL, d = nearest(x, z).d; if (d < HALF + 0.6 || d > 40) continue;
@@ -169,7 +169,7 @@ export function createRockies(seed, wide, at) {
           }
         }
         // signs with the trail's name where it leaves a junction, and the height above the sea on a pass and at a place to look out from
-        const sign = (s, y, lines, turned) => { const [x, z, a] = beside(s, y); if (inside([x, z])) { signs.push({ x, z, a: turned ? a + Math.PI : a, lines }); solid.push({ x: x * METRE, z: z * METRE, r: 2 }); } }, about = `RATED ${t.rated}  ${(t.long / 1609.344).toFixed(1)} MI`;
+        const sign = (s, y, lines, turned) => { const [x, z, a] = beside(s, y); if (inside([x, z])) signs.push({ x, z, a: turned ? a + Math.PI : a, lines, wide: wideOf(lines) }); }, about = `RATED ${t.rated}  ${(t.long / 1609.344).toFixed(1)} MI`;
         sign(22, HALF + 1.6, [t.name.toUpperCase(), about]);
         if (!t.end) sign(t.long - 22, -HALF - 1.6, [t.name.toUpperCase(), about], true);
         const top = t.end ? t.long - 3 : t.top * t.step; if (t.kind === 'pass' && top > 60 && top < t.long - 60 || t.end === 'view') sign(top, HALF + 1.4, [t.name.toUpperCase(), `ELEV ${Math.round(elevation(place(t, top)[3])).toLocaleString('en-US')} FT`]);

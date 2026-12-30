@@ -46,6 +46,8 @@ import { createLiveTuning } from './ui/live.js';
 import { createLoading } from './ui/loading.js';
 import { createMenu } from './ui/menu.js';
 import { createFrameRate } from './ui/frame-rate.js';
+import { createDenting } from './denting.js';
+import { clockOf } from './physics/scrape.js';
 import { createNavigation } from './ui/navigate.js';
 import { createPanel } from './ui/panel.js';
 import { createScale } from './ui/scale.js';
@@ -87,6 +89,7 @@ async function start() {
     toast: hud.toast, note: hud.note, sound: sounds.burst, hit(d) { sounds.hit(d); controller.hit(pad, d); },
     save() { unsaved = true; },
     ghost: d => ghosts.store(d.key, d.ghost),
+    struck: d => denting.struck(d),
     finish: d => { ended = d; }, // shown after this step, in frame()
     error: d => console.error(d.error),
   };
@@ -94,6 +97,7 @@ async function start() {
   const controller = createController({ phone: isPhone(window), running: () => !paused && sim?.mode === 'play', pause: () => pause(true), relay: () => controls(), opts: () => sim.save.opts, hud, wake: sounds.wake });
   const crawling = createCrawling(document.querySelector('canvas'), { get sim() { return sim; }, get camera() { return camera; }, get pad() { return controller.on; }, get look() { return pad.look(); }, stage, touch, hud }, () => !paused);
   const seating = createSeating(document.querySelector('canvas'), { get sim() { return sim; }, get camera() { return camera; }, get waits() { return live?.open; }, touch, hud, cockpit() { while (!camera.cockpit) press.camera(); }, changed() { unsaved = true; if (paused) draw(1, 0, performance.now() / 1000); }, redraw: () => live.redraw() }, () => !paused || live.open);
+  const denting = createDenting({ get sim() { return sim; }, stage, clock: () => clockOf(sim.state) });
   const opts = () => (noTilt ? { ...sim.save.opts, steerMode: 'stick' } : sim.save.opts);
   const thumbs = () => wantsTouch(sim.save.opts, window) && !controller.desk, tilting = () => touch.on && opts().steerMode === 'tilt';
   const newSim = (save, data) => createSim({ save, ...data, cars: cars.all, ghost: ghosts.load, onEvent: (type, d) => events[type]?.(d) });
@@ -130,6 +134,7 @@ async function start() {
     sim.cam.pull = 1;
     crawling.begin();
     stage.dress(sim);
+    denting.begin();
     ground.clear();
     replay.begin();
     rivals.begin(sim, cars.shown);
@@ -147,6 +152,7 @@ async function start() {
     at('builder').hidden = true;
     document.body.classList.remove('inmenu');
     rivals.visible = true;
+    denting.show(true);
     camera = savedCamera(sim.save.opts, sim.state.gm, sim.track.rocks);
     controls();
     pause(false);
@@ -195,6 +201,7 @@ async function start() {
     sim.leave();
     if (sim.state.over) park();
     rivals.visible = false;
+    denting.show(false);
     document.body.classList.add('inmenu');
     panel.hide();
     menu.show(page);
@@ -215,7 +222,7 @@ async function start() {
     get sim() { return sim; }, choice, build: () => building.builder.show(), edit: id => building.builder.show({ id }), sounds, report: reporting.open, get own() { return Object.keys(own); }, broken: cars.broken, get workshop() { return crafting; }, get online() { return online; }, show: page => menu.show(page), shop: part => menu.shop(part),
     get canResume() { return !!run && !sim.state.over && (!sim.state.from || sim.state.from === (sim.save.parkStart || 'camp')) && ['car', 'track', 'mode', 'practice'].every(k => (run[k] || '') === (choice[k] || '')) && ['sky', 'tod'].every(k => run.weather[k] === choice.weather[k]) && sim.garage.allowed(run.track) === 'yes'; },
     pick(change) {
-      const sun = change.mode && (change.weather || choice.weather) === choice.weather && weatherFor(choice, change.mode);
+      const sun = (change.mode || change.track) && (change.weather || choice.weather) === choice.weather && weatherFor(choice, change.mode || choice.mode, change.track);
       if (sun && sun !== choice.weather) change = { ...change, weather: sun };
       Object.assign(choice, change);
       sim.choose(change);
@@ -352,7 +359,7 @@ async function start() {
     next() { tapped(); open(withTrack({ ...run }, afterThis(), sim.tracks.good)).catch(failed); },
     restart() { if (panel.open && !panel.main) return; restart(); }, // not while loading
     restarthint() { if (!panel.open) hud.toast({ text: 'HOLD R TO RESTART' }); },
-    reset() { sim.reset(); if (paused && panel.main === 'resume') pause(false); },
+    reset() { sim.reset(); denting.repair(); if (paused && panel.main === 'resume') pause(false); },
     finish() { sim.finish(); if (ended) { const d = ended; ended = undefined; results(d); } },
     centre() { tilt.centre(); hud.toast({ text: 'TILT CENTRED' }); if (paused) pause(false); },
     camera() {
@@ -428,6 +435,7 @@ async function start() {
     const view = bookends.view(stage.look(sim, seen, { camera, zoom: save.opts.zoom, time, around: crawling.frame(dt), driver: seating.now }, dt), pose, dt);
     view.roll = tilt.horizon(tilting() && !camera.top, opts(), dt);
     view.ride = !calm;
+    denting.update(dt);
     stage.draw(sim, pose, view, dt, sounds.sound);
     hud.follow(stage.spot(), dt);
     loading.done();
@@ -472,7 +480,7 @@ async function start() {
     const { createTestHooks } = await import('./test-hooks.js');
     window.game = createTestHooks({
       get sim() { return sim; }, get paused() { return paused; }, get choice() { return choice; }, get camera() { return camera; }, set camera(c) { camera = c; }, get sharp() { return sharp; }, get shown() { return cars.shown; },
-      renderer, touch, hud, rivals, stage, bookends, crawling, seating, shopping, replay, sounds, menu, builder: building.builder, workshop: crafting, online, pause, finish: press.finish, advance, draw, drawMenu, toMenu,
+      renderer, touch, hud, rivals, stage, denting, bookends, crawling, seating, shopping, replay, sounds, menu, builder: building.builder, workshop: crafting, online, pause, finish: press.finish, advance, draw, drawMenu, toMenu,
       open(want) { free = true; return open(want); },
       stand() { before = stage.settle(sim, readPose(sim.state)); after = { ...before }; return after; },
     });

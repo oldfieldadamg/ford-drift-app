@@ -59,3 +59,4 @@ export const SCREENS = {
     ['68\u00b0', 'A/C', 'Fan 2', 'Auto', '68\u00b0'].forEach((n, i) => text(c, n, 78 + i * 153, 402, i % 4 ? 20 : 26, i % 4 ? '#aab2bf' : '#fff', 'center'));
   },
 };
+SCREENS.ford_mustang_dark_horse_2024 = SCREENS.mustang;

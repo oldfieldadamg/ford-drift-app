@@ -15,9 +15,11 @@ import { offRoad } from './grime.js';
 import { breathe, crawlStep, crawls, tryRange } from './low-range.js';
 import { v34Step } from './rollover.js';
 import { strike } from './scrape.js';
+import { slidesOf, smokeAt, smokeOf } from './smoke.js';
 import { bank, v26Land, v26Step, v26TakeOff, v26Weather } from './score.js';
 import { looseGround } from './dirt.js';
 import { latLimit } from './grip.js';
+import { hurtInput, hurtStep } from './hurt.js';
 import { finishSession } from './session.js';
 import { FEAT, ONE_G, V48_LIQ, elevAt, jumpG, terrainAt, v48LiqStep, v48Pop } from './terrain.js';
 import { trackQuery } from './track.js';
@@ -32,8 +34,9 @@ import { wadeHigh } from './wading.js';
 import { v26Grip } from './weather.js';
 
 export function readInput(sim){
- const i=sim.env.input();
+ let i=sim.env.input();
  if(sim.mode!=='play'||!sim.G){sim.V37.thr=i.throttle;return i;}
+ if(sim.G.hurt)i=hurtInput(sim.G.hurt,i); // after a crash: hurt.js
  const roof=sim.G.ro&&sim.G.ro.full;
  if(roof&&sim.G.ro.ph){i.throttle=0;i.brake=0;i.steer=0;i.hand=false;i.boost=false;}
  sim.V37.thr=i.throttle;
@@ -44,11 +47,13 @@ export function readInput(sim){
 }
 export function step(sim,dt){
  const c=sim.G,T=sim.TRACK_DEFS[c.track];
+ if(c.hurt)hurtStep(sim,c,dt);
  if(c.low){if(c.low.ask)tryRange(sim,c,T);breathe(c,dt);if(crawls(c,T)){crawlStep(sim,c,T,dt);v26Weather(sim,c);return;}}
  const own={grip:sim.P.grip,hbGrip:sim.P.hbGrip},manual=!c.dg&&vtcManual(sim,c);
  const lq=c.air?null:c.liq?V48_LIQ[c.liq]:c.water?.in&&!c.crawl?V48_LIQ.water:null;if(lq){sim.P.grip*=lq.grip;sim.P.hbGrip*=lq.grip;}
  if(manual&&c.v4pS.g>0&&c.v4pS.v<1.3)c.v4pS.g=0; // nearly stopped: back to 1st by itself
  const dir0=Math.atan2(c.vy,c.vx),sp0=Math.hypot(c.vx,c.vy);c.k45=0;
+ if(c.v4pE&&!sim.as48)c.v4pE.road=sp0*V4PU; // for the gearbox, see v4pTick
  let inp=null;if(c.dg){c.dg.clk+=dt;inp=readInput(sim);v4pDragPre(sim,c,inp);}
  if(c.v39)try{v39Step(sim,c,T,dt);}catch(e){logError(sim,e);}
  const mul=sim.P.scoreMul,power=sim.P.power;
@@ -109,6 +114,8 @@ export function clock(sim,c,inp,dt){
 }
 /** On a stage: how far along the road the car is. Says whether it has arrived. */
 export function stageProgress(sim,c,T,tq,on,dt){
+ if(T.cruise)c.signalT+=dt; // the clock of the traffic lights
+ if(T.cruise&&c.cd<=0)c.odo+=Math.hypot(c.vx,c.vy)*dt; // nothing to arrive at, only miles
  if(c.stage&&c.cd<=0){ // stage progress: follow the road forwards; shortcuts may jump ahead
   const n=T.pts.length,spc=T.len/Math.max(1,n-1),hw=T.width/2;
   c.odo+=Math.hypot(c.vx,c.vy)*dt;
@@ -120,7 +127,7 @@ export function stageProgress(sim,c,T,tq,on,dt){
  return false;
 }
 export function ageParticles(c,dt){
- for(let i=c.parts.length-1;i>=0;i--){const p=c.parts[i];p.l+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.h+=p.vh*dt;if(p.l>p.m)c.parts.splice(i,1);}
+ for(let i=c.parts.length-1;i>=0;i--){const p=c.parts[i];if(p.x0!=null)smokeAt(p,p.l+dt);else{p.l+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.h+=p.vh*dt;}if(p.l>p.m)c.parts.splice(i,1);}
 }
 /** The map ends 6 m before its edge: nothing gets past that. */
 export function mapEdge(c,T){
@@ -232,7 +239,7 @@ export function drive(sim,c,T,dt){
  c.spin+=(road?c.wf:vf)*dt/WR;if(c.tg!=null)c.spinR+=Math.max(0,c.wr)*dt/WR;else if(!inp.hand)c.spinR+=vf*dt/WR;
  if(c.each&&!s46&&!c.crawl)for(let i=0;i<4;i++)c['turn'+i]+=vf*dt/WR; // off the asphalt or in the air for a moment
  // scoring
- c.drifting=on&&c.sp>110&&deg>14&&deg<115&&vf>1;
+ c.drifting=on&&c.sp>(T.circuit?.core?.yard?40:110)&&deg>14&&deg<115&&vf>1; // doughnuts between the containers count from 9 mph
  if(c.drifting&&!c.noScore){
   c.grace=1.0;c.chainT+=dt;
   const nm=1+Math.min(9,Math.floor(c.chainT/1.5));
@@ -249,11 +256,14 @@ export function drive(sim,c,T,dt){
  const skid=(c.slip>9||inp.hand||spinR||lockUp)&&c.sp>(spinR?25:60)&&!c.air&&!(c.fh>0.5);
  if(skid&&on&&!c.soil&&!road){ // in soft ground: ruts, soil.js. On the four wheels of road.js: render/rubber.js
   const al=clamp(0.22+c.slip*0.004,0.2,0.5);
-  if(c.pl){const eA=T.elev?(q=>terrainAt(T,q[0],q[1],c.gi).e):(()=>0);addMark(sim,c.pl[0],c.pl[1],wl[0],wl[1],al,eA(c.pl),eA(wl));addMark(sim,c.pr[0],c.pr[1],wr[0],wr[1],al,eA(c.pr),eA(wr));}
-  c.pl=wl;c.pr=wr;
+  const under=(of,w)=>{const f=!sim.as48&&c.feet?.find(q=>q.of===of);if(!f)return w;const k=Math.cos(c.a),s=Math.sin(c.a);return [c.x+k*f.x-s*f.z,c.y+s*f.x+k*f.z,f.half];},ml=under(3,wl),mr=under(2,wr); // c.feet: where the picture has the tyres, and how wide they are; stage.js sets it
+  if(c.pl){const eA=T.elev?(q=>terrainAt(T,q[0],q[1],c.gi).e):(()=>0);addMark(sim,c.pl[0],c.pl[1],ml[0],ml[1],al,eA(c.pl),eA(ml),ml[2]);addMark(sim,c.pr[0],c.pr[1],mr[0],mr[1],al,eA(c.pr),eA(mr),mr[2]);}
+  c.pl=ml;c.pr=mr;
  }else{c.pl=c.pr=null;}
  if(!on&&!dirt&&!c.air&&!sim.as48&&c.sp>20){const l=(c.car||CAR).len*0.3||14,w=(c.car||CAR).wid*0.4||9;offRoad(sim,c,{at:[[l,w],[l,-w],[-l,w],[-l,-w]],lock:s46?c.d46:c.vsteer*v45Lock(sim),tyre:tyreOf(sim.P),spin:spinR?(c.wr||0)-vf:0},dt);} // it gets dirty in the field beside a road too
- if(c.parts.length<560&&!c.water?.in&&((skid&&on)||(c.v4pspin&&on&&!c.air&&inp.throttle>0.4&&c.sp<300)||(!on&&c.sp>100&&!c.air)||boosting||(dirt&&on&&!c.air&&c.sp>160&&sim.env.random()<0.45))){
+ const tyres=on&&!dirt&&!sim.as48; // smoke.js has the smoke on asphalt, below is v4.8's and the dust
+ if(tyres)smokeOf(sim,c.parts,c.smoke||={},c,c.air||c.water?.in||c.fh>0.5?[]:slidesOf(sim,c,vf,vl,inp,dt),dt);
+ else if(c.parts.length<560&&!c.water?.in&&((skid&&on)||(c.v4pspin&&on&&!c.air&&inp.throttle>0.4&&c.sp<300)||(!on&&c.sp>100&&!c.air)||boosting||(dirt&&on&&!c.air&&c.sp>160&&sim.env.random()<0.45))){
   const sm=v38Smoke(sim,c),big=clamp(0.7+0.35*sm,0.75,1.5); // more power and speed: more, bigger, longer-lived smoke
   const em=sm*0.8*Math.min(3,dt*60); // per second, not per frame: same smoke at 60 and 120 Hz
   [wl,wr].forEach(w=>{let n=Math.floor(em);if(sim.env.random()<em-n)n++;for(let k=0;k<n&&c.parts.length<560;k++)c.parts.push({x:w[0]+(sim.env.random()-.5)*6,y:w[1]+(sim.env.random()-.5)*6,h:2+(c.gh||0),vx:c.vx*.15+(sim.env.random()-.5)*50*big,vy:c.vy*.15+(sim.env.random()-.5)*50*big,vh:8+sim.env.random()*10,l:0,m:(.8+sim.env.random()*.7)*big,r:(6+sim.env.random()*6)*big,c:(on&&!dirt)?[.88,.88,.9]:[.62,.52,.36],a:1});});

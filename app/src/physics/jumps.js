@@ -6,6 +6,7 @@ import { WR } from './car-data.js';
 import { curCar, v48Road } from './cars.js';
 import { V4PU } from './drivetrain.js';
 import { shakeView, toast } from './events.js';
+import { LANDS, pressed } from './hurt.js';
 import { v26Land, v26TakeOff } from './score.js';
 import { soilStep, softAt } from './soil.js';
 import { ONE_G, jumpG, terrainAt } from './terrain.js';
@@ -84,7 +85,7 @@ export function jumpStep(sim, c, T, dt, { len, wid }, ca, sa, vf, beta, push) {
   // On a slope the tyres push along the slope. The upright part of that carries the car without pressing the wheels harder on the road, so only bends in the ground change their load.
   const slope = [ca * nose - sa * tilt, sa * nose + ca * tilt], was = wheels.speed, carry = T.survey && was && !c.air ? clamp(((c.vx - was[0]) * slope[0] + (c.vy - was[1]) * slope[1]) / Math.max(dt, 1e-4), -ONE_G / 2, ONE_G / 2) : 0;
   wheels.speed = [c.vx, c.vy];
-  const sum = [0, 0, 0, 0];
+  const sum = [0, 0, 0, 0], over_ = [0, 0, 0, 0], holds = LANDS.holds[c.car?.id] || LANDS.holds[(sim.P.bodyK || 1) >= 2 ? 'truck' : 'car']; let on = 0, down_ = 0;
   for (let s = 1; s <= n; s++) {
     let lift = 0, tip = -dive, over = roll;
     const press = wheels.map((a, i) => a.z - body.z - at[i][0] * body.a - at[i][1] * body.r);
@@ -96,7 +97,7 @@ export function jumpStep(sim, c, T, dt, { len, wid }, ca, sa, vf, beta, push) {
       if (p < -droop) force += STOP * k0 * (p + droop) + 2 * d0 * speed;
       const into = from[i] + (ground[i] - from[i]) * s / n - (a.z - flat), soften = a.v > rise[i] && into > 2 * flat ? (2 * flat + (into - 2 * flat) * FOAM) : into, tyre = into > 0 ? Math.max(0, kt * soften + dt2 * (rise[i] - a.v)) : 0;
       a.v += ((tyre - force) / own - G + carry) * h;
-      sum[i] += Math.min(tyre / stand, HEAVY);
+      sum[i] += Math.min(tyre / stand, HEAVY); on = Math.max(on, tyre / stand); if (p > bump && tyre > holds * stand) over_[i] += (tyre / stand - holds) * 9.81 * h; if (p > bump) down_ = Math.max(down_, -body.v / METRE);
       lift += force;
       tip += force * x;
       over += force * y;
@@ -136,6 +137,7 @@ export function jumpStep(sim, c, T, dt, { len, wid }, ca, sa, vf, beta, push) {
   const down = wheels.findIndex(a => a.gap <= UP);
   if (c.air && down >= 0) land(sim, c, Math.max(0, fall[down]) * clamp(+sim.save.opts.jLand || 1, 0.2, 3), sim.P.bodyK || 1, beta);
   else if (!c.air && wheels.every(a => a.gap > FLYING)) { c.air = true; c.airT = 0; v26TakeOff(c, beta); }
+  if (c === sim.G && sim.mode === 'play' && !sim.as48) pressed(sim, c, over_, on, LANDS.takes.jumps, down_);
   c.parked = false;
   if (c.air) { c.airT += dt; c.maxAir = Math.max(c.maxAir || 0, c.airT); }
   else {

@@ -1,5 +1,5 @@
 // Drives every rear-drive car but the F1 car round a track in Drift, with the player's own controls: does it drift, and does it spin?
-//   node tools/drift-bot.mjs [track] [laps] [part of a car's id]    SF=0.9: target speeds x 0.9    AS48=1: steer as v4.8 did    CS=0.8: counter-steer help
+//   node tools/drift-bot.mjs [track] [laps] [part of a car's id]    SF=0.9: 10% slower than the car's tyres allow    AS48=1: steer as v4.8 did    CS=0.8: counter-steer help
 // The pass bar: every car drifts Dearborn Depot with no spins. About 5 s.
 import { createDrifter } from '../app/test/drifter.js';
 import { data } from '../app/test/load.js';
@@ -7,7 +7,7 @@ import { V39_TRACKS, v39At } from '../app/src/modes/tandem.js';
 import { createSim } from '../app/src/physics/sim.js';
 import { trackCum } from '../app/src/physics/track.js';
 
-const [track = 'depot', laps = '2', only = ''] = process.argv.slice(2), { SF = '0.9', AS48, CS } = process.env, DT = 1 / 60;
+const [track = 'depot', laps = '2', only = ''] = process.argv.slice(2), { SF = '1', AS48, CS } = process.env, DT = 1 / 60;
 if (!V39_TRACKS.includes(track)) throw new Error(`Pick one of ${V39_TRACKS.join(', ')}`);
 
 function drive(car) {

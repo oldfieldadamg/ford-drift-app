@@ -1,5 +1,6 @@
 // Trail markers: brown wooden signs with the trail's name and how far along it one is, every quarter of a mile, as on the trails of the US Forest Service. Both sides can be read.
 import { board } from './proving-ground.js';
+import { wideOf } from '../../physics/endless-kit.js';
 
 export const QUARTER = 402.3; // metres
 const BROWN = [0.29, 0.18, 0.1], CREAM = [0.95, 0.9, 0.74], PALE = [0.42, 0.29, 0.18];
@@ -31,7 +32,7 @@ export function mileSign(mesh, metre, { x, z, a, quarters }, h) {
 }
 /** A larger one at a junction of the endless Rockies. lines: [the trail's name, what else there is to say]. */
 export function trailSign(mesh, metre, { x, z, a, lines }, h) {
-  const c = Math.cos(a), s = Math.sin(a), at = (along, across, up) => [(x + along * c - across * s) * metre, (h + up) * metre, (z + along * s + across * c) * metre], most = Math.max(...lines.map((t, i) => t.length * (i ? 0.115 : 0.152))), wide = most + 0.24;
+  const c = Math.cos(a), s = Math.sin(a), at = (along, across, up) => [(x + along * c - across * s) * metre, (h + up) * metre, (z + along * s + across * c) * metre], wide = wideOf(lines);
   for (const e of [-0.36, 0.36]) { const p = at(0, e * wide, 0.7); mesh.box(p[0], p[1], p[2], 0.6, 2 * metre, 1.1, PALE, 0, -a); }
   const m = at(0, 0, 1.46); mesh.box(m[0], m[1], m[2], 0.7, 0.68 * metre, wide * metre, BROWN, 0, -a);
   letters(mesh, at, [[lines[0], 1.72, 0.038], [lines[1], 1.4, 0.029]], c, s);

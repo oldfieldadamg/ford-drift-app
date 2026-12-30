@@ -2,9 +2,11 @@
 import { createGuide } from './braking-zones.js';
 import { CAR } from './car-data.js';
 import { carFromPkg, colorOf, curCar, lookOf, refreshParams, tuneOf, v47Base } from './cars.js';
-import { v4pModelOf } from './drivetrain.js';
+import { standsOf } from './chassis.js';
+import { realWeight, v4pModelOf } from './drivetrain.js';
 import { createGarage, refit } from './garage.js';
 import { v4pShift, vtcManual } from './gearbox.js';
+import { hurtBy } from './hurt.js';
 import { askRange, hasLow, nextLocker, nextPressure, shiftLow } from './low-range.js';
 import { shopMigrate, v48OffCtx, v51Drop } from './presets.js';
 import { aidsOf } from './road.js';
@@ -48,6 +50,7 @@ export function createSim({ save, colliders = {}, tracks = {}, cars = {}, drafts
   });
   for (const p of Object.values(cars)) v47Base(sim.CARS[p.uid] = carFromPkg(clone(p)));
   Object.assign(sim, { as48, anyCar, anyPart });
+  if (!as48) for (const [id, car] of Object.entries(sim.CARS)) car.base = { ...car.base, ...realWeight(id) };
   if (!as48) shopMigrate(sim);
   refreshParams(sim);
   ready = true;
@@ -111,14 +114,16 @@ export function createSim({ save, colliders = {}, tracks = {}, cars = {}, drafts
     get hasLow() { return hasLow(sim); }, // a truck with a low range, where it can use it
     get hasCamp() { return !!sim.G?.low && (!!sim.G.tow || ['tent', 'awning'].some(k => sim.P.kit?.on.includes(k))); }, // something to unfold while the truck stands
     get hasWinch() { return !!sim.G?.low && !!sim.P.kit?.on.includes('winch'); },
-    reset: () => v35Reset(sim), // back onto the track
+    reset() { v35Reset(sim); this.hurt(); }, // back onto the track, repaired
+    /** What a crash did to the car, from damage/body.js: it drives like that from now on. Without it the car is whole again. */
+    hurt(told) { if (!sim.G) return; if (told) hurtBy(sim, sim.G, told); else sim.G.hurt = sim.G.lands = undefined; },
     finish() { if (sim.mode === 'play') finishSession(sim); }, // ends the run early and banks the chain
     get state() { return sim.G; },
     get car() { return this.dressOf(curCar(sim)); },
-    /** How a car looks: colour, look from the garage, ride height in millimetres. c: a car of a bot, for example. */
+    /** How a car looks: colour, look from the garage, ride height in millimetres, stands: camber, caster and tire pressure, see standsOf(). c: a car of a bot, for example. */
     dressOf(c) {
       const own = tuneOf(sim, c.id)?.ride, ride = Number.isFinite(+own) ? +own : +(c.base?.ride ?? CAR.base.ride);
-      return { id: c.id, builtin: !!c.builtin, look: lookOf(sim, c), paint: colorOf(sim, c), ride: clamp(ride || 0, -40, 100), tread: kitOf(sim, c).tread, extras: kitOf(sim, c).on };
+      return { id: c.id, builtin: !!c.builtin, look: lookOf(sim, c), paint: colorOf(sim, c), ride: clamp(ride || 0, -40, 100), tread: kitOf(sim, c).tread, extras: kitOf(sim, c).on, stands: standsOf(sim, c) };
     },
     get params() { return sim.P; },
     get lock() { return v45Lock(sim); }, // front wheel angle at full steering

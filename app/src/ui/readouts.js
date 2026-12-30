@@ -1,7 +1,9 @@
 // What the HUD says, as plain text and numbers, so it can be tested without a screen.
+import { cruised } from '../core/results.js';
 import { clock, lapTime, stageTime } from '../core/format.js';
 import { v4pFt } from '../modes/drag.js';
 import { V39 } from '../modes/tandem.js';
+import { hurtOff } from '../physics/hurt.js';
 import { terrainAt } from '../physics/terrain.js';
 import { tripOf } from '../physics/trip.js';
 import { clamp } from '../physics/util.js';
@@ -32,6 +34,7 @@ export function readouts(state, track, switches) {
       const { miles, average, flips, time, air } = tripOf(c, track);
       Object.assign(out, { clock: stageTime(time), mode: { label: (track.endless.roam && c.roam?.trail?.name || track.name).toUpperCase(), big: `${miles.toFixed(2)} MI`, small: track.endless.roam ? `Avg ${average.toFixed(0)} mph · ${Math.round(track.endless.elevation(c.z / 10.17)).toLocaleString('en-US')} ft` : [`Avg ${average.toFixed(0)} mph`, `${flips} flip${flips === 1 ? '' : 's'}`, air !== undefined && `${air.toFixed(1)} s air`].filter(Boolean).join(' · ') } });
     }
+    else if (track.cruise) Object.assign(out, { mode: { label: 'CRUISE', big: `${cruised(c).toFixed(1)} MI`, small: stageTime(c.rt) }, clock: null });
     else if (track.park) {
       const now = c.trail, strip = track.park.strips.find(s => s.id === now?.strip), trail = track.park.trails.find(t => t.id === now?.id) || track.park.trails[0];
       out.mode = strip ? { label: 'SURFACE LAB', big: strip.name.toUpperCase(), small: `Grip ${strip.grip.toFixed(2)}` } : { label: 'FREE ROAM', big: trail.name.toUpperCase(), small: trail.lap ? `Rated ${trail.rated} · Best ${best}` : `Rated ${trail.rated} · ${Math.round(clamp(now.share, 0, 1) * 100)}% · ${stageTime(now.t)}` };
@@ -105,6 +108,7 @@ export function tachScale(redline) {
 
 /** Revs to show now. shown: the last value, or undefined. engine: what is heard, as a share of the redline. */
 export function revs(state, redline, maxSpeed, shown, dt, engine) {
+  if (hurtOff(state.hurt)) return (shown || 0) * Math.max(0, 1 - dt * 6);
   if (state.crawl) return shown == null ? state.crawl.rpm : shown + (state.crawl.rpm - shown) * Math.min(1, dt * 18);
   const idle = Math.min(900, redline * 0.12), real = state.v4p && state.v4px != null;
   const share = real ? Math.min(state.v4px, 1.01) : engine ?? 0.12 + 0.8 * clamp((state.sp || 0) / (maxSpeed || 800), 0, 1);

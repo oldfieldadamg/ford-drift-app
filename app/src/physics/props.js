@@ -1,15 +1,16 @@
 // Things that can be knocked over: signs, tyre stacks, hay bales, flags.
-import { v27Circles, v27Contact, v27HitFx } from './collide.js';
-import { elevAt } from './terrain.js';
+import { strike, v27Circles, v27Contact, v27HitFx } from './collide.js';
+import { givesWay, standAgain, wreck } from './smash.js';
+import { ONE_G, elevAt } from './terrain.js';
 import { v30WallHit } from './touge.js';
 import { trackQuery, v27Idx, v27Spc } from './track.js';
 import { mulberry } from './util.js';
 
 const PROP_T={
- cone:{r:3.8,m:4,tip:1,h:3.6,e:0.5,fr:2.2},
- drum:{r:5.2,m:30,tip:1,h:5.2,e:0.4,fr:2.6},
- tyre:{r:7.2,m:160,tip:0,h:0,e:0.25,fr:5},
- water:{r:6.8,m:240,tip:0,h:0,e:0.2,fr:6}
+ cone:{r:3.8,m:4,tip:1,h:3.6,e:0.5,fr:2.2,mu:0.5},
+ drum:{r:5.2,m:30,tip:1,h:5.2,e:0.4,fr:2.6,mu:0.35},
+ tyre:{r:7.2,m:160,tip:0,h:0,e:0.25,fr:5,mu:0.8,hx:7.2,hz:7.2,tall:9.9,snap:5,parts:[1,3,1],tone:130},
+ water:{r:6.8,m:240,tip:0,h:0,e:0.2,fr:6,mu:0.6,hx:6.5,hz:2.9,tall:8,snap:13,parts:[3,2,1],tone:200}
 };
 function v28PropList(sim,T){
  if(T._props)return T._props;const out=(T.padCones||[]).map(([x,y])=>({t:'cone',x,y,ry:0}));if(T.pad){T._props=out;return out;}
@@ -20,7 +21,7 @@ function v28PropList(sim,T){
   if(T.colG){const a=T.colG.get(Math.floor(x/T.colC)+','+Math.floor(y/T.colC));if(a)for(const k of a)if(v27Contact(k,x,y,r+4))return false;}
   for(const p of out)if((p.x-x)**2+(p.y-y)**2<(PROP_T[p.t].r+r+3)**2)return false;
   for(const q of (T._cap||[]))if((q.x-x)**2+(q.y-y)**2<(Math.max(q.D.hx,q.D.hz)+r+4)**2)return false;return true;};
- const put=(t,i,off,jit)=>{if((T.theme==='touge'||T.survey)&&t!=='cone')return; // a public mountain road: no tyre walls or drums, just cones; a measured track has its own walls
+ const put=(t,i,off,jit)=>{if((T.theme==='touge'||T.survey)&&t!=='cone'||T.cruise)return; // a public mountain road: no tyre walls or drums, just cones; a measured track has its own walls
  const p=T.pts[v27Idx(T,i)],nn=T.nrm[v27Idx(T,i)],tt=T.tan[v27Idx(T,i)],x=p[0]+nn[0]*off+tt[0]*(jit||0),y=p[1]+nn[1]*off+tt[1]*(jit||0);
   if(free(x,y,PROP_T[t].r))out.push({t,x,y,ry:Math.atan2(tt[1],tt[0])+(t==='water'?0:rnd()*6.28)});};
  // the start-straight cones become movable objects too
@@ -42,13 +43,13 @@ export function v28Start(sim,c,T){
  c.props=[];
  if(sim.save.opts.props!==false&&!T.pad){c.props=v28PropList(sim,T).map(p=>v28Inst(PROP_T[p.t],p.t,p.x,p.y,p.ry,0));c.cones=[];}
  if(T._cap)T._cap.forEach(q=>c.props.push(v28Inst(q.D,'cap',q.x,q.y,0,q.yb)));
- 
+ if(!sim.as48){standAgain(T,c);T.mass=sim.P.mass;}
 }
 function v28Inst(D,t,x,y,ry,yb){return {D,t,x,y,vx:0,vy:0,ry,yb,w:0,tilt:0,tv:0,dir:0,spin:0,hit:false,fallen:false};}
 function v28Box(p){const D=p.D,a=p.yb;return {t:1,x:p.x,z:p.y,hx:D.hx,hz:D.hz,c:Math.cos(a),s:Math.sin(a)};}
 function v28Tip(p,dir,v){const D=p.D;if(!D.tip||p.tilt>0.02)return;p.tv=Math.max(p.tv,(D.t0||1.5)+v*0.02);p.dir=dir;
  if(D.shape==='b'){const a=p.yb,lx=Math.cos(dir)*Math.cos(a)-Math.sin(dir)*Math.sin(a),lz=Math.cos(dir)*Math.sin(a)+Math.sin(dir)*Math.cos(a);p.piv=Math.abs(lx)*D.hx+Math.abs(lz)*D.hz;}}
-function v28HitCar(sim,o,p,player,c){ // one car (player or bot) against one object
+function v28HitCar(sim,o,p,player,c,T){ // one car (player or bot) against one object
  const D=p.D,mc=(o.P||sim.P).mass||1900;let worst=0;if(p.fallen)return 0;
  const box=D.shape==='b'?v28Box(p):null;
  for(const [px,py,r,rx,ry] of v27Circles(o)){
@@ -57,7 +58,8 @@ function v28HitCar(sim,o,p,player,c){ // one car (player or bot) against one obj
   else{const dx=p.x-px,dy=p.y-py,d=Math.hypot(dx,dy);pen=r+D.r-d;if(pen<=0)continue;nx=d>1e-3?dx/d:1;ny=d>1e-3?dy/d:0;cx=px+nx*r;cy=py+ny*r;}
   const wp=mc/(mc+D.m),wc=D.m/(mc+D.m);p.x+=nx*pen*wp;p.y+=ny*pen*wp;o.x-=nx*pen*wc;o.y-=ny*pen*wc;
   const ox=cx-p.x,oy=cy-p.y,om=-p.w; // object point velocity (w is in the yaw sense, i.e. clockwise-positive)
-  const pvx=p.vx-om*oy,pvy=p.vy+om*ox,av=o.av||0,cvx=o.vx-av*ry,cvy=o.vy+av*rx,vn=(cvx-pvx)*nx+(cvy-pvy)*ny;if(vn<=0)continue;
+  const pvx=p.vx-om*oy,pvy=p.vy+om*ox,av=o.av||0,cvx=o.vx-av*ry,cvy=o.vy+av*rx,vn=(cvx-pvx)*nx+(cvy-pvy)*ny;if(vn<=0)continue;if(player&&D.m>=40&&!sim.as48)strike(o,[o.vx,o.vy,av],-nx,-ny,rx,ry,box||{t:0,x:p.x,z:p.y,r:D.r},{kg:D.m,moves:[p.vx,p.vy]});
+  if(!sim.as48&&wreck&&(D.kind||D.snap)&&!wreck.SHOVED.has(D.kind)&&vn>12){p.dir=Math.atan2(ny,nx);if(wreck.wrecked(sim,player?c:sim.G,T,p,vn)){if(player&&!p.hit)c.propsHit=(c.propsHit||0)+1;p.hit=true;return Math.max(worst,vn*Math.min(1,D.m/400));}} // from here on it is one of the bodies of wreck.js
   const I=D.I||D.m*D.r*D.r*0.5,rn=ox*ny-oy*nx,j=(1+D.e)*vn/(1/mc+1/D.m+rn*rn/I);
   const jit=D.tip&&D.shape!=='b'?(sim.env.random()-.5)*vn*0.25:0;
   p.vx+=nx*j/D.m+jit;p.vy+=ny*j/D.m+jit;o.vx-=nx*j/mc;o.vy-=ny*j/mc;
@@ -69,24 +71,25 @@ function v28HitCar(sim,o,p,player,c){ // one car (player or bot) against one obj
 }
 const AT=new Float64Array(64); // where the cars are, x and y in turn: read hundreds of times a step
 export function v28PropsStep(sim,c,T,dt){
- const L=c.props;if(!L||!L.length)return;
+ const L=c.props;if(T.woken?.length&&wreck)wreck.wake(sim,c,T,v28Inst);if(!L||!L.length)return;
  const cars=[c].concat((c.bots||[]).filter(b=>!b.gone)),many=Math.min(cars.length,32);
  for(let k=0;k<many;k++){AT[k*2]=cars[k].x;AT[k*2+1]=cars[k].y;}
- for(let q=0;q<L.length;q++){const p=L[q],D=p.D;
-  if(p.vx||p.vy){p.x+=p.vx*dt;p.y+=p.vy*dt;const sp=Math.hypot(p.vx,p.vy),f=Math.exp(-(p.tilt>0.5?D.fr*1.8:D.fr)*dt),dec=Math.max(0,sp*f-(D.tip&&D.shape!=='b'?4:30)*dt);
+ for(let q=0;q<L.length;q++){const p=L[q],D=p.D;if(p.broken)continue;
+  if(p.vx||p.vy){p.x+=p.vx*dt;p.y+=p.vy*dt;const sp=Math.hypot(p.vx,p.vy),dec=D.mu&&!sim.as48?Math.max(0,sp-D.mu*ONE_G*dt):Math.max(0,sp*Math.exp(-(p.tilt>0.5?D.fr*1.8:D.fr)*dt)-(D.tip&&D.shape!=='b'?4:30)*dt);
    if(dec<2){p.vx=p.vy=0;}else{p.vx*=dec/sp;p.vy*=dec/sp;}
-   if(T.colG){const R=D.shape==='b'?Math.min(D.hx,D.hz):D.r,a=T.colG.get(Math.floor(p.x/T.colC)+','+Math.floor(p.y/T.colC));if(a)for(const k of a){const h=v27Contact(k,p.x,p.y,R);if(!h)continue;p.x+=h[0]*h[2];p.y+=h[1]*h[2];const vn=p.vx*h[0]+p.vy*h[1];if(vn<0){p.vx-=1.4*vn*h[0];p.vy-=1.4*vn*h[1];}}}}
+   if(T.colG){const R=D.shape==='b'?Math.min(D.hx,D.hz):D.r,a=T.colG.get(Math.floor(p.x/T.colC)+','+Math.floor(p.y/T.colC));if(a)for(const k of a){if(k.loose?.gone)continue;const h=v27Contact(k,p.x,p.y,R);if(!h||k.loose&&givesWay(T,k.loose,p,h,0,0,D.m))continue;p.x+=h[0]*h[2];p.y+=h[1]*h[2];const vn=p.vx*h[0]+p.vy*h[1];if(vn<0){p.vx-=1.4*vn*h[0];p.vy-=1.4*vn*h[1];}}}}
   if(p.w){if(D.shape==='b')p.yb+=p.w*dt;else p.ry+=p.w*dt;p.w*=Math.exp(-(D.shape==='b'?2.5:3)*dt);if(Math.abs(p.w)<0.03)p.w=0;}
   if(D.tip&&p.tilt<Math.PI/2-0.02&&(p.tv||p.tilt>0)){p.tv+=9*Math.sin(p.tilt+0.05)*dt;p.tilt=Math.min(Math.PI/2-0.02,p.tilt+p.tv*dt);if(p.tilt>1.2&&D.shape==='b')p.fallen=true;}
   if((p.vx||p.vy)&&D.tip&&D.shape!=='b')p.spin+=Math.hypot(p.vx,p.vy)*(p.tilt>1?0.2/D.r:0.01)*dt;
   const reach=60+(D.shape==='b'?(D.hx>D.hz?D.hx:D.hz):D.r),far=reach*reach;
   for(let k=0;k<many;k++){const dx=p.x-AT[k*2],dy=p.y-AT[k*2+1];if(dx*dx+dy*dy>far)continue;const o=cars[k];
-   const imp=v28HitCar(sim,o,p,k===0,c);AT[k*2]=o.x;AT[k*2+1]=o.y;if(k===0&&imp>70&&D.m>=100)v27HitFx(sim,c,imp,true);}
+   const imp=v28HitCar(sim,o,p,k===0,c,T);AT[k*2]=o.x;AT[k*2+1]=o.y;if(k===0&&imp>70&&D.m>=100)v27HitFx(sim,c,imp,true);}
  }
+ if(!sim.as48&&wreck)wreck.wreckStep(sim,c,T,dt,cars);
  // objects knock into each other (only the moving ones are checked; boxes count as their short-side circle)
  const rad=q=>q.D.shape==='b'?Math.min(q.D.hx,q.D.hz):q.D.r;
- for(const a of L){if(!a.vx&&!a.vy)continue;const A=a.D,ra=rad(a);
-  for(const b of L){if(a===b||b.fallen)continue;const B=b.D,dx=b.x-a.x,dy=b.y-a.y,rr=ra+rad(b);if(dx*dx+dy*dy>=rr*rr)continue;
+ for(const a of L){if(!a.vx&&!a.vy||a.broken)continue;const A=a.D,ra=rad(a);
+  for(const b of L){if(a===b||b.fallen||b.broken)continue;const B=b.D,dx=b.x-a.x,dy=b.y-a.y,rr=ra+rad(b);if(dx*dx+dy*dy>=rr*rr)continue;
    const d=Math.hypot(dx,dy)||1e-3,nx=dx/d,ny=dy/d,pen=rr-d,wa=B.m/(A.m+B.m),wb=A.m/(A.m+B.m);a.x-=nx*pen*wa;a.y-=ny*pen*wa;b.x+=nx*pen*wb;b.y+=ny*pen*wb;
    const vn=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;if(vn<=0)continue;const j=1.3*vn/(1/A.m+1/B.m);a.vx-=nx*j/A.m;a.vy-=ny*j/A.m;b.vx+=nx*j/B.m;b.vy+=ny*j/B.m;
    if(B.tip&&vn>(B.tipV||40))v28Tip(b,Math.atan2(ny,nx),vn);}}

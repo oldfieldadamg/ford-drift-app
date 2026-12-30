@@ -11,6 +11,7 @@ const CABINS = {
   mustang: { at70: 72, full: 87, wall: 22 },
   ford_mustang_gtd_2025: { at70: 78, full: 92, wall: 19 }, // no rear seats, hard mounts, tyres like a race car's
   ford_shelby_gt500_2020: { at70: 74, full: 89, wall: 21 }, // a Dark Horse on wider, stickier tires
+  ford_mustang_dark_horse_2024: { at70: 73, full: 86, wall: 22 }, // the Mach 1's, on wider tires
   ford_mustang_mach1_2021: { at70: 72, full: 86, wall: 22 },
   ford_gt_2017: { at70: 78, full: 91, wall: 19 },
   ford_gt40_1968: { at70: 88, full: 104, wall: 9 }, // a bare race car: thin glass fibre, the engine behind one sheet of metal

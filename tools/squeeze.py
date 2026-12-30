@@ -6,7 +6,7 @@ import zopfli.gzip
 
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'app', 'data')
 for car in sys.argv[1:]:
-    for path in sorted(sum((glob.glob(os.path.join(DATA, d, car + end)) for d in ('models', 'models-small', 'models-shade', 'cabins') for end in ('.bin', '.shade')), [])):
+    for path in sorted(sum((glob.glob(os.path.join(DATA, d, car + end)) for d in ('models', 'models-small', 'models-shade', 'cabins', 'damage') for end in ('.bin', '.shade', '-bent.bin')), [])):
         with open(path, 'rb') as f: old = f.read()
         if old[:2] != b'\x1f\x8b': continue
         raw = gzip.decompress(old)

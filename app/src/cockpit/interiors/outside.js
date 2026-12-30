@@ -1,5 +1,6 @@
 // What can be seen of the inside through the windows, from outside, for cars whose 3D model is empty: the interior drawn by hand if there is one, or a plain dash; and seats, rear seats, floor and back wall.
 // From the driver's seat none of this is used: see index.js.
+import { CLOTH_FROM } from '../../core/cloth-kinds.js';
 import { seatFor } from '../seat.js';
 import { planOf } from './index.js';
 import { Kit, SOFT } from './kit.js';
@@ -12,7 +13,8 @@ const BLACK = [0.1, 0.1, 0.108], INLAY = [0.15, 0.15, 0.16], DARK = [0.05, 0.05,
  */
 const CABINS = {
   f150_raptor_r: { room: { space: [-11.2, 17.3, 6.5, 11.6], wing: [10.2, 17, 14.2, 11] }, half: 10.2, door: [-10, 12, 13.6, 10.3], floor: 8.5, wall: [-10.1, 15.2], rear: { x: -7.6, y: 12.1, z: [-6, 0, 6], tall: 0.92, wide: 2.75 }, small: 1 },
-  mustang: { room: { space: [-20, 9.4, 2.6, 10.6], wing: [2, 5.5, 10, 10.25] }, half: 8.2, door: [-8.5, 7.5, 9.3, 9], floor: 3.6, wall: [-13.4, 10.7], rear: { x: -11.4, y: 6.3, z: [-3.3, 3.3], tall: 0.74, wide: 2.5 }, shelf: [-19.5, -13.2, 10.7], small: 0.92 },
+  mustang: { room: { space: [-20, 9.4, 2.6, 10.6], wing: [2, 5.5, 10, 10.25] }, half: 8.2, door: [-8.5, 7.5, 9.3, 9], floor: 3.6, wall: [-13.4, 10.7], shelf: [-19.5, -13.2, 10.7], small: 0.92 }, // the SC with its Track Pack has no rear seats
+  ford_mustang_dark_horse_2024: { room: { space: [-20, 9.4, 2.6, 10.6], wing: [2, 5.5, 10, 10.25] }, half: 8.2, door: [-8.5, 7.5, 9.3, 9], floor: 3.6, wall: [-13.4, 10.7], rear: { x: -11.4, y: 6.3, z: [-3.3, 3.3], tall: 0.74, wide: 2.5 }, shelf: [-19.5, -13.2, 10.7], small: 0.92 },
   chevrolet_corvette_c8: { room: { space: [-20, 12, 1.6, 10.8], wing: [3.4, 6.8, 9, 10.45] }, half: 8, door: [-7.5, 9, 8.8, 7.6], floor: 2.6, wall: [-7.5, 11.2], small: 0.9 },
 };
 
@@ -51,7 +53,7 @@ export function insideOf(car) {
   if (!Object.hasOwn(CABINS, car.id)) return undefined;
   const { room, half, door, floor, wall: [back, top], rear, shelf, small } = CABINS[car.id], plan = planOf(car.id), q = plan?.seat || seatFor(car), k = new Kit();
   if (plan) k.a = plan.dash(); else plainDash(k, q, half - 0.6);
-  for (const s of [-1, 1]) chair(k, q.ex - 0.8, q.ey - 6.6 * small, s * Math.abs(q.ez), small);
+  if (plan?.chairs) plan.chairs(k); else for (const s of [-1, 1]) chair(k, q.ex - 0.8, q.ey - 6.6 * small, s * Math.abs(q.ez), small);
   if (rear) for (const z of rear.z) chair(k, rear.x, rear.y, z, rear.tall, rear.wide);
   k.quad([back, floor, -half], [q.ex + 9, floor, -half], [q.ex + 9, floor, half], [back, floor, half], DARK, SOFT, [0, 1, 0]);
   k.quad([back, floor, -half], [back, floor, half], [back, top, half - 2], [back, top, 2 - half], BLACK, SOFT, [1, 0, 0]);
@@ -60,5 +62,6 @@ export function insideOf(car) {
     k.loft([line(floor, z - 0.3), line(sill - 2.6, z), line(sill - 2.2, z - 0.7), line(sill - 1.7, z - 0.7), line(sill - 1.4, z), line(sill, z)], i => (i === 2 ? INLAY : BLACK));
   }
   if (shelf) k.quad([shelf[0], shelf[2], 2.4 - half], [shelf[1], shelf[2], 0.8 - half], [shelf[1], shelf[2], half - 0.8], [shelf[0], shelf[2], half - 2.4], BLACK, SOFT, [0, 1, 0]);
+  for (let i = 11; i < k.a.length; i += 12) if (k.a[i] >= CLOTH_FROM) k.a[i] = SOFT; // leather and suede are only drawn from the driver's seat
   return { room, solid: k.a, wheel: plan ? plan.wheel() : plainWheel(), at: q.wheel, tilt: q.tilt, lock: q.lock };
 }

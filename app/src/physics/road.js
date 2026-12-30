@@ -4,7 +4,7 @@
 import { aidLevels, slipAt } from './aids.js';
 import { v4pBrakeU } from './brakes.js';
 import { curCar } from './cars.js';
-import { camberFor, chassisOf, gripFor, leanStep, pressFor } from './chassis.js';
+import { camberFor, chassisOf, follows, gripFor, leanStep, pressFor } from './chassis.js';
 import { bite, engineMass, hasEngine } from './clutch.js';
 import { V4PU, V4P_CRR, V4P_G as G, V4P_RHO, v4pWd } from './drivetrain.js';
 import { downforceArea, latLimit } from './grip.js';
@@ -83,13 +83,13 @@ export function roadStep(sim, c, inp, vf, vl, gS, dt, X) {
   if (inp.brake > 0 && X.vx > 0.5 && Fd > 0 && !(inp.throttle > 0)) Fd = 0;
   const braking = inp.brake > 0 && vf > 5, want = braking ? full * K.pedal * inp.brake ** K.foot * Math.min(1, c.v4pB.E.bk) ** 2.5 : 0, bias = clamp((+P.bbias || 65) / 100, 0.4, 0.9);
   // The hand asks for a share of what the tyres can hold; the front wheels are turned until they have the slip for it.
-  const tight = tightest(car, P, g), lock = Math.max(v45Lock(sim), Math.atan(g.L * tight)), share = v42SteerK(sim, c), help = v46Align(sim), rear = (K.rear - K.loose * clamp(P.oversteer, 0, 1)) * (hand ? clamp(Math.sqrt(Math.max(P.hbGrip, 0.05)), 0.45, 1.4) : 1);
+  const tight = tightest(car, P, g), lock = Math.max(v45Lock(sim), Math.atan(g.L * tight)), share = v42SteerK(sim, c), help = follows(ch, v46Align(sim)), rear = (K.rear - K.loose * clamp(P.oversteer, 0, 1)) * (hand ? clamp(Math.sqrt(Math.max(P.hbGrip, 0.05)), 0.45, 1.4) : 1);
   S.turn += (c.steer / share - S.turn) * (1 - Math.exp(-(inp.hands ? K.tilt : 1) * K.soft * P.yawResp * dt));
   const handbrake = hand ? 1.6 * mu.stop * m * G * g.a / g.L / 2 : 0, atY = [g.tw / 2, -g.tw / 2, g.tw / 2, -g.tw / 2], atX = [g.a, g.a, -g.b, -g.b];
   const spy = ch.firm.map(f => K.spy / f); // slip at which the tyres in front and behind hold best sideways: less for a harder tyre
   let u = vf * V4PU, w = vl * V4PU, av = c.av || 0, th = 0, { ax, ay } = S, slF = 0, slR = 0, dl = 0;
   const feel = { load: [0, 0, 0, 0], along: [0, 0, 0, 0], aside: [0, 0, 0, 0], rub: [0, 0, 0, 0], slip: [0, 0, 0, 0], round: [0, 0, 0, 0] }; // for the picture: what each tyre carries and holds, how much rubber it leaves, its slip against the one at which it holds most, how far its wheel went round
-  const lit = { abs: 0, tcs: 0, esc: 0 }, n = clamp(Math.ceil(dt / K.sub), 1, 24), h = dt / n;
+  const { hurt } = c, lit = { abs: 0, tcs: 0, esc: 0 }, n = clamp(Math.ceil(dt / K.sub), 1, 24), h = dt / n;
   for (let k = 0; k < n; k++) {
     const ct = Math.cos(th), st = Math.sin(th), bf = u * ct + w * st, bl = -u * st + w * ct, v = Math.hypot(bf, bl), q = v * v;
     // steering
@@ -113,9 +113,10 @@ export function roadStep(sim, c, inp, vf, vl, gS, dt, X) {
     let Fx = 0, Fy = 0, Mz = 0;
     const fw = [0, 0, 0, 0], keen = [1, 1, 1, 1], stiff = [0, 0, 0, 0], road = [0, 0, 0, 0], sx = [0, 0, 0, 0], sy = [0, 0, 0, 0];
     for (let i = 0; i < 4; i++) {
-      const vxp = bf - av * atY[i], vyp = bl + av * atX[i], fr = i < 2, vx = fr ? vxp * cd + vyp * sd : vxp, vy = fr ? -vxp * sd + vyp * cd : vyp, D = Math.max(Math.abs(vx), K.v0), rx = S.w[i] - vx;
+      const fr = i < 2, turned = (fr ? dl : 0) + (hurt ? hurt.toe[i] : 0), cw = Math.cos(turned), sw = Math.sin(turned); // each wheel for itself: a crash may have bent one
+      const vxp = bf - av * atY[i], vyp = bl + av * atX[i], vx = turned ? vxp * cw + vyp * sw : vxp, vy = turned ? -vxp * sw + vyp * cw : vyp, D = Math.max(Math.abs(vx), K.v0), rx = S.w[i] - vx;
       sx[i] = rx / D / K.spx; sy[i] = vy / D / spy[fr ? 0 : 1]; road[i] = vx;
-      const s = Math.hypot(sx[i], sy[i]), each = keen[i] = gripFor(ch, i, N[i], air), along = each * ch.along[fr ? 0 : 1] * (rx * (vx < 0 ? -1 : 1) > 0 ? mu.go / ch.cost.go : mu.stop / ch.cost.stop), across = each * pressFor(ch, i, N[i], air) * camberFor(ch, i, N[i], air, S.lean.p, sy[i] > 0 ? -1 : 1) * mu.side / ch.cost.side[fr ? 0 : 1] * K.circle * (fr ? 1 : rear), much = N[i] * curve(s);
+      const s = Math.hypot(sx[i], sy[i]), each = keen[i] = gripFor(ch, i, N[i], air) * (hurt ? hurt.hold[i] : 1), along = each * ch.along[fr ? 0 : 1] * (rx * (vx < 0 ? -1 : 1) > 0 ? mu.go / ch.cost.go : mu.stop / ch.cost.stop), across = each * pressFor(ch, i, N[i], air) * camberFor(ch, i, N[i], air, S.lean.p, sy[i] > 0 ? -1 : 1, sd, cd) * mu.side / ch.cost.side[fr ? 0 : 1] * K.circle * (fr ? 1 : rear), much = N[i] * curve(s);
       let fx = 0, fy = 0;
       if (s > 1e-6) { // while it grips the force follows the slip, once it slides it points against the way the rubber moves
         const slide = Math.hypot(rx, vy) || 1, t = clamp(s - 1, 0, 1), dx = sx[i] / s * (1 - t) + rx / slide * t, dy = sy[i] / s * (1 - t) + vy / slide * t, dd = Math.hypot(dx, dy) || 1;
@@ -124,7 +125,7 @@ export function roadStep(sim, c, inp, vf, vl, gS, dt, X) {
       feel.load[i] += N[i] / n; feel.along[i] += fx / n; feel.aside[i] += fy / n; feel.slip[i] += s / n;
       if (s > 0.3 && v > 1) feel.rub[i] += Math.hypot(fx, fy) / (m * G / 4) * Math.hypot(rx, vy) / Math.max(v, Math.abs(rx)) * Math.min(1, s) / n; // work of the sliding rubber per metre, over the wheel's share of the weight. Up to the best slip only the back of the contact patch slides
       fw[i] = fx; stiff[i] = 2 * along * N[i] / (K.spx * D);
-      const gx = fr ? fx * cd - fy * sd : fx, gy = fr ? fx * sd + fy * cd : fy;
+      const pulls = hurt?.drag[i] ? fx - hurt.drag[i] * N[i] * clamp(vx, -1, 1) : fx, gx = turned ? pulls * cw - fy * sw : pulls, gy = turned ? pulls * sw + fy * cw : fy; // a flat tire or a torn wheel drags, and so turns the car to its side
       Fx += gx; Fy += gy; Mz += atX[i] * gy - atY[i] * gx;
     }
     slF = Math.max(Math.hypot(sx[0], sy[0]), Math.hypot(sx[1], sy[1])); slR = Math.max(Math.hypot(sx[2], sy[2]), Math.hypot(sx[3], sy[3]));

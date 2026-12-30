@@ -39,6 +39,12 @@ export function clothOf(list, cells, flags, put, out) {
 }
 
 const UP = new Vector3(0, 1, 0);
+
+/** Who stands and sits on the pieces, as person() in world/build/people.js wants them: [x, z, height of the feet, yaw, seated, job]. */
+export const guestsOf = ({ venue, sets }) => venue.things.flatMap(([k, x, y, a, s = 1, z = 0]) => {
+  const [set, name] = venue.names[k].split('/'), m = METRE * s, c = Math.cos(a), d = Math.sin(a);
+  return (sets[set].meta.models[name].people || []).map(([u, v, h, turn, job]) => [x + (u * c + v * d) * m, y + (v * c - u * d) * m, z + h * m, a + turn, job === 'seat', job === 'seat' ? '' : job]);
+});
 /** files: from venueOf(track). materials: { shape, cloth }. */
 export function createDressing(files, { shape, cloth }) {
   const { venue, sets, cells } = files, models = {}, info = {};
@@ -52,13 +58,16 @@ export function createDressing(files, { shape, cloth }) {
     ids[name] = mesh.addGeometry(g); g.dispose();
   }
   const matrix = new Matrix4(), turn = new Quaternion(), at = new Vector3(), size = new Vector3(), signs = [], wheels = [];
-  const things = venue.things.map(([k, x, y, a, s = 1, z = 0]) => {
+  const cloths = new Map();
+  const things = venue.things.map(([k, x, y, a, s = 1, z = 0], n) => {
     const name = venue.names[k], i = mesh.addInstance(ids[name]), m = info[name], reach = Math.max(m.reach, 1.5) * s * METRE;
     matrix.compose(at.set(x, z, y), turn.setFromAxisAngle(UP, a), size.setScalar(s));
     mesh.setMatrixAt(i, matrix);
+    const from = signs.length / 12;
     if (m.cloth) clothOf(m.cloth, cells, venue.flags, (p, q, r) => at.set(p, q, r).multiplyScalar(METRE).applyMatrix4(matrix).toArray(), signs);
+    if (signs.length / 12 > from) cloths.set(n, [from, signs.length / 12 - from]);
     if (name.endsWith('-wheel')) wheels.push({ i, matrix: matrix.clone() }); // a wind pump's: it turns
-    return { i, x, y, near: reach * NEAR, far: Math.min(FARTHEST, reach * FAR), full: ids[name], simple: ids[`${name}.far`], now: -1 };
+    return { i, name, x, y, near: reach * NEAR, far: Math.min(FARTHEST, reach * FAR), full: ids[name], simple: ids[`${name}.far`], now: -1 };
   });
   const meshes = [mesh];
   if (signs.length) {
@@ -68,7 +77,7 @@ export function createDressing(files, { shape, cloth }) {
     sheet.receiveShadow = true; sheet.matrixAutoUpdate = false; sheet.frustumCulled = false;
     meshes.push(sheet);
   }
-  const spin = new Matrix4();
+  const spin = new Matrix4(), gone = new Set();
   let seen, time = 0;
   return {
     meshes, count: things.length,
@@ -78,6 +87,7 @@ export function createDressing(files, { shape, cloth }) {
       if (seen && Math.hypot(seen[0] - x, seen[1] - y) < MOVED) return;
       seen = [x, y];
       for (const t of things) {
+        if (gone.has(t)) continue;
         const d = Math.hypot(t.x - x, t.y - y), now = d > t.far ? 0 : t.simple !== undefined && d > t.near ? 1 : 2;
         if (now === t.now) continue;
         t.now = now;
@@ -85,6 +95,15 @@ export function createDressing(files, { shape, cloth }) {
         if (now) mesh.setGeometryIdAt(t.i, now === 1 ? t.simple : t.full);
       }
     },
+    /** One of them has come loose: no longer drawn here. Returns its points as land.take() does, and [first corner, how many] of its cloth in the sheet. */
+    take(n) {
+      const t = things[n], m = models[t.name], out = [], v = new Vector3(), d = new Vector3();
+      gone.add(t); t.now = -1; mesh.setVisibleAt(t.i, false); mesh.getMatrixAt(t.i, matrix);
+      for (const i of m.index) { v.fromArray(m.position, i * 3).applyMatrix4(matrix); d.fromArray(m.normal, i * 3).transformDirection(matrix); out.push(v.x, v.y, v.z, d.x, d.y, d.z, m.tint[i * 4], m.tint[i * 4 + 1], m.tint[i * 4 + 2], m.tint[i * 4 + 3], 0); }
+      return { points: out, cloth: cloths.get(n) };
+    },
+    sheet: meshes[1],
+    putBack() { gone.clear(); seen = undefined; },
     dispose() { mesh.dispose(); meshes[1]?.geometry.dispose(); },
   };
 }
