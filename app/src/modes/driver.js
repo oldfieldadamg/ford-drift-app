@@ -70,8 +70,8 @@ export function drive(b, goals, dt) {
   d.now[1] += clamp(d.plan[2] - d.now[1], -most, most);
   foot = d.now[1];
   if (foot < 0 && b.v < 14 && !(d.back > 0)) foot = 0; // the brake is reverse gear on a car that stands
-  const hand = d.hand > 0;
-  b.pedals = { steer: d.now[0], throttle: hand ? 0 : Math.max(0, foot), brake: brakes(foot), hand, clutch: false, boost: false };
+  const rolls = Math.abs(b.beta) > 1.7 && b.v > 14 && !(d.back > 0), hand = d.hand > 0 && !rolls; // rolling backwards after a spin: there the brake pedal is reverse gear and the lever holds nothing, but the gas stops the car, as it does for the player
+  b.pedals = { steer: d.now[0], throttle: rolls ? 1 : hand ? 0 : Math.max(0, foot), brake: rolls ? 0 : brakes(foot), hand, clutch: false, boost: false };
   d.hand = Math.max(0, d.hand - dt);
 }
 const REST = 0.1, brakes = f => Math.max(0, -f - REST) / (1 - REST); // a foot that comes off the gas rests before it brakes
@@ -103,6 +103,8 @@ function think(b, d, goals) {
     for (let i = 0; i < ROWS; i++) sum += r[i] * r[i];
     return sum;
   };
+  const off = b.v < 14 && end.v > 25; // off you go: on a car that stands, more or less brake makes no difference, so it would never find the gas
+  if (off) d.plan = d.plan.map((x, i) => i > 1 ? Math.max(x, 0.3) : x);
   let u = [...d.plan], r = new Float64Array(ROWS), cost = tries(u, r);
   if (cost > DRIVER.lost && !d.hand) { // far from what they want
     const way = Math.sign(end.beta) || 1, q = new Float64Array(ROWS);
@@ -129,7 +131,7 @@ function think(b, d, goals) {
     }
     if (!better) break;
   }
-  d.plan = u; d.cost = cost;
+  d.plan = off && !d.hand ? u.map((x, i) => i > 1 ? Math.max(x, 0.3) : x) : u; d.cost = cost;
 }
 /** Air between this car at x, y (m) and another one, m. */
 function apart({ len = 52, wid = 22 }, x, y, a, o) {

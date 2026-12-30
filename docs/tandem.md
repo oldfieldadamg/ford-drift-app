@@ -41,9 +41,9 @@ Thirty times a second they think ahead, as in model predictive control, which th
 1. `aims()` says where the car should be in 0.16, 0.32, 0.52 and 0.76 s: place, speed, angle. That comes from `lead.js` or `chase.js`.
 2. `imagine()` drives a simple copy of the car (one tire for each axle, 50 steps a second, 55 millionths of a second for 0.76 s) with a way of steering and pushing the pedals: one now, one from 0.2 s on. It uses the tire curve, the steering rule and the calming help of `tyres-sim.js` itself (`wheelAngle()`, `calmed()`), so a change there reaches the driver by itself.
 3. The mistakes are counted (`DRIVER`: 0.3 m beside the line weighs as much as 1.4 m/s, 6 degrees, 25 cm too close to the other car or 10 cm to a wall) and the four numbers improved with two steps of the Gauss-Newton method. When the sum stays large, the driver also tries what every drifter knows (`MOVES`): handbrake, clutch-kick-like bursts of gas, a flick, lifting off.
-4. Hands and feet take 0.11 s from the middle to the stop. A foot that comes off the gas rests before it brakes.
+4. Hands and feet take 0.11 s from the middle to the stop. A foot that comes off the gas rests before it brakes (`REST`). In that rest more or less pedal changes nothing, so `probe()` looks beyond it; without that the driver did not find the brake or the gas and fell behind.
 
-What was meant for later is done when later comes (`turn`), or the driver puts the gas off for ever and the slide dies. The simple copy is wrong by about 1 m and 6 degrees after 0.76 s; the driver sees that a moment later and corrects, as people do. When the car stands across by more than 110 degrees both feet go in until it stops.
+What was meant for later is done when later comes (`turn`), or the driver puts the gas off for ever and the slide dies. The simple copy is wrong by about 1 m and 6 degrees after 0.76 s; the driver sees that a moment later and corrects, as people do. When the car stands across by more than 110 degrees both feet go in until it stops; if it then rolls backwards, the gas stops it, because the brake pedal is reverse gear there.
 
 It takes about 0.3 to 0.55 ms for each step of the game on a cloud computer; not measured on a phone.
 
@@ -66,43 +66,45 @@ Both stand on the line, 100 m before the first slide or where the course gives r
 
 ## The lead car
 
-It leaves 0.15 to 0.35 s after GO. Its pace follows the gap slowly (1.5 s), so nobody sees it: all of its plan with the player at its door, 95% at a normal distance, 85% when they lost touch. 150 m ahead it stops on the next straight and goes on when the player comes. When the player passes it, it follows them until they let it by.
+It leaves 0.15 to 0.35 s after GO. Its pace follows the gap slowly (1.5 s), so nobody sees it: all of its plan with the player at its door, 95% at a normal distance, 85% when they lost touch. A lead that begins a slide too slowly is slow all the way through it, so at the end of what it thinks ahead it counts double if it is too slow (`slow`). 150 m ahead it stops on the next straight and goes on when the player comes. When the player passes it, it follows them until they let it by.
 
 ## The chase car
 
 - **Gap.** Each car is three circles, as for contact (`collide.js`). `behind()` works out how far back it has to be for 1 m of air (2 m with a player who drives unevenly), with the angles of both cars now and in the next 1.5 s, as the line of the course expects them. Side by side in a slide that is about half a car's length; nose to tail in a change of direction. So it drops back before the change by itself. Never further forward than the player's door.
-- **Closing**: like a door with a good damper: quickly while the gap is large, without overshooting at the end, and never faster than it can stop closing again with the grip that the corner leaves. It knows the course, so it is ready where the player has to brake.
+- **Closing**: like a door with a good damper: quickly while the gap is large, without overshooting at the end, and never faster than it can stop closing again with the grip that the corner leaves.
 - **Angle**: the player's, and how it changes, with 0.3 s of foresight; at most 57 degrees. Further back 40% of its own, which is quicker.
 - **Line**: the player's, 1.1 m further inside, more while it is too far back: the shorter way round brings it closer. Before a narrow place it comes back in time, whatever the player did.
 - **Speed**: up to 20% more than its plan while it is close, or as fast as the player went at the same place, who has the same car; less where a wall stands outside the corner.
 - **Contact**: where the player's car will be in each of the four moments is one of the things the driver steers clear of.
-- **Trouble**: when the player spins, stops or comes off a wall, it brakes and steers round the side with more room, looking at where they will be. When it has passed them, it lets them by at the edge of the road.
+- **Trouble**: when the player spins, stops or comes off a wall, it brakes and steers round the side with more room, looking at where they will be. When it has passed them, it lets them by at the edge of the road, or waits where it is if that is out of their way.
 - **A player who crosses the road**, rolls back or drives on a part of the course beside this one: `wayOut()` looks two seconds ahead at six ways (on or braking, straight or to a side) and takes the one that leaves most room.
 
 ## Results
 
-`node tools/tandem-bot.mjs`, 40 s a run, Dec 30:
+`node tools/tandem-bot.mjs`, 40 s a run in the Mustang on all 14 courses, Dec 30, with the tires' real grip and the steering of `docs/suspension.md`:
 
-| Player ahead | Runs | With a touch | Within 3 m of the car |
-|---|---|---|---|
-| steady (1.6 m of wandering, uneven angle) | 196 | 0 | 82% of the time (median run) |
-| brakes hard without warning | 196 | 0 | 80% |
-| spins to a stop every 12 s | 196 | 1, at 2 mph | 58% |
-| the game's driving model steered by `drifter.js`, which runs 5 to 20 m wide and hits walls | 196 | 38, all but one within 4 s of the player hitting a wall or spinning, most at 9 to 18 mph | 8%, median 9 m |
+| Player ahead | Runs with a touch | Within 3 m of the car (middle run) |
+|---|---|---|
+| steady (1.6 m of wandering, uneven angle) | 0 of 14 | 60% of the time |
+| brakes hard without warning | 0 of 14 | 53% |
+| spins to a stop every 12 s | 7 of 14, at 0 to 16 mph, nearly all while the player spins or drives off again | 37% |
+| the drift bot of `drifter.js`, which runs 5 to 20 m wide and hits walls | 3 of 14, all within 4 s of the player hitting a wall or spinning | 8% |
 
-All 14 rear-drive cars on 14 courses. Up to Dec 30, 06:00 UTC, the table said that spins end in touches of 10 mph: the simulated player drove off backwards into the standing car. A contact of the player with a wall was also counted when the other car was beside it.
+While both slide there are about 2.8 m of air between them, and the angle is within 8 degrees of the player's. The Burn Yard is the hardest: 20 mph bends one after the other, both cars at their limit, 4 to 6 m of air. The 13 other rear-drive cars on 2 or 3 courses each: 68 runs, one light touch, no spin.
 
-Lead car: 0 to 40 mph in 3.4 s after GO in the Mustang and 3.7 s in the AE86, the player's own car needs 3.3 and 3.8; 7 to 28 changes between gas and brake a minute; at most 1.7 g on the clear courses.
+Lead car: 0 of 14 runs with a touch, 0 of 52 with the other cars. 20, 40 and 60 mph after 1.8, 3.0 and 4.3 s in the Mustang, the player's own needs 2.0, 3.2 and 4.5 with a careful foot. 13 to 48 changes between gas and brake a minute; 0.4 to 0.5 m beside its line and 4 degrees off its angle on average, 94% of the planned speed.
+
+At Ebisu Minami the tail touches the barrier behind the crest now and then when it chases: the wall stands 1 m beside the asphalt there.
 
 ## Own choices
 
-The share of grip for closing (0.18), dropping back (0.125) and steering round (0.4), the times of the drivers, the paces of the lead, 1.1 m further inside than the player. They were set by the runs above. The player's car counts 2.5 times as heavy in a touch, so that a tap does not end the run.
+What counts as one mistake (`DRIVER`), the moves they try, the share of grip for closing (0.18), dropping back (0.125) and steering round (0.4), the paces of the lead, 1.1 m further inside than the player, 92% of the grip for the plan. They were set by the runs above. The player's car counts 2.5 times as heavy in a touch, so that a tap does not end the run.
 
 ## After a change
 
     node --test app/test/tandem.test.js app/test/rivals.test.js app/test/crash.test.js
-    node tools/tandem-bot.mjs                 # all courses with two cars, 25 s
-    node tools/tandem-bot.mjs all all steady  # all cars, a minute
+    node tools/tandem-bot.mjs all mustang lead,steady # all courses, 30 s; without names every kind of run with two cars, 3 min
+    node tools/tandem-bot.mjs all all steady  # all cars, 4 min
     node tools/tandem-bot.mjs all mustang line  # does anything stand in the way of the line? After a change to the line or to what stands beside a course
     node tools/drive-next.mjs modes
 

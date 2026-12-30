@@ -144,7 +144,7 @@ export function driveChase(sim, c, line, b, { plan, quick: swift, most }, mu, dt
     b.lets ||= Math.abs(aside) > 0.8 * M ? -Math.sign(aside) : me.off > 0 ? -1 : 1; // on its own side of them, or on the one with more room
     const till = clamp(-ahead / Math.max(opens, 1), 0, 1.5), there = me.off + me.offV * till * 0.8; // where they come past
     if (ahead < -9 * M && opens > 20 && Math.abs(there - at(b.lets * 999, 28)) < 3 * M) b.lets = there > 0 ? -1 : 1; // they come along its own edge, and there is still time
-    if (near) to = at(b.lets * 999, 28);
+    if (close && Math.abs(b.off - there) > 3 * M) to = at(b.off, -90); else if (near) to = at(b.lets * 999, 28); // or where it is, if that is out of their way
     a = Math.min(a, (clamp(me.v * 0.8 - 20, 0, 400) - b.v) / 0.8);
   } else b.lets = 0;
   if (ahead > 0 && ahead < 11 * M && me.v < 12 && !b.round) a = Math.min(a, (Math.max(0, e) * 0.8 - b.v) / 0.4); // behind a car that stands it stands too

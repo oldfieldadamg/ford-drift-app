@@ -1,7 +1,7 @@
 // The other car of a tandem run, measured on every map: how it leaves, whether it stutters, how close it stays, whether it touches, and whether anything stands in the way of the judged line.
-//   node tools/tandem-bot.mjs [tracks] [cars] [runs]    names with commas, or all. Without names: all maps with the Mustang and the AE86, about 25 s
+//   node tools/tandem-bot.mjs [tracks] [cars] [runs]    names with commas, or all. Without names: all maps with the Mustang and the AE86, about 3 min; one kind of run with one car: 15 s
 // runs: lead (it drives ahead), and with the player ahead: steady, brakes, spins, grips, drifter (app/test/tandem-run.js says what these drivers do); line: once round with the player on its tail, prints what it runs into
-// All cars: node tools/tandem-bot.mjs all all steady, about a minute.
+// All cars: node tools/tandem-bot.mjs all all steady, about 4 min.
 import { fork } from 'node:child_process';
 import { cpus } from 'node:os';
 import { data } from '../app/test/load.js';
