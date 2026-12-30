@@ -9,7 +9,7 @@ import { clothFor, helmetFor } from './materials.js';
 const SCALE = 1.02; // the body in the file is 1.75 m tall, with the helmet's lining and shoes a little more fits the cars' seats
 const SOLE = 0.85; // from the ankle down to where the heel of a raised foot stands
 const OVER = 1.75, BACK = 2.3; // from the eyes to the top of the helmet, with a finger's width, and to its back
-const SEES = 1.1, HIGHER = 1.2, NEARER = 0.6; // a driver looks over the top of the wheel by this much; how far one sits above the car's own view for that; how far the head comes forward from the headrest for arms that are bent as in a race car
+const SEES = 1.1, HIGHER = 2, NEARER = 0.6; // a driver looks over the top of the wheel by this much; how far one sits above the car's own view for that; how far the head comes forward from the headrest for arms that are bent as in a race car
 const AHEAD = 1.4; // the camera of the cockpit stays where it was in v4.8, so there the body goes no higher, and only so far ahead of it that nobody looks into the suit's collar
 const ACROSS = new Vector3(0, 0, 1), ALONG = new Vector3(1, 0, 0), UP = new Vector3(0, 1, 0);
 const FLIP = new Matrix4().makeScale(1, 1, -1), ARM = / (UpperArm|Forearm|ForeTwist|Hand)$/;
