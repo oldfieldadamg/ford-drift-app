@@ -20,9 +20,9 @@ export function nudge(projection, [x, y], w, h) {
 }
 
 const VERTEX = 'varying vec2 at; void main() { at = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }';
-/** now, deep: the small picture and how far away things are; in the alpha of now, what smoke and the like leave of what is behind them. then: the full-size picture before, alpha: here was a car. */
+/** now, deep: the small picture and how far away things are; in the alpha of now, what smoke and the like leave of what is behind them. then: the full-size picture before, alpha: 1 here was a car, -1 here nothing was drawn. */
 const GATHER = `
-uniform sampler2D now, then; uniform highp sampler2D deep; uniform vec2 low, high, moved; uniform float fresh, going; uniform mat4 flow, toCar[${MOVERS}], carWas[${MOVERS}]; uniform vec3 from[${MOVERS}], upTo[${MOVERS}]; uniform int movers;
+uniform sampler2D now, then, hidden; uniform highp sampler2D deep; uniform vec2 low, high, moved; uniform float fresh, going; uniform mat4 flow, toCar[${MOVERS}], carWas[${MOVERS}]; uniform vec3 from[${MOVERS}], upTo[${MOVERS}]; uniform int movers;
 varying vec2 at;
 vec3 split(vec3 c) { return vec3(dot(c, vec3(0.25, 0.5, 0.25)), 0.5 * (c.r - c.b), dot(c, vec3(-0.25, 0.5, -0.25))); }
 vec3 join(vec3 c) { return vec3(c.x + c.y - c.z, c.x + c.z, c.x - c.y - c.z); }
@@ -35,6 +35,7 @@ vec4 before(vec2 uv) {
  return vec4(max(sum / (up + left + in1 + right + down), 0.0), mid.a);
 }
 void main() {
+ if (textureLod(hidden, at, 0.0).r > 0.999) { gl_FragColor = vec4(0.0, 0.0, 0.0, -1.0); return; }
  vec2 p = at * low + moved; ivec2 mid = ivec2(floor(p)), last = ivec2(low) - 1, near = mid;
  vec3 sum = vec3(0.0), sharp = vec3(0.0), mean = vec3(0.0), square = vec3(0.0); float all1 = 0.0, all2 = 0.0, z = 2.0, airy = 0.0;
  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
@@ -52,7 +53,7 @@ void main() {
   if (all(greaterThan(c.xyz, from[i])) && all(lessThan(c.xyz, upTo[i]))) { was = carWas[i] * vec4(c.xyz, 1.0); car = 1.0; break; }
  }
  vec2 old = at + was.xy / was.w * 0.5 + 0.5 - place, edge = min(old, 1.0 - old); float speed = length((old - at) * high);
- vec4 kept = before(old); float trust = (1.0 - fresh) * step(0.0, min(edge.x, edge.y)) * step(0.0, was.w) * (1.0 - going * smoothstep(0.25, 0.75, abs(kept.a - car))); // where a car was or has just come, nothing fits
+ vec4 kept = before(old); float trust = (1.0 - fresh) * step(-0.01, kept.a) * step(0.0, min(edge.x, edge.y)) * step(0.0, was.w) * (1.0 - going * smoothstep(0.25, 0.75, abs(kept.a - car))); // where a car was or has just come, nothing fits
  vec3 reach = wide * mix(1.9, 1.15, smoothstep(0.2, 6.0, speed)) + 0.004, off = split(kept.rgb) - mean, over = abs(off) / reach; float most = max(over.x, max(over.y, over.z));
  vec3 fits = mean + off / max(most, 1.0);
  float share = mix(clamp(all2 * mix(0.1, 0.16, smoothstep(2.0, 30.0, speed)), 0.015, 1.0), 0.5, smoothstep(0.02, 0.35, airy)); // smoke has a way of its own, which nobody knows here: it is soft, so it may be drawn mostly from the picture of now
@@ -66,11 +67,11 @@ void main() {
  gl_FragColor = vec4(clamp(c + (c - (n + s + e + w) * 0.25) * 0.5, min(c, min(min(n, s), min(e, w))), max(c, max(max(n, s), max(e, w)))), 1.0);
 }`;
 
-/** gl: the WebGLRenderer. */
-export function createRebuild(gl) {
+/** gl: the WebGLRenderer. hidden: the uniform of hidden.js, 1 where nothing is drawn because the driver's cabin will cover it. */
+export function createRebuild(gl, hidden) {
   const list = make => Array.from({ length: MOVERS }, make), matrix = () => new Matrix4(), corner = () => new Vector3();
   const pass = (fragmentShader, uniforms) => new ShaderMaterial({ vertexShader: VERTEX, fragmentShader, uniforms, depthTest: false, depthWrite: false, toneMapped: false, blending: NoBlending });
-  const u = { now: { value: null }, then: { value: null }, deep: { value: null }, low: { value: new Vector2() }, high: { value: new Vector2() }, moved: { value: new Vector2() }, fresh: { value: 1 }, going: { value: 0 }, flow: { value: new Matrix4() }, toCar: { value: list(matrix) }, carWas: { value: list(matrix) }, from: { value: list(corner) }, upTo: { value: list(corner) }, movers: { value: 0 } };
+  const u = { hidden, now: { value: null }, then: { value: null }, deep: { value: null }, low: { value: new Vector2() }, high: { value: new Vector2() }, moved: { value: new Vector2() }, fresh: { value: 1 }, going: { value: 0 }, flow: { value: new Matrix4() }, toCar: { value: list(matrix) }, carWas: { value: list(matrix) }, from: { value: list(corner) }, upTo: { value: list(corner) }, movers: { value: 0 } };
   const gather = pass(GATHER, u), show = pass(SHOW, { now: { value: null } });
   const scene = new Scene(), flat = new OrthographicCamera(), quad = new Mesh(new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)));
   quad.frustumCulled = false; scene.add(quad);
