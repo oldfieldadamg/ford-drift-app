@@ -1,7 +1,10 @@
 {
  "6.9": [
-  ["Real clouds", "The clouds have depth now: they drift, catch the light of a low sun, and their shade moves over the land and the cars."],
-  ["Mist and softer dusk", "Mist lies in valleys and low places, and the haze at dusk is lighter. Both switch off under Settings, View. Online boards start fresh."]
+  ["Steadier steering", "In Drift, the same tilt now turns the car a little more with every bit of speed, without a jump in between. Outside Drift, cars turn about as tight at low speed as the real ones."],
+  ["Firmer truck tires", "The trucks' tires sink in as much as real ones at the same pressure, and soft ground no longer kicks a sliding tire."],
+  ["Real clouds", "The clouds have depth now: they drift, catch the light of a low sun, and their shade moves over the land and the cars. Mist lies in low places. Both switch off under Settings, View."],
+  ["Racing line and slow motion", "The racing line shows fast cars the right braking point where the road dips, and the slow motion after a run stays even to the end."],
+  ["Phone test", "One tap under Settings, Developer measures how smoothly the game runs on your phone. Online boards start fresh."]
  ],
  "6.8": [
   ["Endless Rockies", "Mountains to roam off-road without a finish: trails that branch off, old mines, high passes, and caves and tunnels to drive through. START makes new ground each time. Online boards start fresh."],

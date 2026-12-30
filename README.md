@@ -47,8 +47,13 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 
 ## Changelog
 
-### v6.9: Clouds
+### v6.9: Repairs and clouds
 
+- **Steering.** In Drift it rises evenly from 25 to 60 mph (`docs/driver-aids.md`, `node tools/steering.mjs`), and outside Drift cars turn about as tight at low speed as their makers say.
+- **Truck tires** as stiff as Rhyne's formula says, and soft ground that no longer kicks a sliding tire (`docs/tyres.md`, `docs/soft-ground.md`).
+- **Racing line.** It no longer counts downforce twice in dips.
+- **Slow motion after a run** stays even to its end.
+- **Phone test.** Settings, Developer, or `?phonetest`: one tap measures how smoothly the game runs.
 - **Clouds with depth.** They drift, are lit by the sun, and their shade moves over land and cars (`docs/clouds.md`).
 - **Mist in low places**, and lighter haze at dusk. Both can be switched off under Settings, View.
 - Online boards start fresh.
