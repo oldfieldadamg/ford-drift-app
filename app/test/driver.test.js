@@ -1,0 +1,124 @@
+// The driver: hands on the wheel of every car, outfits, and the files behind them.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import test from 'node:test';
+import { BoxGeometry, Group, Matrix4, Mesh, TorusGeometry, Vector3 } from 'three';
+import { CARS } from '../src/core/choose.js';
+import { cleanSave } from '../src/core/clean-save.js';
+import { createFigure } from '../src/driver/figure.js';
+import { findRim, rimOf } from '../src/driver/grip.js';
+import { COLORS, HELMETS, START, SUITS, VISORS, outfit } from '../src/driver/look.js';
+import { carMaterials } from '../src/render/materials.js';
+
+const at = f => new URL(`../data/driver/${f}`, import.meta.url), json = f => JSON.parse(fs.readFileSync(at(f), 'utf8'));
+const meta = json('driver.json'), raw = fs.readFileSync(at('driver.bin')), seats = json('seats.json');
+const packed = raw[0] === 0x1f && raw[1] === 0x8b ? (await import('node:zlib')).gunzipSync(raw) : raw;
+const file = { meta, buffer: packed.buffer.slice(packed.byteOffset, packed.byteOffset + packed.length) }, kinds = carMaterials(null);
+const TURN = Math.PI * 2;
+
+/** How a hand stands to its rim: far, from the middle of the grip to the rim's middle; bend, of the wrist in degrees; elbow, how far the arm is stretched (1: straight). */
+function holdOf(figure, rim, side, psi) {
+  const { body, where } = figure, s = figure.hands.sides.find(x => x.name === side), inCar = name => body.at(`${side} ${name}`).multiplyScalar(where.scale).add(where.position);
+  const shoulder = inCar('UpperArm'), elbow = inCar('Forearm'), wrist = inCar('Hand'), knuckle = inCar('Finger2'), world = s.angle + psi, { out, along } = rim.at(s.angle);
+  const middle = rim.axis.clone().multiplyScalar(along).addScaledVector(rim.across, Math.cos(world) * out).addScaledVector(rim.up, Math.sin(world) * out).applyMatrix4(rim.straight);
+  const palm = wrist.clone().lerp(knuckle, 1);
+  return { far: palm.distanceTo(middle), bend: wrist.clone().sub(elbow).angleTo(knuckle.sub(wrist)) * 360 / TURN, stretched: shoulder.distanceTo(wrist) / (shoulder.distanceTo(elbow) + elbow.distanceTo(wrist)) };
+}
+
+test('every car has a seat for the driver', () => {
+  for (const id of Object.keys(CARS)) {
+    const s = seats[id];
+    assert.ok(s, `${id}: run node tools/driver/seats.mjs`);
+    assert.equal(s.ring.length, 24, id);
+    assert.ok([...s.eye, ...s.at, ...s.axis, ...s.ring.flat(), s.homes, s.turns, s.roof].every(Number.isFinite), id);
+    assert.ok(s.ring.every(([out, , r]) => out > 1 && out < 3 && r >= 0.04 && r < 0.25), `${id}: a rim of 20 to 60 cm`);
+  }
+});
+
+test('both hands hold the wheel of every car, whichever way it is turned, with arms that can do that', () => {
+  for (const [id, seat] of Object.entries(seats)) {
+    const figure = createFigure(file, kinds, { view: 'car' }), rim = rimOf(seat);
+    figure.sit(rim, seat.eye, seat);
+    for (let by = -1; by <= 1.001; by += 0.25) {
+      figure.steer(by);
+      for (const side of ['L', 'R']) {
+        const { far, bend, stretched } = holdOf(figure, rim, side, by * rim.turns), who = `${id}, ${side} at ${by}`;
+        assert.ok(far < 1.1, `${who}: the hand is ${(far * 10).toFixed(0)} cm from the rim`);
+        assert.ok(bend < 100, `${who}: the wrist is bent by ${bend.toFixed(0)} degrees`);
+        assert.ok(stretched > 0.3 && stretched <= 1.0001, `${who}: arm ${stretched.toFixed(2)}`);
+      }
+    }
+    assert.ok(figure.body.bones.every(b => [b.q.x, b.q.y, b.q.z, b.q.w, b.p.x, b.p.y, b.p.z].every(Number.isFinite)), id);
+  }
+});
+
+test('turning the wheel far, one hand always holds it while the other takes a new hold, and nothing jumps', () => {
+  const seat = seats.mustang, figure = createFigure(file, kinds, { view: 'car' }), rim = rimOf(seat), dt = 1 / 60;
+  figure.sit(rim, seat.eye, seat);
+  let by = 0, moves = 0;
+  const was = {};
+  for (let i = 0; i < 600; i++) {
+    by = 0.95 * Math.sin(i * dt * 1.3);
+    figure.steer(by, dt);
+    const busy = figure.hands.sides.filter(s => s.t < 1);
+    assert.ok(busy.length < 2, `both hands are off the wheel at ${i}`);
+    moves += busy.length;
+    for (const side of ['L', 'R']) {
+      const hand = figure.body.at(`${side} Hand`);
+      if (was[side]) assert.ok(hand.distanceTo(was[side]) < 0.75, `${side} hand jumps by ${(hand.distanceTo(was[side]) * 10).toFixed(0)} cm at ${i}`);
+      was[side] = hand.clone();
+    }
+  }
+  assert.ok(moves > 20, 'the hands take new holds');
+});
+
+test('the rim is found on any wheel, whatever way round its axis is, with parts of the column on it', () => {
+  for (const flip of [1, -1]) {
+    const wheel = new Group(), place = [1.7, 8.3, -3.7];
+    wheel.matrixAutoUpdate = false;
+    wheel.add(new Mesh(new TorusGeometry(1.75, 0.15, 12, 48).rotateY(Math.PI / 2)), new Mesh(new BoxGeometry(0.2, 0.3, 3.4)), new Mesh(new BoxGeometry(3, 0.4, 0.4).translate(1.6, 0, 0)));
+    const steer = by => wheel.matrix.makeTranslation(...place).multiply(new Matrix4().makeRotationZ(0.35)).multiply(new Matrix4().makeRotationX(by * 2.5 * flip));
+    const rim = findRim(wheel, steer, [-3.2, 11.65, -3.7]), { out, along, r } = rim.at(0.6);
+    assert.ok(Math.abs(out - 1.75) < 0.03 && Math.abs(along) < 0.03 && Math.abs(r - 0.15) < 0.03, `${out} ${along} ${r}`);
+    assert.ok(rim.axis.clone().transformDirection(rim.straight).x < -0.9, 'the axis looks to the driver');
+    assert.ok(Math.abs(Math.abs(rim.turns) - 2.5) < 0.02);
+    // a point of the rim goes where the wheel really takes it
+    const angle = 0.6 + 0.3 * rim.turns, here = new Vector3().addScaledVector(rim.across, Math.cos(0.6)).addScaledVector(rim.up, Math.sin(0.6)), there = new Vector3().addScaledVector(rim.across, Math.cos(angle)).addScaledVector(rim.up, Math.sin(angle));
+    steer(0.3);
+    assert.ok(here.transformDirection(wheel.matrix).distanceTo(there.transformDirection(rim.straight)) < 0.01);
+  }
+});
+
+test('the standing driver shows the gloves without the hands going through the chest', () => {
+  const figure = createFigure(file, kinds, { view: 'stand' });
+  for (const show of [0, 0.25, 0.5, 0.75, 1]) {
+    figure.stand(3, show);
+    const spine = figure.body.at('Spine2', new Vector3());
+    for (const side of ['L', 'R']) {
+      const hand = figure.body.at(`${side} Hand`, new Vector3());
+      assert.ok(Math.hypot(hand.x - spine.x, hand.z - spine.z) > 1.9, `${side} at ${show}`);
+      if (show === 1) assert.ok(hand.x - spine.x > 2 && hand.y > spine.y - 4, `${side} is up front`);
+    }
+  }
+});
+
+test('an outfit survives the save, and whatever is wrong in it is replaced', () => {
+  const mine = { helmet: { design: 'wings', visor: 'gold', colors: ['#112233', '#445566', '#778899'] }, suit: { design: 'sash', colors: ['#112233', '#445566', '#778899'] }, gloves: { colors: ['#112233', '#445566', '#778899'] }, shoes: { colors: ['#112233', '#445566', '#778899'] } };
+  assert.deepEqual(cleanSave({ outfit: mine }).outfit, mine);
+  assert.deepEqual(outfit(undefined), START);
+  assert.deepEqual(outfit({ helmet: { design: '../x', visor: 7, colors: ['red', null] }, suit: 'none', gloves: [] }), START);
+  assert.equal(cleanSave({ outfit: 'x' }).outfit, undefined);
+});
+
+test('every design has its picture, and what a driver costs stays small', () => {
+  const size = f => fs.statSync(at(f)).size;
+  for (const [id] of HELMETS) assert.ok(size(`helmet-${id}.webp`) < 50e3, id);
+  for (const [id] of SUITS) assert.ok(size(`suit-${id}.webp`) < 130e3, id);
+  assert.ok(size('driver.bin') + size('driver.json') < 780e3);
+  assert.equal(new Set(COLORS.map(c => c[1])).size, COLORS.length);
+  assert.equal(new Set(VISORS.map(v => v[2])).size, VISORS.length, 'the garage finds a visor by its glass');
+  const count = view => { let n = 0, draws = 0; createFigure(file, kinds, { view }).group.traverse(m => { if (m.geometry) { const g = m.geometry; n += Math.min((g.index || g.attributes.position).count, g.drawRange.count) / 3; draws++; } }); return { n, draws }; };
+  const car = count('car'), seat = count('seat'); // in this order, because they share shapes
+  assert.ok(seat.n < 24000 && seat.draws <= 6, JSON.stringify(seat));
+  assert.ok(car.n < 11000 && car.draws <= 9, JSON.stringify(car));
+});

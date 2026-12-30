@@ -7,6 +7,7 @@ import { materialsFor } from '../render/car-pictures.js';
 import { INCH } from '../render/driver-view.js';
 import { GLASS, LINEAR, PAINT, carMaterials } from '../render/materials.js';
 import { readPose } from '../render/pose.js';
+import { bringDriver } from '../driver/door.js';
 import { gearOf } from '../ui/readouts.js';
 import { MeshB } from '../world/build/mesh.js';
 import { toGeometry } from '../world/objects.js';
@@ -154,7 +155,20 @@ export function createCockpit(scene, canvas, files) {
     frame.add(solid(shapes.cab), solid(shapes.bonnet, kinds.trim), now.wheel);
     (q.open ? now.wheel : frame).add(digits.mesh);
   }
+  /** The driver's own arms at this wheel. They come a moment later, or never without a connection. */
+  let driver, seated;
+  function seatDriver() {
+    seated = undefined;
+    if (!driver || !now?.steer) return;
+    const rim = driver.findRim(now.wheel, now.steer, now.eye);
+    if (rim.points < 20) return;
+    driver.figure.sit(rim, now.eye);
+    seated = driver.figure;
+    seated.feet(driver.floorUnder(frame, seated.ankles()));
+    frame.add(seated.group);
+  }
   function clear() {
+    driver?.figure.group.removeFromParent();
     digits.mesh.removeFromParent();
     frame.traverse(m => { m.geometry?.dispose(); if (m.isInstancedMesh) m.dispose(); });
     for (const m of now?.mirrors || []) m.glass.material.dispose();
@@ -226,6 +240,7 @@ export function createCockpit(scene, canvas, files) {
       now = { model, q, own: !!inside, open: q.open, eye: inside ? inside.eye : [q.ex, q.ey, q.ez], anchor: inside ? inside.anchor : q.anchor };
       if (cabin) detailed(cabin, model.id); else if (made) { now.drawn = materialsFor(model, kinds); drawn(model, made, car.id); } else if (inside) own(model, inside, car.id); else general(q, shapes, car.id);
       if (!q.open && !cabin) hangDice(shapes); // they would hide a real car's screens
+      seatDriver();
       if (looks) kinds.dress({ ...looks, body: model.meta.parts.find(p => p.name === 'body'), size: model.meta.dims, lined: model.meta.lined });
       return now;
     },
@@ -245,6 +260,7 @@ export function createCockpit(scene, canvas, files) {
     draw(state, seen, view, { engine, mirrors, aspect }, dt) {
       time += dt;
       now.steer?.(seen.vsteer);
+      seated?.steer(seen.vsteer, dt);
       now.drawn?.into?.(frame.matrix);
       if (now.dice) swing();
       now.gauges?.show(reading(engine, state.sp * MPH, gearOf(state), now.top), dt);
@@ -252,6 +268,9 @@ export function createCockpit(scene, canvas, files) {
       if (!mirrors) for (const m of now.mirrors || []) m.glass.visible = false;
       return { far: now.own ? 2000 : 400, shaded: now.drawn?.casters && new Vector3(2.2, 6.6, 0).applyMatrix4(frame.matrix).toArray(), mirror: mirrors && now.mirrors ? mirror(view, aspect) : undefined };
     },
+    /** Puts the driver behind every wheel from now on. options: see driver/figure.js. */
+    async seat(options) { driver = await bringDriver(kinds, { ...options, view: 'seat' }); seatDriver(); return driver.figure; },
     get now() { return now; }, // for the checks
+    get driver() { return seated; },
   };
 }

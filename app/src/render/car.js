@@ -229,6 +229,7 @@ export function createCar(model, kinds, inside, shade) {
 
   return {
     group, inner, wheels, hull, shell,
+    get seeThrough() { return clear; }, // whether the windows show the inside
     get ride() { return layout?.ride || 0; }, // how much higher or lower than usual the body sits
     /** Sizes of its tyres in metres, by the wheel's number in the physics: [{ width, side, rim }]. None if it has tyres of its own, which stay stiff. */
     get tyres() {
