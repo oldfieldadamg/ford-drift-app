@@ -64,6 +64,13 @@ export function tyreOf(P) {
 export function sinks({ kc, kf, n }, load, { b, r }, firm = 1) {
   return load > 0 ? (3 * load / (b * (3 - n) * (kc / b + kf) * firm * Math.sqrt(2 * r))) ** (2 / (2 * n + 1)) : 0;
 }
+/** The load, kN, at which a tyre and the ground under it give as much together as they do now: the ground cannot bear more, however hard the tyre lands on it. had: the load that the ground gave way to so far. */
+function shared(soil, tyre, air, w, had, loose) {
+  const stiff = w.load / w.give, all = w.give + Math.min(loose, sinks(soil, had, tyre, air));
+  let lo = 0, hi = all * stiff;
+  for (let k = 0; k < 14; k++) { const l = (lo + hi) / 2; if (l / stiff + Math.min(loose, sinks(soil, l, tyre, air)) > all) hi = l; else lo = l; }
+  return lo;
+}
 /** What it takes to press a rut from this depth to that one, per metre of way: a force against the wheel. */
 export const pressing = ({ kc, kf, n }, { b }, from, to) => (to > from ? (kc + b * kf) * (to ** (n + 1) - from ** (n + 1)) / (n + 1) : 0);
 
@@ -135,15 +142,16 @@ export function soilStep(sim, c, T, dt, wheels, slopes = [0, 0], mud = false) {
     const under = (on, by) => { const x = (w.cx * on + w.cy * by) * UNIT, y = (w.cy * on - w.cx * by) * UNIT; return (groundAt(sim, T, w.x + x, w.y + y, w.on).deep - groundAt(sim, T, w.x - x, w.y - y, w.on).deep) / 2 / (on + by); };
     if (!(own.far < 2)) { own.ground = groundAt(sim, T, w.x, w.y, w.on); own.far = 0; if (mud && own.ground.soil.sticky) { own.falls = under(AHEAD, 0); own.leans = own.ground.base ? under(0, ASIDE) : 0; } }
     const { soil, deep: loose } = own.ground;
-    own.load += ((w.touches ? w.load : 0) - own.load) * Math.min(1, EASE * dt);
     const soft = mud && soil.sticky && loose > 0, air = c.low ? firmer((c.crawl?.truck || CRAWLERS[c.car.id]).tyre, c.low.psi, soil.flat) : 1, rolls = Math.abs(w.vx * w.cx + w.vy * w.cy);
+    const bears = w.touches ? (w.give > 0.002 && loose > 0 && !soft && !soil.snow ? shared(soil, tyre, air, w, own.load, loose) : w.load) : 0;
+    own.load += (bears - own.load) * Math.min(1, EASE * dt);
     if (soft) own.rides = (own.rides ?? 0) + (rides(soil, tyre, own.load, rolls, air, loose) - (own.rides ?? 0)) * Math.min(1, EASE * dt);
     const kpa = (c.low?.psi || 35) * 6.895, fresh = soil.snow ? sinksIn(loose, kpa, soil.fresh) : Math.min(loose, soft ? own.rides : sinks(soil, own.load, tyre, air)), along = w.turn - (w.vx * w.cx + w.vy * w.cy), across = w.vx * w.cy - w.vy * w.cx, slip = Math.hypot(along, across), v = Math.hypot(w.vx, w.vy);
     const floor = loose && (soil.wet || soil.snow ? loose : Math.min(Math.max(loose, ROAD + SCRAPE), tyre.clear)), left = clamp((floor - own.deep) / 0.02, 0, 1); // nothing loose left, or the car sits on its belly
     const thrown = w.touches ? tyre.b * Math.min(tyre.lug, floor) * tyre.hollow * LOOSE_TREAD * slip * left : 0; // m3 a second
     const n = Math.max(1, Math.ceil(far / (0.3 * UNIT)));
     const press = w.touches && loose > 0 && { back: along >= 0 ? -1 : 1, soil: NUMBERS.indexOf(soil), long: own.long, random: S.scatter };
-    const got = w.beside && (lift(S.map, own), loose > 0 ? sideways(own, w, -across, v) : undefined); // earth that it shoves along sideways: plough.js
+    const got = w.beside && (lift(S.map, own), loose > 0 ? sideways(own, w, -across, v, dt) : undefined); // earth that it shoves along sideways: plough.js
     if (press) press.got = got;
     let on;
     for (let k = 1; k <= n; k++) { on = stand(S.map, tyre, w.x - dx * (1 - k / n), w.y - dy * (1 - k / n), w.cx, w.cy, fresh, thrown * dt / n, floor, press); own.loose ||= on.moved; }
