@@ -2,12 +2,12 @@
 import { MeshoptSimplifier } from 'three/addons/libs/meshopt_simplifier.module.js';
 import { GLASS, LIGHT, PAINT, TAIL } from '../detailed-car.mjs';
 
-const MOVE = 1.6, SMALL = 4; // nothing moves further than this, even if more triangles are left then; loose pieces smaller than so many times the error go
+const SMALL = 4; // loose pieces smaller than so many times the error go
 const CARE = { [PAINT]: 1, [GLASS]: 0.5, [LIGHT]: 0.4, [TAIL]: 0.4 }; // panes and lamps keep their shape for longer, trim goes first
 const CREASE = Math.cos(38 * Math.PI / 180);
 
-/** part: as from readPart(). most: triangles. Returns the same form. */
-export function less(part, most) {
+/** part: as from readPart(). most: triangles. MOVE: nothing moves further than this, even if more triangles are left then. Returns the same form. */
+export function less(part, most, MOVE = 1.6) {
   const { pos, idx, mat, col, sc, c } = part, looks = new Map();
   for (let t = 0; t < idx.length; t += 3) {
     const i = idx[t], key = [mat[i], ...col.subarray(i * 3, i * 3 + 3)].join();

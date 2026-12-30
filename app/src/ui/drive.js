@@ -1,6 +1,6 @@
 // The DRIVE page of one side, on-road or off-road: race type first, then its tracks and options, then the weather.
 import cards from '../../data/track-cards.json';
-import { CARS, modesFor } from '../core/choose.js';
+import { CARS, HOME, modesFor } from '../core/choose.js';
 import { TYPES, carFits, listedFor, sideOf, tidy, typeName, typeOf, withTrack, withType } from '../core/sides.js';
 import { lapTime, stageTime } from '../core/format.js';
 import { ownCards } from '../core/track-card.js';
@@ -70,7 +70,7 @@ export function listTracks({ now, view, save, garage, tracks }) {
     race: id => cards[id].tags.includes('race'), drift: id => cards[id].tags.includes('drift'), mine: id => cards[id].own,
   }[view.filter] || (() => true);
   const type = typeOf(now, own), side = sideOf(now.track, own), list = Object.keys(cards).filter(id => (cards[id].broken || listedFor(id, type, side, own)) && fits(id) && (!q || `${cards[id].name} ${cards[id].desc}`.toLowerCase().includes(q)));
-  const by = { name: id => cards[id].name.toLowerCase(), best: id => -(save.best?.[`${car}|${id}`] || 0), recent: id => (recent.includes(id) ? recent.indexOf(id) : 99), len: id => cards[id].metres || 0, def: id => (type === 'practice' && made.includes(id) ? -1 : 0) }[view.sort] || (() => 0);
+  const by = { name: id => cards[id].name.toLowerCase(), best: id => -(save.best?.[`${car}|${id}`] || 0), recent: id => (recent.includes(id) ? recent.indexOf(id) : 99), len: id => cards[id].metres || 0, def: id => ((type === 'practice' && made.includes(id)) || (type === 'drift' && id === HOME) ? -1 : 0) }[view.sort] || (() => 0);
   const compare = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
   return list.sort((a, b) => (view.sort === 'recent' || view.filter === 'recent' ? 0 : fav(b) - fav(a)) || compare(view.filter === 'recent' ? recent.indexOf(a) : by(a), view.filter === 'recent' ? recent.indexOf(b) : by(b)));
 }

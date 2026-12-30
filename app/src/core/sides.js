@@ -2,15 +2,15 @@
 // A choice is { car, track, mode, practice }: mode is what the physics drive (choose.js), practice means without a clock. What the player picks from are the few game types below.
 import { CRAWLERS } from '../physics/crawler.js';
 import { ENDLESS, isEndless } from '../physics/endless-door.js';
-import { CARS, CRUISES, ONLY_LOW, TRACKS, choose, isDirt, modesFor, namesRun } from './choose.js';
+import { CARS, CRUISES, HOME, ONLY_LOW, TRACKS, choose, isDirt, modesFor, namesRun } from './choose.js';
 
 /** { side: its name } */
 export const SIDES = { on: 'On-road', off: 'Off-road' };
 /** The game types of each side. Tandem and the Drag Strip are options of Drift and Race. A cruise is a drive along a real street. */
 export const TYPES = { on: { drift: 'Drift', race: 'Race', ta: 'Time trial', cruise: 'Cruise', practice: 'Practice' }, off: { race: 'Race', roam: 'Free roam', practice: 'Practice' } };
-const FIRST = { on: { car: 'mustang', track: 'fair' }, off: { car: 'ford_bronco_4dr_2022', track: 'park' } };
+const FIRST = { on: { car: 'mustang', track: HOME }, off: { car: 'ford_bronco_4dr_2022', track: 'park' } };
 const PADS = ['skid', 'motorlandsp'], GROUNDS = ['dirttest', 'proving']; // made to try things out: there is never a clock
-const STARTS = { practice: { on: 'skid', off: 'dirttest' }, roam: { off: 'park' } }; // the first track of a type, where nothing was driven yet
+const STARTS = { drift: { on: HOME }, practice: { on: 'skid', off: 'dirttest' }, roam: { off: 'park' } }; // the first track of a type, where nothing was driven yet
 
 export const sideOf = (track, own) => (isDirt(track, own) ? 'off' : 'on');
 /** What the player calls the game type of a choice: { track, mode, practice }. */
@@ -98,6 +98,14 @@ export function newTypes(save) {
   if (gm && gm.practice === undefined) gm.practice = (gm.mode === 'drift' && opts?.time === 0) || (gm.mode === 'ta' && gm.taLaps === 0);
   if (opts?.time === 0) opts.time = opts.timePrev > 0 ? opts.timePrev : 90;
   if (gm?.taLaps === 0) gm.taLaps = 3;
+}
+/** Whoever drifts finds the home track of Drift picked, once, also with a save from before there was one. Changes the save. */
+export function newHome(save) {
+  if (!save || save.home === HOME) return;
+  save.home = HOME;
+  const own = save.custom || {}, drifts = (track, mode, practice) => !!track && typeOf({ track, mode, practice }, own) === 'drift', on = save.sides?.on;
+  if (drifts(save.track, save.gm?.mode, save.gm?.practice)) save.track = HOME;
+  if (on && drifts(on.track, on.mode, on.practice)) save.sides = { ...save.sides, on: { ...on, track: HOME } };
 }
 /** What is picked when the page opens, see choose(). A page address decides everything; a save gets a car, a track and a game type of one side, also if it is from before there were sides. */
 export function opening(search, save, saved) {

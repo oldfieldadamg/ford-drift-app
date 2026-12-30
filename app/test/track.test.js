@@ -15,7 +15,7 @@ const close = (a, b, by = 1e-6) => a.forEach((v, i) => assert.ok(Math.abs(v - b[
 
 test('the page address picks the track, and nonsense falls back', () => {
   const day = { sky: 'clear', tod: 'day' };
-  assert.deepEqual(choose('', undefined), { car: 'mustang', track: 'fair', mode: 'drift', weather: day });
+  assert.deepEqual(choose('', undefined), { car: 'mustang', track: 'motorland', mode: 'drift', weather: day });
   assert.deepEqual(choose('?track=nope&mode=fly&sky=lava&tod=', undefined), { car: 'mustang', track: 'skid', mode: 'drift', weather: day });
   assert.deepEqual(choose('?track=__proto__', { wx: { sky: 'toString' } }), { car: 'mustang', track: 'skid', mode: 'drift', weather: day });
   assert.deepEqual(choose('?track=haruna&mode=ta&sky=rain&tod=night', undefined), { car: 'mustang', track: 'haruna', mode: 'ta', weather: { sky: 'rain', tod: 'night' } });
@@ -27,7 +27,7 @@ test('the page address picks the track, and nonsense falls back', () => {
 test('without an address, what was driven last comes back', () => {
   const save = { car: 'ford_gt_2017', track: 'depot', gm: { mode: 'drift', tandem: true }, wx: { sky: 'rain', tod: 'dusk' } };
   assert.deepEqual(choose('', save), { car: 'ford_gt_2017', track: 'depot', mode: 'tandem', weather: { sky: 'rain', tod: 'dusk' } });
-  assert.deepEqual(choose('?fps', { ...save, track: 'custom:1', car: 'gone', gm: { mode: 'race' } }), { car: 'mustang', track: 'fair', mode: 'race', weather: save.wx });
+  assert.deepEqual(choose('?fps', { ...save, track: 'custom:1', car: 'gone', gm: { mode: 'race' } }), { car: 'mustang', track: 'motorland', mode: 'race', weather: save.wx });
   assert.equal(namesRun('?fps&sky=rain'), false);
   assert.equal(namesRun('?car=mustang'), true);
 });

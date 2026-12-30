@@ -102,7 +102,7 @@ const small = new Map();
 let trafficFile = () => undefined; // of the cars that only drive in a town, core/traffic-files.js
 const meetCars = () => import('./traffic-files.js').then(files => { ({ trafficFile } = files); }); // where some of them are parked
 const meetTown = () => Promise.all([import('./traffic-files.js'), import('../modes/traffic.js')]).then(([files, traffic]) => { ({ trafficFile } = files); openTraffic(traffic); });
-const loadSkin = id => import('../render/skins.js').then(m => m.loadSkins(isPhone(window))).then(skinOf => skinOf(id)).catch(e => console.info('Without its skin:', id, e));
+const loadSkin = (id, lot) => import('../render/skins.js').then(m => m.loadSkins(isPhone(window), lot)).then(skinOf => skinOf(id)).catch(e => console.info('Without its skin:', id, e));
 /** The small copy of a car, see simple-model.js. model: the full one of a car the player made; it is simplified here. */
 export function loadSmall(id, model) {
   if (!model && small.has(id)) return small.get(id);
@@ -110,6 +110,15 @@ export function loadSmall(id, model) {
   const job = model ? Promise.all([import('three/addons/libs/meshopt_simplifier.module.js'), import('./simple-model.js')]).then(([{ MeshoptSimplifier: s }, { simpleModel }]) => s.ready.then(() => simpleModel(model, s)))
     : Promise.all([meta(), bin().then(bytes), trafficFile(id) && loadSkin(id)]).then(([meta, buffer, skin]) => ({ meta, buffer, skin }));
   if (!model) { small.set(id, job); job.catch(() => small.delete(id)); }
+  return job;
+}
+
+/** The same for a full parking lot, see lot-files.js. A car that has nothing there comes as it races. */
+export function loadForLot(id) {
+  const key = `lot ${id}`;
+  if (small.has(key)) return small.get(key);
+  const job = import('./lot-files.js').then(({ lotFile }) => { const [meta, bin] = lotFile(id) || []; return meta ? Promise.all([meta(), bin().then(bytes), loadSkin(id, true)]).then(([meta, buffer, skin]) => ({ meta, buffer, skin })) : loadSmall(id); });
+  small.set(key, job); job.catch(() => small.delete(key));
   return job;
 }
 
