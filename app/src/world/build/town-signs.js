@@ -23,4 +23,12 @@ export const PAINTERS = {
   adsun: ad('#f3b23a', '#7a1f1a', '#3a2416', (g, x, y, w) => { for (let k = 0; k < 5; k++) fill(g, k % 2 ? '#e5582b' : '#c93a22', x + w - 130 + k * 26, y + 14 + k * 9, 24, 100 - k * 9); }),
   adwhite: ad('#f1f1ec', '#1b3f7a', '#444', (g, x, y, w) => { ring(g, '#1a1b1d', 17, x + w - 78, y + 64, 40); ring(g, '#9aa0a6', 6, x + w - 78, y + 64, 27); for (let k = 0; k < 5; k++) lines(g, '#9aa0a6', 6, [x + w - 78, y + 64], [x + w - 78 + 27 * Math.cos(k * 1.257), y + 64 + 27 * Math.sin(k * 1.257)]); }),
   adred: ad('#a81f24', '#fff', '#ffe3a6', (g, x, y, w) => { shape(g, '#fff', [x + w - 128, y + 82], [x + w - 116, y + 60], [x + w - 92, y + 56], [x + w - 76, y + 40], [x + w - 48, y + 40], [x + w - 34, y + 58], [x + w - 16, y + 62], [x + w - 14, y + 82]); for (const u of [102, 40]) { g.fillStyle = '#1a1b1d'; g.beginPath(); g.arc(x + w - u, y + 84, 13, 0, 7); g.fill(); } }),
+  // MotorLand SP (build/motorland.js)
+  mlsign: { of: 1, draw(g, x, y, w, h, [name, line]) { fill(g, '#e9e9e4', x, y, w, h); fill(g, '#b5202a', x, y + 88, w, 40); shape(g, '#15161a', [x, y], [x + 92, y], [x + 60, y + 88], [x, y + 88]); g.save(); g.transform(1, 0, -0.16, 1, 10, 0); say(g, '#15161a', 62, name, x + w / 2 + 48, y + 46, 380, 900); g.restore(); say(g, PAPER, 28, line, x + w / 2, y + 109, 460); } },
+  mllap: { of: 1, draw(g, x, y, w, h, [row, time]) { // a line of the lap board: segments that are off can still be seen
+    const SEG = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgedc', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg', L: 'fed', A: 'abcefg', S: 'afgcd', t: 'fged' }, at = { a: [0, 0, 1, 0], b: [1, 0, 1, 1], c: [1, 1, 1, 2], d: [0, 2, 1, 2], e: [0, 1, 0, 2], f: [0, 0, 0, 1], g: [0, 1, 1, 1] };
+    fill(g, '#17100f', x, y, w, h); say(g, '#e2c21e', 74, row, x + 46, y + 68, 60, 900); g.lineCap = 'round'; let k = 0;
+    for (const c of time.replace('.', '').padStart(6, ' ')) { const on = SEG[c] || '', u = x + 104 + k++ * 67; for (const [s, [a, b, p, q]] of Object.entries(at)) lines(g, on.includes(s) ? '#ff2338' : '#4a1512', 9, [u + a * 36 - b * 4, y + 24 + b * 40], [u + p * 36 - q * 4, y + 24 + q * 40]); }
+    g.lineCap = 'butt'; if (time.includes('.')) { g.fillStyle = '#ff2338'; g.beginPath(); g.arc(x + 104 + 3 * 67 - 18, y + 104, 6, 0, 7); g.fill(); }
+  } },
 };

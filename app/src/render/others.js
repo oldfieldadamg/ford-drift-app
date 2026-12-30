@@ -73,12 +73,12 @@ export function createOthers() {
   }
   return {
     group,
-    /** models: { [car id]: small copy }, count: the most cars at once. many: so many stand there that each gets a simpler shape for far away. */
+    /** models: { [car id]: small copy }, count: the most cars at once. many: so many stand there that each gets a simpler shape for far away; or what makes that shape. */
     build(models, count, many) {
       clear();
       const ids = Object.keys(models);
       if (!ids.length || !count) return;
-      const all = ids.map(id => { const g = smallGeometry(models[id]), cast = g.tiny || g.far; if (many) g.tiny ||= farther(g.far); return [id, g, cast]; }), list = all.flatMap(([, g]) => Object.values(g));
+      const all = ids.map(id => { const g = smallGeometry(models[id]), cast = g.tiny || g.far; if (many) g.tiny ||= (many === true ? farther : many)(g.far); return [id, g, cast]; }), list = all.flatMap(([, g]) => Object.values(g));
       const make = (size, geometries, look) => {
         const sum = f => geometries.reduce((n, g) => n + f(g), 0), b = new BatchedMesh(size, sum(g => g.getAttribute('position').count), sum(g => g.getIndex().count), look);
         b.sortObjects = false;

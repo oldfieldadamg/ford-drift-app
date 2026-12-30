@@ -1,1 +1,0 @@
-var e=new URL(`snow-C0lepnCi.webp`,import.meta.url).href;export{e as default};

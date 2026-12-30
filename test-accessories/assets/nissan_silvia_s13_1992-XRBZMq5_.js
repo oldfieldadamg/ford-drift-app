@@ -1,1 +1,0 @@
-var e=new URL(`nissan_silvia_s13_1992-Od-c9n_x.webp`,import.meta.url).href;export{e as default};

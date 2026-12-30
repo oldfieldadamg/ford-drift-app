@@ -4,7 +4,7 @@
   python3 tools/survey/motorland.py --raw=folder    the folder with the tiles; without them it fetches them first
 
 The edges of the asphalt and the lap are in motorland-shape.json, in game units: found by colour on the photo (45 cm to a pixel), then smoothed; the paddock's edge under the parked cars is drawn by hand.
-Heights are measured, never drawn. Sources: GSI Tiles (dem1a_png, dem_png, seamlessphoto), processed. What stands there (venue) comes from motorland-site.*.
+Heights are measured, never drawn. Sources: GSI Tiles (dem1a_png, dem_png, seamlessphoto), processed. What stands there (venue) is in motorland-site.json, traced by hand on the same photo.
 """
 import base64, json, math, os, sys, urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -69,7 +69,13 @@ course = Polygon(px(S['outer']), [px(i) for i in S['islands']]).buffer(0); asser
 X0, Y0, NX, NY = round(AT[0]) - 16, round(AT[1]) - 16, SIZE[0] + 32, SIZE[1] + 32
 gx, gy = mesh(X0 + 0.5, Y0 + 0.5, 1, NX, NY)
 off = distance(as_points(gx, gy), course.boundary) * np.where(contains_xy(course, gx, gy), -1, 1) # pixels from the edge of the asphalt
-raw = H[Y0:Y0 + NY, X0:X0 + NX]; assert not bad[Y0:Y0 + NY, X0:X0 + NX].any()
+site = json.load(open(os.path.join(HERE, 'motorland-site.json'))); SITE = site['site']
+raw = H[Y0:Y0 + NY, X0:X0 + NX].astype(float)
+for q in [SITE['building']['at'], SITE['huts']['workshop'], SITE['huts']['grey']]: # around buildings the scan still has up to a metre of their feet: the ground there runs straight from one side to the other
+    foot = distance(as_points(gx, gy), Polygon(px(q))) < 3.6 / MPP; a, b = np.nonzero(foot); w = (slice(a.min() - 2, a.max() + 3), slice(b.min() - 2, b.max() + 3)); part, hole = raw[w].copy(), foot[w]; part[hole] = part[~hole].mean()
+    for _ in range(3000): part[hole] = ((np.roll(part, 1, 0) + np.roll(part, -1, 0) + np.roll(part, 1, 1) + np.roll(part, -1, 1)) / 4)[hole]
+    raw[w] = part
+assert not bad[Y0:Y0 + NY, X0:X0 + NX].any()
 LOW = math.floor(raw[off < 0].min()) - 1.0      # metres above the sea: height 0 in the game
 # Asphalt is laid smooth, and the scanner's noise would shake the car like cobblestones: evened out over about 3 m, and smaller shapes come back only where they stand out from the noise (as in ebisu-minami.py).
 inside = (off < 0).astype(float)
@@ -87,19 +93,35 @@ wide = sample(gaussian_filter(H, 3), *mesh(8, 8, WG, WN, WN))
 FG, FN = 128, 150; gx2, gy2 = mesh(AT[0] + 155 - FG * 75, AT[1] + 165 - FG * 75, FG, FN, FN)
 far = sample(gaussian_filter(F, 3), (TX * 256 + gx2) * k13 - fx0 * 256, (TY * 256 + gy2) * k13 - fy0 * 256)
 
-# What grows there, from the photo: 0 meadow, 1 to 8 how much forest, 9 road or bare ground. Dead grass is tan, asphalt grey, trees dark or green
-def cover_of(photo, x, y, soft):
-    p = photo.astype(float); s = [gaussian_filter(p[..., c], soft) for c in range(3)]; light = (s[0] + s[1] + s[2]) / 3; warm = s[0] - s[2]; green = s[1] - (s[0] + s[2]) / 2; rough = gaussian_filter(np.abs(p.mean(2) - gaussian_filter(p.mean(2), 1.5)), soft * 2)
-    v = np.clip((118 - light) / 5 + (rough - 5) * 0.6, 0, 8); v = np.where((warm < 5) & (green < 5) & (light > 95) & (rough < 6), 9, v)
+# What grows there, from the photo: 0 dry meadow, 1 to 8 how much broadleaf forest, 9 road or bare ground, 10 to 17 how much planted cedar, 18 ploughed earth, 19 green field, 20 sand and gravel. The photo is from early spring: broadleaf trees are grey, cedars dark and bluish.
+def cover_of(x, y):
+    p = photo.astype(float); s = [gaussian_filter(p[..., c], 2) for c in range(3)]; light = (s[0] + s[1] + s[2]) / 3; warm = s[0] - s[2]; green = s[1] - (s[0] + s[2]) / 2; rough = gaussian_filter(np.abs(p.mean(2) - gaussian_filter(p.mean(2), 1.5)), 4)
+    much = np.clip((122 - light) / 5 + (rough - 4) * 0.8, 0, 8).round(); v = np.where((much > 0) & (light < 80) & (warm < -1.5), 9 + much, much)
+    v = np.where((green < -1) & (rough < 4.2) & (light < 135), 18, v); v = np.where((green > 7) & (rough < 3.4) & (light > 84), 19, v); v = np.where((light > 146) & (rough < 5.5), 20, v)
+    v = np.where((warm < 8) & (green < 4) & (light > 112) & (light < 146) & (rough < 5), 9, v)
     return sample(v, x, y, 0).round().astype(np.uint8)
-cx, cy = mesh(4, 4, 8, 287, 287); cover = cover_of(photo, (TX * 256 + cx) / 2 - px0 * 256, (TY * 256 + cy) / 2 - py0 * 256, 1.5)
-bx, by = mesh(X0 + 1, Y0 + 1, 2, NX // 2, NY // 2); beside = cover_of(close, (TX * 256 + bx) * 2 - cx0 * 256, (TY * 256 + by) * 2 - cy0 * 256, 3)
+cx, cy = mesh(4, 4, 8, 287, 287); cover = cover_of((TX * 256 + cx) / 2 - px0 * 256, (TY * 256 + cy) / 2 - py0 * 256)
+pit = ((cx - AT[0]) * U > -150) & ((cx - AT[0]) * U < 5000) & ((cy - AT[1]) * U > -3700) & ((cy - AT[1]) * U < -100); patchy = gaussian_filter(np.random.default_rng(7).random(cover.shape), 4)
+cover = np.where(pit & np.isin(cover, [0, 1, 2, 3, 4, 9, 18, 19, 20]), np.where(patchy > np.median(patchy), 17, 8), cover).astype(np.uint8) # the sand pit north of the course is newer than the circuit's own drone photo, which shows forest there: so does the game
+bx, by = mesh(X0 + 1, Y0 + 1, 2, NX // 2, NY // 2); beside = cover_of((TX * 256 + bx) / 2 - px0 * 256, (TY * 256 + by) / 2 - py0 * 256)
+clear = Polygon(px(SITE['clearing'])); woods = distance(as_points(bx, by), clear.boundary) * np.where(contains_xy(clear, bx, by), -1, 1) # no trees inside the line drawn by hand; outside the forest is closed at its rim
+beside = np.where(woods < 0, 0, beside); shut = np.isin(beside, [0, 1, 2, 3, 9, 18, 19, 20]) & (woods > 0) & (woods < 26) & (by < AT[1] + 290) & (bx > AT[0] - 5); beside = np.where(shut, 6, beside).astype(np.uint8)
+# How light the asphalt and how dry the meadow is on the photo: 4 bits each, 1.8 m apart. Dark is rubber, light is dust. Parked cars and their shade are left out.
+def tone_of():
+    p = close.astype(float); s = [gaussian_filter(p[..., c], 1.6) for c in range(3)]; light = (s[0] + s[1] + s[2]) / 3; at = lambda a: sample(a, (TX * 256 + bx) * 2 - cx0 * 256, (TY * 256 + by) * 2 - cy0 * 256)
+    v, dry = at(light), at(s[0] - s[2]) + at(light) * 0.35; edge = sample(off, bx - X0, by - Y0); hidden = np.zeros(v.shape, bool)
+    for x, z, *_ in SITE['cars'] + [SITE['box']]: q = px([(x, z)])[0]; hidden |= (np.abs(bx - q[0]) < 4.4) & (np.abs(by - q[1]) < 3)
+    for q in [SITE['building']['at'], *(h for k, h in SITE['huts'].items() if k != 'view'), *SITE['slabs']]: hidden |= distance(as_points(bx, by), Polygon(px(q))) < 3.4
+    spread = lambda a, ok, by: gaussian_filter(a[tuple(distance_transform_edt(~ok, return_distances=False, return_indices=True))], by)
+    road, land = spread(v, (edge < -1.2) & ~hidden, 0.5), spread(dry, (edge > 1) & ~hidden & (woods < 2), 0.6); mid = np.median(v[(edge < -1.2) & ~hidden]); meadow = np.percentile(dry[(edge > 1) & ~hidden & (woods < 0)], [4, 96])
+    print(f'asphalt on the photo: {mid:.0f} of 255 in the middle, {np.percentile(v[(edge < -1.2) & ~hidden], [2, 98]).round()}; meadow {meadow.round()}')
+    return (np.where(edge > 3, 8, np.clip((road / mid - 0.6) / 0.05, 0, 15).round()) * 16 + np.where((edge < -3) | (woods > 3), 8, np.clip((land - meadow[0]) / (meadow[1] - meadow[0]) * 15, 0, 15).round())).astype(np.uint8)
+tone = tone_of()
 
 lap = np.array(S['lap']); length = np.hypot(*np.diff(np.vstack([lap, lap[:1]]), axis=0).T).sum() / METRE
 up = sample(fine, lap[:, 0] / U + AT[0] - X0, lap[:, 1] / U + AT[1] - Y0); step = max(1, round(len(lap) / (length * METRE / 40)))
 room = [min(course.boundary.distance(LineString([p, p])), 99) * MPP for p in px(lap)]
 print(f'lap {length:.0f} m, the middle is {min(room):.1f} to {max(room):.1f} m from the edge; heights on it {up.min():.1f} to {up.max():.1f} m, base {LOW}')
-site = os.path.join(HERE, 'motorland-site.json'); venue = json.load(open(site)) if os.path.exists(site) else dict(green=[], white=[], kerbs=[], walls=[], stands=[], buildings=[], open=[])
 def grid(x0, y0, G, h, step):
     d = np.round((h - LOW) * METRE / step); assert np.abs(d).max() < 32767, np.abs(d).max()
     return dict(x0=round((x0 - AT[0]) * U, 3), z0=round((y0 - AT[1]) * U, 3), G=round(G * U, 6), nx=h.shape[1], nz=h.shape[0], step=step, d=pack(d, '<i2'))
@@ -111,12 +133,13 @@ track = dict(
   survey=dict(fine=grid(X0 + 0.5, Y0 + 0.5, 1, fine, 0.02), wide=grid(8, 8, WG, wide, 0.2), far=grid(gx2[0, 0], gy2[0, 0], FG, far, 0.5),
     edge=dict(x0=round((X0 + 0.5 - AT[0]) * U, 3), z0=round((Y0 + 0.5 - AT[1]) * U, 3), G=round(U, 6), nx=NX, nz=NY, d=pack(np.clip(np.round(off * MPP * 10), -127, 127), 'i1')),
     cover=dict(x0=round((4 - AT[0]) * U, 1), z0=round((4 - AT[1]) * U, 1), G=round(8 * U, 5), nx=287, nz=287, d=pack(cover, 'u1')),
-    beside=dict(x0=round((X0 + 1 - AT[0]) * U, 1), z0=round((Y0 + 1 - AT[1]) * U, 1), G=round(2 * U, 5), nx=NX // 2, nz=NY // 2, d=pack(beside, 'u1'))),
-  venue=dict(islands=S['islands'], **venue))
+    beside=dict(x0=round((X0 + 1 - AT[0]) * U, 1), z0=round((Y0 + 1 - AT[1]) * U, 1), G=round(2 * U, 5), nx=NX // 2, nz=NY // 2, d=pack(beside, 'u1')),
+    tone=pack(tone, 'u1')), # on the points of beside
+  venue=dict(islands=S['islands'], **site))
 out = os.path.join(HERE, '../../app/data/tracks/survey-motorland.json')
 with open(out, 'w') as f: json.dump(track, f, separators=(',', ':'), ensure_ascii=False); f.write('\n')
 print(os.path.getsize(out) // 1024, 'KB')
 if '--look' in sys.argv:
   k = np.linspace(0, len(lap), 27)[:-1].astype(int); print('heights along the lap:', [round(float(v), 1) for v in up[k]])
   g = np.clip((np.where(off < 0, smooth, raw) - LOW) / (np.percentile(raw, 98) - LOW), 0, 1) * 255
-  Image.fromarray(np.hstack([g.astype(np.uint8), np.repeat(np.repeat(beside, 2, 0), 2, 1)[:NY, :NX] * 28])).resize((NX * 6, NY * 3), 0).save('/tmp/motorland.png')
+  Image.fromarray(np.hstack([g.astype(np.uint8), np.repeat(np.repeat(beside, 2, 0), 2, 1)[:NY, :NX] * 12])).resize((NX * 6, NY * 3), 0).save('/tmp/motorland.png')
