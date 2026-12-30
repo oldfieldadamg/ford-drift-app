@@ -1,6 +1,7 @@
 // The look of everything that is not a car: asphalt, grass, walls, windows, leaves, wet roads, headlight beams. The patterns come from one small picture, see grain.js.
 import { DoubleSide, MeshLambertMaterial, MeshStandardMaterial, ShaderChunk, Vector2, Vector3, Vector4 } from 'three';
 import { STEP } from './build/chunks.js';
+import { AIR, AIR_HEAD } from './air.js';
 import { CANOPY, CANOPY_HEAD, throughCanopy } from './canopy.js';
 import { CROWN } from './crown.js';
 import { grain } from './grain.js';
@@ -29,7 +30,7 @@ float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 // 1 on a line of this width at every whole number of v; fades out where the lines get too fine to draw
 float lines(float v, float width) { float w = fwidth(v), d = abs(fract(v - 0.5) - 0.5); return (1.0 - smoothstep(width, width + w * 1.5, d)) * (1.0 - smoothstep(0.25, 0.6, w)); }
 float dots() { return fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5); }
-${CANOPY_HEAD}`;
+${CANOPY_HEAD}${AIR_HEAD}`;
 // What moves: spectators, see person-shader.js; trees sway; flag cloth ripples from its pole.
 const MOVE = `#include <begin_vertex>
 vFlash = 0.0;
@@ -244,9 +245,9 @@ if (is(2.0) || is(6.0)) outgoingLight = diffuseColor.rgb * (is(2.0) ? 1.36 : 1.0
 /** Far away everything fades into the haze, which is brighter and warmer towards the sun. In the forest it is thicker. */
 const HAZE = `
 #ifdef USE_FOG
-float hazy = 1.0 - exp(-fogDensity * fogDensity * vFogDepth * vFogDepth - uWoods * vFogDepth * 0.00013); vec3 haze = fogColor;
+float hazy = 1.0 - exp(-fogDensity * fogDensity * vFogDepth * vFogDepth - uWoods * vFogDepth * 0.00013 - (uMist.x > 0.0 ? mistOver(vPlace) * (0.45 + 1.1 * textureLod(uGrain, mix(vPlace.xz, cameraPosition.xz, 0.4) / 7000.0 + uMist.w, 0.0).r) : 0.0)); vec3 haze = fogColor;
 #if NUM_DIR_LIGHTS > 0
-float sunwards = max(dot(-normalize(vViewPosition), directionalLights[0].direction), 0.0); haze += directionalLights[0].color * (0.03 * sunwards * sunwards + 0.08 * pow(sunwards, 8.0)) * (1.0 - uNight);
+float sunwards = max(dot(-normalize(vViewPosition), directionalLights[0].direction), 0.0); haze += directionalLights[0].color * (0.03 * sunwards * sunwards + 0.08 * pow(sunwards, 8.0)) * (1.0 - uNight) + uMistSun * pow(sunwards, 5.0);
 #endif
 gl_FragColor.rgb = mix(gl_FragColor.rgb, haze, hazy);
 #endif
@@ -272,7 +273,7 @@ export function createSurfaces({ cabin } = {}) {
   const uniforms = {
     uSkyLight: { value: new Vector3() }, uGroundLight: { value: new Vector3() }, uWet: { value: 0 },
     uBar: { value: 0 }, uLamp: { value: 0 }, uLampAt: { value: new Vector3() }, uLampTo: { value: new Vector3(1, 0, 0) },
-    uCar: { value: new Vector3() }, uSeeCar: { value: 0 }, uTime: { value: 0 }, uMood: { value: 0 }, uPace: { value: 0 }, uRise: { value: 0 }, uGrain: { value: grain() }, uNight: { value: 0 }, uDetail: { value: 1 }, uPhoto: photos.photo, uPhotos: photos.share, uTile: photos.tiles, uSnowFrom: photos.snowFrom, uSnowTo: photos.snowTo, uBrake: { value: 0 }, uBody: { value: new Vector2(26, 11) }, uTowed: { value: new Vector2() }, uTail: { value: new Vector4(0, 0, 1, 0) }, ...CANOPY, ...WET, ...(cabin && { uWoods: { value: 0 }, uMirror: { value: 0 } }),
+    uCar: { value: new Vector3() }, uSeeCar: { value: 0 }, uTime: { value: 0 }, uMood: { value: 0 }, uPace: { value: 0 }, uRise: { value: 0 }, uGrain: { value: grain() }, uNight: { value: 0 }, uDetail: { value: 1 }, uPhoto: photos.photo, uPhotos: photos.share, uTile: photos.tiles, uSnowFrom: photos.snowFrom, uSnowTo: photos.snowTo, uBrake: { value: 0 }, uBody: { value: new Vector2(26, 11) }, uTowed: { value: new Vector2() }, uTail: { value: new Vector4(0, 0, 1, 0) }, ...CANOPY, ...AIR, ...WET, ...(cabin && { uWoods: { value: 0 }, uMirror: { value: 0 }, uCloudAt: { value: new Vector4() }, uMist: { value: new Vector4() } }),
   };
   const hollow = { uSoft: { value: null }, uTopShape: { value: null }, uTopLook: { value: null }, uSoftAt: { value: new Vector3() }, uTopAt: { value: new Vector3() }, uTopPlane: { value: new Vector3() }, uEarths: { value: Array.from({ length: 11 }, () => new Vector4()) } };
   const mouths = { uMouthAt: { value: [new Vector4(), new Vector4()] }, uMouthIn: { value: [new Vector4(), new Vector4()] } }, deep = { value: 0 };
@@ -301,7 +302,7 @@ vPlace = (modelMatrix * place).xyz;`);
         .replace('#include <normal_fragment_begin>', NORMAL)
         .replace('#include <opaque_fragment>', LIGHT + '#include <opaque_fragment>');
       shader.fragmentShader = shader.fragmentShader.replace('#include <fog_fragment>', WET_LOOK + HAZE);
-      throughCanopy(shader, ShaderChunk.lights_fragment_begin, 'sunThrough(vPlace, 0.0, vViewPosition.z < 900.0)');
+      throughCanopy(shader, ShaderChunk.lights_fragment_begin, 'sunThrough(vPlace, 0.0, vViewPosition.z < 900.0) * underClouds(vPlace)');
     };
     if (ruts) {
       const before = m.onBeforeCompile;
@@ -354,7 +355,7 @@ vPlace = (modelMatrix * place).xyz;`);
         .replace('#include <color_fragment>', TREE_LOOK)
         .replace('#include <normal_fragment_begin>', TREE_NORMAL).replace('#include <opaque_fragment>', TREE_GLOW + LIGHT.replace('#ifndef USE_MAP', '#if 0') + '#include <opaque_fragment>');
       shader.fragmentShader = shader.fragmentShader.replace('#include <fog_fragment>', HAZE);
-      throughCanopy(shader, ShaderChunk.lights_fragment_begin, '(sunny = sunThrough(vPlace, vHigh, false) * through)');
+      throughCanopy(shader, ShaderChunk.lights_fragment_begin, '(sunny = sunThrough(vPlace, vHigh, false) * through * underClouds(vPlace))');
     };
     m.defines = what ? { [what]: '' } : {};
     m.customProgramCacheKey = () => 'trees';

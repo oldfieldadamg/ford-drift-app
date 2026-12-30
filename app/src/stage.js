@@ -35,6 +35,8 @@ import { filesFor } from './core/choose.js';
 import { sceneryOf, themeOf } from './core/venue-files.js';
 import { createEndless } from './world/endless-door.js';
 import { createTrack, trackMaterials } from './world/track.js';
+import { AIR, METRE, mistOf, reliefOf } from './world/air.js';
+import { CAR_SUN } from './world/canopy.js';
 import { lampPower, skyFor } from './world/weather.js';
 import { mirrorCar } from './world/wet.js';
 import { createWildDoor } from './wildlife/door.js';
@@ -44,7 +46,7 @@ export function createStage(canvas, scenery) {
   const renderer = createRenderer(canvas), rain = createRain(canvas), surfaces = createSurfaces(), materials = trackMaterials(surfaces, scenery);
   const cover = createCover(), leaves = createLeaves(), marks = createMarks(), earth = createEarth(surfaces.ruts, cover), smoke = createSmoke(cover), kinds = carMaterials(null, true), life = createLife(surfaces.shape), cockpit = createCockpit(renderer.cabin, undefined, cabinFiles), stance = createStance(), contact = createContact(), flex = createFlex(), rubber = createRubber(marks.add), guide = createGuideLine(), towing = createTowing(), towed = createContact(), dust = createBlowingDust(), hollows = createHollows(surfaces, SOIL_LOOKS, soilShown);
   let begin; // called with the first picture
-  let drawn = 0, mirrored = () => {}; // pictures since the light has changed
+  let drawn = 0, gathered = false, mirrored = () => {}; // pictures since the light has changed
   const afterFirst = new Promise(done => { begin = () => setTimeout(done, 600); }), wild = createWildDoor(surfaces, afterFirst);
   let rope, car, camped = 0, shown, feet = feetOf(), track, hills, river, lamps = 0, place, photographed, weatherNow = {}, wet = false, inside = false, gone = 0; // gone: units driven, for the streaks of speed
   renderer.early = (gl, camera, width, height) => { hollows.prepare(gl, camera); cover.prepare(gl, camera, renderer.scene.children.filter(o => o.isGroup && o !== track.group && o !== river?.group), !inside && smoke.count > 0, width, height); };
@@ -60,6 +62,15 @@ export function createStage(canvas, scenery) {
     renderer.dim(dark, tint); gloom = dark; smoke.light(less); earth.light(less);
     const power = Math.max(lamps, dark); kinds.setLamps(power); towing.shine({ lamps: power });
     for (const o of renderer.scene.children) if (o.isGroup && o !== track.group) o.traverse(({ material: m }) => { if (m?.envMap) m.envMapIntensity = (m.userData.mirrors ??= m.envMapIntensity) * (1 - 0.95 * dark); });
+  }
+  let relief, air = 0; // heights of the ground, for the mist; when it was last looked at where the ground has no end
+  /** Mist in low places. Endless ground is looked at again on the way, and the mist follows slowly. */
+  function mist(sim, { x, y }, dt, on) {
+    const T = sim.track, { value } = AIR.uMist, high = T.elev ? (a, b) => elevAt(T, a, b) : () => 0, fresh = !relief;
+    if (fresh || T.endless && (air += dt) > 3) { air = 0; relief = reliefOf(high, T.endless ? [x, y, 1100 * METRE] : [T.ww / 2, T.wh / 2, Math.max(T.ww, T.wh) / 2]); }
+    const [thick, thin, low] = mistOf(relief, weatherNow), step = fresh ? 1 : Math.min(1, dt * 0.15), sky = outside.sky.sunCol;
+    value.set(on ? thick : 0, value.y + (thin - value.y) * step, value.z + (low - value.z) * step, (value.w + dt * 0.0008) % 1);
+    AIR.uMistSun.value.set(...sky).multiplyScalar(on ? 0.16 * Math.min(1, thick * METRE / 0.0012) : 0);
   }
   const middle = state => state._g34?.h || 5; // height of the centre of gravity
   return {
@@ -79,7 +90,7 @@ export function createStage(canvas, scenery) {
       if (track) { renderer.scene.remove(track.group); track.dispose(); }
       if (river) { renderer.scene.remove(river.group); river.dispose(); river = undefined; }
       const T = sim.track;
-      place = key;
+      place = key; relief = undefined;
       track = T.endless ? createEndless({ track: T, phone: isPhone(window), scenery: sceneryOf(filesFor(key).scenery) }, materials) : createTrack({ key, track: T, pad: sim.pad, zones, world, lush: sim.save.opts.lush !== false, phone: isPhone(window) }, materials);
       renderer.scene.add(track.group);
       wild.enter(track, T, key, sim.save.custom);
@@ -179,6 +190,10 @@ export function createStage(canvas, scenery) {
       cover.follow(car);
       mirrorCar(car.group.userData.movers[0].matrix);
       track.update(state, dt, view);
+      renderer.volume = opts.clouds !== false && opts.detail !== false;
+      renderer.pass(dt || 0);
+      if (renderer.clouds) CAR_SUN.value *= renderer.clouds.sunAt(pose.x, pose.z, pose.y);
+      mist(sim, pose, dt || 0, opts.mist !== false && opts.detail !== false);
       dim(track.dark || 0, track.tint);
       leaves.update(track.woods && opts.ambience !== false, state, track.height, dt);
       renderer.glow = opts.glow !== false && opts.detail !== false;
@@ -207,6 +222,7 @@ export function createStage(canvas, scenery) {
       surfaces.see((sim.track.theme === 'touge' || !!sim.track.survey && !sim.track.rocks) && !inside, pose); // on the rock trail the camera comes closer instead
       rain.draw(wet, { speed: still ? 0 : Math.min(1.2, state.sp / 500), steer: Math.max(-1, Math.min(1, state.steer || 0)) }, dt);
       begin();
+      if (renderer.clouds && !gathered && (still || state.cd > 0)) { gathered = true; drawn = Math.min(drawn, 1); } // the first time they come a little later than the track: the cars mirror them too
       if (++drawn === 3 && opts.detail !== false) { // the shadows are there, and the player still waits for the start
         const env = renderer.lookAround([pose.x, pose.z, pose.y], renderer.scene.children.filter(o => o.isGroup && o !== track.group && o !== river?.group || o === smoke.mesh || o === marks.mesh));
         if (env) { outside.env = env; kinds.setEnv(env); towing.shine({ env }); mirrored(env); }

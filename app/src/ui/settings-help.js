@@ -29,6 +29,8 @@ export const HELP = {
   shade: 'Sun and shade under the trees. Needs Full forest and Detailed surfaces.',
   puddles: 'Trees, lights and the car mirror in puddles and on wet asphalt when it rains. Needs Detailed surfaces.',
   glow: 'Light around bright places and rays of the sun between trees. Off, the picture is drawn a little quicker. Needs Detailed surfaces.',
+  clouds: 'Clouds with a body, lit by the sun, that drift with the wind and throw shade on the land and the cars. Off, flat ones. Needs Detailed surfaces.',
+  mist: 'Haze that lies in valleys and over fields, thicker in the evening, at night and in rain. Needs Detailed surfaces.',
   orbit: 'The two cars on the start screen are filmed in slow shots, and the camera goes round your car in the garage. Off, both stand still.',
   shots: 'A few slow shots of the car and the track before a run starts, which a tap skips, and the last seconds again in slow motion behind the result. Off, the run starts at once and ends with the table. If your device is set to reduce motion, the camera fades to your view instead of gliding there.',
   rush: 'From about 50 mph the edges of the road streak past and the sides of the picture blur a little. The cars and the road ahead stay sharp. Always off if your device is set to reduce motion.',

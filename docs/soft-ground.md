@@ -81,6 +81,10 @@ Result, thrown sideways across the ground on 38 psi, four starts for each speed 
 | Dune faces of 56 to 70%, ten of them, 38 psi | 25 | now and then from 20 | now and then from 30 | not at 25 |
 | The same at 12 psi | 30 | 20 | not at 25 | now and then from 20 |
 
+6.9 (tires of the right stiffness, the wave that stays with a hopping tire), measured again in the Surface Lab: gravel never, light sand Bronco 40 and Raptor R never, sugar sand 25 and 30, mud 20 and 25. In mud 6.8 gave the same, so the row above is older than something else that changed since.
+
+**A stiffer tire hops, and hopped onto its own wave.** With the right stiffness (6.9) a tire that slides sideways loses the ground for a hundredth of a second again and again. Two things went wrong then. The wave was left lying as a solid heap in front of the tire, which hit it 1/120 s later with up to five times the truck's weight. Now it slides on with the tire for up to 0.2 s (`HOP` in `plough.js`): it is as fast as the tire, and friction (tan 28° x g) leaves it only 10 cm behind in that time. And the ground followed the load of the tire, which hardly gives now, so both swung against each other. Now the ground is asked for the load at which tire and ground together give as much as they do (`shared()` in `soil.js`), as two springs behind each other. Hardest hit in sugar sand at 25 mph: 5.3 times the truck's weight before, 1.5 after.
+
 The first version tipped trucks too easily (Adam, Dec 25: "slightly too easily"), and firm sand did it almost as early as sugar sand. The reasons:
 
 - The ruts were pressed 120 times a second, and between two of them a tyre at 25 mph moves 9 cm, over the edge of its own furrow. It hit that edge like a kerb, with up to five times the truck's weight, hopped, and dug a hole twice as deep where it came down. Now the furrow goes along with the tyre between two steps (`drift` in `crawler.js`). This also made results jump from speed to speed.

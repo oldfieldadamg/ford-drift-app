@@ -59,7 +59,7 @@ Control: I on the keyboard, RB on a gamepad, PSI on a phone. 38, 20, 12 psi and 
 |---|---|---|
 | Pressure on the label | 38 psi | Raptor R 38 front and back ([tirepressure.com](https://tirepressure.com/2023-ford-f-150-tire-pressure)); a Bronco on 35-inch tyres 39 (owner's photo, bronco6g.com, thread 135451) |
 | 20 and 12 psi | our choice | Bronco owners name 15 to 22 for trails (same thread) |
-| Stiffness | Rhyne: kg/mm = 0.00028 x kPa x root of ((1.03 - 0.004 x aspect) x width x rim, mm) + 3.45 | within 0.1 in of a 275/65R18 measured at 42, 15 and 10 psi (forum.ih8mud.com, thread 796283) |
+| Stiffness | Rhyne: kg/mm = 0.00028 x kPa x root of ((1.03 - 0.004 x aspect) x width x outside diameter, mm) + 3.45. Up to 6.8 the rim stood in its place, which made the tires a quarter to a third too soft | within 0.1 in of a 275/65R18 measured at 42, 15 and 10 psi (forum.ih8mud.com, thread 796283) |
 | Rolling resistance | (38 / psi) ^ 0.4 | SAE J2452; the power is a usual one, not measured for these tyres |
 | Less sinking | strength of the ground x (give / give at 38 psi) ^ 1 in sand, ^ 0.5 in clay | U.S. Army wheel tests, "mobility numbers" (WES, Turnage; reviewed in the thesis oliveira-peca82 at dspace.ncl.ac.uk). They tested sand and clay; loam counts as clay here, which is our choice |
 | Stretch along the ground | 350 kN/m x root of the stiffness | estimate |
@@ -69,14 +69,14 @@ What comes out, tyre under a quarter of the truck's weight, first wheel in fresh
 
 | | 38 psi | 20 psi | 12 psi |
 |---|---|---|---|
-| Bronco gives | 22 mm | 37 mm | 53 mm |
-| Raptor R gives | 26 mm | 44 mm | 65 mm |
-| Bronco sinks, sugar sand | 8.6 cm | 6.2 cm | 4.9 cm |
-| light sand | 1.5 cm | 1.0 cm | 0.8 cm |
-| mud | 6.0 cm | 4.0 cm | 3.0 cm |
-| Drag, share of its weight, sugar sand | 23% | 11% | 7% |
+| Bronco gives | 16 mm | 28 mm | 41 mm |
+| Raptor R gives | 19 mm | 32 mm | 49 mm |
+| Bronco sinks, sugar sand | 8.6 cm | 6.0 cm | 4.7 cm |
+| light sand | 1.5 cm | 1.0 cm | 0.7 cm |
+| mud | 6.0 cm | 3.9 cm | 2.9 cm |
+| Drag, share of its weight, sugar sand | 23% | 11% | 6% |
 | light sand | 10% | 5% | 3% |
-| mud | 23% | 15% | 10% |
+| mud | 23% | 14% | 10% |
 | Rolling resistance | x 1 | x 1.29 | x 1.59 |
 
 Light sand at 20 psi with rolling resistance is about 7%, which is the figure [5] in `docs/surfaces.md` gives.

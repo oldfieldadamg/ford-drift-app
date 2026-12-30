@@ -1,0 +1,1 @@
+var e=new URL(`hyundai_sonata_2017-FTO2iZPP.bin`,import.meta.url).href;export{e as default};
