@@ -42,6 +42,10 @@ It has the player's car, tires, engine, gears, weight and drive (`physics/drivet
 
 **Speed on the line** (`speeds()`): in each place √(most across / curvature), no quicker than the nose can swing (2.4 radians a second), then backwards with the brakes and forwards with the push that is left.
 
+## The start
+
+Both stand on the line, 100 m before the first slide or where the course gives room (`startOf()`), but not in a bend tighter than 25 m: at Irwindale the lap closes in one, and the car behind needed 3.3 s to 20 mph there instead of 2.5.
+
 ## The lead car
 
 It leaves 0.15 to 0.35 s after GO with 95% of what the car has. Its pace follows the gap slowly (1.5 s), so nobody sees it: 98.5% of its plan with the player at its door, 87% at a normal distance, 66% when they lost touch. 150 m ahead it stops on the next straight and goes on when the player comes. When the player passes it, it follows them until they let it by.
@@ -53,6 +57,7 @@ It leaves 0.15 to 0.35 s after GO with 95% of what the car has. Its pace follows
 - **Angle**: the player's, and how it changes, with 0.12 s of foresight; at most 57 degrees. Further back 40% of its own, which is quicker.
 - **Speed**: its plan, or as fast as the player went at the same place, who has the same car.
 - **Trouble**: when the player spins, stops or comes off a wall, it brakes and steers round the side with more room, looking at where they will be. When it has passed them, it lets them by at the edge of the road.
+- **A player who crosses the road**, rolls back or drives on a part of the course beside this one: `wayOut()` looks two seconds ahead at six ways (on or braking, straight or to a side) and takes the one that leaves most room.
 
 ## Results
 
@@ -60,10 +65,12 @@ It leaves 0.15 to 0.35 s after GO with 95% of what the car has. Its pace follows
 
 | Player ahead | Runs | With a touch | Within 3 m of the car |
 |---|---|---|---|
-| steady (1.6 m of wandering, uneven angle), 14 cars on 13 courses | 182 | 0 | 82% of the time (median run) |
-| brakes hard without warning | 26 | 0 | 80% |
-| spins to a stop every 12 s | 26 | 5, 10 to 11 mph, all at the spin itself | 47% |
-| the game's driving model steered by `drifter.js`, which runs 5 to 20 m wide and hits walls | 26 | 7, all within 4 s of the player hitting a wall or spinning | 11%, median 9 m |
+| steady (1.6 m of wandering, uneven angle) | 196 | 0 | 82% of the time (median run) |
+| brakes hard without warning | 196 | 0 | 80% |
+| spins to a stop every 12 s | 196 | 1, at 2 mph | 58% |
+| the game's driving model steered by `drifter.js`, which runs 5 to 20 m wide and hits walls | 196 | 38, all but one within 4 s of the player hitting a wall or spinning, most at 9 to 18 mph | 8%, median 9 m |
+
+All 14 rear-drive cars on 14 courses. Up to Dec 30, 06:00 UTC, the table said that spins end in touches of 10 mph: the simulated player drove off backwards into the standing car. A contact of the player with a wall was also counted when the other car was beside it.
 
 Lead car: 0 to 40 mph in 3.4 s after GO in the Mustang and 3.7 s in the AE86, the player's own car needs 3.3 and 3.8; 7 to 28 changes between gas and brake a minute; at most 1.7 g on the clear courses.
 
