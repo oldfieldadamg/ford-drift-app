@@ -1,0 +1,1 @@
+var e={region:`us`,sets:[`us`],country:`pontiac`,names:[`us/flags`],things:[[0,4305.1,6277.9,.081,1,51.3]],b:[[4305.11,6277.94,49.83,1.02,.08]],c:[]};export{e as default};

@@ -1,0 +1,1 @@
+var e={region:`us`,sets:[],country:`royaloak`,names:[],things:[],b:[],c:[]};export{e as default};
