@@ -170,6 +170,7 @@ export function runOne(run, { seed = 1, long = 1, onStep } = {}) {
   const most = { lap: 90 + lap / 110, race: 90 + lap / 110, slide: 90, tandem: 90, thumb: 100, wild: 100, strip: 90, odd: 60 }[run.drive] * long;
   let slow = 0, freed = 0, from, x = c.x, y = c.y, score = 0, seen = trackQuery({ SKID: sim.pad }, T, c.x, c.y).mi, went = 0, under = 0, spun = 0, left = null;
   const botStill = c.bots.map(() => 0), botAt = c.bots.map(b => [b.x, b.y]);
+  let known = c.resetT; // the last RECOVER up to the step before
   while (t < most && sim.mode === 'play') {
     const resetT = c.resetT, input = freed > 0 ? { steer: 0, throttle: 1, brake: 0 } : drive(), sp = Math.hypot(c.vx, c.vy), before = c.bots.map(b => [b.x, b.y]);
     try { sim.step(DT, input); } catch (e) { say('error', e.stack.split('\n').slice(0, 3).join(' | ')); break; }
@@ -179,6 +180,7 @@ export function runOne(run, { seed = 1, long = 1, onStep } = {}) {
     if (bad) { say('not a number', `${bad} = ${c[bad]}`); break; }
     for (const b of c.bots) { const k = finite(b, BOT); if (k) say('not a number', `opponent ${b.name}: ${k} = ${b[k]}`); }
     const moved = Math.hypot(c.x - x, c.y - y), now = Math.hypot(c.vx, c.vy);
+    const again = c.resetT !== known; known = c.resetT; // the player pressed RECOVER: a tandem car then lines up with them again (partner.js)
     if (c.resetT !== resetT) stats.recovered = (stats.recovered || 0) + 1;
     else if (moved > Math.max(sp, now) * DT + 14) say('jumps sideways', `${moved.toFixed(0)} units in one step at ${(now * 0.22).toFixed(0)} mph`);
     [x, y] = [c.x, c.y];
@@ -214,7 +216,7 @@ export function runOne(run, { seed = 1, long = 1, onStep } = {}) {
     c.bots.forEach((b, i) => {
       if (b.gone) return;
       const step = Math.hypot(b.x - before[i][0], b.y - before[i][1]), v = Math.hypot(b.vx, b.vy);
-      if (step > v * DT + 20) (stats.botJumps ??= []).push([+t.toFixed(1), b.name, Math.round(step), Math.round(b.x), Math.round(b.y)]);
+      if (step > v * DT + 20 && !(again && c.v39)) (stats.botJumps ??= []).push([+t.toFixed(1), b.name, Math.round(step), Math.round(b.x), Math.round(b.y)]);
       if (v * 0.22 > 330) say('opponent too fast', `${b.name} ${(v * 0.22).toFixed(0)} mph`);
       if (Math.abs(b.av || 0) > 40) say('opponent spins', `${b.name} ${b.av.toFixed(0)} rad/s`);
       if (b.x < 0 || b.y < 0 || b.x > T.ww || b.y > T.wh) say('opponent off the map', b.name);
