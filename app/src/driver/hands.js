@@ -1,5 +1,5 @@
 // Both hands: they hold the steering wheel and go around with it, take a new hold when an arm would have to go too far, come back to their place in a long bend, and let the wheel run through when it spins faster than hands can follow, as in a drift.
-// In a car with a gear lever one of them leaves the wheel to change gear (shifting.js), and the other one steers alone for that long. Drifting has a style of its own, see STYLES, with one hand at the handbrake (pulling.js).
+// In a car with a gear lever one of them leaves the wheel to change gear (shifting.js), and the other one steers alone for that long. Drifting has a style of its own, see STYLES. In a car whose handbrake is a lever, the same hand pulls that (pulling.js).
 import { Quaternion, Matrix4, Vector3 } from 'three';
 import { clamp } from '../physics/util.js';
 import { twistOf } from './body.js';
@@ -244,7 +244,7 @@ export function createHands(body, meta) {
     sides,
     /** The hand that changes gear, or undefined: { name, ... }. */
     get shifter() { return sides.find(s => s.shifts); },
-    /** The hand that pulls the handbrake in a drift, or undefined. */
+    /** The hand that pulls the handbrake, or undefined in a car without a lever for it. */
     get puller() { return sides.find(s => s.pulls); },
     /** Whether a hand may leave the wheel now. */
     get free() { return sides.every(s => s.t >= 1); },
