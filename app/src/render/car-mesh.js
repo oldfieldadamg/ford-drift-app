@@ -65,15 +65,15 @@ export function shadowGeometry({ geometry, materials }, part, cube = 1, without)
   return coarse;
 }
 
-/** Geometry for others.js, in game units and with what each point is made of. parts: from readPart(), move: where each one goes. */
-function solid(parts, move = () => [0, 0, 0]) {
+/** Geometry for others.js, in game units and with what each point is made of. parts: from readPart(), move: where each one goes, bare: only the shade, for cars with a skin (skins.js). */
+function solid(parts, move = () => [0, 0, 0], bare = false) {
   const total = parts.reduce((n, p) => n + p.mat.length, 0), position = new Float32Array(total * 3), normal = new Int8Array(total * 3), color = new Uint16Array(total * 3), kind = new Uint8Array(total), index = [];
   let from = 0;
   for (const p of parts) {
     const by = move(p);
     p.pos.forEach((v, i) => { position[from * 3 + i] = v * p.sc + p.c[i % 3] + by[i % 3]; });
     const open = i => (p.light ? 0.12 + 0.88 * Math.min(1, (p.light[i] >> 3) / 28) : 1); // the shade in gaps and arches, see tools/car-shade.mjs
-    p.col.forEach((v, i) => { const k = i / 3 | 0; color[from * 3 + i] = (p.mat[k] === PAINT ? 65535 : LINEAR[v]) * open(k); }); // paint has the colour of the car, here is only its shade
+    p.col.forEach((v, i) => { const k = i / 3 | 0; color[from * 3 + i] = (bare || p.mat[k] === PAINT ? 65535 : LINEAR[v]) * open(k); }); // paint has the colour of the car, here is only its shade
     normal.set(p.nor, from * 3);
     kind.set(p.mat, from);
     for (const i of p.idx) index.push(from + i);
@@ -90,7 +90,11 @@ function solid(parts, move = () => [0, 0, 0]) {
 
 const lit = (buffer, p) => ({ ...readPart(buffer, p), light: Number.isInteger(p.shade) && new Uint8Array(buffer, p.shade, p.v) });
 /** A small copy (core/simple-model.js) as geometry: { body, wheel0..., far }. */
-export const smallGeometry = ({ meta, buffer }) => Object.fromEntries(meta.parts.map(p => [p.name, solid([lit(buffer, p)])]));
+export const smallGeometry = ({ meta, buffer, skin }) => Object.fromEntries(meta.parts.map(p => {
+  const g = solid([lit(buffer, p)], undefined, !!skin);
+  skin?.dress(g, p.name, meta);
+  return [p.name, g];
+}));
 
 /** Its body and wheels in one piece. */
 export const mergedGeometry = ({ meta, buffer }) => solid(meta.parts.filter(p => p.name !== 'far' && p.name !== 'tiny').map(p => lit(buffer, p)), p => {

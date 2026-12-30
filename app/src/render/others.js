@@ -9,8 +9,8 @@ const DETAIL = 500, SEEN = 7000, SHADED = 130, TINY = 1800, FEW = 4, ASIDE = 220
 const ROLL_AT = 3, WHEEL = 3.74;
 const GHOST = new Color().setRGB(0.62, 0.92, 1, SRGBColorSpace);
 
-/** One material for a whole car. The points say what they are made of (kind); colour.a over 1 means the brakes are on. */
-function wholeCar(options, name) {
+/** One material for a whole car. The points say what they are made of (kind); colour.a over 1 means the brakes are on. skin: from a model that has one, see skins.js. */
+function wholeCar(options, name, skin) {
   const m = new MeshStandardMaterial({ vertexColors: true, side: DoubleSide, envMapIntensity: 0.6, ...options });
   m.onBeforeCompile = shader => {
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute float kind; flat varying int madeOf; uniform vec3 ghostPaint;').replace('#include <color_vertex>', `
@@ -22,20 +22,21 @@ madeOf = int(kind + 0.5);
 vColor = vec4(madeOf == ${PAINT} ? own.rgb * color : madeOf == ${GLASS} ? vec3(0.004, 0.006, 0.01) : color, 1.0);
 if (madeOf == ${TAIL}) vColor.rgb *= own.a > 1.5 ? 3.0 : 0.17;`);
     shader.uniforms.ghostPaint = { value: GHOST };
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nflat varying int madeOf;')
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nflat varying int madeOf;').replace('#include <map_fragment>', 'int made = madeOf; float soft = 0.65;')
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nif (dot(normal, vViewPosition) < 0.0) normal = -normal;')
-      .replace('#include <roughnessmap_fragment>', `float roughnessFactor = madeOf == ${PAINT} ? 0.28 : madeOf == ${GLASS} ? 0.05 : madeOf == ${METAL} ? 0.32 : 0.65;`)
-      .replace('#include <metalnessmap_fragment>', `float metalnessFactor = madeOf == ${METAL} ? 0.5 : 0.0;`)
-      .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\nif (madeOf == ${GLASS}) material.specularColorBlended = vec3(0.08);`) // both faces of a pane, as in materials.js
-      .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>\n#ifdef USE_ENVMAP\nif (madeOf == ${GLASS}) { radiance /= envMapIntensity; ${SPARKLE} }\n#endif`)
-      .replace('#include <emissivemap_fragment>', `if (madeOf == ${LIGHT} || madeOf == ${TAIL}) { totalEmissiveRadiance += diffuseColor.rgb; diffuseColor.rgb = vec3(0.0); }`);
+      .replace('#include <roughnessmap_fragment>', `float roughnessFactor = made == ${PAINT} ? 0.28 : made == ${GLASS} ? 0.05 : made == ${METAL} ? 0.32 : soft;`)
+      .replace('#include <metalnessmap_fragment>', `float metalnessFactor = made == ${METAL} ? 0.5 : 0.0;`)
+      .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\nif (made == ${GLASS}) material.specularColorBlended = vec3(0.08);`) // both faces of a pane, as in materials.js
+      .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>\n#ifdef USE_ENVMAP\nif (made == ${GLASS}) { radiance /= envMapIntensity; ${SPARKLE} }\n#endif`)
+      .replace('#include <emissivemap_fragment>', `if (made == ${LIGHT} || made == ${TAIL}) { totalEmissiveRadiance += diffuseColor.rgb; diffuseColor.rgb = vec3(0.0); }${skin ? ' totalEmissiveRadiance += diffuseColor.rgb * glows;' : ''}`);
+    skin?.into(shader);
   };
   m.customProgramCacheKey = () => name;
   return m;
 }
 
 export function createOthers() {
-  const group = new Group(), material = wholeCar({}, 'other-cars'), caster = new MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: DoubleSide }), glassy = wholeCar({ transparent: true, opacity: 0.42 }, 'ghost');
+  const group = new Group(), plain = wholeCar({}, 'other-cars'), caster = new MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: DoubleSide }), glassy = wholeCar({ transparent: true, opacity: 0.42 }, 'ghost');
   // One set of joints, put in place for one car after the other: car > tipped (rolled over) > body, and the wheels.
   const car = new Group(), tipped = new Group(), body = new Group(), inner = new Group(), hub = new Group(), tint = new Vector4(), paint = new Color(), turned = new Matrix4();
   car.rotation.order = 'YZX';
@@ -45,7 +46,7 @@ export function createOthers() {
   body.add(inner);
   inner.position.y = -ROLL_AT;
   tipped.matrixAutoUpdate = false;
-  let batch, shadows, shadowOf, shapes, wheelsOf, ghost, boxes, spots;
+  let skinned, env = null, batch, shadows, shadowOf, shapes, wheelsOf, ghost, boxes, spots;
 
   function place(pose, cgHeight) {
     car.position.set(pose.x, pose.z + pose.rise, pose.y);
@@ -76,7 +77,10 @@ export function createOthers() {
         group.add(b);
         return b;
       };
-      batch = make(count * 5, list, material);
+      const skin = ids.map(id => models[id].skin).find(Boolean);
+      if (skin && !skinned) Object.assign(skinned = wholeCar({}, 'other-cars-skin', skin), { envMap: env });
+      if (skin) for (const g of list) if (!g.getAttribute('skin')) skin.none(g); // all in a batch have the same numbers
+      batch = make(count * 5, list, skin ? skinned : plain);
       shadows = make(count, all.map(([, g]) => g.tiny || g.far), caster); // the simplest shape casts the shadow, on the road and on the player's car
       shadows.castShadow = true;
       shadows.layers.enable(COVER);
@@ -138,6 +142,6 @@ export function createOthers() {
       ghost.position.set(pose.x, pose.z + DRAWN, pose.y);
       ghost.rotation.set(pose.gr || 0, -pose.a, pose.gp || 0);
     },
-    setEnv(map) { material.envMap = glassy.envMap = map; },
+    setEnv(map) { env = plain.envMap = glassy.envMap = map; if (skinned) skinned.envMap = map; },
   };
 }
