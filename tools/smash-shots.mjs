@@ -1,6 +1,6 @@
 // Drives into things that can break and takes pictures of it, in the built game:
 //   node tools/smash-shots.mjs <folder> [--next=next] [--size=1] [--frames=6] [--film=24] track:kind[:mph[:car[:number]]] ...
-// number: the how manyth of its kind, the nearest to the road is 0. --film: so many pictures a second, all of them, for a video. --replay: once more from the recording of the drone replay.
+// kind: of KINDS in physics/smash.js, or tree; tree<60 takes only trees that break at less than 60 kJ. number: the how manyth of its kind, the nearest to the road is 0. --film: so many pictures a second, all of them, for a video. --replay: once more from the recording of the drone replay.
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -27,7 +27,7 @@ for (const w of wanted) {
   await page.waitForTimeout(1500); // trees and photos
   const told = await page.evaluate(({ kind, mph, number, side, far }) => {
     game.pause(true);
-    const { sim } = game, c = sim.state, road = l => Math.min(...sim.track.pts.map(p => (p[0] - l.x) ** 2 + (p[1] - l.y) ** 2)), all = sim.track.breaks.filter(l => l.kind === kind).map(l => [road(l), l]).sort((p, q) => p[0] - q[0]).map(p => p[1]), L = all[number]; if (!L) return `nothing of the kind: ${[...new Set(sim.track.breaks.map(l => l.kind))]}`;
+    const { sim } = game, c = sim.state, road = l => Math.min(...sim.track.pts.map(p => (p[0] - l.x) ** 2 + (p[1] - l.y) ** 2)), [what, most = Infinity] = kind.split('<'), all = sim.track.breaks.filter(l => l.kind === what && l.hold < most * 1000).map(l => [road(l), l]).sort((p, q) => p[0] - q[0]).map(p => p[1]), L = all[number]; if (!L) return `nothing of the kind: ${[...new Set(sim.track.breaks.map(l => l.kind))]}`;
     const a = L.yaw === undefined ? 0 : -L.yaw + Math.PI / 2, v = mph / 0.22, away = 60 + (L.hz || 4);
     c.cd = 0; Object.assign(c, { x: L.x - Math.cos(a) * away, y: L.y - Math.sin(a) * away, a, vx: Math.cos(a) * v, vy: Math.sin(a) * v, sp: v, av: 0, z: null });
     game.step(1 / 240, { steer: 0, throttle: 0, brake: 0 }); if (c.crawl) Object.assign(c.crawl, { vx: c.vx = Math.cos(a) * v, vy: -(c.vy = Math.sin(a) * v) }) && Object.assign(c.crawl, { vx: c.vx / 10.17, vy: -c.vy / 10.17 }); const z = c.z || 0;
@@ -41,7 +41,7 @@ for (const w of wanted) {
     return `${all.length} of them, ${L.hold} J`;
   }, { kind, mph: +mph, number: +number, side, far });
   console.log(w, told); if (/^nothing/.test(told)) { await page.close(); continue; }
-  const many = film ? Math.round(film * seconds) : frames, name = w.replaceAll(':', '-');
+  const many = film ? Math.round(film * seconds) : frames, name = w.replace(/[:<]/g, '-');
   let slow = 0;
   for (let k = 0; k < many; k++) {
     const [data, ms] = await page.evaluate(dt => { const ms = shoot(dt); return [document.querySelector('canvas').toDataURL('image/jpeg', 0.92), ms]; }, k ? seconds / many : 0.0001);
