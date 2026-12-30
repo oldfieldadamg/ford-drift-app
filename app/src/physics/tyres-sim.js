@@ -59,6 +59,8 @@ const V60={...V51,
 const CENTRE=0.2; // as in road.js
 const FAR=28,EASE=0.7; // m/s, 63 mph: from here on the counter-steer help looks only at the front axle. EASE spreads the way there: with 20 m/s and 1 the same tilt turned a car three times as hard at 50 mph as at 25 (tools/steering.mjs)
 const forDrift=(sim,dirt)=>sim.as48?VSIM:dirt?V51:V60;
+/** Peak sideways grip of the tires in Drift, as a share of the weight on them. gS: P.grip times the weather. And how much of it is left for pushing while the car goes straight. For the other car of a tandem run. */
+export const slideGrip=gS=>clamp(V60.muA*Math.pow(Math.max(gS,0.3),V60.muE),0.35,3.6),TRACTION=V60.muX;
 function v46Model(sim){const t=sim.save.opts.tyreModel;return t==='new'||t==='classic'?t:'sim';}
 export function v46On(sim,c){return !!c&&v40On(sim,c,0)&&v46Model(sim)==='sim';}
 export function v46Align(sim){const a=+sim.save.opts.csHelp;return isFinite(a)?clamp(a,0,1):sim.as48?VSIM.align:VSIM.help;}
