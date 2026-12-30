@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { LIVE_KEY, SAVE_KEY, openSave } from '../src/core/save.js';
+import { FRESH } from '../src/core/new-grip.js';
 import { createSim } from '../src/physics/sim.js';
 import { data, recordings } from './load.js';
 
@@ -61,4 +62,11 @@ test('5.3 starts lap and stage times again, once, and keeps the old ones aside',
   const again = openSave(s).data;
   assert.deepEqual([again.laps, again.before53], [{ 'a|b': { t: 70 } }, times]);
   assert.equal(openSave(storage({ [LIVE_KEY]: JSON.stringify({ laps: { x: { t: 9 } } }) })).data.laps, undefined, 'times from v4.8 too');
+});
+
+test('the lap times of the first visit are still there at the second', () => {
+  const s = storage(), file = openSave(s), laps = { 'mustang|motorland': { t: 50 } };
+  assert.equal(file.data, undefined);
+  file.write({ ...FRESH, laps });
+  assert.deepEqual([openSave(s).data.laps, openSave(s).data.before53], [laps, undefined]);
 });

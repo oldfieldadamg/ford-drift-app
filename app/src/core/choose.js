@@ -38,6 +38,9 @@ const MOUNTAIN = { haruna: 'haruna', irohadown: 'iroha', irohaup: 'iroha' };
 /** { [track id]: short name } */
 export const TRACKS = { ...BUILT_IN, ...PARK, ...ENDLESS, ...REAL, ...SURVEYED, ...TOUGE, ...CRUISES };
 
+/** The track Drift is at home on: where a new player starts, and where one lands when a track is gone. */
+export const HOME = 'motorland';
+
 const TREELESS = ['skid', 'depot', 'rocktrail'];
 /** Which files a track needs: { scenery: set of core/venue-files.js, touge: mountain or undefined, survey: bool, surveyed: bool, what draws measured ground, growth: set of core/growth.js, also: more of them }. */
 export const filesFor = track => ({ ...(track === 'endlessrockies' && { scenery: 'rockies' }), also: track in PARK ? ['cascades', 'rockies'] : track === 'endlesstrail' ? ['cascades'] : [], touge: MOUNTAIN[track], survey: track in SURVEYED || track in PARK || CIRCUITS.includes(track), surveyed: track in SURVEYED || track === 'proving' || ONLY_LOW.includes(track), growth: track === 'endlessrockies' ? 'rockies' : TREELESS.includes(track) ? undefined : REGION[track] || (MOUNTAIN[track] || track in SURVEYED ? 'woods' : DIRT.includes(track) ? 'trees' : 'michigan') });
@@ -70,12 +73,12 @@ const drivable = spec => { try { return genTrack(spec.raw, spec.opts).ok; } catc
 export function choose(search, save, saved = {}) {
   const q = new URLSearchParams(search), pick = (name, list, or) => (list.includes(q.get(name)) ? q.get(name) : or);
   const own = save?.custom && typeof save.custom === 'object' ? save.custom : {}, there = t => Object.hasOwn(TRACKS, t) || (Object.hasOwn(own, t) && drivable(own[t]));
-  const last = there(save?.track) ? save.track : 'fair', old = save?.wx || {};
+  const last = there(save?.track) ? save.track : HOME, old = save?.wx || {};
   let track = pick('track', there(q.get('track')) ? [q.get('track')] : [], namesRun(search) ? 'skid' : last);
   const cars = [...Object.keys(CARS), ...Object.keys(saved)], before = save?.gm?.mode === 'drift' && save.gm.tandem ? 'tandem' : save?.gm?.mode;
   let car = pick('car', cars, cars.includes(save?.car) ? save.car : 'mustang');
   if (isDirt(track, own) && !Object.hasOwn(CRAWLERS, car) && (ONLY_LOW.includes(track) || !Object.hasOwn(saved, car) || !v48HasOffMode(saved[car]))) {
-    if (namesRun(search)) car = Object.keys(CRAWLERS)[0]; else track = 'fair'; // no other car can go there. A save from before 6.0 may have a road car on dirt: the car stays
+    if (namesRun(search)) car = Object.keys(CRAWLERS)[0]; else track = HOME; // no other car can go there. A save from before 6.0 may have a road car on dirt: the car stays
   }
   const modes = modesFor(track, own), mode = pick('mode', modes, !namesRun(search) && modes.includes(before) ? before : modes[0]);
   return {

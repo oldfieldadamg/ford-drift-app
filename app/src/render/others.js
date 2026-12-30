@@ -73,12 +73,12 @@ export function createOthers() {
   }
   return {
     group,
-    /** models: { [car id]: small copy }, count: the most cars at once. many: so many stand there that each gets a simpler shape for far away; or what makes that shape. */
+    /** models: { [car id]: small copy }, count: the most cars at once. many: so many stand there that each gets a simpler shape for far away. */
     build(models, count, many) {
       clear();
       const ids = Object.keys(models);
       if (!ids.length || !count) return;
-      const all = ids.map(id => { const g = smallGeometry(models[id]), cast = g.tiny || g.far; if (many) g.tiny ||= (many === true ? farther : many)(g.far); return [id, g, cast]; }), list = all.flatMap(([, g]) => Object.values(g));
+      const all = ids.map(id => { const g = smallGeometry(models[id]), cast = g.tiny || g.far; if (many) g.tiny ||= farther(g.far); return [id, g, cast]; }), list = all.flatMap(([, g]) => Object.values(g));
       const make = (size, geometries, look) => {
         const sum = f => geometries.reduce((n, g) => n + f(g), 0), b = new BatchedMesh(size, sum(g => g.getAttribute('position').count), sum(g => g.getIndex().count), look);
         b.sortObjects = false;
@@ -102,8 +102,8 @@ export function createOthers() {
       for (let i = 0; i < count * 5; i++) { batch.addInstance(0); batch.setVisibleAt(i, false); batch.setColorAt(i, tint.set(1, 1, 1, 1)); }
       for (let i = 0; i < count; i++) shadows.addInstance(0);
     },
-    /** list: [{ id, pose, colour: [r, g, b] as on screen, braking, cgHeight }]. at: the player's pose. lock: front wheel angle at full steering. most: how many cars may have detail, few: how many the next simpler shape at least, aside: how near all have that one. */
-    update(list, at, lock, most, few = FEW, aside = ASIDE) {
+    /** list: [{ id, pose, colour: [r, g, b] as on screen, braking, cgHeight }]. at: the player's pose. lock: front wheel angle at full steering. most: how many cars may have detail, few: how many the next simpler shape at least, aside: how near all have that one, last: from where on they have the simplest of all, in a full parking lot. */
+    update(list, at, lock, most, few = FEW, aside = ASIDE, last = Infinity) {
       if (!batch) return;
       shine();
       const far = o => Math.hypot(o.pose.x - at.x, o.pose.y - at.y), near = list.map(o => [far(o), o]).sort((a, b) => a[0] - b[0]), simple = Math.min(TINY, Math.max(aside, near[few]?.[0] ?? TINY)), close = near.slice(0, most).filter(([d]) => d < DETAIL).map(([, o]) => o);
@@ -115,7 +115,7 @@ export function createOthers() {
         for (let k = 0; k < 4; k++) batch.setVisibleAt(n + 1 + k, detail && shape[`wheel${k}`] != null);
         if (!seen) continue;
         place(o.pose, o.cgHeight);
-        batch.setGeometryIdAt(n, detail ? shape.body : far(o) > simple ? shape.tiny ?? shape.far : shape.far);
+        batch.setGeometryIdAt(n, detail ? shape.body : far(o) > last && shape.speck != null ? shape.speck : far(o) > simple ? shape.tiny ?? shape.far : shape.far);
         batch.setMatrixAt(n, inner.matrixWorld);
         spots[i].matrix.copy(inner.matrixWorld);
         group.userData.movers.push(Object.assign(spots[i], boxes[o.id]));
