@@ -21,13 +21,13 @@ const PLAIN = { uCloudsA: { value: null }, uCloudsB: { value: null }, uCloudMix:
 
 /** clouds: from createClouds(), or nothing. mirrored: for the reflections. Without stars, and with a dark, uneven line of trees and houses along the horizon, which gives the paint its shape. */
 function skyDome(sky, sun, clouds, mirrored = false) {
-  const { cover, night } = sky, light = new Color(...sky.sunCol).multiplyScalar(0.5).add(screen(sky.skyHor).multiplyScalar(0.45)), shade = screen(sky.skyHor).lerp(screen(sky.skyTop), 0.35).multiplyScalar(0.8);
+  const { cover, night, city = 0 } = sky, light = new Color(...sky.sunCol).multiplyScalar(0.5).add(screen(sky.skyHor).multiplyScalar(0.45)), shade = screen(sky.skyHor).lerp(screen(sky.skyTop), 0.35).multiplyScalar(0.8);
   return new Mesh(new SphereGeometry(9000, 48, 24), new ShaderMaterial({
     side: BackSide, depthWrite: false, fog: false,
     uniforms: { top: { value: screen(sky.skyTop) }, horizon: { value: screen(sky.skyHor) }, haze: { value: screen(sky.fog) }, sun: { value: sun }, glow: { value: new Color(...sky.sunCol) },
-      grain: { value: grain() }, cover: { value: cover }, light: { value: light }, shade: { value: shade }, night: { value: mirrored ? 0 : night }, skyline: { value: mirrored ? 1 : 0 }, ...(clouds ? clouds.look : PLAIN), uMist: mirrored ? { value: new Vector4() } : AIR.uMist, uMistSun: AIR.uMistSun },
+      grain: { value: grain() }, cover: { value: cover }, light: { value: light }, shade: { value: shade }, night: { value: mirrored ? 0 : night }, city: { value: city }, skyline: { value: mirrored ? 1 : 0 }, ...(clouds ? clouds.look : PLAIN), uMist: mirrored ? { value: new Vector4() } : AIR.uMist, uMistSun: AIR.uMistSun },
     vertexShader: 'varying vec3 dir; void main() { dir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position.z = gl_Position.w; }', // behind everything
-    fragmentShader: `uniform vec3 top, horizon, haze, sun, glow, light, shade; uniform float cover, night, skyline; uniform sampler2D grain; varying vec3 dir;
+    fragmentShader: `uniform vec3 top, horizon, haze, sun, glow, light, shade; uniform float cover, night, city, skyline; uniform sampler2D grain; varying vec3 dir;
 uniform sampler2D uCloudsA, uCloudsB; uniform vec2 uMovedA, uMovedB; uniform float uCloudMix, uClouds; uniform vec4 uMist; uniform vec3 uMistSun;
 vec4 cloudsIn(sampler2D sky, vec3 d, vec2 moved) { // the same cloud, seen from where one was when its picture was made
  vec3 q = normalize(d + vec3(moved.x, 0.0, moved.y) * d.y); vec4 c = texture2D(sky, vec2(atan(q.z, q.x) * 0.15915494, pow(max(asin(clamp(q.y, 0.0, 1.0)) * 0.63661977, 0.0), 0.75)));
@@ -40,7 +40,7 @@ c += glow * (pow(s, 40.0) * 0.18 + pow(s, 6.0) * 0.05 + pow(s, 1200.0) * 3.0);
 if (d.y > 0.0) {
  if (night > 0.0) { // stars, and the moon where the light comes from
   vec3 q = d * 130.0, cell = floor(q); float h = fract(sin(dot(cell, vec3(127.1, 311.7, 74.7))) * 43758.5453);
-  c += night * smoothstep(0.02, 0.2, d.y) * smoothstep(0.972, 1.0, h) * (1.0 - smoothstep(0.05, 0.42, length(fract(q) - 0.5))) * vec3(0.75, 0.82, 1.0);
+  c += night * (1.0 - 0.72 * city) * smoothstep(0.02 + 0.2 * city, 0.2 + 0.6 * city, d.y) * smoothstep(0.972 + 0.019 * city, 1.0, h) * (1.0 - smoothstep(0.05, 0.42 - 0.2 * city, length(fract(q) - 0.5))) * vec3(0.75, 0.82, 1.0);
   c += night * smoothstep(0.99955, 0.99975, s) * vec3(0.85, 0.88, 0.95);
  }
  // clouds: soft patches on a flat ceiling, small ones on large ones, lit towards the sun

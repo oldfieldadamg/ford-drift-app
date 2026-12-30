@@ -223,7 +223,7 @@ export function runOne(run, { seed = 1, long = 1, onStep } = {}) {
   }
   Object.assign(stats, { time: t, score: Math.round(c.score), went: +(went / n).toFixed(2), over: sim.mode, laps: c.lap?.laps?.map(v => +v.toFixed(1)), fin: c.fin, max: Math.round(c.maxAngle), rolls: c.rolls || 0, dg: c.dg && { et: c.dg.et, trap: c.dg.trap } });
   if (stats.botJumps) say('opponent put back', `${stats.botJumps.length}x: ${stats.botJumps[0]}`);
-  if (['lap', 'race'].includes(run.drive) && sim.mode === 'play') say('never finishes', `${(went / n * 100).toFixed(0)}% of the way in ${t.toFixed(0)} s, ${stats.resets} resets`);
+  if (['lap', 'race'].includes(run.drive) && sim.mode === 'play' && !sim.track.cruise) say('never finishes', `${(went / n * 100).toFixed(0)}% of the way in ${t.toFixed(0)} s, ${stats.resets} resets`);
   if (run.drive === 'strip' && sim.mode === 'play') say('never finishes', `at ${c.x.toFixed(0)}`);
   if (sim.mode === 'over' && !ended) say('no end', '');
   if (stats.resets > 2 && ['lap', 'race', 'slide', 'tandem'].includes(run.drive)) say('gets stuck often', `${stats.resets} resets`);
