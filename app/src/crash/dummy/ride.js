@@ -3,7 +3,7 @@ import { createBag } from './bag.js';
 import { createBelt } from './belt.js';
 import { CABINS, seating } from './cabins.js';
 import { createCabin, squeeze } from './cabin.js';
-import { PARTS, createFigure } from './figure.js';
+import { createFigure } from './figure.js';
 import { SKIN, outside } from './skin.js';
 import { createSolver, rotate, times, turnOf } from './solver.js';
 
@@ -14,11 +14,11 @@ export const SENSE = { belt: 1.6, front: 1.3, side: 1.5, door: 4, lean: 0.75, dr
 const TELLS = { skull: 'Head', forehead: 'Head', face: 'Face', chin: 'Chin', chest: 'Chest', belly: 'Belly', knee: 'Knee', shin: 'Shin', shoulder: 'Shoulder', arm: 'Arm', elbow: 'Elbow', hand: 'Hand', fingers: 'Hand', hip: 'Hip', thigh: 'Thigh', back: 'Back', seat: 'Hip', heel: 'Foot', sole: 'Foot', toes: 'Foot' };
 
 /**
- * film: of crash(). belt, bag: worn, and on board (cars that have none get none). open: when the driver's window is gone, s. long: no longer than this, s.
- * Returns { times, parts, poses: 7 numbers a part (place, turn) for each picture, sunk: the breastbone, web: the belt, bag, wheel: how far it was pushed in, cells: { t, ... } the readings, hits }.
+ * film: of crash(). belt, bag: worn, and on board (cars that have none get none). open: when the driver's window is gone, s. long: no longer than this, s. share: called now and then with how much is done, 0 to 1.
+ * Returns { times, parts, poses: 7 numbers a part (place, turn) for each picture, sunk: the breastbone, web: the belt, ends: where it is held, body: the car's floor below the hips and which way its left, top and front are, bag: [size, pressure, how full, middle], wheel: [pushed in, middle, axis, side], curtain: [s since it fell, half sizes, middle, up, along, inward], cells: { t, ... } the readings, hits }.
  */
-export function ride(film, { belt = true, bag = true, open = Infinity, long = Infinity } = {}) {
-  const id = film.car, cab = CABINS[id], dt = 1 / RATE, solver = createSolver({ dt }), cabin = createCabin(film, cab, { open }), figure = createFigure(solver, { seat: seating(cab) }), { P, Q, V, W, A, R, T } = solver, { balls, of, list, chest } = figure;
+export function ride(film, { belt = true, bag = true, open = Infinity, long = Infinity, share } = {}) {
+  const id = film.car, cab = CABINS[id], dt = 1 / RATE, solver = createSolver({ dt }), cabin = createCabin(film, cab, { open }), figure = createFigure(solver, { seat: seating(cab) }), { P, Q, V, W, A, R } = solver, { balls, of, list, chest } = figure;
   cabin.move(0, true);
   // ---- into the car as it stands at the start: on the road, or tilted on its cart
   {
@@ -75,13 +75,14 @@ export function ride(film, { belt = true, bag = true, open = Infinity, long = In
   // ---- seated: a quarter of a second for it to sink into the seat and for the belt to draw tight
   for (let i = 0; i < 0.16 * RATE; i++) step(-1, true, i < 0.12 * RATE ? 0.006 : 0.002);
   const shift = Object.fromEntries(list.map(b => [solver.names[b], Math.hypot(V[b * 3], V[b * 3 + 1], V[b * 3 + 2])]));
-  for (const b of list) for (let a = 0; a < 3; a++) V[b * 3 + a] += film.v[a]; if (web) for (let i = 0; i < web.n; i++) for (let a = 0; a < 3; a++) web.speeds[i * 3 + a] += film.v[a]; for (const h of [...pairs, ...ring, ...road, ...own]) void h; hits.clear();
+  for (const b of list) for (let a = 0; a < 3; a++) V[b * 3 + a] += film.v[a]; if (web) for (let i = 0; i < web.n; i++) for (let a = 0; a < 3; a++) web.speeds[i * 3 + a] += film.v[a]; hits.clear();
   // ---- the crash
-  const end = Math.min(long, cabin.end), nb = list.length, out = { car: id, id: film.id, parts: list.map(b => solver.names[b]), times: [], poses: [], sunk: [], web: [], bag: [], wheel: [], fired: { belt: 0, front: 0, side: 0 }, belted: !!web, shift, cells: { t: [], head: [], neckZ: [], neckX: [], neckM: [], chest: [], sink: [], hips: [], femurL: [], femurR: [], shoulder: [], lap: [], press: [], paid: [] }, hits: [] }, c = out.cells; let next = 0;
+  const end = Math.min(long, cabin.end), nb = list.length, out = { car: id, id: film.id, parts: list.map(b => solver.names[b]), times: [], poses: [], sunk: [], web: [], bag: [], wheel: [], curtain: [], ends: [], body: [], fired: { belt: 0, front: 0, side: 0 }, belted: !!web, shift, cells: { t: [], head: [], neckZ: [], neckX: [], neckM: [], chest: [], sink: [], hips: [], femurL: [], femurR: [], shoulder: [], lap: [], press: [], paid: [] }, hits: [] }, c = out.cells; let next = 0;
   const before = [], G = 9.80665, felt = b => Math.hypot(A[b * 3], A[b * 3 + 1] + solver.gravity, A[b * 3 + 2]) / G;
-  const shoot = t => { const p = new Float32Array(nb * 7); list.forEach((b, i) => { p.set(P.subarray(b * 3, b * 3 + 3), i * 7); p.set(Q.subarray(b * 4, b * 4 + 4), i * 7 + 3); }); out.times.push(t); out.poses.push(p); out.sunk.push(chest.d); const w = new Float32Array(web ? (WEBS[0] + WEBS[1]) * 6 : 0); web?.drawn(...WEBS, w, 0); out.web.push(w); out.bag.push(pillow ? [pillow.size, pillow.press, ...pillow.middle] : null); out.wheel.push(wheel.in); };
+  const shoot = t => { const p = new Float32Array(nb * 7); list.forEach((b, i) => { p.set(P.subarray(b * 3, b * 3 + 3), i * 7); p.set(Q.subarray(b * 4, b * 4 + 4), i * 7 + 3); }); out.times.push(t); out.poses.push(p); out.sunk.push(chest.d); const w = new Float32Array(web ? (WEBS[0] + WEBS[1]) * 3 : 0); web?.drawn(...WEBS, w, 0); out.web.push(w); out.bag.push(pillow ? [pillow.size, pillow.press, pillow.full, ...pillow.middle] : null); out.wheel.push([wheel.in, ...wheel.at, ...wheel.axis, ...wheel.side]);
+    const s = cabin.curtain; out.curtain.push(s && t >= s.from ? [t - s.from, s.u, s.v, ...s.at, ...s.e, ...s.f, ...s.n] : null); out.ends.push(['ring', 'buckle', 'end'].flatMap(k => [...cabin.pos.subarray(cabin.belt[k] * 3, cabin.belt[k] * 3 + 3)])); out.body.push(cabin.stands()); };
   for (let i = 0, t = 0; t <= end; i++, t = i * dt) {
-    if (next < film.times.length && t >= film.times[next] - dt / 2) { shoot(t); next++; }
+    if (next < film.times.length && t >= film.times[next] - dt / 2) { shoot(t); if (!(next++ % 60)) share?.(t / end); }
     if (i % 20 === 0) { // the sensors: how much the car's speed changed within 20 ms, and how far it leans over
       const b = cabin.body.a * 3, now = [cabin.vel[b], cabin.vel[b + 1], cabin.vel[b + 2]]; if (!i) for (let a = 0; a < 3; a++) now[a] = film.v[a]; before.push(now);
       const old = before[Math.max(0, before.length - 21)], dv = now.map((v, a) => v - old[a]), s = cabin.wheel.axis, l = Math.hypot(s[0], s[2]) || 1, rear = (dv[0] * s[0] + dv[2] * s[2]) / l, aside = Math.abs(dv[0] * s[2] - dv[2] * s[0]) / l, { fired } = out;
@@ -96,5 +97,5 @@ export function ride(film, { belt = true, bag = true, open = Infinity, long = In
       c.t.push(t); c.head.push(felt(of.head)); c.neckZ.push(n.neck.Fz); c.neckX.push(n.neck.Fx); c.neckM.push(n.neck.My); c.chest.push(felt(of.thorax)); c.sink.push(chest.d); c.hips.push(felt(of.pelvis)); c.femurL.push(k('L')); c.femurR.push(k('R')); c.shoulder.push(web?.cells.shoulder || 0); c.lap.push(web?.cells.lap || 0); c.press.push(pillow?.press || 0); c.paid.push(web?.cells.paid || 0); }
     if (!Number.isFinite(P[0])) throw new Error(`the dummy came apart at ${t.toFixed(4)} s`);
   }
-  out.hits = [...hits.values()].sort((a, b) => a.from - b.from); void T; void PARTS; return out;
+  out.hits = [...hits.values()].sort((a, b) => a.from - b.from); return out;
 }

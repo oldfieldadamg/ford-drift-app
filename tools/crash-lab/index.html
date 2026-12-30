@@ -9,11 +9,15 @@
 </head>
 <body>
 <canvas id="picture"></canvas>
-<header><h1>Crash lab</h1><select id="car" aria-label="Car"></select><p id="about"></p><button id="more">How it works</button></header>
-<section id="data" hidden>
+<header><h1>Crash lab</h1><select id="car" aria-label="Car"></select><select id="gear" aria-label="What the dummy wears"></select><p id="about"></p><button id="more">How it works</button></header>
+<section id="data" data-shows="driver" hidden>
+  <div id="which" role="group" aria-label="Readings"><button data-key="driver" aria-pressed="true">Dummy</button><button data-key="car" aria-pressed="false">Car</button></div>
+  <div class="of-car">
   <canvas id="chart"></canvas>
   <dl><div><dt>Peak</dt><dd id="peak"></dd></div><div><dt>Change of speed</dt><dd id="change"></dd></div><div><dt id="crushName">Crushed</dt><dd id="crush"></dd></div></dl>
   <p id="real"></p>
+  </div>
+  <div class="of-driver"><canvas id="chart2" hidden></canvas><div id="hurt"></div></div>
 </section>
 <p id="clock" hidden></p>
 <div id="wait"><b>Loading the car</b><i></i></div>
@@ -39,7 +43,7 @@
     <li>Vans in a study of crash tests bounced back with <a href="https://jsheld.com/uploads/Restitution-Modeling-for-Crush-Analysis-Theory-and-Validation.pdf">11 to 19% of their speed</a>. These cars do 9 to 19%.</li>
   </ul>
   <h3>Estimated</h3>
-  <p>The tested Mustang and F-150 were ordinary, lighter versions. No crash test of this Corolla or of a Ford GT was found, so their strength is a guess from similar cars. Engines, engine bays and door linings of the Fords are simple shapes of our own. There are no dummies on the seats, only their weight. This is a trial, not a safety rating, and has nothing to do with NHTSA, IIHS, Ford or Toyota.</p>
+  <p>The tested Mustang and F-150 were ordinary, lighter versions. No crash test of this Corolla or of a Ford GT was found, so their strength is a guess from similar cars. Engines, engine bays and door linings of the Fords are simple shapes of our own. This is a trial, not a safety rating, and has nothing to do with NHTSA, IIHS, Ford or Toyota.</p>
   <h3>Glass</h3>
   <p>The windshield is two panes with a film between them, so it cracks and stays. The other windows are tempered and burst into small cubes.</p>
   <h3>Cars</h3>

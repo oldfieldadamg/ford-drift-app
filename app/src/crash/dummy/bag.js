@@ -12,12 +12,12 @@ export function createBag(solver, figure, cabin) {
     const e = (r * k) ** (E - 1) / W, c = [Math.cos(a) * e, Math.sin(a) * e, Math.sign(y) * Math.abs(n[2]) ** (E - 1) / D], l = Math.hypot(...c), out = c.map(q => q / l); dirs.push({ n, out, area: v / (n[0] * W * out[0] + n[1] * W * out[1] + n[2] * D * out[2]), near: [] });
   }
   const self = {
-    from: Infinity, gas: 0, size: 0, press: 0, push: 0, dent: 0, middle: [0, 0, 0], tick: 0, most: 0, on: {},
+    from: Infinity, gas: 0, size: 0, full: 0, press: 0, push: 0, dent: 0, middle: [0, 0, 0], tick: 0, most: 0, on: {},
     fire(t) { self.from = Math.min(self.from, t + BAG.fires); },
     step(t) {
       if (t < self.from) return; const s = t - self.from;
       if (s < BAG.blows) self.gas += BAG.gas * (Math.PI / 2 / BAG.blows) * Math.sin(Math.PI * s / BAG.blows) * dt; // the flow swells and fades
-      const room = all * (1 + self.press / 1.5e5), full = Math.min(1, self.gas / AIR / all); self.size = Math.cbrt(Math.max(1e-3, Math.max(full, self.size ** 3))); const p = self.press = Math.max(0, full < 1 && self.dent < all * (1 - full) ? 0 : self.gas / Math.max(room * 0.25, room - self.dent) - AIR); self.most = Math.max(self.most, p);
+      const room = all * (1 + self.press / 1.5e5), full = self.full = Math.min(1, self.gas / AIR / all); self.size = Math.cbrt(Math.max(1e-3, Math.max(full, self.size ** 3))); const p = self.press = Math.max(0, full < 1 && self.dent < all * (1 - full) ? 0 : self.gas / Math.max(room * 0.25, room - self.dent) - AIR); self.most = Math.max(self.most, p);
       if (p > 0) self.gas -= BAG.vent * Math.sqrt(2 * (p + AIR) * p * BAG.hot) * dt;
       // ---- where it is: on the hub, toward the driver
       const { at, axis, side } = wheel, vx = axis[1] * side[2] - axis[2] * side[1], vy = axis[2] * side[0] - axis[0] * side[2], vz = axis[0] * side[1] - axis[1] * side[0], w = BAG.wide * self.size, d = BAG.deep * self.size, m = self.middle; for (let i = 0; i < 3; i++) m[i] = at[i] + axis[i] * (d * 0.92 - 0.02);

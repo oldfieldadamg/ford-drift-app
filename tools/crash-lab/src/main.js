@@ -3,11 +3,15 @@ import { ACESFilmicToneMapping, PCFShadowMap, PerspectiveCamera, Vector3, WebGLR
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { readCar } from '../../../app/src/crash/car-file.js';
 import { debris } from '../../../app/src/crash/debris.js';
+import { CABINS, seatAt } from '../../../app/src/crash/dummy/cabins.js';
 import { PLANS } from '../../../app/src/crash/plans.js';
 import { MPH, TESTS } from '../../../app/src/crash/tests.js';
 import { createCar } from './car.js';
 import { drawChart } from './chart.js';
+import { fitOut } from './fitout.js';
 import { createHall } from './hall.js';
+import { drawInjuries } from './injuries.js';
+import { createRider, readDummy } from './rider.js';
 import { createShards } from './shards.js';
 import { createSound } from './sound.js';
 import { createThings } from './things.js';
@@ -19,8 +23,10 @@ const hall = createHall(renderer), camera = new PerspectiveCamera(32, 1, 0.05, 1
 Object.assign(controls, { enablePan: false, minDistance: 1.6, maxDistance: 16, maxPolarAngle: 1.55, enableDamping: true, dampingFactor: 0.12 });
 hall.scene.add(shards.group);
 
-const VIEWS = { film: 'Film', side: 'Side', front: 'Front', top: 'Top', low: 'Low', inside: 'Inside', free: 'Free' }, RATES = [[1, 'Real'], [0.25, '1/4'], [0.05, '1/20'], [0.01, '1/100']];
-let car = null, film = null, things = null, id = TESTS[ask.get('test')] ? ask.get('test') : 'wall', model = PLANS[ask.get('car')] ? ask.get('car') : 'coupe', view = 'film', rate = 1, t = -1, playing = false, act = 0, shot = 'side', dirty = true, job = 0;
+const VIEWS = { film: 'Film', driver: 'Driver', board: 'On board', side: 'Side', front: 'Front', top: 'Top', low: 'Low', inside: 'Back seat', free: 'Free' }, RATES = [[1, 'Real'], [0.25, '1/4'], [0.05, '1/20'], [0.01, '1/100']];
+/** What the driver wears. */
+const GEAR = { both: ['Belt and airbag', true, true], belt: ['Belt only', true, false], bag: ['Airbag only', false, true], none: ['No belt, no airbag', false, false], empty: ['No dummy', false, false] };
+let car = null, film = null, things = null, id = TESTS[ask.get('test')] ? ask.get('test') : 'wall', model = PLANS[ask.get('car')] ? ask.get('car') : 'coupe', view = 'film', rate = 1, t = -1, playing = false, act = 0, shot = 'side', dirty = true, job = 0, rider = null, gear = GEAR[ask.get('gear')] ? ask.get('gear') : 'both', wide = false;
 const center = new Vector3(), look = new Vector3(), from = new Vector3(), was = new Vector3();
 
 // ---- the film: first at real speed, then slowly from two or three sides
@@ -28,7 +34,9 @@ const acts = () => { const v = Math.max(3, film.told.start || film.approach), on
   if (id === 'flip') list.push({ from: 0, to: Math.min(film.long, 4.5), rate: 0.25, shot: 'front' }, { from: 0.25, to: Math.min(film.long, 2.6), rate: 0.1, shot: 'low' });
   else if (id === 'krail') list.push({ from: -0.03, to: 0.8, rate: 0.1, shot: 'low' }, { from: -0.03, to: 1.0, rate: 0.12, shot: 'top' });
   else list.push({ from: -0.012, to: 0.2, rate: 0.035, shot: id === 'side' || id === 'pole' ? 'top' : 'front' }, { from: -0.012, to: 0.25, rate: 0.045, shot: 'low' }, { from: -0.012, to: 0.18, rate: 0.04, shot: 'side' });
-  void on; return list; };
+  if (film.ride) list.splice(1, 0, ...rideActs()); void on; return list; };
+/** The dummy's part of the film: from beside it, and from the passenger's side. Where something comes through the driver's door only the second. */
+const rideActs = () => { const far = id === 'flip' ? 3.2 : id === 'krail' ? 1 : id === 'rear' ? 0.3 : 0.2, rate = id === 'flip' ? 0.35 : id === 'krail' ? 0.12 : 0.03, from2 = id === 'flip' ? 0.2 : -0.012; return [...(fromLeft() ? [] : [{ from: from2, to: far, rate, shot: 'driver' }]), { from: from2, to: far, rate: rate * 1.2, shot: 'board' }]; }, fromLeft = () => id === 'side' || id === 'pole';
 function begin(k) { act = k; const a = acts()[k]; if (!a) { playing = false; view = 'free'; hold(); chips(); return; } t = a.from; rate = a.rate; shot = a.shot; playing = true; cut = true; chips(); sound.play(t, rate); }
 let cut = true;
 
@@ -42,12 +50,24 @@ function stand(name) {
   if (id === 'wall') S.front = [[4.6, 2.3, 1.2], [0, 0.6, 0.75]], S.low = [[4.0, 0.5, 0.7], [0, 0.62, 1.0]];
   if (id === 'rear') S.low = [[-3.9, 0.5, -2.6], [0, 0.62, -0.8]], S.front = [[-4.4, 2.1, -4.2], [0, 0.55, -0.7]];
   if (id === 'small' || id === 'offset') S.front = [[4.9, 2.2, 0.9], [0.2, 0.6, 0.6]];
+  if (name === 'driver' || name === 'board') { // fixed to the car, as the cameras of a real test are
+    const cab = CABINS[film.car], b = floorNow(cab), seat = seatAt(cab), [hy, hz] = seat.hip, at = (x, y, z) => new Vector3(...[0, 1, 2].map(i => b[i] + b[3 + i] * x + b[6 + i] * (y - cab.floor - 0.1) + b[9 + i] * (z - cab.hip[1]))), slim = camera.aspect < 0.8 ? 1.5 : camera.aspect < 1.2 ? 1.2 : 1;
+    if (name === 'driver') { look.copy(at(cab.x, hy + 0.20, hz + 0.27)); from.copy(at(cab.x + 1.75 * slim, hy + 0.52, hz + 0.62)); } else { look.copy(at(cab.x - 0.03, hy + 0.36, hz + 0.12)); from.copy(at(...cab.board)); }
+    camera.up.set(b[6], b[7], b[8]); return name === 'driver' ? 42 : camera.aspect < 0.8 ? 78 : 62;
+  }
   if (name === 'inside') { const p = car.bend.place(...car.to('shell', PLANS[film.car].eye || [0.02, 1.02, -0.55])), q = car.bend.place(...car.to('shell', [0.1, 0.86, 0.9])); from.set(...p); look.set(...q); return 62; }
   if (id === 'small') { S.low = [[4.9, 0.5, 0.0], [0.3, 0.62, 0.7]]; S.side = [[7.4, 1.35, -0.6], [0, 0.62, -0.3]]; }
   const { front, back: tail } = PLANS[f.car], long = (front - tail) / 4.21, [p, q] = S[name].map(a => a.map(v => v * long)); look.set(still.x + q[0], q[1] + (fixed ? 0 : 0), still.z + q[2]); from.set(p[0] - q[0], p[1] - q[1], p[2] - q[2]).multiplyScalar(wide).add(look); from.y = Math.max(0.2, from.y);
   return 32;
 }
 const spot0 = new Vector3();
+/** The car's floor and axes now: of the ride, or without one from the picture of the car. */
+function floorNow(cab) {
+  const r = film.ride; if (r) { const T = r.times; let k = 0, b = T.length - 1; while (k < b) { const m = (k + b + 1) >> 1; if (T[m] <= t) k = m; else b = m - 1; } const A = r.body[k], B = r.body[Math.min(k + 1, T.length - 1)], f = k + 1 < T.length ? Math.max(0, Math.min(1, (t - T[k]) / (T[k + 1] - T[k]))) : 0, early = Math.min(0, t); return A.map((v, i) => v + (B[i] - v) * f + (i < 3 ? film.v[i] * early : 0)); }
+  const y = cab.floor + 0.1, z = cab.hip[1], p = (a, b, c) => new Vector3(...car.bend.place(a, b, c)), o = p(0, y, z), x = p(0.3, y, z).sub(p(-0.3, y, z)).normalize(), f = p(0, y, z + 0.4).sub(p(0, y, z - 0.4)), u = new Vector3().crossVectors(f, x).normalize(), w = new Vector3().crossVectors(x, u); return [...o, ...x, ...u, ...w];
+}
+/** Whether the driver's side is left out so that one can look in. */
+const cutNow = () => wide || ['driver', 'board'].includes(view === 'film' ? shot : view);
 /** From now on the person holds the camera, from where it is. */
 function hold() { controls.target.copy(center).setY(0.6); was.copy(controls.target); camera.fov = 36; camera.updateProjectionMatrix(); controls.enabled = true; if (camera.position.distanceTo(controls.target) < 2) camera.position.set(center.x + 4.5, 1.8, center.z + 4); controls.update(); }
 controls.addEventListener('start', () => { if (view !== 'free') { const auto = view === 'film'; view = 'free'; hold(); if (auto) act = 99; chips(); } dirty = true; });
@@ -59,14 +79,17 @@ function draw(dt) {
   if (controls.enabled && controls.update()) dirty = true;
   if (!dirty) return; dirty = false;
   const k = car.bend.show(t), next = film.times[k + 1], q = t > 0 && next ? Math.min(1, (t - film.times[k]) / (next - film.times[k])) : 0;
-  things.show(t, k, q); shards.time = t;
+  things.show(t, k, q); shards.time = t; const cab = CABINS[film.car], cut2 = cutNow(), now2 = view === 'film' ? shot : view;
+  if (film.ride && rider) { const s = rider.show(t, film, cab, car.bend.place), a = cab.wheel.axis; car.push(a[0] * s, a[1] * s, a[2] * s); } else car.push(0, 0, 0);
+  car.open(cut2 ? cab.cut : null); things.group.visible = !(cut2 && now2 === 'driver' && fromLeft()); hall.lit(cut2 ? 1 : 0);
   const now = car.bend.now, f = film.floor * 3; center.set(now[f], 0, now[f + 2]); hall.follow(center.x, center.z + 0.4);
   if (view === 'free') { const d = new Vector3().copy(center).setY(0.6).sub(was); camera.position.add(d); controls.target.add(d); was.copy(controls.target); controls.update(); }
-  else { controls.enabled = true; const fov = stand(view === 'film' ? shot : view); if (cut || view !== 'film') camera.position.copy(from); else camera.position.lerp(from, 1); camera.lookAt(look); if (view === 'top' || (view === 'film' && shot === 'top')) camera.up.set(0, 1, 0); if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); } cut = false; }
+  else { controls.enabled = true; camera.up.set(0, 1, 0); const fov = stand(view === 'film' ? shot : view); camera.position.copy(from); { const near = now2 === 'board' ? 0.03 : 0.05; if (camera.near !== near) { camera.near = near; camera.updateProjectionMatrix(); } } camera.lookAt(look);  if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); } cut = false; }
   renderer.render(hall.scene, camera);
   const [a, b] = [act0(), film.long]; if (!scrubbing) $('scrub').value = (t - a) / (b - a) * 1000;
   const speed = t < 0 ? film.approach : film.told.trace.v[Math.min(film.told.trace.v.length - 1, Math.round(t * 1000))]; $('clock').textContent = `${t < 0 ? '−' : ''}${Math.abs(t * 1000).toFixed(0)} ms   ${(speed / MPH).toFixed(0)} mph`;
-  drawChart($('chart'), film.told, t);
+  drawChart($('chart'), [film.floorLine], film.told.over, t); if (film.ride) { const l = film.ride.lines; drawChart($('chart2'), [{ t: l.t, list: l.head, color: '#4a9dff', name: 'Head' }, { t: l.t, list: l.chest, color: '#f2b04a', name: 'Chest' }], film.told.over, t); }
+  for (const li of $('hurt').querySelectorAll('li')) li.classList.toggle('past', t >= +li.dataset.from);
 }
 const act0 = () => -Math.min(1.4, 11 / Math.max(3, film.approach));
 let scrubbing = false;
@@ -74,17 +97,20 @@ let scrubbing = false;
 // ---- controls
 const press = (box, items, on) => { box.replaceChildren(...items.map(([key, name]) => { const b = document.createElement('button'); b.textContent = name; b.dataset.key = key; b.addEventListener('click', () => on(key)); return b; })); };
 function chips() {
-  for (const [box, key] of [['views', view], ['rates', view === 'film' && act !== 99 ? '' : rate], ['tests', id]]) for (const b of $(box).children) { const on = String(b.dataset.key) === String(key); if (on && b.getAttribute('aria-pressed') !== 'true') { const box2 = $(box); box2.scrollLeft = b.offsetLeft - box2.offsetLeft - (box2.clientWidth - b.offsetWidth) / 2; } b.setAttribute('aria-pressed', on); }
-  $('play').classList.toggle('on', playing); $('play').setAttribute('aria-label', playing ? 'Pause' : 'Play'); $('mphIs').textContent = `${$('mph').value} mph`; dirty = true;
+  for (const [box, key] of [['views', view === 'film' && act !== 99 ? 'film' : view], ['rates', view === 'film' && act !== 99 ? '' : rate], ['tests', id]]) for (const b of $(box).children) { if (!b.dataset.key) continue; const on = String(b.dataset.key) === String(key); if (on && b.getAttribute('aria-pressed') !== 'true') { const box2 = $(box); box2.scrollLeft = b.offsetLeft - box2.offsetLeft - (box2.clientWidth - b.offsetWidth) / 2; } b.setAttribute('aria-pressed', on); }
+  $('wide').setAttribute('aria-pressed', wide); $('play').classList.toggle('on', playing); $('play').setAttribute('aria-label', playing ? 'Pause' : 'Play'); $('mphIs').textContent = `${$('mph').value} mph`; dirty = true;
 }
 press($('views'), Object.entries(VIEWS), k => { if (k === 'film') { view = 'film'; begin(1); return; } view = k; act = 99; if (k === 'free') hold(); cut = true; chips(); });
+{ const b = document.createElement('button'); b.id = 'wide'; b.textContent = 'Cutaway'; b.addEventListener('click', () => { wide = !wide; chips(); }); $('views').append(b); }
 press($('rates'), RATES, k => { rate = +k; if (view === 'film') { view = shot; act = 99; } if (t >= film.long - 0.01) t = act0(); playing = true; sound.play(t, rate); chips(); });
 press($('tests'), Object.entries(TESTS).map(([k, v]) => [k, v.name]), k => { id = k; $('mph').max = TESTS[k].most; $('mph').value = TESTS[k].mph; about(); chips(); want(); });
 $('play').addEventListener('click', () => { if (view === 'film' && act >= acts().length) { begin(0); return; } if (!playing && t >= film.long - 0.01) t = act0(); playing = !playing; if (playing) sound.play(t, rate); else sound.stop(); chips(); });
 $('scrub').addEventListener('input', () => { scrubbing = true; playing = false; sound.stop(); if (view === 'film') { view = shot; act = 99; } t = act0() + $('scrub').value / 1000 * (film.long - act0()); chips(); });
 $('scrub').addEventListener('change', () => { scrubbing = false; });
 $('mph').addEventListener('input', () => { chips(); clearTimeout(later); later = setTimeout(want, 350); });
-$('run').addEventListener('click', () => { sound.wake(); if (ready()) { view = 'film'; begin(0); } else goOn = true; });
+$('run').addEventListener('click', () => { sound.wake(); if (ready() && rideJob === -1) { view = 'film'; begin(0); } else { goOn = true; if (ready()) { $('wait').classList.remove('off'); $('wait').firstElementChild.textContent = 'Working out the dummy'; } } });
+$('gear').replaceChildren(...Object.entries(GEAR).map(([key, [name]]) => new Option(name, key, false, key === gear))); $('gear').addEventListener('change', () => { gear = $('gear').value; if (film) board(); });
+for (const b of $('which').children) b.addEventListener('click', () => { $('data').dataset.shows = b.dataset.key; for (const c of $('which').children) c.setAttribute('aria-pressed', c === b); size(); });
 $('more').addEventListener('click', () => $('info').showModal()); $('shut').addEventListener('click', () => $('info').close()); $('info').addEventListener('click', e => { if (e.target === $('info')) $('info').close(); });
 addEventListener('keydown', e => { if ($('info').open) return; if (e.target.tagName === 'INPUT' && e.key.startsWith('Arrow')) return; if (e.key === ' ') { e.preventDefault(); $('play').click(); } if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') $('run').click(); });
 let later = 0, goOn = false;
@@ -93,9 +119,23 @@ const about = () => { const T = TESTS[id]; const own = PLANS[model].real?.[id]; 
 // ---- films: worked out as soon as a test is picked, so that the crash starts at once
 const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }), kept = new Map(), keyOf = () => `${model} ${id} ${$('mph').value}`;
 const ready = () => film && film.key === keyOf();
-function want() { const key = keyOf(); $('wait').firstElementChild.textContent = cars.has(model) ? 'Working out the crash' : 'Loading the car'; if (kept.has(key)) { put(kept.get(key)); return; } $('wait').classList.remove('off'); playing = false; sound.stop(); job++; asked = key; const mine = job, ask2 = { job, id, model, mph: +$('mph').value }; bring(model).then(() => { if (mine === job) worker.postMessage(ask2); }, e => { if (mine !== job) return; $('wait').firstElementChild.textContent = 'The car could not be loaded. Pick it again to retry.'; console.error(e); }); }
+function want() { const key = keyOf(); $('wait').firstElementChild.textContent = cars.has(model) ? 'Working out the crash' : 'Loading the car'; if (kept.has(key)) { put(kept.get(key)); return; } $('wait').classList.remove('off'); playing = false; sound.stop(); job++; asked = key; const mine = job, ask2 = { job, key, id, model, mph: +$('mph').value }; bring(model).then(() => { if (mine === job) worker.postMessage(ask2); }, e => { if (mine !== job) return; $('wait').firstElementChild.textContent = 'The car could not be loaded. Pick it again to retry.'; console.error(e); }); }
 let asked = '';
-worker.onmessage = ({ data }) => { if (data.job !== job) return; if (data.error) { $('wait').classList.remove('off'); $('wait').firstElementChild.textContent = 'This crash could not be worked out'; console.error(data.error); goOn = false; return; } data.film.key = asked; put(data.film); };
+worker.onmessage = ({ data }) => { if (data.job !== job && data.job !== rideJob) return; if (data.job === rideJob) { seated(data); return; } if (data.error) { $('wait').classList.remove('off'); $('wait').firstElementChild.textContent = 'This crash could not be worked out'; console.error(data.error); goOn = false; return; } data.film.key = asked; put(data.film); };
+// ---- the dummy: worked out after the car, for what it wears
+let rideJob = 0, rideKey = '';
+/** Asks for the ride of the film that is shown, unless it is there. */
+function board() {
+  const f = film, key = `${f.key} ${gear}`; f.rides ||= new Map(); rideKey = key; rideJob = -1;
+  if (gear === 'empty') { take(null, 'No dummy in this car.'); return; } if (f.rides.has(gear)) { take(f.rides.get(gear)); return; }
+  take(null, 'Working out what happens to the dummy.'); const [, belt, bag] = GEAR[gear], pane = car.raw.parts.findIndex(p => p.bit === 'FL Door Glass'), gone = f.bits?.[pane]?.gone; rideJob = `ride ${key}`; worker.postMessage({ job: rideJob, ride: true, key: f.key, belt, bag, open: gone ?? Infinity });
+}
+function seated({ ride, share, error }) {
+  if (share !== undefined) { $('hurt').textContent = `Working out what happens to the dummy, ${Math.round(share * 100)}%`; if (goOn) $('wait').firstElementChild.textContent = `Working out the dummy, ${Math.round(share * 100)}%`; return; }
+  rideJob = -1; if (error) { console.error(error); take(null, 'The dummy could not be worked out for this crash.'); } else { film.rides.set(gear, ride); take(ride); } if (goOn) { goOn = false; $('wait').classList.add('off'); view = 'film'; begin(0); }
+}
+/** Shows a ride, or none. */
+function take(ride, note) { film.ride = ride; rider?.wear(ride); if (!ride && rider) rider.group.visible = false; $('chart2').hidden = !ride; drawInjuries($('hurt'), ride, id, note); size(); dirty = true; }
 function put(f) {
   film = f; const T = TESTS[f.id], next = cars.get(f.car); if (car !== next) { if (car) hall.scene.remove(car.group); car = next; hall.scene.add(car.group); } const raw = car.raw, bend = car.wear(f); f.approach = f.mph * MPH;
   if (!f.debris) { f.debris = debris(raw, f, bend, { size: phone ? 0.019 : 0.0135 }); f.breaks = f.debris.knocks; }
@@ -104,19 +144,21 @@ function put(f) {
   const told = f.told, inches = v => `${(v / 0.0254).toFixed(0)} in`; $('peak').textContent = `${told.peak.toFixed(0)} g`; $('change').textContent = `${(told.change / MPH).toFixed(0)} mph`; $('crushName').textContent = { flip: 'Roof down', side: 'Door in', pole: 'Door in' }[f.id] || 'Crushed'; $('crush').textContent = inches(told.most); void T;
   spot0.set(0, 0, 0); if (f.id === 'pole') spot0.set(0, 0, 0.1);
   $('data').hidden = $('film').hidden = $('clock').hidden = false; $('wait').classList.add('off'); t = act0() * 0.35; view = view === 'film' ? 'film' : view; act = 0; shot = 'front'; playing = false; cut = true; size(); chips();
-  if (goOn) { goOn = false; view = 'film'; begin(0); }
+  { const { trace } = film.told; film.floorLine ||= { t: trace.t, list: trace.x.map((x, i) => Math.hypot(x, trace.z[i])), color: '#4a9dff' }; }
+  board(); if (goOn && rideJob === -1) { goOn = false; view = 'film'; begin(0); } else if (goOn) { $('wait').classList.remove('off'); $('wait').firstElementChild.textContent = 'Working out the dummy'; }
   about();
 }
 function size() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, phone ? 2 : 2)); renderer.setSize(w, h, false); camera.aspect = w / h; const foot = document.querySelector('footer').offsetHeight, high = Math.max(0, foot - 26); document.documentElement.style.setProperty('--foot', `${foot}px`); if (w / h < 1.5 || h < 460) camera.setViewOffset(w, h, 0, high * (h < 460 ? 0.3 : 0.32), w, h); else camera.setViewOffset(w, h, 0, high * 0.3, w, h); camera.updateProjectionMatrix(); dirty = true; }
 addEventListener('resize', size);
 
 // ---- the cars: each fetched when it is picked for the first time
-const cars = new Map(), coming = new Map();
+const cars = new Map(), coming = new Map(), unpack = async data => new Uint8Array(await new Response(data.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), pack = async name => { const data = await fetch(`./${name}.bin`); if (!data.ok) throw new Error(`${name}: ${data.status}`); return readDummy(await unpack(data)); };
 function bring(name) {
   if (!coming.has(name)) coming.set(name, (async () => {
     const data = await fetch(`./${name}.bin`); if (!data.ok) throw new Error(`the car: ${data.status}`);
-    const raw = readCar(new Uint8Array(await new Response(data.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())), { id: own, single, count, pos, kind, part, parts } = raw;
-    cars.set(name, Object.assign(createCar(raw, PLANS[name]), { raw })); worker.postMessage({ car: { id: own, single, count, pos, kind, part, parts } }); $('wait').firstElementChild.textContent = 'Working out the crash';
+    const raw = readCar(await unpack(data)), { id: own, single, count, pos, kind, part, parts } = raw;
+    const [body, extra] = await Promise.all([rider ? null : pack('dummy'), CABINS[name].built ? pack(`${name}-cabin`) : null]); if (body && !rider) { rider = createRider(body); hall.scene.add(rider.group); }
+    cars.set(name, Object.assign(createCar(fitOut(raw, CABINS[name], extra), PLANS[name]), { raw })); worker.postMessage({ car: { id: own, single, count, pos, kind, part, parts } }); $('wait').firstElementChild.textContent = 'Working out the crash';
   })().catch(e => { coming.delete(name); throw e; }));
   return coming.get(name);
 }
@@ -126,4 +168,4 @@ $('mph').max = TESTS[id].most; $('mph').value = ask.get('mph') || TESTS[id].mph;
 let last = 0; const still = ask.has('still');
 renderer.setAnimationLoop(now => { const dt = Math.min(0.05, (now - last) / 1000); last = now; if (!still) draw(dt); });
 /** For checks and pictures: the film at a time, from a view. */
-window.lab = { controls, scene: hall.scene, get car() { return car; }, get film() { return film; }, get ready() { return ready(); }, renderer, camera, at(time, v) { playing = false; t = time; view = v || view; act = 99; cut = true; dirty = true; chips(); draw(0); }, begin, draw };
+window.lab = { controls, scene: hall.scene, get car() { return car; }, get film() { return film; }, get ready() { return ready() && rideJob === -1; }, get rider() { return rider; }, set wide(v) { wide = v; }, renderer, camera, at(time, v) { playing = false; t = time; view = v || view; act = 99; cut = true; dirty = true; chips(); draw(0); }, begin, draw };
