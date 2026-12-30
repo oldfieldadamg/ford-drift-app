@@ -8,16 +8,20 @@ In Drift, OPPONENTS offers two kinds of run. *One, you chase*: the other car dri
 |---|---|
 | `modes/tandem-door.js` | loads the rest with the first tandem run |
 | `modes/partner.js` | puts both cars at the start, what the other driver sees of the player, contact, score, smoke, tire marks, lining up again after RECOVER |
-| `modes/drift-car.js` | the car: forces, start, gears, nose, wheels, lean, brake lights |
-| `modes/drift-plan.js` | the line of the course (`physics/drift-line.js`) as a smooth curve, the speed at each place, steering along it |
-| `modes/lead.js` | drives ahead |
-| `modes/chase.js` | follows |
+| `modes/second-car.js` | the car: the player's car a second time, on the same physics |
+| `modes/driver.js`, `modes/imagine.js` | who sits in it: hands and feet, and how they think ahead |
+| `modes/drift-plan.js` | the line of the course (`physics/drift-line.js`) as a smooth curve with its slopes and walls, the speed and angle to drive at each place |
+| `modes/drift-limits.js` | what a sliding car can do at an angle, for those plans |
+| `modes/lead.js` | what the driver of a lead car wants |
+| `modes/chase.js` | what the driver of a chase car wants |
 | `modes/tandem.js` | v4.8's lead car on its rail, only for the recordings (`as48`), and the list of courses |
 | `test/tandem-run.js`, `test/stand-in.js`, `test/drifter.js` | runs without a screen, and who sits in the player's seat in them |
 
 ## What was wrong
 
 v4.8's lead car, still used up to 6.9, was moved along a rail with a target speed. It was at 40 mph 0.48 s after GO (3.8 g), changed between gas and brake 583 to 1,730 times a minute, and a touch gave it jumps of up to 114 g.
+
+The first new one (Dec 30, never released) knew the grip, engine and brakes of the car, but was still moved: it chose a path, a speed and an angle within those limits, without a wheel or pedals. Adam saw it: "There are some movements that are not natural or impossible to replicate driving." Since then nothing moves the car but a driver.
 
 ## How real runs go
 
@@ -28,19 +32,33 @@ v4.8's lead car, still used up to 6.9, was moved along a rail with a target spee
 
 ## The car
 
-It has the player's car, tires, engine, gears, weight and drive (`physics/drivetrain.js`, `slideGrip()` in `physics/tyres-sim.js`). With grip *μ*, share of weight in front *f* and behind *r*:
+`createSecondCar()` makes a second run (`newRun()` in `physics/session.js`) with the player's car and tune, and `stepSecondCar()` moves it with the player's own `physics/step.js`: tires, springs, engine, gearbox, counter-steer help, walls, hills. The only things that go in are steering, gas, brake, handbrake and clutch. `test/tandem.test.js` drives both cars with the same steering and pedals for 8 s through a flick, a slide, the handbrake and the brakes: they end up in the same place. The other driver has 90% counter-steer help and the automatic gearbox, whatever the player has.
 
-- **Straight on**: push = min(engine in this gear, μ·TRACTION·g·r / (1 − μ·TRACTION·h/L)). The last part is the weight that leans on the rear axle; h is the height of the center of gravity, L the wheelbase. All four wheels count with all-wheel drive.
-- **In a slide** the rear tires always use their full grip, wheelspin only turns it from sideways to straight ahead. With *p* the angle between their force and the way across the road, and *β* the angle of the car:
-  - across = μ·g·(f·cos(p + β) + r·cos p)
-  - along = μ·g·r·sin p
-  - The front tires carry their share of the turning, or the car would spin; so more cornering leaves less push. This is the usual two-wheel ("bicycle") model with a rear axle at its friction limit, as in the drifting work of Stanford's Dynamic Design Lab (Goh, Goel, Gerdes, 2019).
-- **Braking**: at most 95% of the grip that cornering leaves, √(1 − (across / most)²).
-- **Time**: a tire needs 0.09 s for its force, the driver 0.22 s from no gas to full gas or to the brake, the clutch 0.4 s to take up a start. The nose turns no harder than the front tires can push on the wheelbase: μ·g / L.
+## The driver
 
-μ comes from `slideGrip()`, what the tires push along the road from `pushShare()`, both in `physics/tyres-sim.js`. All of it follows from μ, so other tires, rain or another car change launch, corners, braking points and the gaps of the chase car by themselves. Tested with today's grip, with 55% of it, and with each car's real skidpad grip (the trial of `claude/project-thread-877kah`: 0 of 26 runs with a touch as lead, 1 of 26 behind a steady player, at 3 mph).
+Thirty times a second they think ahead, as in model predictive control, which the self-driving drift cars of Stanford and Toyota use too:
 
-**Speed on the line** (`speeds()`): in each place √(most across / curvature), no quicker than the nose can swing (2.4 radians a second), then backwards with the brakes and forwards with the push that is left.
+1. `aims()` says where the car should be in 0.16, 0.32, 0.52 and 0.76 s: place, speed, angle. That comes from `lead.js` or `chase.js`.
+2. `imagine()` drives a simple copy of the car (one tire for each axle, 50 steps a second, 55 millionths of a second for 0.76 s) with a way of steering and pushing the pedals: one now, one from 0.2 s on. It uses the tire curve, the steering rule and the calming help of `tyres-sim.js` itself (`wheelAngle()`, `calmed()`), so a change there reaches the driver by itself.
+3. The mistakes are counted (`DRIVER`: 0.3 m beside the line weighs as much as 1.4 m/s, 6 degrees, 25 cm too close to the other car or 10 cm to a wall) and the four numbers improved with two steps of the Gauss-Newton method. When the sum stays large, the driver also tries what every drifter knows (`MOVES`): handbrake, clutch-kick-like bursts of gas, a flick, lifting off.
+4. Hands and feet take 0.11 s from the middle to the stop. A foot that comes off the gas rests before it brakes.
+
+What was meant for later is done when later comes (`turn`), or the driver puts the gas off for ever and the slide dies. The simple copy is wrong by about 1 m and 6 degrees after 0.76 s; the driver sees that a moment later and corrects, as people do. When the car stands across by more than 110 degrees both feet go in until it stops.
+
+It takes about 0.3 to 0.55 ms for each step of the game on a cloud computer; not measured on a phone.
+
+## The plan
+
+What can a car do in a slide? With grip *μ*, share of weight in front *f* and behind *r*, *p* the angle between the force of the rear tires and the way across the road, *β* the angle of the car (`reach()`):
+
+- across = μ·g·(f·cos(p + β) + r·cos p)
+- along = μ·g·r·sin p
+
+The rear tires always use their full grip in a slide, wheelspin only turns it from sideways to straight ahead; the front tires carry their share of the turning, or the car would spin. This is the usual two-wheel ("bicycle") model with a rear axle at its friction limit, as in the drifting work of Stanford's Dynamic Design Lab (Goh, Goel, Gerdes, 2019).
+
+`speeds()`: in each place 92% of √(most across / curvature), more where the road leans into the corner, less over a hilltop where the car is light, no quicker than the nose can swing (2.4 radians a second); then backwards with the brakes, downhill earlier, and forwards with the push that is left. A slide uses all the grip there is, so a car that is slower than that falls to the inside and cannot hold a big angle; `angles()` therefore asks for less where the course gives no speed for it.
+
+μ comes from `slideGrip()`, the push along the road from `pushShare()`, both in `physics/tyres-sim.js`: each car's own skidpad figure. Other tires, rain or another car change everything by themselves.
 
 ## The start
 
@@ -48,14 +66,16 @@ Both stand on the line, 100 m before the first slide or where the course gives r
 
 ## The lead car
 
-It leaves 0.15 to 0.35 s after GO with 95% of what the car has. Its pace follows the gap slowly (1.5 s), so nobody sees it: 98.5% of its plan with the player at its door, 87% at a normal distance, 66% when they lost touch. 150 m ahead it stops on the next straight and goes on when the player comes. When the player passes it, it follows them until they let it by.
+It leaves 0.15 to 0.35 s after GO. Its pace follows the gap slowly (1.5 s), so nobody sees it: all of its plan with the player at its door, 95% at a normal distance, 85% when they lost touch. 150 m ahead it stops on the next straight and goes on when the player comes. When the player passes it, it follows them until they let it by.
 
 ## The chase car
 
 - **Gap.** Each car is three circles, as for contact (`collide.js`). `behind()` works out how far back it has to be for 1 m of air (2 m with a player who drives unevenly), with the angles of both cars now and in the next 1.5 s, as the line of the course expects them. Side by side in a slide that is about half a car's length; nose to tail in a change of direction. So it drops back before the change by itself. Never further forward than the player's door.
-- **Closing**: only as fast as it can stop closing again with the grip the corner leaves. When it has to brake at the limit in a corner, it gives up to 22% of its turning for that and runs a little wide.
-- **Angle**: the player's, and how it changes, with 0.12 s of foresight; at most 57 degrees. Further back 40% of its own, which is quicker.
-- **Speed**: its plan, or as fast as the player went at the same place, who has the same car.
+- **Closing**: like a door with a good damper: quickly while the gap is large, without overshooting at the end, and never faster than it can stop closing again with the grip that the corner leaves. It knows the course, so it is ready where the player has to brake.
+- **Angle**: the player's, and how it changes, with 0.3 s of foresight; at most 57 degrees. Further back 40% of its own, which is quicker.
+- **Line**: the player's, 1.1 m further inside, more while it is too far back: the shorter way round brings it closer. Before a narrow place it comes back in time, whatever the player did.
+- **Speed**: up to 20% more than its plan while it is close, or as fast as the player went at the same place, who has the same car; less where a wall stands outside the corner.
+- **Contact**: where the player's car will be in each of the four moments is one of the things the driver steers clear of.
 - **Trouble**: when the player spins, stops or comes off a wall, it brakes and steers round the side with more room, looking at where they will be. When it has passed them, it lets them by at the edge of the road.
 - **A player who crosses the road**, rolls back or drives on a part of the course beside this one: `wayOut()` looks two seconds ahead at six ways (on or braking, straight or to a side) and takes the one that leaves most room.
 

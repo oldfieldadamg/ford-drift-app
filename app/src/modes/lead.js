@@ -36,7 +36,7 @@ export function driveLead(sim, c, line, b, { plan, angles, mu }, dt, me) {
   b.pace += (pace - b.pace) * Math.min(1, dt / 1.5);
   const [u, w, z] = b.waves, t = b.told = (b.told || 0) + dt, waits = b.state === 'wait', at = clamp((b.pace - 0.8) * 10, 0, 1.999), slow = at | 0, share = at - slow; // angles: at a pace of 0.8, 0.9 and 1
   drive(b, aims(b, line, {
-    grip: mu * ONE_G,
+    grip: mu * ONE_G, slow: 2, // a car that leaves a corner too slow pays for it all the way down the next straight
     speed: s => Math.min(speedAt(line, plan, s).v * b.pace, waits ? Math.sqrt(2 * 0.33 * ONE_G * Math.max(0, b.waitAt - s - 0.3 * M)) : Infinity),
     side: (s, h) => onRoad(line, s, waits && b.waitAt - s < 60 * M ? 6 * M : 3 * (Math.sin((t + h) * 0.7 + u) + 0.6 * Math.sin((t + h) * 1.7 + w)), 3 + reaches(b.car, b.beta)), // nobody drives two laps the same
     angle: (s, h) => lerp(speedAt(line, angles[slow], s).v, speedAt(line, angles[slow + 1], s).v, share) * clamp((b.v - 40) / 50, 0, 1) * (waits ? clamp((b.waitAt - s) / (40 * M) - 0.5, 0, 1) : 1) * (1 + 0.04 * Math.sin((t + h) * 1.3 + z)),
