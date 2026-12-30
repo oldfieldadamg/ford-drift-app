@@ -2,7 +2,7 @@
 
 Adam: "Provide evidence that the physics are realistic in terms of drifting." This compares Drift on asphalt, with real grip (`V70`), the counter-steer help as caster, the real resistance to turning and side changes from tyres and steering alone, with published measurements of real cars. 6.9 as released still has the 1.8 g tyres and is not covered.
 
-**In short:** a held drift comes from the tyres alone and matches the real cars. Changing sides takes as long as on a real car and, since later that day, comes from tyres, weight and steering alone too. The list of what is not real is at the end.
+**In short:** a held drift comes from the tyres alone and matches the real cars. Changing sides takes about as long as on a real car and, since later that day, comes from tyres, weight and steering alone too. Along the way of two nearly stock cars on film our cars stay within a foot and 2 to 6 degrees on average (section 5). The list of what is not real is at the end.
 
 ![Six held drifts and the side changes, measured and in the game](drift-evidence.png)
 
@@ -51,27 +51,54 @@ Adam: "let's work on the transition thing". From 30 degrees on one side to 30 on
 
 ![24 side changes of the real Supra, the game before and now](side-changes.png)
 
-| | Real Supra, 24 times | BEAMS coupe, before | Now |
-|---|---|---|---|
-| Time | 0.95 to 1.23 s, once 1.55 | 0.83 to 0.96 s | 1.02 to 1.23 s |
-| Fastest turning | 1.4 to 1.8 rad/s | 1.55 to 1.75 | 1.35 to 1.5 |
-| Swings on to | 35 to 51 degrees | 41 to 46 | 36 to 44 |
-| Front wheels turn at most | 57 to 108 degrees a second | 230 to 390 | 115 |
-| Turned by | tyres | tyres, and for 40% of the time the game (`calmed()`), as hard as the front tyres can | tyres |
+| | Real Supra, 24 times | BEAMS coupe, 6.9 | With hands only | Now, when the wheel may be let go |
+|---|---|---|---|---|
+| Time | 0.95 to 1.23 s, once 1.55 | 0.83 to 0.96 s | 1.02 to 1.23 s | 0.87 to 1.11 s |
+| Fastest turning | 1.4 to 1.8 rad/s | 1.55 to 1.75 | 1.35 to 1.5 | 1.5 to 1.7 |
+| Swings on to | 35 to 51 degrees | 41 to 46 | 36 to 44 | 36 to 42 |
+| Front wheels turn at most | 57 to 108 degrees a second | 230 to 390 | 115 | 119 to 133 |
+| Turned by | tyres | tyres, and for 40% of the time the game (`calmed()`), as hard as the front tyres can | tyres | tyres |
 
-80 and 90% help, 60 and 80% steering to the other side. Dark Horse SC and Silvia S13: 0.94 to 1.26 s.
+80 and 90% help, 60 and 80% steering to the other side. Dark Horse SC: 0.82 to 0.99 s, Silvia S13: 0.93 to 1.19 s, wheels up to 143 degrees a second. The picture above shows the state with hands only.
 
 - **What the real driver's wheels do.** Through all 24 side changes the front wheels point within 7 degrees of the way that the front axle moves (in the mean of all). That is what caster does by itself, and what the first part of `wheelAngle()` stands for.
-- **What was missing.** With nothing else the steering came too late once the game no longer slowed the swing: with real hand speed the car spun in 6 of 24 hard flicks. A driver opens the wheel before the car has arrived. So a swing faster than 30 degrees a second is now met by where it will be in 0.35 s. These two numbers are ours, chosen for the time and the reach of the real side changes; larger ones make it slower, smaller ones bring the spins back.
-- **Hands.** The front wheels turn at most 115 degrees a second. The Supra's stay below that. NHTSA's test drivers reached 1,819 degrees a second at the steering wheel for a moment, 1,340 over half a second and 963 over a whole one ([Forkenbrock and Elsasser, DOT HS 809 875](https://corpora.tika.apache.org/base/docs/govdocs1/255/255843.pdf)); at 15.5 to 1 that is 117, 86 and 62 at the wheels.
+- **What was missing.** With nothing else the steering came too late once the game no longer slowed the swing: with real hand speed the car spun in 6 of 24 hard flicks. A driver opens the wheel before the car has arrived. So a swing faster than 30 degrees a second is now met by where it will be in 0.25 s (0.35 until the wheel could be let go). These two numbers are ours, chosen for the time and the reach of the real side changes; larger ones make it slower, smaller ones bring the spins back.
+- **Hands.** Hands turn the front wheels at most 115 degrees a second. NHTSA's test drivers reached 1,819 degrees a second at the steering wheel for a moment, 1,340 over half a second and 963 over a whole one ([Forkenbrock and Elsasser, DOT HS 809 875](https://corpora.tika.apache.org/base/docs/govdocs1/255/255843.pdf)); at 15.5 to 1 that is 117, 86 and 62 at the wheels. But they held the wheel, and the Supra was steered by a computer through a motor. Neither shows a driver who lets go.
+- **Letting go.** Adam: "fast transitions can be done by letting go of the steering wheel having the castor/self steer/throttle lowering/tires gripping up handle the dynamics of it". So beyond the hands the front tyres turn the wheels, by their force, the car's caster and the inertia of wheels and steering wheel: "When the driver lets go" in `suspension.md`.
 - **A hidden shove.** Letting go of the handbrake on the gas counted as a clutch kick, and that turned the car by up to 50 degrees a second at once; four tyres need 0.15 to 0.2 s for that. It caused the only spins left (a hard handbrake pull at 50 mph). Now it is only in the clutch pedal. The engine's own swing is still there after both.
-- **Result.** 14 rear-drive cars, 72 hard entries and flicks each, 2 to 60 mph, at 70, 80, 90 and 100% help: no spin in 4,032 runs, furthest round 64 degrees at 70% and 46 to 51 from 80% on (52 to 56 before). A made-up slow hand (0.2 to 0.3 s late) that changes sides every 2.5 s misses the angle it wants by 6 to 7 degrees, before 10 to 11.
+- **Result.** 14 rear-drive cars, 72 hard entries and flicks each, 2 to 60 mph, at 70, 80, 90 and 100% help: no spin in 4,032 runs, furthest round 64 degrees at 70% and 46 to 51 from 80% on (52 to 56 before). With the wheel that may be let go: again no spin, 66 at 70%, 45 to 55 from 80% on. A made-up slow hand (0.2 to 0.3 s late) that changes sides every 2.5 s misses the angle it wants by 6 to 7 degrees, before 10 to 11.
 - **What it costs.** A slide begun with the handbrake reaches 25 degrees 0.15 s later, without the shove. At 60% help and less a car spins when the player floors it with full steering and does not counter-steer; before, the game held it at 70 degrees. The simple drift bot runs wide 165 instead of 141 times in 84 runs on Ebisu Minami; on Dearborn Depot never, on the small Detroit courses as often as before.
+
+## 5. Two nearly stock cars on film
+
+Adam: "Do you have a comparison video of relatively stock cars drifting on transitions and can you re create and compare side by side with some of our cars?" The video is in the project files, `drift-evidence/films/`, with the measured ways, the drives and the scripts; pictures from the films are not in this repo.
+
+| Film (both Creative Commons Attribution) | Car | Used |
+|---|---|---|
+| Alexander Lopez, [Team Orange Drift School day Transition practice](https://www.youtube.com/watch?v=PvxNJXcAgj0) | Toyota Mark II (JZX100), a street car, lowered, other wheels | 2.8 to 12.1 s, 7 to 26 mph, three side changes |
+| Abdullah Khaled, [Ford Mustang v6 drift , figure 8 2016](https://www.youtube.com/watch?v=B8ZwzD7ziPo) | Ford Mustang V6 of 2016, stock but for exhaust and air filter | 11 to 23.7 s, a figure eight of 15 x 11 m, 5 to 18 mph |
+
+**How it was measured.** What stands still in the pictures gives the way the camera turned and zoomed. A 3D car of the right size is laid over the real one in every picture until outline and lamps fit, on ground that is found from the same pictures. Scatter from picture to picture: 5 cm across, 15 cm along the view, 0.7 degrees of heading. The scale comes from the car's length; the cones beside the Mark II then are 66 cm tall, 70 is usual in Japan, so distances and speeds may be 5% off.
+
+**The same drive in the game.** A program moves the player's controls (steering, gas, brake, handbrake) and tries what brings our car closest to the real one's place and heading. Nothing else moves it.
+
+| Off on average | 80% help | 50% | 20% |
+|---|---|---|---|
+| BMW 525i behind the Mark II | 0.34 m, 7 degrees | 0.34 m, 4 | spins once |
+| Silvia S13 behind the Mark II | 0.32 m, 5 | 0.26 m, 3 | spins once |
+| Mustang Mach 1 behind the V6 | 0.39 m, 7 | 0.21 m, 6 | 0.15 m, 3 |
+| AE86 BEAMS behind the V6 | 0.62 m, 9 | 0.29 m, 6 | 0.17 m, 2 |
+
+- **The help is what holds our cars back**, not the tyres: at 80% they do not go round as far as the Mustang in its tightest turn, where it stands 70 degrees across its way at 6 mph. That is on purpose, it is what keeps a player from spinning.
+- **Side changes of the Mark II**, from 30 to 30 degrees: 1.25, 1.52 and 1.01 s. At 50% help the BMW takes 1.51 and 1.27 for the last two, the Silvia 1.57 and 1.12. Ours come into the first one slower (20 instead of 24 mph) and with 27 instead of 33 degrees.
+- **Its front wheels** were read from the shape of the rim in 30 pictures of the last side change (the same reading gives 0 to 3 degrees for the rear wheels, which do not steer). They go from 42 degrees to 20 on the other side and never point further than 6 degrees from the way the front axle moves, 1 in the mean, 3 of scatter. So they nearly stand still while the car swings round over them, as Adam says. They turn at 80 to 93 degrees a second at most, the car at 106. Ours are up to 11 degrees off there, because the program steers into the swing to keep up.
+- **The Mustang's front wheels** are harder to see: roughly 100 to 130 degrees a second.
+- Not the same cars: the V6 has 300 hp, our Mach 1 480; the Mark II has about 280 (280 PS from the factory), our BMW 189 and the Silvia 205. Our tyres smoke much more than the real ones at 10 to 20 mph.
 
 ## What is not real
 
 1. (Corrected.) The game slowed the swing beyond 28 degrees and eased the car back beyond 45 by itself. Only the clutch pedal still gives a shove (`v37Clutch()`).
-2. (Corrected.) The front wheels turned at up to 230 to 390 degrees a second for a moment. Now 115.
+2. (Corrected.) The front wheels turned at up to 230 to 390 degrees a second for a moment. Now only as fast as hands or the front tyres turn them.
 3. Every car has 65 degrees of lock, what a drift angle kit gives: "65+ degrees" for the Silvia ([Wisefab](https://usa.wisefab.com/nissan-s13-front-v2-drift-angle-lock-kit-with-rack-relocation)). The Lexus has 30, the AMG 34, the DeLorean 38, the Supra 43. With their factory locks (33 to 37 degrees, worked out from the turning circles) our cars spin with full steering on the gas, because they slide at 40 to 46 degrees there; that is why drifters fit such kits. The player uses more than 45 degrees only for a moment, in a flick.
 4. (Corrected.) Resistance to turning was about a third too high: 1.37 x mass x a x b. "Resistance to turning" in `suspension.md`.
 5. Grip in a slide is probably about 10% too good for a car on road tyres (section 1). That rests on one car whose tyres the paper does not name, so nothing was changed. Drift tyres hold more: a Falken S13 at Irwindale is reported at over 1 g ([MotoIQ](https://motoiq.com/revenge-of-the-nerd-end-of-the-fd-season-and-a-lesson-in-drift-car-dynamics)).
