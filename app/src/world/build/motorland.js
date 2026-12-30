@@ -181,15 +181,26 @@ function worked(id, x, z, colour) {
   const other = hash(x, z, 87), light = colour[0] + colour[1] + colour[2] > 0.5;
   return { rim, drop: rim ? 0.15 + 0.4 * hash(x, z, 88) : 0, camber: rim ? 0.015 + 0.05 * hash(x, z, 89) : 0, ...(light && other < 0.2 ? { hood: [0.035, 0.035, 0.04] } : other > 0.95 ? { hood: [0.42, 0.43, 0.45] } : {}) };
 }
+/** Where a car stands that is seen in the photo at (x, z): as far off the fences as its bumper needs, which the photo's pixels of 45 cm do not show. */
+export function offFence(lines, x, z, turn, hx, hz, gap = 3) {
+  const c = Math.cos(turn), s = Math.sin(turn);
+  for (const line of lines) for (let i = 1; i < line.length; i++) {
+    const [ax, az] = line[i - 1], ex = line[i][0] - ax, ez = line[i][1] - az, l = Math.hypot(ex, ez) || 1, u = ex / l, v = ez / l, along = (x - ax) * u + (z - az) * v, off = (z - az) * u - (x - ax) * v, side = off < 0 ? -1 : 1;
+    const deep = hx * Math.abs(c * v + s * u) + hz * Math.abs(s * v - c * u) + gap - Math.abs(off); // turn: the car's length lies along (cos, -sin)
+    if (deep > 0 && along > -hz && along < l + hz) { x -= v * side * deep; z += u * side * deep; }
+  }
+  return [x, z];
+}
 function cars(X) {
-  const { T, site: { S }, main } = X, h = (x, z) => elevAt(T, x, z);
+  const { T, site: { S }, main } = X, h = (x, z) => elevAt(T, x, z), fences = [S.fence.sheets, S.fence.patchy, S.fence.south, S.boards];
   for (const [i, [x, z, what, turn]] of S.cars.entries()) {
     const c = Math.cos(turn), s = Math.sin(turn), flip = hash(x, z, 81) < 0.72 ? Math.PI : 0;
     if (what === 'V' || what === 'K') { const k = capBeg(X), pick = hash(x, z, 82);
       van(main, x, z, 0, turn, what === 'V' ? { L: 4.7, W: 1.7, H: 1.98, colour: pick < 0.6 ? [0.78, 0.78, 0.76] : [0.3, 0.31, 0.33], nose: 0.85 } : { L: 3.39, W: 1.47, H: 1.88, colour: pick < 0.7 ? [0.79, 0.79, 0.77] : [0.44, 0.45, 0.47], nose: 0.55 }); capEnd(X, k, x, z, 'car', turn); continue; }
     let pick = hash(i, z, 83), id, hx, hz; for (const m of MIX) { [id, , hx, hz] = m; if ((pick -= m[1]) < 0) break; }
     const cloth = what === 'c', colour = cloth ? SHEETS[Math.floor(hash(x, z, 82) * SHEETS.length)] : COLOURS[what] || COLOURS.w; if (cloth) [id, hx, hz] = hash(x, z, 90) < 0.6 ? ['cover_silvia', 23.2, 9.2] : ['cover_trueno', 21.9, 8.9];
-    parkCar(X, { lot: true, ...(cloth ? { rim: { name: 'te37', colour: BRONZE } } : worked(id, x, z, colour)), id, x, y: z, z: h(x, z), a: -(turn + flip), steer: (hash(x, z, 84) - 0.5) * 0.6, gp: Math.atan2(h(x + c * 13, z - s * 13) - h(x - c * 13, z + s * 13), 26) * (flip ? -1 : 1), gr: Math.atan2(h(x + s * 7, z + c * 7) - h(x - s * 7, z - c * 7), 14) * (flip ? -1 : 1), colour }, hx, hz);
+    const [px, pz] = offFence(fences, x, z, turn, hx, hz);
+    parkCar(X, { lot: true, ...(cloth ? { rim: { name: 'te37', colour: BRONZE } } : worked(id, x, z, colour)), id, x: px, y: pz, z: h(px, pz), a: -(turn + flip), steer: (hash(x, z, 84) - 0.5) * 0.6, gp: Math.atan2(h(x + c * 13, z - s * 13) - h(x - c * 13, z + s * 13), 26) * (flip ? -1 : 1), gr: Math.atan2(h(x + s * 7, z + c * 7) - h(x - s * 7, z - c * 7), 14) * (flip ? -1 : 1), colour }, hx, hz);
   }
 }
 

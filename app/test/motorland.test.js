@@ -12,6 +12,7 @@ import { standing } from '../src/render/contact.js';
 import { createLot } from '../src/render/lot.js';
 import { polesOf } from '../src/world/pole-light.js';
 import * as countryside from '../src/world/build/countryside.js';
+import { offFence } from '../src/world/build/motorland.js';
 import { buildWorld } from '../src/world/build/scene.js';
 import { solidOf } from '../src/world/solid.js';
 import { createDrifter } from './drifter.js';
@@ -88,4 +89,19 @@ test('a driver drifts it for a minute without a spin', () => {
     assert.ok(way > T.len * 0.55, `${(way / T.len).toFixed(2)} laps`);
   }
   assert.ok(slid > 7, `${slid.toFixed(0)} s of drifting`);
+});
+
+test('no parked car sticks through a fence', () => {
+  const { fence, boards } = JSON.parse(fs.readFileSync(new URL('../../tools/survey/motorland-site.json', import.meta.url))).site, lines = [fence.sheets, fence.patchy, fence.south, boards], cars = world.parked.filter(p => p.lot); let near = 0;
+  assert.ok(cars.length > 130, `${cars.length}`);
+  for (const { x, y, a } of cars) for (const [u, v] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+    const px = x + Math.cos(a) * 23 * u - Math.sin(a) * 8.5 * v, pz = y + Math.sin(a) * 23 * u + Math.cos(a) * 8.5 * v;
+    for (const line of lines) for (let i = 1; i < line.length; i++) {
+      const [[ax, az], [bx, bz]] = [line[i - 1], line[i]], side = (qx, qz) => (qx - ax) * (bz - az) - (qz - az) * (bx - ax), l = Math.hypot(bx - ax, bz - az), t = ((px - ax) * (bx - ax) + (pz - az) * (bz - az)) / l / l;
+      if (t < 0 || t > 1) continue; if (Math.abs(side(px, pz)) / l < 12) near++;
+      assert.ok(side(px, pz) * side(x, y) > 0 || Math.abs(side(x, y)) / l > 60, `the car at ${x.toFixed(0)}, ${y.toFixed(0)}`);
+    }
+  }
+  assert.ok(near > 10, `${near} corners near a fence`);
+  assert.deepEqual(offFence(lines, 1000, 1800, 0.3, 23, 9), [1000, 1800]); // far from all of them
 });

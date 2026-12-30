@@ -103,7 +103,7 @@ async function phoneTest(tools) {
   if (shots) await page.screenshot({ path: path.join(shots, 'phone-test-done.png') });
   const words = await page.textContent('dialog[open]'), sent = server.log.filter(l => /commit|reports/.test(l.url)).length;
   const code = /code: ([A-Z0-9-]+)/.exec(words)?.[1].replace('-', '').slice(0, 10), r = code && server.get(`reports/${code}`), facts = r && JSON.parse(r.facts);
-  check('the phone test drives five scenes, asks first and sends the numbers', asked && facts?.phoneTest?.length === 5 && facts.phoneTest.every(x => x.fps > 0), facts ? JSON.stringify(facts.phoneTest).slice(0, 300) : `${words} (${sent})`);
+  check('the phone test drives six scenes, asks first and sends the numbers', asked && facts?.phoneTest?.length === 6 && facts.phoneTest.every(x => x.fps > 0), facts ? JSON.stringify(facts.phoneTest).slice(0, 300) : `${words} (${sent})`);
   await page.click('dialog[open] button');
   await inMenu(page);
   const now = await page.evaluate(() => localStorage.getItem('ford_racing_drift_next')), diff = Object.keys({ ...JSON.parse(kept), ...JSON.parse(now) }).filter(k => JSON.stringify(JSON.parse(kept)[k]) !== JSON.stringify(JSON.parse(now)[k]));

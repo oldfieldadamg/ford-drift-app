@@ -3,6 +3,7 @@ import { BackSide, Color, CustomToneMapping, DirectionalLight, FogExp2, Hemisphe
 import { grain } from '../world/grain.js';
 import { AIR } from '../world/air.js';
 import { createGlow } from './glow.js';
+import { createHidden } from './hidden.js';
 import { createProbe } from './probe.js';
 import { createRush } from './rush.js';
 import { WET } from '../world/wet.js';
@@ -82,7 +83,7 @@ export function createRenderer(canvas) {
   const probe = createProbe(gl), between = new WebGLRenderTarget(1, 1), beside = gl.extensions.has('KHR_parallel_shader_compile'); // beside: the browser says when a shader is ready, without stopping for it
   let open, farthest = 30000, dome, mirror, real, before = false, room, clouds, skyNow, sinceDrawn = 0; // clouds: from clouds.js, once they are wanted. room: a scene of its own in place of the track, see shop/room.js
   // The driver's cabin has a scene of its own, drawn over the first one with the same light.
-  const cabin = new Scene(), cabinSun = new DirectionalLight(0xffffff, sun.intensity), cabinSky = new HemisphereLight(0xffffff, 0xffffff, around.intensity), behind = new PerspectiveCamera(20, 1, 5, 9000), count = { draws: 0, triangles: 0 };
+  const cabin = new Scene(), cabinSun = new DirectionalLight(0xffffff, sun.intensity), cabinSky = new HemisphereLight(0xffffff, 0xffffff, around.intensity), behind = new PerspectiveCamera(20, 1, 5, 9000), count = { draws: 0, triangles: 0, shape: 0 }; // shape: triangles that only say what the cabin hides, without light or pictures
   cabin.add(cabinSun, cabinSun.target, cabinSky);
   cabinSun.shadow.mapSize.set(1024, 1024); // only used in a cabin that has something to throw shadows with (inside.shaded): 2 mm a point
   Object.assign(cabinSun.shadow.camera, { left: -ROOM, right: ROOM, top: ROOM, bottom: -ROOM, near: 1, far: 60 });
@@ -92,7 +93,8 @@ export function createRenderer(canvas) {
     count.draws += gl.info.render.calls;
     count.triangles += gl.info.render.triangles;
   }
-  const rush = createRush(), glow = createGlow(gl, toSun, rush);
+  const hidden = createHidden(gl, (what, from) => { gl.render(what, from); count.shape = gl.info.render.triangles; }), rush = createRush(hidden.uniform), glow = createGlow(gl, toSun, rush);
+  scene.add(hidden.wall);
   /** What a mirror of the car shows, into its texture. The shadows are those of the picture before. */
   function reflect({ target, eye, look, up, fov }, thin) {
     thin(true);
@@ -177,11 +179,13 @@ export function createRenderer(canvas) {
   }
   new ResizeObserver(() => { if (fit() && last) picture.draw(...last); }).observe(canvas); // also while the game is paused and draws nothing by itself
 
+  /** What the camera can see, from near to far: as for the cabin, unless said otherwise. */
+  function lens(far, near = 0.3) { camera.near = near; camera.far = far; camera.updateProjectionMatrix(); }
   let asked = false, SHARE, LEAST;
   function load() {
     if (asked) return;
     asked = true;
-    import('./rebuild.js').then(m => { ({ SHARE, LEAST } = m); rebuild = m.createRebuild(gl); }).catch(e => console.info('Every pixel is drawn', e));
+    import('./rebuild.js').then(m => { ({ SHARE, LEAST } = m); rebuild = m.createRebuild(gl, hidden.uniform); }).catch(e => console.info('Every pixel is drawn', e));
   }
   /** Clouds with a body: they are made after the first picture and then take the place of the flat ones. */
   let wanted = false;
@@ -203,6 +207,8 @@ export function createRenderer(canvas) {
     glow: true, // light around bright places and rays of the sun
     mirror: false, // wet roads reflect
     ride: null, // how the camera travels, for the streaks of speed: see aim() in rush.js
+    behind: false, // draw also what the driver's cabin hides, for the checks
+    get hidden() { return hidden.share; }, // the share of the last picture that it hides
     rebuild: false, // draw fewer pixels and gather a sharp picture from the last ones
     early: null, // (gl, camera, width, height of the picture): called before each picture, for what makes pictures of its own
     gl, scene, cabin, setSky, lookAround, dim, set contrast(v) { if (v !== contrast) { contrast = v; balance(); } },
@@ -216,7 +222,7 @@ export function createRenderer(canvas) {
       last = [view, focus, inside];
       if (picture.rebuild) load(); else if (rebuild) rebuild.dispose();
       fit();
-      count.draws = count.triangles = 0;
+      count.draws = count.triangles = count.shape = 0;
       camera.position.set(...view.eye);
       camera.up.set(...(view.up || [0, 1, 0]));
       camera.lookAt(...view.target);
@@ -239,9 +245,17 @@ export function createRenderer(canvas) {
       const texel = SHADOW * 2 / 1024; // whole texels, so the shadow edge does not crawl
       sun.target.position.set(...focus.map(v => Math.round(v / texel) * texel));
       sun.position.copy(sun.target.position).addScaledVector(toSun, 300);
+      const hides = inside && !picture.mirror && !picture.behind; // wet roads mirror what is behind the roof as well
+      if (hides) {
+        lens(inside.far);
+        hidden.find(cabin, camera);
+        lens(farthest, 5);
+      } else hidden.none();
       if (small) rebuild.begin(camera, small);
+      hidden.wall.visible = !!hides;
       for (const o of scene.children) if (o.userData.airy) o.material.blendDstAlpha = small ? OneMinusSrcAlphaFactor : OneFactor; // only the small picture says in its alpha where smoke is
       render(scene, camera);
+      hidden.wall.visible = false;
       const movers = small || picture.ride ? scene.children.flatMap(o => (o.visible && o.userData.movers) || []) : [];
       if (small) rebuild.finish(camera, movers);
       const fast = rush.aim(camera, picture.ride, movers);
@@ -249,9 +263,7 @@ export function createRenderer(canvas) {
       if (!inside) { if (picture.glow) glow.draw(camera, picture.mirror); else if (fast) glow.streak(picture.mirror); return; }
       if (fast) glow.streak(picture.mirror); // before the cabin, which stays sharp
       rush.uniforms.rushing.value = 0;
-      camera.near = 0.3;
-      camera.far = inside.far;
-      camera.updateProjectionMatrix();
+      lens(inside.far);
       const { shaded } = inside; // the middle of the cabin in the world
       cabinSun.castShadow = !!shaded;
       if (shaded) { cabinSun.target.position.set(...shaded); cabinSun.position.copy(cabinSun.target.position).addScaledVector(toSun, 30); } else { cabinSun.target.position.set(0, 0, 0); cabinSun.position.copy(toSun); }
