@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { headform } from './dummy-lab.js';
+import { createCabin } from '../src/crash/dummy/cabin.js';
 import { CABINS, STUFF, seatAt } from '../src/crash/dummy/cabins.js';
 import { PANE, netOf } from '../src/crash/dummy/lining.js';
 import { LININGS } from '../src/crash/dummy/linings.js';
@@ -16,6 +17,8 @@ import { COUNT, TRUNK, giving, refine } from '../../tools/crash-lab/src/give.js'
 const within = (v, least, most, what) => assert.ok(v >= least && v <= most, `${what}: ${v.toFixed(3)}, should be ${least} to ${most}`);
 const IDS = Object.keys(CABINS), FORDS = IDS.filter(id => id !== 'coupe'), cars = {}, of = id => cars[id] ??= carOf(id);
 const inCar = (B, p) => { const d = [0, 1, 2].map(a => p[a] - B[a]); return [3, 6, 9].map(k => d[0] * B[k] + d[1] * B[k + 1] + d[2] * B[k + 2]); };
+/** How near the side of the head comes to the pane of the side window, or to where it was, m. */
+const toWindow = (r, film, cab) => { const c = createCabin(film, cab), i = r.parts.indexOf('head') * 7; return Math.min(...r.times.flatMap((t, k) => { if (t > 0.12) return []; c.move(t); const { at, n } = c.pane; return [[0, 1, 2].reduce((s, a) => s + (r.poses[k][i + a] - at[a]) * n[a], 0) - 0.077]; })); };
 const headAt = (r, k) => inCar(r.body[k], [...r.poses[k].subarray(r.parts.indexOf('head') * 7, r.parts.indexOf('head') * 7 + 3)]);
 
 test('what the dummy feels beside it is the shape of the models as they are now (else: node tools/crash-lab/lining.mjs)', () => {
@@ -35,17 +38,17 @@ test('the headrest reaches at least 750 mm above the hip along a torso that lean
   for (const id of FORDS) { const { head, hip } = seatAt(CABINS[id]), lean = 25 / 180 * Math.PI, top = Math.max(...head.map(([z, y]) => (y - hip[0]) * Math.cos(lean) - (z - hip[1]) * Math.sin(lean))); assert.ok(top > 0.745, `${id}: ${top.toFixed(3)} m`); }
 });
 
-test('the pole aims at the middle of the head, as 49 CFR 571.214 asks: plans.js knows where the seated head is, and it is the head that meets curtain, window opening or pole', () => {
+test('the pole aims at the middle of the head, as 49 CFR 571.214 asks: plans.js knows where the seated head is, and the head meets the curtain airbag, or the pole itself where there is none', () => {
   for (const id of IDS) {
     const { raw } = of(id), film = crash(raw, 'pole', { long: 0.11 }), r = ride(film, {}), i = r.parts.indexOf('head') * 7, h = [0, 1, 2].map(a => r.poses[0][i + a] - film.frames[0][a] + film.rest[a]), hits = r.hits.filter(q => /head|face/i.test(q.who)).map(q => q.on);
-    const [x, z] = PLANS[id].head; within(h[0], x - 0.012, x + 0.012, `${id}, head, m to the left`); within(h[2], z - 0.012, z + 0.012, `${id}, head, m forward`); assert.ok(hits.some(o => /pole|curtain|side airbag|side window/.test(o)), `${id}: the head only met ${hits}`);
+    const [x, z] = PLANS[id].head; within(h[0], x - 0.012, x + 0.012, `${id}, head, m to the left`); within(h[2], z - 0.012, z + 0.012, `${id}, head, m forward`); assert.ok(hits.some(o => (id === 'coupe' ? /pole/ : /curtain/).test(o)), `${id}: the head only met ${hits}`);
     if (id === 'coupe') continue; within(r.fired.side, 0.004, 0.03, `${id}, curtain goes off, s`); const down = r.curtain.findIndex(Boolean); assert.ok(down > 0 && r.curtain.slice(down).every(Boolean), `${id}: the curtain is gone again`);
   }
 });
 
-test('side test: the head goes out toward the window, and nothing of the cabin stands in the dummy', () => {
+test('side test: the head comes to the side window, or to the curtain airbag that hangs 4.5 in deep before it, and nothing of the cabin stands in the dummy', () => {
   for (const id of IDS) {
-    const { ride: r, seen } = clearance(of(id), 'side', 'both', [0, 0.03, 0.05, 0.08]), from = headAt(r, 0)[0], out = Math.max(...r.poses.map((_, k) => headAt(r, k)[0])); assert.ok(out - from > (id === 'f150_raptor_r' ? 0.05 : 0.09), `${id}: the head moves only ${(out - from).toFixed(3)} m to the side`);
+    const { film, ride: r, seen } = clearance(of(id), 'side', 'both', [0, 0.03, 0.05, 0.08, 0.13]), start = toWindow({ ...r, times: [0] }, film, of(id).cab), near = toWindow(r, film, of(id).cab); assert.ok(start > 0.14 && near < (id === 'coupe' ? 0.06 : 0.115), `${id}: the head comes from ${start.toFixed(3)} m to ${near.toFixed(3)} m from the window`);
     for (const s of seen) { assert.ok(s.trunk < 0.02, `${id} at ${s.t} s: ${s.trunk.toFixed(3)} m deep in head, chest or hips`); assert.ok(s.deep < 0.05, `${id} at ${s.t} s: ${s.by} is ${s.deep.toFixed(3)} m deep`); }
   }
 });

@@ -12,8 +12,8 @@ import { createSolver, rotate, times, turnOf } from './solver.js';
 
 export const RATE = 20000, WEBS = [30, 18]; // steps a second; points of the drawn belt, chest and hips
 const RIM = { k: 1.5e5, most: 1800, up: 3e4, deep: 0.05, hard: 3e5, mu: 0.35, back: 5 }, HUB = { k: 1.2e5, most: 4000, up: 3e4, deep: 0.05, hard: 3e5, mu: 0.35, back: 5, cap: 12000 }, ROAD = { k: 3e6, most: 1.6e4, up: 0, deep: 9, hard: 1, mu: 0.6, back: 5 }, STEEL = { k: 3e6, most: 5e4, up: 0, deep: 9, hard: 1, mu: 0.35, back: 5 }, SELF = { k: 9e4, most: 1e9, up: 0, deep: 9, hard: 1, mu: 0.3, back: 2 };
-/** What sets off the pretensioner, the airbag in the wheel and the curtain: m/s that the car loses or gains within 20 ms, in all, toward the rear, sideways; door: m/s at which the door comes in; lean: sine of the angle it rolled to. drops: s until the curtain is down. */
-export const SENSE = { belt: 1.6, front: 1.3, side: 1.5, door: 3, lean: 0.75, drops: 0.015 };
+/** What sets off the pretensioner, the airbag in the wheel and the curtain: m/s that the car loses or gains within 20 ms, in all, toward the rear, sideways; door: m/s at which its skin is dented in at any of five places along it; lean: sine of the angle it rolled to. drops: s until the curtain is down. */
+export const SENSE = { belt: 1.6, front: 1.3, side: 1.5, door: 4, lean: 0.75, drops: 0.015 };
 const TELLS = { skull: 'Head', forehead: 'Head', face: 'Face', chin: 'Chin', chest: 'Chest', belly: 'Belly', knee: 'Knee', shin: 'Shin', shoulder: 'Shoulder', arm: 'Arm', elbow: 'Elbow', hand: 'Hand', fingers: 'Hand', hip: 'Hip', thigh: 'Thigh', back: 'Back', seat: 'Hip', heel: 'Foot', sole: 'Foot', toes: 'Foot' };
 
 /**
@@ -96,7 +96,7 @@ export function ride(film, { belt = true, bag = true, open = Infinity, openR = I
       const old = before[Math.max(0, before.length - 21)], dv = now.map((v, a) => v - old[a]), s = cabin.wheel.axis, l = Math.hypot(s[0], s[2]) || 1, rear = (dv[0] * s[0] + dv[2] * s[2]) / l, aside = Math.abs(dv[0] * s[2] - dv[2] * s[0]) / l, { fired } = out;
       if (i && Math.hypot(...dv) > 0.35 && !web?.spool.locked) web?.lock();
       if (cab.modern && i) { // not in the first moment: the door's speed is not known yet
-        const hard = Math.hypot(dv[0], dv[2]) > SENSE.belt, front = rear > SENSE.front, side = aside > SENSE.side || Math.abs(cabin.wheel.side[1]) > SENSE.lean || Math.abs(cabin.door.sp[0] - now[0]) > SENSE.door;
+        const hard = Math.hypot(dv[0], dv[2]) > SENSE.belt, front = rear > SENSE.front, side = aside > SENSE.side || Math.abs(cabin.wheel.side[1]) > SENSE.lean || cabin.door.some(p => Math.abs(cabin.vel[p * 3] - now[0]) > SENSE.door);
         if ((hard || side) && !fired.belt) { fired.belt = t; web?.fire(t); } if (hard && front && !fired.front) { fired.front = t; pillow?.fire(t); } if (side && !fired.side) { fired.side = t; if (bag) cabin.curtain.from = t + SENSE.drops; }
       }
     }

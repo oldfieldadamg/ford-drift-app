@@ -48,3 +48,25 @@ export function createRailBend(built, body) {
     }
   };
 }
+
+const POST = 3000, KINK = 1.5e6, CALM = 900; // Nm, times the car's strength: what the center pillar holds before it kinks; N/m and Ns/m at the middle point of three
+/** The center pillar is one tube from the sill to the roof rail. Points and beams let it fold at every point as if it had a hinge there; held against bending, it drags the roof rail along when its foot is pushed in.
+ * Three points in a row resist leaving the shape they were built in, across the car, up to a moment; beyond that they stay bent.
+ * Set by NHTSA's side tests of the 2015 Mustang (docs/crash.md, "The side beside NHTSA's"). Returns push(), called with the forces of each step. */
+export function createPillarBend(built, body) {
+  const { x, v, f } = body, moment = POST * built.plan.strong, at = q => built.names.indexOf(q) * 3, on = [], L = at('floor2L'), R = at('floor2R'), u = [1, 0, 0];
+  const across = (y, i, a, b, t) => { let s = 0; for (let k = 0; k < 3; k++) s += (y[i + k] - y[a + k] * (1 - t) - y[b + k] * t) * u[k]; return s; };
+  for (const s of ['L', 'R']) for (const [a, i, b] of [['sill2', 'pillarBlow', 'pillarB'], ['pillarBlow', 'pillarB', 'roofB']].map(l => l.map(q => at(q + s)))) {
+    const down = x[i + 1] - x[a + 1], up = x[b + 1] - x[i + 1], t = down / (down + up), home = across(x, i, a, b, t); on.push({ i, a, b, t, home, first: home, most: moment * (1 / down + 1 / up) });
+  }
+  const old = body.straight; body.straight = () => { old?.(); for (const q of on) q.home = q.first; };
+  return () => {
+    let n = 0; for (let k = 0; k < 3; k++) { u[k] = x[L + k] - x[R + k]; n += u[k] * u[k]; } n = Math.sqrt(n); u[0] /= n; u[1] /= n; u[2] /= n;
+    for (const q of on) {
+      const { i, a, b, t, most } = q, off = across(x, i, a, b, t) - q.home; let F = -KINK * off;
+      if (Math.abs(F) > most) { F = Math.sign(F) * most; q.home += off + F / KINK; }
+      F -= CALM * across(v, i, a, b, t); F = Math.max(-1.5 * most, Math.min(1.5 * most, F));
+      for (let k = 0; k < 3; k++) { f[i + k] += F * u[k]; f[a + k] -= F * (1 - t) * u[k]; f[b + k] -= F * t * u[k]; }
+    }
+  };
+}

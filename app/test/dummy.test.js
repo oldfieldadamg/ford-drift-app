@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { gunzipSync } from 'node:zlib';
 import assert from 'node:assert/strict';
-import { chestHit, headDrop, hipLift, kneeHit, neckSwing, weight } from './dummy-lab.js';
+import { chestHit, headDrop, hipLift, kneeHit, neckSide, neckSwing, weight } from './dummy-lab.js';
 import { PARTS, createFigure } from '../src/crash/dummy/figure.js';
 import { createSolver } from '../src/crash/dummy/solver.js';
 import { readCar } from '../src/crash/car-file.js';
@@ -32,6 +32,7 @@ test('lab check, head: dropped 14.8 in onto steel it reads 225 to 275 g, less th
 test('lab check, neck bending forward: 64 to 78 degrees and 65 to 80 lb-ft, and back in time', () => { const r = neckSwing('flexion'); within(r.angle, 64, 78, 'degrees'); within(r.at, 57, 64, 'ms'); within(r.moment / LBFT, 65, 80, 'lb-ft'); within(r.when, 47, 58, 'ms'); within(r.home, 113, 128, 'back at 0 degrees, ms'); within(r.calm, 97, 107, 'no moment any more, ms'); });
 
 test('lab check, neck bending back: 81 to 106 degrees and 39 to 59 lb-ft, and back in time', () => { const r = neckSwing('extension'); within(r.angle, 81, 106, 'degrees'); within(r.at, 72, 82, 'ms'); within(r.moment / LBFT, 39, 59, 'lb-ft'); within(r.when, 65, 79, 'ms'); within(r.home, 147, 174, 'back at 0 degrees, ms'); within(r.calm, 120, 148, 'no moment any more, ms'); });
+test('lab check, neck bending sideways, as NHTSA asks of this neck in its side impact dummy SID/HIII (49 CFR 572.113): 66 to 82 degrees and 54 to 65 lb-ft, and back in time', () => { const r = neckSide(); within(r.angle, 66, 82, 'degrees'); within(r.home, 58, 67, 'back at 0 degrees, ms'); within(r.moment, 73, 88, 'N m'); within(r.calm, 49, 64, 'no moment any more, ms'); within(r.lag, 2, 16, 'ms from the most moment to the most bend'); });
 
 test('lab check, chest: a 51.5 lb probe at 22 ft/s meets 1,160 to 1,325 lb and pushes it in by 2.50 to 2.86 in', () => { const r = chestHit(); within(r.force / LBF, 1160, 1325, 'lb'); within(r.sink / 25.4, 2.5, 2.86, 'in'); within(r.spring, 0.69, 0.85, 'share of the work that stays'); });
 
@@ -65,7 +66,7 @@ const rolling = (id, v, seconds) => {
 
 test('seat, wheel, door and belt anchors keep their places in the car while it rolls 80 ft', () => {
   for (const id of ['coupe', 'mustang', 'ford_gt_2017', 'f150_raptor_r']) {
-    const v = [0, 0, 12.2], cabin = createCabin(rolling(id, v, 2), CABINS[id]); cabin.move(0, true); const rest = [...cabin.pos]; cabin.move(1.99);
+    const v = [0, 0, 12.2], cabin = createCabin(rolling(id, v, 2), CABINS[id]); cabin.move(0, true); const rest = [...cabin.pos]; cabin.move(1.99); cabin.lining.now(1.99);
     rest.forEach((p, i) => within((cabin.pos[i] - p - v[i % 3] * 1.99) * 1000, -1, 1, `${id}, place ${Math.floor(i / 3)}, mm off`));
   }
 });

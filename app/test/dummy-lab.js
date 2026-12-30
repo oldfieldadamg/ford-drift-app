@@ -35,6 +35,19 @@ export function neckSwing(way) {
   return { angle: angle[a], at: a * DT * 1000, moment: m[b], when: b * DT * 1000, home: zero(angle, a), calm: zero(m, b) };
 }
 
+/** Head and neck swing sideways on the same pendulum, as 49 CFR 572.113 asks of the Hybrid III neck in NHTSA's side impact dummy SID/HIII: 7 m/s, stopped within 40 ms. Returns { angle: most between head and pendulum, degrees, home: ms from there until it is back at 0, moment: at the top of the neck, N m, calm: ms from its peak until it is 0, lag: ms the angle peaks after the moment }. */
+export function neckSide(v0 = 7.01, speed = [[0, 0], [0.01, 2.25], [0.02, 4.6], [0.03, 6.4], [0.04, 7.01], [1, 7.01]]) { // m/s lost: the middle of the rule's corridor
+  const ARM = 1.75, s = createSolver({ dt: DT, gravity: 9.81 }), f = createFigure(s, { only: ['neck1', 'neck2', 'neck3', 'head'], upsideDown: true });
+  const foot = f.base, o = foot * 3, h = f.of.head * 4, pivot = [s.P[o], s.P[o + 1] + ARM, s.P[o + 2]], tilt = [], moment = []; let swung = 0;
+  for (const b of f.list) { s.W[b * 3 + 2] = v0 / ARM; s.V[b * 3] = v0 / ARM * (pivot[1] - s.P[b * 3 + 1]); }
+  for (let i = 0; i < 0.25 / DT; i++) {
+    const v = Math.max(0, v0 - line(speed, i * DT)); swung += v / ARM * DT; s.P[o] = pivot[0] + ARM * Math.sin(swung); s.P[o + 1] = pivot[1] - ARM * Math.cos(swung); s.V[o] = v * Math.cos(swung); s.V[o + 1] = v * Math.sin(swung); s.W[o + 2] = v / ARM;
+    s.Q.set([0, 0, Math.cos(swung / 2), -Math.sin(swung / 2)], foot * 4); s.begin(); s.end(); const [x, y, z, w] = s.Q.subarray(h, h + 4), lean = Math.atan2(2 * (z * w - x * y), 2 * (x * x + z * z) - 1) - swung; tilt.push(Math.atan2(Math.sin(lean), Math.cos(lean)) * deg * -1); moment.push(f.cells().neck.Mx);
+  }
+  const top = l => { let k = 0; l.forEach((q, i) => { if (Math.abs(q) > Math.abs(l[k])) k = i; }); return k; }, zero = (l, k) => { let e = k; while (e < l.length && l[e] * l[k] > 0) e++; return (e - k) * DT * 1000; }, m = filtered(moment, DT, 600), a = top(tilt), b = top(m);
+  return { angle: Math.abs(tilt[a]), at: a * DT * 1000, home: zero(tilt, a), moment: Math.abs(m[b]), calm: zero(m, b), lag: (a - b) * DT * 1000 };
+}
+
 /** A probe of 51.5 lb and 6 in across hits the middle of the chest of the sitting dummy at 22 ft/s. Returns { force: N, sink: mm, spring: share of the work that is not given back }. */
 export function chestHit() {
   const s = createSolver({ dt: DT, gravity: 0 }), f = createFigure(s, { arms: 'forward' }), probe = s.body({ name: 'probe', mass: 51.5 * LBF / 9.80665, inertia: [0.2, 0.2, 0.2], at: [0, 0, 0] }), v = 22 * FT;

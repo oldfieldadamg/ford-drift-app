@@ -94,3 +94,22 @@ for (const [id, [low, high], other] of [['mustang', [0.53, 0.66], 'pole'], ['f15
   assert.ok(d.last > low && d.last < high, `${d.last} m shorter`); assert.ok(d.peak > 22 && d.peak < 46, `peak ${d.peak} g`); assert.ok(bounce > 0.05 && bounce < 0.22, `bounce ${bounce}`);
   for (const g of [f, crash(own, other)]) { assert.ok(g.frames.every(p => p.every(Number.isFinite)), 'a point has no place any more'); assert.ok(g.energy.end <= g.energy.start * 1.02, 'it made energy'); }
 });
+
+/** How far the struck side stands in at each height, m: a function of frame and pattern of names, against the other side of the car. */
+function dents(f) {
+  const { names: N, rest: R, frames: F } = f, at = (A, n) => { const i = N.indexOf(n) * 3; return [A[i], A[i + 1], A[i + 2]]; }, sub = (p, q) => p.map((v, a) => v - q[a]);
+  const side = A => { const o = at(A, 'sill2R'), p = sub(at(A, 'roofBR'), o), q = sub(at(A, 'sill0R'), at(A, 'sill3R')), n = [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]], l = Math.hypot(...n); return i => [0, 1, 2].reduce((s, a) => s + (A[i * 3 + a] - o[a]) * n[a] / l, 0); }, first = side(R);
+  return (k, what) => { const now = side(F[k]); return Math.max(...N.flatMap((n, i) => (what.test(n) ? [first(i) - now(i)] : []))); };
+}
+test('side test: the Mustang is dented as NHTSA\'s was, and no door flies in faster than the cart', () => {
+  // the 2015 Mustang, 38.3 mph (NHTSA 9060): 0.7 in at the sill, 5.9 at the hips, 6.9 in the middle of the door, 2.5 at the window sill, 0.6 at the top of the window
+  const real = [[/^sill[0-3]L$/, 0.017, 0.03], [/^doorL\.\d0$/, 0.15, 0.07], [/^doorL\.\d1$/, 0.175, 0.05], [/^doorL\.\d2$/, 0.064, 0.05], [/^doorL\.t[123]$/, 0.014, 0.06]];
+  for (const id of ['mustang', 'coupe', 'ford_gt_2017']) {
+    const f = id === 'coupe' ? film('side') : crash(load(id), 'side'), end = f.frames.length - 1, dent = dents(f), T = f.times;
+    if (id === 'mustang') for (const [what, most, off] of real) { const d = dent(end, what); assert.ok(Math.abs(d - most) < off, `${what}: ${d.toFixed(3)} m, the real one ${most}`); }
+    const inner = f.names.flatMap((n, i) => (/^doorL\.\d\d'$/.test(n) ? [i * 3] : [])), over = [];
+    for (let k = T.findIndex(t => t > 0.015); T[k] < 0.04; k++) { const v = inner.map(i => (f.frames[k - 3][i] - f.frames[k + 3][i]) / (T[k + 3] - T[k - 3])).sort((a, b) => a - b), cart = (f.things[k - 3][0] - f.things[k + 3][0]) / (T[k + 3] - T[k - 3]); over.push(v[v.length >> 1] - cart); }
+    const more = over.reduce((s, v) => s + v, 0) / over.length; assert.ok(more < 1, `${id}: half of the door comes in ${more.toFixed(1)} m/s faster than the cart that pushes it`);
+    assert.ok(dent(end, /^doorL\.\d0$/) < dent(end, /^doorL\.\d1$/) + 0.06, `${id}: the bottom of the door is farther in than its middle`);
+  }
+});

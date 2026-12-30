@@ -17,12 +17,12 @@ const bin = n => new Uint8Array(gunzipSync(readFileSync(new URL(`./public/${n}.b
 const frame = ({ at, axis, side }) => new Matrix4().makeBasis(new Vector3(...side), new Vector3().crossVectors(new Vector3(...axis), new Vector3(...side)), new Vector3(...axis)).setPosition(...at);
 export const carOf = id => { const raw = Object.assign(readCar(bin(id)), { id }), cab = CABINS[id]; return { raw, cab, car: refine(fitOut(raw, cab, cab.built ? readDummy(bin(`${id}-cabin`)) : null), cab) }; };
 let dummy;
-/** Returns for each moment of `at` (s) { t, deep: m that the deepest place of the cabin is inside the dummy, by: what it belongs to and where it is at rest, trunk: the same for head to hips only, gave: m that the most moved place gave way }. The steering wheel counts by itself (`wheel`): hands hold it. */
+/** Returns the crash, the ride and for each moment of `at` (s) { t, deep: m that the deepest place of the cabin is inside the dummy, by: what it belongs to and where it is at rest, trunk: the same for head to hips only, gave: m that the most moved place gave way }. The steering wheel counts by itself (`wheel`): hands hold it. */
 export function clearance({ raw, car, cab }, what, gear, at) {
   const film = crash(raw, what, { long: Math.max(...at) + 0.01 }), bend = createBend(car, film); debris(raw, film, createBend(raw, film), {}); const gone = n => film.bits[raw.parts.findIndex(p => p.bit === n)]?.gone ?? Infinity;
   const r = ride(film, { belt: GEARS[gear][0], bag: GEARS[gear][1], open: gone('FL Door Glass'), openR: gone('FR Door Glass') }), rider = createRider(dummy ??= readDummy(bin('dummy'))); rider.wear(r);
   const n = car.count, P = new Float32Array(n * 3), home = frame({ at: wheelAt(cab.wheel), axis: cab.wheel.axis, side: [1, 0, 0] }).invert();
-  return { ride: r, seen: at.map(t => {
+  return { film, ride: r, seen: at.map(t => {
     const k = bend.show(t), steer = rider.show(t, film, cab, bend.place), D = bend.uniforms.uBend.value.image.data, S = steer && frame(steer).multiply(home).elements, bodies = rider.bulk(), Q = rider.seats(), F = r.body[Math.min(k, r.body.length - 1)].slice(3, 12), off = car.parts.map((_, i) => { const b = film.bits[i]; return b && (t >= b.gone || (b.path && t >= b.from)); }), out = { t, deep: 0, by: '', trunk: 0, wheel: 0, gave: 0 };
     const lo = [9e9, 9e9, 9e9], hi = [-9e9, -9e9, -9e9]; for (const l of [bodies.a, bodies.b]) for (const q of l) if (q[3] > 0) for (let a = 0; a < 3; a++) { lo[a] = Math.min(lo[a], q[a] - q[3] - 0.15); hi[a] = Math.max(hi[a], q[a] + q[3] + 0.15); } const near = i => P[i * 3] > lo[0] && P[i * 3] < hi[0] && P[i * 3 + 1] > lo[1] && P[i * 3 + 1] < hi[1] && P[i * 3 + 2] > lo[2] && P[i * 3 + 2] < hi[2];
     for (let i = 0; i < n; i++) {

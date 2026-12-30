@@ -27,7 +27,7 @@ for (const s of ['L', 'R']) Object.assign(PARTS, {
 
 /** What is fitted to the lab checks. Neck: N m per radian and per cubed radian of each of its four joints, bending forward (up) and back (down). Chest: N/m, from `deep` on harder, N s/m going in and coming out. skin: N/m. */
 export const FIT = {
-  neck: { up: [555, 260, 440], down: [331, 260, 440], more: [8, 0, 8], damp: 0.5, give: 0.63 }, nod: { up: [223, 180, 200], down: [74, 180, 200], more: [3.7, 0, 3.7], damp: 0.133, give: 0.44 },
+  neck: { up: [555, 260, 555], down: [331, 260, 555], more: [8, 0, 8], damp: 0.5, give: 0.63 }, nod: { up: [223, 180, 223], down: [74, 180, 223], more: [3.7, 0, 3.7], damp: 0.133, give: 0.44 },
   chest: { k: 77000, deep: 0.07, k2: 1e5, in: 400, out: 900, skin: 300000, end: 0.09 },
   head: 5.6e6, knee: 1.3e6,
 };

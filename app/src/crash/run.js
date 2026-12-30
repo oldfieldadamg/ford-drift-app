@@ -1,6 +1,6 @@
 // Runs one crash test and keeps it: where every point was, a thousand pictures a second while it matters. What is shown later is only played from here, at any speed and from anywhere.
 import { GLASS, LACQUER, TRIM } from './car-file.js';
-import { createBackstop, createRailBend } from './backstop.js';
+import { createBackstop, createPillarBend, createRailBend } from './backstop.js';
 import { buildCar } from './coupe.js';
 import { PLANS } from './plans.js';
 import { MPH, TESTS } from './tests.js';
@@ -125,7 +125,7 @@ const SCRAPE = 0.65; // friction of sheet metal on concrete; below 0.6 it is cha
 const RING = 14, BACK = 1.2; // m/s: what lies between two hard things is crushed for good, so it gives little speed back
 /** All the pushes of one step: beams, tyres, ground, obstacles, panels on panels, wheels on panels. Returns step(t, s: its number, { obstacles, brake: 0 to 1, each: what else happens, scrape: list for where things rub }). */
 export function createSteps({ built, body, touch, covers, rub }) {
-  const { hubs, shell } = built, { x, v, f, w, n } = body, dt = 1 / RATE, hit = { depth: 0, nx: 0, ny: 0, nz: 0, most: 0, k: 0 }, touched = new Float64Array(touch.n), stop = createBackstop(built, body), railBend = createRailBend(built, body);
+  const { hubs, shell } = built, { x, v, f, w, n } = body, dt = 1 / RATE, hit = { depth: 0, nx: 0, ny: 0, nz: 0, most: 0, k: 0 }, touched = new Float64Array(touch.n), stop = createBackstop(built, body), railBend = createRailBend(built, body), pillarBend = createPillarBend(built, body);
   let fx = 0, fy = 0, fz = 0; // the push found last
   /** A push between the car and what it touches. px, py, pz: place, vx, vy, vz: speed there, mass: what it can move. */
   function press(o, px, py, pz, vx, vy, vz, mass, spring) {
@@ -139,7 +139,7 @@ export function createSteps({ built, body, touch, covers, rub }) {
   }
   const I = touch.I, W = touch.W, NN = touch.N, list = new Int32Array(touch.n); let awake = 0;
   return (t, s, { obstacles, brake, each, scrape }) => {
-    body.forces(); railBend();
+    body.forces(); railBend(); pillarBend();
     wheelsOnRoad(built, body, brake, t);
     for (const o of obstacles) { o.f.fill(0); o.torque = 0; }
     // the points of the frame, engine and hubs

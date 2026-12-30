@@ -108,13 +108,13 @@ export function buildCar(car, { seed = 1, plan = PLANS.coupe } = {}) {
     if (best === null) return null;
     const q = [...p]; q[axis] = car.pos[best * 3 + axis]; return q;
   }
-  /** places: [name, x, y, z]. thick: way from the outer to the inner layer. force: N a beam of it carries. */
-  function panel(g, places, axis, sign, thick, kg, force, { reach = 0.45, fold } = {}) {
+  /** places: [name, x, y, z]. thick: way from the outer to the inner layer. force: N a beam of it carries. hollow: the share of it between the two layers. */
+  function panel(g, places, axis, sign, thick, kg, force, { reach = 0.45, fold, hollow = 1 } = {}) {
     if (g === 'trunk' && plan.gate) { axis = 2; sign = -1; }
     const outer = [], inner = [], wide = mould.same || /^fender/.test(g) ? [0.09] : [0.09, 0.13, 0.18, 0.26], ok = places.map(p => { const q = mould.to(g, p.slice(1)); let at = null; for (const near of wide) if ((at = onSkin(g, q, axis, sign, near))) break; return { name: p[0], at }; }).filter(p => p.at), m = kg * plan.skin / ok.length / 2;
     for (const { name, at } of ok) { const [x, y, z] = mould.home(g, ...at), deep = [...at]; deep[axis] -= sign * Math.abs(thick[0] + thick[1] + thick[2]); outer.push(add(g, `${g}.${name}`, x, y, z, m, 'skin', at)); inner.push(add(g, `${g}.${name}'`, x + thick[0], y + thick[1], z + thick[2], m, 'inner', deep)); }
     const all = [...outer, ...inner];
-    all.forEach((i, k) => all.slice(k + 1).forEach(j => { if (dist(i, j) > reach) return; const [a, b] = [home[i], home[j]], weak = fold && (a[2] - fold) * (b[2] - fold) < 0 ? 0.35 : dist(i, j) < 0.16 ? 4 : 1; soft.beam(i, j, { crush: force * F * weak * vary(0.2), pull: force * F * 1.6, tear: 0.4, give: 0.01 }); }));
+    all.forEach((i, k) => all.slice(k + 1).forEach(j => { if (dist(i, j) > reach) return; const [a, b] = [home[i], home[j]], weak = hollow < 1 && inner.includes(i) !== inner.includes(j) ? hollow : fold && (a[2] - fold) * (b[2] - fold) < 0 ? 0.35 : dist(i, j) < 0.16 ? 4 : 1; soft.beam(i, j, { crush: force * F * weak * vary(0.2), pull: force * F * 1.6, tear: 0.4, give: 0.01 }); }));
     return { outer, inner, all };
   }
   /** Holds points of a panel to the nearest points of the frame. */
@@ -134,10 +134,11 @@ export function buildCar(car, { seed = 1, plan = PLANS.coupe } = {}) {
     const fender = panel('fender' + q, grid(z, [0.80, 0.64, 0.38], (a, y) => [s * 0.75, y, a]), 0, s, [-s * 0.07, 0, 0], 6, 2300, { reach: 0.36 });
     join([0, 1, 2, 3, 4, 5].flatMap(i => [`fender${q}.${i}0`, `fender${q}.${i}0'`]), null, 3800, { tear: 0.45 }); join([`fender${q}.51`, `fender${q}.52`, `fender${q}.52'`, `fender${q}.02`], null, 3000, { tear: 0.45 });
     lean(fender.inner, 2500, 0.3, 0.8);
-    const door = panel('door' + q, [...grid([0.62, 0.30, -0.02, -0.34, -0.61], [0.34, 0.58, 0.82], (a, y) => [s * 0.78, y, a]), ['t0', s * 0.6, 1.08, 0.34], ['t1', s * 0.55, 1.25, 0.04], ['t2', s * 0.54, 1.27, -0.3], ['t3', s * 0.56, 1.25, -0.55], ['t4', s * 0.62, 1.05, -0.58]], 0, s, [-s * 0.11, 0, 0], 27, 11000, { reach: 0.44 });
+    const door = panel('door' + q, [...grid([0.62, 0.30, -0.02, -0.34, -0.61], [0.34, 0.58, 0.82], (a, y) => [s * 0.78, y, a]), ['t0', s * 0.6, 1.08, 0.34], ['t1', s * 0.55, 1.25, 0.04], ['t2', s * 0.54, 1.27, -0.3], ['t3', s * 0.56, 1.25, -0.55], ['t4', s * 0.62, 1.05, -0.58]], 0, s, [-s * 0.11, 0, 0], 27, 11000, { reach: 0.44, hollow: 0.05 }); // between the layers 1,000 to 2,500 lb behind a post 12 in wide; with its skin a door must hold 2,250 lb over the first 6 in (49 CFR 571.214, S6)
     join([`door${q}.00`, `door${q}.02`, `door${q}.00'`, `door${q}.02'`, `door${q}.01'`], [by('hinge' + q), by('apron4' + q)], 26000, { tag: 'doorHinge' + q, tear: 1 });
     join([`door${q}.41`, `door${q}.41'`, `door${q}.42'`], [by('pillarB' + q), by('pillarBlow' + q)], 22000, { tag: 'doorLatch' + q, tear: 0.8 });
-    join(['t0', 't1', 't2', 't3', 't4'].map(k => `door${q}.${k}`), ['pillarA', 'roofA', 'roof1', 'roofB'].map(k => by(k + q)), 3500, { tear: 0.5 }); // the frame of the window lies in its seal
+    join(['t0', 't1', 't2', 't3', 't4'].map(k => `door${q}.${k}`), ['pillarA', 'roofA', 'roof1', 'roofB'].map(k => by(k + q)), 12000, { tear: 0.5, pull: 3500 }); // the frame of the window lies in its seal, outside of the roof rail: it holds it from coming in more than from going out
+    join([0, 1, 2, 3, 4].flatMap(k => [`door${q}.${k}0`, `door${q}.${k}0'`]), ['sill0', 'sill1', 'sill2', 'sill3'].map(k => by(k + q)), 20000, { tag: 'doorSill' + q, tear: 1.5 }); // its lower edge laps over the sill: without this it swung in above it, 22 in at the bottom in the side test and faster than the cart
     lean(door.inner, 40000, 0.42, 0.93);
   }
   const wrap = (z0, zs, g, y) => grid([[-0.76, zs[0]], [-0.74, zs[1]], [-0.55, z0 - zs[2]], [-0.28, z0], [0, z0], [0.28, z0], [0.55, z0 - zs[2]], [0.74, zs[1]], [0.76, zs[0]]], y, ([x, z], h) => [x, h, z]);
