@@ -11,7 +11,7 @@ const OVER = [0.25 * M, 1.2 * M]; // the rear tyre may hang this far over the ed
 const QUICK = [0.9, 2.2]; // seconds from one side to the other: a perfect one, and one that counts nothing
 const PASS = 0.6; // seconds without a slide that a box still takes: the car swings over there
 
-/** T's judged layout: runs: [{ a, b, start, zones, swings, angle, pace }]: points from and to, the slides from side to side in it, mean angle in degrees and mean speed of the drift line. Zones: { a, b, side, kind, depth, k: place in the list of all }. */
+/** T's judged layout: runs: [{ a, b, start, zones, swings, angle }]: points from and to, the slides from side to side in it, mean angle in degrees of the drift line. Zones: { a, b, side, kind, depth, k: place in the list of all }. */
 export function layoutOf(T) {
   if (T._judged) return T._judged;
   const L = driftLine(T), all = [], many = m => Math.round(m * M / L.spc);
@@ -21,10 +21,10 @@ export function layoutOf(T) {
       const long = z.b - z.a, parts = long > many(90) ? 3 : long > many(45) ? 2 : 1, each = Math.min(many(42), Math.round((long - (parts - 1) * many(6)) / parts)); // a long one is judged in pieces, as on the official drawings
       return Array.from({ length: parts }, (_, k) => { const a = parts > 1 ? Math.round(z.a + (long - each) * k / (parts - 1)) : z.a; return { ...z, a, b: a + each }; });
     }).map(z => { const i = L.id(Math.round((z.a + z.b) / 2)), zone = { side: z.side, kind: z.kind, a: z.a, b: z.b, k: all.length, depth: clamp(0.17 * (L.edges.hi[i] - L.edges.lo[i]), 2.6 * M, 4 * M) }; all.push(zone); return zone; });
-    let time = 0, way = 0, angle = 0, swings = 0, was = 0;
-    for (let q = r.a; q < r.b; q++) { const i = L.id(q), t = L.ds[i] / L.speed[i]; time += t; way += L.ds[i]; angle += Math.abs(L.angle[i]) * t; }
+    let time = 0, angle = 0, swings = 0, was = 0;
+    for (let q = r.a; q < r.b; q++) { const i = L.id(q), t = L.ds[i] / L.speed[i]; time += t; angle += Math.abs(L.angle[i]) * t; }
     for (const z of r.gates) { if (was && was !== z.turn) swings++; was = z.turn; }
-    return { a: r.a, b: r.b, start: r.start, zones, swings, angle: angle / time * DEG, pace: way / time };
+    return { a: r.a, b: r.b, start: r.start, zones, swings, angle: angle / time * DEG };
   });
   return (T._judged = { line: L, runs, zones: all });
 }
@@ -57,15 +57,15 @@ export function judge(sim, c, T, dt, tq, deg) {
     if (!run) return;
     for (const z of run.zones) J.fill[z.k].fill(-1);
     J.turned++;
-    c.za = { run, k: layout.runs.indexOf(run), at: 0, t: 0, sum: 0, squares: 0, way: 0, late: null, side: 0, left: 0, swings: [], calm: 0, last: null };
+    c.za = { run, k: layout.runs.indexOf(run), at: 0, t: 0, sum: 0, squares: 0, push: 0, late: null, side: 0, left: 0, swings: [], calm: c.drifting ? 0 : 99, last: null };
   }
   const A = c.za, { run } = A, side = slideOf(c);
   let at = tq.mi - run.a;
   if (!T.open) at = A.at + (((at - A.at + n / 2) % n + n) % n - n / 2);
   if (tq.md > hw + 90 || Math.abs(at - A.at) * L.spc > 25 * M || deg > 110) { c.za = null; v26Sub(sim, deg > 110 ? 'SPUN · RUN NOT JUDGED' : 'RUN NOT JUDGED', '#ff8a6a', 1.5); return; }
   A.at = at;
-  // angle, pace and swings
-  A.t += dt; A.way += c.sp * dt;
+  // angle, gas and swings
+  A.t += dt; if (c.gas > 0.25 && !c.hand && !c.braking && c.drifting) A.push += dt;
   const now = c.drifting ? Math.min(deg, 60) : 0;
   A.sum += now * dt; A.squares += now * now * dt;
   if (A.late == null && deg > SIDEWAYS + 2) A.late = A.t;
@@ -95,13 +95,13 @@ export function judge(sim, c, T, dt, tq, deg) {
 const slideOf = c => Math.sign(c.vx * -Math.sin(c.a) + c.vy * Math.cos(c.a)) || 1;
 
 /** The three marks of a run: { line, angle, style, total }, out of 40, 40, 20 and 100. */
-export function marksOf(J, { run, t, sum, squares, way, late, swings }) {
+export function marksOf(J, { run, t, sum, squares, push, late, swings }) {
   const mean = sum / Math.max(0.01, t), quick = s => clamp((QUICK[1] - s) / (QUICK[1] - QUICK[0]), 0, 1);
   const line = 40 * run.zones.reduce((s, z) => s + shareOf(z, J.fill[z.k]), 0) / run.zones.length, angle = 40 * clamp(mean / (run.angle * 0.95), 0, 1);
   const start = late == null ? 0 : clamp(1.4 - late / 0.9, 0, 1); // sideways at the start line
   const flow = run.swings ? [...swings].sort((a, b) => a - b).slice(0, run.swings).reduce((s, v) => s + quick(v), 0) / run.swings : clamp(1.4 - Math.sqrt(Math.max(0, squares / Math.max(0.01, t) - mean * mean)) / 16, 0, 1) * clamp(mean / 20, 0, 1); // without a swing: how steady the angle is
-  const pace = clamp((way / Math.max(0.01, t) / run.pace - 0.55) / 0.35, 0, 1) * clamp(mean / 15, 0, 1);
-  const marks = { line: Math.round(line), angle: Math.round(angle), style: Math.round(5 * start + 10 * flow + 5 * pace) };
+  const gas = clamp((push / Math.max(0.01, t) - 0.4) / 0.4, 0, 1); // on the gas while it slides, and not on the brakes
+  const marks = { line: Math.round(line), angle: Math.round(angle), style: Math.round(5 * start + 10 * flow + 5 * gas) };
   return { ...marks, total: marks.line + marks.angle + marks.style };
 }
 

@@ -20,7 +20,7 @@ function follow(sim, { angle = 1, aside = 0, spin } = {}, runs = 1) {
     c.za = null;
     for (let q = Math.max(T.open ? 1 : -1e9, run.a - 12); q <= run.b + 3 && c.zres.length === before; q++) {
       const i = L.id(q), j = L.id(q + 1), off = k => L.off[k] - Math.sign(L.off[k]) * Math.min(aside, Math.abs(L.off[k])), at = k => [T.pts[k][0] + T.nrm[k][0] * off(k), T.pts[k][1] + T.nrm[k][1] * off(k)], [x, y] = at(i), [u, v] = at(j), way = Math.atan2(v - y, u - x), sp = L.speed[i], lean = L.angle[i] * angle + (spin && q === Math.round((run.a + run.b) / 2) ? 2.2 : 0);
-      Object.assign(c, { x, y, a: way + lean, vx: Math.cos(way) * sp, vy: Math.sin(way) * sp, sp, drifting: Math.abs(lean) > 0.2 });
+      Object.assign(c, { x, y, a: way + lean, vx: Math.cos(way) * sp, vy: Math.sin(way) * sp, sp, gas: 0.7, drifting: Math.abs(lean) > 0.2 });
       judge(inside, c, T, Math.hypot(u - x, v - y) / sp, trackQuery(sim, T, x, y), Math.abs(lean) * DEG);
       if (q > run.a + 5 && !c.za && c.zres.length === before) return [...marks, null];
     }
