@@ -2,7 +2,7 @@
 
 (Until December 2026: Ford Racing Drift App. A fan-made game, not connected with Ford or any other car maker.)
 
-A drift and racing game that runs in your browser, built with three.js (current version: v6.9).
+A drift and racing game that runs in your browser, built with three.js (current version: v7.0).
 
 **Play now:** https://oldfieldadamg.github.io/ford-drift-app/. It works on desktop and on phones (touch controls are built in). The version before the rebuild is [still playable](https://oldfieldadamg.github.io/ford-drift-app/Ford_Racing_Drift_App_v4.8.html); that one is a single file you can also download and open from your computer.
 
@@ -46,6 +46,17 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 | `cars/index.json` | Optional car list, only used when the game is hosted somewhere other than GitHub Pages. |
 
 ## Changelog
+
+### v7.0: Detroit
+
+- **Michigan Central**, twice: the drift course of 2013 to 2015, and the restored station and park at night with its floodlights (`docs/michigan-central.md`).
+- **M1 Concourse.** The circuit from laser points, with garages, Event Center and fuel station (`docs/m1-concourse.md`).
+- **Woodward Avenue** from 12 to 14 Mile, in the new game type Cruise: traffic, working lights, no clock and no finish (`docs/woodward.md`).
+- **The Burn Yard.** A small lot for tight drifting, with containers, trailers and graffiti (`docs/burn-yard.md`).
+- **Things break.** What stands beside the tracks bends, splinters, falls or is shoved, on every track, by weight and strength of the real things (`docs/destructible.md`).
+- **Light.** Buildings, walls, bridges and trees cast shadows, worn asphalt shines in low sun, lamps light cars and walls, cities glow at night (`docs/light.md`). Three new settings under View.
+- **Braking in gear.** The gearbox shifts down only when the engine can take it.
+- Online boards start fresh.
 
 ### v6.9: Repairs and clouds
 
