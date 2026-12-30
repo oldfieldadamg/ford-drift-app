@@ -118,7 +118,7 @@ test('a slider or a part that changes nothing where the player drives says so', 
   assert.equal(idle({ track: 'fair', mode: 'ta' }), '');
   assert.equal(idle({ track: 'offroad', mode: 'ta', car: TRUCK }), 'oversteer,steerRate,yawResp');
   const parts = (car, want) => { const sim = make({}); sim.choose({ car, ...want }); return sim.garage.parts().filter(p => p.idle).map(p => p.id).join(); };
-  assert.equal(parts('porsche_911_gt3rs_992_2023', { track: 'fair', mode: 'drift' }), 'nitrous,aero,a055');
+  assert.equal(parts('porsche_911_gt3rs_992_2023', { track: 'fair', mode: 'drift' }), 'nitrous'); // tires and wings count in Drift since it has the car's own grip
   assert.equal(parts('porsche_911_gt3rs_992_2023', { track: 'fair', mode: 'ta' }), '');
 });
 
