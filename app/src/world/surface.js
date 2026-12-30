@@ -239,7 +239,7 @@ if (uSheen > 0.0 && (is(12.0) || is(8.0))) { // asphalt seen flat mirrors the sk
  vec3 eye = normalize(vPlace - cameraPosition), n = inverseTransformDirection(normal, viewMatrix); float flat1 = 1.0 - clamp(dot(vec3(0.0, 1.0, 0.0), -eye), 0.0, 1.0);
  float sky1 = pow(flat1, 7.0) * (0.2 + 0.16 * rubber) * uSheen; outgoingLight = outgoingLight * (1.0 - 0.5 * sky1) + uHaze * sky1;
  vec3 h = normalize(uFarSun - eye); float up = max(dot(n, h), 0.0); // the sun's long glitter on worn stones
- outgoingLight += uSunCol * (1.0 - uNight) * uSheen * pow(up, 80.0) * pow(flat1, 3.0) * (0.012 + 0.035 * rubber) * directSun;
+ outgoingLight += uSunCol * (1.0 - uNight) * uSheen * pow(up, 60.0) * pow(flat1, 3.0) * (0.1 + 0.1 * rubber) * directSun;
 }
 #ifndef USE_MAP
 vec3 from = vPlace - uLampAt;
