@@ -6,7 +6,7 @@ import { gripFor, opened } from './grip.js';
 const FAR = 1.95, MOST = 0.4, AGAIN = 0.35; // how far from its own place a hand goes with the wheel before it takes a new hold, where it lets the wheel slide at the latest, and how far beyond its place it takes the new hold (radians)
 const QUICK = 7.5, MOVE = 0.32; // radians a second a hand can follow; seconds from one hold to the next
 const ROLL = 0.35; // radians a shoulder comes forward for a wheel that is far away
-const LIFT = 0.55; // how far a hand that moves is off the rim, towards the driver
+const LIFT = 0.55, INSIDE = 0.35; // how far a hand that moves is off the rim, towards the driver, and how much closer to the hub it passes on a long way, so that the arm stays clear of the door
 const ease = t => t * t * (3 - 2 * t), v = () => new Vector3();
 
 /** body: from createBody(). meta: driver.json. */
@@ -41,7 +41,9 @@ export function createHands(body, meta) {
     const lift = moving ? Math.sin(Math.PI * clamp(t, 0, 1)) ** 0.7 : 0;
     const scale = place.scale;
     // in the car: the rim's middle there, and its direction to the thumb
-    p.copy(rim.axis).multiplyScalar(along + lift * LIFT).addScaledVector(rim.across, Math.cos(world) * (out + lift * 0.25)).addScaledVector(rim.up, Math.sin(world) * (out + lift * 0.25));
+    const far = moving ? out * (1 - INSIDE * lift * clamp(Math.abs(s.to - s.from) / 1.5, 0, 1)) : out;
+    p.copy(rim.axis).multiplyScalar(along + lift * LIFT).addScaledVector(rim.across, Math.cos(world) * far).addScaledVector(rim.up, Math.sin(world) * far);
+    s.pole.z = s.way * (0.55 - 0.45 * lift);
     centre.copy(p).applyMatrix4(rim.straight).applyMatrix4(toBody);
     tangent.copy(rim.across).multiplyScalar(-Math.sin(world)).addScaledVector(rim.up, Math.cos(world)).multiplyScalar(s.way).transformDirection(rim.straight);
     face.copy(rim.axis).transformDirection(rim.straight);
