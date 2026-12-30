@@ -59,10 +59,10 @@ test('the strip in Drift: every rear-drive car slides and goes over to the other
   }
 });
 
-test('in Drift a soft front bar makes the slide deeper, a soft rear one and stiff front springs shallower, and an open differential later', () => {
+test('in Drift a soft front bar lets the car slide sooner, a soft rear one, stiff front springs and an open differential later', () => {
   const at = tune => strip({ car: 'mustang', track: 'depot', mode: 'drift' }, tune), usual = at({});
-  assert.ok(at({ arbF: 0 }).angle > usual.angle + 1);
-  assert.ok(at({ arbR: 0 }).angle < usual.angle - 0.5 && at({ sprF: 1e9 }).angle < usual.angle - 0.5);
+  assert.ok(at({ arbF: 0 }).goes < usual.goes - 0.03);
+  assert.ok(at({ arbR: 0 }).goes > usual.goes + 0.02 && at({ sprF: 1e9 }).goes > usual.goes + 0.02);
   assert.ok(at(OPEN).goes > usual.goes + 0.04);
 });
 

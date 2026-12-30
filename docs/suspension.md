@@ -116,6 +116,75 @@ On dirt there are no sliders for pressure and camber: no published figures for l
 - Rear tyres still hold up to 20% more (`ROAD.rear`), which mutes tuning at the back.
 - Opponents use the simple limit without any of this, but for camber, crests and slopes of the road.
 
+## Grip in Drift
+
+On asphalt, `V70` in `tyres-sim.js` and `driftGrip()` in `grip.js`. Up to 6.9 every car held about 1.8 g there, a number of v4.8's own. Adam (Dec 29): "Isn't 1.8g very unrealistic??" It was: with it the BMW 525i cornered harder in a slide than the Ford GT, and the AE86 stopped from 60 mph in 98 ft instead of 140. On trial since Dec 30, 2026.
+
+| | Equation | Source |
+|---|---|---|
+| Across | mu = g_skidpad sqrt(tune) kit surface^0.75 (1 + downforce / weight) | the published figure of each car, `TESTED` in `grip.js`; tune and surface as outside Drift |
+| Along | mu x (braking test / skidpad), between 1 and 1.3 | the published stopping distance of each car, `brakes.js` |
+| Sliding | 98% of the peak, as before | 90 to 100% for road tyres, TMeasy's example tyre |
+| Drive | what engine, gear and driveline give, and nothing else | `drivetrain.js` |
+
+A drift car measured on the track: up to 1.3 g in a slide and about 1 g for much of the run, partly on a banked road, on Falken's 615K street tyres ([MotoIQ, Falken S13 at Irwindale](https://motoiq.com/revenge-of-the-nerd-end-of-the-fd-season-and-a-lesson-in-drift-car-dynamics)). Before and after, each on the skid pad: a slide held at about 35 degrees from 45 mph, a stop from 60 mph, floored to 60 mph.
+
+| Car | Skidpad test, g | Slide 6.9, g | Slide now, g | Stop 6.9, ft | Stop now, ft | 0-60 6.9, s | 0-60 now, s |
+|---|---|---|---|---|---|---|---|
+| Cartoon car | 1.11 | 1.68 | 1.03 | 89 | 92 | 4.7 | 4.1 |
+| Cartoon car | 0.8 | 1.88 | 0.74 | 96 | 133 | 6.9 | 7.5 |
+| Cartoon car | 1 | 1.68 | 0.87 | 90 | 100 | 4.6 | 4.5 |
+| Cartoon car | 1.03 | 1.71 | 0.97 | 101 | 118 | 4.2 | 4.4 |
+| Cartoon car | 0.7 | 1.85 | 0.66 | 122 | 153 | 3.5 | 4.2 |
+| Cartoon car | 0.7 | 1.82 | 0.68 | 125 | 150 | 7.4 | 7.6 |
+| Cartoon car | 1.15 | 1.73 | 1.09 | 96 | 109 | 3.9 | 3.9 |
+| Cartoon car | 1.11 | 1.70 | 1.06 | 93 | 93 | 4.0 | 3.5 |
+| Cartoon car | 1.17 | 1.64 | 1.10 | 91 | 97 | 4.7 | 4.3 |
+| Cartoon car | 1.06 | 1.69 | 0.98 | 90 | 90 | 5.0 | 4.5 |
+| Cartoon car | 1.13 | 1.65 | 1.03 | 89 | 89 | 5.1 | 4.3 |
+| Cartoon car | 0.84 | 1.86 | 0.78 | 99 | 139 | 6.0 | 7.1 |
+| Cartoon car | 1.18 | 1.71 | 1.15 | 95 | 98 | 3.9 | 3.6 |
+| Cartoon car | 1.1 | 1.72 | 1.07 | 98 | 106 | 2.9 | 2.9 |
+| Cartoon car | 1.8 | 3.68 | 2.12 | 45 | 52 | 2.2 | 2.4 |
+| Cartoon car | 0.85 | 1.74 | 0.79 | 98 | 138 | 6.8 | 7.7 |
+| Cartoon car | 0.85 | 1.86 | 0.79 | 96 | 136 | 6.0 | 7.0 |
+
+The two trucks and the 911 Turbo S drive all four wheels and hold 9 to 17 degrees there.
+
+- **No more than real, unlike the other modes.** Outside Drift Adam chose the real grip and 25% (`GRIP`). In Drift the engine is the real one, and whether a car slides is decided between engine and tyres: with 25% more grip the 207 hp of the BEAMS coupe would no longer hold a slide in 3rd by themselves.
+- **The drift help is gone.** It pushed the rear tyres with 1.6 times what they hold as soon as the player steered more than 12% on the gas above 9 mph, whatever the gear and the engine. For the BEAMS coupe that was 8.3 kN, where its engine gives 4.2 in 3rd (216 Nm x 1.484 x 4.3 x 0.88 / 0.286 m). Now, floored:
+
+| BEAMS coupe | Engine at the wheels | What the rear tyres hold | |
+|---|---|---|---|
+| 1st | 11.1 kN | 5.6 kN | spins |
+| 2nd | 6.2 | 4.8 | spins |
+| 3rd | 4.2 | 4.5 | holds on a straight, breaks loose in a bend, by handbrake or clutch kick |
+| 4th | 3.5 | 4.4 | holds |
+
+  20% steering, floored in 3rd: the wheels ran 17 to 23 mph too fast after 0.1 s in 6.9, now 4 mph, which is grip. With 50% they break loose after about 0.6 s.
+- **0 to 60 mph of the light cars** got slower, 7.0 s for the coupe. Its estimate of 5.7 s (`docs/ae86-beams.md`) needs a better launch than 0.85 g tyres allow: they hold 46% of the weight behind, so 0.44 g is all there is up to 45 mph. One of the two estimates is too good; other modes launch by the time, Drift by the tyres.
+- **A slide takes longer to catch**, because the force that turns the car back is half as large: 1.5 s instead of 0.8 s from 48 degrees with a little gas in the coupe. Bends are driven at 65 to 80% of the speed of 6.9 (the root of the grip). The same tilt turns a car about 40% less at 50 mph; as a share of what the tyres hold it is the same.
+- The front tyres had 22% more grip than the rear ones, to help the slide. Without it stops come out as published, and every car still holds 35 degrees.
+- Dirt is not changed: there Drift has the grip of dirt (`dirt.js`).
+- Tyres of the SHOP now count in Drift too, so do wings.
+- Kept, and not from physics: the counter-steer help, what slows a car's turning past 45 degrees, and the push back beyond 65.
+
+## Track and wheelbase
+
+`physics/car-size.js` has the published figures of every car (the same as `app/data/real-cars.json`, a test compares them); `v46Geo()` hands them to all the driving on asphalt and in Drift. Up to 6.9 it guessed both from the outline of the 3D model, 78% of its width with the mirrors and 57% of its length. Adam noticed (Dec 29) that "the Corolla" gripped and snapped more: the BEAMS coupe did, against the hatch on the same chassis.
+
+| Drift, slide held at 34 degrees, 40 mph, on the 1.8 g tyres of 6.9 | Track used, was and now | Pull, was and now | Straight after letting go, was and now |
+|---|---|---|---|
+| AE86 hatch | 1.60 m, 1.35 m | 1.78 g, 1.86 g | 0.75 s, 0.69 s |
+| AE86 BEAMS coupe | 1.28 m, 1.41 m | 1.91 g, 1.85 g | 0.67 s, 0.70 s |
+
+- Why: in Drift the differential is welded. In a bend the outer rear wheel has further to go by turn rate x track, so both tyres are dragged and push against the turn, with a lever of half the track. That moment grows with the square of the track. With an open differential the same two widths differ by 1% instead of 6%.
+- The other cars move by at most 4% in the same slide (BMW and Silvia 3% less, they were 8 and 10% too narrow).
+- Full steering at walking pace keeps the published turning circle. A small tilt in Drift turns the hatch 8 to 9% harder up to 35 mph, because its wheelbase was 7% too long; other cars stay within 8%.
+- Estimates: the F1 car's track (1,900 mm over the tyres less one tyre). The cartoon car and the player's own cars still go by their outline.
+- Springs do at most 90% of the work against leaning, the bar the rest (`CHASSIS.springs`): on their real, wider tracks the estimated springs of the GTD and the Raptor R behind would have done all of it.
+- Not changed: where the wheels touch hills and ruts (`jumps.js`) follows the drawn car, so that wheels stand where they are seen.
+
 ## Equations
 
 N: load on a tyre, N0: on that wheel of the standing car as it comes, x = N / N0.

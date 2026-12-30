@@ -116,7 +116,7 @@ export function createGarage(sim) {
     /** The parts of the shop for this car: [{ id, n: name, g: group, price, have, on, off: names of the parts that come off when it goes on, lacks: the name of what it is bolted to, if that is not there yet, with: names of what is bolted to it, idle: why it changes nothing where the car drives next, or '', ... }], see catalog.js. */
     parts() {
       const all = partsFor(cur()), own = save().parts?.[cur().id] || {}, { drift, dirt } = placeOf(sim);
-      const idle = p => (p.diff && (drift || dirt) ? `${drift ? 'In Drift the differential' : 'On dirt this one'} is locked anyway, until you set it under SETUP.` : p.grip && (drift || (dirt && !p.loose)) ? `Changes nothing ${drift ? 'in Drift' : 'on dirt'}, where the drive mode brings its own tyres.` : (p.shot && drift) || (p.air && (drift || dirt)) ? `Changes nothing ${drift ? 'in Drift' : 'on dirt'}.` : '');
+      const idle = p => (p.diff && (drift || dirt) ? `${drift ? 'In Drift the differential' : 'On dirt this one'} is locked anyway, until you set it under SETUP.` : p.grip && dirt && !p.loose ? 'Changes nothing on dirt, where the drive mode brings its own tyres.' : (p.shot && drift) || (p.air && dirt) ? `Changes nothing ${drift ? 'in Drift' : 'on dirt'}.` : '');
       return Object.entries(all).map(([id, p]) => ({ ...p, id, idle: idle(p), have: own[id] !== undefined, on: !!own[id], off: Object.keys(own).filter(k => own[k] && against(all, id, k)).map(k => all[k].n), lacks: p.needs && own[p.needs] === undefined ? all[p.needs].n : '', with: Object.keys(own).filter(k => own[k] && all[k]?.needs === id).map(k => all[k].n) }));
     },
     /** Buys a part and puts it on. Says whether it worked. */

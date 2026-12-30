@@ -2,10 +2,12 @@
 import { v4pBrakeU } from './brakes.js';
 import { camberFor, chassisOf, gripFor, leanStep, pressFor } from './chassis.js';
 import { CAR, WR } from './car-data.js';
+import { sizeOf } from './car-size.js';
 import { bite, hasEngine, holdGear, wheelSpeed } from './clutch.js';
 import { curCar, v40W } from './cars.js';
 import { V4PU, V4P_CRR, V4P_G, V4P_INERT, V4P_RHO, v4pDrive } from './drivetrain.js';
 import { donut, driftOnDirt, loadsOf, shoved } from './dirt.js';
+import { driftGrip, heldInTest } from './grip.js';
 import { vtcManual } from './gearbox.js';
 import { squatLoad, squatPress, squatStep } from './squat.js';
 import { pressOf } from './survey.js';
@@ -52,22 +54,28 @@ const V51={...VSIM,
  over:0.95   // the drift help stands in for the engine, so it ends where the engine does: just under the limiter, as a share of the gear's top speed
 };
 // With the wheel loads of real springs and bars (chassis.js) on asphalt: v4.8 moved only half of what a corner moves. The tyres then need less help from made-up numbers for the same slides: 1 degree deeper and 1.3 mph slower than in 5.9, in the mean of 4 cars.
-const V60={...V51,
+const V60={...V51, // up to 6.9
  front:1.22, // extra grip in front, was 1.35
  slide:0.98  // still inside the 90 to 100% of a real tyre
 };
+// Up to 6.9 every car held about 1.8 g on asphalt, a number of the game's own that had nothing to do with its tyres. Now it holds what its own tyres held when tested: sideways as on the skidpad (driftGrip() in grip.js), along the road as in its braking test, the same in front as behind. The drift help is gone as well: it pushed the rear tyres with 1.6 times what they hold in every gear, about twice what the engine of the BEAMS coupe can do in 3rd, so any gear broke loose at once. Figures and sources: "Grip in Drift" in docs/suspension.md
+const V70={...V60,
+ front:1,
+ dFloor:0
+};
+const ALONG=[1,1.3]; // a tyre holds this much more along the road than across it, by the car's two tests; outside of that a test is in doubt
 const CENTRE=0.2; // as in road.js
 const FAR=28,EASE=0.7; // m/s, 63 mph: from here on the counter-steer help looks only at the front axle. EASE spreads the way there: with 20 m/s and 1 the same tilt turned a car three times as hard at 50 mph as at 25 (tools/steering.mjs)
-const forDrift=(sim,dirt)=>sim.as48?VSIM:dirt?V51:V60;
+const forDrift=(sim,dirt)=>sim.as48?VSIM:dirt?V51:V70;
 function v46Model(sim){const t=sim.save.opts.tyreModel;return t==='new'||t==='classic'?t:'sim';}
 export function v46On(sim,c){return !!c&&v40On(sim,c,0)&&v46Model(sim)==='sim';}
 export function v46Align(sim){const a=+sim.save.opts.csHelp;return isFinite(a)?clamp(a,0,1):sim.as48?VSIM.align:VSIM.help;}
 function v46Curve(x,K){ // grip (share of peak) vs normalised slip (1 = peak)
  if(x<=1)return x*(2-x);
  const t=Math.min(1,(x-1)/K.fall);return 1-(1-K.slide)*t*t*(3-2*t);}
-export function v46Geo(sim,c){ // car geometry in metres from the game model (1 unit = V4PU m)
- const CC=c.car||CAR,len=(CC.len||52)*V4PU,wid=(CC.wid||22)*V4PU,L=clamp(len*0.57,1.8,3.6),fr=clamp((+sim.P.front||53)/100,0.3,0.7);
- return {L,a:L*(1-fr),b:L*fr,tw:clamp(wid*0.78,1.2,2.1),h:clamp(+sim.P.cgh||0.5,0.25,1.3)};}
+export function v46Geo(sim,c){ // the car's geometry in metres
+ const {L,tw}=sizeOf(c.car||CAR,sim.as48),fr=clamp((+sim.P.front||53)/100,0.3,0.7);
+ return {L,a:L*(1-fr),b:L*fr,tw,h:clamp(+sim.P.cgh||0.5,0.25,1.3)};}
 export function v46Drive(sim,c,inp,w,dt,X,m){
  const wu=w/V4PU;
  if(inp.brake>0&&(sim.as48?w:Math.max(w,X.vx))<0.6&&!(inp.throttle>0))return wu>-X.mx*0.35?-m*sim.P.power*0.6*inp.brake*V4PU:0; // reverse, once the car stands. Wheels that the brakes have locked stand still at any speed: up to 6.9 reverse then turned them backwards and the car round
@@ -88,7 +96,8 @@ export function v46Drive(sim,c,inp,w,dt,X,m){
 export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
  const K=X.loose?{...V51,...X.loose.K}:forDrift(sim,X.dirt),now=!sim.as48,loads=now&&X.dirt?loadsOf(c):null,press=now&&X.press?pressOf(c):null,G0=9.81,m=clamp(+sim.P.mass||1500,500,4500),g=v46Geo(sim,c),W=v40W(sim);
  const ch=now?chassisOf(sim,c,c.car||curCar(sim),g):null,sits=ch&&!X.dirt?ch:null; // sits: on asphalt its springs share out the load here, on dirt jumps.js does that
- const raw=clamp(K.muA*Math.pow(Math.max(gS,0.3),K.muE),0.35,3.6),mu=X.loose?X.loose.mu:now&&X.dirt?driftOnDirt(raw):raw,cost=sits?ch.costAt(mu):null;
+ const raw=clamp(K.muA*Math.pow(Math.max(gS,0.3),K.muE),0.35,3.6),mu=X.loose?X.loose.mu:now?(X.dirt?driftOnDirt(raw):driftGrip(c.car||curCar(sim),sim.P,gS,vf*V4PU)):raw,cost=sits?ch.costAt(mu):null;
+ const muX=now&&!X.loose&&!X.dirt&&c.v4pM?.mub?clamp(c.v4pM.mub/heldInTest(c.car||curCar(sim)),...ALONG):K.muX;
  const Iz=m*g.a*g.b*1.05*(X.loose?1:W); // on dirt by its real mass
  const split=X.loose?clamp(+sim.P.awdF||0.4,0.1,0.9):0.4,dsp=sim.P.drive==='fwd'?[1,0]:(sim.P.drive==='awd'?[split,1-split]:[0,1]); // on dirt as set in Tuning > AWD torque split
  let S=c.w46;
@@ -108,7 +117,7 @@ export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
   const sp0=Math.hypot(vf,vl)*V4PU,b0=Math.abs(Math.atan2(vl,Math.max(vf,1)));
   if(Fd>0&&sp0<K.lcV&&b0<0.12&&Math.abs(c.steer)<0.35&&!inp.hand){
    const mu0=mu,dw=sim.P.drive==='fwd'?g.b/g.L:(sim.P.drive==='awd'?1:g.a/g.L);
-   const cap=mu0*K.muX*m*(9.81*dw+(sim.P.drive==='fwd'?-1:1)*Math.max(0,S.ax)*g.h/g.L)*K.lc;Fd=Math.min(Fd,cap+(Fd-cap)*clamp((sp0-K.lcV*0.6)/(K.lcV*0.4),0,1));}}
+   const cap=mu0*muX*m*(9.81*dw+(sim.P.drive==='fwd'?-1:1)*Math.max(0,S.ax)*g.h/g.L)*K.lc;Fd=Math.min(Fd,cap+(Fd-cap)*clamp((sp0-K.lcV*0.6)/(K.lcV*0.4),0,1));}}
  const top=now&&c.v4pM&&c.v4pS?c.v4pM.vr[c.v4pS.g]*((c.v4pE&&c.v4pE.vk)||1)*K.over:Infinity; // m/s at the wheels: the engine cannot turn them faster in this gear
  let Bt=0;
  if(inp.brake>0&&vf>5){const sf=X.off?lerp(V41.offG,0.9,X.ofr):(X.dirt?lerp(0.62,0.92,X.ofr):1);
@@ -142,7 +151,7 @@ export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
    let vx=vxp,vy=vyp;if(ax2===0){vx=vxp*cd+vyp*sd;vy=-vxp*sd+vyp*cd;}
    const D=Math.max(Math.abs(vx),K.v0),way=i%2?-1:1,wsp=S.w[ax2]+way*S.half[ax2];
    const mui=mu*(ax2===0?K.front:rhb);
-   const across=clamp(Math.abs(Math.atan2(vy,Math.abs(vx)+0.5))*57.3/K.xA,0,1),kx=K.muX+(1-K.muX)*across;
+   const across=clamp(Math.abs(Math.atan2(vy,Math.abs(vx)+0.5))*57.3/K.xA,0,1),kx=muX+(1-muX)*across;
    const each=sits?gripFor(ch,i,N[i],1):1,along=sits?each*ch.along[ax2]/lerp(ch.cost.go,cost[ax2],across):1; // as it comes a car launches and slides with the grip of the numbers above: only what differs from it counts
    const rx=wsp-vx,sx=rx/D/K.spx,sy=vy/D/K.spy*(sits?ch.firm[ax2]:1),s=Math.hypot(sx,sy);
    const Fm=mui*N[i]*v46Curve(s,K);
