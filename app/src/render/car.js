@@ -284,6 +284,8 @@ export function createCar(model, kinds, inside, shade) {
       else for (const k of new Set(all.map(share))) addStyled('tyre', k, all.filter(i => share(i) === k), i => layout.w[i].r, i => layout.w[i].hw);
     },
     get materials() { return bodyShape.materials; }, place: parts.body,
+    /** Its accessories, for damage/: the mesh, and which triangles of the body come off for them. */
+    get fitted() { return extras && { mesh: extras, off: bolted.comesOff(...holds) }; },
     /** A bent body in place of its own, from damage/: { shell, lamps, solid, open }, with the same materials. Without it, its own again. */
     wear(bent) {
       if (bent && !plain) plain = [shell, solid, open, lamps].map(m => m?.geometry);

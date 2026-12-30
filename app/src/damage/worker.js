@@ -3,13 +3,15 @@ import { readCar } from '../crash/car-file.js';
 import { createDamaged } from './body.js';
 
 const LAMP = 40, STEP = 0.016; // LAMP: from here on what shines (core/lamp-jobs.js); STEP: seconds of the hit between two pictures
-let body, to, count = 0, run = 0, spare = [], going = false;
+let bolted, body, to, count = 0, run = 0, spare = [], going = false;
 
 self.onmessage = ({ data: d }) => {
   try {
     if (d.bytes) { const car = readCar(new Uint8Array(d.bytes)); to = d.to; count = car.count; body = createDamaged(car); const made = arrays(car, d.materials, d.linear); warm(d.warm); self.postMessage({ ready: made, unit: car.unit, mid: car.mid }, [...new Set(Object.values(made).filter(ArrayBuffer.isView).map(a => a.buffer))]); return; }
     if (d.back) { if (spare.length < 3) spare.push(d.back); return; }
     if (d.repair) { run = d.run; body.repair(); return; }
+    if (d.bolt) { bolted = { shape: body.bolt(d.bolt.pos, d.bolt.nor, to), long: d.bolt.pos.length }; return; }
+    if (d.land) { body.land(d.land, d.belly); if (!going) show({ landed: true, hurt: body.hurt() }); return; }
     if (d.hit && body.hit(d.hit)) { if (!going) { going = true; next(); } } else if (d.hit) self.postMessage({ run, over: true });
   } catch (e) { self.postMessage({ error: String(e?.stack || e) }); }
 };
@@ -17,13 +19,19 @@ self.onmessage = ({ data: d }) => {
 /** One hit for nothing: the browser makes fast code of what it has seen run. */
 function warm(what) { if (what) { body.hit(what); const [pos, nor] = [new Int16Array(count * 3), new Int8Array(count * 3)]; while (!body.advance(STEP)) body.shape(pos, nor, to); } body.repair(); }
 
+/** The car as it is now, for the picture. */
+function show(more) {
+  const { pos, nor } = spare.pop() || { pos: new Int16Array(count * 3), nor: new Int8Array(count * 3) };
+  body.shape(pos, nor, to);
+  const extra = bolted && { pos: new Float32Array(bolted.long), nor: new Int8Array(bolted.long) }; if (extra) bolted.shape(extra.pos, extra.nor);
+  self.postMessage({ run, pos, nor, extra, wheels: body.wheels.map(w => ({ ...w })), news: body.news.splice(0), ...more }, [pos.buffer, nor.buffer, ...(extra ? [extra.pos.buffer, extra.nor.buffer] : [])]);
+}
 function next() {
   const mine = run;
   if (!body.busy) { going = false; return; } // repaired meanwhile
   try {
-    const over = body.advance(STEP), { pos, nor } = spare.pop() || { pos: new Int16Array(count * 3), nor: new Int8Array(count * 3) };
-    body.shape(pos, nor, to);
-    self.postMessage({ run: mine, pos, nor, over, wheels: body.wheels.map(w => ({ ...w })), hurt: over ? body.hurt() : undefined, news: body.news.splice(0) }, [pos.buffer, nor.buffer]);
+    const over = body.advance(STEP);
+    show({ run: mine, over, hurt: over ? body.hurt() : undefined });
     if (over) { going = false; return; }
   } catch (e) { going = false; self.postMessage({ error: String(e?.stack || e) }); return; }
   setTimeout(next); // so that a repair can come in between

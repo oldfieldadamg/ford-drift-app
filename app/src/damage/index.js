@@ -1,7 +1,7 @@
 // Damage while driving, on screen: gives the player's car the bent shape that worker.js works out, glass that breaks, and parts that come off. Loaded by denting.js once a run is under way. docs/crash.md.
 import { BufferAttribute, BufferGeometry, CanvasTexture, Group, Mesh, MeshBasicMaterial, Quaternion, Vector3 } from 'three';
 import { bytes } from '../core/load.js';
-import { LINEAR } from '../render/materials.js';
+import { LINEAR, PAINT } from '../render/materials.js';
 import { LITTLE, hardOf, joules, labOf } from './hits.js';
 
 const files = import.meta.glob('../../data/damage/*.bin', { query: '?url', import: 'default' });
@@ -19,13 +19,25 @@ export async function createDamage(id, car, get) {
       if (d.error) { console.error(d.error); busy = false; fail(new Error(d.error)); return; }
       if (d.ready) { from = { unit: d.unit, mid: d.mid }; made = build(d.ready); done(); return; }
       if (d.pos) { if (d.run === run) wear(d); else worker.postMessage({ back: { pos: d.pos, nor: d.nor } }, [d.pos.buffer, d.nor.buffer]); }
+      if (d.landed && d.run === run) get.hurt?.(d.hurt);
       if (d.over && d.run === run) { busy = false; get.hurt?.(d.hurt); if (waits) { const h = waits; waits = undefined; send(h); } }
     };
   });
   worker.postMessage({ bytes: file.buffer, to: { sc, c, ...sizeOf(file) }, materials, linear: LINEAR, warm: { v: [0, 9], n: [0, -1], w: 0, round: { at: [0.3, 3.2], r: 0.2 } } }, [file.buffer]);
   await ready;
+  let bolted; bolts();
+
+  /** Accessories bend along with the frame that they are bolted to. */
+  function bolts() {
+    const mesh = car.fitted?.mesh; if (mesh === bolted?.mesh) return;
+    bolted = mesh && { mesh, whole: ['position', 'normal'].map(k => mesh.geometry.getAttribute(k).array.slice()) };
+    if (bolted) worker.postMessage({ bolt: { pos: bolted.whole[0], nor: bolted.whole[1] } });
+  }
+  function dressed(arrays) { if (bolted && car.fitted?.mesh === bolted.mesh && arrays) ['position', 'normal'].forEach((k, i) => { const q = bolted.mesh.geometry.getAttribute(k); if (arrays[i].length !== q.array.length) return; q.array = arrays[i]; q.needsUpdate = true; }); }
 
   function build(a) {
+    const off = car.fitted?.off; // parts of the body that came off for them
+    if (off) { const at = i => [0, 1, 2].map(k => a.pos[i * 3 + k] * sc + c[k]), cut = (index, from, to, panel) => { for (let t = from; t < to; t += 3) if (off([index[t], index[t + 1], index[t + 2]].map(at), panel)) index[t + 1] = index[t + 2] = index[t]; }; for (const [start, count, m] of a.groups) cut(a.index, start, start + count, materials[m] === PAINT); cut(a.lamps, 0, a.lamps.length, false); }
     const attributes = { position: new BufferAttribute(a.pos, 3), normal: new BufferAttribute(a.nor, 3, true), color: new BufferAttribute(a.color, 3, true), shut: new BufferAttribute(a.shut, 1), kind: new BufferAttribute(a.kind, 1) };
     const shape = (index, names = Object.keys(attributes)) => { const g = new BufferGeometry(); for (const k of names) g.setAttribute(k, attributes[k]); g.setIndex(new BufferAttribute(index, 1)); return g; };
     const shell = shape(a.index); for (const g of a.groups) shell.addGroup(...g);
@@ -33,10 +45,12 @@ export async function createDamage(id, car, get) {
     return { shell, lamps: shape(a.lamps), solid: shape(a.solid, ['position']), open: shape(a.open, ['position']), shield, attributes, part: a.part, rest: { pos: a.pos.slice(), nor: a.nor.slice() } };
   }
   function set(pos, nor) { const { position: p, normal: n } = made.attributes, old = { pos: p.array, nor: n.array }; p.array = pos; n.array = nor; p.needsUpdate = n.needsUpdate = true; return old; }
-  function wear({ pos, nor, wheels, news }) {
+  let bent;
+  function wear({ pos, nor, wheels, news, extra }) {
     for (const q of news) if (q.kind === 'part') fly(q, get.sim.state); // as it looks in the last picture
     const old = set(pos, nor); worker.postMessage({ back: old }, [old.pos.buffer, old.nor.buffer]);
     if (!worn) { worn = true; if (shown) car.wear(made); }
+    if (extra) { bent = [extra.pos, extra.nor]; if (shown) dressed(bent); }
     car.hurt(wheels.map(w => ({ ...w, x: w.z / from.unit, z: -w.x / from.unit })));
     for (const q of news) broken(q, pos);
   }
@@ -84,20 +98,20 @@ export async function createDamage(id, car, get) {
       if (f.m.position.y < low) { f.m.position.y = low; f.v.y = Math.abs(f.v.y) * 0.3; f.v.x *= 0.72; f.v.z *= 0.72; f.turn *= 0.6; f.down = 0.8; if (f.v.length() < 4) f.still = true; }
     }
   }
-  function send(h) { busy = true; worker.postMessage({ hit: h }); }
+  function send(h) { bolts(); busy = true; worker.postMessage({ hit: h }); }
   const self = {
     car, group, ready: true,
     /** d: of strike() in physics/collide.js. */
-    struck(d) { const h = labOf(d, from), hard = hardOf(h); if (!(hard > LEAST && joules(h) > LITTLE)) return; if (busy) { if (!waits || hard > hardOf(waits)) waits = h; } else send(h); },
+    struck(d) { if (d.land) { worker.postMessage({ land: d.land, belly: d.belly }); return; } const h = labOf(d, from), hard = hardOf(h); if (!(hard > LEAST && joules(h) > LITTLE)) return; if (busy) { if (!waits || hard > hardOf(waits)) waits = h; } else send(h); },
     update: move,
     get worn() { return worn; }, get busy() { return busy; }, made,
     /** In the garage the car is whole. */
-    show(on) { shown = on; car.wear(on && worn ? made : undefined); if (crack) crack.visible = on && worn; group.visible = on; },
+    show(on) { shown = on; car.wear(on && worn ? made : undefined); dressed(on && worn ? bent : bolted?.whole); if (crack) crack.visible = on && worn; group.visible = on; },
     repair() {
-      run++; busy = false; waits = undefined; worker.postMessage({ repair: true, run }); car.wear(); car.hurt(); worn = false; set(made.rest.pos.slice(), made.rest.nor.slice());
+      run++; busy = false; waits = undefined; worker.postMessage({ repair: true, run }); car.wear(); car.hurt(); worn = false; dressed(bolted?.whole); bent = undefined; set(made.rest.pos.slice(), made.rest.nor.slice());
       if (crack) { crack.removeFromParent(); crack.visible = false; } for (const { m } of flying.splice(0)) { m.removeFromParent(); m.geometry.dispose(); }
     },
-    dispose() { gone = true; worker.terminate(); car.wear(); car.hurt(); group.removeFromParent(); for (const g of [made.shell, made.lamps, made.solid, made.open, made.shield]) g.dispose(); crack?.removeFromParent(); crack?.material.dispose(); texture?.dispose(); for (const { m } of flying) m.geometry.dispose(); },
+    dispose() { gone = true; worker.terminate(); car.wear(); car.hurt(); dressed(bolted?.whole); group.removeFromParent(); for (const g of [made.shell, made.lamps, made.solid, made.open, made.shield]) g.dispose(); crack?.removeFromParent(); crack?.material.dispose(); texture?.dispose(); for (const { m } of flying) m.geometry.dispose(); },
   };
   return self;
 }

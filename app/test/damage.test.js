@@ -108,3 +108,36 @@ test('a hard hit cuts the fuel for a moment, a very hard one ends the drive', ()
   for (const [why, h] of Object.entries({ wrecked: told({ jolt: 36 * MPH }), engine: told({ stack: 0.3 }), suspension: told({}, { fR: { bend: 1, toe: -0.12 } }) })) { const d = drive(h, { mph: 0, input: full }); assert.ok(d.mph < 0.5, `${why}: it still drives, ${d.mph} mph`); assert.match(d.notes[0], new RegExp(why)); assert.match(d.notes[0], /RECOVER/); }
   assert.equal(drive(told({ jolt: 36 * MPH }), { as48: true }).c.hurt, undefined);
 });
+
+// ---- the ground itself: rolling over, falling on the nose, landing hard
+test('ground bends what lands on it: the roof when upside down, the nose when it digs in', () => {
+  for (const id of IDS) {
+    const d = load(id), hit = (n, mph) => { d.repair(); return run(d, { ground: { n, v: n.map(q => -q * mph * MPH) } }); }, lost = (name, k) => { let most = 0; d.names.forEach((q, i) => { if (name.test(q)) most = Math.max(most, Math.abs(d.now[i * 3 + k] - d.rest[i * 3 + k])); }); return most; };
+    assert.ok(hit([0, -1, 0], 12)); const roof = lost(/^(roof|top)/, 1); assert.ok(roof > 0.03 && roof < 0.4, `${id}: the roof gave ${roof} m`); assert.ok(d.now.every(Number.isFinite));
+    assert.ok(hit([0, 0.7, -0.71], 15)); const nose = far(d, /^bumperF/); assert.ok(nose > 0.03 && nose < 0.8, `${id}: the nose gave ${nose} m`);
+    d.repair();
+  }
+});
+
+test('a landing: small drops do nothing, big ones bend the wheels, higher ones break them', () => {
+  const at = drop => { const got = [], sim = createSim({ ...data, random: seeded(5), onEvent(type, d) { if (type === 'struck' && d.land) got.push(d); if (type === 'error') throw d.error; } });
+    sim.start({ car: 'f150_raptor_r', track: 'park', mode: 'ta' }); const c = sim.state, none = { steer: 0, throttle: 0, brake: 0, hand: false }; c.cd = 0; sim.step(1 / 120, none); c.crawl.z += drop; for (let i = 0; i < 360; i++) sim.step(1 / 120, none);
+    return Math.max(0, ...got.flatMap(d => d.land)); };
+  assert.equal(at(0.5), 0); assert.equal(at(1), 0); const two = at(2.5), four = at(4.5); assert.ok(two > 0.05 && two < 0.7, `2.5 m: ${two}`); assert.ok(four > 0.8, `4.5 m: ${four}`);
+  const d = load('f150_raptor_r'); d.repair(); d.land([0.4, 0, 0, 0]); const once = Math.max(...d.hurt().wheels.map(w => w.bend)); d.land([0.4, 0, 0, 0]); const twice = Math.max(...d.hurt().wheels.map(w => w.bend));
+  assert.ok(Math.abs(once - 0.4) < 0.01 && twice > once && twice < 0.8, 'a second landing adds to the first'); d.repair(); assert.equal(Math.max(...d.hurt().wheels.map(w => w.bend)), 0);
+});
+
+test('a truck that falls on its side or its roof tells which way it hit the ground', () => {
+  const got = [], sim = createSim({ ...data, random: seeded(5), onEvent(type, d) { if (type === 'struck' && d.ground) got.push(d); if (type === 'error') throw d.error; } }), none = { steer: 0, throttle: 0, brake: 0, hand: false };
+  sim.start({ car: 'f150_raptor_r', track: 'park', mode: 'ta' }); const c = sim.state; c.cd = 0; sim.step(1 / 120, none); const s = c.crawl; s.z += 1.2; s.wx = s.X[0] * 5; s.wy = s.X[1] * 5; for (let i = 0; i < 500; i++) sim.step(1 / 120, none);
+  assert.ok(got.length, 'nothing was told'); const h = got.reduce((a, b) => (a.speed > b.speed ? a : b)); assert.ok(h.speed * 0.22 > 5, `${h.speed * 0.22} mph`);
+  assert.ok(h.ground.n[1] < 0.8, 'the ground pushes from the side or on the roof'); assert.deepEqual(labOf(h, { unit: 0.1, mid: 0 }).ground, h.ground); assert.ok(Math.abs(hardOf(h) - h.speed * 0.22 * MPH) < 0.01);
+});
+
+test('what is bolted on goes where its mounts go, and comes back', () => {
+  const d = load('f150_raptor_r'), to = { sc: 0.001, c: [0, 0, 0], unit: 0.1, mid: 0 }, front = (d.plan.front + 0.3) / 0.1 / 0.001, pos = Float32Array.from([front, 7000, 0, 0, 7000, 8000]), nor = Int8Array.from([127, 0, 0, 0, 127, 0]), out = new Float32Array(6), n = new Int8Array(6);
+  d.repair(); const shape = d.bolt(pos, nor, to); shape(out, n); assert.ok(out.every((q, i) => Math.abs(q - pos[i]) < 1), 'at rest it stays');
+  run(d, wall(d, 35)); shape(out, n); const moved = (pos[0] - out[0]) * 0.0001; assert.ok(moved > 0.2 && moved < 1, `${moved} m`); assert.ok(Math.abs(out[3] - pos[3]) * 0.0001 < 0.1);
+  d.repair(); shape(out, n); assert.ok(out.every((q, i) => Math.abs(q - pos[i]) < 1));
+});

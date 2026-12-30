@@ -18,6 +18,8 @@ export const HURT = {
   heat: 180e3, loses: 120, idle: 8e3, // J a degree: 200 kg of aluminum; W a degree that a block without water gives to the air; W at idle
   half: 0.5, fans: 0.6,            // fail-safe cooling: every other cylinder only pumps air, so half of the power and, cooled by that air, 0.6 of the heat that is left
 };
+/** What a landing may put on one wheel, as a multiple of what it carries standing: up to the first figure nothing gives, at the second rim and arms are done. See "Hard landings" in docs/crash.md. */
+export const LANDS = { truck: [9, 17], car: [6, 12] };
 const NAMES = ['front right', 'front left', 'rear right', 'rear left'], RED = '#ff5a4d', AMBER = '#ffb14d';
 
 /** After a hit. told: hurt() of damage/body.js. Says once what is new and matters most. */
@@ -38,6 +40,21 @@ export function hurtBy(sim, c, told) {
   if (h.leak > 0 && !leak0) say.push(['The radiator is leaking', AMBER, 4]);
   const pull = h.toe[0] + h.toe[1]; if (Math.abs(pull) > 0.02 && Math.abs(pull) > Math.abs(pull0) + 0.01) say.push([`The steering is bent: it pulls to the ${pull > 0 ? 'right' : 'left'}`, AMBER, 4]);
   if (say.length) v26Sub(sim, ...say[0]);
+}
+
+/** Hits that come from below or from a rock, which the colliders (collide.js) know nothing of. n: which way the ground pushes, v: how that place of the car moves, m/s, both [forward, left, up] in the car. */
+export function blow(sim, n, v) {
+  const speed = -(n[0] * v[0] + n[1] * v[1] + n[2] * v[2]), lab = q => [q[1], q[2], q[0]];
+  if (speed > 0) sim.env.emit('struck', { speed: speed / MPH / 0.22, ground: { n: lab(n), v: lab(v) } });
+}
+/** Every step: how hard each wheel was pressed on the ground, as a multiple of its standing load. Tells once, when the landing is over, which wheels it was too much for. belly: m/s with which the bottom hit the ground. */
+export function pressed(sim, c, loads, [least, most], belly = 0) {
+  const p = c.lands ||= { peak: [0, 0, 0, 0], belly: 0 }; let on = 0;
+  loads.forEach((q, i) => { p.peak[i] = Math.max(p.peak[i], q); on = Math.max(on, q); }); p.belly = Math.max(p.belly, belly);
+  if (on > 3 || belly > 0) return;
+  const land = p.peak.map(q => clamp((q - least) / (most - least), 0, 1));
+  if (land.some(q => q > 0) || p.belly > HURT.shut) sim.env.emit('struck', { speed: 0, land, belly: p.belly });
+  p.peak.fill(0); p.belly = 0;
 }
 
 /** What still reaches the wheels of what the driver does. */

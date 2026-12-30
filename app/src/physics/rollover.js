@@ -2,6 +2,7 @@
 import { curCar, v41Car } from './cars.js';
 import { tellStruck, v27Static } from './collide.js';
 import { engBurst, shakeView, toast } from './events.js';
+import { blow } from './hurt.js';
 import { grinds, somewhere } from './scrape.js';
 import { drive, mapEdge } from './step.js';
 import { clamp } from './util.js';
@@ -124,6 +125,7 @@ function v34RollStep(sim,o,dt,T,isP){
   if(ln.i!==lo.i){ // a new corner touches down: impact
    const wheel=G4.wheel.includes(ln.i),e=wheel?0.32:0.45,iw=Math.abs(r.w);r.w*=e;
    if(r.full&&(iw>0.3||sim.as48)){o.vx*=0.9;o.vy*=0.9;} // a hit takes speed. Lying flat it rocks from corner to corner without hitting anything: that stopped a car on its roof from 50 mph in 0.3 s
+   if(isP&&!wheel&&!sim.as48){const up=[0,Math.sin(r.phi)*r.s,Math.cos(r.phi)],v=iw*Math.abs(ln.u)/10;blow(sim,up,up.map(q=>-q*v));} // for the damage: which way is up, seen from the car, and how fast this corner comes down
    if(iw>1.2)v34Hit(sim,o,iw,wheel,isP);}
   if(!r.full&&Math.abs(r.phi)>G4.th0){r.full=true;v34Start(sim,o,isP);}
  }

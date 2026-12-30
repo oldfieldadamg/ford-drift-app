@@ -114,7 +114,7 @@ export function createSim({ save, colliders = {}, tracks = {}, cars = {}, drafts
     get hasWinch() { return !!sim.G?.low && !!sim.P.kit?.on.includes('winch'); },
     reset() { v35Reset(sim); this.hurt(); }, // back onto the track, repaired
     /** What a crash did to the car, from damage/body.js: it drives like that from now on. Without it the car is whole again. */
-    hurt(told) { if (!sim.G) return; if (told) hurtBy(sim, sim.G, told); else sim.G.hurt = undefined; },
+    hurt(told) { if (!sim.G) return; if (told) hurtBy(sim, sim.G, told); else sim.G.hurt = sim.G.lands = undefined; },
     finish() { if (sim.mode === 'play') finishSession(sim); }, // ends the run early and banks the chain
     get state() { return sim.G; },
     get car() { return this.dressOf(curCar(sim)); },

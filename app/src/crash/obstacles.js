@@ -33,6 +33,15 @@ export function block({ half, round = 0.02, ...rest }) {
 }
 function world(o, a, b, c, hit) { const R = o.rot; hit.nx = R[0] * a + R[3] * b + R[6] * c; hit.ny = R[1] * a + R[4] * b + R[7] * c; hit.nz = R[2] * a + R[5] * b + R[8] * c; hit.most = Infinity; return true; }
 
+/** Ground or a flat rock: everything on the far side of a face through at, n pointing out of it. */
+export function face({ n, ...rest }) {
+  const o = body({ mu: 0.6, ...rest }), deep = (x, y, z) => (o.at[0] - x) * n[0] + (o.at[1] - y) * n[1] + (o.at[2] - z) * n[2];
+  o.shape = { kind: 'ground' }; o.reach = 1e3;
+  o.close = (x, y, z, by) => deep(x, y, z) > -by;
+  o.touch = (x, y, z, hit) => { const d = deep(x, y, z); if (d <= 0) return false; hit.depth = d; [hit.nx, hit.ny, hit.nz] = n; hit.most = Infinity; return true; };
+  return o;
+}
+
 /** An upright steel pole. */
 export function pole({ r = 5 * INCH, height = 3, ...rest }) {
   const o = body(rest);
