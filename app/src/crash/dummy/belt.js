@@ -2,13 +2,13 @@
 // The webbing is a chain of points. Sources and own choices: docs/dummy.md.
 import { SKIN, outside } from './skin.js';
 
-export const WEB = { stiff: 1.1e5, step: 0.045, kg: 0.03, thick: 0.004, hard: 2.5e5, mu: 0.3, wide: 0.047, ribs: 0.4 }; // N for doubling its length (10% at 11 kN); m between points; kg a point; m; N/m of a point on the dummy; friction; m; the share of a pull on the chest that the breastbone feels: the shoulder takes the rest
+export const WEB = { stiff: 1.1e5, step: 0.045, kg: 0.03, thick: 0.004, hard: 6e4, mu: 0.3, wide: 0.047, ribs: 0.35 }; // N for doubling its length (10% at 11 kN); m between points; kg a point; m; N/m of a point on the dummy's flesh; friction; m; the share of a pull on the chest that the breastbone feels: the shoulder takes the rest
 /** ring, tongue: how much more pull the side that is being pulled over needs. spool: N/m of the webbing left on the spool, which also winds tighter. slack: N, the retractor's spring. */
 const RUN = { ring: 1.33, tongue: 1.25, spool: 6.2e4, slack: 15 };
-export const MODERN = { fires: 0.006, pulls: 0.10, within: 0.008, upTo: 2200, limit: 4000 }; // s after the sensor; m; s; N; N
+export const MODERN = { fires: 0.006, pulls: 0.08, within: 0.008, upTo: 1700, limit: 2400 }; // s after the sensor; m; s; N; N: with the ring's friction 3.2 kN (720 lb) between ring and shoulder, where it is measured
 
 export function createBelt(solver, figure, cabin, { modern }) {
-  const MAX = 72, X = new Float64Array(MAX * 3), V = new Float64Array(MAX * 3), F = new Float64Array(MAX * 3), L = new Float64Array(MAX), T = new Float64Array(MAX), stuck = new Int8Array(MAX).fill(-1), hold = new Float64Array(MAX * 3), up = new Float64Array(MAX * 3), dt = solver.dt; let n = 0, b = 0;
+  const MAX = 72, X = new Float64Array(MAX * 3), V = new Float64Array(MAX * 3), F = new Float64Array(MAX * 3), L = new Float64Array(MAX), T = new Float64Array(MAX), was = new Float64Array(MAX), lag = new Float64Array(MAX), stuck = new Int8Array(MAX).fill(-1), hold = new Float64Array(MAX * 3), up = new Float64Array(MAX * 3), dt = solver.dt; let n = 0, b = 0;
   const skins = SKIN.filter(s => figure.of[s.part] !== undefined && !s.head && (!s.arm || s.part === 'upperarmL')).map(s => ({ ...s, body: figure.of[s.part], load: 0 })), bodies = [...new Set(skins.map(s => s.body))], near = Array.from({ length: MAX }, () => []), o = [0, 0, 0], sp = [0, 0, 0];
   const anchor = k => { const i = cabin.belt[k] * 3; return [cabin.pos[i], cabin.pos[i + 1], cabin.pos[i + 2]]; };
   // ---- how it is put on: over the left shoulder, across the chest, through the tongue at the right hip, across the hips
@@ -21,9 +21,9 @@ export function createBelt(solver, figure, cabin, { modern }) {
     for (let i = 0; i < n - 1; i++) L[i] = Math.hypot(X[i * 3 + 3] - X[i * 3], X[i * 3 + 4] - X[i * 3 + 1], X[i * 3 + 5] - X[i * 3 + 2]);
   }
   const insert = (i, share) => { // a new point on the piece between i and i + 1
-    for (const [A, w] of [[X, 3], [V, 3], [hold, 3], [up, 3], [L, 1], [T, 1], [stuck, 1]]) A.copyWithin((i + 2) * w, (i + 1) * w, n * w); near.splice(i + 1, 0, near.pop()); near[i + 1].length = 0; n++; if (i < b) b++;
-    for (let a = 0; a < 3; a++) { X[(i + 1) * 3 + a] = X[i * 3 + a] + (X[(i + 2) * 3 + a] - X[i * 3 + a]) * share; V[(i + 1) * 3 + a] = V[i * 3 + a] + (V[(i + 2) * 3 + a] - V[i * 3 + a]) * share; up[(i + 1) * 3 + a] = up[(i + 2) * 3 + a]; } const l = L[i]; L[i] = l * share; L[i + 1] = l * (1 - share); stuck[i + 1] = -1;
-  }, remove = i => { L[i - 1] += L[i]; for (const [A, w] of [[X, 3], [V, 3], [hold, 3], [up, 3], [stuck, 1]]) A.copyWithin(i * w, (i + 1) * w, n * w); for (const A of [L, T]) A.copyWithin(i, i + 1, n); near.push(near.splice(i, 1)[0]); n--; if (i < b) b--; };
+    for (const [A, w] of [[X, 3], [V, 3], [hold, 3], [up, 3], [L, 1], [T, 1], [was, 1], [lag, 1], [stuck, 1]]) A.copyWithin((i + 2) * w, (i + 1) * w, n * w); near.splice(i + 1, 0, near.pop()); near[i + 1].length = 0; n++; if (i < b) b++;
+    for (let a = 0; a < 3; a++) { X[(i + 1) * 3 + a] = X[i * 3 + a] + (X[(i + 2) * 3 + a] - X[i * 3 + a]) * share; V[(i + 1) * 3 + a] = V[i * 3 + a] + (V[(i + 2) * 3 + a] - V[i * 3 + a]) * share; up[(i + 1) * 3 + a] = up[(i + 2) * 3 + a]; } const l = L[i]; L[i] = l * share; L[i + 1] = l * (1 - share); T[i + 1] = T[i]; was[i + 1] = was[i]; lag[i + 1] = lag[i]; stuck[i + 1] = -1;
+  }, remove = i => { L[i - 1] += L[i]; for (const [A, w] of [[X, 3], [V, 3], [hold, 3], [up, 3], [stuck, 1]]) A.copyWithin(i * w, (i + 1) * w, n * w); for (const A of [L, T, was, lag]) A.copyWithin(i, i + 1, n); near.push(near.splice(i, 1)[0]); n--; if (i < b) b--; };
   const spool = { out: 0, let: 0, pull: 0, locked: false, from: Infinity, pulled: 0 }, cells = { shoulder: 0, lap: 0, paid: 0 }; let tick = 0;
   const self = {
     X, speeds: V, get n() { return n; }, get buckle() { return b; }, cells, spool, up,
@@ -33,8 +33,8 @@ export function createBelt(solver, figure, cabin, { modern }) {
       for (const [k, i] of [['ring', 0], ['buckle', b], ['end', n - 1]]) { const q = cabin.belt[k] * 3; for (let a = 0; a < 3; a++) { X[i * 3 + a] = cabin.pos[q + a]; V[i * 3 + a] = cabin.vel[q + a]; } }
       F.fill(0, 0, n * 3); const c = 2 * 0.1 * Math.sqrt(WEB.stiff / WEB.step * WEB.kg);
       for (let i = 0; i < n - 1; i++) {
-        const p = i * 3, dx = X[p + 3] - X[p], dy = X[p + 4] - X[p + 1], dz = X[p + 5] - X[p + 2], l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-9, e = l / L[i] - 1; if (e <= 0) { T[i] = 0; continue; }
-        const rate = ((V[p + 3] - V[p]) * dx + (V[p + 4] - V[p + 1]) * dy + (V[p + 5] - V[p + 2]) * dz) / l, pull = T[i] = WEB.stiff * e * (0.75 + 0.25 * Math.tanh(rate / (0.15 * L[i]))), f = Math.max(0, pull + c * rate) / l; // webbing gives back only about half of the work it took
+        const p = i * 3, dx = X[p + 3] - X[p], dy = X[p + 4] - X[p + 1], dz = X[p + 5] - X[p + 2], l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-9, e = l / L[i] - 1; if (e <= 0) { T[i] = was[i] = lag[i] = 0; continue; }
+        const rate = ((V[p + 3] - V[p]) * dx + (V[p + 4] - V[p + 1]) * dy + (V[p + 5] - V[p + 2]) * dz) / l, de = Math.max(-1, Math.min(1, (e - was[i]) / 0.012)); lag[i] += de > 0 ? de * (1 - lag[i]) : de * (1 + lag[i]); was[i] = e; const pull = T[i] = WEB.stiff * e * (0.75 + 0.25 * lag[i]), f = Math.max(0, pull + c * rate) / l; // webbing gives back only about half of the work it took
         F[p] += f * dx; F[p + 1] += f * dy; F[p + 2] += f * dz; F[p + 3] -= f * dx; F[p + 4] -= f * dy; F[p + 5] -= f * dz;
       }
       // ---- the ring: webbing runs through it when the pull on one side beats the other and the friction
@@ -55,7 +55,7 @@ export function createBelt(solver, figure, cabin, { modern }) {
         if (i === b) continue; const p = i * 3, x = X[p], y = X[p + 1], z = X[p + 2]; let best = 0, who = -1, lost = 0;
         for (const k of near[i]) {
           const s = skins[k], B = s.body, r = B * 9, h = B * 3, px = x - P[h], py = y - P[h + 1], pz = z - P[h + 2], lx = R[r] * px + R[r + 3] * py + R[r + 6] * pz, ly = R[r + 1] * px + R[r + 4] * py + R[r + 7] * pz, lz = R[r + 2] * px + R[r + 5] * py + R[r + 8] * pz, e = WEB.thick - outside(s, lx, ly, lz, o, sunk); if (e <= 0) continue;
-          const nx = R[r] * o[0] + R[r + 1] * o[1] + R[r + 2] * o[2], ny = R[r + 3] * o[0] + R[r + 4] * o[1] + R[r + 5] * o[2], nz = R[r + 6] * o[0] + R[r + 7] * o[1] + R[r + 8] * o[2]; solver.speed(B, x, y, z, sp); const rx = V[p] - sp[0], ry = V[p + 1] - sp[1], rz = V[p + 2] - sp[2], vn = rx * nx + ry * ny + rz * nz, N = Math.max(0, WEB.hard * e - 30 * vn); lost += N;
+          const nx = R[r] * o[0] + R[r + 1] * o[1] + R[r + 2] * o[2], ny = R[r + 3] * o[0] + R[r + 4] * o[1] + R[r + 5] * o[2], nz = R[r + 6] * o[0] + R[r + 7] * o[1] + R[r + 8] * o[2]; solver.speed(B, x, y, z, sp); const rx = V[p] - sp[0], ry = V[p + 1] - sp[1], rz = V[p + 2] - sp[2], vn = rx * nx + ry * ny + rz * nz, N = Math.max(0, WEB.hard * e - 60 * vn); lost += N;
           let fx = N * nx, fy = N * ny, fz = N * nz; const front = s.front ? WEB.ribs * Math.max(0, Math.min(1, (lz + 0.02) / 0.07)) * Math.max(0, Math.min(1, (0.13 - ly) / 0.06)) : 0;
           if (e > best) { best = e; who = k; up[p] = nx; up[p + 1] = ny; up[p + 2] = nz; }
           // friction: the webbing sticks where it lies until it is pulled hard enough to slide

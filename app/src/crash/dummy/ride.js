@@ -8,7 +8,7 @@ import { SKIN, outside } from './skin.js';
 import { createSolver, rotate, times, turnOf } from './solver.js';
 
 export const RATE = 20000, WEBS = [30, 18]; // steps a second; points of the drawn belt, chest and hips
-const RIM = { k: 1.5e5, most: 1800, up: 3e4, deep: 0.05, hard: 3e5, mu: 0.35, back: 5 }, HUB = { k: 2.5e5, most: 6000, up: 4e4, deep: 0.03, hard: 8e5, mu: 0.35, back: 5 }, ROAD = { k: 3e6, most: 1e9, up: 0, deep: 9, hard: 1, mu: 0.6, back: 5 }, SELF = { k: 9e4, most: 1e9, up: 0, deep: 9, hard: 1, mu: 0.3, back: 2 };
+const RIM = { k: 1.5e5, most: 1800, up: 3e4, deep: 0.05, hard: 3e5, mu: 0.35, back: 5 }, HUB = { k: 2.5e5, most: 6000, up: 4e4, deep: 0.03, hard: 8e5, mu: 0.35, back: 5 }, ROAD = { k: 3e6, most: 1.6e4, up: 0, deep: 9, hard: 1, mu: 0.6, back: 5 }, SELF = { k: 9e4, most: 1e9, up: 0, deep: 9, hard: 1, mu: 0.3, back: 2 };
 const TELLS = { skull: 'Head', forehead: 'Head', face: 'Face', chin: 'Chin', chest: 'Chest', belly: 'Belly', knee: 'Knee', shin: 'Shin', shoulder: 'Shoulder', arm: 'Arm', elbow: 'Elbow', hand: 'Hand', fingers: 'Hand', hip: 'Hip', thigh: 'Thigh', back: 'Back', seat: 'Hip', heel: 'Foot', sole: 'Foot', toes: 'Foot' };
 
 /**
@@ -26,7 +26,7 @@ export function ride(film, { belt = true, bag = true, open = Infinity, long = In
   }
   const web = belt ? createBelt(solver, figure, cabin, { modern: cab.modern }) : null, pillow = bag && cab.modern ? createBag(solver, figure, cabin) : null, { wheel, sheets } = cabin;
   // ---- what can touch what
-  const pairs = []; for (const s of sheets) for (const b of balls) if (cabin.meets(s, b)) pairs.push({ s, b, m: { deep: 0, F: 0 }, far: false });
+  const pairs = []; for (const s of sheets) for (const b of balls) if (cabin.meets(s, b)) pairs.push({ s, b, m: { deep: 0, F: 0 }, far: false, was: 0 });
   const ring = balls.filter(b => !['hand', 'fingers', 'heel', 'sole', 'toes', 'seat', 'back', 'hip', 'skull'].includes(b.what)).map(b => ({ b, m: { deep: 0, F: 0 }, h: { deep: 0, F: 0 } })), road = balls.map(b => ({ b, m: { deep: 0, F: 0 } }));
   const own = []; for (const s of SKIN) if (/thorax|abdomen|pelvis|thigh/.test(s.part)) for (const b of balls) if (/forearm|hand|head/.test(b.part) || (b.what === 'elbow' && /thorax|abdomen|pelvis/.test(s.part))) own.push({ s: { ...s, body: of[s.part] }, b, m: { deep: 0, F: 0 }, near: false });
   const grips = ['L', 'R'].map(s => { const b = of['hand' + s], p = solver.out(b, [0, -0.055, 0.02]), d = p.map((v, i) => v - wheel.at[i]); return { b, own: [0, -0.055, 0.02], a: d.reduce((q, v, i) => q + v * wheel.axis[i], 0), d, on: true }; }), o = [0, 0, 0], sp = [0, 0, 0], hits = new Map(), knees = { L: 0, R: 0 };
@@ -44,10 +44,11 @@ export function ride(film, { belt = true, bag = true, open = Infinity, long = In
     const look = tick++ % 20 === 0;
     for (const p of pairs) {
       const { s, b, m } = p; if (t > s.until) continue; const dx = b.at[0] - s.at[0], dy = b.at[1] - s.at[1], dz = b.at[2] - s.at[2], h = dx * s.n[0] + dy * s.n[1] + dz * s.n[2];
-      if (look) { p.far = h > b.r + 0.08 || h < -0.35; if (p.far) { m.deep = m.F = 0; } } if (p.far || h > b.r || h < -0.3) { if (m.deep > 0) squeeze(m, 0, b.k, s, dt); continue; }
-      if (b.r - h > 0.045 && !m.deep) continue; // it came around the edge and is behind the surface, not in it
+      if (look) { p.far = h > b.r + 0.08 || h < -0.35; if (p.far) { m.deep = m.F = 0; } } if (p.far || h > b.r || h < -0.3) { p.was = 0; if (m.deep > 0) squeeze(m, 0, b.k, s, dt); continue; }
+      if (b.r - h > 0.045 && b.r - h > p.was + 0.02) { p.was = 0; continue; } // it came around the edge and is behind the surface, not in it
       let u = dx * s.e[0] + dy * s.e[1] + dz * s.e[2], v = dx * s.f[0] + dy * s.f[1] + dz * s.f[2]; const cu = u < -s.u ? -s.u : u > s.u ? s.u : u, cv = v < -s.v ? -s.v : v > s.v ? s.v : v; let nx = s.n[0], ny = s.n[1], nz = s.n[2], d = b.r - h;
-      if (cu !== u || cv !== v) { const ex = dx - cu * s.e[0] - cv * s.f[0], ey = dy - cu * s.e[1] - cv * s.f[1], ez = dz - cu * s.e[2] - cv * s.f[2], l = Math.sqrt(ex * ex + ey * ey + ez * ez); if (l >= b.r || h < 0) { if (m.deep > 0) squeeze(m, 0, b.k, s, dt); continue; } nx = ex / l; ny = ey / l; nz = ez / l; d = b.r - l; }
+      if (cu !== u || cv !== v) { const ex = dx - cu * s.e[0] - cv * s.f[0], ey = dy - cu * s.e[1] - cv * s.f[1], ez = dz - cu * s.e[2] - cv * s.f[2], l = Math.sqrt(ex * ex + ey * ey + ez * ez); if (l >= b.r || h < 0) { p.was = 0; if (m.deep > 0) squeeze(m, 0, b.k, s, dt); continue; } nx = ex / l; ny = ey / l; nz = ez / l; d = b.r - l; }
+      p.was = d;
       const sx = s.sp[0] + cu * s.wu[0] + cv * s.wv[0], sy = s.sp[1] + cu * s.wu[1] + cv * s.wv[1], sz = s.sp[2] + cu * s.wu[2] + cv * s.wv[2], vn = (b.v[0] - sx) * nx + (b.v[1] - sy) * ny + (b.v[2] - sz) * nz, N = squeeze(m, d, b.k, s, dt) * Math.max(0.2, Math.min(1.5, 1 - (s.back <= 4 ? 0.35 : 0.06) * vn)); if (N <= 0) continue;
       press(b, N, nx, ny, nz, sx, sy, sz, s.mu, b.at[0] - nx * b.r, b.at[1] - ny * b.r, b.at[2] - nz * b.r); if (!still) told(b, s.name, N, t);
     }

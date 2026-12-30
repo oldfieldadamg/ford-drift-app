@@ -1,7 +1,7 @@
 // The cabin around the dummy, moved by a finished crash film: seat, floor, dash, wheel, roof, glass, door and belt anchors hang on the points of the soft body, just as the picture of the car does. The dummy feels the car, the car does not feel the dummy
 // (its weight is already in the car's). Occupant simulations of the industry work the same way when they are fed with a measured crash pulse and intrusion.
 import { drawnFrom, groupsOf, holders, turns } from '../hang.js';
-import { STUFF, wheelAt } from './cabins.js';
+import { STUFF, TOP, seatAt, wheelAt } from './cabins.js';
 
 const SMOOTH = 0.0016; // s: the points of the soft body rattle; this much is averaged away
 /** Which round places of the dummy can meet which kind of surface; a missing kind meets all but the first two lists of the seat. */
@@ -19,18 +19,18 @@ export function createCabin(film, cab, { open = 0 } = {}) {
   const sheet = (stuff, name, m, u, v, g) => { const s = STUFF[stuff]; sheets.push({ name, stuff, ...s, u: Math.hypot(...u), v: Math.hypot(...v), a: place(...m, g), b: place(m[0] + u[0], m[1] + u[1], m[2] + u[2], g), c: place(m[0] + v[0], m[1] + v[1], m[2] + v[2], g), at: [0, 0, 0], e: [0, 0, 0], f: [0, 0, 0], n: [0, 0, 0], sp: [0, 0, 0], wu: [0, 0, 0], wv: [0, 0, 0], h: 0, k2: 0, from: 0, until: 1e9 }); return sheets.at(-1); };
   /** From a side view: the surface between two points [z, y] that faces the driver, x0 to x1 wide. faces: a point [z, y] on its open side. */
   const across = (stuff, name, p, q, x0, x1, faces) => { const m = [(x0 + x1) / 2, (p[1] + q[1]) / 2, (p[0] + q[0]) / 2], u = [(x1 - x0) / 2, 0, 0], v = [0, (q[1] - p[1]) / 2, (q[0] - p[0]) / 2], ny = -v[2], nz = v[1], side = ny * (faces[1] - m[1]) + nz * (faces[0] - m[2]); return sheet(stuff, name, m, side > 0 ? u : u.map(k => -k), v); };
-  const { seat, x, hip } = cab, chest = [hip[1], hip[0] + 0.3], w = seat.wide;
-  const low = cab.sinks || 0, pan = seat.pan.map(([z, y]) => [z, y - low]); across('cushion', 'seat', ...pan, x - w, x + w, [seat.pan[0][0], 3]); seat.back.slice(1).forEach((p, i) => across('rest', 'seat back', seat.back[i], p, x - w, x + w, [3, p[1]])); across('head', 'headrest', ...seat.head, x - 0.14, x + 0.14, [3, seat.head[0][1]]);
+  const { x } = cab, seat = seatAt(cab), { hip } = seat, chest = [hip[1], hip[0] + 0.3], w = seat.wide;
+  across('cushion', 'seat', ...seat.pan, x - w, x + w, [seat.pan[0][0], 3]); seat.back.slice(1).forEach((p, i) => across('rest', 'seat back', seat.back[i], p, x - w, x + w, [3, p[1]])); across('head', 'headrest', ...seat.head, x - 0.14, x + 0.14, [3, seat.head[0][1]]);
   const NAMES = { oldDash: 'dashboard', dash: 'dashboard', bolster: 'knee panel', oldBolster: 'knee panel', glass: 'windshield' };
   for (const [stuff, wide, line] of cab.fixed) line.slice(1).forEach((p, i) => { const all = stuff === 'roof' || (stuff === 'floor' && Math.abs(p[1] - line[i][1]) < 0.01); across(stuff, NAMES[stuff] || stuff, line[i], p, all ? -w * 2.6 : x - wide, all ? w * 2.6 : x + wide, chest); });
   // ---- the driver's side: door, window until it breaks, roof rail, center pillar; and the tunnel and the far door
   const d = cab.door, up = (stuff, name, xx, y0, y1, z0, z1, dir, g) => sheet(stuff, name, [xx, (y0 + y1) / 2, (z0 + z1) / 2], [0, (y1 - y0) / 2, 0], [0, 0, (z1 - z0) / 2 * dir], g); // dir -1: faces the middle of the car from the left
   up('door', 'door', d.x, d.low, d.top, d.z[0], d.z[1], -1, 'doorL'); const pane = up('door', 'side window', d.x + 0.015, d.top, cab.rail.y, d.z[0], d.z[1] - 0.2, -1, 'doorL'); pane.k = 1.2e5; pane.most = 1200; pane.until = open;
-  up('roof', 'roof rail', cab.rail.x + 0.05, cab.rail.y - 0.03, cab.rail.y + 0.09, cab.rail.z[0], cab.rail.z[1], -1); up('pillar', 'center pillar', cab.pillar.x, cab.pillar.y[0], cab.pillar.y[1], cab.pillar.z - 0.06, cab.pillar.z + 0.05, -1); up('door', 'far door', -d.x, d.low, d.top + 0.1, d.z[0], d.z[1], 1, 'doorR');
+  up('rail', 'roof rail', cab.rail.x + 0.05, cab.rail.y - 0.03, cab.rail.y + 0.09, cab.rail.z[0], cab.rail.z[1], -1); up('pillar', 'center pillar', cab.pillar.x, cab.pillar.y[0], cab.pillar.y[1], cab.pillar.z - 0.06, cab.pillar.z + 0.05, -1); up('door', 'far door', -d.x, d.low, d.top + 0.1, d.z[0], d.z[1], 1, 'doorR');
   up('door', 'center console', x - w + 0.005, seat.pan[0][1] - 0.15, seat.pan[1][1] + 0.05, seat.pan[0][0], seat.pan[1][0], 1);
   // ---- wheel and belt anchors
   const W = cab.wheel, ax = W.axis, wp = wheelAt(W), wheel = { a: place(...wp), b: place(wp[0] + ax[0] * 0.12, wp[1] + ax[1] * 0.12, wp[2] + ax[2] * 0.12), c: place(wp[0] + W.r, wp[1], wp[2]), r: W.r, tube: W.tube, hub: W.hub, at: [0, 0, 0], axis: [0, 0, 0], side: [0, 0, 0], sp: [0, 0, 0], in: 0, v: 0, push: 0, stroke: W.stroke, gives: W.gives, kg: 4.5 };
-  const belt = Object.fromEntries(Object.entries(cab.belt).map(([k, p]) => [k, place(...p)])), body = { a: place(0, cab.floor + 0.1, hip[1]), b: place(0.3, cab.floor + 0.1, hip[1]), c: place(0, cab.floor + 0.1, hip[1] + 0.4), d: place(-0.3, cab.floor + 0.1, hip[1]), e: place(0, cab.floor + 0.1, hip[1] - 0.4) };
+  const belt = Object.fromEntries(Object.entries({ ...cab.belt, buckle: seat.buckle }).map(([k, p]) => [k, place(...p)])), body = { a: place(0, cab.floor + 0.1, hip[1]), b: place(0.3, cab.floor + 0.1, hip[1]), c: place(0, cab.floor + 0.1, hip[1] + 0.4), d: place(-0.3, cab.floor + 0.1, hip[1]), e: place(0, cab.floor + 0.1, hip[1] - 0.4) };
   // ---- where every place is, picture by picture, smoothed over time
   const n = places.length, K = frames.length, raw = frames.map(F => { const o = new Float64Array(n * 3); for (let i = 0; i < n; i++) for (const [p, h] of places[i]) for (let a = 0; a < 3; a++) o[i * 3 + a] += h * F[p * 3 + a]; return o; }), v0 = film.v;
   const track = raw.map((_, k) => { const o = new Float64Array(n * 3); let sum = 0; for (let j = k - 5; j <= k + 5; j++) { const t = j < 0 ? j * 0.001 : j < K ? times[j] : 2 * times[K - 1] - times[2 * K - 2 - j], e = Math.exp(-0.5 * ((t - times[k]) / SMOOTH) ** 2); if (e < 1e-4) continue; sum += e; const F = raw[j < 0 ? 0 : j < K ? j : 2 * K - 2 - j], L = raw[K - 1]; for (let i = 0; i < n * 3; i++) o[i] += e * (j < 0 ? F[i] + v0[i % 3] * t : j < K ? F[i] : 2 * L[i] - F[i]); } for (let i = 0; i < n * 3; i++) o[i] /= sum; return o; });
@@ -50,7 +50,7 @@ export function createCabin(film, cab, { open = 0 } = {}) {
 
 /** The force between a round place of the dummy and a surface, from how deep they are in each other. m: { deep, F }: the deepest so far. Both give way, the softer one more; past its limit the surface folds and keeps the shape. */
 export function squeeze(m, d, kb, s, dt) {
-  const k = kb * s.k / (kb + s.k), at = s.most / k, flat = kb * s.hard / (kb + s.hard), load = x => (x < at ? k * x : s.most + s.up * (x - at)) + (x > s.deep ? flat * (x - s.deep) : 0);
+  const k = kb * s.k / (kb + s.k), at = s.most / k, flat = kb * s.hard / (kb + s.hard), most = s.most > 1e8 ? 2e4 : TOP * s.most, load = x => Math.min(most, (x < at ? k * x : s.most + s.up * (x - at)) + (x > s.deep ? flat * (x - s.deep) : 0));
   if (d >= m.deep) { m.deep = d; return m.F = load(d); }
   const F = Math.max(0, m.F - Math.max(k * s.back, m.deep > s.deep ? flat : 0) * (m.deep - d));
   if (s.back <= 4) { m.deep += (Math.max(0, d) - m.deep) * Math.min(1, dt / 0.06); m.F = load(m.deep); } // foam comes back by itself
