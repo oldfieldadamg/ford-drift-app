@@ -18,7 +18,7 @@ const at = (list, share) => list.length ? list[Math.floor(share * (list.length -
  * flips: changes between gas and brake a minute; lamps: the same for the brake light; most: g, without the moments after a touch; knocks: where it ran into something beside the road }.
  * each(sim, t): called after every step, to add to what is measured; when it returns false the run ends.
  */
-export function tandemRun({ track, car = 'mustang', chased = false, driver = 'steady', secs = 40, seed = 7, each }) {
+export function tandemRun({ track, car = 'mustang', chased = false, driver = 'steady', secs = 40, seed = 7, who = 3, each }) {
   let c, clock = 0, t = 0, trouble = 5, lastTouch = -9, hits = 0;
   const out = { track, car, you: {}, bot: {}, air: [], gap: [], touches: [], knocks: [], flips: 0, lamps: 0, most: 0 };
   const sim = createSim({ ...data, random: seeded(seed), now: () => clock * 1000, save: { opts: { time: 0 }, gm: { tandem: true, chased } }, onEvent: (what, d) => {
@@ -27,7 +27,7 @@ export function tandemRun({ track, car = 'mustang', chased = false, driver = 'st
   } });
   sim.start({ car, track, mode: 'drift' });
   c = sim.state;
-  const { b, line, me } = c.v39, stands = DRIVERS[driver] && createStandIn(sim, { ...DRIVERS[driver], random: seeded(3) }), drives = driver === 'drifter' && createDrifter(sim, { line: true });
+  const { b, line, me } = c.v39, stands = DRIVERS[driver] && createStandIn(sim, { ...DRIVERS[driver], random: seeded(who) }), drives = driver === 'drifter' && createDrifter(sim, { line: true });
   let last = null, pedal = 0, sum = 0;
   while (t < secs) {
     if (driver === 'tail') { const p = lineAt(line, b.s - 140); if (c.cd <= 0) Object.assign(c, { x: p.x, y: p.y, a: Math.atan2(p.ty, p.tx), vx: p.tx * b.v, vy: p.ty * b.v, sp: b.v }); }
