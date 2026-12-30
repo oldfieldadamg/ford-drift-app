@@ -13,7 +13,7 @@ import { data } from './load.js';
 
 const file = name => new URL(`../data/${name}`, import.meta.url), json = name => JSON.parse(fs.readFileSync(file(name)));
 const venues = Object.fromEntries(fs.readdirSync(file('venues')).map(f => [f.slice(0, -5), json(`venues/${f}`)])), cells = json('scenery/cloths.json');
-const names = ['desert', 'circuit', 'jp', 'gb', 'eu', 'us'], sets = Object.fromEntries(names.map(n => [n, json(`scenery/${n}.json`)])), sim = createSim(data);
+const names = ['desert', 'rockies', 'circuit', 'jp', 'gb', 'eu', 'us'], sets = Object.fromEntries(names.map(n => [n, json(`scenery/${n}.json`)])), sim = createSim(data);
 
 test('every model can be read, and its simple shape is simpler', () => {
   for (const [name, meta] of Object.entries(sets)) {
@@ -28,18 +28,19 @@ test('every model can be read, and its simple shape is simpler', () => {
 });
 
 test('each track has the pieces, flags and signs of its region', () => {
-  const region = { jp: ['suzuka', 'tsukuba', 'ebisukita', 'ebisunishi', 'ebisuminami'], gb: ['brands', 'lydden'], eu: ['spa', 'zandvoort', 'nurb', 'rbring'], us: ['laguna', 'roadatlanta', 'fair', 'depot', 'ridge', 'ddc'], desert: ['rocktrail'] };
+  const region = { jp: ['suzuka', 'tsukuba', 'ebisukita', 'ebisunishi', 'ebisuminami'], gb: ['brands', 'lydden'], eu: ['spa', 'zandvoort', 'nurb', 'rbring'], us: ['laguna', 'roadatlanta', 'fair', 'depot', 'ridge', 'ddc'], desert: ['rocktrail', 'park'] };
   assert.deepEqual(Object.keys(venues).sort(), Object.values(region).flat().sort());
   for (const [r, tracks] of Object.entries(region)) for (const t of tracks) {
     const v = venues[t], used = new Set(v.things.map(q => v.names[q[0]]));
     assert.equal(v.region, r); assert.ok(cells[r], `${r}: pictures`);
-    for (const n of used) { const [set, name] = n.split('/'); assert.ok(set === r || set === 'circuit', `${t}: ${n}`); assert.ok(v.sets.includes(set) && sets[set].models[name], `${t}: ${n}`); for (const [c] of sets[set].models[name].cloth || []) { const p = c.split(':')[0]; assert.ok(cells[r][v.flags?.[p] || p], `${t}: picture ${c} of ${n}`); } }
+    for (const n of used) { const [set, name] = n.split('/'); assert.ok(set === r || set === 'circuit' || t === 'park' && set === 'rockies', `${t}: ${n}`); assert.ok(v.sets.includes(set) && sets[set].models[name], `${t}: ${n}`); for (const [c] of sets[set].models[name].cloth || []) { const p = c.split(':')[0]; assert.ok(cells[r][v.flags?.[p] || p], `${t}: picture ${c} of ${n}`); } }
     assert.equal([...used].some(n => n.startsWith('jp/nobori')), r === 'jp', `${t}: nobori only in Japan`);
   }
 });
 
 test('nothing stands on or close to a road, and what can be hit is what is drawn', () => {
   for (const [key, v] of Object.entries(venues)) {
+    if (key === 'park') continue; // rockies.test.js looks after its trails
     const rocks = key === 'rocktrail', mode = rocks ? 'drift' : 'ta';
     sim.start({ car: rocks ? 'ford_bronco_4dr_2022' : 'mustang', track: key, mode });
     const T = sim.track, hw = T.width / 2, minami = key === 'ebisuminami', gate = v.names.indexOf('desert/ranch');

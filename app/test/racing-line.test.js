@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BRAKE, GO, LATE } from '../src/physics/braking-zones.js';
-import { lineShape, racingLine } from '../src/physics/racing-line.js';
+import { lineGround, lineShape, racingLine } from '../src/physics/racing-line.js';
 import { data } from './load.js';
 import { follow, startOn } from './line-driver.js';
 
@@ -62,4 +62,10 @@ test('the zones follow a tune made during the run', () => {
   const sim = startOn('mustang', 'laguna'), before = shown(sim, 313, 90).red;
   sim.params.grip *= 0.5;
   assert.ok(shown(sim, 313, 90).red < before - 5);
+});
+
+test('in a dip the weight presses harder on the tyres, the downforce does not', () => {
+  const T = startOn('redbull_rb22_2026', 'suzuka').track, { side } = lineGround(T), v = 600, dip = [...T.pts.keys()].reduce((a, i) => (side(i, v, 100) - side(i, 0, 100) > side(a, v, 100) - side(a, 0, 100) ? i : a), 0);
+  assert.ok(side(dip, v, 200) - side(dip, 0, 200) > 50, 'there is a dip');
+  assert.ok(Math.abs(side(dip, v, 500, 200) - side(dip, v, 200, 200) - 300) < 0.01);
 });

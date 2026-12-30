@@ -2,7 +2,8 @@
 // A model has them if its meta says picture: true and parts have uv (see core/model.js). Points of material PICTURE then show the picture instead of
 // their own colour, points of RELIEF the same with bumps (buttons, stitches: their directions are in the lower half of a cabin's picture), and points of COAT their own colour times the picture. A point's colour is the picture's average there: small copies, the Workshop and a picture that did not load use it.
 import { BufferAttribute, BufferGeometry, DataTexture, Group, Mesh, SRGBColorSpace, Texture, Vector2 } from 'three';
-import { COAT, PICTURE, PLAIN, RELIEF } from './materials.js';
+import { isLamps } from '../core/lamp-jobs.js';
+import { COAT, LIGHT, PICTURE, PLAIN, RELIEF, TAIL } from './materials.js';
 
 const known = new WeakMap(); // model: its texture. The car and the cockpit share it
 const BLANK = Object.assign(new DataTexture(new Uint8Array(4), 1, 1), { colorSpace: SRGBColorSpace, needsUpdate: true }); // stands in a material that waits for its next car
@@ -31,6 +32,7 @@ export function materialsFor(model, kinds) {
     Object.defineProperty(m, 'envMap', { get: () => like.envMap }); // the sky can change while the car is there
     return m;
   };
+  const lens = model.meta?.parts.some(p => isLamps(p.name)) && kinds.lens; // what shines on this car is a part of its own
   let wanted = model.livery;
   return {
     async wear(livery = 'original') {
@@ -44,7 +46,7 @@ export function materialsFor(model, kinds) {
       Object.assign(texture, { image: next, needsUpdate: true });
       before?.close();
     },
-    of: k => (model.picture && (looks[k]?.[0] || k === RELIEF ? shown(k) : model.liveryOf?.(k, kinds, textureOf(model)))) || kinds[k] || plain,
+    of: k => (lens && (k === LIGHT || k === TAIL) ? lens : model.picture && (looks[k]?.[0] || k === RELIEF ? shown(k) : model.liveryOf?.(k, kinds, textureOf(model)))) || kinds[k] || plain,
     dispose(all) {
       for (const k in own) { // the materials wait for the next car: three.js throws a shader away with its last material, and making it again stops the page, on a phone for a long time
         own[k].normalMap?.dispose();

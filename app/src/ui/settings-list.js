@@ -46,6 +46,8 @@ export const SETTINGS = [
   { tab: 'view', key: 'shade', or: true, label: 'Shade of the trees' },
   { tab: 'view', key: 'puddles', or: true, label: 'Reflections on wet roads' },
   { tab: 'view', key: 'glow', or: true, label: 'Glow and sun rays' },
+  { tab: 'view', key: 'clouds', or: true, label: 'Volumetric clouds' },
+  { tab: 'view', key: 'mist', or: true, label: 'Mist in low places' },
   { tab: 'view', key: 'orbit', or: true, label: 'Moving camera in the menus' },
   { tab: 'view', key: 'shots', or: true, label: 'Camera shots before and after a run' },
   { tab: 'view', key: 'rush', or: true, label: 'Sense of speed' },

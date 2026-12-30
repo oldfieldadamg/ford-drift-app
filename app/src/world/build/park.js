@@ -5,6 +5,9 @@ import { AREA, DEEP, GRIP, HIGH, inLab, LONG, ROAD, ROWS, stripAt, WIDE } from '
 import { clamp } from '../../physics/util.js';
 import { board } from './proving-ground.js';
 import { FIELD } from '../../physics/east.js';
+import { ROCKIES_FROM } from '../../physics/rockies.js';
+import { buildRockies, rockyGrass, rockyLook } from './rockies.js';
+export { createStreams } from '../../render/streams.js';
 import { waymarks } from './waymarks.js';
 import { trailMark } from '../trail-marks.js';
 import { buildRidge, floorOf, FROM, trailOf, whiten } from './ridge.js';
@@ -27,16 +30,17 @@ export function parkLook(park, px, pz, high, flat) {
   colour = mix(colour, times(SAND, 1 + 0.07 * noise(x / 4, z / 4, 15)), red);
   if (bare) colour = mix(colour, mix(mix(x > FROM ? BASALT : GRANITE, x > FROM ? times(DARK, 0.72) : DARK, clamp(0.35 + 0.45 * noise(x / 6, z / 6, 16) + 0.3 * noise(x / 1.6, z / 1.6, 17) + (0.8 - flat), 0, 1)), sandstone(px, pz, high, flat), red), bare);
   if (dune) colour = mix(colour, times(DUNE, 1 + 0.05 * noise(x / 30, z / 30, 24) + 0.03 * noise(x / 3, z / 3, 25)), dune);
-  const camp = inCamp(x, z);
+  const rocky = park.high(x, z), camp = inCamp(x, z);
+  if (rocky) colour = mix(colour, rockyLook(park, x, z, high / METRE, flat, p, on), rocky); // the Rocky Mountains
   if (camp < 1.15) colour = mix(colour, GRAVEL, ease((1.05 - camp) * 6 + 0.3 * noise(x / 3, z / 3, 18)) * 0.85);
-  if (p.trail && p.d < p.trail.half + 3) {
+  if (p.trail && p.d < p.trail.half + 3 && rocky < 0.5) {
     const { half } = p.trail, wheel = Math.exp(-(((Math.abs(p.y) - 0.88) / 0.34) ** 2)), way = ease((half + 0.4 * noise(p.s / 3, p.y / 2, 19) - p.d) / 1.8) * (1 - dune); // wind covers every track on the dunes
     const earth = mix(mix(EARTH, SAND, red), GRASS, p.trail.lap ? 0.3 * Math.exp(-((p.y / 0.35) ** 2)) + 0.45 * ease((p.d - 2.2) / 1.6) : 0);
     colour = east > 0.5 ? trailOf(colour, p, on, way) : mix(colour, times(earth, 1 - 0.17 * wheel), way * (1 - bare));
     if (bare) colour = times(colour, 1 - (0.22 + 0.36 * (on?.worn || 0) * (0.7 + 0.3 * noise(p.s / 1.5, p.y * 2, 26))) * wheel * bare * way); // rubber, where the wheels go; black on the walls of Hell's Gate
   }
-  if (on?.rock) colour = mix(colour, mix(red > 0.5 ? times(SAND, 0.75) : x > FROM ? ANDESITE : GRANITE, x > FROM ? times(DARK, 0.72) : DARK, 0.7 - 0.6 * on.id), on.rock * 0.9);
-  if (on?.face && p.d < p.trail.half + 3) colour = mix(colour, east ? [0.25, 0.18, 0.12] : [0.36, 0.22, 0.16], on.face * (on.worn ? 0.95 : 0.75));
+  if (on?.rock && rocky < 0.5) colour = mix(colour, mix(red > 0.5 ? times(SAND, 0.75) : x > FROM ? ANDESITE : GRANITE, x > FROM ? times(DARK, 0.72) : DARK, 0.7 - 0.6 * on.id), on.rock * 0.9);
+  if (on?.face && rocky < 0.5 && p.d < p.trail.half + 3) colour = mix(colour, east ? [0.25, 0.18, 0.12] : [0.36, 0.22, 0.16], on.face * (on.worn ? 0.95 : 0.75));
   if (on?.mud) colour = mix(colour, SLOP, on.mud);
   if (east && !(on?.mud > 0.5)) colour = whiten(colour, park, x, z, p, on);
   const lab = inLab(x, z);
@@ -62,6 +66,7 @@ export function parkGrass(park) {
     const dune = park.grows('sand', x, z);
     if (dune > 0.35) return chance < 0.3 * (1.1 - dune) + 0.35 * noise(x / 14, z / 14, 53) - 0.1 && off > 4 ? { kind: 1, high: 7, tint: BEACH } : undefined; // tufts of dune grass, most of them near the edge of the sand
     if (red > 0.5) return chance < 0.13 ? { kind: 1, high: 5.5 * low, tint: STRAW } : undefined;
+    if (park.high(x, z) > 0.5) return rockyGrass(park, x, z, chance, off);
     const wood = park.grows('trees', x, z), patch = noise(x / 7, z / 7, 51);
     if (chance > 0.95 - 0.6 * wood + 0.25 * patch) return;
     if (chance < 0.05 && wood < 0.4 && off > 0.4 && noise(x / 16, z / 16, 52) > 0) return { kind: 2, high: 5, tint: ONE };
@@ -76,14 +81,14 @@ export function buildPark(X) {
   const dry = (x, z) => park.depth(x, z) === 0 && park.grows('sand', x, z) < 0.3; // nothing stands in water or on the dunes
   rec.off++;
   for (const t of park.trails) {
-    const colour = screen(t.colour);
-    for (let s = t.closed ? 20 : 4, k = 0; s < t.length - 4; s += t.closed ? 36 : 22, k++) for (const side of t.closed ? [k % 2 ? 1 : -1] : [-1, 1]) { // posts in the colour of the trail
+    const colour = screen(t.colour), wild = t.rocky, flat = wild ? X.small : X.flat; // fewer posts in the mountains, and only seen from close by
+    for (let s = t.closed ? 20 : 4, k = 0; s < t.length - 4; s += t.closed ? 36 : wild ? 30 : 22, k++) for (const side of t.closed || wild ? [k % 2 ? 1 : -1] : [-1, 1]) { // posts in the colour of the trail
       const [x, z] = park.placeAt(t.id, s, side * (t.half + 0.9)), h = ground(x, z);
       if (park.near(x / METRE, z / METRE).d < 3.6) continue;
       flat.box(x, h + 6, z, 1.1, 14, 1.1, WOOD, 0);
       flat.box(x, h + 11, z, 1.4, 3, 1.4, colour, 0);
     }
-    if (!t.lap) for (let s = 40; s < t.length - 40; s += 5) { // painted dashes on the rock, as on the slickrock trails of Moab
+    if (!t.lap && !wild) for (let s = 40; s < t.length - 40; s += 5) { // painted dashes on the rock, as on the slickrock trails of Moab
       const n = 4, long = 0.9, wide = 0.07, [mx, mz] = park.placeAt(t.id, s);
       if (park.bare(mx / METRE, mz / METRE) < 0.6 || park.lies(park.near(mx / METRE, mz / METRE))?.face > 0.2) continue;
       for (let k = 0; k < n; k++) flat.quad(...[[k, -1], [k + 1, -1], [k + 1, 1], [k, 1]].map(([i, e]) => { const [x, z] = park.placeAt(t.id, s + long * i / n, e * wide); return [x, ground(x, z) + up, z]; }), WHITE, 8, [0, 1, 0]);
@@ -98,6 +103,7 @@ export function buildPark(X) {
   plants(X, { ground, far, dry });
   buildRidge(X, { boards, far: (x, z) => { const { trail, d } = park.near(x, z); return trail ? d - trail.half : 99; }, trunk: (x, z, way, r) => { X.trees.push({ x: x * METRE, y: ground(x * METRE, z * METRE) - 1, z: z * METRE, set: 'cascades', kind: 'oldfir', tall: 34 * METRE, turn: r * 40, tint: [1.12, 1.12, 1.06, 0], bush: false }); X.trunks.push([x * METRE, z * METRE, r * METRE]); } });
   camp(X, boards);
+  buildRockies(X, { away: X.away, far: (x, z) => { const { trail, d } = park.near(x, z); return trail ? d - trail.half : 99; } });
   boards.push(...waymarks(X, SIGNS, (x, z) => { x /= METRE; z /= METRE; return far(x, z) > 0.9 && dry(x, z) && inCamp(x, z) > 1.1; }));
   rec.off--;
   X.boards = boards;
@@ -128,12 +134,12 @@ function lab(X, boards, ground) {
 
 /** What grows here and lies around. Trees and bushes go to render/trees.js, the ones beside a trail also stop a truck. */
 function plants(X, { ground, far, dry }) {
-  const { T, flat, rnd } = X, { park } = T, [W, H] = [T.ww / METRE, T.wh / METRE], trees = X.trees = [], solid = X.trunks = [], away = createAway(park);
+  const { T, flat, rnd } = X, { park } = T, [W, H] = [ROCKIES_FROM, T.wh / METRE], trees = X.trees = [], solid = X.trunks = [], away = X.away = createAway(park);
   const PINE = [1, 1.02, 1], FIR = [1.12, 1.12, 1.06], GOLD = [1.05, 1.02, 0.95], GREEN = [0.66, 1, 0.72], put = (kind, x, z, tall, tint, grey = 0, bush = false) => { const k = 0.86 + rnd() * 0.3; trees.push({ x: x * METRE, y: ground(x * METRE, z * METRE) - (bush ? 0.07 * tall * METRE : 0.4), z: z * METRE, kind, tall: tall * METRE, turn: rnd() * 6.283, tint: [...times(tint, k), grey], bush }); };
   const fir = (...a) => { put(...a); trees[trees.length - 1].set = 'cascades'; };
   const free = (x, z, least) => far(x, z) > least && dry(x, z) && inCamp(x, z, 6) > 1 && !(x > FIELD[0] - 14 && x < FIELD[2] + 14 && z > FIELD[1] - 6 && z < FIELD[3] + 12);
   for (const [gap, from, to] of [[6, 0, 60], [8, 60, 180], [12, 180, 380], [18, 380, 900]]) for (let a = -260; a < W + 260; a += gap) for (let b = -260; b < H + 260; b += gap) { // the forest: pines and spruces, groves of aspens, now and then a dead one
-    const x = a + (rnd() - 0.5) * gap * 0.95, z = b + (rnd() - 0.5) * gap * 0.95, k = rnd(), which = rnd(), size = rnd(), d = away(x, z), grows = park.grows('trees', x, z);
+    const x = a + (rnd() - 0.5) * gap * 0.95, z = b + (rnd() - 0.5) * gap * 0.95, k = rnd(), which = rnd(), size = rnd(), d = away(x, z), grows = park.high(x, z) > 0.5 ? 0 : park.grows('trees', x, z);
     if (d < from || d >= to || k > grows * 0.95 - 0.06 || !free(x, z, 2.6)) continue;
     if (x > FROM && rnd() < 0.42) continue; // big trees stand further apart
     if (x > FROM + 40 || x < W + 260 && x > FROM && size > 0.5) { // Timber Ridge: tall firs and hemlocks, with snow on them higher up

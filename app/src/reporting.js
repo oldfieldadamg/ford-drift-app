@@ -18,7 +18,8 @@ export function createReporting({ storage }) {
   let game, open = false; // game: from main.js, once it is there: { sim, run, sharp, camera, canvas, redraw() }
 
   const safe = f => { try { return f(); } catch (e) { return { failed: String(e) }; } }; // what is broken must not stop the report about it
-  const facts = () => pack({
+  const facts = more => pack({
+    ...more,
     version: VERSION, build: BUILD, test: TEST, address: location.search, seconds: Math.round(performance.now() / 1000), errors: errors.list,
     ...(game && safe(() => ({ ...runFacts(game.sim, game.run), camera: game.camera?.id, fps: Math.round(game.sharp?.fps), sharpness: game.sharp?.ratio }))), device: safe(() => deviceFacts(window, game?.canvas.getContext('webgl2'))),
   });
@@ -27,6 +28,11 @@ export function createReporting({ storage }) {
 
   const reporting = {
     trail,
+    /** Sends without asking for words: the phone test. more: goes into the facts. sheet: a canvas. Resolves as createPost().send() does. */
+    async send({ text, more, sheet }) {
+      const pic = safe(() => shrink(sheet));
+      return post ? post.send({ text, ver: `${VERSION}${TEST ? ' test' : ''}`, facts: facts(more), trail: JSON.stringify(trail.data), ...(typeof pic === 'string' && pic && { pic }) }) : { how: 'refused', why: 'there is no server here' };
+    },
     /** The game is there. */
     ready(g) { game = g; if (post) { setTimeout(() => post.resend(), 8000); window.addEventListener('online', () => post.resend()); } },
     async open() {

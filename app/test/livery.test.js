@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import test from 'node:test';
 import zlib from 'node:zlib';
 import { Texture } from 'three';
+import { isLamps } from '../src/core/lamp-jobs.js';
 import { readPart } from '../src/core/model.js';
 import { LIVERIES } from '../src/physics/car-data.js';
 import { sanitizeLook } from '../src/physics/cars.js';
@@ -20,7 +21,7 @@ test('the F1 car has its livery and logos as a picture, and its small copy does 
   assert.ok(model.meta.picture && model.meta.livery);
   assert.ok(fs.statSync(at(`models/${ID}.webp`)).size < 1.2e6);
   assert.ok(triangles(body, LIVERY) > 20000 && triangles(body, LOGO) > 5000);
-  assert.ok(model.meta.parts.every(p => Number.isInteger(p.uv)));
+  assert.ok(model.meta.parts.every(p => Number.isInteger(p.uv) || isLamps(p.name)));
   assert.ok(model.meta.parts.reduce((n, p) => n + p.t, 0) < 125000);
   for (const p of small.meta.parts) {
     const part = readPart(small.buffer, p);
