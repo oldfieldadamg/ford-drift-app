@@ -360,16 +360,16 @@ vPlace = (modelMatrix * place).xyz;`);
   }
   /** For people/crowd.js and cards.js. code: people/shader.js and its uniforms; key: a name of its own for other code, place: where a point is on the track, soft: with shade that is seen through, flat: only the colours, for the pictures of cards.js. */
   function people({ key = 'people', place = '(batchingMatrix * vec4(transformed, 1.0)).xyz', soft = false, flat = false, ...code }) {
-    const m = new MeshLambertMaterial({ side: DoubleSide, transparent: soft });
+    const m = new MeshLambertMaterial({ side: DoubleSide, transparent: soft, forceSinglePass: true }); // three.js draws what is two-sided and seen through twice otherwise
     m.onBeforeCompile = shader => {
-      Object.assign(shader.uniforms, uniforms, code.uniforms);
+      Object.assign(shader.uniforms, uniforms, STILL, code.uniforms);
       shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPlace; varying float vFlash; uniform float uTime, uMood, uPace; uniform vec3 uCar, uSunWay;' + code.HEAD)
         .replace('#include <beginnormal_vertex>', code.MOVES).replace('#include <begin_vertex>', 'vec3 transformed = personAt; vFlash = personFlash;')
         .replace('#include <fog_vertex>', '#include <fog_vertex>\nvPlace = ' + place + ';');
       shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\n#define USE_MAP\n' + HEAD + '#undef USE_MAP\n' + code.LOOK)
         .replace('#include <color_fragment>', code.COLOUR).replace('#include <normal_fragment_begin>', code.NORMAL).replace('#include <opaque_fragment>', flat ? 'gl_FragColor = vec4(sqrt(max(diffuseColor.rgb * (0.7 + 0.3 * max(dot(normal, vec3(0.0, 0.6, 0.8)), 0.0)), 0.0)), 1.0);' : LIGHT.replace('outgoingLight *= 1.0 - 0.16 * deepShade;', '').replace('#ifndef USE_MAP', '#if 0').replace('outgoingLight += vFlash;', 'outgoingLight += vFlash * uNight;') + '#include <opaque_fragment>')
         .replace('#include <fog_fragment>', HAZE);
-      throughCanopy(shader, ShaderChunk.lights_fragment_begin, 'sunThrough(vPlace, 0.0, true) * underClouds(vPlace)');
+      throughCanopy(shader, ShaderChunk.lights_fragment_begin, 'sunThrough(vPlace, 0.0, true) * underClouds(vPlace) * stillSun(vPlace, vec3(0.0, 1.0, 0.0))');
     };
     m.customProgramCacheKey = () => key;
     return m;

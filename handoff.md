@@ -6,15 +6,15 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 
 ## Now: 7.0
 
-- In it: Michigan Central (`docs/michigan-central.md`; Adam on today's station: "Seems better let's call it done for now"), M1 Concourse (`docs/m1-concourse.md`; "Good frame rate good too"), the Burn Yard (`docs/burn-yard.md`; "Play test is fine add"), Woodward from 12 to 14 Mile (`docs/woodward.md`; "Fps is fine, and so far so good", "Great much improved" for the traffic cars; **the mile from 12 to 13 Mile is not judged**), the light (`docs/light.md`; "Looks great, the only consistent low I got was around 45fps, so serviceable"), things that break (`docs/destructible.md`; "track destruction checked") and gears that no longer overrev the engine under braking (`app/test/downshift.test.js`).
+- In it: Michigan Central (`docs/michigan-central.md`; Adam on today's station: "Seems better let's call it done for now"), M1 Concourse (`docs/m1-concourse.md`; "Good frame rate good too"), the Burn Yard (`docs/burn-yard.md`; "Play test is fine add"), Woodward from 12 to 14 Mile (`docs/woodward.md`; "Fps is fine, and so far so good", "Great much improved" for the traffic cars; **the mile from 12 to 13 Mile is not judged**), the light (`docs/light.md`; "Looks great, the only consistent low I got was around 45fps, so serviceable"), things that break (`docs/destructible.md`; "track destruction checked"), the new people (`docs/people.md`; "A real upgrade, good") and gears that no longer overrev the engine under braking (`app/test/downshift.test.js`).
 - New in the join, not judged: parked cars, signs, bus shelters, containers' fences and tire walls of these maps give way too (`parkCar()` in `world/build/capture.js`, kinds `parked` and `motorhome`); shadows of broken things vanish. Nothing of the joined version has been measured on a phone.
 - Before a release: every car and track in `drive-next.mjs`, `firebase/firestore.rules` published by hand in the Firebase console (shortest laps: mcentral 12 s, mctoday 15 s, m1concourse 31 s, burnyard 3 s).
-- The spectators' file is packed with zopfli (`tools/spectators.py`), which frees 0.13 MB of the start download.
+- The new people were drawn twice in every picture (three.js does that with what is two-sided and see-through, unless `forceSinglePass`), now once. In Tandem with the AE86 every map stays under 520,000 triangles; with the heaviest cars Detroit takes up to 552,000. `drive-next.mjs` waits for the people since then.
 
 ## Waits for Adam's word, not in 7.0
 
 - Drift grip, factory set-up and alignment sliders (`claude/project-thread-877kah`, `j4ydiv`, `l0id4v`); the BEAMS coupe spins in Drift (Adam, Dec 30), looked at in the thread on AE86 grip.
-- Tandem (`j9wfap`), drift zones with Irwindale (`ow8w11`), two Dark Horses (`hfadhh`), smoke and skid marks (`iddwa8`), people (`l36srz`), driver (`stypd4`), damage while driving (`hxqnjt`). Each branch has its own notes in `docs/`.
+- Tandem (`j9wfap`), drift zones with Irwindale (`ow8w11`), two Dark Horses (`hfadhh`), smoke and skid marks (`iddwa8`), driver (`stypd4`), damage while driving (`hxqnjt`). Each branch has its own notes in `docs/`.
 - A card asks Adam whether 21 old test pages may go from `main`.
 - The SHOP's prices, whether Simple is enough, and whether locked sliders are welcome.
 
