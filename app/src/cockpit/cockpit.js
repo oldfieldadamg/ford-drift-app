@@ -1,11 +1,12 @@
 // The view from the driver's seat: the car's own interior if its 3D model has one, with working dials added, or a general cockpit with dials and mirrors.
 // It is drawn over the finished picture, with its own depth, so that it never sticks into walls.
-import { BufferAttribute, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, SRGBColorSpace, Vector3, WebGLRenderTarget } from 'three';
+import { Box3, BufferAttribute, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, SRGBColorSpace, Vector3, WebGLRenderTarget } from 'three';
 import { clamp } from '../physics/util.js';
 import { partGeometry, place } from '../render/car-mesh.js';
 import { materialsFor } from '../render/car-pictures.js';
 import { INCH } from '../render/driver-view.js';
 import { GLASS, LINEAR, PAINT, PLAIN, carMaterials } from '../render/materials.js';
+import { finer, lively } from '../render/finer.js';
 import { readPose } from '../render/pose.js';
 import { gearOf } from '../ui/readouts.js';
 import { MeshB } from '../world/build/mesh.js';
@@ -32,6 +33,13 @@ export function cabinMatrix(pose, cgHeight, out = new Matrix4()) {
   out.makeTranslation(pose.x, pose.z, pose.y).multiply(turn.makeRotationY(-pose.a)).multiply(turn.makeRotationZ(pose.gp)).multiply(turn.makeRotationX(pose.gr));
   if (pose.rolling) out.multiply(turn.makeTranslation(0, pose.yc, 0)).multiply(turn.makeRotationX(pose.phi)).multiply(turn.makeTranslation(0, -cgHeight, 0));
   return out.multiply(turn.makeTranslation(0, AIR + pose.heave, 0)).multiply(turn.makeRotationX(pose.roll * 0.8)).multiply(turn.makeRotationZ(pose.pitch * 0.8)).multiply(turn.makeTranslation(0, -AIR, 0));
+}
+
+/** The box around something in its own directions, a little larger. */
+export function boxOf(thing, out = new Box3(), inner = new Matrix4()) {
+  if (thing.geometry) { if (!thing.geometry.boundingBox) thing.geometry.computeBoundingBox(); out.union(thing.geometry.boundingBox.clone().applyMatrix4(inner)); }
+  for (const c of thing.children) { if (c.matrixAutoUpdate) c.updateMatrix(); boxOf(c, out, inner.clone().multiply(c.matrix)); }
+  return out;
 }
 
 /** The eyes look a little to where the car slides. cam.head is kept between frames. */
@@ -115,7 +123,7 @@ export function createCockpit(scene, canvas, files) {
     for (const m of list) {
       targets[m.id] ||= new WebGLRenderTarget(4, 4, { colorSpace: SRGBColorSpace });
       targets[m.id].setSize(...m.res);
-      m.glass = new Mesh(glass[m.id].isBufferGeometry ? glass[m.id] : toGeometry(glass[m.id], true), new MeshBasicMaterial({ map: targets[m.id].texture, side: DoubleSide, color: 0xe8e8e8 }));
+      m.glass = new Mesh(glass[m.id].isBufferGeometry ? glass[m.id] : toGeometry(glass[m.id], true), lively(finer(new MeshBasicMaterial({ map: targets[m.id].texture, side: DoubleSide, color: 0xe8e8e8 })), { value: 0.5 }));
       m.glass.frustumCulled = m.glass.visible = false;
       frame.add(m.glass);
     }
@@ -247,7 +255,7 @@ export function createCockpit(scene, canvas, files) {
       const e = cabinMatrix(readPose(state, pose), cgHeight, stepAt).elements;
       dice.step(dt, state, [e[0], e[1], e[2]], [e[8], e[9], e[10]], shake);
     },
-    /** Sets everything for one picture. engine: { rpm, red }. Returns what the renderer has to do: { mirror, far, shaded: the middle of a cabin that has shadows of its own }. */
+    /** Sets everything for one picture. engine: { rpm, red }. Returns what the renderer has to do: { mirror, far, at: where the cabin is, wheel: the steering wheel in it, { matrix, from, to }, shaded: the middle of a cabin that has shadows of its own }. */
     draw(state, seen, view, { engine, mirrors, aspect }, dt) {
       time += dt;
       now.steer?.(seen.vsteer);
@@ -256,7 +264,8 @@ export function createCockpit(scene, canvas, files) {
       now.gauges?.show(reading(engine, state.sp * MPH, gearOf(state), now.top), dt);
       if (!now.gauges && !now.own && !now.soon) read(state, engine);
       if (!mirrors) for (const m of now.mirrors || []) m.glass.visible = false;
-      return { far: now.own ? 2000 : 400, shaded: now.drawn?.casters && new Vector3(2.2, 6.6, 0).applyMatrix4(frame.matrix).toArray(), mirror: mirrors && now.mirrors ? mirror(view, aspect) : undefined };
+      if (now.wheel && !now.round) { const { min, max } = boxOf(now.wheel).expandByScalar(0.05); now.round = { matrix: now.wheel.matrix, from: min, to: max }; }
+      return { far: now.own ? 2000 : 400, at: frame.matrix, wheel: now.round, shaded: now.drawn?.casters && new Vector3(2.2, 6.6, 0).applyMatrix4(frame.matrix).toArray(), mirror: mirrors && now.mirrors ? mirror(view, aspect) : undefined };
     },
     get now() { return now; }, // for the checks
   };

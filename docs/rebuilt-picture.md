@@ -44,4 +44,34 @@ The second half of the cost there was the forest: up to 150 pictures of trees be
 
 Both together, software renderer, 402 x 760 at two points a pixel, Silvia S13: 710 to 540 ms and 810 to 550 ms at the two heaviest places, 27% less. Not measured on a phone yet; the phone test has the course from the cockpit as one of its scenes.
 
+That took the infield of MotorLand SP on Adam's iPhone from "30fps and lower" to "36-39" (Dec 30, 2026). The shape and its wall are now used only where the picture is not rebuilt; phones go on as follows.
+
 After a change: `node --test app/test/hidden.test.js app/test/farther.test.js app/test/rush.test.js`, `node tools/drive-next.mjs cockpit --only=budget`.
+
+## The driver's cabin in the small picture (Dec 30, 2026)
+
+After that half of the time was the cabin itself, 271 of 564 ms: leather and carpet are expensive, and it was drawn over the finished picture at every pixel. A steady 36 to 39 also says that what is left does not depend on the pixels of the landscape, or `sharpness.js` would have cut them further.
+
+Now cabin and landscape share the small picture, `together()` in `render/renderer.js`:
+
+1. The solid parts of the cabin, in the front tenth of the depth (`FRONT` in `rebuild.js`, set with `depthRange`).
+2. The landscape behind it. The graphics card skips whatever the cabin covers, so neither the shape nor the wall is needed, and no hairline of light comes through a roof any more.
+3. The cabin's glass.
+4. One gathering for all of it, in which 2 in the alpha says "cabin". `seat()` hands over how the cabin and the steering wheel have moved.
+5. Sharpening, glow and streaks in one pass on to the screen; they read the gathered picture and no longer copy the screen.
+
+Not on wet roads, for the reason above, and not with `renderer.behind`.
+
+How it stays as sharp as with every pixel:
+
+- Hardly anything of the cabin moves on the screen, so a point counts only where it really lies (`exp(-20 * distance squared)`). The landscape goes on with the wider way.
+- The graphics card picks smaller copies of pictures for fewer pixels. `render/finer.js` asks for larger ones (`finer(material)`, `uFiner`), by as much as pixels are missing and half a step more.
+- Needles, numbers and mirrors change without moving. The old picture would shine through for half a second (the Raptor R showed 24 and 25 at once). `lively(material, changed, was)` marks in the alpha what is new; the dials keep the picture before for that. **Whatever moves or changes by itself in a cabin needs it.**
+
+Trap: the build takes spaces out of shader text in `render/` and `world/`. A `ShaderChunk.x.replace('a, b', ...)` then finds nothing and says nothing: that is how the dials stayed soft at first. `test/finer.test.js` looks for such texts. It knows one more, the tone curve in `renderer.js`, which has been without effect in every built game since at least 6.2.
+
+Software renderer, 402 x 760 at two points a pixel, Silvia S13 at the two heaviest places of MotorLand SP: 564 to 396 ms and 619 to 452 ms, 28% less; another time 771 to 469 ms. A bend at 38 mph, sharpness (mean difference of a point from its neighbours) before and after: dials 21.1 and 21.0, leather 23.1 and 15.7, roof lining 10.7 and 4.1. Standing still leather catches up as well. What looks softer than that is a mistake.
+
+What takes the time on a real phone: `?phonetest=parts` (`phone-test/parts.js`) draws one place again and again, each time without one part, and sends the milliseconds as a bug report.
+
+After a change: `node --test app/test/finer.test.js app/test/rebuild.test.js app/test/gauges.test.js app/test/phone-test.test.js`, `node tools/drive-next.mjs cockpit`, `rebuilt`.
