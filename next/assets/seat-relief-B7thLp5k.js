@@ -1,0 +1,1 @@
+var e=new URL(`seat-relief-9JZu-VGY.webp`,import.meta.url).href;export{e as default};

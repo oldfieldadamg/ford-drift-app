@@ -32,7 +32,14 @@ export function createShopping(m, calm, load = () => import('./shop/room.js').th
         if (!here) m.button.show();
         if (!calm) m.screen.animate([{ opacity: 0.1 }, { opacity: 1 }], { duration: 350, easing: 'ease-out' });
       }
-      if (here) {
+      m.stage.standing.enter(here && m.wears ? room.scene : undefined);
+      if (here && m.wears) { // beside the front of the car, which is behind the driver
+        const at = [size.len * 0.3, -(size.wid || 20) / 2 - 16], { view, turn } = m.showroom.person(at, -1.15, m.wears, { width: m.screen.clientWidth, height: m.screen.clientHeight }, dt);
+        room.lift.step(dt, m.stage.car, m.sim, pose, m.part);
+        m.button.show();
+        m.stage.standing.update(at, turn, m.wears, dt);
+        m.stage.drawIn(m.sim, pose, view);
+      } else if (here) {
         const up = room.lift.step(dt, m.stage.car, m.sim, pose, m.part);
         m.button.show(room.lift.up);
         const tail = m.item === 'trailer' && !up ? m.stage.tail : 0; // both stand in the middle of the shop, so that the camera goes round them; for the lift the truck is alone

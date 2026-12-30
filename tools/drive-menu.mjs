@@ -57,7 +57,7 @@ const still = () => { game.stage.drawIn = game.stage.draw = () => {}; };
 async function sizes({ newPage, origin, check, shots }) {
   await Promise.all(Object.entries(SIZES).map(async ([name, [width, height]]) => {
     const { page, problems } = await newPage(width, height, name === 'desktop' ? {} : { hasTouch: true, isMobile: true });
-    await page.addInitScript(() => localStorage.setItem('ford_racing_drift_next', JSON.stringify({ seenVer: '7.0', credits: 123456, looks: {}, presets: { mustang: [{ n: 'Custom (Sport / Track 1)', t: {}, ty: 'sport' }] }, best: { 'mustang|fair': 1234567 }, bestT: { 'mustang|haruna': 312.4 } })));
+    await page.addInitScript(() => localStorage.setItem('ford_racing_drift_next', JSON.stringify({ seenVer: '7.1', credits: 123456, looks: {}, presets: { mustang: [{ n: 'Custom (Sport / Track 1)', t: {}, ty: 'sport' }] }, best: { 'mustang|fair': 1234567 }, bestT: { 'mustang|haruna': 312.4 } })));
     await page.goto(`${origin()}#test`);
     await inMenu(page);
     await page.waitForFunction(() => !document.querySelector('dialog[open]'));
@@ -92,6 +92,8 @@ async function sizes({ newPage, origin, check, shots }) {
     for (const id of ['te37', 'bbsrs']) { await page.click(press(`wStyle-${id}`)); await page.waitForSelector(press('realSize'), WAIT); await look(id); }
     const [size, off] = await page.evaluate(([list, offset]) => { const s = document.querySelector(list); s.selectedIndex = s.options.length - 1; s.dispatchEvent(new Event('change')); return [s.value, document.querySelector(offset).value]; }, [press('realSize'), press('wheelOffset')]);
     if (size.split(' ')[2] !== off) bad.push(`the size ${size} gives offset ${off}`);
+    await go('part-driver');
+    for (const p of ['helmet', 'suit', 'gloves', 'shoes']) { await page.click(press(`piece-${p}`)); await look(`driver-${p}`); }
     await go('page-shop');
     await page.waitForSelector(press('part-engine'), WAIT);
     for (const g of ['engine', 'drive', 'body', 'tyres', 'brakes', 'weight']) { await go(`part-${g}`); await look(`shop-${g}`); }
@@ -275,7 +277,7 @@ async function byPad({ newPage, origin, check }) {
 /** The start screen: a tap picks a half, another opens it, START on a gamepad drives; both films run, and each half comes back as it was. */
 async function front({ newPage, origin, check }) {
   const { page, problems } = await newPage(844, 390, { hasTouch: true, isMobile: true });
-  await page.addInitScript(() => localStorage.setItem('ford_racing_drift_next', JSON.stringify({ seenVer: '7.0', car: 'ford_gt_2017', track: 'depot', gm: { mode: 'drift' }, sides: { off: { car: 'f150_raptor_r', track: 'offroad', mode: 'race' } } })));
+  await page.addInitScript(() => localStorage.setItem('ford_racing_drift_next', JSON.stringify({ seenVer: '7.1', car: 'ford_gt_2017', track: 'depot', gm: { mode: 'drift' }, sides: { off: { car: 'f150_raptor_r', track: 'offroad', mode: 'race' } } })));
   await page.goto(`${origin()}#test`);
   await inMenu(page, false);
   const now = () => page.evaluate(() => [game.menu.home ? 'home' : 'page', document.querySelector('.start').dataset.side, game.choice.car, game.choice.track].join()), seen = [await now()];

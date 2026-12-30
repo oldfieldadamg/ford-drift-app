@@ -1,4 +1,4 @@
-// The GARAGE page in three parts: cars, paint with stripes, and wheels. Parts that change how a car drives are in shop.js. The rules are in physics/garage.js.
+// The GARAGE page in four parts: cars, paint with stripes, wheels, and the driver's outfit (wardrobe.js). Parts that change how a car drives are in shop.js. The rules are in physics/garage.js.
 // On a phone it is only a strip of pictures along the bottom edge, so that the car fills the screen (.strip in garage.css, STRIP in menu.js).
 import { sideOf } from '../core/sides.js';
 import { LIVERIES, REAL_WHEELS, STRIPES, WFINS, WSTYLES } from '../physics/car-data.js';
@@ -9,10 +9,11 @@ import { mounting, offsets, shapeOf } from '../physics/wheel-offset.js';
 import { button, check, choice, el, parts, search, slider, swatches } from './dom.js';
 import { listCars } from './garage-door.js';
 import { portrait } from './portrait.js';
+import { wardrobe } from './wardrobe.js';
 import './garage.css';
 
 const FILTERS = [['all', 'All cars'], ['fav', '\u2605 Favourites'], ['recent', 'Last driven'], ['game', 'Cars of the game'], ['own', 'My own cars']];
-const PARTS = { cars: 'Cars', paint: 'Paint', wheels: 'Wheels' };
+const PARTS = { cars: 'Cars', paint: 'Paint', wheels: 'Wheels', driver: 'Driver' };
 const MADE_BY = { te37: 'RAYS', te37v: 'RAYS', te37g: 'RAYS', watanabe: 'RS Watanabe', rpf1: 'Enkei', bbsrs: 'BBS', meister: 'Work' };
 
 const drawing = (box, inside) => { const e = el('span.drawing', { 'aria-hidden': 'true' }); e.innerHTML = `<svg viewBox="${box}">${inside}</svg>`; return e; };
@@ -116,6 +117,6 @@ export function garagePage(game, redraw, view) {
           button('STOCK SIZE', { key: 'stock-size', title: `Front ${written(stock.front)}. Rear ${written(stock.back)}.`, onclick: () => { put(null); redraw(); } }))),
     ];
   };
-  const chosen = { cars, paint, wheels }[view.part] || cars;
-  return [parts('Garage', PARTS, view.part, id => { view.part = id; redraw(true); }), el('div.lane', {}, chosen())];
+  const chosen = { cars, paint, wheels, driver: () => wardrobe(game, redraw, view) }[view.part] || cars;
+  return [parts('Garage', PARTS, view.part, id => { view.part = id; redraw(true); }), el('div.lane', {}, chosen().filter(Boolean))];
 }

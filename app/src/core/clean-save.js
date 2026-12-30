@@ -1,4 +1,5 @@
 // Takes damaged values out of a save before the game uses it, so that one bad number never stops the game or spoils a whole page. What is missing gets its usual value later.
+import { outfit } from '../driver/look.js';
 import { DIFFS } from '../modes/race.js';
 import { UP, ZOOM } from '../render/driver-view.js';
 import { SETTINGS } from '../ui/settings-list.js';
@@ -22,6 +23,7 @@ const tune = tableOf(v => (isNumber(v) ? v : undefined)), any = v => v;
 const settings = Object.fromEntries(SETTINGS.map(({ key, or, show, min, max }) => [key, show ? v => (isNumber(v) ? clamp(v, min, max) : undefined) : v => (typeof v === typeof or || typeof or === 'boolean' && typeof v !== 'object' ? v : undefined)]));
 const KEYS = {
   credits: v => count(typeof v === 'string' ? parseFloat(v) : v), raceWins: count, color: hex, car: word, track: word, driver: word, nameOk: word, seenVer: word, padLayout: word, mlLayout: word, parkStart: word,
+  outfit: v => (isObject(v) ? outfit(v) : undefined),
   tune, tuneBy: tableOf(tune), up: tableOf(count), upOff: tableOf(any), parts: tableOf(tableOf(v => (v === 0 || v === 1 ? v : undefined))), free: tableOf(v => (v ? 1 : undefined)), shop: count, edits: tableOf(tableOf(fields({ t: v => tune(v) || {}, ty: word }))), stats: tableOf(count), fav: tableOf(any), v40d: tableOf(any), custom: tableOf(any), rally: tableOf(any),
   best: tableOf(count), bestT: tableOf(time), ta: tableOf(time), trips: tableOf(tableOf(count)), drag: tableOf(time), laps: tableOf(needs(['t'], fields({ t: time, sp: v => listOf(time)(v) || [] }))), lb: tableOf(listOf(needs(['t'], fields({ t: time })))),
   roam: needs(['seed'], fields({ seed: whole(1e6 + 1), at: v => (Array.isArray(v) && v.length === 2 && v.every(n => whole(99)(n) !== undefined) ? v : undefined), found: v => tableOf(whole(65535))(v) || {} })),

@@ -229,6 +229,7 @@ export function createCar(model, kinds, inside, shade) {
 
   return {
     group, inner, wheels, hull, shell,
+    get seeThrough() { return clear; }, // whether the windows show the inside
     get ride() { return layout?.ride || 0; }, // how much higher or lower than usual the body sits
     /** Sizes of its tyres in metres, by the wheel's number in the physics: [{ width, side, rim }]. None if it has tyres of its own, which stay stiff. */
     get tyres() {
@@ -299,7 +300,7 @@ export function createCar(model, kinds, inside, shade) {
     /** Wheels that were pushed aside, by their number in the lab: front left, front right, rear left, rear right: [{ x, z, toe, lean }]. */
     hurt(list) { pushed = list; wheels.forEach(w => { w.hub.position.x = w.x; w.hub.position.z = w.z; w.hub.rotation.x = 0; if (!w.front && !w.spare) w.hub.rotation.y = 0; }); },
     unfold: amount => unfold(amount),
-    /** state: { lock: front wheel angle at full steering, hand, braking, back: in reverse, boosting, cgHeight, inside: seen from the driver's seat, open: a car with open wheels, whose driver sees them } */
+    /** state: { lock: front wheel angle at full steering, wheel: how far the steering wheel is turned, from steering-wheel.js, hand, braking, back: in reverse, boosting, cgHeight, inside: seen from the driver's seat, open: a car with open wheels, whose driver sees them } */
     update(pose, state) {
       if (unwritten.length && ++pictures > 2) for (const write of unwritten.splice(0)) write(); // the sidewalls' letters hold up no first picture
       group.position.set(pose.x, pose.z, pose.y);
@@ -320,7 +321,7 @@ export function createCar(model, kinds, inside, shade) {
       }
       if (spare) spare.mesh.visible = !state.inside;
       cabin.visible = clear && !state.inside;
-      if (inside) steering.matrix.makeTranslation(...inside.at).multiply(move.makeRotationZ(inside.tilt)).multiply(move.makeRotationX(pose.vsteer * inside.lock));
+      if (inside) steering.matrix.makeTranslation(...inside.at).multiply(move.makeRotationZ(inside.tilt)).multiply(move.makeRotationX((state.wheel ?? pose.vsteer) * inside.lock));
       for (const m of [...styled, ...tyres.map(t => t.mesh)]) m.visible = wheelsSeen;
       for (const w of wheels) { w.turning.visible = wheelsSeen && !custom; w.caliper.visible = wheelsSeen; }
       const soft = tyres.length > 0, low = i => (soft && !pose.own ? pose[`give${i}`] || 0 : 0); // tyres that give way let the car down; crawler.js has that in the height of its hubs

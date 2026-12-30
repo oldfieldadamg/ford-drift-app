@@ -40,21 +40,24 @@ test('from every side and on every screen the camera stays between the walls and
 });
 
 test('the car goes into the shop with its pages and comes back out', async () => {
-  const lift = { up: false, step() { return 0; } }, room = { lift }, button = { shown: [], show(up) { this.shown.push(up); } }, stood = [], m = { page: 'drive', button, screen: { clientWidth: 800, clientHeight: 600, animate() {}, addEventListener() {} }, showroom: { view: () => ({}) }, stage: { renderer: { gl: {} }, stand: r => stood.push(r), drawIn() {} } }, s = createShopping(m, true, async () => room);
+  const lift = { up: false, step() { return 0; } }, room = { lift, scene: {} }, beside = [], button = { shown: [], show(up) { this.shown.push(up); } }, stood = [], m = { page: 'drive', button, screen: { clientWidth: 800, clientHeight: 600, animate() {}, addEventListener() {} }, showroom: { view: () => ({}), person: () => ({ view: {}, turn: 0 }) }, stage: { renderer: { gl: {} }, stand: r => stood.push(r), standing: { enter: scene => beside.push(!!scene), update() {} }, drawIn() {} } }, s = createShopping(m, true, async () => room);
   assert.equal(s.draw({}, 0.02), false);
   m.page = 'shop';
   assert.equal(s.draw({}, 0.02), false); // still loading: the car stays on its track
   await new Promise(r => { setTimeout(r); });
   assert.equal(s.draw({}, 0.02), true);
-  m.page = 'tuning';
+  m.page = 'garage'; m.wears = 'helmet'; // the driver stands beside the car while the outfit is chosen, and only then
+  assert.equal(s.draw({ len: 47, wid: 19 }, 0.02), true);
+  m.page = 'tuning'; m.wears = undefined;
   assert.equal(s.draw({}, 0.02), true);
+  assert.deepEqual(beside.slice(-3), [false, true, false]);
   s.leave();
   assert.equal(s.here, false);
   assert.equal(s.draw({}, 0.02), true);
   m.page = 'drive';
   assert.equal(s.draw({}, 0.02), false);
   assert.deepEqual(stood, [room, undefined, room, undefined]);
-  assert.deepEqual(button.shown, [false, false, undefined, false, undefined]); // the lift's button is only there with the shop
+  assert.deepEqual(button.shown, [false, undefined, false, undefined, false, undefined]); // the lift's button is only there with the shop
   button.press();
   assert.equal(lift.up, true);
 });

@@ -48,9 +48,10 @@ export function createMenu(root, game, still) {
     const { garage } = game.sim, { choice } = game, allowed = busy ? 'yes' : garage.allowed(choice.track), chosen = game.sim.tuning.driveModes().find(m => m.on && !m.isDefault);
     credits.textContent = `\u2605 ${garage.credits.toLocaleString('en-US')}`;
     credits.setAttribute('aria-label', `${garage.credits} credits`);
-    name.textContent = busy ? 'Loading' : garage.car.name;
+    const person = at === 'garage' && views.garage.part === 'driver';
+    name.textContent = busy ? 'Loading' : person ? 'Your driver' : garage.car.name;
     const told = page.querySelector('.told'); // what a page has to say about the car
-    if (root.classList.contains('strip')) facts.replaceChildren(...(told ? [told] : [el('b', {}, name.textContent), el('span', {}, garage.cars().find(c => c.id === garage.car.id)?.line), ...garage.figures().map(([text, share]) => el('div.figure', {}, el('span', {}, text), el('i', {}, el('b', { style: `width:${Math.round(share * 100)}%` }))))]));
+    if (root.classList.contains('strip')) facts.replaceChildren(...(told ? [told] : person ? [el('b', {}, name.textContent)] : [el('b', {}, name.textContent), el('span', {}, garage.cars().find(c => c.id === garage.car.id)?.line), ...garage.figures().map(([text, share]) => el('div.figure', {}, el('span', {}, text), el('i', {}, el('b', { style: `width:${Math.round(share * 100)}%` }))))]));
     what.replaceChildren(el('b', {}, garage.car.name), el('span', {}, allowed === 'yes' ? [trackName(choice.track, game.sim), typeName(choice, game.sim.tracks.good), chosen?.name].filter(Boolean).join(' · ') : allowed === 'trucks' ? 'Dirt is for trucks and SUVs' : allowed === 'low' ? 'The trail needs a Bronco or a Raptor R' : 'This car can\u2019t go off-road'));
     what.classList.toggle('warn', allowed !== 'yes');
     start.textContent = allowed !== 'yes' ? 'PICK A CAR' : game.canResume ? 'NEW RUN' : 'START';
@@ -121,6 +122,7 @@ export function createMenu(root, game, still) {
     /** The start screen, while it is shown. */
     get home() { return !root.hidden && at === 'home' ? home : undefined; },
     get page() { return root.hidden ? '' : at; },
+    get wears() { return at === 'garage' && !root.hidden && views.garage.part === 'driver' ? views.garage.piece || 'helmet' : undefined; }, // the part of the driver's outfit that is looked at
     get part() { return at === 'shop' ? views.shop.group : undefined; }, get item() { return at === 'shop' ? views.shop.at : undefined; },
     hide() { undress(); game.workshop.show(false); at = at === 'home' ? 'drive' : INSIDE[at] || at; root.hidden = true; home.playing = false; },
     /** The first picture is there: what is not needed for it may be downloaded now. */

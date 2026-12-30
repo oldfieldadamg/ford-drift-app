@@ -424,7 +424,7 @@ async function start() {
   document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!paused && sim.mode === 'play') pause(true); replay.pause(); unsaved ||= behind; flush(); } }); // phones may close the page without another word
 
   const pose = {}, showroom = createShowroom(menu.area, still);
-  const shopping = createShopping({ get sim() { return sim; }, stage, showroom, get page() { return menu.page; }, get part() { return menu.part; }, get item() { return menu.item; }, button: liftButton(menu.area), screen }, calm);
+  const shopping = createShopping({ get sim() { return sim; }, stage, showroom, get page() { return menu.page; }, get part() { return menu.part; }, get item() { return menu.item; }, get wears() { return menu.wears; }, button: liftButton(menu.area), screen }, calm);
   function draw(blend, dt, time) {
     shopping.leave();
     const { state, params, save } = sim;

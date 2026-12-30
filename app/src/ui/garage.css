@@ -8,6 +8,15 @@
 .page .pictures button { display: grid; justify-items: center; align-content: center; gap: 4px; width: 100px; min-height: 76px; padding: 6px 4px; font-size: 12px; font-weight: 600; line-height: 1.15; letter-spacing: 0; }
 .pictures svg { width: 72px; height: 34px; }
 
+/* What the driver wears. */
+.pieces, .shades { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 4px 0 8px; }
+.shades { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 10px; }
+.page :is(.pieces, .shades) button { min-width: 0; min-height: 44px; padding: 4px; font-size: 13px; line-height: 1.15; letter-spacing: 0; }
+.page .shades button { display: flex; align-items: center; justify-content: center; gap: 7px; }
+.shades i { flex: none; width: 20px; height: 20px; border: 1px solid rgba(255,255,255,.6); border-radius: 50%; }
+.page :is(.pieces, .shades) button[aria-pressed=true] { border-color: #fff; background: rgb(var(--hot)/.55); }
+.pictures .drawing:has([id^=lid], [id^=coat]) svg { height: 42px; }
+
 #menu.strip { grid-template: minmax(0, 1fr) / minmax(0, 1fr); --left: max(12px, env(safe-area-inset-left)); --right: max(12px, env(safe-area-inset-right)); --base: max(8px, env(safe-area-inset-bottom)); --lane: 92px; }
 #menu.strip :is(.carname, h1, header) { display: none; }
 body:has(#menu.strip:not([hidden])) .songcard { display: none; }

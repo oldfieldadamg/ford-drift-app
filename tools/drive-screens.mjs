@@ -170,6 +170,8 @@ async function one(tools, name) {
       if (p === 'wheels') await go('wStyle-ten');
       await see(`garage ${p}`, true);
     }
+    await go('part-driver');
+    for (const p of ['helmet', 'suit', 'gloves', 'shoes']) { await go(`piece-${p}`); await see(`garage ${p}`, true); }
     await show('shop'); await page.waitForSelector(press('part-engine'));
     for (const g of ['engine', 'drive', 'body', 'tyres', 'brakes', 'weight']) { await go(`part-${g}`); await see(`shop ${g}`, true); }
     await show('tuning'); await page.waitForSelector(press('part-simple'));

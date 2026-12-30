@@ -18,7 +18,8 @@ Ours outside: colours and materials, two-tone paint (the lower half stays grey w
 
 The file has none. Ours, in `tools/silvia/`, in the real car's metres:
 
-- `cabin.mjs`: dash with the hump over the gauges, vents set into it, climate panel and radio, console, shifter with its boot, handbrake, steering wheel (its outline traced from a straight photo), levers, pedals, switches.
+- `cabin.mjs`: dash with the hump over the gauges, vents set into it, climate panel and radio, console, shifter with its boot, handbrake, levers, pedals, switches.
+- `wheel.mjs`: the steering wheel, see below.
 - `trim.mjs`: seats, bench, doors, floor, roof lining and pillars (the car's own skin moved inwards, so the edges follow the glass), belts, mirror, visors.
 - `picture.mjs`: what is printed. `shapes.mjs`: the helpers.
 - Seats, door panels and glove box wear a new cloth, `tweed` (`core/cloth-kinds.js`, `tools/cloth.py`).
@@ -26,6 +27,17 @@ The file has none. Ours, in `tools/silvia/`, in the real car's metres:
 Copied from [an untouched right-hand-drive car of 1992](https://www.japaneseclassics.com/vehicle/1992-nissan-silvia-yellowish-silver-s13/), 14 photos, only looked at; none is in the repo. **That car has the engine without a turbo (SR20DE) and another muffler.** The cabin is the same design; whether a K's had another cloth was not checked. It has 15-inch wheels with seven spokes; those of the model are the other ones Nissan fitted. Its small wing on the trunk is missing here, because the model has none.
 
 Gauges: `cockpit/gauge-silvia.js`, see `docs/gauges.md`.
+
+### The steering wheel
+
+The leather one with three spokes. Up to December 30 its outline came from a photo of the car's inside, taken from the side: the pad was lopsided, the badge beside the middle, the spokes flat sheets that met the rim at a corner. Now it follows a wheel photographed from straight ahead, and others from behind and from the side:
+
+- [leather, straight ahead](https://auctions.yahoo.co.jp/jp/auction/b1148329085): the outline of pad and spokes, the seams, the badge and the horn's mark, read off with a grid of pixels. Both sides are averaged, because the real one is even. Its rim is taken as 380 mm across (as ours was before; not measured on a real one), everything else follows from that.
+- [leather, front and back](https://auctions.yahoo.co.jp/jp/auction/f1116454543), [stitching](https://auctions.yahoo.co.jp/jp/auction/s1122654124), and the car of 1992 above for how light falls on it.
+
+Only looked at; no photo is in the repo. How far pad and spokes stand out of the rim's plane is by eye (19 mm in the middle). Missing: the waves for the fingers on the back of the rim.
+
+Leather, pad and cover are formulas, not points (`tools/implicit.mjs`: a ring and a flat body melted together), so the leather flows from the spokes into the rim by itself, and the seams are cuts through one body, whose two sides always fit. The wheel is 12,300 triangles in the cabin. What a driver sees of it is worked out for every position it can be turned to (`inSight()` in `tools/silvia.mjs`). After a change: `node tools/driver/seats.mjs` (where the hands find the rim), `node --test app/test/detailed-cabins.test.js`.
 
 ## Figures
 
