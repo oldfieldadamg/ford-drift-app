@@ -52,7 +52,7 @@ Pressures on the door: Dark Horse 33 and Ford GT 30 (tirepressure.com), Mach 1 3
 
 What it says about the Mustang in Sport / Track: 1.32 g, nose 13%, 58.6 mph, +17%, 87 ft. A front bar from nothing to double moves that evenly: from 1.41 to 1.28 g, nose 8 to 16%, exit 47 to 61 mph, because the inner rear wheel stays on the ground when the front carries the lean. 45 psi all round: 1.24 g and 90 ft. An AE86 with a rear bar far too stiff spins.
 
-Our own choices here: how far the sliders go (pressure 65 to 140% of the door's, springs half to double, bars from none to double the larger one, preload to 200 lb-ft); one tyre's coefficients for all cars; no heat and no wear, so pressure is always the warm one; softer springs do not make the car ride lower.
+Our own choices here: how far the sliders go (pressure 6 to 60 psi since Dec 30, springs half to double, bars from none to double the larger one, preload to 200 lb-ft); one tyre's coefficients for all cars; no heat and no wear, so pressure is always the warm one; softer springs do not make the car ride lower.
 
 ## Step 3: camber and shocks (Dec 27)
 
@@ -78,7 +78,38 @@ Camber as it comes: Dark Horse -1.2 and -1.1 (an owner quoting Ford: -1.21 and -
 
 **Results.** Simulated laps of stock cars against step 2: handling course and Suzuka within 0.2%, mountain roads (Haruna, Irohazaka up and down; Mustang, GT3 RS, RB22) within 1.1%. The Mustang on the handling course: 53.05 s; camber -3 all round 52.83, none 53.26; shocks at 90% 53.00, at 10% 53.19. On Haruna springs twice as stiff or 30% softer change its 4:23.6 by under 0.2 s.
 
-Not in the model: tyre heat and wear, which are the real price of much camber; caster, toe, bump and rebound apart; roughness of the asphalt (worked out: on a good road it changes grip by less than 0.1%).
+Not in the model: tyre heat and wear, which are the real price of much camber; toe, bump and rebound apart; roughness of the asphalt (worked out: on a good road it changes grip by less than 0.1%).
+
+## Caster, more camber, more pressure (Dec 30)
+
+Adam: "Add caster adjustment to suspension, greater camber adjustment and greater tire pressure ranges. Study other games to see what they do".
+
+| | Tire pressure | Camber | Caster | Source |
+|---|---|---|---|---|
+| Gran Turismo 7 | no setting found | 0 to 6.0 degrees inwards | no setting found | [GTPlanet](https://www.gtplanet.net/forum/threads/camber-and-damping-not-making-much-difference.428904/) |
+| Forza Horizon 5 | 15 to 55 psi (from memory, no page confirms it) | 5 degrees either way (memory) | 1 to 7 degrees (memory) | what players set: 30 to 34 psi, camber -1.5 to -1.8, caster 6 to 7 for races ([simracingsetup](https://simracingsetup.com/forza/forza-horizon-5-tuning-ultimate-guide/)); drift -5 in front, caster 7, 28 to 32 psi in front and 25 behind ([drifted.com](https://www.drifted.com/forza-horizon-5-drift-tune/)) |
+| Assetto Corsa | each car its own; the grip falls 0.05 to 0.8% for a psi off the best | each car its own; drift about -6.5 in front, 0 to +0.5 behind | in few cars, else fixed | [drift tuning](https://assetto-drift-tuning.pages.dev/), [tyres.ini](https://www.overtake.gg/threads/tyres-once-again.134721/) |
+| iRacing | as the real car | as the real car | as the real car, never negative | [IR18 manual](https://s100.iracing.com/wp-content/uploads/2026/01/Dallara-IR18-V3.pdf), [what caster does](https://learnsetup.gitbook.io/learn-car-setup-for-iracing/setup-changes/caster) |
+| Real drift cars | 28 to 32 psi, up to 50 behind in a slow AE86 ([MotoIQ](https://motoiq.com/basic-drift-chassis-setup-part-2/6)); a champion's rear tires at 6 ([Tire Technology](https://www.tiretechnologyinternational.com/features/feature-drifting-tire-technology.html)) | -4 to -7 in front, +0.5 to +1 behind ([Suspension Secrets](https://suspensionsecrets.co.uk/drift-car-set-up)) | about 7, at most 9 ([MotoIQ](https://motoiq.com/basic-drift-chassis-setup-part-3/2)); 5 to 12 (Suspension Secrets) | |
+| **Ours up to 6.9** | 65 to 140% of the door's | -4 to 1 | none | |
+| **Ours now** | **6 to 60 psi** | **-10 to 5** in Free build; with adjustable arms -8 to 1 in front, -5 to 2 behind | **0 to 12** | |
+
+Pressure is open on every car. Caster and the wide camber need "Adjustable arms" from the SHOP (trucks have none), Free build, or a car that is built to be set (`BUILT` in `parts.js`). The five simple settings keep the old camber range (`easy`).
+
+**What caster does** (`CASTER`, `steered()`, `follows()`):
+
+1. *It leans the wheels when they are steered.* With C0 the camber straight ahead, T the caster, K how far the steering axis tips inwards and S the steering, camber C follows from sin C = (cos C0 - cos C cos T) tan S - cos C sin T tan K + sin C0 (Hunter's [caster paper](https://rennlist.com/forums/attachments/928-forum/1317404d1602722988-home-diy-alignment-master-thread-hunter-caster-white-paper.pdf)). For small angles: outer wheel C0 + K (1 - cos S) - T sin S, inner wheel the other way round. So in a bend caster tips the outer wheel into it. In a slide, with the wheels turned the other way, it takes camber off the leading wheel: with -6 degrees of camber and 7 of caster that wheel stands flat at about three quarters of the lock, just what the drift guides aim for.
+2. *It makes the front wheels follow a slide.* Self-aligning torque = (mechanical + pneumatic trail) x cos T x side force ([Wikipedia](https://en.wikipedia.org/wiki/Self_aligning_torque)), mechanical trail = wheel radius x sin T. The counter-steer help in Drift is that torque with a driver's hands on the wheel; its share h becomes h t / (h t + 1 - h), t: the trail against that of the car as it comes. More caster holds a slide at a smaller angle: the Mustang 17 degrees at caster 0, 13 as it comes, 11 at 12 (at 6.9's grip).
+
+**The wide ends.** The tires were measured within 15% of their usual pressure and at a few degrees of camber. Followed further, the parabolas would leave no grip at all. So beyond half the best pressure, and beyond 8 degrees of lean, the loss goes on in a straight line; leaning out costs as much for each degree as leaning in gives at first, without a turning point. Past about 10 degrees the other edge of the tread is off the ground and the rest carries it all (`edge()`). What it says, front axle of the Mustang in a bend: camber -3 +1.2%, -5 +1.6%, -10 -2.3%, +5 -6.4%; 6 psi -9%, 45 psi -4%, 60 psi -16%. An AE86 at 60 psi, twice its own, loses a third.
+
+**Seen on the car.** The wheels lean by their camber and turn about the tipped axis (`render/car.js`), tires bulge and the car sits lower by the pressure set (`render/flex.js`).
+
+**A car as it comes is unchanged**: every formula here is measured against its own camber, caster and pressure, and gives exactly 1 there (`alignment.test.js`).
+
+**Our own choices:** where the losses turn into straight lines; best at 4 degrees, as before; steering axis tipped in by 12 degrees, wheel radius 0.33 m and 2 cm of the tire's own trail for all cars; 6 degrees of caster where nothing is known; price and range of the arms. **Not in the model:** toe; caster lifting one front corner and lowering the other (worked out: under 3% of a wheel's load); heavier steering, which a phone cannot pass on; heat and wear.
+
+**Units** (`physics/units.js`): the set-up reads metric (N/mm, Nm per degree, mm, kg), US units with the setting "Units", in SETTINGS, Game and in SETUP, Mode (Adam, Dec 30: "have it all metric with the option of switching to standard units. Psi default"). Tires stay in psi either way, or in bar with "Tire pressure". Only the text changes: tunes, parts and the driving model keep the units they have. Speed stays in mph and power in hp.
 
 ## Step 4: Drift and dirt (Dec 27)
 
@@ -193,10 +224,12 @@ N: load on a tyre, N0: on that wheel of the standing car as it comes, x = N / N0
 |---|---|---|---|
 | Grip and load | mu = mu0 (N / N0)^-0.2 | `gripFor()` | Milliken, above |
 | Slip along and across | s = sqrt((kappa / 0.10)^2 + (tan alpha / 0.12)^2), force mu N s (2 - s) up to s = 1; beyond it falls to 80% (98% in Drift) | `curve()` in `road.js`, `tyres-sim.js` | friction ellipse ([Wikipedia](https://en.wikipedia.org/wiki/Circle_of_forces)); the curve is our own, simpler than the Magic Formula |
-| Pressure, bends | 1 - 0.2811 (p - 0.704 x^0.8)^2, p: pressure against the door's | `aside()` | form: Besselink, Schmeitz and Pacejka, [Vehicle System Dynamics 48, 2010](https://scispace.com/pdf/an-improved-magic-formula-swift-tyre-model-that-can-handle-3t2es08140.pdf), eq. 56, as written out by [MathWorks](https://www.mathworks.com/help/vdynblks/ref/combinedslipwheelsti.html); numbers above |
+| Pressure, bends | 1 - 0.2811 (p - 0.704 x^0.8)^2, p: pressure against the door's; further than 0.5 off, a straight line | `aside()` | form: Besselink, Schmeitz and Pacejka, [Vehicle System Dynamics 48, 2010](https://scispace.com/pdf/an-improved-magic-formula-swift-tyre-model-that-can-handle-3t2es08140.pdf), eq. 56, as written out by [MathWorks](https://www.mathworks.com/help/vdynblks/ref/combinedslipwheelsti.html); numbers above |
 | Pressure, along | 1 - 0.09603 (p - 1) + 0.06518 (p - 1)^2 | `AIR.along` | the same, eq. 37 |
 | Rolling resistance | p^-0.4 | `AIR.rolls` | the same, eq. 15 and 16: -0.4 for a passenger car |
-| Camber | 1 + (0.329 + 0.696 (x - 1)) / (1.049 - 0.180 (x - 1)) g (1 - g / (2 x 4 degrees)), g: lean into the bend | `leaning()` | Project Chrono, above; the last bracket is our own |
+| Camber | 1 + (0.329 + 0.696 (x - 1)) / (1.049 - 0.180 (x - 1)) g (1 - g / (2 x 4 degrees)), g: lean into the bend; from 8 degrees on, and leaning out, a straight line | `leaning()` | Project Chrono, above; the last bracket is our own |
+| Caster, lean of a steered wheel | side (C0 - K (1 - cos S)) + T sin S, K = 12 degrees | `steered()` | Hunter's caster paper, above, for small angles |
+| Caster, following a slide | h t / (h t + 1 - h), t = (0.33 sin T + 0.02) / the same as it comes | `follows()` | self-aligning torque, above |
 | Springs | k = m (2 pi f)^2 t^2 / 4 for each axle | `factory()` | mechanics; f from OptimumG |
 | Lean | I p'' = 0.8 m ay h + 0.8 m g h p - (kF + kR) p - (dF + dR) p' | `leanStep()` | mechanics |
 | Load across | (k p + d p' + 0.2 m ay h w) / t for each axle, w: its share of the weight | `leanStep()` | mechanics |
