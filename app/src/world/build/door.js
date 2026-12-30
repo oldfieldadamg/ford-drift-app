@@ -7,6 +7,7 @@ export const openMountain = made => { hills = made; };
 /** made: the module surveyed.js. Before a track with measured ground is built, except the real circuits. */
 export const openSurveyed = made => { ground = made; };
 
+export const parkSquares = () => look.SQUARES;
 export const buildPark = X => look.buildPark(X), parkGrass = park => look.parkGrass(park);
 export const createStreams = streams => (streams ? look.createStreams(streams) : { meshes: [], light() {}, update() {}, dispose() {} });
 export const parkLook = (park, x, z, high, flat) => look.parkLook(park, x, z, high, flat);

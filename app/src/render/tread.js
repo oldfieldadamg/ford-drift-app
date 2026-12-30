@@ -112,11 +112,13 @@ function side(bites, d, lug) {
 function paint(pattern) {
   const { half, period, mm, lugs, bites } = pattern, dirt = !!lugs, stand = bites?.high, h = heights(pattern), size = WIDE * TALL, high = new Float32Array(size), data = new Uint8Array(size * 4), flat = new Uint8Array(WIDE * 4);
   const scale = (dirt ? 138 : 128) / half, stepX = 4 * half / WIDE * scale, stepY = period / TALL * scale; // mm in a texel, on a tyre of ordinary width
-  for (let row = 0; row < TALL; row++) for (let col = 0; col < WIDE; col++) {
-    const d = (col + 0.5) / WIDE * 4 - 2, a = Math.abs(d), i = row * WIDE + col, y = (row + 0.5) / TALL * period;
-    let lug = 0;
-    if (dirt && a > 0.9) { const [one, two] = (d < 0 ? lugs.left : lugs.right).map(l => crossing(l, d * half + pattern.middle)[0]); lug = ((y - one) % period + period) % period < ((two - one) % period + period) % period ? 0 : 1; }
-    high[i] = a < 1 ? h[i] * mm : dirt && a < bites.ends[1] + 0.03 ? (h[i] * stand + side(bites, a, lug) - stand) * smooth(1.6, 1, a) + (1 - smooth(1.6, 1, a)) * side(bites, a, lug) + mm - stand : side(bites, a, lug) + h[i] * mm;
+  for (let col = 0; col < WIDE; col++) { // what is the same all the way around is worked out once
+    const d = (col + 0.5) / WIDE * 4 - 2, a = Math.abs(d), [one, two] = dirt && a > 0.9 ? (d < 0 ? lugs.left : lugs.right).map(l => crossing(l, d * half + pattern.middle)[0]) : [0, 0], long = ((two - one) % period + period) % period;
+    const sides = a < 1 ? [] : [side(bites, a, 0), dirt ? side(bites, a, 1) : 0], mixed = smooth(1.6, 1, a), near = dirt && a < bites.ends[1] + 0.03;
+    for (let row = 0; row < TALL; row++) {
+      const i = row * WIDE + col, y = (row + 0.5) / TALL * period, wall = sides[dirt && a > 0.9 && ((y - one) % period + period) % period >= long ? 1 : 0];
+      high[i] = a < 1 ? h[i] * mm : near ? (h[i] * stand + wall - stand) * mixed + (1 - mixed) * wall + mm - stand : wall + h[i] * mm;
+    }
   }
   const slope = v => Math.round((Math.min(1, Math.max(-1, v / 1.6)) * 0.5 + 0.5) * 255);
   for (let row = 0; row < TALL; row++) for (let col = 0; col < WIDE; col++) {

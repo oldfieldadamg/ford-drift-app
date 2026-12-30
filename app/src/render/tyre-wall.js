@@ -1,6 +1,7 @@
 // What stands on the sidewall of the player's tyres: name, size and small print, raised by half a millimetre, bands of fine ribs, and how the rubber wears. One picture for each size of tyre, drawn when a car wears it.
 // Our own names; how it is laid out follows photos of a sports tyre and of an all-terrain tyre, see docs/tyres.md. Loaded after the car is shown.
 import { ClampToEdgeWrapping, DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping } from 'three';
+import { atOnce, inPieces } from '../core/pieces.js';
 import { sizeName, tall } from '../physics/tyre-size.js';
 import { patternOf } from './tread.js';
 import { word } from './wheels/strokes.js';
@@ -42,37 +43,40 @@ function draw(g, kind, name, [long, high]) {
 
 const mix = (a, b, t) => a + (b - a) * t, step = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** The picture for the shader of tyre.js: slope down the sidewall and around it, how light (128: as it is), and how rough. */
-export function wallPicture(shades, [long, high]) {
-  const data = new Uint8Array(LONG * HIGH * 4), h = new Float32Array(LONG * HIGH), across = long / LONG, down = high / HIGH;
+export const wallPicture = (shades, size) => atOnce(wallRows(shades, size));
+function* wallRows(shades, [long, high]) {
+  const data = new Uint8Array(LONG * HIGH * 4), h = new Float32Array(LONG * HIGH), across = 2 * long / LONG * STEP, down = 2 * high / HIGH * STEP;
   let seed = 7;
   const dice = () => ((seed = (seed * 16807) % 2147483647) / 2147483647), wave = Array.from({ length: 5 }, () => [1 + Math.floor(dice() * 9), dice() * 6.3]);
-  for (let i = 0; i < h.length; i++) h[i] = (shades[i * 4] / 255 - 0.5) * 2 * RAISED + (dice() - 0.5) * 0.05; // a mould leaves the rubber a little rough
+  const light = Float64Array.from({ length: LONG }, (_, col) => wave.reduce((sum, [n, from]) => sum + Math.sin(col / LONG * 6.2832 * n + from), 0) * 0.012);
+  const slope = d => Math.round((d > 1 ? 1 : d < -1 ? 0 : d * 0.5 + 0.5) * 255);
+  for (let i = 0; i < h.length; i++) { if (!(i % 16384)) yield; h[i] = (shades[i * 4] / 255 - 0.5) * 2 * RAISED + (dice() - 0.5) * 0.05; } // a mould leaves the rubber a little rough
   for (let row = 0; row < HIGH; row++) {
-    const v = (row + 0.5) / HIGH, rim = mix(1, 0.42, step(0.84, 0.99, v)), dusty = 1 + 0.3 * step(0.3, 0, v); // dark where it goes behind the rim, worn towards the tread
+    if (!(row % 4)) yield;
+    const v = (row + 0.5) / HIGH, rim = mix(1, 0.42, step(0.84, 0.99, v)), dusty = 1 + 0.3 * step(0.3, 0, v), dull = 0.3 * step(0.35, 0, v), first = row * LONG, up = Math.max(0, row - 1) * LONG, low = Math.min(HIGH - 1, row + 1) * LONG; // dark where it goes behind the rim, worn towards the tread
     for (let col = 0; col < LONG; col++) {
-      const i = row * LONG + col, up = Math.max(0, row - 1) * LONG + col, low = Math.min(HIGH - 1, row + 1) * LONG + col, left = row * LONG + (col + LONG - 1) % LONG, right = row * LONG + (col + 1) % LONG;
-      const slope = (a, b, mm) => Math.round((Math.min(1, Math.max(-1, (h[b] - h[a]) / 2 / mm / STEP)) * 0.5 + 0.5) * 255), high2 = Math.max(0, h[i] / RAISED);
-      const streak = wave.reduce((sum, [n, from]) => sum + Math.sin(col / LONG * 6.2832 * n + from), 0) * 0.012 + (dice() - 0.5) * 0.09;
-      data[i * 4] = slope(up, low, down);
-      data[i * 4 + 1] = slope(left, right, across);
+      const i = first + col, left = first + (col + LONG - 1) % LONG, right = first + (col + 1) % LONG, high2 = Math.max(0, h[i] / RAISED), streak = light[col] + (dice() - 0.5) * 0.09;
+      data[i * 4] = slope((h[low + col] - h[up + col]) / down);
+      data[i * 4 + 1] = slope((h[right] - h[left]) / across);
       data[i * 4 + 2] = Math.min(255, 128 * rim * dusty * (1 + streak) * mix(1, 0.62, high2)); // the letters are smooth and look darker
-      data[i * 4 + 3] = 255 * (mix(0.58, 0.44, high2) + 0.3 * step(0.35, 0, v) + streak * 0.5);
+      data[i * 4 + 3] = 255 * (mix(0.58, 0.44, high2) + dull + streak * 0.5);
     }
   }
   return data;
 }
 
 const made = new Map();
-/** { map, turns }: the picture for a tyre of this size and how often it goes around. kind: a tread of tread.js. size: as in tyre-size.js. high: length of the sidewall from shoulder to rim, mm. */
-export function wallOf(kind, size, high) {
+/** Resolves to { map, turns }: the picture for a tyre of this size and how often it goes around. It is worked out beside the game. kind: a tread of tread.js. size: as in tyre-size.js. high: length of the sidewall from shoulder to rim, mm. */
+export async function wallOf(kind, size, high) {
   const name = sizeName(size), key = `${kind} ${name} ${Math.round(high)}`;
   if (!made.has(key)) {
-    const canvas = Object.assign(document.createElement('canvas'), { width: LONG, height: HIGH }), g = canvas.getContext('2d', { willReadFrequently: true }), mm = [Math.PI * (tall(size) - high) / HALVES, high];
-    draw(g, kind, name, mm);
-    const map = new DataTexture(wallPicture(g.getImageData(0, 0, LONG, HIGH).data, mm), LONG, HIGH);
-    Object.assign(map, { wrapS: RepeatWrapping, wrapT: ClampToEdgeWrapping, magFilter: LinearFilter, minFilter: LinearMipmapLinearFilter, generateMipmaps: true, anisotropy: 8, needsUpdate: true });
-    made.set(key, map);
-    if (made.size > KEEP) { const [old] = made.keys(); made.get(old).dispose(); made.delete(old); }
+    made.set(key, (async () => {
+      const canvas = Object.assign(document.createElement('canvas'), { width: LONG, height: HIGH }), g = canvas.getContext('2d', { willReadFrequently: true }), mm = [Math.PI * (tall(size) - high) / HALVES, high];
+      draw(g, kind, name, mm);
+      const map = new DataTexture(await inPieces(wallRows(g.getImageData(0, 0, LONG, HIGH).data, mm)), LONG, HIGH);
+      return Object.assign(map, { wrapS: RepeatWrapping, wrapT: ClampToEdgeWrapping, magFilter: LinearFilter, minFilter: LinearMipmapLinearFilter, generateMipmaps: true, anisotropy: 8, needsUpdate: true });
+    })());
+    if (made.size > KEEP) { const [old] = made.keys(); made.get(old).then(map => map.dispose()); made.delete(old); }
   }
-  return { map: made.get(key), turns: HALVES };
+  return { map: await made.get(key), turns: HALVES };
 }

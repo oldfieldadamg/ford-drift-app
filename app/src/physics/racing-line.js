@@ -19,16 +19,18 @@ export function racingLine(T) {
     if (m < 5) continue;
     const at = k => (T.open ? Math.min(n - 1, k * step) : Math.round(k * n / m)), wrap = k => (T.open ? clamp(k, 0, m - 1) : ((k % m) + m) % m);
     const off = Float64Array.from({ length: m }, (_, k) => line[at(k)]), x = new Float64Array(m), y = new Float64Array(m);
-    const put = (k, v) => { const i = at(k); off[k] = v; x[k] = T.pts[i][0] + T.nrm[i][0] * v; y[k] = T.pts[i][1] + T.nrm[i][1] * v; };
+    const px = new Float64Array(m), py = new Float64Array(m), nx = new Float64Array(m), ny = new Float64Array(m), lo = new Float64Array(m), hi = new Float64Array(m); // plain numbers, because this is done some hundred times for each point
+    for (let k = 0; k < m; k++) { const i = at(k); [px[k], py[k]] = T.pts[i]; [nx[k], ny[k]] = T.nrm[i]; lo[k] = least[i]; hi[k] = most[i]; }
+    const put = (k, v) => { off[k] = v; x[k] = px[k] + nx[k] * v; y[k] = py[k] + ny[k] * v; };
     for (let k = 0; k < m; k++) put(k, off[k]);
     const stiff = new Float64Array(m);
     for (let round = 0; round < (step > 2 ? 400 : 60); round++) { // each point moves sideways to where its stretch is straightest
       if (round % 10 === 0) for (let k = 0; k < m; k++) { const a = wrap(k - 1), b = wrap(k + 1); stiff[k] = (200 / (Math.hypot(x[k] - x[a], y[k] - y[a]) + Math.hypot(x[b] - x[k], y[b] - y[k]) + 1)) ** INSIDE; }
       let moved = 0;
       for (let q = 0; q < m; q++) {
-        const k = round % 2 ? m - 1 - q : q, a = wrap(k - 2), b = wrap(k - 1), c = wrap(k + 1), d = wrap(k + 2), i = at(k), [u, v, w] = [stiff[b], stiff[k], stiff[c]];
-        const pull = p => u * (p[a] - 2 * p[b] + p[k]) - 2 * v * (p[b] - 2 * p[k] + p[c]) + w * (p[k] - 2 * p[c] + p[d]);
-        const to = clamp(off[k] - (pull(x) * T.nrm[i][0] + pull(y) * T.nrm[i][1]) / (u + 4 * v + w) * 1.3, least[i], most[i]);
+        const k = round % 2 ? m - 1 - q : q, a = wrap(k - 2), b = wrap(k - 1), c = wrap(k + 1), d = wrap(k + 2), u = stiff[b], v = stiff[k], w = stiff[c];
+        const pullX = u * (x[a] - 2 * x[b] + x[k]) - 2 * v * (x[b] - 2 * x[k] + x[c]) + w * (x[k] - 2 * x[c] + x[d]), pullY = u * (y[a] - 2 * y[b] + y[k]) - 2 * v * (y[b] - 2 * y[k] + y[c]) + w * (y[k] - 2 * y[c] + y[d]);
+        const to = clamp(off[k] - (pullX * nx[k] + pullY * ny[k]) / (u + 4 * v + w) * 1.3, lo[k], hi[k]);
         moved = Math.max(moved, Math.abs(to - off[k]));
         put(k, to);
       }

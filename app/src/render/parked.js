@@ -14,9 +14,9 @@ const forCrowd = () => import('three/addons/libs/meshopt_simplifier.module.js').
   return far.clone().setIndex(Array.from(s.simplifyWithAttributes(Uint32Array.from(index), place, 3, Float32Array.from(kind), 1, [0.1], null, LEFT * 3, 0.05, ['Permissive', 'Prune'])[0]));
 }; });
 /** list: from buildWorld().parked: [{ id, x, y, z, a, steer: -1 to 1, gp, gr: how the ground slopes, colour: [r, g, b], and in a full parking lot lot: true and what lot.js wants to know: hood, drop, rim, camber }], in game units. */
-export function createParked(list, town, phone) {
+export function createParked(list, town, phone, ready) {
   if (!list?.length) return { meshes: [], update() {}, move() {}, setEnv() {}, dispose() {}, moved: 0 };
-  if (list[0].lot) return createCrowd(list, phone);
+  if (list[0].lot) return createCrowd(list, phone, ready);
   const crowd = !town && list.length > CROWD, most = town ? Math.min(list.length, MOST) : list.length, others = createOthers(), shade = createCarShade(most), ids = [...new Set(list.map(p => p.id))];
   let cars, here, from, gone = false;
   Promise.all([crowd ? forCrowd().catch(() => true) : true, ...ids.map(id => loadSmall(id))]).then(([simpler, ...models]) => {
@@ -42,13 +42,16 @@ export function createParked(list, town, phone) {
 }
 
 /** The same for a full parking lot. Its draws come once its files are there. */
-function createCrowd(list, phone) {
+function createCrowd(list, phone, ready) {
   const group = Object.assign(new Group(), { userData: { still: true } }), shade = createCarShade(list.length), poses = list.map(standing); let lot, env, gone = false;
   group.add(shade.mesh);
-  loadForLot([...new Set(list.map(p => p.id))]).then(({ createLot, models, rims }) => {
+  loadForLot([...new Set(list.map(p => p.id))]).then(async ({ createLot, models, rims }) => {
     if (gone) return;
-    lot = createLot(models, rims, list.map((p, n) => ({ ...p, pose: poses[n], dims: models[p.id].meta.dims })), phone);
-    lot.setEnv(env); group.add(...lot.meshes);
+    const first = [...poses], made = createLot(models, rims, list.map((p, n) => ({ ...p, pose: poses[n], dims: models[p.id].meta.dims })), phone);
+    made.setEnv(env); await ready?.(new Group().add(...made.meshes)); // its shaders, while the run goes on
+    if (gone) { made.dispose(); return; }
+    poses.forEach((p, n) => p !== first[n] && made.move(n, p)); // shoved meanwhile
+    lot = made; lot.setEnv(env); group.add(...lot.meshes);
   }).catch(e => console.info('Nobody has parked', e));
   return {
     meshes: [group], get moved() { return lot ? 1 + lot.moved : 0; },

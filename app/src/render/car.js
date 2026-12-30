@@ -190,7 +190,7 @@ export function createCar(model, kinds, inside, shade) {
       const on = sizes.flatMap((s, i) => (key(s) === k ? [i] : [])), rubber = kinds.tyre(kind, kinds.grime && `-${tyres.length}`), t = createTyres(kind, sizes[on[0]], rubber, on);
       tipped.add(t.mesh);
       tyres.push(t);
-      if (kinds.grime) unwritten.push(() => import('./tyre-wall.js').then(m => { const { map, turns } = m.wallOf(kind, size, t.long / unit); rubber.userData.write(map, turns / t.times); }).catch(e => console.info('No letters on the tyres', e))); // only the player's
+      if (kinds.grime) unwritten.push(() => import('./tyre-wall.js').then(m => m.wallOf(kind, size, t.long / unit)).then(({ map, turns }) => { rubber.userData.write(map, turns / t.times); }).catch(e => console.info('No letters on the tyres', e))); // only the player's
     }
   }
   function addStyled(style, share, on, size, wide) {

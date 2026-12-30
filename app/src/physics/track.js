@@ -3,6 +3,7 @@ import { circuitEdge } from './circuit.js';
 import { v27ColFinish } from './collide.js';
 import { isEndless } from './endless-door.js';
 import { padDist, padLay, padSet, skidCones } from './pad.js';
+import { nearestPoint, pointTree } from './nearest.js';
 import { v27GM } from './settings.js';
 import { madeOf } from './smash.js';
 import { prepElev, sanitizeHM, trackFeatures } from './terrain.js';
@@ -55,30 +56,10 @@ export function trackQuery(sim,T,x,y,limit=Infinity){
 }
 export function roadQuery(sim,T,x,y,limit){ // distance to any road, plus nearest main-road index
  if(T.pad){padSet(sim,T);const d=T.width/2-10+padDist(sim,x,y);return {d,md:d,mi:0};}
- const g=T._qg&&T._qg.of===T.pts?T._qg:(T._qg=roadGrid(T)),{C,W,H,start,px,py,pi,skip}=g,cx=Math.floor((x-g.x0)/C),cy=Math.floor((y-g.y0)/C);
- const out=Math.max(-cx,cx-W+1,-cy,cy-H+1,0),last=Math.max(cx,W-1-cx,cy,H-1-cy);let bm=Infinity,ba=Infinity,bi=0;
- for(let r=out||skip[cy*W+cx];r<=last;r++){ // square rings of cells around the point, until no nearer one can come
-  const i0=Math.max(cx-r,0),i1=Math.min(cx+r,W-1),j0=Math.max(cy-r,0),j1=Math.min(cy+r,H-1);
-  for(let j=j0;j<=j1;j++){const step=j===cy-r||j===cy+r?1:2*r;
-   for(let i=step>1?cx-r:i0;i<=i1;i+=step){if(i<0)continue;const c=j*W+i;
-    for(let k=start[c],e=start[c+1];k<e;k++){const dx=px[k]-x,dy=py[k]-y,d=dx*dx+dy*dy,m=pi[k];if(d<ba)ba=d;if(m>=0&&(d<bm||d===bm&&m<bi)){bm=d;bi=m;}}}}
-  if(bm<=r*C*r*C||r*C>=limit)break;
- }
- return {d:Math.sqrt(ba),md:Math.sqrt(bm),mi:bi};
-}
-/** All points of the roads, sorted into square cells. The main road's have their number in pi, side roads -1. skip: how many rings of empty cells are around each cell. */
-function roadGrid(T){
- const all=[T.pts,...(T.br||[]).map(b=>b.pts)],C=120;let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity,n=0;
- for(const pts of all){n+=pts.length;for(const p of pts){x0=Math.min(x0,p[0]);y0=Math.min(y0,p[1]);x1=Math.max(x1,p[0]);y1=Math.max(y1,p[1]);}}
- const W=Math.floor((x1-x0)/C)+1,H=Math.floor((y1-y0)/C)+1,start=new Int32Array(W*H+1),px=new Float64Array(n),py=new Float64Array(n),pi=new Int32Array(n),skip=new Uint16Array(W*H);
- const cell=p=>Math.floor((p[1]-y0)/C)*W+Math.floor((p[0]-x0)/C);
- for(const pts of all)for(const p of pts)start[cell(p)+1]++;
- for(let c=0;c<W*H;c++){skip[c]=start[c+1]?0:65535;start[c+1]+=start[c];}
- const at=start.slice();all.forEach((pts,road)=>pts.forEach((p,i)=>{const k=at[cell(p)]++;px[k]=p[0];py[k]=p[1];pi[k]=road?-1:i;}));
- const near=(c,i,j)=>{if(i>=0&&j>=0&&i<W&&j<H)skip[c]=Math.min(skip[c],skip[j*W+i]+1);};
- for(let j=0;j<H;j++)for(let i=0;i<W;i++){const c=j*W+i;near(c,i-1,j);near(c,i-1,j-1);near(c,i,j-1);near(c,i+1,j-1);}
- for(let j=H-1;j>=0;j--)for(let i=W-1;i>=0;i--){const c=j*W+i;near(c,i+1,j);near(c,i+1,j+1);near(c,i,j+1);near(c,i-1,j+1);}
- return {of:T.pts,C,W,H,x0,y0,start,px,py,pi,skip};
+ const g=T._qg&&T._qg.of===T.pts?T._qg:(T._qg={of:T.pts,main:pointTree([T.pts]),side:T.br&&T.br.length?pointTree(T.br.map(b=>b.pts)):null});
+ const mi=Math.max(nearestPoint(g.main,x,y),0),bm=nearestPoint.best; // always the true one, also beyond the limit: some callers compare two of them
+ const ba=g.side&&nearestPoint(g.side,x,y,bm)>=0?nearestPoint.best:bm;
+ return {d:Math.sqrt(ba),md:Math.sqrt(bm),mi};
 }
 export function trackCum(T){ // cumulative arc length at each sample of the main road
  if(T.cum)return T.cum;const P=T.pts,n=P.length,c=new Float64Array(n+1);

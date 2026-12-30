@@ -139,7 +139,7 @@ function createPark(file) {
     const w = (1 - ease((d - t.half - 1.5) / 5)) * (t.closed ? 1 : between(s, 6, t.length - 6, 10)), on = t.lies(t.near, s, y);
     return { ...on, h: on.h * w, log: (on.log || 0) * w, mud: on.mud * (1 - ease((d - t.half + 0.6) / 1.4)) };
   }
-  const read = cover => ({ ...cover, kinds: Object.fromEntries(['red', 'stone', 'trees', 'sand', 'snow', 'talus', 'share'].filter(k => cover[k]).map(k => { const text = atob(cover[k]); return [k, Uint8Array.from(text, q => q.charCodeAt(0))]; })) }), older = read(file.cover), rocky = read(file.rockies.cover);
+  const read = cover => ({ ...cover, kinds: Object.fromEntries(['red', 'stone', 'trees', 'sand', 'snow', 'talus', 'share'].filter(k => cover[k]).map(k => { const text = atob(cover[k]), list = new Uint8Array(text.length); for (let q = 0; q < list.length; q++) list[q] = text.charCodeAt(q); return [k, list]; })) }), older = read(file.cover), rocky = read(file.rockies.cover);
   function covered({ x0, z0, G, nx: w, nz: h, kinds }, kind, x, z) {
     const d = kinds[kind];
     if (!d) return 0;

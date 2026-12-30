@@ -4,7 +4,7 @@ import path from 'node:path';
 export async function replayChecks({ newPage, origin, check, shots }) {
   const drift = async (page, address) => {
     await page.goto(origin() + address);
-    await page.waitForFunction(() => window.game?.sim?.state, null, { timeout: 60000 });
+    await page.waitForFunction(() => window.game?.sim?.state, null, { timeout: 180000 }); // the software renderer first paints what the page before has left in its queue, about a minute
     return page.evaluate(async () => {
       game.pause(true);
       game.sim.state.cd = 0.01;

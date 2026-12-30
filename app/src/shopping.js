@@ -6,7 +6,7 @@ const PAGES = ['garage', 'shop', 'tuning', 'workshop'];
 export const ROOM = { reach: 73, low: 3, top: 37 };
 
 /** m, from main.js: { sim, stage, showroom, page, part, button, screen }; page: the page of the menu that is open, part: the kind of parts that is open in the SHOP, item: the part that is looked at, button: from ui/lift-button.js, screen: the canvas. calm: for players who asked their device for less movement. */
-export function createShopping(m, calm, load = () => import('./shop/room.js').then(r => r.loadRoom(m.stage.renderer.gl))) {
+export function createShopping(m, calm, load = () => import('./shop/room.js').then(r => r.loadRoom(m.stage.renderer.gl, m.stage.renderer.maker)).then(r => m.stage.furnish(r))) {
   let room, asked = false, here = false;
   const pose = readPose({}); // level; the lift says how high
   m.button.press = () => { room.lift.up = !room.lift.up; };

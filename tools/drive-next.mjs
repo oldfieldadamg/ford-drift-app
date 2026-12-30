@@ -61,6 +61,7 @@ const origin = () => `http://127.0.0.1:${server.address().port}/`;
 
 async function newPage(width, height, more) {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1, ...more }), problems = [];
+  page.setDefaultTimeout(60000); // the menu can be used before its first pictures are drawn, and this software renderer stands still for 10 s at each of them
   await page.route(u => /(^|\.)googleapis\.com$/.test(u.hostname), r => { real.push(r.request().url()); return r.abort(); }); // the live database is never asked
   page.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/GPU stall|swiftshader/i.test(m.text())) problems.push(m.text()); });
   page.on('pageerror', e => problems.push(String(e)));

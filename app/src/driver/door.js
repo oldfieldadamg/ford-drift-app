@@ -14,13 +14,14 @@ export function wear(look) {
 
 const load = () => (code ||= Promise.all([import('./figure.js'), import('./grip.js'), import('./files.js'), import('./feet.js'), import('./room.js'), import('./levers.js'), import('./shifting.js'), import('./handbrake.js'), import('./pulling.js')]).catch(e => { code = undefined; throw e; }));
 
-/** A driver for materials like the cars': { figure, findRim, cushionOver, floorUnder, disc, controlsOf, roomIn }, dressed. options: see figure.js. */
+/** A driver for materials like the cars': { figure, findRim, cushionOver, floorUnder, disc, controlsOf, roomIn }, dressed. options: see figure.js; ready(group): prepare() of the renderer. */
 export async function bringDriver(kinds, options) {
   const [{ createFigure, shadeBelow }, { findRim }, { loadModel }, { cushionOver, floorUnder }, { measureRoom, roomOf }, { LEVERS, createLever, looseLever }, { createShifting }, { BRAKES, createHandbrake, looseBrake }, { createPulling }] = await load(), figure = createFigure(await loadModel(options.view !== 'car'), kinds, options);
   wearing.add(figure);
   const { dispose } = figure;
   figure.dispose = () => { wearing.delete(figure); dispose(); };
   await figure.dress(outfit);
+  await options.ready?.(figure.group); // its shaders, one after the other: the run goes on meanwhile
   /**
    * What a hand works beside the wheel of a car: { lever: its gear lever, bar: its handbrake, each only if a hand moves it, drive(d, dt): what figure.steer() needs, from driveOf() }.
    * rim: its steering wheel. cabin, what: what is drawn around the driver, and which meshes of that count; the levers in there move with the hand then, and one that is not there stays alone.

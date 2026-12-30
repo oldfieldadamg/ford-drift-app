@@ -1,6 +1,6 @@
 // The tuner shop behind GARAGE, SHOP and SETUP: one shape with its light worked out beforehand (tools/shop.py). Loaded when one of those pages is opened (src/shopping.js).
 // The room stands around the car, which is at 0, 0 and looks along +X. Its floor mirrors the lamps, the walls and the car.
-import { BufferAttribute, BufferGeometry, CubeCamera, DirectionalLight, FogExp2, HalfFloatType, HemisphereLight, InterleavedBuffer, InterleavedBufferAttribute, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, PerspectiveCamera, PMREMGenerator, Scene, ShaderMaterial, SRGBColorSpace, TextureLoader, Vector2, Vector3, Vector4, WebGLCubeRenderTarget, WebGLRenderTarget } from 'three';
+import { BufferAttribute, BufferGeometry, CubeCamera, DirectionalLight, FogExp2, HalfFloatType, HemisphereLight, InterleavedBuffer, InterleavedBufferAttribute, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, PerspectiveCamera, Scene, ShaderMaterial, SRGBColorSpace, TextureLoader, Vector2, Vector3, Vector4, WebGLCubeRenderTarget, WebGLRenderTarget } from 'three';
 import about from '../../data/shop.json';
 import shapeFile from '../../data/shop.bin?url';
 import lightFile from '../../data/shop-light.webp?url';
@@ -91,7 +91,7 @@ async function load() {
 }
 
 /** gl: the three.js renderer. Resolves to what stage.stand() takes: { scene, sky, env, glare: how bright the paint may mirror, prepare(camera, dims) }. */
-export async function loadRoom(gl) {
+export async function loadRoom(gl, maker) {
   const { shape, light, signs } = await load(), soft = { type: HalfFloatType, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter };
   const twin = new WebGLRenderTarget(4, 4, soft), cube = new WebGLCubeRenderTarget(512, soft);
   const uniforms = { lights: { value: light }, signs: { value: signs }, twin: { value: twin.texture }, around: { value: null }, from: { value: new Vector3() }, room: { value: new Vector3(about.half[0], about.high, about.half[1]) }, car: { value: new Vector4(0, 0, -9, -9) }, body: { value: new Vector3(0.2, 1.4, 1) }, feet: { value: [0, 1, 2, 3].map(() => new Vector4()) }, screen: { value: new Vector2(1, 1) }, mirrors: { value: 0 } };
@@ -104,8 +104,7 @@ export async function loadRoom(gl) {
   eye.position.y = EYE * METRE;
   uniforms.from.value.set(0, EYE, 0);
   eye.update(gl, scene);
-  const maker = new PMREMGenerator(gl), env = maker.fromScene(scene, 0, 1, 400, { size: 256, position: eye.position }).texture;
-  maker.dispose();
+  const env = maker.fromScene(scene, 0, 1, 400, { size: 256, position: eye.position }).texture;
   uniforms.around.value = cube.texture;
   uniforms.mirrors.value = 1;
 

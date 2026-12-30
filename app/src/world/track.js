@@ -20,8 +20,8 @@ import { themeOf, venueOf } from '../core/venue-files.js';
 import { drawBoards } from './signs.js';
 
 /** What every track shares; made once per page. scenery: from loadScenery(), surfaces: from createSurfaces(), people: from people/door.js. */
-export function trackMaterials(surfaces, { signs }, people) {
-  return { picture: surfaces.picture, shape: surfaces.shape, land: surfaces.land, holes: surfaces.holes, rise: surfaces.rise, softLand: surfaces.softLand, softHoles: surfaces.softHoles, get caves() { return surfaces.caves; }, beam: surfaces.beam, people, trees: createTrees(surfaces, growth), grass: createGrass(surfaces, growth), ...Object.fromEntries(Object.entries(signs).map(([k, t]) => [k, surfaces.picture(t)])) };
+export function trackMaterials(surfaces, { signs }, people, ready) { // ready(group): prepare() of the renderer
+  return { ready, picture: surfaces.picture, shape: surfaces.shape, land: surfaces.land, holes: surfaces.holes, rise: surfaces.rise, softLand: surfaces.softLand, softHoles: surfaces.softHoles, get caves() { return surfaces.caves; }, beam: surfaces.beam, people, trees: createTrees(surfaces, growth), grass: createGrass(surfaces, growth), ...Object.fromEntries(Object.entries(signs).map(([k, t]) => [k, surfaces.picture(t)])) };
 }
 
 /** phone: fewer trees with every leaf. key: track id, track: sim.track, pad: sim.pad, zones: v4.8's drift zones, only for its recordings (those of the game: render/zones.js). world: from buildWorld, if it is there already. */
@@ -45,7 +45,7 @@ export function createTrack({ key, track, pad, zones = false, world, lush = true
   const texts = boards && add(toGeometry(boards.vertices, true), painted);
   const cloth = files && materials.picture(files.texture), dressing = files?.venue.things.length ? files.kit.createDressing(files, { shape: materials.shape, cloth }) : null;
   const things = files ? files.kit.regional(rest, files) : rest, objects = createObjects(things, { ...materials, cloth }, height), people = materials.people.place(world.people, track.theme === 'touge'), own = track.park ? [...new Set(world.trees.map(t => t.set))] : [undefined], forests = own.map(id => materials.trees.place(track.park ? world.trees.filter(t => t.set === id) : world.trees, id || set, phone && !(track.park && !id))), streams = createStreams(world.streams), // the park has a set of trees for each of its parts
-     grass = materials.grass.place(growing(track, pad, world, key), height, set), canopy = createCanopy(track, world.trees, height, woods), camp = createCampLife(world.camp), parked = createParked(world.parked, track.cruise, phone);
+     grass = materials.grass.place(growing(track, pad, world, key), height, set), canopy = createCanopy(track, world.trees, height, woods), camp = createCampLife(world.camp), parked = createParked(world.parked, track.cruise, phone, materials.ready);
   const debris = createBreaking({ group, land, objects, dressing, parked, forests, texts, trees: world.trees, list: world.parked, simple: !grown, material: materials.shape, height });
   const lamps = createLampLight([...world.objects, ...world.lit?.pools || []], track.pts, track.elev && height, materials.beam);
   const lights = world.signals && files.kit.createSignals(world.signals, track.circuit.signals, track.len / 10.17);

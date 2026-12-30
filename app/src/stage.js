@@ -56,13 +56,13 @@ export function createStage(canvas, scenery) {
   const sceneShade = createStillShade(renderer.gl), poles = createPoleLight(), worn = createWornRoad(renderer.gl);
   let begin; // called with the first picture
   let drawn = 0, gathered = false, mirrored = () => {}; // pictures since the light has changed
-  const afterFirst = new Promise(done => { begin = () => setTimeout(done, 600); }), wild = createWildDoor(surfaces, afterFirst), materials = trackMaterials(surfaces, scenery, createPeopleDoor(surfaces, renderer, afterFirst, isPhone(window)));
+  const afterFirst = new Promise(done => { begin = () => setTimeout(done, 600); }), people = createPeopleDoor(surfaces, renderer, afterFirst, isPhone(window)), wild = createWildDoor(surfaces, afterFirst), ready = group => renderer.prepare(group), materials = trackMaterials(surfaces, scenery, people, ready);
   afterFirst.then(() => smoke.paint());
   let rope, car, camped = 0, shown, feet = feetOf(), track, hills, river, lamps = 0, place, photographed, weatherNow = {}, wet = false, inside = false, ago = 0, gone = 0; // gone: units driven, for the streaks of speed
   renderer.early = (gl, camera, width, height) => { hollows.prepare(gl, camera); cover.prepare(gl, camera, renderer.scene.children.filter(o => o.isGroup && o !== track.group && o !== river?.group), !inside && smoke.count > 0, width, height); };
   canvas.addEventListener('webglcontextlost', surfaces.photos.lost);
-  const small = isPhone(window), passenger = createPassenger(kinds, afterFirst, { small }), standing = createStanding(kinds, { small }), steering = createSteeringWheel();
-  afterFirst.then(() => cockpit.seat({ small }));
+  const wanted = { small: isPhone(window), ready }, passenger = createPassenger(kinds, afterFirst, wanted), standing = createStanding(kinds, wanted), steering = createSteeringWheel();
+  afterFirst.then(() => cockpit.seat(wanted));
   renderer.scene.add(marks.mesh, leaves.mesh, hollows.mesh, ...earth.meshes, smoke.shade, smoke.mesh, life.mesh, guide.mesh);
   let tall, room, outside, zonePaint; // tall: height of the car. room: the shop, while the car stands in it. outside: { sky, env, wet } of the track
   /** The light on the car. */
@@ -147,6 +147,8 @@ export function createStage(canvas, scenery) {
       const { group, done } = rehearsal(model, kinds);
       try { await renderer.prepare(group); } finally { done(); }
     },
+    /** Makes the shaders of a room, and of the car in it, while the car still stands on its track. Resolves to the room. */
+    async furnish(next) { await renderer.furnish(next.scene, car.group); return next; },
     /** Puts the car into a room, from shop/room.js, or with nothing back onto its track. */
     stand(next) {
       if (next === room) return;

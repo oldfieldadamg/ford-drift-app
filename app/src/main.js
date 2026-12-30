@@ -18,6 +18,8 @@ import { secondFinger } from './input/second-finger.js';
 import { createTouch } from './input/touch.js';
 import { fillShelves } from './physics/parts.js';
 import { createSim } from './physics/sim.js';
+import { pace } from './core/pieces.js';
+import { grain } from './world/grain.js';
 import { newHome, newTypes, opening, pickOf, placeFor, remember, sideOf, trackAfter, typeName, withTrack } from './core/sides.js';
 import { cameraKey, nextCamera, savedCamera } from './render/camera.js';
 import { blendPose, readPose } from './render/pose.js';
@@ -70,12 +72,13 @@ async function start() {
   newTypes(file.data); newHome(file.data);
   const choice = opening(location.search, file.data, own), direct = namesRun(location.search); // direct: straight into the run that the page address names
   onBytes(share => loading.step(0.5 + share * 0.35, 'Loading the car'));
+  setTimeout(grain, 50); // it is needed next, and the page only waits for its files meanwhile
   const [scenery, files, shipped, firstCar] = await Promise.all([loadScenery(), direct ? loadFor(choice, file.data).catch(e => { console.info(e); choice.track = 'skid'; choice.mode = 'drift'; choice.practice = true; return loadTrack('skid'); }) : loadTrack(PARKED), loadSettings(), loadCar(choice.car, Object.hasOwn(own, choice.car), file.data?.lookBy?.[choice.car]?.livery).catch(e => { if (choice.car === 'mustang') throw e; console.info(e); }), fillShelves(file.data)]);
   await loading.step(0.88, 'Building the garage');
   const stage = createStage(document.querySelector('canvas'), scenery), cars = createCars(stage, shipped, saved, id => sim.save.lookBy?.[id]?.livery), { renderer, ground } = stage, rivals = createRivals(renderer.scene, own, renderer.warm, stage.insideOf);
   const tilt = createTilt(window, isIOS(window)), touch = createTouch(at('touch'), tilt, does), rate = createFrameRate(at('fps'), () => sim.save.opts.fps, new URLSearchParams(location.search).has('fps'));
   const lent = { car: file.data?.car, track: file.data?.track, wx: file.data?.wx, gm: { mode: file.data?.gm?.mode, tandem: file.data?.gm?.tandem, practice: file.data?.gm?.practice } }; // the page address may change these, but not in the save
-  let sim, run, camera, sharp, drawn = '', free = direct, picking = 0; // run: the choice that is being driven.
+  let sim, run, camera, sharp, drawn = '', free = direct, picking = 0, coming, warmed = false, covered = 0; // coming: a run that is being loaded. warmed: the shaders of the menu's pictures are there. covered: pictures drawn behind the start screen, for what else the first ones need. run: the choice that is being driven.
   let before, after, unsaved = false, warned = false, behind = false, paused = true, ended, noTilt = false, tiltCheck, gone = false;
   const sounds = createSounds({ sim: () => sim, place: () => (menu.open ? 'menu' : replay.open || bookends.now === 'before' ? 'play' : sim.mode === 'over' ? 'over' : paused ? 'pause' : 'play'), shipped: songFiles, hud, changed: () => { unsaved = true; }, redraw: () => { if (menu.open) menu.redraw(); } });
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches; // the player's device asks for less motion
@@ -106,7 +109,8 @@ async function start() {
   stage.onMirror = light;
 
   /** Loads a car and a track and starts a run. If anything fails, everything is still as it was. */
-  async function open(want, files) {
+  const open = (...a) => { const mine = coming = {}; pace.hurry = true; return build(...a).finally(() => { if (coming === mine) { coming = undefined; pace.hurry = false; } }); };
+  async function build(want, files) {
     paused = true;
     bookends.close();
     panel.show({ title: 'Loading' }); // under the loading screen; it holds back the keys
@@ -124,7 +128,8 @@ async function start() {
     if (!want.draft) Object.assign(choice, want);
     drawn = trackLook(save.opts);
     light(stage.setTrack(sim, want.track, want.weather, data.world));
-    renderer.warm();
+    await renderer.warm(share => loading.step(0.85 + share * 0.14)); // one shader after the other, behind the loading screen
+    warmed = true;
     begin();
     if (!want.draft && !free) bookends.before();
   }
@@ -393,6 +398,7 @@ async function start() {
   } else {
     onPad();
     toMenu('home');
+    renderer.warm().catch(e => console.info(e)).then(() => { warmed = true; }); // behind the start screen, one shader after the other
   }
 
   const { keys, pad } = createNavigation({ replay, bookends, menu, menuBox: at('menu'), builder: building.builder, builderBox: at('builder'), panel, panelBox: at('shade'), live, liveBox: at('live'), does, truck: () => sim.hasLow, curve: () => sim.save.opts.padCurve ?? 1.3, onUse: controller.used, onLost: controller.lost, always: { mute: sounds.keys.mute, music: sounds.keys.music, song: sounds.keys.song } });
@@ -440,8 +446,8 @@ async function start() {
     hud.follow(stage.spot(), dt);
     loading.done();
   }
-  let covered = 0; // pictures drawn behind the start screen: nobody sees them, but the first one gets the shaders ready
   function drawMenu(dt) {
+    if (!warmed) { loading.done(); return; }
     if (menu.home) { if (covered > 1) { menu.ready(); return; } covered += 1; }
     if (shopping.draw(crafting.size || sim.garage.car, dt)) { loading.done(); return; }
     const standing = stage.settle(sim, readPose(sim.state)), size = { width: screen.clientWidth, height: screen.clientHeight }, view = showroom.view(standing, crafting.size || sim.garage.car, size, dt);
@@ -454,6 +460,7 @@ async function start() {
     requestAnimationFrame(frame); // first, so one bad frame never stops the game
     const seconds = Math.max(0, (now - (last ?? now)) / 1000);
     last = now;
+    if (coming) return; // nobody sees it, and a picture would make all its shaders at once
     rate.show(!menu.open && !replay.open && !building.builder.open);
     pad.poll(); // also while paused, for the START button
     if (replay.open) { replay.frame(Math.min(seconds, 0.05)); flush(); return; }

@@ -1,6 +1,7 @@
 // The people beside a track, all in one draw. They move by themselves on the graphics card (shader.js); here is who is drawn in how much detail, what they wear and hold, and when a marshal waves the flag.
 import { BatchedMesh, BufferAttribute, BufferGeometry, DataArrayTexture, DataTexture, FloatType, Group, LinearFilter, LinearMipmapLinearFilter, Matrix4, NearestFilter, NoColorSpace, RGBAFormat, Sphere, Texture, Vector3, Vector4 } from 'three';
 import { bytes } from '../core/load.js';
+import { inPieces } from '../core/pieces.js';
 import { METRE } from '../world/build/people.js';
 import { createCards, takePictures } from './cards.js';
 import { LEVELS, MOST, alike, detail, fewer } from './detail.js';
@@ -74,15 +75,20 @@ export async function createCrowds(surfaces, renderer, phone) {
       mesh.frustumCulled = false; // it checks person by person
       mesh.receiveShadow = true;
       mesh.renderOrder = -1; // before smoke and glass, which everybody else that is seen through belongs to
-      const ids = new Map(shapes.map(g => [g, mesh.addGeometry(g)])), m = new Matrix4(), of = new Map(list.map(p => [p, { p, d: 0, level: LEVELS.length, things: [] }]));
-      things.forEach((t, i) => {
+      const ids = new Map(), m = new Matrix4(), of = new Map(list.map(p => [p, { p, d: 0, level: LEVELS.length, things: [] }]));
+      const stand = (t, i) => {
         const { p } = t, size = p.size * METRE, like = likes.indexOf(meta.people[p.who].like);
         mesh.addInstance(ids.get(t.levels.find(Boolean)));
         mesh.setMatrixAt(i, m.makeRotationY(t.slope ? 0 : p.yaw).scale({ x: size, y: size, z: size }).setPosition(p.x, p.y, p.z));
         mesh.setVisibleAt(i, false);
         data.set([p.phase, p.keen, 1, p.yaw, groups.indexOf(p.does), groups.indexOf(p.excited), like, t.held || 0, t.layer, p.job ? 1 : 0, 0.5 * (p.phase * 13 % 1), p.brolly ? groups.indexOf(p.seated ? 'sitbrolly' : 'brolly') + 1 : 0, ...(t.dye || [0, 0, 0, 0]), ...(t.legs || [0, 0, 0, 0]), ...(t.flag || [0, 0]), ...(t.slope || [0, 0])], i * SIX * 4);
         of.get(p).things.push({ i, ids: t.levels.map(g => (g ? ids.get(g) : -1)), shade: !!t.slope });
-      });
+      };
+      await inPieces(function* () { // thousands of people, a few with each picture of the game
+        for (const g of shapes) { ids.set(g, mesh.addGeometry(g)); yield; }
+        for (const [i, t] of things.entries()) { stand(t, i); if (i % 16 === 15) yield; }
+      }());
+      if (over()) { mesh.dispose(); material.dispose(); picture.dispose(); return undefined; }
       own.uWho.value = table(data, ACROSS * SIX, rows);
       for (let k = 0; k < pictures.length; k++) { // one after the other, so that no picture of the game has to wait for all
         picture.generateMipmaps = true;
