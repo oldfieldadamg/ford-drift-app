@@ -66,18 +66,18 @@ export function steer(T, b, dt, cars, { off, vf }) {
   return most;
 }
 
-/** The speed to stay under at each point of the line, braking in time for all that is ahead. side(v): most sideways acceleration at a speed. brake: units/s2, shared with cornering. */
-export function lineSpeeds(T, { side, brake, top }) {
+/** The speed to stay under at each point of the line, braking in time for all that is ahead. side(v): most sideways acceleration at a speed. still: the same without downforce. brake: units/s2, shared with cornering. */
+export function lineSpeeds(T, { side, still, brake, top }) {
   const { ds, kap } = lineShape(T), ground = lineGround(T), n = ds.length, speed = new Float32Array(n);
   for (let i = 0; i < n; i++) {
-    const k = Math.abs(kap[i]), limit = ground ? v => ground.side(i, v, side(v)) : side;
+    const k = Math.abs(kap[i]), limit = ground ? v => ground.side(i, v, side(v), still) : side;
     let low = 20, high = top;
     if (top * top * k <= limit(top)) low = top;
     else for (let q = 0; q < 16; q++) { const v = (low + high) / 2; if (v * v * k <= limit(v)) low = v; else high = v; }
     speed[i] = low;
   }
   for (let round = 0; round < (T.open ? 1 : 2); round++) for (let i = n - (T.open ? 2 : 1); i >= 0; i--) {
-    const v = speed[v27Idx(T, i + 1)], used = Math.min(1, v * v * Math.abs(kap[i]) / (ground ? ground.side(i, v, side(v)) : side(v)));
+    const v = speed[v27Idx(T, i + 1)], used = Math.min(1, v * v * Math.abs(kap[i]) / (ground ? ground.side(i, v, side(v), still) : side(v)));
     speed[i] = Math.min(speed[i], Math.sqrt(v * v + 2 * (brake * Math.sqrt(Math.max(0.05, 1 - used * used)) + (ground ? Math.max(ground.fall[i], -0.5 * brake) : 0)) * ds[i]));
   }
   return speed;

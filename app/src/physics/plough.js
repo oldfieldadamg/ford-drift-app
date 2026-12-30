@@ -8,6 +8,7 @@ const STEEPEST = 0.8, PLANES = 32; // radians: the planes along which the earth 
 const FACE = 2 / 3, SQUARE = 8 / 15; // a round tyre is only so deep in the middle: the part of its side that is in the ground has two thirds of the box around it, and depth x depth is 8/15 of the deepest on average
 const MOVES = 0.5; // m/s sideways: slower than this nothing piles up
 const SLIPS = [0.3, 0.9]; // metres: how far the earth goes along with a tyre before it has slipped around its ends, with no force on it and what is added at the most
+const HOP = 0.2; // seconds: the earth of the wave is as fast as the tyre and slides on by itself when the tyre hops: slowed by its friction (tan 28 degrees x g) it is 10 cm behind after this long. Then it lies still
 const TIPS = 0.5; // of the truck's weight, on one tyre: two of them and the grip tip it over
 const STANDS = 0.6; // rise over run of the front of the wave: 31 degrees, as all heaps
 
@@ -36,8 +37,10 @@ export function wallOf(soil, r, deep, heap = 0, v = 0, falls = 0) {
 export function lift(map, own) { if (own.wave?.cells.length) map.lift(own.wave.cells); }
 
 /** w: the wheel, as in soilStep(). across: m/s it slides, to its left on the map. Returns how the tyre's own earth is to be shared out: { side, share }, or undefined. */
-export function sideways(own, w, across, v) {
+export function sideways(own, w, across, v, dt = 0) {
   const way = Math.sign(across), wave = own.wave ||= { cells: [], amount: 0, way: 0, high: 0 };
+  wave.air = w.touches ? 0 : (wave.air || 0) + dt;
+  if (!w.touches && wave.amount && wave.air < HOP && way === wave.way && Math.abs(across) >= MOVES) return { way, share: 1, amount: 0 };
   if (!w.touches || Math.abs(across) < MOVES || way !== wave.way && wave.amount) { wave.left = true; if (!w.touches || Math.abs(across) < MOVES) return undefined; }
   wave.next = way;
   return { way, share: Math.min(1, Math.abs(across) / v), amount: 0 };
