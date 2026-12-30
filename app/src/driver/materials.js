@@ -44,7 +44,7 @@ export function clothFor(kinds, name, { rough = [0.86, 0.8, 0.8, 0.9], nap = 0.6
     PLACE(shader);
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying float vHigh;').replace('#include <skinning_vertex>', '#include <skinning_vertex>\nvHigh = transformed.y;');
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>${SHARES}\nuniform sampler2D uRelief; uniform vec4 uRough; uniform float uNap, uCabin; varying float vHigh; vec3 relief;`)
-      .replace('#include <color_fragment>', '#include <color_fragment>\nshares = sharesAt(vPlace); relief = texture2D(uRelief, vPlace).rgb;\ndiffuseColor.rgb = shares.x * uColors[0] + shares.y * uColors[1] + shares.z * uColors[2] + shares.w * vec3(0.0085, 0.0085, 0.01);')
+      .replace('#include <color_fragment>', '#include <color_fragment>\nshares = sharesAt(vPlace); relief = texture2D(uRelief, vPlace).rgb;\ndiffuseColor.rgb = shares.x * uColors[0] + shares.y * uColors[1] + shares.z * uColors[2] + shares.w * vec3(0.0085, 0.0085, 0.01);\ndiffuseColor.rgb /= 1.0 + 0.55 * dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)); // no cloth is as white as paint')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = dot(shares, uRough);')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>${RELIEF('1.15')}`)
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>

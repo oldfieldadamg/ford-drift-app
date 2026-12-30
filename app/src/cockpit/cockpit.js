@@ -156,7 +156,11 @@ export function createCockpit(scene, canvas, files) {
     (q.open ? now.wheel : frame).add(digits.mesh);
   }
   /** The driver's own arms at this wheel. They come a moment later, or never without a connection. */
-  let driver, seated;
+  let driver, seated, wanted, coming;
+  function fetchDriver() {
+    if (!wanted || coming) return;
+    coming = bringDriver(kinds, { ...wanted, view: 'seat' }).then(made => { driver = made; seatDriver(); }).catch(e => { coming = undefined; console.info('No driver', e); });
+  }
   function seatDriver() {
     seated = undefined;
     if (!driver || !now?.steer) return;
@@ -240,7 +244,7 @@ export function createCockpit(scene, canvas, files) {
       now = { model, q, own: !!inside, open: q.open, eye: inside ? inside.eye : [q.ex, q.ey, q.ez], anchor: inside ? inside.anchor : q.anchor };
       if (cabin) detailed(cabin, model.id); else if (made) { now.drawn = materialsFor(model, kinds); drawn(model, made, car.id); } else if (inside) own(model, inside, car.id); else general(q, shapes, car.id);
       if (!q.open && !cabin) hangDice(shapes); // they would hide a real car's screens
-      seatDriver();
+      seatDriver(); fetchDriver();
       if (looks) kinds.dress({ ...looks, body: model.meta.parts.find(p => p.name === 'body'), size: model.meta.dims, lined: model.meta.lined });
       return now;
     },
@@ -268,8 +272,8 @@ export function createCockpit(scene, canvas, files) {
       if (!mirrors) for (const m of now.mirrors || []) m.glass.visible = false;
       return { far: now.own ? 2000 : 400, shaded: now.drawn?.casters && new Vector3(2.2, 6.6, 0).applyMatrix4(frame.matrix).toArray(), mirror: mirrors && now.mirrors ? mirror(view, aspect) : undefined };
     },
-    /** Puts the driver behind every wheel from now on. options: see driver/figure.js. */
-    async seat(options) { driver = await bringDriver(kinds, { ...options, view: 'seat' }); seatDriver(); return driver.figure; },
+    /** From now on a driver holds every wheel, fetched when somebody first looks out of a cockpit. options: see driver/figure.js. */
+    seat(options) { wanted = options; if (now) fetchDriver(); },
     get now() { return now; }, // for the checks
     get driver() { return seated; },
   };

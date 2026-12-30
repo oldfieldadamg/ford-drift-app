@@ -53,7 +53,7 @@ export function createStage(canvas, scenery) {
   renderer.early = (gl, camera, width, height) => { hollows.prepare(gl, camera); cover.prepare(gl, camera, renderer.scene.children.filter(o => o.isGroup && o !== track.group && o !== river?.group), !inside && smoke.count > 0, width, height); };
   canvas.addEventListener('webglcontextlost', surfaces.photos.lost);
   const small = isPhone(window), passenger = createPassenger(kinds, afterFirst, { small }), standing = createStanding(kinds, { small });
-  afterFirst.then(() => cockpit.seat({ small })).catch(e => console.info('No driver', e));
+  afterFirst.then(() => cockpit.seat({ small }));
   renderer.scene.add(marks.mesh, leaves.mesh, hollows.mesh, ...earth.meshes, smoke.mesh, life.mesh, guide.mesh);
   let tall, room, outside; // tall: height of the car. room: the shop, while the car stands in it. outside: { sky, env, wet } of the track
   /** The light on the car. */

@@ -50,15 +50,23 @@ def ends(heads, matrices):
     return [((m @ [*heads[i], 1])[:3], (m @ [*heads[i + 1], 1])[:3]) for i, m in enumerate(matrices)]
 
 
-def away(a, b, c, u):
-    """Smallest distance of the piece a to b from the line through c along u."""
-    a, b = (p - c - u * ((p - c) @ u) for p in (a, b))
+RING = .172  # m, half a steering wheel
+
+
+def arc(c, u, hub):
+    """The middle of the rim beside the hand, a piece of the steering wheel's circle: points from 9 cm below the hand to 14 cm above."""
+    s = np.arange(-.09, .1401, .005)[:, None] / RING
+    return c + u * RING * np.sin(s) + hub * RING * (1 - np.cos(s))
+
+
+def away(a, b, line):
+    """Smallest distance of the piece a to b from that line."""
     d = b - a
-    t = np.clip(-(a @ d) / max(d @ d, 1e-12), 0, 1)
-    return np.linalg.norm(a + d * t)
+    t = np.clip((line - a) @ d / max(d @ d, 1e-12), 0, 1)
+    return np.min(np.linalg.norm(a + d * t[:, None] - line, axis=1))
 
 
-THICK = [[.0125, .0112, .0095], [.0112, .0100, .0080], [.0112, .0100, .0080], [.0106, .0094, .0077], [.0098, .0080, .0066]]  # m, half a finger with its glove, from the middle of the bone to the inside
+THICK = [[.0125, .0115, .0112], [.0112, .0100, .0080], [.0112, .0100, .0080], [.0106, .0094, .0077], [.0098, .0080, .0066]]  # m, half a finger with its glove, from the middle of the bone to the inside
 LIMIT = np.radians([[50, 60, 75], [88, 105, 70], [88, 105, 70], [90, 105, 70], [92, 105, 70]])
 ASIDE = np.radians([0, 1, 8, 15, 21])  # the fingers of the bare body stand apart
 
@@ -68,6 +76,11 @@ def grip(joints, radius, side='l'):
     o, H, fingers = hand(joints, side)
     u = unit(np.array([.3, .1, .95])) @ H
     c = o + np.array([.105, -.0165 - radius, -.014]) @ H
+    face = np.array([-.92, -.3, 0]) @ H
+    face = unit(face - u * (face @ u))  # the side of the rim that looks at the driver
+    hub = np.cross(face, u)
+    if hub @ H[1] > 0: hub = -hub  # the wheel's middle lies on the side of the palm
+    line = arc(c, u, hub)
     out = {}
     for k in range(1, 5):
         heads, axes = fingers[k]
@@ -77,25 +90,24 @@ def grip(joints, radius, side='l'):
                 if b > LIMIT[k][i]: break
                 bends[i] = b
                 a, e = ends(heads, finger(heads, axes, bends, ASIDE[k]))[i]
-                if away(a + (e - a) * .4, e, c, u) <= radius + THICK[k][i] - (.0025 if k > 2 else 0): break
+                if away(a + (e - a) * .4, e, line) <= radius + THICK[k][i] - (.0025 if k > 2 else 0): break
             if i == 2: bends[2] = min(bends[2], .75 * bends[1] + .1)
         out[k] = (bends, ASIDE[k], 0.)
     heads, axes = fingers[0]
 
-    face = np.array([-.92, -.3, 0]) @ H
-    face = unit(face - u * (face @ u))  # the side of the rim that looks at the driver: there the thumb lies, across and along
-    rest = c + u * .07 + face * (radius + THICK[0][2])
-    lie = unit(np.array([.1, -.55, .8]) @ H)
+    k = np.argmin(np.abs(np.arange(-.09, .1401, .005) - .072))
+    rest = line[k] + unit(face - hub * .3) * (radius + THICK[0][2])  # the thumb lies along the side that looks at the driver, and goes with the curve of the wheel
+    lie = unit(line[k + 2] - line[k - 2])
 
     def cost(v):
         m = finger(heads, axes, v[:3], v[3], v[4])
         e, r, total = ends(heads, m), radius, 0
         for i in range(3):
-            total += 4e4 * max(0, r + THICK[0][i] - away(*(e[i] if i else (e[i][0] * .5 + e[i][1] * .5, e[i][1])), c, u)) ** 2
+            total += 4e4 * max(0, r + THICK[0][i] - away(*(e[i] if i else (e[i][0] * .5 + e[i][1] * .5, e[i][1])), line)) ** 2
         mid = (e[2][0] + e[2][1] * 2) / 3
         total += 600 * np.sum((mid - rest) ** 2)
-        total += .6 * (1 - m[2][:3, :3] @ axes[2][1] @ face) + .5 * (1 - unit(e[2][1] - e[2][0]) @ lie)
-        return total + .05 * (v[0] - .1) ** 2 + .05 * (v[1] - .35) ** 2 + .06 * (v[2] - .4) ** 2 + .12 * v[3] ** 2 + .2 * v[4] ** 2
+        total += .6 * (1 - m[2][:3, :3] @ axes[2][1] @ face) + 1.2 * (1 - unit(e[2][1] - e[2][0]) @ lie)
+        return total + .05 * (v[0] - .1) ** 2 + .05 * (v[1] - .35) ** 2 + .06 * (v[2] - .15) ** 2 + .12 * v[3] ** 2 + .2 * v[4] ** 2
 
     best = min((minimize(cost, [a, .3, .3, b, 0], bounds=[(-.7, .8), (0, .9), (-.2, 1.2), (-.7, .7), (-.5, .5)]) for a in (0, .4) for b in (-.3, 0, .3)), key=lambda r: r.fun).x
     out[0] = (list(best[:3]), best[3], best[4])

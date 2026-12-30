@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
+import { gunzipSync } from 'node:zlib';
 import { BoxGeometry, Group, Matrix4, Mesh, TorusGeometry, Vector3 } from 'three';
 import { CARS } from '../src/core/choose.js';
 import { cleanSave } from '../src/core/clean-save.js';
@@ -11,9 +12,9 @@ import { COLORS, HELMETS, START, SUITS, VISORS, outfit } from '../src/driver/loo
 import { carMaterials } from '../src/render/materials.js';
 
 const at = f => new URL(`../data/driver/${f}`, import.meta.url), json = f => JSON.parse(fs.readFileSync(at(f), 'utf8'));
-const meta = json('driver.json'), raw = fs.readFileSync(at('driver.bin')), seats = json('seats.json');
-const packed = raw[0] === 0x1f && raw[1] === 0x8b ? (await import('node:zlib')).gunzipSync(raw) : raw;
-const file = { meta, buffer: packed.buffer.slice(packed.byteOffset, packed.byteOffset + packed.length) }, kinds = carMaterials(null);
+const meta = json('driver.json'), seats = json('seats.json'), kinds = carMaterials(null);
+const unpacked = f => { const b = gunzipSync(fs.readFileSync(at(f))); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); };
+const file = { meta, near: unpacked('driver-near.bin'), far: unpacked('driver.bin') };
 const TURN = Math.PI * 2;
 
 /** How a hand stands to its rim: far, from the middle of the grip to the rim's middle; bend, of the wrist in degrees; elbow, how far the arm is stretched (1: straight). */
@@ -114,7 +115,10 @@ test('every design has its picture, and what a driver costs stays small', () => 
   const size = f => fs.statSync(at(f)).size;
   for (const [id] of HELMETS) assert.ok(size(`helmet-${id}.webp`) < 50e3, id);
   for (const [id] of SUITS) assert.ok(size(`suit-${id}.webp`) < 130e3, id);
-  assert.ok(size('driver.bin') + size('driver.json') < 780e3);
+  assert.ok(size('driver-near.bin') < 700e3);
+  // what every player gets after the first picture, for the driver behind the windows
+  const all = ['driver.bin', 'driver.json', 'seat-relief-small.webp', 'glove-relief-small.webp', 'glove.webp', 'suit-stripes.webp', 'helmet-stripes.webp', 'helmet-surface.webp'].reduce((n, f) => n + size(f), 0);
+  assert.ok(all < 0.7e6, `${(all / 1e6).toFixed(2)} MB`);
   assert.equal(new Set(COLORS.map(c => c[1])).size, COLORS.length);
   assert.equal(new Set(VISORS.map(v => v[2])).size, VISORS.length, 'the garage finds a visor by its glass');
   const count = view => { let n = 0, draws = 0; createFigure(file, kinds, { view }).group.traverse(m => { if (m.geometry) { const g = m.geometry; n += Math.min((g.index || g.attributes.position).count, g.drawRange.count) / 3; draws++; } }); return { n, draws }; };

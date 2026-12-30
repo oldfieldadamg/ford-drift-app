@@ -17,9 +17,10 @@ const AROUND = new Sphere(new Vector3(2, 6, 0), 14);
 const UP_FRONT = [{ side: 'L', at: [4.1, -1.2, -1.7], along: [0.1, 0.5, 0.85], back: [1, 0.1, -0.15], bend: [0, 0.1, 0.15, 0.2, 0.25] }, { side: 'R', at: [3, -2.6, 1.8], along: [0.15, 0.2, -1], back: [1, 0.25, 0.1], bend: [0.1, 0.35, 0.4, 0.45, 0.5] }];
 const made = new WeakMap(); // the file's shapes are made once for every driver on the screen
 /** One of the file's shapes. mirrored: for the right side. arms: the bones of the arms, whose triangles come first then (userData.arms: how many corners). */
-function shapeOf({ meta, buffer }, at, { mirrored, arms } = {}) {
+function shapeOf({ meta, near, far }, at, { mirrored, arms } = {}) {
+  const buffer = at.near ? near : far;
   let all = made.get(meta); if (!all) made.set(meta, all = new Map());
-  const key = `${at.pos} ${!!mirrored} ${!!arms}`;
+  const key = `${at.near} ${at.pos} ${!!mirrored} ${!!arms}`;
   if (all.has(key)) return all.get(key);
   const g = new BufferGeometry(), from = new Int16Array(buffer, at.pos, at.v * 3), pos = new Float32Array(at.v * 3), nor = new Int8Array(buffer.slice(at.nor, at.nor + at.v * 3)), idx = new Uint16Array(buffer.slice(at.idx, at.idx + at.t * 6));
   for (let i = 0; i < pos.length; i++) pos[i] = from[i] * at.sc + at.c[i % 3];
@@ -67,7 +68,8 @@ export function createFigure(file, kinds, { view = 'car', small } = {}) {
     const m = new SkinnedMesh(shape, material), inverses = from.bind.map(n => { const b = bindOf(n); if (mirrored) b.premultiply(FLIP).multiply(FLIP); return b.invert(); });
     m.bindMode = 'detached';
     m.bind(new Skeleton(list.map(i => bones[i]), inverses), new Matrix4());
-    m.frustumCulled = false; m.castShadow = m.receiveShadow = true;
+    m.frustumCulled = false; m.receiveShadow = true;
+    m.castShadow = view !== 'seat' || part === 'seat'; // the driver's own gloves are 10,000 triangles, and their shadow lies under them
     m.boundingSphere = AROUND; // otherwise three.js would work it out from every point
     group.add(m);
     return m;
@@ -123,10 +125,10 @@ export function createFigure(file, kinds, { view = 'car', small } = {}) {
     group, body, hands, where,
     /** The outfit, see look.js. Resolves when its pictures are there; until the first one is, nobody is shown. */
     async dress(look) {
-      const mine = ++wearing, o = outfit(look), half = small ? 1024 : 2048;
-      const [suit, suitRelief, glove, gloveRelief, shoe, shoeRelief, shell, fine] = await Promise.all([paint(`suit-${o.suit.design}`), relief(suitName, half), paint('glove'), relief('glove', small && view !== 'seat' ? 512 : 1024), paint('shoe'), relief('shoe', 512), helmet && paint(`helmet-${o.helmet.design}`), helmet && surface()]);
+      const mine = ++wearing, o = outfit(look), less = small || view === 'car', shoes = view !== 'car';
+      const [suit, suitRelief, glove, gloveRelief, shoe, shoeRelief, shell, fine] = await Promise.all([paint(`suit-${o.suit.design}`), relief(suitName, less ? 1024 : 2048), paint('glove'), relief('glove', view === 'car' ? 512 : 1024), shoes && paint('shoe'), shoes && relief('shoe', 512), helmet && paint(`helmet-${o.helmet.design}`), helmet && surface()]);
       if (mine !== wearing) return;
-      for (const [part, p, r] of [['suit', suit, suitRelief], ['gloves', glove, gloveRelief], ['shoes', shoe, shoeRelief]]) { const u = cloth[part].userData; u.dye(o[part].colors); u.paint(p); u.relief(r); }
+      for (const [part, p, r] of [['suit', suit, suitRelief], ['gloves', glove, gloveRelief], shoes && ['shoes', shoe, shoeRelief]].filter(Boolean)) { const u = cloth[part].userData; u.dye(o[part].colors); u.paint(p); u.relief(r); }
       if (helmet) { helmet.dress(o.helmet.colors, VISORS.find(x => x[0] === o.helmet.visor)); helmet.paint(shell); helmet.surface(fine); }
       group.visible = true;
     },

@@ -1,4 +1,4 @@
-// What the driver wears: designs, colors and the outfit a new player starts with. The save holds it as `driver` (core/clean-save.js).
+// What the driver wears: designs, colors and the outfit a new player starts with. The save holds it as `outfit` (core/clean-save.js).
 /** [id, name]. A design knows three colors, in this order. */
 export const HELMETS = [['stripes', 'Center stripes'], ['plain', 'Plain'], ['halo', 'Halo'], ['ring', 'Retro ring'], ['split', 'Half and half'], ['wings', 'Swept wings'], ['arrow', 'Pinstripe arrow'], ['checker', 'Checker fade'], ['shards', 'Shards'], ['carbon', 'Carbon crown']];
 export const SUITS = [['stripes', 'Side stripes'], ['plain', 'Plain'], ['yoke', 'Shoulders'], ['sash', 'Sash'], ['blocks', 'Two-tone'], ['chevron', 'Chevron']];
@@ -13,7 +13,7 @@ export const PARTS = ['helmet', 'suit', 'gloves', 'shoes'];
 export const START = Object.freeze({
   helmet: { design: 'stripes', visor: 'smoke', colors: ['#f2f2f0', '#c8161d', '#15171c'] },
   suit: { design: 'stripes', colors: ['#1a1d24', '#c8161d', '#f2f2f0'] },
-  gloves: { colors: ['#1a1d24', '#c8161d', '#f2f2f0'] },
+  gloves: { colors: ['#f2f2f0', '#c8161d', '#15171c'] }, // light, so that the fingers show in a dark cabin
   shoes: { colors: ['#1a1d24', '#c8161d', '#f2f2f0'] },
 });
 

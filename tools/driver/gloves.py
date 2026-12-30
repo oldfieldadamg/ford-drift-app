@@ -203,7 +203,7 @@ def draw(b, points, bare, quads, w, arm):
     hem = S.band(arm, end - 7, end + 9, .5)
     h += hem * (1.1 * np.sqrt(np.clip(1 - ((arm - end + 3) / 4.6) ** 2, .15, 1)))
     two = np.maximum(two, hem)
-    seam(arm - (end - 10), S.ramp(arm, end - 20, end - 18), dip=.1, stitch=.01, both=True, thread='two')
+    seam(arm - (end - 10), S.ramp(arm, end - 20, end - 18), dip=.1, stitch=.01, both=True, thread=None)
     lx, lz = arm - 62, around + 2
     label = S.band(np.abs(lx), -1, 13, .5) * S.band(np.abs(lz), -1, 24, .5) * (back > 0)
     h += label * .7 - S.band(np.maximum(np.abs(lx) - 13, np.abs(lz) - 24), 0, 1.4, .5) * (back > 0) * .3

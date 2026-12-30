@@ -92,6 +92,8 @@ async function sizes({ newPage, origin, check, shots }) {
     for (const id of ['te37', 'bbsrs']) { await page.click(press(`wStyle-${id}`)); await page.waitForSelector(press('realSize'), WAIT); await look(id); }
     const [size, off] = await page.evaluate(([list, offset]) => { const s = document.querySelector(list); s.selectedIndex = s.options.length - 1; s.dispatchEvent(new Event('change')); return [s.value, document.querySelector(offset).value]; }, [press('realSize'), press('wheelOffset')]);
     if (size.split(' ')[2] !== off) bad.push(`the size ${size} gives offset ${off}`);
+    await go('part-driver');
+    for (const p of ['helmet', 'suit', 'gloves', 'shoes']) { await page.click(press(`piece-${p}`)); await look(`driver-${p}`); }
     await go('page-shop');
     await page.waitForSelector(press('part-engine'), WAIT);
     for (const g of ['engine', 'drive', 'body', 'tyres', 'brakes', 'weight']) { await go(`part-${g}`); await look(`shop-${g}`); }

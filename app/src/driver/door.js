@@ -1,5 +1,5 @@
 // Brings the driver into the pictures: fetches model and code after the first picture, so that the game starts as quickly as without.
-let outfit, code; // what the player wears, and the code and model once somebody asked for them
+let outfit, code; // what the player wears, and the code once somebody asked for it
 
 const wearing = new Set(); // every driver on the screen, dressed again when the outfit changes
 /** The player's outfit, see look.js. */
@@ -9,11 +9,11 @@ export function wear(look) {
   for (const f of wearing) f.dress(outfit).catch(e => console.info('The driver keeps the old outfit', e));
 }
 
-const load = () => (code ||= Promise.all([import('./figure.js'), import('./grip.js'), import('./files.js').then(m => m.loadModel()), import('./feet.js')]).catch(e => { code = undefined; throw e; }));
+const load = () => (code ||= Promise.all([import('./figure.js'), import('./grip.js'), import('./files.js'), import('./feet.js')]).catch(e => { code = undefined; throw e; }));
 
 /** A driver for materials like the cars': { figure, findRim, floorUnder, disc }, dressed. options: see figure.js. */
 export async function bringDriver(kinds, options) {
-  const [{ createFigure, shadeBelow }, { findRim }, file, { floorUnder }] = await load(), figure = createFigure(file, kinds, options);
+  const [{ createFigure, shadeBelow }, { findRim }, { loadModel }, { floorUnder }] = await load(), figure = createFigure(await loadModel(options.view !== 'car'), kinds, options);
   wearing.add(figure);
   const { dispose } = figure;
   figure.dispose = () => { wearing.delete(figure); dispose(); };
