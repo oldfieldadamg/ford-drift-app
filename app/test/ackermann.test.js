@@ -62,7 +62,7 @@ test('only the angle kit has the slider, and it starts parallel; without the kit
     sim.step(1 / 120, {}); assert.deepEqual(sim.state.chassis.ackermann, { share: 0, kit: true });
     sim.tuning.set('ack', 0.25); sim.step(1 / 120, {}); assert.equal(sim.state.chassis.ackermann.share, 0.25);
     sim.tuning.setAngle(false); sim.step(1 / 120, {});
-    assert.equal(slider(sim), undefined); near(sim.state.chassis.ackermann.share, sim.tuning.angle().factory, 1e-9, `${car} without the kit`); assert.ok(sim.state.chassis.ackermann.share > 0.4);
+    assert.equal(slider(sim), undefined); near(sim.state.chassis.ackermann.share, sim.tuning.ackermann, 1e-9, `${car} without the kit`); assert.ok(sim.state.chassis.ackermann.share > 0.4);
   }
   const race = game('mustang', { mode: 'ta' }); assert.equal(slider(race), undefined);
   race.tuning.setAngle(true); assert.ok(slider(race), 'the kit works in every game type');

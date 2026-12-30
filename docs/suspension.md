@@ -111,6 +111,47 @@ Pressure is open on every car. Caster and the wide camber need "Adjustable arms"
 
 **Units** (`physics/units.js`): the set-up reads metric (N/mm, Nm per degree, mm, kg), US units with the setting "Units", in SETTINGS, Game and in SETUP, Mode (Adam, Dec 30: "have it all metric with the option of switching to standard units. Psi default"). Tires stay in psi either way, or in bar with "Tire pressure". Only the text changes: tunes, parts and the driving model keep the units they have. Speed stays in mph and power in hp.
 
+## Ackermann (Dec 30)
+
+Adam: "Let's add adjustable Ackerman to the drift ankle kit package, and find out what the stock settings are they may be hard to find if impossible". `physics/ackermann.js` has the angles and what each car leaves the factory with.
+
+**What it is.** In a bend both front wheels roll round the same point, and the inner one is nearer to it. With true Ackermann it turns so much further that nothing scrubs at walking pace: cot(outer) = cot(inner) + track / wheelbase. The share is (inner - outer) / (inner - true outer), as Veneri and Massaro count it ([The effect of Ackermann steering on the performance of race cars](https://www.research.unipd.it/bitstream/11577/3334433/1/2020%20-%20The%20effect%20of%20Ackermann%20steering%20on%20the%20performance%20of%20race%20cars%20PP%20-%20MM.pdf), 2020). 0%: both turn alike (parallel). Below 0: the outer one turns further. In a slide the wheels are turned against the bend, so the "inner" one is the leading wheel, which carries the load.
+
+**How it works here.** The steering rule and the let-go wheel stay as they are and give the mean angle of both front wheels (`wheelAngle()`, `letGo()`, which gets the sum of what both tires push, as before). `each()` splits it, and each tire has its slip, its force and its camber at its own angle. There is no other effect and no number for feel. With the angle kit no wheel may turn past 65 degrees (`meanLock()`), so Ackermann costs steering angle: at 25, 50 and 100% the other wheel reaches 60, 54 and 43 degrees.
+
+**The slider** is in SETUP, Tires, only with the angle kit fitted (`docs/drift-mode.md`): -50 to 100%, 0 to start with, which drives to the last digit as before. Without the kit a car keeps its factory share, in Drift, on asphalt (`road.js`) and on dirt in high range. The other car of a tandem run is always parallel.
+
+**What the maker says**
+
+| Car | Share | Where from |
+|---|---|---|
+| Nissan Silvia S13 | 72% | **published**: 39 to 43 degrees inside, 33 outside, Nissan's service manual ([page](https://witenvy.com/dasilvia/biscuits/align.htm)); its published turning circle gives the same two angles |
+| BMW 525i E34 | 90% | estimate, from the 840i of the same years, 42.5 and 32.2 degrees ([BMW](https://workshop-manuals.com/bmw/8_series_e31/840i_m62_coupe/3_technical_data/32__steering_and_wheel_alignment/0__electronic_chassis_alignment/1_td__front_axle_wheel_alignment_e31/)), 89%, and the 7 Series E38, 43 and 33 ([BMW](https://nam3forum.com/forums/filedata/fetch?id=189016)), 91% |
+| both AE86 | 70% | estimate, from the S13 and a Datsun Sunny B310 measured at 46 and 38 degrees, 62% ([blog](https://datsunda.hatenablog.com/entry/2009/03/17/000210)) |
+| GT40, Ford GT | 40% | estimate: that is said of the Ferrari F40, and that the McLaren F1 took it over ([Verkline](https://verkline.com/blogs/guides/what-is-ackermann-steering)) |
+| F1 car | -20% | estimate: Formula 1 cars turn the outer wheel further; no figure found |
+| all Mustangs, Corvette, both 911s, Bronco, Raptor R, own cars | 50% | estimate: the middle of the 20 to 80% that Verkline names for road cars. Searched in English, German and Japanese without a figure. GM only says that the C7's front tires do not follow the same arc at large angles ([bulletin](https://static.nhtsa.gov/odi/tsbs/2017/MC-10138016-9999.pdf)) |
+
+**Real drift kits** can be set, and start at or near parallel: Synergy's kit for the Mustang S550 has 2, 6 or 10 degrees between the wheels at 70 ([DriftHQ](https://drifthq.com/products/synergy-race-development-15-25-mustang-s550-s650-quick-angle-kit)), about 8, 25 and 42%; Zegrace's AE86 knuckles 2, 4 or 8 degrees ([Zegrace](http://zegrace.com/ae86.html)); FDF's Mantis is parallel without shims, 60 and 60. Wisefab: most drivers like some of it, parallel gives the most angle, the reverse is quickest and harder to drive ([Wisefab](https://usa.wisefab.com/resources/everything-you-need-to-know-about-ackermann-in-drifting)).
+
+**Other games.** CarX Drift Racing has the slider; players set about 65 and say that more gives angle and holds speed, too much spins ([guide](https://steamcommunity.com/sharedfiles/filedetails/?id=2279777625)). No Ackermann setting was found in guides for Forza Horizon 6. Assetto Corsa has it in the files of a car, not in its menu (from memory).
+
+**What it does.** Full gas from 45 mph, 40% steering, 85% help:
+
+| Ackermann | Silvia S13: slide, speed | leading and other wheel, slip of each (1: most grip) | Mustang SC: slide, speed | leading and other wheel, slip of each |
+|---|---|---|---|---|
+| -50% | 35°, 45 mph | 27° and 30°, 0.6 and 0.4 | 36°, 53 mph | 29° and 32°, 0.6 and 0.3 |
+| 0% | 34°, 46 mph | 27° and 27°, 0.5 and 0.6 | 34°, 55 mph | 28° and 28°, 0.5 and 0.6 |
+| 25% | 33°, 46 mph | 27° and 25°, 0.5 and 0.7 | 34°, 55 mph | 28° and 27°, 0.4 and 0.7 |
+| 50% | 32°, 47 mph | 26° and 23°, 0.5 and 0.8 | 33°, 56 mph | 28° and 25°, 0.4 and 0.8 |
+| 100% | 31°, 47 mph | 25° and 20°, 0.5 and 1.0 | 31°, 57 mph | 26° and 21°, 0.4 and 1.0 |
+
+More Ackermann: the leading wheel rolls along, the other one drags, and the car slides a few degrees less for the same steering and gets a little faster. Both slip alike near -25%, as Verkline works out for a drift (1.5 to 2.7 degrees of the reverse). No car spins at any setting (`node tools/drift-bot.mjs`, `ACK=-0.5`, `0.45` and `1`, with `CS=0.799`).
+
+Outside Drift the factory share is felt where cars turn tightly: at walking pace the S13 turns up to 13% harder with full steering, at speed less than 3% changes. Veneri and Massaro find little too. Old cars without stability control are a little easier to catch after a handbrake turn: with 30% steering and full gas from 40 mph the S13 stays below 21 degrees, with parallel wheels it spun (`road.js`); with 60% it spins either way.
+
+**Our own choices.** One share at every angle: BMW's figures give 51% at 20 degrees and 89% at full lock, so the real one grows with the steering. The range of the slider. **Not in the model:** toe; the trailing wheel's part in the let-go wheel's leverage.
+
 ## Step 4: Drift and dirt (Dec 27)
 
 Drift and dirt use the four tyres of `tyres-sim.js`. Until now its two rear wheels, and its two front ones, shared one speed: a welded differential at both ends, for every car. Now each wheel has its own.
@@ -355,6 +396,7 @@ N: load on a tyre, N0: on that wheel of the standing car as it comes, x = N / N0
 | Camber | 1 + (0.329 + 0.696 (x - 1)) / (1.049 - 0.180 (x - 1)) g (1 - g / (2 x 4 degrees)), g: lean into the bend; from 8 degrees on, and leaning out, a straight line | `leaning()` | Project Chrono, above; the last bracket is our own |
 | Caster, lean of a steered wheel | side (C0 - K (1 - cos S)) + T sin S, K = 12 degrees | `steered()` | Hunter's caster paper, above, for small angles |
 | Caster, following a slide | h t / (h t + 1 - h), t = (0.33 sin T + 0.02) / the same as it comes | `follows()` | self-aligning torque, above |
+| Ackermann | cot(true outer) = cot(inner) + track / wheelbase, outer = inner - share x (inner - true outer), their mean from the steering | `each()` in `ackermann.js` | Veneri and Massaro, above |
 | Counter-steer help | wheels = (h + (1.3 - h) c) F + own steering + 0.25 s x (swing - 30 degrees a second), c = (b + 0.3 s x growth of b - 25) / 25 | `wheelAngle()` | own choice; what it stands for: "Counter-steer help in Drift" |
 | Steering speed | hands: 115 degrees a second at the front wheels; let go: J w' = Fy t - 29 Nm | `letGo()` in `let-go.js` | "When the driver lets go" |
 | Turning | Iz r' = turning moment of the four tyres, Iz = 1.05 m a b | `v46Step()`, `roadStep()` | mechanics; 1.05: "Resistance to turning" |

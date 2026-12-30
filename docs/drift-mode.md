@@ -16,6 +16,7 @@ Then all of this is so, and otherwise none of it:
 |---|---|---|
 | tires, steering and counter-steer help | `tyres-sim.js` | `road.js` |
 | most angle of the front wheels | 65 degrees | 35, or what the car's turning circle needs |
+| Ackermann, with the kit | the player's slider (SETUP, Tires), 0 to start with: both wheels turn alike | the car's own from the factory, no slider |
 | differential until the player sets one | welded | the car's own |
 | launch | on spinning drift tires | the road test's |
 | steering at speed | the whole lock | less the faster it goes |
@@ -24,7 +25,7 @@ Then all of this is so, and otherwise none of it:
 
 Score, zones, readouts, music, camera, opponents and records keep following the game type.
 
-The switch is `angle` in the tune, 1 or 0, missing until the player touches it and gone again once it says what is usual there. Off in the Drift game type only takes the 65 degrees away: the front wheels then turn as far as the car's published turning circle says (33 to 37 degrees, `factoryLock()` in `tyres.js`).
+The switch is `angle` in the tune, 1 or 0, missing until the player touches it and gone again once it says what is usual there. Off in the Drift game type only takes the 65 degrees and the slider for Ackermann away ("Ackermann" in `docs/suspension.md`): the front wheels then turn as far as the car's published turning circle says (33 to 37 degrees, `factoryLock()` in `tyres.js`).
 
 Formula cars have no Drift drive mode, so in the Drift game type they start without the kit: drift tires, but the 24 degrees of their own.
 

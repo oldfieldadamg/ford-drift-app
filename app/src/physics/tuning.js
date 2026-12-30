@@ -58,11 +58,13 @@ export function createTuning(sim) {
       return aidList(sim, car())?.map(a => ({ ...a, idle: aids ? '' : `Changes nothing in ${where}.` })) || null;
     },
     setAid(k, v) { setAid(sim, car(), k, v); retuned(sim); },
-    /** The switch "Angle kit", kept with each drive mode and tune: { on, changed: not as the tune came, counts: it does something where the car drives now or next, drift: that is the Drift game type, where only the steering angle depends on it, factory: the car's own Ackermann, a share, which it has without the kit }. */
+    /** The switch "Angle kit", kept with each drive mode and tune: { on, changed: not as the tune came, counts: it does something where the car drives now or next, drift: that is the Drift game type, where only the steering angle depends on it }. */
     angle() {
       const c = sim.mode === 'play' ? sim.G : null, was = angleIn(reference().preset?.t).angle, now = angleIn(tuneOf(sim, car().id)).angle;
-      return { on: angleOn(sim, c), changed: was !== now, counts: angleCounts(sim, c), drift: (c ? c.gm : sim.save.gm?.mode || 'drift') === 'drift', factory: setupOf(sim, car(), {}, v27DriveOf(sim, car()), { ...placeOf(sim), kit: false }).ack };
+      return { on: angleOn(sim, c), changed: was !== now, counts: angleCounts(sim, c), drift: (c ? c.gm : sim.save.gm?.mode || 'drift') === 'drift' };
     },
+    /** The car's own Ackermann, a share, which it has without the kit (ackermann.js). */
+    get ackermann() { return setupOf(sim, car(), {}, v27DriveOf(sim, car()), { ...placeOf(sim), kit: false }).ack; },
     setAngle(on) {
       const t = tuneOf(sim, car().id);
       delete t.angle;
