@@ -60,10 +60,11 @@ export function driveChase(sim, c, line, b, plan, mu, dt, me) {
   b.copyV += (hz * hz * (goal - b.copy) - 2 * hz * b.copyV) * dt; b.copy += b.copyV * dt;
   // How close: what both angles leave, now and in the next second. While both swing over they are in line, so it needs the length of the car, and it drops back before that as real drivers do.
   const side = Math.sign(me.beta) * CHASE.inside * M * clamp((Math.abs(me.beta) - 0.1) / 0.4, 0, 1), now = lineAt(line, me.s).angle;
-  let want = behind(b, near ? aside * 0.5 - side * 0.5 : -side, mine, theirs, room);
+  b.beside = near ? (b.beside ?? aside) + (aside - (b.beside ?? aside)) * Math.min(1, dt / 0.35) : undefined; // how far to the side the player is, without the wobble
+  let want = behind(b, b.beside ?? -side, mine, theirs, room);
   if (slides && near) for (const h of AHEAD) {
     const angle = clamp(h < 0.3 ? me.beta + me.betaV * h : me.beta + lineAt(line, me.s + me.v * h).angle - now, -0.8, 0.8), drops = 0.5 * CHASE.drop * ONE_G * h * h;
-    want = Math.max(want, behind(b, aside * 0.7, angle, angle, room * 0.85) - drops);
+    want = Math.max(want, behind(b, b.beside * 0.8, angle, angle, room * 0.85) - drops);
   }
   const was = b.keeps ?? want;
   b.keeps = was + clamp(want - was, -14 * dt, 40 * dt); // opens quickly, closes slowly
@@ -92,9 +93,10 @@ export function driveChase(sim, c, line, b, plan, mu, dt, me) {
   } else { b.round = 0; if (soonAir < 0.35 * M && ahead > 0) a = Math.min(a, -0.75 * ONE_G); }
   // It got past the player: it lets them by, at the edge of the road.
   if (ahead < -2 * M && !b.round) {
-    if (near) to = at(me.off > 0 ? -999 : 999, 18);
+    b.lets ||= Math.abs(aside) > 0.8 * M ? -Math.sign(aside) : me.off > 0 ? -1 : 1; // on its own side of them, or on the one with more room
+    if (near) to = at(b.lets * 999, 18);
     a = Math.min(a, (clamp(me.v * 0.8 - 20, 0, 400) - b.v) / 0.8);
-  }
+  } else b.lets = 0;
   if (ahead > 0 && ahead < 11 * M && me.v < 12 && !b.round) a = Math.min(a, (Math.max(0, e) * 0.8 - b.v) / 0.4); // behind a car that stands it stands too
   drift(b, to, quick, b.v, dt);
   const across = steer(line, b, b);
