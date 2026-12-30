@@ -91,7 +91,8 @@ test('a concrete barrier strikes sparks where the car scrapes along it, a guard 
     const r = car('haruna'), T = r.sim.track, o = T.colL.find(q => q.t === 1 && !!q.concrete === concrete && q.hx > 14 && q.hz < 2.1);
     const n = [o.s, o.c], t = [o.c, -o.s], far = k => Math.min(...T.pts.map(p => Math.hypot(p[0] - o.x - n[0] * k * 40, p[1] - o.z - n[1] * k * 40))), out = far(1) < far(-1) ? 1 : -1; // the side of the road
     Object.assign(r.c, { x: o.x + n[0] * out * (o.hz + 11), y: o.z + n[1] * out * (o.hz + 11), a: Math.atan2(t[1], t[0]), z: null, wheels: null });
-    return r.go(0.3, () => { r.c.vx = t[0] * mph / 0.22 - n[0] * out * 30; r.c.vy = t[1] * mph / 0.22 - n[1] * out * 30; }).filter(d => d.hot).map(d => (d.x - o.x) * n[0] * out + (d.y - o.z) * n[1] * out - o.hz);
+    const push = Math.min(30, mph * 6); // 6.6 mph into the wall, at walking pace no more than that pace
+    return r.go(0.3, () => { r.c.vx = t[0] * mph / 0.22 - n[0] * out * push; r.c.vy = t[1] * mph / 0.22 - n[1] * out * push; }).filter(d => d.hot).map(d => (d.x - o.x) * n[0] * out + (d.y - o.z) * n[1] * out - o.hz);
   };
   const sparks = along(true, 40);
   assert.ok(sparks.length > 10 && sparks.every(far => Math.abs(far) < 6), `${sparks.length} sparks, ${Math.min(...sparks)} to ${Math.max(...sparks)} units off the wall`);
