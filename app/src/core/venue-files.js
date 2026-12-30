@@ -7,13 +7,14 @@ const metas = import.meta.glob('../../data/scenery/*.json', { import: 'default' 
 const bins = import.meta.glob('../../data/scenery/*.bin', { import: 'default', query: '?url' });
 const pictures = import.meta.glob('../../data/scenery/*.webp', { import: 'default', query: '?url' });
 
+const CITY = ['mctoday']; // tracks under the hazy, bright sky of a city at night; any other can join, it needs nothing else
 const sets = new Map(), jobs = new Map(), ready = new Map();
 /** What is there for a track: { venue, kit: world/venue-kit.js, sets: { [name]: { meta, buffer } }, cells, texture }, or undefined. */
 export const venueOf = track => ready.get(track);
 /** Sky, light and ground of a track: of its theme, or those of its region (world/build/regions.js). */
 export function themeOf(track, theme) {
   const own = ready.get(track), look = own?.venue.country && own.kit.countryside.LOOK[own.venue.country];
-  return look ? { ...THEMES[look.light], ...look } : THEMES[theme];
+  return { ...(look ? { ...THEMES[look.light], ...look } : THEMES[theme]), ...(CITY.includes(track) && { city: 1 }) };
 }
 
 function once(map, key, make) {

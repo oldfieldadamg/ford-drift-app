@@ -4,3 +4,4 @@ export * as countryside from './build/countryside.js';
 export { regional } from './regional.js';
 export { createSignals } from '../render/signals.js';
 export { createFloodlit } from '../render/floodlit.js';
+export { createGlare } from '../render/glare.js';

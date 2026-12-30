@@ -13,7 +13,7 @@ let LIME, SOOT, PALE, TAN, LEDGE, CAST, VOID, RUST, now = false;
 const HALL = 0.5, WING = 0.3, OFFICE = 0; // kinds of rooms
 /** What the floodlights do to the corners made since `from`: lamp(s, y, m) says [how far from the lamp's axis in m, which lamp], one lamp for each triangle, whose middle is y high and `here` along the wall, see render/floodlit.js. For a pane: where on the window it is. */
 let shone = [];
-function shine(f, from, lamp) { if (!now) return; const a = f.main.a; shone.push([from, a.length]); for (let i = from; i < a.length; i += 36) { const mid = f.height((a[i + 1] + a[i + 13] + a[i + 25]) / 3), here = f.along((a[i] + a[i + 12] + a[i + 24]) / 3, (a[i + 2] + a[i + 14] + a[i + 26]) / 3); for (let k = i; k < i + 36; k += 12) [a[k + 9], a[k + 10]] = lamp(f.along(a[k], a[k + 2]), a[k + 11] === PANE ? f.height(a[k + 1]) : mid, a[k + 11], here); } }
+function shine(f, from, lamp) { if (!now) return; const a = f.main.a, side = f.side * 10; shone.push([from, a.length]); for (let i = from; i < a.length; i += 36) { const mid = f.height((a[i + 1] + a[i + 13] + a[i + 25]) / 3), here = f.along((a[i] + a[i + 12] + a[i + 24]) / 3, (a[i + 2] + a[i + 14] + a[i + 26]) / 3); for (let k = i; k < i + 36; k += 12) { const [x, id] = lamp(f.along(a[k], a[k + 2]), a[k + 11] === PANE ? f.height(a[k + 1]) : mid, a[k + 11], here); a[k + 9] = x; a[k + 10] = a[k + 11] === PANE || !id || id === 7 ? id : id + side; } } }
 const nearest = (l, s) => l.reduce((b, v) => (Math.abs(v - s) < Math.abs(b - s) ? v : b), l[0]);
 const tint = (c, k) => c.map(v => v * k), mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 
@@ -68,6 +68,7 @@ const TOP = 70, FLOOR = 3.75, FIRST = 53, FLOORS = 11, STRIP = [FIRST - FLOOR * 
 /** cols: where the columns of windows are, wide: how wide they are. low: from where the wall is seen. balcony: only the wings have one below their arches. */
 function towerWall(f, cols, { wide = 2.3, low = BASE, balcony = false, seed = 1, arcade = true } = {}) {
   const rnd = mulberry(seed), from = f.main.a.length, w = wide / 2, [y0, y1] = STRIP, edges = [0, ...cols.flatMap(s => [s - w, s + w]), f.long];
+  const busy = Array.from({ length: FLOORS }, (_, k) => [0.75, 0.3, 0.6, 0.12, 0.85, 0.5, 0.2, 0.7][(k * 5 + seed * 3) % 8]); // on some floors people still work
   // stone up to the first ledge, with a small window in each column
   f.rect(0, f.long, low, y0 - 0.7, 0, tint(PALE, 0.95), STONE); if (low < 11) for (const s of cols) { f.rect(s - 0.62, s + 0.62, 10.7, 12.6, 0.03, ...(now ? [[rnd() < 0.3 ? 0.7 : 0.05, 0.6, OFFICE], PANE] : [VOID, FLAT])); f.lump(s - 0.8, s + 0.8, 10.45, 10.7, 0, 0.12, PALE, STONE); }
   f.lump(-0.1, f.long + 0.1, y0 - 0.7, y0 - 0.25, 0, 0.35, PALE, STONE);
@@ -78,7 +79,7 @@ function towerWall(f, cols, { wide = 2.3, low = BASE, balcony = false, seed = 1,
     f.rect(s - w, s + w, y0 - 0.25, y1, -0.35, CAST, PLAIN);
     for (let k = 0; k < FLOORS; k++) {
       const y = FIRST - FLOOR * k, there = rnd();
-      if (now) { restored(f, s, w, y, rnd); continue; }
+      if (now) { restored(f, s, w, y, rnd, busy[k]); continue; }
       f.rect(s - w + 0.12, s + w - 0.12, y - 1.18, y + 1.18, -0.33, VOID, FLAT);
       f.lump(s - w, s + w, y - 1.36, y - 1.18, -0.35, -0.2, tint(CAST, 1.15), PLAIN, false);
       f.rect(s - 0.09, s + 0.09, y - 1.18, y + 1.18, -0.3, tint(RUST, 1.3), FLAT); // the post between the pair
@@ -99,7 +100,7 @@ function towerWall(f, cols, { wide = 2.3, low = BASE, balcony = false, seed = 1,
   if (arcade) {
     const mid = cols.map((s, i) => [i ? (cols[i - 1] + s) / 2 : 0, i < cols.length - 1 ? (s + cols[i + 1]) / 2 : f.long]);
     cols.forEach((s, i) => {
-      f.arch(mid[i][0], mid[i][1], 58.75, 66.3, s, 2.3, 59.5, 64.5, 0.55, st, STONE, { n: 7, top: tint(st, now ? 0.95 : 0.8), ...(now && { back: { c: [rnd() < 0.6 ? 0.45 + rnd() * 0.4 : 0.05, rnd() < 0.6 ? 0.1 : 0.7, OFFICE], m: PANE } }) }); f.ring(s, 2.3, 64.2, 64.5, 0.3, 0.12, LEDGE, PLAIN, 7);
+      f.arch(mid[i][0], mid[i][1], 58.75, 66.3, s, 2.3, 59.5, 64.5, 0.55, st, STONE, { n: 7, top: tint(st, now ? 0.95 : 0.8), ...(now && { back: { c: [rnd() < 0.4 ? 0.2 + rnd() * 0.35 : 0.04 + rnd() * 0.06, rnd() < 0.7 ? 0.05 : 0.6, OFFICE], m: PANE } }) }); f.ring(s, 2.3, 64.2, 64.5, 0.3, 0.12, LEDGE, PLAIN, 7);
       if (now) { f.rect(s - 1.15, s + 1.15, 61.6, 62.25, -0.44, CAST, PLAIN); for (const d of [-0.04, 0.55, -0.63]) f.rect(s + d, s + d + 0.08, 59.5, 65, -0.46, RUST, PLAIN); for (const y of [60.5, 63.2, 64.45]) f.rect(s - 1.15, s + 1.15, y, y + 0.08, -0.45, RUST, PLAIN); }
       else f.rect(s - 1.15, s + 1.15, 61.6, 62.25, -0.4, CAST, PLAIN); if (!now) f.rect(s - 0.05, s + 0.05, 59.5, 65.5, -0.38, RUST, FLAT); if (!now && rnd() < 0.6) f.rect(s - 1.15, s + 1.15, 60.5, 60.6, -0.38, RUST, FLAT); if (!now && rnd() < 0.6) f.rect(s - 1.15, s + 1.15, 63.9, 64, -0.38, RUST, FLAT);
       if (!balcony) f.balustrade(s - 1.15, s + 1.15, 58.75, 0.1, LEDGE, 0.85, 0.36);
@@ -118,8 +119,8 @@ function towerWall(f, cols, { wide = 2.3, low = BASE, balcony = false, seed = 1,
   for (let i = from; i < bulbs; i += 72) if (a[i + 11] === PANE) { floor = floorOf((f.height(a[i + 1]) + f.height(a[i + 25])) / 2); for (let k = i; k < i + 72 && a[k + 11] === PANE; k += 12) a[k + 10] = f.height(a[k + 1]) - floor; }
 }
 /** A window of the restored tower: two sashes in pale frames, a pale panel below it, a room behind it. Offices are lit floor by floor. */
-function restored(f, s, w, y, rnd) {
-  const lit = rnd() < 0.55 ? 0.55 + rnd() * 0.45 : 0.03, warm = rnd() < 0.45 ? 0.12 + rnd() * 0.1 : 0.6 + rnd() * 0.3;
+function restored(f, s, w, y, rnd, busy) {
+  const lit = rnd() < busy ? 0.3 + rnd() ** 1.5 * 0.7 : 0.02 + rnd() * 0.07, warm = rnd() < 0.75 ? 0.02 + rnd() * 0.12 : 0.5 + rnd() * 0.4;
   f.rect(s - w + 0.1, s + w - 0.1, y - 1.2, y + 1.2, -0.33, [lit, warm, OFFICE], PANE);
   f.lump(s - w, s + w, y - 1.36, y - 1.2, -0.35, -0.16, tint(CAST, 1.1), PLAIN, false);
   for (const [a, b, c, d] of [[-w, -w + 0.12, -1.2, 1.2], [w - 0.12, w, -1.2, 1.2], [-0.08, 0.08, -1.2, 1.2], [-w, w, 1.1, 1.22], [-w, w, 0.02, 0.09]]) f.rect(s + a, s + b, y + c, y + d, -0.3, RUST, PLAIN);
@@ -283,6 +284,7 @@ export function buildStation(X, C, P) {
   const spot = (u, v) => P(O[0] + along[0] * u + out[0] * v, O[1] + along[1] * u + out[1] * v), ground = elevAt(T, ...spot(0, 27)), place = (u, y, v) => { const [x, z] = spot(u, v); return [x, ground + y * M, z]; };
   const { face: raw, N } = faces(main, place), face = (a, b) => {
     const f = raw(a, b); f.main = main;
+    { const n = [b[1] - a[1], a[0] - b[0]]; f.side = Math.abs(n[1]) > Math.abs(n[0]) ? (n[1] > 0 ? 0 : 2) : Math.abs(a[0]) < 37 ? 4 : n[0] > 0 ? 1 : 3; }
     const t = N((b[0] - a[0]) / f.long, 0, (b[1] - a[1]) / f.long);
     f.along = (x, z) => { const p = f.P(0, 0); return ((x - p[0]) * t[0] + (z - p[2]) * t[2]) / M; }; f.height = y => (y - ground) / M;
     /** a flat frame along the inside of an arched opening */
@@ -312,7 +314,7 @@ export function buildStation(X, C, P) {
   if (now) {
     for (let i = from; i < main.a.length; i += 36) if (!shone.some(([a, b]) => i >= a && i < b)) for (let k = i; k < i + 36; k += 12) { main.a[k + 9] = 0; main.a[k + 10] = main.a[k + 4] < -0.5 && main.a[k + 1] > ground + 60 * M ? 7 : 0; } // roofs stay dark, the great cornice glows from below
     for (const u of [-12, 12]) { const at = main.a.length, [x, , z] = place(u, 0, 30.5), box = (y, a, b, d, c) => main.box(x, ground + y, z, a, b, d, c, STONE, -0.3224); X.rec.off++; box(4, 38, 14, 19, LIME); box(11.6, 41, 1.6, 22, PALE); box(0, 41, 4, 22, tint(LIME, 0.9)); X.rec.off--; for (let i = at; i < main.a.length; i += 12) { main.a[i + 9] = 0.34; main.a[i + 10] = 8; } }
-    X.lit = { vertices: main.a.splice(from), base: ground, pools: [[-46, 24, 0.5], [-28, 29, 0.55], [-9, 31, 0.8], [9, 31, 0.8], [28, 29, 0.55], [46, 25, 0.5], [57, 5, 0.45], [58, -16, 0.45], [57, -38, 0.45]].map(([u, v, bright]) => { const [x, y] = spot(u, v); return { kind: 'light', x, y, pool: [170, bright * 2.4] }; }) };
+    X.lit = { vertices: main.a.splice(from), base: ground, axes: { middle: spot(0, 0), along: [along[0], -along[1]], out: [out[0], -out[1]] }, pools: [[-46, 24, 0.5], [-28, 29, 0.55], [-9, 31, 0.8], [9, 31, 0.8], [28, 29, 0.55], [46, 25, 0.5], [57, 5, 0.45], [58, -16, 0.45], [57, -38, 0.45]].map(([u, v, bright]) => { const [x, y] = spot(u, v); return { kind: 'light', x, y, pool: [170, bright * 1.3] }; }) };
   }
   const yaw = -0.3224, solid = (u0, v0, u1, v1) => { const [x, z] = spot((u0 + u1) / 2, (v0 + v1) / 2); rec.b.push([x, z, Math.abs(u1 - u0) / 2 * M, Math.abs(v1 - v0) / 2 * M, yaw]); };
   solid(-52.8, -57.6, 52.8, 19.4); solid(-39, 19, 38.8, 24); solid(-12, -81, 12, -57); solid(58.1, -45.7, 58.5, 2); for (const u of [-68.2, -53.7]) for (const v of [-56.2, -44.7, -33.2]) solid(u - 1.2, v - 1.2, u + 1.2, v + 1.2);

@@ -43,7 +43,7 @@ test('every corner of the station knows its lamp, and each window its room', () 
   for (let i = 0; i < a.length; i += 36) {
     const m = a[i + 11]; for (let k = i; k < i + 36; k++) assert.ok(Number.isFinite(a[k]), `number ${k % 12}`);
     if (m === 19) { panes++; continue; }
-    const id = [a[i + 10], a[i + 22], a[i + 34]]; assert.ok(id.every(v => v === id[0] && v >= 0 && v <= 8 && v === Math.round(v)), `lamps ${id}`); // one lamp for a triangle, or it would show the light of those between
+    const id = [a[i + 10], a[i + 22], a[i + 34]]; assert.ok(id.every(v => v === id[0] && v >= 0 && v % 10 <= 8 && v < 50 && v === Math.round(v)), `lamps ${id}`); // one lamp for a triangle, or it would show the light of those between
     if (id[0]) lit++;
   }
   assert.ok(panes > 1500, `${panes} panes`); assert.ok(lit > 40000, `${lit} lit`); assert.ok(Math.abs(base - elevAt(T, a[0], a[2])) < 30);
