@@ -234,7 +234,7 @@ export function drive(sim,c,T,dt){
  c.spin+=(road?c.wf:vf)*dt/WR;if(c.tg!=null)c.spinR+=Math.max(0,c.wr)*dt/WR;else if(!inp.hand)c.spinR+=vf*dt/WR;
  if(c.each&&!s46&&!c.crawl)for(let i=0;i<4;i++)c['turn'+i]+=vf*dt/WR; // off the asphalt or in the air for a moment
  // scoring
- c.drifting=on&&c.sp>110&&deg>14&&deg<115&&vf>1;
+ c.drifting=on&&c.sp>(T.circuit?.core?.yard?40:110)&&deg>14&&deg<115&&vf>1; // doughnuts between the containers count from 9 mph
  if(c.drifting&&!c.noScore){
   c.grace=1.0;c.chainT+=dt;
   const nm=1+Math.min(9,Math.floor(c.chainT/1.5));
