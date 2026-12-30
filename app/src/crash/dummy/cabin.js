@@ -25,8 +25,9 @@ export function createCabin(film, cab, { open = 0 } = {}) {
   for (const [stuff, wide, line] of cab.fixed) line.slice(1).forEach((p, i) => { const all = stuff === 'roof' || (stuff === 'floor' && Math.abs(p[1] - line[i][1]) < 0.01); across(stuff, NAMES[stuff] || stuff, line[i], p, all ? -w * 2.6 : x - wide, all ? w * 2.6 : x + wide, chest); });
   // ---- the driver's side: door, window until it breaks, roof rail, center pillar; and the tunnel and the far door
   const d = cab.door, up = (stuff, name, xx, y0, y1, z0, z1, dir, g) => sheet(stuff, name, [xx, (y0 + y1) / 2, (z0 + z1) / 2], [0, (y1 - y0) / 2, 0], [0, 0, (z1 - z0) / 2 * dir], g); // dir -1: faces the middle of the car from the left
-  up('door', 'door', d.x, d.low, d.top, d.z[0], d.z[1], -1, 'doorL'); const pane = up('door', 'side window', d.x + 0.015, d.top, cab.rail.y, d.z[0], d.z[1] - 0.2, -1, 'doorL'); pane.k = 1.2e5; pane.most = 1200; pane.until = open;
+  const door = up('door', 'door', d.x, d.low, d.top, d.z[0], d.z[1], -1, 'doorL'); const pane = up('door', 'side window', d.x + 0.015, d.top, cab.rail.y, d.z[0], d.z[1] - 0.2, -1, 'doorL'); pane.k = 1.2e5; pane.most = 1200; pane.until = open;
   up('rail', 'roof rail', cab.rail.x + 0.05, cab.rail.y - 0.03, cab.rail.y + 0.09, cab.rail.z[0], cab.rail.z[1], -1); up('pillar', 'center pillar', cab.pillar.x, cab.pillar.y[0], cab.pillar.y[1], cab.pillar.z - 0.06, cab.pillar.z + 0.05, -1); up('door', 'far door', -d.x, d.low, d.top + 0.1, d.z[0], d.z[1], 1, 'doorR');
+  const curtain = cab.modern ? up('curtain', 'curtain airbag', d.x - 0.11, d.top - 0.06, cab.rail.y, cab.pillar.z - 0.04, d.z[1] - 0.15, -1) : null; if (curtain) { curtain.from = Infinity; curtain.blown = true; }
   up('door', 'center console', x - w + 0.005, seat.pan[0][1] - 0.15, seat.pan[1][1] + 0.05, seat.pan[0][0], seat.pan[1][0], 1);
   // ---- wheel and belt anchors
   const W = cab.wheel, ax = W.axis, wp = wheelAt(W), wheel = { a: place(...wp), b: place(wp[0] + ax[0] * 0.12, wp[1] + ax[1] * 0.12, wp[2] + ax[2] * 0.12), c: place(wp[0] + W.r, wp[1], wp[2]), r: W.r, tube: W.tube, hub: W.hub, at: [0, 0, 0], axis: [0, 0, 0], side: [0, 0, 0], sp: [0, 0, 0], in: 0, v: 0, push: 0, stroke: W.stroke, gives: W.gives, kg: 4.5 };
@@ -45,12 +46,12 @@ export function createCabin(film, cab, { open = 0 } = {}) {
     for (const q of sheets) { const { a, b, c, at: A, e, f, n: N, sp, wu, wv } = q; for (let i = 0; i < 3; i++) { A[i] = pos[a * 3 + i]; e[i] = (pos[b * 3 + i] - A[i]) / q.u; f[i] = (pos[c * 3 + i] - A[i]) / q.v; sp[i] = vel[a * 3 + i]; wu[i] = (vel[b * 3 + i] - sp[i]) / q.u; wv[i] = (vel[c * 3 + i] - sp[i]) / q.v; } const x1 = e[1] * f[2] - e[2] * f[1], y1 = e[2] * f[0] - e[0] * f[2], z1 = e[0] * f[1] - e[1] * f[0], l = Math.hypot(x1, y1, z1) || 1; N[0] = x1 / l; N[1] = y1 / l; N[2] = z1 / l; }
     { const { a, b, c, axis, side } = wheel; let l = 0, m = 0; for (let i = 0; i < 3; i++) { axis[i] = pos[b * 3 + i] - pos[a * 3 + i]; l += axis[i] ** 2; } l = Math.sqrt(l); for (let i = 0; i < 3; i++) axis[i] /= l; for (let i = 0; i < 3; i++) { side[i] = pos[c * 3 + i] - pos[a * 3 + i]; m += side[i] * axis[i]; } let s = 0; for (let i = 0; i < 3; i++) { side[i] -= m * axis[i]; s += side[i] ** 2; } s = Math.sqrt(s); for (let i = 0; i < 3; i++) { side[i] /= s; wheel.at[i] = pos[a * 3 + i] - axis[i] * wheel.in; wheel.sp[i] = vel[a * 3 + i] - axis[i] * wheel.v; } }
   };
-  return { sheets, wheel, belt, body, pos, vel, move, places: (F, i) => [0, 1, 2].map(a => places[i].reduce((q, [p, h]) => q + h * F[p * 3 + a], 0)), meets: (s, b) => (MEETS[s.stuff] ? MEETS[s.stuff].includes(b.what) : !['seat', 'back'].includes(b.what) || /door|console|window|pillar/.test(s.name)), end: times[K - 1] };
+  return { sheets, curtain, door, wheel, belt, body, pos, vel, move, places: (F, i) => [0, 1, 2].map(a => places[i].reduce((q, [p, h]) => q + h * F[p * 3 + a], 0)), meets: (s, b) => (MEETS[s.stuff] ? MEETS[s.stuff].includes(b.what) : !['seat', 'back'].includes(b.what) || /door|console|window|pillar|curtain/.test(s.name)), end: times[K - 1] };
 }
 
 /** The force between a round place of the dummy and a surface, from how deep they are in each other. m: { deep, F }: the deepest so far. Both give way, the softer one more; past its limit the surface folds and keeps the shape. */
 export function squeeze(m, d, kb, s, dt) {
-  const k = kb * s.k / (kb + s.k), at = s.most / k, flat = kb * s.hard / (kb + s.hard), most = s.most > 1e8 ? 2e4 : TOP * s.most, load = x => Math.min(most, (x < at ? k * x : s.most + s.up * (x - at)) + (x > s.deep ? flat * (x - s.deep) : 0));
+  const k = kb * s.k / (kb + s.k), at = s.most / k, flat = kb * s.hard / (kb + s.hard), most = s.cap || (s.most > 1e8 ? 2e4 : TOP * s.most), load = x => Math.min(most, (x < at ? k * x : s.most + s.up * (x - at)) + (x > s.deep ? flat * (x - s.deep) : 0));
   if (d >= m.deep) { m.deep = d; return m.F = load(d); }
   const F = Math.max(0, m.F - Math.max(k * s.back, m.deep > s.deep ? flat : 0) * (m.deep - d));
   if (s.back <= 4) { m.deep += (Math.max(0, d) - m.deep) * Math.min(1, dt / 0.06); m.F = load(m.deep); } // foam comes back by itself

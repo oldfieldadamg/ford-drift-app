@@ -8,7 +8,9 @@ import { SKIN, outside } from './skin.js';
 import { createSolver, rotate, times, turnOf } from './solver.js';
 
 export const RATE = 20000, WEBS = [30, 18]; // steps a second; points of the drawn belt, chest and hips
-const RIM = { k: 1.5e5, most: 1800, up: 3e4, deep: 0.05, hard: 3e5, mu: 0.35, back: 5 }, HUB = { k: 2.5e5, most: 6000, up: 4e4, deep: 0.03, hard: 8e5, mu: 0.35, back: 5 }, ROAD = { k: 3e6, most: 1.6e4, up: 0, deep: 9, hard: 1, mu: 0.6, back: 5 }, SELF = { k: 9e4, most: 1e9, up: 0, deep: 9, hard: 1, mu: 0.3, back: 2 };
+const RIM = { k: 1.5e5, most: 1800, up: 3e4, deep: 0.05, hard: 3e5, mu: 0.35, back: 5 }, HUB = { k: 1.2e5, most: 4000, up: 3e4, deep: 0.05, hard: 3e5, mu: 0.35, back: 5, cap: 12000 }, ROAD = { k: 3e6, most: 1.6e4, up: 0, deep: 9, hard: 1, mu: 0.6, back: 5 }, SELF = { k: 9e4, most: 1e9, up: 0, deep: 9, hard: 1, mu: 0.3, back: 2 };
+/** What sets off the pretensioner, the airbag in the wheel and the curtain: m/s that the car loses or gains within 20 ms, in all, toward the rear, sideways; door: m/s at which the door comes in; lean: sine of the angle it rolled to. drops: s until the curtain is down. */
+export const SENSE = { belt: 1.6, front: 1.3, side: 1.5, door: 4, lean: 0.75, drops: 0.015 };
 const TELLS = { skull: 'Head', forehead: 'Head', face: 'Face', chin: 'Chin', chest: 'Chest', belly: 'Belly', knee: 'Knee', shin: 'Shin', shoulder: 'Shoulder', arm: 'Arm', elbow: 'Elbow', hand: 'Hand', fingers: 'Hand', hip: 'Hip', thigh: 'Thigh', back: 'Back', seat: 'Hip', heel: 'Foot', sole: 'Foot', toes: 'Foot' };
 
 /**
@@ -43,12 +45,12 @@ export function ride(film, { belt = true, bag = true, open = Infinity, long = In
     solver.begin(); wheel.push = 0; knees.L = knees.R = 0; for (const b of balls) figure.spot(b);
     const look = tick++ % 20 === 0;
     for (const p of pairs) {
-      const { s, b, m } = p; if (t > s.until) continue; const dx = b.at[0] - s.at[0], dy = b.at[1] - s.at[1], dz = b.at[2] - s.at[2], h = dx * s.n[0] + dy * s.n[1] + dz * s.n[2];
+      const { s, b, m } = p; if (t > s.until || t < s.from) continue; const dx = b.at[0] - s.at[0], dy = b.at[1] - s.at[1], dz = b.at[2] - s.at[2], h = dx * s.n[0] + dy * s.n[1] + dz * s.n[2];
       if (look) { p.far = h > b.r + 0.08 || h < -0.35; if (p.far) { m.deep = m.F = 0; } } if (p.far || h > b.r || h < -0.3) { p.was = 0; if (m.deep > 0) squeeze(m, 0, b.k, s, dt); continue; }
-      if (b.r - h > 0.045 && b.r - h > p.was + 0.02) { p.was = 0; continue; } // it came around the edge and is behind the surface, not in it
+      if (b.r - h > 0.045 && b.r - h > p.was + 0.02 && !s.blown) { p.was = 0; continue; } // it came around the edge and is behind the surface, not in it
       let u = dx * s.e[0] + dy * s.e[1] + dz * s.e[2], v = dx * s.f[0] + dy * s.f[1] + dz * s.f[2]; const cu = u < -s.u ? -s.u : u > s.u ? s.u : u, cv = v < -s.v ? -s.v : v > s.v ? s.v : v; let nx = s.n[0], ny = s.n[1], nz = s.n[2], d = b.r - h;
       if (cu !== u || cv !== v) { const ex = dx - cu * s.e[0] - cv * s.f[0], ey = dy - cu * s.e[1] - cv * s.f[1], ez = dz - cu * s.e[2] - cv * s.f[2], l = Math.sqrt(ex * ex + ey * ey + ez * ez); if (l >= b.r || h < 0) { p.was = 0; if (m.deep > 0) squeeze(m, 0, b.k, s, dt); continue; } nx = ex / l; ny = ey / l; nz = ez / l; d = b.r - l; }
-      p.was = d;
+      p.was = d; if (s.blown) d = Math.min(d, (t - s.from) * 9); // it unfolds beside whatever is there
       const sx = s.sp[0] + cu * s.wu[0] + cv * s.wv[0], sy = s.sp[1] + cu * s.wu[1] + cv * s.wv[1], sz = s.sp[2] + cu * s.wu[2] + cv * s.wv[2], vn = (b.v[0] - sx) * nx + (b.v[1] - sy) * ny + (b.v[2] - sz) * nz, N = squeeze(m, d, b.k, s, dt) * Math.max(0.2, Math.min(1.5, 1 - (s.back <= 4 ? 0.35 : 0.06) * vn)); if (N <= 0) continue;
       press(b, N, nx, ny, nz, sx, sy, sz, s.mu, b.at[0] - nx * b.r, b.at[1] - ny * b.r, b.at[2] - nz * b.r); if (!still) told(b, s.name, N, t);
     }
@@ -75,15 +77,19 @@ export function ride(film, { belt = true, bag = true, open = Infinity, long = In
   const shift = Object.fromEntries(list.map(b => [solver.names[b], Math.hypot(V[b * 3], V[b * 3 + 1], V[b * 3 + 2])]));
   for (const b of list) for (let a = 0; a < 3; a++) V[b * 3 + a] += film.v[a]; if (web) for (let i = 0; i < web.n; i++) for (let a = 0; a < 3; a++) web.speeds[i * 3 + a] += film.v[a]; for (const h of [...pairs, ...ring, ...road, ...own]) void h; hits.clear();
   // ---- the crash
-  const end = Math.min(long, cabin.end), nb = list.length, out = { car: id, id: film.id, parts: list.map(b => solver.names[b]), times: [], poses: [], sunk: [], web: [], bag: [], wheel: [], grips: [], fired: null, belted: !!web, shift, cells: { t: [], head: [], neckZ: [], neckX: [], neckM: [], chest: [], sink: [], hips: [], femurL: [], femurR: [], shoulder: [], lap: [], press: [], paid: [] }, hits: [] }, c = out.cells; let next = 0;
-  const before = [], was = [0, 0, 0], G = 9.80665, felt = b => Math.hypot(A[b * 3], A[b * 3 + 1] + solver.gravity, A[b * 3 + 2]) / G;
+  const end = Math.min(long, cabin.end), nb = list.length, out = { car: id, id: film.id, parts: list.map(b => solver.names[b]), times: [], poses: [], sunk: [], web: [], bag: [], wheel: [], fired: { belt: 0, front: 0, side: 0 }, belted: !!web, shift, cells: { t: [], head: [], neckZ: [], neckX: [], neckM: [], chest: [], sink: [], hips: [], femurL: [], femurR: [], shoulder: [], lap: [], press: [], paid: [] }, hits: [] }, c = out.cells; let next = 0;
+  const before = [], G = 9.80665, felt = b => Math.hypot(A[b * 3], A[b * 3 + 1] + solver.gravity, A[b * 3 + 2]) / G;
   const shoot = t => { const p = new Float32Array(nb * 7); list.forEach((b, i) => { p.set(P.subarray(b * 3, b * 3 + 3), i * 7); p.set(Q.subarray(b * 4, b * 4 + 4), i * 7 + 3); }); out.times.push(t); out.poses.push(p); out.sunk.push(chest.d); const w = new Float32Array(web ? (WEBS[0] + WEBS[1]) * 6 : 0); web?.drawn(...WEBS, w, 0); out.web.push(w); out.bag.push(pillow ? [pillow.size, pillow.press, ...pillow.middle] : null); out.wheel.push(wheel.in); };
   for (let i = 0, t = 0; t <= end; i++, t = i * dt) {
     if (next < film.times.length && t >= film.times[next] - dt / 2) { shoot(t); next++; }
-    if (i % 20 === 0 && !out.fired) { // the sensor: how much the car's speed changed within 20 ms
-      const b = cabin.body.a * 3, now = [cabin.vel[b], cabin.vel[b + 1], cabin.vel[b + 2]]; if (!i) for (let a = 0; a < 3; a++) now[a] = film.v[a]; before.push(now); const old = before[Math.max(0, before.length - 21)], dv = now.map((v, a) => v - old[a]), r = of.pelvis; void r; void was;
-      if (i && Math.hypot(...dv) > 0.35 && !web?.spool.locked) web?.lock(); const s = cabin.wheel.axis, l = Math.hypot(s[0], s[2]) || 1, ahead = (dv[0] * s[0] + dv[2] * s[2]) / l; // toward the rear counts up
-      if (cab.modern && Math.hypot(dv[0], dv[2]) > 1.6) { out.fired = { t, front: ahead > 1.3 }; web?.fire(t); if (out.fired.front) pillow?.fire(t); }
+    if (i % 20 === 0) { // the sensors: how much the car's speed changed within 20 ms, and how far it leans over
+      const b = cabin.body.a * 3, now = [cabin.vel[b], cabin.vel[b + 1], cabin.vel[b + 2]]; if (!i) for (let a = 0; a < 3; a++) now[a] = film.v[a]; before.push(now);
+      const old = before[Math.max(0, before.length - 21)], dv = now.map((v, a) => v - old[a]), s = cabin.wheel.axis, l = Math.hypot(s[0], s[2]) || 1, rear = (dv[0] * s[0] + dv[2] * s[2]) / l, aside = Math.abs(dv[0] * s[2] - dv[2] * s[0]) / l, { fired } = out;
+      if (i && Math.hypot(...dv) > 0.35 && !web?.spool.locked) web?.lock();
+      if (cab.modern) {
+        const hard = Math.hypot(dv[0], dv[2]) > SENSE.belt, front = rear > SENSE.front, side = aside > SENSE.side || Math.abs(cabin.wheel.side[1]) > SENSE.lean || Math.abs(cabin.door.sp[0] - now[0]) > SENSE.door;
+        if ((hard || side) && !fired.belt) { fired.belt = t; web?.fire(t); } if (hard && front && !fired.front) { fired.front = t; pillow?.fire(t); } if (side && !fired.side) { fired.side = t; if (bag) cabin.curtain.from = t + SENSE.drops; }
+      }
     }
     step(t, false, 0);
     if (i % 2 === 0) { const n = figure.cells(), k = s => { const b = of['thigh' + s], j = figure.joints['knee' + s], r = b * 9, y = [R[r + 1], R[r + 4], R[r + 7]], f = j.force; return knees[s] - (f[0] * y[0] + f[1] * y[1] + f[2] * y[2]) - 2.2 * (A[b * 3] * y[0] + (A[b * 3 + 1] + solver.gravity) * y[1] + A[b * 3 + 2] * y[2]); };

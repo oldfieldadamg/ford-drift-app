@@ -1,7 +1,7 @@
 // The driver's place in each car of the crash lab: what the dummy sits on, wears and can hit, measured on the lab's own models (metres on the car at rest: x to the left, y up, z forward), and what each car had to protect its driver.
 // Lines are side views [z, y] of a surface that is `wide` to both sides of the driver's middle. How hard the surfaces are is estimated from the class of part; docs/dummy.md lists the figures.
 
-/** Kinds of surface. k: N/m; most: N at which it gives way; up: N/m from then on; deep: m until it is flat, and hard: N/m of what is behind it; mu: friction; back: how much steeper it lets go (energy it keeps). Above TOP times `most` everything gives way: a film's car does not feel the dummy and would crush it between door and seat with any force. */
+/** Kinds of surface. k: N/m; most: N at which it gives way; up: N/m from then on; deep: m until it is flat, and hard: N/m of what is behind it; mu: friction; back: how much steeper it lets go (energy it keeps). cap: N, the most it can push with, else TOP times `most`: the car of a film does not feel the dummy and would crush it between door and seat with any force. */
 export const TOP = 5;
 export const STUFF = {
   cushion: { k: 12e3, most: 1e9, up: 0, deep: 0.045, hard: 5e5, mu: 0.35, back: 3 }, // seat foam over a steel pan that bends
@@ -13,9 +13,10 @@ export const STUFF = {
   oldBolster: { k: 2e5, most: 7000, up: 5e4, deep: 0.04, hard: 8e5, mu: 0.4, back: 6 },
   floor: { k: 1.5e5, most: 6000, up: 5e4, deep: 0.03, hard: 1e6, mu: 0.5, back: 4 }, // carpet on steel
   roof: { k: 1e5, most: 2500, up: 3e4, deep: 0.06, hard: 3e5, mu: 0.3, back: 5 }, // sheet metal between the rails: it dents
-  rail: { k: 1.5e5, most: 4500, up: 8e4, deep: 0.03, hard: 8e5, mu: 0.3, back: 5 }, // the roof's side rail behind its trim, which FMVSS 201 has padded since 1999
+  rail: { k: 1.5e5, most: 4000, up: 5e4, deep: 0.04, hard: 5e5, mu: 0.3, back: 5 }, // the roof's side rail behind its trim, which FMVSS 201 has padded since 1999
   glass: { k: 2.5e5, most: 2500, up: 1.5e4, deep: 0.12, hard: 2e5, mu: 0.3, back: 8 }, // windshield: cracks, then bulges on its plastic layer
-  door: { k: 8e4, most: 3000, up: 3e4, deep: 0.05, hard: 5e5, mu: 0.35, back: 5 },
+  door: { k: 8e4, most: 2500, up: 2e4, deep: 0.05, hard: 3e5, mu: 0.35, back: 6, cap: 5000 }, // sheet steel behind trim
+  curtain: { k: 1.5e4, most: 1200, up: 5e3, deep: 0.11, hard: 6e4, mu: 0.3, back: 3, cap: 5000 }, // the airbag that drops from the roof rail over the side window
   pillar: { k: 3e5, most: 7000, up: 1e5, deep: 0.015, hard: 1.5e6, mu: 0.35, back: 4 },
 };
 
