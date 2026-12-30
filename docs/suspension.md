@@ -99,7 +99,7 @@ Pressure is open on every car. Caster and the wide camber need "Adjustable arms"
 **What caster does** (`CASTER`, `steered()`, `follows()`):
 
 1. *It leans the wheels when they are steered.* With C0 the camber straight ahead, T the caster, K how far the steering axis tips inwards and S the steering, camber C follows from sin C = (cos C0 - cos C cos T) tan S - cos C sin T tan K + sin C0 (Hunter's [caster paper](https://rennlist.com/forums/attachments/928-forum/1317404d1602722988-home-diy-alignment-master-thread-hunter-caster-white-paper.pdf)). For small angles: outer wheel C0 + K (1 - cos S) - T sin S, inner wheel the other way round. So in a bend caster tips the outer wheel into it. In a slide, with the wheels turned the other way, it takes camber off the leading wheel: with -6 degrees of camber and 7 of caster that wheel stands flat at about three quarters of the lock, just what the drift guides aim for.
-2. *It makes the front wheels follow a slide.* Self-aligning torque = (mechanical + pneumatic trail) x cos T x side force ([Wikipedia](https://en.wikipedia.org/wiki/Self_aligning_torque)), mechanical trail = wheel radius x sin T. The counter-steer help in Drift is that torque with a driver's hands on the wheel; its share h becomes h t / (h t + 1 - h), t: the trail against that of the car as it comes. More caster holds a slide at a smaller angle: with the same hands and gas the Mustang 50 degrees at caster 0, 46 as it comes (7.1), 38 at 12. The AE86 comes with only 2.75: at 0 it holds 42 degrees instead of 24, at 12 it straightens by itself.
+2. *It makes the front wheels follow a slide.* Self-aligning torque = (mechanical + pneumatic trail) x cos T x side force ([Wikipedia](https://en.wikipedia.org/wiki/Self_aligning_torque)), mechanical trail = wheel radius x sin T. The counter-steer help in Drift is that torque with a driver's hands on the wheel; its share h becomes h t / (h t + 1 - h), t: the trail against that of the car as it comes. More caster holds a slide at a smaller angle: floored with a third of the steering at 45 mph and 90% help the Mustang holds 38 degrees at caster 0, 32 as it comes (7.1), 30 at 12. The AE86 comes with only 2.75: 32 at 0, 28 as it comes, at 12 it nearly straightens (10). With full steering the difference is 5 degrees at most, because the help beyond 25 degrees ("Counter-steer help in Drift", below) holds the car whatever the caster.
 
 **The wide ends.** The tires were measured within 15% of their usual pressure and at a few degrees of camber. Followed further, the parabolas would leave no grip at all. So beyond half the best pressure, and beyond 8 degrees of lean, the loss goes on in a straight line; leaning out costs as much for each degree as leaning in gives at first, without a turning point. Past about 10 degrees the other edge of the tread is off the ground and the rest carries it all (`edge()`). What it says, front axle of the Mustang in a bend: camber -3 +1.2%, -5 +1.4%, -10 -2.7%, +5 -6.6%; 6 psi -10%, 45 psi -3%, 60 psi -16%. An AE86 at 60 psi, twice its own, loses about 30%.
 
@@ -219,7 +219,48 @@ The two trucks and the 911 Turbo S drive all four wheels and hold 9 to 17 degree
 - The front tyres had 22% more grip than the rear ones, to help the slide. Without it stops come out as published, and every car still holds 35 degrees.
 - Dirt is not changed: there Drift has the grip of dirt (`dirt.js`).
 - Tyres of the SHOP now count in Drift too, so do wings.
-- Kept, and not from physics: the counter-steer help, what slows a car's turning past 45 degrees, and the push back beyond 65.
+- Kept, and not from physics: what slows a car's turning past 45 degrees, and the push back beyond 65 (`calmed()`). The counter-steer help has its own section, next.
+
+## Counter-steer help in Drift (Dec 30)
+
+Adam, on 6.9 at 80 and 90% help: "the beams car seems to constantly spin out instead of holding a drift", and how it should be: "The help needs to be present at all speeds - since it's helping simulate the self centering of caster, really the player needs to be sort of introducing error into the self steering which will help guide the car and or modulate angle and proximity if we think of it as a closed loop control".
+
+**What it stands for.** Caster turns the front wheels of a drifting car by themselves to where the car really goes. MotoIQ's [drift set-up guide](https://motoiq.com/basic-drift-chassis-setup-part-3/2) says caster "really helps a drift car by making it self-steer better": let go of the wheel, and "the car will counter faster than if you were steering it yourself". Stanford's drifting DeLorean does the same job in a computer, "using the yaw acceleration to stabilize sideslip" ([Goh, Goel and Gerdes](https://ddl.stanford.edu/publications/journal/towards-automated-vehicle-control-beyond-stability-limits-drifting-along)).
+
+**The whole rule** is `wheelAngle()` in `physics/tyres-sim.js`, a function that changes nothing, so that a simulated driver can think ahead with the same one:
+
+    wheels = share x F + steering x reach
+    F      = atan((vy + r x e) / vx)                  where the car goes, seen from e m ahead of its middle
+    share  = h + (1.3 - h) x c                        h: the setting, with the car's caster (follows())
+    c      = (|b| + 0.3 s x growth of |b| - 25) / 25  from 0 to 1. b: degrees that the car stands across its way
+    reach  = 15 degrees, up to the full 65 below 27 mph while b is below 10 to 30 degrees
+
+The first part is the self-steering, the second the player's error. `c` is a controller with a share for the angle and one for how fast it grows, the same idea as `from`, `band` and `look` on dirt.
+
+**What was wrong in 6.9:**
+
+1. The share was the same however deep the slide. With the front wheels at 80 or 90% of it the rest pushes the car further round, and nothing grew against it. So every tilt beyond a third ended at the same 48 degrees, and at low speed the car went on round. That was there before; 6.5, 6.6 and 6.9 made it plain, because the help then followed the rear axle at low speed.
+2. Below 27 mph the player's steering opened to the full 65 degrees, meant for tight turns, also in the middle of a slide.
+
+Looking at the front axle at every speed, as caster does by the book, was tried and is worse: it takes the turning of the car for less of a slide, and the coupe swings to 85 degrees again. It also brings back the oversensitive steering when leaving the line. So `e` stays as it was (front axle when fast, rear axle when slow), and what was missing is in the share.
+
+**Measured** with the BEAMS coupe on the real grip, floored:
+
+| | 80% before | 80% now | 90% before | 90% now |
+|---|---|---|---|---|
+| Furthest round, 2 to 50 mph, any steering | 98 degrees | 50 | 96 | 49 |
+| Slide held at 45 mph with 35, 60, 100% steering | 49, 50, 51 | 35, 40, 46 | 48, 48, 50 | 31, 37, 44 |
+| The same from 25 mph | 52, 54, 72 | 34, 39, 45 | 47, 51, 54 | 28, 35, 42 |
+| Steering let go, a little gas: straight after | 2.4 s | 1.2 | 1.6 | 1.0 |
+| From one side to the other | 1.4 to 1.7 s | 1.0 to 1.1 | 1.3 to 1.4 | 0.9 to 1.0 |
+| A slow hand (0.2 to 0.3 s late) that wants 30 degrees misses by | 16 degrees | 6 | 13 | 7 |
+| Pulling away with 5 and 20% steering, turned after 2 s | 8, 32 degrees | 8, 32 | 8, 32 | 8, 32 |
+
+All 14 rear-drive cars but the F1 car stay below 53 degrees at 80, 90 and 100%, from 2 to 50 mph. At 50% they still reach 70. The wheels answer the same slide alike from 15 to 85 mph: 34 to 29 degrees for a slide of 30, at 90%. Dirt is not changed.
+
+**What it costs:** floored with full steering from a standstill a car no longer spins on the spot, it runs out into a slide that gets wider. A small circle needs less gas (the coupe 4 m at a fifth, 4 to 8 m at a third), or less help. The drift bot takes bends 5% slower (`fits` in `drifter.js`): a car that stands less far across its way slows down less by itself. Its laps of Dearborn Depot take as long as before.
+
+Own choice, not from a source: 25, 25, 1.3, 0.3 s and where the wide lock ends. They were tried with 6.9's grip too, where they hold as well.
 
 ## Track and wheelbase
 
@@ -251,6 +292,7 @@ N: load on a tyre, N0: on that wheel of the standing car as it comes, x = N / N0
 | Camber | 1 + (0.329 + 0.696 (x - 1)) / (1.049 - 0.180 (x - 1)) g (1 - g / (2 x 4 degrees)), g: lean into the bend; from 8 degrees on, and leaning out, a straight line | `leaning()` | Project Chrono, above; the last bracket is our own |
 | Caster, lean of a steered wheel | side (C0 - K (1 - cos S)) + T sin S, K = 12 degrees | `steered()` | Hunter's caster paper, above, for small angles |
 | Caster, following a slide | h t / (h t + 1 - h), t = (0.33 sin T + 0.02) / the same as it comes | `follows()` | self-aligning torque, above |
+| Counter-steer help | wheels = (h + (1.3 - h) c) F + own steering, c = (b + 0.3 s x growth of b - 25) / 25 | `wheelAngle()` | own choice; what it stands for: "Counter-steer help in Drift" |
 | Springs | k = m (2 pi f)^2 t^2 / 4 for each axle | `factory()` | mechanics; f from OptimumG |
 | Lean | I p'' = 0.8 m ay h + 0.8 m g h p - (kF + kR) p - (dF + dR) p' | `leanStep()` | mechanics |
 | Load across | (k p + d p' + 0.2 m ay h w) / t for each axle, w: its share of the weight | `leanStep()` | mechanics |
