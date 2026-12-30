@@ -8,6 +8,7 @@ import { lineGround, lineShape } from './racing-line.js';
 import { aidsOf, roadOn } from './road.js';
 import { ONE_G, terrainAt } from './terrain.js';
 import { v27Idx } from './track.js';
+import { tightest } from './turning.js';
 import { v42SteerK } from './tyres.js';
 import { v46Geo } from './tyres-sim.js';
 import { clamp, lerp } from './util.js';
@@ -29,7 +30,8 @@ const read = (t, v) => { const k = clamp(v / STEP, 0, t.length - 1.001), i = Mat
 /** What the car can do on this road in this weather, in game units: most sideways, braking and accelerating by speed. */
 export function carLimits(sim, c, T) {
   const car = c.car || curCar(sim), { P } = sim, dirt = T.surf === 'dirt', loose = dirt ? lerp(0.62, 0.92, P.dirtK) : 1, gS = P.grip * loose * v26Grip(sim, c, true, dirt);
-  const turns = v => P.steerRate * v42SteerK(sim, { ...c, vx: v, vy: 0 }) * clamp(v / 200, 0, 1) * (1 - 0.45 * clamp(v / P.maxSpeed, 0, 1)); // full steering, as in step.js: slow cars run out of lock, not of grip
+  const tight = !dirt && roadOn(sim, c) ? tightest(car, P, v46Geo(sim, c)) * V4PU : 0; // slow cars run out of lock, not of grip
+  const turns = v => Math.max(tight * v, P.steerRate * v42SteerK(sim, { ...c, vx: v, vy: 0 }) * clamp(v / 200, 0, 1) * (1 - 0.45 * clamp(v / P.maxSpeed, 0, 1))); // full steering, as in road.js and step.js
   const ch = !dirt && roadOn(sim, c) ? chassisOf(sim, c, car, v46Geo(sim, c)) : null, fit = ch ? ch.fit : 1, stops = ch ? 0.7 * ch.along[0] * ch.holds[0] + 0.3 * ch.along[1] * ch.holds[1] : 1; // what the player's weight, springs, bars and tyre pressures make of the tyres
   const gain = [], M = v4pModelOf(sim, car);
   let top = P.maxSpeed;
