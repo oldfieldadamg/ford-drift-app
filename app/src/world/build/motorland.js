@@ -7,7 +7,7 @@ import { capBeg, capEnd, loose, parkCar } from './capture.js';
 import { SMALL } from './chunks.js';
 import { MeshB } from './mesh.js';
 import { box, clubHouse, huts, lookout } from './motorland-house.js';
-import { CEMENT, WHITE, ZINC, along, covered, heap, pole, run, sheets, sides, stack, van, wires } from './motorland-kit.js';
+import { CEMENT, WHITE, ZINC, along, heap, pole, run, sheets, sides, stack, van, wires } from './motorland-kit.js';
 import { inPolygon, triangles } from './touge.js';
 import { hash, patches } from './woods.js';
 import { M, frame } from './yard-pieces.js';
@@ -70,9 +70,9 @@ export function siteOf(X) {
       const e = edgeAt(T, x, z); if (e < 5 || toLane(x, z) < LANE_HALF || toRoad(x, z) < ROAD_HALF + 12 || !within(x, z)) return undefined;
       const d = clamp(dry(x, z) * 1.2 - 0.42, 0, 1), low = Math.min(1, 0.4 + e / 80), wild = mown(x, z) ? 0 : clamp((e - 60) / 150, 0, 1) * (1 - d), tall = patches(x / 85, z / 85, 36);
       if (chance > 0.8 + 0.2 * wild) return undefined;
-      if (chance < 0.006 + 0.03 * wild) return { kind: 2, high: 2.5 + 2 * wild, tint: [1, 1, 1] };
-      if (chance < 0.02 + 0.14 * d + 0.06 * tall + 0.16 * wild) return { kind: 1, high: (2 + 1.6 * tall + 7 * wild) * low, tint: mix(tint(turf(x, z), 1.5), [0.72, 0.62, 0.36], 0.35 + 0.4 * d) };
-      return { kind: 0, high: (1.7 + 1.5 * tall + 6 * wild) * low, tint: tint(turf(x, z), 1.5) };
+      if (chance < 0.006 + 0.03 * wild) return { kind: 2, high: 2.5 + 2 * wild, tint: [0.72, 0.74, 0.62] };
+      if (chance < 0.02 + 0.14 * d + 0.06 * tall + 0.16 * wild) return { kind: 1, high: (2 + 1.6 * tall + 7 * wild) * low, tint: mix(tint(turf(x, z), 0.95), [0.5, 0.45, 0.25], 0.25 + 0.35 * d) };
+      return { kind: 0, high: (1.7 + 1.5 * tall + 6 * wild) * low, tint: tint(turf(x, z), 0.95) }; // hardly lighter than the ground, or the blades look like confetti
     },
   };
 }
@@ -95,9 +95,9 @@ const onAsphalt = (T, p, room = 3) => edgeAt(T, p[0], p[1]) < -room;
 /** Cracks that wander, and old rubber beside the darkest line: long arcs of cars that slid, rings where somebody turned on the spot. */
 function wear(X, mesh) {
   const { T, site: { S } } = X, n = T.pts.length, lap = (i, o) => { const k = ((Math.round(i) % n) + n) % n; return [T.pts[k][0] + T.nrm[k][0] * o, T.pts[k][1] + T.nrm[k][1] * o]; }, dark = (S.rubber || []), off = i => (dark.length ? dark[Math.floor(((i % n) + n) % n / n * dark.length)] * M : 0);
-  const crack = (a, b, wide) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.max(4, Math.round(l / 5)), nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l; let o = 0, before; for (let i = 0; i <= m; i++) { o = o * 0.86 + (hash(a[0] + i, a[1], 41) - 0.5) * 6.5; const f = i / m, p = [a[0] + (b[0] - a[0]) * f + nx * o, a[1] + (b[1] - a[1]) * f + nz * o]; if (before && onAsphalt(T, p, 2) && onAsphalt(T, before, 2)) stripe(mesh, [before, p], wide * (0.35 + 0.9 * hash(p[0], p[1], 42)), 0.46, tint(X.site.asphalt(...p), 0.34 + 0.3 * hash(p[1], p[0], 40)), PLAIN); before = p; } };
-  for (let k = 0; k < 46; k++) { const i = hash(k, 1, 43) * n, o = (hash(k, 2, 43) - 0.5) * 70, long = 6 + 22 * hash(k, 3, 43); if (k % 5 < 2) { let p = lap(i, o); for (let j = 1; j < long / 3; j++) { const q = lap(i + j * 3, o + (hash(k, j, 44) - 0.5) * 7); crack(p, q, 0.3); p = q; } } else crack(lap(i, -44), lap(i + (hash(k, 4, 43) - 0.5) * 9, 44), 0.24); }
-  for (let k = 0; k < 40; k++) { const x = 60 + 800 * hash(k, 1, 45), z = 1080 + 1580 * hash(k, 2, 45), a = hash(k, 3, 45) < 0.6 ? 1.45 : 0.05, l = 60 + 260 * hash(k, 4, 45); crack([x, z], [x + Math.cos(a) * l, z + Math.sin(a) * l], 0.24); }
+  const crack = (a, b, wide) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.max(4, Math.round(l / 2.6)), nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l; let o = 0, before; for (let i = 0; i <= m; i++) { o = o * 0.93 + (hash(a[0] + i, a[1], 41) - 0.5) * 3.4; const f = i / m, p = [a[0] + (b[0] - a[0]) * f + nx * o, a[1] + (b[1] - a[1]) * f + nz * o]; if (before && onAsphalt(T, p, 2) && onAsphalt(T, before, 2)) stripe(mesh, [before, p], wide * (0.35 + 0.9 * hash(p[0], p[1], 42)), 0.46, tint(X.site.asphalt(...p), 0.34 + 0.3 * hash(p[1], p[0], 40)), PLAIN); before = p; } };
+  for (let k = 0; k < 46; k++) { const i = hash(k, 1, 43) * n, o = (hash(k, 2, 43) - 0.5) * 70, long = 6 + 22 * hash(k, 3, 43); if (k % 5 < 2) { let p = lap(i, o); for (let j = 1; j < long / 3; j++) { const q = lap(i + j * 3, o + (hash(k, j, 44) - 0.5) * 7); crack(p, q, 0.19); p = q; } } else crack(lap(i, -44), lap(i + (hash(k, 4, 43) - 0.5) * 9, 44), 0.15); }
+  for (let k = 0; k < 40; k++) { const x = 60 + 800 * hash(k, 1, 45), z = 1080 + 1580 * hash(k, 2, 45), a = hash(k, 3, 45) < 0.6 ? 1.45 : 0.05, l = 60 + 260 * hash(k, 4, 45); crack([x, z], [x + Math.cos(a) * l, z + Math.sin(a) * l], 0.15); }
   // seams between the strips the asphalt was laid in: two along the road, and one across every 50 m or so
   const seam = (at, count, wide, deep) => { let before; for (let k = 0; k <= count; k++) { const p = at(k), on = onAsphalt(T, p, 2) && p; if (before && on) stripe(mesh, [before, p], wide * (0.7 + 0.6 * hash(p[0], p[1], 66)), 0.455, tint(X.site.asphalt(...p), deep + 0.14 * hash(p[1], p[0], 67))); before = on; } };
   for (const o of [-13, 15]) seam(k => (patches(k / 38, o, 68) < 0.36 ? [-1e5, -1e5] : lap(k * 2, o + 3 * (patches(k / 17, o, 69) - 0.5) + 0.5 * hash(k, o, 70))), n / 2 - 1, 0.42, 0.5);
@@ -170,17 +170,26 @@ function things(X) {
 
 const COLOURS = { w: [0.9, 0.9, 0.89], s: [0.68, 0.69, 0.71], k: [0.07, 0.07, 0.08], b: [0.1, 0.13, 0.26], B: [0.1, 0.27, 0.66], r: [0.66, 0.08, 0.09], o: [0.85, 0.4, 0.1], y: [0.88, 0.85, 0.14], g: [0.09, 0.3, 0.2], G: [0.38, 0.39, 0.41], m: [0.36, 0.08, 0.12], v: [0.3, 0.16, 0.42], e: [0.84, 0.8, 0.7] };
 /** Who is parked there: mostly the cars people drift in Japan. [id, share, half as long, half as wide]. */
-const MIX = [['nissan_silvia_s13_1992', 0.45, 22.7, 8.6], ['bmw_525i_e34_1990', 0.22, 24, 8.9], ['toyota_ae86_trueno', 0.18, 21.4, 8.3], ['toyota_ae86_trueno_coupe_beams', 0.15, 21.4, 8.3]];
+const MIX = [['nissan_silvia_s13_1992', 0.5, 22.7, 8.6], ['bmw_525i_e34_1990', 0.15, 24, 8.9], ['toyota_ae86_trueno', 0.19, 21.4, 8.3], ['toyota_ae86_trueno_coupe_beams', 0.16, 21.4, 8.3]];
+/** Their wheels (tools/parked/make.mjs) with how many of ten cars have them, none for those that came with the car. Colours as on screen. */
+const SHEETS = [[0.62, 0.74, 0.8], [0.62, 0.74, 0.8], [0.58, 0.6, 0.63], [0.7, 0.7, 0.68], [0.4, 0.52, 0.66]]; // covers
+const BRONZE = [0.5, 0.37, 0.24], SILVER = [0.74, 0.75, 0.77], GILT = [0.76, 0.6, 0.28], GUN = [0.22, 0.23, 0.25], SOOT = [0.06, 0.06, 0.065], PALE = [0.88, 0.88, 0.87];
+const WHEELS = { coupe: [[3, 'te37', [BRONZE, PALE, GUN, BRONZE]], [2, 'meister', [SILVER, GILT, SOOT]], [2, 'rpf1', [SILVER, SOOT, PALE]], [1, 'bbsrs', [GILT, SILVER]], [2]], sedan: [[2.5, 'bbsrs', [GILT, SILVER, SOOT]], [2.5, 'meister', [SILVER, SOOT, PALE]], [1.5, 'rpf1', [SILVER, GUN]], [3.5]], old: [[5, 'watanabe', [GUN, SOOT, SILVER, GILT]], [2, 'te37', [PALE, BRONZE, GUN]], [1, 'rpf1', [SILVER]], [2]] };
+/** What its owner has done to a car: other wheels, lower, with some camber, now and then a hood of carbon or one from another car. */
+function worked(id, x, z, colour) {
+  let pick = hash(x, z, 85) * 10, rim; for (const [share, name, colours] of WHEELS[id.startsWith('toyota') ? 'old' : id.startsWith('bmw') ? 'sedan' : 'coupe']) if ((pick -= share) < 0) { if (name) rim = { name, colour: colours[Math.floor(hash(x, z, 86) * colours.length)] }; break; }
+  const other = hash(x, z, 87), light = colour[0] + colour[1] + colour[2] > 0.5;
+  return { rim, drop: rim ? 0.15 + 0.4 * hash(x, z, 88) : 0, camber: rim ? 0.015 + 0.05 * hash(x, z, 89) : 0, ...(light && other < 0.2 ? { hood: [0.035, 0.035, 0.04] } : other > 0.95 ? { hood: [0.42, 0.43, 0.45] } : {}) };
+}
 function cars(X) {
   const { T, site: { S }, main } = X, h = (x, z) => elevAt(T, x, z);
   for (const [i, [x, z, what, turn]] of S.cars.entries()) {
     const c = Math.cos(turn), s = Math.sin(turn), flip = hash(x, z, 81) < 0.72 ? Math.PI : 0;
-    if (what === 'c' || what === 'V' || what === 'K') { const k = capBeg(X), pick = hash(x, z, 82);
-      if (what === 'c') { covered(main, x, z, 0, turn, [[0.6, 0.62, 0.64], [0.7, 0.71, 0.71], [0.24, 0.5, 0.62]][Math.floor(pick * 2.99)]); capEnd(X, k, x, z, 'car', turn); }
-      else { van(main, x, z, 0, turn, what === 'V' ? { L: 4.7, W: 1.7, H: 1.98, colour: pick < 0.6 ? [0.78, 0.78, 0.76] : [0.3, 0.31, 0.33], nose: 0.85 } : { L: 3.39, W: 1.47, H: 1.88, colour: pick < 0.7 ? [0.79, 0.79, 0.77] : [0.44, 0.45, 0.47], nose: 0.55 }); capEnd(X, k, x, z, 'car', turn); }
-      continue; }
+    if (what === 'V' || what === 'K') { const k = capBeg(X), pick = hash(x, z, 82);
+      van(main, x, z, 0, turn, what === 'V' ? { L: 4.7, W: 1.7, H: 1.98, colour: pick < 0.6 ? [0.78, 0.78, 0.76] : [0.3, 0.31, 0.33], nose: 0.85 } : { L: 3.39, W: 1.47, H: 1.88, colour: pick < 0.7 ? [0.79, 0.79, 0.77] : [0.44, 0.45, 0.47], nose: 0.55 }); capEnd(X, k, x, z, 'car', turn); continue; }
     let pick = hash(i, z, 83), id, hx, hz; for (const m of MIX) { [id, , hx, hz] = m; if ((pick -= m[1]) < 0) break; }
-    parkCar(X, { id, x, y: z, z: h(x, z), a: -(turn + flip), steer: (hash(x, z, 84) - 0.5) * 0.6, gp: Math.atan2(h(x + c * 13, z - s * 13) - h(x - c * 13, z + s * 13), 26) * (flip ? -1 : 1), gr: Math.atan2(h(x + s * 7, z + c * 7) - h(x - s * 7, z - c * 7), 14) * (flip ? -1 : 1), colour: COLOURS[what] || COLOURS.w }, hx, hz);
+    const cloth = what === 'c', colour = cloth ? SHEETS[Math.floor(hash(x, z, 82) * SHEETS.length)] : COLOURS[what] || COLOURS.w; if (cloth) [id, hx, hz] = hash(x, z, 90) < 0.6 ? ['cover_silvia', 23.2, 9.2] : ['cover_trueno', 21.9, 8.9];
+    parkCar(X, { lot: true, ...(cloth ? { rim: { name: 'te37', colour: BRONZE } } : worked(id, x, z, colour)), id, x, y: z, z: h(x, z), a: -(turn + flip), steer: (hash(x, z, 84) - 0.5) * 0.6, gp: Math.atan2(h(x + c * 13, z - s * 13) - h(x - c * 13, z + s * 13), 26) * (flip ? -1 : 1), gr: Math.atan2(h(x + s * 7, z + c * 7) - h(x - s * 7, z - c * 7), 14) * (flip ? -1 : 1), colour }, hx, hz);
   }
 }
 

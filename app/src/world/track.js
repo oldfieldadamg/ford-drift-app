@@ -45,7 +45,7 @@ export function createTrack({ key, track, pad, zones = false, world, lush = true
   const texts = boards && add(toGeometry(boards.vertices, true), painted);
   const cloth = files && materials.picture(files.texture), dressing = files?.venue.things.length ? files.kit.createDressing(files, { shape: materials.shape, cloth }) : null;
   const things = files ? files.kit.regional(rest, files) : rest, objects = createObjects(things, { ...materials, cloth }, height), people = materials.people.place(world.people, track.theme === 'touge'), own = track.park ? [...new Set(world.trees.map(t => t.set))] : [undefined], forests = own.map(id => materials.trees.place(track.park ? world.trees.filter(t => t.set === id) : world.trees, id || set, phone && !(track.park && !id))), streams = createStreams(world.streams), // the park has a set of trees for each of its parts
-     grass = materials.grass.place(growing(track, pad, world, key), height, set), canopy = createCanopy(track, world.trees, height, woods), camp = createCampLife(world.camp), parked = createParked(world.parked, track.cruise);
+     grass = materials.grass.place(growing(track, pad, world, key), height, set), canopy = createCanopy(track, world.trees, height, woods), camp = createCampLife(world.camp), parked = createParked(world.parked, track.cruise, phone);
   const debris = createBreaking({ group, land, objects, dressing, parked, forests, texts, trees: world.trees, list: world.parked, simple: !grown, material: materials.shape, height });
   const lamps = createLampLight([...world.objects, ...world.lit?.pools || []], track.pts, track.elev && height, materials.beam);
   const lights = world.signals && files.kit.createSignals(world.signals, track.circuit.signals, track.len / 10.17);
@@ -59,7 +59,7 @@ export function createTrack({ key, track, pad, zones = false, world, lush = true
   group.add(...land.meshes, ...objects.meshes, ...people.meshes, ...forests.flatMap(w => w.meshes), ...streams.meshes, ...grass.meshes, ...camp.meshes, ...parked.meshes, ...dressing?.meshes || [], lamps.mesh);
   return {
     woods, height, group, land, flood, people, still: world.art?.still || !track.park && track.theme !== 'touge', // on the mountain roads the hillsides would swallow the light between the trees, which canopy.js works out
-    get moved() { return objects.moved + land.cuts; }, objects: world.objects, lit: world.lit, crowd: world.crowd, trees: world.trees,
+    get moved() { return objects.moved + land.cuts + parked.moved; }, objects: world.objects, lit: world.lit, crowd: world.crowd, trees: world.trees,
     /** night: 0 to 1, for the light towers. sky: from skyFor(). env: the reflections. */
     light(night, sky, env) { lamps.set(night); yard?.night?.(night); lights?.night(night); glare?.set(night); canopy.sun(sky); camp.light(sky); streams.light(sky); parked.setEnv(env); },
     /** state: sim.state. dt: seconds since the last picture. view: { eye, target } of the camera. */
@@ -74,7 +74,7 @@ export function createTrack({ key, track, pad, zones = false, world, lush = true
       grass.update(state, view, dt);
       canopy.update(state, shaded);
       camp.update(state, dt);
-      parked.update(state);
+      parked.update(state, view);
       dressing?.update(state, dt);
       lights?.update(state.signalT || 0);
       flood?.update(dt);

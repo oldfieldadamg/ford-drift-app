@@ -2,10 +2,10 @@
 // All skins together are one texture. Where it is see-through the car has its paint. Loaded with such a town only, by core/load.js.
 import { BufferAttribute, DataArrayTexture, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, RGBAFormat } from 'three';
 import { GLASS, LIGHT, METAL, PAINT, PLAIN } from './materials.js';
-import { EDGE, HUB, PLATE, ROOM, SKIN, TILES } from './skin-tiles.js';
+import { HUB, PLATE, ROOM, SKIN, tile } from './skin-tiles.js';
 
 const DRIVING = import.meta.glob('../../data/traffic/*.webp', { import: 'default', query: '?url' }), PARKED = import.meta.glob('../../data/parked/*.webp', { import: 'default', query: '?url' }), WIDE = 1.25, KEY = 90; // WIDE: how far places on a car may lie outside of its box. KEY: windows are this blue, nothing else is
-const [W, H] = SKIN, tile = name => { const [x, y, w, h] = TILES[name]; return `vec4(${[(x + EDGE) / W, (y + EDGE) / H, (w - 2 * EDGE) / W, (h - 2 * EDGE) / H].map(v => v.toFixed(6)).join()})`; };
+const [W, H] = SKIN;
 
 /** The colours in the upper half of a picture and what is what in the lower (red: paint, green: windows) become one: see-through where the paint is. The paint is white in the picture; at its edges that white is taken out again, or everything would have a pale rim. */
 export function joinSkin(from, into, to) {
@@ -36,7 +36,7 @@ export function loadSkins(small, lot = false) {
     const w = small ? W * 0.75 : W, h = small ? H * 0.75 : H, one = w * h * 4, all = new Uint8Array(one * names.length);
     await Promise.all(names.map(async (name, i) => joinSkin(await read(await files[name](), w, h), all, one * i)));
     const texture = Object.assign(new DataArrayTexture(all, w, h, names.length), { format: RGBAFormat, colorSpace: NoColorSpace, magFilter: LinearFilter, minFilter: LinearMipmapLinearFilter, generateMipmaps: true, anisotropy: 4, needsUpdate: true });
-    return id => { const i = names.findIndex(n => n.endsWith(`/${id}.webp`)); return i < 0 ? undefined : { dress: (g, part, meta) => dress(g, part, meta, i), none: g => dress(g, '', { dims: { len: 1, h: 1, wid: 1 }, wheels: [] }, 255), into: shader => skinInto(shader, texture) }; };
+    return id => { const i = names.findIndex(n => n.endsWith(`/${id}.webp`)); return i < 0 ? undefined : { layer: i, plates: names.findIndex(n => n.endsWith('/plates.webp')), dress: (g, part, meta) => dress(g, part, meta, i), none: g => dress(g, '', { dims: { len: 1, h: 1, wid: 1 }, wheels: [] }, 255), into: shader => skinInto(shader, texture) }; };
   })().catch(e => { jobs.delete(lot); throw e; });
   jobs.set(lot, job);
   return job;
