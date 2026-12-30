@@ -117,7 +117,7 @@ export function motorhome(mesh, x, z, turn, kind) {
   // the sides follow the nose: a strip for each step of the height
   const levels = smooth ? [0.42, floor, 1.0, 1.3, 1.55, 2.0, top - 0.18, top] : [0.42, ...Array.from({ length: 15 }, (_, i) => floor + (top - floor) * i / 14)], edge = h => { if (h <= floor) return a; for (let i = 1; i < nose.length; i++) if (h <= nose[i][1] + 1e-6) { const p = nose[i - 1], q = nose[i]; return p[0] + (q[0] - p[0]) * (h - p[1]) / (q[1] - p[1]); } return u1; };
   const back = h => -a + (smooth ? 0.05 * Math.max(0, h - 1.4) : 0);
-  const windows = kind === 'smooth' ? { '-1': [[-3.0, -1.3, 1.45, 2.1], [0.5, 1.9, 1.5, 2.1], [2.35, 2.95, 1.42, 2.05]], 1: [[-2.6, -1.2, 1.45, 2.1], [0.6, 2, 1.5, 2.1], [2.35, 2.95, 1.42, 2.05]] } : { '-1': [[-3.2, -1.9, 1.5, 2.08], [1.1, 2.2, 1.5, 2.08], [2.7, 3.35, 1.45, 2.1]], 1: [[-3.1, -1.8, 1.5, 2.08], [-0.4, 0.9, 1.5, 2.08], [2.7, 3.35, 1.45, 2.1]] };
+  const windows = kind === 'smooth' ? { 1: [[-3.0, -1.3, 1.45, 2.1], [0.5, 1.9, 1.5, 2.1], [2.35, 2.95, 1.42, 2.05]], '-1': [[-2.6, -1.2, 1.45, 2.1], [0.6, 2, 1.5, 2.1], [2.35, 2.95, 1.42, 2.05]] } : { 1: [[-3.2, -1.9, 1.5, 2.08], [1.1, 2.2, 1.5, 2.08], [2.7, 3.35, 1.45, 2.1]], '-1': [[-3.1, -1.8, 1.5, 2.08], [-0.4, 0.9, 1.5, 2.08], [2.7, 3.35, 1.45, 2.1]] };
   const wheels = [[2.55, 0.37], [-1.75, 0.37]];
   for (const s of [-1, 1]) {
     for (let i = 1; i < levels.length; i++) {
@@ -126,9 +126,10 @@ export function motorhome(mesh, x, z, turn, kind) {
       for (const [p, q] of spans) { const e0 = q ?? edge(h0), e1 = q ?? edge(h1); F.face([[p, s * (b + lap), h0], [e0, s * (b + lap), h0], [e1, s * b, h1], [p === back(h0) ? back(h1) : p, s * b, h1]], col, PLAIN, [0, s, lap * 8]); if (lap) F.face([[p, s * b, h0], [e0, s * b, h0], [e0, s * (b + lap), h0], [p, s * (b + lap), h0]], tint(body, 0.35), PLAIN, [0, 0, -1]); }
     }
     for (const [u0, u, h0, h1] of windows[s]) { F.block(u0 - 0.05, u + 0.05, s * (b + 0.035), s * (b - 0.02), h0 - 0.05, h1 + 0.05, frameC, METAL); F.block(u0, u, s * (b + 0.04), s * b, h0, h1, rnd() < 0.25 ? [0.45, 0.46, 0.45] : GLASS, METAL); F.block((u0 + u) / 2 - 0.015, (u0 + u) / 2 + 0.015, s * (b + 0.05), s * b, h0, h1, frameC, METAL); }
-    for (const [u, r] of wheels) { F.wheel(u, s * (b - 0.17), r, r, 0.24, s, tint(ZINC, 0.55), 14); for (let k = 0; k < 7; k++) { const t0 = k / 7 * Math.PI, t1 = (k + 1) / 7 * Math.PI, R = 0.48, P = (t, v) => [u + Math.cos(t) * R, s * v, 0.36 + Math.sin(t) * R * 0.86]; F.face([P(t0, b + 0.03), P(t1, b + 0.03), P(t1, b - 0.35), P(t0, b - 0.35)], [0.05, 0.05, 0.05], PLAIN); } }
+    for (const [u, r] of wheels) { F.wheel(u, s * (b - 0.17), r, r, 0.24, s, tint(ZINC, 0.55), 14); for (let k = 0; k < 7; k++) { const t0 = k / 7 * Math.PI, t1 = (k + 1) / 7 * Math.PI, R = 0.48, P = (t, v) => [u + Math.cos(t) * R, s * v, 0.36 + Math.sin(t) * R * 0.86]; F.face([P(t0, b + 0.03), P(t1, b + 0.03), P(t1, b - 0.35), P(t0, b - 0.35)], [0.05, 0.05, 0.05], PLAIN); if (smooth) { const p = P(t0, b), q = P(t1, b); F.face([p, q, [q[0], q[1], 1], [p[0], p[1], 1]], tint(body, 0.97), PLAIN, [0, s, 0]); } } }
     F.block(-a + 0.05, a - 0.1, s * (b + 0.012), s * b, 1.2, 1.26, tint(body, 0.6)); // a line of trim
   }
+  F.block(-a + 0.1, a - 0.1, -b + 0.37, b - 0.37, 0.46, 1.1, [0.03, 0.03, 0.03]); // dark behind the wheels
   // the end walls, the roof with its rounded edge
   const across = (p, q, col, m, n) => F.face([[p[0], -b, p[1]], [p[0], b, p[1]], [q[0], b, q[1]], [q[0], -b, q[1]]], col, m, n);
   across([-a, 0.42], [back(1.4), 1.4], tint(body, 0.9), PLAIN, [-1, 0, 0]); across([back(1.4), 1.4], [back(top), top], body, PLAIN, [-1, 0, 0]); across([a, 0.42], [a, floor], tint(body, 0.7), PLAIN, [1, 0, 0]);
@@ -143,8 +144,8 @@ export function motorhome(mesh, x, z, turn, kind) {
   F.block(-a - 0.02, -a, -0.62, 0.62, 1.5, 2.1, GLASS, METAL); for (const v of [0.72, 1.02]) F.bar([-a - 0.09, v, 0.75], [-a - 0.06, v, top + 0.12], 0.028, frameC, METAL, 4); for (let h = 0.95; h < top; h += 0.3) F.bar([-a - 0.08, 0.72, h], [-a - 0.08, 1.02, h], 0.024, frameC, METAL, 4); // the ladder at the back
   // on the roof: air conditioner, vents, a rack
   F.block(-0.55, 0.35, -0.36, 0.36, top + 0.08, top + 0.36, [0.44, 0.44, 0.42]); F.block(-0.5, -0.1, -0.3, 0.3, top + 0.36, top + 0.38, [0.12, 0.12, 0.12]); for (const u of [-2.6, 1.7]) F.block(u, u + 0.4, -0.2, 0.2, top + 0.08, top + 0.2, [0.4, 0.4, 0.38]); F.bar([-3, 0.6, top + 0.08], [-3, 0.6, top + 0.42], 0.05, frameC);
-  // the door on the yard's side with its step, vents and hatches
-  const s = -1, d0 = smooth ? -0.85 : -0.95, d1 = d0 + 0.62; F.block(d0 - 0.04, d1 + 0.04, s * (b + 0.036), s * b, 0.52, 2.3, tint(body, 0.55)); F.block(d0, d1, s * (b + 0.045), s * b, 0.56, 2.26, kind === 'awning' ? [0.025, 0.025, 0.028] : tint(body, 1.15)); F.block(d0 + 0.12, d1 - 0.12, s * (b + 0.055), s * b, 1.5, 2.05, kind === 'awning' ? [0.03, 0.03, 0.03] : [0.4, 0.41, 0.4], METAL); F.block(d0 + 0.05, d1 - 0.05, s * (b + 0.32), s * (b + 0.02), 0.34, 0.38, tint(frameC, 0.7), METAL);
+  // the door on the right, which is the yard's side, with its step, vents and hatches
+  const s = 1, d0 = smooth ? -0.85 : -0.95, d1 = d0 + 0.62; F.block(d0 - 0.04, d1 + 0.04, s * (b + 0.036), s * b, 0.52, 2.3, tint(body, 0.55)); F.block(d0, d1, s * (b + 0.045), s * b, 0.56, 2.26, kind === 'awning' ? [0.025, 0.025, 0.028] : tint(body, 1.15)); F.block(d0 + 0.12, d1 - 0.12, s * (b + 0.055), s * b, 1.5, 2.05, kind === 'awning' ? [0.03, 0.03, 0.03] : [0.4, 0.41, 0.4], METAL); F.block(d0 + 0.05, d1 - 0.05, s * (b + 0.32), s * (b + 0.02), 0.34, 0.38, tint(frameC, 0.7), METAL);
   if (kind === 'awning') { const w = 0.62; F.block(d1, d1 + 0.04, s * (b + w), s * b, 0.56, 2.26, tint(body, 1.2)); F.block(d1 - 0.006, d1 + 0.046, s * (b + w - 0.12), s * (b + 0.12), 1.5, 2.05, [0.35, 0.36, 0.36], METAL); } // it stands open
   for (const [u, h, w, k] of [[0.25, 0.75, 0.55, 0.4], [-2.9, 0.72, 0.5, 0.42], [1.4, 1.02, 0.3, 0.24]]) { F.block(u, u + w, s * (b + 0.03), s * b, h, h + k, tint(body, 0.7)); for (let i = 0; i < 5; i++) F.block(u + 0.04, u + w - 0.04, s * (b + 0.045), s * b, h + 0.04 + i * (k - 0.06) / 5, h + 0.06 + i * (k - 0.06) / 5, tint(body, 1.5), METAL); }
   if (kind === 'awning') { // the rolled awning, one arm gone, its cloth in rags

@@ -195,7 +195,8 @@ export function buildBurnYard(X, flush) {
 
   // --- what a car can knock over or break
   X.byHand = true;
-  for (const [x, z, turn, kind] of core.motorhomes) { const b = capBeg(X); motorhome(main, x, z, turn + (kind === 'ribbed' ? Math.PI : 0), kind); capEnd(X, b, x, z, 'camper', turn); }
+  for (const [x, z, turn, kind] of core.motorhomes) { // on the films they look south, doors to the yard
+    const b = capBeg(X); motorhome(main, x, z, turn + Math.PI, kind); capEnd(X, b, x, z, 'camper', turn); }
   loose(X, L, core, rnd); X.byHand = false;
   if (main.a.length) { X.onGround(main.a); flush(); }
 
