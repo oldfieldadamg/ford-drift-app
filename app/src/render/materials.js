@@ -5,7 +5,6 @@ import { AIR, AIR_FOG, AIR_HEAD } from '../world/air.js';
 import { POLES, POLES_HEAD } from '../world/pole-light.js';
 import { STILL, STILL_HEAD } from '../world/still-shade.js';
 import { CANOPY, CANOPY_WIDE, CAR_SUN, throughCanopy } from '../world/canopy.js';
-import { STILL, STILL_HEAD } from '../world/still-shade.js';
 import { createGrime } from './grime.js';
 import { tyreMaterial } from './tyre.js';
 

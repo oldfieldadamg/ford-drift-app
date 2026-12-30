@@ -2,7 +2,7 @@
 import { laneEdge, pairs } from '../../physics/circuit.js';
 import { elevAt } from '../../physics/terrain.js';
 import { roadQuery } from '../../physics/track.js';
-import { capBeg, capEnd } from './capture.js';
+import { capBeg, capEnd, loose } from './capture.js';
 import { BLACK, CONCRETE, FEET, LAMP, M, METAL, PLAIN, STEEL, WHITE, WOOD, board, crossings, free, hang, post, rod, wire } from './town-kit.js';
 import { hash } from './woods.js';
 
@@ -60,7 +60,7 @@ function sign(X, text, x, y, z, wide, high, turn) {
 /** One on a post beside the road. */
 function posted(X, text, [x, z], low, wide, high, turn) {
   const n = [Math.cos(turn), Math.sin(turn)]; X.near.box(x - n[0], (low + high) / 2, z - n[1], 0.7, low + high, 0.7, [0.42, 0.43, 0.4], METAL, -turn);
-  sign(X, text, x, low, z, wide, high, turn); X.poles.push([x, z]);
+  sign(X, text, x, low, z, wide, high, turn); X.poles.push([x, z]); loose(X, 'sign', -turn - Math.PI / 2, () => {}, { own: true, box: [x, z, Math.max(wide / 2, 2), 1.6, low + high] });
 }
 
 /** Signs at the openings of the median, speed limits, street names ahead. */
@@ -195,7 +195,7 @@ export function drawExtras(X, way) {
     const grey = [0.8, 0.82, 0.82]; for (const u of [-1.8, -0.6, 0.6, 1.8]) for (const v of [-0.65, 0.65]) if (v > 0 || Math.abs(u) > 1) rod(near, P(u, v, 0), P(u, v, 2.4), 0.8, grey);
     const r = P(0, 0, 2.5), b = P(0, 0.4, 0.5); near.box(r[0], r[1], r[2], 4 * M, 1.6, 1.7 * M, grey, PLAIN, yaw); near.box(b[0], b[1], b[2], 2.6 * M, 1, 0.4 * M, [0.3, 0.32, 0.33], METAL, yaw);
     near.quad(P(-1.8, 0.65, 0.9), P(1.8, 0.65, 0.9), P(1.8, 0.65, 1.05), P(-1.8, 0.65, 1.05), grey, PLAIN); near.box(c[0], 0.3, c[1], 4.6 * M, 1.4, 2.2 * M, [0.62, 0.61, 0.58], CONCRETE, yaw);
-    X.rec.b.push([c[0], c[1], 1.9 * M, 0.75 * M, yaw]); X.poles.push([c[0], c[1]]); const e = way.at(s - 3.4 * M, hw + 1.7 * M); if (free(X, ...e, 6)) posted(X, ['', '', 'bus'], e, 2.1 * M, 0.5 * M, 0.5 * M, Math.atan2(-t[1], -t[0])); break;
+    loose(X, 'stall', yaw, () => X.rec.b.push([c[0], c[1], 1.9 * M, 0.75 * M, yaw]), { box: [c[0], c[1], 2.1 * M, 0.95 * M, 2.8 * M] }); X.poles.push([c[0], c[1]]); const e = way.at(s - 3.4 * M, hw + 1.7 * M); if (free(X, ...e, 6)) posted(X, ['', '', 'bus'], e, 2.1 * M, 0.5 * M, 0.5 * M, Math.atan2(-t[1], -t[0])); break;
   }
   for (let s = 340 * M; s < way.long; s += 137 * M) { const p = way.at(s, hw + 1.3 * M); if (free(X, ...p, 8, 14)) { near.lathe([[1.5, 0], [1.5, 0.8], [1.05, 1], [1.05, 6], [1.3, 6.2], [1.1, 7.2], [0, 7.8]], 7, [0.72, 0.14, 0.1], PLAIN, p[0], 0, p[1]); near.box(p[0], 4.7, p[1], 1.4, 1.4, 4, [0.72, 0.14, 0.1], PLAIN, 0); X.poles.push(p); } }
 }
