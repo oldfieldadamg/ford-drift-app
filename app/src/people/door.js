@@ -11,7 +11,7 @@ export function createPeopleDoor(surfaces, renderer, after, phone) {
       let crowd, over;
       if (list?.length) {
         coming ||= after.then(() => import('./crowd.js')).then(m => m.createCrowds(surfaces, renderer, phone));
-        coming.then(crowds => (over ? undefined : crowds.place(list, mountain))).then(c => { if (over || !c) c?.dispose(); else { crowd = c; group.add(...c.meshes); } }).catch(e => { coming = undefined; console.info('No people', e); });
+        coming.then(crowds => (over ? undefined : crowds.place(list, mountain, () => over))).then(c => { if (over || !c) c?.dispose(); else { crowd = c; group.add(...c.meshes); } }).catch(e => { coming = undefined; console.info('No people', e); });
       }
       return {
         meshes: list?.length ? [group] : [],

@@ -238,8 +238,45 @@ def astray(at, tri, before, after):
     return worst(old, middles) + worst(new, at[np.unique(before)][::5])
 
 
-def levels(p, uv, most=LEVELS):
-    """(points, [triangles of each level])."""
+def colours(im):
+    """Of the picture, without its fine pattern."""
+    from PIL import Image
+    small = np.asarray(Image.fromarray(im[..., :3]).resize((im.shape[1] // 4, im.shape[0] // 4), Image.BOX), float) / 255
+    return lambda uv: small[(uv[:, 1] * small.shape[0]).astype(int).clip(0, small.shape[0] - 1), (uv[:, 0] * small.shape[1]).astype(int).clip(0, small.shape[1] - 1)]
+
+
+def mended(colour, q, skin, after):
+    """skin: the finest shape, only what is seen. Where a large triangle goes across a dent in its piece of the picture, a neighbour of that piece shows on it, a hand on a sleeve, say. Such triangles get corners of their own with the place on the picture that belongs there. Returns (what stays, new points, new triangles that count from 0)."""
+    clothes = lambda t: np.isin(q['part'][t], (TOP, LEGS)).all(1)  # and hands, which are on the same picture
+    old = skin.reshape(-1, 3)[clothes(skin.reshape(-1, 3))]
+    tree, new = BVHTree.FromPolygons([tuple(x) for x in q['at']], [tuple(int(k) for k in t) for t in old]), after.reshape(-1, 3)
+    d = lambda m, n: (m * n).sum(1)
+
+    def below(spot):  # the triangle of the finest shape there, and the shares of its corners
+        hit = [tree.find_nearest(Vector(x)) for x in spot]
+        t = old[[h[2] for h in hit]]
+        a, x = q['at'][t[:, 0]], np.array([h[0] for h in hit])
+        u, v, w = q['at'][t[:, 1]] - a, q['at'][t[:, 2]] - a, x - a
+        det = d(u, u) * d(v, v) - d(u, v) ** 2 + 1e-18
+        s1, s2 = ((d(v, v) * d(w, u) - d(u, v) * d(w, v)) / det).clip(0, 1), ((d(u, u) * d(w, v) - d(u, v) * d(w, u)) / det).clip(0, 1)
+        return t, q['uv'][t[:, 0]] * (1 - s1 - s2)[:, None] + q['uv'][t[:, 1]] * s1[:, None] + q['uv'][t[:, 2]] * s2[:, None]
+    wrong, there, places, whose = np.zeros(len(new)), [], [], []
+    for share in ((1 / 3, 1 / 3, 1 / 3), (.6, .2, .2), (.2, .6, .2), (.2, .2, .6)):
+        t, uv = below(np.einsum('k,nkd->nd', share, q['at'][new]))
+        there.append(colour(uv)); places.append(uv); whose.append(t[:, 0])
+        wrong += np.linalg.norm(colour(np.einsum('k,nkd->nd', share, q['uv'][new])) - there[-1], axis=1) > .25
+    bad = (wrong > 0) & clothes(new)
+    there, places, whose = (np.stack(x)[:, bad] for x in (there, places, whose))
+    best = np.linalg.norm(there - np.median(there, 0), axis=2).argmin(0)  # of the four places the one that is most like the others
+    k, ids = np.arange(bad.sum()), new[bad].reshape(-1)
+    more = {key: v[ids].copy() for key, v in q.items()}
+    more['uv'], more['part'] = np.repeat(places[best, k], 3, 0), np.repeat(q['part'][whose[best, k]], 3)
+    return new[~bad].reshape(-1), more, np.arange(len(ids))
+
+
+def levels(p, uv, im, most=LEVELS):
+    """(points, [triangles of each level]). im: the picture."""
+    colour = colours(im)
     q, tri = points(p, uv)
     q['bent'] = bent(q, p['rest'])
     head = q['bones'][:, 0] == BODY.index('head')
@@ -250,7 +287,7 @@ def levels(p, uv, most=LEVELS):
     first = simpler(q, tri, most[0], np.where(hands, .8, grow(2.4)))
     ball = eyes(p, uv, q, 1)[2]
     skin = tri[np.repeat(outside(q['at'], tri) & ~ball, 3)]  # from further away: only what is seen
-    out, all_ = [first], {k: v for k, v in q.items() if k != 'bent'}
+    out, all_, seen = [first], {k: v for k, v in q.items() if k != 'bent'}, skin
     for i, target in enumerate(most[1:], 1):
         before, scale = skin, np.where(hands, [.5, .3][i - 1], grow([1.8, 1.5][i - 1]))
         best = None
@@ -261,7 +298,8 @@ def levels(p, uv, most=LEVELS):
                 off = astray(q['at'], tri, before, new) + .02 * max(0, n - 1.25) + (1 if n < .5 else 0)
                 if best is None or off < best - .0005:
                     best, skin = off, new
-        all_, whole = join(all_, skin, *eyes(p, uv, q, [2, 1][i - 1])[:2])
+        good, more, extra = mended(colour, {k: v for k, v in q.items() if k != 'bent'}, seen, skin)
+        all_, whole = join(*join(all_, good, more, extra), *eyes(p, uv, q, [2, 1][i - 1])[:2])
         out.append(whole)
         near = near if i > 1 else skin
     all_, far = join(all_, np.zeros(0, int), *figure(p, q, near))

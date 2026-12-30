@@ -1,6 +1,6 @@
 // How a person moves and looks, worked out for each point on the graphics card.
 // uMotion: the movements, see readMoves() in read.js. uMoves: a row per skeleton with two texels per movement: [x, y in uMotion, what is held, how much they watch], [mouth]; below it a row per group of 16 movements that someone picks from.
-// uWho: SIX texels per person or thing they hold: [luck, keen, watches, yaw], [quiet group, excited group, skeleton, what this thing is held for], [layer of the picture, at work, smile, 0], [dye of the top, its brightness], [the same for the legs], [flag: x, y on the picture, 0, 0].
+// uWho: SIX texels per person or thing they hold: [luck, keen, watches, yaw], [quiet group, excited group, skeleton, what this thing is held for], [layer of the picture, at work, smile, group in the rain + 1], [dye of the top, its brightness], [the same for the legs], [flag: x, y on the picture, 0, 0].
 import { meta } from './read.js';
 
 const { calm, stirred } = meta, f = v => v.toFixed(3);
@@ -19,7 +19,7 @@ attribute vec4 made; // three bones, what it is part of (PARTS, 4: far away) + 1
 attribute vec4 share; // how much the first two bones count, how much of the face's movement it takes (for cloth: how far from the pole)
 uniform highp sampler2D uMotion, uMoves, uWho;
 uniform vec3 uFace[12]; // for each skeleton: both eyes, jaw
-uniform float uAlarm;
+uniform float uAlarm, uWet;
 uniform vec4 uPose; // for cards.js: holds everybody still, [movement + 1, row in it, smile]
 vec3 personAt; float personFlash;
 vec4 self, acts, does;
@@ -42,7 +42,7 @@ void act(float time, float stir) {
  shown = watching = mouth = 0.0; time *= 0.94 + 0.12 * self.x;
  for (int k = 0; k < 2; k++) {
   float much = k == 0 ? 1.0 - stir : stir, span = k == 0 ? ${f(calm[0])} : ${f(stirred[0])}, rate = k == 0 ? ${f(calm[2])} : ${f(stirred[2])}, t = time + self.x * span * 7.0, turn = floor(t / span);
-  t -= turn * span; float now = smoothstep(0.0, ${f(calm[1])}, t); int group = int((k == 0 ? acts.x : acts.y) + 0.5);
+  t -= turn * span; float now = smoothstep(0.0, ${f(calm[1])}, t); int group = int((uWet > 0.5 && does.w > 0.5 ? does.w - 1.0 : k == 0 ? acts.x : acts.y) + 0.5);
   pick(k * 2, group, turn, t, rate, much * now);
   pick(k * 2 + 1, group, turn - 1.0, t + span, rate, much * (1.0 - now));
  }

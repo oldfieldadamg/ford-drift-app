@@ -225,6 +225,11 @@ def moves(folder, rest, sex):
     t = np.arange(len(idle.turn)) / 15
     down = np.tile([.26, .92, .3], (len(t), 1)) + .01 * np.stack([np.sin(t * .9), np.sin(t * 1.3), np.cos(t * .8)], 1)
     calm('flagdown', fist(reach(shift.window(3, long), joints, 'R', down, np.tile([.35, -.75, -.3], (len(t), 1)), [-.6, -1, .5]), joints, 'R'))
+    # in the rain: an umbrella in the right hand, a little tilted, so that it is above the head
+    for name, m in (('brolly', shift.window(3, long)), ('sitbrolly', legs.wearing(idle))):
+        t = np.arange(len(m.turn)) / 15
+        hand = m.joints(joints)[:, BODY.index('arm.R')] + [.25, -.17, -.07] + .012 * np.stack([np.sin(t * .7), np.sin(t * 1.1), np.cos(t * .6)], 1)
+        calm(name, fist(reach(m, joints, 'R', hand, np.stack([-.2 + .03 * np.sin(t * .8), 1 + 0 * t, -.12 + .03 * np.cos(t * .5)], 1), [-.4, -1, .45]), joints, 'R'))
     base, t = shift.window(8, short), np.arange(int(short * 15) + 2) / 15
     beat = 2 * np.pi * t * 1.0
     wave = np.stack([.42 + .05 * np.cos(2 * beat), 1.34 + .06 * np.sin(2 * beat), .16 + .27 * np.sin(beat)], 1)
@@ -236,8 +241,8 @@ def moves(folder, rest, sex):
     return out
 
 
-# What is in the hands during a movement (props.py): 1 before the eyes (phone, camera), 2 a phone to read, 3 a cup, 4 a radio, 5 a flag
-HOLDS = dict(film=1, filming=1, sitfilm=1, sitfilming=1, kneel=1, text=2, sittext=2, drink=3, radio=4, flagdown=5, flagwave=5)
+# What is in the hands during a movement (props.py): 1 before the eyes (phone, camera), 2 a phone to read, 3 a cup, 4 a radio, 5 a flag, 6 an umbrella
+HOLDS = dict(film=1, filming=1, sitfilm=1, sitfilming=1, kneel=1, text=2, sittext=2, drink=3, radio=4, flagdown=5, flagwave=5, brolly=6, sitbrolly=6)
 # How much they turn to the car, 0 to 1; from 1 on with the whole upper body. Everybody else .6
 WATCH = dict(film=1, filming=1, sitfilm=1, sitfilming=1, kneel=1, text=0, sittext=0, look=.2, sitlook=.2, talk=.25, talk2=.25, sittalk=.25, listen=.25, laugh=.2, drink=.4, radio=.8, flagdown=.8, flagwave=.8)
 # The mouth: up to .5 it talks, from there on it is open, 1 is a shout

@@ -308,6 +308,25 @@ def held(moves, joints):
             pole = np.array([[top - across * high * j / (r - 1)] * c for j in range(r)])  # every point of the cloth starts at the pole; the shader puts it where it hangs
             s.sheet(pole, (1.5, 1.5, CELL[0] - 3, CELL[1] - 3), across, face=CLOTH, much=np.tile(np.linspace(0, wide, c), (r, 1)))
             out[name].append(s.done('hand.R'))
+
+    g, across, palm, along = mv.grip(joints, 'R')
+    side, top = np.cross(across, along), g + across * .75
+    way = lambda a: along * np.cos(a) + side * np.sin(a)
+    for name in ('brolly', 'brolly2'):  # an umbrella with eight panels, on the second one every other is white
+        out[name] = []
+        for fine in (True, False):
+            s = Shape()
+            s.tube([g - across * .09, g + across * .05], [.014, .014], 'black', 6 if fine else 3)
+            s.tube([g + across * .05, top + across * .05], [.006, .005], 'silver', 5 if fine else 3)
+            for k in range(8):
+                a, b = k * np.pi / 4, (k + 1) * np.pi / 4
+                rim = lambda r, down, hang: [top + way(a) * r - across * down, top + (way(a) + way(b)) / 2 * r * hang - across * down * 1.02, top + way(b) * r - across * down]
+                rows = [[top] * 3, rim(.28, .045, 1.02), rim(.53, .175, .93)]
+                white = name == 'brolly2' and k % 2
+                x, y, w, h = SPOT['white' if white else 'cap']
+                at = np.array(rows if fine else [[r[0], r[2]] for r in (rows[0], rows[2])])
+                s.sheet(at, (x + w * .02, y + h * .05, w * .13, h * .5), part=0 if white else 1)
+            out[name].append(s.done('hand.R'))
     return out
 
 

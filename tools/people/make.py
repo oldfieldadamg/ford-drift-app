@@ -1,4 +1,4 @@
-"""Makes the people around the tracks: python3 tools/people/make.py <the Rocketbox library> <a folder for the sampled movements>  (pip install bpy meshoptimizer)
+"""Makes the people around the tracks: python3 tools/people/make.py <the Rocketbox library> <a folder for the sampled movements>  (pip install bpy meshoptimizer), about 2 min. With "moves" behind it only the movements and what hands hold.
 
 The library: git clone --filter=blob:none --no-checkout https://github.com/microsoft/microsoft-rocketbox, then check out only the folders of cast.py and Assets/Animations: the whole is 10 GB.
 Writes app/data/people/: people.json, a .bin and a .webp for each person, moves.bin and props.bin, props.webp. docs/people.md says how it all fits together."""
@@ -71,7 +71,7 @@ def one(library, name):
     who = cast.CAST[name]
     p = read.person(f'{library}/Assets/Avatars/{who["folder"]}')
     im, uv = picture.compose(p)
-    q, lists = tidy(*shape.levels(p, uv))
+    q, lists = tidy(*shape.levels(p, uv, im))
     im, ref = dye.dyed(im, q, lists[0], who)
     q['uv'] = (np.floor(q['uv'] * [picture.WIDE, picture.HIGH] * 32) + .5) / [picture.WIDE * 32, picture.HIGH * 32]
     eyes = p['eyes'] @ TURN.T
@@ -93,6 +93,8 @@ def together(folder, people):
     """The movements, what hands hold, and people.json."""
     rest, eyes, joints = {}, {}, {}
     for name, who in people.items():
+        if not os.path.exists(f'{OUT}/{name}.npz'):
+            continue
         z = np.load(f'{OUT}/{name}.npz')
         rest.setdefault(who['like'], z['rest'])
         eyes.setdefault(who['like'], z['eyes'])
@@ -140,7 +142,13 @@ def together(folder, people):
 if __name__ == '__main__':
     library, folder, *rest = sys.argv[1:]
     os.makedirs(OUT, exist_ok=True)
-    if rest:  # one of four parts
+    if rest == ['moves']:  # only the movements and what hands hold, 15 s; everybody stays as they are
+        people = json.load(open(f'{OUT}/people.json'))['people']
+        for name in {who['like']: name for name, who in people.items()}.values():
+            p = read.person(f'{library}/Assets/Avatars/{cast.CAST[name]["folder"]}')
+            np.savez(f'{OUT}/{name}.npz', rest=p['rest'], eyes=p['eyes'] @ TURN.T)
+        together(folder, people)
+    elif rest:  # one of four parts
         k, n = map(int, rest[0].split('/'))
         print('PEOPLE ' + json.dumps({name: one(library, name) for name in sorted(cast.CAST)[k::n]}))
     else:

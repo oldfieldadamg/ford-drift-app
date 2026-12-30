@@ -3,12 +3,14 @@ import { elevAt } from '../../physics/terrain.js';
 import { mulberry } from '../../physics/util.js';
 
 export const METRE = 10.5; // game units in a metre, as people are built
+/** Whoever one recognizes again comes less often. */
+export const STRIKING = new Set(['m04', 'm05', 'm18', 'suit', 'plaid']);
 
 // The people of tools/people/cast.py, and how often each comes.
 const MEN = { m01: 1, m02: 1, m04: 1, m05: 1, m06: 1, m08: 1, m09: 0.8, m10: 0.6, m11: 1, m12: 0.8, m13: 1, m14: 1, m16: 1, m18: 0.8, m20: 1, plaid: 1, denim: 0.6, suit: 0.15 }, WOMEN = { f01: 1, f03: 0.6, f04: 1, f05: 1, f07: 1, f08: 1, f09: 1, f12: 0.6, f13: 1, f14: 0.8, f15: 1, f17: 1, tank: 0.6 }, CHILDREN = { girl: 1, boy1: 1, boy2: 1 };
 const ASIAN = ['m10', 'suit', 'f03', 'f12', 'tank'], TODDLE = 0.68; // how tall children are beside grown-ups
 const TOPS = [[.75, .1, .12], [.08, .22, .6], [.9, .9, .88], [.9, .68, .12], [.13, .13, .16], [.1, .4, .24], [.86, .4, .1], [.45, .48, .52], [.35, .56, .76], [.42, .12, .2], [.62, .6, .52], [.2, .24, .32]];
-const CAPS = [[.02, .12, .5], [.78, .08, .1], [.92, .92, .9], [.1, .1, .12], [.9, .7, .1], [.14, .3, .2]], TEAMS = [[.05, .2, .62], [.78, .1, .1], [.1, .1, .12], [.9, .9, .88], [.06, .42, .38]], ORANGE = [.96, .42, .05];
+const CAPS = [[.02, .12, .5], [.78, .08, .1], [.92, .92, .9], [.1, .1, .12], [.9, .7, .1], [.14, .3, .2]], BROLLIES = [[.1, .1, .12], [.1, .1, .12], [.05, .14, .42], [.72, .1, .12], [.08, .34, .24], [.88, .62, .1], [.3, .5, .72]], TEAMS = [[.05, .2, .62], [.78, .1, .1], [.1, .1, .12], [.9, .9, .88], [.06, .42, .38]], ORANGE = [.96, .42, .05];
 
 // By country: the flags people wave, and what marshals wear under their vests.
 const PLACES = {
@@ -43,10 +45,10 @@ export function createPeople(X) {
       Object.assign(p, { who: next(job), job, does, excited: job === 'marshal' ? 'waving' : does, flag: 'yellow', ...(job !== 'marshal' && { keen: 2 }), ...(job === 'marshal' && { keen: 0.3 }) });
       if (crew) Object.assign(p, { top: team, cap: chance(0.6) && team, ears: chance(0.6) }); else if (job === 'marshal' || job === 'post') Object.assign(p, { top: overall, legs: overall }); else if (job === 'medic') Object.assign(p, { top: [.75, .1, .1], legs: [.75, .1, .1] }); else if (job === 'vendor') Object.assign(p, { top: one([[.92, .92, .9], [.12, .12, .14], team]), cap: chance(0.6) && one(CAPS) }); else if (job === 'operator') Object.assign(p, { top: [.14, .15, .18], cap: [.1, .1, .12], ears: true });
     } else {
-      const child = !job && !chance(0.93), who = child ? one(children) : chance(0.62) ? one(men) : one(women), does = pick(rnd, QUIET[seated ? 'sit' : 'stand']);
+      const child = !job && !chance(0.93), first = child ? one(children) : chance(0.62) ? one(men) : one(women), who = STRIKING.has(first) && chance(0.7) ? one([...men, ...women].filter(w => !STRIKING.has(w))) : first, does = pick(rnd, QUIET[seated ? 'sit' : 'stand']);
       if (child) tall = TODDLE;
-      Object.assign(p, { who, does, excited: pick(rnd, EXCITED[does] || { cheer: 3, clap: 1 }), top: orange && chance(0.7) ? ORANGE : one(TOPS), cap: chance(child ? 0.6 : 0.4) && (orange && chance(0.7) ? ORANGE : one(CAPS)), shades: !child && chance(0.2), ears: chance(child ? 0.35 : 0.04), flag: home && chance(0.6) ? home : one(flags) });
-      if (job) Object.assign(p, { who: one(men), job, camera: true, does: chance(0.4) ? 'photo' : 'photo2', excited: 'filming', keen: 2, top: one([[.2, .21, .23], [.5, .46, .36], [.24, .27, .2]]), cap: chance(0.5) && [.1, .1, .12], ears: false, shades: false });
+      Object.assign(p, { who, does, excited: pick(rnd, EXCITED[does] || { cheer: 3, clap: 1 }), top: orange && chance(0.7) ? ORANGE : one(TOPS), cap: chance(child ? 0.6 : 0.4) && (orange && chance(0.7) ? ORANGE : one(CAPS)), shades: !child && chance(0.2), ears: chance(child ? 0.35 : 0.04), brolly: !child && does !== 'flag' && chance(0.3) && one(BROLLIES), flag: home && chance(0.6) ? home : one(flags) });
+      if (job) Object.assign(p, { who: one(men), job, camera: true, does: chance(0.4) ? 'photo' : 'photo2', excited: 'filming', keen: 2, top: one([[.2, .21, .23], [.5, .46, .36], [.24, .27, .2]]), cap: chance(0.5) && [.1, .1, .12], ears: false, shades: false, brolly: false });
     }
     p.rise = seated ? (1 - tall) * 0.45 * METRE : 0; // the feet of a child on a bench are in the air
     p.y = floor + (X.T.elev ? elevAt(X.T, x, z) : 0) + p.rise;

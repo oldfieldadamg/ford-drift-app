@@ -1,12 +1,14 @@
 // Who of a crowd is drawn in how much detail, and who is dressed like whom. Without a screen, so that the tests can count.
+import { STRIKING } from '../world/build/people.js';
 import { meta } from './read.js';
 
 // Up to which distance from the camera, and how many at most, people are drawn in each level of detail. Further away than the last nobody is drawn. In a crowd the rest are pictures (cards.js).
 export const LEVELS = [{ to: 170, most: 5 }, { to: 480, most: 24 }, { to: 1300, most: 50 }, { to: 4500, most: Infinity }], WOODS = 1200;
+const BESIDE = 40, SECTOR = Math.cos(60 / 57.3), BEHIND = 3; // from this distance on it counts whether someone is ahead of the camera, that is up to 60 degrees to either side, and how much further away the others count
 const CROWD = 90; // from so many fans on there are pictures, and the last level is only for those without one
 /** kinds: so many different fans at most, looks: how many pictures of people sitting and standing, share: of the numbers in LEVELS. */
 export const MOST = { computer: { kinds: 16, looks: [36, 12], share: 1 }, phone: { kinds: 9, looks: [18, 6], share: 0.5 } };
-const PLAIN = 3, STRIKING = new Set(['m04', 'm05', 'm18', 'suit', 'plaid']); // whoever one recognizes again comes only once among the pictures
+const PLAIN = 3; // of the pictures so many at least may show the same person, but whoever is STRIKING only one
 const STAFF = /^(marshal|medic|fire|guard|shirt|tie)/;
 
 /** The fans take turns if there may be fewer different ones than the track has. */
@@ -26,10 +28,10 @@ export function alike(list, [sitting, standing]) {
   return { looks, list: list.map(p => { const like = free(p) && (p.seated ? sit : stand); if (!like?.length) return p; const o = at.has(p) ? p : like[Math.floor(p.phase * 997) % like.length], { x, z, y, yaw, phase, keen, slope } = p; return { ...o, x, z, y: y - p.rise + o.rise, yaw, phase, keen, slope, look: at.get(o) }; }) };
 }
 
-/** Gives everybody their level: next, LEVELS.length for nobody or a picture. order: [{ p, card (its number, if there is a picture of them) }]. Returns those who are near enough to count, nearest first. */
-export function detail(order, x, y, mountain, share = 1) {
+/** Gives everybody their level: next, LEVELS.length for nobody or a picture. order: [{ p, card (its number, if there is a picture of them) }]. way: where the camera looks, [x, y] of length 1; who is not ahead of it counts as further away. Returns those who are near enough to count, nearest first. */
+export function detail(order, x, y, mountain, share = 1, way) {
   const near = [];
-  for (const o of order) { o.d = Math.hypot(o.p.x - x, o.p.z - y); if (o.d < (o.card >= 0 ? LEVELS[2].to : mountain ? WOODS : LEVELS.at(-1).to)) near.push(o); else o.next = LEVELS.length; }
+  for (const o of order) { const dx = o.p.x - x, dy = o.p.z - y, far = Math.hypot(dx, dy); o.d = way && far > BESIDE && dx * way[0] + dy * way[1] < far * SECTOR ? far * BEHIND : far; if (o.d < (o.card >= 0 ? LEVELS[2].to : mountain ? WOODS : LEVELS.at(-1).to)) near.push(o); else o.next = LEVELS.length; }
   near.sort((a, b) => a.d - b.d);
   let level = 0, count = 0;
   for (const o of near) {
