@@ -50,7 +50,7 @@ const server = http.createServer((q, r) => {
   const file = path.join(root, path.normalize(decodeURIComponent(new URL(q.url, 'http://x').pathname)).replace(/\/$/, '/index.html'));
   if (!(['next', 'music'].some(d => file.startsWith(path.join(root, d) + path.sep)) || ['index.html', 'Ford_Racing_Drift_App_v4.8.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'].some(f => file === path.join(root, f))) || !fs.existsSync(file)) { r.writeHead(404).end(); return; }
   const body = fs.readFileSync(file);
-  if (/(photos|reliefs)-[^/]*\.webp$|hud-[^/]*\.woff2$|\.shade$|(on|off)-(tall|wide)-[^/]*\.(mp4|webp)$|(tyre-wall|strokes)-[^/]*\.js$|(driver(-near)?|feet|figure|files|grip|seats)-[^/]*\.(bin|js)$|(glove|helmet|seat|suit)-[^/]*\.webp$/.test(file)) later += body.length; else bytes += body.length;
+  if (/(photos|reliefs)-[^/]*\.webp$|hud-[^/]*\.woff2$|\.shade$|(on|off)-(tall|wide)-[^/]*\.(mp4|webp)$|(tyre-wall|strokes)-[^/]*\.js$|(driver(-near)?|feet|figure|files|grip|levers|shifting|handbrake|pulling|seats)-[^/]*\.(bin|js)$|(glove|helmet|seat|suit)-[^/]*\.webp$/.test(file)) later += body.length; else bytes += body.length;
   r.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' }).end(body);
 }).listen(0, '127.0.0.1');
 await new Promise(done => server.once('listening', done));
