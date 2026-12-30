@@ -18,6 +18,7 @@ export const CHASE = {
   steep: 1,            // radians, 57 degrees: more angle than this it does not copy
 };
 export const CATCH = 0.4; // share of the line's angle it drives with while it has a gap to close: sliding less, it is quicker
+const NEXT = [0, 6, 12, 20, 30, 45, 60].map(d => d * M); // units ahead
 const AHEAD = [0.2, 0.4, 0.6, 0.8, 1, 1.25, 1.5]; // s
 const SPOTS = [-0.33, 0, 0.33]; // the three circles that a car is made of for collide.js, along its length
 
@@ -83,13 +84,18 @@ export function driveChase(sim, c, line, b, { plan, quick: swift }, mu, dt, me) 
   const look = b.s + b.v * 0.45, i = lineAt(line, Math.min(look, me.s)).i, trail = look < me.s && !Number.isNaN(me.sides[i]) ? me.sides[i] : me.off + me.offV * clamp((look - me.s) / Math.max(me.v, 30), 0, 0.4), at = (v, room = 14) => onRoad(line, look, v, room);
   let to = at(trail * w + side * w), quick = 2.6 + w;
   // Speed.
-  const e = ahead - b.keeps, k = e < 0 ? CHASE.push : CHASE.pull, road = [plan, swift].map(l => speedAt(line, l, b.s + b.v * 0.12)), pace = 1 + 0.05 * w * (1 - late), v = lerp(road[0].v, road[1].v, late) * pace;
-  let a = lerp(road[0].a, road[1].a, late) * pace * pace + (v - b.v) / 0.4;
-  if (ahead > 0 && near) {
+  const e = ahead - b.keeps, k = e < 0 ? CHASE.push : CHASE.pull, pace = 1 + 0.05 * w * (1 - late), from = b.s + b.v * 0.12;
+  // How fast it may be: by its plan, or as fast as the player went there, who has the same car. With room to brake for what comes.
+  const may = NEXT.map(d => { const theirs = from + d < me.s ? me.paces[lineAt(line, from + d).i] * 1.03 : 0; return Math.max(theirs, lerp(speedAt(line, plan, from + d).v, speedAt(line, swift, from + d).v, late) * pace); });
+  const v = Math.min(...may.map((u, i) => Math.sqrt(u * u + 0.55 * g * NEXT[i])));
+  let a = (may[1] - may[0]) / NEXT[1] * b.v + (v - b.v) / 0.4;
+  const level = near && ahead <= 0 && ahead > -2 * M && opens > -30; // side by side with them: it drops back to their door again, unless it is going past
+  if ((ahead > 0 && near) || level) {
     a = Math.min(a, me.a * w + k * k * e + 2 * k * (opens - b.keepsV));
     // In a corner most of the grip holds the line, and little is left to slow down with. So it comes nearer as fast as that allows, here and a second on.
     const turn = b.v * b.v * Math.max(...[0, 0.4, 0.8].map(h => Math.abs(lineAt(line, b.s + b.v * h).k))), left = Math.sqrt(Math.max(0, 1 - (turn / reach(b, mu, b.beta, turn).most) ** 2));
     const most = Math.sqrt(2 * Math.min(CHASE.close, 0.4 * left) * g * Math.max(0, e)) + 6; // units/s it may come nearer
+    if (level) a = Math.min(a, me.a - 0.2 * g);
     if (-opens > most) a = Math.min(a, me.a - (-opens - most) / 0.18);
   }
   // Trouble: the player brakes hard, spins or stands. It brakes, and goes round on the side with more room.
@@ -98,7 +104,7 @@ export function driveChase(sim, c, line, b, { plan, quick: swift }, mu, dt, me) 
   // Where they will be when it gets there: a car that comes off a wall crosses the road.
   const shuts = -opens, till = clamp(ahead / Math.max(shuts, 1), 0.1, 1), there = at(me.off + me.offV * till * 0.8, 4), touching = near && ahead > 0 && shuts > 0 ? behind(b, there - b.off, mine, theirs, 0) : 0;
   const danger = touching > 0 && shuts * shuts / (2 * Math.max(3, ahead - touching)) > CHASE.swerve * g;
-  if (stands || danger || (b.round && near && ahead > -7 * M && (me.v < 0.7 * b.v || shuts > 30))) {
+  if (stands || danger || (b.round && ahead < 10 * M && ahead > -7 * M && (me.v < 0.7 * b.v || shuts > 30))) {
     if (!b.round) b.round = Math.abs(b.off - there) > 0.4 * M ? Math.sign(b.off - there) : there > 0 ? -1 : 1;
     const past = d => there + d * 3.6 * M, out = d => Math.abs(past(d) - at(past(d), 4));
     if (out(b.round) > M && out(-b.round) < out(b.round)) b.round = -b.round;
@@ -107,6 +113,9 @@ export function driveChase(sim, c, line, b, { plan, quick: swift }, mu, dt, me) 
     const clear = Math.abs(aside) > (b.car.wid || 22) + 0.5 * M;
     a = Math.min(clear ? Infinity : -(b.v * b.v - me.v * me.v) / (2 * Math.max(8, ahead - b.keeps * 0.9)), (Math.max(me.v, clear ? 70 : 0) - b.v) / 0.6);
   } else { b.round = 0; if (soonAir < 0.35 * M && ahead > 0) a = Math.min(a, -0.43 * g); }
+  // Never into their side: it makes room, whatever its line says.
+  const width = (b.car.wid || 22) + 0.5 * M, beside = me.off - b.off;
+  if (near && Math.abs(ahead) < 5 * M && !b.round && Math.abs(beside) > 0.3 * M && Math.abs(to - me.off) < width * 1.3 && air(b, ahead, aside, mine, theirs) < 0.6 * M) { to = at(me.off - Math.sign(beside) * width * 1.5, 4); quick = 4; }
   // It got past the player: it lets them by, at the edge of the road.
   if (ahead < -2 * M && !b.round) {
     b.lets ||= Math.abs(aside) > 0.8 * M ? -Math.sign(aside) : me.off > 0 ? -1 : 1; // on its own side of them, or on the one with more room

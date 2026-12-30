@@ -26,7 +26,7 @@ export function spawn(sim, c, T, chases) {
   b.chases = chases;
   c.bots.push(b);
   c.v39 = { b, tan: 0, best: 0, cur: 0, on: false, line, s: s, mu: 0, plan: null };
-  c.v39.me = { s, off: 0, offV: 0, v: 0, a: 0, jolt: 0, beta: 0, betaV: 0, moved: false, sides: new Float32Array(line.n).fill(NaN) };
+  c.v39.me = { s, off: 0, offV: 0, v: 0, a: 0, jolt: 0, beta: 0, betaV: 0, moved: false, sides: new Float32Array(line.n).fill(NaN), paces: new Float32Array(line.n) };
   startLead(sim, b);
   startChase(sim, b);
   return b;
@@ -98,7 +98,7 @@ function watch(c, line, me, b, dt) {
   me.beta = beta;
   me.betaV += (turns - me.betaV) * soft;
   if (c.cd <= 0 && v > 3) me.moved = true;
-  if (v > 5) for (let i = p.i, k = 0; k < 4 && (!k || i !== me.i); k++, i = (i + line.n - 1) % line.n) me.sides[i] = me.off;
+  if (v > 5) for (let i = p.i, k = 0; k < 4 && (!k || i !== me.i); k++, i = (i + line.n - 1) % line.n) { me.sides[i] = me.off; me.paces[i] = c.on && Math.abs(beta) < 1 && Math.abs(me.jolt) < ONE_G ? along : 0; } // where and how fast they went
   me.i = p.i;
 }
 
