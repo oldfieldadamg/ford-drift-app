@@ -3,7 +3,7 @@ import { createGuide } from './braking-zones.js';
 import { CAR } from './car-data.js';
 import { carFromPkg, colorOf, curCar, lookOf, refreshParams, tuneOf, v47Base } from './cars.js';
 import { standsOf } from './chassis.js';
-import { v4pModelOf } from './drivetrain.js';
+import { realWeight, v4pModelOf } from './drivetrain.js';
 import { createGarage, refit } from './garage.js';
 import { v4pShift, vtcManual } from './gearbox.js';
 import { askRange, hasLow, nextLocker, nextPressure, shiftLow } from './low-range.js';
@@ -49,6 +49,7 @@ export function createSim({ save, colliders = {}, tracks = {}, cars = {}, drafts
   });
   for (const p of Object.values(cars)) v47Base(sim.CARS[p.uid] = carFromPkg(clone(p)));
   Object.assign(sim, { as48, anyCar, anyPart });
+  if (!as48) for (const [id, car] of Object.entries(sim.CARS)) car.base = { ...car.base, ...realWeight(id) };
   if (!as48) shopMigrate(sim);
   refreshParams(sim);
   ready = true;

@@ -24,28 +24,29 @@ export const CHASSIS = {
   tips: 0.65,             // how far the wheels tip with the body, for each degree that it leans: the arms take the rest back. Not on an axle whose wheels sit on one beam
   body: 0.17,             // how hard the body is to roll, over mass and track width squared
 };
-// hz: how fast the car bobs on its front and rear springs. roll: degrees it leans for each g. psi: tyre pressure on the door, front and rear. camber: degrees, front and rear; less than 0: the wheels lean in at the top. beam: the rear wheels sit on one stiff axle, which does not lean with the body. diff: between the driven wheels; with all-wheel drive that is the one behind, and the one in front is open.
+// What each car leaves the factory with. The published figures behind it, with sources, and which of these are estimates: app/data/real-cars.json, written out in docs/vehicle-specs.md; vehicle-specs.test.js compares both.
+// hz: how fast the car bobs on its front and rear springs, worked out from the stiffness of its springs where that is published ("Springs as they come" in docs/suspension.md). roll: degrees it leans for each g. psi: tyre pressure on the door, cold, front and rear. camber: degrees, front and rear; less than 0: the wheels lean in at the top. caster: degrees, in front; more than 0: the steering axis leans back at the top. beam: the rear wheels sit on one stiff axle, which does not lean with the body. diff: between the driven wheels; with all-wheel drive that is the one behind, and the one in front is open.
 const SETUP = {
-  mustang: { hz: [1.6, 1.75], roll: 1.8, psi: [33, 33], camber: [-1.2, -1.1], diff: 'torsen' },
-  ford_shelby_gt500_2020: { hz: [1.4, 1.65], roll: 1.9, psi: [33, 33], camber: [-1.2, -1.2], diff: 'torsen' }, // springs of 251 and 914 lb/in (Ford)
-  ford_mustang_mach1_2021: { hz: [1.5, 1.65], roll: 2.2, psi: [33, 33], camber: [-1, -1.5], diff: 'torsen' },
-  ford_mustang_gtd_2025: { hz: [2, 2.2], roll: 1.2, psi: [33, 33], camber: [-1.8, -1.6], diff: 'electronic' },
-  ford_gt_2017: { hz: [1.8, 1.9], roll: 1, psi: [30, 30], camber: [-1.2, -1.4], diff: 'electronic' },
-  ford_gt40_1968: { hz: [1.9, 2], roll: 1.2, psi: [27, 30], camber: [-0.8, -0.8], diff: 'clutch' },
-  chevrolet_corvette_c8: { hz: [1.5, 1.6], roll: 1.8, psi: [30, 30], camber: [-1, -1], diff: 'electronic' },
-  porsche_911_gt3rs_992_2023: { hz: [2.1, 2.3], roll: 1.2, psi: [33, 38], camber: [-1.5, -1.5], diff: 'electronic' },
-  porsche_911_turbo_s_2021: { hz: [1.75, 1.95], roll: 1.5, psi: [33, 38], camber: [-1, -1.6], diff: 'electronic' },
-  toyota_ae86_trueno: { hz: [1.3, 1.4], roll: 3.3, psi: [26, 26], camber: [0, 0], beam: true, diff: 'clutch' },
-  bmw_525i_e34_1990: { hz: [1.15, 1.35], roll: 3.8, psi: [29, 33], camber: [-0.2, -1.6], diff: 'open' },
-  toyota_ae86_trueno_coupe_beams: { hz: [1.3, 1.4], roll: 3.3, psi: [26, 26], camber: [0, 0], beam: true, diff: 'clutch' }, // the hatch's: the car stands as high as it left the factory
-  nissan_silvia_s13_1992: { hz: [1.35, 1.5], roll: 3.3, psi: [29, 29], camber: [-0.7, -1], diff: 'viscous' }, // estimates, but for the differential of the K's
-  cartoon_sports_car_orig: { hz: [1.4, 1.5], roll: 1.6, psi: [33, 38], camber: [-0.8, -1.4], diff: 'clutch' },
-  f150_raptor_r: { hz: [1.2, 1.35], roll: 5, psi: [38, 38], camber: [0, 0], beam: true, diff: 'open' },
-  ford_bronco_4dr_2022: { hz: [1.3, 1.45], roll: 5.5, psi: [39, 39], camber: [0, 0], beam: true, diff: 'open', locker: true },
-  redbull_rb22_2026: { hz: [4, 4.2], roll: 0.2, psi: [28, 26], camber: [-2.7, -1.5], diff: 'race' },
+  mustang: { hz: [1.45, 1.55], roll: 1.8, psi: [33, 33], camber: [-1.2, -1.1], caster: 7.1, diff: 'torsen' },
+  ford_shelby_gt500_2020: { hz: [1.39, 1.53], roll: 1.9, psi: [32, 32], camber: [-1.06, -1.7], caster: 8.1, diff: 'torsen' },
+  ford_mustang_mach1_2021: { hz: [1.31, 1.31], roll: 2.2, psi: [32, 32], camber: [-1, -1.5], caster: 6.9, diff: 'torsen' },
+  ford_mustang_gtd_2025: { hz: [2, 2.2], roll: 1.2, psi: [32, 32], camber: [-1.8, -1.6], caster: 8, diff: 'electronic' },
+  ford_gt_2017: { hz: [1.8, 1.9], roll: 1, psi: [30, 30], camber: [-1.2, -1.4], caster: 7, diff: 'electronic' },
+  ford_gt40_1968: { hz: [1.9, 2], roll: 1.2, psi: [22, 25], camber: [-0.3, -0.2], caster: 6.25, diff: 'clutch' },
+  chevrolet_corvette_c8: { hz: [1.5, 1.6], roll: 1.8, psi: [30, 30], camber: [-0.5, -0.5], caster: 7.4, diff: 'electronic' },
+  porsche_911_gt3rs_992_2023: { hz: [2.7, 2.7], roll: 0.75, psi: [30, 32], camber: [-1.5, -1.5], caster: 8, diff: 'electronic' },
+  porsche_911_turbo_s_2021: { hz: [1.75, 1.95], roll: 1.5, psi: [35, 42], camber: [-1.2, -1.8], caster: 8, diff: 'electronic' },
+  toyota_ae86_trueno: { hz: [1.3, 1.55], roll: 3.3, psi: [27.5, 27.5], camber: [0.25, 0], caster: 2.75, beam: true, diff: 'clutch' },
+  bmw_525i_e34_1990: { hz: [1.15, 1.35], roll: 3.8, psi: [32, 30], camber: [-0.2, -2.3], caster: 7.9, diff: 'open' },
+  toyota_ae86_trueno_coupe_beams: { hz: [1.27, 1.55], roll: 3.3, psi: [27.5, 27.5], camber: [0.25, 0], caster: 2.75, beam: true, diff: 'clutch' }, // the hatch's: the car stands as high as it left the factory
+  nissan_silvia_s13_1992: { hz: [1.35, 1.5], roll: 3.3, psi: [29, 29], camber: [-0.75, -1.2], caster: 6.75, diff: 'viscous' },
+  cartoon_sports_car_orig: { hz: [1.4, 1.5], roll: 1.6, psi: [33, 38], camber: [-0.8, -1.4], caster: 7, diff: 'clutch' },
+  f150_raptor_r: { hz: [1.2, 1.35], roll: 5, psi: [38, 38], camber: [-0.5, 0], caster: 3.5, beam: true, diff: 'open' },
+  ford_bronco_4dr_2022: { hz: [1.3, 1.45], roll: 5.5, psi: [39, 39], camber: [0.1, 0], caster: 3.35, beam: true, diff: 'open', locker: true },
+  redbull_rb22_2026: { hz: [4, 4.2], roll: 0.2, psi: [28, 26], camber: [-2.7, -1.5], caster: 10, diff: 'race' },
 };
 const CLASS = { // the player's own cars
-  economy: { hz: [1.3, 1.45], roll: 4, psi: [33, 33], camber: [-0.5, -1], diff: 'open' }, sports: { hz: [1.6, 1.75], roll: 2.5, psi: [33, 33], camber: [-0.8, -1.4], diff: 'torsen' }, super: { hz: [2, 2.2], roll: 1.6, psi: [33, 33], camber: [-1.2, -1.4], diff: 'electronic' }, hyper: { hz: [2.3, 2.5], roll: 1.2, psi: [33, 33], camber: [-1.5, -1.5], diff: 'electronic' }, truck: { hz: [1.2, 1.35], roll: 5, psi: [38, 38], camber: [0, 0], beam: true, diff: 'open' },
+  economy: { hz: [1.3, 1.45], roll: 4, psi: [33, 33], camber: [-0.5, -1], caster: 4, diff: 'open' }, sports: { hz: [1.6, 1.75], roll: 2.5, psi: [33, 33], camber: [-0.8, -1.4], caster: 6.5, diff: 'torsen' }, super: { hz: [2, 2.2], roll: 1.6, psi: [33, 33], camber: [-1.2, -1.4], caster: 7, diff: 'electronic' }, hyper: { hz: [2.3, 2.5], roll: 1.2, psi: [33, 33], camber: [-1.5, -1.5], caster: 7, diff: 'electronic' }, truck: { hz: [1.2, 1.35], roll: 5, psi: [38, 38], camber: [0, 0], caster: 3.5, beam: true, diff: 'open' },
 };
 /** Differentials. power, coast: share of the drive that they can move to the slower wheel, on and off the gas. preload: what they always can, Nm. */
 export const DIFFS = {
@@ -112,7 +113,8 @@ export function placeOf(sim, c = sim.mode === 'play' && sim.G) {
 const frontFor = (car, { drift, dirt }) => DIFFS[drift || (setOf(car).locker && dirt) ? 'welded' : 'open'];
 /** The differential a car has there if the player says nothing: welded in Drift, as drifters do it. Ford's trucks lock theirs in the modes for mud, sand and rocks. */
 const diffFor = (car, { drift, dirt }) => DIFFS[drift || (dirt && (car.kind === 'truck' || car.kind === 'suv')) ? 'welded' : setOf(car).diff];
-const setOf = car => SETUP[car.id] || CLASS[v4pAutoCls(car)];
+/** The line of SETUP, or CLASS, for a car. */
+export const setOf = car => SETUP[car.id] || CLASS[v4pAutoCls(car)];
 /** Springs and bars with "Suspension softness" moved by d, as it did before each had a slider. Older tunes still have it. */
 const softer = ({ spring, bar }, d) => ({ spring: spring.map(k => k * (1 - 0.25 * d) ** 2), bar: bar.map(k => k * (1 - 0.6 * d)) });
 

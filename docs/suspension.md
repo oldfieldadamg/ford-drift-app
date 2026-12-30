@@ -46,7 +46,7 @@ Ride height and softness no longer add or take grip on asphalt outside Drift (`o
 
 A check against a third source: Tire Rack found the best hot pressures between 30 and 40 psi, mostly 34 to 36, with very small differences in the middle.
 
-Pressures on the door: Dark Horse 33 and Ford GT 30 (tirepressure.com), Mach 1 33 and Corvette 30 (owners), RB22 28 in front and 26 behind (Pirelli's minimum for Silverstone 2026), Raptor R 38 and Bronco 39 as in `tyre-pressure.js`. **Estimates:** GTD 33, GT3 RS and cartoon car 33 and 38, AE86 26, own cars 33, own trucks 38.
+Pressures: the cold ones on each car's door, see "Factory figures" below. **Estimates:** cartoon car 33 and 38, own cars 33, own trucks 38.
 
 **The strip under the sliders** (`physics/test-drive.js`, `ui/test-drive.js`): the same driving model does a silent test on flat, dry asphalt after each change, in four parts so that a phone's finger never waits. Corner: the pull in a steady bend at 60 mph. Balance: how much more grip the back has than the front. Exit: speed after two seconds of full gas out of a bend at 45 mph. Lift-off: how much quicker the car turns for a moment off the gas. Stop: from 60 mph. The arrows compare with the drive mode in use. It takes 25 to 170 ms in all on a cloud computer; not measured on a phone.
 
@@ -68,7 +68,7 @@ New sliders on asphalt outside Drift: camber (Tyres) and shocks (Springs), for e
 | Braking and launch | next to nothing: 0.25% at 3 degrees, from the uneven load across the tread | worked out with the load rule of step 1; the published tyres have 0 to 0.00002 there (PDX3) |
 | Stiff rear axles | AE86, Raptor R, Bronco and own trucks have no rear camber, and body lean does not tip those wheels | how these axles are built |
 
-Camber as it comes: Dark Horse -1.2 and -1.1 (an owner quoting Ford: -1.21 and -1.14 for the street, -2.25 and -1.5 for the track), Mach 1 -1 in front (Ford's supplement, quoted by owners), GT3 RS -1.5 (a printout of the one before, on a forum), RB22 -2.7 and -1.5 (Pirelli's limits for Silverstone 2026: -2.75 and -1.5). **Estimates:** Mach 1 behind, GTD, Ford GT, Corvette, AE86, cartoon car, trucks and own cars (street cars have 0.5 to 1 in front and 1 to 2 behind).
+Camber as it comes: see "Factory figures" below. **Estimates:** GTD, Ford GT, 911 Turbo S, cartoon car and own cars (street cars have 0.5 to 1 in front and 1 to 2 behind).
 
 **Shocks**: 35% of what stops all swinging on the car's own springs, as in step 1, now for each axle. They stay the same when the springs change, so stiffer springs need firmer ones. They work
 
@@ -139,13 +139,32 @@ On dirt there are no sliders for pressure and camber: no published figures for l
 
 ## Our own choices in step 1, not measured
 
-- Bounce rates and lean of each car (`SETUP`): no published figures were found, so they lie in the ranges above. Trucks 5 to 5.5 degrees, the AE86 3.3.
+- Lean of each car (`SETUP`), and the bounce rates that "Factory figures" does not name: they lie in the ranges above. Trucks 5 to 5.5 degrees, the AE86 3.3.
 - Shares and preload in `DIFFS`, but for the Torsen's.
 - The game gives 25% more grip in bends than the tests (`GRIP`, Adam's choice for 5.3). Cars lean as at the pull of their test (`asTested`): otherwise the Mustang would corner with its inner front wheel almost in the air, where no bar, spring or weight changes anything on that axle.
 - Downforce does not count as load that costs grip, because the figures it comes from do not say.
 - Front-wheel drive carries 10% less of the lean in front, or its inner wheel would spin.
 - Rear tyres still hold up to 20% more (`ROAD.rear`), which mutes tuning at the back.
 - Opponents use the simple limit without any of this, but for camber, crests and slopes of the road.
+
+## Factory figures
+
+Adam, Dec 30, 2026: "Make sure all vehicles are set to factory specifications". `SETUP` in `chassis.js` has what each car leaves the factory with. The published figure beside each of ours, its source, and which are estimates: `app/data/real-cars.json`, written out in `docs/vehicle-specs.md`. `vehicle-specs.test.js` fails when a car moves away from them.
+
+**Springs.** A maker says how stiff the spring is, k. The wheel has the longer lever: when it moves 1 mm the spring moves r mm, so at the wheel it is k r^2, and an axle that carries m kg bobs f = sqrt(2 k r^2 / m) / 2 pi times a second.
+
+| Car | Spring, front and back, N/mm | r | At the wheel, N/mm | Bounce, up to 6.9 and now |
+|---|---|---|---|---|
+| Mach 1 | 34, 115 (Ford) | 0.96, 0.49 (track drivers) | 31, 28 | 1.50, 1.65; 1.31, 1.31 |
+| Shelby GT500, Track Pack | 44, 160 (Ford) | the same | 41, 38 | 1.40, 1.65; 1.39, 1.53 |
+| AE86, both | 18.6, 21.6 (aeu86.org) | 0.95 (estimate), 1 on the axle | 17, 22 | 1.30, 1.40; 1.30, 1.55 |
+| 911 GT3 RS | 140 to 160, 182 to 215 (SP Motorsports) | 0.75, 0.8 (estimates) | 84, 127 | 2.10, 2.30; 2.70, 2.70 |
+
+The RS before it had 100 and 160 N/mm, the front one on a strut (r near 0.95), which gives 90 N/mm at the wheel: so the estimate for the front is about right. It leans 0.75 degrees for each g now, because less would leave nothing for its roll bars. The Dark Horse SC has no published figure; it is a little stiffer than the GT500 now, no longer by a fifth. Corvette: owners name 39.5 and 46 N/mm, but nobody how far those springs move, so its bounce is still an estimate, as are GTD, Ford GT, GT40, 911 Turbo S, BMW, Silvia, the trucks and the F1 car. The give of tyres and rubber bushes is left out.
+
+**Weight.** The tyres, springs and brakes now carry the published weight (`realWeight()` in `drivetrain.js`). Up to 6.9 only the times counted with it, and the driving used v4.8's own numbers: Dark Horse SC 1,900 kg for 1,934, Ford GT 1,385 (without fluids) for 1,474, AE86 950 for 970, Raptor R 2,700 for 2,757, F1 car 800 for 768.
+
+**Alignment and pressure.** Because a car as it comes keeps its published grip, other stock values change what the sliders start from and how much each step does, not how the car corners untouched. Toe-in is listed in the specs, but the game has no toe. The AE86 hatch wears its factory 185/60R14 on 5.5 inch rims, up to 6.9 our own 195/60R14 on 7. The BEAMS coupe keeps the wheels of Adam's model, and the engine, gearbox and final drive Adam chose.
 
 ## Grip in Drift
 
