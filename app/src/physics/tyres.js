@@ -165,7 +165,7 @@ export function v37Clutch(sim,c,dt){ // clutch kick: hold the clutch on the gas 
    if(sim.P.drive!=='fwd'&&sp>40&&!sim.V37.byHand){ // help, not physics: the rear steps out the way you are turning (or already sliding). Only for the clutch pedal: the handbrake has turned the car by itself, and letting go of it on the gas added up to 50 degrees a second at once, which spun cars at 50 mph
     const ca=Math.cos(c.a),sa=Math.sin(c.a),vl=-c.vx*sa+c.vy*ca,dir=Math.sign(c.steer)||Math.sign(c.av)||Math.sign(vl)||1;
     c.av+=dir*(sim.P.drive==='awd'?0.5:0.9)*sim.V37.kickS*clamp(sp/250,0.4,1)*v37Weak(sim);}
-   if(c.gm==='drift')toast(sim,'CLUTCH KICK','#6fe0f5');}
+   if(c.gm==='drift'&&!c.plain)toast(sim,'CLUTCH KICK','#6fe0f5');}
   sim.V37.charge=0;}
  if(sim.V37.kick>0)sim.V37.kick=Math.max(0,sim.V37.kick-dt);
  const p0=sim.P.power,f=sim.V37.kick>0?sim.V37.kick/0.55:0;

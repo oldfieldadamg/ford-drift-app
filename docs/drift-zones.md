@@ -68,6 +68,12 @@ There is no target for speed. On a given line at a given angle the grip decides 
 
 Points for the total: marks squared x 0.6, more with more zones, so that a lap is worth about what it was. A spin or leaving the course ends the run without marks. The Burn Yard has no zones (a lot without a course).
 
+## Without zones
+
+Practice with Drift handling has the choice "Zones and score" (`save.gm.plain`). Off, just drive: no painted zones, no cones at clips, corners or start lines, no judged runs, score, chain, laps or ghost, and no words about them on the screen. What belongs to the place stays: walls, tires, drums, the cones of a skid pad's layout. The slip angle stays beside the car. The end of a run says how far it went, for how long, and the largest angle; it pays credits by the mile, as a cruise does, because there is no score to pay for. The car drives exactly as in every other Drift run: `test/plain-drive.test.js` compares the two, and goes through every track.
+
+With the setting "Judged drift zones and clipping points" off, a scored Drift run has no cones in its corners either.
+
 ## Checks
 
     node --test app/test/judging.test.js app/test/drift-line.test.js

@@ -112,6 +112,7 @@ export function clock(sim,c,inp,dt){
 export function stageProgress(sim,c,T,tq,on,dt){
  if(T.cruise)c.signalT+=dt; // the clock of the traffic lights
  if(T.cruise&&c.cd<=0)c.odo+=Math.hypot(c.vx,c.vy)*dt; // nothing to arrive at, only miles
+ if(c.plain&&c.cd<=0){c.rt+=dt;c.odo+=Math.hypot(c.vx,c.vy)*dt;} // practice where nothing counts
  if(c.stage&&c.cd<=0){ // stage progress: follow the road forwards; shortcuts may jump ahead
   const n=T.pts.length,spc=T.len/Math.max(1,n-1),hw=T.width/2;
   c.odo+=Math.hypot(c.vx,c.vy)*dt;

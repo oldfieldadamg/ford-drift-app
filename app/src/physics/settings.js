@@ -12,3 +12,5 @@ export function v26Ensure(sim){
 }
 const GM_DEF={mode:'drift',taLaps:3,rLaps:3,bots:5,diff:'med',grid:'back',botCars:'mine'};
 export function v27GM(sim){if(!sim.save.gm||typeof sim.save.gm!=='object')sim.save.gm={};for(const k in GM_DEF)if(sim.save.gm[k]==null)sim.save.gm[k]=GM_DEF[k];return sim.save.gm;}
+/** Practice with Drift handling where nothing counts: no zones, score, laps or ghost, only the car and the road. The driving stays that of Drift. */
+export const isPlain=sim=>!sim.as48&&!!sim.practice&&v27GM(sim).mode==='drift'&&!!v27GM(sim).plain;
