@@ -2,7 +2,7 @@
 
 (Until December 2026: Ford Racing Drift App. A fan-made game, not connected with Ford or any other car maker.)
 
-A drift and racing game that runs in your browser, built with three.js (current version: v6.8).
+A drift and racing game that runs in your browser, built with three.js (current version: v6.9).
 
 **Play now:** https://oldfieldadamg.github.io/ford-drift-app/. It works on desktop and on phones (touch controls are built in). The version before the rebuild is [still playable](https://oldfieldadamg.github.io/ford-drift-app/Ford_Racing_Drift_App_v4.8.html); that one is a single file you can also download and open from your computer.
 
@@ -46,6 +46,12 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 | `cars/index.json` | Optional car list, only used when the game is hosted somewhere other than GitHub Pages. |
 
 ## Changelog
+
+### v6.9: Clouds
+
+- **Clouds with depth.** They drift, are lit by the sun, and their shade moves over land and cars (`docs/clouds.md`).
+- **Mist in low places**, and lighter haze at dusk. Both can be switched off under Settings, View.
+- Online boards start fresh.
 
 ### v6.8: Rockies, wildlife and lamps
 
