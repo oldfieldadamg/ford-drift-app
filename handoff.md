@@ -17,7 +17,7 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 
 ## The crash lab, on trial at `/test-crash/`
 
-- Source: `claude/project-thread-hxqnjt`, with `main` of 7.0 merged in; `/test-crash/` is published from there. The crash test dummy (`docs/dummy.md`) comes from `claude/project-thread-yb1nrx`: its second version (nothing clips more than about an inch, side and pole tests beside NHTSA's 2015 Mustang; Adam asked for both on Dec 30) is ready there, with that branch merged in. **It changes the soft body of all cars**, so also damage while driving: doors hooked on the sill and hollow, a center pillar that bends as one piece ("The side beside NHTSA's" in `docs/crash.md`). In no release yet. The lab keeps the Mustang's 6.9 body on purpose.
+- Source: `claude/project-thread-hxqnjt`, with `main` of 7.0 merged in; `/test-crash/` is published from there. The crash test dummy (`docs/dummy.md`) comes from `claude/project-thread-yb1nrx`: its second version (nothing clips more than about an inch, side and pole tests beside NHTSA's 2015 Mustang; Adam asked for both on Dec 30) is online since Dec 30, 3:44 PM ET, both branches hold it, Adam has not judged it. **It changes the soft body of all cars**, so also damage while driving: doors hooked on the sill and hollow, a center pillar that bends as one piece ("The side beside NHTSA's" in `docs/crash.md`). In no release yet. The lab keeps the Mustang's 6.9 body on purpose.
 - **Pinned page** "Crash tests and damage" (https://claude.ai/artifact/QiNturonUsLP7n556zw8en, files in the project files under `crash-lab/pinned-page/`): publish the same page again with new dates whenever the crash lab or the damage changes (Adam, Dec 30).
 
 ## Waits for Adam's word, not in 7.0
