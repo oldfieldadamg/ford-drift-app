@@ -63,7 +63,7 @@ export function createTuning(sim) {
       const c = sim.mode === 'play' ? sim.G : null, was = angleIn(reference().preset?.t).angle, now = angleIn(tuneOf(sim, car().id)).angle;
       return { on: angleOn(sim, c), changed: was !== now, counts: angleCounts(sim, c), drift: (c ? c.gm : sim.save.gm?.mode || 'drift') === 'drift' };
     },
-    /** The car's own Ackermann, a share, which it has without the kit (ackermann.js). */
+    /** The car's own Ackermann, which it has without the kit, in the degrees of the kit's slider (ackermann.js). */
     get ackermann() { return setupOf(sim, car(), {}, v27DriveOf(sim, car()), { ...placeOf(sim), kit: false }).ack; },
     setAngle(on) {
       const t = tuneOf(sim, car().id);

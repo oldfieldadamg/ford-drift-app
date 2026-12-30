@@ -16,7 +16,7 @@ Then all of this is so, and otherwise none of it:
 |---|---|---|
 | tires, steering and counter-steer help | `tyres-sim.js` | `road.js` |
 | most angle of the front wheels | 65 degrees | 35, or what the car's turning circle needs |
-| Ackermann, with the kit | the player's slider (SETUP, Tires), 0 to start with: both wheels turn alike | the car's own from the factory, no slider |
+| Ackermann, with the kit | the player's slider in degrees (SETUP, Tires), 0 to start with: both wheels turn alike | the car's own from the factory, no slider |
 | differential until the player sets one | welded | the car's own |
 | launch | on spinning drift tires | the road test's |
 | steering at speed | the whole lock | less the faster it goes |

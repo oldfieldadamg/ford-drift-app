@@ -1,5 +1,6 @@
 // The SETUP page, also beside the road during a run (T): five simple settings, or every slider that the parts on the car open. The rules are in physics/tuning.js and simple.js. It is loaded when it is opened (tuning-door.js).
 // On a phone it is a strip along the bottom edge in the menu (.strip in shop.css), and what the test drive says stands beside the car (.told in menu.js).
+import { AT } from '../physics/ackermann.js';
 import { TYRES } from '../physics/car-data.js';
 import { SETUP_KEYS } from '../physics/chassis.js';
 import { find } from '../physics/catalog.js';
@@ -62,6 +63,7 @@ function tuningPart(game, redraw, group, menu) {
   /** What the car has no part for. */
   const locked = (name, part) => el('div.field.locked', {}, el('div.top', {}, el('b', {}, name)), el('span', {}, part.have ? `Needs ${part.n}, which you have taken off.` : `Needs ${part.n}.`), menu && button('SHOP', { key: `shop-${part.id}`, 'aria-label': `${part.n} in the shop`, onclick: () => game.shop(part.id) }));
 
+  const stock = () => `${tuning.ackermann.toFixed(1)}\u00b0`; // its Ackermann, counted like the angle kit's
   const all = [];
   const refresh = () => all.forEach(f => f());
   const rows = sliders.map(({ def, value, back, backText, changed, idle }) => {
@@ -69,7 +71,7 @@ function tuningPart(game, redraw, group, menu) {
     const undo = el('button.icon', { key: `revert-${def.k}`, title: `Back to ${tuning.reference} (${backText})`, 'aria-label': `${def.label}: back to ${backText}`, hidden: !changed, onclick: () => { tuning.revert(def.k); again(); } }, '\u21BA');
     all.push(() => { undo.hidden = !tuning.sliders().find(s => s.def.k === def.k)?.changed; });
     const line = stepped({
-      label: def.label, says: paired(def.k) ? (def.k.endsWith('F') ? 'Front' : 'Rear') : undefined, help: idle ? [el('b.warn', {}, idle), ` ${def.desc}`] : def.desc || SETUP_HELP[def.k], key: `p-${def.k}`, min: near(def.min), max: near(def.max), step, value: value * f, extra: undo, show: v => paramText(def, v / f),
+      label: def.label, says: paired(def.k) ? (def.k.endsWith('F') ? 'Front' : 'Rear') : undefined, help: idle ? [el('b.warn', {}, idle), ` ${def.desc}`] : def.desc || SETUP_HELP[def.k] + (def.k === 'ack' ? ` This car left the factory with ${stock()}.` : ''), key: `p-${def.k}`, min: near(def.min), max: near(def.max), step, value: value * f, extra: undo, show: v => paramText(def, v / f),
       oninput: v => { tuning.set(def.k, v / f); if (SEEN.includes(def.k)) game.dressed(); refresh(); }, onchange: () => redraw(),
     });
     return SETUP_KEYS.includes(def.k) ? onTap(line, def.label) : line;
@@ -110,7 +112,7 @@ function tuningPart(game, redraw, group, menu) {
     if (group === 'power' && kinds) boxes.unshift(kinds);
     const shut = tuning.shut().filter(p => p.opens.some(k => groupOf(k) === group)).map(p => locked([...new Set(p.opens.filter(k => groupOf(k) === group).map(k => PAIRS[k.slice(0, -1)] || OTHERS[k]))].join(', '), p));
     const kit = group === 'grip' && tuning.angle();
-    if (kit && kit.counts && !kit.on) boxes.push(el('p.note', {}, `Ackermann: ${Math.round(tuning.ackermann * 100)}%, as the car left the factory. The angle kit (${GROUPS.mode}) opens it.`));
+    if (kit && kit.counts && !kit.on) boxes.push(el('p.note', {}, `Ackermann: ${stock()} at ${AT}\u00b0 of steering, as the car left the factory. The angle kit (${GROUPS.mode}) opens it.`));
     return [el('div.lane', {}, el('div.rows', {}, boxes, shut, !boxes.length && !shut.length && el('p.note', {}, 'There is nothing to set here on this car.'))), readout(tuning, group, game.sim.save.opts)].filter(Boolean);
   }
   const kit = tuning.angle(), kitHelp = !kit.counts ? 'Changes nothing here.' : kit.drift ? '65\u00b0 of steering angle and adjustable Ackermann (Tyres). Off: the angle the car left the factory with, and it spins sooner. The rest of Drift stays either way.' : 'Makes a drift car of it in this game type too: 65\u00b0 of steering angle and adjustable Ackermann, with the tires, steering and locked differential of Drift. It grips less in corners then, and has no ABS, traction or stability control.';
