@@ -97,16 +97,30 @@ export function drawPosts(X, way) {
     for (const e of [-1, 1]) truss(main, x, z, inner[0] * e, inner[1] * e, top - 1, 3.9 * M);
     capEnd(X, c, x, z, 'light', yaw);
   }
-  // old pines, spread wide, and young maples that the city planted
-  for (let s = 30 * M; s < half; s += 13 * M) {
-    // from 12 to 13 Mile they stand closer and are old: oaks beside the cemetery, pines towards Webster Road
-    const old = s < 1900 * M, oaks = s < 760 * M, u = hash(s, 1, 202) * (old ? 0.62 : 1); if (u > 0.42) continue;
-    const at = s + (hash(s, 2, 202) - 0.5) * 7 * M, m = middle(at, 26); if (!m || m.wide < 7 * M) continue;
-    const o = (hash(s, 3, 202) - 0.5) * (m.wide - 6 * M), x = m.x + m.inner[0] * o, z = m.z + m.inner[1] * o, pine = old ? u > (oaks ? 0.36 : 0.16) : u < 0.17, tall = (old ? 9 + 5 * hash(s, 4, 202) : pine ? 7 + 4.5 * hash(s, 4, 202) : 5 + 3 * hash(s, 4, 202)) * M, g = 0.95 + 0.25 * hash(s, 5, 202);
-    if (X.lamps.some(p => Math.hypot(p[0] - x, p[1] - z) < 7 * M) || X.poles.some(p => Math.hypot(p[0] - x, p[1] - z) < 5 * M) || X.boards.some(({ corners: [a] }) => Math.hypot(a[0] - x, a[2] - z) < 5 * M)) continue;
+  /** One tree of the street, n: which random numbers it has. */
+  const grow = (x, z, kind, tall, n, apart) => {
+    if (X.lamps.some(p => Math.hypot(p[0] - x, p[1] - z) < apart) || X.poles.some(p => Math.hypot(p[0] - x, p[1] - z) < 5 * M) || X.boards.some(({ corners: [a] }) => Math.hypot(a[0] - x, a[2] - z) < 5 * M)) return;
+    const g = 0.95 + 0.25 * hash(n, 5, 202);
     if (!X.groves) main.lathe([[tall * 0.3, tall * 0.18], [tall * 0.36, tall * 0.45], [0, tall]], 5, [0.17 * g, 0.29 * g, 0.12 * g], PLAIN, x, elevAt(T, x, z), z); // the simple tree of plant() in circuit.js
-    else X.trees.push({ x, y: elevAt(T, x, z) - 2, z, kind: pine ? 'whitepine' : old && u < 0.24 ? 'redoak' : 'maple', tall, turn: hash(s, 6, 202) * 6.283, tint: [1.22 * g, 1.22 * g, 1.16 * g, 0] });
+    else X.trees.push({ x, y: elevAt(T, x, z) - 2, z, kind, tall, turn: hash(n, 6, 202) * 6.283, tint: [1.22 * g, 1.22 * g, 1.16 * g, 0] });
     X.trunks.push([x, z, 3]); X.poles.push([x, z]);
+  };
+  // from 12 to 13 Mile the trees are old and stand close: oaks beside the cemetery, dark pines towards Webster Road, in the median and across the road
+  const OLD = 1900 * M, aged = (s, u) => (u > (s < 760 * M ? 0.72 : 0.2) ? 'whitepine' : u > 0.1 ? 'maple' : 'redoak');
+  for (let s = 30 * M; s < OLD; s += 9 * M) {
+    const at = s + (hash(s, 2, 202) - 0.5) * 5 * M, m = middle(at, 22); if (!m || m.wide < 7 * M || hash(s, 1, 202) > 0.8) continue;
+    const o = (hash(s, 3, 202) - 0.5) * (m.wide - 6 * M); grow(m.x + m.inner[0] * o, m.z + m.inner[1] * o, aged(s, hash(s, 7, 202)), (9 + 5 * hash(s, 4, 202)) * M, s, 4.5 * M);
+  }
+  for (let s = 40 * M; s < 1040 * M; s += 11 * M) {
+    const p = way.at(way.long - 368 * M - s, hw + (7 + 22 * hash(s, 8, 202)) * M); if (hash(s, 9, 202) > 0.75 || !free(X, ...p, 3.2 * M, 6 * M)) continue;
+    grow(...p, aged(s, hash(s, 10, 202)), (10 + 6 * hash(s, 11, 202)) * M, s + 1, 6 * M);
+  }
+  // old pines, spread wide, and young maples that the city planted
+  for (let s = OLD + 13 * M; s < half; s += 13 * M) {
+    const u = hash(s, 1, 202); if (u > 0.42) continue;
+    const at = s + (hash(s, 2, 202) - 0.5) * 7 * M, m = middle(at, 26); if (!m || m.wide < 7 * M) continue;
+    const o = (hash(s, 3, 202) - 0.5) * (m.wide - 6 * M), pine = u < 0.17;
+    grow(m.x + m.inner[0] * o, m.z + m.inner[1] * o, pine ? 'whitepine' : 'maple', (pine ? 7 + 4.5 * hash(s, 4, 202) : 5 + 3 * hash(s, 4, 202)) * M, s, 7 * M);
   }
   const closed = []; // barricades of three striped boards, before the road runs out of the world
   for (const [kind, w, flat] of T.circuit.lanes) if (kind === 0 && w >= 27) {
