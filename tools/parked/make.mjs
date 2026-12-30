@@ -20,16 +20,16 @@ const data = new URL('../../app/data/parked/', import.meta.url);
 const MOST = { body: [9000, 4600, 2300, 560, 200], hood: [700, 300, 120, 24, 8], panes: [500, 200], inside: [2600, 900], wheel: [1100, 520, 210, 70, 24] };
 
 const named = (part, name) => ({ ...part, name });
-const few = (part, n, move) => (part.idx.length / 3 <= n ? withPoints(part, part.idx) : less(part, n, move).part);
+const few = (part, n, move) => { if (part.idx.length / 3 <= n) return withPoints(part, part.idx); const { part: p } = less(part, n, move); return p.idx.length ? p : few(part, n * 1.5, move * 0.7); }; // so simple that nothing is left: less so
 
 function make(id) {
   const { meta, parts } = open(id), of = name => parts.find(p => p.name === name), hood = meta.panels?.find(p => p.name === 'hood'), { body, ...rest } = apart(of('body'), hood && [hood.from, hood.to]);
   const full = { body: together(body, rest.panes), bare: body, ...rest, wheel: of('wheel0') }, tree = rayTree(corners([body, rest.hood, rest.inside])), own = rayTree(corners([full.wheel])), out = [], last = {};
   const add = (part, name, from, own) => { if (part.idx.length) out.push([named(turned(part, from), name), own]); };
   for (let level = 0; level < 5; level++) {
-    const clear = level < 2, from = clear ? body : full.body, shape = last.body = few(level > 2 ? last.body : from, MOST.body[level], level > 2 ? 4 : 1.6), grille = level ? together(shape, assemble('body', [plates(shape, meta.dims)], (x, y, z) => [x, y, z], [0, 0, 0]).part) : shape;
+    const clear = level < 2, from = clear ? body : full.body, shape = last.body = few(level > 2 ? last.body : from, MOST.body[level], [1.6, 1.6, 1.6, 4, 9][level]), grille = level ? together(shape, assemble('body', [level > 3 ? plates(shape, meta.dims, 4, 2) : plates(shape, meta.dims)], (x, y, z) => [x, y, z], [0, 0, 0]).part) : shape;
     add(grille, `body${level}`, from);
-    for (const [name, list] of Object.entries(MOST)) if (name !== 'body' && list[level]) add(few(full[name], list[level], name === 'wheel' ? 3 : 1.6), `${name}${level}`, full[name], name === 'wheel');
+    for (const [name, list] of Object.entries(MOST)) if (name !== 'body' && list[level]) add(few(full[name], list[level], level > 3 ? 4 : name === 'wheel' ? 3 : 1.6), `${name}${level}`, full[name], name === 'wheel');
   }
   const light = out.map(([p, wheel]) => lightOn(p, wheel ? own : +p.name.at(-1) > 1 ? rayTree(corners([p])) : tree, wheel || p.name.startsWith('inside') ? undefined : meta.dims)); // a simple shape lies partly inside the full one, where it is dark
   write(id, { dims: meta.dims, wheels: meta.wheels }, out.map(([p]) => p), light);

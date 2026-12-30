@@ -10,8 +10,8 @@ import { LIGHT, METAL, PAINT, SPARKLE, TAIL } from './materials.js';
 import { wholeCar } from './others.js';
 import { EDGE, ROOM, TILES, tile } from './skin-tiles.js';
 
-const REACH = [95, 240, 560, 1100], SEEN = 7000; // game units from the camera, seen with an angle of 50 degrees: up to there a car has shape 0, 1, 2 and 3
-const MOST = 140000, MOST_TANDEM = 75000, MOST_PHONE = 80000; // triangles for all of them that are in the picture; with more, the shapes change nearer by, but hardly the first one's
+const REACH = [95, 240, 560, 1100], LEAST = [0.8, 0.6, 0.3, 0.3], SEEN = 7000; // game units from the camera, seen with an angle of 50 degrees: up to there a car has shape 0, 1, 2 and 3
+const MOST = 170000, MOST_TANDEM = 75000, MOST_PHONE = 80000; // triangles for all of them that are in the picture; with more, the shapes change nearer by, but hardly the first one's
 const SLOTS = ['body', 'hood', 'inside', 'wheel0', 'wheel1', 'wheel2', 'wheel3'], CAST = 3, HYST = 0.06, FORE = 0.04, CLOTH = 7; // CLOTH: covers, in the colour of the car
 const IN_WORLD = '(cameraPosition + inverseTransformDirection(-normalize(vViewPosition), viewMatrix) * length(vViewPosition))';
 const SUN = `(stillSun(${IN_WORLD}, inverseTransformDirection(normal, viewMatrix)))`;
@@ -107,7 +107,7 @@ export function createLot(models, rims, cars, phone) {
   /** The piece that a car shows in a slot, or nothing. */
   const pieceOf = (car, slot, level) => {
     if (slot.startsWith('wheel') && level > 2 && models[car.id].meta.cloth) return undefined;
-    const name = slot.startsWith('wheel') ? (car.rim?.name && ids[`${car.rim.name}${Math.min(3, level)}`] !== undefined ? `${car.rim.name}${Math.min(3, level)}` : `${car.id} wheel${level}`) : `${car.id} ${slot}${level}`;
+    const name = slot.startsWith('wheel') && ids[`${car.rim?.name}${level}`] !== undefined ? `${car.rim.name}${level}` : `${car.id} ${slot.startsWith('wheel') ? 'wheel' : slot}${level}`; // far away nobody sees whose rims they are
     return ids[name] === undefined ? undefined : name;
   };
   const cost = cars.map(car => [0, 1, 2, 3, 4].map(level => [...SLOTS, 'panes'].reduce((n, slot) => n + (size[pieceOf(car, slot, level)] || 0), 0)));
@@ -144,7 +144,7 @@ export function createLot(models, rims, cars, phone) {
         cars.forEach(({ pose }, n) => {
           const d = [pose.x - eye[0], pose.z + 6 - eye[1], pose.y - eye[2]], far = Math.hypot(...d), ahead = far < 40 || (d[0] * way[0] + d[1] * way[1] + d[2] * way[2]) / l / far > Math.cos(Math.min(3, wide + 28 / far));
           let level = far > SEEN ? 5 : 4;
-          for (let k = 3; k >= 0; k--) if (far * zoom / (k ? near : Math.max(0.8, near)) < REACH[k] * (levels[n] <= k ? 1 + HYST : 1)) level = k;
+          for (let k = 3; k >= 0; k--) if (far * zoom / Math.max(LEAST[k], near) < REACH[k] * (levels[n] <= k ? 1 + HYST : 1)) level = k;
           want[n] = ahead ? level : Math.max(level, CAST);
           if (ahead) sum += cost[n][want[n]] || 0;
         });
