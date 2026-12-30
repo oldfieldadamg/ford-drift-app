@@ -32,7 +32,7 @@ What differs from the file: the front wheels point straight ahead; the tires wer
 | Final drive 3.23, brake discs | 302 x 22, 300 x 10 mm | [unixnerd.co.uk](https://www.unixnerd.co.uk/e34.html) |
 | Wheels | 15 x 7, offset 20 mm | [bimmerworld.com](https://www.bimmerworld.com/Wheels-Tires/Wheels/BMW-Style-7-15x7-ET20-Wheel-36111182129.html) |
 
-**Estimates**, because no test was found: quarter mile 16.3 s (worked out from power and weight), 182 ft from 70 mph, 0.8 g, 51% of the weight in front, springs, bars, tire pressures, noise in the cabin.
+**Estimates**, because no test was found: quarter mile 16.3 s (worked out from power and weight), 182 ft from 70 mph, 0.8 g, 51% of the weight in front, springs, bars, noise in the cabin.
 
 ABS only (`ONLY_ABS` in `physics/aids.js`): traction and stability control start at 0; the player can turn them on.
 

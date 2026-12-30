@@ -14,7 +14,7 @@ Adam, Dec 27, 2026, picked "Shop and setup": real parts for each car, each with 
 
 - A part only changes what it changes on a real car: crank hp, kg and where they sit, final drive, grip of the tyres against those of the road test, stiffness of springs and roll bars against the car's own, ride height, downforce, differential. 0-60, the quarter mile, cornering and stopping follow from the driving model. No part has a figure for "speed" or "handling".
 - **Stock cars are unchanged**: without parts every car still meets its published times (`tools/perf-regression.js`, `docs/vehicle-specs.md`).
-- Settings that a car has from the factory are open without parts (`BUILT`: the GT3 RS has its rear differential and shocks on the wheel, the F1 car everything). Tyre pressure and steering are always open.
+- Settings that a car has from the factory are open without parts (`BUILT`: the GT3 RS has its rear differential and shocks on the wheel, the F1 car everything). Tyre pressure and steering are always open. Camber can be set by two parts, camber plates and adjustable arms; with both, the one that goes further counts.
 - **Free build** (SETUP, Mode) opens every slider, with any tyres and driven wheels. `state.free` marks such a run, also if it was only on for part of it, and `boardsOf()` keeps it off the online boards.
 - Prices are the US price in dollars / 50, rounded to ten: a fifth in credits. What has no published price says so in the SHOP ("Estimated: price").
 - v4.8 to 6.0 had upgrades in five levels. `shopMigrate()` in `presets.js` pays back what they cost, and a car whose power, weight or grip sliders were moved starts in Free build, so that it drives as before.
@@ -28,9 +28,12 @@ Adam, Dec 27, 2026, picked "Shop and setup": real parts for each car, each with 
 | Car | Part | Figure and source |
 |---|---|---|
 | Dark Horse SC, GTD | Pulley and E85 | A GT500 (same 5.2 l) went from 674 to 828 hp at the wheels: fordmuscle.com, "Our 2020 Mustang GT500 has a bolt-on affair". That ours gains the same share is an estimate |
+| Dark Horse | Whipple 3.0, M-6066-M8800 | 810 hp on 91 octane, $10,595: Ford Performance; its weight: estimate |
+| Dark Horse | Exhaust, carbon wheels | AWE Track Edition, +8 hp at the wheels, -23 lb, $1,945. Ford's own carbon wheels, -20 lb, $8,995: fordauthority.com |
 | Mustangs | Springs, coilovers | Mach 1 194/657 lb/in, Steeda Ultralite 200/800: modifiedmuscle.co/ultimate-s550-s650-spring-guide. Öhlins Road & Track 514/800, 15 to 40 mm lower, $3,375: americanmuscle.com |
 | Mustangs | Roll bars | BMR SB763H, front +58 to 157%, rear +63 to 208%, $520 |
 | Mustangs | Camber plates, differential, gears | Steeda 555-8174, -0.3 to -2.8 degrees, $489. OS Giken FD895-HA, 28 plates, $1,650. Ford Performance M-4209-88409A, 4.09 for 3.73 |
+| Road and drift cars | Adjustable arms | Caster 0 to 12, camber -8 in front and -5 behind. Price and range: our own estimate, after drift cars that run 5 to 12 degrees of caster and -4 to -7 of camber ("Caster" in `docs/suspension.md`) |
 | Mustangs | Weight | Steeda: battery -30 lb, light front seats -20 to 30, rear seats -30 to 40, two-piece discs -19, forged wheels up to -33, driveshaft -9 to 10, cat-back -6 to 8 |
 | Mustangs | Cat-back exhaust | Borla on a 2018 GT, +12.9 hp at the wheels: motoiq.com |
 | Mach 1 | Whipple 3.0, WK-2627 | Up to 765 hp on 93 octane, $9,200, 150 lb |

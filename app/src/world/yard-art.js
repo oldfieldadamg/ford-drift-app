@@ -7,8 +7,8 @@ import { paintSheet } from './yard-graffiti.js';
 
 const M = 10.17;
 
-function blank(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.lineJoin = 'miter'; g.miterLimit = 3; return [c, g]; }
-function texture(c, on = 8) { const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; t.anisotropy = on; t.minFilter = LinearMipmapLinearFilter; return t; }
+export function blank(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.lineJoin = 'miter'; g.miterLimit = 3; return [c, g]; }
+export function texture(c, on = 8) { const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; t.anisotropy = on; t.minFilter = LinearMipmapLinearFilter; return t; }
 
 /** Rubber laid in circles, cracks, tar. Everything is black and see-through, so that the light on the asphalt and its shade stay. world: { area, outline, lap, rings } in units. */
 function paintGround({ area: [x0, z0, x1, z1], outline, lap, rings, cracks, seams, feet }, small) {
@@ -43,7 +43,7 @@ function paintGround({ area: [x0, z0, x1, z1], outline, lap, rings, cracks, seam
 }
 
 /** The real mountains all the way round, behind everything (tools/burnyard/skyline.py): a ring that goes along with the camera. The picture says how much light a slope gets (red) and how much haze lies before it (green); its colours come from the day's haze, so dusk, rain and night suit it. */
-function mountains({ d, top, low }) {
+export function mountains({ d, top, low }) {
   const map = new Texture(), img = new Image(), N = 96, at = [], uv = [], index = []; img.onload = () => { map.image = img; map.needsUpdate = true; }; img.src = `data:image/webp;base64,${d}`; map.anisotropy = 4;
   for (let i = 0; i <= N; i++) for (const e of [0, 1]) { const a = i / N * 2 * Math.PI, h = e ? top : -0.06; at.push(Math.cos(a), h, Math.sin(a)); uv.push(i / N, (h - low) / (top - low)); if (e && i) index.push(2 * i - 2, 2 * i, 2 * i + 1, 2 * i - 2, 2 * i + 1, 2 * i - 1); } // its foot goes on below the picture
   const g = new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(at), 3)).setAttribute('uv', new BufferAttribute(new Float32Array(uv), 2)).setIndex(index);

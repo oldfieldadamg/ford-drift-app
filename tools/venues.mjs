@@ -16,6 +16,7 @@ import * as countryside from '../app/src/world/build/countryside.js';
 import { openPark, openSurveyed } from '../app/src/world/build/door.js';
 import { PIECES } from '../app/src/world/build/event.js';
 import { NEAR_YARD } from '../app/src/world/build/burnyard.js';
+import { NEAR_SPEEDWAY } from '../app/src/world/build/speedway.js';
 import { PIECES as TODAY } from '../app/src/world/build/today.js';
 import { buildWorld } from '../app/src/world/build/scene.js';
 import { besideCreek } from '../app/src/world/build/rockies.js';
@@ -52,7 +53,7 @@ export const TRACKS = {
   brands: only('gb', { country: 'kent' }), lydden: only('gb', { country: 'kent', big: ['gb/marquee', 'gb/bus'] }),
   spa: only('eu', { country: 'ardennes', far: WAFFLES, flags: ['be', 'de'], stalls: ['eu/frites', 'eu/waffles', 'circuit/loos'] }), zandvoort: only('eu', { country: 'dunes', far: WAFFLES, flags: ['nl', 'orange'], big: ['eu/concrete', 'eu/pagodas', 'circuit/screen'], stalls: ['eu/frites', 'eu/waffles', 'circuit/loos'] }),
   nurb: only('eu', { country: 'eifel', flags: ['de', 'de'] }), rbring: only('eu', { country: 'styria', flags: ['at', 'de'], big: ['eu/alp', 'eu/pagodas', 'circuit/screen'] }),
-  laguna: only('us', { country: 'monterey' }), roadatlanta: only('us', { country: 'georgia' }), fair: only('us', { step: 0.7 }), depot: only('us', { step: 0.7 }), ridge: only('us', { step: 0.7 }), ddc: only('us', { country: 'dearborn', bare: true }), mcentral: only('us', { country: 'corktown', central: true }), mctoday: only('us', { country: 'corktown', central: true }), burnyard: only('us', { country: 'irwindale', yard: true }), m1concourse: only('us', { country: 'pontiac', bare: true }),
+  laguna: only('us', { country: 'monterey' }), roadatlanta: only('us', { country: 'georgia' }), fair: only('us', { step: 0.7 }), depot: only('us', { step: 0.7 }), ridge: only('us', { step: 0.7 }), ddc: only('us', { country: 'dearborn', bare: true }), mcentral: only('us', { country: 'corktown', central: true }), mctoday: only('us', { country: 'corktown', central: true }), burnyard: only('us', { country: 'irwindale', yard: true }), irwindale: only('us', { country: 'irwindale', speedway: true }), m1concourse: only('us', { country: 'pontiac', bare: true }),
   motorland: { region: 'jp', country: 'aomori', motorland: true }, ebisuminami: { region: 'jp', minami: true }, rocktrail: { region: 'desert', desert: true }, park: { region: 'desert', rockies: true },
 };
 
@@ -276,11 +277,18 @@ function burnYard() {
   return Y;
 }
 
+/** Irwindale Speedway: a little of what an event brings along, around what world/build/speedway.js draws itself. */
+function speedway() {
+  const Y = yard('irwindale', 'irwindale'), [ox, oz] = Y.T.circuit.core.origin;
+  for (const [what, e, n, a] of NEAR_SPEEDWAY) if (!Y.put(what, ox + e * METRE, oz - n * METRE, a, { room: -1e9, slope: 2, sink: 0.04 })) console.log(`  irwindale: no room for ${what} at ${e}, ${n}`);
+  return Y;
+}
+
 const asked = process.argv.slice(2);
 fs.mkdirSync(file('venues'), { recursive: true });
 for (const [key, plan] of Object.entries(TRACKS)) {
   if (asked.length && !asked.includes(key)) continue;
-  const { venue } = plan.desert ? desert() : plan.rockies ? rockies() : plan.minami ? minami() : plan.motorland ? motorland() : plan.central ? central(key) : plan.yard ? burnYard() : sim.TRACK_DEFS[key].circuit ? mapped(key, plan) : circuit(key, plan), sets = [...new Set(venue.names.map(n => n.split('/')[0]))], out = { region: plan.region, sets: plan.rockies ? sets : plan.region === 'desert' ? ['desert'] : [...new Set([...sets, plan.region])], ...(Array.isArray(plan.flags) && { flags: { eu1: plan.flags[0], eu2: plan.flags[1] } }), ...venue };
+  const { venue } = plan.desert ? desert() : plan.rockies ? rockies() : plan.minami ? minami() : plan.motorland ? motorland() : plan.central ? central(key) : plan.yard ? burnYard() : plan.speedway ? speedway() : sim.TRACK_DEFS[key].circuit ? mapped(key, plan) : circuit(key, plan), sets = [...new Set(venue.names.map(n => n.split('/')[0]))], out = { region: plan.region, sets: plan.rockies ? sets : plan.region === 'desert' ? ['desert'] : [...new Set([...sets, plan.region])], ...(Array.isArray(plan.flags) && { flags: { eu1: plan.flags[0], eu2: plan.flags[1] } }), ...venue };
   fs.writeFileSync(file(`venues/${key}.json`), `${JSON.stringify(out)}\n`);
   const count = {}; for (const [k] of venue.things) count[venue.names[k]] = (count[venue.names[k]] || 0) + 1;
   console.log(`${key}: ${venue.things.length} pieces, ${venue.b.length} boxes and ${venue.c.length} round things to hit`);

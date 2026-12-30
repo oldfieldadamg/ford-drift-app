@@ -10,7 +10,7 @@ import { V26_SKY, V26_TOD } from '../physics/weather.js';
 
 /** { [car id]: name } of the cars that come with the game. The ids are the live game's, so tunes and colours in the save fit. */
 export const CARS = {
-  mustang: 'Mustang Dark Horse SC', ford_mustang_gtd_2025: 'Mustang GTD', ford_shelby_gt500_2020: 'Mustang Shelby GT500', ford_mustang_mach1_2021: 'Mustang Mach 1', ford_gt_2017: 'Ford GT', ford_gt40_1968: 'Ford GT40',
+  mustang: 'Mustang Dark Horse SC', ford_mustang_dark_horse_2024: 'Mustang Dark Horse', ford_mustang_gtd_2025: 'Mustang GTD', ford_shelby_gt500_2020: 'Mustang Shelby GT500', ford_mustang_mach1_2021: 'Mustang Mach 1', ford_gt_2017: 'Ford GT', ford_gt40_1968: 'Ford GT40',
   f150_raptor_r: 'F-150 Raptor R', ford_bronco_4dr_2022: 'Bronco 4-Door', chevrolet_corvette_c8: 'Corvette C8 Stingray', porsche_911_gt3rs_992_2023: 'Porsche 911 GT3 RS', porsche_911_turbo_s_2021: 'Porsche 911 Turbo S',
   toyota_ae86_trueno: 'Toyota AE86 Trueno', toyota_ae86_trueno_coupe_beams: 'Toyota AE86 BEAMS Coupe', bmw_525i_e34_1990: 'BMW 525i (E34)', nissan_silvia_s13_1992: 'Nissan Silvia (S13)', redbull_rb22_2026: 'Red Bull RB22 (F1)', cartoon_sports_car_orig: 'Cartoon Sports Car',
 };
@@ -27,7 +27,7 @@ export const isDirt = (track, own = {}) => (Object.hasOwn(own, track) ? surfaceO
 const REAL = {
   suzuka: 'Suzuka', spa: 'Spa-Francorchamps', nurb: 'Nürburgring GP', brands: 'Brands Hatch GP', zandvoort: 'Zandvoort', rbring: 'Red Bull Ring',
   ebisukita: 'Ebisu Kita', ebisunishi: 'Ebisu Nishi', tsukuba: 'Tsukuba', laguna: 'Laguna Seca', roadatlanta: 'Road Atlanta', lydden: 'Lydden Hill',
-  mcentral: 'Michigan Central', mctoday: 'Michigan Central Today', burnyard: 'Burn Yard', m1concourse: 'M1 Concourse',
+  mcentral: 'Michigan Central', mctoday: 'Michigan Central Today', burnyard: 'Burn Yard', irwindale: 'Irwindale Speedway', m1concourse: 'M1 Concourse',
 };
 const SURVEYED = { motorland: 'MotorLand SP', ebisuminami: 'Ebisu Minami' }, PARK = { park: 'Red Fins Trail Park' }; // measured from the air: each has a file of its own, data/tracks/survey-<id>.json
 /** A real street to drive along: no clock, no laps, no finish. */
@@ -56,7 +56,7 @@ export function modesFor(track, own = {}) {
   return ['drift', 'ta', ...(['skid', 'motorlandsp'].includes(track) ? [] : ['race']), ...(v39Ok(track) ? ['tandem'] : [])];
 }
 
-const LIT = ['mctoday']; // tracks whose lights are what one comes for
+const LIT = ['mctoday', 'irwindale']; // tracks whose lights are what one comes for
 /** Low sun suits a race best. In the other race types the day begins at noon. */
 export const usualTime = (mode, track) => (LIT.includes(track) ? 'night' : mode === 'race' ? 'golden' : 'day');
 /** The weather for another race type or track. A time of day that the player chose stays. */

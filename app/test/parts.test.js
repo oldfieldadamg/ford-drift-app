@@ -97,7 +97,7 @@ test('a setting needs its part, comes back with it, and keeps to its limits', ()
   t.set('grip', 14);
   t.set('mass', 600);
   assert.deepEqual(sim.save.tune, {}, 'what is shut stays as it is');
-  assert.deepEqual(t.shut().map(p => p.id).sort(), ['bars', 'bias', 'coilovers', 'lsd', 'plates']);
+  assert.deepEqual(t.shut().map(p => p.id).sort(), ['arms', 'bars', 'bias', 'coilovers', 'lsd', 'plates']);
   g.buy('coilovers');
   g.buy('bars');
   assert.ok(slider(sim, 'sprF') && slider(sim, 'ride') && slider(sim, 'arbR'));

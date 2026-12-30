@@ -79,8 +79,9 @@ test('a sign falls over its own edge and a cone lies on the ground', () => {
   close(at(0, 10, 0), [0, 3.6, 10]);
 });
 
-test('without drift zones their flags are not there to hit either', () => {
-  const flags = zones => { const sim = createSim({ ...data, save: { opts: { zones } } }); sim.start({ car: 'mustang', track: 'fair', mode: 'drift' }); return sim.state.props.filter(p => p.t === 'cap' && p.D?.t0 === 2.5).length; };
-  assert.ok(flags(true) > 0);
-  assert.equal(flags(false), 0);
+test("the flags of v4.8's drift zones only stand there for its recordings", () => {
+  const flags = (as48, zones) => { const sim = createSim({ ...data, as48, save: { opts: { zones } } }); sim.start({ car: 'mustang', track: 'fair', mode: 'drift' }); return sim.state.props.filter(p => p.t === 'cap' && p.D?.t0 === 2.5).length; };
+  assert.ok(flags(true, true) > 0);
+  assert.equal(flags(true, false), 0);
+  assert.equal(flags(false, true), 0);
 });

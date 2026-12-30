@@ -1,16 +1,20 @@
 // The Simulation tyre model (default in Drift): four tyres, slip ratio and slip angle.
 import { v4pBrakeU } from './brakes.js';
-import { camberFor, chassisOf, gripFor, leanStep, pressFor } from './chassis.js';
+import { camberFor, chassisOf, follows, gripFor, leanStep, pressFor } from './chassis.js';
 import { CAR, WR } from './car-data.js';
+import { sizeOf } from './car-size.js';
 import { bite, hasEngine, holdGear, wheelSpeed } from './clutch.js';
 import { curCar, v40W } from './cars.js';
 import { V4PU, V4P_CRR, V4P_G, V4P_INERT, V4P_RHO, v4pDrive } from './drivetrain.js';
 import { donut, driftOnDirt, loadsOf, shoved } from './dirt.js';
+import { driftGrip, heldInTest } from './grip.js';
+import { BESIDE, DIRT } from './friction.js';
 import { vtcManual } from './gearbox.js';
 import { squatLoad, squatPress, squatStep } from './squat.js';
 import { pressOf } from './survey.js';
 import { V41, v40On, v42SteerK, v45Lock, v47Over } from './tyres.js';
 import { clamp, lerp } from './util.js';
+import { v26Grip } from './weather.js';
 
 const VSIM={
  sub:1/360,  // physics substep (s)
@@ -52,22 +56,71 @@ const V51={...VSIM,
  over:0.95   // the drift help stands in for the engine, so it ends where the engine does: just under the limiter, as a share of the gear's top speed
 };
 // With the wheel loads of real springs and bars (chassis.js) on asphalt: v4.8 moved only half of what a corner moves. The tyres then need less help from made-up numbers for the same slides: 1 degree deeper and 1.3 mph slower than in 5.9, in the mean of 4 cars.
-const V60={...V51,
+const V60={...V51, // up to 6.9
  front:1.22, // extra grip in front, was 1.35
  slide:0.98  // still inside the 90 to 100% of a real tyre
 };
+// Up to 6.9 every car held about 1.8 g on asphalt, a number of the game's own that had nothing to do with its tyres. Now it holds what its own tyres held when tested: sideways as on the skidpad (driftGrip() in grip.js), along the road as in its braking test, the same in front as behind. The drift help is gone as well: it pushed the rear tyres with 1.6 times what they hold in every gear, about twice what the engine of the BEAMS coupe can do in 3rd, so any gear broke loose at once. Figures and sources: "Grip in Drift" in docs/suspension.md
+const V70={...V60,
+ front:1,
+ dFloor:0
+};
+const ALONG=[1,1.3]; // a tyre holds this much more along the road than across it, by the car's two tests; outside of that a test is in doubt
 const CENTRE=0.2; // as in road.js
+export const INERTIA=1.05; // how much a car resists turning, x mass x a x b (a, b: from the axles to its middle), as in road.js. Ten measured cars: 0.88 to 1.17, 1.04 in the mean ("Resistance to turning" in docs/suspension.md)
 const FAR=28,EASE=0.7; // m/s, 63 mph: from here on the counter-steer help looks only at the front axle. EASE spreads the way there: with 20 m/s and 1 the same tilt turned a car three times as hard at 50 mph as at 25 (tools/steering.mjs)
-const forDrift=(sim,dirt)=>sim.as48?VSIM:dirt?V51:V60;
+// The counter-steer help in Drift stands for caster: the front wheels turn themselves the way the car really moves, and the player's own steering is added on top, as the error that sets the angle (Adam, Dec 30).
+// So what brings the car back has to grow with the slide, at every speed alike: beyond `from` degrees the help follows with up to `most` times the slide instead of its usual share, all of it `band` degrees later. It goes by where the slide will be in `look` seconds, once the car is past `sure` degrees (a controller with a share for the angle and one for how fast it grows).
+// Without that every tilt beyond a third ended at the same 48 degrees, and with 80% help the car went on round. `from`, `band` and `look` are what they are on dirt (dirt.js). Own choice of numbers, tried at 80 and 90% help with the grip of 6.9 and the real one: "Counter-steer help" in docs/suspension.md.
+const CATCH={from:25,band:25,most:1.3,look:0.3,sure:15};
+// Up to 6.9 the game itself slowed a car's turning in Drift. Now only the tyres do, so a swing from one side to the other has to be caught by the wheels, ahead of time as a driver does it: whatever the slide changes faster than `free` degrees a second is met by where it will be in `ahead` seconds.
+// Slower swings are left to the caster above. Both numbers are chosen so that a side change takes as long as on a real Supra and swings no further ("From one side to the other" in docs/drift-evidence.md).
+const SWING={free:30,ahead:0.35,most:60};
+/** rad/s: the front wheels turn no faster than hands can turn a steering wheel. 115 degrees a second is the most of a drifting Supra, and what drivers in NHTSA's tests reached for a moment (1,819 degrees a second at the steering wheel, about 15.5 to 1). */
+const HANDS=115*Math.PI/180;
+/** Front wheels at angle `was` that should stand at `want`, h seconds later. */
+export const turnedTo=(was,want,h)=>was==null?want:clamp(want,was-HANDS*h,was+HANDS*h);
+const DIN=V60.dHi*Math.PI/180; // rad that full steering turns the wheels at speed
+/** Where the counter-steer help looks for a slide, in m ahead of the middle of the car: at the front axle, when slow at the rear one. A car that only rolls round a bend moves at the front axle just as its wheels point, so the help followed the player's own steering and made it larger, up to 10 times at walking pace and 3 times at 25 mph. The same pull sideways bends the way of a fast car less, with the square of its speed, so there it hardly matters. */
+const eyeAt=(v,g)=>lerp(g.a,-g.b,1-(1-clamp((FAR-v)/(FAR-3),0,1))**EASE);
+/** Steering of a car that slides, on top of the help, rad. It grows to the full lock when slow, for tight turns, but not for a car that slides or is about to: below 27 mph that threw the tail right round. bs: degrees that it stands across its way, or will in a moment. */
+const ownPart=(steer,v,bs,lock)=>{const wide=clamp((12-v)/9,0,1)*(1-clamp((bs-10)/20,0,1));return steer*Math.min(lock,DIN+(lock-DIN)*wide);};
+/**
+ * The angle that the front wheels should have in Drift on asphalt, rad: the whole rule, for the player's car and for drivers who think ahead. It changes nothing. How soon they get there: turnedTo().
+ * steer: -1 to 1. bf, bl: speed forwards and sideways at the middle of the car, m/s. av: how fast it turns, rad/s. ay: pull sideways, m/s2. help: the share of a slide that the wheels follow by themselves, v46Align() with the car's caster (follows()). lock: rad. g: distance of the axles from the middle, { a, b }, m. v: speed that the eye and the wide lock go by, m/s.
+ */
+export function wheelAngle(steer,bf,bl,av,ay,help,lock,g,v=Math.hypot(bf,bl)){
+ if(!(bf>0.5))return clamp(ownPart(steer,v,0,lock),-lock,lock);
+ const swing=bf>3?-(av-ay/bf)*57.3:0,bs=Math.abs(Math.atan2(bl,bf))*57.3,rate=swing*Math.sign(bl); // degrees a second that the slide changes, to one side or the other; degrees that the car stands across its way, and how fast they grow
+ const soon=clamp(Math.sign(swing)*Math.max(0,Math.abs(swing)-SWING.free)*SWING.ahead,-SWING.most,SWING.most); // what is to be met of the swing, degrees
+ const own=Math.min(1,help/VSIM.help); // the setting at 90% and above does all of it
+ const back=own*clamp((bs+rate*CATCH.look*clamp((bs-CATCH.sure)/10,0,1)-CATCH.from)/CATCH.band,0,1);
+ return clamp((help+(CATCH.most-help)*back)*clamp(Math.atan2(bl+av*eyeAt(v,g),bf),-lock,lock)*clamp((bf-0.5)/3,0,1)+ownPart(steer,v,bs+Math.max(0,rate)*CATCH.look,lock)+own*soon/57.3*clamp((Math.max(bs,Math.abs(soon))-10)/10,0,1),-lock,lock);
+}
+/**
+ * Only for v4.8's recordings: up to 6.9 the drift help turned the car itself, as no tyre does. The car's turning, rad/s, h seconds later: calmer once it is well sideways, eased back beyond 45 degrees and kept from spinning on.
+ * beta: angle across its way, rad. was: the same h seconds ago, or null. bf: speed forwards, vv: speed, m/s. mu: grip. help: as in wheelAngle().
+ */
+function calmed(av,beta,was,bf,vv,mu,help,hand,h,K){
+ const bd=beta*57.3;
+ if(bf>3&&was!=null&&help>0&&Math.abs(beta)>K.bDon/57.3){const bdot=(beta-was)/h;if(bdot*beta>0||Math.abs(beta)>K.bHi/57.3*0.8)av+=K.bD*help*clamp(bdot,-3,3)*h;}
+ if(bf>3&&Math.abs(bd)>K.bHi&&help>0)av+=Math.sign(bd)*Math.min(1.5,(Math.abs(bd)-K.bHi)/25)*K.bBand*help/K.align*h;
+ if(bf>1&&!hand)av=v47Over(av,bd,h); // v4.7: hard to rotate past ~80 deg
+ const yc=mu*9.81/Math.max(vv,4)+K.yawCap;
+ return Math.abs(av)>yc?av-(av-Math.sign(av)*yc)*Math.min(1,12*h):av;
+}
+export const forDrift=(sim,dirt)=>sim.as48?VSIM:dirt?V51:V70;
+/** For the other car of a tandem run, which has the player's tires. slideGrip: what they hold in a slide, as a share of the weight on them; gS: P.grip times the weather, v: units/s. pushShare: how much more or less they hold along the road while the car goes straight. FRONT: how much more the front tires have. */
+export const FRONT=V70.front,slideGrip=(sim,c,gS,v)=>driftGrip(c.car||curCar(sim),sim.P,gS,v*V4PU),pushShare=(sim,c)=>c.v4pM?.mub?clamp(c.v4pM.mub/heldInTest(c.car||curCar(sim)),...ALONG):V70.muX;
 function v46Model(sim){const t=sim.save.opts.tyreModel;return t==='new'||t==='classic'?t:'sim';}
 export function v46On(sim,c){return !!c&&v40On(sim,c,0)&&v46Model(sim)==='sim';}
 export function v46Align(sim){const a=+sim.save.opts.csHelp;return isFinite(a)?clamp(a,0,1):sim.as48?VSIM.align:VSIM.help;}
-function v46Curve(x,K){ // grip (share of peak) vs normalised slip (1 = peak)
+export function v46Curve(x,K){ // grip (share of peak) vs normalised slip (1 = peak)
  if(x<=1)return x*(2-x);
  const t=Math.min(1,(x-1)/K.fall);return 1-(1-K.slide)*t*t*(3-2*t);}
-export function v46Geo(sim,c){ // car geometry in metres from the game model (1 unit = V4PU m)
- const CC=c.car||CAR,len=(CC.len||52)*V4PU,wid=(CC.wid||22)*V4PU,L=clamp(len*0.57,1.8,3.6),fr=clamp((+sim.P.front||53)/100,0.3,0.7);
- return {L,a:L*(1-fr),b:L*fr,tw:clamp(wid*0.78,1.2,2.1),h:clamp(+sim.P.cgh||0.5,0.25,1.3)};}
+export function v46Geo(sim,c){ // the car's geometry in metres
+ const {L,tw}=sizeOf(c.car||CAR,sim.as48),fr=clamp((+sim.P.front||53)/100,0.3,0.7);
+ return {L,a:L*(1-fr),b:L*fr,tw,h:clamp(+sim.P.cgh||0.5,0.25,1.3)};}
 export function v46Drive(sim,c,inp,w,dt,X,m){
  const wu=w/V4PU;
  if(inp.brake>0&&(sim.as48?w:Math.max(w,X.vx))<0.6&&!(inp.throttle>0))return wu>-X.mx*0.35?-m*sim.P.power*0.6*inp.brake*V4PU:0; // reverse, once the car stands. Wheels that the brakes have locked stand still at any speed: up to 6.9 reverse then turned them backwards and the car round
@@ -88,8 +141,9 @@ export function v46Drive(sim,c,inp,w,dt,X,m){
 export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
  const K=X.loose?{...V51,...X.loose.K}:forDrift(sim,X.dirt),now=!sim.as48,loads=now&&X.dirt?loadsOf(c):null,press=now&&X.press?pressOf(c):null,G0=9.81,m=clamp(+sim.P.mass||1500,500,4500),g=v46Geo(sim,c),W=v40W(sim);
  const ch=now?chassisOf(sim,c,c.car||curCar(sim),g):null,sits=ch&&!X.dirt?ch:null; // sits: on asphalt its springs share out the load here, on dirt jumps.js does that
- const raw=clamp(K.muA*Math.pow(Math.max(gS,0.3),K.muE),0.35,3.6),mu=X.loose?X.loose.mu:now&&X.dirt?driftOnDirt(raw):raw,cost=sits?ch.costAt(mu):null;
- const Iz=m*g.a*g.b*1.05*(X.loose?1:W); // on dirt by its real mass
+ const raw=clamp(K.muA*Math.pow(Math.max(gS,0.3),K.muE),0.35,3.6),mu=X.loose?X.loose.mu:now?(X.dirt?driftOnDirt(raw):X.off?lerp(BESIDE,DIRT,X.ofr)*v26Grip(sim,c,false,false):driftGrip(c.car||curCar(sim),sim.P,gS,vf*V4PU)):raw,cost=sits?ch.costAt(mu):null;
+ const muX=now&&X.off&&!X.loose&&!X.dirt?1:now&&!X.loose&&!X.dirt&&c.v4pM?.mub?clamp(c.v4pM.mub/heldInTest(c.car||curCar(sim)),...ALONG):K.muX;
+ const Iz=m*g.a*g.b*INERTIA*(now?1:W); // up to 6.9 Drift had 1.3 times as much, from the setting Weight feel
  const split=X.loose?clamp(+sim.P.awdF||0.4,0.1,0.9):0.4,dsp=sim.P.drive==='fwd'?[1,0]:(sim.P.drive==='awd'?[split,1-split]:[0,1]); // on dirt as set in Tuning > AWD torque split
  let S=c.w46;
  if(!S){S=c.w46={w:[vf*V4PU,vf*V4PU],half:[0,0],each:null,pull:0,ax:0,ay:0};} // w: speed of the treads in front and behind, m/s, half: by how much the right wheel is quicker and the left one slower
@@ -108,17 +162,16 @@ export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
   const sp0=Math.hypot(vf,vl)*V4PU,b0=Math.abs(Math.atan2(vl,Math.max(vf,1)));
   if(Fd>0&&sp0<K.lcV&&b0<0.12&&Math.abs(c.steer)<0.35&&!inp.hand){
    const mu0=mu,dw=sim.P.drive==='fwd'?g.b/g.L:(sim.P.drive==='awd'?1:g.a/g.L);
-   const cap=mu0*K.muX*m*(9.81*dw+(sim.P.drive==='fwd'?-1:1)*Math.max(0,S.ax)*g.h/g.L)*K.lc;Fd=Math.min(Fd,cap+(Fd-cap)*clamp((sp0-K.lcV*0.6)/(K.lcV*0.4),0,1));}}
+   const cap=mu0*muX*m*(9.81*dw+(sim.P.drive==='fwd'?-1:1)*Math.max(0,S.ax)*g.h/g.L)*K.lc;Fd=Math.min(Fd,cap+(Fd-cap)*clamp((sp0-K.lcV*0.6)/(K.lcV*0.4),0,1));}}
  const top=now&&c.v4pM&&c.v4pS?c.v4pM.vr[c.v4pS.g]*((c.v4pE&&c.v4pE.vk)||1)*K.over:Infinity; // m/s at the wheels: the engine cannot turn them faster in this gear
  let Bt=0;
  if(inp.brake>0&&vf>5){const sf=X.off?lerp(V41.offG,0.9,X.ofr):(X.dirt?lerp(0.62,0.92,X.ofr):1);
   Bt=m*v4pBrakeU(sim,c,c.car||curCar(sim),vf,inp.brake,dt,sf)*V4PU*1.15;}else if(c.v4pB)c.v4pB.r=0;
  const rhb=hand?clamp(Math.sqrt(Math.max(sim.P.hbGrip,0.05)),0.45,1.4):1;
  // steering: input sets the angle on top of what the front axle's slide needs (counter-steer help)
- const lock=v45Lock(sim),spd=Math.hypot(vf,vl)*V4PU,al=X.loose?K.help*v46Align(sim)/VSIM.help:v46Align(sim);
+ const lock=v45Lock(sim),spd=Math.hypot(vf,vl)*V4PU,al=X.loose?K.help*v46Align(sim)/VSIM.help:sits?follows(sits,v46Align(sim)):v46Align(sim);
  const hold=X.loose&&sim.save.opts.sss===false?lock:K.dHi*Math.PI/180,turn=X.loose?c.steer/v42SteerK(sim,c):c.steer; // on dirt: all of the 35 degrees when slow, and at speed too with Speed-sensitive steering off
  const slow=clamp((12-spd)/9,0,1),dIn=Math.min(lock,hold+(lock-hold)*slow);
- const eye=X.loose||!now?g.a:lerp(g.a,-g.b,1-(1-clamp((FAR-spd)/(FAR-3),0,1))**EASE); // where the counter-steer help looks for a slide: at the front axle, when slow at the rear one. A car that only rolls round a bend moves at the front axle just as its wheels point, so the help followed the player's own steering and made it larger, up to 10 times at walking pace and 3 times at 25 mph. The same pull sideways bends the way of a fast car less, with the square of its speed, so there it hardly matters
  const cdA=c.v4pM?c.v4pM.cda*(c.v4pE?.air||1):0;
  let bPrev=Math.atan2(vl,Math.max(vf,1)),u=vf*V4PU,w=vl*V4PU,av=c.av||0,th=0,ax=S.ax,ay=S.ay,grab=0,slR=0,slF=0,dl=0;
  const n=Math.max(1,Math.min(24,Math.ceil(dt/K.sub))),h=dt/n,lagK=Math.min(1,h/K.lagT);
@@ -128,9 +181,10 @@ export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
  for(let k=0;k<n;k++){
   const ct=Math.cos(th),st=Math.sin(th),bf=u*ct+w*st,bl=-u*st+w*ct;
   // steering angle
-  const fv=bf>0.5?Math.atan2(bl+av*eye,bf):0;
-  const bs=bf>0.5?Math.abs(Math.atan2(bl,bf)):0,grow=X.loose&&bf>3?-(av-ay/bf)*Math.sign(bl)*57.3*K.look:0,back=X.loose?hands*clamp((bs*57.3+grow-K.from)/K.band,0,1):0,ik=X.loose?1-back:1-(1-K.inSl)*clamp((bs*57.3-10)/30,0,1)*al; // on dirt the help steers against a growing slide, as a driver does
-  dl=clamp((X.loose?al+(K.most-al)*back:al)*clamp(fv,-lock,lock)*clamp((bf-0.5)/3,0,1)+turn*dIn*ik,-lock,lock);
+  if(now&&!X.loose)dl=S.front=turnedTo(S.front,wheelAngle(turn,bf,bl,av,ay,al,lock,g,spd),h);
+  else{
+   const fv=bf>0.5?Math.atan2(bl+av*g.a,bf):0,bs=bf>0.5?Math.abs(Math.atan2(bl,bf)):0,grow=X.loose&&bf>3?-(av-ay/bf)*Math.sign(bl)*57.3*K.look:0,back=X.loose?hands*clamp((bs*57.3+grow-K.from)/K.band,0,1):0,ik=X.loose?1-back:1-(1-K.inSl)*clamp((bs*57.3-10)/30,0,1)*al; // on dirt the help steers against a growing slide, as a driver does
+   dl=clamp((X.loose?al+(K.most-al)*back:al)*clamp(fv,-lock,lock)*clamp((bf-0.5)/3,0,1)+turn*dIn*ik,-lock,lock);}
   const cd=Math.cos(dl),sd=Math.sin(dl);
   // loads
   const dNx=m*(sits?squatPress(c,ch.squat):now?squatLoad(c):ax)*g.h/g.L,Nf=Math.max(0.1*m*G0,m*G0*g.b/g.L-dNx),Nr=Math.max(0.1*m*G0,m*G0*g.a/g.L+dNx);
@@ -142,13 +196,13 @@ export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
    let vx=vxp,vy=vyp;if(ax2===0){vx=vxp*cd+vyp*sd;vy=-vxp*sd+vyp*cd;}
    const D=Math.max(Math.abs(vx),K.v0),way=i%2?-1:1,wsp=S.w[ax2]+way*S.half[ax2];
    const mui=mu*(ax2===0?K.front:rhb);
-   const across=clamp(Math.abs(Math.atan2(vy,Math.abs(vx)+0.5))*57.3/K.xA,0,1),kx=K.muX+(1-K.muX)*across;
+   const across=clamp(Math.abs(Math.atan2(vy,Math.abs(vx)+0.5))*57.3/K.xA,0,1),kx=muX+(1-muX)*across;
    const each=sits?gripFor(ch,i,N[i],1):1,along=sits?each*ch.along[ax2]/lerp(ch.cost.go,cost[ax2],across):1; // as it comes a car launches and slides with the grip of the numbers above: only what differs from it counts
    const rx=wsp-vx,sx=rx/D/K.spx,sy=vy/D/K.spy*(sits?ch.firm[ax2]:1),s=Math.hypot(sx,sy);
    const Fm=mui*N[i]*v46Curve(s,K);
    let fx=0,fy=0;if(s>1e-6){ // direction: by normalised slip while gripping, by the real slide velocity once sliding (like friction on a sliding block)
     const rr=Math.hypot(rx,vy)||1,tb=clamp(s-1,0,1);let dx=sx/s*(1-tb)+rx/rr*tb,dy=sy/s*(1-tb)+vy/rr*tb;const dd=Math.hypot(dx,dy)||1;
-    fx=Fm*dx/dd*kx*along;fy=-Fm*dy/dd*(sits?each/cost[ax2]*pressFor(ch,i,N[i],1)*camberFor(ch,i,N[i],1,S.lean.p,sy>0?-1:1):1);}
+    fx=Fm*dx/dd*kx*along;fy=-Fm*dy/dd*(sits?each/cost[ax2]*pressFor(ch,i,N[i],1)*camberFor(ch,i,N[i],1,S.lean.p,sy>0?-1:1,sd,cd):1);}
    if(earth){const f=shoved(earth[i],vy);fy+=f;c.w46.shoves[i]=Math.abs(f)/m/G0;}
    Fw[ax2]+=fx;apartF[ax2]+=way*fx;Kw[ax2]+=2*mui*kx*along*N[i]/(K.spx*D);vxA[ax2]+=vx/2;sAx[ax2]=Math.max(sAx[ax2],s);
    let gx=fx,gy=fy;if(ax2===0){gx=fx*cd-fy*sd;gy=fx*sd+fy*cd;}
@@ -185,11 +239,8 @@ export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
   // integrate in the frame's starting heading
   const axo=Fx*ct-Fy*st,ayo=Fx*st+Fy*ct;
   u+=axo/m*h;w+=ayo/m*h;av+=aw*h;
-  const free=X.loose; // on dirt only the tyres turn the car: no push or brake on its rotation
-  if(!free&&bf>3&&k>0&&al>0&&Math.abs(beta)>K.bDon/57.3){const bdot=(beta-bPrev)/h;if(bdot*beta>0||Math.abs(beta)>K.bHi/57.3*0.8)av+=K.bD*al*clamp(bdot,-3,3)*h;}bPrev=beta; // only calms the swing once the car is well sideways
-  const bd=beta*57.3;if(!free&&bf>3&&Math.abs(bd)>K.bHi&&al>0){const out=-Math.sign(bd);av-=out*Math.min(1.5,(Math.abs(bd)-K.bHi)/25)*K.bBand*al/K.align*h;}
-  if(bf>1&&!hand&&!free)av=v47Over(av,bd,h); // v4.7: hard to rotate past ~80 deg
-  const yc=mu*9.81/Math.max(vv,4)+K.yawCap;if(!free&&Math.abs(av)>yc)av-=(av-Math.sign(av)*yc)*Math.min(1,12*h);
+  if(!now&&!X.loose)av=calmed(av,beta,k>0?bPrev:null,bf,vv,mu,al,hand,h,K); // up to 6.9, and never on dirt: now only the tyres turn the car (and the clutch kick, v37Clutch())
+  bPrev=beta;
   th+=av*h;
   if(now)squatStep(c,Fx/m,h,sits?ch.squat:undefined);
   S.pull=Fy/m;

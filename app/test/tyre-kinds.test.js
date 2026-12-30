@@ -53,7 +53,7 @@ test('only wider tyres in the back make a car push at the front, not corner hard
   const car = 'mustang', { front, back } = STOCK[car], one = drive(make(car)), two = drive(make(car, { fit: { front, back: [345, 30, 20, 12] } }));
   assert.ok(two.spare > one.spare + 1.5, `${one.spare.toFixed(1)} and ${two.spare.toFixed(1)}%`);
   near(two.side / one.side, 1, 0.015, 'side');
-  assert.equal(back[0], 305);
+  assert.equal(back[0], 315);
 });
 
 test('sizes change nothing in the recordings of v4.8', () => {

@@ -62,7 +62,11 @@ body:not(.touchui) #hud { --side: max(0px, 50vw - 100vh); } /* on a very wide sc
 #hSlip.plain svg { display: none; }
 #hChain { font-size: 30px; color: #ffb21f; }
 #hChain small { font-size: .7em; }
-#hZone { left: 50%; top: 60px; translate: -50% 0; font-size: 16px; white-space: nowrap; color: #f0c8ff; }
+#hZone { left: 50%; top: 60px; translate: -50% 0; display: flex; gap: 5px; align-items: center; } /* the zones of a judged run, filled as the car fills them */
+#hZone[hidden] { display: none; }
+#hZone i { width: 26px; height: 5px; border-radius: 3px; background: linear-gradient(90deg, #35e07a calc(var(--got, 0) * 100%), #ffffff8c 0); box-shadow: 0 1px 3px #000b; }
+#hZone .t { width: 11px; }
+#hZone .i { width: 7px; height: 7px; border-radius: 50%; }
 #hHelp { right: 12px; top: 50%; font: 12px/1.5 system-ui, sans-serif; text-align: right; color: #dbe6fa; animation: leave .8s 8s forwards; }
 @media (max-height: 700px) { #hHelp { top: auto; bottom: 226px; } } /* above the rev counter */
 #toast, #note { position: absolute; left: 50%; translate: -50% 0; max-width: 96vw; white-space: nowrap; opacity: 0; }

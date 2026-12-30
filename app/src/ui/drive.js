@@ -10,6 +10,7 @@ import { PLACES } from '../physics/park-door.js';
 import { V4P_DIST } from '../physics/track-data.js';
 import { countOf } from '../physics/trip.js';
 import { v27GM } from '../physics/settings.js';
+import { texts } from '../physics/units.js';
 import { V26_SKY, V26_TOD } from '../physics/weather.js';
 import { button, choice, el, search } from './dom.js';
 import { listCars } from './garage-door.js';
@@ -17,7 +18,8 @@ import { portrait } from './portrait.js';
 
 const ABOUT = {
   drift: 'Chain drifts, build the multiplier, bank points. Leaving the track drops your chain.',
-  tandem: 'The lead car, one like yours, drifts the track for you to chase. Stay close while you both slide for x1.5 points. Fall far behind and it waits at the start line.',
+  tandem: 'A car like yours leads and drifts the track. Leave the line with it, get to its door and match its angle: while you slide close together, points count x1.5. Fall far behind and it waits for you beside the road.',
+  chased: 'You lead, a car like yours chases you. It leaves when you do, comes to your door, copies your angle and keeps off your bumper. While you slide close together, points count x1.5.',
   trail: 'Slow going over rock, sand and water, in low range. Your time is kept by itself.',
   practice: 'No clock and no opponents. Every lap is still timed, and pausing lets you finish when you are done.',
   slides: 'No clock and no opponents. Your drift score still counts: pause and finish when you are done.',
@@ -112,7 +114,7 @@ export function drivePage(game, redraw, view) {
   }
   const strip = el('p.note', {}, 'This road is driven once, from start to finish.');
   const opponents = none => choice({ label: 'Opponents', key: 'gm-bots', options: [...(none ? [[0, 'None, against the clock']] : []), ...NUMBERS(7)], value: now.mode === 'ta' ? 0 : gm.bots, onchange: n => { if (n) gm.bots = n; change({ mode: n ? 'race' : 'ta' }); } });
-  const lead = () => (modesHere.includes('tandem') ? choice({ label: 'Opponents', key: 'gm-lead', options: { drift: 'None', tandem: 'Lead car (tandem)' }, value: now.mode, onchange: mode => change({ mode }) }) : el('p.note', {}, 'No lead car on this track: it drifts closed circuits only.'));
+  const lead = () => (modesHere.includes('tandem') ? choice({ label: 'Opponents', key: 'gm-lead', options: { none: 'None', chase: 'One, you chase', lead: 'One, you lead' }, value: now.mode !== 'tandem' ? 'none' : gm.chased ? 'lead' : 'chase', onchange: v => { gm.chased = v === 'lead'; change({ mode: v === 'none' ? 'drift' : 'tandem' }); } }) : el('p.note', {}, 'No tandem on this track: the other car drifts closed circuits only.'));
   const laps = () => (cards[now.track].open ? strip : option('Laps', 'taLaps', [[1, '1 lap'], [3, '3 laps'], [5, '5 laps'], [10, '10 laps']]));
   const clock = () => (cards[now.track].open ? strip : choice({ label: 'Time', key: 'time', options: [...new Set([60, 90, 180, opts.time])].filter(Boolean).sort((a, b) => a - b).map(t => [t, t % 60 ? `${t} seconds` : `${t / 60} minute${t === 60 ? '' : 's'}`]), value: opts.time || 90, onchange: t => { opts.time = t; game.changed(); redraw(); } }));
   const race = () => [
@@ -197,9 +199,9 @@ export function drivePage(game, redraw, view) {
     el('div.tiles', { role: 'group', 'aria-label': 'What to pick' }, tile('car', 'CAR', CARS[garage.car.id] || garage.car.name), tile('track', 'TRACK', c.name), tile('mode', 'DRIVE MODE', mode ? mode.name : run.name)),
     ...{ car: carPicker, track: trackPicker, mode: modePicker }[view.pick](),
     el('h2', {}, `${typeName(now, own)} rules`),
-    el('p.note', {}, ABOUT[isEndless(now.track) ? 'endless' : type === 'roam' ? 'trail' : type === 'cruise' ? 'cruise' : type === 'practice' ? (now.mode === 'drift' || c.layouts ? 'slides' : 'practice') : type === 'race' && now.mode === 'ta' ? 'alone' : now.mode]),
+    el('p.note', {}, ABOUT[isEndless(now.track) ? 'endless' : type === 'roam' ? 'trail' : type === 'cruise' ? 'cruise' : type === 'practice' ? (now.mode === 'drift' || c.layouts ? 'slides' : 'practice') : type === 'race' && now.mode === 'ta' ? 'alone' : now.mode === 'tandem' && gm.chased ? 'chased' : now.mode]),
     el('div.rows.tight', {}, rules),
-    now.mode === 'drag' && performance(garage),
+    now.mode === 'drag' && performance(garage, game.sim.save.opts),
     el('h2', {}, 'Weather'),
     el('div.rows.tight', {},
       choice({ label: 'Sky', key: 'sky', options: V26_SKY, value: now.weather.sky, onchange: sky => { game.pick({ weather: { ...now.weather, sky } }); redraw(); } }),
@@ -207,9 +209,9 @@ export function drivePage(game, redraw, view) {
   ].filter(Boolean);
 }
 
-function performance(garage) {
+function performance(garage, opts) {
   const p = garage.performance();
   return el('div.box.perf', {}, el('b', {}, `${p.name}: ${p.real ? 'real-world figures' : 'estimated'}`), el('p', {}, p.source),
-    el('table', {}, el('tr', {}, ['', p.real ? 'Published' : 'Class', 'In game'].map(t => el('th', {}, t))), p.rows.map(r => el('tr', {}, r.map(t => el('td', {}, t))))),
-    p.brakes && el('p', {}, `Braking: ${p.brakes}`), el('p', {}, `${p.about}. With your parts and set-up the car is quicker or slower than this.`));
+    el('table', {}, el('tr', {}, ['', p.real ? 'Published' : 'Class', 'In game'].map(t => el('th', {}, t))), p.rows.map(r => el('tr', {}, r.map(t => el('td', {}, texts(t, opts)))))),
+    p.brakes && el('p', {}, `Braking: ${p.brakes}`), el('p', {}, `${texts(p.about, opts)}. With your parts and set-up the car is quicker or slower than this.`));
 }

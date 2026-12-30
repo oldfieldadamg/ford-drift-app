@@ -79,7 +79,7 @@ service cloud.firestore {
       return {
         'fair': 8, 'depot': 13, 'ridge': 13, 'ddc': 20, 'offroad': 25,
         'suzuka': 52, 'spa': 59, 'nurb': 50, 'brands': 36, 'zandvoort': 43, 'rbring': 40, 'tsukuba': 24, 'laguna': 36, 'roadatlanta': 35, 'lydden': 17,
-        'ebisukita': 15, 'ebisunishi': 25, 'ebisuminami': 18, 'motorland': 24, 'mcentral': 12, 'mctoday': 15, 'm1concourse': 31, 'burnyard': 3,
+        'ebisukita': 15, 'ebisunishi': 25, 'ebisuminami': 18, 'mcentral': 12, 'mctoday': 15, 'm1concourse': 31, 'burnyard': 3, 'irwindale': 14, 'motorland': 24,
         'haruna': 67, 'irohadown': 80, 'irohaup': 71
       }.get(track, 5);
     }

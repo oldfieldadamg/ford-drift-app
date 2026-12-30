@@ -76,11 +76,12 @@ test('things on the ground give way, containers and barriers do not', () => {
   }
 });
 
+// With the real grip of 7.0 (0.8 g instead of 1.9) a circle takes longer, and full gas opens it to 17 m.
 test('a car goes round the trailer without hitting it, and does doughnuts at the north end', () => {
   let c = start(); const driver = createDrifter(sim, { pace: 0.6 }); let was = driver.s, way = 0;
   for (let t = 0; t < 22; t += 1 / 60) { sim.step(1 / 60, driver.input(1 / 60)); const s = driver.s; way += ((s - was + T.len * 1.5) % T.len) - T.len / 2; was = s; }
-  assert.ok(way > T.len * 1.8, `${(way / T.len).toFixed(2)} laps`);
+  assert.ok(way > T.len * 1.4, `${(way / T.len).toFixed(2)} laps`);
   c = start(); put(...P(30, 0.5), 2, 30); let round = 0, far = 0, slid = 0, before = c.a; const [cx, cy] = P(29, -1);
-  for (let t = 0; t < 12; t += 1 / 60) { sim.step(1 / 60, { throttle: 1, steer: 1, hand: t < 0.4 }); round += Math.atan2(Math.sin(sim.state.a - before), Math.cos(sim.state.a - before)); before = sim.state.a; far = Math.max(far, Math.hypot(sim.state.x - cx, sim.state.y - cy) / M); if (sim.state.drifting) slid += 1 / 60; }
-  assert.ok(round / 6.283 > 3 && far < 9 && slid > 5, `${(round / 6.283).toFixed(1)} turns within ${far.toFixed(1)} m, ${slid.toFixed(1)} s of them counted as drifting`);
+  for (let t = 0; t < 12; t += 1 / 60) { sim.step(1 / 60, { throttle: 0.33, steer: 1, hand: t < 0.4 }); round += Math.atan2(Math.sin(sim.state.a - before), Math.cos(sim.state.a - before)); before = sim.state.a; far = Math.max(far, Math.hypot(sim.state.x - cx, sim.state.y - cy) / M); if (sim.state.drifting) slid += 1 / 60; }
+  assert.ok(round / 6.283 > 1.8 && far < 12 && slid > 2, `${(round / 6.283).toFixed(1)} turns within ${far.toFixed(1)} m, ${slid.toFixed(1)} s of them counted as drifting`);
 });

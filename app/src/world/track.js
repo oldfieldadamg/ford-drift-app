@@ -24,8 +24,8 @@ export function trackMaterials(surfaces, { signs }, people) {
   return { picture: surfaces.picture, shape: surfaces.shape, land: surfaces.land, holes: surfaces.holes, rise: surfaces.rise, softLand: surfaces.softLand, softHoles: surfaces.softHoles, get caves() { return surfaces.caves; }, beam: surfaces.beam, people, trees: createTrees(surfaces, growth), grass: createGrass(surfaces, growth), ...Object.fromEntries(Object.entries(signs).map(([k, t]) => [k, surfaces.picture(t)])) };
 }
 
-/** phone: fewer trees with every leaf. key: track id, track: sim.track, pad: sim.pad, zones: draw the drift zones. world: from buildWorld, if it is there already. */
-export function createTrack({ key, track, pad, zones, world, lush = true, phone = false }, materials) {
+/** phone: fewer trees with every leaf. key: track id, track: sim.track, pad: sim.pad, zones: v4.8's drift zones, only for its recordings (those of the game: render/zones.js). world: from buildWorld, if it is there already. */
+export function createTrack({ key, track, pad, zones = false, world, lush = true, phone = false }, materials) {
   let shaded = true, grassy = true;
   world ||= buildWorld({ key, track, pad, zones, ...grownIn(track.theme, lush, key), dressed: venueOf(key)?.venue, guests: venueOf(key)?.kit.guestsOf(venueOf(key)), countryside: venueOf(key)?.kit.countryside });
   const { grown } = world, woods = grown === 'woods', set = grown || 'trees';
@@ -49,7 +49,7 @@ export function createTrack({ key, track, pad, zones, world, lush = true, phone 
   const debris = createBreaking({ group, land, objects, dressing, parked, forests, texts, trees: world.trees, list: world.parked, simple: !grown, material: materials.shape, height });
   const lamps = createLampLight([...world.objects, ...world.lit?.pools || []], track.pts, track.elev && height, materials.beam);
   const lights = world.signals && files.kit.createSignals(world.signals, track.circuit.signals, track.len / 10.17);
-  const yard = world.art && files.kit.createYardArt(world.art, materials, phone);
+  const yard = world.art && files.kit.createArt(world.art, materials, phone);
   const flood = world.lit && files.kit.createFloodlit(world.lit, materials.shape);
   const glare = files?.kit.createGlare(things.objects, height); // street lamps that dazzle a little
   if (glare) group.add(glare.mesh);
@@ -61,7 +61,7 @@ export function createTrack({ key, track, pad, zones, world, lush = true, phone 
     woods, height, group, land, flood, people, still: world.art?.still || !track.park && track.theme !== 'touge', // on the mountain roads the hillsides would swallow the light between the trees, which canopy.js works out
     get moved() { return objects.moved + land.cuts; }, objects: world.objects, lit: world.lit, crowd: world.crowd, trees: world.trees,
     /** night: 0 to 1, for the light towers. sky: from skyFor(). env: the reflections. */
-    light(night, sky, env) { lamps.set(night); lights?.night(night); glare?.set(night); canopy.sun(sky); camp.light(sky); streams.light(sky); parked.setEnv(env); },
+    light(night, sky, env) { lamps.set(night); yard?.night?.(night); lights?.night(night); glare?.set(night); canopy.sun(sky); camp.light(sky); streams.light(sky); parked.setEnv(env); },
     /** state: sim.state. dt: seconds since the last picture. view: { eye, target } of the camera. */
     update(state, dt = 0, view) {
       land.update(state);

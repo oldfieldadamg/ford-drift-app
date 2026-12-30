@@ -28,7 +28,7 @@ const KEYS = {
   colorBy: tableOf(hex), lookBy: tableOf(v => (isObject(v) ? v : undefined)), driveBy: tableOf(word), perfCls: tableOf(word), aidBy: tableOf(tune), tuneTag: tableOf(word), gmTune: tableOf(word),
   myTune: tableOf(fields({ t: v => tune(v) || {}, ty: word })), presets: tableOf(listOf(needs(['n'], v => isObject(v) && { ...v, n: word(v.n) || undefined, t: tune(v.t) || {} }))), gmPick: needs(['key', 'for'], fields({ key: word, for: word })),
   recentT: listOf(word), recentC: listOf(word), wx: fields({ sky: word, tod: word }),
-  gm: fields({ mode: word, practice: yes, diff: v => (Object.hasOwn(DIFFS, v) ? v : undefined), taLaps: whole(100), rLaps: whole(100), bots: whole(20), grid: word, botCars: word, dDist: word, dGear: word, dTree: word, dOpp: word }),
+  gm: fields({ mode: word, practice: yes, chased: yes, diff: v => (Object.hasOwn(DIFFS, v) ? v : undefined), taLaps: whole(100), rLaps: whole(100), bots: whole(20), grid: word, botCars: word, dDist: word, dGear: word, dTree: word, dOpp: word }),
   seatBy: tableOf(fields({ zoom: v => (isNumber(v) ? clamp(v, ...ZOOM) : undefined), up: v => (isNumber(v) ? clamp(v, ...UP) : undefined) })),
   sides: fields({ on: fields({ car: word, track: word, mode: word, practice: yes }), off: fields({ car: word, track: word, mode: word, practice: yes }) }),
   opts: fields({ ...settings, time: whole(36000), timePrev: whole(36000), camCr: whole(5), setTab: word }),

@@ -1,5 +1,5 @@
-// Tandem: the lead car in Drift. Moved from the live game as it is; slice 6 works on it.
-import { moveLead, smoothAt, touchLead } from './lead.js';
+// Tandem: a second car in Drift. How it drives is in partner.js; what stands here is v4.8's lead car, for the recordings (sim.as48).
+import { drivePartner, meetPartner } from './tandem-door.js';
 import { v27Line } from './race.js';
 import { v4pBrakeU } from '../physics/brakes.js';
 import { CAR, WR } from '../physics/car-data.js';
@@ -11,7 +11,7 @@ import { trackCum, trackQuery } from '../physics/track.js';
 import { clamp, hex3, wrapPi } from '../physics/util.js';
 
 export const V39={G0:110,WAIT:1500,GO:380,bonus:1.5};
-export const V39_TRACKS=['fair','depot','ridge','ddc','tsukuba','ebisukita','ebisunishi','lydden','ebisuminami','mcentral','mctoday','burnyard','m1concourse'];
+export const V39_TRACKS=['fair','depot','ridge','ddc','tsukuba','ebisukita','ebisunishi','lydden','ebisuminami','mcentral','mctoday','burnyard','irwindale','m1concourse','motorland'];
 export function v39Ok(id){return V39_TRACKS.includes(id);}
 export function v39On(sim){return !!(sim.save.gm&&sim.save.gm.tandem);}
 export function v39At(T,s){ // point, heading and index at distance s (any lap)
@@ -36,15 +36,17 @@ function v39PlayerS(sim,c,T){ // the player's distance along the track, unwrappe
  return c._v39s;
 }
 export function v39Spawn(sim,c,T){
+ if(!sim.as48)return meetPartner(sim,c,T,!!sim.save.gm.chased);
  const car=c.car||curCar(sim),cum=trackCum(T),pc=hex3(colorOf(sim,car)),bright=pc[0]+pc[1]+pc[2];
  const col=bright>1.6?hex3('#1d8fe0'):hex3('#f2f2f2'); // contrasting paint so you can tell them apart
  const s0=cum[4]+V39.G0+20,q=v39At(T,s0);c._v39s=cum[4];
  const b={name:'Lead',car,col,tandem:true,s:s0,lat:0,v:0,beta:0,a:q.h,x:q.x,y:q.y,vx:0,vy:0,av:0,i:q.i,spin:0,steer:0,brk:false,state:'go',dist:0,lap:0,P:sim.P,
-  smoke:0,waitAt:0,latV:0,betaV:0,knock:0,knockV:0,slant:0};
+  smoke:0,waitAt:0};
  c.bots.push(b);c.v39={b,tan:0,best:0,cur:0,on:false};
  return b;
 }
 export function v39Step(sim,c,T,dt){
+ if(!sim.as48)return drivePartner(sim,c,T,dt);
  const b=c.v39&&c.v39.b;if(!b)return;b.P=sim.P;
  const L=T.clen,cum=trackCum(T),hw=T.width/2,prof=v39Prof(T),line=v27Line(T);
  const ps=v39PlayerS(sim,c,T),gap=b.s-ps; // positive: the bot is ahead
@@ -62,16 +64,15 @@ export function v39Step(sim,c,T,dt){
  if(b.v<tg)b.v=Math.min(tg,b.v+sim.P.power*0.75*dt*clamp(1-b.v/sim.P.maxSpeed,0.05,1));else b.v=Math.max(tg,b.v-v4pBrakeU(sim,null,c.car||curCar(sim),b.v,0.8,0)*dt);
  // at the line it waits on one side of the road, out of your way
  b.s+=b.v*dt;if(b.state==='wait'&&b.s>b.waitAt-12){b.s=Math.max(b.s-b.v*dt,Math.min(b.s,b.waitAt-12));if(b.v<1)b.v=0;}
- const latT=b.state==='wait'?hw*0.45:clamp(line[q.i]*0.7,-(hw-30),hw-30);if(sim.as48)b.lat+=(latT-b.lat)*Math.min(1,1.6*dt);
+ const latT=b.state==='wait'?hw*0.45:clamp(line[q.i]*0.7,-(hw-30),hw-30);b.lat+=(latT-b.lat)*Math.min(1,1.6*dt);
  // drift angle: nose into the corner ahead, bigger in tighter corners, flicks across in transitions
  const turn=v39Turn(T,b.s+30,230),k=Math.abs(turn)/230,m=clamp((k-0.0006)/0.0022,0,1);
  const want=(b.v>90?1:clamp(b.v/90,0,1))*Math.sign(turn)*(m>0.05?0.28+0.42*m:0);
- const p=v39At(T,b.s),road=sim.as48?null:smoothAt(T,b.s,p.i);
- if(road)moveLead(T,b,dt,{goal:latT,want,road,c,gap});
- else{b.beta+=clamp(want-b.beta,-2.6*dt,2.6*dt);
+ const p=v39At(T,b.s);
+ b.beta+=clamp(want-b.beta,-2.6*dt,2.6*dt);
  const px=p.x+p.nx*b.lat,py=p.y+p.ny*b.lat;
  const oa=b.a;b.vx=(px-b.x)/Math.max(dt,1e-4);b.vy=(py-b.y)/Math.max(dt,1e-4);b.x=px;b.y=py;
- const vh=b.v>5?Math.atan2(b.vy,b.vx):p.h;b.a=vh+b.beta;b.av=wrapPi(b.a-oa)/Math.max(dt,1e-4);}
+ const vh=b.v>5?Math.atan2(b.vy,b.vx):p.h;b.a=vh+b.beta;b.av=wrapPi(b.a-oa)/Math.max(dt,1e-4);
  b.i=p.i;b.gi=p.i;b.spin+=b.v*dt/WR;
  b.steer+=(clamp(-b.beta/0.5,-1,1)*(Math.abs(b.beta)>0.08?1:0)+clamp(turn*1.5,-0.4,0.4)*(Math.abs(b.beta)<0.08?1:0)-b.steer)*Math.min(1,10*dt);
  b.dist=b.s;
@@ -82,7 +83,7 @@ export function v39Step(sim,c,T,dt){
    const wx=b.x+ca*rl-sa*hwid*sd,wy=b.y+sa*rl+ca*hwid*sd;
    for(let k=0;k<n;k++)c.parts.push({x:wx+(sim.env.random()-.5)*6,y:wy+(sim.env.random()-.5)*6,h:2+(c.gh||0),vx:b.vx*.15+(sim.env.random()-.5)*50*big,vy:b.vy*.15+(sim.env.random()-.5)*50*big,vh:8+sim.env.random()*10,l:0,m:(.8+sim.env.random()*.7)*big,r:(6+sim.env.random()*6)*big,c:[.88,.88,.9],a:1});}}
  // contact: you can bump it, and it gives way
- const hit=()=>v27Pair(sim,c,b),imp=road?touchLead(b,road,hit):hit();if(imp)v27HitFx(sim,c,imp,true);
+ const imp=v27Pair(sim,c,b);if(imp)v27HitFx(sim,c,imp,true);
  // tandem: close behind it while you are both sideways
  const tv=c.v39,close=gap>0&&gap<300&&Math.hypot(c.x-b.x,c.y-b.y)<340,on=close&&(c.slip||0)>15&&Math.abs(b.beta)>0.2&&c.on&&b.state==='go';
  if(on){tv.tan+=dt;tv.cur+=dt;tv.best=Math.max(tv.best,tv.cur);}else if(tv.cur>0){if(tv.cur>2)v26Sub(sim,'TANDEM '+tv.cur.toFixed(1)+' s','#9fd0ff',1.4);tv.cur=0;}

@@ -1,0 +1,159 @@
+# Tandem: the other car
+
+In Drift, OPPONENTS offers two kinds of run. *One, you chase*: the other car drives ahead. *One, you lead*: it follows the player as close to the door as it can. The drive mode is `tandem` for both; `save.gm.chased` says which one it is.
+
+## Where things are
+
+| File | What |
+|---|---|
+| `modes/tandem-door.js` | loads the rest with the first tandem run |
+| `modes/partner.js` | puts both cars at the start, what the other driver sees of the player, contact, score, smoke, tire marks, lining up again after RECOVER |
+| `modes/second-car.js` | the car: the player's car a second time, on the same physics |
+| `modes/driver.js`, `modes/imagine.js` | who sits in it: hands and feet, and how they think ahead |
+| `modes/drift-plan.js` | the line of the course (`physics/drift-line.js`) as a smooth curve with its slopes and walls, the speed and angle to drive at each place |
+| `modes/drift-limits.js` | what a sliding car can do at an angle, for those plans |
+| `modes/lead.js` | what the driver of a lead car wants |
+| `modes/chase.js` | what the driver of a chase car wants |
+| `modes/tandem.js` | v4.8's lead car on its rail, only for the recordings (`as48`), and the list of courses |
+| `test/tandem-run.js`, `test/stand-in.js`, `test/drifter.js` | runs without a screen, and who sits in the player's seat in them |
+
+## What was wrong
+
+v4.8's lead car, still used up to 6.9, was moved along a rail with a target speed. It was at 40 mph 0.48 s after GO (3.8 g), changed between gas and brake 583 to 1,730 times a minute, and a touch gave it jumps of up to 114 g.
+
+The first new one (Dec 30, never released) knew the grip, engine and brakes of the car, but was still moved: it chose a path, a speed and an angle within those limits, without a wheel or pedals. Adam saw it: "There are some movements that are not natural or impossible to replicate driving." Since then nothing moves the car but a driver.
+
+## How real runs go
+
+- **Start.** The lead leaves within two counts of the light, the chase car may leave before it; the lead has to give "a chaseable lead run" and may slow down only in marked zones (Formula Drift, *2026 Judging Regulations* V1.3). "The chase driver lines up approximately 8 meters behind the lead car", both accelerate all the way to the initiation (Drift Masters, *Judging Rules 2026*). So: 130 units between the middles of both cars, 8 m from bumper to bumper.
+- **Chasing.** The chase car starts to slide no later than the lead, stays close, copies angle, line, and the time of each change of direction (Formula Drift, as above). D1GP scores how it closes the gap and holds it; a light contact is no fault in itself, pushing the lead off line costs points (*2024 judging criteria*, P. 28 to 31).
+- **How close.** Formula Drift's own report of the 2017 Atlanta top 32 tells of gaps from 9 car lengths down to one, then "rode his door". In the course drawings of Drift Masters the chase car sits at the lead's inside rear with about half a car's length of overlap in long outside zones, and falls back nose to door while both change sides.
+- **How they do it.** Before a change of direction the chase driver drops back a little, because both cars are then in line and need the length of a car, and closes again afterwards; to catch up they use less angle. The two self-driving Supras of Toyota Research Institute and Stanford (2024) do the same: the chase car lets the gap grow at the lead's change of direction and closes it in the slide.
+
+## The car
+
+`createSecondCar()` makes a second run (`newRun()` in `physics/session.js`) with the player's car and tune, and `stepSecondCar()` moves it with the player's own `physics/step.js`: tires, springs, engine, gearbox, counter-steer help, walls, hills. The only things that go in are steering, gas, brake, handbrake and clutch. `test/tandem.test.js` drives both cars with the same steering and pedals for 8 s through a flick, a slide, the handbrake and the brakes: they end up in the same place. The other driver has 90% counter-steer help and the automatic gearbox, whatever the player has.
+
+## The driver
+
+Thirty times a second they think ahead, as in model predictive control, which the self-driving drift cars of Stanford and Toyota use too:
+
+1. `aims()` says where the car should be in 0.16, 0.32, 0.52 and 0.76 s: place, speed, angle. That comes from `lead.js` or `chase.js`.
+2. `imagine()` drives a simple copy of the car (one tire for each axle, 50 steps a second, 55 millionths of a second for 0.76 s) with a way of steering and pushing the pedals: one now, one from 0.2 s on. It uses the tire curve and the steering rule of `tyres-sim.js` itself (`wheelAngle()`, `turnedTo()`), so a change there reaches the driver by itself.
+3. The mistakes are counted (`DRIVER`: 0.3 m beside the line weighs as much as 1.4 m/s, 6 degrees, 25 cm too close to the other car or 10 cm to a wall) and the four numbers improved with two steps of the Gauss-Newton method. When the sum stays large, the driver also tries what every drifter knows (`MOVES`): handbrake, clutch-kick-like bursts of gas, a flick, lifting off.
+4. Hands and feet take 0.11 s from the middle to the stop. A foot that comes off the gas rests before it brakes (`REST`). In that rest more or less pedal changes nothing, so `probe()` looks beyond it; without that the driver did not find the brake or the gas and fell behind.
+
+What was meant for later is done when later comes (`turn`), or the driver puts the gas off for ever and the slide dies. The simple copy is wrong by about 1 m and 6 degrees after 0.76 s; the driver sees that a moment later and corrects, as people do. When the car stands across by more than 110 degrees both feet go in until it stops; if it then rolls backwards, the gas stops it, because the brake pedal is reverse gear there.
+
+It takes about 0.3 to 0.55 ms for each step of the game on a cloud computer; not measured on a phone.
+
+## The plan
+
+What can a car do in a slide? With grip *μ*, share of weight in front *f* and behind *r*, *p* the angle between the force of the rear tires and the way across the road, *β* the angle of the car (`reach()`):
+
+- across = μ·g·(f·cos(p + β) + r·cos p)
+- along = μ·g·r·sin p
+
+The rear tires always use their full grip in a slide, wheelspin only turns it from sideways to straight ahead; the front tires carry their share of the turning, or the car would spin. This is the usual two-wheel ("bicycle") model with a rear axle at its friction limit, as in the drifting work of Stanford's Dynamic Design Lab (Goh, Goel, Gerdes, 2019).
+
+`speeds()`: in each place 92% of √(most across / curvature), more where the road leans into the corner, less over a hilltop where the car is light, no quicker than the nose can swing (2.4 radians a second); then backwards with the brakes, downhill earlier, and forwards with the push that is left. A slide uses all the grip there is, so a car that is slower than that falls to the inside and cannot hold a big angle; `angles()` therefore asks for less where the course gives no speed for it.
+
+μ comes from `slideGrip()`, the push along the road from `pushShare()`, both in `physics/tyres-sim.js`: each car's own skidpad figure. Other tires, rain or another car change everything by themselves.
+
+How large an angle the lead car aims for is in `SLACK`. It is the share of a car's grip that a corner has to ask for before it takes the whole angle of the line. Up to Dec 30 that was 80%, out of caution, and the lead drove the 14 courses with a plan of 17 degrees where the line has 38. With 50% (Mustang, 40 s on each course):
+
+| | sideways | average angle | touches | walls |
+|---|---|---|---|---|
+| before | 60% | 16° | 0 | 0 |
+| now | 70% | 20° | 0 | 0 |
+
+The AE86 went from 60% and 16° to 67% and 20°. On the newest steering it is 71% and 21° for the Mustang, 69% and 20° for the AE86. *Sideways* counts the parts of the course where the line asks for a slide, and slides over 11 degrees. Two richer ways did no better, so they are not in the game: working out from the engine's power how gently a car can turn at an angle, and trying all speeds and angles at each place (dynamic programming), which slowed the lead so much in tight bends that a player ran into it on 5 of 14 courses with an AE86. The chase car keeps the careful numbers: with the larger ones it touched on 4 courses. So does the lead where a wall, lamp or motorhome stands within 4 m of the outside, and 80 m before; without that its tail met a street lamp at Michigan Central on most laps.
+
+## MotorLand SP, the training course
+
+Track `motorland`, the real circuit near Hachinohe, Japan, which Assetto Corsa's Drift track is modeled on ([overtake.gg](https://www.overtake.gg/downloads/motorland-sp.9871/)). 1,064 m along the middle of the lap, mostly 7 to 10 m wide, 26 to 57 mph on the line. `tools/survey/motorland.py` says where road and heights come from.
+
+**Which way real cars go.** Read off GSI's aerial photo: the darkest rubber across the road, every 2 m of the lap (`DRIVEN` in `physics/judged-courses.js`). It takes the same way round as the line that the circuit's own staff draw with arrows on their map (film of Aug 2021, youtube.com/watch?v=zyuPYdM6GbQ, 2:37 to 5:20), and as ours. Ours lies 2.0 m from the rubber in the middle, 5.5 m at most, nearly always further outside. No source was found that gives speeds or angles there. The staff mark a clip at the inside where the south hairpin ends; the judged run has it since.
+
+**Which line the bots do best** (lead, 60 s, six runs each, before the rubber was evened out):
+
+| | our line | halfway | rubber |
+|---|---|---|---|
+| Mustang | 72% ± 1 | 76% ± 7 | 72% ± 6 |
+| AE86 | 66% ± 5 | 69% ± 5 | 68% ± 3 |
+| Silvia S13 | 66% ± 4 | 71% ± 2 | 69% ± 5 |
+
+The difference is hardly larger than the scatter. Halfway, with the rubber evened out over 14 m, was the only one without a touch or a wall in all 18 runs, so the bots take that (`driven()`). The judged zones stay at the edge, where judges put them.
+
+**Where slides end.** The line has 45 mph stretches that are nearly straight: the run-up, the way up to the oval, the east side. A car at an angle turns with all the grip it has, so on a straight it can only sway from side to side (manji) or straighten up. Our bots straighten up. The share of grip that a 35 degree slide needs at least, and what is then left to push: Mustang .49 and .32 at 25 mph, .67 and .23 at 45, .85 and .08 at 75; AE86 .90 and .01 at 45, less than nothing at 55. So a stock AE86 cannot hold that angle above about 45 mph, and long fast bends in a row are beyond stock cars.
+
+## How much counter-steer help the other driver needs
+
+The bot has 90%, as the player's setting starts. MotorLand SP with its walls, 60 s, three runs each with the Mustang and two with the AE86, on the steering of Dec 30 where only the tires turn the car (`docs/drift-evidence.md`, section 4). *Behind* also says how long it stayed within 3 m of the player:
+
+| Help | Mustang ahead | Mustang behind | AE86 ahead | AE86 behind | Went wrong |
+|---|---|---|---|---|---|
+| 90% | 72%, 22° | 53%, 16°, 55% | 66%, 18° | 44%, 12°, 26% | nothing |
+| 60% | 72%, 24° | 55%, 18°, 52% | 64%, 20° | 48%, 14°, 34% | nothing |
+| 30% | 70%, 25° | 55%, 18°, 37% | 58%, 18° | 42%, 12°, 16% | 2 spins, 7 walls, 2 touches |
+| 0% | 42%, 12° | 44%, 12°, 2% | 44%, 11° | 50%, 15°, 0% | 7 spins |
+| 0%, wheels turn as far as the lock | 59%, 20° | 45%, 16°, 20% | 53%, 17° | 34%, 10°, 9% | 2 spins, 2 walls, 6 touches |
+
+So it needs help, but not all of it: 60% does as well as 90%. At 0% full steering turns the wheels only 15 degrees above 27 mph (`DIN` in `tyres-sim.js`), and a slide of 30 degrees needs more. With the whole lock it still spins now and then. The likely reason, not tested by itself: it thinks again 30 times a second and the help works in every step. On the steering before that, where the game itself slowed a car's turning and the wheels turned as fast as asked, a Mustang without help and with the whole lock did as well as with 90%. It stays at 90%: the same car and the same help as the player's.
+
+## The start
+
+Both stand on the line, 100 m before the first slide or where the course gives room (`startOf()`), but not in a bend tighter than 25 m: at Irwindale the lap closes in one, and the car behind needed 3.3 s to 20 mph there instead of 2.5.
+
+## The lead car
+
+It leaves 0.15 to 0.35 s after GO. Its pace follows the gap slowly (1.5 s), so nobody sees it: all of its plan with the player at its door, 95% at a normal distance, 85% when they lost touch. A lead that begins a slide too slowly is slow all the way through it, so at the end of what it thinks ahead it counts double if it is too slow (`slow`). 150 m ahead it stops on the next straight and goes on when the player comes. When the player passes it, it follows them until they let it by.
+
+## The chase car
+
+- **Gap.** Each car is three circles, as for contact (`collide.js`). `behind()` works out how far back it has to be for 1 m of air (2 m with a player who drives unevenly), with the angles of both cars now and in the next 1.5 s, as the line of the course expects them. Side by side in a slide that is about half a car's length; nose to tail in a change of direction. So it drops back before the change by itself. Never further forward than the player's door.
+- **Closing**: like a door with a good damper: quickly while the gap is large, without overshooting at the end, and never faster than it can stop closing again with the grip that the corner leaves.
+- **Angle**: the player's, and how it changes, with 0.3 s of foresight; at most 57 degrees. Further back 40% of its own, which is quicker.
+- **Line**: the player's, 1.1 m further inside, more while it is too far back: the shorter way round brings it closer. Before a narrow place it comes back in time, whatever the player did.
+- **Speed**: up to 20% more than its plan while it is close, or as fast as the player went at the same place, who has the same car; less where a wall stands outside the corner.
+- **Contact**: where the player's car will be in each of the four moments is one of the things the driver steers clear of.
+- **Trouble**: when the player spins, stops or comes off a wall, it brakes and steers round the side with more room, looking at where they will be. When it has passed them, it lets them by at the edge of the road, or waits where it is if that is out of their way.
+- **A player who crosses the road**, rolls back or drives on a part of the course beside this one: `wayOut()` looks two seconds ahead at six ways (on or braking, straight or to a side) and takes the one that leaves most room.
+
+## Results
+
+`node tools/tandem-bot.mjs`, 40 s a run in the Mustang on all 14 courses, Dec 30, with the tires' real grip and the steering of `docs/suspension.md`:
+
+| Player ahead | Runs with a touch | Within 3 m of the car (middle run) |
+|---|---|---|
+| steady (1.6 m of wandering, uneven angle) | 0 of 14 | 60% of the time |
+| brakes hard without warning | 0 of 14 | 53% |
+| spins to a stop every 12 s | 7 of 14, at 0 to 16 mph, nearly all while the player spins or drives off again | 37% |
+| the drift bot of `drifter.js`, which runs 5 to 20 m wide and hits walls | 3 of 14, all within 4 s of the player hitting a wall or spinning | 8% |
+
+While both slide there are about 2.8 m of air between them, and the angle is within 8 degrees of the player's. The Burn Yard is the hardest: 20 mph bends one after the other, both cars at their limit, 4 to 6 m of air. The 13 other rear-drive cars on 2 or 3 courses each: 68 runs, one light touch, no spin.
+
+Lead car, on 15 courses with MotorLand SP: no touch. 20, 40 and 60 mph after 1.8, 3.0 and 4.3 s in the Mustang, the player's own needs 2.0, 3.2 and 4.5 with a careful foot. 18 to 42 changes between gas and brake a minute, 1 m beside its line on average. With its smaller angles before, 52 runs with the other cars had no touch either; not repeated since.
+
+At Ebisu Minami the tail touches the barrier behind the crest now and then when it chases: the wall stands 1 m beside the asphalt there.
+
+## Own choices
+
+What counts as one mistake (`DRIVER`), the moves they try, the share of grip for closing (0.18), dropping back (0.125) and steering round (0.4), the paces of the lead, 1.1 m further inside than the player, 92% of the grip for the plan. They were set by the runs above; so were `SLACK` and the 80 m. The player's car counts 2.5 times as heavy in a touch, so that a tap does not end the run.
+
+## After a change
+
+    node --test app/test/tandem.test.js app/test/rivals.test.js app/test/crash.test.js
+    node tools/tandem-bot.mjs all mustang lead,steady # all courses, 30 s; without names every kind of run with two cars, 3 min
+    node tools/tandem-bot.mjs all all steady  # all cars, 4 min
+    node tools/tandem-bot.mjs all mustang line  # does anything stand in the way of the line? After a change to the line or to what stands beside a course
+    node tools/drive-next.mjs modes
+
+## Sources
+
+- Formula Drift, 2026 Judging Regulations V1.3: formulad.com/rulebook
+- Drift Masters, Judging Rules 2026: dm.gp/media/3qjdda3v/judging_rules_2026.pdf
+- D1 Grand Prix, judging criteria 2024: entry.d1gp.co.jp
+- Formula Drift, Atlanta top 32 play by play, 2017: news.formulad.com/2017/behind-the-scenes/formula-drift-atlanta-top-32-play-by-play-by-driving-line/
+- Toyota Research Institute and Stanford, tandem drifting by two self-driving cars, 2024: medium.com/toyotaresearch; ASME, magazine.asme.org
+- J. Goh, T. Goel, J. C. Gerdes, *Toward Automated Vehicle Control Beyond the Stability Limits: Drifting Along a General Path*, Journal of Dynamic Systems, Measurement, and Control, 2020

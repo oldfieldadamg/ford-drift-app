@@ -5,7 +5,7 @@ import { clamp } from '../physics/util.js';
 import { partGeometry, place } from '../render/car-mesh.js';
 import { materialsFor } from '../render/car-pictures.js';
 import { INCH } from '../render/driver-view.js';
-import { GLASS, LINEAR, PAINT, carMaterials } from '../render/materials.js';
+import { GLASS, LINEAR, PAINT, PLAIN, carMaterials } from '../render/materials.js';
 import { readPose } from '../render/pose.js';
 import { gearOf } from '../ui/readouts.js';
 import { MeshB } from '../world/build/mesh.js';
@@ -18,6 +18,7 @@ import { HIGH, WIDE, gaugePlaces, hasScreen, screenPlace } from './gauge-places.
 import { createGauges, discs, reading, screen } from './gauges.js';
 import { findInterior } from './interior.js';
 import { centreScreen } from './interiors/centre.js';
+import { clothMesh, sorted } from './interiors/fine.js';
 import { interiorOf, planOf } from './interiors/index.js';
 import { ownMirrors } from './own-mirrors.js';
 import { mirrorsOf, seatFor, sideOf } from './seat.js';
@@ -119,6 +120,11 @@ export function createCockpit(scene, canvas, files) {
       frame.add(m.glass);
     }
   }
+  /** A shape with leather and the like. */
+  function dressed(a) {
+    const { rest, cloth } = sorted(a);
+    return cloth ? [solid(rest), clothMesh(cloth, kinds[PLAIN], cabins.cloth)] : [solid(rest)];
+  }
   /** An interior drawn by hand in the car's own body: see interiors/. */
   function drawn(model, made, id) {
     const { q } = now, part = model.meta.parts.find(p => p.name === 'body'), glass = packed(model, part, made.shell.glass);
@@ -130,7 +136,7 @@ export function createCockpit(scene, canvas, files) {
     now.centre = centreScreen(id, made.centre, canvas);
     hangScreen(id, { ...made.gauges, h: made.gauges.w * HIGH / WIDE });
     hangMirrors(made.mirrors, made.glass);
-    frame.add(packed(model, part, made.shell.outside), solid(made.shell.lining), solid(made.cab), now.wheel, now.centre, glass);
+    frame.add(packed(model, part, made.shell.outside), solid(made.shell.lining), ...dressed(made.cab), now.wheel, now.centre, glass);
   }
   /** A cabin that is a model of its own: see cabin-model.js. */
   function detailed(cabin, id) {

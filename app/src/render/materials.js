@@ -8,7 +8,7 @@ import { CANOPY, CANOPY_WIDE, CAR_SUN, throughCanopy } from '../world/canopy.js'
 import { createGrime } from './grime.js';
 import { tyreMaterial } from './tyre.js';
 
-export const PLAIN = 0, PAINT = 1, LIGHT = 2, TAIL = 3, GLASS = 4, METAL = 10, PICTURE = 11, COAT = 12, RELIEF = 15; // 13 and 14: livery.js. PICTURE: see car-pictures.js. RELIEF: its picture with the relief below it, only in cabins. COAT: lacquer over colours of the model's own, such as a livery, and over its picture
+export const PLAIN = 0, PAINT = 1, LIGHT = 2, TAIL = 3, GLASS = 4, METAL = 10, PICTURE = 11, COAT = 12, RELIEF = 15, WEAVE = 16; // 13 and 14: livery.js. WEAVE: carbon fibre under lacquer. PICTURE: see car-pictures.js. RELIEF: its picture with the relief below it, only in cabins. COAT: lacquer over colours of the model's own, such as a livery, and over its picture
 /** Colours in the car files are screen values; the graphics card wants light: 0-255 to 0-65535. */
 export const LINEAR = Uint16Array.from({ length: 256 }, (_, i) => Math.round((i / 255) ** 2.2 * 65535));
 
@@ -99,6 +99,15 @@ const GLAZED = `{
   gl_FragColor.a = 1.0 - clamp(pow(pow(bright, 2.2) + through, 1.0 / 2.2) - bright, 0.0, 1.0); // added as light, though the picture holds screen values
 }`;
 
+// Carbon fibre, a 2 x 2 twill: each strand passes over two others, one place further in every row, and the strands that run across the view shine more than those along it. TOW: how wide a strand is, 3.5 mm (the real one's 2 mm would vanish from a few steps away).
+const WOVEN = `#include <color_fragment>
+{
+  vec3 face = abs(vWoveN); vec2 at = (face.y > max(face.x, face.z) ? vWove.xz : face.z > face.x ? vWove.xy : vWove.zy) / TOW, wide = fwidth(at), cell = floor(at), in1 = fract(at) - 0.5;
+  bool under = mod(cell.x - cell.y, 4.0) < 1.5; vec2 to = normalize((face.y > max(face.x, face.z) ? vWoveTo.xz : face.z > face.x ? vWoveTo.xy : vWoveTo.zy) + 0.001);
+  float across = under ? in1.x : in1.y, shine = under ? to.x * to.x : to.y * to.y, near = 1.0 - smoothstep(0.25, 0.7, max(wide.x, wide.y));
+  diffuseColor.rgb *= mix(1.0, (0.4 + 1.5 * shine) * (1.15 - 1.8 * across * across), near);
+}`.replace('TOW', '0.038');
+
 const LENS = glow => `{
   vec2 rib = vec2(onCar.z, onCar.y) / 0.34, wide = fwidth(rib), off = abs(fract(rib) - 0.5) * 2.0; float near = 1.0 - smoothstep(0.35, 0.9, max(wide.x, wide.y));
   float shape = mix(0.72, (0.4 + 0.6 * (1.0 - off.x * off.x)) * (0.72 + 0.28 * (1.0 - off.y * off.y)), near); // each rib is bright in its middle, and from far away they are one surface
@@ -159,6 +168,15 @@ export function carMaterials(env, dirty = false) {
     [GLASS]: lit(MeshPhysicalMaterial, dark, 'car-dark-window', shader => { shader.fragmentShader = shader.fragmentShader.replace(LACQUER, `#include <lights_fragment_maps>\nif (uIndoors < 0.5) { ${SPARKLE} } radiance *= passing(geometryViewDir, normal);`).replace(CLOSE, ''); }),
     [METAL]: lit(MeshPhysicalMaterial, { vertexColors: true, roughness: 0.32, metalness: 0.5, ior: 2, envMapIntensity: 1.4 }, 'car'),
     [COAT]: lit(MeshPhysicalMaterial, { ...gloss, vertexColors: true }, 'car-coat', shader => { shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nfloat lining = 0.0;').replace('#include <color_fragment>', '#include <color_fragment>\nif (!gl_FrontFacing) { lining = 1.0; diffuseColor.rgb = vec3(0.012); }').replace(LACQUER, LACQUER + matt); }),
+    [WEAVE]: lit(MeshPhysicalMaterial, { ...gloss, vertexColors: true, clearcoat: 0.45, clearcoatRoughness: 0.16, envMapIntensity: 0.3 }, 'car-weave', shader => {
+      shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWove, vWoveN, vWoveTo;').replace('#include <begin_vertex>', `#include <begin_vertex>
+mat4 toWorld = modelMatrix;
+#ifdef USE_INSTANCING
+toWorld = toWorld * instanceMatrix;
+#endif
+vWove = position * length(toWorld[0].xyz); vWoveN = normal; vWoveTo = transpose(mat3(toWorld)) * (cameraPosition - (toWorld * vec4(position, 1.0)).xyz);`);
+      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWove, vWoveN, vWoveTo;').replace('#include <color_fragment>', WOVEN);
+    }),
     trim: lit(MeshPhysicalMaterial, gloss, 'car'),
     rim: lit(MeshPhysicalMaterial, gloss, 'car'),
     clear: lit(MeshPhysicalMaterial, { ...dark, transparent: true, premultipliedAlpha: true, depthWrite: false, forceSinglePass: true }, 'car-window', shader => {

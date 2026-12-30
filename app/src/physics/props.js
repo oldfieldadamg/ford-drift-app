@@ -6,6 +6,8 @@ import { v30WallHit } from './touge.js';
 import { trackQuery, v27Idx, v27Spc } from './track.js';
 import { mulberry } from './util.js';
 
+const M=10.17; // units in a metre
+
 const PROP_T={
  cone:{r:3.8,m:4,tip:1,h:3.6,e:0.5,fr:2.2,mu:0.5},
  drum:{r:5.2,m:30,tip:1,h:5.2,e:0.4,fr:2.6,mu:0.35},
@@ -21,9 +23,9 @@ function v28PropList(sim,T){
   if(T.colG){const a=T.colG.get(Math.floor(x/T.colC)+','+Math.floor(y/T.colC));if(a)for(const k of a)if(v27Contact(k,x,y,r+4))return false;}
   for(const p of out)if((p.x-x)**2+(p.y-y)**2<(PROP_T[p.t].r+r+3)**2)return false;
   for(const q of (T._cap||[]))if((q.x-x)**2+(q.y-y)**2<(Math.max(q.D.hx,q.D.hz)+r+4)**2)return false;return true;};
- const put=(t,i,off,jit)=>{if((T.theme==='touge'||T.survey)&&t!=='cone'||T.cruise)return; // a public mountain road: no tyre walls or drums, just cones; a measured track has its own walls
+ const put=(t,i,off,jit,apex)=>{if((T.theme==='touge'||T.survey)&&t!=='cone'||T.cruise)return; // a public mountain road: no tyre walls or drums, just cones; a measured track has its own walls
  const p=T.pts[v27Idx(T,i)],nn=T.nrm[v27Idx(T,i)],tt=T.tan[v27Idx(T,i)],x=p[0]+nn[0]*off+tt[0]*(jit||0),y=p[1]+nn[1]*off+tt[1]*(jit||0);
-  if(free(x,y,PROP_T[t].r))out.push({t,x,y,ry:Math.atan2(tt[1],tt[0])+(t==='water'?0:rnd()*6.28)});};
+  if(free(x,y,PROP_T[t].r))out.push({t,x,y,ry:Math.atan2(tt[1],tt[0])+(t==='water'?0:rnd()*6.28),...(apex&&{apex})});};
  // the start-straight cones become movable objects too
  (T.cones||[]).forEach(p=>{if(free(p[0],p[1],3.8))out.push({t:'cone',x:p[0],y:p[1],ry:0});});
  // corners: cones on the inside at the apex, a tyre wall or drums on the outside of the exit
@@ -31,7 +33,7 @@ function v28PropList(sim,T){
  for(let i=8;i<lim;i++){const k=Math.abs(T.kap[i]);if(k<1/700)continue;
   const pk=Math.abs(T.kap[v27Idx(T,i-1)]),nk=Math.abs(T.kap[v27Idx(T,i+1)]);if(k<pk||k<nk||i-last<R(500/spc))continue;last=i;
   const s=Math.sign(T.kap[i]);
-  for(let q=-1;q<=1;q++)put('cone',i+R(q*38/spc),s*(hw+12));
+  for(let q=-1;q<=1;q++)put('cone',i+R(q*38/spc),s*(hw+12),0,true);
   const heavy=rnd()<0.55?'tyre':'water',ex=i+R(90/spc);
   for(let q=0;q<(heavy==='tyre'?4:3);q++)put(heavy,ex+R(q*(heavy==='tyre'?15:14)/spc),-s*(hw+44));
   if(rnd()<0.5)put('drum',ex+R(80/spc),-s*(hw+30));}
@@ -39,9 +41,18 @@ function v28PropList(sim,T){
  let acc=0;for(let i=10;i<lim;i+=2){acc+=spc*2;if(acc<1100||Math.abs(T.kap[i])>1/1600)continue;acc=0;const s=rnd()<0.5?1:-1;put('drum',i,s*(hw+26));put('drum',i+R(12/spc),s*(hw+30));}
  T._props=out.slice(0,160);return T._props;
 }
+/** The same with the cones of a judged drift course in place of those at every apex: one at each inner clip, one at either end of an outside zone, and 3, 2, 1 on the way to a run's start line. */
+function judgedProps(sim,T,{line:L,zones,runs}){
+ if(T._judgedProps)return T._judgedProps;
+ const out=v28PropList(sim,T).filter(p=>!p.apex),cone=(q,side,aside)=>{const i=L.id(Math.round(q)),off=side>0?L.edges.hi[i]+aside:L.edges.lo[i]-aside,x=T.pts[i][0]+T.nrm[i][0]*off,y=T.pts[i][1]+T.nrm[i][1]*off;
+  if(!T.colG||![0,-1,1].some(a=>[0,-1,1].some(b=>(T.colG.get((Math.floor(x/T.colC)+a)+','+(Math.floor(y/T.colC)+b))||[]).some(k=>v27Contact(k,x,y,7)))))if(!(T._walls&&v30WallHit(T,x,0,y))&&!out.some(p=>(p.x-x)**2+(p.y-y)**2<64))out.push({t:'cone',x,y,ry:q});};
+ for(const z of zones)if(z.kind==='o'){cone(z.a,z.side,7);cone(z.b,z.side,7);}else cone((z.a+z.b)/2,z.side,z.kind==='i'?5:8);
+ for(const r of runs)for(const k of [3,2,1]){const q=r.a-k*13*M/L.spc,side=-(r.zones[0]?.side||1);if(!T.open||q>4)for(let j=0;j<k;j++)cone(q-j*1.1*M/L.spc,side,9);}
+ return T._judgedProps=out;
+}
 export function v28Start(sim,c,T){
  c.props=[];
- if(sim.save.opts.props!==false&&!T.pad){c.props=v28PropList(sim,T).map(p=>v28Inst(PROP_T[p.t],p.t,p.x,p.y,p.ry,0));c.cones=[];}
+ if(sim.save.opts.props!==false&&!T.pad){c.props=(c.judged?judgedProps(sim,T,c.judged.layout):v28PropList(sim,T)).map(p=>v28Inst(PROP_T[p.t],p.t,p.x,p.y,p.ry,0));c.cones=[];}
  if(T._cap)T._cap.forEach(q=>c.props.push(v28Inst(q.D,'cap',q.x,q.y,0,q.yb)));
  if(!sim.as48){standAgain(T,c);T.mass=sim.P.mass;}
 }
