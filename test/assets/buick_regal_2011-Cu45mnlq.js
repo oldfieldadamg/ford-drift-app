@@ -1,0 +1,1 @@
+var e=new URL(`buick_regal_2011-D3i-GO9Y.bin`,import.meta.url).href;export{e as default};

@@ -1,1 +1,0 @@
-var e=new URL(`toyota_ae86_trueno-Y6h1LFqa.bin`,import.meta.url).href;export{e as default};

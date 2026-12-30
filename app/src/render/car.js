@@ -172,7 +172,7 @@ export function createCar(model, kinds, inside, shade) {
   inner.add(flames.mesh);
   used.push(flames);
 
-  let clear = false, layout, custom = false, worn, tilted, tyres = [], styled = [], pictures = 0, unwritten = []; // styled: wheels from the garage, each part drawn once for all four
+  let plain, pushed, clear = false, layout, custom = false, worn, tilted, tyres = [], styled = [], pictures = 0, unwritten = []; // styled: wheels from the garage, each part drawn once for all four
   function strip() {
     for (const m of styled) { tipped.remove(m); m.geometry.dispose(); m.dispose(); }
     styled = [];
@@ -234,8 +234,8 @@ export function createCar(model, kinds, inside, shade) {
     get tyres() {
       if (tyres.length) return [0, 1, 2, 3].map(k => { const { size } = layout.w[wheels.findIndex(w => w.of === k)]; return { width: mounted(size) / 1000, side: sidewall(size) / 1000, rim: size[2] * 0.0254 }; });
     },
-    /** Where its tyres are: [{ x, z, r, wide, of: number in the physics }]. */
-    get feet() { return wheels.map((w, i) => ({ x: w.x, z: w.z + w.middle + w.out, r: layout?.w[i].r || w.r, wide: w.wide, of: w.of })).filter(w => w.of !== undefined); },
+    /** Where its tyres are: [{ x, z, r, wide: of the model's own, half: of the width of the one it wears, of: number in the physics }]. */
+    get feet() { return wheels.map((w, i) => ({ x: w.x, z: w.z + w.middle + w.out, r: layout?.w[i].r || w.r, wide: w.wide, half: layout?.w[i].hw, of: w.of })).filter(w => w.of !== undefined); },
     /** look: from lookOf(). ride: height setting in millimetres. paint, finish: '#rrggbb'. builtin: the Mustang. id: the car, for its wheel sizes. clearGlass: see-through windows, if there is something to see. tread: a tyre from the SHOP, from KINDS in physics/tyre-kinds.js. stands: camber and caster, from standsOf() in physics/chassis.js: without it the wheels are upright. extras: names of the accessories that are bolted on. */
     dress(looks) {
       const { look, ride = 0, paint, finish, builtin = false, id = model.id, clearGlass = false, extras: on = [], stands } = looks, forged = REAL_WHEELS.includes(look.wStyle);
@@ -284,6 +284,20 @@ export function createCar(model, kinds, inside, shade) {
       if (rubber) fitted();
       else for (const k of new Set(all.map(share))) addStyled('tyre', k, all.filter(i => share(i) === k), i => layout.w[i].r, i => layout.w[i].hw);
     },
+    get materials() { return bodyShape.materials; }, place: parts.body,
+    /** Its accessories, for damage/: the mesh, and which triangles of the body come off for them. */
+    get fitted() { return extras && { mesh: extras, off: bolted.comesOff(...holds) }; },
+    /** A bent body in place of its own, from damage/: { shell, lamps, solid, open }, with the same materials. Without it, its own again. */
+    wear(bent) {
+      if (bent && !plain) plain = [shell, solid, open, lamps].map(m => m?.geometry);
+      if (plain) [shell, solid, open, lamps].forEach((m, i) => { if (m) m.geometry = bent ? [bent.shell, bent.solid, bent.open, bent.lamps][i] : plain[i]; });
+      if (inside) cabin.children[0].visible = !bent;
+      if (!bent) plain = undefined;
+    },
+    /** Something that lies on the body, in its numbers. */
+    over(mesh) { inner.add(place(mesh, parts.body)); },
+    /** Wheels that were pushed aside, by their number in the lab: front left, front right, rear left, rear right: [{ x, z, toe, lean }]. */
+    hurt(list) { pushed = list; wheels.forEach(w => { w.hub.position.x = w.x; w.hub.position.z = w.z; w.hub.rotation.x = 0; if (!w.front && !w.spare) w.hub.rotation.y = 0; }); },
     unfold: amount => unfold(amount),
     /** state: { lock: front wheel angle at full steering, hand, braking, back: in reverse, boosting, cgHeight, inside: seen from the driver's seat, open: a car with open wheels, whose driver sees them } */
     update(pose, state) {
@@ -315,9 +329,10 @@ export function createCar(model, kinds, inside, shade) {
       wheels.forEach((w, i) => {
         if (w.spare) return;
         w.hub.position.y = layout.w[i].y - low(w.of) + pose[`lift${w.of}`] + (pose.own ? pose[`hub${w.of}`] : w.x > 0 === w.z < 0 ? pose.twist : -pose.twist); // the suspension, on uneven ground
-        const turned = w.front ? -pose.vsteer * state.lock : 0;
-        if (tilted && !pose.own) w.hub.quaternion.setFromAxisAngle(w.front ? axis.set(...tilted.back) : axis.set(0, 1, 0), turned).multiply(lean.setFromAxisAngle(FORWARD, tilted.camber[w.front ? 0 : 1] * Math.sign(w.z))); // turned about the tipped axis, the wheel leans by itself
-        else if (w.front) w.hub.rotation.set(0, turned, 0);
+        const p = pushed?.[w.of ^ 1], turned = (w.front ? -pose.vsteer * state.lock : 0) - (p ? p.toe : 0); // pushed: bent by a crash
+        if (p) { w.hub.position.x = w.x + p.x; w.hub.position.z = w.z + p.z; }
+        if (tilted && !pose.own) w.hub.quaternion.setFromAxisAngle(w.front ? axis.set(...tilted.back) : axis.set(0, 1, 0), turned).multiply(lean.setFromAxisAngle(FORWARD, tilted.camber[w.front ? 0 : 1] * Math.sign(w.z) + (p ? p.lean : 0))); // turned about the tipped axis, the wheel leans by itself
+        else if (w.front || p) w.hub.rotation.set(p ? p.lean : 0, turned, 0);
         w.turning.rotation.z = pose.own ? -pose[`turn${w.of}`] : -(pose.each ? pose[`turn${w.of}`] : w.front || !state.hand ? pose.spin : pose.spinR) * (WHEEL / layout.w[i].r);
       });
       beam?.update(wheelsSeen);

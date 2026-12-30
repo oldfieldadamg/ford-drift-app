@@ -1,0 +1,1 @@
+var e=new URL(`m04-PocC1ASK.webp`,import.meta.url).href;export{e as default};

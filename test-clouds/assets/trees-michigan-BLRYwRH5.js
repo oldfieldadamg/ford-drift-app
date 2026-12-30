@@ -1,1 +1,0 @@
-var e=new URL(`trees-michigan-DX4-8Q8u.webp`,import.meta.url).href;export{e as default};

@@ -17,7 +17,7 @@ export function darkHorseSC(part) {
 
   nose(S, { SKIN, GREY, NET, DARK, BLACK, SPLIT: { mat: PLAIN, col: [21, 21, 23] }, AMBER, PONY: { mat: METAL, col: [62, 64, 72] } });
 
-  lamp(S, { HOUSE: { mat: PLAIN, col: [12, 12, 14] }, TRIM: { mat: METAL, col: [46, 48, 53] }, LINE: { mat: METAL, col: [160, 165, 174] }, EYE: { mat: GLOSS, col: [92, 98, 112] } });
+  lamp(S, { HOUSE: { mat: PLAIN, col: [12, 12, 14] }, TRIM: { mat: METAL, col: [46, 48, 53] }, LINE: { mat: METAL, col: [104, 108, 116] }, CLEAR: { mat: METAL, col: [176, 181, 190] }, EYE: { mat: GLOSS, col: [92, 98, 112] }, GLOW: { mat: LIGHT, col: [255, 200, 90] }, GLIMMER: { mat: LIGHT, col: [255, 116, 0] } });
   hood(S, down, { SKIN, CARBON, BLACK, DARK, BOLT: { mat: METAL, col: [120, 120, 124] } });
 
   tail(S, { SKIN, BAND, DARK, BLACK, NET: { mat: PLAIN, col: [30, 31, 33] }, WALL: BLACK, TIP, LIP: { mat: METAL, col: [84, 86, 90] }, RED, CHROME: { mat: METAL, col: [170, 172, 176] }, CLEAR: { mat: PLAIN, col: [188, 191, 198] } });
@@ -32,7 +32,7 @@ export function darkHorseSC(part) {
 
   // What the new parts take the place of.
   const parts = pieces(part);
-  const gone = new Set(parts.filter(p => p.dark && p.low[0] > -25.6 && p.high[0] < -18.5 && p.low[1] > 10.2 && p.high[1] > 11.3 && p.low[1] < 11.2 && !(p.high[0] > -19.5)).map(p => p.id)), hoodId = parts.filter(p => p.low[0] > 7 && p.high[0] < 24.8 && p.low[1] > 7.4 && p.high[2] > 8.5).map(p => p.id), badge = parts.find(p => p.low[0] > 24.2 && p.count > 800 && p.high[2] < 1.6)?.id;
+  const gone = new Set(parts.filter(p => (p.dark && p.count < 40 && p.low[1] > 11.3 && p.high[0] < -24.6) || p.dark && p.low[0] > -25.6 && p.high[0] < -18.5 && p.low[1] > 10.2 && p.high[1] > 11.3 && p.low[1] < 11.2 && !(p.high[0] > -19.5)).map(p => p.id)), hoodId = parts.filter(p => p.low[0] > 7 && p.high[0] < 24.8 && p.low[1] > 7.4 && p.high[2] > 8.5).map(p => p.id), badge = parts.find(p => p.low[0] > 24.2 && p.count > 800 && p.high[2] < 1.6)?.id;
   const lampIds = new Set(parts.filter(p => p.low[0] > 18.5 && p.high[0] < 24.3 && p.low[1] > 6.5 && p.high[1] < 8.4 && (p.low[2] > 5 || p.high[2] < -5)).map(p => p.id));
   // The bumper's paint is cut along the edge of the new recess: what lies outside of it stays.
   const cut = k => {
@@ -46,7 +46,7 @@ export function darkHorseSC(part) {
     for (const l of left) for (let i = 1; i + 1 < l.length; i++) tris.push({ p: [l[0].p, l[i].p, l[i + 1].p], n: [l[0].n, l[i].n, l[i + 1].n], look: SKIN });
     return true;
   };
-  const marker = (x, y, w) => x > -19.45 && x < -18.4 && y > 4.1 && y < 5.8 && w > 8.6; // the side markers behind the rear wheels, red as in America
+  const marker = (x, y, w) => x > -19.45 && x < -17.75 && y > 4.1 && y < 6.2 && w > 8.6; // the side markers behind the rear wheels, red as in America
   const keep = k => {
     const id = part.piece[k / 3], m = mat[idx[k]], shade = col[idx[k] * 3], [x, y, z] = middle(k), w = Math.abs(z);
     if (gone.has(id) || id === badge || (m !== PAINT && x > 8 && x < 10.2 && y > 6.8 && y < 8.4 && w > 8.5)) return false;
@@ -55,6 +55,7 @@ export function darkHorseSC(part) {
     if (m === METAL && shade > 240 && x > 10.5 && x < 11.8 && y < 5.6 && w > 9) return false; // white clips in the front arches
     if (lampIds.has(id)) return true;
     if (wasNose([x, y, z])) return false;
+    if (m === PAINT && y > 10 && [0, 1, 2].every(q => at(idx[k + q], 0) < -22.12 && Math.abs(at(idx[k + q], 2)) < 7.08)) return false; // the lid under the ducktail
     if (!marker(x, y, w) && wasTail([x, y, z], m !== PAINT)) return false;
     return !(m === PAINT && x < -24 && cut(k));
   };

@@ -1,1 +1,0 @@
-var e=new URL(`trees-rockies-C0j5IkCY.bin`,import.meta.url).href;export{e as default};

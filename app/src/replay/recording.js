@@ -1,5 +1,6 @@
 // Remembers a Drift run for the drone replay: the car, the lead car, smoke, tyre marks and whatever was knocked over. No three.js and no page here.
 import { FIELDS } from '../render/pose.js';
+import { smokeAt } from '../physics/smoke.js';
 import { clamp, wrapPi } from '../physics/util.js';
 
 export const RATE = 30; // pictures kept per second; the player blends between them
@@ -9,7 +10,7 @@ const SHORT = 10 * RATE, LESS = 2 * RATE; // outside Drift only the end, for the
 export const JUMP = 60; // further than a car goes between two pictures: it was put back on the road
 
 const NUMBERS = ['slip', 'gear', 'gas', 'steer', 'wr', 'tg', 'v4px', 'revs', 'snapT'], FLAGS = ['rolling', 'hand', 'braking', 'boosting', 'on', 'drifting', 'v4p']; // for the sound, the lights and the crowd
-const THING = ['x', 'y', 'tilt', 'dir', 'spin', 'yb', 'ry', 'piv', 'broken'], PUFF = ['x', 'y', 'h', 'vx', 'vy', 'vh', 'm', 'r', 'a'];
+const THING = ['x', 'y', 'tilt', 'dir', 'spin', 'yb', 'ry', 'piv', 'broken'], PUFF = ['x', 'y', 'h', 'vx', 'vy', 'vh', 'm', 'r', 'a'], SMOKE = [...PUFF, 'x0', 'y0', 'h0', 'g', 'sx', 'sy', 'wx', 'wy', 'lx', 'ly'];
 const pick = (from, names) => Object.fromEntries(names.map(n => [n, from[n]]));
 const LONGEST = 5; // seconds: no puff of smoke lives longer
 
@@ -34,7 +35,7 @@ export function createRecording() {
     for (let i = state.parts.length - 1; i >= 0 && !seen.has(state.parts[i]); i--) { // new smoke is always at the end
       const p = state.parts[i];
       seen.add(p);
-      puffs.push({ t: now() - p.l, ...pick(p, PUFF), x: p.x - p.vx * p.l, y: p.y - p.vy * p.l, h: p.h - p.vh * p.l, c: p.c });
+      puffs.push(p.x0 != null ? { t: now() - p.l, ...pick(p, SMOKE), c: p.c } : { t: now() - p.l, ...pick(p, PUFF), x: p.x - p.vx * p.l, y: p.y - p.vy * p.l, h: p.h - p.vh * p.l, c: p.c });
     }
   }
   function drop(some) { // the oldest pictures. Things stay where they were knocked by then
@@ -132,7 +133,8 @@ export function createPlayback(film, { onMark = () => {}, onStart = () => {} } =
       const p = puffs[i], l = t - p.t;
       if (l >= p.m) continue;
       const q = pool[parts.length] ||= {};
-      q.x = p.x + p.vx * l; q.y = p.y + p.vy * l; q.h = p.h + p.vh * l; q.l = l; q.m = p.m; q.r = p.r; q.a = p.a; q.c = p.c;
+      q.x0 = q.g = undefined;
+      if (p.x0 != null) smokeAt(Object.assign(q, p), l); else { q.x = p.x + p.vx * l; q.y = p.y + p.vy * l; q.h = p.h + p.vh * l; q.l = l; q.m = p.m; q.r = p.r; q.a = p.a; q.c = p.c; }
       parts.push(q);
     }
   }

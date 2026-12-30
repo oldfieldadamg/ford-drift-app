@@ -6,8 +6,6 @@ export function createPeopleDoor(surfaces, renderer, after, phone) {
   let coming;
   const load = () => (coming ||= after.then(() => import('./crowd.js')).then(m => m.createCrowds(surfaces, renderer, phone)).catch(e => { coming = undefined; throw e; }));
   return {
-    /** A track will be opened: what all people share can come with it. */
-    soon() { load().catch(() => {}); },
     /** list: from buildWorld().people. mountain: a mountain road, where trees and slopes hide people soon and every draw counts. */
     place(list, mountain) {
       const group = new Group();

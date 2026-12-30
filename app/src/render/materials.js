@@ -104,9 +104,9 @@ const WOVEN = `#include <color_fragment>
 {
   vec3 face = abs(vWoveN); vec2 at = (face.y > max(face.x, face.z) ? vWove.xz : face.z > face.x ? vWove.xy : vWove.zy) / TOW, wide = fwidth(at), cell = floor(at), in1 = fract(at) - 0.5;
   bool under = mod(cell.x - cell.y, 4.0) < 1.5; vec2 to = normalize((face.y > max(face.x, face.z) ? vWoveTo.xz : face.z > face.x ? vWoveTo.xy : vWoveTo.zy) + 0.001);
-  float across = under ? in1.x : in1.y, shine = under ? to.x * to.x : to.y * to.y, near = 1.0 - smoothstep(0.25, 0.7, max(wide.x, wide.y));
-  diffuseColor.rgb *= mix(1.0, (0.4 + 1.5 * shine) * (1.15 - 1.8 * across * across), near);
-}`.replace('TOW', '0.038');
+  float across = under ? in1.x : in1.y, shine = under ? to.x * to.x : to.y * to.y, near = 1.0 - smoothstep(0.35, 0.9, max(wide.x, wide.y));
+  diffuseColor.rgb *= mix(1.0, (under ? 0.76 : 1.24) * (0.4 + 1.5 * shine) * (1.15 - 1.8 * across * across), near);
+}`.replace('TOW', '0.027');
 
 const LENS = glow => `{
   vec2 rib = vec2(onCar.z, onCar.y) / 0.34, wide = fwidth(rib), off = abs(fract(rib) - 0.5) * 2.0; float near = 1.0 - smoothstep(0.35, 0.9, max(wide.x, wide.y));
@@ -168,7 +168,7 @@ export function carMaterials(env, dirty = false) {
     [GLASS]: lit(MeshPhysicalMaterial, dark, 'car-dark-window', shader => { shader.fragmentShader = shader.fragmentShader.replace(LACQUER, `#include <lights_fragment_maps>\nif (uIndoors < 0.5) { ${SPARKLE} } radiance *= passing(geometryViewDir, normal);`).replace(CLOSE, ''); }),
     [METAL]: lit(MeshPhysicalMaterial, { vertexColors: true, roughness: 0.32, metalness: 0.5, ior: 2, envMapIntensity: 1.4 }, 'car'),
     [COAT]: lit(MeshPhysicalMaterial, { ...gloss, vertexColors: true }, 'car-coat', shader => { shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nfloat lining = 0.0;').replace('#include <color_fragment>', '#include <color_fragment>\nif (!gl_FrontFacing) { lining = 1.0; diffuseColor.rgb = vec3(0.012); }').replace(LACQUER, LACQUER + matt); }),
-    [WEAVE]: lit(MeshPhysicalMaterial, { ...gloss, vertexColors: true, clearcoat: 0.45, clearcoatRoughness: 0.16, envMapIntensity: 0.3 }, 'car-weave', shader => {
+    [WEAVE]: lit(MeshPhysicalMaterial, { ...gloss, vertexColors: true, clearcoat: 0.9, clearcoatRoughness: 0.07, envMapIntensity: 0.45 }, 'car-weave', shader => {
       shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWove, vWoveN, vWoveTo;').replace('#include <begin_vertex>', `#include <begin_vertex>
 mat4 toWorld = modelMatrix;
 #ifdef USE_INSTANCING

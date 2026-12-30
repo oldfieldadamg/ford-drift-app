@@ -1,6 +1,6 @@
 // Drives into things that can break and takes pictures of it, in the built game:
 //   node tools/smash-shots.mjs <folder> [--next=next] [--size=1] [--frames=6] [--film=24] track:kind[:mph[:car[:number]]] ...
-// kind: of KINDS in physics/smash.js, or tree; tree<60 takes only trees that break at less than 60 kJ. number: the how manyth of its kind, the nearest to the road is 0. --film: so many pictures a second, all of them, for a video. --tall=8: only trees of at least 8 m that stand by themselves. --far, --high, --side, --ahead: where the camera is. --replay: once more from the recording of the drone replay.
+// kind: of KINDS in physics/smash.js, or tree; tree<60 takes only trees that break at less than 60 kJ. number: the how manyth of its kind, the nearest to the road is 0. --film: so many pictures a second, all of them, for a video. --tall=8: only trees of at least 8 m that stand by themselves. --far, --high, --side, --ahead: where the camera is. --damage: waits until the car can be bent. --replay: once more from the recording of the drone replay.
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -25,6 +25,7 @@ for (const w of wanted) {
   await page.goto(`http://127.0.0.1:${server.address().port}/${next}/index.html?car=${car}&track=${track}&mode=${option('mode', 'ta')}&sky=clear&tod=day#test`);
   await page.waitForFunction(() => window.game?.sim?.mode === 'play', null, { timeout: 90000 });
   await page.waitForTimeout(1500); // trees and photos
+  if (args.includes('--damage')) await page.waitForFunction(() => game.denting.now, null, { timeout: 40000 }).catch(() => console.log('  this car does not bend'));
   const told = await page.evaluate(({ kind, mph, number, side, far, tall, high, ahead }) => {
     game.pause(true);
     const { sim } = game, c = sim.state, road = l => Math.min(...sim.track.pts.map(p => (p[0] - l.x) ** 2 + (p[1] - l.y) ** 2)), [what, most = Infinity] = kind.split('<'), all = [...sim.track.breaks, ...c.props.filter(p => p.t === 'cap').map(p => ({ kind: p.D.kind, x: p.x, y: p.y, yaw: p.yb, hz: p.D.hz, hold: 0 }))].filter(l => l.kind === what && l.hold < most * 1000 && (l.tall || 1e9) > tall * 10.17).map(l => [road(l), l]).sort((p, q) => p[0] - q[0]).map(p => p[1]);
@@ -48,6 +49,7 @@ for (const w of wanted) {
   const many = film ? Math.round(film * seconds) : frames, name = w.replace(/[:<]/g, '-');
   let slow = 0;
   for (let k = 0; k < many; k++) {
+    if (film) await page.waitForTimeout(1000 / film); // the damage is worked out beside the game, in real time
     const [data, ms] = await page.evaluate(dt => { const ms = shoot(dt); return [document.querySelector('canvas').toDataURL('image/jpeg', 0.92), ms]; }, k ? seconds / many : 1e-7);
     slow = Math.max(slow, ms);
     fs.writeFileSync(path.join(out, `${name}.${String(k).padStart(3, '0')}.jpg`), Buffer.from(data.split(',')[1], 'base64'));

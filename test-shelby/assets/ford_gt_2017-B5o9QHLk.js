@@ -1,1 +1,0 @@
-var e=new URL(`ford_gt_2017-CpMtGw7L.shade`,import.meta.url).href;export{e as default};

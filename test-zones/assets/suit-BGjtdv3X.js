@@ -1,0 +1,1 @@
+var e=new URL(`suit-BaeyhKXM.bin`,import.meta.url).href;export{e as default};
