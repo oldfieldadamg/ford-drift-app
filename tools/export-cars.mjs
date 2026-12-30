@@ -14,6 +14,7 @@ import { outerGlass, smoothGlass } from '../app/src/core/smooth-glass.js';
 import { patchHole } from '../app/src/core/patch-holes.js';
 import { smoothPanels } from '../app/src/core/smooth-panels.js';
 import { joined } from './dark-horse/panels.mjs';
+import { evenPaint } from './even-paint.mjs';
 import { rayTree } from './ray-tree.mjs';
 import { standing } from './standing.mjs';
 import { writeCar } from './write-car.mjs';
@@ -51,7 +52,10 @@ const HORSE = 'ford_mustang_dark_horse_2024', PAINT = 1, HOLES = { [HORSE]: [
 const speck = ({ pos, mat, sc, c }, i) => { const [x, y, z] = [0, 1, 2].map(j => pos[i * 3 + j] * sc + c[j]); return mat[i] === 10 && x > 24 && y > 5.8 && y < 7.4 && Math.abs(z) < 1.8; };
 // The caps of its door mirrors are dark on every one (Ford's order guide: "Tarnished Dark Anodized"), not in the car's color.
 const CAPS = { id: 0, mat: 0, col: [48, 48, 51] }, isCap = ({ pos, idx, mat, sc, c }, k) => { const [x, y, z] = [0, 1, 2].map(j => (pos[idx[k] * 3 + j] + pos[idx[k + 1] * 3 + j] + pos[idx[k + 2] * 3 + j]) / 3 * sc + c[j]), w = Math.abs(z); return mat[idx[k]] === PAINT && x > 2 && x < 7.5 && (w > 9.75 ? y > 9.4 : w > 9.1 && y > 10.05); };
-const horse = part => { const clear = withPoints(part, part.idx.filter((_, k) => ![0, 1, 2].some(j => speck(part, part.idx[k - k % 3 + j])))); return joined(clear, [], { recolour: k => (isCap(clear, k) ? CAPS : null) }); };
+// The printed edges of its windows are glossy black: as dull plastic they shone brighter at a flat angle than the glass beside them.
+const PRINT = { id: 1, mat: 12, col: [7, 7, 8] }, isPrint = ({ pos, nor, idx, mat, col, sc, c }, k) => { const [x, y, z] = [0, 1, 2].map(j => (pos[idx[k] * 3 + j] + pos[idx[k + 1] * 3 + j] + pos[idx[k + 2] * 3 + j]) / 3 * sc + c[j]); return mat[idx[k]] === 0 && col[idx[k] * 3] < (x < -7 ? 60 : 12) && (x < -10 && x > -19.6 && y > 11.2 && Math.abs(z) < 7.2 && nor[idx[k] * 3 + 1] > 90 || x < 5 && x > -15 && y > 9.2 && Math.abs(z) > 5.8 && nor[idx[k] * 3 + 2] * Math.sign(z) > 50); };
+const horse = part => { const clear = withPoints(part, part.idx.filter((_, k) => ![0, 1, 2].some(j => speck(part, part.idx[k - k % 3 + j])))); return joined(clear, [], { recolour: k => (isCap(clear, k) ? CAPS : isPrint(clear, k) ? PRINT : null) }); };
+const even = (id, part) => (id === HORSE && part.name === 'body' ? evenPaint(part, { reach: 0.8, near: 10, rounds: 3 }) : part); // seams in the middle of its panels broke the reflections
 const whole = (id, part) => (part.name === 'body' ? (HOLES[id] || []).reduce(patchHole, id === HORSE ? horse(part) : part) : part);
 
 // Stickers that lost their picture and are only a red smear: low and high corner of each (the second is mirrored to the other side). There is paint behind them.
@@ -65,5 +69,5 @@ function clean(id, part) {
 await MeshoptSimplifier.ready;
 const only = process.argv.slice(2), cars = [[HORSE, mustang()], ...fs.readdirSync(at('cars/')).filter(f => f.endsWith('.drcar.json') && !/^(Toyota_AE86|Red_Bull_RB22|Ford_Mustang_GTD|Ford_Mustang_Mach_1|Ford_Bronco)/.test(f)).map(carFile)];
 for (const [id, { dims, wheels, parts }] of cars.filter(([id]) => !only.length || only.includes(id))) {
-  writeCar(id, { dims, wheels, parts: parts.map(p => (UNEVEN.includes(id) ? smoothGlass(simplify(outerGlass(panels(id, clean(id, p)), rayTree))) : simplify(whole(id, p)))) });
+  writeCar(id, { dims, wheels, parts: parts.map(p => (UNEVEN.includes(id) ? smoothGlass(simplify(outerGlass(panels(id, clean(id, p)), rayTree))) : even(id, simplify(whole(id, p))))) });
 }

@@ -57,6 +57,7 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 - **People.** 44 scanned characters (Microsoft Rocketbox, MIT) as fans, marshals, photographers, medics and crew, up to 11,600 at Suzuka (`docs/people.md`).
 - **Light.** Buildings, walls, bridges and trees cast shadows, worn asphalt shines in low sun, lamps light cars and walls, cities glow at night (`docs/light.md`). Three new settings under View.
 - **Real drift grip.** In Drift each car has the grip of its road test and only its engine's push; the counter-steer help follows the slide at every speed like caster ("Grip in Drift" and "Counter-steer help in Drift" in `docs/suspension.md`).
+- **Smoke and skid marks.** Smoke from the heat of each tyre (load, width, pressure, engine power), marks as wide as the tyre (`docs/smoke.md`, "Marks on the road" in `docs/tyres.md`).
 - **Factory set-ups.** Springs, alignment, pressures and weights of every car as published, caster, more camber, pressures from 6 to 60 psi, metric or US units (`docs/suspension.md`, `docs/vehicle-specs.md`).
 - **Two Dark Horses.** The Dark Horse SC with its own body, and the regular one with 500 hp and a six-speed (`docs/dark-horse.md`).
 - **Braking in gear.** The gearbox shifts down only when the engine can take it.

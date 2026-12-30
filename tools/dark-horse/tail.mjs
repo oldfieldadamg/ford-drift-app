@@ -6,18 +6,21 @@ import { both, curve, dense, line } from './panels.mjs';
 const PLAN = curve([[0, -26], [2, -25.96], [3.2, -25.86], [4.4, -25.66], [5.5, -25.36], [6.5, -25.02], [7.4, -24.62], [7.9, -24.3], [8.25, -23.95], [8.5, -23.5]]), LEAN = line([[0, 0.38], [5.4, 0.38], [6.6, 0.3], [7.8, 0.12], [8.3, 0.04]]);
 const X = (z, y) => PLAN(Math.abs(z)) + Math.max(0, 4.5 - y) * LEAN(Math.abs(z)) + Math.max(0, y - 5.25) * 0.16, on = (z, y, out = 0) => [X(z, y) - out, y, z];
 
-/** Heights of the lid. */
-const rimX = curve([[0, -24.95], [2, -24.86], [4, -24.6], [5, -24.4], [6, -24.12], [7, -23.75], [7.6, -23.2], [8.1, -22.6]]), rimY = curve([[0, 10.72], [3, 10.66], [5, 10.55], [6, 10.42], [7, 10.34], [8.1, 10.26]]), frontY = curve([[0, 10.94], [3, 10.86], [5, 10.73], [6, 10.62], [7, 10.5], [8.1, 10.36]]);
-const lid = (x, z) => { const a = Math.abs(z), e = rimX(a); return rimY(a) + (frontY(a) - rimY(a)) * (x - e) / 3.1; }, grow = curve([[0, 1], [4.6, 0.97], [5.6, 0.86], [6.1, 0.72], [6.9, 0.16], [7.1, 0]]);
+/** Height of the deck lid. The paint behind it leans back as it rises, and the ducktail goes on along the same slope: BASE is where its face leaves the paint, EDGE its sharp upper edge, for each z. */
+const lid = (x, z) => { const a = Math.abs(z), k = curve([[0, 0.14], [4, 0.11], [6, 0.1], [7.1, 0.06]])(a); return curve([[0, 10.83], [2, 10.8], [3, 10.77], [4, 10.72], [5, 10.65], [6, 10.56], [7.1, 10.47]])(a) + (x + 22.6) * k; };
+const BASE = { x: curve([[0, -24.98], [2, -24.9], [3, -24.78], [4, -24.6], [5, -24.36], [6, -24.03], [6.5, -23.82], [7.1, -23.56]]), y: curve([[0, 10.4], [3, 10.39], [4.5, 10.36], [5.2, 10.3], [6, 10.24], [7.1, 10.2]]) };
+const EDGE = { x: curve([[0, -25.76], [2, -25.62], [3.5, -25.36], [4.6, -25.08], [5.6, -24.76], [6.3, -24.4], [6.8, -24.0], [7.1, -23.72]]), y: curve([[0, 11.24], [2.5, 11.22], [4.5, 11.13], [5.4, 11.04], [6, 10.93], [6.6, 10.72], [7.1, 10.44]]) };
 
 export function tail(S, { SKIN, BAND, DARK, BLACK, NET, WALL, TIP, LIP, RED, CHROME, CLEAR }) {
-  // The ducktail: the lid rises to a lip that stands out over it, and falls to nothing just before the seam to the fenders.
-  const rows = [], zs = [-7.1, -6.95, ...Array.from({ length: 45 }, (_, i) => -6.75 + 13.5 * i / 44), 6.95, 7.1];
-  for (const z of zs) {
-    const a = Math.abs(z), g = grow(a), e = rimX(a), lift = 0.56 * g, up = t => [e + 3.1 * t - 0.22 * g * (1 - t), lid(e + 3.1 * t, z) + lift * (1 - t) ** 2.1 + 0.012, z], top = up(0);
-    rows.push([up(1), up(0.8), up(0.6), up(0.42), up(0.26), up(0.13), up(0.04), top, [top[0] - 0.05 * g, top[1] - 0.05 * g, z], [top[0] - 0.02 * g, top[1] - 0.13 * g, z], [e - 0.06 * g, rimY(a) - 0.02, z], [e + 0.1, rimY(a) - 0.16, z], [e + 0.4, rimY(a) - 0.4, z]]);
+  // The ducktail: the lid sweeps up to one sharp edge, and the paint of the back runs up to it from below without a step.
+  const top = [], back = [], rim = [], step = [];
+  for (const z of [-7.1, -6.95, ...Array.from({ length: 45 }, (_, i) => -6.75 + 13.5 * i / 44), 6.95, 7.1]) {
+    const a = Math.abs(z), e = [EDGE.x(a), EDGE.y(a)], b = [BASE.x(a), BASE.y(a)], from = -22.1, rise = e[1] - lid(e[0], z), up = t => { const x = from + (e[0] - from) * t; return [x, lid(x, z) + rise * t ** 2.3 + 0.012 * (1 - t), z]; };
+    top.push([0, 0.2, 0.38, 0.54, 0.68, 0.8, 0.9, 0.97, 1].map(up));
+    const under = [e[0] + 0.015, e[1] - 0.05], face = t => [under[0] + (b[0] - under[0]) * t + 0.1 * t * (1 - t) * 4 * (rise > 0.4 ? 1 : rise / 0.4) - 0.012 * t, under[1] + (b[1] - under[1]) * t, z];
+    back.push([0, 0.15, 0.32, 0.5, 0.68, 0.85, 1].map(face)); rim.push([up(1), [e[0] - 0.012, e[1] - 0.022, z], face(0)]); step.push([[b[0] - 0.012, b[1], z], [b[0] + 0.03, b[1] - 0.02, z]]);
   }
-  S.loft(rows, SKIN, { closed: false });
+  S.loft(top, SKIN, { closed: false }); S.loft(back, SKIN, { closed: false }); S.loft(rim, SKIN, { closed: false }); S.loft(step, SKIN, { closed: false });
 
   // The band: its upper edge on the paint, a slope to a crease, below it the dark panel; it runs down the corners and ends in a lip up to the wheel.
   const AT = { T0: [-25.22, 5.5, 0], T1: [-25.18, 5.52, 3.4], T2: [-25.1, 6.02, 4.45], T3: [-24.36, 6.32, 7.0], T4: [-24.0, 6.28, 7.72], T5: [-23.36, 5.72, 8.46], K: [-21.66, 3.36, 9.02], R5: [-18.22, 2.8, 9.68], R6: [-18.14, 2.22, 9.7],
@@ -78,19 +81,25 @@ export function recess(S, seen, { SKIN, PLATE, FRAME }) {
   S.band(ring(1, -0.25), ring(1, 0), FRAME); S.band(ring(1, 0), ring(0.97, 0.02), FRAME); S.band(ring(0.97, 0.02), ring(0.955, 0), PLATE); S.sheet(ring(0.955, 0).map(([, y, z]) => [z, y]), [], (z, y) => [-25.47 + (y - 5.55) * 0.19, y, z], PLATE, { step: 2, towards: [-1, 0, 0] });
 }
 
+/** The Track Pack's wing: a blade whose ends sweep forward, hung on two posts, with plates at its ends. */
 export function wing(S, { CARBON, DARK, BOLT }) {
-  const blade = []; for (let i = 0; i <= 28; i++) { const z = -8.46 + 16.92 * i / 28, a = Math.abs(z) / 8.46, y = 11.72 + 0.1 * a * a, sweep = 0.12 * a * a; blade.push([[0, 0.02], [0.05, 0.13], [0.35, 0.27], [0.9, 0.4], [1.6, 0.55], [2.2, 0.72], [2.66, 0.9], [2.7, 0.88], [2.62, 0.66], [2.1, 0.42], [1.5, 0.22], [0.8, 0.02], [0.3, -0.07], [0.06, -0.05]].map(([d, h]) => [-21.15 + sweep - d, y + h, z])); }
+  const half = 8.56, at = (z, d) => { const a = (z / half) ** 2; return -22.15 + 1.9 * a - d * (0.92 + 0.13 * a); }, Y = z => 12.6 - 0.08 * (z / half) ** 2;
+  const TOP = [[0, -0.34], [0.05, -0.23], [0.17, -0.15], [0.4, -0.125], [0.8, -0.14], [1.3, -0.15], [1.9, -0.125], [2.5, -0.06], [3.05, 0.02], [3.46, 0.1]], UNDER = [[3.49, 0.06], [3.44, 0.01], [3.0, -0.1], [2.5, -0.24], [1.95, -0.39], [1.4, -0.51], [0.9, -0.57], [0.5, -0.56], [0.2, -0.5], [0.05, -0.42]];
+  const blade = []; for (let i = 0; i <= 32; i++) { const z = -half + 2 * half * i / 32; blade.push([...TOP, ...UNDER].map(([d, h]) => [at(z, d), Y(z) + h, z])); }
   S.loft(blade, CARBON);
   for (const s of [1, -1]) {
-    const corners = [[-20.12, 12.4], [-23.72, 12.6], [-22.92, 11.05], [-19.2, 11.05]], plate = corners.flatMap((p, i) => { const to = (q, r) => { const d = Math.hypot(q[0] - p[0], q[1] - p[1]); return p.map((v, j) => v + (q[j] - v) * r / d); }, a = to(corners[(i + 3) % 4], 0.32), b = to(corners[(i + 1) % 4], 0.32); return [0, 0.2, 0.4, 0.6, 0.8, 1].map(t => p.map((v, j) => a[j] * (1 - t) ** 2 + 2 * v * t * (1 - t) + b[j] * t * t)); });
-    const face = (z, k = 1) => plate.map(([x, y]) => [-21.6 + (x + 21.6) * k, 11.8 + (y - 11.8) * k, s * z]);
-    S.band(face(8.44), face(8.55), CARBON); S.band(face(8.55), face(8.58, 0.975), CARBON, { soft: true }); S.sheet(plate.map(([x, y]) => [-21.6 + (x + 21.6) * 0.975, 11.8 + (y - 11.8) * 0.975]), [], (x, y) => [x, y, s * 8.58], CARBON, { step: 3, towards: [0, 0, s] }); S.sheet(plate, [], (x, y) => [x, y, s * 8.44], CARBON, { step: 3, towards: [0, 0, -s] });
-    // The posts: flat plates that lean back from a long foot, with a gap below the blade.
-    const z0 = 6.92, base = x => lid(Math.max(x, -23.6), z0) - 0.05, post = [[-20.35, base(-20.35)], [-20.5, base(-20.5) + 0.2], [-21.7, 10.98], [-22.35, 11.22], [-21.95, 11.68], [-21.75, 11.86], [-23.72, 12.3], [-23.8, 11.98], [-23.5, 11.62], [-23.3, 11.1], [-23.5, base(-23.5) + 0.12], [-23.55, base(-23.5)]], gap = [[-22.3, 11.72], [-23.12, 11.86], [-22.72, 11.46]], thick = 0.075;
-    S.sheet(post, [gap], (x, y) => [x, y, s * (z0 + thick)], DARK, { step: 3, towards: [0, 0, s] }); S.sheet(post, [gap], (x, y) => [x, y, s * (z0 - thick)], DARK, { step: 3, towards: [0, 0, -s] });
-    for (const edge of [post, gap]) S.band(edge.map(([x, y]) => [x, y, s * (z0 - thick)]), edge.map(([x, y]) => [x, y, s * (z0 + thick)]), DARK);
-    S.loft([[-20.3, 0.06], [-20.6, 0.26], [-22, 0.3], [-23.2, 0.26], [-23.6, 0.08]].map(([x, w]) => [[x, base(x), s * (z0 - w)], [x, base(x) + 0.12, s * (z0 - w * 0.6)], [x, base(x) + 0.12, s * (z0 + w * 0.6)], [x, base(x), s * (z0 + w)]]), DARK);
-    for (const [x, y] of [[-23.35, 12.02], [-22.95, 11.96]]) for (const t of [1, -1]) { const ring = (r, d) => Array.from({ length: 6 }, (_, i) => [x + r * Math.cos(i * Math.PI / 3), y + r * Math.sin(i * Math.PI / 3), s * z0 + t * (thick + d)]); S.band(ring(0.07, 0), ring(0.07, 0.06), BOLT); const r = ring(0.07, 0.06); for (let i = 1; i < 5; i++) S.add(r[0], r[i], r[i + 1], BOLT); }
+    // The end plates: they lean forward to their lower edge, with round corners.
+    const corners = [[-20.2, 12.5], [-23.92, 12.7], [-22.92, 11.05], [-19.2, 11.08]], radius = [0.24, 0.3, 0.42, 0.34], plate = corners.flatMap((p, i) => { const to = q => { const d = Math.hypot(q[0] - p[0], q[1] - p[1]); return p.map((v, j) => v + (q[j] - v) * radius[i] / d); }, a = to(corners[(i + 3) % 4]), b = to(corners[(i + 1) % 4]); return [0, 0.17, 0.33, 0.5, 0.67, 0.83, 1].map(t => p.map((v, j) => a[j] * (1 - t) ** 2 + 2 * v * t * (1 - t) + b[j] * t * t)); });
+    const small = k => plate.map(([x, y]) => [-21.56 + (x + 21.56) * k, 11.83 + (y - 11.83) * k]), face = (z, k = 1) => small(k).map(([x, y]) => [x, y, s * z]);
+    S.band(face(half - 0.02), face(half + 0.05), CARBON); S.band(face(half + 0.05), face(half + 0.08, 0.982), CARBON, { soft: true }); S.sheet(small(0.982), [], (x, y) => [x, y, s * (half + 0.08)], CARBON, { step: 3, towards: [0, 0, s] }); S.sheet(plate, [], (x, y) => [x, y, s * (half - 0.02)], CARBON, { step: 3, towards: [0, 0, -s] });
+    // The posts: a leg that leans back from a long foot, an arm forward to the blade, a thin brace down to the toe.
+    const z0 = 6.95, base = x => lid(x, z0) - 0.04, post = [[-20.62, base(-20.62)], [-20.68, base(-20.68) + 0.3], [-20.95, base(-20.95) + 0.48], [-22.3, 11.46], [-22.5, 11.64], [-22.55, 12.1], [-22.95, 12.15], [-24.0, 12.24], [-24.03, 11.82], [-23.96, 11.74], [-23.72, 11.72], [-23.36, 11.0], [-23.3, base(-23.3) + 0.2], [-23.62, base(-23.62)]], gaps = [[[-22.66, 11.52], [-22.78, 11.98], [-23.5, 12.02], [-23.42, 11.76]], [[-21.4, base(-21.4) + 0.5], [-22.34, 11.33], [-22.3, 11.18], [-21.98, base(-21.98) + 0.5]]], thick = 0.07;
+    for (const t of [1, -1]) S.sheet(post, gaps, (x, y) => [x, y, s * (z0 + t * thick)], DARK, { step: 3, towards: [0, 0, s * t] });
+    for (const edge of [post, ...gaps]) S.band(edge.map(([x, y]) => [x, y, s * (z0 - thick)]), edge.map(([x, y]) => [x, y, s * (z0 + thick)]), DARK);
+    S.loft([[-20.5, 0.05], [-20.75, 0.24], [-21.6, 0.27], [-22.8, 0.26], [-23.7, 0.2], [-24.0, 0.05]].map(([x, w]) => { const y = base(x) + (x < -23 ? (x + 23) ** 2 * 0.12 : 0); return [[x, y, s * (z0 - w)], [x, y + 0.09, s * (z0 - w * 0.75)], [x, y + 0.14, s * (z0 - w * 0.3)], [x, y + 0.14, s * (z0 + w * 0.3)], [x, y + 0.09, s * (z0 + w * 0.75)], [x, y, s * (z0 + w)]]; }), DARK);
+    // The lug under the blade with its three bolts.
+    const lug = [[-23.36, 12.2], [-23.94, 12.32], [-23.98, 11.8], [-23.9, 11.72], [-23.6, 11.74], [-23.44, 11.92]]; for (const t of [1, -1]) S.sheet(lug, [], (x, y) => [x, y, s * (z0 + t * 0.1)], DARK, { step: 3, towards: [0, 0, s * t] }); S.band(lug.map(([x, y]) => [x, y, s * (z0 - 0.1)]), lug.map(([x, y]) => [x, y, s * (z0 + 0.1)]), DARK);
+    for (const [x, y] of [[-23.62, 12.14], [-23.78, 11.98], [-23.62, 11.84]]) for (const t of [1, -1]) { const ring = (r, d) => Array.from({ length: 6 }, (_, i) => [x + r * Math.cos(i * Math.PI / 3), y + r * Math.sin(i * Math.PI / 3), s * z0 + t * (0.1 + d)]); S.band(ring(0.06, 0), ring(0.06, 0.05), BOLT); const r = ring(0.06, 0.05); for (let i = 1; i < 5; i++) S.add(r[0], r[i], r[i + 1], BOLT); }
   }
 }
 

@@ -81,7 +81,7 @@ The game's cars in Drift, two laps of Dearborn Depot with the same simulated dri
 | Corvette C8 | 495 hp | 305 mm | 8,500 N | 100 (113) °C | 2.0 |
 | Mustang GTD | 815 hp | 345 mm | 8,700 N | 94 (106) °C | 2.0 |
 
-The table is from 6.9, where every car held 1.8 g. With the real grip of 7.0 a floored slide on an open pad heats the hotter tread to 93 to 124 °C and smokes as much as before (thickness, before and now: AE86 1.1 and 1.0, BEAMS coupe 0.8 and 1.2, Corvette 2.7 and 2.4, Dark Horse SC 2.8 and 3.0, GTD 3.1 and 3.6). At part gas and at the lower speeds of real grip there is less: the simulated driver of the table, who lifts in most bends, leaves about 40% of it, and the AE86 hardly any.
+The table is from 6.9, where every car held 1.8 g. With the real grip of 7.0 a floored slide on an open pad heats the hotter tread to 93 to 124 °C and smokes as much as before (thickness, before and now, each car in a slide of 35 to 50 degrees: AE86 1.1 and 1.0, BEAMS coupe 0.8 and 1.2, Corvette 2.7 and 2.4, Dark Horse SC 2.8 and 3.0, GTD 3.1 and 3.6). At part gas and at the lower speeds of real grip there is less: the simulated driver of the table, who lifts in most bends, leaves about 40% of it, and the AE86 hardly any.
 
 ## Own choices, not measured
 

@@ -135,7 +135,7 @@ test('the smoke comes out where the loaded wheel is', () => {
   assert.ok(right.length > 5 && right.every(p => p.y0 > 0), 'wheel 2 is the right one, to the right of the car');
 });
 
-/** A simulated driver in Drift on Dearborn Depot: the middle temperature of the outer rear tread while it slides, and its smoke. */
+/** A long floored slide in Drift: the middle temperature of the hotter rear tread, and its smoke. */
 function drift(car, set) {
   const sim = createSim({ ...data, save: { padLayout: 'open', opts: { time: 0 } }, onEvent() {} }), at = [], thick = [];
   sim.start({ car, track: 'motorlandsp', mode: 'drift' }); set?.(sim);

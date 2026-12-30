@@ -9,6 +9,7 @@ import { LIMITS, lighter } from '../app/src/core/lighter.js';
 import { readPart } from '../app/src/core/model.js';
 import { darkHorseSC } from './dark-horse/body.mjs';
 import { carbonWheel, greenCaliper } from './dark-horse/wheels.mjs';
+import { evenPaint } from './even-paint.mjs';
 import { writeCar } from './write-car.mjs';
 
 const FROM = 'ford_mustang_dark_horse_2024', at = f => new URL(`../app/data/models/${f}`, import.meta.url), DISC = [2.27, 2]; // 420 and 370 mm across
@@ -20,4 +21,4 @@ const parts = meta.parts.filter(p => !isLamps(p.name)).map(p => readPart(buffer,
   const front = wheel.x > 0, size = { half: wheel.width / 2, side: Math.sign(wheel.z), disc: DISC[front ? 0 : 1], front };
   return p.name.startsWith('cal') ? greenCaliper(p, size) : carbonWheel(p, { ...size, rim: (front ? 0.77 : 0.755) * wheel.r });
 });
-writeCar('mustang', { dims: meta.dims, wheels: meta.wheels, parts: parts.map(p => lighter(p, LIMITS[p.name] || LIMITS.other, MeshoptSimplifier)) });
+writeCar('mustang', { dims: meta.dims, wheels: meta.wheels, parts: parts.map(p => lighter(p, LIMITS[p.name] || LIMITS.other, MeshoptSimplifier)).map(p => (p.name === 'body' ? evenPaint(p, { reach: 0.8, near: 10, rounds: 3, fine: (x, y) => x < -18 && y > 10 }) : p)) });
