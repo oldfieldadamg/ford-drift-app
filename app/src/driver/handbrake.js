@@ -13,7 +13,7 @@ const PULL = 0.34, HAND = 0.6; // how far a lever comes up (radians), and how fa
 const Z = new Vector3(0, 0, 1);
 
 /** The spec for looseLever() in levers.js: which points of the cabin go with the lever. */
-export const looseBrake = ({ hinge, tip, wide }) => ({ knob: tip, foot: hinge, from: 0, to: 0.6, boot: wide[0], rod: wide[1] });
+export const looseBrake = ({ hinge, tip, wide }) => ({ knob: tip, foot: hinge, from: 0, to: 0.6, boot: wide[0], rod: wide[1], above: 0.1 });
 
 /** Returns { at: the middle of its grip now, up: along it, to the button, r, turn, pivot, to(pull): 0 to 1 }. */
 export function createHandbrake({ hinge, tip, r, pull: most = PULL }) {

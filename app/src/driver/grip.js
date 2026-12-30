@@ -14,6 +14,9 @@ export function gripFor({ grips, slanted }, r, slant = 0) {
 /** Fingers on their way from the rim into the open hand: t from 0 to 1. */
 export const opened = (closed, open, t) => closed.map((f, k) => mix(f, open[k], t));
 
+/** Fingers that lie behind a spoke instead of around the rim: share of each, 0 to 1. */
+export const behind = (closed, share) => closed.map((f, k) => (share[k] ? mix(f, [f[0] * 0.8, 0.05, 0.05, f[3], f[4]], share[k]) : f));
+
 /** Points all over a wheel's triangles, in the wheel's own space. */
 function pointsOf(wheel) {
   const out = [], corner = [new Vector3(), new Vector3(), new Vector3()];
@@ -48,11 +51,11 @@ function circleOf(list) {
   return best;
 }
 
-const SECTOR = 0.16, DEG = Math.PI / 180;
+const SECTOR = 0.16, BACK = 0.3, DEG = Math.PI / 180;
 /**
  * Where the rim of a wheel is, read off its own shape, so that any car's will do, a player's own too.
  * wheel: what turns. steer(by): turns it. Returns { axis: out of the wheel to the driver, up, across: to the driver's right (all in the wheel's own space when it stands straight),
- * at(angle): { out: how far the middle of the rim is from the axis, along: how far along it, r }, turns: how far it turns to the left, seen by the driver, for each 1 of steer(), homes: where the hands start, right and left: a quarter to three, as racing drivers hold it, spoke(angle): whether a spoke meets the rim there }. Angles: from the driver's right upwards.
+ * at(angle): { out: how far the middle of the rim is from the axis, along: how far along it, r }, turns: how far it turns to the left, seen by the driver, for each 1 of steer(), homes: where the hands start, right and left: a quarter to three, as racing drivers hold it, spoke(angle): the back of a spoke that meets the rim there }. Angles: from the driver's right upwards.
  */
 export function findRim(wheel, steer) {
   steer(0); const straight = wheel.matrix.clone();
@@ -83,8 +86,11 @@ export function findRim(wheel, steer) {
     if (!cache.has(k)) cache.set(k, measure(k * step) || { out: 1.7, along: 0, r: 0.16 });
     return cache.get(k);
   };
-  /** Whether a spoke meets the rim at this angle. */
-  const spoke = angle => { const { out, r } = at(angle); return list.some(p => near(p[0], angle) < 0.06 && p[1] < out - r - 0.12 && p[1] > out - r - 0.6); };
+  /** How far behind the middle of the rim (below 0) the back of a spoke is that meets it at this angle, or nothing. What lies more than BACK behind it are paddles. */
+  const PARTS = 72, spokes = Array.from({ length: PARTS }, (_, k) => {
+    const angle = k / PARTS * 2 * Math.PI, { out, along, r } = at(angle), some = list.filter(p => near(p[0], angle) < 0.07 && p[1] < out - r - 0.1 && p[1] > out - r - 0.6 && p[2] > along - BACK);
+    return some.length ? Math.min(...some.map(p => p[2])) - along : undefined;
+  }), spoke = angle => spokes[(Math.round(angle / (2 * Math.PI) * PARTS) % PARTS + PARTS) % PARTS];
   return { axis, up, across, at, straight, turns: each * sign, homes: { R: 0, L: Math.PI }, spoke, points: list.length };
 }
 

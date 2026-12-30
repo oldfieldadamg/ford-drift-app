@@ -9,10 +9,14 @@ import { cleanSave } from '../src/core/clean-save.js';
 import { readPart } from '../src/core/model.js';
 import { cushionOver } from '../src/driver/feet.js';
 import { createFigure } from '../src/driver/figure.js';
+import { interiorOf, planOf } from '../src/cockpit/interiors/index.js';
+import { seatFor } from '../src/cockpit/seat.js';
 import { findRim, rimOf } from '../src/driver/grip.js';
+import { BRAKES, createHandbrake, looseBrake } from '../src/driver/handbrake.js';
 import { LEVERS, createLever, looseLever } from '../src/driver/levers.js';
 import { COLORS, HELMETS, START, SUITS, VISORS, outfit } from '../src/driver/look.js';
 import { createShifting } from '../src/driver/shifting.js';
+import { carFromPkg } from '../src/physics/cars.js';
 import { carMaterials } from '../src/render/materials.js';
 
 const at = f => new URL(`../data/driver/${f}`, import.meta.url), json = f => JSON.parse(fs.readFileSync(at(f), 'utf8'));
@@ -77,11 +81,9 @@ test('turning the wheel far, one hand always holds it while the other takes a ne
   assert.ok(moves > 20, 'the hands take new holds');
 });
 
-test('the hands start at a quarter to three on every wheel, and stay there while the wheel hardly turns', () => {
+test('the hands start at exactly nine and three on every wheel, and stay there while the wheel hardly turns', () => {
   for (const [id, seat] of Object.entries(seats)) {
-    const { homes: { L, R } } = rimOf(seat), up = R * 360 / TURN;
-    assert.ok(up > 4 && up < 25, `${id}: ${up.toFixed(0)} degrees above the middle`);
-    assert.ok(Math.abs(L + R - Math.PI) < 1e-9, `${id}: both as high`);
+    assert.deepEqual(rimOf(seat).homes, { R: 0, L: Math.PI }, id);
     const figure = createFigure(file, kinds, { view: 'car' });
     figure.sit(rimOf(seat), seat.eye, seat);
     for (let i = 0; i < 120; i++) { figure.steer(0.35 / Math.abs(seat.turns) * Math.sin(i / 12), 1 / 60); assert.ok(figure.hands.free, `${id}: a hand lets go for nothing`); }
@@ -147,9 +149,14 @@ test('the hand keeps the wheel while the other one has let go, in a slide at the
   assert.equal(go(() => ({ gear: 7 }), 1).most, 0, 'a gear the lever does not have');
 });
 
-/** The points of a car's inside as one mesh, from the file of its cabin or of the car. */
+/** The points of a car's inside as one mesh, from the file of its cabin or of the car, or as it is drawn by hand. */
 function insideOf(id) {
-  const from = ['cabins', 'models'].find(f => fs.existsSync(at(`../${f}/${id}.json`))), read = json(`../${from}/${id}.json`), part = readPart(unpacked(`../${from}/${id}.bin`), read.parts.find(p => p.name === (from === 'cabins' ? 'cabin' : 'body')));
+  const from = ['cabins', 'models'].find(f => fs.existsSync(at(`../${f}/${id}.json`))), read = json(`../${from}/${id}.json`), buffer = unpacked(`../${from}/${id}.bin`);
+  if (planOf(id)) {
+    const { cab } = interiorOf(planOf(id), { meta: read, buffer }, seatFor(carFromPkg(json(`../cars/${id}.json`), id))), pos = Float32Array.from({ length: cab.length / 4 }, (_, i) => cab[Math.floor(i / 3) * 12 + i % 3]);
+    return { group: new Group().add(new Mesh(new BufferGeometry().setAttribute('position', new BufferAttribute(pos, 3)))), pos };
+  }
+  const part = readPart(buffer, read.parts.find(p => p.name === (from === 'cabins' ? 'cabin' : 'body')));
   const pos = Float32Array.from(part.pos, (n, i) => n * part.sc + part.c[i % 3]), g = new BufferGeometry().setAttribute('position', new BufferAttribute(pos, 3)).setIndex(new BufferAttribute(part.idx, 1));
   return { group: new Group().add(new Mesh(g)), pos };
 }
@@ -175,6 +182,28 @@ test('the lever in each cabin moves with the hand, whole, and nothing beside it'
       }
       assert.ok(knob > 20 && moved > knob && still > 50, `${id}, ${gear}: ${knob} points of the knob, ${moved} that move, ${still} of the console`);
     }
+  }
+});
+
+test('the handbrake in a cabin comes up with the hand, whole, and nothing beside it; the gear lever goes on moving', () => {
+  assert.deepEqual(Object.keys(BRAKES).sort(), ['bmw_525i_e34_1990', 'ford_mustang_dark_horse_2024', 'nissan_silvia_s13_1992', 'toyota_ae86_trueno', 'toyota_ae86_trueno_coupe_beams'], 'only cars whose real one has a lever to pull: a new one needs a look at the real car');
+  for (const [id, spec] of Object.entries(BRAKES)) {
+    const { group, pos } = insideOf(id), bar = createHandbrake(spec), raise = looseLever(looseBrake(spec), group, () => true), lever = createLever(LEVERS[id]), move = looseLever(LEVERS[id], group, () => true), [mesh] = group.children;
+    assert.ok(raise && move, `${id}: no such lever`);
+    const hinge = new Vector3(...spec.hinge), tip = new Vector3(...spec.tip), axis = tip.clone().sub(hinge).normalize(), long = tip.distanceTo(hinge), a = new Vector3(), b = new Vector3();
+    const now = () => mesh.geometry.getAttribute('position'), gone = test => { let n = 0; for (let i = 0; i < pos.length / 3; i++) { a.fromArray(pos, i * 3); b.fromBufferAttribute(now(), i); if (a.distanceTo(b) > 1e-3) { n++; test?.(); } } return n; };
+    bar.to(1); raise(bar);
+    let grip = 0;
+    const all = gone(() => {
+      const h = a.clone().sub(hinge).dot(axis), out = a.distanceTo(hinge.clone().addScaledVector(axis, h));
+      assert.ok(h > -0.01 && h < long + 0.11 && out < Math.max(...spec.wide) + 0.01, `${id}: something beside the lever moves`);
+      if (h > long * 0.6) { grip++; assert.ok(b.y - a.y > 0.4 && b.y - a.y < 1.6, `${id}: the grip comes up ${((b.y - a.y) * 10).toFixed(1)} cm`); }
+    });
+    assert.ok(grip > 20 && all < pos.length / 3 * 0.2, `${id}: ${grip} points of the grip, ${all} that move`);
+    lever.to(...LEVERS[id].gate[1]); move(lever);
+    assert.ok(gone() > all + 20, `${id}: one lever holds the other one still`);
+    bar.to(0); raise(bar); lever.to(0, 0); move(lever);
+    assert.equal(gone(), 0, `${id}: both are back`);
   }
 });
 
@@ -221,6 +250,23 @@ test('the rim is found on any wheel, whatever way round its axis is, with parts 
     steer(0.3);
     assert.ok(here.transformDirection(wheel.matrix).distanceTo(there.transformDirection(rim.straight)) < 0.01);
   }
+});
+
+test('fingers lie behind the spokes of a wheel, around its rim everywhere else', () => {
+  const wheel = new Group(), figure = createFigure(file, kinds, { view: 'seat' }), seat = seats.mustang;
+  wheel.matrixAutoUpdate = false;
+  wheel.add(new Mesh(new TorusGeometry(1.75, 0.15, 12, 48).rotateY(Math.PI / 2)), new Mesh(new BoxGeometry(0.16, 0.6, 3.4))); // one spoke from nine to three, 6 cm wide
+  const steer = by => wheel.matrix.makeTranslation(...seat.at).multiply(new Matrix4().makeRotationZ(0.35)).multiply(new Matrix4().makeRotationX(by * 4.2)), rim = findRim(wheel, steer);
+  assert.ok(Math.abs(rim.spoke(0) + 0.08) < 0.03 && Math.abs(rim.spoke(Math.PI) + 0.08) < 0.03 && rim.spoke(0.6) === undefined && rim.spoke(-Math.PI / 2) === undefined, `${rim.spoke(0)} ${rim.spoke(0.6)}`);
+  figure.sit(rim, seat.eye, {});
+  const inverse = rim.straight.clone().invert(), { position, scale } = figure.where;
+  const tips = () => ['L', 'R'].map(side => [2, 3].map(k => { // the end of the middle and the ring finger, before or behind the middle of the rim
+    const [a, b] = [1, 2].map(i => figure.body.at(`${side} Finger${k}${i}`, new Vector3()).multiplyScalar(scale).add(position).applyMatrix4(inverse));
+    return b.addScaledVector(b.clone().sub(a).normalize(), 0.2).dot(rim.axis);
+  }));
+  for (const [middle, ring] of tips()) assert.ok(middle < -0.12 && ring < -0.12, `they go through the spoke: ${middle.toFixed(2)} ${ring.toFixed(2)}`);
+  const s = figure.hands.sides[0]; s.angle = s.home + 0.8; figure.steer(-0.8 / rim.turns, 1); // with the wheel turned, the same hand holds it beside the spoke
+  assert.ok(s.flat.every(f => !f), s.flat.join());
 });
 
 test('the thighs lie on a cushion that would hide them, and stay where they are on a low one', () => {

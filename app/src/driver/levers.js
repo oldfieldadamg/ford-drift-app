@@ -36,12 +36,12 @@ export function createLever(spec) {
 }
 
 /** How much of the lever's turn a point of the cabin makes, from 0 to 1. */
-export function shareOf({ knob, foot, from, to, boot, rod }) {
+export function shareOf({ knob, foot, from, to, boot, rod, above = ABOVE }) {
   const base = new Vector3(...foot), axis = new Vector3(...knob).sub(base), long = axis.length(), d = new Vector3();
   axis.divideScalar(long);
   return p => {
     const h = d.copy(p).sub(base).dot(axis);
-    if (h <= from || h > long + ABOVE) return 0;
+    if (h <= from || h > long + above) return 0;
     const out = d.addScaledVector(axis, -h).length(), t = Math.min(1, (h - from) / (to - from));
     return out > boot + (rod - boot) * t ? 0 : t * t * (3 - 2 * t);
   };

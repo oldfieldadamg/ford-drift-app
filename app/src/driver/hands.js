@@ -3,7 +3,7 @@
 import { Quaternion, Matrix4, Vector3 } from 'three';
 import { clamp } from '../physics/util.js';
 import { twistOf } from './body.js';
-import { gripFor, opened } from './grip.js';
+import { behind, gripFor, opened } from './grip.js';
 
 /**
  * How the hands handle the wheel. A hand's way from its place is either over the top of the wheel, across to the other side, or down: numbers for both, in radians.
@@ -26,6 +26,7 @@ const REST = [0.12, 0.1], EASY = [0.75, 0.38], ROUND = 0.35, SLOPE = 0.25, TURNE
 const TILTS = Array.from({ length: 11 }, (_, i) => (i - 5) * 0.24), SLANTS = [0, 1 / 3, 2 / 3, 1];
 const ELBOW = 0.5, FORE = 0.42, WRIST = 0.36, THIGH = [0.95, 0.66], TRUNK = [1.15, 1.6], SWING = 1.5, WRUNG = 0.18; // half an elbow, a forearm, a wrist, a thigh (at the hip and the knee) and a chest (front to back, across) in a race suit; how far an elbow goes around the arm to stay clear of door and legs (radians); how much a forearm minds being turned
 const ALONG = [[0, ELBOW], [0.3, FORE], [0.6, FORE], [0.9, WRIST]]; // places on the forearm that are checked
+const FINGERS = [undefined, [-0.45, -0.25, -0.5], [-0.08, 0.14, -0.36], [0.09, 0.03, -0.48], [0.26, -0.09, -0.45]], THICK = 0.09; // each finger: how far it is from the middle of the hand along the rim (radians, to the little finger), and how far its tip is in front of the middle of the rim when it goes around it and when it is stretched; how much of a finger has to be behind a spoke
 const ease = t => t * t * (3 - 2 * t), v = () => new Vector3();
 
 /** body: from createBody(). meta: driver.json. */
@@ -33,7 +34,7 @@ export function createHands(body, meta) {
   const open = meta.hand.relaxed, axes = meta.hand.axes.map(a => new Vector3(...a)), mirror = p => p.clone().multiply(new Vector3(1, 1, -1)), knob = meta.hand.knob;
   const sides = ['L', 'R'].map(name => {
     const way = name === 'L' ? -1 : 1, turned = way < 0 ? x => x.clone() : mirror, wrist = new Vector3(...meta.bones[body.index.get(`${name} Hand`)].at), [x, y] = axes.map(turned);
-    return { name, way, wrist, x, y, z: turned(axes[2]), angle: 0, from: 0, to: 0, t: 1, loose: 0, tilt: 0, slant: 0, pivot: 0, calm: 0, away: 0, left: 0, swing: 0, bar: { tilt: 0, slant: 0 },
+    return { name, way, wrist, x, y, z: turned(axes[2]), angle: 0, from: 0, to: 0, t: 1, loose: 0, tilt: 0, slant: 0, pivot: 0, calm: 0, away: 0, left: 0, swing: 0, flat: [0, 0, 0, 0, 0], bar: { tilt: 0, slant: 0 },
       bare: new Matrix4().makeBasis(x, y, new Vector3().crossVectors(x, y)).transpose(), over: wrist.clone().sub(turned(new Vector3(...knob.middle))) };
   });
   let rim, place, was = 0, swept = 0, flies = false, door, eyeZ = 0, style = STYLES.race;
@@ -96,6 +97,16 @@ export function createHands(body, meta) {
       p.sub(centre).applyQuaternion(q2).add(centre); q.premultiply(q2);
       s.fingers = opened(s.fingers, open, 0.45 * s.pivot / PIVOT.most);
     }
+  }
+  /** How far each finger has to stretch so that it lies behind a spoke of the wheel and does not go through it. angle: of the hand, on the wheel. */
+  function stretch(s, angle, dt) {
+    FINGERS.forEach((f, k) => {
+      if (!f) return;
+      let share = 0;
+      for (const d of [-0.09, 0, 0.09]) { const back = rim.spoke?.(angle - s.way * (f[0] + d)); if (back !== undefined) share = Math.max(share, clamp((f[1] - back + THICK) / (f[1] - f[2]), 0, 1)); }
+      s.flat[k] = dt === undefined ? share : s.flat[k] + (share - s.flat[k]) * Math.min(1, 12 * dt);
+    });
+    s.fingers = behind(s.fingers, s.flat);
   }
   /** Where the elbow is, in elbow: the arm's bones are l1 and l2 long, and it points to toward, turned by angle around the line from the shoulder to the wrist. */
   function bend(shoulder, target, l1, l2, toward, angle = 0) {
@@ -169,6 +180,7 @@ export function createHands(body, meta) {
     const inside = away ? 0 : moving ? INSIDE * clamp(Math.abs(s.to - s.from) / 1.5, 0, 1) : 0;
     if (dt === undefined) { s.swing = 0; for (let i = 0; i < 2; i++) { onRim(s, world, psi, lift, inside); clearOf(s, goal.copy(p)); } } // the wrist depends on the elbow, and the elbow on the wrist
     onRim(s, world, psi, lift, inside, dt);
+    if (!away) stretch(s, world - psi, dt);
     goal.copy(p);
     let shape = opened(s.fingers, open, Math.max(Math.min(1, lift) * 0.9, s.loose * style.open[0]));
     if (away) {
