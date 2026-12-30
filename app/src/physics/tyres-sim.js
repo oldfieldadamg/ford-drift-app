@@ -1,6 +1,6 @@
 // The Simulation tyre model (default in Drift): four tyres, slip ratio and slip angle.
 import { v4pBrakeU } from './brakes.js';
-import { camberFor, chassisOf, follows, gripFor, leanStep, pressFor } from './chassis.js';
+import { camberFor, chassisOf, follows, gripFor, leanStep, pressFor, trailOf } from './chassis.js';
 import { CAR, WR } from './car-data.js';
 import { sizeOf } from './car-size.js';
 import { bite, hasEngine, holdGear, wheelSpeed } from './clutch.js';
@@ -10,6 +10,7 @@ import { donut, driftOnDirt, loadsOf, shoved } from './dirt.js';
 import { driftGrip, heldInTest } from './grip.js';
 import { BESIDE, DIRT } from './friction.js';
 import { vtcManual } from './gearbox.js';
+import { alongWith, letGo } from './let-go.js';
 import { squatLoad, squatPress, squatStep } from './squat.js';
 import { pressOf } from './survey.js';
 import { V41, v40On, v42SteerK, v45Lock, v47Over } from './tyres.js';
@@ -75,18 +76,14 @@ const FAR=28,EASE=0.7; // m/s, 63 mph: from here on the counter-steer help looks
 const CATCH={from:25,band:25,most:1.3,look:0.3,sure:15};
 // Up to 6.9 the game itself slowed a car's turning in Drift. Now only the tyres do, so a swing from one side to the other has to be caught by the wheels, ahead of time as a driver does it: whatever the slide changes faster than `free` degrees a second is met by where it will be in `ahead` seconds.
 // Slower swings are left to the caster above. Both numbers are chosen so that a side change takes as long as on a real Supra and swings no further ("From one side to the other" in docs/drift-evidence.md).
-const SWING={free:30,ahead:0.35,most:60};
-/** rad/s: the front wheels turn no faster than hands can turn a steering wheel. 115 degrees a second is the most of a drifting Supra, and what drivers in NHTSA's tests reached for a moment (1,819 degrees a second at the steering wheel, about 15.5 to 1). */
-const HANDS=115*Math.PI/180;
-/** Front wheels at angle `was` that should stand at `want`, h seconds later. */
-export const turnedTo=(was,want,h)=>was==null?want:clamp(want,was-HANDS*h,was+HANDS*h);
+const SWING={free:30,ahead:0.25,most:60};
 const DIN=V60.dHi*Math.PI/180; // rad that full steering turns the wheels at speed
 /** Where the counter-steer help looks for a slide, in m ahead of the middle of the car: at the front axle, when slow at the rear one. A car that only rolls round a bend moves at the front axle just as its wheels point, so the help followed the player's own steering and made it larger, up to 10 times at walking pace and 3 times at 25 mph. The same pull sideways bends the way of a fast car less, with the square of its speed, so there it hardly matters. */
 const eyeAt=(v,g)=>lerp(g.a,-g.b,1-(1-clamp((FAR-v)/(FAR-3),0,1))**EASE);
 /** Steering of a car that slides, on top of the help, rad. It grows to the full lock when slow, for tight turns, but not for a car that slides or is about to: below 27 mph that threw the tail right round. bs: degrees that it stands across its way, or will in a moment. */
 const ownPart=(steer,v,bs,lock)=>{const wide=clamp((12-v)/9,0,1)*(1-clamp((bs-10)/20,0,1));return steer*Math.min(lock,DIN+(lock-DIN)*wide);};
 /**
- * The angle that the front wheels should have in Drift on asphalt, rad: the whole rule, for the player's car and for drivers who think ahead. It changes nothing. How soon they get there: turnedTo().
+ * The angle that the front wheels should have in Drift on asphalt, rad: the whole rule, for the player's car and for drivers who think ahead. It changes nothing. How soon they get there: letGo() in let-go.js.
  * steer: -1 to 1. bf, bl: speed forwards and sideways at the middle of the car, m/s. av: how fast it turns, rad/s. ay: pull sideways, m/s2. help: the share of a slide that the wheels follow by themselves, v46Align() with the car's caster (follows()). lock: rad. g: distance of the axles from the middle, { a, b }, m. v: speed that the eye and the wide lock go by, m/s.
  */
 export function wheelAngle(steer,bf,bl,av,ay,help,lock,g,v=Math.hypot(bf,bl)){
@@ -173,13 +170,14 @@ export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
  const cdA=c.v4pM?c.v4pM.cda*(c.v4pE?.air||1):0;
  let bPrev=Math.atan2(vl,Math.max(vf,1)),u=vf*V4PU,w=vl*V4PU,av=c.av||0,th=0,ax=S.ax,ay=S.ay,grab=0,slR=0,slF=0,dl=0;
  const n=Math.max(1,Math.min(24,Math.ceil(dt/K.sub))),h=dt/n,lagK=Math.min(1,h/K.lagT);
+ const trail=trailOf(sits),turns=alongWith(c.car||curCar(sim));let side=S.side||0; // what lets the front wheels turn by themselves
  const hands=X.loose?Math.min(1,v46Align(sim)/0.3)*(1-donut(K,turn,inp.throttle,spd)):0;
  const load=[0,0,0,0],slip=[0,0,0,0];
  const PX=[g.a,g.a,-g.b,-g.b],PY=[g.tw/2,-g.tw/2,g.tw/2,-g.tw/2];
  for(let k=0;k<n;k++){
   const ct=Math.cos(th),st=Math.sin(th),bf=u*ct+w*st,bl=-u*st+w*ct;
   // steering angle
-  if(now&&!X.loose)dl=S.front=turnedTo(S.front,wheelAngle(turn,bf,bl,av,ay,al,lock,g,spd),h);
+  if(now&&!X.loose)dl=letGo(S,wheelAngle(turn,bf,bl,av,ay,al,lock,g,spd),h,side,trail,turns);
   else{
    const fv=bf>0.5?Math.atan2(bl+av*g.a,bf):0,bs=bf>0.5?Math.abs(Math.atan2(bl,bf)):0,grow=X.loose&&bf>3?-(av-ay/bf)*Math.sign(bl)*57.3*K.look:0,back=X.loose?hands*clamp((bs*57.3+grow-K.from)/K.band,0,1):0,ik=X.loose?1-back:1-(1-K.inSl)*clamp((bs*57.3-10)/30,0,1)*al; // on dirt the help steers against a growing slide, as a driver does
    dl=clamp((X.loose?al+(K.most-al)*back:al)*clamp(fv,-lock,lock)*clamp((bf-0.5)/3,0,1)+turn*dIn*ik,-lock,lock);}
@@ -188,7 +186,7 @@ export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
   const dNx=m*(sits?squatPress(c,ch.squat):now?squatLoad(c):ax)*g.h/g.L,Nf=Math.max(0.1*m*G0,m*G0*g.b/g.L-dNx),Nr=Math.max(0.1*m*G0,m*G0*g.a/g.L+dNx);
   const dNy=m*ay*g.h/g.tw,over=sits?leanStep(ch,S,S.pull,h):null;
   const N=loads?loads.map((x,i)=>x*m*G0*(i<2?g.b:g.a)/g.L/2):(over?[Nf/2-over[0],Nf/2+over[0],Nr/2-over[1],Nr/2+over[1]].map((x,i)=>clamp(x,0,i<2?Nf:Nr)):[Nf/2-dNy*0.52/2,Nf/2+dNy*0.52/2,Nr/2-dNy*0.48/2,Nr/2+dNy*0.48/2].map(x=>Math.max(0,x))).map((x,i)=>x*(press?press[i]:1)); // on dirt the suspension says how hard each wheel is pressed down
-  let Fx=0,Fy=0,Mz=0;const Fw=[0,0],Kw=[0,0],vxA=[0,0],apartF=[0,0];let sAx=[0,0];
+  side=0;let Fx=0,Fy=0,Mz=0;const Fw=[0,0],Kw=[0,0],vxA=[0,0],apartF=[0,0];let sAx=[0,0];
   for(let i=0;i<4;i++){
    const ax2=i<2?0:1,vxp=bf-av*PY[i],vyp=bl+av*PX[i];
    let vx=vxp,vy=vyp;if(ax2===0){vx=vxp*cd+vyp*sd;vy=-vxp*sd+vyp*cd;}
@@ -202,7 +200,7 @@ export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
     const rr=Math.hypot(rx,vy)||1,tb=clamp(s-1,0,1);let dx=sx/s*(1-tb)+rx/rr*tb,dy=sy/s*(1-tb)+vy/rr*tb;const dd=Math.hypot(dx,dy)||1;
     fx=Fm*dx/dd*kx*along;fy=-Fm*dy/dd*(sits?each/cost[ax2]*pressFor(ch,i,N[i],1)*camberFor(ch,i,N[i],1,S.lean.p,sy>0?-1:1,sd,cd):1);}
    if(earth){const f=shoved(earth[i],vy);fy+=f;c.w46.shoves[i]=Math.abs(f)/m/G0;}
-   Fw[ax2]+=fx;apartF[ax2]+=way*fx;Kw[ax2]+=2*mui*kx*along*N[i]/(K.spx*D);vxA[ax2]+=vx/2;sAx[ax2]=Math.max(sAx[ax2],s);
+   if(ax2===0)side+=fy;Fw[ax2]+=fx;apartF[ax2]+=way*fx;Kw[ax2]+=2*mui*kx*along*N[i]/(K.spx*D);vxA[ax2]+=vx/2;sAx[ax2]=Math.max(sAx[ax2],s);
    let gx=fx,gy=fy;if(ax2===0){gx=fx*cd-fy*sd;gy=fx*sd+fy*cd;}
    Fx+=gx;Fy+=gy;Mz+=PX[i]*gy-PY[i]*gx;load[i]+=N[i]/n;slip[i]+=s/n;
   }
@@ -246,7 +244,7 @@ export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
   slF=sAx[0];slR=sAx[1];
   if(Math.abs(u)<0.25&&Math.abs(w)<0.25&&!(inp.throttle>0)&&!(inp.brake>0)){u*=0.9;w*=0.9;av*=0.9;} // parked
  }
- S.ax=ax;S.ay=ay;S.push=grab;S.rest=m*G0/4;S.load=load;S.slip=slip; // the last three for the meters, see ui/tyre-meters.js
+ S.ax=ax;S.ay=ay;S.side=side;S.push=grab;S.rest=m*G0/4;S.load=load;S.slip=slip; // the last three for the meters, see ui/tyre-meters.js
  if(ch){S.each=[0,1,2,3].map(i=>S.w[i>>1]+(i%2?-1:1)*S.half[i>>1]);c.each=true;for(let i=0;i<4;i++)c['turn'+i]=(c['turn'+i]||0)+S.each[i]*dt/V4PU/WR;}
  c.av=av;c.a+=th-av*dt; // step() adds av*dt
  c.d46=dl;c.gS=gS;c.ls=1;

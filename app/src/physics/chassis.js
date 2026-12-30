@@ -104,6 +104,8 @@ const own = (tune, k, usual) => { const v = tune[k]; return v != null && Number.
 const stock = new WeakMap(); // per car: what never changes in a run
 
 const turned = deg => deg.map(d => -d / DEG); // rad, more than 0: the top leans in
+/** m, how far behind that axis the road pushes at the front wheels: the lever that turns them when the driver lets go (let-go.js). ch: null where the car's set-up does not count. */
+export const trailOf = ch => trail(ch ? ch.turns.caster : CASTER.usual / DEG);
 const casterOf = set => set.caster ?? CASTER.usual;
 const tipsOf = set => [CHASSIS.tips, set.beam ? 0 : CHASSIS.tips];
 /** What kind of ground and driving counts now, or for the next run: { drift, dirt }. */
