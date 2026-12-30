@@ -1,0 +1,1 @@
+var e=new URL(`shirt-CRD7LSPC.webp`,import.meta.url).href;export{e as default};
