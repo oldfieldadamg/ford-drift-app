@@ -2,26 +2,25 @@
 
 Overwrite this file at the end of each session. One page at most: what is in flight, not history.
 
-**Updated:** Dec 30, 2026. **6.9 (with 6.8 in it) is live** (PR 33, main ecc38d22). **7.0 is on `/test/`**, put together on `claude/project-thread-ddwlg6`, and waits for Adam's own go-ahead. Adam wants to try each version from one page, not many.
+**Updated:** Dec 30, 2026. **7.0 is live** after Adam's "4. Fine ship", "5. Fine ship" and "3. Is good ship" (1:04 PM ET, for 7.0 only). It was put together on `claude/project-thread-ddwlg6`; `/test/` holds an older 7.0 and nothing newer. Adam wants to try each version from one page, not many.
 
-## Now: 7.0
+## In 7.0, now live
 
 - In it: Michigan Central (`docs/michigan-central.md`; Adam on today's station: "Seems better let's call it done for now"), M1 Concourse (`docs/m1-concourse.md`; "Good frame rate good too"), the Burn Yard (`docs/burn-yard.md`; "Play test is fine add"), Woodward from 12 to 14 Mile (`docs/woodward.md`; "Fps is fine, and so far so good", "Great much improved" for the traffic cars; **the mile from 12 to 13 Mile is not judged**), the light (`docs/light.md`; "Looks great, the only consistent low I got was around 45fps, so serviceable"), things that break (`docs/destructible.md`; "track destruction checked"), the new people (`docs/people.md`; "A real upgrade, good") and gears that no longer overrev the engine under braking (`app/test/downshift.test.js`).
-- Joined after Adam's "Yes" of Dec 30, 9:35 AM ET (to the question whether what they drove that morning goes into 7.0; it releases nothing): real grip in Drift, counter-steer help as caster (Adam: "it's much much more controllable now"), factory set-ups, caster, camber and pressure sliders, units (all in `docs/suspension.md`), from 1d110ce2 of `claude/project-thread-877kah`. With it came the two Dark Horses (`docs/dark-horse.md`); the SC is its third version (c9291b24 of `hfadhh`: new wing, lip, spokes and seats after Adam's notes), not judged yet.
-- Not in 7.0 yet: the newest Dark Horse SC (1a651e1b, in place of a0e3c7a5, of `claude/project-thread-hfadhh`: spokes, caliper letters, headlight brow, carbon weave in `render/materials.js`; adds about 0.075 MB to the start download). 7.0 has the third, whose spokes, letters and brow Adam rejected on Dec 30. Join it with the next build of `/test/`, once Adam has judged it.
+- Joined after Adam's "Yes" of Dec 30, 9:35 AM ET (to the question whether what they drove that morning goes into 7.0; it releases nothing): real grip in Drift, counter-steer help as caster (Adam: "it's much much more controllable now"), factory set-ups, caster, camber and pressure sliders, units (all in `docs/suspension.md`), from 1d110ce2 of `claude/project-thread-877kah`. With it came the two Dark Horses (`docs/dark-horse.md`); Adam on the SC: "Is good ship".
+- **Dark Horse SC** in its newest state (1a651e1b of `claude/project-thread-hfadhh`) and **damage while driving** (263e1759 of `claude/project-thread-hxqnjt`, `docs/crash.md`) for both Dark Horses, the Ford GT and the Raptor R. The SC's new body has cuts of its own files since the join, and its bumper is screwed to the wheel arches (`shields` in `crash/plans.js`). The crash lab at `/test-crash/` still has the Mustang's 6.9 body and, not judged, the crash test dummy. Frame rate in a crash was never measured on a phone.
 - Smoke and skid marks (`docs/smoke.md`, from `iddwa8`; Adam: "Excellent"). With the real grip a floored slide smokes as much as before, part gas less. The frame rate of a close, smoky tandem on the phone is not known.
 - Tight courses with the real grip: the drift bot never spins, but slides about a third less on Michigan Central, M1 and the Burn Yard than before and gets stuck in the Burn Yard, mostly because it floors the gas in every bend. `burnyard.test.js` asks for wider doughnuts at a third of the gas since then.
 - New in the join, not judged: parked cars, signs, bus shelters, containers' fences and tire walls of these maps give way too (`parkCar()` in `world/build/capture.js`, kinds `parked` and `motorhome`); shadows of broken things vanish. Nothing of the joined version has been measured on a phone.
-- Before a release: every car and track in `drive-next.mjs`, `firebase/firestore.rules` published by hand in the Firebase console (shortest laps: mcentral 12 s, mctoday 15 s, m1concourse 31 s, burnyard 3 s).
-- The new people were drawn twice in every picture (three.js does that with what is two-sided and see-through, unless `forceSinglePass`), now once. In Tandem with the AE86 every map stays under 520,000 triangles; with the heaviest cars Detroit takes up to 552,000. `drive-next.mjs` waits for the people since then.
+- **Adam has to publish `firebase/firestore.rules` by hand** in the Firebase console: shortest laps for mcentral 12 s, mctoday 15 s, m1concourse 31 s, burnyard 3 s. Boards work without it.
+- The new people were drawn twice in every picture (three.js does that with what is two-sided and see-through, unless `forceSinglePass`), now once. In Tandem with the AE86 every map stays under 520,000 triangles; with two heavy cars Detroit and the Burn Yard take 535,000 to 570,000 (two regular Dark Horses on today's Michigan Central are the most). `drive-next.mjs` waits for the people since then.
 
 ## Waits for Adam's word, not in 7.0
 
 - Side changes in Drift and the real turning resistance (466ac425 on `claude/project-thread-877kah`, based on 7.0, on `/test-tires/`): stay out until Adam has driven them. Its thread found that `central.test.js` ("two laps without a spin") passes by luck with the real grip: the bot takes bends too fast there and floors the gas.
-- Tandem (`j9wfap`), drift zones with Irwindale (`ow8w11`), driver (`stypd4`), damage while driving (`hxqnjt`). Each branch has its own notes in `docs/`.
+- MotorLand SP as Drift's default course with tandem, practice without zones and the drift switch (`/test-motorland/`; Adam, Dec 30: "Good but tandem tbd and practice tbd"), the let-go steering wheel, drift zones with Irwindale (`ow8w11`), driver (`stypd4`), crash test dummy ("Tbd"). Each branch has its own notes in `docs/`.
 - 21 old test pages were removed from `main` on Dec 30 (459d238e); their last state is in bb005386.
 - **Keep `/test-exhaust/` (the exhaust bench)** whenever test pages are cleaned up: Adam wants it pinned (Dec 30).
-- Not run yet for 7.0: `cockpit`, `replay`, `report`, `workshop`, `builder`, `screens`, and every car and track one by one. They are due before a release.
 - The SHOP's prices, whether Simple is enough, and whether locked sliders are welcome.
 
 ## Next
