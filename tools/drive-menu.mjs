@@ -275,7 +275,7 @@ async function byPad({ newPage, origin, check }) {
 /** The start screen: a tap picks a half, another opens it, START on a gamepad drives; both films run, and each half comes back as it was. */
 async function front({ newPage, origin, check }) {
   const { page, problems } = await newPage(844, 390, { hasTouch: true, isMobile: true });
-  await page.addInitScript(() => localStorage.setItem('ford_racing_drift_next', JSON.stringify({ seenVer: '7.0', car: 'ford_gt_2017', track: 'depot', gm: { mode: 'drift' }, sides: { off: { car: 'f150_raptor_r', track: 'offroad', mode: 'race' } } })));
+  await page.addInitScript(() => localStorage.setItem('ford_racing_drift_next', JSON.stringify({ seenVer: '7.0', car: 'ford_gt_2017', track: 'depot', home: 'motorland', gm: { mode: 'drift' }, sides: { off: { car: 'f150_raptor_r', track: 'offroad', mode: 'race' } } })));
   await page.goto(`${origin()}#test`);
   await inMenu(page, false);
   const now = () => page.evaluate(() => [game.menu.home ? 'home' : 'page', document.querySelector('.start').dataset.side, game.choice.car, game.choice.track].join()), seen = [await now()];
@@ -313,7 +313,7 @@ async function picking({ newPage, origin, check }) {
   await go('mode-race');
   await go('mode-drift');
   trail.push(await tile());
-  check('another drive mode for one run', trail.join('|') === 'Drift|Sport / Track|Fairlane Sweepers \u00b7 Drift \u00b7 Sport / Track|s:Sport / Track|Drift', trail.join('|'));
+  check('another drive mode for one run', trail.join('|') === 'Drift|Sport / Track|MotorLand SP \u00b7 Drift \u00b7 Sport / Track|s:Sport / Track|Drift', trail.join('|'));
   const settled = car => page.waitForFunction(c => game.choice.car === c && !document.querySelector('#menu.busy'), car, WAIT), where = () => page.evaluate(() => [game.choice.track, game.choice.mode, document.querySelector('[data-key="start"]').textContent].join());
   await half(page, 'off');
   await settled('ford_bronco_4dr_2022');
@@ -328,7 +328,7 @@ async function picking({ newPage, origin, check }) {
   await half(page, 'off');
   await settled('ford_bronco_4dr_2022');
   off.push(await where());
-  check('off-road only shows trucks, and each side comes back as it was', off.join('|') === 'park,ta,START|2|offroad,race,START|fair,drift,NEW RUN|offroad,race,START' && !problems.length, problems[0] || off.join('|'));
+  check('off-road only shows trucks, and each side comes back as it was', off.join('|') === 'park,ta,START|2|offroad,race,START|motorland,drift,NEW RUN|offroad,race,START' && !problems.length, problems[0] || off.join('|'));
   await page.close();
 }
 

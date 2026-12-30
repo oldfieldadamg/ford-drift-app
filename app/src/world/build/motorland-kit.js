@@ -70,17 +70,6 @@ export function van(mesh, x, z, y, turn, { L, W, H, colour, nose = 0.75, dark = 
   }
   F.block(a - 0.02, a + 0.03, -b + 0.4, b - 0.4, 0.58, 0.76, [0.09, 0.09, 0.1]); F.block(a, a + 0.02, -0.17, 0.17, 0.36, 0.52, WHITE);
 }
-const COVER = [[-2.36, 0.1, 0.62], [-2.24, 0.66, 0.7], [-2.02, 0.96, 0.82], [-1.36, 1.0, 0.86], [-0.76, 1.29, 0.74], [0.34, 1.31, 0.74], [1.02, 0.97, 0.86], [1.88, 0.82, 0.84], [2.24, 0.56, 0.68], [2.36, 0.1, 0.6]]; // where, how high and how wide a coupe holds its cover up
-/** A car under a cover of cloth, tied down at its foot. */
-export function covered(mesh, x, z, y, turn, colour, k = 1) {
-  const F = frame(mesh, x, z, y, turn), ring = ([u, h, w], i) => { const j = (hash(x + i, z, 7) - 0.5) * 0.06; return [[-w - 0.1, 0.1], [-w - 0.02 + j, h * 0.55], [-w * 0.8, h * 0.95], [0, h], [w * 0.8, h * 0.95], [w + 0.02 + j, h * 0.55], [w + 0.1, 0.1]].map(([v, t]) => [u * k, v, t]); }, rows = COVER.map(ring);
-  // the cloth hangs in soft folds: each point has the direction of the faces around it
-  const at = rows.map(row => row.map(p => F.P(...p))), minus = (q, r) => q.map((v, k) => v - r[k]), last = rows.length - 1;
-  const way = (i, j) => { const [a, b, c] = minus(at[Math.min(last, i + 1)][j], at[Math.max(0, i - 1)][j]), [d, e, f] = minus(at[i][Math.min(6, j + 1)], at[i][Math.max(0, j - 1)]), n = [b * f - c * e, c * d - a * f, a * e - b * d], l = (Math.hypot(...n) || 1) * (n[1] < 0 && j > 0 && j < 6 ? -1 : 1); return n.map(v => v / l); };
-  const out = rows.map((row, i) => row.map((_, j) => way(i, j))), col = (i, j) => tint(colour, (j % 6 ? 0.94 : 0.72) + 0.1 * hash(x + i, z + j, 3));
-  for (let i = 1; i <= last; i++) for (let j = 1; j < 7; j++) for (const [k, l] of [[i - 1, j - 1], [i, j - 1], [i, j], [i - 1, j - 1], [i, j], [i - 1, j]]) mesh.v(at[k][l], out[k][l], col(k, l), PLAIN);
-  for (const [row, n] of [[rows[0], -1], [rows.at(-1), 1]]) for (let j = 1; j < 6; j++) F.face([row[0], row[j], row[j + 1], row[j + 1]], tint(colour, 0.8), PLAIN, [n, 0, 0.2]);
-}
 
 /** White corrugated sheets on posts, 1.8 m wide each, bent and leaning a little; each comes down by itself. */
 export function sheets(X, line, high, { step = 1.8, colour = [0.8, 0.81, 0.8], gaps = 0, tags = 0 } = {}) {

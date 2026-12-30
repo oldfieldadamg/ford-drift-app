@@ -2,10 +2,14 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
+import { gunzipSync } from 'node:zlib';
+import { Matrix4 } from 'three';
 import { HOME } from '../src/core/choose.js';
 import { createSim } from '../src/physics/sim.js';
 import { edgeAt } from '../src/physics/survey.js';
 import { elevAt } from '../src/physics/terrain.js';
+import { standing } from '../src/render/contact.js';
+import { createLot } from '../src/render/lot.js';
 import { polesOf } from '../src/world/pole-light.js';
 import * as countryside from '../src/world/build/countryside.js';
 import { buildWorld } from '../src/world/build/scene.js';
@@ -49,14 +53,25 @@ test('the paddock is full, and its cars stand beside each other', () => {
   assert.deepEqual(inside, []);
 });
 
-test('the cars of a full lot have light shapes of their own, one for every distance', () => {
-  const dir = new URL('../data/parked/', import.meta.url), ids = fs.readdirSync(dir).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5));
-  assert.equal(ids.length, 4);
+const PARKED = new URL('../data/parked/', import.meta.url), parkedFile = id => { const raw = gunzipSync(fs.readFileSync(new URL(`${id}.bin`, PARKED))); return { meta: JSON.parse(fs.readFileSync(new URL(`${id}.json`, PARKED))), buffer: raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length) }; };
+test('the cars of a full lot come in pieces, each in five shapes, and what one lot loads stays small', () => {
+  const ids = [...new Set(world.parked.map(p => p.id))], all = fs.readdirSync(PARKED); assert.equal(ids.length, 6, ids.join());
   for (const id of ids) {
-    const meta = JSON.parse(fs.readFileSync(new URL(`${id}.json`, dir))), text = JSON.stringify(meta);
-    for (const shape of ['far', 'tiny', 'speck']) assert.ok(text.includes(`"${shape}`), `${id} without ${shape}`);
-    assert.ok(fs.statSync(new URL(`${id}.bin`, dir)).size + fs.statSync(new URL(`${id}.webp`, dir)).size < 330e3, `${id} is too heavy`);
+    const { meta } = parkedFile(id), t = Object.fromEntries(meta.parts.map(p => [p.name, p.t]));
+    for (const piece of meta.cloth ? ['body'] : ['body', 'wheel']) for (let k = 0; k < 5; k++) { assert.ok(t[`${piece}${k}`], `${id} without ${piece}${k}`); if (k) assert.ok(t[`${piece}${k}`] < t[`${piece}${k - 1}`], `${id}: ${piece}${k} has no fewer triangles`); }
+    if (!meta.cloth) for (const piece of ['panes', 'inside']) assert.ok(t[`${piece}0`] && t[`${piece}1`] && !t[`${piece}2`], `${id}: ${piece}`);
   }
+  for (const p of world.parked) if (p.rim) assert.ok(parkedFile('rims').meta.parts.some(q => q.name === `${p.rim.name}0`), p.rim.name);
+  const heavy = all.filter(f => !f.endsWith('.json')).reduce((n, f) => n + fs.statSync(new URL(f, PARKED)).size, 0); assert.ok(heavy < 2.5e6, `${(heavy / 1e6).toFixed(2)} MB`);
+});
+
+test('a full lot stays within its triangles, near cars are whole, and a shoved one goes along', () => {
+  const ids = [...new Set(world.parked.map(p => p.id))], lot = createLot(Object.fromEntries(ids.map(id => [id, parkedFile(id)])), parkedFile('rims'), world.parked.map(p => ({ ...p, pose: standing(p) })), false);
+  const [solids, , shadows] = lot.meshes, SLOTS = 7, of = n => solids.getGeometryRangeAt(solids.getGeometryIdAt(n * SLOTS)).count / 3;
+  const { x, y, z } = world.parked[0], from = (dx, h, dy) => { for (let i = 0; i < 60; i++) lot.update({ eye: [x + dx, z + h, y + dy], target: [x, z + 6, y], fov: 50 }); return lot.drawn; };
+  for (const eye of [[-60, 20, 0], [60, 20, 60], [0, 160, -400], [900, 40, 900]]) { const n = from(...eye); assert.ok(n < 150e3, `${eye}: ${Math.round(n)} triangles`); assert.ok(world.parked.every((_, k) => solids.getVisibleAt(k * SLOTS)), 'every car is there'); }
+  from(-50, 12, 0); const near = of(0); from(-900, 30, 0); assert.ok(near > 3000 && of(0) < near / 3, `${near} and ${of(0)}`);
+  const before = lot.moved, pose = { ...lot.cars[0].pose, x: x + 30 }, at = new Matrix4(); lot.move(0, pose); solids.getMatrixAt(0, at); assert.ok(lot.moved > before && Math.abs(at.elements[12] - x - 30) < 0.01); shadows.getMatrixAt(0, at); assert.ok(Math.abs(at.elements[12] - x - 30) < 0.01, 'its shadow too');
 });
 
 test('the lamps beside the pits do not outshine the others', () => {

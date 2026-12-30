@@ -7,7 +7,7 @@ import { capBeg, capEnd, loose, parkCar } from './capture.js';
 import { SMALL } from './chunks.js';
 import { MeshB } from './mesh.js';
 import { box, clubHouse, huts, lookout } from './motorland-house.js';
-import { CEMENT, WHITE, ZINC, along, covered, heap, pole, run, sheets, sides, stack, van, wires } from './motorland-kit.js';
+import { CEMENT, WHITE, ZINC, along, heap, pole, run, sheets, sides, stack, van, wires } from './motorland-kit.js';
 import { inPolygon, triangles } from './touge.js';
 import { hash, patches } from './woods.js';
 import { M, frame } from './yard-pieces.js';
@@ -170,17 +170,26 @@ function things(X) {
 
 const COLOURS = { w: [0.9, 0.9, 0.89], s: [0.68, 0.69, 0.71], k: [0.07, 0.07, 0.08], b: [0.1, 0.13, 0.26], B: [0.1, 0.27, 0.66], r: [0.66, 0.08, 0.09], o: [0.85, 0.4, 0.1], y: [0.88, 0.85, 0.14], g: [0.09, 0.3, 0.2], G: [0.38, 0.39, 0.41], m: [0.36, 0.08, 0.12], v: [0.3, 0.16, 0.42], e: [0.84, 0.8, 0.7] };
 /** Who is parked there: mostly the cars people drift in Japan. [id, share, half as long, half as wide]. */
-const MIX = [['nissan_silvia_s13_1992', 0.45, 22.7, 8.6], ['bmw_525i_e34_1990', 0.22, 24, 8.9], ['toyota_ae86_trueno', 0.18, 21.4, 8.3], ['toyota_ae86_trueno_coupe_beams', 0.15, 21.4, 8.3]];
+const MIX = [['nissan_silvia_s13_1992', 0.5, 22.7, 8.6], ['bmw_525i_e34_1990', 0.15, 24, 8.9], ['toyota_ae86_trueno', 0.19, 21.4, 8.3], ['toyota_ae86_trueno_coupe_beams', 0.16, 21.4, 8.3]];
+/** Their wheels (tools/parked/make.mjs) with how many of ten cars have them, none for those that came with the car. Colours as on screen. */
+const SHEETS = [[0.62, 0.74, 0.8], [0.62, 0.74, 0.8], [0.58, 0.6, 0.63], [0.7, 0.7, 0.68], [0.4, 0.52, 0.66]]; // covers
+const BRONZE = [0.5, 0.37, 0.24], SILVER = [0.74, 0.75, 0.77], GILT = [0.76, 0.6, 0.28], GUN = [0.22, 0.23, 0.25], SOOT = [0.06, 0.06, 0.065], PALE = [0.88, 0.88, 0.87];
+const WHEELS = { coupe: [[3, 'te37', [BRONZE, PALE, GUN, BRONZE]], [2, 'meister', [SILVER, GILT, SOOT]], [2, 'rpf1', [SILVER, SOOT, PALE]], [1, 'bbsrs', [GILT, SILVER]], [2]], sedan: [[2.5, 'bbsrs', [GILT, SILVER, SOOT]], [2.5, 'meister', [SILVER, SOOT, PALE]], [1.5, 'rpf1', [SILVER, GUN]], [3.5]], old: [[5, 'watanabe', [GUN, SOOT, SILVER, GILT]], [2, 'te37', [PALE, BRONZE, GUN]], [1, 'rpf1', [SILVER]], [2]] };
+/** What its owner has done to a car: other wheels, lower, with some camber, now and then a hood of carbon or one from another car. */
+function worked(id, x, z, colour) {
+  let pick = hash(x, z, 85) * 10, rim; for (const [share, name, colours] of WHEELS[id.startsWith('toyota') ? 'old' : id.startsWith('bmw') ? 'sedan' : 'coupe']) if ((pick -= share) < 0) { if (name) rim = { name, colour: colours[Math.floor(hash(x, z, 86) * colours.length)] }; break; }
+  const other = hash(x, z, 87), light = colour[0] + colour[1] + colour[2] > 0.5;
+  return { rim, drop: rim ? 0.15 + 0.4 * hash(x, z, 88) : 0, camber: rim ? 0.015 + 0.05 * hash(x, z, 89) : 0, ...(light && other < 0.2 ? { hood: [0.035, 0.035, 0.04] } : other > 0.95 ? { hood: [0.42, 0.43, 0.45] } : {}) };
+}
 function cars(X) {
   const { T, site: { S }, main } = X, h = (x, z) => elevAt(T, x, z);
   for (const [i, [x, z, what, turn]] of S.cars.entries()) {
     const c = Math.cos(turn), s = Math.sin(turn), flip = hash(x, z, 81) < 0.72 ? Math.PI : 0;
-    if (what === 'c' || what === 'V' || what === 'K') { const k = capBeg(X), pick = hash(x, z, 82);
-      if (what === 'c') { covered(main, x, z, 0, turn, [[0.6, 0.62, 0.64], [0.7, 0.71, 0.71], [0.24, 0.5, 0.62]][Math.floor(pick * 2.99)]); capEnd(X, k, x, z, 'car', turn); }
-      else { van(main, x, z, 0, turn, what === 'V' ? { L: 4.7, W: 1.7, H: 1.98, colour: pick < 0.6 ? [0.78, 0.78, 0.76] : [0.3, 0.31, 0.33], nose: 0.85 } : { L: 3.39, W: 1.47, H: 1.88, colour: pick < 0.7 ? [0.79, 0.79, 0.77] : [0.44, 0.45, 0.47], nose: 0.55 }); capEnd(X, k, x, z, 'car', turn); }
-      continue; }
+    if (what === 'V' || what === 'K') { const k = capBeg(X), pick = hash(x, z, 82);
+      van(main, x, z, 0, turn, what === 'V' ? { L: 4.7, W: 1.7, H: 1.98, colour: pick < 0.6 ? [0.78, 0.78, 0.76] : [0.3, 0.31, 0.33], nose: 0.85 } : { L: 3.39, W: 1.47, H: 1.88, colour: pick < 0.7 ? [0.79, 0.79, 0.77] : [0.44, 0.45, 0.47], nose: 0.55 }); capEnd(X, k, x, z, 'car', turn); continue; }
     let pick = hash(i, z, 83), id, hx, hz; for (const m of MIX) { [id, , hx, hz] = m; if ((pick -= m[1]) < 0) break; }
-    parkCar(X, { id, x, y: z, z: h(x, z), a: -(turn + flip), steer: (hash(x, z, 84) - 0.5) * 0.6, gp: Math.atan2(h(x + c * 13, z - s * 13) - h(x - c * 13, z + s * 13), 26) * (flip ? -1 : 1), gr: Math.atan2(h(x + s * 7, z + c * 7) - h(x - s * 7, z - c * 7), 14) * (flip ? -1 : 1), colour: COLOURS[what] || COLOURS.w }, hx, hz);
+    const cloth = what === 'c', colour = cloth ? SHEETS[Math.floor(hash(x, z, 82) * SHEETS.length)] : COLOURS[what] || COLOURS.w; if (cloth) [id, hx, hz] = hash(x, z, 90) < 0.6 ? ['cover_silvia', 23.2, 9.2] : ['cover_trueno', 21.9, 8.9];
+    parkCar(X, { lot: true, ...(cloth ? { rim: { name: 'te37', colour: BRONZE } } : worked(id, x, z, colour)), id, x, y: z, z: h(x, z), a: -(turn + flip), steer: (hash(x, z, 84) - 0.5) * 0.6, gp: Math.atan2(h(x + c * 13, z - s * 13) - h(x - c * 13, z + s * 13), 26) * (flip ? -1 : 1), gr: Math.atan2(h(x + s * 7, z + c * 7) - h(x - s * 7, z - c * 7), 14) * (flip ? -1 : 1), colour }, hx, hz);
   }
 }
 

@@ -115,13 +115,15 @@ export function loadSmall(id, model) {
   return job;
 }
 
-/** The same for a full parking lot, see lot-files.js. A car that has nothing there comes as it races. */
-export function loadForLot(id) {
-  const key = `lot ${id}`;
-  if (small.has(key)) return small.get(key);
-  const job = import('./lot-files.js').then(({ lotFile }) => { const [meta, bin] = lotFile(id) || []; return meta ? Promise.all([meta(), bin().then(bytes), loadSkin(id, true)]).then(([meta, buffer, skin]) => ({ meta, buffer, skin })) : loadSmall(id); });
-  small.set(key, job); job.catch(() => small.delete(key));
-  return job;
+let lot;
+/** What fills a parking lot, see render/lot.js: { createLot, models: { [id]: as from loadSmall() }, rims: the wheels of other makers in the same form }. */
+export function loadForLot(ids) {
+  lot ||= Promise.all([import('./lot-files.js'), import('../render/lot.js')]);
+  return lot.then(async ([{ lotFile }, { createLot }]) => {
+    const one = async (id, skin) => { const [meta, bin] = lotFile(id), [m, buffer, s] = await Promise.all([meta(), bin().then(bytes), skin && loadSkin(id, true)]); return { meta: m, buffer, skin: s }; };
+    const [rims, ...models] = await Promise.all([one('rims'), ...ids.map(id => one(id, true))]);
+    return { createLot, rims, models: Object.fromEntries(ids.map((id, i) => [id, models[i]])) };
+  }).catch(e => { lot = undefined; throw e; });
 }
 const meetJudges = () => Promise.all([import('../physics/judging.js'), import('../render/zones.js')]).then(([rules, paint]) => openJudging({ ...rules, ...paint }));
 const loadMountain = () => import('../world/build/mountain.js').then(openMountain);

@@ -171,3 +171,15 @@ function skinFrom(g, dims, wheels, car, pass) {
   renderer.setSize(W, H); scene.background = new Color(0.55, 0.62, 0.7); renderer.setClearColor(0, 1);
   return canvas2.toDataURL('image/png');
 }
+
+/** Cars of a parking lot (tools/parked/look.mjs). cars: for createLot() in app/src/render/lot.js without their pose, but with x, z, turn. view: { eye, target, fov }, w, h: size of the picture. level: only this shape. */
+window.lot = async (cars, view, w, h, level) => {
+  const { loadSkins } = await import('/app/src/render/skins.js'), { createLot } = await import('/app/src/render/lot.js'), skinOf = await loadSkins(false, true), ids = [...new Set(cars.map(c => c.id))];
+  const open = async id => ({ meta: await fetch(`/app/data/parked/${id}.json`).then(r => r.json()), buffer: await bytes(`/app/data/parked/${id}.bin`), skin: skinOf(id) }), models = Object.fromEntries(await Promise.all(ids.map(async id => [id, await open(id)]))), rims = await open('rims');
+  (await import('/app/src/world/still-shade.js')).createStillShade(renderer);
+  const made = createLot(models, rims, cars.map(c => ({ ...c, pose: { x: c.x, y: c.z, z: 0, rise: 0, a: c.turn || 0, gp: 0, gr: 0, vsteer: c.steer || 0 } })));
+  made.setEnv(env); scene.add(...made.meshes); renderer.setSize(w, h); renderer.info.autoReset = false; renderer.info.reset();
+  const c = new PerspectiveCamera(view.fov || 40, w / h, 0.5, 3000); c.position.set(...view.eye); c.lookAt(...view.target); Object.assign(sun.shadow.camera, { left: -120, right: 120, top: 120, bottom: -120 }); sun.shadow.camera.updateProjectionMatrix();
+  for (let i = 0; i < 12; i++) made.update(view); if (level !== undefined) made.force(level);
+  renderer.render(scene, c); const out = canvas.toDataURL('image/jpeg', 0.93); scene.remove(...made.meshes); made.dispose(); return { out, triangles: renderer.info.render.triangles };
+};
