@@ -49,6 +49,7 @@ export function driveLine(T) {
   const { lo, hi } = run.edges, beside = list => Float64Array.from(at, v => mix(list, v, n) - mix(off, v, n));
   return (T._drive = { n: m, x, y, tx, ty, k, s, len: s[m], at, open, half: T.width / 2, lo: beside(lo), hi: beside(hi), angle: Float64Array.from(at, v => mix(run.angle, v, n)) });
 }
+const BENT = 1 / (25 * M); // two cars cannot line up behind each other in a bend tighter than this
 /**
  * Where both cars stand before a run, as a length along the line: up to 100 m before the slide starts, as drift-line.js says. Where a course has no room for that run-up, the straightest place 45 to 100 m before it.
  */
@@ -56,11 +57,14 @@ export function startOf(T, line) {
   const { runs, start } = driftLine(T), n = T.pts.length, at = i => line.s[Math.max(0, line.at.findIndex(p => p >= ((i % n) + n) % n))];
   if (!runs.length) return 0;
   const first = at(runs[0].start), wait = at(start), run = (first - wait + line.len) % line.len;
-  if (run > 35 * M) return wait;
+  const bend = s => { let most = 0; for (let d = -10 * M; d < 30 * M; d += 2 * M) most = Math.max(most, Math.abs(lineAt(line, s + d).k)); return most; };
+  if (run > 35 * M) { // where the place it says lies in a tight bend, a little further on
+    if (bend(wait) < BENT) return wait;
+    for (let back = Math.min(run, 100 * M); back >= 45 * M; back -= 2 * M) if (bend(first - back) < BENT) return first - back;
+  }
   let best = first - 45 * M, least = Infinity;
   for (let back = 45 * M; back <= Math.min(100 * M, line.len * 0.8); back += 2 * M) {
-    let most = 0;
-    for (let d = -10 * M; d < 30 * M; d += 2 * M) most = Math.max(most, Math.abs(lineAt(line, first - back + d).k));
+    const most = bend(first - back);
     if (most < least * 0.95) { least = most; best = first - back; }
   }
   return best;

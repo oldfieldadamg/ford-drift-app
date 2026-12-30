@@ -49,7 +49,9 @@ function engineOf(b) {
   let v = 1, t = 0;
   for (; t < 40 && v < 90; t += 1 / 30) { S.v = v; const a = v4pTick(b.M, S, 1, 1 / 30, { ...b.E, mu: 60, muCap: 0 }); list[Math.floor(v)] = Math.max(a, 0.2); v += Math.max(a, 0.2) / 30; }
   for (let i = 1; i < 90; i++) if (list[i] === undefined) list[i] = list[i - 1] ?? 5;
-  return u => (list[clamp(Math.floor(u * V4PU), 1, 89)]) / V4PU;
+  // While it changes gear nothing pulls. That is over at once and belongs to no speed: a plan that finds next to no push at 50 mph never gets past it.
+  const pulls = list.map((a, i) => i < 1 || i > 88 ? a : Math.max(a, Math.min(Math.max(list[i - 1] ?? a, list[i - 2] ?? 0), Math.max(list[i + 1] ?? 0, list[i + 2] ?? 0))));
+  return u => (pulls[clamp(Math.floor(u * V4PU), 1, 89)]) / V4PU;
 }
 
 export function step(sim, c, T, dt) {
@@ -106,7 +108,7 @@ function watch(c, line, me, b, dt) {
 function touch(sim, c, b) {
   const { P } = b;
   b.P = { ...P, mass: (P.mass || 1900) * LIGHT };
-  const hard = v27Pair(sim, c, b);
+  const hard = c.v39.hit = v27Pair(sim, c, b); // how hard the two met in this step, units/s
   b.P = P;
   if (hard) v27HitFx(sim, c, hard, true);
 }

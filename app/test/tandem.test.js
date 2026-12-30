@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { data } from './load.js';
 import { seeded, tandemRun } from './tandem-run.js';
-import { air, behind } from '../src/modes/chase.js';
+import { air, behind, wayOut } from '../src/modes/chase.js';
 import { reach } from '../src/modes/drift-car.js';
 import { V39_TRACKS } from '../src/modes/tandem.js';
 import { createSim } from '../src/physics/sim.js';
@@ -105,6 +105,25 @@ test('a player who only stands still is not pushed, and RECOVER lines both cars 
     assert.ok(tv.b.v > 60, 'then goes with them');
     assert.ok(Math.hypot(c.vx, c.vy) > 60);
   }
+});
+
+test('both line up where the road is straight enough, so the car behind leaves as quickly as anywhere', () => {
+  const r = tandemRun({ track: 'irwindale', chased: true, secs: 5 }); // its lap closes in a tight bend
+  assert.ok(r.bot[20] < 2.8 && r.bot[40] < 4.2, `20 mph after ${r.bot[20]?.toFixed(1)} s, 40 after ${r.bot[40]?.toFixed(1)}`);
+});
+
+test('a change of gear leaves no speed at which the lead car stops accelerating', () => {
+  const r = tandemRun({ track: 'ebisunishi', car: 'ford_mustang_gtd_2025', secs: 26 }); // it held 45 mph on the straight there until the player ran into it
+  assert.deepEqual(r.touches, []);
+});
+
+test('a player who comes back across the road: it brakes or steers clear, whichever leaves more room', () => {
+  const g = 1.7 * 99.6, line = { lo: [-6 * M], hi: [6 * M] }, here = { tx: 1, ty: 0, i: 0 }, b = { x: 0, y: 0, v: 200, off: 0, offV: 0, s: 0 };
+  const out = (c, s = c.x) => wayOut({ ...b }, { vx: 0, vy: 0, ...c }, here, line, g, { s, v: c.vx || 0, offV: c.vy || 0 });
+  assert.equal(out({ x: 20 * M, y: 0, vx: 190 }), null, 'a player who drives ahead is not in the way');
+  assert.equal(out({ x: 20 * M, y: 8 * M, vx: 60, vy: 100 }), null, 'one who leaves is not either');
+  assert.ok(out({ x: 22 * M, y: 11 * M, vy: -90 }).brake > 0, 'one who will be there first');
+  assert.equal(out({ x: 30 * M, y: 0.5 * M, vx: -200 }, 90 * M).side, -1, 'one who comes the other way, a little to the left');
 });
 
 test('air between two cars: a car\'s width side by side, its length nose to tail, more while they stand across', () => {

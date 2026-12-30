@@ -19,14 +19,11 @@ const at = (list, share) => list.length ? list[Math.floor(share * (list.length -
  * each(sim, t): called after every step, to add to what is measured; when it returns false the run ends.
  */
 export function tandemRun({ track, car = 'mustang', chased = false, driver = 'steady', secs = 40, seed = 7, each }) {
-  let c, clock = 0, t = 0, trouble = 5, lastTouch = -9;
+  let c, clock = 0, t = 0, trouble = 5, lastTouch = -9, hits = 0;
   const out = { track, car, you: {}, bot: {}, air: [], gap: [], touches: [], knocks: [], flips: 0, lamps: 0, most: 0 };
   const sim = createSim({ ...data, random: seeded(seed), now: () => clock * 1000, save: { opts: { time: 0 }, gm: { tandem: true, chased } }, onEvent: (what, d) => {
     if (what === 'error') throw d.error;
-    if (what !== 'hit' || !d.player) return;
-    if (c.v39.air > 6) { trouble = t; return; }
-    if (t - lastTouch > 0.5) out.touches.push({ t, mph: d.impact * MPH, own: t - trouble > 4 }); else out.touches.at(-1).mph = Math.max(out.touches.at(-1).mph, d.impact * MPH);
-    lastTouch = t;
+    if (what === 'hit' && d.player) hits++;
   } });
   sim.start({ car, track, mode: 'drift' });
   c = sim.state;
@@ -40,12 +37,18 @@ export function tandemRun({ track, car = 'mustang', chased = false, driver = 'st
     clock += DT;
     if (c.cd > 0) continue;
     t += DT;
+    if (hits > (c.v39.hit ? 1 : 0)) trouble = t; // the player hit something else, also with the other car beside it
+    if (c.v39.hit) {
+      if (t - lastTouch > 0.5) out.touches.push({ t, mph: c.v39.hit * MPH, own: t - trouble > 4 }); else out.touches.at(-1).mph = Math.max(out.touches.at(-1).mph, c.v39.hit * MPH);
+      lastTouch = t;
+    }
+    hits = 0;
     const v = Math.hypot(c.vx, c.vy), along = b.along * M / G;
     for (const q of [20, 30, 40, 50, 60]) { if (v * MPH > q) out.you[q] ??= t; if (b.v * MPH > q) out.bot[q] ??= t; }
     if (Math.abs(me.beta) > 1.2 || (t > 5 && me.v < 40)) trouble = t;
     if (last && t - lastTouch > 0.3) {
       const g = Math.hypot(b.vx - last.vx, b.vy - last.vy) / DT * M / G;
-      if (g > 2.6 && t - (out.knocks.at(-1)?.t ?? -9) > 1) {
+      if (g > Math.max(2.6, 1.6 * c.v39.mu) && t - (out.knocks.at(-1)?.t ?? -9) > 1) {
         const [far, p] = c.props.map(q => [Math.hypot(q.x - b.x, q.y - b.y), q]).sort((q, r) => q[0] - r[0])[0] || [];
         out.knocks.push({ t, g, i: b.i, x: b.x, y: b.y, what: p && `${p.D.kind}, ${p.D.m} kg, at ${p.x.toFixed(0)}, ${p.y.toFixed(0)}`, far: far * M });
       } else if (t - (out.knocks.at(-1)?.t ?? -9) > 1) out.most = Math.max(out.most, g);

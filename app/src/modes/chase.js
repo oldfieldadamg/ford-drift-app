@@ -44,6 +44,29 @@ export function behind(b, aside, angle, angle2, room) {
   return need;
 }
 
+const OUTS = [[0, 0], [0.75, 0], [0, 1], [0, -1], [0.75, 1], [0.75, -1]]; // share of its grip for braking, side
+/**
+ * A player who crosses the road, comes the other way, or drives on a part of the course beside this one: where both will be in the next two seconds, with a foot on the brake or not, straight on or to a side.
+ * me: how they move along their own piece of the road. Returns the way out that leaves most room, { brake: units/s2, side: -1, 0, 1 }, or null while they are no danger.
+ */
+export function wayOut(b, c, here, line, g, me) {
+  const { tx, ty } = here, dx = c.x - b.x, dy = c.y - b.y, x0 = dx * tx + dy * ty, y0 = dy * tx - dx * ty, u = c.vx * tx + c.vy * ty, w = c.vy * tx - c.vx * ty;
+  if (Math.hypot(dx, dy) > 45 * M || !(me.v < -20 || Math.abs(me.offV) > Math.max(40, 0.8 * Math.abs(me.v)) || Math.abs(me.s - b.s) > 40 * M)) return b.out = null;
+  let best = null, most = -Infinity, lazy = 0;
+  for (const [brake, side] of OUTS) {
+    const slows = brake * g, lo = line.lo[here.i] + 14, hi = line.hi[here.i] - 14;
+    let least = Infinity;
+    for (let t = 0.1; t < 2; t += 0.15) {
+      const rolls = slows ? Math.min(t, b.v / slows) : t, x = b.v * rolls - slows * rolls * rolls / 2, y = clamp(b.off + b.offV * Math.min(t, 0.5) + side * Math.min(0.3 * g * t * t, 4 * M), lo, hi) - b.off;
+      least = Math.min(least, Math.hypot(x0 + u * t - x, y0 + w * t - y));
+    }
+    if (!brake && !side) lazy = least;
+    const same = b.out && b.out.side === side && b.out.brake === slows ? 0.7 * M : 0; // it does not change its mind for a hand's breadth
+    if (least + same > most) { most = least + same; best = { brake: slows, side }; }
+  }
+  return b.out = lazy > 7 * M ? null : best;
+}
+
 /** me: the player as partner.js sees them: { s, off, v, a, beta, betaV, sides (where they drove at each point of the line), moved }. */
 export function driveChase(sim, c, line, b, { plan, quick: swift }, mu, dt, me) {
   if (!me.moved || (b.wait -= dt) > 0) return moveDriftCar(sim, b, mu, { along: 0, across: 0, beta: 0 }, dt);
@@ -125,6 +148,8 @@ export function driveChase(sim, c, line, b, { plan, quick: swift }, mu, dt, me) 
     a = Math.min(a, (clamp(me.v * 0.8 - 20, 0, 400) - b.v) / 0.8);
   } else b.lets = 0;
   if (ahead > 0 && ahead < 11 * M && me.v < 12 && !b.round) a = Math.min(a, (Math.max(0, e) * 0.8 - b.v) / 0.4); // behind a car that stands it stands too
+  const out = wayOut(b, c, here, line, g, me);
+  if (out) { b.round = 0; if (out.brake) a = Math.min(a, -out.brake); if (out.side || out.brake) to = at(b.off + out.side * 4 * M, 4); quick = 4.5; }
   drift(b, to, quick, b.v, dt);
   // At the limit in a corner there is nothing left to brake with. When it must slow down, it gives up some of the turn for that and runs a little wide.
   b.yields = (b.yields || 0) + ((near && a < -0.35 * g ? 1 : 0) - (b.yields || 0)) * Math.min(1, dt / 0.12);

@@ -7,7 +7,7 @@ const G = 99.6, M = 10.17, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wra
 
 /**
  * pace: share of the speed the tires allow. late: s after GO. wander: m beside the line. twitch: radians the angle swings on top. grippy: does not slide.
- * brakes: [every so many s, g, for so many s]: unforeseen braking. spins: every so many s it spins to a stop and stands for 2 s.
+ * brakes: [every so many s, g, for so many s]: unforeseen braking. spins: every so many s it spins to a stop, stands for 2 s and drives on along the road.
  */
 export function createStandIn(sim, { pace = 0.9, late = 0.4, launch = 0.95, wander = 0.6, twitch = 0.04, grippy = false, brakes = null, spins = 0, random = Math.random } = {}) {
   const c = sim.state, T = sim.track, line = driveLine(T), shim = { get P() { return sim.params; }, get G() { return sim.state; }, save: sim.save, as48: false, CARS: { [c.car.id]: c.car }, V4P: { cache: {}, dragOn: false }, env: { now: () => 0 } };
@@ -29,7 +29,7 @@ export function createStandIn(sim, { pace = 0.9, late = 0.4, launch = 0.95, wand
         const across = steer(line, b, b), f = pace * (1 + 0.03 * Math.sin(t * 0.6 + phase[2])), n = speedAt(line, plan, b.s + b.v * 0.12), set = clamp((b.v - 70) / 90, 0, 1) * (grippy ? 0 : 1), soon = lineAt(line, b.s + b.v * 0.1).angle;
         want = { along: Math.min(n.a * f * f + (n.v * f - b.v) / 0.45, b.straight * launch), across, beta: soon * set + twitch * Math.sin(t * 5 + phase[1]) * set, betaV: (soon - b.p.angle) / 0.1 * set };
         if (t < until) want.along = -brakes[1] * G;
-        if (down > 0) { down -= dt; want = { along: -0.7 * G, across: across * 0.3, beta: Math.sign(b.beta || 1) * 2.2, betaV: 0 }; }
+        if (down > 0) { if ((down -= dt) <= 0) b.a = Math.atan2(b.p.ty, b.p.tx); want = { along: -0.7 * G, across: across * 0.3, beta: Math.sign(b.beta || 1) * 2.2, betaV: 0 }; }
       }
       moveDriftCar(shim, b, here, want, dt);
       Object.assign(c, { x: b.x, y: b.y, a: b.a, vx: b.vx, vy: b.vy, av: b.av, sp: b.v, slip: Math.abs(b.beta) * 57.3, on: b.on });
