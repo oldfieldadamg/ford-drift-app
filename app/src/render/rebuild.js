@@ -58,12 +58,25 @@ void main() {
  float share = mix(clamp(all2 * mix(0.1, 0.16, smoothstep(2.0, 30.0, speed)), 0.015, 1.0), 0.5, smoothstep(0.02, 0.35, airy)); // smoke has a way of its own, which nobody knows here: it is soft, so it may be drawn mostly from the picture of now
  gl_FragColor = vec4(max(join(mix(mix(sum / all1, sharp / all2, trust), fits, trust * (1.0 - share))), 0.0), car);
 }`;
+const SHUT_IN = `uniform highp sampler2D deep; uniform mat4 back; uniform vec3 eye; uniform vec2 low; uniform float reach; varying vec2 at;
+vec3 spot(vec2 uv) { vec4 p = back * vec4(uv * 2.0 - 1.0, textureLod(deep, uv, 0.0).r * 2.0 - 1.0, 1.0); return p.xyz / p.w; }
+void main() {
+ float z = textureLod(deep, at, 0.0).r; if (z >= 0.99999) { gl_FragColor = vec4(1.0, 1.0, 0.0, 1.0); return; }
+ vec3 p = spot(at); vec2 t = 1.0 / low; vec3 r = spot(at + vec2(t.x, 0.0)) - p, l = p - spot(at - vec2(t.x, 0.0)), u = spot(at + vec2(0.0, t.y)) - p, d = p - spot(at - vec2(0.0, t.y));
+ vec3 n = normalize(cross(dot(r, r) < dot(l, l) ? r : l, dot(u, u) < dot(d, d) ? u : d)); float far = length(p - eye); if (dot(n, eye - p) < 0.0) n = -n;
+ float wide = min(reach / far, 0.16), turn = 6.283 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))), sum = 0.0;
+ for (int i = 0; i < 10; i++) { float k = (float(i) + 0.5) / 10.0, a = turn + float(i) * 2.39996; vec2 q = at + vec2(cos(a) * low.y / low.x, sin(a)) * wide * sqrt(k); vec3 v = spot(q) - p; float vv = dot(v, v), f = max(1.0 - vv / 1100.0, 0.0); sum += f * max(dot(v, n) - 0.35 - far * 0.0016, 0.0) / (sqrt(vv) + 0.6); }
+ gl_FragColor = vec4(mix(clamp(1.0 - sum * 0.2, 0.0, 1.0), 1.0, smoothstep(700.0, 1800.0, far)), min(far / 3000.0, 1.0), 0.0, 1.0);
+}`;
+const SOFTEN = `uniform sampler2D now; uniform vec2 step1; varying vec2 at;
+void main() { vec4 c = texture2D(now, at); float sum = 0.0, all1 = 0.0; for (int y = -2; y < 2; y++) for (int x = -2; x < 2; x++) { vec4 s = texture2D(now, at + (vec2(x, y) + 0.5) * step1); float w = exp(-abs(s.g - c.g) * 3000.0 * 0.12) + 1e-3; sum += s.r * w; all1 += w; } gl_FragColor = vec4(sum / all1, c.g, 0.0, 1.0); }`;
 /** On to the screen, a little sharpened: never brighter or darker than what lies around. */
-const SHOW = `uniform sampler2D now; varying vec2 at;
+const SHOW = `uniform sampler2D now, shut; uniform float shutOn; varying vec2 at;
 void main() {
  ivec2 p = ivec2(gl_FragCoord.xy), last = textureSize(now, 0) - 1;
  vec3 c = texelFetch(now, p, 0).rgb, n = texelFetch(now, min(p + ivec2(0, 1), last), 0).rgb, s = texelFetch(now, max(p - ivec2(0, 1), ivec2(0)), 0).rgb, e = texelFetch(now, min(p + ivec2(1, 0), last), 0).rgb, w = texelFetch(now, max(p - ivec2(1, 0), ivec2(0)), 0).rgb;
  gl_FragColor = vec4(clamp(c + (c - (n + s + e + w) * 0.25) * 0.5, min(c, min(min(n, s), min(e, w))), max(c, max(max(n, s), max(e, w)))), 1.0);
+ if (shutOn > 0.0) { float a = mix(1.0, texture2D(shut, at).r, shutOn); gl_FragColor.rgb = mix(gl_FragColor.rgb * mix(vec3(0.93, 0.95, 1.0), vec3(1.0), a) * pow(a, 0.8), gl_FragColor.rgb, a); }
 }`;
 
 /** gl: the WebGLRenderer. */
@@ -71,7 +84,7 @@ export function createRebuild(gl) {
   const list = make => Array.from({ length: MOVERS }, make), matrix = () => new Matrix4(), corner = () => new Vector3();
   const pass = (fragmentShader, uniforms) => new ShaderMaterial({ vertexShader: VERTEX, fragmentShader, uniforms, depthTest: false, depthWrite: false, toneMapped: false, blending: NoBlending });
   const u = { now: { value: null }, then: { value: null }, deep: { value: null }, low: { value: new Vector2() }, high: { value: new Vector2() }, moved: { value: new Vector2() }, fresh: { value: 1 }, going: { value: 0 }, flow: { value: new Matrix4() }, toCar: { value: list(matrix) }, carWas: { value: list(matrix) }, from: { value: list(corner) }, upTo: { value: list(corner) }, movers: { value: 0 } };
-  const gather = pass(GATHER, u), show = pass(SHOW, { now: { value: null } });
+  const gather = pass(GATHER, u), show = pass(SHOW, { now: { value: null }, shut: { value: null }, shutOn: { value: 0 } }), shutIn = pass(SHUT_IN, { deep: { value: null }, back: { value: new Matrix4() }, eye: { value: new Vector3() }, low: { value: new Vector2() }, reach: { value: 30 } }), soften = pass(SOFTEN, { now: { value: null }, step1: { value: new Vector2() } }); let dim1, dim2;
   const scene = new Scene(), flat = new OrthographicCamera(), quad = new Mesh(new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)));
   quad.frustumCulled = false; scene.add(quad);
   const seen = new Matrix4(), back = new Matrix4(), seenBefore = new Matrix4(), eye = new Vector3(), a = new Vector3(), b = new Vector3(), places = new WeakMap(); // places: where each car was
@@ -126,6 +139,12 @@ export function createRebuild(gl) {
       gl.autoClear = gl.shadowMap.autoUpdate = false;
       u.now.value = small.texture; u.deep.value = small.depthTexture; u.then.value = before.texture;
       run(gather, into);
+      const ao = +(globalThis.LAB?.ao ?? 0); show.uniforms.shutOn.value = ao;
+      if (ao) {
+        const w = Math.round(small.width / 1), h = Math.round(small.height / 1); dim1 ||= new WebGLRenderTarget(w, h, { type: HalfFloatType, depthBuffer: false }); dim2 ||= dim1.clone(); dim1.setSize(w, h); dim2.setSize(w, h);
+        shutIn.uniforms.deep.value = small.depthTexture; shutIn.uniforms.back.value.copy(back); shutIn.uniforms.eye.value.copy(camera.position); shutIn.uniforms.low.value.set(small.width, small.height); shutIn.uniforms.reach.value = 24 * camera.projectionMatrix.elements[5] / 2;
+        run(shutIn, dim1); soften.uniforms.now.value = dim1.texture; soften.uniforms.step1.value.set(1 / w, 1 / h); run(soften, dim2); show.uniforms.shut.value = dim2.texture;
+      }
       show.uniforms.now.value = into.texture;
       run(show, null);
       gl.autoClear = clear; gl.shadowMap.autoUpdate = shadows;

@@ -2,6 +2,7 @@
 import { Color, DoubleSide, MeshPhysicalMaterial, MeshStandardMaterial, Vector3, Vector4, ShaderChunk } from 'three';
 import { COUNT, FIRST, JOBS, lampLevels } from '../core/lamp-jobs.js';
 import { AIR, AIR_FOG, AIR_HEAD } from '../world/air.js';
+import { LAB, LAB_HEAD } from '../world/lab.js';
 import { CANOPY, CANOPY_WIDE, CAR_SUN, throughCanopy } from '../world/canopy.js';
 import { createGrime } from './grime.js';
 import { tyreMaterial } from './tyre.js';
@@ -55,6 +56,7 @@ const GLARE = 'uniform float glare, uCarSun, uIndoors;'; // glare: how bright th
 const SHUT = '#include <common>\nattribute float shut; varying vec2 vShut;', SHUT_AT = '#include <begin_vertex>\nvShut = vec2(floor(shut / 8.0) / 31.0, mod(shut, 8.0) / 7.0);';
 const CLOSED = '#include <common>\nvarying vec2 vShut;';
 const CLOSE = `#include <aomap_fragment>
+if (uPostOn > 0.0 && uIndoors < 0.5) reflectedLight.directDiffuse += postLight(cameraPosition + inverseTransformDirection(-normalize(vViewPosition), viewMatrix) * length(vViewPosition), inverseTransformDirection(normal, viewMatrix), inverseTransformDirection(normalize(vViewPosition), viewMatrix), material.diffuseColor, 0.25);
 {
   float side = dot(normalize(vNormal), normalize(vViewPosition)); // which side is seen; at the edge of a round shape both are nearly the front
   float open = clamp(1.06 - 1.1 * mix(vShut.y, vShut.x, smoothstep(-0.4, -0.15, side)), 0.0, 1.0);
@@ -122,7 +124,7 @@ export function carMaterials(env, dirty = false) {
   const lit = (Type, options, name, change) => {
     const m = new Type({ ...shared, ...options });
     if (grime) m.defines = { ...m.defines, DIRTY: '' };
-    m.onBeforeCompile = shader => { shader.vertexShader = shader.vertexShader.replace('#include <shadowmap_vertex>', SUNLIT).replace('#include <common>', SHUT).replace('#include <begin_vertex>', SHUT_AT); shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', SEEN).replace('#include <lights_fragment_maps>', LACQUER).replace('#include <common>', `${CLOSED}\n${GLARE}`).replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>${PASSING_HEAD}`).replace('#include <aomap_fragment>', CLOSE).replace('void main() {', `${AIR_HEAD}void main() {`).replace('#include <fog_fragment>', AIR_FOG); Object.assign(shader.uniforms, AIR, { glare, uIndoors, uCarSun: CAR_SUN, uCanopy: CANOPY.uCanopy, uShaded: CANOPY.uShaded, uSunWay: CANOPY.uSunWay }); throughCanopy(shader, ShaderChunk.lights_fragment_begin, 'max(uCarSun, uIndoors)'); change?.(shader); if (grime) grime.into(shader); };
+    m.onBeforeCompile = shader => { shader.vertexShader = shader.vertexShader.replace('#include <shadowmap_vertex>', SUNLIT).replace('#include <common>', SHUT).replace('#include <begin_vertex>', SHUT_AT); shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', SEEN).replace('#include <lights_fragment_maps>', LACQUER).replace('#include <common>', `${CLOSED}\n${GLARE}`).replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>${PASSING_HEAD}`).replace('#include <aomap_fragment>', CLOSE).replace('void main() {', `${AIR_HEAD}${LAB_HEAD}void main() {`).replace('#include <fog_fragment>', AIR_FOG); Object.assign(shader.uniforms, AIR, LAB, { glare, uIndoors, uCarSun: CAR_SUN, uCanopy: CANOPY.uCanopy, uShaded: CANOPY.uShaded, uSunWay: CANOPY.uSunWay }); throughCanopy(shader, ShaderChunk.lights_fragment_begin, '(uIndoors > 0.5 ? 1.0 : uCarSun * scenerySun(cameraPosition + inverseTransformDirection(-normalize(vViewPosition), viewMatrix) * length(vViewPosition), inverseTransformDirection(normal, viewMatrix)))'); change?.(shader); if (grime) grime.into(shader); };
     m.customProgramCacheKey = () => named(name);
     return m;
   };

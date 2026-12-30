@@ -234,6 +234,7 @@ export function createRenderer(canvas) {
       picture.early?.(gl, camera, Math.round(gl.domElement.width * size), Math.round(gl.domElement.height * size));
       if (inside?.mirror && before) reflect(inside.mirror, inside.thin);
       before = true;
+      const punch = +(globalThis.LAB?.punch ?? 0); sun.intensity = Math.PI * 0.8 * (1 + 0.32 * punch); around.intensity = Math.PI * 0.6 * (1 - 0.34 * punch);
       dome.position.copy(camera.position);
       const texel = SHADOW * 2 / 1024; // whole texels, so the shadow edge does not crawl
       sun.target.position.set(...focus.map(v => Math.round(v / texel) * texel));

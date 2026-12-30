@@ -140,6 +140,12 @@ export function createLand(chunks, materials, mountain, small) {
       for (const b of blocks) { const { center: c, radius: r } = b.sphere; if (!b.trees && !b.name.startsWith(ROUGH) && !b.name.startsWith(DISTANT) && !b.name.startsWith(HORIZON) && !b.name.startsWith(FAR_TREES) && !b.name.startsWith(SMALL) && c.x + r > x && c.x - r < x + wide && c.z + r > y && c.z - r < y + wide) plan.add(b); }
       return plan;
     },
+    casting(material, x, y, wide) {
+      this.cast ||= new Pieces(geometry, material, blocks.length, 0);
+      this.cast._multiDrawCount = 0;
+      for (const b of blocks) { const { center: c, radius: r } = b.sphere; if (!b.trees && !b.name.startsWith(ROUGH) && !b.name.startsWith(DISTANT) && !b.name.startsWith(HORIZON) && !b.name.startsWith(FAR_TREES) && b.name !== FAR && c.x + r > x - wide && c.x - r < x + wide && c.z + r > y - wide && c.z - r < y + wide) this.cast.add(b); }
+      return this.cast;
+    },
     /** Height of the ground as it is drawn at a place of the map, or nothing if there is none near y. Where things lie on top of each other, such as paint on the road, the highest counts. */
     under(x, z, y, down = 2.6, up = 1.4) {
       const a = Math.floor(x / CELL), c = Math.floor(z / CELL), at = a * 1e6 + c;
