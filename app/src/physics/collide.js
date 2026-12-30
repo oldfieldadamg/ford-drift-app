@@ -4,6 +4,8 @@ import { engBurst, shakeView, toast } from './events.js';
 import { v28PropsStep } from './props.js';
 import { v34Rec } from './rollover.js';
 import { grinds } from './scrape.js';
+import { givesWay } from './smash.js';
+import { hang } from './standing.js';
 import { trackQuery } from './track.js';
 import { clamp } from './util.js';
 
@@ -11,10 +13,12 @@ export function v27ColFinish(sim,T,R){
  if(!R)return;const concrete=new Set(R.concrete),hw=T.width/2,L=[],C=150,G=new Map(),onRoad=(x,z,r)=>!T.survey&&trackQuery(sim,T,x,z).d<hw+r; // walls of a measured track stand where they are, also between two parts of the road
  const add=(o,r)=>{const i0=Math.floor((o.x-r)/C),i1=Math.floor((o.x+r)/C),j0=Math.floor((o.z-r)/C),j1=Math.floor((o.z+r)/C);
   for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const k=i+','+j;let a=G.get(k);if(!a){a=[];G.set(k,a);}a.push(o);}};
- for(const [n,b] of R.b.entries()){const [x,z,hx,hz,ry]=b;if(hx>600||hz>600)continue;const o={t:1,x,z,hx,hz,c:Math.cos(ry),s:Math.sin(ry),concrete:concrete.has(n)},r=Math.hypot(hx,hz);
-  if(Math.min(hx,hz)<60&&onRoad(x,z,sim.as48?2:-2))continue;L.push(o);add(o,r);} // rails in tight hairpins are straight, so their middle is right at the edge of the road: v4.8 let cars through
- for(const c of R.c){const [x,z,r]=c;if(onRoad(x,z,2))continue;const o={t:0,x,z,r};L.push(o);add(o,r);}
- for(const [x,z,r] of R.trunks||[]){const o={t:0,x,z,r,tree:true};L.push(o);add(o,r);} // trees beside mountain roads
+ const row=hang(sim,T,R,L,add);
+ for(const [n,b] of R.b.entries()){const [x,z,hx,hz,ry]=b;if(row.slices(n,b,concrete.has(n))||hx>600||hz>600)continue;const o={t:1,x,z,hx,hz,c:Math.cos(ry),s:Math.sin(ry),concrete:concrete.has(n)},r=Math.hypot(hx,hz);
+  if(Math.min(hx,hz)<60&&onRoad(x,z,sim.as48?2:-2))continue;L.push(o);add(o,r);row.box(n,o);} // rails in tight hairpins are straight, so their middle is right at the edge of the road: v4.8 let cars through
+ for(const [n,c] of R.c.entries()){const [x,z,r]=c;if(onRoad(x,z,2))continue;const o={t:0,x,z,r};L.push(o);add(o,r);row.round(n,o);}
+ for(const [n,[x,z,r]] of (R.trunks||[]).entries()){const o={t:0,x,z,r,tree:true};L.push(o);add(o,r);row.trunk(n,o);} // trees beside mountain roads
+ row.rest();
  T.colL=L;T.colG=G;T.colC=C;
 }
 export function v27Contact(o,px,py,r){ // -> [nx,ny,pen] pushing the point out of the collider, or null
@@ -46,7 +50,7 @@ export function v27Static(o,T,player,as48){
  if(!T.colG)return 0;let worst=0;const C=T.colC;
  for(const [px,py,r,rx,ry] of v27Circles(o)){
   const a=T.colG.get(Math.floor(px/C)+','+Math.floor(py/C));if(!a)continue;
-  for(const k of a){const h=v27Contact(k,px,py,r);if(!h)continue;
+  for(const k of a){if(k.loose?.gone)continue;const h=v27Contact(k,px,py,r);if(!h||k.loose&&givesWay(T,k.loose,o,h,rx,ry,(o.P||{}).mass||T.mass||1900))continue;
    o.x+=h[0]*h[2];o.y+=h[1]*h[2];worst=Math.max(worst,v27Impulse(o,h[0],h[1],rx,ry,0.3,player,as48,k.concrete&&player&&!as48?r:0));}
  }
  return worst;

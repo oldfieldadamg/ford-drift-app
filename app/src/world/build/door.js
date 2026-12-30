@@ -8,6 +8,7 @@ export const openMountain = made => { hills = made; };
 export const openSurveyed = made => { ground = made; };
 
 export const buildPark = X => look.buildPark(X), parkGrass = park => look.parkGrass(park);
+export const createStreams = streams => (streams ? look.createStreams(streams) : { meshes: [], light() {}, update() {}, dispose() {} });
 export const parkLook = (park, x, z, high, flat) => look.parkLook(park, x, z, high, flat);
 export const v30Ground = X => hills.v30Ground(X), v30Env = X => hills.v30Env(X), v30Post = X => hills.v30Post(X);
 export const buildMeasured = X => ground.buildMeasured(X), buildProvingGround = X => ground.buildProvingGround(X), buildRiver = X => ground.buildRiver(X), buildRockTrail = X => ground.buildRockTrail(X);

@@ -18,7 +18,7 @@ export const DRIVES = ['lap', 'race', 'slide', 'tandem', 'thumb', 'wild', 'strip
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const CARS = ['mustang', ...Object.keys(data.cars)], DRAWN = Object.fromEntries(Object.entries(live.tracks.tracks).map(([id, t]) => [id, t.spec])); // DRAWN: from the Track Builder
 const files = { ...data, colliders: { ...data.colliders, ...Object.fromEntries(Object.entries(DRAWN).map(([id, spec]) => [id, buildOwn(id, spec, true).colliders])) } };
-const ENDLESS = ['endlessdunes', 'endlesstrail'], TRACKS = [...Object.keys(files.colliders), ...ENDLESS], OFFROAD = ['offroad', 'dirttest', 'proving', 'rocktrail', 'river', 'park', 'owndirt', ...ENDLESS];
+const ENDLESS = ['endlessdunes', 'endlesstrail', 'endlessrockies'], TRACKS = [...Object.keys(files.colliders), ...ENDLESS], OFFROAD = ['offroad', 'dirttest', 'proving', 'rocktrail', 'river', 'park', 'owndirt', ...ENDLESS];
 
 const PADS = ['skid', 'motorlandsp'], MODES = { lap: 'ta', race: 'race', slide: 'drift', tandem: 'tandem', strip: 'drag' };
 export function listRuns({ drives = DRIVES, only = [] } = {}) {
@@ -191,7 +191,7 @@ export function runOne(run, { seed = 1, long = 1, onStep } = {}) {
       if (low < -9) { under += DT; if (under > 0.1) say('under the ground', `${low.toFixed(1)} units at ${(now * 0.22).toFixed(0)} mph, ${x.toFixed(0)}, ${y.toFixed(0)}`); } else under = 0;
       const less = Math.max(1, 1 / (sim.save.opts.airG || 1)); // with half the gravity a jump goes twice as high and takes twice as long
       if (!c.air) left = null; else left ||= { z: c.z, vz: c.vz, t, pace: now }; // where it took off
-      const G = jumpG(sim), thrown = left && left.vz < 0.6 * left.pace && c.z < left.z + left.vz ** 2 / 2 / G + 20 && c.vz < left.vz - G * (t - left.t) + 20; // off a real hill beside the road, and falling as it should
+      const G = jumpG(sim), thrown = left && left.vz < 0.75 * left.pace && c.z < left.z + left.vz ** 2 / 2 / G + 20 && c.vz < left.vz - G * (t - left.t) + 20; // off a real hill beside the road, up to 49 degrees steep, and falling as it should: fences do not hold cars back any more
       if (c.z - g > 160 * less && !thrown) say('too high', `${(c.z - g).toFixed(0)} units up`);
       if (c.airT > 4 * less && c.air && !thrown) say('floats', `${c.airT.toFixed(1)} s in the air`);
       if (!c.ro && !c.crawl && (Math.abs(c.gp) > 1.25 || Math.abs(c.gr) > 1.25)) say('stands on end', `nose ${c.gp.toFixed(2)}, side ${c.gr.toFixed(2)}`);

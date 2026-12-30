@@ -5,6 +5,7 @@ import { createGaps, hasGroves, plantGroves } from './groves.js';
 import { trackQuery } from '../../physics/track.js';
 import { clamp, mulberry } from '../../physics/util.js';
 import { THEMES } from '../themes.js';
+import { keepPeople } from './capture.js';
 import { FAR, FAR_TREES, SMALL, TREES, createChunks } from './chunks.js';
 import { addTrackDetail } from './detail.js';
 import { buildDirtPad } from './dirt-pad.js';
@@ -31,11 +32,13 @@ import { addUrban } from './urban.js';
  *   arch     12-number vertices of the banner over the start
  *   shapes   { [shape key]: { vertices, texture } }, objects: [{ kind, x, y, yaw, turn, parts: [shape key], hx, hz, h }] the car can knock over
  *   solid    { b, c, concrete }, cones, walls, trunks: what the car can hit, in the collider file's form
+ *   loose    what can come loose of all that, see physics/standing.js
  *   boards   [{ text: [title, line below], corners, normal }], only on the proving ground and the rock trail
  *   trees    [{ x, y, z, kind, tall, turn, tint, bush }], only in the park and with woods, see render/trees.js
  *   grove    what grows there, from regions.js, only at real circuits
  *   grown    which files the trees are from, see core/growth.js. free: (x, z, room) => nothing stands there, only with groves
  *   camp     what moves at the park's base camp, see render/camp-life.js
+ *   streams  creeks and waterfalls of the park's mountains, see render/streams.js
  *   parked   trucks that stand around, see render/parked.js
  *   pits     [x, y, yaw, side of the road] of the pit building, for tools/venues.mjs
  *   city     which of the solid things are the city's that `country` leaves out, woods: [[x, y, r]] the trees it brings; both for tools/venues.mjs
@@ -59,21 +62,21 @@ export function buildWorld({ key, track: T, pad, zones = false, woods = false, g
  const METAL=10,layer=TG?m=>m===METAL?SMALL:'':undefined;
  const gaps=groves&&hasGroves(T.theme)&&createGaps();
  const flush=()=>{gaps&&gaps.note(main.a);chunks.add(main.a,lift,layer);main.a.length=0;};
- const flushWide=layer=>{chunks.add(main.a,null,layer);main.a.length=0;};
+ const flushWide=(layer,snap)=>{chunks.add(main.a,null,layer,snap);main.a.length=0;};
  // each forest tree twice: as it is, and with few triangles for when it is far away
  const flushTrees=()=>{chunks.add(main.a,null,()=>TREES);chunks.add(mLow.a,null,()=>FAR_TREES);main.a.length=mLow.a.length=0;};
  const X={chunks,dressed,look,grove:place&&countryside.GROVES[place],T,TG,E,sim,pad,zones,rec,main,mFR,mDH,mArch,mGLH,mLow,rnd,at,yawOf,facing,onRoad,farFromTrack,clearRect,hw,n,areaK,mk,dirt,asp,block,flushWide,flushTrees,
-  gs:null,crowd:[],cap:[],shapes:new Map(),cones:[],walls:[],trunks:[],people:[],woods,trees:[],groves:gaps&&groves,planted:[]};
+  gs:null,crowd:[],cap:[],loose:[],shapes:new Map(),cones:[],walls:[],trunks:[],people:[],woods,trees:[],groves:gaps&&groves,planted:[]};
  X.person=createPeople(X);
  const solids=()=>({b:rec.b.slice(),c:rec.c.slice(),...(rec.concrete.length&&{concrete:rec.concrete})});
- const done=(solid=solids())=>({chunks:chunks.done(),arch:mArch.a,shapes:Object.fromEntries(X.shapes),objects:X.cap,solid,cones:X.cones,walls:X.walls,trunks:X.trunks,crowd:X.crowd,people:X.people,pits:X.pits,city:X.city,woods:X.woods,...(woods&&{trees:X.trees,grown:'woods',floor:X.floor}),...(gaps&&{trees:X.trees,grown:groves,grove:X.grove,free:X.free||gaps.free})});
+ const done=(solid=solids())=>({loose:keepPeople(X.loose,rec.b,X.people),chunks:chunks.done(),arch:mArch.a,shapes:Object.fromEntries(X.shapes),objects:X.cap,solid,cones:X.cones,walls:X.walls,trunks:X.trunks,crowd:X.crowd,people:X.people,pits:X.pits,city:X.city,woods:X.woods,...(woods&&{trees:X.trees,grown:'woods',floor:X.floor}),...(gaps&&{trees:X.trees,grown:groves,grove:X.grove,free:X.free||gaps.free})});
  if(T.circuit){countryside.buildCircuit(X);return done();}
  if(T.survey){ // a measured track has its own ground and its own things on it
   buildMeasured(X);flushWide();
   paintVenue(X);if(zones)v26Scene(X);wallVenue(X);chunks.add(main.a,lift,m=>m===METAL?SMALL:'');main.a.length=0;
   if(T.course){ // the proving ground, the rock trail and the park: things on uneven ground, then what stands in the plain
    X.flat=new MeshB();X.small=new MeshB();(T.park?buildPark:T.rocks?buildRockTrail:T.water?.river?buildRiver:buildProvingGround)(X);flush();chunks.add(X.flat.a,null);chunks.add(X.small.a,null,()=>SMALL);buildNature(X);flush();if(gaps)plantGroves(X,gaps);
-   return {...done(),boards:X.boards,trees:X.trees,camp:X.camp,parked:X.parked};
+   return {...done(),boards:X.boards,trees:X.trees,camp:X.camp,parked:X.parked,streams:X.streams};
   }
   const taken=placesVenue(X);flushWide();
   plantVenue(X,taken);flushWide();

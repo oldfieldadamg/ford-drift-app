@@ -8,7 +8,9 @@ import zlib from 'node:zlib';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { Worker, isMainThread, workerData } from 'node:worker_threads';
+import { isLamps } from '../app/src/core/lamp-jobs.js';
 import { readPart } from '../app/src/core/model.js';
+import { addLamps } from './lamps.mjs';
 import { rayTree } from './ray-tree.mjs';
 
 const RAYS = 128, REACH = 20, OFF = 0.04, GLASS = 4; // directions; how far something still takes light away, in game units (9 cm each); how far in front of the surface a ray starts
@@ -71,6 +73,7 @@ function lightOn(part, tree, ground) {
 
 const read = (folder, id) => {
   const meta = JSON.parse(fs.readFileSync(at(`${folder}/${id}.json`), 'utf8')), raw = zlib.gunzipSync(fs.readFileSync(at(`${folder}/${id}.bin`)));
+  meta.parts = meta.parts.filter(p => !isLamps(p.name)); // what shines has no shade
   return { meta, buffer: raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length) };
 };
 /** The light on each part of a car, in their order. */
@@ -87,7 +90,7 @@ function cabin(id) {
   console.log(`${id}, cabin: ${bytes.length} points`);
 }
 
-function shade({ id, onlyCabin }) {
+async function shade({ id, onlyCabin }) {
   if (fs.existsSync(at(`cabins/${id}.json`))) cabin(id);
   if (onlyCabin) return;
   const model = read('models', id), all = lightOf(model), bytes = Buffer.concat(all), file = at(`models-shade/${id}.shade`);
@@ -101,6 +104,7 @@ function shade({ id, onlyCabin }) {
   small.meta.parts.forEach((p, i) => { p.shade = end; end += light[i].length; });
   fs.writeFileSync(at(`models-small/${id}.bin`), zlib.gzipSync(packed, { level: 9 }));
   fs.writeFileSync(at(`models-small/${id}.json`), JSON.stringify(small.meta) + '\n');
+  await addLamps(id); // they stand behind the shade
 }
 
 if (isMainThread) {

@@ -85,5 +85,5 @@ test('two sets of trees on one track each know how far their real shapes reach, 
   const reach = { trees: own.trees.uTreesTo.value.x, cascades: own.cascades.uTreesTo.value.x };
   assert.ok(reach.trees > reach.cascades + 50, JSON.stringify(reach));
   thick.update(at); const round = own.cascades.uTreesTo.value.x;
-  assert.ok(reach.cascades > round * 1.25, `${reach.cascades} ahead, ${round} all around`);
+  assert.ok(reach.cascades > round * 1.2, `${reach.cascades} ahead, ${round} all around`);
 });

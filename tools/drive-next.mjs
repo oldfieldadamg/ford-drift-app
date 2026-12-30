@@ -122,9 +122,13 @@ async function garage() {
     const go = car => game.open({ car, track: 'skid', mode: 'drift', weather: { sky: 'clear', tod: 'day' } }).then(() => { game.pause(true); return game.look(0.1); });
     const pair = ['ford_gt_2017', 'cartoon_sports_car_orig'], first = [];
     for (const c of pair) first.push(await go(c));
-    let last;
-    for (let i = 0; i < 5; i++) for (const c of pair) last = await go(c);
-    return [first[1], last].map(m => `${m.geometries} geometries, ${m.textures} textures`);
+    let was = first[1], last;
+    for (let round = 0; round < 3; round++) { // the clouds come after the first picture and bring their few pictures along once
+      if (round) was = last;
+      for (let i = 0; i < 5; i++) for (const c of pair) last = await go(c);
+      if (last.geometries === was.geometries && last.textures === was.textures) break;
+    }
+    return [was, last].map(m => `${m.geometries} geometries, ${m.textures} textures`);
   });
   check('ten changes of car leave nothing behind', memory[0] === memory[1], memory.join(' then '));
   const shaders = await page.evaluate(async () => { // a phone takes a long time to make them, and the page stands still meanwhile
@@ -486,7 +490,7 @@ try {
     queue.push(['drag', undefined, 'drag', { dOpp: 'toyota_ae86_trueno' }]);
   }
   if (!named.length) queue.push(...MOUNTAINS.map(t => [t, 'toyota_ae86_trueno'])); // the heaviest car on the heaviest tracks
-  await Promise.all(Array.from({ length: 4 }, async () => { while (queue.length) { const run = queue.shift(); await drive(...run).catch(e => check(run.slice(0, 3).join(' '), false, e.message)); } }));
+  await Promise.all(Array.from({ length: +args.find(a => a.startsWith('--jobs='))?.slice(7) || 4 }, async () => { while (queue.length) { const run = queue.shift(); await drive(...run).catch(e => check(run.slice(0, 3).join(' '), false, e.message)); } }));
   check('the live database was never asked', !real.length, real[0] || 'no request');
 } finally {
   await browser.close();

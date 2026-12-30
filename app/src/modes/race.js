@@ -40,7 +40,7 @@ function speeds(sim,T,car,Pb,skill,top,sF=1){ // how fast an opponent may be at 
  const gS=Pb.grip*sF*v26Grip(sim,{},true,T.surf==='dirt');
  const loose=T.surf==='dirt'?dirtGrip(sim,car,Pb,gS)*V4P_G/V4PU:0; // on dirt the ground says how hard a tyre holds, sideways and in braking
  return lineSpeeds(T,{ // 0.94: so that Hard laps like a careful player
-  side:v=>(loose||latLimit(car,Pb,gS,v*V4PU)/V4PU)*k*0.94,brake:loose?Math.min(brk,loose*0.94):brk,top});
+  side:v=>(loose||latLimit(car,Pb,gS,v*V4PU)/V4PU)*k*0.94,still:loose?undefined:latLimit(car,Pb,gS,0)/V4PU*k*0.94,brake:loose?Math.min(brk,loose*0.94):brk,top});
 }
 export function v27Start(sim,c,T){
  v26Ensure(sim);const gm=v27GM(sim);

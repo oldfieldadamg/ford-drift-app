@@ -10,6 +10,7 @@ import { V4PU, V4P_CRR, V4P_G as G, V4P_RHO, v4pWd } from './drivetrain.js';
 import { downforceArea, latLimit } from './grip.js';
 import { squatPress, squatStep } from './squat.js';
 import { pressOf } from './survey.js';
+import { tightest } from './turning.js';
 import { V41, v42SteerK, v45Lock } from './tyres.js';
 import { v46Align, v46Drive, v46Geo } from './tyres-sim.js';
 import { TURNS } from './tyre-kinds.js';
@@ -82,7 +83,7 @@ export function roadStep(sim, c, inp, vf, vl, gS, dt, X) {
   if (inp.brake > 0 && X.vx > 0.5 && Fd > 0 && !(inp.throttle > 0)) Fd = 0;
   const braking = inp.brake > 0 && vf > 5, want = braking ? full * K.pedal * inp.brake ** K.foot * Math.min(1, c.v4pB.E.bk) ** 2.5 : 0, bias = clamp((+P.bbias || 65) / 100, 0.4, 0.9);
   // The hand asks for a share of what the tyres can hold; the front wheels are turned until they have the slip for it.
-  const lock = v45Lock(sim), share = v42SteerK(sim, c), help = v46Align(sim), rear = (K.rear - K.loose * clamp(P.oversteer, 0, 1)) * (hand ? clamp(Math.sqrt(Math.max(P.hbGrip, 0.05)), 0.45, 1.4) : 1);
+  const tight = tightest(car, P, g), lock = Math.max(v45Lock(sim), Math.atan(g.L * tight)), share = v42SteerK(sim, c), help = v46Align(sim), rear = (K.rear - K.loose * clamp(P.oversteer, 0, 1)) * (hand ? clamp(Math.sqrt(Math.max(P.hbGrip, 0.05)), 0.45, 1.4) : 1);
   S.turn += (c.steer / share - S.turn) * (1 - Math.exp(-(inp.hands ? K.tilt : 1) * K.soft * P.yawResp * dt));
   const handbrake = hand ? 1.6 * mu.stop * m * G * g.a / g.L / 2 : 0, atY = [g.tw / 2, -g.tw / 2, g.tw / 2, -g.tw / 2], atX = [g.a, g.a, -g.b, -g.b];
   const spy = ch.firm.map(f => K.spy / f); // slip at which the tyres in front and behind hold best sideways: less for a harder tyre
@@ -93,7 +94,7 @@ export function roadStep(sim, c, inp, vf, vl, gS, dt, X) {
     const ct = Math.cos(th), st = Math.sin(th), bf = u * ct + w * st, bl = -u * st + w * ct, v = Math.hypot(bf, bl), q = v * v;
     // steering
     const most = ch.fit * mu.side * (G + lift * q / m), units = v / V4PU, rate = P.steerRate * share * clamp(units / 200, 0, 1) * (1 - 0.45 * clamp(units / P.maxSpeed, 0, 1)); // rad/s with full steering, as slow cars turn
-    const bend = Math.min(units > 1 ? rate / v : P.steerRate * share / 200 / V4PU, most * K.over / Math.max(q, 1)), ask = Math.min(K.over, bend * q / most) * Math.abs(S.turn), side = Math.sign(S.turn), slip = slipFor(ask) * spy[0];
+    const bend = Math.min(Math.max(tight, units > 1 ? rate / v : 0), most * K.over / Math.max(q, 1)), ask = Math.min(K.over, bend * q / most) * Math.abs(S.turn), side = Math.sign(S.turn), slip = slipFor(ask) * spy[0];
     const geo = Math.atan(g.L * bend * S.turn), calm = clamp((bf - 2) / 4, 0, 1), usual = geo - side * slipFor(ask) * spy[1] / rear; // how the front of the car moves in this bend when nothing slides
     const front = bf > 0.5 ? Math.atan2(bl + av * g.a, bf) : 0, back = bf > 0.5 ? Math.abs(Math.atan2(bl - av * g.b, bf)) / spy[1] : 0, catching = help * clamp((back - 0.9) / 0.6, 0, 1); // the help only steers against a slide: the rest of the time the hand holds the wheel
     S.trim += (clamp(front - usual, -K.trim, K.trim) * calm - S.trim) * Math.min(1, h / K.hands); // a driver turns the wheels further at once, until the front tyres have the slip he wants

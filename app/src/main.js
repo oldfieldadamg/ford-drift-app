@@ -98,7 +98,7 @@ async function start() {
   const thumbs = () => wantsTouch(sim.save.opts, window) && !controller.desk, tilting = () => touch.on && opts().steerMode === 'tilt';
   const newSim = (save, data) => createSim({ save, ...data, cars: cars.all, ghost: ghosts.load, onEvent: (type, d) => events[type]?.(d) });
   const trackLook = o => `${o.zones !== false} ${o.props !== false}`; // settings that change what is built
-  const light = env => rivals.setEnv(env);
+  const light = env => rivals.setEnv(env, stage.lamps);
   stage.onMirror = light;
 
   /** Loads a car and a track and starts a run. If anything fails, everything is still as it was. */
@@ -184,6 +184,7 @@ async function start() {
   const afterThis = () => trackAfter(run, sim.tracks.good, t => sim.garage.allowed(t) === 'yes');
   /** The menu, over the car where it stands. A run that is not over waits there. */
   function toMenu(page) {
+    robot?.stop();
     replay.close(); // a shared link can come in the middle of one
     bookends.close();
     paused = true;
@@ -277,6 +278,7 @@ async function start() {
       menu.busy = false;
     },
     resume() { tapped(); sim.back(); drive(); },
+    phoneTest: () => testPhone().catch(e => { console.error(e); ask({ title: 'The phone test could not start', detail: NOT_HERE, cancel: '' }); }),
     clearGhosts() { Object.assign(sim.save, { laps: {}, ownGhosts: 1 }); ghosts.clear(); unsaved = true; ask({ title: 'Ghosts and lap records deleted', cancel: '' }); },
     resetAll() { gone = true; file.reset({ seenVer: VERSION, from48: 1, custom: sim.save.custom }); history.replaceState(null, '', location.pathname + location.hash); location.reload(); },
   };
@@ -326,6 +328,17 @@ async function start() {
     if (drawn !== trackLook(sim.save.opts)) { open(run).catch(failed); return; }
     sim.start({ car: run.car, track: run.track, mode: run.mode === 'tandem' ? 'drift' : run.mode, practice: run.practice });
     begin();
+  }
+  let robot; // drives in place of the player: phone-test/
+  /** Its runs change nothing that is saved, and the page starts afresh afterwards. */
+  async function testPhone() {
+    const { phoneTest } = await import('./phone-test/index.js');
+    await phoneTest({
+      get sim() { return sim; }, get sharp() { return sharp; }, get info() { return renderer.info; }, canvas: screen, set camera(c) { camera = c; }, get robot() { return robot; }, set robot(r) { robot = r; },
+      quick: location.hash === '#test',
+      async open(want) { flush(); gone = free = true; if (thumbs()) goFull(window, sim.save.opts); await open({ practice: false, ...want }); }, redraw() { draw(1, 0, performance.now() / 1000); }, send: reporting.send,
+      leave() { location.replace(location.pathname + (location.hash === '#test' ? '#test' : '')); if (location.search === '') location.reload(); },
+    });
   }
   function setSharpness() { sharp = createSharpness(mostSharp(window.devicePixelRatio, sim.save.opts.res)); renderer.setRatio(sharp.ratio, sharp.most); }
 
@@ -386,6 +399,7 @@ async function start() {
     if (sim.mode === 'play') replay.step(sim, after);
   }
   const loop = createLoop(dt => {
+    if (robot) { advance(dt, robot.hands(sim)); return; }
     const now = touch.read(), staging = sim.state.dg && sim.state.dg.left == null && touch.oneBar;
     advance(dt, mergeInput(keys.read(), pad.read(), staging ? stagingInput(now) : now));
   });
@@ -448,6 +462,7 @@ async function start() {
     draw(loop.advance(seconds), Math.min(seconds, 0.05), now / 1000);
     if (!(sim.state.cd > 2)) renderer.setRatio(sharp.frame(seconds), sharp.most); // the first second is always slow
     rate.frame(seconds, sharp, renderer.info, !(sim.state.cd > 2));
+    robot?.frame(seconds);
     if (ended) { const d = ended; ended = undefined; results(d); return; }
     flush();
   }
@@ -475,6 +490,7 @@ async function start() {
   }
   requestAnimationFrame(frame);
   if (direct) return;
+  if (new URLSearchParams(location.search).has('phonetest')) { game.phoneTest(); return; }
   const news = file.data && sim.save.seenVer !== VERSION; // not for new players: everything is new to them
   sim.save.seenVer = VERSION;
   unsaved = true;

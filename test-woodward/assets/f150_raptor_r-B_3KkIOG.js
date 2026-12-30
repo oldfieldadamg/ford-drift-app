@@ -1,0 +1,1 @@
+var e=new URL(`f150_raptor_r-CSV-7vWw.bin`,import.meta.url).href;export{e as default};

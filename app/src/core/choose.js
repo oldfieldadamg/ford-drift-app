@@ -36,8 +36,8 @@ const MOUNTAIN = { haruna: 'haruna', irohadown: 'iroha', irohaup: 'iroha' };
 export const TRACKS = { ...BUILT_IN, ...PARK, ...ENDLESS, ...REAL, ...SURVEYED, ...TOUGE };
 
 const TREELESS = ['skid', 'depot', 'rocktrail'];
-/** Which files a track needs: { touge: mountain or undefined, survey: bool, surveyed: bool, what draws measured ground, growth: set of core/growth.js, also: a second one }. */
-export const filesFor = track => ({ also: (track in PARK || track === 'endlesstrail') && 'cascades', touge: MOUNTAIN[track], survey: track in SURVEYED || track in PARK || CIRCUITS.includes(track), surveyed: track in SURVEYED || track === 'proving' || ONLY_LOW.includes(track), growth: MOUNTAIN[track] || track in SURVEYED ? 'woods' : TREELESS.includes(track) ? undefined : REGION[track] || (DIRT.includes(track) ? 'trees' : 'michigan') });
+/** Which files a track needs: { scenery: set of core/venue-files.js, touge: mountain or undefined, survey: bool, surveyed: bool, what draws measured ground, growth: set of core/growth.js, also: more of them }. */
+export const filesFor = track => ({ ...(track === 'endlessrockies' && { scenery: 'rockies' }), also: track in PARK ? ['cascades', 'rockies'] : track === 'endlesstrail' ? ['cascades'] : [], touge: MOUNTAIN[track], survey: track in SURVEYED || track in PARK || CIRCUITS.includes(track), surveyed: track in SURVEYED || track === 'proving' || ONLY_LOW.includes(track), growth: track === 'endlessrockies' ? 'rockies' : MOUNTAIN[track] || track in SURVEYED ? 'woods' : TREELESS.includes(track) ? undefined : REGION[track] || (DIRT.includes(track) ? 'trees' : 'michigan') });
 
 /** The race types of the physics: tandem is Drift behind a lead car, ta drives against the clock. What the player picks from is in sides.js. */
 /** Which of them a track has. The first one is what it starts with. own: { id: sketch } of the tracks the player drew. */

@@ -1,10 +1,12 @@
 // Scenery stands where the live game put it. The collider files are recorded from the live game while it builds its scenery; those of measured tracks and real circuits come from tools/survey/ and tools/circuits/.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { looseOf } from '../src/core/join-solid.js';
 import { data } from './load.js';
 import { createSim } from '../src/physics/sim.js';
 import * as countryside from '../src/world/build/countryside.js';
 import { buildWorld } from '../src/world/build/scene.js';
+import pieces from '../data/venues/park.json' with { type: 'json' }; // trees leave room for the mine buildings
 
 const near = (a, b, what, by = 1e-6) => {
   const x = a.flat(), y = b.flat(), wrong = y.findIndex((v, i) => !(Math.abs(x[i] - v) < by));
@@ -14,7 +16,7 @@ const near = (a, b, what, by = 1e-6) => {
 const sim = createSim(data);
 const build = (key, more) => {
   sim.start({ car: 'f150_raptor_r', track: key, mode: key === 'drag' ? 'drag' : 'drift' });
-  return buildWorld({ key, track: sim.track, pad: sim.pad, zones: true, ...(sim.track.circuit && { dressed: {}, countryside }), ...more });
+  return buildWorld({ key, track: sim.track, pad: sim.pad, zones: true, ...(sim.track.circuit && { dressed: {}, countryside }), ...(key === 'park' && { dressed: pieces }), ...more });
 };
 
 for (const [key, want] of Object.entries(data.colliders)) test(`${key}: everything the car can hit is drawn at its place`, () => {
@@ -28,6 +30,7 @@ for (const [key, want] of Object.entries(data.colliders)) test(`${key}: everythi
   assert.deepEqual(world.objects.map(o => o.kind), want.props.map(p => p.kind));
   near(world.objects.map(o => [o.x, o.y, o.yaw]), want.props.map(p => [p.x, p.y, p.yaw]), 'objects');
   near(world.objects.map(o => [o.hx, o.hz, o.h]), want.props.map(p => [p.hx, p.hz, p.h]), 'sizes of objects', 0.01);
+  const inOrder = list => list.map(l => JSON.stringify(l)).sort(); assert.deepEqual(inOrder(world.loose), inOrder(looseOf(want)), 'what can come loose: run tools/loose.mjs');
   for (const o of world.objects) for (const p of o.parts) assert.ok(world.shapes[p].vertices.length);
 });
 

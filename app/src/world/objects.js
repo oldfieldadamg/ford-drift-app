@@ -88,16 +88,20 @@ export function createObjects(world, materials, height) {
   const clear = () => { for (const d of drawn) for (const [mesh, id] of d.parts) mesh.deleteInstance(id); drawn = []; };
   const make = (thing, i, stands) => {
     const model = stands ? stands.parts : [thing.t || 'cone'];
-    return { turn: stands?.turn || 0, shown: true, parts: model.map(k => { const mesh = meshes[shapes[k].texture]; return [mesh, mesh.addInstance(ids[k])]; }) };
+    return { turn: stands?.turn || 0, shown: true, model, parts: model.map(k => { const mesh = meshes[shapes[k].texture]; return [mesh, mesh.addInstance(ids[k])]; }) };
   };
   let run;
   return {
+    /** What is drawn of the thing with this number in state.props: [{ vertices as in mesh.js, texture }], turned by turn. For render/debris.js, once it is bent or in pieces. */
+    shapeOf(state, n) { const d = drawn[state.cones.length + n]; return { turn: d.turn, list: d.model.map(k => shapes[k]) }; },
+    lookOf: texture => materials[texture || 'shape'],
     meshes: Object.values(meshes),
     /** state: sim.state. */
     update(state) {
-      const { cones, props, x, y } = state, count = cones.length + props.length;
+      const { cones, props, x, y } = state; let own = props.length; while (own && props[own - 1].t === 'loose') own--; // those behind them are drawn by render/debris.js
+      const count = cones.length + own;
       if (run !== state || drawn.length !== count) {
-        const things = cones.concat(props);
+        const things = cones.concat(props.slice(0, own));
         clear();
         last = new Float64Array(count).fill(NaN);
         run = state;
@@ -105,7 +109,7 @@ export function createObjects(world, materials, height) {
         drawn = things.map((t, i) => make(t, i, t.t === 'cap' ? world.objects[caps++] : null));
       }
       for (let i = 0; i < count; i++) { // hundreds, in every picture: no garbage here
-        const t = i < cones.length ? cones[i] : props[i - cones.length], d = drawn[i], dx = t.x - x, dy = t.y - y, shown = dx * dx + dy * dy < FAR * FAR;
+        const t = i < cones.length ? cones[i] : props[i - cones.length], d = drawn[i], dx = t.x - x, dy = t.y - y, shown = dx * dx + dy * dy < FAR * FAR && !t.broken;
         if (shown !== d.shown) { d.shown = shown; for (const [mesh, id] of d.parts) mesh.setVisibleAt(id, shown); }
         const now = t.x + t.y * 7 + (t.tilt || 0) * 11 + (t.spin || 0) * 13 + (t.yb || 0) * 17 + (t.ry || 0) * 19;
         if (now === last[i]) continue;

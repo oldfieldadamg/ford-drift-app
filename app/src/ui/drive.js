@@ -8,6 +8,7 @@ import { DIFFS } from '../modes/race.js';
 import { isEndless } from '../physics/endless-door.js';
 import { PLACES } from '../physics/park-door.js';
 import { V4P_DIST } from '../physics/track-data.js';
+import { countOf } from '../physics/trip.js';
 import { v27GM } from '../physics/settings.js';
 import { V26_SKY, V26_TOD } from '../physics/weather.js';
 import { button, choice, el, search } from './dom.js';
@@ -21,7 +22,7 @@ const ABOUT = {
   practice: 'No clock and no opponents. Every lap is still timed, and pausing lets you finish when you are done.',
   slides: 'No clock and no opponents. Your drift score still counts: pause and finish when you are done.',
   alone: 'You, the course and the clock. Your best time comes back as a ghost.',
-  endless: 'New ground for as long as you drive, different in every run. It counts how far you get, your average speed, flips and, in the dunes, airtime.',
+  endless: 'Ground without an end. It counts how far you get, your average speed, flips and, in the dunes, airtime. In the Rockies you roam freely and find trails.',
   ta: 'Set the fastest laps you can. Your best run is kept per car and track, and comes back as a ghost.',
   race: 'First across the line after the final lap wins. Trading paint costs time.',
   drag: 'Two lanes, start lights and a timing slip. Hold BRAKE and GAS while the ambers count down, and let go of the brake on green.',
@@ -100,6 +101,14 @@ export function drivePage(game, redraw, view) {
   const option = (label, k, options, fallback) => choice({ label, key: `gm-${k}`, options, value: gm[k] ?? fallback, onchange: keep(k) });
   const change = to => { game.pick(tidy({ ...now, ...to }, own)); redraw(); }, modesHere = modesFor(now.track, own);
 
+  /** What is known of the mountains, and others in their place. */
+  function rockies() {
+    const { found, finished } = countOf(save.roam), start = button('NEW MOUNTAINS', { key: 'new-mountains', title: 'Other mountains, with other trails to find', onclick() {
+      if (found && start.textContent === 'NEW MOUNTAINS') { start.textContent = 'FORGET THESE?'; return; }
+      delete save.roam; game.changed(); redraw();
+    } });
+    return [el('p.note', {}, save.roam ? `${found} trail${found === 1 ? '' : 's'} found here, ${finished} finished. You start where you were last.` : 'Free roam: follow any trail, or none. Each one you drive goes on your map.'), save.roam && el('div.buttons', {}, start)].filter(Boolean);
+  }
   const strip = el('p.note', {}, 'This road is driven once, from start to finish.');
   const opponents = none => choice({ label: 'Opponents', key: 'gm-bots', options: [...(none ? [[0, 'None, against the clock']] : []), ...NUMBERS(7)], value: now.mode === 'ta' ? 0 : gm.bots, onchange: n => { if (n) gm.bots = n; change({ mode: n ? 'race' : 'ta' }); } });
   const lead = () => (modesHere.includes('tandem') ? choice({ label: 'Opponents', key: 'gm-lead', options: { drift: 'None', tandem: 'Lead car (tandem)' }, value: now.mode, onchange: mode => change({ mode }) }) : el('p.note', {}, 'No lead car on this track: it drifts closed circuits only.'));
@@ -114,7 +123,7 @@ export function drivePage(game, redraw, view) {
     roam: () => (now.track === 'park' ? [
       choice({ label: 'Start at', key: 'park-start', options: PLACES.map(p => [p.id, p.name]), value: save.parkStart || 'camp', onchange: v => { save.parkStart = v; game.changed(); redraw(); } }),
       el('p.note', {}, 'Trails and laps are timed by themselves. START ELSEWHERE in the pause menu takes you to another place.'),
-    ] : isEndless(now.track) ? [el('p.note', {}, 'There is no finish. Pause and finish when you have had enough; RESTART begins again on the same ground.')] : []),
+    ] : now.track === 'endlessrockies' ? rockies() : isEndless(now.track) ? [el('p.note', {}, 'There is no finish. Pause and finish when you have had enough; RESTART begins again on the same ground.')] : []),
     practice: () => [!cards[now.track].layouts && modesHere.includes('drift') && modesHere.includes('ta') && choice({ label: 'Tires and handling', key: 'handling', options: { ta: side === 'off' ? 'Grip' : 'Grip, as in a race', drift: 'Drift' }, value: now.mode === 'drift' ? 'drift' : 'ta', onchange: mode => change({ mode }) })],
     drift: () => [clock(), lead()],
     ta: () => [laps()],
