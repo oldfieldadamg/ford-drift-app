@@ -26,9 +26,9 @@ function drawGround(X, C) {
   const colour = {
     lot: (x, z) => [mix(old, worn, clamp(n(x, z, 520, 21) * 1.8 - 0.5, 0, 1) * 0.7).map(v => v * (0.94 + 0.12 * n(x, z, 70, 22))), ASPHALT],
     yard: (x, z) => [tint([0.4, 0.395, 0.38], 0.88 + 0.2 * n(x, z, 60, 23)), ASPHALT],
-    black: (x, z) => [tint([0.29, 0.29, 0.295], 0.84 + 0.3 * n(x, z, 80, 24)), ASPHALT],
+    black: (x, z) => [tint([0.385, 0.382, 0.375], 0.8 + 0.36 * n(x, z, 80, 24)), ASPHALT],
     slab: (x, z) => [tint([0.6, 0.575, 0.52], 0.84 + 0.2 * n(x, z, 45, 25)), CONCRETE],
-    pave: (x, z) => [mix([0.64, 0.5, 0.42], [0.58, 0.53, 0.47], clamp(n(x, z, 120, 26) * 1.6 - 0.3, 0, 1)).map(v => v * (0.9 + 0.16 * n(x, z, 34, 27))), CONCRETE],
+    pave: (x, z) => [mix([0.64, 0.5, 0.42], [0.58, 0.53, 0.47], clamp(n(x, z, 120, 26) * 1.6 - 0.3, 0, 1)).map(v => v * (0.9 + 0.16 * n(x, z, 34, 27))), ASPHALT],
     road: (x, z) => [tint([0.44, 0.44, 0.435], 0.92 + 0.14 * n(x, z, 160, 28)), ASPHALT],
     pad: (x, z) => [tint([0.3, 0.305, 0.31], 0.9 + 0.18 * n(x, z, 240, 29)), ASPHALT],
     curb: (x, z) => [tint([0.62, 0.61, 0.575], 0.86 + 0.2 * n(x, z, 50, 30)), CONCRETE],
@@ -137,7 +137,7 @@ function ramp(X, x, z, turn, long, high, art) {
 export function buildBurnYard(X, flush) {
   const { T, main, rec, person } = X, { core } = T.circuit, { origin: [ox, oz] } = core, C = unpack(T.circuit), P = (e, n) => [ox + e * M, oz - n * M], L = (e, n) => P(e + TRACED[0], n + TRACED[1]), rnd = mulberry(20190317); // L: as traced on the aerial picture, P: as on the map
   const near = new MeshB(), art = [], ground = (x, z) => { const y = C.y(x, z); return Number.isNaN(y) ? elevAt(T, x, z) + LIFT : y; };
-  X.lamps = []; X.ground = C; X.parked = []; X.art = { vertices: art, ground: { ...rubberSheet(C, core.black), outline: pairs(core.black), lap: T.pts.map(p => [p[0], p[1]]), rings: RINGS.map(([e, n, r, k]) => [...L(e, n), r, k]), cracks: CRACKS.map(([a, b, ...r]) => [L(...a), L(...b), ...r]), seams: SEAMS.map(([a, b, w]) => [L(...a), L(...b), w]) } };
+  X.lamps = []; X.ground = C; X.parked = []; X.art = { vertices: art, skyline: core.skyline, ground: { ...rubberSheet(C, core.black), outline: pairs(core.black), lap: T.pts.map(p => [p[0], p[1]]), rings: RINGS.map(([e, n, r, k]) => [...L(e, n), r, k]), cracks: CRACKS.map(([a, b, ...r]) => [L(...a), L(...b), ...r]), seams: SEAMS.map(([a, b, w]) => [L(...a), L(...b), w]) } };
   X.onGround = a => { for (let i = 0; i < a.length; i += 12) a[i + 1] += ground(a[i], a[i + 2]) - 0.3; };
   drawGround(X, C); flush(); drawMarks(X, C, L, pen(X, C)); flush();
 
@@ -159,7 +159,7 @@ export function buildBurnYard(X, flush) {
       F.block(-a + 0.2, a - 0.2, -w + 0.1, w - 0.1, 0.16, 0.2, [0.3, 0.22, 0.15]); F.face([[-a + 0.2, 0.1, 0.2], [a - 0.2, 0.1, 0.2], [a - 0.2, 0.1, H - 0.1], [-a + 0.2, 0.1, H - 0.1]], [0.16, 0.15, 0.14], PLAIN, [0, out, 0]); // a wall inside, a counter, shelves
       F.block(-1.6, 1.7, out * (w - 0.35), out * (w + 0.22), 1.0, 1.05, [0.42, 0.3, 0.18]); for (const u of [-0.9, 0.2, 1.1]) S.block(u, u + 0.18, out * 0.15, out * 0.32, 1.05, 1.3, [[0.6, 0.1, 0.08], [0.7, 0.68, 0.6], [0.1, 0.3, 0.45]][Math.round(u + 1)]);
       F.face([[-1.65, out * (w + 0.01), 2.02], [1.75, out * (w + 0.01), 2.02], [1.75, out * (w + 0.62), 2.34], [-1.65, out * (w + 0.62), 2.34]], [0.13, 0.135, 0.14], PLAIN, [0, -out * 0.45, -0.89]); F.face([[-1.65, out * (w + 0.01), 2.04], [1.75, out * (w + 0.01), 2.04], [1.75, out * (w + 0.62), 2.36], [-1.65, out * (w + 0.62), 2.36]], [0.16, 0.165, 0.17], PLAIN, [0, out * 0.45, 0.89]); for (const u of [-1.6, 1.7]) S.bar([u, out * (w + 0.6), 2.33], [u, out * w, 1.5], 0.025, STEEL, METAL, 4); // the shutter, propped open upward
-      for (const v of [-w + 0.05, w - 0.05]) rails(F, -a + 0.05, a - 0.05, v, H); for (const u of [-a + 0.05, a - 0.05]) rails(F, u, u, 0, H); for (const u of [-a + 0.05, a - 0.05]) for (const t of [0.55, 1.05]) F.bar([u, -w + 0.05, H + t], [u, w - 0.05, H + t], 0.042, [0.2, 0.2, 0.21], METAL, 4);
+      for (const v of [-w + 0.05, w - 0.05]) rails(F, -a + 0.05, a - 0.05, v, H); for (const u of [-a + 0.05, a - 0.05]) for (const t of [0.55, 1.05]) F.bar([u, -w + 0.05, H + t], [u, w - 0.05, H + t], 0.042, [0.2, 0.2, 0.21], METAL, 4);
       for (let k = 0; k < 4; k++) F.block(-4.6 + k * 2.35, -2.4 + k * 2.35, out * (w - 0.02), out * w, H + 0.12, H + 0.98, [0.82, 0.82, 0.8]); // white panels behind the railing
       F.block(-a, a, -w, w, H - 0.02, H + 0.02, [0.72, 0.72, 0.7]);
       // the stairs up to it at its west end, outside the gate
@@ -180,7 +180,7 @@ export function buildBurnYard(X, flush) {
   core.bleachers.forEach(([ax, az, bx, bz], i) => {
     const mid = [(ax + bx) / 2, (az + bz) / 2], y = ground(...mid) - 0.2, face = -Math.atan2(bz - az, bx - ax) + Math.PI / 2 * -1; // looks at the yard
     const { F, w, end } = bleachers(main, near, [bx, bz], [ax, az], y, 12.6, { sit: (p, h) => { if (rnd() < [0.13, 0.22, 0.2, 0.1][i] * (h < 3.4 ? 1.35 : 0.8)) { person(p[0], p[2], 0, face + (rnd() - 0.5) * 0.4, true); X.people.at(-1).y = p[1]; } },
-      banners: (G, half, v, h) => { const m = Math.max(1, Math.floor(half * 2 / 3)); for (let k = 0; k < m; k++) { const u0 = -half + 0.15 + k * (2 * half - 0.3) / m, u1 = u0 + (2 * half - 0.3) / m - 0.08, name = `ban${(k + i) % 4 + 1}`, n = G.N(0, -1, 0), c = [[u0, h + 0.15], [u1, h + 0.15], [u1, h + 0.95], [u0, h + 0.95]]; for (const e of [0, 1, 2, 0, 2, 3]) art.push(...G.P(c[e][0], v - 0.06, c[e][1]), ...n, 1, 1, 1, ...spot(name, e === 1 || e === 2 ? 1 : 0, e > 1 ? 1 : 0), 5); } } });
+      banners: (G, half, v, h) => { const m = Math.max(1, Math.floor(half * 2 / 3)); for (let k = 0; k < m; k++) { const u0 = -half + 0.15 + k * (2 * half - 0.3) / m, u1 = u0 + (2 * half - 0.3) / m - 0.08, name = `ban${(k + i) % 4 + 1}`, n = G.N(0, -1, 0), c = [[u0, h + 0.15], [u1, h + 0.15], [u1, h + 0.95], [u0, h + 0.95]]; for (const e of [0, 1, 2, 0, 2, 3]) art.push(...G.P(c[e][0], v - 0.06, c[e][1]), ...n, 1, 1, 1, ...spot(name, e === 1 || e === 2 ? 0 : 1, e > 1 ? 1 : 0), 5); } } });
     const p = F.P(0, end / 2, 0); rec.b.push([p[0], p[2], w * M, end / 2 * M, F.turn]);
   });
 
@@ -204,7 +204,7 @@ export function buildBurnYard(X, flush) {
 /** The ticket office across the road: white block walls, a roof of pale blue sheet, a canopy, windows for tickets. */
 function drawOffice(X, ground, p) {
   const { main, rec } = X, [a, b, , d] = p, mid = [(p[0][0] + p[2][0]) / 2, (p[0][1] + p[2][1]) / 2], turn = -Math.atan2(d[1] - a[1], d[0] - a[0]), l = Math.hypot(d[0] - a[0], d[1] - a[1]) / M / 2, w = Math.hypot(b[0] - a[0], b[1] - a[1]) / M / 2, y = Math.min(...p.map(q => ground(...q))) - 0.5, F = frame(main, ...mid, y, turn), H = 4.3, wall = [0.76, 0.74, 0.68], roof = [0.46, 0.58, 0.64];
-  F.block(-l, l, -w, w * 0.45, 0, H, wall, WALL); for (const [v0, v1, h0, h1, n] of [[-w - 0.5, -w * 0.28, H, H + 1.5, -1], [-w * 0.28, w * 0.45 + 0.5, H + 1.5, H, 1]]) F.face([[-l - 0.5, v0, h0], [l + 0.5, v0, h0], [l + 0.5, v1, h1], [-l - 0.5, v1, h1]], roof, 17, [0, n * 0.25, 0.97]); for (const s of [-1, 1]) F.face([[s * l, -w, H], [s * l, w * 0.45, H], [s * l, -w * 0.28, H + 1.45]], wall, WALL, [s, 0, 0]);
+  F.block(-l, l, -w, w * 0.45, 0, H, wall, WALL); for (const [v0, v1, h0, h1, n] of [[-w - 0.5, -w * 0.28, H, H + 1.5, -1], [-w * 0.28, w * 0.45 + 0.5, H + 1.5, H, 1]]) F.face([[-l - 0.5, v0, h0], [l + 0.5, v0, h0], [l + 0.5, v1, h1], [-l - 0.5, v1, h1]], roof, 17, [0, n * 0.25, 0.97]); for (const s of [-1, 1]) F.face([[s * l, -w, H], [s * l, w * 0.45, H], [s * l, -w * 0.28, H + 1.45], [s * l, -w * 0.28, H + 1.45]], wall, WALL, [s, 0, 0]);
   F.block(-l + 1, l - 1, w * 0.45, w, 3.0, 3.18, [0.8, 0.8, 0.78]); for (let u = -l + 1.4; u < l - 1; u += 4.2) { F.block(u - 0.09, u + 0.09, w - 0.35, w - 0.17, 0, 3, [0.7, 0.7, 0.68]); F.block(u + 1, u + 2.8, w * 0.45, w * 0.45 + 0.04, 1.1, 2.2, [0.12, 0.15, 0.17], METAL); F.block(u + 0.9, u + 2.9, w * 0.45, w * 0.45 + 0.3, 1.0, 1.08, [0.6, 0.6, 0.58]); }
   rec.b.push([...F.P(0, -w * 0.275, 0).filter((_, i) => i !== 1), l * M, w * 0.725 * M, turn]);
 }
@@ -225,7 +225,7 @@ function loose(X, L, core, rnd) {
   for (const [e, n, k] of [[13.9, 13.4, 4], [13.2, 7.4, 3], [12.9, 5.9, 4], [12.4, 1.2, 4], [12.2, -0.4, 3], [14.2, -4.9, 4], [14.6, -5.9, 2], [11.3, -13.6, 3], [9.0, -17.6, 4], [8.6, -19.1, 5], [7.0, -23.0, 3], [3.6, -35.0, 5], [5.0, -36.2, 4], [31.0, 9.2, 3], [44.0, 4.8, 3], [43.2, 3.2, 1], [15.0, 12.0, 1], [10.0, -21.2, 1], [6.6, -31.6, 1], [8.0, -36.6, 1], [28.2, -40.8, 3], [27.2, -43.4, 2]]) on(tyres, e, n, k, rnd);
   // the tractor tire, striped white
   { const [x, z] = L(13.0, -3.2), b = capBeg(X), r = 0.78 * M, h = 0.52 * M; main.lathe([[r * 0.5, h * 0.3], [r * 0.56, 0.2], [r * 0.93, 0], [r, h * 0.16], [r, h * 0.84], [r * 0.93, h], [r * 0.56, h - 0.2], [r * 0.5, h * 0.7]], 20, [0.05, 0.05, 0.055], PLAIN, x, 0, z); for (let k = 0; k < 20; k++) { const a = k / 20 * 6.283, F = frame(main, x + Math.cos(a) * r, z + Math.sin(a) * r, h / 2, -a); for (const s of [-1, 1]) F.block(-0.02, 0.045, s * 0.02 + (k % 2) * 0.05, s * 0.09 + (k % 2) * 0.05, s > 0 ? 0 : -0.24, s > 0 ? 0.24 : 0, k % 2 ? [0.8, 0.8, 0.78] : [0.05, 0.05, 0.055]); } capEnd(X, b, x, z, 'tyres', 0); }
-  for (const [e, n, c, o] of [[14.4, 10.9, BLUE], [13.7, 9.9, BLUE], [10.4, -15.3, BLUE], [6.0, -34.0, BLUE], [16.2, 14.0, [0.1, 0.1, 0.11], 1], [33.6, 8.4, [0.1, 0.1, 0.11], 1], [28.6, -38.6, [0.1, 0.1, 0.11], 1], [47.6, 3.2, [0.12, 0.2, 0.14], 1], [36.4, -36.6, [0.12, 0.2, 0.14], 1], [14, -46.4, BLUE]]) on(drum, e, n, c, o);
+  for (const [e, n, c, o] of [[14.4, 10.9, BLUE], [13.7, 9.9, BLUE], [10.4, -15.3, BLUE], [6.0, -34.0, BLUE], [16.2, 14.0, [0.1, 0.1, 0.11], 1], [33.6, 8.4, [0.1, 0.1, 0.11], 1], [28.6, -38.6, [0.1, 0.1, 0.11], 1], [47.6, 3.2, [0.12, 0.2, 0.14], 1], [36.4, -36.6, [0.12, 0.2, 0.14], 1], [9.7, -45.9, BLUE]]) on(drum, e, n, c, o);
   // the south gate: black cloth on a chain-link fence, panels of crowd fence on both sides, two of them swung open
   const row = (a, b, step = 2.4) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.round(l / step), turn = Math.atan2(b[1] - a[1], b[0] - a[0]); for (let k = 0; k < m; k++) on(crowdFence, a[0] + (b[0] - a[0]) * (k + 0.5) / m, a[1] + (b[1] - a[1]) * (k + 0.5) / m, turn + (rnd() - 0.5) * 0.06); };
   row([8.6, -60.4], [13.4, -62.2]); row([19.8, -60.4], [15.0, -58.2]); row([47.4, 5.2], [40.6, -13.2]); row([39.4, -16.2], [29.6, -43]); row([32.4, 12.2], [45, 8.2]);

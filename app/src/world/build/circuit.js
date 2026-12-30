@@ -64,7 +64,7 @@ function buildLand(X, land, lane, woods) {
   const looks = new Map(), look = (x, z, kind) => {
     const k = `${x},${z},${kind}`; let v = looks.get(k); if (v) return v;
     const w = clamp(away(x, z) / 16, 12, 400), dx = elevAt(T, x + w, z) - elevAt(T, x - w, z), dz = elevAt(T, x, z + w) - elevAt(T, x, z - w), l = Math.hypot(dx, 2 * w, dz), n = [-dx / l, 2 * w / l, -dz / l];
-    let colour = kind === 4 && X.pave ? X.pave(x, z) : COLOURS[kind];
+    let colour = kind === 4 && X.pave ? X.pave(x, z) : COLOURS[kind]; if (!kind && X.lawn?.(x, z)) colour = [0.24, 0.42, 0.13];
     if (!colour) {
       const d = away(x, z), mown = clamp(1 - (d - 40) / 160, 0, 1), p = patches(x / 260, z / 260, 71);
       colour = mix(mix(mix(E.ground, E.runoff, mown), floor, woods(x, z) * (1 - mown * 0.8)), rock, clamp((0.8 - n[1]) / 0.2, 0, 1) * 0.7).map(c => c * (0.93 + 0.14 * p));
@@ -151,7 +151,7 @@ function keepOff({ T, hw }) {
 
 /** Pit lane, paddock and public roads, built flat for flush() to lift. */
 function drawLanes(X, lanes) {
-  const { T, main, E } = X, colours = [E.asphalt.map(v => v * (T.cruise ? 1.05 : 1.15)), E.asphalt.map(v => v * 1.03), [0.5, 0.44, 0.34], [0.66, 0.65, 0.62]];
+  const { T, main, E } = X, colours = [E.asphalt.map(v => v * (T.cruise ? 1.05 : 1.15)), T.circuit.core?.yard ? [0.35, 0.35, 0.355] : E.asphalt.map(v => v * 1.03), [0.5, 0.44, 0.34], [0.66, 0.65, 0.62]];
   lanes.forEach(({ kind, half, line }, k) => {
     const y = (kind === 1 ? 0.18 : 0.5) + kind * 0.03 + (k % 5) * 0.012, n = line.length, side = i => { const a = line[Math.max(0, i - 1)], b = line[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; }, c = colours[kind], m = kind === 3 ? 7 : kind === 2 ? 11 : 12;
     // white lines along the pit lane, not where it meets the track, and no scraps of them
@@ -350,6 +350,7 @@ function tilt(T, a) {
 export function buildCircuit(X) {
   const { T, main, rec, chunks } = X, land = T.circuit.map, lane = laneEdge(T), wood = woodsOf(T.circuit), lift = layer => { tilt(T, main.a); chunks.add(main.a, T, layer); main.a.length = 0; };
   rec.off++; X.map = keepOff(X); bridge(X); if (T.circuit.site) openConcourse(X);
+  if (T.circuit.core?.lawn) { const l = T.circuit.core.lawn.map(pairs); X.lawn = (x, z) => l.some(p => inPolygon(p, x, z)); }
   buildLand(X, land, lane, wood.woods);
   if (T.circuit.core) { X.triangles = triangles; (T.circuit.core.yard ? buildBurnYard : buildCentral)(X, X.flushWide); drawLanes(X, lanesOf(T)); lift(); v26Scene(X); X.onGround(main.a); X.flushWide(); } else {
     const road = T.cruise ? drawStreet : drawRoad;

@@ -112,7 +112,7 @@ export function flatbed(main, near, x, z, y, turn) {
 
 /** An old motorhome sprayed black, built flat at (x, z) for capEnd(). kind: smooth, with a slanted windshield; ribbed, in worn sheet metal; awning: ribbed, its awning half torn off, the door open. */
 export function motorhome(mesh, x, z, turn, kind) {
-  const F = frame(mesh, x, z, 0, turn), L = 7.6, a = L / 2, b = 1.17, floor = 0.62, top = 2.72, smooth = kind === 'smooth', rnd = mulberry(kind.length * 77), body = smooth ? [0.128, 0.13, 0.135] : [0.135, 0.137, 0.142], old = [0.2, 0.2, 0.2], frameC = [0.36, 0.37, 0.38];
+  const F = frame(mesh, x, z, 0, turn), L = 7.6, a = L / 2, b = 1.17, floor = 0.62, top = 2.72, smooth = kind === 'smooth', rnd = mulberry(kind.length * 77), body = smooth ? [0.128, 0.13, 0.135] : [0.135, 0.137, 0.142], old = [0.6, 0.585, 0.54], frameC = [0.36, 0.37, 0.38];
   const nose = smooth ? [[a, floor], [a + 0.06, 1.3], [a - 0.62, top - 0.18], [a - 0.86, top]] : [[a, floor], [a + 0.03, 1.32], [a - 0.2, 2.22], [a - 0.05, 2.36], [a - 0.35, top]], u1 = nose.at(-1)[0];
   // the sides follow the nose: a strip for each step of the height
   const levels = smooth ? [0.42, floor, 1.0, 1.3, 1.55, 2.0, top - 0.18, top] : [0.42, ...Array.from({ length: 15 }, (_, i) => floor + (top - floor) * i / 14)], edge = h => { if (h <= floor) return a; for (let i = 1; i < nose.length; i++) if (h <= nose[i][1] + 1e-6) { const p = nose[i - 1], q = nose[i]; return p[0] + (q[0] - p[0]) * (h - p[1]) / (q[1] - p[1]); } return u1; };
@@ -123,7 +123,7 @@ export function motorhome(mesh, x, z, turn, kind) {
     for (let i = 1; i < levels.length; i++) {
       const h0 = levels[i - 1], h1 = levels[i], col = tint(body, (0.92 + rnd() * 0.18) * (h0 < floor ? 0.75 : 1)), cuts = h0 < 0.7 ? wheels.map(([u]) => [u - 0.48, u + 0.48]) : [], lap = smooth || h0 < floor ? 0 : 0.022;
       const spans = []; let u = back(h0); for (const c of [...cuts].sort((p, q) => p[0] - q[0])) { spans.push([u, c[0]]); u = c[1]; } spans.push([u, null]);
-      for (const [p, q] of spans) { const e0 = q ?? edge(h0), e1 = q ?? edge(h1); F.face([[p, s * (b + lap), h0], [e0, s * (b + lap), h0], [e1, s * b, h1], [p === back(h0) ? back(h1) : p, s * b, h1]], col, smooth ? PLAIN : METAL, [0, s, lap * 8]); if (lap) F.face([[p, s * b, h0], [e0, s * b, h0], [e0, s * (b + lap), h0], [p, s * (b + lap), h0]], tint(body, 0.35), PLAIN, [0, 0, -1]); }
+      for (const [p, q] of spans) { const e0 = q ?? edge(h0), e1 = q ?? edge(h1); F.face([[p, s * (b + lap), h0], [e0, s * (b + lap), h0], [e1, s * b, h1], [p === back(h0) ? back(h1) : p, s * b, h1]], col, PLAIN, [0, s, lap * 8]); if (lap) F.face([[p, s * b, h0], [e0, s * b, h0], [e0, s * (b + lap), h0], [p, s * (b + lap), h0]], tint(body, 0.35), PLAIN, [0, 0, -1]); }
     }
     for (const [u0, u, h0, h1] of windows[s]) { F.block(u0 - 0.05, u + 0.05, s * (b + 0.035), s * (b - 0.02), h0 - 0.05, h1 + 0.05, frameC, METAL); F.block(u0, u, s * (b + 0.04), s * b, h0, h1, rnd() < 0.25 ? [0.45, 0.46, 0.45] : GLASS, METAL); F.block((u0 + u) / 2 - 0.015, (u0 + u) / 2 + 0.015, s * (b + 0.05), s * b, h0, h1, frameC, METAL); }
     for (const [u, r] of wheels) { F.wheel(u, s * (b - 0.17), r, r, 0.24, s, tint(ZINC, 0.55), 14); for (let k = 0; k < 7; k++) { const t0 = k / 7 * Math.PI, t1 = (k + 1) / 7 * Math.PI, R = 0.48, P = (t, v) => [u + Math.cos(t) * R, s * v, 0.36 + Math.sin(t) * R * 0.86]; F.face([P(t0, b + 0.03), P(t1, b + 0.03), P(t1, b - 0.35), P(t0, b - 0.35)], [0.05, 0.05, 0.05], PLAIN); } }
@@ -158,7 +158,7 @@ export function motorhome(mesh, x, z, turn, kind) {
 /** Aluminium bleachers with the front edge from a to b (units), rising away from the yard. y: ground. sit(u, v, h): offers a seat. banners(F, w, v, h): along the top. */
 export function bleachers(main, near, a, b, y, deep, { sit, banners }) {
   const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz), turn = -Math.atan2(dz, dx), mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2; // u along the front, v away from the yard or toward it
-  const F = frame(main, mx, mz, y, turn), S = frame(near, mx, mz, y, turn), w = l / M / 2, rows = 15, tread = (deep - 1.4) / rows, rise = 0.285, walk = 1.15, alu = [0.66, 0.67, 0.68], dark = [0.42, 0.43, 0.44], end = 1.4 + rows * tread, high = walk + rows * rise;
+  const F = frame(main, mx, mz, y, turn), S = frame(near, mx, mz, y, turn), w = l / M / 2, rows = 15, tread = (deep - 1.4) / rows, rise = 0.285, walk = 1.15, alu = [0.47, 0.475, 0.48], dark = [0.32, 0.325, 0.33], end = 1.4 + rows * tread, high = walk + rows * rise;
   const s = 1; // v grows away from the yard: the caller hands a and b over in that order
   F.block(-w, w, 0, s * 1.3, walk - 0.05, walk, alu, METAL); // the walkway in front
   const aisle = w > 4 ? 0 : -w + 0.75;

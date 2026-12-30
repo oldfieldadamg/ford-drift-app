@@ -56,7 +56,7 @@ function v26LapStep(sim,c,T,dt,tq){
 }
 export function v26Zones(T){
  if(T._zones)return T._zones;const Z=[];T._zones=Z;
- if(T.pad||!T.kap||T.pts.length<40)return Z;
+ if(T.pad||T.circuit?.core?.yard||!T.kap||T.pts.length<40)return Z; // no painted zones in the Burn Yard
  const n=T.pts.length,open=!!T.open,spc=T.len/(open?n-1:n),K=T.kap,id=i=>open?clamp(i,0,n-1):((i%n)+n)%n;
  const ks=new Float32Array(n);for(let i=0;i<n;i++){let s=0,m=0;for(let j=-3;j<=3;j++){s+=K[id(i+j)];m++;}ks[i]=s/m;}
  let st=0;if(!open){let mn=1e9;for(let i=0;i<n;i++)if(Math.abs(ks[i])<mn){mn=Math.abs(ks[i]);st=i;}}

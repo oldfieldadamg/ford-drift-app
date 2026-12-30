@@ -1,6 +1,6 @@
 // The Burn Yard's pictures, painted when the track is opened: graffiti, lettering and banners on one sheet (its places: build/yard-atlas.js), and the rubber, cracks and tar on the ground on a second one that lies over the asphalt.
 // All words and shapes are our own, only the kind of picture on each container follows the photos (docs/burn-yard.md).
-import { CanvasTexture, LinearMipmapLinearFilter, Mesh, MeshBasicMaterial, SRGBColorSpace } from 'three';
+import { BufferAttribute, BufferGeometry, CanvasTexture, LinearMipmapLinearFilter, Mesh, MeshBasicMaterial, ShaderMaterial, SRGBColorSpace, Texture, UniformsLib, UniformsUtils } from 'three';
 import { mulberry } from '../physics/util.js';
 import { ART, SHEET } from './build/yard-atlas.js';
 import { toGeometry } from './objects.js';
@@ -43,7 +43,7 @@ function paintSheet() {
   field('red', (w, h) => {
     g.fillStyle = '#0d1a3a'; g.fillRect(0, 0, w, h); for (let i = 0; i < 90; i++) spray(g, rnd() * w, rnd() * h, 60 + rnd() * 150, ['#1d4fa8', '#0f2f78', '#2b77cf', '#071026'][i % 4], 0.35 + rnd() * 0.3);
     for (let i = 0; i < 300; i++) { const r = rnd() ** 3 * 9 + 1.5; spray(g, rnd() * w, rnd() * h, r * 3, '#9fd0ff', 0.6); g.fillStyle = '#e8f4ff'; g.beginPath(); g.arc(rnd() * w, rnd() * h, r * 0.5, 0, 7); g.fill(); }
-    const look = { fill: ['#f0808a', '#c8243c', '#6d0f22'], edge: '#f4e9ec', deep: '#23060d', glow: '#0a0e1f', light: '#ffd9dd' }; piece(g, 'SIDEWAYS', 34, 74, 1010, 250, rnd, look); piece(g, 'SMOKE', 1150, 66, 830, 262, rnd, look); tag(g, 'EST', 1064, 40, 70, 50, '#cfe3ff', 5, rnd);
+    const look = { fill: ['#d3324a', '#a3122a', '#4c0716'], edge: '#e8909c', deep: '#1a0409', glow: '#0a0e1f', light: '#ffc4cb' }; piece(g, 'SIDEWAYS', 34, 74, 1010, 250, rnd, look); piece(g, 'SMOKE', 1150, 66, 830, 262, rnd, look); tag(g, 'EST', 1064, 40, 70, 50, '#cfe3ff', 5, rnd);
   });
   field('teal', (w, h) => {
     g.fillStyle = '#0c2b33'; g.fillRect(0, 0, w, h); for (let i = 0; i < 70; i++) spray(g, rnd() * w, rnd() * h, 70 + rnd() * 160, ['#0f6f73', '#18a09a', '#123a52', '#0b1c24'][i % 4], 0.5);
@@ -85,17 +85,17 @@ function paintGround({ area: [x0, z0, x1, z1], outline, lap, rings, cracks, seam
   const W = small ? 1024 : 2048, k = W / (x1 - x0), [c, g] = blank(W, Math.round((z1 - z0) * k)), rnd = mulberry(4711), m = M * k, p = ([x, z]) => [(x - x0) * k, (z - z0) * k], ink = a => `rgba(5,5,6,${a})`;
   const path = l => { g.beginPath(); l.forEach((q, i) => (i ? g.lineTo(...q) : g.moveTo(...q))); };
   // a film of rubber, thin toward its rim
-  g.save(); g.filter = `blur(${(m * 1.1).toFixed(1)}px)`; path(outline.map(p)); g.closePath(); g.fillStyle = ink(0.42); g.fill(); g.restore();
+  g.save(); g.filter = `blur(${(m * 1.1).toFixed(1)}px)`; path(outline.map(p)); g.closePath(); g.fillStyle = ink(0.2); g.fill(); g.restore();
   // where cars go round and round it is thicker
   g.lineCap = 'round'; g.lineJoin = 'round'; const way = lap.map(p), at = i => way[((Math.round(i) % way.length) + way.length) % way.length], out = i => { const a = at(i - 1), b = at(i + 1), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[1] - a[1]) / l, -(b[0] - a[0]) / l]; };
   /** One tyre's trace: it swells and fades along its way, its edges a little darker than its middle. */
   const trace = (l, wide, dark) => { const n = l.length; for (let i = 1; i < n; i++) { const f = i / n, a = dark * Math.min(1, Math.sin(Math.PI * f) * 2.2) * (0.75 + 0.25 * Math.sin(i * 0.7)); if (a < 0.012) continue; g.lineCap = 'butt'; g.strokeStyle = ink(a); g.lineWidth = wide; g.beginPath(); g.moveTo(...l[i - 1]); g.lineTo(l[i][0] + (l[i][0] - l[i - 1][0]) * 0.06, l[i][1] + (l[i][1] - l[i - 1][1]) * 0.06); g.stroke(); g.lineWidth = wide * 0.16; g.strokeStyle = ink(a * 0.7); const d = [l[i][1] - l[i - 1][1], l[i - 1][0] - l[i][0]], q = Math.hypot(...d) || 1; for (const s of [-0.42, 0.42]) { const o = [d[0] / q * wide * s, d[1] / q * wide * s]; g.beginPath(); g.moveTo(l[i - 1][0] + o[0], l[i - 1][1] + o[1]); g.lineTo(l[i][0] + o[0], l[i][1] + o[1]); g.stroke(); } } };
   const sweep = (i0, long, off, drift, dark) => { for (const t of [0, 1.5]) { const l = [], n = Math.ceil(long); for (let i = 0; i <= n; i++) { const f = i / n, [a, b] = out(i0 + i), o = (off + t + drift * (f - 0.5) + Math.sin(f * 5 + off) * 0.25) * m, q = at(i0 + i); l.push([q[0] + a * o, q[1] + b * o]); } trace(l, (0.19 + rnd() * 0.09) * m, dark * (t ? 0.85 : 1)); } };
-  for (let i = 0; i < 230; i++) sweep(rnd() * way.length, way.length * (0.08 + rnd() ** 2 * 0.5), (rnd() + rnd() - 1) * 5.4, (rnd() - 0.5) * 7, 0.1 + rnd() ** 3 * 0.42);
+  for (let i = 0; i < 150; i++) sweep(rnd() * way.length, way.length * (0.06 + rnd() ** 2 * 0.34), (rnd() + rnd() - 1) * 6, (rnd() - 0.5) * 10, 0.08 + rnd() ** 3 * 0.38);
   for (const [x, z, r, count] of rings) for (let i = 0; i < count; i++) { const [a, b] = p([x, z]), R = r * (0.55 + rnd() * 0.75) * m, t0 = rnd() * 6.283, long = 0.8 + rnd() ** 2 * 6, e = 1 + (rnd() - 0.5) * 0.25, ox = (rnd() - 0.5) * m * 1.6, oz = (rnd() - 0.5) * m * 1.6; for (const t of [0, 1.5]) trace(Array.from({ length: Math.ceil(long * 14) }, (_, q) => { const f = t0 + q / 14, s = R + t * m + Math.sin(f * 1.7 + t0) * m * 0.3; return [a + ox + Math.cos(f) * s * e, b + oz + Math.sin(f) * s / e]; }), (0.18 + rnd() * 0.1) * m, 0.1 + rnd() ** 2 * 0.42); }
-  for (let i = 0; i < 26; i++) { const q = p(outline[Math.floor(rnd() * outline.length)]), e = p(lap[Math.floor(rnd() * lap.length)]), s = [q[0] + (e[0] - q[0]) * rnd(), q[1] + (e[1] - q[1]) * rnd()], a = rnd() * 6.283, l = (3 + rnd() * 9) * m, bend = (rnd() - 0.5) * 1.6; for (const t of [0, 1.5]) trace(Array.from({ length: 24 }, (_, v) => { const f = v / 23, w = a + bend * f; return [s[0] + Math.cos(w) * l * f - Math.sin(a) * t * m, s[1] + Math.sin(w) * l * f + Math.cos(a) * t * m]; }), 0.23 * m, 0.16 + rnd() * 0.3); } // straight launches
+  for (let i = 0; i < 150; i++) { const q = p(outline[Math.floor(rnd() * outline.length)]), e = p(lap[Math.floor(rnd() * lap.length)]), s = [q[0] + (e[0] - q[0]) * rnd(), q[1] + (e[1] - q[1]) * rnd()], a = rnd() * 6.283, l = (3 + rnd() * 9) * m, bend = (rnd() - 0.5) * 1.6; for (const t of [0, 1.5]) trace(Array.from({ length: 24 }, (_, v) => { const f = v / 23, w = a + bend * f; return [s[0] + Math.cos(w) * l * f - Math.sin(a) * t * m, s[1] + Math.sin(w) * l * f + Math.cos(a) * t * m]; }), 0.23 * m, 0.16 + rnd() * 0.3); } // straight launches
   // scrubbed again: light streaks between the marks, stones that show through
-  g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 420; i++) { const s = rnd() * way.length, o = (rnd() + rnd() - 1) * 7, n = 3 + Math.floor(rnd() * 9), l = Array.from({ length: n }, (_, v) => { const q = at(s + v * 0.8), [a, b] = out(s + v * 0.8); return [q[0] + a * (o + v * 0.04) * m, q[1] + b * (o + v * 0.04) * m]; }); g.strokeStyle = `rgba(0,0,0,${0.05 + rnd() * 0.16})`; g.lineCap = 'round'; g.lineWidth = (0.03 + rnd() ** 2 * 0.3) * m; path(l); g.stroke(); }
+  g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 700; i++) { const s = rnd() * way.length, o = (rnd() + rnd() - 1) * 7, n = 3 + Math.floor(rnd() * 9), l = Array.from({ length: n }, (_, v) => { const q = at(s + v * 0.8), [a, b] = out(s + v * 0.8); return [q[0] + a * (o + v * 0.04) * m, q[1] + b * (o + v * 0.04) * m]; }); g.strokeStyle = `rgba(0,0,0,${0.05 + rnd() * 0.16})`; g.lineCap = 'round'; g.lineWidth = (0.03 + rnd() ** 2 * 0.3) * m; path(l); g.stroke(); }
   for (let i = 0; i < (small ? 14000 : 46000); i++) { const s = (0.008 + rnd() * 0.02) * m + 0.4; g.fillStyle = `rgba(0,0,0,${0.12 + rnd() * 0.3})`; g.fillRect(rnd() * c.width, rnd() * c.height, s, s); } g.globalCompositeOperation = 'source-over';
   for (let i = 0; i < (small ? 4000 : 12000); i++) { const s = (0.01 + rnd() ** 3 * 0.06) * m + 0.4; g.fillStyle = ink(0.15 + rnd() * 0.35); g.fillRect(rnd() * c.width, rnd() * c.height, s, s * (0.6 + rnd())); } // crumbs of tyre
   // cracks: they wander, fork, and are broken out at their edges
@@ -108,10 +108,29 @@ function paintGround({ area: [x0, z0, x1, z1], outline, lap, rings, cracks, seam
   return c;
 }
 
+/** The real mountains all the way round, behind everything (tools/burnyard/skyline.py): a ring that goes along with the camera. The picture says how much light a slope gets (red) and how much haze lies before it (green); its colours come from the day's haze, so dusk, rain and night suit it. */
+function mountains({ d, top, low }) {
+  const map = new Texture(), img = new Image(), N = 96, at = [], uv = [], index = []; img.onload = () => { map.image = img; map.needsUpdate = true; }; img.src = `data:image/webp;base64,${d}`; map.anisotropy = 4;
+  for (let i = 0; i <= N; i++) for (const e of [0, 1]) { const a = i / N * 2 * Math.PI, h = e ? top : -0.06; at.push(Math.cos(a), h, Math.sin(a)); uv.push(i / N, (h - low) / (top - low)); if (e && i) index.push(2 * i - 2, 2 * i, 2 * i + 1, 2 * i - 2, 2 * i + 1, 2 * i - 1); } // its foot goes on below the picture
+  const g = new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(at), 3)).setAttribute('uv', new BufferAttribute(new Float32Array(uv), 2)).setIndex(index);
+  const material = new ShaderMaterial({
+    fog: true, transparent: true, depthWrite: false, side: 2, uniforms: UniformsUtils.merge([UniformsLib.fog, { map: { value: null } }]),
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position * 100.0, 1.0); gl_Position.z = gl_Position.w * 0.99999; }',
+    fragmentShader: `uniform sampler2D map; uniform vec3 fogColor; varying vec2 vUv; void main() { vec4 m = texture2D(map, vUv); if (m.a < 0.02) discard;
+vec3 slope = mix(vec3(0.07, 0.085, 0.12), vec3(0.4, 0.34, 0.26), m.r * m.r); gl_FragColor = vec4(fogColor * mix(slope, vec3(0.62, 0.72, 0.86), min(1.0, 0.16 + m.g * 0.95)), smoothstep(0.3, 0.7, m.a));
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+}`,
+  });
+  material.uniforms.map.value = map; const mesh = new Mesh(g, material); mesh.frustumCulled = false; mesh.renderOrder = -20; mesh.name = 'mountains';
+  return { mesh, dispose() { g.dispose(); material.dispose(); map.dispose(); } };
+}
+
 /** art: from buildWorld, { vertices, ground: { area, vertices, ... } }. materials: createSurfaces(). phone: pictures of half the size on the ground. */
 export function createYardArt(art, materials, phone) {
   const sheet = texture(paintSheet()), rubber = texture(paintGround(art.ground, phone)), painted = materials.picture(sheet), film = new MeshBasicMaterial({ map: rubber, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const walls = new Mesh(toGeometry(art.vertices, true), painted), ground = new Mesh(toGeometry(art.ground.vertices, true), film);
   walls.receiveShadow = true; ground.renderOrder = -5; for (const m of [walls, ground]) m.matrixAutoUpdate = false;
-  return { meshes: [walls, ground], dispose() { for (const m of [walls, ground]) m.geometry.dispose(); painted.dispose(); film.dispose(); sheet.dispose(); rubber.dispose(); } };
+  const hills = art.skyline && mountains(art.skyline); if (hills) hills.mesh.matrixAutoUpdate = false;
+  return { meshes: [walls, ground, ...(hills ? [hills.mesh] : [])], dispose() { hills?.dispose(); for (const m of [walls, ground]) m.geometry.dispose(); painted.dispose(); film.dispose(); sheet.dispose(); rubber.dispose(); } };
 }

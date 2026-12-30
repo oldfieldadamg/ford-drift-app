@@ -124,6 +124,7 @@ for e,p in ways:
     for q in polys(g):
         if q.area>=12*M*M and not q.intersects(CORE): B.append([round(t_*10),{'garage':2,'garages':2,'industrial':3,'warehouse':3}.get(tg.get('building'),3 if q.area>900*M*M else 0),r1(q.exterior.coords[:-1])])
 footU=unary_union(foot); paved=[]
+for i,k,w_ in((31969071,8.5,1),(34393094,5,1)): lanes.append([w_,int(k*M),r1(LineString(U(by[i])).simplify(1.5).coords)]) # the half mile and the third of a mile inside it
 grass=unary_union([oval.buffer(-24*M).difference(inner)]) # between the half mile and the inner oval
 def pave(g):
     for q in polys(g.difference(CORE).difference(unary_union([f for f in foot[1:] if f.distance(mid)<4000] or [Point(0,0)]).buffer(3))):
@@ -141,10 +142,10 @@ for q in range(K):
 lev=np.clip(np.round((a-3)/3)+1,1,9); code=np.where(s_<.12,0,lev+(s_>.55)*10).astype(int); trees=dict(x0=-m,z0=-m,G=G,nx=nx2,nz=nz2,d=''.join('0123456789abcdefghijk'[v] for v in code.ravel()))
 P=lambda x,y:[round(float(v),1) for v in U(np.array([(x,y)])+S.SHIFT)[0]]; L_=lambda l:[v for p in l for v in P(*p)]
 print('buildings',len(B),'streets',len(lanes),'paved',len(paved),'wall',[len(w[1])//2 for w in WALLS])
-core=dict(yard=1,x=EDGE,z=EDGE,w=W,h=H,step=1/FINE,up=1/32,v=b64(np.c_[[v[0] for v in vert],[v[1] for v in vert],np.round(up(vh)*32)].astype('<u2')),n=b64(np.c_[np.clip(np.round(nx*127),-127,127),np.clip(np.round(nz*127),-127,127)].astype(np.int8)),
+core=dict(yard=1,skyline=dict(top=.140,low=-.004,d=base64.b64encode(open('skyline.webp','rb').read()).decode()),x=EDGE,z=EDGE,w=W,h=H,step=1/FINE,up=1/32,v=b64(np.c_[[v[0] for v in vert],[v[1] for v in vert],np.round(up(vh)*32)].astype('<u2')),n=b64(np.c_[np.clip(np.round(nx*127),-127,127),np.clip(np.round(nz*127),-127,127)].astype(np.int8)),
  parts={n_:b64(t_.astype('<u2')) for n_,t_ in zip(NAMES,tris)},curbs=curbs,origin=[round(EDGE-WEST*M,1),round(EDGE+NORTH*M,1)],base=z0,
  containers=[[*P(x,y),round(math.radians(a),4),f,l,k] for x,y,a,f,l,k in S.CONTAINERS],rail=[L_(r) for r in S.RAIL],pad=[L_(r) for r in S.PAD_WALL],trailer=[*P(*S.TRAILER[:2]),round(math.radians(S.TRAILER[2]),4)],motorhomes=[[*P(x,y),round(math.radians(a),4),k] for x,y,a,k in S.MOTORHOMES],
- bleachers=[P(*a)+P(*b) for a,b in S.BLEACHERS],palms=[P(*p) for p in S.PALMS],trees=[[*P(x,y),h] for x,y,h in S.TREES],shrubs=[[*P(x,y),h] for x,y,h in S.SHRUBS],office=L_(S.OFFICE),black=r1(polys(T(S.BLACK))[0].exterior.coords[:-1]),plaza=[r1(p.exterior.coords[:-1]) for p in polys(plaza)])
+ bleachers=[P(*a)+P(*b) for a,b in S.BLEACHERS],palms=[P(*p) for p in S.PALMS],trees=[[*P(x,y),h] for x,y,h in S.TREES],shrubs=[[*P(x,y),h] for x,y,h in S.SHRUBS],office=L_(S.OFFICE),lawn=[r1(p.exterior.simplify(4).coords[:-1]) for p in polys(oval.buffer(-(7.5+9)*M).difference(inner.buffer(1.5*M))) if p.area>5e4],black=r1(polys(T(S.BLACK))[0].exterior.coords[:-1]),plaza=[r1(p.exterior.coords[:-1]) for p in polys(plaza)])
 out=dict(name='Burn Yard',desc=f'The tire-smoke yard of 2019 and 2020 beside Irwindale Speedway, California: a paved lot closed in by shipping containers, painted barriers and old motorhomes, with a flatbed trailer to drift around and under. {L*3.28084:.0f} ft a lap around the trailer, real size. The gates are open: the skid pad and the parking lots are yours too.',
  stars=2,theme='ddc',real='US',rural=True,tags=['drift'],src='Heights: USGS 3DEP lidar of 2023. Streets and buildings: OpenStreetMap contributors (ODbL). Heights of buildings: Overture Maps Foundation (ODbL). Trees: Meta and WRI canopy height (CC BY 4.0). The yard: traced on aerial pictures.',width=round(S.LANE*M),ww=WW,wh=WH,ctrl=[[round(float(a),1),round(float(b),1)] for a,b in uw[::4]],
  survey=dict(fine=pack(fine,g0,g0,10,.1,True),wide=pack(wide,-4000,-4000,80,.1),far=pack(far_,-40000,-40000,800,.5),edge=dict(x0=g0,z0=g0,G=10,nx=nx_,nz=nz_,d=b64(edge_))),
