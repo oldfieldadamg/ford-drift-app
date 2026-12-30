@@ -4,7 +4,7 @@ let made;
 export const openJudging = module => { made = module; };
 export const startJudging = (c, T) => made ? made.startJudging(c, T) : [];
 export const judge = (sim, c, ...rest) => { if (c.judged) made.judge(sim, c, ...rest); };
-export const shareOf = (zone, fill) => made.shareOf(zone, fill);
+export const shareOf = (zone, fill) => (made ? made.shareOf(zone, fill) : Math.max(0, ...fill)); // without it only the layout check asks (test-hooks.js)
 /** The drift line of a track, see drift-line.js, or nothing while it is not loaded. */
 export const driftLine = T => made?.driftLine(T);
 export const makeZonePaint = shape => made?.createZonePaint(shape);
