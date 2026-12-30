@@ -221,6 +221,8 @@ The two trucks and the 911 Turbo S drive all four wheels and hold 9 to 17 degree
 - Tyres of the SHOP now count in Drift too, so do wings.
 - Kept, and not from physics: what slows a car's turning past 45 degrees, and the push back beyond 65 (`calmed()`). The counter-steer help has its own section, next.
 
+Compared with measured drifts of real cars, and what is not real about ours: `docs/drift-evidence.md`.
+
 ## Counter-steer help in Drift (Dec 30)
 
 Adam, on 6.9 at 80 and 90% help: "the beams car seems to constantly spin out instead of holding a drift", and how it should be: "The help needs to be present at all speeds - since it's helping simulate the self centering of caster, really the player needs to be sort of introducing error into the self steering which will help guide the car and or modulate angle and proximity if we think of it as a closed loop control".
