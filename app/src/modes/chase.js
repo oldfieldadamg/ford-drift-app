@@ -126,7 +126,9 @@ export function driveChase(sim, c, line, b, { plan, quick: swift }, mu, dt, me) 
   } else b.lets = 0;
   if (ahead > 0 && ahead < 11 * M && me.v < 12 && !b.round) a = Math.min(a, (Math.max(0, e) * 0.8 - b.v) / 0.4); // behind a car that stands it stands too
   drift(b, to, quick, b.v, dt);
-  const across = steer(line, b, b);
+  // At the limit in a corner there is nothing left to brake with. When it must slow down, it gives up some of the turn for that and runs a little wide.
+  b.yields = (b.yields || 0) + ((near && a < -0.35 * g ? 1 : 0) - (b.yields || 0)) * Math.min(1, dt / 0.12);
+  const turns = steer(line, b, b), hold = reach(b, mu, b.beta, turns).most * (1 - 0.22 * b.yields), across = clamp(turns, -hold, hold);
   b.want = { along: a, across, beta: b.copy, betaV: b.copyV };
   b.state = 'go';
   b.gap = ahead;
