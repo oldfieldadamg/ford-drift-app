@@ -93,6 +93,24 @@ Software renderer, 960 x 540, one picture in a long slide, with and without smok
 
 With the heat of each tyre (same machine, another day, the GTD, which smokes most, in its longest slide), before and after: chase 376 and 400 ms, close chase 376 and 432, drone 356 and 417. Weaker cars have far fewer puffs than before: an AE86 107 instead of 300 at the same moment.
 
+### Behind another car, through its smoke
+
+The most expensive place: the smoke of two cars fills the picture, 3 layers over all of it from the chase camera and 4 to 6 from close chase. `tools/smoke-shots.mjs ... --mode=tandem --follow=0.9 --cost` measures it (960 x 540, software renderer, in ms: 14 and 22 s into the run):
+
+| | chase, 14 s | close, 14 s | chase, 22 s | close, 22 s |
+|---|---|---|---|---|
+| Without smoke | 269 | 278 | 337 | 315 |
+| Smoke adds, before | 122 | 177 | 131 | 240 |
+| Smoke adds, now | 77 | 122 | 86 | 166 |
+
+So the smoke costs about a third less there and a whole picture takes 10 to 14% less time. What does it, most first:
+
+- **Fewer layers of old smoke** (`FEWER`, `handedOver()` in `render/smoke.js`; own choice). Between 12 and 40% of its age a puff either fades (60% of them) or takes over what the fading ones held. What a line of sight meets adds up in the exponent (`1 - exp(-thick)`), so the sum stays the same. It begins at 300 puffs and is complete at 430: a single car (up to about 270) and most of rain keep every puff, because thin smoke showed gaps.
+- Eight corners instead of four: a square around a round puff has a sixth more points, all empty.
+- What is cheap and hides most comes first in the shader. The car's hull is only asked by puffs that touch it, the small picture of the cars only where cars are in it (`bounds()` in `render/cover.js`). The picture is the same to the last point, and on the software renderer it hardly helps; a graphics card may gain more.
+
+Same moments before and after (same random numbers), average difference of a point out of 255: 1.6 to 2.2 from the driving cameras, 4.4 from the drone, 0.1 for a single car. From one picture of a film to the next as much changes as before, so nothing flickers. Not measured on a phone. Looked at and left: a smaller picture for the smoke alone (phones already draw only 36% of the points, and edges at walls and cars would need a second depth).
+
 ## Looking at it
 
 `node tools/smoke-shots.mjs <folder>` takes the same moments of a simulated drift from any build, as pictures, films or times. Its first lines say how.

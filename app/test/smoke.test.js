@@ -77,6 +77,18 @@ test('far smoke is drawn first, and none around the eye', () => {
   assert.ok(tint.getW(2) < 0.5 * tint.getW(0), 'thinner between the camera and the car');
 });
 
+test('two cars in one cloud: as much smoke in fewer layers, a single car keeps every puff', () => {
+  const random = mulberry(9), many = n => Array.from({ length: n }, () => { const p = puff(random, [60 + random() * 90, 0], [-80, 0], [0, 0], 1, { h: 0, sx: 0, sy: 0 }); p.l = p.m * random(); return p; });
+  const smoke = createSmoke(), { tint } = smoke.mesh.geometry.attributes, whole = parts => { smoke.update(parts); const n = smoke.mesh.geometry.instanceCount; let all = 0; for (let i = 0; i < n; i++) all += tint.getW(i); return [n, all]; };
+  const few = many(280), most = many(500), [n, all] = whole(few), [drawn, held] = whole(most);
+  assert.equal(n, 280);
+  assert.ok(drawn < 375, `${drawn} of 500`);
+  assert.ok(Math.abs(held / 500 / (all / 280) - 1) < 0.12, `${held / 500} a puff, ${all / 280} without`);
+  // one puff more, up to 3% by itself, never makes the others jump
+  let before = null;
+  for (let k = 290; k < 440; k++) { const [, sum] = whole(most.slice(500 - k)); if (before) assert.ok(Math.abs(sum - before) < before * 0.04, `${k}: ${before} to ${sum}`); before = sum; }
+});
+
 test('the billows repeat without a seam', () => {
   const size = 256, b = billows(), at = (x, y) => b[((y & 255) * size + (x & 255)) * 4];
   let inside = 0, seam = 0;

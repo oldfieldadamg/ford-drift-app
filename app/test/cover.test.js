@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { gunzipSync } from 'node:zlib';
+import { PerspectiveCamera, Vector3 } from 'three';
 import { data } from './load.js';
 import { LOOK_DEF } from '../src/physics/car-data.js';
 import { createSim } from '../src/physics/sim.js';
@@ -46,6 +47,32 @@ test('the shape that hides dust has no window glass, and is never in the picture
 test('smoke, lumps and water ask the same car', () => {
   const cover = createCover(), smoke = createSmoke(cover), [, lumps] = createEarth(undefined, cover).meshes;
   for (const k of ['hullFrom', 'hull', 'hullTop', 'hullFloor', 'hullArches']) for (const m of [smoke.mesh, lumps]) assert.equal(m.material.uniforms[k], cover.uniforms[k], k);
+});
+
+test('where the small picture says that no car is, there is none', () => {
+  const car = createCar(load('ford_bronco_4dr_2022'), carMaterials(null)), cover = createCover(), camera = new PerspectiveCamera(60, 16 / 9, 1, 4000), at = new Vector3();
+  const gl = { domElement: { width: 1280, height: 720 }, shadowMap: {}, setRenderTarget() {}, render() {} };
+  let small = 0;
+  for (const eye of [[-60, 25, 10], [-200, 60, -90], [30, 8, 45], [0, 300, 1]]) for (const aside of [0, 40]) {
+    camera.position.set(...eye); camera.lookAt(0, 8, aside); camera.updateMatrixWorld(); car.group.updateMatrixWorld(true);
+    cover.prepare(gl, camera, [car.group], true);
+    const box = cover.uniforms.coverBox.value, near = cover.uniforms.coverNear.value, { z: w, w: h } = cover.uniforms.cover.value;
+    if ((box.z - box.x) * (box.w - box.y) < w * h * 0.5) small++;
+    car.group.traverse(o => {
+      if (!o.isMesh || !o.layers.isEnabled(COVER)) return;
+      const { position } = o.geometry.attributes;
+      for (let i = 0; i < position.count; i += 7) {
+        at.fromBufferAttribute(position, i).applyMatrix4(o.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
+        if (at.z > -camera.near) continue;
+        assert.ok(-at.z >= near, `${eye}: ${-at.z} before ${near}`);
+        at.applyMatrix4(camera.projectionMatrix);
+        if (Math.abs(at.x) > 1 || Math.abs(at.y) > 1) continue;
+        const x = (at.x * 0.5 + 0.5) * w, y = (at.y * 0.5 + 0.5) * h;
+        assert.ok(x >= box.x && x <= box.z && y >= box.y && y <= box.w, `${eye}: ${x}, ${y} outside ${box.toArray()}`);
+      }
+    });
+  }
+  assert.ok(small >= 3, `${small} views save something`);
 });
 
 const flight = (c, d, up) => { // the highest a lump gets above the ground while it is under or in the car

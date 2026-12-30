@@ -1,11 +1,11 @@
 // Smoke, dust and spray in one draw, and the shade of tyre smoke on the road in another.
 // A puff is a ball of mist, worked out for each point of the picture: how far the line of sight goes through it, from where it comes in to where it meets the road, the car or the other side. So smoke stands on the road and never hangs below a tyre. docs/smoke.md
-import { BufferAttribute, CustomBlending, DataTexture, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, LinearMipmapLinearFilter, Mesh, OneFactor, RepeatWrapping, ShaderMaterial, UniformsLib, UniformsUtils, Vector3, ZeroFactor } from 'three';
+import { BufferAttribute, CustomBlending, DataTexture, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, LinearMipmapLinearFilter, MathUtils, Mesh, OneFactor, RepeatWrapping, ShaderMaterial, UniformsLib, UniformsUtils, Vector3, ZeroFactor } from 'three';
 import { smokeSize } from '../physics/smoke.js';
 import { mulberry } from '../physics/util.js';
 import { BESIDE, HULL, createCover } from './cover.js';
 
-const PUFFS = 640, NONE = [], SIZE = 256;
+const PUFFS = 640, NONE = [], SIZE = 256, FEWER = { from: 0.12, to: 0.4, share: 0.6, few: 300, many: 430 };
 
 /** Billows like the head of a cauliflower: domes on domes. Red: how high, green and blue: which way they lean, alpha: finer ones. Repeats without a seam. */
 export function billows() {
@@ -31,9 +31,10 @@ export function billows() {
 }
 
 const instanced = size => new InstancedBufferAttribute(new Float32Array(PUFFS * size), size).setUsage(DynamicDrawUsage);
-function square(attributes) {
+function round(attributes) {
   const geometry = new InstancedBufferGeometry();
-  geometry.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)).setIndex([0, 1, 2, 0, 2, 3]);
+  const c = Math.SQRT2 - 1; // eight corners: a square around a round puff has a sixth more points, all of them empty
+  geometry.setAttribute('position', new BufferAttribute(new Float32Array([-1, -c, -c, -1, c, -1, 1, -c, 1, c, c, 1, -c, 1, -1, c].flatMap((v, i) => i % 2 ? [v, 0] : [v])), 3)).setIndex([0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5, 0, 5, 6, 0, 6, 7]);
   for (const [name, a] of Object.entries(attributes)) geometry.setAttribute(name, a);
   geometry.instanceCount = 0;
   return geometry;
@@ -45,9 +46,9 @@ export function createSmoke(cover = createCover()) {
   const centre = instanced(4), tint = instanced(4), wind = instanced(2), shape = instanced(4), ground = instanced(3), dark = instanced(4);
   const map = { value: new DataTexture(new Uint8Array([128, 128, 128, 128]), 1, 1) }, sun = { value: new Vector3(0, 1, 0) }, bright = { value: new Vector3(1, 1, 1) }, sky = { value: new Vector3(1, 1, 1) }, below = { value: new Vector3(0.4, 0.4, 0.4) };
   map.value.needsUpdate = true;
-  const mesh = new Mesh(square({ centre, tint, wind, shape, ground }), new ShaderMaterial({
+  const mesh = new Mesh(round({ centre, tint, wind, shape, ground }), new ShaderMaterial({
     ...own, fog: true, uniforms: { ...UniformsUtils.clone(UniformsLib.fog), billowMap: map, sun, bright, sky, below, ...cover.uniforms },
-    vertexShader: `attribute vec4 centre, tint; attribute vec4 shape; attribute vec3 ground; attribute vec2 wind; uniform vec3 sun; varying vec4 colour, place; varying vec2 at, on; varying vec4 kind; varying vec3 toSun, up, floorAt; varying vec2 turned;
+    vertexShader: `attribute vec4 centre, tint; attribute vec4 shape; attribute vec3 ground; attribute vec2 wind; uniform vec3 sun; uniform mat4 hullFrom; uniform vec4 hull; varying vec4 colour, place; varying vec2 at, on; varying vec4 kind; varying vec3 toSun, up; varying vec4 floorAt; varying vec2 turned;
 #include <fog_pars_vertex>
 void main() { at = position.xy; colour = tint;
 float seed = shape.x, roll = seed * 6.28 + (fract(seed * 7.3) - 0.5) * shape.y * 2.4; turned = vec2(cos(roll), sin(roll));
@@ -58,34 +59,41 @@ mvPosition.xy += position.xy * centre.w * vec2(1.0, shape.w) + (drawn > 0.01 ? b
 place = vec4(cameraPosition + transpose(mat3(viewMatrix)) * mvPosition.xyz, away);
 kind = vec4(centre.w, shape.y, shape.z, smoothstep(0.7, 1.8, away / centre.w)); // size, age, how much sun gets here, and nothing right in front of the eye
 toSun = mat3(viewMatrix) * sun; up = mat3(viewMatrix) * vec3(0.0, 1.0, 0.0);
-floorAt = vec3(ground.x - dot(ground.yz, centre.xz), ground.yz);
+vec2 car = (hullFrom * vec4(centre.xyz, 1.0)).xz; float reach = centre.w * (1.0 + length(wind)) + 1.0; // only puffs that touch the car have to ask where it is
+floorAt = vec4(ground.x - dot(ground.yz, centre.xz), ground.yz, hull.w > 0.5 && car.x > hull.x - reach && car.x < hull.y + reach && abs(car.y) < hull.z + reach ? 1.0 : 0.0);
 vec4 nearer = projectionMatrix * (mvPosition + vec4(0.0, 0.0, clamp(away - 13.0, 0.0, centre.w), 0.0)); // as near as the ball begins: the road and walls behind that are left to the shader
 gl_Position.z = nearer.z / nearer.w * gl_Position.w;
 #include <fog_vertex>
 }`,
-    fragmentShader: `varying vec4 colour, place; varying vec2 at, on; varying vec4 kind; varying vec3 toSun, up, floorAt; varying vec2 turned; uniform vec3 sun, bright, sky, below; uniform sampler2D billowMap; ${HULL} ${BESIDE}
+    fragmentShader: `varying vec4 colour, place; varying vec2 at, on; varying vec4 kind; varying vec3 toSun, up; varying vec4 floorAt; varying vec2 turned; uniform vec3 sun, bright, sky, below; uniform sampler2D billowMap; ${HULL} ${BESIDE}
 #include <fog_pars_fragment>
 void main() { float out2 = dot(at, at); if (out2 >= 1.0 || kind.w <= 0.0) discard;
 float size = kind.x, deep = sqrt(1.0 - out2), from = -deep, to = deep; vec3 ray = normalize(place.xyz - cameraPosition);
 // between here and there, in radii along the line of sight: above the road, and in front of the car
 float high = (place.y - floorAt.x - dot(floorAt.yz, place.xz)) / size, fall = ray.y - dot(floorAt.yz, ray.xz);
 if (fall < 0.0) to = min(to, high / max(-fall, 0.001)); else from = max(from, -high / max(fall, 0.001));
-to = min(to, seenBeside(place.w, size) * 2.0 - 1.0);
 if (to <= from) discard;
-vec3 amid = place.xyz + ray * size * (from + to) * 0.5; float free = 1.0 - smoothstep(-0.5, 2.0, deepInHull(amid));
-vec3 mine = (hullFrom * vec4(amid, 1.0)).xyz; float under = hull.w > 0.5 && mine.y < hullFloor + 1.0 ? smoothstep(0.0, 4.0, min(hull.z - abs(mine.z), min(mine.x - hull.x, hull.y - mine.x))) : 0.0; // little of it gets under the car, and no light
-free *= 1.0 - 0.45 * under;
-if (free <= 0.0) discard;
 // two layers of billows that slide over each other: it boils
 float age = kind.y; vec4 small = texture2D(billowMap, on * 2.3 - vec2(age * 0.22, 0.1)), big = texture2D(billowMap, on + (small.gb - 0.5) * 0.16 + vec2(0.0, age * 0.16)); // the fine ones pull the large ones into curls
 float billow = big.r * 0.6 + small.r * 0.28 + small.a * 0.12, edge = 1.0 - out2, body = smoothstep(0.0, 1.0, edge * 1.25 - (1.0 - billow) * (0.55 + 0.3 * age)) * smoothstep(0.0, 0.25, edge);
-float thick = colour.a * (to - from) * body * (0.3 + 1.7 * billow * billow), alpha = (1.0 - exp(-thick)) * free * kind.w;
+float dense = colour.a * body * (0.3 + 1.7 * billow * billow);
+if (dense * (to - from) < 0.004) discard; // the troughs between the billows: what hides them does not matter
+to = min(to, seenBeside(place.w, size) * 2.0 - 1.0);
+if (to <= from) discard;
+float free = 1.0, under = 0.0;
+if (floorAt.w > 0.5) {
+ vec3 amid = place.xyz + ray * size * (from + to) * 0.5; free = 1.0 - smoothstep(-0.5, 2.0, deepInHull(amid));
+ vec3 mine = (hullFrom * vec4(amid, 1.0)).xyz; under = mine.y < hullFloor + 1.0 ? smoothstep(0.0, 4.0, min(hull.z - abs(mine.z), min(mine.x - hull.x, hull.y - mine.x))) : 0.0; // little of it gets under the car, and no light
+ free *= 1.0 - 0.45 * under;
+ if (free <= 0.0) discard;
+}
+float thick = dense * (to - from), clears = exp(-thick), alpha = (1.0 - clears) * free * kind.w;
 if (alpha < 0.004) discard;
 vec2 lean = (big.gb - 0.5) * 2.0 + (small.gb - 0.5) * 0.7; lean = vec2(turned.x * lean.x + turned.y * lean.y, -turned.y * lean.x + turned.x * lean.y);
 vec3 n = normalize(vec3(at * 0.9 + lean * 0.9, deep * 0.8 + 0.5)); float facing = dot(n, toSun) * 0.5 + 0.5, open = dot(n, up) * 0.5 + 0.5;
-float sunny = kind.z * (0.12 + 0.88 * facing * facing) * (1.0 - 0.6 * under), glow = pow(max(dot(ray, sun), 0.0), 6.0) * exp(-thick * 1.5) * kind.z; // towards the sun its thin edges light up
+float sunny = kind.z * (0.12 + 0.88 * facing * facing) * (1.0 - 0.6 * under), facesSun = max(dot(ray, sun), 0.0), glow = facesSun * facesSun; glow = glow * glow * glow * clears * sqrt(clears) * kind.z; // towards the sun its thin edges light up
 vec3 lit = bright * (sunny + 0.35 * glow) + mix(below, sky, open * (0.45 + 0.55 * billow)) * (1.0 - 0.5 * under);
-if (colour.b >= colour.r) lit *= mix(vec3(1.0), vec3(0.86, 0.96, 1.1), exp(-thick * 1.6)); // droplets this fine scatter blue light most: thin smoke is bluish, dust is not
+if (colour.b >= colour.r) lit *= mix(vec3(1.0), vec3(0.86, 0.96, 1.1), clears * sqrt(clears)); // droplets this fine scatter blue light most: thin smoke is bluish, dust is not
 gl_FragColor = vec4(colour.rgb * lit, alpha);
 #include <colorspace_fragment>
 #include <fog_fragment>
@@ -93,7 +101,7 @@ gl_FragColor = vec4(colour.rgb * lit, alpha);
   }));
   mesh.renderOrder = 2;
   mesh.userData.airy = true; // for render/rebuild.js
-  const shade = new Mesh(square({ dark, ground }), new ShaderMaterial({
+  const shade = new Mesh(round({ dark, ground }), new ShaderMaterial({
     ...own,
     uniforms: { sun },
     vertexShader: `attribute vec4 dark; attribute vec3 ground; uniform vec3 sun; varying vec2 at; varying float a;
@@ -124,6 +132,8 @@ gl_Position = projectionMatrix * mvPosition; vec4 nearer = projectionMatrix * (m
     };
   }
   const sizes = new Float32Array(PUFFS);
+  /** Two cars in one cloud: old smoke is soft and covers most of the picture, layer over layer. So as it ages (k: 0 to 1) more than half of the puffs hand what they hold to the others: as much smoke along each line of sight, in fewer layers. Only where there are many (crowd: 0 to 1), since thin smoke would show its gaps. Gives how much of its own a puff still has. */
+  const handedOver = (p, k, crowd) => { const gone = crowd * MathUtils.smoothstep(k, FEWER.from, FEWER.to); return p.m * 53.77 % 1 < FEWER.share ? 1 - gone : 1 + gone * FEWER.share / (1 - FEWER.share); };
   return {
     mesh, shade,
     /** The picture of the billows is worked out after the first pictures of the game; until then smoke is smooth. */
@@ -150,16 +160,20 @@ gl_Position = projectionMatrix * mvPosition; vec4 nearer = projectionMatrix * (m
       }
       if (view) order.sort((a, b) => place[b] - place[a]);
       const sunAt = shadeIn(n, sizes), { x: sx, y: sy, z: sz } = sun.value, low = 1 / Math.max(sy, 0.3);
-      let drawn = 0, shades = 0;
+      let drawn = 0, shades = 0, crowd = 0;
+      for (let i = 0; i < n; i++) crowd += list[i].x0 != null;
+      crowd = MathUtils.smoothstep(crowd, FEWER.few, FEWER.many);
       for (const j of order) {
-        const p = list[j], i = drawn++, k = Math.max(0, p.l / p.m), tyre = p.x0 != null, r = sizes[j], g = tyre ? p.g + p.sx * (p.x - p.x0) + p.sy * (p.y - p.y0) + 0.3 : p.h - p.vh * Math.max(0, p.l) - 3;
+        const p = list[j], k = Math.max(0, p.l / p.m), tyre = p.x0 != null, holds = tyre ? handedOver(p, k, crowd) : 1;
+        if (holds < 0.01) continue;
+        const i = drawn++, r = sizes[j], g = tyre ? p.g + p.sx * (p.x - p.x0) + p.sy * (p.y - p.y0) + 0.3 : p.h - p.vh * Math.max(0, p.l) - 3;
         const h = tyre ? Math.max(p.h, g + r * 0.42) : p.h; // a ball that swells on the road is pushed up by it
         centre.setXYZW(i, p.x, h, p.y, r);
         if (p.long) wind.setXY(i, ...p.long); else if (tyre) wind.setXY(i, p.lx / r, p.ly / r); else wind.setXY(i, 0, 0);
         shape.setXYZW(i, seed(p), tyre ? Math.min(1, p.l / 3) : k, tyre ? sunAt({ x: p.x, y: p.y, h }) : 1, p.long ? 0.5 : 1);
         if (tyre) ground.setXYZ(i, g, p.sx, p.sy); else ground.setXYZ(i, j < blown.length ? -1e6 : g, 0, 0);
         // the same smoke in a larger ball is thinner, though less than by the book, since the puffs beside it fill in
-        const a = tyre ? p.a * Math.min(1, 0.3 + p.l * 20) * Math.min(1, (1 - k) * 1.4) ** 1.5 * 0.4 * Math.min(2.4, (9 / r) ** 0.8) * clear(j) : (1 - k) * 0.22 * (p.a || 1);
+        const a = tyre ? holds * p.a * Math.min(1, 0.3 + p.l * 20) * Math.min(1, (1 - k) * 1.4) ** 1.5 * 0.4 * Math.min(2.4, (9 / r) ** 0.8) * clear(j) : (1 - k) * 0.22 * (p.a || 1);
         tint.setXYZW(i, p.c[0] ** 2.2, p.c[1] ** 2.2, p.c[2] ** 2.2, a);
         const cast = tyre ? a * 0.32 * strong : 0, off = Math.min(h - g, r) * low;
         dark.setXYZW(i, p.x - sx * off, p.y - sz * off, cast > 0.01 ? r * 0.95 : 0, cast);
