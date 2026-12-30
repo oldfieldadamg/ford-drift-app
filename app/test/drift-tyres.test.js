@@ -140,3 +140,14 @@ test('in Drift cars stop in the distance of their road test', () => {
     assert.ok(feet > tested * 0.8 && feet < tested * 1.12, `${car}: ${feet} ft, about ${tested} when tested`);
   }
 });
+
+test('on the gravel beside the road every car gets away, light ones too', () => {
+  for (const car of ['mustang', 'toyota_ae86_trueno_coupe_beams']) {
+    const sim = createSim({ ...data, save: { padLayout: 'open', opts: { time: 0 } }, random: seeded(7) });
+    sim.start({ car, track: 'depot', mode: 'drift' });
+    const c = sim.state, off = sim.track.width * 1.2, x = c.x - Math.sin(c.a) * off, y = c.y + Math.cos(c.a) * off;
+    Object.assign(c, { cd: 0, vx: 0, vy: 0 });
+    for (let t = 0; t < 8; t += DT) { Object.assign(c, { x, y }); sim.step(DT, { throttle: 1 }); }
+    assert.ok(!c.on && c.sp * MPH > 20 && c.sp * MPH < 35, `${car}: ${c.sp * MPH} mph after 8 s`);
+  }
+});

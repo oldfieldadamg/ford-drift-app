@@ -123,6 +123,7 @@ On asphalt, `V70` in `tyres-sim.js` and `driftGrip()` in `grip.js`. Up to 6.9 ev
 | | Equation | Source |
 |---|---|---|
 | Across | mu = g_skidpad sqrt(tune) kit surface^0.75 (1 + downforce / weight) | the published figure of each car, `TESTED` in `grip.js`; tune and surface as outside Drift |
+| Beside the road | mu = 0.60, up to 0.68 with off-road parts, the same along and across | gravel, `docs/surfaces.md`; the ground gives way before the rubber, so every car has the same |
 | Along | mu x (braking test / skidpad), between 1 and 1.3 | the published stopping distance of each car, `brakes.js` |
 | Sliding | 98% of the peak, as before | 90 to 100% for road tyres, TMeasy's example tyre |
 | Drive | what engine, gear and driveline give, and nothing else | `drivetrain.js` |
@@ -131,23 +132,23 @@ A drift car measured on the track: up to 1.3 g in a slide and about 1 g for much
 
 | Car | Skidpad test, g | Slide 6.9, g | Slide now, g | Stop 6.9, ft | Stop now, ft | 0-60 6.9, s | 0-60 now, s |
 |---|---|---|---|---|---|---|---|
-| Cartoon car | 1.11 | 1.68 | 1.03 | 89 | 92 | 4.7 | 4.1 |
-| Cartoon car | 0.8 | 1.88 | 0.74 | 96 | 133 | 6.9 | 7.5 |
+| Mustang Dark Horse | 1.11 | 1.68 | 1.03 | 89 | 92 | 4.7 | 4.1 |
+| BMW 525i | 0.8 | 1.88 | 0.74 | 96 | 133 | 6.9 | 7.5 |
 | Cartoon car | 1 | 1.68 | 0.87 | 90 | 100 | 4.6 | 4.5 |
-| Cartoon car | 1.03 | 1.71 | 0.97 | 101 | 118 | 4.2 | 4.4 |
-| Cartoon car | 0.7 | 1.85 | 0.66 | 122 | 153 | 3.5 | 4.2 |
-| Cartoon car | 0.7 | 1.82 | 0.68 | 125 | 150 | 7.4 | 7.6 |
-| Cartoon car | 1.15 | 1.73 | 1.09 | 96 | 109 | 3.9 | 3.9 |
-| Cartoon car | 1.11 | 1.70 | 1.06 | 93 | 93 | 4.0 | 3.5 |
-| Cartoon car | 1.17 | 1.64 | 1.10 | 91 | 97 | 4.7 | 4.3 |
-| Cartoon car | 1.06 | 1.69 | 0.98 | 90 | 90 | 5.0 | 4.5 |
-| Cartoon car | 1.13 | 1.65 | 1.03 | 89 | 89 | 5.1 | 4.3 |
-| Cartoon car | 0.84 | 1.86 | 0.78 | 99 | 139 | 6.0 | 7.1 |
-| Cartoon car | 1.18 | 1.71 | 1.15 | 95 | 98 | 3.9 | 3.6 |
-| Cartoon car | 1.1 | 1.72 | 1.07 | 98 | 106 | 2.9 | 2.9 |
-| Cartoon car | 1.8 | 3.68 | 2.12 | 45 | 52 | 2.2 | 2.4 |
-| Cartoon car | 0.85 | 1.74 | 0.79 | 98 | 138 | 6.8 | 7.7 |
-| Cartoon car | 0.85 | 1.86 | 0.79 | 96 | 136 | 6.0 | 7.0 |
+| Corvette C8 | 1.03 | 1.71 | 0.97 | 101 | 118 | 4.2 | 4.4 |
+| Raptor R | 0.7 | 1.85 | 0.66 | 122 | 153 | 3.5 | 4.2 |
+| Bronco | 0.7 | 1.82 | 0.68 | 125 | 150 | 7.4 | 7.6 |
+| Ford GT40 | 1.15 | 1.73 | 1.09 | 96 | 109 | 3.9 | 3.9 |
+| Ford GT | 1.11 | 1.70 | 1.06 | 93 | 93 | 4.0 | 3.5 |
+| Mustang GTD | 1.17 | 1.64 | 1.10 | 91 | 97 | 4.7 | 4.3 |
+| Mustang Mach 1 | 1.06 | 1.69 | 0.98 | 90 | 90 | 5.0 | 4.5 |
+| Shelby GT500 | 1.13 | 1.65 | 1.03 | 89 | 89 | 5.1 | 4.3 |
+| Silvia S13 | 0.84 | 1.86 | 0.78 | 99 | 139 | 6.0 | 7.1 |
+| 911 GT3 RS | 1.18 | 1.71 | 1.15 | 95 | 98 | 3.9 | 3.6 |
+| 911 Turbo S | 1.1 | 1.72 | 1.07 | 98 | 106 | 2.9 | 2.9 |
+| F1 car | 1.8 | 3.68 | 2.12 | 45 | 52 | 2.2 | 2.4 |
+| AE86 hatch | 0.85 | 1.74 | 0.79 | 98 | 138 | 6.8 | 7.7 |
+| AE86 BEAMS coupe | 0.85 | 1.86 | 0.79 | 96 | 136 | 6.0 | 7.0 |
 
 The two trucks and the 911 Turbo S drive all four wheels and hold 9 to 17 degrees there.
 

@@ -8,11 +8,13 @@ import { curCar, v40W } from './cars.js';
 import { V4PU, V4P_CRR, V4P_G, V4P_INERT, V4P_RHO, v4pDrive } from './drivetrain.js';
 import { donut, driftOnDirt, loadsOf, shoved } from './dirt.js';
 import { driftGrip, heldInTest } from './grip.js';
+import { BESIDE, DIRT } from './friction.js';
 import { vtcManual } from './gearbox.js';
 import { squatLoad, squatPress, squatStep } from './squat.js';
 import { pressOf } from './survey.js';
 import { V41, v40On, v42SteerK, v45Lock, v47Over } from './tyres.js';
 import { clamp, lerp } from './util.js';
+import { v26Grip } from './weather.js';
 
 const VSIM={
  sub:1/360,  // physics substep (s)
@@ -98,8 +100,8 @@ export function v46Drive(sim,c,inp,w,dt,X,m){
 export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
  const K=X.loose?{...V51,...X.loose.K}:forDrift(sim,X.dirt),now=!sim.as48,loads=now&&X.dirt?loadsOf(c):null,press=now&&X.press?pressOf(c):null,G0=9.81,m=clamp(+sim.P.mass||1500,500,4500),g=v46Geo(sim,c),W=v40W(sim);
  const ch=now?chassisOf(sim,c,c.car||curCar(sim),g):null,sits=ch&&!X.dirt?ch:null; // sits: on asphalt its springs share out the load here, on dirt jumps.js does that
- const raw=clamp(K.muA*Math.pow(Math.max(gS,0.3),K.muE),0.35,3.6),mu=X.loose?X.loose.mu:now?(X.dirt?driftOnDirt(raw):driftGrip(c.car||curCar(sim),sim.P,gS,vf*V4PU)):raw,cost=sits?ch.costAt(mu):null;
- const muX=now&&!X.loose&&!X.dirt&&c.v4pM?.mub?clamp(c.v4pM.mub/heldInTest(c.car||curCar(sim)),...ALONG):K.muX;
+ const raw=clamp(K.muA*Math.pow(Math.max(gS,0.3),K.muE),0.35,3.6),mu=X.loose?X.loose.mu:now?(X.dirt?driftOnDirt(raw):X.off?lerp(BESIDE,DIRT,X.ofr)*v26Grip(sim,c,false,false):driftGrip(c.car||curCar(sim),sim.P,gS,vf*V4PU)):raw,cost=sits?ch.costAt(mu):null;
+ const muX=now&&X.off&&!X.loose&&!X.dirt?1:now&&!X.loose&&!X.dirt&&c.v4pM?.mub?clamp(c.v4pM.mub/heldInTest(c.car||curCar(sim)),...ALONG):K.muX;
  const Iz=m*g.a*g.b*1.05*(X.loose?1:W); // on dirt by its real mass
  const split=X.loose?clamp(+sim.P.awdF||0.4,0.1,0.9):0.4,dsp=sim.P.drive==='fwd'?[1,0]:(sim.P.drive==='awd'?[split,1-split]:[0,1]); // on dirt as set in Tuning > AWD torque split
  let S=c.w46;
