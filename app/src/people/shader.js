@@ -39,10 +39,11 @@ void pick(int k, int group, float turn, float t, float rate, float much) {
  watching += much * a.w; mouth += much * b.x;
 }
 void act(float time, float stir) {
+ bool dry = uWet < 0.5 || does.w < 0.5; if (!dry) stir = 0.0; // nobody jumps with an umbrella, and its movement has the calm ones' pace
  shown = watching = mouth = 0.0; time *= 0.94 + 0.12 * self.x;
  for (int k = 0; k < 2; k++) {
   float much = k == 0 ? 1.0 - stir : stir, span = k == 0 ? ${f(calm[0])} : ${f(stirred[0])}, rate = k == 0 ? ${f(calm[2])} : ${f(stirred[2])}, t = time + self.x * span * 7.0, turn = floor(t / span);
-  t -= turn * span; float now = smoothstep(0.0, ${f(calm[1])}, t); int group = int((uWet > 0.5 && does.w > 0.5 ? does.w - 1.0 : k == 0 ? acts.x : acts.y) + 0.5);
+  t -= turn * span; float now = smoothstep(0.0, ${f(calm[1])}, t); int group = int((dry ? (k == 0 ? acts.x : acts.y) : does.w - 1.0) + 0.5);
   pick(k * 2, group, turn, t, rate, much * now);
   pick(k * 2 + 1, group, turn - 1.0, t + span, rate, much * (1.0 - now));
  }
