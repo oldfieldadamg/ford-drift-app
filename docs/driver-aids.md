@@ -122,7 +122,29 @@ The Mach 1 has 3% more launch grip on top (`HOOKS`): its shift to third falls ju
 ## Our own choices, not measured
 
 - The shape of the tyre curve (10% slip, 7 degrees, 80% left) is one for all cars. Real tyres differ.
-- The rear tyres have up to 20% more sideways grip than the front ones, as wider tyres would; "Power oversteer" takes some of it away.
+- The rear tyres hold at least 2% more for their load than the front ones (`CHASSIS.settled`), also where width and weight say less: the next section. "Power oversteer" takes up to 14% away, counted from where the drive mode has it.
 - The numbers in `AIDS`: how early and how strongly each system answers. Makers do not publish theirs.
 - The driver's hands: full steering asks for 1.1 times the limit, and the wheels are turned until the tyres have the slip for it. Counter-steer help acts only when the rear tyres slide. The wheels go past the angle of a steady bend within 0.06 s, not 0.25 as at first, and the hands feel whether the nose lags behind or comes round too fast (`hands`, `feel` in `ROAD`).
 - The Corvette's launch asks for very sticky rear tyres (1.75 times the grip of its published stop), so it hardly spins its wheels with everything off.
+
+## Rear against front (Dec 30)
+
+Adam: "Grip cars do need to rotate as a part of their vehicle dynamics, more of a 4 wheel drift", with the steering wheel near its middle on the way in or out of a bend. Up to 7.0 the rear tyres of every car held 13 to 17% more sideways than the front ones for the load on them (`ROAD.rear`, a number of ours), so none did.
+
+    rear = ((W2 / w2) / (W1 / w1)) ^ -0.2  x  c2 / c1,  at least 1.02
+
+W: weight on an axle, w: width of its tyres as sold (`sizesOf()`), -0.2: how grip falls with load (`CHASSIS.sense`, "Tyre load" in `docs/suspension.md`), c: what is left of an axle's grip when the car leans in its skidpad test (`car0.cost.side`). It is worked out once for each car in `factory()` in `chassis.js`.
+
+| | rear, up to 7.0 | now |
+|---|---|---|
+| Raptor R, Bronco | 1.16, 1.17 | 1.08, 1.11 |
+| GT500, BEAMS coupe, Mach 1, AE86 | 1.15 to 1.17 | 1.08, 1.07, 1.06, 1.06 |
+| Dark Horse and SC, BMW, Silvia | 1.13 to 1.16 | 1.05, 1.05, 1.04, 1.04 |
+| F1 car, GTD | 1.15, 1.16 | 1.03, 1.02 |
+| C8, GT40, Ford GT, both 911s, cartoon car | 1.14 to 1.17 | 1.02 (the least) |
+
+**What it does.** A bend of 40 m, taken from 62 mph by a program that trails the brakes into it and gives gas on the way out, in eight ways. At its deepest the BMW stands 7 degrees across its way (4 before; the middle of the eight), the Silvia 6 (3), the BEAMS coupe 6 (4), the GT40 9 (3), the Mach 1 3 (2) and the C8 4 (3). The wheels of the first four are within 1.5 degrees of straight for 0.4 to 0.7 s on the way.
+
+**The driver eases the wheel.** With only that, a phone tilted all the way spun the BMW, Silvia, GT40 and both AE86s, which have no stability control, at 50 to 100 mph, even when the gas only held the speed: a front tyre that is turned further into a sliding car's bend only turns it round. A driver opens the wheel then. So does the counter-steer help now, which outside Drift so far only made the wheels follow the slide: from 0.8 times the slip at which the rear tyres hold best (7 degrees) it takes back what the player steers into the bend, at twice that slip all of it, times the setting (`ROAD.eases`; own choice, no published figure). All 18 cars at full tilt, 50, 70 and 100 mph, 90% help: no spin, 4 to 12 degrees without gas, 2 to 11 with, and 89 to 101% of the grip limit. With the help at 0% these cars spin, as they do on a road.
+
+**Still so:** at the limit a car needs about 5% more at the back to hold its speed on the gas, since the engine takes part of the rear tyres' grip. Without stability control and with little help the rear lets go first in the BMW, the GT40 and the like.

@@ -99,7 +99,7 @@ Pressure is open on every car. Caster and the wide camber need "Adjustable arms"
 **What caster does** (`CASTER`, `steered()`, `follows()`):
 
 1. *It leans the wheels when they are steered.* With C0 the camber straight ahead, T the caster, K how far the steering axis tips inwards and S the steering, camber C follows from sin C = (cos C0 - cos C cos T) tan S - cos C sin T tan K + sin C0 (Hunter's [caster paper](https://rennlist.com/forums/attachments/928-forum/1317404d1602722988-home-diy-alignment-master-thread-hunter-caster-white-paper.pdf)). For small angles: outer wheel C0 + K (1 - cos S) - T sin S, inner wheel the other way round. So in a bend caster tips the outer wheel into it. In a slide, with the wheels turned the other way, it takes camber off the leading wheel: with -6 degrees of camber and 7 of caster that wheel stands flat at about three quarters of the lock, just what the drift guides aim for.
-2. *It makes the front wheels follow a slide.* Self-aligning torque = (mechanical + pneumatic trail) x cos T x side force ([Wikipedia](https://en.wikipedia.org/wiki/Self_aligning_torque)), mechanical trail = wheel radius x sin T. The counter-steer help in Drift is that torque with a driver's hands on the wheel; its share h becomes h t / (h t + 1 - h), t: the trail against that of the car as it comes. More caster holds a slide at a smaller angle: floored with a third of the steering at 45 mph and 90% help the Mustang holds 38 degrees at caster 0, 32 as it comes (7.1), 30 at 12. The AE86 comes with only 2.75: 32 at 0, 28 as it comes, at 12 it nearly straightens (10). With full steering the difference is 5 degrees at most, because the help beyond 25 degrees ("Counter-steer help in Drift", below) holds the car whatever the caster.
+2. *It makes the front wheels follow a slide.* Self-aligning torque = (mechanical + pneumatic trail) x cos T x side force ([Wikipedia](https://en.wikipedia.org/wiki/Self_aligning_torque)), mechanical trail = wheel radius x sin T. The counter-steer help in Drift is that torque with a driver's hands on the wheel; its share h becomes h t / (h t + 1 - h), t: the trail against that of the car as it comes. More caster holds a slide at a smaller angle: floored with a third of the steering at 45 mph and 90% help the Mustang holds 38 degrees at caster 0, 32 as it comes (7.1), 30 at 12. The AE86 comes with only 2.75: 32 at 0, 28 as it comes, at 12 it nearly straightens (10). With full steering the difference is 5 degrees at most, because the help beyond 15 degrees ("Counter-steer help in Drift", below) holds the car whatever the caster.
 
 **The wide ends.** The tires were measured within 15% of their usual pressure and at a few degrees of camber. Followed further, the parabolas would leave no grip at all. So beyond half the best pressure, and beyond 8 degrees of lean, the loss goes on in a straight line; leaning out costs as much for each degree as leaning in gives at first, without a turning point. Past about 10 degrees the other edge of the tread is off the ground and the rest carries it all (`edge()`). What it says, front axle of the Mustang in a bend: camber -3 +1.2%, -5 +1.4%, -10 -2.7%, +5 -6.6%; 6 psi -10%, 45 psi -3%, 60 psi -16%. An AE86 at 60 psi, twice its own, loses about 30%.
 
@@ -187,7 +187,7 @@ On dirt there are no sliders for pressure and camber: no published figures for l
 - The game gives 25% more grip in bends than the tests (`GRIP`, Adam's choice for 5.3). Cars lean as at the pull of their test (`asTested`): otherwise the Mustang would corner with its inner front wheel almost in the air, where no bar, spring or weight changes anything on that axle.
 - Downforce does not count as load that costs grip, because the figures it comes from do not say.
 - Front-wheel drive carries 10% less of the lean in front, or its inner wheel would spin.
-- Rear tyres still hold up to 20% more (`ROAD.rear`), which mutes tuning at the back.
+- Rear tyres hold 2 to 11% more than the front ones for their load: what is left by the car's own widths, weight and lean (`rear` in `factory()`), and at least 2% (`CHASSIS.settled`, own choice). Up to 7.0 it was 13 to 17% on every car, which muted tuning at the back. "Rear against front" in `docs/driver-aids.md`.
 - Opponents use the simple limit without any of this, but for camber, crests and slopes of the road.
 
 ## Factory figures
@@ -277,8 +277,9 @@ Adam, on 6.9 at 80 and 90% help: "the beams car seems to constantly spin out ins
     wheels = share x F + steering x reach + ahead
     F      = atan((vy + r x e) / vx)                  where the car goes, seen from e m ahead of its middle
     share  = h + (1.3 - h) x c                        h: the setting, with the car's caster (follows())
-    c      = (|b| + 0.3 s x growth of |b| - 25) / 25  from 0 to 1. b: degrees that the car stands across its way
-    reach  = 15 degrees, up to the full 65 below 27 mph while b, 0.3 s from now, is below 10 to 30 degrees
+    c      = (|b| + 0.3 s x growth of |b| - 15) / 35  from 0 to 1. b: degrees that the car stands across its way
+    reach  = 15 degrees, up to the full 65 below 27 mph while b, 0.3 s from now, is below 10 to 30 degrees;
+             5 more in a shallow slide (b from 5 to 12 comes in, from 25 to 40 goes), not while it changes by 60 degrees a second or more
     ahead  = 0.25 s x (change of b - 30 degrees a second), only what is above 30
 
 How fast the front wheels get there: "When the driver lets go" below. `ahead` is the driver who opens the wheel before a swing arrives; it stands in for what the game did to the car itself up to then. Where the numbers come from: "From one side to the other" in `docs/drift-evidence.md`.
@@ -308,7 +309,21 @@ All 14 rear-drive cars but the F1 car stay below 53 degrees at 80, 90 and 100%, 
 
 **What it costs:** floored with full steering from a standstill a car no longer spins on the spot, it runs out into a slide that gets wider. A small circle needs less gas (the coupe 4 m at a fifth, 4 to 8 m at a third), or less help. The drift bot takes bends 5% slower (`fits` in `drifter.js`): a car that stands less far across its way slows down less by itself. Its laps of Dearborn Depot take as long as before.
 
-Own choice, not from a source: 25, 25, 1.3, 0.3 s and where the wide lock ends. They were tried with 6.9's grip too, where they hold as well.
+Own choice, not from a source: 15, 35, 1.3, 0.3 s, the 5 degrees more and where the wide lock ends.
+
+### Shallow slides (Dec 30)
+
+Adam: "it's very difficult to get below 15* of slip, and that takes a lot of effort, it basically just snaps back". Up to 7.0 `c` began at 25 degrees and was full at 50, so below 25 nothing kept a slide where it was. Now it begins at 15 and is full at 50 as before. Heavy cars then fell back into grip, because an error of 15 degrees no longer opened a slide against it; hence the 5 degrees more, only where they are needed. With 20 degrees everywhere the cars swung out to 63 instead of 50 degrees at full steering, and side changes (0.74 s) were quicker than any real one found.
+
+How far a made-up phone player (0.25 s late, 4% shake; the best of 6 ways of steering) misses the slide it wants, 80% help, 35 mph:
+
+| Wanted | 15 | 20 | 30 | 40 |
+|---|---|---|---|---|
+| BEAMS coupe, before / now | 7.9 / 3.7 | 4.8 / 1.7 | 1.0 / 0.9 | 0.7 / 1.3 |
+| Silvia | 9.3 / 3.9 | 5.5 / 1.8 | 1.8 / 2.0 | 3.1 / 5.8 |
+| Mach 1 | 12.3 / 4.8 | 10.0 / 3.4 | 0.3 / 0.9 | 1.0 / 1.4 |
+
+More tilt now means a deeper slide nearly all the way: the BEAMS coupe takes 35, 30, 43 and 78% for these four, before 68, 38, 33 and 68. At 45 mph the Mach 1 still loses 15 degrees (missed by 10), and 10 stays out of reach for all. Full steering at full gas holds 45 degrees as before (80% help), and swings out to 47 to 49.
 
 ### When the driver lets go (Dec 30)
 
@@ -399,7 +414,7 @@ N: load on a tyre, N0: on that wheel of the standing car as it comes, x = N / N0
 | Caster, lean of a steered wheel | side (C0 - K (1 - cos S)) + T sin S, K = 12 degrees | `steered()` | Hunter's caster paper, above, for small angles |
 | Caster, following a slide | h t / (h t + 1 - h), t = (0.33 sin T + 0.02) / the same as it comes | `follows()` | self-aligning torque, above |
 | Ackermann | cot(true outer) = cot(inner) + track / wheelbase, outer = inner - share x (inner - true outer), their mean from the steering | `each()` in `ackermann.js` | Veneri and Massaro, above |
-| Counter-steer help | wheels = (h + (1.3 - h) c) F + own steering + 0.25 s x (swing - 30 degrees a second), c = (b + 0.3 s x growth of b - 25) / 25 | `wheelAngle()` | own choice; what it stands for: "Counter-steer help in Drift" |
+| Counter-steer help | wheels = (h + (1.3 - h) c) F + own steering + 0.25 s x (swing - 30 degrees a second), c = (b + 0.3 s x growth of b - 15) / 35 | `wheelAngle()` | own choice; what it stands for: "Counter-steer help in Drift" |
 | Steering speed | hands: 115 degrees a second at the front wheels; let go: J w' = Fy t - 29 Nm | `letGo()` in `let-go.js` | "When the driver lets go" |
 | Turning | Iz r' = turning moment of the four tyres, Iz = 1.05 m a b | `v46Step()`, `roadStep()` | mechanics; 1.05: "Resistance to turning" |
 | Springs | k = m (2 pi f)^2 t^2 / 4 for each axle | `factory()` | mechanics; f from OptimumG |
