@@ -52,10 +52,10 @@ test('panels come to rest after the crash', () => {
 test('engine and strut towers stay under the hood', async () => {
   const { createBend } = await import('../src/crash/bend.js'), group = i => car.parts[car.part[i]].group, tris = []; for (let q = 0; q < car.idx.length; q += 3) if (group(car.idx[q]) === 'hood') tris.push([0, 1, 2].map(k => car.idx[q + k]));
   const under = []; for (let i = 0; i < car.count; i += 3) { const [x, y, z] = [0, 1, 2].map(a => car.pos[i * 3 + a]); if (y > 0.6 && z > 0.8 && z < 1.6 && Math.abs(x) < 0.55 && /engine|shell/.test(group(i))) under.push(i); }
-  for (const [id, limit] of [['wall', 12], ['offset', 40]]) { // corners that may still be seen through the hood, of thousands; before there were up to 2,700 on the engine alone
+  for (const [id, limit] of [['wall', 12], ['offset', 12], ['rear', 12]]) { // corners that may still be seen through the hood, of thousands; before there were up to 2,700 on the engine alone
     const f = film(id), b = createBend(car, f), D = b.uniforms.uBend.value.image.data, P = new Map();
     const at = i => { let v = P.get(i); if (v) return v; v = [0, 0, 0]; for (let k = 0; k < 4; k++) { const w = b.share[i * 4 + k] / 255, o = b.at[i * 4 + k] * 12; if (w) for (let a = 0; a < 3; a++) v[a] += w * (D[o + a * 4] * car.pos[i * 3] + D[o + a * 4 + 1] * car.pos[i * 3 + 1] + D[o + a * 4 + 2] * car.pos[i * 3 + 2] + D[o + a * 4 + 3]); } P.set(i, v); return v; };
-    for (const t of [0.07, 0.3, 0.6]) {
+    for (const t of [0.085, 0.3, 0.6]) {
       P.clear(); b.show(t); const S = 0.04, cells = new Map(); let seen = 0;
       for (const q of tris) { const c = q.map(at), [x0, x1, z0, z1] = [[0, Math.min], [0, Math.max], [2, Math.min], [2, Math.max]].map(([a, m]) => Math.floor(m(...c.map(v => v[a])) / S)); for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) { const k = `${x} ${z}`; if (!cells.has(k)) cells.set(k, []); cells.get(k).push(c); } }
       for (const i of under) {
@@ -64,6 +64,21 @@ test('engine and strut towers stay under the hood', async () => {
         if (below && !over) seen++;
       }
       assert.ok(seen <= limit, `${id}, ${t} s: ${seen} corners come through the hood`);
+    }
+  }
+});
+
+test('bumpers and fenders fold around the wheels, not into them', async () => {
+  const { createBend } = await import('../src/crash/bend.js'), skin = []; for (let i = 0; i < car.count; i++) { const p = car.parts[car.part[i]]; if (/^(bumper|fender)/.test(p.group) && !p.bit && car.kind[i] < 2) skin.push(i); }
+  for (const id of ['wall', 'rear', 'offset']) {
+    const f = film(id), b = createBend(car, f), D = b.uniforms.uBend.value.image.data;
+    for (const t of [0.08, 0.2, 0.6]) {
+      b.show(t); let seen = 0; const discs = f.hubs.map(h => { const [p, q] = [h.inner, h.outer].map(i => [0, 1, 2].map(a => b.now[i * 3 + a])), n = q.map((v, a) => v - p[a]), l = Math.hypot(...n); return { c: p.map((v, a) => (v + q[a]) / 2), n: n.map(v => v / l) }; });
+      for (const i of skin) {
+        const v = [0, 0, 0]; for (let k = 0; k < 4; k++) { const w = b.share[i * 4 + k] / 255, o = b.at[i * 4 + k] * 12; if (w) for (let a = 0; a < 3; a++) v[a] += w * (D[o + a * 4] * car.pos[i * 3] + D[o + a * 4 + 1] * car.pos[i * 3 + 1] + D[o + a * 4 + 2] * car.pos[i * 3 + 2] + D[o + a * 4 + 3]); }
+        if (discs.some(({ c, n }) => { const d = v.map((q, a) => q - c[a]), e = d[0] * n[0] + d[1] * n[1] + d[2] * n[2]; return Math.abs(e) < 0.085 && Math.sqrt(Math.max(0, d[0] ** 2 + d[1] ** 2 + d[2] ** 2 - e * e)) < 0.283; })) seen++;
+      }
+      assert.ok(seen <= 60, `${id}, ${t} s: ${seen} corners of bumpers and fenders are inside a wheel`); // of thousands; before there were up to 1,000
     }
   }
 });

@@ -34,28 +34,37 @@ Adam, Dec 29, on the first version: "Crash stuff looks pretty good, lots of pane
 - **Engine and gearbox** (`solid()` in `soft.js`) are one rigid piece, 172 kg: the forces on its 12 points are added up to one push and one turning force, V += F/M dt and w = I^-1 L, and all points move with it. So it cannot bend, in the picture either (`block()` in `bend.js`). Its mounts are weak (4 kN a beam) and give way, the crushed radiator pushes it back against the firewall: 9 in in the wall test. Radiator and heater hoses belong to the body and fold.
 - **Shaking** (`calm()` in `soft.js`): damping in a beam hardly touches slow swinging, because it grows with the frequency. So every millisecond each point of a panel is slowed toward the way its panel moves as a whole (speed and turning that hold the same momentum), and a whole panel toward the frame while a hinge or bolt still holds: friction of bent hinges, seals and folded seams. `CALM` has the rates; they are ours, no measurement was found. They are capped (30 g in a panel, 2 g at a hinge), so a crash still folds what it folded before: the wall test crushed 0.71 m without and 0.70 m with it.
 - How far the hood swings around its own mean over 40 ms, wall test: 7.3 mm before, 0.3 mm now from 0.34 s on; doors and trunk alike, about a tenth or less.
-- Friction of sheet metal on concrete is 0.55 (was 0.45, where chance decided whether the flip went all the way round).
+- Friction of sheet metal on concrete is 0.65 (was 0.45, then 0.55; below 0.6 chance decides whether the flip goes all the way round, at 0.65 and 0.7 it did in all eight runs).
 
 ## Hood on engine
 
 Adam, Dec 29: "engine is clipping through hood on crashes, try to mitigate any clipping". Beams only join points and know nothing of the surface between them, so parts could pass through each other. Up to 5 in of the engine came through the hood in the wall test, 13 in the offset test. Now:
 
-- **Hood on what is under it** (`lid.js`): the highest places of engine, strut towers and radiator (one every 6 cm, 9 cm on the body) against the 40 triangles of the hood. Seen along the car's own up, whatever is higher than the hood, less 3 cm of room, pushes: F = k d, square to the triangle, shared out by where it touches, the opposite force into the engine. With damping, and little speed given back.
+- **Hood on what is under it** (`covers.js`): the highest places of engine, strut towers and radiator against the hood, see below.
 - **Hood on windshield** (`glass()` there): it slides up the glass.
-- **Wheels on doors and sills** (`wheelsOnBody()` in `run.js`): a wheel is a disc 23 in across; the skin is pushed out of it the shorter way, to the side or along the tread, which gives 7 cm before the rim carries. In the small overlap test the torn front wheel used to swing through the door.
+- **Wheels on doors and sills** (`wheelsOnBody()` in `run.js`): a wheel is a disc 23 in across; the skin is pushed out of it the shorter way, to the side or along the tread. In the small overlap test the torn front wheel used to swing through the door.
 - Cabin mirror, washer bottle and breather stay where they are: loose, they flew through glass and hood.
 - The front rails are softer at the tip (34 and 66 kN, were 43 and 84), because the wheels now carry load into the sills: otherwise the wall test crushed only 26 in.
-- What is left: for about 20 ms at the hardest moment a few corners (under 1 in) still show; torn fenders, bumpers and the front structure still pass through each other. The test "engine and strut towers stay under the hood" counts what comes through.
+
+## Panels on what is under them
+
+Adam, Dec 29, on the third version: "Good, bumper clips wheels though, make sure no clipping happens on major body panels." Measured then: up to 1,000 corners of the front bumper lay inside the front wheels after the wall test, 4 in deep; the rear bumper the same; in the offset test parts of the front body stood up to 3 in out of the hood to the end. Now:
+
+- **Covers** (`covers.js`): hood, fenders, both bumpers and trunk lid lie on what is under them (`list` there says which on which: the hood also on the fenders, the fenders on the doors' front edges). A net over each panel, 6 to 14 cm wide, against the outermost places of the parts below, one every 9 cm (engine 6 cm). Seen along the way the panel faces, whatever reaches further out than the panel, less 1.2 cm of room (hood 3 cm), pushes: F = k d, square to the panel, the opposite force into what is under it. k is 0.4 m / dt^2 with the mass felt at both places, so it stays steady at 4,000 steps a second.
+- **Contact where it is drawn** (`hang.js`): a corner of the model follows four points and the way each is turned, which is a sum of up to 40 points. Nets and places use the same sum as the picture. Before, contact was worked out up to 1.5 cm beside what is seen.
+- **Wheels against bumpers and fenders**: this sheet is too light for a stiff spring, so its places are moved out of the wheel (12 m/s at most) and the speed they had towards it goes over to the wheel, m1 v1 + m2 v2 staying the same.
+- **What came out**: nothing of the engine comes through the hood any more in any of the eight tests. In a wheel are at most about 40 corners of bumper or fender, 1 to 2 in deep, where a fold bends round the edge of the tire between two points of the net.
+- **What is left**: the crushed front structure under the skin, the inside of the doors and pieces of torn fender and bumper can still cut each other; for 20 to 50 ms at the hardest moment a few dozen corners of the front body show through the hood, and edges of trunk lid and body cut. Loose parts that have come off touch only ground and walls.
 
 ## Beside real tests
 
 | | Real | Here |
 |---|---|---|
-| 35 mph into a wall, most crush | 28, 31, 37 in: three subcompacts [1] | 28 in |
-| Crush that stays | about 19 in, Hyundai Excel 1989, 2,560 lb, 34.2 mph [2] (worked out from its lengths) | 26 in: **too much** |
-| Load on the cabin | 35 g, pulse 97 ms, Toyota Van 1984, 3,600 lb [3] | 28 g, about 110 ms |
+| 35 mph into a wall, most crush | 28, 31, 37 in: three subcompacts [1] | 29 in |
+| Crush that stays | about 19 in, Hyundai Excel 1989, 2,560 lb, 34.2 mph [2] (worked out from its lengths) | 27 in: **too much** |
+| Load on the cabin | 35 g, pulse 97 ms, Toyota Van 1984, 3,600 lb [3] | 29 g, about 100 ms |
 | Bounce off the wall | 11 to 19%, Astro vans [4] | 15% |
-| K-rail, small car, 62 mph, 25 degrees | roll 7, pitch 10 degrees, on a fixed New Jersey barrier [5] | roll 18, pitch 7 degrees, on loose pieces |
+| K-rail, small car, 62 mph, 25 degrees | roll 7, pitch 10 degrees, on a fixed New Jersey barrier [5] | roll 16 to 18, pitch 6 degrees, on loose pieces (one of five runs: roll 33) |
 | Thrown off the cart at 30 mph | about 1 1/4 rolls, Nissan pickup 1988 [6] (scan hard to read) | one full roll, back on its wheels |
 
 No test of a Corolla of 1984 to 1987 was found; NHTSA has no rating for it. So side, pole, rear, offset and small overlap have nothing to be compared with, only the look of such tests.
@@ -75,5 +84,5 @@ No test of a Corolla of 1984 to 1987 was found; NHTSA has no rating for it. So s
 ## Not done
 
 - Not measured on a phone. On phones the shards are fewer and larger.
-- Metal does not touch other metal of the car except where gap beams say so (engine and firewall, hood and engine), so panels can pass through each other a little.
+- Parts under the skin touch each other only where gap beams say so (engine and firewall).
 - The wheels' rims do not bend, tires do not burst.

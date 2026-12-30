@@ -1,35 +1,26 @@
 // Bends a model with the points of its soft body. Each corner of the model hangs on the four nearest points of its own panel; each point says where it is and how the metal around it is turned and stretched.
 // The graphics card does the work, so any three.js material can be bent: material.onBeforeCompile = bend.into(...).
 import { DataTexture, FloatType, NearestFilter, RGBAFormat } from 'three';
+import { HOLD, NEAR, groupsOf, holders, turns } from './hang.js';
 
-const HOLD = 4, NEAR = 9, WIDE = 128; // points a corner hangs on; neighbours that say how a point is turned; pixels a row
+const WIDE = 128; // pixels a row
 /** Rows after the points: 4 wheels, 4 hubs, the back axle, then the parts that come off. */
 export const WHEEL = 0, HUB = 4, AXLE = 8, LOOSE = 9;
 
 export function createBend(car, film) {
   const { n, rest, group } = film, bits = car.parts.map((p, i) => (p.bit ? i : -1)).filter(i => i >= 0), rows = n + LOOSE + car.parts.length;
   // ---- which points a corner hangs on
-  const of = new Map(); group.forEach((g, i) => { if (!of.has(g)) of.set(g, []); of.get(g).push(i); });
-  const at = new Uint16Array(car.count * HOLD), share = new Uint8Array(car.count * HOLD), loose = new Uint16Array(car.count), d = new Float64Array(HOLD + 1), who = new Int32Array(HOLD + 1);
+  const of = groupsOf(group);
+  const at = new Uint16Array(car.count * HOLD), share = new Uint8Array(car.count * HOLD), loose = new Uint16Array(car.count);
   for (let i = 0; i < car.count; i++) {
     const id = car.part[i], { group: g, bit } = car.parts[id], m = g.match(/^(wheel|hub)(\d)$/);
     loose[i] = bit ? n + LOOSE + id : 0;
     if (m || g === 'axle') { at[i * HOLD] = n + (m ? (m[1] === 'wheel' ? WHEEL : HUB) + +m[2] : AXLE); share[i * HOLD] = 255; continue; }
-    d.fill(1e9);
-    const x = car.pos[i * 3], y = car.pos[i * 3 + 1], z = car.pos[i * 3 + 2];
-    for (const p of of.get(g)) { const e = (rest[p * 3] - x) ** 2 + (rest[p * 3 + 1] - y) ** 2 + (rest[p * 3 + 2] - z) ** 2; if (e >= d[HOLD]) continue; let k = HOLD; while (k && d[k - 1] > e) { d[k] = d[k - 1]; who[k] = who[k - 1]; k--; } d[k] = e; who[k] = p; }
-    const far = Math.sqrt(d[HOLD]) || 1; let sum = 0; const w = [0, 0, 0, 0].map((_, k) => { const q = Math.max(0, 1 - Math.sqrt(d[k]) / far); const v = q * q + (k ? 0 : 1e-4); sum += v; return v; });
-    let left = 255; for (let k = HOLD - 1; k >= 0; k--) { const v = k ? Math.round(w[k] / sum * 255) : left; share[i * HOLD + k] = v; left -= v; at[i * HOLD + k] = who[k]; }
+    const { who, share: w } = holders(rest, of.get(g), car.pos[i * 3], car.pos[i * 3 + 1], car.pos[i * 3 + 2]);
+    let left = 255; for (let k = HOLD - 1; k >= 0; k--) { const v = k ? Math.round(w[k] * 255) : left; share[i * HOLD + k] = v; left -= v; at[i * HOLD + k] = who[k]; }
   }
   // ---- neighbours of each point, and the inverse of their spread at rest
-  const near = new Int32Array(n * NEAR).fill(-1), back = new Float64Array(n * 9), weigh = new Float64Array(n * NEAR);
-  for (let i = 0; i < n; i++) {
-    const list = of.get(group[i]).filter(j => j !== i).map(j => [(rest[i * 3] - rest[j * 3]) ** 2 + (rest[i * 3 + 1] - rest[j * 3 + 1]) ** 2 + (rest[i * 3 + 2] - rest[j * 3 + 2]) ** 2, j]).sort((a, b) => a[0] - b[0]).slice(0, NEAR), C = new Float64Array(9);
-    list.forEach(([e, j], k) => { const w = 1 / (e + 0.004); near[i * NEAR + k] = j; weigh[i * NEAR + k] = w; for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) C[a * 3 + b] += w * (rest[j * 3 + a] - rest[i * 3 + a]) * (rest[j * 3 + b] - rest[i * 3 + b]); });
-    const tr = C[0] + C[4] + C[8]; for (const a of [0, 4, 8]) C[a] += tr * 0.012; // in a flat panel nothing is known across it
-    const [a, b, c, dd, e, f, g, h, k] = C, det = a * (e * k - f * h) - b * (dd * k - f * g) + c * (dd * h - e * g);
-    [e * k - f * h, c * h - b * k, b * f - c * e, f * g - dd * k, a * k - c * g, c * dd - a * f, dd * h - e * g, b * g - a * h, a * e - b * dd].forEach((v, q) => { back[i * 9 + q] = v / det; });
-  }
+  const { near, back, weigh } = turns(rest, group, of);
   const high = Math.ceil(rows * 3 / WIDE), data = new Float32Array(WIDE * high * 4), map = new DataTexture(data, WIDE, high, RGBAFormat, FloatType); map.minFilter = map.magFilter = NearestFilter; map.generateMipmaps = false;
   const now = new Float32Array(n * 3), uniforms = { uBend: { value: map } }, F = new Float64Array(9), bent = new Float32Array(n);
   /** One row triple: x' = M (x - rest) + place, kept as M and the place of 0. extra: strain, or whether a part is loose. */
