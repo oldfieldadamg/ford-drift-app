@@ -5,6 +5,9 @@ import test from 'node:test';
 import { gunzipSync } from 'node:zlib';
 import { readCar } from '../src/crash/car-file.js';
 import { createDamaged } from '../src/damage/body.js';
+import { cleanSave } from '../src/core/clean-save.js';
+import { createDenting } from '../src/denting.js';
+import { valueOf, SETTINGS } from '../src/ui/settings-list.js';
 import { LITTLE, hardOf, joules, labOf } from '../src/damage/hits.js';
 import { createSim } from '../src/physics/sim.js';
 import { data, seeded } from './load.js';
@@ -140,4 +143,12 @@ test('what is bolted on goes where its mounts go, and comes back', () => {
   d.repair(); const shape = d.bolt(pos, nor, to); shape(out, n); assert.ok(out.every((q, i) => Math.abs(q - pos[i]) < 1), 'at rest it stays');
   run(d, wall(d, 35)); shape(out, n); const moved = (pos[0] - out[0]) * 0.0001; assert.ok(moved > 0.2 && moved < 1, `${moved} m`); assert.ok(Math.abs(out[3] - pos[3]) * 0.0001 < 0.1);
   d.repair(); shape(out, n); assert.ok(out.every((q, i) => Math.abs(q - pos[i]) < 1));
+});
+
+test('the setting: full, cosmetic only or off, saved, and counting as soon as the player drives on', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { opts } = cleanSave({ opts: { damage: 'looks' } }), choice = SETTINGS.find(s => s.key === 'damage'); assert.equal(valueOf(opts, choice), 'looks'); assert.equal(valueOf(cleanSave({ opts: { damage: false } }).opts, choice), false); assert.equal(valueOf({}, choice), true);
+  let whole = 0; const save = { opts: { damage: true } }, sim = { save, state: { car: { id: 'mustang' } }, car: {}, mode: 'play', hurt(told) { if (!told) whole++; } }, denting = createDenting({ sim, stage: { car: {} } });
+  denting.begin(); denting.show(true); assert.equal(whole, 0, 'full damage stays when the player drives on');
+  save.opts.damage = 'looks'; denting.show(false); assert.equal(whole, 0); denting.show(true); assert.equal(whole, 1, 'it drives as if whole');
 });
