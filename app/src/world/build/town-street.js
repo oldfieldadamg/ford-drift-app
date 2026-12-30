@@ -99,7 +99,8 @@ export function drawPosts(X, way) {
   }
   /** One tree of the street, n: which random numbers it has. */
   const grow = (x, z, kind, tall, n, apart) => {
-    if (X.lamps.some(p => Math.hypot(p[0] - x, p[1] - z) < apart) || X.poles.some(p => Math.hypot(p[0] - x, p[1] - z) < 5 * M) || X.boards.some(({ corners: [a] }) => Math.hypot(a[0] - x, a[2] - z) < 5 * M)) return;
+    if (X.lamps.some(p => Math.hypot(p[0] - x, p[1] - z) < apart) || X.poles.some(p => Math.hypot(p[0] - x, p[1] - z) < 5 * M) || X.signals.some(l => Math.hypot(l[0] - x, l[2] - z) < tall * 0.34 + 6)
+      || X.boards.some(({ corners: [a, b] }) => Math.hypot((a[0] + b[0]) / 2 - x, (a[2] + b[2]) / 2 - z) < Math.max(5 * M, tall * 0.34 + Math.hypot(a[0] - b[0], a[2] - b[2]) / 2))) return;
     const g = 0.95 + 0.25 * hash(n, 5, 202);
     if (!X.groves) main.lathe([[tall * 0.3, tall * 0.18], [tall * 0.36, tall * 0.45], [0, tall]], 5, [0.17 * g, 0.29 * g, 0.12 * g], PLAIN, x, elevAt(T, x, z), z); // the simple tree of plant() in circuit.js
     else X.trees.push({ x, y: elevAt(T, x, z) - 2, z, kind, tall, turn: hash(n, 6, 202) * 6.283, tint: [1.22 * g, 1.22 * g, 1.16 * g, 0] });
@@ -111,10 +112,10 @@ export function drawPosts(X, way) {
     const at = s + (hash(s, 2, 202) - 0.5) * 5 * M, m = middle(at, 22); if (!m || m.wide < 7 * M || hash(s, 1, 202) > 0.8) continue;
     const o = (hash(s, 3, 202) - 0.5) * (m.wide - 6 * M); grow(m.x + m.inner[0] * o, m.z + m.inner[1] * o, aged(s, hash(s, 7, 202)), (9 + 5 * hash(s, 4, 202)) * M, s, 4.5 * M);
   }
-  for (let s = 40 * M; s < 1040 * M; s += 11 * M) {
-    const p = way.at(way.long - 368 * M - s, hw + (7 + 22 * hash(s, 8, 202)) * M); if (hash(s, 9, 202) > 0.75 || !free(X, ...p, 3.2 * M, 6 * M)) continue;
+  X.across = () => { for (let s = 40 * M; s < 1040 * M; s += 11 * M) { // after the houses and their signs
+    const p = way.at(way.long - 368 * M - s, hw + (7 + 22 * hash(s, 8, 202)) * M); if (hash(s, 9, 202) > 0.75 || !free(X, ...p, 3.2 * M, 6 * M) || X.inWall(...p, 4.5 * M)) continue;
     grow(...p, aged(s, hash(s, 10, 202)), (10 + 6 * hash(s, 11, 202)) * M, s + 1, 6 * M);
-  }
+  } };
   // old pines, spread wide, and young maples that the city planted
   for (let s = OLD + 13 * M; s < half; s += 13 * M) {
     const u = hash(s, 1, 202); if (u > 0.42) continue;
