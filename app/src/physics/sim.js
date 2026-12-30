@@ -39,6 +39,7 @@ export function createSim({ save, colliders = {}, tracks = {}, cars = {}, drafts
   // The game writes its working data into the track entries, so each sim gets its own.
   const own = list => Object.fromEntries(Object.entries(list || {}).map(([k, t]) => [k, { ...t }]));
   const sim = createState({
+    as48,
     save: clone(save), drafts, colliders, random,
     real: own(tracks.real),
     touge: { areas: tracks.touge?.areas || {}, tracks: own(tracks.touge?.tracks) },

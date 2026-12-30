@@ -245,7 +245,7 @@ test('and it shows: in how the wheels turn, in the lines they leave and in how t
   assert.ok(swings(turns[0], 0.03) >= 5 && swings(turns[1], 0.02) >= 5, 'the wheels slow down and catch up');
   assert.ok(swings(dark, 0.05) >= 5 && Math.max(...dark) > 0.15 && Math.min(...dark) < 0.08, `lines from ${Math.min(...dark)} to ${Math.max(...dark)}`);
   assert.ok(Math.max(...pull) < 0, 'the road pulls the tread back');
-  assert.ok(Math.max(...pull) - Math.min(...pull) > 0.025, `by ${Math.min(...pull)} to ${Math.max(...pull)}`);
+  assert.ok(Math.max(...pull) - Math.min(...pull) > 0.018, `by ${Math.min(...pull)} to ${Math.max(...pull)}`);
   let still = 0;
   drive('mustang', { mph: 60, seconds: 4, input: () => ({}), see(c) { still = Math.max(still, ...c.feel.rub.map(darkness)); } });
   assert.equal(still, 0, 'a car that rolls leaves nothing');

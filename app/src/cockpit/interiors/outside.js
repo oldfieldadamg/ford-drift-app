@@ -12,7 +12,8 @@ const BLACK = [0.1, 0.1, 0.108], INLAY = [0.15, 0.15, 0.16], DARK = [0.05, 0.05,
  */
 const CABINS = {
   f150_raptor_r: { room: { space: [-11.2, 17.3, 6.5, 11.6], wing: [10.2, 17, 14.2, 11] }, half: 10.2, door: [-10, 12, 13.6, 10.3], floor: 8.5, wall: [-10.1, 15.2], rear: { x: -7.6, y: 12.1, z: [-6, 0, 6], tall: 0.92, wide: 2.75 }, small: 1 },
-  mustang: { room: { space: [-20, 9.4, 2.6, 10.6], wing: [2, 5.5, 10, 10.25] }, half: 8.2, door: [-8.5, 7.5, 9.3, 9], floor: 3.6, wall: [-13.4, 10.7], rear: { x: -11.4, y: 6.3, z: [-3.3, 3.3], tall: 0.74, wide: 2.5 }, shelf: [-19.5, -13.2, 10.7], small: 0.92 },
+  mustang: { room: { space: [-20, 9.4, 2.6, 10.6], wing: [2, 5.5, 10, 10.25] }, half: 8.2, door: [-8.5, 7.5, 9.3, 9], floor: 3.6, wall: [-13.4, 10.7], shelf: [-19.5, -13.2, 10.7], small: 0.92 }, // the SC with its Track Pack, which leaves the rear seats out
+  ford_mustang_dark_horse_2024: { room: { space: [-20, 9.4, 2.6, 10.6], wing: [2, 5.5, 10, 10.25] }, half: 8.2, door: [-8.5, 7.5, 9.3, 9], floor: 3.6, wall: [-13.4, 10.7], rear: { x: -11.4, y: 6.3, z: [-3.3, 3.3], tall: 0.74, wide: 2.5 }, shelf: [-19.5, -13.2, 10.7], small: 0.92 },
   chevrolet_corvette_c8: { room: { space: [-20, 12, 1.6, 10.8], wing: [3.4, 6.8, 9, 10.45] }, half: 8, door: [-7.5, 9, 8.8, 7.6], floor: 2.6, wall: [-7.5, 11.2], small: 0.9 },
 };
 

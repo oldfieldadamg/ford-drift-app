@@ -81,6 +81,15 @@ const CARS = {
     exhaust: { n: 'Cat-back exhaust', g: 'engine', usd: 1500, est: 'price', hp: 15, kg: -3.2, nose: 0.1, d: 'A Borla gave a Mustang GT 13 hp more at the wheels.', src: 'MotoIQ' },
     nitrous: nitrous(), ...mustang, a055: A055(2, 'Cup 2 R'), bias, battery, seats, shaft,
   },
+  ford_mustang_dark_horse_2024: {
+    whipple: { n: 'Whipple supercharger', g: 'engine', usd: 10595, est: 'weight', hp: 310, kg: 68, nose: 1, d: '3.0 litres, from Ford Performance: 810 hp on 91 octane for the 500 it has. 150 lb more over the front wheels.', src: 'Ford Performance M-6066-M8800' },
+    exhaust: { n: 'Cat-back exhaust', g: 'engine', usd: 1945, hp: 9, kg: -10.7, nose: 0.1, d: 'AWE Track Edition: 8 hp more at the wheels, 23 lb less than its own.', src: 'AWE' },
+    nitrous: nitrous(), ...mustang, a055: A055(2, 'Trofeo RS'), bias,
+    rotors: { n: 'Two-piece brake discs', g: 'brakes', usd: 1400, est: 'price', kg: -8.6, nose: 0.6, d: 'With aluminium middles, 19 lb less. The stop itself is up to the tyres.', src: 'Steeda' },
+    battery, seats, shaft,
+    rear: { n: 'Rear seats out', g: 'weight', usd: 50, est: 'price', kg: -16, nose: 0.2, d: '30 to 40 lb less.', src: 'Steeda' },
+    wheels: { n: 'Carbon wheels', g: 'weight', usd: 8995, kg: -9.1, d: 'Ford\u2019s own option, by Carbon Revolution: 20 lb less in all. The look of the wheels stays with GARAGE.', src: 'Ford Authority' },
+  },
   ford_mustang_mach1_2021: {
     whipple: { n: 'Whipple supercharger', g: 'engine', usd: 9200, hp: 285, kg: 68, nose: 1, d: '3.0 litres, stage 1: up to 765 hp on 93 octane. 150 lb more over the front wheels.', src: 'Whipple WK-2627' },
     exhaust: { n: 'Cat-back exhaust', g: 'engine', usd: 1500, est: 'price', hp: 15, kg: -3.2, nose: 0.1, d: 'A Borla gave a Mustang GT with this engine 13 hp more at the wheels.', src: 'MotoIQ' },

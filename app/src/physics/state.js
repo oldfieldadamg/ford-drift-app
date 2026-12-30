@@ -1,6 +1,6 @@
 // The state of one sim: its save, cars, tracks and current run. Nothing here is shared between sims.
 //   sim.G  the current run (position, speed, score...), sim.P  the car's physics numbers from effParams()
-import { CAR } from './car-data.js';
+import { CAR, TRACK_PACK } from './car-data.js';
 import { effParams, v47Base } from './cars.js';
 import { logError } from './events.js';
 import { v47Migrate, v51Migrate, v53Migrate } from './presets.js';
@@ -26,12 +26,12 @@ export function loadSave(from) {
   return save;
 }
 
-/** env: { save, drafts, colliders, real, touge, random(), now(), input(), ghost(key), emit(type, data) } */
+/** env: { as48, save, drafts, colliders, real, touge, random(), now(), input(), ghost(key), emit(type, data) } */
 export function createState(env) {
   const sim = {
     env, save: loadSave(env.save), mode: 'menu', G: null, P: null, TOUGE: env.touge,
     TRACK_DEFS: { ...builtInTracks(), ...env.real, ...env.touge.tracks },
-    CARS: { mustang: { id: 'mustang', builtin: true, name: CAR.name, author: 'Built-in', desc: CAR.desc, len: CAR.len, wid: CAR.wid, color: CAR.color, base: CAR.base } },
+    CARS: { mustang: { id: 'mustang', builtin: true, name: CAR.name, author: 'Built-in', desc: CAR.desc, len: CAR.len, wid: CAR.wid, color: CAR.color, base: env.as48 ? CAR.base : { ...CAR.base, mass: TRACK_PACK.mustang } } },
     SKID: { ...SKID_BASE }, // the pad in use
     V37: { held: false, charge: 0, kick: 0, kickS: 0, thr: 0 }, // clutch kick
     V4P: { cache: {}, dragOn: false }, // fitted engines

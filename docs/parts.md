@@ -28,6 +28,8 @@ Adam, Dec 27, 2026, picked "Shop and setup": real parts for each car, each with 
 | Car | Part | Figure and source |
 |---|---|---|
 | Dark Horse SC, GTD | Pulley and E85 | A GT500 (same 5.2 l) went from 674 to 828 hp at the wheels: fordmuscle.com, "Our 2020 Mustang GT500 has a bolt-on affair". That ours gains the same share is an estimate |
+| Dark Horse | Whipple 3.0, M-6066-M8800 | 810 hp on 91 octane, $10,595: Ford Performance; its weight: estimate |
+| Dark Horse | Exhaust, carbon wheels | AWE Track Edition, +8 hp at the wheels, -23 lb, $1,945. Ford's own carbon wheels, -20 lb, $8,995: fordauthority.com |
 | Mustangs | Springs, coilovers | Mach 1 194/657 lb/in, Steeda Ultralite 200/800: modifiedmuscle.co/ultimate-s550-s650-spring-guide. Öhlins Road & Track 514/800, 15 to 40 mm lower, $3,375: americanmuscle.com |
 | Mustangs | Roll bars | BMR SB763H, front +58 to 157%, rear +63 to 208%, $520 |
 | Mustangs | Camber plates, differential, gears | Steeda 555-8174, -0.3 to -2.8 degrees, $489. OS Giken FD895-HA, 28 plates, $1,650. Ford Performance M-4209-88409A, 4.09 for 3.73 |

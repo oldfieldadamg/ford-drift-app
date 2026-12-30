@@ -10,6 +10,7 @@ Written by `node tools/vehicle-specs.mjs --write`; do not edit it by hand. The r
 |---|---|---|---|---|
 | Ford Mustang Dark Horse SC (2026) | Height | 1364 mm (53.7 in) | 1295 mm (51.0 in) | the 3D model is like that; only the picture |
 | Ford Mustang Dark Horse SC (2026) | Track, front | 1626 mm (64.0 in) | 1572 mm (61.9 in) | the 3D model is like that; only the picture |
+| Ford Mustang Dark Horse (2024) | Height | 1402 mm (55.2 in) | 1295 mm (51.0 in) | the 3D model is like that; only the picture |
 | Porsche 911 Turbo S (992, 2021) | Lug nuts | 1 | 5 | the real car has one centre nut; bought wheels get the 5 x 130 of other 911s |
 | Ford GT (2017) | Height | 1109 mm (43.7 in) | 992 mm (39.0 in) | the 3D model is like that; only the picture |
 | Ford GT40 Mk I, Gulf (1968, chassis P/1075) | Lug nuts | 1 | 5 | the real car has one center nut with three ears, as its own wheels here; bought wheels need a pattern, so they get Ford's 5 x 114.3 |
@@ -37,7 +38,7 @@ Written by `node tools/vehicle-specs.mjs --write`; do not edit it by hand. The r
 
 ## Ford Mustang Dark Horse SC (2026)
 
-Supercharged 5.2 L V8. In the game: `mustang`.
+Supercharged 5.2 L V8. In the game: `mustang`. With the Track Pack, as in the road tests: carbon wheels, carbon-ceramic brakes, wing and ducktail.
 
 | | Real car | Game | |
 |---|---|---|---|
@@ -47,7 +48,7 @@ Supercharged 5.2 L V8. In the game: `mustang`.
 | Wheelbase | 2718 mm (107.0 in) | 2693 mm (106.0 in) | matches |
 | Track, front | 1626 mm (64.0 in) | 1572 mm (61.9 in) | differs: the 3D model is like that; only the picture |
 | Track, back | 1638 mm (64.5 in) | 1619 mm (63.7 in) | matches |
-| Weight, ready to drive | 1934 kg (4,264 lb) | 1934 kg (4,264 lb) | matches |
+| Weight, ready to drive | 1864 kg (4,109 lb) | 1864 kg (4,109 lb) | matches |
 | Weight on the front wheels |  | 53 % | no published figure found |
 | Power | 795 hp | 795 hp | matches |
 | at | 7200 rpm |  | not used by the game |
@@ -56,14 +57,14 @@ Supercharged 5.2 L V8. In the game: `mustang`.
 | Redline |  | 7500 rpm | no published figure found |
 | Driven wheels | rwd | rwd | matches |
 | Gears | 7 | 7 | matches |
-| Speed in each gear at the redline | 50, 77, 110, 144, 184, 232, 282 | 50, 77, 110, 144, 184, 232, 282 | matches |
+| Speed in each gear at the redline | 51, 78, 111, 145, 185, 234, 284 | 51, 78, 111, 145, 185, 234, 284 | matches |
 | Final drive | 3.73 |  | not used by the game |
 | Tire, front | 305/30R20 | 305/30R20 | matches |
-| Tire, back | 305/30R20 | 305/30R20 | matches |
-| Rim, front | 20x11 in | 20x11 in | matches |
-| Rim, back | 20x11 in | 20x11 in | matches |
-| Offset, front | 26 mm | 26 mm | matches |
-| Offset, back | 43 mm | 43 mm | matches |
+| Tire, back | 315/30R20 | 315/30R20 | matches |
+| Rim, front | 20x11.5 in | 20x11.5 in | matches |
+| Rim, back | 20x11.5 in | 20x11.5 in | matches |
+| Offset, front | 25 mm | 25 mm | matches |
+| Offset, back | 46 mm | 46 mm | matches |
 | Lug nuts | 5 | 5 | matches |
 | Bolt circle | 114.3 mm | 114.3 mm | matches |
 | Brake disc, front | 420x40 mm |  | not used by the game |
@@ -72,15 +73,61 @@ Supercharged 5.2 L V8. In the game: `mustang`.
 
 | Test | Published | Game |
 |---|---|---|
-| 0 to 60 mph | 2.9 s | 2.91 s |
+| 0 to 60 mph | 2.9 s | 2.9 s |
 | 0 to 100 mph | 6.2 s | 6.33 s |
-| Quarter mile | 10.8 s | 10.8 s |
-| Speed at its end | 131.8 mph | 132 mph |
+| Quarter mile | 10.8 s | 10.79 s |
+| Speed at its end | 131.8 mph | 131.8 mph |
 | Top speed | 180 mph | 180 mph |
 | 70 to 0 mph | 131 ft | 131 ft |
 | Sideways grip | 1.11 g | 1.11 g |
 
-Sources: <https://www.fromtheroad.ford.com/content/dam/fordmediasite/us/en/library/2026/2026-ford-mustang-dark-horse-sc/26MY%20Mustang%20DarkHorseSC%20TechSpecs.pdf>. Tests: MotorTrend test (2026, Track Pack, Cup 2 R tires): 0-60 2.9 s, 1/4 mile 10.8 s @ 131.8 mph, 4,263 lb. Car and Driver: 3.0 s, 10.8 s @ 134 mph, 180 mph limiter. Car and Driver test of the Dark Horse SC (Track Pack, 2026): 70-0 in 131 ft.
+Sources: <https://www.fromtheroad.ford.com/content/dam/fordmediasite/us/en/library/2026/2026-ford-mustang-dark-horse-sc/26MY%20Mustang%20DarkHorseSC%20TechSpecs.pdf>. Tests: MotorTrend test (2026, Track Pack, Cup 2 R tires): 0-60 2.9 s, 1/4 mile 10.8 s @ 131.8 mph. 4,110 lb: Ford. Car and Driver: 3.0 s, 10.8 s @ 134 mph, 180 mph limiter. Car and Driver test of the Dark Horse SC (Track Pack, 2026): 70-0 in 131 ft.
+
+## Ford Mustang Dark Horse (2024)
+
+5.0 L V8. In the game: `ford_mustang_dark_horse_2024`. With the Handling Package, which has the tires and the wing of the 3D model; without it the car has 255/40R19 and 275/40R19.
+
+| | Real car | Game | |
+|---|---|---|---|
+| Length | 4818 mm (189.7 in) | 4810 mm (189.4 in) | matches |
+| Width without mirrors |  | 2035 mm (80.1 in) | no published figure found |
+| Height | 1402 mm (55.2 in) | 1295 mm (51.0 in) | differs: the 3D model is like that; only the picture |
+| Wheelbase | 2718 mm (107.0 in) | 2693 mm (106.0 in) | matches |
+| Track, front | 1580 mm (62.2 in) | 1572 mm (61.9 in) | matches |
+| Track, back | 1623 mm (63.9 in) | 1619 mm (63.7 in) | matches |
+| Weight, ready to drive | 1800 kg (3,968 lb) | 1800 kg (3,968 lb) | matches |
+| Weight on the front wheels |  | 53 % | no published figure found |
+| Power | 500 hp | 500 hp | matches |
+| at | 7250 rpm |  | not used by the game |
+| Torque | 418 lb-ft |  | not used by the game |
+| at | 4900 rpm |  | not used by the game |
+| Redline | 7500 rpm | 7500 rpm | matches |
+| Driven wheels | rwd | rwd | matches |
+| Gears | 6 | 6 | matches |
+| Speed in each gear at the redline | 47, 69, 95, 124, 153, 244 | 47, 69, 95, 124, 154, 244 | matches |
+| Final drive | 3.73 |  | not used by the game |
+| Tire, front | 305/30R19 | 305/30R19 | matches |
+| Tire, back | 315/30R19 | 315/30R19 | matches |
+| Rim, front | 19x10.5 in | 19x10.5 in | matches |
+| Rim, back | 19x11 in | 19x11 in | matches |
+| Offset, front | 24 mm | 24 mm | matches |
+| Offset, back | 48 mm | 48 mm | matches |
+| Lug nuts | 5 | 5 | matches |
+| Bolt circle | 114.3 mm | 114.3 mm | matches |
+| Brake disc, front | 390x36 mm |  | not used by the game |
+| Brake disc, back | 355x28 mm |  | not used by the game |
+| Steering ratio | 15.5 : 1 |  | not used by the game |
+
+| Test | Published | Game |
+|---|---|---|
+| 0 to 60 mph | 4.1 s | 4.1 s |
+| Quarter mile | 12.5 s | 12.5 s |
+| Speed at its end | 115 mph | 113.8 mph |
+| Top speed | 166 mph | 166 mph |
+| 60 to 0 mph | 94 ft | 94 ft |
+| Sideways grip | 1.12 g | 1.12 g |
+
+Sources: <https://www.fromtheroad.ford.com/content/dam/fordmediasite/us/en/library/2026/specs/2026_Mustang_Technical_Specs.pdf>; <https://www.edmunds.com/car-news/mustang-dark-horse-instrumented-test.html> (weighed: 3,961 lb); <https://americanmuscle.com/ford-performance-mustang-mach-1-handling-pack-dark-tarnished-4-wheel-kit-19x105-11-m-1007k-mach1h.html> (offsets of the same sizes on the Mach 1 with its Handling Package). Tests: Six-speed manual: 0-60 4.1 s, 1/4 mile 12.5 s @ 115 mph, 166 mph (motorbiscuit.com, 2024, from magazine tests and Ford). Edmunds, manual: 4.6 s, 12.8 s @ 111.6 mph, 1.12 g, 3,961 lb. 3,968 lb: Ford. Edmunds test of the six-speed manual: 60-0 in 94 ft (Car and Driver measured 70-0 in 142 ft, a softer stop).
 
 ## Ford Mustang Mach 1 (2021)
 

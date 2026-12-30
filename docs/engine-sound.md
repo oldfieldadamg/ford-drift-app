@@ -14,7 +14,7 @@ Since Dec 24, 2026 every car of the game has a simulated engine. Adam: "Roll it 
 | Car | Engine | Redline |
 |---|---|---|
 | Dark Horse SC, GTD, Shelby GT500, Raptor R | 5.2 V8, supercharged | 7500, 7500, 7500, 7000 |
-| Mach 1 | 5.0 V8 | 7500 |
+| Mach 1, Dark Horse | 5.0 V8 | 7500 |
 | Ford GT, Bronco | 3.5 EcoBoost V6 (the Bronco's 2.7 is of the same kind, not built) | 7000, 5800 |
 | Ford GT40 | 4.9 V8 (302) with four Webers and crossover pipes, no mufflers | 7000 |
 | Corvette | 6.2 V8 (LT2) | 6500 |

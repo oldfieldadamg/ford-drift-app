@@ -19,7 +19,7 @@ export const DRIVES = { rwd: 'RWD (rear-wheel drive)', fwd: 'FWD (front-wheel dr
 const GEARBOX = {
   mustang: '7-speed dual-clutch', chevrolet_corvette_c8: '8-speed dual-clutch', ford_gt_2017: '7-speed dual-clutch', ford_gt40_1968: '5-speed manual', f150_raptor_r: '10-speed automatic',
   toyota_ae86_trueno: '5-speed manual', bmw_525i_e34_1990: '5-speed manual', nissan_silvia_s13_1992: '5-speed manual', toyota_ae86_trueno_coupe_beams: '6-speed manual', redbull_rb22_2026: '8-speed sequential', porsche_911_gt3rs_992_2023: '7-speed PDK (dual-clutch)', porsche_911_turbo_s_2021: '8-speed PDK (dual-clutch)', ford_mustang_gtd_2025: '8-speed dual-clutch',
-  ford_shelby_gt500_2020: '7-speed dual-clutch', ford_mustang_mach1_2021: '6-speed manual', ford_bronco_4dr_2022: '10-speed automatic',
+  ford_shelby_gt500_2020: '7-speed dual-clutch', ford_mustang_dark_horse_2024: '6-speed manual', ford_mustang_mach1_2021: '6-speed manual', ford_bronco_4dr_2022: '10-speed automatic',
 };
 const isObject = v => !!v && typeof v === 'object' && !Array.isArray(v);
 
