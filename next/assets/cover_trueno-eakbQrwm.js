@@ -1,0 +1,1 @@
+var e=new URL(`cover_trueno-B-BssxVT.bin`,import.meta.url).href;export{e as default};

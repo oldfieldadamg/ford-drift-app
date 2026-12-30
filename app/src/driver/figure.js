@@ -218,6 +218,8 @@ export function createFigure(file, kinds, { view = 'car', small } = {}) {
       if (show > 0.001) for (const hand of UP_FRONT) raise(hand, show * show * (3 - 2 * show), 0.05 * sway);
       settle();
     },
+    /** Whether the driver throws a shadow. */
+    shade(on) { group.traverse(m => { if (m.isMesh && m.name !== 'visor') m.castShadow = on; }); },
     dispose() {
       group.removeFromParent();
       group.traverse(m => { m.skeleton?.dispose(); if (m.geometry && m.geometry.drawRange.count !== Infinity) m.geometry.dispose(); });

@@ -55,6 +55,7 @@ export async function bringDriver(kinds, options) {
 /** What the driver does, read off the run. revs: as a share of the redline. */
 export const driveOf = (state, revs) => ({ gear: state.gear, revs, drift: state.gm === 'drift', hand: !!state.hand, gas: state.gas || 0, braking: !!state.braking, waiting: state.cd > 0, clutch: state.eng !== undefined && state.eng !== null, steady: !state.drifting && Math.abs(state.slip || 0) < 8 && Math.abs(state.vsteer || 0) < 0.2 });
 
+const OPEN = ['redbull_rb22_2026']; // nothing over the driver's head: only there one sees the driver's shadow, elsewhere it lies in the car's own
 const DOOR = 3.3; // from the driver's middle to the door, for somebody seen from outside
 
 /** The driver behind the windows of the player's car. kinds: the materials of that car. after: resolves when the first picture is there. */
@@ -69,6 +70,7 @@ export function createPassenger(kinds, after, options) {
     const rim = rimOf(seats[id]);
     controls = controlsOf(id, rim);
     figure.sit(rim, seats[id].eye, { ...seats[id], room, lever: controls.lever, bar: controls.bar });
+    figure.shade(OPEN.includes(id));
     car.inner.add(figure.group);
     if (seats[id].rimless) { ring = new Mesh(rimShape(rim), kinds[PLAIN]); ring.castShadow = ring.receiveShadow = true; car.inner.add(ring); }
     sits = id;

@@ -139,7 +139,7 @@ Gates: five and six gears as an H. Reverse is left of first in the six-speeds an
 | | Triangles | Draws | Download |
 |---|---|---|---|
 | From the seat | 16,700, plus 5,800 for shadows | 6 | 1.6 MB when the cockpit is first looked out of (phones 1 MB) |
-| From outside | 8,000 to 10,000 | 8 | 0.65 MB after the first picture |
+| From outside | 8,500, no shadow (it would lie in the car's own; only the open F1 car's driver has one) | 8 | 0.65 MB after the first picture |
 | In the garage | 34,000 | 10 | 1.4 MB when the page is first opened |
 
 The start download grows by 12 KB, to 3.039 MB. The GT40 on Haruna in a race takes 535,000 of 540,000 triangles from its cockpit; the player's gloves throw no shadow for that reason. Not measured on a phone.
