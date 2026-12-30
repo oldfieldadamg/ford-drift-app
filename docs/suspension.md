@@ -125,13 +125,14 @@ Adam, Dec 30, 2026: "Make sure all vehicles are set to factory specifications". 
 | Car | Spring, front and back, N/mm | r | At the wheel, N/mm | Bounce, up to 6.9 and now |
 |---|---|---|---|---|
 | Mach 1 | 34, 115 (Ford) | 0.96, 0.49 (track drivers) | 31, 28 | 1.50, 1.65; 1.31, 1.31 |
+| Dark Horse, Handling Package | 37, 130 ([The Drive](https://www.mustang7g.com/forums/threads/handling-pack-mistake.160937/post-3417898), quoted by an owner) | the Mach 1's | 34, 31 | new car; 1.35, 1.37 |
 | Shelby GT500, Track Pack | 44, 160 (Ford) | the same | 41, 38 | 1.40, 1.65; 1.39, 1.53 |
 | AE86, both | 18.6, 21.6 (aeu86.org) | 0.95 (estimate), 1 on the axle | 17, 22 | 1.30, 1.40; 1.30, 1.55 |
 | 911 GT3 RS | 140 to 160, 182 to 215 (SP Motorsports) | 0.75, 0.8 (estimates) | 84, 127 | 2.10, 2.30; 2.70, 2.70 |
 
 The RS before it had 100 and 160 N/mm, the front one on a strut (r near 0.95), which gives 90 N/mm at the wheel: so the estimate for the front is about right. It leans 0.75 degrees for each g now, because less would leave nothing for its roll bars. The Dark Horse SC has no published figure; it is a little stiffer than the GT500 now, no longer by a fifth. Corvette: owners name 39.5 and 46 N/mm, but nobody how far those springs move, so its bounce is still an estimate, as are GTD, Ford GT, GT40, 911 Turbo S, BMW, Silvia, the trucks and the F1 car. The give of tyres and rubber bushes is left out.
 
-**Weight.** The tyres, springs and brakes now carry the published weight (`realWeight()` in `drivetrain.js`). Up to 6.9 only the times counted with it, and the driving used v4.8's own numbers: Dark Horse SC 1,900 kg for 1,934, Ford GT 1,385 (without fluids) for 1,474, AE86 950 for 970, Raptor R 2,700 for 2,757, F1 car 800 for 768.
+**Weight.** The tyres, springs and brakes now carry the published weight (`realWeight()` in `drivetrain.js`). Up to 6.9 only the times counted with it, and the driving used v4.8's own numbers: Dark Horse SC 1,900 kg for 1,864 (with the Track Pack, Ford), Ford GT 1,385 (without fluids) for 1,474, AE86 950 for 970, Raptor R 2,700 for 2,757, F1 car 800 for 768.
 
 **Alignment and pressure.** Because a car as it comes keeps its published grip, other stock values change what the sliders start from and how much each step does, not how the car corners untouched. Toe-in is listed in the specs, but the game has no toe. The AE86 hatch wears its factory 185/60R14 on 5.5 inch rims, up to 6.9 our own 195/60R14 on 7. The BEAMS coupe keeps the wheels of Adam's model, and the engine, gearbox and final drive Adam chose.
 
@@ -151,7 +152,7 @@ A drift car measured on the track: up to 1.3 g in a slide and about 1 g for much
 
 | Car | Skidpad test, g | Slide 6.9, g | Slide now, g | Stop 6.9, ft | Stop now, ft | 0-60 6.9, s | 0-60 now, s |
 |---|---|---|---|---|---|---|---|
-| Mustang Dark Horse | 1.11 | 1.68 | 1.03 | 89 | 92 | 4.7 | 4.1 |
+| Mustang Dark Horse SC | 1.11 | 1.68 | 1.03 | 89 | 92 | 4.7 | 4.1 |
 | BMW 525i | 0.8 | 1.88 | 0.74 | 96 | 133 | 6.9 | 7.5 |
 | Cartoon car | 1 | 1.68 | 0.87 | 90 | 100 | 4.6 | 4.5 |
 | Corvette C8 | 1.03 | 1.71 | 0.97 | 101 | 118 | 4.2 | 4.4 |

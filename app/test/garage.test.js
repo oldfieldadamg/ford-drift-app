@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { data, live } from './load.js';
 import { createSim } from '../src/physics/sim.js';
+import { TRACK_PACK } from '../src/physics/car-data.js';
 
 const make = save => createSim({ ...data, save, onEvent: (type, d) => { if (type === 'error') throw d.error; } });
 /** v4.8's words with the names of 5.1: Rally is Dirt now, and the park and dirt tracks have a choice each. */
@@ -26,7 +27,10 @@ const REAL = ['mustang', 'ford_mustang_mach1_2021', 'ford_gt_2017', 'chevrolet_c
 /** These drive with their published weight now (realWeight() in drivetrain.js), and what goes with it. */
 const WEIGHED = ['mustang', 'ford_gt_2017', 'f150_raptor_r', 'toyota_ae86_trueno', 'redbull_rb22_2026'], light = (id, P) => { if (!P || !WEIGHED.includes(id)) return P; return Object.fromEntries(Object.entries(P).filter(([k]) => !['mass', 'power', 'brake', 'grip', 'yawResp'].includes(k))); };
 const noAids = (id, P) => (P && id === 'toyota_ae86_trueno' ? { ...P, stability: 0 } : P); // an old car has no stability control
-test('a save from v4.8 gives the same numbers, tunes and words for every car', () => {
+test('a save from v4.8 gives the same numbers, tunes and words for every car', t => {
+  const { mustang } = TRACK_PACK;
+  TRACK_PACK.mustang = 1900; // v4.8's weight of the Dark Horse SC
+  t.after(() => { TRACK_PACK.mustang = mustang; });
   for (const want of live.menu) {
     const sim = make(want.save), { garage, tuning } = sim;
     Object.assign(sim.save.gmTune, want.save.gmTune); // 5.1 starts every race type on its own mode once

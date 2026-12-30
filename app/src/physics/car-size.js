@@ -6,6 +6,7 @@ import { clamp } from './util.js';
 
 export const SIZE = {
   mustang: [2718, 1626, 1638],
+  ford_mustang_dark_horse_2024: [2718, 1580, 1623],
   ford_mustang_mach1_2021: [2720, 1582, 1648],
   ford_shelby_gt500_2020: [2720, 1618, 1633],
   ford_mustang_gtd_2025: [2720, 1725, 1735],

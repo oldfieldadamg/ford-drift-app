@@ -48,7 +48,7 @@ function tyres(ctx, x, y, s, numbers, body, colour) {
 }
 
 /** Mustang Dark Horse: the Track screen, with the wide rev band that bends down on the left. */
-const darkHorse = (() => {
+const darkHorseWith = letters => {
   const at = [44, 74, 106, 142, 184, 242, 306, 378, 458, 540], end = 704, top = 24, low = 128;
   const band = ctx => { ctx.moveTo(34, 84); ctx.lineTo(184, top); ctx.lineTo(end, top); ctx.lineTo(end, low); ctx.lineTo(184, low); ctx.lineTo(42, 152); };
   const upper = x => (x < 184 ? 84 + (x - 34) * (top - 84) / 150 : top), lower = x => (x < 184 ? 152 + (x - 42) * (low - 152) / 142 : low);
@@ -90,10 +90,11 @@ const darkHorse = (() => {
       words(ctx, String(Math.round(now.rpm * now.max * 20) * 50), 690, 76, 42, now.late ? HOT : WHITE, { align: 'right', weight: 700 });
       words(ctx, String(now.mph), 238, 190, 84, WHITE, { weight: 700 });
       words(ctx, now.gear, 404, 190, 84, now.late ? HOT : '#ff9a2e', { weight: 700 });
-      lever(ctx, 318, 270, 23, now.gear, { gap: 33, frame: true });
+      if (letters) lever(ctx, 318, 270, 23, now.gear, { letters, gap: 33, frame: true }); // the six-speed's lever stands beside the driver
     },
   };
-})();
+};
+const darkHorse = darkHorseWith(), darkHorseSC = darkHorseWith('PRNDM');
 
 /** Mustang GTD: its Track screen, with one open ring of revs around the gear. */
 const gtd = (() => {
@@ -376,5 +377,5 @@ const trueno = (() => {
 })();
 
 /** By the car's id. top: the highest thousand on its rev counter. back(ctx, now) draws what stays, front(ctx, now) what moves; size: width and height of its picture, if not WIDE and HIGH; now comes from reading(). */
-export const FACES = { mustang: darkHorse, ford_mustang_gtd_2025: gtd, ford_mustang_mach1_2021: mach1, ford_shelby_gt500_2020: mach1, ford_gt_2017: gt, ford_bronco_4dr_2022: bronco, f150_raptor_r: raptor, toyota_ae86_trueno: trueno, porsche_911_turbo_s_2021: turboS, bmw_525i_e34_1990: bmw, ford_gt40_1968: gt40, nissan_silvia_s13_1992: silvia, toyota_ae86_trueno_coupe_beams: beams };
+export const FACES = { mustang: darkHorseSC, ford_mustang_dark_horse_2024: darkHorse, ford_mustang_gtd_2025: gtd, ford_mustang_mach1_2021: mach1, ford_shelby_gt500_2020: mach1, ford_gt_2017: gt, ford_bronco_4dr_2022: bronco, f150_raptor_r: raptor, toyota_ae86_trueno: trueno, porsche_911_turbo_s_2021: turboS, bmw_525i_e34_1990: bmw, ford_gt40_1968: gt40, nissan_silvia_s13_1992: silvia, toyota_ae86_trueno_coupe_beams: beams };
 export const faceOf = id => (Object.hasOwn(FACES, id) ? FACES[id] : undefined);

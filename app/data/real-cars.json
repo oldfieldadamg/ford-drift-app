@@ -20,6 +20,11 @@
   "tsw": "https://www.autobild.de/artikel/-porsche-911-turbo-s-im-test-28633611.html (weighed: 39% of the car before the hybrid on the front wheels)",
   "tso": "https://www.eurospares.co.uk (offsets of the wheels)",
   "dhs": "https://www.fromtheroad.ford.com/content/dam/fordmediasite/us/en/library/2026/2026-ford-mustang-dark-horse-sc/26MY%20Mustang%20DarkHorseSC%20TechSpecs.pdf",
+  "dh": "https://www.fromtheroad.ford.com/content/dam/fordmediasite/us/en/library/2026/specs/2026_Mustang_Technical_Specs.pdf",
+  "dhe": "https://www.edmunds.com/car-news/mustang-dark-horse-instrumented-test.html (weighed: 3,961 lb)",
+  "dhw": "https://americanmuscle.com/ford-performance-mustang-mach-1-handling-pack-dark-tarnished-4-wheel-kit-19x105-11-m-1007k-mach1h.html (offsets of the same sizes on the Mach 1 with its Handling Package)",
+  "dhk": "https://www.mustang7g.com/forums/threads/handling-pack-mistake.160937/post-3417898 (springs with and without the Handling Package, quoted from The Drive's first drive)",
+  "dha": "https://www.mustang7g.com/forums/threads/ford-performance-camber-plates-alignment.174024/page-3 (camber with the Handling Package, quoted by an owner)",
   "mach": "https://specs2.auto123.com/en/specs/ford/mustang/ford-mustang-2021-mach-1-fastback-418907",
   "machc": "https://www.cars.com/research/ford-mustang-2021/specs/418522",
   "machw": "https://americanmuscle.com/ford-performance-mustang-mach-1-5-spoke-dark-tarnished-4-wheel-kit-19x95-10-m-1007k-mach1s.html",
@@ -83,7 +88,8 @@
    "name": "Ford Mustang Dark Horse SC (2026)",
    "engine": "Supercharged 5.2 L V8",
    "from": ["dhs", "tpd", "s650"],
-   "real": { "length": 4841, "width": 1943, "height": 1364, "wheelbase": 2718, "trackFront": 1626, "trackBack": 1638, "mass": 1934, "power": 795, "powerAt": 7200, "torque": 660, "torqueAt": 4600, "gears": [3.14, 2.05, 1.43, 1.1, 0.86, 0.68, 0.56], "final": 3.73, "drive": "rwd", "tireFront": "305/30R20", "tireBack": "305/30R20", "rimFront": "20x11", "rimBack": "20x11", "offsetFront": 26, "offsetBack": 43, "lugs": 5, "boltCircle": 114.3, "discFront": "420x40", "discBack": "370x30", "steering": 16, "psiFront": 33, "psiBack": 33 },
+   "note": "With the Track Pack, as in the road tests: carbon wheels, carbon-ceramic brakes, wing and ducktail.",
+   "real": { "length": 4841, "width": 1943, "height": 1364, "wheelbase": 2718, "trackFront": 1626, "trackBack": 1638, "mass": 1864, "power": 795, "powerAt": 7200, "torque": 660, "torqueAt": 4600, "gears": [3.14, 2.05, 1.43, 1.1, 0.86, 0.68, 0.56], "final": 3.73, "drive": "rwd", "tireFront": "305/30R20", "tireBack": "315/30R20", "rimFront": "20x11.5", "rimBack": "20x11.5", "offsetFront": 25, "offsetBack": 46, "lugs": 5, "boltCircle": 114.3, "discFront": "420x40", "discBack": "370x30", "steering": 16, "psiFront": 33, "psiBack": 33 },
    "known": {
     "height": "the 3D model is like that; only the picture",
     "trackFront": "the 3D model is like that; only the picture"
@@ -95,6 +101,23 @@
     "rateBack": "estimate: a little stiffer than the Shelby GT500, its closest relative",
     "camberFront": "estimate: Ford's -1.21 for the Dark Horse with Handling Package, quoted by an owner",
     "camberBack": "estimate: Ford's -1.14 for the Dark Horse with Handling Package, quoted by an owner",
+    "caster": "estimate: 7.1 is Ford's figure for the S550 with Performance Package Level 2"
+   }
+  },
+  "ford_mustang_dark_horse_2024": {
+   "name": "Ford Mustang Dark Horse (2024)",
+   "engine": "5.0 L V8",
+   "from": ["dh", "dhe", "dhw", "dhk", "dha", "s650", "mr", "tpd"],
+   "note": "With the Handling Package, which has the tires and the wing of the 3D model; without it the car has 255/40R19 and 275/40R19.",
+   "real": { "length": 4818, "height": 1402, "wheelbase": 2718, "trackFront": 1580, "trackBack": 1623, "mass": 1800, "power": 500, "powerAt": 7250, "torque": 418, "torqueAt": 4900, "redline": 7500, "gears": [3.25, 2.23, 1.61, 1.24, 1, 0.63], "final": 3.73, "drive": "rwd", "tireFront": "305/30R19", "tireBack": "315/30R19", "rimFront": "19x10.5", "rimBack": "19x11", "offsetFront": 24, "offsetBack": 48, "lugs": 5, "boltCircle": 114.3, "discFront": "390x36", "discBack": "355x28", "steering": 15.5, "springFront": 37, "springBack": 130, "leverFront": 0.96, "leverBack": 0.49, "camberFront": -1.21, "camberBack": -1.14, "psiFront": 33, "psiBack": 33 },
+   "known": { "height": "the 3D model is like that; only the picture" },
+   "notes": {
+    "springFront": "with the Handling Package; 34 without",
+    "springBack": "with the Handling Package; 115 without",
+    "leverFront": "that of the S550, whose axles it has",
+    "leverBack": "that of the S550, whose axles it has",
+    "camberFront": "for the street, quoted by an owner; -2.25 for the track",
+    "camberBack": "for the street, quoted by an owner; -1.5 for the track",
     "caster": "estimate: 7.1 is Ford's figure for the S550 with Performance Package Level 2"
    }
   },

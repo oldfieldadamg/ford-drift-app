@@ -1,1 +1,0 @@
-var e=new URL(`lincoln_town_car_2010-Cb3XfWWN.bin`,import.meta.url).href;export{e as default};
