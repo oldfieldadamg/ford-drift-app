@@ -123,7 +123,7 @@ export function createTrail(seed, wide) {
           if (which > 0.965) put('trees', 'snag', x, z, 8 + size * 11, [1, 1, 1], white, false, k);
           else { const what = which < 0.36 ? 'douglasfir' : which < 0.6 ? 'hemlock' : which < 0.7 ? 'oldfir' : which < 0.8 ? (white ? 'hemlock' : 'ponderosa') : 'youngfir'; put('cascades', what, x, z, what === 'youngfir' ? 3 + size * 7 : what === 'oldfir' ? 25 + size * 13 : 14 + size * 17, [1.12, 1.12, 1.06], white, false, k); if (what === 'oldfir') r = 5; }
         } else put('trees', which < 0.82 ? 'juniper' : 'snag', x, z, 2.2 + size * 2.8, [1.15, 1.1, 1], 0.5, false, k);
-        solid.push({ x: x * METRE, z: z * METRE, r });
+        solid.push({ x: x * METRE, z: z * METRE, r, tree: trees.at(-1) });
       }
       if (WAYSIDE) for (let q = 0; q < 46; q++) { // bushes
         const k = 3000 + q * 10, x = x0 + luck(i, j, k) * CELL, z = z0 + luck(i, j, k + 1) * CELL, d = near(x, z).d; if (d < HALF + 0.5 || d > 42) continue;
@@ -146,7 +146,7 @@ export function createTrail(seed, wide) {
           for (const l of o.bars || []) if (mine(beside(o.s + l.s, l.mid))) logs.push({ ...l, points: Array.from({ length: l.root ? 6 : 2 }, (_, k, m = l.root ? 5 : 1) => { const y = l.mid + (k / m - 0.5) * l.long; return beside(o.s + (l.root ? l.s + (y - l.mid) * l.turn + l.wavy * bumps(y * 1.3, l.s, 88) : l.s + (y - l.mid) * l.turn), y); }), white: o.land === 'snow' });
         }
         for (let k = Math.ceil(from / 24); k * 24 < to; k++) { const at = beside(k * 24, (k % 2 ? 1 : -1) * (HALF + 0.55)); if (mine(at)) posts.push({ x: at[0], z: at[1], a: at[2] }); }
-        for (let q = Math.max(1, Math.ceil((from - longAt(START)) / 402.3)); q * 402.3 + longAt(START) < to; q++) { const at = beside(longAt(START) + q * 402.3, HALF + 1.1); if (mine(at)) signs.push({ x: at[0], z: at[1], a: at[2], quarters: q }); } // a mile sign every quarter of a mile
+        for (let q = Math.max(1, Math.ceil((from - longAt(START)) / 402.3)); q * 402.3 + longAt(START) < to; q++) { const at = beside(longAt(START) + q * 402.3, HALF + 1.1); if (mine(at)) signs.push({ x: at[0], z: at[1], a: at[2], quarters: q, wide: 1.36 }); } // a mile sign every quarter of a mile
       }
       return { trees, solid, rocks, logs, posts, signs };
     },

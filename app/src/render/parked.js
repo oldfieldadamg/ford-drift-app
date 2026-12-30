@@ -7,7 +7,7 @@ import { createCarShade } from './car-shade.js';
 const MOST = 34, SEEN = 2600; // in a town so many are drawn at once, up to 260 m away
 /** list: from buildWorld().parked: [{ id, x, y, z, a, steer: -1 to 1, gp, gr: how the ground slopes, colour: [r, g, b] }], in game units. */
 export function createParked(list, town) {
-  if (!list?.length) return { meshes: [], update() {}, setEnv() {}, dispose() {} };
+  if (!list?.length) return { meshes: [], update() {}, move() {}, setEnv() {}, dispose() {} };
   const most = town ? Math.min(list.length, MOST) : list.length, others = createOthers(), shade = createCarShade(most), ids = [...new Set(list.map(p => p.id))];
   let cars, here, from, gone = false;
   Promise.all(ids.map(id => loadSmall(id))).then(models => {
@@ -25,6 +25,8 @@ export function createParked(list, town) {
       } else here = cars;
       others.update(here, at, 0.5, 2, ...(town ? [14] : [undefined, 600])); shade.update(here, at);
     },
+    /** One of them was shoved: number in the list, place and turn away from how it stood. */
+    move(n, x, y, z, turned) { if (cars) cars[n].pose = standing({ ...list[n], x, y, z, a: list[n].a - turned }); },
     setEnv(map) { others.setEnv(map); },
     dispose() { gone = true; others.build({}, 0); shade.dispose(); },
   };

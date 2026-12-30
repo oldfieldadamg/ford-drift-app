@@ -7,8 +7,8 @@ const UP = new Vector3(0, 1, 0);
 
 /** land: T.endless. set: { meta, buffer } from core/venue-files.js, or nothing. */
 export function createMines(land, set, material) {
-  if (!set) return { meshes: [], update() {}, dispose() {} };
-  const models = readSet(set), all = Object.values(models), mesh = new BatchedMesh(MOST, all.reduce((n, m) => n + m.position.length / 3, 0), all.reduce((n, m) => n + m.index.length, 0), material), ids = {}, matrix = new Matrix4(), turn = new Quaternion(), at = new Vector3(), size = new Vector3(1, 1, 1);
+  if (!set) return { meshes: [], update() {}, take: () => [], putBack() {}, dispose() {} };
+  const inPieces = [], models = readSet(set), all = Object.values(models), mesh = new BatchedMesh(MOST, all.reduce((n, m) => n + m.position.length / 3, 0), all.reduce((n, m) => n + m.index.length, 0), material), ids = {}, matrix = new Matrix4(), turn = new Quaternion(), at = new Vector3(), size = new Vector3(1, 1, 1);
   mesh.sortObjects = false; mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true;
   for (const [name, m] of Object.entries(models)) { const g = new BufferGeometry().setAttribute('position', new BufferAttribute(m.position, 3)).setAttribute('normal', new BufferAttribute(m.normal, 3, true)).setAttribute('tint', new BufferAttribute(m.tint, 4)).setAttribute('phase', new BufferAttribute(new Uint8Array(m.position.length / 3), 1)).setIndex(new BufferAttribute(m.index, 1)); ids[name] = mesh.addGeometry(g); g.dispose(); }
   for (let i = 0; i < MOST; i++) { mesh.addInstance(ids.cairn); mesh.setVisibleAt(i, false); }
@@ -22,7 +22,7 @@ export function createMines(land, set, material) {
       const found = [];
       for (const t of land.net.close(x, z, FARTHEST)) {
         if (!t.sites && !(land.net.ready(t.b.x, t.b.z) && land.net.ready(t.a.x, t.a.z))) { here = undefined; continue; } // not without the trails around it
-        for (const o of land.sites(t).things) { const d = Math.hypot(o.x - x, o.z - z); if (d < Math.min(FARTHEST, set.meta.models[o.name].reach * SEEN)) found.push([d, o]); }
+        for (const o of land.sites(t).things) { if (inPieces.includes(o)) continue; const d = Math.hypot(o.x - x, o.z - z); if (d < Math.min(FARTHEST, set.meta.models[o.name].reach * SEEN)) found.push([d, o]); }
       }
       found.sort((a, b) => a[0] - b[0]);
       for (let i = 0; i < MOST; i++) {
@@ -30,6 +30,14 @@ export function createMines(land, set, material) {
         mesh.setGeometryIdAt(i, ids[o.name]); mesh.setMatrixAt(i, matrix.compose(at.set(o.x, o.h, o.z).multiplyScalar(METRE), turn.setFromAxisAngle(UP, o.a), size));
       }
     },
+    /** One of them has come loose: no longer drawn here. Its points, as land.take() gives them. */
+    take(o) {
+      const m = models[o.name], out = [], v = new Vector3(), d = new Vector3();
+      inPieces.push(o); here = undefined; matrix.compose(at.set(o.x, o.h, o.z).multiplyScalar(METRE), turn.setFromAxisAngle(UP, o.a), size);
+      for (const i of m.index) { v.fromArray(m.position, i * 3).applyMatrix4(matrix); d.fromArray(m.normal, i * 3).transformDirection(matrix); out.push(v.x, v.y, v.z, d.x, d.y, d.z, m.tint[i * 4], m.tint[i * 4 + 1], m.tint[i * 4 + 2], m.tint[i * 4 + 3], 0); }
+      return out;
+    },
+    putBack() { inPieces.length = 0; here = undefined; },
     dispose() { mesh.dispose(); },
   };
 }

@@ -1,4 +1,5 @@
 // The shops along Woodward: rows of small units, each with its own awning, window, door and sign, as on the street photos (docs/woodward.md); signs on poles, a few houses one knows the street by, without names of real shops; and parked cars.
+import { parkCar } from './capture.js';
 import { inPolygon, pairs } from '../../physics/circuit.js';
 import { elevAt } from '../../physics/terrain.js';
 import { roadQuery } from '../../physics/track.js';
@@ -136,6 +137,5 @@ function room({ T, hw, streets }, x, z, a, over = -1) {
 export function parkAlong(X, x, z, a, over) {
   if (!room(X, x, z, a, over) || X.parked.some(p => Math.hypot(p.x - x, p.y - z) < 26) || X.poles.some(p => Math.hypot(p[0] - x, p[1] - z) < 30) || X.map.buildings.some(([, , f]) => Math.abs(f[0] - x) < 1200 && Math.abs(f[1] - z) < 1200 && [-22, 0, 22].some(u => inPolygon(pairs(f), x + Math.cos(a) * u, z + Math.sin(a) * u)))) return;
   const [id, long, wide] = PARKED[Math.floor(hash(x, z, 222) * PARKED.length)], turn = a + (hash(x, z, 223) - 0.5) * 0.06, c = Math.cos(turn), s = Math.sin(turn), { T } = X, h = (u, v) => elevAt(T, x + u * c - v * s, z + u * s + v * c);
-  X.parked.push({ id, x, y: z, z: h(0, 0), a: turn, gp: Math.atan2(h(14, 0) - h(-14, 0), 28), gr: Math.atan2(h(0, -8) - h(0, 8), 16), colour: COLOURS[Math.floor(hash(x, z, 224) * COLOURS.length)] });
-  X.rec.b.push([x, z, long, wide, -turn]);
+  parkCar(X, { id, x, y: z, z: h(0, 0), a: turn, gp: Math.atan2(h(14, 0) - h(-14, 0), 28), gr: Math.atan2(h(0, -8) - h(0, 8), 16), colour: COLOURS[Math.floor(hash(x, z, 224) * COLOURS.length)] }, long, wide);
 }

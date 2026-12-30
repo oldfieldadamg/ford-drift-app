@@ -11,6 +11,7 @@ import { createLampLight } from './lamp-light.js';
 import { createLand } from './land.js';
 import { createObjects, toGeometry } from './objects.js';
 import { createParked } from '../render/parked.js';
+import { createBreaking } from '../render/breaking.js';
 import { createSpectators } from '../render/spectators.js';
 import { createCampLife } from '../render/camp-life.js';
 import { createStreams } from './build/door.js';
@@ -42,10 +43,11 @@ export function createTrack({ key, track, pad, zones, world, lush = true, phone 
   const height = track.elev ? (x, y) => elevAt(track, x, y) : () => 0;
   if (track.elev) for (const m of group.children) if (m.material === materials.arch) lift(m.geometry, height);
   const files = venueOf(key), boards = world.boards && drawBoards(world.boards, files?.kit.PAINTERS), painted = boards && materials.picture(boards.texture);
-  if (boards) add(toGeometry(boards.vertices, true), painted);
+  const texts = boards && add(toGeometry(boards.vertices, true), painted);
   const cloth = files && materials.picture(files.texture), dressing = files?.venue.things.length ? files.kit.createDressing(files, { shape: materials.shape, cloth }) : null;
   const things = files ? files.kit.regional(rest, files) : rest, objects = createObjects(things, { ...materials, cloth }, height), people = materials.people.place(world.people, hills), own = track.park ? [...new Set(world.trees.map(t => t.set))] : [undefined], forests = own.map(id => materials.trees.place(track.park ? world.trees.filter(t => t.set === id) : world.trees, id || set, phone && !(track.park && !id))), streams = createStreams(world.streams), // the park has a set of trees for each of its parts
      grass = materials.grass.place(growing(track, pad, world, key), height, set), canopy = createCanopy(track, world.trees, height, woods), camp = createCampLife(world.camp), parked = createParked(world.parked, track.cruise);
+  const debris = createBreaking({ group, land, objects, dressing, parked, forests, texts, trees: world.trees, list: world.parked, simple: !grown, material: materials.shape, height });
   const lamps = createLampLight([...world.objects, ...world.lit?.pools || []], track.pts, track.elev && height, materials.beam);
   const lights = world.signals && files.kit.createSignals(world.signals, track.circuit.signals, track.len / 10.17);
   const yard = world.art && files.kit.createYardArt(world.art, materials, phone);
@@ -65,6 +67,7 @@ export function createTrack({ key, track, pad, zones, world, lush = true, phone 
       land.update(state);
       objects.update(state);
       glare?.update(state);
+      debris.update(state);
       people.update(state);
       for (const w of forests) w.update(state, view, dt);
       streams.update(state, dt);
@@ -80,7 +83,7 @@ export function createTrack({ key, track, pad, zones, world, lush = true, phone 
     detail(on, shade) { shaded = on && shade; grassy = on; for (const m of grass.meshes) m.visible = on; },
     /** For the mirrors: simple trees, and no grass. */
     thin(on) { land.thin(on); for (const m of grass.meshes) m.visible = grassy && !on; },
-    dispose() { land.dispose(); objects.dispose(); people.dispose(); for (const w of forests) w.dispose(); streams.dispose(); grass.dispose(); canopy.dispose(); camp.dispose(); parked.dispose(); dressing?.dispose(); lights?.dispose(); yard?.dispose(); glare?.dispose(); flood?.dispose(); cloth?.dispose(); lamps.dispose(); painted?.dispose(); boards?.texture.dispose(); for (const m of group.children) if (m.geometry && !m.isBatchedMesh) m.geometry.dispose(); },
+    dispose() { land.dispose(); objects.dispose(); people.dispose(); for (const w of forests) w.dispose(); streams.dispose(); grass.dispose(); canopy.dispose(); camp.dispose(); parked.dispose(); dressing?.dispose(); lights?.dispose(); yard?.dispose(); glare?.dispose(); flood?.dispose(); cloth?.dispose(); lamps.dispose(); debris.dispose(); painted?.dispose(); boards?.texture.dispose(); for (const m of group.children) if (m.geometry && !m.isBatchedMesh) m.geometry.dispose(); },
   };
 }
 

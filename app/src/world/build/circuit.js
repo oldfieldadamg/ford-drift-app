@@ -5,7 +5,7 @@ import { edgeAt } from '../../physics/survey.js';
 import { elevAt, terrainAt } from '../../physics/terrain.js';
 import { roadQuery } from '../../physics/track.js';
 import { clamp, mulberry } from '../../physics/util.js';
-import { capBeg, capEnd } from './capture.js';
+import { capBeg, capEnd, looseWall } from './capture.js';
 import { buildBurnYard } from './burnyard.js';
 import { buildCentral, coreOf } from './central.js';
 import { CLOSE, FAR, ROUGH, SMALL } from './chunks.js';
@@ -247,6 +247,7 @@ function stacks(main, at, k, count, n) {
 }
 
 /** Walls, rails, fences, tyres and hedges, built flat for flush() to lift. What a car hits is one box for each straight piece. */
+const LOOSE = { 2: ['fence', -5, 0.7, 19.5], 3: ['tyrewall', -2, 3.5, 9.6], 4: ['hedge', -5, 4.2, 15.1] }; // what of the walls can come loose: kind, its middle across the solid box, half as deep, height
 function drawWalls(X) {
   const { T, main, rec } = X, far = (x, z) => roadQuery(null, T, x, z, 600).d, post = [0.55, 0.56, 0.58];
   for (const [kind, flat] of X.map.walls) {
@@ -255,7 +256,7 @@ function drawWalls(X) {
       const a = p[i - 1], b = p[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
       if (l < 0.5) continue;
       const dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l, x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2, s = far(x - dz * 9, z + dx * 9) > far(x + dz * 9, z - dx * 9) ? 1 : -1, nx = -dz * s, nz = dx * s, d = far(x, z), turn = heading(a, b); // n: away from the road
-      if (d < 1400) { if (kind === 0) rec.concrete.push(rec.b.length); rec.b.push([x + nx * 5, z + nz * 5, l / 2 + 1, 6.6, turn]); }
+      if (d < 1400) { if (kind === 0) rec.concrete.push(rec.b.length); rec.b.push([x + nx * 5, z + nz * 5, l / 2 + 1, 6.6, turn]); const w = LOOSE[kind]; if (w) looseWall(X, w[0], Math.max(1, Math.ceil(l / 42)), w[1] * s, w[2], w[3]); }
       const m = Math.max(1, Math.ceil(l / 42)), at = (k, o) => [a[0] + dx * l * k / m + nx * o, a[1] + dz * l * k / m + nz * o];
       const face = (k, o0, y0, o1, y1, c, mat, n, wide = 1) => { const q = [[...at(k, o0), y0], [...at(k + wide, o0), y0], [...at(k + wide, o1), y1], [...at(k, o1), y1]].map(v => [v[0], v[2], v[1]]); main.quad(...q, c, mat, n); };
       const fenced = kind === 0 && d < T.width / 2 + 260;

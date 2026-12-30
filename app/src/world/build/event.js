@@ -2,7 +2,7 @@
 // Tents, motorhomes and toilets are pieces of the venue file (PIECES). Everything here is built flat, chunks.add() lifts it. Called by central.js.
 import { elevAt } from '../../physics/terrain.js';
 import { mulberry } from '../../physics/util.js';
-import { capBeg, capEnd } from './capture.js';
+import { capBeg, capEnd, parkCar } from './capture.js';
 
 const M = 10.17, PLAIN = 0, FLAT = 6, METAL = 10;
 /** The curbs of the two park roads as traced: [east, north] in m, from the course to Michigan Avenue. */
@@ -42,7 +42,7 @@ export function buildEvent(X, L) {
   const free = (x, z, r) => taken.every(([a, b, d]) => (a - x) ** 2 + (b - z) ** 2 > (d + r) ** 2), yawOf = (e, n) => -Math.atan2(-n, e); // of a direction on the map
   // cars
   X.parked = [];
-  const park = (id, e, n, de, dn, turn, colour) => { const [x, z] = L(e, n), a = Math.atan2(-dn, de) + turn; X.parked.push({ id, x, y: z, z: elevAt(T, x, z), a, steer: (rnd() - 0.5) * 0.5, colour }); rec.b.push([x, z, ...HALF, -a]); for (const u of [-14, 0, 14]) taken.push([x + Math.cos(a) * u, z + Math.sin(a) * u, 10]); };
+  const park = (id, e, n, de, dn, turn, colour) => { const [x, z] = L(e, n), a = Math.atan2(-dn, de) + turn; parkCar(X, { id, x, y: z, z: elevAt(T, x, z), a, steer: (rnd() - 0.5) * 0.5, colour }, ...HALF); for (const u of [-14, 0, 14]) taken.push([x + Math.cos(a) * u, z + Math.sin(a) * u, 10]); };
   for (const [id, curb, n, off, turn, colour] of PARKED) { const [e, m, de, dn] = beside(curb, n, off); park(id, e, m, de, dn, turn, colour); }
   for (const [id, e, n, de, dn, colour] of OTHERS) park(id, e, n, de, dn, 0, colour);
   // closed trailers: a box on two axles with a drawbar, the wedge in front

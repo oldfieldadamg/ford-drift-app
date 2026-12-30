@@ -1,4 +1,5 @@
 // The look of the off-road park: grass, forest, a grey mountain and red sandstone, the trails with their posts and boards, and the base camp. Its ground and trails: physics/park.js.
+import { loose } from './capture.js';
 import { SIGNS } from '../../physics/park.js';
 import { noise } from '../../physics/rock-trail.js';
 import { AREA, DEEP, GRIP, HIGH, inLab, LONG, ROAD, ROWS, stripAt, WIDE } from '../../physics/surface-lab.js';
@@ -110,9 +111,10 @@ export function buildPark(X) {
 }
 
 /** A post in the water, striped in feet, that shows its depth. wet: metres in the middle. */
-function gauge({ flat, T }, x, z, wet, level = T.park.level) {
+function gauge(X, x, z, wet, level = X.T.park.level) {
+  const { flat } = X;
   const foot = 0.3048 * METRE, low = (level - wet) * METRE, n = Math.ceil(wet / 0.3048) + 2;
-  for (let k = 0; k < n; k++) flat.box(x, low + (k + 0.5) * foot, z, 1.5, foot, 1.5, k % 2 ? [0.93, 0.93, 0.9] : [0.8, 0.16, 0.12], 0);
+  loose(X, 'stake', 0, () => { for (let k = 0; k < n; k++) flat.box(x, low + (k + 0.5) * foot, z, 1.5, foot, 1.5, k % 2 ? [0.93, 0.93, 0.9] : [0.8, 0.16, 0.12], 0); });
 }
 
 /** The Surface Lab: a board with name and grip at both ends of every strip, timber along its sides, and a sign where its road leaves the Meadow Loop. */
@@ -202,15 +204,15 @@ function camp(X, boards) {
     boards.push({ text: ['RED FINS TRAIL PARK', f < 0 ? 'RED FINS 1/4 MILE, THEN AROUND' : 'BASE CAMP'], corners: [p(-38, 44), p(38, 44), p(38, 63), p(-38, 63)], normal: [c * f, 0, s * f] });
   }
   rec.off--;
-  const canopy = (x, z, colour, wide = 15) => { const [px, pz] = at(x, z); for (const a of [-1, 1]) for (const b of [-1, 1]) main.cyl(px + a * wide, 0, pz + b * wide, 0.6, 24, 5, [0.8, 0.8, 0.82], 10); main.lathe([[wide * 1.5, 24], [0, 34]], 4, colour, 0, px, 0, pz); main.box(px, 7.2, pz + wide * 0.4, wide * 1.5, 0.8, 7, [0.9, 0.9, 0.88], 0); };
-  const table = (x, z, turn) => { const [px, pz] = at(x, z), n = Math.cos(turn), m = Math.sin(turn); main.box(px, 4, pz, 17, 7, 6, WOOD, 0, turn); for (const e of [-1, 1]) main.box(px + m * 8 * e, 4.4, pz + n * 8 * e, 17, 0.8, 2.6, times(WOOD, 1.2), 0, turn); };
-  const tent = (x, z, turn, colour) => { const [px, pz] = at(x, z), n = Math.cos(turn), m = Math.sin(turn), q = (a, y, b) => [px + n * a - m * b, y, pz + m * a + n * b], r = 13; const A = q(-r, 0, -10), B = q(r, 0, -10), C = q(r, 0, 10), D = q(-r, 0, 10), E = q(-r * 0.8, 15, 0), F = q(r * 0.8, 15, 0); main.quad(A, B, F, E, colour, 0); main.quad(C, D, E, F, times(colour, 0.85), 0); main.tri(B, C, F, times(colour, 0.7), 0); main.tri(D, A, E, times(colour, 0.7), 0); rec.c.push([px, pz, 10]); };
+  const canopy = (x, z, colour, wide = 15) => { const [px, pz] = at(x, z); loose(X, 'canopy', 0, () => { for (const a of [-1, 1]) for (const b of [-1, 1]) main.cyl(px + a * wide, 0, pz + b * wide, 0.6, 24, 5, [0.8, 0.8, 0.82], 10); main.lathe([[wide * 1.5, 24], [0, 34]], 4, colour, 0, px, 0, pz); main.box(px, 7.2, pz + wide * 0.4, wide * 1.5, 0.8, 7, [0.9, 0.9, 0.88], 0);  }); };
+  const table = (x, z, turn) => { const [px, pz] = at(x, z), n = Math.cos(turn), m = Math.sin(turn); loose(X, 'table', turn, () => { main.box(px, 4, pz, 17, 7, 6, WOOD, 0, turn); for (const e of [-1, 1]) main.box(px + m * 8 * e, 4.4, pz + n * 8 * e, 17, 0.8, 2.6, times(WOOD, 1.2), 0, turn);  }); };
+  const tent = (x, z, turn, colour) => { const [px, pz] = at(x, z), n = Math.cos(turn), m = Math.sin(turn), q = (a, y, b) => [px + n * a - m * b, y, pz + m * a + n * b], r = 13; loose(X, 'tent', -turn, () => { const A = q(-r, 0, -10), B = q(r, 0, -10), C = q(r, 0, 10), D = q(-r, 0, 10), E = q(-r * 0.8, 15, 0), F = q(r * 0.8, 15, 0); main.quad(A, B, F, E, colour, 0); main.quad(C, D, E, F, times(colour, 0.85), 0); main.tri(B, C, F, times(colour, 0.7), 0); main.tri(D, A, E, times(colour, 0.7), 0); rec.c.push([px, pz, 10]);  }); };
   canopy(-34, -14, [0.1, 0.27, 0.62]); canopy(-14, -16, [0.93, 0.93, 0.92]); canopy(10, -14, [0.86, 0.36, 0.1]); canopy(34, -12, [0.93, 0.93, 0.92]);
   table(-24, 2, 0.3); table(-6, 0, -0.2); table(20, 3, 0.1); table(44, 4, 0.6);
   for (const [x, z, turn, k] of [[-46, 14, 0.4, 0], [-34, 20, -0.3, 1], [-20, 22, 0.2, 2], [-4, 24, 0.9, 0], [30, 22, -0.5, 1], [44, 18, 0.3, 2]]) tent(x, z, turn, [[0.9, 0.5, 0.12], [0.2, 0.42, 0.34], [0.24, 0.36, 0.62]][k]);
   const [fx, fz] = at(12, 14); for (let k = 0; k < 9; k++) main.blob(fx + Math.cos(k * 0.7) * 7, 1, fz + Math.sin(k * 0.7) * 7, 2.2, 1.8, 2.2, 5, DARK, 9, rnd);
   rec.c.push([fx, fz, 8]);
-  for (let x = -62; x <= 62; x += 5) { if (Math.abs(x) < 9) continue; const [px, pz] = at(x, -30); if (park.edge(px, pz) < 18) continue; main.box(px, 4.5, pz, 1.6, 11, 1.6, WOOD, 0); if (Math.abs(x + 5) >= 9 && x < 62) main.box(px + 2.5 * METRE, 7, pz, 5 * METRE, 1.6, 1, times(WOOD, 1.15), 0); } // a rail fence towards the road, with a way in
+  for (let x = -62; x <= 62; x += 5) { if (Math.abs(x) < 9) continue; const [px, pz] = at(x, -30); if (park.edge(px, pz) < 18) continue; loose(X, 'railfence', 0, () => { main.box(px, 4.5, pz, 1.6, 11, 1.6, WOOD, 0); if (Math.abs(x + 5) >= 9 && x < 62) main.box(px + 2.5 * METRE, 7, pz, 5 * METRE, 1.6, 1, times(WOOD, 1.15), 0); }); } // a rail fence towards the road, with a way in
   rec.off++;
   for (let k = 0; k < 9; k++) { const [x, z] = at(12 + Math.cos(k * 0.75) * 1.9, 14 + Math.sin(k * 0.75) * 1.9); if (k % 2) X.person(x, z, 0, -k * 0.75 + Math.PI, false); }
   for (const [x, z, a] of [[-35, -18, 1.6], [-32, -10, 1.4], [-14, -11, 1.8], [-12, -20, 1.2], [9, -19, 1.7], [12, -9, 1.5], [33, -17, 1.6], [37, -8, 1.3], [-20, -25, 1.5], [-15, -26, 1.7], [22, -26, 1.6], [27, -25, 1.4], [-3, 4, 1], [22, 7, 2]]) X.person(...at(x, z), 0, a, false);
@@ -220,6 +222,6 @@ function camp(X, boards) {
     .map(([id, x, z, a, colour, steer]) => { const [px, pz] = at(x, z); return { id, x: px, y: pz, a, colour, steer }; });
   X.parked.push({ id: 'f150_raptor_r', x: 926 * METRE, y: 772 * METRE, a: -1.4, colour: [0.86, 0.86, 0.84], steer: 0 }); // at the Surface Lab
   X.parked.push(...X.guests);
-  for (const p of X.parked) { p.z = ground(p.x, p.y); rec.b.push([p.x, p.y, p.id === 'f150_raptor_r' ? 30 : 23, 10.5, -p.a]); }
+  for (const p of X.parked) { p.z = ground(p.x, p.y); const long = p.id === 'f150_raptor_r' ? 30 : 23; loose(X, 'truck', -p.a, () => rec.b.push([p.x, p.y, long, 10.5, -p.a]), { box: [p.x, p.y, long, 10.5, 19] }); }
   X.camp = { fire: [fx, ground(fx, fz) + 1, fz], flags }; // they move: render/camp-life.js
 }
