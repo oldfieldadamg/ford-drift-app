@@ -14,8 +14,8 @@ const AT = {
 const LIP = through([[25.62, 0], [25.48, 1.6], [25.25, 3.4], [24.95, 5]].map(([x, z]) => [x, 0, z])); // the outline of the middle from above
 const X = z => { let a = 0, b = 1; for (let i = 0; i < 24; i++) { const m = (a + b) / 2; if (LIP(m)[2] < Math.abs(z)) a = m; else b = m; } return LIP(a)[0]; };
 
-/** S: sheetMaker(). looks: { SKIN, GREY, NET, DARK, BLACK, SPLIT, LINE }. */
-export function nose(S, { SKIN, GREY, NET, DARK, BLACK, SPLIT, AMBER }) {
+/** S: sheetMaker(). looks: { SKIN, GREY, NET, DARK, BLACK, SPLIT, AMBER, PONY }. */
+export function nose(S, { SKIN, GREY, NET, DARK, BLACK, SPLIT, AMBER, PONY }) {
   const on = (z, y, d = 0) => [X(z) + d, y, z], ring = list => dense(list, 0.5), flat = d => ([z, y]) => on(z, y, d);
   for (const s of [1, -1]) {
     const c = cage(S.add, AT, s, [16, 4.5, 3]), turn = list => (s > 0 ? list : list.map(([z, y]) => [-z, y]));
@@ -58,6 +58,11 @@ export function nose(S, { SKIN, GREY, NET, DARK, BLACK, SPLIT, AMBER }) {
     const edge = [...half, ...half.filter(p => p[0]).map(([z, y]) => [-z, y]).reverse()], hole = ring(edge);
     S.mesh(edge, (z, y, d) => on(z, y, d - 0.06), NET, { cell: [0.55, 0.185], bar: 0.085, deep: 0.3, walls: BLACK }); S.band(hole.map(flat(-0.02)), hole.map(flat(-deep)), DARK); S.sheet(hole, [], (z, y) => on(z, y, -deep), BLACK, { step: 1.5, towards: [1, 0, 0] });
   }
+  // A running horse in the upper grille, drawn by hand (from the muzzle over the back to the tail, then the legs) and rounded like a casting: it rises with the distance from its outline.
+  const HORSE = [[0.02, 0.5], [0.06, 0.58], [0.2, 0.7], [0.26, 0.8], [0.31, 0.73], [0.44, 0.75], [0.56, 0.7], [0.66, 0.61], [0.9, 0.57], [1.1, 0.62], [1.24, 0.6], [1.44, 0.67], [1.64, 0.66], [1.8, 0.73], [1.95, 0.7], [1.84, 0.62], [1.68, 0.57], [1.48, 0.57], [1.33, 0.5], [1.29, 0.34], [1.43, 0.25], [1.51, 0.1], [1.43, 0.07], [1.34, 0.18], [1.2, 0.22], [1.12, 0.24], [1.16, 0.13], [1.01, 0], [0.95, 0.05], [1.04, 0.14], [0.98, 0.28], [0.84, 0.28], [0.7, 0.26], [0.67, 0.17], [0.77, 0.06], [0.7, 0], [0.56, 0.13], [0.5, 0.21], [0.3, 0.16], [0.14, 0.23], [0.18, 0.3], [0.31, 0.26], [0.42, 0.34], [0.42, 0.42], [0.34, 0.52], [0.24, 0.55], [0.12, 0.46]], N = HORSE.length;
+  const horse = HORSE.flatMap((b, i) => { const [a, c, d] = [HORSE[(i + N - 1) % N], HORSE[(i + 1) % N], HORSE[(i + 2) % N]]; return [0, 0.5].map(t => [0, 1].map(j => b[j] + t * (c[j] - a[j]) / 2 + t * t * (a[j] - 2.5 * b[j] + 2 * c[j] - d[j] / 2) + t * t * t * (1.5 * (b[j] - c[j]) + (d[j] - a[j]) / 2))); }).map(([a, b]) => [0.82 - a, 6.42 + b]);
+  const far = (z, y) => Math.min(...horse.map(([a, b], i) => { const [c, d] = horse[(i + 1) % horse.length], l = (c - a) ** 2 + (d - b) ** 2, t = Math.max(0, Math.min(1, ((z - a) * (c - a) + (y - b) * (d - b)) / l)); return Math.hypot(z - a - t * (c - a), y - b - t * (d - b)); })), high = (z, y) => on(z, y, 0.06 + 0.42 * Math.sqrt(0.0009 + Math.min(far(z, y), 0.13) * 0.13));
+  S.sheet(horse, [], high, PONY, { step: 0.05, towards: [1, 0, 0], e: 0.012 }); S.band(horse.map(([z, y]) => high(z, y)), horse.map(([z, y]) => on(z, y, -0.12)), PONY);
   // Under the lower grille a thin painted lip on a grey ground.
   const sill = [...[-5, -3.4, -1.7, 0, 1.7, 3.4, 5]], row = (y, d, k = 1) => sill.map(z => on(z * k, y, d));
   S.loft([row(2.46, -0.02, 0.9), row(2.4, 0.02, 0.88)].map(r => r), GREY, { closed: false }); S.loft([row(2.4, 0.02, 0.88), row(2.36, 0.12, 0.86), row(2.14, 0.16, 0.9), row(2.08, 0.0, 0.92)], SKIN, { closed: false }); S.loft([row(2.1, 0.02, 0.98), row(1.9, 0.06, 1.05)], GREY, { closed: false });

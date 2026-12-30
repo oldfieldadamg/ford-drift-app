@@ -28,11 +28,20 @@ The regular car has the 3D model the game always called Dark Horse SC, which rea
 
 The SC is made from it by `tools/dark-horse-sc.mjs`, 3 s, from shapes written after Ford's photos. No photo, badge or font of theirs is in the repo.
 
-- `tools/dark-horse/body.mjs`: nose painted up to the lamps with three openings full of hexagons, splitter with turned-up ends, hood with a carbon frame around one large vent, hood pins, ducktail, large wing on two posts with end plates, sills with a winglet, dark band behind with reflectors, square exhaust tips, painted middle piece with a diffuser.
+**How it was measured** (Dec 30, after Adam's "Try harder on the model, seats and especially exterior"): for several of Ford's photos the camera was worked out from points that both cars share (wheels, windows, lamps), all of them together. A corner seen in two or more photos then has one place in space. Edges and corners in the files below are those places; between them the shapes are ours.
+
+- `tools/dark-horse/body.mjs` puts everything together, takes away what the new parts replace, and closes the wheel arches, whose liners have holes.
+- `nose.mjs`: painted up to the lamps with sharp edges (`cage.mjs` hangs a face between measured corners and turns the light over a few millimetres along each edge), five openings, hexagons, splitter, side markers, a running horse drawn by hand.
+- `lamp.mjs`: the inside of the headlights, three lenses on shelves under a light line each. `tools/lamps/cars.mjs` places the lamps on them.
+- `hood.mjs`: the carbon frame around one large vent with its blades, hood pins.
+- `tail.mjs`: dark band with reflectors, recess of the plate, square pipes, diffuser, ducktail, wing on two posts with end plates, letters. The bumper's paint is cut along `CUT`, so that nothing lies in two layers.
+- Carbon is a material of its own, `WEAVE` in `render/materials.js`: twill under lacquer, worked out in the shader, no picture.
 - `tools/dark-horse/wheels.mjs`: carbon wheels with five forked spokes, ceramic discs, large green calipers.
 - `tools/dark-horse/panels.mjs`: helpers to lay sheets, bands and meshes on a body.
 
 Inside (`app/src/cockpit/interiors/dark-horse.js`): the regular car has blue seams, a shift lever and a clutch pedal, and no letters of an automatic on its screen; the SC has paddles behind the wheel, red seams, a rotary knob on carbon, a button for the parking brake, two green lines down the seats, green belts, and no rear seats (Track Pack).
+
+The seats of both are Recaros (`recaro.js`): openings for belts, perforated suede in the middle, seams, stitches and buckles. They are an option on the real regular car. Leather, suede, carpet and carbon come from the patterns of the detailed cabins (`render/cloth.js`); `fine.js` sorts out which triangles get them, for any cabin drawn by hand. Still missing: the names of Ford and Recaro, which are trademarks.
 
 To make both again:
 

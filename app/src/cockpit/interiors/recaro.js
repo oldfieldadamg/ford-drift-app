@@ -1,11 +1,18 @@
 // The Recaro seats of the Mustang Dark Horse and Dark Horse SC, after Ford's photos (docs/dark-horse.md): one shell with its headrest, two openings for a belt, deep sides in leather, the middle in perforated suede with cross seams.
 // Two pads, back and cushion, each a surface over (q, h). h: along the pad from the hinge. q: across it, 0 the middle, 0 to 1 the soft middle, 1 to 2 the side that rises around the body, 2 to 3 its outer wall.
 import { CLOTHS } from '../../core/cloth-kinds.js';
-import { SOFT, along, softened, frame } from './kit.js';
+import { SOFT, softened, frame } from './kit.js';
 
 const { leather: HIDE, holes: HOLES, suede: SUEDE, belt: BELT } = CLOTHS;
 const sub = (a, b) => a.map((v, i) => v - b[i]), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); };
 const LEAN = 0.33, ROLL = 4.75, REPEAT = { [HIDE]: 1.0, [HOLES]: 1.3, [SUEDE]: 0.97 };
+
+/** Between [place, value] pairs, without a kink or a flat spot at any of them. */
+function along(list, at) {
+  let i = 1; while (i < list.length - 1 && at > list[i][0]) i++;
+  const [a, v] = list[i - 1], [b, w] = list[i], wide = b - a, t = Math.max(0, Math.min(1, (at - a) / wide)), slope = k => (k < 1 || k > list.length - 2 ? 0 : (list[k + 1][1] - list[k - 1][1]) / (list[k + 1][0] - list[k - 1][0]) * wide);
+  return v * (1 + 2 * t) * (1 - t) ** 2 + slope(i - 1) * t * (1 - t) ** 2 + w * t * t * (3 - 2 * t) - slope(i) * t * t * (1 - t);
+}
 
 /** Shapes: half the width of the soft middle and of all of it, how far the sides stand out, cross seams, and the line the pad follows, as [forward, up] with the direction it faces. */
 const BACK = {

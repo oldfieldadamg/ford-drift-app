@@ -15,15 +15,20 @@ export function darkHorseSC(part) {
   const at = (i, j) => pos[i * 3 + j] * sc + c[j], middle = k => [0, 1, 2].map(j => (at(idx[k], j) + at(idx[k + 1], j) + at(idx[k + 2], j)) / 3), corners = ok => { const t = []; for (let k = 0; k < idx.length; k += 3) if (ok(mat[idx[k]], middle(k), col[idx[k] * 3])) for (let q = 0; q < 3; q++) t.push(at(idx[k + q], 0), at(idx[k + q], 1), at(idx[k + q], 2)); return rayTree(new Float32Array(t)); };
   const top = corners(m => m === PAINT), down = (x, z) => { const d = top.hit(x, 30, z, 0, -1, 0, 29); return d < 29 ? 30 - d : NaN; };
 
-  nose(S, { SKIN, GREY, NET, DARK, BLACK, SPLIT: { mat: PLAIN, col: [21, 21, 23] }, AMBER });
+  nose(S, { SKIN, GREY, NET, DARK, BLACK, SPLIT: { mat: PLAIN, col: [21, 21, 23] }, AMBER, PONY: { mat: METAL, col: [62, 64, 72] } });
 
   lamp(S, { HOUSE: { mat: PLAIN, col: [12, 12, 14] }, TRIM: { mat: METAL, col: [46, 48, 53] }, LINE: { mat: METAL, col: [160, 165, 174] }, EYE: { mat: GLOSS, col: [92, 98, 112] } });
   hood(S, down, { SKIN, CARBON, BLACK, DARK, BOLT: { mat: METAL, col: [120, 120, 124] } });
 
   tail(S, { SKIN, BAND, DARK, BLACK, NET: { mat: PLAIN, col: [30, 31, 33] }, WALL: BLACK, TIP, LIP: { mat: METAL, col: [84, 86, 90] }, RED, CHROME: { mat: METAL, col: [170, 172, 176] }, CLEAR: { mat: PLAIN, col: [188, 191, 198] } });
   recess(S, (y, z) => top.hit(-40, y, z, 1, 0, 0, 39) - 40, { SKIN, PLATE: { mat: METAL, col: [168, 170, 174] }, FRAME: { mat: METAL, col: [110, 112, 116] } });
-  letters(S, (x, y, s) => 30 - top.hit(x, y, s * 30, 0, 0, -s, 29), { mat: METAL, col: [176, 178, 182] });
+  letters(S, (x, y, s) => 30 - top.hit(x, y, s * 30, 0, 0, -s, 29), { mat: METAL, col: [92, 94, 100] });
   wing(S, { CARBON, DARK, BOLT: { mat: METAL, col: [120, 120, 124] } });
+  // A closed liner behind the regular car's, which has holes: the ground shone through beside the wheels.
+  for (const s of [1, -1]) for (const [x, y, r, from, to] of [[15.2, 3.7, 4.8, -8, 196], [-13.9, 3.79, 5.05, -18, 190]]) {
+    const ring = (r, z) => Array.from({ length: 25 }, (_, i) => { const a = (from + (to - from) * i / 24) * Math.PI / 180; return [x + r * Math.cos(a), y + r * Math.sin(a), s * z]; }), LINER = { mat: PLAIN, col: [16, 16, 18] };
+    S.band(ring(r, 9.1), ring(r, 5), LINER, { open: true, soft: true }); S.band(ring(r, 5), ring(1.6, 5), LINER, { open: true });
+  }
 
   // What the new parts take the place of.
   const parts = pieces(part);
@@ -41,20 +46,21 @@ export function darkHorseSC(part) {
     for (const l of left) for (let i = 1; i + 1 < l.length; i++) tris.push({ p: [l[0].p, l[i].p, l[i + 1].p], n: [l[0].n, l[i].n, l[i + 1].n], look: SKIN });
     return true;
   };
+  const marker = (x, y, w) => x > -19.45 && x < -18.4 && y > 4.1 && y < 5.8 && w > 8.6; // the side markers behind the rear wheels, red as in America
   const keep = k => {
     const id = part.piece[k / 3], m = mat[idx[k]], shade = col[idx[k] * 3], [x, y, z] = middle(k), w = Math.abs(z);
     if (gone.has(id) || id === badge || (m !== PAINT && x > 8 && x < 10.2 && y > 6.8 && y < 8.4 && w > 8.5)) return false;
     if (hoodId.includes(id)) return !(m === PLAIN && x > 17 && y < 10.4) && !(m === PAINT && [0, 1, 2].every(q => { const a = at(idx[k + q], 0); return a > 19 && a < 22.9 && Math.abs(at(idx[k + q], 2)) < 3.9; }));
     if (x > 18.95 && x < 23.95 && y > 6.68 && y < 7.95 && w > 5.62 && w < 9.55 && m === PLAIN) return false; // lamp.mjs has the inside of the headlights
+    if (m === METAL && shade > 240 && x > 10.5 && x < 11.8 && y < 5.6 && w > 9) return false; // white clips in the front arches
     if (lampIds.has(id)) return true;
     if (wasNose([x, y, z])) return false;
-    if (wasTail([x, y, z], m !== PAINT)) return false;
+    if (!marker(x, y, w) && wasTail([x, y, z], m !== PAINT)) return false;
     return !(m === PAINT && x < -24 && cut(k));
   };
   // The housings of the tail lamps are glossy black.
-  const shiny = { mat: GLOSS, col: [7, 7, 8], id: 0 }, recolour = k => { const [x, y, z] = middle(k), w = Math.abs(z); return mat[idx[k]] !== PLAIN ? null : x < -21.5 && y > 8.1 && y < 10.25 && w > 4.7 && w < 8.6 ? shiny : x < -24 && y > 8 && y < 9.4 && w < 0.7 ? { mat: METAL, col: col.subarray(idx[k] * 3, idx[k] * 3 + 3).map(v => Math.min(255, v * 1.25)), id: 1 } : null; };
-  // The pony of the grille moves with it.
-  const tris = [...S.tris]; if (badge !== undefined) for (let k = 0; k < idx.length; k += 3) if (part.piece[k / 3] === badge) { const p = [0, 1, 2].map(q => [at(idx[k + q], 0) + 0.52, at(idx[k + q], 1) + 0.03, at(idx[k + q], 2)]), n = [0, 1, 2].map(q => [0, 1, 2].map(j => part.nor[idx[k + q] * 3 + j] / 127)); tris.push({ p, n, look: { mat: PLAIN, col: [50, 50, 53] } }); }
+  const shiny = { mat: GLOSS, col: [7, 7, 8], id: 0 }, recolour = k => { const [x, y, z] = middle(k), w = Math.abs(z); return mat[idx[k]] === 4 && marker(x, y, w) ? { mat: GLOSS, col: [120, 9, 10], id: 2 } : mat[idx[k]] !== PLAIN ? null : x < -21.5 && y > 8.1 && y < 10.25 && w > 4.7 && w < 8.6 ? shiny : x < -24 && y > 8 && y < 9.4 && w < 0.7 ? { mat: METAL, col: col.subarray(idx[k] * 3, idx[k] * 3 + 3).map(v => Math.min(255, v * 1.25)), id: 1 } : null; };
+  const tris = S.tris;
   return joined(part, tris, { keep, recolour });
 }
 

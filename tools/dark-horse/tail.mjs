@@ -96,10 +96,10 @@ export function wing(S, { CARBON, DARK, BOLT }) {
 
 /** The letters on the front fenders, where the regular car has its emblem. seen(x, y, side): where the paint is, looking from the side. */
 export function letters(S, seen, look) {
-  const LETTERS = [[[0.94, 0.86], [0.8, 1], [0.12, 1], [0, 0.88], [0, 0.63], [0.12, 0.52], [0.84, 0.48], [0.96, 0.37], [0.96, 0.12], [0.84, 0], [0.14, 0], [0, 0.14]], [[0.94, 0.8], [0.94, 0.88], [0.82, 1], [0.12, 1], [0, 0.88], [0, 0.12], [0.12, 0], [0.82, 0], [0.94, 0.12], [0.94, 0.2]]], [w, h, thick] = [0.62, 0.5, 0.075];
+  const LETTERS = [[[0.94, 0.86], [0.8, 1], [0.12, 1], [0, 0.88], [0, 0.63], [0.12, 0.52], [0.84, 0.48], [0.96, 0.37], [0.96, 0.12], [0.84, 0], [0.14, 0], [0, 0.14]], [[0.94, 0.8], [0.94, 0.88], [0.82, 1], [0.12, 1], [0, 0.88], [0, 0.12], [0.12, 0], [0.82, 0], [0.94, 0.12], [0.94, 0.2]]], [w, h, thick] = [0.5, 0.37, 0.052];
   for (const s of [1, -1]) LETTERS.forEach((way, n) => {
     const line = way.map(([a, b]) => [(a - 0.5) * w + (n - 0.5) * w * 1.32 + b * 0.1, b * h]), side = (i, k) => { const p = line[Math.max(0, i - 1)], q = line[Math.min(line.length - 1, i + 1)], l = Math.hypot(q[0] - p[0], q[1] - p[1]); return [line[i][0] - (q[1] - p[1]) / l * k, line[i][1] + (q[0] - p[0]) / l * k]; };
-    const at = ([a, b], d) => { const x = 9.2 + s * a, y = 7.35 + b; return [x, y, s * (seen(x, y, s) + d)]; }, row = (k, d) => line.map((_, i) => at(side(i, k), d));
+    const at = ([a, b], d) => { const x = 9.0 + s * a, y = 7.5 + b; return [x, y, s * (seen(x, y, s) + d)]; }, row = (k, d) => line.map((_, i) => at(side(i, k), d));
     S.band(row(-thick, 0), row(-thick, 0.05), look, { open: true }); S.band(row(-thick, 0.05), row(thick, 0.05), look, { open: true }); S.band(row(thick, 0.05), row(thick, 0), look, { open: true });
   });
 }
