@@ -39,7 +39,7 @@ The first new one (Dec 30, never released) knew the grip, engine and brakes of t
 Thirty times a second they think ahead, as in model predictive control, which the self-driving drift cars of Stanford and Toyota use too:
 
 1. `aims()` says where the car should be in 0.16, 0.32, 0.52 and 0.76 s: place, speed, angle. That comes from `lead.js` or `chase.js`.
-2. `imagine()` drives a simple copy of the car (one tire for each axle, 50 steps a second, 55 millionths of a second for 0.76 s) with a way of steering and pushing the pedals: one now, one from 0.2 s on. It uses the tire curve, the steering rule and the calming help of `tyres-sim.js` itself (`wheelAngle()`, `calmed()`), so a change there reaches the driver by itself.
+2. `imagine()` drives a simple copy of the car (one tire for each axle, 50 steps a second, 55 millionths of a second for 0.76 s) with a way of steering and pushing the pedals: one now, one from 0.2 s on. It uses the tire curve and the steering rule of `tyres-sim.js` itself (`wheelAngle()`, `turnedTo()`), so a change there reaches the driver by itself.
 3. The mistakes are counted (`DRIVER`: 0.3 m beside the line weighs as much as 1.4 m/s, 6 degrees, 25 cm too close to the other car or 10 cm to a wall) and the four numbers improved with two steps of the Gauss-Newton method. When the sum stays large, the driver also tries what every drifter knows (`MOVES`): handbrake, clutch-kick-like bursts of gas, a flick, lifting off.
 4. Hands and feet take 0.11 s from the middle to the stop. A foot that comes off the gas rests before it brakes (`REST`). In that rest more or less pedal changes nothing, so `probe()` looks beyond it; without that the driver did not find the brake or the gas and fell behind.
 
@@ -67,7 +67,7 @@ How large an angle the lead car aims for is in `SLACK`. It is the share of a car
 | before | 60% | 16° | 0 | 0 |
 | now | 70% | 20° | 0 | 0 |
 
-The AE86 went from 60% and 16° to 67% and 20°. *Sideways* counts the parts of the course where the line asks for a slide, and slides over 11 degrees. Two richer ways did no better, so they are not in the game: working out from the engine's power how gently a car can turn at an angle, and trying all speeds and angles at each place (dynamic programming), which slowed the lead so much in tight bends that a player ran into it on 5 of 14 courses with an AE86. The chase car keeps the careful numbers: with the larger ones it touched on 4 courses. So does the lead where a wall, lamp or motorhome stands within 4 m of the outside, and 80 m before; without that its tail met a street lamp at Michigan Central on most laps.
+The AE86 went from 60% and 16° to 67% and 20°. On the newest steering it is 71% and 21° for the Mustang, 69% and 20° for the AE86. *Sideways* counts the parts of the course where the line asks for a slide, and slides over 11 degrees. Two richer ways did no better, so they are not in the game: working out from the engine's power how gently a car can turn at an angle, and trying all speeds and angles at each place (dynamic programming), which slowed the lead so much in tight bends that a player ran into it on 5 of 14 courses with an AE86. The chase car keeps the careful numbers: with the larger ones it touched on 4 courses. So does the lead where a wall, lamp or motorhome stands within 4 m of the outside, and 80 m before; without that its tail met a street lamp at Michigan Central on most laps.
 
 ## MotorLand SP, the training course
 
@@ -89,17 +89,17 @@ The difference is hardly larger than the scatter. Halfway, with the rubber evene
 
 ## How much counter-steer help the other driver needs
 
-The bot has 90%, as the player's setting starts. MotorLand SP, 60 s, four runs each (Dec 30):
+The bot has 90%, as the player's setting starts. MotorLand SP with its walls, 60 s, three runs each with the Mustang and two with the AE86, on the steering of Dec 30 where only the tires turn the car (`docs/drift-evidence.md`, section 4). *Behind* also says how long it stayed within 3 m of the player:
 
-| Help | Mustang ahead | Mustang behind: sideways, angle, within 3 m | AE86 ahead | AE86 behind |
-|---|---|---|---|---|
-| 90% | 73%, 23° | 53%, 15°, 59% | 68%, 21° | 45%, 12°, 60% |
-| 60% | 70%, 24° | 52%, 15°, 69% | 60%, 19° | 45%, 13°, 60% |
-| 30% | 63%, 20° | 48%, 14°, 38% | 62%, 19° | 42%, 11°, 31% |
-| 0% | 56%, 14° | 47%, 12°, 2% | 46%, 13° | 41%, 10°, 0% |
-| 0%, wheels turn as far as the lock | 76%, 27° | 58%, 19°, 72% | 52%, 17° | 49%, 15°, 59% |
+| Help | Mustang ahead | Mustang behind | AE86 ahead | AE86 behind | Went wrong |
+|---|---|---|---|---|---|
+| 90% | 72%, 22° | 53%, 16°, 55% | 66%, 18° | 44%, 12°, 26% | nothing |
+| 60% | 72%, 24° | 55%, 18°, 52% | 64%, 20° | 48%, 14°, 34% | nothing |
+| 30% | 70%, 25° | 55%, 18°, 37% | 58%, 18° | 42%, 12°, 16% | 2 spins, 7 walls, 2 touches |
+| 0% | 42%, 12° | 44%, 12°, 2% | 44%, 11° | 50%, 15°, 0% | 7 spins |
+| 0%, wheels turn as far as the lock | 59%, 20° | 45%, 16°, 20% | 53%, 17° | 34%, 10°, 9% | 2 spins, 2 walls, 6 touches |
 
-No spins there. On the other 14 courses the Mustang had none at 90 and 60%, and 4 ahead and 1 behind at 0%, with 15 and 27 walls. What fails at 0% is not the missing help but the steering: above 27 mph full steering turns the wheels only 15 degrees (`DIN` in `tyres-sim.js`), and a slide of 30 degrees needs more. A driver who can turn them to the lock needs no help. It stays at 90%: the same car and the same help as the player's.
+So it needs help, but not all of it: 60% does as well as 90%. At 0% full steering turns the wheels only 15 degrees above 27 mph (`DIN` in `tyres-sim.js`), and a slide of 30 degrees needs more. With the whole lock it still spins now and then. The likely reason, not tested by itself: it thinks again 30 times a second and the help works in every step. On the steering before that, where the game itself slowed a car's turning and the wheels turned as fast as asked, a Mustang without help and with the whole lock did as well as with 90%. It stays at 90%: the same car and the same help as the player's.
 
 ## The start
 
