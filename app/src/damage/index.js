@@ -1,5 +1,6 @@
 // Damage while driving, on screen: gives the player's car the bent shape that worker.js works out, glass that breaks, and parts that come off. Loaded by denting.js once a run is under way. docs/crash.md.
 import { BufferAttribute, BufferGeometry, CanvasTexture, Group, Mesh, MeshBasicMaterial, Quaternion, Vector3 } from 'three';
+import { bytes } from '../core/load.js';
 import { LINEAR } from '../render/materials.js';
 import { LITTLE, hardOf, joules, labOf } from './hits.js';
 
@@ -8,7 +9,7 @@ const LEAST = 2.2, G = 100; // LEAST: m/s straight into something, 5 mph: what b
 
 /** get: { stage, sim, clod(piece): earth.clod, clock(): its time }. */
 export async function createDamage(id, car, get) {
-  const url = await files[`../../data/damage/${id}.bin`](), zip = await fetch(url).then(r => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${url}: ${r.status}`)))), bytes = await unpack(zip);
+  const url = await files[`../../data/damage/${id}-bent.bin`](), file = new Uint8Array(await bytes(url, null));
   const { sc, c } = car.place, materials = car.materials, worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
   let made, from, run = 0, busy = false, waits, worn = false, shown = true, crack, gone = false; const flying = [], group = new Group();
   const ready = new Promise((done, fail) => {
@@ -21,7 +22,7 @@ export async function createDamage(id, car, get) {
       if (d.over && d.run === run) { busy = false; if (waits) { const h = waits; waits = undefined; send(h); } }
     };
   });
-  worker.postMessage({ bytes: bytes.buffer, to: { sc, c, ...(await sizeOf(bytes)) }, materials, linear: LINEAR, warm: { v: [0, 9], n: [0, -1], w: 0, round: { at: [0.3, 3.2], r: 0.2 } } }, [bytes.buffer]);
+  worker.postMessage({ bytes: file.buffer, to: { sc, c, ...sizeOf(file) }, materials, linear: LINEAR, warm: { v: [0, 9], n: [0, -1], w: 0, round: { at: [0.3, 3.2], r: 0.2 } } }, [file.buffer]);
   await ready;
 
   function build(a) {
@@ -100,8 +101,7 @@ export async function createDamage(id, car, get) {
   };
   return self;
 }
-async function unpack(zip) { const a = new Uint8Array(zip); if (a[0] !== 0x1f) return a; return new Uint8Array(await new Response(new Blob([a]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); }
-const sizeOf = async bytes => { const long = new DataView(bytes.buffer, bytes.byteOffset).getUint32(0, true), { unit, mid } = JSON.parse(new TextDecoder().decode(bytes.subarray(4, 4 + long))); return { unit, mid }; };
+const sizeOf = file => { const long = new DataView(file.buffer).getUint32(0, true), { unit, mid } = JSON.parse(new TextDecoder().decode(file.subarray(4, 4 + long))); return { unit, mid }; };
 
 /** Cracks as in laminated glass: rays from where it was hit, rings between them that do not close, fine crumbs in the middle. */
 function web() {

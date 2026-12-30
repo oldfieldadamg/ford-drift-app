@@ -60,7 +60,7 @@ export function make(id, plan, game) {
   if (!game) meta.parts.forEach(p => { const m = p.name.match(/^(wheel|cal)(\d)$/); if (!m) return; const w = meta.wheels[+m[2]], k = wheels.indexOf(w), list = trianglesOf(readPart(buffer, p), [w.x, w.y, w.z]); for (const t of list) { const r = middle(t.p.map(q => [Math.hypot(q[0] - w.x, q[1] - w.y), 0, 0]))[0]; t.look = m[1] === 'wheel' && t.mat !== 10 && r > w.r * plan.rim ? [RUBBER, 17, 17, 18] : kindOf(t); if (t.look[0] === GLASS || t.look[0] === LENS) t.look = [TRIM, ...t.col]; } put(`${m[1] === 'wheel' ? 'wheel' : 'hub'}${k}`, '', list); });
   // ---- what the model does not have
   for (const { group, bit, list } of fittings(id, { S, mid, game })) { if (game) for (const t of list) { t.e = t.p.map(() => [255 - INNER, ...t.look.slice(1)]); t.look = [t.look[0], 0]; } put(group, bit, list); }
-  const size = writeCar(game ? new URL(`../../app/data/damage/${id}.bin`, import.meta.url) : new URL(`public/${id}.bin`, import.meta.url), out, parts, { id, single: true, scale: 10000, ...(game && { game: true, unit: S, mid }) });
+  const size = writeCar(game ? new URL(`../../app/data/damage/${id}-bent.bin`, import.meta.url) : new URL(`public/${id}.bin`, import.meta.url), out, parts, { id, single: true, scale: 10000, ...(game && { game: true, unit: S, mid }) });
   console.log(id, out.kind.length, 'points', out.idx.length / 3, 'triangles', size.toFixed(2), 'MB', JSON.stringify(told)); console.log(parts.map(p => p.group + (p.bit ? ':' + p.bit : '')).join(' | ')); void CLOTH;
 }
 

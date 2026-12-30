@@ -7,6 +7,7 @@
 In Blender a person looks along +X, their left is +Y, and lengths are metres. All shapes and movements are made here; nothing is taken from another game.
 Meshes are named <person>.<0 near, 1 middle, 2 far>. Every point belongs to at most two bones. A material's name says what a face is (PARTS).
 """
+import gzip
 import json
 import math
 import os
@@ -395,7 +396,7 @@ def export(rig):
     with open(OUT + '.json', 'w') as f:
         json.dump({'units': UNITS, 'parts': PARTS, 'bones': NAMES, 'joints': joints, 'clips': clips, 'frames': first, 'motion': motion, 'people': people}, f, indent=1)
         f.write('\n')
-    with open(OUT + '.bin', 'wb') as f:
+    with gzip.open(OUT + '.bin', 'wb', 9, mtime=0) as f: # 135 KB less in the start download
         f.write(out)
     print(f'{len(out):,} bytes, {first} pictures of movement')
 

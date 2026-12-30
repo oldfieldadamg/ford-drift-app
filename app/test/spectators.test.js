@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 import { data } from './load.js';
 import { roadQuery, trackQuery } from '../src/physics/track.js';
 import { createSim } from '../src/physics/sim.js';
@@ -9,7 +10,7 @@ import { createSpectators, readPeople } from '../src/render/spectators.js';
 import * as countryside from '../src/world/build/countryside.js';
 import { buildWorld } from '../src/world/build/scene.js';
 
-const file = name => fs.readFileSync(new URL(`../data/spectators.${name}`, import.meta.url)), bin = file('bin');
+const file = name => fs.readFileSync(new URL(`../data/spectators.${name}`, import.meta.url)), bin = gunzipSync(file('bin'));
 const people = { meta: JSON.parse(file('json')), buffer: bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.length) }, { meta } = people;
 const sim = createSim(data), build = key => { sim.start({ car: 'mustang', track: key, mode: 'ta' }); return buildWorld({ key, track: sim.track, pad: sim.pad, ...(sim.track.circuit && { dressed: {}, countryside }) }); };
 const seated = p => p.calm.startsWith('sit');

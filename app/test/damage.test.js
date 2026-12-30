@@ -9,8 +9,8 @@ import { LITTLE, hardOf, joules, labOf } from '../src/damage/hits.js';
 import { createSim } from '../src/physics/sim.js';
 import { data, seeded } from './load.js';
 
-const MPH = 0.44704, folder = new URL('../data/damage/', import.meta.url), IDS = readdirSync(folder).map(f => f.replace('.bin', '')), made = {};
-const load = id => (made[id] ??= createDamaged(readCar(new Uint8Array(gunzipSync(readFileSync(new URL(`${id}.bin`, folder)))))));
+const MPH = 0.44704, folder = new URL('../data/damage/', import.meta.url), IDS = readdirSync(folder).map(f => f.replace('-bent.bin', '')), made = {};
+const load = id => (made[id] ??= createDamaged(readCar(new Uint8Array(gunzipSync(readFileSync(new URL(`${id}-bent.bin`, folder)))))));
 const wall = (d, mph) => ({ v: [0, mph * MPH], n: [0, -1], box: { at: [0, d.plan.front + 1], half: [10, 1], yaw: 0, low: 0, high: 1.1 } });
 const run = (d, hit) => { const took = d.hit(hit); let n = 0; while (!d.advance(0.016) && n++ < 60); assert.ok(n < 60, 'it never ends'); return took; };
 const far = (d, name) => { let most = 0; d.names.forEach((q, i) => { if (name.test(d.built.group[i])) most = Math.max(most, Math.hypot(...[0, 1, 2].map(a => d.now[i * 3 + a] - d.rest[i * 3 + a]))); }); return most; };
