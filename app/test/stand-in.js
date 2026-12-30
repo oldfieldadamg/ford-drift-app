@@ -11,7 +11,7 @@ const G = 99.6, M = 10.17, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wra
  */
 export function createStandIn(sim, { pace = 0.9, late = 0.4, launch = 0.95, wander = 0.6, twitch = 0.04, grippy = false, brakes = null, spins = 0, random = Math.random } = {}) {
   const c = sim.state, T = sim.track, line = driveLine(T), shim = { get P() { return sim.params; }, get G() { return sim.state; }, save: sim.save, as48: false, CARS: { [c.car.id]: c.car }, V4P: { cache: {}, dragOn: false }, env: { now: () => 0 } };
-  const b = createDriftCar(shim, c, c.car, { x: c.x, y: c.y, a: c.a, i: 4 }), mu = slideGrip(sim.params.grip), plan = speeds(line, b, { mu, share: 0.95, brake: 0.55, pull: () => 45, top: sim.params.maxSpeed * 0.75 });
+  const b = createDriftCar(shim, c, c.car, { x: c.x, y: c.y, a: c.a, i: c.gi }), mu = slideGrip(sim.params.grip), plan = speeds(line, b, { mu, share: 0.95, brake: 0.55, pull: () => 45, top: sim.params.maxSpeed * 0.75 });
   b.s = nearest(line, c.x, c.y);
   const p0 = lineAt(line, b.s), phase = [random() * 6, random() * 6, random() * 6];
   let t = -late, next = brakes ? brakes[0] : Infinity, until = -1, spin = spins || Infinity, down = 0;

@@ -1,7 +1,7 @@
 // Tandem with a car that drives by itself: ahead of the player or behind. Loaded with the first tandem run (tandem.js opens it). docs/tandem.md.
-import { createDriftCar, gripHere } from './drift-car.js';
-import { driveLine, lineAt, nearest, speeds } from './drift-plan.js';
-import { air, driveChase, startChase } from './chase.js';
+import { createDriftCar, gripHere, traction } from './drift-car.js';
+import { driveLine, lineAt, nearest, speeds, startOf } from './drift-plan.js';
+import { CATCH, air, driveChase, startChase } from './chase.js';
 import { driveLead, startLead } from './lead.js';
 import { v4pTick, V4PU, v4pState } from '../physics/drivetrain.js';
 import { colorOf, curCar } from '../physics/cars.js';
@@ -12,15 +12,17 @@ import { ONE_G, terrainAt } from '../physics/terrain.js';
 import { clamp, hex3, wrapPi } from '../physics/util.js';
 
 const M = 10.17, APART = 130; // units between the middles of both cars at the start: about 8 m from bumper to bumper, as Drift Masters lines them up
+const LOST = 18 * M; // beside the line: the player is off the road
 const PIECE = 6; // units: length of a piece of its tire marks
 const LIGHT = 0.4; // of the player's weight in a hit, so the player keeps going
 
 export function spawn(sim, c, T, chases) {
   const car = c.car || curCar(sim), [r, g, bl] = hex3(colorOf(sim, car)), line = driveLine(T);
-  const s = nearest(line, c.x, c.y);
-  line.start = s;
-  const at = s + (chases ? -APART : APART), p = lineAt(line, at), i = Math.floor(line.at[p.i]), road = T.pts[i], nrm = T.nrm[i], off = (road[0] - p.x) * nrm[0] + (road[1] - p.y) * nrm[1];
-  const b = Object.assign(createDriftCar(sim, c, car, { x: p.x + nrm[0] * off, y: p.y + nrm[1] * off, a: Math.atan2(p.ty, p.tx), i }), { col: r + g + bl > 1.6 ? hex3('#1d8fe0') : hex3('#f2f2f2'), s: at, off, side: off, sideV: 0, sideA: 0, p });
+  // Both wait before the first corner of the course, one behind the other, with room to get up to speed.
+  const s = startOf(T, line), mine = lineAt(line, s), at = s + (chases ? -APART : APART), p = lineAt(line, at), index = q => Math.floor(line.at[q.i]);
+  Object.assign(c, { x: mine.x, y: mine.y, a: Math.atan2(mine.ty, mine.tx), gi: index(mine), prog: index(mine) });
+  sim.cam.yaw = c.a;
+  const b = Object.assign(createDriftCar(sim, c, car, { x: p.x, y: p.y, a: Math.atan2(p.ty, p.tx), i: index(p) }), { col: r + g + bl > 1.6 ? hex3('#1d8fe0') : hex3('#f2f2f2'), s: at, off: 0, side: 0, sideV: 0, sideA: 0, p });
   b.chases = chases;
   c.bots.push(b);
   c.v39 = { b, tan: 0, best: 0, cur: 0, on: false, line, s: s, mu: 0, plan: null };
@@ -46,7 +48,9 @@ export function step(sim, c, T, dt) {
   if (b.on && Math.abs(mu - tv.mu) > 0.04 * mu) { // the plan holds for the grip there is
     b.pull = b.pull || engineOf(b);
     tv.mu = mu;
-    tv.plan = speeds(line, b, { mu, share: 0.95, brake: 0.55, pull: b.pull, top: sim.P.maxSpeed * 0.75 });
+    const most = traction(b, mu), pull = v => Math.min(b.pull(v), most), top = sim.P.maxSpeed * 0.75;
+    tv.plan = speeds(line, b, { mu, share: 0.95, brake: 0.55, pull, top });
+    tv.quick = speeds(line, b, { mu, share: 0.98, brake: 0.85, pull, top, slides: CATCH }); // with less angle, to catch up
   }
   watch(c, line, tv.me, b, dt);
   tv.gap = b.s - tv.me.s;
@@ -54,7 +58,7 @@ export function step(sim, c, T, dt) {
   const passed = !b.chases && c.cd <= 0 && b.state === 'go' && tv.gap < (b.passed ? 3 : -3) * M;
   if (passed && !b.passed) Object.assign(b, { copy: b.beta, copyV: 0, keeps: undefined, wait: 0 });
   b.passed = passed;
-  if (b.chases || passed) driveChase(sim, c, line, b, tv.plan, mu, dt, tv.me);
+  if (b.chases || passed) driveChase(sim, c, line, b, tv, mu, dt, tv.me);
   else driveLead(sim, c, line, b, tv.plan, mu, dt, tv.me);
   b.dist = b.s;
   tv.air = Math.abs(tv.gap) < 40 * M ? air(b, c.x - b.x, c.y - b.y, b.a, c.a) : Math.abs(tv.gap); // between the two cars, units
@@ -67,7 +71,7 @@ export function step(sim, c, T, dt) {
 /** What the driver of the other car sees of the player. */
 function watch(c, line, me, b, dt) {
   me.lost = (me.lost || 0) - dt;
-  if (Math.abs(me.off) > line.half + 8 * M && me.lost <= 0) { // far off the road the nearest place may be somewhere else
+  if (Math.abs(me.off) > LOST && me.lost <= 0) { // far off the road the nearest place may be somewhere else
     me.lost = 0.2;
     const u = nearest(line, c.x, c.y), lap = Math.round((me.s - u) / line.len);
     me.s = u + lap * line.len;

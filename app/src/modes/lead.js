@@ -7,8 +7,8 @@ import { clamp, lerp } from '../physics/util.js';
 
 const M = 10.17; // units in a meter
 export const LEAD = {
-  late: [0.25, 0.55], // s after GO: how quickly the driver leaves. Formula Drift gives them two counts
-  launch: 0.88,       // share of the push the car has: the player can stay with it
+  late: [0.15, 0.35], // s after GO: how quickly the driver leaves. Formula Drift gives them two counts
+  launch: 0.95,       // share of the push the car has: the player can stay with it
   easy: 0.66, usual: 0.87, hard: 0.985, // pace, as a share of the speed its tires allow: for a player who lost touch, who follows, and who sits on its door
   near: 8 * M, far: 38 * M, // between these distances it goes from hard to easy
   lost: 150 * M,      // further back it waits beside the road, on the next straight
@@ -34,7 +34,7 @@ export function driveLead(sim, c, line, b, plan, mu, dt, me) {
   const close = clamp((gap - LEAD.near) / (LEAD.far - LEAD.near), 0, 1), pace = close < 0.25 ? lerp(LEAD.hard, LEAD.usual, close * 4) : lerp(LEAD.usual, LEAD.easy, (close - 0.25) / 0.75);
   b.pace += (pace - b.pace) * Math.min(1, dt / 1.5);
   const [u, w, z] = b.waves, t = b.t = (b.t || 0) + dt, sway = Math.sin(t * 0.7 + u) + 0.6 * Math.sin(t * 1.7 + w); // nobody drives two laps the same
-  const waits = b.state === 'wait', goal = onRoad(line, s, waits && b.waitAt - s < 60 * M ? 6 * M : sway * 3, 20);
+  const waits = b.state === 'wait', goal = onRoad(line, s, waits && b.waitAt - s < 60 * M ? 6 * M : sway * 3, 15);
   drift(b, goal, 1.4, b.v, dt);
   const across = steer(line, b, b), next = speedAt(line, plan, b.s + b.v * 0.12), v = next.v * b.pace;
   let along = next.a * b.pace * b.pace + (v - b.v) / 0.45;

@@ -11,10 +11,13 @@ export const CHASE = {
   learn: 7,            // s of steady driving until it does
   inside: 1.1,         // m: how far inside the player's line it drives in a slide
   pull: 1.7, push: 2.6, // 1/s: how firmly it closes a gap, and how firmly it opens one
+  door: 0.5,           // of a car's length: it never comes further forward than their door
   drop: 0.22,          // g: how hard it drops back before a change of direction
   close: 0.32,         // g: it never comes nearer so fast that it would need more than this to stop coming
+  swerve: 0.7,         // g: if braking alone would take more than this, it steers round them as well
   steep: 1,            // radians, 57 degrees: more angle than this it does not copy
 };
+export const CATCH = 0.4; // share of the line's angle it drives with while it has a gap to close: sliding less, it is quicker
 const AHEAD = [0.2, 0.4, 0.6, 0.8, 1, 1.25, 1.5]; // s
 const SPOTS = [-0.33, 0, 0.33]; // the three circles that a car is made of for collide.js, along its length
 
@@ -41,7 +44,7 @@ export function behind(b, aside, angle, angle2, room) {
 }
 
 /** me: the player as partner.js sees them: { s, off, v, a, beta, betaV, sides (where they drove at each point of the line), moved }. */
-export function driveChase(sim, c, line, b, plan, mu, dt, me) {
+export function driveChase(sim, c, line, b, { plan, quick: swift }, mu, dt, me) {
   if (!me.moved || (b.wait -= dt) > 0) return moveDriftCar(sim, b, mu, { along: 0, across: 0, beta: 0 }, dt);
   const here = lineAt(line, b.s), far = me.s - b.s;
   // Where the player is, seen along the road between both.
@@ -55,16 +58,23 @@ export function driveChase(sim, c, line, b, plan, mu, dt, me) {
   const room = lerp(...CHASE.air, b.trust) * M;
   // Its angle: the player's, together with them; far away its own.
   const slides = Math.abs(me.beta) > 0.2, soon = lineAt(line, b.s + b.v * 0.1).angle, theirsSoon = clamp(me.beta + me.betaV * 0.12, -CHASE.steep, CHASE.steep), spun = Math.abs(me.beta) > 1.35 && me.v < b.v;
-  const set = clamp((b.v - 70) / 90, 0, 1), late = clamp((ahead - 9 * M) / (8 * M), 0, 1), goal = lerp(soon, slides && !spun ? theirsSoon : soon * 0.8, w) * set * (1 - 0.3 * late * w);
+  const set = clamp((b.v - 70) / 90, 0, 1), late = clamp((ahead - 9 * M) / (8 * M), 0, 1), copies = spun ? 0 : clamp((Math.abs(me.beta) - 0.1) / 0.2, 0, 1);
+  const goal = lerp(lerp(soon * 0.6, theirsSoon, copies * w), soon * CATCH, late) * set;
   const hz = 12;
   b.copyV += (hz * hz * (goal - b.copy) - 2 * hz * b.copyV) * dt; b.copy += b.copyV * dt;
   // How close: what both angles leave, now and in the next second. While both swing over they are in line, so it needs the length of the car, and it drops back before that as real drivers do.
   const side = Math.sign(me.beta) * CHASE.inside * M * clamp((Math.abs(me.beta) - 0.1) / 0.4, 0, 1), now = lineAt(line, me.s).angle;
   b.beside = near ? (b.beside ?? aside) + (aside - (b.beside ?? aside)) * Math.min(1, dt / 0.35) : undefined; // how far to the side the player is, without the wobble
   let want = behind(b, b.beside ?? -side, mine, theirs, room);
-  if (slides && near) for (const h of AHEAD) {
-    const angle = clamp(h < 0.3 ? me.beta + me.betaV * h : me.beta + lineAt(line, me.s + me.v * h).angle - now, -0.8, 0.8), drops = 0.5 * CHASE.drop * ONE_G * h * h;
-    want = Math.max(want, behind(b, b.beside * 0.8, angle, angle, room * 0.85) - drops);
+  if (near) {
+    const comes = me.offV - b.offV; // a player who ran wide comes back to the line
+    for (const h of AHEAD) {
+      const angle = !slides ? theirs : clamp(h < 0.3 ? me.beta + me.betaV * h : me.beta + lineAt(line, me.s + me.v * h).angle - now, -0.8, 0.8), drops = 0.5 * CHASE.drop * ONE_G * h * h, then = b.beside * 0.8 + comes * h;
+      want = Math.max(want, behind(b, then * b.beside > 0 ? then : 0, angle, angle, room * 0.85) - drops);
+    }
+    // Never further forward than their door; a whole length back from a player who is far beside, because they will come back, and from one whose tail comes round.
+    const len = b.car.len || 52, tail = Math.abs(me.beta) > 0.8 && me.beta * me.betaV > 0.8 ? 1 : 0, wide = Math.max(tail, clamp((Math.abs(b.beside) - 2.5 * M) / (2 * M), 0, 1));
+    want = Math.max(want, lerp(CHASE.door, 1.35, wide) * len);
   }
   const was = b.keeps ?? want;
   b.keeps = was + clamp(want - was, -14 * dt, 40 * dt); // opens quickly, closes slowly
@@ -73,8 +83,8 @@ export function driveChase(sim, c, line, b, plan, mu, dt, me) {
   const look = b.s + b.v * 0.45, i = lineAt(line, Math.min(look, me.s)).i, trail = look < me.s && !Number.isNaN(me.sides[i]) ? me.sides[i] : me.off + me.offV * clamp((look - me.s) / Math.max(me.v, 30), 0, 0.4), at = (v, room = 14) => onRoad(line, look, v, room);
   let to = at(trail * w + side * w), quick = 2.6 + w;
   // Speed.
-  const e = ahead - b.keeps, k = e < 0 ? CHASE.push : CHASE.pull, road = speedAt(line, plan, b.s + b.v * 0.12), pace = lerp(0.98, 1.06, w);
-  let a = road.a * pace * pace + (road.v * pace - b.v) / 0.4;
+  const e = ahead - b.keeps, k = e < 0 ? CHASE.push : CHASE.pull, road = [plan, swift].map(l => speedAt(line, l, b.s + b.v * 0.12)), pace = 1 + 0.05 * w * (1 - late), v = lerp(road[0].v, road[1].v, late) * pace;
+  let a = lerp(road[0].a, road[1].a, late) * pace * pace + (v - b.v) / 0.4;
   if (ahead > 0 && near) {
     a = Math.min(a, me.a * w + k * k * e + 2 * k * (opens - b.keepsV));
     const most = Math.sqrt(2 * CHASE.close * ONE_G * Math.max(0, e)) + 6; // units/s it may come nearer
@@ -83,11 +93,15 @@ export function driveChase(sim, c, line, b, plan, mu, dt, me) {
   // Trouble: the player brakes hard, spins or stands. It brakes, and goes round on the side with more room.
   const t = 0.45, soonAir = near ? Math.min(air(b, ahead + opens * t, aside + me.offV * t - b.offV * t, mine, theirs), air(b, ahead + opens * 2 * t, aside, mine, theirs)) : Infinity;
   const stands = near && ahead > -3 * M && ahead < 12 * M + b.v * b.v / (0.9 * ONE_G) && me.v < 0.45 * b.v + 10 && b.v > 25;
-  if (stands || (b.round && near && ahead > -7 * M && me.v < 0.7 * b.v)) {
-    if (!b.round) b.round = (aside > 0.4 * M ? -1 : aside < -0.4 * M ? 1 : me.off > 0 ? -1 : 1);
-    const past = d => me.off + d * 3.6 * M, out = d => Math.abs(past(d) - at(past(d), 4));
+  // Where they will be when it gets there: a car that comes off a wall crosses the road.
+  const shuts = -opens, till = clamp(ahead / Math.max(shuts, 1), 0.1, 1), there = at(me.off + me.offV * till * 0.8, 4), touching = near && ahead > 0 && shuts > 0 ? behind(b, there - b.off, mine, theirs, 0) : 0;
+  const danger = touching > 0 && shuts * shuts / (2 * Math.max(3, ahead - touching)) > CHASE.swerve * ONE_G;
+  if (stands || danger || (b.round && near && ahead > -7 * M && (me.v < 0.7 * b.v || shuts > 30))) {
+    if (!b.round) b.round = Math.abs(b.off - there) > 0.4 * M ? Math.sign(b.off - there) : there > 0 ? -1 : 1;
+    const past = d => there + d * 3.6 * M, out = d => Math.abs(past(d) - at(past(d), 4));
     if (out(b.round) > M && out(-b.round) < out(b.round)) b.round = -b.round;
-    to = at(past(b.round), -20); quick = 4.5;
+    to = past(b.round); // and never nearer to them than it is already
+    to = at(b.round > 0 ? Math.max(to, b.off) : Math.min(to, b.off), -20); quick = 4.5;
     const clear = Math.abs(aside) > (b.car.wid || 22) + 0.5 * M;
     a = Math.min(clear ? Infinity : -(b.v * b.v - me.v * me.v) / (2 * Math.max(8, ahead - b.keeps * 0.9)), (Math.max(me.v, 70) - b.v) / 0.6);
   } else { b.round = 0; if (soonAir < 0.35 * M && ahead > 0) a = Math.min(a, -0.75 * ONE_G); }
@@ -100,7 +114,7 @@ export function driveChase(sim, c, line, b, plan, mu, dt, me) {
   if (ahead > 0 && ahead < 11 * M && me.v < 12 && !b.round) a = Math.min(a, (Math.max(0, e) * 0.8 - b.v) / 0.4); // behind a car that stands it stands too
   drift(b, to, quick, b.v, dt);
   const across = steer(line, b, b);
-  b.want = { along: Math.min(a, b.straight * 0.98), across, beta: b.copy, betaV: b.copyV };
+  b.want = { along: a, across, beta: b.copy, betaV: b.copyV };
   b.state = 'go';
   b.gap = ahead;
   moveDriftCar(sim, b, mu, b.want, dt);

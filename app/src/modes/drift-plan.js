@@ -1,14 +1,13 @@
 // What the other car of a tandem run means to drive: a line without corners, the angle of the car along it, and the speed its tires allow there. docs/tandem.md.
 import { reach } from './drift-car.js';
-import { racingLine } from '../physics/racing-line.js';
+import { driftLine } from '../physics/drift-line.js';
 import { ONE_G } from '../physics/terrain.js';
 import { clamp, lerp } from '../physics/util.js';
 
+const M = 10.17;       // units in a meter
 const STEP = 10;       // units between two points of the line, 1 m
 const SOFT = 28;       // units: corners of the line are rounded over this length
-const DEEP = [0.42, 0.68]; // radians: angle in the widest and the tightest corners
-const LINK = 380;      // units: between two corners closer than this the car goes on sliding
-const TURN = 1.9;      // radians a second: how fast the car swings from one side to the other, 110 degrees
+const SWING = 2.4;     // radians a second: the car swings from one side to the other no faster than this, 137 degrees
 
 /** A curve with a bell over `wide` points to each side; the ends meet on a closed track. wide may be a number or one for each point. */
 function soften(from, wide, open) {
@@ -27,10 +26,10 @@ function soften(from, wide, open) {
   return to;
 }
 
-/** The line as points of even distance: x, y, direction (tx, ty), bend k (1 / radius, plus to the left), angle of the car, and how far the line runs beside the middle of the road (mid). Worked out once per track. */
-export function driveLine(T, given = null) {
+/** The line of a judged run (physics/drift-line.js) as points of even distance: x, y, direction (tx, ty), bend k (1 / radius, plus to the left), angle of the car, and how far the road reaches to both sides of it (lo is minus, hi). Worked out once per track. */
+export function driveLine(T) {
   if (T._drive) return T._drive;
-  const off = given ? given.off : racingLine(T), n = T.pts.length, open = !!T.open, last = open ? n - 1 : n, way = new Float64Array(last + 1), px = i => T.pts[i % n][0] + T.nrm[i % n][0] * off[i % n], py = i => T.pts[i % n][1] + T.nrm[i % n][1] * off[i % n];
+  const run = driftLine(T), { off } = run, n = T.pts.length, open = !!T.open, last = open ? n - 1 : n, way = new Float64Array(last + 1), px = i => T.pts[i % n][0] + T.nrm[i % n][0] * off[i % n], py = i => T.pts[i % n][1] + T.nrm[i % n][1] * off[i % n];
   for (let i = 0; i < last; i++) way[i + 1] = way[i] + Math.hypot(px(i + 1) - px(i), py(i + 1) - py(i));
   const m = Math.round(way[last] / STEP), ds = way[last] / m, x0 = new Float64Array(m), y0 = new Float64Array(m), at = new Float64Array(m);
   for (let k = 0, i = 0; k < m; k++) {
@@ -47,44 +46,31 @@ export function driveLine(T, given = null) {
   for (let i = 0; i < m; i++) { const a = of(i - 1), b = of(i + 1); rough[i] = Math.atan2(tx[a] * ty[b] - ty[a] * tx[b], tx[a] * tx[b] + ty[a] * ty[b]) / (step[a] + step[i] || 1); }
   const k = soften(rough, 1.5, open), s = new Float64Array(m + 1);
   for (let i = 0; i < m; i++) s[i + 1] = s[i] + step[i];
-  const line = { n: m, x, y, tx, ty, k, s, len: s[m], at, open, half: T.width / 2, mid: Float64Array.from(at, v => mix(off, v, n)), angle: null, wish: null };
-  line.angle = given ? Float64Array.from({ length: m }, (_, i) => mix(given.angle, at[i], n)) : angles(line);
-  if (given && given.speed) line.wish = Float64Array.from({ length: m }, (_, i) => mix(given.speed, at[i], n));
-  return (T._drive = line);
+  const { lo, hi } = run.edges, beside = list => Float64Array.from(at, v => mix(list, v, n) - mix(off, v, n));
+  return (T._drive = { n: m, x, y, tx, ty, k, s, len: s[m], at, open, half: T.width / 2, lo: beside(lo), hi: beside(hi), angle: Float64Array.from(at, v => mix(run.angle, v, n)) });
+}
+/**
+ * Where both cars stand before a run, as a length along the line: up to 100 m before the slide starts, as drift-line.js says. Where a course has no room for that run-up, the straightest place 45 to 100 m before it.
+ */
+export function startOf(T, line) {
+  const { runs, start } = driftLine(T), n = T.pts.length, at = i => line.s[Math.max(0, line.at.findIndex(p => p >= ((i % n) + n) % n))];
+  if (!runs.length) return 0;
+  const first = at(runs[0].start), wait = at(start), run = (first - wait + line.len) % line.len;
+  if (run > 35 * M) return wait;
+  let best = first - 45 * M, least = Infinity;
+  for (let back = 45 * M; back <= Math.min(100 * M, line.len * 0.8); back += 2 * M) {
+    let most = 0;
+    for (let d = -10 * M; d < 30 * M; d += 2 * M) most = Math.max(most, Math.abs(lineAt(line, first - back + d).k));
+    if (most < least * 0.95) { least = most; best = first - back; }
+  }
+  return best;
 }
 /** Keeps a place beside the line on the road, `room` away from its edge. */
-export const onRoad = (line, s, side, room) => { const { i } = lineAt(line, s), m = line.mid[i], h = Math.max(4, line.half - room); return clamp(side, -h - m, h - m); };
-const mix = (list, at, n) => { const i = Math.floor(at), f = at - i; return list[i % n] * (1 - f) + list[(i + 1) % n] * f; };
-
-/** The angle along the line, where nobody gives one: nose into each corner, deeper in tighter ones, and from one side straight to the other when the next corner is close. */
-function angles(line) {
-  const { n, k, open, s } = line, ds = line.len / n, back = Math.round(50 / ds), ahead = Math.round(230 / ds), side = new Int8Array(n), deep = new Float64Array(n);
-  let sum = 0;
-  const at = i => (open ? (i < 0 || i >= n ? 0 : k[i]) : k[((i % n) + n) % n]);
-  for (let j = -back; j <= ahead; j++) sum += at(j);
-  for (let i = 0; i < n; i++) {
-    const bend = sum / (back + ahead + 1);
-    side[i] = Math.abs(bend) < 1 / 1300 ? 0 : Math.sign(bend);
-    deep[i] = lerp(DEEP[0], DEEP[1], clamp((Math.abs(bend) - 1 / 1300) / (1 / 330 - 1 / 1300), 0, 1));
-    sum += at(i + ahead + 1) - at(i - back);
-  }
-  // Short pieces between two corners.
-  const first = side.findIndex(v => v);
-  if (first >= 0) for (let c = 0, i = first; c < n;) {
-    if (side[i % n]) { c++; i++; continue; }
-    let e = i;
-    while (!side[e % n] && e - i < n) e++;
-    if ((e - i) * ds < LINK && !(open && e >= n)) {
-      const from = side[(i - 1 + n) % n], to = side[e % n], turn = from === to ? e : i + (e - i) * 0.55;
-      for (let j = i; j < e; j++) { side[j % n] = j < turn ? from : to; deep[j % n] = DEEP[0]; }
-    }
-    c += e - i; i = e;
-  }
-  const raw = Float64Array.from(side, (v, i) => v * deep[i]);
-  // Swinging over takes time, so it takes road: from the speed the corner is taken at.
-  const wide = Float64Array.from(k, v => clamp(Math.sqrt(1.5 * ONE_G / Math.max(1e-4, Math.abs(v))), 110, 260) * 2 * DEEP[1] / TURN / 2.5 / ds);
-  return soften(raw, soften(wide, 12, open), open);
+export function onRoad(line, s, side, room) {
+  const { i } = lineAt(line, s), lo = line.lo[i] + room, hi = line.hi[i] - room;
+  return lo < hi ? clamp(side, lo, hi) : (lo + hi) / 2;
 }
+const mix = (list, at, n) => { const i = Math.floor(at), f = at - i; return list[i % n] * (1 - f) + list[(i + 1) % n] * f; };
 
 /** The place at length s along the line: { x, y, tx, ty, k, angle, i }. */
 export function lineAt(line, s) {
@@ -107,11 +93,14 @@ export function nearest(line, x, y, s = null) {
 
 /**
  * The speed at each point of the line for this car: as fast as the corner lets it at this angle, with room to brake before it, and no faster than it can speed up.
- * how: { mu, share: how much of the grip in the corners, brake: g, pull(v): what the engine gives, top }.
+ * how: { mu, share: how much of the grip in the corners, brake: g, pull(v): what engine and tires give straight ahead, top, slides: share of the line's angle that it drives with }.
  */
-export function speeds(line, b, { mu, share, brake, pull, top }) {
-  const { n, k, angle, s, wish, open } = line, v = new Float64Array(n), side = i => reach(b, mu, angle[i], k[i] >= 0 ? 1e-3 : -1e-3).most * share;
-  for (let i = 0; i < n; i++) v[i] = Math.min(top, wish ? wish[i] : Infinity, Math.sqrt(side(i) / Math.max(1e-5, Math.abs(k[i]))));
+export function speeds(line, b, { mu, share, brake, pull, top, slides = 1 }) {
+  const { n, k, s, open } = line, angle = slides === 1 ? line.angle : line.angle.map(a => a * slides), v = new Float64Array(n), side = i => reach(b, mu, angle[i], k[i] >= 0 ? 1e-3 : -1e-3).most * share;
+  for (let i = 0; i < n; i++) {
+    const a = open ? Math.max(0, i - 1) : (i + n - 1) % n, b = open ? Math.min(n - 1, i + 1) : (i + 1) % n, swings = Math.abs(angle[b] - angle[a]) / (2 * line.len / n);
+    v[i] = Math.min(top, SWING / Math.max(1e-5, swings), Math.sqrt(side(i) / Math.max(1e-5, Math.abs(k[i]))));
+  }
   for (let pass = 0; pass < (open ? 1 : 2); pass++) for (let i = n - 1; i >= 0; i--) {
     const j = (i + 1) % n; if (open && !j) continue;
     const used = Math.min(1, v[j] * v[j] * Math.abs(k[i]) / side(i)), slow = brake * ONE_G * Math.sqrt(Math.max(0.06, 1 - used * used));
@@ -119,7 +108,7 @@ export function speeds(line, b, { mu, share, brake, pull, top }) {
   }
   for (let pass = 0; pass < (open ? 1 : 2); pass++) for (let i = 0; i < n; i++) {
     const j = (i + 1) % n; if (open && !j) continue;
-    const can = reach(b, mu, angle[i], v[i] * v[i] * k[i]), fast = Math.min(Math.abs(angle[i]) > 0.1 ? can.up : Math.min(can.up, pull(v[i])), 0.9 * ONE_G);
+    const across = v[i] * v[i] * k[i], can = reach(b, mu, angle[i], across), fast = Math.abs(angle[i]) > 0.1 ? can.up : pull(v[i]) * Math.sqrt(Math.max(0, 1 - (across / can.most) ** 2));
     v[j] = Math.min(v[j], Math.sqrt(Math.max(100, v[i] * v[i] + 2 * Math.max(fast * 0.9, -0.15 * ONE_G) * (s[i + 1] - s[i]))));
   }
   const smooth = soften(v, soften(Float64Array.from(v, w => clamp(w, 60, 500) * 0.16 / (line.len / n)), 8, open), open);

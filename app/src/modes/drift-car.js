@@ -1,7 +1,7 @@
 // The other car of a tandem run. It has the player's car, tires, gears and brakes, and is held to what they can do: no rail, only forces. Who drives it: lead.js and chase.js.
 // The formulas and where they come from: docs/tandem.md.
-import { curCar } from '../physics/cars.js';
 import { V4PU, v4pEnv, v4pModelOf, v4pState, v4pTick } from '../physics/drivetrain.js';
+import { driftLine } from '../physics/drift-line.js';
 import { SQUAT, squatLean, squatStep } from '../physics/squat.js';
 import { ONE_G } from '../physics/terrain.js';
 import { trackQuery } from '../physics/track.js';
@@ -34,7 +34,8 @@ export function createDriftCar(sim, c, car, { x, y, a, i = 0 }) {
 export function gripHere(sim, c, T, b) {
   const q = trackQuery(sim, T, b.x, b.y);
   b.i = b.gi = q.mi;
-  b.on = q.d < T.width / 2 + 14;
+  const { lo, hi } = driftLine(T).edges, [x, y] = T.pts[q.mi], [nx, ny] = T.nrm[q.mi], off = (b.x - x) * nx + (b.y - y) * ny;
+  b.on = off > lo[q.mi] - 14 && off < hi[q.mi] + 14;
   return slideGrip(sim.P.grip * v26Grip(sim, c, b.on, false)) * (b.on ? 1 : 0.6);
 }
 
@@ -52,12 +53,17 @@ export function reach({ rear: r }, mu, beta, across) {
   return { most: g * all, up: g * r * Math.sin(p) * (p > 0 ? grip : 1) - 0.06 * Math.abs(across), down: -0.95 * g * Math.sqrt(Math.max(0.02, 1 - used * used)), spin: p + open };
 }
 
-/** The most it can push when it drives straight: traction with the weight that leans back, or the engine, whichever is less. Changes gear as it goes. */
+/** What the driven tires push at most when it drives straight, units/s2: more weight leans on the rear ones the harder it does. */
+export function traction({ M, geo, rear }, mu) {
+  const slip = mu * TRACTION, rises = slip * geo.h / geo.L;
+  return (M.drive === 'awd' ? slip : slip * rear / Math.max(0.4, 1 - rises)) * ONE_G;
+}
+/** The most it can push when it drives straight: traction or the engine, whichever is less. Changes gear as it goes. */
 function push(b, mu, dt) {
-  const { M, E, S, geo } = b, slip = mu * TRACTION, rises = slip * geo.h / geo.L, tyres = M.drive === 'awd' ? slip : slip * b.rear / Math.max(0.4, 1 - rises);
+  const { M, E, S } = b;
   S.v = b.v * V4PU;
   const sliding = Math.abs(b.beta) > FEEL.slides, engine = v4pTick(M, S, 1, dt, { ...E, mu: 60, muCap: 0, noDown: sliding, noUp: sliding && S.v < 0.95 * M.vr[S.g] });
-  return Math.min(tyres * ONE_G, engine / V4PU);
+  return Math.min(traction(b, mu), engine / V4PU);
 }
 
 /** One step. want: { along, across, beta }: units/s2 along and across its way, and the angle of the nose to that way; hand: the handbrake turns it in. mu: from gripHere(). */
@@ -70,7 +76,7 @@ export function moveDriftCar(sim, b, mu, want, dt) {
   const wide = reach(b, mu, beta, want.across), tight = Math.min(wide.most * 0.99, v * v / FEEL.tight);
   const across = b.across + (clamp(want.across, -tight, tight) - b.across) * Math.min(1, dt / FEEL.tyre), can = reach(b, mu, beta, across), sliding = Math.abs(beta) > FEEL.slides;
   b.straight = push(b, mu, dt);
-  const straight = b.straight * b.bite, free = clamp((Math.abs(beta) - 0.06) / 0.14, 0, 1), up = lerp(Math.min(straight, can.up), Math.max(can.up, -0.5 * g), free), asked = clamp(want.along, can.down, up);
+  const straight = b.straight * b.bite, free = clamp((Math.abs(beta) - 0.06) / 0.14, 0, 1), up = lerp(straight * Math.sqrt(Math.max(0, 1 - (across / can.most) ** 2)), Math.max(can.up, -0.5 * g), free), asked = clamp(want.along, can.down, up);
   const quick = g / FEEL.foot * dt;
   b.along += clamp((asked - b.along) * Math.min(1, dt / FEEL.tyre), -quick, quick);
   b.across = across;
@@ -110,6 +116,3 @@ function look(sim, b, mu, can, want, dt) {
   b.foot = clamp(b.foot + (foot ? dt : -dt), 0, 0.12);
   if (b.foot >= 0.05) b.brk = true; else if (b.foot <= 0) b.brk = false;
 }
-
-/** The car that both drive in a tandem run: the player's. */
-export const tandemCar = (sim, c) => c.car || curCar(sim);
