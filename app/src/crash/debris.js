@@ -10,8 +10,8 @@ export const TEMPERED = 0.05; // share by which the frame of a tempered window m
 /** Colours of shards, light not screen values. */
 const TINT = { glass: [0.62, 0.78, 0.74], clear: [0.8, 0.83, 0.85], amber: [0.85, 0.3, 0.02], red: [0.55, 0.01, 0.015], dark: [0.02, 0.02, 0.022], paint: [0.8, 0.8, 0.79], stone: [0.42, 0.41, 0.39] };
 
-/** film gets bits: { [part]: { crack, gone, from, path ... } }. Returns { shards: lists for the graphics card, puffs, knocks: for the sound }. size: of a glass cube in metres. */
-export function debris(car, film, bend, { size = 0.014, seed = 5 } = {}) {
+/** film gets bits: { [part]: { crack, gone, from, path ... } }. Returns { shards: lists for the graphics card, puffs, knocks: for the sound }. size: of a glass cube in metres. broke: { name of a window: [s, x, y, z] } what the dummy breaks, when and where. */
+export function debris(car, film, bend, { size = 0.014, seed = 5, broke } = {}) {
   let r = seed * 6151 % 2147483647; const rnd = () => (r = r * 48271 % 2147483647) / 2147483647, ball = k => { let a, b, c; do { a = rnd() * 2 - 1; b = rnd() * 2 - 1; c = rnd() * 2 - 1; } while (a * a + b * b + c * c > 1); return [a * k, b * k, c * k]; };
   const { times, frames, names, rest } = film, by = n => names.indexOf(n), bits = film.bits = {}, end = film.long, list = [], puffs = [], knocks = [];
   const panes = { ...PANES, ...PLANS[film.car]?.panes }, wall = film.id === 'wall' ? film.front + 0.015 : 99;
@@ -35,9 +35,9 @@ export function debris(car, film, bend, { size = 0.014, seed = 5 } = {}) {
     const upTo = (() => { let m = from; while (m < marks.length && marks[m].t <= t) m++; return m; })();
     for (const w of watch) {
       if (w.b.crack !== undefined) continue;
-      let broken = false, hit = null;
-      if (w.pairs) broken = w.pairs.some(([i, j, L]) => Math.abs(Math.hypot(F[i * 3] - F[j * 3], F[i * 3 + 1] - F[j * 3 + 1], F[i * 3 + 2] - F[j * 3 + 2]) / L - 1) > w.limit * (/Windshield/.test(w.b.name) ? 1 : 0.8 + 0.5 * rnd()));
-      else if (w.at >= 0) broken = bend.bent[w.at] > w.bend;
+      let broken = false, hit = null; const mine = broke?.[w.b.name]; if (mine && t >= mine[0]) { broken = true; hit = mine.slice(1); }
+      if (!broken && w.pairs) broken = w.pairs.some(([i, j, L]) => Math.abs(Math.hypot(F[i * 3] - F[j * 3], F[i * 3 + 1] - F[j * 3 + 1], F[i * 3 + 2] - F[j * 3 + 2]) / L - 1) > w.limit * (/Windshield/.test(w.b.name) ? 1 : 0.8 + 0.5 * rnd()));
+      else if (!broken && w.at >= 0) broken = bend.bent[w.at] > w.bend;
       const here = w.wheel >= 0 ? null : bend.place(...w.b.mid, w.b.group), s = w.b.box;
       for (let m = from; m < upTo && !broken; m++) { const q = marks[m]; if (w.wheel >= 0) { if (!q.tyre || q.N < w.push) continue; const h = film.hubs[w.wheel], o = h.outer * 3; if (Math.hypot(F[o] - q.x, F[o + 1] - q.y, F[o + 2] - q.z) < 0.4) broken = true; continue; } if (q.N < (w.pairs ? 500 : w.push)) continue; if (Math.hypot(q.x - here[0], q.y - here[1], q.z - here[2]) < Math.hypot(s[3] - s[0], s[4] - s[1], s[5] - s[2]) * (w.pairs ? 0.42 : 0.5) + 0.05) { broken = true; hit = [q.x, q.y, q.z]; } }
       if (broken) breakIt(w, t, hit);

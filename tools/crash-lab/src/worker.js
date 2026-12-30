@@ -9,7 +9,7 @@ const lines = c => { const dt = c.t[1] - c.t[0], thin = (l, cfc) => { const f = 
 self.onmessage = ({ data }) => {
   if (data.car) { cars.set(data.car.id, data.car); return; }
   try {
-    if (data.ride) { const { cells, ...seen } = ride(films.get(data.key), { belt: data.belt, bag: data.bag, open: data.open, share: share => self.postMessage({ job: data.job, share }) }); self.postMessage({ job: data.job, ride: { ...seen, hurt: measure({ cells }), lines: lines(cells) } }, [...seen.poses, ...seen.web].map(p => p.buffer)); return; }
+    if (data.ride) { const { cells, ...seen } = ride(films.get(data.key), { belt: data.belt, bag: data.bag, open: data.open, openR: data.openR, share: share => self.postMessage({ job: data.job, share }) }); self.postMessage({ job: data.job, ride: { ...seen, hurt: measure({ cells }), lines: lines(cells) } }, [...seen.poses, ...seen.web].map(p => p.buffer)); return; }
     const film = crash(cars.get(data.model), data.id, { mph: data.mph, seed: data.seed }); films.delete(data.key); films.set(data.key, { ...film, frames: film.frames.map(f => f.slice()) }); if (films.size > 3) films.delete(films.keys().next().value);
     self.postMessage({ job: data.job, film }, film.frames.map(f => f.buffer));
   } catch (e) { self.postMessage({ job: data.job, about: data.ride ? 'ride' : 'film', error: String(e?.stack || e) }); }

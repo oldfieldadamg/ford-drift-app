@@ -1,7 +1,7 @@
 // The driver's place in each car of the crash lab: what the dummy sits on, wears and can hit, measured on the lab's own models (metres on the car at rest: x to the left, y up, z forward), and what each car had to protect its driver.
 // Lines are side views [z, y] of a surface that is `wide` to both sides of the driver's middle. How hard the surfaces are is estimated from the class of part; docs/dummy.md lists the figures.
 
-/** Kinds of surface. k: N/m; most: N at which it gives way; up: N/m from then on; deep: m until it is flat, and hard: N/m of what is behind it; mu: friction; back: how much steeper it lets go (energy it keeps). cap: N, the most it can push with, else TOP times `most`: the car of a film does not feel the dummy and would crush it between door and seat with any force. */
+/** Kinds of surface. k: N/m; most: N at which it gives way; up: N/m from then on; deep: m until it is flat, and hard: N/m of what is behind it; mu: friction; back: how much steeper it lets go (energy it keeps). cap: N, the most it can push with, else TOP times `most`: the car of a film does not feel the dummy and would crush it between door and seat with any force; thick: m, from where on it is flat for good and what pushes it in is felt itself, without that limit. */
 export const TOP = 5;
 export const STUFF = {
   cushion: { k: 12e3, most: 1e9, up: 0, deep: 0.045, hard: 5e5, mu: 0.35, back: 3 }, // seat foam over a steel pan that bends
@@ -13,12 +13,13 @@ export const STUFF = {
   oldBolster: { k: 2e5, most: 7000, up: 5e4, deep: 0.04, hard: 8e5, mu: 0.4, back: 6 },
   floor: { k: 1.5e5, most: 6000, up: 5e4, deep: 0.03, hard: 1e6, mu: 0.5, back: 4 }, // carpet on steel
   roof: { k: 1e5, most: 2500, up: 3e4, deep: 0.06, hard: 3e5, mu: 0.3, back: 5 }, // sheet metal between the rails: it dents
-  rail: { k: 1.5e5, most: 4000, up: 5e4, deep: 0.04, hard: 5e5, mu: 0.3, back: 5 }, // the roof's side rail behind its trim, which FMVSS 201 has padded since 1999
+// Roof rail and center pillar: set so that the 10 lb headform of FMVSS 201 reads at 15 mph what it read on average in NHTSA's tests of cars before and after the padding rule of 1999: rail 930 and 684, pillar 737 and 676 HIC(d) (DOT HS 811 538, 154 pairs of hits)
+  rail: { k: 1.5e5, most: 3720, up: 5e4, deep: 0.04, hard: 5e5, mu: 0.3, back: 5 }, oldRail: { k: 2.5e5, most: 5100, up: 5e4, deep: 0.03, hard: 5e5, mu: 0.3, back: 5 },
+  pillar: { k: 2e5, most: 2900, up: 4e4, deep: 0.035, hard: 8e5, mu: 0.35, back: 4 }, oldPillar: { k: 3e5, most: 3070, up: 4e4, deep: 0.03, hard: 8e5, mu: 0.35, back: 4 },
   glass: { k: 2.5e5, most: 2500, up: 1.5e4, deep: 0.12, hard: 2e5, mu: 0.3, back: 8 }, // windshield: cracks, then bulges on its plastic layer
-  door: { k: 8e4, most: 2500, up: 2e4, deep: 0.05, hard: 3e5, mu: 0.35, back: 6, cap: 5000 }, // sheet steel behind trim
+  door: { k: 8e4, most: 2500, up: 2e4, deep: 0.05, hard: 3e5, mu: 0.35, back: 6, cap: 5000, thick: 0.12 }, // sheet steel behind trim; 5 in of it, then the cart or the pole is there
   console: { k: 4e4, most: 1000, up: 5e3, deep: 0.10, hard: 5e4, mu: 0.25, back: 6, cap: 2500 }, // plastic box, or the tunnel's carpet and the handbrake
   curtain: { k: 1.5e4, most: 1200, up: 5e3, deep: 0.11, hard: 6e4, mu: 0.3, back: 3, cap: 5000 }, // the airbag that drops from the roof rail over the side window
-  pillar: { k: 3e5, most: 7000, up: 1e5, deep: 0.015, hard: 1.5e6, mu: 0.35, back: 4 },
 };
 
 /**
@@ -39,6 +40,7 @@ export const CABINS = {
     wheel: { at: [0.3455, 0.781, 0.115], set: [0.06, 0.11], axis: [0, 0.321, -0.947], r: 0.16, tube: 0.016, hub: 0.03, stroke: 0.1, gives: 3000 },
     seat: { wide: 0.25, pan: [[-0.44, 0.50], [0.03, 0.545]], back: [[-0.425, 0.5], [-0.52, 0.97]], head: [[-0.525, 0.99], [-0.535, 1.13]] },
     fixed: [['dash', 0.36, [[0.36, 0.95], [0.27, 0.80], [0.28, 0.65]]], ['bolster', 0.30, [[0.29, 0.65], [0.42, 0.48]]], ['floor', 0.33, [[-0.42, 0.27], [0.50, 0.27]]], ['floor', 0.33, [[0.50, 0.27], [0.80, 0.52]]], ['roof', 0.3, [[0.05, 1.32], [-0.65, 1.345]]], ['glass', 0.55, [[0.73, 1.03], [0.10, 1.33]]]],
+    trim: { z: [-0.63, 0.43], wall: [[0.35, 0.755], [0.42, 0.722], [0.56, 0.700], [0.80, 0.710], [0.90, 0.722], [0.955, 0.760], [0.975, 0.785]], arm: [0.70, 0.05, 0.062, -0.50, 0.24] },
     door: { x: 0.70, top: 0.93, low: 0.38, z: [-0.62, 0.42] }, rail: { x: 0.58, y: 1.28, z: [-0.65, 0.05] }, pillar: { x: 0.72, z: -0.66, y: [0.8, 1.3] },
     edge: 0.215, cut: [0.56, -0.80, 0.80, 1.27], board: [-0.52, 1.14, 0.18], belt: { ring: [0.70, 1.17, -0.66], buckle: [0.10, 0.48, -0.33], end: [0.62, 0.35, -0.42] }, modern: true,
   },
@@ -55,6 +57,7 @@ export const CABINS = {
     wheel: { at: [0.426, 1.422, 0.708], set: [0.06, 0.05], axis: [0, 0.352, -0.936], r: 0.174, tube: 0.0173, hub: 0.03, stroke: 0.1, gives: 3000 },
     seat: { wide: 0.26, pan: [[0.18, 1.115], [0.62, 1.165]], back: [[0.185, 1.11], [0.03, 1.62]], head: [[0.03, 1.64], [0.02, 1.78]] },
     fixed: [['dash', 0.40, [[1.02, 1.62], [0.93, 1.50], [0.92, 1.33]]], ['bolster', 0.32, [[0.92, 1.33], [1.03, 1.15]]], ['floor', 0.36, [[0.10, 0.78], [1.02, 0.78]]], ['floor', 0.36, [[1.02, 0.78], [1.30, 1.05]]], ['roof', 0.35, [[0.7, 1.96], [-0.1, 1.98]]], ['glass', 0.6, [[1.30, 1.52], [0.72, 1.94]]]],
+    trim: { z: [0.0, 1.03], wall: [[0.83, 0.865], [0.90, 0.825], [1.02, 0.800], [1.20, 0.815], [1.27, 0.845], [1.315, 0.885], [1.335, 0.915]], arm: [1.13, 0.06, 0.066, 0.12, 0.80] },
     door: { x: 0.77, top: 1.33, low: 0.85, z: [0.0, 1.02] }, rail: { x: 0.66, y: 1.86, z: [0.0, 0.65] }, pillar: { x: 0.79, z: -0.04, y: [1.25, 1.88] },
     edge: 0.22, cut: [0.66, -0.20, 1.20, 1.84], board: [-0.56, 1.74, 0.80], belt: { ring: [0.77, 1.76, -0.05], buckle: [0.18, 1.08, 0.28], end: [0.71, 0.91, 0.18] }, modern: true,
   },

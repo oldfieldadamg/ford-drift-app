@@ -14,10 +14,11 @@ export const TESTS = {
   small: { name: 'Small overlap', rule: 'IIHS small overlap', says: '25% of the width into a rigid, rounded wall', mph: 40, most: 60, long: 1.5, view: 'front',
     make: (v, CAR) => ({ v: [0, 0, v], obstacles: [block({ at: [CAR.half - 0.25 * 2 * CAR.half + 0.75, 0.76, CAR.front + wallAt + 0.75], half: [0.75, 0.762, 0.75], round: 0.15, mu: 0.35 })] }) },
   side: { name: 'Side cart', rule: 'NHTSA side rating test', says: 'A 3,015 lb cart at 27 degrees into the driver\'s door', mph: 38.5, most: 60, long: 1.4, view: 'top',
-    // the cart's face is parallel to the car; it comes from the left and rolls 27 degrees off, toward the rear. Its front edge meets the car 37 in ahead of the middle of the wheelbase
-    make: (v, CAR) => ({ v: [0, 0, 0], brakes: 0, obstacles: [cart({ at: [CAR.half + wallAt + 19 * INCH, 0, 37 * INCH - 33 * INCH], yaw: Math.PI / 2, v: [-v * Math.cos(27 * RAD), 0, -v * Math.sin(27 * RAD)], crab: [-Math.cos(27 * RAD), -Math.sin(27 * RAD)] })] }) },
+    // the cart's face is parallel to the car; it comes from the left and rolls 27 degrees off, toward the rear. Its front edge meets the car 37 in ahead of the middle of the wheelbase, or where `cart` says
+    make: (v, CAR) => ({ v: [0, 0, 0], brakes: 0, obstacles: [cart({ at: [CAR.half + wallAt + 19 * INCH, 0, (CAR.cart || 37 * INCH) - 33 * INCH], yaw: Math.PI / 2, v: [-v * Math.cos(27 * RAD), 0, -v * Math.sin(27 * RAD)], crab: [-Math.cos(27 * RAD), -Math.sin(27 * RAD)] })] }) },
   pole: { name: 'Pole', rule: 'NHTSA side pole test', says: 'Sideways at 75 degrees into a 10 in pole', mph: 20, most: 45, long: 1.2, view: 'top',
-    make: (v, CAR) => { const a = 75 * RAD, d = [Math.sin(a), 0, Math.cos(a)], hit = [CAR.half, CAR.hip]; return { v: d.map(k => k * v), slide: 0.12, obstacles: [pole({ at: [hit[0] + 0.127 + wallAt, 0, hit[1] + 0.06], mu: 0.35 })] }; } },
+    // the car slides along a line through the middle of the driver's head, so the pole stands where that line leaves the car (49 CFR 571.214, S10.11 and S10.12)
+    make: (v, CAR) => { const a = 75 * RAD, d = [Math.sin(a), 0, Math.cos(a)], x = CAR.half + 0.127 + wallAt; return { v: d.map(k => k * v), slide: 0.12, obstacles: [pole({ at: [x, 0, CAR.head[1] + (x - CAR.head[0]) / Math.tan(a)], mu: 0.35 })] }; } },
   rear: { name: 'Rear hit', rule: 'FMVSS 301 fuel system test', says: 'The cart into 70% of the tail', mph: 50, most: 70, long: 1.8, view: 'side',
     make: (v, CAR) => ({ v: [0, 0, 0], brakes: 0, obstacles: [cart({ lower: 2 * INCH, at: [CAR.half - 0.7 * 2 * CAR.half + 33 * INCH, 0, CAR.back - wallAt - 19 * INCH], yaw: Math.PI, v: [0, 0, v], crab: [0, 1] })] }) },
   krail: { name: 'K-rail', rule: 'MASH test 3-10', says: 'Into loose concrete barriers at 25 degrees', mph: 62, most: 90, long: 2.6, view: 'front',

@@ -4,7 +4,9 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { BAG } from '../../../app/src/crash/dummy/bag.js';
 import { seatAt } from '../../../app/src/crash/dummy/cabins.js';
 import { WEB } from '../../../app/src/crash/dummy/belt.js';
+import { FOLDS } from '../../../app/src/crash/dummy/lining.js';
 import { WEBS } from '../../../app/src/crash/dummy/ride.js';
+import { bulk } from './give.js';
 import { SKIN, outside } from '../../../app/src/crash/dummy/skin.js';
 
 /** Materials of the parts, as in dummy/sculpt.py: vinyl skin, neck rubber, steel, shoe, sole, dark metal, bolts. [color, how rough, how much metal] */
@@ -69,7 +71,8 @@ export function createRider(raw) {
   const skins = SKIN.map(s => ({ ...s, m: parts[s.part].matrix, mid: s.at || s.a.map((k, i) => (k + s.b[i]) / 2), reach: s.half ? Math.hypot(...s.half) : s.r + Math.hypot(...s.a.map((k, i) => k - s.b[i])) / 2, c: [0, 0, 0] })), forBelt = skins.filter(s => !s.head && (!s.arm || s.part === 'upperarmL'));
   /** How far a place is from a skin; o gets the way out of it, along the world's axes. */
   const from = (s, x, y, z) => { const e = s.m.elements, px = x - e[12], py = y - e[13], pz = z - e[14], d = outside(s, e[0] * px + e[1] * py + e[2] * pz, e[4] * px + e[5] * py + e[6] * pz, e[8] * px + e[9] * py + e[10] * pz, o, sunk.value), [a, b, c] = o; o[0] = e[0] * a + e[4] * b + e[8] * c; o[1] = e[1] * a + e[5] * b + e[9] * c; o[2] = e[2] * a + e[6] * b + e[10] * c; return d; };
-  let ride = null, k = 0, f = 0;
+  const matrices = Object.fromEntries(Object.entries(parts).map(([name, m]) => [name, m.matrix]));
+  let ride = null, k = 0, f = 0, all;
   const mix = (l, i) => { const a = l[k], b = l[Math.min(k + 1, l.length - 1)]; return a[i] + (b[i] - a[i]) * f; };
 
   /** A band of webbing along n points; which way is off the dummy follows from what is under it. sign: whether its marks count from the first point or from the last, which is at the buckle. */
@@ -112,9 +115,9 @@ export function createRider(raw) {
   }
   function drop() {
     const s = ride.curtain[k], s2 = ride.curtain[Math.min(k + 1, ride.curtain.length - 1)]; if (!s || !s2) { curtain.mesh.visible = false; return; }
-    const g = i => s[i] + (s2[i] - s[i]) * f, open = Math.min(1, (g(0) + 0.002) / 0.018), fat = Math.min(1, g(0) / 0.03) ** 0.7, U = s[1], V2 = s[2], at = [3, 4, 5].map((i, a) => g(i) + shift[a]), e = [6, 7, 8].map(g), al = [9, 10, 11].map(g), n = [12, 13, 14].map(g), { pos, w, h } = curtain, deep = [];
+    const g = i => s[i] + (s2[i] - s[i]) * f, open = Math.min(1, (g(0) + 0.002) / 0.018), fat = Math.min(1, g(0) / 0.03) ** 0.7, U = s[1], V2 = s[2], at = [3, 4, 5].map((i, a) => g(i) + shift[a]), e = [6, 7, 8].map(g), al = [9, 10, 11].map(g), n = [12, 13, 14].map(g), { pos, w, h } = curtain, deep = [], [NU, NV] = FOLDS, push = (e2, a2) => { const a = Math.max(0, Math.min(NU - 1.001, (e2 / U + 1) / 2 * (NU - 1))), b = Math.max(0, Math.min(NV - 1.001, (a2 / V2 + 1) / 2 * (NV - 1))), i = Math.floor(a), j = Math.floor(b), x = a - i, y = b - j, q = (c, d) => g(15 + (i + c) * NV + j + d); return (q(0, 0) * (1 - y) + q(0, 1) * y) * (1 - x) + (q(1, 0) * (1 - y) + q(1, 1) * y) * x; }; // what comes in from outside takes it along
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { // around: down the inner side, up the outer side; along: from front to back, with cells like a quilt
-      const a = i / w * 2 * Math.PI, z = (j / (h - 1) * 2 - 1) * V2, cell = Math.abs(Math.sin((j / (h - 1)) * Math.PI * 6)) ** 0.55, end = Math.min(1, (1 - Math.abs(j / (h - 1) * 2 - 1)) * 7) ** 0.5, t = (0.012 + 0.040 * (0.35 + 0.65 * cell) * end) * (0.3 + 0.7 * fat), y = Math.cos(a), x = Math.sin(a), Y1 = U - (1 - Math.sign(y) * Math.abs(y) ** 0.45) * U * open, X1 = Math.sign(x) * Math.abs(x) ** 0.6 * t - 0.052, p = (j * w + i) * 3;
+      const a = i / w * 2 * Math.PI, z = (j / (h - 1) * 2 - 1) * V2, cell = Math.abs(Math.sin((j / (h - 1)) * Math.PI * 6)) ** 0.55, end = Math.min(1, (1 - Math.abs(j / (h - 1) * 2 - 1)) * 7) ** 0.5, t = (0.012 + 0.040 * (0.35 + 0.65 * cell) * end) * (0.3 + 0.7 * fat), y = Math.cos(a), x = Math.sin(a), Y1 = U - (1 - Math.sign(y) * Math.abs(y) ** 0.45) * U * open, X1 = Math.sign(x) * Math.abs(x) ** 0.6 * t - 0.052 + push(Y1, z), p = (j * w + i) * 3;
       for (let b = 0; b < 3; b++) pos[p + b] = at[b] + e[b] * Y1 + al[b] * z + n[b] * X1; deep[j * w + i] = 0.09;
     }
     dent(curtain, -n[0], -n[1], -n[2], i => deep[i], near(...at, Math.max(U, V2)), 0.6); curtain.done();
@@ -124,11 +127,10 @@ export function createRider(raw) {
     group, parts, get ride() { return ride; },
     /** Whether one can look through the curtain airbag, from outside. */
     set clear(on) { const m = curtain.mesh.material; if (m.transparent !== on) { m.transparent = on; m.opacity = on ? 0.28 : 1; m.depthWrite = !on; m.needsUpdate = true; } },
-    /** What it pushes into the car: knees with their shins, hands, head. For press() of car.js. */
-    rods() {
-      if (!ride) return []; const at = (name, y, z = 0) => { const e = parts[name].matrix.elements; return [e[4] * y + e[8] * z + e[12], e[5] * y + e[9] * z + e[13], e[6] * y + e[10] * z + e[14]]; };
-      return [...['L', 'R'].flatMap(s => [{ a: at(`thigh${s}`, -0.2, 0.004), b: at(`shin${s}`, -0.12), r: 0.064, how: 1 }, { a: at(`hand${s}`, 0.0), b: at(`hand${s}`, -0.07), r: 0.045, how: 2 }]), { a: at('head', 0.034, -0.01), b: at('head', -0.02, 0.02), r: 0.094, how: 3 }];
-    },
+    /** Its round bodies where they are now, for what gives way around it: press() of car.js. */
+    bulk() { return all = bulk(matrices, sunk.value, all); },
+    /** Where the frames of both seats are now, 24 numbers for seat() of car.js. */
+    seats() { return ride.seat[k].map((_, i) => mix(ride.seat, i) + (i % 12 > 8 ? shift[i % 12 - 9] : 0)); },
     /** A new ride, or none. v: the car's speed before the crash. */
     wear(next, car) { ride = next; k = 0; group.visible = !!next; void car; },
     /** Lays all of it as it is at a time; place: where a spot of the car at rest is now. Returns where the steering wheel is. */
