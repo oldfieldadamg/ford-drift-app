@@ -6,3 +6,4 @@ export { createSignals } from '../render/signals.js';
 export { createYardArt } from './yard-art.js';
 export { createFloodlit } from '../render/floodlit.js';
 export { createGlare } from '../render/glare.js';
+export { PAINTERS } from './build/town-signs.js';

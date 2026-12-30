@@ -2,14 +2,16 @@
 import numpy as np
 from shapely.geometry import LineString,Point
 from shapely.ops import linemerge,unary_union
-# name on the sign; nodes: where the two carriageways are crossed (ids on the map); street, link: who crosses, by name or the way of a turnaround; own: a turnaround that the loop itself takes; mile: where the lights of the way up (0) and down (1) are timed from
+# name on the sign; nodes: where the two carriageways are crossed (ids on the map); street, link: who crosses, by name (several with |) or the way of a turnaround, links: turnarounds that end at the lights of a street; own: a turnaround that the loop itself takes; mile: where the lights of the way up (0) and down (1) are timed from
 TOWNS={'woodward':dict(road='Woodward Avenue',at=[
  dict(name='Coolidge Hwy',street='Coolidge Highway',nodes=[465129007,62201657,62201806,465129008]),
- dict(name='13 Mile Rd',mile=0,street='West 13 Mile Road',nodes=[62082285,62082288]),
+ dict(name='12 Mile Rd',mile=0,street='12 Mile Road|West 12 Mile Road',nodes=[62170493,62170495]),
+ dict(name='Webster Rd',street='West Webster Road',links=[39451857,39451858],nodes=[62201681,472501244]),
+ dict(name='13 Mile Rd',street='West 13 Mile Road',nodes=[62082285,62082288]),
  dict(name='Normandy Rd',street='Normandy Road',nodes=[62143024,62143025]),
  dict(name='14 Mile Rd',mile=1,street='14 Mile Road',nodes=[62201637,62201774]),
- dict(name='',link=39451885,nodes=[472501320]),dict(name='',link=39451890,nodes=[472501331]),dict(name='',link=39451871,nodes=[13481975714]),
- dict(name='',own=39451862,nodes=[472501260]),dict(name='',own=39451892,nodes=[472501338])])}
+ dict(name='',link=39451885,nodes=[472501320]),dict(name='',link=39451890,nodes=[472501331]),dict(name='',link=39451871,nodes=[13481975714]),dict(name='',link=39451862,nodes=[472501260]),dict(name='',link=39451851,nodes=[472501221]),
+ dict(name='',own=8674825,nodes=[61938923]),dict(name='',own=39451892,nodes=[472501338])])}
 def unit(v): return v/np.hypot(*v)
 def lights(t,d,N,w,wl,hw,laneU,U):
     """[{ name, mile, main: [stops of the loop], cross: [stops of those who cross it] }], a stop: { x, z, turn: direction, half: of the width, post: [x, z], at: metres along the loop or -1 }. Traffic keeps to the right."""
@@ -31,7 +33,7 @@ def lights(t,d,N,w,wl,hw,laneU,U):
         if 'own' in c: # here the loop itself turns round: it waits for the others, who come straight on
             e=W[c['own']]; q=line(e); s=wl.project(Point(q[-1])); a=s-13; v=T(a); J['cross']=[stop(P(a),v,hw,free(P(s)+T(s-3)*(hw+1.5)),a)]; out.append(J); continue
         near=lambda s:min(abs((s-k+wl.length/2)%wl.length-wl.length/2) for k in at)
-        if 'street' in c: ways=[e for e in W.values() if e['tags'].get('name')==c['street'] and LineString(line(e)).distance(Point(N[c['nodes'][0]]))<120]
+        if 'street' in c: ways=[e for e in W.values() if e['tags'].get('name') in c['street'].split('|') and LineString(line(e)).distance(Point(N[c['nodes'][0]]))<120]+[W[i] for i in c.get('links',())]
         else: ways=[W[c['link']]]
         sides=[] # each carriageway once
         for k in at:

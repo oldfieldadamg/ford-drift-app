@@ -14,7 +14,8 @@ import { METRE as PERSON } from './people.js';
 import { buildRoads } from './road.js';
 import { v26Scene } from './roadside.js';
 import { triangles } from './touge.js';
-import { buildTown, drawFront, drawStreet, frontOf, openTown, shopOf } from './town.js';
+import { buildTown, closeTown, drawStreet, openTown, townLayer } from './town.js';
+import { drawFront, drawRoof, frontOf, landmarks, shopOf } from './town-shops.js';
 import { hash, patches } from './woods.js';
 
 const METRE = 10.17, U = 20, TOP = 12, LEAST = 1, ROUGH_CELLS = 4; // the smallest square of the ground is 2 m, 8 m where it is far from the camera, the whole of it 8 km wide
@@ -177,18 +178,20 @@ function drawWater(X) {
 const WALLS = [[0.66, 0.66, 0.65], [0.78, 0.76, 0.72], [0.72, 0.68, 0.6], [0.7, 0.72, 0.74], [0.6, 0.6, 0.62]], ROOFS = [[0.36, 0.35, 0.36], [0.5, 0.5, 0.5], [0.44, 0.3, 0.24], [0.62, 0.63, 0.65]];
 /** Buildings by their outlines: level, so at their own heights and not lifted. */
 function drawBuildings(X) {
-  const { T, main, rec } = X;
-  for (const [tall, kind, flat] of X.map.buildings) {
+  const { T, main, rec } = X, looks = T.cruise ? landmarks(X) : new Map();
+  for (const building of X.map.buildings) {
+    const own = looks.get(building), [, kind, flat] = building, tall = own?.tall || building[0], walls = [];
     const p = pairs(flat), n = p.length, h = p.map(q => elevAt(T, ...q)), base = Math.min(...h) - 8, top = Math.max(...h) * 0.5 + (Math.min(...h) + tall / 10 * METRE) * 0.5 + tall / 20 * METRE, turn = p.reduce((v, a, i) => v + a[0] * p[(i + 1) % n][1] - p[(i + 1) % n][0] * a[1], 0) > 0 ? 1 : -1;
-    const luck = hash(p[0][0], p[0][1], 91), size = Math.abs(p.reduce((v, a, i) => v + a[0] * p[(i + 1) % n][1] - p[(i + 1) % n][0] * a[1], 0)) / 2 / METRE ** 2, shop = T.cruise && size > 90 && shopOf(X, p, kind, turn), wall = shop ? frontOf(...p[0]) : kind === 3 ? [0.66, 0.68, 0.7] : WALLS[Math.floor(luck * WALLS.length)], roof = ROOFS[Math.floor(hash(p[0][0], p[0][1], 92) * ROOFS.length)], open = kind === 1, home = !shop && !kind && size < 260 && n === 4 && tall < 90;
+    const luck = hash(p[0][0], p[0][1], 91), size = Math.abs(p.reduce((v, a, i) => v + a[0] * p[(i + 1) % n][1] - p[(i + 1) % n][0] * a[1], 0)) / 2 / METRE ** 2, shop = T.cruise && size > 90 && shopOf(X, p, kind, turn), wall = own ? own.wall : shop ? frontOf(...p[0]) : kind === 3 ? [0.66, 0.68, 0.7] : WALLS[Math.floor(luck * WALLS.length)], roof = ROOFS[Math.floor(hash(p[0][0], p[0][1], 92) * ROOFS.length)], open = kind === 1, home = !shop && !own && !kind && size < 260 && n === 4 && tall < 90;
     const eaves = home ? top - 0.28 * (top - base) : top, plain = X.site && roadQuery(null, T, ...p[0], 2600).d >= 2600; // 250 m from the lap nobody sees a window
     for (let i = 0; i < n; i++) {
       const a = p[i], b = p[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = (b[1] - a[1]) / l * turn, nz = -(b[0] - a[0]) / l * turn, quad = (y0, y1, c, m, out = 0) => { const q = [[a[0] + nx * out, y0, a[1] + nz * out], [b[0] + nx * out, y0, b[1] + nz * out], [b[0] + nx * out, y1, b[1] + nz * out], [a[0] + nx * out, y1, a[1] + nz * out]]; main.quad(...(turn > 0 ? [q[1], q[0], q[3], q[2]] : q), c, m, [nx, 0, nz]); };
       if (open) { main.box(a[0], (base + top) / 2, a[1], 3, top - base, 3, [0.5, 0.52, 0.55], 0, heading(a, b)); quad(top - 5, top, [0.8, 0.8, 0.8], 0); continue; }
       quad(base, eaves, wall, kind === 3 && !shop ? 3 : 0);
-      if (shop?.edge === i) { drawFront(X, a, b, Math.max(h[i], h[(i + 1) % n]), eaves, [nx, nz]); quad(eaves - 5, eaves + 4, roof.map(v => v * 0.8), 0, 1); continue; }
+      if (own) walls.push({ a, b, n: [nx, nz], ground: Math.max(h[i], h[(i + 1) % n]), top: eaves, road: shop?.edge === i });
+      else if (shop && shop.edges.includes(i)) { drawFront(X, a, b, Math.max(h[i], h[(i + 1) % n]), eaves, [nx, nz], wall, shop.edge === i); quad(eaves - 5, eaves + 4, roof.map(v => v * 0.8), 0, 1); continue; }
       const floors = Math.max(1, Math.round((eaves - Math.max(...h)) / 33)), g = Math.max(h[i], h[(i + 1) % n]);
-      if (l > 40 && !(plain && home) && kind !== 2 && kind !== 3 && !(shop && tall < 80)) for (let f = 0; f < floors; f++) { const y = g + (eaves - g) * (f + 0.35) / floors, up = (eaves - g) / floors * 0.42, long = l > 160 || plain, m = long ? 1 : Math.max(1, Math.floor(l / 38)); for (let w = 0; w < m; w++) { const u0 = long ? 14 / l : (w + 0.22) / m, u1 = long ? 1 - 14 / l : (w + 0.78) / m, W = (u, yy) => [a[0] + (b[0] - a[0]) * u + nx * 0.4, yy, a[1] + (b[1] - a[1]) * u + nz * 0.4], q = [W(u0, y), W(u1, y), W(u1, y + up), W(u0, y + up)]; main.quad(...(turn > 0 ? [q[1], q[0], q[3], q[2]] : q), [0.17, 0.21, 0.25], long ? 14 : 4, [nx, 0, nz]); } }
+      if (l > 40 && !(plain && home) && kind !== 2 && kind !== 3 && !own?.bare && !(shop && tall < 80)) for (let f = 0; f < floors; f++) { const y = g + (eaves - g) * (f + 0.35) / floors, up = (eaves - g) / floors * 0.42, long = (l > 160 && !own) || plain, m = long ? 1 : Math.max(1, Math.floor(l / 38)); for (let w = 0; w < m; w++) { const u0 = long ? 14 / l : (w + 0.22) / m, u1 = long ? 1 - 14 / l : (w + 0.78) / m, W = (u, yy) => [a[0] + (b[0] - a[0]) * u + nx * 0.4, yy, a[1] + (b[1] - a[1]) * u + nz * 0.4], q = [W(u0, y), W(u1, y), W(u1, y + up), W(u0, y + up)]; main.quad(...(turn > 0 ? [q[1], q[0], q[3], q[2]] : q), [0.17, 0.21, 0.25], long ? 14 : 4, [nx, 0, nz]); } }
       if (kind === 2) { const m = Math.max(1, Math.round(l / 45)); if (l > 60) for (let w = 0; w < m; w++) { const W = (u, yy) => [a[0] + (b[0] - a[0]) * u + nx * 0.4, yy, a[1] + (b[1] - a[1]) * u + nz * 0.4], q = [W((w + 0.12) / m, g), W((w + 0.88) / m, g), W((w + 0.88) / m, g + (eaves - g) * 0.72), W((w + 0.12) / m, g + (eaves - g) * 0.72)]; main.quad(...(turn > 0 ? [q[1], q[0], q[3], q[2]] : q), [0.28, 0.3, 0.33], 3, [nx, 0, nz]); } }
       else if (!home && !plain) quad(eaves - 5, eaves + 4, roof.map(v => v * 0.8), 0, 1);
     }
@@ -197,6 +200,7 @@ function drawBuildings(X) {
       both(e(a), e(b), r1); both(e(a), r1, r0); both(e(d), r0, r1); both(e(d), r1, e(c));
       for (const [q, r, s] of [[a, d, r0], [b, c, r1]]) { main.tri(e(q), e(r), s, wall, 0); }
     } else for (const t of triangles(p)) { const [a, b, c] = t.map(i => [p[i][0], top, p[i][1]]); main.tri(a, b, c, roof, 0, [0, 1, 0]); }
+    if (own) own.draw(X, walls); else if (shop) drawRoof(X, p, top, size);
     if (!open && roadQuery(null, T, ...p[0], 1500).d < 900) for (let i = 0; i < n; i++) { const a = p[i], b = p[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = (b[1] - a[1]) / l * turn, nz = -(b[0] - a[0]) / l * turn; if (l > 6) rec.b.push([(a[0] + b[0]) / 2 - nx * 4, (a[1] + b[1]) / 2 - nz * 4, l / 2, 4, heading(a, b)]); }
   }
 }
@@ -352,20 +356,21 @@ export function buildCircuit(X) {
   rec.off++; X.map = keepOff(X); bridge(X); if (T.circuit.site) openConcourse(X);
   if (T.circuit.core?.lawn) { const l = T.circuit.core.lawn.map(pairs); X.lawn = (x, z) => l.some(p => inPolygon(p, x, z)); }
   buildLand(X, land, lane, wood.woods);
+  const far = T.cruise ? townLayer(X) : undefined;
   if (T.circuit.core) { X.triangles = triangles; (T.circuit.core.yard ? buildBurnYard : buildCentral)(X, X.flushWide); drawLanes(X, lanesOf(T)); lift(); v26Scene(X); X.onGround(main.a); X.flushWide(); } else {
     const road = T.cruise ? drawStreet : drawRoad;
-    road(X); lift(() => CLOSE); road(X, 4); lift(() => ROUGH);
+    road(X, T.cruise ? 2 : 1); lift(() => CLOSE); road(X, T.cruise ? 8 : 4); lift(() => ROUGH);
     if (T.cruise) openTown(X); else buildRoads(X);
-    drawLanes(X, lanesOf(T)); if (T.cruise) buildTown(X); else { drawBoards(X); v26Scene(X); } if (X.site) layConcourse(X); lift();
+    drawLanes(X, lanesOf(T)); if (T.cruise) { lift(far); buildTown(X); closeTown(X, T); } else { drawBoards(X); v26Scene(X); } if (X.site) layConcourse(X); lift();
   }
   drawWalls(X); lift(() => SMALL);
-  drawBridge(X); drawBuildings(X); drawStands(X); drawWater(X); if (X.site) raiseConcourse(X); X.flushWide();
+  drawBridge(X); drawBuildings(X); drawStands(X); drawWater(X); if (X.site) raiseConcourse(X); X.flushWide(far); if (T.cruise) closeTown(X, null);
   const spots = new Set(), mark = (x, z) => spots.add(`${Math.floor(x / 24)},${Math.floor(z / 24)}`);
   for (const b of rec.b) { const c = Math.cos(b[4]), s = Math.sin(b[4]); for (let u = -b[2]; u <= b[2]; u += 14) for (let v = -b[3]; v <= b[3]; v += 14) mark(b[0] + u * c + v * s, b[1] - u * s + v * c); }
   for (const [, , flat] of X.map.buildings) { const p = pairs(flat), xs = p.map(q => q[0]), zs = p.map(q => q[1]); for (let x = Math.min(...xs); x < Math.max(...xs); x += 20) for (let z = Math.min(...zs); z < Math.max(...zs); z += 20) if (inPolygon(p, x, z)) mark(x, z); }
   const clear = (x, z) => [-9, 9].every(u => [-9, 9].every(v => !spots.has(`${Math.floor((x + u) / 24)},${Math.floor((z + v) / 24)}`)));
   X.inWall = (x, z, r) => [0, 1, 2, 3, 4, 5, 6, 7].some(k => spots.has(`${Math.floor((x + r * Math.cos(k * Math.PI / 4)) / 24)},${Math.floor((z + r * Math.sin(k * Math.PI / 4)) / 24)}`));
   X.free = (x, z, room = 0) => roadQuery(null, T, x, z, 400).d > X.hw + 12 + room && clear(x, z) && lane(x, z, 90) > 4 + room * 0.4 && land.at(x, z) === 0;
-  plant(X, wood, X.free); if (X.site) growConcourse(X); X.flushWide();
+  X.across?.(); plant(X, wood, X.free); if (X.site) growConcourse(X); X.flushWide();
   rec.off--;
 }

@@ -1,6 +1,6 @@
 // The scenery of a track: one set of points in blocks. Each picture draws only the blocks it can see, the near ones first, in two draws for all of them.
 import { BufferAttribute, BufferGeometry, Frustum, InterleavedBuffer, InterleavedBufferAttribute, Matrix4, Mesh, Sphere, Vector3 } from 'three';
-import { CLOSE, DISTANT, FAR, FAR_TREES, HORIZON, LOW, MARKS, PLAIN, ROUGH, SMALL, TINY, TREES } from './build/chunks.js';
+import { CLOSE, DISTANT, FAR, FAR_TREES, HORIZON, LOW, MARKS, MID, NEAR, PLAIN, ROUGH, SMALL, TINY, TREES } from './build/chunks.js';
 
 const FOREST_NEAR = 1100; // forest blocks closer than this are drawn in full
 const GROUND_NEAR = 2000; // up to here the ground has its small squares, about 200 m
@@ -8,6 +8,7 @@ const DISTANT_FROM = 3000; // from here on the park's ground has its largest squ
 const HORIZON_FROM = 9000; // and from here on squares of 16 m, about 900 m
 const SMALL_SEEN = 3500; // guard rails and posts are drawn up to here
 const LEAVES_SEEN = { [TINY]: 350, [LOW]: 650 }, MARKS_SEEN = 1300; // leaves and flowers in beds and marks on the road, up to here from the edge of their block
+const NEAR_SEEN = 3900, MID_SEEN = 7000; // of a town: small things, and what is still seen of the second row
 const MIRROR_SEEN = 2600, MIRROR_SMALL = 900; // a mirror shows this far, with simple trees, and rails only near the car
 const CELL = 24, CELLS = 600, GROUND = [7, 8, 9, 11, 12, 15, 16]; // for under(): squares of the map, how many are kept, and the materials one can drive on
 const BESIDE = 24; // the see-through hole around the car in surface.js is this wide
@@ -83,7 +84,7 @@ export function createLand(chunks, materials, mountain, small) {
     Object.assign(b, {
       flat: [low.x, low.z, high.x, high.z],
       sphere: new Sphere(center, Math.sqrt(far) + 20), trees, shown: true, // 20: trees sway
-      range: name.startsWith(CLOSE) ? [-Infinity, fine] : name.startsWith(ROUGH) ? [fine, distant ? DISTANT_FROM : Infinity] : name.startsWith(DISTANT) ? [DISTANT_FROM, HORIZON_FROM] : name.startsWith(HORIZON) ? [HORIZON_FROM, Infinity] : trees ? [-Infinity, FOREST_NEAR] : name.startsWith(FAR_TREES) ? [FOREST_NEAR, Infinity] : small ? [-Infinity, SMALL_SEEN] : leaves ? [-Infinity, leaves] : name.startsWith(MARKS) ? [-Infinity, MARKS_SEEN] : distant && name !== FAR && !name.startsWith(PLAIN) ? [-Infinity, HORIZON_FROM] : [-Infinity, Infinity], // logs, posts and tents are less than a pixel wide out there
+      range: name.startsWith(CLOSE) ? [-Infinity, fine] : name.startsWith(ROUGH) ? [fine, distant ? DISTANT_FROM : Infinity] : name.startsWith(DISTANT) ? [DISTANT_FROM, HORIZON_FROM] : name.startsWith(HORIZON) ? [HORIZON_FROM, Infinity] : trees ? [-Infinity, FOREST_NEAR] : name.startsWith(FAR_TREES) ? [FOREST_NEAR, Infinity] : small ? [-Infinity, SMALL_SEEN] : leaves ? [-Infinity, leaves] : name.startsWith(NEAR) ? [-Infinity, NEAR_SEEN] : name.startsWith(MID) ? [-Infinity, MID_SEEN] : name.startsWith(MARKS) ? [-Infinity, MARKS_SEEN] : distant && name !== FAR && !name.startsWith(PLAIN) ? [-Infinity, HORIZON_FROM] : [-Infinity, Infinity], // logs, posts and tents are less than a pixel wide out there
       mirror: name === FAR ? Infinity : trees || name.startsWith(ROUGH) || name.startsWith(DISTANT) || name.startsWith(HORIZON) || leaves ? -Infinity : small ? MIRROR_SMALL : MIRROR_SEEN,
     });
   }

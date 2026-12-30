@@ -16,6 +16,7 @@ export function capEnd(X,s,x,z,kind,yb=0,turn=0){
  if(!parts.length)return;
  // never leave an object standing on a road (tight layouts can fold back past where it was placed). X.byHand: each place was chosen, some on asphalt beside the course
  const nu=Math.max(1,Math.ceil(hx/12)),nv=Math.max(1,Math.ceil(hz/12));
+ if(kind==='light'&&X.T.cruise)hx=hz=2.4; // the arms of a street lamp do hang over it
  if(!X.byHand)for(let u=0;u<=nu;u++)for(let v=0;v<=nv;v++){const lx=-hx+2*hx*u/nu,lz=-hz+2*hz*v/nv;if(X.onRoad(x+lx*c0+lz*s0,z-lx*s0+lz*c0,2))return;}
  // what the car hits: only the post of a flag or a sign on one leg, not the cloth or the board above it
  const post=CAP_KIND[kind].tip&&!['bill','glh','hoard','fence','barrier','table'].includes(kind),foot=v=>Math.max(1.6,post?Math.min(v,3):v);

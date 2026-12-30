@@ -11,7 +11,7 @@ const FOLLOWS = 20; // per second: the body goes along with its wheels a little 
 /** Without a picture of the ground to measure on: the usual height of a road. */
 export function onRoad(pose) { for (let i = 0; i < 4; i++) pose[`lift${i}`] = DRAWN; pose.rise = DRAWN; return pose; }
 /** The pose of a car that has parked, for others.js: { x, y, z, a, steer: -1 to 1 }. */
-export const standing = ({ x, y, z, a, steer = 0 }) => onRoad({ x, y, z, a, gr: 0, gp: 0, heave: 0, roll: 0, pitch: 0, vsteer: steer, spin: 0 });
+export const standing = ({ x, y, z, a, steer = 0, gp = 0, gr = 0 }) => onRoad({ x, y, z, a, gr, gp, heave: 0, roll: 0, pitch: 0, vsteer: steer, spin: 0 });
 
 export function createContact() {
   let body = null, was;

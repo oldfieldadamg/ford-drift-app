@@ -12,6 +12,7 @@ export const TINY = 'tiny '; // blocks of leaves and flowers in beds, only near 
 export const LOW = 'low '; // more of them, up to a medium distance
 export const MARKS = 'marks '; // cracks and rubber on a large flat place: ground to the tyres, not drawn far away
 export const SMALL = 'small '; // blocks of guard rails and posts, too thin to see from afar
+export const NEAR = 'near ', MID = 'mid '; // of a town: what is drawn only up to 400 and 700 m
 
 class Bytes {
   constructor(Type, per) { this.Type = Type; this.per = per; this.data = new Type(per * 384); this.length = 0; }
