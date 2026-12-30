@@ -9,7 +9,7 @@ const DT = 1 / 60, M = 0.0983, G = 9.81, MPH = 0.22;
 export const seeded = n => () => { n = (n * 1664525 + 1013904223) >>> 0; return n / 4294967296; };
 /** Who sits in the player's seat: the settings of stand-in.js. drifter: the game's own driving model, steered by drifter.js, which runs wide and hits walls. tail: always one car's length behind the lead, to see it at its hardest. */
 export const DRIVERS = {
-  steady: { pace: 0.88, wander: 1.6, twitch: 0.12 }, brakes: { pace: 0.88, brakes: [6, 0.8, 0.6] }, spins: { pace: 0.9, spins: 12 }, grips: { pace: 0.8, grippy: true }, drifter: null, tail: null,
+  steady: { pace: 0.95, wander: 1, twitch: 0.08 }, brakes: { pace: 0.95, brakes: [6, 0.8, 0.6] }, spins: { pace: 0.95, spins: 12 }, grips: { pace: 0.85, grippy: true }, drifter: null, tail: null,
 };
 const at = (list, share) => list.length ? list[Math.floor(share * (list.length - 1))] : NaN;
 
@@ -30,10 +30,8 @@ export function tandemRun({ track, car = 'mustang', chased = false, driver = 'st
   const { b, line, me } = c.v39, stands = DRIVERS[driver] && createStandIn(sim, { ...DRIVERS[driver], random: seeded(3) }), drives = driver === 'drifter' && createDrifter(sim, { line: true });
   let last = null, pedal = 0, sum = 0;
   while (t < secs) {
-    stands?.sync();
     if (driver === 'tail') { const p = lineAt(line, b.s - 140); if (c.cd <= 0) Object.assign(c, { x: p.x, y: p.y, a: Math.atan2(p.ty, p.tx), vx: p.tx * b.v, vy: p.ty * b.v, sp: b.v }); }
-    sim.step(DT, drives && c.cd <= 0 ? drives.input(DT) : {});
-    stands?.drive(DT);
+    sim.step(DT, stands ? stands.input(DT) : drives && c.cd <= 0 ? drives.input(DT) : {});
     clock += DT;
     if (c.cd > 0) continue;
     t += DT;
@@ -43,7 +41,7 @@ export function tandemRun({ track, car = 'mustang', chased = false, driver = 'st
       lastTouch = t;
     }
     hits = 0;
-    const v = Math.hypot(c.vx, c.vy), along = b.along * M / G;
+    const v = Math.hypot(c.vx, c.vy), along = b.pedals.throttle > 0.1 ? 1 : b.pedals.brake > 0.1 ? -1 : 0;
     for (const q of [20, 30, 40, 50, 60]) { if (v * MPH > q) out.you[q] ??= t; if (b.v * MPH > q) out.bot[q] ??= t; }
     if (Math.abs(me.beta) > 1.2 || (t > 5 && me.v < 40)) trouble = t;
     if (last && t - lastTouch > 0.3) {
@@ -53,7 +51,7 @@ export function tandemRun({ track, car = 'mustang', chased = false, driver = 'st
         out.knocks.push({ t, g, i: b.i, x: b.x, y: b.y, what: p && `${p.D.kind}, ${p.D.m} kg, at ${p.x.toFixed(0)}, ${p.y.toFixed(0)}`, far: far * M });
       } else if (t - (out.knocks.at(-1)?.t ?? -9) > 1) out.most = Math.max(out.most, g);
     }
-    const foot = along > 0.15 ? 1 : along < -0.15 ? -1 : 0;
+    const foot = along;
     if (foot && foot !== pedal) { if (pedal) out.flips++; pedal = foot; }
     if (last && b.brk !== last.brk) out.lamps++;
     if (t > 3) { out.air.push(c.v39.air * M); out.gap.push((b.s - me.s) * M); sum += c.v39.air * M < 3 ? 1 : 0; }

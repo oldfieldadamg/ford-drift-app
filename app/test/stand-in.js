@@ -1,40 +1,40 @@
-// Somebody in the player's seat, for the tests of the car that chases them: drives the track's line within the limits of a real car, at a chosen pace and with chosen mistakes. drive() puts the player's car there after each step of the game.
-import { createDriftCar, gripHere, moveDriftCar } from '../src/modes/drift-car.js';
-import { drift, driveLine, lineAt, nearest, onRoad, speedAt, speeds, steer } from '../src/modes/drift-plan.js';
-import { pushShare, slideGrip } from '../src/physics/tyres-sim.js';
+// Somebody in the player's seat, for the tests of the other car in tandem: a driver with a wheel and pedals (modes/driver.js) in the player's own car, at a chosen pace and with chosen mistakes. input() is what they do in the next step.
+import { gripHere } from '../src/modes/drift-car.js';
+import { aims, drive, place } from '../src/modes/driver.js';
+import { angles, driveLine, onRoad, speedAt, speeds } from '../src/modes/drift-plan.js';
+import { v46Geo } from '../src/physics/tyres-sim.js';
 
-const G = 99.6, M = 10.17, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+const G = 99.6, M = 10.17, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /**
- * pace: share of the speed the tires allow. late: s after GO. wander: m beside the line. twitch: radians the angle swings on top. grippy: does not slide.
- * brakes: [every so many s, g, for so many s]: unforeseen braking. spins: every so many s it spins to a stop, stands for 2 s and drives on along the road.
+ * pace: share of the speed at which their car slides round the course. late: s after GO. wander: m beside the line. twitch: radians the angle swings on top. grippy: does not slide.
+ * brakes: [every so many s, g, for so many s]: unforeseen braking. spins: every so many s they pull the handbrake until the car has turned round, stand for a moment and drive on.
  */
-export function createStandIn(sim, { pace = 0.9, late = 0.4, launch = 0.95, wander = 0.6, twitch = 0.04, grippy = false, brakes = null, spins = 0, random = Math.random } = {}) {
-  const c = sim.state, T = sim.track, line = driveLine(T), shim = { get P() { return sim.params; }, get G() { return sim.state; }, save: sim.save, as48: false, CARS: { [c.car.id]: c.car }, V4P: { cache: {}, dragOn: false }, env: { now: () => 0 } };
-  const b = createDriftCar(shim, c, c.car, { x: c.x, y: c.y, a: c.a, i: c.gi }), mu = slideGrip(shim, c, sim.params.grip, 300), plan = (b.pushes = pushShare(shim, c), speeds)(line, b, { mu, share: 0.95, brake: 0.55, pull: () => 45, top: sim.params.maxSpeed * 0.75 });
-  b.s = nearest(line, c.x, c.y);
-  const p0 = lineAt(line, b.s), phase = [random() * 6, random() * 6, random() * 6];
-  let t = -late, next = brakes ? brakes[0] : Infinity, until = -1, spin = spins || Infinity, down = 0;
-  Object.assign(b, { side: (c.y - p0.y) * p0.tx - (c.x - p0.x) * p0.ty, sideV: 0, sideA: 0 });
+export function createStandIn(sim, { pace = 0.95, late = 0.4, wander = 0.6, twitch = 0.04, grippy = false, brakes = null, spins = 0, random = Math.random } = {}) {
+  const c = sim.state, T = sim.track, line = driveLine(T), twin = { get P() { return sim.params; }, get G() { return sim.state; }, save: Object.create(sim.save, { opts: { value: { ...sim.save.opts, csHelp: sim.save.opts.csHelp ?? 0.9 } } }), as48: false, CARS: { [c.car.id]: c.car }, V4P: { cache: {}, dragOn: false }, env: { now: () => 0 } };
+  const me = { get x() { return c.x; }, get y() { return c.y; }, s: null }, phase = [random() * 6, random() * 6, random() * 6];
+  let t = -late, next = brakes ? brakes[0] : Infinity, until = -1, spin = spins || Infinity, down = 0, plan, turns;
+  // The driver works on the car's own state; what they know about the line is kept beside it.
+  const b = Object.create(c, { twin: { value: twin } }), geo = v46Geo(twin, c);
+  Object.assign(b, { geo, rear: geo.a / geo.L, s: null });
+  const see = () => { place(b, line); return gripHere(twin, c, T, b); };
   return {
     car: b, line, get spinning() { return down > 0; }, get braking() { return t < until; },
-    drive(dt) {
-      if (c.cd <= 0) t += dt;
+    input(dt) {
+      const mu = see(), power = c.v4pM ? c.v4pM.hp / c.v4pM.kg * 400 : 45;
+      if (!plan) { plan = speeds(line, b, { mu, share: 0.92 * pace * pace, brake: 0.5, pull: v => clamp(power * 180 / Math.max(v, 40), 8, 60), top: sim.params.maxSpeed * 0.75 }); turns = angles(line, plan, mu); }
+      if (c.cd > 0 || (t += dt) < 0) return {};
       if (t > next) { until = t + brakes[2]; next = t + brakes[0] * (0.6 + 0.8 * random()); }
-      if (t > spin && b.v > 90) { down = 4; spin = t + spins; }
-      const here = gripHere(shim, c, T, b), sway = Math.sin(t * 0.9 + phase[0]) + 0.5 * Math.sin(t * 2.1 + phase[1]);
-      let want = { along: 0, across: 0, beta: 0, betaV: 0 };
-      if (t > 0) {
-        drift(b, onRoad(line, b.s, wander * M * sway, 16), 1.8, b.v, dt);
-        const across = steer(line, b, b), f = pace * (1 + 0.03 * Math.sin(t * 0.6 + phase[2])), n = speedAt(line, plan, b.s + b.v * 0.12), set = clamp((b.v - 70) / 90, 0, 1) * (grippy ? 0 : 1), soon = lineAt(line, b.s + b.v * 0.1).angle;
-        want = { along: Math.min(n.a * f * f + (n.v * f - b.v) / 0.45, b.straight * launch), across, beta: soon * set + twitch * Math.sin(t * 5 + phase[1]) * set, betaV: (soon - b.p.angle) / 0.1 * set };
-        if (t < until) want.along = -brakes[1] * G;
-        if (down > 0) { if ((down -= dt) <= 0) b.a = Math.atan2(b.p.ty, b.p.tx); want = { along: -0.7 * G, across: across * 0.3, beta: Math.sign(b.beta || 1) * 2.2, betaV: 0 }; }
-      }
-      moveDriftCar(shim, b, here, want, dt);
-      Object.assign(c, { x: b.x, y: b.y, a: b.a, vx: b.vx, vy: b.vy, av: b.av, sp: b.v, slip: Math.abs(b.beta) * 57.3, on: b.on });
+      if (t > spin && b.v > 110) { down = 3.5; spin = t + spins; }
+      if (down > 0) { down -= dt; b.driver = null; return { steer: down > 2.2 ? Math.sign(b.beta || 1) : 0, throttle: 0, brake: down < 2.4 && b.v > 14 ? 1 : 0, hand: down > 1.5 }; }
+      const stops = t < until, set = clamp((b.v - 70) / 90, 0, 1) * (grippy ? 0 : 1), sway = h => Math.sin((t + h) * 0.9 + phase[0]) + 0.5 * Math.sin((t + h) * 2.1 + phase[1]);
+      drive(b, aims(b, line, {
+        speed: (s, h) => stops ? Math.max(0, b.v - brakes[1] * G * h) : speedAt(line, plan, s).v * (1 + 0.03 * Math.sin((t + h) * 0.6 + phase[2])),
+        side: (s, h) => onRoad(line, s, wander * M * sway(h), 16),
+        angle: (s, h) => speedAt(line, turns, s).v * set + twitch * Math.sin((t + h) * 5 + phase[1]) * set,
+      }), dt);
+      if (stops) Object.assign(b.pedals, { throttle: 0, brake: Math.max(b.pedals.brake, 0.9) });
+      return { ...b.pedals };
     },
-    /** After a hit the car goes on from where it was pushed. */
-    sync() { b.x = c.x; b.y = c.y; b.vx = c.vx; b.vy = c.vy; b.av = c.av; b.a = c.a; if (c.sp === 0) b.bite = b.along = 0; },
   };
 }

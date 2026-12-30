@@ -119,6 +119,18 @@ export function speeds(line, b, { mu, share, brake, pull, top, slides = 1 }) {
   return smooth;
 }
 
+/**
+ * The angle at each point of the line for a car that comes at these speeds. A slide takes all the grip there is, so a car turns as tight as its tires can as long as it slides: where the road asks for much less than that at this speed, no driver can hold a big angle without falling to the inside.
+ * mu: grip, a share of the weight.
+ */
+export function angles(line, plan, mu) {
+  const { n, k, angle, open } = line;
+  return soften(Float64Array.from(angle, (a, i) => a * holds(plan[i], k[i], mu)), 5 * n * STEP / line.len, open);
+}
+const SLACK = [0.35, 0.8], LEAST = 0.4;
+/** The share of a big angle that a car can hold at speed v in a bend k. */
+export const holds = (v, k, mu) => clamp((v * v * Math.abs(k) / (mu * ONE_G) - SLACK[0]) / (SLACK[1] - SLACK[0]), LEAST, 1);
+
 const HOLD = 2.6; // 1/s: how firmly a driver goes back to the line
 /** The acceleration across the road, units/s2, that takes car b along the line, `side` beside it (plus to the left; sideV, sideA: how that changes). Also moves b.s along. */
 export function steer(line, b, { side = 0, sideV = 0, sideA = 0 }) {

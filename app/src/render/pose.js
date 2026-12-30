@@ -33,7 +33,7 @@ export function rivalPose(o, state, track, last, out = {}) {
   let z = 0, gp = 0, gr = 0, at = last?.at ?? o.gi ?? o.i;
   if (onHills(track)) ({ z, gp, gr, at } = standOn(track, x, y, a, FEET, at));
   const pitch = S ? (S.sh > 0 ? 0.004 : S.v > 1 && S.v < 30 ? 0.012 : 0) : o.brk ? -0.012 : 0; // S: the opponent's gearbox
-  readPose({ x, y, a, z, gh: z, vx, vy, sp: Math.hypot(vx, vy), gp, gr, roll: clamp(-(o.av || 0) * 0.02, -0.04, 0.04), pitch, vsteer: o.steer, spin, spinR: spin, ro: o.ro, ...(o.each && ownBody(o)) }, out);
+  readPose({ x, y, a, z, gh: z, vx, vy, sp: Math.hypot(vx, vy), gp, gr, roll: clamp(-(o.av || 0) * 0.02, -0.04, 0.04), pitch, vsteer: o.second ? o.vsteer : o.steer, spin, spinR: spin, ro: o.ro, ...(o.each && ownBody(o)) }, out);
   restFlex(onRoad(out));
   if (last) out.a = last.a + wrapPi(a - last.a);
   out.at = at;

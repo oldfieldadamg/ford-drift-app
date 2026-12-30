@@ -1,6 +1,8 @@
 // The other car chases the player: as close to the door as it can without touching, its angle and its changes of direction together with the player's. docs/tandem.md.
-import { moveDriftCar, reach } from './drift-car.js';
-import { drift, lineAt, onRoad, speedAt, steer } from './drift-plan.js';
+import { reach } from './drift-car.js';
+import { holds, lineAt, onRoad, speedAt } from './drift-plan.js';
+import { aims, drive } from './driver.js';
+import { still } from './second-car.js';
 import { ONE_G } from '../physics/terrain.js';
 import { clamp, lerp, wrapPi } from '../physics/util.js';
 
@@ -69,7 +71,7 @@ export function wayOut(b, c, here, line, g, me) {
 
 /** me: the player as partner.js sees them: { s, off, v, a, beta, betaV, sides (where they drove at each point of the line), moved }. */
 export function driveChase(sim, c, line, b, { plan, quick: swift }, mu, dt, me) {
-  if (!me.moved || (b.wait -= dt) > 0) return moveDriftCar(sim, b, mu, { along: 0, across: 0, beta: 0 }, dt);
+  if (!me.moved || (b.wait -= dt) > 0) return void (b.pedals = still());
   const here = lineAt(line, b.s), far = me.s - b.s, g = mu * ONE_G; // g: all its tires can do
   // Where the player is, seen along the road between both.
   const way = Math.atan2(here.ty, here.tx), bend = clamp(far, -200, 200) * here.k / 2, mid = way + bend, cx = Math.cos(mid), sx = Math.sin(mid), dx = c.x - b.x, dy = c.y - b.y, near = Math.abs(far) < 40 * M;
@@ -150,12 +152,14 @@ export function driveChase(sim, c, line, b, { plan, quick: swift }, mu, dt, me) 
   if (ahead > 0 && ahead < 11 * M && me.v < 12 && !b.round) a = Math.min(a, (Math.max(0, e) * 0.8 - b.v) / 0.4); // behind a car that stands it stands too
   const out = wayOut(b, c, here, line, g, me);
   if (out) { b.round = 0; if (out.brake) a = Math.min(a, -out.brake); if (out.side || out.brake) to = at(b.off + out.side * 4 * M, 4); quick = 4.5; }
-  drift(b, to, quick, b.v, dt);
-  // At the limit in a corner there is nothing left to brake with. When it must slow down, it gives up some of the turn for that and runs a little wide.
-  b.yields = (b.yields || 0) + ((near && a < -0.35 * g ? 1 : 0) - (b.yields || 0)) * Math.min(1, dt / 0.12);
-  const turns = steer(line, b, b), hold = reach(b, mu, b.beta, turns).most * (1 - 0.22 * b.yields), across = clamp(turns, -hold, hold);
-  b.want = { along: a, across, beta: b.copy, betaV: b.copyV };
+  b.want = { along: a, side: to, angle: b.copy };
   b.state = 'go';
   b.gap = ahead;
-  moveDriftCar(sim, b, mu, b.want, dt);
+  // The player in the next moment, as their car moves now.
+  const bends = lineAt(line, me.s), other = t => { const s = me.s + me.v * t + 0.5 * me.a * t * t, p = lineAt(line, s), o = me.off + me.offV * Math.min(t, 0.5), beta = me.beta + clamp(me.betaV * t, -0.4, 0.4); return { x: p.x - p.ty * o, y: p.y + p.tx * o, a: Math.atan2(p.ty, p.tx) + (Math.abs(me.v) > 25 ? Math.atan2(me.offV, me.v) + beta : wrapPi(c.a - Math.atan2(bends.ty, bends.tx))) }; };
+  drive(b, aims(b, line, {
+    speed: (s, t) => Math.max(0, b.v + a * t), side: () => to, hurry: quick,
+    angle: (s, t) => { const p = lineAt(line, s), can = holds(b.v, p.k, mu), theirs = clamp(me.beta + me.betaV * Math.min(t, 0.3), -CHASE.steep, CHASE.steep); return lerp(lerp(p.angle * 0.6, theirs, copies * w), p.angle * CATCH, late) * set * can; },
+    other: near ? other : undefined, room: room * 0.6,
+  }), dt);
 }

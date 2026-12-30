@@ -60,7 +60,7 @@ function stopped(c){ // wheels, engine and slide as at the start of a run: a whe
 }
 function padSpawn(sim,T){padSet(sim,T);const [x,y,a]=padKey(T)==='ml'?mlSpawn(T.layout):PAD_LAYOUTS[T.layout||'fig8'].spawn;return {x,y,a};}
 const timeOf=sim=>sim.practice?0:sim.save.opts.time;
-function newRun(sim,T){ // the state of one run: the live game's G
+export function newRun(sim,T){ // the state of one run: the live game's G
  const p=T.pts,a=Math.atan2(p[8][1]-p[4][1],p[8][0]-p[4][0]);
  const c=
  {track:sim.save.track,secs:T.open?0:timeOf(sim),x:p[4][0],y:p[4][1],a,vx:0,vy:0,av:0,steer:0,vsteer:0,
