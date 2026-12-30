@@ -11,7 +11,7 @@ import { wholeCar } from './others.js';
 import { EDGE, ROOM, TILES, tile } from './skin-tiles.js';
 
 const REACH = [95, 240, 560, 1100], SEEN = 7000; // game units from the camera, seen with an angle of 50 degrees: up to there a car has shape 0, 1, 2 and 3
-const MOST = 140000, MOST_PHONE = 80000; // triangles for all of them that are in the picture; with more, the shapes change nearer by, but hardly the first one's
+const MOST = 140000, MOST_TANDEM = 75000, MOST_PHONE = 80000; // triangles for all of them that are in the picture; with more, the shapes change nearer by, but hardly the first one's
 const SLOTS = ['body', 'hood', 'inside', 'wheel0', 'wheel1', 'wheel2', 'wheel3'], CAST = 3, HYST = 0.06, FORE = 0.04, CLOTH = 7; // CLOTH: covers, in the colour of the car
 const IN_WORLD = '(cameraPosition + inverseTransformDirection(-normalize(vViewPosition), viewMatrix) * length(vViewPosition))';
 const SUN = `(stillSun(${IN_WORLD}, inverseTransformDirection(normal, viewMatrix)))`;
@@ -135,18 +135,23 @@ export function createLot(models, rims, cars, phone) {
   const want = new Int8Array(cars.length);
   return {
     meshes: group, cars, get moved() { return moved; }, /** Triangles of those that are in the picture. */ get drawn() { return drawn; },
-    /** view: { eye, target, fov } of the camera. */
-    update({ eye, target, fov = 50 }) {
+    /** view: { eye, target, fov } of the camera. tandem: a second whole car drives along, so there is less left for these. */
+    update({ eye, target, fov = 50 }, tandem) {
       const zoom = Math.tan(fov * Math.PI / 360) / Math.tan(25 * Math.PI / 180), way = target.map((v, k) => v - eye[k]), l = Math.hypot(...way) || 1, wide = Math.min(1.4, fov * Math.PI / 360 * 2.1);
-      let sum = 0;
-      cars.forEach(({ pose }, n) => {
-        const d = [pose.x - eye[0], pose.z + 6 - eye[1], pose.y - eye[2]], far = Math.hypot(...d), ahead = far < 40 || (d[0] * way[0] + d[1] * way[1] + d[2] * way[2]) / l / far > Math.cos(Math.min(3, wide + 28 / far));
-        let level = far > SEEN ? 5 : 4;
-        for (let k = 3; k >= 0; k--) if (far * zoom / (k ? near : Math.max(0.8, near)) < REACH[k] * (levels[n] <= k ? 1 + HYST : 1)) level = k;
-        want[n] = ahead ? level : Math.max(level, CAST);
-        if (ahead) sum += cost[n][want[n]] || 0;
-      });
-      drawn = sum; near = Math.max(0.3, Math.min(1, near * Math.min(1.04, Math.max(0.8, Math.sqrt((phone ? MOST_PHONE : MOST) / Math.max(1, sum))))));
+      const most = phone ? MOST_PHONE : tandem ? MOST_TANDEM : MOST;
+      for (let go = 0; go < 6; go++) { // again with simpler shapes if it is too much, so that a jump of the camera does not draw one heavy picture
+        let sum = 0;
+        cars.forEach(({ pose }, n) => {
+          const d = [pose.x - eye[0], pose.z + 6 - eye[1], pose.y - eye[2]], far = Math.hypot(...d), ahead = far < 40 || (d[0] * way[0] + d[1] * way[1] + d[2] * way[2]) / l / far > Math.cos(Math.min(3, wide + 28 / far));
+          let level = far > SEEN ? 5 : 4;
+          for (let k = 3; k >= 0; k--) if (far * zoom / (k ? near : Math.max(0.8, near)) < REACH[k] * (levels[n] <= k ? 1 + HYST : 1)) level = k;
+          want[n] = ahead ? level : Math.max(level, CAST);
+          if (ahead) sum += cost[n][want[n]] || 0;
+        });
+        drawn = sum; const less = Math.sqrt(most / Math.max(1, sum));
+        if (sum < most * 1.05 || near <= 0.3) { near = Math.max(0.3, Math.min(1, near * Math.min(1.04, less))); break; }
+        near = Math.max(0.3, near * Math.max(0.7, less));
+      }
       cars.forEach((car, n) => show(car, n, want[n]));
     },
     /** For tools/parked/look.mjs: all in one shape. */

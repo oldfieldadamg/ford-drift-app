@@ -52,7 +52,7 @@ function createCrowd(list, phone) {
   }).catch(e => console.info('Nobody has parked', e));
   return {
     meshes: [group], get moved() { return lot ? 1 + lot.moved : 0; },
-    update(at, view) { if (lot) { lot.update(view); shade.update(lot.cars, at); } },
+    update(at, view) { if (lot) { lot.update(view, !!at.v39); shade.update(lot.cars, at); } },
     move(n, x, y, z, turned) { poses[n] = standing({ ...list[n], x, y, z, a: list[n].a - turned }); lot?.move(n, poses[n]); },
     setEnv(map) { env = map; lot?.setEnv(map); },
     dispose() { gone = true; lot?.dispose(); shade.dispose(); },
