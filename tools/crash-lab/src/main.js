@@ -126,4 +126,4 @@ $('mph').max = TESTS[id].most; $('mph').value = ask.get('mph') || TESTS[id].mph;
 let last = 0; const still = ask.has('still');
 renderer.setAnimationLoop(now => { const dt = Math.min(0.05, (now - last) / 1000); last = now; if (!still) draw(dt); });
 /** For checks and pictures: the film at a time, from a view. */
-window.lab = { controls, scene: hall.scene, get film() { return film; }, get ready() { return ready(); }, renderer, camera, at(time, v) { playing = false; t = time; view = v || view; act = 99; cut = true; dirty = true; chips(); draw(0); }, begin, draw };
+window.lab = { controls, scene: hall.scene, get car() { return car; }, get film() { return film; }, get ready() { return ready(); }, renderer, camera, at(time, v) { playing = false; t = time; view = v || view; act = 99; cut = true; dirty = true; chips(); draw(0); }, begin, draw };
