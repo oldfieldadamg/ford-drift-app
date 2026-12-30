@@ -255,7 +255,7 @@ export function drive(sim,c,T,dt){
  }else{c.pl=c.pr=null;}
  if(!on&&!dirt&&!c.air&&!sim.as48&&c.sp>20){const l=(c.car||CAR).len*0.3||14,w=(c.car||CAR).wid*0.4||9;offRoad(sim,c,{at:[[l,w],[l,-w],[-l,w],[-l,-w]],lock:s46?c.d46:c.vsteer*v45Lock(sim),tyre:tyreOf(sim.P),spin:spinR?(c.wr||0)-vf:0},dt);} // it gets dirty in the field beside a road too
  const tyres=on&&!dirt&&!sim.as48; // smoke.js has the smoke on asphalt, below is v4.8's and the dust
- if(tyres)smokeOf(sim,c.parts,c.smoke||={},c,c.air||c.water?.in||c.fh>0.5?[]:slidesOf(c,vf,vl,inp),dt);
+ if(tyres)smokeOf(sim,c.parts,c.smoke||={},c,c.air||c.water?.in||c.fh>0.5?[]:slidesOf(sim,c,vf,vl,inp,dt),dt);
  else if(c.parts.length<560&&!c.water?.in&&((skid&&on)||(c.v4pspin&&on&&!c.air&&inp.throttle>0.4&&c.sp<300)||(!on&&c.sp>100&&!c.air)||boosting||(dirt&&on&&!c.air&&c.sp>160&&sim.env.random()<0.45))){
   const sm=v38Smoke(sim,c),big=clamp(0.7+0.35*sm,0.75,1.5); // more power and speed: more, bigger, longer-lived smoke
   const em=sm*0.8*Math.min(3,dt*60); // per second, not per frame: same smoke at 60 and 120 Hz

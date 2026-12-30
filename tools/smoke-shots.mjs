@@ -1,5 +1,5 @@
 // Pictures and films of tyre smoke as the built game draws it, for looking at after a change. A simulated driver slides round a track, always the same way for the same build. Software renderer.
-//   npm run build && node tools/smoke-shots.mjs <folder> [--root=folder with another next/] [--page=test-smoke] [--car=ford_mustang_gtd_2025] [--track=depot] [--mode=drift] [--at=9,12] [--views=chase,side,rear,drone,wheel,stand] [--tod=day] [--sky=clear] [--size=960x540] [--sharp=1]
+//   npm run build && node tools/smoke-shots.mjs <folder> [--root=folder with another next/] [--page=test-smoke] [--car=ford_mustang_gtd_2025] [--track=depot] [--mode=drift] [--tyres=265/35/20/9.5-225/40/20/8 front and rear] [--at=9,12] [--views=chase,side,rear,drone,wheel,stand] [--tod=day] [--sky=clear] [--size=960x540] [--sharp=1]
 //   ... --film=6 --fps=30: films of this many seconds from the first of --at instead, as numbered pictures in <folder>/<view>/
 //   ... --cost: how long a picture takes with the smoke and without it, instead of pictures. Nothing else may run beside it
 // Views: chase and close as in the game, the others go along with the car (side, rear, front, wheel, drone, high, above) or stand beside the road (stand).
@@ -22,6 +22,7 @@ await new Promise(done => server.once('listening', done));
 const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--use-gl=angle', '--use-angle=swiftshader'] });
 fs.mkdirSync(out, { recursive: true });
 const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: +arg('sharp', 1) });
+if (arg('tyres')) await page.addInitScript(([key, car, [front, back]]) => localStorage.setItem(key, JSON.stringify({ lookBy: { [car]: { fit: { front, back } } } })), [`ford_racing_drift_${arg('page', 'next').replace(/-/g, '_')}`, arg('car', 'ford_mustang_gtd_2025'), arg('tyres').split('-').map(t => t.split('/').map(Number))]);
 page.on('pageerror', e => console.log('ERROR', e.message));
 page.on('console', m => { if (m.type() === 'error' && !/404/.test(m.text())) console.log('CONSOLE', m.text().slice(0, 600)); });
 await page.route(u => u.hostname !== '127.0.0.1', r => r.abort());
@@ -58,7 +59,7 @@ await page.evaluate(async () => {
       const ms = (performance.now() - code) / 200, smoke = time(); parts.length = 0; const none = time(); parts.push(...own);
       return `${view}: ${smoke.toFixed(0)} ms, without smoke ${none.toFixed(0)}, own code ${ms.toFixed(2)}`;
     },
-    get now() { return { t: +t.toFixed(2), slip: Math.round(driver.slip()), mph: Math.round(c.sp * 0.22), smoke: c.parts.length }; },
+    get now() { return { t: +t.toFixed(2), slip: Math.round(driver.slip()), mph: Math.round(c.sp * 0.22), smoke: c.parts.length, treads: c.smoke?.tread?.slice(2).map(w => `${Math.round(w.at)} C ${w.thick.toFixed(2)}`), wide: c.smoke?.rubber?.tyres[1].wide }; },
   };
 });
 const save = (name, data) => fs.writeFileSync(path.join(out, name), Buffer.from(data.split(',')[1], 'base64')), moments = arg('at', '9').split(',').map(Number);

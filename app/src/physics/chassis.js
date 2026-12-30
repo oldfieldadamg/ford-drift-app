@@ -99,6 +99,8 @@ const frontFor = (car, { drift, dirt }) => DIFFS[drift || (setOf(car).locker && 
 /** The differential a car has there if the player says nothing: welded in Drift, as drifters do it. Ford's trucks lock theirs in the modes for mud, sand and rocks. */
 const diffFor = (car, { drift, dirt }) => DIFFS[drift || (dirt && (car.kind === 'truck' || car.kind === 'suv')) ? 'welded' : setOf(car).diff];
 const setOf = car => SETUP[car.id] || CLASS[v4pAutoCls(car)];
+/** Tyre pressure on the door, psi, front and rear. */
+export const doorPsi = car => setOf(car).psi;
 /** Springs and bars with "Suspension softness" moved by d, as it did before each had a slider. Older tunes still have it. */
 const softer = ({ spring, bar }, d) => ({ spring: spring.map(k => k * (1 - 0.25 * d) ** 2), bar: bar.map(k => k * (1 - 0.6 * d)) });
 
