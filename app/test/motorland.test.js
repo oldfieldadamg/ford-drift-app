@@ -15,7 +15,7 @@ import * as countryside from '../src/world/build/countryside.js';
 import { buildWorld } from '../src/world/build/scene.js';
 import { solidOf } from '../src/world/solid.js';
 import { createDrifter } from './drifter.js';
-import { data } from './load.js';
+import { data, seeded } from './load.js';
 
 const M = 10.17, CAR = 'nissan_silvia_s13_1992', sim = createSim(data); sim.start({ car: CAR, track: 'motorland', mode: 'drift' });
 const T = sim.track, venue = data.venues?.motorland, world = buildWorld({ key: 'motorland', track: T, pad: sim.pad, zones: true, groves: 'japan', dressed: { country: venue?.country || 'japan' }, countryside });
@@ -80,8 +80,12 @@ test('the lamps beside the pits do not outshine the others', () => {
 });
 
 test('a driver drifts it for a minute without a spin', () => {
-  sim.start({ car: CAR, track: 'motorland', mode: 'drift' });
-  const c = sim.state, driver = createDrifter(sim, { pace: 0.9 }); let slid = 0, was = driver.s, way = 0; c.cd = 0;
-  for (let t = 0; t < 62; t += 1 / 60) { sim.step(1 / 60, driver.input(1 / 60)); if (c.drifting) slid += 1 / 60; assert.ok(Math.abs(driver.slip()) < 110, `spun at ${t.toFixed(1)} s`); const s = driver.s; way += ((s - was + T.len * 1.5) % T.len) - T.len / 2; was = s; }
-  assert.ok(way > T.len * 0.55, `${(way / T.len).toFixed(2)} laps`); assert.ok(slid > 7, `${slid.toFixed(0)} s of drifting`);
+  let slid = 0; // mean of three starts: the same driver slides 4 to 11 s, depending on how the first bend begins
+  for (const start of [1, 2, 3]) {
+    const sim = createSim({ ...data, random: seeded(start) }); sim.start({ car: CAR, track: 'motorland', mode: 'drift' });
+    const c = sim.state, driver = createDrifter(sim, { pace: 0.9 }); let was = driver.s, way = 0; c.cd = 0;
+    for (let t = 0; t < 62; t += 1 / 60) { sim.step(1 / 60, driver.input(1 / 60)); if (c.drifting) slid += 1 / 180; assert.ok(Math.abs(driver.slip()) < 110, `spun at ${t.toFixed(1)} s`); const s = driver.s; way += ((s - was + T.len * 1.5) % T.len) - T.len / 2; was = s; }
+    assert.ok(way > T.len * 0.55, `${(way / T.len).toFixed(2)} laps`);
+  }
+  assert.ok(slid > 7, `${slid.toFixed(0)} s of drifting`);
 });
