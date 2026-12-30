@@ -4,6 +4,13 @@ Adam, Dec 29, 2026: "Maybe we can re examine the engine sim and have options to 
 
 A page of its own, `/test-exhaust/` on `main`. Source: `tools/exhaust-bench/`. Build: `npx vite build --config tools/exhaust-bench/vite.config.js`; only `test-exhaust/` goes to `main`.
 
+## Updating it
+
+Adam, Dec 30, 2026: "pin this sim as a resource and whenever we update it replace the pin". The pin in the project is a small page, `tools/exhaust-bench/pin/index.html`, that opens `/test-exhaust/`. So with every update:
+
+1. Build the bench and put `test-exhaust/` alone on `main`, at the same address. It stays there when old test pages are removed.
+2. Change the date, game version and cars in `pin/index.html` and publish it as a new version of https://claude.ai/artifact/Jt9w7SSra2eWMtkdqXgNvc, never as a new page. The pin then shows it by itself.
+
 ## What it plays
 
 The game's own code, not a copy: `createSound()` with the simulated engine, turbo or supercharger, limiter, pops, gear changes, the cabin, wind, tires and road. *Drive* runs the game's driving model on the skid pad with the automatic gearbox, *Rev* is a standing car, *Hold* keeps revs and gas where you put them. Without other parts an engine is the game's to the last digit (`test/exhaust.test.js`). Not there: music, crowd, hits and loose ground, which don't belong to the engine.
