@@ -26,6 +26,8 @@ Score, zones, readouts, music, camera, opponents and records keep following the 
 
 The switch is `angle` in the tune, 1 or 0, missing until the player touches it and gone again once it says what is usual there. Off in the Drift game type only takes the 65 degrees away: the front wheels then turn as far as the car's published turning circle says (33 to 37 degrees, `factoryLock()` in `tyres.js`).
 
+Formula cars have no Drift drive mode, so in the Drift game type they start without the kit: drift tires, but the 24 degrees of their own.
+
 It counts for nothing (`angleCounts()`) on the Drag Strip, where trucks crawl or tow a trailer, with v4.8's older tires outside the Drift game type, and in the recordings (`as48`). The other car of a tandem run always has its kit.
 
 ## Why not only the steering angle
