@@ -119,18 +119,20 @@ Adam: "Let's add adjustable Ackerman to the drift ankle kit package, and find ou
 
 **How it works here.** The steering rule and the let-go wheel stay as they are and give the mean angle of both front wheels (`wheelAngle()`, `letGo()`, which gets the sum of what both tires push, as before). `each()` splits it, and each tire has its slip, its force and its camber at its own angle. There is no other effect and no number for feel. With the angle kit no wheel may turn past 65 degrees (`meanLock()`), so Ackermann costs steering angle: at 25, 50 and 100% the other wheel reaches 60, 54 and 43 degrees.
 
-**The slider** is in SETUP, Tires, only with the angle kit fitted (`docs/drift-mode.md`): -50 to 100%, 0 to start with, which drives to the last digit as before. Without the kit a car keeps its factory share, in Drift, on asphalt (`road.js`) and on dirt in high range. The other car of a tandem run is always parallel.
+**The slider** is in SETUP, Tires, only with the angle kit fitted (`docs/drift-mode.md`): -10 to 24 degrees in steps of half a degree, 0 to start with, which drives to the last digit as before. The degrees are those between the two front wheels with the steering all the way over, when the wheel that turns further stands at the kit's 65 (Adam, Dec 30: "Can we list it as degrees instead of percent with half degree increments?"). Makers of drift kits give it at full lock too, see below. At less steering the difference is smaller, as with a real linkage. True Ackermann is 18 to 24 degrees there, depending on track and wheelbase (S13 21.6, Mustang SC 21.8). `shareFor()` makes the share of it that the physics uses, `gapOf()` the way back. Without the kit a car keeps its factory share, in Drift, on asphalt (`road.js`) and on dirt in high range. The other car of a tandem run is always parallel.
 
 **What the maker says**
 
-| Car | Share | Where from |
-|---|---|---|
-| Nissan Silvia S13 | 72% | **published**: 39 to 43 degrees inside, 33 outside, Nissan's service manual ([page](https://witenvy.com/dasilvia/biscuits/align.htm)); its published turning circle gives the same two angles |
-| BMW 525i E34 | 90% | estimate, from the 840i of the same years, 42.5 and 32.2 degrees ([BMW](https://workshop-manuals.com/bmw/8_series_e31/840i_m62_coupe/3_technical_data/32__steering_and_wheel_alignment/0__electronic_chassis_alignment/1_td__front_axle_wheel_alignment_e31/)), 89%, and the 7 Series E38, 43 and 33 ([BMW](https://nam3forum.com/forums/filedata/fetch?id=189016)), 91% |
-| both AE86 | 70% | estimate, from the S13 and a Datsun Sunny B310 measured at 46 and 38 degrees, 62% ([blog](https://datsunda.hatenablog.com/entry/2009/03/17/000210)) |
-| GT40, Ford GT | 40% | estimate: that is said of the Ferrari F40, and that the McLaren F1 took it over ([Verkline](https://verkline.com/blogs/guides/what-is-ackermann-steering)) |
-| F1 car | -20% | estimate: Formula 1 cars turn the outer wheel further; no figure found |
-| all Mustangs, Corvette, both 911s, Bronco, Raptor R, own cars | 50% | estimate: the middle of the 20 to 80% that Verkline names for road cars. Searched in English, German and Japanese without a figure. GM only says that the C7's front tires do not follow the same arc at large angles ([bulletin](https://static.nhtsa.gov/odi/tsbs/2017/MC-10138016-9999.pdf)) |
+"At 65°" counts it like the slider, so that the two compare; no stock car turns its wheels that far.
+
+| Car | At 65° | Share | Where from |
+|---|---|---|---|
+| Nissan Silvia S13 | 15.5° | 72% | **published**: 39 to 43 degrees inside, 33 outside, Nissan's service manual ([page](https://witenvy.com/dasilvia/biscuits/align.htm)); its published turning circle gives the same two angles |
+| BMW 525i E34 | 18° | 90% | estimate, from the 840i of the same years, 42.5 and 32.2 degrees ([BMW](https://workshop-manuals.com/bmw/8_series_e31/840i_m62_coupe/3_technical_data/32__steering_and_wheel_alignment/0__electronic_chassis_alignment/1_td__front_axle_wheel_alignment_e31/)), 89%, and the 7 Series E38, 43 and 33 ([BMW](https://nam3forum.com/forums/filedata/fetch?id=189016)), 91% |
+| both AE86 | 14.5 to 15° | 70% | estimate, from the S13 and a Datsun Sunny B310 measured at 46 and 38 degrees, 62% ([blog](https://datsunda.hatenablog.com/entry/2009/03/17/000210)) |
+| GT40, Ford GT | 9° | 40% | estimate: that is said of the Ferrari F40, and that the McLaren F1 took it over ([Verkline](https://verkline.com/blogs/guides/what-is-ackermann-steering)) |
+| F1 car | -3.5° | -20% | estimate: Formula 1 cars turn the outer wheel further; no figure found |
+| all Mustangs, Corvette, both 911s, Bronco, Raptor R, own cars | 9.5 to 12° | 50% | estimate: the middle of the 20 to 80% that Verkline names for road cars. Searched in English, German and Japanese without a figure. GM only says that the C7's front tires do not follow the same arc at large angles ([bulletin](https://static.nhtsa.gov/odi/tsbs/2017/MC-10138016-9999.pdf)) |
 
 **Real drift kits** can be set, and start at or near parallel: Synergy's kit for the Mustang S550 has 2, 6 or 10 degrees between the wheels at 70 ([DriftHQ](https://drifthq.com/products/synergy-race-development-15-25-mustang-s550-s650-quick-angle-kit)), about 8, 25 and 42%; Zegrace's AE86 knuckles 2, 4 or 8 degrees ([Zegrace](http://zegrace.com/ae86.html)); FDF's Mantis is parallel without shims, 60 and 60. Wisefab: most drivers like some of it, parallel gives the most angle, the reverse is quickest and harder to drive ([Wisefab](https://usa.wisefab.com/resources/everything-you-need-to-know-about-ackermann-in-drifting)).
 
@@ -140,13 +142,13 @@ Adam: "Let's add adjustable Ackerman to the drift ankle kit package, and find ou
 
 | Ackermann | Silvia S13: slide, speed | leading and other wheel, slip of each (1: most grip) | Mustang SC: slide, speed | leading and other wheel, slip of each |
 |---|---|---|---|---|
-| -50% | 35°, 45 mph | 27° and 30°, 0.6 and 0.4 | 36°, 53 mph | 29° and 32°, 0.6 and 0.3 |
-| 0% | 34°, 46 mph | 27° and 27°, 0.5 and 0.6 | 34°, 55 mph | 28° and 28°, 0.5 and 0.6 |
-| 25% | 33°, 46 mph | 27° and 25°, 0.5 and 0.7 | 34°, 55 mph | 28° and 27°, 0.4 and 0.7 |
-| 50% | 32°, 47 mph | 26° and 23°, 0.5 and 0.8 | 33°, 56 mph | 28° and 25°, 0.4 and 0.8 |
-| 100% | 31°, 47 mph | 25° and 20°, 0.5 and 1.0 | 31°, 57 mph | 26° and 21°, 0.4 and 1.0 |
+| -10° | 35°, 46 mph | 27° and 31°, 0.6 and 0.4 | 35°, 54 mph | 28° and 31°, 0.6 and 0.3 |
+| 0° | 34°, 47 mph | 27° and 27°, 0.5 and 0.6 | 34°, 56 mph | 28° and 28°, 0.5 and 0.6 |
+| 5° | 33°, 47 mph | 27° and 26°, 0.5 and 0.7 | 33°, 57 mph | 28° and 26°, 0.4 and 0.7 |
+| 10° | 32°, 47 mph | 26° and 24°, 0.5 and 0.8 | 33°, 58 mph | 27° and 25°, 0.4 and 0.8 |
+| 20° | 31°, 48 mph | 25° and 21°, 0.4 and 1.0 | 31°, 59 mph | 26° and 21°, 0.4 and 1.0 |
 
-More Ackermann: the leading wheel rolls along, the other one drags, and the car slides a few degrees less for the same steering and gets a little faster. Both slip alike near -25%, as Verkline works out for a drift (1.5 to 2.7 degrees of the reverse). No car spins at any setting (`node tools/drift-bot.mjs`, `ACK=-0.5`, `0.45` and `1`, with `CS=0.799`).
+More Ackermann: the leading wheel rolls along, the other one drags, and the car slides a few degrees less for the same steering and gets a little faster. Both slip alike near -5°, as Verkline works out for a drift (1.5 to 2.7 degrees of the reverse). No car spins at any setting (`node tools/drift-bot.mjs`, `ACK=-10`, `10` and `24`, with `CS=0.799`).
 
 Outside Drift the factory share is felt where cars turn tightly: at walking pace the S13 turns up to 13% harder with full steering, at speed less than 3% changes. Veneri and Massaro find little too. Old cars without stability control are a little easier to catch after a handbrake turn: with 30% steering and full gas from 40 mph the S13 stays below 21 degrees, with parallel wheels it spun (`road.js`); with 60% it spins either way.
 
