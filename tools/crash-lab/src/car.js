@@ -38,7 +38,7 @@ float cracks(vec3 p, float t) {
 
 /** plan: its line in plans.js. */
 export function createCar(car, plan) {
-  const TARGETS = targets(createMould(car, plan).to);
+  const { to } = createMould(car, plan), TARGETS = targets(to);
   const uniforms = { uBend: { value: null }, uStrain: { value: null }, ...hard }, geometry = new BufferGeometry(), n = car.count, linear = Uint16Array.from({ length: 256 }, (_, i) => Math.round((i / 255) ** 2.2 * 65535)), rough = [0.42, 0.62, 0.34, 0.05, 0.12, 0.86, 0.95], metal = [0, 0, 0.9, 0, 0, 0, 0];
   geometry.setAttribute('position', new BufferAttribute(car.pos, 3)); geometry.setAttribute('normal', new BufferAttribute(car.nor, 3, true)); geometry.setAttribute('color', new BufferAttribute(Uint16Array.from(car.col, v => linear[v]), 3, true));
   geometry.setAttribute('aKind', new BufferAttribute(Uint8Array.from({ length: n * 2 }, (_, i) => Math.round((i % 2 ? metal : rough)[car.kind[i >> 1]] * 255)), 2, true));
@@ -72,7 +72,7 @@ export function createCar(car, plan) {
   });
   let bend = null;
   return {
-    group, uniforms, get bend() { return bend; },
+    group, uniforms, to, get bend() { return bend; },
     /** A new film: the car hangs on its points from now on. */
     wear(film) {
       const next = createBend(car, film); bend?.dispose(); bend = next; for (const k in bend.uniforms) uniforms[k].value = bend.uniforms[k].value;

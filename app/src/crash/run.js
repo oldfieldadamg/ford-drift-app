@@ -54,8 +54,11 @@ function grains({ names, group }) {
 }
 function wheelsOnBody(built, body, touch, nets) {
   const { hubs } = built;
-  const { x, v, f, w } = body, { I, W, N, eff } = touch, list = [], spot = q => { let a = 0, b = 0, c = 0; for (let k = q * N; k < q * N + N; k++) { const p = I[k], h = W[k]; a += h * x[p]; b += h * x[p + 1]; c += h * x[p + 2]; } return [a, b, c]; }, near = hubs.map(() => []), close = hubs.map(() => []), loose = [...grains(built).map(at => ({ at, share: at.map(() => 1 / at.length) })), ...nets.flatMap(net => net.place.map((at, k) => ({ at, share: net.share[k] })))].map(q => ({ ...q, whole: q.share.reduce((s, h) => s + h * h, 0) })); let step = 0;
+  const { x, v, f, w } = body, { I, W, N, eff } = touch, list = [], spot = q => { let a = 0, b = 0, c = 0; for (let k = q * N; k < q * N + N; k++) { const p = I[k], h = W[k]; a += h * x[p]; b += h * x[p + 1]; c += h * x[p + 2]; } return [a, b, c]; }, near = hubs.map(() => []), close = hubs.map(() => []), all = [...grains(built).map(at => ({ at, share: at.map(() => 1 / at.length) })), ...nets.flatMap(net => net.place.map((at, k) => ({ at, share: net.share[k] })))].map(q => ({ ...q, whole: q.share.reduce((s, h) => s + h * h, 0) })); let step = 0;
   touch.on.forEach((g, q) => { if (/^(door|shell|bumper|fender)/.test(g)) list.push(q); });
+  // what a net has inside a wheel while the car stands there only spans the wheel arch: there is no metal
+  const within = ([a, b, c], thick) => hubs.some(h => { const i = h.inner * 3, o = h.outer * 3, m = [0, 1, 2].map(k => (x[i + k] + x[o + k]) / 2); return Math.abs(a - m[0]) < h.half + thick && Math.hypot(b - m[1], c - m[2]) < h.r + thick; }), loose = built.mould.same ? all : all.filter(q => !within(mean(x, q), SHEET + 0.004));
+  if (!built.mould.same) { const inside = list.filter(q => !within(spot(q), 0.002)); list.splice(0, list.length, ...inside); }
   return () => {
     const look = step++ % 10 === 0;
     hubs.forEach((h, u) => {

@@ -48,7 +48,8 @@ export function createCovers(car, built, body) {
       hit.b = b; hit.c = c; hit.a = 1 - b - c; hit.y = hit.a * flatK[p * 3 + 1] + b * flatK[q * 3 + 1] + c * flatK[r * 3 + 1] - PW; return true;
     }
     // as close as it is on the whole car is fine; what stands outside there does not lie under the panel
-    knots(all); spots = spots.filter(s => { where(s); let top = 1; for (const t of tri) if (above(t, 0)) top = Math.min(top, hit.y); s.room = Math.min(air, Math.max(-0.02, top - 0.004)); return top > -0.04; });
+    knots(all); spots = spots.filter(s => { where(s); let top = 1; for (const t of tri) if (above(t, 0)) top = Math.min(top, hit.y); let beside = 1; if (top === 1 && !built.mould.same) for (const t of tri) if (above(t, 0.6)) beside = Math.min(beside, hit.y); // stands beside the panel and higher than it, as the edge of the roof beside an engine cover: does not get under it either
+      s.room = Math.min(air, Math.max(-0.02, top - 0.004)); return top > -0.04 && beside > -0.004; });
     return {
       spots: spots.length,
       /** Which places could touch the panel before the next look, and with which triangles. */
@@ -86,7 +87,7 @@ export function createCovers(car, built, body) {
     list.push({ id: 'hood', net: list[0].net, way: up, side1: left, side2: ahead, under: { [`fender${q}`]: 0.09 }, where: (a, y) => y > 0.6 });
     list.push({ id: `fender${q}`, net: sheetOf(`fender${q}`, [0, 1, 2, 3, 4], 3, way), way, side1: up, side2: ahead, under: { shell: 0.09, [`door${q}`]: 0.09 }, where: (a, y, z) => a * s > 0.4 && y > 0.3 && z > 0.2 });
     list.push({ id: 'bumperF', net: sheetOf('bumperF', s > 0 ? [7] : [0], 2, way), way, side1: up, side2: ahead, under: { shell: 0.09, [`fender${q}`]: 0.09 }, where: (a, y, z) => a * s > 0.4 && z > 1.2 && y < 0.65 });
-    list.push({ id: 'bumperR', net: sheetOf('bumperR', s > 0 ? [7] : [0], 2, way), way, side1: up, side2: ahead, under: { shell: 0.09 }, where: (a, y, z) => a * s > 0.4 && z < -1.3 && y < 0.65 });
+    list.push({ id: 'bumperR', net: sheetOf('bumperR', s > 0 ? [7] : [0], 2, way), way, side1: up, side2: ahead, under: { shell: 0.09 }, where: (a, y, z) => a * s > 0.4 && z < -1.3 && y < (built.mould.same ? 0.65 : 0.85), ...(!built.mould.same && { deep: 0.3 }) });
   }
   list.push({ id: 'bumperF', net: sheetOf('bumperF', [1, 2, 3, 4, 5, 6], 2, ahead), way: ahead, side1: left, side2: up, under: { shell: 0.09, fenderL: 0.09, fenderR: 0.09, hood: 0.09 }, where: (a, y, z) => z > 1.5 && y < 0.72 });
   list.push({ id: 'bumperR', net: sheetOf('bumperR', [1, 2, 3, 4, 5, 6], 2, behind), way: behind, side1: left, side2: up, under: { shell: 0.09, trunk: 0.09 }, where: (a, y, z) => z < -1.7 && y < 0.72 });

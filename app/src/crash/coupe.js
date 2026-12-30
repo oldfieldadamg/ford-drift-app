@@ -154,6 +154,7 @@ export function buildCar(car, { seed = 1, plan = PLANS.coupe } = {}) {
   lean(rear.inner, 3000, 0.3, 0.7);
   const trunk = panel('trunk', [...grid([-0.55, -0.2, 0.2, 0.55], [-1.60, -1.80, -1.98], (x, z) => [x, 0.9, z])], 1, 1, [0, -0.06, 0], 11, 2600, { reach: 0.46 });
   join(['trunk.00', 'trunk.30', "trunk.00'", "trunk.30'"], [by('deckL'), by('deckR'), by('shelf')], 6000, { tag: 'trunkHinge', tear: 0.4 }); join(["trunk.12'", "trunk.22'"], [by('panelR')], 9000, { count: 1, tag: 'trunkLatch', tear: 0.3 });
+  if (plan.behind) join(["trunk.00'", "trunk.30'", "trunk.01'", "trunk.31'", "trunk.02'", "trunk.32'"], null, 7000, { count: 3, tag: 'trunkLatch', tear: 0.4 }); // the engine cover is held all around
   lean(trunk.inner, 2500, 0.32, 0.85);
 
   // Shaking dies out: in the frame, in each panel, and of a panel that swings on its hinges.

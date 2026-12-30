@@ -82,3 +82,15 @@ test('bumpers and fenders fold around the wheels, not into them', async () => {
     }
   }
 });
+
+// ---- the other cars: the same body, stretched (mould.js, plans.js)
+const load = id => readCar(new Uint8Array(gunzipSync(readFileSync(new URL(`../../tools/crash-lab/public/${id}.bin`, import.meta.url)))));
+/** [crush that stays after the wall test, in m: of the real test plus or minus a tenth, or only a guess; a second test that must run to its end]. */
+for (const [id, [low, high], other] of [['mustang', [0.53, 0.66], 'pole'], ['f150_raptor_r', [0.56, 0.69], 'krail'], ['ford_gt_2017', [0.55, 0.80], 'rear']]) test(`${id}: keeps its shape at rest, and crushes like the real one`, async () => {
+  const own = load(id), { createBend } = await import('../src/crash/bend.js'), still = crash(own, 'rear', { long: 0.001 }), b = createBend(own, still), D = b.uniforms.uBend.value.image.data; b.show(0);
+  let far = 0, count = 0; for (let i = 0; i < own.count; i += 5) { const p = [0, 1, 2].map(a => own.pos[i * 3 + a]), v = [0, 0, 0]; for (let k = 0; k < 4; k++) { const w = b.share[i * 4 + k] / 255, o = b.at[i * 4 + k] * 12; if (w) for (let a = 0; a < 3; a++) v[a] += w * (D[o + a * 4] * p[0] + D[o + a * 4 + 1] * p[1] + D[o + a * 4 + 2] * p[2] + D[o + a * 4 + 3]); } count++; far = Math.max(far, Math.hypot(...v.map((q, a) => q - p[a]))); }
+  assert.ok(count > 1000 && far < 0.003, `a corner is ${far} m off before anything happened`);
+  const f = crash(own, 'wall'), d = f.told, bounce = d.change / d.start - 1;
+  assert.ok(d.last > low && d.last < high, `${d.last} m shorter`); assert.ok(d.peak > 22 && d.peak < 46, `peak ${d.peak} g`); assert.ok(bounce > 0.05 && bounce < 0.22, `bounce ${bounce}`);
+  for (const g of [f, crash(own, other)]) { assert.ok(g.frames.every(p => p.every(Number.isFinite)), 'a point has no place any more'); assert.ok(g.energy.end <= g.energy.start * 1.02, 'it made energy'); }
+});

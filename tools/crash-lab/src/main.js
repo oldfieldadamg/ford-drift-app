@@ -32,9 +32,9 @@ const acts = () => { const v = Math.max(3, film.told.start || film.approach), on
 function begin(k) { act = k; const a = acts()[k]; if (!a) { playing = false; view = 'free'; hold(); chips(); return; } t = a.from; rate = a.rate; shot = a.shot; playing = true; cut = true; chips(); sound.play(t, rate); }
 let cut = true;
 
-/** Where the camera stands for a view: beside the car as it is, or beside the place of the crash. */
+/** Where the camera stands for a view: beside the car as it is, or beside the place of the crash. The places are for the coupe, longer cars move it back. */
 function stand(name) {
-  const f = film, fixed = !['flip', 'krail', 'side', 'rear'].includes(id), wide = camera.aspect < 0.8 ? 1.75 : camera.aspect < 1.2 ? 1.3 : 1, still = fixed ? spot0 : center, back = id === 'rear' ? -1 : 1;
+  const f = film, fixed = !['flip', 'krail', 'side', 'rear'].includes(id), wide = camera.aspect < 0.8 ? 2.1 : camera.aspect < 1.2 ? 1.3 : 1, still = fixed ? spot0 : center, back = id === 'rear' ? -1 : 1;
   const S = { side: [[8.0, 1.35, -0.3], [0, 0.62, -0.3]], front: [[4.7, 2.0, 3.6 * back], [0, 0.55, 0.75 * back]], top: camera.aspect > 1 ? [[-0.02, 9.6, 0], [0, 0, 0]] : [[0, 9.2, -0.02], [0, 0, 0]], low: [[3.1, 0.42, 2.75 * back], [0.1, 0.62, 0.95 * back]] };
   if (id === 'flip') { S.side = [[0.2, 1.6, 8.6], [0.2, 0.75, 0]]; S.front = [[5.6, 1.9, 5.4], [0, 0.7, 0]]; S.low = [[4.4, 0.35, 3.4], [0, 0.8, 0]]; }
   if (id === 'krail') { S.side = [[-6.4, 1.5, 0.8], [0, 0.6, 0]]; S.front = [[-4.0, 1.7, 5.4], [0.1, 0.6, 0]]; S.low = [[-2.6, 0.5, 4.4], [0.2, 0.7, 0.4]]; }
@@ -42,9 +42,9 @@ function stand(name) {
   if (id === 'wall') S.front = [[4.6, 2.3, 1.2], [0, 0.6, 0.75]], S.low = [[4.0, 0.5, 0.7], [0, 0.62, 1.0]];
   if (id === 'rear') S.low = [[-3.9, 0.5, -2.6], [0, 0.62, -0.8]], S.front = [[-4.4, 2.1, -4.2], [0, 0.55, -0.7]];
   if (id === 'small' || id === 'offset') S.front = [[4.9, 2.2, 0.9], [0.2, 0.6, 0.6]];
-  if (name === 'inside') { const p = car.bend.place(0.02, 1.02, -0.55), q = car.bend.place(0.1, 0.86, 0.9); from.set(...p); look.set(...q); return 62; }
+  if (name === 'inside') { const p = car.bend.place(...car.to('shell', PLANS[film.car].eye || [0.02, 1.02, -0.55])), q = car.bend.place(...car.to('shell', [0.1, 0.86, 0.9])); from.set(...p); look.set(...q); return 62; }
   if (id === 'small') { S.low = [[4.9, 0.5, 0.0], [0.3, 0.62, 0.7]]; S.side = [[7.4, 1.35, -0.6], [0, 0.62, -0.3]]; }
-  const [p, q] = S[name]; look.set(still.x + q[0], q[1] + (fixed ? 0 : 0), still.z + q[2]); from.set(p[0] - q[0], p[1] - q[1], p[2] - q[2]).multiplyScalar(wide).add(look); void f; from.y = Math.max(0.2, from.y);
+  const { front, back: tail } = PLANS[f.car], long = (front - tail) / 4.21, [p, q] = S[name].map(a => a.map(v => v * long)); look.set(still.x + q[0], q[1] + (fixed ? 0 : 0), still.z + q[2]); from.set(p[0] - q[0], p[1] - q[1], p[2] - q[2]).multiplyScalar(wide).add(look); from.y = Math.max(0.2, from.y);
   return 32;
 }
 const spot0 = new Vector3();

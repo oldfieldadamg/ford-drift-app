@@ -8,11 +8,12 @@ const ALU = [0.58, 0.59, 0.61], CAST = [0.40, 0.41, 0.43], BLACK = [0.07, 0.07, 
 
 /**
  * nose: x of the bumper beam; wall: x of the firewall, its height and half width; rail: z, y of the front rails; tower: strut towers [z, top]; belt: height of the inner wings at the wall and at the lamps; floor: [from x, to x, y, half width].
+ * card: the linings of the front doors, which move with them: from which width on, [.., from x, to x].
  * engine: middle of the block [x, y], its length; blue: colour of the covers; box: the gearbox [from x, to x, y].
  */
 const CARS = {
-  mustang: { len: 47.93, wid: 19, h: 13.7, nose: 2.04, beam: 0.48, wall: [0.80, 0.86, 0.72], rail: [0.52, 0.46], tower: [0.60, 0.84], belt: [0.86, 0.70], floor: [-1.0, 0.8, 0.22, 0.76], tray: [2.05, 0.85, 0.16, 0.5], trunk: [-2.2, -1.0, 0.45, 0.62, 0.85], front: 1.359, engine: [1.32, 0.46], long: 0.60, wide: 0.24, covers: [0.05, 0.08, 0.20], blower: [0.70, 0.13], box: [0.95, 0.15, 0.36], radiator: [1.94, 0.45, 0.34, 0.21] },
-  f150_raptor_r: { len: 63, wid: 22, h: 20.5, nose: 2.55, beam: 0.60, wall: [1.42, 1.32, 0.80], rail: [0.46, 0.62], tower: [0.64, 1.10], belt: [1.32, 1.18], floor: [-1.05, 1.42, 0.72, 0.88], front: 1.8465, engine: [1.76, 0.86], long: 0.62, wide: 0.26, covers: [0.09, 0.09, 0.095], blower: [1.12, 0.15], box: [1.38, 0.35, 0.72], radiator: [2.38, 0.92, 0.42, 0.36] },
+  mustang: { card: [0.76, -0.86, 0.66], len: 47.93, wid: 19, h: 13.7, nose: 2.04, beam: 0.48, wall: [0.80, 0.86, 0.72], rail: [0.52, 0.46], tower: [0.60, 0.84], belt: [0.86, 0.70], floor: [-1.0, 0.8, 0.22, 0.76], tray: [2.05, 0.85, 0.16, 0.5], trunk: [-2.2, -1.0, 0.45, 0.62, 0.85], front: 1.359, engine: [1.32, 0.46], long: 0.60, wide: 0.24, covers: [0.05, 0.08, 0.20], blower: [0.70, 0.13], box: [0.95, 0.15, 0.36], radiator: [1.94, 0.45, 0.34, 0.21] },
+  f150_raptor_r: { card: [0.85, 0.0, 1.0], len: 63, wid: 22, h: 20.5, nose: 2.55, beam: 0.60, wall: [1.42, 1.32, 0.80], rail: [0.46, 0.62], tower: [0.64, 1.10], belt: [1.32, 1.18], floor: [-1.05, 1.42, 0.72, 0.88], front: 1.8465, engine: [1.76, 0.86], long: 0.62, wide: 0.26, covers: [0.09, 0.09, 0.095], blower: [1.12, 0.15], box: [1.38, 0.35, 0.72], radiator: [2.38, 0.92, 0.42, 0.36] },
   ford_gt_2017: { nose: 2.04, beam: 0.46, wall: [1.02, 0.68, 0.66], rail: [0.42, 0.33], tower: [0.60, 0.60], belt: [0.66, 0.52], floor: [-0.5, 1.02, 0.14, 0.72], front: 1.355, engine: [-0.90, 0.42], long: 0.52, wide: 0.24, covers: [0.10, 0.10, 0.11], plenum: 0.66, box: [-1.18, -1.92, 0.34], radiator: [1.92, 0.30, 0.40, 0.14], tray: [-0.5, -2.1, 0.12, 0.55], back: [-0.52, 0.84, 0.70], tub: true },
 };
 
@@ -24,7 +25,7 @@ export function fittings(id, { S, mid }) {
   const ribbed = (k, x0, x1, y, z, w, h, n, col) => { for (let i = 0; i < n; i++) k.box(x0 + (i + 0.5) / n * (x1 - x0), y, z, Math.abs(x1 - x0) / n * 0.45, h, w, col, SHINY); };
 
   // ---- cabin: the game's own drawing of what is seen through the windows
-  if (c.len) { const q = insideOf({ id, len: c.len, wid: c.wid, h: c.h }); out.push({ group: 'shell', bit: '', list: triangles(q.solid, p => p, n => n, CLOTH) }); const [cs, sn] = [Math.cos(q.tilt), Math.sin(q.tilt)]; out.push({ group: 'shell', bit: '', list: triangles(q.wheel, ([x, y, z]) => [q.at[0] + x * cs - y * sn, q.at[1] + x * sn + y * cs, q.at[2] + z], ([x, y, z]) => [x * cs - y * sn, x * sn + y * cs, z]) }); }
+  if (c.len) { const q = insideOf({ id, len: c.len, wid: c.wid, h: c.h }); for (const [group, list] of doorCards(triangles(q.solid, p => p, n => n, CLOTH), [c.card[0] / S, X(c.card[1]), X(c.card[2])], 0.04 / S)) out.push({ group, bit: '', list }); const [cs, sn] = [Math.cos(q.tilt), Math.sin(q.tilt)]; out.push({ group: 'shell', bit: '', list: triangles(q.wheel, ([x, y, z]) => [q.at[0] + x * cs - y * sn, q.at[1] + x * sn + y * cs, q.at[2] + z], ([x, y, z]) => [x * cs - y * sn, x * sn + y * cs, z]) }); }
 
   // ---- structure in front
   const [wx, wy, ww] = c.wall, [rz, ry] = c.rail, [tz, ty] = c.tower, [b0, b1] = c.belt, [fx0, fx1, fy, fw] = c.floor;
@@ -67,4 +68,17 @@ export function fittings(id, { S, mid }) {
     const list = []; for (let i = 0; i < a.length; i += 36) { const q = [0, 12, 24].map(o => i + o), m = a[i + 11], c = [a[i + 6], a[i + 7], a[i + 8]].map(v => Math.round(Math.min(1, v) * 255)); list.push({ p: q.map(o => at([a[o], a[o + 1], a[o + 2]])), n: q.map(o => way([a[o + 3], a[o + 4], a[o + 5]])), look: [m === SHINY ? METAL : cloth ?? (Math.max(...c) < 13 ? RUBBER : TRIM), ...c] }); }
     return list;
   }
+}
+
+/** The linings of the doors belong to the doors. Cut small first, because they go on behind them. */
+function doorCards(list, [z0, x0, x1], small) {
+  const out = new Map([['shell', []], ['doorL', []], ['doorR', []]]), half = (a, b) => a.map((v, i) => (v + b[i]) / 2);
+  const sort = t => {
+    const far = t.p.every(p => Math.abs(p[2]) > z0) && t.p.some(p => p[0] > x0) && t.p.some(p => p[0] < x1);
+    if (!far) return out.get('shell').push(t);
+    const long = [0, 1, 2].map(i => Math.abs(t.p[i][0] - t.p[(i + 1) % 3][0])), i = long.indexOf(Math.max(...long)), j = (i + 1) % 3, k = (i + 2) % 3;
+    if (long[i] < small || t.p.every(p => p[0] > x0 && p[0] < x1)) return out.get(t.p[0][0] + t.p[1][0] + t.p[2][0] < 3 * x0 ? 'shell' : t.p[0][2] < 0 ? 'doorL' : 'doorR').push(t);
+    const p = half(t.p[i], t.p[j]), n = half(t.n[i], t.n[j]); sort({ ...t, p: [t.p[i], p, t.p[k]], n: [t.n[i], n, t.n[k]] }); sort({ ...t, p: [p, t.p[j], t.p[k]], n: [n, t.n[j], t.n[k]] });
+  };
+  list.forEach(sort); return out;
 }

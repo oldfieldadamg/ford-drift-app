@@ -6,7 +6,8 @@ A page of its own at `/ford-drift-app/test-crash/`, not a part of the game yet. 
 
     npx vite build --config tools/crash-lab/vite.config.js   # into test-crash/, 1 s; only this folder goes to main
     node tools/crash-lab/car.mjs <file>.glb                  # the car (public/coupe.bin, 2.2 MB) from the BEAMS coupe's own file, docs/ae86-beams.md
-    node --test app/test/crash-lab.test.js                       # 17 s
+    node tools/crash-lab/cars.mjs [id]                       # Mustang, Ford GT and Raptor R from the game's own models, 10 s
+    node --test app/test/crash-lab.test.js                       # 45 s
 
 ## How it works
 
@@ -74,6 +75,29 @@ No test of a Corolla of 1984 to 1987 was found; NHTSA has no rating for it. So s
 **From memory, not looked up:** the 23 degrees, 9 in and 20 g of the rollover cart, the cart's face and its 27 degrees, the 40 mph, 25% and rounded edge of the small overlap, pole of 10 in at 20 mph and 75 degrees, 50 mph and 70% of the rear test.
 
 **Fitted, not measured:** the folding force of every part (`STRONG` in `coupe.js`), chosen so that the wall test fits and the cabin holds. There are no dummies, only the weight of two people.
+
+## The other cars
+
+Adam, Dec 30: "Soft body physics now acceptable, let's start with a few of the main cars". So the Mustang Dark Horse, the Ford GT and the Raptor R take the same tests.
+
+- **One body, stretched** (`mould.js`): points and beams stay the coupe's. Each part has its own table that says where the coupe's lengths, heights and widths lie on the other car, so a door's points sit in that car's door. With the coupe's own plan nothing moves at all: its results are the same to the last bit.
+- **What each car has of its own** (`plans.js`): weight, load on the axles, wheels, place and weight of the engine, length, and four factors on the strengths: `strong` for the front structure, `frame` for cabin and floor, `skin` for the panels, `elastic` for how much springs back. The Ford GT has its engine behind the seats and a cover instead of a trunk, held all around; the Raptor R has a tailgate and an open bed.
+- **Models** (`tools/crash-lab/cars.mjs`): the game's own, one closed skin each. `cuts.mjs` has the outlines of doors, hood, fenders, bumpers and trunk, traced along the gaps of the model; triangles on a line are split. `fittings.mjs` puts in what a game never shows: engine, firewall, rails, radiator, strut towers, floor. Simple shapes of about the right size, not copies. Dash and seats are the game's own, door linings go with the doors. `grain` makes the triangles of a large car larger, so all four have 250,000 to 330,000.
+- **Still at rest**: the way a panel is turned used to come from its neighbours alone, which is not exact on small or flat panels, so they were creased before the crash. Now what the neighbours cannot say is worked out once and added (`lost` in `hang.js` and `bend.js`): every corner of a car that stands still is where its file has it, to 3 mm.
+
+| | Real | Here |
+|---|---|---|
+| Wall, 35 mph, how much shorter | 23.4 in: Mustang 2015, 3,889 lb [7] | 22.5 in: Dark Horse, 4,264 lb and two people |
+| the same | 24.7 in: F-150 SuperCab 4x4 2015, 5,336 lb [8] | 24 in: Raptor R, 5,952 lb and two people |
+| Pole from the side, 20 mph, dent | 14.3 in: Mustang 2015 [9] | 10 in, 4 of them stay: **too stiff**, it springs back |
+| the same | 12.3 in: F-150 SuperCrew 2015 [10] | 12 in, 10 of them stay |
+| Small overlap, 40 mph | cabin of the F-150 pushed in by 14 cm at the footrest, 6 at the hinge pillar [11]; Mustang 17 and 15 [12] | not compared, there is no footrest in the model |
+
+[7] [NHTSA 9059](https://nrd-static.nhtsa.dot.gov/reports/vehdb/v00000/v09000/v09059R001.pdf), [8] [9111](https://nrd-static.nhtsa.dot.gov/reports/vehdb/v00000/v09100/v09111R001.pdf), [9] [9061](https://nrd-static.nhtsa.dot.gov/reports/vehdb/v00000/v09000/v09061R001.pdf), [10] [9088](https://nrd-static.nhtsa.dot.gov/reports/vehdb/v00000/v09000/v09088R001.pdf), [11] [IIHS F-150](https://www.iihs.org/ratings/vehicle/ford/f-150-crew-cab-pickup/2015), [12] [IIHS Mustang](https://www.iihs.org/ratings/vehicle/ford/mustang-2-door-coupe/2016).
+
+**Estimated:** the tested cars were ordinary, lighter versions; no test of a Dark Horse, a Raptor R or a Ford GT was found. The strengths are fitted to the wall test, the GT's are a guess (it ends 28 in shorter). The GT has a carbon tub in reality, which does not fold but breaks; here it is only a stiffer cabin.
+
+**Seen:** at 30 mph the GT slides off the rollover cart without rolling, it is too low and wide; the Mustang and the Raptor R roll. At the K-rail the Raptor R comes close to rolling and sometimes does.
 
 ## How other games do it
 

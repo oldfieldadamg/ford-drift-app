@@ -4,13 +4,14 @@
 import fs from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { readPart } from '../../app/src/core/model.js';
+import { furnish } from '../../app/src/cockpit/interiors/index.js';
 import { CUTS } from './cuts.mjs';
 import { fittings } from './fittings.mjs';
 import { fine, writeCar } from './pack.mjs';
 
 const LACQUER = 0, TRIM = 1, METAL = 2, GLASS = 3, LENS = 4, RUBBER = 5, CLOTH = 6;
 const PAINT = 1, HEAD = 2, TAIL = 3, PANE = 4; // materials of the game's models
-/** Longest edge of a triangle on what folds, in metres. */
+/** Longest edge of a triangle on what folds, in metres; `grain` in cuts.mjs makes them longer for a large car. */
 const FINE = [[/^(hood|fender|trunk)/, 0.055], [/^(door|bumper)/, 0.065], [/^shell/, 0.085], [/./, 9]];
 const HOME = [[/Mirror/, 'door*'], [/Head|Tail|Wiper|Antenna|High|Muffler|Rear Spoiler/, 'shell'], [/Trunk Spoiler/, 'trunk'], [/Grille/, 'bumperF']];
 
@@ -23,7 +24,7 @@ function make(id, plan) {
   /** Triangles into the file. list: [{ p: three corners, n: three directions, look: [kind, r, g, b] }] in units of the model. */
   function put(group, bit, list) {
     const soup = new Map(); for (const t of list) { const k = t.look.join(); if (!soup.has(k)) soup.set(k, { look: t.look, pos: [], nor: [], idx: [], seen: new Map() }); const s = soup.get(k); for (let j = 0; j < 3; j++) { const at = [-t.p[j][2] * S, t.p[j][1] * S, (t.p[j][0] - mid) * S], n = [-t.n[j][2], t.n[j][1], t.n[j][0]], key = [...at.map(v => Math.round(v * 2e4)), ...n.map(v => Math.round(v * 40))].join(); if (!s.seen.has(key)) { s.seen.set(key, s.pos.length / 3); s.pos.push(...at); s.nor.push(...n); } s.idx.push(s.seen.get(key)); } }
-    const part = partOf(group, bit), long = FINE.find(([re]) => re.test(group))[1];
+    const part = partOf(group, bit), long = FINE.find(([re]) => re.test(group))[1] * (plan.grain || 1);
     for (const { look, ...rest } of soup.values()) { const b = fine(rest, long), from = out.kind.length; for (let i = 0; i < b.pos.length / 3; i++) { const l = Math.hypot(b.nor[i * 3], b.nor[i * 3 + 1], b.nor[i * 3 + 2]) || 1; out.pos.push(b.pos[i * 3], b.pos[i * 3 + 1], b.pos[i * 3 + 2]); for (let a = 0; a < 3; a++) out.nor.push(Math.round(b.nor[i * 3 + a] / l * 127)); out.kind.push(look[0]); out.col.push(look[1], look[2], look[3]); out.part.push(part); } for (let k = 0; k < b.idx.length; k += 3) { const [p, q, r] = [b.idx[k], b.idx[k + 1], b.idx[k + 2]]; if (p !== q && q !== r && p !== r) out.idx.push(from + p, from + q, from + r); } }
     told[group] = (told[group] || 0) + list.length;
   }
@@ -31,7 +32,7 @@ function make(id, plan) {
   // ---- the body, triangle by triangle
   const body = trianglesOf(readPart(buffer, meta.parts.find(p => p.name === 'body')), [0, 0, 0]), pieces = connected(body), inBox = ([x0, x1, y0, y1, z0, z1], [a0, b0, c0], [a1, b1, c1] = [a0, b0, c0]) => { const z = c0 * c1 < 0 ? [0, Math.max(-c0, c1)] : [Math.min(Math.abs(c0), Math.abs(c1)), Math.max(Math.abs(c0), Math.abs(c1))]; return a0 >= x0 && a1 <= x1 && b0 >= y0 && b1 <= y1 && z[0] >= z0 && z[1] <= z1; };
   const count = new Map(); for (const t of body) if (t.mat === PAINT) count.set(t.col.join(), (count.get(t.col.join()) || 0) + 1); const paint = [...count].sort((a, b) => b[1] - a[1])[0][0];
-  const kindOf = t => { const [r, g, b] = t.col; if (t.mat === PAINT) return t.col.join() === paint ? [LACQUER, ...plan.paint] : [LACQUER, r, g, b]; if (t.mat === HEAD) return [LENS, Math.max(r, 150), Math.max(g, 153), Math.max(b, 156)]; if (t.mat === TAIL) return [LENS, 170, 12, 14]; if (t.mat === PANE) return [GLASS, 30, 38, 36]; return [Math.min(r, g, b) > 105 ? METAL : TRIM, r, g, b]; };
+  const kindOf = t => { const [r, g, b] = t.col; if (t.mat === PAINT) return t.col.join() === paint || plan.also === t.col.join() ? [LACQUER, ...plan.paint] : [LACQUER, r, g, b]; if (t.mat === HEAD) return [LENS, Math.max(r, 150), Math.max(g, 153), Math.max(b, 156)]; if (t.mat === TAIL) return [LENS, 170, 12, 14]; if (t.mat === PANE) return [GLASS, 30, 38, 36]; return [Math.min(r, g, b) > 105 ? METAL : TRIM, r, g, b]; };
   const jobs = new Map(), send = (group, bit, t) => { const key = `${group}|${bit}`; if (!jobs.has(key)) jobs.set(key, { group, bit, list: [] }); jobs.get(key).list.push(t); };
   const wheels = ['L', 'R'].flatMap((_, k) => meta.wheels.filter(w => Boolean(w.front) === !k).sort((a, b) => a.z - b.z)); // front left, front right, rear left, rear right
   for (const t of body) {
@@ -54,7 +55,7 @@ function make(id, plan) {
   }
   for (const { group, bit, list } of jobs.values()) put(group, bit, list);
   // ---- wheels and brakes
-  meta.parts.forEach(p => { const m = p.name.match(/^(wheel|cal)(\d)$/); if (!m) return; const w = meta.wheels[+m[2]], k = wheels.indexOf(w), list = trianglesOf(readPart(buffer, p), [w.x, w.y, w.z]); for (const t of list) { const r = middle(t.p.map(q => [Math.hypot(q[0] - w.x, q[1] - w.y), 0, 0]))[0]; t.look = m[1] === 'wheel' && r > w.r * plan.rim ? [RUBBER, 17, 17, 18] : kindOf(t); if (t.look[0] === GLASS || t.look[0] === LENS) t.look = [TRIM, ...t.col]; } put(`${m[1] === 'wheel' ? 'wheel' : 'hub'}${k}`, '', list); });
+  meta.parts.forEach(p => { const m = p.name.match(/^(wheel|cal)(\d)$/); if (!m) return; const w = meta.wheels[+m[2]], k = wheels.indexOf(w), list = trianglesOf(readPart(buffer, p), [w.x, w.y, w.z]); for (const t of list) { const r = middle(t.p.map(q => [Math.hypot(q[0] - w.x, q[1] - w.y), 0, 0]))[0]; t.look = m[1] === 'wheel' && t.mat !== 10 && r > w.r * plan.rim ? [RUBBER, 17, 17, 18] : kindOf(t); if (t.look[0] === GLASS || t.look[0] === LENS) t.look = [TRIM, ...t.col]; } put(`${m[1] === 'wheel' ? 'wheel' : 'hub'}${k}`, '', list); });
   // ---- what the model does not have
   for (const { group, bit, list } of fittings(id, { S, mid })) put(group, bit, list);
   const size = writeCar(new URL(`public/${id}.bin`, import.meta.url), out, parts, { id, single: true, scale: 10000 });
@@ -95,4 +96,4 @@ function split(t, side) {
   const fan = (p, n) => p.slice(2).map((_, k) => ({ ...t, p: [p[0], p[k + 1], p[k + 2]], n: [n[0], n[k + 1], n[k + 2]] })); return [...fan(p, n), ...fan(q, m)];
 }
 
-for (const id of process.argv[2] ? process.argv.slice(2) : Object.keys(CUTS)) make(id, CUTS[id]);
+for (const id of process.argv[2] ? process.argv.slice(2) : Object.keys(CUTS)) { await furnish(id); make(id, CUTS[id]); }
