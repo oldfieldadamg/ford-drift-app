@@ -13,8 +13,19 @@ const IN = {
 /** The GT's own seats and wheel: which material of dummy/gt.py is what here. [kind, color] */
 const LOOKS = [[CLOTH, 38], [RUBBER, 30], [METAL, 120], [CLOTH, 34], [TRIM, 150]];
 
+/** Pieces of floor and dash that the model's file counts to a door, because they lie beside it, go to the body: otherwise the door drags them along. Returns the part of each corner. */
+export function atHome(raw) {
+  const n = raw.count, up = Int32Array.from({ length: n }, (_, i) => i), find = i => { while (up[i] !== i) { up[i] = up[up[i]]; i = up[i]; } return i; }, seen = new Map(), { pos, idx } = raw, part = raw.part.slice(), doors = raw.parts.map(p => /^door/.test(p.group) && !p.bit), shell = raw.parts.findIndex(p => p.group === 'shell' && !p.bit), size = new Map();
+  for (let i = 0; i < n; i++) { if (!doors[part[i]]) continue; const p = i * 3, key = `${Math.round(pos[p] * 2000)} ${Math.round(pos[p + 1] * 2000)} ${Math.round(pos[p + 2] * 2000)} ${part[i]}`, j = seen.get(key); if (j === undefined) seen.set(key, i); else up[find(i)] = find(j); }
+  for (let t = 0; t < idx.length; t += 3) if (doors[part[idx[t]]]) { const a = find(idx[t]); up[find(idx[t + 1])] = a; up[find(idx[t + 2])] = a; }
+  for (let i = 0; i < n; i++) if (doors[part[i]]) { const r = find(i), c = size.get(r) || size.set(r, [9, -9]).get(r); c[0] = Math.min(c[0], pos[i * 3]); c[1] = Math.max(c[1], pos[i * 3]); }
+  for (let i = 0; i < n; i++) if (doors[part[i]]) { const [a, b] = size.get(find(i)); if (a * b < 0 || Math.min(Math.abs(a), Math.abs(b)) < 0.4) part[i] = shell; }
+  return part;
+}
+
 /** raw: of readCar. extra: seats and wheel, of readDummy, or null. Returns a car like raw, with `held`. */
 export function fitOut(raw, cab, extra) {
+  raw = { ...raw, part: atHome(raw) };
   const n = raw.count, box = IN[raw.id], pos = Float32Array.from(raw.pos), held = new Uint8Array(n), wheel = wheelAt(cab.wheel), pulled = wheel.map((v, i) => v - cab.wheel.at[i]);
   if (box) {
     const up = Int32Array.from({ length: n }, (_, i) => i), find = i => { while (up[i] !== i) { up[i] = up[up[i]]; i = up[i]; } return i; }, seen = new Map();

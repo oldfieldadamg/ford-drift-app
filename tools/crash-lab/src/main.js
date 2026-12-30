@@ -35,8 +35,8 @@ const acts = () => { const v = Math.max(3, film.told.start || film.approach), on
   else if (id === 'krail') list.push({ from: -0.03, to: 0.8, rate: 0.1, shot: 'low' }, { from: -0.03, to: 1.0, rate: 0.12, shot: 'top' });
   else list.push({ from: -0.012, to: 0.2, rate: 0.035, shot: id === 'side' || id === 'pole' ? 'top' : 'front' }, { from: -0.012, to: 0.25, rate: 0.045, shot: 'low' }, { from: -0.012, to: 0.18, rate: 0.04, shot: 'side' });
   if (film.ride) list.splice(1, 0, ...rideActs()); void on; return list; };
-/** The dummy's part of the film: from beside it, and from the passenger's side. Where something comes through the driver's door only the second. */
-const rideActs = () => { const far = id === 'flip' ? 3.2 : id === 'krail' ? 1 : id === 'rear' ? 0.3 : 0.2, rate = id === 'flip' ? 0.35 : id === 'krail' ? 0.12 : 0.03, from2 = id === 'flip' ? 0.2 : -0.012; return [...(fromLeft() ? [] : [{ from: from2, to: far, rate, shot: 'driver' }]), { from: from2, to: far, rate: rate * 1.2, shot: 'board' }]; }, fromLeft = () => id === 'side' || id === 'pole';
+/** The dummy's part of the film: from beside it, and from the passenger's side. Where something comes through the driver's door the first is from the front, with the nose left out. */
+const rideActs = () => { const far = id === 'flip' ? 3.2 : id === 'krail' ? 1 : id === 'rear' ? 0.3 : 0.2, rate = id === 'flip' ? 0.35 : id === 'krail' ? 0.12 : 0.03, from2 = id === 'flip' ? 0.2 : -0.012; return [{ from: from2, to: far, rate, shot: 'driver' }, { from: from2, to: far, rate: rate * 1.2, shot: 'board' }]; }, fromLeft = () => id === 'side' || id === 'pole';
 function begin(k) { act = k; const a = acts()[k]; if (!a) { playing = false; view = 'free'; hold(); chips(); return; } t = a.from; rate = a.rate; shot = a.shot; playing = true; cut = true; chips(); sound.play(t, rate); }
 let cut = true;
 
@@ -52,7 +52,7 @@ function stand(name) {
   if (id === 'small' || id === 'offset') S.front = [[4.9, 2.2, 0.9], [0.2, 0.6, 0.6]];
   if (name === 'driver' || name === 'board') { // fixed to the car, as the cameras of a real test are
     const cab = CABINS[film.car], b = floorNow(cab), seat = seatAt(cab), [hy, hz] = seat.hip, at = (x, y, z) => new Vector3(...[0, 1, 2].map(i => b[i] + b[3 + i] * x + b[6 + i] * (y - cab.floor - 0.1) + b[9 + i] * (z - cab.hip[1]))), { w, h, foot, side } = room, tall = 2 * Math.tan(21 * Math.PI / 180), far = Math.min(3.4, Math.max(1.6, 1.32 / (tall * Math.max(0.3, (h - foot - 24) / h)), 1.5 / (tall * (w - side) / h))); // so that all of the dummy fits between what is written
-    if (name === 'driver') { look.copy(at(cab.x, hy + 0.19, hz + 0.24)); from.copy(at(cab.x + far * 0.95, hy + 0.19 + far * 0.2, hz + 0.24 + far * 0.22)); } else { look.copy(at(cab.x - 0.03, hy + 0.36, hz + 0.12)); from.copy(at(...cab.board)); }
+    if (name === 'driver' && fromLeft()) { look.copy(at(cab.x + 0.06, hy + 0.27, hz)); from.copy(at(cab.x - 0.55, hy + 0.55, hz + 0.45 + far)); } else if (name === 'driver') { look.copy(at(cab.x, hy + 0.19, hz + 0.24)); from.copy(at(cab.x + far * 0.95, hy + 0.19 + far * 0.2, hz + 0.24 + far * 0.22)); } else { look.copy(at(cab.x - 0.03, hy + 0.36, hz + 0.12)); from.copy(at(...cab.board)); }
     camera.up.set(b[6], b[7], b[8]); return name === 'driver' ? 42 : camera.aspect < 0.8 ? 84 : 60;
   }
   if (name === 'inside') { const p = car.bend.place(...car.to('shell', PLANS[film.car].eye || [0.02, 1.02, -0.55])), q = car.bend.place(...car.to('shell', [0.1, 0.86, 0.9])); from.set(...p); look.set(...q); return 62; }
@@ -81,7 +81,7 @@ function draw(dt) {
   const k = car.bend.show(t), next = film.times[k + 1], q = t > 0 && next ? Math.min(1, (t - film.times[k]) / (next - film.times[k])) : 0;
   things.show(t, k, q); shards.time = t; const cab = CABINS[film.car], cut2 = cutNow(), now2 = view === 'film' ? shot : view;
   if (film.ride && rider) { const s = rider.show(t, film, cab, car.bend.place), a = cab.wheel.axis; car.push(a[0] * s, a[1] * s, a[2] * s); car.press(rider.rods(), film.ride.body[Math.min(k, film.ride.body.length - 1)].slice(9, 12), Math.min(...cab.fixed.filter(q2 => /dash|bolster/i.test(q2[0])).flatMap(q2 => q2[2].map(p2 => p2[0]))) - 0.04); } else { car.push(0, 0, 0); car.press([]); }
-  car.open(cut2 ? cab.cut : null); shards.window = !cut2; things.group.visible = !(cut2 && now2 === 'driver' && fromLeft()); hall.lit(cut2 ? 1 : 0);
+  const ahead = now2 === 'driver' && fromLeft(); car.open(cut2 ? cab.cut : null, cab.x, ahead); shards.window = !cut2 || ahead; hall.lit(cut2 ? 1 : 0);
   const now = car.bend.now, f = film.floor * 3; center.set(now[f], 0, now[f + 2]); hall.follow(center.x, center.z + 0.4);
   if (view === 'free') { const d = new Vector3().copy(center).setY(0.6).sub(was); camera.position.add(d); controls.target.add(d); was.copy(controls.target); controls.update(); }
   else { controls.enabled = true; camera.up.set(0, 1, 0); clear(now2); const fov = stand(view === 'film' ? shot : view); camera.position.copy(from); { const near = now2 === 'board' ? 0.03 : 0.05; if (camera.near !== near) { camera.near = near; camera.updateProjectionMatrix(); } } camera.lookAt(look);  if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); } cut = false; }

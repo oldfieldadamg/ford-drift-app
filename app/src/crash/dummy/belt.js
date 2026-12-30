@@ -2,7 +2,7 @@
 // The webbing is a chain of points. Sources and own choices: docs/dummy.md.
 import { SKIN, outside } from './skin.js';
 
-export const WEB = { stiff: 1.1e5, step: 0.045, kg: 0.03, thick: 0.004, hard: 6e4, mu: 0.3, wide: 0.047, ribs: 0.35 }; // N for doubling its length (10% at 11 kN); m between points; kg a point; m; N/m of a point on the dummy's flesh; friction; m; the share of a pull on the chest that the breastbone feels: the shoulder takes the rest
+export const WEB = { stiff: 1.1e5, step: 0.045, kg: 0.03, thick: 0.004, hard: 6e4, flesh: 0.035, bone: 3e5, mu: 0.3, anchor: 2.2e4, wide: 0.047, ribs: 0.35 }; // N for doubling its length (10% at 11 kN); m between points; kg a point; m; N/m of a point on the dummy's flesh, which is this thick, m, and on what is under it, so that a hard pull does not go through; friction; N at which the floor around an anchor gives way, the 5,000 lb that FMVSS 210 asks of it; m; the share of a pull on the chest that the breastbone feels: the shoulder takes the rest
 /** ring, tongue: how much more pull the side that is being pulled over needs. spool: N/m of the webbing left on the spool, which also winds tighter. slack: N, the retractor's spring. */
 const RUN = { ring: 1.33, tongue: 1.25, spool: 6.2e4, slack: 15 };
 export const MODERN = { fires: 0.006, pulls: 0.08, within: 0.008, upTo: 1700, limit: 2400 }; // s after the sensor; m; s; N; N: with the ring's friction 3.2 kN (720 lb) between ring and shoulder, where it is measured
@@ -47,6 +47,7 @@ export function createBelt(solver, figure, cabin, { modern }) {
       // ---- the tongue at the buckle
       { const A = T[b - 1], B = T[b], ka = WEB.stiff / L[b - 1], kb = WEB.stiff / L[b]; let go = 0; if (A > B * RUN.tongue) go = (A - B * RUN.tongue) / (ka + kb * RUN.tongue); else if (B > A * RUN.tongue) go = -(B - A * RUN.tongue) / (kb + ka * RUN.tongue); go = Math.max(-0.0008, Math.min(0.0008, go * 0.5)); L[b - 1] += go; L[b] -= go;
         if (L[b - 1] > WEB.step * 1.5) insert(b - 1, WEB.step / L[b - 1]); else if (L[b - 1] < WEB.step * 0.45 && b > 4) remove(b - 1); if (L[b] > WEB.step * 1.5) insert(b, (L[b] - WEB.step) / L[b]); else if (L[b] < WEB.step * 0.45 && n - b > 5) remove(b + 1); }
+      for (const i of [b, n - 2]) if (T[i] > WEB.anchor) L[i] += (T[i] - WEB.anchor) * L[i] / WEB.stiff * 0.5; // the floor bends around the anchor
       cells.shoulder = T[1]; cells.lap = T[n - 3];
       // ---- on the dummy
       if (tick++ % 40 === 0) for (let i = 1; i < n - 1; i++) { near[i].length = 0; for (let k = 0; k < skins.length; k++) { const s = skins[k], q = solver.into(s.body, X.subarray(i * 3, i * 3 + 3)); if (outside(s, q[0], q[1], q[2], o) < 0.07) near[i].push(k); } }
@@ -55,7 +56,7 @@ export function createBelt(solver, figure, cabin, { modern }) {
         if (i === b) continue; const p = i * 3, x = X[p], y = X[p + 1], z = X[p + 2]; let best = 0, who = -1;
         for (const k of near[i]) {
           const s = skins[k], B = s.body, r = B * 9, h = B * 3, px = x - P[h], py = y - P[h + 1], pz = z - P[h + 2], lx = R[r] * px + R[r + 3] * py + R[r + 6] * pz, ly = R[r + 1] * px + R[r + 4] * py + R[r + 7] * pz, lz = R[r + 2] * px + R[r + 5] * py + R[r + 8] * pz, e = WEB.thick - outside(s, lx, ly, lz, o, sunk); if (e <= 0) continue;
-          const nx = R[r] * o[0] + R[r + 1] * o[1] + R[r + 2] * o[2], ny = R[r + 3] * o[0] + R[r + 4] * o[1] + R[r + 5] * o[2], nz = R[r + 6] * o[0] + R[r + 7] * o[1] + R[r + 8] * o[2]; solver.speed(B, x, y, z, sp); const rx = V[p] - sp[0], ry = V[p + 1] - sp[1], rz = V[p + 2] - sp[2], vn = rx * nx + ry * ny + rz * nz, N = Math.max(0, WEB.hard * e - 60 * vn);
+          const nx = R[r] * o[0] + R[r + 1] * o[1] + R[r + 2] * o[2], ny = R[r + 3] * o[0] + R[r + 4] * o[1] + R[r + 5] * o[2], nz = R[r + 6] * o[0] + R[r + 7] * o[1] + R[r + 8] * o[2]; solver.speed(B, x, y, z, sp); const rx = V[p] - sp[0], ry = V[p + 1] - sp[1], rz = V[p + 2] - sp[2], vn = rx * nx + ry * ny + rz * nz, N = Math.max(0, WEB.hard * e + WEB.bone * Math.max(0, e - WEB.flesh) - 60 * vn);
           let fx = N * nx, fy = N * ny, fz = N * nz; const front = s.front ? WEB.ribs * Math.max(0, Math.min(1, (lz + 0.02) / 0.07)) * Math.max(0, Math.min(1, (0.13 - ly) / 0.06)) : 0;
           if (e > best) { best = e; who = k; }
           // friction: the webbing sticks where it lies until it is pulled hard enough to slide

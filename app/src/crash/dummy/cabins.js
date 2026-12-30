@@ -16,6 +16,7 @@ export const STUFF = {
   rail: { k: 1.5e5, most: 4000, up: 5e4, deep: 0.04, hard: 5e5, mu: 0.3, back: 5 }, // the roof's side rail behind its trim, which FMVSS 201 has padded since 1999
   glass: { k: 2.5e5, most: 2500, up: 1.5e4, deep: 0.12, hard: 2e5, mu: 0.3, back: 8 }, // windshield: cracks, then bulges on its plastic layer
   door: { k: 8e4, most: 2500, up: 2e4, deep: 0.05, hard: 3e5, mu: 0.35, back: 6, cap: 5000 }, // sheet steel behind trim
+  console: { k: 4e4, most: 1000, up: 5e3, deep: 0.10, hard: 5e4, mu: 0.25, back: 6, cap: 2500 }, // plastic box, or the tunnel's carpet and the handbrake
   curtain: { k: 1.5e4, most: 1200, up: 5e3, deep: 0.11, hard: 6e4, mu: 0.3, back: 3, cap: 5000 }, // the airbag that drops from the roof rail over the side window
   pillar: { k: 3e5, most: 7000, up: 1e5, deep: 0.015, hard: 1.5e6, mu: 0.35, back: 4 },
 };
