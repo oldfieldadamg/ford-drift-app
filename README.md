@@ -2,7 +2,7 @@
 
 (Until December 2026: Ford Racing Drift App. A fan-made game, not connected with Ford or any other car maker.)
 
-A drift and racing game that runs in your browser, built with three.js (current version: v7.1).
+A drift and racing game that runs in your browser, built with three.js (current version: v7.2).
 
 **Play now:** https://oldfieldadamg.github.io/ford-drift-app/. It works on desktop and on phones (touch controls are built in). The version before the rebuild is [still playable](https://oldfieldadamg.github.io/ford-drift-app/Ford_Racing_Drift_App_v4.8.html); that one is a single file you can also download and open from your computer.
 
@@ -46,6 +46,16 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 | `cars/index.json` | Optional car list, only used when the game is hosted somewhere other than GitHub Pages. |
 
 ## Changelog
+
+### v7.2: Real grip, a prepped strip, USAIR and Grange
+
+- **USAIR Motorsports Raceway** (Shawano, Wisconsin), traced in a laser scan: five courses and the skid pad, each both ways, on one card (`docs/usair.md`).
+- **Grange Motor Circuit** (Apple Valley, California): the main track, two loops and the skid pad, each both ways (`docs/grange.md`).
+- **Drag Strip:** prepped lanes, tires with a temperature, burnouts in the water box, a gas slider with a plain brake pedal on phones, and a rival that is up to 10% slower than its best (`docs/drag-strip.md`).
+- **Real grip outside Drift:** corners and stops as in the road tests. One drive mode for asphalt, Grip, in place of Sport / Track, Stock and Drag; only tires and parts change the grip. Lap and stage times on asphalt and the online boards start over.
+- **Simpler:** picture quality is Auto, High or Low. Gone are credits, nitrous, made-up sliders, lap clocks in Drift, the HIGH and TOP-DOWN cameras, Drift on nine race circuits (Practice still drifts there), Fairlane, Ridge Run, the MotorLand open pad and the Cartoon car.
+- **Ackermann:** both front wheels from above under the slider.
+- The banner over the start has the game's name and no Ford Racing logo.
 
 ### v7.1: Tandem and the driver
 

@@ -23,15 +23,15 @@ function texture(source) {
   t.minFilter = LinearMipmapLinearFilter;
   return t;
 }
-function banner(logo) {
-  const [c, g] = canvas(1024, 256), shade = g.createLinearGradient(0, 0, 1024, 0), w = logo.width / logo.height * 256;
+/** The banner over the start: only the game's name, no maker's logo (Adam, Dec 31). */
+function banner() {
+  const [c, g] = canvas(1024, 256), shade = g.createLinearGradient(0, 0, 1024, 0);
   g.fillStyle = '#0131fd'; g.fillRect(0, 0, 1024, 256);
-  shade.addColorStop(0, 'rgba(0,10,80,0)'); shade.addColorStop(1, 'rgba(0,10,80,.55)');
+  for (const [at, dark] of [[0, 0.45], [0.5, 0], [1, 0.45]]) shade.addColorStop(at, `rgba(0,10,80,${dark})`);
   g.fillStyle = shade; g.fillRect(0, 0, 1024, 256);
-  g.drawImage(logo, 10, 0, w, 256);
-  g.textBaseline = 'middle';
-  g.fillStyle = '#fff'; g.font = 'italic 900 74px "Segoe UI",Arial,sans-serif'; g.fillText(NAME.toUpperCase(), w + 40, 92, 990 - w - 40);
-  g.fillStyle = '#bcd7ff'; g.font = '700 34px "Segoe UI",Arial,sans-serif'; g.fillText('MUSTANG DARK HORSE SC', w + 44, 172);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#fff'; g.font = 'italic 900 104px "Segoe UI",Arial,sans-serif'; g.fillText(NAME.toUpperCase(), 512, 104, 940);
+  g.fillStyle = '#bcd7ff'; g.font = '700 40px "Segoe UI",Arial,sans-serif'; g.fillText('MUSTANG DARK HORSE SC', 512, 196);
   return c;
 }
 /** The lettering inside a wider blue margin, its edges feathered so no seam shows. */
@@ -51,7 +51,7 @@ function framed(im) {
 /** Keys are the texture names used by world/build. */
 export async function loadSigns() {
   const [fr, dh, glh] = await Promise.all([flag, billboard, roadside].map(picture));
-  return { fr: texture(fr), dh: texture(dh), glh: texture(framed(glh)), arch: texture(banner(fr)) };
+  return { fr: texture(fr), dh: texture(dh), glh: texture(framed(glh)), arch: texture(banner()) };
 }
 
 const ROW = 128, ROWS = 32; // pixels for each board, 512 wide; so many below each other, then a new column: 8192 pixels are the most that every graphics card can take

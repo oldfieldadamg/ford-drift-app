@@ -1,4 +1,14 @@
 {
+ "7.2": [
+  ["USAIR Motorsports Raceway", "The track in the woods of Wisconsin where Final Bout runs, from laser heights: five courses and the skid pad, each in both directions. Layout and Direction are on its card."],
+  ["Grange Motor Circuit", "The track in the Mojave Desert at Apple Valley, California: the main track, two loops and the skid pad, each in both directions."],
+  ["Prepped drag strip", "The strip is sticky now, as real ones are, and warm tires count. Hold brake and gas in the water box for a burnout, let go, and the car rolls to the line. Green means the tires are ready."],
+  ["The other lane", "The drag rival drives smoothly and is not perfect: some runs are good, some up to 10% slower."],
+  ["Real grip", "Outside Drift a car grips and stops as in its road tests, no longer a quarter better. Only tires and parts change that, so Sport / Track, Stock and Drag are one drive mode, Grip. Lap and stage times on asphalt start over."],
+  ["Simpler", "Picture quality is one choice, Auto, High or Low, in place of 14 switches. Credits, nitrous and made-up sliders are gone, and so are Fairlane, Ridge Run, the MotorLand open pad and the Cartoon car. Tuning is for parts and settings a real car has."],
+  ["Drift where people drift", "Nine circuits made for racing are out of the Drift list. Practice still drifts on them."],
+  ["See the Ackermann", "The slider shows both front wheels from above, and the car in the shop turns its wheels along."]
+ ],
  "7.1": [
   ["MotorLand SP", "The real drift course near Hachinohe, Japan, built from laser heights and aerial photos, with a full paddock. Drift now starts here."],
   ["Tandem, both ways", "The other car now drives with the same steering, pedals and physics as yours. Under Opponents, chase it, or lead and it comes to your door."],
