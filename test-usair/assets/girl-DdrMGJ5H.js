@@ -1,0 +1,1 @@
+var e=new URL(`girl-CFpxXPGh.bin`,import.meta.url).href;export{e as default};

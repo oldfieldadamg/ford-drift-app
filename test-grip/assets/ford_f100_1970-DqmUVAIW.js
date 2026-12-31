@@ -1,0 +1,1 @@
+var e=new URL(`ford_f100_1970-DwaPTZlQ.bin`,import.meta.url).href;export{e as default};

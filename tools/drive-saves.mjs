@@ -1,6 +1,6 @@
 // The checks of saves in trouble for tools/drive-next.mjs: two tabs, a full or blocked browser, a save that was cut off or has damaged values, and results without a connection.
 import { createServer } from '../app/test/online-server.js';
-import { NUMBER, VERSION } from '../app/src/core/version.js';
+import { SEASON, VERSION } from '../app/src/core/version.js';
 import { driving, inMenu, press } from './drive-menu.mjs';
 
 const KEY = 'ford_racing_drift_next', WAIT = { timeout: 60000 }, START = { seenVer: VERSION, from48: 1, grip53: 1, credits: 1000, track: 'fair', home: 'motorland', opts: { a2hs: 1, time: 90 } };
@@ -75,7 +75,7 @@ async function damaged(tools) {
 
 /** The connection goes away during a run, the page is closed, and the next visit sends the result. */
 async function offline(tools) {
-  const server = createServer({ season: `v${NUMBER}` }), at = `seasons/v${NUMBER}/boards/drift~fair~90/scores/player1`;
+  const server = createServer({ season: SEASON }), at = `seasons/${SEASON}/boards/drift~fair~90/scores/player1`;
   let on = true;
   const { page, problems } = await tools.newPage(1000, 620);
   await page.route('http://online.test/**', async r => { if (!on) return r.abort(); const q = r.request(), [status, body] = server.answer(q.url(), { method: q.method(), headers: q.headers(), body: q.postData() }); return r.fulfill({ status, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, contentType: 'application/json', body: JSON.stringify(body) }); });

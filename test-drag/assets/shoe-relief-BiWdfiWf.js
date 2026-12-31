@@ -1,0 +1,1 @@
+var e=new URL(`shoe-relief-f1yuxuCP.webp`,import.meta.url).href;export{e as default};

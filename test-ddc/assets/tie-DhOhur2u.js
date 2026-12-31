@@ -1,0 +1,1 @@
+var e=new URL(`tie-BjE_BQc3.webp`,import.meta.url).href;export{e as default};

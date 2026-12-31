@@ -2,7 +2,7 @@
 
 Overwrite this file at the end of each session. One page at most: what is in flight, not history.
 
-**Updated:** Dec 30, 2026. **7.0 is live** (PR 34, main 9888b945, Dec 30, 2:34 PM ET). **7.1 is on `/test/`** from `claude/project-thread-ddwlg6` and waits for Adam: they have not said that it may be released, or named a version for the driver. Adam wants to try each version from one page, not many.
+**Updated:** Dec 31, 2026. **7.0.1 is live** (7.0 plus the new DDC, main 40f872c6, Dec 31, 11:29 AM ET). **7.1 is on `/test/`** from `claude/project-thread-ddwlg6` and waits for Adam: they have not said that it may be released, or named a version for the driver. Adam wants to try each version from one page, not many.
 
 ## DDC: live as 7.0.1
 
