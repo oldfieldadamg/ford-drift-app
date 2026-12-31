@@ -44,11 +44,13 @@ export function layDearborn(X) {
   site.lines.forEach((l, k) => line(l, k > 4 ? 3 : 1.2));
   for (const [x0, z0, x1, z1, deep, wide] of site.bays) { const l = Math.hypot(x1 - x0, z1 - z0), u = [(x1 - x0) / l, (z1 - z0) / l], n = Math.floor(l / wide); for (let i = 0; i <= n; i++) { const a = [x0 + u[0] * i * wide, z0 + u[1] * i * wide]; line([a, [a[0] - u[1] * deep, a[1] + u[0] * deep]], 1.1); } }
   // light poles in the big lot and in front of the building
+  X.byHand = true; // they stand on asphalt
   for (const [x, z, t] of [[283.8, -200, 0], [283.8, -181, 0], [301.5, -200, 0], [301.5, -181, 0], [320, -200, 0], [320, -181, 0], [146, -254.4, -1.57], [188, -253, -1.57], [214, -281, 1.57]]) {
     const { main } = X, [px, pz] = L(x, z), s = capBeg(X), c = [0.24, 0.24, 0.25]; main.lathe([[3, 0], [3, 7], [1, 7.4], [0.75, 88], [0, 88]], 6, c, METAL, px, 0, pz);
     for (const k of t ? [1] : [1, -1]) { const a = t || (k > 0 ? 0 : Math.PI); main.box(px + Math.cos(a) * 8, 87.4, pz - Math.sin(a) * 8, 15, 0.8, 1.2, c, METAL, a); main.box(px + Math.cos(a) * 15, 87, pz - Math.sin(a) * 15, 7, 1.1, 3.4, c, METAL, a); }
     capEnd(X, s, px, pz, 'light');
   }
+  X.byHand = false;
 }
 
 /** Windows in a band, or doors of glass, with bars: from [a, b] to [a, b] on a wall that looks along n. */
@@ -114,9 +116,11 @@ export function raiseDearborn(X) {
   X.rec.off--; X.chunks.add(X.near.a, null, () => SMALL); X.near.a.length = 0;
   for (const [x, z, t] of [[174, -276.2, 1.2], [175.1, -275.6, -1.9], [152.6, -262, 0.4], [287, -190.4, 2.2]]) X.person(...L(x, z), 0, t, false); // a few engineers beside their cars
 }
-/** The trees beside the building, at their places and as tall as in the scan, and low shrubs between the lot and the long straight. */
+/** The trees beside the building, at their places and as tall as in the scan. */
 export function growDearborn(X) {
-  const { T, site } = X, { L } = site, put = (kind, x, z, tall, tint) => { const p = L(x, z); X.trees.push({ x: p[0], y: elevAt(T, ...p) - 1, z: p[1], kind, tall: tall * M, turn: hash(x, z, 5) * 6.283, tint: [...tint, 0] }); return p; };
-  if (!X.groves) return;
-  for (const [x, z, h] of site.trees) X.trunks.push([...put(h > 4.3 ? 'crabapple' : 'birch', x, z, h, [1.1, 1.15, 1]), 2]);
+  const { T, site: { L, trees } } = X;
+  for (const [x, z, tall] of trees) {
+    const p = L(x, z); X.trunks.push([...p, 2]);
+    if (X.groves) X.trees.push({ x: p[0], y: elevAt(T, ...p) - 1, z: p[1], kind: tall > 4.3 ? 'crabapple' : 'birch', tall: tall * M, turn: hash(x, z, 5) * 6.283, tint: [1.1, 1.15, 1, 0] });
+  }
 }

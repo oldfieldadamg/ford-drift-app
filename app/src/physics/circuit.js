@@ -65,6 +65,11 @@ export function laneEdge(T, only) {
   return (x, z, limit = 200) => { const i = nearestPoint(lanes, x, z, (limit + widest) ** 2); return i < 0 ? Infinity : Math.sqrt(nearestPoint.best) - half[i]; };
 }
 
+/** A proving ground has crossovers. Has a car that was at point a of the lap and is now at b left out more than 100 m of it? Both: indexes of T.pts. */
+export const shortcut = (T, a, b) => { if (!T.circuit?.grounds) return false; const n = T.pts.length, on = (b - a + n) % n; return on < n / 2 && on * T.len / n > 1000; };
+/** How many of its eight parts a lap must have touched to count. */
+export const partsOf = T => (T.circuit?.grounds ? 8 : 5);
+
 /** How far a point is from asphalt that racing cars may use: the track, the pit lane, other racing roads and paved areas, and in a town (T.cruise) every street. For T.survey.exact. */
 export function circuitEdge(T) {
   const lane = laneEdge(T, T.cruise || T.circuit.core ? [0, 1, 3] : [1]), land = T.circuit.map = landOf(T), hw = T.width / 2;

@@ -2,6 +2,7 @@
 import { v27Step } from '../modes/race.js';
 import { judge, startJudging } from './judging-door.js';
 import { CAR } from './car-data.js';
+import { partsOf, shortcut } from './circuit.js';
 import { curCar, lookOf } from './cars.js';
 import { persist, toast, v26GhostLoad, v26GhostStore, v26Sub } from './events.js';
 import { isPlain, v26Ensure, v27GM } from './settings.js';
@@ -41,18 +42,19 @@ function v26LapStep(sim,c,T,dt,tq){
  if(tq.md>hw+60)return;
  const s=((tq.mi-4)%n+n)%n,ps=L.ps;L.ps=s;if(ps<0)return;
  L.seen|=1<<Math.min(7,Math.floor(s/n*8));
+ if(!L.cut&&shortcut(T,ps,s)){L.cut=true;if(c.gm==='ta'&&!sim.practice)v26Sub(sim,'SHORTCUT  This lap does not count','#ff8a6a',3);}
  [1/3,2/3].forEach((f,k)=>{const b=n*f;if(L.sp.length===k&&ps<b&&s>=b&&s-ps<n*0.2){L.sp.push(L.t);
   const ref=c.lbest&&c.lbest.sp&&c.lbest.sp[k];v26Sub(sim,'SPLIT '+(k+1)+'  '+fmtLap(L.t)+(ref?'  '+fmtDelta(L.t-ref):''),ref?(L.t<=ref?'#7fe08a':'#ff8a6a'):'#fff',2);}});
  if(ps>n*0.75&&s<n*0.25){ // crossed the line forwards
   let cnt=0;for(let k=0;k<8;k++)if(L.seen&(1<<k))cnt++;
-  if(cnt>=5){
+  if(cnt>=partsOf(T)&&!L.cut){
    const t=L.t,key=v26Key(c),prev=c.lbest&&c.lbest.t,best=!prev||t<prev;L.n++;L.last=t;L.laps.push(t);if(!L.sbest||t<L.sbest)L.sbest=t;
    if(best){c.lbest={t,sp:L.sp.slice()};if(!c.test){sim.save.laps[key]=c.lbest;persist(sim);}
     const g={t,d:c.rec.slice(),v:1};if(!c.test)v26GhostStore(sim,key,g);if(sim.save.opts.ghost!==false&&c.gm!=='race')c.ghost=g;
     toast(sim,(prev?'BEST LAP ':'LAP ')+fmtLap(t),'#ffc83d',true);if(prev)v26Sub(sim,'New lap record  '+fmtDelta(t-prev),'#ffc83d',3);}
    else{toast(sim,'LAP '+fmtLap(t),'#fff');v26Sub(sim,fmtDelta(t-prev)+' vs best','#ff8a6a',2.5);}
   }
-  L.t=0;L.seen=1;L.sp=[];c.rec=[];c.recN=0;
+  L.t=0;L.seen=1;L.cut=false;L.sp=[];c.rec=[];c.recN=0;
  }else if(ps<n*0.25&&s>n*0.75){L.seen=0;} // reversed over the line: this lap no longer counts
 }
 export function v26Zones(T){ // v4.8's zones, for its recordings

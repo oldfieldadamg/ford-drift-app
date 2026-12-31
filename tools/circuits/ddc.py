@@ -220,7 +220,7 @@ def site(s,r1,U,M,z0):
     import base64
     x0,z0_=-320,-320; nx=int((AREA[2]-AREA[0])*M/20)//16*16+49; nz=int((AREA[3]-AREA[1])*M/20)//16*16+49; k=s['asphalt']; sd=gaussian_filter((distance_transform_edt(~k)-distance_transform_edt(k)).clip(-24,24),1.6)*G; x,y=np.meshgrid((x0+np.arange(nx)*20)/M+AREA[0],(z0_+np.arange(nz)*20)/M+AREA[1])
     e=np.round(at(sd,x,y)*M/.5).clip(-127,126).astype(np.int8); out=(x<X0+2)|(y<Y0+2)|(x>X1-2)|(y>Y1-2); e[out]=126; edge=dict(x0=x0,z0=z0_,G=20,nx=nx,nz=nz,step=.5,d=base64.b64encode(e.tobytes()).decode())
-    l=s['light'].copy(); l[~k]=np.nan; near=distance_transform_edt(~~k,return_distances=False,return_indices=True); l=median_filter(s['light'][tuple(near)],7); g=80; tx,ty=np.meshgrid(np.arange((nx-1)//4+1)*g/M+x0/M+AREA[0],np.arange((nz-1)//4+1)*g/M+z0_/M+AREA[1]); t=at(gaussian_filter(l,3),tx,ty); t=np.clip(np.round((t-2000)/1000),0,35).astype(int)
+    l=s['light'].copy(); l[~k]=np.nan; near=distance_transform_edt(~k,return_distances=False,return_indices=True); l=median_filter(s['light'][tuple(near)],7); g=80; tx,ty=np.meshgrid(np.arange((nx-1)//4+1)*g/M+x0/M+AREA[0],np.arange((nz-1)//4+1)*g/M+z0_/M+AREA[1]); t=at(gaussian_filter(l,3),tx,ty); t=np.clip(np.round((t-2000)/1000),0,35).astype(int)
     tone=dict(x0=x0,z0=z0_,G=g,nx=tx.shape[1],nz=tx.shape[0],d=''.join('0123456789abcdefghijklmnopqrstuvwxyz'[v] for v in t.ravel()))
     def flat(q): # quarter units, each point from the one before
         a=np.round(U(q)*4).astype(int); return np.vstack([a[:1],np.diff(a,axis=0)]).ravel().tolist()

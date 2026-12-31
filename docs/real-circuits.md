@@ -1,6 +1,6 @@
 # The real circuits: size, slopes and surroundings from open data
 
-Suzuka, Spa-Francorchamps, Nürburgring GP, Brands Hatch GP, Zandvoort, Red Bull Ring, Ebisu Kita and Nishi, Tsukuba, Laguna Seca, Road Atlanta, Lydden Hill, and the DDC Handling Track, which is Ford's own steering and handling course in Dearborn. Until 5.9 they were flat, 1.3 to 2% too small and about a third too wide, with invented surroundings. Adam, Dec 27, 2026: "remove anything and replace anything that doesn't fit. Pay special attention to elevation and track scale."
+Suzuka, Spa-Francorchamps, Nürburgring GP, Brands Hatch GP, Zandvoort, Red Bull Ring, Ebisu Kita and Nishi, Tsukuba, Laguna Seca, Road Atlanta, Lydden Hill, and the DDC Handling Track, which is Ford's own steering and handling course in Dearborn (since Dec 31 with the whole proving ground around it: `docs/ddc.md`). Until 5.9 they were flat, 1.3 to 2% too small and about a third too wide, with invented surroundings. Adam, Dec 27, 2026: "remove anything and replace anything that doesn't fit. Pay special attention to elevation and track scale."
 
 1 metre is 10.17 units, the scale the physics uses. The 1.7% came from drawing with 10.
 
