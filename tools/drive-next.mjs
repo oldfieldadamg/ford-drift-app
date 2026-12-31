@@ -290,7 +290,7 @@ for (const low of [false, true]) { // without and with a truck's low range
 /** The camera that turns around the truck, by finger: a drag or a pinch beside a pedal never presses it, and a thumb on the gas stays there. */
 async function fingers() {
   const { page, problems } = await newPage(844, 390, { hasTouch: true, isMobile: true });
-  await page.goto(origin() + '?car=f150_raptor_r&track=rocktrail&mode=ta#test');
+  await page.goto(origin() + '?car=f150_raptor_r&track=park&mode=ta#test');
   await page.waitForSelector('#shade [data-do="start"]', { timeout: 60000 });
   await page.tap('#shade [data-do="start"]');
   await page.waitForFunction(() => document.fullscreenElement, null, { timeout: 40000 }).then(() => page.evaluate(() => document.exitFullscreen()), () => {});
@@ -445,7 +445,7 @@ async function races() {
 async function drive(track, car, mode, gm) {
   const { page, problems } = await newPage(160, 90);
   if (gm) await page.addInitScript(v => localStorage.setItem('ford_racing_drift_next', v), JSON.stringify({ gm }));
-  car ||= ['offroad', 'dirttest', 'proving', 'river', 'park'].includes(track) ? 'f150_raptor_r' : ''; // trucks and SUVs only
+  car ||= ['offroad', 'dirttest', 'proving', 'park'].includes(track) ? 'f150_raptor_r' : ''; // trucks and SUVs only
   await page.goto(`${origin()}?track=${track}${car ? `&car=${car}` : ''}${mode ? `&mode=${mode}` : ''}#test`);
   await page.waitForFunction(() => window.game?.sim?.state, null, { timeout: 60000 });
   await page.evaluate(() => { game.sim.state.cd = 0.01; });
@@ -453,7 +453,7 @@ async function drive(track, car, mode, gm) {
   const moved = await page.waitForFunction(() => game.sim.state.sp * 0.22 > 20, null, { timeout: 30000, polling: 50 }).then(() => true, () => false);
   await page.keyboard.up('KeyW');
   await page.waitForFunction(() => !game.stage.track.people?.meshes.length || game.stage.track.people.crowd, null, { timeout: 60000 }).catch(() => problems.push('NO PEOPLE CAME')); // after the first picture
-  const soft = await page.evaluate(() => { const { track: T } = game.sim, { net } = game.stage.ground.count; return T.rocks || net > 0 === (T.surf === 'dirt'); }); // ruts with a real shape, on dirt and nowhere else
+  const soft = await page.evaluate(() => { const { track: T } = game.sim, { net } = game.stage.ground.count; return net > 0 === (T.surf === 'dirt'); }); // ruts with a real shape, on dirt and nowhere else
   const most = await page.evaluate(() => {
     game.pause(true);
     const views = Array.from({ length: 24 }, (_, i) => game.look(i / 24));

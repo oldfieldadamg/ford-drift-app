@@ -12,7 +12,7 @@ import { buildDirtPad } from './dirt-pad.js';
 import { buildFeatures, buildGround } from './features.js';
 import { MeshB } from './mesh.js';
 import { createPeople, placeWorkers } from './people.js';
-import { buildMeasured, buildPark, buildProvingGround, buildRiver, buildRockTrail, paintSite, paintVenue, placesVenue, plantVenue, siteOf, standSite, v30Env, v30Ground, v30Post, wallVenue } from './door.js';
+import { buildMeasured, buildPark, buildProvingGround, paintSite, paintVenue, placesVenue, plantVenue, siteOf, standSite, v30Env, v30Ground, v30Post, wallVenue } from './door.js';
 import { buildNature } from './nature.js';
 import { buildPadScene } from './pads.js';
 import { buildRoads } from './road.js';
@@ -78,8 +78,8 @@ export function buildWorld({ key, track: T, pad, zones = false, woods = false, g
   if(T.venue?.site)X.site=siteOf(X);
   buildMeasured(X);flushWide();
   paintVenue(X);if(zones)v26Scene(X);wallVenue(X);if(X.site)paintSite(X);chunks.add(main.a,lift,m=>m===METAL?SMALL:'');main.a.length=0;
-  if(T.course){ // the proving ground, the rock trail and the park: things on uneven ground, then what stands in the plain
-   X.flat=new MeshB();X.small=new MeshB();(T.park?buildPark:T.rocks?buildRockTrail:T.water?.river?buildRiver:buildProvingGround)(X);flush();chunks.add(X.flat.a,null);chunks.add(X.small.a,null,()=>SMALL);buildNature(X);flush();if(gaps)plantGroves(X,gaps);
+  if(T.course){ // the proving ground and the park: things on uneven ground, then what stands in the plain
+   X.flat=new MeshB();X.small=new MeshB();(T.park?buildPark:buildProvingGround)(X);flush();chunks.add(X.flat.a,null);chunks.add(X.small.a,null,()=>SMALL);buildNature(X);flush();if(gaps)plantGroves(X,gaps);
    return {...done(),boards:X.boards,trees:X.trees,camp:X.camp,parked:X.parked,streams:X.streams};
   }
   const taken=placesVenue(X);if(X.site)standSite(X,taken);flushWide();

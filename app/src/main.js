@@ -21,7 +21,7 @@ import { fillShelves } from './physics/parts.js';
 import { createSim } from './physics/sim.js';
 import { pace } from './core/pieces.js';
 import { grain } from './world/grain.js';
-import { newHome, newTypes, opening, pickOf, placeFor, remember, sideOf, trackAfter, typeName, withTrack } from './core/sides.js';
+import { newHome, newPlaces, newTypes, opening, pickOf, placeFor, remember, sideOf, trackAfter, typeName, withTrack } from './core/sides.js';
 import { CAMERAS, cameraKey, nextCamera, savedCamera } from './render/camera.js';
 import { blendPose, readPose } from './render/pose.js';
 import { createSharpness, mostSharp } from './render/sharpness.js';
@@ -71,7 +71,7 @@ function browserStorage() { try { return window.localStorage; } catch { return u
 async function start() {
   loading.take();
   const ghosts = openGhosts(browserStorage(), key => dirtKey(key, file.data?.custom)), file = openSave(browserStorage(), ghosts.clear), saved = await listSavedCars([...Object.keys(CARS), ...GONE_CARS]), own = saved.cars;
-  newTypes(file.data); newHome(file.data);
+  newTypes(file.data); newHome(file.data); newPlaces(location.search, file.data);
   const choice = opening(location.search, file.data, own), direct = namesRun(location.search); // direct: straight into the run that the page address names
   onBytes(share => loading.step(0.5 + share * 0.35, 'Loading the car'));
   setTimeout(grain, 50); // it is needed next, and the page only waits for its files meanwhile

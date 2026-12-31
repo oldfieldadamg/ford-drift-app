@@ -266,8 +266,8 @@ async function one(tools, name) {
     await page.waitForSelector('[data-do="retry"]', WAIT); await see('results drag', '#shade');
     await start('tandem', 'depot'); await readouts('run tandem');
     await page.evaluate(() => game.pause(true));
-    await start('ta', 'rocktrail', {}, 'ford_bronco_4dr_2022'); await readouts('run rock trail in low range');
     await start('ta', 'park', {}, 'ford_bronco_4dr_2022'); await readouts('run off-road park');
+    await page.evaluate(() => { game.sim.range(); for (let k = 0; k < 60; k++) game.sim.step(1 / 120, {}); game.drawOnce(0.01); }); await readouts('run off-road park in low range');
     await page.evaluate(() => { game.sim.state.trail = { id: 'fins', share: 1, t: 754.3, gates: [] }; game.drawOnce(0.01); }); await see('run off-road park, the longest text');
     await page.evaluate(() => { game.sim.state.trail = { ...game.sim.state.trail, strip: 'water' }; game.drawOnce(0.01); }); await see('run off-road park, on a strip of the Surface Lab');
     await page.evaluate(() => { game.sim.state.trail = { id: 'dunes', share: 1, t: 754.3, gates: [] }; game.drawOnce(0.01); }); await see('run off-road park, on the dunes');
@@ -280,7 +280,7 @@ async function one(tools, name) {
     if (!hand) return;
     for (const [truck, modes] of [[false, ['drift', 'ta', 'race', 'drag']], [true, ['drift', 'ta', 'race']]]) { // a car on the road, then a truck with a low range on dirt
     await page.evaluate(() => { document.querySelector('#menu').hidden = false; });
-    if (truck) await start('ta', 'rocktrail', {}, 'ford_bronco_4dr_2022'); else await start('drift', 'depot', {}, 'mustang');
+    if (truck) await start('ta', 'park', {}, 'ford_bronco_4dr_2022'); else await start('drift', 'depot', {}, 'mustang');
     await page.evaluate(() => game.pause(true));
     for (const hudStyle of ['clean', 'min']) for (const mode of modes) for (const [steerMode, pedals, manual, swap] of [['tilt', 'slider', true, false], ['stick', 'slider', false, true], ['buttons', 'buttons', true, false], ['buttons', 'slider', true, true]]) {
       await page.evaluate(([h, m, s, p, g, l]) => { for (const s of ['#shade', '#menu']) document.querySelector(s).hidden = true; document.body.classList.remove('inmenu'); Object.assign(game.sim.save.opts, { hudStyle: h, steerMode: s, pedals: p, swap: l }); game.layout(m, g); }, [hudStyle, mode, steerMode, pedals, manual, swap]);

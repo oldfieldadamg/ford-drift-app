@@ -59,13 +59,13 @@ Full steering is full lock (35 or 33 degrees) at every speed: Adam wants to see 
 
 With PAN-AROUND the pedals and the thumb steering of a phone react only where they are drawn (`.looking` in `ui/touch.css`); with other cameras they reach further. Two fingers that land together are a pinch, also when one of them lands on a pedal (`TOGETHER` in `render/around.js`). Check: `node tools/drive-next.mjs phone`.
 
-## Sandstone Trail (`rocktrail`)
+## Sandstone Trail
 
-264 m long, climbs 19 m. `physics/rock-trail.js` has the ground as one formula, `world/build/rock-trail.js` its look. Obstacles (`PARTS`): alternating moguls of 24 inches, boulders, a 40% slab, ledges of 9, 12 and 15 inches, a 35% side slope, a 50% climb. With open differentials the Bronco sticks on the moguls and needs its lockers; the Raptor R gets through either way. Driven at 2.5 mph it takes a little under four minutes. No online boards, no opponents, no racing line.
+A trail of the off-road park since Dec 31, 2026 (`sandstone` in `physics/park.js`, start place of the same name; until then the track `rocktrail`, whose address still leads there). It climbs a hill of its own in the flat wood south of Hell's Gate, with the old ranch at its foot. 264 m long, climbs 19 m. `physics/rock-trail.js` has the hill as one formula, added to the park's ground (`hillAt()`, `AT` says where), `world/build/park.js` its look. Obstacles (`PARTS`): alternating moguls of 24 inches, boulders, a 40% slab, ledges of 9, 12 and 15 inches, a 35% side slope, a 50% climb. With open differentials the Bronco sticks on the moguls and needs its lockers; the Raptor R gets through either way. Driven at 2.5 mph it takes a little under four minutes.
 
-The last climb is loose earth over the rock (`trailSoil`, up to 8 cm deep, `EARTH`), so spinning tires dig ruts and throw clods there (`soften()` in `low-range.js`, `soil.js`), and the grip is that of dirt. The rest is bare rock.
+The last climb is loose earth over the rock (`earthAt()`, up to 8 cm deep, `EARTH`), so spinning tires dig ruts and throw clods there (`soften()` in `low-range.js`, `soil.js`), and the grip is that of dirt. The rest is bare rock.
 
-After a change: `node tools/dirt-test-solid.mjs`, `node tools/track-cards.mjs`, `node --test app/test/crawler.test.js`.
+After a change: `node tools/venues.mjs park`, `node tools/survey/solid.mjs`, `node tools/loose.mjs park`, `node tools/track-cards.mjs`, `node --test app/test/crawler.test.js app/test/park.test.js`.
 
 ## Checks
 

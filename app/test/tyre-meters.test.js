@@ -9,7 +9,7 @@ import { data, seeded } from './load.js';
 const DT = 1 / 120, MPH = 0.22, [FR, FL, BR, BL] = [0, 1, 2, 3];
 /** Drives on an endless road and returns what the meters show in the mean of the last half second. */
 function shown(car, mode, { mph = 0, seconds, aids, input, track = 'fair' }) {
-  const sim = createSim({ ...data, save: { opts: { time: 0 }, aidBy: aids && { [car]: aids } }, random: seeded(5), onEvent(type, d) { if (type === 'error') throw d.error; } });
+  const sim = createSim({ ...data, save: { opts: { time: 0 }, parkStart: 'sandstone', aidBy: aids && { [car]: aids } }, random: seeded(5), onEvent(type, d) { if (type === 'error') throw d.error; } });
   sim.choose({ car, track, mode }); sim.start({ car, track, mode });
   const c = sim.state, { x, y } = c, v = mph / MPH, sum = [0, 1, 2, 3].map(() => ({ load: 0, used: 0, full: 0 })); let n = 0, turned = 0;
   Object.assign(c, { cd: 0, vx: v * Math.cos(c.a), vy: v * Math.sin(c.a) });
@@ -64,7 +64,7 @@ test('in a slide the driven tyres are red, and a wheel in the air has nothing', 
 });
 
 test('a crawling truck: its tyres carry its weight, and full gas on a slope of loose ground turns them red', () => {
-  const r = shown('ford_bronco_4dr_2022', 'ta', { track: 'rocktrail', seconds: 1.5, input: () => ({}) });
+  const r = shown('ford_bronco_4dr_2022', 'ta', { track: 'park', seconds: 1.5, input: () => ({}) });
   assert.ok(r.c.crawl && Math.abs(total(r) - 4) < 0.6, `${total(r)}`);
   assert.ok(r.c.crawl.hubs.every(h => h.uses >= 0 && h.uses <= 2));
 });

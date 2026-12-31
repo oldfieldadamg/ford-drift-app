@@ -19,7 +19,7 @@ const sim = createSim(data), start = track => { sim.start({ car: isDirt(track) ?
 const json = name => JSON.parse(fs.readFileSync(new URL(`../data/${name}.json`, import.meta.url)));
 const kindsOf = set => new Set(json(set === 'trees' ? set : `trees-${set}`).kinds.map(k => k.id)), dressing = key => (REGION[key] || TRACKS[key] && filesFor(key).survey && key !== 'ebisuminami' ? { dressed: { country: json(`venues/${key}`).country }, countryside } : {}), same = ['solid', 'cones', 'walls', 'trunks', 'objects'];
 
-for (const key of ['fair', 'spa', 'zandvoort', 'ddc', 'ebisukita', 'dirttest', 'offroad', 'motorlandsp', 'drag', 'river']) test(`${key}: groves change nothing that a car can hit`, () => {
+for (const key of ['fair', 'spa', 'zandvoort', 'ddc', 'ebisukita', 'dirttest', 'offroad', 'motorlandsp', 'drag']) test(`${key}: groves change nothing that a car can hit`, () => {
   const T = start(key), groves = setFor(T.theme, key), kinds = kindsOf(groves), plain = buildWorld({ key, track: T, pad: sim.pad, zones: true, ...dressing(key) }), world = buildWorld({ key, track: T, pad: sim.pad, zones: true, groves, ...dressing(key) }), half = T.width / 2;
   for (const k of same) assert.deepEqual(world[k], plain[k], k);
   assert.deepEqual(world.woods, plain.woods);
@@ -64,7 +64,7 @@ test('Ebisu Minami: the same walls and trunks with grown trees, and none on the 
 });
 
 test('every track with trees loads the files of its country', () => {
-  for (const key of Object.keys(TRACKS)) { const T = start(key), set = key === 'endlessrockies' ? 'rockies' : T.park || T.endless ? 'trees' : key === 'rocktrail' ? undefined : setFor(T.theme, key); assert.equal(filesFor(key).growth, set, key); }
+  for (const key of Object.keys(TRACKS)) { const T = start(key), set = key === 'endlessrockies' ? 'rockies' : T.park || T.endless ? 'trees' : setFor(T.theme, key); assert.equal(filesFor(key).growth, set, key); }
   assert.ok(!hasGroves('city') && !hasGroves('touge'));
 });
 

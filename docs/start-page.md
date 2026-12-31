@@ -22,7 +22,7 @@ To film them again after a new look of car or track, with a build in `<site>`:
 
 `tools/hero/shots.mjs` has cars, places and camera moves, `boulders.mjs` the rock under the Raptor R, `scout.mjs` takes stills of possible places and prints the load on each wheel (`hubs`: right front, left front, right rear, left rear, in N).
 
-The Raptor R has its right front wheel up on a rock and the other three on the ground (Adam, Dec 29: a wheel in the air "looks incompetent"). The rock is 0.4 m high; at 0.68 m the right rear wheel carried nothing and hung. No loose rock stands where it hides a tyre from the camera.
+The Raptor R has its right front wheel up on a rock and the other three on the ground (Adam, Dec 29: a wheel in the air "looks incompetent"). The rock is 0.4 m high; at 0.68 m the right rear wheel carried nothing and hung. No loose rock stands where it hides a tyre from the camera. The film was taken in Dec 2026, when the Sandstone Trail was a track of its own; the script now goes to the same spot of the trail in the off-road park.
 
 ## Game types
 
@@ -35,7 +35,7 @@ The Raptor R has its right front wheel up on a rock and the other three on the g
 | | Time trial | all paved ones with a lap or a stage | `ta` |
 | | Practice | Skid Pad, MotorLand pad, DDC and all circuits | `drift` or `ta`, `practice` |
 | Off-road | Race | Badlands, own dirt tracks | `race`; without opponents `ta` |
-| | Free roam | Red Fins Trail Park, Rock Trail, River Crossing, Endless Dunes and Trail | `ta` |
+| | Free roam | the off-road park (with River Crossing and the Sandstone Trail), Endless Dunes, Trail and Rockies | `ta` |
 | | Practice | Dirt Test Track, Truck Proving Ground, Badlands | `ta` or `drift`, `practice` |
 
 Practice has no clock and no last lap and posts nothing online. Boards keep their names, so the database rules did not change. What is gone: a timed drift score on dirt (drifting on dirt is practice now), and trucks in the lists of the road (`?car=f150_raptor_r&track=depot` still works).

@@ -19,7 +19,7 @@ export async function half(page, side) {
   await page.evaluate(s => { game.menu.show('home'); document.querySelector(`[data-key="open-${s}"]`).click(); }, side);
   await page.waitForFunction(s => !document.querySelector('#menu.busy') && document.documentElement.classList.contains('off') === (s === 'off'), side, WAIT);
 }
-const OFF = ['offroad', 'dirttest', 'proving', 'rocktrail', 'river', 'park', 'endlessdunes', 'endlesstrail', 'endlessrockies'];
+const OFF = ['offroad', 'dirttest', 'proving', 'park', 'endlessdunes', 'endlesstrail', 'endlessrockies'];
 /** The card that has this track: two courses of one place share theirs, which goes by the one driven last. */
 const cardOn = (page, type, track) => page.evaluate(([y, ids]) => { for (const k of [`mode-${y}`, 'show-track']) document.querySelector(`[data-key="${k}"]`).click(); return ids.find(t => document.querySelector(`[data-key="track-${t}"]`)); }, [type, [track, ...Object.keys(PAIRS[cardFor(track)]?.of || {})]]);
 /** Picks a run as a player does: half, game type, track, options. mode is that of the driving model. */

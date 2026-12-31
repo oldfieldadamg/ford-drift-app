@@ -19,10 +19,10 @@ export const GONE_CARS = ['cartoon_sports_car_orig'];
 const BUILT_IN = {
   skid: 'Skid Pad Practice', depot: 'Dearborn Depot',
   ddc: 'DDC Handling Track', drag: 'Drag Strip', offroad: 'Badlands Off-Road Park', dirttest: 'Dirt Test Track',
-  proving: 'Truck Proving Ground', rocktrail: 'Sandstone Trail', river: 'River Crossing',
+  proving: 'Truck Proving Ground',
 };
 /** Trails, only for trucks with a low range. */
-export const ONLY_LOW = ['rocktrail', 'river', 'park', ...Object.keys(ENDLESS)];
+export const ONLY_LOW = ['park', ...Object.keys(ENDLESS)];
 const DIRT = ['offroad', 'dirttest', 'proving', ...ONLY_LOW];
 /** Dirt tracks are for trucks and SUVs only. own: { id: sketch } of the tracks the player drew. */
 export const isDirt = (track, own = {}) => (Object.hasOwn(own, track) ? surfaceOf(own[track]) === 'dirt' : DIRT.includes(track));
@@ -50,10 +50,13 @@ export const oneCard = (tracks, last = []) => [...new Set(tracks.map(id => { con
 /** { [track id]: short name } */
 export const TRACKS = { ...BUILT_IN, ...PARK, ...ENDLESS, ...REAL, ...SURVEYED, ...TOUGE, ...CRUISES };
 
+/** Tracks that are places of the off-road park now: { [old track]: where a run begins there, see PLACES in physics/park-door.js }. */
+export const MOVED = { river: 'river', rocktrail: 'sandstone' };
+
 /** The track Drift is at home on: where a new player starts, and where one lands when a track is gone. */
 export const HOME = 'motorland';
 
-const TREELESS = ['skid', 'depot', 'rocktrail'];
+const TREELESS = ['skid', 'depot'];
 /** Which files a track needs: { scenery: set of core/venue-files.js, touge: mountain or undefined, survey: bool, surveyed: bool, what draws measured ground, growth: set of core/growth.js, also: more of them }. */
 export const filesFor = track => ({ ...(track === 'endlessrockies' && { scenery: 'rockies' }), also: track in PARK ? ['cascades', 'rockies'] : track === 'endlesstrail' ? ['cascades'] : [], touge: MOUNTAIN[track], survey: track in SURVEYED || track in PARK || CIRCUITS.includes(track), surveyed: track in SURVEYED || track === 'proving' || ONLY_LOW.includes(track), growth: track === 'endlessrockies' ? 'rockies' : TREELESS.includes(track) ? undefined : REGION[track] || (MOUNTAIN[track] || track in SURVEYED ? 'woods' : DIRT.includes(track) ? 'trees' : 'michigan') });
 
@@ -90,7 +93,7 @@ export function choose(search, save, saved = {}) {
   const q = new URLSearchParams(search), pick = (name, list, or) => (list.includes(q.get(name)) ? q.get(name) : or);
   const own = save?.custom && typeof save.custom === 'object' ? save.custom : {}, there = t => Object.hasOwn(TRACKS, t) || (Object.hasOwn(own, t) && drivable(own[t]));
   const last = there(save?.track) ? save.track : HOME, old = save?.wx || {};
-  let track = pick('track', there(q.get('track')) ? [q.get('track')] : [], namesRun(search) ? 'skid' : last);
+  let track = MOVED[q.get('track')] ? 'park' : pick('track', there(q.get('track')) ? [q.get('track')] : [], namesRun(search) ? 'skid' : last);
   const cars = [...Object.keys(CARS), ...Object.keys(saved)], before = save?.gm?.mode === 'drift' && save.gm.tandem ? 'tandem' : save?.gm?.mode;
   let car = pick('car', cars, cars.includes(save?.car) ? save.car : 'mustang');
   if (isDirt(track, own) && !Object.hasOwn(CRAWLERS, car) && (ONLY_LOW.includes(track) || !Object.hasOwn(saved, car) || !v48HasOffMode(saved[car]))) {

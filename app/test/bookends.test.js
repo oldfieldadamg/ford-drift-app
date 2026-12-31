@@ -12,7 +12,7 @@ import { obstacles } from '../src/replay/obstacles.js';
 
 const start = (track, mode, gm = {}) => {
   const sim = createSim({ ...data, random: seeded(5), save: { gm: { bots: 7, ...gm }, opts: {} }, onEvent: (type, d) => { if (type === 'error') throw d.error; } });
-  const low = ['rocktrail', 'river', 'park', 'proving'].includes(track), car = low ? 'ford_bronco_4dr_2022' : sim.garage.allowed(track, 'mustang') === 'yes' ? 'mustang' : 'f150_raptor_r';
+  const low = ['park', 'proving'].includes(track), car = low ? 'ford_bronco_4dr_2022' : sim.garage.allowed(track, 'mustang') === 'yes' ? 'mustang' : 'f150_raptor_r';
   sim.start({ car, track, mode });
   const { state } = sim, poses = () => (state.dg?.opp ? [state.dg.opp] : state.bots).map(o => ({ ...rivalPose(o, state, sim.track) }));
   sim.step(1 / 120); // puts the car on the ground

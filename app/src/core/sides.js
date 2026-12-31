@@ -2,7 +2,7 @@
 // A choice is { car, track, mode, practice }: mode is what the physics drive (choose.js), practice means without a clock. What the player picks from are the few game types below.
 import { CRAWLERS } from '../physics/crawler.js';
 import { ENDLESS, isEndless } from '../physics/endless-door.js';
-import { CARS, CRUISES, HOME, ONLY_LOW, TRACKS, cardFor, choose, isDirt, judged, modesFor, namesRun } from './choose.js';
+import { CARS, CRUISES, HOME, MOVED, ONLY_LOW, TRACKS, cardFor, choose, isDirt, judged, modesFor, namesRun } from './choose.js';
 
 /** { side: its name } */
 export const SIDES = { on: 'On-road', off: 'Off-road' };
@@ -108,6 +108,14 @@ export function newHome(save) {
   const own = save.custom || {}, drifts = (track, mode, practice) => !!track && !own[track] && typeOf({ track, mode, practice }, own) === 'drift', on = save.sides?.on;
   if (drifts(save.track, save.gm?.mode, save.gm?.practice)) save.track = HOME;
   if (on && drifts(on.track, on.mode, on.practice)) save.sides = { ...save.sides, on: { ...on, track: HOME } };
+}
+/** Whoever was on a track that is a place of the off-road park now, or opens its old address, begins there. Changes the save. */
+export function newPlaces(search, save) {
+  if (!save) return;
+  const off = save.sides?.off, asked = MOVED[new URLSearchParams(search).get('track')], start = asked || MOVED[save.track] || MOVED[off?.track];
+  if (start) save.parkStart = start;
+  if (MOVED[save.track]) save.track = 'park';
+  if (MOVED[off?.track]) save.sides = { ...save.sides, off: { ...off, track: 'park' } };
 }
 /** What is picked when the page opens, see choose(). A page address decides everything; a save gets a car, a track and a game type of one side, also if it is from before there were sides. */
 export function opening(search, save, saved) {

@@ -6,8 +6,6 @@ import { logError } from './events.js';
 import { v47Migrate, v51Migrate, v53Migrate } from './presets.js';
 import { dirtTest } from './dirt-test.js';
 import { provingGround } from './proving.js';
-import { rockTrail } from './rock-trail.js';
-import { riverCrossing } from './river.js';
 import { offroadPark } from './park-door.js';
 import { ENDLESS, endlessTrack } from './endless-door.js';
 import { badlandsHM } from './terrain.js';
@@ -58,8 +56,6 @@ function addTracks({TRACK_DEFS,SKID}){ // the pads, the drag strip and the off-r
  TRACK_DEFS.drag={name:'Drag Strip',desc:'A dead-straight, two-lane strip: 1/4 mile plus a long shutdown area. Pick Drag strip under Mode to race it with the tree, timing slips and an opponent.',stars:1,width:150,theme:'ddc',ctrl,ww:8400,wh:1600,open:true,surf:'asphalt',dragStrip:true};
  TRACK_DEFS.dirttest=dirtTest();
  TRACK_DEFS.proving=provingGround();
- TRACK_DEFS.rocktrail=rockTrail();
- TRACK_DEFS.river=riverCrossing();
  if(TRACK_DEFS.park)TRACK_DEFS.park=offroadPark(TRACK_DEFS.park); // its ground is a file of its own
  for(const id in ENDLESS)if(TRACK_DEFS[id])TRACK_DEFS[id]=endlessTrack(id,TRACK_DEFS[id].seed,TRACK_DEFS[id].at);
  // the park is generated from a sketch so the corners stay smooth

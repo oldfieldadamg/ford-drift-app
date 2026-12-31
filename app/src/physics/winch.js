@@ -38,7 +38,7 @@ function anchor(c, T, s) {
   }
   if (best) return best;
   const px = x + cx * SPADE, py = y + cy * SPADE;
-  return { x: px, y: py, z: high(px, py) + (T.rocks ? 0.35 : 0.1), what: T.rocks ? 'rock' : 'spade', r: 0 };
+  return { x: px, y: py, z: high(px, py) + 0.1, what: 'spade', r: 0 };
 }
 
 /** The rope between the bumper and what it is hooked to. pull() is called in each small step of crawler.js. */

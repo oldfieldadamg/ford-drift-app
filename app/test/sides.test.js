@@ -1,14 +1,15 @@
 // On-road and off-road: which cars, tracks and game types belong where, what each side remembers, and the slow shots before a run.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CARS, PAIRS, TRACKS, cardFor, choose, isDirt, modesFor, oneCard } from '../src/core/choose.js';
-import { TYPES, carFits, listedFor, newHome, newTypes, opening, pickOf, placeFor, remember, sideOf, tidy, trackAfter, typeName, typeOf, withTrack, withType } from '../src/core/sides.js';
+import { CARS, MOVED, PAIRS, TRACKS, cardFor, choose, isDirt, modesFor, oneCard } from '../src/core/choose.js';
+import { TYPES, carFits, listedFor, newHome, newPlaces, newTypes, opening, pickOf, placeFor, remember, sideOf, tidy, trackAfter, typeName, typeOf, withTrack, withType } from '../src/core/sides.js';
 import { cleanSave } from '../src/core/clean-save.js';
+import { PLACES } from '../src/physics/park-door.js';
 import { createSim } from '../src/physics/sim.js';
 import { ROUNDS, SHOT, SHOTS, filmed } from '../src/render/gimbal.js';
 import { data } from './load.js';
 
-const OFF = ['offroad', 'dirttest', 'proving', 'rocktrail', 'river', 'park', 'endlessdunes', 'endlesstrail', 'endlessrockies'], TRUCKS = ['f150_raptor_r', 'ford_bronco_4dr_2022'];
+const OFF = ['offroad', 'dirttest', 'proving', 'park', 'endlessdunes', 'endlesstrail', 'endlessrockies'], TRUCKS = ['f150_raptor_r', 'ford_bronco_4dr_2022'];
 const dirt = { raw: [[0, 0], [600, 0], [600, 400], [0, 400]], opts: { surf: 'dirt' } }, newSim = (save = {}, over = {}) => createSim({ save, ...data, ...over });
 
 test('only trucks and SUVs drive on dirt, and every car on the road', () => {
@@ -41,7 +42,7 @@ test('each half has its few game types, and every track is in at least one of th
   assert.deepEqual(Object.values(TYPES.off), ['Race', 'Free roam', 'Practice']);
   const list = (type, side) => Object.keys(TRACKS).filter(t => listedFor(t, type, side));
   assert.deepEqual(list('race', 'off'), ['offroad']);
-  assert.deepEqual(list('roam', 'off').sort(), ['endlessdunes', 'endlessrockies', 'endlesstrail', 'park', 'river', 'rocktrail']);
+  assert.deepEqual(list('roam', 'off').sort(), ['endlessdunes', 'endlessrockies', 'endlesstrail', 'park']);
   assert.deepEqual(list('practice', 'off').sort(), ['dirttest', 'offroad', 'proving']);
   assert.ok(list('race', 'on').includes('drag') && !list('ta', 'on').includes('drag') && !list('drift', 'on').includes('skid') && !list('practice', 'on').includes('haruna'));
   assert.ok(['skid', 'ddc', 'suzuka'].every(t => list('practice', 'on').includes(t)));
@@ -65,7 +66,7 @@ test('another game type stays on its side, and keeps the track if it can', () =>
   const now = { car: TRUCKS[1], track: 'park', mode: 'ta', practice: false };
   assert.deepEqual(withType(now, 'race', ['suzuka', 'depot']), { ...now, track: 'offroad', mode: 'race' });
   assert.deepEqual(withType(now, 'practice', ['suzuka']), { ...now, track: 'dirttest', practice: true });
-  assert.deepEqual(withType({ ...now, track: 'offroad', mode: 'race' }, 'roam', ['suzuka', 'river']), { ...now, track: 'river' });
+  assert.deepEqual(withType({ ...now, track: 'offroad', mode: 'race' }, 'roam', ['suzuka', 'endlesstrail']), { ...now, track: 'endlesstrail' });
   const road = { car: 'mustang', track: 'skid', mode: 'drift', practice: true };
   assert.deepEqual(withType(road, 'race', ['gone', 'fair', 'drag', 'spa', 'depot']), { ...road, track: 'spa', mode: 'race', practice: false });
   assert.deepEqual(withType({ ...road, track: 'drag', mode: 'drag', practice: false }, 'drift', ['drag', 'depot']), { ...road, track: 'depot', practice: false });
@@ -88,6 +89,17 @@ test('a track or car that is gone is replaced', () => {
   for (const track of ['fair', 'ridge', 'motorlandsp']) assert.deepEqual([opening('', { car: 'cartoon_sports_car_orig', track, gm: { mode: 'drift' } }, {})].map(o => [o.car, o.track, o.mode]), [['mustang', 'motorland', 'drift']]);
   const sim = newSim({ sides: { on: { car: 'cartoon_sports_car_orig', track: 'fair', mode: 'race' } }, recentT: ['ridge', 'spa'] });
   assert.deepEqual(pickOf(sim, { car: TRUCKS[0], track: 'offroad', mode: 'race' }, 'on'), { car: 'mustang', track: 'spa', mode: 'race', practice: false });
+});
+
+test('River Crossing and Sandstone Trail are places of the off-road park now', () => {
+  const after = (search, save) => { const s = structuredClone(save); newPlaces(search, s); return s; }, off = { car: TRUCKS[0], mode: 'ta', practice: false };
+  assert.deepEqual(after('', { track: 'river', sides: { off: { ...off, track: 'river' } } }), { track: 'park', parkStart: 'river', sides: { off: { ...off, track: 'park' } } });
+  assert.deepEqual(after('', { track: 'depot', parkStart: 'gate', sides: { off: { ...off, track: 'rocktrail' } } }), { track: 'depot', parkStart: 'sandstone', sides: { off: { ...off, track: 'park' } } });
+  assert.deepEqual(after('?track=rocktrail', { track: 'park', parkStart: 'river' }), { track: 'park', parkStart: 'sandstone' }, 'an old address');
+  for (const save of [{ track: 'park', parkStart: 'gate' }, { track: 'depot' }]) assert.deepEqual(after('?fps', save), save);
+  newPlaces('?track=river', undefined);
+  assert.equal(choose('?track=river', {}).track, 'park');
+  const known = PLACES.map(p => p.id); for (const place of Object.values(MOVED)) assert.ok(known.includes(place));
 });
 
 test('two courses at one place share a card', () => {
