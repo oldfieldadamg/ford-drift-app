@@ -20,6 +20,7 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - `firebase/firestore.rules` has shortest laps for irwindale (14 s) and motorland (24 s), to publish by hand with a release.
 - On a phone only MotorLand SP was measured (mid 40s at the heaviest).
 - Other cars no longer stutter at uneven frame rates (`nextPose()` in `render/pose.js`, from the drag strip's branch; not judged).
+- A race at Suzuka draws 482,000 to 534,000 triangles, depending on which seven opponents come up; the driver in the player's car is 7,000 of it, everything else is as in 7.0. `drive-next.mjs` allows 540,000 there and 525,000 in tandem on the new DDC (520,140 measured).
 - A hard hit on the roof lets something black from the cabin show through the SC's roof (since 7.0, not looked into).
 - **Tandem with the Dark Horse SC draws 5 to 7% more than the limit of 520,000 triangles** in Detroit, at Irwindale and MotorLand SP (up to 554,000; 546,000 in 7.0). `drive-next.mjs modes` only tries the AE86 there, so it doesn't show. The SC and its wheels as seen from outside would have to get lighter.
 

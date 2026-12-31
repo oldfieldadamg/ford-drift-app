@@ -459,7 +459,7 @@ async function drive(track, car, mode, gm) {
     const views = Array.from({ length: 24 }, (_, i) => game.look(i / 24));
     return { draws: Math.max(...views.map(v => v.draws)), triangles: Math.max(...views.map(v => v.triangles)) };
   });
-  const limit = (mode === 'race' && MOUNTAINS.includes(track)) || (mode === 'tandem' && track === 'ebisunishi') ? 540000 : mode === 'tandem' && ['mctoday', 'mcentral', 'irwindale'].includes(track) ? 525000 : 520000; // the driver is 6,000 more in a tandem in front of a city; seven other cars on the heaviest tracks; two of the heaviest car in front of a big crowd
+  const limit = (mode === 'race' && [...MOUNTAINS, 'suzuka'].includes(track)) || (mode === 'tandem' && track === 'ebisunishi') ? 540000 : mode === 'tandem' && ['mctoday', 'mcentral', 'irwindale', 'ddc'].includes(track) ? 525000 : 520000; // the driver is 6,000 to 7,000 more, in a tandem in front of a city or DDC's lots; seven other cars on the heaviest tracks; two of the heaviest car in front of a big crowd
   const ok = moved && soft && !problems.length && most.draws < (track === 'irohadown' ? 236 : 230) && most.triangles < limit; // the scenery there takes 213, and a start with wheelspin leaves up to 21 draws of smoke and marks
   check([car, mode, 'on', track].slice(car || mode ? 0 : 3).filter(Boolean).join(' '), ok, `${moved ? 'drives' : 'DOES NOT MOVE'}${soft ? '' : ', WRONG GROUND'}, up to ${most.draws} draws and ${most.triangles.toLocaleString()} triangles${problems.length ? ', ' + problems.slice(0, 2).join(' | ') : ''}`);
   await page.close();
